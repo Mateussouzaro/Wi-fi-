@@ -14481,9 +14481,10 @@ local function say(msg, col)
 end
 
 -- ---------------------------------------------------------------- the phone body
-local phone = frame(gui, UDim2.new(0, 270, 0, 540), UDim2.new(1, -16, 0.5, 8), rgb(10, 10, 12), 0)
+-- (anchored at the bottom right, below the HUD button row at the top)
+local phone = frame(gui, UDim2.new(0, 270, 0, 540), UDim2.new(1, -16, 1, -8), rgb(10, 10, 12), 0)
 phone.Name = "Telefone"
-phone.AnchorPoint = Vector2.new(1, 0.5)
+phone.AnchorPoint = Vector2.new(1, 1)
 phone.Visible = false
 phone.Active = true
 corner(phone, 30)
@@ -14582,11 +14583,11 @@ local function fit()
 	if landscape then
 		phone.Size = UDim2.new(0, 520, 0, 296)
 		grid.CellSize = UDim2.new(0, 80, 0, 84)
-		phoneScale.Scale = math.clamp(math.min((vs.Y - 44) / 296, (vs.X - 40) / 520), 0.5, 1.2)
+		phoneScale.Scale = math.clamp(math.min((vs.Y - 72) / 296, (vs.X - 40) / 520), 0.5, 1.2)
 	else
 		phone.Size = UDim2.new(0, 270, 0, 540)
 		grid.CellSize = UDim2.new(0, 72, 0, 84)
-		phoneScale.Scale = math.clamp(math.min((vs.Y - 70) / 540, (vs.X * 0.45) / 270), 0.5, 1.2)
+		phoneScale.Scale = math.clamp(math.min((vs.Y - 72) / 540, (vs.X * 0.45) / 270), 0.5, 1.2)
 	end
 end
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
@@ -14621,14 +14622,14 @@ local function openPhone()
 	showPage(nil)
 	phone.Visible = true
 	local target = phone.Position
-	phone.Position = UDim2.new(1, 340, 0.5, 8)
+	phone.Position = UDim2.new(1, 600, 1, -8)
 	TweenService:Create(phone, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = target }):Play()
 	holdPhone(true)
 end
 local function closePhone()
 	isOpen = false
 	phone.Visible = false
-	phone.Position = UDim2.new(1, -16, 0.5, 8)
+	phone.Position = UDim2.new(1, -16, 1, -8)
 	holdPhone(false)
 end
 closeBtn.MouseButton1Click:Connect(closePhone)
@@ -15076,9 +15077,9 @@ task.spawn(function()
 	end
 end)
 
-camPanel = frame(gui, UDim2.new(0, 300, 0, 560), UDim2.new(1, -12, 0.5, 0), rgb(16, 17, 21), 0.04)
+camPanel = frame(gui, UDim2.new(0, 300, 0, 560), UDim2.new(1, -12, 1, -8), rgb(16, 17, 21), 0.04)
 camPanel.Name = "PainelCamera"
-camPanel.AnchorPoint = Vector2.new(1, 0.5)
+camPanel.AnchorPoint = Vector2.new(1, 1)
 camPanel.Visible = false
 camPanel.Active = true
 corner(camPanel, 14)
@@ -15087,8 +15088,9 @@ local camScale = Instance.new("UIScale")
 camScale.Parent = camPanel
 local function fitPanel()
 	local vs = camera.ViewportSize
-	camPanel.Size = UDim2.new(0, 300, 0, math.clamp(vs.Y - 24, 260, 560))
 	camScale.Scale = math.clamp(vs.X / 900, 0.8, 1.1)
+	-- below the HUD button row (y 0..56)
+	camPanel.Size = UDim2.new(0, 300, 0, math.clamp((vs.Y - 72) / camScale.Scale, 240, 560))
 end
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitPanel)
 fitPanel()
