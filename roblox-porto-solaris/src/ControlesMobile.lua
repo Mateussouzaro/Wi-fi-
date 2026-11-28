@@ -89,6 +89,8 @@ local gas = pad("ACELERAR", UDim2.new(0, 104, 0, 140), UDim2.new(1, -22, 1, -24)
 local brake = pad("FREIO\nRÉ", UDim2.new(0, 96, 0, 100), UDim2.new(1, -140, 1, -24), Vector2.new(1, 1), RED, 16)
 local exitBtn = pad("🚪 SAIR", UDim2.new(0, 96, 0, 44), UDim2.new(1, -22, 1, -176), Vector2.new(1, 1), DARK, 15)
 local enterBtn = pad("🚗 ENTRAR", UDim2.new(0, 150, 0, 60), UDim2.new(1, -22, 1, -140), Vector2.new(1, 1), BLUE, 20)
+-- hydraulics: PULSE (like the reference clip) → DANCE → off; works on every device
+local pulseBtn = pad("🎵 PULSE", UDim2.new(0, 96, 0, 44), UDim2.new(1, -22, 1, -228), Vector2.new(1, 1), rgb(120, 40, 160), 14)
 local DRIVE = { left, right, gas, brake, exitBtn }
 
 -- everything a bit bigger on tablets, smaller on very short screens (sizes and the
@@ -121,6 +123,16 @@ local function drivingSeat()
 	return nil
 end
 
+local Pulsar = ReplicatedStorage:WaitForChild("Pulsar")
+local NEXT_MODE = { [""] = "pulse", pulse = "dance", dance = "" }
+local LABEL = { [""] = "🎵 PULSE", pulse = "🎵 PULSE ✓", dance = "💃 DANCE ✓" }
+pulseBtn.button.MouseButton1Click:Connect(function()
+	local seat = player.Character and player.Character:FindFirstChildOfClass("Humanoid") and player.Character:FindFirstChildOfClass("Humanoid").SeatPart
+	local car = seat and seat.Parent
+	if not (car and car:IsA("Model")) then return end
+	local nxt = NEXT_MODE[car:GetAttribute("Pulse") or ""]
+	Pulsar:FireServer(car, nxt ~= "" and nxt or nil)
+end)
 exitBtn.button.MouseButton1Click:Connect(function()
 	local h = humanoid()
 	if h then
@@ -175,6 +187,11 @@ local function approach(v, target, rate, dt)
 end
 RunService.Heartbeat:Connect(function(dt)
 	local seat = drivingSeat()
+	pulseBtn.button.Visible = seat ~= nil
+	if seat then
+		local mode = seat.Parent and seat.Parent:GetAttribute("Pulse") or ""
+		pulseBtn.button.Text = LABEL[mode] or LABEL[""]
+	end
 	local driving = seat ~= nil and touchDevice
 	if driving ~= wasDriving then
 		wasDriving = driving

@@ -371,7 +371,12 @@ task = {
 }
 wait = task.wait
 tick = os.clock
-typeof = function(v) if type(v) == "table" and v.__v3 then return "Vector3" end if type(v) == "table" and v.__cf then return "CFrame" end return type(v) end
+typeof = function(v)
+	if type(v) == "table" and v.__v3 then return "Vector3" end
+	if type(v) == "table" and v.__cf then return "CFrame" end
+	if type(v) == "table" and rawget(v, "_p") then return "Instance" end
+	return type(v)
+end
 
 -- ---------------------------------------------------------------- dump
 function DUMP(path)

@@ -204,6 +204,27 @@ function M.quadroDoCarro(m)
 	return { c = c, f = f, r = r, u = u, L = f2 - f1, W = r2 - r1, H = H, hoodY = y1 + H * 0.62 }
 end
 
+-- ---------------------------------------------------------------- car "pulse" / "dance"
+-- Measured on the reference clip: the body goes up and down in a smooth sine at 1.5 Hz
+-- (one bounce every 0.67 s) with about 2 % of the car's height each way.
+M.PULSO_HZ = 1.5
+M.PULSO_AMP = 0.022 -- of the car height
+-- offset of the car body (in the car's own frame) at time t for mode "pulse" or "dance"
+function M.pulsoOffset(mode, t, H)
+	local w = 2 * math.pi * M.PULSO_HZ
+	local amp = math.max(0.1, (H or 5) * M.PULSO_AMP)
+	if mode == "dance" then
+		-- stronger bounce, rocking side to side and nose up/down at half the beat
+		local y = amp * 2.2 * math.sin(w * t)
+		local roll = math.rad(4) * math.sin(w * t / 2)
+		local pitch = math.rad(2.5) * math.sin(w * t / 2 + math.pi / 2)
+		return CFrame.new(0, y, 0) * CFrame.Angles(pitch, 0, roll)
+	elseif mode == "pulse" then
+		return CFrame.new(0, amp * math.sin(w * t), 0)
+	end
+	return CFrame.new()
+end
+
 -- recolour a car (index 0 or nil = original paint)
 function M.pintar(model, indice)
 	local entry = indice and M.CORES[indice]

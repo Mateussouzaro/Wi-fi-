@@ -56,6 +56,23 @@ fire("capo")
 check(char:GetAttribute("Pose") == nil and hum.PlatformStand == false, "no car nearby -> no pose")
 fire("voar")
 check(char:GetAttribute("Pose") == nil, "unknown pose rejected")
+-- pulse: own/unowned parked car, anchored while dancing, released after
+hrp.CFrame = CFrame.new(506, 3.1, 598)
+local pul = RS:FindFirstChild("Pulsar")
+check(pul ~= nil, "Pulsar remote")
+FIRE(pul.OnServerEvent, plr, car, "pulse")
+check(car:GetAttribute("Pulse") == "pulse" and seat.Anchored and car:GetAttribute("PulseBase") ~= nil, "pulse on: car held still, base published")
+clock = clock + 1
+FIRE(pul.OnServerEvent, plr, car, "dance")
+check(car:GetAttribute("Pulse") == "dance", "switch to dance")
+clock = clock + 1
+FIRE(pul.OnServerEvent, plr, car, nil)
+check(car:GetAttribute("Pulse") == nil and seat.Anchored == false, "pulse off: released")
+car:SetAttribute("Dono", 999)
+clock = clock + 1
+FIRE(pul.OnServerEvent, plr, car, "pulse")
+check(car:GetAttribute("Pulse") == nil, "someone else's car refused")
+car:SetAttribute("Dono", nil)
 -- graphics settings are saved and validated
 local sc = RS:FindFirstChild("SalvarConfig")
 FIRE(sc.OnServerEvent, plr, "p=baixa;efeitos=0")

@@ -218,6 +218,13 @@ local function play()
 		while char:GetAttribute("Pose") ~= "deitar" and os.clock() - t0 < 2 do task.wait() end
 		task.wait(0.4)
 	end
+	-- the car pulses through the clip, like in the reference (unless it already dances)
+	local pulsar = ReplicatedStorage:FindFirstChild("Pulsar")
+	local startedPulse = false
+	if pulsar and not car:GetAttribute("Pulse") then
+		pulsar:FireServer(car, "pulse")
+		startedPulse = true
+	end
 	-- hide every other screen and the touch controls while filming
 	local hidden = {}
 	for _, g in ipairs(player.PlayerGui:GetChildren()) do
@@ -235,7 +242,13 @@ local function play()
 	while not stopFlag do
 		local t = os.clock() - start
 		if t >= CUTS[#CUTS] then break end
-		local cf, fov, dim = shotAt(t, k)
+		local cf, fov, dim, shot = shotAt(t, k)
+		-- shots 3, 4 and 6: the camera rides with the bouncing car (as in the reference)
+		local base = car:GetAttribute("PulseBase")
+		if base and car:GetAttribute("Pulse") and (shot == 3 or shot == 4 or shot == 6) then
+			local off = Catalogo.pulsoOffset(car:GetAttribute("Pulse"), workspace:GetServerTimeNow() - (car:GetAttribute("PulseT0") or 0), k.H)
+			cf = (base * off * base:Inverse()) * cf
+		end
 		camera.CFrame = cf
 		camera.FieldOfView = fov
 		shade.BackgroundTransparency = dim
@@ -244,6 +257,7 @@ local function play()
 		RunService.RenderStepped:Wait()
 	end
 	-- back to the game
+	if startedPulse and pulsar and car.Parent then pulsar:FireServer(car, nil) end
 	shade.BackgroundTransparency = 1
 	logo.Visible, tag.Visible = false, false
 	gui.Enabled = false

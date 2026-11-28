@@ -4954,6 +4954,27 @@ function M.quadroDoCarro(m)
 	return { c = c, f = f, r = r, u = u, L = f2 - f1, W = r2 - r1, H = H, hoodY = y1 + H * 0.62 }
 end
 
+-- ---------------------------------------------------------------- car "pulse" / "dance"
+-- Measured on the reference clip: the body goes up and down in a smooth sine at 1.5 Hz
+-- (one bounce every 0.67 s) with about 2 % of the car's height each way.
+M.PULSO_HZ = 1.5
+M.PULSO_AMP = 0.022 -- of the car height
+-- offset of the car body (in the car's own frame) at time t for mode "pulse" or "dance"
+function M.pulsoOffset(mode, t, H)
+	local w = 2 * math.pi * M.PULSO_HZ
+	local amp = math.max(0.1, (H or 5) * M.PULSO_AMP)
+	if mode == "dance" then
+		-- stronger bounce, rocking side to side and nose up/down at half the beat
+		local y = amp * 2.2 * math.sin(w * t)
+		local roll = math.rad(4) * math.sin(w * t / 2)
+		local pitch = math.rad(2.5) * math.sin(w * t / 2 + math.pi / 2)
+		return CFrame.new(0, y, 0) * CFrame.Angles(pitch, 0, roll)
+	elseif mode == "pulse" then
+		return CFrame.new(0, amp * math.sin(w * t), 0)
+	end
+	return CFrame.new()
+end
+
 -- recolour a car (index 0 or nil = original paint)
 function M.pintar(model, indice)
 	local entry = indice and M.CORES[indice]
@@ -6523,6 +6544,11 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 		anchor.CFrame = target
 		anchor.Parent = char
 		weldTo = anchor
+		-- which car this pose belongs to (clients move the pose with the car's pulse)
+		local link = Instance.new("ObjectValue")
+		link.Name = "Carro"
+		link.Value = car
+		link.Parent = anchor
 		-- the car drives away or someone takes the wheel: the pose ends
 		if seat:IsA("VehicleSeat") then
 			poseWatch[char] = seat:GetPropertyChangedSignal("Occupant"):Connect(function() clearPose(char) end)
@@ -6552,6 +6578,65 @@ for _, plr in ipairs(Players:GetPlayers()) do
 	if plr.Character then task.spawn(watchSeat, plr.Character) end
 end
 Players.PlayerRemoving:Connect(function(plr) poseLast[plr] = nil end)
+
+-- ------------------------------------------------------------------ CAR PULSE / DANCE (hydraulics)
+-- The server holds the parked car still (anchors its DriveSeat, the body is welded to it;
+-- the wheels hang on their springs) and publishes Pulse / PulseT0 / PulseBase; every client
+-- moves the body locally with Catalogo.pulsoOffset (no network traffic per frame).
+local Pulsar = remote("Pulsar")
+local PULSE_MODES = { pulse = true, dance = true }
+local pulseLast = {}
+local function stopPulse(car)
+	local seat = car and car:FindFirstChild("DriveSeat")
+	if not seat then return end
+	if car:GetAttribute("PulseAncorou") then
+		seat.Anchored = false
+		car:SetAttribute("PulseAncorou", nil)
+	end
+	car:SetAttribute("Pulse", nil)
+	car:SetAttribute("PulseT0", nil)
+	car:SetAttribute("PulseBase", nil)
+end
+Pulsar.OnServerEvent:Connect(function(plr, car, mode)
+	local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if typeof(car) ~= "Instance" or not car:IsA("Model") or not hrp then return end
+	local seat = car:FindFirstChild("DriveSeat")
+	if not seat or not seat:IsA("BasePart") or not car:IsDescendantOf(workspace) then return end
+	if (car:GetPivot().Position - hrp.Position).Magnitude > 30 then return end
+	local owner = car:GetAttribute("Dono")
+	if owner ~= nil and owner ~= plr.UserId then
+		Notify:FireClient(plr, "posemsg", "Esse carro é de outro jogador")
+		return
+	end
+	if seat:IsA("VehicleSeat") and seat.Occupant and Players:GetPlayerFromCharacter(seat.Occupant.Parent) ~= plr then return end
+	local now = os.clock()
+	if pulseLast[plr] and now - pulseLast[plr] < 0.4 then return end
+	pulseLast[plr] = now
+	if mode == nil or not PULSE_MODES[mode] then
+		stopPulse(car)
+		return
+	end
+	if not car:GetAttribute("Pulse") then
+		if seat.AssemblyLinearVelocity.Magnitude > 3 then
+			Notify:FireClient(plr, "posemsg", "Pare o carro para ligar o PULSE")
+			return
+		end
+		if not seat.Anchored then
+			seat.Anchored = true
+			car:SetAttribute("PulseAncorou", true)
+		end
+		car:SetAttribute("PulseBase", seat.CFrame)
+		car:SetAttribute("PulseT0", workspace:GetServerTimeNow())
+	end
+	car:SetAttribute("Pulse", mode)
+end)
+Players.PlayerRemoving:Connect(function(plr)
+	pulseLast[plr] = nil
+	-- the player's own car stops dancing when they leave
+	for _, m in ipairs(workspace:GetChildren()) do
+		if m:IsA("Model") and m:GetAttribute("Dono") == plr.UserId and m:GetAttribute("Pulse") then stopPulse(m) end
+	end
+end)
 
 -- graphics settings chosen in the game (saved with the player's data)
 local SalvarConfig = remote("SalvarConfig")
@@ -10249,6 +10334,8 @@ local gas = pad("ACELERAR", UDim2.new(0, 104, 0, 140), UDim2.new(1, -22, 1, -24)
 local brake = pad("FREIO\nRÉ", UDim2.new(0, 96, 0, 100), UDim2.new(1, -140, 1, -24), Vector2.new(1, 1), RED, 16)
 local exitBtn = pad("🚪 SAIR", UDim2.new(0, 96, 0, 44), UDim2.new(1, -22, 1, -176), Vector2.new(1, 1), DARK, 15)
 local enterBtn = pad("🚗 ENTRAR", UDim2.new(0, 150, 0, 60), UDim2.new(1, -22, 1, -140), Vector2.new(1, 1), BLUE, 20)
+-- hydraulics: PULSE (like the reference clip) → DANCE → off; works on every device
+local pulseBtn = pad("🎵 PULSE", UDim2.new(0, 96, 0, 44), UDim2.new(1, -22, 1, -228), Vector2.new(1, 1), rgb(120, 40, 160), 14)
 local DRIVE = { left, right, gas, brake, exitBtn }
 
 -- everything a bit bigger on tablets, smaller on very short screens (sizes and the
@@ -10281,6 +10368,16 @@ local function drivingSeat()
 	return nil
 end
 
+local Pulsar = ReplicatedStorage:WaitForChild("Pulsar")
+local NEXT_MODE = { [""] = "pulse", pulse = "dance", dance = "" }
+local LABEL = { [""] = "🎵 PULSE", pulse = "🎵 PULSE ✓", dance = "💃 DANCE ✓" }
+pulseBtn.button.MouseButton1Click:Connect(function()
+	local seat = player.Character and player.Character:FindFirstChildOfClass("Humanoid") and player.Character:FindFirstChildOfClass("Humanoid").SeatPart
+	local car = seat and seat.Parent
+	if not (car and car:IsA("Model")) then return end
+	local nxt = NEXT_MODE[car:GetAttribute("Pulse") or ""]
+	Pulsar:FireServer(car, nxt ~= "" and nxt or nil)
+end)
 exitBtn.button.MouseButton1Click:Connect(function()
 	local h = humanoid()
 	if h then
@@ -10335,6 +10432,11 @@ local function approach(v, target, rate, dt)
 end
 RunService.Heartbeat:Connect(function(dt)
 	local seat = drivingSeat()
+	pulseBtn.button.Visible = seat ~= nil
+	if seat then
+		local mode = seat.Parent and seat.Parent:GetAttribute("Pulse") or ""
+		pulseBtn.button.Text = LABEL[mode] or LABEL[""]
+	end
 	local driving = seat ~= nil and touchDevice
 	if driving ~= wasDriving then
 		wasDriving = driving
@@ -10546,8 +10648,89 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 
+-- ---------------------------------------------------------------- car PULSE / DANCE
+-- Cars with the attribute "Pulse" (set by the server, which also holds them still) bounce
+-- here, on every client, with Catalogo.pulsoOffset. A player's car: its DriveSeat is
+-- anchored and the body is welded to it, so moving the seat moves the body while the
+-- wheels stay on the ground. A display car (every part anchored) moves as a whole.
+-- A player lying/sitting on that car (PoseAncora linked to it) moves with it.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Catalogo = require(ReplicatedStorage:WaitForChild("Catalogo"))
+local pulsing = {} -- car -> state
+local function pulseDelta(car)
+	local st = pulsing[car]
+	return st and st.delta or nil
+end
+local function scanPulse()
+	local found = {}
+	local function scan(folder)
+		if not folder then return end
+		for _, m in ipairs(folder:GetChildren()) do
+			if m:IsA("Model") and m:GetAttribute("Pulse") then found[m] = true end
+		end
+	end
+	scan(workspace)
+	scan(workspace:FindFirstChild("Mapa"))
+	for car in pairs(found) do
+		if not pulsing[car] then
+			local seat = car:FindFirstChild("DriveSeat")
+			local base = car:GetAttribute("PulseBase")
+			if seat and base then
+				local whole = false
+				for _, p in ipairs(car:GetDescendants()) do
+					if p:IsA("BasePart") and p ~= seat then whole = p.Anchored break end
+				end
+				local y1, y2 = Catalogo.extentAlong(car, Vector3.new(0, 1, 0))
+				pulsing[car] = { seat = seat, base = base, pivot0 = car:GetPivot(), whole = whole, H = y2 - y1, anchors = {} }
+			end
+		end
+	end
+	for car, st in pairs(pulsing) do
+		if not found[car] then
+			-- back to rest
+			if car.Parent then
+				if st.whole then car:PivotTo(st.pivot0) elseif st.seat.Parent then st.seat.CFrame = st.base end
+			end
+			for a, cf in pairs(st.anchors) do if a.Parent then a.CFrame = cf end end
+			pulsing[car] = nil
+		end
+	end
+end
+task.spawn(function()
+	while true do
+		pcall(scanPulse)
+		task.wait(0.5)
+	end
+end)
+RunService.RenderStepped:Connect(function()
+	if next(pulsing) == nil then return end
+	local now = workspace:GetServerTimeNow()
+	for car, st in pairs(pulsing) do
+		if car.Parent and st.seat.Parent then
+			local mode = car:GetAttribute("Pulse")
+			local off = Catalogo.pulsoOffset(mode, now - (car:GetAttribute("PulseT0") or now), st.H)
+			local target = st.base * off
+			st.delta = target * st.base:Inverse()
+			if st.whole then
+				car:PivotTo(st.delta * st.pivot0)
+			else
+				st.seat.CFrame = target
+			end
+			-- posed players on this car
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local a = plr.Character and plr.Character:FindFirstChild("PoseAncora")
+				local link = a and a:FindFirstChild("Carro")
+				if link and link.Value == car then
+					st.anchors[a] = st.anchors[a] or a.CFrame
+					a.CFrame = st.delta * st.anchors[a]
+				end
+			end
+		end
+	end
+end)
+
 -- exposed for the offline tests
-_G.CidadeTeste = { offsetPath = offsetPath, build = build, pointAt = pointAt, placeAt = placeAt, register = register, movers = movers, lightState = lightState }
+_G.CidadeTeste = { offsetPath = offsetPath, build = build, pointAt = pointAt, placeAt = placeAt, register = register, movers = movers, lightState = lightState, scanPulse = scanPulse, pulsing = pulsing, pulseDelta = pulseDelta }
 ]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">Configuracoes</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Configuracoes (LocalScript): in-game graphics settings (⚙️ button under the side bar).
 -- Quality presets ALTA / MÉDIA / BAIXA plus individual switches: effects (bloom, colour,
 -- sun rays, depth of field, haze), shadows, textures & materials, lights, particles and
@@ -11273,6 +11456,13 @@ local function play()
 		while char:GetAttribute("Pose") ~= "deitar" and os.clock() - t0 < 2 do task.wait() end
 		task.wait(0.4)
 	end
+	-- the car pulses through the clip, like in the reference (unless it already dances)
+	local pulsar = ReplicatedStorage:FindFirstChild("Pulsar")
+	local startedPulse = false
+	if pulsar and not car:GetAttribute("Pulse") then
+		pulsar:FireServer(car, "pulse")
+		startedPulse = true
+	end
 	-- hide every other screen and the touch controls while filming
 	local hidden = {}
 	for _, g in ipairs(player.PlayerGui:GetChildren()) do
@@ -11290,7 +11480,13 @@ local function play()
 	while not stopFlag do
 		local t = os.clock() - start
 		if t >= CUTS[#CUTS] then break end
-		local cf, fov, dim = shotAt(t, k)
+		local cf, fov, dim, shot = shotAt(t, k)
+		-- shots 3, 4 and 6: the camera rides with the bouncing car (as in the reference)
+		local base = car:GetAttribute("PulseBase")
+		if base and car:GetAttribute("Pulse") and (shot == 3 or shot == 4 or shot == 6) then
+			local off = Catalogo.pulsoOffset(car:GetAttribute("Pulse"), workspace:GetServerTimeNow() - (car:GetAttribute("PulseT0") or 0), k.H)
+			cf = (base * off * base:Inverse()) * cf
+		end
 		camera.CFrame = cf
 		camera.FieldOfView = fov
 		shade.BackgroundTransparency = dim
@@ -11299,6 +11495,7 @@ local function play()
 		RunService.RenderStepped:Wait()
 	end
 	-- back to the game
+	if startedPulse and pulsar and car.Parent then pulsar:FireServer(car, nil) end
 	shade.BackgroundTransparency = 1
 	logo.Visible, tag.Visible = false, false
 	gui.Enabled = false

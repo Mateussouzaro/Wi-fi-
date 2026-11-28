@@ -1551,6 +1551,11 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 		anchor.CFrame = target
 		anchor.Parent = char
 		weldTo = anchor
+		-- which car this pose belongs to (clients move the pose with the car's pulse)
+		local link = Instance.new("ObjectValue")
+		link.Name = "Carro"
+		link.Value = car
+		link.Parent = anchor
 		-- the car drives away or someone takes the wheel: the pose ends
 		if seat:IsA("VehicleSeat") then
 			poseWatch[char] = seat:GetPropertyChangedSignal("Occupant"):Connect(function() clearPose(char) end)
@@ -1580,6 +1585,65 @@ for _, plr in ipairs(Players:GetPlayers()) do
 	if plr.Character then task.spawn(watchSeat, plr.Character) end
 end
 Players.PlayerRemoving:Connect(function(plr) poseLast[plr] = nil end)
+
+-- ------------------------------------------------------------------ CAR PULSE / DANCE (hydraulics)
+-- The server holds the parked car still (anchors its DriveSeat, the body is welded to it;
+-- the wheels hang on their springs) and publishes Pulse / PulseT0 / PulseBase; every client
+-- moves the body locally with Catalogo.pulsoOffset (no network traffic per frame).
+local Pulsar = remote("Pulsar")
+local PULSE_MODES = { pulse = true, dance = true }
+local pulseLast = {}
+local function stopPulse(car)
+	local seat = car and car:FindFirstChild("DriveSeat")
+	if not seat then return end
+	if car:GetAttribute("PulseAncorou") then
+		seat.Anchored = false
+		car:SetAttribute("PulseAncorou", nil)
+	end
+	car:SetAttribute("Pulse", nil)
+	car:SetAttribute("PulseT0", nil)
+	car:SetAttribute("PulseBase", nil)
+end
+Pulsar.OnServerEvent:Connect(function(plr, car, mode)
+	local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if typeof(car) ~= "Instance" or not car:IsA("Model") or not hrp then return end
+	local seat = car:FindFirstChild("DriveSeat")
+	if not seat or not seat:IsA("BasePart") or not car:IsDescendantOf(workspace) then return end
+	if (car:GetPivot().Position - hrp.Position).Magnitude > 30 then return end
+	local owner = car:GetAttribute("Dono")
+	if owner ~= nil and owner ~= plr.UserId then
+		Notify:FireClient(plr, "posemsg", "Esse carro é de outro jogador")
+		return
+	end
+	if seat:IsA("VehicleSeat") and seat.Occupant and Players:GetPlayerFromCharacter(seat.Occupant.Parent) ~= plr then return end
+	local now = os.clock()
+	if pulseLast[plr] and now - pulseLast[plr] < 0.4 then return end
+	pulseLast[plr] = now
+	if mode == nil or not PULSE_MODES[mode] then
+		stopPulse(car)
+		return
+	end
+	if not car:GetAttribute("Pulse") then
+		if seat.AssemblyLinearVelocity.Magnitude > 3 then
+			Notify:FireClient(plr, "posemsg", "Pare o carro para ligar o PULSE")
+			return
+		end
+		if not seat.Anchored then
+			seat.Anchored = true
+			car:SetAttribute("PulseAncorou", true)
+		end
+		car:SetAttribute("PulseBase", seat.CFrame)
+		car:SetAttribute("PulseT0", workspace:GetServerTimeNow())
+	end
+	car:SetAttribute("Pulse", mode)
+end)
+Players.PlayerRemoving:Connect(function(plr)
+	pulseLast[plr] = nil
+	-- the player's own car stops dancing when they leave
+	for _, m in ipairs(workspace:GetChildren()) do
+		if m:IsA("Model") and m:GetAttribute("Dono") == plr.UserId and m:GetAttribute("Pulse") then stopPulse(m) end
+	end
+end)
 
 -- graphics settings chosen in the game (saved with the player's data)
 local SalvarConfig = remote("SalvarConfig")

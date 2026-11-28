@@ -183,5 +183,86 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 
+-- ---------------------------------------------------------------- car PULSE / DANCE
+-- Cars with the attribute "Pulse" (set by the server, which also holds them still) bounce
+-- here, on every client, with Catalogo.pulsoOffset. A player's car: its DriveSeat is
+-- anchored and the body is welded to it, so moving the seat moves the body while the
+-- wheels stay on the ground. A display car (every part anchored) moves as a whole.
+-- A player lying/sitting on that car (PoseAncora linked to it) moves with it.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Catalogo = require(ReplicatedStorage:WaitForChild("Catalogo"))
+local pulsing = {} -- car -> state
+local function pulseDelta(car)
+	local st = pulsing[car]
+	return st and st.delta or nil
+end
+local function scanPulse()
+	local found = {}
+	local function scan(folder)
+		if not folder then return end
+		for _, m in ipairs(folder:GetChildren()) do
+			if m:IsA("Model") and m:GetAttribute("Pulse") then found[m] = true end
+		end
+	end
+	scan(workspace)
+	scan(workspace:FindFirstChild("Mapa"))
+	for car in pairs(found) do
+		if not pulsing[car] then
+			local seat = car:FindFirstChild("DriveSeat")
+			local base = car:GetAttribute("PulseBase")
+			if seat and base then
+				local whole = false
+				for _, p in ipairs(car:GetDescendants()) do
+					if p:IsA("BasePart") and p ~= seat then whole = p.Anchored break end
+				end
+				local y1, y2 = Catalogo.extentAlong(car, Vector3.new(0, 1, 0))
+				pulsing[car] = { seat = seat, base = base, pivot0 = car:GetPivot(), whole = whole, H = y2 - y1, anchors = {} }
+			end
+		end
+	end
+	for car, st in pairs(pulsing) do
+		if not found[car] then
+			-- back to rest
+			if car.Parent then
+				if st.whole then car:PivotTo(st.pivot0) elseif st.seat.Parent then st.seat.CFrame = st.base end
+			end
+			for a, cf in pairs(st.anchors) do if a.Parent then a.CFrame = cf end end
+			pulsing[car] = nil
+		end
+	end
+end
+task.spawn(function()
+	while true do
+		pcall(scanPulse)
+		task.wait(0.5)
+	end
+end)
+RunService.RenderStepped:Connect(function()
+	if next(pulsing) == nil then return end
+	local now = workspace:GetServerTimeNow()
+	for car, st in pairs(pulsing) do
+		if car.Parent and st.seat.Parent then
+			local mode = car:GetAttribute("Pulse")
+			local off = Catalogo.pulsoOffset(mode, now - (car:GetAttribute("PulseT0") or now), st.H)
+			local target = st.base * off
+			st.delta = target * st.base:Inverse()
+			if st.whole then
+				car:PivotTo(st.delta * st.pivot0)
+			else
+				st.seat.CFrame = target
+			end
+			-- posed players on this car
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local a = plr.Character and plr.Character:FindFirstChild("PoseAncora")
+				local link = a and a:FindFirstChild("Carro")
+				if link and link.Value == car then
+					st.anchors[a] = st.anchors[a] or a.CFrame
+					a.CFrame = st.delta * st.anchors[a]
+				end
+			end
+		end
+	end
+end)
+
 -- exposed for the offline tests
-_G.CidadeTeste = { offsetPath = offsetPath, build = build, pointAt = pointAt, placeAt = placeAt, register = register, movers = movers, lightState = lightState }
+_G.CidadeTeste = { offsetPath = offsetPath, build = build, pointAt = pointAt, placeAt = placeAt, register = register, movers = movers, lightState = lightState, scanPulse = scanPulse, pulsing = pulsing, pulseDelta = pulseDelta }
