@@ -51,6 +51,31 @@ for _, m in ipairs(tr:GetChildren()) do
 end
 check(bridgeCars == 8, "8 vehicles cross the bridge (3D route on the deck at y=18): " .. bridgeCars)
 check(walkers >= 30 and birds >= 10, "pedestrians and seagulls: " .. walkers .. " " .. birds)
+
+-- the phone on the server: tool in the backpack, roadside help, call my car
+local cel = game:GetService("ReplicatedStorage"):FindFirstChild("Celular")
+check(cel and cel:FindFirstChild("ChamarCarro") and cel:FindFirstChild("Reboque"), "phone remotes")
+local p2 = Instance.new("Player") p2.Name = "Q" p2.UserId = 11
+local bp2 = Instance.new("Backpack", p2) bp2.Name = "Backpack"
+local c2 = Instance.new("Model", workspace) c2.Name = "Q"
+local h2 = Instance.new("Humanoid", c2) h2.Name = "Humanoid" h2.Health = 100
+local r2 = Instance.new("Part", c2) r2.Name = "HumanoidRootPart" r2.CFrame = CFrame.new(500, 3, 500)
+c2.PrimaryPart = r2
+p2.Character = c2
+FIRE(game:GetService("Players").PlayerAdded, p2)
+check(bp2:FindFirstChild("Celular") and bp2.Celular:FindFirstChild("Handle"), "the player gets the phone tool")
+local okR, whyR = cel.Reboque.OnServerInvoke(p2, "desvirar")
+check(okR == false and whyR == "semcarro", "no car to turn over: " .. tostring(whyR))
+local mine = Instance.new("Model", workspace) mine.Name = "Superbo"
+local ds = Instance.new("VehicleSeat", mine) ds.Name = "DriveSeat" ds.CFrame = CFrame.new(510, 2, 500) * CFrame.Angles(0, 0, math.rad(170))
+mine.PrimaryPart = ds
+mine:SetAttribute("Dono", 11)
+local okD = cel.Reboque.OnServerInvoke(p2, "desvirar")
+check(okD == true and mine:GetPivot().UpVector.Y > 0.99 and mine:GetPivot().Position.Y > 5, "car back on its wheels: " .. tostring(mine:GetPivot().UpVector))
+local okW, whyW = cel.Reboque.OnServerInvoke(p2, "encontro")
+check(okW == false and whyW == "espera", "cooldown between helps")
+local okC, whyC = cel.ChamarCarro.OnServerInvoke(p2, "Carro Que Nao Tenho")
+check(okC == false and whyC == "nao_tem", "can only call owned cars")
 -- the whole map was built: no section reported an error
 local buildErrors = {}
 for _, w in ipairs(WARNINGS) do if w:find("erro ao montar") then table.insert(buildErrors, w) end end

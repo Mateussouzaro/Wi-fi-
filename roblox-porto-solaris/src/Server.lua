@@ -1907,6 +1907,117 @@ EntrarCarro.OnServerEvent:Connect(function(plr, seat)
 	seat:Sit(hum)
 end)
 
+-- ------------------------------------------------------------------ CELULAR (the phone, src/Celular.lua)
+-- The phone in the hand (a Tool, so every player sees the Roblox hold pose), "Chaves" calls one
+-- of my cars to where I am (same rules as the garage spawner), "Socorro" puts my car back on
+-- its wheels or takes me back to the meet.
+do
+	local folder = Instance.new("Folder")
+	folder.Name = "Celular"
+	folder.Parent = ReplicatedStorage
+	local ChamarCarro = Instance.new("RemoteFunction")
+	ChamarCarro.Name = "ChamarCarro"
+	ChamarCarro.Parent = folder
+	local Reboque = Instance.new("RemoteFunction")
+	Reboque.Name = "Reboque"
+	Reboque.Parent = folder
+
+	local template = Instance.new("Tool")
+	template.Name = "Celular"
+	template.CanBeDropped = false
+	template.RequiresHandle = true
+	template.ToolTip = "Celular"
+	template.Grip = CFrame.new(0, -0.15, 0.1)
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Size = V(0.85, 1.7, 0.16)
+	handle.Color = rgb(22, 22, 26)
+	handle.Material = Enum.Material.SmoothPlastic
+	handle.CanCollide = false
+	handle.Massless = true
+	handle.Parent = template
+	local screen = Instance.new("Part")
+	screen.Name = "Tela"
+	screen.Size = V(0.74, 1.54, 0.02)
+	screen.Color = rgb(120, 180, 255)
+	screen.Material = Enum.Material.Neon
+	screen.CanCollide = false
+	screen.Massless = true
+	screen.CFrame = handle.CFrame * CFrame.new(0, 0, 0.085)
+	screen.Parent = template
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = handle
+	weld.Part1 = screen
+	weld.Parent = screen
+	local function give(plr)
+		local bp = plr:FindFirstChildOfClass("Backpack")
+		if bp and not bp:FindFirstChild("Celular") and not (plr.Character and plr.Character:FindFirstChild("Celular")) then
+			template:Clone().Parent = bp
+		end
+	end
+	local function hook(plr)
+		plr.CharacterAdded:Connect(function() task.wait(0.5) give(plr) end)
+		if plr.Character then give(plr) end
+	end
+	Players.PlayerAdded:Connect(hook)
+	for _, p in ipairs(Players:GetPlayers()) do hook(p) end
+
+	ChamarCarro.OnServerInvoke = function(plr, nome)
+		local d = data[plr]
+		if not d or type(nome) ~= "string" or not Catalogo.podeUsar(d.owned, nome) then return false, "nao_tem" end
+		local spawnFn = ServerStorage:FindFirstChild("FortuneSpawn")
+		local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+		if not spawnFn or not hum or hum.Health <= 0 then return false, "erro" end
+		if hum.SeatPart then return false, "dirigindo" end
+		clearPose(plr.Character)
+		local ok, res = spawnFn:Invoke(plr, nome)
+		if ok ~= true then return false, res == "Spawner on cooldown" and "espera" or "erro" end
+		return true
+	end
+
+	local lastHelp = {}
+	Reboque.OnServerInvoke = function(plr, acao)
+		local now = os.clock()
+		if lastHelp[plr] and now - lastHelp[plr] < 4 then return false, "espera" end
+		local char = plr.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not hum or hum.Health <= 0 then return false, "erro" end
+		if acao == "desvirar" then
+			local mine = nil
+			for _, m in ipairs(workspace:GetChildren()) do
+				if m:IsA("Model") and m:GetAttribute("Dono") == plr.UserId and m:FindFirstChild("DriveSeat") then mine = m break end
+			end
+			if not mine then return false, "semcarro" end
+			lastHelp[plr] = now
+			local piv = mine:GetPivot()
+			local flat = V(piv.LookVector.X, 0, piv.LookVector.Z)
+			if flat.Magnitude < 0.1 then flat = V(0, 0, -1) end
+			local up = piv.Position + V(0, 4, 0)
+			mine:PivotTo(CFrame.lookAt(up, up + flat.Unit))
+			for _, p in ipairs(mine:GetDescendants()) do
+				if p:IsA("BasePart") then
+					p.AssemblyLinearVelocity = Vector3.zero
+					p.AssemblyAngularVelocity = Vector3.zero
+				end
+			end
+			return true
+		elseif acao == "encontro" then
+			lastHelp[plr] = now
+			if hum.SeatPart then
+				local sw = hum.SeatPart:FindFirstChild("SeatWeld")
+				if sw then sw:Destroy() end
+				hum.Sit = false
+				task.wait(0.2)
+			end
+			clearPose(char)
+			char:PivotTo(CFrame.new(spawn.Position + V(0, 4, 0)))
+			return true
+		end
+		return false, "erro"
+	end
+	Players.PlayerRemoving:Connect(function(plr) lastHelp[plr] = nil end)
+end
+
 -- the green area at the counter opens the catalogue
 do
 	local prompt = map:FindFirstChild("AbrirCatalogo", true)

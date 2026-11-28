@@ -53,6 +53,13 @@ gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
+-- links to the phone (src/Celular.lua): open it from the HUD, and every notice goes to its Alerts app
+local phoneOpen = Instance.new("BindableEvent")
+phoneOpen.Name = "AbrirCelular"
+phoneOpen.Parent = gui
+local phoneAlert = Instance.new("BindableEvent")
+phoneAlert.Name = "AlertaCelular"
+phoneAlert.Parent = gui
 
 local function corner(o, r)
 	local c = Instance.new("UICorner")
@@ -126,6 +133,7 @@ layout.Padding = UDim.new(0, 6)
 layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 layout.Parent = toastHolder
 local function toast(msg, color)
+	phoneAlert:Fire(msg)
 	local t = frame(toastHolder, UDim2.new(1, 0, 0, 40), UDim2.new(0, 0, 0, 0), DARK, 0.1)
 	corner(t, 20)
 	stroke(t, color or GOLD, 2)
@@ -154,7 +162,7 @@ placeText.TextXAlignment = Enum.TextXAlignment.Left
 -- button row at the top right, in the empty part of Roblox's top bar (the ⚙️ of the
 -- Configuracoes script sits just left of it). Nothing else lives there, so it never covers the
 -- jump button, the pedals, ENTRAR, SAIR or PULSE; it shrinks on narrow screens.
-local bar = frame(hud, UDim2.new(0, 210, 0, 48), UDim2.new(1, -12, 0, 8), DARK, 1)
+local bar = frame(hud, UDim2.new(0, 264, 0, 48), UDim2.new(1, -12, 0, 8), DARK, 1)
 bar.AnchorPoint = Vector2.new(1, 0)
 bar.Name = "BarraLateral"
 local barLayout = Instance.new("UIListLayout")
@@ -168,7 +176,7 @@ barScale.Parent = bar
 local function fitBar()
 	local vs = camera.ViewportSize
 	-- (the centre of the top bar has the car spawner button: stay right of it)
-	barScale.Scale = math.clamp((vs.X / 2 - 96) / (210 + 54), 0.6, 1)
+	barScale.Scale = math.clamp((vs.X / 2 - 96) / (264 + 54), 0.6, 1)
 end
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitBar)
 fitBar()
@@ -185,6 +193,8 @@ local bGarage = sideButton("🚗")
 local bPose = sideButton("😎")
 local bPhoto = sideButton("📷")
 local bHelp = sideButton("❓")
+local bPhone = sideButton("📱")
+bPhone.MouseButton1Click:Connect(function() phoneOpen:Fire() end)
 
 -- speedometer (shown while driving)
 local speedo = frame(hud, UDim2.new(0, 150, 0, 150), UDim2.new(1, -170, 1, -170), DARK, 0.2)

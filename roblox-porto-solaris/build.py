@@ -25,7 +25,8 @@ cidade = (root / "src/Cidade.lua").read_text()
 configuracoes = (root / "src/Configuracoes.lua").read_text()
 poses = (root / "src/PosesCarro.lua").read_text()
 cinema = (root / "src/Cinema.lua").read_text()
-assert "]]>" not in server + client + catalogo + loja + controles + hongkong + kowloon + estacionamento + japao + japao2 + cidade + configuracoes + poses + cinema
+celular = (root / "src/Celular.lua").read_text()
+assert "]]>" not in server + client + catalogo + loja + controles + hongkong + kowloon + estacionamento + japao + japao2 + cidade + configuracoes + poses + cinema + celular
 ref = iter(f"RBX{i:032X}" for i in range(1, 1000))
 
 
@@ -194,7 +195,7 @@ xml += item("Workspace", "Workspace", '<float name="Gravity">196.2</float><token
 xml += item("Lighting", "Lighting", '<token name="Technology">4</token>')
 xml += item("ReplicatedStorage", "ReplicatedStorage", children=rs_children)
 xml += item("ServerScriptService", "ServerScriptService", children=script("Script", "PortoSolaris", server, children=item("ModuleScript", "MapaHongKong", f'<ProtectedString name="Source"><![CDATA[{hongkong}]]></ProtectedString>') + item("ModuleScript", "MapaKowloon", f'<ProtectedString name="Source"><![CDATA[{kowloon}]]></ProtectedString>') + item("ModuleScript", "MapaEstacionamento", f'<ProtectedString name="Source"><![CDATA[{estacionamento}]]></ProtectedString>') + item("ModuleScript", "MapaJapao", f'<ProtectedString name="Source"><![CDATA[{japao}]]></ProtectedString>') + item("ModuleScript", "MapaJapaoMontanha", f'<ProtectedString name="Source"><![CDATA[{japao2}]]></ProtectedString>')) + sss_fortune)
-xml += item("StarterPlayer", "StarterPlayer", children=item("StarterPlayerScripts", "StarterPlayerScripts", children=script("LocalScript", "Jogador", client) + script("LocalScript", "Concessionaria", loja) + script("LocalScript", "ControlesMobile", controles) + script("LocalScript", "Cidade", cidade) + script("LocalScript", "Configuracoes", configuracoes) + script("LocalScript", "PosesCarro", poses) + script("LocalScript", "Cinema", cinema)))
+xml += item("StarterPlayer", "StarterPlayer", children=item("StarterPlayerScripts", "StarterPlayerScripts", children=script("LocalScript", "Jogador", client) + script("LocalScript", "Concessionaria", loja) + script("LocalScript", "ControlesMobile", controles) + script("LocalScript", "Cidade", cidade) + script("LocalScript", "Configuracoes", configuracoes) + script("LocalScript", "PosesCarro", poses) + script("LocalScript", "Cinema", cinema) + script("LocalScript", "Celular", celular)))
 xml += item("StarterGui", "StarterGui", children=kids("Place in StarterGui"))
 cars_xml = (root / "assets/cars.xml").read_text(encoding="utf-8")
 xml += item("ServerStorage", "ServerStorage", children=item("Folder", "Vehicles", children=cars_xml))
