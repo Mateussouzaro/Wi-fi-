@@ -45,4 +45,43 @@ check(cfc.LookVector.Z > 0.1 and cfc.LookVector.X > 0.1, "starts turning before 
 local both = false
 for t = 0, 48, 0.5 do if C.lightState("A", t) == "g" and C.lightState("B", t) == "g" then both = true end end
 check(not both, "A and B are never green together")
+
+-- 3D routes (Ponte Solaris): heights are read, the lane offset stays horizontal, vehicles pitch on the ramp
+local pts = C.parse("-695,286,0;-695,466,18;-695,846,18")
+check(#pts == 3 and pts[2].Y == 18 and pts[2].Z == 466, "3D route parsed: " .. tostring(pts[2]))
+local flat = C.parse("10,20;30,40")
+check(#flat == 2 and flat[1].Y == 0 and flat[2].X == 30 and flat[2].Z == 40, "2D routes still parse")
+local o3 = C.offsetPath(pts, 5, false)
+check(math.abs(o3[1].Y) < 1e-6 and math.abs(o3[2].Y - 18) < 1e-6 and math.abs(o3[1].X - (-690)) < 1e-6, "lane offset is horizontal: " .. tostring(o3[1]))
+local mv3 = { route = C.build(pts, false, true), vel = 30, fase = 0, y = 0.25 }
+local up = C.placeAt(mv3, 3) -- 90 studs up the ramp
+check(up.Position.Y > 5 and up.Position.Y < 13 and up.LookVector.Y > 0.05, "climbs the ramp nose up: " .. tostring(up.Position) .. " look " .. tostring(up.LookVector))
+-- walkers bounce, birds glide, both stay near their route
+local mvw = { route = C.build({ Vector3.new(0, 0, 0), Vector3.new(0, 0, 100) }, false, true), vel = 5, fase = 0, y = 0.25, anda = true }
+local maxB = 0
+for t = 0, 2, 0.05 do maxB = math.max(maxB, C.placeAt(mvw, t).Position.Y - 0.25) end
+check(maxB > 0.2 and maxB <= 0.31, "steps bounce " .. maxB)
+-- elevator: stops at every floor, never leaves the shaft range, moves smoothly
+local LV = { 0.3, 14, 28, 42 }
+local seen, lo, hi, jump = {}, 1e9, -1e9, 0
+local prev = C.elevatorY(LV, 0)
+for t = 0, 80, 0.05 do
+	local y = C.elevatorY(LV, t)
+	lo, hi = math.min(lo, y), math.max(hi, y)
+	jump = math.max(jump, math.abs(y - prev))
+	prev = y
+	for i, l in ipairs(LV) do if math.abs(y - l) < 1e-9 then seen[i] = true end end
+end
+check(seen[1] and seen[2] and seen[3] and seen[4], "elevator stops at every floor")
+check(lo >= 0.3 - 1e-9 and hi <= 42 + 1e-9 and jump < 0.5, "elevator range and smooth: " .. lo .. " " .. hi .. " " .. jump)
+-- barrier: closed horizontal, open raised, arm stays attached to its post
+local g = { pivot = CFrame.new(10, 3.5, 4), dir = 1, len = 16, a = 0 }
+local c0 = C.gateCFrame(g)
+check(math.abs(c0.Position.X - 18) < 1e-6 and math.abs(c0.Position.Y - 3.5) < 1e-6, "closed arm across the lane")
+g.a = 1
+local c1 = C.gateCFrame(g)
+check(c1.Position.Y > 10 and c1.Position.X > 10 and c1.Position.X < 11.5, "open arm points up: " .. tostring(c1.Position))
+local gl = { pivot = CFrame.new(10, 3.5, 4), dir = -1, len = 16, a = 1 }
+local c2 = C.gateCFrame(gl)
+check(c2.Position.Y > 10 and c2.Position.X < 10 and c2.Position.X > 8.5, "left arm also goes up: " .. tostring(c2.Position))
 print(string.format("%d checks, %d failed", n, fails))

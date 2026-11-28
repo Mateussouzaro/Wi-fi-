@@ -478,14 +478,14 @@ UserInputService.InputBegan:Connect(function(input)
 end)
 
 -- ------------------------------------------------------------------ help card
-local help = frame(gui, UDim2.new(0, 420, 0, 390), UDim2.new(0.5, -210, 0.5, -195), DARK, 0.05)
+local help = frame(gui, UDim2.new(0, 420, 0, 430), UDim2.new(0.5, -210, 0.5, -215), DARK, 0.05)
 do
 	-- shrink the card on short phone screens
 	local hs = Instance.new("UIScale")
 	hs.Parent = help
 	local function fitHelp()
 		local vs = camera.ViewportSize
-		hs.Scale = math.clamp(math.min((vs.Y - 20) / 390, (vs.X - 20) / 420), 0.5, 1)
+		hs.Scale = math.clamp(math.min((vs.Y - 20) / 430, (vs.X - 20) / 420), 0.5, 1)
 	end
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitHelp)
 	fitHelp()
@@ -494,7 +494,7 @@ corner(help, 18)
 stroke(help, GOLD, 2)
 help.Visible = false
 text(help, "COMO JOGAR", UDim2.new(1, 0, 0, 34), UDim2.new(0, 0, 0, 10), Enum.Font.GothamBlack, 22, GOLD)
-text(help, "🚗  Toque no ícone de CARRO na barra de cima para tirar seus carros da garagem.\n🏪  Compre carros novos e escolha a cor na concessionária SOLARIS MOTORS.\n🕹️  Perto do carro toque em ENTRAR. Dirija com ACELERAR, FREIO/RÉ e ◀ ▶; saia com SAIR.\n🅿️  Estacione nas vagas do Encontro e mostre seu carro.\n😎  POSES: faça poses do lado do carro.  📷 FOTO: esconde a tela para tirar print.\n🏁  CORRIDA: passe pela LARGADA na praia indo para a direita e siga a luz dourada.\n💨  DRIFT: derrape na Arena de Drift para somar pontos e combo.\n📢  ENCONTRO: a cada 8 min, leve o carro ao estacionamento e vote no mais bonito.\n💰  Descubra lugares do mapa para ganhar créditos.", UDim2.new(1, -30, 0, 290), UDim2.new(0, 15, 0, 46), Enum.Font.GothamBold, 13, Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
+text(help, "🚗  Toque no ícone de CARRO na barra de cima para tirar seus carros da garagem.\n🏪  Compre carros novos e escolha a cor na concessionária SOLARIS MOTORS.\n🕹️  Perto do carro toque em ENTRAR. Dirija com ACELERAR, FREIO/RÉ e ◀ ▶; saia com SAIR.\n🅿️  Estacione nas vagas do Encontro e mostre seu carro.\n😎  POSES: faça poses do lado do carro.  📷 FOTO: esconde a tela para tirar print.\n🏁  CORRIDA: passe pela LARGADA na praia indo para a direita e siga a luz dourada.\n💨  DRIFT: derrape na Arena de Drift para somar pontos e combo.\n📢  ENCONTRO: a cada 8 min, leve o carro ao estacionamento e vote no mais bonito.\n🌉  PONTE SOLARIS: na praia, lado oeste, atravesse até a Ilha KOWLOON e suba no ESTACIONAMENTO (elevador no canto).\n💰  Descubra lugares do mapa para ganhar créditos.", UDim2.new(1, -30, 0, 330), UDim2.new(0, 15, 0, 46), Enum.Font.GothamBold, 13, Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
 local hClose = button(help, "ENTENDI", UDim2.new(0, 140, 0, 36), UDim2.new(0.5, -70, 1, -46), GOLD)
 hClose.TextColor3 = DARK
 hClose.MouseButton1Click:Connect(function() help.Visible = false end)

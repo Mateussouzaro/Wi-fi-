@@ -124,6 +124,8 @@ return function(ctx)
 	end
 
 	local CANTONESE = { "旺角", "酒樓", "茶餐廳", "麻雀", "金行", "藥房", "時裝", "電器", "大押", "按摩", "粥麵", "燒味", "手機", "眼鏡", "涼茶", "雀館", "酒店", "夜市" }
+	-- shared with the Kowloon district module
+	ctx.tower, ctx.tenement, ctx.CANTONESE = tower, tenement, CANTONESE
 
 	-- ------------------------------------------------------------ city ground: concrete paving instead of lawns
 	-- (top at y = 0.12, under the roads and sidewalks; the paving pass removes the grass below)
@@ -436,21 +438,24 @@ return function(ctx)
 			end
 		end
 		-- Kowloon skyline on the far shore
-		part({ Size = V(2800, 6, 80), Position = V(0, -2, 990), Color = rgb(110, 110, 112), Material = Enum.Material.Concrete })
+		-- (the quay top is at y = 0: west of x = 0 it is the shore of the Kowloon district, reached by the Ponte Solaris at x = -700)
+		part({ Size = V(2800, 6, 80), Position = V(0, -3, 990), Color = rgb(110, 110, 112), Material = Enum.Material.Concrete })
 		for x = -1350, 1350, 42 do
-			local w = 22 + math.random(0, 14)
-			local h = 40 + math.random(0, 150)
-			if math.abs(x - 300) < 25 then h = 330 end
-			local col = Color3.fromHSV(0.58 + math.random() * 0.05, 0.2 + math.random() * 0.2, 0.25 + math.random() * 0.3)
-			local zz = 975 + math.random(-10, 20)
-			part({ Size = V(w, h, w), Position = V(x, h / 2, zz), Color = col, Material = Enum.Material.Glass, Reflectance = 0.3, CastShadow = false })
-			for _ = 1, math.random(2, 5) do
-				local band = part({ Size = V(w + 0.2, 3, w + 0.2), Position = V(x, 8 + math.random() * (h - 12), zz), Color = Color3.fromHSV(math.random() < 0.7 and 0.12 or math.random(), 0.5, 1), Material = Enum.Material.Glass, Transparency = 1, CanCollide = false, CastShadow = false })
-				table.insert(nightLights, { band = band })
-			end
-			if math.random() < 0.2 then
-				local bb = part({ Size = V(w * 0.9, 8, 0.4), Position = V(x, h - 6, zz - w / 2 - 0.4), Color = Color3.fromHSV(math.random(), 0.8, 1), Material = Enum.Material.Neon, Transparency = 0.2, CastShadow = false })
-				table.insert(nightLights, { glow = bb })
+			if math.abs(x + 700) >= 90 then -- the bridge lands at x = -700
+				local w = 22 + math.random(0, 14)
+				local h = 40 + math.random(0, 150)
+				if math.abs(x - 300) < 25 then h = 330 end
+				local col = Color3.fromHSV(0.58 + math.random() * 0.05, 0.2 + math.random() * 0.2, 0.25 + math.random() * 0.3)
+				local zz = 975 + math.random(-10, 20)
+				part({ Size = V(w, h, w), Position = V(x, h / 2, zz), Color = col, Material = Enum.Material.Glass, Reflectance = 0.3, CastShadow = false })
+				for _ = 1, math.random(2, 5) do
+					local band = part({ Size = V(w + 0.2, 3, w + 0.2), Position = V(x, 8 + math.random() * (h - 12), zz), Color = Color3.fromHSV(math.random() < 0.7 and 0.12 or math.random(), 0.5, 1), Material = Enum.Material.Glass, Transparency = 1, CanCollide = false, CastShadow = false })
+					table.insert(nightLights, { band = band })
+				end
+				if math.random() < 0.2 then
+					local bb = part({ Size = V(w * 0.9, 8, 0.4), Position = V(x, h - 6, zz - w / 2 - 0.4), Color = Color3.fromHSV(math.random(), 0.8, 1), Material = Enum.Material.Neon, Transparency = 0.2, CastShadow = false })
+					table.insert(nightLights, { glow = bb })
+				end
 			end
 		end
 	end
@@ -730,6 +735,52 @@ return function(ctx)
 					add(V(0.6, 22 - i * 3, 0.6), V(0, 13 - i * 1.5, z), rgb(70, 45, 30), Enum.Material.Wood, { CanCollide = false })
 					add(V(0.2, 16 - i * 3, 12), V(0.4, 14 - i * 1.5, z + 1), rgb(200, 50, 40), Enum.Material.Fabric, { CanCollide = false })
 				end
+			elseif kind == "Pedestre" then
+				-- a person walking on the sidewalk (Cidade makes the steps bounce)
+				local SKIN = { rgb(255, 220, 185), rgb(234, 190, 150), rgb(198, 146, 106), rgb(140, 96, 66), rgb(96, 64, 44) }
+				local skin = SKIN[math.random(1, #SKIN)]
+				local shirt = Color3.fromHSV(math.random(), 0.25 + math.random() * 0.6, 0.35 + math.random() * 0.6)
+				local pants = ({ rgb(40, 50, 80), rgb(30, 30, 34), rgb(120, 110, 96), rgb(70, 80, 100) })[math.random(1, 4)]
+				root = add(V(2, 2.1, 1), V(0, 3.75, 0), shirt, Enum.Material.Fabric, { CanCollide = false })
+				for _, x in ipairs({ -0.5, 0.5 }) do add(V(0.95, 2.7, 0.95), V(x, 1.35, 0), pants, Enum.Material.Fabric, { CanCollide = false }) end
+				for _, x in ipairs({ -1.4, 1.4 }) do add(V(0.75, 2.1, 0.75), V(x, 3.7, 0), shirt, Enum.Material.Fabric, { CanCollide = false }) end
+				add(V(1.15, 1.2, 1.15), V(0, 5.4, 0), skin, Enum.Material.SmoothPlastic, { CanCollide = false })
+				add(V(1.2, 0.45, 1.2), V(0, 6.1, 0.05), ({ rgb(30, 22, 16), rgb(90, 60, 30), rgb(200, 170, 110), rgb(20, 20, 20) })[math.random(1, 4)], Enum.Material.Fabric, { CanCollide = false })
+				if math.random() < 0.35 then -- shopping bag or umbrella colour accent
+					add(V(0.3, 1.2, 1), V(1.9, 2.6, 0), Color3.fromHSV(math.random(), 0.7, 0.95), Enum.Material.SmoothPlastic, { CanCollide = false })
+				end
+			elseif kind == "Gaivota" then
+				-- seagull gliding over the water
+				root = add(V(0.7, 0.6, 2), V(0, 0, 0), rgb(245, 245, 245), nil, { CanCollide = false })
+				add(V(5.2, 0.12, 1), V(0, 0.15, 0.1), rgb(225, 228, 232), nil, { CanCollide = false })
+				for _, x in ipairs({ -2.5, 2.5 }) do add(V(0.3, 0.13, 1.02), V(x, 0.15, 0.1), rgb(50, 50, 56), nil, { CanCollide = false }) end
+				add(V(0.5, 0.5, 0.6), V(0, 0.2, -1.1), rgb(250, 250, 250), nil, { CanCollide = false })
+				add(V(0.15, 0.15, 0.5), V(0, 0.15, -1.6), rgb(250, 180, 40), nil, { CanCollide = false })
+			elseif kind == "Aviao" then
+				-- airliner on a big loop over the city
+				root = add(V(7, 7, 64), V(0, 0, 0), rgb(245, 246, 250), nil, { CanCollide = false })
+				add(V(7.05, 2, 64.05), V(0, -1.6, 0), rgb(30, 90, 170), nil, { CanCollide = false }) -- belly stripe
+				add(V(74, 1, 12), V(0, -1.4, 4), rgb(225, 228, 235), nil, { CanCollide = false })
+				add(V(26, 0.8, 7), V(0, 0.6, 29), rgb(225, 228, 235), nil, { CanCollide = false })
+				add(V(0.8, 12, 9), V(0, 8.5, 29), rgb(30, 90, 170), nil, { CanCollide = false })
+				for _, x in ipairs({ -15, 15 }) do add(V(4, 4, 9), V(x, -4, 0), rgb(200, 204, 212), Enum.Material.Metal, { CanCollide = false }) end
+				local nose = add(V(5.6, 3, 4), V(0, 1.2, -32.4), rgb(40, 48, 60), Enum.Material.Glass, { CanCollide = false })
+				local _ = nose
+				for _, x in ipairs({ -36.5, 36.5 }) do
+					local nl = add(V(1, 1, 1), V(x, -1.4, 4), x < 0 and rgb(255, 40, 40) or rgb(40, 255, 80), Enum.Material.Neon, { CanCollide = false })
+					local _ = nl
+				end
+			elseif kind == "Dirigivel" then
+				-- advertising blimp
+				root = add(V(46, 17, 17), V(0, 0, 0), rgb(236, 238, 242), nil, { CanCollide = false, Shape = Enum.PartType.Cylinder, CFrame = CFrame.Angles(0, math.rad(90), 0) })
+				for _, z in ipairs({ -23, 23 }) do add(V(17, 17, 17), V(0, 0, z), rgb(236, 238, 242), nil, { CanCollide = false, Shape = Enum.PartType.Ball }) end
+				add(V(5, 3.4, 12), V(0, -9.6, -2), rgb(40, 44, 52), nil, { CanCollide = false })
+				add(V(0.6, 10, 8), V(0, 7, 27), rgb(255, 120, 40), nil, { CanCollide = false })
+				add(V(16, 0.6, 8), V(0, 0, 27), rgb(255, 120, 40), nil, { CanCollide = false })
+				for _, x in ipairs({ -8.62, 8.62 }) do
+					local banner = add(V(0.2, 6, 34), V(x, 0.5, 0), rgb(15, 18, 26), nil, { CanCollide = false })
+					signText(banner, x < 0 and Enum.NormalId.Left or Enum.NormalId.Right, "PORTO SOLARIS • CAR MEET", rgb(255, 200, 60), 12)
+				end
 			end
 			m.PrimaryPart = root
 			-- the model's pivot is its origin on the ground (wheels at y = 0)
@@ -788,5 +839,38 @@ return function(ctx)
 			table.insert(loop, { -320 + math.cos(a) * 160, 680 + math.sin(a) * 110 })
 		end
 		route(vehicle("Junco"), loop, 9, { y = -1.4 })
+
+		-- people walking on the sidewalks (back and forth), seagulls over the harbour,
+		-- an airliner on a big loop and the advertising blimp
+		local function walkers(n, a, b, speed)
+			for i = 1, n do
+				local o = { fase = (i - 1) / n + math.random() * 0.05, faixa = 0, vaivem = true }
+				route(vehicle("Pedestre"), { a, b }, speed or (5 + math.random() * 2.5), o)
+			end
+		end
+		walkers(4, { 16.5, -480 }, { 16.5, 240 })
+		walkers(4, { -16.5, -480 }, { -16.5, 240 })
+		walkers(3, { -240, -222 }, { 240, -222 })
+		walkers(3, { -240, -248 }, { 240, -248 })
+		walkers(3, { -400, 292 }, { 400, 292 })
+		local function circle(cx, cz, rx, rz, n)
+			local pts = {}
+			for k = 0, n - 1 do
+				local a = k / n * math.pi * 2
+				table.insert(pts, { math.floor((cx + math.cos(a) * rx) * 10) / 10, math.floor((cz + math.sin(a) * rz) * 10) / 10 })
+			end
+			return pts
+		end
+		for i = 1, 6 do
+			route(vehicle("Gaivota"), circle(-150 + i * 40, 560 + (i % 3) * 60, 70 + i * 6, 50, 10), 16 + i, { fase = i / 6, y = 24 + i * 5 })
+		end
+		route(vehicle("Aviao"), circle(0, -300, 1300, 1100, 24), 130, { y = 320 })
+		route(vehicle("Dirigivel"), circle(-200, 300, 520, 420, 16), 14, { y = 170, fase = 0.3 })
+		for _, m in ipairs(folder:GetChildren()) do
+			if m.Name == "Pedestre" then m:SetAttribute("Anda", true)
+			elseif m.Name == "Gaivota" then m:SetAttribute("Voa", true) end
+		end
+
+		ctx.trafego = { folder = folder, route = route, vehicle = vehicle, spawnKind = spawnKind, uLoop = uLoop, circle = circle }
 	end
 end

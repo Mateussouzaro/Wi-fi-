@@ -2,9 +2,11 @@
 -- Moves the taxis, buses, trams and boats in workspace.Transito along their routes
 -- (all clients use the server clock, so everyone sees the traffic in the same place),
 -- runs the traffic lights and the colour-changing neon crown.
--- Route attributes (set by the server): Rota "x,z;x,z;...", Vel (studs/s), Fase (0-1),
--- Faixa (lane offset to the LEFT of the direction: Hong Kong drives on the left),
--- Y (height), VaiVem (back and forth instead of a loop).
+-- Route attributes (set by the server): Rota "x,z;x,z;..." (or "x,z,y;..." for routes that go
+-- up and down, like the Ponte Solaris), Vel (studs/s), Fase (0-1), Faixa (lane offset to the
+-- LEFT of the direction: Hong Kong drives on the left), Y (height), VaiVem (back and forth
+-- instead of a loop), Anda (a walking person: steps bounce), Voa (a gliding bird).
+-- Also animates the car park's elevator cabin and the entry/exit barriers.
 
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
@@ -15,8 +17,10 @@ local trafficFolder = nil
 
 local function parse(str)
 	local pts = {}
-	for x, z in string.gmatch(str or "", "([%-%d%.]+),([%-%d%.]+)") do
-		table.insert(pts, Vector3.new(tonumber(x), 0, tonumber(z)))
+	for chunk in string.gmatch(str or "", "[^;]+") do
+		local n = {}
+		for v in string.gmatch(chunk, "[%-%d%.]+") do table.insert(n, tonumber(v)) end
+		if n[1] and n[2] then table.insert(pts, Vector3.new(n[1], n[3] or 0, n[2])) end
 	end
 	return pts
 end
@@ -26,7 +30,7 @@ local function offsetPath(pts, d, closed)
 	if d == 0 then return pts end
 	local n = #pts
 	local function left(a, b)
-		local dir = (b - a).Unit
+		local dir = Vector3.new(b.X - a.X, 0, b.Z - a.Z).Unit
 		return Vector3.new(dir.Z, 0, -dir.X)
 	end
 	local out = {}
@@ -92,6 +96,8 @@ local function register(m)
 		fase = m:GetAttribute("Fase") or 0,
 		y = (m:GetAttribute("Y") or 0) + 0.25,
 		frame = math.random(0, 14),
+		anda = m:GetAttribute("Anda") == true,
+		voa = m:GetAttribute("Voa") == true,
 	}
 end
 
@@ -101,9 +107,18 @@ local function placeAt(mv, now)
 	local p = pointAt(mv.route, s)
 	local ahead = pointAt(mv.route, s + 7)
 	local dir = ahead - p
-	if dir.Magnitude < 0.01 then dir = Vector3.new(0, 0, -1) end
+	if Vector3.new(dir.X, 0, dir.Z).Magnitude < 0.01 then dir = Vector3.new(0, 0, -1) end
 	local pos = p + Vector3.new(0, mv.y, 0)
-	return CFrame.lookAt(pos, pos + Vector3.new(dir.X, 0, dir.Z))
+	if mv.anda then
+		-- steps: a small bounce and sway
+		pos = pos + Vector3.new(0, math.abs(math.sin(now * 7 + mv.fase * 20)) * 0.3, 0)
+	elseif mv.voa then
+		pos = pos + Vector3.new(0, math.sin(now * 0.9 + mv.fase * 10) * 2, 0)
+	end
+	-- on the bridge ramps the vehicle pitches with the road (routes with heights)
+	local cf = CFrame.lookAt(pos, pos + dir)
+	if mv.voa then cf = cf * CFrame.Angles(0, 0, math.sin(now * 0.7 + mv.fase * 6) * 0.25) end
+	return cf
 end
 
 task.spawn(function()
@@ -117,6 +132,19 @@ end)
 
 -- traffic lights and the neon crown (looked up once the map has arrived)
 local lights, crowns = {}, {}
+local elevators, gates = {}, {}
+local function addMachine(d)
+	if d.Name == "CabineElevador" and d:IsA("Model") and d.PrimaryPart and d:GetAttribute("Base") then
+		local lv = {}
+		for v in string.gmatch(d:GetAttribute("Niveis") or "", "[%-%d%.]+") do table.insert(lv, tonumber(v)) end
+		if #lv >= 2 then table.insert(elevators, { root = d.PrimaryPart, base = d:GetAttribute("Base"), lv = lv }) end
+	elseif d.Name == "Cancela" and d:IsA("Model") and d:GetAttribute("Pivo") then
+		local arm = d:FindFirstChild("Braco")
+		if arm then
+			table.insert(gates, { arm = arm, pivot = d:GetAttribute("Pivo"), dir = d:GetAttribute("Dir") or 1, len = d:GetAttribute("Comp") or 16, centre = d:GetAttribute("Centro"), a = 0 })
+		end
+	end
+end
 task.spawn(function()
 	local mapa = workspace:WaitForChild("Mapa", 60)
 	if not mapa then return end
@@ -126,6 +154,8 @@ task.spawn(function()
 			table.insert(lights, { group = d:GetAttribute("Grupo") or "A", r = d:FindFirstChild("Vermelho"), y = d:FindFirstChild("Amarelo"), g = d:FindFirstChild("Verde") })
 		elseif d.Name == "CoroaNeon" and d:IsA("BasePart") then
 			table.insert(crowns, d)
+		else
+			addMachine(d)
 		end
 	end
 end)
@@ -137,6 +167,39 @@ local function lightState(group, t)
 	return "r"
 end
 local lastLightUpdate = 0
+
+-- elevator: visits the floors up and down (all clients follow the server clock)
+local TRAVEL, DWELL = 3.5, 3
+local function elevatorY(lv, t)
+	local stops = {}
+	for i = 1, #lv do table.insert(stops, i) end
+	for i = #lv - 1, 2, -1 do table.insert(stops, i) end
+	local leg = TRAVEL + DWELL
+	local cycle = #stops * leg
+	local u = t % cycle
+	local i = math.floor(u / leg) + 1
+	local from, to = lv[stops[i]], lv[stops[i % #stops + 1]]
+	local w = u - (i - 1) * leg
+	if w < DWELL then return from end
+	local k = (w - DWELL) / TRAVEL
+	return from + (to - from) * (0.5 - math.cos(k * math.pi) / 2)
+end
+-- barriers: open while someone (on foot or driving) is near the gate
+local function gateTarget(g)
+	if not g.centre then return 0 end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			local d = hrp.Position - g.centre
+			if Vector3.new(d.X, 0, d.Z).Magnitude < 24 and math.abs(d.Y) < 10 then return 1 end
+		end
+	end
+	return 0
+end
+local function gateCFrame(g)
+	return g.pivot * CFrame.Angles(0, 0, g.dir * g.a * math.rad(84)) * CFrame.new(g.dir * g.len / 2, 0, 0)
+end
+local lastMachine = os.clock()
 
 RunService.RenderStepped:Connect(function()
 	local now = workspace:GetServerTimeNow()
@@ -167,6 +230,20 @@ RunService.RenderStepped:Connect(function()
 			end
 		else
 			movers[m] = nil
+		end
+	end
+	-- car park machines
+	local clk = os.clock()
+	local dt = math.min(0.1, clk - lastMachine)
+	lastMachine = clk
+	for _, e in ipairs(elevators) do
+		if e.root.Parent then e.root.CFrame = e.base + Vector3.new(0, elevatorY(e.lv, now), 0) end
+	end
+	for _, g in ipairs(gates) do
+		local target = gateTarget(g)
+		if g.a ~= target then
+			g.a = target > g.a and math.min(target, g.a + dt * 1.4) or math.max(target, g.a - dt * 0.9)
+			if g.arm.Parent then g.arm.CFrame = gateCFrame(g) end
 		end
 	end
 	if now - lastLightUpdate > 0.25 then
@@ -274,4 +351,4 @@ RunService:BindToRenderStep("PulsoCarros", Enum.RenderPriority.Camera.Value + 5,
 end)
 
 -- exposed for the offline tests
-_G.CidadeTeste = { offsetPath = offsetPath, build = build, pointAt = pointAt, placeAt = placeAt, register = register, movers = movers, lightState = lightState, scanPulse = scanPulse, pulsing = pulsing, pulseDelta = pulseDelta }
+_G.CidadeTeste = { offsetPath = offsetPath, build = build, pointAt = pointAt, placeAt = placeAt, register = register, movers = movers, lightState = lightState, scanPulse = scanPulse, pulsing = pulsing, pulseDelta = pulseDelta, parse = parse, elevatorY = elevatorY, addMachine = addMachine, elevators = elevators, gates = gates, gateCFrame = gateCFrame }

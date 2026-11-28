@@ -169,9 +169,10 @@ local function road(x1, z1, x2, z2, w)
 	for i = 0, n - 1 do
 		part({ Size = V(0.5, 0.22, 6), CFrame = cf * CFrame.new(0, 0.01, -len / 2 + 7 + i * 14), Color = rgb(245, 210, 80), Material = Enum.Material.SmoothPlastic, CanCollide = false })
 	end
-	-- kerbs
+	-- kerbs and solid white edge lines
 	for _, s in ipairs({ -1, 1 }) do
 		part({ Size = V(1.2, 0.3, len), CFrame = cf * CFrame.new(s * (w / 2 + 0.6), 0.05, 0), Color = rgb(200, 200, 195), Material = Enum.Material.Concrete, CanCollide = false })
+		part({ Size = V(0.45, 0.22, len), CFrame = cf * CFrame.new(s * (w / 2 - 1.3), 0.01, 0), Color = rgb(236, 236, 230), Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false })
 	end
 	return r
 end
@@ -206,20 +207,77 @@ for x = -400, 400, 60 do
 	end
 end
 
--- palms
+-- palms: curved ringed trunk, two-piece drooping fronds, coconuts
 local function palm(x, z, h)
 	h = h or (14 + math.random() * 8)
-	local lean = math.rad(math.random(-8, 8))
-	local segs = 6
-	local top = V(x, 0, z)
+	local lean = math.rad(math.random(4, 14))
+	local dir = math.random() * math.pi * 2
+	local segs = 7
+	local seg = h / segs
+	local p = V(x, 0, z)
 	for i = 1, segs do
-		local y0 = (i - 1) * h / segs
-		local p = part({ Size = V(1.3 - i * 0.08, h / segs + 0.3, 1.3 - i * 0.08), CFrame = CFrame.new(x + math.sin(lean) * y0, y0 + h / segs / 2, z) * CFrame.Angles(0, 0, -lean), Color = rgb(140 - i * 5, 110 - i * 4, 80), Material = Enum.Material.Wood })
-		top = p.Position + V(0, h / segs / 2, 0)
+		local a = lean * (i / segs) ^ 1.6
+		local nxt = p + V(math.sin(a) * math.cos(dir), math.cos(a), math.sin(a) * math.sin(dir)) * seg
+		local w = 1.45 - i * 0.07
+		part({ Size = V(w, seg + 0.25, w), CFrame = CFrame.lookAt((p + nxt) / 2, nxt) * CFrame.Angles(math.rad(-90), 0, 0), Color = i % 2 == 0 and rgb(132, 104, 76) or rgb(150, 120, 88), Material = Enum.Material.Wood })
+		p = nxt
 	end
-	for i = 1, 8 do
-		local a = i / 8 * math.pi * 2
-		part({ Size = V(1.6, 0.25, 9), CFrame = CFrame.new(top) * CFrame.Angles(0, a, 0) * CFrame.Angles(math.rad(-25), 0, 0) * CFrame.new(0, 0, -4.2), Color = rgb(60, 130 + math.random(0, 30), 50), Material = Enum.Material.Grass, CanCollide = false })
+	local top = p
+	part({ Shape = Enum.PartType.Ball, Size = V(1.8, 1.8, 1.8), Position = top, Color = rgb(96, 120, 56), Material = Enum.Material.Grass, CanCollide = false })
+	for i = 1, 3 do
+		local a = i / 3 * math.pi * 2
+		part({ Shape = Enum.PartType.Ball, Size = V(1.1, 1.1, 1.1), Position = top + V(math.cos(a) * 0.9, -0.9, math.sin(a) * 0.9), Color = rgb(110, 84, 40), Material = Enum.Material.Wood, CanCollide = false })
+	end
+	local n = 9
+	for i = 1, n do
+		local a = i / n * math.pi * 2 + math.random() * 0.3
+		local g = 120 + math.random(0, 40)
+		local base = CFrame.new(top) * CFrame.Angles(0, a, 0) * CFrame.Angles(math.rad(10 + math.random(0, 12)), 0, 0)
+		part({ Size = V(1.9, 0.22, 5.2), CFrame = base * CFrame.new(0, 0, -2.5), Color = rgb(58, g, 46), Material = Enum.Material.Grass, CanCollide = false, CastShadow = true })
+		part({ Size = V(1.5, 0.2, 5), CFrame = base * CFrame.new(0, 0, -4.9) * CFrame.Angles(math.rad(-48), 0, 0) * CFrame.new(0, 0, -2.3), Color = rgb(70, g + 10, 52), Material = Enum.Material.Grass, CanCollide = false })
+	end
+end
+
+-- trees: "copa" (broadleaf), flowering "ipe" (yellow), "jacaranda" (purple), "sakura" (pink), "pinheiro" (pine)
+local TREE_LEAVES = {
+	copa = { rgb(58, 112, 44), rgb(74, 128, 52), rgb(46, 96, 40), rgb(90, 140, 62) },
+	ipe = { rgb(250, 205, 40), rgb(242, 182, 28), rgb(255, 224, 86) },
+	jacaranda = { rgb(152, 112, 222), rgb(128, 90, 200), rgb(176, 136, 232) },
+	sakura = { rgb(250, 190, 212), rgb(244, 168, 198), rgb(255, 216, 230) },
+}
+local function arvore(x, z, kind, s, y0)
+	kind = kind or "copa"
+	s = s or (0.9 + math.random() * 0.45)
+	y0 = y0 or 0
+	local bark = kind == "sakura" and rgb(80, 52, 46) or rgb(94, 68, 48)
+	if kind == "pinheiro" then
+		local h = 18 * s
+		part({ Size = V(1.1 * s, h, 1.1 * s), Position = V(x, y0 + h / 2, z), Color = bark, Material = Enum.Material.Wood })
+		for i = 0, 4 do
+			local r = (8.5 - i * 1.6) * s
+			part({ Size = V(r, 2.8 * s, r), CFrame = CFrame.new(x, y0 + (4.5 + i * 2.7) * s, z) * CFrame.Angles(0, math.rad(i * 27), 0), Color = rgb(34, 78 + i * 7, 46), Material = Enum.Material.Grass, CanCollide = false })
+		end
+		part({ Size = V(1.4 * s, 2.4 * s, 1.4 * s), Position = V(x, y0 + 18.2 * s, z), Color = rgb(40, 110, 56), Material = Enum.Material.Grass, CanCollide = false })
+		return
+	end
+	local h = (kind == "copa" and 9.5 or 8) * s
+	local leaves = TREE_LEAVES[kind] or TREE_LEAVES.copa
+	part({ Size = V(1.5 * s, h * 0.62, 1.5 * s), Position = V(x, y0 + h * 0.31, z), Color = bark, Material = Enum.Material.Wood })
+	part({ Size = V(1.1 * s, h * 0.45, 1.1 * s), Position = V(x, y0 + h * 0.8, z), Color = bark, Material = Enum.Material.Wood })
+	local top = V(x, y0 + h, z)
+	for i = 1, 3 do
+		local a = i / 3 * math.pi * 2 + math.random()
+		part({ Size = V(0.55 * s, 5 * s, 0.55 * s), CFrame = CFrame.new(V(x, y0 + h * 0.7, z)) * CFrame.Angles(0, a, 0) * CFrame.Angles(math.rad(-42), 0, 0) * CFrame.new(0, 2.4 * s, 0), Color = bark, Material = Enum.Material.Wood, CanCollide = false })
+	end
+	part({ Shape = Enum.PartType.Ball, Size = V(7.5 * s, 7.5 * s, 7.5 * s), Position = top + V(0, 1.2 * s, 0), Color = leaves[1], Material = Enum.Material.Grass, CanCollide = false })
+	for i = 1, 6 do
+		local a = i / 6 * math.pi * 2 + math.random() * 0.5
+		local r = (4.4 + math.random() * 1.6) * s
+		part({ Shape = Enum.PartType.Ball, Size = V(r, r, r), Position = top + V(math.cos(a) * 3.4 * s, (math.random() * 2.4 - 0.4) * s, math.sin(a) * 3.4 * s), Color = leaves[math.random(1, #leaves)], Material = Enum.Material.Grass, CanCollide = false })
+	end
+	if kind ~= "copa" then
+		-- fallen petals around the trunk
+		part({ Shape = Enum.PartType.Cylinder, Size = V(0.06, 9 * s, 9 * s), CFrame = CFrame.new(x, y0 + 0.16, z) * CFrame.Angles(0, 0, math.rad(90)), Color = leaves[1], Material = Enum.Material.Grass, CanCollide = false, CastShadow = false })
 	end
 end
 math.randomseed(7)
@@ -988,10 +1046,23 @@ estudioValue.Parent = ReplicatedStorage
 -- district and neon street.
 local TweenService = game:GetService("TweenService")
 local buildPond = nil
-require(script:WaitForChild("MapaHongKong"))({
+local mapCtx = {
 	part = part, sign = sign, light = light, nightLights = nightLights, V = V, rgb = rgb, T = T,
 	vehicles = vehicles, extentAlong = extentAlong, Catalogo = CatalogoV,
-})
+}
+require(script:WaitForChild("MapaHongKong"))(mapCtx)
+
+-- ------------------------------------------------------------------ PONTE SOLARIS + ILHA KOWLOON (src/Kowloon.lua)
+-- the second map across the harbour, with the multi-storey car park (src/Estacionamento.lua)
+mapCtx.map = map
+mapCtx.fill = fill
+mapCtx.road = road
+mapCtx.lamp = lamp
+mapCtx.palm = palm
+mapCtx.arvore = arvore
+mapCtx.showcase = showcase
+mapCtx.estacionamento = require(script:WaitForChild("MapaEstacionamento"))
+local kowloon = require(script:WaitForChild("MapaKowloon"))(mapCtx)
 
 -- ------------------------------------------------------------------ BEACH boulevard + pier lookout
 do
@@ -1248,6 +1319,11 @@ local PLACES = {
 	{ id = "industria", name = "Zona Industrial", pos = V(720, 0, -290), r = 90 },
 	{ id = "shopping", name = "Shopping Solaris", pos = V(720, 0, 155), r = 80 },
 	{ id = "rodovia", name = "Rodovia Solaris", pos = V(0, 0, -1200), r = 60 },
+	{ id = "ponte", name = "Ponte Solaris", pos = V(-700, 0, 656), r = 60 },
+	{ id = "kowloon", name = "Ilha Kowloon (九龍)", pos = V(-700, 0, 1300), r = 90 },
+	{ id = "estacionamento", name = "Estacionamento Kowloon", pos = V(-538, 0, 1178), r = 80 },
+	{ id = "parque", name = "Parque Kowloon", pos = V(-1001, 0, 1400), r = 90 },
+	{ id = "praca", name = "Praça Neon", pos = V(-399, 0, 1400), r = 80 },
 }
 local placesValue = Instance.new("StringValue")
 placesValue.Name = "Lugares"
@@ -2008,13 +2084,9 @@ do
 		return true
 	end
 	local function tree(x, z, s)
-		s = s or (0.8 + math.random() * 0.5)
-		local h = 9 * s
-		part({ Size = V(1.2 * s, h, 1.2 * s), Position = V(x, h / 2, z), Color = rgb(85, 60, 40), Material = Enum.Material.Wood })
-		for i = 1, 3 do
-			local r = (7 - i * 1.4) * s
-			part({ Shape = Enum.PartType.Ball, Size = V(r, r * 0.85, r), Position = V(x + math.random(-1, 1), h + (i - 1.5) * 2.2 * s, z + math.random(-1, 1)), Color = Color3.fromHSV(0.26 + math.random() * 0.06, 0.55, 0.3 + math.random() * 0.12), Material = Enum.Material.Grass, CanCollide = false })
-		end
+		local r = math.random()
+		local kind = r < 0.55 and "copa" or r < 0.7 and "ipe" or r < 0.8 and "jacaranda" or "pinheiro"
+		arvore(x, z, kind, s)
 	end
 
 	-- ---- roads: the old ring is joined to a new highway ring around everything
@@ -2040,7 +2112,8 @@ do
 		lamp(-1018, z, math.rad(-90))
 	end
 	for x = -980, 980, 30 do
-		if math.abs(x) > 400 then palm(x, 300 + math.random(-4, 4)) end
+		-- (no palms where the Ponte Solaris leaves the boulevard)
+		if math.abs(x) > 400 and math.abs(x + 700) > 36 then palm(x, 300 + math.random(-4, 4)) end
 	end
 	-- highway signs
 	for _, sg in ipairs({ { 0, -1200, "RODOVIA SOLARIS" }, { 1000, -460, "RODOVIA • LESTE" }, { -1000, -460, "RODOVIA • OESTE" } }) do
@@ -2233,6 +2306,22 @@ do
 		if math.abs(x) > 440 or z < -540 then
 			if math.random() < 0.25 then hill(x, z, 20 + math.random() * 25) elseif roadDist(x, z) > 14 and free(x, z, 6) then tree(x, z) end
 		end
+	end
+	-- tree-lined roads: flowering trees on the outer side of the highway and along the airport avenue
+	local ROW = { "ipe", "copa", "jacaranda", "copa", "sakura", "copa" }
+	local n = 0
+	local function rowTree(x, z)
+		n = n + 1
+		if roadDist(x, z) > 9 and free(x, z, 6) then arvore(x, z, ROW[n % #ROW + 1], 0.95 + math.random() * 0.3) end
+	end
+	for x = -960, 960, 64 do rowTree(x, -1226) end
+	for z = -1160, 230, 64 do
+		rowTree(1026, z)
+		rowTree(-1026, z)
+	end
+	for z = -560, -850, -36 do
+		rowTree(22, z)
+		rowTree(-22, z)
 	end
 end
 
