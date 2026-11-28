@@ -19,11 +19,13 @@ controles = (root / "src/ControlesMobile.lua").read_text()
 hongkong = (root / "src/HongKong.lua").read_text()
 kowloon = (root / "src/Kowloon.lua").read_text()
 estacionamento = (root / "src/Estacionamento.lua").read_text()
+japao = (root / "src/Japao.lua").read_text()
+japao2 = (root / "src/JapaoMontanha.lua").read_text()
 cidade = (root / "src/Cidade.lua").read_text()
 configuracoes = (root / "src/Configuracoes.lua").read_text()
 poses = (root / "src/PosesCarro.lua").read_text()
 cinema = (root / "src/Cinema.lua").read_text()
-assert "]]>" not in server + client + catalogo + loja + controles + hongkong + kowloon + estacionamento + cidade + configuracoes + poses + cinema
+assert "]]>" not in server + client + catalogo + loja + controles + hongkong + kowloon + estacionamento + japao + japao2 + cidade + configuracoes + poses + cinema
 ref = iter(f"RBX{i:032X}" for i in range(1, 1000))
 
 
@@ -185,10 +187,13 @@ rs_children += item("ModuleScript", "Catalogo", f'<ProtectedString name="Source"
 xml = '<roblox version="4">'
 # AvatarJointUpgrade = Disabled (RolloutState 1): avatars keep classic Motor6D joints,
 # which the car poses bend (the PosesCarro script also handles the new joints)
-xml += item("Workspace", "Workspace", '<float name="Gravity">196.2</float><token name="AvatarJointUpgrade">1</token>')
+# StreamingEnabled: phones load only the area around the player (the world has the city, Kowloon
+# and the Japan island now); landmarks and traffic are Persistent models, cars Atomic.
+xml += item("Workspace", "Workspace", '<float name="Gravity">196.2</float><token name="AvatarJointUpgrade">1</token>'
+            '<bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">160</int><int name="StreamingTargetRadius">1100</int>')
 xml += item("Lighting", "Lighting", '<token name="Technology">4</token>')
 xml += item("ReplicatedStorage", "ReplicatedStorage", children=rs_children)
-xml += item("ServerScriptService", "ServerScriptService", children=script("Script", "PortoSolaris", server, children=item("ModuleScript", "MapaHongKong", f'<ProtectedString name="Source"><![CDATA[{hongkong}]]></ProtectedString>') + item("ModuleScript", "MapaKowloon", f'<ProtectedString name="Source"><![CDATA[{kowloon}]]></ProtectedString>') + item("ModuleScript", "MapaEstacionamento", f'<ProtectedString name="Source"><![CDATA[{estacionamento}]]></ProtectedString>')) + sss_fortune)
+xml += item("ServerScriptService", "ServerScriptService", children=script("Script", "PortoSolaris", server, children=item("ModuleScript", "MapaHongKong", f'<ProtectedString name="Source"><![CDATA[{hongkong}]]></ProtectedString>') + item("ModuleScript", "MapaKowloon", f'<ProtectedString name="Source"><![CDATA[{kowloon}]]></ProtectedString>') + item("ModuleScript", "MapaEstacionamento", f'<ProtectedString name="Source"><![CDATA[{estacionamento}]]></ProtectedString>') + item("ModuleScript", "MapaJapao", f'<ProtectedString name="Source"><![CDATA[{japao}]]></ProtectedString>') + item("ModuleScript", "MapaJapaoMontanha", f'<ProtectedString name="Source"><![CDATA[{japao2}]]></ProtectedString>')) + sss_fortune)
 xml += item("StarterPlayer", "StarterPlayer", children=item("StarterPlayerScripts", "StarterPlayerScripts", children=script("LocalScript", "Jogador", client) + script("LocalScript", "Concessionaria", loja) + script("LocalScript", "ControlesMobile", controles) + script("LocalScript", "Cidade", cidade) + script("LocalScript", "Configuracoes", configuracoes) + script("LocalScript", "PosesCarro", poses) + script("LocalScript", "Cinema", cinema)))
 xml += item("StarterGui", "StarterGui", children=kids("Place in StarterGui"))
 cars_xml = (root / "assets/cars.xml").read_text(encoding="utf-8")

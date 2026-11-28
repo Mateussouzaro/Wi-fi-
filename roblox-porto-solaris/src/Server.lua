@@ -550,6 +550,7 @@ local function showcase(cf, index, name)
 	end
 	local seat = m:FindFirstChild("DriveSeat")
 	if seat then m.PrimaryPart = seat end
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- (streaming: the whole car or nothing)
 	-- rest the car on its wheels: lowest wheel bottom goes to the height of cf
 	m:PivotTo(cf * CFrame.new(0, 0, 0) * (m:GetPivot() - m:GetPivot().Position))
 	-- turn the car so its length runs along the spot (cf's look direction)
@@ -1072,6 +1073,12 @@ mapCtx.showcase = showcase
 mapCtx.estacionamento = require(script:WaitForChild("MapaEstacionamento"))
 buildSection("Kowloon", function() require(script:WaitForChild("MapaKowloon"))(mapCtx) end)
 
+-- ------------------------------------------------------------------ JAPÃO (src/Japao.lua, src/JapaoMontanha.lua)
+-- the Japan island: Wangan expressway from the city's south-east corner, Parada Solaris PA with
+-- its spiral, Tóquio Neon, Kyoto, the touge mountain road, the Fuji pagoda, lake and village
+buildSection("Japão (Wangan, PA, Tóquio)", function() mapCtx.japao = require(script:WaitForChild("MapaJapao"))(mapCtx) end)
+buildSection("Japão (Kyoto, touge, Fuji)", function() mapCtx.japao2 = require(script:WaitForChild("MapaJapaoMontanha"))(mapCtx) end)
+
 -- ------------------------------------------------------------------ BEACH boulevard + pier lookout
 do
 	for x = -400, 400, 30 do
@@ -1332,6 +1339,12 @@ local PLACES = {
 	{ id = "estacionamento", name = "Estacionamento Kowloon", pos = V(-538, 0, 1178), r = 80 },
 	{ id = "parque", name = "Parque Kowloon", pos = V(-1001, 0, 1400), r = 90 },
 	{ id = "praca", name = "Praça Neon", pos = V(-399, 0, 1400), r = 80 },
+	{ id = "wangan", name = "Wangan (ワンガン)", pos = V(1000, 0, 750), r = 70 },
+	{ id = "pa", name = "Parada Solaris PA", pos = V(1245, 0, 1450), r = 80 },
+	{ id = "toquio", name = "Tóquio Neon (東京)", pos = V(850, 0, 1300), r = 90 },
+	{ id = "kyoto", name = "Kyoto (京都)", pos = V(400, 0, 1300), r = 90 },
+	{ id = "touge", name = "Solaris Touge (頂上)", pos = V(430, 0, 1945), r = 60 },
+	{ id = "fuji", name = "Pagode do Monte Fuji", pos = V(1050, 0, 1900), r = 60 },
 }
 local placesValue = Instance.new("StringValue")
 placesValue.Name = "Lugares"
@@ -1826,6 +1839,12 @@ local sitOnSpawn = {}
 CarroSpawnado.Event:Connect(function(plr, car)
 	if not (plr and car) then return end
 	car:SetAttribute("Dono", plr.UserId)
+	-- (streaming: the owner always has the whole car, the chassis scripts need every part;
+	-- the other players get it whole or not at all)
+	pcall(function()
+		car.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+		car:AddPersistentPlayer(plr)
+	end)
 	-- joints the chassis creates later must stay invisible too
 	car.DescendantAdded:Connect(function(d)
 		if d:IsA("Constraint") or d:IsA("Attachment") then d.Visible = false end
@@ -2121,7 +2140,7 @@ do
 	end
 	for x = -980, 980, 30 do
 		-- (no palms where the Ponte Solaris leaves the boulevard)
-		if math.abs(x) > 400 and math.abs(x + 700) > 36 then palm(x, 300 + math.random(-4, 4)) end
+		if math.abs(x) > 400 and math.abs(x + 700) > 36 and math.abs(x - 1000) > 36 then palm(x, 300 + math.random(-4, 4)) end
 	end
 	-- highway signs
 	for _, sg in ipairs({ { 0, -1200, "RODOVIA SOLARIS" }, { 1000, -460, "RODOVIA • LESTE" }, { -1000, -460, "RODOVIA • OESTE" } }) do

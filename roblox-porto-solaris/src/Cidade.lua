@@ -133,32 +133,49 @@ end)
 -- traffic lights and the neon crown (looked up once the map has arrived)
 local lights, crowns = {}, {}
 local elevators, gates = {}, {}
-local function addMachine(d)
+local machineSeen = setmetatable({}, { __mode = "k" })
+local function addMachine(d, tries)
+	if machineSeen[d] then return end
+	if (d.Name == "CabineElevador" or d.Name == "Cancela") and d:IsA("Model") and not (d.PrimaryPart or d:FindFirstChild("Braco")) then
+		-- (streaming: the model can arrive a moment before its parts)
+		if (tries or 0) < 10 then task.delay(1, function() addMachine(d, (tries or 0) + 1) end) end
+		return
+	end
 	if d.Name == "CabineElevador" and d:IsA("Model") and d.PrimaryPart and d:GetAttribute("Base") then
+		machineSeen[d] = true
 		local lv = {}
 		for v in string.gmatch(d:GetAttribute("Niveis") or "", "[%-%d%.]+") do table.insert(lv, tonumber(v)) end
 		if #lv >= 2 then table.insert(elevators, { root = d.PrimaryPart, base = d:GetAttribute("Base"), lv = lv }) end
 	elseif d.Name == "Cancela" and d:IsA("Model") and d:GetAttribute("Pivo") then
 		local arm = d:FindFirstChild("Braco")
 		if arm then
+			machineSeen[d] = true
 			table.insert(gates, { arm = arm, pivot = d:GetAttribute("Pivo"), dir = d:GetAttribute("Dir") or 1, len = d:GetAttribute("Comp") or 16, centre = d:GetAttribute("Centro"), a = 0 })
 		end
+	end
+end
+-- (with streaming the map arrives piece by piece: everything is picked up as it streams in;
+-- pieces that stream out are dropped from the lists)
+local function classify(d)
+	if d.Name == "Semaforo" and d:IsA("BasePart") then
+		table.insert(lights, { part = d, group = d:GetAttribute("Grupo") or "A" })
+	elseif d.Name == "CoroaNeon" and d:IsA("BasePart") then
+		table.insert(crowns, d)
+	elseif d.Name == "CabineElevador" or d.Name == "Cancela" then
+		addMachine(d)
 	end
 end
 task.spawn(function()
 	local mapa = workspace:WaitForChild("Mapa", 60)
 	if not mapa then return end
-	task.wait(2)
-	for _, d in ipairs(mapa:GetDescendants()) do
-		if d.Name == "Semaforo" and d:IsA("BasePart") then
-			table.insert(lights, { group = d:GetAttribute("Grupo") or "A", r = d:FindFirstChild("Vermelho"), y = d:FindFirstChild("Amarelo"), g = d:FindFirstChild("Verde") })
-		elseif d.Name == "CoroaNeon" and d:IsA("BasePart") then
-			table.insert(crowns, d)
-		else
-			addMachine(d)
-		end
-	end
+	mapa.DescendantAdded:Connect(classify)
+	for _, d in ipairs(mapa:GetDescendants()) do classify(d) end
 end)
+local function prune(list, alive)
+	for i = #list, 1, -1 do
+		if not alive(list[i]) then table.remove(list, i) end
+	end
+end
 -- 24 s cycle: group A green 9 s, yellow 3 s, red 12 s; group B the opposite
 local function lightState(group, t)
 	local c = t % 24
@@ -239,6 +256,8 @@ RunService.RenderStepped:Connect(function()
 	for _, e in ipairs(elevators) do
 		if e.root.Parent then e.root.CFrame = e.base + Vector3.new(0, elevatorY(e.lv, now), 0) end
 	end
+	prune(elevators, function(e) return e.root.Parent ~= nil end)
+	prune(gates, function(g) return g.arm.Parent ~= nil end)
 	for _, g in ipairs(gates) do
 		local target = gateTarget(g)
 		if g.a ~= target then
@@ -248,8 +267,13 @@ RunService.RenderStepped:Connect(function()
 	end
 	if now - lastLightUpdate > 0.25 then
 		lastLightUpdate = now
+		prune(lights, function(l) return l.part.Parent ~= nil end)
+		prune(crowns, function(c) return c.Parent ~= nil end)
 		for _, l in ipairs(lights) do
 			local st = lightState(l.group, now)
+			l.r = l.r or l.part:FindFirstChild("Vermelho")
+			l.y = l.y or l.part:FindFirstChild("Amarelo")
+			l.g = l.g or l.part:FindFirstChild("Verde")
 			if l.r then l.r.Transparency = st == "r" and 0 or 0.75 end
 			if l.y then l.y.Transparency = st == "y" and 0 or 0.75 end
 			if l.g then l.g.Transparency = st == "g" and 0 or 0.75 end

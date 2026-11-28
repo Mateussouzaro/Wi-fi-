@@ -152,12 +152,12 @@ gui.DisplayOrder = 12
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local gear = Instance.new("TextButton")
-gear.Size = UDim2.new(0, 60, 0, 60)
-gear.Position = UDim2.new(1, -78, 0.5, 122)
+gear.Size = UDim2.new(0, 48, 0, 48)
+gear.Position = UDim2.new(1, -276, 0, 8)
 gear.BackgroundColor3 = rgb(22, 24, 30)
 gear.BackgroundTransparency = 0.05
 gear.Text = "⚙️"
-gear.TextSize = 28
+gear.TextSize = 24
 gear.Visible = false
 gear.Parent = gui
 Instance.new("UICorner", gear).CornerRadius = UDim.new(0, 12)
@@ -275,8 +275,15 @@ end)
 task.spawn(function()
 	local main = player.PlayerGui:WaitForChild("PortoSolaris", 60)
 	local hud = main and main:WaitForChild("HUD", 60)
+	local bar = hud and hud:WaitForChild("BarraLateral", 30)
 	while hud do
+		-- just left of the HUD button row, the same size (the row shrinks on narrow screens)
 		gear.Visible = hud.Visible and main.Enabled
+		if bar and bar.AbsoluteSize and bar.AbsolutePosition and bar.AbsoluteSize.Y > 0 then
+			local k = bar.AbsoluteSize.Y / 48
+			gear.Size = UDim2.fromOffset(48 * k, 48 * k)
+			gear.Position = UDim2.fromOffset(bar.AbsolutePosition.X - 54 * k, bar.AbsolutePosition.Y)
+		end
 		task.wait(0.5)
 	end
 end)

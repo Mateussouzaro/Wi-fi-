@@ -151,13 +151,33 @@ local creditText = text(creditBox, "💰 0", UDim2.new(1, 0, 1, 0), UDim2.new(0,
 local placeText = text(hud, "", UDim2.new(0, 260, 0, 22), UDim2.new(0, 16, 0, 102), Enum.Font.GothamBold, 13, rgb(200, 210, 220))
 placeText.TextXAlignment = Enum.TextXAlignment.Left
 
-local bar = frame(hud, UDim2.new(0, 64, 0, 300), UDim2.new(1, -78, 0.5, -150), DARK, 1)
+-- button row at the top right, in the empty part of Roblox's top bar (the ⚙️ of the
+-- Configuracoes script sits just left of it). Nothing else lives there, so it never covers the
+-- jump button, the pedals, ENTRAR, SAIR or PULSE; it shrinks on narrow screens.
+local bar = frame(hud, UDim2.new(0, 210, 0, 48), UDim2.new(1, -12, 0, 8), DARK, 1)
+bar.AnchorPoint = Vector2.new(1, 0)
+bar.Name = "BarraLateral"
 local barLayout = Instance.new("UIListLayout")
-barLayout.Padding = UDim.new(0, 8)
+barLayout.Padding = UDim.new(0, 6)
+barLayout.FillDirection = Enum.FillDirection.Horizontal
+barLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+barLayout.SortOrder = Enum.SortOrder.LayoutOrder
 barLayout.Parent = bar
+local barScale = Instance.new("UIScale")
+barScale.Parent = bar
+local function fitBar()
+	local vs = camera.ViewportSize
+	-- (the centre of the top bar has the car spawner button: stay right of it)
+	barScale.Scale = math.clamp((vs.X / 2 - 96) / (210 + 54), 0.6, 1)
+end
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitBar)
+fitBar()
+local barOrder = 0
 local function sideButton(icon)
-	local b = button(bar, icon, UDim2.new(0, 60, 0, 60), UDim2.new(0, 0, 0, 0), rgb(22, 24, 30))
-	b.TextSize = 28
+	local b = button(bar, icon, UDim2.new(0, 48, 0, 48), UDim2.new(0, 0, 0, 0), rgb(22, 24, 30))
+	barOrder = barOrder + 1
+	b.LayoutOrder = barOrder
+	b.TextSize = 24
 	stroke(b, rgb(255, 255, 255), 1.5, 0.6)
 	return b
 end
@@ -478,14 +498,14 @@ UserInputService.InputBegan:Connect(function(input)
 end)
 
 -- ------------------------------------------------------------------ help card
-local help = frame(gui, UDim2.new(0, 420, 0, 430), UDim2.new(0.5, -210, 0.5, -215), DARK, 0.05)
+local help = frame(gui, UDim2.new(0, 420, 0, 460), UDim2.new(0.5, -210, 0.5, -230), DARK, 0.05)
 do
 	-- shrink the card on short phone screens
 	local hs = Instance.new("UIScale")
 	hs.Parent = help
 	local function fitHelp()
 		local vs = camera.ViewportSize
-		hs.Scale = math.clamp(math.min((vs.Y - 20) / 430, (vs.X - 20) / 420), 0.5, 1)
+		hs.Scale = math.clamp(math.min((vs.Y - 20) / 460, (vs.X - 20) / 420), 0.5, 1)
 	end
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitHelp)
 	fitHelp()
@@ -494,7 +514,7 @@ corner(help, 18)
 stroke(help, GOLD, 2)
 help.Visible = false
 text(help, "COMO JOGAR", UDim2.new(1, 0, 0, 34), UDim2.new(0, 0, 0, 10), Enum.Font.GothamBlack, 22, GOLD)
-text(help, "🚗  Toque no ícone de CARRO na barra de cima para tirar seus carros da garagem.\n🏪  Compre carros novos e escolha a cor na concessionária SOLARIS MOTORS.\n🕹️  Perto do carro toque em ENTRAR. Dirija com ACELERAR, FREIO/RÉ e ◀ ▶; saia com SAIR.\n🅿️  Estacione nas vagas do Encontro e mostre seu carro.\n😎  POSES: faça poses do lado do carro.  📷 FOTO: esconde a tela para tirar print.\n🏁  CORRIDA: passe pela LARGADA na praia indo para a direita e siga a luz dourada.\n💨  DRIFT: derrape na Arena de Drift para somar pontos e combo.\n📢  ENCONTRO: a cada 8 min, leve o carro ao estacionamento e vote no mais bonito.\n🌉  PONTE SOLARIS: na praia, lado oeste, atravesse até a Ilha KOWLOON e suba no ESTACIONAMENTO (elevador no canto).\n💰  Descubra lugares do mapa para ganhar créditos.", UDim2.new(1, -30, 0, 330), UDim2.new(0, 15, 0, 46), Enum.Font.GothamBold, 13, Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
+text(help, "🚗  Toque no ícone de CARRO na barra de cima para tirar seus carros da garagem.\n🏪  Compre carros novos e escolha a cor na concessionária SOLARIS MOTORS.\n🕹️  Perto do carro toque em ENTRAR. Dirija com ACELERAR, FREIO/RÉ e ◀ ▶; saia com SAIR.\n🅿️  Estacione nas vagas do Encontro e mostre seu carro.\n😎  POSES: faça poses do lado do carro.  📷 FOTO: esconde a tela para tirar print.\n🏁  CORRIDA: passe pela LARGADA na praia indo para a direita e siga a luz dourada.\n💨  DRIFT: derrape na Arena de Drift para somar pontos e combo.\n📢  ENCONTRO: a cada 8 min, leve o carro ao estacionamento e vote no mais bonito.\n🌉  PONTE SOLARIS: na praia, lado oeste, atravesse até a Ilha KOWLOON e suba no ESTACIONAMENTO (elevador no canto).\n🗾  JAPÃO: pegue a rodovia WANGAN no canto sudeste da cidade (ou o túnel de Kowloon): Tóquio, Kyoto, a serra e o Monte Fuji.\n💰  Descubra lugares do mapa para ganhar créditos.", UDim2.new(1, -30, 0, 360), UDim2.new(0, 15, 0, 46), Enum.Font.GothamBold, 13, Color3.new(1, 1, 1)).TextXAlignment = Enum.TextXAlignment.Left
 local hClose = button(help, "ENTENDI", UDim2.new(0, 140, 0, 36), UDim2.new(0.5, -70, 1, -46), GOLD)
 hClose.TextColor3 = DARK
 hClose.MouseButton1Click:Connect(function() help.Visible = false end)

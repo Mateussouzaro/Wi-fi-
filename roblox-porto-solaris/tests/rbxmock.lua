@@ -3,6 +3,7 @@
 -- Event connections are recorded but never fired; task.spawn/delay do not run.
 local sqrt, cos, sin, abs = math.sqrt, math.cos, math.sin, math.abs
 math.clamp = function(x, a, b) if x < a then return a elseif x > b then return b end return x end
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end -- (Luau has atan2)
 math.sign = function(x) return x > 0 and 1 or (x < 0 and -1 or 0) end
 WARNINGS = {}
 warn = function(...)
@@ -120,6 +121,10 @@ CFrame = {
 	Angles = function(x, y, z) return cf(v3(), mmul(mmul(rx(x), ry(y)), rz(z))) end,
 	lookAt = lookAt,
 	fromEulerAnglesYXZ = function(x, y, z) return cf(v3(), mmul(mmul(ry(y), rx(x)), rz(z))) end,
+	fromMatrix = function(p, vx, vy, vz)
+		vz = vz or vx:Cross(vy).Unit
+		return cf(p, { { vx.X, vy.X, vz.X }, { vx.Y, vy.Y, vz.Y }, { vx.Z, vy.Z, vz.Z } })
+	end,
 }
 CFrame.fromEulerAnglesXYZ = CFrame.Angles
 CFrame.identity = cf(v3(), I)
@@ -146,6 +151,8 @@ ColorSequence, NumberSequence, NumberRange, NumberSequenceKeypoint, TweenInfo, P
 UDim2 = { new = function(xs, xo, ys, yo)
 	return { __type = "UDim2", args = { xs, xo, ys, yo }, X = { Scale = xs or 0, Offset = xo or 0 }, Y = { Scale = ys or 0, Offset = yo or 0 } }
 end }
+UDim2.fromOffset = function(x, y) return UDim2.new(0, x, 0, y) end
+UDim2.fromScale = function(x, y) return UDim2.new(x, 0, y, 0) end
 UDim = stub("UDim")
 RaycastParams = { new = function() return {} end }
 Enum = setmetatable({
@@ -486,11 +493,19 @@ function DUMP(path)
 			for _, g in ipairs(o:GetChildren()) do
 				if isA(g, "Light") then light = g.ClassName end
 			end
+			local tags = ""
+			local anc = o.Parent
+			while anc and anc ~= workspace do
+				if anc.Name == "Transito" then tags = tags .. ',"tr":1' break end
+				if anc.ClassName == "Model" and rawget(anc, "_p") and anc:FindFirstChild("DriveSeat") then tags = tags .. ',"car":1' break end
+				anc = anc.Parent
+			end
+			if o.CanCollide == false then tags = tags .. ',"nc":1' end
 			table.insert(out, string.format('{"c":"%s","n":"%s","sh":"%s","s":[%.3f,%.3f,%.3f],"p":[%.3f,%.3f,%.3f],"r":[%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f],"col":[%.3f,%.3f,%.3f],"m":"%s","t":%.2f,"rf":%.2f%s%s}',
 				o.ClassName, tostring(o.Name):gsub('"', "'"), tostring(o.Shape or ""), o.Size.X, o.Size.Y, o.Size.Z, c.p.X, c.p.Y, c.p.Z,
 				m[1][1], m[1][2], m[1][3], m[2][1], m[2][2], m[2][3], m[3][1], m[3][2], m[3][3],
 				o.Color.R, o.Color.G, o.Color.B, tostring(o.Material), o.Transparency or 0, o.Reflectance or 0,
-				text and (',"txt":"' .. tostring(text):gsub('[\n"\\]', " ") .. '"') or "", light and (',"L":"' .. light .. '"') or ""))
+				text and (',"txt":"' .. tostring(text):gsub('[\n"\\]', " ") .. '"') or "", (light and (',"L":"' .. light .. '"') or "") .. tags))
 		end
 	end
 	return "[" .. table.concat(out, ",\n") .. "]"
@@ -512,3 +527,11 @@ local es = Instance.new("ModuleScript")
 es.Name = "MapaEstacionamento"
 es.Parent = script
 MODULES[es] = "Estacionamento.lua"
+local jp = Instance.new("ModuleScript")
+jp.Name = "MapaJapao"
+jp.Parent = script
+MODULES[jp] = "Japao.lua"
+local jp2 = Instance.new("ModuleScript")
+jp2.Name = "MapaJapaoMontanha"
+jp2.Parent = script
+MODULES[jp2] = "JapaoMontanha.lua"

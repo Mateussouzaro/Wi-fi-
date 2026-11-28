@@ -518,7 +518,9 @@ return function(ctx)
 		if side == 1 then x, z = -1335 - math.random(0, 50), math.random(1160, 1760)
 		elseif side == 2 then x, z = -70 + math.random(0, 50), math.random(1160, 1760)
 		else x, z = math.random(-1300, -80), 1715 + math.random(0, 50) end
-		arvore(x, z, math.random() < 0.6 and "pinheiro" or "copa", 1.2, groundY(x, z) - 0.5)
+		if math.abs(z - 1300) > 26 then -- (the tunnel to Kyoto passes here)
+			arvore(x, z, math.random() < 0.6 and "pinheiro" or "copa", 1.2, groundY(x, z) - 0.5)
+		end
 	end
 
 	task.wait()

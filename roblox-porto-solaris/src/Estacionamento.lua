@@ -307,6 +307,7 @@ return function(ctx, origin)
 	local function gate(postX, dir, len, label)
 		local gm = Instance.new("Model")
 		gm.Name = "Cancela"
+		gm.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		gm.Parent = model
 		span(postX - 0.7, LV[1], 3.3, postX + 0.7, LV[1] + 3.6, 4.7, rgb(250, 190, 30), SP, { Parent = gm })
 		local pivot = at(postX, LV[1] + 3.2, 4)
@@ -409,6 +410,7 @@ return function(ctx, origin)
 		-- the cabin (moved by Cidade between the floors)
 		local cab = Instance.new("Model")
 		cab.Name = "CabineElevador"
+		cab.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		cab.Parent = model
 		local root = box(V(13, 9, 13), at(-10, LV[1] + 4.6, 10), rgb(205, 210, 215), Enum.Material.Metal, { Parent = cab, Transparency = 0.15, CanCollide = false, Name = "Raiz" })
 		local lamp = box(V(10, 0.3, 10), at(-10, LV[1] + 9.2, 10), LED, NEON, { Parent = cab, CanCollide = false, Anchored = false, Massless = true })

@@ -441,7 +441,7 @@ return function(ctx)
 		-- (the quay top is at y = 0: west of x = 0 it is the shore of the Kowloon district, reached by the Ponte Solaris at x = -700)
 		part({ Size = V(2800, 6, 80), Position = V(0, -3, 990), Color = rgb(110, 110, 112), Material = Enum.Material.Concrete })
 		for x = -1350, 1350, 42 do
-			if math.abs(x + 700) >= 90 then -- the bridge lands at x = -700
+			if math.abs(x + 700) >= 90 and math.abs(x - 1000) >= 90 then -- the Ponte Solaris (x = -700) and the Wangan (x = 1000) land here
 				local w = 22 + math.random(0, 14)
 				local h = 40 + math.random(0, 150)
 				if math.abs(x - 300) < 25 then h = 330 end
@@ -538,6 +538,9 @@ return function(ctx)
 				end
 			end
 			root.Anchored = true
+			-- (streaming: the clients move the traffic far from where the server put it, so
+			-- every vehicle must always be present on every client)
+			m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 			return m
 		end
 		-- a real 3D car from the dealership as private traffic (no scripts, random paint)

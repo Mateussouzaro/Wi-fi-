@@ -88,7 +88,8 @@ local right = pad("▶", UDim2.new(0, 96, 0, 96), UDim2.new(0, 132, 1, -24), Vec
 local gas = pad("ACELERAR", UDim2.new(0, 104, 0, 140), UDim2.new(1, -22, 1, -24), Vector2.new(1, 1), GREEN, 16)
 local brake = pad("FREIO\nRÉ", UDim2.new(0, 96, 0, 100), UDim2.new(1, -140, 1, -24), Vector2.new(1, 1), RED, 16)
 local exitBtn = pad("🚪 SAIR", UDim2.new(0, 96, 0, 44), UDim2.new(1, -22, 1, -176), Vector2.new(1, 1), DARK, 15)
-local enterBtn = pad("🚗 ENTRAR", UDim2.new(0, 150, 0, 60), UDim2.new(1, -22, 1, -140), Vector2.new(1, 1), BLUE, 20)
+-- (bottom centre: free on foot, the Roblox jump button and the side bar are on the right)
+local enterBtn = pad("🚗 ENTRAR", UDim2.new(0, 150, 0, 60), UDim2.new(0.5, 0, 1, -26), Vector2.new(0.5, 1), BLUE, 20)
 -- hydraulics: PULSE (like the reference clip) → DANCE → off; works on every device
 local pulseBtn = pad("🎵 PULSE", UDim2.new(0, 96, 0, 44), UDim2.new(1, -22, 1, -228), Vector2.new(1, 1), rgb(120, 40, 160), 14)
 local DRIVE = { left, right, gas, brake, exitBtn }
@@ -185,9 +186,15 @@ local function approach(v, target, rate, dt)
 	if v < target then return math.min(target, v + rate * dt) end
 	return math.max(target, v - rate * dt)
 end
+local wasSeated = false
 RunService.Heartbeat:Connect(function(dt)
 	local seat = drivingSeat()
 	pulseBtn.button.Visible = seat ~= nil
+	if (seat ~= nil) ~= wasSeated then
+		-- the HUD side bar and the ⚙️ hide while driving (the pedals, SAIR and PULSE are there)
+		wasSeated = seat ~= nil
+		player:SetAttribute("Dirigindo", wasSeated)
+	end
 	if seat then
 		local mode = seat.Parent and seat.Parent:GetAttribute("Pulse") or ""
 		pulseBtn.button.Text = LABEL[mode] or LABEL[""]

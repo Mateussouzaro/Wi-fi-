@@ -872,7 +872,9 @@ task.spawn(function()
 				if inside and not inPad and not state.modo and not seated then openCatalogue() end
 				inPad = inside
 			end
-			if not doors or #doors == 0 then
+			local stale = false
+			for _, d in ipairs(doors or {}) do if d.part.Parent == nil then stale = true end end
+			if not doors or #doors == 0 or stale then
 				doors = {}
 				for _, d in ipairs(mapa:GetChildren()) do
 					if d.Name == "PortaAutomatica" and d:IsA("BasePart") then
