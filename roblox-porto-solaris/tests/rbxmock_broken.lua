@@ -4,7 +4,13 @@
 local sqrt, cos, sin, abs = math.sqrt, math.cos, math.sin, math.abs
 math.clamp = function(x, a, b) if x < a then return a elseif x > b then return b end return x end
 math.sign = function(x) return x > 0 and 1 or (x < 0 and -1 or 0) end
-warn = function(...) print("WARN", ...) end
+WARNINGS = {}
+warn = function(...)
+	local t = {}
+	for i = 1, select("#", ...) do t[#t + 1] = tostring((select(i, ...))) end
+	table.insert(WARNINGS, table.concat(t, " "))
+	print("WARN", ...)
+end
 ERRORS = {}
 
 -- ---------------------------------------------------------------- Vector3
@@ -185,10 +191,72 @@ meta.__index = function(o, k)
 	if EVENTS[k] then local s = signal() raw[k] = s return s end
 	-- like Roblox: obj.ChildName
 	for _, c in ipairs(rawget(o, "_c")) do if c.Name == k then return c end end
+	-- reading a member that does not exist errors in Roblox too (unless a child has that name)
+	local allowed = VALID and VALID[raw.ClassName]
+	if allowed and not allowed[k] and not READONLY[k] and type(k) == "string" then
+		error(k .. " is not a valid member of " .. raw.ClassName .. ' "' .. tostring(raw.Name) .. '"', 2)
+	end
 	return nil
 end
+READONLY = {}
+for w in string.gmatch("ClassName AbsoluteSize AbsolutePosition AbsoluteRotation TextBounds TextFits ContentText AssemblyRootPart AssemblyMass Mass ExtentsSize Occupant GuiState IsLoaded ResizableFaces", "%S+") do READONLY[w] = true end
+
+-- ---------------------------------------------------------------- real property names
+-- Setting a property that does not exist errors in Roblox ("X is not a valid member of Part"):
+-- the mock does the same for the classes the map and the HUD create.
+local function set(list) local t = {} for w in string.gmatch(list, "%S+") do t[w] = true end return t end
+local COMMON = "Name Parent Archivable "
+local BP = COMMON .. "Size CFrame Position Orientation Rotation Color BrickColor Material MaterialVariant Anchored CanCollide CanQuery CanTouch CastShadow Transparency Reflectance Shape TopSurface BottomSurface LeftSurface RightSurface FrontSurface BackSurface Massless PivotOffset Locked LocalTransparencyModifier AssemblyLinearVelocity AssemblyAngularVelocity Velocity RotVelocity CustomPhysicalProperties CollisionGroup RootPriority EnableFluidForces "
+local GUI = COMMON .. "Size Position AnchorPoint BackgroundTransparency BackgroundColor3 BorderSizePixel BorderColor3 Visible ZIndex LayoutOrder Rotation AutomaticSize ClipsDescendants Active Selectable SizeConstraint Transparency Interactable "
+local TXT = GUI .. "Text TextScaled RichText Font FontFace TextColor3 TextSize TextWrapped TextXAlignment TextYAlignment TextTransparency TextStrokeTransparency TextStrokeColor3 LineHeight MaxVisibleGraphemes TextTruncate AutoLocalize "
+VALID = {
+	Part = set(BP), WedgePart = set(BP), CornerWedgePart = set(BP), TrussPart = set(BP),
+	SpawnLocation = set(BP .. "Duration Neutral TeamColor AllowTeamChangeOnTouch Enabled"),
+	SurfaceGui = set(COMMON .. "Face SizingMode PixelsPerStud LightInfluence CanvasSize AlwaysOnTop Adornee Brightness Enabled ZIndexBehavior ResetOnSpawn ClipsDescendants MaxDistance Active ZOffset ToolPunchThroughDistance"),
+	BillboardGui = set(COMMON .. "Size StudsOffset StudsOffsetWorldSpace ExtentsOffset AlwaysOnTop MaxDistance LightInfluence Adornee Enabled ClipsDescendants SizeOffset Brightness ResetOnSpawn ZIndexBehavior Active DistanceLowerLimit DistanceUpperLimit"),
+	TextLabel = set(TXT), TextButton = set(TXT .. "AutoButtonColor Modal Selected Style"),
+	ProximityPrompt = set(COMMON .. "ObjectText ActionText HoldDuration MaxActivationDistance RequiresLineOfSight KeyboardKeyCode GamepadKeyCode Enabled Exclusivity ClickablePrompt Style UIOffset AutoLocalize"),
+	ParticleEmitter = set(COMMON .. "Color LightEmission LightInfluence Size Transparency Speed SpreadAngle Acceleration Lifetime Rate Texture Enabled Rotation RotSpeed EmissionDirection Drag LockedToPart ZOffset Orientation VelocityInheritance Shape ShapeStyle ShapeInOut ShapePartial Squash TimeScale Brightness FlipbookLayout FlipbookMode FlipbookFramerate FlipbookStartRandom WindAffectsDrag VelocitySpread"),
+	PointLight = set(COMMON .. "Color Range Brightness Shadows Enabled"),
+	SpotLight = set(COMMON .. "Color Range Brightness Shadows Enabled Face Angle"),
+	SurfaceLight = set(COMMON .. "Color Range Brightness Shadows Enabled Face Angle"),
+	WeldConstraint = set(COMMON .. "Part0 Part1 Enabled"),
+	Attachment = set(COMMON .. "Position CFrame Orientation WorldPosition WorldCFrame Axis SecondaryAxis Visible"),
+	Model = set(COMMON .. "PrimaryPart WorldPivot LevelOfDetail ModelStreamingMode"),
+	Folder = set(COMMON),
+	Frame = set(GUI .. "Style"),
+	ScreenGui = set(COMMON .. "ResetOnSpawn IgnoreGuiInset DisplayOrder ZIndexBehavior Enabled ScreenInsets SafeAreaCompatibility ClipToDeviceSafeArea AutoLocalize"),
+	ImageLabel = set(GUI .. "Image ImageColor3 ImageTransparency ScaleType SliceCenter SliceScale TileSize ImageRectOffset ImageRectSize ResampleMode"),
+	ImageButton = set(GUI .. "Image ImageColor3 ImageTransparency ScaleType SliceCenter SliceScale TileSize ImageRectOffset ImageRectSize ResampleMode AutoButtonColor Modal Selected Style HoverImage PressedImage"),
+	TextBox = set(TXT .. "PlaceholderText PlaceholderColor3 ClearTextOnFocus MultiLine TextEditable ShowNativeInput CursorPosition SelectionStart"),
+	ScrollingFrame = set(GUI .. "CanvasSize CanvasPosition ScrollBarThickness ScrollingDirection AutomaticCanvasSize ScrollBarImageColor3 ScrollBarImageTransparency ElasticBehavior ScrollingEnabled VerticalScrollBarInset HorizontalScrollBarInset VerticalScrollBarPosition TopImage MidImage BottomImage"),
+	ViewportFrame = set(GUI .. "CurrentCamera Ambient LightColor LightDirection ImageColor3 ImageTransparency"),
+	UICorner = set(COMMON .. "CornerRadius"),
+	UIStroke = set(COMMON .. "Color Thickness Transparency ApplyStrokeMode LineJoinMode Enabled"),
+	UIScale = set(COMMON .. "Scale"),
+	UIPadding = set(COMMON .. "PaddingTop PaddingBottom PaddingLeft PaddingRight"),
+	UIGradient = set(COMMON .. "Color Transparency Rotation Offset Enabled"),
+	UIListLayout = set(COMMON .. "Padding FillDirection HorizontalAlignment VerticalAlignment SortOrder Wraps ItemLineAlignment HorizontalFlex VerticalFlex"),
+	UIGridLayout = set(COMMON .. "CellSize CellPadding FillDirection HorizontalAlignment VerticalAlignment SortOrder StartCorner FillDirectionMaxCells"),
+	UIAspectRatioConstraint = set(COMMON .. "AspectRatio AspectType DominantAxis"),
+	UISizeConstraint = set(COMMON .. "MinSize MaxSize"),
+	UITextSizeConstraint = set(COMMON .. "MinTextSize MaxTextSize"),
+	BlurEffect = set(COMMON .. "Size Enabled"),
+	Highlight = set(COMMON .. "Adornee FillColor FillTransparency OutlineColor OutlineTransparency DepthMode Enabled"),
+	Animation = set(COMMON .. "AnimationId"),
+	StringValue = set(COMMON .. "Value"), IntValue = set(COMMON .. "Value"), NumberValue = set(COMMON .. "Value"), BoolValue = set(COMMON .. "Value"), CFrameValue = set(COMMON .. "Value"), ObjectValue = set(COMMON .. "Value"), Vector3Value = set(COMMON .. "Value"),
+	RemoteEvent = set(COMMON), RemoteFunction = set(COMMON .. "OnServerInvoke OnClientInvoke"), BindableEvent = set(COMMON), BindableFunction = set(COMMON .. "OnInvoke"),
+}
 meta.__newindex = function(o, k, v)
 	local raw = rawget(o, "_p")
+	local allowed = VALID[raw.ClassName]
+	if allowed and not allowed[k] then
+		-- (test files may stub methods like FireServer; game code may not invent members)
+		local src = debug.getinfo(2, "S").source or ""
+		if not (type(v) == "function" and src:find("test_")) then
+			error(tostring(k) .. " is not a valid member of " .. raw.ClassName, 2)
+		end
+	end
 	if k == "Parent" then
 		local old = raw.Parent
 		if old then
@@ -394,6 +462,7 @@ task = {
 wait = task.wait
 tick = os.clock
 typeof = function(v)
+	if type(v) == "table" and rawget(v, "_p") then return "Instance" end
 	if type(v) == "table" and v.__v3 then return "Vector3" end
 	if type(v) == "table" and v.__cf then return "CFrame" end
 	if type(v) == "table" and rawget(v, "_p") then return "Instance" end

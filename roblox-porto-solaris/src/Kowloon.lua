@@ -303,9 +303,10 @@ return function(ctx)
 		span(px - 5, 14.6, pz - 5, px + 5, 16.4, pz + 5, rgb(40, 110, 80), Enum.Material.Slate)
 		part({ Shape = Enum.PartType.Ball, Size = V(2, 2, 2), Position = V(px, 17.4, pz), Color = rgb(230, 180, 60), Material = Enum.Material.Metal })
 		-- paths
-		span(x1 + 6, 0, cz - 3, lx - 82, 0.25, cz + 3, rgb(210, 196, 170), Enum.Material.Pavement, { NoPave = true })
-		span(lx + 82, 0, cz - 3, x2 - 6, 0.25, cz + 3, rgb(210, 196, 170), Enum.Material.Pavement, { NoPave = true })
-		span(px - 3, 0, z1 + 6, px + 3, 0.25, z2 - 6, rgb(210, 196, 170), Enum.Material.Pavement, { NoPave = true })
+		-- (attribute NoPave: the paving pass leaves the lawn and the lake around these paths alone)
+		span(x1 + 6, 0, cz - 3, lx - 82, 0.25, cz + 3, rgb(210, 196, 170), Enum.Material.Pavement):SetAttribute("NoPave", true)
+		span(lx + 82, 0, cz - 3, x2 - 6, 0.25, cz + 3, rgb(210, 196, 170), Enum.Material.Pavement):SetAttribute("NoPave", true)
+		span(px - 3, 0, z1 + 6, px + 3, 0.25, z2 - 6, rgb(210, 196, 170), Enum.Material.Pavement):SetAttribute("NoPave", true)
 		-- fountains (water jets)
 		for _, f in ipairs({ { px + 60, cz }, { px, z1 + 30 } }) do
 			local basin = part({ Shape = Enum.PartType.Cylinder, Size = V(1.4, 16, 16), CFrame = CFrame.new(f[1], 0.7, f[2]) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(200, 196, 188), Material = Enum.Material.Marble })
@@ -418,7 +419,7 @@ return function(ctx)
 			local scr = span(t[1] - 18, 30, t[2] + face * 22.6 - 0.3, t[1] + 18, 52, t[2] + face * 22.6 + 0.3, Color3.fromHSV(i / 4, 0.75, 1), NEON, DECAL)
 			sign(scr, SCREENS[i], rgb(255, 255, 255))
 			local scr2 = span(t[1] - 18, 60, t[2] + face * 22.6 - 0.3, t[1] + 18, 74, t[2] + face * 22.6 + 0.3, rgb(12, 12, 16), SP, DECAL)
-			sign(scr2, SCREENS[(i + 3) % #SCREENS + 1], Color3.fromHSV(i / 4 + 0.3, 0.7, 1))
+			sign(scr2, SCREENS[(i + 3) % #SCREENS + 1], Color3.fromHSV((i / 4 + 0.3) % 1, 0.7, 1))
 			local _ = scr
 		end
 		-- planters with trees around the plaza

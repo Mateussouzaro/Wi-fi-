@@ -51,4 +51,8 @@ for _, m in ipairs(tr:GetChildren()) do
 end
 check(bridgeCars == 8, "8 vehicles cross the bridge (3D route on the deck at y=18): " .. bridgeCars)
 check(walkers >= 30 and birds >= 10, "pedestrians and seagulls: " .. walkers .. " " .. birds)
+-- the whole map was built: no section reported an error
+local buildErrors = {}
+for _, w in ipairs(WARNINGS) do if w:find("erro ao montar") then table.insert(buildErrors, w) end end
+check(#buildErrors == 0, "every map section built without errors: " .. table.concat(buildErrors, " | "))
 print(string.format("garage: %d checks, %d failed", n, fails))

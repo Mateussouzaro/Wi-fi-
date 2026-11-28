@@ -24,7 +24,7 @@ check(gui ~= nil, "main GUI")
 local hud = gui and gui:FindFirstChild("HUD")
 check(hud ~= nil, "HUD frame named HUD (the settings gear follows it)")
 local texts = {}
-for _, d2 in ipairs(gui:GetDescendants()) do if d2.Text then texts[d2.Text] = d2 end end
+for _, d2 in ipairs(gui:GetDescendants()) do if d2:IsA("TextLabel") or d2:IsA("TextButton") then texts[d2.Text] = d2 end end
 for _, t in ipairs({ "🚗", "😎", "📷", "❓", "JOGAR", "👋 Acenar", "💃 Dançar", "🚗 Encostar no carro", "🛋️ Sentar no capô", "✨ Flutuar" }) do
 	check(texts[t] ~= nil, "button " .. t)
 end

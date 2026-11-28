@@ -176,7 +176,7 @@ return function(ctx, origin)
 			span(x - 0.83, y0, z - 0.83, x + 0.83, y0 + 1.3, z + 0.83, YEL, SP)
 			local band = span(x - 0.85, y0 + 4.6, z - 0.85, x + 0.85, y0 + 7.4, z + 0.85, LCOL[k], SP)
 			if label then
-				for _, f in ipairs({ FRONT, BACK, LEFT, RIGHT }) do text(band, f, SHORT[k], WHITE, 30) end
+				for _, f in ipairs({ LEFT, RIGHT }) do text(band, f, SHORT[k], WHITE, 30) end -- (faces the two aisles)
 			end
 		end
 		for _, x in ipairs(CX) do
@@ -367,7 +367,9 @@ return function(ctx, origin)
 		local ex = span(1, y + 8.6, 7, 1.3, y + 10, 13, rgb(30, 200, 90), NEON, DECAL)
 		text(ex, RIGHT, "SAÍDA 🏃", WHITE, 30)
 		for _, z in ipairs({ ZA - 2, ZB + 2 }) do
-			box(V(2.6, 2.6, 0.6), at(161.8, y + 8.2, z) * CFrame.Angles(0, math.rad(-45), 0), rgb(200, 210, 220), Enum.Material.Glass, { Reflectance = 0.6, Shape = Enum.PartType.Cylinder, CanCollide = false })
+			-- (a cylinder's axis is X: 0.5 thick disc of 2.6, turned to face the aisle diagonally)
+			box(V(0.5, 2.6, 2.6), at(161.8, y + 8.2, z) * CFrame.Angles(0, math.rad(z < 88 and -45 or 45), 0), rgb(200, 210, 220), Enum.Material.Glass, { Reflectance = 0.6, Shape = Enum.PartType.Cylinder, CanCollide = false })
+			span(162.3, y + 8.05, z - 0.15, 163.2, y + 8.35, z + 0.15, STEEL, Enum.Material.Metal, DECAL)
 		end
 	end
 	-- signs on the lane wall: where each ramp goes
@@ -519,10 +521,15 @@ return function(ctx, origin)
 	end
 	local function count()
 		local n = 0
-		for _, m in ipairs(workspace:GetChildren()) do
-			local seat = m:IsA("Model") and m:FindFirstChild("DriveSeat")
-			if seat and seat:IsA("BasePart") and inside(seat.Position) then n = n + 1 end
+		local function scan(folder)
+			if not folder then return end
+			for _, m in ipairs(folder:GetChildren()) do
+				local seat = m:IsA("Model") and m:FindFirstChild("DriveSeat")
+				if seat and seat:IsA("BasePart") and inside(seat.Position) then n = n + 1 end
+			end
 		end
+		scan(workspace)
+		scan(workspace:FindFirstChild("Carros"))
 		return math.max(0, TOTAL - parked - n)
 	end
 	counterTxt.Text = 'VAGAS LIVRES\n<font color="#3cff6e">' .. count() .. "</font>"
