@@ -98,7 +98,7 @@ local function posedC0(base, rot, offset)
 	return CFrame.new(base.Position + (offset or Vector3.zero)) * rot * (base - base.Position)
 end
 
-local warned = false
+local lastReported = nil
 local cache = {} -- character -> joints
 local baseC0 = {} -- motor -> original C0
 local blend = {} -- character -> 0..1 (smooth in/out)
@@ -127,9 +127,25 @@ RunService.Stepped:Connect(function(t, dt)
 				if not joints or not (joints.root or joints.lhip or joints.lsh) then
 					joints = findJoints(char)
 					cache[char] = joints
-					if plr == player and next(joints) == nil and not warned then
-						warned = true
-						warn("[Porto Solaris] avatar sem articulações conhecidas para as poses")
+					if plr == player and kind and lastReported ~= char then
+						-- tell the player how many joints the pose can bend (helps fixing avatars)
+						lastReported = char
+						local count, kinds = 0, {}
+						for _, j in pairs(joints) do
+							count = count + 1
+							kinds[j.ClassName] = true
+						end
+						local list = {}
+						for c in pairs(kinds) do table.insert(list, c) end
+						local hum = char:FindFirstChildOfClass("Humanoid")
+						local rig = hum and tostring(hum.RigType):gsub("Enum.HumanoidRigType.", "") or "?"
+						pcall(function()
+							game:GetService("StarterGui"):SetCore("SendNotification", {
+								Title = "Pose",
+								Text = string.format("%s: %d articulações (%s)", rig, count, #list > 0 and table.concat(list, ", ") or "nenhuma"),
+								Duration = 5,
+							})
+						end)
 					end
 				end
 				local bob = nil

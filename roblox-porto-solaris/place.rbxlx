@@ -4911,6 +4911,49 @@ function M.marcarPintura(model)
 	return count
 end
 
+-- ---------------------------------------------------------------- car geometry (Roblox only)
+-- extent of a model along a world axis (min, max), ignoring invisible helper parts
+function M.extentAlong(m, axis)
+	local lo, hi = math.huge, -math.huge
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") and p.Transparency < 0.95 then
+			local c = p.CFrame
+			local half = 0.5 * (math.abs(c.RightVector:Dot(axis)) * p.Size.X + math.abs(c.UpVector:Dot(axis)) * p.Size.Y + math.abs(c.LookVector:Dot(axis)) * p.Size.Z)
+			local d = p.Position:Dot(axis)
+			lo = math.min(lo, d - half)
+			hi = math.max(hi, d + half)
+		end
+	end
+	return lo, hi
+end
+
+-- the car's frame: forward = its LONGEST horizontal side (in case a seat is turned
+-- sideways), pointing where the driver looks. The hood height is estimated from the car's
+-- height: raycasts hit the collision BOX of body meshes, i.e. roof height.
+-- Returns { c = ground centre, f, r, u, L, W, H, hoodY } or nil.
+function M.quadroDoCarro(m)
+	local seat = m:FindFirstChild("DriveSeat") or m:FindFirstChildWhichIsA("VehicleSeat", true)
+	local look = seat and seat.CFrame.LookVector or m:GetPivot().LookVector
+	local a = Vector3.new(look.X, 0, look.Z)
+	if a.Magnitude < 0.01 then a = Vector3.new(0, 0, -1) end
+	a = a.Unit
+	local b = Vector3.new(-a.Z, 0, a.X)
+	local a1, a2 = M.extentAlong(m, a)
+	local b1, b2 = M.extentAlong(m, b)
+	local f = a
+	if (b2 - b1) > (a2 - a1) * 1.15 then f = b end
+	local u = Vector3.new(0, 1, 0)
+	-- the front is where the driver looks (true for every car of the pack)
+	if look:Dot(f) < 0 then f = -f end
+	local r = f:Cross(u)
+	local f1, f2 = M.extentAlong(m, f)
+	local r1, r2 = M.extentAlong(m, r)
+	local y1, y2 = M.extentAlong(m, u)
+	local c = f * ((f1 + f2) / 2) + r * ((r1 + r2) / 2) + u * y1
+	local H = y2 - y1
+	return { c = c, f = f, r = r, u = u, L = f2 - f1, W = r2 - r1, H = H, hoodY = y1 + H * 0.62 }
+end
+
 -- recolour a car (index 0 or nil = original paint)
 function M.pintar(model, indice)
 	local entry = indice and M.CORES[indice]
@@ -6437,22 +6480,20 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 			Notify:FireClient(plr, "carroocupado")
 			return
 		end
-		local fwd = V(seat.CFrame.LookVector.X, 0, seat.CFrame.LookVector.Z).Unit
-		local right = V(-fwd.Z, 0, fwd.X)
-		local f1, f2 = extentAlong(car, fwd)
-		local r1, r2 = extentAlong(car, right)
-		local centre = car:GetBoundingBox().Position
-		local cF, cR = (f1 + f2) / 2, (r1 + r2) / 2
-		local base = centre - fwd * (centre:Dot(fwd) - cF) - right * (centre:Dot(right) - cR)
+		local k = Catalogo.quadroDoCarro(car)
+		local fwd, right, base = k.f, k.r, k.c
 		if kind == "encostar" then
 			-- standing against the side nearest to the player, facing away from the car
 			local side = ((hrp.Position - base):Dot(right) >= 0) and 1 or -1
-			local p = base + right * (side * ((r2 - r1) / 2 + 1.1)) + fwd * ((f2 - f1) * 0.08)
+			local p = base + right * (side * (k.W / 2 + 1.1)) + fwd * (k.L * 0.08)
 			target = CFrame.lookAt(V(p.X, hrp.Position.Y, p.Z), V(p.X, hrp.Position.Y, p.Z) + right * side)
 		else
-			-- on the hood: sitting (legs over the front) or lying on the back
-			-- (head towards the windscreen, feet towards the front bumper)
-			local p = base + fwd * ((f2 - f1) * (kind == "deitar" and 0.24 or 0.3))
+			-- on the hood: sitting (legs over the front) or lying on the back (head towards the
+			-- windscreen). The hood height comes from the car's height; a raycast is only
+			-- trusted when it finds a plausible lower surface (body meshes collide as a box
+			-- the size of the whole car, so the ray would land on the roof)
+			local p = base + fwd * (k.L * (kind == "deitar" and 0.24 or 0.3))
+			local y = k.hoodY
 			local params = RaycastParams.new()
 			params.FilterType = Enum.RaycastFilterType.Include
 			local visible = {}
@@ -6460,8 +6501,8 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 				if d:IsA("BasePart") and d.Transparency < 0.95 then table.insert(visible, d) end
 			end
 			params.FilterDescendantsInstances = visible
-			local hit = workspace:Raycast(V(p.X, centre.Y + 20, p.Z), V(0, -40, 0), params)
-			local y = hit and hit.Position.Y or (centre.Y + 1)
+			local hit = workspace:Raycast(V(p.X, base.Y + k.H + 10, p.Z), V(0, -(k.H + 20), 0), params)
+			if hit and hit.Position.Y < y + 0.3 and hit.Position.Y > base.Y + k.H * 0.35 then y = hit.Position.Y end
 			if kind == "deitar" then
 				-- body horizontal: the face looks at the sky, the head points to the back of the car
 				local at = V(p.X, y + 0.75, p.Z)
@@ -10902,7 +10943,7 @@ local function posedC0(base, rot, offset)
 	return CFrame.new(base.Position + (offset or Vector3.zero)) * rot * (base - base.Position)
 end
 
-local warned = false
+local lastReported = nil
 local cache = {} -- character -> joints
 local baseC0 = {} -- motor -> original C0
 local blend = {} -- character -> 0..1 (smooth in/out)
@@ -10931,9 +10972,25 @@ RunService.Stepped:Connect(function(t, dt)
 				if not joints or not (joints.root or joints.lhip or joints.lsh) then
 					joints = findJoints(char)
 					cache[char] = joints
-					if plr == player and next(joints) == nil and not warned then
-						warned = true
-						warn("[Porto Solaris] avatar sem articulações conhecidas para as poses")
+					if plr == player and kind and lastReported ~= char then
+						-- tell the player how many joints the pose can bend (helps fixing avatars)
+						lastReported = char
+						local count, kinds = 0, {}
+						for _, j in pairs(joints) do
+							count = count + 1
+							kinds[j.ClassName] = true
+						end
+						local list = {}
+						for c in pairs(kinds) do table.insert(list, c) end
+						local hum = char:FindFirstChildOfClass("Humanoid")
+						local rig = hum and tostring(hum.RigType):gsub("Enum.HumanoidRigType.", "") or "?"
+						pcall(function()
+							game:GetService("StarterGui"):SetCore("SendNotification", {
+								Title = "Pose",
+								Text = string.format("%s: %d articulações (%s)", rig, count, #list > 0 and table.concat(list, ", ") or "nenhuma"),
+								Duration = 5,
+							})
+						end)
 					end
 				end
 				local bob = nil
@@ -11016,6 +11073,7 @@ local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
+local Catalogo = require(ReplicatedStorage:WaitForChild("Catalogo"))
 
 -- ---------------------------------------------------------------- the timeline (pure, tested)
 local CUTS = { 0, 1.70, 3.967, 6.267, 8.60, 10.90, 13.433, 17.467 }
@@ -11028,7 +11086,7 @@ end
 -- k = car frame { c (ground centre), f, r, u, L, W, H }
 local function shotAt(t, k)
 	local c, f, r, u, L, H = k.c, k.f, k.r, k.u, k.L, k.H
-	local hood = c + f * (L * 0.24) + u * (H * 0.75)
+	local hood = c + f * (L * 0.24) + u * (k.hoodY and (k.hoodY - c.Y + 0.6) or H * 0.75)
 	local mid = c + u * (H * 0.45)
 	local shot = #CUTS - 1
 	for i = 1, #CUTS - 1 do
@@ -11087,7 +11145,9 @@ local function extentAlong(m, axis)
 	return lo, hi
 end
 local function carFrame(m)
-	local seat = m:FindFirstChild("DriveSeat")
+	-- same frame as the server's poses (longest side, hood height from the car's height)
+	if m:FindFirstChild("DriveSeat") then return Catalogo.quadroDoCarro(m) end
+	local seat = nil
 	if not seat then return nil end
 	local f = Vector3.new(seat.CFrame.LookVector.X, 0, seat.CFrame.LookVector.Z).Unit
 	local u = Vector3.new(0, 1, 0)

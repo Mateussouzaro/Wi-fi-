@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
+local Catalogo = require(ReplicatedStorage:WaitForChild("Catalogo"))
 
 -- ---------------------------------------------------------------- the timeline (pure, tested)
 local CUTS = { 0, 1.70, 3.967, 6.267, 8.60, 10.90, 13.433, 17.467 }
@@ -30,7 +31,7 @@ end
 -- k = car frame { c (ground centre), f, r, u, L, W, H }
 local function shotAt(t, k)
 	local c, f, r, u, L, H = k.c, k.f, k.r, k.u, k.L, k.H
-	local hood = c + f * (L * 0.24) + u * (H * 0.75)
+	local hood = c + f * (L * 0.24) + u * (k.hoodY and (k.hoodY - c.Y + 0.6) or H * 0.75)
 	local mid = c + u * (H * 0.45)
 	local shot = #CUTS - 1
 	for i = 1, #CUTS - 1 do
@@ -89,7 +90,9 @@ local function extentAlong(m, axis)
 	return lo, hi
 end
 local function carFrame(m)
-	local seat = m:FindFirstChild("DriveSeat")
+	-- same frame as the server's poses (longest side, hood height from the car's height)
+	if m:FindFirstChild("DriveSeat") then return Catalogo.quadroDoCarro(m) end
+	local seat = nil
 	if not seat then return nil end
 	local f = Vector3.new(seat.CFrame.LookVector.X, 0, seat.CFrame.LookVector.Z).Unit
 	local u = Vector3.new(0, 1, 0)

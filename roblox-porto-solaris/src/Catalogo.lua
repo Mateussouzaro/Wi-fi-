@@ -161,6 +161,49 @@ function M.marcarPintura(model)
 	return count
 end
 
+-- ---------------------------------------------------------------- car geometry (Roblox only)
+-- extent of a model along a world axis (min, max), ignoring invisible helper parts
+function M.extentAlong(m, axis)
+	local lo, hi = math.huge, -math.huge
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") and p.Transparency < 0.95 then
+			local c = p.CFrame
+			local half = 0.5 * (math.abs(c.RightVector:Dot(axis)) * p.Size.X + math.abs(c.UpVector:Dot(axis)) * p.Size.Y + math.abs(c.LookVector:Dot(axis)) * p.Size.Z)
+			local d = p.Position:Dot(axis)
+			lo = math.min(lo, d - half)
+			hi = math.max(hi, d + half)
+		end
+	end
+	return lo, hi
+end
+
+-- the car's frame: forward = its LONGEST horizontal side (in case a seat is turned
+-- sideways), pointing where the driver looks. The hood height is estimated from the car's
+-- height: raycasts hit the collision BOX of body meshes, i.e. roof height.
+-- Returns { c = ground centre, f, r, u, L, W, H, hoodY } or nil.
+function M.quadroDoCarro(m)
+	local seat = m:FindFirstChild("DriveSeat") or m:FindFirstChildWhichIsA("VehicleSeat", true)
+	local look = seat and seat.CFrame.LookVector or m:GetPivot().LookVector
+	local a = Vector3.new(look.X, 0, look.Z)
+	if a.Magnitude < 0.01 then a = Vector3.new(0, 0, -1) end
+	a = a.Unit
+	local b = Vector3.new(-a.Z, 0, a.X)
+	local a1, a2 = M.extentAlong(m, a)
+	local b1, b2 = M.extentAlong(m, b)
+	local f = a
+	if (b2 - b1) > (a2 - a1) * 1.15 then f = b end
+	local u = Vector3.new(0, 1, 0)
+	-- the front is where the driver looks (true for every car of the pack)
+	if look:Dot(f) < 0 then f = -f end
+	local r = f:Cross(u)
+	local f1, f2 = M.extentAlong(m, f)
+	local r1, r2 = M.extentAlong(m, r)
+	local y1, y2 = M.extentAlong(m, u)
+	local c = f * ((f1 + f2) / 2) + r * ((r1 + r2) / 2) + u * y1
+	local H = y2 - y1
+	return { c = c, f = f, r = r, u = u, L = f2 - f1, W = r2 - r1, H = H, hoodY = y1 + H * 0.62 }
+end
+
 -- recolour a car (index 0 or nil = original paint)
 function M.pintar(model, indice)
 	local entry = indice and M.CORES[indice]

@@ -1508,22 +1508,20 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 			Notify:FireClient(plr, "carroocupado")
 			return
 		end
-		local fwd = V(seat.CFrame.LookVector.X, 0, seat.CFrame.LookVector.Z).Unit
-		local right = V(-fwd.Z, 0, fwd.X)
-		local f1, f2 = extentAlong(car, fwd)
-		local r1, r2 = extentAlong(car, right)
-		local centre = car:GetBoundingBox().Position
-		local cF, cR = (f1 + f2) / 2, (r1 + r2) / 2
-		local base = centre - fwd * (centre:Dot(fwd) - cF) - right * (centre:Dot(right) - cR)
+		local k = Catalogo.quadroDoCarro(car)
+		local fwd, right, base = k.f, k.r, k.c
 		if kind == "encostar" then
 			-- standing against the side nearest to the player, facing away from the car
 			local side = ((hrp.Position - base):Dot(right) >= 0) and 1 or -1
-			local p = base + right * (side * ((r2 - r1) / 2 + 1.1)) + fwd * ((f2 - f1) * 0.08)
+			local p = base + right * (side * (k.W / 2 + 1.1)) + fwd * (k.L * 0.08)
 			target = CFrame.lookAt(V(p.X, hrp.Position.Y, p.Z), V(p.X, hrp.Position.Y, p.Z) + right * side)
 		else
-			-- on the hood: sitting (legs over the front) or lying on the back
-			-- (head towards the windscreen, feet towards the front bumper)
-			local p = base + fwd * ((f2 - f1) * (kind == "deitar" and 0.24 or 0.3))
+			-- on the hood: sitting (legs over the front) or lying on the back (head towards the
+			-- windscreen). The hood height comes from the car's height; a raycast is only
+			-- trusted when it finds a plausible lower surface (body meshes collide as a box
+			-- the size of the whole car, so the ray would land on the roof)
+			local p = base + fwd * (k.L * (kind == "deitar" and 0.24 or 0.3))
+			local y = k.hoodY
 			local params = RaycastParams.new()
 			params.FilterType = Enum.RaycastFilterType.Include
 			local visible = {}
@@ -1531,8 +1529,8 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 				if d:IsA("BasePart") and d.Transparency < 0.95 then table.insert(visible, d) end
 			end
 			params.FilterDescendantsInstances = visible
-			local hit = workspace:Raycast(V(p.X, centre.Y + 20, p.Z), V(0, -40, 0), params)
-			local y = hit and hit.Position.Y or (centre.Y + 1)
+			local hit = workspace:Raycast(V(p.X, base.Y + k.H + 10, p.Z), V(0, -(k.H + 20), 0), params)
+			if hit and hit.Position.Y < y + 0.3 and hit.Position.Y > base.Y + k.H * 0.35 then y = hit.Position.Y end
 			if kind == "deitar" then
 				-- body horizontal: the face looks at the sky, the head points to the back of the car
 				local at = V(p.X, y + 0.75, p.Z)
