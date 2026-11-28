@@ -349,7 +349,7 @@ spawnBtn.MouseButton1Click:Connect(function()
 end)
 
 -- ------------------------------------------------------------------ poses (built-in emotes) and photo mode
-local poseMenu = frame(gui, UDim2.new(0, 190, 0, 486), UDim2.new(1, -278, 0.5, -243), DARK, 0.1)
+local poseMenu = frame(gui, UDim2.new(0, 190, 0, 524), UDim2.new(1, -278, 0.5, -262), DARK, 0.1)
 corner(poseMenu, 14)
 poseMenu.Visible = false
 local poseLayout = Instance.new("UIListLayout")
@@ -427,13 +427,13 @@ for _, e in ipairs({ { "🚗 Encostar no carro", "encostar" }, { "🛋️ Sentar
 	end)
 end
 -- 🎬 cinematic clip around your car (Cinema script)
-do
-	local b = button(poseMenu, "🎬 Modo Cinema", UDim2.new(1, -16, 0, 32), UDim2.new(0, 0, 0, 0), rgb(120, 30, 40))
-	b.TextSize = 14
+for _, e in ipairs({ { "🎬 Cinema + 🎵 PULSE", "pulse" }, { "🎬 Cinema + 💃 DANCE", "dance" } }) do
+	local b = button(poseMenu, e[1], UDim2.new(1, -16, 0, 32), UDim2.new(0, 0, 0, 0), rgb(120, 30, 40))
+	b.TextSize = 13
 	b.MouseButton1Click:Connect(function()
 		poseMenu.Visible = false
 		local ev = player:FindFirstChild("CinemaEvento")
-		if ev then ev:Fire() end
+		if ev then ev:Fire(e[2]) end
 	end)
 end
 do
@@ -441,13 +441,13 @@ do
 	local ps = Instance.new("UIScale")
 	ps.Parent = poseMenu
 	local function fitPose()
-		ps.Scale = math.clamp((camera.ViewportSize.Y - 30) / 486, 0.45, 1)
+		ps.Scale = math.clamp((camera.ViewportSize.Y - 30) / 524, 0.42, 1)
 	end
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitPose)
 	fitPose()
 end
 bPose.MouseButton1Click:Connect(function()
-	if poseMenu.Visible then poseMenu.Visible = false else slideIn(poseMenu, UDim2.new(1.2, 0, 0.5, -243)) end
+	if poseMenu.Visible then poseMenu.Visible = false else slideIn(poseMenu, UDim2.new(1.2, 0, 0.5, -262)) end
 end)
 local photo = false
 local photoHint = text(gui, "📷 MODO FOTO • toque em qualquer lugar para sair", UDim2.new(1, 0, 0, 30), UDim2.new(0, 0, 1, -40), Enum.Font.GothamBold, 14, Color3.new(1, 1, 1))

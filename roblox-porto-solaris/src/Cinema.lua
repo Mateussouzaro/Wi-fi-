@@ -197,7 +197,8 @@ local function notify(text)
 	task.delay(3, function() if msgId == my then msg.Visible = false end end)
 end
 
-local function play()
+local function play(pulseMode)
+	pulseMode = (pulseMode == "dance") and "dance" or "pulse"
 	if running then return end
 	local char = player.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -221,8 +222,9 @@ local function play()
 	-- the car pulses through the clip, like in the reference (unless it already dances)
 	local pulsar = ReplicatedStorage:FindFirstChild("Pulsar")
 	local startedPulse = false
-	if pulsar and not car:GetAttribute("Pulse") then
-		pulsar:FireServer(car, "pulse")
+	local before = car:GetAttribute("Pulse")
+	if pulsar and before ~= pulseMode then
+		pulsar:FireServer(car, pulseMode)
 		startedPulse = true
 	end
 	-- hide every other screen and the touch controls while filming
@@ -257,7 +259,10 @@ local function play()
 		RunService.RenderStepped:Wait()
 	end
 	-- back to the game
-	if startedPulse and pulsar and car.Parent then pulsar:FireServer(car, nil) end
+	-- back to how the car was before the clip
+	if startedPulse and pulsar and car.Parent then
+		task.delay(0.5, function() pulsar:FireServer(car, before) end)
+	end
 	shade.BackgroundTransparency = 1
 	logo.Visible, tag.Visible = false, false
 	gui.Enabled = false
@@ -273,7 +278,7 @@ end
 
 local ev = Instance.new("BindableEvent")
 ev.Name = "CinemaEvento"
-ev.Event:Connect(function() task.spawn(play) end)
+ev.Event:Connect(function(mode) task.spawn(play, mode) end)
 ev.Parent = player
 
 -- exposed for the offline tests
