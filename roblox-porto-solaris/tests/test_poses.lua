@@ -56,7 +56,21 @@ for i, pose in ipairs({ "encostar", "capo", "flutuar" }) do
 	chars[pose] = parts
 end
 for i = 1, 60 do FIRE(Run.Stepped, i / 60, 1 / 60) end
+do
+	local slab = Instance.new("Part", workspace) slab.Size = V(7, 3, 16) slab.CFrame = CFrame.new(18, 1.5, 0) slab.Color = Color3.fromRGB(235, 235, 240)
+	local at = V(18, 3 + 0.75, -3.5)
+	local c, parts = makeChar("C4", CFrame.lookAt(at, at + V(0, 1, 0), V(0, 0, 1)), "deitar")
+	local pl = Instance.new("Player") pl.Character = c
+	table.insert(plrs, pl)
+	chars.deitar = parts
+	for i = 61, 120 do FIRE(Run.Stepped, i / 60, 1 / 60) end
+end
 for _, pl in ipairs(plrs) do solve(pl.Character, chars[pl.Character:GetAttribute("Pose")]) end
+local dt_ = chars.deitar
+check(dt_.Head.Position.Z > dt_.LowerTorso.Position.Z + 1.5, "lying: head towards the windscreen (+Z here)")
+check(math.abs(dt_.UpperTorso.Position.Y - dt_.LowerTorso.Position.Y) < 0.5, "lying: torso horizontal")
+check(dt_.LeftLowerLeg.Position.Y > dt_.RightLowerLeg.Position.Y + 0.4, "lying: left knee up")
+check(dt_.RightLowerArm.Position.Z > dt_.UpperTorso.Position.Z + 0.6, "lying: right hand up by the head")
 -- sanity checks of the shapes
 local cp = chars.capo
 check(cp.RightLowerLeg.Position.Z < cp.LowerTorso.Position.Z - 0.8, "hood: legs go forward (-Z)")

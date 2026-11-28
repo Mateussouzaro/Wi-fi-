@@ -42,6 +42,15 @@ local POSES = {
 		lsh = A(-0.55, 0, -0.3), lel = A(0.15, 0, 0),
 		rsh = A(-0.55, 0, 0.3), rel = A(0.15, 0, 0),
 	},
+	-- lying on the back on the hood (like the reference video): right hand behind the head,
+	-- left hand on the chest, left knee up, right leg stretched
+	deitar = {
+		neck = A(0.35, 0, 0),
+		rsh = A(2.75, 0, 0.35), rel = A(2.1, 0, 0),
+		lsh = A(0.55, 0, 0.2), lel = A(1.6, 0, 0),
+		lhip = A(1.0, 0, -0.08), lknee = A(-1.75, 0, 0),
+		rhip = A(0.08, 0, 0.1), rknee = A(-0.08, 0, 0),
+	},
 	flutuar = {
 		neck = A(-0.12, 0, 0),
 		lhip = A(1.4, 0, -0.75), lknee = A(-2.0, 0, 0),

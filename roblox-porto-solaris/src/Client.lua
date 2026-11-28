@@ -349,7 +349,7 @@ spawnBtn.MouseButton1Click:Connect(function()
 end)
 
 -- ------------------------------------------------------------------ poses (built-in emotes) and photo mode
-local poseMenu = frame(gui, UDim2.new(0, 190, 0, 410), UDim2.new(1, -278, 0.5, -205), DARK, 0.1)
+local poseMenu = frame(gui, UDim2.new(0, 190, 0, 486), UDim2.new(1, -278, 0.5, -243), DARK, 0.1)
 corner(poseMenu, 14)
 poseMenu.Visible = false
 local poseLayout = Instance.new("UIListLayout")
@@ -417,7 +417,7 @@ for _, e in ipairs(EMOTES) do
 end
 -- poses with the car (the server places you; the PosesCarro script bends the body)
 local PoseRemote = ReplicatedStorage:WaitForChild("Pose")
-for _, e in ipairs({ { "🚗 Encostar no carro", "encostar" }, { "🛋️ Sentar no capô", "capo" }, { "✨ Flutuar", "flutuar" } }) do
+for _, e in ipairs({ { "🚗 Encostar no carro", "encostar" }, { "🛋️ Sentar no capô", "capo" }, { "😴 Deitar no capô", "deitar" }, { "✨ Flutuar", "flutuar" } }) do
 	local b = button(poseMenu, e[1], UDim2.new(1, -16, 0, 32), UDim2.new(0, 0, 0, 0), rgb(50, 40, 20))
 	b.TextSize = 14
 	b.MouseButton1Click:Connect(function()
@@ -426,18 +426,28 @@ for _, e in ipairs({ { "🚗 Encostar no carro", "encostar" }, { "🛋️ Sentar
 		poseMenu.Visible = false
 	end)
 end
+-- 🎬 cinematic clip around your car (Cinema script)
+do
+	local b = button(poseMenu, "🎬 Modo Cinema", UDim2.new(1, -16, 0, 32), UDim2.new(0, 0, 0, 0), rgb(120, 30, 40))
+	b.TextSize = 14
+	b.MouseButton1Click:Connect(function()
+		poseMenu.Visible = false
+		local ev = player:FindFirstChild("CinemaEvento")
+		if ev then ev:Fire() end
+	end)
+end
 do
 	-- keep the menu inside short phone screens
 	local ps = Instance.new("UIScale")
 	ps.Parent = poseMenu
 	local function fitPose()
-		ps.Scale = math.clamp((camera.ViewportSize.Y - 30) / 410, 0.5, 1)
+		ps.Scale = math.clamp((camera.ViewportSize.Y - 30) / 486, 0.45, 1)
 	end
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitPose)
 	fitPose()
 end
 bPose.MouseButton1Click:Connect(function()
-	if poseMenu.Visible then poseMenu.Visible = false else slideIn(poseMenu, UDim2.new(1.2, 0, 0.5, -205)) end
+	if poseMenu.Visible then poseMenu.Visible = false else slideIn(poseMenu, UDim2.new(1.2, 0, 0.5, -243)) end
 end)
 local photo = false
 local photoHint = text(gui, "📷 MODO FOTO • toque em qualquer lugar para sair", UDim2.new(1, 0, 0, 30), UDim2.new(0, 0, 1, -40), Enum.Font.GothamBold, 14, Color3.new(1, 1, 1))

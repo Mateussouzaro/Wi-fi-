@@ -1417,7 +1417,7 @@ end)
 -- The server places the character (weld to the car, so it rides along) and sets the
 -- character attribute "Pose"; every client then bends the joints (PosesCarro script).
 local PoseRemote = remote("Pose")
-local POSE_KINDS = { encostar = true, capo = true, flutuar = true }
+local POSE_KINDS = { encostar = true, capo = true, flutuar = true, deitar = true }
 local poseWatch = {} -- character -> connection that ends the pose if the car gets a driver
 local poseLast = {} -- player -> os.clock() of the last request (anti-spam)
 local function clearPose(char)
@@ -1521,8 +1521,9 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 			local p = base + right * (side * ((r2 - r1) / 2 + 1.1)) + fwd * ((f2 - f1) * 0.08)
 			target = CFrame.lookAt(V(p.X, hrp.Position.Y, p.Z), V(p.X, hrp.Position.Y, p.Z) + right * side)
 		else
-			-- sitting on the hood (front part of the car), legs over the front
-			local p = base + fwd * ((f2 - f1) * 0.3)
+			-- on the hood: sitting (legs over the front) or lying on the back
+			-- (head towards the windscreen, feet towards the front bumper)
+			local p = base + fwd * ((f2 - f1) * (kind == "deitar" and 0.24 or 0.3))
 			local params = RaycastParams.new()
 			params.FilterType = Enum.RaycastFilterType.Include
 			local visible = {}
@@ -1532,7 +1533,13 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 			params.FilterDescendantsInstances = visible
 			local hit = workspace:Raycast(V(p.X, centre.Y + 20, p.Z), V(0, -40, 0), params)
 			local y = hit and hit.Position.Y or (centre.Y + 1)
-			target = CFrame.lookAt(V(p.X, y + 1.1, p.Z), V(p.X, y + 1.1, p.Z) + fwd)
+			if kind == "deitar" then
+				-- body horizontal: the face looks at the sky, the head points to the back of the car
+				local at = V(p.X, y + 0.75, p.Z)
+				target = CFrame.lookAt(at, at + V(0, 1, 0), -fwd)
+			else
+				target = CFrame.lookAt(V(p.X, y + 1.1, p.Z), V(p.X, y + 1.1, p.Z) + fwd)
+			end
 		end
 		-- an invisible anchored point (not the car seat: touching a seat would sit you in it)
 		local anchor = Instance.new("Part")
