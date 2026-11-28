@@ -31,7 +31,7 @@ return function(ctx)
 	end
 
 	-- ------------------------------------------------------------ land
-	ctx.fill(-700, -5.2, 1400, 1400, 8, 760) -- x -1400..0, z 1020..1780 (top y = -1.2, like the city)
+	ctx.fill(-700, -5.2, 1400, 1400, 8, 760, Enum.Material.Grass) -- x -1400..0, z 1020..1780 (top y = -1.2, like the city)
 
 	-- ------------------------------------------------------------ PONTE SOLARIS
 	-- road surface height along the bridge (z): ramp up, flat deck, ramp down
@@ -174,6 +174,7 @@ return function(ctx)
 	gantry(300, "PONTE SOLARIS ➜ ILHA KOWLOON")
 	gantry(1012, "BEM-VINDO A KOWLOON 九龍")
 
+	task.wait()
 	-- ------------------------------------------------------------ KOWLOON: streets
 	road(BX, Z3, BX, 1680, 28) -- Avenida Nathan
 	road(-1300, 1066, -100, 1066, 22) -- Avenida do Cais (waterfront)
@@ -213,6 +214,7 @@ return function(ctx)
 		if math.abs(x - BX) > 30 then palm(x, 1042) end
 	end
 
+	task.wait()
 	-- ------------------------------------------------------------ city blocks
 	local function pave(x1, z1, x2, z2, col)
 		span(x1, 0, z1, x2, 0.12, z2, col or rgb(150, 148, 144), Enum.Material.Pavement, { CastShadow = false })
@@ -228,6 +230,7 @@ return function(ctx)
 		tenement(x, 1250, 38, 26, 40 + math.random(0, 30), 1, { signs = 2, words = CANTONESE })
 	end
 
+	task.wait()
 	-- (2) Estacionamento Kowloon + forecourt
 	pave(-686, 1077, -420, 1090, rgb(120, 120, 120))
 	local garage = nil
@@ -269,6 +272,7 @@ return function(ctx)
 		end
 	end
 
+	task.wait()
 	-- (3) PARQUE KOWLOON: lake, flowering trees, pavilion, paths, fountains
 	do
 		local x1, z1, x2, z2 = -1288, 1312, -714, 1488
@@ -372,6 +376,7 @@ return function(ctx)
 		local _ = gate
 	end
 
+	task.wait()
 	-- (4) PRAÇA NEON: plaza with giant screens, fountain and trees in planters
 	do
 		local x1, z1, x2, z2 = -686, 1312, -112, 1488
@@ -432,6 +437,7 @@ return function(ctx)
 		end
 	end
 
+	task.wait()
 	-- terrain hills: remembered so trees can stand on their surface
 	local HILLS = {}
 	local function hillBall(x, cy, z, r)
@@ -514,6 +520,7 @@ return function(ctx)
 		arvore(x, z, math.random() < 0.6 and "pinheiro" or "copa", 1.2, groundY(x, z) - 0.5)
 	end
 
+	task.wait()
 	-- ------------------------------------------------------------ traffic over the bridge and on the island
 	local tr = ctx.trafego
 	if tr then

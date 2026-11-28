@@ -1050,7 +1050,15 @@ local mapCtx = {
 	part = part, sign = sign, light = light, nightLights = nightLights, V = V, rgb = rgb, T = T,
 	vehicles = vehicles, extentAlong = extentAlong, Catalogo = CatalogoV,
 }
-require(script:WaitForChild("MapaHongKong"))(mapCtx)
+-- (each map module runs protected: a mistake in one district must never stop the rest of
+-- the server, the HUD values, the remotes and the grass-under-asphalt pass)
+local function buildSection(name, f)
+	local ok, err = xpcall(f, debug.traceback)
+	if not ok then warn("[Porto Solaris] erro ao montar " .. name .. ": " .. tostring(err)) end
+	task.wait() -- let the server breathe between the big sections (no script timeout)
+	return ok
+end
+buildSection("Hong Kong", function() require(script:WaitForChild("MapaHongKong"))(mapCtx) end)
 
 -- ------------------------------------------------------------------ PONTE SOLARIS + ILHA KOWLOON (src/Kowloon.lua)
 -- the second map across the harbour, with the multi-storey car park (src/Estacionamento.lua)
@@ -1062,7 +1070,7 @@ mapCtx.palm = palm
 mapCtx.arvore = arvore
 mapCtx.showcase = showcase
 mapCtx.estacionamento = require(script:WaitForChild("MapaEstacionamento"))
-local kowloon = require(script:WaitForChild("MapaKowloon"))(mapCtx)
+buildSection("Kowloon", function() require(script:WaitForChild("MapaKowloon"))(mapCtx) end)
 
 -- ------------------------------------------------------------------ BEACH boulevard + pier lookout
 do
@@ -2348,7 +2356,9 @@ do
 			table.insert(list, p)
 		end
 	end
-	for _, p in ipairs(list) do
+	task.wait()
+	for i, p in ipairs(list) do
+		if i % 40 == 0 then task.wait() end
 		local _, ry = p.CFrame:ToEulerAnglesYXZ()
 		local flat = CFrame.new(p.Position.X, 0, p.Position.Z) * CFrame.Angles(0, ry, 0)
 		-- 2 extra studs each side, same height as the lawn around it (top at y=-1.2), so there is no ditch

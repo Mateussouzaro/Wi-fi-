@@ -199,6 +199,15 @@ meta.__newindex = function(o, k, v)
 		if v then table.insert(rawget(v, "_c"), o) end
 		return
 	end
+	-- the real engine rejects wrong types: catch them here too
+	local function enumOf(kind) return type(v) == "string" and v:find("^" .. kind .. "%.") ~= nil end
+	if k == "Material" and not enumOf("Material") then error("Material must be an Enum.Material, got " .. tostring(v), 2) end
+	if k == "Shape" and not enumOf("PartType") then error("Shape must be an Enum.PartType, got " .. tostring(v), 2) end
+	if k == "Face" and not enumOf("NormalId") then error("Face must be an Enum.NormalId, got " .. tostring(v), 2) end
+	if (k == "Transparency" or k == "Reflectance") and BASEPART[raw.ClassName] and type(v) ~= "number" then error(k .. " must be a number", 2) end
+	if (k == "Brightness" or k == "Range" or k == "Angle") and tostring(raw.ClassName):find("Light$") and type(v) ~= "number" then error(k .. " must be a number", 2) end
+	if (k == "Anchored" or k == "CanCollide" or k == "CanQuery" or k == "CanTouch" or k == "CastShadow" or k == "Massless") and type(v) ~= "boolean" then error(k .. " must be a boolean", 2) end
+	if k == "Position" and BASEPART[raw.ClassName] and (type(v) ~= "table" or not v.__v3) then error("Position must be a Vector3", 2) end
 	if k == "Position" then
 		local c = raw.CFrame or CFrame.new()
 		raw.CFrame = cf(v, c.m)
@@ -298,8 +307,17 @@ function Inst.Sit() end
 function Inst.Play() end
 function Inst.Stop() end
 function Inst.Clear() end
-function Inst.FillBlock() end
-function Inst.FillBall() end
+local function terrMat(m, fn) if type(m) ~= "string" or not m:find("^Material%.") then error(fn .. ": material must be an Enum.Material, got " .. tostring(m), 3) end end
+function Inst.FillBlock(self, c, size, mat)
+	if type(c) ~= "table" or not c.__cf then error("FillBlock: CFrame expected", 2) end
+	if type(size) ~= "table" or not size.__v3 then error("FillBlock: Vector3 size expected", 2) end
+	terrMat(mat, "FillBlock")
+end
+function Inst.FillBall(self, c, r, mat)
+	if type(c) ~= "table" or not c.__v3 then error("FillBall: Vector3 centre expected", 2) end
+	if type(r) ~= "number" then error("FillBall: radius must be a number", 2) end
+	terrMat(mat, "FillBall")
+end
 function Inst.FillCylinder() end
 function Inst.FillWedge() end
 function Inst.GetPlayers() return {} end

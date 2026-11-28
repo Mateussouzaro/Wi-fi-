@@ -6043,7 +6043,15 @@ local mapCtx = {
 	part = part, sign = sign, light = light, nightLights = nightLights, V = V, rgb = rgb, T = T,
 	vehicles = vehicles, extentAlong = extentAlong, Catalogo = CatalogoV,
 }
-require(script:WaitForChild("MapaHongKong"))(mapCtx)
+-- (each map module runs protected: a mistake in one district must never stop the rest of
+-- the server, the HUD values, the remotes and the grass-under-asphalt pass)
+local function buildSection(name, f)
+	local ok, err = xpcall(f, debug.traceback)
+	if not ok then warn("[Porto Solaris] erro ao montar " .. name .. ": " .. tostring(err)) end
+	task.wait() -- let the server breathe between the big sections (no script timeout)
+	return ok
+end
+buildSection("Hong Kong", function() require(script:WaitForChild("MapaHongKong"))(mapCtx) end)
 
 -- ------------------------------------------------------------------ PONTE SOLARIS + ILHA KOWLOON (src/Kowloon.lua)
 -- the second map across the harbour, with the multi-storey car park (src/Estacionamento.lua)
@@ -6055,7 +6063,7 @@ mapCtx.palm = palm
 mapCtx.arvore = arvore
 mapCtx.showcase = showcase
 mapCtx.estacionamento = require(script:WaitForChild("MapaEstacionamento"))
-local kowloon = require(script:WaitForChild("MapaKowloon"))(mapCtx)
+buildSection("Kowloon", function() require(script:WaitForChild("MapaKowloon"))(mapCtx) end)
 
 -- ------------------------------------------------------------------ BEACH boulevard + pier lookout
 do
@@ -7341,7 +7349,9 @@ do
 			table.insert(list, p)
 		end
 	end
-	for _, p in ipairs(list) do
+	task.wait()
+	for i, p in ipairs(list) do
+		if i % 40 == 0 then task.wait() end
 		local _, ry = p.CFrame:ToEulerAnglesYXZ()
 		local flat = CFrame.new(p.Position.X, 0, p.Position.Z) * CFrame.Angles(0, ry, 0)
 		-- 2 extra studs each side, same height as the lawn around it (top at y=-1.2), so there is no ditch
@@ -8316,7 +8326,7 @@ return function(ctx)
 	end
 
 	-- ------------------------------------------------------------ land
-	ctx.fill(-700, -5.2, 1400, 1400, 8, 760) -- x -1400..0, z 1020..1780 (top y = -1.2, like the city)
+	ctx.fill(-700, -5.2, 1400, 1400, 8, 760, Enum.Material.Grass) -- x -1400..0, z 1020..1780 (top y = -1.2, like the city)
 
 	-- ------------------------------------------------------------ PONTE SOLARIS
 	-- road surface height along the bridge (z): ramp up, flat deck, ramp down
@@ -8459,6 +8469,7 @@ return function(ctx)
 	gantry(300, "PONTE SOLARIS ➜ ILHA KOWLOON")
 	gantry(1012, "BEM-VINDO A KOWLOON 九龍")
 
+	task.wait()
 	-- ------------------------------------------------------------ KOWLOON: streets
 	road(BX, Z3, BX, 1680, 28) -- Avenida Nathan
 	road(-1300, 1066, -100, 1066, 22) -- Avenida do Cais (waterfront)
@@ -8498,6 +8509,7 @@ return function(ctx)
 		if math.abs(x - BX) > 30 then palm(x, 1042) end
 	end
 
+	task.wait()
 	-- ------------------------------------------------------------ city blocks
 	local function pave(x1, z1, x2, z2, col)
 		span(x1, 0, z1, x2, 0.12, z2, col or rgb(150, 148, 144), Enum.Material.Pavement, { CastShadow = false })
@@ -8513,6 +8525,7 @@ return function(ctx)
 		tenement(x, 1250, 38, 26, 40 + math.random(0, 30), 1, { signs = 2, words = CANTONESE })
 	end
 
+	task.wait()
 	-- (2) Estacionamento Kowloon + forecourt
 	pave(-686, 1077, -420, 1090, rgb(120, 120, 120))
 	local garage = nil
@@ -8554,6 +8567,7 @@ return function(ctx)
 		end
 	end
 
+	task.wait()
 	-- (3) PARQUE KOWLOON: lake, flowering trees, pavilion, paths, fountains
 	do
 		local x1, z1, x2, z2 = -1288, 1312, -714, 1488
@@ -8657,6 +8671,7 @@ return function(ctx)
 		local _ = gate
 	end
 
+	task.wait()
 	-- (4) PRAÇA NEON: plaza with giant screens, fountain and trees in planters
 	do
 		local x1, z1, x2, z2 = -686, 1312, -112, 1488
@@ -8717,6 +8732,7 @@ return function(ctx)
 		end
 	end
 
+	task.wait()
 	-- terrain hills: remembered so trees can stand on their surface
 	local HILLS = {}
 	local function hillBall(x, cy, z, r)
@@ -8799,6 +8815,7 @@ return function(ctx)
 		arvore(x, z, math.random() < 0.6 and "pinheiro" or "copa", 1.2, groundY(x, z) - 0.5)
 	end
 
+	task.wait()
 	-- ------------------------------------------------------------ traffic over the bridge and on the island
 	local tr = ctx.trafego
 	if tr then
@@ -9051,6 +9068,7 @@ return function(ctx, origin)
 		column(184, 0.8) column(203.2, 0.8) column(184, 175.2) column(203.2, 175.2)
 	end
 
+	task.wait()
 	-- ------------------------------------------------------------ markings on every floor
 	local ROWS = { { 0.8, 26, 13.4, -1 }, { 56, 82, 69, 1 }, { 82, 108, 95, -1 }, { 138, 163.2, 150.6, 1 } } -- x1, x2, bay centre, nose direction (X)
 	local function arrow(x, z, y, dx, dz)
@@ -9097,6 +9115,7 @@ return function(ctx, origin)
 		board(41, y + 5.6, 1, 22, 3.2, "N", NAMES[k], WHITE, LCOL[k], 25)
 	end
 
+	task.wait()
 	-- ------------------------------------------------------------ lights (inside: always on)
 	local LED = rgb(236, 246, 255)
 	for k = 1, 3 do
@@ -9345,6 +9364,7 @@ return function(ctx, origin)
 		board(41, y + 6.5, D - 1.2, 26, 3.4, "S", "PONTO DE ENCONTRO • CAR MEET", WHITE, rgb(150, 40, 170), 25)
 	end
 
+	task.wait()
 	-- ------------------------------------------------------------ parked cars
 	local parked = 0
 	if ctx.showcase then

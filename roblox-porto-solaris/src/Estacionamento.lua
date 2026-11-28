@@ -185,6 +185,7 @@ return function(ctx, origin)
 		column(184, 0.8) column(203.2, 0.8) column(184, 175.2) column(203.2, 175.2)
 	end
 
+	task.wait()
 	-- ------------------------------------------------------------ markings on every floor
 	local ROWS = { { 0.8, 26, 13.4, -1 }, { 56, 82, 69, 1 }, { 82, 108, 95, -1 }, { 138, 163.2, 150.6, 1 } } -- x1, x2, bay centre, nose direction (X)
 	local function arrow(x, z, y, dx, dz)
@@ -231,6 +232,7 @@ return function(ctx, origin)
 		board(41, y + 5.6, 1, 22, 3.2, "N", NAMES[k], WHITE, LCOL[k], 25)
 	end
 
+	task.wait()
 	-- ------------------------------------------------------------ lights (inside: always on)
 	local LED = rgb(236, 246, 255)
 	for k = 1, 3 do
@@ -479,6 +481,7 @@ return function(ctx, origin)
 		board(41, y + 6.5, D - 1.2, 26, 3.4, "S", "PONTO DE ENCONTRO • CAR MEET", WHITE, rgb(150, 40, 170), 25)
 	end
 
+	task.wait()
 	-- ------------------------------------------------------------ parked cars
 	local parked = 0
 	if ctx.showcase then
