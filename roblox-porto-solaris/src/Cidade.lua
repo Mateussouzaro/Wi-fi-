@@ -211,20 +211,32 @@ local function scanPulse()
 			local seat = car:FindFirstChild("DriveSeat")
 			local base = car:GetAttribute("PulseBase")
 			if seat and base then
-				local whole = false
+				-- a display car has every part anchored: here, on this device only, its parts
+				-- are welded to the seat and released, so moving the seat moves the whole car
+				-- (one part per frame instead of hundreds: no stutter on phones)
+				local welded = {}
 				for _, p in ipairs(car:GetDescendants()) do
-					if p:IsA("BasePart") and p ~= seat then whole = p.Anchored break end
+					if p:IsA("BasePart") and p ~= seat and p.Anchored then
+						local w = Instance.new("WeldConstraint")
+						w.Part0 = seat
+						w.Part1 = p
+						w.Parent = seat
+						p.Anchored = false
+						table.insert(welded, { p = p, w = w })
+					end
 				end
 				local y1, y2 = Catalogo.extentAlong(car, Vector3.new(0, 1, 0))
-				pulsing[car] = { seat = seat, base = base, pivot0 = car:GetPivot(), whole = whole, H = y2 - y1, anchors = {} }
+				pulsing[car] = { seat = seat, base = base, welded = welded, H = y2 - y1, anchors = {} }
 			end
 		end
 	end
 	for car, st in pairs(pulsing) do
 		if not found[car] then
 			-- back to rest
-			if car.Parent then
-				if st.whole then car:PivotTo(st.pivot0) elseif st.seat.Parent then st.seat.CFrame = st.base end
+			if car.Parent and st.seat.Parent then st.seat.CFrame = st.base end
+			for _, e in ipairs(st.welded) do
+				if e.p.Parent then e.p.Anchored = true end
+				e.w:Destroy()
 			end
 			for a, cf in pairs(st.anchors) do if a.Parent then a.CFrame = cf end end
 			pulsing[car] = nil
@@ -237,7 +249,8 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
-RunService.RenderStepped:Connect(function()
+-- bound at Camera+5: runs every frame before the Modo Cinema camera (Camera+10)
+RunService:BindToRenderStep("PulsoCarros", Enum.RenderPriority.Camera.Value + 5, function()
 	if next(pulsing) == nil then return end
 	local now = workspace:GetServerTimeNow()
 	for car, st in pairs(pulsing) do
@@ -246,11 +259,7 @@ RunService.RenderStepped:Connect(function()
 			local off = Catalogo.pulsoOffset(mode, now - (car:GetAttribute("PulseT0") or now), st.H)
 			local target = st.base * off
 			st.delta = target * st.base:Inverse()
-			if st.whole then
-				car:PivotTo(st.delta * st.pivot0)
-			else
-				st.seat.CFrame = target
-			end
+			st.seat.CFrame = target
 			-- posed players on this car
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local a = plr.Character and plr.Character:FindFirstChild("PoseAncora")

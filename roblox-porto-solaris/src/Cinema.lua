@@ -71,6 +71,18 @@ local function shotAt(t, k)
 		fov = 52
 		if shot == 7 then dim = DIM end
 	end
+	-- the reference was filmed in portrait (9:16); on a landscape phone the same distance
+	-- makes the car look tiny, so the camera comes closer (k.m, 1 = portrait)
+	if k.m and k.m ~= 1 and shot ~= 3 then
+		local scaled = look + (pos - look) * k.m
+		-- never closer than ~one car length from the centre (shot 4 is already close)
+		local flat = Vector3.new(scaled.X - c.X, 0, scaled.Z - c.Z)
+		local minD = 0.95 * L
+		if flat.Magnitude < minD and flat.Magnitude > 0.01 then
+			scaled = Vector3.new(c.X, scaled.Y, c.Z) + flat.Unit * minD
+		end
+		pos = scaled
+	end
 	local cf = CFrame.lookAt(pos, look, up) * CFrame.Angles(0, 0, roll)
 	return cf, fov, dim, shot
 end
@@ -240,10 +252,58 @@ local function play(pulseMode)
 	tag.Text = "@" .. player.Name
 	local oldFov = camera.FieldOfView
 	camera.CameraType = Enum.CameraType.Scriptable
+	-- landscape screens: bring the camera closer (see shotAt)
+	local vs = camera.ViewportSize
+	local aspect = vs.Y > 0 and vs.X / vs.Y or 16 / 9
+	k.m = math.clamp(math.sqrt((9 / 16) / aspect), 0.45, 1)
+	-- lighter scene while filming: no moving traffic (restored at the end)
+	local oldTraffic = player:GetAttribute("CfgTransito")
+	player:SetAttribute("CfgTransito", false)
+	-- things between the camera and the car are hidden on this device only
+	local hiddenParts = {}
+	local function hide(p)
+		if hiddenParts[p] == nil then
+			hiddenParts[p] = p.LocalTransparencyModifier
+			p.LocalTransparencyModifier = 1
+		end
+	end
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	local function clearView(camPos, targets)
+		local ignore = { car, char }
+		for p in pairs(hiddenParts) do table.insert(ignore, p) end
+		rayParams.FilterDescendantsInstances = ignore
+		for _, target in ipairs(targets) do
+			for _ = 1, 6 do
+				local dir = camPos - target
+				local hit = workspace:Raycast(target, dir, rayParams)
+				if not hit or not hit.Instance or hit.Instance:IsA("Terrain") then break end
+				local part = hit.Instance
+				-- another car: hide it whole; anything else: just that part
+				local m = part:FindFirstAncestorOfClass("Model")
+				if m and m ~= workspace and m:FindFirstChild("DriveSeat") then
+					for _, d in ipairs(m:GetDescendants()) do if d:IsA("BasePart") then hide(d) end end
+				else
+					hide(part)
+				end
+				table.insert(ignore, part)
+				rayParams.FilterDescendantsInstances = ignore
+			end
+		end
+	end
+	-- the camera runs after the car's pulse every frame (Cidade binds the pulse at
+	-- Camera+5), so camera and car always use the same frame's position: no jitter
 	local start = os.clock()
-	while not stopFlag do
+	local done = Instance.new("BindableEvent")
+	local finished = false
+	RunService:BindToRenderStep("CinemaCam", Enum.RenderPriority.Camera.Value + 10, function()
+		if finished then return end
 		local t = os.clock() - start
-		if t >= CUTS[#CUTS] then break end
+		if stopFlag or t >= CUTS[#CUTS] then
+			finished = true
+			done:Fire()
+			return
+		end
 		local cf, fov, dim, shot = shotAt(t, k)
 		-- shots 3, 4 and 6: the camera rides with the bouncing car (as in the reference)
 		local base = car:GetAttribute("PulseBase")
@@ -251,13 +311,18 @@ local function play(pulseMode)
 			local off = Catalogo.pulsoOffset(car:GetAttribute("Pulse"), workspace:GetServerTimeNow() - (car:GetAttribute("PulseT0") or 0), k.H)
 			cf = (base * off * base:Inverse()) * cf
 		end
+		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = cf
 		camera.FieldOfView = fov
+		clearView(cf.Position, { k.c + k.u * (k.H * 0.5), k.c + k.f * (k.L * 0.24) + k.u * (k.H * 0.8) })
 		shade.BackgroundTransparency = dim
 		logo.Visible = dim < 1
 		tag.Visible = dim < 1
-		RunService.RenderStepped:Wait()
-	end
+	end)
+	if not finished then done.Event:Wait() end
+	RunService:UnbindFromRenderStep("CinemaCam")
+	for p, ltm in pairs(hiddenParts) do if p.Parent then p.LocalTransparencyModifier = ltm end end
+	player:SetAttribute("CfgTransito", oldTraffic)
 	-- back to the game
 	-- back to how the car was before the clip
 	if startedPulse and pulsar and car.Parent then

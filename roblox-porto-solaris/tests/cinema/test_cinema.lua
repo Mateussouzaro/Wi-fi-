@@ -40,6 +40,14 @@ check(cf3.UpVector:Dot(k.f) < -0.5, "overhead: windscreen at the top of the scre
 -- shot 6 is tilted
 local cf6 = C.shotAt(12.15, k)
 check(math.abs(cf6.RightVector.Y) > 0.15, "dutch angle on the low rear shot")
+-- landscape screens: the camera comes closer (k.m), the overhead shot does not change
+local k2 = {} for kk, v in pairs(k) do k2[kk] = v end
+k2.m = 0.5
+local look1 = k.c + k.u * (k.H * 0.45)
+local d1 = (C.shotAt(0.85, k).Position - look1).Magnitude
+local d2 = (C.shotAt(0.85, k2).Position - look1).Magnitude
+check(d2 < d1 * 0.75, "landscape: shot 1 closer")
+check((C.shotAt(5.1, k).Position - C.shotAt(5.1, k2).Position).Magnitude < 1e-6, "overhead unchanged")
 print(string.format("cinema: %d checks, %d failed", n, fails))
 -- camera list for the renderer, 2 frames per second like the reference sheets
 local out = {}

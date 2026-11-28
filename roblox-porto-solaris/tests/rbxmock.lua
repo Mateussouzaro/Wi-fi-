@@ -142,7 +142,9 @@ UDim2 = { new = function(xs, xo, ys, yo)
 end }
 UDim = stub("UDim")
 RaycastParams = { new = function() return {} end }
-Enum = setmetatable({}, { __index = function(_, k) return setmetatable({}, { __index = function(_, v) return k .. "." .. v end }) end })
+Enum = setmetatable({
+	RenderPriority = { First = { Value = 0 }, Input = { Value = 100 }, Camera = { Value = 200 }, Character = { Value = 300 }, Last = { Value = 2000 } },
+}, { __index = function(_, k) return setmetatable({}, { __index = function(_, v) return k .. "." .. v end }) end })
 
 -- ---------------------------------------------------------------- signals
 local function signal()
@@ -305,6 +307,8 @@ function Inst.GetPlayerFromCharacter() return nil end
 function Inst.GetDataStore() error("DataStore not available in the mock") end
 function Inst.Create(_, obj, info, goal) return { Play = function() end, Cancel = function() end, Completed = signal() } end
 function Inst.BindToClose() end
+function Inst.BindToRenderStep(o, name, prio, fn) o.RenderStepped:Connect(fn) end
+function Inst.UnbindFromRenderStep() end
 function Inst.Raycast(_, origin, dir, params)
 	-- hits the top of the highest part of the filtered model below the ray
 	local best = nil

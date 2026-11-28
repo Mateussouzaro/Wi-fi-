@@ -41,4 +41,21 @@ check(math.abs(anchor.Position.Y - (6 + top)) < 1e-6, "the posed player rides wi
 car:SetAttribute("Pulse", nil)
 C.scanPulse()
 check(math.abs(seat.Position.Y - 2.5) < 1e-6 and math.abs(anchor.Position.Y - 6) < 1e-6, "back to rest when the pulse stops")
+-- a display car (every part anchored) is welded to its seat on this device while it pulses
+local show = Instance.new("Model", workspace) show.Name = "Vitrine"
+local sseat = Instance.new("VehicleSeat", show) sseat.Name = "DriveSeat" sseat.CFrame = CFrame.new(50, 2.5, 0) sseat.Anchored = true sseat.Size = V(2, 1, 2)
+local panels = {}
+for i = 1, 5 do local p = Instance.new("Part", show) p.Anchored = true p.Size = V(1, 1, 1) p.CFrame = CFrame.new(50, 2, i) table.insert(panels, p) end
+show:SetAttribute("Pulse", "dance") show:SetAttribute("PulseT0", 0) show:SetAttribute("PulseBase", sseat.CFrame)
+C.scanPulse()
+local allFree = true
+for _, p in ipairs(panels) do if p.Anchored then allFree = false end end
+local welds = 0 for _, c in ipairs(sseat:GetChildren()) do if c.ClassName == "WeldConstraint" then welds = welds + 1 end end
+check(allFree and welds == 5, "display car: parts welded to the seat and released locally (one part moves)")
+show:SetAttribute("Pulse", nil)
+C.scanPulse()
+local allBack = true
+for _, p in ipairs(panels) do if not p.Anchored then allBack = false end end
+welds = 0 for _, c in ipairs(sseat:GetChildren()) do if c.ClassName == "WeldConstraint" then welds = welds + 1 end end
+check(allBack and welds == 0, "display car restored (anchored again, welds removed)")
 print(string.format("pulse: %d checks, %d failed", n, fails))
