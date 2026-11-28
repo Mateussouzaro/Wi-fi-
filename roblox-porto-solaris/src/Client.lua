@@ -424,7 +424,6 @@ for _, e in ipairs({ { "🚗 Encostar no carro", "encostar" }, { "🛋️ Sentar
 		PoseRemote:FireServer(e[2])
 		posed = true
 		poseMenu.Visible = false
-		toast("Ande ou pule para sair da pose", rgb(200, 210, 220))
 	end)
 end
 do
@@ -510,6 +509,10 @@ Notify.OnClientEvent:Connect(function(kind, a, b)
 		toast("🎉 Você comprou o " .. a .. "!")
 	elseif kind == "garage" then
 		toast("🚗 Toque no ícone de CARRO lá em cima para escolher seu carro")
+	elseif kind == "posemsg" then
+		toast(a, rgb(220, 230, 240))
+	elseif kind == "carroocupado" then
+		toast("Esse carro está em uso ou é de outro jogador", rgb(255, 120, 120))
 	elseif kind == "semcarro" then
 		toast("Chegue perto de um carro para essa pose", rgb(255, 120, 120))
 	elseif kind == "needcar" then

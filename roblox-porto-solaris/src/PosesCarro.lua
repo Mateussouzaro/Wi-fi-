@@ -51,10 +51,26 @@ local POSES = {
 	},
 }
 
+-- Joints can be Motor6D (classic rigs) or AnimationConstraint (Roblox's newer avatar
+-- joints). For a Motor6D the joint's base is C0; for an AnimationConstraint it is the
+-- CFrame of Attachment0 (Part1 = Part0 * Att0 * Transform * Att1^-1), so both are posed
+-- the same way through getBase/setBase.
+local function getBase(m)
+	if m:IsA("Motor6D") then return m.C0 end
+	local a = m.Attachment0
+	return a and a.CFrame or nil
+end
+local function setBase(m, cf)
+	if m:IsA("Motor6D") then
+		m.C0 = cf
+	elseif m.Attachment0 then
+		m.Attachment0.CFrame = cf
+	end
+end
 local function findJoints(char)
 	local found = {}
 	for _, m in ipairs(char:GetDescendants()) do
-		if m:IsA("Motor6D") then
+		if m:IsA("Motor6D") or m:IsA("AnimationConstraint") then
 			for key, names in pairs(JOINTS) do
 				for _, n in ipairs(names) do
 					if m.Name == n then found[key] = m end
@@ -73,6 +89,7 @@ local function posedC0(base, rot, offset)
 	return CFrame.new(base.Position + (offset or Vector3.zero)) * rot * (base - base.Position)
 end
 
+local warned = false
 local cache = {} -- character -> joints
 local baseC0 = {} -- motor -> original C0
 local blend = {} -- character -> 0..1 (smooth in/out)
@@ -80,7 +97,7 @@ local lastKind = {} -- character -> pose being blended out
 
 local function restore(joints)
 	for _, m in pairs(joints) do
-		if baseC0[m] and m.Parent then m.C0 = baseC0[m] end
+		if baseC0[m] and m.Parent then setBase(m, baseC0[m]) end
 		baseC0[m] = nil
 	end
 end
@@ -98,9 +115,13 @@ RunService.Stepped:Connect(function(t, dt)
 			blend[char] = (b > 0 or active) and b or nil -- (no entry for characters that never pose)
 			if pose and (b > 0 or not active) then
 				local joints = cache[char]
-				if not joints or not joints.root then
+				if not joints or not (joints.root or joints.lhip or joints.lsh) then
 					joints = findJoints(char)
 					cache[char] = joints
+					if plr == player and next(joints) == nil and not warned then
+						warned = true
+						warn("[Porto Solaris] avatar sem articulações conhecidas para as poses")
+					end
 				end
 				local bob = nil
 				if lastKind[char] == "flutuar" then
@@ -110,15 +131,15 @@ RunService.Stepped:Connect(function(t, dt)
 				-- poses directly never leaves a bent knee behind
 				for key in pairs(JOINTS) do
 					local m = joints[key]
-					if m and m.Parent then
-						baseC0[m] = baseC0[m] or m.C0
+					if m and m.Parent and getBase(m) then
+						baseC0[m] = baseC0[m] or getBase(m)
 						local rot = pose[key] or CFrame.identity
 						local off = nil
 						if key == "root" and bob then
 							rot = rot * bob.rot
 							off = bob.off
 						end
-						m.C0 = baseC0[m]:Lerp(posedC0(baseC0[m], rot, off), b)
+						setBase(m, baseC0[m]:Lerp(posedC0(baseC0[m], rot, off), b))
 					end
 				end
 				if b <= 0 and not active then

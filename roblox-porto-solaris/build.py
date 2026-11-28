@@ -180,7 +180,9 @@ for c in pkg["Place in ReplicatedStorage"].children:
 rs_children += item("ModuleScript", "Catalogo", f'<ProtectedString name="Source"><![CDATA[{catalogo}]]></ProtectedString>')
 
 xml = '<roblox version="4">'
-xml += item("Workspace", "Workspace", '<float name="Gravity">196.2</float>')
+# AvatarJointUpgrade = Disabled (RolloutState 1): avatars keep classic Motor6D joints,
+# which the car poses bend (the PosesCarro script also handles the new joints)
+xml += item("Workspace", "Workspace", '<float name="Gravity">196.2</float><token name="AvatarJointUpgrade">1</token>')
 xml += item("Lighting", "Lighting", '<token name="Technology">4</token>')
 xml += item("ReplicatedStorage", "ReplicatedStorage", children=rs_children)
 xml += item("ServerScriptService", "ServerScriptService", children=script("Script", "PortoSolaris", server, children=item("ModuleScript", "MapaHongKong", f'<ProtectedString name="Source"><![CDATA[{hongkong}]]></ProtectedString>')) + sss_fortune)

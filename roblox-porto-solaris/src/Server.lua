@@ -1457,12 +1457,18 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 	clearPose(char)
 	if kind == nil or not POSE_KINDS[kind] or not (hum and hrp) or hum.Health <= 0 or hum.SeatPart then return end
 	local now = os.clock()
-	if poseLast[plr] and now - poseLast[plr] < 1.2 then return end
+	if poseLast[plr] and now - poseLast[plr] < 1.2 then
+		Notify:FireClient(plr, "posemsg", "Espere um instante e tente de novo")
+		return
+	end
 	poseLast[plr] = now
 	local target, weldTo
 	if kind == "flutuar" then
 		-- only from the ground (no climbing by floating again and again)
-		if hum.FloorMaterial == Enum.Material.Air then return end
+		if hum.FloorMaterial == Enum.Material.Air then
+			Notify:FireClient(plr, "posemsg", "Fique no chão para flutuar")
+			return
+		end
 		local anchor = Instance.new("Part")
 		anchor.Name = "PoseAncora"
 		anchor.Anchored = true
@@ -1528,7 +1534,22 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 			local y = hit and hit.Position.Y or (centre.Y + 1)
 			target = CFrame.lookAt(V(p.X, y + 1.1, p.Z), V(p.X, y + 1.1, p.Z) + fwd)
 		end
-		weldTo = seat
+		-- an invisible anchored point (not the car seat: touching a seat would sit you in it)
+		local anchor = Instance.new("Part")
+		anchor.Name = "PoseAncora"
+		anchor.Anchored = true
+		anchor.CanCollide = false
+		anchor.CanQuery = false
+		anchor.CanTouch = false
+		anchor.Transparency = 1
+		anchor.Size = V(1, 1, 1)
+		anchor.CFrame = target
+		anchor.Parent = char
+		weldTo = anchor
+		-- the car drives away or someone takes the wheel: the pose ends
+		if seat:IsA("VehicleSeat") then
+			poseWatch[char] = seat:GetPropertyChangedSignal("Occupant"):Connect(function() clearPose(char) end)
+		end
 	end
 	hum.PlatformStand = true
 	hum.Sit = false
@@ -1539,10 +1560,7 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 	w.Part1 = weldTo
 	w.Parent = hrp
 	char:SetAttribute("Pose", kind)
-	-- someone takes the wheel of that car: the pose ends
-	if weldTo:IsA("VehicleSeat") then
-		poseWatch[char] = weldTo:GetPropertyChangedSignal("Occupant"):Connect(function() clearPose(char) end)
-	end
+	Notify:FireClient(plr, "posemsg", "✅ Pose ativada! Ande ou pule para sair")
 end)
 -- sitting anywhere (seat touched, ENTRAR, garage pick-up) ends a pose
 local function watchSeat(char)

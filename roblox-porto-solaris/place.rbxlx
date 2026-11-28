@@ -1,4 +1,4 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedStorage" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBXF0000000000000000000000000005"><Properties><bool name="DefinesCapabilities">false</bool><Content name="LinkedSource"><null></null></Content><string name="Name">Icon</string><string name="ScriptGuid">{E3497403-5255-4BC5-BCEA-028658F483FA}</string><ProtectedString name="Source"><![CDATA[--[[
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><token name="AvatarJointUpgrade">1</token></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedStorage" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBXF0000000000000000000000000005"><Properties><bool name="DefinesCapabilities">false</bool><Content name="LinkedSource"><null></null></Content><string name="Name">Icon</string><string name="ScriptGuid">{E3497403-5255-4BC5-BCEA-028658F483FA}</string><ProtectedString name="Source"><![CDATA[--[[
 	
 	The majority of this code is an interface designed to make it easy for you to
 	work with TopbarPlus (most methods for instance reference :modifyTheme()).
@@ -6386,12 +6386,18 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 	clearPose(char)
 	if kind == nil or not POSE_KINDS[kind] or not (hum and hrp) or hum.Health <= 0 or hum.SeatPart then return end
 	local now = os.clock()
-	if poseLast[plr] and now - poseLast[plr] < 1.2 then return end
+	if poseLast[plr] and now - poseLast[plr] < 1.2 then
+		Notify:FireClient(plr, "posemsg", "Espere um instante e tente de novo")
+		return
+	end
 	poseLast[plr] = now
 	local target, weldTo
 	if kind == "flutuar" then
 		-- only from the ground (no climbing by floating again and again)
-		if hum.FloorMaterial == Enum.Material.Air then return end
+		if hum.FloorMaterial == Enum.Material.Air then
+			Notify:FireClient(plr, "posemsg", "Fique no chão para flutuar")
+			return
+		end
 		local anchor = Instance.new("Part")
 		anchor.Name = "PoseAncora"
 		anchor.Anchored = true
@@ -6457,7 +6463,22 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 			local y = hit and hit.Position.Y or (centre.Y + 1)
 			target = CFrame.lookAt(V(p.X, y + 1.1, p.Z), V(p.X, y + 1.1, p.Z) + fwd)
 		end
-		weldTo = seat
+		-- an invisible anchored point (not the car seat: touching a seat would sit you in it)
+		local anchor = Instance.new("Part")
+		anchor.Name = "PoseAncora"
+		anchor.Anchored = true
+		anchor.CanCollide = false
+		anchor.CanQuery = false
+		anchor.CanTouch = false
+		anchor.Transparency = 1
+		anchor.Size = V(1, 1, 1)
+		anchor.CFrame = target
+		anchor.Parent = char
+		weldTo = anchor
+		-- the car drives away or someone takes the wheel: the pose ends
+		if seat:IsA("VehicleSeat") then
+			poseWatch[char] = seat:GetPropertyChangedSignal("Occupant"):Connect(function() clearPose(char) end)
+		end
 	end
 	hum.PlatformStand = true
 	hum.Sit = false
@@ -6468,10 +6489,7 @@ PoseRemote.OnServerEvent:Connect(function(plr, kind)
 	w.Part1 = weldTo
 	w.Parent = hrp
 	char:SetAttribute("Pose", kind)
-	-- someone takes the wheel of that car: the pose ends
-	if weldTo:IsA("VehicleSeat") then
-		poseWatch[char] = weldTo:GetPropertyChangedSignal("Occupant"):Connect(function() clearPose(char) end)
-	end
+	Notify:FireClient(plr, "posemsg", "✅ Pose ativada! Ande ou pule para sair")
 end)
 -- sitting anywhere (seat touched, ENTRAR, garage pick-up) ends a pose
 local function watchSeat(char)
@@ -8645,7 +8663,6 @@ for _, e in ipairs({ { "🚗 Encostar no carro", "encostar" }, { "🛋️ Sentar
 		PoseRemote:FireServer(e[2])
 		posed = true
 		poseMenu.Visible = false
-		toast("Ande ou pule para sair da pose", rgb(200, 210, 220))
 	end)
 end
 do
@@ -8731,6 +8748,10 @@ Notify.OnClientEvent:Connect(function(kind, a, b)
 		toast("🎉 Você comprou o " .. a .. "!")
 	elseif kind == "garage" then
 		toast("🚗 Toque no ícone de CARRO lá em cima para escolher seu carro")
+	elseif kind == "posemsg" then
+		toast(a, rgb(220, 230, 240))
+	elseif kind == "carroocupado" then
+		toast("Esse carro está em uso ou é de outro jogador", rgb(255, 120, 120))
 	elseif kind == "semcarro" then
 		toast("Chegue perto de um carro para essa pose", rgb(255, 120, 120))
 	elseif kind == "needcar" then
@@ -10817,10 +10838,26 @@ local POSES = {
 	},
 }
 
+-- Joints can be Motor6D (classic rigs) or AnimationConstraint (Roblox's newer avatar
+-- joints). For a Motor6D the joint's base is C0; for an AnimationConstraint it is the
+-- CFrame of Attachment0 (Part1 = Part0 * Att0 * Transform * Att1^-1), so both are posed
+-- the same way through getBase/setBase.
+local function getBase(m)
+	if m:IsA("Motor6D") then return m.C0 end
+	local a = m.Attachment0
+	return a and a.CFrame or nil
+end
+local function setBase(m, cf)
+	if m:IsA("Motor6D") then
+		m.C0 = cf
+	elseif m.Attachment0 then
+		m.Attachment0.CFrame = cf
+	end
+end
 local function findJoints(char)
 	local found = {}
 	for _, m in ipairs(char:GetDescendants()) do
-		if m:IsA("Motor6D") then
+		if m:IsA("Motor6D") or m:IsA("AnimationConstraint") then
 			for key, names in pairs(JOINTS) do
 				for _, n in ipairs(names) do
 					if m.Name == n then found[key] = m end
@@ -10839,6 +10876,7 @@ local function posedC0(base, rot, offset)
 	return CFrame.new(base.Position + (offset or Vector3.zero)) * rot * (base - base.Position)
 end
 
+local warned = false
 local cache = {} -- character -> joints
 local baseC0 = {} -- motor -> original C0
 local blend = {} -- character -> 0..1 (smooth in/out)
@@ -10846,7 +10884,7 @@ local lastKind = {} -- character -> pose being blended out
 
 local function restore(joints)
 	for _, m in pairs(joints) do
-		if baseC0[m] and m.Parent then m.C0 = baseC0[m] end
+		if baseC0[m] and m.Parent then setBase(m, baseC0[m]) end
 		baseC0[m] = nil
 	end
 end
@@ -10864,9 +10902,13 @@ RunService.Stepped:Connect(function(t, dt)
 			blend[char] = (b > 0 or active) and b or nil -- (no entry for characters that never pose)
 			if pose and (b > 0 or not active) then
 				local joints = cache[char]
-				if not joints or not joints.root then
+				if not joints or not (joints.root or joints.lhip or joints.lsh) then
 					joints = findJoints(char)
 					cache[char] = joints
+					if plr == player and next(joints) == nil and not warned then
+						warned = true
+						warn("[Porto Solaris] avatar sem articulações conhecidas para as poses")
+					end
 				end
 				local bob = nil
 				if lastKind[char] == "flutuar" then
@@ -10876,15 +10918,15 @@ RunService.Stepped:Connect(function(t, dt)
 				-- poses directly never leaves a bent knee behind
 				for key in pairs(JOINTS) do
 					local m = joints[key]
-					if m and m.Parent then
-						baseC0[m] = baseC0[m] or m.C0
+					if m and m.Parent and getBase(m) then
+						baseC0[m] = baseC0[m] or getBase(m)
 						local rot = pose[key] or CFrame.identity
 						local off = nil
 						if key == "root" and bob then
 							rot = rot * bob.rot
 							off = bob.off
 						end
-						m.C0 = baseC0[m]:Lerp(posedC0(baseC0[m], rot, off), b)
+						setBase(m, baseC0[m]:Lerp(posedC0(baseC0[m], rot, off), b))
 					end
 				end
 				if b <= 0 and not active then
