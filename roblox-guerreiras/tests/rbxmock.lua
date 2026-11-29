@@ -536,3 +536,4 @@ function Inst.SetNetworkOwner() end
 function Inst.LoadAnimation() return { Play = function() end } end
 function Inst.Disconnect() end
 function Inst.AddItem() end
+VALID.Trail = set(COMMON .. "Attachment0 Attachment1 Color LightEmission LightInfluence FaceCamera Lifetime MinLength MaxLength Transparency WidthScale Enabled Texture TextureLength TextureMode Brightness")

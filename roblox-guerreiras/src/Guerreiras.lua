@@ -13,7 +13,7 @@ M.ORDEM_FORMAS = { "luz", "estrela", "sombra" }
 
 -- abilities: cooldown (s), damage, reach
 M.HAB = {
-	luz = { nome = "Ataque Luz", icone = "✨", cd = 1.6, dano = 30, alcance = 15, tecla = "One" },
+	luz = { nome = "Ataque Luz", icone = "✨", cd = 0.55, dano = 22, alcance = 15, tecla = "One", finalizador = 2.6 }, -- 3-hit combo, the 3rd hit is the finisher
 	estrela = { nome = "Ataque Estrela", icone = "⭐", cd = 4, dano = 55, alcance = 12, raio = 11, tecla = "Two" },
 	sombra = { nome = "Ataque Sombra", icone = "🌙", cd = 5, dano = 35, alcance = 24, tecla = "Three" },
 	dash = { nome = "Dash", icone = "💨", cd = 2.5, alcance = 20, tecla = "Q" },
@@ -25,6 +25,8 @@ M.ENERGIA_POR_ACERTO = 4
 M.TRANSFORMACAO_DURA = 25
 M.BONUS_FORMA = 1.3
 M.BONUS_TRANSFORMADA = 1.6
+M.CRITICO_CHANCE = 0.12
+M.CRITICO_MULT = 1.8
 
 -- waves: minions per wave (before the player bonus), then the boss
 M.ONDAS = {
@@ -56,13 +58,28 @@ function M.formatar(n)
 	return tostring(n)
 end
 
--- Roblox default animations (owned by Roblox, usable in any game; R15)
+-- Roblox's own default animations (usable in any game), for R15 and R6 avatars
 M.ANIM = {
 	slash = "rbxassetid://522635514",
 	lunge = "rbxassetid://522638767",
 	point = "rbxassetid://507770453",
 	cheer = "rbxassetid://507770677",
 	wave = "rbxassetid://507770239",
+	danca = "rbxassetid://507776043",
+}
+M.ANIM_R6 = {
+	slash = "rbxassetid://129967390",
+	lunge = "rbxassetid://129967478",
+	point = "rbxassetid://128853357",
+	cheer = "rbxassetid://129423030",
+	wave = "rbxassetid://128777973",
+	danca = "rbxassetid://182435998",
+}
+-- particle textures that ship with the Roblox client
+M.TEX = {
+	brilho = "rbxasset://textures/particles/sparkles_main.dds",
+	fogo = "rbxasset://textures/particles/fire_main.dds",
+	fumaca = "rbxasset://textures/particles/smoke_main.dds",
 }
 
 return M

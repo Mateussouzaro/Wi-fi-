@@ -26,6 +26,7 @@ dofile("../src/Server.lua")
 local T = _G.GuerreirasTeste
 local RS = game:GetService("RunService")
 local G = require(game:GetService("ReplicatedStorage").Guerreiras)
+G.CRITICO_CHANCE = 0
 local a, ahrp, ahum = mkPlayer("Ana", 1, Vector3.new(0, 3, 0))
 FIRE(Players.PlayerAdded, a)
 check(T.data[a] and T.data[a].forma == "luz", "player data, default form luz")
@@ -67,8 +68,26 @@ FIRE(Hab.OnServerEvent, a, "luz", Vector3.new(0, 0, -1))
 check(T.getEnemies()[back].hp == hpBack, "luz does not hit behind")
 -- estrela
 MOCK_TIME = MOCK_TIME + 5
+local snapE = {}
+for m, st in pairs(T.getEnemies()) do snapE[m] = st.hp end
 FIRE(Hab.OnServerEvent, a, "estrela", Vector3.new(0, 0, -1))
-check(T.data[a].combo >= 9, "estrela hit too (combo " .. T.data[a].combo .. ")")
+local hitE = 0
+for m, st in pairs(T.getEnemies()) do if snapE[m] and st.hp < snapE[m] then hitE = hitE + 1 end end
+check(hitE == 4, "estrela hit the 4 demons in front (" .. hitE .. ")")
+-- luz combo: the 3rd hit is the finisher
+MOCK_TIME = MOCK_TIME + 3
+local victim = nil
+for m, st in pairs(T.getEnemies()) do if not st.dead then victim = m end end
+victim.PrimaryPart.CFrame = CFrame.new(0, 3, -6)
+T.getEnemies()[victim].hp = 1000
+local hp0 = 1000
+FIRE(Hab.OnServerEvent, a, "luz", Vector3.new(0, 0, -1)) MOCK_TIME = MOCK_TIME + 0.6
+FIRE(Hab.OnServerEvent, a, "luz", Vector3.new(0, 0, -1)) MOCK_TIME = MOCK_TIME + 0.6
+local hp2 = T.getEnemies()[victim] and T.getEnemies()[victim].hp or 0
+check(hp0 - hp2 == 56, "two normal hits = 2 x 28 (" .. (hp0 - hp2) .. ")")
+T.getEnemies()[victim].hp = 1000
+FIRE(Hab.OnServerEvent, a, "luz", Vector3.new(0, 0, -1))
+check(1000 - T.getEnemies()[victim].hp == 74, "finisher = 28 x 2.6 (" .. (1000 - T.getEnemies()[victim].hp) .. ")")
 -- kill everything: stars
 for m in pairs(T.getEnemies()) do T.damageEnemy(m, 9999, a) end
 check(T.data[a].estrelas == 25, "5 kills = 25 stars (" .. T.data[a].estrelas .. ")")

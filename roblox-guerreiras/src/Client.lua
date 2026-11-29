@@ -443,11 +443,13 @@ local function tween(o, t, goal, style)
 	tw:Play()
 	return tw
 end
-local function burst(pos, col, n, speed, size, life)
+local function burst(pos, col, n, speed, size, life, tex)
 	local p = fxPart({ Size = V(0.2, 0.2, 0.2), Position = pos, Transparency = 1 }, (life or 1) + 0.5)
 	local att = Instance.new("Attachment")
 	att.Parent = p
 	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = tex or G.TEX.brilho
+	pe.RotSpeed = NumberRange.new(-180, 180)
 	pe.Color = ColorSequence.new(col, rgb(255, 255, 255))
 	pe.LightEmission = 1
 	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size or 0.8), NumberSequenceKeypoint.new(1, 0) })
@@ -506,6 +508,135 @@ local function bigTitle(text, col)
 	Debris:AddItem(t, 2.3)
 end
 
+-- ribbons of light: invisible points that orbit a centre and leave glowing trails
+local function ribbon(col1, col2, life, width)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Transparency = 1
+	p.Size = V(0.2, 0.2, 0.2)
+	p.Parent = fxFolder
+	local a0 = Instance.new("Attachment")
+	a0.Position = V(0, (width or 0.7) / 2, 0)
+	a0.Parent = p
+	local a1 = Instance.new("Attachment")
+	a1.Position = V(0, -(width or 0.7) / 2, 0)
+	a1.Parent = p
+	local tr = Instance.new("Trail")
+	tr.Attachment0 = a0
+	tr.Attachment1 = a1
+	tr.Color = ColorSequence.new(col1, col2)
+	tr.LightEmission = 1
+	tr.LightInfluence = 0
+	tr.FaceCamera = true
+	tr.Lifetime = life or 0.4
+	tr.MinLength = 0.05
+	tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+	tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) })
+	tr.Parent = p
+	return p
+end
+-- spirals of ribbons around something for a while: getCentre() -> Vector3 (or nil to stop)
+local function swirl(getCentre, cols, duration, opts)
+	opts = opts or {}
+	local n = opts.n or 3
+	local parts = {}
+	for k = 1, n do parts[k] = ribbon(cols[(k - 1) % #cols + 1], cols[k % #cols + 1], opts.life or 0.45, opts.width or 0.8) end
+	local t0 = os.clock()
+	local con
+	con = RunService.RenderStepped:Connect(function()
+		local e = os.clock() - t0
+		local c = getCentre()
+		if not c or (duration and e > duration) then
+			con:Disconnect()
+			for _, p in ipairs(parts) do Debris:AddItem(p, 0.6) end
+			return
+		end
+		for k, p in ipairs(parts) do
+			local a = e * (opts.speed or 7) + k * math.pi * 2 / n
+			local r = (opts.r or 3.2) + math.sin(e * 2 + k) * (opts.wobble or 0.5)
+			local h
+			if opts.rise then
+				h = ((e * (opts.rise or 1) + k / n) % 1) * (opts.height or 7) - 3
+			else
+				h = math.sin(e * 2.3 + k * 2) * (opts.height or 2.5)
+			end
+			p.CFrame = CFrame.new(c + V(math.cos(a) * r, h, math.sin(a) * r))
+		end
+	end)
+	return con
+end
+-- a rotating magic circle on the ground
+local function magicCircle(pos, dia, col, duration)
+	local parts = {}
+	for k = 0, 11 do
+		parts[#parts + 1] = fxPart({ Size = V(dia * math.pi / 12 * 1.05, 0.08, 0.35), Color = col, Transparency = 0.1 }, duration + 0.5)
+	end
+	for k = 0, 4 do
+		parts[#parts + 1] = fxPart({ Size = V(0.3, 0.08, dia * 0.95), Color = col:Lerp(rgb(255, 255, 255), 0.4), Transparency = 0.2 }, duration + 0.5)
+	end
+	local t0 = os.clock()
+	local con
+	con = RunService.RenderStepped:Connect(function()
+		local e = os.clock() - t0
+		if e > duration then
+			con:Disconnect()
+			for _, p in ipairs(parts) do if p.Parent then tween(p, 0.4, { Transparency = 1 }) end end
+			return
+		end
+		local grow = math.min(1, e * 4)
+		for i, p in ipairs(parts) do
+			if i <= 12 then
+				local a = (i - 1) / 12 * math.pi * 2 + e * 1.2
+				p.CFrame = CFrame.new(pos) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.15, dia / 2 * grow)
+			else
+				local a = (i - 13) / 5 * math.pi * 2 - e * 0.8
+				-- a star drawn with 5 lines
+				p.CFrame = CFrame.new(pos) * CFrame.Angles(0, a, 0) * CFrame.new(dia * 0.15 * grow, 0.16, 0) * CFrame.Angles(0, math.rad(18), 0)
+				p.Size = V(0.3, 0.08, dia * 0.8 * grow)
+			end
+		end
+	end)
+end
+-- a light trail on the hand while a slash animation plays
+local function handTrail(char, col, time)
+	local hand = char and (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm"))
+	if not hand then return end
+	local tr = hand:FindFirstChild("RastroLuz")
+	if not tr then
+		local a0 = Instance.new("Attachment")
+		a0.Name = "RastroA"
+		a0.Position = V(0, -0.2, 0)
+		a0.Parent = hand
+		local a1 = Instance.new("Attachment")
+		a1.Name = "RastroB"
+		a1.Position = V(0, -2.4, 0)
+		a1.Parent = hand
+		tr = Instance.new("Trail")
+		tr.Name = "RastroLuz"
+		tr.Attachment0 = a0
+		tr.Attachment1 = a1
+		tr.LightEmission = 1
+		tr.LightInfluence = 0
+		tr.Lifetime = 0.25
+		tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+		tr.Enabled = false
+		tr.Parent = hand
+	end
+	tr.Color = ColorSequence.new(col, rgb(255, 255, 255))
+	tr.Enabled = true
+	task.delay(time or 0.35, function() if tr.Parent then tr.Enabled = false end end)
+end
+local function charOf(p) return p and p.Character end
+local function hrpPos(p)
+	local c = charOf(p)
+	local h = c and c:FindFirstChild("HumanoidRootPart")
+	return h and h.Position
+end
+
 local FX = {}
 FX.dano = function(d)
 	local p = fxPart({ Size = V(0.2, 0.2, 0.2), Position = d.pos + V((math.random() - 0.5) * 2, 0, 0), Transparency = 1 }, 1.2)
@@ -514,16 +645,44 @@ FX.dano = function(d)
 	bb.AlwaysOnTop = true
 	bb.LightInfluence = 0
 	bb.Parent = p
-	local t = label(bb, tostring(d.valor), UDim2.new(1, 0, 1, 0), UDim2.new(), typeof(d.cor) == "Color3" and d.cor:Lerp(rgb(255, 255, 255), 0.3) or rgb(255, 255, 255))
+	local t = label(bb, d.critico and ("💥" .. tostring(d.valor) .. "!") or tostring(d.valor), UDim2.new(1, 0, 1, 0), UDim2.new(), d.critico and rgb(255, 230, 80) or (typeof(d.cor) == "Color3" and d.cor:Lerp(rgb(255, 255, 255), 0.3) or rgb(255, 255, 255)))
 	t.TextStrokeTransparency = 0
+	if d.critico then bb.Size = UDim2.new(0, 160, 0, 66) end
+	if nearMe(d.pos, 90) then
+		burst(d.pos, typeof(d.cor) == "Color3" and d.cor or rgb(255, 255, 255), d.critico and 22 or 10, 18, 0.5, 0.35)
+	end
+	local alvo = d.alvo
+	if typeof(alvo) == "Instance" and alvo.Parent and not alvo:FindFirstChild("Acerto") then
+		local h = Instance.new("Highlight")
+		h.Name = "Acerto"
+		h.FillColor = rgb(255, 255, 255)
+		h.FillTransparency = 0.25
+		h.OutlineTransparency = 1
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Parent = alvo
+		Debris:AddItem(h, 0.1)
+	end
 	tween(p, 1, { Position = p.Position + V(0, 5, 0) })
 	task.delay(0.5, function() tween(t, 0.6, { TextTransparency = 1, TextStrokeTransparency = 1 }) end)
 end
 FX.luz = function(d)
-	-- a glowing crescent slash in front
+	-- a glowing crescent slash in front; the 3rd hit of the combo is a big finisher
 	local o, dir = d.pos, d.dir
 	local col = G.FORMAS.luz.cor
-	local base = CFrame.lookAt(o, o + dir)
+	local golpe = d.golpe or 1
+	local tilt = golpe == 1 and math.rad(-25) or (golpe == 2 and math.rad(25) or 0)
+	local base = CFrame.lookAt(o, o + dir) * CFrame.Angles(0, 0, tilt)
+	handTrail(charOf(d.plr), col, 0.35)
+	if golpe == 3 then
+		local fin = CFrame.lookAt(o, o + dir)
+		for k = 0, 2 do
+			local wave = fxPart({ Size = V(k == 1 and 22 or 16, 0.5, 1.4), CFrame = fin * CFrame.new(0, -1.5 + k * 1.2, -3), Color = k == 1 and G.FORMAS.luz.cor2 or col, Transparency = 0.05 }, 0.8)
+			tween(wave, 0.45, { CFrame = fin * CFrame.new(0, -1.5 + k * 1.2, -22), Size = V(30, 0.3, 0.6), Transparency = 1 })
+		end
+		flatRing(o - V(0, 2.5, 0), 6, G.FORMAS.luz.cor2, 0.5, 5, 0.5)
+		burst(o + dir * 10, G.FORMAS.luz.cor2, 50, 30, 0.9, 0.8)
+		if nearMe(o, 60) then shake(0.7, 0.3) end
+	end
 	for i = -4, 4 do
 		local a = i * 0.22
 		local seg = fxPart({ Size = V(0.4, d.transf and 1.4 or 0.8, 3), CFrame = base * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -4), Color = i % 2 == 0 and col or G.FORMAS.luz.cor2, Transparency = 0.05 }, 0.5)
@@ -549,6 +708,7 @@ FX.estrela = function(d)
 	local sphere = fxPart({ Shape = Enum.PartType.Ball, Size = V(2, 2, 2), Position = p, Color = col, Transparency = 0.2 }, 0.6)
 	tween(sphere, 0.45, { Size = V(22, 22, 22), Transparency = 1 })
 	flatRing(d.pos + V(0, 0.3, 0), 6, col, 0.5, 4)
+	magicCircle(d.pos, 12, G.FORMAS.estrela.cor2, 0.6)
 	burst(p, col, 40, 30, 0.9, 0.8)
 	if nearMe(p, 90) then tocar("estrela") end
 end
@@ -564,6 +724,8 @@ FX.sombra = function(d)
 	local slash = fxPart({ Size = V(0.5, 6, seg.Magnitude + 4), CFrame = CFrame.lookAt((from + to) / 2 + V(0, 2, 0), to + V(0, 2, 0)) * CFrame.Angles(0, 0, math.rad(35)), Color = G.FORMAS.sombra.cor, Transparency = 0.1 }, 0.6)
 	tween(slash, 0.4, { Transparency = 1, Size = V(0.2, 9, seg.Magnitude + 8) })
 	burst(to + V(0, 2, 0), G.FORMAS.sombra.cor, 30, 22, 1, 0.8)
+	burst(to + V(0, 1, 0), rgb(40, 10, 70), 16, 8, 3, 1.2, G.TEX.fumaca)
+	handTrail(charOf(d.plr), G.FORMAS.sombra.cor, 0.4)
 	if nearMe(to, 80) then tocar("sombra") end
 end
 FX.dash = function(d)
@@ -619,13 +781,40 @@ FX.transformar = function(d)
 			end
 		end
 	end)
-	burst(p0 + V(0, 3, 0), col, 60, 34, 1, 1.4)
-	task.delay(0.4, function() burst(p0 + V(0, 3, 0), col2, 60, 26, 0.8, 1.2) end)
-	flatRing(p0 + V(0, 0.4, 0), 6, col2, 0.8, 6)
+	-- ribbons of light spiralling up around her, a magic circle under her feet
+	swirl(function() return hrpPos(d.plr) or p0 end, { col, col2, rgb(255, 255, 255) }, 2.4, { n = 5, r = 3.6, speed = 9, rise = 0.9, height = 9, life = 0.5, width = 1 })
+	magicCircle(p0 - V(0, 2.6, 0), 18, col2, 2.4)
+	task.delay(1.9, function()
+		local c = hrpPos(d.plr) or p0
+		burst(c, col, 80, 40, 1.1, 1.4)
+		burst(c, col2, 60, 28, 0.8, 1.2)
+		flatRing(c - V(0, 2.5, 0), 6, col2, 0.8, 7)
+		local sphere = fxPart({ Shape = Enum.PartType.Ball, Size = V(4, 4, 4), Position = c, Color = rgb(255, 255, 255), Transparency = 0.1 }, 0.8)
+		tween(sphere, 0.5, { Size = V(30, 30, 30), Transparency = 1 })
+	end)
+	-- she floats while the magic happens (only her own client moves her)
 	if d.plr == plr then
-		screenFlash(col, 0.8)
-		bigTitle("✨ " .. string.upper(d.nome or "TRANSFORMAÇÃO") .. "! ✨", col2)
-		shake(0.6, 0.6)
+		local char = plr.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			local att = Instance.new("Attachment")
+			att.Parent = hrp
+			local lv = Instance.new("LinearVelocity")
+			lv.Attachment0 = att
+			lv.MaxForce = 1e6
+			lv.VectorVelocity = V(0, 7, 0)
+			lv.RelativeTo = Enum.ActuatorRelativeTo.World
+			lv.Parent = att
+			task.delay(0.7, function() if lv.Parent then lv.VectorVelocity = V(0, 0, 0) end end)
+			Debris:AddItem(att, 2)
+		end
+	end
+	if d.plr == plr then
+		task.delay(1.9, function()
+			screenFlash(col, 0.9)
+			bigTitle("✨ " .. string.upper(d.nome or "TRANSFORMAÇÃO") .. "! ✨", col2)
+			shake(0.8, 0.6)
+		end)
 	end
 	if nearMe(p0, 120) then tocar("transformar") end
 end
@@ -639,6 +828,8 @@ FX.ultimate = function(d)
 		tween(crown[k], 0.6, { Size = V(2, 36, 2), CFrame = CFrame.new(p0 + V(math.cos(a) * 14, 18, math.sin(a) * 14)) }, Enum.EasingStyle.Back)
 		task.delay(1.4, function() tween(crown[k], 0.6, { Transparency = 1 }) end)
 	end
+	swirl(function() return p0 + V(0, 2, 0) end, { col, col2 }, 1.2, { n = 6, r = 12, speed = 6, rise = 1.2, height = 26, life = 0.6, width = 1.6, wobble = 2 })
+	magicCircle(p0 + V(0, 0.2, 0), 40, col2, 1.6)
 	local pillar = fxPart({ Shape = Enum.PartType.Cylinder, Size = V(140, 6, 6), CFrame = CFrame.new(p0 + V(0, 70, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(255, 250, 230), Transparency = 0.2 }, 2.4)
 	tween(pillar, 0.9, { Size = V(140, 26, 26) })
 	task.delay(0.9, function()
@@ -654,6 +845,7 @@ end
 FX.escolha = function(d) burst(d.pos + V(0, 4, 0), d.cor, 40, 20, 0.8, 1) flatRing(d.pos + V(0, 2.5, 0), 10, d.cor, 0.6, 2) end
 FX.surgir = function(d)
 	burst(d.pos + V(0, 3, 0), rgb(120, 0, 160), 30, 14, 1.4, 1)
+	burst(d.pos + V(0, 2, 0), rgb(60, 0, 80), 12, 6, 4, 1.4, G.TEX.fumaca)
 	flatRing(d.pos + V(0, 0.4, 0), 4, rgb(255, 40, 140), 0.6, 3)
 end
 FX.morte = function(d)
@@ -688,6 +880,7 @@ FX.orbe = function(d)
 	local att = Instance.new("Attachment")
 	att.Parent = o
 	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = G.TEX.fogo
 	pe.Color = ColorSequence.new(rgb(255, 140, 40), rgb(255, 40, 100))
 	pe.LightEmission = 1
 	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0) })
@@ -770,14 +963,15 @@ local anims = {}
 local function playAnim(key)
 	local char = plr.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not hum or hum.RigType ~= Enum.HumanoidRigType.R15 then return end
+	if not hum then return end
+	local ids = hum.RigType == Enum.HumanoidRigType.R15 and G.ANIM or G.ANIM_R6
 	local animator = hum:FindFirstChildOfClass("Animator")
 	if not animator then return end
 	local cache = anims[hum]
 	if not cache then cache = {} anims[hum] = cache end
 	if not cache[key] then
 		local a = Instance.new("Animation")
-		a.AnimationId = G.ANIM[key]
+		a.AnimationId = ids[key]
 		local ok, tr = pcall(function() return animator:LoadAnimation(a) end)
 		if ok then cache[key] = tr end
 	end
@@ -822,7 +1016,7 @@ local function usar(name)
 	hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + dir)
 	cdAte[name] = t + G.HAB[name].cd * (transf and 0.7 or 1)
 	if name == "luz" then
-		playAnim("slash")
+		playAnim((plr:GetAttribute("Combo") or 0) % 3 == 1 and "lunge" or "slash")
 		Habilidade:FireServer(name, dir)
 	elseif name == "estrela" then
 		playAnim("point")
@@ -831,9 +1025,12 @@ local function usar(name)
 		playAnim("lunge")
 		local start = hrp.Position
 		impulse(hrp, dir, 110, 0.2)
+		swirl(function() local c = plr.Character local h = c and c:FindFirstChild("HumanoidRootPart") return h and h.Position end, { G.FORMAS.sombra.cor, rgb(30, 10, 50) }, 0.3, { n = 2, r = 1.5, speed = 20, life = 0.3 })
 		task.delay(0.22, function() Habilidade:FireServer(name, dir, start) end)
 	elseif name == "dash" then
 		impulse(hrp, dir, 95, 0.2)
+		local f = G.FORMAS[plr:GetAttribute("Forma") or "luz"] or G.FORMAS.luz
+		swirl(function() local c = plr.Character local h = c and c:FindFirstChild("HumanoidRootPart") return h and h.Position end, { f.cor, f.cor2 }, 0.3, { n = 2, r = 1.2, speed = 25, life = 0.35 })
 		Habilidade:FireServer(name, dir)
 	elseif name == "bloqueio" then
 		Habilidade:FireServer(name, dir)
@@ -849,7 +1046,8 @@ local function transformar()
 		toast("⚡ Acerte os demônios para encher a energia!", rgb(255, 170, 120))
 		return
 	end
-	playAnim("cheer")
+	playAnim("danca")
+	task.delay(1.6, function() playAnim("cheer") end)
 	Transformar:FireServer()
 end
 trBtn.MouseButton1Click:Connect(transformar)
@@ -946,6 +1144,59 @@ RunService.RenderStepped:Connect(function()
 			waveText.Text = "⭐ Guerreiras Estelares"
 		end
 		missionText.Text = estado == "vitoria" and "Chefe derrotado! 1/1" or ("Vença as ondas: " .. math.max(0, onda - (estado == "luta" and 1 or 0)) .. "/" .. (#G.ONDAS - 1) .. "  (Nível " .. nivel .. ")")
+	end
+end)
+
+-- the aura of every transformed warrior: two ribbons circling her while it lasts
+local auraSwirl = {}
+local function auraLoop()
+	local t = now()
+	for _, p in ipairs(Players:GetPlayers()) do
+		local on = (p:GetAttribute("TransformadaAte") or 0) > t and hrpPos(p) ~= nil
+		if on and not auraSwirl[p] then
+			local f = G.FORMAS[p:GetAttribute("Forma") or "luz"] or G.FORMAS.luz
+			auraSwirl[p] = true
+			swirl(function()
+				if (p:GetAttribute("TransformadaAte") or 0) <= now() or not p.Parent then auraSwirl[p] = nil return nil end
+				return hrpPos(p)
+			end, { f.cor, f.cor2 }, nil, { n = 2, r = 2.6, speed = 4, height = 2.2, life = 0.6, width = 0.5 })
+		end
+	end
+end
+-- the boss breathes (only its body moves here, the throne stays)
+local bossParts, bossModel = nil, nil
+local function bossLoop(t)
+	local boss = demonios:FindFirstChild("DemonioSupremo")
+	if not boss then bossParts = nil return end
+	if boss ~= bossModel then bossParts = nil bossModel = boss end
+	if not bossParts then
+		bossParts = {}
+		for _, d in ipairs(boss:GetDescendants()) do
+			if d:IsA("BasePart") and d.Name ~= "Trono" and d.Name ~= "Nucleo" then bossParts[d] = d.CFrame end
+		end
+	end
+	local bob = math.sin(t * 1.3) * 0.7
+	local lean = math.sin(t * 0.7) * 0.03
+	for p, cf in pairs(bossParts) do
+		if p.Parent then
+			local rel = cf.Position - V(0, 0, 175)
+			p.CFrame = CFrame.new(0, bob, 175) * CFrame.Angles(lean, 0, 0) * CFrame.new(rel) * cf.Rotation
+		end
+	end
+end
+local chamas = {}
+for _, d in ipairs(workspace:WaitForChild("Mapa"):GetDescendants()) do
+	if d:IsA("PointLight") and d.Name == "Chama" then table.insert(chamas, d) end
+end
+RunService.RenderStepped:Connect(function()
+	local t = now()
+	bossLoop(t)
+	for i, l in ipairs(chamas) do l.Brightness = 2.4 + math.sin(t * 13 + i * 2) * 0.6 + math.sin(t * 7.3 + i) * 0.4 end
+end)
+task.spawn(function()
+	while true do
+		pcall(auraLoop)
+		task.wait(0.3)
 	end
 end)
 

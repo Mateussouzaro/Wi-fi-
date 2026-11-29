@@ -224,6 +224,42 @@ do
 	local _ = moon
 	part({ Shape = Enum.PartType.Ball, Size = V(300, 300, 300), Position = V(160, 330, 830), Color = rgb(255, 60, 120), Material = NEON, Transparency = 0.85, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
 end
+-- floating embers over the arena, falling petals in the hub, fire braziers by the throne
+local function emissor(size, cf, props)
+	local p = part({ Size = size, CFrame = cf, Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Name = "Emissor" })
+	local pe = Instance.new("ParticleEmitter")
+	for k, v in pairs(props) do pe[k] = v end
+	pe.Parent = p
+	return p, pe
+end
+emissor(V(340, 1, 340), CFrame.new(ARENA_C.X, 1, ARENA_C.Z), {
+	Texture = G.TEX.brilho, Color = ColorSequence.new(rgb(255, 120, 80), rgb(255, 60, 200)), LightEmission = 1,
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) }),
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) }),
+	Speed = NumberRange.new(2, 6), Lifetime = NumberRange.new(5, 9), Rate = 45, Acceleration = V(0.6, 1.2, 0.3),
+	EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(30, 30),
+})
+emissor(V(150, 1, 120), CFrame.new(0, 45, HUB_Z), {
+	Texture = G.TEX.brilho, Color = ColorSequence.new(rgb(255, 170, 230), rgb(220, 140, 255)), LightEmission = 0.6,
+	Size = NumberSequence.new(0.35), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) }),
+	Speed = NumberRange.new(2, 4), Lifetime = NumberRange.new(10, 14), Rate = 22, Acceleration = V(1.5, -1.6, 0.5),
+	EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(40, 40), RotSpeed = NumberRange.new(-90, 90),
+})
+for _, x in ipairs({ -40, -24, 24, 40 }) do
+	local z = 150
+	box(V(5, 14, 5), CFrame.new(x, 7, z), rgb(40, 30, 46), ROCK)
+	box(V(7, 2, 7), CFrame.new(x, 15, z), rgb(30, 22, 34), METAL)
+	local fire, _ = emissor(V(4, 1, 4), CFrame.new(x, 16.5, z), {
+		Texture = G.TEX.fogo, Color = ColorSequence.new(rgb(255, 80, 200), rgb(140, 40, 255)), LightEmission = 1,
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 0.5) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) }),
+		Speed = NumberRange.new(6, 10), Lifetime = NumberRange.new(0.6, 1.1), Rate = 40, EmissionDirection = Enum.NormalId.Top,
+		SpreadAngle = Vector2.new(15, 15), RotSpeed = NumberRange.new(-120, 120),
+	})
+	local l = light(fire, rgb(255, 80, 220), 30, 3)
+	l.Name = "Chama"
+end
+
 -- demon portals (where the minions come from)
 local PORTAIS = {}
 for k, a in ipairs({ 20, 70, 110, 160 }) do
@@ -234,6 +270,17 @@ for k, a in ipairs({ 20, 70, 110, 160 }) do
 	part({ Shape = Enum.PartType.Cylinder, Size = V(0.4, 18, 18), CFrame = cf * CFrame.new(0, 0, 0.3) * CFrame.Angles(0, math.rad(90), 0), Color = rgb(255, 40, 120), Material = NEON, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
 	box(V(20, 1.5, 4), cf * CFrame.new(0, -8.6, 0), rgb(50, 44, 60), ROCK)
 	light(disc, rgb(255, 50, 150), 30, 3)
+	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = G.TEX.fumaca
+	pe.Color = ColorSequence.new(rgb(140, 0, 160), rgb(40, 0, 60))
+	pe.LightEmission = 0.6
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 5) })
+	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	pe.Speed = NumberRange.new(1, 3)
+	pe.Lifetime = NumberRange.new(1.5, 2.5)
+	pe.Rate = 12
+	pe.RotSpeed = NumberRange.new(-60, 60)
+	pe.Parent = disc
 	PORTAIS[k] = (cf * CFrame.new(0, 0, -6)).Position * V(1, 0, 1)
 end
 
@@ -508,7 +555,7 @@ local function buildBoss()
 	end
 	local BALL = Enum.PartType.Ball
 	-- throne rock
-	add(V(60, 6, 34), CFrame.new(0, 3, 6), rgb(50, 40, 58), ROCK, nil, { CanCollide = true })
+	add(V(60, 6, 34), CFrame.new(0, 3, 6), rgb(50, 40, 58), ROCK, nil, { CanCollide = true, Name = "Trono" })
 	-- legs, body, chest plate, shoulders
 	for _, x in ipairs({ -1, 1 }) do
 		add(V(6, 14, 6), CFrame.new(x * 6, 13, 2), skin)
@@ -559,9 +606,12 @@ local function addEnergy(plr, n)
 	end
 end
 local killEnemy -- forward
-local function damageEnemy(m, dmg, plr, col)
+local function damageEnemy(m, dmg, plr, col, opts)
 	local st = enemies[m]
 	if not st or st.dead then return end
+	opts = opts or {}
+	local crit = not opts.semCritico and rng:NextNumber() < G.CRITICO_CHANCE
+	if crit then dmg = dmg * G.CRITICO_MULT end
 	dmg = math.floor(dmg)
 	st.hp = st.hp - dmg
 	st.hitters[plr] = true
@@ -573,8 +623,15 @@ local function damageEnemy(m, dmg, plr, col)
 	else
 		local hum = m:FindFirstChildOfClass("Humanoid")
 		if hum then hum.Health = math.max(1, hum.MaxHealth * st.hp / st.max) end
+		-- hit-stun and knockback
+		st.nextAtk = math.max(st.nextAtk or 0, now() + 0.35)
+		local root = m.PrimaryPart
+		if opts.empurrao and root and st.hp > 0 then
+			local k = st.kind == "bruto" and 0.45 or 1
+			pcall(function() root.AssemblyLinearVelocity = opts.empurrao * 38 * k + V(0, 22 * k, 0) end)
+		end
 	end
-	fx("dano", { pos = pos + V(0, 3, 0), valor = dmg, cor = col })
+	fx("dano", { pos = pos + V(0, 3, 0), valor = dmg, cor = col, critico = crit, alvo = m })
 	local d = data[plr]
 	if d then
 		if now() - d.comboT > 3 then d.combo = 0 end
@@ -627,14 +684,21 @@ local ABIL = {}
 ABIL.luz = function(plr, d, hrp, dir)
 	local h = G.HAB.luz
 	local o = hrp.Position
-	local dmg = h.dano * multiplier(d, "luz")
+	if now() - (d.luzT or 0) > 1.4 then d.luzN = 0 end
+	d.luzN = (d.luzN or 0) % 3 + 1
+	d.luzT = now()
+	local fin = d.luzN == 3
+	local dmg = h.dano * multiplier(d, "luz") * (fin and h.finalizador or 1)
+	local alcance = h.alcance + (fin and 5 or 0)
 	forEachEnemy(function(m, st)
 		local p = enemyPos(m)
 		local rel = V(p.X - o.X, 0, p.Z - o.Z)
-		local reach = h.alcance + hitRadius(st)
-		if rel.Magnitude < reach and (rel.Magnitude < 3 + hitRadius(st) or rel.Unit:Dot(dir) > 0.35) then damageEnemy(m, dmg, plr, G.FORMAS.luz.cor) end
+		local reach = alcance + hitRadius(st)
+		if rel.Magnitude < reach and (rel.Magnitude < 3 + hitRadius(st) or rel.Unit:Dot(dir) > (fin and 0.1 or 0.35)) then
+			damageEnemy(m, dmg, plr, G.FORMAS.luz.cor, { empurrao = fin and (rel.Magnitude > 0.1 and rel.Unit or dir) or nil })
+		end
 	end)
-	fx("luz", { pos = o, dir = dir, transf = transformada(d) })
+	fx("luz", { pos = o, dir = dir, transf = transformada(d), golpe = d.luzN, plr = plr })
 end
 ABIL.estrela = function(plr, d, hrp, dir)
 	local h = G.HAB.estrela
@@ -642,7 +706,8 @@ ABIL.estrela = function(plr, d, hrp, dir)
 	local dmg = h.dano * multiplier(d, "estrela")
 	forEachEnemy(function(m, st)
 		local p = enemyPos(m)
-		if (V(p.X, 0, p.Z) - V(center.X, 0, center.Z)).Magnitude < h.raio + hitRadius(st) then damageEnemy(m, dmg, plr, G.FORMAS.estrela.cor) end
+		local rel = V(p.X, 0, p.Z) - V(center.X, 0, center.Z)
+		if rel.Magnitude < h.raio + hitRadius(st) then damageEnemy(m, dmg, plr, G.FORMAS.estrela.cor, { empurrao = rel.Magnitude > 0.1 and rel.Unit or dir }) end
 	end)
 	fx("estrela", { pos = center * V(1, 0, 1), from = hrp.Position, transf = transformada(d) })
 end
@@ -661,8 +726,8 @@ ABIL.sombra = function(plr, d, hrp, dir, extra)
 		if (V(p.X, 0, p.Z) - V(closest.X, 0, closest.Z)).Magnitude < 5 + hitRadius(st) then
 			damageEnemy(m, dmg, plr, G.FORMAS.sombra.cor)
 			-- shadow burn: two more ticks
-			task.delay(0.6, function() damageEnemy(m, dmg * 0.3, plr, G.FORMAS.sombra.cor2) end)
-			task.delay(1.2, function() damageEnemy(m, dmg * 0.3, plr, G.FORMAS.sombra.cor2) end)
+			task.delay(0.6, function() damageEnemy(m, dmg * 0.3, plr, G.FORMAS.sombra.cor2, { semCritico = true }) end)
+			task.delay(1.2, function() damageEnemy(m, dmg * 0.3, plr, G.FORMAS.sombra.cor2, { semCritico = true }) end)
 		end
 	end)
 	fx("sombra", { from = from, to = to, transf = transformada(d) })
@@ -686,7 +751,8 @@ ABIL.ultimate = function(plr, d, hrp)
 	task.delay(0.9, function()
 		forEachEnemy(function(m, st)
 			local p = enemyPos(m)
-			if (V(p.X, 0, p.Z) - V(o.X, 0, o.Z)).Magnitude < h.raio + hitRadius(st) then damageEnemy(m, dmg, plr, rgb(255, 230, 120)) end
+			local rel = V(p.X, 0, p.Z) - V(o.X, 0, o.Z)
+			if rel.Magnitude < h.raio + hitRadius(st) then damageEnemy(m, dmg, plr, rgb(255, 230, 120), { empurrao = rel.Magnitude > 0.1 and rel.Unit or V(0, 0, 1) }) end
 		end)
 	end)
 	d.invulAte = now() + 1.2
