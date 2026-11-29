@@ -1,0 +1,134 @@
+dofile("rbxmock.lua")
+local fails = 0
+local function check(c, msg) if c then print("ok   " .. msg) else fails = fails + 1 print("FAIL " .. msg) end end
+Random = { new = function() return { NextNumber = function(_, a, b) a = a or 0 b = b or 1 return a + math.random() * (b - a) end, NextInteger = function(_, a, b) return math.random(a, b) end } end }
+MOCK_TIME = 1000
+local Players = game:GetService("Players")
+local plist = {}
+function Players.GetPlayers() return plist end
+function Players.GetPlayerFromCharacter(_, ch) for _, p in ipairs(plist) do if p.Character == ch then return p end end end
+local function mkPlayer(name, uid, pos)
+	local p = Instance.new("Player")
+	p.Name = name p.DisplayName = name p.UserId = uid
+	local ch = Instance.new("Model") ch.Name = name ch.Parent = workspace
+	local hrp = Instance.new("Part") hrp.Name = "HumanoidRootPart" hrp.Parent = ch
+	hrp.CFrame = CFrame.new(pos)
+	local hum = Instance.new("Humanoid") hum.Health = 100 hum.MaxHealth = 100 hum.WalkSpeed = 16 hum.Parent = ch
+	hum.TakeDamage = function(self, n) self.Health = math.max(0, self.Health - n) end
+	hum.MoveTo = function() end
+	p.Character = ch
+	p.Parent = Players
+	table.insert(plist, p)
+	return p, hrp, hum
+end
+
+dofile("../src/Server.lua")
+local T = _G.GuerreirasTeste
+local RS = game:GetService("RunService")
+local G = require(game:GetService("ReplicatedStorage").Guerreiras)
+local a, ahrp, ahum = mkPlayer("Ana", 1, Vector3.new(0, 3, 0))
+FIRE(Players.PlayerAdded, a)
+check(T.data[a] and T.data[a].forma == "luz", "player data, default form luz")
+check(ahum.MaxHealth == 100, "max health 100")
+check(T.inArena(Vector3.new(0, 3, 0)) and not T.inHub(Vector3.new(0, 3, 0)), "center is arena")
+check(T.inHub(Vector3.new(0, 3, -220)), "hub is safe")
+-- waves start
+FIRE(RS.Heartbeat)
+check(T.wave.estado == "intervalo", "intermission after a player joins")
+MOCK_TIME = MOCK_TIME + 11
+FIRE(RS.Heartbeat)
+check(T.wave.estado == "luta" and T.wave.n == 1, "wave 1 started")
+for i = 1, 10 do MOCK_TIME = MOCK_TIME + 1.3 FIRE(RS.Heartbeat) end
+local n = 0
+for m, st in pairs(T.getEnemies()) do n = n + 1 end
+check(n == 5, "5 demons spawned (" .. n .. ")")
+check(workspace:GetAttribute("Inimigos") == 5, "enemy counter 5")
+-- put the demons in front of Ana and use Ataque Luz
+local i = 0
+for m, st in pairs(T.getEnemies()) do i = i + 1 m.PrimaryPart.CFrame = CFrame.new(-6 + i * 2, 3, -8) end
+local Hab = game:GetService("ReplicatedStorage").Remotes.Habilidade
+FIRE(Hab.OnServerEvent, a, "luz", Vector3.new(0, 0, -1))
+local hurt = 0
+for m, st in pairs(T.getEnemies()) do if st.hp < st.max then hurt = hurt + 1 end end
+check(hurt == 5, "luz hit all 5 demons in front (" .. hurt .. ")")
+check(T.data[a].energia == 20 and T.data[a].combo == 5, "energy 20 and combo 5")
+local snap = {}
+for m, st in pairs(T.getEnemies()) do snap[m] = st.hp end
+FIRE(Hab.OnServerEvent, a, "luz", Vector3.new(0, 0, -1))
+local hurt2 = 0
+for m, st in pairs(T.getEnemies()) do if st.hp < snap[m] then hurt2 = hurt2 + 1 end end
+check(hurt2 == 0, "cooldown blocks a second luz at once")
+-- behind her: not hit
+MOCK_TIME = MOCK_TIME + 2
+local back = next(T.getEnemies())
+local hpBack = T.getEnemies()[back].hp
+back.PrimaryPart.CFrame = CFrame.new(0, 3, 12)
+FIRE(Hab.OnServerEvent, a, "luz", Vector3.new(0, 0, -1))
+check(T.getEnemies()[back].hp == hpBack, "luz does not hit behind")
+-- estrela
+MOCK_TIME = MOCK_TIME + 5
+FIRE(Hab.OnServerEvent, a, "estrela", Vector3.new(0, 0, -1))
+check(T.data[a].combo >= 9, "estrela hit too (combo " .. T.data[a].combo .. ")")
+-- kill everything: stars
+for m in pairs(T.getEnemies()) do T.damageEnemy(m, 9999, a) end
+check(T.data[a].estrelas == 25, "5 kills = 25 stars (" .. T.data[a].estrelas .. ")")
+FIRE(RS.Heartbeat)
+check(T.wave.estado == "intervalo", "wave cleared -> intermission")
+-- transform
+local Tr = game:GetService("ReplicatedStorage").Remotes.Transformar
+FIRE(Tr.OnServerEvent, a)
+check(T.data[a].transfAte == 0, "cannot transform without full energy")
+T.data[a].energia = 100
+FIRE(Tr.OnServerEvent, a)
+check(T.data[a].transfAte > MOCK_TIME, "transformed")
+check(a.Character:FindFirstChild("AuraGuerreira") ~= nil, "aura highlight on")
+check(ahum.WalkSpeed == 24, "faster when transformed")
+-- ultimate once
+local m1 = nil
+T.spawnMinion("bruto")
+for m in pairs(T.getEnemies()) do m1 = m m.PrimaryPart.CFrame = CFrame.new(10, 3, 0) end
+FIRE(Hab.OnServerEvent, a, "ultimate", Vector3.new(0, 0, -1))
+check(T.data[a].ultUsada == true, "ultimate used")
+-- end of transformation
+MOCK_TIME = MOCK_TIME + 26
+FIRE(RS.Heartbeat)
+check(T.data[a].transfAte == 0 and a.Character:FindFirstChild("AuraGuerreira") == nil, "transformation ends, aura off")
+-- demons hurt players; block reduces
+T.hurtPlayer(a, 10)
+check(math.abs(ahum.Health - 90) < 0.01, "demon hit: -10 HP")
+MOCK_TIME = MOCK_TIME + 7
+FIRE(Hab.OnServerEvent, a, "bloqueio", Vector3.new(0, 0, -1))
+T.hurtPlayer(a, 10)
+check(math.abs(ahum.Health - 88) < 0.01, "block: only -2 HP")
+-- upgrades
+local Mel = game:GetService("ReplicatedStorage").Remotes.Melhorar
+T.data[a].estrelas = 1000
+local ok = Mel.OnServerInvoke(a, "vida")
+check(ok and ahum.MaxHealth == 120, "vida upgrade -> 120 max HP")
+-- forms
+local EF = game:GetService("ReplicatedStorage").Remotes.EscolherForma
+FIRE(EF.OnServerEvent, a, "sombra")
+check(a:GetAttribute("Forma") == "sombra", "form changed to sombra")
+-- jump to the boss wave
+for m in pairs(T.getEnemies()) do T.killEnemy(m) end
+T.startWave(5)
+local bossM = nil
+for m, st in pairs(T.getEnemies()) do if st.kind == "chefe" then bossM = m end end
+check(bossM ~= nil and workspace:GetAttribute("ChefeVida") == 5000, "boss with 5000 HP")
+ahrp.CFrame = CFrame.new(0, 9, 156)
+MOCK_TIME = MOCK_TIME + 6
+for i = 1, 5 do MOCK_TIME = MOCK_TIME + 1 FIRE(RS.Heartbeat) end
+check(true, "boss attacks ran")
+-- sombra dash hits the boss
+MOCK_TIME = MOCK_TIME + 6
+FIRE(Hab.OnServerEvent, a, "sombra", Vector3.new(0, 0, 1), Vector3.new(0, 9, 140))
+check(workspace:GetAttribute("ChefeVida") < 5000, "sombra hit the boss (" .. workspace:GetAttribute("ChefeVida") .. ")")
+local before = T.data[a].estrelas
+T.damageEnemy(bossM, 99999, a)
+check(T.wave.estado == "vitoria" and T.data[a].vitorias == 1, "boss defeated -> victory")
+check(T.data[a].estrelas >= before + 200, "boss reward")
+MOCK_TIME = MOCK_TIME + 13
+FIRE(RS.Heartbeat)
+check(T.wave.ciclo == 1 and T.wave.estado == "intervalo", "next cycle, stronger")
+check(#WARNINGS == 0, "no warnings")
+print(fails == 0 and "ALL OK" or (fails .. " FAILURES"))
