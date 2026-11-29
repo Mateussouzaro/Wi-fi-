@@ -1,0 +1,34 @@
+# MAGIC ERA — plano de desenvolvimento
+
+## Análise dos arquivos enviados (pacote "Slavic World Free", EmacEArt)
+- Licença: uso livre em jogos próprios (inclusive comerciais). Proibido revender ou repassar os
+  modelos soltos → os modelos ficam privados na conta do Roblox do dono do jogo e **não** entram neste repositório.
+- `glb.zip`: 225 modelos GLB com textura embutida (um atlas de cores). Todos abaixo de 20.000 triângulos
+  (o maior: prédio administrativo, 16.969) → aceitos pelo Roblox.
+- `Texture.zip`: atlas de cores, grama (cor + normal).
+- `SlavicWorldFree` (projeto Godot 4.7): 238 prefabs + a cena do mapa
+  `Demo/Slavica Free 2026 Version.scn` (binária). Lida com `tools/godot_rsrc.py` + `tools/godot_scene.py`:
+  3.823 nós → **4.570 objetos posicionados**, 201 modelos diferentes (197 existem em GLB), área de 220 × 220 m.
+  Chão: malha `EA03.Plane_001` com 3 superfícies (terreno, lama, rio) → vira **Terrain do Roblox** (grama, lama, água).
+  Vegetação extra: 63 MultiMesh (grama/flores) → decoração de grama do Terrain + algumas touceiras.
+
+## Como entra no Roblox (sem Roblox Studio)
+1. Enviar cada GLB como asset "Model" pela Open Cloud (precisa da permissão **assets: read/write** na chave).
+2. O servidor carrega cada modelo uma vez (`InsertService:LoadAsset`) e clona nas 4.570 posições
+   (escala 1 m = 3,3 studs), com `StreamingEnabled` para celular.
+3. O chão vira Terrain gerado por código a partir das alturas da malha.
+
+## Ordem de desenvolvimento (a pedida)
+1. Mundo aberto e mapa — região 1 (capital medieval) com o mapa enviado; floresta ao redor.
+2. Personagem, movimentação e câmera (corrida, pulo duplo, planar, voo mágico desbloqueável).
+3. Grimórios (1 a 5 folhas, raridade, cena de escolha) e atributos mágicos.
+4. Combate e magias (ataque básico, combos, esquiva, bloqueio, contra-ataque, habilidades, suprema).
+5. NPCs, missões, inimigos e chefes.
+6. Esquadrões, hierarquia e progressão.
+7. Interface e inventário (equipamentos visíveis, raridades).
+8. Multiplayer (grupos, duelos, masmorras em equipe) e salvamento seguro (DataStore).
+9. Otimização para Android/iOS.
+
+## Pendências do dono do jogo
+- Link do jogo **MT_CITY** (ID do place) e a chave da API com **universe-places: write** nele.
+- Permissão **assets: read + write** na chave da API (para enviar os modelos 3D).
