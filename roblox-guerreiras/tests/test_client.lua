@@ -30,15 +30,27 @@ local R = game:GetService("ReplicatedStorage").Remotes
 R.Habilidade.FireServer = function(_, ...) FIRE(R.Habilidade.OnServerEvent, p, ...) end
 R.Transformar.FireServer = function(_, ...) FIRE(R.Transformar.OnServerEvent, p, ...) end
 R.EscolherForma.FireServer = function(_, ...) FIRE(R.EscolherForma.OnServerEvent, p, ...) end
-R.Melhorar.InvokeServer = function(_, ...) return R.Melhorar.OnServerInvoke(p, ...) end
+for _, n in ipairs({ "Melhorar", "ResgatarMissao", "ResgatarDiaria", "ResgatarPrincipal", "Evoluir", "ComprarBau", "Aura" }) do
+	R[n].InvokeServer = function(_, ...) return R[n].OnServerInvoke(p, ...) end
+end
+R.Configurar.FireServer = function(_, ...) FIRE(R.Configurar.OnServerEvent, p, ...) end
 dofile("../src/Client.lua")
 local gui = pg:FindFirstChild("HUDGuerreiras")
 check(gui ~= nil, "HUD created")
+local titleF = gui:FindFirstChild("TelaInicial")
+check(titleF ~= nil and titleF.Visible ~= false, "title screen shown first")
 for i = 1, 20 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
 local function find(name) for _, d in ipairs(gui:GetDescendants()) do if d.ClassName == "TextButton" and tostring(d.Text):find(name, 1, true) then return d end end end
 local function findAbility(nome) for _, d in ipairs(gui:GetDescendants()) do if d.ClassName == "TextLabel" and d.Text == nome then return d.Parent end end end
+-- title screen buttons, then JOGAR
+for _, d in ipairs(gui:GetDescendants()) do
+	if d.ClassName == "TextButton" and d:IsDescendantOf(titleF) and not tostring(d.Text):find("JOGAR", 1, true) then FIRE(d.MouseButton1Click) end
+end
+check(#WARNINGS == 0, "every title-screen button works")
+FIRE(find("JOGAR").MouseButton1Click)
+check(titleF.Visible == false, "JOGAR closes the title screen")
 -- all effects
-local efx = { "dano", "luz", "estrela", "sombra", "dash", "escudo", "bloqueado", "transformar", "ultimate", "escolha", "surgir", "morte", "alerta", "explosao", "garras", "orbe", "ataqueDemonio", "chefeSurge", "chefeMorre" }
+local efx = { "nivel", "evolucao", "recompensa", "dano", "luz", "estrela", "sombra", "dash", "escudo", "bloqueado", "transformar", "ultimate", "escolha", "surgir", "morte", "alerta", "explosao", "garras", "orbe", "ataqueDemonio", "chefeSurge", "chefeMorre" }
 local V = Vector3.new
 local data = { pos = V(0, 0, 0), dir = V(0, 0, -1), valor = 42, cor = Color3.fromRGB(255, 0, 0), cor2 = Color3.fromRGB(0, 0, 255), from = V(0, 3, 0), to = V(10, 3, 0), plr = p, dura = 1, raio = 10, tempo = 1, dur = 1, alvo = V(3, 0, 0), nome = "Forma de Luz" }
 for _, k in ipairs(efx) do FIRE(R.Efeito.OnClientEvent, k, data) end
@@ -68,12 +80,23 @@ check((p:GetAttribute("TransformadaAte") or 0) > MOCK_TIME, "transformed from th
 FIRE(findAbility("Ultimate").MouseButton1Click)
 check(T.data[p].ultUsada, "ultimate from the button")
 -- forms & upgrades
-FIRE(find("Formas").MouseButton1Click)
-FIRE(find("Melhorias").MouseButton1Click)
-T.data[p].estrelas = 500
+for _, n in ipairs({ "Guerreiras", "Missões", "Prêmios", "Loja", "Conquistas", "Ranking", "Config" }) do
+	local b = find(n)
+	check(b ~= nil, "menu button " .. n)
+	if b then FIRE(b.MouseButton1Click) end
+end
+T.data[p].moedas = 5000
+T.data[p].gemas = 100
 T.data[p].transfAte = 0
 FIRE(find("ESCOLHER").MouseButton1Click)
-check(true, "forms panel works")
+FIRE(find("ABRIR").MouseButton1Click)
+FIRE(find("RESGATAR DIA").MouseButton1Click)
+check(T.data[p].sequencia == 1, "daily prize from the panel")
+FIRE(find("💎 20").MouseButton1Click)
+check(T.data[p].auraEq == "gelo", "aura bought from the shop")
+FIRE(find("LIGADO").MouseButton1Click)
+check(p:GetAttribute("Cfg_musica") == false or p:GetAttribute("Cfg_sons") == false or p:GetAttribute("Cfg_tremor") == false, "a setting toggled")
+check(#WARNINGS == 0, "panels work")
 for i = 1, 10 do MOCK_TIME = MOCK_TIME + 0.3 FIRE(RS.RenderStepped, 0.1) end
 -- boss wave HUD
 T.startWave(5)

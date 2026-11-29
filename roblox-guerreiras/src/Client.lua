@@ -53,7 +53,16 @@ for k, v in pairs(SONS) do
 	s.Parent = SoundService
 	sfx[k] = s
 end
-local function tocar(k) local s = sfx[k] if s then pcall(function() s:Play() end) end end
+local function cfgGet(key)
+	local v = plr:GetAttribute("Cfg_" .. key)
+	if v == nil then return key ~= "qualidade" and true or "alta" end
+	return v
+end
+local function tocar(k)
+	if not cfgGet("sons") then return end
+	local s = sfx[k]
+	if s then pcall(function() s:Play() end) end
+end
 
 -- ---------------------------------------------------------------- GUI helpers
 local gui = Instance.new("ScreenGui")
@@ -214,33 +223,71 @@ local missionText = label(mission, "", UDim2.new(1, -16, 0, 38), UDim2.new(0, 8,
 missionText.TextXAlignment = Enum.TextXAlignment.Left
 
 -- combo (right)
-local comboBox = holder(Vector2.new(1, 0.5), UDim2.new(1, -20, 0.5, -70), UDim2.new(0, 200, 0, 90))
+local comboBox = holder(Vector2.new(0, 0.5), UDim2.new(0.24, 0, 0.42, 0), UDim2.new(0, 200, 0, 90))
 local comboText = label(comboBox, "", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 70, 90))
 comboText.TextStrokeTransparency = 0
 comboText.Rotation = -8
 
--- stars (under the team)
-local starBox = holder(Vector2.new(0, 1), UDim2.new(0, 10, 0.5, 0), UDim2.new(0, 160, 0, 40))
-local starFrame = frame(starBox, UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(24, 12, 42), 0.15)
-corner(starFrame, 12)
-stroke(starFrame, GOLD, 2)
-local starText = label(starFrame, "⭐ 0", UDim2.new(1, -16, 1, -8), UDim2.new(0, 8, 0, 4), GOLD)
+-- coins and gems (left, under the team)
+local moneyBox = holder(Vector2.new(0, 1), UDim2.new(0, 10, 0.5, 0), UDim2.new(0, 230, 0, 40))
+local moneyFrame = frame(moneyBox, UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(24, 12, 42), 0.15)
+corner(moneyFrame, 12)
+stroke(moneyFrame, GOLD, 2)
+local moneyText = label(moneyFrame, "🪙 0   💎 0", UDim2.new(1, -16, 1, -8), UDim2.new(0, 8, 0, 4), GOLD)
+moneyText.TextXAlignment = Enum.TextXAlignment.Left
+local function refreshMoney()
+	moneyText.Text = "🪙 " .. G.formatar(plr:GetAttribute("Moedas") or 0) .. "   <font color=\"#8fe8ff\">💎 " .. G.formatar(plr:GetAttribute("Gemas") or 0) .. "</font>"
+end
 
--- side buttons (left middle): forms, upgrades
-local sideBox = holder(Vector2.new(0, 0), UDim2.new(0, 10, 0.5, 8), UDim2.new(0, 70, 0, 150))
-local sideLayout = Instance.new("UIListLayout")
-sideLayout.Padding = UDim.new(0, 6)
-sideLayout.Parent = sideBox
-local function sideButton(emoji, text, col)
-	local b = button(sideBox, '<font size="26">' .. emoji .. '</font>\n<font size="12">' .. text .. "</font>", UDim2.new(0, 66, 0, 62), UDim2.new(), col)
+-- the menu: one ☰ button (top right, under the mission panel) that opens a grid in the middle
+local menuToggleBox = holder(Vector2.new(1, 0), UDim2.new(1, -10, 0, 128), UDim2.new(0, 60, 0, 56))
+local menuToggle = button(menuToggleBox, '<font size="24">☰</font>\n<font size="11">Menu</font>', UDim2.new(0, 60, 0, 56), UDim2.new(), rgb(120, 50, 200))
+menuToggle.TextScaled = false
+menuToggle.TextSize = 11
+stroke(menuToggle, rgb(255, 255, 255), 2)
+local menuBadge = frame(menuToggle, UDim2.new(0, 18, 0, 18), UDim2.new(1, -12, 0, -6), rgb(255, 50, 80), 0)
+corner(menuBadge, 9)
+label(menuBadge, "!", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255))
+menuBadge.Visible = false
+local menuBox = holder(Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 330, 0, 170))
+menuBox.ZIndex = 55
+menuBox.Visible = false
+local menuBg = frame(menuBox, UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(22, 12, 40), 0.05)
+corner(menuBg, 16)
+stroke(menuBg, PINK, 3)
+local menuGrid = Instance.new("UIGridLayout")
+menuGrid.CellSize = UDim2.new(0, 70, 0, 70)
+menuGrid.CellPadding = UDim2.new(0, 8, 0, 8)
+menuGrid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+menuGrid.VerticalAlignment = Enum.VerticalAlignment.Center
+menuGrid.SortOrder = Enum.SortOrder.LayoutOrder
+menuGrid.Parent = menuBg
+menuToggle.MouseButton1Click:Connect(function() menuBox.Visible = not menuBox.Visible end)
+local badges = {}
+local menuN = 0
+local function menuButton(key, emoji, text, col)
+	menuN = menuN + 1
+	local b = button(menuBg, '<font size="28">' .. emoji .. '</font>\n<font size="12">' .. text .. "</font>", UDim2.new(0, 70, 0, 70), UDim2.new(), col)
+	b.LayoutOrder = menuN
+	b.MouseButton1Click:Connect(function() menuBox.Visible = false end)
 	b.TextScaled = false
 	b.TextSize = 12
 	b.TextWrapped = true
 	stroke(b, rgb(255, 255, 255), 1.5)
+	local badge = frame(b, UDim2.new(0, 18, 0, 18), UDim2.new(1, -12, 0, -6), rgb(255, 50, 80), 0)
+	corner(badge, 9)
+	label(badge, "!", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255))
+	badge.Visible = false
+	badges[key] = badge
 	return b
 end
-local formBtn = sideButton("👑", "Formas", rgb(150, 60, 220))
-local upBtn = sideButton("💎", "Melhorias", rgb(230, 70, 150))
+local charBtn = menuButton("personagens", "👑", "Guerreiras", rgb(150, 60, 220))
+local missBtn = menuButton("missoes", "📜", "Missões", rgb(60, 120, 230))
+local dailyBtn = menuButton("diaria", "🎁", "Prêmios", rgb(230, 90, 60))
+local shopBtn = menuButton("loja", "🛒", "Loja", rgb(230, 70, 150))
+local conqBtn = menuButton("conquistas", "🏆", "Conquistas", rgb(200, 150, 40))
+local rankBtn = menuButton("ranking", "📊", "Ranking", rgb(60, 160, 120))
+local cfgBtn = menuButton("config", "⚙️", "Config", rgb(90, 90, 110))
 
 -- toasts
 local toastBox = holder(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 74), UDim2.new(0, 440, 0, 130))
@@ -329,94 +376,6 @@ AB.dash = abButton("dash", 6, 152, 80, rgb(70, 60, 110))
 AB.bloqueio = abButton("bloqueio", 98, 152, 80, rgb(70, 60, 110))
 AB.ultimate = abButton("ultimate", 194, 146, 96, rgb(160, 60, 255))
 
--- ---------------------------------------------------------------- modals: forms, upgrades
-local function modal(title, w, h)
-	local m = holder(Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, w, 0, h))
-	local f = frame(m, UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(22, 12, 40), 0.03)
-	corner(f, 18)
-	stroke(f, PINK, 3)
-	gradient(f, rgb(50, 20, 80), rgb(16, 10, 30))
-	local t = label(f, title, UDim2.new(1, -80, 0, 36), UDim2.new(0, 16, 0, 8), rgb(255, 255, 255))
-	t.TextXAlignment = Enum.TextXAlignment.Left
-	local x = button(f, "✖", UDim2.new(0, 40, 0, 40), UDim2.new(1, -50, 0, 8), rgb(220, 50, 80))
-	x.MouseButton1Click:Connect(function() m.Visible = false end)
-	m.Visible = false
-	return m, f
-end
-local formModal, formFrame = modal("👑 Formas das Guerreiras", 600, 300)
-local formCards = {}
-for i, id in ipairs(G.ORDEM_FORMAS) do
-	local f = G.FORMAS[id]
-	local c = frame(formFrame, UDim2.new(0, 180, 0, 230), UDim2.new(0, 15 + (i - 1) * 192, 0, 54), rgb(30, 18, 50), 0)
-	corner(c, 14)
-	local st = stroke(c, f.cor, 2)
-	gradient(c, f.cor:Lerp(rgb(20, 10, 30), 0.55), rgb(20, 10, 30))
-	label(c, f.icone, UDim2.new(1, 0, 0, 60), UDim2.new(0, 0, 0, 8), rgb(255, 255, 255))
-	label(c, f.nome, UDim2.new(1, -12, 0, 26), UDim2.new(0, 6, 0, 72), f.cor2)
-	label(c, f.desc .. "\nTransformada: brilho, aura e +60% de dano!", UDim2.new(1, -16, 0, 70), UDim2.new(0, 8, 0, 100), rgb(240, 230, 255), Enum.Font.GothamBold)
-	local b = button(c, "ESCOLHER", UDim2.new(1, -24, 0, 40), UDim2.new(0, 12, 1, -50), f.cor)
-	b.MouseButton1Click:Connect(function()
-		EscolherForma:FireServer(id)
-		formModal.Visible = false
-	end)
-	formCards[id] = { stroke = st, btn = b }
-end
-local function refreshForms()
-	local cur = plr:GetAttribute("Forma") or "luz"
-	for id, c in pairs(formCards) do
-		c.stroke.Thickness = id == cur and 5 or 2
-		c.btn.Text = id == cur and "✔ ATUAL" or "ESCOLHER"
-	end
-end
-local upModal, upFrame = modal("💎 Melhorias", 440, 250)
-local upRows = {}
-for i, id in ipairs({ "forca", "vida" }) do
-	local def = G.MELHORIAS[id]
-	local r = frame(upFrame, UDim2.new(1, -30, 0, 80), UDim2.new(0, 15, 0, 54 + (i - 1) * 92), rgb(30, 18, 50), 0)
-	corner(r, 12)
-	local info = label(r, "", UDim2.new(1, -190, 1, -12), UDim2.new(0, 10, 0, 6), rgb(255, 255, 255), Enum.Font.GothamBold)
-	info.TextXAlignment = Enum.TextXAlignment.Left
-	local b = button(r, "", UDim2.new(0, 160, 0, 52), UDim2.new(1, -170, 0, 14), rgb(240, 160, 30))
-	b.MouseButton1Click:Connect(function()
-		local ok, why = Melhorar:InvokeServer(id)
-		if not ok and why == "estrelas" then toast("⭐ Faltam estrelas! Derrote demônios.", rgb(255, 140, 120)) end
-	end)
-	upRows[id] = { info = info, btn = b, def = def }
-end
-local function refreshUps()
-	local stars = plr:GetAttribute("Estrelas") or 0
-	for id, r in pairs(upRows) do
-		local lvl = plr:GetAttribute(id == "forca" and "Forca" or "Vida") or 0
-		r.info.Text = r.def.icone .. " " .. r.def.nome .. " (nível " .. lvl .. ")\n<font size=\"14\">" .. r.def.desc .. "</font>"
-		if lvl >= r.def.max then
-			r.btn.Text = "MÁXIMO"
-			r.btn.BackgroundColor3 = rgb(90, 80, 100)
-		else
-			local cost = G.custoMelhoria(lvl)
-			r.btn.Text = "⭐ " .. G.formatar(cost)
-			r.btn.BackgroundColor3 = stars >= cost and rgb(240, 160, 30) or rgb(90, 80, 100)
-		end
-	end
-end
-formBtn.MouseButton1Click:Connect(function()
-	upModal.Visible = false
-	formModal.Visible = not formModal.Visible
-	refreshForms()
-end)
-upBtn.MouseButton1Click:Connect(function()
-	formModal.Visible = false
-	upModal.Visible = not upModal.Visible
-	refreshUps()
-end)
-for _, a in ipairs({ "Estrelas", "Forca", "Vida" }) do
-	plr:GetAttributeChangedSignal(a):Connect(function()
-		starText.Text = "⭐ " .. G.formatar(plr:GetAttribute("Estrelas") or 0)
-		if upModal.Visible then refreshUps() end
-	end)
-end
-plr:GetAttributeChangedSignal("Forma"):Connect(function() if formModal.Visible then refreshForms() end end)
-rescale()
-if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale) end
 
 -- ---------------------------------------------------------------- effects
 local Debris = game:GetService("Debris")
@@ -460,7 +419,7 @@ local function burst(pos, col, n, speed, size, life, tex)
 	pe.Drag = 3
 	pe.Rate = 0
 	pe.Parent = att
-	pe:Emit(n or 30)
+	pe:Emit(math.floor((n or 30) * (cfgGet("qualidade") == "baixa" and 0.4 or 1)))
 	return p
 end
 local function flatRing(pos, dia, col, life, grow, th)
@@ -470,7 +429,7 @@ local function flatRing(pos, dia, col, life, grow, th)
 end
 local function shake(power, time)
 	local cam = workspace.CurrentCamera
-	if not cam then return end
+	if not cam or not cfgGet("tremor") then return end
 	local t0 = os.clock()
 	local con
 	con = RunService.RenderStepped:Connect(function()
@@ -543,6 +502,7 @@ end
 local function swirl(getCentre, cols, duration, opts)
 	opts = opts or {}
 	local n = opts.n or 3
+	if cfgGet("qualidade") == "baixa" then n = math.max(1, math.floor(n / 2)) end
 	local parts = {}
 	for k = 1, n do parts[k] = ribbon(cols[(k - 1) % #cols + 1], cols[k % #cols + 1], opts.life or 0.45, opts.width or 0.8) end
 	local t0 = os.clock()
@@ -918,6 +878,39 @@ FX.chefeMorre = function(d)
 		bigTitle("🏆 VITÓRIA! 🏆", GOLD)
 	end)
 end
+FX.nivel = function(d)
+	local c = hrpPos(d.plr) or d.pos
+	if not c then return end
+	flatRing(c - V(0, 2.5, 0), 5, GOLD, 0.8, 4)
+	burst(c, GOLD, 40, 20, 0.7, 1)
+	swirl(function() return hrpPos(d.plr) end, { GOLD, rgb(255, 255, 255) }, 1.2, { n = 3, r = 2.4, speed = 10, rise = 1.2, height = 7, life = 0.4 })
+	if d.plr == plr then
+		bigTitle("⬆️ NÍVEL " .. tostring(d.nivel) .. "!", GOLD)
+		tocar("estrela")
+	end
+end
+FX.evolucao = function(d)
+	local c = hrpPos(d.plr) or d.pos
+	if not c then return end
+	magicCircle(c - V(0, 2.6, 0), 22, d.cor2 or GOLD, 2.5)
+	swirl(function() return hrpPos(d.plr) end, { d.cor or PINK, d.cor2 or GOLD, rgb(255, 255, 255) }, 2.5, { n = 6, r = 4, speed = 8, rise = 0.8, height = 12, life = 0.6, width = 1.2 })
+	local pillar = fxPart({ Shape = Enum.PartType.Cylinder, Size = V(120, 10, 10), CFrame = CFrame.new(c + V(0, 58, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = d.cor2 or GOLD, Transparency = 0.2 }, 2.6)
+	task.delay(1.8, function() tween(pillar, 0.7, { Transparency = 1, Size = V(120, 0.5, 0.5) }) end)
+	task.delay(2.2, function() burst(hrpPos(d.plr) or c, d.cor or PINK, 90, 40, 1.1, 1.4) end)
+	if d.plr == plr then
+		task.delay(2.2, function()
+			screenFlash(d.cor or PINK, 1)
+			bigTitle("🌟 EVOLUÇÃO: " .. string.upper(tostring(d.estagio)) .. "! 🌟", d.cor2 or GOLD)
+			shake(0.8, 0.6)
+		end)
+	end
+end
+FX.recompensa = function(d)
+	if d.plr ~= plr then return end
+	local c = hrpPos(plr)
+	if c then burst(c + V(0, 2, 0), GOLD, 30, 16, 0.6, 1) end
+	tocar("estrela")
+end
 Efeito.OnClientEvent:Connect(function(kind, d)
 	local f = FX[kind]
 	if f and type(d) == "table" then
@@ -925,6 +918,802 @@ Efeito.OnClientEvent:Connect(function(kind, d)
 		if not ok then warn("efeito " .. tostring(kind) .. ": " .. tostring(err)) end
 	end
 end)
+
+-- ---------------------------------------------------------------- panels: warriors, missions, prizes, shop, achievements, ranking, event, settings
+-- (inside a function: Luau allows at most 200 locals per function)
+local function buildPanels()
+	local ResgatarMissao = Remotes:WaitForChild("ResgatarMissao")
+	local ResgatarDiaria = Remotes:WaitForChild("ResgatarDiaria")
+	local ResgatarPrincipal = Remotes:WaitForChild("ResgatarPrincipal")
+	local Evoluir = Remotes:WaitForChild("Evoluir")
+	local Configurar = Remotes:WaitForChild("Configurar")
+	local ComprarBau = Remotes:WaitForChild("ComprarBau")
+	local AuraRemote = Remotes:WaitForChild("Aura")
+	local panels = {}
+	local function modal(title, w, h)
+		local m = holder(Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, w, 0, h))
+		m.ZIndex = 60
+		local f = frame(m, UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(22, 12, 40), 0.03)
+		corner(f, 18)
+		stroke(f, PINK, 3)
+		gradient(f, rgb(50, 20, 80), rgb(16, 10, 30))
+		local t = label(f, title, UDim2.new(1, -80, 0, 36), UDim2.new(0, 16, 0, 8), rgb(255, 255, 255))
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		local x = button(f, "✖", UDim2.new(0, 40, 0, 40), UDim2.new(1, -50, 0, 8), rgb(220, 50, 80))
+		x.MouseButton1Click:Connect(function() m.Visible = false end)
+		m.Visible = false
+		table.insert(panels, m)
+		return m, f, t
+	end
+	local function openOnly(m, refresh)
+		menuBox.Visible = false
+		local was = m.Visible
+		for _, p in ipairs(panels) do p.Visible = false end
+		m.Visible = not was
+		if m.Visible and refresh then refresh() end
+	end
+	local function bar(parent, size, pos, col)
+		local back = frame(parent, size, pos, rgb(10, 6, 20), 0)
+		corner(back, 8)
+		local fill = frame(back, UDim2.new(0, 0, 1, 0), UDim2.new(), col, 0)
+		corner(fill, 8)
+		local txt = label(back, "", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255), Enum.Font.GothamBold)
+		return fill, txt
+	end
+	local function cfg(key)
+		local v = plr:GetAttribute("Cfg_" .. key)
+		if v == nil then return key ~= "qualidade" and true or "alta" end
+		return v
+	end
+	local function curLevel()
+		local f = plr:GetAttribute("Forma") or "luz"
+		return plr:GetAttribute("Nivel_" .. f) or 1, plr:GetAttribute("XP_" .. f) or 0
+	end
+
+	-- the warriors: choose, level, evolution
+	local charModal, charFrame = modal("👑 Selecionar Guerreira • Evolução", 640, 330)
+	local charCards = {}
+	for i, id in ipairs(G.ORDEM_FORMAS) do
+		local f = G.FORMAS[id]
+		local c = frame(charFrame, UDim2.new(0, 196, 0, 264), UDim2.new(0, 14 + (i - 1) * 208, 0, 54), rgb(30, 18, 50), 0)
+		corner(c, 14)
+		local st = stroke(c, f.cor, 2)
+		gradient(c, f.cor:Lerp(rgb(20, 10, 30), 0.55), rgb(20, 10, 30))
+		label(c, f.icone, UDim2.new(1, 0, 0, 46), UDim2.new(0, 0, 0, 6), rgb(255, 255, 255))
+		label(c, G.GUERREIRAS[id].nome, UDim2.new(1, -12, 0, 22), UDim2.new(0, 6, 0, 52), f.cor2)
+		local stage = label(c, "", UDim2.new(1, -12, 0, 18), UDim2.new(0, 6, 0, 76), rgb(255, 230, 150), Enum.Font.GothamBold)
+		local xpFill, xpTxt = bar(c, UDim2.new(1, -20, 0, 16), UDim2.new(0, 10, 0, 98), f.cor)
+		local info = label(c, "", UDim2.new(1, -16, 0, 50), UDim2.new(0, 8, 0, 118), rgb(240, 230, 255), Enum.Font.GothamBold)
+		local pick = button(c, "ESCOLHER", UDim2.new(1, -20, 0, 34), UDim2.new(0, 10, 1, -82), f.cor)
+		local evo = button(c, "", UDim2.new(1, -20, 0, 34), UDim2.new(0, 10, 1, -42), rgb(240, 160, 30))
+		pick.MouseButton1Click:Connect(function() EscolherForma:FireServer(id) end)
+		evo.MouseButton1Click:Connect(function()
+			local ok, why = Evoluir:InvokeServer(id)
+			if not ok then
+				local msg = ({ nivel = "⬆️ Suba mais de nível com esta guerreira!", moedas = "🪙 Faltam moedas!", gemas = "💎 Faltam gemas! Faça missões.", max = "👑 Já está no máximo!" })[why]
+				if msg then toast(msg, rgb(255, 160, 120)) end
+			end
+		end)
+		charCards[id] = { stroke = st, stage = stage, xpFill = xpFill, xpTxt = xpTxt, info = info, pick = pick, evo = evo }
+	end
+	local function refreshChars()
+		local cur = plr:GetAttribute("Forma") or "luz"
+		local moedas, gemas = plr:GetAttribute("Moedas") or 0, plr:GetAttribute("Gemas") or 0
+		for id, c in pairs(charCards) do
+			local nivel = plr:GetAttribute("Nivel_" .. id) or 1
+			local xp = plr:GetAttribute("XP_" .. id) or 0
+			local est = plr:GetAttribute("Estagio_" .. id) or 0
+			local e = G.ESTAGIOS[est + 1]
+			c.stroke.Thickness = id == cur and 5 or 2
+			c.pick.Text = id == cur and "✔ ATUAL" or "ESCOLHER"
+			c.stage.Text = e.icone .. " " .. e.nome .. "  •  Nível " .. nivel
+			local need = G.xpParaNivel(nivel)
+			c.xpFill.Size = UDim2.new(nivel >= G.NIVEL_MAX and 1 or math.clamp(xp / need, 0, 1), 0, 1, 0)
+			c.xpTxt.Text = nivel >= G.NIVEL_MAX and "NÍVEL MÁXIMO" or ("XP " .. xp .. " / " .. need)
+			c.info.Text = G.FORMAS[id].desc .. "\nEvolução: +" .. math.floor((G.multEvolucao(est) - 1) * 100 + 0.5) .. "% de dano" .. (est >= 2 and " • asas de luz" or "")
+			local nxt = G.ESTAGIOS[est + 2]
+			if not nxt then
+				c.evo.Text = "👑 LENDÁRIA"
+				c.evo.BackgroundColor3 = rgb(90, 80, 100)
+			elseif nivel < nxt.nivel then
+				c.evo.Text = "Evoluir no nível " .. nxt.nivel
+				c.evo.BackgroundColor3 = rgb(90, 80, 100)
+			else
+				c.evo.Text = "🌟 EVOLUIR 🪙" .. G.formatar(nxt.moedas) .. (nxt.gemas > 0 and (" 💎" .. nxt.gemas) or "")
+				c.evo.BackgroundColor3 = (moedas >= nxt.moedas and gemas >= nxt.gemas) and rgb(240, 160, 30) or rgb(120, 90, 60)
+			end
+		end
+	end
+
+	-- missions: the main mission + 3 missions
+	local missModal, missFrame = modal("📜 Missões", 560, 390)
+	local princ = frame(missFrame, UDim2.new(1, -28, 0, 96), UDim2.new(0, 14, 0, 52), rgb(60, 14, 50), 0)
+	corner(princ, 12)
+	stroke(princ, GOLD, 2)
+	local princTitle = label(princ, "", UDim2.new(1, -180, 0, 24), UDim2.new(0, 10, 0, 6), GOLD)
+	princTitle.TextXAlignment = Enum.TextXAlignment.Left
+	local princReward = label(princ, "", UDim2.new(1, -180, 0, 22), UDim2.new(0, 10, 0, 34), rgb(255, 255, 255), Enum.Font.GothamBold)
+	princReward.TextXAlignment = Enum.TextXAlignment.Left
+	local princFill, princTxt = bar(princ, UDim2.new(1, -190, 0, 18), UDim2.new(0, 10, 0, 64), rgb(255, 90, 120))
+	local princBtn = button(princ, "", UDim2.new(0, 150, 0, 60), UDim2.new(1, -160, 0, 18), rgb(60, 180, 100))
+	princBtn.MouseButton1Click:Connect(function() ResgatarPrincipal:InvokeServer() end)
+	local missRows = {}
+	for i = 1, 3 do
+		local r = frame(missFrame, UDim2.new(1, -28, 0, 66), UDim2.new(0, 14, 0, 156 + (i - 1) * 74), rgb(30, 18, 50), 0)
+		corner(r, 12)
+		local txt = label(r, "", UDim2.new(1, -170, 0, 26), UDim2.new(0, 10, 0, 5), rgb(255, 255, 255), Enum.Font.GothamBold)
+		txt.TextXAlignment = Enum.TextXAlignment.Left
+		local fill, ptxt = bar(r, UDim2.new(1, -180, 0, 18), UDim2.new(0, 10, 0, 38), rgb(90, 200, 255))
+		local b = button(r, "", UDim2.new(0, 150, 0, 48), UDim2.new(1, -160, 0, 9), rgb(60, 180, 100))
+		b.MouseButton1Click:Connect(function() ResgatarMissao:InvokeServer(i) end)
+		missRows[i] = { txt = txt, fill = fill, ptxt = ptxt, btn = b }
+	end
+	local function missionInfo(i)
+		local raw = plr:GetAttribute("Missao" .. i)
+		if type(raw) ~= "string" then return nil end
+		local tipo, meta, prog = string.match(raw, "^([^|]+)|([^|]+)|([^|]+)$")
+		meta, prog = tonumber(meta), tonumber(prog)
+		if not tipo or not G.MISSAO[tipo] or not meta then return nil end
+		return tipo, meta, prog
+	end
+	local function principalInfo()
+		local k = plr:GetAttribute("Principal") or 1
+		return G.PRINCIPAL[k], plr:GetAttribute("StatVitorias") or 0
+	end
+	local function refreshMissions()
+		local ready = false
+		local m, vit = principalInfo()
+		if m then
+			princTitle.Text = "👑 MISSÃO PRINCIPAL: Derrote o Demônio Supremo" .. (m.meta > 1 and (" " .. m.meta .. "x") or "")
+			princReward.Text = "🪙 " .. G.formatar(m.moedas) .. "   💎 " .. m.gemas .. "   ⭐ " .. G.formatar(m.xp) .. " XP"
+			princFill.Size = UDim2.new(math.clamp(vit / m.meta, 0, 1), 0, 1, 0)
+			princTxt.Text = math.min(vit, m.meta) .. " / " .. m.meta
+			if vit >= m.meta then
+				princBtn.Text = "🎉 RESGATAR"
+				princBtn.BackgroundColor3 = rgb(60, 180, 100)
+				ready = true
+			else
+				princBtn.Text = "Em andamento"
+				princBtn.BackgroundColor3 = rgb(70, 60, 100)
+			end
+		else
+			princTitle.Text = "👑 Todas as missões principais completas!"
+			princReward.Text = ""
+			princBtn.Text = "✔"
+		end
+		for i, r in ipairs(missRows) do
+			local tipo, meta, prog = missionInfo(i)
+			if tipo then
+				local moedas, gemas = G.recompensaMissao(tipo, meta)
+				r.txt.Text = string.format(G.MISSAO[tipo].texto, meta)
+				r.fill.Size = UDim2.new(math.clamp(prog / meta, 0, 1), 0, 1, 0)
+				r.ptxt.Text = G.formatar(prog) .. " / " .. G.formatar(meta)
+				if prog >= meta then
+					r.btn.Text = "🎉 RESGATAR"
+					r.btn.BackgroundColor3 = rgb(60, 180, 100)
+					ready = true
+				else
+					r.btn.Text = "🪙" .. G.formatar(moedas) .. "  💎" .. gemas
+					r.btn.BackgroundColor3 = rgb(70, 60, 100)
+				end
+			else
+				r.txt.Text = "..."
+				r.btn.Text = ""
+			end
+		end
+		badges.missoes.Visible = ready
+		menuBadge.Visible = badges.missoes.Visible or badges.diaria.Visible
+		return ready
+	end
+
+	-- daily prizes
+	local dailyModal, dailyFrame = modal("🎁 Prêmios Diários", 560, 260)
+	local dayTiles = {}
+	for k, r in ipairs(G.DIARIAS) do
+		local t = frame(dailyFrame, UDim2.new(0, 70, 0, 110), UDim2.new(0, 14 + (k - 1) * 77, 0, 54), rgb(30, 18, 50), 0)
+		corner(t, 10)
+		local st = stroke(t, rgb(120, 100, 160), 2)
+		label(t, "Dia " .. k, UDim2.new(1, -8, 0, 20), UDim2.new(0, 4, 0, 4), rgb(255, 255, 255))
+		label(t, k == 7 and "👑" or "🪙", UDim2.new(1, 0, 0, 32), UDim2.new(0, 0, 0, 26), rgb(255, 255, 255))
+		label(t, G.formatar(r.moedas) .. (r.gemas > 0 and ("\n💎" .. r.gemas) or ""), UDim2.new(1, -8, 0, 40), UDim2.new(0, 4, 0, 62), GOLD, Enum.Font.GothamBold)
+		dayTiles[k] = { frame = t, stroke = st }
+	end
+	local dailyClaim = button(dailyFrame, "", UDim2.new(0, 240, 0, 50), UDim2.new(0.5, -120, 1, -64), rgb(230, 90, 60))
+	dailyClaim.MouseButton1Click:Connect(function() ResgatarDiaria:InvokeServer() end)
+	local function refreshDaily()
+		local pronta = plr:GetAttribute("DiariaPronta") or 0
+		local dia = plr:GetAttribute("DiariaDia") or 0
+		for k, t in ipairs(dayTiles) do
+			local done = (pronta > 0 and k < pronta) or (pronta == 0 and k <= dia)
+			t.frame.BackgroundColor3 = done and rgb(40, 90, 60) or rgb(30, 18, 50)
+			t.stroke.Color = (k == pronta) and GOLD or rgb(120, 100, 160)
+			t.stroke.Thickness = (k == pronta) and 4 or 2
+		end
+		if pronta > 0 then
+			dailyClaim.Text = "🎁 RESGATAR DIA " .. pronta
+			dailyClaim.BackgroundColor3 = rgb(230, 90, 60)
+		else
+			dailyClaim.Text = "Volte amanhã! ⏰"
+			dailyClaim.BackgroundColor3 = rgb(90, 80, 100)
+		end
+		badges.diaria.Visible = pronta > 0
+		menuBadge.Visible = badges.missoes.Visible or badges.diaria.Visible
+		return pronta > 0
+	end
+
+	-- the shop: star chest, auras, upgrades
+	local shopModal, shopFrame = modal("🛒 Loja Estelar", 620, 360)
+	local chest = frame(shopFrame, UDim2.new(0, 280, 0, 120), UDim2.new(0, 14, 0, 52), rgb(50, 20, 70), 0)
+	corner(chest, 12)
+	stroke(chest, GOLD, 2)
+	label(chest, "🎁 Baú Estelar", UDim2.new(1, -16, 0, 26), UDim2.new(0, 8, 0, 6), GOLD)
+	label(chest, "Moedas, XP ou gemas!", UDim2.new(1, -16, 0, 20), UDim2.new(0, 8, 0, 34), rgb(240, 230, 255), Enum.Font.GothamBold)
+	local chestBtn = button(chest, "ABRIR 🪙" .. G.BAU.preco, UDim2.new(1, -20, 0, 46), UDim2.new(0, 10, 1, -54), rgb(240, 160, 30))
+	chestBtn.MouseButton1Click:Connect(function()
+		local ok, premio = ComprarBau:InvokeServer()
+		if ok then
+			toast("🎁 Você ganhou: " .. tostring(premio), GOLD)
+		elseif premio == "moedas" then
+			toast("🪙 Faltam moedas!", rgb(255, 140, 120))
+		end
+	end)
+	local upRows = {}
+	for i, id in ipairs({ "forca", "vida" }) do
+		local def = G.MELHORIAS[id]
+		local r = frame(shopFrame, UDim2.new(0, 280, 0, 74), UDim2.new(0, 14, 0, 180 + (i - 1) * 82), rgb(30, 18, 50), 0)
+		corner(r, 12)
+		local info = label(r, "", UDim2.new(1, -130, 1, -12), UDim2.new(0, 10, 0, 6), rgb(255, 255, 255), Enum.Font.GothamBold)
+		info.TextXAlignment = Enum.TextXAlignment.Left
+		local b = button(r, "", UDim2.new(0, 110, 0, 50), UDim2.new(1, -118, 0, 12), rgb(240, 160, 30))
+		b.MouseButton1Click:Connect(function()
+			local ok, why = Melhorar:InvokeServer(id)
+			if not ok and why == "moedas" then toast("🪙 Faltam moedas! Derrote demônios.", rgb(255, 140, 120)) end
+		end)
+		upRows[id] = { info = info, btn = b, def = def }
+	end
+	local auraRows = {}
+	for i, a in ipairs(G.AURAS) do
+		local r = frame(shopFrame, UDim2.new(0, 300, 0, 64), UDim2.new(0, 306, 0, 52 + (i - 1) * 72), rgb(30, 18, 50), 0)
+		corner(r, 12)
+		local sw = frame(r, UDim2.new(0, 44, 0, 44), UDim2.new(0, 10, 0, 10), a.cor or PINK, 0)
+		corner(sw, 22)
+		if a.cor2 then gradient(sw, a.cor, a.cor2, 45) end
+		local t = label(r, a.nome, UDim2.new(1, -190, 1, -16), UDim2.new(0, 62, 0, 8), rgb(255, 255, 255), Enum.Font.GothamBold)
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		local b = button(r, "", UDim2.new(0, 116, 0, 44), UDim2.new(1, -124, 0, 10), rgb(80, 160, 230))
+		b.MouseButton1Click:Connect(function()
+			local ok, why = AuraRemote:InvokeServer(a.id)
+			if not ok and why == "gemas" then toast("💎 Faltam gemas! Faça missões e pegue os prêmios.", rgb(255, 140, 120)) end
+		end)
+		auraRows[a.id] = { btn = b, def = a }
+	end
+	local function refreshShop()
+		local coins, gems = plr:GetAttribute("Moedas") or 0, plr:GetAttribute("Gemas") or 0
+		chestBtn.BackgroundColor3 = coins >= G.BAU.preco and rgb(240, 160, 30) or rgb(90, 80, 100)
+		for id, r in pairs(upRows) do
+			local lvl = plr:GetAttribute(id == "forca" and "Forca" or "Vida") or 0
+			r.info.Text = r.def.icone .. " " .. r.def.nome .. " Nv " .. lvl .. "\n<font size=\"13\">" .. r.def.desc .. "</font>"
+			if lvl >= r.def.max then
+				r.btn.Text = "MÁXIMO"
+				r.btn.BackgroundColor3 = rgb(90, 80, 100)
+			else
+				local cost = G.custoMelhoria(lvl)
+				r.btn.Text = "🪙 " .. G.formatar(cost)
+				r.btn.BackgroundColor3 = coins >= cost and rgb(240, 160, 30) or rgb(90, 80, 100)
+			end
+		end
+		local own = {}
+		for id in string.gmatch(plr:GetAttribute("Auras") or "", "[^,]+") do own[id] = true end
+		local eq = plr:GetAttribute("AuraEq") or ""
+		for id, r in pairs(auraRows) do
+			if id == eq then
+				r.btn.Text = "✔ USANDO"
+				r.btn.BackgroundColor3 = rgb(60, 180, 100)
+			elseif id == "" or own[id] then
+				r.btn.Text = "USAR"
+				r.btn.BackgroundColor3 = rgb(80, 160, 230)
+			else
+				r.btn.Text = "💎 " .. r.def.preco
+				r.btn.BackgroundColor3 = gems >= r.def.preco and rgb(80, 160, 230) or rgb(90, 80, 100)
+			end
+		end
+	end
+
+	-- achievements and stats
+	local conqModal, conqFrame, conqTitle = modal("🏆 Conquistas", 560, 360)
+	local statText = label(conqFrame, "", UDim2.new(0, 220, 1, -70), UDim2.new(0, 16, 0, 56), rgb(255, 255, 255), Enum.Font.GothamBold)
+	statText.TextXAlignment = Enum.TextXAlignment.Left
+	statText.TextYAlignment = Enum.TextYAlignment.Top
+	local conqScroll = Instance.new("ScrollingFrame")
+	conqScroll.Size = UDim2.new(1, -260, 1, -66)
+	conqScroll.Position = UDim2.new(0, 246, 0, 54)
+	conqScroll.BackgroundTransparency = 1
+	conqScroll.BorderSizePixel = 0
+	conqScroll.ScrollBarThickness = 6
+	conqScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	conqScroll.CanvasSize = UDim2.new()
+	conqScroll.Parent = conqFrame
+	local conqList = Instance.new("UIListLayout")
+	conqList.Padding = UDim.new(0, 4)
+	conqList.Parent = conqScroll
+	local conqRows = {}
+	for i, c in ipairs(G.CONQUISTAS) do
+		local r = frame(conqScroll, UDim2.new(1, -10, 0, 30), UDim2.new(), rgb(30, 18, 50), 0)
+		r.LayoutOrder = i
+		corner(r, 8)
+		local t = label(r, "", UDim2.new(1, -12, 1, -6), UDim2.new(0, 6, 0, 3), rgb(255, 255, 255), Enum.Font.GothamBold)
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		conqRows[i] = { frame = r, txt = t }
+	end
+	local function conquistas()
+		local n = 0
+		for _, c in ipairs(G.CONQUISTAS) do
+			if (plr:GetAttribute(c.stat) or 0) >= c.meta then n = n + 1 end
+		end
+		return n, #G.CONQUISTAS
+	end
+	local function refreshConq()
+		statText.Text = "👿 Demônios: " .. G.formatar(plr:GetAttribute("StatAbates") or 0)
+			.. "\n🏆 Vitórias: " .. G.formatar(plr:GetAttribute("StatVitorias") or 0)
+			.. "\n💥 Dano total: " .. G.formatar(plr:GetAttribute("StatDano") or 0)
+			.. "\n🔥 Maior combo: " .. G.formatar(plr:GetAttribute("StatCombo") or 0)
+			.. "\n✨ Transformações: " .. G.formatar(plr:GetAttribute("StatTransf") or 0)
+		for i, c in ipairs(G.CONQUISTAS) do
+			local v = plr:GetAttribute(c.stat) or 0
+			local done = v >= c.meta
+			conqRows[i].txt.Text = (done and "✅ " or "🔒 ") .. c.nome .. "  <font color=\"#c8b4ff\">(" .. G.formatar(math.min(v, c.meta)) .. "/" .. G.formatar(c.meta) .. ")</font>"
+			conqRows[i].frame.BackgroundColor3 = done and rgb(40, 90, 60) or rgb(30, 18, 50)
+		end
+		local n, total = conquistas()
+		conqTitle.Text = "🏆 Conquistas  " .. n .. "/" .. total
+	end
+
+	-- ranking
+	local rankModal, rankFrame = modal("📊 Ranking", 520, 360)
+	local rankGlobal = label(rankFrame, "", UDim2.new(0.5, -20, 1, -70), UDim2.new(0, 16, 0, 56), rgb(255, 255, 255), Enum.Font.GothamBold)
+	rankGlobal.TextXAlignment = Enum.TextXAlignment.Left
+	rankGlobal.TextYAlignment = Enum.TextYAlignment.Top
+	local rankServer = label(rankFrame, "", UDim2.new(0.5, -20, 1, -70), UDim2.new(0.5, 4, 0, 56), rgb(255, 255, 255), Enum.Font.GothamBold)
+	rankServer.TextXAlignment = Enum.TextXAlignment.Left
+	rankServer.TextYAlignment = Enum.TextYAlignment.Top
+	local function refreshRank()
+		local rv = ReplicatedStorage:FindFirstChild("Ranking") and ReplicatedStorage.Ranking:FindFirstChild("Global")
+		local lines = { "<font color=\"#ffd84f\">🌍 MUNDIAL (vitórias)</font>" }
+		local raw = rv and rv.Value or ""
+		local k = 0
+		for entry in string.gmatch(raw, "[^;]+") do
+			local n, v = string.match(entry, "^(.*)|(%d+)$")
+			k = k + 1
+			lines[#lines + 1] = k .. ". " .. tostring(n) .. " — " .. tostring(v)
+		end
+		if k == 0 then lines[#lines + 1] = "(carregando...)" end
+		rankGlobal.Text = table.concat(lines, "\n")
+		local ps = Players:GetPlayers()
+		table.sort(ps, function(a, b) return (a:GetAttribute("StatAbates") or 0) > (b:GetAttribute("StatAbates") or 0) end)
+		local sl = { "<font color=\"#8fe8ff\">🏠 ESTE SERVIDOR (demônios)</font>" }
+		for i, p in ipairs(ps) do
+			if i <= 10 then sl[#sl + 1] = i .. ". " .. p.DisplayName .. " — " .. G.formatar(p:GetAttribute("StatAbates") or 0) end
+		end
+		rankServer.Text = table.concat(sl, "\n")
+	end
+
+	-- the weekend event
+	local eventModal, eventFrame = modal("🔥 Evento Especial", 440, 230)
+	local eventText = label(eventFrame, "", UDim2.new(1, -40, 1, -70), UDim2.new(0, 20, 0, 56), rgb(255, 255, 255), Enum.Font.GothamBold)
+	local function eventLine()
+		local t = os.time()
+		local left = G.eventoTroca(t)
+		local d, h = math.floor(left / 86400), math.floor(left % 86400 / 3600)
+		if G.eventoAtivo(t) then return "🔥 ATIVO! Termina em: " .. d .. "d " .. h .. "h", true end
+		return "⏳ Começa em: " .. d .. "d " .. h .. "h", false
+	end
+	local function refreshEvent()
+		local line = eventLine()
+		eventText.Text = "<font color=\"#ff6a9a\">" .. string.upper(G.EVENTO.nome) .. "</font>\n" .. G.EVENTO.desc .. "\n\n" .. line
+	end
+
+	-- settings
+	local cfgModal, cfgFrame = modal("⚙️ Configurações", 420, 300)
+	local CFGS = {
+		{ key = "musica", nome = "🎵 Música" },
+		{ key = "sons", nome = "🔊 Efeitos sonoros" },
+		{ key = "tremor", nome = "📳 Tremor da tela" },
+		{ key = "qualidade", nome = "✨ Qualidade dos efeitos" },
+	}
+	local cfgButtons = {}
+	for i, c in ipairs(CFGS) do
+		local r = frame(cfgFrame, UDim2.new(1, -28, 0, 50), UDim2.new(0, 14, 0, 52 + (i - 1) * 58), rgb(30, 18, 50), 0)
+		corner(r, 10)
+		local t = label(r, c.nome, UDim2.new(1, -150, 1, -12), UDim2.new(0, 10, 0, 6), rgb(255, 255, 255), Enum.Font.GothamBold)
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		local b = button(r, "", UDim2.new(0, 120, 0, 38), UDim2.new(1, -130, 0, 6), rgb(60, 180, 100))
+		b.MouseButton1Click:Connect(function()
+			local v = cfg(c.key)
+			if c.key == "qualidade" then
+				Configurar:FireServer(c.key, v == "alta" and "baixa" or "alta")
+			else
+				Configurar:FireServer(c.key, v == false)
+			end
+		end)
+		cfgButtons[c.key] = b
+	end
+	local function refreshCfg()
+		for key, b in pairs(cfgButtons) do
+			local v = cfg(key)
+			if key == "qualidade" then
+				b.Text = v == "alta" and "ALTA" or "BAIXA"
+				b.BackgroundColor3 = v == "alta" and rgb(60, 180, 100) or rgb(200, 140, 40)
+			else
+				b.Text = v and "LIGADO" or "DESLIGADO"
+				b.BackgroundColor3 = v and rgb(60, 180, 100) or rgb(160, 60, 70)
+			end
+		end
+		music.Volume = cfg("musica") and 0.3 or 0
+	end
+
+	charBtn.MouseButton1Click:Connect(function() openOnly(charModal, refreshChars) end)
+	missBtn.MouseButton1Click:Connect(function() openOnly(missModal, refreshMissions) end)
+	dailyBtn.MouseButton1Click:Connect(function() openOnly(dailyModal, refreshDaily) end)
+	shopBtn.MouseButton1Click:Connect(function() openOnly(shopModal, refreshShop) end)
+	conqBtn.MouseButton1Click:Connect(function() openOnly(conqModal, refreshConq) end)
+	rankBtn.MouseButton1Click:Connect(function() openOnly(rankModal, refreshRank) end)
+	cfgBtn.MouseButton1Click:Connect(function() openOnly(cfgModal, refreshCfg) end)
+
+	-- ---------------------------------------------------------------- title screen (the official start screen)
+	local hudHolders = {}
+	for _, h in ipairs(gui:GetChildren()) do
+		if h:IsA("Frame") and not table.find(panels, h) and h ~= toastBox and h ~= talkBox and h ~= menuBox then table.insert(hudHolders, h) end
+	end
+	local title = Instance.new("Frame")
+	title.Name = "TelaInicial"
+	title.Size = UDim2.new(1, 0, 1, 0)
+	title.BackgroundTransparency = 1
+	title.ZIndex = 40
+	title.Parent = gui
+	local function tHolder(anchor, pos, size)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = anchor
+		f.Position = pos
+		f.Size = size
+		f.BackgroundTransparency = 1
+		f.Parent = title
+		local s = Instance.new("UIScale")
+		s.Parent = f
+		table.insert(scales, s)
+		return f
+	end
+	-- a soft vignette over the 3D scene
+	local vig = frame(title, UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(20, 6, 40), 0.55)
+	local vg = Instance.new("UIGradient")
+	vg.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.3, 0.85), NumberSequenceKeypoint.new(0.7, 0.85), NumberSequenceKeypoint.new(1, 0.1) })
+	vg.Parent = vig
+	local titleArt = Instance.new("ImageLabel")
+	titleArt.Size = UDim2.new(1, 0, 1, 0)
+	titleArt.BackgroundTransparency = 1
+	titleArt.ScaleType = Enum.ScaleType.Crop
+	titleArt.Image = G.ARTE_TITULO or ""
+	titleArt.Visible = (G.ARTE_TITULO or "") ~= ""
+	titleArt.Parent = title
+
+	-- profile (top left): avatar, name, level, XP
+	local leftCol = tHolder(Vector2.new(0, 0), UDim2.new(0, 10, 0, 8), UDim2.new(0, 270, 0, 420))
+	local profF = frame(leftCol, UDim2.new(1, 0, 0, 80), UDim2.new(), rgb(24, 10, 44), 0.15)
+	corner(profF, 14)
+	stroke(profF, PINK, 2)
+	local head = Instance.new("ImageLabel")
+	head.Size = UDim2.new(0, 68, 0, 68)
+	head.Position = UDim2.new(0, 6, 0, 6)
+	head.BackgroundColor3 = rgb(60, 20, 80)
+	head.BorderSizePixel = 0
+	head.Parent = profF
+	corner(head, 12)
+	task.spawn(function()
+		local ok, img = pcall(function() return Players:GetUserThumbnailAsync(plr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150) end)
+		if ok and img then head.Image = img end
+	end)
+	local profName = label(profF, plr.DisplayName .. " 👑", UDim2.new(1, -90, 0, 24), UDim2.new(0, 82, 0, 4), rgb(255, 255, 255))
+	profName.TextXAlignment = Enum.TextXAlignment.Left
+	local profLvl = label(profF, "", UDim2.new(1, -90, 0, 22), UDim2.new(0, 82, 0, 28), GOLD)
+	profLvl.TextXAlignment = Enum.TextXAlignment.Left
+	local profFill, profXp = bar(profF, UDim2.new(1, -92, 0, 16), UDim2.new(0, 82, 0, 56), rgb(180, 80, 255))
+
+	-- coins and gems (top centre), the logo under them
+	local cur = tHolder(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8), UDim2.new(0, 380, 0, 150))
+	local function pill(x, icon, col)
+		local p = frame(cur, UDim2.new(0, 180, 0, 40), UDim2.new(0, x, 0, 0), rgb(20, 8, 36), 0.1)
+		corner(p, 20)
+		stroke(p, col, 2)
+		local t = label(p, icon .. " 0", UDim2.new(1, -56, 1, -8), UDim2.new(0, 10, 0, 4), col)
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		local plus = button(p, "+", UDim2.new(0, 34, 0, 34), UDim2.new(1, -37, 0, 3), rgb(150, 60, 220))
+		plus.MouseButton1Click:Connect(function() openOnly(shopModal, refreshShop) end)
+		return t
+	end
+	local coinTxt = pill(0, "🪙", GOLD)
+	local gemTxt = pill(198, "💎", rgb(140, 230, 255))
+	local logoA = label(cur, "⭐ GUERREIRAS ESTELARES ⭐", UDim2.new(1, 0, 0, 50), UDim2.new(0, 0, 0, 48), rgb(255, 255, 255))
+	gradient(logoA, rgb(255, 230, 255), rgb(200, 120, 255), 90)
+	logoA.TextStrokeTransparency = 0
+	local logoB = label(cur, "K-POP  vs  DEMÔNIOS", UDim2.new(1, 0, 0, 30), UDim2.new(0, 0, 0, 98), rgb(255, 90, 200))
+	logoB.TextStrokeTransparency = 0
+
+	-- top right: prizes, event, achievements, settings
+	local rightCol = tHolder(Vector2.new(1, 0), UDim2.new(1, -10, 0, 8), UDim2.new(0, 300, 0, 444))
+	local topR = Instance.new("Frame")
+	topR.Size = UDim2.new(1, 0, 0, 60)
+	topR.BackgroundTransparency = 1
+	topR.Parent = rightCol
+	local trl = Instance.new("UIListLayout")
+	trl.FillDirection = Enum.FillDirection.Horizontal
+	trl.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	trl.Padding = UDim.new(0, 6)
+	trl.Parent = topR
+	local function topIcon(emoji, text, onClick)
+		local b = button(topR, '<font size="24">' .. emoji .. '</font>\n<font size="11">' .. text .. "</font>", UDim2.new(0, 56, 0, 58), UDim2.new(), rgb(30, 14, 56))
+		b.TextScaled = false
+		b.TextSize = 11
+		stroke(b, rgb(200, 150, 255), 1.5)
+		b.MouseButton1Click:Connect(onClick)
+		return b
+	end
+	topIcon("🎁", "Presentes", function() openOnly(dailyModal, refreshDaily) end)
+	topIcon("📅", "Eventos", function() openOnly(eventModal, refreshEvent) end)
+	topIcon("🏆", "Conquistas", function() openOnly(conqModal, refreshConq) end)
+	topIcon("⚙️", "Config.", function() openOnly(cfgModal, refreshCfg) end)
+
+	-- left menu: JOGAR + the list
+	local left = leftCol
+	local playBtn = button(left, '▶  JOGAR\n<font size="14">Entre na batalha!</font>', UDim2.new(1, 0, 0, 74), UDim2.new(0, 0, 0, 88), rgb(200, 50, 170))
+	playBtn.TextScaled = false
+	playBtn.TextSize = 34
+	stroke(playBtn, rgb(255, 255, 255), 3)
+	gradient(playBtn, rgb(255, 110, 220), rgb(140, 40, 220), 0)
+	local menuItems = {}
+	local function leftItem(i, emoji, text, onClick, badgeFn)
+		local b = button(left, emoji .. "  " .. text, UDim2.new(0, 230, 0, 36), UDim2.new(0, 0, 0, 170 + (i - 1) * 41), rgb(30, 14, 56))
+		b.TextScaled = false
+		b.TextSize = 17
+		b.TextXAlignment = Enum.TextXAlignment.Left
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 14)
+		pad.Parent = b
+		stroke(b, rgb(170, 110, 255), 1.5)
+		b.MouseButton1Click:Connect(onClick)
+		local badge = frame(b, UDim2.new(0, 20, 0, 20), UDim2.new(1, -12, 0, -6), rgb(255, 50, 80), 0)
+		corner(badge, 10)
+		label(badge, "!", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255))
+		badge.Visible = false
+		menuItems[#menuItems + 1] = { badge = badge, fn = badgeFn }
+		return b
+	end
+	leftItem(1, "👥", "Selecionar Personagem", function() openOnly(charModal, refreshChars) end)
+	leftItem(2, "📜", "Missões", function() openOnly(missModal, refreshMissions) end, function() return badges.missoes.Visible end)
+	leftItem(3, "🎁", "Recompensas", function() openOnly(dailyModal, refreshDaily) end, function() return badges.diaria.Visible end)
+	leftItem(4, "📈", "Evolução", function() openOnly(charModal, refreshChars) end)
+	leftItem(5, "🛒", "Loja", function() openOnly(shopModal, refreshShop) end)
+	leftItem(6, "🏆", "Ranking", function() openOnly(rankModal, refreshRank) end)
+
+	-- right: main mission card, event card, progress
+	local right = rightCol
+	local mCard = frame(right, UDim2.new(1, 0, 0, 118), UDim2.new(0, 0, 0, 68), rgb(30, 10, 50), 0.1)
+	corner(mCard, 14)
+	stroke(mCard, rgb(200, 120, 255), 2)
+	local mTitle = label(mCard, "🎯 Missão Principal", UDim2.new(1, -16, 0, 24), UDim2.new(0, 8, 0, 4), rgb(255, 255, 255))
+	mTitle.TextXAlignment = Enum.TextXAlignment.Left
+	local mText = label(mCard, "", UDim2.new(1, -16, 0, 36), UDim2.new(0, 8, 0, 30), rgb(240, 220, 255), Enum.Font.GothamBold)
+	mText.TextXAlignment = Enum.TextXAlignment.Left
+	local mFill, mProg = bar(mCard, UDim2.new(1, -16, 0, 16), UDim2.new(0, 8, 0, 68), rgb(255, 90, 140))
+	local mReward = label(mCard, "", UDim2.new(1, -16, 0, 26), UDim2.new(0, 8, 0, 88), GOLD)
+	mReward.TextXAlignment = Enum.TextXAlignment.Left
+	local mClick = Instance.new("TextButton")
+	mClick.Size = UDim2.new(1, 0, 1, 0)
+	mClick.BackgroundTransparency = 1
+	mClick.Text = ""
+	mClick.Parent = mCard
+	mClick.MouseButton1Click:Connect(function() openOnly(missModal, refreshMissions) end)
+	local eCard = frame(right, UDim2.new(1, 0, 0, 80), UDim2.new(0, 0, 0, 194), rgb(70, 8, 30), 0.1)
+	corner(eCard, 14)
+	stroke(eCard, rgb(255, 70, 110), 2)
+	gradient(eCard, rgb(110, 10, 50), rgb(30, 6, 30), 0)
+	label(eCard, "EVENTO ESPECIAL", UDim2.new(1, -16, 0, 16), UDim2.new(0, 8, 0, 4), rgb(255, 200, 220), Enum.Font.GothamBold).TextXAlignment = Enum.TextXAlignment.Left
+	local eName = label(eCard, "🔥 " .. G.EVENTO.nome, UDim2.new(1, -16, 0, 26), UDim2.new(0, 8, 0, 20), rgb(255, 90, 170))
+	eName.TextXAlignment = Enum.TextXAlignment.Left
+	local eTime = label(eCard, "", UDim2.new(1, -16, 0, 20), UDim2.new(0, 8, 0, 54), rgb(255, 255, 255), Enum.Font.GothamBold)
+	eTime.TextXAlignment = Enum.TextXAlignment.Left
+	local eClick = mClick:Clone()
+	eClick.Parent = eCard
+	eClick.MouseButton1Click:Connect(function() openOnly(eventModal, refreshEvent) end)
+	local pCard = frame(right, UDim2.new(1, 0, 0, 66), UDim2.new(0, 0, 0, 282), rgb(30, 10, 50), 0.1)
+	corner(pCard, 14)
+	stroke(pCard, GOLD, 2)
+	local pTitle = label(pCard, "👑 Progresso do Jogo", UDim2.new(1, -16, 0, 20), UDim2.new(0, 8, 0, 3), GOLD)
+	pTitle.TextXAlignment = Enum.TextXAlignment.Left
+	local pText = label(pCard, "", UDim2.new(1, -16, 0, 18), UDim2.new(0, 8, 0, 24), rgb(255, 255, 255), Enum.Font.GothamBold)
+	pText.TextXAlignment = Enum.TextXAlignment.Left
+	local pFill = bar(pCard, UDim2.new(1, -16, 0, 14), UDim2.new(0, 8, 0, 46), rgb(180, 80, 255))
+	local pClick = mClick:Clone()
+	pClick.Parent = pCard
+	pClick.MouseButton1Click:Connect(function() openOnly(conqModal, refreshConq) end)
+
+	-- bottom: my warriors + news line
+	local warF = frame(rightCol, UDim2.new(1, 0, 0, 88), UDim2.new(0, 0, 0, 356), rgb(24, 10, 44), 0.15)
+	corner(warF, 14)
+	stroke(warF, rgb(170, 110, 255), 2)
+	label(warF, "Minhas Guerreiras", UDim2.new(1, -16, 0, 20), UDim2.new(0, 8, 0, 4), rgb(255, 255, 255))
+	local warLv = {}
+	for i, id in ipairs(G.ORDEM_FORMAS) do
+		local f = G.FORMAS[id]
+		local b = button(warF, f.icone, UDim2.new(0, 84, 0, 56), UDim2.new(0, 10 + (i - 1) * 96, 0, 26), f.cor:Lerp(rgb(20, 10, 30), 0.4))
+		stroke(b, f.cor, 2)
+		local lv = label(b, "Nv 1", UDim2.new(1, 0, 0, 18), UDim2.new(0, 0, 1, -18), rgb(255, 255, 255), Enum.Font.GothamBold)
+		b.MouseButton1Click:Connect(function() EscolherForma:FireServer(id) end)
+		warLv[id] = lv
+	end
+	local news = tHolder(Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -8), UDim2.new(0, 420, 0, 30))
+	local newsF = frame(news, UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(24, 10, 44), 0.3)
+	corner(newsF, 15)
+	local newsT = label(newsF, "📣 Bem-vinda às Guerreiras Estelares! Seja uma guerreira. Faça a diferença! 💜", UDim2.new(1, -20, 1, -8), UDim2.new(0, 10, 0, 4), rgb(255, 255, 255), Enum.Font.GothamBold)
+	local _ = newsT
+
+	local function refreshTitle()
+		local nivel, xp = curLevel()
+		local f = G.FORMAS[plr:GetAttribute("Forma") or "luz"] or G.FORMAS.luz
+		profLvl.Text = f.icone .. " Nível " .. nivel
+		local need = G.xpParaNivel(nivel)
+		profFill.Size = UDim2.new(nivel >= G.NIVEL_MAX and 1 or math.clamp(xp / need, 0, 1), 0, 1, 0)
+		profXp.Text = nivel >= G.NIVEL_MAX and "MÁX" or (G.formatar(xp) .. " / " .. G.formatar(need) .. " XP")
+		coinTxt.Text = "🪙 " .. G.formatar(plr:GetAttribute("Moedas") or 0)
+		gemTxt.Text = "💎 " .. G.formatar(plr:GetAttribute("Gemas") or 0)
+		local m, vit = principalInfo()
+		if m then
+			mText.Text = "Derrote o Demônio Supremo" .. (m.meta > 1 and (" " .. m.meta .. " vezes") or "") .. "!\nVá até a Arena dos Demônios."
+			mFill.Size = UDim2.new(math.clamp(vit / m.meta, 0, 1), 0, 1, 0)
+			mProg.Text = math.min(vit, m.meta) .. " / " .. m.meta
+			mReward.Text = "🪙" .. G.formatar(m.moedas) .. "  💎" .. m.gemas .. "  ⭐" .. G.formatar(m.xp) .. " XP"
+		else
+			mText.Text = "Todas completas! Você é uma lenda 👑"
+		end
+		local n, total = conquistas()
+		pText.Text = "Conquistas: " .. n .. " / " .. total
+		pFill.Size = UDim2.new(n / total, 0, 1, 0)
+		eTime.Text = (eventLine())
+		for id, lv in pairs(warLv) do lv.Text = "Nv " .. (plr:GetAttribute("Nivel_" .. id) or 1) end
+		for _, it in ipairs(menuItems) do if it.fn then it.badge.Visible = it.fn() == true end end
+	end
+
+	local function refreshAll()
+		refreshMoney()
+		refreshMissions()
+		refreshDaily()
+		refreshCfg()
+		if charModal.Visible then refreshChars() end
+		if shopModal.Visible then refreshShop() end
+		if conqModal.Visible then refreshConq() end
+		if title.Visible then refreshTitle() end
+	end
+	local refreshQueued = false
+	plr.AttributeChanged:Connect(function()
+		if refreshQueued then return end
+		refreshQueued = true
+		task.defer(function()
+			refreshQueued = false
+			refreshAll()
+		end)
+	end)
+	refreshAll()
+	rescale()
+	if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale) end
+	for _, h in ipairs(hudHolders) do h.Visible = false end
+
+	-- the three warriors on the stage: clones of the player's own avatar, one per form, with aura
+	local stageClones = {}
+	local function makeClones()
+		local char = plr.Character or plr.CharacterAdded:Wait()
+		local hrp = char:WaitForChild("HumanoidRootPart", 10)
+		local hum = char:WaitForChild("Humanoid", 10)
+		if not hrp or not hum then return end
+		task.wait(1.5) -- let the avatar finish loading
+		local lift = hum.RigType == Enum.HumanoidRigType.R15 and (hum.HipHeight + hrp.Size.Y / 2) or 3
+		local old = char.Archivable
+		char.Archivable = true
+		local spots = { { "estrela", -8.5, -249 }, { "luz", 0, -246 }, { "sombra", 8.5, -249 } }
+		for _, s in ipairs(spots) do
+			local ok, c = pcall(function() return char:Clone() end)
+			if ok and c then
+				local f = G.FORMAS[s[1]]
+				for _, d in ipairs(c:GetDescendants()) do
+					if d:IsA("LuaSourceContainer") or d:IsA("ForceField") then d:Destroy()
+					elseif d:IsA("BasePart") then d.CanCollide = false d.CanQuery = false d.CanTouch = false end
+				end
+				for _, n in ipairs({ "AuraGuerreira", "AsasGuerreira" }) do local x = c:FindFirstChild(n) if x then x:Destroy() end end
+				local tagOld = c:FindFirstChild("PlacaGuerreira", true)
+				if tagOld then tagOld:Destroy() end
+				local r = c:FindFirstChild("HumanoidRootPart")
+				if r then r.Anchored = true end
+				local h2 = c:FindFirstChildOfClass("Humanoid")
+				if h2 then h2.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
+				c.Name = "GuerreiraPalco"
+				c:PivotTo(CFrame.new(s[2], 4.3 + lift, s[3]) * CFrame.Angles(0, math.pi + (s[2] < 0 and -0.25 or (s[2] > 0 and 0.25 or 0)), 0))
+				c.Parent = fxFolder
+				local hl = Instance.new("Highlight")
+				hl.FillColor = f.cor
+				hl.FillTransparency = 0.8
+				hl.OutlineColor = f.cor2
+				hl.Parent = c
+				local tag = Instance.new("BillboardGui")
+				tag.Size = UDim2.new(0, 140, 0, 34)
+				tag.StudsOffset = V(0, 3.4, 0)
+				tag.LightInfluence = 0
+				tag.Adornee = c:FindFirstChild("Head")
+				tag.Parent = c
+				local tl2 = label(tag, "👑 " .. G.GUERREIRAS[s[1]].nome, UDim2.new(1, 0, 1, 0), UDim2.new(), f.cor2)
+				tl2.TextStrokeTransparency = 0
+				if r then
+					swirl(function() return (c.Parent and r.Parent) and r.Position or nil end, { f.cor, f.cor2 }, nil, { n = 2, r = 2.6, speed = 3 + #stageClones, height = 2.4, life = 0.7, width = 0.6 })
+					burst(r.Position, f.cor, 20, 10, 0.6, 1)
+				end
+				-- a pose: the centre one dances, the others cheer
+				local an = h2 and h2:FindFirstChildOfClass("Animator")
+				if an then
+					local ids = h2.RigType == Enum.HumanoidRigType.R15 and G.ANIM or G.ANIM_R6
+					local a = Instance.new("Animation")
+					a.AnimationId = s[1] == "luz" and ids.danca or ids.cheer
+					pcall(function()
+						local tr = an:LoadAnimation(a)
+						tr.Looped = true
+						tr:Play()
+					end)
+				end
+				table.insert(stageClones, c)
+			end
+		end
+		char.Archivable = old
+	end
+	task.spawn(function() pcall(makeClones) end)
+
+	-- the camera frames the three warriors on the stage
+	local controls = nil
+	pcall(function()
+		local pm = require(plr:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 5))
+		controls = pm:GetControls()
+	end)
+	if controls then pcall(function() controls:Disable() end) end
+	local inTitle = true
+	local titleCon = RunService.RenderStepped:Connect(function()
+		local cam = workspace.CurrentCamera
+		if not cam or not inTitle then return end
+		cam.CameraType = Enum.CameraType.Scriptable
+		cam.FieldOfView = 55
+		local t = os.clock()
+		cam.CFrame = CFrame.lookAt(V(math.sin(t * 0.25) * 4, 9 + math.sin(t * 0.4) * 0.6, -222), V(0, 8.5, -250))
+	end)
+	local titleTick = 0
+	RunService.RenderStepped:Connect(function()
+		if not inTitle then return end
+		if os.clock() - titleTick > 1 then
+			titleTick = os.clock()
+			refreshTitle()
+		end
+	end)
+	local function enterGame()
+		if not inTitle then return end
+		inTitle = false
+		titleCon:Disconnect()
+		for _, p in ipairs(panels) do p.Visible = false end
+		local cam = workspace.CurrentCamera
+		if cam then cam.CameraType = Enum.CameraType.Custom cam.FieldOfView = 70 end
+		if controls then pcall(function() controls:Enable() end) end
+		title.Visible = false
+		for _, h in ipairs(hudHolders) do h.Visible = true end
+		for _, c in ipairs(stageClones) do c:Destroy() end
+		stageClones = {}
+		screenFlash(rgb(255, 255, 255), 0.6)
+		tocar("transformar")
+	end
+	playBtn.MouseButton1Click:Connect(enterGame)
+	refreshTitle()
+end
+buildPanels()
 
 -- ---------------------------------------------------------------- enemy health bars
 local demonios = workspace:WaitForChild("Demonios")
@@ -1119,7 +1908,6 @@ RunService.RenderStepped:Connect(function()
 	if t - lastSlow < 0.2 then return end
 	lastSlow = t
 	refreshTeam()
-	starText.Text = "⭐ " .. G.formatar(plr:GetAttribute("Estrelas") or 0)
 	-- boss / waves / mission
 	local estado = workspace:GetAttribute("OndaEstado") or "pausa"
 	local onda = workspace:GetAttribute("Onda") or 0

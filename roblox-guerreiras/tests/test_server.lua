@@ -90,7 +90,9 @@ FIRE(Hab.OnServerEvent, a, "luz", Vector3.new(0, 0, -1))
 check(1000 - T.getEnemies()[victim].hp == 74, "finisher = 28 x 2.6 (" .. (1000 - T.getEnemies()[victim].hp) .. ")")
 -- kill everything: stars
 for m in pairs(T.getEnemies()) do T.damageEnemy(m, 9999, a) end
-check(T.data[a].estrelas == 25, "5 kills = 25 stars (" .. T.data[a].estrelas .. ")")
+local ev = G.eventoAtivo(os.time()) and 2 or 1
+check(T.data[a].moedas == 25 * ev, "5 kills = " .. 25 * ev .. " coins (" .. T.data[a].moedas .. ")")
+check(T.data[a].evo.luz.xp == 60 or T.data[a].evo.luz.nivel > 1, "XP for the luz warrior")
 FIRE(RS.Heartbeat)
 check(T.wave.estado == "intervalo", "wave cleared -> intermission")
 -- transform
@@ -121,9 +123,50 @@ T.hurtPlayer(a, 10)
 check(math.abs(ahum.Health - 88) < 0.01, "block: only -2 HP")
 -- upgrades
 local Mel = game:GetService("ReplicatedStorage").Remotes.Melhorar
-T.data[a].estrelas = 1000
+T.data[a].moedas = 1000
 local ok = Mel.OnServerInvoke(a, "vida")
 check(ok and ahum.MaxHealth == 120, "vida upgrade -> 120 max HP")
+-- missions
+local d = T.data[a]
+check(#d.missoes == 3 and a:GetAttribute("Missao1") ~= nil, "3 active missions")
+d.missoes[1] = { tipo = "diabrete", meta = 2, prog = 0 }
+T.missionEvent(a, "diabrete", 1)
+T.missionEvent(a, "diabrete", 1)
+local RM = game:GetService("ReplicatedStorage").Remotes.ResgatarMissao
+local m0 = d.moedas
+check(RM.OnServerInvoke(a, 1) == true and d.moedas == m0 + 16 and #d.missoes == 3, "mission claimed, replaced")
+check(RM.OnServerInvoke(a, 1) == false, "unfinished mission cannot be claimed")
+-- daily reward
+local RD = game:GetService("ReplicatedStorage").Remotes.ResgatarDiaria
+local m1 = d.moedas
+check(RD.OnServerInvoke(a) == true and d.moedas == m1 + 100, "daily reward day 1")
+check(RD.OnServerInvoke(a) == false, "daily reward only once a day")
+-- levels and evolution
+T.giveXP(a, 5000)
+check(d.evo[d.forma].nivel >= 10, "levels up (" .. d.evo[d.forma].nivel .. ")")
+local EV = game:GetService("ReplicatedStorage").Remotes.Evoluir
+d.moedas = 1000
+check(EV.OnServerInvoke(a, d.forma) == true and d.evo[d.forma].estagio == 1 and d.moedas == 200, "evolved to Guerreira")
+local ok2, why2 = EV.OnServerInvoke(a, d.forma)
+check(ok2 == false and why2 == "nivel", "next evolution needs level 25")
+-- main mission
+local RP = game:GetService("ReplicatedStorage").Remotes.ResgatarPrincipal
+check(RP.OnServerInvoke(a) == false, "main mission needs a boss victory")
+-- shop
+local CB = game:GetService("ReplicatedStorage").Remotes.ComprarBau
+d.moedas = 600
+local okB, premio = CB.OnServerInvoke(a)
+check(okB == true and type(premio) == "string", "chest opened: " .. tostring(premio))
+local AU = game:GetService("ReplicatedStorage").Remotes.Aura
+d.gemas = 25
+check(AU.OnServerInvoke(a, "gelo") == true and d.auraEq == "gelo" and d.gemas == 5, "bought the ice aura")
+check(AU.OnServerInvoke(a, "dourada") == false, "not enough gems for the golden aura")
+-- settings
+local CF = game:GetService("ReplicatedStorage").Remotes.Configurar
+FIRE(CF.OnServerEvent, a, "musica", false)
+check(a:GetAttribute("Cfg_musica") == false, "music setting saved")
+FIRE(CF.OnServerEvent, a, "qualidade", "ultra")
+check(a:GetAttribute("Cfg_qualidade") == "alta", "invalid setting ignored")
 -- forms
 local EF = game:GetService("ReplicatedStorage").Remotes.EscolherForma
 FIRE(EF.OnServerEvent, a, "sombra")
@@ -142,10 +185,11 @@ check(true, "boss attacks ran")
 MOCK_TIME = MOCK_TIME + 6
 FIRE(Hab.OnServerEvent, a, "sombra", Vector3.new(0, 0, 1), Vector3.new(0, 9, 140))
 check(workspace:GetAttribute("ChefeVida") < 5000, "sombra hit the boss (" .. workspace:GetAttribute("ChefeVida") .. ")")
-local before = T.data[a].estrelas
+local before = T.data[a].moedas
 T.damageEnemy(bossM, 99999, a)
 check(T.wave.estado == "vitoria" and T.data[a].vitorias == 1, "boss defeated -> victory")
-check(T.data[a].estrelas >= before + 200, "boss reward")
+check(RP.OnServerInvoke(a) == true and T.data[a].principal == 2, "main mission 1 claimed")
+check(T.data[a].moedas >= before + 200, "boss reward")
 MOCK_TIME = MOCK_TIME + 13
 FIRE(RS.Heartbeat)
 check(T.wave.ciclo == 1 and T.wave.estado == "intervalo", "next cycle, stronger")

@@ -42,7 +42,116 @@ M.INIMIGOS = {
 }
 M.CHEFE = { nome = "Demônio Supremo", vida = 5000, recompensa = 200 }
 
--- upgrades bought with stars
+-- ---------------------------------------------------------------- the warriors and their evolution
+-- each form is a warrior with her own level (XP from the demons she defeats) and evolution stage
+M.GUERREIRAS = {
+	luz = { nome = "Guerreira da Luz", titulo = "A líder brilhante" },
+	estrela = { nome = "Guerreira da Estrela", titulo = "A atiradora das estrelas" },
+	sombra = { nome = "Guerreira da Sombra", titulo = "A lâmina da noite" },
+}
+M.NIVEL_MAX = 50
+function M.xpParaNivel(n) return 60 + 40 * n end
+M.XP = { diabrete = 12, bruto = 35, chefe = 400 }
+M.ESTAGIOS = {
+	{ nome = "Novata", nivel = 1, moedas = 0, gemas = 0, icone = "🌱" },
+	{ nome = "Guerreira", nivel = 10, moedas = 800, gemas = 0, icone = "⚔️" },
+	{ nome = "Estrela", nivel = 25, moedas = 5000, gemas = 10, icone = "🌟" },
+	{ nome = "Lendária", nivel = 40, moedas = 20000, gemas = 40, icone = "👑" },
+}
+function M.multEvolucao(estagio) return 1 + 0.15 * (estagio or 0) end -- estagio 0..3
+
+-- ---------------------------------------------------------------- missions
+-- tipo, text (%d = goal), goals by tier, coins per unit, gems
+M.MISSOES = {
+	{ tipo = "diabrete", texto = "Derrote %d diabretes", metas = { 10, 25, 50 }, moedasPor = 8, gemas = 1 },
+	{ tipo = "bruto", texto = "Derrote %d brutamontes", metas = { 3, 6, 12 }, moedasPor = 40, gemas = 1 },
+	{ tipo = "chefe", texto = "Derrote o Demônio Supremo %d vez(es)", metas = { 1, 2, 3 }, moedasPor = 500, gemas = 5 },
+	{ tipo = "transformar", texto = "Transforme-se %d vezes", metas = { 2, 4, 8 }, moedasPor = 60, gemas = 1 },
+	{ tipo = "ultimate", texto = "Use o Ultimate %d vezes", metas = { 2, 4, 6 }, moedasPor = 100, gemas = 2 },
+	{ tipo = "combo", texto = "Faça um combo de %d hits", metas = { 20, 40, 80 }, moedasPor = 8, gemas = 2, maximo = true },
+	{ tipo = "dano", texto = "Cause %d de dano", metas = { 2000, 6000, 15000 }, moedasPor = 0.08, gemas = 1 },
+	{ tipo = "onda", texto = "Complete %d ondas", metas = { 2, 5, 10 }, moedasPor = 70, gemas = 1 },
+}
+M.MISSAO = {}
+for _, m in ipairs(M.MISSOES) do M.MISSAO[m.tipo] = m end
+M.MISSOES_ATIVAS = 3
+function M.recompensaMissao(tipo, meta)
+	local def = M.MISSAO[tipo]
+	return math.floor(def.moedasPor * meta), def.gemas
+end
+
+-- daily login rewards (7-day cycle)
+M.DIARIAS = {
+	{ moedas = 100, gemas = 0 }, { moedas = 200, gemas = 0 }, { moedas = 300, gemas = 2 }, { moedas = 400, gemas = 0 },
+	{ moedas = 600, gemas = 3 }, { moedas = 800, gemas = 0 }, { moedas = 1500, gemas = 10 },
+}
+
+-- the main mission chain: defeat the Demônio Supremo N times
+M.PRINCIPAL = {
+	{ meta = 1, moedas = 1000, gemas = 10, xp = 300 },
+	{ meta = 3, moedas = 2500, gemas = 20, xp = 600 },
+	{ meta = 5, moedas = 5000, gemas = 30, xp = 1000 },
+	{ meta = 10, moedas = 10000, gemas = 50, xp = 2000 },
+	{ meta = 25, moedas = 25000, gemas = 100, xp = 4000 },
+	{ meta = 50, moedas = 50000, gemas = 200, xp = 8000 },
+	{ meta = 100, moedas = 100000, gemas = 500, xp = 15000 },
+}
+
+-- achievements (computed from the player's stats)
+M.CONQUISTAS = {
+	{ nome = "Primeiro demônio", stat = "StatAbates", meta = 1 },
+	{ nome = "Caçadora", stat = "StatAbates", meta = 100 },
+	{ nome = "Exterminadora", stat = "StatAbates", meta = 1000 },
+	{ nome = "Lenda das ruas", stat = "StatAbates", meta = 10000 },
+	{ nome = "Vitória!", stat = "StatVitorias", meta = 1 },
+	{ nome = "Heroína da cidade", stat = "StatVitorias", meta = 10 },
+	{ nome = "Rainha dos palcos", stat = "StatVitorias", meta = 100 },
+	{ nome = "Combo 30", stat = "StatCombo", meta = 30 },
+	{ nome = "Combo 100", stat = "StatCombo", meta = 100 },
+	{ nome = "Dano 10 mil", stat = "StatDano", meta = 10000 },
+	{ nome = "Dano 1 milhão", stat = "StatDano", meta = 1000000 },
+	{ nome = "Primeira transformação", stat = "StatTransf", meta = 1 },
+	{ nome = "Mestra da transformação", stat = "StatTransf", meta = 100 },
+	{ nome = "Luz nível 10", stat = "Nivel_luz", meta = 10 },
+	{ nome = "Estrela nível 10", stat = "Nivel_estrela", meta = 10 },
+	{ nome = "Sombra nível 10", stat = "Nivel_sombra", meta = 10 },
+	{ nome = "Luz nível 50", stat = "Nivel_luz", meta = 50 },
+	{ nome = "Estrela nível 50", stat = "Nivel_estrela", meta = 50 },
+	{ nome = "Sombra nível 50", stat = "Nivel_sombra", meta = 50 },
+	{ nome = "Lendária", stat = "Estagio_luz", meta = 3 },
+}
+
+-- the shop: a star chest (coins) and aura colours (gems)
+M.BAU = { preco = 500 }
+M.AURAS = {
+	{ id = "", nome = "Cor da forma", preco = 0 },
+	{ id = "gelo", nome = "Aura de Gelo", preco = 20, cor = rgb(150, 230, 255), cor2 = rgb(255, 255, 255) },
+	{ id = "dourada", nome = "Aura Dourada", preco = 30, cor = rgb(255, 200, 60), cor2 = rgb(255, 250, 200) },
+	{ id = "arcoiris", nome = "Aura Arco-íris", preco = 50, cor = rgb(255, 80, 80), cor2 = rgb(80, 160, 255) },
+}
+M.AURA = {}
+for _, a in ipairs(M.AURAS) do M.AURA[a.id] = a end
+
+-- weekend event: double coins on Saturday and Sunday (UTC)
+M.EVENTO = { nome = "Caçadores de Demônios", desc = "Moedas em DOBRO no fim de semana!" }
+function M.eventoAtivo(t)
+	local wd = os.date("!*t", math.floor(t)).wday -- 1 = Sunday, 7 = Saturday
+	return wd == 1 or wd == 7
+end
+function M.eventoTroca(t)
+	-- seconds until the event starts (or ends, when active)
+	t = math.floor(t)
+	local d = os.date("!*t", t)
+	local secsToday = d.hour * 3600 + d.min * 60 + d.sec
+	local untilMidnight = 86400 - secsToday
+	local days
+	if d.wday == 7 then days = 1 -- Saturday: ends after Sunday
+	elseif d.wday == 1 then days = 0
+	else days = 6 - d.wday end -- weekday: starts on Saturday
+	return untilMidnight + days * 86400
+end
+
+-- upgrades bought with coins
 M.MELHORIAS = {
 	forca = { nome = "Força", icone = "💪", desc = "+10% de dano", max = 20 },
 	vida = { nome = "Vida", icone = "❤️", desc = "+20 de vida", max = 20 },

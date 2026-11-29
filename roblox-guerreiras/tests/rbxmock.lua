@@ -175,7 +175,7 @@ end
 local BASEPART = { Part = true, WedgePart = true, CornerWedgePart = true, MeshPart = true, TrussPart = true, VehicleSeat = true, Seat = true, SpawnLocation = true, UnionOperation = true }
 local EVENTS = { Triggered = true, Changed = true, OnServerEvent = true, Event = true, PlayerAdded = true, PlayerRemoving = true, Heartbeat = true, Touched = true, ChildAdded = true, CharacterAdded = true, Completed = true,
 	OnClientEvent = true, MouseButton1Click = true, MouseButton1Down = true, MouseEnter = true, MouseLeave = true, InputBegan = true, InputEnded = true, InputChanged = true,
-	TouchPinch = true, RenderStepped = true, Stepped = true, DescendantAdded = true, DescendantRemoving = true, Seated = true, Activated = true, FocusLost = true, AncestryChanged = true, ChildRemoved = true, Died = true }
+	TouchPinch = true, RenderStepped = true, Stepped = true, DescendantAdded = true, DescendantRemoving = true, Seated = true, Activated = true, FocusLost = true, AncestryChanged = true, ChildRemoved = true, Died = true, AttributeChanged = true }
 local Inst = {}
 local ALL = {}
 local function isA(o, c)
@@ -537,3 +537,6 @@ function Inst.LoadAnimation() return { Play = function() end } end
 function Inst.Disconnect() end
 function Inst.AddItem() end
 VALID.Trail = set(COMMON .. "Attachment0 Attachment1 Color LightEmission LightInfluence FaceCamera Lifetime MinLength MaxLength Transparency WidthScale Enabled Texture TextureLength TextureMode Brightness")
+table.find = table.find or function(t, v) for i, x in ipairs(t) do if x == v then return i end end return nil end
+function Inst.GetUserThumbnailAsync() return "rbxthumb://type=AvatarHeadShot&id=1&w=150&h=150" end
+function Inst.GetSortedAsync() error("no ordered store in the mock") end

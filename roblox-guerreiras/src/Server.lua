@@ -35,6 +35,19 @@ local Melhorar = remote("RemoteFunction", "Melhorar")
 local Efeito = remote("RemoteEvent", "Efeito") -- to clients: (kind, data)
 local Aviso = remote("RemoteEvent", "Aviso") -- to a client: (text, colour)
 local Fala = remote("RemoteEvent", "Fala") -- boss lines: (who, text)
+local ResgatarMissao = remote("RemoteFunction", "ResgatarMissao") -- (index)
+local ResgatarDiaria = remote("RemoteFunction", "ResgatarDiaria")
+local Evoluir = remote("RemoteFunction", "Evoluir") -- (form)
+local Configurar = remote("RemoteEvent", "Configurar") -- (key, value)
+local ResgatarPrincipal = remote("RemoteFunction", "ResgatarPrincipal")
+local ComprarBau = remote("RemoteFunction", "ComprarBau")
+local Aura = remote("RemoteFunction", "Aura") -- (id): buy or equip
+local rankingFolder = Instance.new("Folder")
+rankingFolder.Name = "Ranking"
+rankingFolder.Parent = ReplicatedStorage
+local rankingValue = Instance.new("StringValue")
+rankingValue.Name = "Global"
+rankingValue.Parent = rankingFolder
 
 local function fx(kind, data) Efeito:FireAllClients(kind, data) end
 local function aviso(plr, msg, col) if plr and plr.Parent then Aviso:FireClient(plr, msg, col) end end
@@ -351,12 +364,46 @@ local function inArena(pos) return pos.Z > -152 and (V(pos.X, 0, pos.Z) - ARENA_
 
 -- ---------------------------------------------------------------- player data
 local data = {}
+local missionEvent, giveXP, nameTag, setAura -- (defined further down)
 local function load(plr)
 	local saved, ok = nil, true
 	if store then ok = pcall(function() saved = store:GetAsync("p" .. plr.UserId) end) end
-	local d = { estrelas = 0, forca = 0, vida = 0, abates = 0, vitorias = 0, forma = "luz", noSave = not ok }
+	local d = { moedas = 0, gemas = 0, forca = 0, vida = 0, abates = 0, vitorias = 0, forma = "luz", noSave = not ok,
+		evo = {}, missoes = {}, diaUltimo = 0, sequencia = 0, principal = 1, auras = {}, auraEq = "",
+		stats = { dano = 0, maiorCombo = 0, transformacoes = 0 },
+		config = { musica = true, sons = true, tremor = true, qualidade = "alta" } }
+	for _, id in ipairs(G.ORDEM_FORMAS) do d.evo[id] = { nivel = 1, xp = 0, estagio = 0 } end
 	if type(saved) == "table" then
-		d.estrelas = tonumber(saved.estrelas) or 0
+		d.moedas = tonumber(saved.moedas) or tonumber(saved.estrelas) or 0
+		d.gemas = tonumber(saved.gemas) or 0
+		if type(saved.evo) == "table" then
+			for _, id in ipairs(G.ORDEM_FORMAS) do
+				local e = saved.evo[id]
+				if type(e) == "table" then
+					d.evo[id] = { nivel = math.clamp(math.floor(tonumber(e.nivel) or 1), 1, G.NIVEL_MAX), xp = tonumber(e.xp) or 0, estagio = math.clamp(math.floor(tonumber(e.estagio) or 0), 0, #G.ESTAGIOS - 1) }
+				end
+			end
+		end
+		if type(saved.missoes) == "table" then
+			for _, m in ipairs(saved.missoes) do
+				if type(m) == "table" and G.MISSAO[m.tipo] and tonumber(m.meta) then
+					table.insert(d.missoes, { tipo = m.tipo, meta = tonumber(m.meta), prog = tonumber(m.prog) or 0 })
+				end
+			end
+		end
+		d.principal = math.clamp(math.floor(tonumber(saved.principal) or 1), 1, #G.PRINCIPAL + 1)
+		if type(saved.auras) == "table" then for _, id in ipairs(saved.auras) do if G.AURA[id] then d.auras[id] = true end end end
+		if G.AURA[saved.auraEq] and (saved.auraEq == "" or d.auras[saved.auraEq]) then d.auraEq = saved.auraEq end
+		d.diaUltimo = tonumber(saved.diaUltimo) or 0
+		d.sequencia = tonumber(saved.sequencia) or 0
+		if type(saved.stats) == "table" then
+			for k in pairs(d.stats) do d.stats[k] = tonumber(saved.stats[k]) or 0 end
+		end
+		if type(saved.config) == "table" then
+			for k, v in pairs(d.config) do
+				if type(saved.config[k]) == type(v) then d.config[k] = saved.config[k] end
+			end
+		end
 		d.forca = math.clamp(math.floor(tonumber(saved.forca) or 0), 0, G.MELHORIAS.forca.max)
 		d.vida = math.clamp(math.floor(tonumber(saved.vida) or 0), 0, G.MELHORIAS.vida.max)
 		d.abates = tonumber(saved.abates) or 0
@@ -378,7 +425,9 @@ local function save(plr)
 	local d = data[plr]
 	if not d or d.noSave or not store then return end
 	pcall(function()
-		store:SetAsync("p" .. plr.UserId, { estrelas = math.floor(d.estrelas), forca = d.forca, vida = d.vida, abates = d.abates, vitorias = d.vitorias, forma = d.forma })
+		store:SetAsync("p" .. plr.UserId, { moedas = math.floor(d.moedas), gemas = math.floor(d.gemas), forca = d.forca, vida = d.vida, abates = d.abates, vitorias = d.vitorias, forma = d.forma,
+			evo = d.evo, missoes = d.missoes, diaUltimo = d.diaUltimo, sequencia = d.sequencia, stats = d.stats, config = d.config,
+			principal = d.principal, auras = (function() local t = {} for id in pairs(d.auras) do table.insert(t, id) end return t end)(), auraEq = d.auraEq })
 	end)
 end
 local function publish(plr)
@@ -388,17 +437,284 @@ local function publish(plr)
 	plr:SetAttribute("Energia", d.energia)
 	plr:SetAttribute("TransformadaAte", d.transfAte)
 	plr:SetAttribute("UltimateUsada", d.ultUsada)
-	plr:SetAttribute("Estrelas", math.floor(d.estrelas))
+	plr:SetAttribute("Moedas", math.floor(d.moedas))
+	plr:SetAttribute("Gemas", math.floor(d.gemas))
+	for id, e in pairs(d.evo) do
+		plr:SetAttribute("Nivel_" .. id, e.nivel)
+		plr:SetAttribute("XP_" .. id, math.floor(e.xp))
+		plr:SetAttribute("Estagio_" .. id, e.estagio)
+	end
+	for i = 1, G.MISSOES_ATIVAS do
+		local m = d.missoes[i]
+		plr:SetAttribute("Missao" .. i, m and (m.tipo .. "|" .. m.meta .. "|" .. math.floor(math.min(m.prog, m.meta))) or nil)
+	end
+	plr:SetAttribute("DiariaPronta", d.diariaPronta and (d.sequencia % #G.DIARIAS + 1) or 0)
+	plr:SetAttribute("DiariaDia", d.sequencia % #G.DIARIAS + (d.diariaPronta and 1 or 0))
+	plr:SetAttribute("Principal", d.principal)
+	plr:SetAttribute("AuraEq", d.auraEq)
+	local own = {}
+	for id in pairs(d.auras) do table.insert(own, id) end
+	table.sort(own)
+	plr:SetAttribute("Auras", table.concat(own, ","))
+	plr:SetAttribute("StatDano", math.floor(d.stats.dano))
+	plr:SetAttribute("StatCombo", d.stats.maiorCombo)
+	plr:SetAttribute("StatTransf", d.stats.transformacoes)
+	plr:SetAttribute("StatAbates", d.abates)
+	plr:SetAttribute("StatVitorias", d.vitorias)
+	for k, v in pairs(d.config) do plr:SetAttribute("Cfg_" .. k, v) end
+	if nameTag then pcall(nameTag, plr) end
 	plr:SetAttribute("Forca", d.forca)
 	plr:SetAttribute("Vida", d.vida)
 	plr:SetAttribute("Combo", d.combo)
-	if d.vEstrelas then d.vEstrelas.Value = math.floor(d.estrelas) d.vAbates.Value = d.abates d.vVit.Value = d.vitorias end
+	if d.vMoedas then d.vMoedas.Value = math.floor(d.moedas) d.vAbates.Value = d.abates d.vVit.Value = d.vitorias end
 end
 local function transformada(d) return d and now() < d.transfAte end
+
+-- missions: 3 active ones, a new one replaces each claimed one
+local function newMission(d)
+	local tier = math.clamp(1 + math.floor(d.vitorias / 3), 1, 3)
+	local have = {}
+	for _, m in ipairs(d.missoes) do have[m.tipo] = true end
+	local pool = {}
+	for _, def in ipairs(G.MISSOES) do if not have[def.tipo] then table.insert(pool, def) end end
+	local def = pool[rng:NextInteger(1, #pool)]
+	return { tipo = def.tipo, meta = def.metas[math.min(tier, #def.metas)], prog = 0 }
+end
+local function fillMissions(d)
+	while #d.missoes < G.MISSOES_ATIVAS do table.insert(d.missoes, newMission(d)) end
+end
+function missionEvent(plr, tipo, amount)
+	local d = data[plr]
+	if not d then return end
+	local changed = false
+	for _, m in ipairs(d.missoes) do
+		if m.tipo == tipo and m.prog < m.meta then
+			local before = m.prog
+			if G.MISSAO[tipo].maximo then m.prog = math.max(m.prog, amount) else m.prog = m.prog + amount end
+			if before < m.meta and m.prog >= m.meta then
+				aviso(plr, "📜 Missão completa! Resgate a recompensa", rgb(255, 220, 90))
+			end
+			changed = true
+		end
+	end
+	return changed
+end
+ResgatarMissao.OnServerInvoke = function(plr, i)
+	local d = data[plr]
+	i = tonumber(i)
+	local m = d and i and d.missoes[i]
+	if not m or m.prog < m.meta then return false end
+	local moedas, gemas = G.recompensaMissao(m.tipo, m.meta)
+	d.moedas = d.moedas + moedas
+	d.gemas = d.gemas + gemas
+	table.remove(d.missoes, i)
+	fillMissions(d)
+	aviso(plr, "🎉 +" .. G.formatar(moedas) .. " 🪙  +" .. gemas .. " 💎", rgb(120, 255, 170))
+	fx("recompensa", { plr = plr })
+	publish(plr)
+	return true
+end
+
+-- XP and levels of the current warrior
+function giveXP(plr, xp)
+	local d = data[plr]
+	if not d or xp <= 0 then return end
+	local e = d.evo[d.forma]
+	if e.nivel >= G.NIVEL_MAX then return end
+	e.xp = e.xp + xp
+	local up = false
+	while e.nivel < G.NIVEL_MAX and e.xp >= G.xpParaNivel(e.nivel) do
+		e.xp = e.xp - G.xpParaNivel(e.nivel)
+		e.nivel = e.nivel + 1
+		up = true
+	end
+	if up then
+		local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		fx("nivel", { plr = plr, nivel = e.nivel, pos = hrp and hrp.Position or V(), cor = G.FORMAS[d.forma].cor })
+		local nextStage = G.ESTAGIOS[e.estagio + 2]
+		if nextStage and e.nivel == nextStage.nivel then
+			aviso(plr, "🌟 " .. G.GUERREIRAS[d.forma].nome .. " pode EVOLUIR para " .. nextStage.nome .. "!", rgb(255, 220, 90))
+		end
+	end
+end
+Evoluir.OnServerInvoke = function(plr, id)
+	local d = data[plr]
+	local e = d and G.FORMAS[id] and d.evo[id]
+	if not e then return false, "erro" end
+	local nxt = G.ESTAGIOS[e.estagio + 2]
+	if not nxt then return false, "max" end
+	if e.nivel < nxt.nivel then return false, "nivel" end
+	if d.moedas < nxt.moedas then return false, "moedas" end
+	if d.gemas < nxt.gemas then return false, "gemas" end
+	d.moedas = d.moedas - nxt.moedas
+	d.gemas = d.gemas - nxt.gemas
+	e.estagio = e.estagio + 1
+	local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	fx("evolucao", { plr = plr, pos = hrp and hrp.Position or V(), cor = G.FORMAS[id].cor, cor2 = G.FORMAS[id].cor2, nome = G.GUERREIRAS[id].nome, estagio = nxt.nome })
+	avisoTodos("👑 " .. plr.DisplayName .. " evoluiu a " .. G.GUERREIRAS[id].nome .. " para " .. nxt.nome .. "!", G.FORMAS[id].cor)
+	publish(plr)
+	save(plr)
+	return true
+end
+
+-- daily login reward
+local function today() return math.floor(os.time() / 86400) end
+local function checkDaily(d)
+	local t = today()
+	if d.diaUltimo == t then
+		d.diariaPronta = false
+	else
+		if d.diaUltimo ~= t - 1 then d.sequencia = 0 end
+		d.diariaPronta = true
+	end
+end
+ResgatarDiaria.OnServerInvoke = function(plr)
+	local d = data[plr]
+	if not d then return false end
+	checkDaily(d)
+	if not d.diariaPronta then return false end
+	local r = G.DIARIAS[d.sequencia % #G.DIARIAS + 1]
+	d.moedas = d.moedas + r.moedas
+	d.gemas = d.gemas + r.gemas
+	d.sequencia = d.sequencia + 1
+	d.diaUltimo = today()
+	d.diariaPronta = false
+	aviso(plr, "🎁 Recompensa do dia: +" .. G.formatar(r.moedas) .. " 🪙" .. (r.gemas > 0 and ("  +" .. r.gemas .. " 💎") or ""), rgb(255, 220, 90))
+	fx("recompensa", { plr = plr })
+	publish(plr)
+	save(plr)
+	return true
+end
+
+-- the main mission chain
+ResgatarPrincipal.OnServerInvoke = function(plr)
+	local d = data[plr]
+	local m = d and G.PRINCIPAL[d.principal]
+	if not m or d.vitorias < m.meta then return false end
+	d.moedas = d.moedas + m.moedas
+	d.gemas = d.gemas + m.gemas
+	d.principal = d.principal + 1
+	giveXP(plr, m.xp)
+	aviso(plr, "👑 Missão Principal completa! +" .. G.formatar(m.moedas) .. " 🪙 +" .. m.gemas .. " 💎 +" .. m.xp .. " XP", rgb(255, 220, 90))
+	fx("recompensa", { plr = plr })
+	publish(plr)
+	save(plr)
+	return true
+end
+
+-- the shop: star chest and aura colours
+ComprarBau.OnServerInvoke = function(plr)
+	local d = data[plr]
+	if not d then return false end
+	if d.moedas < G.BAU.preco then return false, "moedas" end
+	d.moedas = d.moedas - G.BAU.preco
+	local roll = rng:NextNumber()
+	local premio
+	if roll < 0.5 then
+		local n = rng:NextInteger(300, 1200)
+		d.moedas = d.moedas + n
+		premio = "🪙 " .. G.formatar(n) .. " moedas"
+	elseif roll < 0.8 then
+		local n = rng:NextInteger(200, 600)
+		giveXP(plr, n)
+		premio = "⭐ " .. n .. " XP"
+	else
+		local n = rng:NextInteger(2, 12)
+		d.gemas = d.gemas + n
+		premio = "💎 " .. n .. " gemas"
+	end
+	fx("recompensa", { plr = plr })
+	publish(plr)
+	return true, premio
+end
+Aura.OnServerInvoke = function(plr, id)
+	local d = data[plr]
+	local a = d and G.AURA[id]
+	if not a then return false end
+	if id ~= "" and not d.auras[id] then
+		if d.gemas < a.preco then return false, "gemas" end
+		d.gemas = d.gemas - a.preco
+		d.auras[id] = true
+	end
+	d.auraEq = id
+	if transformada(d) then setAura(plr, true) end
+	publish(plr)
+	return true
+end
+
+-- the global ranking (boss victories), refreshed every minute
+local rankStore = nil
+pcall(function() rankStore = DataStoreService:GetOrderedDataStore("RankingVitorias_v1") end)
+local nameCache = {}
+local function refreshRanking()
+	if not rankStore then return end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local d = data[plr]
+		if d and d.vitorias > 0 then pcall(function() rankStore:SetAsync(tostring(plr.UserId), d.vitorias) end) end
+	end
+	local ok, pages = pcall(function() return rankStore:GetSortedAsync(false, 10) end)
+	if not ok or not pages then return end
+	local list = {}
+	for _, e in ipairs(pages:GetCurrentPage()) do
+		local uid = tonumber(e.key)
+		local name = uid and nameCache[uid]
+		if uid and not name then
+			pcall(function() name = Players:GetNameFromUserIdAsync(uid) end)
+			nameCache[uid] = name
+		end
+		table.insert(list, (name or "?") .. "|" .. tostring(e.value))
+	end
+	rankingValue.Value = table.concat(list, ";")
+end
+task.spawn(function()
+	task.wait(5)
+	while true do
+		pcall(refreshRanking)
+		task.wait(60)
+	end
+end)
+
+-- settings
+Configurar.OnServerEvent:Connect(function(plr, key, value)
+	local d = data[plr]
+	if not d or type(key) ~= "string" or d.config[key] == nil or type(value) ~= type(d.config[key]) then return end
+	if key == "qualidade" and value ~= "alta" and value ~= "baixa" then return end
+	d.config[key] = value
+	publish(plr)
+end)
 
 -- the character: health from the upgrades, speed when transformed, the aura
 local function hrpOf(plr) return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") end
 local function humOf(plr) return plr.Character and plr.Character:FindFirstChildOfClass("Humanoid") end
+nameTag = function(plr)
+	local d = data[plr]
+	local head = plr.Character and plr.Character:FindFirstChild("Head")
+	if not d or not head then return end
+	local bb = head:FindFirstChild("PlacaGuerreira")
+	if not bb then
+		bb = Instance.new("BillboardGui")
+		bb.Name = "PlacaGuerreira"
+		bb.Size = UDim2.new(0, 200, 0, 40)
+		bb.StudsOffset = V(0, 2.6, 0)
+		bb.MaxDistance = 90
+		bb.LightInfluence = 0
+		bb.Parent = head
+		local t = Instance.new("TextLabel")
+		t.Name = "Texto"
+		t.Size = UDim2.new(1, 0, 1, 0)
+		t.BackgroundTransparency = 1
+		t.TextScaled = true
+		t.RichText = true
+		t.Font = Enum.Font.GothamBlack
+		t.TextStrokeTransparency = 0.2
+		t.Parent = bb
+	end
+	local e = d.evo[d.forma]
+	local f = G.FORMAS[d.forma]
+	local t = bb:FindFirstChild("Texto")
+	t.TextColor3 = f.cor2
+	t.Text = f.icone .. " Nv " .. e.nivel .. " • " .. G.ESTAGIOS[e.estagio + 1].nome .. "\n<font size=\"14\">" .. plr.DisplayName .. "</font>"
+end
 local function applyStats(plr)
 	local d = data[plr]
 	local hum = humOf(plr)
@@ -410,15 +726,19 @@ local function applyStats(plr)
 		hum.Health = math.min(maxH, math.max(1, frac * maxH))
 	end
 	hum.WalkSpeed = transformada(d) and 24 or 18
+	nameTag(plr)
 end
-local function setAura(plr, on)
+setAura = function(plr, on)
 	local char = plr.Character
 	local hrp = hrpOf(plr)
 	local d = data[plr]
 	if not char or not hrp or not d then return end
 	local f = G.FORMAS[d.forma]
+	if d.auraEq ~= "" and G.AURA[d.auraEq] then f = { cor = G.AURA[d.auraEq].cor, cor2 = G.AURA[d.auraEq].cor2 } end
 	local old = char:FindFirstChild("AuraGuerreira")
 	if old then old:Destroy() end
+	local oldW = char:FindFirstChild("AsasGuerreira")
+	if oldW then oldW:Destroy() end
 	local oldA = hrp:FindFirstChild("AuraAtt")
 	if oldA then oldA:Destroy() end
 	if not on then return end
@@ -442,8 +762,37 @@ local function setAura(plr, on)
 	pe.SpreadAngle = Vector2.new(180, 180)
 	pe.Acceleration = V(0, 6, 0)
 	pe.Lifetime = NumberRange.new(0.6, 1.2)
-	pe.Rate = 40
+	local estagio = d.evo[d.forma].estagio
+	pe.Rate = 40 + estagio * 25
 	pe.Parent = att
+	local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+	if torso and estagio >= 2 then
+		-- wings of light
+		local wings = Instance.new("Model")
+		wings.Name = "AsasGuerreira"
+		wings.Parent = char
+		for _, sx in ipairs({ -1, 1 }) do
+			for k = 0, (estagio >= 3 and 2 or 1) do
+				local w = Instance.new("Part")
+				w.Name = "AsaDeLuz"
+				w.Size = V(0.2, 3.2 - k * 0.6, 1.6 - k * 0.2)
+				w.Material = NEON
+				w.Color = k % 2 == 0 and f.cor2 or f.cor
+				w.Transparency = 0.25
+				w.CanCollide = false
+				w.CanQuery = false
+				w.CanTouch = false
+				w.Massless = true
+				w.CastShadow = false
+				w.CFrame = torso.CFrame * CFrame.new(sx * (0.9 + k * 0.5), 0.6 + k * 0.4, 0.8) * CFrame.Angles(0, sx * 0.7, sx * (0.5 + k * 0.25))
+				w.Parent = wings
+				local wc = Instance.new("WeldConstraint")
+				wc.Part0 = torso
+				wc.Part1 = w
+				wc.Parent = w
+			end
+		end
+	end
 	local l = Instance.new("PointLight")
 	l.Color = f.cor
 	l.Range = 16
@@ -637,6 +986,10 @@ local function damageEnemy(m, dmg, plr, col, opts)
 		if now() - d.comboT > 3 then d.combo = 0 end
 		d.combo = d.combo + 1
 		d.comboT = now()
+		d.stats.dano = d.stats.dano + dmg
+		if d.combo > d.stats.maiorCombo then d.stats.maiorCombo = d.combo end
+		missionEvent(plr, "dano", dmg)
+		missionEvent(plr, "combo", d.combo)
 		addEnergy(plr, G.ENERGIA_POR_ACERTO)
 		publish(plr)
 	end
@@ -668,7 +1021,7 @@ local function bossCenter(m) return enemyPos(m) end
 
 -- ---------------------------------------------------------------- abilities
 local function multiplier(d, hab)
-	local m = G.multForca(d.forca)
+	local m = G.multForca(d.forca) * G.multEvolucao(d.evo[d.forma].estagio)
 	if d.forma == hab then m = m * G.BONUS_FORMA end
 	if transformada(d) then m = m * G.BONUS_TRANSFORMADA end
 	return m
@@ -746,7 +1099,8 @@ ABIL.ultimate = function(plr, d, hrp)
 	d.ultUsada = true
 	local h = G.HAB.ultimate
 	local o = hrp.Position
-	local dmg = h.dano * G.multForca(d.forca) * G.BONUS_TRANSFORMADA
+	local dmg = h.dano * G.multForca(d.forca) * G.multEvolucao(d.evo[d.forma].estagio) * G.BONUS_TRANSFORMADA
+	missionEvent(plr, "ultimate", 1)
 	fx("ultimate", { pos = o * V(1, 0, 1), cor = G.FORMAS[d.forma].cor, cor2 = G.FORMAS[d.forma].cor2, nome = plr.DisplayName })
 	task.delay(0.9, function()
 		forEachEnemy(function(m, st)
@@ -782,6 +1136,8 @@ Transformar.OnServerEvent:Connect(function(plr)
 	if d.energia < G.ENERGIA_MAX then aviso(plr, "⚡ Energia ainda não está cheia!", rgb(255, 160, 120)) return end
 	d.energia = 0
 	d.transfAte = now() + G.TRANSFORMACAO_DURA
+	d.stats.transformacoes = d.stats.transformacoes + 1
+	missionEvent(plr, "transformar", 1)
 	d.ultUsada = false
 	d.invulAte = now() + 1.5
 	local f = G.FORMAS[d.forma]
@@ -818,8 +1174,8 @@ Melhorar.OnServerInvoke = function(plr, kind)
 	if not d or not def then return false, "erro" end
 	if d[kind] >= def.max then return false, "max" end
 	local cost = G.custoMelhoria(d[kind])
-	if d.estrelas < cost then return false, "estrelas" end
-	d.estrelas = d.estrelas - cost
+	if d.moedas < cost then return false, "moedas" end
+	d.moedas = d.moedas - cost
 	d[kind] = d[kind] + 1
 	applyStats(plr)
 	aviso(plr, def.icone .. " " .. def.nome .. " nível " .. d[kind] .. "!", rgb(120, 255, 170))
@@ -831,6 +1187,8 @@ end
 local function onPlayerAdded(plr)
 	if data[plr] then return end
 	local d = load(plr)
+	fillMissions(d)
+	checkDaily(d)
 	data[plr] = d
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
@@ -841,7 +1199,7 @@ local function onPlayerAdded(plr)
 		v.Parent = ls
 		return v
 	end
-	d.vEstrelas = stat("IntValue", "Estrelas")
+	d.vMoedas = stat("IntValue", "Moedas")
 	d.vAbates = stat("IntValue", "Abates")
 	d.vVit = stat("IntValue", "Vitórias")
 	plr.CharacterAdded:Connect(function(char)
@@ -933,13 +1291,15 @@ function killEnemy(m)
 	st.dead = true
 	local pos = enemyPos(m)
 	local reward = st.kind == "chefe" and G.CHEFE.recompensa or st.def.recompensa
-	reward = math.floor(reward * (1 + 0.5 * wave.ciclo))
+	reward = math.floor(reward * (1 + 0.5 * wave.ciclo) * (G.eventoAtivo(os.time()) and 2 or 1))
 	for plr in pairs(st.hitters) do
 		local d = data[plr]
 		if d and plr.Parent then
-			d.estrelas = d.estrelas + reward
+			d.moedas = d.moedas + reward
 			d.abates = d.abates + 1
 			if st.kind == "chefe" then d.vitorias = d.vitorias + 1 end
+			missionEvent(plr, st.kind, 1)
+			giveXP(plr, G.XP[st.kind] or 0)
 			publish(plr)
 		end
 	end
@@ -1059,6 +1419,7 @@ RunService.Heartbeat:Connect(function()
 			wave.estado = "intervalo"
 			wave.ate = t + 8
 			avisoTodos("✅ Onda " .. wave.n .. " completa! Prepare-se...", rgb(120, 255, 170))
+			for _, p2 in ipairs(Players:GetPlayers()) do if missionEvent(p2, "onda", 1) then publish(p2) end end
 			setStatus()
 		end
 	elseif wave.estado == "vitoria" then
@@ -1134,4 +1495,4 @@ RunService.Heartbeat:Connect(function()
 end)
 
 -- exposed for the offline tests
-_G.GuerreirasTeste = { data = data, enemies = enemies, wave = wave, startWave = startWave, damageEnemy = damageEnemy, killEnemy = killEnemy, hurtPlayer = hurtPlayer, ABIL = ABIL, spawnMinion = spawnMinion, inArena = inArena, inHub = inHub, PORTAIS = PORTAIS, getEnemies = function() return enemies end }
+_G.GuerreirasTeste = { missionEvent = missionEvent, giveXP = giveXP, data = data, enemies = enemies, wave = wave, startWave = startWave, damageEnemy = damageEnemy, killEnemy = killEnemy, hurtPlayer = hurtPlayer, ABIL = ABIL, spawnMinion = spawnMinion, inArena = inArena, inHub = inHub, PORTAIS = PORTAIS, getEnemies = function() return enemies end }
