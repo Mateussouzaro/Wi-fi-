@@ -21,6 +21,9 @@ local Melhorar = Remotes:WaitForChild("Melhorar")
 local Efeito = Remotes:WaitForChild("Efeito")
 local Aviso = Remotes:WaitForChild("Aviso")
 local Fala = Remotes:WaitForChild("Fala")
+local PasseRemote = Remotes:WaitForChild("Passe")
+local Teleportar = Remotes:WaitForChild("Teleportar")
+local AbrirPainel = Remotes:WaitForChild("AbrirPainel")
 
 local V = Vector3.new
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
@@ -249,7 +252,7 @@ local menuBadge = frame(menuToggle, UDim2.new(0, 18, 0, 18), UDim2.new(1, -12, 0
 corner(menuBadge, 9)
 label(menuBadge, "!", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255))
 menuBadge.Visible = false
-local menuBox = holder(Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 330, 0, 170))
+local menuBox = holder(Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 410, 0, 170))
 menuBox.ZIndex = 55
 menuBox.Visible = false
 local menuBg = frame(menuBox, UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(22, 12, 40), 0.05)
@@ -285,6 +288,8 @@ local charBtn = menuButton("personagens", "👑", "Guerreiras", rgb(150, 60, 220
 local missBtn = menuButton("missoes", "📜", "Missões", rgb(60, 120, 230))
 local dailyBtn = menuButton("diaria", "🎁", "Prêmios", rgb(230, 90, 60))
 local shopBtn = menuButton("loja", "🛒", "Loja", rgb(230, 70, 150))
+local passBtn = menuButton("passe", "🎫", "Passe", rgb(220, 160, 30))
+local mapsBtn = menuButton("mapas", "🗺️", "Mapas", rgb(40, 150, 200))
 local conqBtn = menuButton("conquistas", "🏆", "Conquistas", rgb(200, 150, 40))
 local rankBtn = menuButton("ranking", "📊", "Ranking", rgb(60, 160, 120))
 local cfgBtn = menuButton("config", "⚙️", "Config", rgb(90, 90, 110))
@@ -905,6 +910,19 @@ FX.evolucao = function(d)
 		end)
 	end
 end
+FX.teleporte = function(d)
+	task.delay(0.05, function()
+		local c = hrpPos(d.plr)
+		if not c then return end
+		burst(c, rgb(120, 220, 255), 40, 20, 0.8, 0.8)
+		flatRing(c - V(0, 2.5, 0), 4, rgb(255, 140, 230), 0.6, 4)
+		if d.plr == plr then
+			screenFlash(rgb(180, 140, 255), 0.6)
+			local nomes = { saguao = "🏠 SAGUÃO", arena = "⚔️ ARENA DOS DEMÔNIOS", cidade = "🏙️ CIDADE ESTELAR" }
+			if nomes[d.destino] then bigTitle(nomes[d.destino], rgb(255, 230, 255)) end
+		end
+	end)
+end
 FX.recompensa = function(d)
 	if d.plr ~= plr then return end
 	local c = hrpPos(plr)
@@ -921,6 +939,7 @@ end)
 
 -- ---------------------------------------------------------------- panels: warriors, missions, prizes, shop, achievements, ranking, event, settings
 -- (inside a function: Luau allows at most 200 locals per function)
+local openPanel = function() end -- set by buildPanels
 local function buildPanels()
 	local ResgatarMissao = Remotes:WaitForChild("ResgatarMissao")
 	local ResgatarDiaria = Remotes:WaitForChild("ResgatarDiaria")
@@ -1184,6 +1203,7 @@ local function buildPanels()
 		b.MouseButton1Click:Connect(function()
 			local ok, why = AuraRemote:InvokeServer(a.id)
 			if not ok and why == "gemas" then toast("💎 Faltam gemas! Faça missões e pegue os prêmios.", rgb(255, 140, 120)) end
+			if not ok and why == "passe" then toast("🎫 Esta aura vem do Passe de Temporada!", rgb(255, 210, 120)) end
 		end)
 		auraRows[a.id] = { btn = b, def = a }
 	end
@@ -1213,8 +1233,13 @@ local function buildPanels()
 				r.btn.Text = "USAR"
 				r.btn.BackgroundColor3 = rgb(80, 160, 230)
 			else
-				r.btn.Text = "💎 " .. r.def.preco
-				r.btn.BackgroundColor3 = gems >= r.def.preco and rgb(80, 160, 230) or rgb(90, 80, 100)
+				if r.def.passe then
+					r.btn.Text = "🎫 Passe"
+					r.btn.BackgroundColor3 = rgb(120, 90, 40)
+				else
+					r.btn.Text = "💎 " .. r.def.preco
+					r.btn.BackgroundColor3 = gems >= r.def.preco and rgb(80, 160, 230) or rgb(90, 80, 100)
+				end
 			end
 		end
 	end
@@ -1351,6 +1376,137 @@ local function buildPanels()
 		music.Volume = cfg("musica") and 0.3 or 0
 	end
 
+	-- the season pass
+	local passModal, passFrame, passTitle = modal("🎫 " .. G.PASSE.nome, 660, 360)
+	local passInfo = label(passFrame, "", UDim2.new(1, -260, 0, 20), UDim2.new(0, 16, 0, 44), rgb(230, 210, 255), Enum.Font.GothamBold)
+	passInfo.TextXAlignment = Enum.TextXAlignment.Left
+	local passFill, passTxt = bar(passFrame, UDim2.new(1, -260, 0, 18), UDim2.new(0, 16, 0, 68), rgb(255, 200, 60))
+	local premBtn = button(passFrame, "", UDim2.new(0, 220, 0, 46), UDim2.new(1, -236, 0, 48), rgb(220, 160, 30))
+	stroke(premBtn, rgb(255, 255, 255), 2)
+	premBtn.MouseButton1Click:Connect(function()
+		if plr:GetAttribute("PassePremium") then return end
+		if G.PASSE.gamepassId > 0 then
+			pcall(function() game:GetService("MarketplaceService"):PromptGamePassPurchase(plr, G.PASSE.gamepassId) end)
+			return
+		end
+		local ok, why = PasseRemote:InvokeServer("premium")
+		if not ok and why == "gemas" then toast("💎 Precisa de " .. G.PASSE.precoGemas .. " gemas para o Premium", rgb(255, 160, 120)) end
+	end)
+	label(passFrame, "GRÁTIS", UDim2.new(0, 60, 0, 16), UDim2.new(0, 10, 0, 140), rgb(200, 170, 255), Enum.Font.GothamBold).Rotation = 0
+	label(passFrame, "PREMIUM", UDim2.new(0, 60, 0, 16), UDim2.new(0, 10, 0, 248), GOLD, Enum.Font.GothamBold)
+	local passScroll = Instance.new("ScrollingFrame")
+	passScroll.Size = UDim2.new(1, -86, 0, 250)
+	passScroll.Position = UDim2.new(0, 76, 0, 100)
+	passScroll.BackgroundTransparency = 1
+	passScroll.BorderSizePixel = 0
+	passScroll.ScrollBarThickness = 8
+	passScroll.ScrollBarImageColor3 = GOLD
+	passScroll.ScrollingDirection = Enum.ScrollingDirection.X
+	passScroll.AutomaticCanvasSize = Enum.AutomaticSize.X
+	passScroll.CanvasSize = UDim2.new()
+	passScroll.Parent = passFrame
+	local passList = Instance.new("UIListLayout")
+	passList.FillDirection = Enum.FillDirection.Horizontal
+	passList.Padding = UDim.new(0, 6)
+	passList.SortOrder = Enum.SortOrder.LayoutOrder
+	passList.Parent = passScroll
+	local passCols = {}
+	for n = 1, G.PASSE.niveis do
+		local def = G.PASSE_NIVEIS[n]
+		local col = frame(passScroll, UDim2.new(0, 88, 0, 236), UDim2.new(), rgb(26, 14, 44), 0.2)
+		col.LayoutOrder = n
+		corner(col, 10)
+		local num = label(col, "Nv " .. n, UDim2.new(1, -8, 0, 20), UDim2.new(0, 4, 0, 2), rgb(255, 255, 255))
+		local fb = frame(col, UDim2.new(1, -8, 0, 98), UDim2.new(0, 4, 0, 24), rgb(60, 30, 100), 0)
+		corner(fb, 8)
+		label(fb, G.textoRecompensa(def.free), UDim2.new(1, -8, 0, 46), UDim2.new(0, 4, 0, 4), rgb(255, 255, 255), Enum.Font.GothamBold)
+		local fbtn = button(fb, "", UDim2.new(1, -8, 0, 38), UDim2.new(0, 4, 1, -42), rgb(120, 70, 220))
+		fbtn.MouseButton1Click:Connect(function() PasseRemote:InvokeServer("resgatar", n, "free") end)
+		local pb = frame(col, UDim2.new(1, -8, 0, 104), UDim2.new(0, 4, 0, 128), rgb(110, 70, 10), 0)
+		corner(pb, 8)
+		stroke(pb, GOLD, 1.5)
+		label(pb, G.textoRecompensa(def.prem), UDim2.new(1, -8, 0, 50), UDim2.new(0, 4, 0, 4), rgb(255, 240, 200), Enum.Font.GothamBold)
+		local pbtn = button(pb, "", UDim2.new(1, -8, 0, 38), UDim2.new(0, 4, 1, -42), rgb(220, 160, 30))
+		pbtn.MouseButton1Click:Connect(function()
+			local ok, why = PasseRemote:InvokeServer("resgatar", n, "prem")
+			if not ok and why == "premium" then toast("👑 Ative o Passe Premium para pegar esta recompensa!", GOLD) end
+		end)
+		passCols[n] = { num = num, fbtn = fbtn, pbtn = pbtn, col = col }
+	end
+	local function parseSet(attr)
+		local t = {}
+		for x in string.gmatch(plr:GetAttribute(attr) or "", "[^,]+") do t[tonumber(x)] = true end
+		return t
+	end
+	local function passReady()
+		local nivel = G.nivelPasse(plr:GetAttribute("PassePts") or 0)
+		local free, prem = parseSet("Passe_free"), parseSet("Passe_prem")
+		local premium = plr:GetAttribute("PassePremium") == true
+		for n = 1, nivel do
+			if not free[n] or (premium and not prem[n]) then return true end
+		end
+		return false
+	end
+	local function refreshPass()
+		local pts = plr:GetAttribute("PassePts") or 0
+		local nivel = G.nivelPasse(pts)
+		local premium = plr:GetAttribute("PassePremium") == true
+		local free, prem = parseSet("Passe_free"), parseSet("Passe_prem")
+		local left = math.max(0, G.PASSE.fim - os.time())
+		passInfo.Text = "Nível " .. nivel .. "/" .. G.PASSE.niveis .. "   •   Termina em " .. math.floor(left / 86400) .. "d " .. math.floor(left % 86400 / 3600) .. "h"
+		local inLevel = pts - nivel * G.PASSE.pontosPorNivel
+		passFill.Size = UDim2.new(nivel >= G.PASSE.niveis and 1 or math.clamp(inLevel / G.PASSE.pontosPorNivel, 0, 1), 0, 1, 0)
+		passTxt.Text = nivel >= G.PASSE.niveis and "COMPLETO! 👑" or (inLevel .. " / " .. G.PASSE.pontosPorNivel .. " pontos")
+		if premium then
+			premBtn.Text = "👑 PREMIUM ATIVO"
+			premBtn.BackgroundColor3 = rgb(60, 160, 90)
+		else
+			premBtn.Text = G.PASSE.gamepassId > 0 and "👑 SER PREMIUM (Robux)" or ("👑 SER PREMIUM  💎" .. G.PASSE.precoGemas)
+			premBtn.BackgroundColor3 = rgb(220, 160, 30)
+		end
+		for n, c in ipairs(passCols) do
+			local reached = n <= nivel
+			c.col.BackgroundColor3 = reached and rgb(60, 30, 90) or rgb(26, 14, 44)
+			if free[n] then c.fbtn.Text = "✔" c.fbtn.BackgroundColor3 = rgb(60, 160, 90)
+			elseif reached then c.fbtn.Text = "PEGAR" c.fbtn.BackgroundColor3 = rgb(160, 80, 255)
+			else c.fbtn.Text = "🔒" c.fbtn.BackgroundColor3 = rgb(70, 60, 90) end
+			if prem[n] then c.pbtn.Text = "✔" c.pbtn.BackgroundColor3 = rgb(60, 160, 90)
+			elseif reached and premium then c.pbtn.Text = "PEGAR" c.pbtn.BackgroundColor3 = rgb(240, 170, 30)
+			elseif not premium then c.pbtn.Text = "👑🔒" c.pbtn.BackgroundColor3 = rgb(90, 70, 40)
+			else c.pbtn.Text = "🔒" c.pbtn.BackgroundColor3 = rgb(90, 70, 40) end
+		end
+		badges.passe.Visible = passReady()
+		menuBadge.Visible = menuBadge.Visible or badges.passe.Visible
+	end
+	local _ = passTitle
+
+	-- maps (teleports)
+	local mapsModal, mapsFrame = modal("🗺️ Mapas", 520, 230)
+	local MAPAS = {
+		{ "saguao", "🏠", "Saguão", "Formas e transformação", rgb(200, 80, 200) },
+		{ "arena", "⚔️", "Arena", "Lute contra os demônios", rgb(220, 60, 90) },
+		{ "cidade", "🏙️", "Cidade Estelar", "NOVO! Explore a cidade", rgb(60, 150, 230) },
+	}
+	for i, m in ipairs(MAPAS) do
+		local b = button(mapsFrame, '<font size="34">' .. m[2] .. '</font>\n' .. m[3] .. '\n<font size="12">' .. m[4] .. "</font>", UDim2.new(0, 152, 0, 150), UDim2.new(0, 14 + (i - 1) * 166, 0, 58), m[5])
+		b.TextScaled = false
+		b.TextSize = 18
+		b.TextWrapped = true
+		stroke(b, rgb(255, 255, 255), 2)
+		b.MouseButton1Click:Connect(function()
+			mapsModal.Visible = false
+			Teleportar:FireServer(m[1])
+		end)
+	end
+	passBtn.MouseButton1Click:Connect(function() openOnly(passModal, refreshPass) end)
+	mapsBtn.MouseButton1Click:Connect(function() openOnly(mapsModal) end)
+	-- panels the server can open (city buildings)
+	openPanel = function(name)
+		if name == "loja" then openOnly(shopModal, refreshShop)
+		elseif name == "guerreiras" then openOnly(charModal, refreshChars)
+		elseif name == "passe" then openOnly(passModal, refreshPass) end
+	end
+
 	charBtn.MouseButton1Click:Connect(function() openOnly(charModal, refreshChars) end)
 	missBtn.MouseButton1Click:Connect(function() openOnly(missModal, refreshMissions) end)
 	dailyBtn.MouseButton1Click:Connect(function() openOnly(dailyModal, refreshDaily) end)
@@ -1470,9 +1626,9 @@ local function buildPanels()
 	gradient(playBtn, rgb(255, 110, 220), rgb(140, 40, 220), 0)
 	local menuItems = {}
 	local function leftItem(i, emoji, text, onClick, badgeFn)
-		local b = button(left, emoji .. "  " .. text, UDim2.new(0, 230, 0, 36), UDim2.new(0, 0, 0, 170 + (i - 1) * 41), rgb(30, 14, 56))
+		local b = button(left, emoji .. "  " .. text, UDim2.new(0, 230, 0, 34), UDim2.new(0, 0, 0, 170 + (i - 1) * 38), i == 2 and rgb(110, 70, 10) or rgb(30, 14, 56))
 		b.TextScaled = false
-		b.TextSize = 17
+		b.TextSize = 16
 		b.TextXAlignment = Enum.TextXAlignment.Left
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft = UDim.new(0, 14)
@@ -1487,11 +1643,12 @@ local function buildPanels()
 		return b
 	end
 	leftItem(1, "👥", "Selecionar Personagem", function() openOnly(charModal, refreshChars) end)
-	leftItem(2, "📜", "Missões", function() openOnly(missModal, refreshMissions) end, function() return badges.missoes.Visible end)
-	leftItem(3, "🎁", "Recompensas", function() openOnly(dailyModal, refreshDaily) end, function() return badges.diaria.Visible end)
-	leftItem(4, "📈", "Evolução", function() openOnly(charModal, refreshChars) end)
-	leftItem(5, "🛒", "Loja", function() openOnly(shopModal, refreshShop) end)
-	leftItem(6, "🏆", "Ranking", function() openOnly(rankModal, refreshRank) end)
+	leftItem(2, "🎫", "Passe de Temporada 👑", function() openOnly(passModal, refreshPass) end, function() return badges.passe.Visible end)
+	leftItem(3, "📜", "Missões", function() openOnly(missModal, refreshMissions) end, function() return badges.missoes.Visible end)
+	leftItem(4, "🎁", "Recompensas", function() openOnly(dailyModal, refreshDaily) end, function() return badges.diaria.Visible end)
+	leftItem(5, "📈", "Evolução", function() openOnly(charModal, refreshChars) end)
+	leftItem(6, "🛒", "Loja", function() openOnly(shopModal, refreshShop) end)
+	leftItem(7, "🏆", "Ranking", function() openOnly(rankModal, refreshRank) end)
 
 	-- right: main mission card, event card, progress
 	local right = rightCol
@@ -1526,14 +1683,15 @@ local function buildPanels()
 	local pCard = frame(right, UDim2.new(1, 0, 0, 66), UDim2.new(0, 0, 0, 282), rgb(30, 10, 50), 0.1)
 	corner(pCard, 14)
 	stroke(pCard, GOLD, 2)
-	local pTitle = label(pCard, "👑 Progresso do Jogo", UDim2.new(1, -16, 0, 20), UDim2.new(0, 8, 0, 3), GOLD)
+	gradient(pCard, rgb(30, 90, 160), rgb(20, 10, 50), 0)
+	local pTitle = label(pCard, "🏙️ NOVO MAPA!", UDim2.new(1, -16, 0, 22), UDim2.new(0, 8, 0, 3), GOLD)
 	pTitle.TextXAlignment = Enum.TextXAlignment.Left
 	local pText = label(pCard, "", UDim2.new(1, -16, 0, 18), UDim2.new(0, 8, 0, 24), rgb(255, 255, 255), Enum.Font.GothamBold)
 	pText.TextXAlignment = Enum.TextXAlignment.Left
 	local pFill = bar(pCard, UDim2.new(1, -16, 0, 14), UDim2.new(0, 8, 0, 46), rgb(180, 80, 255))
 	local pClick = mClick:Clone()
 	pClick.Parent = pCard
-	pClick.MouseButton1Click:Connect(function() openOnly(conqModal, refreshConq) end)
+
 
 	-- bottom: my warriors + news line
 	local warF = frame(rightCol, UDim2.new(1, 0, 0, 88), UDim2.new(0, 0, 0, 356), rgb(24, 10, 44), 0.15)
@@ -1573,9 +1731,8 @@ local function buildPanels()
 		else
 			mText.Text = "Todas completas! Você é uma lenda 👑"
 		end
-		local n, total = conquistas()
-		pText.Text = "Conquistas: " .. n .. " / " .. total
-		pFill.Size = UDim2.new(n / total, 0, 1, 0)
+		pText.Text = "Cidade Estelar • Explore agora! ➜"
+		pFill.Size = UDim2.new(1, 0, 1, 0)
 		eTime.Text = (eventLine())
 		for id, lv in pairs(warLv) do lv.Text = "Nv " .. (plr:GetAttribute("Nivel_" .. id) or 1) end
 		for _, it in ipairs(menuItems) do if it.fn then it.badge.Visible = it.fn() == true end end
@@ -1589,6 +1746,8 @@ local function buildPanels()
 		if charModal.Visible then refreshChars() end
 		if shopModal.Visible then refreshShop() end
 		if conqModal.Visible then refreshConq() end
+		if passModal.Visible then refreshPass() else badges.passe.Visible = passReady() end
+		if badges.passe.Visible then menuBadge.Visible = true end
 		if title.Visible then refreshTitle() end
 	end
 	local refreshQueued = false
@@ -1711,9 +1870,28 @@ local function buildPanels()
 		tocar("transformar")
 	end
 	playBtn.MouseButton1Click:Connect(enterGame)
+	pClick.MouseButton1Click:Connect(function()
+		enterGame()
+		Teleportar:FireServer("cidade")
+	end)
 	refreshTitle()
 end
 buildPanels()
+
+AbrirPainel.OnClientEvent:Connect(function(name)
+	if name == "dancar" then
+		local char = plr.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local animator = hum and hum:FindFirstChildOfClass("Animator")
+		if animator then
+			local a = Instance.new("Animation")
+			a.AnimationId = (hum.RigType == Enum.HumanoidRigType.R15 and G.ANIM or G.ANIM_R6).danca
+			pcall(function() animator:LoadAnimation(a):Play() end)
+		end
+	else
+		openPanel(name)
+	end
+end)
 
 -- ---------------------------------------------------------------- enemy health bars
 local demonios = workspace:WaitForChild("Demonios")

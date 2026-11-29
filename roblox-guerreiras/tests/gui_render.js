@@ -4,7 +4,7 @@ const fs = require('fs');
   const boxes = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   const W = +process.argv[4] || 800, H = +process.argv[5] || 302;
   let html = `<html><body style="margin:0;width:${W}px;height:${H}px;position:relative;overflow:hidden;background:linear-gradient(#2a0d4a,#120424);font-family:Arial,sans-serif">`;
-  html += `<div style="position:absolute;left:${W*0.35}px;top:${H*0.35}px;width:${W*0.3}px;height:${H*0.6}px;border:2px dashed #ff8ae6;color:#ff8ae6;font-size:12px;text-align:center">(jogo 3D)</div>`;
+  html += `<div style="position:absolute;left:${W*0.35}px;top:${H*0.35}px;width:${W*0.3}px;height:${H*0.6}px;border:2px dashed #ff8ae6;color:#ff8ae6;font-size:12px;text-align:center">(3 guerreiras 3D no palco)</div>`;
   boxes.sort((a, b) => a.z - b.z);
   for (const b of boxes) {
     const bg = b.bt >= 0.99 ? 'transparent' : b.bg.replace('rgb', 'rgba').replace(')', `,${(1 - b.bt).toFixed(2)})`);

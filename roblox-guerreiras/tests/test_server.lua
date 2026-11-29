@@ -167,6 +167,40 @@ FIRE(CF.OnServerEvent, a, "musica", false)
 check(a:GetAttribute("Cfg_musica") == false, "music setting saved")
 FIRE(CF.OnServerEvent, a, "qualidade", "ultra")
 check(a:GetAttribute("Cfg_qualidade") == "alta", "invalid setting ignored")
+-- season pass
+local PS = game:GetService("ReplicatedStorage").Remotes.Passe
+local okP, whyP = PS.OnServerInvoke(a, "resgatar", 1, "free")
+check(okP == false and whyP == "nivel", "pass level 1 needs points")
+T.passePontos(d, 600)
+check(G.nivelPasse(d.passe.pts) >= 2, "pass levels from points (" .. G.nivelPasse(d.passe.pts) .. ")")
+local mP = d.moedas
+check(PS.OnServerInvoke(a, "resgatar", 1, "free") == true and d.moedas == mP + 180, "pass level 1 free reward (180 coins)")
+check(PS.OnServerInvoke(a, "resgatar", 1, "free") == false, "pass reward only once")
+local okPr, whyPr = PS.OnServerInvoke(a, "resgatar", 1, "prem")
+check(okPr == false and whyPr == "premium", "premium track needs the premium pass")
+d.gemas = 300
+check(PS.OnServerInvoke(a, "premium") == true and d.passe.premium and d.gemas == 0, "premium pass bought with gems")
+check(PS.OnServerInvoke(a, "resgatar", 1, "prem") == true, "premium reward claimed")
+T.passePontos(d, 99999)
+check(PS.OnServerInvoke(a, "resgatar", 10, "prem") == true and d.auras.galaxia, "level 10 premium = Aura Galáxia")
+check(AU.OnServerInvoke(a, "galaxia") == true and d.auraEq == "galaxia", "equip the pass aura")
+check(AU.OnServerInvoke(a, "estelar") == false, "pass-only aura cannot be bought")
+check(a:GetAttribute("Passe_free") == "1" and a:GetAttribute("PassePremium") == true, "pass attributes published")
+-- the city and teleports
+check(T.Cidade and #T.Cidade.portais == 2 and T.Cidade.prompts.loja and T.Cidade.prompts.estudio, "city built with portals and prompts")
+local ncity = #workspace.Mapa.CidadeEstelar:GetDescendants()
+check(ncity > 500, "city has lots of detail (" .. ncity .. " instances)")
+MOCK_TIME = MOCK_TIME + 3
+T.teleport(a, "cidade")
+check((ahrp.Position - T.DESTINOS.cidade.Position).Magnitude < 10, "teleported to the city")
+check(not T.inArena(ahrp.Position) and not T.inHub(ahrp.Position), "the city is neither arena nor hub")
+MOCK_TIME = MOCK_TIME + 3
+FIRE(T.Cidade.prompts.estacao.Triggered, a)
+check((ahrp.Position - T.DESTINOS.arena.Position).Magnitude < 10, "the station takes you to the arena")
+local xp0 = d.evo[d.forma].xp + d.evo[d.forma].nivel * 1000
+FIRE(T.Cidade.prompts.estudio.Triggered, a)
+check(d.evo[d.forma].xp + d.evo[d.forma].nivel * 1000 > xp0, "rehearsing in the studio gives XP")
+ahrp.CFrame = CFrame.new(0, 3, 0)
 -- forms
 local EF = game:GetService("ReplicatedStorage").Remotes.EscolherForma
 FIRE(EF.OnServerEvent, a, "sombra")

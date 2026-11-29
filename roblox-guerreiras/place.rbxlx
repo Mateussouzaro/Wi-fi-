@@ -128,9 +128,54 @@ M.AURAS = {
 	{ id = "gelo", nome = "Aura de Gelo", preco = 20, cor = rgb(150, 230, 255), cor2 = rgb(255, 255, 255) },
 	{ id = "dourada", nome = "Aura Dourada", preco = 30, cor = rgb(255, 200, 60), cor2 = rgb(255, 250, 200) },
 	{ id = "arcoiris", nome = "Aura Arco-íris", preco = 50, cor = rgb(255, 80, 80), cor2 = rgb(80, 160, 255) },
+	-- season pass exclusives (not sold in the shop)
+	{ id = "galaxia", nome = "Aura Galáxia", preco = 0, passe = true, cor = rgb(120, 60, 255), cor2 = rgb(80, 220, 255) },
+	{ id = "luavermelha", nome = "Aura Lua Vermelha", preco = 0, passe = true, cor = rgb(255, 40, 70), cor2 = rgb(255, 170, 120) },
+	{ id = "estelar", nome = "Aura Estelar Lendária", preco = 0, passe = true, cor = rgb(255, 230, 120), cor2 = rgb(255, 120, 230) },
 }
 M.AURA = {}
 for _, a in ipairs(M.AURAS) do M.AURA[a.id] = a end
+
+-- ---------------------------------------------------------------- season pass
+M.PASSE = {
+	temporada = 1,
+	nome = "Temporada 1: Lua Vermelha",
+	fim = 1801440000, -- 2027-02-01 00:00 UTC
+	niveis = 30,
+	pontosPorNivel = 250,
+	precoGemas = 300, -- unlock Premium with gems
+	gamepassId = 0, -- put a Game Pass id here to also sell Premium for Robux
+}
+M.PASSE_PONTOS = { diabrete = 8, bruto = 20, chefe = 150, missao = 60, diaria = 40, onda = 15, principal = 120 }
+-- rewards per level: free and premium tracks
+M.PASSE_NIVEIS = {}
+for n = 1, M.PASSE.niveis do
+	local free, prem
+	if n % 10 == 0 then
+		free = { gemas = 10 }
+		prem = { aura = ({ [10] = "galaxia", [20] = "luavermelha", [30] = "estelar" })[n] }
+	elseif n % 5 == 0 then
+		free = { bau = 1 }
+		prem = { gemas = 15 + n }
+	elseif n % 3 == 0 then
+		free = { xp = 150 + n * 20 }
+		prem = { bau = 2 }
+	else
+		free = { moedas = 150 + n * 30 }
+		prem = { moedas = 400 + n * 80 }
+	end
+	M.PASSE_NIVEIS[n] = { free = free, prem = prem }
+end
+function M.nivelPasse(pontos) return math.min(M.PASSE.niveis, math.floor((pontos or 0) / M.PASSE.pontosPorNivel)) end
+function M.textoRecompensa(r)
+	if not r then return "" end
+	if r.moedas then return "🪙 " .. M.formatar(r.moedas) end
+	if r.gemas then return "💎 " .. r.gemas end
+	if r.xp then return "⭐ " .. r.xp .. " XP" end
+	if r.bau then return "🎁 Baú" .. (r.bau > 1 and (" x" .. r.bau) or "") end
+	if r.aura then return "✨ " .. (M.AURA[r.aura] and M.AURA[r.aura].nome or r.aura) end
+	return "?"
+end
 
 -- weekend event: double coins on Saturday and Sunday (UTC)
 M.EVENTO = { nome = "Caçadores de Demônios", desc = "Moedas em DOBRO no fim de semana!" }
@@ -192,7 +237,7 @@ M.TEX = {
 }
 
 return M
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">GuerreirasEstelares</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Guerreiras Estelares: K-Pop vs Demônios — server (ServerScriptService).
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">GuerreirasEstelares</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Guerreiras Estelares: K-Pop vs Demônios — server (ServerScriptService).
 -- Players are K-pop warriors: pick a form (Luz / Estrela / Sombra) in the hub, fight the
 -- demon waves in the ruined neon city, fill the energy bar, TRANSFORM, use the Ultimate and
 -- beat the Demônio Supremo on wave 5. Stars buy upgrades. Progress is saved.
@@ -236,6 +281,10 @@ local Configurar = remote("RemoteEvent", "Configurar") -- (key, value)
 local ResgatarPrincipal = remote("RemoteFunction", "ResgatarPrincipal")
 local ComprarBau = remote("RemoteFunction", "ComprarBau")
 local Aura = remote("RemoteFunction", "Aura") -- (id): buy or equip
+local Passe = remote("RemoteFunction", "Passe") -- ("resgatar", level, "free"|"prem") / ("premium")
+local Teleportar = remote("RemoteEvent", "Teleportar") -- (destination)
+local AbrirPainel = remote("RemoteEvent", "AbrirPainel") -- to a client: (panel)
+local MarketplaceService = game:GetService("MarketplaceService")
 local rankingFolder = Instance.new("Folder")
 rankingFolder.Name = "Ranking"
 rankingFolder.Parent = ReplicatedStorage
@@ -553,17 +602,47 @@ do
 	sp.Duration = 0
 	sp.Parent = workspace
 end
-local function inHub(pos) return pos.Z < -150 end
+-- ---------------------------------------------------------------- the new map: Cidade Estelar (east)
+local CIDADE_C = V(700, 0, -60)
+local Cidade = require(script:WaitForChild("MapaCidade")).build({
+	V = V, rgb = rgb, part = part, box = box, deco = deco, textOn = textOn, light = light, ring = ring, tree = tree,
+	tex = G.TEX, map = map, centro = CIDADE_C,
+})
+-- a portal to the city inside the hub (east side)
+local hubPortal
+do
+	local f = CFrame.new(62, 9, HUB_Z + 5) * CFrame.Angles(0, math.rad(-90), 0)
+	for _, sx in ipairs({ -1, 1 }) do box(V(2, 18, 2), f * CFrame.new(sx * 7, 0, 0), rgb(30, 26, 40), METAL) end
+	box(V(16, 2, 2), f * CFrame.new(0, 10, 0), rgb(30, 26, 40), METAL)
+	hubPortal = part({ Shape = Enum.PartType.Cylinder, Size = V(0.6, 13, 13), CFrame = f * CFrame.Angles(0, math.rad(90), 0), Color = rgb(120, 200, 255), Material = NEON, Transparency = 0.35, CanCollide = false, Name = "Portal" })
+	light(hubPortal, rgb(120, 200, 255), 24, 3)
+	local sgn = box(V(16, 3, 0.4), f * CFrame.new(0, 13, 0), rgb(14, 8, 26), SP, { CanCollide = false })
+	textOn(sgn, Enum.NormalId.Front, "🏙️ CIDADE ESTELAR", rgb(120, 220, 255), 14)
+	textOn(sgn, Enum.NormalId.Back, "🏙️ CIDADE ESTELAR", rgb(120, 220, 255), 14)
+end
+local DESTINOS = {
+	saguao = CFrame.new(0, 5, HUB_Z + 34),
+	arena = CFrame.new(0, 5, -128),
+	cidade = CFrame.new(Cidade.spawn.Position + V(0, 1, 0)) * CFrame.Angles(0, math.rad(-90), 0),
+}
+
+local function inHub(pos) return pos.Z < -150 and math.abs(pos.X) < 200 end
 local function inArena(pos) return pos.Z > -152 and (V(pos.X, 0, pos.Z) - ARENA_C).Magnitude < ARENA_R + 40 end
 
 -- ---------------------------------------------------------------- player data
 local data = {}
 local missionEvent, giveXP, nameTag, setAura -- (defined further down)
+local function passePontos(d, n)
+	if not d or not n then return end
+	local max = G.PASSE.niveis * G.PASSE.pontosPorNivel
+	d.passe.pts = math.min(max, d.passe.pts + n)
+end
 local function load(plr)
 	local saved, ok = nil, true
 	if store then ok = pcall(function() saved = store:GetAsync("p" .. plr.UserId) end) end
 	local d = { moedas = 0, gemas = 0, forca = 0, vida = 0, abates = 0, vitorias = 0, forma = "luz", noSave = not ok,
 		evo = {}, missoes = {}, diaUltimo = 0, sequencia = 0, principal = 1, auras = {}, auraEq = "",
+		passe = { t = G.PASSE.temporada, pts = 0, premium = false, free = {}, prem = {} },
 		stats = { dano = 0, maiorCombo = 0, transformacoes = 0 },
 		config = { musica = true, sons = true, tremor = true, qualidade = "alta" } }
 	for _, id in ipairs(G.ORDEM_FORMAS) do d.evo[id] = { nivel = 1, xp = 0, estagio = 0 } end
@@ -586,6 +665,14 @@ local function load(plr)
 			end
 		end
 		d.principal = math.clamp(math.floor(tonumber(saved.principal) or 1), 1, #G.PRINCIPAL + 1)
+		local sp = saved.passe
+		if type(sp) == "table" and tonumber(sp.t) == G.PASSE.temporada then
+			d.passe.pts = tonumber(sp.pts) or 0
+			d.passe.premium = sp.premium == true
+			for _, track in ipairs({ "free", "prem" }) do
+				if type(sp[track]) == "table" then for _, n in ipairs(sp[track]) do if tonumber(n) then d.passe[track][tonumber(n)] = true end end end
+			end
+		end
 		if type(saved.auras) == "table" then for _, id in ipairs(saved.auras) do if G.AURA[id] then d.auras[id] = true end end end
 		if G.AURA[saved.auraEq] and (saved.auraEq == "" or d.auras[saved.auraEq]) then d.auraEq = saved.auraEq end
 		d.diaUltimo = tonumber(saved.diaUltimo) or 0
@@ -621,6 +708,9 @@ local function save(plr)
 	pcall(function()
 		store:SetAsync("p" .. plr.UserId, { moedas = math.floor(d.moedas), gemas = math.floor(d.gemas), forca = d.forca, vida = d.vida, abates = d.abates, vitorias = d.vitorias, forma = d.forma,
 			evo = d.evo, missoes = d.missoes, diaUltimo = d.diaUltimo, sequencia = d.sequencia, stats = d.stats, config = d.config,
+			passe = { t = d.passe.t, pts = d.passe.pts, premium = d.passe.premium,
+				free = (function() local t = {} for n in pairs(d.passe.free) do table.insert(t, n) end return t end)(),
+				prem = (function() local t = {} for n in pairs(d.passe.prem) do table.insert(t, n) end return t end)() },
 			principal = d.principal, auras = (function() local t = {} for id in pairs(d.auras) do table.insert(t, id) end return t end)(), auraEq = d.auraEq })
 	end)
 end
@@ -645,6 +735,14 @@ local function publish(plr)
 	plr:SetAttribute("DiariaPronta", d.diariaPronta and (d.sequencia % #G.DIARIAS + 1) or 0)
 	plr:SetAttribute("DiariaDia", d.sequencia % #G.DIARIAS + (d.diariaPronta and 1 or 0))
 	plr:SetAttribute("Principal", d.principal)
+	plr:SetAttribute("PassePts", d.passe.pts)
+	plr:SetAttribute("PassePremium", d.passe.premium)
+	for _, track in ipairs({ "free", "prem" }) do
+		local t = {}
+		for n in pairs(d.passe[track]) do table.insert(t, n) end
+		table.sort(t)
+		plr:SetAttribute("Passe_" .. track, table.concat(t, ","))
+	end
 	plr:SetAttribute("AuraEq", d.auraEq)
 	local own = {}
 	for id in pairs(d.auras) do table.insert(own, id) end
@@ -703,6 +801,7 @@ ResgatarMissao.OnServerInvoke = function(plr, i)
 	d.gemas = d.gemas + gemas
 	table.remove(d.missoes, i)
 	fillMissions(d)
+	passePontos(d, G.PASSE_PONTOS.missao)
 	aviso(plr, "🎉 +" .. G.formatar(moedas) .. " 🪙  +" .. gemas .. " 💎", rgb(120, 255, 170))
 	fx("recompensa", { plr = plr })
 	publish(plr)
@@ -773,6 +872,7 @@ ResgatarDiaria.OnServerInvoke = function(plr)
 	d.sequencia = d.sequencia + 1
 	d.diaUltimo = today()
 	d.diariaPronta = false
+	passePontos(d, G.PASSE_PONTOS.diaria)
 	aviso(plr, "🎁 Recompensa do dia: +" .. G.formatar(r.moedas) .. " 🪙" .. (r.gemas > 0 and ("  +" .. r.gemas .. " 💎") or ""), rgb(255, 220, 90))
 	fx("recompensa", { plr = plr })
 	publish(plr)
@@ -789,6 +889,7 @@ ResgatarPrincipal.OnServerInvoke = function(plr)
 	d.gemas = d.gemas + m.gemas
 	d.principal = d.principal + 1
 	giveXP(plr, m.xp)
+	passePontos(d, G.PASSE_PONTOS.principal)
 	aviso(plr, "👑 Missão Principal completa! +" .. G.formatar(m.moedas) .. " 🪙 +" .. m.gemas .. " 💎 +" .. m.xp .. " XP", rgb(255, 220, 90))
 	fx("recompensa", { plr = plr })
 	publish(plr)
@@ -826,6 +927,7 @@ Aura.OnServerInvoke = function(plr, id)
 	local a = d and G.AURA[id]
 	if not a then return false end
 	if id ~= "" and not d.auras[id] then
+		if a.passe then return false, "passe" end
 		if d.gemas < a.preco then return false, "gemas" end
 		d.gemas = d.gemas - a.preco
 		d.auras[id] = true
@@ -835,6 +937,116 @@ Aura.OnServerInvoke = function(plr, id)
 	publish(plr)
 	return true
 end
+
+-- the season pass
+local function darRecompensa(plr, d, r)
+	if r.moedas then d.moedas = d.moedas + r.moedas end
+	if r.gemas then d.gemas = d.gemas + r.gemas end
+	if r.xp then giveXP(plr, r.xp) end
+	if r.aura then d.auras[r.aura] = true end
+	if r.bau then
+		for _ = 1, r.bau do
+			local n = rng:NextInteger(300, 1200)
+			d.moedas = d.moedas + n
+		end
+	end
+end
+Passe.OnServerInvoke = function(plr, acao, nivel, trilha)
+	local d = data[plr]
+	if not d then return false end
+	if acao == "premium" then
+		if d.passe.premium then return false, "ja" end
+		if d.gemas < G.PASSE.precoGemas then return false, "gemas" end
+		d.gemas = d.gemas - G.PASSE.precoGemas
+		d.passe.premium = true
+		aviso(plr, "👑 PASSE PREMIUM ATIVADO! Pegue as recompensas douradas!", rgb(255, 215, 80))
+		fx("recompensa", { plr = plr })
+		publish(plr)
+		save(plr)
+		return true
+	elseif acao == "resgatar" then
+		nivel = tonumber(nivel)
+		local def = nivel and G.PASSE_NIVEIS[nivel]
+		if not def or (trilha ~= "free" and trilha ~= "prem") then return false end
+		if G.nivelPasse(d.passe.pts) < nivel then return false, "nivel" end
+		if trilha == "prem" and not d.passe.premium then return false, "premium" end
+		if d.passe[trilha][nivel] then return false, "ja" end
+		d.passe[trilha][nivel] = true
+		local r = trilha == "free" and def.free or def.prem
+		darRecompensa(plr, d, r)
+		aviso(plr, "🎫 Passe nível " .. nivel .. ": " .. G.textoRecompensa(r), trilha == "prem" and rgb(255, 215, 80) or rgb(200, 160, 255))
+		fx("recompensa", { plr = plr })
+		publish(plr)
+		return true
+	end
+	return false
+end
+local function checkGamePass(plr)
+	local id = G.PASSE.gamepassId
+	if not id or id <= 0 then return end
+	local ok, owns = pcall(function() return MarketplaceService:UserOwnsGamePassAsync(plr.UserId, id) end)
+	local d = data[plr]
+	if ok and owns and d and not d.passe.premium then
+		d.passe.premium = true
+		publish(plr)
+	end
+end
+pcall(function()
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(plr, id, bought)
+		if bought and id == G.PASSE.gamepassId then
+			local d = data[plr]
+			if d then
+				d.passe.premium = true
+				aviso(plr, "👑 PASSE PREMIUM ATIVADO! Obrigada pelo apoio!", rgb(255, 215, 80))
+				publish(plr)
+				save(plr)
+			end
+		end
+	end)
+end)
+
+-- teleports: menu, hub portal, city portals, the station
+local lastTp = {}
+local function teleport(plr, dest)
+	local cf = DESTINOS[dest]
+	local char = plr.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not cf or not char or not hum or hum.Health <= 0 then return end
+	local t = now()
+	if lastTp[plr] and t - lastTp[plr] < 2 then return end
+	lastTp[plr] = t
+	char:PivotTo(cf * CFrame.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4)))
+	fx("teleporte", { plr = plr, destino = dest })
+end
+Teleportar.OnServerEvent:Connect(function(plr, dest) if type(dest) == "string" then teleport(plr, dest) end end)
+local function portalTouch(p, dest)
+	p.CanTouch = true
+	p.Touched:Connect(function(hitPart)
+		local plr = Players:GetPlayerFromCharacter(hitPart.Parent)
+		if plr then teleport(plr, dest) end
+	end)
+end
+portalTouch(hubPortal, "cidade")
+for _, pt in ipairs(Cidade.portais) do portalTouch(pt.part, pt.destino) end
+Cidade.prompts.loja.Triggered:Connect(function(plr) AbrirPainel:FireClient(plr, "loja") end)
+Cidade.prompts.camarim.Triggered:Connect(function(plr) AbrirPainel:FireClient(plr, "guerreiras") end)
+Cidade.prompts.estacao.Triggered:Connect(function(plr) teleport(plr, "arena") end)
+local lastEnsaio = {}
+Cidade.prompts.estudio.Triggered:Connect(function(plr)
+	local d = data[plr]
+	if not d then return end
+	local t = now()
+	AbrirPainel:FireClient(plr, "dancar")
+	if lastEnsaio[plr] and t - lastEnsaio[plr] < 120 then
+		aviso(plr, "🎵 Você já ensaiou! Volte em " .. math.ceil(120 - (t - lastEnsaio[plr])) .. "s para ganhar XP de novo", rgb(200, 180, 255))
+		return
+	end
+	lastEnsaio[plr] = t
+	giveXP(plr, 40)
+	passePontos(d, 10)
+	aviso(plr, "🎵 Ensaio no estúdio! +40 XP  +10 pontos do Passe", rgb(120, 220, 255))
+	publish(plr)
+end)
 
 -- the global ranking (boss victories), refreshed every minute
 local rankStore = nil
@@ -1405,6 +1617,7 @@ local function onPlayerAdded(plr)
 	end)
 	if plr.Character then applyStats(plr) end
 	publish(plr)
+	task.spawn(checkGamePass, plr)
 end
 Players.PlayerAdded:Connect(onPlayerAdded)
 for _, plr in ipairs(Players:GetPlayers()) do onPlayerAdded(plr) end
@@ -1494,6 +1707,7 @@ function killEnemy(m)
 			if st.kind == "chefe" then d.vitorias = d.vitorias + 1 end
 			missionEvent(plr, st.kind, 1)
 			giveXP(plr, G.XP[st.kind] or 0)
+			passePontos(d, G.PASSE_PONTOS[st.kind])
 			publish(plr)
 		end
 	end
@@ -1613,7 +1827,11 @@ RunService.Heartbeat:Connect(function()
 			wave.estado = "intervalo"
 			wave.ate = t + 8
 			avisoTodos("✅ Onda " .. wave.n .. " completa! Prepare-se...", rgb(120, 255, 170))
-			for _, p2 in ipairs(Players:GetPlayers()) do if missionEvent(p2, "onda", 1) then publish(p2) end end
+			for _, p2 in ipairs(Players:GetPlayers()) do
+				missionEvent(p2, "onda", 1)
+				passePontos(data[p2], G.PASSE_PONTOS.onda)
+				publish(p2)
+			end
 			setStatus()
 		end
 	elseif wave.estado == "vitoria" then
@@ -1689,8 +1907,370 @@ RunService.Heartbeat:Connect(function()
 end)
 
 -- exposed for the offline tests
-_G.GuerreirasTeste = { missionEvent = missionEvent, giveXP = giveXP, data = data, enemies = enemies, wave = wave, startWave = startWave, damageEnemy = damageEnemy, killEnemy = killEnemy, hurtPlayer = hurtPlayer, ABIL = ABIL, spawnMinion = spawnMinion, inArena = inArena, inHub = inHub, PORTAIS = PORTAIS, getEnemies = function() return enemies end }
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">GuerreirasCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Guerreiras Estelares: K-Pop vs Demônios — client (StarterPlayerScripts).
+_G.GuerreirasTeste = { teleport = teleport, Cidade = Cidade, DESTINOS = DESTINOS, passePontos = passePontos, missionEvent = missionEvent, giveXP = giveXP, data = data, enemies = enemies, wave = wave, startWave = startWave, damageEnemy = damageEnemy, killEnemy = killEnemy, hurtPlayer = hurtPlayer, ABIL = ABIL, spawnMinion = spawnMinion, inArena = inArena, inHub = inHub, PORTAIS = PORTAIS, getEnemies = function() return enemies end }
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">MapaCidade</string><ProtectedString name="Source"><![CDATA[-- MapaCidade (ModuleScript under the server Script): the new map "Cidade Estelar", a neon
+-- K-pop city district east of the hub: central plaza with a fountain and a star statue, a huge
+-- curved LED screen, the Star Mall (shop), the Music Studio, the Central Station with a train,
+-- the warriors' Dressing Room, streets with crosswalks, cars, a bus, cherry trees, lamps,
+-- direction signs and fans. Returns the spots the server hooks up (prompts, portals, spawn).
+
+local M = {}
+
+function M.build(ctx)
+	local V, rgb, part, box, deco, textOn, light, ring = ctx.V, ctx.rgb, ctx.part, ctx.box, ctx.deco, ctx.textOn, ctx.light, ctx.ring
+	local NEON, SP, METAL, GLASS = Enum.Material.Neon, Enum.Material.SmoothPlastic, Enum.Material.Metal, Enum.Material.Glass
+	local C = ctx.centro -- the plaza centre
+	local folder = Instance.new("Folder")
+	folder.Name = "CidadeEstelar"
+	folder.Parent = ctx.map
+	local function P(t) t.Parent = t.Parent or folder return part(t) end
+	local function B(size, cf, col, mat, extra)
+		local t = { Size = size, CFrame = cf, Color = col, Material = mat or Enum.Material.Concrete, Parent = folder }
+		if extra then for k, v in pairs(extra) do t[k] = v end end
+		return part(t)
+	end
+	local DEC = { CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	local function D(size, cf, col, mat) return B(size, cf, col, mat or NEON, DEC) end
+	local function at(x, y, z) return CFrame.new(C.X + x, y, C.Z + z) end
+	local out = { prompts = {}, portais = {} }
+
+	-- ground, sidewalks and the edge of the district (invisible walls so nobody falls)
+	local HALF = 220
+	B(V(HALF * 2, 2, HALF * 2), at(0, -1, 0), rgb(72, 66, 90), Enum.Material.Pavement)
+	for _, s in ipairs({ -1, 1 }) do
+		B(V(HALF * 2, 60, 2), at(0, 30, s * HALF), rgb(0, 0, 0), SP, { Transparency = 1 })
+		B(V(2, 60, HALF * 2), at(s * HALF, 30, 0), rgb(0, 0, 0), SP, { Transparency = 1 })
+	end
+	-- two avenues crossing at the plaza: asphalt, lane lines, crosswalks
+	local ASF = rgb(36, 34, 42)
+	B(V(HALF * 2, 0.2, 30), at(0, 0.1, 0), ASF, Enum.Material.Asphalt)
+	B(V(30, 0.2, HALF * 2), at(0, 0.1, 0), ASF, Enum.Material.Asphalt)
+	for k = -HALF + 10, HALF - 10, 16 do
+		if math.abs(k) > 50 then
+			D(V(7, 0.05, 0.5), at(k, 0.22, 0), rgb(255, 240, 200), SP)
+			D(V(0.5, 0.05, 7), at(0, 0.22, k), rgb(255, 240, 200), SP)
+		end
+	end
+	for _, s in ipairs({ -1, 1 }) do
+		for k = -12, 12, 3 do
+			D(V(1.6, 0.05, 6), at(k, 0.23, s * 56), rgb(240, 240, 245), SP)
+			D(V(6, 0.05, 1.6), at(s * 56, 0.23, k), rgb(240, 240, 245), SP)
+		end
+		-- neon kerbs
+		D(V(HALF * 2, 0.3, 0.4), at(0, 0.3, s * 15.2), rgb(200, 100, 255))
+		D(V(0.4, 0.3, HALF * 2), at(s * 15.2, 0.3, 0), rgb(200, 100, 255))
+	end
+
+	-- the central plaza: a round marble square, the fountain and the star statue
+	P({ Shape = Enum.PartType.Cylinder, Size = V(0.6, 86, 86), CFrame = at(0, 0.3, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(210, 200, 225), Material = Enum.Material.Marble })
+	ring(at(0, 0.65, 0), 84, 0.8, rgb(255, 120, 220))
+	ring(at(0, 0.65, 0), 60, 0.5, rgb(140, 120, 255))
+	P({ Shape = Enum.PartType.Cylinder, Size = V(2.4, 34, 34), CFrame = at(0, 1.4, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(70, 60, 90), Material = Enum.Material.Marble })
+	local water = P({ Shape = Enum.PartType.Cylinder, Size = V(0.4, 31, 31), CFrame = at(0, 2.5, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(90, 200, 255), Material = GLASS, Transparency = 0.25, CanCollide = false })
+	light(water, rgb(120, 200, 255), 30, 2)
+	P({ Shape = Enum.PartType.Cylinder, Size = V(8, 5, 5), CFrame = at(0, 6, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(70, 60, 90), Material = Enum.Material.Marble })
+	-- the star on top: two crossed five-pointed neon stars (each point = two wedges)
+	local function starShape(cf, R, col)
+		local L, w = R * 0.62, R * 0.26
+		for k = 0, 4 do
+			local spike = cf * CFrame.Angles(k * math.pi * 2 / 5, 0, 0) * CFrame.new(0, R - L, 0)
+			for _, side in ipairs({ -1, 1 }) do
+				local wcf = spike * CFrame.new(0, L / 2, side * w / 2)
+				if side == 1 then wcf = wcf * CFrame.Angles(0, math.pi, 0) end
+				P({ Wedge = true, Size = V(1.2, L, w), CFrame = wcf, Color = col, Material = NEON, CanCollide = false, Name = "EstrelaPraca" })
+			end
+		end
+		P({ Shape = Enum.PartType.Cylinder, Size = V(1.3, (R - L) * 2.3, (R - L) * 2.3), CFrame = cf, Color = col, Material = NEON, CanCollide = false, Name = "EstrelaPraca" })
+	end
+	starShape(at(0, 15, 0), 6, rgb(255, 200, 240))
+	starShape(at(0, 15, 0) * CFrame.Angles(0, math.rad(90), 0), 6, rgb(190, 140, 255))
+	local core = P({ Shape = Enum.PartType.Ball, Size = V(3, 3, 3), CFrame = at(0, 14.5, 0), Color = rgb(255, 255, 255), Material = NEON, CanCollide = false })
+	light(core, rgb(255, 160, 240), 50, 3)
+	-- fountain jets: water particles
+	local jets = P({ Size = V(26, 1, 26), CFrame = at(0, 3, 0), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Name = "Emissor" })
+	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = ctx.tex.brilho
+	pe.Color = ColorSequence.new(rgb(150, 220, 255), rgb(255, 160, 240))
+	pe.LightEmission = 0.8
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0.1) })
+	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	pe.Speed = NumberRange.new(14, 20)
+	pe.Acceleration = V(0, -24, 0)
+	pe.Lifetime = NumberRange.new(1.2, 1.6)
+	pe.SpreadAngle = Vector2.new(8, 8)
+	pe.EmissionDirection = Enum.NormalId.Top
+	pe.Rate = 70
+	pe.Parent = jets
+	-- benches and cherry trees around the plaza
+	for k = 0, 7 do
+		local a = k / 8 * math.pi * 2 + math.pi / 8
+		local cf = at(math.cos(a) * 33, 0, math.sin(a) * 33) * CFrame.Angles(0, -a + math.pi / 2, 0)
+		B(V(7, 0.5, 2), cf * CFrame.new(0, 1.8, 0), rgb(240, 240, 250), SP)
+		B(V(7, 2, 0.4), cf * CFrame.new(0, 2.8, 0.8), rgb(240, 240, 250), SP)
+		for _, sx in ipairs({ -3, 3 }) do B(V(0.4, 1.6, 1.8), cf * CFrame.new(sx, 0.8, 0), rgb(60, 60, 70), METAL) end
+		local ta = a + math.pi / 8
+		ctx.tree(C.X + math.cos(ta) * 39, C.Z + math.sin(ta) * 39, 0.9)
+	end
+
+	-- buildings: window grids, neon trims, rooftop signs
+	local function windows(cf, w, h, d, face, col)
+		for y = 6, h - 4, 6 do
+			for x = -w / 2 + 3, w / 2 - 3, 5 do
+				if (x * 7 + y * 3) % 4 ~= 0 then
+					D(V(2.6, 3.4, 0.2), cf * CFrame.new(x, y - h / 2, face * (d / 2 + 0.1)), Color3.fromHSV(0.62 + ((x + y) % 5) * 0.04, 0.45, (x + y) % 3 == 0 and 1 or 0.6))
+				end
+			end
+		end
+		local _ = col
+	end
+	local function sign(cf, w, h, text, col, face)
+		local p = B(V(w, h, 0.6), cf, rgb(14, 8, 26), SP, { CanCollide = false })
+		textOn(p, face or Enum.NormalId.Front, text, col, 12)
+		D(V(w + 0.6, 0.4, 0.8), cf * CFrame.new(0, h / 2 + 0.2, 0), col)
+		D(V(w + 0.6, 0.4, 0.8), cf * CFrame.new(0, -h / 2 - 0.2, 0), col)
+		return p
+	end
+	local function tower(x, z, w, d, h, col, trim, facing)
+		local cf = at(x, h / 2, z)
+		B(V(w, h, d), cf, col, GLASS, { Reflectance = 0.15 })
+		windows(cf, w, h, d, facing, trim)
+		windows(cf * CFrame.Angles(0, math.rad(90), 0), d, h, w, facing, trim)
+		D(V(w + 0.4, 1, d + 0.4), cf * CFrame.new(0, h / 2 - 0.5, 0), trim)
+		D(V(0.6, h, 0.6), cf * CFrame.new(w / 2, 0, -d / 2), trim)
+		D(V(0.6, h, 0.6), cf * CFrame.new(-w / 2, 0, -d / 2), trim)
+		return cf
+	end
+	-- skyline towers in the four blocks (behind the named buildings)
+	local seed = 0
+	for _, qx in ipairs({ -1, 1 }) do
+		for _, qz in ipairs({ -1, 1 }) do
+			for k = 0, 2 do
+				seed = seed + 1
+				local x = qx * (150 + (k % 2) * 30)
+				local z = qz * (60 + k * 50)
+				local h = 70 + (seed * 37 % 80)
+				local tcol = Color3.fromHSV(0.75 + (seed % 5) * 0.05, 0.7, 1)
+				local cf = tower(x, z, 26, 26, h, Color3.fromHSV(0.7 + (seed % 4) * 0.03, 0.35, 0.22), tcol, -qx)
+				if seed % 2 == 1 then
+					local words = { "K-POP", "ESTRELA", "아이돌", "LUZ", "SHINE", "LIVE", "STAR", "NEON" }
+					local sc = cf * CFrame.new(0, h / 2 + 5, 0) * CFrame.Angles(0, qx > 0 and math.rad(90) or math.rad(-90), 0)
+					sign(sc, 22, 6, words[seed % #words + 1], tcol)
+				end
+			end
+		end
+	end
+
+	-- the giant curved LED screen (north side of the avenue)
+	do
+		local R = 48
+		local base = at(0, 0, -112)
+		B(V(70, 30, 30), base * CFrame.new(0, 15, -8), rgb(30, 26, 44), GLASS)
+		for k = -6, 6 do
+			local a = k * 0.09
+			local seg = base * CFrame.new(0, 0, R) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -R)
+			local p = B(V(R * 0.09 + 0.2, 26, 1), seg * CFrame.new(0, 45, 0), rgb(255, 255, 255), SP, { CanCollide = false, Name = "Telao" })
+			local g = Instance.new("SurfaceGui")
+			g.Face = Enum.NormalId.Back
+			g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			g.PixelsPerStud = 10
+			g.LightInfluence = 0
+			g.Brightness = 2
+			g.Parent = p
+			local f = Instance.new("Frame")
+			f.Size = UDim2.new(1, 0, 1, 0)
+			f.BorderSizePixel = 0
+			f.BackgroundColor3 = Color3.fromHSV(0.78 + k * 0.012, 0.75, 0.9)
+			f.Parent = g
+			local gr = Instance.new("UIGradient")
+			gr.Color = ColorSequence.new(rgb(255, 255, 255), rgb(120, 60, 220))
+			gr.Rotation = 90
+			gr.Parent = f
+		end
+		-- the text of the screen on a flat panel in front of the middle segments
+		local txt = B(V(52, 20, 0.4), base * CFrame.new(0, 45, 1.2), rgb(0, 0, 0), SP, { Transparency = 1, CanCollide = false })
+		textOn(txt, Enum.NormalId.Back, '<font color="#ffffff">⭐ GUERREIRAS ESTELARES ⭐</font>\n<font color="#ffd84f">TEMPORADA 1: LUA VERMELHA</font>', rgb(255, 255, 255), 8)
+		D(V(R * 1.2, 1, 1.4), base * CFrame.new(0, 58.5, 0), rgb(255, 90, 220))
+		D(V(R * 1.2, 1, 1.4), base * CFrame.new(0, 31.5, 0), rgb(255, 90, 220))
+	end
+
+	-- named buildings with a door prompt each
+	local function namedBuilding(x, z, w, d, h, col, trim, name, prompt, face)
+		-- face: rotation of the front (the front is the local -Z side, where the door is)
+		local cf = at(x, h / 2, z)
+		B(V(w, h, d), cf, col, GLASS, { Reflectance = 0.15 })
+		local fr = cf * CFrame.Angles(0, face, 0)
+		windows(fr * CFrame.new(0, 6, 0), w, h - 12, d, -1, trim)
+		-- glass shop front and a canopy
+		B(V(w - 6, 9, 0.6), fr * CFrame.new(0, -h / 2 + 4.5, -d / 2 - 0.3), rgb(200, 220, 255), GLASS, { Transparency = 0.5 })
+		D(V(w - 4, 0.6, 5), fr * CFrame.new(0, -h / 2 + 9.6, -d / 2 - 2.4), trim)
+		local s = sign(fr * CFrame.new(0, -h / 2 + 13.5, -d / 2 - 0.8), w * 0.8, 5, name, trim)
+		local _ = s
+		local door = B(V(8, 8, 1), fr * CFrame.new(0, -h / 2 + 4, -d / 2 - 1), trim, NEON, { Transparency = 0.6, CanCollide = false, Name = "Porta" })
+		light(door, trim, 18, 2)
+		local pp = Instance.new("ProximityPrompt")
+		pp.Name = "Cidade"
+		pp.ActionText = prompt
+		pp.ObjectText = name
+		pp.HoldDuration = 0.3
+		pp.MaxActivationDistance = 14
+		pp.RequiresLineOfSight = false
+		pp.Parent = door
+		return door, pp
+	end
+	local _, pLoja = namedBuilding(-60, -75, 48, 34, 34, rgb(40, 28, 60), rgb(255, 100, 210), "🛍️ SHOPPING ESTELAR", "Abrir a Loja", math.pi)
+	out.prompts.loja = pLoja
+	local _, pEst = namedBuilding(60, -75, 40, 34, 30, rgb(30, 30, 60), rgb(90, 200, 255), "🎵 ESTÚDIO DE MÚSICA", "Ensaiar (+XP)", math.pi)
+	out.prompts.estudio = pEst
+	local _, pCam = namedBuilding(-60, 75, 40, 34, 26, rgb(50, 24, 50), rgb(255, 150, 220), "💄 CAMARIM DAS GUERREIRAS", "Escolher guerreira", 0)
+	out.prompts.camarim = pCam
+	-- the central station with a platform and a train
+	do
+		local cf = at(80, 0, 80)
+		B(V(60, 18, 30), cf * CFrame.new(0, 9, 8), rgb(36, 32, 52), Enum.Material.Concrete)
+		B(V(64, 2, 34), cf * CFrame.new(0, 19, 8), rgb(80, 70, 110), METAL)
+		D(V(64.4, 0.6, 34.4), cf * CFrame.new(0, 20.2, 8), rgb(120, 200, 255))
+		sign(cf * CFrame.new(0, 14, -7.4), 40, 5, "🚉 ESTAÇÃO CENTRAL", rgb(120, 200, 255), Enum.NormalId.Front)
+		B(V(70, 1.2, 10), cf * CFrame.new(0, 0.6, 30), rgb(120, 116, 132), Enum.Material.Concrete)
+		for k = -2, 2 do
+			local car = cf * CFrame.new(k * 14, 4, 40)
+			B(V(13, 7, 7), car, rgb(240, 240, 250), SP)
+			D(V(13.2, 1.2, 7.2), car * CFrame.new(0, 0.5, 0), rgb(200, 100, 255))
+			for w = -1, 1 do B(V(3, 2.4, 0.2), car * CFrame.new(w * 4, 1.2, -3.6), rgb(30, 40, 60), GLASS, { Transparency = 0.2 }) end
+		end
+		local door = B(V(10, 9, 1), cf * CFrame.new(0, 4.5, -7.2), rgb(120, 200, 255), NEON, { Transparency = 0.6, CanCollide = false, Name = "Porta" })
+		local pp = Instance.new("ProximityPrompt")
+		pp.Name = "Cidade"
+		pp.ActionText = "Viajar para a Arena"
+		pp.ObjectText = "Estação Central"
+		pp.HoldDuration = 0.3
+		pp.MaxActivationDistance = 14
+		pp.RequiresLineOfSight = false
+		pp.Parent = door
+		out.prompts.estacao = pp
+	end
+
+	-- direction sign post at the plaza corner
+	do
+		local cf = at(24, 0, 24) * CFrame.Angles(0, math.rad(-135), 0)
+		B(V(0.8, 16, 0.8), cf * CFrame.new(0, 8, 0), rgb(40, 40, 50), METAL)
+		local lines = { "Centro da Cidade ➜", "Shopping Estelar ➜", "Estúdio de Música ➜", "Estação Central ➜" }
+		for i, t in ipairs(lines) do
+			local p = B(V(12, 2.2, 0.4), cf * CFrame.new(5.5, 15 - i * 2.6, 0), rgb(20, 14, 34), SP)
+			textOn(p, Enum.NormalId.Front, t, rgb(255, 255, 255), 16)
+			textOn(p, Enum.NormalId.Back, t, rgb(255, 255, 255), 16)
+		end
+	end
+
+	-- street lamps along the avenues, parked cars and a bus
+	for k = -200, 200, 40 do
+		if math.abs(k) > 50 then
+			for _, s in ipairs({ -1, 1 }) do
+				for _, axis in ipairs({ "x", "z" }) do
+					local x, z = k, s * 19
+					if axis == "z" then x, z = s * 19, k end
+					B(V(0.6, 12, 0.6), at(x, 6, z), rgb(30, 30, 40), METAL)
+					local bulb = P({ Shape = Enum.PartType.Ball, Size = V(1.6, 1.6, 1.6), Position = V(C.X + x, 12.5, C.Z + z), Color = rgb(255, 210, 250), Material = NEON, CanCollide = false })
+					light(bulb, rgb(255, 170, 240), 26, 2)
+				end
+			end
+		end
+	end
+	local CAR_COLORS = { rgb(20, 20, 26), rgb(240, 240, 245), rgb(150, 60, 220), rgb(220, 40, 120), rgb(60, 120, 230) }
+	local function car(cf, col)
+		B(V(5, 1.6, 10), cf * CFrame.new(0, 1.3, 0), col, SP)
+		B(V(4.4, 1.4, 5), cf * CFrame.new(0, 2.8, 0.5), rgb(30, 40, 60), GLASS, { Transparency = 0.15 })
+		for _, sx in ipairs({ -1, 1 }) do
+			for _, sz in ipairs({ -1, 1 }) do
+				P({ Shape = Enum.PartType.Cylinder, Size = V(0.8, 2, 2), CFrame = cf * CFrame.new(sx * 2.4, 1, sz * 3.4), Color = rgb(20, 20, 20), Material = SP })
+			end
+			D(V(1.2, 0.4, 0.2), cf * CFrame.new(sx * 1.6, 1.5, -5.05), rgb(255, 250, 220))
+			D(V(1.2, 0.4, 0.2), cf * CFrame.new(sx * 1.6, 1.5, 5.05), rgb(255, 40, 70))
+		end
+	end
+	local n = 0
+	for _, z in ipairs({ -170, -130, 120, 160, 195 }) do
+		n = n + 1
+		car(at(-10, 0, z), CAR_COLORS[n % #CAR_COLORS + 1])
+		car(at(10, 0, z + 18) * CFrame.Angles(0, math.pi, 0), CAR_COLORS[(n + 2) % #CAR_COLORS + 1])
+	end
+	for _, x in ipairs({ -190, -120, 110, 170 }) do
+		n = n + 1
+		car(at(x, 0, -10) * CFrame.Angles(0, math.rad(90), 0), CAR_COLORS[n % #CAR_COLORS + 1])
+	end
+	do -- the bus with the game's name
+		local cf = at(120, 0, 9) * CFrame.Angles(0, math.rad(-90), 0)
+		B(V(8, 8, 26), cf * CFrame.new(0, 5, 0), rgb(120, 70, 220), SP)
+		D(V(8.2, 0.6, 26.2), cf * CFrame.new(0, 2.2, 0), rgb(255, 255, 255))
+		for k = -4, 4 do B(V(0.2, 2.6, 2.4), cf * CFrame.new(4.05, 6.2, k * 2.8), rgb(30, 40, 60), GLASS, { Transparency = 0.2 }) end
+		local p = B(V(0.2, 2.4, 16), cf * CFrame.new(4.15, 3.4, 0), rgb(120, 70, 220), SP, { CanCollide = false })
+		textOn(p, Enum.NormalId.Right, "⭐ GUERREIRAS ESTELARES", rgb(255, 255, 255), 14)
+		for _, sz in ipairs({ -9, 9 }) do
+			for _, sx in ipairs({ -1, 1 }) do
+				P({ Shape = Enum.PartType.Cylinder, Size = V(1, 3, 3), CFrame = cf * CFrame.new(sx * 3.6, 1.5, sz), Color = rgb(20, 20, 20), Material = SP })
+			end
+		end
+	end
+
+	-- fans with lightsticks in front of the big screen
+	local fans = Instance.new("Folder")
+	fans.Name = "Plateia"
+	fans.Parent = folder
+	local skins = { rgb(255, 224, 196), rgb(234, 192, 150), rgb(170, 120, 90), rgb(110, 75, 55) }
+	local shirts = { rgb(30, 30, 40), rgb(240, 240, 245), rgb(120, 60, 200), rgb(255, 120, 190), rgb(60, 120, 230) }
+	local k = 0
+	for row = 0, 2 do
+		for x = -30, 30, 4 do
+			k = k + 1
+			local base = at(x + (row % 2) * 2, 0, -50 - row * 4)
+			local function fp(size, off, c, mat)
+				return P({ Size = size, CFrame = base * off, Color = c, Material = mat or SP, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = fans })
+			end
+			local sk = skins[k % #skins + 1]
+			fp(V(1.6, 2, 1), CFrame.new(0, 1, 0), rgb(30, 30, 50))
+			fp(V(2, 2, 1), CFrame.new(0, 3, 0), shirts[k % #shirts + 1])
+			fp(V(1.2, 1.2, 1.2), CFrame.new(0, 4.6, 0), sk)
+			fp(V(0.5, 1.8, 0.5), CFrame.new(1.25, 4.4, 0) * CFrame.Angles(0, 0, 0.2), sk)
+			local st = fp(V(0.35, 1.4, 0.35), CFrame.new(1.45, 5.9, 0) * CFrame.Angles(0, 0, 0.2), Color3.fromHSV((k * 0.13) % 1, 0.7, 1), NEON)
+			st.Name = "Lightstick"
+		end
+	end
+
+	-- floating petals over the whole district
+	local em = P({ Size = V(HALF * 2, 1, HALF * 2), CFrame = at(0, 60, 0), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, Name = "Emissor" })
+	local pet = Instance.new("ParticleEmitter")
+	pet.Texture = ctx.tex.brilho
+	pet.Color = ColorSequence.new(rgb(255, 170, 230), rgb(220, 140, 255))
+	pet.LightEmission = 0.5
+	pet.Size = NumberSequence.new(0.4)
+	pet.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	pet.Speed = NumberRange.new(2, 4)
+	pet.Lifetime = NumberRange.new(14, 18)
+	pet.Rate = 40
+	pet.Acceleration = V(1.5, -3, 0.5)
+	pet.EmissionDirection = Enum.NormalId.Bottom
+	pet.Parent = em
+
+	-- portals back to the hub and to the arena (west end of the avenue)
+	local function portal(cf, text, col, dest)
+		local f = cf * CFrame.new(0, 9, 0)
+		for _, sx in ipairs({ -1, 1 }) do B(V(2, 18, 2), f * CFrame.new(sx * 7, 0, 0), rgb(30, 26, 40), METAL) end
+		B(V(16, 2, 2), f * CFrame.new(0, 10, 0), rgb(30, 26, 40), METAL)
+		local disc = P({ Shape = Enum.PartType.Cylinder, Size = V(0.6, 13, 13), CFrame = f * CFrame.Angles(0, math.rad(90), 0), Color = col, Material = NEON, Transparency = 0.35, CanCollide = false, Name = "Portal" })
+		light(disc, col, 24, 3)
+		local s = B(V(14, 3, 0.4), f * CFrame.new(0, 13, 0), rgb(14, 8, 26), SP, { CanCollide = false })
+		textOn(s, Enum.NormalId.Front, text, col, 14)
+		textOn(s, Enum.NormalId.Back, text, col, 14)
+		table.insert(out.portais, { part = disc, destino = dest })
+	end
+	portal(at(-200, 0, -40) * CFrame.Angles(0, math.rad(90), 0), "🏠 SAGUÃO", rgb(255, 120, 220), "saguao")
+	portal(at(-200, 0, 40) * CFrame.Angles(0, math.rad(90), 0), "⚔️ ARENA", rgb(255, 70, 90), "arena")
+
+	out.spawn = at(-170, 4, 0)
+	return out
+end
+
+return M
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">GuerreirasCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Guerreiras Estelares: K-Pop vs Demônios — client (StarterPlayerScripts).
 -- HUD (team, boss bar, wave/mission, combo, energy + TRANSFORMAR, abilities, forms,
 -- upgrades), input (buttons + keys), animations, dashes, and all the light and particle
 -- effects the server announces.
@@ -1713,6 +2293,9 @@ local Melhorar = Remotes:WaitForChild("Melhorar")
 local Efeito = Remotes:WaitForChild("Efeito")
 local Aviso = Remotes:WaitForChild("Aviso")
 local Fala = Remotes:WaitForChild("Fala")
+local PasseRemote = Remotes:WaitForChild("Passe")
+local Teleportar = Remotes:WaitForChild("Teleportar")
+local AbrirPainel = Remotes:WaitForChild("AbrirPainel")
 
 local V = Vector3.new
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
@@ -1941,7 +2524,7 @@ local menuBadge = frame(menuToggle, UDim2.new(0, 18, 0, 18), UDim2.new(1, -12, 0
 corner(menuBadge, 9)
 label(menuBadge, "!", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255))
 menuBadge.Visible = false
-local menuBox = holder(Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 330, 0, 170))
+local menuBox = holder(Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 410, 0, 170))
 menuBox.ZIndex = 55
 menuBox.Visible = false
 local menuBg = frame(menuBox, UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(22, 12, 40), 0.05)
@@ -1977,6 +2560,8 @@ local charBtn = menuButton("personagens", "👑", "Guerreiras", rgb(150, 60, 220
 local missBtn = menuButton("missoes", "📜", "Missões", rgb(60, 120, 230))
 local dailyBtn = menuButton("diaria", "🎁", "Prêmios", rgb(230, 90, 60))
 local shopBtn = menuButton("loja", "🛒", "Loja", rgb(230, 70, 150))
+local passBtn = menuButton("passe", "🎫", "Passe", rgb(220, 160, 30))
+local mapsBtn = menuButton("mapas", "🗺️", "Mapas", rgb(40, 150, 200))
 local conqBtn = menuButton("conquistas", "🏆", "Conquistas", rgb(200, 150, 40))
 local rankBtn = menuButton("ranking", "📊", "Ranking", rgb(60, 160, 120))
 local cfgBtn = menuButton("config", "⚙️", "Config", rgb(90, 90, 110))
@@ -2597,6 +3182,19 @@ FX.evolucao = function(d)
 		end)
 	end
 end
+FX.teleporte = function(d)
+	task.delay(0.05, function()
+		local c = hrpPos(d.plr)
+		if not c then return end
+		burst(c, rgb(120, 220, 255), 40, 20, 0.8, 0.8)
+		flatRing(c - V(0, 2.5, 0), 4, rgb(255, 140, 230), 0.6, 4)
+		if d.plr == plr then
+			screenFlash(rgb(180, 140, 255), 0.6)
+			local nomes = { saguao = "🏠 SAGUÃO", arena = "⚔️ ARENA DOS DEMÔNIOS", cidade = "🏙️ CIDADE ESTELAR" }
+			if nomes[d.destino] then bigTitle(nomes[d.destino], rgb(255, 230, 255)) end
+		end
+	end)
+end
 FX.recompensa = function(d)
 	if d.plr ~= plr then return end
 	local c = hrpPos(plr)
@@ -2613,6 +3211,7 @@ end)
 
 -- ---------------------------------------------------------------- panels: warriors, missions, prizes, shop, achievements, ranking, event, settings
 -- (inside a function: Luau allows at most 200 locals per function)
+local openPanel = function() end -- set by buildPanels
 local function buildPanels()
 	local ResgatarMissao = Remotes:WaitForChild("ResgatarMissao")
 	local ResgatarDiaria = Remotes:WaitForChild("ResgatarDiaria")
@@ -2876,6 +3475,7 @@ local function buildPanels()
 		b.MouseButton1Click:Connect(function()
 			local ok, why = AuraRemote:InvokeServer(a.id)
 			if not ok and why == "gemas" then toast("💎 Faltam gemas! Faça missões e pegue os prêmios.", rgb(255, 140, 120)) end
+			if not ok and why == "passe" then toast("🎫 Esta aura vem do Passe de Temporada!", rgb(255, 210, 120)) end
 		end)
 		auraRows[a.id] = { btn = b, def = a }
 	end
@@ -2905,8 +3505,13 @@ local function buildPanels()
 				r.btn.Text = "USAR"
 				r.btn.BackgroundColor3 = rgb(80, 160, 230)
 			else
-				r.btn.Text = "💎 " .. r.def.preco
-				r.btn.BackgroundColor3 = gems >= r.def.preco and rgb(80, 160, 230) or rgb(90, 80, 100)
+				if r.def.passe then
+					r.btn.Text = "🎫 Passe"
+					r.btn.BackgroundColor3 = rgb(120, 90, 40)
+				else
+					r.btn.Text = "💎 " .. r.def.preco
+					r.btn.BackgroundColor3 = gems >= r.def.preco and rgb(80, 160, 230) or rgb(90, 80, 100)
+				end
 			end
 		end
 	end
@@ -3043,6 +3648,137 @@ local function buildPanels()
 		music.Volume = cfg("musica") and 0.3 or 0
 	end
 
+	-- the season pass
+	local passModal, passFrame, passTitle = modal("🎫 " .. G.PASSE.nome, 660, 360)
+	local passInfo = label(passFrame, "", UDim2.new(1, -260, 0, 20), UDim2.new(0, 16, 0, 44), rgb(230, 210, 255), Enum.Font.GothamBold)
+	passInfo.TextXAlignment = Enum.TextXAlignment.Left
+	local passFill, passTxt = bar(passFrame, UDim2.new(1, -260, 0, 18), UDim2.new(0, 16, 0, 68), rgb(255, 200, 60))
+	local premBtn = button(passFrame, "", UDim2.new(0, 220, 0, 46), UDim2.new(1, -236, 0, 48), rgb(220, 160, 30))
+	stroke(premBtn, rgb(255, 255, 255), 2)
+	premBtn.MouseButton1Click:Connect(function()
+		if plr:GetAttribute("PassePremium") then return end
+		if G.PASSE.gamepassId > 0 then
+			pcall(function() game:GetService("MarketplaceService"):PromptGamePassPurchase(plr, G.PASSE.gamepassId) end)
+			return
+		end
+		local ok, why = PasseRemote:InvokeServer("premium")
+		if not ok and why == "gemas" then toast("💎 Precisa de " .. G.PASSE.precoGemas .. " gemas para o Premium", rgb(255, 160, 120)) end
+	end)
+	label(passFrame, "GRÁTIS", UDim2.new(0, 60, 0, 16), UDim2.new(0, 10, 0, 140), rgb(200, 170, 255), Enum.Font.GothamBold).Rotation = 0
+	label(passFrame, "PREMIUM", UDim2.new(0, 60, 0, 16), UDim2.new(0, 10, 0, 248), GOLD, Enum.Font.GothamBold)
+	local passScroll = Instance.new("ScrollingFrame")
+	passScroll.Size = UDim2.new(1, -86, 0, 250)
+	passScroll.Position = UDim2.new(0, 76, 0, 100)
+	passScroll.BackgroundTransparency = 1
+	passScroll.BorderSizePixel = 0
+	passScroll.ScrollBarThickness = 8
+	passScroll.ScrollBarImageColor3 = GOLD
+	passScroll.ScrollingDirection = Enum.ScrollingDirection.X
+	passScroll.AutomaticCanvasSize = Enum.AutomaticSize.X
+	passScroll.CanvasSize = UDim2.new()
+	passScroll.Parent = passFrame
+	local passList = Instance.new("UIListLayout")
+	passList.FillDirection = Enum.FillDirection.Horizontal
+	passList.Padding = UDim.new(0, 6)
+	passList.SortOrder = Enum.SortOrder.LayoutOrder
+	passList.Parent = passScroll
+	local passCols = {}
+	for n = 1, G.PASSE.niveis do
+		local def = G.PASSE_NIVEIS[n]
+		local col = frame(passScroll, UDim2.new(0, 88, 0, 236), UDim2.new(), rgb(26, 14, 44), 0.2)
+		col.LayoutOrder = n
+		corner(col, 10)
+		local num = label(col, "Nv " .. n, UDim2.new(1, -8, 0, 20), UDim2.new(0, 4, 0, 2), rgb(255, 255, 255))
+		local fb = frame(col, UDim2.new(1, -8, 0, 98), UDim2.new(0, 4, 0, 24), rgb(60, 30, 100), 0)
+		corner(fb, 8)
+		label(fb, G.textoRecompensa(def.free), UDim2.new(1, -8, 0, 46), UDim2.new(0, 4, 0, 4), rgb(255, 255, 255), Enum.Font.GothamBold)
+		local fbtn = button(fb, "", UDim2.new(1, -8, 0, 38), UDim2.new(0, 4, 1, -42), rgb(120, 70, 220))
+		fbtn.MouseButton1Click:Connect(function() PasseRemote:InvokeServer("resgatar", n, "free") end)
+		local pb = frame(col, UDim2.new(1, -8, 0, 104), UDim2.new(0, 4, 0, 128), rgb(110, 70, 10), 0)
+		corner(pb, 8)
+		stroke(pb, GOLD, 1.5)
+		label(pb, G.textoRecompensa(def.prem), UDim2.new(1, -8, 0, 50), UDim2.new(0, 4, 0, 4), rgb(255, 240, 200), Enum.Font.GothamBold)
+		local pbtn = button(pb, "", UDim2.new(1, -8, 0, 38), UDim2.new(0, 4, 1, -42), rgb(220, 160, 30))
+		pbtn.MouseButton1Click:Connect(function()
+			local ok, why = PasseRemote:InvokeServer("resgatar", n, "prem")
+			if not ok and why == "premium" then toast("👑 Ative o Passe Premium para pegar esta recompensa!", GOLD) end
+		end)
+		passCols[n] = { num = num, fbtn = fbtn, pbtn = pbtn, col = col }
+	end
+	local function parseSet(attr)
+		local t = {}
+		for x in string.gmatch(plr:GetAttribute(attr) or "", "[^,]+") do t[tonumber(x)] = true end
+		return t
+	end
+	local function passReady()
+		local nivel = G.nivelPasse(plr:GetAttribute("PassePts") or 0)
+		local free, prem = parseSet("Passe_free"), parseSet("Passe_prem")
+		local premium = plr:GetAttribute("PassePremium") == true
+		for n = 1, nivel do
+			if not free[n] or (premium and not prem[n]) then return true end
+		end
+		return false
+	end
+	local function refreshPass()
+		local pts = plr:GetAttribute("PassePts") or 0
+		local nivel = G.nivelPasse(pts)
+		local premium = plr:GetAttribute("PassePremium") == true
+		local free, prem = parseSet("Passe_free"), parseSet("Passe_prem")
+		local left = math.max(0, G.PASSE.fim - os.time())
+		passInfo.Text = "Nível " .. nivel .. "/" .. G.PASSE.niveis .. "   •   Termina em " .. math.floor(left / 86400) .. "d " .. math.floor(left % 86400 / 3600) .. "h"
+		local inLevel = pts - nivel * G.PASSE.pontosPorNivel
+		passFill.Size = UDim2.new(nivel >= G.PASSE.niveis and 1 or math.clamp(inLevel / G.PASSE.pontosPorNivel, 0, 1), 0, 1, 0)
+		passTxt.Text = nivel >= G.PASSE.niveis and "COMPLETO! 👑" or (inLevel .. " / " .. G.PASSE.pontosPorNivel .. " pontos")
+		if premium then
+			premBtn.Text = "👑 PREMIUM ATIVO"
+			premBtn.BackgroundColor3 = rgb(60, 160, 90)
+		else
+			premBtn.Text = G.PASSE.gamepassId > 0 and "👑 SER PREMIUM (Robux)" or ("👑 SER PREMIUM  💎" .. G.PASSE.precoGemas)
+			premBtn.BackgroundColor3 = rgb(220, 160, 30)
+		end
+		for n, c in ipairs(passCols) do
+			local reached = n <= nivel
+			c.col.BackgroundColor3 = reached and rgb(60, 30, 90) or rgb(26, 14, 44)
+			if free[n] then c.fbtn.Text = "✔" c.fbtn.BackgroundColor3 = rgb(60, 160, 90)
+			elseif reached then c.fbtn.Text = "PEGAR" c.fbtn.BackgroundColor3 = rgb(160, 80, 255)
+			else c.fbtn.Text = "🔒" c.fbtn.BackgroundColor3 = rgb(70, 60, 90) end
+			if prem[n] then c.pbtn.Text = "✔" c.pbtn.BackgroundColor3 = rgb(60, 160, 90)
+			elseif reached and premium then c.pbtn.Text = "PEGAR" c.pbtn.BackgroundColor3 = rgb(240, 170, 30)
+			elseif not premium then c.pbtn.Text = "👑🔒" c.pbtn.BackgroundColor3 = rgb(90, 70, 40)
+			else c.pbtn.Text = "🔒" c.pbtn.BackgroundColor3 = rgb(90, 70, 40) end
+		end
+		badges.passe.Visible = passReady()
+		menuBadge.Visible = menuBadge.Visible or badges.passe.Visible
+	end
+	local _ = passTitle
+
+	-- maps (teleports)
+	local mapsModal, mapsFrame = modal("🗺️ Mapas", 520, 230)
+	local MAPAS = {
+		{ "saguao", "🏠", "Saguão", "Formas e transformação", rgb(200, 80, 200) },
+		{ "arena", "⚔️", "Arena", "Lute contra os demônios", rgb(220, 60, 90) },
+		{ "cidade", "🏙️", "Cidade Estelar", "NOVO! Explore a cidade", rgb(60, 150, 230) },
+	}
+	for i, m in ipairs(MAPAS) do
+		local b = button(mapsFrame, '<font size="34">' .. m[2] .. '</font>\n' .. m[3] .. '\n<font size="12">' .. m[4] .. "</font>", UDim2.new(0, 152, 0, 150), UDim2.new(0, 14 + (i - 1) * 166, 0, 58), m[5])
+		b.TextScaled = false
+		b.TextSize = 18
+		b.TextWrapped = true
+		stroke(b, rgb(255, 255, 255), 2)
+		b.MouseButton1Click:Connect(function()
+			mapsModal.Visible = false
+			Teleportar:FireServer(m[1])
+		end)
+	end
+	passBtn.MouseButton1Click:Connect(function() openOnly(passModal, refreshPass) end)
+	mapsBtn.MouseButton1Click:Connect(function() openOnly(mapsModal) end)
+	-- panels the server can open (city buildings)
+	openPanel = function(name)
+		if name == "loja" then openOnly(shopModal, refreshShop)
+		elseif name == "guerreiras" then openOnly(charModal, refreshChars)
+		elseif name == "passe" then openOnly(passModal, refreshPass) end
+	end
+
 	charBtn.MouseButton1Click:Connect(function() openOnly(charModal, refreshChars) end)
 	missBtn.MouseButton1Click:Connect(function() openOnly(missModal, refreshMissions) end)
 	dailyBtn.MouseButton1Click:Connect(function() openOnly(dailyModal, refreshDaily) end)
@@ -3162,9 +3898,9 @@ local function buildPanels()
 	gradient(playBtn, rgb(255, 110, 220), rgb(140, 40, 220), 0)
 	local menuItems = {}
 	local function leftItem(i, emoji, text, onClick, badgeFn)
-		local b = button(left, emoji .. "  " .. text, UDim2.new(0, 230, 0, 36), UDim2.new(0, 0, 0, 170 + (i - 1) * 41), rgb(30, 14, 56))
+		local b = button(left, emoji .. "  " .. text, UDim2.new(0, 230, 0, 34), UDim2.new(0, 0, 0, 170 + (i - 1) * 38), i == 2 and rgb(110, 70, 10) or rgb(30, 14, 56))
 		b.TextScaled = false
-		b.TextSize = 17
+		b.TextSize = 16
 		b.TextXAlignment = Enum.TextXAlignment.Left
 		local pad = Instance.new("UIPadding")
 		pad.PaddingLeft = UDim.new(0, 14)
@@ -3179,11 +3915,12 @@ local function buildPanels()
 		return b
 	end
 	leftItem(1, "👥", "Selecionar Personagem", function() openOnly(charModal, refreshChars) end)
-	leftItem(2, "📜", "Missões", function() openOnly(missModal, refreshMissions) end, function() return badges.missoes.Visible end)
-	leftItem(3, "🎁", "Recompensas", function() openOnly(dailyModal, refreshDaily) end, function() return badges.diaria.Visible end)
-	leftItem(4, "📈", "Evolução", function() openOnly(charModal, refreshChars) end)
-	leftItem(5, "🛒", "Loja", function() openOnly(shopModal, refreshShop) end)
-	leftItem(6, "🏆", "Ranking", function() openOnly(rankModal, refreshRank) end)
+	leftItem(2, "🎫", "Passe de Temporada 👑", function() openOnly(passModal, refreshPass) end, function() return badges.passe.Visible end)
+	leftItem(3, "📜", "Missões", function() openOnly(missModal, refreshMissions) end, function() return badges.missoes.Visible end)
+	leftItem(4, "🎁", "Recompensas", function() openOnly(dailyModal, refreshDaily) end, function() return badges.diaria.Visible end)
+	leftItem(5, "📈", "Evolução", function() openOnly(charModal, refreshChars) end)
+	leftItem(6, "🛒", "Loja", function() openOnly(shopModal, refreshShop) end)
+	leftItem(7, "🏆", "Ranking", function() openOnly(rankModal, refreshRank) end)
 
 	-- right: main mission card, event card, progress
 	local right = rightCol
@@ -3218,14 +3955,15 @@ local function buildPanels()
 	local pCard = frame(right, UDim2.new(1, 0, 0, 66), UDim2.new(0, 0, 0, 282), rgb(30, 10, 50), 0.1)
 	corner(pCard, 14)
 	stroke(pCard, GOLD, 2)
-	local pTitle = label(pCard, "👑 Progresso do Jogo", UDim2.new(1, -16, 0, 20), UDim2.new(0, 8, 0, 3), GOLD)
+	gradient(pCard, rgb(30, 90, 160), rgb(20, 10, 50), 0)
+	local pTitle = label(pCard, "🏙️ NOVO MAPA!", UDim2.new(1, -16, 0, 22), UDim2.new(0, 8, 0, 3), GOLD)
 	pTitle.TextXAlignment = Enum.TextXAlignment.Left
 	local pText = label(pCard, "", UDim2.new(1, -16, 0, 18), UDim2.new(0, 8, 0, 24), rgb(255, 255, 255), Enum.Font.GothamBold)
 	pText.TextXAlignment = Enum.TextXAlignment.Left
 	local pFill = bar(pCard, UDim2.new(1, -16, 0, 14), UDim2.new(0, 8, 0, 46), rgb(180, 80, 255))
 	local pClick = mClick:Clone()
 	pClick.Parent = pCard
-	pClick.MouseButton1Click:Connect(function() openOnly(conqModal, refreshConq) end)
+
 
 	-- bottom: my warriors + news line
 	local warF = frame(rightCol, UDim2.new(1, 0, 0, 88), UDim2.new(0, 0, 0, 356), rgb(24, 10, 44), 0.15)
@@ -3265,9 +4003,8 @@ local function buildPanels()
 		else
 			mText.Text = "Todas completas! Você é uma lenda 👑"
 		end
-		local n, total = conquistas()
-		pText.Text = "Conquistas: " .. n .. " / " .. total
-		pFill.Size = UDim2.new(n / total, 0, 1, 0)
+		pText.Text = "Cidade Estelar • Explore agora! ➜"
+		pFill.Size = UDim2.new(1, 0, 1, 0)
 		eTime.Text = (eventLine())
 		for id, lv in pairs(warLv) do lv.Text = "Nv " .. (plr:GetAttribute("Nivel_" .. id) or 1) end
 		for _, it in ipairs(menuItems) do if it.fn then it.badge.Visible = it.fn() == true end end
@@ -3281,6 +4018,8 @@ local function buildPanels()
 		if charModal.Visible then refreshChars() end
 		if shopModal.Visible then refreshShop() end
 		if conqModal.Visible then refreshConq() end
+		if passModal.Visible then refreshPass() else badges.passe.Visible = passReady() end
+		if badges.passe.Visible then menuBadge.Visible = true end
 		if title.Visible then refreshTitle() end
 	end
 	local refreshQueued = false
@@ -3403,9 +4142,28 @@ local function buildPanels()
 		tocar("transformar")
 	end
 	playBtn.MouseButton1Click:Connect(enterGame)
+	pClick.MouseButton1Click:Connect(function()
+		enterGame()
+		Teleportar:FireServer("cidade")
+	end)
 	refreshTitle()
 end
 buildPanels()
+
+AbrirPainel.OnClientEvent:Connect(function(name)
+	if name == "dancar" then
+		local char = plr.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local animator = hum and hum:FindFirstChildOfClass("Animator")
+		if animator then
+			local a = Instance.new("Animation")
+			a.AnimationId = (hum.RigType == Enum.HumanoidRigType.R15 and G.ANIM or G.ANIM_R6).danca
+			pcall(function() animator:LoadAnimation(a):Play() end)
+		end
+	else
+		openPanel(name)
+	end
+end)
 
 -- ---------------------------------------------------------------- enemy health bars
 local demonios = workspace:WaitForChild("Demonios")
@@ -3694,4 +4452,4 @@ task.delay(3, function()
 		task.wait(4)
 	end
 end)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

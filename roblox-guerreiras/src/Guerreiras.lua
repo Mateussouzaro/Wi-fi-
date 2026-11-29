@@ -128,9 +128,54 @@ M.AURAS = {
 	{ id = "gelo", nome = "Aura de Gelo", preco = 20, cor = rgb(150, 230, 255), cor2 = rgb(255, 255, 255) },
 	{ id = "dourada", nome = "Aura Dourada", preco = 30, cor = rgb(255, 200, 60), cor2 = rgb(255, 250, 200) },
 	{ id = "arcoiris", nome = "Aura Arco-íris", preco = 50, cor = rgb(255, 80, 80), cor2 = rgb(80, 160, 255) },
+	-- season pass exclusives (not sold in the shop)
+	{ id = "galaxia", nome = "Aura Galáxia", preco = 0, passe = true, cor = rgb(120, 60, 255), cor2 = rgb(80, 220, 255) },
+	{ id = "luavermelha", nome = "Aura Lua Vermelha", preco = 0, passe = true, cor = rgb(255, 40, 70), cor2 = rgb(255, 170, 120) },
+	{ id = "estelar", nome = "Aura Estelar Lendária", preco = 0, passe = true, cor = rgb(255, 230, 120), cor2 = rgb(255, 120, 230) },
 }
 M.AURA = {}
 for _, a in ipairs(M.AURAS) do M.AURA[a.id] = a end
+
+-- ---------------------------------------------------------------- season pass
+M.PASSE = {
+	temporada = 1,
+	nome = "Temporada 1: Lua Vermelha",
+	fim = 1801440000, -- 2027-02-01 00:00 UTC
+	niveis = 30,
+	pontosPorNivel = 250,
+	precoGemas = 300, -- unlock Premium with gems
+	gamepassId = 0, -- put a Game Pass id here to also sell Premium for Robux
+}
+M.PASSE_PONTOS = { diabrete = 8, bruto = 20, chefe = 150, missao = 60, diaria = 40, onda = 15, principal = 120 }
+-- rewards per level: free and premium tracks
+M.PASSE_NIVEIS = {}
+for n = 1, M.PASSE.niveis do
+	local free, prem
+	if n % 10 == 0 then
+		free = { gemas = 10 }
+		prem = { aura = ({ [10] = "galaxia", [20] = "luavermelha", [30] = "estelar" })[n] }
+	elseif n % 5 == 0 then
+		free = { bau = 1 }
+		prem = { gemas = 15 + n }
+	elseif n % 3 == 0 then
+		free = { xp = 150 + n * 20 }
+		prem = { bau = 2 }
+	else
+		free = { moedas = 150 + n * 30 }
+		prem = { moedas = 400 + n * 80 }
+	end
+	M.PASSE_NIVEIS[n] = { free = free, prem = prem }
+end
+function M.nivelPasse(pontos) return math.min(M.PASSE.niveis, math.floor((pontos or 0) / M.PASSE.pontosPorNivel)) end
+function M.textoRecompensa(r)
+	if not r then return "" end
+	if r.moedas then return "🪙 " .. M.formatar(r.moedas) end
+	if r.gemas then return "💎 " .. r.gemas end
+	if r.xp then return "⭐ " .. r.xp .. " XP" end
+	if r.bau then return "🎁 Baú" .. (r.bau > 1 and (" x" .. r.bau) or "") end
+	if r.aura then return "✨ " .. (M.AURA[r.aura] and M.AURA[r.aura].nome or r.aura) end
+	return "?"
+end
 
 -- weekend event: double coins on Saturday and Sunday (UTC)
 M.EVENTO = { nome = "Caçadores de Demônios", desc = "Moedas em DOBRO no fim de semana!" }

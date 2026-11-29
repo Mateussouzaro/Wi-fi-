@@ -540,3 +540,10 @@ VALID.Trail = set(COMMON .. "Attachment0 Attachment1 Color LightEmission LightIn
 table.find = table.find or function(t, v) for i, x in ipairs(t) do if x == v then return i end end return nil end
 function Inst.GetUserThumbnailAsync() return "rbxthumb://type=AvatarHeadShot&id=1&w=150&h=150" end
 function Inst.GetSortedAsync() error("no ordered store in the mock") end
+script = Instance.new("Script")
+script.Name = "GuerreirasEstelares"
+script.Parent = game:GetService("ServerScriptService")
+local mcid = Instance.new("ModuleScript")
+mcid.Name = "MapaCidade"
+mcid.Parent = script
+MODULES[mcid] = "../src/MapaCidade.lua"

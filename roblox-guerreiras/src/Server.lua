@@ -42,6 +42,10 @@ local Configurar = remote("RemoteEvent", "Configurar") -- (key, value)
 local ResgatarPrincipal = remote("RemoteFunction", "ResgatarPrincipal")
 local ComprarBau = remote("RemoteFunction", "ComprarBau")
 local Aura = remote("RemoteFunction", "Aura") -- (id): buy or equip
+local Passe = remote("RemoteFunction", "Passe") -- ("resgatar", level, "free"|"prem") / ("premium")
+local Teleportar = remote("RemoteEvent", "Teleportar") -- (destination)
+local AbrirPainel = remote("RemoteEvent", "AbrirPainel") -- to a client: (panel)
+local MarketplaceService = game:GetService("MarketplaceService")
 local rankingFolder = Instance.new("Folder")
 rankingFolder.Name = "Ranking"
 rankingFolder.Parent = ReplicatedStorage
@@ -359,17 +363,47 @@ do
 	sp.Duration = 0
 	sp.Parent = workspace
 end
-local function inHub(pos) return pos.Z < -150 end
+-- ---------------------------------------------------------------- the new map: Cidade Estelar (east)
+local CIDADE_C = V(700, 0, -60)
+local Cidade = require(script:WaitForChild("MapaCidade")).build({
+	V = V, rgb = rgb, part = part, box = box, deco = deco, textOn = textOn, light = light, ring = ring, tree = tree,
+	tex = G.TEX, map = map, centro = CIDADE_C,
+})
+-- a portal to the city inside the hub (east side)
+local hubPortal
+do
+	local f = CFrame.new(62, 9, HUB_Z + 5) * CFrame.Angles(0, math.rad(-90), 0)
+	for _, sx in ipairs({ -1, 1 }) do box(V(2, 18, 2), f * CFrame.new(sx * 7, 0, 0), rgb(30, 26, 40), METAL) end
+	box(V(16, 2, 2), f * CFrame.new(0, 10, 0), rgb(30, 26, 40), METAL)
+	hubPortal = part({ Shape = Enum.PartType.Cylinder, Size = V(0.6, 13, 13), CFrame = f * CFrame.Angles(0, math.rad(90), 0), Color = rgb(120, 200, 255), Material = NEON, Transparency = 0.35, CanCollide = false, Name = "Portal" })
+	light(hubPortal, rgb(120, 200, 255), 24, 3)
+	local sgn = box(V(16, 3, 0.4), f * CFrame.new(0, 13, 0), rgb(14, 8, 26), SP, { CanCollide = false })
+	textOn(sgn, Enum.NormalId.Front, "🏙️ CIDADE ESTELAR", rgb(120, 220, 255), 14)
+	textOn(sgn, Enum.NormalId.Back, "🏙️ CIDADE ESTELAR", rgb(120, 220, 255), 14)
+end
+local DESTINOS = {
+	saguao = CFrame.new(0, 5, HUB_Z + 34),
+	arena = CFrame.new(0, 5, -128),
+	cidade = CFrame.new(Cidade.spawn.Position + V(0, 1, 0)) * CFrame.Angles(0, math.rad(-90), 0),
+}
+
+local function inHub(pos) return pos.Z < -150 and math.abs(pos.X) < 200 end
 local function inArena(pos) return pos.Z > -152 and (V(pos.X, 0, pos.Z) - ARENA_C).Magnitude < ARENA_R + 40 end
 
 -- ---------------------------------------------------------------- player data
 local data = {}
 local missionEvent, giveXP, nameTag, setAura -- (defined further down)
+local function passePontos(d, n)
+	if not d or not n then return end
+	local max = G.PASSE.niveis * G.PASSE.pontosPorNivel
+	d.passe.pts = math.min(max, d.passe.pts + n)
+end
 local function load(plr)
 	local saved, ok = nil, true
 	if store then ok = pcall(function() saved = store:GetAsync("p" .. plr.UserId) end) end
 	local d = { moedas = 0, gemas = 0, forca = 0, vida = 0, abates = 0, vitorias = 0, forma = "luz", noSave = not ok,
 		evo = {}, missoes = {}, diaUltimo = 0, sequencia = 0, principal = 1, auras = {}, auraEq = "",
+		passe = { t = G.PASSE.temporada, pts = 0, premium = false, free = {}, prem = {} },
 		stats = { dano = 0, maiorCombo = 0, transformacoes = 0 },
 		config = { musica = true, sons = true, tremor = true, qualidade = "alta" } }
 	for _, id in ipairs(G.ORDEM_FORMAS) do d.evo[id] = { nivel = 1, xp = 0, estagio = 0 } end
@@ -392,6 +426,14 @@ local function load(plr)
 			end
 		end
 		d.principal = math.clamp(math.floor(tonumber(saved.principal) or 1), 1, #G.PRINCIPAL + 1)
+		local sp = saved.passe
+		if type(sp) == "table" and tonumber(sp.t) == G.PASSE.temporada then
+			d.passe.pts = tonumber(sp.pts) or 0
+			d.passe.premium = sp.premium == true
+			for _, track in ipairs({ "free", "prem" }) do
+				if type(sp[track]) == "table" then for _, n in ipairs(sp[track]) do if tonumber(n) then d.passe[track][tonumber(n)] = true end end end
+			end
+		end
 		if type(saved.auras) == "table" then for _, id in ipairs(saved.auras) do if G.AURA[id] then d.auras[id] = true end end end
 		if G.AURA[saved.auraEq] and (saved.auraEq == "" or d.auras[saved.auraEq]) then d.auraEq = saved.auraEq end
 		d.diaUltimo = tonumber(saved.diaUltimo) or 0
@@ -427,6 +469,9 @@ local function save(plr)
 	pcall(function()
 		store:SetAsync("p" .. plr.UserId, { moedas = math.floor(d.moedas), gemas = math.floor(d.gemas), forca = d.forca, vida = d.vida, abates = d.abates, vitorias = d.vitorias, forma = d.forma,
 			evo = d.evo, missoes = d.missoes, diaUltimo = d.diaUltimo, sequencia = d.sequencia, stats = d.stats, config = d.config,
+			passe = { t = d.passe.t, pts = d.passe.pts, premium = d.passe.premium,
+				free = (function() local t = {} for n in pairs(d.passe.free) do table.insert(t, n) end return t end)(),
+				prem = (function() local t = {} for n in pairs(d.passe.prem) do table.insert(t, n) end return t end)() },
 			principal = d.principal, auras = (function() local t = {} for id in pairs(d.auras) do table.insert(t, id) end return t end)(), auraEq = d.auraEq })
 	end)
 end
@@ -451,6 +496,14 @@ local function publish(plr)
 	plr:SetAttribute("DiariaPronta", d.diariaPronta and (d.sequencia % #G.DIARIAS + 1) or 0)
 	plr:SetAttribute("DiariaDia", d.sequencia % #G.DIARIAS + (d.diariaPronta and 1 or 0))
 	plr:SetAttribute("Principal", d.principal)
+	plr:SetAttribute("PassePts", d.passe.pts)
+	plr:SetAttribute("PassePremium", d.passe.premium)
+	for _, track in ipairs({ "free", "prem" }) do
+		local t = {}
+		for n in pairs(d.passe[track]) do table.insert(t, n) end
+		table.sort(t)
+		plr:SetAttribute("Passe_" .. track, table.concat(t, ","))
+	end
 	plr:SetAttribute("AuraEq", d.auraEq)
 	local own = {}
 	for id in pairs(d.auras) do table.insert(own, id) end
@@ -509,6 +562,7 @@ ResgatarMissao.OnServerInvoke = function(plr, i)
 	d.gemas = d.gemas + gemas
 	table.remove(d.missoes, i)
 	fillMissions(d)
+	passePontos(d, G.PASSE_PONTOS.missao)
 	aviso(plr, "🎉 +" .. G.formatar(moedas) .. " 🪙  +" .. gemas .. " 💎", rgb(120, 255, 170))
 	fx("recompensa", { plr = plr })
 	publish(plr)
@@ -579,6 +633,7 @@ ResgatarDiaria.OnServerInvoke = function(plr)
 	d.sequencia = d.sequencia + 1
 	d.diaUltimo = today()
 	d.diariaPronta = false
+	passePontos(d, G.PASSE_PONTOS.diaria)
 	aviso(plr, "🎁 Recompensa do dia: +" .. G.formatar(r.moedas) .. " 🪙" .. (r.gemas > 0 and ("  +" .. r.gemas .. " 💎") or ""), rgb(255, 220, 90))
 	fx("recompensa", { plr = plr })
 	publish(plr)
@@ -595,6 +650,7 @@ ResgatarPrincipal.OnServerInvoke = function(plr)
 	d.gemas = d.gemas + m.gemas
 	d.principal = d.principal + 1
 	giveXP(plr, m.xp)
+	passePontos(d, G.PASSE_PONTOS.principal)
 	aviso(plr, "👑 Missão Principal completa! +" .. G.formatar(m.moedas) .. " 🪙 +" .. m.gemas .. " 💎 +" .. m.xp .. " XP", rgb(255, 220, 90))
 	fx("recompensa", { plr = plr })
 	publish(plr)
@@ -632,6 +688,7 @@ Aura.OnServerInvoke = function(plr, id)
 	local a = d and G.AURA[id]
 	if not a then return false end
 	if id ~= "" and not d.auras[id] then
+		if a.passe then return false, "passe" end
 		if d.gemas < a.preco then return false, "gemas" end
 		d.gemas = d.gemas - a.preco
 		d.auras[id] = true
@@ -641,6 +698,116 @@ Aura.OnServerInvoke = function(plr, id)
 	publish(plr)
 	return true
 end
+
+-- the season pass
+local function darRecompensa(plr, d, r)
+	if r.moedas then d.moedas = d.moedas + r.moedas end
+	if r.gemas then d.gemas = d.gemas + r.gemas end
+	if r.xp then giveXP(plr, r.xp) end
+	if r.aura then d.auras[r.aura] = true end
+	if r.bau then
+		for _ = 1, r.bau do
+			local n = rng:NextInteger(300, 1200)
+			d.moedas = d.moedas + n
+		end
+	end
+end
+Passe.OnServerInvoke = function(plr, acao, nivel, trilha)
+	local d = data[plr]
+	if not d then return false end
+	if acao == "premium" then
+		if d.passe.premium then return false, "ja" end
+		if d.gemas < G.PASSE.precoGemas then return false, "gemas" end
+		d.gemas = d.gemas - G.PASSE.precoGemas
+		d.passe.premium = true
+		aviso(plr, "👑 PASSE PREMIUM ATIVADO! Pegue as recompensas douradas!", rgb(255, 215, 80))
+		fx("recompensa", { plr = plr })
+		publish(plr)
+		save(plr)
+		return true
+	elseif acao == "resgatar" then
+		nivel = tonumber(nivel)
+		local def = nivel and G.PASSE_NIVEIS[nivel]
+		if not def or (trilha ~= "free" and trilha ~= "prem") then return false end
+		if G.nivelPasse(d.passe.pts) < nivel then return false, "nivel" end
+		if trilha == "prem" and not d.passe.premium then return false, "premium" end
+		if d.passe[trilha][nivel] then return false, "ja" end
+		d.passe[trilha][nivel] = true
+		local r = trilha == "free" and def.free or def.prem
+		darRecompensa(plr, d, r)
+		aviso(plr, "🎫 Passe nível " .. nivel .. ": " .. G.textoRecompensa(r), trilha == "prem" and rgb(255, 215, 80) or rgb(200, 160, 255))
+		fx("recompensa", { plr = plr })
+		publish(plr)
+		return true
+	end
+	return false
+end
+local function checkGamePass(plr)
+	local id = G.PASSE.gamepassId
+	if not id or id <= 0 then return end
+	local ok, owns = pcall(function() return MarketplaceService:UserOwnsGamePassAsync(plr.UserId, id) end)
+	local d = data[plr]
+	if ok and owns and d and not d.passe.premium then
+		d.passe.premium = true
+		publish(plr)
+	end
+end
+pcall(function()
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(plr, id, bought)
+		if bought and id == G.PASSE.gamepassId then
+			local d = data[plr]
+			if d then
+				d.passe.premium = true
+				aviso(plr, "👑 PASSE PREMIUM ATIVADO! Obrigada pelo apoio!", rgb(255, 215, 80))
+				publish(plr)
+				save(plr)
+			end
+		end
+	end)
+end)
+
+-- teleports: menu, hub portal, city portals, the station
+local lastTp = {}
+local function teleport(plr, dest)
+	local cf = DESTINOS[dest]
+	local char = plr.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not cf or not char or not hum or hum.Health <= 0 then return end
+	local t = now()
+	if lastTp[plr] and t - lastTp[plr] < 2 then return end
+	lastTp[plr] = t
+	char:PivotTo(cf * CFrame.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4)))
+	fx("teleporte", { plr = plr, destino = dest })
+end
+Teleportar.OnServerEvent:Connect(function(plr, dest) if type(dest) == "string" then teleport(plr, dest) end end)
+local function portalTouch(p, dest)
+	p.CanTouch = true
+	p.Touched:Connect(function(hitPart)
+		local plr = Players:GetPlayerFromCharacter(hitPart.Parent)
+		if plr then teleport(plr, dest) end
+	end)
+end
+portalTouch(hubPortal, "cidade")
+for _, pt in ipairs(Cidade.portais) do portalTouch(pt.part, pt.destino) end
+Cidade.prompts.loja.Triggered:Connect(function(plr) AbrirPainel:FireClient(plr, "loja") end)
+Cidade.prompts.camarim.Triggered:Connect(function(plr) AbrirPainel:FireClient(plr, "guerreiras") end)
+Cidade.prompts.estacao.Triggered:Connect(function(plr) teleport(plr, "arena") end)
+local lastEnsaio = {}
+Cidade.prompts.estudio.Triggered:Connect(function(plr)
+	local d = data[plr]
+	if not d then return end
+	local t = now()
+	AbrirPainel:FireClient(plr, "dancar")
+	if lastEnsaio[plr] and t - lastEnsaio[plr] < 120 then
+		aviso(plr, "🎵 Você já ensaiou! Volte em " .. math.ceil(120 - (t - lastEnsaio[plr])) .. "s para ganhar XP de novo", rgb(200, 180, 255))
+		return
+	end
+	lastEnsaio[plr] = t
+	giveXP(plr, 40)
+	passePontos(d, 10)
+	aviso(plr, "🎵 Ensaio no estúdio! +40 XP  +10 pontos do Passe", rgb(120, 220, 255))
+	publish(plr)
+end)
 
 -- the global ranking (boss victories), refreshed every minute
 local rankStore = nil
@@ -1211,6 +1378,7 @@ local function onPlayerAdded(plr)
 	end)
 	if plr.Character then applyStats(plr) end
 	publish(plr)
+	task.spawn(checkGamePass, plr)
 end
 Players.PlayerAdded:Connect(onPlayerAdded)
 for _, plr in ipairs(Players:GetPlayers()) do onPlayerAdded(plr) end
@@ -1300,6 +1468,7 @@ function killEnemy(m)
 			if st.kind == "chefe" then d.vitorias = d.vitorias + 1 end
 			missionEvent(plr, st.kind, 1)
 			giveXP(plr, G.XP[st.kind] or 0)
+			passePontos(d, G.PASSE_PONTOS[st.kind])
 			publish(plr)
 		end
 	end
@@ -1419,7 +1588,11 @@ RunService.Heartbeat:Connect(function()
 			wave.estado = "intervalo"
 			wave.ate = t + 8
 			avisoTodos("✅ Onda " .. wave.n .. " completa! Prepare-se...", rgb(120, 255, 170))
-			for _, p2 in ipairs(Players:GetPlayers()) do if missionEvent(p2, "onda", 1) then publish(p2) end end
+			for _, p2 in ipairs(Players:GetPlayers()) do
+				missionEvent(p2, "onda", 1)
+				passePontos(data[p2], G.PASSE_PONTOS.onda)
+				publish(p2)
+			end
 			setStatus()
 		end
 	elseif wave.estado == "vitoria" then
@@ -1495,4 +1668,4 @@ RunService.Heartbeat:Connect(function()
 end)
 
 -- exposed for the offline tests
-_G.GuerreirasTeste = { missionEvent = missionEvent, giveXP = giveXP, data = data, enemies = enemies, wave = wave, startWave = startWave, damageEnemy = damageEnemy, killEnemy = killEnemy, hurtPlayer = hurtPlayer, ABIL = ABIL, spawnMinion = spawnMinion, inArena = inArena, inHub = inHub, PORTAIS = PORTAIS, getEnemies = function() return enemies end }
+_G.GuerreirasTeste = { teleport = teleport, Cidade = Cidade, DESTINOS = DESTINOS, passePontos = passePontos, missionEvent = missionEvent, giveXP = giveXP, data = data, enemies = enemies, wave = wave, startWave = startWave, damageEnemy = damageEnemy, killEnemy = killEnemy, hurtPlayer = hurtPlayer, ABIL = ABIL, spawnMinion = spawnMinion, inArena = inArena, inHub = inHub, PORTAIS = PORTAIS, getEnemies = function() return enemies end }

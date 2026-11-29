@@ -30,10 +30,11 @@ local R = game:GetService("ReplicatedStorage").Remotes
 R.Habilidade.FireServer = function(_, ...) FIRE(R.Habilidade.OnServerEvent, p, ...) end
 R.Transformar.FireServer = function(_, ...) FIRE(R.Transformar.OnServerEvent, p, ...) end
 R.EscolherForma.FireServer = function(_, ...) FIRE(R.EscolherForma.OnServerEvent, p, ...) end
-for _, n in ipairs({ "Melhorar", "ResgatarMissao", "ResgatarDiaria", "ResgatarPrincipal", "Evoluir", "ComprarBau", "Aura" }) do
+for _, n in ipairs({ "Melhorar", "ResgatarMissao", "ResgatarDiaria", "ResgatarPrincipal", "Evoluir", "ComprarBau", "Aura", "Passe" }) do
 	R[n].InvokeServer = function(_, ...) return R[n].OnServerInvoke(p, ...) end
 end
 R.Configurar.FireServer = function(_, ...) FIRE(R.Configurar.OnServerEvent, p, ...) end
+R.Teleportar.FireServer = function(_, ...) FIRE(R.Teleportar.OnServerEvent, p, ...) end
 dofile("../src/Client.lua")
 local gui = pg:FindFirstChild("HUDGuerreiras")
 check(gui ~= nil, "HUD created")
@@ -50,7 +51,7 @@ check(#WARNINGS == 0, "every title-screen button works")
 FIRE(find("JOGAR").MouseButton1Click)
 check(titleF.Visible == false, "JOGAR closes the title screen")
 -- all effects
-local efx = { "nivel", "evolucao", "recompensa", "dano", "luz", "estrela", "sombra", "dash", "escudo", "bloqueado", "transformar", "ultimate", "escolha", "surgir", "morte", "alerta", "explosao", "garras", "orbe", "ataqueDemonio", "chefeSurge", "chefeMorre" }
+local efx = { "teleporte", "nivel", "evolucao", "recompensa", "dano", "luz", "estrela", "sombra", "dash", "escudo", "bloqueado", "transformar", "ultimate", "escolha", "surgir", "morte", "alerta", "explosao", "garras", "orbe", "ataqueDemonio", "chefeSurge", "chefeMorre" }
 local V = Vector3.new
 local data = { pos = V(0, 0, 0), dir = V(0, 0, -1), valor = 42, cor = Color3.fromRGB(255, 0, 0), cor2 = Color3.fromRGB(0, 0, 255), from = V(0, 3, 0), to = V(10, 3, 0), plr = p, dura = 1, raio = 10, tempo = 1, dur = 1, alvo = V(3, 0, 0), nome = "Forma de Luz" }
 for _, k in ipairs(efx) do FIRE(R.Efeito.OnClientEvent, k, data) end
@@ -80,7 +81,7 @@ check((p:GetAttribute("TransformadaAte") or 0) > MOCK_TIME, "transformed from th
 FIRE(findAbility("Ultimate").MouseButton1Click)
 check(T.data[p].ultUsada, "ultimate from the button")
 -- forms & upgrades
-for _, n in ipairs({ "Guerreiras", "Missões", "Prêmios", "Loja", "Conquistas", "Ranking", "Config" }) do
+for _, n in ipairs({ "Guerreiras", "Missões", "Prêmios", "Loja", "Passe", "Mapas", "Conquistas", "Ranking", "Config" }) do
 	local b = find(n)
 	check(b ~= nil, "menu button " .. n)
 	if b then FIRE(b.MouseButton1Click) end
@@ -97,6 +98,24 @@ check(T.data[p].auraEq == "gelo", "aura bought from the shop")
 FIRE(find("LIGADO").MouseButton1Click)
 check(p:GetAttribute("Cfg_musica") == false or p:GetAttribute("Cfg_sons") == false or p:GetAttribute("Cfg_tremor") == false, "a setting toggled")
 check(#WARNINGS == 0, "panels work")
+-- season pass from the panel
+T.passePontos(T.data[p], 1000)
+T.data[p].gemas = 400
+FIRE(find("SER PREMIUM").MouseButton1Click)
+check(T.data[p].passe.premium == true, "premium pass from the panel")
+FIRE(find("Passe").MouseButton1Click)
+if not find("PEGAR") then FIRE(find("Passe").MouseButton1Click) end
+check(find("PEGAR") ~= nil, "claimable pass levels show PEGAR")
+FIRE(find("PEGAR").MouseButton1Click)
+check(T.data[p].passe.free[1] or T.data[p].passe.prem[1], "pass reward claimed from the panel")
+-- maps: teleport to the city
+MOCK_TIME = MOCK_TIME + 5
+FIRE(find("Cidade Estelar").MouseButton1Click)
+check((hrp.Position - T.DESTINOS.cidade.Position).Magnitude < 10, "teleported to the city from the maps panel")
+FIRE(R.AbrirPainel.OnClientEvent, "loja")
+FIRE(R.AbrirPainel.OnClientEvent, "dancar")
+FIRE(R.Efeito.OnClientEvent, "teleporte", { plr = p, destino = "cidade" })
+check(#WARNINGS == 0, "city panels and teleport effect work")
 for i = 1, 10 do MOCK_TIME = MOCK_TIME + 0.3 FIRE(RS.RenderStepped, 0.1) end
 -- boss wave HUD
 T.startWave(5)
