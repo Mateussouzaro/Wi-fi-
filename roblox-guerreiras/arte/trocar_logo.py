@@ -75,6 +75,11 @@ def cover():
     soft_cover(im, (1040,730,1250,880), blur=30, dark=0.6, feather=30)   # the rest of "WARRIORS"
     soft_cover(im, (230,590,420,810), blur=30, dark=0.5, feather=34)     # the outline of the old letters
     soft_cover(im, (1140,590,1330,800), blur=26, dark=0.45, feather=34)
+    # the tiny emblems on the screens of the small cards (right side)
+    for bx, st in (((1452,98,1514,146), True), ((1458,148,1508,196), True), ((1566,124,1612,172), False),
+                   ((1376,154,1416,200), False), ((1342,166,1370,204), False), ((1506,358,1552,406), True)):
+        soft_cover(im, bx, blur=7, dark=0.25, feather=8)
+        if st: star(im, ((bx[0]+bx[2])//2, (bx[1]+bx[3])//2), 11, (255,130,230), glow=5)
     star(im, (825, 70), 46, (255,120,230))
     star(im, (785, 585), 34, (180,120,255))
     fancy_text(im, 'GUERREIRAS', ImageFont.truetype(BLACK, 128), (785, 690), (255,255,255), (205,170,255), (170,80,255), stroke=9, glow=20)
