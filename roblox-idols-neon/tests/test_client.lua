@@ -79,6 +79,25 @@ FIRE(p:GetAttributeChangedSignal("Carregando"))
 workspace:SetAttribute("ShowAte", MOCK_TIME + 60)
 for i = 1, 10 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
 check(true, "show + carrying frames ran")
+-- buy -> walking home animation
+local key = T.spawnIdol()
+local w = T.walking[key]
+w.id = "mina" w.mut = ""
+hrp.CFrame = CFrame.new(9, 3, T.runwayPos(w, MOCK_TIME).Z)
+local CompS = game:GetService("ReplicatedStorage").Remotes.Comprar
+FIRE(CompS.OnServerEvent, p, key)
+local im = next(T.indo)
+check(im ~= nil and im.Parent == workspace.Indo, "bought idol is in the Indo folder")
+MOCK_TIME = MOCK_TIME + 3
+FIRE(RS.RenderStepped, 0.1)
+local z = im.PrimaryPart.CFrame.p
+check(z.X < -5, "walking idol moved toward base 1 (x=" .. z.X .. ")")
+local M = p:GetAttribute("Velocidade")
+FIRE(find("Velocidade").MouseButton1Click)
+local Mel = game:GetService("ReplicatedStorage").Remotes.Melhorar
+Mel.InvokeServer = function() return true end
+FIRE(find("COMPRAR").MouseButton1Click)
+check(true, "speed shop opened and bought")
 p:SetAttribute("Colecao", "mina,rainha")
 FIRE(p:GetAttributeChangedSignal("Colecao"))
 check(#WARNINGS == 0, "no warnings")

@@ -44,6 +44,12 @@ ahrp.CFrame = CFrame.new(pos.X + 9, 3, pos.Z)
 local Comprar = game:GetService("ReplicatedStorage").Remotes.Comprar
 FIRE(Comprar.OnServerEvent, a, key)
 check(T.walking[key] == nil, "bought idol left the runway")
+check(next(T.indo) ~= nil and T.bases[1].reserved[1], "bought idol walks home, slot 1 reserved")
+check(T.freeSlot(T.bases[1]) == 2, "next free slot is 2 while walking")
+MOCK_TIME = MOCK_TIME + 3 FIRE(RS.Heartbeat)
+check(T.bases[1].idols[1] == nil, "not arrived after 3 s")
+MOCK_TIME = MOCK_TIME + 30 FIRE(RS.Heartbeat)
+check(next(T.indo) == nil, "arrived")
 check(T.bases[1].idols[1] and T.bases[1].idols[1].id == "mina", "bought idol is on slot 1 of base 1")
 check(T.data[a].money == 75, "money paid (100 - 25)")
 check(a:GetAttribute("Renda") == 1, "income attribute 1/s")
@@ -112,6 +118,16 @@ check(ok == false and why == "dinheiro", "rebirth refused without money")
 T.data[a].money = 2e6
 ok = Ren.OnServerInvoke(a)
 check(ok == true and T.data[a].reb == 1 and T.data[a].money == 0, "rebirth works")
+-- speed shop
+local Mel = game:GetService("ReplicatedStorage").Remotes.Melhorar
+T.data[a].money = 299
+ok, why = Mel.OnServerInvoke(a)
+check(ok == false and why == "dinheiro", "speed refused without money")
+T.data[a].money = 1e9
+ok = Mel.OnServerInvoke(a)
+check(ok == true and T.data[a].vel == 1 and ahum.WalkSpeed == 18, "speed level 1 -> WalkSpeed 18")
+for i = 1, 10 do Mel.OnServerInvoke(a) end
+check(T.data[a].vel == 7 and ahum.WalkSpeed == 30, "speed capped at level 7 (30)")
 -- show
 MOCK_TIME = MOCK_TIME + 500
 FIRE(RS.Heartbeat)

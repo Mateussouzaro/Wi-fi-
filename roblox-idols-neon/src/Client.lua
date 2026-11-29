@@ -18,6 +18,7 @@ local Comprar = Remotes:WaitForChild("Comprar")
 local Renascer = Remotes:WaitForChild("Renascer")
 local IrBase = Remotes:WaitForChild("IrBase")
 local Aviso = Remotes:WaitForChild("Aviso")
+local Melhorar = Remotes:WaitForChild("Melhorar")
 
 local V = Vector3.new
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
@@ -32,6 +33,32 @@ music.Looped = true
 music.Volume = 0.35
 music.Parent = SoundService
 pcall(function() music:Play() end)
+
+-- sound effects (sounds that ship with the Roblox client)
+local SONS = {
+	compra = { "rbxasset://sounds/electronicpingshort.wav", 1.2, 0.8 },
+	moedas = { "rbxasset://sounds/electronicpingshort.wav", 1.6, 0.6 },
+	alarme = { "rbxasset://sounds/electronicpingshort.wav", 0.55, 1 },
+	acerto = { "rbxasset://sounds/swordslash.wav", 1, 0.9 },
+	renascer = { "rbxasset://sounds/electronicpingshort.wav", 0.8, 1 },
+	clique = { "rbxasset://sounds/button.wav", 1, 0.6 },
+}
+local sfx = {}
+for k, v in pairs(SONS) do
+	local snd = Instance.new("Sound")
+	snd.Name = "Som_" .. k
+	snd.SoundId = v[1]
+	snd.PlaybackSpeed = v[2]
+	snd.Volume = v[3]
+	snd.Parent = SoundService
+	sfx[k] = snd
+end
+local function tocar(k)
+	local snd = sfx[k]
+	if not snd then return end
+	pcall(function() snd:Play() end)
+	if k == "alarme" then task.delay(0.35, function() pcall(function() snd:Play() end) end) end
+end
 
 -- ---------------------------------------------------------------- GUI helpers
 local gui = Instance.new("ScreenGui")
@@ -102,6 +129,7 @@ local function button(parent, text, size, pos, col)
 	b.TextStrokeTransparency = 0.4
 	b.Parent = parent
 	corner(b, 12)
+	b.MouseButton1Click:Connect(function() tocar("clique") end)
 	return b
 end
 local function gradient(o, c0, c1, rot)
@@ -123,12 +151,12 @@ local incomeText = label(moneyPanel, "+$0/s", UDim2.new(1, -16, 0, 22), UDim2.ne
 incomeText.TextXAlignment = Enum.TextXAlignment.Left
 
 -- ---------------------------------------------------------------- side buttons (left, under the money)
-local side = frame(gui, UDim2.new(0, 64, 0, 210), UDim2.new(0, 10, 0, 84), rgb(0, 0, 0), 1)
+local side = frame(gui, UDim2.new(0, 64, 0, 270), UDim2.new(0, 10, 0, 84), rgb(0, 0, 0), 1)
 local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 8)
+layout.Padding = UDim.new(0, 6)
 layout.Parent = side
 local function sideButton(emoji, text, col)
-	local b = button(side, '<font size="30">' .. emoji .. '</font>\n<font size="13">' .. text .. "</font>", UDim2.new(0, 64, 0, 64), UDim2.new(), col)
+	local b = button(side, '<font size="28">' .. emoji .. '</font>\n<font size="12">' .. text .. "</font>", UDim2.new(0, 62, 0, 62), UDim2.new(), col)
 	b.TextScaled = false
 	b.TextSize = 13
 	b.TextWrapped = true
@@ -137,6 +165,7 @@ local function sideButton(emoji, text, col)
 end
 local bookBtn = sideButton("📖", "Coleção", rgb(150, 60, 220))
 local rebirthBtn = sideButton("🔁", "Renascer", rgb(230, 70, 150))
+local speedBtn = sideButton("⚡", "Velocidade", rgb(240, 160, 30))
 local homeBtn = sideButton("🏠", "Base", rgb(40, 150, 220))
 
 -- ---------------------------------------------------------------- toasts (top centre)
@@ -170,7 +199,10 @@ local function toast(msg, col)
 		end
 	end)
 end
-Aviso.OnClientEvent:Connect(function(msg, col) toast(tostring(msg), typeof(col) == "Color3" and col or nil) end)
+Aviso.OnClientEvent:Connect(function(msg, col, som)
+	toast(tostring(msg), typeof(col) == "Color3" and col or nil)
+	if type(som) == "string" then tocar(som) end
+end)
 
 -- ---------------------------------------------------------------- banners: carrying (bottom), light show (top)
 local carryBanner = frame(gui, UDim2.new(0, 380, 0, 46), UDim2.new(0.5, -190, 1, -150), rgb(80, 10, 50), 0.05)
@@ -290,13 +322,46 @@ rebGo.MouseButton1Click:Connect(function()
 	refreshRebirth()
 end)
 
+-- speed shop window
+local shop, _ = modal("⚡ Velocidade", 420, 230)
+local shopInfo = label(shop, "", UDim2.new(1, -32, 0, 80), UDim2.new(0, 16, 0, 50), rgb(255, 255, 255), Enum.Font.GothamBold)
+local shopGo = button(shop, "", UDim2.new(0, 260, 0, 52), UDim2.new(0.5, -130, 1, -66), rgb(240, 160, 30))
+local function refreshShop()
+	local lvl = plr:GetAttribute("Velocidade") or 0
+	local money = plr:GetAttribute("Dinheiro") or 0
+	if lvl >= Idols.VEL_MAX then
+		shopInfo.Text = "Velocidade MÁXIMA! 🏃💨\nAndando: " .. Idols.velocidade(lvl) .. "  •  Carregando idol: " .. Idols.velocidadeCarregando(lvl)
+		shopGo.Text = "✅ NO MÁXIMO"
+		shopGo.BackgroundColor3 = rgb(90, 80, 100)
+		return
+	end
+	local cost = Idols.custoVelocidade(lvl)
+	shopInfo.Text = "Nível " .. lvl .. "/" .. Idols.VEL_MAX .. "\nAndando: " .. Idols.velocidade(lvl) .. " → <font color=\"#78ffa0\">" .. Idols.velocidade(lvl + 1) .. "</font>   Carregando: " .. Idols.velocidadeCarregando(lvl) .. " → <font color=\"#78ffa0\">" .. Idols.velocidadeCarregando(lvl + 1) .. "</font>"
+	shopGo.Text = "⚡ COMPRAR " .. Idols.formatar(cost)
+	shopGo.BackgroundColor3 = money >= cost and rgb(240, 160, 30) or rgb(90, 80, 100)
+end
+shopGo.MouseButton1Click:Connect(function()
+	local ok, why = Melhorar:InvokeServer()
+	if not ok and why == "dinheiro" then toast("💰 Ainda falta dinheiro para a velocidade", rgb(255, 120, 120)) end
+	refreshShop()
+end)
+speedBtn.MouseButton1Click:Connect(function()
+	book.Visible = false
+	reb.Visible = false
+	shop.Visible = not shop.Visible
+	if shop.Visible then refreshShop() end
+end)
+plr:GetAttributeChangedSignal("Velocidade"):Connect(function() if shop.Visible then refreshShop() end end)
+
 bookBtn.MouseButton1Click:Connect(function()
+	shop.Visible = false
 	reb.Visible = false
 	book.Visible = not book.Visible
 	if book.Visible then refreshBook() end
 end)
 rebirthBtn.MouseButton1Click:Connect(function()
 	book.Visible = false
+	shop.Visible = false
 	reb.Visible = not reb.Visible
 	if reb.Visible then refreshRebirth() end
 end)
@@ -315,7 +380,10 @@ end
 plr:GetAttributeChangedSignal("Renda"):Connect(refreshMoney)
 plr:GetAttributeChangedSignal("Renascer"):Connect(refreshMoney)
 plr:GetAttributeChangedSignal("Colecao"):Connect(refreshMoney)
-plr:GetAttributeChangedSignal("Dinheiro"):Connect(function() if reb.Visible then refreshRebirth() end end)
+plr:GetAttributeChangedSignal("Dinheiro"):Connect(function()
+	if reb.Visible then refreshRebirth() end
+	if shop.Visible then refreshShop() end
+end)
 refreshMoney()
 
 -- ---------------------------------------------------------------- my base: marker + beam when carrying
@@ -451,6 +519,20 @@ passarela.ChildRemoved:Connect(function(m)
 	end
 end)
 
+-- bought idols walking from the runway to their base
+local indoFolder = workspace:WaitForChild("Indo", 10)
+local function caminho(m)
+	local n = m:GetAttribute("NPontos")
+	if not n then return nil end
+	local pts = {}
+	for i = 1, n do
+		local p = m:GetAttribute("P" .. i)
+		if typeof(p) ~= "Vector3" then return nil end
+		pts[i] = p
+	end
+	return pts
+end
+
 -- idols on the pedestals: a little dance
 local dancers = {}
 local function addDancer(m)
@@ -551,6 +633,20 @@ RunService.RenderStepped:Connect(function(dt)
 			local ph = t * 7 + w.phase
 			local hop = math.abs(math.sin(ph)) * 0.35
 			m:PivotTo(CFrame.new(0, 1.2 + hop, z) * CFrame.Angles(0, PI, math.sin(ph) * 0.06))
+		end
+	end
+	-- idols walking home
+	if indoFolder then
+		for _, m in ipairs(indoFolder:GetChildren()) do
+			local pts = m:IsA("Model") and m.PrimaryPart and caminho(m)
+			local t0, vel = m:GetAttribute("T0"), m:GetAttribute("Vel")
+			if pts and t0 and vel then
+				local pos, dir = Idols.pontoNoCaminho(pts, vel * (t - t0))
+				local flat = Vector3.new(dir.X, 0, dir.Z)
+				local hop = math.abs(math.sin(t * 9)) * 0.4
+				local look = flat.Magnitude > 0.01 and CFrame.lookAt(pos, pos + flat) or CFrame.new(pos)
+				m:PivotTo(look + Vector3.new(0, hop, 0))
+			end
 		end
 	end
 	-- dancers near the camera

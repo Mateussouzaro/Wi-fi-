@@ -99,6 +99,31 @@ function M.precoVenda(id, mut)
 end
 function M.custoRenascer(r) return 1000000 * (r + 1) ^ 2 end
 
+-- speed shop: walk speed 16 + 2 per level (carrying: 13 + 1 per level)
+M.VEL_MAX = 7
+function M.custoVelocidade(lvl) return math.floor(300 * 4 ^ lvl) end
+function M.velocidade(lvl) return 16 + 2 * (lvl or 0) end
+function M.velocidadeCarregando(lvl) return 13 + (lvl or 0) end
+
+-- a point on a path (list of Vector3) at a given distance from its start, and the direction there
+function M.pontoNoCaminho(pts, dist)
+	for i = 1, #pts - 1 do
+		local a, b = pts[i], pts[i + 1]
+		local len = (b - a).Magnitude
+		if dist <= len or i == #pts - 1 then
+			local t = len > 0 and math.clamp(dist / len, 0, 1) or 1
+			return a + (b - a) * t, (len > 0 and (b - a) / len or Vector3.new(0, 0, 1))
+		end
+		dist = dist - len
+	end
+	return pts[#pts], Vector3.new(0, 0, 1)
+end
+function M.comprimento(pts)
+	local n = 0
+	for i = 1, #pts - 1 do n = n + (pts[i + 1] - pts[i]).Magnitude end
+	return n
+end
+
 -- random draw for the runway (rng returns a number in [0,1)); "show" = light show event
 function M.sortear(rng, show)
 	local total = 0

@@ -99,6 +99,31 @@ function M.precoVenda(id, mut)
 end
 function M.custoRenascer(r) return 1000000 * (r + 1) ^ 2 end
 
+-- speed shop: walk speed 16 + 2 per level (carrying: 13 + 1 per level)
+M.VEL_MAX = 7
+function M.custoVelocidade(lvl) return math.floor(300 * 4 ^ lvl) end
+function M.velocidade(lvl) return 16 + 2 * (lvl or 0) end
+function M.velocidadeCarregando(lvl) return 13 + (lvl or 0) end
+
+-- a point on a path (list of Vector3) at a given distance from its start, and the direction there
+function M.pontoNoCaminho(pts, dist)
+	for i = 1, #pts - 1 do
+		local a, b = pts[i], pts[i + 1]
+		local len = (b - a).Magnitude
+		if dist <= len or i == #pts - 1 then
+			local t = len > 0 and math.clamp(dist / len, 0, 1) or 1
+			return a + (b - a) * t, (len > 0 and (b - a) / len or Vector3.new(0, 0, 1))
+		end
+		dist = dist - len
+	end
+	return pts[#pts], Vector3.new(0, 0, 1)
+end
+function M.comprimento(pts)
+	local n = 0
+	for i = 1, #pts - 1 do n = n + (pts[i + 1] - pts[i]).Magnitude end
+	return n
+end
+
 -- random draw for the runway (rng returns a number in [0,1)); "show" = light show event
 function M.sortear(rng, show)
 	local total = 0
@@ -366,6 +391,7 @@ local Comprar = remote("RemoteEvent", "Comprar")
 local Renascer = remote("RemoteFunction", "Renascer")
 local IrBase = remote("RemoteEvent", "IrBase")
 local Aviso = remote("RemoteEvent", "Aviso")
+local Melhorar = remote("RemoteFunction", "Melhorar")
 
 -- ---------------------------------------------------------------- lighting: neon night
 Lighting.ClockTime = 21.5
@@ -654,12 +680,15 @@ local function publish(plr)
 	plr:SetAttribute("Colecao", table.concat(col, ","))
 	plr:SetAttribute("Dinheiro", d.money)
 	plr:SetAttribute("Renascer", d.reb)
+	plr:SetAttribute("Velocidade", d.vel or 0)
 	local b = baseOfPlayer(plr)
 	local inc = 0
 	if b then for _, it in pairs(b.idols) do inc = inc + Idols.renda(it.id, it.mut, d.reb) end end
 	plr:SetAttribute("Renda", inc)
 end
-local function aviso(plr, msg, col) if plr and plr.Parent then Aviso:FireClient(plr, msg, col) end end
+local function aviso(plr, msg, col, som) if plr and plr.Parent then Aviso:FireClient(plr, msg, col, som) end end
+local function speedOf(plr) local d = data[plr] return Idols.velocidade(d and d.vel or 0) end
+local function carrySpeedOf(plr) local d = data[plr] return Idols.velocidadeCarregando(d and d.vel or 0) end
 
 -- ---------------------------------------------------------------- idols on the pedestals
 local function idolLabel(m, text, col)
@@ -690,6 +719,8 @@ local function labelText(id, mut, line)
 	return mutTxt .. d.nome .. "\n<font size=\"14\">" .. d.rar .. " • " .. line .. "</font>"
 end
 local stealPrompt -- forward
+local walkHome -- forward
+local indo = {} -- forward (filled further down)
 local function placeInSlot(b, k, id, mut, model)
 	local slot = b.slots[k]
 	model = model or Idols.construir(id, mut)
@@ -791,11 +822,11 @@ function stealPrompt(b, k)
 		w.Part0 = hrp
 		w.Part1 = root
 		w.Parent = root
-		hum.WalkSpeed = 13
+		hum.WalkSpeed = carrySpeedOf(plr)
 		carrying[plr] = { from = b, slot = k, id = it.id, mut = it.mut, model = model, t0 = os.clock() }
 		plr:SetAttribute("Carregando", it.id)
 		aviso(plr, "🏃 Leve " .. Idols.POR_ID[it.id].nome .. " para a SUA base!", rgb(255, 220, 80))
-		aviso(b.owner, "🚨 " .. plr.DisplayName .. " está roubando " .. Idols.POR_ID[it.id].nome .. "! Use o bastão de luz!", rgb(255, 90, 90))
+		aviso(b.owner, "🚨 " .. plr.DisplayName .. " está roubando " .. Idols.POR_ID[it.id].nome .. "! Use o bastão de luz!", rgb(255, 90, 90), "alarme")
 		publish(b.owner)
 	end)
 end
@@ -807,7 +838,7 @@ function returnCarried(plr, why)
 	carrying[plr] = nil
 	if plr.Parent then plr:SetAttribute("Carregando", nil) end
 	local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-	if hum then hum.WalkSpeed = 16 end
+	if hum then hum.WalkSpeed = speedOf(plr) end
 	local w = c.model.PrimaryPart and c.model.PrimaryPart:FindFirstChild("Carregando")
 	if w then w:Destroy() end
 	local b = c.from
@@ -835,14 +866,14 @@ local function deliver(plr)
 	carrying[plr] = nil
 	plr:SetAttribute("Carregando", nil)
 	local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-	if hum then hum.WalkSpeed = 16 end
+	if hum then hum.WalkSpeed = speedOf(plr) end
 	local w = c.model.PrimaryPart and c.model.PrimaryPart:FindFirstChild("Carregando")
 	if w then w:Destroy() end
 	if c.from.reserved then c.from.reserved[c.slot] = nil end
 	placeInSlot(mine, k, c.id, c.mut, c.model)
 	d.steals = d.steals + 1
 	d.colecao[c.id] = true
-	aviso(plr, "😎 Roubou " .. Idols.POR_ID[c.id].nome .. "!", rgb(255, 220, 80))
+	aviso(plr, "😎 Roubou " .. Idols.POR_ID[c.id].nome .. "!", rgb(255, 220, 80), "compra")
 	if c.from.owner then aviso(c.from.owner, "💔 " .. plr.DisplayName .. " roubou " .. Idols.POR_ID[c.id].nome .. "!", rgb(255, 90, 90)) publish(c.from.owner) end
 	publish(plr)
 end
@@ -854,10 +885,11 @@ local function load(plr)
 	if store then
 		ok = pcall(function() saved = store:GetAsync("p" .. plr.UserId) end)
 	end
-	local d = { money = 100, reb = 0, steals = 0, colecao = {}, lista = {}, noSave = not ok }
+	local d = { money = 100, reb = 0, steals = 0, vel = 0, colecao = {}, lista = {}, noSave = not ok }
 	if type(saved) == "table" then
 		d.money = tonumber(saved.money) or 100
 		d.reb = tonumber(saved.reb) or 0
+		d.vel = math.clamp(math.floor(tonumber(saved.vel) or 0), 0, Idols.VEL_MAX)
 		d.steals = tonumber(saved.steals) or 0
 		if type(saved.colecao) == "table" then for _, id in ipairs(saved.colecao) do if Idols.POR_ID[id] then d.colecao[id] = true end end end
 		if type(saved.lista) == "table" then d.lista = saved.lista end
@@ -874,10 +906,13 @@ local function save(plr)
 		if c.from == b then table.insert(lista, c.id .. ":" .. (c.mut or "")) end
 		local _ = thief
 	end
+	for _, it in pairs(indo) do
+		if it.b == b and it.owner == plr then table.insert(lista, it.id .. ":" .. (it.mut or "")) end
+	end
 	local col = {}
 	for id in pairs(d.colecao) do table.insert(col, id) end
 	pcall(function()
-		store:SetAsync("p" .. plr.UserId, { money = math.floor(d.money), reb = d.reb, steals = d.steals, colecao = col, lista = lista })
+		store:SetAsync("p" .. plr.UserId, { money = math.floor(d.money), reb = d.reb, vel = d.vel, steals = d.steals, colecao = col, lista = lista })
 	end)
 end
 local function spawnAtBase(plr)
@@ -924,6 +959,7 @@ local function onPlayerAdded(plr)
 		spawnAtBase(plr)
 		local hum = char:WaitForChild("Humanoid", 10)
 		if hum then
+			hum.WalkSpeed = speedOf(plr)
 			hum.Died:Connect(function() returnCarried(plr, nil) end)
 		end
 		char.DescendantAdded:Connect(function(dd)
@@ -947,7 +983,7 @@ Players.PlayerRemoving:Connect(function(plr)
 				carrying[thief] = nil
 				thief:SetAttribute("Carregando", nil)
 				local hum = thief.Character and thief.Character:FindFirstChildOfClass("Humanoid")
-				if hum then hum.WalkSpeed = 16 end
+				if hum then hum.WalkSpeed = speedOf(thief) end
 				c.model:Destroy()
 			end
 		end
@@ -1025,7 +1061,7 @@ local function hit(attacker)
 				local wasCarrying = carrying[plr] ~= nil
 				if wasCarrying then
 					returnCarried(plr, "💥 " .. attacker.DisplayName .. " te acertou com o bastão de luz!")
-					aviso(attacker, "💥 Pegou o ladrão! A idol voltou.", rgb(120, 255, 160))
+					aviso(attacker, "💥 Pegou o ladrão! A idol voltou.", rgb(120, 255, 160), "acerto")
 				end
 				if not stunned[plr] then
 					stunned[plr] = true
@@ -1035,7 +1071,7 @@ local function hit(attacker)
 					task.delay(wasCarrying and 1.6 or 0.7, function()
 						stunned[plr] = nil
 						if hum.Parent then
-							hum.WalkSpeed = carrying[plr] and 13 or (before > 0 and before or 16)
+							hum.WalkSpeed = carrying[plr] and carrySpeedOf(plr) or speedOf(plr)
 							hum.JumpPower = 50
 						end
 					end)
@@ -1104,6 +1140,34 @@ local function spawnIdol()
 	end
 	return key
 end
+-- a bought idol walks from the runway to its pedestal (the clients animate it from the
+-- attributes T0, Vel and the path P1..Pn; the server only waits for the arrival)
+local indoFolder = Instance.new("Folder")
+indoFolder.Name = "Indo"
+indoFolder.Parent = workspace
+-- indo: model -> { b, k, id, mut, owner, t0, dur }
+local VEL_INDO = 14
+function walkHome(plr, b, k, id, mut, model, from)
+	b.reserved = b.reserved or {}
+	b.reserved[k] = true
+	local slot = b.slots[k]
+	local entrada = b.cf * V(-4, 0, 0)
+	local dentro = b.cf * V(4, 0, 0)
+	local pts = {
+		V(0, 1.2, from.Z),
+		V(b.side * 13, 0, from.Z),
+		V(entrada.X, 0, entrada.Z),
+		V(dentro.X, 1, dentro.Z),
+		slot.cf.Position,
+	}
+	local t0 = workspace:GetServerTimeNow()
+	model:SetAttribute("T0", t0)
+	model:SetAttribute("Vel", VEL_INDO)
+	model:SetAttribute("NPontos", #pts)
+	for i, p in ipairs(pts) do model:SetAttribute("P" .. i, p) end
+	model.Parent = indoFolder
+	indo[model] = { b = b, k = k, id = id, mut = mut, owner = plr, t0 = t0, dur = Idols.comprimento(pts) / VEL_INDO }
+end
 Comprar.OnServerEvent:Connect(function(plr, key)
 	local w = type(key) == "string" and walking[key]
 	local d = data[plr]
@@ -1119,11 +1183,9 @@ Comprar.OnServerEvent:Connect(function(plr, key)
 	walking[key] = nil
 	d.money = d.money - price
 	d.colecao[w.id] = true
-	local etiq = w.model.PrimaryPart:FindFirstChild("Etiqueta")
-	if etiq then etiq:Destroy() end
 	for _, a in ipairs({ "T0", "Vel", "Z0", "Z1", "Preco" }) do w.model:SetAttribute(a, nil) end
-	placeInSlot(b, k, w.id, w.mut, w.model)
-	aviso(plr, "⭐ " .. Idols.POR_ID[w.id].nome .. " é sua! Foi para a sua base.", rgb(255, 220, 80))
+	walkHome(plr, b, k, w.id, w.mut, w.model, pos)
+	aviso(plr, "⭐ " .. Idols.POR_ID[w.id].nome .. " é sua! Ela está indo para a sua base.", rgb(255, 220, 80), "compra")
 	publish(plr)
 end)
 
@@ -1136,7 +1198,7 @@ for _, b in ipairs(bases) do
 		local d = data[plr]
 		if not d then return end
 		d.money = d.money + b.cash
-		aviso(plr, "💵 +" .. Idols.formatar(b.cash), rgb(120, 255, 160))
+		aviso(plr, "💵 +" .. Idols.formatar(b.cash), rgb(120, 255, 160), "moedas")
 		b.cash = 0
 		b.collectText.Text = "💵 $0"
 		publish(plr)
@@ -1161,10 +1223,31 @@ Renascer.OnServerInvoke = function(plr)
 	d.money = 0
 	d.reb = d.reb + 1
 	for k = 1, MAX_SLOTS do clearSlot(b, k) end
+	for m, it in pairs(indo) do
+		if it.owner == plr then
+			indo[m] = nil
+			if b.reserved then b.reserved[it.k] = nil end
+			m:Destroy()
+		end
+	end
 	b.cash = 0
-	aviso(plr, "🔁 RENASCEU! Agora suas idols rendem " .. string.format("%.1f", 1 + 0.5 * d.reb) .. "x", rgb(255, 220, 80))
+	aviso(plr, "🔁 RENASCEU! Agora suas idols rendem " .. string.format("%.1f", 1 + 0.5 * d.reb) .. "x", rgb(255, 220, 80), "renascer")
 	publish(plr)
 	save(plr)
+	return true
+end
+Melhorar.OnServerInvoke = function(plr)
+	local d = data[plr]
+	if not d then return false, "erro" end
+	if d.vel >= Idols.VEL_MAX then return false, "max" end
+	local cost = Idols.custoVelocidade(d.vel)
+	if d.money < cost then return false, "dinheiro" end
+	d.money = d.money - cost
+	d.vel = d.vel + 1
+	local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+	if hum and not stunned[plr] then hum.WalkSpeed = carrying[plr] and carrySpeedOf(plr) or speedOf(plr) end
+	aviso(plr, "⚡ Velocidade nível " .. d.vel .. "!", rgb(120, 220, 255), "compra")
+	publish(plr)
 	return true
 end
 IrBase.OnServerEvent:Connect(function(plr)
@@ -1190,6 +1273,20 @@ RunService.Heartbeat:Connect(function()
 		if runwayPos(w, now).Z > RZ1 then
 			walking[key] = nil
 			w.model:Destroy()
+		end
+	end
+	-- bought idols arriving at their pedestals
+	for m, it in pairs(indo) do
+		if now - it.t0 >= it.dur then
+			indo[m] = nil
+			if it.b.reserved then it.b.reserved[it.k] = nil end
+			if it.b.owner == it.owner and not it.b.idols[it.k] then
+				for _, a in ipairs({ "T0", "Vel", "NPontos", "P1", "P2", "P3", "P4", "P5" }) do m:SetAttribute(a, nil) end
+				placeInSlot(it.b, it.k, it.id, it.mut, m)
+				publish(it.owner)
+			else
+				m:Destroy()
+			end
 		end
 	end
 	-- light show event every 8 minutes, 90 seconds long
@@ -1257,7 +1354,7 @@ do
 end
 
 -- exposed for the offline tests
-_G.RoubeTeste = { bases = bases, data = data, walking = walking, carrying = carrying, spawnIdol = spawnIdol, deliver = deliver, returnCarried = returnCarried, hit = hit, insideBase = insideBase, runwayPos = runwayPos, placeInSlot = placeInSlot, freeSlot = freeSlot, save = save }
+_G.RoubeTeste = { bases = bases, data = data, walking = walking, carrying = carrying, spawnIdol = spawnIdol, deliver = deliver, returnCarried = returnCarried, hit = hit, insideBase = insideBase, runwayPos = runwayPos, placeInSlot = placeInSlot, indo = indo, freeSlot = freeSlot, save = save }
 ]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">RoubeAIdolCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Roube a Idol • Estrelas Neon — client (StarterPlayerScripts).
 -- HUD (money, income, collection book, rebirth, go home), toasts, the idols walking on the
 -- runway (animated here from the server time) with the "Comprar" prompts, the little dance of
@@ -1278,6 +1375,7 @@ local Comprar = Remotes:WaitForChild("Comprar")
 local Renascer = Remotes:WaitForChild("Renascer")
 local IrBase = Remotes:WaitForChild("IrBase")
 local Aviso = Remotes:WaitForChild("Aviso")
+local Melhorar = Remotes:WaitForChild("Melhorar")
 
 local V = Vector3.new
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
@@ -1292,6 +1390,32 @@ music.Looped = true
 music.Volume = 0.35
 music.Parent = SoundService
 pcall(function() music:Play() end)
+
+-- sound effects (sounds that ship with the Roblox client)
+local SONS = {
+	compra = { "rbxasset://sounds/electronicpingshort.wav", 1.2, 0.8 },
+	moedas = { "rbxasset://sounds/electronicpingshort.wav", 1.6, 0.6 },
+	alarme = { "rbxasset://sounds/electronicpingshort.wav", 0.55, 1 },
+	acerto = { "rbxasset://sounds/swordslash.wav", 1, 0.9 },
+	renascer = { "rbxasset://sounds/electronicpingshort.wav", 0.8, 1 },
+	clique = { "rbxasset://sounds/button.wav", 1, 0.6 },
+}
+local sfx = {}
+for k, v in pairs(SONS) do
+	local snd = Instance.new("Sound")
+	snd.Name = "Som_" .. k
+	snd.SoundId = v[1]
+	snd.PlaybackSpeed = v[2]
+	snd.Volume = v[3]
+	snd.Parent = SoundService
+	sfx[k] = snd
+end
+local function tocar(k)
+	local snd = sfx[k]
+	if not snd then return end
+	pcall(function() snd:Play() end)
+	if k == "alarme" then task.delay(0.35, function() pcall(function() snd:Play() end) end) end
+end
 
 -- ---------------------------------------------------------------- GUI helpers
 local gui = Instance.new("ScreenGui")
@@ -1362,6 +1486,7 @@ local function button(parent, text, size, pos, col)
 	b.TextStrokeTransparency = 0.4
 	b.Parent = parent
 	corner(b, 12)
+	b.MouseButton1Click:Connect(function() tocar("clique") end)
 	return b
 end
 local function gradient(o, c0, c1, rot)
@@ -1383,12 +1508,12 @@ local incomeText = label(moneyPanel, "+$0/s", UDim2.new(1, -16, 0, 22), UDim2.ne
 incomeText.TextXAlignment = Enum.TextXAlignment.Left
 
 -- ---------------------------------------------------------------- side buttons (left, under the money)
-local side = frame(gui, UDim2.new(0, 64, 0, 210), UDim2.new(0, 10, 0, 84), rgb(0, 0, 0), 1)
+local side = frame(gui, UDim2.new(0, 64, 0, 270), UDim2.new(0, 10, 0, 84), rgb(0, 0, 0), 1)
 local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 8)
+layout.Padding = UDim.new(0, 6)
 layout.Parent = side
 local function sideButton(emoji, text, col)
-	local b = button(side, '<font size="30">' .. emoji .. '</font>\n<font size="13">' .. text .. "</font>", UDim2.new(0, 64, 0, 64), UDim2.new(), col)
+	local b = button(side, '<font size="28">' .. emoji .. '</font>\n<font size="12">' .. text .. "</font>", UDim2.new(0, 62, 0, 62), UDim2.new(), col)
 	b.TextScaled = false
 	b.TextSize = 13
 	b.TextWrapped = true
@@ -1397,6 +1522,7 @@ local function sideButton(emoji, text, col)
 end
 local bookBtn = sideButton("📖", "Coleção", rgb(150, 60, 220))
 local rebirthBtn = sideButton("🔁", "Renascer", rgb(230, 70, 150))
+local speedBtn = sideButton("⚡", "Velocidade", rgb(240, 160, 30))
 local homeBtn = sideButton("🏠", "Base", rgb(40, 150, 220))
 
 -- ---------------------------------------------------------------- toasts (top centre)
@@ -1430,7 +1556,10 @@ local function toast(msg, col)
 		end
 	end)
 end
-Aviso.OnClientEvent:Connect(function(msg, col) toast(tostring(msg), typeof(col) == "Color3" and col or nil) end)
+Aviso.OnClientEvent:Connect(function(msg, col, som)
+	toast(tostring(msg), typeof(col) == "Color3" and col or nil)
+	if type(som) == "string" then tocar(som) end
+end)
 
 -- ---------------------------------------------------------------- banners: carrying (bottom), light show (top)
 local carryBanner = frame(gui, UDim2.new(0, 380, 0, 46), UDim2.new(0.5, -190, 1, -150), rgb(80, 10, 50), 0.05)
@@ -1550,13 +1679,46 @@ rebGo.MouseButton1Click:Connect(function()
 	refreshRebirth()
 end)
 
+-- speed shop window
+local shop, _ = modal("⚡ Velocidade", 420, 230)
+local shopInfo = label(shop, "", UDim2.new(1, -32, 0, 80), UDim2.new(0, 16, 0, 50), rgb(255, 255, 255), Enum.Font.GothamBold)
+local shopGo = button(shop, "", UDim2.new(0, 260, 0, 52), UDim2.new(0.5, -130, 1, -66), rgb(240, 160, 30))
+local function refreshShop()
+	local lvl = plr:GetAttribute("Velocidade") or 0
+	local money = plr:GetAttribute("Dinheiro") or 0
+	if lvl >= Idols.VEL_MAX then
+		shopInfo.Text = "Velocidade MÁXIMA! 🏃💨\nAndando: " .. Idols.velocidade(lvl) .. "  •  Carregando idol: " .. Idols.velocidadeCarregando(lvl)
+		shopGo.Text = "✅ NO MÁXIMO"
+		shopGo.BackgroundColor3 = rgb(90, 80, 100)
+		return
+	end
+	local cost = Idols.custoVelocidade(lvl)
+	shopInfo.Text = "Nível " .. lvl .. "/" .. Idols.VEL_MAX .. "\nAndando: " .. Idols.velocidade(lvl) .. " → <font color=\"#78ffa0\">" .. Idols.velocidade(lvl + 1) .. "</font>   Carregando: " .. Idols.velocidadeCarregando(lvl) .. " → <font color=\"#78ffa0\">" .. Idols.velocidadeCarregando(lvl + 1) .. "</font>"
+	shopGo.Text = "⚡ COMPRAR " .. Idols.formatar(cost)
+	shopGo.BackgroundColor3 = money >= cost and rgb(240, 160, 30) or rgb(90, 80, 100)
+end
+shopGo.MouseButton1Click:Connect(function()
+	local ok, why = Melhorar:InvokeServer()
+	if not ok and why == "dinheiro" then toast("💰 Ainda falta dinheiro para a velocidade", rgb(255, 120, 120)) end
+	refreshShop()
+end)
+speedBtn.MouseButton1Click:Connect(function()
+	book.Visible = false
+	reb.Visible = false
+	shop.Visible = not shop.Visible
+	if shop.Visible then refreshShop() end
+end)
+plr:GetAttributeChangedSignal("Velocidade"):Connect(function() if shop.Visible then refreshShop() end end)
+
 bookBtn.MouseButton1Click:Connect(function()
+	shop.Visible = false
 	reb.Visible = false
 	book.Visible = not book.Visible
 	if book.Visible then refreshBook() end
 end)
 rebirthBtn.MouseButton1Click:Connect(function()
 	book.Visible = false
+	shop.Visible = false
 	reb.Visible = not reb.Visible
 	if reb.Visible then refreshRebirth() end
 end)
@@ -1575,7 +1737,10 @@ end
 plr:GetAttributeChangedSignal("Renda"):Connect(refreshMoney)
 plr:GetAttributeChangedSignal("Renascer"):Connect(refreshMoney)
 plr:GetAttributeChangedSignal("Colecao"):Connect(refreshMoney)
-plr:GetAttributeChangedSignal("Dinheiro"):Connect(function() if reb.Visible then refreshRebirth() end end)
+plr:GetAttributeChangedSignal("Dinheiro"):Connect(function()
+	if reb.Visible then refreshRebirth() end
+	if shop.Visible then refreshShop() end
+end)
 refreshMoney()
 
 -- ---------------------------------------------------------------- my base: marker + beam when carrying
@@ -1711,6 +1876,20 @@ passarela.ChildRemoved:Connect(function(m)
 	end
 end)
 
+-- bought idols walking from the runway to their base
+local indoFolder = workspace:WaitForChild("Indo", 10)
+local function caminho(m)
+	local n = m:GetAttribute("NPontos")
+	if not n then return nil end
+	local pts = {}
+	for i = 1, n do
+		local p = m:GetAttribute("P" .. i)
+		if typeof(p) ~= "Vector3" then return nil end
+		pts[i] = p
+	end
+	return pts
+end
+
 -- idols on the pedestals: a little dance
 local dancers = {}
 local function addDancer(m)
@@ -1811,6 +1990,20 @@ RunService.RenderStepped:Connect(function(dt)
 			local ph = t * 7 + w.phase
 			local hop = math.abs(math.sin(ph)) * 0.35
 			m:PivotTo(CFrame.new(0, 1.2 + hop, z) * CFrame.Angles(0, PI, math.sin(ph) * 0.06))
+		end
+	end
+	-- idols walking home
+	if indoFolder then
+		for _, m in ipairs(indoFolder:GetChildren()) do
+			local pts = m:IsA("Model") and m.PrimaryPart and caminho(m)
+			local t0, vel = m:GetAttribute("T0"), m:GetAttribute("Vel")
+			if pts and t0 and vel then
+				local pos, dir = Idols.pontoNoCaminho(pts, vel * (t - t0))
+				local flat = Vector3.new(dir.X, 0, dir.Z)
+				local hop = math.abs(math.sin(t * 9)) * 0.4
+				local look = flat.Magnitude > 0.01 and CFrame.lookAt(pos, pos + flat) or CFrame.new(pos)
+				m:PivotTo(look + Vector3.new(0, hop, 0))
+			end
 		end
 	end
 	-- dancers near the camera
