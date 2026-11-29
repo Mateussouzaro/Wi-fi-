@@ -271,7 +271,7 @@ local function buildBook()
 		if model then model.Parent = vp end
 		local cam = Instance.new("Camera")
 		cam.FieldOfView = 40
-		cam.CFrame = CFrame.lookAt(V(2.5, 5, -10.5), V(0, 3.9, 0))
+		cam.CFrame = CFrame.lookAt(V(2.8, 6.2, -13), V(0, 4.6, 0))
 		cam.Parent = vp
 		vp.CurrentCamera = cam
 		local name = label(c, d.nome, UDim2.new(1, -8, 0, 20), UDim2.new(0, 4, 0, 98), rgb(255, 255, 255), Enum.Font.GothamBold)
@@ -546,6 +546,13 @@ mapa.DescendantRemoving:Connect(function(d) dancers[d] = nil end)
 local arches = {}
 for _, d in ipairs(mapa:GetDescendants()) do if d:IsA("BasePart") and d.Name == "ArcoNeon" then table.insert(arches, d) end end
 
+-- moving stage lights and the crowd's lightsticks
+local holofotes, sticks = {}, {}
+for _, d in ipairs(mapa:GetDescendants()) do
+	if d:IsA("BasePart") and d.Name == "Holofote" then table.insert(holofotes, { head = d, beam = d:FindFirstChild("Feixe"), base = d:GetAttribute("Base"), fase = d:GetAttribute("Fase") or 0 }) end
+	if d:IsA("BasePart") and d.Name == "Lightstick" then table.insert(sticks, d) end
+end
+
 -- light show: local colour correction + fireworks above the stage
 local showCC = Instance.new("ColorCorrectionEffect")
 showCC.Name = "ShowLocal"
@@ -649,6 +656,16 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 		end
 	end
+	-- stage lights sweep over the runway and the crowd
+	for _, h in ipairs(holofotes) do
+		local b = h.base
+		if typeof(b) == "Vector3" then
+			local target = Vector3.new(b.X * 0.6 + math.sin(t * 0.7 + h.fase) * 22, 0, b.Z - 45 + math.cos(t * 0.55 + h.fase * 1.3) * 25)
+			local dir = (target - b).Unit
+			h.head.CFrame = CFrame.lookAt(b, target)
+			if h.beam then h.beam.CFrame = CFrame.lookAt(b + dir * 25, b + dir * 26) * CFrame.Angles(0, math.rad(90), 0) end
+		end
+	end
 	-- dancers near the camera
 	for m, ph in pairs(dancers) do
 		local pivo = m:GetAttribute("Pivo")
@@ -680,6 +697,9 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 		end
 		local speed = show and 0.6 or 0.12
+		for i, st in ipairs(sticks) do
+			st.Color = Color3.fromHSV((t * (show and 0.5 or 0.15) + i * 0.013) % 1, 0.75, 1)
+		end
 		for _, a in ipairs(arches) do a.Color = Color3.fromHSV((t * speed + a.Position.Z / 400) % 1, 0.7, 1) end
 		for m in pairs(dancers) do
 			if m:GetAttribute("ArcoIris") then

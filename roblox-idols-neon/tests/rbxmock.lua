@@ -518,3 +518,15 @@ function Inst.RegisterCollisionGroup() end
 function Inst.CollisionGroupSetCollidable() end
 function Inst.GetAttributeChangedSignal(o, k) local raw = rawget(o, "_p") raw["_ac_" .. k] = raw["_ac_" .. k] or (function() local sg = { handlers = {} } function sg:Connect(f) table.insert(self.handlers, f) return { Disconnect = function() end } end return sg end)() return raw["_ac_" .. k] end
 function Inst.Emit() end
+function Inst.ScaleTo() end
+function Inst.ScaleTo(o, f)
+	local pv = o:GetPivot()
+	for _, p in ipairs(o:GetDescendants()) do
+		if isA(p, "BasePart") then
+			local rel = pv:ToObjectSpace(p.CFrame)
+			p.Size = p.Size * f
+			p.CFrame = pv * cf(rel.p * f, rel.m)
+			if p.PivotOffset then p.PivotOffset = cf(p.PivotOffset.p * f, p.PivotOffset.m) end
+		end
+	end
+end

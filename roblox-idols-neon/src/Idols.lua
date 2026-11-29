@@ -57,6 +57,17 @@ M.LISTA = {
 	{ id = "rainha", nome = "Rainha do Palco", rar = "Secreta", preco = 250000000, renda = 100000, cabelo = "longo", cores = { rgb(20, 20, 24), rgb(200, 160, 40), rgb(255, 215, 80) }, arma = "mic", aura = true, coroa = true, asas = true },
 	{ id = "celestial", nome = "Ídolo Celestial", rar = "Secreta", preco = 1000000000, renda = 300000, cabelo = "coque", cores = { rgb(250, 250, 255), rgb(120, 200, 255), rgb(255, 255, 255) }, arma = "estrela", aura = true, aureola = true, asas = true },
 }
+-- look extras: wide pants, happy faces, two-tone hair tips
+local EXTRA = {
+	soojin = { calca = true }, bora = { calca = true }, eunbi = { calca = true }, luna = { calca = true },
+	nari = { calca = true }, mina = { expressao = "feliz" }, yuri = { expressao = "feliz" }, sora = { expressao = "feliz" },
+	ari = { expressao = "feliz", roupa = rgb(26, 22, 32) }, dahye = { roupa = rgb(26, 22, 32) }, nayeon = { roupa = rgb(26, 22, 32) }, jiwoo = { expressao = "feliz" }, aera = { pontas = rgb(255, 220, 80), roupa = rgb(26, 22, 32) },
+	rin = { pontas = rgb(120, 180, 255), roupa = rgb(26, 22, 32) }, kaia = { pontas = rgb(160, 120, 255), roupa = rgb(26, 22, 32) }, rainha = { pontas = rgb(255, 215, 80) },
+	seraphina = { pontas = rgb(255, 255, 255) }, aurora = { pontas = rgb(120, 255, 220) }, celestial = { pontas = rgb(140, 210, 255) },
+}
+for _, d in ipairs(M.LISTA) do
+	for k, v in pairs(EXTRA[d.id] or {}) do d[k] = v end
+end
 M.POR_ID = {}
 for i, d in ipairs(M.LISTA) do d.ordem = i M.POR_ID[d.id] = d end
 
@@ -157,18 +168,17 @@ function M.construir(id, mut, opts)
 	local d = M.POR_ID[id]
 	if not d then return nil end
 	local mutacao = M.MUTACAO[mut or ""] or M.MUTACAO[""]
-	local hair, outfit, accent = d.cores[1], d.cores[2], d.cores[3]
-	if mutacao.cor then
-		-- golden / diamond idols: the outfit takes the mutation colour
-		outfit = mutacao.cor
-	end
-	local skin = ({ rgb(255, 224, 196), rgb(246, 206, 170), rgb(222, 178, 140) })[(d.ordem % 3) + 1]
+	local hair, outfit, accent = d.cores[1], d.roupa or d.cores[2], d.cores[3]
+	if mutacao.cor then outfit = mutacao.cor end
+	local skin = ({ rgb(255, 226, 200), rgb(246, 208, 176), rgb(226, 182, 146) })[(d.ordem % 3) + 1]
+	local DARK = rgb(22, 20, 28)
+	local SILVER = rgb(210, 214, 226)
 	local m = Instance.new("Model")
 	m.Name = d.nome
 	local root = Instance.new("Part")
 	root.Name = "Raiz"
-	root.Size = Vector3.new(3, 6.6, 2)
-	root.CFrame = CFrame.new(0, 3.3, 0)
+	root.Size = Vector3.new(3, 8.4, 2)
+	root.CFrame = CFrame.new(0, 4.2, 0)
 	root.Transparency = 1
 	root.Anchored = true
 	root.CanCollide = false
@@ -176,12 +186,20 @@ function M.construir(id, mut, opts)
 	root.CanTouch = false
 	root.Parent = m
 	m.PrimaryPart = root
-	local function add(size, pos, col, mat, shape, extra)
+	local V = Vector3.new
+	local BALL = Enum.PartType.Ball
+	local CYL = Enum.PartType.Cylinder
+	local NEON = Enum.Material.Neon
+	local METAL = Enum.Material.Metal
+	local FABRIC = Enum.Material.Fabric
+	local GLOSS = Enum.Material.SmoothPlastic
+	-- add(size, position, colour, material, shape, cframe-or-nil, extra)
+	local function add(size, pos, col, mat, shape, cf, extra)
 		local p = Instance.new("Part")
 		p.Size = size
-		p.CFrame = CFrame.new(pos)
+		p.CFrame = cf or CFrame.new(pos)
 		p.Color = col
-		p.Material = mat or Enum.Material.SmoothPlastic
+		p.Material = mat or GLOSS
 		p.Anchored = false
 		p.CanCollide = false
 		p.CanQuery = false
@@ -199,85 +217,177 @@ function M.construir(id, mut, opts)
 		w.Parent = p
 		return p
 	end
-	local V = Vector3.new
-	local BALL = Enum.PartType.Ball
-	local CYL = Enum.PartType.Cylinder
-	local NEON = Enum.Material.Neon
+	-- a disc facing the front (-Z)
+	local function disc(dia, x, y, z, col, mat, extra)
+		return add(V(0.05, dia, dia), nil, col, mat, CYL, CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(90), 0), extra)
+	end
+	local function star(size, x, y, z, col)
+		add(V(size, size, 0.06), nil, col, NEON, nil, CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.rad(45)))
+		add(V(size * 0.45, size * 1.5, 0.07), V(x, y, z - 0.005), col, NEON)
+		add(V(size * 1.5, size * 0.45, 0.07), V(x, y, z - 0.005), col, NEON)
+	end
+
 	if d.demonio then
-		-- a round neon demon with horns, eyes and little arms
-		add(V(3.4, 3.4, 3.4), V(0, 2, 0), outfit, NEON, BALL, { Transparency = 0.15 })
-		add(V(3.8, 3.8, 3.8), V(0, 2, 0), hair, Enum.Material.Glass, BALL, { Transparency = 0.6 })
+		-- a round neon demon with horns, glowing eyes, fangs and little claws
+		add(V(3.6, 3.6, 3.6), V(0, 2.2, 0), outfit, NEON, BALL, nil, { Transparency = 0.1 })
+		add(V(4.1, 4.1, 4.1), V(0, 2.2, 0), hair, Enum.Material.Glass, BALL, nil, { Transparency = 0.55 })
 		for _, s in ipairs({ -1, 1 }) do
-			add(V(0.5, 1.6, 0.5), V(s * 1.1, 4, 0), accent, NEON, nil, { CFrame = CFrame.new(s * 1.1, 4, 0) * CFrame.Angles(0, 0, -s * 0.4) })
-			add(V(0.7, 0.7, 0.3), V(s * 0.6, 2.4, -1.65), rgb(255, 255, 255), NEON)
-			add(V(0.3, 0.3, 0.2), V(s * 0.6, 2.35, -1.82), rgb(20, 20, 20))
-			add(V(1.2, 0.5, 0.5), V(s * 1.9, 1.7, 0), hair, nil, nil)
+			add(V(0.55, 1.8, 0.55), nil, accent, NEON, nil, CFrame.new(s * 1.15, 4.3, 0) * CFrame.Angles(0, 0, -s * 0.45))
+			add(V(0.35, 0.8, 0.35), nil, accent, NEON, nil, CFrame.new(s * 1.6, 5.05, 0) * CFrame.Angles(0, 0, -s * 1.0))
+			disc(0.85, s * 0.65, 2.65, -1.75, rgb(255, 255, 255), NEON)
+			disc(0.42, s * 0.6, 2.6, -1.8, accent, NEON)
+			disc(0.18, s * 0.6, 2.6, -1.83, DARK)
+			add(V(0.75, 0.12, 0.08), nil, DARK, nil, nil, CFrame.new(s * 0.65, 3.15, -1.72) * CFrame.Angles(0, 0, s * 0.35))
+			add(V(1.3, 0.55, 0.55), V(s * 2.05, 1.8, 0), hair)
+			for k = -1, 1 do add(V(0.15, 0.4, 0.15), V(s * 2.75, 1.7 + k * 0.18, -0.15 + k * 0.15), rgb(255, 255, 255), NEON) end
+			add(V(0.2, 0.35, 0.1), V(s * 0.3, 1.5, -1.85), rgb(255, 255, 255), NEON)
 		end
-		add(V(1.2, 0.25, 0.2), V(0, 1.4, -1.7), rgb(255, 255, 255), NEON)
+		add(V(1.2, 0.3, 0.1), V(0, 1.7, -1.82), DARK)
 	else
-		-- legs, skirt/shorts, torso, arms
-		for _, s in ipairs({ -0.45, 0.45 }) do
-			add(V(0.7, 2.2, 0.7), V(s, 1.25, 0), skin)
-			add(V(0.85, 0.9, 1.1), V(s, 0.45, -0.1), accent) -- boots
-		end
-		add(V(2.3, 0.9, 1.5), V(0, 2.6, 0), outfit, Enum.Material.Fabric)
-		add(V(1.9, 1.8, 1.1), V(0, 3.6, 0), outfit, Enum.Material.Fabric)
-		add(V(2, 0.3, 1.15), V(0, 3.1, 0), accent, NEON) -- glowing belt
-		for _, s in ipairs({ -1, 1 }) do
-			add(V(0.55, 1.7, 0.55), V(s * 1.2, 3.55, 0), skin)
-			add(V(0.62, 0.6, 0.62), V(s * 1.2, 4.2, 0), outfit, Enum.Material.Fabric) -- sleeves
-		end
-		-- head and face
-		add(V(1.9, 1.9, 1.9), V(0, 5.4, 0), skin)
-		for _, s in ipairs({ -0.42, 0.42 }) do
-			add(V(0.32, 0.45, 0.1), V(s, 5.45, -0.96), rgb(30, 30, 40))
-			add(V(0.12, 0.12, 0.1), V(s + 0.06, 5.55, -1), rgb(255, 255, 255), NEON)
-			add(V(0.35, 0.15, 0.08), V(s * 1.35, 5.1, -0.96), rgb(255, 150, 170))
-		end
-		add(V(0.4, 0.1, 0.08), V(0, 4.9, -0.96), rgb(200, 60, 80))
-		-- hair
-		local style = d.cabelo or "bob"
-		add(V(2.1, 0.7, 2.1), V(0, 6.45, 0.05), hair) -- top
-		add(V(2.1, 0.5, 0.35), V(0, 6.05, -0.95), hair) -- bangs
-		if style == "bob" then
-			add(V(2.2, 1.6, 0.6), V(0, 5.5, 0.85), hair)
-			for _, s in ipairs({ -1, 1 }) do add(V(0.35, 1.6, 2.1), V(s * 1.05, 5.5, 0.05), hair) end
-		elseif style == "chiquinha" then
-			add(V(2.1, 1.4, 0.5), V(0, 5.6, 0.85), hair)
-			for _, s in ipairs({ -1, 1 }) do
-				add(V(1.1, 1.1, 1.1), V(s * 1.45, 6.1, 0.3), hair, nil, BALL)
-				add(V(0.7, 2.2, 0.7), V(s * 1.6, 4.9, 0.4), hair)
-				add(V(0.5, 0.5, 0.5), V(s * 1.15, 6.4, 0.3), accent, NEON, BALL)
+		local calca = d.calca == true
+		-- legs: platform boots (or wide pants), thighs, straps
+		for _, s in ipairs({ -0.47, 0.47 }) do
+			add(V(0.98, 0.42, 1.32), V(s, 0.21, -0.06), accent, NEON) -- glowing platform sole
+			if calca then
+				add(V(1.0, 0.55, 1.2), V(s, 0.68, -0.05), DARK, GLOSS, nil, nil, { Reflectance = 0.15 })
+				add(V(1.02, 3.1, 1.16), V(s, 2.5, 0), outfit, FABRIC)
+				add(V(1.04, 0.14, 1.18), V(s, 1.25, 0), accent, NEON)
+				add(V(0.12, 1.6, 0.06), V(s + s * 0.25, 2.3, -0.6), accent, NEON) -- side stripe
+				star(0.28, s, 1.8, -0.6, accent)
+			else
+				add(V(0.92, 2.3, 1.12), V(s, 1.57, -0.02), DARK, GLOSS, nil, nil, { Reflectance = 0.18 })
+				for _, y in ipairs({ 1.0, 1.75, 2.5 }) do add(V(0.96, 0.14, 1.16), V(s, y, -0.02), SILVER, METAL) end
+				add(V(0.3, 0.2, 0.06), V(s, 1.75, -0.62), SILVER, METAL) -- buckle
+				star(0.26, s, 2.15, -0.6, accent)
+				add(V(0.8, 0.95, 0.84), V(s, 3.18, 0), skin) -- thigh
+				add(V(0.84, 0.12, 0.88), V(s, 3.3, 0), DARK) -- garter strap
 			end
+		end
+		-- shorts, belts, chain, sash
+		add(V(2.0, 0.78, 1.16), V(0, 3.92, 0), outfit, FABRIC)
+		add(V(2.06, 0.2, 1.22), V(0, 4.22, 0), DARK)
+		add(V(2.0, 0.16, 1.2), nil, DARK, nil, nil, CFrame.new(0, 3.98, 0) * CFrame.Angles(0, 0, 0.12))
+		add(V(0.42, 0.3, 0.08), V(-0.35, 4.22, -0.64), SILVER, METAL)
+		add(V(0.3, 0.24, 0.08), V(0.45, 4.03, -0.63), SILVER, METAL)
+		for k = 0, 6 do
+			local t = k / 6
+			add(V(0.13, 0.13, 0.13), V(-0.95 + t * 1.5, 3.95 - math.sin(t * math.pi) * 0.35, -0.64), SILVER, METAL, BALL)
+		end
+		add(V(0.12, 1.4, 0.8), nil, accent, FABRIC, nil, CFrame.new(1.04, 3.55, 0.05) * CFrame.Angles(0, 0, -0.12))
+		-- midriff, crop top with the glowing emblem, straps, choker
+		add(V(1.7, 0.5, 0.92), V(0, 4.55, 0), skin)
+		add(V(1.95, 0.95, 1.12), V(0, 5.25, 0), outfit, FABRIC)
+		add(V(1.98, 0.12, 1.15), V(0, 4.8, 0), accent, NEON)
+		for _, s in ipairs({ -1, 1 }) do
+			add(V(0.09, 0.55, 0.06), nil, accent, NEON, nil, CFrame.new(s * 0.22, 5.3, -0.575) * CFrame.Angles(0, 0, s * 0.6))
+			add(V(0.12, 0.5, 0.12), V(s * 0.55, 5.95, 0), DARK)
+		end
+		add(V(0.09, 0.45, 0.06), V(0, 5.2, -0.575), accent, NEON)
+		add(V(0.55, 0.35, 0.55), V(0, 5.92, 0), skin) -- neck
+		add(V(0.64, 0.16, 0.64), V(0, 5.95, 0), DARK) -- choker
+		add(V(0.14, 0.14, 0.06), V(0, 5.9, -0.33), accent, NEON)
+		-- arms: bare shoulders, arm warmers, hands
+		for _, s in ipairs({ -1, 1 }) do
+			add(V(0.6, 0.9, 0.6), V(s * 1.28, 5.35, 0), skin)
+			add(V(0.74, 1.3, 0.74), V(s * 1.28, 4.3, 0), DARK, GLOSS, nil, nil, { Reflectance = 0.12 })
+			add(V(0.78, 0.12, 0.78), V(s * 1.28, 4.93, 0), accent, NEON)
+			add(V(0.55, 0.4, 0.55), V(s * 1.28, 3.47, 0), skin)
+		end
+		-- head and anime face (the face is made of parts so it shows in the 3D pictures too)
+		local HY, FZ = 6.95, -0.93
+		add(V(2.0, 1.9, 1.86), V(0, HY, 0), skin)
+		local eye = d.olhos or accent
+		local happy = d.expressao == "feliz"
+		for _, s in ipairs({ -1, 1 }) do
+			local ex = s * 0.43
+			if happy then
+				-- ^ ^ closed happy eyes
+				add(V(0.3, 0.09, 0.05), nil, DARK, nil, nil, CFrame.new(ex - 0.11, HY - 0.05, FZ - 0.01) * CFrame.Angles(0, 0, 0.55))
+				add(V(0.3, 0.09, 0.05), nil, DARK, nil, nil, CFrame.new(ex + 0.11, HY - 0.05, FZ - 0.01) * CFrame.Angles(0, 0, -0.55))
+			else
+				disc(0.5, ex, HY - 0.1, FZ - 0.005, DARK)
+				disc(0.42, ex, HY - 0.12, FZ - 0.02, eye:Lerp(DARK, 0.25))
+				disc(0.24, ex, HY - 0.16, FZ - 0.035, eye, NEON, { Transparency = 0.1 })
+				disc(0.13, ex + s * 0.08, HY - 0.01, FZ - 0.05, rgb(255, 255, 255), NEON)
+				disc(0.06, ex - s * 0.08, HY - 0.22, FZ - 0.05, rgb(255, 255, 255), NEON)
+				add(V(0.58, 0.11, 0.05), nil, DARK, nil, nil, CFrame.new(ex, HY + 0.14, FZ - 0.03) * CFrame.Angles(0, 0, -s * 0.12))
+				add(V(0.16, 0.08, 0.05), nil, DARK, nil, nil, CFrame.new(ex + s * 0.31, HY + 0.17, FZ - 0.03) * CFrame.Angles(0, 0, s * 0.6))
+			end
+			add(V(0.42, 0.07, 0.04), nil, hair:Lerp(DARK, 0.4), nil, nil, CFrame.new(ex, HY + 0.38, FZ - 0.02) * CFrame.Angles(0, 0, s * 0.14))
+			disc(0.26, s * 0.62, HY - 0.42, FZ - 0.01, rgb(255, 140, 170), nil, { Transparency = 0.35 })
+		end
+		if happy then
+			disc(0.22, 0, HY - 0.6, FZ - 0.01, rgb(200, 50, 80))
+		else
+			add(V(0.22, 0.06, 0.04), V(0, HY - 0.62, FZ - 0.01), rgb(200, 80, 100))
+		end
+		-- headset with microphone
+		add(V(0.26, 0.62, 0.62), V(-1.1, HY - 0.05, 0.05), DARK, nil, CYL)
+		add(V(0.08, 0.08, 0.8), nil, DARK, nil, nil, CFrame.new(-0.98, HY - 0.32, -0.45) * CFrame.Angles(0, -0.35, 0))
+		add(V(0.2, 0.2, 0.2), V(-0.78, HY - 0.42, -0.86), DARK, nil, BALL)
+		-- hair
+		local tip = d.pontas or accent
+		local top = HY + 0.95
+		add(V(2.2, 0.5, 2.06), V(0, top + 0.05, 0.04), hair)
+		add(V(2.2, 1.9, 0.55), V(0, HY + 0.15, 0.96), hair)
+		local bangs = { { -0.78, 0.8, -0.12 }, { -0.33, 0.6, 0.05 }, { 0.15, 0.7, 0.1 }, { 0.62, 0.9, 0.15 } }
+		for _, b in ipairs(bangs) do
+			add(V(0.5, b[2], 0.24), nil, hair, nil, nil, CFrame.new(b[1], top + 0.1 - b[2] / 2, -0.98) * CFrame.Angles(0, 0, b[3]))
+		end
+		for _, s in ipairs({ -1, 1 }) do
+			add(V(0.36, 2.5, 0.46), V(s * 1.1, top - 1.3, -0.5), hair)
+			add(V(0.34, 0.6, 0.44), V(s * 1.1, top - 2.85, -0.5), tip)
+		end
+		local style = d.cabelo or "longo"
+		if style == "longo" then
+			add(V(2.1, 4.1, 0.5), V(0, top - 2.0, 1.08), hair)
+			for k = -1, 1 do
+				add(V(0.68, 1.0, 0.48), nil, tip, nil, nil, CFrame.new(k * 0.7, top - 4.45, 1.1) * CFrame.Angles(0, 0, k * 0.08))
+			end
+			for _, s in ipairs({ -1, 1 }) do add(V(0.45, 3.2, 0.6), V(s * 1.12, top - 2.4, 0.55), hair) end
 		elseif style == "rabo" then
-			add(V(2.1, 1.4, 0.5), V(0, 5.6, 0.85), hair)
-			add(V(0.9, 0.9, 0.9), V(0, 6.2, 1.3), hair, nil, BALL)
-			add(V(0.8, 2.6, 0.6), V(0, 4.9, 1.55), hair)
-			add(V(0.45, 0.45, 0.45), V(0, 6.2, 1.05), accent, NEON, BALL)
-		elseif style == "longo" then
-			add(V(2.2, 3.6, 0.6), V(0, 4.7, 0.9), hair)
-			for _, s in ipairs({ -1, 1 }) do add(V(0.35, 2.6, 1.6), V(s * 1.05, 5.0, 0.3), hair) end
+			add(V(0.45, 0.45, 0.45), V(0, top + 0.25, 0.85), accent, NEON, BALL)
+			add(V(0.95, 0.95, 0.95), V(0, top + 0.3, 1.15), hair, nil, BALL)
+			add(V(0.9, 4.0, 0.72), nil, hair, nil, nil, CFrame.new(0, top - 1.75, 1.5) * CFrame.Angles(-0.1, 0, 0))
+			add(V(0.72, 1.0, 0.6), V(0, top - 4.15, 1.72), tip)
+		elseif style == "chiquinha" then
+			for _, s in ipairs({ -1, 1 }) do
+				add(V(0.42, 0.42, 0.42), V(s * 1.12, top - 0.15, 0.4), accent, NEON, BALL)
+				add(V(0.85, 0.85, 0.85), V(s * 1.35, top - 0.15, 0.45), hair, nil, BALL)
+				add(V(0.75, 3.6, 0.68), nil, hair, nil, nil, CFrame.new(s * 1.5, top - 2.15, 0.5) * CFrame.Angles(0, 0, s * 0.07))
+				add(V(0.6, 0.9, 0.56), V(s * 1.62, top - 4.3, 0.5), tip)
+			end
+		elseif style == "bob" then
+			for _, s in ipairs({ -1, 1 }) do add(V(0.4, 1.9, 1.95), V(s * 1.1, HY + 0.05, 0.05), hair) end
+			add(V(2.25, 1.9, 0.6), V(0, HY + 0.05, 0.95), hair)
+			add(V(2.25, 0.3, 0.62), V(0, HY - 0.85, 0.95), tip)
 		elseif style == "coque" then
-			add(V(2.1, 1.3, 0.5), V(0, 5.7, 0.85), hair)
-			add(V(1.3, 1.3, 1.3), V(0, 7.2, 0.3), hair, nil, BALL)
-			add(V(1.5, 0.3, 0.3), V(0, 7.2, 0.3), accent, NEON)
+			for _, s in ipairs({ -1, 1 }) do
+				add(V(1.0, 1.0, 1.0), V(s * 0.72, top + 0.4, 0.3), hair, nil, BALL)
+				add(V(0.18, 1.1, 1.1), V(s * 0.72, top + 0.4, 0.3), accent, NEON, CYL, CFrame.new(s * 0.72, top + 0.4, 0.3) * CFrame.Angles(0, 0, math.rad(90)))
+			end
+			add(V(2.1, 2.6, 0.5), V(0, top - 1.3, 1.05), hair)
 		elseif style == "espetado" then
 			for k = -2, 2 do
-				add(V(0.5, 1.1, 0.5), V(k * 0.42, 7, 0.1), hair, nil, nil, { CFrame = CFrame.new(k * 0.42, 6.9, 0.1) * CFrame.Angles(0, 0, -k * 0.25) })
+				add(V(0.5, 1.0, 0.5), nil, hair, nil, nil, CFrame.new(k * 0.42, top + 0.35, 0.1) * CFrame.Angles(0, 0, -k * 0.25))
 			end
-			add(V(2.1, 1.2, 0.5), V(0, 5.8, 0.85), hair)
+			add(V(2.1, 1.4, 0.5), V(0, HY + 0.3, 1.0), hair)
 		end
-		-- the weapon / prop in the right hand
-		local hx, hy, hz = -1.25, 2.7, -0.5
+		-- star hair clips with a little chain
+		star(0.3, 0.85, top - 0.25, -0.88, rgb(235, 240, 255))
+		star(0.22, 0.55, top + 0.05, -0.9, accent)
+		for k = 1, 3 do add(V(0.09, 0.09, 0.09), V(0.95 - k * 0.12, top - 0.35 - k * 0.12, -0.95), SILVER, METAL, BALL) end
+		-- the prop in the hand
+		local hx, hy, hz = -1.28, 3.25, -0.45
 		local a = d.arma
 		if a == "mic" then
-			add(V(1.1, 0.25, 0.25), V(hx, hy + 0.5, hz), rgb(40, 40, 46), nil, CYL, { CFrame = CFrame.new(hx, hy + 0.5, hz) * CFrame.Angles(0, 0, math.rad(90)) })
+			add(V(1.1, 0.25, 0.25), nil, rgb(40, 40, 46), nil, CYL, CFrame.new(hx, hy + 0.5, hz) * CFrame.Angles(0, 0, math.rad(90)))
 			add(V(0.5, 0.5, 0.5), V(hx, hy + 1.1, hz), accent, NEON, BALL)
 		elseif a == "leque" then
-			add(V(0.1, 1.8, 1.8), V(hx - 0.1, hy + 0.9, hz), accent, NEON, CYL, { Transparency = 0.15 })
+			add(V(0.1, 1.8, 1.8), V(hx - 0.1, hy + 0.9, hz), accent, NEON, CYL, nil, { Transparency = 0.15 })
 		elseif a == "espada" then
 			add(V(0.25, 0.8, 0.25), V(hx, hy, hz), rgb(40, 40, 46))
-			add(V(0.9, 0.2, 0.3), V(hx, hy + 0.45, hz), rgb(200, 180, 80), Enum.Material.Metal)
+			add(V(0.9, 0.2, 0.3), V(hx, hy + 0.45, hz), rgb(200, 180, 80), METAL)
 			add(V(0.2, 3.2, 0.45), V(hx, hy + 2.1, hz), accent, NEON)
 		elseif a == "fita" then
 			add(V(0.15, 1.2, 0.15), V(hx, hy + 0.4, hz), rgb(240, 240, 240))
@@ -286,41 +396,39 @@ function M.construir(id, mut, opts)
 			for _, s in ipairs({ -0.15, 0.15 }) do add(V(0.15, 1.6, 0.15), V(hx + s, hy + 0.6, hz), rgb(230, 200, 150), Enum.Material.Wood) end
 		elseif a == "estrela" then
 			add(V(0.18, 1.6, 0.18), V(hx, hy + 0.6, hz), rgb(240, 240, 240))
-			add(V(0.9, 0.9, 0.25), V(hx, hy + 1.6, hz), accent, NEON, nil, { CFrame = CFrame.new(hx, hy + 1.6, hz) * CFrame.Angles(0, 0, math.rad(45)) })
-			add(V(0.9, 0.9, 0.25), V(hx, hy + 1.6, hz), accent, NEON)
+			star(0.8, hx, hy + 1.6, hz, accent)
 		elseif a == "coracao" then
 			add(V(0.18, 1.5, 0.18), V(hx, hy + 0.6, hz), rgb(255, 255, 255))
 			for _, s in ipairs({ -0.22, 0.22 }) do add(V(0.6, 0.6, 0.25), V(hx + s, hy + 1.6, hz), accent, NEON, BALL) end
 		elseif a == "cajado" then
-			add(V(0.22, 4, 0.22), V(hx, hy + 1, hz), rgb(240, 230, 210), Enum.Material.Metal)
+			add(V(0.22, 4, 0.22), V(hx, hy + 1, hz), rgb(240, 230, 210), METAL)
 			add(V(0.8, 0.8, 0.8), V(hx, hy + 3.2, hz), accent, NEON, BALL)
 		elseif a == "lanca" then
-			add(V(0.2, 4.4, 0.2), V(hx, hy + 1.2, hz), rgb(30, 30, 30), Enum.Material.Metal)
-			add(V(0.35, 1.1, 0.35), V(hx, hy + 3.8, hz), accent, NEON, nil, { CFrame = CFrame.new(hx, hy + 3.8, hz) * CFrame.Angles(0, math.rad(45), 0) })
+			add(V(0.2, 4.4, 0.2), V(hx, hy + 1.2, hz), rgb(30, 30, 30), METAL)
+			add(V(0.35, 1.1, 0.35), nil, accent, NEON, nil, CFrame.new(hx, hy + 3.8, hz) * CFrame.Angles(0, math.rad(45), 0))
 		elseif a == "guitarra" then
-			add(V(0.4, 1.4, 1.1), V(-0.2, 3.4, -0.75), accent, NEON)
-			add(V(0.2, 1.6, 0.25), V(-0.2, 4.6, -0.75), rgb(40, 40, 46))
+			add(V(0.4, 1.4, 1.1), V(-0.2, 4.3, -0.8), accent, NEON)
+			add(V(0.2, 1.6, 0.25), V(-0.2, 5.5, -0.8), rgb(40, 40, 46))
 		elseif a == "escudo" then
-			add(V(0.25, 1.6, 1.6), V(hx - 0.1, hy + 0.6, hz), accent, NEON, CYL, { CFrame = CFrame.new(hx - 0.1, hy + 0.6, hz) * CFrame.Angles(0, math.rad(90), 0) })
+			add(V(0.25, 1.6, 1.6), nil, accent, NEON, CYL, CFrame.new(hx - 0.1, hy + 0.6, hz) * CFrame.Angles(0, math.rad(90), 0))
 		end
 		-- crown, halo and wings of the higher rarities
 		if d.coroa then
-			for k = -2, 2 do add(V(0.3, 0.6, 0.3), V(k * 0.35, 7.1, -0.3), rgb(255, 210, 60), NEON) end
-			add(V(1.9, 0.25, 0.4), V(0, 6.85, -0.3), rgb(255, 210, 60), Enum.Material.Metal)
+			for k = -2, 2 do add(V(0.3, 0.6, 0.3), V(k * 0.35, top + 0.55, -0.3), rgb(255, 210, 60), NEON) end
+			add(V(1.9, 0.25, 0.4), V(0, top + 0.3, -0.3), rgb(255, 210, 60), METAL)
 		end
 		if d.aureola then
-			add(V(0.2, 2.2, 2.2), V(0, 7.6, 0.2), rgb(255, 245, 190), NEON, CYL, { CFrame = CFrame.new(0, 7.6, 0.2) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 0.2 })
+			add(V(0.2, 2.2, 2.2), nil, rgb(255, 245, 190), NEON, CYL, CFrame.new(0, top + 1.0, 0.2) * CFrame.Angles(0, 0, math.rad(90)), { Transparency = 0.2 })
 		end
 		if d.asas then
 			for _, s in ipairs({ -1, 1 }) do
-				add(V(0.2, 2.6, 1.6), V(s * 1.1, 4.4, 1.2), rgb(255, 255, 255), NEON, nil, { CFrame = CFrame.new(s * 1.3, 4.4, 1.1) * CFrame.Angles(0, s * 0.6, s * 0.3), Transparency = 0.25 })
+				add(V(0.2, 2.8, 1.8), nil, rgb(255, 255, 255), NEON, nil, CFrame.new(s * 1.35, 5.3, 1.2) * CFrame.Angles(0, s * 0.6, s * 0.3), { Transparency = 0.25 })
 			end
 		end
 	end
 	-- aura of the rare ones / mutations (sparkles), a light
 	if (d.aura or mutacao.id ~= "") and not opts.semEfeitos then
 		local att = Instance.new("Attachment")
-		att.Position = Vector3.new(0, 0, 0)
 		att.Parent = root
 		local pe = Instance.new("ParticleEmitter")
 		pe.Name = "Aura"
@@ -341,17 +449,16 @@ function M.construir(id, mut, opts)
 		l.Parent = root
 	end
 	if mutacao.id == "ArcoIris" then
-		-- rainbow idols: the client cycles the colour of the outfit parts
 		m:SetAttribute("ArcoIris", true)
 		for _, p in ipairs(m:GetChildren()) do
 			if p:IsA("BasePart") and p ~= root and p.Color == outfit then p:SetAttribute("Roupa", true) end
 		end
 	end
-	-- the pivot is between the feet
-	root.PivotOffset = CFrame.new(0, -3.3, 0)
+	root.PivotOffset = CFrame.new(0, -4.2, 0)
 	m:SetAttribute("Idol", id)
 	m:SetAttribute("Mutacao", mutacao.id)
 	return m
 end
+
 
 return M

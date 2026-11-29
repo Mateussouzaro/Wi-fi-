@@ -160,18 +160,200 @@ do
 	local scr = span(-12, 24.5, RZ0 - 5.8, 12, 29.5, RZ0 - 5.5, rgb(20, 10, 40), SP, DECAL)
 	textOn(scr, Enum.NormalId.Back, "⭐ IDOLS ENTRANDO ⭐", rgb(255, 120, 220), 20)
 	span(-10, 0, RZ0 - 18, 10, 24, RZ0 - 16, rgb(10, 8, 16), SP) -- dark inside
-	span(-40, 0, RZ1 + 8, 40, 4, RZ1 + 40, rgb(30, 26, 40), METAL)
-	local led = span(-36, 4, RZ1 + 38, 36, 40, RZ1 + 39, rgb(14, 10, 26), SP)
-	textOn(led, Enum.NormalId.Front, '<font color="#ff60d0">ROUBE A IDOL</font>\n<font color="#60e0ff">• ESTRELAS NEON •</font>', rgb(255, 255, 255), 10)
-	for _, s in ipairs({ -1, 1 }) do
-		span(s * 38 - 2, 4, RZ1 + 30, s * 38 + 2, 46, RZ1 + 34, rgb(40, 36, 52), METAL)
-		for y = 10, 42, 8 do
-			local l = span(s * 38 - 2.2, y, RZ1 + 29.6, s * 38 + 2.2, y + 1.5, RZ1 + 30, rgb(255, 255, 255), NEON, DECAL)
-			light(l, rgb(255, 120, 220), 30, 2)
-		end
-		span(s * 30 - 4, 4, RZ1 + 10, s * 30 + 4, 12, RZ1 + 18, rgb(20, 20, 24), SP) -- speakers
+	-- the concert stage (north): stairs up from the runway, a huge LED wall, side screens,
+	-- truss towers with moving lights, speakers, and three giant idols
+	local SZ = RZ1 + 14 -- front of the stage
+	span(-52, 0, SZ, 52, 5, SZ + 40, rgb(26, 22, 36), METAL)
+	span(-52.2, 4.6, SZ - 0.2, 52.2, 5, SZ + 0.2, rgb(160, 80, 255), NEON, DECAL)
+	for k = 0, 3 do
+		local z0 = RZ1 + 6 + k * 2
+		local y1 = 1.2 + (k + 1) * 0.95
+		span(-12, 0, z0, 12, y1, z0 + 2, rgb(30, 26, 42), METAL)
+		span(-12, y1 - 0.15, z0 - 0.05, 12, y1, z0 + 0.25, rgb(200, 120, 255), NEON, DECAL)
 	end
-	span(-30, 40, RZ1 + 30, 30, 42, RZ1 + 32, rgb(40, 36, 52), METAL) -- truss
+	local function screen(x1, y1, z1, x2, y2, z2, face, title, sub, c0, c1, ppS)
+		local p = span(x1, y1, z1, x2, y2, z2, rgb(10, 8, 20), SP)
+		local g = Instance.new("SurfaceGui")
+		g.Face = face
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = ppS or 12
+		g.LightInfluence = 0
+		g.Brightness = 2
+		g.Parent = p
+		local f = Instance.new("Frame")
+		f.Size = UDim2.new(1, 0, 1, 0)
+		f.BackgroundColor3 = rgb(255, 255, 255)
+		f.BorderSizePixel = 0
+		f.Parent = g
+		local gr = Instance.new("UIGradient")
+		gr.Color = ColorSequence.new(c0, c1)
+		gr.Rotation = 90
+		gr.Parent = f
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.new(0.9, 0, sub and 0.55 or 0.8, 0)
+		t.Position = UDim2.new(0.05, 0, 0.1, 0)
+		t.BackgroundTransparency = 1
+		t.Text = title
+		t.TextScaled = true
+		t.RichText = true
+		t.Font = Enum.Font.GothamBlack
+		t.TextColor3 = rgb(255, 255, 255)
+		t.TextStrokeTransparency = 0.4
+		t.Parent = f
+		if sub then
+			local s2 = t:Clone()
+			s2.Size = UDim2.new(0.9, 0, 0.22, 0)
+			s2.Position = UDim2.new(0.05, 0, 0.7, 0)
+			s2.Text = sub
+			s2.Font = Enum.Font.GothamBold
+			s2.Parent = f
+		end
+		return p
+	end
+	-- the big LED wall (behind the giant idols) and its neon frame
+	screen(-40, 8, SZ + 37, 40, 46, SZ + 38, Enum.NormalId.Front, "⭐ ESTRELAS NEON ⭐", "ROUBE A IDOL", rgb(120, 40, 220), rgb(30, 10, 80), 8)
+	span(-41, 46, SZ + 36.6, 41, 47.2, SZ + 37, rgb(255, 80, 220), NEON, DECAL)
+	span(-41, 6.8, SZ + 36.6, 41, 8, SZ + 37, rgb(255, 80, 220), NEON, DECAL)
+	for _, s in ipairs({ -1, 1 }) do
+		span(s * 41 - 0.6, 6.8, SZ + 36.6, s * 41 + 0.6, 47.2, SZ + 37, rgb(80, 180, 255), NEON, DECAL)
+	end
+	-- the sign on top
+	screen(-24, 48, SZ + 36, 24, 60, SZ + 37, Enum.NormalId.Front, "ROUBE A IDOL", nil, rgb(255, 90, 220), rgb(120, 40, 255), 10)
+	-- side screens with slogans
+	for _, s in ipairs({ -1, 1 }) do
+		local p = screen(s * 50 - 7, 8, SZ + 18, s * 50 + 7, 40, SZ + 19, Enum.NormalId.Front,
+			s < 0 and "SEJA A\nESTRELA" or "ROUBE\n• DANCE •\nBRILHE", "⭐", rgb(90, 30, 200), rgb(255, 60, 190), 8)
+		local _ = p
+		-- truss towers with LED dots
+		for _, x in ipairs({ s * 58, s * 43 }) do
+			span(x - 1.2, 5, SZ + 30, x + 1.2, 58, SZ + 32.4, rgb(50, 46, 62), METAL)
+			for y = 9, 55, 4 do span(x - 1.3, y, SZ + 29.8, x + 1.3, y + 0.8, SZ + 30, Color3.fromHSV(0.75 + (y % 8) * 0.02, 0.6, 1), NEON, DECAL) end
+		end
+		-- speaker stacks
+		for k = 0, 2 do span(s * 32 - 4, 5 + k * 5, SZ + 2, s * 32 + 4, 9.8 + k * 5, SZ + 8, rgb(18, 18, 22), SP) end
+		for k = 0, 2 do span(s * 32 - 3, 6 + k * 5, SZ + 1.9, s * 32 + 3, 9 + k * 5, SZ + 2, rgb(40, 40, 50), METAL, DECAL) end
+	end
+	span(-60, 56, SZ + 30, 60, 58.4, SZ + 32.4, rgb(50, 46, 62), METAL) -- top truss
+	-- moving lights hanging from the truss (the clients sweep them around)
+	for k = -3, 3 do
+		local head = part({ Name = "Holofote", Size = V(2, 2, 2), Position = V(k * 15, 54.5, SZ + 30), Color = rgb(30, 30, 36), Material = METAL, CanCollide = false })
+		head:SetAttribute("Base", head.Position)
+		head:SetAttribute("Fase", k * 0.9)
+		head:SetAttribute("Cor", Color3.fromHSV(((k + 3) / 7 * 0.35 + 0.65) % 1, 0.7, 1))
+		local sl = Instance.new("SpotLight")
+		sl.Face = Enum.NormalId.Front
+		sl.Range = 60
+		sl.Angle = 25
+		sl.Brightness = 4
+		sl.Color = head:GetAttribute("Cor")
+		sl.Parent = head
+		local beam = part({ Name = "Feixe", Shape = Enum.PartType.Cylinder, Size = V(50, 5, 5), CFrame = CFrame.new(k * 15, 29.5, SZ + 30) * CFrame.Angles(0, 0, math.rad(90)), Color = head:GetAttribute("Cor"), Material = NEON, Transparency = 0.88, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
+		head:SetAttribute("Feixe", true)
+		beam.Parent = head
+	end
+	-- three giant idols on the stage
+	local giants = { { "luna", -22 }, { "aurora", 0 }, { "kaia", 22 } }
+	for _, g in ipairs(giants) do
+		local m = Idols.construir(g[1], "", { semEfeitos = true })
+		if m then
+			m.Name = "IdolGigante"
+			pcall(function() m:ScaleTo(3.2) end)
+			m:PivotTo(CFrame.new(g[2], 5, SZ + 30) * CFrame.Angles(0, 0, 0))
+			m.Parent = map
+			local lp = part({ Size = V(1, 1, 1), Position = V(g[2], 22, SZ + 16), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false })
+			local sl = Instance.new("SpotLight")
+			sl.Face = Enum.NormalId.Back
+			sl.Range = 30
+			sl.Angle = 60
+			sl.Brightness = 3
+			sl.Color = rgb(255, 225, 245)
+			sl.Parent = lp
+		end
+	end
+	-- a glowing star logo on the floor in front of the stage
+	for a = 0, 4 do
+		local ang = a * math.pi * 2 / 5
+		part({ Size = V(2.2, 0.06, 26), CFrame = CFrame.new(0, 5.04, SZ + 20) * CFrame.Angles(0, ang, 0) * CFrame.new(0, 0, -6), Color = rgb(180, 110, 255), Material = NEON, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
+	end
+end
+
+-- ---------------------------------------------------------------- the crowd (fans with lightsticks)
+do
+	local crowd = Instance.new("Folder")
+	crowd.Name = "Plateia"
+	crowd.Parent = map
+	local shirts = { rgb(30, 30, 40), rgb(240, 240, 245), rgb(120, 60, 200), rgb(255, 120, 190), rgb(60, 120, 230), rgb(40, 40, 50) }
+	local skins = { rgb(255, 224, 196), rgb(234, 192, 150), rgb(170, 120, 90), rgb(110, 75, 55) }
+	local n = 0
+	for _, s in ipairs({ -1, 1 }) do
+		for row = 0, 3 do
+			for z = 168, 204, 3.2 do
+				n = n + 1
+				local x = s * (13 + row * 3 + ((z * 7) % 1.3))
+				local base = CFrame.new(x, 0, z + (row % 2) * 1.6) * CFrame.Angles(0, math.rad(s > 0 and -60 or 60) + math.pi, 0)
+				local fan = Instance.new("Model")
+				fan.Name = "Fa"
+				local col = shirts[(n * 7) % #shirts + 1]
+				local sk = skins[(n * 3) % #skins + 1]
+				local function fp(size, off, c, mat)
+					return part({ Size = size, CFrame = base * off, Color = c, Material = mat or SP, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = fan })
+				end
+				fp(V(1.6, 2, 1), CFrame.new(0, 1, 0), rgb(30, 30, 50))
+				fp(V(2, 2, 1), CFrame.new(0, 3, 0), col)
+				fp(V(1.2, 1.2, 1.2), CFrame.new(0, 4.6, 0), sk)
+				fp(V(0.9, 0.5, 1.25), CFrame.new(0, 5.3, 0.05), ({ rgb(30, 20, 20), rgb(90, 60, 40), rgb(240, 200, 120), rgb(20, 20, 30) })[n % 4 + 1])
+				fp(V(0.5, 2, 0.5), CFrame.new(-1.25, 3, 0), sk)
+				local arm = fp(V(0.5, 1.8, 0.5), CFrame.new(1.25, 4.4, 0) * CFrame.Angles(0, 0, 0.2), sk)
+				local stick = fp(V(0.35, 1.4, 0.35), CFrame.new(1.45, 5.9, 0) * CFrame.Angles(0, 0, 0.2), Color3.fromHSV((n * 0.13) % 1, 0.7, 1), NEON)
+				stick.Name = "Lightstick"
+				local _ = arm
+				fan.Parent = crowd
+			end
+		end
+	end
+	-- the barricades between the crowd and the runway
+	for _, s in ipairs({ -1, 1 }) do
+		span(s * 11.4 - 0.2, 0, 164, s * 11.4 + 0.2, 3.4, 206, rgb(170, 170, 185), METAL)
+		span(s * 11.4 - 0.25, 3.2, 164, s * 11.4 + 0.25, 3.5, 206, rgb(200, 120, 255), NEON, DECAL)
+	end
+end
+
+-- ---------------------------------------------------------------- cherry trees, street lamps, sky
+do
+	local function tree(x, z, sc)
+		sc = sc or 1
+		part({ Shape = Enum.PartType.Cylinder, Size = V(9 * sc, 1.4 * sc, 1.4 * sc), CFrame = CFrame.new(x, 4.5 * sc, z) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(70, 45, 40), Material = Enum.Material.Wood })
+		local pinks = { rgb(255, 160, 210), rgb(255, 130, 200), rgb(250, 190, 230), rgb(230, 120, 220) }
+		for k = 1, 6 do
+			local a = k * 1.05
+			local r = (k % 2 == 0) and 3 or 2.2
+			part({ Shape = Enum.PartType.Ball, Size = V(6, 6, 6) * sc * (0.8 + (k % 3) * 0.15), Position = V(x + math.cos(a) * r * sc, (9.5 + (k % 3) * 1.2) * sc, z + math.sin(a) * r * sc), Color = pinks[k % #pinks + 1], Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false })
+		end
+		part({ Shape = Enum.PartType.Ball, Size = V(7, 7, 7) * sc, Position = V(x, 12.5 * sc, z), Color = rgb(255, 175, 220), Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false })
+	end
+	for z = -210, 210, 42 do
+		for _, s in ipairs({ -1, 1 }) do tree(s * 135, z, 1.1) end
+	end
+	for x = -110, 110, 44 do
+		for _, z in ipairs({ -262, 270 }) do tree(x, z, 1.2) end
+	end
+	-- street lamps between the base entrances
+	for _, z in ipairs({ -100, 0, 100 }) do
+		for _, s in ipairs({ -1, 1 }) do
+			local x = s * 30
+			part({ Shape = Enum.PartType.Cylinder, Size = V(12, 0.6, 0.6), CFrame = CFrame.new(x, 6, z) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(30, 30, 40), Material = METAL })
+			local bulb = part({ Shape = Enum.PartType.Ball, Size = V(1.6, 1.6, 1.6), Position = V(x, 12.5, z), Color = rgb(255, 210, 250), Material = NEON, CanCollide = false })
+			light(bulb, rgb(255, 170, 240), 28, 2)
+			for k = 0, 2 do
+				part({ Size = V(0.15, 1.6, 1.2), CFrame = CFrame.new(x, 9 - k * 0.2, z) * CFrame.Angles(0, k * 2.1, 0) * CFrame.new(0, 0, 0.8), Color = Color3.fromHSV(0.8 + k * 0.06, 0.6, 1), Material = NEON, CanCollide = false, CastShadow = false })
+			end
+		end
+	end
+	local sky = Instance.new("Sky")
+	sky.StarCount = 3000
+	sky.CelestialBodiesShown = true
+	sky.MoonAngularSize = 14
+	sky.Parent = Lighting
 end
 
 -- ---------------------------------------------------------------- the 8 bases
@@ -204,8 +386,9 @@ for i = 1, 8 do
 	local model = Instance.new("Model")
 	model.Name = "Base" .. i
 	model.Parent = map
-	local function bx(size, c, colr, mat, extra)
-		extra = extra or {}
+	local function bx(size, c, colr, mat, extra0)
+		local extra = {}
+		if extra0 then for k, v in pairs(extra0) do extra[k] = v end end
 		extra.Parent = model
 		return box(size, c, colr, mat, extra)
 	end
@@ -239,6 +422,40 @@ for i = 1, 8 do
 		local rim = bx(V(0.4, 7.4, 7.4), at(uv[1], 1.4, uv[2]) * CFrame.Angles(0, 0, math.rad(90)), rgb(80, 76, 90), NEON, { Shape = Enum.PartType.Cylinder, CanCollide = false })
 		slots[k] = { cf = at(uv[1], 1.6, uv[2]) * CFrame.Angles(0, math.rad(90), 0), ped = ped, rim = rim }
 	end
+	-- dressing-room look: rug, vanity mirrors with bulbs, clothing racks, sofas, a neon crown
+	bx(V(26, 0.06, 74), at(38, 1.03, 0), col:Lerp(rgb(30, 20, 40), 0.75), Enum.Material.Fabric, DECAL)
+	for _, v in ipairs({ -30, 30 }) do
+		bx(V(4, 2.6, 14), at(57, 2.3, v), rgb(240, 240, 248), SP) -- table
+		bx(V(4.2, 0.2, 14.2), at(57, 3.65, v), col, NEON, DECAL)
+		bx(V(0.3, 6, 10), at(59.2, 8, v), rgb(200, 210, 230), GLASS, { Reflectance = 0.5, Transparency = 0.1 })
+		for k = 0, 9 do
+			local t = k / 9
+			local vv = v - 5.6 + t * 11.2
+			bx(V(0.7, 0.7, 0.7), at(58.9, 11.4, vv), rgb(255, 250, 230), NEON, { Shape = Enum.PartType.Ball, CanCollide = false })
+		end
+		for _, side in ipairs({ -1, 1 }) do
+			for k = 0, 3 do bx(V(0.7, 0.7, 0.7), at(58.9, 5.6 + k * 1.8, v + side * 5.6), rgb(255, 250, 230), NEON, { Shape = Enum.PartType.Ball, CanCollide = false }) end
+		end
+		local lamp = bx(V(0.4, 0.4, 0.4), at(58, 9, v), rgb(255, 250, 230), NEON, { Transparency = 1, CanCollide = false })
+		light(lamp, rgb(255, 240, 220), 18, 1.5)
+		-- sofa in the corner by the entrance
+		bx(V(4, 1.6, 9), at(20, 1.8, v * 1.17), rgb(28, 24, 34), Enum.Material.Fabric)
+		bx(V(1.2, 3.2, 9), at(18.6, 2.6, v * 1.17), rgb(28, 24, 34), Enum.Material.Fabric)
+		bx(V(1.6, 1.4, 1.6), at(20.5, 3.2, v * 1.17 - 2.5), col, Enum.Material.Fabric)
+		bx(V(1.6, 1.4, 1.6), at(20.5, 3.2, v * 1.17 + 2.5), rgb(255, 255, 255), Enum.Material.Fabric)
+		-- clothing rack along the side wall
+		local rv = v * 1.25
+		bx(V(10, 0.25, 0.25), at(30 + 8, 7.4, rv), rgb(200, 200, 210), METAL, { CanCollide = false })
+		for _, uu in ipairs({ 33, 43 }) do bx(V(0.25, 6.4, 0.25), at(uu, 4.2, rv), rgb(200, 200, 210), METAL) end
+		for k = 0, 6 do
+			local c = ({ rgb(25, 22, 30), col, rgb(25, 22, 30), rgb(240, 240, 245), col:Lerp(rgb(255, 255, 255), 0.4), rgb(25, 22, 30), col })[k + 1]
+			bx(V(1.1, 3, 0.25), at(33.8 + k * 1.35, 5.6, rv), c, Enum.Material.Fabric, { CanCollide = false })
+		end
+	end
+	-- neon crown over the screen
+	for k = -2, 2 do bx(V(0.4, 1.4 + (k % 2 == 0 and 1 or 0), 1.2), at(59.4, 14.6 + (k % 2 == 0 and 0.5 or 0), k * 1.6), rgb(255, 215, 80), NEON, DECAL) end
+	bx(V(0.4, 0.6, 7.6), at(59.4, 13.8, 0), rgb(255, 215, 80), NEON, DECAL)
+
 	-- pads: collect money (green), lock the base (red)
 	local collect = bx(V(0.6, 8, 8), at(10, 0.25, -26) * CFrame.Angles(0, 0, math.rad(90)), rgb(40, 220, 110), NEON, { Shape = Enum.PartType.Cylinder, Name = "Coletar" })
 	local lockPad = bx(V(0.6, 8, 8), at(10, 0.25, 26) * CFrame.Angles(0, 0, math.rad(90)), rgb(230, 50, 60), NEON, { Shape = Enum.PartType.Cylinder, Name = "Trancar" })
@@ -338,7 +555,7 @@ local function idolLabel(m, text, col)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Etiqueta"
 	bb.Size = UDim2.new(0, 170, 0, 54)
-	bb.StudsOffsetWorldSpace = V(0, 4.6, 0)
+	bb.StudsOffsetWorldSpace = V(0, 5.6, 0)
 	bb.MaxDistance = 70
 	bb.LightInfluence = 0
 	bb.Adornee = m.PrimaryPart
