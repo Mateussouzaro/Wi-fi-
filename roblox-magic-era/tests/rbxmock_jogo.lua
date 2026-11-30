@@ -159,3 +159,22 @@ function INST.UserOwnsGamePassAsync(_, uid, id) return (PASSES_DE[uid] or {})[id
 PROMPTS = {}
 function INST.PromptGamePassPurchase(_, p, id) table.insert(PROMPTS, { "passe", id }) end
 function INST.PromptProductPurchase(_, p, id) table.insert(PROMPTS, { "produto", id }) end
+
+-- the Giant Skull asset (3 meshes, 10 glb units per skull unit) for the LoadAsset mocks of the tests
+function CRANIO_MOCK()
+	local V = Vector3.new
+	local asset = Instance.new("Model")
+	for _, c in ipairs({
+		{ "Corpo", { -2.03, -1.57, -1.26 }, { 2.05, 1.25, 1.09 } },
+		{ "ChifreE", { -2.0, 0.2, -0.4 }, { -0.5, 2.28, 0.4 } },
+		{ "ChifreD", { 0.5, 0.2, -0.4 }, { 1.95, 2.1, 0.4 } },
+	}) do
+		local mp = Instance.new("MeshPart")
+		mp.Name = c[1]
+		local a, b = V(c[2][1], c[2][2], c[2][3]) * 10, V(c[3][1], c[3][2], c[3][3]) * 10
+		mp.Size = b - a
+		mp.CFrame = CFrame.new((a + b) / 2)
+		mp.Parent = asset
+	end
+	return asset
+end

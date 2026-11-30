@@ -4,4 +4,5 @@
 return {
 	vip = 0, moedas2x = 0, mochila = 0, asas = 0,
 	saco = 0, bau = 0, pocaoxp = 0,
+	trocagrimorio = 0, item_lamina = 0, item_manto = 0, item_anel = 0,
 }

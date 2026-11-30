@@ -597,7 +597,7 @@ do
 	rid.Parent = game:GetService("ReplicatedStorage")
 	MODULES[rid] = "../src/RobuxIds.lua"
 end
-for _, n in ipairs({ "Mundo", "MapaDados", "TerrenoDados", "Dados", "Combate", "Inimigos", "Loja", "Jogo" }) do
+for _, n in ipairs({ "Mundo", "MapaDados", "TerrenoDados", "ValeDados", "Dados", "Combate", "Inimigos", "Loja", "Jogo" }) do
 	local m = Instance.new("ModuleScript")
 	m.Name = n
 	m.Parent = script

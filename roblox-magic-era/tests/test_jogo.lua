@@ -23,6 +23,7 @@ for i, o in ipairs(MD.OBJETOS) do
 	byId[tonumber(o.id)] = o
 end
 function INST.LoadAsset(_, id)
+	if not byId[id] then return CRANIO_MOCK() end
 	local o = byId[id]
 	local asset = Instance.new("Model")
 	local mp = Instance.new("MeshPart")
@@ -66,7 +67,7 @@ function INST.Raycast(w, o, d)
 end
 
 -- ---------------------------------------------------------------- world
-check(VOXEL_WRITES == 36, "terrain in 36 chunks")
+check(VOXEL_WRITES == 72, "terrain in 72 chunks (Aurélia and the Vale)")
 local nlines = 0
 for _ in string.gmatch(MD.PECAS, "[^\n]+") do nlines = nlines + 1 end
 check(T.placed == nlines, "every map piece placed (" .. T.placed .. ")")
@@ -119,7 +120,7 @@ FIRE(templo.Pedestal.ProximityPrompt.Triggered, p)
 check(ABERTOS[#ABERTOS] == "cerimonia", "the pedestal starts the ceremony for a knight without a grimoire")
 local res = R.Grimorio.OnServerInvoke(p)
 FIRE(templo.Pedestal.ProximityPrompt.Triggered, p)
-check(ABERTOS[#ABERTOS] == "grimorio", "with a grimoire, the pedestal shows it")
+check(ABERTOS[#ABERTOS] == "templo", "with a grimoire, the pedestal opens the temple (change it)")
 check(res and C.FOLHAS[res.folhas] and C.atributo(res.atributo) and res.novo == true, "ceremony rolls a grimoire: " .. tostring(res.folhas) .. " folhas, " .. tostring(res.atributo))
 local res2 = R.Grimorio.OnServerInvoke(p)
 check(res2.atributo == res.atributo and res2.novo == false, "the grimoire cannot be re-rolled")
@@ -128,6 +129,29 @@ local folhasVistas = 0
 for _, d in ipairs(p.Character.Grimorio:GetChildren()) do if d.Name == "Folha" then folhasVistas = folhasVistas + 1 end end
 check(folhasVistas == res.folhas, "the cover shows " .. res.folhas .. " leaves")
 check(LOJA_DADOS["u101"] and LOJA_DADOS["u101"].atributo == res.atributo, "the grimoire is saved right away")
+-- changing the grimoire: coins or a bought change; always a different attribute; level and items kept
+do
+	local S0 = Jogo.S[p]
+	local nivel0, inv0 = S0.d.nivel, #S0.d.inv
+	S0.ultimoDano = -99
+	S0.d.moedas = C.TROCA_GRIMORIO.moedas - 1
+	check(R.Grimorio.OnServerInvoke(p, "moedas").erro ~= nil and S0.d.moedas == C.TROCA_GRIMORIO.moedas - 1, "not enough coins: refused, nothing paid")
+	local mudou = 0
+	for _ = 1, 12 do
+		S0.d.moedas = C.TROCA_GRIMORIO.moedas
+		local antes = S0.d.atributo
+		local r = R.Grimorio.OnServerInvoke(p, "moedas")
+		if r and r.troca and r.atributo ~= antes and S0.d.atributo == r.atributo and S0.d.moedas == 0 then mudou = mudou + 1 end
+	end
+	check(mudou == 12, "12 changes paid with coins: always a different attribute (" .. mudou .. "/12)")
+	check(S0.d.nivel == nivel0 and #S0.d.inv == inv0, "level and items are kept")
+	S0.d.trocas = 0
+	check(R.Grimorio.OnServerInvoke(p, "troca").erro ~= nil, "no bought change: refused")
+	S0.d.trocas = 1
+	local antes = S0.d.atributo
+	local r = R.Grimorio.OnServerInvoke(p, "troca")
+	check(r and r.atributo ~= antes and S0.d.trocas == 0, "a bought change is spent")
+end
 -- roll odds
 do
 	local conta, contaA = {}, {}
@@ -410,14 +434,23 @@ Jogo.darMeritos(S, 200)
 check(C.rank(S.d.meritos) >= 2, "merits promote the knight")
 
 -- ---------------------------------------------------------------- the anti-magic chapter
-S.d.missao = { i = #C.MISSOES, prog = 0 }
+S.d.missao = { i = C.missaoIndice("grimorio_negro"), prog = 0 }
 S.d.nivel = 5
 local altar = cen.AltarNegro.GrimorioNegro.ProximityPrompt
 FIRE(altar.Triggered, p)
 check(not S.d.antimagia, "the black grimoire refuses a low level knight")
 S.d.nivel = C.ANTIMAGIA_NIVEL
 FIRE(altar.Triggered, p)
-check(S.d.antimagia == true and S.d.missao.cacada == true, "the black grimoire gives ANTI-MAGIA; then the endless hunts")
+check(S.d.antimagia == true and C.MISSOES[S.d.missao.i].id == "vale_lobos", "the black grimoire gives ANTI-MAGIA; then Chapter 4 in the Vale")
+-- Chapter 4: the Vale's enemies count; after its last mission, the endless hunts
+S.d.nivel = 15
+Jogo.progresso(S, "matar", "lobo", 1)
+check(S.d.missao.prog == 0, "Chapter 4 only counts the Vale's dark wolves")
+for _ = 1, 6 do Jogo.progresso(S, "matar", "lobo_sombrio", 1) end
+check(C.MISSOES[S.d.missao.i].id == "vale_culto", "6 dark wolves: on to the skull cult")
+S.d.missao = { i = #C.MISSOES, prog = 0 }
+for _ = 1, 5 do Jogo.progresso(S, "matar", "cavaleiro_osso", 1) end
+check(S.d.missao.cacada == true, "the bone knights done: the endless hunts")
 Jogo.aoAcao(p, "postura")
 check(S.postura == "antimagia" and p.Character.HumanoidRootPart:FindFirstChild("AuraAnti") ~= nil, "stance switch: dark aura")
 S.cds = {}
@@ -507,6 +540,13 @@ do
 	check(S.d.boostXp > os.time() + 1700 and Jogo.multXP(S) == (1 + C.ROBUX.passes.vip.xp) * 2, "XP potion: double XP for 30 minutes")
 	check(Loja.processar({ PlayerId = 999, ProductId = 21, PurchaseId = "x" }) == "ProductPurchaseDecision.NotProcessedYet", "a player who is not here: wait")
 	check(p.Character.Head.PlacaJogador:FindFirstChildOfClass("TextLabel").Text:find("👑", 1, true) ~= nil, "VIP: golden name with a crown")
+	-- exclusive items and the grimoire change
+	IDS.item_lamina, IDS.trocagrimorio = 31, 32
+	local nInv, trocas0 = #S.d.inv, S.d.trocas or 0
+	check(Loja.processar({ PlayerId = 101, ProductId = 31, PurchaseId = "compra-item" }) == "ProductPurchaseDecision.PurchaseGranted" and S.d.inv[#S.d.inv].id == "lamina_cranio" and #S.d.inv == nInv + 1, "Robux item: the Lâmina do Crânio goes to the bag")
+	check(Loja.processar({ PlayerId = 101, ProductId = 32, PurchaseId = "compra-troca" }) == "ProductPurchaseDecision.PurchaseGranted" and S.d.trocas == trocas0 + 1, "Robux grimoire change: kept until used at the temple")
+	check(C.ITENS.lamina_cranio.robux and not table.concat(C.DROPS.golem.itens, ","):find("lamina_cranio"), "exclusive items never drop")
+	IDS.item_lamina, IDS.trocagrimorio = 0, 0
 	S.passes = {}
 	S.d.boostXp = 0
 	IDS.vip, IDS.moedas2x, IDS.mochila, IDS.asas, IDS.saco, IDS.bau, IDS.pocaoxp = 0, 0, 0, 0, 0, 0, 0
@@ -516,10 +556,14 @@ end
 Jogo.sair(p)
 local salvo = LOJA_DADOS["u101"]
 check(salvo and salvo.nivel == S.d.nivel and salvo.antimagia == true and salvo.trava == nil, "saved on leave (lock released)")
-local lixo = { nivel = 9999, moedas = -5, folhas = 9, atributo = "dragao", inv = { { u = 1, id = "nada" }, { u = 2, id = "gibao" }, { u = 2, id = "gibao" } }, pontos = { forca = 1e6 }, equip = { arma = 2 }, missao = { i = 99 } }
+local lixo = { nivel = 9999, moedas = -5, folhas = 9, atributo = "dragao", inv = { { u = 1, id = "nada" }, { u = 2, id = "gibao" }, { u = 2, id = "gibao" } }, pontos = { forca = 1e6 }, equip = { arma = 2 }, missao = { i = 99 }, historia = C.HISTORIA }
 local v = Dados.validar(lixo)
 check(v.nivel == C.PERSONAGEM.nivelMax and v.moedas == 0 and v.folhas == nil and v.atributo == nil, "bad numbers and unknown grimoires are fixed")
 check(#v.inv == 1 and v.equip.arma == nil and v.pontos.forca == 0 and v.missao.cacada == true, "unknown items, duplicates, wrong slots and cheated points are removed")
+-- a save from before the Vale, already in the endless hunts, goes on with Chapter 4 (once)
+local velho = Dados.validar({ nivel = 14, folhas = 3, atributo = "fogo", missao = { cacada = true, prog = 3 } })
+check(velho.missao.i == C.missaoIndice("vale_lobos") and velho.historia == C.HISTORIA, "an old finished save gets Chapter 4")
+check(Dados.validar({ nivel = 14, missao = { cacada = true }, historia = C.HISTORIA }).missao.cacada == true, "a save that finished Chapter 4 stays in the hunts")
 -- a profile held by another server
 LOJA_DADOS["u202"] = { nivel = 7, folhas = 2, atributo = "agua", trava = { job = "outro", t = os.time() } }
 local q = NOVO_JOGADOR("Bia", 202, V(-140, 4, 30))

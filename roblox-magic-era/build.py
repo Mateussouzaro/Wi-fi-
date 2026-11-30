@@ -5,7 +5,7 @@
   StarterPlayerScripts.MagicEraCliente (LocalScript) with its modules: effects, movement, UI, ceremony"""
 import pathlib
 root = pathlib.Path(__file__).parent
-SERVER_MODS = ("Mundo", "MapaDados", "TerrenoDados", "Dados", "Combate", "Inimigos", "Loja", "Jogo")
+SERVER_MODS = ("Mundo", "MapaDados", "TerrenoDados", "ValeDados", "Dados", "Combate", "Inimigos", "Loja", "Jogo")
 CLIENT_MODS = ("Efeitos", "Movimento", "Interface", "Cerimonia", "Guia")
 def src(name): return (root / "src" / name).read_text()
 files = {n: src(n + ".lua") for n in ("Server", "Client", "Config", "AssetIds", "RobuxIds") + SERVER_MODS + CLIENT_MODS}

@@ -13,33 +13,47 @@ local M = {}
 local V = Vector3.new
 
 -- ---------------------------------------------------------------- terrain
+-- the top material of a cell, by its letter in D.MAT
+local TOPO = {
+	G = Enum.Material.Grass, M = Enum.Material.Mud, T = Enum.Material.Ground, W = Enum.Material.Sand,
+	L = Enum.Material.LeafyGrass, C = Enum.Material.Cobblestone, R = Enum.Material.Rock,
+}
+
+-- the grid of a map: NX x NZ cells of 4 studs from (X0, Z0) (the first map is square: N, X0)
+local function grade(D)
+	return D.NX or D.N, D.NZ or D.N, D.X0, D.Z0 or D.X0
+end
+
 -- opts.praca = { x, z, r }: the ground there is flattened and paved (cobblestone), with a soft edge
+-- opts.caminhos = { { {x, z}, {x, z}, ... }, ... }: dirt paths painted on the ground (5 studs each side)
+-- opts.bordas = { norte, sul, oeste, leste } (all true by default): the safety band of grass around the map
 function M.terreno(D, opts)
 	opts = opts or {}
 	local T = workspace.Terrain
-	local N, X0 = D.N, D.X0
+	local NX, NZ, X0, Z0 = grade(D)
+	local N = NX
 	local alt, agua = {}, {}
 	for v in string.gmatch(D.ALT, "[^,]+") do alt[#alt + 1] = tonumber(v) / 2 end
 	for v in string.gmatch(D.AGUA, "[^,]+") do
 		local n = tonumber(v)
 		agua[#agua + 1] = n ~= -9999 and n / 2 or false
 	end
-	local pedra = {}
+	local pedra, lama = {}, {}
 	local P = opts.praca
 	if P then
 		local dentro = {}
-		for k = 0, N - 1 do
-			for i = 0, N - 1 do
-				local d = math.sqrt((X0 + 4 * i + 2 - P.x) ^ 2 + (X0 + 4 * k + 2 - P.z) ^ 2)
+		for k = 0, NZ - 1 do
+			for i = 0, NX - 1 do
+				local d = math.sqrt((X0 + 4 * i + 2 - P.x) ^ 2 + (Z0 + 4 * k + 2 - P.z) ^ 2)
 				if d < P.r then table.insert(dentro, alt[k * N + i + 1]) end
 			end
 		end
 		table.sort(dentro)
 		local hP = dentro[math.max(1, math.floor(#dentro / 2))] or 0
 		local borda = 14
-		for k = 0, N - 1 do
-			for i = 0, N - 1 do
-				local d = math.sqrt((X0 + 4 * i + 2 - P.x) ^ 2 + (X0 + 4 * k + 2 - P.z) ^ 2)
+		for k = 0, NZ - 1 do
+			for i = 0, NX - 1 do
+				local d = math.sqrt((X0 + 4 * i + 2 - P.x) ^ 2 + (Z0 + 4 * k + 2 - P.z) ^ 2)
 				local idx = k * N + i + 1
 				if d < P.r then
 					alt[idx] = hP
@@ -51,15 +65,30 @@ function M.terreno(D, opts)
 			end
 		end
 	end
+	for _, linha in ipairs(opts.caminhos or {}) do
+		for j = 1, #linha - 1 do
+			local a, b = linha[j], linha[j + 1]
+			local dx, dz = b[1] - a[1], b[2] - a[2]
+			local L2 = math.max(1, dx * dx + dz * dz)
+			for k = 0, NZ - 1 do
+				local z = Z0 + 4 * k + 2
+				for i = 0, NX - 1 do
+					local x = X0 + 4 * i + 2
+					local t = math.clamp(((x - a[1]) * dx + (z - a[2]) * dz) / L2, 0, 1)
+					if (x - a[1] - t * dx) ^ 2 + (z - a[2] - t * dz) ^ 2 < 30 then lama[k * N + i + 1] = true end
+				end
+			end
+		end
+	end
 	local mat = D.MAT
 	local YMIN, YMAX = -48, 72
 	local NY = (YMAX - YMIN) / 4
 	local G, MUD, GROUND, ROCK, WATER, AIR = Enum.Material.Grass, Enum.Material.Mud, Enum.Material.Ground, Enum.Material.Rock, Enum.Material.Water, Enum.Material.Air
 	local PEDRA = Enum.Material.Cobblestone
 	local CH = 32
-	for cz = 0, N - 1, CH do
-		for cx = 0, N - 1, CH do
-			local nx, nz = math.min(CH, N - cx), math.min(CH, N - cz)
+	for cz = 0, NZ - 1, CH do
+		for cx = 0, NX - 1, CH do
+			local nx, nz = math.min(CH, NX - cx), math.min(CH, NZ - cz)
 			local mats, occ = {}, {}
 			for x = 1, nx do
 				mats[x], occ[x] = {}, {}
@@ -70,7 +99,7 @@ function M.terreno(D, opts)
 					local idx = (cz + z - 1) * N + (cx + x - 1) + 1
 					local h = alt[idx] or 0
 					local w = agua[idx]
-					local top = pedra[idx] and PEDRA or (string.sub(mat, idx, idx) == "M" and MUD or G)
+					local top = pedra[idx] and PEDRA or (lama[idx] and MUD or (TOPO[string.sub(mat, idx, idx)] or G))
 					for y = 1, NY do
 						local y0 = YMIN + (y - 1) * 4
 						local solid = math.clamp((h - y0) / 4, 0, 1)
@@ -88,29 +117,33 @@ function M.terreno(D, opts)
 					end
 				end
 			end
-			local region = Region3.new(V(X0 + cx * 4, YMIN, X0 + cz * 4), V(X0 + (cx + nx) * 4, YMAX, X0 + (cz + nz) * 4))
+			local region = Region3.new(V(X0 + cx * 4, YMIN, Z0 + cz * 4), V(X0 + (cx + nx) * 4, YMAX, Z0 + (cz + nz) * 4))
 			T:WriteVoxels(region, 4, mats, occ)
 		end
 		task.wait()
 	end
 	-- a band of grass hills around the map so the world does not end at a cliff of void
 	local edge = 48
-	local lo, hi = X0 - edge, X0 + N * 4 + edge
-	for _, b in ipairs({
-		{ V(lo, -40, lo), V(hi, 6, X0) }, { V(lo, -40, X0 + N * 4), V(hi, 6, hi) },
-		{ V(lo, -40, X0), V(X0, 6, X0 + N * 4) }, { V(X0 + N * 4, -40, X0), V(hi, 6, X0 + N * 4) },
+	local X1, Z1 = X0 + NX * 4, Z0 + NZ * 4
+	local B = opts.bordas or {}
+	for lado, b in pairs({
+		norte = { V(X0 - edge, -40, Z0 - edge), V(X1 + edge, 6, Z0) }, sul = { V(X0 - edge, -40, Z1), V(X1 + edge, 6, Z1 + edge) },
+		oeste = { V(X0 - edge, -40, Z0), V(X0, 6, Z1) }, leste = { V(X1, -40, Z0), V(X1 + edge, 6, Z1) },
 	}) do
-		local a, c = b[1], b[2]
-		T:FillBlock(CFrame.new((a + c) / 2), c - a, G)
+		if B[lado] ~= false then
+			local a, c = b[1], b[2]
+			T:FillBlock(CFrame.new((a + c) / 2), c - a, G)
+		end
 	end
 	return alt
 end
 
 -- ground height (studs) at a world point, from the grid
 function M.alturaEm(D, alt, x, z)
-	local i = math.clamp(math.floor((x - D.X0) / 4), 0, D.N - 1)
-	local k = math.clamp(math.floor((z - D.Z0) / 4), 0, D.N - 1)
-	return alt[k * D.N + i + 1] or 0
+	local NX, NZ, X0, Z0 = grade(D)
+	local i = math.clamp(math.floor((x - X0) / 4), 0, NX - 1)
+	local k = math.clamp(math.floor((z - Z0) / 4), 0, NZ - 1)
+	return alt[k * NX + i + 1] or 0
 end
 
 -- ---------------------------------------------------------------- models
@@ -203,12 +236,34 @@ function M.modelos(D, opts)
 		end
 	end
 	while pending > 0 do task.wait() end
-	-- place every piece
-	local folder = Instance.new("Folder")
-	folder.Name = "Mundo"
-	folder.Parent = workspace
+	local placed = M.colocar(templates, D.PECAS, nil, opts.progresso)
+	return placed, templates
+end
+
+-- places the pieces of a map ("obj x y z qx qy qz qw sx sy sz" lines) from the loaded templates,
+-- in workspace.Mundo (grouped by kind) or in workspace.Mundo[pasta]
+-- workspace.Mundo: everything of the world that spells and enemy spawns must see
+local function pastaMundo()
+	local folder = workspace:FindFirstChild("Mundo")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "Mundo"
+		folder.Parent = workspace
+	end
+	return folder
+end
+
+function M.colocar(templates, PECAS, pasta, progresso)
+	local folder = pastaMundo()
+	local destino
+	if pasta then
+		destino = Instance.new("Folder")
+		destino.Name = pasta
+		destino.Parent = folder
+	end
 	local groups = {}
 	local function groupFor(name)
+		if destino then return destino end
 		local g = name:match("^EA0?3?_([^_]+)") or "Outros"
 		if not groups[g] then
 			local f = Instance.new("Folder")
@@ -219,7 +274,7 @@ function M.modelos(D, opts)
 		return groups[g]
 	end
 	local lines = {}
-	for line in string.gmatch(D.PECAS, "[^\n]+") do table.insert(lines, line) end
+	for line in string.gmatch(PECAS, "[^\n]+") do table.insert(lines, line) end
 	local placed = 0
 	for n, line in ipairs(lines) do
 		local v = {}
@@ -238,11 +293,179 @@ function M.modelos(D, opts)
 			placed = placed + 1
 		end
 		if n % 150 == 0 then
-			if opts.progresso then opts.progresso(0.5 + 0.5 * n / #lines) end
+			if progresso then progresso(0.5 + 0.5 * n / #lines) end
 			task.wait()
 		end
 	end
-	return placed, templates
+	return placed
+end
+
+-- ---------------------------------------------------------------- the Giant Skull of the Vale
+-- def = C.VALE, lugar = ValeDados.CRANIO { x, y, z, escala, giro }, tex = { corpo, chifreE, chifreD }
+-- The model (3 meshes) comes in its own units; it is scaled so one skull unit = lugar.escala studs and
+-- turned to face the valley. Purple lights glow in the three eye sockets.
+function M.cranio(def, lugar, tex)
+	local asset = InsertService:LoadAsset(def.cranioModelo)
+	local model = Instance.new("Model")
+	model.Name = "CranioAncestral"
+	local parts = {}
+	for _, d in ipairs(asset:GetDescendants()) do
+		if d:IsA("BasePart") then table.insert(parts, d) end
+	end
+	for _, p in ipairs(parts) do p.Parent = model end
+	asset:Destroy()
+	if #parts == 0 then error("o modelo do crânio veio vazio") end
+	-- which mesh is which: by name, else the biggest is the head and the horns go by side
+	table.sort(parts, function(a, b) return a.Size.X * a.Size.Y * a.Size.Z > b.Size.X * b.Size.Y * b.Size.Z end)
+	local papel = {}
+	for i, p in ipairs(parts) do
+		local n = string.lower(p.Name)
+		papel[p] = (string.find(n, "chifree") and "chifreE") or (string.find(n, "chifred") and "chifreD") or (string.find(n, "corpo") and "corpo") or nil
+	end
+	if not papel[parts[1]] then papel[parts[1]] = "corpo" end
+	local sobra = {}
+	for i = 2, #parts do if not papel[parts[i]] then table.insert(sobra, parts[i]) end end
+	table.sort(sobra, function(a, b) return a.Position.X < b.Position.X end)
+	if sobra[1] then papel[sobra[1]] = "chifreE" end
+	if sobra[2] then papel[sobra[2]] = "chifreD" end
+	for _, p in ipairs(parts) do
+		p.Anchored = true
+		p.CanCollide = true
+		p.CanTouch = false
+		p.CastShadow = true
+		if p:IsA("MeshPart") then
+			if #parts >= 3 and tex[papel[p]] then
+				p.TextureID = tex[papel[p]]
+			else
+				p.TextureID = ""
+				p.Color = Color3.fromRGB(226, 216, 192)
+			end
+		end
+	end
+	-- size: the model's height in studs now vs. in skull units
+	local mn, mx = def.cranioMin, def.cranioMax
+	local _, size = model:GetBoundingBox()
+	local k = lugar.escala * (mx[2] - mn[2]) / math.max(0.01, size.Y)
+	if math.abs(k - 1) > 0.002 then model:ScaleTo(model:GetScale() * k) end
+	local cf = model:GetBoundingBox()
+	model.WorldPivot = CFrame.new(cf.Position)
+	local centro = V((mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2, (mn[3] + mx[3]) / 2) * lugar.escala
+	local base = CFrame.new(lugar.x, lugar.y, lugar.z) * CFrame.Angles(0, math.rad(lugar.giro), 0)
+	model:PivotTo(base * CFrame.new(centro))
+	-- the eyes: a cold purple glow and a slow mist
+	for i, o in ipairs(def.cranioOlhos) do
+		local luz = Instance.new("Part")
+		luz.Name = "Olho" .. i
+		luz.Anchored = true
+		luz.CanCollide = false
+		luz.CanQuery = false
+		luz.CanTouch = false
+		luz.Transparency = 1
+		luz.Size = V(2, 2, 2)
+		luz.CFrame = base * CFrame.new(V(o[1], o[2], o[3]) * lugar.escala)
+		local pl = Instance.new("PointLight")
+		pl.Color = Color3.fromRGB(170, 70, 255)
+		pl.Range = i == 3 and 34 or 46
+		pl.Brightness = 2.2
+		pl.Shadows = false
+		pl.Parent = luz
+		local pe = Instance.new("ParticleEmitter")
+		pe.Color = ColorSequence.new(Color3.fromRGB(190, 110, 255), Color3.fromRGB(90, 30, 160))
+		pe.LightEmission = 1
+		pe.Rate = 4
+		pe.Lifetime = NumberRange.new(3, 5)
+		pe.Speed = NumberRange.new(2, 5)
+		pe.SpreadAngle = Vector2.new(25, 25)
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 6), NumberSequenceKeypoint.new(1, 14) })
+		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(1, 1) })
+		pe.Parent = luz
+		luz.Parent = model
+	end
+	model:SetAttribute("Escala", lugar.escala)
+	-- (not Persistent: the streaming radius is 640 studs, so from the gate on it is seen with its hill;
+	-- from farther it would float over ground that is not streamed yet)
+	model.Parent = pastaMundo()
+	return model
+end
+
+-- ---------------------------------------------------------------- the Gate of the Vale (on the border)
+-- two stone pillars, an arch with purple runes, torches, and signs on both faces
+function M.portao(def, chao)
+	local x, z = def.portao[1], def.portao[2]
+	local y = math.min(chao(x, z - 15), chao(x, z + 15), chao(x, z))
+	local model = Instance.new("Model")
+	model.Name = "PortaoDoVale"
+	local PEDRA = Color3.fromRGB(96, 92, 100)
+	local function bloco(nome, tam, cf, cor, mat)
+		local p = Instance.new("Part")
+		p.Name = nome
+		p.Anchored = true
+		p.Size = tam
+		p.CFrame = cf
+		p.Color = cor or PEDRA
+		p.Material = mat or Enum.Material.Slate
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = model
+		return p
+	end
+	local W, H = 15, 30
+	for _, s in ipairs({ -1, 1 }) do
+		bloco("Pilar", V(7, H + 4, 7), CFrame.new(x, y + H / 2 - 2, z + s * W))
+		bloco("Base", V(10, 3, 10), CFrame.new(x, y + 0.5, z + s * W))
+		bloco("Capitel", V(9, 2, 9), CFrame.new(x, y + H + 0.5, z + s * W))
+		-- a glowing rune strip on each face of the pillar
+		for _, lado in ipairs({ -1, 1 }) do
+			local runa = bloco("Runa", V(0.4, H - 10, 1.6), CFrame.new(x + lado * 3.6, y + H / 2, z + s * W), Color3.fromRGB(170, 80, 255), Enum.Material.Neon)
+			runa.CanCollide = false
+			runa.Transparency = 0.25
+		end
+		-- torch on the Aurélia side
+		local tocha = bloco("Tocha", V(1, 4, 1), CFrame.new(x - 4.5, y + 12, z + s * (W - 4.5)), Color3.fromRGB(70, 50, 35), Enum.Material.Wood)
+		tocha.CanCollide = false
+		local fogo = Instance.new("Fire")
+		fogo.Size = 4
+		fogo.Heat = 6
+		fogo.Color = Color3.fromRGB(190, 90, 255)
+		fogo.SecondaryColor = Color3.fromRGB(255, 160, 90)
+		fogo.Parent = tocha
+		local pl = Instance.new("PointLight")
+		pl.Color = Color3.fromRGB(200, 120, 255)
+		pl.Range = 22
+		pl.Brightness = 1.6
+		pl.Parent = tocha
+	end
+	bloco("Arco", V(8, 5, W * 2 + 7), CFrame.new(x, y + H + 4, z))
+	bloco("Topo", V(5, 4, W + 4), CFrame.new(x, y + H + 8.5, z))
+	local chave = bloco("Chave", V(8.4, 6, 4), CFrame.new(x, y + H + 4, z), Color3.fromRGB(170, 80, 255), Enum.Material.Neon)
+	chave.Transparency = 0.2
+	-- the sign board: its front faces Aurélia (west), its back the Vale
+	local placa = bloco("Placa", V(22, 6, 0.6), CFrame.new(x - 4.4, y + H + 4, z) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(60, 40, 28), Enum.Material.Wood)
+	for _, f in ipairs({ { Enum.NormalId.Front, "VALE DO CRÂNIO", "nível " .. def.nivel .. "+" }, { Enum.NormalId.Back, "REINO DE AURÉLIA", "praça a oeste" } }) do
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = f[1]
+		sg.CanvasSize = Vector2.new(440, 120)
+		sg.LightInfluence = 0
+		sg.Parent = placa
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.new(1, 0, 0.66, 0)
+		t.Font = Enum.Font.Fantasy
+		t.TextScaled = true
+		t.Text = f[2]
+		t.TextColor3 = Color3.fromRGB(255, 220, 140)
+		t.TextStrokeTransparency = 0.2
+		t.Parent = sg
+		local s2 = t:Clone()
+		s2.Position = UDim2.new(0, 0, 0.62, 0)
+		s2.Size = UDim2.new(1, 0, 0.34, 0)
+		s2.Font = Enum.Font.GothamBold
+		s2.Text = f[3]
+		s2.TextColor3 = Color3.fromRGB(220, 190, 255)
+		s2.Parent = sg
+	end
+	model.Parent = pastaMundo()
+	return model
 end
 
 -- ---------------------------------------------------------------- light, sky, clouds, day/night
@@ -282,7 +505,9 @@ function M.luz()
 	-- (Terrain.Decoration, the animated grass, can only be set in Studio: the engine refuses it from a script)
 	-- richer terrain colours and a light wind (it moves the particles; the clients sway the plants)
 	local T = workspace.Terrain
-	for m, cor in pairs({ Grass = Color3.fromRGB(96, 146, 62), Mud = Color3.fromRGB(112, 86, 62), Ground = Color3.fromRGB(120, 98, 72), Rock = Color3.fromRGB(120, 118, 112), Cobblestone = Color3.fromRGB(150, 146, 136) }) do
+	-- (Sand and LeafyGrass are only used in the Vale: wheat fields and the forest floor)
+	for m, cor in pairs({ Grass = Color3.fromRGB(96, 146, 62), Mud = Color3.fromRGB(112, 86, 62), Ground = Color3.fromRGB(120, 98, 72), Rock = Color3.fromRGB(120, 118, 112), Cobblestone = Color3.fromRGB(150, 146, 136),
+		Sand = Color3.fromRGB(206, 172, 84), LeafyGrass = Color3.fromRGB(70, 112, 48) }) do
 		pcall(function() T:SetMaterialColor(Enum.Material[m], cor) end)
 	end
 	pcall(function() workspace.GlobalWind = Vector3.new(7, 0, 3) end)

@@ -215,7 +215,7 @@ end
 
 -- ------------------------------------------------------------------ spawning
 local function pontoNaZona(z)
-	for _ = 1, 12 do
+	for _ = 1, 30 do
 		local a = rng:NextNumber() * math.pi * 2
 		local r = math.sqrt(rng:NextNumber()) * z.raio
 		local x, zz = z.centro[1] + math.cos(a) * r, z.centro[2] + math.sin(a) * r

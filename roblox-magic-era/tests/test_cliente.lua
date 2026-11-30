@@ -24,6 +24,7 @@ for i, o in ipairs(MD.OBJETOS) do
 	byId[tonumber(o.id)] = o
 end
 function INST.LoadAsset(_, id)
+	if not byId[id] then return CRANIO_MOCK() end
 	local o = byId[id]
 	local asset = Instance.new("Model")
 	local mp = Instance.new("MeshPart")
@@ -268,10 +269,14 @@ Interface.fechar()
 do
 	local IDS = require(game:GetService("ReplicatedStorage").RobuxIds)
 	clicar(botao(raiz, nil, "BotaoLoja"))
-	check(Interface.aberto == "robux" and botao(raiz, nil, "Robux_vip") == nil, "Robux shop without ids: no buttons, 'abre em breve'")
+	local bv = botao(raiz, nil, "Robux_vip")
+	check(Interface.aberto == "robux" and bv ~= nil and string.find(bv.Text, "em breve", 1, true) ~= nil, "Robux shop without ids: every item shown as 'em breve'")
+	clicar(bv)
+	check(#PROMPTS == 0, "an item not created yet opens no purchase window")
+	check(botao(raiz, nil, "Robux_item_lamina") ~= nil and botao(raiz, nil, "Robux_trocagrimorio") ~= nil, "exclusive items and the grimoire change are in the shop")
 	IDS.vip, IDS.bau = 11, 22
 	Interface.abrir("robux", {}, true)
-	check(botao(raiz, nil, "Robux_vip") ~= nil and botao(raiz, nil, "Robux_bau") ~= nil and botao(raiz, nil, "Robux_asas") == nil, "Robux shop shows only the items that exist")
+	check(botao(raiz, nil, "Robux_vip").Text == "R$ " .. C.ROBUX.passes.vip.preco and string.find(botao(raiz, nil, "Robux_asas").Text, "em breve", 1, true) ~= nil, "items with an id show their price, the others 'em breve'")
 	clicar(botao(raiz, nil, "Robux_vip"))
 	clicar(botao(raiz, nil, "Robux_bau"))
 	check(#PROMPTS == 2 and PROMPTS[1][1] == "passe" and PROMPTS[1][2] == 11 and PROMPTS[2][1] == "produto" and PROMPTS[2][2] == 22, "buttons open Roblox's purchase window")
@@ -468,6 +473,96 @@ do
 	Interface.ajustarEscala()
 	check(#ruins == 0, "no HUD button overlaps or is cut, on 4 phone sizes" .. (#ruins > 0 and (": " .. table.concat(ruins, "; ")) or ""))
 end
+-- ---------------------------------------------------------------- the Vale do Crânio: map tabs, the land's name
+do
+	Interface.abrir("mapa", {}, true)
+	check(Interface.aberto == "mapa" and botao(raiz, nil, "Aba_vale") ~= nil and botao(raiz, nil, "Aba_aurelia") ~= nil, "the map has a tab for each map")
+	check(raiz.Painel.Conteudo.Quadro.Mundo:FindFirstChild("MarcaPortao") ~= nil, "Aurélia's map shows the gate to the Vale")
+	clicar(botao(raiz, nil, "Aba_vale"))
+	local q = raiz.Painel.Conteudo.Quadro
+	check(q.Mundo.Imagem.Image == A.mapa_vale and q.Mundo:FindFirstChild("MarcaCranio") ~= nil, "the Vale tab shows the Vale's picture with the Giant Skull")
+	check(q.Mundo.Voce.Visible == false, "the 'you' pin only on the map the knight is in")
+	DUMP_MAPAVALE = DUMP_GUI and DUMP_GUI(hud)
+	Interface.fechar()
+	local hrp = p.Character.HumanoidRootPart
+	local volta = hrp.CFrame
+	hrp.CFrame = CFrame.new(640, 8, 150)
+	AVANCAR(1.2)
+	local reg = raiz:FindFirstChild("Regiao")
+	check(reg ~= nil and reg.Nome.Text == "Vale do Crânio", "walking into the Vale shows its name")
+	Interface.abrir("mapa", {}, true)
+	check(raiz.Painel.Conteudo.Quadro.Mundo.Imagem.Image == A.mapa_vale and raiz.Painel.Conteudo.Quadro.Mundo.Voce.Visible == true, "in the Vale the map opens on the Vale, with you on it")
+	Interface.fechar()
+	hrp.CFrame = volta
+	AVANCAR(1.2)
+	check(raiz:FindFirstChild("Regiao") and raiz.Regiao.Nome.Text == "Reino de Aurélia", "and back: Reino de Aurélia")
+	AVANCAR(5)
+	check(raiz:FindFirstChild("Regiao") == nil, "the name fades away")
+end
+-- ---------------------------------------------------------------- the temple: change the grimoire (coins or Robux)
+do
+	local Rr = game:GetService("ReplicatedStorage").Remotes
+	local antigo = S.d.atributo
+	S.ultimoDano = -99
+	S.d.moedas = 100
+	Jogo.enviar(S)
+	AVANCAR(0.2)
+	FIRE(templo.Pedestal.ProximityPrompt.Triggered, p)
+	check(Interface.aberto == "templo" and botao(raiz, nil, "TrocarMoedas") ~= nil and botao(raiz, nil, "TrocarRobux") ~= nil, "a knight with a grimoire: the temple offers to change it (coins or Robux)")
+	DUMP_TEMPLO = DUMP_GUI and DUMP_GUI(hud)
+	clicar(botao(raiz, nil, "TrocarMoedas"))
+	check(Interface.aberto == "templo" and botao(raiz, nil, "Sim") == nil and S.d.atributo == antigo, "not enough coins: nothing happens")
+	clicar(botao(raiz, nil, "TrocarRobux"))
+	check(#PROMPTS == 2, "the Robux change is 'em breve' while it has no id")
+	S.d.moedas = C.TROCA_GRIMORIO.moedas + 50
+	Jogo.enviar(S)
+	AVANCAR(0.2)
+	clicar(botao(raiz, nil, "TrocarMoedas"))
+	check(botao(raiz, nil, "Sim") ~= nil and raiz.Painel.Conteudo:FindFirstChild("Confirmar") ~= nil, "with the coins: it asks to confirm first")
+	DUMP_TEMPLO2 = DUMP_GUI and DUMP_GUI(hud)
+	clicar(botao(raiz, nil, "Sim"))
+	AVANCAR(0.3)
+	local cer2 = pg:FindFirstChild("Cerimonia")
+	check(S.d.atributo ~= antigo and S.d.moedas == 50 and cer2 ~= nil, "the coins pay, the attribute changes (" .. antigo .. " -> " .. tostring(S.d.atributo) .. ") and the ceremony shows it")
+	if cer2 then
+		frames(20)
+		clicar(botao(cer2, nil, "Receber"))
+		clicar(botao(cer2, nil, "Comecar"))
+		AVANCAR(0.5)
+	end
+	check(pg:FindFirstChild("Cerimonia") == nil and hud.Enabled == true and Interface.E.atributo == S.d.atributo, "back to the game with the new grimoire")
+	-- a Robux "troca" (bought) is used from the temple too
+	S.d.trocas = 1
+	Jogo.enviar(S)
+	AVANCAR(0.2)
+	FIRE(templo.Pedestal.ProximityPrompt.Triggered, p)
+	check(botao(raiz, nil, "UsarTroca") ~= nil, "a bought change shows 'usar troca'")
+	local antes = S.d.atributo
+	clicar(botao(raiz, nil, "UsarTroca"))
+	clicar(botao(raiz, nil, "Sim"))
+	AVANCAR(0.3)
+	check(S.d.trocas == 0 and S.d.atributo ~= antes, "the bought change is used")
+	local cer3 = pg:FindFirstChild("Cerimonia")
+	if cer3 then
+		frames(20)
+		clicar(botao(cer3, nil, "Receber"))
+		clicar(botao(cer3, nil, "Comecar"))
+		AVANCAR(0.5)
+	end
+	check(pg:FindFirstChild("Cerimonia") == nil, "ceremony closed")
+	-- the server refuses without coins or a change, and in combat
+	S.d.moedas = 0
+	check(Jogo.trocarGrimorio(S, "moedas").erro ~= nil and Jogo.trocarGrimorio(S, "troca").erro ~= nil, "no coins, no change: refused")
+end
+-- the buttons: the panel pops in, highlighted buttons gleam and tilt
+do
+	Interface.abrir("menu", {}, true)
+	Interface.fechar()
+	Interface.abrir("menu")
+	local pop = raiz.Painel:FindFirstChild("Pop")
+	check(pop ~= nil and pop.Scale < 1, "the panel pops in from smaller (the tween itself is checked on screen)")
+	Interface.fechar()
+end
 -- every screen draws children over their parents (in Global mode a panel's background covers its own buttons)
 for _, g in ipairs(pg:GetChildren()) do
 	if g.ClassName == "ScreenGui" then check(g.ZIndexBehavior == "ZIndexBehavior.Sibling", "screen " .. g.Name .. " draws children over parents (Sibling)") end
@@ -478,8 +573,9 @@ do
 	local function ok(cp) return cp < 0x2000 or cp == 0x2014 or cp == 0x2022 or cp == 0x2026 or (cp >= 0x1F300 and cp <= 0x1F6FF) or EMOJI_ANTIGO[cp] ~= nil end
 	local ruins = {}
 	-- open every panel so all their texts exist
-	for _, nome in ipairs({ "inventario", "grimorio", "status", "missoes", "mapa", "esquadroes", "loja", "config", "menu" }) do
-		Interface.abrir(nome, {}, true)
+	for _, it in ipairs({ { "inventario" }, { "grimorio" }, { "status" }, { "missoes" }, { "mapa" }, { "mapa", { aba = "vale" } }, { "esquadroes" }, { "loja" }, { "config" }, { "menu" }, { "robux" }, { "templo" }, { "templo", { confirmar = "moedas" } } }) do
+		local nome = it[1]
+		Interface.abrir(nome, it[2] or {}, true)
 		for _, raiz0 in ipairs({ pg, workspace }) do
 			for _, d in ipairs(raiz0:GetDescendants()) do
 				if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and type(d.Text) == "string" then

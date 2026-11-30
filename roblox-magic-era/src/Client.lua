@@ -367,6 +367,7 @@ end)
 R.Aviso.OnClientEvent:Connect(function(txt, cor) aviso(txt, cor) end)
 R.Efeito.OnClientEvent:Connect(function(nome, d) Efeitos.tocar(nome, d) end)
 local garantirGrimorio, iniciarCerimonia -- (defined below, with the menu)
+ctx.trocarGrimorio = function(modo) task.spawn(iniciarCerimonia, modo) end
 R.Abrir.OnClientEvent:Connect(function(nome, d)
 	if nome == "cerimonia" then
 		task.spawn(iniciarCerimonia)
@@ -479,18 +480,56 @@ local function comecar()
 	elseif E then
 		aviso("📜 " .. E.missao.nome .. " — siga a seta dourada", Interface.COR.ouro)
 	end
+	-- crossing between the two maps: the land's name in big letters
+	if not Cliente.regiaoLigada then
+		Cliente.regiaoLigada = true
+		task.spawn(function()
+			local atual = nil
+			while true do
+				local _, hrp = partes()
+				if hrp then
+					local r = C.regiao(hrp.Position.X, hrp.Position.Z)
+					if atual and r ~= atual then
+						if r == "vale" then
+							Interface.regiao("Vale do Crânio", "Terras do Crânio Ancestral · nível " .. C.VALE.nivel .. "+", Color3.fromRGB(220, 170, 255))
+						else
+							Interface.regiao("Reino de Aurélia", "A Praça dos Cavaleiros fica a oeste", Interface.COR.ouro)
+						end
+					end
+					atual = r
+				end
+				task.wait(0.5)
+			end
+		end)
+	end
 end
 
 -- the ceremony starts at the temple's pedestal (or right away if the temple is missing)
+-- modo (a knight who already has one, at the temple): "moedas" or "troca" — the server changes the
+-- grimoire first, then the same ceremony shows the new one
 local cerimoniaAtiva = false
-function iniciarCerimonia()
-	if cerimoniaAtiva or (Interface.E and Interface.E.atributo) then return end
-	cerimoniaAtiva = true
-	Interface.mostrarHUD(false)
-	local ok, err = pcall(Cerimonia.rodar, function() return R.Grimorio:InvokeServer() end, function(res)
+function iniciarCerimonia(modo)
+	if cerimoniaAtiva then return end
+	if not modo and Interface.E and Interface.E.atributo then return end
+	local pronto = nil
+	if modo then
+		cerimoniaAtiva = true
+		local okI, res = pcall(function() return R.Grimorio:InvokeServer(modo) end)
 		cerimoniaAtiva = false
-		aviso("Você recebeu um grimório de " .. C.FOLHAS[res.folhas].nome .. ": " .. C.atributo(res.atributo).nome .. "!", C.atributo(res.atributo).cor)
+		if not okI or not res or res.erro then
+			aviso(okI and res and res.erro or "Não foi possível trocar agora. Tente de novo.", Interface.COR.vermelho)
+			return
+		end
+		pronto = res
+	end
+	cerimoniaAtiva = true
+	Interface.fechar()
+	Interface.mostrarHUD(false)
+	local ok, err = pcall(Cerimonia.rodar, function() return pronto or R.Grimorio:InvokeServer() end, function(res)
+		cerimoniaAtiva = false
+		aviso((modo and "Seu novo grimório: " or "Você recebeu um grimório de ") .. C.FOLHAS[res.folhas].nome .. ": " .. C.atributo(res.atributo).nome .. "!", C.atributo(res.atributo).cor)
 		Interface.mostrarHUD(true)
+		if modo then return end
 		task.delay(2.5, function()
 			if Interface.E and Interface.E.missao then aviso("📜 Primeira missão: " .. Interface.E.missao.nome .. " — use os botões de magia!", Interface.COR.ouro) end
 		end)

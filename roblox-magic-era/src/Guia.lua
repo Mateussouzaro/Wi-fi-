@@ -16,6 +16,9 @@ local M = {}
 M.ligado = true
 local ctx = nil -- { estado() -> E, rotulo(texto or nil) }
 local seta, farol, pasta = nil, nil, nil
+local farolPos, farolBase = nil, 0
+local raioParams = RaycastParams.new()
+raioParams.FilterType = Enum.RaycastFilterType.Exclude
 local OURO = Color3.fromRGB(255, 205, 80)
 
 local function parte(tam, cor, forma)
@@ -89,6 +92,23 @@ function M.alvo(E, de)
 	local m = E.missao
 	if not m then return nil end
 	if m.tipo == "matar" then
+		-- a living enemy of the mission nearby: point at it (they stand on open ground)
+		local pasta = workspace:FindFirstChild("Inimigos")
+		if pasta then
+			local perto, pd = nil, 260
+			for _, e in ipairs(pasta:GetChildren()) do
+				local tipo = e:GetAttribute("Tipo")
+				local r = e:FindFirstChild("HumanoidRootPart")
+				if r and tipo and (m.alvo == "qualquer" or tipo == m.alvo) then
+					local d = (V(r.Position.X, 0, r.Position.Z) - V(de.X, 0, de.Z)).Magnitude
+					if d < pd then perto, pd = e, d end
+				end
+			end
+			if perto then
+				local r = perto.HumanoidRootPart
+				return r.Position, C.INIMIGOS[perto:GetAttribute("Tipo")].nome
+			end
+		end
 		local lista = {}
 		for _, z in ipairs(C.ZONAS) do
 			if m.alvo == "qualquer" or z.tipo == m.alvo then
@@ -116,6 +136,11 @@ function M.passo(agora0)
 	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
 	local alvo, nome, chegada = nil, nil, false
 	if hrp then alvo, nome, chegada = M.alvo(E, hrp.Position) end
+	if hrp then
+		local fora = { ch }
+		for _, o in ipairs({ pasta, workspace:FindFirstChild("Inimigos") }) do table.insert(fora, o) end
+		raioParams.FilterDescendantsInstances = fora
+	end
 	if not M.ligado or not alvo or not hrp then
 		seta.Parent = nil
 		farol.Parent = nil
@@ -129,8 +154,18 @@ function M.passo(agora0)
 	local d = V(alvo.X - hrp.Position.X, 0, alvo.Z - hrp.Position.Z)
 	local dist = d.Magnitude
 	ctx.rotulo("» " .. nome .. " · " .. math.floor(dist / 3.3) .. " m" .. (chegada and dist < 22 and "  (toque no pedestal)" or ""))
-	farol.Parent = pasta
-	farol.CFrame = CF(alvo.X, alvo.Y + 100, alvo.Z) * CFrame.Angles(0, 0, math.rad(90))
+	-- the beam of light stands on the first thing at the target (never inside a rock), and only from afar
+	if dist > 45 then
+		farol.Parent = pasta
+		if not farolPos or (farolPos - alvo).Magnitude > 4 then
+			farolPos = alvo
+			local hit = workspace:Raycast(V(alvo.X, alvo.Y + 260, alvo.Z), V(0, -400, 0), raioParams)
+			farolBase = hit and hit.Position.Y or alvo.Y
+		end
+		farol.CFrame = CF(alvo.X, farolBase + 110, alvo.Z) * CFrame.Angles(0, 0, math.rad(90))
+	else
+		farol.Parent = nil
+	end
 	if dist < 14 then
 		seta.Parent = nil
 		return

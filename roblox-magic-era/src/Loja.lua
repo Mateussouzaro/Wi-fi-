@@ -53,14 +53,25 @@ function M.processar(recibo)
 	end
 	local k, def = produtoPorId(recibo.ProductId)
 	if not k then return Enum.ProductPurchaseDecision.NotProcessedYet end
-	local antes = { moedas = S.d.moedas, boostXp = S.d.boostXp, n = #S.d.compras }
-	DAR[k](S)
+	local antes = { moedas = S.d.moedas, boostXp = S.d.boostXp, n = #S.d.compras, inv = #S.d.inv, prox = S.d.prox, trocas = S.d.trocas or 0 }
+	if DAR[k] then
+		DAR[k](S)
+	else
+		-- an exclusive item goes to the bag even when it is full (it was paid for); a "troca" is kept
+		if def.item then
+			table.insert(S.d.inv, { u = S.d.prox, id = def.item })
+			S.d.prox = S.d.prox + 1
+		end
+		if def.troca then S.d.trocas = (S.d.trocas or 0) + def.troca end
+	end
 	table.insert(S.d.compras, id)
 	while #S.d.compras > 50 do table.remove(S.d.compras, 1) end
 	if not Dados.salvar(plr, S.d, false) then
 		-- could not record it: undo, Roblox will try again later
 		S.d.moedas, S.d.boostXp = antes.moedas, antes.boostXp
 		while #S.d.compras > antes.n do table.remove(S.d.compras) end
+		while #S.d.inv > antes.inv do table.remove(S.d.inv) end
+		S.d.prox, S.d.trocas = antes.prox, antes.trocas
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	J.aviso(plr, "💎 Obrigado! " .. def.nome .. " recebido.", Color3.fromRGB(255, 215, 120))

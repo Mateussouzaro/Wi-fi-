@@ -26,6 +26,8 @@ function M.padrao()
 		inv = {}, equip = {}, prox = 1,
 		stats = { abates = 0, magias = 0, chefes = 0, mortes = 0 },
 		compras = {}, boostXp = 0, -- Robux purchases already granted; double XP until (os.time)
+		historia = C.HISTORIA, -- the chapters this save knows
+		trocas = 0, -- grimoire changes bought with Robux, not used yet
 	}
 end
 
@@ -66,6 +68,15 @@ function M.validar(d)
 			if i > #C.MISSOES then p.missao = { cacada = true, prog = 0 } end
 		end
 	end
+	-- a knight who finished the story before a new chapter came out goes on with it
+	p.historia = num(d.historia, 1, 99, 3)
+	if p.missao.cacada and p.historia < C.HISTORIA then
+		for cap = p.historia + 1, C.HISTORIA do
+			local i = C.HISTORIA_INICIO[cap] and C.missaoIndice(C.HISTORIA_INICIO[cap])
+			if i then p.missao = { i = i, prog = 0 } break end
+		end
+	end
+	p.historia = C.HISTORIA
 	if type(d.obeliscos) == "table" then
 		for _, o in ipairs(C.OBELISCOS) do if d.obeliscos[o.id] == true then p.obeliscos[o.id] = true end end
 	end
@@ -95,6 +106,7 @@ function M.validar(d)
 		for _, c in ipairs(d.compras) do if type(c) == "string" and #p.compras < 50 then table.insert(p.compras, c) end end
 	end
 	p.boostXp = num(d.boostXp, 0, 1e11, 0)
+	p.trocas = math.floor(num(d.trocas, 0, 99, 0))
 	if type(d.stats) == "table" then
 		for k in pairs(p.stats) do p.stats[k] = num(d.stats[k], 0, 1e9, 0) end
 	end

@@ -22,19 +22,21 @@ for k in ['vip', 'moedas2x', 'mochila', 'asas']:
     print(k, out[:300])
     m = re.search(r'"gamePassId"\s*:\s*"?(\d+)', out) or re.search(r'"id"\s*:\s*"?(\d+)', out)
     if m: ids[k] = int(m.group(1))
-for k in ['saco', 'bau', 'pocaoxp']:
+PRODUTOS = ['saco', 'bau', 'pocaoxp', 'trocagrimorio', 'item_lamina', 'item_manto', 'item_anel']
+for k in PRODUTOS:
     if ids.get(k): continue
     nome, preco, desc = item(k)
     out = post('https://apis.roblox.com/developer-products/v2/universes/%s/developer-products' % U, {'name': nome, 'description': desc, 'price': str(preco), 'isForSale': 'true'})
     print(k, out[:300])
     m = re.search(r'"productId"\s*:\s*"?(\d+)', out) or re.search(r'"id"\s*:\s*"?(\d+)', out)
     if m: ids[k] = int(m.group(1))
-open(ids_path, 'w').write('''-- RobuxIds (ModuleScript in ReplicatedStorage): the ids of the game passes and developer products of
+PASSES = ['vip', 'moedas2x', 'mochila', 'asas']
+open(ids_path, 'w').write("""-- RobuxIds (ModuleScript in ReplicatedStorage): the ids of the game passes and developer products of
 -- MAGIC ERA, written by tools/criar_robux.py with the ids Roblox returned. 0 = not created yet
--- (the shop does not show it).
+-- (the shop shows it as coming soon).
 return {
-	vip = %d, moedas2x = %d, mochila = %d, asas = %d,
-	saco = %d, bau = %d, pocaoxp = %d,
+	%s,
+	%s,
 }
-''' % tuple(ids.get(k, 0) for k in ['vip', 'moedas2x', 'mochila', 'asas', 'saco', 'bau', 'pocaoxp']))
+""" % (', '.join('%s = %d' % (k, ids.get(k, 0)) for k in PASSES), ', '.join('%s = %d' % (k, ids.get(k, 0)) for k in PRODUTOS)))
 print(ids)

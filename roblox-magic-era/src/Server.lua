@@ -2,14 +2,18 @@
 --   1. the open world: light, the ground as Terrain, the arrival point
 --   2. the RPG (Jogo): remotes, players and their saved profiles, NPCs, obelisks, enemies, the boss
 --   3. the 4.4k pieces of the town, the forest and the river banks (loaded while players can already join)
+--   The second map, the Vale do Crânio, is joined to the east edge: its ground is written right after
+--   Aurélia's, its gate and Giant Skull before the pieces, its trees and village with them.
 
 local Players = game:GetService("Players")
 local Mundo = require(script:WaitForChild("Mundo"))
 local MapaDados = require(script:WaitForChild("MapaDados"))
 local TerrenoDados = require(script:WaitForChild("TerrenoDados"))
+local ValeDados = require(script:WaitForChild("ValeDados"))
 local Jogo = require(script:WaitForChild("Jogo"))
 local Combate = require(script:WaitForChild("Combate"))
 local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
+local A = require(game:GetService("ReplicatedStorage"):WaitForChild("AssetIds"))
 
 local PALETA = "rbxassetid://115522594208213" -- the colour atlas of the pack (Image asset)
 
@@ -45,27 +49,35 @@ Players.CharacterAutoLoads = false
 passo("luz", Mundo.luz)
 
 -- 1. the ground first
-local alt = passo("terreno", Mundo.terreno, TerrenoDados, { praca = C.PRACA })
+local alt = passo("terreno", Mundo.terreno, TerrenoDados, { praca = C.PRACA, caminhos = { C.VALE.trilha } })
+-- the Vale do Crânio: its west column overwrites Aurélia's last one, so the two grounds meet
+local altV = passo("vale_terreno", Mundo.terreno, ValeDados, { bordas = { oeste = false } })
 if not alt then
 	-- no terrain: a plain of grass so nobody falls into the void
 	alt = {}
 	pcall(function() workspace.Terrain:FillBlock(CFrame.new(0, -8, 0), Vector3.new(760, 16, 760), Enum.Material.Grass) end)
 end
-local agua = {}
-do
-	local i = 0
-	for v in string.gmatch(TerrenoDados.AGUA, "[^,]+") do
+local function lerAgua(D)
+	local t, i = {}, 0
+	for v in string.gmatch(D.AGUA, "[^,]+") do
 		i = i + 1
 		local n = tonumber(v)
-		agua[i] = n ~= -9999 and n / 2 or false
+		t[i] = n ~= -9999 and n / 2 or false
 	end
+	return t
 end
-local function chao(x, z) return Mundo.alturaEm(TerrenoDados, alt, x, z) end
+local agua, aguaV = lerAgua(TerrenoDados), lerAgua(ValeDados)
+local function noVale(x) return altV ~= nil and x >= ValeDados.X0 end
+local function chao(x, z)
+	if noVale(x) then return Mundo.alturaEm(ValeDados, altV, x, z) end
+	return Mundo.alturaEm(TerrenoDados, alt, x, z)
+end
 local function temAgua(x, z)
-	local D = TerrenoDados
-	local i = math.clamp(math.floor((x - D.X0) / 4), 0, D.N - 1)
-	local k = math.clamp(math.floor((z - D.Z0) / 4), 0, D.N - 1)
-	local w = agua[k * D.N + i + 1]
+	local D = noVale(x) and ValeDados or TerrenoDados
+	local NX, NZ = D.NX or D.N, D.NZ or D.N
+	local i = math.clamp(math.floor((x - D.X0) / 4), 0, NX - 1)
+	local k = math.clamp(math.floor((z - D.Z0) / 4), 0, NZ - 1)
+	local w = (D == ValeDados and aguaV or agua)[k * NX + i + 1]
 	return w and w > chao(x, z) or false
 end
 
@@ -103,15 +115,22 @@ for _, p in ipairs(Players:GetPlayers()) do
 	if not p.Character then task.spawn(function() p:LoadCharacter() end) end
 end
 
--- 3. the town, the forest and the river banks
-local placed = passo("modelos", Mundo.modelos, MapaDados, {
+-- the Vale's landmarks: the gate on the border and the Giant Skull on its hill
+passo("portao", Mundo.portao, C.VALE, chao)
+passo("cranio", Mundo.cranio, C.VALE, ValeDados.CRANIO, { corpo = A.cranio_corpo, chifreE = A.cranio_chifre_e, chifreD = A.cranio_chifre_d })
+
+-- 3. the town, the forest and the river banks; then the Vale's trees and village (same pack)
+local placed, templates = passo("modelos", Mundo.modelos, MapaDados, {
 	paleta = PALETA,
 	progresso = function(f) workspace:SetAttribute("MundoProgresso", f) end,
-}) or 0
+})
+placed = placed or 0
+local placedV = templates and passo("vale_pecas", Mundo.colocar, templates, ValeDados.PECAS, "Vale") or 0
+workspace:SetAttribute("ValePecas", placedV)
 pcall(Combate.reiniciarParams) -- spells now collide with the buildings too
 passo("inimigos", Jogo.iniciarInimigos)
 workspace:SetAttribute("MundoProgresso", 1)
 workspace:SetAttribute("MundoPronto", true)
 workspace:SetAttribute("MundoPecas", placed)
 
-_G.MagicEraTeste = { Mundo = Mundo, Jogo = Jogo, Combate = Combate, alt = alt, SPAWN = SPAWN, placed = placed, chao = chao, agua = temAgua }
+_G.MagicEraTeste = { Mundo = Mundo, Jogo = Jogo, Combate = Combate, alt = alt, altV = altV, SPAWN = SPAWN, placed = placed, placedV = placedV, chao = chao, agua = temAgua }

@@ -128,8 +128,18 @@ function UI.estilizar(b, forma, semTexto)
 	end)
 	b.MouseButton1Up:Connect(voltar)
 	b.MouseLeave:Connect(voltar)
-	b.MouseEnter:Connect(function() TweenService:Create(esc, TweenInfo.new(0.12), { Scale = 1.05 }):Play() end)
+	-- hover: a smooth grow (the "smooth" effect of the Framewisp plugins: 1.08)
+	b.MouseEnter:Connect(function() TweenService:Create(esc, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1.08 }):Play() end)
 	return b
+end
+-- "tilt": a quick wiggle that calls the eye to a highlighted button (with its gleam)
+function UI.inclinar(b)
+	task.spawn(function()
+		for _, r in ipairs({ 4, -3.5, 2, 0 }) do
+			TweenService:Create(b, TweenInfo.new(0.09, Enum.EasingStyle.Sine), { Rotation = r }):Play()
+			task.wait(0.09)
+		end
+	end)
 end
 function UI.botao(pai, txt, pos, tam, cor, fn, fonte, forma)
 	local b = UI.novo("TextButton", {
@@ -189,6 +199,29 @@ local LIDER = { grifos = 1, corvos = 3, fenix = 4, lobos = 2, serpentes = 5 }
 function M.imgLider(id) return A["lider" .. (LIDER[id] or 1)] or "" end
 
 -- ------------------------------------------------------------------ toasts
+-- the name of the land the knight walks into, big and centred, then it fades (Aurélia <-> the Vale)
+function M.regiao(nome, sub, cor)
+	if not hud then return end
+	local velho = hud:FindFirstChild("Regiao")
+	if velho then velho:Destroy() end
+	local f = UI.novo("Frame", { Name = "Regiao", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.2, 0), Size = UDim2.new(0.6, 0, 0.16, 0) }, hud)
+	local t = UI.texto(f, nome, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0.62, 0), cor or COR.ouro, Enum.Font.FredokaOne)
+	t.Name = "Nome"
+	local st = UI.novo("UIStroke", { Color = Color3.fromRGB(10, 8, 14), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, t)
+	local s2 = UI.texto(f, sub or "", UDim2.new(0.1, 0, 0.62, 0), UDim2.new(0.8, 0, 0.34, 0), Color3.new(1, 1, 1), Enum.Font.FredokaOne)
+	s2.Name = "Sub"
+	UI.novo("UIStroke", { Color = Color3.fromRGB(10, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, s2)
+	local esc = UI.novo("UIScale", { Scale = 0.8 }, f)
+	TweenService:Create(esc, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(3.5, function()
+		if not f.Parent then return end
+		for _, o in ipairs({ t, s2 }) do TweenService:Create(o, TweenInfo.new(0.8), { TextTransparency = 1 }):Play() end
+		TweenService:Create(st, TweenInfo.new(0.8), { Transparency = 1 }):Play()
+		task.delay(0.9, function() f:Destroy() end)
+	end)
+	return f
+end
+
 function M.toast(txt, cor)
 	if not W.toasts then return end
 	local l = UI.texto(W.toasts, txt, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 26), cor or COR.texto, Enum.Font.GothamBold)
@@ -648,6 +681,12 @@ function M.abrir(nome, dados, recarregar)
 	if not P[nome] then return end
 	if not recarregar and M.aberto == nome and nome ~= "dialogo" then M.fechar() return end
 	conteudo:ClearAllChildren()
+	-- the panel pops in (from 88% with a little overshoot) when it opens, not when it refreshes
+	local pop = painel:FindFirstChild("Pop") or UI.novo("UIScale", { Name = "Pop", Scale = 1 }, painel)
+	if not painel.Visible then
+		pop.Scale = 0.88
+		TweenService:Create(pop, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
 	painel.Visible = true
 	M.aberto = nome
 	M.dadosAbertos = dados
@@ -841,9 +880,17 @@ end
 
 -- the map is the pack's illustrated map of Aurélia; the game's places are pinned onto it (C.noMapa)
 M.zoomMapa = 1
-function P.mapa(c)
+-- two maps: the Kingdom of Aurélia (the pack's picture) and the Vale do Crânio (drawn from its data);
+-- it opens on the one the knight is in, the tabs switch
+function P.mapa(c, dados)
 	local E = M.E
-	local MI = C.MAPA_IMAGEM
+	local hrp0 = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	local aqui = hrp0 and C.regiao(hrp0.Position.X, hrp0.Position.Z) or "aurelia"
+	local aba = dados.aba or aqui
+	local vale = aba == "vale"
+	local MI = vale and C.VALE.mapa or C.MAPA_IMAGEM
+	local noMapa = vale and C.noMapaVale or C.noMapa
+	local function naAba(x, z) return (C.regiao(x, z) == "vale") == vale end
 	local quadro = UI.caixa(c, UDim2.new(0, 0, 0, 0), UDim2.new(0.62, 0, 1, 0), Color3.fromRGB(10, 12, 20), 0)
 	quadro.Name = "Quadro"
 	quadro.ClipsDescendants = true
@@ -852,9 +899,9 @@ function P.mapa(c)
 	UI.borda(quadro, COR.ouro, 1)
 	local mundo = UI.caixa(quadro, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), COR.fundo, 1)
 	mundo.Name = "Mundo"
-	UI.imagem(mundo, A.mapa, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), Enum.ScaleType.Stretch).Name = "Imagem"
+	UI.imagem(mundo, vale and A.mapa_vale or A.mapa, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), Enum.ScaleType.Stretch).Name = "Imagem"
 	local function ponto(x, z)
-		local u, v = C.noMapa(x, z)
+		local u, v = noMapa(x, z)
 		return UDim2.new(u, 0, v, 0), u, v
 	end
 	local function marca(x, z, txt, cor, tam, alto)
@@ -863,18 +910,35 @@ function P.mapa(c)
 		l.TextStrokeTransparency = 0.15
 		return l
 	end
-	marca(C.TEMPLO[1], C.TEMPLO[2], "⭐ Praça dos Cavaleiros", COR.ouro, 120, 14)
-	for _, z in ipairs(C.ZONAS) do
-		local d = C.INIMIGOS[z.tipo]
-		marca(z.centro[1], z.centro[2], (d.chefe and "💀 " or "⚔ ") .. d.nome .. " " .. d.nivel[1] .. (d.nivel[2] ~= d.nivel[1] and ("-" .. d.nivel[2]) or ""), d.chefe and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(255, 200, 180), 110, 12)
+	if vale then
+		local V0 = C.VALE
+		marca(V0.vila[1], V0.vila[2] - 34, "🏘 Vila Espiga", COR.ouro, 110, 14)
+		marca(V0.cranio[1], V0.cranio[2] + 70, "💀 Crânio Ancestral", Color3.fromRGB(230, 200, 255), 130, 14).Name = "MarcaCranio"
+		marca(V0.portao[1] + 30, V0.portao[2] - 14, "🚪 Portão (Aurélia)", Color3.fromRGB(220, 200, 255), 120, 12)
+	else
+		marca(C.TEMPLO[1], C.TEMPLO[2], "⭐ Praça dos Cavaleiros", COR.ouro, 120, 14)
+		marca(C.NPCS[1].pos[1], C.NPCS[1].pos[2] + 6, "!", COR.ouro, 14, 16)
+		marca(C.ALTAR_NEGRO[1], C.ALTAR_NEGRO[2], "📕", Color3.fromRGB(200, 40, 60), 16, 16)
+		marca(C.VALE.portao[1] - 20, C.VALE.portao[2], "🚪 Vale »", Color3.fromRGB(220, 200, 255), 70, 14).Name = "MarcaPortao"
 	end
-	marca(C.NPCS[1].pos[1], C.NPCS[1].pos[2] + 6, "!", COR.ouro, 14, 16)
-	marca(C.ALTAR_NEGRO[1], C.ALTAR_NEGRO[2], "📕", Color3.fromRGB(200, 40, 60), 16, 16)
-	local l = lista(c, UDim2.new(0.64, 0, 0, 0), UDim2.new(0.36, 0, 1, 0))
+	for _, z in ipairs(C.ZONAS) do
+		if naAba(z.centro[1], z.centro[2]) then
+			local d = C.INIMIGOS[z.tipo]
+			marca(z.centro[1], z.centro[2], (d.chefe and "💀 " or "⚔ ") .. d.nome .. " " .. d.nivel[1] .. (d.nivel[2] ~= d.nivel[1] and ("-" .. d.nivel[2]) or ""), d.chefe and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(255, 200, 180), 110, 12)
+		end
+	end
+	-- the tabs, then the obelisks to travel to (both maps)
+	for i, t in ipairs({ { "aurelia", "🏰 Aurélia" }, { "vale", "💀 Vale" } }) do
+		local b = UI.botao(c, t[2], UDim2.new(0.64 + (i - 1) * 0.18, 0, 0, 0), UDim2.new(0.17, 0, 0.11, 0), aba == t[1] and Color3.fromRGB(35, 165, 150) or COR.linha, function()
+			M.abrir("mapa", { aba = t[1] }, true)
+		end)
+		b.Name = "Aba_" .. t[1]
+	end
+	local l = lista(c, UDim2.new(0.64, 0, 0.13, 0), UDim2.new(0.36, 0, 0.87, 0))
 	for i, o in ipairs(C.OBELISCOS) do
 		local ativo = E.obeliscos[o.id] == true
-		local m = marca(o.pos[1], o.pos[2], ativo and "🔷" or "⚪", ativo and Color3.fromRGB(120, 230, 255) or Color3.fromRGB(170, 170, 180), 18, 18)
-		m.Name = "MarcaObelisco"
+		local m = naAba(o.pos[1], o.pos[2]) and marca(o.pos[1], o.pos[2], ativo and "🔷" or "⚪", ativo and Color3.fromRGB(120, 230, 255) or Color3.fromRGB(170, 170, 180), 18, 18)
+		if m then m.Name = "MarcaObelisco" end
 		local b = UI.botao(l, (ativo and "⭐ Viajar: " or "🔒 ") .. o.nome, UDim2.new(), UDim2.new(1, -6, 0, 34), ativo and Color3.fromRGB(40, 80, 100) or COR.linha, function()
 			if ativo then
 				ctx.enviar("teleportar", o.id)
@@ -892,10 +956,12 @@ function P.mapa(c)
 	voce.TextStrokeTransparency = 0
 	local pu, pv = 0.5, 0.5
 	local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-	if hrp then
+	if hrp and aqui == aba then
 		local pos
 		pos, pu, pv = ponto(hrp.Position.X, hrp.Position.Z)
 		voce.Position = pos
+	else
+		voce.Visible = false
 	end
 	-- zoom on the player (the + and - drawn on the picture work)
 	local function aplicarZoom()
@@ -905,15 +971,15 @@ function P.mapa(c)
 	end
 	aplicarZoom()
 	for _, z in ipairs({ { "+", 0.803, 1 }, { "-", 0.918, -1 } }) do
-		local b = UI.novo("TextButton", { Name = z[3] > 0 and "Zoom_mais" or "Zoom_menos", Text = M.zoomMapa > 1 and z[1] or "", Position = UDim2.new(0.053, 0, z[2], 0), Size = UDim2.new(0.07, 0, 0.08, 0),
-			BackgroundColor3 = COR.fundo, BackgroundTransparency = M.zoomMapa > 1 and 0.2 or 1, TextColor3 = COR.texto, Font = Enum.Font.GothamBlack, TextScaled = true, ZIndex = 3 }, quadro)
+		local b = UI.novo("TextButton", { Name = z[3] > 0 and "Zoom_mais" or "Zoom_menos", Text = (vale or M.zoomMapa > 1) and z[1] or "", Position = UDim2.new(0.053, 0, z[2], 0), Size = UDim2.new(0.07, 0, 0.08, 0),
+			BackgroundColor3 = COR.fundo, BackgroundTransparency = (vale or M.zoomMapa > 1) and 0.2 or 1, TextColor3 = COR.texto, Font = Enum.Font.GothamBlack, TextScaled = true, ZIndex = 3 }, quadro)
 		UI.canto(b, 6)
 		b.MouseButton1Click:Connect(function()
 			M.zoomMapa = math.clamp(M.zoomMapa + z[3] * 0.6, 1, 2.2)
-			M.abrir("mapa", {}, true)
+			M.abrir("mapa", { aba = aba }, true)
 		end)
 	end
-	return "Mapa do Reino de Aurélia"
+	return vale and "Mapa do Vale do Crânio" or "Mapa do Reino de Aurélia"
 end
 
 function P.esquadroes(c)
@@ -974,7 +1040,10 @@ local IDS = require(game:GetService("ReplicatedStorage"):WaitForChild("RobuxIds"
 local Marketplace = game:GetService("MarketplaceService")
 function M.comprarRobux(k)
 	local id = IDS[k]
-	if not id or id == 0 then return end
+	if not id or id == 0 then
+		M.toast("💎 Disponível em breve!", COR.suave)
+		return
+	end
 	if C.ROBUX.passes[k] then
 		pcall(function() Marketplace:PromptGamePassPurchase(plr, id) end)
 	else
@@ -987,8 +1056,9 @@ function P.robux(c)
 	local n = 0
 	for i, k in ipairs(C.ROBUX.ordem) do
 		local def = C.ROBUX.passes[k] or C.ROBUX.produtos[k]
-		local id = IDS[k]
-		if def and id and id ~= 0 then
+		local id = IDS[k] or 0
+		if def then
+			local breve = id == 0
 			n = n + 1
 			local passe = C.ROBUX.passes[k] ~= nil
 			local tem = passe and E.passes and E.passes[k]
@@ -1001,7 +1071,8 @@ function P.robux(c)
 			if k == "pocaoxp" and (E.boostXp or 0) > 0 then titulo = titulo .. "  — ativa: " .. math.ceil(E.boostXp / 60) .. " min" end
 			UI.texto(f, titulo, UDim2.new(0, 48, 0.06, 0), UDim2.new(0.62, -48, 0.48, 0), passe and COR.ouro or Color3.fromRGB(200, 170, 255), Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
 			UI.texto(f, def.desc, UDim2.new(0, 48, 0.55, 0), UDim2.new(0.62, -48, 0.4, 0), COR.suave, Enum.Font.Gotham, Enum.TextXAlignment.Left)
-			local b = UI.botao(f, tem and "✅ Você tem" or ("R$ " .. def.preco), UDim2.new(0.68, 0, 0.16, 0), UDim2.new(0.3, 0, 0.68, 0), tem and COR.linha or Color3.fromRGB(40, 150, 80), function()
+			local b = UI.botao(f, tem and "✅ Você tem" or (breve and ("R$ " .. def.preco .. " · em breve") or ("R$ " .. def.preco)), UDim2.new(0.68, 0, 0.16, 0), UDim2.new(0.3, 0, 0.68, 0),
+				(tem or breve) and COR.linha or Color3.fromRGB(40, 150, 80), function()
 				if not tem then M.comprarRobux(k) end
 			end)
 			b.Name = "Robux_" .. k
@@ -1011,6 +1082,54 @@ function P.robux(c)
 		UI.texto(l, "A loja de Robux abre em breve.", UDim2.new(), UDim2.new(1, -8, 0, 40), COR.suave, Enum.Font.GothamBold)
 	end
 	return "💎 Loja de Robux — apoie o jogo"
+end
+
+-- the Temple of the Grimoire, for a knight who already has one: start over with another grimoire
+function P.templo(c, d)
+	local E = M.E
+	local atr = C.atributo(E.atributo or "")
+	if not atr then return "Templo do Grimório" end
+	local folha = C.FOLHAS[E.folhas or 1]
+	local T = C.TROCA_GRIMORIO
+	UI.imagem(c, A.grimorio, UDim2.new(0, 0, 0.02, 0), UDim2.new(0.2, 0, 0.4, 0)).Name = "Livro"
+	UI.texto(c, "Seu grimório: " .. folha.nome .. " — " .. atr.nome, UDim2.new(0.23, 0, 0.02, 0), UDim2.new(0.77, 0, 0.12, 0), atr.cor, Enum.Font.FredokaOne, Enum.TextXAlignment.Left).Name = "Atual"
+	UI.texto(c, "Troque por um grimório novo, de outro atributo.", UDim2.new(0.23, 0, 0.16, 0), UDim2.new(0.77, 0, 0.11, 0), COR.texto, Enum.Font.FredokaOne, Enum.TextXAlignment.Left).Name = "Explica"
+	UI.texto(c, "Nível, pontos, itens e missões continuam.", UDim2.new(0.23, 0, 0.28, 0), UDim2.new(0.77, 0, 0.1, 0), COR.suave, Enum.Font.FredokaOne, Enum.TextXAlignment.Left)
+	if d.confirmar then
+		local aviso = UI.texto(c, "Tem certeza? O grimório de " .. atr.nome .. " será trocado por um novo." .. (d.confirmar == "moedas" and ("  (" .. T.moedas .. " moedas)") or "  (1 troca)"),
+			UDim2.new(0, 0, 0.47, 0), UDim2.new(1, 0, 0.14, 0), COR.ouro, Enum.Font.FredokaOne)
+		aviso.Name = "Confirmar"
+		UI.botao(c, "✅ Sim, trocar", UDim2.new(0.12, 0, 0.66, 0), UDim2.new(0.36, 0, 0.2, 0), Color3.fromRGB(40, 150, 80), function()
+			M.fechar()
+			if ctx.trocarGrimorio then ctx.trocarGrimorio(d.confirmar) end
+		end).Name = "Sim"
+		UI.botao(c, "Voltar", UDim2.new(0.52, 0, 0.66, 0), UDim2.new(0.36, 0, 0.2, 0), COR.linha, function() M.abrir("templo", {}, true) end).Name = "Voltar"
+		return "📖 Templo do Grimório"
+	end
+	local pode = E.moedas >= T.moedas
+	local bm = UI.botao(c, "💰 Trocar por " .. T.moedas .. " moedas", UDim2.new(0, 0, 0.46, 0), UDim2.new(0.48, 0, 0.2, 0), pode and Color3.fromRGB(230, 160, 30) or COR.linha, function()
+		if (M.E.moedas or 0) < T.moedas then
+			M.toast("Faltam " .. (T.moedas - M.E.moedas) .. " moedas para a troca", COR.vermelho)
+		else
+			M.abrir("templo", { confirmar = "moedas" }, true)
+		end
+	end)
+	bm.Name = "TrocarMoedas"
+	local P0 = C.ROBUX.produtos[T.produto]
+	local breve = (IDS[T.produto] or 0) == 0
+	local br = UI.botao(c, "💎 Trocar por R$ " .. P0.preco .. (breve and " · em breve" or ""), UDim2.new(0.52, 0, 0.46, 0), UDim2.new(0.48, 0, 0.2, 0), breve and COR.linha or Color3.fromRGB(40, 150, 80), function()
+		M.comprarRobux(T.produto)
+	end)
+	br.Name = "TrocarRobux"
+	if (E.trocas or 0) > 0 then
+		local bt = UI.botao(c, "🎟 Usar troca comprada (" .. E.trocas .. ")", UDim2.new(0, 0, 0.7, 0), UDim2.new(0.48, 0, 0.2, 0), Color3.fromRGB(150, 90, 255), function()
+			M.abrir("templo", { confirmar = "troca" }, true)
+		end)
+		bt.Name = "UsarTroca"
+		bt:SetAttribute("Destaque", true)
+	end
+	UI.botao(c, "📖 Ver minhas magias", UDim2.new(0.52, 0, 0.7, 0), UDim2.new(0.48, 0, 0.2, 0), Color3.fromRGB(110, 80, 200), function() M.abrir("grimorio") end).Name = "VerMagias"
+	return "📖 Templo do Grimório"
 end
 
 function P.config(c)
@@ -1034,7 +1153,10 @@ function M.iniciar(c)
 		while gui and gui.Parent do
 			task.wait(4)
 			for _, b in ipairs(gui:GetDescendants()) do
-				if b:GetAttribute("Destaque") and b.Visible then UI.brilhar(b) end
+				if b:GetAttribute("Destaque") and b.Visible then
+					UI.brilhar(b)
+					UI.inclinar(b)
+				end
 			end
 		end
 	end)

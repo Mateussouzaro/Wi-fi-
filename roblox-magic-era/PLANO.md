@@ -53,3 +53,17 @@
   de 44 studs (pedras, arbustos, uma árvore, montes de lama/areia, grama); o terreno é nivelado e calçado
   (Mundo.terreno, opts.praca). Conferido em 3D: production/qa/evidence/magic-era-praca-3d.png.
 - Lobos num campo aberto a sudoeste da praça; arena do Golem num canto aberto a noroeste.
+
+
+## Mapa 2 — Vale do Crânio (v0.8.0)
+- Fica colado a leste de Aurélia (x 372..1016): o terreno (tools/gen_vale.py -> src/ValeDados.lua) continua a borda leste do
+  reino; entra-se pelo Portão do Vale (374, 205), no fim da trilha de terra que sai da planície leste.
+- O Crânio Ancestral é um modelo original esculpido por código (tools/gen_cranio.py: campos de distância -> marching cubes ->
+  xatlas -> textura de osso assada com oclusão, rachaduras e sujeira), 3 malhas (Corpo, ChifreE, ChifreD), enviado como Model
+  (id em data/modelos_extra.json e C.VALE.cranioModelo) com as 3 texturas como Image (AssetIds cranio_*).
+- Vila Espiga (obelisco "vale"), lago, campos de trigo/terra/plantação, floresta no morro; inimigos nível 12-18 e Cap. 4.
+- Saves antigos que já estavam nas caçadas vão para o Cap. 4 uma vez (Dados: campo historia).
+- Zonas de Javali/Bandido/Cavaleiro movidas para áreas livres medidas nas malhas reais (antes caíam dentro de pedras/árvores).
+- Troca de grimório no Templo: 1500 moedas ou produto Robux "trocagrimorio" (fica guardado em d.trocas até usar).
+- Produtos Robux novos (itens lendários exclusivos e a troca) ficam "em breve" até a chave da API ter permissão de
+  developer-products/game-passes; então: python3 tools/criar_robux.py, build e publicar.

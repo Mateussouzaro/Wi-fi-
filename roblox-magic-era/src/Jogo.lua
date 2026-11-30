@@ -96,6 +96,7 @@ function M.enviar(S)
 			xp = m.xp, moedas = m.moedas, cacada = d.missao.cacada or false },
 		obeliscos = d.obeliscos, inv = inv, equip = d.equip, contagem = d.stats, semSalvar = S.semSalvar or false,
 		passes = S.passes or {}, nivelVoo = M.nivelVoo(S), invMax = M.invMax(S), boostXp = math.max(0, (d.boostXp or 0) - os.time()),
+		trocas = d.trocas or 0,
 	})
 	S.plr:SetAttribute("Nivel", d.nivel)
 	S.plr:SetAttribute("Atributo", d.atributo)
@@ -453,8 +454,7 @@ function M.sorteio(S, tipo)
 end
 
 -- ------------------------------------------------------------------ the grimoire ceremony
-function M.rolarGrimorio(S)
-	if S.d.atributo then return { folhas = S.d.folhas, atributo = S.d.atributo, novo = false } end
+local function sortearGrimorio(evitar)
 	local soma = 0
 	for _, f in ipairs(C.FOLHAS) do soma = soma + f.chance end
 	local r = rng:NextNumber() * soma
@@ -471,6 +471,10 @@ function M.rolarGrimorio(S)
 		r = r - C.ATRIBUTO_PESO[a.raridade]
 		if r <= 0 then atributo = a.id break end
 	end
+	return folhas, atributo
+end
+
+local function aplicarGrimorio(S, folhas, atributo)
 	S.d.folhas, S.d.atributo = folhas, atributo
 	M.recalcular(S)
 	S.mana = S.manaMax
@@ -478,7 +482,44 @@ function M.rolarGrimorio(S)
 	if not okv then warn("visual: " .. tostring(errv)) end
 	M.enviar(S)
 	task.spawn(function() if not S.semSalvar then Dados.salvar(S.plr, S.d, false) end end)
+end
+
+function M.rolarGrimorio(S)
+	if S.d.atributo then return { folhas = S.d.folhas, atributo = S.d.atributo, novo = false } end
+	local folhas, atributo = sortearGrimorio()
+	aplicarGrimorio(S, folhas, atributo)
 	return { folhas = folhas, atributo = atributo, novo = true }
+end
+
+-- start over at the temple with another grimoire: paid with coins or with a Robux "troca";
+-- the new attribute is always a different one (level, points, items and missions are kept)
+function M.trocarGrimorio(S, modo)
+	if not S.d.atributo then return { erro = "Você ainda não tem grimório." } end
+	local T = C.TROCA_GRIMORIO
+	if agora() - (S.ultimoDano or -99) < 6 then return { erro = "Não dá para trocar de grimório em combate." } end
+	if modo == "moedas" then
+		if S.d.moedas < T.moedas then return { erro = "Faltam " .. (T.moedas - S.d.moedas) .. " moedas para a troca." } end
+		S.d.moedas = S.d.moedas - T.moedas
+	elseif modo == "troca" then
+		if (S.d.trocas or 0) < 1 then return { erro = "Você não tem trocas compradas." } end
+		S.d.trocas = S.d.trocas - 1
+	else
+		return { erro = "?" }
+	end
+	local antigo = S.d.atributo
+	local folhas, atributo = sortearGrimorio()
+	for _ = 1, 40 do
+		if atributo ~= antigo then break end
+		folhas, atributo = sortearGrimorio()
+	end
+	if atributo == antigo then
+		for _, a in ipairs(C.ATRIBUTOS) do if a.id ~= antigo then atributo = a.id break end end
+	end
+	if S.postura ~= "antimagia" then S.postura = "atributo" end
+	S.cds = {}
+	aplicarGrimorio(S, folhas, atributo)
+	M.aviso(S.plr, "📖 Novo grimório: " .. C.atributo(atributo).nome .. "!", C.atributo(atributo).cor)
+	return { folhas = folhas, atributo = atributo, novo = true, troca = true }
 end
 
 -- ------------------------------------------------------------------ actions from the client
@@ -573,6 +614,9 @@ function ACOES.teleportar(S, id)
 	if not ch then return end
 	M.efeito("teleObelisco", { p = hrp.Position })
 	local y = W.chao(ob.pos[1] + 6, ob.pos[2] + 6)
+	-- the other map may not be streamed to this phone yet: ask for it before arriving
+	pcall(function() S.plr:RequestStreamAroundAsync(V(ob.pos[1] + 6, y + 4, ob.pos[2] + 6), 4) end)
+	if not ch.Parent then return end
 	ch:PivotTo(CF(ob.pos[1] + 6, y + 4, ob.pos[2] + 6))
 	M.efeito("teleObelisco", { p = V(ob.pos[1] + 6, y + 2, ob.pos[2] + 6) })
 end
@@ -893,7 +937,7 @@ local function templo()
 	end
 	g.Parent = pedestal
 	local pr = Instance.new("ProximityPrompt")
-	pr.ActionText = "Receber grimório"
+	pr.ActionText = "Grimório"
 	pr.ObjectText = "Templo do Grimório"
 	pr.HoldDuration = 0.4
 	pr.MaxActivationDistance = 16
@@ -903,7 +947,7 @@ local function templo()
 		local S = M.S[plr]
 		if not S then return end
 		if S.d.atributo then
-			R.Abrir:FireClient(plr, "grimorio", {})
+			R.Abrir:FireClient(plr, "templo", {})
 		else
 			R.Abrir:FireClient(plr, "cerimonia", {})
 		end
@@ -984,9 +1028,10 @@ function M.iniciar(w)
 	if not okL then warn("MagicEra: loja: " .. tostring(errL)) end
 	-- players first: whatever fails below, nobody is left on the loading screen
 	R.Acao.OnServerEvent:Connect(aoAcao)
-	R.Grimorio.OnServerInvoke = function(plr)
+	R.Grimorio.OnServerInvoke = function(plr, modo)
 		local S = M.S[plr]
 		if not S then return nil end
+		if modo == "moedas" or modo == "troca" then return M.trocarGrimorio(S, modo) end
 		return M.rolarGrimorio(S)
 	end
 	Players.PlayerAdded:Connect(M.entrar)
