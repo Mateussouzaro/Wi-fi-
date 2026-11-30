@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.6.1"
+C.VERSAO = "0.7.0"
 C.ATUALIZACOES = {
+	{ "0.7.0", "Visual novo da interface: botões inclinados coloridos com contorno, pontilhado e brilho que passa, botões redondos de combate, barras inclinadas, menu em blocos com ícones grandes, painéis com fita dourada." },
 	{ "0.6.1", "Loja de Robux (💎): VIP Cavaleiro, Moedas em Dobro, Mochila Grande, Asas Mágicas, moedas e Poção de Experiência." },
 	{ "0.6.0", "Etapa 2 — Combate: ataque pesado (💥) que arremessa, atordoa e quebra a guarda; travar alvo (🎯); inimigos piscam e recuam a cada golpe e caem ao ser derrotados; Cavaleiros Corrompidos levantam a guarda; botões organizados para não cobrir o pulo em nenhum celular." },
 	{ "0.5.0", "Etapa 1 — Gráficos: sombras reais, áreas escuras corrigidas, nascer e pôr do sol, noite azulada, tempestades com raios, vento nas árvores e na grama, pólen de dia e vaga-lumes à noite, qualidade Baixo/Médio/Alto controlando sombras, vento e partículas." },

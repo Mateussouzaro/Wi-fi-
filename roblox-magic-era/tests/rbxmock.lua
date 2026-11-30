@@ -135,6 +135,17 @@ C3.__index = C3
 local function c3(r, g, b) return setmetatable({ R = r, G = g, B = b }, C3) end
 function C3.Lerp(a, b, t) return c3(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t) end
 C3.__eq = function(a, b) return a.R == b.R and a.G == b.G and a.B == b.B end
+function C3.ToHSV(c)
+	local r, g, b = c.R, c.G, c.B
+	local mx, mn = math.max(r, g, b), math.min(r, g, b)
+	local d = mx - mn
+	local h = 0
+	if d > 0 then
+		if mx == r then h = ((g - b) / d) % 6 elseif mx == g then h = (b - r) / d + 2 else h = (r - g) / d + 4 end
+		h = h / 6
+	end
+	return h, mx > 0 and d / mx or 0, mx
+end
 Color3 = {
 	new = c3,
 	fromRGB = function(r, g, b) return c3(r / 255, g / 255, b / 255) end,
@@ -155,6 +166,7 @@ UDim2.fromOffset = function(x, y) return UDim2.new(0, x, 0, y) end
 UDim2.fromScale = function(x, y) return UDim2.new(x, 0, y, 0) end
 UDim = stub("UDim")
 RaycastParams = { new = function() return {} end }
+Rect = { new = function(...) return { __type = "Rect", args = { ... } } end }
 Enum = setmetatable({
 	RenderPriority = { First = { Value = 0 }, Input = { Value = 100 }, Camera = { Value = 200 }, Character = { Value = 300 }, Last = { Value = 2000 } },
 }, { __index = function(_, k)
@@ -169,7 +181,7 @@ local function lista(t) local r = {} for w in string.gmatch(t, "%S+") do r[w] = 
 -- the real lists for the enums whose names are easy to get wrong
 ENUM_VALIDO = {
 	Material = lista("Plastic SmoothPlastic Neon Wood WoodPlanks Marble Slate Concrete Granite Brick Pebble Cobblestone Rock Sandstone Basalt CrackedLava Limestone Pavement CorrodedMetal DiamondPlate Foil Metal Grass LeafyGrass Sand Fabric Snow Mud Ground Asphalt Salt Ice Glacier Glass ForceField Air Water"),
-	Font = lista("Legacy Arial ArialBold SourceSans SourceSansBold SourceSansSemibold SourceSansLight SourceSansItalic Bodoni Garamond Cartoon Code Highway SciFi Arcade Fantasy Antique Gotham GothamMedium GothamBold GothamBlack AmaticSC Bangers Creepster DenkOne Fondamento FredokaOne GrenzeGotisch IndieFlower JosefinSans Jura Kalam LuckiestGuy Merriweather Michroma Nunito Oswald PatrickHand PermanentMarker Roboto RobotoCondensed RobotoMono Sarpanch SpecialElite TitilliumWeb Ubuntu BuilderSans BuilderSansMedium BuilderSansBold BuilderSansExtraBold"),
+	Font = lista("Legacy Arial ArialBold SourceSans SourceSansBold SourceSansSemibold SourceSansLight SourceSansItalic Bodoni Garamond Cartoon Code Highway SciFi Arcade Fantasy Antique Gotham GothamMedium GothamBold GothamBlack AmaticSC Bangers Creepster DenkOne Fondamento FredokaOne GrenzeGotisch IndieFlower JosefinSans Jura Kalam LuckiestGuy Merriweather Michroma Nunito Oswald PatrickHand PermanentMarker Roboto RobotoCondensed RobotoMono Sarpanch SpecialElite TitilliumWeb Ubuntu BuilderSans BuilderSansMedium BuilderSansBold BuilderSansExtraBold FredokaOne"),
 	PartType = lista("Ball Block Cylinder Wedge CornerWedge"),
 }
 
@@ -311,7 +323,11 @@ meta.__newindex = function(o, k, v)
 	if k == "CFrame" and (type(v) ~= "table" or not v.__cf) then error("CFrame must be a CFrame, got " .. tostring(v), 2) end
 	if k == "Size" and BASEPART[raw.ClassName] and (type(v) ~= "table" or not v.__v3) then error(k .. " must be a Vector3", 2) end
 	if ((k == "Color" and BASEPART[raw.ClassName]) or k == "BackgroundColor3" or k == "TextColor3") and (type(v) ~= "table" or v.R == nil) then error(k .. " must be a Color3", 2) end
+	local antes = raw[k]
 	raw[k] = v
+	-- like Roblox: GetPropertyChangedSignal fires when the value changes
+	local sg = raw["_pc_" .. k]
+	if sg and antes ~= v then FIRE(sg) end
 end
 meta.__tostring = function(o) return o.Name end
 local function new(class)

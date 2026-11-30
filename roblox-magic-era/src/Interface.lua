@@ -39,7 +39,11 @@ function UI.novo(cls, props, pai)
 	return o
 end
 function UI.canto(o, r) UI.novo("UICorner", { CornerRadius = UDim.new(0, r or 8) }, o) return o end
-function UI.borda(o, cor, esp) UI.novo("UIStroke", { Color = cor or COR.ouro, Thickness = esp or 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o) return o end
+function UI.borda(o, cor, esp)
+	if o:GetAttribute("Estilo") then return o end -- the picture already has its black outline
+	UI.novo("UIStroke", { Color = cor or COR.ouro, Thickness = esp or 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
+	return o
+end
 function UI.caixa(pai, pos, tam, cor, transp)
 	local f = UI.novo("Frame", { Position = pos, Size = tam, BackgroundColor3 = cor or COR.painel, BackgroundTransparency = transp or 0.1, BorderSizePixel = 0 }, pai)
 	return f
@@ -53,26 +57,111 @@ function UI.texto(pai, txt, pos, tam, cor, fonte, alinhar)
 	UI.novo("UITextSizeConstraint", { MaxTextSize = 30 }, l)
 	return l
 end
-function UI.botao(pai, txt, pos, tam, cor, fn, fonte)
+-- ------------------------------------------------------------------ the button style
+-- Slanted game buttons: a white picture with a black outline, shading, halftone dots and a light stripe,
+-- tinted with the button's colour; bold text with a black outline; pressing shrinks and tilts it and a
+-- gleam sweeps across. The button keeps its Text and BackgroundColor3 (a label and the picture follow them).
+local function vivo(c)
+	local h, s, v = c:ToHSV()
+	return Color3.fromHSV(h, math.clamp(s * 1.1 + 0.12, 0, 1), math.clamp(math.max(v, 0.6) * 1.08, 0, 1))
+end
+UI.vivo = vivo
+local FORMAS = {
+	botao = { img = "ui_botao", h = 176, fatia = { 74, 0, 438, 176 } },
+	tile = { img = "ui_tile", h = 260 },
+	redondo = { img = "ui_redondo", h = 256 },
+}
+function UI.brilhar(b)
+	local g = b:FindFirstChild("Brilho")
+	local gr = g and g:FindFirstChildOfClass("UIGradient")
+	if not gr then return end
+	gr.Offset = Vector2.new(-1, 0)
+	TweenService:Create(gr, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { Offset = Vector2.new(1, 0) }):Play()
+end
+function UI.estilizar(b, forma, semTexto)
+	local F = FORMAS[forma or "botao"]
+	b:SetAttribute("Estilo", forma or "botao")
+	b.AutoButtonColor = false
+	local base = UI.novo("ImageLabel", { Name = "Fundo", BackgroundTransparency = 1, Image = A[F.img] or "", ImageColor3 = vivo(b.BackgroundColor3), Size = UDim2.new(1, 0, 1, 0), ZIndex = 0 }, b)
+	if F.fatia then
+		base.ScaleType = Enum.ScaleType.Slice
+		base.SliceCenter = Rect.new(F.fatia[1], F.fatia[2], F.fatia[3], F.fatia[4])
+		local function ajustar()
+			local h = b.AbsoluteSize.Y
+			if h and h > 0 then base.SliceScale = math.clamp(h / F.h, 0.05, 1) end
+		end
+		ajustar()
+		b:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustar)
+	else
+		base.ScaleType = Enum.ScaleType.Stretch
+	end
+	local brilho = UI.novo("ImageLabel", { Name = "Brilho", BackgroundTransparency = 1, Image = A[F.img .. "_mascara"] or "", Size = UDim2.new(1, 0, 1, 0), ZIndex = 0, ScaleType = base.ScaleType }, b)
+	if F.fatia then brilho.SliceCenter = base.SliceCenter end
+	UI.novo("UIGradient", { Rotation = 20, Offset = Vector2.new(-1, 0), Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.42, 1), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(0.58, 1), NumberSequenceKeypoint.new(1, 1) }) }, brilho)
+	-- the colour and the dimming follow the button's own properties
+	b:GetPropertyChangedSignal("BackgroundColor3"):Connect(function() base.ImageColor3 = vivo(b.BackgroundColor3) end)
+	local function transp()
+		local v = b.BackgroundTransparency or 0
+		if v ~= 1 then
+			base.ImageTransparency = v >= 0.5 and 0.45 or 0
+			b.BackgroundTransparency = 1
+		end
+	end
+	transp()
+	b:GetPropertyChangedSignal("BackgroundTransparency"):Connect(transp)
+	if not semTexto then
+		b.TextTransparency = 1
+		local t = UI.novo("TextLabel", { Name = "Texto", BackgroundTransparency = 1, Position = UDim2.new(0.08, 0, 0.1, 0), Size = UDim2.new(0.84, 0, 0.78, 0),
+			Text = b.Text, TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.FredokaOne, TextScaled = true, TextWrapped = true }, b)
+		UI.novo("UIStroke", { Color = Color3.fromRGB(10, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, t)
+		UI.novo("UITextSizeConstraint", { MaxTextSize = 26 }, t)
+		b:GetPropertyChangedSignal("Text"):Connect(function() t.Text = b.Text end)
+	end
+	-- press: shrink and lean, then the gleam; release: back
+	local esc = UI.novo("UIScale", { Name = "Escala", Scale = 1 }, b)
+	local function voltar() TweenService:Create(esc, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play() TweenService:Create(b, TweenInfo.new(0.18), { Rotation = 0 }):Play() end
+	b.MouseButton1Down:Connect(function()
+		TweenService:Create(esc, TweenInfo.new(0.08), { Scale = 0.9 }):Play()
+		TweenService:Create(b, TweenInfo.new(0.08), { Rotation = -3 }):Play()
+		UI.brilhar(b)
+	end)
+	b.MouseButton1Up:Connect(voltar)
+	b.MouseLeave:Connect(voltar)
+	b.MouseEnter:Connect(function() TweenService:Create(esc, TweenInfo.new(0.12), { Scale = 1.05 }):Play() end)
+	return b
+end
+function UI.botao(pai, txt, pos, tam, cor, fn, fonte, forma)
 	local b = UI.novo("TextButton", {
 		Position = pos, Size = tam, BackgroundColor3 = cor or COR.linha, BorderSizePixel = 0, Text = txt,
 		TextColor3 = COR.texto, Font = fonte or Enum.Font.GothamBold, TextScaled = true, AutoButtonColor = true,
 	}, pai)
-	UI.canto(b, 8)
-	UI.novo("UITextSizeConstraint", { MaxTextSize = 24 }, b)
-	UI.novo("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2) }, b)
+	UI.estilizar(b, forma or "botao")
 	if fn then b.MouseButton1Click:Connect(function()
 		if ctx and ctx.efeitos then ctx.clique() end
 		fn()
 	end) end
 	return b
 end
+-- slanted bars (life, mana, XP): a dark slanted frame and a tinted slanted fill (9-slice, any width)
 function UI.barra(pai, pos, tam, cor, rotulo)
-	local fundo = UI.caixa(pai, pos, tam, Color3.fromRGB(15, 10, 20), 0.2)
-	UI.canto(fundo, 5)
-	local enche = UI.caixa(fundo, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), cor, 0)
-	UI.canto(enche, 5)
-	local t = UI.texto(fundo, rotulo or "", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), COR.texto, Enum.Font.GothamBold)
+	local fundo = UI.caixa(pai, pos, tam, Color3.fromRGB(15, 10, 20), 1)
+	local function fatia(img)
+		img.ScaleType = Enum.ScaleType.Slice
+		img.SliceCenter = Rect.new(40, 0, 472, 64)
+		local function ajustar()
+			local h = fundo.AbsoluteSize.Y
+			if h and h > 0 then img.SliceScale = math.clamp(h / 64, 0.05, 1) end
+		end
+		ajustar()
+		fundo:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustar)
+	end
+	local moldura = UI.novo("ImageLabel", { Name = "Moldura", BackgroundTransparency = 1, Image = A.ui_barra_fundo or "", Size = UDim2.new(1, 0, 1, 0) }, fundo)
+	fatia(moldura)
+	local enche = UI.novo("ImageLabel", { Name = "Cheia", BackgroundTransparency = 1, Image = A.ui_barra_cheia or "", ImageColor3 = cor, Size = UDim2.new(1, 0, 1, 0) }, fundo)
+	fatia(enche)
+	local t = UI.texto(fundo, rotulo or "", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), COR.texto, Enum.Font.FredokaOne)
+	UI.novo("UIStroke", { Color = Color3.fromRGB(10, 8, 14), Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, t)
 	t.ZIndex = 3
 	return enche, t
 end
@@ -105,7 +194,8 @@ function M.toast(txt, cor)
 	local l = UI.texto(W.toasts, txt, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 26), cor or COR.texto, Enum.Font.GothamBold)
 	l.BackgroundColor3 = Color3.fromRGB(10, 8, 14)
 	l.BackgroundTransparency = 0.35
-	l.TextStrokeTransparency = 0.4
+	l.Font = Enum.Font.FredokaOne
+	UI.novo("UIStroke", { Color = Color3.fromRGB(10, 8, 14), Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, l)
 	M.ordemToast = (M.ordemToast or 0) + 1
 	l.LayoutOrder = M.ordemToast
 	UI.canto(l, 6)
@@ -254,10 +344,9 @@ local function botaoAcao(nome, txt, cx, cy, tam, cor)
 		Name = nome, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -cx, 1, -cy), Size = UDim2.new(0, tam, 0, tam),
 		BackgroundColor3 = cor, BackgroundTransparency = 0.15, Text = "", AutoButtonColor = true, BorderSizePixel = 0,
 	}, W.acoes)
-	UI.canto(b, tam)
-	UI.borda(b, Color3.fromRGB(255, 255, 255), 2)
-	local t = UI.texto(b, txt, UDim2.new(0.1, 0, 0.2, 0), UDim2.new(0.8, 0, 0.6, 0), COR.texto, Enum.Font.GothamBlack)
-	t.TextStrokeTransparency = 0.4
+	UI.estilizar(b, "redondo", true)
+	local t = UI.texto(b, txt, UDim2.new(0.12, 0, 0.18, 0), UDim2.new(0.76, 0, 0.64, 0), COR.texto, Enum.Font.FredokaOne)
+	UI.novo("UIStroke", { Color = Color3.fromRGB(10, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, t)
 	t.Name = "Rotulo"
 	return b, t
 end
@@ -273,8 +362,11 @@ function M.criarHUD()
 	-- status (top left)
 	local st = UI.caixa(hud, UDim2.new(0, 8, 0, 6), UDim2.new(0, 270, 0, 88), COR.fundo, 0.25)
 	st.Name = "Status"
-	UI.canto(st, 10)
-	UI.borda(st, COR.ouro, 1)
+	UI.canto(st, 12)
+	UI.borda(st, Color3.fromRGB(10, 8, 14), 3)
+	UI.novo("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(70, 56, 100), Color3.fromRGB(26, 20, 40)) }, st)
+	st.BackgroundColor3 = Color3.new(1, 1, 1)
+	st.BackgroundTransparency = 0.08
 	-- the portrait of the visual pack in its golden ring
 	local ret = UI.imagem(st, A.retrato, UDim2.new(0, 3, 0, 9), UDim2.new(0, 68, 0, 68), Enum.ScaleType.Crop)
 	ret.Name = "Retrato"
@@ -293,11 +385,11 @@ function M.criarHUD()
 	W.rank = UI.texto(st, "Novato", UDim2.new(1, -104, 0, 69), UDim2.new(0, 98, 0, 16), COR.suave, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
 	W.escudo = UI.texto(st, "", UDim2.new(0, 78, 1, 2), UDim2.new(1, -16, 0, 14), Color3.fromRGB(160, 220, 255), Enum.Font.GothamBold, Enum.TextXAlignment.Left)
 	-- mission tracker (top centre)
-	W.missao = UI.botao(hud, "📜 Missão", UDim2.new(0.5, -125, 0, 6), UDim2.new(0, 260, 0, 34), COR.fundo, function() M.abrir("missoes") end, Enum.Font.GothamBold)
+	W.missao = UI.botao(hud, "📜 Missão", UDim2.new(0.5, -125, 0, 6), UDim2.new(0, 260, 0, 34), Color3.fromRGB(200, 120, 40), function() M.abrir("missoes") end, Enum.Font.GothamBold)
 	W.missao.BackgroundTransparency = 0.3
 	W.missao.Name = "Missao"
 	-- the guide line (where the golden arrow leads); tap to hide / show the arrow
-	W.guia = UI.botao(hud, "", UDim2.new(0.5, -125, 0, 43), UDim2.new(0, 260, 0, 24), COR.fundo, function()
+	W.guia = UI.botao(hud, "", UDim2.new(0.5, -125, 0, 43), UDim2.new(0, 260, 0, 24), Color3.fromRGB(70, 66, 96), function()
 		if ctx.guia then
 			ctx.guia.ligado = not ctx.guia.ligado
 			M.toast(ctx.guia.ligado and "Seta dourada ligada" or "Seta dourada desligada (toque de novo para ligar)", COR.ouro)
@@ -314,23 +406,24 @@ function M.criarHUD()
 	UI.canto(W.chefe, 8)
 	W.chefeBarra, W.chefeT = UI.barra(W.chefe, UDim2.new(0, 6, 0, 6), UDim2.new(1, -12, 1, -12), Color3.fromRGB(180, 40, 60), "Golem Ancestral")
 	-- menu button (top right)
-	local mb = UI.botao(hud, "🏰 Menu", UDim2.new(1, -100, 0, 6), UDim2.new(0, 92, 0, 34), COR.fundo, function() M.abrir("menu") end, Enum.Font.GothamBlack)
+	local mb = UI.botao(hud, "🏰 Menu", UDim2.new(1, -100, 0, 6), UDim2.new(0, 92, 0, 34), Color3.fromRGB(125, 75, 225), function() M.abrir("menu") end, Enum.Font.GothamBlack)
 	mb.Name = "BotaoMenu"
 	mb.BackgroundTransparency = 0.25
 	UI.borda(mb, COR.ouro, 1)
-	local mapa = UI.botao(hud, "🗺 Mapa", UDim2.new(1, -100, 0, 44), UDim2.new(0, 92, 0, 30), COR.fundo, function() M.abrir("mapa") end, Enum.Font.GothamBold)
+	local mapa = UI.botao(hud, "🗺 Mapa", UDim2.new(1, -100, 0, 44), UDim2.new(0, 92, 0, 30), Color3.fromRGB(35, 165, 150), function() M.abrir("mapa") end, Enum.Font.GothamBold)
 	mapa.Name = "BotaoMapa"
 	mapa.BackgroundTransparency = 0.25
 	-- toggles (left, under the status)
 	W.toggles = UI.caixa(hud, UDim2.new(0, 8, 0, 112), UDim2.new(0, 230, 0, 34), COR.fundo, 1)
 	UI.novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, W.toggles)
-	W.correr = UI.botao(W.toggles, "🏃 Correr", UDim2.new(), UDim2.new(0, 72, 0, 32), COR.fundo, function() ctx.correr(not ctx.movimento.correndo) M.atualizarToggles() end)
+	W.correr = UI.botao(W.toggles, "🏃 Correr", UDim2.new(), UDim2.new(0, 72, 0, 32), Color3.fromRGB(45, 135, 200), function() ctx.correr(not ctx.movimento.correndo) M.atualizarToggles() end)
 	W.correr.LayoutOrder = 1
-	W.voar = UI.botao(W.toggles, "🕊 Voar", UDim2.new(), UDim2.new(0, 66, 0, 32), COR.fundo, function() ctx.voar(not ctx.movimento.voando) M.atualizarToggles() end)
+	W.voar = UI.botao(W.toggles, "🕊 Voar", UDim2.new(), UDim2.new(0, 66, 0, 32), Color3.fromRGB(90, 160, 235), function() ctx.voar(not ctx.movimento.voando) M.atualizarToggles() end)
 	W.voar.LayoutOrder = 2
 	W.postura = UI.botao(W.toggles, "⚔ Anti", UDim2.new(), UDim2.new(0, 66, 0, 32), Color3.fromRGB(40, 10, 14), function() ctx.enviar("postura") end)
 	W.postura.LayoutOrder = 3
-	W.loja = UI.botao(W.toggles, "💎 Loja", UDim2.new(), UDim2.new(0, 70, 0, 32), Color3.fromRGB(60, 40, 90), function() M.abrir("robux") end)
+	W.loja = UI.botao(W.toggles, "💎 Loja", UDim2.new(), UDim2.new(0, 70, 0, 32), Color3.fromRGB(255, 185, 40), function() M.abrir("robux") end)
+	W.loja:SetAttribute("Destaque", true)
 	W.loja.Name = "BotaoLoja"
 	W.loja.LayoutOrder = 0
 	-- the action cluster (bottom right, clear of the mobile jump button)
@@ -380,9 +473,15 @@ function M.criarHUD()
 	painel.Name = "Painel"
 	painel.Visible = false
 	painel.ZIndex = 5
-	UI.canto(painel, 12)
-	UI.borda(painel, COR.ouro, 1.5)
-	tituloPainel = UI.texto(painel, "", UDim2.new(0.03, 0, 0.02, 0), UDim2.new(0.8, 0, 0.1, 0), COR.ouro, Enum.Font.Fantasy, Enum.TextXAlignment.Left)
+	UI.canto(painel, 14)
+	UI.borda(painel, Color3.fromRGB(10, 8, 14), 3)
+	UI.novo("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(52, 42, 78), Color3.fromRGB(18, 14, 28)) }, painel)
+	painel.BackgroundColor3 = Color3.new(1, 1, 1)
+	local fita = UI.novo("ImageLabel", { Name = "Fita", BackgroundTransparency = 1, Image = A.ui_botao or "", ImageColor3 = Color3.fromRGB(240, 170, 50),
+		Position = UDim2.new(0.015, 0, 0.015, 0), Size = UDim2.new(0.62, 0, 0.11, 0), ScaleType = Enum.ScaleType.Slice, SliceCenter = Rect.new(74, 0, 438, 176), SliceScale = 0.2 }, painel)
+	local _ = fita
+	tituloPainel = UI.texto(painel, "", UDim2.new(0.05, 0, 0.025, 0), UDim2.new(0.55, 0, 0.09, 0), Color3.new(1, 1, 1), Enum.Font.FredokaOne, Enum.TextXAlignment.Left)
+	UI.novo("UIStroke", { Color = Color3.fromRGB(10, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, tituloPainel)
 	local fechar = UI.botao(painel, "X", UDim2.new(1, -46, 0, 6), UDim2.new(0, 40, 0, 34), COR.vermelho, function() M.fechar() end, Enum.Font.GothamBlack)
 	fechar.Name = "Fechar"
 	conteudo = UI.caixa(painel, UDim2.new(0.03, 0, 0.14, 0), UDim2.new(0.94, 0, 0.83, 0), COR.fundo, 1)
@@ -445,8 +544,8 @@ end
 
 function M.atualizarToggles()
 	if not W.correr then return end
-	W.correr.BackgroundColor3 = ctx.movimento.correndo and Color3.fromRGB(60, 120, 70) or COR.fundo
-	W.voar.BackgroundColor3 = ctx.movimento.voando and Color3.fromRGB(60, 100, 140) or COR.fundo
+	W.correr.BackgroundColor3 = ctx.movimento.correndo and Color3.fromRGB(70, 200, 90) or Color3.fromRGB(45, 135, 200)
+	W.voar.BackgroundColor3 = ctx.movimento.voando and Color3.fromRGB(70, 200, 90) or Color3.fromRGB(90, 160, 235)
 	local E = M.E
 	W.voar.Visible = E ~= nil and E.nivel >= (E.nivelVoo or ((E.atributo == "vento") and C.MOVIMENTO.vooNivelVento or C.MOVIMENTO.vooNivel))
 	W.postura.Visible = E ~= nil and E.antimagia == true
@@ -567,14 +666,20 @@ end
 
 function P.menu(c)
 	local itens = {
-		{ "🎒 Inventário", "inventario" }, { "📖 Grimório", "grimorio" }, { "📊 Status", "status" }, { "📜 Missões", "missoes" },
-		{ "🗺 Mapa", "mapa" }, { "🛡 Esquadrão", "esquadroes" }, { "⚙ Configurações", "config" }, { "💎 Loja", "robux" },
+		{ "🎒", "Inventário", "inventario", Color3.fromRGB(255, 140, 50) }, { "📖", "Grimório", "grimorio", Color3.fromRGB(150, 90, 255) },
+		{ "📊", "Status", "status", Color3.fromRGB(60, 170, 255) }, { "📜", "Missões", "missoes", Color3.fromRGB(70, 200, 110) },
+		{ "🗺", "Mapa", "mapa", Color3.fromRGB(35, 190, 175) }, { "🛡", "Esquadrão", "esquadroes", Color3.fromRGB(235, 60, 70) },
+		{ "⚙", "Configurações", "config", Color3.fromRGB(120, 135, 175) }, { "💎", "Loja", "robux", Color3.fromRGB(255, 190, 40) },
 	}
 	for i, it in ipairs(itens) do
 		local col, lin = (i - 1) % 4, math.floor((i - 1) / 4)
-		local b = UI.botao(c, it[1], UDim2.new(col * 0.25 + 0.01, 0, lin * 0.36 + 0.05, 0), UDim2.new(0.23, 0, 0.3, 0), COR.painel, function() M.abrir(it[2]) end)
-		b.Name = "Abrir_" .. it[2]
-		UI.borda(b, COR.ouro, 1)
+		local b = UI.botao(c, "", UDim2.new(col * 0.25 + 0.015, 0, lin * 0.5 + 0.02, 0), UDim2.new(0.22, 0, 0.44, 0), it[4], function() M.abrir(it[3]) end, nil, "tile")
+		b.Name = "Abrir_" .. it[3]
+		local ic = UI.texto(b, it[1], UDim2.new(0.18, 0, 0.06, 0), UDim2.new(0.64, 0, 0.5, 0), Color3.new(1, 1, 1), Enum.Font.FredokaOne)
+		ic.Name = "Icone"
+		local nome = UI.texto(b, it[2], UDim2.new(0.06, 0, 0.6, 0), UDim2.new(0.84, 0, 0.3, 0), Color3.new(1, 1, 1), Enum.Font.FredokaOne)
+		UI.novo("UIStroke", { Color = Color3.fromRGB(10, 8, 14), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, nome)
+		if it[3] == "robux" then b:SetAttribute("Destaque", true) end
 	end
 	return "Menu"
 end
@@ -925,6 +1030,14 @@ M.P = P
 function M.iniciar(c)
 	ctx = c
 	M.criarHUD()
+	task.spawn(function()
+		while gui and gui.Parent do
+			task.wait(4)
+			for _, b in ipairs(gui:GetDescendants()) do
+				if b:GetAttribute("Destaque") and b.Visible then UI.brilhar(b) end
+			end
+		end
+	end)
 	local cam = workspace.CurrentCamera
 	if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(M.ajustarEscala) end
 end
