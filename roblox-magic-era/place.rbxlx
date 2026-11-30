@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.5.0"
+C.VERSAO = "0.6.0"
 C.ATUALIZACOES = {
+	{ "0.6.0", "Etapa 2 — Combate: ataque pesado (💥) que arremessa, atordoa e quebra a guarda; travar alvo (🎯); inimigos piscam e recuam a cada golpe e caem ao ser derrotados; Cavaleiros Corrompidos levantam a guarda; botões organizados para não cobrir o pulo em nenhum celular." },
 	{ "0.5.0", "Etapa 1 — Gráficos: sombras reais, áreas escuras corrigidas, nascer e pôr do sol, noite azulada, tempestades com raios, vento nas árvores e na grama, pólen de dia e vaga-lumes à noite, qualidade Baixo/Médio/Alto controlando sombras, vento e partículas." },
 	{ "0.4.2", "Praça dos Cavaleiros numa clareira calçada (nada de pedras em volta), botões longe do pulo do Roblox, luz com mais contraste." },
 	{ "0.4.1", "Correção: os painéis (menu, mapa, inventário...) não ficam mais apagados atrás de uma camada escura; símbolos que apareciam como quadradinhos trocados." },
@@ -245,6 +246,11 @@ C.COMBATE = {
 	bloqueioReducao = 0.75, bloqueioPerfeito = 0.3, contraAtordoa = 1.2,
 	aereoDano = 1.25, -- combo hits in the air (falling) do more
 	critChance = 0.08, critMult = 1.6,
+	-- the heavy attack: a slow, wide blow that throws back, stuns and breaks guards
+	pesadoCd = 2.6, pesadoPreparo = 0.35, pesadoAlcance = 12, pesadoMult = 1.8, pesadoEmpurra = 45, pesadoAtordoa = 0.6,
+	-- corrupted knights raise their guard: less damage from everything but the heavy attack
+	guardaReducao = 0.6, guardaDur = 1.4, guardaCd = 6,
+	recuo = 10, -- every hit pushes a normal enemy back a little
 }
 
 -- ------------------------------------------------------------------ ranks and squads
@@ -5823,6 +5829,11 @@ function M.ferirInimigo(E, valor, S, ef, origem)
 	if not E.vivo then return 0 end
 	local crit = rng:NextNumber() < K.critChance
 	if crit then valor = valor * K.critMult end
+	local defendeu = false
+	if (E.guardaAte or 0) > agora() and not (ef and ef.quebra) then
+		valor = valor * (1 - K.guardaReducao)
+		defendeu = true
+	end
 	valor = math.max(1, math.floor(valor + 0.5))
 	if E.escudo and E.escudo > 0 then
 		local a = math.min(E.escudo, valor)
@@ -5832,7 +5843,13 @@ function M.ferirInimigo(E, valor, S, ef, origem)
 	E.hum.Health = math.max(0, E.hum.Health - valor)
 	E.contrib[S.plr] = (E.contrib[S.plr] or 0) + valor
 	E.ultimoAtacante = S
-	ctx.efeito("dano", { p = E.root.Position + V(0, E.raio + 1, 0), v = valor, crit = crit })
+	ctx.efeito("dano", { p = E.root.Position + V(0, E.raio + 1, 0), v = valor, crit = crit, m = E.model, guarda = defendeu })
+	-- a small recoil on every hit (bosses and frozen enemies do not move)
+	if origem and not E.def.chefe and (E.paradoAte or 0) <= agora() and not (ef and (ef.puxa or ef.empurra)) then
+		local d = E.root.Position - origem
+		d = V(d.X, 0, d.Z)
+		if d.Magnitude > 0.1 then pcall(function() E.root.AssemblyLinearVelocity = d.Unit * K.recuo + V(0, 4, 0) end) end
+	end
 	M.aplicarStatus(E, ef, S, valor, origem)
 	if ctx.ferido then ctx.ferido(E, S) end
 	return valor
@@ -6118,6 +6135,41 @@ function M.atacar(S, olhar)
 	end
 	ctx.efeito("combo", { c = ch, n = S.comboN, acertou = acertos > 0, anti = anti and true or false, aereo = aereo })
 	return true, acertos
+end
+
+-- the heavy attack: a short wind-up, then a wide blow in front
+function M.pesado(S, olhar)
+	local ch, hrp = personagem(S)
+	if not ch then return false end
+	local t = agora()
+	if t < (S.pesadoPronto or 0) then return false end
+	S.pesadoPronto = t + K.pesadoCd
+	local frente = hrp.CFrame.LookVector
+	if typeof(olhar) == "Vector3" and olhar.Magnitude > 0.1 and olhar.X == olhar.X then frente = olhar end
+	frente = V(frente.X, 0, frente.Z)
+	frente = frente.Magnitude > 0.01 and frente.Unit or V(0, 0, -1)
+	ctx.efeito("pesado", { c = ch, fase = "carga", p = hrp.Position, d = frente })
+	task.delay(K.pesadoPreparo, function()
+		local ch2, hrp2 = personagem(S)
+		if not ch2 then return end
+		local acertos = 0
+		for _, E in ipairs(vivos()) do
+			local d = E.root.Position - hrp2.Position
+			local flat = V(d.X, 0, d.Z)
+			if flat.Magnitude - E.raio <= K.pesadoAlcance and math.abs(d.Y) < 10 + E.raio and (flat.Magnitude < 0.1 or flat.Unit:Dot(frente) > -0.1) then
+				local ef = { empurra = { forca = K.pesadoEmpurra }, atordoa = { dur = K.pesadoAtordoa }, quebra = true }
+				if (E.guardaAte or 0) > agora() then
+					E.guardaAte = 0
+					ef.atordoa = { dur = 1.4 }
+					ctx.efeito("dano", { p = E.root.Position + V(0, E.raio + 3, 0), texto = "Guarda quebrada!", tipo = "bloqueio" })
+				end
+				M.ferirInimigo(E, M.danoCombo(S, 3, false) * K.pesadoMult, S, ef, hrp2.Position)
+				acertos = acertos + 1
+			end
+		end
+		ctx.efeito("pesado", { c = ch2, fase = "golpe", p = hrp2.Position + frente * 5, d = frente, acertou = acertos > 0 })
+	end)
+	return true
 end
 
 function M.esquivar(S)
@@ -6488,7 +6540,7 @@ end
 function M.morrer(E)
 	if not E.vivo then return end
 	E.vivo = false
-	ctx.efeito("morte", { p = E.root.Position, cor = E.def.olhos, chefe = E.def.chefe or false })
+	ctx.efeito("morte", { p = E.root.Position, cor = E.def.olhos, chefe = E.def.chefe or false, m = E.model })
 	if ctx.morreu then ctx.morreu(E) end
 	for _, d in ipairs(E.model:GetDescendants()) do
 		if d:IsA("BasePart") then d.Anchored = true d.CanCollide = false end
@@ -6705,6 +6757,19 @@ function M.pensar(E, dt)
 		return
 	end
 	if E.atacandoAte and E.atacandoAte > t then return end
+	-- corrupted knights raise their guard when a player comes close
+	if E.def.armadura and t > (E.proxGuarda or 0) then
+		local S0 = alvoDe(E)
+		local h0 = S0 and select(2, Combate.personagem(S0))
+		if h0 and (h0.Position - E.root.Position).Magnitude < 18 then
+			E.proxGuarda = t + C.COMBATE.guardaCd + rng:NextNumber(0, 3)
+			E.guardaAte = t + C.COMBATE.guardaDur
+			E.atacandoAte = E.guardaAte
+			E.hum:MoveTo(E.root.Position)
+			ctx.efeito("guarda", { m = E.model, dur = C.COMBATE.guardaDur })
+			return
+		end
+	end
 	local S = alvoDe(E)
 	if not S then
 		if not E.def.chefe and t > E.proxPasseio then
@@ -7262,6 +7327,7 @@ function ACOES.magia(S, slot, alvo)
 end
 function ACOES.ataque(S, olhar) Combate.atacar(S, olhar) end
 function ACOES.esquiva(S) Combate.esquivar(S) end
+function ACOES.pesado(S, olhar) Combate.pesado(S, olhar) end
 function ACOES.bloqueio(S, on) Combate.bloquear(S, on == true) end
 function ACOES.voo(S, on)
 	if on == true and S.d.nivel >= M.nivelVoo(S) and S.mana > 5 then S.voando = true else S.voando = false end
@@ -7992,9 +8058,26 @@ end
 local paramsMira = RaycastParams.new()
 paramsMira.FilterType = Enum.RaycastFilterType.Exclude
 -- where the player aims: the mouse on PC; on phones the closest enemy in front of the camera
+-- the locked target (🎯): attacks and spells go to it while it lives and stays near
+local travado = nil
+local marcaTrava = nil
+local function soltarTrava()
+	travado = nil
+	if marcaTrava then marcaTrava:Destroy() marcaTrava = nil end
+end
+local function travadoValido()
+	if not travado or not travado.Parent then return nil end
+	local r = travado:FindFirstChild("HumanoidRootPart")
+	local h = travado:FindFirstChildOfClass("Humanoid")
+	local _, hrp = partes()
+	if not r or not h or h.Health <= 0 or not hrp or (r.Position - hrp.Position).Magnitude > 150 then return nil end
+	return r
+end
 function Cliente.mira(alcance)
 	local ch, hrp = partes()
 	if not ch then return nil end
+	local rT = travadoValido()
+	if rT then return rT.Position end
 	local cam = workspace.CurrentCamera
 	if UIS.MouseEnabled and not UIS.TouchEnabled then
 		local mp = UIS:GetMouseLocation()
@@ -8075,6 +8158,65 @@ function Cliente.atacar()
 end
 
 function Cliente.bloquear(on) enviar("bloqueio", on) end
+local pesadoPronto = 0
+function Cliente.pesado()
+	local E = Interface.E
+	if not E or not E.atributo or not partes() then return end
+	if relogio() < pesadoPronto then return end
+	pesadoPronto = relogio() + C.COMBATE.pesadoCd
+	local alvo = Cliente.mira(C.COMBATE.pesadoAlcance + 8)
+	virarPara(alvo)
+	Efeitos.animar(plr.Character, "lunge", 0.9)
+	local _, hrp = partes()
+	enviar("pesado", hrp.CFrame.LookVector)
+end
+function Cliente.travar()
+	if travado then
+		soltarTrava()
+		aviso("Alvo solto", Interface.COR.suave)
+		return
+	end
+	local _, hrp = partes()
+	local pasta = workspace:FindFirstChild("Inimigos")
+	if not hrp or not pasta then return end
+	local cam = workspace.CurrentCamera
+	local olhar = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+	olhar = olhar.Magnitude > 0.01 and olhar.Unit or hrp.CFrame.LookVector
+	local melhor, nota = nil, math.huge
+	for _, m in ipairs(pasta:GetChildren()) do
+		local r = m:FindFirstChild("HumanoidRootPart")
+		local h = m:FindFirstChildOfClass("Humanoid")
+		if r and h and h.Health > 0 then
+			local d = r.Position - hrp.Position
+			local dist = d.Magnitude
+			local dh = Vector3.new(d.X, 0, d.Z)
+			local frente = dh.Magnitude > 0.1 and dh.Unit:Dot(olhar) or 1
+			if dist < 90 then
+				local n0 = dist * (2 - frente)
+				if n0 < nota then melhor, nota = m, n0 end
+			end
+		end
+	end
+	if not melhor then aviso("Nenhum inimigo por perto", Interface.COR.suave) return end
+	travado = melhor
+	local g = Instance.new("BillboardGui")
+	g.Name = "MarcaAlvo"
+	g.Size = UDim2.new(0, 34, 0, 34)
+	g.AlwaysOnTop = true
+	g.StudsOffsetWorldSpace = Vector3.new(0, 1, 0)
+	g.Adornee = melhor:FindFirstChild("HumanoidRootPart")
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.new(1, 0, 1, 0)
+	t.Text = "🎯"
+	t.TextScaled = true
+	t.Parent = g
+	g.Parent = melhor
+	marcaTrava = g
+	aviso("Alvo travado: " .. melhor.Name, Color3.fromRGB(255, 120, 120))
+end
+function Cliente.travado() return travadoValido() ~= nil end
+function Cliente.pesadoPronto() return math.max(0, pesadoPronto - relogio()) end
 function Cliente.esquivar() Movimento.esquivar() end
 function Cliente.correr(on) Movimento.correr(on) end
 function Cliente.voar(on) Movimento.voar(on) end
@@ -8102,6 +8244,8 @@ Efeitos.aoObelisco = function() task.delay(0.5, pintarObeliscos) end
 local ctx = {
 	enviar = enviar, lancar = Cliente.lancar, atacar = Cliente.atacar, esquivar = Cliente.esquivar,
 	bloquear = Cliente.bloquear, correr = Cliente.correr, voar = Cliente.voar,
+	pesado = function() Cliente.pesado() end, travar = function() Cliente.travar() end,
+	travado = function() return Cliente.travado() end, pesadoPronto = function() return Cliente.pesadoPronto() end,
 	efeitos = Efeitos, movimento = Movimento, guia = Guia,
 	clique = function()
 		local _, hrp = partes()
@@ -8143,6 +8287,8 @@ UIS.InputBegan:Connect(function(input, gp)
 	elseif k == Enum.KeyCode.LeftShift then Cliente.correr(true) Interface.atualizarToggles()
 	elseif k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.C then Cliente.esquivar()
 	elseif k == Enum.KeyCode.X then Cliente.bloquear(true)
+	elseif k == Enum.KeyCode.Z then Cliente.pesado()
+	elseif k == Enum.KeyCode.L then Cliente.travar()
 	elseif k == Enum.KeyCode.G then Cliente.voar(not Movimento.voando) Interface.atualizarToggles()
 	elseif k == Enum.KeyCode.T then enviar("postura")
 	elseif k == Enum.KeyCode.M then Interface.abrir("mapa")
@@ -8162,7 +8308,10 @@ RunService.Heartbeat:Connect(function(dt)
 	acum = acum + dt
 	if acum < 0.1 then return end
 	acum = 0
-	if jogando then Interface.tick() end
+	if jogando then
+		Interface.tick()
+		if travado and not travadoValido() then soltarTrava() end
+	end
 end)
 task.spawn(function()
 	while true do
@@ -8603,6 +8752,7 @@ local function impacto(a, p, g)
 		sumir(b, 0.4)
 	end
 	som(SOM.impacto, p, 0.4 * g, 0.8 + rng:NextNumber() * 0.4)
+	M.tremer(0.1 * g, p)
 end
 M.impacto = impacto
 
@@ -9008,7 +9158,25 @@ function TOCAR.magia(d)
 	if d.c and d.c ~= plr.Character then animar(d.c, d.s == 4 and "cheer" or "point", 1.6) end
 	if MAGIA[d.tipo] then MAGIA[d.tipo](d, a, m) end
 end
+-- a white flash on the enemy that was hit
+local function piscar(m)
+	if not m or not m.Parent then return end
+	local h = m:FindFirstChild("Acerto")
+	if not h then
+		h = Instance.new("Highlight")
+		h.Name = "Acerto"
+		h.FillColor = Color3.fromRGB(255, 255, 255)
+		h.OutlineTransparency = 1
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Parent = m
+	end
+	h.FillTransparency = 0.25
+	tw(h, 0.18, { FillTransparency = 1 })
+end
+M.piscar = piscar
 function TOCAR.dano(d)
+	if d.m then piscar(d.m) end
+	if d.guarda then d.texto = "🛡 " .. tostring(d.v) d.tipo = "bloqueio" end
 	if not M.mostrarDano and d.tipo ~= "jogador" then return end
 	local cam = workspace.CurrentCamera
 	if cam and (cam.CFrame.Position - d.p).Magnitude > 140 then return end
@@ -9086,6 +9254,49 @@ function TOCAR.combo(d)
 	end
 	som(d.n == 3 and SOM.estocada or SOM.corte, hrp.Position, 0.5, 0.9 + d.n * 0.1)
 end
+-- the heavy attack: power gathers, then the ground breaks in front
+function TOCAR.pesado(d)
+	local ch = d.c
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local cor = Color3.fromRGB(255, 170, 70)
+	if d.fase == "carga" then
+		if hrp then
+			anel(hrp.Position - V(0, 2.6, 0), cor, 14, 3, 0.35, 0.3)
+			explodir(hrp.Position, "faisca", cor, 14, 0.8, 6)
+		end
+		if ch and ch ~= plr.Character then animar(ch, "lunge", 0.9) end
+		return
+	end
+	local p = d.p - V(0, 2.4, 0)
+	anel(p, cor, 4, 26, 0.45, 0.6)
+	onda(p + V(0, 1, 0), Color3.fromRGB(255, 230, 180), 2, 14, 0.25)
+	explodir(p, "poeira", Color3.fromRGB(150, 130, 100), 26, 2.6, 16)
+	for i = 1, n(6) do
+		local a = i / 6 * math.pi * 2
+		local w = parte(V(1.4, 0.3, 1.4), Color3.fromRGB(120, 110, 95), Enum.Material.Slate, nil, CF(p + V(math.cos(a) * 4, 0, math.sin(a) * 4)) * ANG(rng:NextNumber(-0.5, 0.5), a, 0))
+		tw(w, 0.15, { Size = V(1.4, 3.5, 1.4) }, Enum.EasingStyle.Back)
+		task.delay(0.6, function() tw(w, 0.3, { Transparency = 1 }) end)
+		sumir(w, 1)
+	end
+	luz(p, cor, 22, 4, 0.3)
+	M.tremer(d.acertou and 0.6 or 0.35, p)
+	som(SOM.impacto, p, 0.9, 0.55)
+end
+-- a corrupted knight raises his guard: a shield of red light in front of him
+function TOCAR.guarda(d)
+	local m = d.m
+	local r = m and m:FindFirstChild("HumanoidRootPart")
+	if not r then return end
+	local e = parte(V(4, 5, 0.3), Color3.fromRGB(255, 80, 70), Enum.Material.ForceField, nil, r.CFrame * CF(0, 0.5, -2))
+	e.Anchored = false
+	e.Massless = true
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = r
+	w.Part1 = e
+	w.Parent = e
+	tw(e, d.dur or 1.4, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	sumir(e, (d.dur or 1.4) + 0.1)
+end
 function TOCAR.esquiva(d)
 	local hrp = d.c and d.c:FindFirstChild("HumanoidRootPart")
 	if not hrp then return end
@@ -9135,6 +9346,17 @@ function TOCAR.onda(d)
 	M.tremer(0.5, d.p)
 end
 function TOCAR.morte(d)
+	-- the body falls over and fades
+	if d.m and d.m.Parent then
+		local piv = d.m:GetPivot()
+		local queda = piv * CF(0, -1.5, 0) * ANG(0, 0, math.rad(80))
+		for _, p in ipairs(d.m:GetDescendants()) do
+			if p:IsA("BasePart") then
+				local rel = piv:ToObjectSpace(p.CFrame)
+				tw(p, 0.9, { CFrame = queda * rel, Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			end
+		end
+	end
 	onda(d.p, d.cor, 1, d.chefe and 30 or 8, d.chefe and 1 or 0.4)
 	explodir(d.p, "brilho", d.cor, d.chefe and 80 or 20, d.chefe and 3 or 1.2, d.chefe and 30 or 12)
 	explodir(d.p, "fumaca", Color3.fromRGB(60, 60, 70), 10, 3, 4)
@@ -9390,6 +9612,7 @@ local function amplitude(nome)
 	if nome:find("Tree") then return 0.012 end
 	return nil
 end
+function M.passoVento(t) return M._passoVento(t) end
 function M.atualizarVento()
 	listaVento = {}
 	local mundo = workspace:FindFirstChild("Mundo")
@@ -9420,6 +9643,7 @@ function M.atualizarVento()
 	for i = 1, math.min(limite, #perto) do listaVento[i] = perto[i][1] end
 end
 local function passoVento(t)
+	M.ultimoVento = t
 	for _, m in ipairs(listaVento) do
 		local info = balanco[m]
 		if info and m.Parent then
@@ -9510,6 +9734,7 @@ function M.iniciar(opts)
 	end)
 end
 
+M._passoVento = passoVento
 -- Low / Medium / High: shadows, wind, ambient particles, rain, effect particles
 function M.definirQualidade(q)
 	M.qualidade = q
@@ -10050,7 +10275,7 @@ local function botaoAcao(nome, txt, cx, cy, tam, cor)
 end
 
 -- centres measured from the bottom right; the corner (about 150 x 135) is left to the Roblox jump button
-local SLOT_POS = { { 330, 52 }, { 318, 130 }, { 252, 166 }, { 176, 170 } }
+local SLOT_POS = { { 330, 52 }, { 340, 118 }, { 270, 160 }, { 200, 196 } }
 function M.criarHUD()
 	-- Sibling: a child is always drawn over its parent (with Global a panel's background covers its own buttons)
 	gui = UI.novo("ScreenGui", { Name = "HUD", ResetOnSpawn = false, DisplayOrder = 10, IgnoreGuiInset = false, Enabled = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, plr:WaitForChild("PlayerGui"))
@@ -10143,6 +10368,13 @@ function M.criarHUD()
 	local esq = botaoAcao("Esquiva", "💨", 60, 215, 52, Color3.fromRGB(60, 110, 140))
 	esq.MouseButton1Down:Connect(function() ctx.esquivar() end)
 	W.esquiva = esq
+	-- the heavy attack and the target lock (above the spells, clear of the jump button)
+	local pes = botaoAcao("Pesado", "💥", 130, 256, 56, Color3.fromRGB(170, 90, 30))
+	pes.MouseButton1Down:Connect(function() ctx.pesado() end)
+	W.pesado = pes
+	local trv = botaoAcao("Travar", "🎯", 230, 262, 46, Color3.fromRGB(60, 40, 50))
+	trv.MouseButton1Down:Connect(function() ctx.travar() end)
+	W.travar = trv
 	local blq = botaoAcao("Bloqueio", "🛡", 410, 48, 52, Color3.fromRGB(110, 100, 60))
 	blq.MouseButton1Down:Connect(function() ctx.bloquear(true) end)
 	blq.MouseButton1Up:Connect(function() ctx.bloquear(false) end)
@@ -10275,6 +10507,8 @@ function M.tick()
 	end
 	local re = ctx.movimento.esquivaPronta()
 	W.esquiva.BackgroundTransparency = re > 0 and 0.6 or 0.15
+	W.pesado.BackgroundTransparency = (ctx.pesadoPronto and ctx.pesadoPronto() > 0) and 0.6 or 0.15
+	W.travar.BackgroundColor3 = (ctx.travado and ctx.travado()) and Color3.fromRGB(200, 50, 60) or Color3.fromRGB(60, 40, 50)
 	-- the boss bar when close to a boss
 	local chefe = nil
 	local pasta = workspace:FindFirstChild("Inimigos")

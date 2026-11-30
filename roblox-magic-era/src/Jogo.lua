@@ -469,6 +469,7 @@ function ACOES.magia(S, slot, alvo)
 end
 function ACOES.ataque(S, olhar) Combate.atacar(S, olhar) end
 function ACOES.esquiva(S) Combate.esquivar(S) end
+function ACOES.pesado(S, olhar) Combate.pesado(S, olhar) end
 function ACOES.bloqueio(S, on) Combate.bloquear(S, on == true) end
 function ACOES.voo(S, on)
 	if on == true and S.d.nivel >= M.nivelVoo(S) and S.mana > 5 then S.voando = true else S.voando = false end

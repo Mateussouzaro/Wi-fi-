@@ -34,7 +34,7 @@ local function walk(o, px, py, pw, ph, acc, z)
 		if cls == "ImageLabel" then
 			extra = string.format(',"img":"%s","st":"%s","it":%.2f,"ic":"%s"', tostring(o.Image or ""), tostring(o.ScaleType or ""), o.ImageTransparency or 0, col(o.ImageColor3 or Color3.new(1, 1, 1)))
 		end
-		table.insert(out, string.format('{"x":%.1f,"y":%.1f,"w":%.1f,"h":%.1f,"bg":"%s","bt":%.2f,"t":"%s","tc":"%s","z":%d,"c":"%s"%s}', x, y, w, h, col(o.BackgroundColor3), o.BackgroundTransparency or 0, ((cls == "TextLabel" or cls == "TextButton") and esc(o.Text or "") or ""), col(cls ~= "Frame" and cls ~= "ScrollingFrame" and cls ~= "ViewportFrame" and cls ~= "ImageLabel" and o.TextColor3 or nil), z, cls, extra))
+		table.insert(out, string.format('{"x":%.1f,"y":%.1f,"w":%.1f,"h":%.1f,"bg":"%s","bt":%.2f,"t":"%s","tc":"%s","z":%d,"c":"%s","n":"%s"%s}', x, y, w, h, col(o.BackgroundColor3), o.BackgroundTransparency or 0, ((cls == "TextLabel" or cls == "TextButton") and esc(o.Text or "") or ""), col(cls ~= "Frame" and cls ~= "ScrollingFrame" and cls ~= "ViewportFrame" and cls ~= "ImageLabel" and o.TextColor3 or nil), z, cls, tostring(o.Name), extra))
 	end
 	local kids = {}
 	for _, c in ipairs(o:GetChildren()) do if isGui(c) and c.Visible ~= false then table.insert(kids, c) end end
@@ -80,10 +80,22 @@ local function walk(o, px, py, pw, ph, acc, z)
 		end
 	end
 end
-function DUMP_GUI(gui)
+function DUMP_GUI(gui, w, h)
+	W, H = w or W, h or H
 	out = {}
 	LAYOUT = {}
 	local dy = gui.IgnoreGuiInset and 0 or 36
 	for _, c in ipairs(gui:GetChildren()) do if isGui(c) then walk(c, 0, dy, W, H - dy, 1, (c.ZIndex or 1) * 10) end end
 	return "[" .. table.concat(out, ",") .. "]"
+end
+
+-- the boxes of the last dump as a Lua list (for layout checks)
+function CAIXAS(gui, w, h)
+	DUMP_GUI(gui, w, h)
+	local lista = {}
+	for _, j in ipairs(out) do
+		local x, y, w0, h0 = j:match('"x":([%-%d%.]+),"y":([%-%d%.]+),"w":([%-%d%.]+),"h":([%-%d%.]+)')
+		table.insert(lista, { x = tonumber(x), y = tonumber(y), w = tonumber(w0), h = tonumber(h0), c = j:match('"c":"(%a+)"'), n = j:match('"n":"([^"]*)"') })
+	end
+	return lista
 end

@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.5.0"
+C.VERSAO = "0.6.0"
 C.ATUALIZACOES = {
+	{ "0.6.0", "Etapa 2 — Combate: ataque pesado (💥) que arremessa, atordoa e quebra a guarda; travar alvo (🎯); inimigos piscam e recuam a cada golpe e caem ao ser derrotados; Cavaleiros Corrompidos levantam a guarda; botões organizados para não cobrir o pulo em nenhum celular." },
 	{ "0.5.0", "Etapa 1 — Gráficos: sombras reais, áreas escuras corrigidas, nascer e pôr do sol, noite azulada, tempestades com raios, vento nas árvores e na grama, pólen de dia e vaga-lumes à noite, qualidade Baixo/Médio/Alto controlando sombras, vento e partículas." },
 	{ "0.4.2", "Praça dos Cavaleiros numa clareira calçada (nada de pedras em volta), botões longe do pulo do Roblox, luz com mais contraste." },
 	{ "0.4.1", "Correção: os painéis (menu, mapa, inventário...) não ficam mais apagados atrás de uma camada escura; símbolos que apareciam como quadradinhos trocados." },
@@ -245,6 +246,11 @@ C.COMBATE = {
 	bloqueioReducao = 0.75, bloqueioPerfeito = 0.3, contraAtordoa = 1.2,
 	aereoDano = 1.25, -- combo hits in the air (falling) do more
 	critChance = 0.08, critMult = 1.6,
+	-- the heavy attack: a slow, wide blow that throws back, stuns and breaks guards
+	pesadoCd = 2.6, pesadoPreparo = 0.35, pesadoAlcance = 12, pesadoMult = 1.8, pesadoEmpurra = 45, pesadoAtordoa = 0.6,
+	-- corrupted knights raise their guard: less damage from everything but the heavy attack
+	guardaReducao = 0.6, guardaDur = 1.4, guardaCd = 6,
+	recuo = 10, -- every hit pushes a normal enemy back a little
 }
 
 -- ------------------------------------------------------------------ ranks and squads

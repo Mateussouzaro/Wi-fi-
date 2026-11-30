@@ -263,7 +263,7 @@ local function botaoAcao(nome, txt, cx, cy, tam, cor)
 end
 
 -- centres measured from the bottom right; the corner (about 150 x 135) is left to the Roblox jump button
-local SLOT_POS = { { 330, 52 }, { 318, 130 }, { 252, 166 }, { 176, 170 } }
+local SLOT_POS = { { 330, 52 }, { 340, 118 }, { 270, 160 }, { 200, 196 } }
 function M.criarHUD()
 	-- Sibling: a child is always drawn over its parent (with Global a panel's background covers its own buttons)
 	gui = UI.novo("ScreenGui", { Name = "HUD", ResetOnSpawn = false, DisplayOrder = 10, IgnoreGuiInset = false, Enabled = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, plr:WaitForChild("PlayerGui"))
@@ -356,6 +356,13 @@ function M.criarHUD()
 	local esq = botaoAcao("Esquiva", "💨", 60, 215, 52, Color3.fromRGB(60, 110, 140))
 	esq.MouseButton1Down:Connect(function() ctx.esquivar() end)
 	W.esquiva = esq
+	-- the heavy attack and the target lock (above the spells, clear of the jump button)
+	local pes = botaoAcao("Pesado", "💥", 130, 256, 56, Color3.fromRGB(170, 90, 30))
+	pes.MouseButton1Down:Connect(function() ctx.pesado() end)
+	W.pesado = pes
+	local trv = botaoAcao("Travar", "🎯", 230, 262, 46, Color3.fromRGB(60, 40, 50))
+	trv.MouseButton1Down:Connect(function() ctx.travar() end)
+	W.travar = trv
 	local blq = botaoAcao("Bloqueio", "🛡", 410, 48, 52, Color3.fromRGB(110, 100, 60))
 	blq.MouseButton1Down:Connect(function() ctx.bloquear(true) end)
 	blq.MouseButton1Up:Connect(function() ctx.bloquear(false) end)
@@ -488,6 +495,8 @@ function M.tick()
 	end
 	local re = ctx.movimento.esquivaPronta()
 	W.esquiva.BackgroundTransparency = re > 0 and 0.6 or 0.15
+	W.pesado.BackgroundTransparency = (ctx.pesadoPronto and ctx.pesadoPronto() > 0) and 0.6 or 0.15
+	W.travar.BackgroundColor3 = (ctx.travado and ctx.travado()) and Color3.fromRGB(200, 50, 60) or Color3.fromRGB(60, 40, 50)
 	-- the boss bar when close to a boss
 	local chefe = nil
 	local pasta = workspace:FindFirstChild("Inimigos")

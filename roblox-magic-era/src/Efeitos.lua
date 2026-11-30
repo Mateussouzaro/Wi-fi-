@@ -327,6 +327,7 @@ local function impacto(a, p, g)
 		sumir(b, 0.4)
 	end
 	som(SOM.impacto, p, 0.4 * g, 0.8 + rng:NextNumber() * 0.4)
+	M.tremer(0.1 * g, p)
 end
 M.impacto = impacto
 
@@ -732,7 +733,25 @@ function TOCAR.magia(d)
 	if d.c and d.c ~= plr.Character then animar(d.c, d.s == 4 and "cheer" or "point", 1.6) end
 	if MAGIA[d.tipo] then MAGIA[d.tipo](d, a, m) end
 end
+-- a white flash on the enemy that was hit
+local function piscar(m)
+	if not m or not m.Parent then return end
+	local h = m:FindFirstChild("Acerto")
+	if not h then
+		h = Instance.new("Highlight")
+		h.Name = "Acerto"
+		h.FillColor = Color3.fromRGB(255, 255, 255)
+		h.OutlineTransparency = 1
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Parent = m
+	end
+	h.FillTransparency = 0.25
+	tw(h, 0.18, { FillTransparency = 1 })
+end
+M.piscar = piscar
 function TOCAR.dano(d)
+	if d.m then piscar(d.m) end
+	if d.guarda then d.texto = "🛡 " .. tostring(d.v) d.tipo = "bloqueio" end
 	if not M.mostrarDano and d.tipo ~= "jogador" then return end
 	local cam = workspace.CurrentCamera
 	if cam and (cam.CFrame.Position - d.p).Magnitude > 140 then return end
@@ -810,6 +829,49 @@ function TOCAR.combo(d)
 	end
 	som(d.n == 3 and SOM.estocada or SOM.corte, hrp.Position, 0.5, 0.9 + d.n * 0.1)
 end
+-- the heavy attack: power gathers, then the ground breaks in front
+function TOCAR.pesado(d)
+	local ch = d.c
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local cor = Color3.fromRGB(255, 170, 70)
+	if d.fase == "carga" then
+		if hrp then
+			anel(hrp.Position - V(0, 2.6, 0), cor, 14, 3, 0.35, 0.3)
+			explodir(hrp.Position, "faisca", cor, 14, 0.8, 6)
+		end
+		if ch and ch ~= plr.Character then animar(ch, "lunge", 0.9) end
+		return
+	end
+	local p = d.p - V(0, 2.4, 0)
+	anel(p, cor, 4, 26, 0.45, 0.6)
+	onda(p + V(0, 1, 0), Color3.fromRGB(255, 230, 180), 2, 14, 0.25)
+	explodir(p, "poeira", Color3.fromRGB(150, 130, 100), 26, 2.6, 16)
+	for i = 1, n(6) do
+		local a = i / 6 * math.pi * 2
+		local w = parte(V(1.4, 0.3, 1.4), Color3.fromRGB(120, 110, 95), Enum.Material.Slate, nil, CF(p + V(math.cos(a) * 4, 0, math.sin(a) * 4)) * ANG(rng:NextNumber(-0.5, 0.5), a, 0))
+		tw(w, 0.15, { Size = V(1.4, 3.5, 1.4) }, Enum.EasingStyle.Back)
+		task.delay(0.6, function() tw(w, 0.3, { Transparency = 1 }) end)
+		sumir(w, 1)
+	end
+	luz(p, cor, 22, 4, 0.3)
+	M.tremer(d.acertou and 0.6 or 0.35, p)
+	som(SOM.impacto, p, 0.9, 0.55)
+end
+-- a corrupted knight raises his guard: a shield of red light in front of him
+function TOCAR.guarda(d)
+	local m = d.m
+	local r = m and m:FindFirstChild("HumanoidRootPart")
+	if not r then return end
+	local e = parte(V(4, 5, 0.3), Color3.fromRGB(255, 80, 70), Enum.Material.ForceField, nil, r.CFrame * CF(0, 0.5, -2))
+	e.Anchored = false
+	e.Massless = true
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = r
+	w.Part1 = e
+	w.Parent = e
+	tw(e, d.dur or 1.4, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	sumir(e, (d.dur or 1.4) + 0.1)
+end
 function TOCAR.esquiva(d)
 	local hrp = d.c and d.c:FindFirstChild("HumanoidRootPart")
 	if not hrp then return end
@@ -859,6 +921,17 @@ function TOCAR.onda(d)
 	M.tremer(0.5, d.p)
 end
 function TOCAR.morte(d)
+	-- the body falls over and fades
+	if d.m and d.m.Parent then
+		local piv = d.m:GetPivot()
+		local queda = piv * CF(0, -1.5, 0) * ANG(0, 0, math.rad(80))
+		for _, p in ipairs(d.m:GetDescendants()) do
+			if p:IsA("BasePart") then
+				local rel = piv:ToObjectSpace(p.CFrame)
+				tw(p, 0.9, { CFrame = queda * rel, Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			end
+		end
+	end
 	onda(d.p, d.cor, 1, d.chefe and 30 or 8, d.chefe and 1 or 0.4)
 	explodir(d.p, "brilho", d.cor, d.chefe and 80 or 20, d.chefe and 3 or 1.2, d.chefe and 30 or 12)
 	explodir(d.p, "fumaca", Color3.fromRGB(60, 60, 70), 10, 3, 4)
@@ -1114,6 +1187,7 @@ local function amplitude(nome)
 	if nome:find("Tree") then return 0.012 end
 	return nil
 end
+function M.passoVento(t) return M._passoVento(t) end
 function M.atualizarVento()
 	listaVento = {}
 	local mundo = workspace:FindFirstChild("Mundo")
@@ -1144,6 +1218,7 @@ function M.atualizarVento()
 	for i = 1, math.min(limite, #perto) do listaVento[i] = perto[i][1] end
 end
 local function passoVento(t)
+	M.ultimoVento = t
 	for _, m in ipairs(listaVento) do
 		local info = balanco[m]
 		if info and m.Parent then
@@ -1234,6 +1309,7 @@ function M.iniciar(opts)
 	end)
 end
 
+M._passoVento = passoVento
 -- Low / Medium / High: shadows, wind, ambient particles, rain, effect particles
 function M.definirQualidade(q)
 	M.qualidade = q

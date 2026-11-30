@@ -183,6 +183,21 @@ for i = 1, 3 do FIRE(raiz.Acoes.Ataque.MouseButton1Down) AVANCAR(0.4) end
 local combos = 0
 for _, e in ipairs(enviados) do if e == "ataque" then combos = combos + 1 end end
 check(combos == 3, "attack button sends the combo")
+-- Etapa 2: heavy attack and target lock
+FIRE(raiz.Acoes.Pesado.MouseButton1Down)
+check(enviados[#enviados] == "pesado", "heavy attack button")
+w.model:PivotTo(CFrame.new(-150, 4, 12))
+FIRE(raiz.Acoes.Travar.MouseButton1Down)
+check(K.Cliente.travado() and w.model:FindFirstChild("MarcaAlvo") ~= nil, "target lock: the wolf is marked")
+local mirado = K.Cliente.mira(30)
+check(mirado and (mirado - w.root.Position).Magnitude < 0.01, "spells and attacks aim at the locked target")
+FIRE(raiz.Acoes.Travar.MouseButton1Down)
+check(not K.Cliente.travado() and w.model:FindFirstChild("MarcaAlvo") == nil, "tap again: unlocked")
+Efeitos.tocar("dano", { p = w.root.Position, v = 10, m = w.model })
+check(w.model:FindFirstChild("Acerto") ~= nil, "a hit flashes the enemy")
+Efeitos.tocar("pesado", { c = p.Character, fase = "carga", p = Vector3.new(0, 3, 0), d = Vector3.new(0, 0, -1) })
+Efeitos.tocar("pesado", { c = p.Character, fase = "golpe", p = Vector3.new(0, 3, 0), d = Vector3.new(0, 0, -1), acertou = true })
+Efeitos.tocar("guarda", { m = w.model, dur = 1 })
 FIRE(raiz.Acoes.Esquiva.MouseButton1Down)
 check(S.invulAte and S.invulAte > MOCK_TIME, "dodge button: invulnerable on the server")
 FIRE(raiz.Acoes.Bloqueio.MouseButton1Down)
@@ -306,6 +321,11 @@ d.forma = "linha"
 Efeitos.tocar("aviso", d)
 frames(60)
 check(#WARNINGS == 0, "all " .. n .. " other effects play without errors")
+do
+	local lobo2 = require(game:GetService("ServerScriptService").MagicEra.Inimigos).criar("lobo", -140, 10, { centro = { -140, 10 }, raio = 1 })
+	Efeitos.tocar("morte", { p = lobo2.root.Position, cor = Color3.fromRGB(255, 0, 0), m = lobo2.model })
+	check(#WARNINGS == 0, "a defeated enemy falls and fades")
+end
 -- weather
 for _, c in ipairs({ "chuva", "neblina", "nublado", "limpo" }) do
 	workspace:SetAttribute("Clima", c)
@@ -354,8 +374,12 @@ do
 		cam.CFrame = CFrame.new(base.Position + Vector3.new(0, 10, 30))
 		Efeitos.definirQualidade(3)
 		Efeitos.atualizarVento()
-		frames(6)
-		check((arv:GetPivot().Position - base.Position).Magnitude < 1e-6 and arv:GetPivot().LookVector:Dot(base.LookVector) < 0.999999, "plants near the camera sway in the wind (" .. arv.Name .. ")")
+		Efeitos.passoVento(0.4)
+		local c1 = arv:GetPivot()
+		Efeitos.passoVento(2.1)
+		local c2 = arv:GetPivot()
+		local mudou = c1.LookVector:Dot(c2.LookVector) < 0.99999 or c1.RightVector:Dot(c2.RightVector) < 0.99999
+		check((c2.Position - base.Position).Magnitude < 1e-6 and mudou, "plants near the camera sway in the wind, rooted in place (" .. arv.Name .. ")")
 		Efeitos.definirQualidade(1)
 		Efeitos.atualizarVento()
 		check(L.GlobalShadows == false, "Low quality turns shadows and wind off")
@@ -398,6 +422,37 @@ do
 	local moveu = Interface.evitarPulo()
 	check(moveu > 0 and raiz.Acoes.Position.X.Offset < 0, "buttons under the jump button slide left (" .. tostring(moveu) .. " px)")
 	tg:Destroy()
+end
+-- no HUD button overlaps another or the Roblox jump button, on four phone screens (points, sideways)
+do
+	if not CAIXAS then dofile("dump_gui.lua") end
+	Interface.fechar()
+	raiz.Acoes.Position = UDim2.new(0, 0, 0, 0) -- (the jump-button test above slid them; check the designed layout)
+	local ruins = {}
+	for _, tela in ipairs({ { 800, 360 }, { 740, 360 }, { 915, 412 }, { 667, 375 } }) do
+		rawget(cam, "_p").ViewportSize = Vector2.new(tela[1], tela[2])
+		Interface.ajustarEscala()
+		local bs = {}
+		for _, b in ipairs(CAIXAS(hud, tela[1], tela[2])) do
+			if b.c == "TextButton" and b.w > 1 and b.h > 1 then table.insert(bs, b) end
+		end
+		-- the jump button of Roblox's touch controls (as seen on a phone)
+		table.insert(bs, { x = tela[1] - 140, y = tela[2] - 127, w = 72, h = 72, n = "PuloDoRoblox" })
+		for i = 1, #bs do
+			for j = i + 1, #bs do
+				local a, b = bs[i], bs[j]
+				local ox = math.min(a.x + a.w, b.x + b.w) - math.max(a.x, b.x)
+				local oy = math.min(a.y + a.h, b.y + b.h) - math.max(a.y, b.y)
+				if ox > 1 and oy > 1 then table.insert(ruins, tela[1] .. "x" .. tela[2] .. ": " .. a.n .. " x " .. b.n) end
+			end
+		end
+		for _, b in ipairs(bs) do
+			if b.x < -1 or b.y < -1 or b.x + b.w > tela[1] + 1 or b.y + b.h > tela[2] + 1 then table.insert(ruins, tela[1] .. "x" .. tela[2] .. ": " .. b.n .. " cut off the screen") end
+		end
+	end
+	rawget(cam, "_p").ViewportSize = Vector2.new(800, 360)
+	Interface.ajustarEscala()
+	check(#ruins == 0, "no HUD button overlaps or is cut, on 4 phone sizes" .. (#ruins > 0 and (": " .. table.concat(ruins, "; ")) or ""))
 end
 -- every screen draws children over their parents (in Global mode a panel's background covers its own buttons)
 for _, g in ipairs(pg:GetChildren()) do

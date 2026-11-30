@@ -248,6 +248,39 @@ Combate.bloquear(S, false)
 Combate.ferirJogador(S, 40, alvo)
 check(math.abs(hum.Health - (500 - 10 - 40)) < 1, "no block: full damage")
 
+-- ---------------------------------------------------------------- Etapa 2: heavy attack, guard, recoil
+do
+	Combate.bloquear(S, false)
+	prepararAlvo(alvo, hrp.Position + V(0, 0, -6))
+	hrp.CFrame = CFrame.new(hrp.Position, hrp.Position + V(0, 0, -1))
+	Inimigos.lista = { alvo }
+	local h0 = alvo.hum.Health
+	check(Combate.pesado(S) == true and Combate.pesado(S) == false, "heavy attack, then its cooldown")
+	AVANCAR(0.5)
+	local feito = h0 - alvo.hum.Health
+	check(feito >= C.COMBATE.combo[3] * C.COMBATE.pesadoMult * 0.9 and (alvo.paradoAte or 0) > MOCK_TIME, "the heavy blow hits hard and stuns (" .. math.floor(feito) .. ")")
+	check(efeitos("pesado") >= 2, "heavy attack effects: wind-up and blow")
+	-- a corrupted knight's guard
+	local kn = Inimigos.criar("cavaleiro", hrp.Position.X, hrp.Position.Z - 6, { centro = { hrp.Position.X, hrp.Position.Z - 6 }, raio = 1 })
+	kn.model:PivotTo(CFrame.new(hrp.Position + V(0, 0, -6)))
+	kn.hum.MaxHealth, kn.hum.Health = 1e6, 1e6
+	Inimigos.lista = { kn }
+	kn.atacandoAte, kn.proxGuarda = 0, 0
+	Inimigos.pensar(kn, 0.2)
+	check((kn.guardaAte or 0) > MOCK_TIME and efeitos("guarda") >= 1, "a corrupted knight raises his guard when a player is close")
+	local k0 = kn.hum.Health
+	Combate.ferirInimigo(kn, 100, S)
+	local g = k0 - kn.hum.Health
+	check(g <= 100 * (1 - C.COMBATE.guardaReducao) * C.COMBATE.critMult + 1, "the guard cuts the damage (" .. g .. ")")
+	S.pesadoPronto = 0
+	Combate.pesado(S)
+	AVANCAR(0.5)
+	check((kn.guardaAte or 0) == 0 and (kn.paradoAte or 0) > MOCK_TIME, "the heavy attack breaks the guard and stuns")
+	Jogo.aoAcao(p, "pesado", V(0, 0, -1))
+	AVANCAR(3)
+	Inimigos.lista = listaReal
+end
+
 -- ---------------------------------------------------------------- status effects
 S.d.atributo = "gelo"
 S.d.nivel = 10

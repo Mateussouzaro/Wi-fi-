@@ -346,7 +346,7 @@ end
 function M.morrer(E)
 	if not E.vivo then return end
 	E.vivo = false
-	ctx.efeito("morte", { p = E.root.Position, cor = E.def.olhos, chefe = E.def.chefe or false })
+	ctx.efeito("morte", { p = E.root.Position, cor = E.def.olhos, chefe = E.def.chefe or false, m = E.model })
 	if ctx.morreu then ctx.morreu(E) end
 	for _, d in ipairs(E.model:GetDescendants()) do
 		if d:IsA("BasePart") then d.Anchored = true d.CanCollide = false end
@@ -563,6 +563,19 @@ function M.pensar(E, dt)
 		return
 	end
 	if E.atacandoAte and E.atacandoAte > t then return end
+	-- corrupted knights raise their guard when a player comes close
+	if E.def.armadura and t > (E.proxGuarda or 0) then
+		local S0 = alvoDe(E)
+		local h0 = S0 and select(2, Combate.personagem(S0))
+		if h0 and (h0.Position - E.root.Position).Magnitude < 18 then
+			E.proxGuarda = t + C.COMBATE.guardaCd + rng:NextNumber(0, 3)
+			E.guardaAte = t + C.COMBATE.guardaDur
+			E.atacandoAte = E.guardaAte
+			E.hum:MoveTo(E.root.Position)
+			ctx.efeito("guarda", { m = E.model, dur = C.COMBATE.guardaDur })
+			return
+		end
+	end
 	local S = alvoDe(E)
 	if not S then
 		if not E.def.chefe and t > E.proxPasseio then

@@ -138,6 +138,11 @@ function M.ferirInimigo(E, valor, S, ef, origem)
 	if not E.vivo then return 0 end
 	local crit = rng:NextNumber() < K.critChance
 	if crit then valor = valor * K.critMult end
+	local defendeu = false
+	if (E.guardaAte or 0) > agora() and not (ef and ef.quebra) then
+		valor = valor * (1 - K.guardaReducao)
+		defendeu = true
+	end
 	valor = math.max(1, math.floor(valor + 0.5))
 	if E.escudo and E.escudo > 0 then
 		local a = math.min(E.escudo, valor)
@@ -147,7 +152,13 @@ function M.ferirInimigo(E, valor, S, ef, origem)
 	E.hum.Health = math.max(0, E.hum.Health - valor)
 	E.contrib[S.plr] = (E.contrib[S.plr] or 0) + valor
 	E.ultimoAtacante = S
-	ctx.efeito("dano", { p = E.root.Position + V(0, E.raio + 1, 0), v = valor, crit = crit })
+	ctx.efeito("dano", { p = E.root.Position + V(0, E.raio + 1, 0), v = valor, crit = crit, m = E.model, guarda = defendeu })
+	-- a small recoil on every hit (bosses and frozen enemies do not move)
+	if origem and not E.def.chefe and (E.paradoAte or 0) <= agora() and not (ef and (ef.puxa or ef.empurra)) then
+		local d = E.root.Position - origem
+		d = V(d.X, 0, d.Z)
+		if d.Magnitude > 0.1 then pcall(function() E.root.AssemblyLinearVelocity = d.Unit * K.recuo + V(0, 4, 0) end) end
+	end
 	M.aplicarStatus(E, ef, S, valor, origem)
 	if ctx.ferido then ctx.ferido(E, S) end
 	return valor
@@ -433,6 +444,41 @@ function M.atacar(S, olhar)
 	end
 	ctx.efeito("combo", { c = ch, n = S.comboN, acertou = acertos > 0, anti = anti and true or false, aereo = aereo })
 	return true, acertos
+end
+
+-- the heavy attack: a short wind-up, then a wide blow in front
+function M.pesado(S, olhar)
+	local ch, hrp = personagem(S)
+	if not ch then return false end
+	local t = agora()
+	if t < (S.pesadoPronto or 0) then return false end
+	S.pesadoPronto = t + K.pesadoCd
+	local frente = hrp.CFrame.LookVector
+	if typeof(olhar) == "Vector3" and olhar.Magnitude > 0.1 and olhar.X == olhar.X then frente = olhar end
+	frente = V(frente.X, 0, frente.Z)
+	frente = frente.Magnitude > 0.01 and frente.Unit or V(0, 0, -1)
+	ctx.efeito("pesado", { c = ch, fase = "carga", p = hrp.Position, d = frente })
+	task.delay(K.pesadoPreparo, function()
+		local ch2, hrp2 = personagem(S)
+		if not ch2 then return end
+		local acertos = 0
+		for _, E in ipairs(vivos()) do
+			local d = E.root.Position - hrp2.Position
+			local flat = V(d.X, 0, d.Z)
+			if flat.Magnitude - E.raio <= K.pesadoAlcance and math.abs(d.Y) < 10 + E.raio and (flat.Magnitude < 0.1 or flat.Unit:Dot(frente) > -0.1) then
+				local ef = { empurra = { forca = K.pesadoEmpurra }, atordoa = { dur = K.pesadoAtordoa }, quebra = true }
+				if (E.guardaAte or 0) > agora() then
+					E.guardaAte = 0
+					ef.atordoa = { dur = 1.4 }
+					ctx.efeito("dano", { p = E.root.Position + V(0, E.raio + 3, 0), texto = "Guarda quebrada!", tipo = "bloqueio" })
+				end
+				M.ferirInimigo(E, M.danoCombo(S, 3, false) * K.pesadoMult, S, ef, hrp2.Position)
+				acertos = acertos + 1
+			end
+		end
+		ctx.efeito("pesado", { c = ch2, fase = "golpe", p = hrp2.Position + frente * 5, d = frente, acertou = acertos > 0 })
+	end)
+	return true
 end
 
 function M.esquivar(S)

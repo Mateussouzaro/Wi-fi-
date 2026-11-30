@@ -158,9 +158,26 @@ end
 local paramsMira = RaycastParams.new()
 paramsMira.FilterType = Enum.RaycastFilterType.Exclude
 -- where the player aims: the mouse on PC; on phones the closest enemy in front of the camera
+-- the locked target (🎯): attacks and spells go to it while it lives and stays near
+local travado = nil
+local marcaTrava = nil
+local function soltarTrava()
+	travado = nil
+	if marcaTrava then marcaTrava:Destroy() marcaTrava = nil end
+end
+local function travadoValido()
+	if not travado or not travado.Parent then return nil end
+	local r = travado:FindFirstChild("HumanoidRootPart")
+	local h = travado:FindFirstChildOfClass("Humanoid")
+	local _, hrp = partes()
+	if not r or not h or h.Health <= 0 or not hrp or (r.Position - hrp.Position).Magnitude > 150 then return nil end
+	return r
+end
 function Cliente.mira(alcance)
 	local ch, hrp = partes()
 	if not ch then return nil end
+	local rT = travadoValido()
+	if rT then return rT.Position end
 	local cam = workspace.CurrentCamera
 	if UIS.MouseEnabled and not UIS.TouchEnabled then
 		local mp = UIS:GetMouseLocation()
@@ -241,6 +258,65 @@ function Cliente.atacar()
 end
 
 function Cliente.bloquear(on) enviar("bloqueio", on) end
+local pesadoPronto = 0
+function Cliente.pesado()
+	local E = Interface.E
+	if not E or not E.atributo or not partes() then return end
+	if relogio() < pesadoPronto then return end
+	pesadoPronto = relogio() + C.COMBATE.pesadoCd
+	local alvo = Cliente.mira(C.COMBATE.pesadoAlcance + 8)
+	virarPara(alvo)
+	Efeitos.animar(plr.Character, "lunge", 0.9)
+	local _, hrp = partes()
+	enviar("pesado", hrp.CFrame.LookVector)
+end
+function Cliente.travar()
+	if travado then
+		soltarTrava()
+		aviso("Alvo solto", Interface.COR.suave)
+		return
+	end
+	local _, hrp = partes()
+	local pasta = workspace:FindFirstChild("Inimigos")
+	if not hrp or not pasta then return end
+	local cam = workspace.CurrentCamera
+	local olhar = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+	olhar = olhar.Magnitude > 0.01 and olhar.Unit or hrp.CFrame.LookVector
+	local melhor, nota = nil, math.huge
+	for _, m in ipairs(pasta:GetChildren()) do
+		local r = m:FindFirstChild("HumanoidRootPart")
+		local h = m:FindFirstChildOfClass("Humanoid")
+		if r and h and h.Health > 0 then
+			local d = r.Position - hrp.Position
+			local dist = d.Magnitude
+			local dh = Vector3.new(d.X, 0, d.Z)
+			local frente = dh.Magnitude > 0.1 and dh.Unit:Dot(olhar) or 1
+			if dist < 90 then
+				local n0 = dist * (2 - frente)
+				if n0 < nota then melhor, nota = m, n0 end
+			end
+		end
+	end
+	if not melhor then aviso("Nenhum inimigo por perto", Interface.COR.suave) return end
+	travado = melhor
+	local g = Instance.new("BillboardGui")
+	g.Name = "MarcaAlvo"
+	g.Size = UDim2.new(0, 34, 0, 34)
+	g.AlwaysOnTop = true
+	g.StudsOffsetWorldSpace = Vector3.new(0, 1, 0)
+	g.Adornee = melhor:FindFirstChild("HumanoidRootPart")
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.new(1, 0, 1, 0)
+	t.Text = "🎯"
+	t.TextScaled = true
+	t.Parent = g
+	g.Parent = melhor
+	marcaTrava = g
+	aviso("Alvo travado: " .. melhor.Name, Color3.fromRGB(255, 120, 120))
+end
+function Cliente.travado() return travadoValido() ~= nil end
+function Cliente.pesadoPronto() return math.max(0, pesadoPronto - relogio()) end
 function Cliente.esquivar() Movimento.esquivar() end
 function Cliente.correr(on) Movimento.correr(on) end
 function Cliente.voar(on) Movimento.voar(on) end
@@ -268,6 +344,8 @@ Efeitos.aoObelisco = function() task.delay(0.5, pintarObeliscos) end
 local ctx = {
 	enviar = enviar, lancar = Cliente.lancar, atacar = Cliente.atacar, esquivar = Cliente.esquivar,
 	bloquear = Cliente.bloquear, correr = Cliente.correr, voar = Cliente.voar,
+	pesado = function() Cliente.pesado() end, travar = function() Cliente.travar() end,
+	travado = function() return Cliente.travado() end, pesadoPronto = function() return Cliente.pesadoPronto() end,
 	efeitos = Efeitos, movimento = Movimento, guia = Guia,
 	clique = function()
 		local _, hrp = partes()
@@ -309,6 +387,8 @@ UIS.InputBegan:Connect(function(input, gp)
 	elseif k == Enum.KeyCode.LeftShift then Cliente.correr(true) Interface.atualizarToggles()
 	elseif k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.C then Cliente.esquivar()
 	elseif k == Enum.KeyCode.X then Cliente.bloquear(true)
+	elseif k == Enum.KeyCode.Z then Cliente.pesado()
+	elseif k == Enum.KeyCode.L then Cliente.travar()
 	elseif k == Enum.KeyCode.G then Cliente.voar(not Movimento.voando) Interface.atualizarToggles()
 	elseif k == Enum.KeyCode.T then enviar("postura")
 	elseif k == Enum.KeyCode.M then Interface.abrir("mapa")
@@ -328,7 +408,10 @@ RunService.Heartbeat:Connect(function(dt)
 	acum = acum + dt
 	if acum < 0.1 then return end
 	acum = 0
-	if jogando then Interface.tick() end
+	if jogando then
+		Interface.tick()
+		if travado and not travadoValido() then soltarTrava() end
+	end
 end)
 task.spawn(function()
 	while true do
