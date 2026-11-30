@@ -324,11 +324,12 @@ local function orbitar(on)
 	local cam = workspace.CurrentCamera
 	if on then
 		cam.CameraType = Enum.CameraType.Scriptable
-		local centro = Vector3.new(-110, 30, -20)
+		-- around the Knights' Plaza and its temple
+		local centro = (workspace:GetAttribute("TemploPos") or Vector3.new(C.TEMPLO[1], 0, C.TEMPLO[2])) + Vector3.new(0, 18, 0)
 		local t0 = relogio()
 		orbita = RunService.RenderStepped:Connect(function()
 			local a = (relogio() - t0) * 0.05
-			cam.CFrame = CFrame.lookAt(centro + Vector3.new(math.cos(a) * 120, 55, math.sin(a) * 120), centro)
+			cam.CFrame = CFrame.lookAt(centro + Vector3.new(math.cos(a) * 85, 40, math.sin(a) * 85), centro)
 		end)
 	else
 		if orbita then orbita:Disconnect() orbita = nil end

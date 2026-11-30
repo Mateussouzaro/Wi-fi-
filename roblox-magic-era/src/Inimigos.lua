@@ -219,7 +219,7 @@ local function pontoNaZona(z)
 		local a = rng:NextNumber() * math.pi * 2
 		local r = math.sqrt(rng:NextNumber()) * z.raio
 		local x, zz = z.centro[1] + math.cos(a) * r, z.centro[2] + math.sin(a) * r
-		if not ctx.agua(x, zz) then return x, zz end
+		if not ctx.agua(x, zz) and (not ctx.livre or ctx.livre(x, zz)) then return x, zz end
 	end
 	return z.centro[1], z.centro[2]
 end

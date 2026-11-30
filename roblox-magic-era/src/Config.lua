@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.3.0"
+C.VERSAO = "0.3.1"
 C.ATUALIZACOES = {
+	{ "0.3.1", "Praça dos Cavaleiros num campo aberto: chegada, Templo do Grimório e NPCs sem nada no caminho." },
 	{ "0.3.0", "Templo do Grimório na vila e a seta dourada que guia até ele e até o objetivo de cada missão." },
 	{ "0.2.0", "Grimórios de 1 a 5 folhas e 18 atributos mágicos, 72 magias com efeitos próprios, combate com combos, esquiva e bloqueio, inimigos e o Golem Ancestral, missões da história, esquadrões, obeliscos de teletransporte, inventário e salvamento." },
 	{ "0.1.0", "O reino de Aurélia: a vila do rio, a floresta e as colinas." },
@@ -266,22 +267,22 @@ C.ESQUADROES = {
 function C.esquadrao(id) for _, e in ipairs(C.ESQUADROES) do if e.id == id then return e end end end
 
 -- ------------------------------------------------------------------ places (studs; y from the ground)
-C.SPAWN = { -150, 30 }
+C.SPAWN = { -118, -260 } -- the Knights' Plaza, an open field north of the village (nothing in the way)
 C.NPCS = {
-	{ id = "liora", nome = "Capitã Liora", papel = "Missões da história", pos = { -132, 44 }, cor = RGB(70, 90, 160) },
-	{ id = "mercador", nome = "Mercador Bram", papel = "Loja de equipamentos", pos = { -168, 52 }, cor = RGB(140, 90, 50) },
-	{ id = "quadro", nome = "Quadro dos Esquadrões", papel = "Entrar em um esquadrão", pos = { -118, 62 }, cor = RGB(110, 80, 50) },
-	{ id = "mestre", nome = "Mestre Orvin", papel = "Pontos de atributo e treino", pos = { -150, 66 }, cor = RGB(90, 50, 120) },
+	{ id = "liora", nome = "Capitã Liora", papel = "Missões da história", pos = { -140, -270 }, cor = RGB(70, 90, 160) },
+	{ id = "mercador", nome = "Mercador Bram", papel = "Loja de equipamentos", pos = { -148, -294 }, cor = RGB(140, 90, 50) },
+	{ id = "quadro", nome = "Quadro dos Esquadrões", papel = "Entrar em um esquadrão", pos = { -88, -294 }, cor = RGB(110, 80, 50) },
+	{ id = "mestre", nome = "Mestre Orvin", papel = "Pontos de atributo e treino", pos = { -96, -270 }, cor = RGB(90, 50, 120) },
 }
 C.OBELISCOS = {
-	{ id = "vila", nome = "Vila de Aurélia", pos = { -140, 12 } },
+	{ id = "vila", nome = "Praça dos Cavaleiros", pos = { -118, -322 } },
 	{ id = "ponte", nome = "Margem do Rio", pos = { 92, 20 } },
-	{ id = "colina", nome = "Aldeia da Colina", pos = { 230, -150 } },
-	{ id = "leste", nome = "Planície Leste", pos = { 220, 220 } },
-	{ id = "clareira", nome = "Clareira Antiga", pos = { -235, 235 } },
+	{ id = "colina", nome = "Aldeia da Colina", pos = { 235, -175 } },
+	{ id = "leste", nome = "Planície Leste", pos = { 213, 237 } },
+	{ id = "clareira", nome = "Clareira Antiga", pos = { -191, 231 } },
 }
-C.ALTAR_NEGRO = { -330, 330 }
-C.TEMPLO = { -126, 82 } -- the Temple of the Grimoire: new knights receive their grimoire here
+C.ALTAR_NEGRO = { -343, 329 }
+C.TEMPLO = { -118, -290 } -- the Temple of the Grimoire, centre of the plaza: new knights receive their grimoire here
 
 -- ------------------------------------------------------------------ enemies
 -- dano/vida grow per level above the first of the type (INIMIGO_DANO_NIVEL / INIMIGO_VIDA_NIVEL)
@@ -298,7 +299,7 @@ C.ZONAS = {
 	{ tipo = "javali", centro = { -300, 110 }, raio = 50, qtd = 5 },
 	{ tipo = "bandido", centro = { 200, 250 }, raio = 70, qtd = 6 },
 	{ tipo = "cavaleiro", centro = { 270, -10 }, raio = 55, qtd = 5 },
-	{ tipo = "golem", centro = { -255, 285 }, raio = 1, qtd = 1 },
+	{ tipo = "golem", centro = { -40, 314 }, raio = 1, qtd = 1 }, -- an open arena (28 studs clear)
 }
 C.INIMIGO_RENASCER = 20
 C.INIMIGO_VIDA_NIVEL = 0.2 -- life per level above the type's first
@@ -353,7 +354,7 @@ C.MISSOES = {
 	{ id = "treino", capitulo = "Cap. 1 — O Despertar do Grimório", nome = "Primeiras Magias", tipo = "magias", qtd = 8, xp = 80, moedas = 40, meritos = 20,
 		fala = "Então o grimório escolheu você! Mostre-me do que é capaz: lance 8 magias." },
 	{ id = "lobos", capitulo = "Cap. 1 — O Despertar do Grimório", nome = "Lobos na Estrada", tipo = "matar", alvo = "lobo", qtd = 5, xp = 150, moedas = 60, meritos = 40,
-		fala = "Lobos da Névoa atacam os viajantes a oeste da vila. Derrote 5 deles." },
+		fala = "Lobos da Névoa atacam os viajantes a oeste da praça. Derrote 5 deles." },
 	{ id = "obeliscos", capitulo = "Cap. 1 — O Despertar do Grimório", nome = "Os Obeliscos Antigos", tipo = "obeliscos", qtd = 3, xp = 300, moedas = 80, meritos = 50,
 		fala = "Obeliscos de pedra guardam caminhos mágicos. Desperte 3 deles e poderá viajar entre eles." },
 	{ id = "javalis", capitulo = "Cap. 1 — O Despertar do Grimório", nome = "Pele de Pedra", tipo = "matar", alvo = "javali", qtd = 5, xp = 400, moedas = 100, meritos = 60,
@@ -363,9 +364,9 @@ C.MISSOES = {
 	{ id = "cavaleiros", capitulo = "Cap. 2 — Sombras na Fronteira", nome = "Armaduras Vazias", tipo = "matar", alvo = "cavaleiro", qtd = 5, xp = 1000, moedas = 240, meritos = 120, nivel = 7,
 		fala = "Cavaleiros corrompidos marcham perto da aldeia da colina. Derrote 5." },
 	{ id = "golem", capitulo = "Cap. 2 — Sombras na Fronteira", nome = "O Golem Ancestral", tipo = "matar", alvo = "golem", qtd = 1, xp = 1500, moedas = 700, meritos = 300, nivel = 9,
-		fala = "Algo despertou na clareira antiga do sudoeste. Reúna aliados e derrote o Golem Ancestral." },
+		fala = "Algo despertou no extremo sul do reino, numa arena de pedra. Reúna aliados e derrote o Golem Ancestral." },
 	{ id = "grimorio_negro", capitulo = "Cap. 3 — O Grimório Sem Cor", nome = "O Grimório Sem Cor", tipo = "coletar", qtd = 1, xp = 800, moedas = 300, meritos = 200, nivel = 11, antimagia = true,
-		fala = "Atrás da clareira há um altar com um grimório negro, sem cor e sem mana. Dizem que ele só aceita quem não teme o vazio..." },
+		fala = "No canto sudoeste do reino há um altar com um grimório negro, sem cor e sem mana. Dizem que ele só aceita quem não teme o vazio..." },
 }
 C.CACADA = { nome = "Caçada do Reino", tipo = "matar", alvo = "qualquer", qtd = 8, xp = 300, moedas = 120, meritos = 60,
 	fala = "Sempre há trabalho para um cavaleiro: derrote 8 inimigos em qualquer região." }

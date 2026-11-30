@@ -82,8 +82,22 @@ do
 	sp.Parent = workspace
 end
 
+-- free ground: the first thing under the point is the terrain, not a house, a tree or a rock
+local paramsLivre = RaycastParams.new()
+paramsLivre.FilterType = Enum.RaycastFilterType.Include
+local function livre(x, z)
+	local mundo = workspace:FindFirstChild("Mundo")
+	paramsLivre.FilterDescendantsInstances = mundo and { workspace.Terrain, mundo } or { workspace.Terrain }
+	local y = chao(x, z)
+	for _, d in ipairs({ { 0, 0 }, { 3, 0 }, { -3, 0 }, { 0, 3 }, { 0, -3 } }) do
+		local hit = workspace:Raycast(Vector3.new(x + d[1], y + 80, z + d[2]), Vector3.new(0, -100, 0), paramsLivre)
+		if hit and hit.Instance and hit.Instance ~= workspace.Terrain then return false end
+	end
+	return true
+end
+
 -- 2. the game (players can join from here on)
-passo("jogo", Jogo.iniciar, { chao = chao, agua = temAgua })
+passo("jogo", Jogo.iniciar, { chao = chao, agua = temAgua, livre = livre })
 Players.CharacterAutoLoads = true
 for _, p in ipairs(Players:GetPlayers()) do
 	if not p.Character then task.spawn(function() p:LoadCharacter() end) end
@@ -95,6 +109,7 @@ local placed = passo("modelos", Mundo.modelos, MapaDados, {
 	progresso = function(f) workspace:SetAttribute("MundoProgresso", f) end,
 }) or 0
 pcall(Combate.reiniciarParams) -- spells now collide with the buildings too
+passo("inimigos", Jogo.iniciarInimigos)
 workspace:SetAttribute("MundoProgresso", 1)
 workspace:SetAttribute("MundoPronto", true)
 workspace:SetAttribute("MundoPecas", placed)

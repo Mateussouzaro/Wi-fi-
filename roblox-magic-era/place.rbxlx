@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.3.0"
+C.VERSAO = "0.3.1"
 C.ATUALIZACOES = {
+	{ "0.3.1", "Praça dos Cavaleiros num campo aberto: chegada, Templo do Grimório e NPCs sem nada no caminho." },
 	{ "0.3.0", "Templo do Grimório na vila e a seta dourada que guia até ele e até o objetivo de cada missão." },
 	{ "0.2.0", "Grimórios de 1 a 5 folhas e 18 atributos mágicos, 72 magias com efeitos próprios, combate com combos, esquiva e bloqueio, inimigos e o Golem Ancestral, missões da história, esquadrões, obeliscos de teletransporte, inventário e salvamento." },
 	{ "0.1.0", "O reino de Aurélia: a vila do rio, a floresta e as colinas." },
@@ -266,22 +267,22 @@ C.ESQUADROES = {
 function C.esquadrao(id) for _, e in ipairs(C.ESQUADROES) do if e.id == id then return e end end end
 
 -- ------------------------------------------------------------------ places (studs; y from the ground)
-C.SPAWN = { -150, 30 }
+C.SPAWN = { -118, -260 } -- the Knights' Plaza, an open field north of the village (nothing in the way)
 C.NPCS = {
-	{ id = "liora", nome = "Capitã Liora", papel = "Missões da história", pos = { -132, 44 }, cor = RGB(70, 90, 160) },
-	{ id = "mercador", nome = "Mercador Bram", papel = "Loja de equipamentos", pos = { -168, 52 }, cor = RGB(140, 90, 50) },
-	{ id = "quadro", nome = "Quadro dos Esquadrões", papel = "Entrar em um esquadrão", pos = { -118, 62 }, cor = RGB(110, 80, 50) },
-	{ id = "mestre", nome = "Mestre Orvin", papel = "Pontos de atributo e treino", pos = { -150, 66 }, cor = RGB(90, 50, 120) },
+	{ id = "liora", nome = "Capitã Liora", papel = "Missões da história", pos = { -140, -270 }, cor = RGB(70, 90, 160) },
+	{ id = "mercador", nome = "Mercador Bram", papel = "Loja de equipamentos", pos = { -148, -294 }, cor = RGB(140, 90, 50) },
+	{ id = "quadro", nome = "Quadro dos Esquadrões", papel = "Entrar em um esquadrão", pos = { -88, -294 }, cor = RGB(110, 80, 50) },
+	{ id = "mestre", nome = "Mestre Orvin", papel = "Pontos de atributo e treino", pos = { -96, -270 }, cor = RGB(90, 50, 120) },
 }
 C.OBELISCOS = {
-	{ id = "vila", nome = "Vila de Aurélia", pos = { -140, 12 } },
+	{ id = "vila", nome = "Praça dos Cavaleiros", pos = { -118, -322 } },
 	{ id = "ponte", nome = "Margem do Rio", pos = { 92, 20 } },
-	{ id = "colina", nome = "Aldeia da Colina", pos = { 230, -150 } },
-	{ id = "leste", nome = "Planície Leste", pos = { 220, 220 } },
-	{ id = "clareira", nome = "Clareira Antiga", pos = { -235, 235 } },
+	{ id = "colina", nome = "Aldeia da Colina", pos = { 235, -175 } },
+	{ id = "leste", nome = "Planície Leste", pos = { 213, 237 } },
+	{ id = "clareira", nome = "Clareira Antiga", pos = { -191, 231 } },
 }
-C.ALTAR_NEGRO = { -330, 330 }
-C.TEMPLO = { -126, 82 } -- the Temple of the Grimoire: new knights receive their grimoire here
+C.ALTAR_NEGRO = { -343, 329 }
+C.TEMPLO = { -118, -290 } -- the Temple of the Grimoire, centre of the plaza: new knights receive their grimoire here
 
 -- ------------------------------------------------------------------ enemies
 -- dano/vida grow per level above the first of the type (INIMIGO_DANO_NIVEL / INIMIGO_VIDA_NIVEL)
@@ -298,7 +299,7 @@ C.ZONAS = {
 	{ tipo = "javali", centro = { -300, 110 }, raio = 50, qtd = 5 },
 	{ tipo = "bandido", centro = { 200, 250 }, raio = 70, qtd = 6 },
 	{ tipo = "cavaleiro", centro = { 270, -10 }, raio = 55, qtd = 5 },
-	{ tipo = "golem", centro = { -255, 285 }, raio = 1, qtd = 1 },
+	{ tipo = "golem", centro = { -40, 314 }, raio = 1, qtd = 1 }, -- an open arena (28 studs clear)
 }
 C.INIMIGO_RENASCER = 20
 C.INIMIGO_VIDA_NIVEL = 0.2 -- life per level above the type's first
@@ -353,7 +354,7 @@ C.MISSOES = {
 	{ id = "treino", capitulo = "Cap. 1 — O Despertar do Grimório", nome = "Primeiras Magias", tipo = "magias", qtd = 8, xp = 80, moedas = 40, meritos = 20,
 		fala = "Então o grimório escolheu você! Mostre-me do que é capaz: lance 8 magias." },
 	{ id = "lobos", capitulo = "Cap. 1 — O Despertar do Grimório", nome = "Lobos na Estrada", tipo = "matar", alvo = "lobo", qtd = 5, xp = 150, moedas = 60, meritos = 40,
-		fala = "Lobos da Névoa atacam os viajantes a oeste da vila. Derrote 5 deles." },
+		fala = "Lobos da Névoa atacam os viajantes a oeste da praça. Derrote 5 deles." },
 	{ id = "obeliscos", capitulo = "Cap. 1 — O Despertar do Grimório", nome = "Os Obeliscos Antigos", tipo = "obeliscos", qtd = 3, xp = 300, moedas = 80, meritos = 50,
 		fala = "Obeliscos de pedra guardam caminhos mágicos. Desperte 3 deles e poderá viajar entre eles." },
 	{ id = "javalis", capitulo = "Cap. 1 — O Despertar do Grimório", nome = "Pele de Pedra", tipo = "matar", alvo = "javali", qtd = 5, xp = 400, moedas = 100, meritos = 60,
@@ -363,9 +364,9 @@ C.MISSOES = {
 	{ id = "cavaleiros", capitulo = "Cap. 2 — Sombras na Fronteira", nome = "Armaduras Vazias", tipo = "matar", alvo = "cavaleiro", qtd = 5, xp = 1000, moedas = 240, meritos = 120, nivel = 7,
 		fala = "Cavaleiros corrompidos marcham perto da aldeia da colina. Derrote 5." },
 	{ id = "golem", capitulo = "Cap. 2 — Sombras na Fronteira", nome = "O Golem Ancestral", tipo = "matar", alvo = "golem", qtd = 1, xp = 1500, moedas = 700, meritos = 300, nivel = 9,
-		fala = "Algo despertou na clareira antiga do sudoeste. Reúna aliados e derrote o Golem Ancestral." },
+		fala = "Algo despertou no extremo sul do reino, numa arena de pedra. Reúna aliados e derrote o Golem Ancestral." },
 	{ id = "grimorio_negro", capitulo = "Cap. 3 — O Grimório Sem Cor", nome = "O Grimório Sem Cor", tipo = "coletar", qtd = 1, xp = 800, moedas = 300, meritos = 200, nivel = 11, antimagia = true,
-		fala = "Atrás da clareira há um altar com um grimório negro, sem cor e sem mana. Dizem que ele só aceita quem não teme o vazio..." },
+		fala = "No canto sudoeste do reino há um altar com um grimório negro, sem cor e sem mana. Dizem que ele só aceita quem não teme o vazio..." },
 }
 C.CACADA = { nome = "Caçada do Reino", tipo = "matar", alvo = "qualquer", qtd = 8, xp = 300, moedas = 120, meritos = 60,
 	fala = "Sempre há trabalho para um cavaleiro: derrote 8 inimigos em qualquer região." }
@@ -461,8 +462,22 @@ do
 	sp.Parent = workspace
 end
 
+-- free ground: the first thing under the point is the terrain, not a house, a tree or a rock
+local paramsLivre = RaycastParams.new()
+paramsLivre.FilterType = Enum.RaycastFilterType.Include
+local function livre(x, z)
+	local mundo = workspace:FindFirstChild("Mundo")
+	paramsLivre.FilterDescendantsInstances = mundo and { workspace.Terrain, mundo } or { workspace.Terrain }
+	local y = chao(x, z)
+	for _, d in ipairs({ { 0, 0 }, { 3, 0 }, { -3, 0 }, { 0, 3 }, { 0, -3 } }) do
+		local hit = workspace:Raycast(Vector3.new(x + d[1], y + 80, z + d[2]), Vector3.new(0, -100, 0), paramsLivre)
+		if hit and hit.Instance and hit.Instance ~= workspace.Terrain then return false end
+	end
+	return true
+end
+
 -- 2. the game (players can join from here on)
-passo("jogo", Jogo.iniciar, { chao = chao, agua = temAgua })
+passo("jogo", Jogo.iniciar, { chao = chao, agua = temAgua, livre = livre })
 Players.CharacterAutoLoads = true
 for _, p in ipairs(Players:GetPlayers()) do
 	if not p.Character then task.spawn(function() p:LoadCharacter() end) end
@@ -474,6 +489,7 @@ local placed = passo("modelos", Mundo.modelos, MapaDados, {
 	progresso = function(f) workspace:SetAttribute("MundoProgresso", f) end,
 }) or 0
 pcall(Combate.reiniciarParams) -- spells now collide with the buildings too
+passo("inimigos", Jogo.iniciarInimigos)
 workspace:SetAttribute("MundoProgresso", 1)
 workspace:SetAttribute("MundoPronto", true)
 workspace:SetAttribute("MundoPecas", placed)
@@ -6245,7 +6261,7 @@ local function pontoNaZona(z)
 		local a = rng:NextNumber() * math.pi * 2
 		local r = math.sqrt(rng:NextNumber()) * z.raio
 		local x, zz = z.centro[1] + math.cos(a) * r, z.centro[2] + math.sin(a) * r
-		if not ctx.agua(x, zz) then return x, zz end
+		if not ctx.agua(x, zz) and (not ctx.livre or ctx.livre(x, zz)) then return x, zz end
 	end
 	return z.centro[1], z.centro[2]
 end
@@ -7660,7 +7676,6 @@ function M.iniciar(w)
 	for _, def in ipairs(C.OBELISCOS) do seguro("obelisco " .. def.id, obelisco, def) end
 	seguro("templo", templo)
 	seguro("altar", altar)
-	seguro("inimigos", Inimigos.iniciar, { chao = W.chao, agua = W.agua, jogadores = M.lista, efeito = M.efeito, morreu = M.morreu })
 	-- mana, flight, shields (every half second)
 	local acum, salvar = 0, 0
 	RunService.Heartbeat:Connect(function(dt)
@@ -7709,6 +7724,11 @@ function M.iniciar(w)
 			task.wait(rng:NextNumber(C.CLIMA_DURACAO[1], C.CLIMA_DURACAO[2]))
 		end
 	end)
+end
+
+-- the enemies come once the map is built (so they never spawn inside a house or a tree)
+function M.iniciarInimigos()
+	Inimigos.iniciar({ chao = W.chao, agua = W.agua, livre = W.livre, jogadores = M.lista, efeito = M.efeito, morreu = M.morreu })
 end
 
 return M
@@ -8038,11 +8058,12 @@ local function orbitar(on)
 	local cam = workspace.CurrentCamera
 	if on then
 		cam.CameraType = Enum.CameraType.Scriptable
-		local centro = Vector3.new(-110, 30, -20)
+		-- around the Knights' Plaza and its temple
+		local centro = (workspace:GetAttribute("TemploPos") or Vector3.new(C.TEMPLO[1], 0, C.TEMPLO[2])) + Vector3.new(0, 18, 0)
 		local t0 = relogio()
 		orbita = RunService.RenderStepped:Connect(function()
 			local a = (relogio() - t0) * 0.05
-			cam.CFrame = CFrame.lookAt(centro + Vector3.new(math.cos(a) * 120, 55, math.sin(a) * 120), centro)
+			cam.CFrame = CFrame.lookAt(centro + Vector3.new(math.cos(a) * 85, 40, math.sin(a) * 85), centro)
 		end)
 	else
 		if orbita then orbita:Disconnect() orbita = nil end
@@ -10044,6 +10065,7 @@ function P.mapa(c)
 		return l
 	end
 	marca(-130, -40, "Vila de Aurélia", COR.ouro, 90)
+	marca(C.TEMPLO[1], C.TEMPLO[2] + 16, "Praça dos Cavaleiros", COR.ouro, 110)
 	marca(250, -200, "Aldeia da Colina", COR.ouro, 90)
 	for _, z in ipairs(C.ZONAS) do
 		local d = C.INIMIGOS[z.tipo]

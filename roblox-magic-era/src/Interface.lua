@@ -615,6 +615,7 @@ function P.mapa(c)
 		return l
 	end
 	marca(-130, -40, "Vila de Aurélia", COR.ouro, 90)
+	marca(C.TEMPLO[1], C.TEMPLO[2] + 16, "Praça dos Cavaleiros", COR.ouro, 110)
 	marca(250, -200, "Aldeia da Colina", COR.ouro, 90)
 	for _, z in ipairs(C.ZONAS) do
 		local d = C.INIMIGOS[z.tipo]

@@ -983,7 +983,6 @@ function M.iniciar(w)
 	for _, def in ipairs(C.OBELISCOS) do seguro("obelisco " .. def.id, obelisco, def) end
 	seguro("templo", templo)
 	seguro("altar", altar)
-	seguro("inimigos", Inimigos.iniciar, { chao = W.chao, agua = W.agua, jogadores = M.lista, efeito = M.efeito, morreu = M.morreu })
 	-- mana, flight, shields (every half second)
 	local acum, salvar = 0, 0
 	RunService.Heartbeat:Connect(function(dt)
@@ -1032,6 +1031,11 @@ function M.iniciar(w)
 			task.wait(rng:NextNumber(C.CLIMA_DURACAO[1], C.CLIMA_DURACAO[2]))
 		end
 	end)
+end
+
+-- the enemies come once the map is built (so they never spawn inside a house or a tree)
+function M.iniciarInimigos()
+	Inimigos.iniciar({ chao = W.chao, agua = W.agua, livre = W.livre, jogadores = M.lista, efeito = M.efeito, morreu = M.morreu })
 end
 
 return M
