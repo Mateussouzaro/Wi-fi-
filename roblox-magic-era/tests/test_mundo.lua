@@ -10,13 +10,13 @@ local MD = require(script.MapaDados)
 local byId = {}
 for i, o in ipairs(MD.OBJETOS) do
 	if o.id == "" then o.id = tostring(900000 + i) end
-	byId[o.id] = o
+	byId[tonumber(o.id)] = o
 end
 -- InsertService:LoadAsset imitates the Roblox importer: a model inside the asset with one MeshPart,
 -- 1 metre = 1 stud (any unit works, the game rescales), placed with its bounding box at the origin of the glb
 local UNIT = 1.0
 function INST.LoadAsset(_, id)
-	local o = byId[tostring(id)]
+	local o = byId[id]
 	assert(o, "unknown asset " .. tostring(id))
 	local asset = Instance.new("Model")
 	local inner = Instance.new("Model")
@@ -29,6 +29,8 @@ function INST.LoadAsset(_, id)
 	mp.Parent = inner
 	return asset
 end
+-- task.spawn runs the function right away (as Roblox does until its first yield)
+task.spawn = function(f, ...) f(...) end
 dofile("../src/Server.lua")
 local T = _G.MagicEraTeste
 check(VOXEL_WRITES == 36, "terrain written in 36 chunks (" .. VOXEL_WRITES .. ")")
