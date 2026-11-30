@@ -139,3 +139,16 @@ function SCRIPT_CLIENTE()
 	end
 	return ls
 end
+
+-- like Roblox: Terrain.Decoration (and Lighting.Technology) cannot be written by a script
+do
+	local terr = workspace.Terrain
+	local mt = getmetatable(terr)
+	local orig = mt.__newindex
+	mt.__newindex = function(o, k, v)
+		if (k == "Decoration" and rawget(o, "_p").ClassName == "Terrain") or (k == "Technology" and rawget(o, "_p").ClassName == "Lighting") then
+			error("The current thread cannot write '" .. k .. "' (lacking capability NotAccessible)", 2)
+		end
+		return orig(o, k, v)
+	end
+end

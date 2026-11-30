@@ -5,7 +5,7 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.2.1"
+C.VERSAO = "0.2.2"
 C.ATUALIZACOES = {
 	{ "0.2.0", "Grimórios de 1 a 5 folhas e 18 atributos mágicos, 72 magias com efeitos próprios, combate com combos, esquiva e bloqueio, inimigos e o Golem Ancestral, missões da história, esquadrões, obeliscos de teletransporte, inventário e salvamento." },
 	{ "0.1.0", "O reino de Aurélia: a vila do rio, a floresta e as colinas." },
@@ -390,15 +390,44 @@ local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
 
 local PALETA = "rbxassetid://115522594208213" -- the colour atlas of the pack (Image asset)
 
+-- every step runs protected: a failure is reported on the loading screen (MundoErro) and the
+-- server goes on, so players always get in
+local erros = {}
+local function passo(nome, f, ...)
+	local res = table.pack(xpcall(f, debug.traceback, ...))
+	if not res[1] then
+		warn("MagicEra: " .. nome .. " falhou: " .. tostring(res[2]))
+		table.insert(erros, nome .. ": " .. string.sub(tostring(res[2]), 1, 220))
+		workspace:SetAttribute("MundoErro", table.concat(erros, "\n"))
+		return nil
+	end
+	return table.unpack(res, 2, res.n)
+end
+
+-- errors in event handlers too
+pcall(function()
+	game:GetService("ScriptContext").Error:Connect(function(msg, trace)
+		if #erros < 6 then
+			table.insert(erros, string.sub(tostring(msg), 1, 200))
+			workspace:SetAttribute("MundoErro", table.concat(erros, "\n"))
+		end
+	end)
+end)
+
 workspace:SetAttribute("MundoProgresso", 0)
 workspace:SetAttribute("MundoPronto", false)
 workspace:SetAttribute("Clima", "limpo")
 Players.CharacterAutoLoads = false
 
-Mundo.luz()
+passo("luz", Mundo.luz)
 
 -- 1. the ground first
-local alt = Mundo.terreno(TerrenoDados)
+local alt = passo("terreno", Mundo.terreno, TerrenoDados)
+if not alt then
+	-- no terrain: a plain of grass so nobody falls into the void
+	alt = {}
+	pcall(function() workspace.Terrain:FillBlock(CFrame.new(0, -8, 0), Vector3.new(760, 16, 760), Enum.Material.Grass) end)
+end
 local agua = {}
 do
 	local i = 0
@@ -431,18 +460,18 @@ do
 end
 
 -- 2. the game (players can join from here on)
-Jogo.iniciar({ chao = chao, agua = temAgua })
+passo("jogo", Jogo.iniciar, { chao = chao, agua = temAgua })
 Players.CharacterAutoLoads = true
 for _, p in ipairs(Players:GetPlayers()) do
 	if not p.Character then task.spawn(function() p:LoadCharacter() end) end
 end
 
 -- 3. the town, the forest and the river banks
-local placed = Mundo.modelos(MapaDados, {
+local placed = passo("modelos", Mundo.modelos, MapaDados, {
 	paleta = PALETA,
 	progresso = function(f) workspace:SetAttribute("MundoProgresso", f) end,
-})
-Combate.reiniciarParams() -- spells now collide with the buildings too
+}) or 0
+pcall(Combate.reiniciarParams) -- spells now collide with the buildings too
 workspace:SetAttribute("MundoProgresso", 1)
 workspace:SetAttribute("MundoPronto", true)
 workspace:SetAttribute("MundoPecas", placed)
@@ -676,9 +705,10 @@ function M.luz()
 	Lighting.EnvironmentSpecularScale = 0.6
 	Lighting.ShadowSoftness = 0.25
 	pcall(function() Lighting.Technology = Enum.Technology.Future end)
+	-- every property is set on its own: one the engine refuses must not stop the world
 	local function fx(cls, props)
 		local e = Lighting:FindFirstChildOfClass(cls) or Instance.new(cls)
-		for k, v in pairs(props) do e[k] = v end
+		for k, v in pairs(props) do pcall(function() e[k] = v end) end
 		e.Parent = Lighting
 		return e
 	end
@@ -692,12 +722,10 @@ function M.luz()
 	clouds.Density = 0.45
 	clouds.Color = Color3.fromRGB(255, 255, 255)
 	clouds.Parent = workspace.Terrain
-	workspace.Terrain.WaterColor = Color3.fromRGB(40, 120, 150)
-	workspace.Terrain.WaterTransparency = 0.6
-	workspace.Terrain.WaterWaveSize = 0.12
-	workspace.Terrain.WaterWaveSpeed = 8
-	workspace.Terrain.WaterReflectance = 0.6
-	workspace.Terrain.Decoration = true
+	for k, v in pairs({ WaterColor = Color3.fromRGB(40, 120, 150), WaterTransparency = 0.6, WaterWaveSize = 0.12, WaterWaveSpeed = 8, WaterReflectance = 0.6 }) do
+		pcall(function() workspace.Terrain[k] = v end)
+	end
+	-- (Terrain.Decoration, the animated grass, can only be set in Studio: the engine refuses it from a script)
 	-- a day lasts 20 minutes, the night is shorter
 	local DIA = 20 * 60
 	RunService.Heartbeat:Connect(function(dt)
@@ -6621,12 +6649,6 @@ function M.iniciar(c)
 	pasta = Instance.new("Folder")
 	pasta.Name = "Inimigos"
 	pasta.Parent = workspace
-	for _, z in ipairs(C.ZONAS) do
-		for _ = 1, z.qtd do
-			local x, zz = pontoNaZona(z)
-			M.criar(z.tipo, x, zz, z)
-		end
-	end
 	local acum = 0
 	game:GetService("RunService").Heartbeat:Connect(function(dt)
 		acum = acum + dt
@@ -6638,6 +6660,16 @@ function M.iniciar(c)
 			if not ok then warn("inimigo " .. tostring(E.def.nome) .. ": " .. tostring(err)) end
 		end
 	end)
+	-- one creature that fails to build does not stop the others; the first error is reported
+	local primeiro = nil
+	for _, z in ipairs(C.ZONAS) do
+		for _ = 1, z.qtd do
+			local x, zz = pontoNaZona(z)
+			local ok, err = pcall(M.criar, z.tipo, x, zz, z)
+			if not ok and not primeiro then primeiro = "criar " .. z.tipo .. ": " .. tostring(err) end
+		end
+	end
+	if primeiro then error(primeiro) end
 end
 
 return M
@@ -7483,10 +7515,7 @@ function M.iniciar(w)
 			M.progresso(S, "magias", nil, 1)
 		end,
 	})
-	Inimigos.iniciar({ chao = W.chao, agua = W.agua, jogadores = M.lista, efeito = M.efeito, morreu = M.morreu })
-	for _, def in ipairs(C.NPCS) do npc(def) end
-	for _, def in ipairs(C.OBELISCOS) do obelisco(def) end
-	altar()
+	-- players first: whatever fails below, nobody is left on the loading screen
 	R.Acao.OnServerEvent:Connect(aoAcao)
 	R.Grimorio.OnServerInvoke = function(plr)
 		local S = M.S[plr]
@@ -7500,6 +7529,19 @@ function M.iniciar(w)
 		for _, p in ipairs(Players:GetPlayers()) do task.spawn(M.sair, p) end
 		task.wait(3)
 	end)
+	-- then the world props, each on its own
+	local function seguro(nome, f, ...)
+		local ok, err = pcall(f, ...)
+		if not ok then
+			warn("MagicEra: " .. nome .. ": " .. tostring(err))
+			local antes = workspace:GetAttribute("MundoErro")
+			workspace:SetAttribute("MundoErro", (antes and (antes .. "\n") or "") .. nome .. ": " .. string.sub(tostring(err), 1, 200))
+		end
+	end
+	for _, def in ipairs(C.NPCS) do seguro("npc " .. def.id, npc, def) end
+	for _, def in ipairs(C.OBELISCOS) do seguro("obelisco " .. def.id, obelisco, def) end
+	seguro("altar", altar)
+	seguro("inimigos", Inimigos.iniciar, { chao = W.chao, agua = W.agua, jogadores = M.lista, efeito = M.efeito, morreu = M.morreu })
 	-- mana, flight, shields (every half second)
 	local acum, salvar = 0, 0
 	RunService.Heartbeat:Connect(function(dt)
@@ -7623,6 +7665,33 @@ local function progresso()
 end
 progresso()
 workspace:GetAttributeChangedSignal("MundoProgresso"):Connect(progresso)
+-- if the server reports a problem it shows here (so a screenshot tells what failed)
+local erroL = rotulo("", UDim2.new(0.9, 0, 0.2, 0), UDim2.new(0.05, 0, 0.75, 0), Color3.fromRGB(255, 130, 120), Enum.Font.Code)
+erroL.TextScaled = false
+erroL.TextSize = 13
+erroL.TextWrapped = true
+erroL.TextYAlignment = Enum.TextYAlignment.Top
+local function mostrarErro()
+	local e = workspace:GetAttribute("MundoErro")
+	if e then erroL.Text = "Aviso técnico (mande um print):\n" .. tostring(e) end
+end
+mostrarErro()
+workspace:GetAttributeChangedSignal("MundoErro"):Connect(mostrarErro)
+-- errors of this phone's scripts show too (while the loading screen is up)
+local errosCliente = {}
+pcall(function()
+	game:GetService("ScriptContext").Error:Connect(function(msg)
+		if #errosCliente < 4 then
+			table.insert(errosCliente, string.sub(tostring(msg), 1, 180))
+			erroL.Text = "Aviso técnico do celular (mande um print):\n" .. table.concat(errosCliente, "\n")
+		end
+	end)
+end)
+task.delay(60, function()
+	if not workspace:GetAttribute("MundoPronto") and erroL.Text == "" then
+		erroL.Text = "O servidor está demorando para montar o reino (" .. math.floor((workspace:GetAttribute("MundoProgresso") or 0) * 100) .. "%). Se não mudar, saia e entre de novo e mande um print."
+	end
+end)
 local function esconderCarregando()
 	status.Text = "Bem-vindo, cavaleiro!"
 	TweenService:Create(bg, TweenInfo.new(1), { BackgroundTransparency = 1 }):Play()

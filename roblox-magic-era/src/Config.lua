@@ -5,7 +5,7 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.2.1"
+C.VERSAO = "0.2.2"
 C.ATUALIZACOES = {
 	{ "0.2.0", "Grimórios de 1 a 5 folhas e 18 atributos mágicos, 72 magias com efeitos próprios, combate com combos, esquiva e bloqueio, inimigos e o Golem Ancestral, missões da história, esquadrões, obeliscos de teletransporte, inventário e salvamento." },
 	{ "0.1.0", "O reino de Aurélia: a vila do rio, a floresta e as colinas." },

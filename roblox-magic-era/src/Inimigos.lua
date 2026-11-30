@@ -625,12 +625,6 @@ function M.iniciar(c)
 	pasta = Instance.new("Folder")
 	pasta.Name = "Inimigos"
 	pasta.Parent = workspace
-	for _, z in ipairs(C.ZONAS) do
-		for _ = 1, z.qtd do
-			local x, zz = pontoNaZona(z)
-			M.criar(z.tipo, x, zz, z)
-		end
-	end
 	local acum = 0
 	game:GetService("RunService").Heartbeat:Connect(function(dt)
 		acum = acum + dt
@@ -642,6 +636,16 @@ function M.iniciar(c)
 			if not ok then warn("inimigo " .. tostring(E.def.nome) .. ": " .. tostring(err)) end
 		end
 	end)
+	-- one creature that fails to build does not stop the others; the first error is reported
+	local primeiro = nil
+	for _, z in ipairs(C.ZONAS) do
+		for _ = 1, z.qtd do
+			local x, zz = pontoNaZona(z)
+			local ok, err = pcall(M.criar, z.tipo, x, zz, z)
+			if not ok and not primeiro then primeiro = "criar " .. z.tipo .. ": " .. tostring(err) end
+		end
+	end
+	if primeiro then error(primeiro) end
 end
 
 return M

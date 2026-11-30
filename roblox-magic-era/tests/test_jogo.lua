@@ -71,6 +71,7 @@ local nlines = 0
 for _ in string.gmatch(MD.PECAS, "[^\n]+") do nlines = nlines + 1 end
 check(T.placed == nlines, "every map piece placed (" .. T.placed .. ")")
 check(workspace:GetAttribute("MundoPronto") == true, "world ready")
+check(workspace:GetAttribute("MundoErro") == nil, "the world builds without errors (" .. tostring(workspace:GetAttribute("MundoErro")) .. ")")
 for _, n in ipairs({ "Acao", "Estado", "Efeito", "Aviso", "Abrir", "Grimorio" }) do check(R:FindFirstChild(n) ~= nil, "remote " .. n) end
 local cen = workspace.Cenario
 local npcs, obs = 0, 0

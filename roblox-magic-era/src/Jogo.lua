@@ -840,10 +840,7 @@ function M.iniciar(w)
 			M.progresso(S, "magias", nil, 1)
 		end,
 	})
-	Inimigos.iniciar({ chao = W.chao, agua = W.agua, jogadores = M.lista, efeito = M.efeito, morreu = M.morreu })
-	for _, def in ipairs(C.NPCS) do npc(def) end
-	for _, def in ipairs(C.OBELISCOS) do obelisco(def) end
-	altar()
+	-- players first: whatever fails below, nobody is left on the loading screen
 	R.Acao.OnServerEvent:Connect(aoAcao)
 	R.Grimorio.OnServerInvoke = function(plr)
 		local S = M.S[plr]
@@ -857,6 +854,19 @@ function M.iniciar(w)
 		for _, p in ipairs(Players:GetPlayers()) do task.spawn(M.sair, p) end
 		task.wait(3)
 	end)
+	-- then the world props, each on its own
+	local function seguro(nome, f, ...)
+		local ok, err = pcall(f, ...)
+		if not ok then
+			warn("MagicEra: " .. nome .. ": " .. tostring(err))
+			local antes = workspace:GetAttribute("MundoErro")
+			workspace:SetAttribute("MundoErro", (antes and (antes .. "\n") or "") .. nome .. ": " .. string.sub(tostring(err), 1, 200))
+		end
+	end
+	for _, def in ipairs(C.NPCS) do seguro("npc " .. def.id, npc, def) end
+	for _, def in ipairs(C.OBELISCOS) do seguro("obelisco " .. def.id, obelisco, def) end
+	seguro("altar", altar)
+	seguro("inimigos", Inimigos.iniciar, { chao = W.chao, agua = W.agua, jogadores = M.lista, efeito = M.efeito, morreu = M.morreu })
 	-- mana, flight, shields (every half second)
 	local acum, salvar = 0, 0
 	RunService.Heartbeat:Connect(function(dt)

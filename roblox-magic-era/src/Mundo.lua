@@ -226,9 +226,10 @@ function M.luz()
 	Lighting.EnvironmentSpecularScale = 0.6
 	Lighting.ShadowSoftness = 0.25
 	pcall(function() Lighting.Technology = Enum.Technology.Future end)
+	-- every property is set on its own: one the engine refuses must not stop the world
 	local function fx(cls, props)
 		local e = Lighting:FindFirstChildOfClass(cls) or Instance.new(cls)
-		for k, v in pairs(props) do e[k] = v end
+		for k, v in pairs(props) do pcall(function() e[k] = v end) end
 		e.Parent = Lighting
 		return e
 	end
@@ -242,12 +243,10 @@ function M.luz()
 	clouds.Density = 0.45
 	clouds.Color = Color3.fromRGB(255, 255, 255)
 	clouds.Parent = workspace.Terrain
-	workspace.Terrain.WaterColor = Color3.fromRGB(40, 120, 150)
-	workspace.Terrain.WaterTransparency = 0.6
-	workspace.Terrain.WaterWaveSize = 0.12
-	workspace.Terrain.WaterWaveSpeed = 8
-	workspace.Terrain.WaterReflectance = 0.6
-	workspace.Terrain.Decoration = true
+	for k, v in pairs({ WaterColor = Color3.fromRGB(40, 120, 150), WaterTransparency = 0.6, WaterWaveSize = 0.12, WaterWaveSpeed = 8, WaterReflectance = 0.6 }) do
+		pcall(function() workspace.Terrain[k] = v end)
+	end
+	-- (Terrain.Decoration, the animated grass, can only be set in Studio: the engine refuses it from a script)
 	-- a day lasts 20 minutes, the night is shorter
 	local DIA = 20 * 60
 	RunService.Heartbeat:Connect(function(dt)

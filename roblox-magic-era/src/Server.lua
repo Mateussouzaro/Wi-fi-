@@ -13,15 +13,44 @@ local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
 
 local PALETA = "rbxassetid://115522594208213" -- the colour atlas of the pack (Image asset)
 
+-- every step runs protected: a failure is reported on the loading screen (MundoErro) and the
+-- server goes on, so players always get in
+local erros = {}
+local function passo(nome, f, ...)
+	local res = table.pack(xpcall(f, debug.traceback, ...))
+	if not res[1] then
+		warn("MagicEra: " .. nome .. " falhou: " .. tostring(res[2]))
+		table.insert(erros, nome .. ": " .. string.sub(tostring(res[2]), 1, 220))
+		workspace:SetAttribute("MundoErro", table.concat(erros, "\n"))
+		return nil
+	end
+	return table.unpack(res, 2, res.n)
+end
+
+-- errors in event handlers too
+pcall(function()
+	game:GetService("ScriptContext").Error:Connect(function(msg, trace)
+		if #erros < 6 then
+			table.insert(erros, string.sub(tostring(msg), 1, 200))
+			workspace:SetAttribute("MundoErro", table.concat(erros, "\n"))
+		end
+	end)
+end)
+
 workspace:SetAttribute("MundoProgresso", 0)
 workspace:SetAttribute("MundoPronto", false)
 workspace:SetAttribute("Clima", "limpo")
 Players.CharacterAutoLoads = false
 
-Mundo.luz()
+passo("luz", Mundo.luz)
 
 -- 1. the ground first
-local alt = Mundo.terreno(TerrenoDados)
+local alt = passo("terreno", Mundo.terreno, TerrenoDados)
+if not alt then
+	-- no terrain: a plain of grass so nobody falls into the void
+	alt = {}
+	pcall(function() workspace.Terrain:FillBlock(CFrame.new(0, -8, 0), Vector3.new(760, 16, 760), Enum.Material.Grass) end)
+end
 local agua = {}
 do
 	local i = 0
@@ -54,18 +83,18 @@ do
 end
 
 -- 2. the game (players can join from here on)
-Jogo.iniciar({ chao = chao, agua = temAgua })
+passo("jogo", Jogo.iniciar, { chao = chao, agua = temAgua })
 Players.CharacterAutoLoads = true
 for _, p in ipairs(Players:GetPlayers()) do
 	if not p.Character then task.spawn(function() p:LoadCharacter() end) end
 end
 
 -- 3. the town, the forest and the river banks
-local placed = Mundo.modelos(MapaDados, {
+local placed = passo("modelos", Mundo.modelos, MapaDados, {
 	paleta = PALETA,
 	progresso = function(f) workspace:SetAttribute("MundoProgresso", f) end,
-})
-Combate.reiniciarParams() -- spells now collide with the buildings too
+}) or 0
+pcall(Combate.reiniciarParams) -- spells now collide with the buildings too
 workspace:SetAttribute("MundoProgresso", 1)
 workspace:SetAttribute("MundoPronto", true)
 workspace:SetAttribute("MundoPecas", placed)

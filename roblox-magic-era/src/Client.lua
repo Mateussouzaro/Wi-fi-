@@ -70,6 +70,33 @@ local function progresso()
 end
 progresso()
 workspace:GetAttributeChangedSignal("MundoProgresso"):Connect(progresso)
+-- if the server reports a problem it shows here (so a screenshot tells what failed)
+local erroL = rotulo("", UDim2.new(0.9, 0, 0.2, 0), UDim2.new(0.05, 0, 0.75, 0), Color3.fromRGB(255, 130, 120), Enum.Font.Code)
+erroL.TextScaled = false
+erroL.TextSize = 13
+erroL.TextWrapped = true
+erroL.TextYAlignment = Enum.TextYAlignment.Top
+local function mostrarErro()
+	local e = workspace:GetAttribute("MundoErro")
+	if e then erroL.Text = "Aviso técnico (mande um print):\n" .. tostring(e) end
+end
+mostrarErro()
+workspace:GetAttributeChangedSignal("MundoErro"):Connect(mostrarErro)
+-- errors of this phone's scripts show too (while the loading screen is up)
+local errosCliente = {}
+pcall(function()
+	game:GetService("ScriptContext").Error:Connect(function(msg)
+		if #errosCliente < 4 then
+			table.insert(errosCliente, string.sub(tostring(msg), 1, 180))
+			erroL.Text = "Aviso técnico do celular (mande um print):\n" .. table.concat(errosCliente, "\n")
+		end
+	end)
+end)
+task.delay(60, function()
+	if not workspace:GetAttribute("MundoPronto") and erroL.Text == "" then
+		erroL.Text = "O servidor está demorando para montar o reino (" .. math.floor((workspace:GetAttribute("MundoProgresso") or 0) * 100) .. "%). Se não mudar, saia e entre de novo e mande um print."
+	end
+end)
 local function esconderCarregando()
 	status.Text = "Bem-vindo, cavaleiro!"
 	TweenService:Create(bg, TweenInfo.new(1), { BackgroundTransparency = 1 }):Play()
