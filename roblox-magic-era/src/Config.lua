@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.4.0"
+C.VERSAO = "0.4.1"
 C.ATUALIZACOES = {
+	{ "0.4.1", "Correção: os painéis (menu, mapa, inventário...) não ficam mais apagados atrás de uma camada escura; símbolos que apareciam como quadradinhos trocados." },
 	{ "0.4.0", "Visual novo: logo, menu principal, retrato do HUD, ícones de magias, mapa ilustrado de Aurélia, ícones de itens, insígnias dos ranks, capitães dos esquadrões, grimório e efeitos mágicos do pacote visual oficial." },
 	{ "0.3.1", "Praça dos Cavaleiros num campo aberto: chegada, Templo do Grimório e NPCs sem nada no caminho." },
 	{ "0.3.0", "Templo do Grimório na vila e a seta dourada que guia até ele e até o objetivo de cada missão." },
@@ -260,11 +261,11 @@ function C.rank(meritos)
 end
 C.ESQUADRAO_NIVEL = 3
 C.ESQUADROES = {
-	{ id = "grifos", nome = "Grifos Dourados", cor = RGB(255, 200, 60), simbolo = "✦", bonus = "xp", valor = 0.05, lider = "Capitã Seraphine", desc = "+5% de experiência" },
+	{ id = "grifos", nome = "Grifos Dourados", cor = RGB(255, 200, 60), simbolo = "⭐", bonus = "xp", valor = 0.05, lider = "Capitã Seraphine", desc = "+5% de experiência" },
 	{ id = "corvos", nome = "Corvos de Ferro", cor = RGB(70, 72, 85), simbolo = "⚔", bonus = "forca", valor = 0.08, lider = "Capitão Dorian", desc = "+8% de dano corpo a corpo" },
-	{ id = "fenix", nome = "Fênix Carmesim", cor = RGB(220, 50, 50), simbolo = "♨", bonus = "magia", valor = 0.05, lider = "Capitã Ignis", desc = "+5% de dano mágico" },
-	{ id = "lobos", nome = "Lobos de Prata", cor = RGB(190, 200, 220), simbolo = "☾", bonus = "vida", valor = 0.08, lider = "Capitão Varek", desc = "+8% de vida" },
-	{ id = "serpentes", nome = "Serpentes de Jade", cor = RGB(40, 170, 110), simbolo = "§", bonus = "regen", valor = 0.15, lider = "Capitã Nyssa", desc = "+15% de regeneração de mana" },
+	{ id = "fenix", nome = "Fênix Carmesim", cor = RGB(220, 50, 50), simbolo = "🔥", bonus = "magia", valor = 0.05, lider = "Capitã Ignis", desc = "+5% de dano mágico" },
+	{ id = "lobos", nome = "Lobos de Prata", cor = RGB(190, 200, 220), simbolo = "🌙", bonus = "vida", valor = 0.08, lider = "Capitão Varek", desc = "+8% de vida" },
+	{ id = "serpentes", nome = "Serpentes de Jade", cor = RGB(40, 170, 110), simbolo = "🐍", bonus = "regen", valor = 0.15, lider = "Capitã Nyssa", desc = "+15% de regeneração de mana" },
 }
 function C.esquadrao(id) for _, e in ipairs(C.ESQUADROES) do if e.id == id then return e end end end
 

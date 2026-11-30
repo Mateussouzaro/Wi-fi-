@@ -326,6 +326,34 @@ FIRE(UIS.InputBegan, { KeyCode = "KeyCode.Q", UserInputType = "UserInputType.Key
 FIRE(UIS.InputBegan, { KeyCode = "KeyCode.M", UserInputType = "UserInputType.Keyboard" }, false)
 check(Interface.aberto == "mapa", "keyboard shortcuts (M opens the map)")
 Interface.fechar()
+-- every screen draws children over their parents (in Global mode a panel's background covers its own buttons)
+for _, g in ipairs(pg:GetChildren()) do
+	if g.ClassName == "ScreenGui" then check(g.ZIndexBehavior == "ZIndexBehavior.Sibling", "screen " .. g.Name .. " draws children over parents (Sibling)") end
+end
+-- every character of every text exists in Roblox's fonts (other symbols show as an empty box)
+do
+	local EMOJI_ANTIGO = { [0x2694] = 1, [0x2699] = 1, [0x26A0] = 1, [0x2728] = 1, [0x26AA] = 1, [0x2B50] = 1, [0x2705] = 1, [0x26A1] = 1, [0x2744] = 1, [0x2764] = 1 }
+	local function ok(cp) return cp < 0x2000 or cp == 0x2014 or cp == 0x2022 or cp == 0x2026 or (cp >= 0x1F300 and cp <= 0x1F6FF) or EMOJI_ANTIGO[cp] ~= nil end
+	local ruins = {}
+	-- open every panel so all their texts exist
+	for _, nome in ipairs({ "inventario", "grimorio", "status", "missoes", "mapa", "esquadroes", "loja", "config", "menu" }) do
+		Interface.abrir(nome, {}, true)
+		for _, raiz0 in ipairs({ pg, workspace }) do
+			for _, d in ipairs(raiz0:GetDescendants()) do
+				if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and type(d.Text) == "string" then
+					for _, cp in utf8.codes(d.Text) do
+						if not ok(cp) then ruins[utf8.char(cp) .. string.format(" U+%04X", cp)] = d.Text end
+					end
+				end
+			end
+		end
+	end
+	Interface.fechar()
+	local lista0 = {}
+	for k, v in pairs(ruins) do table.insert(lista0, k .. " in '" .. v .. "'") end
+	table.sort(lista0)
+	check(#lista0 == 0, "every symbol exists in Roblox's fonts" .. (#lista0 > 0 and (": " .. table.concat(lista0, "; ")) or ""))
+end
 check(#WARNINGS == 0, "no warnings")
 for _, x in ipairs(WARNINGS) do print("  warn: " .. x) end
 print(fails == 0 and "ALL OK" or (fails .. " FAILURES"))

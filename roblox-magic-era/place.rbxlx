@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.4.0"
+C.VERSAO = "0.4.1"
 C.ATUALIZACOES = {
+	{ "0.4.1", "Correção: os painéis (menu, mapa, inventário...) não ficam mais apagados atrás de uma camada escura; símbolos que apareciam como quadradinhos trocados." },
 	{ "0.4.0", "Visual novo: logo, menu principal, retrato do HUD, ícones de magias, mapa ilustrado de Aurélia, ícones de itens, insígnias dos ranks, capitães dos esquadrões, grimório e efeitos mágicos do pacote visual oficial." },
 	{ "0.3.1", "Praça dos Cavaleiros num campo aberto: chegada, Templo do Grimório e NPCs sem nada no caminho." },
 	{ "0.3.0", "Templo do Grimório na vila e a seta dourada que guia até ele e até o objetivo de cada missão." },
@@ -260,11 +261,11 @@ function C.rank(meritos)
 end
 C.ESQUADRAO_NIVEL = 3
 C.ESQUADROES = {
-	{ id = "grifos", nome = "Grifos Dourados", cor = RGB(255, 200, 60), simbolo = "✦", bonus = "xp", valor = 0.05, lider = "Capitã Seraphine", desc = "+5% de experiência" },
+	{ id = "grifos", nome = "Grifos Dourados", cor = RGB(255, 200, 60), simbolo = "⭐", bonus = "xp", valor = 0.05, lider = "Capitã Seraphine", desc = "+5% de experiência" },
 	{ id = "corvos", nome = "Corvos de Ferro", cor = RGB(70, 72, 85), simbolo = "⚔", bonus = "forca", valor = 0.08, lider = "Capitão Dorian", desc = "+8% de dano corpo a corpo" },
-	{ id = "fenix", nome = "Fênix Carmesim", cor = RGB(220, 50, 50), simbolo = "♨", bonus = "magia", valor = 0.05, lider = "Capitã Ignis", desc = "+5% de dano mágico" },
-	{ id = "lobos", nome = "Lobos de Prata", cor = RGB(190, 200, 220), simbolo = "☾", bonus = "vida", valor = 0.08, lider = "Capitão Varek", desc = "+8% de vida" },
-	{ id = "serpentes", nome = "Serpentes de Jade", cor = RGB(40, 170, 110), simbolo = "§", bonus = "regen", valor = 0.15, lider = "Capitã Nyssa", desc = "+15% de regeneração de mana" },
+	{ id = "fenix", nome = "Fênix Carmesim", cor = RGB(220, 50, 50), simbolo = "🔥", bonus = "magia", valor = 0.05, lider = "Capitã Ignis", desc = "+5% de dano mágico" },
+	{ id = "lobos", nome = "Lobos de Prata", cor = RGB(190, 200, 220), simbolo = "🌙", bonus = "vida", valor = 0.08, lider = "Capitão Varek", desc = "+8% de vida" },
+	{ id = "serpentes", nome = "Serpentes de Jade", cor = RGB(40, 170, 110), simbolo = "🐍", bonus = "regen", valor = 0.15, lider = "Capitã Nyssa", desc = "+15% de regeneração de mana" },
 }
 function C.esquadrao(id) for _, e in ipairs(C.ESQUADROES) do if e.id == id then return e end end end
 
@@ -7840,6 +7841,7 @@ local carregando = Instance.new("ScreenGui")
 carregando.Name = "Carregando"
 carregando.IgnoreGuiInset = true
 carregando.ResetOnSpawn = false
+carregando.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 carregando.DisplayOrder = 50
 carregando.Parent = plr:WaitForChild("PlayerGui")
 local bg = Instance.new("Frame")
@@ -9741,7 +9743,7 @@ local MENU_BOTOES = { -- scale of the picture (786 x 360): x, y, w, h of each dr
 	{ "Atualizacoes", 148, 236, 230, 32 }, { "Creditos", 148, 270, 230, 32 }, { "Sair", 148, 304, 230, 32 },
 }
 function M.menuPrincipal(aoJogar)
-	local mg = UI.novo("ScreenGui", { Name = "MenuPrincipal", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 30 }, plr:WaitForChild("PlayerGui"))
+	local mg = UI.novo("ScreenGui", { Name = "MenuPrincipal", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 30, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, plr:WaitForChild("PlayerGui"))
 	local fundo = UI.caixa(mg, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), Color3.fromRGB(8, 10, 20), 0)
 	fundo.Name = "Fundo"
 	local quadro = UI.caixa(fundo, UDim2.new(0.5, 0, 0.5, 0), UDim2.new(1, 0, 1, 0), Color3.fromRGB(8, 10, 20), 1)
@@ -9762,7 +9764,7 @@ function M.menuPrincipal(aoJogar)
 		UI.borda(lado, COR.ouro, 1.5)
 		lado.Visible = true
 		UI.texto(lado, titulo, UDim2.new(0.05, 0, 0.03, 0), UDim2.new(0.75, 0, 0.12, 0), COR.ouro, Enum.Font.Fantasy, Enum.TextXAlignment.Left)
-		UI.botao(lado, "✕", UDim2.new(0.86, 0, 0.03, 0), UDim2.new(0.1, 0, 0.12, 0), COR.vermelho, function() lado.Visible = false end, Enum.Font.GothamBlack).Name = "FecharLado"
+		UI.botao(lado, "X", UDim2.new(0.86, 0, 0.03, 0), UDim2.new(0.1, 0, 0.12, 0), COR.vermelho, function() lado.Visible = false end, Enum.Font.GothamBlack).Name = "FecharLado"
 		local lista = UI.novo("ScrollingFrame", { Position = UDim2.new(0.05, 0, 0.18, 0), Size = UDim2.new(0.9, 0, botaoTexto and 0.6 or 0.78, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(0, 0, 0, 0) }, lado)
 		UI.novo("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, lista)
 		for i, l in ipairs(linhas) do
@@ -9873,7 +9875,8 @@ end
 
 local SLOT_POS = { { 238, 58 }, { 214, 128 }, { 150, 158 }, { 84, 128 } }
 function M.criarHUD()
-	gui = UI.novo("ScreenGui", { Name = "HUD", ResetOnSpawn = false, DisplayOrder = 10, IgnoreGuiInset = false, Enabled = false }, plr:WaitForChild("PlayerGui"))
+	-- Sibling: a child is always drawn over its parent (with Global a panel's background covers its own buttons)
+	gui = UI.novo("ScreenGui", { Name = "HUD", ResetOnSpawn = false, DisplayOrder = 10, IgnoreGuiInset = false, Enabled = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, plr:WaitForChild("PlayerGui"))
 	hud = UI.caixa(gui, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), COR.fundo, 1)
 	hud.Name = "Raiz"
 	W.escala = UI.novo("UIScale", { Scale = 1 }, hud)
@@ -9921,7 +9924,7 @@ function M.criarHUD()
 	UI.canto(W.chefe, 8)
 	W.chefeBarra, W.chefeT = UI.barra(W.chefe, UDim2.new(0, 6, 0, 6), UDim2.new(1, -12, 1, -12), Color3.fromRGB(180, 40, 60), "Golem Ancestral")
 	-- menu button (top right)
-	local mb = UI.botao(hud, "☰ Menu", UDim2.new(1, -100, 0, 6), UDim2.new(0, 92, 0, 34), COR.fundo, function() M.abrir("menu") end, Enum.Font.GothamBlack)
+	local mb = UI.botao(hud, "🏰 Menu", UDim2.new(1, -100, 0, 6), UDim2.new(0, 92, 0, 34), COR.fundo, function() M.abrir("menu") end, Enum.Font.GothamBlack)
 	mb.Name = "BotaoMenu"
 	mb.BackgroundTransparency = 0.25
 	UI.borda(mb, COR.ouro, 1)
@@ -9980,7 +9983,7 @@ function M.criarHUD()
 	UI.canto(painel, 12)
 	UI.borda(painel, COR.ouro, 1.5)
 	tituloPainel = UI.texto(painel, "", UDim2.new(0.03, 0, 0.02, 0), UDim2.new(0.8, 0, 0.1, 0), COR.ouro, Enum.Font.Fantasy, Enum.TextXAlignment.Left)
-	local fechar = UI.botao(painel, "✕", UDim2.new(1, -46, 0, 6), UDim2.new(0, 40, 0, 34), COR.vermelho, function() M.fechar() end, Enum.Font.GothamBlack)
+	local fechar = UI.botao(painel, "X", UDim2.new(1, -46, 0, 6), UDim2.new(0, 40, 0, 34), COR.vermelho, function() M.fechar() end, Enum.Font.GothamBlack)
 	fechar.Name = "Fechar"
 	conteudo = UI.caixa(painel, UDim2.new(0.03, 0, 0.14, 0), UDim2.new(0.94, 0, 0.83, 0), COR.fundo, 1)
 	conteudo.Name = "Conteudo"
@@ -10003,7 +10006,7 @@ function M.mostrarHUD(on) if gui then gui.Enabled = on end end
 function M.guiaTexto(txt)
 	if not W.guia then return end
 	W.guia.Visible = txt ~= nil or (ctx.guia and not ctx.guia.ligado) or false
-	W.guia.Text = txt or "➤ Seta dourada desligada (toque para ligar)"
+	W.guia.Text = txt or "» Seta dourada desligada (toque para ligar)"
 end
 
 function M.atualizarToggles()
@@ -10013,7 +10016,7 @@ function M.atualizarToggles()
 	local E = M.E
 	W.voar.Visible = E ~= nil and E.nivel >= ((E.atributo == "vento") and C.MOVIMENTO.vooNivelVento or C.MOVIMENTO.vooNivel)
 	W.postura.Visible = E ~= nil and E.antimagia == true
-	if E and E.postura == "antimagia" then W.postura.Text = "✦ Grimório" else W.postura.Text = "⚔ Anti" end
+	if E and E.postura == "antimagia" then W.postura.Text = "📖 Grimório" else W.postura.Text = "⚔ Anti" end
 end
 
 function M.atributoAtivo()
@@ -10178,7 +10181,7 @@ function P.inventario(c, dados)
 		b.Name = "Item_" .. it.u
 		UI.borda(b, itemCor(def), 1.5)
 		UI.imagem(b, M.imgItem(def), UDim2.new(0.15, 0, 0.04, 0), UDim2.new(0.7, 0, 0.6, 0))
-		local n = UI.texto(b, (equipado and "✓ " or "") .. def.nome, UDim2.new(0.02, 0, 0.66, 0), UDim2.new(0.96, 0, 0.32, 0), itemCor(def), Enum.Font.GothamBold)
+		local n = UI.texto(b, (equipado and "✅ " or "") .. def.nome, UDim2.new(0.02, 0, 0.66, 0), UDim2.new(0.96, 0, 0.32, 0), itemCor(def), Enum.Font.GothamBold)
 		n.Name = "Nome"
 	end
 	if #E.inv == 0 then UI.texto(grade, "Derrote inimigos ou visite o Mercador Bram para conseguir itens.", UDim2.new(), UDim2.new(0, 280, 0, 40), COR.suave) end
@@ -10192,7 +10195,7 @@ function P.inventario(c, dados)
 		UI.texto(det, def.raridade .. " • " .. C.SLOT_TITULO[def.slot], UDim2.new(0.38, 0, 0.2, 0), UDim2.new(0.6, 0, 0.1, 0), COR.suave, Enum.Font.Gotham)
 		UI.texto(det, bonusTxt(def.bonus), UDim2.new(0.05, 0, 0.36, 0), UDim2.new(0.9, 0, 0.18, 0), COR.texto, Enum.Font.GothamBold)
 		UI.botao(det, "Equipar", UDim2.new(0.08, 0, 0.58, 0), UDim2.new(0.84, 0, 0.16, 0), COR.verde:Lerp(Color3.new(0, 0, 0), 0.35), function() ctx.enviar("equipar", it.u) end).Name = "Equipar"
-		UI.botao(det, "Vender (" .. C.VENDA[def.raridade] .. " 🪙)", UDim2.new(0.08, 0, 0.78, 0), UDim2.new(0.84, 0, 0.16, 0), COR.vermelho:Lerp(Color3.new(0, 0, 0), 0.35), function()
+		UI.botao(det, "Vender (" .. C.VENDA[def.raridade] .. " 💰)", UDim2.new(0.08, 0, 0.78, 0), UDim2.new(0.84, 0, 0.16, 0), COR.vermelho:Lerp(Color3.new(0, 0, 0), 0.35), function()
 			ctx.enviar("vender", it.u)
 			M.dadosAbertos = {}
 		end).Name = "Vender"
@@ -10289,7 +10292,7 @@ function P.missoes(c)
 	if m.cacada then atual = #C.MISSOES + 1 end
 	for i, x in ipairs(C.MISSOES) do
 		local feito = i < atual
-		local t = UI.texto(l, (feito and "✓ " or (i == atual and "➤ " or "• ")) .. x.capitulo .. ": " .. x.nome, UDim2.new(), UDim2.new(1, -8, 0, 24), feito and COR.verde or (i == atual and COR.ouro or COR.suave), Enum.Font.GothamBold, Enum.TextXAlignment.Left)
+		local t = UI.texto(l, (feito and "✅ " or (i == atual and "» " or "• ")) .. x.capitulo .. ": " .. x.nome, UDim2.new(), UDim2.new(1, -8, 0, 24), feito and COR.verde or (i == atual and COR.ouro or COR.suave), Enum.Font.GothamBold, Enum.TextXAlignment.Left)
 		t.LayoutOrder = i
 	end
 	return "Missões"
@@ -10319,19 +10322,19 @@ function P.mapa(c)
 		l.TextStrokeTransparency = 0.15
 		return l
 	end
-	marca(C.TEMPLO[1], C.TEMPLO[2], "✦ Praça dos Cavaleiros", COR.ouro, 120, 14)
+	marca(C.TEMPLO[1], C.TEMPLO[2], "⭐ Praça dos Cavaleiros", COR.ouro, 120, 14)
 	for _, z in ipairs(C.ZONAS) do
 		local d = C.INIMIGOS[z.tipo]
-		marca(z.centro[1], z.centro[2], (d.chefe and "☠ " or "⚔ ") .. d.nome .. " " .. d.nivel[1] .. (d.nivel[2] ~= d.nivel[1] and ("-" .. d.nivel[2]) or ""), d.chefe and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(255, 200, 180), 110, 12)
+		marca(z.centro[1], z.centro[2], (d.chefe and "💀 " or "⚔ ") .. d.nome .. " " .. d.nivel[1] .. (d.nivel[2] ~= d.nivel[1] and ("-" .. d.nivel[2]) or ""), d.chefe and Color3.fromRGB(255, 90, 90) or Color3.fromRGB(255, 200, 180), 110, 12)
 	end
 	marca(C.NPCS[1].pos[1], C.NPCS[1].pos[2] + 6, "!", COR.ouro, 14, 16)
-	marca(C.ALTAR_NEGRO[1], C.ALTAR_NEGRO[2], "◆", Color3.fromRGB(200, 40, 60), 14, 16)
+	marca(C.ALTAR_NEGRO[1], C.ALTAR_NEGRO[2], "📕", Color3.fromRGB(200, 40, 60), 16, 16)
 	local l = lista(c, UDim2.new(0.64, 0, 0, 0), UDim2.new(0.36, 0, 1, 0))
 	for i, o in ipairs(C.OBELISCOS) do
 		local ativo = E.obeliscos[o.id] == true
-		local m = marca(o.pos[1], o.pos[2], "▲", ativo and Color3.fromRGB(120, 230, 255) or Color3.fromRGB(170, 170, 180), 18, 18)
+		local m = marca(o.pos[1], o.pos[2], ativo and "🔷" or "⚪", ativo and Color3.fromRGB(120, 230, 255) or Color3.fromRGB(170, 170, 180), 18, 18)
 		m.Name = "MarcaObelisco"
-		local b = UI.botao(l, (ativo and "✦ Viajar: " or "🔒 ") .. o.nome, UDim2.new(), UDim2.new(1, -6, 0, 34), ativo and Color3.fromRGB(40, 80, 100) or COR.linha, function()
+		local b = UI.botao(l, (ativo and "⭐ Viajar: " or "🔒 ") .. o.nome, UDim2.new(), UDim2.new(1, -6, 0, 34), ativo and Color3.fromRGB(40, 80, 100) or COR.linha, function()
 			if ativo then
 				ctx.enviar("teleportar", o.id)
 				M.fechar()
@@ -10342,7 +10345,7 @@ function P.mapa(c)
 		b.LayoutOrder = i
 		b.Name = "Obelisco_" .. o.id
 	end
-	local voce = UI.texto(mundo, "▲", UDim2.new(), UDim2.new(0, 20, 0, 20), Color3.fromRGB(80, 200, 255), Enum.Font.GothamBlack)
+	local voce = UI.texto(mundo, "📍", UDim2.new(), UDim2.new(0, 22, 0, 22), Color3.fromRGB(80, 200, 255), Enum.Font.GothamBlack)
 	voce.Name = "Voce"
 	voce.AnchorPoint = Vector2.new(0.5, 0.5)
 	voce.TextStrokeTransparency = 0
@@ -10360,7 +10363,7 @@ function P.mapa(c)
 		mundo.Position = UDim2.new(math.clamp(0.5 - zm * pu, 1 - zm, 0), 0, math.clamp(0.5 - zm * pv, 1 - zm, 0), 0)
 	end
 	aplicarZoom()
-	for _, z in ipairs({ { "+", 0.803, 1 }, { "−", 0.918, -1 } }) do
+	for _, z in ipairs({ { "+", 0.803, 1 }, { "-", 0.918, -1 } }) do
 		local b = UI.novo("TextButton", { Name = z[3] > 0 and "Zoom_mais" or "Zoom_menos", Text = M.zoomMapa > 1 and z[1] or "", Position = UDim2.new(0.053, 0, z[2], 0), Size = UDim2.new(0.07, 0, 0.08, 0),
 			BackgroundColor3 = COR.fundo, BackgroundTransparency = M.zoomMapa > 1 and 0.2 or 1, TextColor3 = COR.texto, Font = Enum.Font.GothamBlack, TextScaled = true, ZIndex = 3 }, quadro)
 		UI.canto(b, 6)
@@ -10388,7 +10391,7 @@ function P.esquadroes(c)
 		UI.texto(f, e.simbolo .. " " .. e.nome, UDim2.new(0, 58, 0.05, 0), UDim2.new(0.62, -58, 0.5, 0), e.cor:Lerp(COR.texto, 0.3), Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
 		UI.texto(f, e.lider .. " • " .. e.desc, UDim2.new(0, 58, 0.55, 0), UDim2.new(0.62, -58, 0.4, 0), COR.suave, Enum.Font.Gotham, Enum.TextXAlignment.Left)
 		local meu = E.esquadrao == e.id
-		local txt = meu and "Seu esquadrão" or (E.esquadrao and "Trocar (500🪙)" or "Entrar")
+		local txt = meu and "Seu esquadrão" or (E.esquadrao and "Trocar (500 💰)" or "Entrar")
 		local b = UI.botao(f, txt, UDim2.new(0.68, 0, 0.18, 0), UDim2.new(0.3, 0, 0.64, 0), meu and COR.linha or e.cor:Lerp(Color3.new(0, 0, 0), 0.45), function()
 			if not meu then ctx.enviar("esquadrao", e.id) end
 		end)
@@ -10402,7 +10405,7 @@ function P.esquadroes(c)
 		local eu = r.nome == E.rank
 		local y = 0.13 + (#C.RANKS - i) * 0.12
 		UI.imagem(h, A["insignia" .. i], UDim2.new(0.03, 0, y, 0), UDim2.new(0.14, 0, 0.1, 0)).Name = "Insignia" .. i
-		UI.texto(h, (eu and "➤ " or "") .. r.nome .. "  " .. r.meritos, UDim2.new(0.18, 0, y, 0), UDim2.new(0.8, 0, 0.1, 0), eu and COR.ouro or COR.suave, eu and Enum.Font.GothamBlack or Enum.Font.Gotham, Enum.TextXAlignment.Left)
+		UI.texto(h, (eu and "» " or "") .. r.nome .. "  " .. r.meritos, UDim2.new(0.18, 0, y, 0), UDim2.new(0.8, 0, 0.1, 0), eu and COR.ouro or COR.suave, eu and Enum.Font.GothamBlack or Enum.Font.Gotham, Enum.TextXAlignment.Left)
 	end
 	UI.texto(h, "Méritos: " .. E.meritos, UDim2.new(0.05, 0, 0.88, 0), UDim2.new(0.9, 0, 0.09, 0), COR.texto, Enum.Font.GothamBold)
 	return "Esquadrões dos Cavaleiros" .. (E.nivel < C.ESQUADRAO_NIVEL and ("  (a partir do nível " .. C.ESQUADRAO_NIVEL .. ")") or "")
@@ -10419,10 +10422,10 @@ function P.loja(c)
 		UI.imagem(f, M.imgItem(def), UDim2.new(0, 4, 0, 3), UDim2.new(0, 36, 0, 36)).Name = "Icone"
 		UI.texto(f, def.nome .. "  (" .. def.raridade .. ", " .. C.SLOT_TITULO[def.slot] .. ")", UDim2.new(0, 46, 0.05, 0), UDim2.new(0.64, -46, 0.5, 0), itemCor(def), Enum.Font.GothamBold, Enum.TextXAlignment.Left)
 		UI.texto(f, bonusTxt(def.bonus), UDim2.new(0, 46, 0.55, 0), UDim2.new(0.64, -46, 0.4, 0), COR.suave, Enum.Font.Gotham, Enum.TextXAlignment.Left)
-		local b = UI.botao(f, "Comprar " .. def.preco .. " 🪙", UDim2.new(0.66, 0, 0.12, 0), UDim2.new(0.32, 0, 0.76, 0), E.moedas >= def.preco and COR.verde:Lerp(Color3.new(0, 0, 0), 0.35) or COR.linha, function() ctx.enviar("comprar", id) end)
+		local b = UI.botao(f, "Comprar " .. def.preco .. " 💰", UDim2.new(0.66, 0, 0.12, 0), UDim2.new(0.32, 0, 0.76, 0), E.moedas >= def.preco and COR.verde:Lerp(Color3.new(0, 0, 0), 0.35) or COR.linha, function() ctx.enviar("comprar", id) end)
 		b.Name = "Comprar_" .. id
 	end
-	return "Loja do Mercador Bram  —  🪙 " .. E.moedas
+	return "Loja do Mercador Bram  —  💰 " .. E.moedas
 end
 
 function P.config(c)
@@ -10641,6 +10644,7 @@ function M.rodar(pedir, aoFim)
 	gui.Name = "Cerimonia"
 	gui.IgnoreGuiInset = true
 	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = 40
 	gui.Parent = plr:WaitForChild("PlayerGui")
 	local velocidade = 1
@@ -10887,7 +10891,7 @@ function M.passo(agora0)
 	end
 	local d = V(alvo.X - hrp.Position.X, 0, alvo.Z - hrp.Position.Z)
 	local dist = d.Magnitude
-	ctx.rotulo("➤ " .. nome .. " · " .. math.floor(dist / 3.3) .. " m" .. (chegada and dist < 22 and "  (toque no pedestal)" or ""))
+	ctx.rotulo("» " .. nome .. " · " .. math.floor(dist / 3.3) .. " m" .. (chegada and dist < 22 and "  (toque no pedestal)" or ""))
 	farol.Parent = pasta
 	farol.CFrame = CF(alvo.X, alvo.Y + 100, alvo.Z) * CFrame.Angles(0, 0, math.rad(90))
 	if dist < 14 then

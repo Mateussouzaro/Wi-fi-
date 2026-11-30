@@ -128,7 +128,7 @@ function M.passo(agora0)
 	end
 	local d = V(alvo.X - hrp.Position.X, 0, alvo.Z - hrp.Position.Z)
 	local dist = d.Magnitude
-	ctx.rotulo("➤ " .. nome .. " · " .. math.floor(dist / 3.3) .. " m" .. (chegada and dist < 22 and "  (toque no pedestal)" or ""))
+	ctx.rotulo("» " .. nome .. " · " .. math.floor(dist / 3.3) .. " m" .. (chegada and dist < 22 and "  (toque no pedestal)" or ""))
 	farol.Parent = pasta
 	farol.CFrame = CF(alvo.X, alvo.Y + 100, alvo.Z) * CFrame.Angles(0, 0, math.rad(90))
 	if dist < 14 then

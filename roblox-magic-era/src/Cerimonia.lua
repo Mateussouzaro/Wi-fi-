@@ -192,6 +192,7 @@ function M.rodar(pedir, aoFim)
 	gui.Name = "Cerimonia"
 	gui.IgnoreGuiInset = true
 	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = 40
 	gui.Parent = plr:WaitForChild("PlayerGui")
 	local velocidade = 1

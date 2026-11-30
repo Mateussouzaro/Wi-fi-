@@ -18,6 +18,7 @@ local carregando = Instance.new("ScreenGui")
 carregando.Name = "Carregando"
 carregando.IgnoreGuiInset = true
 carregando.ResetOnSpawn = false
+carregando.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 carregando.DisplayOrder = 50
 carregando.Parent = plr:WaitForChild("PlayerGui")
 local bg = Instance.new("Frame")
