@@ -1,26 +1,35 @@
 -- MAGIC ERA — Cavaleiros do Grimório: client (StarterPlayerScripts).
--- Phase 1: the loading screen while the world is built.
+-- Loading screen → main menu (the camera circles the town) → the grimoire ceremony the first time →
+-- the HUD. Wires the screens (Interface), the effects (Efeitos), the movement (Movimento) and the
+-- controls: touch buttons on phones; on PC mouse 1 attacks, Q E R F (or 1-4) cast, Shift runs,
+-- Ctrl dodges, X blocks, G flies, T switches stance, M map, I inventory, K grimoire.
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("ReplicatedStorage")
 local plr = Players.LocalPlayer
+-- gameplay timers follow the server clock (cooldowns match the server, tests can drive it)
+local function relogio() return workspace:GetServerTimeNow() end
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "Carregando"
-gui.IgnoreGuiInset = true
-gui.ResetOnSpawn = false
-gui.DisplayOrder = 50
-gui.Parent = plr:WaitForChild("PlayerGui")
+-- ------------------------------------------------------------------ loading screen
+local carregando = Instance.new("ScreenGui")
+carregando.Name = "Carregando"
+carregando.IgnoreGuiInset = true
+carregando.ResetOnSpawn = false
+carregando.DisplayOrder = 50
+carregando.Parent = plr:WaitForChild("PlayerGui")
 local bg = Instance.new("Frame")
 bg.Size = UDim2.new(1, 0, 1, 0)
 bg.BackgroundColor3 = Color3.fromRGB(14, 10, 22)
 bg.BorderSizePixel = 0
-bg.Parent = gui
+bg.Parent = carregando
 local grad = Instance.new("UIGradient")
 grad.Color = ColorSequence.new(Color3.fromRGB(40, 20, 60), Color3.fromRGB(8, 6, 14))
 grad.Rotation = 90
 grad.Parent = bg
-local function label(text, size, pos, col, font)
+local function rotulo(text, size, pos, col, font)
 	local t = Instance.new("TextLabel")
 	t.Size = size
 	t.Position = pos
@@ -33,8 +42,8 @@ local function label(text, size, pos, col, font)
 	t.Parent = bg
 	return t
 end
-local title = label("MAGIC ERA", UDim2.new(0.8, 0, 0.16, 0), UDim2.new(0.1, 0, 0.26, 0), Color3.fromRGB(255, 220, 140))
-local sub = label("Cavaleiros do Grimório", UDim2.new(0.6, 0, 0.07, 0), UDim2.new(0.2, 0, 0.43, 0), Color3.fromRGB(220, 200, 255))
+rotulo("MAGIC ERA", UDim2.new(0.8, 0, 0.16, 0), UDim2.new(0.1, 0, 0.26, 0), Color3.fromRGB(255, 220, 140))
+rotulo("Cavaleiros do Grimório", UDim2.new(0.6, 0, 0.07, 0), UDim2.new(0.2, 0, 0.43, 0), Color3.fromRGB(220, 200, 255))
 local back = Instance.new("Frame")
 back.Size = UDim2.new(0.5, 0, 0, 14)
 back.Position = UDim2.new(0.25, 0, 0.62, 0)
@@ -52,28 +61,276 @@ fill.Parent = back
 local c2 = Instance.new("UICorner")
 c2.CornerRadius = UDim.new(0, 7)
 c2.Parent = fill
-local status = label("Erguendo o reino...", UDim2.new(0.5, 0, 0.05, 0), UDim2.new(0.25, 0, 0.66, 0), Color3.fromRGB(230, 230, 240), Enum.Font.GothamBold)
-local _ = title
-local _2 = sub
-
+local status = rotulo("Erguendo o reino...", UDim2.new(0.5, 0, 0.05, 0), UDim2.new(0.25, 0, 0.66, 0), Color3.fromRGB(230, 230, 240), Enum.Font.GothamBold)
 local frases = { "Erguendo o reino...", "Plantando a floresta...", "Enchendo o rio...", "Acendendo as tochas da vila...", "Abrindo os grimórios..." }
-local n = 0
-local function refresh()
+local function progresso()
 	local f = workspace:GetAttribute("MundoProgresso") or 0
 	fill.Size = UDim2.new(math.clamp(f, 0, 1), 0, 1, 0)
-	n = n + 1
 	status.Text = frases[(math.floor(f * 10) % #frases) + 1] .. "  " .. math.floor(f * 100) .. "%"
-	if workspace:GetAttribute("MundoPronto") then
-		status.Text = "Bem-vindo, cavaleiro!"
-		TweenService:Create(bg, TweenInfo.new(1), { BackgroundTransparency = 1 }):Play()
-		for _, d in ipairs(bg:GetDescendants()) do
-			if d:IsA("TextLabel") then TweenService:Create(d, TweenInfo.new(1), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play() end
-			if d:IsA("Frame") then TweenService:Create(d, TweenInfo.new(1), { BackgroundTransparency = 1 }):Play() end
+end
+progresso()
+workspace:GetAttributeChangedSignal("MundoProgresso"):Connect(progresso)
+local function esconderCarregando()
+	status.Text = "Bem-vindo, cavaleiro!"
+	TweenService:Create(bg, TweenInfo.new(1), { BackgroundTransparency = 1 }):Play()
+	for _, d in ipairs(bg:GetDescendants()) do
+		if d:IsA("TextLabel") then TweenService:Create(d, TweenInfo.new(1), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play() end
+		if d:IsA("Frame") then TweenService:Create(d, TweenInfo.new(1), { BackgroundTransparency = 1 }):Play() end
+	end
+	task.delay(1.1, function() carregando.Enabled = false end)
+end
+
+-- ------------------------------------------------------------------ the game
+local C = require(RS:WaitForChild("Config"))
+local R = RS:WaitForChild("Remotes")
+local Efeitos = require(script:WaitForChild("Efeitos"))
+local Movimento = require(script:WaitForChild("Movimento"))
+local Interface = require(script:WaitForChild("Interface"))
+local Cerimonia = require(script:WaitForChild("Cerimonia"))
+
+local Cliente = {}
+local function enviar(nome, ...) R.Acao:FireServer(nome, ...) end
+local function aviso(txt, cor) Interface.toast(txt, cor) end
+
+local function partes()
+	local ch = plr.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not hrp or not hum or hum.Health <= 0 then return end
+	return ch, hrp, hum
+end
+
+local paramsMira = RaycastParams.new()
+paramsMira.FilterType = Enum.RaycastFilterType.Exclude
+-- where the player aims: the mouse on PC; on phones the closest enemy in front of the camera
+function Cliente.mira(alcance)
+	local ch, hrp = partes()
+	if not ch then return nil end
+	local cam = workspace.CurrentCamera
+	if UIS.MouseEnabled and not UIS.TouchEnabled then
+		local mp = UIS:GetMouseLocation()
+		local raio = cam:ViewportPointToRay(mp.X, mp.Y)
+		local excluir = { ch }
+		local ef = workspace:FindFirstChild("EfeitosLocais")
+		if ef then table.insert(excluir, ef) end
+		paramsMira.FilterDescendantsInstances = excluir
+		local hit = workspace:Raycast(raio.Origin, raio.Direction * 600, paramsMira)
+		if hit then return hit.Position end
+		return raio.Origin + raio.Direction * alcance
+	end
+	local olhar = cam.CFrame.LookVector
+	local olharH = Vector3.new(olhar.X, 0, olhar.Z)
+	olharH = olharH.Magnitude > 0.01 and olharH.Unit or hrp.CFrame.LookVector
+	if Interface.config.mira then
+		local melhor, nota = nil, math.huge
+		local pasta = workspace:FindFirstChild("Inimigos")
+		for _, m in ipairs(pasta and pasta:GetChildren() or {}) do
+			local r = m:FindFirstChild("HumanoidRootPart")
+			local h = m:FindFirstChildOfClass("Humanoid")
+			if r and h and h.Health > 0 then
+				local d = r.Position - hrp.Position
+				local dist = d.Magnitude
+				local dh = Vector3.new(d.X, 0, d.Z)
+				local frente = dh.Magnitude > 0.1 and dh.Unit:Dot(olharH) or 1
+				if dist <= alcance + 12 and (frente > 0.3 or dist < 18) then
+					local n = dist * (2 - frente)
+					if n < nota then melhor, nota = r.Position, n end
+				end
+			end
 		end
-		task.delay(1.1, function() gui.Enabled = false end)
-		return true
+		if melhor then return melhor end
+	end
+	return hrp.Position + olharH * math.min(alcance, 60)
+end
+
+local function virarPara(alvo)
+	local ch, hrp = partes()
+	if not ch or Movimento.voando or not alvo then return end
+	local d = Vector3.new(alvo.X - hrp.Position.X, 0, alvo.Z - hrp.Position.Z)
+	if d.Magnitude > 0.5 then hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + d) end
+end
+
+function Cliente.lancar(slot)
+	local E = Interface.E
+	if not E or not E.atributo or not partes() then return end
+	local atr = Interface.atributoAtivo()
+	local m = atr and atr.magias[slot]
+	if not m then return end
+	if E.nivel < C.SLOT_NIVEL[slot] then aviso("Desbloqueia no nível " .. C.SLOT_NIVEL[slot], Interface.COR.suave) return end
+	local chave = atr.id .. slot
+	if (Interface.cds[chave] or 0) > relogio() then return end
+	if (plr:GetAttribute("Mana") or 0) < m.mana then aviso("Mana insuficiente", Interface.COR.mana) return end
+	local alvo = Cliente.mira(m.alcance or m.comprimento or m.distancia or 40)
+	virarPara(alvo)
+	local ch = plr.Character
+	Efeitos.animar(ch, slot == 4 and "cheer" or (m.tipo == "investida" and "lunge" or "point"), 1.7)
+	Efeitos.abrirGrimorio(ch, slot == 4 and 1.2 or 0.6)
+	Interface.cds[chave] = relogio() + m.cd
+	enviar("magia", slot, alvo)
+end
+
+local comboLocal, ultimoAtaque = 0, 0
+function Cliente.atacar()
+	local E = Interface.E
+	if not E or not E.atributo or not partes() then return end
+	local agora0 = relogio()
+	if agora0 - ultimoAtaque < C.COMBATE.comboIntervalo then return end
+	if agora0 - ultimoAtaque > C.COMBATE.comboReset then comboLocal = 0 end
+	ultimoAtaque = agora0
+	comboLocal = comboLocal % 3 + 1
+	local alvo = Cliente.mira(C.COMBATE.comboAlcance + 6)
+	virarPara(alvo)
+	Efeitos.animar(plr.Character, comboLocal == 3 and "lunge" or "slash", 1.6)
+	local _, hrp = partes()
+	enviar("ataque", hrp.CFrame.LookVector)
+end
+
+function Cliente.bloquear(on) enviar("bloqueio", on) end
+function Cliente.esquivar() Movimento.esquivar() end
+function Cliente.correr(on) Movimento.correr(on) end
+function Cliente.voar(on) Movimento.voar(on) end
+
+-- ------------------------------------------------------------------ obelisk runes (per player)
+local function pintarObeliscos()
+	local E = Interface.E
+	local cen = workspace:FindFirstChild("Cenario")
+	if not E or not cen then return end
+	for _, m in ipairs(cen:GetChildren()) do
+		local id = m:GetAttribute("Obelisco")
+		if id then
+			local ativo = E.obeliscos and E.obeliscos[id] == true
+			for _, p in ipairs(m:GetChildren()) do
+				if p.Name == "Runa" or p.Name == "Anel" then p.Color = ativo and Color3.fromRGB(110, 225, 255) or Color3.fromRGB(90, 90, 110) end
+			end
+		end
 	end
 end
-refresh()
-workspace:GetAttributeChangedSignal("MundoProgresso"):Connect(refresh)
-workspace:GetAttributeChangedSignal("MundoPronto"):Connect(refresh)
+
+-- ------------------------------------------------------------------ start
+Efeitos.iniciar()
+Efeitos.aoInvestida = function(dir, dist) Movimento.investida(dir, dist) end
+Efeitos.aoObelisco = function() task.delay(0.5, pintarObeliscos) end
+local ctx = {
+	enviar = enviar, lancar = Cliente.lancar, atacar = Cliente.atacar, esquivar = Cliente.esquivar,
+	bloquear = Cliente.bloquear, correr = Cliente.correr, voar = Cliente.voar,
+	efeitos = Efeitos, movimento = Movimento,
+	clique = function()
+		local _, hrp = partes()
+		if hrp and Interface.config.sons then Efeitos.som("rbxasset://sounds/button.wav", hrp.Position, 0.35, 1) end
+	end,
+}
+Interface.iniciar(ctx)
+Movimento.iniciar({
+	nivel = function() return Interface.E and Interface.E.nivel or 1 end,
+	atributo = function() return Interface.E and Interface.E.atributo end,
+	efeitos = Efeitos, enviar = enviar, aviso = function(t) aviso(t, Interface.COR.suave) end,
+})
+
+R.Estado.OnClientEvent:Connect(function(E)
+	Interface.estado(E)
+	pintarObeliscos()
+end)
+R.Aviso.OnClientEvent:Connect(function(txt, cor) aviso(txt, cor) end)
+R.Efeito.OnClientEvent:Connect(function(nome, d) Efeitos.tocar(nome, d) end)
+R.Abrir.OnClientEvent:Connect(function(nome, d)
+	if Interface.E and Interface.E.atributo then Interface.abrir(nome, d, true) end
+end)
+
+-- keyboard and mouse (PC)
+local TECLAS = { [Enum.KeyCode.Q] = 1, [Enum.KeyCode.E] = 2, [Enum.KeyCode.R] = 3, [Enum.KeyCode.F] = 4, [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4 }
+local jogando = false
+UIS.InputBegan:Connect(function(input, gp)
+	if gp or not jogando then return end
+	local k = input.KeyCode
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then Cliente.atacar()
+	elseif TECLAS[k] then Cliente.lancar(TECLAS[k])
+	elseif k == Enum.KeyCode.LeftShift then Cliente.correr(true) Interface.atualizarToggles()
+	elseif k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.C then Cliente.esquivar()
+	elseif k == Enum.KeyCode.X then Cliente.bloquear(true)
+	elseif k == Enum.KeyCode.G then Cliente.voar(not Movimento.voando) Interface.atualizarToggles()
+	elseif k == Enum.KeyCode.T then enviar("postura")
+	elseif k == Enum.KeyCode.M then Interface.abrir("mapa")
+	elseif k == Enum.KeyCode.I then Interface.abrir("inventario")
+	elseif k == Enum.KeyCode.K then Interface.abrir("grimorio")
+	end
+end)
+UIS.InputEnded:Connect(function(input)
+	if not jogando then return end
+	if input.KeyCode == Enum.KeyCode.LeftShift then Cliente.correr(false) Interface.atualizarToggles() end
+	if input.KeyCode == Enum.KeyCode.X then Cliente.bloquear(false) end
+end)
+
+-- the HUD values move all the time (life, mana, cooldowns)
+local acum = 0
+RunService.Heartbeat:Connect(function(dt)
+	acum = acum + dt
+	if acum < 0.1 then return end
+	acum = 0
+	if jogando then Interface.tick() end
+end)
+task.spawn(function()
+	while true do
+		task.wait(3)
+		pintarObeliscos()
+	end
+end)
+
+-- ------------------------------------------------------------------ menu → ceremony → play
+local function esperarMundo()
+	while not workspace:GetAttribute("MundoPronto") do workspace:GetAttributeChangedSignal("MundoPronto"):Wait() end
+	while not plr:GetAttribute("Pronto") do plr:GetAttributeChangedSignal("Pronto"):Wait() end
+	enviar("estado")
+	local t = relogio()
+	while not Interface.E and relogio() - t < 10 do task.wait(0.1) end
+end
+
+local orbita = nil
+local function orbitar(on)
+	local cam = workspace.CurrentCamera
+	if on then
+		cam.CameraType = Enum.CameraType.Scriptable
+		local centro = Vector3.new(-110, 30, -20)
+		local t0 = relogio()
+		orbita = RunService.RenderStepped:Connect(function()
+			local a = (relogio() - t0) * 0.05
+			cam.CFrame = CFrame.lookAt(centro + Vector3.new(math.cos(a) * 120, 55, math.sin(a) * 120), centro)
+		end)
+	else
+		if orbita then orbita:Disconnect() orbita = nil end
+		cam.CameraType = Enum.CameraType.Custom
+		local _, _, hum = partes()
+		if hum then cam.CameraSubject = hum end
+	end
+end
+
+local function comecar()
+	jogando = true
+	Interface.mostrarHUD(true)
+	local E = Interface.E
+	if E then
+		local m = E.missao
+		aviso("📜 " .. m.nome .. " — fale com a Capitã Liora na vila", Interface.COR.ouro)
+	end
+end
+
+local function jogar()
+	orbitar(false)
+	local E = Interface.E
+	if E and not E.atributo then
+		Cerimonia.rodar(function() return R.Grimorio:InvokeServer() end, function(res)
+			aviso("Você recebeu um grimório de " .. C.FOLHAS[res.folhas].nome .. ": " .. C.atributo(res.atributo).nome .. "!", C.atributo(res.atributo).cor)
+			comecar()
+		end)
+	else
+		comecar()
+	end
+end
+
+task.spawn(function()
+	esperarMundo()
+	esconderCarregando()
+	orbitar(true)
+	Interface.menuPrincipal(jogar)
+end)
+
+_G.MagicEraCliente = { Cliente = Cliente, Interface = Interface, Efeitos = Efeitos, Movimento = Movimento, jogar = jogar }

@@ -1,0 +1,274 @@
+-- Client test: the server and the client on the same mock, remotes wired both ways.
+-- Menu → ceremony → HUD → every button, every panel, every effect, movement.
+dofile("rbxmock.lua")
+dofile("rbxmock_jogo.lua")
+local fails = 0
+local function check(c, msg) if c then print("ok   " .. msg) else fails = fails + 1 print("FAIL " .. msg) end end
+local V = Vector3.new
+Random = { new = function() return {
+	NextNumber = function(_, a, b) a = a or 0 b = b or 1 return a + math.random() * (b - a) end,
+	NextInteger = function(_, a, b) return math.random(a, b) end,
+} end }
+math.randomseed(11)
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+rawget(UIS, "_p").TouchEnabled = true
+local plist = {}
+function Players.GetPlayers() return plist end
+HEARTBEAT = function(dt) FIRE(RunService.Heartbeat, dt) end
+local MD = require(script.MapaDados)
+local byId = {}
+for i, o in ipairs(MD.OBJETOS) do
+	if o.id == "" then o.id = tostring(900000 + i) end
+	byId[tonumber(o.id)] = o
+end
+function INST.LoadAsset(_, id)
+	local o = byId[id]
+	local asset = Instance.new("Model")
+	local mp = Instance.new("MeshPart")
+	mp.Size = V(o.max[1] - o.min[1], o.max[2] - o.min[2], o.max[3] - o.min[3])
+	mp.Parent = asset
+	return asset
+end
+local p = NOVO_JOGADOR("Ana", 101, V(-150, 4, 30))
+table.insert(plist, p)
+Players.LocalPlayer = p
+local cam = Instance.new("Camera")
+cam.CFrame = CFrame.new(-150, 20, 50)
+rawget(cam, "_p").ViewportSize = Vector2.new(800, 360)
+rawget(cam, "_p").FieldOfView = 70
+workspace.CurrentCamera = cam
+-- remotes both ways
+local enviados = {}
+INST.FireClient = function(r, plr, ...) if plr == p then FIRE(r.OnClientEvent, ...) end end
+INST.FireAllClients = function(r, ...) FIRE(r.OnClientEvent, ...) end
+INST.FireServer = function(r, ...) table.insert(enviados, (...)) local a = { ... } if a[1] == "magia" then ULTIMO_ALVO = a[3] end FIRE(r.OnServerEvent, p, ...) end
+INST.InvokeServer = function(r, ...) return r.OnServerInvoke(p, ...) end
+
+dofile("../src/Server.lua")
+local T = _G.MagicEraTeste
+function INST.Raycast(w, o, d)
+	if math.abs(d.X) + math.abs(d.Z) > 0.01 then return nil end
+	return { Position = V(o.X, T.chao(o.X, o.Z), o.Z) }
+end
+local Jogo = T.Jogo
+local S = Jogo.S[p]
+local C = require(game:GetService("ReplicatedStorage").Config)
+
+script = SCRIPT_CLIENTE()
+dofile("../src/Client.lua")
+local K = _G.MagicEraCliente
+local Interface, Efeitos, Movimento = K.Interface, K.Efeitos, K.Movimento
+local pg = p.PlayerGui
+local function frames(n) for _ = 1, n or 10 do FIRE(RunService.RenderStepped, 1 / 60) end end
+local function botao(raiz, texto, nome)
+	for _, d in ipairs(raiz:GetDescendants()) do
+		if d.ClassName == "TextButton" and ((nome and d.Name == nome) or (texto and tostring(d.Text):find(texto, 1, true))) then return d end
+	end
+end
+local function clicar(b) if b then FIRE(b.MouseButton1Click) FIRE(b.MouseButton1Down) FIRE(b.MouseButton1Up) end return b ~= nil end
+
+-- ---------------------------------------------------------------- loading and menu
+check(Interface.E ~= nil and Interface.E.nivel == 1, "the client got its state")
+local menu = pg:FindFirstChild("MenuPrincipal")
+check(menu ~= nil, "main menu shown after loading")
+check(pg.Carregando ~= nil, "loading screen exists")
+frames(5)
+check(cam.CameraType == "CameraType.Scriptable", "the camera circles the town behind the menu")
+for _, t in ipairs({ "Configurações", "Atualizações", "Créditos" }) do check(clicar(botao(menu, t)), "menu button " .. t) end
+clicar(botao(menu, "Configurações"))
+for _, t in ipairs({ "Baixo", "Alto", "Médio", "Desligada", "Ligada", "Desligados", "Ligados" }) do clicar(botao(menu, t)) end
+check(#WARNINGS == 0, "menu buttons work")
+GUI_MENU = menu
+DUMP_MENU = DUMP_GUI and DUMP_GUI(menu)
+
+-- ---------------------------------------------------------------- the ceremony
+clicar(botao(menu, "JOGAR"))
+local cer = pg:FindFirstChild("Cerimonia")
+check(cer ~= nil and workspace:FindFirstChild("TorreDoGrimorio") ~= nil, "JOGAR starts the grimoire ceremony (tower of books)")
+frames(20)
+DUMP_CER1 = DUMP_GUI and DUMP_GUI(cer)
+clicar(botao(cer, nil, "Receber"))
+check(S.d.atributo ~= nil, "the server rolled the grimoire: " .. tostring(S.d.folhas) .. " folhas, " .. tostring(S.d.atributo))
+local carta = cer:FindFirstChild("Revelacao")
+check(carta ~= nil, "the reveal card shows")
+DUMP_CER2 = DUMP_GUI and DUMP_GUI(cer)
+clicar(botao(cer, nil, "Comecar"))
+check(cer.Parent == nil and workspace:FindFirstChild("TorreDoGrimorio") == nil, "the ceremony cleans up")
+check(cam.CameraType == "CameraType.Custom", "camera back to the player")
+local hud = pg.HUD
+check(hud.Enabled == true, "HUD on")
+AVANCAR(0.5)
+check(Interface.E.atributo == S.d.atributo, "HUD knows the attribute")
+
+-- ---------------------------------------------------------------- HUD buttons
+S.d.nivel = 12
+Jogo.recalcular(S)
+S.mana = 1000
+Jogo.enviar(S)
+AVANCAR(0.6)
+local raiz = hud.Raiz
+local atr = C.atributo(S.d.atributo)
+check(raiz.Acoes.Magia1.Rotulo.Text == atr.magias[1].nome, "spell button 1 shows " .. atr.magias[1].nome)
+local inimigo = require(game:GetService("ServerScriptService").MagicEra.Inimigos)
+local w = inimigo.criar("lobo", -150, 10, { centro = { -150, 10 }, raio = 1 })
+w.hum.MaxHealth, w.hum.Health = 1e6, 1e6
+w.model:PivotTo(CFrame.new(-150, 4, 12))
+cam.CFrame = CFrame.new(V(-150, 12, 44), V(-150, 4, 12)) -- the player looks at the wolf
+local magias0 = S.d.stats.magias
+for i = 1, 4 do
+	S.mana = 1000
+	FIRE(raiz.Acoes["Magia" .. i].MouseButton1Down)
+	frames(30)
+	AVANCAR(0.4)
+end
+check(S.d.stats.magias - magias0 == 4, "the 4 spell buttons cast (" .. (S.d.stats.magias - magias0) .. ")")
+check(w.hum.Health < 1e6, "auto-aim found the wolf in front (" .. math.floor(1e6 - w.hum.Health) .. " dano)")
+FIRE(raiz.Acoes.Magia1.MouseButton1Down)
+Interface.tick()
+check(raiz.Acoes.Magia1.Recarga.Size.Y.Scale > 0, "cooldown overlay on the button")
+for i = 1, 3 do FIRE(raiz.Acoes.Ataque.MouseButton1Down) AVANCAR(0.4) end
+local combos = 0
+for _, e in ipairs(enviados) do if e == "ataque" then combos = combos + 1 end end
+check(combos == 3, "attack button sends the combo")
+FIRE(raiz.Acoes.Esquiva.MouseButton1Down)
+check(S.invulAte and S.invulAte > MOCK_TIME, "dodge button: invulnerable on the server")
+FIRE(raiz.Acoes.Bloqueio.MouseButton1Down)
+check(S.bloqueioDesde ~= nil, "block button held")
+FIRE(raiz.Acoes.Bloqueio.MouseButton1Up)
+check(S.bloqueioDesde == nil, "block released")
+clicar(botao(raiz, "Correr"))
+check(Movimento.correndo and p.Character.Humanoid.WalkSpeed == C.MOVIMENTO.correr, "sprint toggle")
+clicar(botao(raiz, "Correr"))
+S.d.nivel = C.MOVIMENTO.vooNivel
+Jogo.enviar(S)
+S.mana = 500
+clicar(botao(raiz, "Voar"))
+check(Movimento.voando and S.voando and p.Character.HumanoidRootPart:FindFirstChildOfClass("LinearVelocity") ~= nil, "flight toggle (both sides)")
+AVANCAR(0.3)
+clicar(botao(raiz, "Voar"))
+check(not Movimento.voando and not S.voando, "flight off")
+-- double jump and glide
+local hum, hrp = p.Character.Humanoid, p.Character.HumanoidRootPart
+rawget(hum, "_p").Estado = "HumanoidStateType.Freefall"
+AVANCAR(0.3)
+FIRE(UIS.JumpRequest)
+check(hrp.AssemblyLinearVelocity.Y > 40, "double jump in the air")
+hrp.AssemblyLinearVelocity = V(0, -40, 0)
+hum.Jump = true
+FIRE(hum.StateChanged, "HumanoidStateType.Jumping", "HumanoidStateType.Freefall")
+AVANCAR(0.4)
+check(Movimento.planando and hrp.AssemblyLinearVelocity.Y >= -C.MOVIMENTO.planarQueda and p.Character:FindFirstChild("Asas") ~= nil, "glide: slow fall with mana wings")
+hum.Jump = false
+FIRE(hum.StateChanged, "HumanoidStateType.Freefall", "HumanoidStateType.Landed")
+rawget(hum, "_p").Estado = "HumanoidStateType.Running"
+AVANCAR(0.2)
+check(not Movimento.planando and p.Character:FindFirstChild("Asas") == nil, "landing folds the wings")
+
+-- ---------------------------------------------------------------- every panel and its buttons
+DUMP_HUD = DUMP_GUI and DUMP_GUI(hud)
+S.d.moedas = 2000
+S.d.livres = 5
+Jogo.enviar(S)
+local paineis = { "inventario", "grimorio", "status", "missoes", "mapa", "esquadroes", "config" }
+for _, nome in ipairs(paineis) do
+	clicar(botao(raiz, nil, "BotaoMenu"))
+	check(Interface.aberto == "menu", "menu panel")
+	clicar(botao(raiz, nil, "Abrir_" .. nome))
+	check(Interface.aberto == nome, "panel " .. nome)
+	if nome == "status" then
+		clicar(botao(raiz, nil, "Ponto_vit"))
+		check(S.d.pontos.vit == 1, "status: + point")
+	end
+	if nome == "esquadroes" then
+		clicar(botao(raiz, nil, "Esquadrao_grifos"))
+		check(S.d.esquadrao == "grifos", "squad panel: join")
+	end
+	if nome == "mapa" then
+		DUMP_MAPA = DUMP_GUI and DUMP_GUI(hud)
+		clicar(botao(raiz, nil, "Obelisco_vila"))
+	end
+	if nome == "grimorio" then DUMP_GRIM = DUMP_GUI and DUMP_GUI(hud) end
+end
+Interface.fechar()
+-- shop → inventory → equip → sell
+Interface.abrir("loja", {})
+clicar(botao(raiz, nil, "Comprar_espada_treino"))
+check(#S.d.inv >= 1, "shop panel: buy")
+DUMP_LOJA = DUMP_GUI and DUMP_GUI(hud)
+local u = S.d.inv[#S.d.inv].u
+Interface.abrir("inventario", { sel = u }, true)
+clicar(botao(raiz, nil, "Equipar"))
+check(S.d.equip.arma == u, "inventory: equip")
+DUMP_INV = DUMP_GUI and DUMP_GUI(hud)
+Interface.abrir("inventario", { sel = u }, true)
+clicar(botao(raiz, nil, "Vender"))
+check(S.d.equip.arma == nil, "inventory: sell")
+Interface.abrir("dialogo", { nome = "Capitã Liora", texto = "Teste", missao = "X" }, true)
+clicar(botao(raiz, nil, "Entendido"))
+check(Interface.aberto == nil, "dialogue closes")
+clicar(botao(raiz, nil, "Missao"))
+check(Interface.aberto == "missoes", "mission tracker opens the missions")
+clicar(botao(raiz, nil, "Fechar"))
+check(Interface.aberto == nil, "close button")
+
+-- ---------------------------------------------------------------- every effect of every attribute
+local atributos = {}
+for _, a in ipairs(C.ATRIBUTOS) do table.insert(atributos, a.id) end
+S.d.antimagia = true
+for _, id in ipairs(atributos) do
+	S.d.atributo = id
+	for slot = 1, 4 do
+		S.cds, S.mana = {}, 1000
+		T.Combate.lancar(S, slot, hrp.Position + V(0, 0, -20))
+		frames(8)
+		AVANCAR(0.3)
+	end
+end
+S.postura = "antimagia"
+for slot = 1, 4 do
+	S.cds = {}
+	T.Combate.lancar(S, slot, hrp.Position + V(0, 0, -20))
+	frames(8)
+	AVANCAR(0.3)
+end
+S.postura = "atributo"
+for _ = 1, 30 do frames(10) AVANCAR(0.2) end
+local pasta = workspace.EfeitosLocais
+check(#WARNINGS == 0, "72 + 4 spell effects play without errors")
+local d = { p = V(0, 3, 0), c = p.Character, raio = 10, dentro = 4, dur = 0.5, forma = "circulo", d = V(0, 0, -1), comp = 20, larg = 6, o = V(0, 6, 0), t = 0.5, cor = Color3.fromRGB(255, 0, 0), v = 12, n = 3, acertou = true, fase = 2, nome = "Golem", id = "vila", plr = p, anti = true, nivel = 5 }
+local n = 0
+for nome in pairs(Efeitos.TOCAR) do
+	Efeitos.tocar(nome, d)
+	n = n + 1
+end
+d.forma = "anel"
+Efeitos.tocar("aviso", d)
+d.forma = "linha"
+Efeitos.tocar("aviso", d)
+frames(60)
+check(#WARNINGS == 0, "all " .. n .. " other effects play without errors")
+-- weather
+for _, c in ipairs({ "chuva", "neblina", "nublado", "limpo" }) do
+	workspace:SetAttribute("Clima", c)
+	for _, f in ipairs(rawget(workspace, "_p")["_ac_Clima"].handlers) do f() end
+end
+check(#WARNINGS == 0, "weather changes")
+-- creatures animate near the camera
+cam.CFrame = CFrame.new(w.root.Position + V(0, 10, 20))
+w.root.AssemblyLinearVelocity = V(10, 0, 0)
+frames(3)
+local mexeu = false
+for _, j in ipairs(w.root:GetChildren()) do if j.ClassName == "Motor6D" and j.Name == "P1" and j.Transform then mexeu = true end end
+check(mexeu, "the wolf's legs move (procedural animation)")
+local jg = p.Character.HumanoidRootPart:FindFirstChild("GrimorioJunta")
+check(jg and jg.Transform ~= nil, "the grimoire bobs beside the player")
+-- keyboard
+FIRE(UIS.InputBegan, { KeyCode = "KeyCode.Q", UserInputType = "UserInputType.Keyboard" }, false)
+FIRE(UIS.InputBegan, { KeyCode = "KeyCode.M", UserInputType = "UserInputType.Keyboard" }, false)
+check(Interface.aberto == "mapa", "keyboard shortcuts (M opens the map)")
+Interface.fechar()
+check(#WARNINGS == 0, "no warnings")
+for _, x in ipairs(WARNINGS) do print("  warn: " .. x) end
+print(fails == 0 and "ALL OK" or (fails .. " FAILURES"))

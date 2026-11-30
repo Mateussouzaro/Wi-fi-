@@ -175,7 +175,8 @@ end
 local BASEPART = { Part = true, WedgePart = true, CornerWedgePart = true, MeshPart = true, TrussPart = true, VehicleSeat = true, Seat = true, SpawnLocation = true, UnionOperation = true }
 local EVENTS = { Triggered = true, Changed = true, OnServerEvent = true, Event = true, PlayerAdded = true, PlayerRemoving = true, Heartbeat = true, Touched = true, ChildAdded = true, CharacterAdded = true, Completed = true,
 	OnClientEvent = true, MouseButton1Click = true, MouseButton1Down = true, MouseEnter = true, MouseLeave = true, InputBegan = true, InputEnded = true, InputChanged = true,
-	TouchPinch = true, RenderStepped = true, Stepped = true, DescendantAdded = true, DescendantRemoving = true, Seated = true, Activated = true, FocusLost = true, AncestryChanged = true, ChildRemoved = true, Died = true, AttributeChanged = true }
+	TouchPinch = true, RenderStepped = true, Stepped = true, DescendantAdded = true, DescendantRemoving = true, Seated = true, Activated = true, FocusLost = true, AncestryChanged = true, ChildRemoved = true, Died = true, AttributeChanged = true,
+	HealthChanged = true, StateChanged = true, JumpRequest = true, MouseButton1Up = true, Running = true }
 local Inst = {}
 local ALL = {}
 local function isA(o, c)
@@ -458,7 +459,16 @@ local ss = game:GetService("ServerStorage")
 MODULES = {}
 local cache = {}
 require = function(m)
-	if not cache[m] then cache[m] = dofile(MODULES[m]) end
+	if not cache[m] then
+		assert(MODULES[m], "require: not a known ModuleScript: " .. tostring(m))
+		-- inside a ModuleScript, `script` is the module itself
+		local old = script
+		script = m
+		local ok, r = pcall(dofile, MODULES[m])
+		script = old
+		if not ok then error(r, 2) end
+		cache[m] = r
+	end
 	return cache[m]
 end
 task = {
@@ -543,7 +553,13 @@ BASEPART_EXTRA = true
 script = Instance.new("Script")
 script.Name = "MagicEra"
 script.Parent = game:GetService("ServerScriptService")
-for _, n in ipairs({ "Mundo", "MapaDados", "TerrenoDados" }) do
+do
+	local cfg = Instance.new("ModuleScript")
+	cfg.Name = "Config"
+	cfg.Parent = game:GetService("ReplicatedStorage")
+	MODULES[cfg] = "../src/Config.lua"
+end
+for _, n in ipairs({ "Mundo", "MapaDados", "TerrenoDados", "Dados", "Combate", "Inimigos", "Jogo" }) do
 	local m = Instance.new("ModuleScript")
 	m.Name = n
 	m.Parent = script

@@ -1,8 +1,9 @@
 dofile("rbxmock.lua")
+dofile("rbxmock_jogo.lua")
 local fails = 0
 local function check(c, msg) if c then print("ok   " .. msg) else fails = fails + 1 print("FAIL " .. msg) end end
 local V = Vector3.new
-Random = { new = function() return { NextNumber = function(_, a, b) a = a or 0 b = b or 1 return a + math.random() * (b - a) end } end }
+Random = { new = function() return { NextNumber = function(_, a, b) a = a or 0 b = b or 1 return a + math.random() * (b - a) end, NextInteger = function(_, a, b) return math.random(a, b) end } end }
 local Players = game:GetService("Players")
 function Players.GetPlayers() return {} end
 -- the data: give every object a fake asset id so the whole map is placed
@@ -29,8 +30,6 @@ function INST.LoadAsset(_, id)
 	mp.Parent = inner
 	return asset
 end
--- task.spawn runs the function right away (as Roblox does until its first yield)
-task.spawn = function(f, ...) f(...) end
 dofile("../src/Server.lua")
 local T = _G.MagicEraTeste
 check(VOXEL_WRITES == 36, "terrain written in 36 chunks (" .. VOXEL_WRITES .. ")")
