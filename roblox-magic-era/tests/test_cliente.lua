@@ -83,22 +83,36 @@ check(#WARNINGS == 0, "menu buttons work")
 GUI_MENU = menu
 DUMP_MENU = DUMP_GUI and DUMP_GUI(menu)
 
--- ---------------------------------------------------------------- safety net: no grimoire, an NPC prompt still works
+-- ---------------------------------------------------------------- JOGAR → the golden arrow → the temple → the ceremony
+clicar(botao(menu, "JOGAR"))
+check(pg:FindFirstChild("Cerimonia") == nil, "JOGAR does not start the ceremony by itself (there is a temple)")
+check(pg.HUD.Enabled == true and Interface.E.atributo == nil, "HUD on, still no grimoire")
+local templo = workspace.Cenario:FindFirstChild("TemploDoGrimorio")
+check(templo ~= nil and workspace:GetAttribute("TemploPos") ~= nil, "the Temple of the Grimoire stands in the village")
+for _ = 1, 3 do frames(12) AVANCAR(0.2) end
+local guiaB = pg.HUD.Raiz.Guia
+check(guiaB.Visible and tostring(guiaB.Text):find("Templo do Grimório", 1, true), "guide line: " .. tostring(guiaB.Text))
+local setaG = workspace.Guia:FindFirstChild("SetaGuia")
+check(setaG ~= nil and workspace.Guia:FindFirstChild("FarolGuia") ~= nil, "the golden arrow and the light column are shown")
 do
+	-- the arrow points at the temple
+	local hrp0 = p.Character.HumanoidRootPart
+	local haste = setaG.Haste
+	local para = (workspace:GetAttribute("TemploPos") - hrp0.Position)
+	para = Vector3.new(para.X, 0, para.Z).Unit
+	check(haste.CFrame.LookVector:Dot(para) > 0.95, "the arrow points to the temple")
+end
+do
+	-- an NPC before the grimoire: a hint, nothing else
 	local Rr = game:GetService("ReplicatedStorage").Remotes
 	FIRE(Rr.Abrir.OnClientEvent, "dialogo", { nome = "Capitã Liora", texto = "Olá" })
-	AVANCAR(0.5)
-	check(S.d.atributo ~= nil and Interface.aberto == "dialogo", "an NPC prompt without a grimoire: the grimoire is given and the dialogue opens")
-	Interface.fechar()
-	-- back to a player without a grimoire for the ceremony below
-	S.d.atributo, S.d.folhas = nil, nil
-	Jogo.enviar(S)
+	check(S.d.atributo == nil and Interface.aberto == nil, "NPCs ask you to go to the temple first")
 end
-
--- ---------------------------------------------------------------- the ceremony
-clicar(botao(menu, "JOGAR"))
+-- the temple's pedestal starts the ceremony
+local pedestal = templo.Pedestal
+FIRE(pedestal.ProximityPrompt.Triggered, p)
 local cer = pg:FindFirstChild("Cerimonia")
-check(cer ~= nil and workspace:FindFirstChild("TorreDoGrimorio") ~= nil, "JOGAR starts the grimoire ceremony (tower of books)")
+check(cer ~= nil and workspace:FindFirstChild("TorreDoGrimorio") ~= nil, "the temple's pedestal starts the grimoire ceremony (tower of books)")
 frames(20)
 DUMP_CER1 = DUMP_GUI and DUMP_GUI(cer)
 clicar(botao(cer, nil, "Receber"))
@@ -113,6 +127,24 @@ local hud = pg.HUD
 check(hud.Enabled == true, "HUD on")
 AVANCAR(0.5)
 check(Interface.E.atributo == S.d.atributo, "HUD knows the attribute")
+
+frames(12)
+check(tostring(guiaB.Text):find("magia", 1, true), "after the grimoire the guide explains the first mission: " .. tostring(guiaB.Text))
+S.d.missao = { i = 2, prog = 0 }
+Jogo.enviar(S)
+for _ = 1, 3 do frames(12) AVANCAR(0.2) end
+check(tostring(guiaB.Text):find("Lobo da Névoa", 1, true), "the guide leads to the wolves: " .. tostring(guiaB.Text))
+FIRE(guiaB.MouseButton1Click)
+frames(12)
+check(K.Guia.ligado == false and workspace.Guia:FindFirstChild("SetaGuia") == nil, "tap the guide line: arrow off")
+FIRE(guiaB.MouseButton1Click)
+S.d.missao = { i = 1, prog = 0 }
+Jogo.enviar(S)
+-- the temple's small grimoires circle the book
+local l1 = templo:FindFirstChild("LivroOrbita")
+local p1 = l1.Position
+frames(5)
+check((l1.Position - p1).Magnitude > 0, "the temple's grimoires circle the giant book")
 
 -- ---------------------------------------------------------------- HUD buttons
 S.d.nivel = 12

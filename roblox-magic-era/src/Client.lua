@@ -114,6 +114,7 @@ local Efeitos = require(script:WaitForChild("Efeitos"))
 local Movimento = require(script:WaitForChild("Movimento"))
 local Interface = require(script:WaitForChild("Interface"))
 local Cerimonia = require(script:WaitForChild("Cerimonia"))
+local Guia = require(script:WaitForChild("Guia"))
 
 local Cliente = {}
 local function enviar(nome, ...) R.Acao:FireServer(nome, ...) end
@@ -240,7 +241,7 @@ Efeitos.aoObelisco = function() task.delay(0.5, pintarObeliscos) end
 local ctx = {
 	enviar = enviar, lancar = Cliente.lancar, atacar = Cliente.atacar, esquivar = Cliente.esquivar,
 	bloquear = Cliente.bloquear, correr = Cliente.correr, voar = Cliente.voar,
-	efeitos = Efeitos, movimento = Movimento,
+	efeitos = Efeitos, movimento = Movimento, guia = Guia,
 	clique = function()
 		local _, hrp = partes()
 		if hrp and Interface.config.sons then Efeitos.som("rbxasset://sounds/button.wav", hrp.Position, 0.35, 1) end
@@ -259,12 +260,14 @@ R.Estado.OnClientEvent:Connect(function(E)
 end)
 R.Aviso.OnClientEvent:Connect(function(txt, cor) aviso(txt, cor) end)
 R.Efeito.OnClientEvent:Connect(function(nome, d) Efeitos.tocar(nome, d) end)
-local garantirGrimorio -- (defined below, with the menu)
+local garantirGrimorio, iniciarCerimonia -- (defined below, with the menu)
 R.Abrir.OnClientEvent:Connect(function(nome, d)
-	if Interface.E and Interface.E.atributo then
+	if nome == "cerimonia" then
+		task.spawn(iniciarCerimonia)
+	elseif Interface.E and Interface.E.atributo then
 		Interface.abrir(nome, d, true)
 	else
-		task.spawn(function() if garantirGrimorio() then Interface.abrir(nome, d, true) end end)
+		aviso("Primeiro receba seu grimório no Templo do Grimório: siga a seta dourada!", Interface.COR.ouro)
 	end
 end)
 
@@ -349,38 +352,55 @@ function garantirGrimorio()
 	return false
 end
 
+local guiaIniciado = false
 local function comecar()
 	jogando = true
-	if not (Interface.E and Interface.E.atributo) then task.spawn(garantirGrimorio) end
 	Interface.mostrarHUD(true)
+	if not guiaIniciado then
+		guiaIniciado = true
+		Guia.iniciar({ estado = function() return Interface.E end, rotulo = Interface.guiaTexto })
+	end
 	local E = Interface.E
-	if E then
-		local m = E.missao
-		aviso("📜 " .. m.nome .. " — fale com a Capitã Liora na vila", Interface.COR.ouro)
+	if E and not E.atributo then
+		aviso("📖 Siga a seta dourada até o Templo do Grimório para receber seu grimório!", Interface.COR.ouro)
+	elseif E then
+		aviso("📜 " .. E.missao.nome .. " — siga a seta dourada", Interface.COR.ouro)
+	end
+end
+
+-- the ceremony starts at the temple's pedestal (or right away if the temple is missing)
+local cerimoniaAtiva = false
+function iniciarCerimonia()
+	if cerimoniaAtiva or (Interface.E and Interface.E.atributo) then return end
+	cerimoniaAtiva = true
+	Interface.mostrarHUD(false)
+	local ok, err = pcall(Cerimonia.rodar, function() return R.Grimorio:InvokeServer() end, function(res)
+		cerimoniaAtiva = false
+		aviso("Você recebeu um grimório de " .. C.FOLHAS[res.folhas].nome .. ": " .. C.atributo(res.atributo).nome .. "!", C.atributo(res.atributo).cor)
+		Interface.mostrarHUD(true)
+		task.delay(2.5, function()
+			if Interface.E and Interface.E.missao then aviso("📜 Primeira missão: " .. Interface.E.missao.nome .. " — use os botões de magia!", Interface.COR.ouro) end
+		end)
+	end)
+	if not ok then
+		-- the ceremony broke: clean it up and give the grimoire anyway
+		warn("cerimonia: " .. tostring(err))
+		local torre = workspace:FindFirstChild("TorreDoGrimorio")
+		if torre then torre:Destroy() end
+		local g = plr.PlayerGui:FindFirstChild("Cerimonia")
+		if g then g:Destroy() end
+		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+		Interface.mostrarHUD(true)
+		cerimoniaAtiva = false
+		garantirGrimorio()
 	end
 end
 
 local function jogar()
 	orbitar(false)
-	local E = Interface.E
-	if E and not E.atributo then
-		local ok, err = pcall(Cerimonia.rodar, function() return R.Grimorio:InvokeServer() end, function(res)
-			aviso("Você recebeu um grimório de " .. C.FOLHAS[res.folhas].nome .. ": " .. C.atributo(res.atributo).nome .. "!", C.atributo(res.atributo).cor)
-			comecar()
-		end)
-		if not ok then
-			-- the ceremony broke: clean it up and give the grimoire anyway
-			warn("cerimonia: " .. tostring(err))
-			local torre = workspace:FindFirstChild("TorreDoGrimorio")
-			if torre then torre:Destroy() end
-			local g = plr.PlayerGui:FindFirstChild("Cerimonia")
-			if g then g:Destroy() end
-			workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
-			comecar()
-		end
-	else
-		comecar()
-	end
+	comecar()
+	-- no temple in this server (it failed to build): the ceremony starts at once
+	if Interface.E and not Interface.E.atributo and not workspace:GetAttribute("TemploPos") then iniciarCerimonia() end
 end
 
 task.spawn(function()
@@ -390,4 +410,4 @@ task.spawn(function()
 	Interface.menuPrincipal(jogar)
 end)
 
-_G.MagicEraCliente = { Cliente = Cliente, Interface = Interface, Efeitos = Efeitos, Movimento = Movimento, jogar = jogar }
+_G.MagicEraCliente = { Cliente = Cliente, Interface = Interface, Efeitos = Efeitos, Movimento = Movimento, Guia = Guia, jogar = jogar }

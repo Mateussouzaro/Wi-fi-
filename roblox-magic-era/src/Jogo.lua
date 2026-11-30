@@ -781,6 +781,118 @@ local function altar()
 	m.Parent = workspace.Cenario
 end
 
+-- the Temple of the Grimoire: a ring of pillars, a giant floating book in a beam of light,
+-- small grimoires circling it (the clients make them orbit). New knights get their grimoire here.
+local function templo()
+	local x, z = C.TEMPLO[1], C.TEMPLO[2]
+	local y = W.chao(x, z)
+	local base = CF(x, y, z)
+	local m = Instance.new("Model")
+	m.Name = "TemploDoGrimorio"
+	local function bloco(nome, tam, cor, mat, cf, forma)
+		local p = peca(m, nome, tam, cor, mat)
+		p.Anchored = true
+		p.CanCollide = true
+		p.CanQuery = true
+		p.CastShadow = true
+		if forma then p.Shape = forma end
+		p.CFrame = cf
+		return p
+	end
+	local pedra, ouro = Color3.fromRGB(225, 220, 205), Color3.fromRGB(230, 185, 80)
+	bloco("Degrau", V(1.2, 30, 30), Color3.fromRGB(150, 145, 135), Enum.Material.Slate, base * CF(0, 0.3, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+	bloco("Piso", V(1.2, 26, 26), pedra, Enum.Material.Marble, base * CF(0, 1.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+	local runa = bloco("Runa", V(0.2, 14, 14), ouro, Enum.Material.Neon, base * CF(0, 1.85, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+	runa.Transparency = 0.55
+	runa.CanCollide = false
+	for i = 1, 8 do
+		local a = i / 8 * math.pi * 2
+		local pos = base * CF(math.cos(a) * 11, 0, math.sin(a) * 11)
+		bloco("Coluna", V(2, 15, 2), pedra, Enum.Material.Marble, pos * CF(0, 9.3, 0))
+		bloco("Capitel", V(2.8, 1, 2.8), ouro, Enum.Material.Metal, pos * CF(0, 17.2, 0))
+		local meio = base * CF(math.cos(a + math.pi / 8) * 10.2, 18.2, math.sin(a + math.pi / 8) * 10.2)
+		bloco("Arco", V(1.6, 1.2, 9), pedra, Enum.Material.Marble, CF(meio.Position, base.Position + V(0, 18.2, 0)) * CFrame.Angles(0, math.rad(90), 0))
+	end
+	local pedestal = bloco("Pedestal", V(4, 4.5, 4), Color3.fromRGB(120, 110, 140), Enum.Material.Slate, base * CF(0, 4.1, 0))
+	-- the giant open book floating above the pedestal
+	local livro = bloco("LivroGigante", V(3.6, 0.5, 5), Color3.fromRGB(120, 40, 50), Enum.Material.Fabric, base * CF(-1.9, 8.2, 0) * CFrame.Angles(0, 0, math.rad(-12)))
+	livro.CanCollide = false
+	local livro2 = bloco("LivroGigante", V(3.6, 0.5, 5), Color3.fromRGB(120, 40, 50), Enum.Material.Fabric, base * CF(1.9, 8.2, 0) * CFrame.Angles(0, 0, math.rad(12)))
+	livro2.CanCollide = false
+	for _, s in ipairs({ -1, 1 }) do
+		local pg = bloco("Paginas", V(3.3, 0.4, 4.6), Color3.fromRGB(250, 240, 215), Enum.Material.SmoothPlastic, base * CF(1.8 * s, 8.55, 0) * CFrame.Angles(0, 0, math.rad(12 * s)))
+		pg.CanCollide = false
+	end
+	local folha = bloco("Emblema", V(0.2, 1.6, 1.6), ouro, Enum.Material.Neon, base * CF(0, 9.4, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+	folha.CanCollide = false
+	local feixe = bloco("Feixe", V(70, 5, 5), Color3.fromRGB(255, 225, 150), Enum.Material.Neon, base * CF(0, 40, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+	feixe.Transparency = 0.8
+	feixe.CanCollide = false
+	feixe.CanQuery = false
+	local luz = Instance.new("PointLight")
+	luz.Color = Color3.fromRGB(255, 215, 140)
+	luz.Range = 30
+	luz.Brightness = 2
+	luz.Parent = folha
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(255, 220, 140))
+	e.LightEmission = 1
+	e.Rate = 25
+	e.Lifetime = NumberRange.new(1.5, 2.5)
+	e.Speed = NumberRange.new(2, 5)
+	e.Size = NumberSequence.new(0.5)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Parent = folha
+	-- the circling grimoires (one per attribute colour)
+	for i = 1, 10 do
+		local atr = C.ATRIBUTOS[(i * 3) % #C.ATRIBUTOS + 1]
+		local b = bloco("LivroOrbita", V(1.2, 1.6, 0.4), atr.cor:Lerp(Color3.fromRGB(40, 25, 20), 0.4), Enum.Material.Fabric, base * CF(math.cos(i) * 6, 9 + (i % 3), math.sin(i) * 6))
+		b.CanCollide = false
+		b.CanQuery = false
+		b:SetAttribute("Indice", i)
+	end
+	local g = Instance.new("BillboardGui")
+	g.Size = UDim2.new(0, 240, 0, 52)
+	g.StudsOffsetWorldSpace = V(0, 16, 0)
+	g.MaxDistance = 160
+	g.Adornee = pedestal
+	for i, txt in ipairs({ "Templo do Grimório", "Receba seu grimório aqui" }) do
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.new(1, 0, 0.5, 0)
+		t.Position = UDim2.new(0, 0, (i - 1) * 0.5, 0)
+		t.Font = i == 1 and Enum.Font.Fantasy or Enum.Font.GothamBold
+		t.TextScaled = true
+		t.Text = txt
+		t.TextColor3 = i == 1 and Color3.fromRGB(255, 215, 120) or Color3.fromRGB(240, 235, 250)
+		t.TextStrokeTransparency = 0.3
+		t.Parent = g
+	end
+	g.Parent = pedestal
+	local pr = Instance.new("ProximityPrompt")
+	pr.ActionText = "Receber grimório"
+	pr.ObjectText = "Templo do Grimório"
+	pr.HoldDuration = 0.4
+	pr.MaxActivationDistance = 16
+	pr.RequiresLineOfSight = false
+	pr.Parent = pedestal
+	pr.Triggered:Connect(function(plr)
+		local S = M.S[plr]
+		if not S then return end
+		if S.d.atributo then
+			R.Abrir:FireClient(plr, "grimorio", {})
+		else
+			R.Abrir:FireClient(plr, "cerimonia", {})
+		end
+	end)
+	m:SetAttribute("Centro", base.Position + V(0, 9, 0))
+	m.Parent = workspace.Cenario
+	workspace:SetAttribute("TemploPos", base.Position + V(0, 3, 0))
+	return m
+end
+M.templo = templo
+
 -- ------------------------------------------------------------------ players
 local function aoPersonagem(S, ch)
 	local hum = ch:WaitForChild("Humanoid", 10)
@@ -869,6 +981,7 @@ function M.iniciar(w)
 	end
 	for _, def in ipairs(C.NPCS) do seguro("npc " .. def.id, npc, def) end
 	for _, def in ipairs(C.OBELISCOS) do seguro("obelisco " .. def.id, obelisco, def) end
+	seguro("templo", templo)
 	seguro("altar", altar)
 	seguro("inimigos", Inimigos.iniciar, { chao = W.chao, agua = W.agua, jogadores = M.lista, efeito = M.efeito, morreu = M.morreu })
 	-- mana, flight, shields (every half second)

@@ -6,7 +6,7 @@
 import pathlib
 root = pathlib.Path(__file__).parent
 SERVER_MODS = ("Mundo", "MapaDados", "TerrenoDados", "Dados", "Combate", "Inimigos", "Jogo")
-CLIENT_MODS = ("Efeitos", "Movimento", "Interface", "Cerimonia")
+CLIENT_MODS = ("Efeitos", "Movimento", "Interface", "Cerimonia", "Guia")
 def src(name): return (root / "src" / name).read_text()
 files = {n: src(n + ".lua") for n in ("Server", "Client", "Config") + SERVER_MODS + CLIENT_MODS}
 for n, s in files.items():

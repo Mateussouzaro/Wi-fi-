@@ -227,8 +227,19 @@ function M.criarHUD()
 	W.missao = UI.botao(hud, "📜 Missão", UDim2.new(0.5, -150, 0, 6), UDim2.new(0, 300, 0, 34), COR.fundo, function() M.abrir("missoes") end, Enum.Font.GothamBold)
 	W.missao.BackgroundTransparency = 0.3
 	W.missao.Name = "Missao"
+	-- the guide line (where the golden arrow leads); tap to hide / show the arrow
+	W.guia = UI.botao(hud, "", UDim2.new(0.5, -150, 0, 43), UDim2.new(0, 300, 0, 24), COR.fundo, function()
+		if ctx.guia then
+			ctx.guia.ligado = not ctx.guia.ligado
+			M.toast(ctx.guia.ligado and "Seta dourada ligada" or "Seta dourada desligada (toque de novo para ligar)", COR.ouro)
+		end
+	end, Enum.Font.GothamBold)
+	W.guia.Name = "Guia"
+	W.guia.BackgroundTransparency = 0.35
+	W.guia.TextColor3 = COR.ouro
+	W.guia.Visible = false
 	-- boss bar
-	W.chefe = UI.caixa(hud, UDim2.new(0.5, -190, 0, 46), UDim2.new(0, 380, 0, 30), COR.fundo, 0.25)
+	W.chefe = UI.caixa(hud, UDim2.new(0.5, -190, 0, 72), UDim2.new(0, 380, 0, 30), COR.fundo, 0.25)
 	W.chefe.Name = "Chefe"
 	W.chefe.Visible = false
 	UI.canto(W.chefe, 8)
@@ -277,7 +288,7 @@ function M.criarHUD()
 	blq.MouseButton1Up:Connect(function() ctx.bloquear(false) end)
 	blq.MouseLeave:Connect(function() ctx.bloquear(false) end)
 	-- toasts
-	W.toasts = UI.caixa(hud, UDim2.new(0.5, -170, 0, 82), UDim2.new(0, 340, 0, 150), COR.fundo, 1)
+	W.toasts = UI.caixa(hud, UDim2.new(0.5, -170, 0, 106), UDim2.new(0, 340, 0, 150), COR.fundo, 1)
 	W.toasts.ZIndex = 6 -- above the panels: feedback stays visible
 	UI.novo("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Top }, W.toasts)
 	-- the panel (one at a time)
@@ -307,6 +318,13 @@ function M.ajustarEscala()
 end
 
 function M.mostrarHUD(on) if gui then gui.Enabled = on end end
+
+-- the guide line under the mission tracker (nil hides it)
+function M.guiaTexto(txt)
+	if not W.guia then return end
+	W.guia.Visible = txt ~= nil or (ctx.guia and not ctx.guia.ligado) or false
+	W.guia.Text = txt or "➤ Seta dourada desligada (toque para ligar)"
+end
 
 function M.atualizarToggles()
 	if not W.correr then return end
@@ -392,6 +410,7 @@ function M.estado(E)
 	local m = E.missao
 	local alvo = m.qtd > 1 and (" " .. m.prog .. "/" .. m.qtd) or ""
 	W.missao.Text = "📜 " .. m.nome .. alvo .. (m.nivel and E.nivel < m.nivel and ("  (nível " .. m.nivel .. ")") or "")
+	if not E.atributo then W.missao.Text = "📖 Receba seu grimório no Templo" end
 	M.atualizarToggles()
 	if M.aberto and M.aberto ~= "dialogo" then M.abrir(M.aberto, M.dadosAbertos, true) end
 end

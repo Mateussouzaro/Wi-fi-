@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.2.3"
+C.VERSAO = "0.3.0"
 C.ATUALIZACOES = {
+	{ "0.3.0", "Templo do Grimório na vila e a seta dourada que guia até ele e até o objetivo de cada missão." },
 	{ "0.2.0", "Grimórios de 1 a 5 folhas e 18 atributos mágicos, 72 magias com efeitos próprios, combate com combos, esquiva e bloqueio, inimigos e o Golem Ancestral, missões da história, esquadrões, obeliscos de teletransporte, inventário e salvamento." },
 	{ "0.1.0", "O reino de Aurélia: a vila do rio, a floresta e as colinas." },
 }
@@ -280,6 +281,7 @@ C.OBELISCOS = {
 	{ id = "clareira", nome = "Clareira Antiga", pos = { -235, 235 } },
 }
 C.ALTAR_NEGRO = { -330, 330 }
+C.TEMPLO = { -126, 82 } -- the Temple of the Grimoire: new knights receive their grimoire here
 
 -- ------------------------------------------------------------------ enemies
 -- dano/vida grow per level above the first of the type (INIMIGO_DANO_NIVEL / INIMIGO_VIDA_NIVEL)
