@@ -25,6 +25,7 @@ function M.padrao()
 		esquadrao = nil, missao = { i = 1, prog = 0 }, obeliscos = {},
 		inv = {}, equip = {}, prox = 1,
 		stats = { abates = 0, magias = 0, chefes = 0, mortes = 0 },
+		compras = {}, boostXp = 0, -- Robux purchases already granted; double XP until (os.time)
 	}
 end
 
@@ -72,7 +73,7 @@ function M.validar(d)
 	local uids = {}
 	if type(d.inv) == "table" then
 		for _, it in ipairs(d.inv) do
-			if #p.inv >= C.INVENTARIO_MAX then break end
+			if #p.inv >= C.INVENTARIO_MAX_PASSE then break end
 			if type(it) == "table" and type(it.id) == "string" and C.ITENS[it.id] and type(it.u) == "number" and not uids[it.u] then
 				uids[it.u] = true
 				table.insert(p.inv, { u = it.u, id = it.id })
@@ -90,6 +91,10 @@ function M.validar(d)
 			end
 		end
 	end
+	if type(d.compras) == "table" then
+		for _, c in ipairs(d.compras) do if type(c) == "string" and #p.compras < 50 then table.insert(p.compras, c) end end
+	end
+	p.boostXp = num(d.boostXp, 0, 1e11, 0)
 	if type(d.stats) == "table" then
 		for k in pairs(p.stats) do p.stats[k] = num(d.stats[k], 0, 1e9, 0) end
 	end

@@ -470,6 +470,48 @@ S.cds = {}
 for i = 1, 200 do Jogo.aoAcao(p, "magia", 1, hrp.Position + V(0, 0, -20)) end
 check(S.d.stats.magias - n1 <= 2, "spam is limited by the cooldown")
 
+-- ---------------------------------------------------------------- Robux shop
+do
+	local IDS = require(game:GetService("ReplicatedStorage").RobuxIds)
+	local Loja = require(script.Loja)
+	IDS.vip, IDS.moedas2x, IDS.mochila, IDS.asas, IDS.saco, IDS.bau, IDS.pocaoxp = 11, 12, 13, 14, 21, 22, 23
+	S.passes = {}
+	-- passes owned when joining
+	PASSES_DE[101] = { [11] = true }
+	Loja.carregarPasses(S)
+	check(S.passes.vip == true and not S.passes.asas, "owned passes are found when joining")
+	local xp0, n0 = S.d.xp, S.d.nivel
+	S.d.boostXp = 0
+	check(Jogo.multXP(S) == 1 + C.ROBUX.passes.vip.xp, "VIP: +25% XP")
+	local m0 = S.d.moedas
+	Jogo.ganharMoedas(S, 100)
+	check(S.d.moedas - m0 == 125, "VIP: +25% coins")
+	-- a pass bought during the game
+	Loja.passeComprado(p, 13, true)
+	Loja.passeComprado(p, 14, true)
+	Loja.passeComprado(p, 12, false)
+	check(S.passes.mochila and Jogo.invMax(S) == 80 and Jogo.nivelVoo(S) == 1 and not S.passes.moedas2x, "passes bought in game: bigger bag, wings; a cancelled purchase gives nothing")
+	-- developer products: granted once, saved before Roblox is told
+	local m1 = S.d.moedas
+	local r1 = Loja.processar({ PlayerId = 101, ProductId = 22, PurchaseId = "compra-1" })
+	check(r1 == "ProductPurchaseDecision.PurchaseGranted" and S.d.moedas == m1 + 3000 and LOJA_DADOS["u101"].moedas == S.d.moedas, "coin chest: granted and saved")
+	local r2 = Loja.processar({ PlayerId = 101, ProductId = 22, PurchaseId = "compra-1" })
+	check(r2 == "ProductPurchaseDecision.PurchaseGranted" and S.d.moedas == m1 + 3000, "the same receipt again gives nothing twice")
+	FALHAR_DATASTORE = true
+	local r3 = Loja.processar({ PlayerId = 101, ProductId = 21, PurchaseId = "compra-2" })
+	FALHAR_DATASTORE = false
+	check(r3 == "ProductPurchaseDecision.NotProcessedYet" and S.d.moedas == m1 + 3000, "if saving fails nothing is given and Roblox retries later")
+	local r4 = Loja.processar({ PlayerId = 101, ProductId = 21, PurchaseId = "compra-2" })
+	check(r4 == "ProductPurchaseDecision.PurchaseGranted" and S.d.moedas == m1 + 3500, "the retry is granted")
+	Loja.processar({ PlayerId = 101, ProductId = 23, PurchaseId = "compra-3" })
+	check(S.d.boostXp > os.time() + 1700 and Jogo.multXP(S) == (1 + C.ROBUX.passes.vip.xp) * 2, "XP potion: double XP for 30 minutes")
+	check(Loja.processar({ PlayerId = 999, ProductId = 21, PurchaseId = "x" }) == "ProductPurchaseDecision.NotProcessedYet", "a player who is not here: wait")
+	check(p.Character.Head.PlacaJogador:FindFirstChildOfClass("TextLabel").Text:find("👑", 1, true) ~= nil, "VIP: golden name with a crown")
+	S.passes = {}
+	S.d.boostXp = 0
+	IDS.vip, IDS.moedas2x, IDS.mochila, IDS.asas, IDS.saco, IDS.bau, IDS.pocaoxp = 0, 0, 0, 0, 0, 0, 0
+end
+
 -- ---------------------------------------------------------------- saving
 Jogo.sair(p)
 local salvo = LOJA_DADOS["u101"]

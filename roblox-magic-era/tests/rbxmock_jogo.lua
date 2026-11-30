@@ -153,3 +153,9 @@ do
 	end
 end
 function INST.SetMaterialColor(t, m, c) rawget(t, "_p")["Cor_" .. tostring(m)] = c end
+function INST.GetPlayerByUserId(_, id) for _, p in ipairs(game:GetService("Players"):GetPlayers()) do if p.UserId == id then return p end end end
+PASSES_DE = {} -- [userId] = { [passId] = true }
+function INST.UserOwnsGamePassAsync(_, uid, id) return (PASSES_DE[uid] or {})[id] == true end
+PROMPTS = {}
+function INST.PromptGamePassPurchase(_, p, id) table.insert(PROMPTS, { "passe", id }) end
+function INST.PromptProductPurchase(_, p, id) table.insert(PROMPTS, { "produto", id }) end

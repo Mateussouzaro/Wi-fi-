@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.6.0"
+C.VERSAO = "0.6.1"
 C.ATUALIZACOES = {
+	{ "0.6.1", "Loja de Robux (💎): VIP Cavaleiro, Moedas em Dobro, Mochila Grande, Asas Mágicas, moedas e Poção de Experiência." },
 	{ "0.6.0", "Etapa 2 — Combate: ataque pesado (💥) que arremessa, atordoa e quebra a guarda; travar alvo (🎯); inimigos piscam e recuam a cada golpe e caem ao ser derrotados; Cavaleiros Corrompidos levantam a guarda; botões organizados para não cobrir o pulo em nenhum celular." },
 	{ "0.5.0", "Etapa 1 — Gráficos: sombras reais, áreas escuras corrigidas, nascer e pôr do sol, noite azulada, tempestades com raios, vento nas árvores e na grama, pólen de dia e vaga-lumes à noite, qualidade Baixo/Médio/Alto controlando sombras, vento e partículas." },
 	{ "0.4.2", "Praça dos Cavaleiros numa clareira calçada (nada de pedras em volta), botões longe do pulo do Roblox, luz com mais contraste." },
@@ -382,6 +383,23 @@ C.SLOTS = { "arma", "armadura", "capa", "botas", "acessorio" }
 C.SLOT_TITULO = { arma = "Arma", armadura = "Armadura", capa = "Capa", botas = "Botas", acessorio = "Acessório" }
 C.LOJA = { "espada_treino", "gibao", "botas_couro", "capa_viajante", "anel_cobre", "lamina_cavaleiro", "cota_malha", "amuleto_mana" }
 C.INVENTARIO_MAX = 40
+C.INVENTARIO_MAX_PASSE = 80 -- with the "Mochila Grande" pass
+
+-- ------------------------------------------------------------------ Robux shop (ids in RobuxIds)
+C.ROBUX = {
+	passes = {
+		vip = { nome = "VIP Cavaleiro", icone = "👑", preco = 199, desc = "+25% de XP e moedas, nome dourado e capa dourada.", xp = 0.25, moedas = 0.25 },
+		moedas2x = { nome = "Moedas em Dobro", icone = "💰", preco = 149, desc = "O dobro de moedas dos inimigos e das missões.", moedas = 1 },
+		mochila = { nome = "Mochila Grande", icone = "🎒", preco = 79, desc = "Inventário de 40 para 80 espaços." },
+		asas = { nome = "Asas Mágicas", icone = "🕊", preco = 99, desc = "Voo mágico desde o nível 1." },
+	},
+	produtos = {
+		saco = { nome = "Saco de Moedas", icone = "💰", preco = 25, desc = "500 moedas.", moedas = 500 },
+		bau = { nome = "Baú de Moedas", icone = "💰", preco = 99, desc = "3000 moedas.", moedas = 3000 },
+		pocaoxp = { nome = "Poção de Experiência", icone = "⭐", preco = 49, desc = "XP em dobro por 30 minutos.", minutos = 30 },
+	},
+	ordem = { "vip", "moedas2x", "mochila", "asas", "saco", "bau", "pocaoxp" },
+}
 C.VENDA = { Comum = 10, Incomum = 40, Raro = 120, ["Épico"] = 300, ["Lendário"] = 800, ["Mítico"] = 2000 }
 -- drop chance per kill and which items each enemy can drop
 C.DROPS = {

@@ -190,7 +190,7 @@ local BASEPART = { Part = true, WedgePart = true, CornerWedgePart = true, MeshPa
 local EVENTS = { Triggered = true, Changed = true, OnServerEvent = true, Event = true, PlayerAdded = true, PlayerRemoving = true, Heartbeat = true, Touched = true, ChildAdded = true, CharacterAdded = true, Completed = true,
 	OnClientEvent = true, MouseButton1Click = true, MouseButton1Down = true, MouseEnter = true, MouseLeave = true, InputBegan = true, InputEnded = true, InputChanged = true,
 	TouchPinch = true, RenderStepped = true, Stepped = true, DescendantAdded = true, DescendantRemoving = true, Seated = true, Activated = true, FocusLost = true, AncestryChanged = true, ChildRemoved = true, Died = true, AttributeChanged = true,
-	HealthChanged = true, StateChanged = true, JumpRequest = true, MouseButton1Up = true, Running = true }
+	HealthChanged = true, StateChanged = true, JumpRequest = true, MouseButton1Up = true, Running = true, PromptGamePassPurchaseFinished = true }
 local Inst = {}
 local ALL = {}
 local function isA(o, c)
@@ -576,8 +576,12 @@ do
 	ids.Name = "AssetIds"
 	ids.Parent = game:GetService("ReplicatedStorage")
 	MODULES[ids] = "../src/AssetIds.lua"
+	local rid = Instance.new("ModuleScript")
+	rid.Name = "RobuxIds"
+	rid.Parent = game:GetService("ReplicatedStorage")
+	MODULES[rid] = "../src/RobuxIds.lua"
 end
-for _, n in ipairs({ "Mundo", "MapaDados", "TerrenoDados", "Dados", "Combate", "Inimigos", "Jogo" }) do
+for _, n in ipairs({ "Mundo", "MapaDados", "TerrenoDados", "Dados", "Combate", "Inimigos", "Loja", "Jogo" }) do
 	local m = Instance.new("ModuleScript")
 	m.Name = n
 	m.Parent = script

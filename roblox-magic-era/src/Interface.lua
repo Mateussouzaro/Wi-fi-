@@ -330,6 +330,9 @@ function M.criarHUD()
 	W.voar.LayoutOrder = 2
 	W.postura = UI.botao(W.toggles, "⚔ Anti", UDim2.new(), UDim2.new(0, 66, 0, 32), Color3.fromRGB(40, 10, 14), function() ctx.enviar("postura") end)
 	W.postura.LayoutOrder = 3
+	W.loja = UI.botao(W.toggles, "💎 Loja", UDim2.new(), UDim2.new(0, 70, 0, 32), Color3.fromRGB(60, 40, 90), function() M.abrir("robux") end)
+	W.loja.Name = "BotaoLoja"
+	W.loja.LayoutOrder = 0
 	-- the action cluster (bottom right, clear of the mobile jump button)
 	W.acoes = UI.caixa(hud, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), COR.fundo, 1)
 	W.acoes.Name = "Acoes"
@@ -445,7 +448,7 @@ function M.atualizarToggles()
 	W.correr.BackgroundColor3 = ctx.movimento.correndo and Color3.fromRGB(60, 120, 70) or COR.fundo
 	W.voar.BackgroundColor3 = ctx.movimento.voando and Color3.fromRGB(60, 100, 140) or COR.fundo
 	local E = M.E
-	W.voar.Visible = E ~= nil and E.nivel >= ((E.atributo == "vento") and C.MOVIMENTO.vooNivelVento or C.MOVIMENTO.vooNivel)
+	W.voar.Visible = E ~= nil and E.nivel >= (E.nivelVoo or ((E.atributo == "vento") and C.MOVIMENTO.vooNivelVento or C.MOVIMENTO.vooNivel))
 	W.postura.Visible = E ~= nil and E.antimagia == true
 	if E and E.postura == "antimagia" then W.postura.Text = "📖 Grimório" else W.postura.Text = "⚔ Anti" end
 end
@@ -565,7 +568,7 @@ end
 function P.menu(c)
 	local itens = {
 		{ "🎒 Inventário", "inventario" }, { "📖 Grimório", "grimorio" }, { "📊 Status", "status" }, { "📜 Missões", "missoes" },
-		{ "🗺 Mapa", "mapa" }, { "🛡 Esquadrão", "esquadroes" }, { "⚙ Configurações", "config" },
+		{ "🗺 Mapa", "mapa" }, { "🛡 Esquadrão", "esquadroes" }, { "⚙ Configurações", "config" }, { "💎 Loja", "robux" },
 	}
 	for i, it in ipairs(itens) do
 		local col, lin = (i - 1) % 4, math.floor((i - 1) / 4)
@@ -636,7 +639,7 @@ function P.inventario(c, dados)
 		UI.imagem(det, A.item_bau, UDim2.new(0.3, 0, 0.08, 0), UDim2.new(0.4, 0, 0.35, 0))
 		UI.texto(det, "Toque em um item para ver, equipar ou vender.", UDim2.new(0.05, 0, 0.5, 0), UDim2.new(0.9, 0, 0.3, 0), COR.suave)
 	end
-	return "Inventário  (" .. #E.inv .. "/" .. C.INVENTARIO_MAX .. ")"
+	return "Inventário  (" .. #E.inv .. "/" .. (E.invMax or C.INVENTARIO_MAX) .. ")"
 end
 
 local function descMagia(m)
@@ -859,6 +862,50 @@ function P.loja(c)
 		b.Name = "Comprar_" .. id
 	end
 	return "Loja do Mercador Bram  —  💰 " .. E.moedas
+end
+
+-- ------------------------------------------------------------------ the Robux shop
+local IDS = require(game:GetService("ReplicatedStorage"):WaitForChild("RobuxIds"))
+local Marketplace = game:GetService("MarketplaceService")
+function M.comprarRobux(k)
+	local id = IDS[k]
+	if not id or id == 0 then return end
+	if C.ROBUX.passes[k] then
+		pcall(function() Marketplace:PromptGamePassPurchase(plr, id) end)
+	else
+		pcall(function() Marketplace:PromptProductPurchase(plr, id) end)
+	end
+end
+function P.robux(c)
+	local E = M.E
+	local l = lista(c, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0))
+	local n = 0
+	for i, k in ipairs(C.ROBUX.ordem) do
+		local def = C.ROBUX.passes[k] or C.ROBUX.produtos[k]
+		local id = IDS[k]
+		if def and id and id ~= 0 then
+			n = n + 1
+			local passe = C.ROBUX.passes[k] ~= nil
+			local tem = passe and E.passes and E.passes[k]
+			local f = UI.caixa(l, UDim2.new(), UDim2.new(1, -8, 0, 50), COR.painel, 0.1)
+			f.LayoutOrder = i
+			UI.canto(f, 8)
+			UI.borda(f, passe and COR.ouro or Color3.fromRGB(150, 110, 255), 1)
+			UI.texto(f, def.icone, UDim2.new(0, 4, 0.1, 0), UDim2.new(0, 40, 0.8, 0), COR.texto, Enum.Font.GothamBlack)
+			local titulo = def.nome .. (passe and "  (para sempre)" or "")
+			if k == "pocaoxp" and (E.boostXp or 0) > 0 then titulo = titulo .. "  — ativa: " .. math.ceil(E.boostXp / 60) .. " min" end
+			UI.texto(f, titulo, UDim2.new(0, 48, 0.06, 0), UDim2.new(0.62, -48, 0.48, 0), passe and COR.ouro or Color3.fromRGB(200, 170, 255), Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
+			UI.texto(f, def.desc, UDim2.new(0, 48, 0.55, 0), UDim2.new(0.62, -48, 0.4, 0), COR.suave, Enum.Font.Gotham, Enum.TextXAlignment.Left)
+			local b = UI.botao(f, tem and "✅ Você tem" or ("R$ " .. def.preco), UDim2.new(0.68, 0, 0.16, 0), UDim2.new(0.3, 0, 0.68, 0), tem and COR.linha or Color3.fromRGB(40, 150, 80), function()
+				if not tem then M.comprarRobux(k) end
+			end)
+			b.Name = "Robux_" .. k
+		end
+	end
+	if n == 0 then
+		UI.texto(l, "A loja de Robux abre em breve.", UDim2.new(), UDim2.new(1, -8, 0, 40), COR.suave, Enum.Font.GothamBold)
+	end
+	return "💎 Loja de Robux — apoie o jogo"
 end
 
 function P.config(c)

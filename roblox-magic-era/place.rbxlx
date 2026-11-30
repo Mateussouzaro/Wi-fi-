@@ -1,12 +1,13 @@
-<roblox version="4"><Item class="Workspace" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">640</int></Properties></Item><Item class="Lighting" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Config (ModuleScript in ReplicatedStorage): every gameplay number of MAGIC ERA in one place,
+<roblox version="4"><Item class="Workspace" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">640</int></Properties></Item><Item class="Lighting" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Config (ModuleScript in ReplicatedStorage): every gameplay number of MAGIC ERA in one place,
 -- shared by the server (rules) and the client (HUD, effects). Design record: design/gdd/*.md.
 -- Positions are studs on the map (x, z); the server puts them on the ground.
 
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.6.0"
+C.VERSAO = "0.6.1"
 C.ATUALIZACOES = {
+	{ "0.6.1", "Loja de Robux (💎): VIP Cavaleiro, Moedas em Dobro, Mochila Grande, Asas Mágicas, moedas e Poção de Experiência." },
 	{ "0.6.0", "Etapa 2 — Combate: ataque pesado (💥) que arremessa, atordoa e quebra a guarda; travar alvo (🎯); inimigos piscam e recuam a cada golpe e caem ao ser derrotados; Cavaleiros Corrompidos levantam a guarda; botões organizados para não cobrir o pulo em nenhum celular." },
 	{ "0.5.0", "Etapa 1 — Gráficos: sombras reais, áreas escuras corrigidas, nascer e pôr do sol, noite azulada, tempestades com raios, vento nas árvores e na grama, pólen de dia e vaga-lumes à noite, qualidade Baixo/Médio/Alto controlando sombras, vento e partículas." },
 	{ "0.4.2", "Praça dos Cavaleiros numa clareira calçada (nada de pedras em volta), botões longe do pulo do Roblox, luz com mais contraste." },
@@ -382,6 +383,23 @@ C.SLOTS = { "arma", "armadura", "capa", "botas", "acessorio" }
 C.SLOT_TITULO = { arma = "Arma", armadura = "Armadura", capa = "Capa", botas = "Botas", acessorio = "Acessório" }
 C.LOJA = { "espada_treino", "gibao", "botas_couro", "capa_viajante", "anel_cobre", "lamina_cavaleiro", "cota_malha", "amuleto_mana" }
 C.INVENTARIO_MAX = 40
+C.INVENTARIO_MAX_PASSE = 80 -- with the "Mochila Grande" pass
+
+-- ------------------------------------------------------------------ Robux shop (ids in RobuxIds)
+C.ROBUX = {
+	passes = {
+		vip = { nome = "VIP Cavaleiro", icone = "👑", preco = 199, desc = "+25% de XP e moedas, nome dourado e capa dourada.", xp = 0.25, moedas = 0.25 },
+		moedas2x = { nome = "Moedas em Dobro", icone = "💰", preco = 149, desc = "O dobro de moedas dos inimigos e das missões.", moedas = 1 },
+		mochila = { nome = "Mochila Grande", icone = "🎒", preco = 79, desc = "Inventário de 40 para 80 espaços." },
+		asas = { nome = "Asas Mágicas", icone = "🕊", preco = 99, desc = "Voo mágico desde o nível 1." },
+	},
+	produtos = {
+		saco = { nome = "Saco de Moedas", icone = "💰", preco = 25, desc = "500 moedas.", moedas = 500 },
+		bau = { nome = "Baú de Moedas", icone = "💰", preco = 99, desc = "3000 moedas.", moedas = 3000 },
+		pocaoxp = { nome = "Poção de Experiência", icone = "⭐", preco = 49, desc = "XP em dobro por 30 minutos.", minutos = 30 },
+	},
+	ordem = { "vip", "moedas2x", "mochila", "asas", "saco", "bau", "pocaoxp" },
+}
 C.VENDA = { Comum = 10, Incomum = 40, Raro = 120, ["Épico"] = 300, ["Lendário"] = 800, ["Mítico"] = 2000 }
 -- drop chance per kill and which items each enemy can drop
 C.DROPS = {
@@ -431,7 +449,7 @@ C.CLIMA_DURACAO = { 240, 480 }
 C.SALVAR_INTERVALO = 120
 
 return C
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">AssetIds</string><ProtectedString name="Source"><![CDATA[-- AssetIds (ModuleScript in ReplicatedStorage): the images of the MAGIC ERA visual pack, uploaded to the
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">AssetIds</string><ProtectedString name="Source"><![CDATA[-- AssetIds (ModuleScript in ReplicatedStorage): the images of the MAGIC ERA visual pack, uploaded to the
 -- owner's account by tools/upload_imagens.py. Every id here was returned by Roblox (none is invented).
 local M = {}
 M.bolsa = "rbxassetid://120154507103499"
@@ -487,7 +505,14 @@ M.pergaminho = "rbxassetid://111708181413214"
 M.presente = "rbxassetid://135164366199200"
 M.retrato = "rbxassetid://130970691510066"
 return M
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">ServerStorage</string></Properties></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">MagicEra</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- MAGIC ERA — Cavaleiros do Grimório: server (ServerScriptService).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">RobuxIds</string><ProtectedString name="Source"><![CDATA[-- RobuxIds (ModuleScript in ReplicatedStorage): the ids of the game passes and developer products of
+-- MAGIC ERA, written by tools/criar_robux.py with the ids Roblox returned. 0 = not created yet
+-- (the shop does not show it).
+return {
+	vip = 0, moedas2x = 0, mochila = 0, asas = 0,
+	saco = 0, bau = 0, pocaoxp = 0,
+}
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">ServerStorage</string></Properties></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">MagicEra</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- MAGIC ERA — Cavaleiros do Grimório: server (ServerScriptService).
 --   1. the open world: light, the ground as Terrain, the arrival point
 --   2. the RPG (Jogo): remotes, players and their saved profiles, NPCs, obelisks, enemies, the boss
 --   3. the 4.4k pieces of the town, the forest and the river banks (loaded while players can already join)
@@ -5548,6 +5573,7 @@ function M.padrao()
 		esquadrao = nil, missao = { i = 1, prog = 0 }, obeliscos = {},
 		inv = {}, equip = {}, prox = 1,
 		stats = { abates = 0, magias = 0, chefes = 0, mortes = 0 },
+		compras = {}, boostXp = 0, -- Robux purchases already granted; double XP until (os.time)
 	}
 end
 
@@ -5595,7 +5621,7 @@ function M.validar(d)
 	local uids = {}
 	if type(d.inv) == "table" then
 		for _, it in ipairs(d.inv) do
-			if #p.inv >= C.INVENTARIO_MAX then break end
+			if #p.inv >= C.INVENTARIO_MAX_PASSE then break end
 			if type(it) == "table" and type(it.id) == "string" and C.ITENS[it.id] and type(it.u) == "number" and not uids[it.u] then
 				uids[it.u] = true
 				table.insert(p.inv, { u = it.u, id = it.id })
@@ -5613,6 +5639,10 @@ function M.validar(d)
 			end
 		end
 	end
+	if type(d.compras) == "table" then
+		for _, c in ipairs(d.compras) do if type(c) == "string" and #p.compras < 50 then table.insert(p.compras, c) end end
+	end
+	p.boostXp = num(d.boostXp, 0, 1e11, 0)
 	if type(d.stats) == "table" then
 		for k in pairs(p.stats) do p.stats[k] = num(d.stats[k], 0, 1e9, 0) end
 	end
@@ -6856,7 +6886,97 @@ function M.iniciar(c)
 end
 
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Jogo</string><ProtectedString name="Source"><![CDATA[-- Jogo (ModuleScript under the server Script): the RPG on top of the world.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Loja</string><ProtectedString name="Source"><![CDATA[-- Loja (ModuleScript under the server Script): purchases with Robux.
+--   Game passes (vip, moedas2x, mochila, asas) are checked when the player joins and when a purchase
+--   finishes. Developer products (coins, XP potion) go through ProcessReceipt: each PurchaseId is granted
+--   once, recorded in the profile and saved BEFORE Roblox is told it was granted (no lost purchases,
+--   no double grants). If the profile cannot be saved, Roblox retries later.
+
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local C = require(RS:WaitForChild("Config"))
+local IDS = require(RS:WaitForChild("RobuxIds"))
+local Dados = require(script.Parent:WaitForChild("Dados"))
+
+local M = {}
+local J = nil -- the Jogo module
+
+local function passePorId(id)
+	for k, v in pairs(C.ROBUX.passes) do if IDS[k] == id and id ~= 0 then return k, v end end
+end
+local function produtoPorId(id)
+	for k, v in pairs(C.ROBUX.produtos) do if IDS[k] == id and id ~= 0 then return k, v end end
+end
+
+-- which passes this player owns (called when the profile is loaded)
+function M.carregarPasses(S)
+	S.passes = S.passes or {}
+	for k in pairs(C.ROBUX.passes) do
+		local id = IDS[k]
+		if id and id ~= 0 then
+			local ok, tem = pcall(function() return MarketplaceService:UserOwnsGamePassAsync(S.plr.UserId, id) end)
+			if ok and tem then S.passes[k] = true end
+		end
+	end
+end
+
+-- what a developer product gives
+local DAR = {}
+function DAR.saco(S) S.d.moedas = S.d.moedas + C.ROBUX.produtos.saco.moedas end
+function DAR.bau(S) S.d.moedas = S.d.moedas + C.ROBUX.produtos.bau.moedas end
+function DAR.pocaoxp(S)
+	local agora = os.time()
+	S.d.boostXp = math.max(S.d.boostXp or 0, agora) + C.ROBUX.produtos.pocaoxp.minutos * 60
+end
+
+function M.processar(recibo)
+	local plr = Players:GetPlayerByUserId(recibo.PlayerId)
+	local S = plr and J.S[plr]
+	if not S or S.semSalvar then return Enum.ProductPurchaseDecision.NotProcessedYet end
+	local id = tostring(recibo.PurchaseId)
+	S.d.compras = S.d.compras or {}
+	for _, c in ipairs(S.d.compras) do
+		if c == id then return Enum.ProductPurchaseDecision.PurchaseGranted end -- already given
+	end
+	local k, def = produtoPorId(recibo.ProductId)
+	if not k then return Enum.ProductPurchaseDecision.NotProcessedYet end
+	local antes = { moedas = S.d.moedas, boostXp = S.d.boostXp, n = #S.d.compras }
+	DAR[k](S)
+	table.insert(S.d.compras, id)
+	while #S.d.compras > 50 do table.remove(S.d.compras, 1) end
+	if not Dados.salvar(plr, S.d, false) then
+		-- could not record it: undo, Roblox will try again later
+		S.d.moedas, S.d.boostXp = antes.moedas, antes.boostXp
+		while #S.d.compras > antes.n do table.remove(S.d.compras) end
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	J.aviso(plr, "💎 Obrigado! " .. def.nome .. " recebido.", Color3.fromRGB(255, 215, 120))
+	J.enviar(S)
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+function M.passeComprado(plr, passeId, comprou)
+	if not comprou then return end
+	local S = J.S[plr]
+	local k, def = passePorId(passeId)
+	if not S or not k then return end
+	S.passes = S.passes or {}
+	S.passes[k] = true
+	J.recalcular(S)
+	pcall(J.visual, S)
+	J.enviar(S)
+	J.aviso(plr, "💎 " .. def.nome .. " ativado! Obrigado pelo apoio.", Color3.fromRGB(255, 215, 120))
+end
+
+function M.iniciar(jogo)
+	J = jogo
+	MarketplaceService.ProcessReceipt = M.processar
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(M.passeComprado)
+end
+
+return M
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Jogo</string><ProtectedString name="Source"><![CDATA[-- Jogo (ModuleScript under the server Script): the RPG on top of the world.
 --   players (profile, stats, mana, level, ranks), the grimoire ceremony roll, the story missions,
 --   squads, items / shop / inventory, teleport obelisks, NPCs, the black-grimoire altar, weather,
 --   the character's look (floating grimoire, cape, sword, shoulder plates, name plate) and the remotes.
@@ -6868,6 +6988,7 @@ local C = require(RS:WaitForChild("Config"))
 local Dados = require(script.Parent:WaitForChild("Dados"))
 local Combate = require(script.Parent:WaitForChild("Combate"))
 local Inimigos = require(script.Parent:WaitForChild("Inimigos"))
+local Loja = require(script.Parent:WaitForChild("Loja"))
 local V = Vector3.new
 local CF = CFrame.new
 
@@ -6952,6 +7073,7 @@ function M.enviar(S)
 		missao = { nome = m.nome, capitulo = m.capitulo or "Caçada", tipo = m.tipo, alvo = m.alvo, prog = d.missao.prog, qtd = m.qtd, fala = m.fala, nivel = req,
 			xp = m.xp, moedas = m.moedas, cacada = d.missao.cacada or false },
 		obeliscos = d.obeliscos, inv = inv, equip = d.equip, contagem = d.stats, semSalvar = S.semSalvar or false,
+		passes = S.passes or {}, nivelVoo = M.nivelVoo(S), invMax = M.invMax(S), boostXp = math.max(0, (d.boostXp or 0) - os.time()),
 	})
 	S.plr:SetAttribute("Nivel", d.nivel)
 	S.plr:SetAttribute("Atributo", d.atributo)
@@ -7046,8 +7168,9 @@ function M.visual(S)
 	local esq = S.d.esquadrao and C.esquadrao(S.d.esquadrao)
 	local capaU = S.d.equip.capa
 	local capaDef = capaU and select(2, itemDe(S, capaU))
-	if esq or capaDef then
-		local cor = esq and esq.cor or C.RARIDADES[capaDef.raridade].cor
+	local vipCapa = S.passes and S.passes.vip
+	if esq or capaDef or vipCapa then
+		local cor = esq and esq.cor or (capaDef and C.RARIDADES[capaDef.raridade].cor) or Color3.fromRGB(255, 200, 70)
 		local capa = peca(ch, "Capa", V(2.1, 3.3, 0.12), cor, Enum.Material.Fabric)
 		soldar(tr, capa, CF(0, -0.85, 0.62) * CFrame.Angles(math.rad(8), 0, 0))
 		if esq then
@@ -7147,7 +7270,8 @@ function M.placa(S)
 	end
 	local _, rank = C.rank(S.d.meritos)
 	local esq = S.d.esquadrao and C.esquadrao(S.d.esquadrao)
-	linha(S.plr.DisplayName, 0, 0.42, Color3.fromRGB(255, 255, 255))
+	local vip = S.passes and S.passes.vip
+	linha((vip and "👑 " or "") .. S.plr.DisplayName, 0, 0.42, vip and Color3.fromRGB(255, 215, 90) or Color3.fromRGB(255, 255, 255))
 	linha("Nv " .. S.d.nivel .. " • " .. rank, 0.42, 0.3, Color3.fromRGB(255, 220, 140))
 	if esq then linha(esq.simbolo .. " " .. esq.nome, 0.72, 0.28, esq.cor) end
 	g.Parent = head
@@ -7158,7 +7282,7 @@ end
 -- ------------------------------------------------------------------ progress
 function M.darXP(S, n)
 	local d = S.d
-	n = math.floor(n * Combate.bonusEsquadrao(S, "xp") + 0.5)
+	n = math.floor(n * Combate.bonusEsquadrao(S, "xp") * M.multXP(S) + 0.5)
 	d.xp = d.xp + n
 	local subiu = false
 	while d.nivel < C.PERSONAGEM.nivelMax and d.xp >= C.xpPara(d.nivel) do
@@ -7184,7 +7308,24 @@ function M.darXP(S, n)
 		M.placa(S)
 	end
 end
-function M.nivelVoo(S) return S.d.atributo == "vento" and C.MOVIMENTO.vooNivelVento or C.MOVIMENTO.vooNivel end
+function M.nivelVoo(S)
+	if S.passes and S.passes.asas then return 1 end
+	return S.d.atributo == "vento" and C.MOVIMENTO.vooNivelVento or C.MOVIMENTO.vooNivel
+end
+-- Robux passes and the XP potion
+function M.multXP(S)
+	local m = 1
+	if S.passes and S.passes.vip then m = m + C.ROBUX.passes.vip.xp end
+	if (S.d.boostXp or 0) > os.time() then m = m * 2 end
+	return m
+end
+function M.ganharMoedas(S, n)
+	local m = 1
+	if S.passes and S.passes.vip then m = m + C.ROBUX.passes.vip.moedas end
+	if S.passes and S.passes.moedas2x then m = m + C.ROBUX.passes.moedas2x.moedas end
+	S.d.moedas = S.d.moedas + math.floor(n * m + 0.5)
+end
+function M.invMax(S) return (S.passes and S.passes.mochila) and C.INVENTARIO_MAX_PASSE or C.INVENTARIO_MAX end
 
 function M.darMeritos(S, n)
 	local antes = C.rank(S.d.meritos)
@@ -7200,7 +7341,7 @@ end
 
 local function completar(S, m)
 	M.aviso(S.plr, "Missão completa: " .. m.nome .. "  +" .. m.xp .. " XP  +" .. m.moedas .. " moedas", Color3.fromRGB(120, 255, 160))
-	S.d.moedas = S.d.moedas + m.moedas
+	M.ganharMoedas(S, m.moedas)
 	if m.antimagia then
 		S.d.antimagia = true
 		M.aviso(S.plr, "Você despertou a ANTI-MAGIA! Toque no botão de postura para trocar.", Color3.fromRGB(255, 60, 70))
@@ -7246,7 +7387,7 @@ function M.morreu(E)
 		if S and plr.Parent and (v >= total * 0.15 or v >= E.hum.MaxHealth * 0.15) then
 			S.d.stats.abates = S.d.stats.abates + 1
 			if E.def.chefe then S.d.stats.chefes = S.d.stats.chefes + 1 end
-			S.d.moedas = S.d.moedas + math.floor(E.def.moedas * k)
+			M.ganharMoedas(S, E.def.moedas * k)
 			M.darXP(S, E.invocado and 0 or E.def.xp * k)
 			if not E.invocado then
 				M.sorteio(S, E.tipo)
@@ -7258,7 +7399,7 @@ function M.morreu(E)
 end
 
 function M.darItem(S, id)
-	if #S.d.inv >= C.INVENTARIO_MAX then
+	if #S.d.inv >= M.invMax(S) then
 		M.aviso(S.plr, "Inventário cheio!", Color3.fromRGB(255, 120, 120))
 		return false
 	end
@@ -7772,7 +7913,8 @@ end
 function M.entrar(plr)
 	local d, ok = Dados.carregar(plr)
 	if not plr.Parent then return end
-	local S = { plr = plr, d = d, cds = {}, postura = "atributo", semSalvar = not ok, mana = 0 }
+	local S = { plr = plr, d = d, cds = {}, postura = "atributo", semSalvar = not ok, mana = 0, passes = {} }
+	pcall(Loja.carregarPasses, S)
 	M.S[plr] = S
 	M.recalcular(S)
 	S.mana = S.manaMax
@@ -7815,6 +7957,9 @@ function M.iniciar(w)
 			M.progresso(S, "magias", nil, 1)
 		end,
 	})
+	-- the Robux shop never stops the game if something goes wrong with it
+	local okL, errL = pcall(Loja.iniciar, M)
+	if not okL then warn("MagicEra: loja: " .. tostring(errL)) end
 	-- players first: whatever fails below, nobody is left on the loading screen
 	R.Acao.OnServerEvent:Connect(aoAcao)
 	R.Grimorio.OnServerInvoke = function(plr)
@@ -7898,7 +8043,7 @@ function M.iniciarInimigos()
 end
 
 return M
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">MagicEraCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- MAGIC ERA — Cavaleiros do Grimório: client (StarterPlayerScripts).
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">MagicEraCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- MAGIC ERA — Cavaleiros do Grimório: client (StarterPlayerScripts).
 -- Loading screen → main menu (the camera circles the town) → the grimoire ceremony the first time →
 -- the HUD. Wires the screens (Interface), the effects (Efeitos), the movement (Movimento) and the
 -- controls: touch buttons on phones; on PC mouse 1 attacks, Q E R F (or 1-4) cast, Shift runs,
@@ -8255,6 +8400,7 @@ local ctx = {
 Interface.iniciar(ctx)
 Movimento.iniciar({
 	nivel = function() return Interface.E and Interface.E.nivel or 1 end,
+	nivelVoo = function() return Interface.E and Interface.E.nivelVoo or C.MOVIMENTO.vooNivel end,
 	atributo = function() return Interface.E and Interface.E.atributo end,
 	efeitos = Efeitos, enviar = enviar, aviso = function(t) aviso(t, Interface.COR.suave) end,
 })
@@ -8423,7 +8569,7 @@ task.spawn(function()
 end)
 
 _G.MagicEraCliente = { Cliente = Cliente, Interface = Interface, Efeitos = Efeitos, Movimento = Movimento, Guia = Guia, jogar = jogar }
-]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Efeitos</string><ProtectedString name="Source"><![CDATA[-- Efeitos (ModuleScript under the client LocalScript): everything that is only seen.
+]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Efeitos</string><ProtectedString name="Source"><![CDATA[-- Efeitos (ModuleScript under the client LocalScript): everything that is only seen.
 --   * the spells of every attribute: projectiles with their own shapes, eruptions, pillars, falling
 --     suns and boulders, lightning, tornados, domes, clocks, chains; impacts with light and shake
 --   * enemy warnings (red marks on the ground), damage numbers, level-up / rank / death bursts
@@ -9747,7 +9893,7 @@ function M.definirQualidade(q)
 end
 
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Movimento</string><ProtectedString name="Source"><![CDATA[-- Movimento (ModuleScript under the client LocalScript): how the knight moves.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Movimento</string><ProtectedString name="Source"><![CDATA[-- Movimento (ModuleScript under the client LocalScript): how the knight moves.
 --   sprint (FOV kick), double jump (level 2), gliding with mana wings (hold jump in the air, level 4),
 --   magic flight (level 15, Wind level 6; drains mana), the dodge dash and the dashes of spells.
 
@@ -9883,8 +10029,9 @@ end
 
 function M.voar(on)
 	if on then
-		if ctx.nivel() < (ctx.atributo() == "vento" and MV.vooNivelVento or MV.vooNivel) then
-			ctx.aviso("O voo mágico desbloqueia no nível " .. (ctx.atributo() == "vento" and MV.vooNivelVento or MV.vooNivel))
+		local nv = ctx.nivelVoo and ctx.nivelVoo() or (ctx.atributo() == "vento" and MV.vooNivelVento or MV.vooNivel)
+		if ctx.nivel() < nv then
+			ctx.aviso("O voo mágico desbloqueia no nível " .. nv)
 			return
 		end
 		if (plr:GetAttribute("Mana") or 0) < 10 then ctx.aviso("Mana insuficiente para voar") return end
@@ -10010,7 +10157,7 @@ function M.iniciar(c)
 end
 
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- Interface (ModuleScript under the client LocalScript): every screen of MAGIC ERA, built for a phone
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- Interface (ModuleScript under the client LocalScript): every screen of MAGIC ERA, built for a phone
 -- held sideways (it scales up on bigger screens).
 --   main menu (Jogar, Configurações, Atualizações, Créditos) · HUD (life, mana, XP, level, coins, rank,
 --   mission tracker, boss bar, big spell buttons around the attack button, dodge, block, sprint, flight,
@@ -10342,6 +10489,9 @@ function M.criarHUD()
 	W.voar.LayoutOrder = 2
 	W.postura = UI.botao(W.toggles, "⚔ Anti", UDim2.new(), UDim2.new(0, 66, 0, 32), Color3.fromRGB(40, 10, 14), function() ctx.enviar("postura") end)
 	W.postura.LayoutOrder = 3
+	W.loja = UI.botao(W.toggles, "💎 Loja", UDim2.new(), UDim2.new(0, 70, 0, 32), Color3.fromRGB(60, 40, 90), function() M.abrir("robux") end)
+	W.loja.Name = "BotaoLoja"
+	W.loja.LayoutOrder = 0
 	-- the action cluster (bottom right, clear of the mobile jump button)
 	W.acoes = UI.caixa(hud, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), COR.fundo, 1)
 	W.acoes.Name = "Acoes"
@@ -10457,7 +10607,7 @@ function M.atualizarToggles()
 	W.correr.BackgroundColor3 = ctx.movimento.correndo and Color3.fromRGB(60, 120, 70) or COR.fundo
 	W.voar.BackgroundColor3 = ctx.movimento.voando and Color3.fromRGB(60, 100, 140) or COR.fundo
 	local E = M.E
-	W.voar.Visible = E ~= nil and E.nivel >= ((E.atributo == "vento") and C.MOVIMENTO.vooNivelVento or C.MOVIMENTO.vooNivel)
+	W.voar.Visible = E ~= nil and E.nivel >= (E.nivelVoo or ((E.atributo == "vento") and C.MOVIMENTO.vooNivelVento or C.MOVIMENTO.vooNivel))
 	W.postura.Visible = E ~= nil and E.antimagia == true
 	if E and E.postura == "antimagia" then W.postura.Text = "📖 Grimório" else W.postura.Text = "⚔ Anti" end
 end
@@ -10577,7 +10727,7 @@ end
 function P.menu(c)
 	local itens = {
 		{ "🎒 Inventário", "inventario" }, { "📖 Grimório", "grimorio" }, { "📊 Status", "status" }, { "📜 Missões", "missoes" },
-		{ "🗺 Mapa", "mapa" }, { "🛡 Esquadrão", "esquadroes" }, { "⚙ Configurações", "config" },
+		{ "🗺 Mapa", "mapa" }, { "🛡 Esquadrão", "esquadroes" }, { "⚙ Configurações", "config" }, { "💎 Loja", "robux" },
 	}
 	for i, it in ipairs(itens) do
 		local col, lin = (i - 1) % 4, math.floor((i - 1) / 4)
@@ -10648,7 +10798,7 @@ function P.inventario(c, dados)
 		UI.imagem(det, A.item_bau, UDim2.new(0.3, 0, 0.08, 0), UDim2.new(0.4, 0, 0.35, 0))
 		UI.texto(det, "Toque em um item para ver, equipar ou vender.", UDim2.new(0.05, 0, 0.5, 0), UDim2.new(0.9, 0, 0.3, 0), COR.suave)
 	end
-	return "Inventário  (" .. #E.inv .. "/" .. C.INVENTARIO_MAX .. ")"
+	return "Inventário  (" .. #E.inv .. "/" .. (E.invMax or C.INVENTARIO_MAX) .. ")"
 end
 
 local function descMagia(m)
@@ -10873,6 +11023,50 @@ function P.loja(c)
 	return "Loja do Mercador Bram  —  💰 " .. E.moedas
 end
 
+-- ------------------------------------------------------------------ the Robux shop
+local IDS = require(game:GetService("ReplicatedStorage"):WaitForChild("RobuxIds"))
+local Marketplace = game:GetService("MarketplaceService")
+function M.comprarRobux(k)
+	local id = IDS[k]
+	if not id or id == 0 then return end
+	if C.ROBUX.passes[k] then
+		pcall(function() Marketplace:PromptGamePassPurchase(plr, id) end)
+	else
+		pcall(function() Marketplace:PromptProductPurchase(plr, id) end)
+	end
+end
+function P.robux(c)
+	local E = M.E
+	local l = lista(c, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0))
+	local n = 0
+	for i, k in ipairs(C.ROBUX.ordem) do
+		local def = C.ROBUX.passes[k] or C.ROBUX.produtos[k]
+		local id = IDS[k]
+		if def and id and id ~= 0 then
+			n = n + 1
+			local passe = C.ROBUX.passes[k] ~= nil
+			local tem = passe and E.passes and E.passes[k]
+			local f = UI.caixa(l, UDim2.new(), UDim2.new(1, -8, 0, 50), COR.painel, 0.1)
+			f.LayoutOrder = i
+			UI.canto(f, 8)
+			UI.borda(f, passe and COR.ouro or Color3.fromRGB(150, 110, 255), 1)
+			UI.texto(f, def.icone, UDim2.new(0, 4, 0.1, 0), UDim2.new(0, 40, 0.8, 0), COR.texto, Enum.Font.GothamBlack)
+			local titulo = def.nome .. (passe and "  (para sempre)" or "")
+			if k == "pocaoxp" and (E.boostXp or 0) > 0 then titulo = titulo .. "  — ativa: " .. math.ceil(E.boostXp / 60) .. " min" end
+			UI.texto(f, titulo, UDim2.new(0, 48, 0.06, 0), UDim2.new(0.62, -48, 0.48, 0), passe and COR.ouro or Color3.fromRGB(200, 170, 255), Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
+			UI.texto(f, def.desc, UDim2.new(0, 48, 0.55, 0), UDim2.new(0.62, -48, 0.4, 0), COR.suave, Enum.Font.Gotham, Enum.TextXAlignment.Left)
+			local b = UI.botao(f, tem and "✅ Você tem" or ("R$ " .. def.preco), UDim2.new(0.68, 0, 0.16, 0), UDim2.new(0.3, 0, 0.68, 0), tem and COR.linha or Color3.fromRGB(40, 150, 80), function()
+				if not tem then M.comprarRobux(k) end
+			end)
+			b.Name = "Robux_" .. k
+		end
+	end
+	if n == 0 then
+		UI.texto(l, "A loja de Robux abre em breve.", UDim2.new(), UDim2.new(1, -8, 0, 40), COR.suave, Enum.Font.GothamBold)
+	end
+	return "💎 Loja de Robux — apoie o jogo"
+end
+
 function P.config(c)
 	M.opcoes(c, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0.9, 0))
 	return "Configurações"
@@ -10895,7 +11089,7 @@ function M.iniciar(c)
 end
 
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Cerimonia</string><ProtectedString name="Source"><![CDATA[-- Cerimonia (ModuleScript under the client LocalScript): the first-time grimoire ceremony.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Cerimonia</string><ProtectedString name="Source"><![CDATA[-- Cerimonia (ModuleScript under the client LocalScript): the first-time grimoire ceremony.
 -- A tower of floating grimoires built only on this client, high above the kingdom: the camera
 -- descends through the spiral of books, the player asks for a grimoire, the server rolls it
 -- (leaves + attribute), one book leaves the spiral and flies to the player, then the reveal card.
@@ -11206,7 +11400,7 @@ function M.rodar(pedir, aoFim)
 end
 
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Guia</string><ProtectedString name="Source"><![CDATA[-- Guia (ModuleScript under the client LocalScript): the golden arrow.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Guia</string><ProtectedString name="Source"><![CDATA[-- Guia (ModuleScript under the client LocalScript): the golden arrow.
 -- Points to where the player should go: the Temple of the Grimoire while they have no grimoire,
 -- then the goal of the current mission (the wolves' field, the next sleeping obelisk, the black
 -- altar...). An arrow on the ground in front of the character turns towards the goal, a column of
@@ -11386,4 +11580,4 @@ function M.iniciar(c)
 end
 
 return M
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

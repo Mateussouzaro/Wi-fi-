@@ -10,6 +10,7 @@ local C = require(RS:WaitForChild("Config"))
 local Dados = require(script.Parent:WaitForChild("Dados"))
 local Combate = require(script.Parent:WaitForChild("Combate"))
 local Inimigos = require(script.Parent:WaitForChild("Inimigos"))
+local Loja = require(script.Parent:WaitForChild("Loja"))
 local V = Vector3.new
 local CF = CFrame.new
 
@@ -94,6 +95,7 @@ function M.enviar(S)
 		missao = { nome = m.nome, capitulo = m.capitulo or "Caçada", tipo = m.tipo, alvo = m.alvo, prog = d.missao.prog, qtd = m.qtd, fala = m.fala, nivel = req,
 			xp = m.xp, moedas = m.moedas, cacada = d.missao.cacada or false },
 		obeliscos = d.obeliscos, inv = inv, equip = d.equip, contagem = d.stats, semSalvar = S.semSalvar or false,
+		passes = S.passes or {}, nivelVoo = M.nivelVoo(S), invMax = M.invMax(S), boostXp = math.max(0, (d.boostXp or 0) - os.time()),
 	})
 	S.plr:SetAttribute("Nivel", d.nivel)
 	S.plr:SetAttribute("Atributo", d.atributo)
@@ -188,8 +190,9 @@ function M.visual(S)
 	local esq = S.d.esquadrao and C.esquadrao(S.d.esquadrao)
 	local capaU = S.d.equip.capa
 	local capaDef = capaU and select(2, itemDe(S, capaU))
-	if esq or capaDef then
-		local cor = esq and esq.cor or C.RARIDADES[capaDef.raridade].cor
+	local vipCapa = S.passes and S.passes.vip
+	if esq or capaDef or vipCapa then
+		local cor = esq and esq.cor or (capaDef and C.RARIDADES[capaDef.raridade].cor) or Color3.fromRGB(255, 200, 70)
 		local capa = peca(ch, "Capa", V(2.1, 3.3, 0.12), cor, Enum.Material.Fabric)
 		soldar(tr, capa, CF(0, -0.85, 0.62) * CFrame.Angles(math.rad(8), 0, 0))
 		if esq then
@@ -289,7 +292,8 @@ function M.placa(S)
 	end
 	local _, rank = C.rank(S.d.meritos)
 	local esq = S.d.esquadrao and C.esquadrao(S.d.esquadrao)
-	linha(S.plr.DisplayName, 0, 0.42, Color3.fromRGB(255, 255, 255))
+	local vip = S.passes and S.passes.vip
+	linha((vip and "👑 " or "") .. S.plr.DisplayName, 0, 0.42, vip and Color3.fromRGB(255, 215, 90) or Color3.fromRGB(255, 255, 255))
 	linha("Nv " .. S.d.nivel .. " • " .. rank, 0.42, 0.3, Color3.fromRGB(255, 220, 140))
 	if esq then linha(esq.simbolo .. " " .. esq.nome, 0.72, 0.28, esq.cor) end
 	g.Parent = head
@@ -300,7 +304,7 @@ end
 -- ------------------------------------------------------------------ progress
 function M.darXP(S, n)
 	local d = S.d
-	n = math.floor(n * Combate.bonusEsquadrao(S, "xp") + 0.5)
+	n = math.floor(n * Combate.bonusEsquadrao(S, "xp") * M.multXP(S) + 0.5)
 	d.xp = d.xp + n
 	local subiu = false
 	while d.nivel < C.PERSONAGEM.nivelMax and d.xp >= C.xpPara(d.nivel) do
@@ -326,7 +330,24 @@ function M.darXP(S, n)
 		M.placa(S)
 	end
 end
-function M.nivelVoo(S) return S.d.atributo == "vento" and C.MOVIMENTO.vooNivelVento or C.MOVIMENTO.vooNivel end
+function M.nivelVoo(S)
+	if S.passes and S.passes.asas then return 1 end
+	return S.d.atributo == "vento" and C.MOVIMENTO.vooNivelVento or C.MOVIMENTO.vooNivel
+end
+-- Robux passes and the XP potion
+function M.multXP(S)
+	local m = 1
+	if S.passes and S.passes.vip then m = m + C.ROBUX.passes.vip.xp end
+	if (S.d.boostXp or 0) > os.time() then m = m * 2 end
+	return m
+end
+function M.ganharMoedas(S, n)
+	local m = 1
+	if S.passes and S.passes.vip then m = m + C.ROBUX.passes.vip.moedas end
+	if S.passes and S.passes.moedas2x then m = m + C.ROBUX.passes.moedas2x.moedas end
+	S.d.moedas = S.d.moedas + math.floor(n * m + 0.5)
+end
+function M.invMax(S) return (S.passes and S.passes.mochila) and C.INVENTARIO_MAX_PASSE or C.INVENTARIO_MAX end
 
 function M.darMeritos(S, n)
 	local antes = C.rank(S.d.meritos)
@@ -342,7 +363,7 @@ end
 
 local function completar(S, m)
 	M.aviso(S.plr, "Missão completa: " .. m.nome .. "  +" .. m.xp .. " XP  +" .. m.moedas .. " moedas", Color3.fromRGB(120, 255, 160))
-	S.d.moedas = S.d.moedas + m.moedas
+	M.ganharMoedas(S, m.moedas)
 	if m.antimagia then
 		S.d.antimagia = true
 		M.aviso(S.plr, "Você despertou a ANTI-MAGIA! Toque no botão de postura para trocar.", Color3.fromRGB(255, 60, 70))
@@ -388,7 +409,7 @@ function M.morreu(E)
 		if S and plr.Parent and (v >= total * 0.15 or v >= E.hum.MaxHealth * 0.15) then
 			S.d.stats.abates = S.d.stats.abates + 1
 			if E.def.chefe then S.d.stats.chefes = S.d.stats.chefes + 1 end
-			S.d.moedas = S.d.moedas + math.floor(E.def.moedas * k)
+			M.ganharMoedas(S, E.def.moedas * k)
 			M.darXP(S, E.invocado and 0 or E.def.xp * k)
 			if not E.invocado then
 				M.sorteio(S, E.tipo)
@@ -400,7 +421,7 @@ function M.morreu(E)
 end
 
 function M.darItem(S, id)
-	if #S.d.inv >= C.INVENTARIO_MAX then
+	if #S.d.inv >= M.invMax(S) then
 		M.aviso(S.plr, "Inventário cheio!", Color3.fromRGB(255, 120, 120))
 		return false
 	end
@@ -914,7 +935,8 @@ end
 function M.entrar(plr)
 	local d, ok = Dados.carregar(plr)
 	if not plr.Parent then return end
-	local S = { plr = plr, d = d, cds = {}, postura = "atributo", semSalvar = not ok, mana = 0 }
+	local S = { plr = plr, d = d, cds = {}, postura = "atributo", semSalvar = not ok, mana = 0, passes = {} }
+	pcall(Loja.carregarPasses, S)
 	M.S[plr] = S
 	M.recalcular(S)
 	S.mana = S.manaMax
@@ -957,6 +979,9 @@ function M.iniciar(w)
 			M.progresso(S, "magias", nil, 1)
 		end,
 	})
+	-- the Robux shop never stops the game if something goes wrong with it
+	local okL, errL = pcall(Loja.iniciar, M)
+	if not okL then warn("MagicEra: loja: " .. tostring(errL)) end
 	-- players first: whatever fails below, nobody is left on the loading screen
 	R.Acao.OnServerEvent:Connect(aoAcao)
 	R.Grimorio.OnServerInvoke = function(plr)

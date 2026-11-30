@@ -134,8 +134,9 @@ end
 
 function M.voar(on)
 	if on then
-		if ctx.nivel() < (ctx.atributo() == "vento" and MV.vooNivelVento or MV.vooNivel) then
-			ctx.aviso("O voo mágico desbloqueia no nível " .. (ctx.atributo() == "vento" and MV.vooNivelVento or MV.vooNivel))
+		local nv = ctx.nivelVoo and ctx.nivelVoo() or (ctx.atributo() == "vento" and MV.vooNivelVento or MV.vooNivel)
+		if ctx.nivel() < nv then
+			ctx.aviso("O voo mágico desbloqueia no nível " .. nv)
 			return
 		end
 		if (plr:GetAttribute("Mana") or 0) < 10 then ctx.aviso("Mana insuficiente para voar") return end

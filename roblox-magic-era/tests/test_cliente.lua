@@ -264,6 +264,20 @@ for _, nome in ipairs(paineis) do
 	if nome == "grimorio" then DUMP_GRIM = DUMP_GUI and DUMP_GUI(hud) end
 end
 Interface.fechar()
+-- the Robux shop: nothing fake while there are no ids; real buttons that prompt Roblox's purchase
+do
+	local IDS = require(game:GetService("ReplicatedStorage").RobuxIds)
+	clicar(botao(raiz, nil, "BotaoLoja"))
+	check(Interface.aberto == "robux" and botao(raiz, nil, "Robux_vip") == nil, "Robux shop without ids: no buttons, 'abre em breve'")
+	IDS.vip, IDS.bau = 11, 22
+	Interface.abrir("robux", {}, true)
+	check(botao(raiz, nil, "Robux_vip") ~= nil and botao(raiz, nil, "Robux_bau") ~= nil and botao(raiz, nil, "Robux_asas") == nil, "Robux shop shows only the items that exist")
+	clicar(botao(raiz, nil, "Robux_vip"))
+	clicar(botao(raiz, nil, "Robux_bau"))
+	check(#PROMPTS == 2 and PROMPTS[1][1] == "passe" and PROMPTS[1][2] == 11 and PROMPTS[2][1] == "produto" and PROMPTS[2][2] == 22, "buttons open Roblox's purchase window")
+	IDS.vip, IDS.bau = 0, 0
+	Interface.fechar()
+end
 -- shop → inventory → equip → sell
 Interface.abrir("loja", {})
 clicar(botao(raiz, nil, "Comprar_espada_treino"))

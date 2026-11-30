@@ -355,6 +355,7 @@ local ctx = {
 Interface.iniciar(ctx)
 Movimento.iniciar({
 	nivel = function() return Interface.E and Interface.E.nivel or 1 end,
+	nivelVoo = function() return Interface.E and Interface.E.nivelVoo or C.MOVIMENTO.vooNivel end,
 	atributo = function() return Interface.E and Interface.E.atributo end,
 	efeitos = Efeitos, enviar = enviar, aviso = function(t) aviso(t, Interface.COR.suave) end,
 })
