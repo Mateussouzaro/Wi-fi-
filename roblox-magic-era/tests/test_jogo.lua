@@ -71,6 +71,23 @@ local nlines = 0
 for _ in string.gmatch(MD.PECAS, "[^\n]+") do nlines = nlines + 1 end
 check(T.placed == nlines, "every map piece placed (" .. T.placed .. ")")
 check(workspace:GetAttribute("MundoPronto") == true, "world ready")
+do
+	-- the Knights' Plaza: flat ground, and everything of the plaza inside its cleared circle
+	local P = C.PRACA
+	local h0 = T.chao(P.x, P.z)
+	local plano = true
+	for _, d in ipairs({ { 20, 0 }, { -20, 10 }, { 0, -30 }, { 25, 25 } }) do
+		if math.abs(T.chao(P.x + d[1], P.z + d[2]) - h0) > 0.01 then plano = false end
+	end
+	check(plano, "the plaza's ground is flat")
+	local fora = {}
+	local function dentro(nome, x, z) if math.sqrt((x - P.x) ^ 2 + (z - P.z) ^ 2) > P.r - 4 then table.insert(fora, nome) end end
+	dentro("spawn", C.SPAWN[1], C.SPAWN[2])
+	dentro("templo", C.TEMPLO[1], C.TEMPLO[2])
+	for _, n in ipairs(C.NPCS) do dentro(n.id, n.pos[1], n.pos[2]) end
+	dentro("obelisco vila", C.OBELISCOS[1].pos[1], C.OBELISCOS[1].pos[2])
+	check(#fora == 0, "spawn, temple, NPCs and the plaza obelisk stand inside the cleared plaza " .. table.concat(fora, ","))
+end
 check(workspace:GetAttribute("MundoErro") == nil, "the world builds without errors (" .. tostring(workspace:GetAttribute("MundoErro")) .. ")")
 for _, n in ipairs({ "Acao", "Estado", "Efeito", "Aviso", "Abrir", "Grimorio" }) do check(R:FindFirstChild(n) ~= nil, "remote " .. n) end
 local cen = workspace.Cenario

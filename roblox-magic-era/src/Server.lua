@@ -45,7 +45,7 @@ Players.CharacterAutoLoads = false
 passo("luz", Mundo.luz)
 
 -- 1. the ground first
-local alt = passo("terreno", Mundo.terreno, TerrenoDados)
+local alt = passo("terreno", Mundo.terreno, TerrenoDados, { praca = C.PRACA })
 if not alt then
 	-- no terrain: a plain of grass so nobody falls into the void
 	alt = {}

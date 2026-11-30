@@ -1029,7 +1029,7 @@ local function clima()
 	local c = workspace:GetAttribute("Clima") or "limpo"
 	local atm = Lighting:FindFirstChildOfClass("Atmosphere")
 	local nuvens = workspace.Terrain:FindFirstChildOfClass("Clouds")
-	local alvo = { limpo = { 0.28, 1.4, 0.55 }, nublado = { 0.33, 2, 0.85 }, chuva = { 0.4, 2.5, 0.95 }, neblina = { 0.55, 4, 0.7 } }
+	local alvo = { limpo = { 0.3, 1.0, 0.5 }, nublado = { 0.34, 1.8, 0.85 }, chuva = { 0.4, 2.4, 0.95 }, neblina = { 0.55, 3.6, 0.7 } }
 	local v = alvo[c] or alvo.limpo
 	if atm then tw(atm, 6, { Density = v[1], Haze = v[2] }) end
 	if nuvens then pcall(function() tw(nuvens, 6, { Cover = v[3] }) end) end

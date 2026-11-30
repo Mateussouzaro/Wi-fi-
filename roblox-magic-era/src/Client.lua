@@ -334,6 +334,7 @@ task.spawn(function()
 	while true do
 		task.wait(3)
 		pintarObeliscos()
+		if jogando then pcall(Interface.evitarPulo) end
 	end
 end)
 

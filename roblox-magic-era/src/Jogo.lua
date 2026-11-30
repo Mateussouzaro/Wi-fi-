@@ -825,8 +825,8 @@ local function templo()
 	end
 	local folha = bloco("Emblema", V(0.2, 1.6, 1.6), ouro, Enum.Material.Neon, base * CF(0, 9.4, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
 	folha.CanCollide = false
-	local feixe = bloco("Feixe", V(70, 5, 5), Color3.fromRGB(255, 225, 150), Enum.Material.Neon, base * CF(0, 40, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
-	feixe.Transparency = 0.8
+	local feixe = bloco("Feixe", V(70, 3, 3), Color3.fromRGB(255, 225, 150), Enum.Material.Neon, base * CF(0, 40, 0) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+	feixe.Transparency = 0.86
 	feixe.CanCollide = false
 	feixe.CanQuery = false
 	local luz = Instance.new("PointLight")

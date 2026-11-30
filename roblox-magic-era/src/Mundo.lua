@@ -13,7 +13,9 @@ local M = {}
 local V = Vector3.new
 
 -- ---------------------------------------------------------------- terrain
-function M.terreno(D)
+-- opts.praca = { x, z, r }: the ground there is flattened and paved (cobblestone), with a soft edge
+function M.terreno(D, opts)
+	opts = opts or {}
 	local T = workspace.Terrain
 	local N, X0 = D.N, D.X0
 	local alt, agua = {}, {}
@@ -22,10 +24,38 @@ function M.terreno(D)
 		local n = tonumber(v)
 		agua[#agua + 1] = n ~= -9999 and n / 2 or false
 	end
+	local pedra = {}
+	local P = opts.praca
+	if P then
+		local dentro = {}
+		for k = 0, N - 1 do
+			for i = 0, N - 1 do
+				local d = math.sqrt((X0 + 4 * i + 2 - P.x) ^ 2 + (X0 + 4 * k + 2 - P.z) ^ 2)
+				if d < P.r then table.insert(dentro, alt[k * N + i + 1]) end
+			end
+		end
+		table.sort(dentro)
+		local hP = dentro[math.max(1, math.floor(#dentro / 2))] or 0
+		local borda = 14
+		for k = 0, N - 1 do
+			for i = 0, N - 1 do
+				local d = math.sqrt((X0 + 4 * i + 2 - P.x) ^ 2 + (X0 + 4 * k + 2 - P.z) ^ 2)
+				local idx = k * N + i + 1
+				if d < P.r then
+					alt[idx] = hP
+					if d < P.r - 4 then pedra[idx] = true end
+				elseif d < P.r + borda then
+					local f = (d - P.r) / borda
+					alt[idx] = hP + (alt[idx] - hP) * f * f * (3 - 2 * f)
+				end
+			end
+		end
+	end
 	local mat = D.MAT
 	local YMIN, YMAX = -48, 72
 	local NY = (YMAX - YMIN) / 4
 	local G, MUD, GROUND, ROCK, WATER, AIR = Enum.Material.Grass, Enum.Material.Mud, Enum.Material.Ground, Enum.Material.Rock, Enum.Material.Water, Enum.Material.Air
+	local PEDRA = Enum.Material.Cobblestone
 	local CH = 32
 	for cz = 0, N - 1, CH do
 		for cx = 0, N - 1, CH do
@@ -40,7 +70,7 @@ function M.terreno(D)
 					local idx = (cz + z - 1) * N + (cx + x - 1) + 1
 					local h = alt[idx] or 0
 					local w = agua[idx]
-					local top = string.sub(mat, idx, idx) == "M" and MUD or G
+					local top = pedra[idx] and PEDRA or (string.sub(mat, idx, idx) == "M" and MUD or G)
 					for y = 1, NY do
 						local y0 = YMIN + (y - 1) * 4
 						local solid = math.clamp((h - y0) / 4, 0, 1)
@@ -217,13 +247,14 @@ end
 
 -- ---------------------------------------------------------------- light, sky, clouds, day/night
 function M.luz()
-	Lighting.Brightness = 2.6
+	Lighting.Brightness = 2.1
 	Lighting.ClockTime = 14
 	Lighting.GeographicLatitude = 30
 	Lighting.Ambient = Color3.fromRGB(90, 90, 100)
-	Lighting.OutdoorAmbient = Color3.fromRGB(140, 140, 150)
-	Lighting.EnvironmentDiffuseScale = 0.6
-	Lighting.EnvironmentSpecularScale = 0.6
+	Lighting.OutdoorAmbient = Color3.fromRGB(118, 118, 128)
+	Lighting.EnvironmentDiffuseScale = 0.45
+	Lighting.EnvironmentSpecularScale = 0.5
+	pcall(function() Lighting.ExposureCompensation = -0.15 end)
 	Lighting.ShadowSoftness = 0.25
 	pcall(function() Lighting.Technology = Enum.Technology.Future end)
 	-- every property is set on its own: one the engine refuses must not stop the world
@@ -233,9 +264,9 @@ function M.luz()
 		e.Parent = Lighting
 		return e
 	end
-	fx("Atmosphere", { Density = 0.28, Offset = 0.12, Color = Color3.fromRGB(200, 215, 235), Decay = Color3.fromRGB(110, 120, 150), Glare = 0.25, Haze = 1.4 })
-	fx("BloomEffect", { Intensity = 0.6, Size = 26, Threshold = 0.92 })
-	fx("ColorCorrectionEffect", { Saturation = 0.18, Contrast = 0.06, Brightness = 0.02, TintColor = Color3.fromRGB(255, 250, 240) })
+	fx("Atmosphere", { Density = 0.3, Offset = 0.12, Color = Color3.fromRGB(195, 212, 235), Decay = Color3.fromRGB(105, 115, 150), Glare = 0.1, Haze = 1.0 })
+	fx("BloomEffect", { Intensity = 0.35, Size = 24, Threshold = 1.1 })
+	fx("ColorCorrectionEffect", { Saturation = 0.22, Contrast = 0.14, Brightness = -0.02, TintColor = Color3.fromRGB(255, 248, 238) })
 	fx("SunRaysEffect", { Intensity = 0.06, Spread = 0.7 })
 	fx("Sky", { SunAngularSize = 14, MoonAngularSize = 9, StarCount = 3000 })
 	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")

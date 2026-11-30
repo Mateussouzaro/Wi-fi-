@@ -326,6 +326,26 @@ FIRE(UIS.InputBegan, { KeyCode = "KeyCode.Q", UserInputType = "UserInputType.Key
 FIRE(UIS.InputBegan, { KeyCode = "KeyCode.M", UserInputType = "UserInputType.Keyboard" }, false)
 check(Interface.aberto == "mapa", "keyboard shortcuts (M opens the map)")
 Interface.fechar()
+-- the Roblox jump button of a phone covers the ultimate's button: the buttons slide left
+do
+	local tg = Instance.new("ScreenGui")
+	tg.Name = "TouchGui"
+	tg.Parent = pg
+	local jb = Instance.new("ImageButton")
+	jb.Name = "JumpButton"
+	jb.Parent = tg
+	rawget(jb, "_p").AbsolutePosition = Vector2.new(662, 235)
+	rawget(jb, "_p").AbsoluteSize = Vector2.new(70, 70)
+	for _, b in ipairs(raiz.Acoes:GetChildren()) do
+		rawget(b, "_p").AbsolutePosition = Vector2.new(100, 300)
+		rawget(b, "_p").AbsoluteSize = Vector2.new(50, 50)
+	end
+	rawget(raiz.Acoes.Magia4, "_p").AbsolutePosition = Vector2.new(661, 216)
+	rawget(raiz.Acoes.Magia4, "_p").AbsoluteSize = Vector2.new(58, 58)
+	local moveu = Interface.evitarPulo()
+	check(moveu > 0 and raiz.Acoes.Position.X.Offset < 0, "buttons under the jump button slide left (" .. tostring(moveu) .. " px)")
+	tg:Destroy()
+end
 -- every screen draws children over their parents (in Global mode a panel's background covers its own buttons)
 for _, g in ipairs(pg:GetChildren()) do
 	if g.ClassName == "ScreenGui" then check(g.ZIndexBehavior == "ZIndexBehavior.Sibling", "screen " .. g.Name .. " draws children over parents (Sibling)") end

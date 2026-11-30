@@ -262,7 +262,8 @@ local function botaoAcao(nome, txt, cx, cy, tam, cor)
 	return b, t
 end
 
-local SLOT_POS = { { 238, 58 }, { 214, 128 }, { 150, 158 }, { 84, 128 } }
+-- centres measured from the bottom right; the corner (about 150 x 135) is left to the Roblox jump button
+local SLOT_POS = { { 330, 52 }, { 318, 130 }, { 252, 166 }, { 176, 170 } }
 function M.criarHUD()
 	-- Sibling: a child is always drawn over its parent (with Global a panel's background covers its own buttons)
 	gui = UI.novo("ScreenGui", { Name = "HUD", ResetOnSpawn = false, DisplayOrder = 10, IgnoreGuiInset = false, Enabled = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, plr:WaitForChild("PlayerGui"))
@@ -332,7 +333,7 @@ function M.criarHUD()
 	-- the action cluster (bottom right, clear of the mobile jump button)
 	W.acoes = UI.caixa(hud, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), COR.fundo, 1)
 	W.acoes.Name = "Acoes"
-	local atk = botaoAcao("Ataque", "⚔", 150, 62, 84, Color3.fromRGB(150, 60, 40))
+	local atk = botaoAcao("Ataque", "⚔", 232, 62, 84, Color3.fromRGB(150, 60, 40))
 	atk.MouseButton1Down:Connect(function() ctx.atacar() end)
 	W.slots = {}
 	for i = 1, 4 do
@@ -352,10 +353,10 @@ function M.criarHUD()
 		b.MouseButton1Down:Connect(function() ctx.lancar(i) end)
 		W.slots[i] = { b = b, t = t, cd = cd, custo = custo, icone = icone }
 	end
-	local esq = botaoAcao("Esquiva", "💨", 36, 200, 52, Color3.fromRGB(60, 110, 140))
+	local esq = botaoAcao("Esquiva", "💨", 60, 215, 52, Color3.fromRGB(60, 110, 140))
 	esq.MouseButton1Down:Connect(function() ctx.esquivar() end)
 	W.esquiva = esq
-	local blq = botaoAcao("Bloqueio", "🛡", 300, 50, 52, Color3.fromRGB(110, 100, 60))
+	local blq = botaoAcao("Bloqueio", "🛡", 410, 48, 52, Color3.fromRGB(110, 100, 60))
 	blq.MouseButton1Down:Connect(function() ctx.bloquear(true) end)
 	blq.MouseButton1Up:Connect(function() ctx.bloquear(false) end)
 	blq.MouseLeave:Connect(function() ctx.bloquear(false) end)
@@ -390,6 +391,40 @@ function M.ajustarEscala()
 end
 
 function M.mostrarHUD(on) if gui then gui.Enabled = on end end
+
+-- if the Roblox jump button of this phone still covers one of our buttons, slide them all to the left
+local GuiService = game:GetService("GuiService")
+local function naTela(o, sg)
+	local p = o.AbsolutePosition
+	if sg and not sg.IgnoreGuiInset then
+		local ok, ins = pcall(function() return GuiService:GetGuiInset() end)
+		if ok and ins then return p.X + ins.X, p.Y + ins.Y end
+	end
+	return p.X, p.Y
+end
+function M.evitarPulo()
+	local tg = plr:FindFirstChild("PlayerGui") and plr.PlayerGui:FindFirstChild("TouchGui")
+	local jb = tg and tg:FindFirstChild("JumpButton", true)
+	if not jb or not jb.Visible or not W.acoes or not gui then return 0 end
+	local jx, jy = naTela(jb, tg)
+	local js = jb.AbsoluteSize
+	local m = 6
+	local precisa = 0
+	for _, b in ipairs(W.acoes:GetChildren()) do
+		if b:IsA("GuiButton") and b.Visible then
+			local bx, by = naTela(b, gui)
+			local bs = b.AbsoluteSize
+			if bx < jx + js.X + m and bx + bs.X > jx - m and by < jy + js.Y + m and by + bs.Y > jy - m then
+				precisa = math.max(precisa, bx + bs.X - (jx - m))
+			end
+		end
+	end
+	if precisa > 0 then
+		W.deslocar = (W.deslocar or 0) + precisa / math.max(0.5, W.escala.Scale)
+		W.acoes.Position = UDim2.new(0, -W.deslocar, 0, 0)
+	end
+	return precisa
+end
 
 -- the guide line under the mission tracker (nil hides it)
 function M.guiaTexto(txt)

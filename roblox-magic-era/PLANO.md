@@ -44,3 +44,12 @@
   mapa ilustrado com os lugares do jogo presos às legendas (C.noMapa) e zoom nos botões +/− desenhados; ícones
   de itens no inventário e na loja; capitães dos esquadrões; insígnias dos 6 ranks; grimório na cerimônia;
   círculo mágico sob as magias de área e os efeitos de onda/vórtice/gelo/pilar/corte nos impactos.
+
+## Praça dos Cavaleiros (v0.4.2)
+- A primeira medição usava caixas e tratava peças "Flat" como chão; no jogo elas são pedras enormes
+  (o templo ficou dentro delas). Agora a análise usa os pontos reais das malhas (GLB) de cada peça.
+- O mapa tem ~40% da área ocupada; não existe campo aberto grande. A praça é uma clareira aberta de
+  propósito em (-96, -160): `tools/remover_pecas.py` tira de MapaDados as 37 peças que tocam o círculo
+  de 44 studs (pedras, arbustos, uma árvore, montes de lama/areia, grama); o terreno é nivelado e calçado
+  (Mundo.terreno, opts.praca). Conferido em 3D: production/qa/evidence/magic-era-praca-3d.png.
+- Lobos num campo aberto a sudoeste da praça; arena do Golem num canto aberto a noroeste.
