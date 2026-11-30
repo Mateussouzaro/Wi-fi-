@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.3.1"
+C.VERSAO = "0.4.0"
 C.ATUALIZACOES = {
+	{ "0.4.0", "Visual novo: logo, menu principal, retrato do HUD, ícones de magias, mapa ilustrado de Aurélia, ícones de itens, insígnias dos ranks, capitães dos esquadrões, grimório e efeitos mágicos do pacote visual oficial." },
 	{ "0.3.1", "Praça dos Cavaleiros num campo aberto: chegada, Templo do Grimório e NPCs sem nada no caminho." },
 	{ "0.3.0", "Templo do Grimório na vila e a seta dourada que guia até ele e até o objetivo de cada missão." },
 	{ "0.2.0", "Grimórios de 1 a 5 folhas e 18 atributos mágicos, 72 magias com efeitos próprios, combate com combos, esquiva e bloqueio, inimigos e o Golem Ancestral, missões da história, esquadrões, obeliscos de teletransporte, inventário e salvamento." },
@@ -15,6 +16,7 @@ C.ATUALIZACOES = {
 C.CREDITOS = {
 	"Mapa e modelos 3D: \"Slavic World Free\" por EmacEArt",
 	"Jogo, sistemas e efeitos: MAGIC ERA",
+	"Arte do pacote visual (logo, menu, HUD, mapa, ícones, personagens, cenários): MAGIC ERA",
 	"Animações e sons padrão: Roblox",
 }
 
@@ -283,6 +285,36 @@ C.OBELISCOS = {
 }
 C.ALTAR_NEGRO = { -343, 329 }
 C.TEMPLO = { -118, -290 } -- the Temple of the Grimoire, centre of the plaza: new knights receive their grimoire here
+
+-- the illustrated map of the visual pack (434 x 304 px): world points pinned to the places drawn on it;
+-- everything in between follows the nearest pins (inverse-distance weighting)
+C.MAPA_IMAGEM = { w = 434, h = 304, pontos = {
+	{ 92, 20, 366, 156 }, -- Margem do Rio
+	{ 235, -175, 403, 34 }, -- Montanhas (Aldeia da Colina)
+	{ 213, 237, 371, 229 }, -- Planície Leste
+	{ -191, 231, 148, 232 }, -- Clareira Antiga
+	{ -110, -20, 233, 94 }, -- Vila de Aurélia
+	{ -118, -290, 205, 38 }, -- Praça dos Cavaleiros
+	{ -280, -250, 80, 40 }, -- Floresta (lobos)
+	{ -40, 314, 255, 285 }, -- arena do Golem
+	{ -343, 329, 30, 288 }, -- altar negro
+} }
+-- world (x, z) -> (0..1, 0..1) on the map picture
+function C.noMapa(x, z)
+	local M = C.MAPA_IMAGEM
+	local function base(px, pz) return 0.05 + 0.9 * (px + 372) / 748, 0.05 + 0.9 * (pz + 372) / 748 end
+	local bu, bv = base(x, z)
+	local su, sv, sw = 0, 0, 0
+	for _, p in ipairs(M.pontos) do
+		local d2 = (x - p[1]) ^ 2 + (z - p[2]) ^ 2
+		local pu, pv = base(p[1], p[2])
+		local du, dv = p[3] / M.w - pu, p[4] / M.h - pv
+		if d2 < 1 then return p[3] / M.w, p[4] / M.h end
+		local w = 1 / d2
+		su, sv, sw = su + du * w, sv + dv * w, sw + w
+	end
+	return math.clamp(bu + su / sw, 0.02, 0.98), math.clamp(bv + sv / sw, 0.02, 0.98)
+end
 
 -- ------------------------------------------------------------------ enemies
 -- dano/vida grow per level above the first of the type (INIMIGO_DANO_NIVEL / INIMIGO_VIDA_NIVEL)

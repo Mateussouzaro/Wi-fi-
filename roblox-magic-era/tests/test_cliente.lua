@@ -76,15 +76,19 @@ check(menu ~= nil, "main menu shown after loading")
 check(pg.Carregando ~= nil, "loading screen exists")
 frames(5)
 check(cam.CameraType == "CameraType.Scriptable", "the camera circles the town behind the menu")
-for _, t in ipairs({ "Configurações", "Atualizações", "Créditos" }) do check(clicar(botao(menu, t)), "menu button " .. t) end
-clicar(botao(menu, "Configurações"))
+local A = require(game:GetService("ReplicatedStorage").AssetIds)
+check(menu.Fundo.Quadro.Imagem.Image == A.menu and A.menu:find("^rbxassetid://%d+$"), "the menu is the pack's picture (" .. tostring(A.menu) .. ")")
+for _, t in ipairs({ "NovoJogo", "Atualizacoes", "Creditos", "Sair", "Configuracoes" }) do
+	check(clicar(botao(menu, nil, "Menu_" .. t)) and menu.Fundo.Quadro.Lado.Visible, "menu button drawn on the picture works: " .. t)
+end
+check(pg.Carregando:FindFirstChild("Logo", true) and pg.Carregando:FindFirstChild("Logo", true).Image == A.logo, "the loading screen shows the pack's logo")
 for _, t in ipairs({ "Baixo", "Alto", "Médio", "Desligada", "Ligada", "Desligados", "Ligados" }) do clicar(botao(menu, t)) end
 check(#WARNINGS == 0, "menu buttons work")
 GUI_MENU = menu
 DUMP_MENU = DUMP_GUI and DUMP_GUI(menu)
 
 -- ---------------------------------------------------------------- JOGAR → the golden arrow → the temple → the ceremony
-clicar(botao(menu, "JOGAR"))
+clicar(botao(menu, nil, "Menu_Continuar"))
 check(pg:FindFirstChild("Cerimonia") == nil, "JOGAR does not start the ceremony by itself (there is a temple)")
 check(pg.HUD.Enabled == true and Interface.E.atributo == nil, "HUD on, still no grimoire")
 local templo = workspace.Cenario:FindFirstChild("TemploDoGrimorio")
@@ -154,7 +158,10 @@ Jogo.enviar(S)
 AVANCAR(0.6)
 local raiz = hud.Raiz
 local atr = C.atributo(S.d.atributo)
-check(raiz.Acoes.Magia1.Rotulo.Text == atr.magias[1].nome, "spell button 1 shows " .. atr.magias[1].nome)
+Interface.tick()
+local ic1 = raiz.Acoes.Magia1.Icone.Image
+check(ic1 ~= "" and (ic1 == A.magia1 or ic1 == A.magia1_cinza), "spell button 1 shows the pack's spell picture (" .. ic1 .. ")")
+check(raiz.Status.Retrato.Image == A.retrato and raiz.Status.IconeMoeda.Image == A.moeda, "HUD: the pack's portrait and coin")
 local inimigo = require(game:GetService("ServerScriptService").MagicEra.Inimigos)
 local w = inimigo.criar("lobo", -150, 10, { centro = { -150, 10 }, raio = 1 })
 w.hum.MaxHealth, w.hum.Health = 1e6, 1e6
@@ -230,9 +237,15 @@ for _, nome in ipairs(paineis) do
 		check(S.d.esquadrao == "grifos", "squad panel: join")
 	end
 	if nome == "mapa" then
+		check(raiz.Painel.Conteudo.Quadro.Mundo.Imagem.Image == A.mapa, "the map panel is the pack's map of Aurélia")
 		DUMP_MAPA = DUMP_GUI and DUMP_GUI(hud)
+		clicar(botao(raiz, nil, "Zoom_mais"))
+		check(Interface.zoomMapa > 1 and raiz.Painel.Conteudo.Quadro.Mundo.Size.X.Scale > 1, "the + drawn on the map zooms in")
+		clicar(botao(raiz, nil, "Zoom_menos"))
+		check(Interface.zoomMapa == 1, "the - zooms out")
 		clicar(botao(raiz, nil, "Obelisco_vila"))
 	end
+	if nome == "esquadroes" then check(botao(raiz, nil, "Esquadrao_fenix").Parent.Lider.Image == A.lider4, "squad cards show the pack's characters") end
 	if nome == "grimorio" then DUMP_GRIM = DUMP_GUI and DUMP_GUI(hud) end
 end
 Interface.fechar()

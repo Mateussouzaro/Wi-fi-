@@ -149,8 +149,18 @@ local function cartao(gui, res, aoFim)
 		cc.CornerRadius = UDim.new(1, 0)
 		cc.Parent = fl
 	end
-	txt(atr.nome, 0.2, 0.13, atr.cor, Enum.Font.Fantasy, 0.25, 0.7)
-	txt("Atributo " .. atr.raridade .. " — " .. atr.desc, 0.33, 0.08, Color3.fromRGB(230, 225, 240), Enum.Font.Gotham, 0.25, 0.7)
+	-- the grimoire picture of the visual pack
+	local A = require(game:GetService("ReplicatedStorage"):WaitForChild("AssetIds"))
+	local livro0 = Instance.new("ImageLabel")
+	livro0.Name = "Livro"
+	livro0.BackgroundTransparency = 1
+	livro0.Image = A.grimorio or ""
+	livro0.ScaleType = Enum.ScaleType.Fit
+	livro0.Position = UDim2.new(0.74, 0, 0.17, 0)
+	livro0.Size = UDim2.new(0.24, 0, 0.26, 0)
+	livro0.Parent = fundo
+	txt(atr.nome, 0.2, 0.13, atr.cor, Enum.Font.Fantasy, 0.25, 0.5)
+	txt("Atributo " .. atr.raridade .. " — " .. atr.desc, 0.33, 0.08, Color3.fromRGB(230, 225, 240), Enum.Font.Gotham, 0.25, 0.48)
 	for i, m in ipairs(atr.magias) do
 		local nv = C.SLOT_NIVEL[i]
 		local cor = i == 4 and Color3.fromRGB(255, 200, 90) or Color3.fromRGB(240, 235, 250)

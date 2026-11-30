@@ -30,7 +30,11 @@ local function walk(o, px, py, pw, ph, acc, z)
 	end
 	local cls = o.ClassName
 	if cls == "Frame" or cls == "TextLabel" or cls == "TextButton" or cls == "ImageLabel" or cls == "ScrollingFrame" or cls == "ViewportFrame" then
-		table.insert(out, string.format('{"x":%.1f,"y":%.1f,"w":%.1f,"h":%.1f,"bg":"%s","bt":%.2f,"t":"%s","tc":"%s","z":%d,"c":"%s"}', x, y, w, h, col(o.BackgroundColor3), o.BackgroundTransparency or 0, ((cls == "TextLabel" or cls == "TextButton") and esc(o.Text or "") or ""), col(cls ~= "Frame" and cls ~= "ScrollingFrame" and cls ~= "ViewportFrame" and cls ~= "ImageLabel" and o.TextColor3 or nil), z, cls))
+		local extra = ""
+		if cls == "ImageLabel" then
+			extra = string.format(',"img":"%s","st":"%s","it":%.2f,"ic":"%s"', tostring(o.Image or ""), tostring(o.ScaleType or ""), o.ImageTransparency or 0, col(o.ImageColor3 or Color3.new(1, 1, 1)))
+		end
+		table.insert(out, string.format('{"x":%.1f,"y":%.1f,"w":%.1f,"h":%.1f,"bg":"%s","bt":%.2f,"t":"%s","tc":"%s","z":%d,"c":"%s"%s}', x, y, w, h, col(o.BackgroundColor3), o.BackgroundTransparency or 0, ((cls == "TextLabel" or cls == "TextButton") and esc(o.Text or "") or ""), col(cls ~= "Frame" and cls ~= "ScrollingFrame" and cls ~= "ViewportFrame" and cls ~= "ImageLabel" and o.TextColor3 or nil), z, cls, extra))
 	end
 	local kids = {}
 	for _, c in ipairs(o:GetChildren()) do if isGui(c) and c.Visible ~= false then table.insert(kids, c) end end

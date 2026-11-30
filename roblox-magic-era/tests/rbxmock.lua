@@ -572,6 +572,10 @@ do
 	cfg.Name = "Config"
 	cfg.Parent = game:GetService("ReplicatedStorage")
 	MODULES[cfg] = "../src/Config.lua"
+	local ids = Instance.new("ModuleScript")
+	ids.Name = "AssetIds"
+	ids.Parent = game:GetService("ReplicatedStorage")
+	MODULES[ids] = "../src/AssetIds.lua"
 end
 for _, n in ipairs({ "Mundo", "MapaDados", "TerrenoDados", "Dados", "Combate", "Inimigos", "Jogo" }) do
 	local m = Instance.new("ModuleScript")

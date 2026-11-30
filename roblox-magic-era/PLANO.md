@@ -33,3 +33,14 @@
 - Experiência (antigo MT_CITY): universe **7123596760**, place raiz **135860584837657**.
 - v0.2.1 publicada em 2026-11-30 (versão 2 do place); nome trocado para "MAGIC ERA — Cavaleiros do Grimório".
 - Publicar de novo: `python3 build.py` e POST `universes/v1/7123596760/places/135860584837657/versions?versionType=Published`.
+
+## Pacote visual (MAGIC_ERA_ROBLOX_ASSETS.zip, do dono do jogo)
+- `tools/preparar_imagens.py` recorta os PNGs originais (nada é redesenhado; efeitos e ícones ganham
+  transparência pelo brilho; os ícones de magia ganham uma cópia cinza tingida com a cor de cada atributo).
+- `tools/upload_imagens.py` envia as 52 peças como Image (Open Cloud) e gera `src/AssetIds.lua` só com IDs
+  devolvidos pelo Roblox (`data/imagens.json`). Todas aprovadas pela moderação em 2026-11-30.
+- Onde aparecem: logo e cenários na tela de carregamento; o menu principal é a própria imagem com botões reais
+  por cima dos desenhados; retrato, moeda e insígnia no HUD; ícones nos botões de magia e no painel do grimório;
+  mapa ilustrado com os lugares do jogo presos às legendas (C.noMapa) e zoom nos botões +/− desenhados; ícones
+  de itens no inventário e na loja; capitães dos esquadrões; insígnias dos 6 ranks; grimório na cerimônia;
+  círculo mágico sob as magias de área e os efeitos de onda/vórtice/gelo/pilar/corte nos impactos.

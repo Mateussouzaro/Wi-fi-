@@ -8,7 +8,7 @@ root = pathlib.Path(__file__).parent
 SERVER_MODS = ("Mundo", "MapaDados", "TerrenoDados", "Dados", "Combate", "Inimigos", "Jogo")
 CLIENT_MODS = ("Efeitos", "Movimento", "Interface", "Cerimonia", "Guia")
 def src(name): return (root / "src" / name).read_text()
-files = {n: src(n + ".lua") for n in ("Server", "Client", "Config") + SERVER_MODS + CLIENT_MODS}
+files = {n: src(n + ".lua") for n in ("Server", "Client", "Config", "AssetIds") + SERVER_MODS + CLIENT_MODS}
 for n, s in files.items():
     assert "]]>" not in s, n
 ref = iter(f"RBX{i:032X}" for i in range(1, 1000))
@@ -23,7 +23,7 @@ ws = '<float name="Gravity">196.2</float><bool name="StreamingEnabled">true</boo
 xml = '<roblox version="4">'
 xml += item("Workspace", "Workspace", ws)
 xml += item("Lighting", "Lighting")
-xml += item("ReplicatedStorage", "ReplicatedStorage", children=script("ModuleScript", "Config", files["Config"]))
+xml += item("ReplicatedStorage", "ReplicatedStorage", children=script("ModuleScript", "Config", files["Config"]) + script("ModuleScript", "AssetIds", files["AssetIds"]))
 xml += item("ServerStorage", "ServerStorage")
 xml += item("ServerScriptService", "ServerScriptService", children=script("Script", "MagicEra", files["Server"], smods))
 xml += item("StarterPlayer", "StarterPlayer", children=item("StarterPlayerScripts", "StarterPlayerScripts", children=script("LocalScript", "MagicEraCliente", files["Client"], cmods)))

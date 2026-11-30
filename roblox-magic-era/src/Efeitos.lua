@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
+local IMG = require(game:GetService("ReplicatedStorage"):WaitForChild("AssetIds")) -- the visual pack's pictures
 local V = Vector3.new
 local CF = CFrame.new
 local ANG = CFrame.Angles
@@ -78,6 +79,32 @@ local function explodir(p, tipo, cor, qtd, tam, vel)
 	e:Emit(n(qtd))
 	sumir(a, 1.5)
 end
+-- one big particle with a picture of the visual pack (its dark board is transparent)
+local function quadro(p, img, tam, t, girar)
+	if not img or img == "" then return end
+	local a = parte(V(0.2, 0.2, 0.2), Color3.new(0, 0, 0), Enum.Material.Neon, nil, CF(p))
+	a.Transparency = 1
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = img
+	e.LightEmission = 0.6
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, tam * 0.45), NumberSequenceKeypoint.new(0.3, tam), NumberSequenceKeypoint.new(1, tam * 1.1) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	e.Speed = NumberRange.new(0)
+	e.Lifetime = NumberRange.new(t)
+	e.Rotation = NumberRange.new(-20, 20)
+	e.RotSpeed = NumberRange.new(girar or 0)
+	e.Rate = 0
+	e.Parent = a
+	e:Emit(1)
+	sumir(a, t + 0.2)
+end
+M.quadro = quadro
+-- which picture of the pack fits each attribute's impacts (the pictures are blue / violet)
+local QUADRO = {
+	agua = "ef_onda", gelo = "ef_gelo", cristal = "ef_gelo", espelhos = "ef_gelo", vento = "ef_vortice", espacial = "ef_vortice",
+	luz = "ef_pilar", relampago = "ef_pilar", trevas = "ef_corte", gravidade = "ef_vortice", sangue = "ef_corte", antimagia = "ef_corte",
+}
+M.QUADRO = QUADRO
 local function luz(p, cor, alcance, brilho, t)
 	local a = parte(V(0.2, 0.2, 0.2), cor, Enum.Material.Neon, nil, CF(p))
 	a.Transparency = 1
@@ -278,6 +305,7 @@ end
 local function impacto(a, p, g)
 	g = g or 1
 	local id = a.id
+	if QUADRO[id] and M.qualidade > 1 then quadro(p, IMG[QUADRO[id]], 7 * g, 0.45, id == "vento" and 200 or 0) end
 	onda(p, a.cor, 1, 7 * g, 0.3)
 	onda(p, a.cor2, 0.5, 4 * g, 0.2)
 	explodir(p, a.particula, a.cor, 14 * g, 1.1 * g, 14 * g)
@@ -352,7 +380,22 @@ end
 
 -- generic big area effects by attribute
 local AREA = {}
+local function circuloMagico(p, raio0, dur)
+	if not IMG.ef_circulo then return end
+	local base = parte(V(raio0 * 2.3, 0.1, raio0 * 2.3), Color3.new(0, 0, 0), Enum.Material.SmoothPlastic, nil, CF(p + V(0, 0.35, 0)))
+	base.Transparency = 1
+	local d = Instance.new("Decal")
+	d.Face = Enum.NormalId.Top
+	d.Texture = IMG.ef_circulo
+	d.Parent = base
+	table.insert(voando, { p = base, gira = true, centro = p + V(0, 0.35, 0), t0 = os.clock(), dur = dur + 0.3, vel = 1.4, plano = true })
+	tw(d, dur + 0.3, { Transparency = 0.3 })
+	task.delay(dur, function() tw(d, 0.3, { Transparency = 1 }) end)
+	sumir(base, dur + 0.35)
+end
+M.circuloMagico = circuloMagico
 local function telegrafo(p, raio0, cor, dur)
+	circuloMagico(p, raio0, dur)
 	local disco = parte(V(0.2, raio0 * 2, raio0 * 2), cor, Enum.Material.Neon, Enum.PartType.Cylinder, CF(p + V(0, 0.15, 0)) * ANG(0, 0, math.rad(90)))
 	disco.Transparency = 0.75
 	local runa = parte(V(0.25, raio0 * 0.4, raio0 * 0.4), cor, Enum.Material.Neon, Enum.PartType.Cylinder, CF(p + V(0, 0.2, 0)) * ANG(0, 0, math.rad(90)))
@@ -832,6 +875,7 @@ function TOCAR.nivel(d)
 	sumir(col, 1.05)
 	for k = 0, 2 do task.delay(k * 0.15, function() anel(hrp.Position - V(0, 2.8, 0), ouro, 2, 18, 0.7, 0.3) end) end
 	explodir(hrp.Position, "brilho", ouro, 50, 1.4, 16)
+	quadro(hrp.Position + V(0, 3, 0), IMG.ef_pilar, 16, 1.1)
 	som(SOM.ping, hrp.Position, 0.9, 1.5)
 end
 TOCAR.promocao = TOCAR.nivel
@@ -887,6 +931,7 @@ local function passoVoando(agora0)
 			if k > v.dur then table.remove(voando, i) else
 				local rot = ANG(0, k * v.vel, 0)
 				if v.ponteiro then v.p.CFrame = CF(v.centro) * rot * CF(0, 0, -v.ponteiro)
+				elseif v.plano then v.p.CFrame = CF(v.centro) * rot
 				else v.p.CFrame = CF(v.centro) * rot * ANG(0, 0, math.rad(90)) end
 			end
 		elseif agora0 >= v.t0 then

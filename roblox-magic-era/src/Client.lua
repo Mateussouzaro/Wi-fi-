@@ -42,8 +42,34 @@ local function rotulo(text, size, pos, col, font)
 	t.Parent = bg
 	return t
 end
-rotulo("MAGIC ERA", UDim2.new(0.8, 0, 0.16, 0), UDim2.new(0.1, 0, 0.26, 0), Color3.fromRGB(255, 220, 140))
-rotulo("Cavaleiros do Grimório", UDim2.new(0.6, 0, 0.07, 0), UDim2.new(0.2, 0, 0.43, 0), Color3.fromRGB(220, 200, 255))
+-- the visual pack: a scenery picture behind, the logo on top
+local IMG = require(RS:WaitForChild("AssetIds"))
+do
+	local cenarios = { IMG.cenario_vila, IMG.cenario_castelo, IMG.cenario_floresta, IMG.cenario_gelo, IMG.cenario_vulcao }
+	local fundoImg = Instance.new("ImageLabel")
+	fundoImg.Name = "Cenario"
+	fundoImg.Size = UDim2.new(1, 0, 1, 0)
+	fundoImg.BackgroundTransparency = 1
+	fundoImg.ScaleType = Enum.ScaleType.Crop
+	fundoImg.Image = cenarios[math.random(1, #cenarios)] or ""
+	fundoImg.ImageTransparency = 0.35
+	fundoImg.Parent = bg
+	local logo = Instance.new("ImageLabel")
+	logo.Name = "Logo"
+	logo.AnchorPoint = Vector2.new(0.5, 0)
+	logo.Position = UDim2.new(0.5, 0, 0.12, 0)
+	logo.Size = UDim2.new(0.62, 0, 0.42, 0)
+	logo.BackgroundTransparency = 1
+	logo.ScaleType = Enum.ScaleType.Fit
+	logo.Image = IMG.logo or ""
+	logo.Parent = bg
+	local asp = Instance.new("UIAspectRatioConstraint")
+	asp.AspectRatio = 665 / 265
+	asp.Parent = logo
+	local cl = Instance.new("UICorner")
+	cl.CornerRadius = UDim.new(0, 14)
+	cl.Parent = logo
+end
 local back = Instance.new("Frame")
 back.Size = UDim2.new(0.5, 0, 0, 14)
 back.Position = UDim2.new(0.25, 0, 0.62, 0)
