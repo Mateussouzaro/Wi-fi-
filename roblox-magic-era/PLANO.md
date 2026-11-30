@@ -29,6 +29,7 @@
 8. Multiplayer (grupos, duelos, masmorras em equipe) e salvamento seguro (DataStore).
 9. Otimização para Android/iOS.
 
-## Pendências do dono do jogo
-- Link do jogo **MT_CITY** (ID do place) e a chave da API com **universe-places: write** nele.
-- Permissão **assets: read + write** na chave da API (para enviar os modelos 3D).
+## Publicação
+- Experiência (antigo MT_CITY): universe **7123596760**, place raiz **135860584837657**.
+- v0.2.1 publicada em 2026-11-30 (versão 2 do place); nome trocado para "MAGIC ERA — Cavaleiros do Grimório".
+- Publicar de novo: `python3 build.py` e POST `universes/v1/7123596760/places/135860584837657/versions?versionType=Published`.
