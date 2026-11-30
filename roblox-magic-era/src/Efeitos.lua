@@ -1029,11 +1029,128 @@ local function clima()
 	local c = workspace:GetAttribute("Clima") or "limpo"
 	local atm = Lighting:FindFirstChildOfClass("Atmosphere")
 	local nuvens = workspace.Terrain:FindFirstChildOfClass("Clouds")
-	local alvo = { limpo = { 0.3, 1.0, 0.5 }, nublado = { 0.34, 1.8, 0.85 }, chuva = { 0.4, 2.4, 0.95 }, neblina = { 0.55, 3.6, 0.7 } }
+	local alvo = { limpo = { 0.3, 1.0, 0.5 }, nublado = { 0.34, 1.8, 0.85 }, chuva = { 0.4, 2.4, 0.95 }, neblina = { 0.55, 3.6, 0.7 }, tempestade = { 0.45, 2.8, 1 } }
 	local v = alvo[c] or alvo.limpo
 	if atm then tw(atm, 6, { Density = v[1], Haze = v[2] }) end
-	if nuvens then pcall(function() tw(nuvens, 6, { Cover = v[3] }) end) end
-	if chuva then chuva.Enabled = c == "chuva" and M.qualidade > 1 end
+	if nuvens then pcall(function() tw(nuvens, 6, { Cover = v[3], Density = c == "tempestade" and 0.85 or 0.45 }) end) end
+	if chuva then
+		chuva.Enabled = (c == "chuva" or c == "tempestade") and M.qualidade > 1
+		chuva.Rate = c == "tempestade" and 900 or 500
+	end
+end
+
+-- ------------------------------------------------------------------ the hour: light colours of dawn, day, dusk, night
+-- { hour, ambient, outdoor ambient, brightness, colour tint, atmosphere colour, atmosphere decay }
+local PALETA = {
+	{ 0, { 70, 80, 112 }, { 78, 90, 128 }, 1.1, { 200, 215, 255 }, { 70, 85, 120 }, { 40, 50, 90 } },
+	{ 5, { 82, 86, 118 }, { 92, 98, 135 }, 1.2, { 210, 215, 255 }, { 95, 105, 140 }, { 60, 60, 100 } },
+	{ 6.5, { 150, 120, 108 }, { 175, 140, 125 }, 1.9, { 255, 214, 178 }, { 255, 190, 150 }, { 190, 110, 90 } },
+	{ 8.5, { 130, 126, 130 }, { 152, 150, 156 }, 2.4, { 255, 248, 238 }, { 195, 212, 235 }, { 105, 115, 150 } },
+	{ 16.5, { 130, 126, 130 }, { 152, 150, 156 }, 2.4, { 255, 248, 238 }, { 195, 212, 235 }, { 105, 115, 150 } },
+	{ 18.5, { 152, 118, 104 }, { 178, 136, 118 }, 1.9, { 255, 205, 165 }, { 255, 170, 120 }, { 200, 100, 80 } },
+	{ 20, { 88, 86, 120 }, { 98, 98, 138 }, 1.3, { 215, 210, 255 }, { 110, 100, 150 }, { 60, 55, 100 } },
+	{ 24, { 70, 80, 112 }, { 78, 90, 128 }, 1.1, { 200, 215, 255 }, { 70, 85, 120 }, { 40, 50, 90 } },
+}
+local function rgb(t) return Color3.fromRGB(t[1], t[2], t[3]) end
+local function corDaHora(h)
+	for i = 1, #PALETA - 1 do
+		local a, b = PALETA[i], PALETA[i + 1]
+		if h >= a[1] and h <= b[1] then
+			local f = (h - a[1]) / math.max(0.001, b[1] - a[1])
+			local r = {}
+			for k = 2, 7 do
+				if k == 4 then r[k] = a[k] + (b[k] - a[k]) * f else r[k] = rgb(a[k]):Lerp(rgb(b[k]), f) end
+			end
+			return r
+		end
+	end
+	return nil
+end
+local proxRaio = 0
+function M.ambiente()
+	local t0 = workspace:GetAttribute("DiaInicio")
+	if not t0 then return end
+	local h = C.hora(workspace:GetServerTimeNow() - t0)
+	Lighting.ClockTime = h
+	local r = corDaHora(h)
+	if not r then return end
+	local c = workspace:GetAttribute("Clima") or "limpo"
+	local escuro = (c == "tempestade" and 0.55) or ((c == "chuva" or c == "nublado") and 0.8) or 1
+	Lighting.Ambient = r[2]
+	Lighting.OutdoorAmbient = r[3]
+	Lighting.Brightness = r[4] * escuro
+	local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	if cc then cc.TintColor = escuro < 1 and r[5]:Lerp(Color3.fromRGB(190, 200, 215), 1 - escuro) or r[5] end
+	local atm = Lighting:FindFirstChildOfClass("Atmosphere")
+	if atm then
+		atm.Color = r[6]
+		atm.Decay = r[7]
+	end
+	M.noite = h < 5.5 or h > 19.5
+	-- storms: lightning far away, a flash and thunder
+	if c == "tempestade" and os.clock() > proxRaio then
+		proxRaio = os.clock() + rng:NextNumber(5, 13)
+		local cam = workspace.CurrentCamera
+		if cam then
+			local a = rng:NextNumber() * math.pi * 2
+			local p = cam.CFrame.Position + V(math.cos(a) * 220, 0, math.sin(a) * 220)
+			raio(p + V(0, 260, 0), p, Color3.fromRGB(220, 230, 255), 3, 0.35)
+			if cc then
+				local b0 = cc.Brightness
+				cc.Brightness = b0 + 0.35
+				task.delay(0.12, function() cc.Brightness = b0 end)
+			end
+			task.delay(rng:NextNumber(0.6, 1.6), function() som(SOM.impacto, cam.CFrame.Position, 0.9, 0.25) end)
+		end
+	end
+end
+
+-- ------------------------------------------------------------------ wind: the plants near the camera sway
+local balanco = {} -- [model] = { base, phase, amplitude }
+local listaVento = {}
+local function amplitude(nome)
+	if nome:find("Grass") or nome:find("Plant") or nome:find("Flower") or nome:find("SweetFlag") or nome:find("Fern") then return 0.07 end
+	if nome:find("Bush") then return 0.025 end
+	if nome:find("Tree") then return 0.012 end
+	return nil
+end
+function M.atualizarVento()
+	listaVento = {}
+	local mundo = workspace:FindFirstChild("Mundo")
+	local cam = workspace.CurrentCamera
+	if not mundo or not cam or M.qualidade == 1 then return end
+	local limite = M.qualidade == 3 and 160 or 80
+	local perto = {}
+	for _, g in ipairs({ "Nature", "Plant" }) do
+		local f = mundo:FindFirstChild(g)
+		for _, m in ipairs(f and f:GetChildren() or {}) do
+			if m:IsA("Model") then
+				local info = balanco[m]
+				if not info then
+					local amp = amplitude(m.Name)
+					if amp then
+						info = { base = m:GetPivot(), fase = rng:NextNumber() * 6, amp = amp }
+						balanco[m] = info
+					end
+				end
+				if info then
+					local d = (info.base.Position - cam.CFrame.Position).Magnitude
+					if d < 110 then table.insert(perto, { m, d }) end
+				end
+			end
+		end
+	end
+	table.sort(perto, function(a, b) return a[2] < b[2] end)
+	for i = 1, math.min(limite, #perto) do listaVento[i] = perto[i][1] end
+end
+local function passoVento(t)
+	for _, m in ipairs(listaVento) do
+		local info = balanco[m]
+		if info and m.Parent then
+			local a = info.amp
+			m:PivotTo(info.base * ANG(math.sin(t * 1.3 + info.fase) * a * 0.6, 0, math.sin(t * 1.7 + info.fase) * a))
+		end
+	end
 end
 
 function M.iniciar(opts)
@@ -1059,14 +1176,55 @@ function M.iniciar(opts)
 	chuva.Parent = nuvem
 	workspace:GetAttributeChangedSignal("Clima"):Connect(clima)
 	clima()
+	-- pollen by day, fireflies at night (a few particles around the camera)
+	local ar = parte(V(70, 30, 70), Color3.new(1, 1, 1), Enum.Material.Neon)
+	ar.Transparency = 1
+	M.ar = ar
+	local function ambiente0(nome, cor, tam, vel)
+		local e = Instance.new("ParticleEmitter")
+		e.Name = nome
+		e.Texture = TEX.brilho
+		e.Color = ColorSequence.new(cor)
+		e.LightEmission = 1
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.2, tam), NumberSequenceKeypoint.new(0.8, tam), NumberSequenceKeypoint.new(1, 0) })
+		e.Lifetime = NumberRange.new(4, 7)
+		e.Speed = NumberRange.new(0.5, vel)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Rate = 0
+		pcall(function() e.WindAffectsDrag = true e.Drag = 1 end)
+		e.Parent = ar
+		return e
+	end
+	M.polen = ambiente0("Polen", Color3.fromRGB(255, 245, 200), 0.25, 1.5)
+	M.vagalumes = ambiente0("Vagalumes", Color3.fromRGB(200, 255, 120), 0.35, 1)
+	local acumVento, acumLista, acumHora = 0, 99, 99
 	RunService:BindToRenderStep("MagicEraEfeitos", Enum.RenderPriority.Camera.Value + 1, function(dt)
 		local agora0 = os.clock()
 		passoVoando(agora0)
 		passoGrimorios(agora0)
 		passoCriaturas(agora0)
+		acumHora = acumHora + dt
+		if acumHora > 0.25 then
+			acumHora = 0
+			pcall(M.ambiente)
+			local q = M.qualidade
+			M.polen.Rate = (q > 1 and not M.noite) and (q == 3 and 10 or 5) or 0
+			M.vagalumes.Rate = (q > 1 and M.noite) and (q == 3 and 14 or 7) or 0
+		end
+		acumLista = acumLista + dt
+		if acumLista > 3 then
+			acumLista = 0
+			pcall(M.atualizarVento)
+		end
+		acumVento = acumVento + dt
+		if acumVento > (M.qualidade == 3 and 1 / 30 or 1 / 15) then
+			acumVento = 0
+			passoVento(agora0)
+		end
 		local cam = workspace.CurrentCamera
 		if cam then
 			nuvem.CFrame = CF(cam.CFrame.Position + V(0, 35, 0))
+			ar.CFrame = CF(cam.CFrame.Position + V(0, 4, 0))
 			if tremor > 0.01 then
 				local k = tremor
 				cam.CFrame = cam.CFrame * ANG(rng:NextNumber(-1, 1) * 0.02 * k, rng:NextNumber(-1, 1) * 0.02 * k, rng:NextNumber(-1, 1) * 0.015 * k)
@@ -1076,9 +1234,15 @@ function M.iniciar(opts)
 	end)
 end
 
+-- Low / Medium / High: shadows, wind, ambient particles, rain, effect particles
 function M.definirQualidade(q)
 	M.qualidade = q
+	pcall(function()
+		Lighting.GlobalShadows = q > 1
+		Lighting.ShadowSoftness = q == 3 and 0.35 or 0.6
+	end)
 	clima()
+	if q == 1 then listaVento = {} end
 end
 
 return M

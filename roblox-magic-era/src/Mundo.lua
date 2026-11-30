@@ -247,15 +247,17 @@ end
 
 -- ---------------------------------------------------------------- light, sky, clouds, day/night
 function M.luz()
-	Lighting.Brightness = 2.1
-	Lighting.ClockTime = 14
+	-- the shade is lifted (houses and trees were too dark); each phone then follows the hour (Efeitos)
+	Lighting.Brightness = 2.4
+	Lighting.ClockTime = 8
 	Lighting.GeographicLatitude = 30
-	Lighting.Ambient = Color3.fromRGB(90, 90, 100)
-	Lighting.OutdoorAmbient = Color3.fromRGB(118, 118, 128)
-	Lighting.EnvironmentDiffuseScale = 0.45
-	Lighting.EnvironmentSpecularScale = 0.5
-	pcall(function() Lighting.ExposureCompensation = -0.15 end)
-	Lighting.ShadowSoftness = 0.25
+	Lighting.Ambient = Color3.fromRGB(128, 124, 130)
+	Lighting.OutdoorAmbient = Color3.fromRGB(150, 148, 156)
+	Lighting.EnvironmentDiffuseScale = 0.8
+	Lighting.EnvironmentSpecularScale = 0.6
+	pcall(function() Lighting.ExposureCompensation = 0.05 end)
+	Lighting.ShadowSoftness = 0.45
+	pcall(function() Lighting.GlobalShadows = true end)
 	pcall(function() Lighting.Technology = Enum.Technology.Future end)
 	-- every property is set on its own: one the engine refuses must not stop the world
 	local function fx(cls, props)
@@ -278,13 +280,14 @@ function M.luz()
 		pcall(function() workspace.Terrain[k] = v end)
 	end
 	-- (Terrain.Decoration, the animated grass, can only be set in Studio: the engine refuses it from a script)
-	-- a day lasts 20 minutes, the night is shorter
-	local DIA = 20 * 60
-	RunService.Heartbeat:Connect(function(dt)
-		local h = Lighting.ClockTime
-		local night = h < 6 or h > 19
-		Lighting.ClockTime = (h + dt * 24 / DIA * (night and 2 or 1)) % 24
-	end)
+	-- richer terrain colours and a light wind (it moves the particles; the clients sway the plants)
+	local T = workspace.Terrain
+	for m, cor in pairs({ Grass = Color3.fromRGB(96, 146, 62), Mud = Color3.fromRGB(112, 86, 62), Ground = Color3.fromRGB(120, 98, 72), Rock = Color3.fromRGB(120, 118, 112), Cobblestone = Color3.fromRGB(150, 146, 136) }) do
+		pcall(function() T:SetMaterialColor(Enum.Material[m], cor) end)
+	end
+	pcall(function() workspace.GlobalWind = Vector3.new(7, 0, 3) end)
+	-- the day/night is computed by every phone from this start time (no replication every frame)
+	workspace:SetAttribute("DiaInicio", workspace:GetServerTimeNow())
 end
 
 return M

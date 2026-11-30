@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.4.2"
+C.VERSAO = "0.5.0"
 C.ATUALIZACOES = {
+	{ "0.5.0", "Etapa 1 — Gráficos: sombras reais, áreas escuras corrigidas, nascer e pôr do sol, noite azulada, tempestades com raios, vento nas árvores e na grama, pólen de dia e vaga-lumes à noite, qualidade Baixo/Médio/Alto controlando sombras, vento e partículas." },
 	{ "0.4.2", "Praça dos Cavaleiros numa clareira calçada (nada de pedras em volta), botões longe do pulo do Roblox, luz com mais contraste." },
 	{ "0.4.1", "Correção: os painéis (menu, mapa, inventário...) não ficam mais apagados atrás de uma camada escura; símbolos que apareciam como quadradinhos trocados." },
 	{ "0.4.0", "Visual novo: logo, menu principal, retrato do HUD, ícones de magias, mapa ilustrado de Aurélia, ícones de itens, insígnias dos ranks, capitães dos esquadrões, grimório e efeitos mágicos do pacote visual oficial." },
@@ -410,7 +411,16 @@ C.CACADA = { nome = "Caçada do Reino", tipo = "matar", alvo = "qualquer", qtd =
 
 -- ------------------------------------------------------------------ world
 C.DIA_MINUTOS = 20
-C.CLIMA = { { id = "limpo", peso = 5 }, { id = "nublado", peso = 2 }, { id = "chuva", peso = 2 }, { id = "neblina", peso = 1 } }
+-- the hour (0-24) after `segundos` of game time: days 6h-19h at normal speed, nights twice as fast;
+-- the first players see the morning (8h)
+function C.hora(segundos)
+	local DIA = C.DIA_MINUTOS * 60
+	local dia, noite = 13 / 24 * DIA, 11 / 24 * DIA / 2
+	local s = (segundos + (8 - 6) / 24 * DIA) % (dia + noite)
+	if s < dia then return 6 + 13 * s / dia end
+	return (19 + 11 * (s - dia) / noite) % 24
+end
+C.CLIMA = { { id = "limpo", peso = 5 }, { id = "nublado", peso = 2 }, { id = "chuva", peso = 2 }, { id = "neblina", peso = 1 }, { id = "tempestade", peso = 1 } }
 C.CLIMA_DURACAO = { 240, 480 }
 C.SALVAR_INTERVALO = 120
 

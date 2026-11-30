@@ -312,6 +312,59 @@ for _, c in ipairs({ "chuva", "neblina", "nublado", "limpo" }) do
 	for _, f in ipairs(rawget(workspace, "_p")["_ac_Clima"].handlers) do f() end
 end
 check(#WARNINGS == 0, "weather changes")
+-- ---------------------------------------------------------------- Etapa 1: light by the hour, storm, wind, quality
+do
+	local L = game:GetService("Lighting")
+	local t0 = workspace:GetAttribute("DiaInicio")
+	check(t0 ~= nil, "the server publishes the day's start (the hour is computed on each phone)")
+	local function aHora(h)
+		-- find the game time that gives hour h
+		for s = 0, C.DIA_MINUTOS * 60, 2 do
+			if math.abs(C.hora(s) - h) < 0.05 then workspace:SetAttribute("DiaInicio", MOCK_TIME - s) return end
+		end
+	end
+	aHora(12)
+	Efeitos.ambiente()
+	local meioDia, brilhoDia = L.Ambient, L.Brightness
+	check(math.abs(L.ClockTime - 12) < 0.1, "noon on the phone (" .. string.format("%.2f", L.ClockTime) .. ")")
+	aHora(0.5)
+	Efeitos.ambiente()
+	check(L.Brightness < brilhoDia and L.Ambient.B > L.Ambient.R and L.Ambient.R > 0.2, "night is bluish and still visible (ambient " .. string.format("%.2f", L.Ambient.R) .. ")")
+	aHora(18.6)
+	Efeitos.ambiente()
+	local cc = L:FindFirstChildOfClass("ColorCorrectionEffect")
+	check(cc and cc.TintColor.R > cc.TintColor.B, "sunset tint is warm")
+	check(C.hora(0) == 8, "the first players see the morning")
+	local horas, ok = {}, true
+	for s = 0, C.DIA_MINUTOS * 60, 10 do local h = C.hora(s) if h < 0 or h >= 24 then ok = false end horas[math.floor(h)] = true end
+	local todas = 0
+	for _ in pairs(horas) do todas = todas + 1 end
+	check(ok and todas == 24, "the cycle goes through all 24 hours")
+	workspace:SetAttribute("Clima", "tempestade")
+	for _, f in ipairs(rawget(workspace, "_p")["_ac_Clima"].handlers) do f() end
+	for _ = 1, 3 do Efeitos.ambiente() end
+	check(#WARNINGS == 0, "storm with lightning runs")
+	workspace:SetAttribute("Clima", "limpo")
+	workspace:SetAttribute("DiaInicio", t0)
+	-- wind: a tree near the camera sways
+	local mundo = workspace.Mundo
+	local arv = mundo:FindFirstChild("Nature") and mundo.Nature:GetChildren()[1]
+	if arv then
+		local base = arv:GetPivot()
+		cam.CFrame = CFrame.new(base.Position + Vector3.new(0, 10, 30))
+		Efeitos.definirQualidade(3)
+		Efeitos.atualizarVento()
+		frames(6)
+		check((arv:GetPivot().Position - base.Position).Magnitude < 1e-6 and arv:GetPivot().LookVector:Dot(base.LookVector) < 0.999999, "plants near the camera sway in the wind (" .. arv.Name .. ")")
+		Efeitos.definirQualidade(1)
+		Efeitos.atualizarVento()
+		check(L.GlobalShadows == false, "Low quality turns shadows and wind off")
+		Efeitos.definirQualidade(2)
+	else
+		check(false, "a Nature model to test the wind")
+	end
+	check(game:GetService("Workspace").Terrain["Cor_Material.Grass"] ~= nil, "terrain colours set")
+end
 -- creatures animate near the camera
 cam.CFrame = CFrame.new(w.root.Position + V(0, 10, 20))
 w.root.AssemblyLinearVelocity = V(10, 0, 0)

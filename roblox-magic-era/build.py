@@ -22,7 +22,8 @@ cmods = "".join(script("ModuleScript", n, files[n]) for n in CLIENT_MODS)
 ws = '<float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">640</int>'
 xml = '<roblox version="4">'
 xml += item("Workspace", "Workspace", ws)
-xml += item("Lighting", "Lighting")
+# ShadowMap: real shadows, lighter than Future on phones (Technology cannot be set by a script)
+xml += item("Lighting", "Lighting", '<token name="Technology">3</token><bool name="GlobalShadows">true</bool>')
 xml += item("ReplicatedStorage", "ReplicatedStorage", children=script("ModuleScript", "Config", files["Config"]) + script("ModuleScript", "AssetIds", files["AssetIds"]))
 xml += item("ServerStorage", "ServerStorage")
 xml += item("ServerScriptService", "ServerScriptService", children=script("Script", "MagicEra", files["Server"], smods))

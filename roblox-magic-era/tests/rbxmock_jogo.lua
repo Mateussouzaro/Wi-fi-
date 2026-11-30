@@ -152,3 +152,4 @@ do
 		return orig(o, k, v)
 	end
 end
+function INST.SetMaterialColor(t, m, c) rawget(t, "_p")["Cor_" .. tostring(m)] = c end
