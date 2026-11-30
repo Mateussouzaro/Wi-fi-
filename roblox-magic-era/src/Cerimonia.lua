@@ -32,8 +32,8 @@ local function parte(pai, tam, cor, mat, cf, forma)
 end
 
 local function livro(pai, cor, folhas, corFolha)
-	local capa = parte(pai, V(1.6, 2.1, 0.45), cor, Enum.Material.Leather, CF())
-	local pag = parte(pai, V(1.4, 1.95, 0.36), Color3.fromRGB(245, 235, 210), Enum.Material.Paper, CF())
+	local capa = parte(pai, V(1.6, 2.1, 0.45), cor, Enum.Material.Fabric, CF())
+	local pag = parte(pai, V(1.4, 1.95, 0.36), Color3.fromRGB(245, 235, 210), Enum.Material.SmoothPlastic, CF())
 	local itens = { { capa, CF() }, { pag, CF(0.08, 0, 0) } }
 	for i = 1, folhas or 0 do
 		local a = (i - 1) / folhas * math.pi * 2

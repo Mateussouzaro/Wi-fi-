@@ -130,9 +130,9 @@ local function grimorio(S, ch, hrp)
 	m.Name = "Grimorio"
 	local anti = atr and atr.id == "antimagia"
 	local corCapa = anti and Color3.fromRGB(20, 20, 24) or atr.cor:Lerp(Color3.fromRGB(40, 25, 20), 0.55)
-	local capa = peca(m, "Capa", V(1.5, 1.95, 0.42), corCapa, Enum.Material.Leather)
+	local capa = peca(m, "Capa", V(1.5, 1.95, 0.42), corCapa, Enum.Material.Fabric)
 	capa.CFrame = hrp.CFrame
-	local pag = peca(m, "Paginas", V(1.32, 1.8, 0.34), Color3.fromRGB(245, 235, 210), Enum.Material.Paper)
+	local pag = peca(m, "Paginas", V(1.32, 1.8, 0.34), Color3.fromRGB(245, 235, 210), Enum.Material.SmoothPlastic)
 	soldar(capa, pag, CF(0.06, 0, 0))
 	local moldura = peca(m, "Moldura", V(1.56, 0.12, 0.46), Color3.fromRGB(210, 170, 80), Enum.Material.Metal)
 	soldar(capa, moldura, CF(0, 0.93, 0))
@@ -453,7 +453,8 @@ function M.rolarGrimorio(S)
 	S.d.folhas, S.d.atributo = folhas, atributo
 	M.recalcular(S)
 	S.mana = S.manaMax
-	M.visual(S)
+	local okv, errv = pcall(M.visual, S)
+	if not okv then warn("visual: " .. tostring(errv)) end
 	M.enviar(S)
 	task.spawn(function() if not S.semSalvar then Dados.salvar(S.plr, S.d, false) end end)
 	return { folhas = folhas, atributo = atributo, novo = true }
@@ -733,7 +734,7 @@ local function altar()
 	mesa.Anchored = true
 	mesa.CanCollide = true
 	mesa.CFrame = base.CFrame * CF(0, 2.7, 0)
-	local livro = peca(m, "GrimorioNegro", V(1.9, 0.5, 2.5), Color3.fromRGB(12, 12, 14), Enum.Material.Leather)
+	local livro = peca(m, "GrimorioNegro", V(1.9, 0.5, 2.5), Color3.fromRGB(12, 12, 14), Enum.Material.Fabric)
 	livro.Anchored = true
 	livro.CFrame = mesa.CFrame * CF(0, 3, 0) * CFrame.Angles(math.rad(-20), 0, 0)
 	local e = Instance.new("ParticleEmitter")
@@ -790,7 +791,10 @@ local function aoPersonagem(S, ch)
 	M.recalcular(S)
 	hum.Health = hum.MaxHealth
 	S.mana = S.manaMax
-	task.defer(function() M.visual(S) end)
+	task.defer(function()
+		local okv, errv = pcall(M.visual, S)
+		if not okv then warn("visual: " .. tostring(errv)) end
+	end)
 	hum.Died:Connect(function() S.d.stats.mortes = S.d.stats.mortes + 1 end)
 end
 

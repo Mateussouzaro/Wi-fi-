@@ -5,7 +5,7 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.2.2"
+C.VERSAO = "0.2.3"
 C.ATUALIZACOES = {
 	{ "0.2.0", "Grimórios de 1 a 5 folhas e 18 atributos mágicos, 72 magias com efeitos próprios, combate com combos, esquiva e bloqueio, inimigos e o Golem Ancestral, missões da história, esquadrões, obeliscos de teletransporte, inventário e salvamento." },
 	{ "0.1.0", "O reino de Aurélia: a vila do rio, a floresta e as colinas." },
@@ -6805,9 +6805,9 @@ local function grimorio(S, ch, hrp)
 	m.Name = "Grimorio"
 	local anti = atr and atr.id == "antimagia"
 	local corCapa = anti and Color3.fromRGB(20, 20, 24) or atr.cor:Lerp(Color3.fromRGB(40, 25, 20), 0.55)
-	local capa = peca(m, "Capa", V(1.5, 1.95, 0.42), corCapa, Enum.Material.Leather)
+	local capa = peca(m, "Capa", V(1.5, 1.95, 0.42), corCapa, Enum.Material.Fabric)
 	capa.CFrame = hrp.CFrame
-	local pag = peca(m, "Paginas", V(1.32, 1.8, 0.34), Color3.fromRGB(245, 235, 210), Enum.Material.Paper)
+	local pag = peca(m, "Paginas", V(1.32, 1.8, 0.34), Color3.fromRGB(245, 235, 210), Enum.Material.SmoothPlastic)
 	soldar(capa, pag, CF(0.06, 0, 0))
 	local moldura = peca(m, "Moldura", V(1.56, 0.12, 0.46), Color3.fromRGB(210, 170, 80), Enum.Material.Metal)
 	soldar(capa, moldura, CF(0, 0.93, 0))
@@ -7128,7 +7128,8 @@ function M.rolarGrimorio(S)
 	S.d.folhas, S.d.atributo = folhas, atributo
 	M.recalcular(S)
 	S.mana = S.manaMax
-	M.visual(S)
+	local okv, errv = pcall(M.visual, S)
+	if not okv then warn("visual: " .. tostring(errv)) end
 	M.enviar(S)
 	task.spawn(function() if not S.semSalvar then Dados.salvar(S.plr, S.d, false) end end)
 	return { folhas = folhas, atributo = atributo, novo = true }
@@ -7408,7 +7409,7 @@ local function altar()
 	mesa.Anchored = true
 	mesa.CanCollide = true
 	mesa.CFrame = base.CFrame * CF(0, 2.7, 0)
-	local livro = peca(m, "GrimorioNegro", V(1.9, 0.5, 2.5), Color3.fromRGB(12, 12, 14), Enum.Material.Leather)
+	local livro = peca(m, "GrimorioNegro", V(1.9, 0.5, 2.5), Color3.fromRGB(12, 12, 14), Enum.Material.Fabric)
 	livro.Anchored = true
 	livro.CFrame = mesa.CFrame * CF(0, 3, 0) * CFrame.Angles(math.rad(-20), 0, 0)
 	local e = Instance.new("ParticleEmitter")
@@ -7465,7 +7466,10 @@ local function aoPersonagem(S, ch)
 	M.recalcular(S)
 	hum.Health = hum.MaxHealth
 	S.mana = S.manaMax
-	task.defer(function() M.visual(S) end)
+	task.defer(function()
+		local okv, errv = pcall(M.visual, S)
+		if not okv then warn("visual: " .. tostring(errv)) end
+	end)
 	hum.Died:Connect(function() S.d.stats.mortes = S.d.stats.mortes + 1 end)
 end
 
@@ -7854,8 +7858,13 @@ R.Estado.OnClientEvent:Connect(function(E)
 end)
 R.Aviso.OnClientEvent:Connect(function(txt, cor) aviso(txt, cor) end)
 R.Efeito.OnClientEvent:Connect(function(nome, d) Efeitos.tocar(nome, d) end)
+local garantirGrimorio -- (defined below, with the menu)
 R.Abrir.OnClientEvent:Connect(function(nome, d)
-	if Interface.E and Interface.E.atributo then Interface.abrir(nome, d, true) end
+	if Interface.E and Interface.E.atributo then
+		Interface.abrir(nome, d, true)
+	else
+		task.spawn(function() if garantirGrimorio() then Interface.abrir(nome, d, true) end end)
+	end
 end)
 
 -- keyboard and mouse (PC)
@@ -7925,8 +7934,23 @@ local function orbitar(on)
 	end
 end
 
+-- the grimoire from the server even without the ceremony (if the ceremony ever fails)
+function garantirGrimorio()
+	if Interface.E and Interface.E.atributo then return true end
+	local ok, res = pcall(function() return R.Grimorio:InvokeServer() end)
+	if ok and type(res) == "table" and res.atributo and C.atributo(res.atributo) then
+		aviso("Você recebeu um grimório de " .. C.FOLHAS[res.folhas].nome .. ": " .. C.atributo(res.atributo).nome .. "!", C.atributo(res.atributo).cor)
+		local t = relogio()
+		while not (Interface.E and Interface.E.atributo) and relogio() - t < 5 do task.wait(0.1) end
+		return true
+	end
+	aviso("Não foi possível receber o grimório agora. Saia e entre de novo.", Interface.COR.vermelho)
+	return false
+end
+
 local function comecar()
 	jogando = true
+	if not (Interface.E and Interface.E.atributo) then task.spawn(garantirGrimorio) end
 	Interface.mostrarHUD(true)
 	local E = Interface.E
 	if E then
@@ -7939,10 +7963,20 @@ local function jogar()
 	orbitar(false)
 	local E = Interface.E
 	if E and not E.atributo then
-		Cerimonia.rodar(function() return R.Grimorio:InvokeServer() end, function(res)
+		local ok, err = pcall(Cerimonia.rodar, function() return R.Grimorio:InvokeServer() end, function(res)
 			aviso("Você recebeu um grimório de " .. C.FOLHAS[res.folhas].nome .. ": " .. C.atributo(res.atributo).nome .. "!", C.atributo(res.atributo).cor)
 			comecar()
 		end)
+		if not ok then
+			-- the ceremony broke: clean it up and give the grimoire anyway
+			warn("cerimonia: " .. tostring(err))
+			local torre = workspace:FindFirstChild("TorreDoGrimorio")
+			if torre then torre:Destroy() end
+			local g = plr.PlayerGui:FindFirstChild("Cerimonia")
+			if g then g:Destroy() end
+			workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+			comecar()
+		end
 	else
 		comecar()
 	end
@@ -9989,8 +10023,8 @@ local function parte(pai, tam, cor, mat, cf, forma)
 end
 
 local function livro(pai, cor, folhas, corFolha)
-	local capa = parte(pai, V(1.6, 2.1, 0.45), cor, Enum.Material.Leather, CF())
-	local pag = parte(pai, V(1.4, 1.95, 0.36), Color3.fromRGB(245, 235, 210), Enum.Material.Paper, CF())
+	local capa = parte(pai, V(1.6, 2.1, 0.45), cor, Enum.Material.Fabric, CF())
+	local pag = parte(pai, V(1.4, 1.95, 0.36), Color3.fromRGB(245, 235, 210), Enum.Material.SmoothPlastic, CF())
 	local itens = { { capa, CF() }, { pag, CF(0.08, 0, 0) } }
 	for i = 1, folhas or 0 do
 		local a = (i - 1) / folhas * math.pi * 2

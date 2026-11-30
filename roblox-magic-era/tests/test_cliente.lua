@@ -83,6 +83,18 @@ check(#WARNINGS == 0, "menu buttons work")
 GUI_MENU = menu
 DUMP_MENU = DUMP_GUI and DUMP_GUI(menu)
 
+-- ---------------------------------------------------------------- safety net: no grimoire, an NPC prompt still works
+do
+	local Rr = game:GetService("ReplicatedStorage").Remotes
+	FIRE(Rr.Abrir.OnClientEvent, "dialogo", { nome = "Capitã Liora", texto = "Olá" })
+	AVANCAR(0.5)
+	check(S.d.atributo ~= nil and Interface.aberto == "dialogo", "an NPC prompt without a grimoire: the grimoire is given and the dialogue opens")
+	Interface.fechar()
+	-- back to a player without a grimoire for the ceremony below
+	S.d.atributo, S.d.folhas = nil, nil
+	Jogo.enviar(S)
+end
+
 -- ---------------------------------------------------------------- the ceremony
 clicar(botao(menu, "JOGAR"))
 local cer = pg:FindFirstChild("Cerimonia")

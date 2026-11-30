@@ -259,8 +259,13 @@ R.Estado.OnClientEvent:Connect(function(E)
 end)
 R.Aviso.OnClientEvent:Connect(function(txt, cor) aviso(txt, cor) end)
 R.Efeito.OnClientEvent:Connect(function(nome, d) Efeitos.tocar(nome, d) end)
+local garantirGrimorio -- (defined below, with the menu)
 R.Abrir.OnClientEvent:Connect(function(nome, d)
-	if Interface.E and Interface.E.atributo then Interface.abrir(nome, d, true) end
+	if Interface.E and Interface.E.atributo then
+		Interface.abrir(nome, d, true)
+	else
+		task.spawn(function() if garantirGrimorio() then Interface.abrir(nome, d, true) end end)
+	end
 end)
 
 -- keyboard and mouse (PC)
@@ -330,8 +335,23 @@ local function orbitar(on)
 	end
 end
 
+-- the grimoire from the server even without the ceremony (if the ceremony ever fails)
+function garantirGrimorio()
+	if Interface.E and Interface.E.atributo then return true end
+	local ok, res = pcall(function() return R.Grimorio:InvokeServer() end)
+	if ok and type(res) == "table" and res.atributo and C.atributo(res.atributo) then
+		aviso("Você recebeu um grimório de " .. C.FOLHAS[res.folhas].nome .. ": " .. C.atributo(res.atributo).nome .. "!", C.atributo(res.atributo).cor)
+		local t = relogio()
+		while not (Interface.E and Interface.E.atributo) and relogio() - t < 5 do task.wait(0.1) end
+		return true
+	end
+	aviso("Não foi possível receber o grimório agora. Saia e entre de novo.", Interface.COR.vermelho)
+	return false
+end
+
 local function comecar()
 	jogando = true
+	if not (Interface.E and Interface.E.atributo) then task.spawn(garantirGrimorio) end
 	Interface.mostrarHUD(true)
 	local E = Interface.E
 	if E then
@@ -344,10 +364,20 @@ local function jogar()
 	orbitar(false)
 	local E = Interface.E
 	if E and not E.atributo then
-		Cerimonia.rodar(function() return R.Grimorio:InvokeServer() end, function(res)
+		local ok, err = pcall(Cerimonia.rodar, function() return R.Grimorio:InvokeServer() end, function(res)
 			aviso("Você recebeu um grimório de " .. C.FOLHAS[res.folhas].nome .. ": " .. C.atributo(res.atributo).nome .. "!", C.atributo(res.atributo).cor)
 			comecar()
 		end)
+		if not ok then
+			-- the ceremony broke: clean it up and give the grimoire anyway
+			warn("cerimonia: " .. tostring(err))
+			local torre = workspace:FindFirstChild("TorreDoGrimorio")
+			if torre then torre:Destroy() end
+			local g = plr.PlayerGui:FindFirstChild("Cerimonia")
+			if g then g:Destroy() end
+			workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+			comecar()
+		end
 	else
 		comecar()
 	end

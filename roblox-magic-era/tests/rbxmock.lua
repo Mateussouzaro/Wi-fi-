@@ -157,7 +157,21 @@ UDim = stub("UDim")
 RaycastParams = { new = function() return {} end }
 Enum = setmetatable({
 	RenderPriority = { First = { Value = 0 }, Input = { Value = 100 }, Camera = { Value = 200 }, Character = { Value = 300 }, Last = { Value = 2000 } },
-}, { __index = function(_, k) return setmetatable({}, { __index = function(_, v) return k .. "." .. v end }) end })
+}, { __index = function(_, k)
+	return setmetatable({}, { __index = function(_, v)
+		-- like Roblox: an enum item that does not exist is an error ("Paper is not a valid member of Enum Material")
+		local ok = ENUM_VALIDO and ENUM_VALIDO[k]
+		if ok and not ok[v] then error(tostring(v) .. " is not a valid EnumItem of Enum." .. k, 2) end
+		return k .. "." .. v
+	end })
+end })
+local function lista(t) local r = {} for w in string.gmatch(t, "%S+") do r[w] = true end return r end
+-- the real lists for the enums whose names are easy to get wrong
+ENUM_VALIDO = {
+	Material = lista("Plastic SmoothPlastic Neon Wood WoodPlanks Marble Slate Concrete Granite Brick Pebble Cobblestone Rock Sandstone Basalt CrackedLava Limestone Pavement CorrodedMetal DiamondPlate Foil Metal Grass LeafyGrass Sand Fabric Snow Mud Ground Asphalt Salt Ice Glacier Glass ForceField Air Water"),
+	Font = lista("Legacy Arial ArialBold SourceSans SourceSansBold SourceSansSemibold SourceSansLight SourceSansItalic Bodoni Garamond Cartoon Code Highway SciFi Arcade Fantasy Antique Gotham GothamMedium GothamBold GothamBlack AmaticSC Bangers Creepster DenkOne Fondamento FredokaOne GrenzeGotisch IndieFlower JosefinSans Jura Kalam LuckiestGuy Merriweather Michroma Nunito Oswald PatrickHand PermanentMarker Roboto RobotoCondensed RobotoMono Sarpanch SpecialElite TitilliumWeb Ubuntu BuilderSans BuilderSansMedium BuilderSansBold BuilderSansExtraBold"),
+	PartType = lista("Ball Block Cylinder Wedge CornerWedge"),
+}
 
 -- ---------------------------------------------------------------- signals
 local function signal()
