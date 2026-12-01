@@ -1,0 +1,1090 @@
+-- Chute e Rouba: Craques Brainrot — client (StarterPlayerScripts).
+-- The cartoon HUD (money, income, album, rebirth, upgrades, go home) in the "design mode" style
+-- (slanted outlined buttons with a gleam, press / hover / tilt animations), toasts, the craques walking
+-- out of the tunnel (animated from the server time) with the "Comprar" prompts, the little dance of the
+-- craques on the pedestals, the steal / sell prompts of each base, the "carrying" banner with a beam to
+-- your base, the final of the championship, the rainbow craques, and the KICK: the power bar, the grade,
+-- the ball flying down the lane with the camera, the zones and their luck, the craque found.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+local Lighting = game:GetService("Lighting")
+
+local plr = Players.LocalPlayer
+local Craques = require(ReplicatedStorage:WaitForChild("Craques"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local Comprar = Remotes:WaitForChild("Comprar")
+local Renascer = Remotes:WaitForChild("Renascer")
+local IrBase = Remotes:WaitForChild("IrBase")
+local Aviso = Remotes:WaitForChild("Aviso")
+local Melhorar = Remotes:WaitForChild("Melhorar")
+local Chute = Remotes:WaitForChild("Chute")
+
+local V = Vector3.new
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+-- (names kept from the first version: PINK is the pitch green now)
+local PINK, CYAN, GOLD = rgb(40, 180, 80), rgb(60, 160, 255), rgb(255, 210, 60)
+local PRETO = rgb(12, 10, 14)
+-- the pieces of the cartoon UI (images of the owner's account)
+local UIMG = {
+	ui_botao = "rbxassetid://98441328223142", ui_botao_mascara = "rbxassetid://119023971758894",
+	ui_tile = "rbxassetid://103154828186714", ui_tile_mascara = "rbxassetid://132560234819048",
+	ui_redondo = "rbxassetid://139901229297049", ui_redondo_mascara = "rbxassetid://127015339048879",
+}
+local function now() return workspace:GetServerTimeNow() end
+
+-- ---------------------------------------------------------------- music
+local music = Instance.new("Sound")
+music.Name = "MusicaCraques"
+music.SoundId = "rbxassetid://1838028467"
+music.Looped = true
+music.Volume = 0.35
+music.Parent = SoundService
+pcall(function() music:Play() end)
+
+-- sound effects (sounds that ship with the Roblox client)
+local SONS = {
+	compra = { "rbxasset://sounds/electronicpingshort.wav", 1.2, 0.8 },
+	moedas = { "rbxasset://sounds/electronicpingshort.wav", 1.6, 0.6 },
+	alarme = { "rbxasset://sounds/electronicpingshort.wav", 0.55, 1 },
+	acerto = { "rbxasset://sounds/swordslash.wav", 1, 0.9 },
+	renascer = { "rbxasset://sounds/electronicpingshort.wav", 0.8, 1 },
+	clique = { "rbxasset://sounds/button.wav", 1, 0.6 },
+}
+local sfx = {}
+for k, v in pairs(SONS) do
+	local snd = Instance.new("Sound")
+	snd.Name = "Som_" .. k
+	snd.SoundId = v[1]
+	snd.PlaybackSpeed = v[2]
+	snd.Volume = v[3]
+	snd.Parent = SoundService
+	sfx[k] = snd
+end
+local function tocar(k)
+	local snd = sfx[k]
+	if not snd then return end
+	pcall(function() snd:Play() end)
+	if k == "alarme" then task.delay(0.35, function() pcall(function() snd:Play() end) end) end
+end
+
+-- ---------------------------------------------------------------- GUI helpers
+local gui = Instance.new("ScreenGui")
+gui.Name = "HUDCraques"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = plr:WaitForChild("PlayerGui")
+local scale = Instance.new("UIScale")
+scale.Parent = gui
+local function rescale()
+	local cam = workspace.CurrentCamera
+	local h = cam and cam.ViewportSize.Y or 600
+	scale.Scale = math.clamp(h / 520, 0.68, 1.5)
+end
+rescale()
+if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale) end
+
+local function corner(o, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r or 12)
+	c.Parent = o
+	return c
+end
+local function stroke(o, col, th)
+	local s = Instance.new("UIStroke")
+	s.Color = col
+	s.Thickness = th or 2
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = o
+	return s
+end
+local function frame(parent, size, pos, col, transp)
+	local f = Instance.new("Frame")
+	f.Size = size
+	f.Position = pos
+	f.BackgroundColor3 = col or rgb(20, 14, 34)
+	f.BackgroundTransparency = transp or 0.15
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+local function label(parent, text, size, pos, col, font)
+	local t = Instance.new("TextLabel")
+	t.Size = size
+	t.Position = pos
+	t.BackgroundTransparency = 1
+	t.Text = text
+	t.TextScaled = true
+	t.RichText = true
+	t.Font = font or Enum.Font.GothamBlack
+	t.TextColor3 = col or rgb(255, 255, 255)
+	t.TextStrokeTransparency = 0.5
+	t.Parent = parent
+	return t
+end
+-- the cartoon kit ("design mode"): the button is drawn with a slanted / tile / round picture tinted with
+-- its colour, a black outline, a gleam that sweeps over it when pressed, a press (shrink + lean), a hover
+-- (grow 1.08) and, for the highlighted ones, a little "tilt" wiggle every few seconds
+local function vivo(c)
+	local h, sat, v = c:ToHSV()
+	return Color3.fromHSV(h, math.clamp(sat * 1.1 + 0.12, 0, 1), math.clamp(math.max(v, 0.6) * 1.08, 0, 1))
+end
+local FORMAS = { botao = { img = "ui_botao", h = 176, fatia = { 74, 0, 438, 176 } }, tile = { img = "ui_tile" }, redondo = { img = "ui_redondo" } }
+local function brilhar(b)
+	local g = b:FindFirstChild("Brilho")
+	local gr = g and g:FindFirstChildOfClass("UIGradient")
+	if not gr then return end
+	gr.Offset = Vector2.new(-1, 0)
+	TweenService:Create(gr, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { Offset = Vector2.new(1, 0) }):Play()
+end
+local function inclinar(b)
+	task.spawn(function()
+		for _, r in ipairs({ 4, -3.5, 2, 0 }) do
+			TweenService:Create(b, TweenInfo.new(0.09, Enum.EasingStyle.Sine), { Rotation = r }):Play()
+			task.wait(0.09)
+		end
+	end)
+end
+local function estilizar(b, forma)
+	local F = FORMAS[forma or "botao"]
+	b:SetAttribute("Estilo", forma or "botao")
+	b.AutoButtonColor = false
+	local base = Instance.new("ImageLabel")
+	base.Name = "Fundo"
+	base.BackgroundTransparency = 1
+	base.Image = UIMG[F.img]
+	base.ImageColor3 = vivo(b.BackgroundColor3)
+	base.Size = UDim2.new(1, 0, 1, 0)
+	base.ZIndex = b.ZIndex
+	base.Parent = b
+	local brilho = Instance.new("ImageLabel")
+	brilho.Name = "Brilho"
+	brilho.BackgroundTransparency = 1
+	brilho.Image = UIMG[F.img .. "_mascara"]
+	brilho.Size = UDim2.new(1, 0, 1, 0)
+	brilho.ZIndex = b.ZIndex
+	brilho.Parent = b
+	if F.fatia then
+		for _, im in ipairs({ base, brilho }) do
+			im.ScaleType = Enum.ScaleType.Slice
+			im.SliceCenter = Rect.new(F.fatia[1], F.fatia[2], F.fatia[3], F.fatia[4])
+		end
+		local function ajustar()
+			local h = b.AbsoluteSize.Y
+			if h and h > 0 then
+				base.SliceScale = math.clamp(h / F.h, 0.05, 1)
+				brilho.SliceScale = base.SliceScale
+			end
+		end
+		ajustar()
+		b:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustar)
+	end
+	local gr = Instance.new("UIGradient")
+	gr.Rotation = 20
+	gr.Offset = Vector2.new(-1, 0)
+	gr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.42, 1), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(0.58, 1), NumberSequenceKeypoint.new(1, 1) })
+	gr.Parent = brilho
+	b:GetPropertyChangedSignal("BackgroundColor3"):Connect(function() base.ImageColor3 = vivo(b.BackgroundColor3) end)
+	b.BackgroundTransparency = 1
+	-- the text: white rounded letters with a black outline, following the button's own Text
+	b.TextTransparency = 1
+	local t = Instance.new("TextLabel")
+	t.Name = "Texto"
+	t.BackgroundTransparency = 1
+	t.Position = UDim2.new(0.08, 0, 0.1, 0)
+	t.Size = UDim2.new(0.84, 0, 0.8, 0)
+	t.Text = b.Text
+	t.RichText = true
+	t.TextColor3 = rgb(255, 255, 255)
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextWrapped = true
+	t.ZIndex = b.ZIndex
+	t.Parent = b
+	local st = Instance.new("UIStroke")
+	st.Color = PRETO
+	st.Thickness = 2
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	st.Parent = t
+	local lim = Instance.new("UITextSizeConstraint")
+	lim.MaxTextSize = 30
+	lim.Parent = t
+	b:GetPropertyChangedSignal("Text"):Connect(function() t.Text = b.Text end)
+	local esc = Instance.new("UIScale")
+	esc.Name = "Escala"
+	esc.Parent = b
+	local function voltar()
+		TweenService:Create(esc, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		TweenService:Create(b, TweenInfo.new(0.18), { Rotation = 0 }):Play()
+	end
+	b.MouseButton1Down:Connect(function()
+		TweenService:Create(esc, TweenInfo.new(0.08), { Scale = 0.9 }):Play()
+		TweenService:Create(b, TweenInfo.new(0.08), { Rotation = -3 }):Play()
+		brilhar(b)
+	end)
+	b.MouseButton1Up:Connect(voltar)
+	b.MouseLeave:Connect(voltar)
+	b.MouseEnter:Connect(function() TweenService:Create(esc, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1.08 }):Play() end)
+	return b
+end
+local function button(parent, text, size, pos, col, forma)
+	local b = Instance.new("TextButton")
+	b.Size = size
+	b.Position = pos
+	b.BackgroundColor3 = col
+	b.BorderSizePixel = 0
+	b.Text = text
+	b.TextScaled = true
+	b.RichText = true
+	b.Font = Enum.Font.FredokaOne
+	b.TextColor3 = rgb(255, 255, 255)
+	b.Parent = parent
+	estilizar(b, forma or "botao")
+	b.MouseButton1Click:Connect(function() tocar("clique") end)
+	return b
+end
+local function gradient(o, c0, c1, rot)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(c0, c1)
+	g.Rotation = rot or 90
+	g.Parent = o
+	return g
+end
+
+-- ---------------------------------------------------------------- money panel (top left)
+local moneyPanel = frame(gui, UDim2.new(0, 230, 0, 70), UDim2.new(0, 10, 0, 6), rgb(255, 255, 255), 0)
+corner(moneyPanel, 16)
+stroke(moneyPanel, PRETO, 3)
+gradient(moneyPanel, rgb(50, 170, 80), rgb(18, 80, 40))
+local moneyText = label(moneyPanel, "$0", UDim2.new(1, -16, 0, 38), UDim2.new(0, 8, 0, 4), rgb(255, 255, 255), Enum.Font.FredokaOne)
+moneyText.TextXAlignment = Enum.TextXAlignment.Left
+local incomeText = label(moneyPanel, "+$0/s", UDim2.new(1, -16, 0, 22), UDim2.new(0, 8, 0, 42), rgb(255, 220, 120), Enum.Font.GothamBold)
+incomeText.TextXAlignment = Enum.TextXAlignment.Left
+
+-- ---------------------------------------------------------------- side buttons (left, under the money)
+-- a 2 x 2 grid: it fits on short phones and keeps the bottom left free for the thumbstick
+local side = frame(gui, UDim2.new(0, 134, 0, 130), UDim2.new(0, 10, 0, 84), rgb(0, 0, 0), 1)
+local layout = Instance.new("UIGridLayout")
+layout.CellSize = UDim2.new(0, 64, 0, 62)
+layout.CellPadding = UDim2.new(0, 6, 0, 6)
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Parent = side
+local ordemLado = 0
+local function sideButton(emoji, text, col)
+	local b = button(side, emoji .. "\n" .. text, UDim2.new(0, 64, 0, 62), UDim2.new(), col, "tile")
+	ordemLado = ordemLado + 1
+	b.LayoutOrder = ordemLado
+	return b
+end
+local bookBtn = sideButton("📖", "Álbum", rgb(150, 60, 220))
+local rebirthBtn = sideButton("🔁", "Renascer", rgb(230, 70, 150))
+local speedBtn = sideButton("⚡", "Melhorias", rgb(240, 160, 30))
+local homeBtn = sideButton("🏠", "Base", rgb(40, 150, 220))
+
+-- ---------------------------------------------------------------- toasts (top centre)
+local toastBox = frame(gui, UDim2.new(0, 440, 0, 130), UDim2.new(0.5, -220, 0, 48), rgb(0, 0, 0), 1)
+local tl = Instance.new("UIListLayout")
+tl.Padding = UDim.new(0, 4)
+tl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+tl.SortOrder = Enum.SortOrder.LayoutOrder
+tl.Parent = toastBox
+local toastN = 0
+local function toast(msg, col)
+	toastN = toastN + 1
+	local kids = {}
+	for _, c in ipairs(toastBox:GetChildren()) do if c:IsA("Frame") then table.insert(kids, c) end end
+	if #kids >= 3 then
+		table.sort(kids, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
+		kids[1]:Destroy()
+	end
+	local f = frame(toastBox, UDim2.new(1, 0, 0, 38), UDim2.new(), rgb(20, 12, 36), 0.15)
+	f.LayoutOrder = toastN
+	corner(f, 10)
+	stroke(f, col or PINK, 2)
+	local t = label(f, msg, UDim2.new(1, -16, 1, -8), UDim2.new(0, 8, 0, 4), col or rgb(255, 255, 255), Enum.Font.GothamBold)
+	t.TextStrokeTransparency = 0.3
+	task.delay(4, function()
+		if f.Parent then
+			TweenService:Create(f, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+			TweenService:Create(t, TweenInfo.new(0.4), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			task.wait(0.45)
+			f:Destroy()
+		end
+	end)
+end
+Aviso.OnClientEvent:Connect(function(msg, col, som)
+	toast(tostring(msg), typeof(col) == "Color3" and col or nil)
+	if type(som) == "string" then tocar(som) end
+end)
+
+-- ---------------------------------------------------------------- banners: carrying (bottom), light show (top)
+local carryBanner = frame(gui, UDim2.new(0, 380, 0, 46), UDim2.new(0.5, -190, 1, -150), rgb(80, 10, 50), 0.05)
+corner(carryBanner, 14)
+stroke(carryBanner, GOLD, 3)
+local carryText = label(carryBanner, "", UDim2.new(1, -16, 1, -8), UDim2.new(0, 8, 0, 4), GOLD)
+carryBanner.Visible = false
+local showBanner = frame(gui, UDim2.new(0, 330, 0, 38), UDim2.new(0.5, -165, 0, 6), rgb(60, 10, 80), 0.05)
+corner(showBanner, 12)
+local showStroke = stroke(showBanner, PINK, 3)
+local showText = label(showBanner, "", UDim2.new(1, -16, 1, -8), UDim2.new(0, 8, 0, 4), rgb(255, 255, 255))
+showBanner.Visible = false
+
+-- ---------------------------------------------------------------- modal windows
+local function modal(title, w, h)
+	local m = frame(gui, UDim2.new(0, w, 0, h), UDim2.new(0.5, -w / 2, 0.5, -h / 2), rgb(255, 255, 255), 0)
+	m.Visible = false
+	m.ZIndex = 5
+	corner(m, 18)
+	stroke(m, PRETO, 4)
+	gradient(m, rgb(40, 150, 75), rgb(14, 60, 30))
+	local fita = frame(m, UDim2.new(0, w * 0.62, 0, 46), UDim2.new(0, 8, 0, 4), rgb(255, 200, 40), 0)
+	corner(fita, 12)
+	stroke(fita, PRETO, 3)
+	local t = label(m, title, UDim2.new(0, w * 0.58, 0, 38), UDim2.new(0, 18, 0, 8), rgb(255, 255, 255), Enum.Font.FredokaOne)
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	local tst = Instance.new("UIStroke")
+	tst.Color = PRETO
+	tst.Thickness = 2.5
+	tst.Parent = t
+	local x = button(m, "X", UDim2.new(0, 44, 0, 40), UDim2.new(1, -52, 0, 8), rgb(220, 50, 60))
+	x.MouseButton1Click:Connect(function() m.Visible = false end)
+	return m, t
+end
+
+-- the collection book: one card per idol with a 3D picture
+local book, bookTitle = modal("📖 Álbum de Craques", 640, 330)
+local scroll = Instance.new("ScrollingFrame")
+scroll.Size = UDim2.new(1, -20, 1, -60)
+scroll.Position = UDim2.new(0, 10, 0, 52)
+scroll.BackgroundTransparency = 1
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 8
+scroll.ScrollBarImageColor3 = PINK
+scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+scroll.CanvasSize = UDim2.new()
+scroll.Parent = book
+local grid = Instance.new("UIGridLayout")
+grid.CellSize = UDim2.new(0, 112, 0, 150)
+grid.CellPadding = UDim2.new(0, 8, 0, 8)
+grid.SortOrder = Enum.SortOrder.LayoutOrder
+grid.Parent = scroll
+local cards = {}
+local function buildBook()
+	if next(cards) then return end
+	for i, d in ipairs(Craques.LISTA) do
+		local r = Craques.RARIDADE[d.rar]
+		local c = frame(scroll, UDim2.new(), UDim2.new(), rgb(30, 22, 50), 0)
+		c.LayoutOrder = i
+		corner(c, 12)
+		local st = stroke(c, r.texto, 2)
+		local vp = Instance.new("ViewportFrame")
+		vp.Size = UDim2.new(1, -8, 0, 92)
+		vp.Position = UDim2.new(0, 4, 0, 4)
+		vp.BackgroundColor3 = r.cor:Lerp(rgb(30, 90, 45), 0.6)
+		vp.BorderSizePixel = 0
+		vp.Ambient = rgb(170, 160, 190)
+		vp.LightColor = rgb(255, 255, 255)
+		vp.LightDirection = V(-0.6, -1, 0.8)
+		vp.Parent = c
+		corner(vp, 10)
+		local model = Craques.construir(d.id, "", { semEfeitos = true })
+		if model then model.Parent = vp end
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 40
+		cam.CFrame = CFrame.lookAt(V(3.5, 5.8, -14), V(0.4, 3.9, 0))
+		cam.Parent = vp
+		vp.CurrentCamera = cam
+		local name = label(c, d.nome, UDim2.new(1, -8, 0, 20), UDim2.new(0, 4, 0, 98), rgb(255, 255, 255), Enum.Font.GothamBold)
+		local info = label(c, d.rar .. " • " .. Craques.formatar(d.renda) .. "/s", UDim2.new(1, -8, 0, 16), UDim2.new(0, 4, 0, 120), r.texto, Enum.Font.GothamBold)
+		cards[d.id] = { vp = vp, name = name, info = info, stroke = st, d = d }
+	end
+end
+local function refreshBook()
+	buildBook()
+	local have = {}
+	for id in string.gmatch(plr:GetAttribute("Colecao") or "", "[^,]+") do have[id] = true end
+	local n = 0
+	for id, c in pairs(cards) do
+		if have[id] then
+			n = n + 1
+			c.vp.ImageColor3 = rgb(255, 255, 255)
+			c.name.Text = c.d.nome
+		else
+			c.vp.ImageColor3 = rgb(0, 0, 0)
+			c.name.Text = "???"
+		end
+	end
+	bookTitle.Text = "📖 Álbum de Craques  " .. n .. "/" .. #Craques.LISTA
+end
+
+-- rebirth window
+local reb, _ = modal("🔁 Renascer", 420, 250)
+local rebInfo = label(reb, "", UDim2.new(1, -32, 0, 70), UDim2.new(0, 16, 0, 50), rgb(255, 255, 255), Enum.Font.GothamBold)
+local barBack = frame(reb, UDim2.new(1, -32, 0, 22), UDim2.new(0, 16, 0, 128), rgb(10, 6, 20), 0)
+corner(barBack, 11)
+local bar = frame(barBack, UDim2.new(0, 0, 1, 0), UDim2.new(), rgb(120, 255, 160), 0)
+corner(bar, 11)
+local barText = label(barBack, "", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255), Enum.Font.GothamBold)
+local rebGo = button(reb, "🔁 RENASCER", UDim2.new(0, 220, 0, 52), UDim2.new(0.5, -110, 1, -66), rgb(230, 70, 150))
+local function refreshRebirth()
+	local r = plr:GetAttribute("Renascer") or 0
+	local cost = Craques.custoRenascer(r)
+	local money = plr:GetAttribute("Dinheiro") or 0
+	rebInfo.Text = "Renda atual: <font color=\"#ffd84f\">" .. string.format("%.1f", 1 + 0.5 * r) .. "x</font>  →  depois: <font color=\"#78ffa0\">" .. string.format("%.1f", 1 + 0.5 * (r + 1)) .. "x</font>\nVocê perde o dinheiro e os craques da base, mas o álbum fica!"
+	bar.Size = UDim2.new(math.clamp(money / cost, 0, 1), 0, 1, 0)
+	barText.Text = Craques.formatar(money) .. " / " .. Craques.formatar(cost)
+	rebGo.BackgroundColor3 = money >= cost and rgb(230, 70, 150) or rgb(90, 80, 100)
+end
+rebGo.MouseButton1Click:Connect(function()
+	local ok, why = Renascer:InvokeServer()
+	if ok then reb.Visible = false
+	elseif why == "dinheiro" then toast("💰 Ainda falta dinheiro para renascer", rgb(255, 120, 120)) end
+	refreshRebirth()
+end)
+
+-- the upgrades window: walking speed, kick strength, luck
+local refreshShop, refreshShopLater -- (defined below)
+local shop, _ = modal("⚡ Melhorias", 470, 300)
+local MELHORIAS = {
+	{ tipo = "vel", nome = "⚡ Velocidade", attr = "Velocidade", max = Craques.VEL_MAX, custo = Craques.custoVelocidade, cor = rgb(240, 160, 30),
+		efeito = function(l) return "anda " .. Craques.velocidade(l) .. " • carregando " .. Craques.velocidadeCarregando(l) end },
+	{ tipo = "forca", nome = "🦵 Força do Chute", attr = "Forca", max = Craques.FORCA_MAX, custo = Craques.custoForca, cor = rgb(230, 70, 60),
+		efeito = function(l) return math.floor(Craques.distanciaBase(l, plr:GetAttribute("Renascer") or 0)) .. " m (" .. Craques.zonaEm(Craques.distanciaBase(l, plr:GetAttribute("Renascer") or 0)).nome .. ")" end },
+	{ tipo = "sorte", nome = "🍀 Sorte", attr = "Sorte", max = Craques.SORTE_MAX, custo = Craques.custoSorte, cor = rgb(40, 170, 80),
+		efeito = function(l) return string.format("%.2fx", Craques.sorteJogador(l)) end },
+}
+local linhas = {}
+for i, mlh in ipairs(MELHORIAS) do
+	local y = 58 + (i - 1) * 78
+	local info = label(shop, "", UDim2.new(0, 270, 0, 62), UDim2.new(0, 16, 0, y), rgb(255, 255, 255), Enum.Font.FredokaOne)
+	info.TextXAlignment = Enum.TextXAlignment.Left
+	local st = Instance.new("UIStroke")
+	st.Color = PRETO
+	st.Thickness = 1.5
+	st.Parent = info
+	local go = button(shop, "", UDim2.new(0, 160, 0, 56), UDim2.new(1, -176, 0, y + 3), mlh.cor)
+	go.Name = "Comprar_" .. mlh.tipo
+	linhas[i] = { info = info, go = go, m = mlh }
+	go.MouseButton1Click:Connect(function()
+		local ok, why = Melhorar:InvokeServer(mlh.tipo)
+		if not ok and why == "dinheiro" then toast("💰 Ainda falta dinheiro para " .. mlh.nome, rgb(255, 120, 120)) end
+		refreshShopLater()
+	end)
+end
+function refreshShop()
+	local money = plr:GetAttribute("Dinheiro") or 0
+	for _, ln in ipairs(linhas) do
+		local mlh = ln.m
+		local lvl = plr:GetAttribute(mlh.attr) or 0
+		if lvl >= mlh.max then
+			ln.info.Text = mlh.nome .. "  •  MÁXIMO\n" .. mlh.efeito(lvl)
+			ln.go.Text = "✅ MÁXIMO"
+			ln.go.BackgroundColor3 = rgb(90, 90, 100)
+		else
+			local cost = mlh.custo(lvl)
+			ln.info.Text = mlh.nome .. "  •  nível " .. lvl .. "\n" .. mlh.efeito(lvl) .. "  »  " .. mlh.efeito(lvl + 1)
+			ln.go.Text = Craques.formatar(cost)
+			ln.go.BackgroundColor3 = money >= cost and mlh.cor or rgb(90, 90, 100)
+		end
+	end
+end
+function refreshShopLater() if shop.Visible then refreshShop() end end
+speedBtn.MouseButton1Click:Connect(function()
+	book.Visible = false
+	reb.Visible = false
+	shop.Visible = not shop.Visible
+	if shop.Visible then refreshShop() end
+end)
+for _, a in ipairs({ "Forca", "Sorte" }) do plr:GetAttributeChangedSignal(a):Connect(function() refreshShopLater() end) end
+plr:GetAttributeChangedSignal("Velocidade"):Connect(function() if shop.Visible then refreshShop() end end)
+
+bookBtn.MouseButton1Click:Connect(function()
+	shop.Visible = false
+	reb.Visible = false
+	book.Visible = not book.Visible
+	if book.Visible then refreshBook() end
+end)
+rebirthBtn.MouseButton1Click:Connect(function()
+	book.Visible = false
+	shop.Visible = false
+	reb.Visible = not reb.Visible
+	if reb.Visible then refreshRebirth() end
+end)
+homeBtn.MouseButton1Click:Connect(function()
+	if plr:GetAttribute("Carregando") then toast("🏃 Corra! Não dá para teleportar carregando um craque", rgb(255, 200, 120)) return end
+	IrBase:FireServer()
+end)
+
+-- money / income text
+local shownMoney = 0
+local function refreshMoney()
+	incomeText.Text = "+" .. Craques.formatar(plr:GetAttribute("Renda") or 0) .. "/s   🔁 " .. string.format("%.1f", 1 + 0.5 * (plr:GetAttribute("Renascer") or 0)) .. "x"
+	if reb.Visible then refreshRebirth() end
+	if book.Visible then refreshBook() end
+end
+plr:GetAttributeChangedSignal("Renda"):Connect(refreshMoney)
+plr:GetAttributeChangedSignal("Renascer"):Connect(refreshMoney)
+plr:GetAttributeChangedSignal("Colecao"):Connect(refreshMoney)
+plr:GetAttributeChangedSignal("Dinheiro"):Connect(function()
+	if reb.Visible then refreshRebirth() end
+	if shop.Visible then refreshShop() end
+end)
+refreshMoney()
+
+-- ---------------------------------------------------------------- my base: marker + beam when carrying
+local function myBase()
+	local i = plr:GetAttribute("Base")
+	local mapa = workspace:FindFirstChild("Mapa")
+	return i and mapa and mapa:FindFirstChild("Base" .. i)
+end
+local marker = Instance.new("BillboardGui")
+marker.Name = "MinhaBase"
+marker.Size = UDim2.new(0, 150, 0, 46)
+marker.StudsOffset = V(0, 16, 0)
+marker.AlwaysOnTop = true
+marker.LightInfluence = 0
+marker.Parent = gui
+local markerText = label(marker, "🏠 SUA BASE", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255))
+markerText.TextStrokeTransparency = 0
+local beamAtt1 = nil
+local beam = nil
+local function setupMarker()
+	local b = myBase()
+	local laser = b and b:FindFirstChild("Laser")
+	marker.Adornee = laser
+	marker.Enabled = laser ~= nil
+	if laser and not beamAtt1 then
+		beamAtt1 = Instance.new("Attachment")
+		beamAtt1.Name = "DestinoBase"
+		beamAtt1.Parent = workspace.Terrain
+	end
+	if laser and beamAtt1 then beamAtt1.WorldPosition = (laser.CFrame * CFrame.new(-6, -3, 0)).Position end
+end
+plr:GetAttributeChangedSignal("Base"):Connect(setupMarker)
+task.spawn(function()
+	for _ = 1, 40 do
+		if myBase() then break end
+		task.wait(0.5)
+	end
+	setupMarker()
+end)
+
+local carryStart = 0
+local function refreshCarry()
+	local id = plr:GetAttribute("Carregando")
+	carryBanner.Visible = id ~= nil
+	if id then
+		carryStart = os.clock()
+		local char = plr.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp and beamAtt1 then
+			local a0 = hrp:FindFirstChild("BeamOrigem") or Instance.new("Attachment")
+			a0.Name = "BeamOrigem"
+			a0.Parent = hrp
+			if beam then beam:Destroy() end
+			beam = Instance.new("Beam")
+			beam.Attachment0 = a0
+			beam.Attachment1 = beamAtt1
+			beam.FaceCamera = true
+			beam.Width0 = 1.4
+			beam.Width1 = 1.4
+			beam.LightEmission = 1
+			beam.Segments = 12
+			beam.Color = ColorSequence.new(GOLD, PINK)
+			beam.Transparency = NumberSequence.new(0.25)
+			beam.Parent = hrp
+		end
+	elseif beam then
+		beam:Destroy()
+		beam = nil
+	end
+end
+plr:GetAttributeChangedSignal("Carregando"):Connect(refreshCarry)
+
+-- ---------------------------------------------------------------- prompts of the bases (sell for the owner, steal for the others)
+local basePrompts = {}
+local function updatePrompt(p)
+	local m = p.Parent and p.Parent.Parent
+	local baseIdx = m and m:GetAttribute("Base")
+	local mine = baseIdx ~= nil and baseIdx == plr:GetAttribute("Base")
+	if p.Name == "Vender" then
+		p.Enabled = mine
+	elseif p.Name == "Roubar" then
+		p.Enabled = (not mine) and plr:GetAttribute("Carregando") == nil
+	end
+end
+local function trackPrompt(p)
+	if p:IsA("ProximityPrompt") and (p.Name == "Vender" or p.Name == "Roubar") then
+		basePrompts[p] = true
+		updatePrompt(p)
+		p.AncestryChanged:Connect(function() if not p:IsDescendantOf(workspace) then basePrompts[p] = nil end end)
+	end
+end
+local mapa = workspace:WaitForChild("Mapa")
+for _, d in ipairs(mapa:GetDescendants()) do trackPrompt(d) end
+mapa.DescendantAdded:Connect(trackPrompt)
+local function updateAllPrompts() for p in pairs(basePrompts) do updatePrompt(p) end end
+plr:GetAttributeChangedSignal("Base"):Connect(updateAllPrompts)
+plr:GetAttributeChangedSignal("Carregando"):Connect(updateAllPrompts)
+
+-- ---------------------------------------------------------------- the runway: walking idols + "Comprar"
+local passarela = workspace:WaitForChild("Passarela")
+local walkers = {}
+local function addWalker(m)
+	if not m:IsA("Model") then return end
+	local root = m.PrimaryPart or m:WaitForChild("Raiz", 5)
+	if not root or not m:GetAttribute("T0") then return end
+	local id = m:GetAttribute("Craque")
+	local d = id and Craques.POR_ID[id]
+	local p = Instance.new("ProximityPrompt")
+	p.Name = "Comprar"
+	p.ActionText = "Comprar " .. Craques.formatar(m:GetAttribute("Preco") or 0)
+	p.ObjectText = d and d.nome or "Craque"
+	p.HoldDuration = 0.4
+	p.MaxActivationDistance = 13
+	p.RequiresLineOfSight = false
+	p.KeyboardKeyCode = Enum.KeyCode.E
+	p.Parent = root
+	p.Triggered:Connect(function()
+		if (plr:GetAttribute("Dinheiro") or 0) < (m:GetAttribute("Preco") or 0) then
+			toast("💰 Falta dinheiro para " .. (d and d.nome or "esse craque"), rgb(255, 120, 120))
+			return
+		end
+		Comprar:FireServer(m.Name)
+	end)
+	walkers[m] = { prompt = p, phase = math.random() * 6 }
+end
+for _, m in ipairs(passarela:GetChildren()) do task.spawn(addWalker, m) end
+passarela.ChildAdded:Connect(addWalker)
+passarela.ChildRemoved:Connect(function(m)
+	local w = walkers[m]
+	if w then
+		walkers[m] = nil
+		if w.prompt then w.prompt:Destroy() end
+	end
+end)
+
+-- bought idols walking from the runway to their base
+local indoFolder = workspace:WaitForChild("Indo", 10)
+local function caminho(m)
+	local n = m:GetAttribute("NPontos")
+	if not n then return nil end
+	local pts = {}
+	for i = 1, n do
+		local p = m:GetAttribute("P" .. i)
+		if typeof(p) ~= "Vector3" then return nil end
+		pts[i] = p
+	end
+	return pts
+end
+
+-- idols on the pedestals: a little dance
+local dancers = {}
+local function addDancer(m)
+	if m:IsA("Model") and m.Name == "Craque" and m:GetAttribute("Craque") then dancers[m] = math.random() * 6 end
+end
+for _, d in ipairs(mapa:GetDescendants()) do addDancer(d) end
+mapa.DescendantAdded:Connect(addDancer)
+mapa.DescendantRemoving:Connect(function(d) dancers[d] = nil end)
+
+-- neon arches
+local arches = {}
+for _, d in ipairs(mapa:GetDescendants()) do if d:IsA("BasePart") and d.Name == "ArcoNeon" then table.insert(arches, d) end end
+
+-- moving stage lights and the crowd's lightsticks
+local holofotes, sticks = {}, {}
+for _, d in ipairs(mapa:GetDescendants()) do
+	if d:IsA("BasePart") and d.Name == "Holofote" then table.insert(holofotes, { head = d, beam = d:FindFirstChild("Feixe"), base = d:GetAttribute("Base"), fase = d:GetAttribute("Fase") or 0 }) end
+	if d:IsA("BasePart") and d.Name == "Lightstick" then table.insert(sticks, d) end
+end
+
+-- light show: local colour correction + fireworks above the stage
+local showCC = Instance.new("ColorCorrectionEffect")
+showCC.Name = "ShowLocal"
+showCC.Enabled = false
+showCC.Parent = Lighting
+local lastFirework = 0
+local function firework()
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = V(1, 1, 1)
+	p.Position = V(math.random(-60, 60), math.random(50, 80), math.random(150, 240))
+	p.Parent = workspace
+	local att = Instance.new("Attachment")
+	att.Parent = p
+	local pe = Instance.new("ParticleEmitter")
+	pe.Color = ColorSequence.new(Color3.fromHSV(math.random(), 0.7, 1))
+	pe.LightEmission = 1
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 0) })
+	pe.Speed = NumberRange.new(25, 40)
+	pe.SpreadAngle = Vector2.new(180, 180)
+	pe.Lifetime = NumberRange.new(1, 1.6)
+	pe.Drag = 2
+	pe.Acceleration = V(0, -12, 0)
+	pe.Rate = 0
+	pe.Parent = att
+	pe:Emit(80)
+	task.delay(2.5, function() p:Destroy() end)
+end
+
+-- the lightstick: a flash ring when you swing it
+local function swingFx()
+	local char = plr.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	local ring = Instance.new("Part")
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.Material = Enum.Material.Neon
+	ring.Color = rgb(230, 30, 40)
+	ring.Transparency = 0.3
+	ring.Size = V(0.2, 2, 2)
+	ring.CFrame = hrp.CFrame * CFrame.new(0, 0, -3) * CFrame.Angles(0, math.rad(90), 0)
+	ring.Parent = workspace
+	TweenService:Create(ring, TweenInfo.new(0.3), { Size = V(0.2, 12, 12), Transparency = 1 }):Play()
+	task.delay(0.35, function() ring:Destroy() end)
+end
+local function hookTool(t)
+	if t:IsA("Tool") and t.Name == "Cartao Vermelho" and not t:GetAttribute("FxLocal") then
+		t:SetAttribute("FxLocal", true)
+		t.Activated:Connect(swingFx)
+	end
+end
+local function hookChar(char)
+	for _, c in ipairs(char:GetChildren()) do hookTool(c) end
+	char.ChildAdded:Connect(hookTool)
+	task.defer(refreshCarry)
+end
+if plr.Character then hookChar(plr.Character) end
+plr.CharacterAdded:Connect(hookChar)
+
+-- ---------------------------------------------------------------- the kick (Campo do Chute)
+-- near the penalty spot the CHUTAR button shows; the first tap starts the power bar (it goes up and down),
+-- the second stops it: the server gives the grade, the distance, the zone and the craque found. The ball
+-- then flies down the lane with the camera behind it; the zones it crosses show their luck.
+local PENALTI = Craques.PENALTI
+local kickBtn = button(gui, "⚽ CHUTAR", UDim2.new(0, 200, 0, 66), UDim2.new(0.5, -100, 1, -150), rgb(255, 185, 30))
+kickBtn.Name = "Chutar"
+kickBtn.Visible = false
+-- the power bar: FRACO (red) at the bottom, BOM (yellow), ÓTIMO (green), PERFEITO (gold) at the top
+local barraF = frame(gui, UDim2.new(0, 50, 0, 240), UDim2.new(0.5, 240, 0.5, -112), rgb(20, 20, 26), 0) -- right of the toasts, under the event banner
+barraF.Name = "BarraForca"
+barraF.Visible = false
+corner(barraF, 14)
+stroke(barraF, PRETO, 4)
+for _, faixa in ipairs({ { 0, 0.45, rgb(230, 60, 50) }, { 0.45, 0.75, rgb(250, 200, 40) }, { 0.75, 0.92, rgb(60, 200, 80) }, { 0.92, 1, rgb(255, 230, 120) } }) do
+	local f = frame(barraF, UDim2.new(1, -10, faixa[2] - faixa[1], -2), UDim2.new(0, 5, 1 - faixa[2], 1), faixa[3], 0)
+	corner(f, 6)
+end
+local agulha = frame(barraF, UDim2.new(1, 22, 0, 8), UDim2.new(0, -11, 1, -4), rgb(255, 255, 255), 0)
+agulha.Name = "Agulha"
+corner(agulha, 4)
+stroke(agulha, PRETO, 2)
+-- big texts: the grade, the distance, the zone with its luck
+local function textoGrande(nome, tam, pos, cor)
+	local t = label(gui, "", tam, pos, cor, Enum.Font.FredokaOne)
+	t.Name = nome
+	t.TextStrokeTransparency = 1
+	local st = Instance.new("UIStroke")
+	st.Color = PRETO
+	st.Thickness = 4
+	st.Parent = t
+	local esc = Instance.new("UIScale")
+	esc.Parent = t
+	t.Visible = false
+	return t, esc
+end
+-- one column under the event banner (y 6..44): distance, zone, grade, and what was found at the bottom
+local distT = textoGrande("Distancia", UDim2.new(0, 300, 0, 54), UDim2.new(0.5, -150, 0, 50), rgb(255, 255, 255))
+local zonaT, zonaEsc = textoGrande("Zona", UDim2.new(0, 500, 0, 48), UDim2.new(0.5, -250, 0, 106), rgb(120, 255, 160))
+local notaT, notaEsc = textoGrande("Nota", UDim2.new(0, 440, 0, 74), UDim2.new(0.5, -220, 0, 158), rgb(255, 230, 90))
+local achouT, achouEsc = textoGrande("Achou", UDim2.new(0, 560, 0, 62), UDim2.new(0.5, -280, 1, -70), rgb(255, 255, 255))
+local function pop(t, esc, txt, cor)
+	t.Text = txt
+	if cor then t.TextColor3 = cor end
+	t.Visible = true
+	esc.Scale = 1.8
+	TweenService:Create(esc, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+end
+local CORES_NOTA = { ["PERFEITO!"] = rgb(255, 225, 80), ["ÓTIMO!"] = rgb(90, 230, 110), BOM = rgb(255, 255, 255), FRACO = rgb(255, 110, 100) }
+local chuteEstado = nil -- nil | { t0 = start } while the bar runs | "voando"
+local function confete(pos, cor, n)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = V(1, 1, 1)
+	p.Position = pos
+	p.Parent = workspace
+	local att = Instance.new("Attachment")
+	att.Parent = p
+	local pe = Instance.new("ParticleEmitter")
+	pe.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, cor), ColorSequenceKeypoint.new(0.5, rgb(255, 255, 255)), ColorSequenceKeypoint.new(1, GOLD) })
+	pe.LightEmission = 0.6
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0.2) })
+	pe.Speed = NumberRange.new(20, 40)
+	pe.SpreadAngle = Vector2.new(70, 70)
+	pe.Lifetime = NumberRange.new(1, 1.8)
+	pe.Acceleration = V(0, -30, 0)
+	pe.Rotation = NumberRange.new(0, 360)
+	pe.RotSpeed = NumberRange.new(-200, 200)
+	pe.Rate = 0
+	pe.Parent = att
+	pe:Emit(n or 60)
+	task.delay(3, function() p:Destroy() end)
+end
+local function terminarChute(cam, tipoAntes, bola, modelo)
+	for _, o in ipairs({ bola, modelo }) do if o then o:Destroy() end end
+	if cam then cam.CameraType = (tipoAntes == nil or tipoAntes == Enum.CameraType.Scriptable) and Enum.CameraType.Custom or tipoAntes end
+	for _, t in ipairs({ notaT, distT, zonaT, achouT }) do t.Visible = false end
+	chuteEstado = nil
+	kickBtn.Text = "⚽ CHUTAR"
+end
+local function voarBola(r)
+	pop(notaT, notaEsc, r.nota, CORES_NOTA[r.nota])
+	tocar("compra")
+	local cam = workspace.CurrentCamera
+	local tipoAntes = cam and cam.CameraType
+	local bola = Instance.new("Part")
+	bola.Name = "BolaChutada"
+	bola.Shape = Enum.PartType.Ball
+	bola.Size = V(2.2, 2.2, 2.2)
+	bola.Color = rgb(255, 255, 255)
+	bola.Material = Enum.Material.SmoothPlastic
+	bola.Anchored = true
+	bola.CanCollide = false
+	bola.CanQuery = false
+	bola.CanTouch = false
+	bola.Parent = workspace
+	local a0 = Instance.new("Attachment")
+	a0.Position = V(0, 0.8, 0)
+	a0.Parent = bola
+	local a1 = Instance.new("Attachment")
+	a1.Position = V(0, -0.8, 0)
+	a1.Parent = bola
+	local rastro = Instance.new("Trail")
+	rastro.Attachment0, rastro.Attachment1 = a0, a1
+	rastro.Color = ColorSequence.new(CORES_NOTA[r.nota] or GOLD, rgb(255, 255, 255))
+	rastro.LightEmission = 0.7
+	rastro.Lifetime = 0.5
+	rastro.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	rastro.Parent = bola
+	local origem = PENALTI + V(0, 1.1, 0)
+	local destino = PENALTI + V(0, 1.1, r.dist)
+	local dur = 1.3 + r.dist / 380
+	local altura = 18 + r.dist * 0.16
+	if cam then cam.CameraType = Enum.CameraType.Scriptable end
+	local t0 = now()
+	local zonaAtual = nil
+	local pousou, modelo = nil, nil
+	local con
+	con = RunService.RenderStepped:Connect(function()
+		if pousou then
+			-- a moment to look at the craque found, then back to the player
+			if now() - pousou >= 2.4 then
+				con:Disconnect()
+				terminarChute(cam, tipoAntes, bola, modelo)
+			end
+			return
+		end
+		local k = math.clamp((now() - t0) / dur, 0, 1)
+		local pos = origem:Lerp(destino, k) + V(0, math.sin(k * math.pi) * altura, 0)
+		bola.CFrame = CFrame.new(pos) * CFrame.Angles(k * 40, 0, 0)
+		if cam then cam.CFrame = CFrame.lookAt(pos + V(16, 9 + altura * 0.15, -28), pos) end
+		local d = r.dist * k
+		distT.Visible = true
+		distT.Text = math.floor(d) .. " m"
+		local z = Craques.zonaEm(d)
+		if z ~= zonaAtual then
+			zonaAtual = z
+			pop(zonaT, zonaEsc, Craques.maiusculas(z.nome) .. "  •  SORTE " .. z.sorte .. "x", z.cor:Lerp(rgb(255, 255, 255), 0.35))
+		end
+		if k >= 1 then
+			pousou = now()
+			-- the landing: confetti, the craque found pops up there, then back to the knight
+			local def = Craques.POR_ID[r.id]
+			local rar = def and Craques.RARIDADE[def.rar]
+			confete(destino, rar and rar.cor or GOLD, rar and (rar.ordem >= 4 and 140 or 60) or 60)
+			modelo = def and Craques.construir(r.id, r.mut)
+			if modelo then
+				modelo:PivotTo(CFrame.new(destino.X, PENALTI.Y - 1.2, destino.Z) * CFrame.Angles(0, math.rad(180), 0))
+				modelo.Parent = workspace
+				if cam then cam.CFrame = CFrame.lookAt(destino + V(7, 6, -14), destino + V(0, 3, 0)) end
+			end
+			local mut = Craques.MUTACAO[r.mut or ""]
+			local nomeMut = (mut and mut.nome ~= "") and (" " .. mut.nome) or ""
+			pop(achouT, achouEsc, "ACHOU: " .. (def and def.nome or "?") .. nomeMut .. "\n<font size=\"22\">" .. (def and def.rar or "") .. (r.destino == "base" and "  •  foi para a sua base!" or "  •  base cheia: vendido") .. "</font>", rar and rar.texto or GOLD)
+			tocar(rar and rar.ordem >= 4 and "renascer" or "moedas")
+		end
+	end)
+end
+kickBtn.MouseButton1Click:Connect(function()
+	if chuteEstado == "voando" then return end
+	if type(chuteEstado) == "table" then
+		-- second tap: stop the bar and kick
+		local t = now()
+		chuteEstado = "voando"
+		barraF.Visible = false
+		kickBtn.Visible = false
+		toastBox.Visible = false
+		local r = Chute:InvokeServer("soltar", t)
+		if type(r) ~= "table" then terminarChute(nil, nil) return end
+		voarBola(r)
+		return
+	end
+	local t0, erro, falta = Chute:InvokeServer("iniciar")
+	if type(t0) ~= "number" then
+		if erro == "espera" then toast("⏳ Espere " .. math.ceil(falta or 1) .. "s para chutar de novo", rgb(255, 220, 120))
+		elseif erro == "carregando" then toast("🏃 Leve o craque para a sua base antes de chutar!", rgb(255, 200, 120))
+		elseif erro == "longe" then toast("⚽ Vá até a marca do pênalti!", rgb(255, 220, 120)) end
+		return
+	end
+	chuteEstado = { t0 = t0 }
+	-- the windows would cover the power bar and the big texts
+	book.Visible = false
+	reb.Visible = false
+	shop.Visible = false
+	barraF.Visible = true
+	kickBtn.Text = "🛑 PARAR!"
+end)
+local function pertoDoPenalti()
+	local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then return false end
+	local p = hrp.Position
+	return (V(p.X, PENALTI.Y, p.Z) - PENALTI).Magnitude < 16
+end
+
+-- ---------------------------------------------------------------- the frame loop
+local PI = math.pi
+local lastSlow = 0
+RunService.RenderStepped:Connect(function(dt)
+	local t = now()
+	local cam = workspace.CurrentCamera
+	local camPos = cam and cam.CFrame.Position or V()
+	-- money counts up smoothly
+	local target = plr:GetAttribute("Dinheiro") or 0
+	shownMoney = shownMoney + (target - shownMoney) * math.min(1, dt * 8)
+	if math.abs(target - shownMoney) < 1 then shownMoney = target end
+	moneyText.Text = "💰 " .. Craques.formatar(shownMoney)
+	-- the kick: the button near the penalty spot, the needle of the power bar
+	-- (hidden while the ball flies, so it does not cover the texts; the toasts too, they come back after)
+	kickBtn.Visible = type(chuteEstado) == "table" or (chuteEstado == nil and pertoDoPenalti())
+	toastBox.Visible = chuteEstado ~= "voando"
+	if type(chuteEstado) == "table" then
+		local v = Craques.barra(t - chuteEstado.t0)
+		agulha.Position = UDim2.new(0, -11, 1 - v, -4)
+	end
+	-- runway walkers (position from the server clock, a little hop and sway)
+	for m, w in pairs(walkers) do
+		local t0, vel, z0 = m:GetAttribute("T0"), m:GetAttribute("Vel"), m:GetAttribute("Z0")
+		if m.Parent == passarela and t0 and vel and z0 and m.PrimaryPart then
+			local z = z0 + vel * (t - t0)
+			local ph = t * 7 + w.phase
+			local hop = math.abs(math.sin(ph)) * 0.35
+			m:PivotTo(CFrame.new(0, 1.2 + hop, z) * CFrame.Angles(0, PI, math.sin(ph) * 0.06))
+		end
+	end
+	-- idols walking home
+	if indoFolder then
+		for _, m in ipairs(indoFolder:GetChildren()) do
+			local pts = m:IsA("Model") and m.PrimaryPart and caminho(m)
+			local t0, vel = m:GetAttribute("T0"), m:GetAttribute("Vel")
+			if pts and t0 and vel then
+				local pos, dir = Craques.pontoNoCaminho(pts, vel * (t - t0))
+				local flat = Vector3.new(dir.X, 0, dir.Z)
+				local hop = math.abs(math.sin(t * 9)) * 0.4
+				local look = flat.Magnitude > 0.01 and CFrame.lookAt(pos, pos + flat) or CFrame.new(pos)
+				m:PivotTo(look + Vector3.new(0, hop, 0))
+			end
+		end
+	end
+	-- stage lights sweep over the runway and the crowd
+	for _, h in ipairs(holofotes) do
+		local b = h.base
+		if typeof(b) == "Vector3" then
+			local target = Vector3.new(b.X * 0.6 + math.sin(t * 0.7 + h.fase) * 22, 0, b.Z - 45 + math.cos(t * 0.55 + h.fase * 1.3) * 25)
+			local dir = (target - b).Unit
+			h.head.CFrame = CFrame.lookAt(b, target)
+			if h.beam then h.beam.CFrame = CFrame.lookAt(b + dir * 25, b + dir * 26) * CFrame.Angles(0, math.rad(90), 0) end
+		end
+	end
+	-- dancers near the camera
+	for m, ph in pairs(dancers) do
+		local pivo = m:GetAttribute("Pivo")
+		local root = m.PrimaryPart
+		if typeof(pivo) == "CFrame" and root and root.Anchored and m.Parent and m.Parent.Name:sub(1, 4) == "Base" then
+			if (pivo.Position - camPos).Magnitude < 140 then
+				local a = t * 3 + ph
+				m:PivotTo(pivo * CFrame.new(0, math.abs(math.sin(a)) * 0.3, 0) * CFrame.Angles(0, math.sin(a * 0.5) * 0.35, 0))
+			end
+		end
+	end
+	-- show / arches / rainbow, a few times per second is enough for colours
+	if t - lastSlow > 0.05 then
+		lastSlow = t
+		local showAte = workspace:GetAttribute("ShowAte") or 0
+		local show = t < showAte
+		showBanner.Visible = show
+		showCC.Enabled = show
+		if show then
+			local left = math.max(0, math.floor(showAte - t))
+			showText.Text = string.format("🏆 FINAL DO CAMPEONATO  %d:%02d", left // 60, left % 60)
+			local hue = (t * 0.3) % 1
+			showStroke.Color = Color3.fromHSV(hue, 0.8, 1)
+			showCC.TintColor = Color3.fromHSV(hue, 0.12, 1)
+			showCC.Saturation = 0.25
+			if t - lastFirework > 0.5 then
+				lastFirework = t
+				firework()
+			end
+		end
+		local speed = show and 0.6 or 0.12
+		for i, st in ipairs(sticks) do
+			st.Color = Color3.fromHSV((t * (show and 0.5 or 0.15) + i * 0.013) % 1, 0.75, 1)
+		end
+		for _, a in ipairs(arches) do a.Color = Color3.fromHSV((t * speed + a.Position.Z / 400) % 1, 0.7, 1) end
+		for m in pairs(dancers) do
+			if m:GetAttribute("ArcoIris") then
+				local col = Color3.fromHSV((t * 0.25) % 1, 0.75, 1)
+				for _, p in ipairs(m:GetChildren()) do if p:IsA("BasePart") and p:GetAttribute("Roupa") then p.Color = col end end
+			end
+		end
+		for m in pairs(walkers) do
+			if m:GetAttribute("ArcoIris") then
+				local col = Color3.fromHSV((t * 0.25) % 1, 0.75, 1)
+				for _, p in ipairs(m:GetChildren()) do if p:IsA("BasePart") and p:GetAttribute("Roupa") then p.Color = col end end
+			end
+		end
+		if carryBanner.Visible then
+			local left = math.max(0, 90 - math.floor(os.clock() - carryStart))
+			carryText.Text = "🏃 CORRA PARA A SUA BASE!  " .. left .. "s"
+		end
+	end
+end)
+
+-- ---------------------------------------------------------------- first-time tips
+task.delay(3, function()
+	local tips = {
+		{ "⚽ Bem-vindo ao CHUTE E ROUBA: CRAQUES BRAINROT!", GOLD },
+		{ "🦵 Vá até a marca do pênalti (norte) e CHUTE: pare a barra no amarelo = PERFEITO!", rgb(255, 230, 120) },
+		{ "🍀 Quanto mais longe a bola cair, mais sorte: Praia, Floresta, Neve, Deserto, Vulcão!", rgb(120, 255, 160) },
+		{ "🛍️ Compre craques que saem do túnel — eles rendem dinheiro na sua base", CYAN },
+		{ "😈 Roube craques das outras bases e corra para a sua! 🟥 Use o cartão vermelho nos ladrões", rgb(255, 140, 140) },
+	}
+	for _, tip in ipairs(tips) do
+		toast(tip[1], tip[2])
+		task.wait(4.2)
+	end
+end)

@@ -1,0 +1,243 @@
+dofile("rbxmock.lua")
+local fails = 0
+local function check(c, msg) if c then print("ok   " .. msg) else fails = fails + 1 print("FAIL " .. msg) end end
+Random = { new = function() return { NextNumber = function() return math.random() end, NextInteger = function(_, a, b) return math.random(a, b) end } end }
+local CLOCK = 1000
+os.clock = function() return CLOCK end
+MOCK_TIME = 5000
+local Players = game:GetService("Players")
+local plist = {}
+function Players.GetPlayers() return plist end
+function Players.GetPlayerFromCharacter(_, ch) for _, p in ipairs(plist) do if p.Character == ch then return p end end end
+local function mkPlayer(name, uid)
+	local p = Instance.new("Player")
+	p.Name = name p.DisplayName = name p.UserId = uid
+	local bp = Instance.new("Backpack") bp.Parent = p
+	local ch = Instance.new("Model") ch.Name = name ch.Parent = workspace
+	local hrp = Instance.new("Part") hrp.Name = "HumanoidRootPart" hrp.Parent = ch
+	local hum = Instance.new("Humanoid") hum.Health = 100 hum.WalkSpeed = 16 hum.Parent = ch
+	p.Character = ch
+	p.Parent = Players
+	table.insert(plist, p)
+	return p, hrp, hum
+end
+dofile("../src/Server.lua")
+local T = _G.RoubeTeste
+check(#T.bases == 8, "8 bases built")
+local a, ahrp, ahum = mkPlayer("Ana", 1)
+local b, bhrp, bhum = mkPlayer("Bia", 2)
+FIRE(Players.PlayerAdded, a)
+FIRE(Players.PlayerAdded, b)
+check(a:GetAttribute("Base") == 1 and b:GetAttribute("Base") == 2, "each player got a base")
+check(T.data[a].money == 100, "start money 100")
+-- runway spawn + walking
+local RS = game:GetService("RunService")
+FIRE(RS.Heartbeat)
+local key = next(T.walking)
+check(key ~= nil, "an idol is walking on the runway")
+local w = T.walking[key]
+-- make it affordable: force the cheapest idol
+w.id = "banana" w.mut = ""
+MOCK_TIME = MOCK_TIME + 10
+local pos = T.runwayPos(w, MOCK_TIME)
+ahrp.CFrame = CFrame.new(pos.X + 9, 3, pos.Z)
+local Comprar = game:GetService("ReplicatedStorage").Remotes.Comprar
+FIRE(Comprar.OnServerEvent, a, key)
+check(T.walking[key] == nil, "bought idol left the runway")
+check(next(T.indo) ~= nil and T.bases[1].reserved[1], "bought idol walks home, slot 1 reserved")
+check(T.freeSlot(T.bases[1]) == 2, "next free slot is 2 while walking")
+MOCK_TIME = MOCK_TIME + 3 FIRE(RS.Heartbeat)
+check(T.bases[1].idols[1] == nil, "not arrived after 3 s")
+MOCK_TIME = MOCK_TIME + 30 FIRE(RS.Heartbeat)
+check(next(T.indo) == nil, "arrived")
+check(T.bases[1].idols[1] and T.bases[1].idols[1].id == "banana", "bought idol is on slot 1 of base 1")
+check(T.data[a].money == 75, "money paid (100 - 25)")
+check(a:GetAttribute("Renda") == 1, "income attribute 1/s")
+local m = T.bases[1].idols[1].model
+check(m.Parent == T.bases[1].model, "idol model parented to the base")
+local piv = m:GetAttribute("Pivo")
+check(piv ~= nil, "Pivo attribute set")
+-- facing the entrance (frame -X): base 1 is west, so toward +X world
+local look = piv.LookVector
+check(look.X > 0.9, "idol on base 1 faces the runway (look " .. tostring(look) .. ")")
+-- far away buy refused
+local key2 = T.spawnIdol()
+T.walking[key2].id = "banana"
+ahrp.CFrame = CFrame.new(80, 3, 0)
+FIRE(Comprar.OnServerEvent, a, key2)
+check(T.walking[key2] ~= nil, "buy refused when far from the idol")
+-- income
+for i = 1, 5 do CLOCK = CLOCK + 1 MOCK_TIME = MOCK_TIME + 1 FIRE(RS.Heartbeat) end
+check(T.bases[1].cash >= 5, "base accumulated cash: " .. T.bases[1].cash)
+FIRE(T.bases[1].collect.Touched, ahrp)
+check(T.bases[1].cash == 0 and T.data[a].money >= 80, "collected cash -> money " .. T.data[a].money)
+-- steal: Bia steals from Ana
+local root = m.PrimaryPart
+local steal = root:FindFirstChild("Roubar")
+check(steal ~= nil, "Roubar prompt exists")
+bhrp.CFrame = root.CFrame * CFrame.new(0, 0, -3)
+FIRE(steal.Triggered, a) -- owner cannot steal
+check(T.carrying[a] == nil, "owner cannot steal own idol")
+FIRE(steal.Triggered, b)
+check(T.carrying[b] ~= nil, "Bia is carrying the idol")
+check(b:GetAttribute("Carregando") == "banana", "Carregando attribute")
+check(T.bases[1].idols[1] == nil and T.freeSlot(T.bases[1]) == 2, "slot 1 reserved while carried")
+-- lightstick hit by Ana returns it
+ahrp.CFrame = CFrame.lookAt(bhrp.Position + Vector3.new(0, 0, 4), bhrp.Position)
+T.hit(a)
+check(T.carrying[b] == nil, "hit makes the thief drop the idol")
+check(T.bases[1].idols[1] and T.bases[1].idols[1].id == "banana", "idol back on Ana's slot 1")
+-- steal again and deliver
+CLOCK = CLOCK + 2
+steal = T.bases[1].idols[1].model.PrimaryPart:FindFirstChild("Roubar")
+bhrp.CFrame = T.bases[1].idols[1].model.PrimaryPart.CFrame * CFrame.new(0, 0, -3)
+FIRE(steal.Triggered, b)
+check(T.carrying[b] ~= nil, "Bia steals again")
+bhrp.CFrame = T.bases[2].cf * CFrame.new(10, 3, 0)
+FIRE(RS.Heartbeat)
+check(T.carrying[b] == nil and T.bases[2].idols[1] and T.bases[2].idols[1].id == "banana", "delivered to Bia's base")
+check(T.data[b].steals == 1, "steal counted")
+check(T.bases[1].idols[1] == nil and T.freeSlot(T.bases[1]) == 1, "Ana's slot freed")
+-- sell
+local sell = T.bases[2].idols[1].model.PrimaryPart:FindFirstChild("Vender")
+local before = T.data[b].money
+FIRE(sell.Triggered, a)
+check(T.bases[2].idols[1] ~= nil, "others cannot sell")
+FIRE(sell.Triggered, b)
+check(T.bases[2].idols[1] == nil and T.data[b].money == before + 12, "sold for half price")
+-- lock
+FIRE(T.bases[1].lockPad.Touched, ahrp)
+check(T.bases[1].laser.CanCollide == true, "base locked")
+MOCK_TIME = MOCK_TIME + 61 CLOCK = CLOCK + 1
+FIRE(RS.Heartbeat)
+check(T.bases[1].laser.CanCollide == false, "lock expires")
+-- rebirth
+local Ren = game:GetService("ReplicatedStorage").Remotes.Renascer
+local ok, why = Ren.OnServerInvoke(a)
+check(ok == false and why == "dinheiro", "rebirth refused without money")
+T.data[a].money = 2e6
+ok = Ren.OnServerInvoke(a)
+check(ok == true and T.data[a].reb == 1 and T.data[a].money == 0, "rebirth works")
+-- speed shop
+local Mel = game:GetService("ReplicatedStorage").Remotes.Melhorar
+T.data[a].money = 299
+ok, why = Mel.OnServerInvoke(a)
+check(ok == false and why == "dinheiro", "speed refused without money")
+T.data[a].money = 1e9
+ok = Mel.OnServerInvoke(a)
+check(ok == true and T.data[a].vel == 1 and ahum.WalkSpeed == 18, "speed level 1 -> WalkSpeed 18")
+for i = 1, 10 do Mel.OnServerInvoke(a) end
+check(T.data[a].vel == 7 and ahum.WalkSpeed == 30, "speed capped at level 7 (30)")
+-- show
+MOCK_TIME = MOCK_TIME + 500
+FIRE(RS.Heartbeat)
+check((workspace:GetAttribute("ShowAte") or 0) > MOCK_TIME, "light show started")
+-- runway cleanup
+local n = 0 for _ in pairs(T.walking) do n = n + 1 end
+MOCK_TIME = MOCK_TIME + 100
+FIRE(RS.Heartbeat)
+local n2 = 0 for k2, w2 in pairs(T.walking) do n2 = n2 + 1 end
+check(n2 <= 1, "old runway idols removed (" .. n .. " -> " .. n2 .. ")")
+-- leave
+FIRE(Players.PlayerRemoving, b)
+check(T.bases[2].owner == nil, "base freed on leave")
+check(#WARNINGS == 0, "no warnings")
+-- ---------------------------------------------------------------- the kick (Campo do Chute)
+do
+	local Cq = require(game:GetService("ReplicatedStorage").Craques)
+	local Ch = T.Chute
+	local d = T.data[a]
+	ahrp.CFrame = CFrame.new(T.PENALTI + Vector3.new(0, 3, -6))
+	-- the bar goes up and down: 0 at the start, 1 at half the period
+	check(Cq.barra(0) == 0 and math.abs(Cq.barra(Cq.BARRA_PERIODO / 2) - 1) < 1e-6 and select(1, Cq.qualidade(0.95)) == "PERFEITO!", "power bar and grades")
+	-- far from the penalty spot: no kick
+	local volta = ahrp.CFrame
+	ahrp.CFrame = CFrame.new(0, 3, 0)
+	check(Ch.OnServerInvoke(a, "iniciar") == nil, "no kick far from the penalty spot")
+	ahrp.CFrame = volta
+	-- a perfect kick (stopped at the top of the bar)
+	for k = 1, Cq.MAX_SLOTS or 12 do if T.bases[1].idols[k] then T.bases[1].idols[k].model:Destroy() T.bases[1].idols[k] = nil end end
+	T.ultimoChute[a] = nil
+	local t0 = Ch.OnServerInvoke(a, "iniciar")
+	check(type(t0) == "number", "the bar starts (server time)")
+	MOCK_TIME = MOCK_TIME + Cq.BARRA_PERIODO / 2
+	local r = Ch.OnServerInvoke(a, "soltar", t0 + Cq.BARRA_PERIODO / 2)
+	check(r and r.nota == "PERFEITO!" and math.abs(r.dist - Cq.distanciaBase(d.forca, d.reb) * 1.25) < 0.01, "PERFEITO: 125% of the kick strength (" .. tostring(r and math.floor(r.dist)) .. " m)")
+	check(r and Cq.POR_ID[r.id] and r.destino == "base" and T.bases[1].idols[1] and T.bases[1].idols[1].id == r.id, "the craque found goes to the base: " .. tostring(r and r.id))
+	check(d.chutes == 1 and a:GetAttribute("Chutes") == 1, "kicks are counted")
+	-- the cooldown
+	check(Ch.OnServerInvoke(a, "iniciar") == nil, "a new kick waits " .. Cq.CHUTE_CD .. " s")
+	MOCK_TIME = MOCK_TIME + Cq.CHUTE_CD + 0.1
+	local t1 = Ch.OnServerInvoke(a, "iniciar")
+	MOCK_TIME = MOCK_TIME + 0.1
+	local r2 = Ch.OnServerInvoke(a, "soltar", t1 + 0.1)
+	check(r2 and r2.nota == "FRACO" and r2.zona == "varzea", "stopped low: FRACO, the ball stays in the Várzea")
+	-- a time from the future or before the start is not believed
+	MOCK_TIME = MOCK_TIME + Cq.CHUTE_CD + 0.1
+	local t2 = Ch.OnServerInvoke(a, "iniciar")
+	MOCK_TIME = MOCK_TIME + 0.2
+	local r3 = Ch.OnServerInvoke(a, "soltar", t2 + 999)
+	check(r3 and math.abs(r3.v - Cq.barra(0.2)) < 1e-6, "a forged stop time is replaced by the server's")
+	-- upgrades: kick strength and luck
+	d.money = 1e12
+	local f0 = d.forca
+	local Mel = game:GetService("ReplicatedStorage").Remotes.Melhorar
+	check(Mel.OnServerInvoke(a, "forca") == true and d.forca == f0 + 1 and a:GetAttribute("Forca") == f0 + 1, "kick strength upgrade")
+	check(Mel.OnServerInvoke(a, "sorte") == true and d.sorte == 1, "luck upgrade")
+	-- far zones need strength; the farthest needs ~36 levels
+	check(Cq.zonaEm(Cq.distanciaBase(0, 0)).id == "varzea" and Cq.zonaEm(Cq.distanciaBase(36, 0)).id == "vulcao", "Várzea at level 0, Vulcão around level 36")
+	-- luck makes rare craques more likely (statistics over many draws)
+	local function raros(sorte)
+		local n, seed = 0, 1
+		local function rng() seed = (seed * 16807) % 2147483647 return seed / 2147483647 end
+		for _ = 1, 4000 do
+			local id = Cq.sortearChute(rng, sorte)
+			if Cq.RARIDADE[Cq.POR_ID[id].rar].ordem >= 4 then n = n + 1 end
+		end
+		return n
+	end
+	local r1, r10 = raros(1), raros(10)
+	check(r10 > r1 * 2.5, "zone luck 10x gives many more Lendário+ (" .. r1 .. " -> " .. r10 .. " in 4000)")
+	-- a full base: the craque found is sold
+	for k = 1, 12 do if not T.bases[1].idols[k] then T.placeInSlot(T.bases[1], k, "banana", "") end end
+	MOCK_TIME = MOCK_TIME + Cq.CHUTE_CD + 0.1
+	local m0 = d.money
+	local t3 = Ch.OnServerInvoke(a, "iniciar")
+	local r4 = Ch.OnServerInvoke(a, "soltar", t3)
+	check(r4 and r4.destino == "vendido" and d.money > m0, "a full base: the craque found is sold")
+	d.money = 0
+end
+-- all craques build
+local Craques = require(game:GetService("ReplicatedStorage").Craques)
+for _, d in ipairs(Craques.LISTA) do for _, mu in ipairs(Craques.MUTACOES) do assert(Craques.construir(d.id, mu.id), d.id) end end
+check(true, "all " .. #Craques.LISTA .. " craques x 4 mutations build")
+-- signs: the text must be on the face the players look at (Front = -Z, Back = +Z in Roblox)
+local function faceZ(face) return (face == Enum.NormalId.Front and -1) or (face == Enum.NormalId.Back and 1) or 0 end
+local function sinais(texto)
+	local zs = {}
+	for _, g in ipairs(workspace:GetDescendants()) do
+		if g.ClassName == "SurfaceGui" then
+			for _, t in ipairs(g:GetDescendants()) do if t.ClassName == "TextLabel" and tostring(t.Text):find(texto, 1, true) then table.insert(zs, faceZ(g.Face)) end end
+		end
+	end
+	return zs
+end
+local tunel = sinais("TÚNEL DOS CRAQUES")
+check(#tunel > 0 and tunel[1] == 1, "the tunnel sign faces the pitch (+Z), where the players are")
+local campo = sinais("CAMPO DO CHUTE")
+local temFrente = false
+for _, z in ipairs(campo) do if z == -1 then temFrente = true end end
+check(temFrente, "the kick field sign faces the players coming from the stadium (-Z)")
+local marcas, marcaFrente = sinais("100 m"), false
+for _, z in ipairs(marcas) do if z == -1 then marcaFrente = true end end
+check(marcaFrente, "the distance marks face the kicker and the ball camera (-Z)")
+-- accented letters: Luau's string.upper leaves them small ("VáRZEA"); the signs must read VÁRZEA
+local acentoOk, acentoMal = false, false
+for _, g in ipairs(workspace:GetDescendants()) do
+	if g.ClassName == "TextLabel" then
+		if tostring(g.Text):find("VÁRZEA", 1, true) then acentoOk = true end
+		if tostring(g.Text):find("VáRZEA", 1, true) then acentoMal = true end
+	end
+end
+check(acentoOk and not acentoMal, "the zone gates spell VÁRZEA with a capital Á")
+print(fails == 0 and "ALL OK" or (fails .. " FAILURES"))

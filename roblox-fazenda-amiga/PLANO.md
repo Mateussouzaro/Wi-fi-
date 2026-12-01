@@ -1,7 +1,17 @@
-# Fazenda Amiga (novo jogo)
+# Fazenda Amiga → "Chute e Rouba: Craques Brainrot"
 
 - Experiência: "Fazenda Amiga: Vila & Clãs" — universe 10776836403, root place 97293088316275 (dono: o mesmo usuário).
 - Publicar: `python3 build.py` e POST `https://apis.roblox.com/universes/v1/10776836403/places/97293088316275/versions?versionType=Saved|Published`
   (a chave da API tem universe-places:write só para esta experiência; o MT_CITY/Magic Era não é mais alterado).
 - v5 (1 dez 2026): mapa antigo removido a pedido do dono; ficou um campo de grama, a plataforma de chegada e uma placa
   "Um jogo novo está chegando". O jogo novo ainda será definido pelo dono.
+- v6 (1 dez 2026): **Chute e Rouba: Craques Brainrot** — rouba-brainrot misturado com futebol.
+  - 23 craques originais (nomes inventados, nenhum jogador real), 7 raridades, mutações Ouro/Diamante/Arco-íris.
+  - Estádio: túnel dos craques, passarela, 8 bases com troféu, arquibancadas com torcida, refletores.
+  - Campo do Chute: barra de força (PERFEITO/ÓTIMO/BOM/FRACO), pista de 1250 m com 6 zonas
+    (Várzea 1x, Praia 1.5x, Floresta 2.5x, Neve 4x, Deserto 6x, Vulcão 10x de sorte); o craque achado vai para a base.
+  - Melhorias: velocidade, força do chute, sorte. Cartão Vermelho (atordoa ladrões). Renascer. Final do Campeonato.
+  - Interface no estilo desenho (botões inclinados com brilho), testada em tela de celular deitado (800 × 360).
+- Testes: `cd tests && node run_t.js test_server.lua` / `test_client.lua` (precisam de fengari em /tmp/luacheck).
+  Provas visuais: `dump_mapa.lua` + `shoot.js` (mapa 3D), `shots.lua` + `gui_render.js` (telas) → `production/qa/evidence/`.
+- Falta o dono trocar no painel do Roblox o nome e a descrição da experiência (a chave não tem essa permissão).

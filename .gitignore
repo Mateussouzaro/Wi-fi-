@@ -9,6 +9,8 @@ roblox-idols-neon/tests/idols_parts.json
 roblox-guerreiras/tests/three.module.js
 roblox-guerreiras/tests/idols_parts.json
 roblox-guerreiras/tests/gui*.json
+roblox-fazenda-amiga/tests/three.module.js
+roblox-fazenda-amiga/tests/idols_parts.json
 
 # Claude Code Game Studios (Donchitos, MIT) — local and per-session files
 .claude/settings.local.json
