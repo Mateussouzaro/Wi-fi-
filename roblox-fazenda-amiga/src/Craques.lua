@@ -302,6 +302,145 @@ function M.decodificarMissoes(s)
 	return m
 end
 
+-- ---------------------------------------------------------------- craques sculpted in 3D
+-- tools/gen_craque.py sculpts a craque in pieces (Corpo, BracoE, BracoD, PernaE, PernaD, Bola) and
+-- tools/enviar_craque3d.py uploads them (Modelos3D). The server loads each Model once and keeps a template
+-- in ReplicatedStorage "Craques3D": each piece with its place in the craque (attribute Local, feet on y = 0,
+-- face to -Z) and its size (Tamanho). construir uses the template when it is there and builds the craque
+-- out of parts as before when it is not (not loaded yet, or the model failed a check): the part-built
+-- craque stays as the fallback.
+local okModelos, MODELOS3D = pcall(function()
+	local mod = game:GetService("ReplicatedStorage"):FindFirstChild("Modelos3D")
+	return mod and require(mod) or {}
+end)
+if not okModelos or type(MODELOS3D) ~= "table" then MODELOS3D = {} end
+M.MODELOS3D = MODELOS3D
+
+local function centroCaixa(c) return Vector3.new((c.min[1] + c.max[1]) / 2, (c.min[2] + c.max[2]) / 2, (c.min[3] + c.max[3]) / 2) end
+local function tamanhoCaixa(c) return Vector3.new(c.max[1] - c.min[1], c.max[2] - c.min[2], c.max[3] - c.min[3]) end
+
+-- When the importer renamed the pieces: the body is the biggest; each other piece goes to the kind whose
+-- expected size is nearest (sizes sorted, so turning does not matter); the ball tells which way the model
+-- faces, and then the two arms (and the two legs) are told apart by their side.
+local function pecasPorForma(asset, dados)
+	local partes = {}
+	for _, d in ipairs(asset:GetDescendants()) do
+		if d:IsA("BasePart") then table.insert(partes, d) end
+	end
+	local nomes = {}
+	for nome in pairs(dados.caixas) do table.insert(nomes, nome) end
+	if #partes ~= #nomes or not dados.caixas.Corpo or not dados.caixas.Bola then return nil end
+	table.sort(partes, function(a, b) return a.Size.X * a.Size.Y * a.Size.Z > b.Size.X * b.Size.Y * b.Size.Z end)
+	local corpo = partes[1]
+	if corpo.Size.Y <= 0 then return nil end
+	local k = tamanhoCaixa(dados.caixas.Corpo).Y / corpo.Size.Y
+	local function assinatura(v)
+		local t = { v.X, v.Y, v.Z }
+		table.sort(t)
+		return t
+	end
+	local grupos = {}
+	for i = 2, #partes do
+		local sa = assinatura(partes[i].Size * k)
+		local melhor, md = nil, math.huge
+		for _, nome in ipairs(nomes) do
+			if nome ~= "Corpo" then
+				local sb = assinatura(tamanhoCaixa(dados.caixas[nome]))
+				local dd = (sa[1] - sb[1]) ^ 2 + (sa[2] - sb[2]) ^ 2 + (sa[3] - sb[3]) ^ 2
+				if dd < md then melhor, md = nome, dd end
+			end
+		end
+		local tipo = (string.gsub(melhor, "[ED]$", ""))
+		grupos[tipo] = grupos[tipo] or {}
+		table.insert(grupos[tipo], partes[i])
+	end
+	if not grupos.Bola or #grupos.Bola ~= 1 then return nil end
+	local achadas = { Corpo = corpo, Bola = grupos.Bola[1] }
+	local d = achadas.Bola.Position - corpo.Position
+	local e = centroCaixa(dados.caixas.Bola) - centroCaixa(dados.caixas.Corpo)
+	local R = CFrame.Angles(0, (d.X * e.X > 0 and d.Z * e.Z > 0) and 0 or math.pi, 0)
+	for tipo, lista in pairs(grupos) do
+		if tipo ~= "Bola" then
+			local eN, dN = tipo .. "E", tipo .. "D"
+			if #lista == 2 and dados.caixas[eN] and dados.caixas[dN] then
+				local function x(p) return R:VectorToWorldSpace(p.Position - corpo.Position).X end
+				table.sort(lista, function(a, b) return x(a) < x(b) end)
+				local eMenor = centroCaixa(dados.caixas[eN]).X < centroCaixa(dados.caixas[dN]).X
+				achadas[eN] = eMenor and lista[1] or lista[2]
+				achadas[dN] = eMenor and lista[2] or lista[1]
+			elseif #lista == 1 and dados.caixas[tipo] then
+				achadas[tipo] = lista[1]
+			else
+				return nil
+			end
+		end
+	end
+	for _, nome in ipairs(nomes) do
+		if not achadas[nome] then return nil end
+	end
+	return achadas
+end
+
+-- Turns a loaded Model asset into the template of craque `id`. The importer may scale the model, move it,
+-- or turn it around: where the ball sits from the body tells which way it faces, the body's height gives
+-- the scale. A mirrored model, swapped axes or a missing piece are refused (nil, why), so the game keeps
+-- the part-built craque rather than show a broken one.
+function M.preparar3D(id, asset)
+	local dados = MODELOS3D[id]
+	if not dados then return nil, "sem dados de " .. tostring(id) end
+	local achadas = {}
+	for _, d in ipairs(asset:GetDescendants()) do
+		if d:IsA("BasePart") then
+			local n = string.lower(d.Name)
+			for nome in pairs(dados.caixas) do
+				if not achadas[nome] and (n == string.lower(nome) or string.find(n, string.lower(nome), 1, true)) then achadas[nome] = d end
+			end
+		end
+	end
+	for nome in pairs(dados.caixas) do
+		if not achadas[nome] then
+			achadas = pecasPorForma(asset, dados)
+			if not achadas then return nil, "falta a peça " .. nome end
+			break
+		end
+	end
+	local corpo, bola = achadas.Corpo, achadas.Bola
+	local esperado = tamanhoCaixa(dados.caixas.Corpo)
+	if corpo.Size.Y <= 0 then return nil, "corpo sem tamanho" end
+	local s = esperado.Y / corpo.Size.Y
+	local d = bola.Position - corpo.Position
+	local e = centroCaixa(dados.caixas.Bola) - centroCaixa(dados.caixas.Corpo)
+	local mesmoX, mesmoZ = d.X * e.X > 0, d.Z * e.Z > 0
+	local giro
+	if mesmoX and mesmoZ then giro = 0
+	elseif not mesmoX and not mesmoZ then giro = math.pi
+	else return nil, "modelo espelhado" end
+	if math.abs(corpo.Size.X * s - esperado.X) > 0.15 * esperado.X or math.abs(corpo.Size.Z * s - esperado.Z) > 0.15 * esperado.Z then
+		return nil, "eixos trocados"
+	end
+	local R = CFrame.Angles(0, giro, 0)
+	local cCorpo = centroCaixa(dados.caixas.Corpo)
+	local tpl = Instance.new("Model")
+	tpl.Name = id
+	tpl:SetAttribute("Giro", math.deg(giro))
+	tpl:SetAttribute("Escala", s)
+	for nome, p in pairs(achadas) do
+		local rot = p.CFrame - p.CFrame.Position
+		local pos = cCorpo + R:VectorToWorldSpace((p.Position - corpo.Position) * s)
+		p:SetAttribute("Local", CFrame.new(pos) * R * rot)
+		p:SetAttribute("Tamanho", p.Size * s)
+		p.Name = nome
+		if p:IsA("MeshPart") then p.TextureID = dados.texturas[nome] or "" end
+		p.Anchored = true
+		p.Parent = tpl
+	end
+	return tpl
+end
+function M.modelo3D(id)
+	local pasta = game:GetService("ReplicatedStorage"):FindFirstChild("Craques3D")
+	return pasta and pasta:FindFirstChild(id) or nil
+end
+
 -- ---------------------------------------------------------------- limb animation
 -- Swings the legs and arms of a craque (the Motor6D made by construir): fase in radians (one step = pi),
 -- forca 0..1 (0 = standing). repouso remembers each joint's rest C0 (pass the same table every frame).
@@ -483,7 +622,58 @@ function M.construir(id, mut, opts)
 	end
 
 	local f = d.forma
-	if f == "banana" then
+	-- the sculpted 3D pieces when the template is loaded (opts.blocos forces the part-built craque)
+	local function montar3D()
+		local tpl = M.modelo3D(id)
+		local dados = MODELOS3D[id]
+		if not tpl or not dados then return false end
+		for _, peca in ipairs(tpl:GetChildren()) do
+			if peca:IsA("BasePart") then
+				local p = peca:Clone()
+				p.Size = peca:GetAttribute("Tamanho") or peca.Size
+				p.CFrame = peca:GetAttribute("Local") or CFrame.new()
+				p.Anchored = false
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+				p.Massless = true
+				p.CastShadow = true
+				for _, a in ipairs(p:GetChildren()) do a:Destroy() end
+				p.Parent = m
+				local piv = dados.pivos[p.Name]
+				if piv then
+					-- an arm or a leg: a Motor6D at its shoulder / hip, like articular() (animarMembros swings it)
+					local lado = (string.sub(p.Name, -1) == "E") and -1 or 1
+					local pivo = CFrame.new(piv[1], piv[2], piv[3])
+					local mo = Instance.new("Motor6D")
+					mo.Name = p.Name
+					mo.Part0 = root
+					mo.Part1 = p
+					mo.C0 = root.CFrame:ToObjectSpace(pivo)
+					mo.C1 = p.CFrame:ToObjectSpace(pivo)
+					mo:SetAttribute("Lado", lado)
+					mo:SetAttribute("Braco", string.sub(p.Name, 1, 5) == "Braco")
+					mo.Parent = root
+				else
+					local w = Instance.new("WeldConstraint")
+					w.Part0 = root
+					w.Part1 = p
+					w.Parent = p
+				end
+				if p.Name == "Corpo" then
+					-- the jersey texels are see-through: the body's Color is the jersey (mutations recolour it)
+					p.Color = camisa
+					veste(p)
+				end
+			end
+		end
+		m:SetAttribute("Em3D", true)
+		return true
+	end
+	local em3D = (not opts.blocos) and montar3D()
+	if em3D then
+		-- (built from the sculpted pieces above)
+	elseif f == "banana" then
 		pernas(corpo)
 		for i = 0, 3 do
 			local t = i / 3
@@ -733,7 +923,7 @@ function M.construir(id, mut, opts)
 		rosto(0, 5.0, -1.8, 0.9)
 		bracos(4.4, 1.9, cor2)
 	end
-	bola()
+	if not em3D then bola() end
 	-- extras of the rarer ones
 	local topo = (f == "lhama") and 8.8 or ((f == "abacaxi") and 8.3 or 7.2)
 	if d.coroa then

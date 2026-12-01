@@ -14,6 +14,30 @@ local DataStoreService = game:GetService("DataStoreService")
 local PhysicsService = game:GetService("PhysicsService")
 
 local Craques = require(ReplicatedStorage:WaitForChild("Craques"))
+-- the craques sculpted in 3D: each Model asset is loaded once; Craques.preparar3D checks it (pieces, which way
+-- it faces, scale) and the template goes to ReplicatedStorage "Craques3D" for the server and every client.
+-- Until it is there (or if it fails) the craques are built out of parts, as before.
+local Craques3D = Instance.new("Folder")
+Craques3D.Name = "Craques3D"
+Craques3D.Parent = ReplicatedStorage
+local function carregarCraques3D()
+	local InsertService = game:GetService("InsertService")
+	for id, dados in pairs(Craques.MODELOS3D) do
+		local ok, asset = pcall(function() return InsertService:LoadAsset(dados.modelo) end)
+		if ok and asset then
+			local tpl, motivo = Craques.preparar3D(id, asset)
+			if tpl then
+				tpl.Parent = Craques3D
+			else
+				warn("craque 3D " .. id .. " recusado: " .. tostring(motivo))
+			end
+			asset:Destroy()
+		else
+			warn("craque 3D " .. id .. " não carregou: " .. tostring(asset))
+		end
+	end
+end
+task.spawn(carregarCraques3D)
 local V = Vector3.new
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
 local rng = Random.new()

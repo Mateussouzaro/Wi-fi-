@@ -126,3 +126,18 @@ rápida de servidor).
   ícone 100532522494600, miniatura 93485987028858.
 - Sons e música: `data/audios.json` → `src/AudioIds.lua` (`tools/gerar_audio.py`).
 - Kit de botões estilo desenho: `UIMG` em `src/Client.lua` (imagens do dono, user 7901217110).
+
+## Andamento
+
+- **Craques em 3D (Fase 3), v12 (1 dez 2026):** o 3D é esculpido por código e sai grátis (o ForgeGUI pede
+  plano pago; o Tripo está com 0 créditos de API). Ferramentas:
+  `tools/sdf3d.py` + `tools/gen_craque.py <saida> <id>` (esculpe em peças: Corpo, BracoE/D, PernaE/D, Bola)
+  → `tools/enviar_craque3d.py <saida> <id>` (envia o modelo e as texturas, grava `data/modelos3d.json` e
+  `src/Modelos3D.lua`). Prévia: `tests/glb/`. Feito: **banana**. Próximos: os outros 22, um por vez.
+- No jogo: o servidor carrega o modelo (`InsertService:LoadAsset`), `Craques.preparar3D` confere peças, giro
+  (o importador pode virar o modelo) e escala, e guarda o molde em `ReplicatedStorage.Craques3D`;
+  `Craques.construir` monta o craque com as peças 3D e juntas Motor6D (as animações continuam). Sem molde
+  (ainda carregando, ou recusado) o craque é montado em blocos, como antes: os blocos ficam como reserva.
+- A camisa do modelo é transparente na textura: a cor da peça aparece por baixo, então as mutações
+  (Ouro, Diamante, Arco-íris) continuam pintando a camisa.
+- Para conferir o modelo importado: `thumbnails.roblox.com` e `tr.rbxcdn.com` liberados no ambiente.

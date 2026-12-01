@@ -359,6 +359,97 @@ do
 	end
 	check(com >= 18, com .. " of " .. #Cq.LISTA .. " craques have swinging limbs")
 end
+-- ---------------------------------------------------------------- craques sculpted in 3D
+do
+	local Cq = require(game:GetService("ReplicatedStorage").Craques)
+	local RSv = game:GetService("ReplicatedStorage")
+	local dados = Cq.MODELOS3D.banana
+	check(dados and dados.modelo and dados.texturas.Corpo and dados.pivos.PernaE, "the banana has a 3D model, its textures and its joints")
+	local function centro(c) return Vector3.new((c.min[1] + c.max[1]) / 2, (c.min[2] + c.max[2]) / 2, (c.min[3] + c.max[3]) / 2) end
+	local function tam(c) return Vector3.new(c.max[1] - c.min[1], c.max[2] - c.min[2], c.max[3] - c.min[3]) end
+	-- what InsertService might hand over: the pieces in a model inside a model, moved, scaled, maybe turned
+	local function asset3D(escala, giro, espelho, sem)
+		local a = Instance.new("Model")
+		local dentro = Instance.new("Model")
+		dentro.Parent = a
+		local R = CFrame.Angles(0, giro, 0)
+		for nome, c in pairs(dados.caixas) do
+			if nome ~= sem then
+				local p = Instance.new("MeshPart")
+				p.Name = nome
+				local ct = centro(c)
+				if espelho then ct = Vector3.new(-ct.X, ct.Y, ct.Z) end
+				p.Size = tam(c) * escala
+				p.CFrame = CFrame.new(R:VectorToWorldSpace(ct * escala) + Vector3.new(10, 5, -3))
+				p.Parent = dentro
+			end
+		end
+		return a
+	end
+	local function perto(a, b) return (a - b).Magnitude < 1e-3 end
+	local tpl = Cq.preparar3D("banana", asset3D(1, 0))
+	local certo = tpl ~= nil and tpl:GetAttribute("Giro") == 0
+	if tpl then
+		for nome, c in pairs(dados.caixas) do
+			local p = tpl:FindFirstChild(nome)
+			if not (p and perto(p:GetAttribute("Local").p, centro(c)) and perto(p:GetAttribute("Tamanho"), tam(c)) and p.TextureID == dados.texturas[nome]) then certo = false end
+		end
+	end
+	check(certo, "a model imported as it was: every piece in its place, its size and its texture")
+	local tpl2 = Cq.preparar3D("banana", asset3D(0.28, math.pi))
+	local certo2 = tpl2 ~= nil and math.abs(tpl2:GetAttribute("Giro") - 180) < 1e-6
+	if tpl2 then
+		for nome, c in pairs(dados.caixas) do
+			local p = tpl2:FindFirstChild(nome)
+			if not (p and perto(p:GetAttribute("Local").p, centro(c)) and perto(p:GetAttribute("Tamanho"), tam(c))) then certo2 = false end
+		end
+		local olha = tpl2.Corpo:GetAttribute("Local").LookVector
+		if not (olha.Z > 0.999) then certo2 = false end -- (the mesh came turned: the piece is turned back)
+	end
+	check(certo2, "a model the importer scaled and turned around is put back facing the front, at the right size")
+	-- pieces renamed by the importer ("Mesh", "Mesh1", ...): told apart by shape and side
+	local renomeado = asset3D(0.5, math.pi)
+	local mapa = {}
+	for i, p in ipairs(renomeado:GetDescendants()) do
+		if p.ClassName == "MeshPart" then mapa["Mesh" .. i] = p.Name p.Name = "Mesh" .. i end
+	end
+	local tpl5 = Cq.preparar3D("banana", renomeado)
+	local certo5 = tpl5 ~= nil
+	if tpl5 then
+		for nome, c in pairs(dados.caixas) do
+			local p = tpl5:FindFirstChild(nome)
+			if not (p and perto(p:GetAttribute("Local").p, centro(c))) then certo5 = false end
+		end
+	end
+	check(certo5, "pieces the importer renamed are still recognised (by shape, and arms and legs by side)")
+	local t3, motivo3 = Cq.preparar3D("banana", asset3D(1, 0, true))
+	check(t3 == nil and motivo3 == "modelo espelhado", "a mirrored model is refused")
+	local t4, motivo4 = Cq.preparar3D("banana", asset3D(1, 0, false, "PernaE"))
+	check(t4 == nil and tostring(motivo4):find("PernaE", 1, true), "a model missing a piece is refused")
+	-- with the template loaded, the banana is built from the 3D pieces
+	tpl2.Parent = RSv.Craques3D
+	local m = Cq.construir("banana", "Dourada")
+	local nomes = {}
+	for _, p in ipairs(m:GetChildren()) do nomes[p.Name] = p end
+	check(m:GetAttribute("Em3D") == true and nomes.Corpo and nomes.Bola and nomes.PernaE and nomes.BracoD and nomes.Corpo.Color == Cq.MUTACAO.Dourada.cor,
+		"a gold banana is built from the 3D pieces, its jersey in gold")
+	local juntas, repouso = 0, true
+	for _, mo in ipairs(m.PrimaryPart:GetChildren()) do
+		if mo.ClassName == "Motor6D" then
+			juntas = juntas + 1
+			if (mo.Part0.CFrame * mo.C0 * mo.C1:Inverse()).p:FuzzyEq(mo.Part1.CFrame.p, 1e-4) == false then repouso = false end
+		end
+	end
+	check(juntas == 4 and repouso and m.PrimaryPart.PernaE:GetAttribute("Lado") == -1 and m.PrimaryPart.BracoD:GetAttribute("Braco") == true,
+		"its arms and legs hang from 4 joints at the shoulders and hips, at rest where they were sculpted")
+	check(Cq.animarMembros(m, math.pi / 2, 1, {}) == 4, "and they swing like the part-built ones")
+	check(Cq.construir("banana", "ArcoIris").Corpo:GetAttribute("Roupa") == true, "a rainbow banana's jersey changes colour like before")
+	local blocos = Cq.construir("banana", "", { blocos = true })
+	check(not blocos:GetAttribute("Em3D") and blocos:FindFirstChild("Corpo") == nil and #blocos:GetChildren() > 20, "the part-built banana is still there (fallback)")
+	check(not Cq.construir("capivara", ""):GetAttribute("Em3D"), "a craque without a 3D model is built out of parts")
+	tpl2:Destroy()
+	check(not Cq.construir("banana", ""):GetAttribute("Em3D"), "without the template (not loaded or refused) the banana is built out of parts")
+end
 -- all craques build
 local Craques = require(game:GetService("ReplicatedStorage").Craques)
 for _, d in ipairs(Craques.LISTA) do for _, mu in ipairs(Craques.MUTACOES) do assert(Craques.construir(d.id, mu.id), d.id) end end

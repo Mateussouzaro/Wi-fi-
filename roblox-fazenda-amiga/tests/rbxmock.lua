@@ -36,6 +36,7 @@ V3.__tostring = function(a) return string.format("%g, %g, %g", a.X, a.Y, a.Z) en
 function V3.Dot(a, b) return a.X * b.X + a.Y * b.Y + a.Z * b.Z end
 function V3.Cross(a, b) return v3(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X) end
 function V3.Lerp(a, b, t) return a + (b - a) * t end
+function V3.FuzzyEq(a, b, eps) eps = eps or 1e-5 return math.abs(a.X - b.X) <= eps and math.abs(a.Y - b.Y) <= eps and math.abs(a.Z - b.Z) <= eps end
 Vector3 = { new = v3 }
 Vector3.zero = v3(0, 0, 0)
 Vector3.one = v3(1, 1, 1)
@@ -96,6 +97,8 @@ end
 function CF.Inverse(c) local t = minv(c.m) return cf(-mvec(t, c.p), t) end
 function CF.PointToObjectSpace(c, v) return mvec(mT(c.m), v - c.p) end
 function CF.PointToWorldSpace(c, v) return c * v end
+function CF.VectorToWorldSpace(c, v) return mvec(c.m, v) end
+function CF.VectorToObjectSpace(c, v) return mvec(mT(c.m), v) end
 function CF.ToObjectSpace(c, o) return c:Inverse() * o end
 function CF.ToWorldSpace(c, o) return c * o end
 function CF.ToEulerAnglesYXZ(c)
@@ -501,7 +504,10 @@ idm.Parent = rs
 local aum = new("ModuleScript")
 aum.Name = "AudioIds"
 aum.Parent = rs
-MODULES = { [idm] = "../src/Craques.lua", [aum] = "../src/AudioIds.lua" }
+local m3d = new("ModuleScript")
+m3d.Name = "Modelos3D"
+m3d.Parent = rs
+MODULES = { [idm] = "../src/Craques.lua", [aum] = "../src/AudioIds.lua", [m3d] = "../src/Modelos3D.lua" }
 local cache = {}
 require = function(m)
 	if not cache[m] then cache[m] = dofile(MODULES[m]) end

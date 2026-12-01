@@ -83,7 +83,7 @@ def banana():
     sob = [cone(frente(s * 0.12, ye + 0.40, 0.02), frente(s * 0.62, ye + 0.56, 0.02), 0.09, 0.07) for s in (-1, 1)]
     corpo["sobrancelha"] = (lambda X, Y, Z: np.minimum(sob[0][0](X, Y, Z), sob[1][0](X, Y, Z)),
                             np.minimum(sob[0][1], sob[1][1]), np.maximum(sob[0][2], sob[1][2]))
-    pecas["Corpo"] = (corpo, ((-1.55, 1.85, -1.40), (1.55, 8.05, 1.30)), 0.022, 9000, 1024)
+    pecas["Corpo"] = (corpo, ((-1.55, 1.85, -1.40), (1.55, 8.05, 1.30)), 0.018, 14000, 1024)
 
     def pintar_corpo(P, N, A, rotulo):
         col = np.zeros((len(P), 3), F)
@@ -108,11 +108,13 @@ def banana():
         col[m] = c
         col[rotulo == "cabo"] = CABO
         col[rotulo == "sobrancelha"] = rgb(70, 44, 20)
-        # the jersey: blue, white collar and hem, the number on the front and the back
+        # the jersey: its base colour is the part's Color (blue, or the mutation's colour), so here it is
+        # see-through, only darkened in the folds; collar, hem, cuffs and the number are painted white
+        tecido = np.zeros(len(P), bool)
         for nome in ("camisa", "manga"):
             m = rotulo == nome
             Pm = P[m]
-            c = np.repeat(CAMISA[None], len(Pm), 0)
+            c = np.repeat(rgb(1, 2, 3)[None], len(Pm), 0)  # (marker: the see-through base)
             if nome == "camisa":
                 dx, y = Pm[:, 0] - eixo(3.5)[0][0], Pm[:, 1]
                 gola = (y > 4.14) | (y < 2.72)
@@ -147,7 +149,12 @@ def banana():
         col[m] = c
         # light from above, shadow in the folds
         luz = 0.82 + 0.18 * np.clip(N[:, 1] * 0.6 - N[:, 2] * 0.4 + 0.4, 0, 1)
-        return col * (A[:, None] ** 1.2) * luz[:, None]
+        sombra = (A ** 1.2) * luz
+        base = np.all(col == rgb(1, 2, 3)[None], axis=1)
+        out = np.concatenate([col * sombra[:, None], np.full((len(P), 1), 255, F)], 1)
+        out[base, :3] = 0
+        out[base, 3] = np.clip((1 - sombra[base]) * 0.9, 0, 0.55) * 255
+        return out
 
     # arms and legs: one piece each, with the pivot (shoulder / hip) for the game's joints
     pivos = {}
@@ -155,20 +162,20 @@ def banana():
         ombro = np.array([s * 1.02, 3.86, 0.0], F)
         mao = np.array([s * 1.55, 2.88, -0.22], F)
         pivos["Braco" + lado] = ombro.tolist()
-        braco = {"braco": cone(ombro, (s * 1.47, 3.06, -0.16), 0.19, 0.17),
+        braco = {"braco": cone(ombro, (s * 1.47, 3.06, -0.16), 0.21, 0.19),
                  "luva": (lambda a, b: (lambda X, Y, Z: np.minimum(a[0](X, Y, Z), b[0](X, Y, Z)), np.minimum(a[1], b[1]), np.maximum(a[2], b[2])))(
                      sphere(mao, 0.30), sphere(mao + np.array([-s * 0.16, 0.12, -0.16], F), 0.13))}
         lo = np.minimum(ombro, mao) - 0.5
         hi = np.maximum(ombro, mao) + 0.5
-        pecas["Braco" + lado] = (braco, (lo, hi), 0.015, 1600, 256)
+        pecas["Braco" + lado] = (braco, (lo, hi), 0.014, 2200, 256)
         quadril = np.array([s * 0.42, 2.15, 0.0], F)
         pivos["Perna" + lado] = quadril.tolist()
         perna = {"perna": cone(quadril, (s * 0.44, 1.30, 0.0), 0.21, 0.20),
                  "meia": cone((s * 0.44, 1.33, 0.0), (s * 0.45, 0.40, -0.02), 0.25, 0.24),
                  "chuteira": ellipsoid((s * 0.45, 0.25, -0.20), (0.31, 0.25, 0.53))}
-        pecas["Perna" + lado] = (perna, ((s * 0.45 - 0.5, -0.1, -0.85), (s * 0.45 + 0.5, 2.45, 0.45)), 0.015, 1800, 256)
+        pecas["Perna" + lado] = (perna, ((s * 0.45 - 0.5, -0.1, -0.85), (s * 0.45 + 0.5, 2.45, 0.45)), 0.014, 2400, 256)
     bola_c = np.array([1.45, 0.72, -1.15], F)
-    pecas["Bola"] = ({"bola": sphere(bola_c, 0.72)}, (bola_c - 0.85, bola_c + 0.85), 0.02, 1500, 256)
+    pecas["Bola"] = ({"bola": sphere(bola_c, 0.72)}, (bola_c - 0.85, bola_c + 0.85), 0.016, 1800, 256)
 
     phi = (1 + 5 ** 0.5) / 2
     ico = np.array([(0, 1, phi), (0, -1, phi), (0, 1, -phi), (0, -1, -phi), (1, phi, 0), (-1, phi, 0), (1, -phi, 0), (-1, -phi, 0),
@@ -243,11 +250,18 @@ for nome, (g, comps, alvo, R) in grades.items():
 cena, previa = trimesh.Scene(), trimesh.Scene()
 for nome, (v, f, uv) in geo.items():
     cena.add_geometry(trimesh.Trimesh(v, f, visual=trimesh.visual.TextureVisuals(uv=uv), process=False), node_name=nome, geom_name=nome)
-    mat = trimesh.visual.material.PBRMaterial(baseColorTexture=imgs[nome], metallicFactor=0.0, roughnessFactor=0.7)
+    im = imgs[nome]
+    if im.mode == "RGBA":  # (Roblox shows the part's Color under the see-through texels; the preview uses the default)
+        fundo = Image.new("RGB", im.size, tuple(int(x) for x in CAMISA))
+        fundo.paste(im.convert("RGB"), (0, 0), im.split()[3])
+        im = fundo
+    mat = trimesh.visual.material.PBRMaterial(baseColorTexture=im, metallicFactor=0.0, roughnessFactor=0.7)
     previa.add_geometry(trimesh.Trimesh(v, f, visual=trimesh.visual.TextureVisuals(uv=uv, material=mat), process=False), node_name=nome, geom_name=nome)
 cena.export(os.path.join(DIR, ID + ".glb"))
 previa.export(os.path.join(DIR, ID + "_preview.glb"))
 allv = np.concatenate([g_[0] for g_ in geo.values()])
-info = {"id": ID, "min": allv.min(0).round(4).tolist(), "max": allv.max(0).round(4).tolist(), "pecas": list(geo.keys()), "pivos": pivos}
+caixas = {nome: {"min": g_[0].min(0).round(4).tolist(), "max": g_[0].max(0).round(4).tolist()} for nome, g_ in geo.items()}
+info = {"id": ID, "min": allv.min(0).round(4).tolist(), "max": allv.max(0).round(4).tolist(), "pecas": list(geo.keys()),
+        "caixas": caixas, "pivos": pivos, "camisa": [int(x) for x in CAMISA]}
 json.dump(info, open(os.path.join(DIR, ID + ".json"), "w"), indent=1)
 print("ok", info)

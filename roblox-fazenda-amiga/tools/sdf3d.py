@@ -255,13 +255,15 @@ def dilatar(img, cov, n=6):
 
 
 def assar(m, sdf, R, pintar, escala_ao=1.0):
-    """unwrap mesh m, paint every texel with pintar(P, N, A) -> (n, 3) RGB 0..255; returns v, f, uv, image"""
+    """unwrap mesh m, paint every texel with pintar(P, N, A) -> (n, 3) RGB or (n, 4) RGBA, 0..255;
+    returns v, f, uv, image (RGBA when the painter gives alpha: there the part's own Color shows through)"""
     v, f, uv, n = desembrulhar(m)
     pos, nor, cov = rasterizar(v, f, uv, n, R)
     P, N = pos[cov], nor[cov]
     A = ao(sdf, P, N, escala_ao)
-    img = np.zeros((R, R, 3), F)
-    img[cov] = np.clip(pintar(P, N, A), 0, 255)
+    cor = np.clip(pintar(P, N, A), 0, 255)
+    img = np.zeros((R, R, cor.shape[1]), F)
+    img[cov] = cor
     img = dilatar(img, cov)
     img = ndimage.gaussian_filter(img, (0.7, 0.7, 0))  # soften the texel noise
     # glTF UV origin is top-left with v down; xatlas v goes up the rows we wrote -> flip rows
