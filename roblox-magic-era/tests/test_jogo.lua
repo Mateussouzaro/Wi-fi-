@@ -58,6 +58,9 @@ local T = _G.MagicEraTeste
 local C = require(game:GetService("ReplicatedStorage").Config)
 local Jogo, Combate = T.Jogo, T.Combate
 local Inimigos = require(script.Inimigos)
+-- the finishing blows are tested on their own (below); the other fights kill at once
+local FIN0 = { C.FINALIZACAO.chance, C.FINALIZACAO.chanceChefe }
+C.FINALIZACAO.chance, C.FINALIZACAO.chanceChefe = 0, 0
 local Dados = require(script.Dados)
 local R = game:GetService("ReplicatedStorage").Remotes
 -- from here on, ground probes read the terrain grid (the mock's part ray ignores the ray's height)
@@ -550,6 +553,74 @@ do
 	S.passes = {}
 	S.d.boostXp = 0
 	IDS.vip, IDS.moedas2x, IDS.mochila, IDS.asas, IDS.saco, IDS.bau, IDS.pocaoxp = 0, 0, 0, 0, 0, 0, 0
+end
+
+-- ---------------------------------------------------------------- finishing blows ("Finalização")
+do
+	C.FINALIZACAO.chance, C.FINALIZACAO.chanceChefe = FIN0[1], FIN0[2]
+	S.finalVistos = {}
+	Inimigos.lista = {}
+	local pos = hrp.Position
+	local javali = Inimigos.criar("javali", pos.X + 6, pos.Z, { centro = { pos.X + 6, pos.Z }, raio = 1 })
+	local stats0 = S.d.stats.finalizacoes or 0
+	local n0 = #EFEITOS
+	Combate.ferirInimigo(javali, 1e5, S)
+	check(javali.vivo and javali.hum.Health == 1 and javali.model:GetAttribute("Finalizavel") == true, "the first killing blow on a kind leaves it stunned at 1 HP: FINALIZE!")
+	local marcou = false
+	for i = n0 + 1, #EFEITOS do if EFEITOS[i][1] == "finalizavel" and EFEITOS[i][2].m == javali.model then marcou = true end end
+	check(marcou and (javali.paradoAte or 0) > Combate.agora(), "every phone is told (mark) and the enemy is stunned")
+	check(Combate.ferirInimigo(javali, 500, S) == 0 and javali.vivo, "hits do nothing while it waits for the finisher")
+	-- a knight too far cannot finish it
+	local longe = javali.root.Position + V(C.FINALIZACAO.alcance + 30, 0, 0)
+	local volta = hrp.CFrame
+	hrp.CFrame = CFrame.new(longe)
+	AVANCAR(0.2)
+	Jogo.aoAcao(p, "finalizar")
+	check(javali.vivo, "too far: FINALIZAR does nothing")
+	hrp.CFrame = volta
+	AVANCAR(0.2) -- (the action limiter refills)
+	local xp0, m0, nivel0 = S.d.xp, S.d.moedas, S.d.nivel
+	n0 = #EFEITOS
+	Jogo.aoAcao(p, "finalizar")
+	local show = nil
+	for i = n0 + 1, #EFEITOS do if EFEITOS[i][1] == "finalizacao" then show = EFEITOS[i][2] end end
+	check(not javali.vivo and show and show.estilo == "pedra" and show.por == p and show.nome == C.FINALIZACOES.javali.nome, "FINALIZAR: the boar gets its own show (" .. tostring(show and show.estilo) .. ")")
+	check((S.d.stats.finalizacoes or 0) == stats0 + 1, "finishing blows are counted")
+	local esperado = math.floor(C.INIMIGOS.javali.moedas * (1 + 0.2 * (javali.nivel - C.INIMIGOS.javali.nivel[1])) * (1 + C.FINALIZACAO.bonus) + 0.5)
+	check(S.d.moedas - m0 >= esperado - 1, "the finisher pays +" .. math.floor(C.FINALIZACAO.bonus * 100) .. "% coins (" .. (S.d.moedas - m0) .. " >= " .. esperado .. ")")
+	check((S.invulAte or 0) > Combate.agora(), "nobody hits the knight during the show")
+	check(javali.model.Parent ~= nil, "the body stays for the show")
+	AVANCAR(C.FINALIZACAO.duracao + 0.3)
+	check(javali.model.Parent == nil, "and is gone after it")
+	-- nobody finishes it: it falls by itself after the window
+	local lobo2 = Inimigos.criar("lobo_sombrio", pos.X + 6, pos.Z, { centro = { pos.X + 6, pos.Z }, raio = 1 })
+	Combate.ferirInimigo(lobo2, 1e5, S)
+	check(lobo2.vivo and lobo2.finalAte ~= nil, "a dark wolf waits for its finisher")
+	n0 = #EFEITOS
+	AVANCAR(C.FINALIZACAO.janela + 0.5)
+	local caiu = false
+	for i = n0 + 1, #EFEITOS do if EFEITOS[i][1] == "morte" and EFEITOS[i][2].m == lobo2.model then caiu = true end end
+	check(not lobo2.vivo and caiu, "nobody finished it: it falls by itself (normal death)")
+	-- after the first of a kind, only sometimes; never when the chance is 0
+	C.FINALIZACAO.chance = 0
+	local lobo3 = Inimigos.criar("lobo_sombrio", pos.X + 6, pos.Z, { centro = { pos.X + 6, pos.Z }, raio = 1 })
+	Combate.ferirInimigo(lobo3, 1e5, S)
+	check(not lobo3.vivo, "with chance 0 the killing blow kills at once")
+	C.FINALIZACAO.chance = FIN0[1]
+	-- every kind has its finisher, and bosses always offer one
+	local faltam = {}
+	for tipo in pairs(C.INIMIGOS) do if not C.FINALIZACOES[tipo] then table.insert(faltam, tipo) end end
+	check(#faltam == 0, "every enemy kind has its own finisher" .. (#faltam > 0 and (": falta " .. table.concat(faltam, ", ")) or ""))
+	local g2 = Inimigos.criar("golem", pos.X + 10, pos.Z, { centro = { pos.X + 10, pos.Z }, raio = 1 })
+	Combate.ferirInimigo(g2, 1e8, S)
+	check(g2.vivo and g2.finalAte and g2.finalAte - Combate.agora() > C.FINALIZACAO.janela, "the Golem always offers a (longer) finisher")
+	AVANCAR(0.2)
+	Jogo.aoAcao(p, "finalizar")
+	check(not g2.vivo, "Colapso Ancestral")
+	AVANCAR(C.FINALIZACAO.duracao + 0.5)
+	C.FINALIZACAO.chance, C.FINALIZACAO.chanceChefe = 0, 0
+	Inimigos.lista = {}
+	S.invulAte = 0
 end
 
 -- ---------------------------------------------------------------- saving

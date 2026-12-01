@@ -1,12 +1,13 @@
-<roblox version="4"><Item class="Workspace" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">640</int></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Config (ModuleScript in ReplicatedStorage): every gameplay number of MAGIC ERA in one place,
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">640</int></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Config (ModuleScript in ReplicatedStorage): every gameplay number of MAGIC ERA in one place,
 -- shared by the server (rules) and the client (HUD, effects). Design record: design/gdd/*.md.
 -- Positions are studs on the map (x, z); the server puts them on the ground.
 
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.8.0"
+C.VERSAO = "0.9.0"
 C.ATUALIZACOES = {
+	{ "0.9.0", "Modo História narrado em português: prólogo cinematográfico ao entrar (voo de câmera pelo reino e pelo Vale, legendas e narrador), cartões narrados de cada capítulo e botões para rever. Finalizações: o golpe final às vezes deixa o inimigo atordoado com 1 de vida (\"FINALIZE!\"); toque em FINALIZAR para um golpe final cinematográfico, diferente para cada tipo de inimigo (Uivo da Névoa, Estátua Partida, Grimório Selado, Armadura Vazia, Colapso Ancestral, Eclipse Sombrio, Mordida do Crânio, Pó de Ossos), com +50% de XP e moedas." },
 	{ "0.8.0", "Troca de grimório no Templo (1500 moedas ou Robux). Itens lendários exclusivos na loja de Robux. Zonas dos Javalis, Bandidos e Cavaleiros saíram de dentro das pedras e árvores; a luz guia aponta para o inimigo mais perto e nunca fica dentro de pedra. Botões com efeito de inclinar e crescer, painéis que abrem com salto." },
 	{ "0.8.0", "Novo mapa: o Vale do Crânio, a leste do reino (atravesse o Portão do Vale). Um vale de fazendas com a Vila Espiga, um lago e o Crânio Ancestral, uma caveira gigante com chifres sobre o morro da floresta. Novos inimigos (nível 12+), missões do Capítulo 4, obelisco da vila e mapa com abas." },
 	{ "0.7.0", "Visual novo da interface: botões inclinados coloridos com contorno, pontilhado e brilho que passa, botões redondos de combate, barras inclinadas, menu em blocos com ícones grandes, painéis com fita dourada." },
@@ -492,6 +493,57 @@ C.MISSOES = {
 C.HISTORIA = 4
 C.HISTORIA_INICIO = { [4] = "vale_lobos" }
 function C.missaoIndice(id) for i, m in ipairs(C.MISSOES) do if m.id == id then return i end end end
+-- ------------------------------------------------------------------ story mode (narrated, Brazilian Portuguese)
+-- the prologue plays when a new knight enters (and from the menu); each scene: a narration (AudioIds[id]),
+-- the subtitle and a camera move (de -> para, looking at olha) over the world
+C.PROLOGO = {
+	{ id = "prologo1", texto = "Há muito tempo, quando a magia ainda era jovem, nasceu o Reino de Aurélia. Aqui, cada cavaleiro carrega um grimório... um livro vivo, que escolhe o seu dono.",
+		de = { -380, 210, 330 }, para = { -170, 175, 360 }, olha = { -40, 0, -80 } },
+	{ id = "prologo2", texto = "No coração do reino fica a Praça dos Cavaleiros. E nela, o Templo do Grimório, onde todo herói recebe o seu primeiro poder.",
+		de = { -28, 42, -92 }, para = { -40, 30, -222 }, olha = { -96, 14, -160 } },
+	{ id = "prologo3", texto = "Mas a paz não durou. Lobos da névoa rondam as estradas, magos sem lei roubam grimórios, e cavaleiros de armadura vazia marcham na fronteira.",
+		de = { -140, 26, -8 }, para = { -250, 22, -12 }, olha = { -205, 4, -70 } },
+	{ id = "prologo4", texto = "E além do Portão do Vale, uma caveira gigante, mais antiga que o próprio reino, observa em silêncio... esperando o dia de despertar.",
+		de = { 392, 46, 226 }, para = { 560, 78, 150 }, olha = { 888, 112, -40 }, vale = true },
+	{ id = "prologo5", texto = "Você chegou na hora certa, jovem cavaleiro. Vá ao Templo, receba o seu grimório... e escreva a sua própria lenda.",
+		jogador = true },
+}
+-- a narrated card when a chapter starts (and once when a knight comes back to the game)
+C.CAPITULOS = {
+	["Cap. 1 — O Despertar do Grimório"] = { id = "cap1", titulo = "Capítulo 1", nome = "O Despertar do Grimório",
+		texto = "Capítulo um. O Despertar do Grimório. Todo grande cavaleiro começou com uma única magia. Treine, desperte os obeliscos e proteja as estradas de Aurélia." },
+	["Cap. 2 — Sombras na Fronteira"] = { id = "cap2", titulo = "Capítulo 2", nome = "Sombras na Fronteira",
+		texto = "Capítulo dois. Sombras na Fronteira. Os bandidos e os cavaleiros corrompidos servem a uma vontade escondida... e, no noroeste, algo de pedra começa a se mover." },
+	["Cap. 3 — O Grimório Sem Cor"] = { id = "cap3", titulo = "Capítulo 3", nome = "O Grimório Sem Cor",
+		texto = "Capítulo três. O Grimório Sem Cor. Dizem que existe um grimório sem mana e sem cor. Ele só aceita quem não teme o vazio." },
+	["Cap. 4 — O Vale do Crânio"] = { id = "cap4", titulo = "Capítulo 4", nome = "O Vale do Crânio",
+		texto = "Capítulo quatro. O Vale do Crânio. A leste, os olhos da caveira voltaram a brilhar. Um culto quer despertá-la. Atravesse o Portão do Vale e impeça-os." },
+	["Caçada"] = { id = "epilogo", titulo = "Epílogo", nome = "A Caçada do Reino",
+		texto = "Epílogo. A Caçada do Reino. A história de Aurélia agora é sua. Sempre haverá sombras para enfrentar... e um cavaleiro para enfrentá-las." },
+}
+
+-- ------------------------------------------------------------------ finishing blows ("Finalização")
+-- the killing blow on an enemy sometimes leaves it stunned at 1 HP ("FINALIZE!"): a knight close by
+-- taps FINALIZAR and finishes it with a style of its own kind (more XP and coins). Bosses always.
+C.FINALIZACAO = {
+	chance = 0.4, -- of a killing blow on a normal enemy (the first of each kind in a session: always)
+	chanceChefe = 1, -- bosses: always
+	janela = 4, janelaChefe = 6, -- seconds stunned waiting for the finisher (then it falls by itself)
+	alcance = 20, -- studs from the knight
+	bonus = 0.5, -- +50% XP and coins for the one who finishes
+	duracao = 3.4, -- the show (the body stays that long)
+}
+C.FINALIZACOES = {
+	lobo = { nome = "Uivo da Névoa", estilo = "uivo", desc = "O lobo gira num redemoinho de névoa e seu espírito uiva rumo ao céu." },
+	javali = { nome = "Estátua Partida", estilo = "pedra", desc = "Vira pedra, racha em brasa e se parte em pedaços." },
+	bandido = { nome = "Grimório Selado", estilo = "livro", desc = "Correntes mágicas o prendem e um grimório gigante se fecha sobre ele." },
+	cavaleiro = { nome = "Armadura Vazia", estilo = "armadura", desc = "A armadura explode em peças e o espírito sombrio é purificado pela luz." },
+	golem = { nome = "Colapso Ancestral", estilo = "colapso", desc = "O núcleo verde explode e o golem desmorona numa montanha de pedras." },
+	lobo_sombrio = { nome = "Eclipse Sombrio", estilo = "eclipse", desc = "Um buraco negro o engole e implode num clarão roxo." },
+	cultista = { nome = "Mordida do Crânio", estilo = "cranio", desc = "Um crânio espectral sobe do chão e o leva para as sombras." },
+	cavaleiro_osso = { nome = "Pó de Ossos", estilo = "ossos", desc = "Os ossos desabam numa pilha e o vento os leva como poeira." },
+}
+
 C.CACADA = { nome = "Caçada do Reino", tipo = "matar", alvo = "qualquer", qtd = 8, xp = 300, moedas = 120, meritos = 60,
 	fala = "Sempre há trabalho para um cavaleiro: derrote 8 inimigos em qualquer região." }
 
@@ -511,7 +563,7 @@ C.CLIMA_DURACAO = { 240, 480 }
 C.SALVAR_INTERVALO = 120
 
 return C
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">AssetIds</string><ProtectedString name="Source"><![CDATA[-- AssetIds (ModuleScript in ReplicatedStorage): the images of the MAGIC ERA visual pack, uploaded to the
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">AssetIds</string><ProtectedString name="Source"><![CDATA[-- AssetIds (ModuleScript in ReplicatedStorage): the images of the MAGIC ERA visual pack, uploaded to the
 -- owner's account by tools/upload_imagens.py. Every id here was returned by Roblox (none is invented).
 local M = {}
 M.bolsa = "rbxassetid://120154507103499"
@@ -579,7 +631,7 @@ M.ui_redondo_mascara = "rbxassetid://127015339048879"
 M.ui_tile = "rbxassetid://103154828186714"
 M.ui_tile_mascara = "rbxassetid://132560234819048"
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">RobuxIds</string><ProtectedString name="Source"><![CDATA[-- RobuxIds (ModuleScript in ReplicatedStorage): the ids of the game passes and developer products of
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">RobuxIds</string><ProtectedString name="Source"><![CDATA[-- RobuxIds (ModuleScript in ReplicatedStorage): the ids of the game passes and developer products of
 -- MAGIC ERA, written by tools/criar_robux.py with the ids Roblox returned. 0 = not created yet
 -- (the shop does not show it).
 return {
@@ -587,7 +639,51 @@ return {
 	saco = 0, bau = 0, pocaoxp = 0,
 	trocagrimorio = 0, item_lamina = 0, item_manto = 0, item_anel = 0,
 }
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">ServerStorage</string></Properties></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">MagicEra</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- MAGIC ERA — Cavaleiros do Grimório: server (ServerScriptService).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">AudioIds</string><ProtectedString name="Source"><![CDATA[-- AudioIds (ModuleScript in ReplicatedStorage): the narration (Brazilian Portuguese) and the finisher
+-- sounds, made by tools/gerar_audio.py and uploaded to the owner's account. Every id was returned by Roblox.
+local M = { ids = {}, dur = {} }
+M.ids.cap1 = "rbxassetid://99945559231779"
+M.dur.cap1 = 10.95
+M.ids.cap2 = "rbxassetid://101529859054915"
+M.dur.cap2 = 12.72
+M.ids.cap3 = "rbxassetid://110872242480628"
+M.dur.cap3 = 9.8
+M.ids.cap4 = "rbxassetid://140350976243521"
+M.dur.cap4 = 12.49
+M.ids.epilogo = "rbxassetid://83695020059367"
+M.dur.epilogo = 10.63
+M.ids.prologo1 = "rbxassetid://130080004117303"
+M.dur.prologo1 = 10.76
+M.ids.prologo2 = "rbxassetid://131978037897697"
+M.dur.prologo2 = 8.18
+M.ids.prologo3 = "rbxassetid://97983560017891"
+M.dur.prologo3 = 10.03
+M.ids.prologo4 = "rbxassetid://118308654427549"
+M.dur.prologo4 = 9.8
+M.ids.prologo5 = "rbxassetid://109622021079300"
+M.dur.prologo5 = 7.71
+M.ids.sfx_armadura = "rbxassetid://116416138912658"
+M.dur.sfx_armadura = 3.53
+M.ids.sfx_colapso = "rbxassetid://76070035506333"
+M.dur.sfx_colapso = 4.05
+M.ids.sfx_cranio = "rbxassetid://107020589992852"
+M.dur.sfx_cranio = 3.03
+M.ids.sfx_eclipse = "rbxassetid://125745896737153"
+M.dur.sfx_eclipse = 3.03
+M.ids.sfx_finalizar = "rbxassetid://92491166643357"
+M.dur.sfx_finalizar = 2.51
+M.ids.sfx_livro = "rbxassetid://101380769393798"
+M.dur.sfx_livro = 3.03
+M.ids.sfx_ossos = "rbxassetid://77649868153339"
+M.dur.sfx_ossos = 3.03
+M.ids.sfx_pedra = "rbxassetid://118262529540073"
+M.dur.sfx_pedra = 3.03
+M.ids.sfx_uivo = "rbxassetid://130214981688864"
+M.dur.sfx_uivo = 3.03
+M.ids.voz_finalizacao = "rbxassetid://112260772653202"
+M.dur.voz_finalizacao = 1.1
+return M
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">ServerStorage</string></Properties></Item><Item class="ServerScriptService" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">MagicEra</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- MAGIC ERA — Cavaleiros do Grimório: server (ServerScriptService).
 --   1. the open world: light, the ground as Terrain, the arrival point
 --   2. the RPG (Jogo): remotes, players and their saved profiles, NPCs, obelisks, enemies, the boss
 --   3. the 4.4k pieces of the town, the forest and the river banks (loaded while players can already join)
@@ -6289,7 +6385,7 @@ function M.padrao()
 		pontos = { forca = 0, poder = 0, vit = 0, espirito = 0 }, livres = 0, meritos = 0,
 		esquadrao = nil, missao = { i = 1, prog = 0 }, obeliscos = {},
 		inv = {}, equip = {}, prox = 1,
-		stats = { abates = 0, magias = 0, chefes = 0, mortes = 0 },
+		stats = { abates = 0, magias = 0, chefes = 0, mortes = 0, finalizacoes = 0 },
 		compras = {}, boostXp = 0, -- Robux purchases already granted; double XP until (os.time)
 		historia = C.HISTORIA, -- the chapters this save knows
 		trocas = 0, -- grimoire changes bought with Robux, not used yet
@@ -6594,10 +6690,22 @@ function M.ferirInimigo(E, valor, S, ef, origem)
 		defendeu = true
 	end
 	valor = math.max(1, math.floor(valor + 0.5))
+	-- stunned at 1 HP waiting for a finishing blow: hits do nothing (the FINALIZAR button does)
+	if E.finalAte and not E.finalizado then
+		ctx.efeito("dano", { p = E.root.Position + V(0, E.raio + 1, 0), texto = "FINALIZE!", tipo = "finalize" })
+		return 0
+	end
 	if E.escudo and E.escudo > 0 then
 		local a = math.min(E.escudo, valor)
 		E.escudo = E.escudo - a
 		valor = valor - a
+	end
+	if E.hum.Health - valor <= 0 and ctx.finalizavel and ctx.finalizavel(E, S) then
+		-- the killing blow leaves it at 1 HP, stunned: "FINALIZE!"
+		E.contrib[S.plr] = (E.contrib[S.plr] or 0) + valor
+		E.ultimoAtacante = S
+		ctx.efeito("dano", { p = E.root.Position + V(0, E.raio + 1, 0), v = valor, crit = crit, m = E.model })
+		return valor
 	end
 	E.hum.Health = math.max(0, E.hum.Health - valor)
 	E.contrib[S.plr] = (E.contrib[S.plr] or 0) + valor
@@ -7299,12 +7407,20 @@ end
 function M.morrer(E)
 	if not E.vivo then return end
 	E.vivo = false
-	ctx.efeito("morte", { p = E.root.Position, cor = E.def.olhos, chefe = E.def.chefe or false, m = E.model })
+	E.model:SetAttribute("Finalizavel", nil)
+	if E.finalizado then
+		-- the finisher's show: each kind its own (Efeitos), the body stays for it
+		local F = C.FINALIZACOES[E.tipo]
+		ctx.efeito("finalizacao", { p = E.root.Position, m = E.model, tipo = E.tipo, estilo = F.estilo, nome = F.nome, por = E.finalizadoPor,
+			cor = E.corFinal or E.def.olhos, chefe = E.def.chefe or false, raio = E.raio })
+	else
+		ctx.efeito("morte", { p = E.root.Position, cor = E.def.olhos, chefe = E.def.chefe or false, m = E.model })
+	end
 	if ctx.morreu then ctx.morreu(E) end
 	for _, d in ipairs(E.model:GetDescendants()) do
 		if d:IsA("BasePart") then d.Anchored = true d.CanCollide = false end
 	end
-	task.delay(1.2, function() E.model:Destroy() end)
+	task.delay(E.finalizado and C.FINALIZACAO.duracao or 1.2, function() E.model:Destroy() end)
 	for i, x in ipairs(M.lista) do if x == E then table.remove(M.lista, i) break end end
 	if E.invocado then return end
 	task.delay(E.def.renascer or C.INIMIGO_RENASCER, function()
@@ -7315,6 +7431,55 @@ end
 
 function M.verificar(E)
 	if E.vivo and E.hum.Health <= 0 then M.morrer(E) end
+end
+
+-- ------------------------------------------------------------------ finishing blows ("Finalização")
+-- called by the killing blow: true = the enemy stays at 1 HP, stunned, waiting to be finished
+function M.entrarFinal(E, S)
+	if not E.vivo or E.invocado or E.jaFinal or not C.FINALIZACOES[E.tipo] then return false end
+	local F = C.FINALIZACAO
+	local chance = E.def.chefe and F.chanceChefe or F.chance
+	if S and not E.def.chefe and F.chance > 0 then
+		S.finalVistos = S.finalVistos or {}
+		if not S.finalVistos[E.tipo] then chance = 1 end -- the first of each kind is always offered
+	end
+	if rng:NextNumber() > chance then return false end
+	if S and S.finalVistos then S.finalVistos[E.tipo] = true end
+	E.jaFinal = true
+	local t = agora()
+	E.finalAte = t + (E.def.chefe and F.janelaChefe or F.janela)
+	E.hum.Health = 1
+	E.paradoAte = E.finalAte
+	E.paradoTipo = "atordoa"
+	E.queimaAte = 0
+	E.model:SetAttribute("Finalizavel", true)
+	ctx.efeito("finalizavel", { m = E.model, p = E.root.Position, dur = E.finalAte - t, nome = C.FINALIZACOES[E.tipo].nome })
+	M.visual(E)
+	return true
+end
+
+-- a knight finishes it: the kill counts as theirs (with the bonus) and the show starts
+function M.finalizar(E, S, cor)
+	if not E.vivo or not E.finalAte or E.finalizado then return false end
+	E.finalizado = true
+	E.finalizadoPor = S.plr
+	E.corFinal = cor
+	E.contrib[S.plr] = (E.contrib[S.plr] or 0) + E.hum.MaxHealth
+	E.hum.Health = 0
+	M.morrer(E)
+	return true
+end
+
+-- the nearest enemy waiting for a finisher within reach of a point
+function M.finalizavelPerto(p, alcance)
+	local melhor, md = nil, alcance
+	for _, E in ipairs(M.lista) do
+		if E.vivo and E.finalAte and not E.finalizado then
+			local d = (E.root.Position - p).Magnitude
+			if d <= md then melhor, md = E, d end
+		end
+	end
+	return melhor
 end
 
 -- ------------------------------------------------------------------ attacks
@@ -7462,6 +7627,14 @@ end
 function M.pensar(E, dt)
 	if not E.vivo then return end
 	local t = agora()
+	-- nobody finished it in time: it falls by itself
+	if E.finalAte and not E.finalizado then
+		if t >= E.finalAte then
+			E.hum.Health = 0
+			M.morrer(E)
+		end
+		return
+	end
 	-- burning
 	if (E.queimaAte or 0) > t and E.queimaDe then
 		E.acumQueima = (E.acumQueima or 0) + E.queimaDps * dt
@@ -8122,12 +8295,17 @@ function M.morreu(E)
 	local total = 0
 	for _, v in pairs(E.contrib) do total = total + v end
 	if total <= 0 then return end
-	local k = 1 + 0.2 * (E.nivel - E.def.nivel[1])
+	local k0 = 1 + 0.2 * (E.nivel - E.def.nivel[1])
 	for plr, v in pairs(E.contrib) do
 		local S = M.S[plr]
 		if S and plr.Parent and (v >= total * 0.15 or v >= E.hum.MaxHealth * 0.15) then
+			local k = k0
 			S.d.stats.abates = S.d.stats.abates + 1
 			if E.def.chefe then S.d.stats.chefes = S.d.stats.chefes + 1 end
+			if E.finalizadoPor == plr then
+				S.d.stats.finalizacoes = (S.d.stats.finalizacoes or 0) + 1
+				k = k * (1 + C.FINALIZACAO.bonus)
+			end
 			M.ganharMoedas(S, E.def.moedas * k)
 			M.darXP(S, E.invocado and 0 or E.def.xp * k)
 			if not E.invocado then
@@ -8250,6 +8428,17 @@ end
 function ACOES.ataque(S, olhar) Combate.atacar(S, olhar) end
 function ACOES.esquiva(S) Combate.esquivar(S) end
 function ACOES.pesado(S, olhar) Combate.pesado(S, olhar) end
+-- FINALIZAR: the nearest stunned enemy within reach gets this knight's finishing blow
+function ACOES.finalizar(S)
+	local ch, hrp = Combate.personagem(S)
+	if not ch then return end
+	local E = Inimigos.finalizavelPerto(hrp.Position, C.FINALIZACAO.alcance + 2)
+	if not E then return end
+	local atr = C.atributo(S.postura == "antimagia" and "antimagia" or (S.d.atributo or ""))
+	local t = agora()
+	S.invulAte = math.max(S.invulAte or 0, t + C.FINALIZACAO.duracao) -- nobody hits the one finishing
+	Inimigos.finalizar(E, S, atr and atr.cor2 or nil)
+end
 function ACOES.bloqueio(S, on) Combate.bloquear(S, on == true) end
 function ACOES.voo(S, on)
 	if on == true and S.d.nivel >= M.nivelVoo(S) and S.mana > 5 then S.voando = true else S.voando = false end
@@ -8736,6 +8925,7 @@ function M.iniciar(w)
 		efeito = M.efeito,
 		status = function(E) Inimigos.visual(E) end,
 		ferido = function(E) Inimigos.verificar(E) end,
+		finalizavel = function(E, S) return Inimigos.entrarFinal(E, S) end,
 		lancou = function(S)
 			S.d.stats.magias = S.d.stats.magias + 1
 			M.progresso(S, "magias", nil, 1)
@@ -8828,7 +9018,7 @@ function M.iniciarInimigos()
 end
 
 return M
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">MagicEraCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- MAGIC ERA — Cavaleiros do Grimório: client (StarterPlayerScripts).
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">MagicEraCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- MAGIC ERA — Cavaleiros do Grimório: client (StarterPlayerScripts).
 -- Loading screen → main menu (the camera circles the town) → the grimoire ceremony the first time →
 -- the HUD. Wires the screens (Interface), the effects (Efeitos), the movement (Movimento) and the
 -- controls: touch buttons on phones; on PC mouse 1 attacks, Q E R F (or 1-4) cast, Shift runs,
@@ -8972,6 +9162,9 @@ local Movimento = require(script:WaitForChild("Movimento"))
 local Interface = require(script:WaitForChild("Interface"))
 local Cerimonia = require(script:WaitForChild("Cerimonia"))
 local Guia = require(script:WaitForChild("Guia"))
+local Historia = require(script:WaitForChild("Historia"))
+local Finalizacoes = require(script:WaitForChild("Finalizacoes"))
+local verCapitulo, cerimoniaAtivaFn -- the story's chapter cards (defined below, used by the state updates)
 
 local Cliente = {}
 local function enviar(nome, ...) R.Acao:FireServer(nome, ...) end
@@ -9169,6 +9362,7 @@ end
 
 -- ------------------------------------------------------------------ start
 Efeitos.iniciar()
+Finalizacoes.iniciar(Efeitos)
 Efeitos.aoInvestida = function(dir, dist) Movimento.investida(dir, dist) end
 Efeitos.aoObelisco = function() task.delay(0.5, pintarObeliscos) end
 local ctx = {
@@ -9181,6 +9375,7 @@ local ctx = {
 		local _, hrp = partes()
 		if hrp and Interface.config.sons then Efeitos.som("rbxasset://sounds/button.wav", hrp.Position, 0.35, 1) end
 	end,
+	finalizar = function() enviar("finalizar") end,
 }
 Interface.iniciar(ctx)
 Movimento.iniciar({
@@ -9193,6 +9388,7 @@ Movimento.iniciar({
 R.Estado.OnClientEvent:Connect(function(E)
 	Interface.estado(E)
 	pintarObeliscos()
+	if verCapitulo then task.spawn(verCapitulo) end
 end)
 R.Aviso.OnClientEvent:Connect(function(txt, cor) aviso(txt, cor) end)
 R.Efeito.OnClientEvent:Connect(function(nome, d) Efeitos.tocar(nome, d) end)
@@ -9220,6 +9416,7 @@ UIS.InputBegan:Connect(function(input, gp)
 	elseif k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.C then Cliente.esquivar()
 	elseif k == Enum.KeyCode.X then Cliente.bloquear(true)
 	elseif k == Enum.KeyCode.Z then Cliente.pesado()
+	elseif k == Enum.KeyCode.V then enviar("finalizar")
 	elseif k == Enum.KeyCode.L then Cliente.travar()
 	elseif k == Enum.KeyCode.G then Cliente.voar(not Movimento.voando) Interface.atualizarToggles()
 	elseif k == Enum.KeyCode.T then enviar("postura")
@@ -9296,6 +9493,54 @@ function garantirGrimorio()
 	return false
 end
 
+-- ------------------------------------------------------------------ story mode
+-- a chapter card when the knight's chapter changes (and once on coming back to the game)
+local capituloVisto = nil
+function verCapitulo()
+	local E = Interface.E
+	if not jogando or not E or not E.atributo or not E.missao or Historia.ativa or cerimoniaAtivaFn() then return end
+	local cap = E.missao.cacada and "Caçada" or E.missao.capitulo
+	if cap == capituloVisto then return end
+	capituloVisto = cap
+	if not C.CAPITULOS[cap] then return end
+	Historia.capitulo(cap)
+end
+ctx.historia = function(qual)
+	task.spawn(function()
+		if qual == "prologo" then
+			Interface.mostrarHUD(false)
+			Historia.prologo()
+			Interface.mostrarHUD(true)
+		else
+			local E = Interface.E
+			local cap = E and E.missao and (E.missao.cacada and "Caçada" or E.missao.capitulo)
+			if cap then Historia.capitulo(cap) end
+		end
+	end)
+end
+
+-- FINALIZAR: the button shows while a stunned enemy is within reach
+task.spawn(function()
+	local alcance = C.FINALIZACAO.alcance
+	while true do
+		local nome = nil
+		local _, hrp = partes()
+		local pasta = workspace:FindFirstChild("Inimigos")
+		if hrp and pasta and jogando then
+			for _, m in ipairs(pasta:GetChildren()) do
+				local r = m:GetAttribute("Finalizavel") and m:FindFirstChild("HumanoidRootPart")
+				if r and (r.Position - hrp.Position).Magnitude <= alcance then
+					local F = C.FINALIZACOES[m:GetAttribute("Tipo") or ""]
+					nome = F and F.nome or "Finalização"
+					break
+				end
+			end
+		end
+		Interface.mostrarFinalizar(nome)
+		task.wait(0.12)
+	end
+end)
+
 local guiaIniciado = false
 local function comecar()
 	jogando = true
@@ -9338,6 +9583,7 @@ end
 -- modo (a knight who already has one, at the temple): "moedas" or "troca" — the server changes the
 -- grimoire first, then the same ceremony shows the new one
 local cerimoniaAtiva = false
+function cerimoniaAtivaFn() return cerimoniaAtiva end
 function iniciarCerimonia(modo)
 	if cerimoniaAtiva then return end
 	if not modo and Interface.E and Interface.E.atributo then return end
@@ -9357,6 +9603,7 @@ function iniciarCerimonia(modo)
 	Interface.mostrarHUD(false)
 	local ok, err = pcall(Cerimonia.rodar, function() return pronto or R.Grimorio:InvokeServer() end, function(res)
 		cerimoniaAtiva = false
+		task.delay(1.5, function() if verCapitulo then task.spawn(verCapitulo) end end)
 		aviso((modo and "Seu novo grimório: " or "Você recebeu um grimório de ") .. C.FOLHAS[res.folhas].nome .. ": " .. C.atributo(res.atributo).nome .. "!", C.atributo(res.atributo).cor)
 		Interface.mostrarHUD(true)
 		if modo then return end
@@ -9378,11 +9625,26 @@ function iniciarCerimonia(modo)
 	end
 end
 
-local function jogar()
-	orbitar(false)
+local function depoisDoPrologo()
 	comecar()
+	task.spawn(verCapitulo)
 	-- no temple in this server (it failed to build): the ceremony starts at once
 	if Interface.E and not Interface.E.atributo and not workspace:GetAttribute("TemploPos") then iniciarCerimonia() end
+end
+local function jogar()
+	orbitar(false)
+	-- a new knight: the narrated prologue first (it can be skipped)
+	local E = Interface.E
+	if E and not E.atributo and not Historia.vistoPrologo then
+		Interface.mostrarHUD(false)
+		task.spawn(function()
+			local ok, err = pcall(Historia.prologo)
+			if not ok then warn("prologo: " .. tostring(err)) end
+			depoisDoPrologo()
+		end)
+		return
+	end
+	depoisDoPrologo()
 end
 
 task.spawn(function()
@@ -9392,7 +9654,7 @@ task.spawn(function()
 	Interface.menuPrincipal(jogar)
 end)
 
-_G.MagicEraCliente = { Cliente = Cliente, Interface = Interface, Efeitos = Efeitos, Movimento = Movimento, Guia = Guia, jogar = jogar }
+_G.MagicEraCliente = { Cliente = Cliente, Interface = Interface, Efeitos = Efeitos, Movimento = Movimento, Guia = Guia, Historia = Historia, Finalizacoes = Finalizacoes, jogar = jogar }
 ]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Efeitos</string><ProtectedString name="Source"><![CDATA[-- Efeitos (ModuleScript under the client LocalScript): everything that is only seen.
 --   * the spells of every attribute: projectiles with their own shapes, eruptions, pillars, falling
 --     suns and boulders, lightning, tornados, domes, clocks, chains; impacts with light and shake
@@ -9451,6 +9713,7 @@ local function tw(o, t, props, estilo, dir)
 	return tw0
 end
 local function sumir(o, t) Debris:AddItem(o, t) end
+M.tw, M.sumir = tw, sumir
 local function n(x) return math.max(1, math.floor(x * (M.qualidade == 1 and 0.4 or (M.qualidade == 3 and 1.4 or 1)))) end
 local function emissor(pai, tipo, cor, tam, vel, vida)
 	local e = Instance.new("ParticleEmitter")
@@ -9467,6 +9730,7 @@ local function emissor(pai, tipo, cor, tam, vel, vida)
 	e.Parent = pai
 	return e
 end
+M.emissor = emissor
 local function explodir(p, tipo, cor, qtd, tam, vel)
 	local a = parte(V(0.2, 0.2, 0.2), cor, Enum.Material.Neon, nil, CF(p))
 	a.Transparency = 1
@@ -9494,6 +9758,7 @@ local function quadro(p, img, tam, t, girar)
 	sumir(a, t + 0.2)
 end
 M.quadro = quadro
+M.explodir = explodir
 -- which picture of the pack fits each attribute's impacts (the pictures are blue / violet)
 local QUADRO = {
 	agua = "ef_onda", gelo = "ef_gelo", cristal = "ef_gelo", espelhos = "ef_gelo", vento = "ef_vortice", espacial = "ef_vortice",
@@ -9531,6 +9796,7 @@ local SOM = {
 	ping = "rbxasset://sounds/electronicpingshort.wav",
 }
 M.SOM = SOM
+M.luz = luz
 
 -- a sphere that grows and fades
 local function onda(p, cor, de, ate, t, mat)
@@ -9548,6 +9814,7 @@ local function anel(p, cor, de, ate, t, alt)
 	sumir(r, t + 0.05)
 	return r
 end
+M.onda, M.anel = onda, anel
 function M.tremer(forca, perto)
 	if perto then
 		local cam = workspace.CurrentCamera
@@ -10169,6 +10436,7 @@ function TOCAR.dano(d)
 	if d.tipo == "cura" then cor = Color3.fromRGB(110, 255, 140) end
 	if d.tipo == "esquiva" then cor = Color3.fromRGB(140, 230, 255) end
 	if d.tipo == "bloqueio" then cor = Color3.fromRGB(255, 230, 120) end
+	if d.tipo == "finalize" then cor = Color3.fromRGB(255, 70, 60) end
 	t.TextColor3 = cor
 	t.Text = d.texto or ((d.tipo == "cura" and "+" or "") .. tostring(d.v) .. (d.crit and "!" or ""))
 	t.Parent = g
@@ -11440,6 +11708,14 @@ function M.criarHUD()
 	W.postura.LayoutOrder = 3
 	W.loja = UI.botao(W.toggles, "💎 Loja", UDim2.new(), UDim2.new(0, 70, 0, 32), Color3.fromRGB(255, 185, 40), function() M.abrir("robux") end)
 	W.loja:SetAttribute("Destaque", true)
+	-- FINALIZAR: shown only while a stunned enemy is within reach (the finishing blow)
+	W.finalizar = UI.botao(hud, "💀 FINALIZAR", UDim2.new(0.5, 0, 0.34, 0), UDim2.new(0, 220, 0, 50), Color3.fromRGB(215, 35, 45), function()
+		if ctx and ctx.finalizar then ctx.finalizar() end
+	end, Enum.Font.GothamBlack)
+	W.finalizar.Name = "Finalizar"
+	W.finalizar.AnchorPoint = Vector2.new(0.5, 0.5)
+	W.finalizar.Visible = false
+	W.finalizar:SetAttribute("Destaque", true)
 	W.loja.Name = "BotaoLoja"
 	W.loja.LayoutOrder = 0
 	-- the action cluster (bottom right, clear of the mobile jump button)
@@ -11516,6 +11792,16 @@ function M.ajustarEscala()
 end
 
 function M.mostrarHUD(on) if gui then gui.Enabled = on end end
+-- the FINALIZAR button: nome = the finisher's name (shown) or nil (hidden)
+function M.mostrarFinalizar(nome)
+	if not W.finalizar then return end
+	local on = nome ~= nil
+	if on then W.finalizar.Text = "💀 FINALIZAR · " .. nome end
+	if W.finalizar.Visible ~= on then
+		W.finalizar.Visible = on
+		if on then UI.brilhar(W.finalizar) UI.inclinar(W.finalizar) end
+	end
+end
 
 -- if the Roblox jump button of this phone still covers one of our buttons, slide them all to the left
 local GuiService = game:GetService("GuiService")
@@ -11848,11 +12134,22 @@ function P.missoes(c)
 	UI.texto(c, m.capitulo, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0.08, 0), COR.suave, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
 	UI.texto(c, m.nome .. "  —  " .. m.prog .. "/" .. m.qtd, UDim2.new(0, 0, 0.08, 0), UDim2.new(1, 0, 0.1, 0), COR.ouro, Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
 	UI.texto(c, m.fala or "", UDim2.new(0, 0, 0.19, 0), UDim2.new(1, 0, 0.16, 0), COR.texto, Enum.Font.Gotham, Enum.TextXAlignment.Left)
-	UI.texto(c, "Recompensa: " .. (m.xp or 0) .. " XP • " .. (m.moedas or 0) .. " moedas" .. (m.nivel and ("  •  requer nível " .. m.nivel) or ""), UDim2.new(0, 0, 0.36, 0), UDim2.new(1, 0, 0.07, 0), COR.verde, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
+	UI.texto(c, "Recompensa: " .. (m.xp or 0) .. " XP • " .. (m.moedas or 0) .. " moedas" .. (m.nivel and ("  •  requer nível " .. m.nivel) or ""), UDim2.new(0, 0, 0.36, 0), UDim2.new(0.6, 0, 0.07, 0), COR.verde, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
 	local l = lista(c, UDim2.new(0, 0, 0.46, 0), UDim2.new(1, 0, 0.54, 0))
 	local atual = 0
 	for i, x in ipairs(C.MISSOES) do if x.nome == m.nome then atual = i end end
 	if m.cacada then atual = #C.MISSOES + 1 end
+	-- the story: replay the prologue or hear the current chapter
+	if ctx and ctx.historia then
+		UI.botao(c, "🎬 Prólogo", UDim2.new(0.62, 0, 0.36, 0), UDim2.new(0.18, 0, 0.09, 0), Color3.fromRGB(150, 90, 255), function()
+			M.fechar()
+			ctx.historia("prologo")
+		end).Name = "VerPrologo"
+		UI.botao(c, "🔊 Capítulo", UDim2.new(0.81, 0, 0.36, 0), UDim2.new(0.18, 0, 0.09, 0), Color3.fromRGB(230, 140, 40), function()
+			M.fechar()
+			ctx.historia("capitulo")
+		end).Name = "OuvirCapitulo"
+	end
 	for i, x in ipairs(C.MISSOES) do
 		local feito = i < atual
 		local t = UI.texto(l, (feito and "✅ " or (i == atual and "» " or "• ")) .. x.capitulo .. ": " .. x.nome, UDim2.new(), UDim2.new(1, -8, 0, 24), feito and COR.verde or (i == atual and COR.ouro or COR.suave), Enum.Font.GothamBold, Enum.TextXAlignment.Left)
@@ -12674,4 +12971,732 @@ function M.iniciar(c)
 end
 
 return M
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Historia</string><ProtectedString name="Source"><![CDATA[-- Historia (ModuleScript under the client Script): the story mode of MAGIC ERA, narrated in Brazilian
+-- Portuguese (AudioIds, made by tools/gerar_audio.py).
+--   * M.prologo(): the opening — five scenes, a camera flying over the kingdom and the Vale, black bars,
+--     subtitles and the narrator; "Pular »" skips it. Plays when a new knight enters, and from the menu.
+--   * M.capitulo(chave): a narrated title card when a chapter starts (C.CAPITULOS).
+-- Both wait until they end (or are skipped).
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+local RS = game:GetService("ReplicatedStorage")
+local C = require(RS:WaitForChild("Config"))
+local okAU, AU = pcall(function() return require(RS:WaitForChild("AudioIds", 5)) end)
+if not okAU or type(AU) ~= "table" then AU = { ids = {}, dur = {} } end
+
+local plr = Players.LocalPlayer
+-- (the game clock, also driven by the test mock)
+local function relogio() return workspace:GetServerTimeNow() end
+local V, CF = Vector3.new, CFrame.new
+
+local M = {}
+M.ativa = false
+M.pulou = false
+M.sons = true
+M.cenaAtual = nil -- (for the tests) the id of the scene on screen
+
+local function tw(o, t, props, estilo)
+	local x = TweenService:Create(o, TweenInfo.new(t, estilo or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
+	x:Play()
+	return x
+end
+local function novo(classe, props, pai)
+	local o = Instance.new(classe)
+	for k, v in pairs(props) do o[k] = v end
+	o.Parent = pai
+	return o
+end
+local function duracao(id, texto)
+	return AU.dur[id] or math.max(4, #texto * 0.065)
+end
+local voz = nil
+local function falar(id)
+	if voz then voz:Stop() voz:Destroy() voz = nil end
+	if not M.sons or not AU.ids[id] then return end
+	voz = novo("Sound", { Name = "Narracao", SoundId = AU.ids[id], Volume = 1 }, SoundService)
+	pcall(function() voz:Play() end)
+end
+local function calar()
+	if voz then voz:Stop() voz:Destroy() voz = nil end
+end
+-- waits `t` seconds, or less if the player skipped
+local function esperar(t)
+	if not coroutine.isyieldable() then return end
+	local fim = relogio() + t
+	while relogio() < fim and not M.pulou do task.wait(0.05) end
+end
+
+-- the screen: black bars, a dark veil for the cuts, the subtitle and the skip button
+local function tela(nome)
+	local pg = plr:WaitForChild("PlayerGui")
+	local velho = pg:FindFirstChild(nome)
+	if velho then velho:Destroy() end
+	local g = novo("ScreenGui", { Name = nome, IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 35, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, pg)
+	local cima = novo("Frame", { Name = "BarraCima", BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0.13, 0), Position = UDim2.new(0, 0, -0.13, 0) }, g)
+	local baixo = novo("Frame", { Name = "BarraBaixo", BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0.2, 0), Position = UDim2.new(0, 0, 1, 0) }, g)
+	tw(cima, 0.5, { Position = UDim2.new(0, 0, 0, 0) })
+	tw(baixo, 0.5, { Position = UDim2.new(0, 0, 0.8, 0) })
+	local veu = novo("Frame", { Name = "Veu", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 1, 0), ZIndex = 2 }, g)
+	local legenda = novo("TextLabel", { Name = "Legenda", BackgroundTransparency = 1, Position = UDim2.new(0.08, 0, 0.815, 0), Size = UDim2.new(0.84, 0, 0.17, 0),
+		Font = Enum.Font.FredokaOne, TextScaled = true, TextWrapped = true, Text = "", TextColor3 = Color3.new(1, 1, 1), ZIndex = 3 }, g)
+	novo("UITextSizeConstraint", { MaxTextSize = 30 }, legenda)
+	novo("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2 }, legenda)
+	local pular = novo("TextButton", { Name = "Pular", Text = "Pular »", Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = Color3.new(1, 1, 1),
+		BackgroundColor3 = Color3.fromRGB(40, 30, 60), BackgroundTransparency = 0.25, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(0.98, 0, 0.02, 0), Size = UDim2.new(0.13, 0, 0.09, 0), ZIndex = 4 }, g)
+	novo("UICorner", { CornerRadius = UDim.new(0.3, 0) }, pular)
+	novo("UIStroke", { Color = Color3.fromRGB(255, 215, 120), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pular)
+	pular.MouseButton1Click:Connect(function() M.pulou = true end)
+	return g, legenda, veu
+end
+
+local function escrever(legenda, texto)
+	legenda.Text = texto
+	legenda.TextTransparency = 1
+	tw(legenda, 0.5, { TextTransparency = 0 })
+end
+
+-- ------------------------------------------------------------------ the prologue
+function M.prologo()
+	if M.ativa then return end
+	M.ativa = true
+	M.pulou = false
+	local cam = workspace.CurrentCamera
+	local tipoAntes = cam.CameraType
+	local g, legenda, veu = tela("Historia")
+	local titulo = novo("TextLabel", { Name = "Titulo", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.42, 0),
+		Size = UDim2.new(0.7, 0, 0.16, 0), Font = Enum.Font.FredokaOne, TextScaled = true, Text = "MAGIC ERA", TextColor3 = Color3.fromRGB(255, 220, 130), TextTransparency = 1, ZIndex = 3 }, g)
+	novo("UIStroke", { Color = Color3.fromRGB(40, 20, 0), Thickness = 3 }, titulo)
+	cam.CameraType = Enum.CameraType.Scriptable
+	for i, c in ipairs(C.PROLOGO) do
+		if M.pulou then break end
+		M.cenaAtual = c.id
+		local dur = duracao(c.id, c.texto) + 0.9
+		-- a cut to black, the next place, then light again
+		veu.BackgroundTransparency = i == 1 and 0 or veu.BackgroundTransparency
+		tw(veu, 0.35, { BackgroundTransparency = 0 })
+		esperar(0.35)
+		if M.pulou then break end
+		local de, para, olha
+		if c.jogador then
+			local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			local p = hrp and hrp.Position or V(C.SPAWN[1], 5, C.SPAWN[2])
+			local atras = hrp and (hrp.CFrame * CF(0, 6, 16)).Position or p + V(0, 6, 16)
+			de, para, olha = p + V(0, 70, 50), atras, p + V(0, 2, 0)
+		else
+			de, para, olha = V(table.unpack(c.de)), V(table.unpack(c.para)), V(table.unpack(c.olha))
+			if c.vale then pcall(function() plr:RequestStreamAroundAsync(olha, 3) end) end
+		end
+		cam.CFrame = CF(de, olha)
+		tw(cam, dur, { CFrame = CF(para, olha) }, Enum.EasingStyle.Sine)
+		tw(veu, 0.6, { BackgroundTransparency = 1 })
+		if i == 1 then
+			tw(titulo, 0.8, { TextTransparency = 0 })
+			task.delay(3, function() if titulo.Parent then tw(titulo, 1, { TextTransparency = 1 }) end end)
+		end
+		escrever(legenda, c.texto)
+		falar(c.id)
+		esperar(dur)
+	end
+	calar()
+	tw(veu, 0.3, { BackgroundTransparency = 0 })
+	task.wait(0.3)
+	cam.CameraType = tipoAntes == Enum.CameraType.Scriptable and Enum.CameraType.Custom or tipoAntes
+	if cam.CameraType ~= Enum.CameraType.Custom then cam.CameraType = Enum.CameraType.Custom end
+	g:Destroy()
+	M.cenaAtual = nil
+	M.ativa = false
+	M.vistoPrologo = true
+end
+
+-- ------------------------------------------------------------------ a chapter's title card
+function M.capitulo(chave)
+	local def = C.CAPITULOS[chave]
+	if not def or M.ativa then return end
+	M.ativa = true
+	M.pulou = false
+	M.cenaAtual = def.id
+	local g, legenda, veu = tela("Capitulo")
+	veu.BackgroundTransparency = 1
+	tw(veu, 0.5, { BackgroundTransparency = 0.45 })
+	local cap = novo("TextLabel", { Name = "Numero", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.33, 0),
+		Size = UDim2.new(0.5, 0, 0.08, 0), Font = Enum.Font.FredokaOne, TextScaled = true, Text = def.titulo, TextColor3 = Color3.fromRGB(255, 215, 120), ZIndex = 3 }, g)
+	local nome = novo("TextLabel", { Name = "Nome", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.48, 0),
+		Size = UDim2.new(0.8, 0, 0.15, 0), Font = Enum.Font.FredokaOne, TextScaled = true, Text = def.nome, TextColor3 = Color3.new(1, 1, 1), ZIndex = 3 }, g)
+	novo("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 3 }, nome)
+	novo("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2 }, cap)
+	local esc = novo("UIScale", { Scale = 0.8 }, nome)
+	tw(esc, 0.6, { Scale = 1 }, Enum.EasingStyle.Back)
+	-- the subtitle: what comes after the title in the narration
+	local resto = string.match(def.texto, "^[^%.]+%.[^%.]+%.%s*(.*)$") or def.texto
+	escrever(legenda, resto)
+	falar(def.id)
+	esperar(duracao(def.id, def.texto) + 0.6)
+	calar()
+	for _, o in ipairs({ cap, nome, legenda }) do tw(o, 0.4, { TextTransparency = 1 }) end
+	tw(veu, 0.4, { BackgroundTransparency = 1 })
+	task.wait(0.4)
+	g:Destroy()
+	M.cenaAtual = nil
+	M.ativa = false
+end
+
+return M
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">Finalizacoes</string><ProtectedString name="Source"><![CDATA[-- Finalizacoes (ModuleScript under the client Script): the finishing blows of MAGIC ERA.
+--   * "finalizavel": a stunned enemy at 1 HP gets a pulsing "FINALIZE!" mark (every phone sees it)
+--   * "finalizacao": the show of its kind (C.FINALIZACOES[tipo].estilo), seen by everyone near; for the
+--     knight who finished it, also a cinematic camera, black bars, the announcer and the big title.
+-- Every show is cartoon magic (stone, mist, light, dust): no blood.
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
+local RS = game:GetService("ReplicatedStorage")
+local C = require(RS:WaitForChild("Config"))
+local A = require(RS:WaitForChild("AssetIds"))
+local okAU, AU = pcall(function() return require(RS:WaitForChild("AudioIds", 5)) end)
+if not okAU or type(AU) ~= "table" then AU = { ids = {}, dur = {} } end
+
+local plr = Players.LocalPlayer
+-- (the game clock, also driven by the test mock)
+local function relogio() return workspace:GetServerTimeNow() end
+local V, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
+local rng = Random.new()
+
+local M = {}
+local E = nil -- Efeitos (its building blocks)
+M.ultima = nil -- the last show played (for the tests)
+
+local function tw(o, t, props, estilo, dir)
+	local x = TweenService:Create(o, TweenInfo.new(t, estilo or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
+	x:Play()
+	return x
+end
+local function sumir(o, t) Debris:AddItem(o, t) end
+local function partesDe(m)
+	local t = {}
+	if not m then return t end
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then table.insert(t, d) end
+	end
+	return t
+end
+local function esconder(partes, t)
+	for _, p in ipairs(partes) do
+		if t and t > 0 then
+			tw(p, t, { Transparency = 1 })
+			task.delay(t, function() p.Transparency = 1 end) -- (and surely gone at the end)
+		else
+			p.Transparency = 1
+		end
+		for _, x in ipairs(p:GetChildren()) do
+			if x:IsA("Decal") or x:IsA("Texture") then x.Transparency = 1 end
+		end
+	end
+end
+-- a sound: 2D for this phone (p = nil) or placed in the world
+local function audio(chave, p, vol)
+	if E and E.sons == false then return end
+	local id = AU.ids[chave]
+	if not id then return end
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = vol or 0.9
+	if p then
+		local a = E.parte(V(0.2, 0.2, 0.2), Color3.new(0, 0, 0), Enum.Material.Neon, nil, CF(p))
+		a.Transparency = 1
+		s.RollOffMaxDistance = 220
+		s.Parent = a
+		sumir(a, 6)
+	else
+		s.Parent = SoundService
+		sumir(s, 6)
+	end
+	pcall(function() s:Play() end)
+	return s
+end
+M.audio = audio
+-- moves the whole body each frame: f(t 0..1) -> the pivot's new CFrame (parts keep their places on it)
+local function mover(partes, piv0, dur, f, depois)
+	local rel = {}
+	for i, p in ipairs(partes) do
+		p.Anchored = true
+		p.CanCollide = false
+		rel[i] = piv0:ToObjectSpace(p.CFrame)
+	end
+	local t0 = relogio()
+	local con
+	con = RunService.RenderStepped:Connect(function()
+		local k = math.clamp((relogio() - t0) / dur, 0, 1)
+		local piv = f(k)
+		for i, p in ipairs(partes) do
+			if p.Parent then p.CFrame = piv * rel[i] end
+		end
+		if k >= 1 then
+			con:Disconnect()
+			if depois then depois() end
+		end
+	end)
+	return con
+end
+-- copies of the parts flying apart under physics (only on this phone), gone after `vida`
+local function estilhacar(partes, centro, forca, cor, mat, vida)
+	local pedacos = {}
+	for _, p in ipairs(partes) do
+		if p.Transparency < 1 and p.Parent then
+			local c = E.parte(p.Size, cor or p.Color, mat or p.Material, nil, p.CFrame)
+			if p:IsA("Part") then c.Shape = p.Shape end
+			c.Anchored = false
+			c.CanCollide = true
+			local dir = p.Position - centro
+			dir = (dir.Magnitude > 0.1 and dir.Unit or V(0, 1, 0)) + V(rng:NextNumber(-0.4, 0.4), 0.8, rng:NextNumber(-0.4, 0.4))
+			c.AssemblyLinearVelocity = dir * forca
+			c.AssemblyAngularVelocity = V(rng:NextNumber(-10, 10), rng:NextNumber(-10, 10), rng:NextNumber(-10, 10))
+			table.insert(pedacos, c)
+			task.delay(vida * 0.6, function() if c.Parent then tw(c, vida * 0.4, { Transparency = 1 }) end end)
+			sumir(c, vida)
+		end
+	end
+	return pedacos
+end
+-- a translucent copy of the body (a spirit)
+local function espectro(partes, cor)
+	local m = Instance.new("Model")
+	m.Name = "Espirito"
+	for _, p in ipairs(partes) do
+		if p.Transparency < 1 then
+			local c = E.parte(p.Size, cor, Enum.Material.ForceField, nil, p.CFrame)
+			if p:IsA("Part") then c.Shape = p.Shape end
+			c.Transparency = 0.1
+			c.Parent = m
+		end
+	end
+	m.Parent = workspace:FindFirstChild("EfeitosLocais") or workspace
+	return m
+end
+local function feixe(a, b, cor, larg, t)
+	local d = (b - a).Magnitude
+	local s = E.parte(V(larg, larg, d), cor, Enum.Material.Neon, nil, CF(a:Lerp(b, 0.5), b))
+	s.Transparency = 0.2
+	tw(s, t, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	sumir(s, t + 0.05)
+	return s
+end
+local function nuvem(p, tipo, cor, taxa, tam, vel, vida, dur)
+	local a = E.parte(V(0.2, 0.2, 0.2), cor, Enum.Material.Neon, nil, CF(p))
+	a.Transparency = 1
+	local e = E.emissor(a, tipo, cor, tam, vel, vida)
+	e.Rate = taxa
+	task.delay(dur, function() e.Enabled = false end)
+	sumir(a, dur + (vida or 1) + 0.2)
+	return a, e
+end
+
+-- ------------------------------------------------------------------ the shows
+local ESTILOS = {}
+
+-- Lobo da Névoa: a whirlwind of mist lifts it spinning; its spirit howls up to the sky
+function ESTILOS.uivo(d, partes, piv, centro)
+	local azul = Color3.fromRGB(150, 220, 255)
+	E.anel(centro - V(0, 2, 0), azul, 4, 26, 1.2)
+	nuvem(centro - V(0, 1, 0), "fumaca", Color3.fromRGB(200, 230, 255), 40, 5, 6, 1.2, 1.6)
+	mover(partes, piv, 1.6, function(k) return piv * CF(0, 10 * k * k, 0) * ANG(0, math.rad(900) * k, 0) end, function()
+		local alma = espectro(partes, azul)
+		esconder(partes)
+		local p0 = alma:GetPivot()
+		for _, c in ipairs(alma:GetChildren()) do
+			tw(c, 1.4, { CFrame = c.CFrame + V(0, 45, 0), Transparency = 1 }, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+		end
+		E.quadro(p0.Position, A.ef_vortice, 18, 1.2, 60)
+		E.explodir(p0.Position, "brilho", azul, 40, 1.6, 18)
+		sumir(alma, 1.6)
+	end)
+	audio("sfx_uivo", centro, 1)
+end
+
+-- Javali de Pedra: turns to stone, glowing cracks, then breaks into pieces
+function ESTILOS.pedra(d, partes, piv, centro)
+	local cinza = Color3.fromRGB(128, 124, 118)
+	for _, p in ipairs(partes) do
+		p.Material = Enum.Material.Slate
+		tw(p, 0.5, { Color = cinza })
+	end
+	task.delay(0.5, function()
+		for i = 1, 7 do
+			local p = partes[rng:NextInteger(1, math.max(1, #partes))]
+			if p and p.Parent then
+				local r = E.parte(V(0.25, rng:NextNumber(1.5, 3.5), 0.25), Color3.fromRGB(255, 140, 40), Enum.Material.Neon, nil,
+					p.CFrame * CF(rng:NextNumber(-0.4, 0.4) * p.Size.X, 0, -p.Size.Z / 2) * ANG(0, 0, rng:NextNumber(-1, 1)))
+				sumir(r, 1.1)
+			end
+		end
+		E.luz(centro, Color3.fromRGB(255, 140, 40), 18, 3, 0.9)
+	end)
+	mover(partes, piv, 1.3, function(k) return piv * CF(rng:NextNumber(-0.25, 0.25) * k, 0, rng:NextNumber(-0.25, 0.25) * k) end, function()
+		estilhacar(partes, centro, 26, cinza, Enum.Material.Slate, 2.4)
+		esconder(partes)
+		E.explodir(centro, "poeira", Color3.fromRGB(150, 140, 125), 40, 4, 12)
+		E.anel(centro - V(0, 2, 0), cinza, 4, 22, 0.8)
+		E.tremer(0.6, centro)
+	end)
+	audio("sfx_pedra", centro, 1)
+end
+
+-- Mago Bandido: magic chains hold him and a giant grimoire slams shut on him; its pages fly away
+function ESTILOS.livro(d, partes, piv, centro)
+	local cor = d.cor or Color3.fromRGB(200, 120, 255)
+	for i = 1, 4 do
+		local a = math.rad(i * 90 + 45)
+		feixe(centro + V(math.cos(a) * 9, -2, math.sin(a) * 9), centro, Color3.fromRGB(255, 215, 120), 0.35, 1.3)
+	end
+	local alto = centro + V(0, 14, 0)
+	local livro = Instance.new("Model")
+	livro.Name = "GrimorioFinal"
+	local capaA = E.parte(V(7, 0.6, 9), cor, Enum.Material.SmoothPlastic, nil, CF(alto))
+	local capaB = E.parte(V(7, 0.6, 9), cor, Enum.Material.SmoothPlastic, nil, CF(alto))
+	local miolo = E.parte(V(6.4, 0.5, 8.4), Color3.fromRGB(245, 235, 210), Enum.Material.SmoothPlastic, nil, CF(alto))
+	for _, x in ipairs({ capaA, capaB, miolo }) do x.Parent = livro end
+	livro.Parent = workspace:FindFirstChild("EfeitosLocais") or workspace
+	local function abrir(k, y)
+		local base = CF(centro + V(0, y, 0))
+		capaA.CFrame = base * ANG(0, 0, math.rad(75 * k)) * CF(3.5, 0, 0)
+		capaB.CFrame = base * ANG(0, 0, -math.rad(75 * k)) * CF(-3.5, 0, 0)
+		miolo.CFrame = base * CF(0, -0.4, 0)
+	end
+	abrir(1, 14)
+	local t0 = relogio()
+	local con
+	con = RunService.RenderStepped:Connect(function()
+		local k = math.clamp((relogio() - t0) / 1.2, 0, 1)
+		abrir(1 - k * k, 14 - 12 * k)
+		if k >= 1 then
+			con:Disconnect()
+			esconder(partes)
+			E.onda(centro, Color3.new(1, 1, 1), 2, 20, 0.5)
+			E.tremer(0.4, centro)
+			for i = 1, 16 do
+				local pg = E.parte(V(1.2, 0.08, 1.6), Color3.fromRGB(250, 245, 230), Enum.Material.SmoothPlastic, nil, CF(centro + V(0, 2, 0)) * ANG(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0))
+				tw(pg, 1.6, { CFrame = CF(centro + V(rng:NextNumber(-14, 14), rng:NextNumber(6, 18), rng:NextNumber(-14, 14))) * ANG(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6)), Transparency = 1 }, Enum.EasingStyle.Sine)
+				sumir(pg, 1.7)
+			end
+			for _, x in ipairs({ capaA, capaB, miolo }) do tw(x, 0.9, { CFrame = x.CFrame + V(0, 16, 0), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) end
+			sumir(livro, 1)
+		end
+	end)
+	audio("sfx_livro", centro, 1)
+end
+
+-- Cavaleiro Corrompido: a pillar of light, the armour bursts apart, the dark spirit is purified
+function ESTILOS.armadura(d, partes, piv, centro)
+	local ouro = Color3.fromRGB(255, 225, 140)
+	local pilar = E.parte(V(90, 7, 7), ouro, Enum.Material.Neon, Enum.PartType.Cylinder, CF(centro + V(0, 40, 0)) * ANG(0, 0, math.rad(90)))
+	pilar.Transparency = 1
+	tw(pilar, 0.35, { Transparency = 0.35 })
+	task.delay(1.8, function() tw(pilar, 0.8, { Transparency = 1, Size = V(90, 0.5, 0.5) }) end)
+	sumir(pilar, 2.7)
+	task.delay(0.4, function()
+		estilhacar(partes, centro, 30, nil, nil, 2.6)
+		esconder(partes)
+		local alma = E.parte(V(3, 3, 3), Color3.fromRGB(40, 0, 10), Enum.Material.Neon, Enum.PartType.Ball, CF(centro))
+		nuvem(centro, "sombra", Color3.fromRGB(30, 0, 10), 30, 3, 3, 1, 1.2)
+		tw(alma, 1.6, { CFrame = CF(centro + V(0, 16, 0)), Color = Color3.new(1, 1, 1) }, Enum.EasingStyle.Sine)
+		task.delay(1.6, function()
+			E.explodir(alma.Position, "brilho", ouro, 50, 1.6, 20)
+			tw(alma, 0.3, { Transparency = 1, Size = V(8, 8, 8) })
+		end)
+		sumir(alma, 2.1)
+	end)
+	audio("sfx_armadura", centro, 1)
+end
+
+-- Golem Ancestral: the green core swells and bursts; the stone body collapses into a heap
+function ESTILOS.colapso(d, partes, piv, centro)
+	local verde = Color3.fromRGB(120, 255, 170)
+	local nucleo = E.parte(V(2, 2, 2), verde, Enum.Material.Neon, Enum.PartType.Ball, CF(centro))
+	local l = Instance.new("PointLight")
+	l.Color = verde
+	l.Range = 50
+	l.Brightness = 1
+	l.Parent = nucleo
+	tw(nucleo, 1.2, { Size = V(16, 16, 16), Transparency = 0.3 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	tw(l, 1.2, { Brightness = 8 })
+	mover(partes, piv, 1.2, function(k) return piv * CF(rng:NextNumber(-1, 1) * k, 0, rng:NextNumber(-1, 1) * k) end, function()
+		E.onda(centro, verde, 6, 90, 0.9)
+		E.anel(centro - V(0, (d.raio or 8) * 0.8, 0), verde, 10, 120, 1.2, 1)
+		E.tremer(1.4, centro)
+		estilhacar(partes, centro, 14, Color3.fromRGB(95, 100, 90), Enum.Material.Slate, 3.2)
+		esconder(partes)
+		E.explodir(centro, "poeira", Color3.fromRGB(140, 140, 130), 80, 8, 20)
+		tw(nucleo, 0.4, { Transparency = 1, Size = V(40, 40, 40) })
+		sumir(nucleo, 0.5)
+	end)
+	audio("sfx_colapso", centro, 1)
+end
+
+-- Lobo Sombrio: a black hole opens above it, swallows it and implodes in a purple flash
+function ESTILOS.eclipse(d, partes, piv, centro)
+	local roxo = Color3.fromRGB(170, 70, 255)
+	local alvo = centro + V(0, 7, 0)
+	local buraco = E.parte(V(0.5, 0.5, 0.5), Color3.new(0, 0, 0), Enum.Material.Neon, Enum.PartType.Ball, CF(alvo))
+	local aro = E.parte(V(0.3, 1, 1), roxo, Enum.Material.Neon, Enum.PartType.Cylinder, CF(alvo) * ANG(0, 0, math.rad(90)))
+	aro.Transparency = 0.2
+	tw(buraco, 0.5, { Size = V(7, 7, 7) })
+	tw(aro, 0.5, { Size = V(0.3, 12, 12) })
+	nuvem(alvo, "brilho", roxo, 50, 1, -14, 0.6, 1.4)
+	local tam = {}
+	for i, p in ipairs(partes) do tam[i] = p.Size end
+	mover(partes, piv, 1.5, function(k)
+		for i, p in ipairs(partes) do p.Size = tam[i] * (1 - 0.9 * k) end
+		return piv:Lerp(CF(alvo), k * k) * ANG(0, math.rad(1080) * k, math.rad(200) * k)
+	end, function()
+		esconder(partes)
+		tw(buraco, 0.25, { Size = V(0.2, 0.2, 0.2) })
+		tw(aro, 0.25, { Size = V(0.3, 0.2, 0.2) })
+		task.delay(0.25, function()
+			E.onda(alvo, roxo, 1, 26, 0.6)
+			E.explodir(alvo, "brilho", roxo, 60, 1.6, 26)
+			E.tremer(0.5, alvo)
+		end)
+		sumir(buraco, 0.3)
+		sumir(aro, 0.3)
+	end)
+	audio("sfx_eclipse", centro, 1)
+end
+
+-- Cultista do Crânio: a spectral skull rises from the ground, closes on him and sinks back
+function ESTILOS.cranio(d, partes, piv, centro)
+	local roxo = Color3.fromRGB(170, 80, 255)
+	local cranio
+	local modelo = workspace:FindFirstChild("Mundo") and workspace.Mundo:FindFirstChild("CranioAncestral")
+	local corpo = modelo and modelo:FindFirstChild("Corpo")
+	if corpo and corpo:IsA("MeshPart") then
+		cranio = corpo:Clone()
+		for _, x in ipairs(cranio:GetChildren()) do x:Destroy() end
+		local k = 13 / math.max(1, corpo.Size.Y)
+		cranio.Size = corpo.Size * k
+		cranio.TextureID = ""
+		cranio.Anchored = true
+		cranio.CanCollide = false
+		cranio.CanQuery = false
+		cranio.Parent = workspace:FindFirstChild("EfeitosLocais") or workspace
+	else
+		-- (the Giant Skull is not streamed here): a ghostly ball of a skull
+		cranio = E.parte(V(11, 12, 11), roxo, Enum.Material.ForceField, Enum.PartType.Ball, CF())
+	end
+	cranio.Material = Enum.Material.ForceField
+	cranio.Color = roxo
+	local cam = workspace.CurrentCamera
+	local olhar = cam and V(cam.CFrame.Position.X, centro.Y, cam.CFrame.Position.Z) or centro + V(0, 0, 10)
+	local frente = CF(centro, olhar)
+	local baixo = frente * CF(0, -16, 0)
+	cranio.CFrame = baixo
+	nuvem(centro - V(0, 2, 0), "fogo", roxo, 45, 4, 8, 0.8, 2.4)
+	tw(cranio, 0.8, { CFrame = frente * CF(0, 1, 0) }, Enum.EasingStyle.Back)
+	task.delay(0.75, function()
+		esconder(partes, 0.3)
+		E.onda(centro, roxo, 2, 16, 0.4)
+		tw(cranio, 1.1, { CFrame = baixo, Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		sumir(cranio, 1.2)
+	end)
+	audio("sfx_cranio", centro, 1)
+end
+
+-- Cavaleiro de Osso: the bones fall into a heap and the wind blows them away as dust
+function ESTILOS.ossos(d, partes, piv, centro)
+	local osso = Color3.fromRGB(232, 224, 200)
+	for _, p in ipairs(partes) do tw(p, 0.3, { Color = osso }) end
+	task.delay(0.3, function()
+		local pedacos = estilhacar(partes, centro, 6, osso, Enum.Material.SmoothPlastic, 3)
+		esconder(partes)
+		task.delay(1.4, function()
+			local vento = V(1, 0.15, 0.3).Unit
+			for _, c in ipairs(pedacos) do
+				if c.Parent then c.AssemblyLinearVelocity = vento * rng:NextNumber(18, 30) end
+			end
+			local a = nuvem(centro, "poeira", Color3.fromRGB(225, 215, 190), 60, 3, 10, 1.2, 0.8)
+			for _, x in ipairs(a:GetChildren()) do if x:IsA("ParticleEmitter") then x.Acceleration = vento * 30 end end
+		end)
+	end)
+	audio("sfx_ossos", centro, 1)
+end
+M.ESTILOS = ESTILOS
+
+-- ------------------------------------------------------------------ the knight who finished it: the cinematic
+function M.cinematica(d, centro)
+	local pg = plr:FindFirstChildOfClass("PlayerGui")
+	local cam = workspace.CurrentCamera
+	if not pg or not cam then return end
+	local velho = pg:FindFirstChild("Finalizacao")
+	if velho then velho:Destroy() end
+	local g = Instance.new("ScreenGui")
+	g.Name = "Finalizacao"
+	g.IgnoreGuiInset = true
+	g.ResetOnSpawn = false
+	g.DisplayOrder = 40
+	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	g.Parent = pg
+	local function barra(y)
+		local b = Instance.new("Frame")
+		b.BackgroundColor3 = Color3.new(0, 0, 0)
+		b.BorderSizePixel = 0
+		b.Size = UDim2.new(1, 0, 0.12, 0)
+		b.Position = UDim2.new(0, 0, y == 0 and -0.12 or 1, 0)
+		b.Parent = g
+		tw(b, 0.25, { Position = UDim2.new(0, 0, y == 0 and 0 or 0.88, 0) })
+		return b
+	end
+	barra(0)
+	barra(1)
+	local flash = Instance.new("Frame")
+	flash.Name = "Clarao"
+	flash.BackgroundColor3 = Color3.fromRGB(200, 20, 30)
+	flash.BackgroundTransparency = 0.35
+	flash.Size = UDim2.new(1, 0, 1, 0)
+	flash.BorderSizePixel = 0
+	flash.Parent = g
+	tw(flash, 0.5, { BackgroundTransparency = 1 })
+	local titulo = Instance.new("TextLabel")
+	titulo.Name = "Titulo"
+	titulo.BackgroundTransparency = 1
+	titulo.AnchorPoint = Vector2.new(0.5, 0.5)
+	titulo.Position = UDim2.new(0.5, 0, 0.3, 0)
+	titulo.Size = UDim2.new(0.8, 0, 0.17, 0)
+	titulo.Font = Enum.Font.FredokaOne
+	titulo.TextScaled = true
+	titulo.Text = "FINALIZAÇÃO!"
+	titulo.TextColor3 = Color3.new(1, 1, 1)
+	titulo.Parent = g
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Color = ColorSequence.new(Color3.fromRGB(255, 230, 120), Color3.fromRGB(220, 30, 40))
+	grad.Parent = titulo
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromRGB(20, 0, 0)
+	st.Thickness = 4
+	st.Parent = titulo
+	local esc = Instance.new("UIScale")
+	esc.Scale = 2.2
+	esc.Parent = titulo
+	tw(esc, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+	local sub = Instance.new("TextLabel")
+	sub.Name = "Estilo"
+	sub.BackgroundTransparency = 1
+	sub.AnchorPoint = Vector2.new(0.5, 0.5)
+	sub.Position = UDim2.new(0.5, 0, 0.44, 0)
+	sub.Size = UDim2.new(0.6, 0, 0.08, 0)
+	sub.Font = Enum.Font.FredokaOne
+	sub.TextScaled = true
+	sub.Text = "— " .. (d.nome or "") .. " —"
+	sub.TextColor3 = Color3.fromRGB(255, 235, 200)
+	sub.TextTransparency = 1
+	sub.Parent = g
+	local st2 = st:Clone()
+	st2.Thickness = 2
+	st2.Parent = sub
+	tw(sub, 0.4, { TextTransparency = 0 })
+	audio("voz_finalizacao", nil, 1)
+	audio("sfx_finalizar", nil, 0.8)
+	-- the camera circles the enemy, closing in a little
+	local tipoAntes, fovAntes = cam.CameraType, cam.FieldOfView
+	cam.CameraType = Enum.CameraType.Scriptable
+	local raio = d.chefe and 42 or 17
+	local alto = d.chefe and 16 or 6
+	local de = cam.CFrame.Position - centro
+	local a0 = math.atan2(de.Z, de.X)
+	local t0 = relogio()
+	local dur = C.FINALIZACAO.duracao - 0.4
+	tw(cam, dur, { FieldOfView = 55 })
+	local con
+	con = RunService.RenderStepped:Connect(function()
+		local k = math.clamp((relogio() - t0) / dur, 0, 1)
+		local a = a0 + math.rad(110) * k
+		local r = raio * (1 - 0.15 * k)
+		cam.CFrame = CF(centro + V(math.cos(a) * r, alto, math.sin(a) * r), centro + V(0, 2, 0))
+		if k >= 1 then
+			con:Disconnect()
+			cam.CameraType = tipoAntes == Enum.CameraType.Scriptable and Enum.CameraType.Custom or tipoAntes
+			cam.FieldOfView = fovAntes
+			tw(titulo, 0.3, { TextTransparency = 1 })
+			tw(sub, 0.3, { TextTransparency = 1 })
+			task.delay(0.35, function() g:Destroy() end)
+		end
+	end)
+end
+
+-- ------------------------------------------------------------------ entry points (Efeitos.TOCAR)
+function M.marcar(d)
+	local m = d.m
+	if not m or not m.Parent then return end
+	local raiz = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
+	if not raiz then return end
+	local h = Instance.new("Highlight")
+	h.Name = "Finalizar"
+	h.FillColor = Color3.fromRGB(220, 30, 40)
+	h.OutlineColor = Color3.fromRGB(255, 220, 120)
+	h.FillTransparency = 0.6
+	h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	h.Parent = m
+	local g = Instance.new("BillboardGui")
+	g.Name = "MarcaFinalizar"
+	g.Size = UDim2.new(0, 170, 0, 54)
+	g.StudsOffset = V(0, 6, 0)
+	g.AlwaysOnTop = true
+	g.Adornee = raiz
+	g.Parent = m
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.new(1, 0, 1, 0)
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.Text = "💀 FINALIZE!"
+	t.TextColor3 = Color3.fromRGB(255, 220, 90)
+	t.TextStrokeTransparency = 0
+	t.TextStrokeColor3 = Color3.fromRGB(90, 0, 0)
+	t.Parent = g
+	local esc = Instance.new("UIScale")
+	esc.Parent = t
+	local fim = relogio() + (d.dur or 4) + 0.5
+	task.spawn(function()
+		while m.Parent and m:GetAttribute("Finalizavel") and relogio() < fim do
+			tw(esc, 0.25, { Scale = 1.15 })
+			tw(h, 0.25, { FillTransparency = 0.3 })
+			task.wait(0.27)
+			tw(esc, 0.25, { Scale = 1 })
+			tw(h, 0.25, { FillTransparency = 0.65 })
+			task.wait(0.27)
+		end
+		if g.Parent then g:Destroy() end
+		if h.Parent then h:Destroy() end
+	end)
+end
+
+function M.finalizar(d)
+	local m = d.m
+	local partes = partesDe(m)
+	local piv = (m and m.Parent) and m:GetPivot() or CF(d.p)
+	local centro = d.p or piv.Position
+	for _, x in ipairs(m and m:GetDescendants() or {}) do
+		if x.Name == "MarcaFinalizar" or x.Name == "Finalizar" then x:Destroy() end
+	end
+	M.ultima = d.estilo
+	local f = ESTILOS[d.estilo] or ESTILOS.pedra
+	local ok, err = pcall(f, d, partes, piv, centro)
+	if not ok then
+		warn("finalizacao " .. tostring(d.estilo) .. ": " .. tostring(err))
+		esconder(partes, 0.5)
+	end
+	if d.por == plr then M.cinematica(d, centro) end
+end
+
+function M.iniciar(efeitos)
+	E = efeitos
+	E.TOCAR.finalizavel = M.marcar
+	E.TOCAR.finalizacao = M.finalizar
+end
+
+return M
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

@@ -131,7 +131,7 @@ end
 function SCRIPT_CLIENTE()
 	local ls = Instance.new("LocalScript")
 	ls.Name = "MagicEraCliente"
-	for _, n in ipairs({ "Efeitos", "Movimento", "Interface", "Cerimonia", "Guia" }) do
+	for _, n in ipairs({ "Efeitos", "Movimento", "Interface", "Cerimonia", "Guia", "Historia", "Finalizacoes" }) do
 		local m = Instance.new("ModuleScript")
 		m.Name = n
 		m.Parent = ls

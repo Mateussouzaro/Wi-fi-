@@ -596,6 +596,10 @@ do
 	rid.Name = "RobuxIds"
 	rid.Parent = game:GetService("ReplicatedStorage")
 	MODULES[rid] = "../src/RobuxIds.lua"
+	local aid = Instance.new("ModuleScript")
+	aid.Name = "AudioIds"
+	aid.Parent = game:GetService("ReplicatedStorage")
+	MODULES[aid] = "../src/AudioIds.lua"
 end
 for _, n in ipairs({ "Mundo", "MapaDados", "TerrenoDados", "ValeDados", "Dados", "Combate", "Inimigos", "Loja", "Jogo" }) do
 	local m = Instance.new("ModuleScript")

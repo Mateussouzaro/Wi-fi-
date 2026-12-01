@@ -56,6 +56,7 @@ local function tw(o, t, props, estilo, dir)
 	return tw0
 end
 local function sumir(o, t) Debris:AddItem(o, t) end
+M.tw, M.sumir = tw, sumir
 local function n(x) return math.max(1, math.floor(x * (M.qualidade == 1 and 0.4 or (M.qualidade == 3 and 1.4 or 1)))) end
 local function emissor(pai, tipo, cor, tam, vel, vida)
 	local e = Instance.new("ParticleEmitter")
@@ -72,6 +73,7 @@ local function emissor(pai, tipo, cor, tam, vel, vida)
 	e.Parent = pai
 	return e
 end
+M.emissor = emissor
 local function explodir(p, tipo, cor, qtd, tam, vel)
 	local a = parte(V(0.2, 0.2, 0.2), cor, Enum.Material.Neon, nil, CF(p))
 	a.Transparency = 1
@@ -99,6 +101,7 @@ local function quadro(p, img, tam, t, girar)
 	sumir(a, t + 0.2)
 end
 M.quadro = quadro
+M.explodir = explodir
 -- which picture of the pack fits each attribute's impacts (the pictures are blue / violet)
 local QUADRO = {
 	agua = "ef_onda", gelo = "ef_gelo", cristal = "ef_gelo", espelhos = "ef_gelo", vento = "ef_vortice", espacial = "ef_vortice",
@@ -136,6 +139,7 @@ local SOM = {
 	ping = "rbxasset://sounds/electronicpingshort.wav",
 }
 M.SOM = SOM
+M.luz = luz
 
 -- a sphere that grows and fades
 local function onda(p, cor, de, ate, t, mat)
@@ -153,6 +157,7 @@ local function anel(p, cor, de, ate, t, alt)
 	sumir(r, t + 0.05)
 	return r
 end
+M.onda, M.anel = onda, anel
 function M.tremer(forca, perto)
 	if perto then
 		local cam = workspace.CurrentCamera
@@ -774,6 +779,7 @@ function TOCAR.dano(d)
 	if d.tipo == "cura" then cor = Color3.fromRGB(110, 255, 140) end
 	if d.tipo == "esquiva" then cor = Color3.fromRGB(140, 230, 255) end
 	if d.tipo == "bloqueio" then cor = Color3.fromRGB(255, 230, 120) end
+	if d.tipo == "finalize" then cor = Color3.fromRGB(255, 70, 60) end
 	t.TextColor3 = cor
 	t.Text = d.texto or ((d.tipo == "cura" and "+" or "") .. tostring(d.v) .. (d.crit and "!" or ""))
 	t.Parent = g

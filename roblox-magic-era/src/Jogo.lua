@@ -404,12 +404,17 @@ function M.morreu(E)
 	local total = 0
 	for _, v in pairs(E.contrib) do total = total + v end
 	if total <= 0 then return end
-	local k = 1 + 0.2 * (E.nivel - E.def.nivel[1])
+	local k0 = 1 + 0.2 * (E.nivel - E.def.nivel[1])
 	for plr, v in pairs(E.contrib) do
 		local S = M.S[plr]
 		if S and plr.Parent and (v >= total * 0.15 or v >= E.hum.MaxHealth * 0.15) then
+			local k = k0
 			S.d.stats.abates = S.d.stats.abates + 1
 			if E.def.chefe then S.d.stats.chefes = S.d.stats.chefes + 1 end
+			if E.finalizadoPor == plr then
+				S.d.stats.finalizacoes = (S.d.stats.finalizacoes or 0) + 1
+				k = k * (1 + C.FINALIZACAO.bonus)
+			end
 			M.ganharMoedas(S, E.def.moedas * k)
 			M.darXP(S, E.invocado and 0 or E.def.xp * k)
 			if not E.invocado then
@@ -532,6 +537,17 @@ end
 function ACOES.ataque(S, olhar) Combate.atacar(S, olhar) end
 function ACOES.esquiva(S) Combate.esquivar(S) end
 function ACOES.pesado(S, olhar) Combate.pesado(S, olhar) end
+-- FINALIZAR: the nearest stunned enemy within reach gets this knight's finishing blow
+function ACOES.finalizar(S)
+	local ch, hrp = Combate.personagem(S)
+	if not ch then return end
+	local E = Inimigos.finalizavelPerto(hrp.Position, C.FINALIZACAO.alcance + 2)
+	if not E then return end
+	local atr = C.atributo(S.postura == "antimagia" and "antimagia" or (S.d.atributo or ""))
+	local t = agora()
+	S.invulAte = math.max(S.invulAte or 0, t + C.FINALIZACAO.duracao) -- nobody hits the one finishing
+	Inimigos.finalizar(E, S, atr and atr.cor2 or nil)
+end
 function ACOES.bloqueio(S, on) Combate.bloquear(S, on == true) end
 function ACOES.voo(S, on)
 	if on == true and S.d.nivel >= M.nivelVoo(S) and S.mana > 5 then S.voando = true else S.voando = false end
@@ -1018,6 +1034,7 @@ function M.iniciar(w)
 		efeito = M.efeito,
 		status = function(E) Inimigos.visual(E) end,
 		ferido = function(E) Inimigos.verificar(E) end,
+		finalizavel = function(E, S) return Inimigos.entrarFinal(E, S) end,
 		lancou = function(S)
 			S.d.stats.magias = S.d.stats.magias + 1
 			M.progresso(S, "magias", nil, 1)

@@ -457,6 +457,14 @@ function M.criarHUD()
 	W.postura.LayoutOrder = 3
 	W.loja = UI.botao(W.toggles, "💎 Loja", UDim2.new(), UDim2.new(0, 70, 0, 32), Color3.fromRGB(255, 185, 40), function() M.abrir("robux") end)
 	W.loja:SetAttribute("Destaque", true)
+	-- FINALIZAR: shown only while a stunned enemy is within reach (the finishing blow)
+	W.finalizar = UI.botao(hud, "💀 FINALIZAR", UDim2.new(0.5, 0, 0.34, 0), UDim2.new(0, 220, 0, 50), Color3.fromRGB(215, 35, 45), function()
+		if ctx and ctx.finalizar then ctx.finalizar() end
+	end, Enum.Font.GothamBlack)
+	W.finalizar.Name = "Finalizar"
+	W.finalizar.AnchorPoint = Vector2.new(0.5, 0.5)
+	W.finalizar.Visible = false
+	W.finalizar:SetAttribute("Destaque", true)
 	W.loja.Name = "BotaoLoja"
 	W.loja.LayoutOrder = 0
 	-- the action cluster (bottom right, clear of the mobile jump button)
@@ -533,6 +541,16 @@ function M.ajustarEscala()
 end
 
 function M.mostrarHUD(on) if gui then gui.Enabled = on end end
+-- the FINALIZAR button: nome = the finisher's name (shown) or nil (hidden)
+function M.mostrarFinalizar(nome)
+	if not W.finalizar then return end
+	local on = nome ~= nil
+	if on then W.finalizar.Text = "💀 FINALIZAR · " .. nome end
+	if W.finalizar.Visible ~= on then
+		W.finalizar.Visible = on
+		if on then UI.brilhar(W.finalizar) UI.inclinar(W.finalizar) end
+	end
+end
 
 -- if the Roblox jump button of this phone still covers one of our buttons, slide them all to the left
 local GuiService = game:GetService("GuiService")
@@ -865,11 +883,22 @@ function P.missoes(c)
 	UI.texto(c, m.capitulo, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0.08, 0), COR.suave, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
 	UI.texto(c, m.nome .. "  —  " .. m.prog .. "/" .. m.qtd, UDim2.new(0, 0, 0.08, 0), UDim2.new(1, 0, 0.1, 0), COR.ouro, Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
 	UI.texto(c, m.fala or "", UDim2.new(0, 0, 0.19, 0), UDim2.new(1, 0, 0.16, 0), COR.texto, Enum.Font.Gotham, Enum.TextXAlignment.Left)
-	UI.texto(c, "Recompensa: " .. (m.xp or 0) .. " XP • " .. (m.moedas or 0) .. " moedas" .. (m.nivel and ("  •  requer nível " .. m.nivel) or ""), UDim2.new(0, 0, 0.36, 0), UDim2.new(1, 0, 0.07, 0), COR.verde, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
+	UI.texto(c, "Recompensa: " .. (m.xp or 0) .. " XP • " .. (m.moedas or 0) .. " moedas" .. (m.nivel and ("  •  requer nível " .. m.nivel) or ""), UDim2.new(0, 0, 0.36, 0), UDim2.new(0.6, 0, 0.07, 0), COR.verde, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
 	local l = lista(c, UDim2.new(0, 0, 0.46, 0), UDim2.new(1, 0, 0.54, 0))
 	local atual = 0
 	for i, x in ipairs(C.MISSOES) do if x.nome == m.nome then atual = i end end
 	if m.cacada then atual = #C.MISSOES + 1 end
+	-- the story: replay the prologue or hear the current chapter
+	if ctx and ctx.historia then
+		UI.botao(c, "🎬 Prólogo", UDim2.new(0.62, 0, 0.36, 0), UDim2.new(0.18, 0, 0.09, 0), Color3.fromRGB(150, 90, 255), function()
+			M.fechar()
+			ctx.historia("prologo")
+		end).Name = "VerPrologo"
+		UI.botao(c, "🔊 Capítulo", UDim2.new(0.81, 0, 0.36, 0), UDim2.new(0.18, 0, 0.09, 0), Color3.fromRGB(230, 140, 40), function()
+			M.fechar()
+			ctx.historia("capitulo")
+		end).Name = "OuvirCapitulo"
+	end
 	for i, x in ipairs(C.MISSOES) do
 		local feito = i < atual
 		local t = UI.texto(l, (feito and "✅ " or (i == atual and "» " or "• ")) .. x.capitulo .. ": " .. x.nome, UDim2.new(), UDim2.new(1, -8, 0, 24), feito and COR.verde or (i == atual and COR.ouro or COR.suave), Enum.Font.GothamBold, Enum.TextXAlignment.Left)

@@ -54,6 +54,7 @@ function INST.Raycast(w, o, d)
 	return { Position = V(o.X, T.chao(o.X, o.Z), o.Z) }
 end
 local Jogo = T.Jogo
+local InimigosS = require(script.Inimigos)
 local S = Jogo.S[p]
 local C = require(game:GetService("ReplicatedStorage").Config)
 
@@ -90,6 +91,28 @@ DUMP_MENU = DUMP_GUI and DUMP_GUI(menu)
 
 -- ---------------------------------------------------------------- JOGAR → the golden arrow → the temple → the ceremony
 clicar(botao(menu, nil, "Menu_Continuar"))
+-- a new knight first sees the narrated prologue
+do
+	local Historia = K.Historia
+	local AU = require(game:GetService("ReplicatedStorage").AudioIds)
+	AVANCAR(0.5)
+	local h = pg:FindFirstChild("Historia")
+	check(h ~= nil and Historia.ativa and pg.HUD.Enabled == false and cam.CameraType == "CameraType.Scriptable", "JOGAR: a new knight sees the prologue (cinematic camera, no HUD)")
+	check(h and h.Legenda.Text == C.PROLOGO[1].texto and Historia.cenaAtual == "prologo1", "scene 1 with its subtitle")
+	local voz = game:GetService("SoundService"):FindFirstChild("Narracao")
+	check(voz ~= nil and voz.SoundId == AU.ids.prologo1 and AU.ids.prologo1:find("^rbxassetid://%d+$"), "the narrator speaks (Brazilian Portuguese, " .. tostring(AU.ids.prologo1) .. ")")
+	-- (the mock does not play tweens: the picture shows the settled scene)
+	h.Veu.BackgroundTransparency, h.Legenda.TextTransparency, h.Titulo.TextTransparency = 1, 0, 0
+	h.BarraCima.Position, h.BarraBaixo.Position = UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 0.8, 0)
+	DUMP_PROLOGO = DUMP_GUI and DUMP_GUI(h)
+	AVANCAR(AU.dur.prologo1 + 1.6)
+	check(Historia.cenaAtual == "prologo2" and h.Legenda.Text == C.PROLOGO[2].texto, "then scene 2 (the plaza and the temple)")
+	check(game:GetService("SoundService").Narracao.SoundId == AU.ids.prologo2, "each scene its own narration")
+	clicar(botao(h, nil, "Pular"))
+	AVANCAR(1)
+	check(pg:FindFirstChild("Historia") == nil and not Historia.ativa and cam.CameraType == "CameraType.Custom", "Pular » ends it: camera back to the knight")
+	check(game:GetService("SoundService"):FindFirstChild("Narracao") == nil, "the narration stops")
+end
 check(pg:FindFirstChild("Cerimonia") == nil, "JOGAR does not start the ceremony by itself (there is a temple)")
 check(pg.HUD.Enabled == true and Interface.E.atributo == nil, "HUD on, still no grimoire")
 local templo = workspace.Cenario:FindFirstChild("TemploDoGrimorio")
@@ -132,6 +155,32 @@ local hud = pg.HUD
 check(hud.Enabled == true, "HUD on")
 AVANCAR(0.5)
 check(Interface.E.atributo == S.d.atributo, "HUD knows the attribute")
+-- the story: with the grimoire comes the title card of chapter 1 (narrated); a new chapter, a new card
+do
+	local Historia = K.Historia
+	AVANCAR(1.5)
+	local cap = pg:FindFirstChild("Capitulo")
+	check(cap ~= nil and cap.Nome.Text == "O Despertar do Grimório" and Historia.cenaAtual == "cap1", "after the grimoire: the narrated card of Chapter 1")
+	cap.Veu.BackgroundTransparency, cap.Legenda.TextTransparency = 0.45, 0
+	cap.BarraCima.Position, cap.BarraBaixo.Position = UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 0.8, 0)
+	DUMP_CAPITULO = DUMP_GUI and DUMP_GUI(cap)
+	clicar(botao(cap, nil, "Pular"))
+	AVANCAR(1)
+	check(pg:FindFirstChild("Capitulo") == nil, "the card can be skipped")
+	S.d.missao = { i = C.missaoIndice("bandidos"), prog = 0 }
+	Jogo.enviar(S)
+	AVANCAR(0.5)
+	check(pg:FindFirstChild("Capitulo") and pg.Capitulo.Nome.Text == "Sombras na Fronteira", "a new chapter shows its card")
+	AVANCAR(20)
+	check(pg:FindFirstChild("Capitulo") == nil and not Historia.ativa, "and it ends by itself after the narration")
+	Jogo.enviar(S)
+	AVANCAR(0.5)
+	check(pg:FindFirstChild("Capitulo") == nil, "the same chapter does not show again")
+	S.d.missao = { i = 1, prog = 0 }
+	Jogo.enviar(S)
+	AVANCAR(0.5)
+	if pg:FindFirstChild("Capitulo") then clicar(botao(pg.Capitulo, nil, "Pular")) AVANCAR(1) end
+end
 
 frames(12)
 check(tostring(guiaB.Text):find("magia", 1, true), "after the grimoire the guide explains the first mission: " .. tostring(guiaB.Text))
@@ -447,6 +496,7 @@ do
 	if not CAIXAS then dofile("dump_gui.lua") end
 	Interface.fechar()
 	raiz.Acoes.Position = UDim2.new(0, 0, 0, 0) -- (the jump-button test above slid them; check the designed layout)
+	Interface.mostrarFinalizar("Uivo da Névoa") -- (the FINALIZAR button must fit too, when it shows)
 	local ruins = {}
 	for _, tela in ipairs({ { 800, 360 }, { 740, 360 }, { 915, 412 }, { 667, 375 } }) do
 		rawget(cam, "_p").ViewportSize = Vector2.new(tela[1], tela[2])
@@ -471,7 +521,8 @@ do
 	end
 	rawget(cam, "_p").ViewportSize = Vector2.new(800, 360)
 	Interface.ajustarEscala()
-	check(#ruins == 0, "no HUD button overlaps or is cut, on 4 phone sizes" .. (#ruins > 0 and (": " .. table.concat(ruins, "; ")) or ""))
+	Interface.mostrarFinalizar(nil)
+	check(#ruins == 0, "no HUD button overlaps or is cut, on 4 phone sizes (with FINALIZAR showing)" .. (#ruins > 0 and (": " .. table.concat(ruins, "; ")) or ""))
 end
 -- ---------------------------------------------------------------- the Vale do Crânio: map tabs, the land's name
 do
@@ -562,6 +613,69 @@ do
 	local pop = raiz.Painel:FindFirstChild("Pop")
 	check(pop ~= nil and pop.Scale < 1, "the panel pops in from smaller (the tween itself is checked on screen)")
 	Interface.fechar()
+end
+-- ---------------------------------------------------------------- finishing blows (FINALIZAR)
+do
+	local F = K.Finalizacoes
+	local hrp = p.Character.HumanoidRootPart
+	S.finalVistos = {}
+	S.ultimoDano = -99
+	InimigosS.lista = {}
+	local lobo = InimigosS.criar("lobo", hrp.Position.X + 6, hrp.Position.Z, { centro = { hrp.Position.X + 6, hrp.Position.Z }, raio = 1 })
+	T.Combate.ferirInimigo(lobo, 1e5, S)
+	AVANCAR(0.4)
+	frames(2)
+	check(lobo.model:FindFirstChild("MarcaFinalizar") ~= nil and lobo.model:FindFirstChild("Finalizar") ~= nil, "a stunned enemy shows 💀 FINALIZE! and glows red")
+	local bf = botao(raiz, nil, "Finalizar")
+	check(bf and bf.Visible and string.find(bf.Text, C.FINALIZACOES.lobo.nome, 1, true) ~= nil, "the FINALIZAR button appears near it: " .. tostring(bf and bf.Text))
+	DUMP_FINALIZAR = DUMP_GUI and DUMP_GUI(hud)
+	clicar(bf)
+	AVANCAR(0.2)
+	frames(3)
+	local g = pg:FindFirstChild("Finalizacao")
+	check(not lobo.vivo and F.ultima == "uivo" and g ~= nil and g.Titulo.Text == "FINALIZAÇÃO!" and g.Estilo.Text:find(C.FINALIZACOES.lobo.nome, 1, true), "FINALIZAR: the wolf's 'Uivo da Névoa' with the big title")
+	check(cam.CameraType == "CameraType.Scriptable", "the camera circles the finisher")
+	g.Clarao.BackgroundTransparency, g.Estilo.TextTransparency = 1, 0
+	DUMP_FINAL = DUMP_GUI and DUMP_GUI(g)
+	for _ = 1, 40 do AVANCAR(0.1) frames(1) end
+	check(pg:FindFirstChild("Finalizacao") == nil and cam.CameraType == "CameraType.Custom", "the camera comes back after the show")
+	check(not botao(raiz, nil, "Finalizar").Visible, "no stunned enemy: the button hides")
+	-- every kind's show runs to the end on a body made of parts (no errors)
+	local w0 = #WARNINGS
+	for tipo, def in pairs(C.FINALIZACOES) do
+		local m = Instance.new("Model")
+		m.Name = "Boneco_" .. tipo
+		local r = Instance.new("Part")
+		r.Name = "HumanoidRootPart"
+		r.CFrame = CFrame.new(hrp.Position + V(8, 0, 0))
+		r.Parent = m
+		for i = 1, 3 do
+			local x = Instance.new("Part")
+			x.Size = V(2, 2, 2)
+			x.CFrame = CFrame.new(hrp.Position + V(8, i * 2, 0))
+			x.Parent = m
+		end
+		m.Parent = workspace
+		F.finalizar({ m = m, estilo = def.estilo, nome = def.nome, p = r.Position, tipo = tipo, cor = Color3.fromRGB(200, 100, 255), raio = 2 })
+		for _ = 1, 45 do AVANCAR(0.1) frames(1) end
+		local escondido = true
+		for _, x in ipairs(m:GetChildren()) do if x.Name ~= "HumanoidRootPart" and x.Transparency < 1 then escondido = false end end
+		check(F.ultima == def.estilo and escondido, "the " .. tipo .. " show '" .. def.nome .. "' plays to the end (body gone)")
+		m:Destroy()
+	end
+	check(#WARNINGS == w0, "the shows raise no errors")
+	InimigosS.lista = {}
+end
+-- the story from the missions panel: replay the prologue
+do
+	Interface.abrir("missoes", {}, true)
+	check(botao(raiz, nil, "VerPrologo") ~= nil and botao(raiz, nil, "OuvirCapitulo") ~= nil, "the missions panel can replay the story")
+	clicar(botao(raiz, nil, "VerPrologo"))
+	AVANCAR(0.6)
+	check(pg:FindFirstChild("Historia") ~= nil and K.Historia.cenaAtual == "prologo1", "🎬 Prólogo replays it")
+	clicar(botao(pg.Historia, nil, "Pular"))
+	AVANCAR(1)
+	check(pg:FindFirstChild("Historia") == nil and pg.HUD.Enabled == true, "and back to the game")
 end
 -- every screen draws children over their parents (in Global mode a panel's background covers its own buttons)
 for _, g in ipairs(pg:GetChildren()) do

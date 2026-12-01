@@ -24,7 +24,7 @@ function M.padrao()
 		pontos = { forca = 0, poder = 0, vit = 0, espirito = 0 }, livres = 0, meritos = 0,
 		esquadrao = nil, missao = { i = 1, prog = 0 }, obeliscos = {},
 		inv = {}, equip = {}, prox = 1,
-		stats = { abates = 0, magias = 0, chefes = 0, mortes = 0 },
+		stats = { abates = 0, magias = 0, chefes = 0, mortes = 0, finalizacoes = 0 },
 		compras = {}, boostXp = 0, -- Robux purchases already granted; double XP until (os.time)
 		historia = C.HISTORIA, -- the chapters this save knows
 		trocas = 0, -- grimoire changes bought with Robux, not used yet

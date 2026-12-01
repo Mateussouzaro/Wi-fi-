@@ -144,10 +144,22 @@ function M.ferirInimigo(E, valor, S, ef, origem)
 		defendeu = true
 	end
 	valor = math.max(1, math.floor(valor + 0.5))
+	-- stunned at 1 HP waiting for a finishing blow: hits do nothing (the FINALIZAR button does)
+	if E.finalAte and not E.finalizado then
+		ctx.efeito("dano", { p = E.root.Position + V(0, E.raio + 1, 0), texto = "FINALIZE!", tipo = "finalize" })
+		return 0
+	end
 	if E.escudo and E.escudo > 0 then
 		local a = math.min(E.escudo, valor)
 		E.escudo = E.escudo - a
 		valor = valor - a
+	end
+	if E.hum.Health - valor <= 0 and ctx.finalizavel and ctx.finalizavel(E, S) then
+		-- the killing blow leaves it at 1 HP, stunned: "FINALIZE!"
+		E.contrib[S.plr] = (E.contrib[S.plr] or 0) + valor
+		E.ultimoAtacante = S
+		ctx.efeito("dano", { p = E.root.Position + V(0, E.raio + 1, 0), v = valor, crit = crit, m = E.model })
+		return valor
 	end
 	E.hum.Health = math.max(0, E.hum.Health - valor)
 	E.contrib[S.plr] = (E.contrib[S.plr] or 0) + valor

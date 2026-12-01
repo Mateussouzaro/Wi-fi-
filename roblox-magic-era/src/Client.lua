@@ -142,6 +142,9 @@ local Movimento = require(script:WaitForChild("Movimento"))
 local Interface = require(script:WaitForChild("Interface"))
 local Cerimonia = require(script:WaitForChild("Cerimonia"))
 local Guia = require(script:WaitForChild("Guia"))
+local Historia = require(script:WaitForChild("Historia"))
+local Finalizacoes = require(script:WaitForChild("Finalizacoes"))
+local verCapitulo, cerimoniaAtivaFn -- the story's chapter cards (defined below, used by the state updates)
 
 local Cliente = {}
 local function enviar(nome, ...) R.Acao:FireServer(nome, ...) end
@@ -339,6 +342,7 @@ end
 
 -- ------------------------------------------------------------------ start
 Efeitos.iniciar()
+Finalizacoes.iniciar(Efeitos)
 Efeitos.aoInvestida = function(dir, dist) Movimento.investida(dir, dist) end
 Efeitos.aoObelisco = function() task.delay(0.5, pintarObeliscos) end
 local ctx = {
@@ -351,6 +355,7 @@ local ctx = {
 		local _, hrp = partes()
 		if hrp and Interface.config.sons then Efeitos.som("rbxasset://sounds/button.wav", hrp.Position, 0.35, 1) end
 	end,
+	finalizar = function() enviar("finalizar") end,
 }
 Interface.iniciar(ctx)
 Movimento.iniciar({
@@ -363,6 +368,7 @@ Movimento.iniciar({
 R.Estado.OnClientEvent:Connect(function(E)
 	Interface.estado(E)
 	pintarObeliscos()
+	if verCapitulo then task.spawn(verCapitulo) end
 end)
 R.Aviso.OnClientEvent:Connect(function(txt, cor) aviso(txt, cor) end)
 R.Efeito.OnClientEvent:Connect(function(nome, d) Efeitos.tocar(nome, d) end)
@@ -390,6 +396,7 @@ UIS.InputBegan:Connect(function(input, gp)
 	elseif k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.C then Cliente.esquivar()
 	elseif k == Enum.KeyCode.X then Cliente.bloquear(true)
 	elseif k == Enum.KeyCode.Z then Cliente.pesado()
+	elseif k == Enum.KeyCode.V then enviar("finalizar")
 	elseif k == Enum.KeyCode.L then Cliente.travar()
 	elseif k == Enum.KeyCode.G then Cliente.voar(not Movimento.voando) Interface.atualizarToggles()
 	elseif k == Enum.KeyCode.T then enviar("postura")
@@ -466,6 +473,54 @@ function garantirGrimorio()
 	return false
 end
 
+-- ------------------------------------------------------------------ story mode
+-- a chapter card when the knight's chapter changes (and once on coming back to the game)
+local capituloVisto = nil
+function verCapitulo()
+	local E = Interface.E
+	if not jogando or not E or not E.atributo or not E.missao or Historia.ativa or cerimoniaAtivaFn() then return end
+	local cap = E.missao.cacada and "Caçada" or E.missao.capitulo
+	if cap == capituloVisto then return end
+	capituloVisto = cap
+	if not C.CAPITULOS[cap] then return end
+	Historia.capitulo(cap)
+end
+ctx.historia = function(qual)
+	task.spawn(function()
+		if qual == "prologo" then
+			Interface.mostrarHUD(false)
+			Historia.prologo()
+			Interface.mostrarHUD(true)
+		else
+			local E = Interface.E
+			local cap = E and E.missao and (E.missao.cacada and "Caçada" or E.missao.capitulo)
+			if cap then Historia.capitulo(cap) end
+		end
+	end)
+end
+
+-- FINALIZAR: the button shows while a stunned enemy is within reach
+task.spawn(function()
+	local alcance = C.FINALIZACAO.alcance
+	while true do
+		local nome = nil
+		local _, hrp = partes()
+		local pasta = workspace:FindFirstChild("Inimigos")
+		if hrp and pasta and jogando then
+			for _, m in ipairs(pasta:GetChildren()) do
+				local r = m:GetAttribute("Finalizavel") and m:FindFirstChild("HumanoidRootPart")
+				if r and (r.Position - hrp.Position).Magnitude <= alcance then
+					local F = C.FINALIZACOES[m:GetAttribute("Tipo") or ""]
+					nome = F and F.nome or "Finalização"
+					break
+				end
+			end
+		end
+		Interface.mostrarFinalizar(nome)
+		task.wait(0.12)
+	end
+end)
+
 local guiaIniciado = false
 local function comecar()
 	jogando = true
@@ -508,6 +563,7 @@ end
 -- modo (a knight who already has one, at the temple): "moedas" or "troca" — the server changes the
 -- grimoire first, then the same ceremony shows the new one
 local cerimoniaAtiva = false
+function cerimoniaAtivaFn() return cerimoniaAtiva end
 function iniciarCerimonia(modo)
 	if cerimoniaAtiva then return end
 	if not modo and Interface.E and Interface.E.atributo then return end
@@ -527,6 +583,7 @@ function iniciarCerimonia(modo)
 	Interface.mostrarHUD(false)
 	local ok, err = pcall(Cerimonia.rodar, function() return pronto or R.Grimorio:InvokeServer() end, function(res)
 		cerimoniaAtiva = false
+		task.delay(1.5, function() if verCapitulo then task.spawn(verCapitulo) end end)
 		aviso((modo and "Seu novo grimório: " or "Você recebeu um grimório de ") .. C.FOLHAS[res.folhas].nome .. ": " .. C.atributo(res.atributo).nome .. "!", C.atributo(res.atributo).cor)
 		Interface.mostrarHUD(true)
 		if modo then return end
@@ -548,11 +605,26 @@ function iniciarCerimonia(modo)
 	end
 end
 
-local function jogar()
-	orbitar(false)
+local function depoisDoPrologo()
 	comecar()
+	task.spawn(verCapitulo)
 	-- no temple in this server (it failed to build): the ceremony starts at once
 	if Interface.E and not Interface.E.atributo and not workspace:GetAttribute("TemploPos") then iniciarCerimonia() end
+end
+local function jogar()
+	orbitar(false)
+	-- a new knight: the narrated prologue first (it can be skipped)
+	local E = Interface.E
+	if E and not E.atributo and not Historia.vistoPrologo then
+		Interface.mostrarHUD(false)
+		task.spawn(function()
+			local ok, err = pcall(Historia.prologo)
+			if not ok then warn("prologo: " .. tostring(err)) end
+			depoisDoPrologo()
+		end)
+		return
+	end
+	depoisDoPrologo()
 end
 
 task.spawn(function()
@@ -562,4 +634,4 @@ task.spawn(function()
 	Interface.menuPrincipal(jogar)
 end)
 
-_G.MagicEraCliente = { Cliente = Cliente, Interface = Interface, Efeitos = Efeitos, Movimento = Movimento, Guia = Guia, jogar = jogar }
+_G.MagicEraCliente = { Cliente = Cliente, Interface = Interface, Efeitos = Efeitos, Movimento = Movimento, Guia = Guia, Historia = Historia, Finalizacoes = Finalizacoes, jogar = jogar }

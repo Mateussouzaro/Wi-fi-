@@ -346,12 +346,20 @@ end
 function M.morrer(E)
 	if not E.vivo then return end
 	E.vivo = false
-	ctx.efeito("morte", { p = E.root.Position, cor = E.def.olhos, chefe = E.def.chefe or false, m = E.model })
+	E.model:SetAttribute("Finalizavel", nil)
+	if E.finalizado then
+		-- the finisher's show: each kind its own (Efeitos), the body stays for it
+		local F = C.FINALIZACOES[E.tipo]
+		ctx.efeito("finalizacao", { p = E.root.Position, m = E.model, tipo = E.tipo, estilo = F.estilo, nome = F.nome, por = E.finalizadoPor,
+			cor = E.corFinal or E.def.olhos, chefe = E.def.chefe or false, raio = E.raio })
+	else
+		ctx.efeito("morte", { p = E.root.Position, cor = E.def.olhos, chefe = E.def.chefe or false, m = E.model })
+	end
 	if ctx.morreu then ctx.morreu(E) end
 	for _, d in ipairs(E.model:GetDescendants()) do
 		if d:IsA("BasePart") then d.Anchored = true d.CanCollide = false end
 	end
-	task.delay(1.2, function() E.model:Destroy() end)
+	task.delay(E.finalizado and C.FINALIZACAO.duracao or 1.2, function() E.model:Destroy() end)
 	for i, x in ipairs(M.lista) do if x == E then table.remove(M.lista, i) break end end
 	if E.invocado then return end
 	task.delay(E.def.renascer or C.INIMIGO_RENASCER, function()
@@ -362,6 +370,55 @@ end
 
 function M.verificar(E)
 	if E.vivo and E.hum.Health <= 0 then M.morrer(E) end
+end
+
+-- ------------------------------------------------------------------ finishing blows ("Finalização")
+-- called by the killing blow: true = the enemy stays at 1 HP, stunned, waiting to be finished
+function M.entrarFinal(E, S)
+	if not E.vivo or E.invocado or E.jaFinal or not C.FINALIZACOES[E.tipo] then return false end
+	local F = C.FINALIZACAO
+	local chance = E.def.chefe and F.chanceChefe or F.chance
+	if S and not E.def.chefe and F.chance > 0 then
+		S.finalVistos = S.finalVistos or {}
+		if not S.finalVistos[E.tipo] then chance = 1 end -- the first of each kind is always offered
+	end
+	if rng:NextNumber() > chance then return false end
+	if S and S.finalVistos then S.finalVistos[E.tipo] = true end
+	E.jaFinal = true
+	local t = agora()
+	E.finalAte = t + (E.def.chefe and F.janelaChefe or F.janela)
+	E.hum.Health = 1
+	E.paradoAte = E.finalAte
+	E.paradoTipo = "atordoa"
+	E.queimaAte = 0
+	E.model:SetAttribute("Finalizavel", true)
+	ctx.efeito("finalizavel", { m = E.model, p = E.root.Position, dur = E.finalAte - t, nome = C.FINALIZACOES[E.tipo].nome })
+	M.visual(E)
+	return true
+end
+
+-- a knight finishes it: the kill counts as theirs (with the bonus) and the show starts
+function M.finalizar(E, S, cor)
+	if not E.vivo or not E.finalAte or E.finalizado then return false end
+	E.finalizado = true
+	E.finalizadoPor = S.plr
+	E.corFinal = cor
+	E.contrib[S.plr] = (E.contrib[S.plr] or 0) + E.hum.MaxHealth
+	E.hum.Health = 0
+	M.morrer(E)
+	return true
+end
+
+-- the nearest enemy waiting for a finisher within reach of a point
+function M.finalizavelPerto(p, alcance)
+	local melhor, md = nil, alcance
+	for _, E in ipairs(M.lista) do
+		if E.vivo and E.finalAte and not E.finalizado then
+			local d = (E.root.Position - p).Magnitude
+			if d <= md then melhor, md = E, d end
+		end
+	end
+	return melhor
 end
 
 -- ------------------------------------------------------------------ attacks
@@ -509,6 +566,14 @@ end
 function M.pensar(E, dt)
 	if not E.vivo then return end
 	local t = agora()
+	-- nobody finished it in time: it falls by itself
+	if E.finalAte and not E.finalizado then
+		if t >= E.finalAte then
+			E.hum.Health = 0
+			M.morrer(E)
+		end
+		return
+	end
 	-- burning
 	if (E.queimaAte or 0) > t and E.queimaDe then
 		E.acumQueima = (E.acumQueima or 0) + E.queimaDps * dt

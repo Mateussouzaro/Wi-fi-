@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.8.0"
+C.VERSAO = "0.9.0"
 C.ATUALIZACOES = {
+	{ "0.9.0", "Modo História narrado em português: prólogo cinematográfico ao entrar (voo de câmera pelo reino e pelo Vale, legendas e narrador), cartões narrados de cada capítulo e botões para rever. Finalizações: o golpe final às vezes deixa o inimigo atordoado com 1 de vida (\"FINALIZE!\"); toque em FINALIZAR para um golpe final cinematográfico, diferente para cada tipo de inimigo (Uivo da Névoa, Estátua Partida, Grimório Selado, Armadura Vazia, Colapso Ancestral, Eclipse Sombrio, Mordida do Crânio, Pó de Ossos), com +50% de XP e moedas." },
 	{ "0.8.0", "Troca de grimório no Templo (1500 moedas ou Robux). Itens lendários exclusivos na loja de Robux. Zonas dos Javalis, Bandidos e Cavaleiros saíram de dentro das pedras e árvores; a luz guia aponta para o inimigo mais perto e nunca fica dentro de pedra. Botões com efeito de inclinar e crescer, painéis que abrem com salto." },
 	{ "0.8.0", "Novo mapa: o Vale do Crânio, a leste do reino (atravesse o Portão do Vale). Um vale de fazendas com a Vila Espiga, um lago e o Crânio Ancestral, uma caveira gigante com chifres sobre o morro da floresta. Novos inimigos (nível 12+), missões do Capítulo 4, obelisco da vila e mapa com abas." },
 	{ "0.7.0", "Visual novo da interface: botões inclinados coloridos com contorno, pontilhado e brilho que passa, botões redondos de combate, barras inclinadas, menu em blocos com ícones grandes, painéis com fita dourada." },
@@ -492,6 +493,57 @@ C.MISSOES = {
 C.HISTORIA = 4
 C.HISTORIA_INICIO = { [4] = "vale_lobos" }
 function C.missaoIndice(id) for i, m in ipairs(C.MISSOES) do if m.id == id then return i end end end
+-- ------------------------------------------------------------------ story mode (narrated, Brazilian Portuguese)
+-- the prologue plays when a new knight enters (and from the menu); each scene: a narration (AudioIds[id]),
+-- the subtitle and a camera move (de -> para, looking at olha) over the world
+C.PROLOGO = {
+	{ id = "prologo1", texto = "Há muito tempo, quando a magia ainda era jovem, nasceu o Reino de Aurélia. Aqui, cada cavaleiro carrega um grimório... um livro vivo, que escolhe o seu dono.",
+		de = { -380, 210, 330 }, para = { -170, 175, 360 }, olha = { -40, 0, -80 } },
+	{ id = "prologo2", texto = "No coração do reino fica a Praça dos Cavaleiros. E nela, o Templo do Grimório, onde todo herói recebe o seu primeiro poder.",
+		de = { -28, 42, -92 }, para = { -40, 30, -222 }, olha = { -96, 14, -160 } },
+	{ id = "prologo3", texto = "Mas a paz não durou. Lobos da névoa rondam as estradas, magos sem lei roubam grimórios, e cavaleiros de armadura vazia marcham na fronteira.",
+		de = { -140, 26, -8 }, para = { -250, 22, -12 }, olha = { -205, 4, -70 } },
+	{ id = "prologo4", texto = "E além do Portão do Vale, uma caveira gigante, mais antiga que o próprio reino, observa em silêncio... esperando o dia de despertar.",
+		de = { 392, 46, 226 }, para = { 560, 78, 150 }, olha = { 888, 112, -40 }, vale = true },
+	{ id = "prologo5", texto = "Você chegou na hora certa, jovem cavaleiro. Vá ao Templo, receba o seu grimório... e escreva a sua própria lenda.",
+		jogador = true },
+}
+-- a narrated card when a chapter starts (and once when a knight comes back to the game)
+C.CAPITULOS = {
+	["Cap. 1 — O Despertar do Grimório"] = { id = "cap1", titulo = "Capítulo 1", nome = "O Despertar do Grimório",
+		texto = "Capítulo um. O Despertar do Grimório. Todo grande cavaleiro começou com uma única magia. Treine, desperte os obeliscos e proteja as estradas de Aurélia." },
+	["Cap. 2 — Sombras na Fronteira"] = { id = "cap2", titulo = "Capítulo 2", nome = "Sombras na Fronteira",
+		texto = "Capítulo dois. Sombras na Fronteira. Os bandidos e os cavaleiros corrompidos servem a uma vontade escondida... e, no noroeste, algo de pedra começa a se mover." },
+	["Cap. 3 — O Grimório Sem Cor"] = { id = "cap3", titulo = "Capítulo 3", nome = "O Grimório Sem Cor",
+		texto = "Capítulo três. O Grimório Sem Cor. Dizem que existe um grimório sem mana e sem cor. Ele só aceita quem não teme o vazio." },
+	["Cap. 4 — O Vale do Crânio"] = { id = "cap4", titulo = "Capítulo 4", nome = "O Vale do Crânio",
+		texto = "Capítulo quatro. O Vale do Crânio. A leste, os olhos da caveira voltaram a brilhar. Um culto quer despertá-la. Atravesse o Portão do Vale e impeça-os." },
+	["Caçada"] = { id = "epilogo", titulo = "Epílogo", nome = "A Caçada do Reino",
+		texto = "Epílogo. A Caçada do Reino. A história de Aurélia agora é sua. Sempre haverá sombras para enfrentar... e um cavaleiro para enfrentá-las." },
+}
+
+-- ------------------------------------------------------------------ finishing blows ("Finalização")
+-- the killing blow on an enemy sometimes leaves it stunned at 1 HP ("FINALIZE!"): a knight close by
+-- taps FINALIZAR and finishes it with a style of its own kind (more XP and coins). Bosses always.
+C.FINALIZACAO = {
+	chance = 0.4, -- of a killing blow on a normal enemy (the first of each kind in a session: always)
+	chanceChefe = 1, -- bosses: always
+	janela = 4, janelaChefe = 6, -- seconds stunned waiting for the finisher (then it falls by itself)
+	alcance = 20, -- studs from the knight
+	bonus = 0.5, -- +50% XP and coins for the one who finishes
+	duracao = 3.4, -- the show (the body stays that long)
+}
+C.FINALIZACOES = {
+	lobo = { nome = "Uivo da Névoa", estilo = "uivo", desc = "O lobo gira num redemoinho de névoa e seu espírito uiva rumo ao céu." },
+	javali = { nome = "Estátua Partida", estilo = "pedra", desc = "Vira pedra, racha em brasa e se parte em pedaços." },
+	bandido = { nome = "Grimório Selado", estilo = "livro", desc = "Correntes mágicas o prendem e um grimório gigante se fecha sobre ele." },
+	cavaleiro = { nome = "Armadura Vazia", estilo = "armadura", desc = "A armadura explode em peças e o espírito sombrio é purificado pela luz." },
+	golem = { nome = "Colapso Ancestral", estilo = "colapso", desc = "O núcleo verde explode e o golem desmorona numa montanha de pedras." },
+	lobo_sombrio = { nome = "Eclipse Sombrio", estilo = "eclipse", desc = "Um buraco negro o engole e implode num clarão roxo." },
+	cultista = { nome = "Mordida do Crânio", estilo = "cranio", desc = "Um crânio espectral sobe do chão e o leva para as sombras." },
+	cavaleiro_osso = { nome = "Pó de Ossos", estilo = "ossos", desc = "Os ossos desabam numa pilha e o vento os leva como poeira." },
+}
+
 C.CACADA = { nome = "Caçada do Reino", tipo = "matar", alvo = "qualquer", qtd = 8, xp = 300, moedas = 120, meritos = 60,
 	fala = "Sempre há trabalho para um cavaleiro: derrote 8 inimigos em qualquer região." }
 
