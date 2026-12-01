@@ -35,3 +35,8 @@
   com `PATCH assets/v1/assets/97293088316275?updateMask=icon,previews` (permissão asset:write, a que a chave já tem).
   Ícone 87021003908289; miniaturas 102335002969841 (PERFEITO!, logotipos de marca apagados) e 104003509704519 (ROUBE).
   Antes: ícone 100532522494600 e miniatura 93485987028858 (os da fazenda), para desfazer se precisar.
+- v11 (1 dez 2026): **Animação de chute do personagem** — ao começar a barra o avatar fica atrás da bola, virado para a pista,
+  parado; ao parar, a câmera mostra de lado: perna direita para trás com o joelho dobrado (0,22 s), chute (0,30 s: a bola sai
+  nesse instante), braços ao contrário e corpo inclinando. Feito nas juntas do próprio avatar (C0 dos Motor6D, R15 ou R6),
+  por cima das animações do Roblox; o servidor avisa todos (RemoteEvent ChuteAnim) e cada um anima o chute dos outros.
+  A bola fixa da marca some enquanto a chutada voa (antes ficavam duas bolas na tela).

@@ -23,6 +23,7 @@ local Aviso = Remotes:WaitForChild("Aviso")
 local Melhorar = Remotes:WaitForChild("Melhorar")
 local Chute = Remotes:WaitForChild("Chute")
 local Missao = Remotes:WaitForChild("Missao")
+local ChuteAnim = Remotes:WaitForChild("ChuteAnim")
 
 local V = Vector3.new
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
@@ -337,6 +338,7 @@ end
 local efeitos = {}
 local function efeito(dur, passo, fim)
 	table.insert(efeitos, { t0 = now(), dur = dur, passo = passo, fim = fim })
+	if passo then passo(0) end -- drawn at once, not one frame later
 end
 local function pecaFx(props)
 	local p = Instance.new("Part")
@@ -1114,8 +1116,113 @@ local function confete(pos, cor, n)
 	pe:Emit(n or 60)
 	task.delay(3, function() p:Destroy() end)
 end
+-- ---------------------------------------------------------------- the avatar's kick
+-- A kick made on the avatar's own joints (R15 or R6): the right leg swings back with the knee bent, then
+-- whips through the ball; the arms swing against it and the body leans back, then forward. Each joint's C0
+-- turns around its parent part's X axis (the body's right), on top of what the Animator plays, and is put
+-- back at the end; golpe() is called when the foot meets the ball. Other players' kicks play the same way.
+local CHUTE_GOLPE, CHUTE_DUR = 0.3, 0.62
+-- (time s, angle rad) per joint: + swings a leg or an arm forward, + leans the body back
+local CHUTE_POSES = {
+	quadrilD = { { 0, 0 }, { 0.22, -0.9 }, { 0.32, 1.4 }, { 0.42, 1.1 }, { 0.62, 0 } },
+	joelhoD = { { 0, 0 }, { 0.22, -1.3 }, { 0.32, -0.1 }, { 0.42, -0.25 }, { 0.62, 0 } },
+	quadrilE = { { 0, 0 }, { 0.22, 0.15 }, { 0.32, -0.2 }, { 0.42, -0.15 }, { 0.62, 0 } },
+	ombroD = { { 0, 0 }, { 0.22, -0.5 }, { 0.32, 0.6 }, { 0.42, 0.4 }, { 0.62, 0 } },
+	ombroE = { { 0, 0 }, { 0.22, 0.9 }, { 0.32, -0.5 }, { 0.42, -0.3 }, { 0.62, 0 } },
+	corpo = { { 0, 0 }, { 0.22, 0.15 }, { 0.32, -0.2 }, { 0.42, -0.15 }, { 0.62, 0 } },
+}
+local function curva(chaves, t)
+	for i = 1, #chaves - 1 do
+		local a, b = chaves[i], chaves[i + 1]
+		if t <= b[1] then
+			local k = math.clamp((t - a[1]) / (b[1] - a[1]), 0, 1)
+			k = k * k * (3 - 2 * k)
+			return a[2] + (b[2] - a[2]) * k
+		end
+	end
+	return chaves[#chaves][2]
+end
+local function juntasDoChute(ch)
+	local function j(parte, nome)
+		local p = ch:FindFirstChild(parte)
+		local mo = p and p:FindFirstChild(nome)
+		return (mo and mo:IsA("Motor6D")) and mo or nil
+	end
+	if ch:FindFirstChild("UpperTorso") then
+		return { quadrilD = j("RightUpperLeg", "RightHip"), joelhoD = j("RightLowerLeg", "RightKnee"), quadrilE = j("LeftUpperLeg", "LeftHip"),
+			ombroD = j("RightUpperArm", "RightShoulder"), ombroE = j("LeftUpperArm", "LeftShoulder"), corpo = j("UpperTorso", "Waist") }
+	end
+	return { quadrilD = j("Torso", "Right Hip"), quadrilE = j("Torso", "Left Hip"), ombroD = j("Torso", "Right Shoulder"),
+		ombroE = j("Torso", "Left Shoulder"), corpo = j("HumanoidRootPart", "RootJoint") }
+end
+local chutando = setmetatable({}, { __mode = "k" }) -- a character whose kick is playing
+local function animarChute(ch, golpe)
+	if not ch or chutando[ch] then
+		if golpe then golpe() end
+		return
+	end
+	local juntas, base = {}, {}
+	for nome, mo in pairs(juntasDoChute(ch)) do juntas[nome] = mo base[nome] = mo.C0 end
+	chutando[ch] = true
+	local bateu = false
+	efeito(CHUTE_DUR, function(k)
+		local t = k * CHUTE_DUR
+		for nome, mo in pairs(juntas) do
+			local b = base[nome]
+			local p = b.Position
+			mo.C0 = CFrame.new(p) * CFrame.Angles(curva(CHUTE_POSES[nome], t), 0, 0) * CFrame.new(-p) * b
+		end
+		if not bateu and t >= CHUTE_GOLPE then
+			bateu = true
+			if golpe then golpe() end
+		end
+	end, function()
+		for nome, mo in pairs(juntas) do mo.C0 = base[nome] end
+		chutando[ch] = nil
+		if not bateu and golpe then golpe() end
+	end)
+end
+-- while the bar runs the avatar stands behind the ball, facing the lane, its right foot in line with it
+local pulosAntes = nil
+local function prepararChute()
+	local ch = plr.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not hrp or not hum then return end
+	local pos = V(PENALTI.X + 1, hrp.Position.Y, PENALTI.Z - 3) -- facing +Z the right side is -X
+	hrp.CFrame = CFrame.lookAt(pos, pos + V(0, 0, 1))
+	pulosAntes = pulosAntes or { hum.JumpPower, hum.JumpHeight }
+	hum.WalkSpeed = 0
+	hum.JumpPower = 0
+	hum.JumpHeight = 0
+	hum.AutoRotate = false
+end
+local function soltarPersonagem()
+	local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.WalkSpeed = Craques.velocidade(plr:GetAttribute("Velocidade") or 0)
+		if pulosAntes then hum.JumpPower, hum.JumpHeight = pulosAntes[1], pulosAntes[2] end
+		hum.AutoRotate = true
+	end
+	pulosAntes = nil
+end
+ChuteAnim.OnClientEvent:Connect(function(quem)
+	if quem == plr then return end
+	local ch = quem and quem.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local cam = workspace.CurrentCamera
+	if hrp and cam and (hrp.Position - cam.CFrame.Position).Magnitude < 300 then animarChute(ch) end
+end)
+-- the ball on the penalty spot (server parts): hidden here while the kicked ball flies, so there is one ball
+local function bolaParada(visivel)
+	for _, d in ipairs(mapa:GetDescendants()) do
+		if d:IsA("BasePart") and (d.Name == "BolaDoPenalti" or d.Name == "ManchaBola") then d.Transparency = visivel and 0 or 1 end
+	end
+end
 local function terminarChute(cam, tipoAntes, bola, modelo)
 	for _, o in ipairs({ bola, modelo }) do if o then o:Destroy() end end
+	soltarPersonagem()
+	bolaParada(true)
 	if cam then cam.CameraType = (tipoAntes == nil or tipoAntes == Enum.CameraType.Scriptable) and Enum.CameraType.Custom or tipoAntes end
 	for _, t in ipairs({ notaT, distT, zonaT, achouT }) do t.Visible = false end
 	chuteEstado = nil
@@ -1129,8 +1236,10 @@ local function voarBola(r)
 	if r.nota == "PERFEITO!" then tocar("perfeito") end
 	local cam = workspace.CurrentCamera
 	local tipoAntes = cam and cam.CameraType
+	local camInicio = cam and cam.CFrame
 	local bola = Instance.new("Part")
 	bola.Name = "BolaChutada"
+	bola.CFrame = CFrame.new(PENALTI + V(0, 1.1, 0)) -- born on the spot, not at the world's origin
 	bola.Shape = Enum.PartType.Ball
 	bola.Size = V(2.2, 2.2, 2.2)
 	bola.Color = rgb(255, 255, 255)
@@ -1176,7 +1285,11 @@ local function voarBola(r)
 		bola.CFrame = CFrame.new(pos) * CFrame.Angles(k * 40, 0, 0)
 		-- a PERFEITO shakes the camera for a moment
 		local tremor = (r.nota == "PERFEITO!" and now() - t0 < 0.35) and V(math.random() - 0.5, math.random() - 0.5, 0) * 1.4 or V()
-		if cam then cam.CFrame = CFrame.lookAt(pos + V(16, 9 + altura * 0.15, -28) + tremor, pos) end
+		if cam then
+			local alvo = CFrame.lookAt(pos + V(16, 9 + altura * 0.15, -28) + tremor, pos)
+			local mistura = math.clamp((now() - t0) / 0.35, 0, 1) -- from the kick view to the chase view
+			cam.CFrame = camInicio and camInicio:Lerp(alvo, mistura * mistura * (3 - 2 * mistura)) or alvo
+		end
 		local d = r.dist * k
 		distT.Visible = true
 		distT.Text = math.floor(d) .. " m"
@@ -1219,7 +1332,16 @@ kickBtn.MouseButton1Click:Connect(function()
 		toastBox.Visible = false
 		local r = Chute:InvokeServer("soltar", t)
 		if type(r) ~= "table" then terminarChute(nil, nil) return end
-		voarBola(r)
+		-- the kick seen from the side; the ball leaves when the foot meets it
+		local cam = workspace.CurrentCamera
+		if cam then
+			cam.CameraType = Enum.CameraType.Scriptable
+			cam.CFrame = CFrame.lookAt(PENALTI + V(-8.5, 3.8, -1.5), PENALTI + V(0.6, 2.4, -1.6))
+		end
+		animarChute(plr.Character, function()
+			bolaParada(false)
+			voarBola(r)
+		end)
 		return
 	end
 	local t0, erro, falta = Chute:InvokeServer("iniciar")
@@ -1230,6 +1352,7 @@ kickBtn.MouseButton1Click:Connect(function()
 		return
 	end
 	chuteEstado = { t0 = t0 }
+	prepararChute()
 	tocar("apito")
 	-- the windows would cover the power bar and the big texts
 	book.Visible = false

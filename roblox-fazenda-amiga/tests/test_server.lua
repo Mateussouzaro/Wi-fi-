@@ -159,6 +159,8 @@ do
 	-- a perfect kick (stopped at the top of the bar)
 	for k = 1, Cq.MAX_SLOTS or 12 do if T.bases[1].idols[k] then T.bases[1].idols[k].model:Destroy() T.bases[1].idols[k] = nil end end
 	T.ultimoChute[a] = nil
+	local animado = nil
+	T.ChuteAnim.FireAllClients = function(_, quem) animado = quem end
 	local t0 = Ch.OnServerInvoke(a, "iniciar")
 	check(type(t0) == "number", "the bar starts (server time)")
 	MOCK_TIME = MOCK_TIME + Cq.BARRA_PERIODO / 2
@@ -166,6 +168,7 @@ do
 	check(r and r.nota == "PERFEITO!" and math.abs(r.dist - Cq.distanciaBase(d.forca, d.reb) * 1.25) < 0.01, "PERFEITO: 125% of the kick strength (" .. tostring(r and math.floor(r.dist)) .. " m)")
 	check(r and Cq.POR_ID[r.id] and r.destino == "base" and T.bases[1].idols[1] and T.bases[1].idols[1].id == r.id, "the craque found goes to the base: " .. tostring(r and r.id))
 	check(d.chutes == 1 and a:GetAttribute("Chutes") == 1, "kicks are counted")
+	check(animado == a, "every player is told to play the kicker's kick animation")
 	-- the cooldown
 	check(Ch.OnServerInvoke(a, "iniciar") == nil, "a new kick waits " .. Cq.CHUTE_CD .. " s")
 	MOCK_TIME = MOCK_TIME + Cq.CHUTE_CD + 0.1

@@ -17,6 +17,8 @@ local bp = Instance.new("Backpack") bp.Parent = p
 local ch = Instance.new("Model") ch.Name = "Ana" ch.Parent = workspace
 local hrp = Instance.new("Part") hrp.Name = "HumanoidRootPart" hrp.Parent = ch
 local hum = Instance.new("Humanoid") hum.Health = 100 hum.Parent = ch
+dofile("rig_r15.lua")
+MONTAR_R15(ch, hrp)
 p.Character = ch p.Parent = Players
 table.insert(plist, p)
 dofile("../src/Server.lua")
@@ -173,7 +175,7 @@ do
 	-- (a player cannot kick while carrying: put the earlier carried craque down)
 	p:SetAttribute("Carregando", nil)
 	FIRE(p:GetAttributeChangedSignal("Carregando"))
-	hrp.CFrame = CFrame.new(Cq.PENALTI + Vector3.new(0, 3, -5))
+	hrp.CFrame = CFrame.new(Cq.PENALTI + Vector3.new(0, 3.8, -5)) -- (the feet on the grass)
 	FIRE(RS.RenderStepped, 0.1)
 	-- record the sounds played during the kick
 	local SS = game:GetService("SoundService")
@@ -189,6 +191,13 @@ do
 	check(porNome("Comprar_forca").Parent.Visible, "(the upgrades window is still open)")
 	FIRE(kb.MouseButton1Click)
 	check(porNome("BarraForca").Visible and kb.Text == "🛑 PARAR!", "first tap: the power bar runs")
+	local pp = hrp.CFrame.p
+	local olha = hrp.CFrame.LookVector
+	check(math.abs(pp.X - (Cq.PENALTI.X + 1)) < 1e-6 and math.abs(pp.Z - (Cq.PENALTI.Z - 3)) < 1e-6 and olha.Z > 0.99 and hum.WalkSpeed == 0 and hum.AutoRotate == false,
+		"the avatar stands behind the ball, facing the lane, and holds still")
+	local quadril = ch.RightUpperLeg.RightHip
+	local joelho = ch.RightLowerLeg.RightKnee
+	local baseQ, baseJ = quadril.C0, joelho.C0
 	check(tocou("apito"), "the referee whistles when the bar starts")
 	check(not porNome("Comprar_forca").Parent.Visible, "the kick closes the open windows so they do not cover the bar")
 	do
@@ -208,7 +217,21 @@ do
 	check(math.abs(porNome("Agulha").Position.Y.Scale) < 0.02, "the needle reaches the top of the bar")
 	DUMP_BARRA = DUMP_GUI and DUMP_GUI(gui)
 	FIRE(kb.MouseButton1Click)
-	check(porNome("Nota").Visible and porNome("Nota").Text == "PERFEITO!" and workspace:FindFirstChild("BolaChutada"), "second tap: PERFEITO! and the ball flies")
+	check(workspace:FindFirstChild("BolaChutada") == nil and cam.CameraType == "CameraType.Scriptable", "second tap: the camera turns to the avatar, the ball still waits")
+	MOCK_TIME = MOCK_TIME + 0.2
+	FIRE(RS.RenderStepped, 0.2)
+	local aQ, aJ = ANGULO_JUNTA(quadril, baseQ), ANGULO_JUNTA(joelho, baseJ)
+	check(aQ < -0.6 and aJ < -0.9 and workspace:FindFirstChild("BolaChutada") == nil, string.format("wind-up: the right leg goes back (%.2f) with the knee bent (%.2f)", aQ, aJ))
+	if DUMP3D then RESOLVER_R15(ch) DUMP3D_PUXA = DUMP() end
+	MOCK_TIME = MOCK_TIME + 0.12
+	FIRE(RS.RenderStepped, 0.12)
+	local aQ2 = ANGULO_JUNTA(quadril, baseQ)
+	check(aQ2 > 1.0, string.format("the strike: the leg whips forward (%.2f)", aQ2))
+	if DUMP3D then RESOLVER_R15(ch) DUMP3D_CHUTA = DUMP() end
+	check(porNome("Nota").Visible and porNome("Nota").Text == "PERFEITO!" and workspace:FindFirstChild("BolaChutada"), "when the foot meets it: PERFEITO! and the ball flies")
+	local fixa = workspace.Mapa:FindFirstChild("BolaDoPenalti", true)
+	check(fixa and fixa.Transparency == 1, "the ball on the spot is hidden while the kicked one flies (one ball on screen)")
+	check((workspace.BolaChutada.CFrame.p - (Cq.PENALTI + Vector3.new(0, 1.1, 0))).Magnitude < 0.01, "the kicked ball starts on the penalty spot")
 	check(cam.CameraType == "CameraType.Scriptable", "the camera follows the ball")
 	check(tocou("chute") and tocou("voo") and tocou("perfeito"), "the kick: a thump, a whoosh and the PERFEITO chime")
 	local function contar(nome) local n = 0 for _, d in ipairs(workspace:GetChildren()) do if d.Name == nome then n = n + 1 end end return n end
@@ -247,6 +270,9 @@ do
 	for _ = 1, 30 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
 	check(workspace:FindFirstChild("BolaChutada") == nil and not porNome("Achou").Visible and kb.Text == "⚽ CHUTAR", "then everything goes back to normal")
 	check(kb.Visible, "the kick button comes back after the kick")
+	check(workspace.Mapa:FindFirstChild("BolaDoPenalti", true).Transparency == 0, "the ball is back on the penalty spot")
+	check(quadril.C0 == baseQ and joelho.C0 == baseJ and hum.WalkSpeed == Cq.velocidade(p:GetAttribute("Velocidade") or 0) and hum.AutoRotate == true,
+		"the leg is back at rest and the avatar can walk again")
 	check(cam.CameraType == "CameraType.Custom", "camera back to the player")
 	check(contar("OndaChute") == 0, "the ring is gone after the kick")
 	-- a long kick that finds an Épico or better (the server's answer is made up here): a flash at each new zone,
@@ -296,6 +322,31 @@ do
 	end
 	for _ = 1, 30 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
 	check(contar("ChuvaMoedas") == 0 and not al.Visible, "the coins and the red go away")
+end
+-- ---------------------------------------------------------------- another player's kick, seen here
+do
+	local Cq = require(game:GetService("ReplicatedStorage").Craques)
+	local outro = Instance.new("Player")
+	outro.Name = "Beto"
+	local och = Instance.new("Model") och.Name = "Beto" och.Parent = workspace
+	local ohrp = Instance.new("Part") ohrp.Name = "HumanoidRootPart" ohrp.CFrame = CFrame.new(Cq.PENALTI + Vector3.new(1, 3, -3)) ohrp.Parent = och
+	MONTAR_R15(och, ohrp)
+	outro.Character = och
+	local oq = och.RightUpperLeg.RightHip
+	local ob = oq.C0
+	cam.CFrame = CFrame.new(Cq.PENALTI + Vector3.new(0, 10, -30)) -- (our camera is back on our avatar, near the penalty spot)
+	FIRE(game:GetService("ReplicatedStorage").Remotes.ChuteAnim.OnClientEvent, outro)
+	MOCK_TIME = MOCK_TIME + 0.2
+	FIRE(RS.RenderStepped, 0.2)
+	check(ANGULO_JUNTA(oq, ob) < -0.6, "another player's kick plays on their avatar here too")
+	for _ = 1, 8 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
+	check(oq.C0 == ob, "and their leg goes back to rest")
+	-- far away (out of sight): not animated
+	cam.CFrame = CFrame.new(Cq.PENALTI + Vector3.new(0, 10, 900))
+	FIRE(game:GetService("ReplicatedStorage").Remotes.ChuteAnim.OnClientEvent, outro)
+	MOCK_TIME = MOCK_TIME + 0.2
+	FIRE(RS.RenderStepped, 0.2)
+	check(oq.C0 == ob, "a kick far out of sight is skipped")
 end
 -- ---------------------------------------------------------------- daily missions window
 do

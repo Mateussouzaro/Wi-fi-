@@ -39,6 +39,7 @@ local Aviso = remote("RemoteEvent", "Aviso")
 local Melhorar = remote("RemoteFunction", "Melhorar") -- (kind: "vel" | "forca" | "sorte")
 local Chute = remote("RemoteFunction", "Chute") -- ("iniciar") -> start time; ("soltar", press time) -> result
 local Missao = remote("RemoteFunction", "Missao") -- ("pegar", 1..3) -> ok, prize, all three done
+local ChuteAnim = remote("RemoteEvent", "ChuteAnim") -- (kicker) to every client: play that avatar's kick
 
 -- ---------------------------------------------------------------- lighting: a sunny afternoon
 Lighting.ClockTime = 14.5
@@ -149,7 +150,7 @@ do
 	part({ Shape = Enum.PartType.Cylinder, Size = V(0.12, 2.4, 2.4), CFrame = CFrame.new(PENALTI) * CFrame.Angles(0, 0, math.rad(90)), Color = BRANCO, Material = SP, CanCollide = false, CanQuery = false, CanTouch = false })
 	local bola = part({ Name = "BolaDoPenalti", Shape = Enum.PartType.Ball, Size = V(2.2, 2.2, 2.2), Position = PENALTI + V(0, 1.1, 0), Color = BRANCO, Material = SP, CanCollide = false })
 	for _, o in ipairs({ V(0, 0.9, -0.6), V(0.8, 0.3, -0.6), V(-0.8, 0.3, -0.6), V(0.5, -0.6, -0.7), V(-0.5, -0.6, -0.7) }) do
-		part({ Shape = Enum.PartType.Ball, Size = V(0.6, 0.6, 0.6), Position = bola.Position + o, Color = rgb(25, 25, 30), Material = SP, CanCollide = false, CanQuery = false })
+		part({ Name = "ManchaBola", Shape = Enum.PartType.Ball, Size = V(0.6, 0.6, 0.6), Position = bola.Position + o, Color = rgb(25, 25, 30), Material = SP, CanCollide = false, CanQuery = false })
 	end
 	local glow = part({ Shape = Enum.PartType.Cylinder, Size = V(0.2, 14, 14), CFrame = CFrame.new(PENALTI + V(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(255, 210, 60), Material = NEON, Transparency = 0.55, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Name = "AreaDoChute" })
 	local _ = glow
@@ -1128,6 +1129,7 @@ Chute.OnServerInvoke = function(plr, acao, t)
 			d.money = d.money + Craques.precoVenda(id, mut)
 		end
 		local def = Craques.POR_ID[id]
+		ChuteAnim:FireAllClients(plr)
 		avancarMissao(plr, "chutar")
 		if nota == "PERFEITO!" then avancarMissao(plr, "perfeito") end
 		for iz, z in ipairs(Craques.ZONAS) do if z == zona then avancarMissao(plr, "zona", iz) end end
@@ -1271,4 +1273,4 @@ do
 end
 
 -- exposed for the offline tests
-_G.RoubeTeste = { Chute = Chute, Missao = Missao, avancarMissao = avancarMissao, PENALTI = PENALTI, ultimoChute = ultimoChute, bases = bases, data = data, walking = walking, carrying = carrying, spawnIdol = spawnIdol, deliver = deliver, returnCarried = returnCarried, hit = hit, insideBase = insideBase, runwayPos = runwayPos, placeInSlot = placeInSlot, indo = indo, freeSlot = freeSlot, save = save }
+_G.RoubeTeste = { Chute = Chute, ChuteAnim = ChuteAnim, Missao = Missao, avancarMissao = avancarMissao, PENALTI = PENALTI, ultimoChute = ultimoChute, bases = bases, data = data, walking = walking, carrying = carrying, spawnIdol = spawnIdol, deliver = deliver, returnCarried = returnCarried, hit = hit, insideBase = insideBase, runwayPos = runwayPos, placeInSlot = placeInSlot, indo = indo, freeSlot = freeSlot, save = save }
