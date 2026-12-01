@@ -37,40 +37,53 @@ local UIMG = {
 }
 local function now() return workspace:GetServerTimeNow() end
 
--- ---------------------------------------------------------------- music
+-- ---------------------------------------------------------------- music and sounds
+-- our own sounds and the stadium music (tools/gerar_audio.py); a built-in sound when an id is missing
+local okAudio, AudioIds = pcall(function() return require(ReplicatedStorage:WaitForChild("AudioIds", 5)) end)
+local AID = (okAudio and type(AudioIds) == "table" and AudioIds.ids) or {}
+local function somId(k, reserva) return AID[k] and ("rbxassetid://" .. AID[k]) or reserva end
+local PING = "rbxasset://sounds/electronicpingshort.wav"
 local music = Instance.new("Sound")
 music.Name = "MusicaCraques"
-music.SoundId = "rbxassetid://1838028467"
+music.SoundId = somId("mus_estadio", "rbxassetid://1838028467")
 music.Looped = true
-music.Volume = 0.35
+music.Volume = 0.3
 music.Parent = SoundService
 pcall(function() music:Play() end)
 
--- sound effects (sounds that ship with the Roblox client)
+-- { sound, speed, volume } (some files are quiet: Roblox volumes above 1 make them louder)
 local SONS = {
-	compra = { "rbxasset://sounds/electronicpingshort.wav", 1.2, 0.8 },
-	moedas = { "rbxasset://sounds/electronicpingshort.wav", 1.6, 0.6 },
-	alarme = { "rbxasset://sounds/electronicpingshort.wav", 0.55, 1 },
-	acerto = { "rbxasset://sounds/swordslash.wav", 1, 0.9 },
-	renascer = { "rbxasset://sounds/electronicpingshort.wav", 0.8, 1 },
+	compra = { somId("sfx_compra", PING), 1, 2.5 },
+	moedas = { somId("sfx_moedas", PING), 1, 0.9 },
+	alarme = { somId("sfx_alarme", PING), 1, 0.8 },
+	acerto = { somId("sfx_cartao", "rbxasset://sounds/swordslash.wav"), 1, 1.2 },
+	renascer = { somId("sfx_missao", PING), 0.9, 0.9 },
 	clique = { "rbxasset://sounds/button.wav", 1, 0.6 },
-	missao = { "rbxasset://sounds/electronicpingshort.wav", 2, 0.7 },
+	missao = { somId("sfx_missao", PING), 1, 0.8 },
+	chute = { somId("sfx_chute", "rbxasset://sounds/swordslash.wav"), 1, 3 },
+	voo = { somId("sfx_voo", nil), 1, 0.7 },
+	torcida = { somId("sfx_torcida", nil), 1, 0.8 },
+	apito = { somId("sfx_apito", PING), 1, 0.6 },
+	perfeito = { somId("sfx_perfeito", PING), 1, 3 },
 }
 local sfx = {}
 for k, v in pairs(SONS) do
-	local snd = Instance.new("Sound")
-	snd.Name = "Som_" .. k
-	snd.SoundId = v[1]
-	snd.PlaybackSpeed = v[2]
-	snd.Volume = v[3]
-	snd.Parent = SoundService
-	sfx[k] = snd
+	if v[1] then
+		local snd = Instance.new("Sound")
+		snd.Name = "Som_" .. k
+		snd.SoundId = v[1]
+		snd.PlaybackSpeed = v[2]
+		snd.Volume = v[3]
+		snd.Parent = SoundService
+		sfx[k] = snd
+	end
 end
 local function tocar(k)
 	local snd = sfx[k]
 	if not snd then return end
 	pcall(function() snd:Play() end)
-	if k == "alarme" then task.delay(0.35, function() pcall(function() snd:Play() end) end) end
+	-- (the built-in ping plays twice for the alarm; our siren already wails twice)
+	if k == "alarme" and snd.SoundId == PING then task.delay(0.35, function() pcall(function() snd:Play() end) end) end
 end
 
 -- ---------------------------------------------------------------- GUI helpers
@@ -980,7 +993,9 @@ local function terminarChute(cam, tipoAntes, bola, modelo)
 end
 local function voarBola(r)
 	pop(notaT, notaEsc, r.nota, CORES_NOTA[r.nota])
-	tocar("compra")
+	tocar("chute")
+	tocar("voo")
+	if r.nota == "PERFEITO!" then tocar("perfeito") end
 	local cam = workspace.CurrentCamera
 	local tipoAntes = cam and cam.CameraType
 	local bola = Instance.new("Part")
@@ -1052,7 +1067,9 @@ local function voarBola(r)
 			local mut = Craques.MUTACAO[r.mut or ""]
 			local nomeMut = (mut and mut.nome ~= "") and (" " .. mut.nome) or ""
 			pop(achouT, achouEsc, "ACHOU: " .. (def and def.nome or "?") .. nomeMut .. "\n<font size=\"22\">" .. (def and def.rar or "") .. (r.destino == "base" and "  •  foi para a sua base!" or "  •  base cheia: vendido") .. "</font>", rar and rar.texto or GOLD)
-			tocar(rar and rar.ordem >= 4 and "renascer" or "moedas")
+			-- the crowd cheers; a fanfare for Lendário and up, coins otherwise
+			tocar("torcida")
+			tocar(rar and rar.ordem >= 4 and "missao" or "moedas")
 		end
 	end)
 end
@@ -1078,6 +1095,7 @@ kickBtn.MouseButton1Click:Connect(function()
 		return
 	end
 	chuteEstado = { t0 = t0 }
+	tocar("apito")
 	-- the windows would cover the power bar and the big texts
 	book.Visible = false
 	reb.Visible = false

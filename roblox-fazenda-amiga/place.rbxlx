@@ -1,4 +1,4 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">Craques</string><ProtectedString name="Source"><![CDATA[-- Craques (ModuleScript in ReplicatedStorage): the catalogue of the ORIGINAL football brainrots of
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">Craques</string><ProtectedString name="Source"><![CDATA[-- Craques (ModuleScript in ReplicatedStorage): the catalogue of the ORIGINAL football brainrots of
 -- "Chute e Rouba: Craques Brainrot" (absurd creatures and foods who play football; invented names, no
 -- real player), their rarities and mutations, money formatting, the kick (power bar, zones, luck) and
 -- the 3D model builder (used by the server for the tunnel and the bases, and by the client for the
@@ -743,7 +743,22 @@ end
 
 
 return M
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">RoubeAIdol</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Chute e Rouba: Craques Brainrot — server (ServerScriptService).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">AudioIds</string><ProtectedString name="Source"><![CDATA[-- AudioIds (ModuleScript in ReplicatedStorage): the sound effects and the stadium music, made by
+-- tools/gerar_audio.py and uploaded to the owner's account. Every id was returned by Roblox.
+local M = { ids = {}, dur = {} }
+M.ids.mus_estadio = "132246017282206" M.dur.mus_estadio = 60.08
+M.ids.sfx_alarme = "125310891822408" M.dur.sfx_alarme = 1.65
+M.ids.sfx_apito = "80764234556249" M.dur.sfx_apito = 1.04
+M.ids.sfx_cartao = "72763842047649" M.dur.sfx_cartao = 1.04
+M.ids.sfx_chute = "87669156660479" M.dur.sfx_chute = 1.04
+M.ids.sfx_compra = "119525922373144" M.dur.sfx_compra = 1.04
+M.ids.sfx_missao = "77072688927182" M.dur.sfx_missao = 2.04
+M.ids.sfx_moedas = "75259543495469" M.dur.sfx_moedas = 1.23
+M.ids.sfx_perfeito = "119232964074182" M.dur.sfx_perfeito = 1.52
+M.ids.sfx_torcida = "97341868649482" M.dur.sfx_torcida = 3.53
+M.ids.sfx_voo = "117907619961256" M.dur.sfx_voo = 1.52
+return M
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">RoubeAIdol</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Chute e Rouba: Craques Brainrot — server (ServerScriptService).
 -- A sunny football stadium: original football brainrots (absurd creatures and foods who play football)
 -- walk out of the tunnel along the middle of the pitch; buy them, they make money on the pedestals of
 -- your locker room; KICK the ball on the Campo do Chute (stop the power bar at the right moment): the
@@ -2017,7 +2032,7 @@ end
 
 -- exposed for the offline tests
 _G.RoubeTeste = { Chute = Chute, Missao = Missao, avancarMissao = avancarMissao, PENALTI = PENALTI, ultimoChute = ultimoChute, bases = bases, data = data, walking = walking, carrying = carrying, spawnIdol = spawnIdol, deliver = deliver, returnCarried = returnCarried, hit = hit, insideBase = insideBase, runwayPos = runwayPos, placeInSlot = placeInSlot, indo = indo, freeSlot = freeSlot, save = save }
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">RoubeAIdolCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Chute e Rouba: Craques Brainrot — client (StarterPlayerScripts).
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">RoubeAIdolCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Chute e Rouba: Craques Brainrot — client (StarterPlayerScripts).
 -- The cartoon HUD (money, income, album, rebirth, upgrades, go home) in the "design mode" style
 -- (slanted outlined buttons with a gleam, press / hover / tilt animations), toasts, the craques walking
 -- out of the tunnel (animated from the server time) with the "Comprar" prompts, the little dance of the
@@ -2056,40 +2071,53 @@ local UIMG = {
 }
 local function now() return workspace:GetServerTimeNow() end
 
--- ---------------------------------------------------------------- music
+-- ---------------------------------------------------------------- music and sounds
+-- our own sounds and the stadium music (tools/gerar_audio.py); a built-in sound when an id is missing
+local okAudio, AudioIds = pcall(function() return require(ReplicatedStorage:WaitForChild("AudioIds", 5)) end)
+local AID = (okAudio and type(AudioIds) == "table" and AudioIds.ids) or {}
+local function somId(k, reserva) return AID[k] and ("rbxassetid://" .. AID[k]) or reserva end
+local PING = "rbxasset://sounds/electronicpingshort.wav"
 local music = Instance.new("Sound")
 music.Name = "MusicaCraques"
-music.SoundId = "rbxassetid://1838028467"
+music.SoundId = somId("mus_estadio", "rbxassetid://1838028467")
 music.Looped = true
-music.Volume = 0.35
+music.Volume = 0.3
 music.Parent = SoundService
 pcall(function() music:Play() end)
 
--- sound effects (sounds that ship with the Roblox client)
+-- { sound, speed, volume } (some files are quiet: Roblox volumes above 1 make them louder)
 local SONS = {
-	compra = { "rbxasset://sounds/electronicpingshort.wav", 1.2, 0.8 },
-	moedas = { "rbxasset://sounds/electronicpingshort.wav", 1.6, 0.6 },
-	alarme = { "rbxasset://sounds/electronicpingshort.wav", 0.55, 1 },
-	acerto = { "rbxasset://sounds/swordslash.wav", 1, 0.9 },
-	renascer = { "rbxasset://sounds/electronicpingshort.wav", 0.8, 1 },
+	compra = { somId("sfx_compra", PING), 1, 2.5 },
+	moedas = { somId("sfx_moedas", PING), 1, 0.9 },
+	alarme = { somId("sfx_alarme", PING), 1, 0.8 },
+	acerto = { somId("sfx_cartao", "rbxasset://sounds/swordslash.wav"), 1, 1.2 },
+	renascer = { somId("sfx_missao", PING), 0.9, 0.9 },
 	clique = { "rbxasset://sounds/button.wav", 1, 0.6 },
-	missao = { "rbxasset://sounds/electronicpingshort.wav", 2, 0.7 },
+	missao = { somId("sfx_missao", PING), 1, 0.8 },
+	chute = { somId("sfx_chute", "rbxasset://sounds/swordslash.wav"), 1, 3 },
+	voo = { somId("sfx_voo", nil), 1, 0.7 },
+	torcida = { somId("sfx_torcida", nil), 1, 0.8 },
+	apito = { somId("sfx_apito", PING), 1, 0.6 },
+	perfeito = { somId("sfx_perfeito", PING), 1, 3 },
 }
 local sfx = {}
 for k, v in pairs(SONS) do
-	local snd = Instance.new("Sound")
-	snd.Name = "Som_" .. k
-	snd.SoundId = v[1]
-	snd.PlaybackSpeed = v[2]
-	snd.Volume = v[3]
-	snd.Parent = SoundService
-	sfx[k] = snd
+	if v[1] then
+		local snd = Instance.new("Sound")
+		snd.Name = "Som_" .. k
+		snd.SoundId = v[1]
+		snd.PlaybackSpeed = v[2]
+		snd.Volume = v[3]
+		snd.Parent = SoundService
+		sfx[k] = snd
+	end
 end
 local function tocar(k)
 	local snd = sfx[k]
 	if not snd then return end
 	pcall(function() snd:Play() end)
-	if k == "alarme" then task.delay(0.35, function() pcall(function() snd:Play() end) end) end
+	-- (the built-in ping plays twice for the alarm; our siren already wails twice)
+	if k == "alarme" and snd.SoundId == PING then task.delay(0.35, function() pcall(function() snd:Play() end) end) end
 end
 
 -- ---------------------------------------------------------------- GUI helpers
@@ -2999,7 +3027,9 @@ local function terminarChute(cam, tipoAntes, bola, modelo)
 end
 local function voarBola(r)
 	pop(notaT, notaEsc, r.nota, CORES_NOTA[r.nota])
-	tocar("compra")
+	tocar("chute")
+	tocar("voo")
+	if r.nota == "PERFEITO!" then tocar("perfeito") end
 	local cam = workspace.CurrentCamera
 	local tipoAntes = cam and cam.CameraType
 	local bola = Instance.new("Part")
@@ -3071,7 +3101,9 @@ local function voarBola(r)
 			local mut = Craques.MUTACAO[r.mut or ""]
 			local nomeMut = (mut and mut.nome ~= "") and (" " .. mut.nome) or ""
 			pop(achouT, achouEsc, "ACHOU: " .. (def and def.nome or "?") .. nomeMut .. "\n<font size=\"22\">" .. (def and def.rar or "") .. (r.destino == "base" and "  •  foi para a sua base!" or "  •  base cheia: vendido") .. "</font>", rar and rar.texto or GOLD)
-			tocar(rar and rar.ordem >= 4 and "renascer" or "moedas")
+			-- the crowd cheers; a fanfare for Lendário and up, coins otherwise
+			tocar("torcida")
+			tocar(rar and rar.ordem >= 4 and "missao" or "moedas")
 		end
 	end)
 end
@@ -3097,6 +3129,7 @@ kickBtn.MouseButton1Click:Connect(function()
 		return
 	end
 	chuteEstado = { t0 = t0 }
+	tocar("apito")
 	-- the windows would cover the power bar and the big texts
 	book.Visible = false
 	reb.Visible = false
@@ -3241,4 +3274,4 @@ task.delay(3, function()
 		task.wait(4.2)
 	end
 end)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

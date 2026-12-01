@@ -490,7 +490,10 @@ local ss = game:GetService("ServerStorage")
 local idm = new("ModuleScript")
 idm.Name = "Craques"
 idm.Parent = rs
-MODULES = { [idm] = "../src/Craques.lua" }
+local aum = new("ModuleScript")
+aum.Name = "AudioIds"
+aum.Parent = rs
+MODULES = { [idm] = "../src/Craques.lua", [aum] = "../src/AudioIds.lua" }
 local cache = {}
 require = function(m)
 	if not cache[m] then cache[m] = dofile(MODULES[m]) end

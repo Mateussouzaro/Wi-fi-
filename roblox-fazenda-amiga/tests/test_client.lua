@@ -140,11 +140,21 @@ do
 	FIRE(p:GetAttributeChangedSignal("Carregando"))
 	hrp.CFrame = CFrame.new(Cq.PENALTI + Vector3.new(0, 3, -5))
 	FIRE(RS.RenderStepped, 0.1)
+	-- record the sounds played during the kick
+	local SS = game:GetService("SoundService")
+	local AudioIds = require(game:GetService("ReplicatedStorage").AudioIds)
+	check(SS.MusicaCraques.SoundId == "rbxassetid://" .. AudioIds.ids.mus_estadio and SS.Som_chute.SoundId == "rbxassetid://" .. AudioIds.ids.sfx_chute, "our stadium music and kick sound are loaded")
+	local tocados = {}
+	for _, snd in ipairs(SS:GetChildren()) do
+		if snd.ClassName == "Sound" then snd.Play = function(self) table.insert(tocados, (self.Name:gsub("^Som_", ""))) end end
+	end
+	local function tocou(nome) for _, n in ipairs(tocados) do if n == nome then return true end end return false end
 	local kb = porNome("Chutar")
 	check(kb and kb.Visible, "near the penalty spot the CHUTAR button shows")
 	check(porNome("Comprar_forca").Parent.Visible, "(the upgrades window is still open)")
 	FIRE(kb.MouseButton1Click)
 	check(porNome("BarraForca").Visible and kb.Text == "🛑 PARAR!", "first tap: the power bar runs")
+	check(tocou("apito"), "the referee whistles when the bar starts")
 	check(not porNome("Comprar_forca").Parent.Visible, "the kick closes the open windows so they do not cover the bar")
 	do
 		local bar = caixa(porNome("BarraForca"))
@@ -165,6 +175,7 @@ do
 	FIRE(kb.MouseButton1Click)
 	check(porNome("Nota").Visible and porNome("Nota").Text == "PERFEITO!" and workspace:FindFirstChild("BolaChutada"), "second tap: PERFEITO! and the ball flies")
 	check(cam.CameraType == "CameraType.Scriptable", "the camera follows the ball")
+	check(tocou("chute") and tocou("voo") and tocou("perfeito"), "the kick: a thump, a whoosh and the PERFEITO chime")
 	assentar()
 	DUMP_NOTA = DUMP_GUI and DUMP_GUI(gui)
 	check(not kb.Visible, "while the ball flies the kick button is hidden")
@@ -187,6 +198,7 @@ do
 	check(porNome("Achou").Visible and porNome("Achou").Text:find("ACHOU", 1, true) and next(zonas) ~= nil, "the ball lands: the craque found is shown (" .. porNome("Achou").Text:sub(1, 40) .. ")")
 	assentar()
 	DUMP_ACHOU = DUMP_GUI and DUMP_GUI(gui)
+	check(tocou("torcida"), "the crowd cheers when the ball lands")
 	for _ = 1, 30 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
 	check(workspace:FindFirstChild("BolaChutada") == nil and not porNome("Achou").Visible and kb.Text == "⚽ CHUTAR", "then everything goes back to normal")
 	check(kb.Visible, "the kick button comes back after the kick")

@@ -5,7 +5,8 @@ root = pathlib.Path(__file__).parent
 idols = (root / "src/Craques.lua").read_text()
 server = (root / "src/Server.lua").read_text()
 client = (root / "src/Client.lua").read_text()
-assert "]]>" not in idols + server + client
+audio = (root / "src/AudioIds.lua").read_text()
+assert "]]>" not in idols + server + client + audio
 ref = iter(f"RBX{i:032X}" for i in range(1, 100))
 def item(cls, name, body="", children=""):
     return f'<Item class="{cls}" referent="{next(ref)}"><Properties><string name="Name">{name}</string>{body}</Properties>{children}</Item>'
@@ -15,7 +16,7 @@ def script(cls, name, src):
 xml = '<roblox version="4">'
 xml += item("Workspace", "Workspace", '<float name="Gravity">196.2</float>')
 xml += item("Lighting", "Lighting")
-xml += item("ReplicatedStorage", "ReplicatedStorage", children=script("ModuleScript", "Craques", idols))
+xml += item("ReplicatedStorage", "ReplicatedStorage", children=script("ModuleScript", "Craques", idols) + script("ModuleScript", "AudioIds", audio))
 xml += item("ServerScriptService", "ServerScriptService", children=script("Script", "RoubeAIdol", server))
 xml += item("StarterPlayer", "StarterPlayer", children=item("StarterPlayerScripts", "StarterPlayerScripts", children=script("LocalScript", "RoubeAIdolCliente", client)))
 xml += item("StarterGui", "StarterGui")

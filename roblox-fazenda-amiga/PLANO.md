@@ -18,3 +18,7 @@
 - v7 (1 dez 2026): **Missões diárias** — 3 por dia (iguais para todos, viram à meia-noite de Brasília): chutar, PERFEITO,
   chegar numa zona, comprar, roubar, coletar, achar raridade. Prêmio = (250 + renda × 120) × peso da missão.
   As 3 pegas → 🍀 sorte 2x no chute por 10 min. Botão 📋 Missões com "!" vermelho quando há prêmio; botões laterais em 3 × 2.
+- v8 (1 dez 2026): **Sons e música** — 10 efeitos (chute, voo da bola, torcida, apito, PERFEITO, moedas, sirene de roubo,
+  missão, compra, cartão) e a música "mus_estadio" (samba-funk, 60 s em loop), feitos no ElevenLabs por
+  `tools/gerar_audio.py` e enviados como Audio do dono (ids em `data/audios.json` → `src/AudioIds.lua`).
+  Sem id, o jogo usa um som do próprio Roblox.
