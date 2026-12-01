@@ -14,7 +14,8 @@
   - Interface no estilo desenho (botões inclinados com brilho), testada em tela de celular deitado (800 × 360).
 - Testes: `cd tests && node run_t.js test_server.lua` / `test_client.lua` (precisam de fengari em /tmp/luacheck).
   Provas visuais: `dump_mapa.lua` + `shoot.js` (mapa 3D), `shots.lua` + `gui_render.js` (telas) → `production/qa/evidence/`.
-- Falta o dono trocar no painel do Roblox o nome e a descrição da experiência (a chave não tem essa permissão).
+- Nome e descrição trocados pela Open Cloud (PATCH do lugar raiz, `updateMask=displayName,description`):
+  "Chute e Rouba: Craques Brainrot ⚽" — o nome da experiência acompanha o do lugar raiz.
 - v7 (1 dez 2026): **Missões diárias** — 3 por dia (iguais para todos, viram à meia-noite de Brasília): chutar, PERFEITO,
   chegar numa zona, comprar, roubar, coletar, achar raridade. Prêmio = (250 + renda × 120) × peso da missão.
   As 3 pegas → 🍀 sorte 2x no chute por 10 min. Botão 📋 Missões com "!" vermelho quando há prêmio; botões laterais em 3 × 2.
