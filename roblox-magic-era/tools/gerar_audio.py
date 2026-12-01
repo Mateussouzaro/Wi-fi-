@@ -34,6 +34,20 @@ SONS = {
     'sfx_finalizar': ('cinematic fighting game finishing blow, huge deep impact boom with a slow motion whoosh and a gong', 2.5),
 }
 
+# background music (Eleven Music): instrumental, made to loop
+MUSICAS = {
+    'mus_menu': ('Instrumental epic orchestral fantasy main title theme for a magic knights adventure game: soaring french horns and strings, '
+                 'a heroic memorable melody, choir pads, timpani swells, majestic and inspiring, ends calmly so it can loop, no vocals', 80000),
+    'mus_aurelia': ('Instrumental fantasy RPG exploration theme for a sunny medieval kingdom of knights and magic: warm strings, wooden flute melody, '
+                    'harp arpeggios, light hand percussion and lute, hopeful and adventurous, relaxed tempo, seamless loop, no vocals', 120000),
+    'mus_noite': ('Instrumental calm fantasy night theme for a peaceful medieval kingdom under the stars: soft harp, gentle music box, '
+                  'warm low strings, slow and dreamy, peaceful and a little magical, seamless loop, no vocals, no drums', 100000),
+    'mus_vale': ('Instrumental mysterious fantasy theme for a farming valley watched by a giant ancient horned skull on a forested hill: '
+                 'low cellos, eerie distant choir, folk fiddle and hurdy-gurdy, slow tribal drums, melancholic and ominous but beautiful, seamless loop, no vocals', 120000),
+    'mus_chefe': ('Instrumental intense fantasy boss battle music against an ancient stone golem: driving orchestral percussion and taiko drums, '
+                  'aggressive staccato strings, brass stabs, dark choir chants, fast tempo, epic and dangerous, seamless loop, no vocals', 90000),
+}
+
 feitos = json.load(open(SAIDA)) if os.path.exists(SAIDA) else {}
 
 
@@ -66,6 +80,12 @@ def gerar_som(texto, seg, f):
                  '-H', 'Content-Type: application/json', '--data-binary', corpo], f)
 
 
+def gerar_musica(texto, ms, f):
+    corpo = json.dumps({'prompt': texto, 'music_length_ms': ms})
+    return curl(['-X', 'POST', 'https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128',
+                 '-H', 'Content-Type: application/json', '--data-binary', corpo], f)
+
+
 def enviar(k, f, desc):
     req = json.dumps({'assetType': 'Audio', 'displayName': ('ME ' + k)[:50], 'description': 'Magic Era - ' + desc,
                       'creationContext': {'creator': {'userId': USER}}})
@@ -91,18 +111,24 @@ def enviar(k, f, desc):
     return None, None
 
 
-tarefas = [(k, 'fala', t, None) for k, t in falas.items()] + [(k, 'som', t, s) for k, (t, s) in SONS.items()]
+tarefas = [(k, 'fala', t, None) for k, t in falas.items()] + [(k, 'som', t, s) for k, (t, s) in SONS.items()] + \
+    [(k, 'musica', t, ms) for k, (t, ms) in MUSICAS.items()]
 for k, tipo, texto, seg in tarefas:
     h = hashof(tipo, texto, seg, VOZ if tipo == 'fala' else '')
     if feitos.get(k, {}).get('hash') == h and feitos[k].get('id'):
         continue
     f = os.path.join(PASTA, k + '.mp3')
-    codigo = gerar_fala(k, texto, f) if tipo == 'fala' else gerar_som(texto, seg, f)
+    if tipo == 'fala':
+        codigo = gerar_fala(k, texto, f)
+    elif tipo == 'som':
+        codigo = gerar_som(texto, seg, f)
+    else:
+        codigo = gerar_musica(texto, seg, f)
     if codigo != '200':
         print(k, 'ElevenLabs respondeu', codigo, open(f, errors='replace').read()[:300] if os.path.exists(f) else '', flush=True)
         continue
     d = duracao(f)
-    aid, mod = enviar(k, f, ('narração ' if tipo == 'fala' else 'som ') + k)
+    aid, mod = enviar(k, f, {'fala': 'narração ', 'som': 'som ', 'musica': 'música '}[tipo] + k)
     print(k, tipo, d, 's ->', aid, mod, flush=True)
     if aid:
         feitos[k] = {'id': str(aid), 'dur': d, 'hash': h, 'mod': mod}

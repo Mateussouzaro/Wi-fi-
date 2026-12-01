@@ -1,12 +1,13 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">640</int></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Config (ModuleScript in ReplicatedStorage): every gameplay number of MAGIC ERA in one place,
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">640</int></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Lighting</string><token name="Technology">3</token><bool name="GlobalShadows">true</bool></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Config (ModuleScript in ReplicatedStorage): every gameplay number of MAGIC ERA in one place,
 -- shared by the server (rules) and the client (HUD, effects). Design record: design/gdd/*.md.
 -- Positions are studs on the map (x, z); the server puts them on the ground.
 
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.9.0"
+C.VERSAO = "0.9.1"
 C.ATUALIZACOES = {
+	{ "0.9.1", "Trilha sonora: música própria para o menu, para Aurélia de dia e de noite, para o Vale do Crânio e para as lutas contra chefes, com troca suave entre elas; a música abaixa quando o narrador fala; opção Música em Configurações." },
 	{ "0.9.0", "Modo História narrado em português: prólogo cinematográfico ao entrar (voo de câmera pelo reino e pelo Vale, legendas e narrador), cartões narrados de cada capítulo e botões para rever. Finalizações: o golpe final às vezes deixa o inimigo atordoado com 1 de vida (\"FINALIZE!\"); toque em FINALIZAR para um golpe final cinematográfico, diferente para cada tipo de inimigo (Uivo da Névoa, Estátua Partida, Grimório Selado, Armadura Vazia, Colapso Ancestral, Eclipse Sombrio, Mordida do Crânio, Pó de Ossos), com +50% de XP e moedas." },
 	{ "0.8.0", "Troca de grimório no Templo (1500 moedas ou Robux). Itens lendários exclusivos na loja de Robux. Zonas dos Javalis, Bandidos e Cavaleiros saíram de dentro das pedras e árvores; a luz guia aponta para o inimigo mais perto e nunca fica dentro de pedra. Botões com efeito de inclinar e crescer, painéis que abrem com salto." },
 	{ "0.8.0", "Novo mapa: o Vale do Crânio, a leste do reino (atravesse o Portão do Vale). Um vale de fazendas com a Vila Espiga, um lago e o Crânio Ancestral, uma caveira gigante com chifres sobre o morro da floresta. Novos inimigos (nível 12+), missões do Capítulo 4, obelisco da vila e mapa com abas." },
@@ -563,7 +564,7 @@ C.CLIMA_DURACAO = { 240, 480 }
 C.SALVAR_INTERVALO = 120
 
 return C
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">AssetIds</string><ProtectedString name="Source"><![CDATA[-- AssetIds (ModuleScript in ReplicatedStorage): the images of the MAGIC ERA visual pack, uploaded to the
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">AssetIds</string><ProtectedString name="Source"><![CDATA[-- AssetIds (ModuleScript in ReplicatedStorage): the images of the MAGIC ERA visual pack, uploaded to the
 -- owner's account by tools/upload_imagens.py. Every id here was returned by Roblox (none is invented).
 local M = {}
 M.bolsa = "rbxassetid://120154507103499"
@@ -631,7 +632,7 @@ M.ui_redondo_mascara = "rbxassetid://127015339048879"
 M.ui_tile = "rbxassetid://103154828186714"
 M.ui_tile_mascara = "rbxassetid://132560234819048"
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">RobuxIds</string><ProtectedString name="Source"><![CDATA[-- RobuxIds (ModuleScript in ReplicatedStorage): the ids of the game passes and developer products of
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">RobuxIds</string><ProtectedString name="Source"><![CDATA[-- RobuxIds (ModuleScript in ReplicatedStorage): the ids of the game passes and developer products of
 -- MAGIC ERA, written by tools/criar_robux.py with the ids Roblox returned. 0 = not created yet
 -- (the shop does not show it).
 return {
@@ -639,7 +640,7 @@ return {
 	saco = 0, bau = 0, pocaoxp = 0,
 	trocagrimorio = 0, item_lamina = 0, item_manto = 0, item_anel = 0,
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">AudioIds</string><ProtectedString name="Source"><![CDATA[-- AudioIds (ModuleScript in ReplicatedStorage): the narration (Brazilian Portuguese) and the finisher
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">AudioIds</string><ProtectedString name="Source"><![CDATA[-- AudioIds (ModuleScript in ReplicatedStorage): the narration (Brazilian Portuguese) and the finisher
 -- sounds, made by tools/gerar_audio.py and uploaded to the owner's account. Every id was returned by Roblox.
 local M = { ids = {}, dur = {} }
 M.ids.cap1 = "rbxassetid://99945559231779"
@@ -652,6 +653,16 @@ M.ids.cap4 = "rbxassetid://140350976243521"
 M.dur.cap4 = 12.49
 M.ids.epilogo = "rbxassetid://83695020059367"
 M.dur.epilogo = 10.63
+M.ids.mus_aurelia = "rbxassetid://126945706194964"
+M.dur.mus_aurelia = 120.03
+M.ids.mus_chefe = "rbxassetid://81722892891283"
+M.dur.mus_chefe = 90.1
+M.ids.mus_menu = "rbxassetid://131717797427166"
+M.dur.mus_menu = 80.09
+M.ids.mus_noite = "rbxassetid://90986385992057"
+M.dur.mus_noite = 100.02
+M.ids.mus_vale = "rbxassetid://119947181690099"
+M.dur.mus_vale = 120.03
 M.ids.prologo1 = "rbxassetid://130080004117303"
 M.dur.prologo1 = 10.76
 M.ids.prologo2 = "rbxassetid://131978037897697"
@@ -683,7 +694,7 @@ M.dur.sfx_uivo = 3.03
 M.ids.voz_finalizacao = "rbxassetid://112260772653202"
 M.dur.voz_finalizacao = 1.1
 return M
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">ServerStorage</string></Properties></Item><Item class="ServerScriptService" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">MagicEra</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- MAGIC ERA — Cavaleiros do Grimório: server (ServerScriptService).
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">ServerStorage</string></Properties></Item><Item class="ServerScriptService" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">MagicEra</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- MAGIC ERA — Cavaleiros do Grimório: server (ServerScriptService).
 --   1. the open world: light, the ground as Terrain, the arrival point
 --   2. the RPG (Jogo): remotes, players and their saved profiles, NPCs, obelisks, enemies, the boss
 --   3. the 4.4k pieces of the town, the forest and the river banks (loaded while players can already join)
@@ -9018,7 +9029,7 @@ function M.iniciarInimigos()
 end
 
 return M
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">MagicEraCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- MAGIC ERA — Cavaleiros do Grimório: client (StarterPlayerScripts).
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">MagicEraCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- MAGIC ERA — Cavaleiros do Grimório: client (StarterPlayerScripts).
 -- Loading screen → main menu (the camera circles the town) → the grimoire ceremony the first time →
 -- the HUD. Wires the screens (Interface), the effects (Efeitos), the movement (Movimento) and the
 -- controls: touch buttons on phones; on PC mouse 1 attacks, Q E R F (or 1-4) cast, Shift runs,
@@ -9164,6 +9175,7 @@ local Cerimonia = require(script:WaitForChild("Cerimonia"))
 local Guia = require(script:WaitForChild("Guia"))
 local Historia = require(script:WaitForChild("Historia"))
 local Finalizacoes = require(script:WaitForChild("Finalizacoes"))
+local Musica = require(script:WaitForChild("Musica"))
 local verCapitulo, cerimoniaAtivaFn -- the story's chapter cards (defined below, used by the state updates)
 
 local Cliente = {}
@@ -9363,6 +9375,8 @@ end
 -- ------------------------------------------------------------------ start
 Efeitos.iniciar()
 Finalizacoes.iniciar(Efeitos)
+Musica.menu = true
+Musica.iniciar({ abafar = function() return Historia.ativa end })
 Efeitos.aoInvestida = function(dir, dist) Movimento.investida(dir, dist) end
 Efeitos.aoObelisco = function() task.delay(0.5, pintarObeliscos) end
 local ctx = {
@@ -9376,6 +9390,8 @@ local ctx = {
 		if hrp and Interface.config.sons then Efeitos.som("rbxasset://sounds/button.wav", hrp.Position, 0.35, 1) end
 	end,
 	finalizar = function() enviar("finalizar") end,
+	musica = Musica,
+	aoSons = function(v) Historia.sons = v end,
 }
 Interface.iniciar(ctx)
 Movimento.iniciar({
@@ -9633,6 +9649,7 @@ local function depoisDoPrologo()
 end
 local function jogar()
 	orbitar(false)
+	Musica.menu = false
 	-- a new knight: the narrated prologue first (it can be skipped)
 	local E = Interface.E
 	if E and not E.atributo and not Historia.vistoPrologo then
@@ -9654,7 +9671,7 @@ task.spawn(function()
 	Interface.menuPrincipal(jogar)
 end)
 
-_G.MagicEraCliente = { Cliente = Cliente, Interface = Interface, Efeitos = Efeitos, Movimento = Movimento, Guia = Guia, Historia = Historia, Finalizacoes = Finalizacoes, jogar = jogar }
+_G.MagicEraCliente = { Cliente = Cliente, Interface = Interface, Efeitos = Efeitos, Movimento = Movimento, Guia = Guia, Historia = Historia, Finalizacoes = Finalizacoes, Musica = Musica, jogar = jogar }
 ]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Efeitos</string><ProtectedString name="Source"><![CDATA[-- Efeitos (ModuleScript under the client LocalScript): everything that is only seen.
 --   * the spells of every attribute: projectiles with their own shapes, eruptions, pillars, falling
 --     suns and boulders, lightning, tornados, domes, clocks, chains; impacts with light and shake
@@ -11585,15 +11602,16 @@ function M.menuPrincipal(aoJogar)
 end
 
 -- the options (used by the main menu and the in-game settings)
-M.config = { qualidade = 2, mira = true, dano = true, sons = true }
+M.config = { qualidade = 2, mira = true, dano = true, sons = true, musica = true }
 function M.opcoes(pai, pos, tam)
 	local f = UI.caixa(pai, pos, tam, COR.painel, 1)
 	local function linha(i, rotulo, opcoes, valor, aplicar)
-		UI.texto(f, rotulo, UDim2.new(0, 0, (i - 1) * 0.24, 0), UDim2.new(0.38, 0, 0.18, 0), COR.texto, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
+		UI.texto(f, rotulo, UDim2.new(0, 0, (i - 1) * 0.2, 0), UDim2.new(0.38, 0, 0.16, 0), COR.texto, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
 		local bts = {}
 		for k, op in ipairs(opcoes) do
 			local w = 0.6 / #opcoes
-			bts[k] = UI.botao(f, op[1], UDim2.new(0.4 + (k - 1) * w, 0, (i - 1) * 0.24, 0), UDim2.new(w - 0.01, 0, 0.18, 0), COR.linha, nil, Enum.Font.GothamBold)
+			bts[k] = UI.botao(f, op[1], UDim2.new(0.4 + (k - 1) * w, 0, (i - 1) * 0.2, 0), UDim2.new(w - 0.01, 0, 0.16, 0), COR.linha, nil, Enum.Font.GothamBold)
+			bts[k].Name = "Opcao_" .. i .. "_" .. k
 		end
 		local function pintar(v)
 			for k, op in ipairs(opcoes) do bts[k].BackgroundColor3 = op[2] == v and COR.ouro:Lerp(Color3.fromRGB(90, 50, 10), 0.5) or COR.linha end
@@ -11615,9 +11633,14 @@ function M.opcoes(pai, pos, tam)
 		M.config.dano = v
 		if ctx then ctx.efeitos.mostrarDano = v end
 	end)
-	linha(4, "Sons", { { "Ligados", true }, { "Desligados", false } }, M.config.sons, function(v)
+	linha(4, "Sons e narração", { { "Ligados", true }, { "Desligados", false } }, M.config.sons, function(v)
 		M.config.sons = v
 		if ctx then ctx.efeitos.sons = v end
+		if ctx and ctx.aoSons then ctx.aoSons(v) end
+	end)
+	linha(5, "Música", { { "Ligada", true }, { "Desligada", false } }, M.config.musica, function(v)
+		M.config.musica = v
+		if ctx and ctx.musica then ctx.musica.definirLigada(v) end
 	end)
 	return f
 end
@@ -13699,4 +13722,108 @@ function M.iniciar(efeitos)
 end
 
 return M
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Musica</string><ProtectedString name="Source"><![CDATA[-- Musica (ModuleScript under the client Script): the background music of MAGIC ERA (Eleven Music tracks made by
+-- tools/gerar_audio.py, in AudioIds). One track at a time, chosen every second:
+--   the main menu -> mus_menu; a boss alive close by -> mus_chefe; in the Vale do Crânio -> mus_vale;
+--   in Aurélia -> mus_aurelia by day, mus_noite by night (the game's own hour).
+-- Changes crossfade; the music goes quiet under the story's narration; Configurações can turn it off.
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+local RS = game:GetService("ReplicatedStorage")
+local C = require(RS:WaitForChild("Config"))
+local okAU, AU = pcall(function() return require(RS:WaitForChild("AudioIds", 5)) end)
+if not okAU or type(AU) ~= "table" then AU = { ids = {}, dur = {} } end
+
+local plr = Players.LocalPlayer
+local M = {}
+M.ligada = true
+M.volume = 0.3 -- full volume of a track
+M.atual = nil -- the key playing now
+M.menu = false -- the main menu is on screen
+M.abafar = nil -- function() -> true while the narration speaks
+local sons = {}
+
+local function som(chave)
+	if sons[chave] then return sons[chave] end
+	local id = AU.ids[chave]
+	if not id then return nil end
+	local s = Instance.new("Sound")
+	s.Name = "Musica_" .. chave
+	s.SoundId = id
+	s.Looped = true
+	s.Volume = 0
+	s.Parent = SoundService
+	sons[chave] = s
+	return s
+end
+
+local function alvoVolume()
+	if not M.ligada then return 0 end
+	if M.abafar and M.abafar() then return M.volume * 0.3 end
+	return M.volume
+end
+
+-- what should be playing now
+function M.escolher()
+	if M.menu then return "mus_menu" end
+	local ch = plr.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not hrp then return M.atual or "mus_aurelia" end
+	local p = hrp.Position
+	local pasta = workspace:FindFirstChild("Inimigos")
+	if pasta then
+		for _, m in ipairs(pasta:GetChildren()) do
+			local r = m:GetAttribute("Chefe") and m:FindFirstChild("HumanoidRootPart")
+			if r and (r.Position - p).Magnitude < 150 then return "mus_chefe" end
+		end
+	end
+	if C.regiao(p.X, p.Z) == "vale" then return "mus_vale" end
+	local inicio = workspace:GetAttribute("DiaInicio")
+	if inicio then
+		local h = C.hora(workspace:GetServerTimeNow() - inicio)
+		if h >= 19 or h < 6 then return "mus_noite" end
+	end
+	return "mus_aurelia"
+end
+
+-- crossfade to a track (or just fix the volume of the one playing)
+function M.tocar(chave)
+	local alvo = alvoVolume()
+	if chave == M.atual then
+		local s = sons[chave]
+		if s and math.abs(s.Volume - alvo) > 0.01 then TweenService:Create(s, TweenInfo.new(0.8), { Volume = alvo }):Play() end
+		return
+	end
+	local velho = M.atual and sons[M.atual]
+	if velho then
+		TweenService:Create(velho, TweenInfo.new(2), { Volume = 0 }):Play()
+		task.delay(2.1, function() if velho.Volume < 0.02 and M.atual ~= velho.Name:sub(8) then velho:Stop() end end)
+	end
+	M.atual = chave
+	local s = som(chave)
+	if not s then return end
+	if not s.IsPlaying then pcall(function() s:Play() end) end
+	TweenService:Create(s, TweenInfo.new(2), { Volume = alvo }):Play()
+end
+
+function M.definirLigada(v)
+	M.ligada = v
+	M.tocar(M.atual or M.escolher())
+end
+
+function M.iniciar(opts)
+	opts = opts or {}
+	M.abafar = opts.abafar
+	task.spawn(function()
+		while true do
+			local ok, err = pcall(function() M.tocar(M.escolher()) end)
+			if not ok then warn("musica: " .. tostring(err)) end
+			task.wait(1)
+		end
+	end)
+end
+
+return M
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

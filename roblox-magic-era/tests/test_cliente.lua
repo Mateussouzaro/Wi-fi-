@@ -86,6 +86,11 @@ end
 check(pg.Carregando:FindFirstChild("Logo", true) and pg.Carregando:FindFirstChild("Logo", true).Image == A.logo, "the loading screen shows the pack's logo")
 for _, t in ipairs({ "Baixo", "Alto", "Médio", "Desligada", "Ligada", "Desligados", "Ligados" }) do clicar(botao(menu, t)) end
 check(#WARNINGS == 0, "menu buttons work")
+-- the background music: the title theme under the main menu
+AVANCAR(1.2)
+local AUm = require(game:GetService("ReplicatedStorage").AudioIds)
+local mm = game:GetService("SoundService"):FindFirstChild("Musica_mus_menu")
+check(K.Musica.atual == "mus_menu" and mm and mm.SoundId == AUm.ids.mus_menu and mm.Looped, "the main menu plays its music (" .. tostring(AUm.ids.mus_menu) .. ")")
 GUI_MENU = menu
 DUMP_MENU = DUMP_GUI and DUMP_GUI(menu)
 
@@ -99,6 +104,8 @@ do
 	local h = pg:FindFirstChild("Historia")
 	check(h ~= nil and Historia.ativa and pg.HUD.Enabled == false and cam.CameraType == "CameraType.Scriptable", "JOGAR: a new knight sees the prologue (cinematic camera, no HUD)")
 	check(h and h.Legenda.Text == C.PROLOGO[1].texto and Historia.cenaAtual == "prologo1", "scene 1 with its subtitle")
+	AVANCAR(1.1)
+	check(K.Musica.atual == "mus_aurelia" and K.Musica.abafar() == true, "in the game: Aurélia's music, quiet under the narrator")
 	local voz = game:GetService("SoundService"):FindFirstChild("Narracao")
 	check(voz ~= nil and voz.SoundId == AU.ids.prologo1 and AU.ids.prologo1:find("^rbxassetid://%d+$"), "the narrator speaks (Brazilian Portuguese, " .. tostring(AU.ids.prologo1) .. ")")
 	-- (the mock does not play tweens: the picture shows the settled scene)
@@ -541,12 +548,37 @@ do
 	AVANCAR(1.2)
 	local reg = raiz:FindFirstChild("Regiao")
 	check(reg ~= nil and reg.Nome.Text == "Vale do Crânio", "walking into the Vale shows its name")
+	check(K.Musica.atual == "mus_vale", "and its own music plays")
 	Interface.abrir("mapa", {}, true)
 	check(raiz.Painel.Conteudo.Quadro.Mundo.Imagem.Image == A.mapa_vale and raiz.Painel.Conteudo.Quadro.Mundo.Voce.Visible == true, "in the Vale the map opens on the Vale, with you on it")
 	Interface.fechar()
 	hrp.CFrame = volta
 	AVANCAR(1.2)
 	check(raiz:FindFirstChild("Regiao") and raiz.Regiao.Nome.Text == "Reino de Aurélia", "and back: Reino de Aurélia")
+	check(K.Musica.atual == "mus_aurelia" or K.Musica.atual == "mus_noite", "back to Aurélia's music")
+	-- a boss close by: the battle music; at night in Aurélia: the night theme; Configurações can turn it off
+	local chefe = Instance.new("Model")
+	chefe:SetAttribute("Chefe", true)
+	local cr = Instance.new("Part")
+	cr.Name = "HumanoidRootPart"
+	cr.CFrame = hrp.CFrame * CFrame.new(0, 0, -30)
+	cr.Parent = chefe
+	chefe.Parent = workspace.Inimigos
+	AVANCAR(1.1)
+	check(K.Musica.atual == "mus_chefe", "a boss nearby: the battle music")
+	chefe:Destroy()
+	local dia0 = workspace:GetAttribute("DiaInicio")
+	local DIA = C.DIA_MINUTOS * 60
+	workspace:SetAttribute("DiaInicio", workspace:GetServerTimeNow() - (13 / 24 * DIA + 1)) -- just after 19h
+	AVANCAR(1.1)
+	check(K.Musica.atual == "mus_noite", "night in Aurélia: the night theme (" .. tostring(K.Musica.atual) .. ")")
+	workspace:SetAttribute("DiaInicio", dia0)
+	Interface.abrir("config", {}, true)
+	clicar(botao(raiz, nil, "Opcao_5_2"))
+	check(K.Musica.ligada == false and Interface.config.musica == false, "Configurações: Música desligada")
+	clicar(botao(raiz, nil, "Opcao_5_1"))
+	check(K.Musica.ligada == true, "and on again")
+	Interface.fechar()
 	AVANCAR(5)
 	check(raiz:FindFirstChild("Regiao") == nil, "the name fades away")
 end

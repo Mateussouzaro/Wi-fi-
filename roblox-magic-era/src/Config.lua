@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.9.0"
+C.VERSAO = "0.9.1"
 C.ATUALIZACOES = {
+	{ "0.9.1", "Trilha sonora: música própria para o menu, para Aurélia de dia e de noite, para o Vale do Crânio e para as lutas contra chefes, com troca suave entre elas; a música abaixa quando o narrador fala; opção Música em Configurações." },
 	{ "0.9.0", "Modo História narrado em português: prólogo cinematográfico ao entrar (voo de câmera pelo reino e pelo Vale, legendas e narrador), cartões narrados de cada capítulo e botões para rever. Finalizações: o golpe final às vezes deixa o inimigo atordoado com 1 de vida (\"FINALIZE!\"); toque em FINALIZAR para um golpe final cinematográfico, diferente para cada tipo de inimigo (Uivo da Névoa, Estátua Partida, Grimório Selado, Armadura Vazia, Colapso Ancestral, Eclipse Sombrio, Mordida do Crânio, Pó de Ossos), com +50% de XP e moedas." },
 	{ "0.8.0", "Troca de grimório no Templo (1500 moedas ou Robux). Itens lendários exclusivos na loja de Robux. Zonas dos Javalis, Bandidos e Cavaleiros saíram de dentro das pedras e árvores; a luz guia aponta para o inimigo mais perto e nunca fica dentro de pedra. Botões com efeito de inclinar e crescer, painéis que abrem com salto." },
 	{ "0.8.0", "Novo mapa: o Vale do Crânio, a leste do reino (atravesse o Portão do Vale). Um vale de fazendas com a Vila Espiga, um lago e o Crânio Ancestral, uma caveira gigante com chifres sobre o morro da floresta. Novos inimigos (nível 12+), missões do Capítulo 4, obelisco da vila e mapa com abas." },

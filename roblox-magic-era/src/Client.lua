@@ -144,6 +144,7 @@ local Cerimonia = require(script:WaitForChild("Cerimonia"))
 local Guia = require(script:WaitForChild("Guia"))
 local Historia = require(script:WaitForChild("Historia"))
 local Finalizacoes = require(script:WaitForChild("Finalizacoes"))
+local Musica = require(script:WaitForChild("Musica"))
 local verCapitulo, cerimoniaAtivaFn -- the story's chapter cards (defined below, used by the state updates)
 
 local Cliente = {}
@@ -343,6 +344,8 @@ end
 -- ------------------------------------------------------------------ start
 Efeitos.iniciar()
 Finalizacoes.iniciar(Efeitos)
+Musica.menu = true
+Musica.iniciar({ abafar = function() return Historia.ativa end })
 Efeitos.aoInvestida = function(dir, dist) Movimento.investida(dir, dist) end
 Efeitos.aoObelisco = function() task.delay(0.5, pintarObeliscos) end
 local ctx = {
@@ -356,6 +359,8 @@ local ctx = {
 		if hrp and Interface.config.sons then Efeitos.som("rbxasset://sounds/button.wav", hrp.Position, 0.35, 1) end
 	end,
 	finalizar = function() enviar("finalizar") end,
+	musica = Musica,
+	aoSons = function(v) Historia.sons = v end,
 }
 Interface.iniciar(ctx)
 Movimento.iniciar({
@@ -613,6 +618,7 @@ local function depoisDoPrologo()
 end
 local function jogar()
 	orbitar(false)
+	Musica.menu = false
 	-- a new knight: the narrated prologue first (it can be skipped)
 	local E = Interface.E
 	if E and not E.atributo and not Historia.vistoPrologo then
@@ -634,4 +640,4 @@ task.spawn(function()
 	Interface.menuPrincipal(jogar)
 end)
 
-_G.MagicEraCliente = { Cliente = Cliente, Interface = Interface, Efeitos = Efeitos, Movimento = Movimento, Guia = Guia, Historia = Historia, Finalizacoes = Finalizacoes, jogar = jogar }
+_G.MagicEraCliente = { Cliente = Cliente, Interface = Interface, Efeitos = Efeitos, Movimento = Movimento, Guia = Guia, Historia = Historia, Finalizacoes = Finalizacoes, Musica = Musica, jogar = jogar }

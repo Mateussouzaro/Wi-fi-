@@ -29,6 +29,36 @@
   "id": "83695020059367",
   "mod": "Reviewing"
  },
+ "mus_aurelia": {
+  "dur": 120.03,
+  "hash": "ee33e9dd8a91",
+  "id": "126945706194964",
+  "mod": "Reviewing"
+ },
+ "mus_chefe": {
+  "dur": 90.1,
+  "hash": "b57316dc012d",
+  "id": "81722892891283",
+  "mod": "Reviewing"
+ },
+ "mus_menu": {
+  "dur": 80.09,
+  "hash": "b5c2258f06ac",
+  "id": "131717797427166",
+  "mod": "Reviewing"
+ },
+ "mus_noite": {
+  "dur": 100.02,
+  "hash": "109d48661785",
+  "id": "90986385992057",
+  "mod": "Reviewing"
+ },
+ "mus_vale": {
+  "dur": 120.03,
+  "hash": "7485c585ab10",
+  "id": "119947181690099",
+  "mod": "Reviewing"
+ },
  "prologo1": {
   "dur": 10.76,
   "hash": "060336cc5cbc",

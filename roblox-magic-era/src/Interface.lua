@@ -334,15 +334,16 @@ function M.menuPrincipal(aoJogar)
 end
 
 -- the options (used by the main menu and the in-game settings)
-M.config = { qualidade = 2, mira = true, dano = true, sons = true }
+M.config = { qualidade = 2, mira = true, dano = true, sons = true, musica = true }
 function M.opcoes(pai, pos, tam)
 	local f = UI.caixa(pai, pos, tam, COR.painel, 1)
 	local function linha(i, rotulo, opcoes, valor, aplicar)
-		UI.texto(f, rotulo, UDim2.new(0, 0, (i - 1) * 0.24, 0), UDim2.new(0.38, 0, 0.18, 0), COR.texto, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
+		UI.texto(f, rotulo, UDim2.new(0, 0, (i - 1) * 0.2, 0), UDim2.new(0.38, 0, 0.16, 0), COR.texto, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
 		local bts = {}
 		for k, op in ipairs(opcoes) do
 			local w = 0.6 / #opcoes
-			bts[k] = UI.botao(f, op[1], UDim2.new(0.4 + (k - 1) * w, 0, (i - 1) * 0.24, 0), UDim2.new(w - 0.01, 0, 0.18, 0), COR.linha, nil, Enum.Font.GothamBold)
+			bts[k] = UI.botao(f, op[1], UDim2.new(0.4 + (k - 1) * w, 0, (i - 1) * 0.2, 0), UDim2.new(w - 0.01, 0, 0.16, 0), COR.linha, nil, Enum.Font.GothamBold)
+			bts[k].Name = "Opcao_" .. i .. "_" .. k
 		end
 		local function pintar(v)
 			for k, op in ipairs(opcoes) do bts[k].BackgroundColor3 = op[2] == v and COR.ouro:Lerp(Color3.fromRGB(90, 50, 10), 0.5) or COR.linha end
@@ -364,9 +365,14 @@ function M.opcoes(pai, pos, tam)
 		M.config.dano = v
 		if ctx then ctx.efeitos.mostrarDano = v end
 	end)
-	linha(4, "Sons", { { "Ligados", true }, { "Desligados", false } }, M.config.sons, function(v)
+	linha(4, "Sons e narração", { { "Ligados", true }, { "Desligados", false } }, M.config.sons, function(v)
 		M.config.sons = v
 		if ctx then ctx.efeitos.sons = v end
+		if ctx and ctx.aoSons then ctx.aoSons(v) end
+	end)
+	linha(5, "Música", { { "Ligada", true }, { "Desligada", false } }, M.config.musica, function(v)
+		M.config.musica = v
+		if ctx and ctx.musica then ctx.musica.definirLigada(v) end
 	end)
 	return f
 end

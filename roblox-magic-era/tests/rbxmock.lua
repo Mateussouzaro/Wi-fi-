@@ -281,7 +281,7 @@ VALID = {
 	StringValue = set(COMMON .. "Value"), IntValue = set(COMMON .. "Value"), NumberValue = set(COMMON .. "Value"), BoolValue = set(COMMON .. "Value"), CFrameValue = set(COMMON .. "Value"), ObjectValue = set(COMMON .. "Value"), Vector3Value = set(COMMON .. "Value"),
 	Tool = set(COMMON .. "ToolTip CanBeDropped RequiresHandle Grip ManualActivationOnly Enabled TextureId"),
 	Beam = set(COMMON .. "Attachment0 Attachment1 FaceCamera Width0 Width1 LightEmission LightInfluence Segments Color Transparency Texture TextureSpeed TextureLength TextureMode CurveSize0 CurveSize1 Enabled ZOffset Brightness"),
-	Sound = set(COMMON .. "SoundId Looped Volume Playing PlaybackSpeed RollOffMaxDistance RollOffMinDistance TimePosition"),
+	Sound = set(COMMON .. "SoundId Looped Volume Playing IsPlaying PlaybackSpeed RollOffMaxDistance RollOffMinDistance TimePosition"),
 	Camera = set(COMMON .. "CFrame FieldOfView CameraType CameraSubject Focus"),
 	ColorCorrectionEffect = set(COMMON .. "Enabled TintColor Saturation Contrast Brightness"),
 	RemoteEvent = set(COMMON), RemoteFunction = set(COMMON .. "OnServerInvoke OnClientInvoke"), BindableEvent = set(COMMON), BindableFunction = set(COMMON .. "OnInvoke"),
@@ -415,8 +415,8 @@ end
 function Inst.GetExtentsSize(o) local _, s = o:GetBoundingBox() return s end
 function Inst.SetNetworkOwner() end
 function Inst.Sit() end
-function Inst.Play() end
-function Inst.Stop() end
+function Inst.Play(o) if o.ClassName == "Sound" then rawget(o, "_p").IsPlaying = true end end
+function Inst.Stop(o) if o.ClassName == "Sound" then rawget(o, "_p").IsPlaying = false end end
 function Inst.Clear() end
 local function terrMat(m, fn) if type(m) ~= "string" or not m:find("^Material%.") then error(fn .. ": material must be an Enum.Material, got " .. tostring(m), 3) end end
 function Inst.FillBlock(self, c, size, mat)
