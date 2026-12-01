@@ -86,7 +86,7 @@ rápida de servidor).
 ✅ só acrescenta · 🔐 precisa do "sim" do dono item por item
 
 **Fase 0 — preparação**
-- ✅ Ponto de restauração: versão 11 no Roblox + tag no Git.
+- ✅ Ponto de restauração: versão 11 no Roblox + commit `760f27a` no Git (o GitHub daqui não aceita tags).
 - ✅ Bloxstack: `get_started`, hora grátis (com sim), ligar o jogo (com sim).
 
 **Fase 1 — luz e céu** (autorizada)
