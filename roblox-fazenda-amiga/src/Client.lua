@@ -332,9 +332,130 @@ local function toast(msg, col)
 		end
 	end)
 end
+-- ---------------------------------------------------------------- short visual effects
+-- driven by the frame loop (passo(k) with k going 0..1, then fim), so each one ends and cleans up on time
+local efeitos = {}
+local function efeito(dur, passo, fim)
+	table.insert(efeitos, { t0 = now(), dur = dur, passo = passo, fim = fim })
+end
+local function pecaFx(props)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	for k, v in pairs(props) do p[k] = v end
+	p.Parent = workspace
+	return p
+end
+-- the kick: a ring of light that runs out over the grass
+local function ondaChute(pos, cor)
+	local pecas = {}
+	for i = 1, 16 do
+		local a = i * math.pi * 2 / 16
+		pecas[i] = { a = a, p = pecaFx({ Name = "OndaChute", Size = V(2.2, 0.25, 0.7), Color = cor, CFrame = CFrame.new(pos) }) }
+	end
+	efeito(0.5, function(k)
+		local r = 1.5 + k * 16
+		for _, e in ipairs(pecas) do
+			e.p.CFrame = CFrame.new(pos + V(math.cos(e.a) * r, 0.2, math.sin(e.a) * r)) * CFrame.Angles(0, -e.a + math.pi / 2, 0)
+			e.p.Transparency = k
+		end
+	end, function() for _, e in ipairs(pecas) do e.p:Destroy() end end)
+end
+-- the landing of an Épico or better: a column of light in the rarity's colour
+local function feixe(pos, cor, ordem)
+	local larg = 2 + ordem
+	local f = pecaFx({ Name = "FeixeRaridade", Shape = Enum.PartType.Cylinder, Color = cor, Transparency = 0.25,
+		Size = V(90, larg, larg), CFrame = CFrame.new(pos + V(0, 45, 0)) * CFrame.Angles(0, 0, math.rad(90)) })
+	local luz = Instance.new("PointLight")
+	luz.Color = cor
+	luz.Range = 40
+	luz.Brightness = 3
+	luz.Parent = f
+	efeito(2.4, function(k)
+		local w = larg * (1 + 0.15 * math.sin(k * 40)) * (1 - 0.6 * k)
+		f.Size = V(90, w, w)
+		f.Transparency = 0.25 + 0.75 * k * k
+	end, function() f:Destroy() end)
+end
+-- full-screen tints (behind the HUD): the zone flash and the steal alarm
+local function tela(nome)
+	local f = Instance.new("Frame")
+	f.Name = nome
+	f.Size = UDim2.new(1, 0, 1, 36)
+	f.Position = UDim2.new(0, 0, 0, -36)
+	f.BorderSizePixel = 0
+	f.BackgroundTransparency = 1
+	f.ZIndex = 0
+	f.Visible = false
+	f.Parent = gui
+	return f
+end
+local flashT = tela("FlashZona")
+-- the steal alarm is a red vignette (red edges, the middle clear): a full red tint over the green
+-- grass reads as brown, the edges read as an alarm
+local alarmeT = tela("AlarmeRoubo")
+local bordas = {}
+for i, rot in ipairs({ 0, 90 }) do
+	local b = Instance.new("Frame")
+	b.Name = (i == 1) and "BordaH" or "BordaV"
+	b.Size = UDim2.new(1, 0, 1, 0)
+	b.BorderSizePixel = 0
+	b.BackgroundColor3 = rgb(255, 25, 35)
+	b.BackgroundTransparency = 1
+	b.ZIndex = 0
+	b.Parent = alarmeT
+	local g = Instance.new("UIGradient")
+	g.Rotation = rot
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.2, 1), NumberSequenceKeypoint.new(0.8, 1), NumberSequenceKeypoint.new(1, 0) })
+	g.Parent = b
+	bordas[i] = b
+end
+local function flashZona(cor)
+	flashT.BackgroundColor3 = cor
+	flashT.Visible = true
+	efeito(0.4, function(k) flashT.BackgroundTransparency = 0.45 + 0.55 * k end, function() flashT.Visible = false end)
+end
+local function alarmeRoubo()
+	alarmeT.Visible = true
+	efeito(2.4, function(k)
+		local a = 1 - 0.85 * (0.5 - 0.5 * math.cos(k * math.pi * 8)) * (1 - 0.6 * k) -- four pulses
+		for _, b in ipairs(bordas) do b.BackgroundTransparency = a end
+	end, function() alarmeT.Visible = false end)
+end
+-- collecting the base's money: gold coins burst from the player
+local function chuvaMoedas()
+	local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	local p = pecaFx({ Name = "ChuvaMoedas", Size = V(1, 1, 1), Transparency = 1, CFrame = hrp.CFrame + V(0, 2, 0) })
+	local att = Instance.new("Attachment")
+	att.Parent = p
+	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	pe.Color = ColorSequence.new(rgb(255, 215, 60), rgb(255, 170, 30))
+	pe.LightEmission = 0.5
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0.4) })
+	pe.Speed = NumberRange.new(18, 30)
+	pe.SpreadAngle = Vector2.new(35, 35)
+	pe.EmissionDirection = Enum.NormalId.Top
+	pe.Lifetime = NumberRange.new(0.8, 1.3)
+	pe.Acceleration = V(0, -55, 0)
+	pe.Rotation = NumberRange.new(0, 360)
+	pe.RotSpeed = NumberRange.new(-300, 300)
+	pe.Rate = 0
+	pe.Parent = att
+	pe:Emit(30)
+	efeito(1.5, nil, function() p:Destroy() end)
+end
+
 Aviso.OnClientEvent:Connect(function(msg, col, som)
 	toast(tostring(msg), typeof(col) == "Color3" and col or nil)
 	if type(som) == "string" then tocar(som) end
+	if som == "moedas" then chuvaMoedas() end
+	if som == "alarme" then alarmeRoubo() end
 end)
 
 -- ---------------------------------------------------------------- banners: carrying (bottom), light show (top)
@@ -1002,6 +1123,7 @@ local function terminarChute(cam, tipoAntes, bola, modelo)
 end
 local function voarBola(r)
 	pop(notaT, notaEsc, r.nota, CORES_NOTA[r.nota])
+	ondaChute(PENALTI + V(0, 0.2, 0), CORES_NOTA[r.nota] or GOLD)
 	tocar("chute")
 	tocar("voo")
 	if r.nota == "PERFEITO!" then tocar("perfeito") end
@@ -1052,12 +1174,15 @@ local function voarBola(r)
 		local k = math.clamp((now() - t0) / dur, 0, 1)
 		local pos = origem:Lerp(destino, k) + V(0, math.sin(k * math.pi) * altura, 0)
 		bola.CFrame = CFrame.new(pos) * CFrame.Angles(k * 40, 0, 0)
-		if cam then cam.CFrame = CFrame.lookAt(pos + V(16, 9 + altura * 0.15, -28), pos) end
+		-- a PERFEITO shakes the camera for a moment
+		local tremor = (r.nota == "PERFEITO!" and now() - t0 < 0.35) and V(math.random() - 0.5, math.random() - 0.5, 0) * 1.4 or V()
+		if cam then cam.CFrame = CFrame.lookAt(pos + V(16, 9 + altura * 0.15, -28) + tremor, pos) end
 		local d = r.dist * k
 		distT.Visible = true
 		distT.Text = math.floor(d) .. " m"
 		local z = Craques.zonaEm(d)
 		if z ~= zonaAtual then
+			if zonaAtual then flashZona(z.cor) end -- a flash each time the ball enters a new zone
 			zonaAtual = z
 			pop(zonaT, zonaEsc, Craques.maiusculas(z.nome) .. "  •  SORTE " .. z.sorte .. "x", z.cor:Lerp(rgb(255, 255, 255), 0.35))
 		end
@@ -1067,6 +1192,7 @@ local function voarBola(r)
 			local def = Craques.POR_ID[r.id]
 			local rar = def and Craques.RARIDADE[def.rar]
 			confete(destino, rar and rar.cor or GOLD, rar and (rar.ordem >= 4 and 140 or 60) or 60)
+			if rar and rar.ordem >= 3 then feixe(V(destino.X, PENALTI.Y, destino.Z), rar.cor, rar.ordem) end
 			modelo = def and Craques.construir(r.id, r.mut)
 			if modelo then
 				modelo:PivotTo(CFrame.new(destino.X, PENALTI.Y - 1.2, destino.Z) * CFrame.Angles(0, math.rad(180), 0))
@@ -1126,6 +1252,15 @@ local lastSlow = 0
 local ultimoSegundo = 0
 RunService.RenderStepped:Connect(function(dt)
 	local t = now()
+	for i = #efeitos, 1, -1 do
+		local e = efeitos[i]
+		local k = math.clamp((t - e.t0) / e.dur, 0, 1)
+		if e.passo then e.passo(k) end
+		if k >= 1 then
+			table.remove(efeitos, i)
+			if e.fim then e.fim() end
+		end
+	end
 	local cam = workspace.CurrentCamera
 	local camPos = cam and cam.CFrame.Position or V()
 	-- money counts up smoothly

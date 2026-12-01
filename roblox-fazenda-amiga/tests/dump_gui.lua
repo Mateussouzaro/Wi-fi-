@@ -35,6 +35,14 @@ local function walk(o, px, py, pw, ph, acc, z)
 		if gr and type(gr.Color) == "table" and gr.Color.args and gr.Color.args[2] and type(gr.Color.args[1]) == "table" and gr.Color.args[1].R then
 			extra = string.format(',"g1":"%s","g2":"%s"', col(gr.Color.args[1]), col(gr.Color.args[2]))
 		end
+		-- a transparency gradient (time, value) along its rotation
+		if gr and type(gr.Transparency) == "table" and gr.Transparency.args and type(gr.Transparency.args[1]) == "table" then
+			local kps = {}
+			for _, kp in ipairs(gr.Transparency.args[1]) do
+				if type(kp) == "table" and kp.args then table.insert(kps, string.format("[%.3f,%.3f]", kp.args[1] or 0, kp.args[2] or 0)) end
+			end
+			if #kps > 0 then extra = extra .. string.format(',"gt":[%s],"gr":%d', table.concat(kps, ","), gr.Rotation or 0) end
+		end
 		if cls == "ImageLabel" then
 			extra = string.format(',"img":"%s","st":"%s","it":%.2f,"ic":"%s"', tostring(o.Image or ""), tostring(o.ScaleType or ""), o.ImageTransparency or 0, col(o.ImageColor3 or Color3.new(1, 1, 1)))
 		end

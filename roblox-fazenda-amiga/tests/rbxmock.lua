@@ -187,15 +187,22 @@ Enum = setmetatable({
 }, { __index = function(_, k) return setmetatable({}, { __index = function(_, v) return k .. "." .. v end }) end })
 
 -- ---------------------------------------------------------------- signals
+-- like the engine: Disconnect really stops the handler (a flight that ended must not keep running)
+local function conectar(sg, f)
+	table.insert(sg.handlers, f)
+	return { Disconnect = function() for i, h in ipairs(sg.handlers) do if h == f then table.remove(sg.handlers, i) break end end end }
+end
 local function signal()
 	local sg = { handlers = {} }
-	function sg:Connect(f) table.insert(self.handlers, f) return { Disconnect = function() end } end
+	function sg:Connect(f) return conectar(self, f) end
 	function sg:Once(f) return self:Connect(f) end
 	function sg:Wait() end
 	return sg
 end
 function FIRE(sg, ...)
-	for _, f in ipairs(sg.handlers) do f(...) end
+	local lista = {}
+	for i, f in ipairs(sg.handlers) do lista[i] = f end
+	for _, f in ipairs(lista) do f(...) end
 end
 
 -- ---------------------------------------------------------------- Instances
@@ -552,7 +559,7 @@ end
 
 function Inst.RegisterCollisionGroup() end
 function Inst.CollisionGroupSetCollidable() end
-function Inst.GetAttributeChangedSignal(o, k) local raw = rawget(o, "_p") raw["_ac_" .. k] = raw["_ac_" .. k] or (function() local sg = { handlers = {} } function sg:Connect(f) table.insert(self.handlers, f) return { Disconnect = function() end } end return sg end)() return raw["_ac_" .. k] end
+function Inst.GetAttributeChangedSignal(o, k) local raw = rawget(o, "_p") raw["_ac_" .. k] = raw["_ac_" .. k] or (function() local sg = { handlers = {} } function sg:Connect(f) return conectar(self, f) end return sg end)() return raw["_ac_" .. k] end
 function Inst.Emit() end
 function Inst.ScaleTo() end
 function Inst.ScaleTo(o, f)

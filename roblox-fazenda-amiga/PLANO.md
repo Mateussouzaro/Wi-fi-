@@ -25,3 +25,8 @@
 - v9 (1 dez 2026): **Pernas e braços animados** — quadris e ombros viram juntas Motor6D (`articular` em Craques.construir);
   `Craques.animarMembros` balança as pernas e os braços: andando na passarela e indo para a base (um passo por pulo),
   passinho de dança na base, e esperneando quando um ladrão carrega o craque. 22 dos 23 craques têm membros.
+- v10 (1 dez 2026): **Efeitos visuais** — anel de luz no chute, câmera treme no PERFEITO, flash da cor de cada zona nova,
+  coluna de luz da cor da raridade quando cai um Épico ou melhor, chuva de moedas ao coletar, bordas da tela pulsando
+  em vermelho quando estão roubando (vinheta: tela toda vermelha sobre a grama ficava marrom).
+  Efeitos curtos rodam pelo laço de quadros (`efeito(dur, passo, fim)`), então somem na hora certa.
+  Todos os sons já foram aprovados pela moderação do Roblox.

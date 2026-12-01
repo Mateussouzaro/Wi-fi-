@@ -1,4 +1,5 @@
 dofile("rbxmock.lua")
+math.randomseed(7) -- the same draws every run (craques found, walker phases)
 local fails = 0
 local function check(c, msg) if c then print("ok   " .. msg) else fails = fails + 1 print("FAIL " .. msg) end end
 Random = { new = function() return { NextNumber = function() return math.random() end } end }
@@ -210,6 +211,16 @@ do
 	check(porNome("Nota").Visible and porNome("Nota").Text == "PERFEITO!" and workspace:FindFirstChild("BolaChutada"), "second tap: PERFEITO! and the ball flies")
 	check(cam.CameraType == "CameraType.Scriptable", "the camera follows the ball")
 	check(tocou("chute") and tocou("voo") and tocou("perfeito"), "the kick: a thump, a whoosh and the PERFEITO chime")
+	local function contar(nome) local n = 0 for _, d in ipairs(workspace:GetChildren()) do if d.Name == nome then n = n + 1 end end return n end
+	check(contar("OndaChute") == 16, "the kick sends a ring of light over the grass")
+	if DUMP3D then
+		-- evidence only: let the ring run out a little, then take the 3D scene
+		local t0e = MOCK_TIME
+		MOCK_TIME = MOCK_TIME + 0.18
+		FIRE(RS.RenderStepped, 0.18)
+		DUMP3D_ONDA = DUMP()
+		MOCK_TIME = t0e
+	end
 	assentar()
 	DUMP_NOTA = DUMP_GUI and DUMP_GUI(gui)
 	check(not kb.Visible, "while the ball flies the kick button is hidden")
@@ -237,6 +248,54 @@ do
 	check(workspace:FindFirstChild("BolaChutada") == nil and not porNome("Achou").Visible and kb.Text == "⚽ CHUTAR", "then everything goes back to normal")
 	check(kb.Visible, "the kick button comes back after the kick")
 	check(cam.CameraType == "CameraType.Custom", "camera back to the player")
+	check(contar("OndaChute") == 0, "the ring is gone after the kick")
+	-- a long kick that finds an Épico or better (the server's answer is made up here): a flash at each new zone,
+	-- a column of light where it lands, everything cleaned up after
+	local raro
+	for _, d in ipairs(Cq.LISTA) do if Cq.RARIDADE[d.rar].ordem >= 5 and not raro then raro = d end end
+	ChR.InvokeServer = function(_, acao)
+		if acao == "iniciar" then return MOCK_TIME end
+		return { v = 1, nota = "ÓTIMO!", dist = 600, zona = "neve", sorte = 4, id = raro.id, mut = "", destino = "base" }
+	end
+	FIRE(kb.MouseButton1Click)
+	MOCK_TIME = MOCK_TIME + 0.3
+	FIRE(RS.RenderStepped, 0.1)
+	FIRE(kb.MouseButton1Click)
+	local flashes, feixe = {}, false
+	for _ = 1, 120 do
+		MOCK_TIME = MOCK_TIME + 0.05
+		FIRE(RS.RenderStepped, 0.05)
+		local f = porNome("FlashZona")
+		if f.Visible then flashes[tostring(f.BackgroundColor3)] = true end
+		if contar("FeixeRaridade") > 0 then
+			if DUMP3D and not feixe then DUMP3D_FEIXE = DUMP() end
+			feixe = true
+		end
+		if porNome("Achou").Visible then break end
+	end
+	local nf = 0
+	for _ in pairs(flashes) do nf = nf + 1 end
+	check(nf >= 3, "a flash of colour at each new zone (" .. nf .. " zones crossed after the first)")
+	check(feixe and contar("FeixeRaridade") == 1, "a column of light where a " .. raro.rar .. " lands")
+	for _ = 1, 40 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
+	check(contar("FeixeRaridade") == 0 and not porNome("FlashZona").Visible and kb.Text == "⚽ CHUTAR", "the column and the flash go away")
+	ChR.InvokeServer = function(_, ...) return ChR.OnServerInvoke(p, ...) end
+	-- collecting money: coins burst out; someone stealing: the screen pulses red
+	local Av = game:GetService("ReplicatedStorage").Remotes.Aviso
+	FIRE(Av.OnClientEvent, "💵 +$100", Color3.fromRGB(120, 255, 160), "moedas")
+	check(contar("ChuvaMoedas") == 1, "collecting money: a burst of coins")
+	FIRE(Av.OnClientEvent, "🚨 Fulano está roubando!", Color3.fromRGB(255, 90, 90), "alarme")
+	MOCK_TIME = MOCK_TIME + 0.15
+	FIRE(RS.RenderStepped, 0.1)
+	local al = porNome("AlarmeRoubo")
+	check(al.Visible and al.BackgroundTransparency == 1 and al.BordaH.BackgroundTransparency < 0.95 and al.BordaV.BackgroundTransparency < 0.95,
+		"a steal alarm: the edges of the screen pulse red (" .. string.format("%.2f", al.BordaH.BackgroundTransparency) .. ")")
+	if DUMP_GUI then
+		for _ = 1, 2 do MOCK_TIME = MOCK_TIME + 0.15 FIRE(RS.RenderStepped, 0.15) end
+		DUMP_ALARME = DUMP_GUI(gui)
+	end
+	for _ = 1, 30 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
+	check(contar("ChuvaMoedas") == 0 and not al.Visible, "the coins and the red go away")
 end
 -- ---------------------------------------------------------------- daily missions window
 do
@@ -265,7 +324,11 @@ do
 	local antes = T.data[p].money
 	FIRE(porNome("PegarMissao_1").MouseButton1Click)
 	atualizar()
-	check(T.data[p].money > antes and porNome("PegarMissao_1").Texto.Text:find("PEGO", 1, true) and not porNome("SeloMissoes").Visible, "tapping it pays the prize")
+	-- (the red ! stays only if another mission is also finished and waiting)
+	local outra = false
+	local mm = T.data[p].missoes
+	for i = 2, 3 do if not mm.pego[i] and Cq.fracaoMissao(lista[i].id, lista[i].meta, mm.prog[i]) >= 1 then outra = true end end
+	check(T.data[p].money > antes and porNome("PegarMissao_1").Texto.Text:find("PEGO", 1, true) and porNome("SeloMissoes").Visible == outra, "tapping it pays the prize")
 	-- the other windows and the kick close it
 	FIRE(find("Melhorias").MouseButton1Click)
 	check(not win.Visible, "opening another window closes the missions")

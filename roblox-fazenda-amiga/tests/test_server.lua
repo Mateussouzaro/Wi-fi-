@@ -1,4 +1,5 @@
 dofile("rbxmock.lua")
+math.randomseed(7) -- the same draws every run (craques found, walker phases)
 local fails = 0
 local function check(c, msg) if c then print("ok   " .. msg) else fails = fails + 1 print("FAIL " .. msg) end end
 Random = { new = function() return { NextNumber = function() return math.random() end, NextInteger = function(_, a, b) return math.random(a, b) end } end }

@@ -27,7 +27,10 @@ const fs = require('fs');
       if (b.c === 'ImageLabel' && !(b.img && porId[b.img])) continue;
       if (b.n === 'Brilho') continue; // the gleam: transparent except a moving band (UIGradient is not simulated here)
       const a = (1 - b.bt).toFixed(2);
-      const bg = b.bt >= 0.99 ? 'transparent' : (b.g1 ? `linear-gradient(${b.g1.replace('rgb', 'rgba').replace(')', ',' + a + ')')}, ${b.g2.replace('rgb', 'rgba').replace(')', ',' + a + ')')})` : b.bg.replace('rgb', 'rgba').replace(')', `,${a})`));
+      const rgba = (c, al) => c.replace('rgb', 'rgba').replace(')', ',' + al.toFixed(3) + ')');
+      // a transparency gradient (UIGradient.Transparency): CSS stops along the rotation (0 = left to right)
+      const gt = b.gt && b.bt < 0.99 ? `linear-gradient(${90 + (b.gr || 0)}deg, ${b.gt.map(([t, v]) => rgba(b.bg, (1 - b.bt) * (1 - v)) + ' ' + (t * 100) + '%').join(', ')})` : null;
+      const bg = gt ? gt : b.bt >= 0.99 ? 'transparent' : (b.g1 ? `linear-gradient(${b.g1.replace('rgb', 'rgba').replace(')', ',' + a + ')')}, ${b.g2.replace('rgb', 'rgba').replace(')', ',' + a + ')')})` : b.bg.replace('rgb', 'rgba').replace(')', `,${a})`));
       const fs2 = Math.max(6, Math.min(b.h * 0.62, Math.min(24, b.w / Math.max(1, b.t.length) * 1.75)));
       if (b.c === 'ImageLabel' && b.img && porId[b.img]) {
         const fit = b.st.includes('Crop') ? 'cover' : ((b.st.includes('Stretch') || b.st.includes('Slice') || !b.st) ? 'fill' : 'contain'); // Roblox's default ScaleType is Stretch
