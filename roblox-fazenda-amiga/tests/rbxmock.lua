@@ -507,7 +507,10 @@ aum.Parent = rs
 local m3d = new("ModuleScript")
 m3d.Name = "Modelos3D"
 m3d.Parent = rs
-MODULES = { [idm] = "../src/Craques.lua", [aum] = "../src/AudioIds.lua", [m3d] = "../src/Modelos3D.lua" }
+local mic = new("ModuleScript")
+mic.Name = "IconesUI"
+mic.Parent = rs
+MODULES = { [idm] = "../src/Craques.lua", [aum] = "../src/AudioIds.lua", [m3d] = "../src/Modelos3D.lua", [mic] = "../src/IconesUI.lua" }
 local cache = {}
 require = function(m)
 	if not cache[m] then cache[m] = dofile(MODULES[m]) end

@@ -36,7 +36,30 @@ local function carregarCraques3D()
 			warn("craque 3D " .. id .. " não carregou: " .. tostring(asset))
 		end
 	end
+	-- the ball on the penalty spot becomes the textured 3D ball; the part ball stays there, hidden
+	local mapa = workspace:FindFirstChild("Mapa")
+	for _, tpl in ipairs(Craques3D:GetChildren()) do
+		local b = tpl:FindFirstChild("Bola")
+		if b and mapa and not mapa:FindFirstChild("BolaDoPenalti3D", true) then
+			local nova = b:Clone()
+			for _, x in ipairs(nova:GetChildren()) do x:Destroy() end
+			local tam = b:GetAttribute("Tamanho") or b.Size
+			nova.Size = tam * (2.2 / math.max(tam.Y, 0.01))
+			nova.CFrame = CFrame.new(Craques.PENALTI + Vector3.new(0, 1.1, 0))
+			nova.Anchored = true
+			nova.CanCollide = false
+			nova.CanQuery = false
+			nova.CanTouch = false
+			nova.Name = "BolaDoPenalti3D"
+			nova.Parent = mapa
+			for _, d in ipairs(mapa:GetDescendants()) do
+				if d:IsA("BasePart") and (d.Name == "BolaDoPenalti" or d.Name == "ManchaBola") then d.Transparency = 1 end
+			end
+			break
+		end
+	end
 end
+_G.CarregarCraques3D = carregarCraques3D -- (tests)
 task.spawn(carregarCraques3D)
 local V = Vector3.new
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end

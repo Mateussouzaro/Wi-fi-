@@ -471,6 +471,44 @@ do
 	tpl2:Destroy()
 	check(not Cq.construir("banana", ""):GetAttribute("Em3D"), "without the template (not loaded or refused) the banana is built out of parts")
 end
+-- ---------------------------------------------------------------- the server loads the 3D craques
+do
+	local Cq = require(game:GetService("ReplicatedStorage").Craques)
+	local IS = game:GetService("InsertService")
+	local pedidos = {}
+	-- what LoadAsset hands over: each model's pieces, moved and turned around (as an importer might)
+	IS.LoadAsset = function(_, aid)
+		table.insert(pedidos, aid)
+		for id, dd in pairs(Cq.MODELOS3D) do
+			if dd.modelo == aid then
+				local a = Instance.new("Model")
+				for nome, c in pairs(dd.caixas) do
+					local p = Instance.new("MeshPart")
+					p.Name = nome
+					p.Size = Vector3.new(c.max[1] - c.min[1], c.max[2] - c.min[2], c.max[3] - c.min[3])
+					local ct = Vector3.new((c.min[1] + c.max[1]) / 2, (c.min[2] + c.max[2]) / 2, (c.min[3] + c.max[3]) / 2)
+					p.CFrame = CFrame.new(CFrame.Angles(0, math.pi, 0):VectorToWorldSpace(ct) + Vector3.new(0, 50, 0))
+					p.Parent = a
+				end
+				return a
+			end
+		end
+		error("asset desconhecido")
+	end
+	_G.CarregarCraques3D()
+	local pasta = game:GetService("ReplicatedStorage").Craques3D
+	local n = 0
+	for _ in pairs(Cq.MODELOS3D) do n = n + 1 end
+	check(#pedidos == n and #pasta:GetChildren() == n, "the server loads every 3D craque once (" .. n .. ")")
+	local nova = workspace.Mapa:FindFirstChild("BolaDoPenalti3D", true)
+	local velha = workspace.Mapa:FindFirstChild("BolaDoPenalti", true)
+	check(nova and math.abs(nova.Size.Y - 2.2) < 1e-6 and (nova.CFrame.p - (Cq.PENALTI + Vector3.new(0, 1.1, 0))).Magnitude < 1e-6 and velha and velha.Transparency == 1,
+		"the textured 3D ball sits on the penalty spot; the old ball stays there, hidden")
+	check(Cq.construir("capivara", ""):GetAttribute("Em3D") == true, "once loaded, a capivara is built in 3D")
+	for _, t in ipairs(pasta:GetChildren()) do t:Destroy() end
+	nova:Destroy()
+	velha.Transparency = 0
+end
 -- all craques build
 local Craques = require(game:GetService("ReplicatedStorage").Craques)
 for _, d in ipairs(Craques.LISTA) do for _, mu in ipairs(Craques.MUTACOES) do assert(Craques.construir(d.id, mu.id), d.id) end end

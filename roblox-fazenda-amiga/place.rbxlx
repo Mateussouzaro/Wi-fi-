@@ -1,4 +1,4 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">Craques</string><ProtectedString name="Source"><![CDATA[-- Craques (ModuleScript in ReplicatedStorage): the catalogue of the ORIGINAL football brainrots of
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">Craques</string><ProtectedString name="Source"><![CDATA[-- Craques (ModuleScript in ReplicatedStorage): the catalogue of the ORIGINAL football brainrots of
 -- "Chute e Rouba: Craques Brainrot" (absurd creatures and foods who play football; invented names, no
 -- real player), their rarities and mutations, money formatting, the kick (power bar, zones, luck) and
 -- the 3D model builder (used by the server for the tunnel and the bases, and by the client for the
@@ -1029,7 +1029,25 @@ M.capivara = {
 	camisa = { 250, 210, 40 },
 }
 return M
-]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">RoubeAIdol</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Chute e Rouba: Craques Brainrot — server (ServerScriptService).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">IconesUI</string><ProtectedString name="Source"><![CDATA[-- IconesUI (ModuleScript in ReplicatedStorage): the interface icons drawn by tools/icones_ui.js and uploaded by
+-- tools/enviar_icones.py to the owner's account (Image assets).
+return {
+	ic_agulha = "rbxassetid://75544528321683",
+	ic_album = "rbxassetid://116583076189330",
+	ic_base = "rbxassetid://118637475482595",
+	ic_bola = "rbxassetid://99668613469062",
+	ic_estrela = "rbxassetid://124305956117149",
+	ic_melhorias = "rbxassetid://130679885220963",
+	ic_missoes = "rbxassetid://91094899015294",
+	ic_moeda = "rbxassetid://92912408031242",
+	ic_musica = "rbxassetid://126110431025480",
+	ic_parar = "rbxassetid://97716692096160",
+	ic_presente = "rbxassetid://99815203598444",
+	ic_renascer = "rbxassetid://84792712804709",
+	ic_trevo = "rbxassetid://128454271517581",
+	ic_trofeu = "rbxassetid://139791280899568",
+}
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">RoubeAIdol</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Chute e Rouba: Craques Brainrot — server (ServerScriptService).
 -- A sunny football stadium: original football brainrots (absurd creatures and foods who play football)
 -- walk out of the tunnel along the middle of the pitch; buy them, they make money on the pedestals of
 -- your locker room; KICK the ball on the Campo do Chute (stop the power bar at the right moment): the
@@ -1067,7 +1085,30 @@ local function carregarCraques3D()
 			warn("craque 3D " .. id .. " não carregou: " .. tostring(asset))
 		end
 	end
+	-- the ball on the penalty spot becomes the textured 3D ball; the part ball stays there, hidden
+	local mapa = workspace:FindFirstChild("Mapa")
+	for _, tpl in ipairs(Craques3D:GetChildren()) do
+		local b = tpl:FindFirstChild("Bola")
+		if b and mapa and not mapa:FindFirstChild("BolaDoPenalti3D", true) then
+			local nova = b:Clone()
+			for _, x in ipairs(nova:GetChildren()) do x:Destroy() end
+			local tam = b:GetAttribute("Tamanho") or b.Size
+			nova.Size = tam * (2.2 / math.max(tam.Y, 0.01))
+			nova.CFrame = CFrame.new(Craques.PENALTI + Vector3.new(0, 1.1, 0))
+			nova.Anchored = true
+			nova.CanCollide = false
+			nova.CanQuery = false
+			nova.CanTouch = false
+			nova.Name = "BolaDoPenalti3D"
+			nova.Parent = mapa
+			for _, d in ipairs(mapa:GetDescendants()) do
+				if d:IsA("BasePart") and (d.Name == "BolaDoPenalti" or d.Name == "ManchaBola") then d.Transparency = 1 end
+			end
+			break
+		end
+	end
 end
+_G.CarregarCraques3D = carregarCraques3D -- (tests)
 task.spawn(carregarCraques3D)
 local V = Vector3.new
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
@@ -2329,7 +2370,7 @@ end
 
 -- exposed for the offline tests
 _G.RoubeTeste = { Chute = Chute, ChuteAnim = ChuteAnim, Missao = Missao, avancarMissao = avancarMissao, PENALTI = PENALTI, ultimoChute = ultimoChute, bases = bases, data = data, walking = walking, carrying = carrying, spawnIdol = spawnIdol, deliver = deliver, returnCarried = returnCarried, hit = hit, insideBase = insideBase, runwayPos = runwayPos, placeInSlot = placeInSlot, indo = indo, freeSlot = freeSlot, save = save }
-]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">RoubeAIdolCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Chute e Rouba: Craques Brainrot — client (StarterPlayerScripts).
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">RoubeAIdolCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Chute e Rouba: Craques Brainrot — client (StarterPlayerScripts).
 -- The cartoon HUD (money, income, album, rebirth, upgrades, go home) in the "design mode" style
 -- (slanted outlined buttons with a gleam, press / hover / tilt animations), toasts, the craques walking
 -- out of the tunnel (animated from the server time) with the "Comprar" prompts, the little dance of the
@@ -2368,6 +2409,11 @@ local UIMG = {
 	ui_redondo = "rbxassetid://139901229297049", ui_redondo_mascara = "rbxassetid://127015339048879",
 }
 local function now() return workspace:GetServerTimeNow() end
+-- the interface icons (tools/icones_ui.js -> IconesUI): drawn icons instead of emoji, which look different on every phone
+local bola3D -- (defined with the kick; used by the flying ball)
+local okIcones, ICONES = pcall(function() return require(ReplicatedStorage:WaitForChild("IconesUI", 5)) end)
+if not okIcones or type(ICONES) ~= "table" then ICONES = {} end
+local NAVY = Color3.fromRGB(19, 33, 63) -- the panels: navy, so they stand out from the green grass
 
 -- ---------------------------------------------------------------- music and sounds
 -- our own sounds and the stadium music (tools/gerar_audio.py); a built-in sound when an id is missing
@@ -2593,6 +2639,19 @@ local function button(parent, text, size, pos, col, forma)
 	b.MouseButton1Click:Connect(function() tocar("clique") end)
 	return b
 end
+-- a drawn icon (IconesUI) inside a GUI object, above its picture and text
+local function icone(parent, nome, tam, pos)
+	local im = Instance.new("ImageLabel")
+	im.Name = "Icone"
+	im.BackgroundTransparency = 1
+	im.Image = ICONES[nome] or ""
+	im.ScaleType = Enum.ScaleType.Fit
+	im.Size = tam
+	im.Position = pos
+	im.ZIndex = (parent.ZIndex or 1) + 2
+	im.Parent = parent
+	return im
+end
 local function gradient(o, c0, c1, rot)
 	local g = Instance.new("UIGradient")
 	g.Color = ColorSequence.new(c0, c1)
@@ -2602,13 +2661,19 @@ local function gradient(o, c0, c1, rot)
 end
 
 -- ---------------------------------------------------------------- money panel (top left)
-local moneyPanel = frame(gui, UDim2.new(0, 230, 0, 70), UDim2.new(0, 10, 0, 6), rgb(255, 255, 255), 0)
+local moneyPanel = frame(gui, UDim2.new(0, 230, 0, 70), UDim2.new(0, 10, 0, 6), NAVY, 0.04)
+moneyPanel.Name = "PainelDinheiro"
 corner(moneyPanel, 16)
 stroke(moneyPanel, PRETO, 3)
-gradient(moneyPanel, rgb(50, 170, 80), rgb(18, 80, 40))
-local moneyText = label(moneyPanel, "$0", UDim2.new(1, -16, 0, 38), UDim2.new(0, 8, 0, 4), rgb(255, 255, 255), Enum.Font.FredokaOne)
+icone(moneyPanel, "ic_moeda", UDim2.new(0, 42, 0, 42), UDim2.new(0, 8, 0.5, -21))
+local moneyText = label(moneyPanel, "$0", UDim2.new(1, -64, 0, 36), UDim2.new(0, 56, 0, 5), rgb(255, 255, 255), Enum.Font.LuckiestGuy)
 moneyText.TextXAlignment = Enum.TextXAlignment.Left
-local incomeText = label(moneyPanel, "+$0/s", UDim2.new(1, -16, 0, 22), UDim2.new(0, 8, 0, 42), rgb(255, 220, 120), Enum.Font.GothamBold)
+moneyText.TextStrokeTransparency = 1
+local mst = Instance.new("UIStroke")
+mst.Color = PRETO
+mst.Thickness = 2.5
+mst.Parent = moneyText
+local incomeText = label(moneyPanel, "+$0/s", UDim2.new(1, -64, 0, 22), UDim2.new(0, 56, 0, 42), rgb(255, 210, 63), Enum.Font.FredokaOne)
 incomeText.TextXAlignment = Enum.TextXAlignment.Left
 
 -- ---------------------------------------------------------------- side buttons (left, under the money)
@@ -2620,17 +2685,23 @@ layout.CellPadding = UDim2.new(0, 6, 0, 6)
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = side
 local ordemLado = 0
-local function sideButton(emoji, text, col)
-	local b = button(side, emoji .. "\n" .. text, UDim2.new(0, 64, 0, 62), UDim2.new(), col, "tile")
+local function sideButton(nomeIcone, text, col)
+	local b = button(side, text, UDim2.new(0, 64, 0, 62), UDim2.new(), col, "tile")
 	ordemLado = ordemLado + 1
 	b.LayoutOrder = ordemLado
+	icone(b, nomeIcone, UDim2.new(0, 30, 0, 30), UDim2.new(0.5, -15, 0, 6))
+	local t = b:FindFirstChild("Texto")
+	if t then
+		t.Size = UDim2.new(0.9, 0, 0.3, 0)
+		t.Position = UDim2.new(0.05, 0, 0.62, 0)
+	end
 	return b
 end
-local bookBtn = sideButton("📖", "Álbum", rgb(150, 60, 220))
-local rebirthBtn = sideButton("🔁", "Renascer", rgb(230, 70, 150))
-local speedBtn = sideButton("⚡", "Melhorias", rgb(240, 160, 30))
-local homeBtn = sideButton("🏠", "Base", rgb(40, 150, 220))
-local missoesBtn = sideButton("📋", "Missões", rgb(30, 170, 160))
+local bookBtn = sideButton("ic_album", "Álbum", rgb(150, 60, 220))
+local rebirthBtn = sideButton("ic_renascer", "Renascer", rgb(230, 70, 150))
+local speedBtn = sideButton("ic_melhorias", "Melhorias", rgb(240, 160, 30))
+local homeBtn = sideButton("ic_base", "Base", rgb(40, 150, 220))
+local missoesBtn = sideButton("ic_missoes", "Missões", rgb(30, 170, 160))
 missoesBtn.Name = "BotaoMissoes"
 
 -- ---------------------------------------------------------------- toasts (top centre)
@@ -2797,25 +2868,31 @@ corner(carryBanner, 14)
 stroke(carryBanner, GOLD, 3)
 local carryText = label(carryBanner, "", UDim2.new(1, -16, 1, -8), UDim2.new(0, 8, 0, 4), GOLD)
 carryBanner.Visible = false
-local showBanner = frame(gui, UDim2.new(0, 330, 0, 38), UDim2.new(0.5, -165, 0, 6), rgb(60, 10, 80), 0.05)
-corner(showBanner, 12)
-local showStroke = stroke(showBanner, PINK, 3)
-local showText = label(showBanner, "", UDim2.new(1, -16, 1, -8), UDim2.new(0, 8, 0, 4), rgb(255, 255, 255))
+local showBanner = frame(gui, UDim2.new(0, 330, 0, 38), UDim2.new(0.5, -165, 0, 6), NAVY, 0.04)
+corner(showBanner, 19)
+local showStroke = stroke(showBanner, GOLD, 3)
+icone(showBanner, "ic_trofeu", UDim2.new(0, 26, 0, 26), UDim2.new(0, 10, 0.5, -13))
+local showText = label(showBanner, "", UDim2.new(1, -50, 1, -8), UDim2.new(0, 40, 0, 4), rgb(255, 210, 63), Enum.Font.LuckiestGuy)
 showBanner.Visible = false
 
 -- ---------------------------------------------------------------- modal windows
-local function modal(title, w, h)
+local function modal(title, w, h, nomeIcone)
 	local m = frame(gui, UDim2.new(0, w, 0, h), UDim2.new(0.5, -w / 2, 0.5, -h / 2), rgb(255, 255, 255), 0)
 	m.Visible = false
 	m.ZIndex = 5
 	corner(m, 18)
 	stroke(m, PRETO, 4)
-	gradient(m, rgb(40, 150, 75), rgb(14, 60, 30))
+	m.BackgroundColor3 = NAVY
 	local fita = frame(m, UDim2.new(0, w * 0.62, 0, 46), UDim2.new(0, 8, 0, 4), rgb(255, 200, 40), 0)
 	corner(fita, 12)
 	stroke(fita, PRETO, 3)
 	local t = label(m, title, UDim2.new(0, w * 0.58, 0, 38), UDim2.new(0, 18, 0, 8), rgb(255, 255, 255), Enum.Font.FredokaOne)
 	t.TextXAlignment = Enum.TextXAlignment.Left
+	if nomeIcone then
+		icone(fita, nomeIcone, UDim2.new(0, 34, 0, 34), UDim2.new(0, 8, 0.5, -17))
+		t.Position = UDim2.new(0, 56, 0, 8)
+		t.Size = UDim2.new(0, w * 0.58 - 38, 0, 38)
+	end
 	local tst = Instance.new("UIStroke")
 	tst.Color = PRETO
 	tst.Thickness = 2.5
@@ -2826,7 +2903,7 @@ local function modal(title, w, h)
 end
 
 -- the collection book: one card per idol with a 3D picture
-local book, bookTitle = modal("📖 Álbum de Craques", 640, 330)
+local book, bookTitle = modal("Álbum de Craques", 640, 330, "ic_album")
 local scroll = Instance.new("ScrollingFrame")
 scroll.Size = UDim2.new(1, -20, 1, -60)
 scroll.Position = UDim2.new(0, 10, 0, 52)
@@ -2892,14 +2969,14 @@ local function refreshBook()
 end
 
 -- rebirth window
-local reb, _ = modal("🔁 Renascer", 420, 250)
+local reb, _ = modal("Renascer", 420, 250, "ic_renascer")
 local rebInfo = label(reb, "", UDim2.new(1, -32, 0, 70), UDim2.new(0, 16, 0, 50), rgb(255, 255, 255), Enum.Font.GothamBold)
 local barBack = frame(reb, UDim2.new(1, -32, 0, 22), UDim2.new(0, 16, 0, 128), rgb(10, 6, 20), 0)
 corner(barBack, 11)
 local bar = frame(barBack, UDim2.new(0, 0, 1, 0), UDim2.new(), rgb(120, 255, 160), 0)
 corner(bar, 11)
 local barText = label(barBack, "", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255), Enum.Font.GothamBold)
-local rebGo = button(reb, "🔁 RENASCER", UDim2.new(0, 220, 0, 52), UDim2.new(0.5, -110, 1, -66), rgb(230, 70, 150))
+local rebGo = button(reb, "RENASCER", UDim2.new(0, 220, 0, 52), UDim2.new(0.5, -110, 1, -66), rgb(230, 70, 150))
 local function refreshRebirth()
 	local r = plr:GetAttribute("Renascer") or 0
 	local cost = Craques.custoRenascer(r)
@@ -2918,7 +2995,7 @@ end)
 
 -- the upgrades window: walking speed, kick strength, luck
 local refreshShop, refreshShopLater -- (defined below)
-local shop, _ = modal("⚡ Melhorias", 470, 300)
+local shop, _ = modal("Melhorias", 470, 300, "ic_melhorias")
 local MELHORIAS = {
 	{ tipo = "vel", nome = "⚡ Velocidade", attr = "Velocidade", max = Craques.VEL_MAX, custo = Craques.custoVelocidade, cor = rgb(240, 160, 30),
 		efeito = function(l) return "anda " .. Craques.velocidade(l) .. " • carregando " .. Craques.velocidadeCarregando(l) end },
@@ -2973,7 +3050,7 @@ stroke(selo, PRETO, 2)
 local seloT = label(selo, "!", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255), Enum.Font.FredokaOne)
 seloT.ZIndex = selo.ZIndex
 selo.Visible = false
-local mWin = modal("📋 Missões do Dia", 470, 300)
+local mWin = modal("Missões do Dia", 470, 300, "ic_missoes")
 mWin.Name = "JanelaMissoes"
 local mLinhas = {}
 local CINZA = rgb(90, 90, 100)
@@ -3107,7 +3184,7 @@ end)
 -- money / income text
 local shownMoney = 0
 local function textoRenda()
-	local txt = "+" .. Craques.formatar(plr:GetAttribute("Renda") or 0) .. "/s   🔁 " .. string.format("%.1f", 1 + 0.5 * (plr:GetAttribute("Renascer") or 0)) .. "x"
+	local txt = "+" .. Craques.formatar(plr:GetAttribute("Renda") or 0) .. "/s   •   x" .. string.format("%.1f", 1 + 0.5 * (plr:GetAttribute("Renascer") or 0))
 	local boost = (plr:GetAttribute("SorteBoost") or 0) - now()
 	if boost > 0 then txt = txt .. "   🍀" .. Craques.BONUS_SORTE .. "x " .. tempo(boost) end
 	return txt
@@ -3375,26 +3452,50 @@ plr.CharacterAdded:Connect(hookChar)
 -- the second stops it: the server gives the grade, the distance, the zone and the craque found. The ball
 -- then flies down the lane with the camera behind it; the zones it crosses show their luck.
 local PENALTI = Craques.PENALTI
-local kickBtn = button(gui, "⚽ CHUTAR", UDim2.new(0, 200, 0, 66), UDim2.new(0.5, -100, 1, -150), rgb(255, 185, 30))
+local kickBtn = button(gui, "CHUTAR", UDim2.new(0, 210, 0, 66), UDim2.new(0.5, -105, 1, -150), rgb(255, 185, 30))
 kickBtn.Name = "Chutar"
 kickBtn.Visible = false
+local kickIcone = icone(kickBtn, "ic_bola", UDim2.new(0, 42, 0, 42), UDim2.new(0, 16, 0.5, -21))
+do
+	local t = kickBtn:FindFirstChild("Texto")
+	if t then
+		t.Font = Enum.Font.LuckiestGuy
+		t.Position = UDim2.new(0.3, 0, 0.12, 0)
+		t.Size = UDim2.new(0.62, 0, 0.76, 0)
+	end
+end
+local function estadoBotaoChute(parar)
+	kickBtn.Text = parar and "PARAR!" or "CHUTAR"
+	kickBtn.BackgroundColor3 = parar and rgb(229, 49, 59) or rgb(255, 185, 30)
+	kickIcone.Image = ICONES[parar and "ic_parar" or "ic_bola"] or ""
+end
 -- the power bar: FRACO (red) at the bottom, BOM (yellow), ÓTIMO (green), PERFEITO (gold) at the top
-local barraF = frame(gui, UDim2.new(0, 50, 0, 240), UDim2.new(0.5, 240, 0.5, -112), rgb(20, 20, 26), 0) -- right of the toasts, under the event banner
+local barraF = frame(gui, UDim2.new(0, 56, 0, 236), UDim2.new(0.5, 240, 0.5, -104), rgb(20, 20, 26), 0) -- right of the toasts, under the event banner
 barraF.Name = "BarraForca"
 barraF.Visible = false
-corner(barraF, 14)
+corner(barraF, 28)
 stroke(barraF, PRETO, 4)
-for _, faixa in ipairs({ { 0, 0.45, rgb(230, 60, 50) }, { 0.45, 0.75, rgb(250, 200, 40) }, { 0.75, 0.92, rgb(60, 200, 80) }, { 0.92, 1, rgb(255, 230, 120) } }) do
-	local f = frame(barraF, UDim2.new(1, -10, faixa[2] - faixa[1], -2), UDim2.new(0, 5, 1 - faixa[2], 1), faixa[3], 0)
-	corner(f, 6)
+do
+	local titulo = label(barraF, "FORÇA", UDim2.new(0, 90, 0, 22), UDim2.new(0.5, -45, 0, -28), rgb(255, 255, 255), Enum.Font.LuckiestGuy)
+	titulo.Name = "TituloForca"
+	for _, faixa in ipairs({ { 0, 0.45, rgb(229, 49, 59), "FRACO" }, { 0.45, 0.75, rgb(47, 123, 234), "BOM" }, { 0.75, 0.92, rgb(47, 191, 91), "ÓTIMO" }, { 0.92, 1, rgb(255, 210, 63), "PERFEITO" } }) do
+		local f = frame(barraF, UDim2.new(1, -12, faixa[2] - faixa[1], -2), UDim2.new(0, 6, 1 - faixa[2], 1), faixa[3], 0)
+		f.Name = "Faixa"
+		corner(f, (faixa[1] == 0 or faixa[2] == 1) and 18 or 4)
+		local r = label(barraF, faixa[4], UDim2.new(0, 80, 0, 18), UDim2.new(1, 8, 1 - (faixa[1] + faixa[2]) / 2, -9), faixa[3]:Lerp(rgb(255, 255, 255), 0.35), Enum.Font.FredokaOne)
+		r.Name = "RotuloFaixa"
+		r.TextXAlignment = Enum.TextXAlignment.Left
+	end
 end
-local agulha = frame(barraF, UDim2.new(1, 22, 0, 8), UDim2.new(0, -11, 1, -4), rgb(255, 255, 255), 0)
+-- the needle: a white line across the gauge with a drawn arrow on its left
+local agulha = frame(barraF, UDim2.new(1, 30, 0, 6), UDim2.new(0, -28, 1, -3), rgb(255, 255, 255), 0)
 agulha.Name = "Agulha"
-corner(agulha, 4)
+corner(agulha, 3)
 stroke(agulha, PRETO, 2)
+icone(agulha, "ic_agulha", UDim2.new(0, 30, 0, 30), UDim2.new(0, -14, 0.5, -15))
 -- big texts: the grade, the distance, the zone with its luck
 local function textoGrande(nome, tam, pos, cor)
-	local t = label(gui, "", tam, pos, cor, Enum.Font.FredokaOne)
+	local t = label(gui, "", tam, pos, cor, Enum.Font.LuckiestGuy)
 	t.Name = nome
 	t.TextStrokeTransparency = 1
 	local st = Instance.new("UIStroke")
@@ -3544,11 +3645,35 @@ ChuteAnim.OnClientEvent:Connect(function(quem)
 	local cam = workspace.CurrentCamera
 	if hrp and cam and (hrp.Position - cam.CFrame.Position).Magnitude < 300 then animarChute(ch) end
 end)
--- the ball on the penalty spot (server parts): hidden here while the kicked ball flies, so there is one ball
+-- the ball on the penalty spot (server parts): hidden here while the kicked ball flies, so there is one ball.
+-- When the server put the 3D ball there (BolaDoPenalti3D) only that one is shown/hidden: the old part ball
+-- stays hidden under it.
 local function bolaParada(visivel)
+	local nova = mapa:FindFirstChild("BolaDoPenalti3D", true)
 	for _, d in ipairs(mapa:GetDescendants()) do
-		if d:IsA("BasePart") and (d.Name == "BolaDoPenalti" or d.Name == "ManchaBola") then d.Transparency = visivel and 0 or 1 end
+		if d:IsA("BasePart") and (d.Name == "BolaDoPenalti3D" or (not nova and (d.Name == "BolaDoPenalti" or d.Name == "ManchaBola"))) then
+			d.Transparency = visivel and 0 or 1
+		end
 	end
+end
+-- the textured 3D ball of a sculpted craque (Craques3D), the given size; nil while none is loaded
+bola3D = function(diametro)
+	local pasta = ReplicatedStorage:FindFirstChild("Craques3D")
+	if not pasta then return nil end
+	for _, tpl in ipairs(pasta:GetChildren()) do
+		local b = tpl:FindFirstChild("Bola")
+		if b and b:IsA("BasePart") then
+			local nova = b:Clone()
+			for _, a in ipairs(nova:GetChildren()) do a:Destroy() end
+			local tam = b:GetAttribute("Tamanho") or b.Size
+			nova.Size = tam * (diametro / math.max(tam.Y, 0.01))
+			nova.CanCollide = false
+			nova.CanQuery = false
+			nova.CanTouch = false
+			return nova
+		end
+	end
+	return nil
 end
 local function terminarChute(cam, tipoAntes, bola, modelo)
 	for _, o in ipairs({ bola, modelo }) do if o then o:Destroy() end end
@@ -3557,7 +3682,7 @@ local function terminarChute(cam, tipoAntes, bola, modelo)
 	if cam then cam.CameraType = (tipoAntes == nil or tipoAntes == Enum.CameraType.Scriptable) and Enum.CameraType.Custom or tipoAntes end
 	for _, t in ipairs({ notaT, distT, zonaT, achouT }) do t.Visible = false end
 	chuteEstado = nil
-	kickBtn.Text = "⚽ CHUTAR"
+	estadoBotaoChute(false)
 end
 local function voarBola(r)
 	pop(notaT, notaEsc, r.nota, CORES_NOTA[r.nota])
@@ -3568,13 +3693,16 @@ local function voarBola(r)
 	local cam = workspace.CurrentCamera
 	local tipoAntes = cam and cam.CameraType
 	local camInicio = cam and cam.CFrame
-	local bola = Instance.new("Part")
+	local bola = bola3D(2.2)
+	if not bola then
+		bola = Instance.new("Part")
+		bola.Shape = Enum.PartType.Ball
+		bola.Size = V(2.2, 2.2, 2.2)
+		bola.Color = rgb(255, 255, 255)
+		bola.Material = Enum.Material.SmoothPlastic
+	end
 	bola.Name = "BolaChutada"
 	bola.CFrame = CFrame.new(PENALTI + V(0, 1.1, 0)) -- born on the spot, not at the world's origin
-	bola.Shape = Enum.PartType.Ball
-	bola.Size = V(2.2, 2.2, 2.2)
-	bola.Color = rgb(255, 255, 255)
-	bola.Material = Enum.Material.SmoothPlastic
 	bola.Anchored = true
 	bola.CanCollide = false
 	bola.CanQuery = false
@@ -3691,7 +3819,7 @@ kickBtn.MouseButton1Click:Connect(function()
 	shop.Visible = false
 	mWin.Visible = false
 	barraF.Visible = true
-	kickBtn.Text = "🛑 PARAR!"
+	estadoBotaoChute(true)
 end)
 local function pertoDoPenalti()
 	local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
@@ -3721,14 +3849,14 @@ RunService.RenderStepped:Connect(function(dt)
 	local target = plr:GetAttribute("Dinheiro") or 0
 	shownMoney = shownMoney + (target - shownMoney) * math.min(1, dt * 8)
 	if math.abs(target - shownMoney) < 1 then shownMoney = target end
-	moneyText.Text = "💰 " .. Craques.formatar(shownMoney)
+	moneyText.Text = Craques.formatar(shownMoney)
 	-- the kick: the button near the penalty spot, the needle of the power bar
 	-- (hidden while the ball flies, so it does not cover the texts; the toasts too, they come back after)
 	kickBtn.Visible = type(chuteEstado) == "table" or (chuteEstado == nil and pertoDoPenalti())
 	toastBox.Visible = chuteEstado ~= "voando"
 	if type(chuteEstado) == "table" then
 		local v = Craques.barra(t - chuteEstado.t0)
-		agulha.Position = UDim2.new(0, -11, 1 - v, -4)
+		agulha.Position = UDim2.new(0, -28, 1 - v, -3)
 	end
 	-- runway walkers (position from the server clock, a little hop and sway)
 	for m, w in pairs(walkers) do
@@ -3802,7 +3930,7 @@ RunService.RenderStepped:Connect(function(dt)
 		showCC.Enabled = show
 		if show then
 			local left = math.max(0, math.floor(showAte - t))
-			showText.Text = string.format("🏆 FINAL DO CAMPEONATO  %d:%02d", left // 60, left % 60)
+			showText.Text = string.format("FINAL DO CAMPEONATO  %d:%02d", left // 60, left % 60)
 			local hue = (t * 0.3) % 1
 			showStroke.Color = Color3.fromHSV(hue, 0.8, 1)
 			showCC.TintColor = Color3.fromHSV(hue, 0.12, 1)
@@ -3850,4 +3978,4 @@ task.delay(3, function()
 		task.wait(4.2)
 	end
 end)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

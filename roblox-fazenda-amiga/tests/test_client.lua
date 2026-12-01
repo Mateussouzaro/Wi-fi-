@@ -190,7 +190,7 @@ do
 	check(kb and kb.Visible, "near the penalty spot the CHUTAR button shows")
 	check(porNome("Comprar_forca").Parent.Visible, "(the upgrades window is still open)")
 	FIRE(kb.MouseButton1Click)
-	check(porNome("BarraForca").Visible and kb.Text == "🛑 PARAR!", "first tap: the power bar runs")
+	check(porNome("BarraForca").Visible and kb.Text == "PARAR!", "first tap: the power bar runs")
 	local pp = hrp.CFrame.p
 	local olha = hrp.CFrame.LookVector
 	check(math.abs(pp.X - (Cq.PENALTI.X + 1)) < 1e-6 and math.abs(pp.Z - (Cq.PENALTI.Z - 3)) < 1e-6 and olha.Z > 0.99 and hum.WalkSpeed == 0 and hum.AutoRotate == false,
@@ -268,7 +268,7 @@ do
 	DUMP_ACHOU = DUMP_GUI and DUMP_GUI(gui)
 	check(tocou("torcida"), "the crowd cheers when the ball lands")
 	for _ = 1, 30 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
-	check(workspace:FindFirstChild("BolaChutada") == nil and not porNome("Achou").Visible and kb.Text == "⚽ CHUTAR", "then everything goes back to normal")
+	check(workspace:FindFirstChild("BolaChutada") == nil and not porNome("Achou").Visible and kb.Text == "CHUTAR", "then everything goes back to normal")
 	check(kb.Visible, "the kick button comes back after the kick")
 	check(workspace.Mapa:FindFirstChild("BolaDoPenalti", true).Transparency == 0, "the ball is back on the penalty spot")
 	check(quadril.C0 == baseQ and joelho.C0 == baseJ and hum.WalkSpeed == Cq.velocidade(p:GetAttribute("Velocidade") or 0) and hum.AutoRotate == true,
@@ -304,7 +304,34 @@ do
 	check(nf >= 3, "a flash of colour at each new zone (" .. nf .. " zones crossed after the first)")
 	check(feixe and contar("FeixeRaridade") == 1, "a column of light where a " .. raro.rar .. " lands")
 	for _ = 1, 40 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
-	check(contar("FeixeRaridade") == 0 and not porNome("FlashZona").Visible and kb.Text == "⚽ CHUTAR", "the column and the flash go away")
+	check(contar("FeixeRaridade") == 0 and not porNome("FlashZona").Visible and kb.Text == "CHUTAR", "the column and the flash go away")
+	-- with a 3D craque loaded, the kicked ball is the textured 3D ball
+	do
+		local dd = Cq.MODELOS3D.banana
+		local a = Instance.new("Model")
+		for nome, c in pairs(dd.caixas) do
+			local mp = Instance.new("MeshPart")
+			mp.Name = nome
+			mp.Size = Vector3.new(c.max[1] - c.min[1], c.max[2] - c.min[2], c.max[3] - c.min[3])
+			mp.CFrame = CFrame.new((c.min[1] + c.max[1]) / 2, (c.min[2] + c.max[2]) / 2, (c.min[3] + c.max[3]) / 2)
+			mp.Parent = a
+		end
+		local tpl = Cq.preparar3D("banana", a)
+		tpl.Parent = game:GetService("ReplicatedStorage").Craques3D
+		ChR.InvokeServer = function(_, acao)
+			if acao == "iniciar" then return MOCK_TIME end
+			return { v = 1, nota = "BOM", dist = 120, zona = "varzea", sorte = 1, id = "banana", mut = "", destino = "base" }
+		end
+		FIRE(kb.MouseButton1Click)
+		MOCK_TIME = MOCK_TIME + 0.3
+		FIRE(RS.RenderStepped, 0.1)
+		FIRE(kb.MouseButton1Click)
+		for _ = 1, 4 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
+		local bc = workspace:FindFirstChild("BolaChutada")
+		check(bc and bc.ClassName == "MeshPart" and math.abs(bc.Size.Y - 2.2) < 1e-6 and bc.TextureID == dd.texturas.Bola, "the kicked ball is the textured 3D ball, 2.2 studs")
+		for _ = 1, 60 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
+		tpl:Destroy()
+	end
 	ChR.InvokeServer = function(_, ...) return ChR.OnServerInvoke(p, ...) end
 	-- collecting money: coins burst out; someone stealing: the screen pulses red
 	local Av = game:GetService("ReplicatedStorage").Remotes.Aviso
@@ -390,7 +417,7 @@ do
 	MOCK_TIME = MOCK_TIME + 1
 	FIRE(RS.RenderStepped, 1)
 	local renda
-	for _, d in ipairs(gui:GetDescendants()) do if d.ClassName == "TextLabel" and tostring(d.Text):find("/s   🔁", 1, true) then renda = d.Text end end
+	for _, d in ipairs(gui:GetDescendants()) do if d.ClassName == "TextLabel" and tostring(d.Text):find("/s   •", 1, true) then renda = d.Text end end
 	check(renda and renda:find("🍀", 1, true), "the luck bonus and its time show under the money (" .. tostring(renda) .. ")")
 end
 p:SetAttribute("Colecao", "banana,saci")
