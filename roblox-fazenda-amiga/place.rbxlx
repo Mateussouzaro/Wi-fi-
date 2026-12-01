@@ -1014,6 +1014,20 @@ M.banana = {
 	pivos = { BracoD = { 1.02, 3.86, 0.0 }, BracoE = { -1.02, 3.86, 0.0 }, PernaD = { 0.42, 2.15, 0.0 }, PernaE = { -0.42, 2.15, 0.0 } },
 	camisa = { 40, 120, 230 },
 }
+M.capivara = {
+	modelo = 104467150799413,
+	texturas = { Corpo = "rbxassetid://88686375932118", BracoE = "rbxassetid://120078042349098", PernaE = "rbxassetid://87843209227497", BracoD = "rbxassetid://139049847216957", PernaD = "rbxassetid://137547093649163", Bola = "rbxassetid://138588275952782" },
+	caixas = {
+		Corpo = { min = { -1.7251, 1.9593, -1.9074 }, max = { 1.7249, 6.45, 1.3591 } },
+		BracoE = { min = { -1.9263, 2.9122, -0.5047 }, max = { -0.963, 4.377, 0.3076 } },
+		PernaE = { min = { -0.9081, 0.0016, -0.7466 }, max = { -0.2531, 2.5971, 0.395 } },
+		BracoD = { min = { 0.9654, 2.9135, -0.5053 }, max = { 1.9276, 4.3769, 0.3063 } },
+		PernaD = { min = { 0.2509, 0.0016, -0.7466 }, max = { 0.9069, 2.5936, 0.398 } },
+		Bola = { min = { 0.9841, 0.0017, -2.0179 }, max = { 2.4191, 1.44, -0.5811 } },
+	},
+	pivos = { BracoD = { 1.22, 4.12, 0.05 }, BracoE = { -1.22, 4.12, 0.05 }, PernaD = { 0.55, 2.3, 0.1 }, PernaE = { -0.55, 2.3, 0.1 } },
+	camisa = { 250, 210, 40 },
+}
 return M
 ]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">RoubeAIdol</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Chute e Rouba: Craques Brainrot — server (ServerScriptService).
 -- A sunny football stadium: original football brainrots (absurd creatures and foods who play football)

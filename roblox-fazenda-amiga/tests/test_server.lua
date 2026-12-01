@@ -446,7 +446,28 @@ do
 	check(Cq.construir("banana", "ArcoIris").Corpo:GetAttribute("Roupa") == true, "a rainbow banana's jersey changes colour like before")
 	local blocos = Cq.construir("banana", "", { blocos = true })
 	check(not blocos:GetAttribute("Em3D") and blocos:FindFirstChild("Corpo") == nil and #blocos:GetChildren() > 20, "the part-built banana is still there (fallback)")
-	check(not Cq.construir("capivara", ""):GetAttribute("Em3D"), "a craque without a 3D model is built out of parts")
+	check(not Cq.construir("tomate", ""):GetAttribute("Em3D"), "a craque without a 3D model is built out of parts")
+	-- every sculpted craque: its data is complete and an import (scaled and turned) is put back right
+	local todos, n3d = true, 0
+	for id, dd in pairs(Cq.MODELOS3D) do
+		n3d = n3d + 1
+		local ok = Cq.POR_ID[id] and dd.modelo and dd.caixas.Corpo and dd.caixas.Bola and dd.pivos.PernaE and dd.pivos.BracoD
+		if ok then
+			for nome in pairs(dd.caixas) do if not dd.texturas[nome] then ok = false end end
+			local a = Instance.new("Model")
+			for nome, c in pairs(dd.caixas) do
+				local p = Instance.new("MeshPart")
+				p.Name = nome
+				p.Size = tam(c) * 0.5
+				p.CFrame = CFrame.new(CFrame.Angles(0, math.pi, 0):VectorToWorldSpace(centro(c) * 0.5))
+				p.Parent = a
+			end
+			local t = Cq.preparar3D(id, a)
+			ok = ok and t ~= nil and perto(t.Bola:GetAttribute("Local").p, centro(dd.caixas.Bola))
+		end
+		if not ok then todos = false print("  3D com problema:", id) end
+	end
+	check(todos and n3d >= 2, n3d .. " sculpted craques pass the import checks")
 	tpl2:Destroy()
 	check(not Cq.construir("banana", ""):GetAttribute("Em3D"), "without the template (not loaded or refused) the banana is built out of parts")
 end

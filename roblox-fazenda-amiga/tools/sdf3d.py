@@ -95,6 +95,17 @@ def cone(a, b, ra, rb):
     return fn, np.minimum(a, b) - r, np.maximum(a, b) + r
 
 
+def caixa_redonda(c, b, r):
+    """a box with rounded edges: centre c, half sizes b (to the edge of the rounding), corner radius r"""
+    c, b = np.array(c, F), np.array(b, F)
+
+    def fn(X, Y, Z):
+        qx, qy, qz = np.abs(X - c[0]) - b[0] + r, np.abs(Y - c[1]) - b[1] + r, np.abs(Z - c[2]) - b[2] + r
+        fora = np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qy, 0) ** 2 + np.maximum(qz, 0) ** 2)
+        return fora + np.minimum(np.maximum(qx, np.maximum(qy, qz)), 0) - r
+    return fn, c - b, c + b
+
+
 def chain(C, R):
     """a tube along points C with radii R (a run of round cones)"""
     segs = [cone(C[j], C[j + 1], float(R[j]), float(R[j + 1])) for j in range(len(C) - 1)]
