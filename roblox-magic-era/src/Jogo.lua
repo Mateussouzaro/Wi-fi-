@@ -327,7 +327,7 @@ function M.darXP(S, n)
 		end
 		if d.nivel == C.MOVIMENTO.puloDuploNivel then M.aviso(S.plr, "Salto duplo desbloqueado!", Color3.fromRGB(140, 255, 200)) end
 		if d.nivel == C.MOVIMENTO.planarNivel then M.aviso(S.plr, "Planar desbloqueado: segure o pulo no ar!", Color3.fromRGB(140, 255, 200)) end
-		if d.nivel == M.nivelVoo(S) then M.aviso(S.plr, "Voo mágico desbloqueado!", Color3.fromRGB(140, 255, 200)) end
+		if d.nivel == M.nivelVoo(S) then M.aviso(S.plr, "🌠 Vassoura voadora desbloqueada!", Color3.fromRGB(140, 255, 200)) end
 		M.placa(S)
 	end
 end
@@ -552,6 +552,88 @@ function ACOES.bloqueio(S, on) Combate.bloquear(S, on == true) end
 function ACOES.voo(S, on)
 	if on == true and S.d.nivel >= M.nivelVoo(S) and S.mana > 5 then S.voando = true else S.voando = false end
 	S.plr:SetAttribute("Voando", S.voando)
+	M.vassoura(S, S.voando)
+end
+-- the broom also carries a gliding knight (from the gliding level, or the flight level if lower)
+function ACOES.vassoura(S, on)
+	if on == true and S.d.nivel < math.min(C.MOVIMENTO.planarNivel, M.nivelVoo(S)) then return end
+	if on ~= true and S.voando then return end -- (still flying: the broom stays)
+	M.vassoura(S, on == true)
+end
+
+-- ------------------------------------------------------------------ the flying broom (seen by everyone)
+-- a wooden handle between the legs, straw bristles behind, a glowing tip and a trail of the grimoire's colour
+function M.vassoura(S, on)
+	local ch = S.plr.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	local velha = ch:FindFirstChild("Vassoura")
+	if not on then
+		if velha then velha:Destroy() end
+		return
+	end
+	if velha then return end
+	local atr = C.atributo(S.postura == "antimagia" and "antimagia" or (S.d.atributo or "")) or C.ATRIBUTOS[1]
+	local vip = S.passes and S.passes.vip
+	local m = Instance.new("Model")
+	m.Name = "Vassoura"
+	local base = hrp.CFrame * CFrame.new(0, -1.25, -0.4)
+	local function peca(nome, tam, rel, cor, mat, forma)
+		local p = Instance.new("Part")
+		p.Name = nome
+		p.Shape = forma or Enum.PartType.Block
+		p.Size = tam
+		p.Color = cor
+		p.Material = mat
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.CFrame = base * rel
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = hrp
+		w.Part1 = p
+		w.Parent = p
+		p.Parent = m
+		return p
+	end
+	local AO_LONGO = CFrame.Angles(0, math.rad(90), 0) -- cylinders lie along X: turn them along the broom
+	peca("Cabo", V(10, 0.32, 0.32), AO_LONGO, vip and Color3.fromRGB(190, 150, 60) or Color3.fromRGB(110, 72, 40), vip and Enum.Material.Metal or Enum.Material.Wood, Enum.PartType.Cylinder)
+	peca("Amarra", V(0.4, 0.6, 0.6), CFrame.new(0, 0, 3.7) * AO_LONGO, Color3.fromRGB(70, 40, 25), Enum.Material.Fabric, Enum.PartType.Cylinder)
+	local cerdas = peca("Cerdas", V(2.6, 1.3, 1.3), CFrame.new(0, 0, 5.1) * AO_LONGO, vip and Color3.fromRGB(255, 215, 110) or Color3.fromRGB(205, 170, 90), Enum.Material.Fabric, Enum.PartType.Cylinder)
+	peca("Pontas", V(0.9, 1.65, 1.65), CFrame.new(0, 0, 6.6) * AO_LONGO, vip and Color3.fromRGB(255, 225, 140) or Color3.fromRGB(190, 155, 80), Enum.Material.Fabric, Enum.PartType.Cylinder)
+	local ponta = peca("Ponta", V(0.55, 0.55, 0.55), CFrame.new(0, 0, -5.1), atr.cor2 or atr.cor, Enum.Material.Neon, Enum.PartType.Ball)
+	local luz = Instance.new("PointLight")
+	luz.Color = atr.cor2 or atr.cor
+	luz.Range = 8
+	luz.Brightness = 1.5
+	luz.Parent = ponta
+	-- the magic trail and sparkles behind the bristles
+	local a0 = Instance.new("Attachment")
+	a0.Position = V(0.6, 0, 0)
+	a0.Parent = cerdas
+	local a1 = Instance.new("Attachment")
+	a1.Position = V(-0.6, 0, 0)
+	a1.Parent = cerdas
+	local tr = Instance.new("Trail")
+	tr.Attachment0, tr.Attachment1 = a0, a1
+	tr.Color = ColorSequence.new(atr.cor2 or atr.cor, atr.cor)
+	tr.LightEmission = 0.8
+	tr.Lifetime = 0.35
+	tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	tr.Parent = cerdas
+	local pe = Instance.new("ParticleEmitter")
+	pe.Name = "Brilho"
+	pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	pe.Color = ColorSequence.new(atr.cor2 or atr.cor)
+	pe.LightEmission = 1
+	pe.Rate = 14
+	pe.Lifetime = NumberRange.new(0.4, 0.8)
+	pe.Speed = NumberRange.new(1, 3)
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+	pe.Parent = cerdas
+	m.Parent = ch
+	return m
 end
 function ACOES.postura(S)
 	if not S.d.antimagia then return end
@@ -1087,6 +1169,7 @@ function M.iniciar(w)
 					S.mana = 0
 					S.voando = false
 					S.plr:SetAttribute("Voando", false)
+					M.vassoura(S, false)
 				end
 			else
 				S.mana = math.min(S.manaMax, S.mana + S.regen * passo)

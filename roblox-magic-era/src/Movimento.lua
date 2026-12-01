@@ -1,6 +1,7 @@
 -- Movimento (ModuleScript under the client LocalScript): how the knight moves.
---   sprint (FOV kick), double jump (level 2), gliding with mana wings (hold jump in the air, level 4),
---   magic flight (level 15, Wind level 6; drains mana), the dodge dash and the dashes of spells.
+--   sprint (FOV kick), double jump (level 2), gliding on the broom (hold jump in the air, level 4),
+--   flying on the magic broom (level 15, Wind level 6; drains mana), the dodge dash and the dashes of spells.
+--   The broom itself is built by the server (Jogo.vassoura), so every player sees it.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -22,7 +23,7 @@ local puloDuplo = false
 local noArDesde = 0
 local ultimoPulo = 0
 local fovBase = 70
-local asas = nil
+local vassouraPedida = false -- the broom asked of the server (for gliding)
 local voo = nil -- { lv, ao, att }
 local empurrao = nil -- { lv, ate }
 local esquivaPronta = 0
@@ -87,36 +88,12 @@ function M.investida(dir, dist)
 	M.empurrar(V(dir.X, 0, dir.Z).Unit, dist / 0.3, 0.3)
 end
 
--- ------------------------------------------------------------------ gliding wings
-local function mostrarAsas(on)
-	local ch, hrp = partes()
-	if on and ch and not asas then
-		local atr = C.atributo(ctx.atributo() or "") or C.ATRIBUTOS[1]
-		asas = Instance.new("Model")
-		asas.Name = "Asas"
-		for _, s in ipairs({ -1, 1 }) do
-			local a = Instance.new("Part")
-			a.Size = V(4.2, 0.15, 1.8)
-			a.Color = atr.cor
-			a.Material = Enum.Material.Neon
-			a.Transparency = 0.35
-			a.CanCollide = false
-			a.CanQuery = false
-			a.CanTouch = false
-			a.Massless = true
-			a.CastShadow = false
-			a.CFrame = hrp.CFrame * CFrame.new(2.4 * s, 0.9, 0.7) * CFrame.Angles(0, 0, 0.25 * s)
-			local w = Instance.new("WeldConstraint")
-			w.Part0 = hrp
-			w.Part1 = a
-			w.Parent = a
-			a.Parent = asas
-		end
-		asas.Parent = ch
-	elseif not on and asas then
-		asas:Destroy()
-		asas = nil
-	end
+-- ------------------------------------------------------------------ the broom when gliding
+-- (flying: the server shows the broom with the flight itself)
+local function mostrarVassoura(on)
+	if on == vassouraPedida then return end
+	vassouraPedida = on
+	if ctx and ctx.enviar then ctx.enviar("vassoura", on) end
 end
 
 -- ------------------------------------------------------------------ flight
@@ -129,14 +106,14 @@ local function pararVoo()
 	end
 	local _, _, hum = partes()
 	if hum then hum.PlatformStand = false end
-	mostrarAsas(false)
+	vassouraPedida = false
 end
 
 function M.voar(on)
 	if on then
 		local nv = ctx.nivelVoo and ctx.nivelVoo() or (ctx.atributo() == "vento" and MV.vooNivelVento or MV.vooNivel)
 		if ctx.nivel() < nv then
-			ctx.aviso("O voo mágico desbloqueia no nível " .. nv)
+			ctx.aviso("A vassoura voadora desbloqueia no nível " .. nv)
 			return
 		end
 		if (plr:GetAttribute("Mana") or 0) < 10 then ctx.aviso("Mana insuficiente para voar") return end
@@ -161,7 +138,7 @@ function M.voar(on)
 		voo = { lv = lv, ao = ao, att = att }
 		hum.PlatformStand = true
 		M.voando = true
-		mostrarAsas(true)
+		vassouraPedida = true
 		ctx.enviar("voo", true)
 	else
 		M.voando = false
@@ -202,11 +179,11 @@ function M.iniciar(c)
 		hum.WalkSpeed = M.velocidade()
 		M.voando = false
 		voo = nil
-		asas = nil
+		vassouraPedida = false
 		hum.StateChanged:Connect(function(_, novo)
 			if novo == Enum.HumanoidStateType.Landed or novo == Enum.HumanoidStateType.Running then
 				puloDuplo = false
-				if M.planando then M.planando = false mostrarAsas(false) end
+				if M.planando then M.planando = false mostrarVassoura(false) end
 			end
 			if novo == Enum.HumanoidStateType.Freefall then noArDesde = relogio() end
 		end)
@@ -217,7 +194,7 @@ function M.iniciar(c)
 		if plr:GetAttribute("Voando") == false and M.voando then
 			M.voando = false
 			pararVoo()
-			ctx.aviso("Sua mana acabou: o voo terminou")
+			ctx.aviso("Sua mana acabou: a vassoura pousou")
 		end
 	end)
 	plr:GetAttributeChangedSignal("Vel"):Connect(function()
@@ -250,13 +227,13 @@ function M.iniciar(c)
 		local v = hrp.AssemblyLinearVelocity
 		local pode = ctx.nivel() >= MV.planarNivel and estado == Enum.HumanoidStateType.Freefall and v.Y < -2 and agora0 - noArDesde > 0.15
 		if pode and puloSegurado() then
-			if not M.planando then M.planando = true mostrarAsas(true) end
+			if not M.planando then M.planando = true mostrarVassoura(true) end
 			local frente = hum.MoveDirection.Magnitude > 0.1 and hum.MoveDirection or hrp.CFrame.LookVector
 			local h = V(frente.X, 0, frente.Z).Unit * MV.planarVel
 			hrp.AssemblyLinearVelocity = V(h.X, math.max(v.Y, -MV.planarQueda), h.Z)
 		elseif M.planando then
 			M.planando = false
-			mostrarAsas(false)
+			mostrarVassoura(false)
 		end
 	end)
 end

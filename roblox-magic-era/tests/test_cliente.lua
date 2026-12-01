@@ -269,9 +269,12 @@ Jogo.enviar(S)
 S.mana = 500
 clicar(botao(raiz, "Voar"))
 check(Movimento.voando and S.voando and p.Character.HumanoidRootPart:FindFirstChildOfClass("LinearVelocity") ~= nil, "flight toggle (both sides)")
+local vas = p.Character:FindFirstChild("Vassoura")
+check(vas and vas:FindFirstChild("Cabo") and vas:FindFirstChild("Cerdas") and vas.Cerdas:FindFirstChildOfClass("Trail") and p.Character:FindFirstChild("Asas") == nil, "flying on a magic broom (handle, bristles, trail), no wings")
+check(vas and vas.Ponta.Color == (C.atributo(S.d.atributo).cor2 or C.atributo(S.d.atributo).cor), "the broom's glowing tip has the grimoire's colour")
 AVANCAR(0.3)
 clicar(botao(raiz, "Voar"))
-check(not Movimento.voando and not S.voando, "flight off")
+check(not Movimento.voando and not S.voando and p.Character:FindFirstChild("Vassoura") == nil, "flight off: the broom is put away")
 -- double jump and glide
 local hum, hrp = p.Character.Humanoid, p.Character.HumanoidRootPart
 rawget(hum, "_p").Estado = "HumanoidStateType.Freefall"
@@ -282,12 +285,12 @@ hrp.AssemblyLinearVelocity = V(0, -40, 0)
 hum.Jump = true
 FIRE(hum.StateChanged, "HumanoidStateType.Jumping", "HumanoidStateType.Freefall")
 AVANCAR(0.4)
-check(Movimento.planando and hrp.AssemblyLinearVelocity.Y >= -C.MOVIMENTO.planarQueda and p.Character:FindFirstChild("Asas") ~= nil, "glide: slow fall with mana wings")
+check(Movimento.planando and hrp.AssemblyLinearVelocity.Y >= -C.MOVIMENTO.planarQueda and p.Character:FindFirstChild("Vassoura") ~= nil, "glide: slow fall riding the broom")
 hum.Jump = false
 FIRE(hum.StateChanged, "HumanoidStateType.Freefall", "HumanoidStateType.Landed")
 rawget(hum, "_p").Estado = "HumanoidStateType.Running"
 AVANCAR(0.2)
-check(not Movimento.planando and p.Character:FindFirstChild("Asas") == nil, "landing folds the wings")
+check(not Movimento.planando and p.Character:FindFirstChild("Vassoura") == nil, "landing puts the broom away")
 
 -- ---------------------------------------------------------------- every panel and its buttons
 DUMP_HUD = DUMP_GUI and DUMP_GUI(hud)

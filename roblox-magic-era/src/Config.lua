@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.9.1"
+C.VERSAO = "0.9.2"
 C.ATUALIZACOES = {
+	{ "0.9.2", "Agora se voa de vassoura mágica: cabo de madeira, cerdas de palha, ponta brilhante e rastro com a cor do seu grimório (todos veem). A vassoura também carrega quem plana. VIP voa numa vassoura dourada." },
 	{ "0.9.1", "Trilha sonora: música própria para o menu, para Aurélia de dia e de noite, para o Vale do Crânio e para as lutas contra chefes, com troca suave entre elas; a música abaixa quando o narrador fala; opção Música em Configurações." },
 	{ "0.9.0", "Modo História narrado em português: prólogo cinematográfico ao entrar (voo de câmera pelo reino e pelo Vale, legendas e narrador), cartões narrados de cada capítulo e botões para rever. Finalizações: o golpe final às vezes deixa o inimigo atordoado com 1 de vida (\"FINALIZE!\"); toque em FINALIZAR para um golpe final cinematográfico, diferente para cada tipo de inimigo (Uivo da Névoa, Estátua Partida, Grimório Selado, Armadura Vazia, Colapso Ancestral, Eclipse Sombrio, Mordida do Crânio, Pó de Ossos), com +50% de XP e moedas." },
 	{ "0.8.0", "Troca de grimório no Templo (1500 moedas ou Robux). Itens lendários exclusivos na loja de Robux. Zonas dos Javalis, Bandidos e Cavaleiros saíram de dentro das pedras e árvores; a luz guia aponta para o inimigo mais perto e nunca fica dentro de pedra. Botões com efeito de inclinar e crescer, painéis que abrem com salto." },
@@ -438,7 +439,7 @@ C.ROBUX = {
 		vip = { nome = "VIP Cavaleiro", icone = "👑", preco = 199, desc = "+25% de XP e moedas, nome dourado e capa dourada.", xp = 0.25, moedas = 0.25 },
 		moedas2x = { nome = "Moedas em Dobro", icone = "💰", preco = 149, desc = "O dobro de moedas dos inimigos e das missões.", moedas = 1 },
 		mochila = { nome = "Mochila Grande", icone = "🎒", preco = 79, desc = "Inventário de 40 para 80 espaços." },
-		asas = { nome = "Asas Mágicas", icone = "🕊", preco = 99, desc = "Voo mágico desde o nível 1." },
+		asas = { nome = "Vassoura Mágica", icone = "🌠", preco = 99, desc = "Voe de vassoura desde o nível 1." },
 	},
 	produtos = {
 		saco = { nome = "Saco de Moedas", icone = "💰", preco = 25, desc = "500 moedas.", moedas = 500 },

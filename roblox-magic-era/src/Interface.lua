@@ -457,7 +457,7 @@ function M.criarHUD()
 	UI.novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, W.toggles)
 	W.correr = UI.botao(W.toggles, "🏃 Correr", UDim2.new(), UDim2.new(0, 72, 0, 32), Color3.fromRGB(45, 135, 200), function() ctx.correr(not ctx.movimento.correndo) M.atualizarToggles() end)
 	W.correr.LayoutOrder = 1
-	W.voar = UI.botao(W.toggles, "🕊 Voar", UDim2.new(), UDim2.new(0, 66, 0, 32), Color3.fromRGB(90, 160, 235), function() ctx.voar(not ctx.movimento.voando) M.atualizarToggles() end)
+	W.voar = UI.botao(W.toggles, "🌠 Voar", UDim2.new(), UDim2.new(0, 66, 0, 32), Color3.fromRGB(90, 160, 235), function() ctx.voar(not ctx.movimento.voando) M.atualizarToggles() end)
 	W.voar.LayoutOrder = 2
 	W.postura = UI.botao(W.toggles, "⚔ Anti", UDim2.new(), UDim2.new(0, 66, 0, 32), Color3.fromRGB(40, 10, 14), function() ctx.enviar("postura") end)
 	W.postura.LayoutOrder = 3

@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.9.1"
+C.VERSAO = "0.9.2"
 C.ATUALIZACOES = {
+	{ "0.9.2", "Agora se voa de vassoura mágica: cabo de madeira, cerdas de palha, ponta brilhante e rastro com a cor do seu grimório (todos veem). A vassoura também carrega quem plana. VIP voa numa vassoura dourada." },
 	{ "0.9.1", "Trilha sonora: música própria para o menu, para Aurélia de dia e de noite, para o Vale do Crânio e para as lutas contra chefes, com troca suave entre elas; a música abaixa quando o narrador fala; opção Música em Configurações." },
 	{ "0.9.0", "Modo História narrado em português: prólogo cinematográfico ao entrar (voo de câmera pelo reino e pelo Vale, legendas e narrador), cartões narrados de cada capítulo e botões para rever. Finalizações: o golpe final às vezes deixa o inimigo atordoado com 1 de vida (\"FINALIZE!\"); toque em FINALIZAR para um golpe final cinematográfico, diferente para cada tipo de inimigo (Uivo da Névoa, Estátua Partida, Grimório Selado, Armadura Vazia, Colapso Ancestral, Eclipse Sombrio, Mordida do Crânio, Pó de Ossos), com +50% de XP e moedas." },
 	{ "0.8.0", "Troca de grimório no Templo (1500 moedas ou Robux). Itens lendários exclusivos na loja de Robux. Zonas dos Javalis, Bandidos e Cavaleiros saíram de dentro das pedras e árvores; a luz guia aponta para o inimigo mais perto e nunca fica dentro de pedra. Botões com efeito de inclinar e crescer, painéis que abrem com salto." },
@@ -438,7 +439,7 @@ C.ROBUX = {
 		vip = { nome = "VIP Cavaleiro", icone = "👑", preco = 199, desc = "+25% de XP e moedas, nome dourado e capa dourada.", xp = 0.25, moedas = 0.25 },
 		moedas2x = { nome = "Moedas em Dobro", icone = "💰", preco = 149, desc = "O dobro de moedas dos inimigos e das missões.", moedas = 1 },
 		mochila = { nome = "Mochila Grande", icone = "🎒", preco = 79, desc = "Inventário de 40 para 80 espaços." },
-		asas = { nome = "Asas Mágicas", icone = "🕊", preco = 99, desc = "Voo mágico desde o nível 1." },
+		asas = { nome = "Vassoura Mágica", icone = "🌠", preco = 99, desc = "Voe de vassoura desde o nível 1." },
 	},
 	produtos = {
 		saco = { nome = "Saco de Moedas", icone = "💰", preco = 25, desc = "500 moedas.", moedas = 500 },
@@ -8229,7 +8230,7 @@ function M.darXP(S, n)
 		end
 		if d.nivel == C.MOVIMENTO.puloDuploNivel then M.aviso(S.plr, "Salto duplo desbloqueado!", Color3.fromRGB(140, 255, 200)) end
 		if d.nivel == C.MOVIMENTO.planarNivel then M.aviso(S.plr, "Planar desbloqueado: segure o pulo no ar!", Color3.fromRGB(140, 255, 200)) end
-		if d.nivel == M.nivelVoo(S) then M.aviso(S.plr, "Voo mágico desbloqueado!", Color3.fromRGB(140, 255, 200)) end
+		if d.nivel == M.nivelVoo(S) then M.aviso(S.plr, "🌠 Vassoura voadora desbloqueada!", Color3.fromRGB(140, 255, 200)) end
 		M.placa(S)
 	end
 end
@@ -8454,6 +8455,88 @@ function ACOES.bloqueio(S, on) Combate.bloquear(S, on == true) end
 function ACOES.voo(S, on)
 	if on == true and S.d.nivel >= M.nivelVoo(S) and S.mana > 5 then S.voando = true else S.voando = false end
 	S.plr:SetAttribute("Voando", S.voando)
+	M.vassoura(S, S.voando)
+end
+-- the broom also carries a gliding knight (from the gliding level, or the flight level if lower)
+function ACOES.vassoura(S, on)
+	if on == true and S.d.nivel < math.min(C.MOVIMENTO.planarNivel, M.nivelVoo(S)) then return end
+	if on ~= true and S.voando then return end -- (still flying: the broom stays)
+	M.vassoura(S, on == true)
+end
+
+-- ------------------------------------------------------------------ the flying broom (seen by everyone)
+-- a wooden handle between the legs, straw bristles behind, a glowing tip and a trail of the grimoire's colour
+function M.vassoura(S, on)
+	local ch = S.plr.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	local velha = ch:FindFirstChild("Vassoura")
+	if not on then
+		if velha then velha:Destroy() end
+		return
+	end
+	if velha then return end
+	local atr = C.atributo(S.postura == "antimagia" and "antimagia" or (S.d.atributo or "")) or C.ATRIBUTOS[1]
+	local vip = S.passes and S.passes.vip
+	local m = Instance.new("Model")
+	m.Name = "Vassoura"
+	local base = hrp.CFrame * CFrame.new(0, -1.25, -0.4)
+	local function peca(nome, tam, rel, cor, mat, forma)
+		local p = Instance.new("Part")
+		p.Name = nome
+		p.Shape = forma or Enum.PartType.Block
+		p.Size = tam
+		p.Color = cor
+		p.Material = mat
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.CFrame = base * rel
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = hrp
+		w.Part1 = p
+		w.Parent = p
+		p.Parent = m
+		return p
+	end
+	local AO_LONGO = CFrame.Angles(0, math.rad(90), 0) -- cylinders lie along X: turn them along the broom
+	peca("Cabo", V(10, 0.32, 0.32), AO_LONGO, vip and Color3.fromRGB(190, 150, 60) or Color3.fromRGB(110, 72, 40), vip and Enum.Material.Metal or Enum.Material.Wood, Enum.PartType.Cylinder)
+	peca("Amarra", V(0.4, 0.6, 0.6), CFrame.new(0, 0, 3.7) * AO_LONGO, Color3.fromRGB(70, 40, 25), Enum.Material.Fabric, Enum.PartType.Cylinder)
+	local cerdas = peca("Cerdas", V(2.6, 1.3, 1.3), CFrame.new(0, 0, 5.1) * AO_LONGO, vip and Color3.fromRGB(255, 215, 110) or Color3.fromRGB(205, 170, 90), Enum.Material.Fabric, Enum.PartType.Cylinder)
+	peca("Pontas", V(0.9, 1.65, 1.65), CFrame.new(0, 0, 6.6) * AO_LONGO, vip and Color3.fromRGB(255, 225, 140) or Color3.fromRGB(190, 155, 80), Enum.Material.Fabric, Enum.PartType.Cylinder)
+	local ponta = peca("Ponta", V(0.55, 0.55, 0.55), CFrame.new(0, 0, -5.1), atr.cor2 or atr.cor, Enum.Material.Neon, Enum.PartType.Ball)
+	local luz = Instance.new("PointLight")
+	luz.Color = atr.cor2 or atr.cor
+	luz.Range = 8
+	luz.Brightness = 1.5
+	luz.Parent = ponta
+	-- the magic trail and sparkles behind the bristles
+	local a0 = Instance.new("Attachment")
+	a0.Position = V(0.6, 0, 0)
+	a0.Parent = cerdas
+	local a1 = Instance.new("Attachment")
+	a1.Position = V(-0.6, 0, 0)
+	a1.Parent = cerdas
+	local tr = Instance.new("Trail")
+	tr.Attachment0, tr.Attachment1 = a0, a1
+	tr.Color = ColorSequence.new(atr.cor2 or atr.cor, atr.cor)
+	tr.LightEmission = 0.8
+	tr.Lifetime = 0.35
+	tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	tr.Parent = cerdas
+	local pe = Instance.new("ParticleEmitter")
+	pe.Name = "Brilho"
+	pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	pe.Color = ColorSequence.new(atr.cor2 or atr.cor)
+	pe.LightEmission = 1
+	pe.Rate = 14
+	pe.Lifetime = NumberRange.new(0.4, 0.8)
+	pe.Speed = NumberRange.new(1, 3)
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+	pe.Parent = cerdas
+	m.Parent = ch
+	return m
 end
 function ACOES.postura(S)
 	if not S.d.antimagia then return end
@@ -8989,6 +9072,7 @@ function M.iniciar(w)
 					S.mana = 0
 					S.voando = false
 					S.plr:SetAttribute("Voando", false)
+					M.vassoura(S, false)
 				end
 			else
 				S.mana = math.min(S.manaMax, S.mana + S.regen * passo)
@@ -11003,8 +11087,9 @@ end
 
 return M
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Movimento</string><ProtectedString name="Source"><![CDATA[-- Movimento (ModuleScript under the client LocalScript): how the knight moves.
---   sprint (FOV kick), double jump (level 2), gliding with mana wings (hold jump in the air, level 4),
---   magic flight (level 15, Wind level 6; drains mana), the dodge dash and the dashes of spells.
+--   sprint (FOV kick), double jump (level 2), gliding on the broom (hold jump in the air, level 4),
+--   flying on the magic broom (level 15, Wind level 6; drains mana), the dodge dash and the dashes of spells.
+--   The broom itself is built by the server (Jogo.vassoura), so every player sees it.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -11026,7 +11111,7 @@ local puloDuplo = false
 local noArDesde = 0
 local ultimoPulo = 0
 local fovBase = 70
-local asas = nil
+local vassouraPedida = false -- the broom asked of the server (for gliding)
 local voo = nil -- { lv, ao, att }
 local empurrao = nil -- { lv, ate }
 local esquivaPronta = 0
@@ -11091,36 +11176,12 @@ function M.investida(dir, dist)
 	M.empurrar(V(dir.X, 0, dir.Z).Unit, dist / 0.3, 0.3)
 end
 
--- ------------------------------------------------------------------ gliding wings
-local function mostrarAsas(on)
-	local ch, hrp = partes()
-	if on and ch and not asas then
-		local atr = C.atributo(ctx.atributo() or "") or C.ATRIBUTOS[1]
-		asas = Instance.new("Model")
-		asas.Name = "Asas"
-		for _, s in ipairs({ -1, 1 }) do
-			local a = Instance.new("Part")
-			a.Size = V(4.2, 0.15, 1.8)
-			a.Color = atr.cor
-			a.Material = Enum.Material.Neon
-			a.Transparency = 0.35
-			a.CanCollide = false
-			a.CanQuery = false
-			a.CanTouch = false
-			a.Massless = true
-			a.CastShadow = false
-			a.CFrame = hrp.CFrame * CFrame.new(2.4 * s, 0.9, 0.7) * CFrame.Angles(0, 0, 0.25 * s)
-			local w = Instance.new("WeldConstraint")
-			w.Part0 = hrp
-			w.Part1 = a
-			w.Parent = a
-			a.Parent = asas
-		end
-		asas.Parent = ch
-	elseif not on and asas then
-		asas:Destroy()
-		asas = nil
-	end
+-- ------------------------------------------------------------------ the broom when gliding
+-- (flying: the server shows the broom with the flight itself)
+local function mostrarVassoura(on)
+	if on == vassouraPedida then return end
+	vassouraPedida = on
+	if ctx and ctx.enviar then ctx.enviar("vassoura", on) end
 end
 
 -- ------------------------------------------------------------------ flight
@@ -11133,14 +11194,14 @@ local function pararVoo()
 	end
 	local _, _, hum = partes()
 	if hum then hum.PlatformStand = false end
-	mostrarAsas(false)
+	vassouraPedida = false
 end
 
 function M.voar(on)
 	if on then
 		local nv = ctx.nivelVoo and ctx.nivelVoo() or (ctx.atributo() == "vento" and MV.vooNivelVento or MV.vooNivel)
 		if ctx.nivel() < nv then
-			ctx.aviso("O voo mágico desbloqueia no nível " .. nv)
+			ctx.aviso("A vassoura voadora desbloqueia no nível " .. nv)
 			return
 		end
 		if (plr:GetAttribute("Mana") or 0) < 10 then ctx.aviso("Mana insuficiente para voar") return end
@@ -11165,7 +11226,7 @@ function M.voar(on)
 		voo = { lv = lv, ao = ao, att = att }
 		hum.PlatformStand = true
 		M.voando = true
-		mostrarAsas(true)
+		vassouraPedida = true
 		ctx.enviar("voo", true)
 	else
 		M.voando = false
@@ -11206,11 +11267,11 @@ function M.iniciar(c)
 		hum.WalkSpeed = M.velocidade()
 		M.voando = false
 		voo = nil
-		asas = nil
+		vassouraPedida = false
 		hum.StateChanged:Connect(function(_, novo)
 			if novo == Enum.HumanoidStateType.Landed or novo == Enum.HumanoidStateType.Running then
 				puloDuplo = false
-				if M.planando then M.planando = false mostrarAsas(false) end
+				if M.planando then M.planando = false mostrarVassoura(false) end
 			end
 			if novo == Enum.HumanoidStateType.Freefall then noArDesde = relogio() end
 		end)
@@ -11221,7 +11282,7 @@ function M.iniciar(c)
 		if plr:GetAttribute("Voando") == false and M.voando then
 			M.voando = false
 			pararVoo()
-			ctx.aviso("Sua mana acabou: o voo terminou")
+			ctx.aviso("Sua mana acabou: a vassoura pousou")
 		end
 	end)
 	plr:GetAttributeChangedSignal("Vel"):Connect(function()
@@ -11254,13 +11315,13 @@ function M.iniciar(c)
 		local v = hrp.AssemblyLinearVelocity
 		local pode = ctx.nivel() >= MV.planarNivel and estado == Enum.HumanoidStateType.Freefall and v.Y < -2 and agora0 - noArDesde > 0.15
 		if pode and puloSegurado() then
-			if not M.planando then M.planando = true mostrarAsas(true) end
+			if not M.planando then M.planando = true mostrarVassoura(true) end
 			local frente = hum.MoveDirection.Magnitude > 0.1 and hum.MoveDirection or hrp.CFrame.LookVector
 			local h = V(frente.X, 0, frente.Z).Unit * MV.planarVel
 			hrp.AssemblyLinearVelocity = V(h.X, math.max(v.Y, -MV.planarQueda), h.Z)
 		elseif M.planando then
 			M.planando = false
-			mostrarAsas(false)
+			mostrarVassoura(false)
 		end
 	end)
 end
@@ -11725,7 +11786,7 @@ function M.criarHUD()
 	UI.novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, W.toggles)
 	W.correr = UI.botao(W.toggles, "🏃 Correr", UDim2.new(), UDim2.new(0, 72, 0, 32), Color3.fromRGB(45, 135, 200), function() ctx.correr(not ctx.movimento.correndo) M.atualizarToggles() end)
 	W.correr.LayoutOrder = 1
-	W.voar = UI.botao(W.toggles, "🕊 Voar", UDim2.new(), UDim2.new(0, 66, 0, 32), Color3.fromRGB(90, 160, 235), function() ctx.voar(not ctx.movimento.voando) M.atualizarToggles() end)
+	W.voar = UI.botao(W.toggles, "🌠 Voar", UDim2.new(), UDim2.new(0, 66, 0, 32), Color3.fromRGB(90, 160, 235), function() ctx.voar(not ctx.movimento.voando) M.atualizarToggles() end)
 	W.voar.LayoutOrder = 2
 	W.postura = UI.botao(W.toggles, "⚔ Anti", UDim2.new(), UDim2.new(0, 66, 0, 32), Color3.fromRGB(40, 10, 14), function() ctx.enviar("postura") end)
 	W.postura.LayoutOrder = 3

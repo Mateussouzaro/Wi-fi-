@@ -498,9 +498,17 @@ check(not S.voando, "no flight before its level")
 S.d.nivel = C.MOVIMENTO.vooNivel
 S.mana = 20
 Jogo.aoAcao(p, "voo", true)
-check(S.voando, "flight on")
+check(S.voando and p.Character:FindFirstChild("Vassoura") ~= nil, "flight on: the knight rides a broom (everyone sees it)")
+Jogo.aoAcao(p, "vassoura", false)
+check(p.Character:FindFirstChild("Vassoura") ~= nil, "the broom stays while flying")
 AVANCAR(6)
-check(not S.voando and p:GetAttribute("Voando") == false, "flight ends when the mana runs out")
+check(not S.voando and p:GetAttribute("Voando") == false and p.Character:FindFirstChild("Vassoura") == nil, "flight ends when the mana runs out (the broom lands)")
+local nv0 = S.d.nivel
+S.d.nivel = 1
+AVANCAR(0.2)
+Jogo.aoAcao(p, "vassoura", true)
+check(p.Character:FindFirstChild("Vassoura") == nil, "no broom before the gliding level")
+S.d.nivel = nv0
 local n1 = S.d.stats.magias
 S.cds = {}
 for i = 1, 200 do Jogo.aoAcao(p, "magia", 1, hrp.Position + V(0, 0, -20)) end
