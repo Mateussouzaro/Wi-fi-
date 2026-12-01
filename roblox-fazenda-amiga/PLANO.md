@@ -31,3 +31,7 @@
   em vermelho quando estão roubando (vinheta: tela toda vermelha sobre a grama ficava marrom).
   Efeitos curtos rodam pelo laço de quadros (`efeito(dur, passo, fim)`), então somem na hora certa.
   Todos os sons já foram aprovados pela moderação do Roblox.
+- Capa (1 dez 2026): ícone e 2 miniaturas feitos pelo dono no ChatGPT, enviados como Image "Open Use" e ligados ao lugar raiz
+  com `PATCH assets/v1/assets/97293088316275?updateMask=icon,previews` (permissão asset:write, a que a chave já tem).
+  Ícone 87021003908289; miniaturas 102335002969841 (PERFEITO!, logotipos de marca apagados) e 104003509704519 (ROUBE).
+  Antes: ícone 100532522494600 e miniatura 93485987028858 (os da fazenda), para desfazer se precisar.
