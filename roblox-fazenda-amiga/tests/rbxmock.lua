@@ -346,6 +346,7 @@ local function new(class)
 	if not BASEPART[class] then
 		o._p.AbsoluteSize = Vector2.new(600, 400)
 		o._p.Visible = true
+		if isA(o, "GuiObject") then o._p.ZIndex = 1 end -- the engine's default
 	end
 	table.insert(ALL, o)
 	return o

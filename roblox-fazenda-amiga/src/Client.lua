@@ -22,6 +22,7 @@ local IrBase = Remotes:WaitForChild("IrBase")
 local Aviso = Remotes:WaitForChild("Aviso")
 local Melhorar = Remotes:WaitForChild("Melhorar")
 local Chute = Remotes:WaitForChild("Chute")
+local Missao = Remotes:WaitForChild("Missao")
 
 local V = Vector3.new
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
@@ -53,6 +54,7 @@ local SONS = {
 	acerto = { "rbxasset://sounds/swordslash.wav", 1, 0.9 },
 	renascer = { "rbxasset://sounds/electronicpingshort.wav", 0.8, 1 },
 	clique = { "rbxasset://sounds/button.wav", 1, 0.6 },
+	missao = { "rbxasset://sounds/electronicpingshort.wav", 2, 0.7 },
 }
 local sfx = {}
 for k, v in pairs(SONS) do
@@ -265,8 +267,8 @@ local incomeText = label(moneyPanel, "+$0/s", UDim2.new(1, -16, 0, 22), UDim2.ne
 incomeText.TextXAlignment = Enum.TextXAlignment.Left
 
 -- ---------------------------------------------------------------- side buttons (left, under the money)
--- a 2 x 2 grid: it fits on short phones and keeps the bottom left free for the thumbstick
-local side = frame(gui, UDim2.new(0, 134, 0, 130), UDim2.new(0, 10, 0, 84), rgb(0, 0, 0), 1)
+-- a 3 x 2 grid: it fits on short phones and keeps the bottom left free for the thumbstick
+local side = frame(gui, UDim2.new(0, 204, 0, 130), UDim2.new(0, 10, 0, 84), rgb(0, 0, 0), 1)
 local layout = Instance.new("UIGridLayout")
 layout.CellSize = UDim2.new(0, 64, 0, 62)
 layout.CellPadding = UDim2.new(0, 6, 0, 6)
@@ -283,6 +285,8 @@ local bookBtn = sideButton("📖", "Álbum", rgb(150, 60, 220))
 local rebirthBtn = sideButton("🔁", "Renascer", rgb(230, 70, 150))
 local speedBtn = sideButton("⚡", "Melhorias", rgb(240, 160, 30))
 local homeBtn = sideButton("🏠", "Base", rgb(40, 150, 220))
+local missoesBtn = sideButton("📋", "Missões", rgb(30, 170, 160))
+missoesBtn.Name = "BotaoMissoes"
 
 -- ---------------------------------------------------------------- toasts (top centre)
 local toastBox = frame(gui, UDim2.new(0, 440, 0, 130), UDim2.new(0.5, -220, 0, 48), rgb(0, 0, 0), 1)
@@ -492,9 +496,122 @@ function refreshShop()
 	end
 end
 function refreshShopLater() if shop.Visible then refreshShop() end end
+-- ---------------------------------------------------------------- daily missions
+-- a red "!" on the button when a prize is waiting
+local selo = frame(missoesBtn, UDim2.new(0, 22, 0, 22), UDim2.new(1, -14, 0, -8), rgb(235, 40, 50), 0)
+selo.Name = "SeloMissoes"
+selo.ZIndex = missoesBtn.ZIndex + 3
+corner(selo, 11)
+stroke(selo, PRETO, 2)
+local seloT = label(selo, "!", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255), Enum.Font.FredokaOne)
+seloT.ZIndex = selo.ZIndex
+selo.Visible = false
+local mWin = modal("📋 Missões do Dia", 470, 300)
+mWin.Name = "JanelaMissoes"
+local mLinhas = {}
+local CINZA = rgb(90, 90, 100)
+for i = 1, Craques.MISSOES_POR_DIA do
+	local y = 56 + (i - 1) * 70
+	local info = label(mWin, "", UDim2.new(0, 286, 0, 28), UDim2.new(0, 16, 0, y), rgb(255, 255, 255), Enum.Font.FredokaOne)
+	info.Name = "TextoMissao_" .. i
+	info.TextXAlignment = Enum.TextXAlignment.Left
+	local st = Instance.new("UIStroke")
+	st.Color = PRETO
+	st.Thickness = 1.5
+	st.Parent = info
+	local barra = frame(mWin, UDim2.new(0, 286, 0, 20), UDim2.new(0, 16, 0, y + 32), rgb(16, 40, 24), 0)
+	corner(barra, 10)
+	stroke(barra, PRETO, 2)
+	local cheio = frame(barra, UDim2.new(0, 0, 1, 0), UDim2.new(), rgb(255, 205, 50), 0)
+	cheio.Name = "Cheio"
+	corner(cheio, 10)
+	gradient(cheio, rgb(255, 230, 110), rgb(250, 160, 30), 90)
+	local prog = label(barra, "", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255), Enum.Font.FredokaOne)
+	prog.Name = "Progresso"
+	prog.ZIndex = barra.ZIndex + 2
+	local go = button(mWin, "", UDim2.new(0, 140, 0, 52), UDim2.new(1, -156, 0, y + 2), rgb(40, 190, 80))
+	go.Name = "PegarMissao_" .. i
+	mLinhas[i] = { info = info, cheio = cheio, prog = prog, go = go }
+end
+local rodape = label(mWin, "", UDim2.new(1, -32, 0, 26), UDim2.new(0, 16, 1, -34), rgb(255, 230, 120), Enum.Font.FredokaOne)
+rodape.Name = "RodapeMissoes"
+local function tempo(seg)
+	seg = math.max(0, math.floor(seg))
+	if seg >= 3600 then return math.floor(seg / 3600) .. "h " .. math.floor(seg % 3600 / 60) .. "m" end
+	return math.floor(seg / 60) .. ":" .. string.format("%02d", seg % 60)
+end
+local function estadoMissoes()
+	local m = Craques.decodificarMissoes(plr:GetAttribute("Missoes"))
+	if not m then return nil end
+	return m, Craques.missoesDoDia(m.dia)
+end
+local function textoRodape()
+	local m = estadoMissoes()
+	if not m then return "" end
+	local boost = (plr:GetAttribute("SorteBoost") or 0) - now()
+	local novas = "novas em " .. tempo(Craques.fimDoDia(m.dia) - now())
+	if boost > 0 then return "🍀 Sorte " .. Craques.BONUS_SORTE .. "x ativa: " .. tempo(boost) .. "  •  " .. novas end
+	local todas = true
+	for i = 1, Craques.MISSOES_POR_DIA do if not m.pego[i] then todas = false end end
+	if todas then return "✅ Tudo feito hoje!  •  " .. novas end
+	return "Faça as 3 → 🍀 Sorte " .. Craques.BONUS_SORTE .. "x por " .. math.floor(Craques.BONUS_DURACAO / 60) .. " min  •  " .. novas
+end
+local function refreshMissoes()
+	local m, lista = estadoMissoes()
+	local prontas = 0
+	if m then
+		for i, ln in ipairs(mLinhas) do
+			local ms = lista[i]
+			local txt, p = Craques.textoMissao(ms.id, ms.meta, m.prog[i])
+			local f = Craques.fracaoMissao(ms.id, ms.meta, m.prog[i])
+			local premio = Craques.premioMissao(ms.id, plr:GetAttribute("Renda") or 0)
+			ln.info.Text = txt
+			ln.cheio.Size = UDim2.new(f, 0, 1, 0)
+			ln.prog.Text = p
+			if m.pego[i] then
+				ln.go.Text = "✅ PEGO"
+				ln.go.BackgroundColor3 = CINZA
+			elseif f >= 1 then
+				ln.go.Text = "🎁 " .. Craques.formatar(premio)
+				ln.go.BackgroundColor3 = rgb(40, 190, 80)
+				prontas = prontas + 1
+			else
+				ln.go.Text = Craques.formatar(premio)
+				ln.go.BackgroundColor3 = CINZA
+			end
+		end
+	end
+	selo.Visible = prontas > 0
+	rodape.Text = textoRodape()
+end
+for i, ln in ipairs(mLinhas) do
+	ln.go.MouseButton1Click:Connect(function()
+		local ok, premio, todas = Missao:InvokeServer("pegar", i)
+		if ok then
+			toast("🎁 Prêmio da missão: +" .. Craques.formatar(premio), rgb(120, 255, 160))
+			tocar(todas and "renascer" or "moedas")
+			brilhar(ln.go)
+		elseif premio == "falta" then
+			toast("📋 Termine a missão primeiro!", rgb(255, 220, 120))
+		end
+		refreshMissoes()
+	end)
+end
+plr:GetAttributeChangedSignal("Missoes"):Connect(refreshMissoes)
+plr:GetAttributeChangedSignal("SorteBoost"):Connect(refreshMissoes)
+missoesBtn.MouseButton1Click:Connect(function()
+	book.Visible = false
+	reb.Visible = false
+	shop.Visible = false
+	mWin.Visible = not mWin.Visible
+	if mWin.Visible then refreshMissoes() end
+end)
+refreshMissoes()
+
 speedBtn.MouseButton1Click:Connect(function()
 	book.Visible = false
 	reb.Visible = false
+	mWin.Visible = false
 	shop.Visible = not shop.Visible
 	if shop.Visible then refreshShop() end
 end)
@@ -504,12 +621,14 @@ plr:GetAttributeChangedSignal("Velocidade"):Connect(function() if shop.Visible t
 bookBtn.MouseButton1Click:Connect(function()
 	shop.Visible = false
 	reb.Visible = false
+	mWin.Visible = false
 	book.Visible = not book.Visible
 	if book.Visible then refreshBook() end
 end)
 rebirthBtn.MouseButton1Click:Connect(function()
 	book.Visible = false
 	shop.Visible = false
+	mWin.Visible = false
 	reb.Visible = not reb.Visible
 	if reb.Visible then refreshRebirth() end
 end)
@@ -520,8 +639,15 @@ end)
 
 -- money / income text
 local shownMoney = 0
+local function textoRenda()
+	local txt = "+" .. Craques.formatar(plr:GetAttribute("Renda") or 0) .. "/s   🔁 " .. string.format("%.1f", 1 + 0.5 * (plr:GetAttribute("Renascer") or 0)) .. "x"
+	local boost = (plr:GetAttribute("SorteBoost") or 0) - now()
+	if boost > 0 then txt = txt .. "   🍀" .. Craques.BONUS_SORTE .. "x " .. tempo(boost) end
+	return txt
+end
 local function refreshMoney()
-	incomeText.Text = "+" .. Craques.formatar(plr:GetAttribute("Renda") or 0) .. "/s   🔁 " .. string.format("%.1f", 1 + 0.5 * (plr:GetAttribute("Renascer") or 0)) .. "x"
+	incomeText.Text = textoRenda()
+	if mWin.Visible then refreshMissoes() end
 	if reb.Visible then refreshRebirth() end
 	if book.Visible then refreshBook() end
 end
@@ -956,6 +1082,7 @@ kickBtn.MouseButton1Click:Connect(function()
 	book.Visible = false
 	reb.Visible = false
 	shop.Visible = false
+	mWin.Visible = false
 	barraF.Visible = true
 	kickBtn.Text = "🛑 PARAR!"
 end)
@@ -969,6 +1096,7 @@ end
 -- ---------------------------------------------------------------- the frame loop
 local PI = math.pi
 local lastSlow = 0
+local ultimoSegundo = 0
 RunService.RenderStepped:Connect(function(dt)
 	local t = now()
 	local cam = workspace.CurrentCamera
@@ -1034,6 +1162,12 @@ RunService.RenderStepped:Connect(function(dt)
 	-- show / arches / rainbow, a few times per second is enough for colours
 	if t - lastSlow > 0.05 then
 		lastSlow = t
+		if math.floor(t) ~= ultimoSegundo then
+			-- once a second: the luck bonus and the missions countdown
+			ultimoSegundo = math.floor(t)
+			incomeText.Text = textoRenda()
+			if mWin.Visible then rodape.Text = textoRodape() end
+		end
 		local showAte = workspace:GetAttribute("ShowAte") or 0
 		local show = t < showAte
 		showBanner.Visible = show

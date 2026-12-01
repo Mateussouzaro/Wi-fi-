@@ -224,6 +224,84 @@ function M.sortearChute(rng, sorte)
 	return d.id, mut
 end
 
+-- ---------------------------------------------------------------- daily missions
+-- Everyone gets the same 3 missions on the same day (day = Brazil date, the reset is at midnight UTC-3).
+-- "conta" missions count events; "max" missions keep the best value of the day (zone reached, rarity found).
+M.MISSOES = {
+	{ id = "chutar", tipo = "conta", metas = { 5, 8, 12 }, mult = 1, emoji = "⚽", texto = "Chute a bola %d vezes" },
+	{ id = "perfeito", tipo = "conta", metas = { 2, 3, 5 }, mult = 1.5, emoji = "🎯", texto = "Faça %d chutes PERFEITO!" },
+	{ id = "zona", tipo = "max", metas = { 2, 3, 4 }, mult = 1.5, emoji = "🗺️", texto = "Chute até a zona %s" },
+	{ id = "comprar", tipo = "conta", metas = { 3, 5, 8 }, mult = 1, emoji = "🛒", texto = "Compre %d craques na passarela" },
+	{ id = "roubar", tipo = "conta", metas = { 1, 2, 3 }, mult = 2, emoji = "😎", texto = "Roube %d craques de outras bases" },
+	{ id = "coletar", tipo = "conta", metas = { 3, 5, 8 }, mult = 1, emoji = "💵", texto = "Colete o dinheiro da base %d vezes" },
+	{ id = "raridade", tipo = "max", metas = { 3, 3, 4 }, mult = 2, emoji = "💎", texto = "Ache um craque %s ou melhor chutando" },
+}
+M.MISSAO = {}
+for _, m in ipairs(M.MISSOES) do M.MISSAO[m.id] = m end
+M.MISSOES_POR_DIA = 3
+M.FUSO_MISSOES = -3 * 3600 -- Brasília
+M.BONUS_SORTE = 2 -- luck x2 ...
+M.BONUS_DURACAO = 600 -- ... for 10 minutes when the 3 missions of the day are claimed
+function M.diaDe(t) return math.floor((t + M.FUSO_MISSOES) / 86400) end
+function M.fimDoDia(dia) return (dia + 1) * 86400 - M.FUSO_MISSOES end
+-- the missions of a day: { { id =, meta = }, ... }, 3 different kinds, the same for every server
+function M.missoesDoDia(dia)
+	local ordem = {}
+	for i = 1, #M.MISSOES do ordem[i] = i end
+	-- a small generator whose numbers stay exact in doubles (Luau) and in 64-bit integers alike
+	local x = (dia * 7919 + 13) % 65537
+	for i = #ordem, 2, -1 do
+		x = (x * 75 + 74) % 65537
+		local j = (x % i) + 1
+		ordem[i], ordem[j] = ordem[j], ordem[i]
+	end
+	local lista = {}
+	for k = 1, M.MISSOES_POR_DIA do
+		local m = M.MISSOES[ordem[k]]
+		table.insert(lista, { id = m.id, meta = m.metas[((dia + k) % #m.metas) + 1] })
+	end
+	return lista
+end
+-- what the player reads: the task and the progress ("3/5", "Praia", ...)
+function M.textoMissao(id, meta, prog)
+	local m = M.MISSAO[id]
+	prog = prog or 0
+	if id == "zona" then
+		local alvo = M.ZONAS[meta] and M.ZONAS[meta].nome or "?"
+		local agora = prog > 0 and M.ZONAS[prog] and M.ZONAS[prog].nome or "nenhuma"
+		return m.emoji .. " " .. string.format(m.texto, alvo), "melhor: " .. agora
+	elseif id == "raridade" then
+		local alvo = M.RARIDADES[meta] and M.RARIDADES[meta].id or "?"
+		return m.emoji .. " " .. string.format(m.texto, alvo), (prog >= meta and "1/1" or "0/1")
+	end
+	return m.emoji .. " " .. string.format(m.texto, meta), math.min(prog, meta) .. "/" .. meta
+end
+function M.fracaoMissao(id, meta, prog)
+	prog = prog or 0
+	if id == "zona" then return math.clamp((prog - 1) / math.max(1, meta - 1), 0, 1) end
+	if id == "raridade" then return prog >= meta and 1 or 0 end
+	return math.clamp(prog / meta, 0, 1)
+end
+-- the prize grows with the base's income, so it is worth it at any stage of the game
+function M.premioMissao(id, renda)
+	return math.floor((250 + (renda or 0) * 120) * M.MISSAO[id].mult)
+end
+-- the "Missoes" attribute: "dia|p1,p2,p3|pego1pego2pego3|bonusUntil"
+function M.codificarMissoes(m)
+	local pg = ""
+	for i = 1, M.MISSOES_POR_DIA do pg = pg .. (m.pego[i] and "1" or "0") end
+	return m.dia .. "|" .. table.concat(m.prog, ",") .. "|" .. pg
+end
+function M.decodificarMissoes(s)
+	if type(s) ~= "string" then return nil end
+	local dia, progs, pg = s:match("^(%-?%d+)|([%d,]*)|([01]*)$")
+	if not dia then return nil end
+	local m = { dia = tonumber(dia), prog = {}, pego = {} }
+	for n in progs:gmatch("%d+") do table.insert(m.prog, tonumber(n)) end
+	for i = 1, M.MISSOES_POR_DIA do m.prog[i] = m.prog[i] or 0 m.pego[i] = pg:sub(i, i) == "1" end
+	return m
+end
+
 -- ---------------------------------------------------------------- 3D model
 -- A cartoon craque about 7 studs tall, built of parts around an anchored, invisible root ("Raiz", the
 -- model's PrimaryPart, its bottom on the ground): legs with socks and cleats, the body of its kind

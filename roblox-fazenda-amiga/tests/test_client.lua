@@ -192,6 +192,47 @@ do
 	check(kb.Visible, "the kick button comes back after the kick")
 	check(cam.CameraType == "CameraType.Custom", "camera back to the player")
 end
+-- ---------------------------------------------------------------- daily missions window
+do
+	local Cq = require(game:GetService("ReplicatedStorage").Craques)
+	local MiR = game:GetService("ReplicatedStorage").Remotes.Missao
+	MiR.InvokeServer = function(_, ...) return MiR.OnServerInvoke(p, ...) end
+	local function atualizar()
+		FIRE(p:GetAttributeChangedSignal("Missoes"))
+		FIRE(p:GetAttributeChangedSignal("SorteBoost"))
+	end
+	atualizar()
+	local botao = porNome("BotaoMissoes")
+	check(botao and botao.Texto.Text:find("Missões", 1, true), "a Missões button among the side buttons")
+	FIRE(botao.MouseButton1Click)
+	local win = porNome("JanelaMissoes")
+	check(win.Visible and porNome("TextoMissao_1").Text ~= "" and porNome("TextoMissao_3").Text ~= "", "the window lists today's 3 missions")
+	check(porNome("RodapeMissoes").Text:find("novas em", 1, true), "it says when new missions come (" .. porNome("RodapeMissoes").Text .. ")")
+	-- finish the first one on the server: the button turns into the prize and the "!" shows
+	local lista = Cq.missoesDoDia(Cq.diaDe(MOCK_TIME))
+	local ms = lista[1]
+	T.avancarMissao(p, ms.id, Cq.MISSAO[ms.id].tipo == "max" and ms.meta or ms.meta)
+	p:SetAttribute("Missoes", Cq.codificarMissoes(T.data[p].missoes))
+	atualizar()
+	check(porNome("PegarMissao_1").Texto.Text:find("🎁", 1, true) and porNome("SeloMissoes").Visible, "a finished mission shows its prize and a red ! on the button")
+	DUMP_MISSOES = DUMP_GUI and DUMP_GUI(gui)
+	local antes = T.data[p].money
+	FIRE(porNome("PegarMissao_1").MouseButton1Click)
+	atualizar()
+	check(T.data[p].money > antes and porNome("PegarMissao_1").Texto.Text:find("PEGO", 1, true) and not porNome("SeloMissoes").Visible, "tapping it pays the prize")
+	-- the other windows and the kick close it
+	FIRE(find("Melhorias").MouseButton1Click)
+	check(not win.Visible, "opening another window closes the missions")
+	FIRE(find("Melhorias").MouseButton1Click)
+	-- the luck bonus shows on the money panel
+	p:SetAttribute("SorteBoost", MOCK_TIME + 300)
+	FIRE(RS.RenderStepped, 1)
+	MOCK_TIME = MOCK_TIME + 1
+	FIRE(RS.RenderStepped, 1)
+	local renda
+	for _, d in ipairs(gui:GetDescendants()) do if d.ClassName == "TextLabel" and tostring(d.Text):find("/s   🔁", 1, true) then renda = d.Text end end
+	check(renda and renda:find("🍀", 1, true), "the luck bonus and its time show under the money (" .. tostring(renda) .. ")")
+end
 p:SetAttribute("Colecao", "banana,saci")
 FIRE(p:GetAttributeChangedSignal("Colecao"))
 check(#WARNINGS == 0, "no warnings")

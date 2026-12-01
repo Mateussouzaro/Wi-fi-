@@ -207,6 +207,98 @@ do
 	check(r4 and r4.destino == "vendido" and d.money > m0, "a full base: the craque found is sold")
 	d.money = 0
 end
+-- ---------------------------------------------------------------- daily missions
+do
+	local Cq = require(game:GetService("ReplicatedStorage").Craques)
+	local d = T.data[a]
+	-- the same 3 different missions for everyone on a day, other ones on other days
+	local um, dois = Cq.missoesDoDia(20400), Cq.missoesDoDia(20400)
+	local iguais, distintas = true, (um[1].id ~= um[2].id and um[2].id ~= um[3].id and um[1].id ~= um[3].id)
+	for i = 1, 3 do if um[i].id ~= dois[i].id or um[i].meta ~= dois[i].meta then iguais = false end end
+	local conjuntos = {}
+	for dia = 20400, 20429 do
+		local l = Cq.missoesDoDia(dia)
+		local nomes = {}
+		for _, m in ipairs(l) do table.insert(nomes, m.id) end
+		conjuntos[table.concat(nomes, ",")] = true
+		if l[1].id == l[2].id or l[2].id == l[3].id or l[1].id == l[3].id then distintas = false end
+	end
+	local n = 0
+	for _ in pairs(conjuntos) do n = n + 1 end
+	check(iguais and distintas and n >= 8, "3 different missions a day, the same for everyone, varying by day (" .. n .. " sets in 30 days)")
+	-- the attribute round trip
+	local e = Cq.decodificarMissoes(Cq.codificarMissoes({ dia = 20400, prog = { 3, 0, 12 }, pego = { true, false, true } }))
+	check(e and e.dia == 20400 and e.prog[3] == 12 and e.pego[1] and not e.pego[2] and e.pego[3], "missions attribute encodes and decodes")
+	check(select(2, Cq.textoMissao("zona", 3, 2)) == "melhor: Praia" and Cq.fracaoMissao("zona", 3, 3) == 1 and Cq.fracaoMissao("raridade", 4, 3) == 0, "zone and rarity missions read their best value")
+	-- a day whose missions include kicking
+	local dia
+	for x = 20400, 20500 do for _, m in ipairs(Cq.missoesDoDia(x)) do if m.id == "chutar" and not dia then dia = x end end end
+	MOCK_TIME = Cq.fimDoDia(dia - 1) + 3600
+	local avisos = {}
+	local Av = game:GetService("ReplicatedStorage").Remotes.Aviso
+	local fireAntes = Av.FireClient
+	Av.FireClient = function(_, plr, msg) if plr == a then table.insert(avisos, msg) end end
+	local lista = Cq.missoesDoDia(dia)
+	local ic
+	for i, m in ipairs(lista) do if m.id == "chutar" then ic = i end end
+	local Mi = T.Missao
+	local ok, why = Mi.OnServerInvoke(a, "pegar", ic)
+	check(ok == false and why == "falta", "a mission not done yet cannot be claimed")
+	-- a real kick counts, then the rest of the kicks
+	for k = 1, 12 do if T.bases[1].idols[k] then T.bases[1].idols[k].model:Destroy() T.bases[1].idols[k] = nil end end
+	T.ultimoChute[a] = nil
+	local t0 = T.Chute.OnServerInvoke(a, "iniciar")
+	T.Chute.OnServerInvoke(a, "soltar", t0)
+	local m = Cq.decodificarMissoes(a:GetAttribute("Missoes"))
+	check(m and m.dia == dia and m.prog[ic] == 1, "a kick advances today's kick mission (" .. tostring(m and m.prog[ic]) .. ")")
+	for _ = 2, lista[ic].meta do T.avancarMissao(a, "chutar") end
+	local completou = false
+	for _, msg in ipairs(avisos) do if tostring(msg):find("Missão completa", 1, true) then completou = true end end
+	check(completou, "the player is told when a mission is complete")
+	d.money = 0
+	local renda = a:GetAttribute("Renda") or 0
+	local ok2, premio = Mi.OnServerInvoke(a, "pegar", ic)
+	check(ok2 == true and premio == Cq.premioMissao("chutar", renda) and d.money == premio, "claiming pays the prize ($" .. tostring(premio) .. ")")
+	local ok3, why3 = Mi.OnServerInvoke(a, "pegar", ic)
+	check(ok3 == false and why3 == "pego", "a prize is paid only once")
+	check(Mi.OnServerInvoke(a, "pegar", 9) == false and Mi.OnServerInvoke(a, "roubar", 1) == false, "bad requests are refused")
+	-- "max" missions keep the best value of the day
+	for i, ms in ipairs(lista) do
+		if Cq.MISSAO[ms.id].tipo == "max" then
+			T.avancarMissao(a, ms.id, 1)
+			local antes = T.data[a].missoes.prog[i]
+			T.avancarMissao(a, ms.id, 0)
+			check(T.data[a].missoes.prog[i] == antes, "a " .. ms.id .. " mission does not go back")
+		end
+	end
+	-- the other two: the third claim gives luck x2 for 10 minutes
+	local todas
+	for i, ms in ipairs(lista) do
+		if i ~= ic then
+			T.avancarMissao(a, ms.id, ms.meta)
+			local okx, _, t = Mi.OnServerInvoke(a, "pegar", i)
+			check(okx == true, "mission " .. ms.id .. " claimed")
+			todas = t
+		end
+	end
+	check(todas == true and math.abs((d.boostAte or 0) - (MOCK_TIME + Cq.BONUS_DURACAO)) < 1 and a:GetAttribute("SorteBoost") == d.boostAte, "all three: luck x" .. Cq.BONUS_SORTE .. " for " .. Cq.BONUS_DURACAO .. " s")
+	MOCK_TIME = MOCK_TIME + Cq.CHUTE_CD + 1
+	local t1 = T.Chute.OnServerInvoke(a, "iniciar")
+	local r = T.Chute.OnServerInvoke(a, "soltar", t1)
+	check(r and math.abs(r.sorte - Cq.ZONAS[1].sorte * Cq.sorteJogador(d.sorte) * Cq.BONUS_SORTE) < 1e-9, "the bonus doubles the luck of the kick")
+	MOCK_TIME = MOCK_TIME + Cq.BONUS_DURACAO + 1 + Cq.CHUTE_CD
+	local t2 = T.Chute.OnServerInvoke(a, "iniciar")
+	local r2 = T.Chute.OnServerInvoke(a, "soltar", t2)
+	check(r2 and math.abs(r2.sorte - Cq.ZONAS[1].sorte * Cq.sorteJogador(d.sorte)) < 1e-9, "the bonus ends after 10 minutes")
+	-- a new day while playing: new missions, progress back to zero
+	MOCK_TIME = Cq.fimDoDia(dia) + 5
+	CLOCK = CLOCK + 2
+	FIRE(game:GetService("RunService").Heartbeat)
+	local m2 = Cq.decodificarMissoes(a:GetAttribute("Missoes"))
+	check(m2 and m2.dia == dia + 1 and m2.prog[1] == 0 and not m2.pego[1], "at midnight (Brasília) the missions renew")
+	Av.FireClient = fireAntes
+	d.money = 0
+end
 -- all craques build
 local Craques = require(game:GetService("ReplicatedStorage").Craques)
 for _, d in ipairs(Craques.LISTA) do for _, mu in ipairs(Craques.MUTACOES) do assert(Craques.construir(d.id, mu.id), d.id) end end

@@ -38,6 +38,7 @@ local IrBase = remote("RemoteEvent", "IrBase")
 local Aviso = remote("RemoteEvent", "Aviso")
 local Melhorar = remote("RemoteFunction", "Melhorar") -- (kind: "vel" | "forca" | "sorte")
 local Chute = remote("RemoteFunction", "Chute") -- ("iniciar") -> start time; ("soltar", press time) -> result
+local Missao = remote("RemoteFunction", "Missao") -- ("pegar", 1..3) -> ok, prize, all three done
 
 -- ---------------------------------------------------------------- lighting: a sunny afternoon
 Lighting.ClockTime = 14.5
@@ -457,6 +458,22 @@ local function leaderstats(plr)
 	reb.Parent = ls
 	return money, steals, reb
 end
+-- the daily missions of a player, reset when the day changes
+local function missoesDe(d)
+	local dia = Craques.diaDe(workspace:GetServerTimeNow())
+	if not d.missoes or d.missoes.dia ~= dia then
+		d.missoes = { dia = dia, prog = {}, pego = {} }
+		for i = 1, Craques.MISSOES_POR_DIA do d.missoes.prog[i] = 0 d.missoes.pego[i] = false end
+	end
+	return d.missoes, Craques.missoesDoDia(dia)
+end
+local function rendaDe(plr)
+	local d = data[plr]
+	local b = baseOfPlayer(plr)
+	local inc = 0
+	if d and b then for _, it in pairs(b.idols) do inc = inc + Craques.renda(it.id, it.mut, d.reb) end end
+	return inc
+end
 local function publish(plr)
 	local d = data[plr]
 	if not d then return end
@@ -473,12 +490,26 @@ local function publish(plr)
 	plr:SetAttribute("Forca", d.forca or 0)
 	plr:SetAttribute("Sorte", d.sorte or 0)
 	plr:SetAttribute("Chutes", d.chutes or 0)
-	local b = baseOfPlayer(plr)
-	local inc = 0
-	if b then for _, it in pairs(b.idols) do inc = inc + Craques.renda(it.id, it.mut, d.reb) end end
-	plr:SetAttribute("Renda", inc)
+	plr:SetAttribute("Renda", rendaDe(plr))
+	plr:SetAttribute("Missoes", Craques.codificarMissoes((missoesDe(d))))
+	plr:SetAttribute("SorteBoost", d.boostAte or 0)
 end
 local function aviso(plr, msg, col, som) if plr and plr.Parent then Aviso:FireClient(plr, msg, col, som) end end
+-- a step in today's missions: "conta" missions add (valor or 1), "max" missions keep the best valor
+local function avancarMissao(plr, id, valor)
+	local d = data[plr]
+	if not d then return end
+	local m, lista = missoesDe(d)
+	for i, ms in ipairs(lista) do
+		if ms.id == id and not m.pego[i] then
+			local antes = m.prog[i]
+			if Craques.MISSAO[id].tipo == "max" then m.prog[i] = math.max(antes, valor or 0) else m.prog[i] = antes + (valor or 1) end
+			if Craques.fracaoMissao(id, ms.meta, antes) < 1 and Craques.fracaoMissao(id, ms.meta, m.prog[i]) >= 1 then
+				aviso(plr, "📋 Missão completa! Abra 📋 Missões e pegue o prêmio.", rgb(120, 255, 160), "missao")
+			end
+		end
+	end
+end
 local function speedOf(plr) local d = data[plr] return Craques.velocidade(d and d.vel or 0) end
 local function carrySpeedOf(plr) local d = data[plr] return Craques.velocidadeCarregando(d and d.vel or 0) end
 
@@ -665,6 +696,7 @@ local function deliver(plr)
 	placeInSlot(mine, k, c.id, c.mut, c.model)
 	d.steals = d.steals + 1
 	d.colecao[c.id] = true
+	avancarMissao(plr, "roubar")
 	aviso(plr, "😎 Roubou " .. Craques.POR_ID[c.id].nome .. "!", rgb(255, 220, 80), "compra")
 	if c.from.owner then aviso(c.from.owner, "💔 " .. plr.DisplayName .. " roubou " .. Craques.POR_ID[c.id].nome .. "!", rgb(255, 90, 90)) publish(c.from.owner) end
 	publish(plr)
@@ -688,6 +720,15 @@ local function load(plr)
 		d.chutes = math.max(0, math.floor(tonumber(saved.chutes) or 0))
 		if type(saved.colecao) == "table" then for _, id in ipairs(saved.colecao) do if Craques.POR_ID[id] then d.colecao[id] = true end end end
 		if type(saved.lista) == "table" then d.lista = saved.lista end
+		local m = saved.missoes
+		if type(m) == "table" and tonumber(m.dia) and type(m.prog) == "table" and type(m.pego) == "table" then
+			d.missoes = { dia = tonumber(m.dia), prog = {}, pego = {} }
+			for i = 1, Craques.MISSOES_POR_DIA do
+				d.missoes.prog[i] = math.max(0, math.floor(tonumber(m.prog[i]) or 0))
+				d.missoes.pego[i] = m.pego[i] == true
+			end
+		end
+		d.boostAte = tonumber(saved.boostAte)
 	end
 	return d
 end
@@ -707,7 +748,8 @@ local function save(plr)
 	local col = {}
 	for id in pairs(d.colecao) do table.insert(col, id) end
 	pcall(function()
-		store:SetAsync("p" .. plr.UserId, { money = math.floor(d.money), reb = d.reb, vel = d.vel, forca = d.forca, sorte = d.sorte, chutes = d.chutes, steals = d.steals, colecao = col, lista = lista })
+		store:SetAsync("p" .. plr.UserId, { money = math.floor(d.money), reb = d.reb, vel = d.vel, forca = d.forca, sorte = d.sorte, chutes = d.chutes, steals = d.steals, colecao = col, lista = lista,
+			missoes = d.missoes, boostAte = d.boostAte })
 	end)
 end
 local function spawnAtBase(plr)
@@ -966,6 +1008,7 @@ Comprar.OnServerEvent:Connect(function(plr, key)
 	d.colecao[w.id] = true
 	for _, a in ipairs({ "T0", "Vel", "Z0", "Z1", "Preco" }) do w.model:SetAttribute(a, nil) end
 	walkHome(plr, b, k, w.id, w.mut, w.model, pos)
+	avancarMissao(plr, "comprar")
 	aviso(plr, "⭐ " .. Craques.POR_ID[w.id].nome .. " é seu! Ele está indo para a sua base.", rgb(255, 220, 80), "compra")
 	publish(plr)
 end)
@@ -980,6 +1023,7 @@ for _, b in ipairs(bases) do
 		if not d then return end
 		d.money = d.money + b.cash
 		aviso(plr, "💵 +" .. Craques.formatar(b.cash), rgb(120, 255, 160), "moedas")
+		avancarMissao(plr, "coletar")
 		b.cash = 0
 		b.collectText.Text = "💵 $0"
 		publish(plr)
@@ -1070,6 +1114,7 @@ Chute.OnServerInvoke = function(plr, acao, t)
 		local dist = Craques.distancia(d.forca, d.reb, v)
 		local zona = Craques.zonaEm(dist)
 		local sorte = zona.sorte * Craques.sorteJogador(d.sorte)
+		if d.boostAte and agora < d.boostAte then sorte = sorte * Craques.BONUS_SORTE end
 		local id, mut = Craques.sortearChute(rand, sorte)
 		d.chutes = (d.chutes or 0) + 1
 		d.colecao[id] = true
@@ -1083,6 +1128,10 @@ Chute.OnServerInvoke = function(plr, acao, t)
 			d.money = d.money + Craques.precoVenda(id, mut)
 		end
 		local def = Craques.POR_ID[id]
+		avancarMissao(plr, "chutar")
+		if nota == "PERFEITO!" then avancarMissao(plr, "perfeito") end
+		for iz, z in ipairs(Craques.ZONAS) do if z == zona then avancarMissao(plr, "zona", iz) end end
+		avancarMissao(plr, "raridade", Craques.RARIDADE[def.rar].ordem)
 		if Craques.RARIDADE[def.rar].ordem >= 5 then
 			for _, p in ipairs(Players:GetPlayers()) do
 				aviso(p, "⚽ " .. plr.DisplayName .. " chutou " .. math.floor(dist) .. " m e achou um " .. def.rar .. ": " .. def.nome .. "!", Craques.RARIDADE[def.rar].texto)
@@ -1092,6 +1141,28 @@ Chute.OnServerInvoke = function(plr, acao, t)
 		return { v = v, nota = nota, dist = dist, zona = zona.id, sorte = sorte, id = id, mut = mut, destino = destino }
 	end
 	return nil, "erro"
+end
+
+Missao.OnServerInvoke = function(plr, acao, i)
+	local d = data[plr]
+	if not d or acao ~= "pegar" then return false, "erro" end
+	local m, lista = missoesDe(d)
+	i = tonumber(i)
+	local ms = i and lista[i]
+	if not ms then return false, "erro" end
+	if m.pego[i] then return false, "pego" end
+	if Craques.fracaoMissao(ms.id, ms.meta, m.prog[i]) < 1 then return false, "falta" end
+	m.pego[i] = true
+	local premio = Craques.premioMissao(ms.id, rendaDe(plr))
+	d.money = d.money + premio
+	local todas = true
+	for k = 1, Craques.MISSOES_POR_DIA do if not m.pego[k] then todas = false end end
+	if todas then
+		d.boostAte = workspace:GetServerTimeNow() + Craques.BONUS_DURACAO
+		aviso(plr, "🍀 As 3 missões feitas! Sorte " .. Craques.BONUS_SORTE .. "x no chute por " .. math.floor(Craques.BONUS_DURACAO / 60) .. " minutos!", rgb(120, 255, 160), "renascer")
+	end
+	publish(plr)
+	return true, premio, todas
 end
 
 IrBase.OnServerEvent:Connect(function(plr)
@@ -1156,6 +1227,8 @@ RunService.Heartbeat:Connect(function()
 	local clock = os.clock()
 	if clock - lastTick >= 1 then
 		lastTick = clock
+		local hoje = Craques.diaDe(workspace:GetServerTimeNow())
+		for plr, d in pairs(data) do if d.missoes and d.missoes.dia ~= hoje then publish(plr) end end
 		for _, b in ipairs(bases) do
 			local d = b.owner and data[b.owner]
 			if d then
@@ -1198,4 +1271,4 @@ do
 end
 
 -- exposed for the offline tests
-_G.RoubeTeste = { Chute = Chute, PENALTI = PENALTI, ultimoChute = ultimoChute, bases = bases, data = data, walking = walking, carrying = carrying, spawnIdol = spawnIdol, deliver = deliver, returnCarried = returnCarried, hit = hit, insideBase = insideBase, runwayPos = runwayPos, placeInSlot = placeInSlot, indo = indo, freeSlot = freeSlot, save = save }
+_G.RoubeTeste = { Chute = Chute, Missao = Missao, avancarMissao = avancarMissao, PENALTI = PENALTI, ultimoChute = ultimoChute, bases = bases, data = data, walking = walking, carrying = carrying, spawnIdol = spawnIdol, deliver = deliver, returnCarried = returnCarried, hit = hit, insideBase = insideBase, runwayPos = runwayPos, placeInSlot = placeInSlot, indo = indo, freeSlot = freeSlot, save = save }
