@@ -327,6 +327,12 @@ Interface.fechar()
 -- the Robux shop: nothing fake while there are no ids; real buttons that prompt Roblox's purchase
 do
 	local IDS = require(game:GetService("ReplicatedStorage").RobuxIds)
+	local reais = {}
+	for k, v in pairs(IDS) do reais[k] = v end
+	local faltam = {}
+	for _, k in ipairs(C.ROBUX.ordem) do if not (type(IDS[k]) == "number" and IDS[k] > 0) then table.insert(faltam, k) end end
+	check(#faltam == 0, "every Robux item exists on Roblox (real ids from tools/criar_robux.py)" .. (#faltam > 0 and (": falta " .. table.concat(faltam, ", ")) or ""))
+	for k in pairs(IDS) do IDS[k] = 0 end -- first: how the shop looks before they exist
 	clicar(botao(raiz, nil, "BotaoLoja"))
 	local bv = botao(raiz, nil, "Robux_vip")
 	check(Interface.aberto == "robux" and bv ~= nil and string.find(bv.Text, "em breve", 1, true) ~= nil, "Robux shop without ids: every item shown as 'em breve'")
@@ -339,7 +345,16 @@ do
 	clicar(botao(raiz, nil, "Robux_vip"))
 	clicar(botao(raiz, nil, "Robux_bau"))
 	check(#PROMPTS == 2 and PROMPTS[1][1] == "passe" and PROMPTS[1][2] == 11 and PROMPTS[2][1] == "produto" and PROMPTS[2][2] == 22, "buttons open Roblox's purchase window")
-	IDS.vip, IDS.bau = 0, 0
+	for k, v in pairs(reais) do IDS[k] = v end -- the real ids again
+	Interface.abrir("robux", {}, true)
+	local todos = true
+	for _, k in ipairs(C.ROBUX.ordem) do
+		local b = botao(raiz, nil, "Robux_" .. k)
+		if not b or string.find(b.Text, "em breve", 1, true) then todos = false end
+	end
+	check(todos, "with the real ids every item shows its price")
+	clicar(botao(raiz, nil, "Robux_item_lamina"))
+	check(PROMPTS[#PROMPTS][1] == "produto" and PROMPTS[#PROMPTS][2] == reais.item_lamina, "buying the Lâmina opens Roblox's window for its real product (" .. tostring(reais.item_lamina) .. ")")
 	Interface.fechar()
 end
 -- shop → inventory → equip → sell
@@ -598,8 +613,9 @@ do
 	DUMP_TEMPLO = DUMP_GUI and DUMP_GUI(hud)
 	clicar(botao(raiz, nil, "TrocarMoedas"))
 	check(Interface.aberto == "templo" and botao(raiz, nil, "Sim") == nil and S.d.atributo == antigo, "not enough coins: nothing happens")
+	local IDS = require(game:GetService("ReplicatedStorage").RobuxIds)
 	clicar(botao(raiz, nil, "TrocarRobux"))
-	check(#PROMPTS == 2, "the Robux change is 'em breve' while it has no id")
+	check(PROMPTS[#PROMPTS][1] == "produto" and PROMPTS[#PROMPTS][2] == IDS.trocagrimorio and IDS.trocagrimorio > 0, "the Robux change opens Roblox's purchase window (real product)")
 	S.d.moedas = C.TROCA_GRIMORIO.moedas + 50
 	Jogo.enviar(S)
 	AVANCAR(0.2)

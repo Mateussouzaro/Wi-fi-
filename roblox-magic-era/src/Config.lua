@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.9.2"
+C.VERSAO = "0.9.3"
 C.ATUALIZACOES = {
+	{ "0.9.3", "A loja de Robux (💎) está aberta: VIP Cavaleiro, Moedas em Dobro, Mochila Grande, Vassoura Mágica, Lâmina do Crânio Ancestral, Manto das Sombras, Anel das Estrelas, Troca de Grimório, moedas e Poção de Experiência." },
 	{ "0.9.2", "Agora se voa de vassoura mágica: cabo de madeira, cerdas de palha, ponta brilhante e rastro com a cor do seu grimório (todos veem). A vassoura também carrega quem plana. VIP voa numa vassoura dourada." },
 	{ "0.9.1", "Trilha sonora: música própria para o menu, para Aurélia de dia e de noite, para o Vale do Crânio e para as lutas contra chefes, com troca suave entre elas; a música abaixa quando o narrador fala; opção Música em Configurações." },
 	{ "0.9.0", "Modo História narrado em português: prólogo cinematográfico ao entrar (voo de câmera pelo reino e pelo Vale, legendas e narrador), cartões narrados de cada capítulo e botões para rever. Finalizações: o golpe final às vezes deixa o inimigo atordoado com 1 de vida (\"FINALIZE!\"); toque em FINALIZAR para um golpe final cinematográfico, diferente para cada tipo de inimigo (Uivo da Névoa, Estátua Partida, Grimório Selado, Armadura Vazia, Colapso Ancestral, Eclipse Sombrio, Mordida do Crânio, Pó de Ossos), com +50% de XP e moedas." },

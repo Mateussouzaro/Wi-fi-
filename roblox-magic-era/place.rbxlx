@@ -5,8 +5,9 @@
 local C = {}
 local RGB = Color3.fromRGB
 
-C.VERSAO = "0.9.2"
+C.VERSAO = "0.9.3"
 C.ATUALIZACOES = {
+	{ "0.9.3", "A loja de Robux (💎) está aberta: VIP Cavaleiro, Moedas em Dobro, Mochila Grande, Vassoura Mágica, Lâmina do Crânio Ancestral, Manto das Sombras, Anel das Estrelas, Troca de Grimório, moedas e Poção de Experiência." },
 	{ "0.9.2", "Agora se voa de vassoura mágica: cabo de madeira, cerdas de palha, ponta brilhante e rastro com a cor do seu grimório (todos veem). A vassoura também carrega quem plana. VIP voa numa vassoura dourada." },
 	{ "0.9.1", "Trilha sonora: música própria para o menu, para Aurélia de dia e de noite, para o Vale do Crânio e para as lutas contra chefes, com troca suave entre elas; a música abaixa quando o narrador fala; opção Música em Configurações." },
 	{ "0.9.0", "Modo História narrado em português: prólogo cinematográfico ao entrar (voo de câmera pelo reino e pelo Vale, legendas e narrador), cartões narrados de cada capítulo e botões para rever. Finalizações: o golpe final às vezes deixa o inimigo atordoado com 1 de vida (\"FINALIZE!\"); toque em FINALIZAR para um golpe final cinematográfico, diferente para cada tipo de inimigo (Uivo da Névoa, Estátua Partida, Grimório Selado, Armadura Vazia, Colapso Ancestral, Eclipse Sombrio, Mordida do Crânio, Pó de Ossos), com +50% de XP e moedas." },
@@ -635,11 +636,10 @@ M.ui_tile_mascara = "rbxassetid://132560234819048"
 return M
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">RobuxIds</string><ProtectedString name="Source"><![CDATA[-- RobuxIds (ModuleScript in ReplicatedStorage): the ids of the game passes and developer products of
 -- MAGIC ERA, written by tools/criar_robux.py with the ids Roblox returned. 0 = not created yet
--- (the shop does not show it).
+-- (the shop shows it as coming soon).
 return {
-	vip = 0, moedas2x = 0, mochila = 0, asas = 0,
-	saco = 0, bau = 0, pocaoxp = 0,
-	trocagrimorio = 0, item_lamina = 0, item_manto = 0, item_anel = 0,
+	vip = 2104954335, moedas2x = 2104846323, mochila = 2104276344, asas = 2105842319,
+	saco = 3737969382, bau = 3737969383, pocaoxp = 3737969385, trocagrimorio = 3737969388, item_lamina = 3737969391, item_manto = 3737969393, item_anel = 3737969395,
 }
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">AudioIds</string><ProtectedString name="Source"><![CDATA[-- AudioIds (ModuleScript in ReplicatedStorage): the narration (Brazilian Portuguese) and the finisher
 -- sounds, made by tools/gerar_audio.py and uploaded to the owner's account. Every id was returned by Roblox.
