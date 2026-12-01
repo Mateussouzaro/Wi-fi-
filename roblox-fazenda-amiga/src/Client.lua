@@ -820,6 +820,15 @@ local function caminho(m)
 	return pts
 end
 
+-- the rest pose of each limb joint (Craques.animarMembros), forgotten with the joint
+local repousoJuntas = setmetatable({}, { __mode = "k" })
+-- craques carried over a thief's head: they kick their legs
+local carregados = {}
+workspace.ChildAdded:Connect(function(m)
+	if m:IsA("Model") and m:GetAttribute("Craque") then carregados[m] = true end
+end)
+workspace.ChildRemoved:Connect(function(m) carregados[m] = nil end)
+
 -- idols on the pedestals: a little dance
 local dancers = {}
 local function addDancer(m)
@@ -1140,6 +1149,7 @@ RunService.RenderStepped:Connect(function(dt)
 			local ph = t * 7 + w.phase
 			local hop = math.abs(math.sin(ph)) * 0.35
 			m:PivotTo(CFrame.new(0, 1.2 + hop, z) * CFrame.Angles(0, PI, math.sin(ph) * 0.06))
+			Craques.animarMembros(m, ph, 1, repousoJuntas) -- one step per hop
 		end
 	end
 	-- idols walking home
@@ -1153,6 +1163,7 @@ RunService.RenderStepped:Connect(function(dt)
 				local hop = math.abs(math.sin(t * 9)) * 0.4
 				local look = flat.Magnitude > 0.01 and CFrame.lookAt(pos, pos + flat) or CFrame.new(pos)
 				m:PivotTo(look + Vector3.new(0, hop, 0))
+				Craques.animarMembros(m, t * 9, 1, repousoJuntas)
 			end
 		end
 	end
@@ -1166,6 +1177,15 @@ RunService.RenderStepped:Connect(function(dt)
 			if h.beam then h.beam.CFrame = CFrame.lookAt(b + dir * 25, b + dir * 26) * CFrame.Angles(0, math.rad(90), 0) end
 		end
 	end
+	-- carried craques kick their legs in the air
+	for m in pairs(carregados) do
+		local raiz = m.PrimaryPart
+		if m.Parent == workspace and raiz and raiz:FindFirstChild("Carregando") then
+			Craques.animarMembros(m, t * 14, 0.6, repousoJuntas)
+		elseif m.Parent ~= workspace then
+			carregados[m] = nil
+		end
+	end
 	-- dancers near the camera
 	for m, ph in pairs(dancers) do
 		local pivo = m:GetAttribute("Pivo")
@@ -1174,6 +1194,7 @@ RunService.RenderStepped:Connect(function(dt)
 			if (pivo.Position - camPos).Magnitude < 140 then
 				local a = t * 3 + ph
 				m:PivotTo(pivo * CFrame.new(0, math.abs(math.sin(a)) * 0.3, 0) * CFrame.Angles(0, math.sin(a * 0.5) * 0.35, 0))
+				Craques.animarMembros(m, a, 0.45, repousoJuntas) -- a little dance step
 			end
 		end
 	end

@@ -255,6 +255,7 @@ VALID = {
 	SpotLight = set(COMMON .. "Color Range Brightness Shadows Enabled Face Angle"),
 	SurfaceLight = set(COMMON .. "Color Range Brightness Shadows Enabled Face Angle"),
 	WeldConstraint = set(COMMON .. "Part0 Part1 Enabled"),
+	Motor6D = set(COMMON .. "Part0 Part1 C0 C1 Transform Enabled MaxVelocity CurrentAngle DesiredAngle"),
 	Attachment = set(COMMON .. "Position CFrame Orientation WorldPosition WorldCFrame Axis SecondaryAxis Visible"),
 	Model = set(COMMON .. "PrimaryPart WorldPivot LevelOfDetail ModelStreamingMode"),
 	Folder = set(COMMON),

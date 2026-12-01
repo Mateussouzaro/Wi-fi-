@@ -63,6 +63,40 @@ FIRE(prompt.Triggered)
 check(sent == m.Name, "Comprar fired with the key")
 FIRE(RS.RenderStepped, 0.1)
 check(m.PrimaryPart.CFrame.p.Z > -200, "walker moved along the runway: z=" .. m.PrimaryPart.CFrame.p.Z)
+do
+	-- its legs swing while it walks (the hip joint turned away from the rest pose)
+	local pe = m.PrimaryPart:FindFirstChild("PernaE")
+	local c0 = pe and pe.C0
+	MOCK_TIME = MOCK_TIME + 0.11
+	FIRE(RS.RenderStepped, 0.1)
+	local c1 = pe and pe.C0
+	MOCK_TIME = MOCK_TIME + 0.11
+	FIRE(RS.RenderStepped, 0.1)
+	local c2 = pe and pe.C0
+	local function ang(c) local _, _, _, _, _, _, _, r21, r22 = c:GetComponents() return math.atan2(r21, r22) end
+	check(pe and math.abs(ang(c1) - ang(c2)) > 0.05, "a walking craque swings its legs")
+	local _ = c0
+	-- a craque carried over a head kicks its legs
+	local Cq = require(game:GetService("ReplicatedStorage").Craques)
+	local cm = Cq.construir("saci", "")
+	cm.Name = "Craque"
+	cm:SetAttribute("Craque", "saci")
+	cm.Parent = workspace
+	local w = Instance.new("WeldConstraint")
+	w.Name = "Carregando"
+	w.Parent = cm.PrimaryPart
+	FIRE(workspace.ChildAdded, cm)
+	local bd = cm.PrimaryPart:FindFirstChild("BracoD") or cm.PrimaryPart:FindFirstChildOfClass("Motor6D")
+	local a1 = ang(bd.C0)
+	MOCK_TIME = MOCK_TIME + 0.07
+	FIRE(RS.RenderStepped, 0.1)
+	local a2 = ang(bd.C0)
+	MOCK_TIME = MOCK_TIME + 0.07
+	FIRE(RS.RenderStepped, 0.1)
+	check(math.abs(a2 - ang(bd.C0)) > 0.05 or math.abs(a1 - a2) > 0.05, "a carried craque kicks in the air")
+	cm:Destroy()
+	FIRE(workspace.ChildRemoved, cm)
+end
 -- steal/sell prompt visibility
 for _, d in ipairs(workspace.Mapa:GetDescendants()) do FIRE(workspace.Mapa.DescendantAdded, d) end
 local root = T.bases[1].idols[1].model.PrimaryPart

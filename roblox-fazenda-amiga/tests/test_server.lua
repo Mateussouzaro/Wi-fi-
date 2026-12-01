@@ -299,6 +299,62 @@ do
 	Av.FireClient = fireAntes
 	d.money = 0
 end
+-- ---------------------------------------------------------------- swinging limbs (Motor6D at the hips and shoulders)
+do
+	local Cq = require(game:GetService("ReplicatedStorage").Craques)
+	-- what the engine's joint solver does each frame: Part1 = Part0 * C0 * C1^-1, the welded parts follow
+	local function resolver(m)
+		for _, mo in ipairs(m:GetDescendants()) do
+			if mo.ClassName == "Motor6D" then
+				local alvo = mo.Part0.CFrame * mo.C0 * mo.C1:Inverse()
+				local delta = alvo * mo.Part1.CFrame:Inverse()
+				for _, p in ipairs(m:GetDescendants()) do
+					local w = p:FindFirstChildOfClass("WeldConstraint")
+					if p == mo.Part1 or (w and w.Part0 == mo.Part1) then p.CFrame = delta * p.CFrame end
+				end
+			end
+		end
+	end
+	_G.RESOLVER_JUNTAS = resolver
+	local m = Cq.construir("banana", "")
+	local nomes = {}
+	for _, mo in ipairs(m.PrimaryPart:GetChildren()) do if mo.ClassName == "Motor6D" then nomes[mo.Name] = mo end end
+	check(nomes.PernaE and nomes.PernaD and nomes.BracoE and nomes.BracoD, "a craque has hip and shoulder joints")
+	local repouso = true
+	for _, mo in pairs(nomes) do
+		local cf = mo.Part0.CFrame * mo.C0 * mo.C1:Inverse()
+		if (cf.p - mo.Part1.CFrame.p).Magnitude > 1e-6 then repouso = false end
+	end
+	check(repouso, "at rest the joints keep the limbs where they were built")
+	-- the shoes: the lowest parts on each side
+	local function sapato(lado)
+		local melhor
+		for _, p in ipairs(m:GetDescendants()) do
+			if p.ClassName == "Part" and p.Name ~= "Raiz" and p.CFrame.p.Y < 0.3 and (p.CFrame.p.X * lado) > 0.2 then melhor = p end
+		end
+		return melhor
+	end
+	local sE, sD = sapato(-1), sapato(1)
+	local zE, zD = sE.CFrame.p.Z, sD.CFrame.p.Z
+	local quadril = nomes.PernaE.Part1.CFrame * nomes.PernaE.C1
+	local rep = {}
+	check(Cq.animarMembros(m, math.pi / 2, 1, rep) == 4, "four limbs animated")
+	resolver(m)
+	local dzE, dzD = sE.CFrame.p.Z - zE, sD.CFrame.p.Z - zD
+	local quadril2 = nomes.PernaE.Part1.CFrame * nomes.PernaE.C1
+	check(math.abs(dzE) > 0.8 and math.abs(dzD) > 0.8 and dzE * dzD < 0, "mid-stride one shoe is in front, the other behind (" .. string.format("%.2f / %.2f", dzE, dzD) .. ")")
+	check((quadril.p - quadril2.p).Magnitude < 1e-6, "the leg turns around the hip")
+	Cq.animarMembros(m, math.pi / 2, 0, rep)
+	resolver(m)
+	check(math.abs(sE.CFrame.p.Z - zE) < 1e-6 and math.abs(sD.CFrame.p.Z - zD) < 1e-6, "standing still: back to the rest pose")
+	-- the craques that have legs/arms built by pernas()/bracos() get joints; a few odd bodies have none
+	local com = 0
+	for _, d in ipairs(Cq.LISTA) do
+		local mm = Cq.construir(d.id, "")
+		for _, mo in ipairs(mm.PrimaryPart:GetChildren()) do if mo.ClassName == "Motor6D" then com = com + 1 break end end
+	end
+	check(com >= 18, com .. " of " .. #Cq.LISTA .. " craques have swinging limbs")
+end
 -- all craques build
 local Craques = require(game:GetService("ReplicatedStorage").Craques)
 for _, d in ipairs(Craques.LISTA) do for _, mu in ipairs(Craques.MUTACOES) do assert(Craques.construir(d.id, mu.id), d.id) end end

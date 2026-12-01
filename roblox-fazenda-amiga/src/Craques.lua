@@ -302,6 +302,28 @@ function M.decodificarMissoes(s)
 	return m
 end
 
+-- ---------------------------------------------------------------- limb animation
+-- Swings the legs and arms of a craque (the Motor6D made by construir): fase in radians (one step = pi),
+-- forca 0..1 (0 = standing). repouso remembers each joint's rest C0 (pass the same table every frame).
+M.PASSO_PERNA = 0.75 -- rad, legs forward/back at full stride
+M.PASSO_BRACO = 0.9 -- rad, arms swing against the legs
+function M.animarMembros(m, fase, forca, repouso)
+	local raiz = m.PrimaryPart
+	if not raiz then return 0 end
+	local n = 0
+	for _, mo in ipairs(raiz:GetChildren()) do
+		if mo.ClassName == "Motor6D" then
+			local r = repouso[mo]
+			if not r then r = mo.C0 repouso[mo] = r end
+			local lado = mo:GetAttribute("Lado") or 0
+			local amp = mo:GetAttribute("Braco") and -M.PASSO_BRACO or M.PASSO_PERNA
+			mo.C0 = r * CFrame.Angles(math.sin(fase) * forca * amp * lado, 0, 0)
+			n = n + 1
+		end
+	end
+	return n
+end
+
 -- ---------------------------------------------------------------- 3D model
 -- A cartoon craque about 7 studs tall, built of parts around an anchored, invisible root ("Raiz", the
 -- model's PrimaryPart, its bottom on the ground): legs with socks and cleats, the body of its kind
@@ -355,6 +377,25 @@ function M.construir(id, mut, opts)
 		return p
 	end
 	local function veste(p) table.insert(roupa, p) return p end
+	-- a limb that can swing: its main part hangs from the root by a Motor6D at the hip / shoulder (pivo,
+	-- in model space), and the other parts of the limb are welded to the main part instead of the root
+	local function articular(principal, outras, pivo, tipo, lado)
+		local w = principal:FindFirstChildOfClass("WeldConstraint")
+		if w then w:Destroy() end
+		for _, p in ipairs(outras) do
+			local wp = p:FindFirstChildOfClass("WeldConstraint")
+			if wp then wp.Part0 = principal end
+		end
+		local mo = Instance.new("Motor6D")
+		mo.Name = tipo .. (lado < 0 and "E" or "D")
+		mo.Part0 = root
+		mo.Part1 = principal
+		mo.C0 = root.CFrame:ToObjectSpace(CFrame.new(pivo))
+		mo.C1 = principal.CFrame:ToObjectSpace(CFrame.new(pivo))
+		mo:SetAttribute("Lado", lado)
+		mo:SetAttribute("Braco", tipo == "Braco")
+		mo.Parent = root
+	end
 	-- a disc facing the front (-Z)
 	local function disc(dia, x, y, z, col, mat, extra)
 		return add(V(0.06, dia, dia), nil, col, mat, CYL, CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(90), 0), extra)
@@ -412,19 +453,25 @@ function M.construir(id, mut, opts)
 	local function pernas(cor, alto, uma)
 		alto = alto or 2.5
 		for _, s in ipairs(uma and { 0 } or { -0.55, 0.55 }) do
-			add(V(0.85, 0.42, 1.3), V(s, 0.21, -0.12), (id == "tubarao") and GOLD or DARK, (id == "tubarao") and METAL or GLOSS)
-			add(V(0.87, 0.1, 1.32), V(s, 0.04, -0.12), camisa, NEON)
-			add(V(0.62, 1.0, 0.62), V(s, 0.92, 0), WHITE, FABRIC)
-			veste(add(V(0.64, 0.18, 0.64), V(s, 1.25, 0), camisa, FABRIC))
-			add(V(0.55, alto - 1.4, 0.55), V(s, 1.4 + (alto - 1.4) / 2, 0), cor)
+			local pe = {
+				add(V(0.85, 0.42, 1.3), V(s, 0.21, -0.12), (id == "tubarao") and GOLD or DARK, (id == "tubarao") and METAL or GLOSS),
+				add(V(0.87, 0.1, 1.32), V(s, 0.04, -0.12), camisa, NEON),
+				add(V(0.62, 1.0, 0.62), V(s, 0.92, 0), WHITE, FABRIC),
+				veste(add(V(0.64, 0.18, 0.64), V(s, 1.25, 0), camisa, FABRIC)),
+			}
+			local coxa = add(V(0.55, alto - 1.4, 0.55), V(s, 1.4 + (alto - 1.4) / 2, 0), cor)
+			articular(coxa, pe, V(s, alto, 0), "Perna", (s < 0 and -1) or (s > 0 and 1) or 0)
 		end
 		add(V(uma and 1.0 or 1.9, 0.7, 1.2), V(0, alto, 0), DARK, FABRIC) -- shorts
 	end
 	local function bracos(y, x, cor, comp)
+		comp = comp or 1.6
 		for _, s in ipairs({ -1, 1 }) do
-			add(V(0.42, comp or 1.6, 0.42), nil, cor, nil, nil, CFrame.new(s * x, y, 0) * CFrame.Angles(0, 0, s * 0.45))
+			local cfBraco = CFrame.new(s * x, y, 0) * CFrame.Angles(0, 0, s * 0.45)
+			local braco = add(V(0.42, comp, 0.42), nil, cor, nil, nil, cfBraco)
 			local mao = add(V(0.62, 0.62, 0.62), nil, d.luvas and camisa or cor, nil, BALL, CFrame.new(s * (x + 0.45), y - 0.75, 0))
 			if d.luvas then mao.Size = V(1.0, 1.0, 1.0) veste(mao) end
+			articular(braco, { mao }, cfBraco * V(0, comp / 2, 0), "Braco", s)
 		end
 	end
 	local function bola()

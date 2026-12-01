@@ -22,3 +22,6 @@
   missão, compra, cartão) e a música "mus_estadio" (samba-funk, 60 s em loop), feitos no ElevenLabs por
   `tools/gerar_audio.py` e enviados como Audio do dono (ids em `data/audios.json` → `src/AudioIds.lua`).
   Sem id, o jogo usa um som do próprio Roblox.
+- v9 (1 dez 2026): **Pernas e braços animados** — quadris e ombros viram juntas Motor6D (`articular` em Craques.construir);
+  `Craques.animarMembros` balança as pernas e os braços: andando na passarela e indo para a base (um passo por pulo),
+  passinho de dança na base, e esperneando quando um ladrão carrega o craque. 22 dos 23 craques têm membros.
