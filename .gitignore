@@ -30,3 +30,4 @@ node_modules/
 *.key
 credentials.json
 secrets.json
+roblox-fazenda-amiga/tests/glb/node_modules/
