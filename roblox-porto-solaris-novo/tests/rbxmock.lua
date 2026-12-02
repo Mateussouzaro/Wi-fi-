@@ -189,6 +189,16 @@ UDim2.fromScale = function(x, y) return UDim2.new(x, 0, y, 0) end
 UDim = stub("UDim")
 Rect = { new = function(...) return { __type = "Rect", args = { ... } } end }
 RaycastParams = { new = function() return {} end }
+-- Random: deterministic (an LCG) so tests give the same result every run
+Random = { new = function(seed)
+	local st = math.floor(seed or 12345) % 2147483647
+	if st <= 0 then st = st + 2147483646 end
+	local r = {}
+	local function nxt() st = (st * 48271) % 2147483647 return st end
+	function r:NextNumber(a, b) local x = nxt() / 2147483647 if a then return a + (b - a) * x end return x end
+	function r:NextInteger(a, b) return a + nxt() % (b - a + 1) end
+	return r
+end }
 Enum = setmetatable({
 	RenderPriority = { First = { Value = 0 }, Input = { Value = 100 }, Camera = { Value = 200 }, Character = { Value = 300 }, Last = { Value = 2000 } },
 }, { __index = function(_, k) return setmetatable({}, { __index = function(_, v) return k .. "." .. v end }) end })
@@ -226,6 +236,8 @@ local function isA(o, c)
 	if c == "PostEffect" then return ({ BloomEffect = 1, SunRaysEffect = 1, ColorCorrectionEffect = 1, DepthOfFieldEffect = 1, BlurEffect = 1 })[o.ClassName] ~= nil end
 	if c == "Light" then return ({ PointLight = 1, SpotLight = 1, SurfaceLight = 1 })[o.ClassName] ~= nil end
 	if c == "GuiButton" then return o.ClassName == "TextButton" or o.ClassName == "ImageButton" end
+	if c == "JointInstance" then return ({ Weld = 1, Motor6D = 1, ManualWeld = 1, Snap = 1, Glue = 1 })[o.ClassName] ~= nil end
+	if c == "Model" then return o.ClassName == "Model" or o.ClassName == "WorldModel" end
 	if c == "LuaSourceContainer" then return o.ClassName == "Script" or o.ClassName == "LocalScript" or o.ClassName == "ModuleScript" end
 	if c == "Light" then return o.ClassName == "PointLight" or o.ClassName == "SpotLight" or o.ClassName == "SurfaceLight" end
 	return o.ClassName == c
@@ -302,6 +314,17 @@ VALID = {
 	Camera = set(COMMON .. "CFrame FieldOfView CameraType CameraSubject Focus"),
 	ColorCorrectionEffect = set(COMMON .. "Enabled TintColor Saturation Contrast Brightness"),
 	RemoteEvent = set(COMMON), RemoteFunction = set(COMMON .. "OnServerInvoke OnClientInvoke"), BindableEvent = set(COMMON), BindableFunction = set(COMMON .. "OnInvoke"),
+	-- the character ("Seu Personagem")
+	WorldModel = set(COMMON .. "PrimaryPart WorldPivot"),
+	Shirt = set(COMMON .. "ShirtTemplate Color3"),
+	Pants = set(COMMON .. "PantsTemplate Color3"),
+	ShirtGraphic = set(COMMON .. "Graphic Color3"),
+	BodyColors = set(COMMON .. "HeadColor3 TorsoColor3 LeftArmColor3 RightArmColor3 LeftLegColor3 RightLegColor3 HeadColor TorsoColor LeftArmColor RightArmColor LeftLegColor RightLegColor"),
+	Accessory = set(COMMON .. "AccessoryType AttachmentPoint"),
+	HumanoidDescription = set(COMMON .. "HeadColor TorsoColor LeftArmColor RightArmColor LeftLegColor RightLegColor Face Head Torso LeftArm RightArm LeftLeg RightLeg Shirt Pants GraphicTShirt "
+		.. "HairAccessory HatAccessory FaceAccessory NeckAccessory ShouldersAccessory FrontAccessory BackAccessory WaistAccessory AccessoryBlob "
+		.. "BodyTypeScale DepthScale HeadScale HeightScale ProportionScale WidthScale "
+		.. "ClimbAnimation FallAnimation IdleAnimation JumpAnimation MoodAnimation RunAnimation SwimAnimation WalkAnimation"),
 }
 meta.__newindex = function(o, k, v)
 	local raw = rawget(o, "_p")

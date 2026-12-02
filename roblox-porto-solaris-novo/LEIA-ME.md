@@ -1,7 +1,7 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 28
-  (com a Oficina), em 2 dez 2026. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 29
+  (com a Oficina e o Seu Personagem), em 2 dez 2026. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
 - O outro Porto Solaris (universo 10777060687, pasta `roblox-porto-solaris/`) não foi mexido.
 - `src/` é o projeto do dono como veio no zip, mais o que está listado abaixo. `python3 build.py` monta `place.rbxlx`.
 - Teste num servidor de verdade do Roblox: `python3 tools/testar_no_roblox.py 10777067411 91632191355714 <versão>`
@@ -54,19 +54,38 @@ fica do jogador naquele carro: tirar e pôr de novo não cobra.
 - Arte própria: `tools/arte_pecas.py` desenha a fibra de carbono e o brilho do neon (enviados com
   `tools/enviar_imagens.py`, aprovados).
 
+## Seu Personagem (versão 29)
+
+No menu (**Personagem**) a folha vira para o boneco do jogador. Tocar numa opção só prova na foto (o boneco gira
+num pedestal); o carimbo **Vestir** salva e veste o personagem no jogo. **Sortear** monta um visual ao acaso e
+**Avatar Roblox** devolve o avatar do Roblox do jogador. Tudo de graça.
+
+- Categorias (`Shared/Aparencia.luau`, a única tabela): **pele** (10 cores), **rosto** (9), **cabelo** (15 cabelos
+  do catálogo feitos pelo próprio Roblox, mais careca), **camisa** (8), **calça** (7) e **sapato** (6: tênis, bota,
+  chinelo). Os ids das opções ficam no save: não renomeie um id já publicado.
+- Servidor: `ShopService.look` valida (ação `"Look"` do ShopAction), `PlayerData` salva (`visual`, `vestido`),
+  `ServerStorage/Modules/Personagem.luau` espera o avatar do Roblox terminar de carregar, guarda esse avatar (para o
+  botão Avatar Roblox) e veste: `HumanoidDescription` (pele e cabelo) e depois `Shared/Vestir.luau` (rosto, camisa e
+  calça clássicas e os sapatos 3D presos nos pés, R15 e R6). Também prepara o manequim e os cabelos da foto em
+  `ReplicatedStorage.Personagem`.
+- Arte própria: `tools/arte_personagem.py` desenha os rostos, as camisas e calças no molde clássico do Roblox
+  (585x559) e o atlas dos ícones (enviados com `tools/enviar_imagens.py`, 25 imagens, aprovadas).
+
 ## Testes
 
 ```
 python3 -I tests/luau2lua.py src tests/_lua && python3 -I tests/fixture_carros.py
 node tests/run_t.js tests/test_carros.lua     # 764 verificações
 node tests/run_t.js tests/test_oficina.lua    # 1894 verificações (peças, loja, save e as peças montadas nos 13 carros)
-node tests/run_t.js tests/test_livro.lua      # 367 verificações (fluxo inteiro do livro num cliente simulado)
+node tests/run_t.js tests/test_personagem.lua # 733 verificações (catálogo, vestir R15/R6, sapatos, save, ordem do servidor)
+node tests/run_t.js tests/test_livro.lua      # 441 verificações (fluxo inteiro do livro num cliente simulado)
 ```
 
-`node tests/render_livro.js <saída do test_livro> <pasta da arte> <pasta das fontes> <destino>` desenha os 17
-quadros (cena 3D + tela; `10*` são a Oficina) em 800x360, mais dois em 1920x1080; as imagens estão em `production/qa/evidence/porto-livro-*.png`. Nessas
+`node tests/render_livro.js <saída do test_livro> <pasta da arte> <pasta das fontes> <destino>` desenha os 20
+quadros (cena 3D + tela; `10*` são a Oficina, `11*` o Seu Personagem) em 800x360, mais dois em 1920x1080; as imagens estão em `production/qa/evidence/porto-livro-*.png`. Nessas
 imagens o carro (miniatura na mesa e foto girando) é um desenho simples no lugar: as malhas dos carros só existem
-dentro do Roblox.
+dentro do Roblox. O cabelo na foto do boneco é a miniatura do catálogo (passe `CABELOS=<pasta com <id>.png>`); no
+jogo é o cabelo 3D de verdade.
 
 ## Ícone e miniaturas
 

@@ -1,4 +1,5 @@
--- Dados do jogador: dinheiro, carros comprados, carro escolhido, pintura e peças da Oficina. Salva em DataStore.
+-- Dados do jogador: dinheiro, carros comprados, carro escolhido, pintura, peças da Oficina e o visual do
+-- personagem ("Seu Personagem"). Salva em DataStore.
 -- Se o carregamento falhar, o jogador joga com dados temporários e NADA é salvo (não sobrescreve o progresso real).
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
@@ -7,6 +8,7 @@ local RunService = game:GetService("RunService")
 
 local CarCatalog = require(ReplicatedStorage.Shared.CarCatalog)
 local Pecas = require(ReplicatedStorage.Shared.Pecas)
+local Aparencia = require(ReplicatedStorage.Shared.Aparencia)
 
 local PlayerData = {}
 
@@ -28,6 +30,10 @@ export type Data = {
 	prefs: { [string]: boolean }, -- opções do Diário de Bordo (Livro.client): livro = abrir ao entrar, vidro = efeito de vidro
 	-- peças da Oficina por carro: usando[categoria] = opção instalada; compradas["categoria:opção"] = true
 	pecas: { [string]: { usando: { [string]: string }, compradas: { [string]: boolean } } },
+	-- "Seu Personagem": o visual montado no livro (Shared/Aparencia) e se o personagem está vestido com ele
+	-- (false = o avatar do Roblox do jogador)
+	visual: Aparencia.Visual,
+	vestido: boolean,
 }
 
 -- Opções que o jogador pode mudar no livro, com o valor de quem nunca mexeu.
@@ -56,6 +62,8 @@ local function defaults(): Data
 		custom = {},
 		prefs = table.clone(PlayerData.PREFS),
 		pecas = {},
+		visual = table.clone(Aparencia.PADRAO),
+		vestido = false,
 	}
 end
 
@@ -125,6 +133,8 @@ local function reconcile(saved: any): Data
 			end
 		end
 	end
+	d.visual = Aparencia.consertar(saved.visual)
+	d.vestido = saved.vestido == true
 	return d
 end
 PlayerData.reconcile = reconcile
@@ -212,7 +222,16 @@ function PlayerData.snapshot(player: Player)
 	if not d then
 		return nil
 	end
-	return { money = d.money, owned = d.owned, selected = d.selected, custom = d.custom, prefs = d.prefs, pecas = d.pecas }
+	return {
+		money = d.money,
+		owned = d.owned,
+		selected = d.selected,
+		custom = d.custom,
+		prefs = d.prefs,
+		pecas = d.pecas,
+		visual = d.visual,
+		vestido = d.vestido,
+	}
 end
 
 task.spawn(function()

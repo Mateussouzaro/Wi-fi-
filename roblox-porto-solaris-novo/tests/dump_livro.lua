@@ -3,6 +3,8 @@
 -- vertical UIListLayout, ScrollingFrame clipping and canvas position, Rotation, UIStroke, UICorner,
 -- UIGradient, text (font, size, alignment, rich text) and image rects (ImageRectOffset/Size).
 -- Also DUMP_3D(folder, camera, w, h): the parts of the 3D scene with the camera, for the same renderer.
+-- A ViewportFrame with the "Seu Personagem" mannequin (WorldModel > Boneco) carries the whole little scene
+-- ("boneco": camera, light, parts, shirt/pants templates, face, hair asset), so the renderer can draw it in 3D.
 local GUIC = { Frame = 1, TextLabel = 1, TextButton = 1, ImageLabel = 1, ImageButton = 1, ScrollingFrame = 1, ViewportFrame = 1 }
 
 local function esc(s)
@@ -78,6 +80,54 @@ local function gradiente(o)
 	return string.format(',"grad":{"rot":%g,"cols":[%s],"trs":[%s]}', num(g.Rotation, 0), table.concat(cols, ","), table.concat(trs, ","))
 end
 
+-- the mannequin photo of "Seu Personagem": its parts (body / shoes / scene), clothes, face, hair and camera
+local function mat9(c)
+	local m = c.m
+	return string.format("[%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f]", m[1][1], m[1][2], m[1][3], m[2][1], m[2][2], m[2][3], m[3][1], m[3][2], m[3][3])
+end
+local function bonecoJSON(vp)
+	local mundo = vp:FindFirstChildOfClass("WorldModel")
+	local boneco = mundo and mundo:FindFirstChild("Boneco")
+	local cam = vp.CurrentCamera
+	if not boneco or not cam or not cam.CFrame then
+		return nil
+	end
+	local cabeloPrevia = boneco:FindFirstChild("CabeloPrevia")
+	local partes = {}
+	for _, o in ipairs(vp:GetDescendants()) do
+		local naCabeca = cabeloPrevia and (o == cabeloPrevia or o:IsDescendantOf(cabeloPrevia))
+		if o:IsA("BasePart") and num(o.Transparency, 0) < 1 and not naCabeca then
+			local g = "cena"
+			if o.Parent == boneco then
+				g = "corpo"
+			elseif o:IsDescendantOf(boneco) then
+				g = "sapato"
+			end
+			local c = o.CFrame
+			table.insert(partes, string.format('{"n":"%s","g":"%s","sh":"%s","s":[%.4f,%.4f,%.4f],"p":[%.4f,%.4f,%.4f],"r":%s,"col":"%s","m":"%s"}',
+				esc(o.Name), g, enum(o.Shape, "Block"), o.Size.X, o.Size.Y, o.Size.Z, c.p.X, c.p.Y, c.p.Z, mat9(c), rgb(o.Color), enum(o.Material, "Plastic")))
+		end
+	end
+	local camisa = boneco:FindFirstChildOfClass("Shirt")
+	local calca = boneco:FindFirstChildOfClass("Pants")
+	local cabeca = boneco:FindFirstChild("Head")
+	local face = cabeca and cabeca:FindFirstChild("face")
+	-- the hair is a Roblox mesh: the renderer puts the catalog thumbnail on the head instead
+	local asset = ""
+	local okA, Ap = pcall(function()
+		return require(game:GetService("ReplicatedStorage").Shared.Aparencia)
+	end)
+	if okA and Ap then
+		local o = Ap.opcao("cabelo", boneco:GetAttribute("Visual_cabelo"))
+		asset = o and o.asset and tostring(o.asset) or ""
+	end
+	local d = vp.LightDirection or Vector3.new(-1, -1, -1)
+	local c = cam.CFrame
+	return string.format('{"cam":{"p":[%.4f,%.4f,%.4f],"r":%s,"fov":%g},"amb":"%s","luz":"%s","dir":[%.3f,%.3f,%.3f],"camisa":"%s","calca":"%s","rosto":"%s","cabelo":"%s","partes":[%s]}',
+		c.p.X, c.p.Y, c.p.Z, mat9(c), num(cam.FieldOfView, 70), rgb(vp.Ambient, "200,200,200"), rgb(vp.LightColor, "140,140,140"), d.X, d.Y, d.Z,
+		esc(camisa and camisa.ShirtTemplate or ""), esc(calca and calca.PantsTemplate or ""), esc(face and face.Texture or ""), asset, table.concat(partes, ","))
+end
+
 local out
 local function walk(o, px, py, pw, ph, k, clip)
 	if o.Visible == false then
@@ -119,7 +169,12 @@ local function walk(o, px, py, pw, ph, k, clip)
 			o.TextScaled and "true" or "false", maxts * kk, rgb(o.TextStrokeColor3, "0,0,0"), num(o.TextStrokeTransparency, 1), num(o.LineHeight, 1)))
 	end
 	if cls == "ViewportFrame" then
-		table.insert(partes, string.format('"img":"","it":%.3f,"vp":%s', num(o.ImageTransparency, 0), o:FindFirstChild("Carro") and '"Carro"' or '""'))
+		local bj = bonecoJSON(o)
+		if bj then
+			table.insert(partes, string.format('"img":"","it":%.3f,"vp":"Boneco","boneco":%s', num(o.ImageTransparency, 0), bj))
+		else
+			table.insert(partes, string.format('"img":"","it":%.3f,"vp":%s', num(o.ImageTransparency, 0), o:FindFirstChild("Carro") and '"Carro"' or '""'))
+		end
 	elseif cls == "ImageLabel" or cls == "ImageButton" then
 		table.insert(partes, string.format('"img":"%s","it":%.3f,"ic":"%s","stype":"%s"', esc(o.Image or ""), num(o.ImageTransparency, 0), rgb(o.ImageColor3), enum(o.ScaleType, "Stretch")))
 		if type(o.ImageRectSize) == "table" and (o.ImageRectSize.X or 0) > 0 then

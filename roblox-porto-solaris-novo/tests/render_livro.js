@@ -4,6 +4,7 @@
 // usage (from the project folder):
 //   node tests/render_livro.js <test output> <art folder (livro_*.png)> <fonts folder> <output folder>
 // The art folder holds the PNGs tools/arte_livro.py drew; data/imagens.json maps them to their rbxassetid.
+// Optional: CABELOS=<folder> holds the hair thumbnails (<asset id>.png) for rbxthumb:// images.
 // Optional: SO=<regex> renders only the frames whose name matches; SEM=Fechar,Dica,mini leaves those boxes/parts out
 // (mini: the desk miniature)
 // (the marketing pictures: marketing/miniaturas.py).
@@ -12,6 +13,8 @@ const fs = require('fs');
 const path = require('path');
 
 const [saida, arte, fontes, destino] = process.argv.slice(2);
+// CABELOS=<folder with <asset id>.png>: the Roblox catalog thumbnails of the hairs (rbxthumb:// in the book)
+const CABELOS = process.env.CABELOS || '';
 if (!destino) { console.error('usage: node tests/render_livro.js <test output> <art folder> <fonts folder> <output folder>'); process.exit(2); }
 const RAIZ = path.resolve(__dirname, '..');
 const THREE = path.resolve(RAIZ, '../roblox-fazenda-amiga/tests/three.module.js');
@@ -41,6 +44,7 @@ function arquivo(url) {
   if (p === '/render.html') return path.join(__dirname, 'render_livro.html');
   if (p === '/three.module.js') return THREE;
   if (p.startsWith('/fonte/')) return path.join(fontes, path.basename(p));
+  if (p.startsWith('/img/rbxthumb://')) { const id = (p.match(/id=(\d+)/) || [])[1]; return id && CABELOS ? path.join(CABELOS, id + '.png') : null; }
   if (p.startsWith('/img/')) return porId[p.slice(5)];
   return null;
 }

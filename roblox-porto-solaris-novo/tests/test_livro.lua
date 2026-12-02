@@ -11,7 +11,7 @@ local rs = game:GetService("ReplicatedStorage")
 local shared_ = Instance.new("Folder")
 shared_.Name = "Shared"
 shared_.Parent = rs
-for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry", "LivroCena", "LivroCacos", "ImagensLivro", "SonsLivro", "Pecas", "PecasCarro" }) do
+for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry", "LivroCena", "LivroCacos", "ImagensLivro", "SonsLivro", "Pecas", "PecasCarro", "Aparencia", "Vestir" }) do
 	MODULE(shared_, n, L .. "ReplicatedStorage/Shared/" .. n .. ".lua")
 end
 local models = Instance.new("Folder")
@@ -36,6 +36,9 @@ end
 
 local LC = require(shared_.LivroCena)
 local Pecas = require(shared_.Pecas)
+local Aparencia = require(shared_.Aparencia)
+local Vestir = require(shared_.Vestir)
+local Imagens = require(shared_.ImagensLivro)
 local Cacos = require(shared_.LivroCacos)
 local CarCatalog = require(shared_.CarCatalog)
 local O = LC.ORIGEM
@@ -200,6 +203,7 @@ local RunService = game:GetService("RunService")
 local GuiService = game:GetService("GuiService")
 local player = Instance.new("Player")
 player.Name = "Teste"
+player.DisplayName = "Mateus"
 player.UserId = 1
 local pg = Instance.new("PlayerGui")
 pg.Name = "PlayerGui"
@@ -314,6 +318,22 @@ shopAction.InvokeServer = function(_, acao, a, b, c)
 		p.usando[b] = c
 		return true, "Comprou " .. Pecas.nomeCompleto(b, o) .. "! Já está no carro."
 	end
+	if acao == "Look" then
+		if a == "roblox" then
+			if not snap.vestido then
+				return false, "Já está com o avatar do Roblox."
+			end
+			snap.vestido = false
+			return true, "Voltou o seu avatar do Roblox."
+		end
+		local v = Aparencia.validar(a)
+		if not v then
+			return false, "Visual inválido."
+		end
+		snap.visual = v
+		snap.vestido = true
+		return true, "Pronto: visual novo!"
+	end
 	return false, "Ação inválida."
 end
 carAction.FireServer = function(_, acao)
@@ -323,6 +343,68 @@ task.delay = function(_, f, ...)
 	f(...)
 end
 shared = {}
+
+-- ReplicatedStorage.Personagem (Modules/Personagem): a pasta existe antes do cliente; manequim e cabelos chegam depois
+local pastaPersonagem = Instance.new("Folder")
+pastaPersonagem.Name = "Personagem"
+pastaPersonagem.Parent = rs
+local pastaCabelos = Instance.new("Folder")
+pastaCabelos.Name = "Cabelos"
+pastaCabelos.Parent = pastaPersonagem
+-- um R15 clássico como o que Players:CreateHumanoidModelFromDescription devolve (pés em y = 0, de frente para -Z)
+local function manequimR15()
+	local m = Instance.new("Model")
+	local function p(nome, sx, sy, sz, x, y, z)
+		local q = Instance.new("Part")
+		q.Name = nome
+		q.Size = Vector3.new(sx, sy, sz)
+		q.CFrame = CFrame.new(x, y + 7, z) -- longe da origem: o livro é quem põe de pé no lugar
+		q.Parent = m
+		return q
+	end
+	local raiz = p("HumanoidRootPart", 2, 2, 1, 0, 3.2, 0)
+	raiz.Transparency = 1
+	m.PrimaryPart = raiz
+	for _, lado in ipairs({ { "Left", -1 }, { "Right", 1 } }) do
+		local x = lado[2]
+		p(lado[1] .. "Foot", 1, 0.3, 1, 0.5 * x, 0.15, 0)
+		p(lado[1] .. "LowerLeg", 1, 1.1, 1, 0.5 * x, 0.85, 0)
+		p(lado[1] .. "UpperLeg", 1, 1.0, 1, 0.5 * x, 1.9, 0)
+		p(lado[1] .. "UpperArm", 1, 1.0, 1, 1.5 * x, 3.9, 0)
+		p(lado[1] .. "LowerArm", 1, 0.9, 1, 1.5 * x, 2.95, 0)
+		p(lado[1] .. "Hand", 1, 0.3, 1, 1.5 * x, 2.35, 0)
+	end
+	p("LowerTorso", 2, 0.4, 1, 0, 2.6, 0)
+	p("UpperTorso", 2, 1.6, 1, 0, 3.6, 0)
+	local cabeca = p("Head", 1.2, 1.2, 1.2, 0, 5.0, 0)
+	local face = Instance.new("Decal")
+	face.Name = "face"
+	face.Texture = "rbxasset://textures/face.png"
+	face.Parent = cabeca
+	local a = Instance.new("Attachment")
+	a.Name = "HairAttachment"
+	a.CFrame = CFrame.new(0, 0.6, 0)
+	a.WorldCFrame = cabeca.CFrame * a.CFrame
+	a.Parent = cabeca
+	Instance.new("Humanoid").Parent = m
+	local animate = Instance.new("LocalScript")
+	animate.Name = "Animate"
+	animate.Parent = m
+	return m
+end
+local function cabeloFalso(id)
+	local acc = Instance.new("Accessory")
+	acc.Name = tostring(id)
+	local h = Instance.new("Part")
+	h.Name = "Handle"
+	h.Size = Vector3.new(1.6, 0.8, 1.5)
+	h.Parent = acc
+	local a = Instance.new("Attachment")
+	a.Name = "HairAttachment"
+	a.CFrame = CFrame.new(0, -0.2, 0.05)
+	a.Parent = h
+	return acc
+end
 
 local scr = Instance.new("LocalScript")
 scr:SetAttribute("Teste", true)
@@ -473,7 +555,8 @@ local function tocou(nome)
 end
 check(tocou("cai") and tocou("abre"), "som do livro caindo e da capa abrindo")
 check(acha(ui.esq, "Botao_jogar") ~= nil and acha(ui.dir, "Ilustracao") ~= nil, "menu: botões à esquerda, desenho à direita")
-quadro("3_menu", "Menu: Jogar, Configurações, Sobre, Ajuda")
+check(acha(ui.esq, "Botao_personagem") ~= nil and acha(ui.esq, "Botao_ajuda").Position.Y.Offset + 42 <= 446, "menu: 6 itens, o último dentro da página")
+quadro("3_menu", "Menu: Jogar, Oficina, Personagem, Configurações, Sobre, Ajuda")
 
 -- the book re-fits every frame: the same menu on a 16:9 screen (1920x1080, a tablet or PC; also the game's thumbnail)
 quadro16x9("capa_menu_16x9", "O mesmo menu numa tela 16:9", function()
@@ -685,6 +768,115 @@ check(E().tela == "oficina" and E().oficinaCarro == snap.selected and E().voltar
 tocar(ui.esq, "Voltar")
 rodar(0.15 + LC.T.virar + 0.3)
 check(E().tela == "menu", "Voltar da Oficina aberta pelo menu: menu")
+
+-- ----- Seu Personagem -----
+tocar(ui.esq, "Botao_personagem")
+rodar(0.15 + LC.T.virar + 0.3)
+check(E().tela == "personagem" and not E().ocupado, "Personagem: a folha vira")
+check(acha(ui.esq, "Cat_pele") ~= nil and acha(ui.esq, "Cat_sapato") ~= nil and E().catPersonagem == "pele", "6 categorias, começando pela pele")
+check(acha(ui.dir, "Revelando") ~= nil and acha(ui.dir, "Boneco") == nil, "sem o manequim do servidor: a foto está revelando")
+-- o manequim chega: a foto se atualiza sozinha
+local molde = manequimR15()
+molde.Name = "Manequim"
+molde.Parent = pastaPersonagem
+FIRE(pastaPersonagem.ChildAdded, molde)
+local boneco = acha(ui.dir, "Boneco")
+check(boneco ~= nil and boneco.Parent.ClassName == "WorldModel", "o manequim na foto, dentro de um WorldModel")
+check(boneco:FindFirstChild("Animate") == nil and molde:FindFirstChild(Vestir.SAPATOS) == nil, "sem scripts na foto; o molde não é vestido")
+local pele0 = Aparencia.opcao("pele", Aparencia.PADRAO.pele).cor
+check(boneco.Head.Color == pele0 and boneco.Head.face.Texture == Imagens.rosto_sorriso and boneco[Vestir.CAMISA].ShirtTemplate == Imagens.camisa_porto, "manequim vestido com o padrão")
+local tudoAncorado = true
+for _, d in ipairs(boneco:GetDescendants()) do
+	if d:IsA("BasePart") and not d.Anchored then tudoAncorado = false end
+end
+check(tudoAncorado, "foto: tudo ancorado")
+local _, tamB = boneco:GetBoundingBox()
+local base = boneco:GetBoundingBox().Position.Y - tamB.Y / 2
+check(near(base, -0.02, 0.05), "de pé no pedestal (pés em y = 0): " .. base)
+check(boneco.Head.CFrame.LookVector.Z > 0.99, "de frente para a câmera")
+check(boneco:FindFirstChild(Vestir.CABELO) == nil, "cabelo ainda carregando: sem cabelo")
+local cab = cabeloFalso(63690008)
+cab.Parent = pastaCabelos
+FIRE(pastaCabelos.ChildAdded, cab)
+check(boneco:FindFirstChild(Vestir.CABELO) ~= nil, "o cabelo chega: aparece na foto")
+check(acha(ui.dir, "Status").Text == "Agora você usa o avatar do Roblox." and acha(ui.dir, "Acao").Text == "Vestir" and acha(ui.dir, "AvatarRoblox") == nil, "ainda não vestiu: carimbo Vestir")
+check(acha(ui.dir, "NomeJogador").Text == "Mateus", "a página tem o nome do jogador")
+check(#acha(ui.esq, "Grade"):GetChildren() == #Aparencia.porId.pele.opcoes, "uma amostra por cor de pele")
+rodar(1 / 30)
+local cam0 = acha(ui.dir, "Previa").CurrentCamera.CFrame
+check(cam0 ~= nil and cam0.Position.Z > 0, "a câmera começa na frente do manequim")
+rodar(1)
+check((acha(ui.dir, "Previa").CurrentCamera.CFrame.Position - cam0.Position).Magnitude > 0.5, "o manequim gira na foto")
+confereTamanhos("personagem")
+quadro("11_personagem", "Seu Personagem: pele, rosto, cabelo, camisa, calça e sapato")
+
+tocar(ui.esq, "Opcao_canela")
+boneco = acha(ui.dir, "Boneco")
+check(E().provando.pele == "canela" and boneco.Head.Color == Aparencia.opcao("pele", "canela").cor, "tocar numa pele prova na foto")
+check(acha(ui.dir, "Legenda").Text == "Provando: pele canela", "legenda diz o que está provando")
+check(#pedidos == 0 or pedidos[#pedidos][1] ~= "Look", "provar não pede nada ao servidor")
+tocar(ui.esq, "Cat_rosto")
+check(E().catPersonagem == "rosto" and acha(acha(ui.esq, "Opcao_oculos"), "Cabeca").BackgroundColor3 == Aparencia.opcao("pele", "canela").cor, "os rostos aparecem na pele provada")
+tocar(ui.esq, "Opcao_oculos")
+check(acha(ui.dir, "Boneco").Head.face.Texture == Imagens.rosto_oculos, "rosto na foto")
+tocar(ui.esq, "Cat_cabelo")
+local tileCabelo = acha(ui.esq, "Opcao_coque")
+check(acha(tileCabelo, "Imagem").Image == "rbxthumb://type=Asset&id=451220849&w=150&h=150", "cabelo: a miniatura do Roblox")
+check(acha(acha(ui.esq, "Opcao_nenhum"), "Nome").Text == "Careca", "careca: escrito")
+check(acha(ui.esq, "Grade").CanvasSize.Y.Offset > acha(ui.esq, "Grade").Size.Y.Offset, "16 cabelos: a grade rola")
+tocar(ui.esq, "Opcao_nenhum")
+check(acha(ui.dir, "Boneco"):FindFirstChild(Vestir.CABELO) == nil, "careca na foto")
+tocar(ui.esq, "Opcao_topete")
+check(E().provando.cabelo == "topete" and acha(ui.dir, "Boneco"):GetAttribute("Visual_cabelo") == "topete", "topete na foto")
+tocar(ui.esq, "Cat_camisa")
+local icone = acha(acha(ui.esq, "Opcao_corrida"), "Imagem")
+check(icone.Image == Aparencia.ICONES and icone.ImageRectSize.X == 128 and icone.ImageRectOffset.X == 2 * 128, "camisa: o desenho do atlas")
+tocar(ui.esq, "Opcao_corrida")
+check(acha(ui.dir, "Boneco")[Vestir.CAMISA].ShirtTemplate == Imagens.camisa_corrida, "camisa na foto")
+check(acha(ui.dir, "Previa").CurrentCamera.CFrame ~= nil, "a foto nova já sai enquadrada (sem esperar o próximo quadro)")
+check(acha(ui.dir, "Status").Text == "Agora você usa o avatar do Roblox.", "provar não veste")
+confereTamanhos("personagem camisa")
+quadro("11b_personagem_camisa", "Provando: jaqueta de corrida")
+tocar(ui.esq, "Cat_sapato")
+tocar(ui.esq, "Opcao_bota")
+check(acha(ui.dir, "Boneco")[Vestir.SAPATOS]:FindFirstChild("GolaE") ~= nil, "bota na foto")
+
+-- o carimbo veste
+local nPed = #pedidos
+tocar(ui.dir, "Acao")
+check(#pedidos == nPed + 1 and pedidos[#pedidos][1] == "Look" and type(pedidos[#pedidos][2]) == "table", "Vestir pede ao servidor")
+check(snap.vestido == true and snap.visual.camisa == "corrida" and snap.visual.sapato == "bota" and snap.visual.cabelo == "topete", "o servidor guarda o visual")
+check(pedidos[#pedidos][2] ~= E().provando, "manda uma cópia do visual")
+check(acha(ui.dir, "Acao").Text == "Vestido ✓" and acha(ui.dir, "Status").Text == "É assim que você está no jogo.", "Vestido ✓")
+check(acha(ui.dir, "Carteira").Text == "Pronto: visual novo!", "recado do servidor")
+check(acha(acha(ui.esq, "Opcao_bota"), "Usando") ~= nil and acha(acha(ui.esq, "Opcao_tenis_branco"), "Usando") == nil, "bolinha verde no que está vestido")
+check(acha(ui.dir, "AvatarRoblox") ~= nil, "vestido: dá para voltar ao avatar do Roblox")
+check(tocou("carimbo"), "som do carimbo")
+rodar(0.3)
+confereTamanhos("personagem vestido")
+quadro("11c_personagem_vestido", "Vestido: o personagem entra no jogo assim")
+-- mudou algo depois de vestir
+tocar(ui.esq, "Opcao_tenis_preto")
+check(acha(ui.dir, "Acao").Text == "Vestir" and acha(ui.dir, "Status").Text == "Gostou? Carimbe para vestir.", "mudou: carimbo Vestir de novo")
+-- o servidor manda os dados (a carteira mudou): a página continua com o que está provando
+FIRE(dataSync.OnClientEvent, snap)
+check(E().tela == "personagem" and E().provando.sapato == "tenis_preto" and E().catPersonagem == "sapato", "dados novos não apagam a prova")
+-- sortear
+tocar(ui.dir, "Sortear")
+check(Aparencia.validar(E().provando) ~= nil and acha(ui.dir, "Legenda").Text == "Provando: um visual sorteado", "sortear prova um visual válido")
+-- avatar do Roblox
+tocar(ui.dir, "AvatarRoblox")
+check(pedidos[#pedidos][1] == "Look" and pedidos[#pedidos][2] == "roblox" and snap.vestido == false, "volta ao avatar do Roblox")
+check(acha(ui.dir, "AvatarRoblox") == nil and acha(ui.dir, "Status").Text == "Agora você usa o avatar do Roblox.", "página mostra o avatar do Roblox")
+-- voltar e entrar de novo: começa pelo que está salvo
+tocar(ui.esq, "Voltar")
+rodar(0.15 + LC.T.virar + 0.3)
+check(E().tela == "menu", "Voltar do Personagem: menu")
+tocar(ui.esq, "Botao_personagem")
+rodar(0.15 + LC.T.virar + 0.3)
+check(E().tela == "personagem" and E().provando.camisa == "corrida" and E().provando.sapato == "bota", "reabrir: começa pelo visual salvo")
+tocar(ui.esq, "Voltar")
+rodar(0.15 + LC.T.virar + 0.3)
 tocar(ui.esq, "Botao_jogar")
 rodar(0.15 + LC.T.virar + 0.3)
 check(E().tela == "carro" and E().previa == "marlin_rs", "de volta ao carro em uso")

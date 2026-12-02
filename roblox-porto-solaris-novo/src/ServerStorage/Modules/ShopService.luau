@@ -1,4 +1,4 @@
--- Regras de compra, seleção, pintura e peças da Oficina. Tudo é validado aqui: o cliente só pede.
+-- Regras de compra, seleção, pintura, peças da Oficina e o visual do personagem. Tudo é validado aqui: o cliente só pede.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerData = require(script.Parent.PlayerData)
@@ -6,6 +6,7 @@ local CarCatalog = require(ReplicatedStorage.Shared.CarCatalog)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local CarPaint = require(ReplicatedStorage.Shared.CarPaint)
 local Pecas = require(ReplicatedStorage.Shared.Pecas)
+local Aparencia = require(ReplicatedStorage.Shared.Aparencia)
 
 local ShopService = {}
 
@@ -144,6 +145,31 @@ function ShopService.setPref(player: Player, name: any, value: any): (boolean, s
 	data.prefs[name] = value
 	PlayerData.notify(player)
 	return true, "Anotado."
+end
+
+-- "Seu Personagem" (de graça): visual = um visual completo (Shared/Aparencia) para vestir, ou "roblox" para voltar
+-- ao avatar do Roblox. Quem chama (Bootstrap) veste o personagem depois, com Personagem.atualizar.
+function ShopService.look(player: Player, visual: any): (boolean, string)
+	local data = PlayerData.get(player)
+	if not data then
+		return false, "Seus dados ainda estão carregando."
+	end
+	if visual == "roblox" then
+		if not data.vestido then
+			return false, "Já está com o avatar do Roblox."
+		end
+		data.vestido = false
+		PlayerData.notify(player)
+		return true, "Voltou o seu avatar do Roblox."
+	end
+	local v = Aparencia.validar(visual)
+	if not v then
+		return false, "Visual inválido."
+	end
+	data.visual = v
+	data.vestido = true
+	PlayerData.notify(player)
+	return true, "Pronto: visual novo!"
 end
 
 return ShopService

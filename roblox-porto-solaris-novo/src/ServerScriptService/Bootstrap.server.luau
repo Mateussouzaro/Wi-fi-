@@ -1,4 +1,5 @@
--- Inicializa Porto Solaris: mapa, dados do jogador, carros, dinheiro ao dirigir, garagem e concessionária.
+-- Inicializa Porto Solaris: mapa, dados do jogador, carros, dinheiro ao dirigir, garagem, concessionária e o
+-- visual do personagem ("Seu Personagem").
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -11,9 +12,11 @@ local PlayerData = require(Modules.PlayerData)
 local ShopService = require(Modules.ShopService)
 local CarCatalog = require(ReplicatedStorage.Shared.CarCatalog)
 local Exposicao = require(Modules.Exposicao)
+local Personagem = require(Modules.Personagem)
 
 MapBuilder.build()
 Exposicao.build(MapBuilder.MEET_CENTER) -- carros do pacote do dono expostos no Encontro
+Personagem.iniciar() -- veste quem escolheu um visual no livro; manequim e cabelos da foto do livro
 
 -- ===== Comunicação com o cliente =====
 local function newRemote(class: string, name: string)
@@ -24,7 +27,7 @@ local function newRemote(class: string, name: string)
 end
 local carAction = newRemote("RemoteEvent", "CarAction") -- "Spawn" | "Flip" | "Remove"
 local dataSync = newRemote("RemoteEvent", "DataSync") -- servidor -> cliente: estado do jogador
-local shopAction = newRemote("RemoteFunction", "ShopAction") -- "Buy" | "Select" | "Paint" | "Part" | "Prefs"
+local shopAction = newRemote("RemoteFunction", "ShopAction") -- "Buy" | "Select" | "Paint" | "Part" | "Prefs" | "Look"
 local getData = newRemote("RemoteFunction", "GetData")
 
 PlayerData.Changed:Connect(function(player)
@@ -223,6 +226,12 @@ shopAction.OnServerInvoke = function(player, action, a, b, c)
 		return ok, msg
 	elseif action == "Prefs" then
 		return ShopService.setPref(player, a, b)
+	elseif action == "Look" then
+		local ok, msg = ShopService.look(player, a)
+		if ok then
+			task.spawn(Personagem.atualizar, player) -- veste (ou devolve o avatar do Roblox) sem segurar a resposta
+		end
+		return ok, msg
 	end
 	return false, "Ação inválida."
 end
@@ -253,11 +262,15 @@ task.spawn(function()
 end)
 
 -- ===== Entrada e saída =====
+local function carregar(player: Player)
+	PlayerData.load(player)
+	Personagem.carregou(player) -- se o personagem nasceu antes dos dados, veste agora
+end
 Players.PlayerAdded:Connect(function(player)
-	task.spawn(PlayerData.load, player)
+	task.spawn(carregar, player)
 end)
 for _, player in Players:GetPlayers() do
-	task.spawn(PlayerData.load, player)
+	task.spawn(carregar, player)
 end
 
 Players.PlayerRemoving:Connect(function(player)

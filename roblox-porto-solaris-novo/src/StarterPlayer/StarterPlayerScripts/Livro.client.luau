@@ -9,6 +9,9 @@
 -- "Oficina" (no menu, ou no "Seu Carro" de um carro da garagem) vira a folha para as peças: rodas, aerofólio,
 -- suspensão, neon, escapamento, motor e turbo (Shared/Pecas); a foto mostra o carro com a peça tocada
 -- (Shared/PecasCarro monta as mesmas peças do carro da rua) e as barras mostram quanto ela muda.
+-- "Personagem" (no menu) vira a folha para o "Seu Personagem": pele, rosto, cabelo, camisa, calça e sapatos
+-- (Shared/Aparencia, tudo de graça). Tocar prova no manequim da foto (Shared/Vestir veste igual ao personagem
+-- de verdade); o carimbo "Vestir" manda o visual ao servidor, que veste o personagem (Modules/Personagem).
 --
 -- Como é feito: o livro, a mesa e a sala são peças só deste cliente, longe do mapa (LivroCena.ORIGEM).
 -- As páginas interativas são um ScreenGui posto exatamente em cima das páginas 3D (LivroCena.retanguloPaginas),
@@ -31,6 +34,8 @@ local CarGeometry = require(Shared:WaitForChild("CarGeometry"))
 local Pecas = require(Shared:WaitForChild("Pecas"))
 local PecasCarro = require(Shared:WaitForChild("PecasCarro"))
 local Palette = require(Shared:WaitForChild("Palette"))
+local Aparencia = require(Shared:WaitForChild("Aparencia"))
+local Vestir = require(Shared:WaitForChild("Vestir"))
 local sonsModulo = Shared:FindFirstChild("SonsLivro")
 local Sons = sonsModulo and require(sonsModulo) or {}
 local dataSync = ReplicatedStorage:WaitForChild("DataSync") :: RemoteEvent
@@ -72,8 +77,8 @@ local zoomK = 0 -- 0 = livro inteiro, 1 = mergulho na página da direita (saída
 local tremor, relogio = 0, 0
 local angulo = 0 -- capa: 0 fechada .. π aberta
 local altura = 0 -- o livro caindo na mesa
-local tela = "menu" -- "menu" | "carro" | "oficina"
-local ORDEM = { menu = 0, carro = 1, oficina = 2 } -- a folha vira para a frente quando a ordem sobe
+local tela = "menu" -- "menu" | "carro" | "oficina" | "personagem"
+local ORDEM = { menu = 0, carro = 1, oficina = 2, personagem = 3 } -- a folha vira para a frente quando a ordem sobe
 local oficinaCarro: string? = nil -- carro na Oficina (só carros da garagem)
 local categoria = "rodas" -- categoria aberta na Oficina
 local escolha: string? = nil -- peça tocada na Oficina (para ver na foto); Pecas.ORIGINAL = a de fábrica
@@ -85,6 +90,9 @@ local corPrevia: { [string]: number } = {} -- cor tocada (ainda não comprada) p
 local ocupado = false -- uma animação ou um pedido ao servidor em andamento
 local ultimaAcao = -10 -- os.clock() do último pedido ao servidor (o servidor aceita um a cada 0,4 s)
 local giroPrevia = 0
+local catPersonagem = "pele" -- categoria aberta no "Seu Personagem"
+local provando: any = nil -- o visual na foto do "Seu Personagem" (ainda não vestido)
+local tocouPersonagem: { cat: string, id: string }? = nil -- a última opção tocada (legenda da foto)
 
 local cena: any = nil -- peças 3D
 local ui: any = nil -- interface 2D
@@ -802,25 +810,26 @@ end
 local function menuEsquerda(f: Frame)
 	make("ImageLabel", {
 		Name = "Emblema",
-		Position = UDim2.fromOffset(PAG_W / 2 - 46, 34),
-		Size = UDim2.fromOffset(92, 92),
+		Position = UDim2.fromOffset(PAG_W / 2 - 40, 22),
+		Size = UDim2.fromOffset(80, 80),
 		BackgroundTransparency = 1,
 		Image = Imagens.livro_emblema or "",
 		ScaleType = Enum.ScaleType.Fit,
 	}, f)
-	texto(f, "Porto Solaris", 24, 128, PAG_W - 48, 46, F_TITULO, 40)
-	texto(f, "Diário de Bordo", 24, 172, PAG_W - 48, 26, F_MAO, 21, TINTA_CLARA)
-	enfeite(f, 210)
+	texto(f, "Porto Solaris", 24, 100, PAG_W - 48, 44, F_TITULO, 38)
+	texto(f, "Diário de Bordo", 24, 142, PAG_W - 48, 24, F_MAO, 20, TINTA_CLARA)
+	enfeite(f, 176)
 	local itens = {
 		{ "Jogar", "jogar" },
 		{ "Oficina", "oficina" },
+		{ "Personagem", "personagem" },
 		{ "Configurações", "config" },
 		{ "Sobre", "sobre" },
 		{ "Ajuda", "ajuda" },
 	}
 	for i, it in ipairs(itens) do
 		local escolhido = direita == it[2]
-		local b = botaoTinta(f, (escolhido and "› " or "") .. it[1], 28, 220 + (i - 1) * 44, PAG_W - 56, 42, 28, function()
+		local b = botaoTinta(f, (escolhido and "› " or "") .. it[1], 28, 186 + (i - 1) * 42, PAG_W - 56, 42, 28, function()
 			if it[2] == "jogar" then
 				tocar("folha")
 				virarPara("carro")
@@ -829,6 +838,9 @@ local function menuEsquerda(f: Frame)
 				oficinaCarro = dados and dados.selected or nil
 				voltarDaOficina = "menu"
 				virarPara("oficina")
+			elseif it[2] == "personagem" then
+				tocar("folha")
+				virarPara("personagem")
 			elseif direita == it[2] then
 				mostrarDireita("desenho")
 			else
@@ -1174,8 +1186,8 @@ local function prepararPrevia(foto: Frame, def: any, usando: { [string]: string 
 end
 
 local function pintarPrevia()
-	if not ui or not ui.previa or not ui.previa.modelo then
-		return
+	if not ui or not ui.previa or not ui.previa.modelo or ui.previa.modelo.Name ~= "Carro" then
+		return -- (a foto do "Seu Personagem" não tem pintura)
 	end
 	local def = CarCatalog.byId[carroNaFoto() or ""]
 	if not def then
@@ -1237,11 +1249,23 @@ local function nota(forca: number): number
 end
 
 -- A foto colada na página: papel branco, céu de fim de tarde e o carro (com as peças) girando.
-local function fotoColada(f: Frame, def: any, usando: { [string]: string }?, legenda: string)
+-- A câmera da foto girando em volta do que está nela (carro ou manequim). Chamada a cada quadro e também logo que
+-- a foto é montada, para o primeiro quadro já sair enquadrado.
+local function girarFoto(p: any)
+	if not p or not p.cam then
+		return
+	end
+	local alvo = p.centro
+	local de = alvo + Vector3.new(math.sin(giroPrevia) * p.dist, p.dist * (p.alto or 0.32), math.cos(giroPrevia) * p.dist)
+	p.cam.CFrame = CFrame.lookAt(de, alvo)
+end
+
+-- A foto colada na página (moldura branca, céu de fim de tarde, legenda e duas fitas), de y até y + altura.
+local function molduraFoto(f: Frame, legenda: string, y: number, altura: number): Frame
 	local foto = make("Frame", {
 		Name = "Foto",
-		Position = UDim2.fromOffset(36, 96),
-		Size = UDim2.fromOffset(268, 182),
+		Position = UDim2.fromOffset(36, y),
+		Size = UDim2.fromOffset(268, altura),
 		BackgroundColor3 = CREME,
 		BorderSizePixel = 0,
 	}, f)
@@ -1255,12 +1279,12 @@ local function fotoColada(f: Frame, def: any, usando: { [string]: string }?, leg
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(252, 196, 120)),
 		}),
 	}, ceu)
-	texto(foto, legenda, 8, 160, 252, 20, F_MAO, 14, TINTA_CLARA, { Name = "Legenda" })
+	texto(foto, legenda, 8, altura - 22, 252, 20, F_MAO, 14, TINTA_CLARA, { Name = "Legenda" })
 	for _, lado in ipairs({ -1, 1 }) do
 		make("Frame", {
 			Name = "Fita",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(lado < 0 and 44 or PAG_W - 44, 100),
+			Position = UDim2.fromOffset(lado < 0 and 44 or PAG_W - 44, y + 4),
 			Size = UDim2.fromOffset(58, 16),
 			Rotation = lado * -32,
 			BackgroundColor3 = Color3.fromRGB(236, 222, 180),
@@ -1268,7 +1292,13 @@ local function fotoColada(f: Frame, def: any, usando: { [string]: string }?, leg
 			BorderSizePixel = 0,
 		}, f)
 	end
+	return foto
+end
+
+local function fotoColada(f: Frame, def: any, usando: { [string]: string }?, legenda: string)
+	local foto = molduraFoto(f, legenda, 96, 182)
 	ui.previa = prepararPrevia(foto, def, usando)
+	girarFoto(ui.previa)
 	pintarPrevia()
 end
 
@@ -1651,6 +1681,320 @@ local function oficinaDireita(f: Frame)
 	ui.carteira = texto(f, "Carteira: " .. (dados and dinheiro(dados.money) or "..."), 24, 396, PAG_W - 48, 30, F_MAO, 19, TINTA, { Name = "Carteira" })
 end
 
+-- =====================================================================================
+-- "Seu Personagem": pele, rosto, cabelo, camisa, calça e sapatos (Shared/Aparencia; tudo de graça). Tocar numa
+-- opção só prova no manequim da foto; o carimbo "Vestir" pede ao servidor, que veste o personagem de verdade.
+-- =====================================================================================
+local TILE, TILE_GAP, TILES_LINHA = 70, 4, 4
+local GRADE_Y, GRADE_H = 162, 218
+local rolagemPersonagem = 0 -- a grade não pula para o topo a cada toque
+local sorteio = Random.new()
+
+-- O manequim e os cabelos vêm do servidor (Modules/Personagem), em ReplicatedStorage.Personagem.
+local function pastaPersonagem(): Instance?
+	return ReplicatedStorage:FindFirstChild("Personagem")
+end
+local function cabeloDe(id: string): Instance?
+	local o = Aparencia.opcao("cabelo", id)
+	local pasta = pastaPersonagem()
+	local cabelos = pasta and pasta:FindFirstChild("Cabelos")
+	if not o or not o.asset or not cabelos then
+		return nil
+	end
+	return cabelos:FindFirstChild(tostring(o.asset))
+end
+local function visualSalvo(): any
+	return Aparencia.consertar(dados and dados.visual)
+end
+local function mesmoVisual(a: any, b: any): boolean
+	for _, cat in ipairs(Aparencia.categorias) do
+		if a[cat.id] ~= b[cat.id] then
+			return false
+		end
+	end
+	return true
+end
+
+-- A foto do "Seu Personagem": o manequim, vestido com o visual provado, num pedestal de madeira.
+local function prepararBoneco(foto: Frame)
+	local vp = make("ViewportFrame", {
+		Name = "Previa",
+		Position = UDim2.fromOffset(8, 8),
+		Size = UDim2.new(1, -16, 1, -30),
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromRGB(165, 150, 140),
+		LightColor = Color3.fromRGB(255, 236, 210),
+		LightDirection = Vector3.new(-0.5, -0.8, -0.6),
+	}, foto)
+	local cam = make("Camera", { FieldOfView = 30 }, vp)
+	vp.CurrentCamera = cam
+	local pasta = pastaPersonagem()
+	local molde = pasta and pasta:FindFirstChild("Manequim")
+	if not molde then
+		texto(foto, "(a foto está revelando...)", 8, 70, 252, 30, F_MAO, 16, TINTA_CLARA, { Name = "Revelando" })
+		return nil
+	end
+	-- WorldModel: o boneco com Humanoid desenha as roupas clássicas dentro da foto
+	local mundo = make("WorldModel", { Name = "Mundo" }, vp)
+	local m = molde:Clone()
+	m.Name = "Boneco"
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("LuaSourceContainer") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+		end
+	end
+	-- de pé no chão (y = 0), no meio, de frente para a câmera (que começa olhando de +Z)
+	local caixa, tam = m:GetBoundingBox()
+	local alvo = CFrame.new(0, tam.Y / 2, 0) * CFrame.Angles(0, math.pi, 0)
+	m:PivotTo(alvo * caixa:ToObjectSpace(m:GetPivot()))
+	Vestir.aplicar(m, provando)
+	Vestir.cabelo(m, cabeloDe(provando.cabelo))
+	m.Parent = mundo
+	make("Part", {
+		Name = "Pedestal",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.4, 3.4, 3.4),
+		CFrame = CFrame.new(0, -0.2, 0) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = Color3.fromRGB(70, 46, 28),
+		Material = Enum.Material.Wood,
+		Anchored = true,
+	}, vp)
+	local h = math.max(tam.Y, 1)
+	return {
+		vp = vp,
+		cam = cam,
+		modelo = m,
+		centro = Vector3.new(0, h * 0.53, 0),
+		dist = h * 2.5, -- o corpo inteiro e o cabelo (que fica acima da caixa do corpo) cabem na foto
+		alto = 0.12,
+	}
+end
+
+-- Um ladrilho da grade: a amostra da opção (cor, rosto, cabelo do catálogo ou o desenho da roupa).
+local function ladrilho(grade: Instance, i: number, cat: string, o: any, sel: boolean, usando: boolean)
+	local col = (i - 1) % TILES_LINHA
+	local lin = math.floor((i - 1) / TILES_LINHA)
+	local b = make("TextButton", {
+		Name = "Opcao_" .. o.id,
+		Position = UDim2.fromOffset(col * (TILE + TILE_GAP), lin * (TILE + TILE_GAP)),
+		Size = UDim2.fromOffset(TILE, TILE),
+		BackgroundColor3 = CREME,
+		BackgroundTransparency = sel and 0 or 0.45,
+		AutoButtonColor = false,
+		Text = "",
+	}, grade)
+	make("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
+	make("UIStroke", { Color = TINTA, Thickness = sel and 3 or 1, Transparency = sel and 0 or 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	local function figura(props: { [string]: any })
+		local img = make("ImageLabel", {
+			Name = "Imagem",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(62, 62),
+			BackgroundTransparency = 1,
+			ScaleType = Enum.ScaleType.Fit,
+		}, b)
+		for k, v in pairs(props) do
+			img[k] = v
+		end
+		return img
+	end
+	if cat == "pele" then
+		local pinta = make("Frame", { Name = "Cor", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(44, 44), BackgroundColor3 = o.cor, BorderSizePixel = 0 }, b)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, pinta)
+		make("UIStroke", { Color = TINTA, Thickness = 1, Transparency = 0.35 }, pinta)
+	elseif cat == "rosto" then
+		-- o rosto em cima da pele que está sendo provada
+		local cabeca = make("Frame", { Name = "Cabeca", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(58, 58), BackgroundColor3 = Aparencia.opcao("pele", provando.pele).cor, BorderSizePixel = 0 }, b)
+		make("UICorner", { CornerRadius = UDim.new(0, 14) }, cabeca)
+		figura({ Image = o.imagem, Size = UDim2.fromOffset(58, 58) })
+	elseif cat == "cabelo" then
+		if o.asset then
+			figura({ Image = Aparencia.miniaturaCabelo(o.asset) })
+		else
+			texto(b, o.nome, 2, 0, TILE - 4, TILE, F_MAO, 16, TINTA_CLARA, { Name = "Nome" })
+		end
+	else
+		local px = Aparencia.ICONE_PX
+		figura({
+			Image = Aparencia.ICONES,
+			ImageRectOffset = Vector2.new((o.icone % 8) * px, math.floor(o.icone / 8) * px),
+			ImageRectSize = Vector2.new(px, px),
+		})
+	end
+	if usando then
+		-- bolinha verde: é o que o personagem está usando no jogo
+		local pinta = make("Frame", { Name = "Usando", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = VERDE, BorderSizePixel = 0 }, b)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, pinta)
+		make("UIStroke", { Color = CREME, Thickness = 1.5 }, pinta)
+	end
+	return b
+end
+
+local function personagemEsquerda(f: Frame)
+	texto(f, "Seu Personagem", 24, 18, PAG_W - 48, 44, F_TITULO, 36)
+
+	-- categorias: 3 + 3
+	local largura = PAG_W - 48
+	local w = (largura - 2 * 4) / 3
+	for i, cat in ipairs(Aparencia.categorias) do
+		local col = (i - 1) % 3
+		local lin = math.floor((i - 1) / 3)
+		local sel = catPersonagem == cat.id
+		local b = make("TextButton", {
+			Name = "Cat_" .. cat.id,
+			Position = UDim2.fromOffset(24 + col * (w + 4), 66 + lin * 46),
+			Size = UDim2.fromOffset(w, 42),
+			BackgroundColor3 = TINTA,
+			BackgroundTransparency = sel and 0.08 or 1,
+			AutoButtonColor = false,
+			Text = cat.nome,
+			Font = F_TITULO,
+			TextScaled = true,
+			TextColor3 = sel and CREME or TINTA,
+		}, f)
+		make("UITextSizeConstraint", { MaxTextSize = 20 }, b)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 9) }, b)
+		make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+		make("UIStroke", { Color = TINTA, Thickness = 1.5, Transparency = sel and 0 or 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+		b.Activated:Connect(function()
+			if not ocupado and catPersonagem ~= cat.id then
+				catPersonagem = cat.id
+				rolagemPersonagem = 0
+				tocar("caneta", 0.3)
+				renderizar()
+			end
+		end)
+	end
+
+	-- a grade de opções da categoria
+	local cat = Aparencia.porId[catPersonagem]
+	local linhas = math.ceil(#cat.opcoes / TILES_LINHA)
+	local altura = linhas * (TILE + TILE_GAP) - TILE_GAP
+	local grade = make("ScrollingFrame", {
+		Name = "Grade",
+		Position = UDim2.fromOffset(24, GRADE_Y),
+		Size = UDim2.fromOffset(PAG_W - 48, GRADE_H),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 5,
+		ScrollBarImageColor3 = TINTA,
+		ScrollBarImageTransparency = 0.3,
+		CanvasSize = UDim2.fromOffset(0, altura),
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+	}, f)
+	ui.gradePersonagem = grade
+	local salvo = visualSalvo()
+	local vestido = dados ~= nil and dados.vestido == true
+	for i, o in ipairs(cat.opcoes) do
+		local b = ladrilho(grade, i, cat.id, o, provando[cat.id] == o.id, vestido and salvo[cat.id] == o.id)
+		b.Activated:Connect(function()
+			if not ocupado and provando[cat.id] ~= o.id then
+				provando[cat.id] = o.id
+				tocouPersonagem = { cat = cat.id, id = o.id }
+				rolagemPersonagem = grade.CanvasPosition.Y
+				if cat.id == "rosto" or cat.id == "cabelo" then
+					giroPrevia = 0 -- vira de frente para mostrar
+				end
+				tocar("caneta", 0.25)
+				renderizar()
+			end
+		end)
+	end
+	grade.CanvasPosition = Vector2.new(0, math.clamp(rolagemPersonagem, 0, math.max(0, altura - GRADE_H)))
+
+	local voltar = botaoTinta(f, "‹ Voltar", 24, 386, 104, 44, 24, function()
+		tocar("folha")
+		virarPara("menu")
+	end)
+	voltar.Name = "Voltar"
+	local ir = carimbo(f, "Pegar a estrada ›", 140, 386, 176, 44, CARIMBO, 22, function()
+		pegarEstrada()
+	end)
+	ir.Name = "PegarEstrada"
+end
+
+local function vestirProvando()
+	ocupado = true
+	local v = table.clone(provando)
+	local ok, msg = pedir("Look", v)
+	ocupado = false
+	if ok and dados then
+		dados.visual = v
+		dados.vestido = true
+		tocar("carimbo")
+	end
+	renderizar()
+	avisar(msg, ok)
+end
+
+local function voltarAvatarRoblox()
+	ocupado = true
+	local ok, msg = pedir("Look", "roblox")
+	ocupado = false
+	if ok and dados then
+		dados.vestido = false
+		tocar("carimbo")
+	end
+	renderizar()
+	avisar(msg, ok)
+end
+
+local function personagemDireita(f: Frame)
+	local titulo = texto(f, player.DisplayName, 24, 22, PAG_W - 48, 42, F_TITULO, 32, TINTA, { Name = "NomeJogador", TextScaled = true })
+	make("UITextSizeConstraint", { MaxTextSize = 32 }, titulo)
+	texto(f, "Toque nas opções para provar na foto.", 24, 64, PAG_W - 48, 22, F_MAO, 16, TINTA_CLARA, { Name = "Dica" })
+
+	local legenda = "Porto Solaris, fim de tarde"
+	if tocouPersonagem and tocouPersonagem.cat == "sorteio" then
+		legenda = "Provando: um visual sorteado"
+	elseif tocouPersonagem then
+		local cat = Aparencia.porId[tocouPersonagem.cat]
+		local o = Aparencia.opcao(tocouPersonagem.cat, tocouPersonagem.id)
+		if cat and o then
+			legenda = "Provando: " .. string.lower(cat.nome) .. " " .. string.lower(o.nome)
+		end
+	end
+	local foto = molduraFoto(f, legenda, 92, 214)
+	ui.previa = prepararBoneco(foto)
+	girarFoto(ui.previa)
+
+	local sortear = botaoTinta(f, "Sortear", 20, 312, 130, 44, 24, function()
+		provando = Aparencia.sortear(sorteio)
+		tocouPersonagem = { cat = "sorteio", id = "" }
+		giroPrevia = 0
+		tocar("caneta", 0.3)
+		renderizar()
+	end)
+	sortear.Name = "Sortear"
+	local vestido = dados ~= nil and dados.vestido == true
+	if vestido then
+		local roblox = botaoTinta(f, "Avatar Roblox", 160, 312, 160, 44, 22, voltarAvatarRoblox)
+		roblox.Name = "AvatarRoblox"
+	end
+
+	-- o carimbo: veste o que está na foto
+	local status, acao
+	if not dados then
+		status = "Seus dados ainda estão carregando."
+	elseif vestido and mesmoVisual(provando, visualSalvo()) then
+		status = "É assim que você está no jogo."
+		acao = carimbo(f, "Vestido ✓", 176, 358, 136, 44, VERDE, 24, nil)
+	elseif vestido then
+		status = "Gostou? Carimbe para vestir."
+	else
+		status = "Agora você usa o avatar do Roblox."
+	end
+	if not acao then
+		acao = carimbo(f, "Vestir", 176, 358, 136, 44, CARIMBO, 26, vestirProvando)
+	end
+	acao.Name = "Acao"
+	texto(f, status, 24, 358, 148, 44, F_MAO, 16, TINTA_CLARA, { Name = "Status", TextXAlignment = Enum.TextXAlignment.Left })
+	ui.carteira = texto(f, "Tudo aqui é de graça.", 24, 404, PAG_W - 48, 30, F_MAO, 19, TINTA, { Name = "Carteira" })
+end
+
 -- Recado curto no lugar da carteira (verde = deu certo).
 local avisoAte = 0
 avisar = function(msg: string, ok: boolean)
@@ -1672,9 +2016,14 @@ renderizar = function()
 	ui.carteira = nil
 	ui.aviso = nil
 	ui.listaOficina = nil
+	ui.gradePersonagem = nil
 	if tela == "menu" then
 		menuEsquerda(ui.esq)
 		direitaConteudo(ui.dir, direita)
+	elseif tela == "personagem" then
+		provando = provando or visualSalvo()
+		personagemEsquerda(ui.esq)
+		personagemDireita(ui.dir)
 	elseif tela == "oficina" then
 		oficinaCarro = carroDaOficina().id
 		oficinaEsquerda(ui.esq)
@@ -1710,6 +2059,11 @@ virarPara = function(destino: string)
 		elseif destino == "oficina" then
 			escolha = nil
 			rolagemOficina = 0
+		elseif destino == "personagem" then
+			provando = visualSalvo() -- começa pelo que está salvo
+			tocouPersonagem = nil
+			rolagemPersonagem = 0
+			giroPrevia = 0
 		else
 			direita = "desenho"
 		end
@@ -2097,10 +2451,7 @@ passo = function(dt: number)
 	-- o carro gira na foto
 	if ui.previa and ui.previa.cam then
 		giroPrevia += dt * 0.55
-		local p = ui.previa
-		local alvo = p.centro
-		local de = alvo + Vector3.new(math.sin(giroPrevia) * p.dist, p.dist * 0.32, math.cos(giroPrevia) * p.dist)
-		p.cam.CFrame = CFrame.lookAt(de, alvo)
+		girarFoto(ui.previa)
 	end
 	-- a carteira volta depois de um recado
 	if ui.carteira and avisoAte > 0 and relogio > avisoAte then
@@ -2118,9 +2469,12 @@ dataSync.OnClientEvent:Connect(function(snap)
 		return
 	end
 	dados = snap
-	if aberto and ui and not ocupado and (tela == "carro" or tela == "oficina") then
+	if aberto and ui and not ocupado and (tela == "carro" or tela == "oficina" or tela == "personagem") then
 		if ui.listaOficina then
 			rolagemOficina = ui.listaOficina.CanvasPosition.Y
+		end
+		if ui.gradePersonagem then
+			rolagemPersonagem = ui.gradePersonagem.CanvasPosition.Y
 		end
 		renderizar()
 	elseif aberto and ui and ui.carteira and avisoAte == 0 then
@@ -2164,7 +2518,29 @@ local function lerDados()
 	end
 end
 
+-- O manequim e os cabelos da foto do "Seu Personagem" chegam do servidor aos poucos: a foto se atualiza sozinha.
+local function vigiarPersonagem()
+	local pasta = pastaPersonagem()
+	if not pasta then
+		return
+	end
+	pasta.ChildAdded:Connect(function(c)
+		if c.Name == "Manequim" and aberto and ui and tela == "personagem" and not ocupado then
+			renderizar()
+		end
+	end)
+	local cabelos = pasta:FindFirstChild("Cabelos")
+	if cabelos then
+		cabelos.ChildAdded:Connect(function()
+			if aberto and ui and tela == "personagem" and ui.previa and ui.previa.modelo and provando then
+				Vestir.cabelo(ui.previa.modelo, cabeloDe(provando.cabelo))
+			end
+		end)
+	end
+end
+
 criarBotaoDiario()
+vigiarPersonagem()
 lerDados()
 if not dados then
 	-- os dados ainda estão carregando: espera um pouco no preto (para respeitar "abrir o diário ao entrar")
@@ -2198,7 +2574,7 @@ end
 if script:GetAttribute("Teste") == true then
 	shared.LivroTeste = {
 		estado = function()
-			return { aberto = aberto, ocupado = ocupado, tela = tela, direita = direita, camModo = camModo, camK = camK, zoomK = zoomK, angulo = angulo, altura = altura, previa = previa, aba = aba, dados = dados, ui = ui, cena = cena, oficinaCarro = oficinaCarro, categoria = categoria, escolha = escolha, voltarDaOficina = voltarDaOficina }
+			return { aberto = aberto, ocupado = ocupado, tela = tela, direita = direita, camModo = camModo, camK = camK, zoomK = zoomK, angulo = angulo, altura = altura, previa = previa, aba = aba, dados = dados, ui = ui, cena = cena, oficinaCarro = oficinaCarro, categoria = categoria, escolha = escolha, voltarDaOficina = voltarDaOficina, catPersonagem = catPersonagem, provando = provando }
 		end,
 		passo = function(dt: number)
 			if aberto then
