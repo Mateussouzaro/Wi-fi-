@@ -1,10 +1,11 @@
--- Regras de compra, seleção e pintura. Tudo é validado aqui: o cliente só pede.
+-- Regras de compra, seleção, pintura e peças da Oficina. Tudo é validado aqui: o cliente só pede.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerData = require(script.Parent.PlayerData)
 local CarCatalog = require(ReplicatedStorage.Shared.CarCatalog)
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local CarPaint = require(ReplicatedStorage.Shared.CarPaint)
+local Pecas = require(ReplicatedStorage.Shared.Pecas)
 
 local ShopService = {}
 
@@ -71,6 +72,64 @@ function ShopService.paint(player: Player, carId: any, slot: any, index: any): (
 	(custom :: any)[slot] = index
 	PlayerData.notify(player)
 	return true, "Pintura aplicada."
+end
+
+-- Oficina: instala uma peça (compra na primeira vez) ou volta a de fábrica (opcao = Pecas.ORIGINAL).
+-- Peça já comprada naquele carro instala de graça.
+function ShopService.peca(player: Player, carId: any, categoria: any, opcao: any): (boolean, string)
+	local data = PlayerData.get(player)
+	if not data then
+		return false, "Seus dados ainda estão carregando."
+	end
+	local def = type(carId) == "string" and CarCatalog.byId[carId]
+	if not def or not data.owned[def.id] then
+		return false, "Você não tem este carro."
+	end
+	if type(categoria) ~= "string" or not Pecas.porId[categoria] then
+		return false, "Peça inválida."
+	end
+	data.pecas = data.pecas or {}
+	local p = data.pecas[def.id]
+	if not p then
+		p = { usando = {}, compradas = {} }
+		data.pecas[def.id] = p
+	end
+	if opcao == Pecas.ORIGINAL or (categoria == "rodas" and opcao == def.id) then
+		if p.usando[categoria] == nil then
+			return false, "A peça de fábrica já está no carro."
+		end
+		p.usando[categoria] = nil
+		PlayerData.notify(player)
+		return true, "Peça de fábrica de volta."
+	end
+	local o = Pecas.opcao(def, categoria, opcao)
+	if not o then
+		return false, "Peça inválida."
+	end
+	if p.usando[categoria] == o.id then
+		return false, "Essa peça já está no carro."
+	end
+	local chave = Pecas.chave(categoria, o.id)
+	if p.compradas[chave] then
+		p.usando[categoria] = o.id
+		PlayerData.notify(player)
+		return true, "Pronto: " .. Pecas.nomeCompleto(categoria, o) .. " no carro."
+	end
+	if data.money < o.preco then
+		return false, "Dinheiro insuficiente."
+	end
+	data.money -= o.preco
+	p.compradas[chave] = true
+	p.usando[categoria] = o.id
+	PlayerData.notify(player)
+	return true, "Comprou " .. Pecas.nomeCompleto(categoria, o) .. "! Já está no carro."
+end
+
+-- Peças instaladas no carro (para montar), ou nil.
+function ShopService.pecasDe(player: Player, carId: string)
+	local data = PlayerData.get(player)
+	local p = data and data.pecas and data.pecas[carId]
+	return p and p.usando or nil
 end
 
 -- Opções do Diário de Bordo (só as que existem em PlayerData.PREFS, só sim/não).

@@ -4,6 +4,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Palette = require(ReplicatedStorage.Shared.Palette)
 local CarPaint = require(ReplicatedStorage.Shared.CarPaint)
 local CarGeometry = require(ReplicatedStorage.Shared.CarGeometry)
+local Pecas = require(ReplicatedStorage.Shared.Pecas)
+local PecasCarro = require(ReplicatedStorage.Shared.PecasCarro)
 
 local CarBuilder = {}
 
@@ -101,7 +103,8 @@ local function hidden(model: Model, name: string, size: Vector3, cf: CFrame, col
 	return p
 end
 
-function CarBuilder.buildPack(def, cf: CFrame, custom): (Model?, VehicleSeat?)
+-- pecas: as peças da Oficina instaladas neste carro ({ categoria = opção }, PlayerData.pecas[id].usando)
+function CarBuilder.buildPack(def, cf: CFrame, custom, pecas): (Model?, VehicleSeat?)
 	local tpl = CarPaint.template(def)
 	local geo = def.model and CarGeometry[def.model]
 	if not tpl or not geo then
@@ -109,6 +112,7 @@ function CarBuilder.buildPack(def, cf: CFrame, custom): (Model?, VehicleSeat?)
 	end
 	local model = tpl:Clone()
 	model.Name = def.name
+	PecasCarro.aplicar(model, def, pecas) -- ainda no referencial do modelo
 	-- origem do modelo = centro entre as rodas, na altura do centro delas (a mesma do carro de blocos)
 	local origin = cf * CFrame.new(0, WHEEL_Y, 0)
 	for _, d in model:GetDescendants() do
@@ -151,6 +155,14 @@ function CarBuilder.buildPack(def, cf: CFrame, custom): (Model?, VehicleSeat?)
 	for _, d in model.Carroceria:GetDescendants() do
 		if d:IsA("BasePart") then
 			visual(d, base)
+		end
+	end
+	local chao = model:FindFirstChild("PecasChao") -- brilho do neon no chão
+	if chao then
+		for _, d in chao:GetDescendants() do
+			if d:IsA("BasePart") then
+				visual(d, base)
+			end
 		end
 	end
 
@@ -220,10 +232,18 @@ function CarBuilder.buildPack(def, cf: CFrame, custom): (Model?, VehicleSeat?)
 	return model, seat
 end
 
-function CarBuilder.build(def, cf: CFrame, custom)
+-- Velocidade máxima e força com motor e turbo: o DriveController lê do assento.
+local function desempenho(seat: BasePart, def, pecas)
+	local vel, forca = Pecas.desempenho(def, pecas)
+	seat:SetAttribute("TopSpeed", vel)
+	seat:SetAttribute("Torque", forca)
+end
+
+function CarBuilder.build(def, cf: CFrame, custom, pecas)
 	if def.model then
-		local model, seat = CarBuilder.buildPack(def, cf, custom)
-		if model then
+		local model, seat = CarBuilder.buildPack(def, cf, custom, pecas)
+		if model and seat then
+			desempenho(seat, def, pecas)
 			return model, seat
 		end
 		warn("[Porto Solaris] modelo do carro não encontrado, usando o carro de blocos:", def.model)
@@ -328,6 +348,7 @@ function CarBuilder.build(def, cf: CFrame, custom)
 
 	CarBuilder.applyPaint(model, def, custom)
 	chassis:SetAttribute("CarId", def.id)
+	desempenho(chassis, def, pecas)
 	return model, chassis
 end
 

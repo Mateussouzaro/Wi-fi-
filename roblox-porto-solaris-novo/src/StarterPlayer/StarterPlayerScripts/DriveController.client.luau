@@ -14,7 +14,9 @@ local MAX_STEER_SLOW, MAX_STEER_FAST = 32, 8 -- graus
 -- A HUD lê a velocidade do atributo "CarSpeed" do jogador.
 player:SetAttribute("CarSpeed", 0)
 
-local current: { seat: VehicleSeat, motors: { HingeConstraint }, servos: { HingeConstraint }, top: number, torque: number, radius: number }? = nil
+local current: { seat: VehicleSeat, motors: { HingeConstraint }, servos: { HingeConstraint }, top: number, torque: number, radius: number, estalos: { ParticleEmitter } }? = nil
+local ultimoAcelerador, proximoEstalo = 0, 0
+local ESTALO_VELOCIDADE = 60 -- escape da Oficina: tirar o pé acima disto solta chamas
 
 local function bind(seat: VehicleSeat)
 	local model = seat.Parent
@@ -40,9 +42,24 @@ local function bind(seat: VehicleSeat)
 	if not def then
 		return
 	end
-	-- os carros do pacote têm rodas de tamanhos diferentes (o CarBuilder grava o raio no assento)
-	local radius = seat:GetAttribute("WheelRadius")
-	current = { seat = seat, motors = motors, servos = servos, top = def.topSpeed, torque = def.torque, radius = type(radius) == "number" and radius or WHEEL_RADIUS }
+	-- os carros do pacote têm rodas de tamanhos diferentes (o CarBuilder grava o raio no assento);
+	-- motor e turbo da Oficina mudam velocidade e força (também gravadas no assento)
+	local radius, top, torque = seat:GetAttribute("WheelRadius"), seat:GetAttribute("TopSpeed"), seat:GetAttribute("Torque")
+	local estalos = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("ParticleEmitter") and d.Name == "Estalo" then
+			table.insert(estalos, d)
+		end
+	end
+	current = {
+		seat = seat,
+		motors = motors,
+		servos = servos,
+		top = type(top) == "number" and top or def.topSpeed,
+		torque = type(torque) == "number" and torque or def.torque,
+		radius = type(radius) == "number" and radius or WHEEL_RADIUS,
+		estalos = estalos,
+	}
 end
 
 local function release()
@@ -95,6 +112,15 @@ RunService.Heartbeat:Connect(function()
 		m.AngularVelocity = targetW
 		m.MotorMaxTorque = torque
 	end
+
+	-- escape da Oficina: estalos de fogo quando o motorista tira o pé em alta velocidade
+	if #c.estalos > 0 and ultimoAcelerador > 0.5 and throttle <= 0 and speed > ESTALO_VELOCIDADE and os.clock() > proximoEstalo then
+		proximoEstalo = os.clock() + 0.6
+		for _, e in c.estalos do
+			e:Emit(5)
+		end
+	end
+	ultimoAcelerador = throttle
 
 	local frac = math.clamp(math.abs(speed) / c.top, 0, 1)
 	local maxAngle = MAX_STEER_SLOW + (MAX_STEER_FAST - MAX_STEER_SLOW) * frac

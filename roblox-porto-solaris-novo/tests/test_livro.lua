@@ -11,7 +11,7 @@ local rs = game:GetService("ReplicatedStorage")
 local shared_ = Instance.new("Folder")
 shared_.Name = "Shared"
 shared_.Parent = rs
-for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry", "LivroCena", "LivroCacos", "ImagensLivro", "SonsLivro" }) do
+for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry", "LivroCena", "LivroCacos", "ImagensLivro", "SonsLivro", "Pecas", "PecasCarro" }) do
 	MODULE(shared_, n, L .. "ReplicatedStorage/Shared/" .. n .. ".lua")
 end
 local models = Instance.new("Folder")
@@ -35,6 +35,7 @@ local function vnear(a, b, eps)
 end
 
 local LC = require(shared_.LivroCena)
+local Pecas = require(shared_.Pecas)
 local Cacos = require(shared_.LivroCacos)
 local CarCatalog = require(shared_.CarCatalog)
 local O = LC.ORIGEM
@@ -240,6 +241,7 @@ local snap = {
 	selected = "solaris_gt",
 	custom = {},
 	prefs = { livro = true, vidro = true },
+	pecas = {},
 }
 local pedidos, disparos = {}, {}
 local respostaForcada = nil
@@ -278,6 +280,39 @@ shopAction.InvokeServer = function(_, acao, a, b, c)
 	elseif acao == "Prefs" then
 		snap.prefs[a] = b
 		return true, "Anotado."
+	elseif acao == "Part" then
+		-- as regras de ShopService.peca
+		if not snap.owned[a] or not Pecas.porId[b] then
+			return false, "Você não tem este carro."
+		end
+		local p = snap.pecas[a] or { usando = {}, compradas = {} }
+		snap.pecas[a] = p
+		if c == Pecas.ORIGINAL or (b == "rodas" and c == a) then
+			if p.usando[b] == nil then
+				return false, "A peça de fábrica já está no carro."
+			end
+			p.usando[b] = nil
+			return true, "Peça de fábrica de volta."
+		end
+		local o = Pecas.opcao(def, b, c)
+		if not o then
+			return false, "Peça inválida."
+		end
+		if p.usando[b] == c then
+			return false, "Essa peça já está no carro."
+		end
+		local k = Pecas.chave(b, c)
+		if p.compradas[k] then
+			p.usando[b] = c
+			return true, "Pronto: " .. Pecas.nomeCompleto(b, o) .. " no carro."
+		end
+		if snap.money < o.preco then
+			return false, "Dinheiro insuficiente."
+		end
+		snap.money = snap.money - o.preco
+		p.compradas[k] = true
+		p.usando[b] = c
+		return true, "Comprou " .. Pecas.nomeCompleto(b, o) .. "! Já está no carro."
 	end
 	return false, "Ação inválida."
 end
@@ -538,6 +573,118 @@ check(E().aba == "carros", "volta para a lista")
 tocar(ui.esq, "Voltar")
 rodar(0.15 + LC.T.virar + 0.3)
 check(E().tela == "menu" and acha(ui.esq, "Botao_jogar") ~= nil and acha(ui.dir, "Ilustracao") ~= nil, "voltou ao menu")
+tocar(ui.esq, "Botao_jogar")
+rodar(0.15 + LC.T.virar + 0.3)
+check(E().tela == "carro" and E().previa == "marlin_rs", "de volta ao carro em uso")
+
+-- ----- Oficina: peças do carro -----
+check(acha(ui.dir, "IrOficina") ~= nil and acha(ui.dir, "Preco") == nil, "carro da garagem: caminho para a Oficina no lugar do preço")
+tocar(ui.dir, "IrOficina")
+rodar(0.12 + LC.T.virar * 0.5)
+check(ui.folha.Visible and E().ocupado, "a folha vira para a Oficina")
+rodar(LC.T.virar * 0.5 + 0.3)
+check(E().tela == "oficina" and E().oficinaCarro == "marlin_rs" and E().voltarDaOficina == "carro" and not E().ocupado, "virou para a Oficina do carro em uso")
+for _, cat in ipairs(Pecas.categorias) do
+	check(acha(ui.esq, "Cat_" .. cat.id) ~= nil, "categoria " .. cat.id)
+end
+check(E().categoria == "rodas" and acha(ui.esq, "Opcao_original") ~= nil, "abre nas rodas, com a de fábrica")
+check(acha(ui.esq, "Opcao_marlin_rs") == nil and acha(ui.esq, "Opcao_solaris_gt") ~= nil, "as rodas do próprio carro não aparecem como peça")
+check(acha(acha(ui.esq, "Opcao_original"), "Status").Text:find("no carro") ~= nil, "de fábrica: no carro")
+check(acha(ui.dir, "Acao").Text:find("No carro") ~= nil, "nada tocado: o que está no carro")
+local vpO = acha(ui.dir, "Previa")
+check(vpO and vpO:FindFirstChild("Carro") ~= nil, "o carro está na foto da Oficina")
+confereTamanhos("oficina")
+confereEncaixe("oficina")
+quadro("10_oficina", "Oficina: rodas, aerofólio, suspensão, neon, escape, motor, turbo")
+
+-- tocar numa roda só mostra na foto; o carimbo compra
+local dinheiro0 = snap.money
+local nPedidos = #pedidos
+tocar(ui.esq, "Opcao_mistral_w16")
+check(#pedidos == nPedidos and E().escolha == "mistral_w16", "tocar só mostra (não compra)")
+local carroFoto = acha(ui.dir, "Previa"):FindFirstChild("Carro")
+check(carroFoto and carroFoto:GetAttribute("Rodas") == "mistral_w16", "a foto mostra as rodas tocadas")
+local precoRoda = Pecas.opcoes.rodas.mistral_w16.preco
+check(acha(ui.dir, "Acao").Text == "Comprar" and acha(ui.dir, "Preco").Text == "$ " .. string.format("%d.%03d", precoRoda // 1000, precoRoda % 1000), "roda nova: Comprar com o preço")
+tocar(ui.dir, "Acao")
+check(pedidos[#pedidos][1] == "Part" and pedidos[#pedidos][2] == "marlin_rs" and pedidos[#pedidos][3] == "rodas" and pedidos[#pedidos][4] == "mistral_w16", "pede a peça ao servidor")
+check(snap.money == dinheiro0 - precoRoda and snap.pecas.marlin_rs.usando.rodas == "mistral_w16", "comprou e instalou")
+check(E().escolha == nil and acha(ui.dir, "Acao").Text:find("No carro") ~= nil, "depois de comprar: no carro")
+check(acha(acha(ui.esq, "Opcao_mistral_w16"), "Status").Text:find("no carro") ~= nil, "a lista marca a roda no carro")
+check(acha(ui.esq, "Cat_rodas"):FindFirstChild("Instalada") ~= nil and acha(ui.esq, "Cat_neon"):FindFirstChild("Instalada") == nil, "bolinha verde só na categoria com peça")
+check(acha(ui.dir, "Carteira").Text:find("Comprou") ~= nil, "recado da compra")
+rodar(0.5)
+
+-- motor: a barra mostra o ganho antes de comprar
+tocar(ui.esq, "Cat_motor")
+check(E().categoria == "motor" and acha(ui.esq, "Opcao_estagio3") ~= nil, "categoria motor")
+check(acha(acha(ui.esq, "Opcao_estagio1"), "Sub").Text:find("+4%% velocidade") ~= nil, "o que o motor faz")
+tocar(ui.esq, "Opcao_estagio3")
+local vel = acha(ui.dir, "Barra_Velocidade")
+check(vel and vel:FindFirstChild("Ganho") ~= nil, "barra de velocidade mostra o ganho em verde")
+local defM = CarCatalog.byId.marlin_rs
+local v3 = Pecas.desempenho(defM, { rodas = "mistral_w16", motor = "estagio3" })
+check(acha(ui.dir, "Valor_Velocidade").Text == v3 .. " km/h", "velocidade com o motor tocado")
+check(acha(ui.dir, "Valor_Força").Text:find("+25%%") ~= nil, "força com o motor tocado")
+quadro("10b_oficina_motor", "Motor: a barra mostra o ganho antes de comprar")
+-- sem dinheiro para o estágio 3
+local guardado = snap.money
+snap.money = 100
+tocar(ui.dir, "Acao")
+check(acha(ui.dir, "Carteira").Text == "Dinheiro insuficiente." and snap.pecas.marlin_rs.usando.motor == nil, "sem dinheiro: não instala")
+check(E().escolha == "estagio3", "a peça continua tocada")
+snap.money = guardado
+rodar(3)
+
+-- neon: comprar, trocar de cor, tirar e pôr de volta sem pagar de novo
+tocar(ui.esq, "Cat_neon")
+tocar(ui.esq, "Opcao_roxo")
+check(acha(acha(ui.esq, "Opcao_roxo"), "CorNeon") ~= nil, "bolinha com a cor do neon")
+carroFoto = acha(ui.dir, "Previa"):FindFirstChild("Carro")
+check(carroFoto and acha(carroFoto, "Neon") ~= nil and acha(carroFoto, "BrilhoNeon") ~= nil, "a foto mostra o neon")
+confereTamanhos("oficina neon")
+quadro("10c_oficina_neon", "Neon roxo na foto, antes de comprar")
+tocar(ui.dir, "Acao")
+check(snap.pecas.marlin_rs.usando.neon == "roxo", "neon roxo instalado")
+rodar(0.5)
+tocar(ui.esq, "Opcao_original")
+check(acha(ui.dir, "Acao").Text == "Tirar peça" and acha(ui.dir, "Preco").Text == "grátis", "de fábrica: Tirar peça")
+tocar(ui.dir, "Acao")
+check(snap.pecas.marlin_rs.usando.neon == nil and snap.pecas.marlin_rs.compradas["neon:roxo"], "tirou o neon (continua comprado)")
+rodar(0.5)
+local d1 = snap.money
+tocar(ui.esq, "Opcao_roxo")
+check(acha(ui.dir, "Acao").Text == "Instalar" and acha(ui.dir, "Preco").Text == "já é sua", "comprado: Instalar sem pagar")
+tocar(ui.dir, "Acao")
+check(snap.money == d1 and snap.pecas.marlin_rs.usando.neon == "roxo", "pôs de volta sem pagar")
+check(acha(ui.dir, "Carteira").Text == "Pronto: Neon roxo no carro." and acha(ui.dir, "Preco").Text == "Neon roxo", "a cor sozinha não: Neon roxo")
+rodar(0.5)
+quadro("10d_oficina_comprou", "Neon instalado: no carro")
+
+-- trocar de carro na Oficina (só os da garagem)
+tocar(ui.dir, "CarroProximo")
+check(E().oficinaCarro ~= "marlin_rs" and snap.owned[E().oficinaCarro], "próximo carro da garagem")
+check(acha(ui.esq, "Cat_neon"):FindFirstChild("Instalada") == nil, "o outro carro não tem as peças deste")
+tocar(ui.dir, "CarroAnterior")
+check(E().oficinaCarro == "marlin_rs", "e volta")
+
+-- "Seu Carro" mostra o carro com as peças
+tocar(ui.esq, "Voltar")
+rodar(0.15 + LC.T.virar + 0.3)
+check(E().tela == "carro" and not E().ocupado, "Voltar leva de volta a Seu Carro")
+carroFoto = acha(ui.dir, "Previa"):FindFirstChild("Carro")
+check(carroFoto and carroFoto:GetAttribute("Rodas") == "mistral_w16" and acha(carroFoto, "Neon") ~= nil, "Seu Carro mostra as peças instaladas")
+
+-- pelo menu
+tocar(ui.esq, "Voltar")
+rodar(0.15 + LC.T.virar + 0.3)
+check(E().tela == "menu" and acha(ui.esq, "Botao_oficina") ~= nil, "menu tem a Oficina")
+tocar(ui.esq, "Botao_oficina")
+rodar(0.15 + LC.T.virar + 0.3)
+check(E().tela == "oficina" and E().oficinaCarro == snap.selected and E().voltarDaOficina == "menu", "Oficina pelo menu: o carro em uso")
+tocar(ui.esq, "Voltar")
+rodar(0.15 + LC.T.virar + 0.3)
+check(E().tela == "menu", "Voltar da Oficina aberta pelo menu: menu")
 tocar(ui.esq, "Botao_jogar")
 rodar(0.15 + LC.T.virar + 0.3)
 check(E().tela == "carro" and E().previa == "marlin_rs", "de volta ao carro em uso")

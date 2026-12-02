@@ -24,7 +24,7 @@ local function newRemote(class: string, name: string)
 end
 local carAction = newRemote("RemoteEvent", "CarAction") -- "Spawn" | "Flip" | "Remove"
 local dataSync = newRemote("RemoteEvent", "DataSync") -- servidor -> cliente: estado do jogador
-local shopAction = newRemote("RemoteFunction", "ShopAction") -- "Buy" | "Select" | "Paint" | "Prefs"
+local shopAction = newRemote("RemoteFunction", "ShopAction") -- "Buy" | "Select" | "Paint" | "Part" | "Prefs"
 local getData = newRemote("RemoteFunction", "GetData")
 
 PlayerData.Changed:Connect(function(player)
@@ -82,6 +82,18 @@ local function groundBelow(pos: Vector3, ignore: { Instance }): number
 	return hit and hit.Position.Y or 0
 end
 
+-- Monta o carro do jogador (pintura e peças da Oficina) em cf e põe na rua.
+local function placeCar(player: Player, data, def, cf: CFrame): (Model, VehicleSeat)
+	local p = data.pecas and data.pecas[def.id]
+	local model, seat = CarBuilder.build(def, cf, data.custom[def.id], p and p.usando)
+	seat:SetAttribute("OwnerUserId", player.UserId)
+	model:SetAttribute("OwnerUserId", player.UserId)
+	model.Parent = carsFolder
+	playerCars[player] = model
+	guardSeat(seat, player.UserId)
+	return model, seat
+end
+
 local function spawnCar(player: Player)
 	local data = PlayerData.get(player)
 	if not data then
@@ -109,13 +121,39 @@ local function spawnCar(player: Player)
 	local at = Vector3.new(pos.X, y + 2.4, pos.Z)
 	local cf = CFrame.lookAt(at, at + look)
 
-	local model, seat = CarBuilder.build(def, cf, data.custom[def.id])
-	seat:SetAttribute("OwnerUserId", player.UserId)
-	model:SetAttribute("OwnerUserId", player.UserId)
-	model.Parent = carsFolder
-	playerCars[player] = model
-	guardSeat(seat, player.UserId)
+	local _, seat = placeCar(player, data, def, cf)
 	seat:Sit(hum)
+end
+
+-- Peças trocadas na Oficina: o carro que está na rua é trocado por um igual com as peças novas, no mesmo lugar
+-- e virado para o mesmo lado (quem estava dirigindo continua sentado).
+local function rebuildCar(player: Player)
+	local car = playerCars[player]
+	local data = PlayerData.get(player)
+	local seat = car and car.PrimaryPart :: VehicleSeat?
+	local def = seat and CarCatalog.byId[seat:GetAttribute("CarId")]
+	if not car or not seat or not data or not def then
+		return
+	end
+	local hum = seat.Occupant
+	local center = (car:FindFirstChild("Base") or seat) :: BasePart
+	local look = seat.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude < 0.1 then
+		look = Vector3.new(0, 0, -1)
+	end
+	look = look.Unit
+	local pos = center.Position
+	local ignore: { Instance } = { car }
+	if player.Character then
+		table.insert(ignore, player.Character)
+	end
+	local y = groundBelow(pos, ignore)
+	local at = Vector3.new(pos.X, y + 2.4, pos.Z)
+	removeCar(player)
+	local _, novo = placeCar(player, data, def, CFrame.lookAt(at, at + look))
+	if hum and hum.Parent and hum.Parent == player.Character and hum.Health > 0 then
+		novo:Sit(hum)
+	end
 end
 
 local function flipCar(player: Player)
@@ -174,6 +212,13 @@ shopAction.OnServerInvoke = function(player, action, a, b, c)
 			if car and seat and data and seat:GetAttribute("CarId") == a then
 				CarBuilder.applyPaint(car, CarCatalog.byId[a], data.custom[a :: string])
 			end
+		end
+		return ok, msg
+	elseif action == "Part" then
+		local ok, msg = ShopService.peca(player, a, b, c)
+		local car = playerCars[player]
+		if ok and car and car.PrimaryPart and car.PrimaryPart:GetAttribute("CarId") == a then
+			rebuildCar(player)
 		end
 		return ok, msg
 	elseif action == "Prefs" then

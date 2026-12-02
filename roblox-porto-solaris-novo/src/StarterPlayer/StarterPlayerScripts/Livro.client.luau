@@ -6,6 +6,9 @@
 -- (lista de carros, cor e aros à esquerda; o carro girando numa foto colada à direita, com compra e uso)
 -- -> "Pegar a estrada": a câmera mergulha na página, o vidro racha, um clarão e os cacos voam,
 -- revelando o jogo com o carro escolhido já na rua. O botão DIÁRIO reabre o livro.
+-- "Oficina" (no menu, ou no "Seu Carro" de um carro da garagem) vira a folha para as peças: rodas, aerofólio,
+-- suspensão, neon, escapamento, motor e turbo (Shared/Pecas); a foto mostra o carro com a peça tocada
+-- (Shared/PecasCarro monta as mesmas peças do carro da rua) e as barras mostram quanto ela muda.
 --
 -- Como é feito: o livro, a mesa e a sala são peças só deste cliente, longe do mapa (LivroCena.ORIGEM).
 -- As páginas interativas são um ScreenGui posto exatamente em cima das páginas 3D (LivroCena.retanguloPaginas),
@@ -25,6 +28,8 @@ local Imagens = require(Shared:WaitForChild("ImagensLivro"))
 local CarCatalog = require(Shared:WaitForChild("CarCatalog"))
 local CarPaint = require(Shared:WaitForChild("CarPaint"))
 local CarGeometry = require(Shared:WaitForChild("CarGeometry"))
+local Pecas = require(Shared:WaitForChild("Pecas"))
+local PecasCarro = require(Shared:WaitForChild("PecasCarro"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local sonsModulo = Shared:FindFirstChild("SonsLivro")
 local Sons = sonsModulo and require(sonsModulo) or {}
@@ -67,7 +72,12 @@ local zoomK = 0 -- 0 = livro inteiro, 1 = mergulho na página da direita (saída
 local tremor, relogio = 0, 0
 local angulo = 0 -- capa: 0 fechada .. π aberta
 local altura = 0 -- o livro caindo na mesa
-local tela = "menu" -- "menu" | "carro"
+local tela = "menu" -- "menu" | "carro" | "oficina"
+local ORDEM = { menu = 0, carro = 1, oficina = 2 } -- a folha vira para a frente quando a ordem sobe
+local oficinaCarro: string? = nil -- carro na Oficina (só carros da garagem)
+local categoria = "rodas" -- categoria aberta na Oficina
+local escolha: string? = nil -- peça tocada na Oficina (para ver na foto); Pecas.ORIGINAL = a de fábrica
+local voltarDaOficina = "menu" -- de onde veio: "menu" | "carro"
 local direita = "desenho" -- página da direita no menu: "desenho" | "config" | "sobre" | "ajuda"
 local previa: string? = nil -- carro mostrado em "Seu Carro"
 local aba = "carros" -- "carros" | "cor" | "aros"
@@ -233,6 +243,33 @@ end
 -- ===== dados =====
 local function possui(id: string): boolean
 	return dados ~= nil and dados.owned ~= nil and dados.owned[id] == true
+end
+-- Peças da Oficina de um carro (instaladas e compradas), como vêm do servidor.
+local function pecasDe(id: string): { usando: { [string]: string }, compradas: { [string]: boolean } }
+	local p = dados and dados.pecas and dados.pecas[id]
+	if type(p) == "table" then
+		return { usando = type(p.usando) == "table" and p.usando or {}, compradas = type(p.compradas) == "table" and p.compradas or {} }
+	end
+	return { usando = {}, compradas = {} }
+end
+-- O que está instalado, trocando uma categoria pela peça tocada (para a foto e as barras).
+local function usandoCom(id: string, cat: string?, opcao: string?): { [string]: string }
+	local u = table.clone(pecasDe(id).usando)
+	if cat and opcao then
+		if opcao == Pecas.ORIGINAL then
+			u[cat] = nil
+		else
+			u[cat] = opcao
+		end
+	end
+	return u
+end
+-- O carro da página aberta: o da Oficina ou o de "Seu Carro".
+local function carroNaFoto(): string?
+	if tela == "oficina" then
+		return oficinaCarro
+	end
+	return previa
 end
 local function prefere(nome: string): boolean
 	if dados and dados.prefs and type(dados.prefs[nome]) == "boolean" then
@@ -776,16 +813,22 @@ local function menuEsquerda(f: Frame)
 	enfeite(f, 210)
 	local itens = {
 		{ "Jogar", "jogar" },
+		{ "Oficina", "oficina" },
 		{ "Configurações", "config" },
 		{ "Sobre", "sobre" },
 		{ "Ajuda", "ajuda" },
 	}
 	for i, it in ipairs(itens) do
 		local escolhido = direita == it[2]
-		local b = botaoTinta(f, (escolhido and "› " or "") .. it[1], 28, 222 + (i - 1) * 50, PAG_W - 56, 46, 30, function()
+		local b = botaoTinta(f, (escolhido and "› " or "") .. it[1], 28, 220 + (i - 1) * 44, PAG_W - 56, 42, 28, function()
 			if it[2] == "jogar" then
 				tocar("folha")
 				virarPara("carro")
+			elseif it[2] == "oficina" then
+				tocar("folha")
+				oficinaCarro = dados and dados.selected or nil
+				voltarDaOficina = "menu"
+				virarPara("oficina")
 			elseif direita == it[2] then
 				mostrarDireita("desenho")
 			else
@@ -1082,7 +1125,7 @@ local function carroEsquerda(f: Frame)
 end
 
 -- ----- "Seu Carro": página da direita (o carro girando numa foto) -----
-local function prepararPrevia(foto: Frame, def: any)
+local function prepararPrevia(foto: Frame, def: any, usando: { [string]: string }?)
 	local vp = make("ViewportFrame", {
 		Name = "Previa",
 		Position = UDim2.fromOffset(8, 8),
@@ -1102,6 +1145,7 @@ local function prepararPrevia(foto: Frame, def: any)
 	end
 	local m = tpl:Clone()
 	m.Name = "Carro"
+	PecasCarro.aplicar(m, def, usando) -- as peças da Oficina, iguais às do carro da rua
 	local origem = CFrame.new(0, geo.radius, 0)
 	for _, d in ipairs(m:GetDescendants()) do
 		if d:IsA("BasePart") then
@@ -1133,36 +1177,67 @@ local function pintarPrevia()
 	if not ui or not ui.previa or not ui.previa.modelo then
 		return
 	end
-	local def = CarCatalog.byId[previa or ""]
+	local def = CarCatalog.byId[carroNaFoto() or ""]
 	if not def then
 		return
 	end
 	local custom = dados and dados.custom and dados.custom[def.id] or {}
-	local mistura = { body = corPrevia.body or custom.body, rim = corPrevia.rim or custom.rim }
+	local cores = corPrevia
+	if tela == "oficina" then
+		cores = {} -- na Oficina, a pintura que o carro já tem
+	end
+	local mistura = { body = cores.body or custom.body, rim = cores.rim or custom.rim }
 	CarPaint.apply(ui.previa.modelo, mistura)
 end
 
-local function barra(f: Frame, y: number, rotulo: string, valor: number, max: number, mostrar: string)
+-- Barra de desempenho. antes: o valor com as peças instaladas, quando a barra mostra uma peça tocada
+-- (o que ela acrescenta fica em verde; o que ela tira, em vermelho claro).
+local function barra(f: Frame, y: number, rotulo: string, valor: number, max: number, mostrar: string, antes: number?)
 	texto(f, rotulo, 24, y, 96, 24, F_TEXTO, 15, TINTA, { TextXAlignment = Enum.TextXAlignment.Left })
-	local fundo = make("Frame", { Position = UDim2.fromOffset(122, y + 7), Size = UDim2.fromOffset(108, 11), BackgroundTransparency = 1 }, f)
+	local fundo = make("Frame", { Name = "Barra_" .. rotulo, Position = UDim2.fromOffset(122, y + 7), Size = UDim2.fromOffset(108, 11), BackgroundTransparency = 1 }, f)
 	make("UIStroke", { Color = TINTA, Thickness = 1.5, Transparency = 0.2 }, fundo)
-	make("Frame", { Name = "Cheio", Size = UDim2.new(clamp01(valor / max), 0, 1, 0), BackgroundColor3 = TINTA, BackgroundTransparency = 0.15, BorderSizePixel = 0 }, fundo)
-	texto(f, mostrar, 234, y, PAG_W - 24 - 234, 24, F_MAO, 16, TINTA, { TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+	local a = clamp01((antes or valor) / max)
+	local b = clamp01(valor / max)
+	make("Frame", { Name = "Cheio", Size = UDim2.new(math.min(a, b), 0, 1, 0), BackgroundColor3 = TINTA, BackgroundTransparency = 0.15, BorderSizePixel = 0 }, fundo)
+	if b > a then
+		make("Frame", { Name = "Ganho", Position = UDim2.new(a, 0, 0, 0), Size = UDim2.new(b - a, 0, 1, 0), BackgroundColor3 = VERDE, BackgroundTransparency = 0.05, BorderSizePixel = 0 }, fundo)
+	elseif a > b then
+		make("Frame", { Name = "Perda", Position = UDim2.new(b, 0, 0, 0), Size = UDim2.new(a - b, 0, 1, 0), BackgroundColor3 = CARIMBO, BackgroundTransparency = 0.6, BorderSizePixel = 0 }, fundo)
+	end
+	local cor = TINTA
+	if b > a then
+		cor = VERDE
+	elseif a > b then
+		cor = CARIMBO
+	end
+	texto(f, mostrar, 234, y, PAG_W - 24 - 234, 24, F_MAO, 16, cor, { Name = "Valor_" .. rotulo, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
 end
 
+-- As barras vão até o melhor carro com o melhor motor e o melhor turbo da Oficina.
 local maxVel, maxForca = 0, 0
-for _, d in ipairs(CarCatalog.list) do
-	maxVel = math.max(maxVel, d.topSpeed)
-	maxForca = math.max(maxForca, d.torque)
+do
+	local turbinado = {}
+	for _, c in ipairs({ "motor", "turbo" }) do
+		local melhor = nil
+		for _, o in ipairs(Pecas.porId[c].opcoes) do
+			if not melhor or o.vel > melhor.vel then
+				melhor = o
+			end
+		end
+		turbinado[c] = melhor.id
+	end
+	for _, d in ipairs(CarCatalog.list) do
+		local v, f = Pecas.desempenho(d, turbinado)
+		maxVel = math.max(maxVel, v)
+		maxForca = math.max(maxForca, f)
+	end
+end
+local function nota(forca: number): number
+	return math.clamp(math.floor(10 * forca / maxForca + 0.5), 1, 10)
 end
 
-local function carroDireita(f: Frame)
-	local def = CarCatalog.byId[previa or ""] or CarCatalog.list[1]
-	local n = table.find(CarCatalog.list, def) or 1
-	texto(f, def.name, 24, 28, PAG_W - 48, 40, F_TITULO, 32)
-	texto(f, def.category .. "  ·  nº " .. string.format("%02d", n) .. " de " .. #CarCatalog.list, 24, 66, PAG_W - 48, 22, F_MAO, 17, TINTA_CLARA)
-
-	-- a foto colada: papel branco, céu de fim de tarde e o carro girando
+-- A foto colada na página: papel branco, céu de fim de tarde e o carro (com as peças) girando.
+local function fotoColada(f: Frame, def: any, usando: { [string]: string }?, legenda: string)
 	local foto = make("Frame", {
 		Name = "Foto",
 		Position = UDim2.fromOffset(36, 96),
@@ -1180,7 +1255,7 @@ local function carroDireita(f: Frame)
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(252, 196, 120)),
 		}),
 	}, ceu)
-	texto(foto, "Porto Solaris, fim de tarde", 8, 160, 252, 20, F_MAO, 14, TINTA_CLARA)
+	texto(foto, legenda, 8, 160, 252, 20, F_MAO, 14, TINTA_CLARA, { Name = "Legenda" })
 	for _, lado in ipairs({ -1, 1 }) do
 		make("Frame", {
 			Name = "Fita",
@@ -1193,12 +1268,34 @@ local function carroDireita(f: Frame)
 			BorderSizePixel = 0,
 		}, f)
 	end
-	ui.previa = prepararPrevia(foto, def)
+	ui.previa = prepararPrevia(foto, def, usando)
 	pintarPrevia()
+end
 
-	barra(f, 286, "Velocidade", def.topSpeed, maxVel, def.topSpeed .. " km/h")
-	local nota = math.clamp(math.floor(10 * def.torque / maxForca + 0.5), 1, 10)
-	barra(f, 312, "Força", def.torque, maxForca, nota .. " de 10")
+-- Carro da garagem: no lugar do preço, o caminho para a Oficina dele.
+local function irOficina(f: Frame, def: any)
+	local b = botaoTinta(f, "Oficina ›", 20, 344, 150, 44, 26, function()
+		tocar("folha")
+		oficinaCarro = def.id
+		voltarDaOficina = "carro"
+		virarPara("oficina")
+	end)
+	b.Name = "IrOficina"
+end
+
+local function carroDireita(f: Frame)
+	local def = CarCatalog.byId[previa or ""] or CarCatalog.list[1]
+	local n = table.find(CarCatalog.list, def) or 1
+	texto(f, def.name, 24, 28, PAG_W - 48, 40, F_TITULO, 32)
+	texto(f, def.category .. "  ·  nº " .. string.format("%02d", n) .. " de " .. #CarCatalog.list, 24, 66, PAG_W - 48, 22, F_MAO, 17, TINTA_CLARA)
+
+	-- a foto colada com o carro girando (com as peças da Oficina, se ele for seu)
+	local usando = possui(def.id) and pecasDe(def.id).usando or nil
+	fotoColada(f, def, usando, "Porto Solaris, fim de tarde")
+
+	local vel, forca = Pecas.desempenho(def, usando)
+	barra(f, 286, "Velocidade", vel, maxVel, vel .. " km/h")
+	barra(f, 312, "Força", forca, maxForca, nota(forca) .. " de 10")
 
 	-- preço e ação
 	local acao
@@ -1226,10 +1323,10 @@ local function carroDireita(f: Frame)
 			avisar(msg, ok)
 		end)
 	elseif dados and dados.selected == def.id then
-		texto(f, "na sua garagem", 24, 344, 150, 44, F_MAO, 20, TINTA_CLARA, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Preco" })
+		irOficina(f, def)
 		acao = carimbo(f, "Em uso ✓", 176, 344, 136, 44, VERDE, 24, nil)
 	else
-		texto(f, "na sua garagem", 24, 344, 150, 44, F_MAO, 20, TINTA_CLARA, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Preco" })
+		irOficina(f, def)
 		acao = carimbo(f, "Usar este", 176, 344, 136, 44, TINTA, 24, function()
 			ocupado = true
 			local ok, msg = pedir("Select", def.id)
@@ -1240,6 +1337,314 @@ local function carroDireita(f: Frame)
 			end
 			renderizar()
 			avisar(msg, ok)
+		end)
+	end
+	acao.Name = "Acao"
+	ui.carteira = texto(f, "Carteira: " .. (dados and dinheiro(dados.money) or "..."), 24, 396, PAG_W - 48, 30, F_MAO, 19, TINTA, { Name = "Carteira" })
+end
+
+-- =====================================================================================
+-- "Oficina": peças do carro (Shared/Pecas). Tocar numa peça só mostra na foto; o carimbo compra ou instala.
+-- =====================================================================================
+local function carrosDaGaragem(): { any }
+	local out = {}
+	for _, d in ipairs(CarCatalog.list) do
+		if possui(d.id) then
+			table.insert(out, d)
+		end
+	end
+	return out
+end
+
+-- O carro da Oficina: o pedido, se ele é do jogador; senão o carro em uso; senão o primeiro da garagem.
+local function carroDaOficina(): any
+	if oficinaCarro and possui(oficinaCarro) and CarCatalog.byId[oficinaCarro] then
+		return CarCatalog.byId[oficinaCarro]
+	end
+	if dados and dados.selected and possui(dados.selected) and CarCatalog.byId[dados.selected] then
+		return CarCatalog.byId[dados.selected]
+	end
+	return carrosDaGaragem()[1] or CarCatalog.list[1]
+end
+
+-- Instalada nesta categoria (Pecas.ORIGINAL = a de fábrica).
+local function instalada(id: string, cat: string): string
+	return pecasDe(id).usando[cat] or Pecas.ORIGINAL
+end
+
+-- Nome curto da opção numa linha da lista.
+local function nomeOpcao(cat: string, o: any): string
+	if cat == "rodas" then
+		local d = CarCatalog.byId[o.id]
+		return d and d.name or o.nome
+	end
+	return o.nome
+end
+
+-- Segunda linha da opção: o que ela faz.
+local function descricao(cat: string, o: any): string
+	if o.vel or o.forca then
+		local partes = {}
+		if o.vel and o.vel ~= 1 then
+			table.insert(partes, "+" .. math.floor((o.vel - 1) * 100 + 0.5) .. "% velocidade")
+		end
+		if o.forca and o.forca ~= 1 then
+			table.insert(partes, "+" .. math.floor((o.forca - 1) * 100 + 0.5) .. "% força")
+		end
+		return table.concat(partes, "  ·  ")
+	end
+	return o.desc or ""
+end
+
+-- Como a opção está para este carro: texto e cor da coluna da direita.
+local function estadoPeca(id: string, cat: string, opcao: string): (string, Color3)
+	if instalada(id, cat) == opcao then
+		return "no carro ✓", VERDE
+	elseif opcao == Pecas.ORIGINAL then
+		return "grátis", TINTA_CLARA
+	elseif pecasDe(id).compradas[Pecas.chave(cat, opcao)] then
+		return "já é sua", TINTA
+	end
+	local o = Pecas.opcoes[cat][opcao]
+	return dinheiro(o and o.preco or 0), CARIMBO
+end
+
+-- Compra/instala/tira a peça no servidor; o carro na rua é remontado lá.
+local function instalar(def: any, cat: string, opcao: string)
+	ocupado = true
+	local ok, msg = pedir("Part", def.id, cat, opcao)
+	ocupado = false
+	if ok then
+		tocar("carimbo")
+		if dados then
+			dados.pecas = dados.pecas or {}
+			local p = dados.pecas[def.id] or { usando = {}, compradas = {} }
+			dados.pecas[def.id] = p
+			p.usando = p.usando or {}
+			p.compradas = p.compradas or {}
+			if opcao == Pecas.ORIGINAL then
+				p.usando[cat] = nil
+			else
+				p.usando[cat] = opcao
+				p.compradas[Pecas.chave(cat, opcao)] = true
+			end
+		end
+		escolha = nil
+	end
+	renderizar()
+	avisar(msg, ok)
+end
+
+local ROW_H = 46
+local LISTA_Y, LISTA_H = 162, 218
+local rolagemOficina = 0 -- a lista não pula para o topo a cada toque
+
+local function oficinaEsquerda(f: Frame)
+	local def = carroDaOficina()
+	texto(f, "Oficina", 24, 18, PAG_W - 48, 44, F_TITULO, 36)
+
+	-- categorias: 4 na primeira linha, 3 na segunda
+	local largura = PAG_W - 48
+	for i, cat in ipairs(Pecas.categorias) do
+		local linhaCat = i <= 4 and 0 or 1
+		local porLinha = linhaCat == 0 and 4 or 3
+		local col = linhaCat == 0 and i - 1 or i - 5
+		local w = (largura - (porLinha - 1) * 4) / porLinha
+		local sel = categoria == cat.id
+		local b = make("TextButton", {
+			Name = "Cat_" .. cat.id,
+			Position = UDim2.fromOffset(24 + col * (w + 4), 66 + linhaCat * 46),
+			Size = UDim2.fromOffset(w, 42),
+			BackgroundColor3 = TINTA,
+			BackgroundTransparency = sel and 0.08 or 1,
+			AutoButtonColor = false,
+			Text = cat.nome,
+			Font = F_TITULO,
+			TextScaled = true,
+			TextColor3 = sel and CREME or TINTA,
+		}, f)
+		make("UITextSizeConstraint", { MaxTextSize = 20 }, b)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 9) }, b)
+		make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+		make("UIStroke", { Color = TINTA, Thickness = 1.5, Transparency = sel and 0 or 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+		if instalada(def.id, cat.id) ~= Pecas.ORIGINAL then
+			-- bolinha verde: tem peça instalada nesta categoria
+			local pinta = make("Frame", { Name = "Instalada", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(11, 11), BackgroundColor3 = VERDE, BorderSizePixel = 0 }, b)
+			make("UICorner", { CornerRadius = UDim.new(1, 0) }, pinta)
+			make("UIStroke", { Color = CREME, Thickness = 1.5 }, pinta)
+		end
+		b.Activated:Connect(function()
+			if not ocupado and categoria ~= cat.id then
+				categoria = cat.id
+				escolha = nil
+				rolagemOficina = 0
+				tocar("caneta", 0.3)
+				renderizar()
+			end
+		end)
+	end
+	local cat = Pecas.porId[categoria]
+
+	-- opções: a de fábrica e as da categoria (as rodas do próprio carro são as de fábrica)
+	local opcoes = { { id = Pecas.ORIGINAL, nome = "De fábrica" } }
+	for _, o in ipairs(cat.opcoes) do
+		if Pecas.opcao(def, cat.id, o.id) then
+			table.insert(opcoes, o)
+		end
+	end
+	local larg = PAG_W - 60
+	local lista = make("ScrollingFrame", {
+		Name = "Lista",
+		Position = UDim2.fromOffset(24, LISTA_Y),
+		Size = UDim2.fromOffset(PAG_W - 48, LISTA_H),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 5,
+		ScrollBarImageColor3 = TINTA,
+		ScrollBarImageTransparency = 0.3,
+		CanvasSize = UDim2.fromOffset(0, #opcoes * ROW_H),
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+	}, f)
+	ui.listaOficina = lista
+	local marcada = escolha or instalada(def.id, cat.id)
+	for i, o in ipairs(opcoes) do
+		local sel = marcada == o.id
+		local b = make("TextButton", {
+			Name = "Opcao_" .. o.id,
+			Position = UDim2.fromOffset(0, (i - 1) * ROW_H),
+			Size = UDim2.fromOffset(larg, ROW_H),
+			BackgroundColor3 = TINTA,
+			BackgroundTransparency = sel and 0.86 or 1,
+			AutoButtonColor = false,
+			Text = "",
+		}, lista)
+		local x = 6
+		if o.cor then
+			local pinta = make("Frame", { Name = "CorNeon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromOffset(6, ROW_H / 2), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = o.cor, BorderSizePixel = 0 }, b)
+			make("UICorner", { CornerRadius = UDim.new(1, 0) }, pinta)
+			make("UIStroke", { Color = TINTA, Thickness = 1 }, pinta)
+			x = 28
+		end
+		local sub = ""
+		if o.id ~= Pecas.ORIGINAL then
+			sub = descricao(cat.id, o)
+		end
+		local nome = o.nome
+		if o.id ~= Pecas.ORIGINAL then
+			nome = nomeOpcao(cat.id, o)
+		end
+		if sel then
+			nome = "› " .. nome
+		end
+		if sub == "" then
+			texto(b, nome, x, 0, 182 - x, ROW_H, F_TEXTO, 17, TINTA, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Nome", TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+		else
+			texto(b, nome, x, 3, 182 - x, 22, F_TEXTO, 17, TINTA, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Nome", TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+			texto(b, sub, x, 24, larg - x - 4, 19, F_MAO, 14, TINTA_CLARA, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Sub", TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+		end
+		local st, cor = estadoPeca(def.id, cat.id, o.id)
+		local stY, stH = 0, ROW_H
+		if sub ~= "" then
+			stY, stH = 3, 22
+		end
+		texto(b, st, 184, stY, larg - 188, stH, F_MAO, 17, cor, { TextXAlignment = Enum.TextXAlignment.Right, Name = "Status", TextWrapped = false })
+		linha(b, 0, ROW_H - 1, larg, 0.8)
+		b.Activated:Connect(function()
+			if not ocupado then
+				escolha = o.id
+				if o.id == instalada(def.id, cat.id) then
+					escolha = nil -- a que já está no carro: nada a fazer
+				end
+				rolagemOficina = lista.CanvasPosition.Y
+				tocar("caneta", 0.25)
+				renderizar()
+			end
+		end)
+	end
+	lista.CanvasPosition = Vector2.new(0, math.clamp(rolagemOficina, 0, math.max(0, #opcoes * ROW_H - LISTA_H)))
+
+	local voltar = botaoTinta(f, "‹ Voltar", 24, 386, 104, 44, 24, function()
+		tocar("folha")
+		virarPara(voltarDaOficina)
+	end)
+	voltar.Name = "Voltar"
+	local ir = carimbo(f, "Pegar a estrada ›", 140, 386, 176, 44, CARIMBO, 22, function()
+		pegarEstrada()
+	end)
+	ir.Name = "PegarEstrada"
+end
+
+local function oficinaDireita(f: Frame)
+	local def = carroDaOficina()
+	local cat = Pecas.porId[categoria]
+
+	-- o carro: ‹ nome › (troca entre os carros da garagem)
+	local garagem = carrosDaGaragem()
+	local titulo = texto(f, def.name, 66, 24, PAG_W - 132, 42, F_TITULO, 32, TINTA, { Name = "CarroOficina", TextScaled = true })
+	make("UITextSizeConstraint", { MaxTextSize = 32 }, titulo)
+	if #garagem > 1 then
+		local i = table.find(garagem, def) or 1
+		for _, lado in ipairs({ -1, 1 }) do
+			local b = botaoTinta(f, lado < 0 and "‹" or "›", lado < 0 and 18 or PAG_W - 62, 22, 44, 44, 52, function()
+				local outro = garagem[(i - 1 + lado) % #garagem + 1]
+				oficinaCarro = outro.id
+				escolha = nil
+				rolagemOficina = 0
+				tocar("caneta", 0.25)
+				renderizar()
+			end)
+			b.Name = lado < 0 and "CarroAnterior" or "CarroProximo"
+		end
+	end
+	texto(f, cat.dica, 24, 66, PAG_W - 48, 22, F_MAO, 16, TINTA_CLARA, { Name = "Dica" })
+
+	local agora = pecasDe(def.id).usando
+	local vendo = usandoCom(def.id, categoria, escolha)
+	local o = escolha and escolha ~= Pecas.ORIGINAL and Pecas.opcoes[categoria][escolha]
+	local legenda = "Oficina do Porto"
+	if o then
+		legenda = "Prévia: " .. Pecas.nomeCompleto(categoria, o)
+	elseif escolha then
+		legenda = "Prévia: de fábrica"
+	end
+	fotoColada(f, def, vendo, legenda)
+
+	local vel0, forca0 = Pecas.desempenho(def, agora)
+	local vel, forca = Pecas.desempenho(def, vendo)
+	barra(f, 286, "Velocidade", vel, maxVel, vel .. " km/h", vel0)
+	local forcaTxt = nota(forca) .. " de 10"
+	if forca ~= forca0 then
+		local pct = math.floor((forca / forca0 - 1) * 100 + 0.5)
+		forcaTxt = (pct > 0 and "+" or "") .. pct .. "%"
+	end
+	barra(f, 312, "Força", forca, maxForca, forcaTxt, forca0)
+
+	-- preço e ação
+	local alvo = escolha or instalada(def.id, categoria)
+	local acao
+	if alvo == instalada(def.id, categoria) then
+		local nome = "peça de fábrica"
+		if alvo ~= Pecas.ORIGINAL then
+			nome = Pecas.nomeCompleto(categoria, Pecas.opcoes[categoria][alvo])
+		end
+		local l = texto(f, nome, 24, 344, 148, 44, F_MAO, 19, TINTA_CLARA, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Preco", TextScaled = true })
+		make("UITextSizeConstraint", { MaxTextSize = 19 }, l)
+		acao = carimbo(f, "No carro ✓", 176, 344, 136, 44, VERDE, 24, nil)
+	else
+		local st, cor = estadoPeca(def.id, categoria, alvo)
+		local rotulo = "Instalar"
+		if alvo == Pecas.ORIGINAL then
+			rotulo = "Tirar peça"
+		elseif cor == CARIMBO then
+			rotulo = "Comprar"
+		end
+		texto(f, st, 24, 344, 148, 44, F_MAO, 24, cor, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Preco" })
+		local corCarimbo = TINTA
+		if cor == CARIMBO then
+			corCarimbo = CARIMBO
+		end
+		acao = carimbo(f, rotulo, 176, 344, 136, 44, corCarimbo, 24, function()
+			instalar(def, categoria, alvo)
 		end)
 	end
 	acao.Name = "Acao"
@@ -1266,9 +1671,14 @@ renderizar = function()
 	ui.previa = nil
 	ui.carteira = nil
 	ui.aviso = nil
+	ui.listaOficina = nil
 	if tela == "menu" then
 		menuEsquerda(ui.esq)
 		direitaConteudo(ui.dir, direita)
+	elseif tela == "oficina" then
+		oficinaCarro = carroDaOficina().id
+		oficinaEsquerda(ui.esq)
+		oficinaDireita(ui.dir)
 	else
 		carroEsquerda(ui.esq)
 		carroDireita(ui.dir)
@@ -1276,14 +1686,14 @@ renderizar = function()
 end
 
 -- ----- folha virando -----
--- "carro": a folha da direita vira para a esquerda (avança); "menu": volta.
+-- Para uma tela adiante (menu -> carro -> oficina) a folha da direita vira para a esquerda; para trás, o contrário.
 virarPara = function(destino: string)
-	if not ui or ocupado or tela == destino then
+	if not ui or ocupado or tela == destino or not ORDEM[destino] then
 		return
 	end
 	ocupado = true
 	ui.toque.Visible = true
-	local avanca = destino == "carro"
+	local avanca = ORDEM[destino] > ORDEM[tela]
 	local origem = avanca and ui.dir or ui.esq -- conteúdo que sai com a folha
 	local outro = avanca and ui.esq or ui.dir -- conteúdo coberto quando a folha deita do outro lado
 	local folha = ui.folha
@@ -1297,6 +1707,9 @@ virarPara = function(destino: string)
 			previa = previa or (dados and dados.selected) or CarCatalog.list[1].id
 			aba = "carros"
 			corPrevia = {}
+		elseif destino == "oficina" then
+			escolha = nil
+			rolagemOficina = 0
 		else
 			direita = "desenho"
 		end
@@ -1603,7 +2016,7 @@ pegarEstrada = function()
 	end
 	ocupado = true
 	ui.toque.Visible = true
-	local def = CarCatalog.byId[previa or ""]
+	local def = CarCatalog.byId[carroNaFoto() or ""]
 	if def and possui(def.id) and dados and dados.selected ~= def.id then
 		local ok = pedir("Select", def.id)
 		if ok then
@@ -1705,7 +2118,10 @@ dataSync.OnClientEvent:Connect(function(snap)
 		return
 	end
 	dados = snap
-	if aberto and ui and not ocupado and tela == "carro" then
+	if aberto and ui and not ocupado and (tela == "carro" or tela == "oficina") then
+		if ui.listaOficina then
+			rolagemOficina = ui.listaOficina.CanvasPosition.Y
+		end
 		renderizar()
 	elseif aberto and ui and ui.carteira and avisoAte == 0 then
 		ui.carteira.Text = "Carteira: " .. dinheiro(dados.money)
@@ -1782,7 +2198,7 @@ end
 if script:GetAttribute("Teste") == true then
 	shared.LivroTeste = {
 		estado = function()
-			return { aberto = aberto, ocupado = ocupado, tela = tela, direita = direita, camModo = camModo, camK = camK, zoomK = zoomK, angulo = angulo, altura = altura, previa = previa, aba = aba, dados = dados, ui = ui, cena = cena }
+			return { aberto = aberto, ocupado = ocupado, tela = tela, direita = direita, camModo = camModo, camK = camK, zoomK = zoomK, angulo = angulo, altura = altura, previa = previa, aba = aba, dados = dados, ui = ui, cena = cena, oficinaCarro = oficinaCarro, categoria = categoria, escolha = escolha, voltarDaOficina = voltarDaOficina }
 		end,
 		passo = function(dt: number)
 			if aberto then

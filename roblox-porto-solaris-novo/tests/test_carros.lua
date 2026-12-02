@@ -7,7 +7,7 @@ local ss = game:GetService("ServerStorage")
 local shared = Instance.new("Folder")
 shared.Name = "Shared"
 shared.Parent = rs
-for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry" }) do
+for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry", "ImagensLivro", "Pecas", "PecasCarro" }) do
 	MODULE(shared, n, L .. "ReplicatedStorage/Shared/" .. n .. ".lua")
 end
 local models = Instance.new("Folder")

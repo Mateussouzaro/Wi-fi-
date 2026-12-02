@@ -1,8 +1,12 @@
--- Dados do jogador: dinheiro, carros comprados, carro escolhido e pintura. Salva em DataStore.
+-- Dados do jogador: dinheiro, carros comprados, carro escolhido, pintura e peças da Oficina. Salva em DataStore.
 -- Se o carregamento falhar, o jogador joga com dados temporários e NADA é salvo (não sobrescreve o progresso real).
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local CarCatalog = require(ReplicatedStorage.Shared.CarCatalog)
+local Pecas = require(ReplicatedStorage.Shared.Pecas)
 
 local PlayerData = {}
 
@@ -22,6 +26,8 @@ export type Data = {
 	selected: string,
 	custom: { [string]: { body: number?, stripe: number?, rim: number? } },
 	prefs: { [string]: boolean }, -- opções do Diário de Bordo (Livro.client): livro = abrir ao entrar, vidro = efeito de vidro
+	-- peças da Oficina por carro: usando[categoria] = opção instalada; compradas["categoria:opção"] = true
+	pecas: { [string]: { usando: { [string]: string }, compradas: { [string]: boolean } } },
 }
 
 -- Opções que o jogador pode mudar no livro, com o valor de quem nunca mexeu.
@@ -49,8 +55,35 @@ local function defaults(): Data
 		selected = "solaris_gt",
 		custom = {},
 		prefs = table.clone(PlayerData.PREFS),
+		pecas = {},
 	}
 end
+
+-- Peças salvas de um carro: só as que existem; instalada só se foi comprada.
+local function reconcilePecas(def, c: any)
+	local out = { usando = {}, compradas = {} }
+	if type(c) ~= "table" then
+		return out
+	end
+	if type(c.compradas) == "table" then
+		for k, v in c.compradas do
+			local cat, id
+			if type(k) == "string" then
+				cat, id = string.match(k, "^([^:]+):(.+)$")
+			end
+			if v == true and cat and Pecas.opcao(def, cat, id) then
+				out.compradas[k] = true
+			end
+		end
+	end
+	for cat, id in Pecas.limpar(def, c.usando) do
+		if out.compradas[Pecas.chave(cat, id)] then
+			out.usando[cat] = id
+		end
+	end
+	return out
+end
+PlayerData.reconcilePecas = reconcilePecas
 
 local function reconcile(saved: any): Data
 	local d = defaults()
@@ -84,8 +117,17 @@ local function reconcile(saved: any): Data
 			end
 		end
 	end
+	if type(saved.pecas) == "table" then
+		for id, c in saved.pecas do
+			local def = type(id) == "string" and CarCatalog.byId[id]
+			if def then
+				d.pecas[id] = reconcilePecas(def, c)
+			end
+		end
+	end
 	return d
 end
+PlayerData.reconcile = reconcile
 
 local function key(player: Player): string
 	return "Player_" .. player.UserId
@@ -170,7 +212,7 @@ function PlayerData.snapshot(player: Player)
 	if not d then
 		return nil
 	end
-	return { money = d.money, owned = d.owned, selected = d.selected, custom = d.custom, prefs = d.prefs }
+	return { money = d.money, owned = d.owned, selected = d.selected, custom = d.custom, prefs = d.prefs, pecas = d.pecas }
 end
 
 task.spawn(function()
