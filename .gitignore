@@ -31,3 +31,5 @@ node_modules/
 credentials.json
 secrets.json
 roblox-fazenda-amiga/tests/glb/node_modules/
+roblox-fazenda-amiga/tests/tx_*.png
+roblox-fazenda-amiga/tests/img_*.png

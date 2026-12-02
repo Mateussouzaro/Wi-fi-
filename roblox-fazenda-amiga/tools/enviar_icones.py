@@ -1,5 +1,5 @@
 """Uploads the interface icons drawn by tools/icones_ui.js (PNG, 256x256, transparent) to the owner's account as
-Image assets (Open Cloud; the proxy adds the API key), records them in data/icones_ui.json and writes
+Image assets (Open Cloud; the proxy adds the API key), plus the map textures of tools/texturas_mapa.py (tx_*), records them in data/icones_ui.json and writes
 src/IconesUI.lua (ModuleScript in ReplicatedStorage: name -> "rbxassetid://..."). Only new or changed icons go up.
 
 Usage: node tools/icones_ui.js <folder> && python tools/enviar_icones.py <folder>
@@ -17,7 +17,7 @@ def curl(args):
 
 
 for arq in sorted(os.listdir(PASTA)):
-    if not (arq.startswith('ic_') and arq.endswith('.png')):
+    if not ((arq.startswith('ic_') or arq.startswith('tx_')) and arq.endswith('.png')):
         continue
     nome = arq[:-4]
     h = hashlib.sha1(open(os.path.join(PASTA, arq), 'rb').read()).hexdigest()[:12]
@@ -47,8 +47,8 @@ for arq in sorted(os.listdir(PASTA)):
     if aid:
         feitos[nome] = {'id': str(aid), 'hash': h}
 json.dump(feitos, open(SAIDA, 'w'), indent=1, sort_keys=True)
-linhas = ['-- IconesUI (ModuleScript in ReplicatedStorage): the interface icons drawn by tools/icones_ui.js and uploaded by',
-          "-- tools/enviar_icones.py to the owner's account (Image assets).", 'return {']
+linhas = ['-- IconesUI (ModuleScript in ReplicatedStorage): the interface icons drawn by tools/icones_ui.js (ic_*) and the',
+          "-- map textures of tools/texturas_mapa.py (tx_*), uploaded by tools/enviar_icones.py to the owner's account (Image assets).", 'return {']
 for nome in sorted(feitos):
     linhas.append('\t%s = "rbxassetid://%s",' % (nome, feitos[nome]['id']))
 linhas.append('}')

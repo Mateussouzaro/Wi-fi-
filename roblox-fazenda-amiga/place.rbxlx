@@ -1029,8 +1029,8 @@ M.capivara = {
 	camisa = { 250, 210, 40 },
 }
 return M
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">IconesUI</string><ProtectedString name="Source"><![CDATA[-- IconesUI (ModuleScript in ReplicatedStorage): the interface icons drawn by tools/icones_ui.js and uploaded by
--- tools/enviar_icones.py to the owner's account (Image assets).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">IconesUI</string><ProtectedString name="Source"><![CDATA[-- IconesUI (ModuleScript in ReplicatedStorage): the interface icons drawn by tools/icones_ui.js (ic_*) and the
+-- map textures of tools/texturas_mapa.py (tx_*), uploaded by tools/enviar_icones.py to the owner's account (Image assets).
 return {
 	ic_agulha = "rbxassetid://75544528321683",
 	ic_album = "rbxassetid://116583076189330",
@@ -1046,6 +1046,8 @@ return {
 	ic_renascer = "rbxassetid://84792712804709",
 	ic_trevo = "rbxassetid://128454271517581",
 	ic_trofeu = "rbxassetid://139791280899568",
+	tx_janelas = "rbxassetid://71601091576604",
+	tx_vidro = "rbxassetid://78458287075833",
 }
 ]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">RoubeAIdol</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Chute e Rouba: Craques Brainrot — server (ServerScriptService).
 -- A sunny football stadium: original football brainrots (absurd creatures and foods who play football)
@@ -1144,7 +1146,7 @@ Lighting.Ambient = rgb(120, 120, 130)
 Lighting.OutdoorAmbient = rgb(150, 150, 160)
 Lighting.EnvironmentDiffuseScale = 0.6
 Lighting.EnvironmentSpecularScale = 0.6
-pcall(function() Lighting.Technology = Enum.Technology.ShadowMap end)
+pcall(function() Lighting.Technology = Enum.Technology.Future end) -- (phones that cannot draw it fall back by themselves)
 local function fx(cls, props)
 	local e = Instance.new(cls)
 	for k, v in pairs(props) do e[k] = v end
@@ -1362,8 +1364,17 @@ do
 	for _, c in ipairs({ { -130, -235 }, { 130, -235 }, { -130, 230 }, { 130, 230 } }) do
 		span(c[1] - 1.5, 0, c[2] - 1.5, c[1] + 1.5, 70, c[2] + 1.5, rgb(180, 185, 195), METAL)
 		local cab = span(c[1] - 7, 70, c[2] - 2, c[1] + 7, 78, c[2] + 2, rgb(60, 60, 70), METAL)
-		local lamp = part({ Size = V(12, 6, 0.4), CFrame = cab.CFrame * CFrame.new(0, 0, c[2] > 0 and -2.2 or 2.2), Color = rgb(255, 255, 230), Material = NEON, CanCollide = false })
-		local _ = lamp
+		local lamp = part({ Name = "Refletor", Size = V(12, 6, 0.4), CFrame = cab.CFrame * CFrame.new(0, 0, c[2] > 0 and -2.2 or 2.2), Color = rgb(255, 255, 230), Material = NEON, CanCollide = false })
+		-- a spotlight aimed at the pitch, off by day: the client turns it on in the evening of the final
+		local foco = Instance.new("SpotLight")
+		foco.Name = "Foco"
+		foco.Face = c[2] > 0 and Enum.NormalId.Front or Enum.NormalId.Back
+		foco.Angle = 75
+		foco.Range = 60
+		foco.Brightness = 4
+		foco.Color = rgb(255, 245, 225)
+		foco.Enabled = false
+		foco.Parent = lamp
 	end
 end
 
@@ -1376,6 +1387,235 @@ do
 	clouds.Cover = 0.45
 	clouds.Density = 0.4
 	pcall(function() clouds.Parent = workspace.Terrain end)
+end
+
+-- ---------------------------------------------------------------- the stadium dressed up (v15)
+-- Only adds: the roofs over the stands with their masts and a lit edge, the back walls, the big screen over
+-- the south stand, advertising boards with invented brands, corner flags, the wall around the grounds, the
+-- ground outside and a city skyline with windows. Nothing of the old stadium is moved or removed.
+local IconesUI = require(ReplicatedStorage:WaitForChild("IconesUI"))
+local ESTADIO = {
+	telhado = 30, -- height of the underside of the roofs
+	telhadoBorda = rgb(19, 33, 63), -- the navy edge of the roofs, with a gold neon line under it
+	luzBorda = rgb(255, 200, 60),
+	fachada = rgb(236, 238, 244),
+	faixa = rgb(40, 120, 200),
+	muro = rgb(236, 228, 210),
+	chaoFora = rgb(78, 150, 64),
+	-- invented brands for the boards (no real brands): text, background, text colour
+	marcas = {
+		{ "BRAINROT COLA", rgb(220, 30, 45), rgb(255, 255, 255) },
+		{ "CHUTEIRA VOADORA", rgb(20, 20, 30), rgb(255, 210, 60) },
+		{ "PIZZA DO GOL", rgb(255, 170, 30), rgb(120, 20, 20) },
+		{ "CAPIVARA ESPORTES", rgb(30, 140, 70), rgb(255, 255, 255) },
+		{ "BANCO BANANINHA", rgb(255, 225, 60), rgb(30, 60, 140) },
+		{ "SORVETE POLAR", rgb(120, 200, 255), rgb(20, 40, 110) },
+		{ "PIPOCA CRAQUE", rgb(250, 250, 250), rgb(220, 30, 45) },
+		{ "TÊNIS FOGUETE", rgb(120, 40, 200), rgb(255, 255, 255) },
+	},
+}
+do
+	local est = Instance.new("Folder")
+	est.Name = "Estadio"
+	est.Parent = map
+	local function peca(t) t.Parent = t.Parent or est return part(t) end
+	local function caixa(x1, y1, z1, x2, y2, z2, col, mat, extra)
+		local t = { Parent = est }
+		if extra then for k, v in pairs(extra) do t[k] = v end end
+		return span(x1, y1, z1, x2, y2, z2, col, mat, t)
+	end
+	local function viga(a, b, esp, col) -- a beam from a to b
+		local L = (b - a).Magnitude
+		return peca({ Size = V(esp, esp, L), CFrame = CFrame.lookAt((a + b) / 2, b), Color = col, Material = METAL, CanCollide = false, CanQuery = false })
+	end
+	local AC = rgb(200, 205, 215)
+	local H = ESTADIO.telhado
+	-- the ground outside the grounds (below the old ground, so nothing overlaps); parts are at most 2048 wide
+	for _, x in ipairs({ -1000, 1000 }) do
+		for _, z in ipairs({ -500, 1500 }) do
+			peca({ Name = "ChaoFora", Size = V(2000, 2, 2000), Position = V(x, -1.4, z), Color = ESTADIO.chaoFora, Material = GRASS })
+		end
+	end
+	-- the long stands (west s = -1, east s = 1): back wall, roof, the lit edge, masts and stays
+	for _, s in ipairs({ -1, 1 }) do
+		local face = s < 0 and Enum.NormalId.Right or Enum.NormalId.Left -- the face that looks at the pitch
+		caixa(s * 158, 0, -217, s * 161, H, 217, ESTADIO.fachada, Enum.Material.Concrete)
+		caixa(s * 157.9, 19, -217, s * 158.1, 22, 217, ESTADIO.faixa, SP, DECAL)
+		caixa(s * 161, H, -219, s * 126, H + 1.5, 219, rgb(245, 246, 250), SP, { Name = "Telhado" })
+		caixa(s * 127.5, H - 1.6, -219, s * 125.8, H + 1.6, 219, ESTADIO.telhadoBorda, SP, { CanCollide = false })
+		caixa(s * 127.6, H - 2, -219, s * 125.9, H - 1.6, 219, ESTADIO.luzBorda, NEON, DECAL)
+		for z = -216, 216, 48 do
+			caixa(s * 161.2, 0, z - 1, s * 159.2, H + 18, z + 1, AC, METAL)
+			viga(V(s * 160, H + 17, z), V(s * 128, H + 1.6, z), 0.6, AC)
+		end
+	end
+	-- the south stand behind the tunnel, and the big screen on its roof
+	caixa(-132, 0, -271, 132, H, -268, ESTADIO.fachada, Enum.Material.Concrete)
+	caixa(-132, 19, -268.1, 132, 22, -267.9, ESTADIO.faixa, SP, DECAL)
+	-- (the roof stops short of the floodlight towers at x = +-130; no mast in the middle, behind the screen)
+	caixa(-127, H, -271, 127, H + 1.5, -236, rgb(245, 246, 250), SP, { Name = "Telhado" })
+	caixa(-127, H - 1.6, -237.5, 127, H + 1.6, -235.8, ESTADIO.telhadoBorda, SP, { CanCollide = false })
+	caixa(-127, H - 2, -236.1, 127, H - 1.6, -235.9, ESTADIO.luzBorda, NEON, DECAL)
+	for _, x in ipairs({ -120, -80, -40, 40, 80, 120 }) do
+		caixa(x - 1, 0, -271.2, x + 1, H + 18, -269.2, AC, METAL)
+		viga(V(x, H + 17, -270), V(x, H + 1.6, -238), 0.6, AC)
+	end
+	do
+		local quadro = caixa(-36, H + 3, -262, 36, H + 41, -259.6, ESTADIO.telhadoBorda, SP, { Name = "TelaoQuadro" })
+		local _ = quadro
+		for _, x in ipairs({ -20, 20 }) do caixa(x - 1.2, H + 1.5, -262, x + 1.2, H + 3, -259.6, AC, METAL) end
+		local tela = caixa(-34, H + 5, -259.6, 34, H + 39, -259.2, rgb(10, 12, 20), SP, { Name = "Telao", CanCollide = false })
+		local g = Instance.new("SurfaceGui")
+		g.Name = "Tela"
+		g.Face = Enum.NormalId.Back -- +Z: the pitch
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = 12
+		g.LightInfluence = 0
+		g.Brightness = 1.4
+		g.Parent = tela
+		local fundo = Instance.new("Frame")
+		fundo.Size = UDim2.new(1, 0, 1, 0)
+		fundo.BackgroundColor3 = rgb(19, 33, 63)
+		fundo.BorderSizePixel = 0
+		fundo.Parent = g
+		local grad = Instance.new("UIGradient")
+		grad.Color = ColorSequence.new(rgb(40, 80, 170), rgb(12, 20, 45))
+		grad.Rotation = 90
+		grad.Parent = fundo
+		local img = Instance.new("ImageLabel")
+		img.Name = "Logo"
+		img.BackgroundTransparency = 1
+		img.Size = UDim2.new(0.42, 0, 0.92, 0)
+		img.Position = UDim2.new(0.02, 0, 0.04, 0)
+		img.Image = "rbxassetid://87021003908289" -- the game's icon
+		img.ScaleType = Enum.ScaleType.Fit
+		img.Parent = fundo
+		local function rotulo(nome, texto, y, h, cor)
+			local t = Instance.new("TextLabel")
+			t.Name = nome
+			t.BackgroundTransparency = 1
+			t.Size = UDim2.new(0.54, 0, h, 0)
+			t.Position = UDim2.new(0.45, 0, y, 0)
+			t.Text = texto
+			t.TextScaled = true
+			t.Font = Enum.Font.LuckiestGuy
+			t.TextColor3 = cor
+			t.TextStrokeTransparency = 0.2
+			t.Parent = fundo
+			return t
+		end
+		rotulo("Titulo", "CHUTE E ROUBA", 0.1, 0.3, rgb(255, 210, 60))
+		rotulo("Linha", "CRAQUES BRAINROT", 0.45, 0.2, rgb(255, 255, 255))
+		rotulo("Rodape", "CHUTE, ACHE E ROUBE CRAQUES!", 0.72, 0.14, rgb(150, 210, 255))
+	end
+	-- advertising boards in front of the stands (inner face lit, like LED boards)
+	local nMarca = 0
+	local function placa(x1, z1, x2, z2, face)
+		nMarca = nMarca + 1
+		local m = ESTADIO.marcas[(nMarca - 1) % #ESTADIO.marcas + 1]
+		local p = caixa(x1, 0, z1, x2, 4, z2, rgb(20, 24, 36), SP, { Name = "Placa" })
+		local g = Instance.new("SurfaceGui")
+		g.Face = face
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = 16
+		g.LightInfluence = 0
+		g.Parent = p
+		local f = Instance.new("Frame")
+		f.Size = UDim2.new(1, 0, 1, 0)
+		f.BackgroundColor3 = m[2]
+		f.BorderSizePixel = 0
+		f.Parent = g
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.new(0.9, 0, 0.8, 0)
+		t.Position = UDim2.new(0.05, 0, 0.1, 0)
+		t.BackgroundTransparency = 1
+		t.Text = m[1]
+		t.TextScaled = true
+		t.Font = Enum.Font.LuckiestGuy
+		t.TextColor3 = m[3]
+		t.Parent = f
+		return p
+	end
+	for _, s in ipairs({ -1, 1 }) do
+		for z = -210, 180, 30 do placa(s * 124 - 0.4, z + 0.3, s * 124 + 0.4, z + 29.7, s < 0 and Enum.NormalId.Right or Enum.NormalId.Left) end
+	end
+	for _, x in ipairs({ -125, -95, -65, 35, 65, 95 }) do placa(x + 0.3, -243.4, x + 29.7, -242.6, Enum.NormalId.Back) end
+	-- corner flags
+	for _, c in ipairs({ { -44, -215 }, { 44, -215 }, { -44, 215 }, { 44, 215 } }) do
+		caixa(c[1] - 0.2, 0, c[2] - 0.2, c[1] + 0.2, 8, c[2] + 0.2, BRANCO, SP, { Name = "Escanteio", CanCollide = false })
+		peca({ Name = "Bandeirinha", Wedge = true, Size = V(0.1, 2.4, 3), CFrame = CFrame.new(c[1], 6.6, c[2] + (c[2] > 0 and -1.6 or 1.6)) * CFrame.Angles(0, c[2] > 0 and 0 or math.pi, 0), Color = rgb(255, 210, 40), Material = Enum.Material.Fabric, CanCollide = false, CastShadow = false })
+	end
+	-- the wall around the grounds, with pillars and lamps
+	local function muro(x1, z1, x2, z2)
+		caixa(x1, 0, z1, x2, 10, z2, ESTADIO.muro, Enum.Material.Brick)
+		local horizontal = math.abs(x2 - x1) > math.abs(z2 - z1)
+		local a, b = horizontal and math.min(x1, x2) or math.min(z1, z2), horizontal and math.max(x1, x2) or math.max(z1, z2)
+		local c = horizontal and (z1 + z2) / 2 or (x1 + x2) / 2
+		for k = a, b, 40 do
+			local x, z = horizontal and k or c, horizontal and c or k
+			caixa(x - 1.6, 0, z - 1.6, x + 1.6, 12, z + 1.6, ESTADIO.faixa, Enum.Material.Concrete)
+			peca({ Shape = Enum.PartType.Ball, Size = V(2.4, 2.4, 2.4), Position = V(x, 13.2, z), Color = rgb(255, 240, 200), Material = NEON, CanCollide = false, CastShadow = false })
+		end
+	end
+	muro(-341, -331, -339, 241) muro(339, -331, 341, 241) muro(-341, -331, 341, -329)
+	muro(-341, 239, -92, 241) muro(92, 239, 341, 241)
+	-- the avenue around the wall (west, east and south): asphalt, a yellow middle line, pavements on both sides
+	local ASFALTO, CALCADA = rgb(62, 64, 72), rgb(196, 196, 200)
+	local function avenida(x1, z1, x2, z2, alongZ)
+		caixa(x1, -0.5, z1, x2, -0.2, z2, ASFALTO, Enum.Material.Asphalt, { Name = "Avenida" })
+		if alongZ then
+			local cx = (x1 + x2) / 2
+			caixa(cx - 0.3, -0.2, z1, cx + 0.3, -0.15, z2, rgb(250, 200, 40), SP, DECAL)
+			caixa(math.min(x1, x2) - 4, -0.5, z1, math.min(x1, x2), 0, z2, CALCADA, Enum.Material.Concrete, { Name = "Calcada" })
+			caixa(math.max(x1, x2), -0.5, z1, math.max(x1, x2) + 4, 0, z2, CALCADA, Enum.Material.Concrete, { Name = "Calcada" })
+		else
+			local cz = (z1 + z2) / 2
+			caixa(x1, -0.2, cz - 0.3, x2, -0.15, cz + 0.3, rgb(250, 200, 40), SP, DECAL)
+			caixa(x1, -0.5, math.min(z1, z2) - 4, x2, 0, math.min(z1, z2), CALCADA, Enum.Material.Concrete, { Name = "Calcada" })
+			caixa(x1, -0.5, math.max(z1, z2), x2, 0, math.max(z1, z2) + 4, CALCADA, Enum.Material.Concrete, { Name = "Calcada" })
+		end
+	end
+	avenida(-390, -362, -362, 300, true)
+	avenida(362, -362, 390, 300, true)
+	avenida(-358, -390, 358, -362, false)
+	-- the city around the grounds: blocks with windows and glass towers (a fixed pattern, no randomness)
+	local CORES = { rgb(240, 222, 196), rgb(214, 228, 240), rgb(246, 206, 190), rgb(206, 234, 214), rgb(226, 214, 240), rgb(200, 206, 220) }
+	local semente = 12345
+	local function sorteio(a, b)
+		semente = (semente * 1103515245 + 12345) % 2147483648
+		return a + (b - a) * (semente / 2147483648)
+	end
+	local cidade = Instance.new("Folder")
+	cidade.Name = "Cidade"
+	cidade.Parent = est
+	local function predio(x, z, w, d, h, vidro)
+		local cor = vidro and rgb(150, 175, 200) or CORES[math.floor(sorteio(1, #CORES + 0.999))]
+		local p = peca({ Name = "Predio", Size = V(w, h, d), Position = V(x, h / 2 - 0.5, z), Color = cor, Material = vidro and Enum.Material.Glass or Enum.Material.Concrete, Reflectance = vidro and 0.15 or 0, Parent = cidade })
+		for _, f in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }) do
+			local t = Instance.new("Texture")
+			t.Texture = vidro and IconesUI.tx_vidro or IconesUI.tx_janelas
+			t.Face = f
+			t.StudsPerTileU = vidro and 16 or 12
+			t.StudsPerTileV = vidro and 16 or 12
+			t.Parent = p
+		end
+		peca({ Size = V(w + 2, 2, d + 2), Position = V(x, h, z), Color = cor:Lerp(rgb(60, 60, 70), 0.35), Material = Enum.Material.Concrete, Parent = cidade })
+		if sorteio(0, 1) < 0.5 then -- a water tank or a machine room on the roof
+			peca({ Size = V(w * 0.3, 6, d * 0.3), Position = V(x + w * 0.15, h + 4, z - d * 0.1), Color = rgb(170, 170, 180), Material = METAL, Parent = cidade })
+		end
+	end
+	for k = 0, 11 do -- west and east: from behind the south stand to the north end of the grounds
+		for _, s in ipairs({ -1, 1 }) do
+			local z = -560 + k * 72 + sorteio(-10, 10)
+			predio(s * sorteio(440, 520), z, sorteio(40, 64), sorteio(40, 64), sorteio(60, 170), k % 3 == 1)
+			if k % 2 == 0 then predio(s * sorteio(580, 660), z + 30, sorteio(50, 80), sorteio(50, 80), sorteio(120, 240), k % 4 == 0) end
+		end
+	end
+	for k = 0, 9 do -- south
+		local x = -420 + k * 92 + sorteio(-10, 10)
+		predio(x, sorteio(-470, -430), sorteio(44, 70), sorteio(40, 60), sorteio(60, 160), k % 3 == 2)
+		predio(x + 40, sorteio(-610, -560), sorteio(50, 80), sorteio(50, 80), sorteio(120, 230), k % 3 == 0)
+	end
 end
 
 -- ---------------------------------------------------------------- the 8 bases
@@ -3380,6 +3620,18 @@ for _, d in ipairs(mapa:GetDescendants()) do
 	if d:IsA("BasePart") and d.Name == "Lightstick" then table.insert(sticks, d) end
 end
 
+-- the evening of the final: the sun goes down, the floodlights' spotlights and the screen over the south stand
+-- (all looked up by name, so a map without them still plays)
+local focos, telao = {}, nil
+for _, d in ipairs(mapa:GetDescendants()) do
+	if d:IsA("SpotLight") and d.Name == "Foco" then table.insert(focos, d) end
+	if d:IsA("BasePart") and d.Name == "Telao" then telao = d end
+end
+local telaoLinha = telao and telao:FindFirstChild("Linha", true)
+local TARDE, NOITINHA = Lighting.ClockTime, 17.6 -- the afternoon of the server; the sunset of the final
+local entardecer, tEntardecer = 0, nil -- 0 = afternoon, 1 = sunset; the time of the last step (3 s each way)
+local DURACAO_ENTARDECER = 3
+
 -- light show: local colour correction + fireworks above the stage
 local showCC = Instance.new("ColorCorrectionEffect")
 showCC.Name = "ShowLocal"
@@ -3939,6 +4191,22 @@ RunService.RenderStepped:Connect(function(dt)
 				lastFirework = t
 				firework()
 			end
+			if telaoLinha then
+				telaoLinha.Text = (math.floor(t * 2) % 2 == 0) and "FINAL DO CAMPEONATO!" or "CRAQUES RAROS NO TÚNEL!"
+				telaoLinha.TextColor3 = Color3.fromHSV(hue, 0.5, 1)
+			end
+		elseif telaoLinha and telaoLinha.Text ~= "CRAQUES BRAINROT" then
+			telaoLinha.Text = "CRAQUES BRAINROT"
+			telaoLinha.TextColor3 = Color3.fromRGB(255, 255, 255)
+		end
+		-- the sun sets for the final and comes back after it (3 s each way, by the clock, whatever the frame rate)
+		local alvoTarde = show and 1 or 0
+		local passo = math.min(t - (tEntardecer or t), 0.5) / DURACAO_ENTARDECER
+		tEntardecer = t
+		if entardecer ~= alvoTarde then
+			entardecer = alvoTarde > entardecer and math.min(1, entardecer + passo) or math.max(0, entardecer - passo)
+			Lighting.ClockTime = TARDE + (NOITINHA - TARDE) * entardecer
+			for _, f in ipairs(focos) do f.Enabled = entardecer > 0.5 end
 		end
 		local speed = show and 0.6 or 0.12
 		for i, st in ipairs(sticks) do

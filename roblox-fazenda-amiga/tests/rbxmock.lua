@@ -269,6 +269,8 @@ VALID = {
 	Attachment = set(COMMON .. "Position CFrame Orientation WorldPosition WorldCFrame Axis SecondaryAxis Visible"),
 	Model = set(COMMON .. "PrimaryPart WorldPivot LevelOfDetail ModelStreamingMode"),
 	Folder = set(COMMON),
+	Texture = set(COMMON .. "Texture Face StudsPerTileU StudsPerTileV OffsetStudsU OffsetStudsV Color3 Transparency ZIndex"),
+	Decal = set(COMMON .. "Texture Face Color3 Transparency ZIndex"),
 	Frame = set(GUI .. "Style"),
 	ScreenGui = set(COMMON .. "ResetOnSpawn IgnoreGuiInset DisplayOrder ZIndexBehavior Enabled ScreenInsets SafeAreaCompatibility ClipToDeviceSafeArea AutoLocalize"),
 	ImageLabel = set(GUI .. "Image ImageColor3 ImageTransparency ScaleType SliceCenter SliceScale TileSize ImageRectOffset ImageRectSize ResampleMode"),
@@ -538,9 +540,23 @@ function DUMP(path)
 			local c = o.CFrame
 			local m = c.m
 			local text = nil
+			local extra = ""
 			for _, g in ipairs(o:GetChildren()) do
 				if g.ClassName == "SurfaceGui" then
-					for _, t in ipairs(g:GetDescendants()) do if t.ClassName == "TextLabel" and t.Text then text = t.Text end end
+					local textos = {}
+					for _, t in ipairs(g:GetDescendants()) do
+						if t.ClassName == "TextLabel" and t.Text then
+							text = t.Text
+							table.insert(textos, (tostring(t.Text):gsub('[\n"\\|]', " ")))
+							if not extra:find('"tc"') then extra = extra .. string.format(',"tc":[%.3f,%.3f,%.3f]', t.TextColor3.R, t.TextColor3.G, t.TextColor3.B) end
+						end
+						if t.ClassName == "Frame" and not extra:find('"bg"') then extra = extra .. string.format(',"bg":[%.3f,%.3f,%.3f]', t.BackgroundColor3.R, t.BackgroundColor3.G, t.BackgroundColor3.B) end
+						if t.ClassName == "ImageLabel" and not extra:find('"img"') then extra = extra .. ',"img":"' .. tostring(t.Image):gsub("%D", "") .. '"' end
+					end
+					extra = extra .. ',"fc":"' .. tostring(g.Face):gsub("^.*%.", "") .. '","txts":"' .. table.concat(textos, "|") .. '"'
+				end
+				if g.ClassName == "Texture" and not extra:find('"tx"') then
+					extra = extra .. ',"tx":"' .. tostring(g.Texture):gsub("%D", "") .. '","tsu":' .. tostring(g.StudsPerTileU or 2)
 				end
 			end
 			local light = nil
@@ -559,7 +575,7 @@ function DUMP(path)
 				o.ClassName, tostring(o.Name):gsub('"', "'"), tostring(o.Shape or ""), o.Size.X, o.Size.Y, o.Size.Z, c.p.X, c.p.Y, c.p.Z,
 				m[1][1], m[1][2], m[1][3], m[2][1], m[2][2], m[2][3], m[3][1], m[3][2], m[3][3],
 				o.Color.R, o.Color.G, o.Color.B, tostring(o.Material), o.Transparency or 0, o.Reflectance or 0,
-				text and (',"txt":"' .. tostring(text):gsub('[\n"\\]', " ") .. '"') or "", (light and (',"L":"' .. light .. '"') or "") .. tags))
+				text and (',"txt":"' .. tostring(text):gsub('[\n"\\]', " ") .. '"') or "", (light and (',"L":"' .. light .. '"') or "") .. tags .. extra))
 		end
 	end
 	return "[" .. table.concat(out, ",\n") .. "]"

@@ -1008,6 +1008,18 @@ for _, d in ipairs(mapa:GetDescendants()) do
 	if d:IsA("BasePart") and d.Name == "Lightstick" then table.insert(sticks, d) end
 end
 
+-- the evening of the final: the sun goes down, the floodlights' spotlights and the screen over the south stand
+-- (all looked up by name, so a map without them still plays)
+local focos, telao = {}, nil
+for _, d in ipairs(mapa:GetDescendants()) do
+	if d:IsA("SpotLight") and d.Name == "Foco" then table.insert(focos, d) end
+	if d:IsA("BasePart") and d.Name == "Telao" then telao = d end
+end
+local telaoLinha = telao and telao:FindFirstChild("Linha", true)
+local TARDE, NOITINHA = Lighting.ClockTime, 17.6 -- the afternoon of the server; the sunset of the final
+local entardecer, tEntardecer = 0, nil -- 0 = afternoon, 1 = sunset; the time of the last step (3 s each way)
+local DURACAO_ENTARDECER = 3
+
 -- light show: local colour correction + fireworks above the stage
 local showCC = Instance.new("ColorCorrectionEffect")
 showCC.Name = "ShowLocal"
@@ -1567,6 +1579,22 @@ RunService.RenderStepped:Connect(function(dt)
 				lastFirework = t
 				firework()
 			end
+			if telaoLinha then
+				telaoLinha.Text = (math.floor(t * 2) % 2 == 0) and "FINAL DO CAMPEONATO!" or "CRAQUES RAROS NO TÚNEL!"
+				telaoLinha.TextColor3 = Color3.fromHSV(hue, 0.5, 1)
+			end
+		elseif telaoLinha and telaoLinha.Text ~= "CRAQUES BRAINROT" then
+			telaoLinha.Text = "CRAQUES BRAINROT"
+			telaoLinha.TextColor3 = Color3.fromRGB(255, 255, 255)
+		end
+		-- the sun sets for the final and comes back after it (3 s each way, by the clock, whatever the frame rate)
+		local alvoTarde = show and 1 or 0
+		local passo = math.min(t - (tEntardecer or t), 0.5) / DURACAO_ENTARDECER
+		tEntardecer = t
+		if entardecer ~= alvoTarde then
+			entardecer = alvoTarde > entardecer and math.min(1, entardecer + passo) or math.max(0, entardecer - passo)
+			Lighting.ClockTime = TARDE + (NOITINHA - TARDE) * entardecer
+			for _, f in ipairs(focos) do f.Enabled = entardecer > 0.5 end
 		end
 		local speed = show and 0.6 or 0.12
 		for i, st in ipairs(sticks) do

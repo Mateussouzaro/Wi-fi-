@@ -422,5 +422,27 @@ do
 end
 p:SetAttribute("Colecao", "banana,saci")
 FIRE(p:GetAttributeChangedSignal("Colecao"))
+-- the final at sunset: the sun goes down, the floodlights turn on, the big screen calls the final; then back
+do
+	local Lighting = game:GetService("Lighting")
+	local tarde = 14.5 -- the server's afternoon
+	local focos, linha = {}, nil
+	for _, d in ipairs(workspace.Mapa:GetDescendants()) do
+		if d.ClassName == "SpotLight" and d.Name == "Foco" then table.insert(focos, d) end
+		if d.Name == "Linha" and d.ClassName == "TextLabel" then linha = d end
+	end
+	-- (a slow phone: 10 frames a second; the change takes 3 s by the clock)
+	workspace:SetAttribute("ShowAte", MOCK_TIME + 30)
+	for _ = 1, 32 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
+	local acesos = 0
+	for _, f in ipairs(focos) do if f.Enabled then acesos = acesos + 1 end end
+	check(math.abs(Lighting.ClockTime - 17.6) < 0.01 and #focos == 4 and acesos == 4, "the final: sunset (" .. Lighting.ClockTime .. "h) and the 4 floodlights on")
+	check(linha and (linha.Text == "FINAL DO CAMPEONATO!" or linha.Text == "CRAQUES RAROS NO TÚNEL!"), "the big screen calls the final")
+	workspace:SetAttribute("ShowAte", MOCK_TIME - 1)
+	for _ = 1, 32 do MOCK_TIME = MOCK_TIME + 0.1 FIRE(RS.RenderStepped, 0.1) end
+	acesos = 0
+	for _, f in ipairs(focos) do if f.Enabled then acesos = acesos + 1 end end
+	check(math.abs(Lighting.ClockTime - tarde) < 0.01 and acesos == 0 and linha.Text == "CRAQUES BRAINROT", "after the final: the afternoon comes back, floodlights off, the screen shows the game")
+end
 check(#WARNINGS == 0, "no warnings")
 print(fails == 0 and "ALL OK" or (fails .. " FAILURES"))

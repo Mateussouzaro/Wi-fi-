@@ -16,6 +16,39 @@ Object.assign(sun.shadow.camera, { left: -350, right: 350, top: 350, bottom: -35
 sun.target.position.set(0, 0, 0); sc.add(sun); sc.add(sun.target);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: 0x5aa046 }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -2.5; ground.receiveShadow = true; sc.add(ground);
+// SurfaceGui text (boards, the big screen) and Texture tiles (windows) are painted on the faces they belong to
+const imagens = {}, espera = [];
+const carregar = id => imagens[id] || (imagens[id] = new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = id; }));
+const FACES = ["Right", "Left", "Top", "Bottom", "Back", "Front"]; // BoxGeometry material order: +X -X +Y -Y +Z -Z
+const css = c => `rgb(${c.map(v => Math.round(v * 255)).join(",")})`;
+function dimsFace(f, sx, sy, sz) { return f === "Right" || f === "Left" ? [sz, sy] : f === "Top" || f === "Bottom" ? [sx, sz] : [sx, sy]; }
+function texturaTexto(p, w, h) {
+  const k = Math.min(24, 2048 / Math.max(w, h)); const cv = document.createElement("canvas");
+  cv.width = Math.max(8, Math.round(w * k)); cv.height = Math.max(8, Math.round(h * k));
+  const c = cv.getContext("2d"); c.fillStyle = css(p.bg || p.col); c.fillRect(0, 0, cv.width, cv.height);
+  const linhas = (p.txts || p.txt || "").split("|").filter(x => x);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const escrever = (t, x, y, ww, hh, cor) => { let fs = hh * 0.9; c.font = `900 ${fs}px Arial Black, Arial`;
+    while (c.measureText(t).width > ww && fs > 6) { fs *= 0.92; c.font = `900 ${fs}px Arial Black, Arial`; }
+    c.fillStyle = cor; c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = fs * 0.12; c.strokeStyle = "rgba(0,0,0,0.6)";
+    c.strokeText(t, x, y); c.fillText(t, x, y); };
+  const W = cv.width, H = cv.height;
+  if (p.img) { // the big screen: the logo on the left, three lines on the right (as in the SurfaceGui)
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgb(40,80,170)"); g.addColorStop(1, "rgb(12,20,45)"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const cores = ["rgb(255,210,60)", "#fff", "rgb(150,210,255)"], caixas = [[0.1, 0.3], [0.45, 0.2], [0.72, 0.14]];
+    linhas.forEach((t, i) => caixas[i] && escrever(t, W * 0.72, H * (caixas[i][0] + caixas[i][1] / 2), W * 0.52, H * caixas[i][1], cores[i]));
+    espera.push(carregar(`img_${p.img}.png`).then(im => { if (im) { const s = Math.min(W * 0.42, H * 0.92); c.drawImage(im, W * 0.02 + (W * 0.42 - s) / 2, H * 0.04 + (H * 0.92 - s) / 2, s, s); tex.needsUpdate = true; } }));
+  } else linhas.forEach((t, i) => escrever(t, W / 2, H * (i + 0.5) / linhas.length, W * 0.9, H * 0.8 / linhas.length, css(p.tc || [1, 1, 1])));
+  return tex;
+}
+function texturaTile(p, w, h) {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 256; const c = cv.getContext("2d");
+  c.fillStyle = css(p.col); c.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(w / p.tsu, h / p.tsu);
+  espera.push(carregar(`tx_${p.tx}.png`).then(im => { if (im) { c.drawImage(im, 0, 0, 256, 256); tex.needsUpdate = true; } }));
+  return tex;
+}
 for (const p of parts) {
   let g; const [sx, sy, sz] = p.s;
   if (p.sh === "PartType.Cylinder") { g = new THREE.CylinderGeometry(Math.min(sy, sz) / 2, Math.min(sy, sz) / 2, sx, 24); g.rotateZ(Math.PI / 2); }
@@ -31,12 +64,23 @@ for (const p of parts) {
   const mat = new THREE.MeshStandardMaterial({ side: p.c === "WedgePart" ? THREE.DoubleSide : THREE.FrontSide,
     color: col, roughness: p.m === "Material.Marble" ? 0.25 : (p.m === "Material.Metal" ? 0.4 : 0.7), metalness: p.m === "Material.Metal" ? 0.6 : 0,
     emissive: neon ? col : 0x000000, emissiveIntensity: neon ? 1.6 : 0, transparent: p.t > 0 || glass, opacity: glass ? Math.min(1 - p.t, 0.45) : 1 - p.t });
-  const m = new THREE.Mesh(g, mat); const R = p.r;
+  let mats = mat;
+  if ((p.fc || p.tx) && g.type === "BoxGeometry") {
+    mats = FACES.map(f => {
+      const [w, h] = dimsFace(f, sx, sy, sz);
+      const vert = f !== "Top" && f !== "Bottom";
+      if (p.fc === f) return new THREE.MeshStandardMaterial({ map: texturaTexto(p, w, h), emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0, roughness: 0.6 });
+      if (p.tx && vert) return new THREE.MeshStandardMaterial({ map: texturaTile(p, w, h), roughness: 0.6 });
+      return p.tx ? new THREE.MeshStandardMaterial({ color: col, roughness: 0.7 }) : mat;
+    });
+  }
+  const m = new THREE.Mesh(g, mats); const R = p.r;
   m.applyMatrix4(new THREE.Matrix4().set(R[0], R[1], R[2], p.p[0], R[3], R[4], R[5], p.p[1], R[6], R[7], R[8], p.p[2], 0, 0, 0, 1));
   m.castShadow = !glass && !neon; m.receiveShadow = true; sc.add(m);
   if (p.L) { const l = new THREE.PointLight(0xfff2dd, p.L === "SurfaceLight" ? 60 : 25, 40, 1.5); l.position.set(p.p[0], p.p[1] - 1, p.p[2]); sc.add(l); }
 }
 const cam = new THREE.PerspectiveCamera(60, W / H, 0.5, 3000);
 window.shot = (pos, look, fov) => { cam.fov = fov || 60; cam.updateProjectionMatrix(); cam.position.set(...pos); cam.lookAt(...look); r.render(sc, cam); return true; };
+await Promise.all(espera);
 window.ready = true;
 </script></body></html>

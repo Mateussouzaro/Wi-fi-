@@ -542,4 +542,95 @@ for _, g in ipairs(workspace:GetDescendants()) do
 	end
 end
 check(acentoOk and not acentoMal, "the zone gates spell VÁRZEA with a capital Á")
+-- the stadium dressed up (v15): boards and the big screen face the pitch; nothing new blocks the play areas
+do
+	local est = workspace.Mapa:FindFirstChild("Estadio")
+	check(est ~= nil, "the stadium has its new dressing (folder Estadio)")
+	local NORMAIS = { [Enum.NormalId.Right] = Vector3.new(1, 0, 0), [Enum.NormalId.Left] = Vector3.new(-1, 0, 0),
+		[Enum.NormalId.Front] = Vector3.new(0, 0, -1), [Enum.NormalId.Back] = Vector3.new(0, 0, 1), [Enum.NormalId.Top] = Vector3.new(0, 1, 0) }
+	local placas, viradas, marcasVistas = 0, 0, {}
+	for _, p in ipairs(est:GetDescendants()) do
+		if p.Name == "Placa" and p:IsA("BasePart") then
+			placas = placas + 1
+			local g = p:FindFirstChildOfClass("SurfaceGui")
+			local n = g and NORMAIS[g.Face]
+			-- towards the middle of the pitch, at the board's own height along it
+			local alvo = Vector3.new(0, p.Position.Y, math.clamp(p.Position.Z, -200, 200))
+			if n and n:Dot(alvo - p.Position) > 0 then viradas = viradas + 1 end
+			for _, t in ipairs(p:GetDescendants()) do if t.ClassName == "TextLabel" then marcasVistas[t.Text] = true end end
+		end
+	end
+	local nMarcas = 0
+	for _ in pairs(marcasVistas) do nMarcas = nMarcas + 1 end
+	check(placas >= 30 and viradas == placas, "all " .. placas .. " advertising boards show their brand to the pitch")
+	check(nMarcas >= 6, "the boards show " .. nMarcas .. " different invented brands")
+	local telao = est:FindFirstChild("Telao", true)
+	local tela = telao and telao:FindFirstChild("Tela")
+	local titulo = tela and tela:FindFirstChild("Titulo", true)
+	check(tela and tela.Face == Enum.NormalId.Back and titulo and titulo.Text == "CHUTE E ROUBA" and telao.Position.Z < -240,
+		"the big screen over the south stand faces the pitch (+Z) and shows the game's name")
+	-- play areas: the pitch with the runway, the 8 bases, the penalty area and the kick lane
+	local areas = { { -112, 112, -215, 215 }, { -45, 45, -215, 250 }, { -92, 92, 250, 1700 } }
+	local function bloqueia(p)
+		if not p.CanCollide then return false end
+		local h = p.Size / 2
+		for _, a in ipairs(areas) do
+			if p.Position.X + h.X > a[1] and p.Position.X - h.X < a[2] and p.Position.Z + h.Z > a[3] and p.Position.Z - h.Z < a[4] and p.Position.Y - h.Y < 12 then return true end
+		end
+		return false
+	end
+	local bloqueios = {}
+	for _, p in ipairs(est:GetDescendants()) do
+		if p:IsA("BasePart") and p.Name ~= "ChaoFora" and bloqueia(p) then table.insert(bloqueios, p.Name .. " " .. tostring(p.Position)) end
+	end
+	check(#bloqueios == 0, "nothing new stands in the pitch, the bases, the penalty area or the kick lane " .. table.concat(bloqueios, "; "))
+	local chaoOk, nChao = true, 0
+	for _, p in ipairs(est:GetChildren()) do
+		if p.Name == "ChaoFora" then
+			nChao = nChao + 1
+			if p.Position.Y + p.Size.Y / 2 > -0.3 or math.max(p.Size.X, p.Size.Y, p.Size.Z) > 2048 then chaoOk = false end
+		end
+	end
+	check(nChao == 4 and chaoOk, "the ground outside lies under the old ground (no flicker) in parts Roblox accepts (<= 2048)")
+	local predios, foraDoMuro, comJanelas = 0, 0, 0
+	for _, p in ipairs(est.Cidade:GetChildren()) do
+		if p.Name == "Predio" then
+			predios = predios + 1
+			local h = p.Size / 2
+			local dentro = p.Position.X + h.X > -341 and p.Position.X - h.X < 341 and p.Position.Z + h.Z > -331 and p.Position.Z - h.Z < 241
+			if not dentro then foraDoMuro = foraDoMuro + 1 end
+			if #p:GetChildren() == 4 then comJanelas = comJanelas + 1 end
+		end
+	end
+	check(predios >= 30 and foraDoMuro == predios and comJanelas == predios, "the city: " .. predios .. " buildings, all outside the wall, windows on their four sides")
+	local naRua = 0
+	for _, a in ipairs(est:GetChildren()) do
+		if a.Name == "Avenida" or a.Name == "Calcada" then
+			for _, p in ipairs(est.Cidade:GetChildren()) do
+				if p.Name == "Predio" then
+					local ha, hp = a.Size / 2, p.Size / 2
+					if math.abs(a.Position.X - p.Position.X) < ha.X + hp.X and math.abs(a.Position.Z - p.Position.Z) < ha.Z + hp.Z then naRua = naRua + 1 end
+				end
+			end
+		end
+	end
+	check(naRua == 0, "no building stands on the avenue or its pavements")
+	-- the roofs stop short of the floodlight towers (3 x 70 x 3 metal posts)
+	local torres, cruzam = {}, 0
+	for _, p in ipairs(workspace.Mapa:GetDescendants()) do
+		if p:IsA("BasePart") and p.Material == Enum.Material.Metal and math.abs(p.Size.Y - 70) < 0.01 and math.abs(p.Size.X - 3) < 0.01 then table.insert(torres, p) end
+	end
+	for _, r in ipairs(est:GetChildren()) do
+		if r.Name == "Telhado" then
+			for _, t in ipairs(torres) do
+				local a, b = r.Size / 2, t.Size / 2
+				if math.abs(r.Position.X - t.Position.X) < a.X + b.X and math.abs(r.Position.Z - t.Position.Z) < a.Z + b.Z then cruzam = cruzam + 1 end
+			end
+		end
+	end
+	check(#torres == 4 and cruzam == 0, "no roof runs into a floodlight tower")
+	local focos = 0
+	for _, d in ipairs(workspace.Mapa:GetDescendants()) do if d.ClassName == "SpotLight" and d.Name == "Foco" and d.Enabled == false then focos = focos + 1 end end
+	check(focos == 4, "each floodlight has its spotlight, off by day")
+end
 print(fails == 0 and "ALL OK" or (fails .. " FAILURES"))
