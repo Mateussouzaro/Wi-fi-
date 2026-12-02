@@ -39,11 +39,11 @@ Ao entrar, um livro cai numa mesa (cena 3D só no celular do jogador), a capa ab
 ```
 python3 -I tests/luau2lua.py src tests/_lua && python3 -I tests/fixture_carros.py
 node tests/run_t.js tests/test_carros.lua     # 764 verificações
-node tests/run_t.js tests/test_livro.lua      # 287 verificações (fluxo inteiro do livro num cliente simulado)
+node tests/run_t.js tests/test_livro.lua      # 291 verificações (fluxo inteiro do livro num cliente simulado)
 ```
 
-`node tests/render_livro.js <saída do test_livro> <pasta da arte> <pasta das fontes> <destino>` desenha os 13
-quadros (cena 3D + tela) em 800x360; as imagens estão em `production/qa/evidence/porto-livro-*.png`. Nessas
+`node tests/render_livro.js <saída do test_livro> <pasta da arte> <pasta das fontes> <destino>` desenha os 15
+quadros (cena 3D + tela) em 800x360, mais dois em 1920x1080; as imagens estão em `production/qa/evidence/porto-livro-*.png`. Nessas
 imagens o carro (miniatura na mesa e foto girando) é um desenho simples no lugar: as malhas dos carros só existem
 dentro do Roblox.
 
