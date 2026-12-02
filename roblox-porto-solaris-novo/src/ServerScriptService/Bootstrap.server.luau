@@ -1,0 +1,219 @@
+-- Inicializa Porto Solaris: mapa, dados do jogador, carros, dinheiro ao dirigir, garagem e concessionária.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local Workspace = game:GetService("Workspace")
+
+local Modules = ServerStorage:WaitForChild("Modules")
+local MapBuilder = require(Modules.MapBuilder)
+local CarBuilder = require(Modules.CarBuilder)
+local PlayerData = require(Modules.PlayerData)
+local ShopService = require(Modules.ShopService)
+local CarCatalog = require(ReplicatedStorage.Shared.CarCatalog)
+
+MapBuilder.build()
+
+-- ===== Comunicação com o cliente =====
+local function newRemote(class: string, name: string)
+	local r = Instance.new(class)
+	r.Name = name
+	r.Parent = ReplicatedStorage
+	return r
+end
+local carAction = newRemote("RemoteEvent", "CarAction") -- "Spawn" | "Flip" | "Remove"
+local dataSync = newRemote("RemoteEvent", "DataSync") -- servidor -> cliente: estado do jogador
+local shopAction = newRemote("RemoteFunction", "ShopAction") -- "Buy" | "Select" | "Paint"
+local getData = newRemote("RemoteFunction", "GetData")
+
+PlayerData.Changed:Connect(function(player)
+	local snap = PlayerData.snapshot(player)
+	if snap and player.Parent then
+		dataSync:FireClient(player, snap)
+	end
+end)
+getData.OnServerInvoke = function(player)
+	return PlayerData.snapshot(player)
+end
+
+local carsFolder = Instance.new("Folder")
+carsFolder.Name = "Cars"
+carsFolder.Parent = Workspace
+
+local playerCars: { [Player]: Model } = {}
+local lastAction: { [Player]: number } = {}
+
+local function removeCar(player: Player)
+	local car = playerCars[player]
+	if car then
+		car:Destroy()
+		playerCars[player] = nil
+	end
+end
+
+-- Só o dono dirige o carro dele.
+local function guardSeat(seat: VehicleSeat, ownerId: number)
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local hum = seat.Occupant
+		if not hum then
+			pcall(function()
+				seat:SetNetworkOwner(nil)
+			end)
+			return
+		end
+		local p = Players:GetPlayerFromCharacter(hum.Parent)
+		if p and p.UserId == ownerId then
+			pcall(function()
+				seat:SetNetworkOwner(p)
+			end)
+		else
+			hum.Sit = false
+			hum.Jump = true
+		end
+	end)
+end
+
+local function groundBelow(pos: Vector3, ignore: { Instance }): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	local hit = Workspace:Raycast(pos + Vector3.new(0, 60, 0), Vector3.new(0, -200, 0), params)
+	return hit and hit.Position.Y or 0
+end
+
+local function spawnCar(player: Player)
+	local data = PlayerData.get(player)
+	if not data then
+		return
+	end
+	local def = CarCatalog.byId[data.selected]
+	if not def or not data.owned[def.id] then
+		return
+	end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not root or not hum or hum.Health <= 0 then
+		return
+	end
+	removeCar(player)
+
+	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude < 0.1 then
+		look = Vector3.new(0, 0, -1)
+	end
+	look = look.Unit
+	local pos = root.Position + look * 16
+	local y = groundBelow(pos, { char :: Instance, carsFolder })
+	local at = Vector3.new(pos.X, y + 2.4, pos.Z)
+	local cf = CFrame.lookAt(at, at + look)
+
+	local model, seat = CarBuilder.build(def, cf, data.custom[def.id])
+	seat:SetAttribute("OwnerUserId", player.UserId)
+	model:SetAttribute("OwnerUserId", player.UserId)
+	model.Parent = carsFolder
+	playerCars[player] = model
+	guardSeat(seat, player.UserId)
+	seat:Sit(hum)
+end
+
+local function flipCar(player: Player)
+	local car = playerCars[player]
+	if not car or not car.PrimaryPart then
+		return
+	end
+	local cf = car:GetPivot()
+	local _, yaw, _ = cf:ToOrientation()
+	car:PivotTo(CFrame.new(cf.Position + Vector3.new(0, 5, 0)) * CFrame.Angles(0, yaw, 0))
+	for _, d in car:GetDescendants() do
+		if d:IsA("BasePart") and not d.Anchored then
+			d.AssemblyLinearVelocity = Vector3.zero
+			d.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+end
+
+local function throttled(player: Player): boolean
+	local now = os.clock()
+	if now - (lastAction[player] or 0) < 0.4 then
+		return true
+	end
+	lastAction[player] = now
+	return false
+end
+
+carAction.OnServerEvent:Connect(function(player, action)
+	if throttled(player) then
+		return
+	end
+	if action == "Spawn" then
+		spawnCar(player)
+	elseif action == "Flip" then
+		flipCar(player)
+	elseif action == "Remove" then
+		removeCar(player)
+	end
+end)
+
+shopAction.OnServerInvoke = function(player, action, a, b, c)
+	if throttled(player) then
+		return false, "Calma, um toque de cada vez."
+	end
+	if action == "Buy" then
+		return ShopService.buy(player, a)
+	elseif action == "Select" then
+		return ShopService.select(player, a)
+	elseif action == "Paint" then
+		local ok, msg = ShopService.paint(player, a, b, c)
+		if ok then
+			-- pinta na hora o carro que está na rua, se for o mesmo modelo
+			local car = playerCars[player]
+			local data = PlayerData.get(player)
+			local seat = car and car.PrimaryPart
+			if car and seat and data and seat:GetAttribute("CarId") == a then
+				CarBuilder.applyPaint(car, CarCatalog.byId[a], data.custom[a :: string])
+			end
+		end
+		return ok, msg
+	end
+	return false, "Ação inválida."
+end
+
+-- ===== Dinheiro ao dirigir =====
+-- Ganha 1 Solaris$ a cada 8 studs percorridos acima de 30 studs/s, no máximo 25 por segundo.
+local MIN_SPEED, STUDS_PER_MONEY, MAX_PER_SECOND = 30, 8, 25
+local carry: { [Player]: number } = {}
+task.spawn(function()
+	while true do
+		task.wait(1)
+		for player, car in playerCars do
+			local seat = car.PrimaryPart :: VehicleSeat?
+			local occupant = seat and seat.Occupant
+			if seat and occupant and occupant.Parent == player.Character then
+				local speed = seat.AssemblyLinearVelocity.Magnitude
+				if speed > MIN_SPEED then
+					local acc = (carry[player] or 0) + math.min(speed / STUDS_PER_MONEY, MAX_PER_SECOND)
+					local whole = math.floor(acc)
+					carry[player] = acc - whole
+					if whole > 0 then
+						PlayerData.addMoney(player, whole)
+					end
+				end
+			end
+		end
+	end
+end)
+
+-- ===== Entrada e saída =====
+Players.PlayerAdded:Connect(function(player)
+	task.spawn(PlayerData.load, player)
+end)
+for _, player in Players:GetPlayers() do
+	task.spawn(PlayerData.load, player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	removeCar(player)
+	PlayerData.release(player)
+	lastAction[player] = nil
+	carry[player] = nil
+end)

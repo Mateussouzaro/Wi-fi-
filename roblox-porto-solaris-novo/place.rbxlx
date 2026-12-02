@@ -1,0 +1,1747 @@
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">CarCatalog</string><ProtectedString name="Source"><![CDATA[-- Catálogo de carros de Porto Solaris. Fonte única de dados para servidor e cliente.
+-- topSpeed em studs/s (≈ km/h na HUD), torque por roda (N·stud), price em Solaris $ (0 = liberado).
+local CarCatalog = {}
+
+CarCatalog.list = {
+	{
+		id = "solaris_gt",
+		name = "Solaris GT",
+		price = 0,
+		topSpeed = 150,
+		torque = 9000,
+		length = 14,
+		color = Color3.fromRGB(255, 120, 30),
+		stripe = Color3.fromRGB(20, 20, 24),
+	},
+	{
+		id = "marlin_rs",
+		name = "Marlin RS",
+		price = 18000,
+		topSpeed = 175,
+		torque = 11000,
+		length = 14.5,
+		color = Color3.fromRGB(0, 160, 255),
+		stripe = Color3.fromRGB(240, 240, 245),
+	},
+	{
+		id = "vento_s",
+		name = "Vento S",
+		price = 45000,
+		topSpeed = 205,
+		torque = 13500,
+		length = 15,
+		color = Color3.fromRGB(210, 20, 60),
+		stripe = Color3.fromRGB(15, 15, 18),
+	},
+	{
+		id = "corvo_gtr",
+		name = "Corvo GTR",
+		price = 90000,
+		topSpeed = 240,
+		torque = 16000,
+		length = 15.5,
+		color = Color3.fromRGB(22, 22, 26),
+		stripe = Color3.fromRGB(255, 210, 30),
+	},
+}
+
+CarCatalog.byId = {}
+for _, def in CarCatalog.list do
+	CarCatalog.byId[def.id] = def
+end
+
+return CarCatalog
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">Palette</string><ProtectedString name="Source"><![CDATA[-- Cores de personalização (carroceria, faixa e rodas). Preço por aplicação, em Solaris $.
+local Palette = {}
+
+Palette.PRICE = 500
+Palette.SLOTS = { "body", "stripe", "rim" }
+
+Palette.colors = {
+	{ name = "Laranja Solaris", color = Color3.fromRGB(255, 120, 30) },
+	{ name = "Azul Marlin", color = Color3.fromRGB(0, 160, 255) },
+	{ name = "Vermelho Vento", color = Color3.fromRGB(210, 20, 60) },
+	{ name = "Preto Fosco", color = Color3.fromRGB(22, 22, 26) },
+	{ name = "Branco Pérola", color = Color3.fromRGB(240, 240, 245) },
+	{ name = "Verde Neon", color = Color3.fromRGB(60, 235, 110) },
+	{ name = "Roxo Noite", color = Color3.fromRGB(120, 50, 200) },
+	{ name = "Rosa Neon", color = Color3.fromRGB(255, 60, 180) },
+	{ name = "Amarelo Sol", color = Color3.fromRGB(255, 210, 30) },
+	{ name = "Prata", color = Color3.fromRGB(190, 195, 205) },
+}
+
+return Palette
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Bootstrap</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Inicializa Porto Solaris: mapa, dados do jogador, carros, dinheiro ao dirigir, garagem e concessionária.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local Workspace = game:GetService("Workspace")
+
+local Modules = ServerStorage:WaitForChild("Modules")
+local MapBuilder = require(Modules.MapBuilder)
+local CarBuilder = require(Modules.CarBuilder)
+local PlayerData = require(Modules.PlayerData)
+local ShopService = require(Modules.ShopService)
+local CarCatalog = require(ReplicatedStorage.Shared.CarCatalog)
+
+MapBuilder.build()
+
+-- ===== Comunicação com o cliente =====
+local function newRemote(class: string, name: string)
+	local r = Instance.new(class)
+	r.Name = name
+	r.Parent = ReplicatedStorage
+	return r
+end
+local carAction = newRemote("RemoteEvent", "CarAction") -- "Spawn" | "Flip" | "Remove"
+local dataSync = newRemote("RemoteEvent", "DataSync") -- servidor -> cliente: estado do jogador
+local shopAction = newRemote("RemoteFunction", "ShopAction") -- "Buy" | "Select" | "Paint"
+local getData = newRemote("RemoteFunction", "GetData")
+
+PlayerData.Changed:Connect(function(player)
+	local snap = PlayerData.snapshot(player)
+	if snap and player.Parent then
+		dataSync:FireClient(player, snap)
+	end
+end)
+getData.OnServerInvoke = function(player)
+	return PlayerData.snapshot(player)
+end
+
+local carsFolder = Instance.new("Folder")
+carsFolder.Name = "Cars"
+carsFolder.Parent = Workspace
+
+local playerCars: { [Player]: Model } = {}
+local lastAction: { [Player]: number } = {}
+
+local function removeCar(player: Player)
+	local car = playerCars[player]
+	if car then
+		car:Destroy()
+		playerCars[player] = nil
+	end
+end
+
+-- Só o dono dirige o carro dele.
+local function guardSeat(seat: VehicleSeat, ownerId: number)
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local hum = seat.Occupant
+		if not hum then
+			pcall(function()
+				seat:SetNetworkOwner(nil)
+			end)
+			return
+		end
+		local p = Players:GetPlayerFromCharacter(hum.Parent)
+		if p and p.UserId == ownerId then
+			pcall(function()
+				seat:SetNetworkOwner(p)
+			end)
+		else
+			hum.Sit = false
+			hum.Jump = true
+		end
+	end)
+end
+
+local function groundBelow(pos: Vector3, ignore: { Instance }): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	local hit = Workspace:Raycast(pos + Vector3.new(0, 60, 0), Vector3.new(0, -200, 0), params)
+	return hit and hit.Position.Y or 0
+end
+
+local function spawnCar(player: Player)
+	local data = PlayerData.get(player)
+	if not data then
+		return
+	end
+	local def = CarCatalog.byId[data.selected]
+	if not def or not data.owned[def.id] then
+		return
+	end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not root or not hum or hum.Health <= 0 then
+		return
+	end
+	removeCar(player)
+
+	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude < 0.1 then
+		look = Vector3.new(0, 0, -1)
+	end
+	look = look.Unit
+	local pos = root.Position + look * 16
+	local y = groundBelow(pos, { char :: Instance, carsFolder })
+	local at = Vector3.new(pos.X, y + 2.4, pos.Z)
+	local cf = CFrame.lookAt(at, at + look)
+
+	local model, seat = CarBuilder.build(def, cf, data.custom[def.id])
+	seat:SetAttribute("OwnerUserId", player.UserId)
+	model:SetAttribute("OwnerUserId", player.UserId)
+	model.Parent = carsFolder
+	playerCars[player] = model
+	guardSeat(seat, player.UserId)
+	seat:Sit(hum)
+end
+
+local function flipCar(player: Player)
+	local car = playerCars[player]
+	if not car or not car.PrimaryPart then
+		return
+	end
+	local cf = car:GetPivot()
+	local _, yaw, _ = cf:ToOrientation()
+	car:PivotTo(CFrame.new(cf.Position + Vector3.new(0, 5, 0)) * CFrame.Angles(0, yaw, 0))
+	for _, d in car:GetDescendants() do
+		if d:IsA("BasePart") and not d.Anchored then
+			d.AssemblyLinearVelocity = Vector3.zero
+			d.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+end
+
+local function throttled(player: Player): boolean
+	local now = os.clock()
+	if now - (lastAction[player] or 0) < 0.4 then
+		return true
+	end
+	lastAction[player] = now
+	return false
+end
+
+carAction.OnServerEvent:Connect(function(player, action)
+	if throttled(player) then
+		return
+	end
+	if action == "Spawn" then
+		spawnCar(player)
+	elseif action == "Flip" then
+		flipCar(player)
+	elseif action == "Remove" then
+		removeCar(player)
+	end
+end)
+
+shopAction.OnServerInvoke = function(player, action, a, b, c)
+	if throttled(player) then
+		return false, "Calma, um toque de cada vez."
+	end
+	if action == "Buy" then
+		return ShopService.buy(player, a)
+	elseif action == "Select" then
+		return ShopService.select(player, a)
+	elseif action == "Paint" then
+		local ok, msg = ShopService.paint(player, a, b, c)
+		if ok then
+			-- pinta na hora o carro que está na rua, se for o mesmo modelo
+			local car = playerCars[player]
+			local data = PlayerData.get(player)
+			local seat = car and car.PrimaryPart
+			if car and seat and data and seat:GetAttribute("CarId") == a then
+				CarBuilder.applyPaint(car, CarCatalog.byId[a], data.custom[a :: string])
+			end
+		end
+		return ok, msg
+	end
+	return false, "Ação inválida."
+end
+
+-- ===== Dinheiro ao dirigir =====
+-- Ganha 1 Solaris$ a cada 8 studs percorridos acima de 30 studs/s, no máximo 25 por segundo.
+local MIN_SPEED, STUDS_PER_MONEY, MAX_PER_SECOND = 30, 8, 25
+local carry: { [Player]: number } = {}
+task.spawn(function()
+	while true do
+		task.wait(1)
+		for player, car in playerCars do
+			local seat = car.PrimaryPart :: VehicleSeat?
+			local occupant = seat and seat.Occupant
+			if seat and occupant and occupant.Parent == player.Character then
+				local speed = seat.AssemblyLinearVelocity.Magnitude
+				if speed > MIN_SPEED then
+					local acc = (carry[player] or 0) + math.min(speed / STUDS_PER_MONEY, MAX_PER_SECOND)
+					local whole = math.floor(acc)
+					carry[player] = acc - whole
+					if whole > 0 then
+						PlayerData.addMoney(player, whole)
+					end
+				end
+			end
+		end
+	end
+end)
+
+-- ===== Entrada e saída =====
+Players.PlayerAdded:Connect(function(player)
+	task.spawn(PlayerData.load, player)
+end)
+for _, player in Players:GetPlayers() do
+	task.spawn(PlayerData.load, player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	removeCar(player)
+	PlayerData.release(player)
+	lastAction[player] = nil
+	carry[player] = nil
+end)
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">CarBuilder</string><ProtectedString name="Source"><![CDATA[-- Monta um carro esportivo dirigível: chassi VehicleSeat + 4 rodas motrizes (HingeConstraint Motor),
+-- rodas dianteiras esterçáveis (HingeConstraint Servo). A direção roda no cliente do motorista (DriveController).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Palette = require(ReplicatedStorage.Shared.Palette)
+
+local CarBuilder = {}
+
+CarBuilder.WHEEL_RADIUS = 1.4
+local R = CarBuilder.WHEEL_RADIUS
+local TRACK = 3.4 -- distância do centro até o centro de cada roda (eixo X)
+local WHEEL_Y = -0.3 -- altura do centro da roda em relação ao chassi
+
+local function newPart(model, name, size, cf, color, material, collide)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanCollide = collide or false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Parent = model
+	return p
+end
+
+local function attach(part, localCF, name)
+	local a = Instance.new("Attachment")
+	a.Name = name
+	a.CFrame = localCF
+	a.Parent = part
+	return a
+end
+
+local function weld(body, chassis)
+	body.Massless = true
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = chassis
+	w.Part1 = body
+	w.Parent = body
+end
+
+local BODY_PARTS = { Hood = true, Trunk = true, SillL = true, SillR = true, Roof = true }
+local STRIPE_PARTS = { Stripe = true, Splitter = true, Diffuser = true, WingL = true, WingR = true, Wing = true }
+
+-- Aplica as cores do catálogo, trocadas pela pintura do jogador (índices da Palette) quando houver.
+function CarBuilder.applyPaint(model: Model, def, custom)
+	local function pick(slot: string, fallback: Color3): Color3
+		local i = custom and custom[slot]
+		local entry = i and Palette.colors[i]
+		return entry and entry.color or fallback
+	end
+	local body, stripe, rim = pick("body", def.color), pick("stripe", def.stripe), pick("rim", Color3.fromRGB(200, 200, 210))
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") then
+			if BODY_PARTS[p.Name] then
+				p.Color = body
+			elseif STRIPE_PARTS[p.Name] then
+				p.Color = stripe
+			elseif string.sub(p.Name, 1, 3) == "Rim" then
+				p.Color = rim
+			end
+		end
+	end
+end
+
+function CarBuilder.build(def, cf: CFrame, custom)
+	local model = Instance.new("Model")
+	model.Name = def.name
+	local L = def.length
+
+	-- Chassi (assento de veículo; frente = -Z)
+	local chassis = Instance.new("VehicleSeat")
+	chassis.Name = "Chassis"
+	chassis.Size = Vector3.new(4.6, 0.8, L - 3.5)
+	chassis.CFrame = cf
+	chassis.Color = Color3.fromRGB(25, 25, 28)
+	chassis.Material = Enum.Material.Metal
+	chassis.MaxSpeed = 0 -- a tração é feita pelos motores das rodas, não pelo VehicleSeat
+	chassis.Torque = 0
+	chassis.TurnSpeed = 0
+	chassis.HeadsUpDisplay = false
+	chassis.CustomPhysicalProperties = PhysicalProperties.new(8, 0.3, 0, 1, 1) -- pesado e baixo: não capota fácil
+	chassis.Parent = model
+	model.PrimaryPart = chassis
+
+	local function body(name, size, offset, color, material)
+		local p = newPart(model, name, size, cf * CFrame.new(offset), color, material, false)
+		weld(p, chassis)
+		return p
+	end
+
+	local paint = def.color
+	body("Hood", Vector3.new(6, 1.2, L * 0.32), Vector3.new(0, 0.8, -L * 0.34), paint)
+	body("Trunk", Vector3.new(6, 1.4, L * 0.22), Vector3.new(0, 0.9, L * 0.38), paint)
+	body("SillL", Vector3.new(0.8, 1.2, L * 0.42), Vector3.new(-2.6, 0.8, 0.4), paint)
+	body("SillR", Vector3.new(0.8, 1.2, L * 0.42), Vector3.new(2.6, 0.8, 0.4), paint)
+	body("Cabin", Vector3.new(5, 2.4, L * 0.38), Vector3.new(0, 1.9, 0.5), Color3.fromRGB(30, 45, 60), Enum.Material.Glass).Transparency = 0.45
+	body("Roof", Vector3.new(5.2, 0.3, L * 0.34), Vector3.new(0, 3.2, 0.6), paint)
+	body("Stripe", Vector3.new(1.2, 0.1, L * 0.32), Vector3.new(0, 1.45, -L * 0.34), def.stripe)
+	body("Splitter", Vector3.new(5.6, 0.3, 1), Vector3.new(0, -0.1, -L / 2), def.stripe)
+	body("Diffuser", Vector3.new(5.6, 0.3, 1), Vector3.new(0, -0.1, L / 2), def.stripe)
+	body("WingL", Vector3.new(0.3, 1.2, 0.4), Vector3.new(-2, 1.9, L * 0.44), def.stripe)
+	body("WingR", Vector3.new(0.3, 1.2, 0.4), Vector3.new(2, 1.9, L * 0.44), def.stripe)
+	body("Wing", Vector3.new(6.2, 0.25, 1.4), Vector3.new(0, 2.6, L * 0.45), def.stripe)
+	for _, sx in { -2.2, 2.2 } do
+		body("Headlight", Vector3.new(1.2, 0.5, 0.2), Vector3.new(sx, 0.9, -L / 2 - 0.05), Color3.fromRGB(255, 250, 220), Enum.Material.Neon)
+		body("Taillight", Vector3.new(1.4, 0.4, 0.2), Vector3.new(sx, 1.0, L * 0.49 + 0.05), Color3.fromRGB(255, 30, 30), Enum.Material.Neon)
+	end
+
+	-- Rodas
+	local drive = Instance.new("Folder")
+	drive.Name = "Drive"
+	drive.Parent = model
+
+	local wheelbaseZ = L * 0.33
+	local layout = {
+		{ "FL", -TRACK, -wheelbaseZ, true },
+		{ "FR", TRACK, -wheelbaseZ, true },
+		{ "RL", -TRACK, wheelbaseZ, false },
+		{ "RR", TRACK, wheelbaseZ, false },
+	}
+	for _, w in layout do
+		local tag, x, z, steer = w[1], w[2], w[3], w[4]
+		local wheelCF = cf * CFrame.new(x, WHEEL_Y, z)
+
+		local wheel = newPart(model, "Wheel" .. tag, Vector3.new(1.2, R * 2, R * 2), wheelCF, Color3.fromRGB(20, 20, 20), Enum.Material.Rubber, true)
+		wheel.Shape = Enum.PartType.Cylinder -- eixo ao longo de X
+		wheel.CanQuery = true
+		wheel.CustomPhysicalProperties = PhysicalProperties.new(0.5, 2.2, 0, 100, 0)
+		local rim = newPart(model, "Rim" .. tag, Vector3.new(1.3, R * 1.2, R * 1.2), wheelCF, Color3.fromRGB(200, 200, 210), Enum.Material.Metal, false)
+		rim.Shape = Enum.PartType.Cylinder
+		weld(rim, wheel)
+
+		local motor = Instance.new("HingeConstraint")
+		motor.Name = "Motor" .. tag
+		motor.ActuatorType = Enum.ActuatorType.Motor
+		motor.MotorMaxTorque = 10000 -- freio de estacionamento; o cliente do motorista altera
+		motor.MotorMaxAcceleration = 1e4
+		motor.AngularVelocity = 0
+
+		if steer then
+			local knuckle = newPart(model, "Knuckle" .. tag, Vector3.new(0.6, 0.6, 0.6), wheelCF, Color3.new(), Enum.Material.Metal, false)
+			knuckle.Transparency = 1
+			knuckle.CanQuery = false
+			local servo = Instance.new("HingeConstraint")
+			servo.Name = "Servo" .. tag
+			servo.ActuatorType = Enum.ActuatorType.Servo
+			servo.ServoMaxTorque = 1e7
+			servo.AngularSpeed = 6
+			servo.LimitsEnabled = true
+			servo.LowerAngle = -45
+			servo.UpperAngle = 45
+			-- eixo X do attachment apontando para cima (Y)
+			servo.Attachment0 = attach(chassis, CFrame.new(x, WHEEL_Y, z) * CFrame.Angles(0, 0, math.rad(90)), "Steer" .. tag)
+			servo.Attachment1 = attach(knuckle, CFrame.Angles(0, 0, math.rad(90)), "Steer")
+			servo.Parent = drive
+			motor.Attachment0 = attach(knuckle, CFrame.new(), "Axle")
+		else
+			motor.Attachment0 = attach(chassis, CFrame.new(x, WHEEL_Y, z), "Axle" .. tag)
+		end
+		motor.Attachment1 = attach(wheel, CFrame.new(), "Axle")
+		motor.Parent = drive
+	end
+
+	CarBuilder.applyPaint(model, def, custom)
+	chassis:SetAttribute("CarId", def.id)
+	return model, chassis
+end
+
+return CarBuilder
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Gera o mapa de Porto Solaris: cidade, ruas com sinalização, porto, praia e área de encontro.
+-- Coordenadas: X leste, Z sul, topo do chão em Y=0. Mar ao sul (Z>300), porto a leste (X>315).
+local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
+
+local MapBuilder = {}
+
+local ROAD_W = 30
+local ROAD_X = { -300, -100, 100, 300 }
+local ROAD_Z = { -200, 0, 200 }
+local X_MIN, X_MAX = -600, 620
+local Z_MIN, Z_LAND = -400, 300
+
+export type Config = { seed: number? }
+
+local M = Enum.Material
+local C = Color3.fromRGB
+
+local function part(parent: Instance, name: string, size: Vector3, pos: Vector3 | CFrame, color: Color3, material: Enum.Material?, props: { [string]: any }?)
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	if typeof(pos) == "CFrame" then
+		p.CFrame = pos :: CFrame
+	else
+		p.CFrame = CFrame.new(pos :: Vector3)
+	end
+	p.Color = color
+	p.Material = material or M.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if props then
+		for k, v in props do
+			(p :: any)[k] = v
+		end
+	end
+	p.Parent = parent
+	return p
+end
+
+local function folder(parent: Instance, name: string)
+	local f = Instance.new("Folder")
+	f.Name = name
+	f.Parent = parent
+	return f
+end
+
+local function labelSign(parent: Instance, text: string, size: Vector3, cf: CFrame, bg: Color3, fg: Color3, face: Enum.NormalId)
+	local p = part(parent, "Sign_" .. text, size, cf, bg, M.SmoothPlastic)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.Parent = p
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Text = text
+	t.TextColor3 = fg
+	t.TextScaled = true
+	t.Font = Enum.Font.GothamBlack
+	t.Parent = gui
+	return p
+end
+
+-- ===== Terreno =====
+local function buildGround(root: Folder)
+	local g = folder(root, "Ground")
+	part(g, "Land", Vector3.new(X_MAX - X_MIN, 4, Z_LAND - Z_MIN), Vector3.new((X_MAX + X_MIN) / 2, -2, (Z_LAND + Z_MIN) / 2), C(96, 140, 80), M.Grass)
+	part(g, "Sea", Vector3.new(1700, 6, 520), Vector3.new(10, -5, 560), C(20, 110, 170), M.SmoothPlastic, { Reflectance = 0.15 })
+	-- paredes invisíveis nos limites do mundo
+	local function wall(name, size, pos)
+		part(g, name, size, pos, C(0, 0, 0), M.SmoothPlastic, { Transparency = 1, CanQuery = false })
+	end
+	wall("WallW", Vector3.new(4, 300, 1300), Vector3.new(X_MIN - 12, 140, 200))
+	wall("WallE", Vector3.new(4, 300, 1300), Vector3.new(X_MAX + 12, 140, 200))
+	wall("WallN", Vector3.new(1260, 300, 4), Vector3.new(10, 140, Z_MIN - 12))
+	wall("WallS", Vector3.new(1260, 300, 4), Vector3.new(10, 140, 800))
+end
+
+-- ===== Ruas e sinalização =====
+local function buildRoads(root: Folder)
+	local f = folder(root, "Roads")
+	local asphalt = C(48, 50, 56)
+	local roadLen_Z = Z_LAND - Z_MIN - 85 -- até a calçada da praia
+	local zMin, zMax = Z_MIN, 215
+
+	for _, z in ROAD_Z do
+		part(f, "RoadEW", Vector3.new(X_MAX - X_MIN, 0.3, ROAD_W), Vector3.new((X_MAX + X_MIN) / 2, 0.05, z), asphalt, M.Asphalt)
+	end
+	for _, x in ROAD_X do
+		part(f, "RoadNS", Vector3.new(ROAD_W, 0.3, zMax - zMin), Vector3.new(x, 0.05, (zMax + zMin) / 2), asphalt, M.Asphalt)
+	end
+
+	local white, yellow = C(235, 235, 235), C(245, 200, 40)
+	local function inIntersection(v: number, roads: { number }): boolean
+		for _, r in roads do
+			if math.abs(v - r) < ROAD_W / 2 + 4 then
+				return true
+			end
+		end
+		return false
+	end
+
+	local mk = folder(f, "Markings")
+	-- linha central tracejada + bordas contínuas nas ruas L-O
+	for _, z in ROAD_Z do
+		local x = X_MIN + 10
+		while x < X_MAX - 10 do
+			if not inIntersection(x, ROAD_X) then
+				part(mk, "Dash", Vector3.new(6, 0.06, 0.6), Vector3.new(x, 0.22, z), yellow, M.SmoothPlastic, { CanCollide = false })
+			end
+			x += 14
+		end
+		for _, off in { -13.5, 13.5 } do
+			part(mk, "Edge", Vector3.new(X_MAX - X_MIN, 0.06, 0.4), Vector3.new((X_MAX + X_MIN) / 2, 0.22, z + off), white, M.SmoothPlastic, { CanCollide = false })
+		end
+	end
+	-- ruas N-S
+	for _, x in ROAD_X do
+		local z = zMin + 10
+		while z < zMax - 10 do
+			if not inIntersection(z, ROAD_Z) then
+				part(mk, "Dash", Vector3.new(0.6, 0.06, 6), Vector3.new(x, 0.22, z), yellow, M.SmoothPlastic, { CanCollide = false })
+			end
+			z += 14
+		end
+		for _, off in { -13.5, 13.5 } do
+			part(mk, "Edge", Vector3.new(0.4, 0.06, zMax - zMin), Vector3.new(x + off, 0.22, (zMax + zMin) / 2), white, M.SmoothPlastic, { CanCollide = false })
+		end
+	end
+	-- faixas de pedestre em cada cruzamento
+	for _, x in ROAD_X do
+		for _, z in ROAD_Z do
+			for i = -5, 5 do
+				local o = i * 2.6
+				for _, s in { -1, 1 } do
+					part(mk, "Zebra", Vector3.new(1.4, 0.06, 5), Vector3.new(x + o, 0.23, z + s * 20), white, M.SmoothPlastic, { CanCollide = false })
+					part(mk, "Zebra", Vector3.new(5, 0.06, 1.4), Vector3.new(x + s * 20, 0.23, z + o), white, M.SmoothPlastic, { CanCollide = false })
+				end
+			end
+		end
+	end
+	return roadLen_Z
+end
+
+-- ===== Semáforos (ciclo real: eixo N-S verde 8s, amarelo 2s, depois L-O) =====
+local function buildSignals(root: Folder)
+	local f = folder(root, "Signals")
+	local groups = { NS = {}, EW = {} }
+	local colors = { C(255, 50, 40), C(255, 200, 30), C(40, 230, 90) } -- vermelho, amarelo, verde
+
+	for _, x in ROAD_X do
+		for _, z in ROAD_Z do
+			local px, pz = x + 19, z + 19
+			part(f, "Pole", Vector3.new(0.8, 14, 0.8), Vector3.new(px, 7, pz), C(60, 60, 64), M.Metal)
+			part(f, "Head", Vector3.new(3, 8.5, 3), Vector3.new(px, 13, pz), C(25, 25, 28), M.SmoothPlastic)
+			for _, axis in { "NS", "EW" } do
+				local lamps = {}
+				for i = 1, 3 do
+					local y = 15.5 - (i - 1) * 2.5
+					local pos = axis == "NS" and Vector3.new(px, y, pz - 1.55) or Vector3.new(px - 1.55, y, pz)
+					local size = axis == "NS" and Vector3.new(1.8, 1.8, 0.2) or Vector3.new(0.2, 1.8, 1.8)
+					lamps[i] = part(f, "Lamp", size, pos, colors[i], M.SmoothPlastic, { CanCollide = false })
+				end
+				table.insert(groups[axis], lamps)
+			end
+			-- placa de limite de velocidade
+			local sx = x - 19
+			part(f, "SignPole", Vector3.new(0.4, 8, 0.4), Vector3.new(sx, 4, z - 19), C(120, 120, 124), M.Metal)
+			labelSign(f, "50", Vector3.new(3.2, 3.2, 0.3), CFrame.new(sx, 8.5, z - 19), C(250, 250, 250), C(200, 20, 20), Enum.NormalId.Front)
+			labelSign(f, "50", Vector3.new(3.2, 3.2, 0.3), CFrame.new(sx, 8.5, z - 19) * CFrame.Angles(0, math.pi, 0), C(250, 250, 250), C(200, 20, 20), Enum.NormalId.Front)
+		end
+	end
+
+	local function setState(axis: string, state: number)
+		-- state: 1 vermelho, 2 amarelo, 3 verde
+		for _, lamps in groups[axis] do
+			for i, lamp in lamps do
+				local on = i == state
+				lamp.Material = on and M.Neon or M.SmoothPlastic
+				lamp.Transparency = on and 0 or 0.65
+			end
+		end
+	end
+
+	task.spawn(function()
+		while true do
+			setState("NS", 3)
+			setState("EW", 1)
+			task.wait(8)
+			setState("NS", 2)
+			task.wait(2)
+			setState("NS", 1)
+			setState("EW", 3)
+			task.wait(8)
+			setState("EW", 2)
+			task.wait(2)
+		end
+	end)
+end
+
+-- ===== Cidade =====
+local function buildCity(root: Folder, rng: Random)
+	local f = folder(root, "City")
+	local palette = { C(205, 195, 180), C(170, 185, 200), C(225, 160, 120), C(150, 170, 150), C(235, 230, 220), C(120, 130, 150) }
+	local xBlocks = { { -585, -315 }, { -285, -115 }, { -85, 85 }, { 115, 285 }, { 315, 600 } }
+	local zBlocks = { { -385, -215 }, { -185, -15 }, { 15, 185 } }
+
+	for xi, xb in xBlocks do
+		for zi, zb in zBlocks do
+			local isPort = xi == 5 and zi >= 2
+			local isMeet = xi == 2 and zi == 3
+			if not isPort and not isMeet then
+				local nx = math.floor((xb[2] - xb[1]) / 44)
+				local nz = math.floor((zb[2] - zb[1]) / 44)
+				for i = 0, nx - 1 do
+					for j = 0, nz - 1 do
+						if rng:NextNumber() > 0.18 then
+							local cx = xb[1] + (i + 0.5) * ((xb[2] - xb[1]) / nx)
+							local cz = zb[1] + (j + 0.5) * ((zb[2] - zb[1]) / nz)
+							local w, d = rng:NextInteger(24, 34), rng:NextInteger(24, 34)
+							local h = rng:NextInteger(16, 70)
+							local col = palette[rng:NextInteger(1, #palette)]
+							part(f, "Building", Vector3.new(w, h, d), Vector3.new(cx, h / 2, cz), col, M.Concrete)
+							part(f, "Roof", Vector3.new(w + 1, 1, d + 1), Vector3.new(cx, h + 0.5, cz), col:Lerp(C(40, 40, 45), 0.5), M.Concrete)
+							part(f, "GlassX", Vector3.new(w + 0.4, h * 0.72, d * 0.6), Vector3.new(cx, h * 0.5, cz), C(40, 80, 100), M.Glass, { Transparency = 0.2, CanCollide = false })
+							part(f, "GlassZ", Vector3.new(w * 0.6, h * 0.72, d + 0.4), Vector3.new(cx, h * 0.5, cz), C(40, 80, 100), M.Glass, { Transparency = 0.2, CanCollide = false })
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- ===== Porto =====
+local function container(parent: Instance, cf: CFrame, color: Color3)
+	part(parent, "Container", Vector3.new(8, 8.5, 20), cf, color, M.Metal)
+end
+
+local function buildPort(root: Folder, rng: Random)
+	local f = folder(root, "Port")
+	part(f, "Apron", Vector3.new(305, 0.4, 485), Vector3.new(467.5, -0.1, 57.5), C(130, 130, 135), M.Concrete)
+	part(f, "Pier", Vector3.new(140, 2.4, 140), Vector3.new(470, -1.1, 370), C(150, 150, 155), M.Concrete)
+
+	local boxColors = { C(200, 50, 40), C(40, 90, 170), C(230, 170, 30), C(40, 140, 90), C(220, 220, 220), C(140, 60, 150) }
+	local yard = folder(f, "Containers")
+	local ci = 0
+	local x = 345
+	while x <= 595 do
+		ci += 1
+		if ci % 6 ~= 0 then
+			for zi = 0, 13 do
+				if zi % 5 ~= 4 then
+					local z = -170 + zi * 24
+					local stack = rng:NextInteger(0, 3)
+					for h = 0, stack - 1 do
+						container(yard, CFrame.new(x, 4.45 + h * 8.5, z), boxColors[rng:NextInteger(1, #boxColors)])
+					end
+				end
+			end
+		end
+		x += 11
+	end
+
+	-- navios atracados dos dois lados do píer (eixo longo = Z)
+	local function ship(name: string, cx: number, hullColor: Color3)
+		local s = folder(f, name)
+		local len, wid = 150, 36
+		local cz = 420
+		part(s, "Hull", Vector3.new(wid, 14, len), Vector3.new(cx, 5, cz), hullColor, M.Metal)
+		part(s, "Waterline", Vector3.new(wid + 0.2, 3, len), Vector3.new(cx, -1, cz), C(150, 30, 30), M.Metal)
+		part(s, "Bow", Vector3.new(wid * 0.707, 14, wid * 0.707), CFrame.new(cx, 5, cz + len / 2) * CFrame.Angles(0, math.rad(45), 0), hullColor, M.Metal)
+		part(s, "Deck", Vector3.new(wid - 2, 0.6, len), Vector3.new(cx, 12.3, cz), C(90, 90, 95), M.DiamondPlate)
+		part(s, "Bridge", Vector3.new(26, 18, 18), Vector3.new(cx, 21, cz - len / 2 + 14), C(235, 235, 240), M.SmoothPlastic)
+		part(s, "BridgeWindows", Vector3.new(26.4, 4, 18.4), Vector3.new(cx, 26, cz - len / 2 + 14), C(30, 60, 90), M.Glass, { CanCollide = false })
+		local funnel = part(s, "Funnel", Vector3.new(14, 8, 8), CFrame.new(cx, 34, cz - len / 2 + 14) * CFrame.Angles(0, 0, math.rad(90)), C(220, 60, 40), M.Metal)
+		funnel.Shape = Enum.PartType.Cylinder
+		for col = -1, 1, 2 do
+			for row = 0, 5 do
+				for h = 0, rng:NextInteger(1, 3) do
+					container(s, CFrame.new(cx + col * 8.6, 17 + h * 8.5, cz - 10 + row * 22), boxColors[rng:NextInteger(1, #boxColors)])
+				end
+			end
+		end
+	end
+	ship("ShipWest", 370, C(30, 50, 90))
+	ship("ShipEast", 570, C(35, 35, 40))
+
+	-- guindaste de pórtico sobre o píer, braço alcançando os navios
+	local crane = folder(f, "Crane")
+	local yellow = C(245, 185, 20)
+	for _, cx in { 402, 538 } do
+		for _, dz in { -8, 8 } do
+			part(crane, "Leg", Vector3.new(3, 44, 3), Vector3.new(cx, 22, 350 + dz), yellow, M.Metal)
+		end
+	end
+	for _, dz in { -8, 8 } do
+		part(crane, "Beam", Vector3.new(260, 4, 4), Vector3.new(470, 45, 350 + dz), yellow, M.Metal)
+	end
+	part(crane, "Trolley", Vector3.new(14, 6, 20), Vector3.new(470, 41, 350), C(60, 60, 64), M.Metal)
+
+	-- portaria
+	part(f, "GateHouse", Vector3.new(10, 9, 14), Vector3.new(335, 4.5, 15), C(230, 230, 235), M.SmoothPlastic)
+	labelSign(f, "PORTO SOLARIS", Vector3.new(30, 5, 0.6), CFrame.new(330, 18, 115) * CFrame.Angles(0, math.rad(-90), 0), C(20, 60, 110), C(255, 255, 255), Enum.NormalId.Front)
+	part(f, "SignPostA", Vector3.new(1, 18, 1), Vector3.new(330, 9, 100), C(60, 60, 64), M.Metal)
+	part(f, "SignPostB", Vector3.new(1, 18, 1), Vector3.new(330, 9, 130), C(60, 60, 64), M.Metal)
+end
+
+-- ===== Praia =====
+local function buildBeach(root: Folder, rng: Random)
+	local f = folder(root, "Beach")
+	part(f, "Sand", Vector3.new(915, 0.3, 85), Vector3.new(-142.5, 0.0, 257.5), C(238, 216, 160), M.Sand)
+	part(f, "Boardwalk", Vector3.new(895, 0.5, 8), Vector3.new(-142.5, 0.1, 219), C(150, 105, 65), M.WoodPlanks)
+
+	for i = 1, 14 do
+		local x = -560 + i * 58 + rng:NextInteger(-8, 8)
+		local z = rng:NextInteger(240, 285)
+		-- palmeira
+		local trunk = part(f, "PalmTrunk", Vector3.new(1.4, 14, 1.4), CFrame.new(x, 7, z) * CFrame.Angles(0, 0, math.rad(rng:NextInteger(-6, 6))), C(130, 95, 60), M.Wood, { CanCollide = false })
+		trunk.CanQuery = false
+		for k = 0, 4 do
+			part(f, "Frond", Vector3.new(9, 0.3, 2.6), CFrame.new(x, 14.5, z) * CFrame.Angles(0, math.rad(k * 72), 0) * CFrame.new(4, -0.8, 0) * CFrame.Angles(0, 0, math.rad(-18)), C(50, 140, 60), M.Grass, { CanCollide = false })
+		end
+		-- guarda-sol
+		local ux = x + rng:NextInteger(14, 24)
+		local uz = rng:NextInteger(245, 290)
+		part(f, "UmbrellaPole", Vector3.new(0.3, 8, 0.3), Vector3.new(ux, 4, uz), C(240, 240, 240), M.Metal, { CanCollide = false })
+		local top = part(f, "Umbrella", Vector3.new(0.6, 9, 9), CFrame.new(ux, 8.2, uz) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromHSV(rng:NextNumber(), 0.7, 1), M.SmoothPlastic, { CanCollide = false })
+		top.Shape = Enum.PartType.Cylinder
+	end
+	-- torres de salva-vidas
+	for _, x in { -420, 20 } do
+		part(f, "LifeguardTower", Vector3.new(6, 1, 6), Vector3.new(x, 7, 270), C(255, 255, 255), M.Wood)
+		part(f, "LifeguardCabin", Vector3.new(6, 5, 6), Vector3.new(x, 10, 270), C(240, 70, 50), M.Wood)
+		part(f, "LifeguardLegL", Vector3.new(0.6, 7, 0.6), Vector3.new(x - 2.7, 3.5, 270 - 2.7), C(255, 255, 255), M.Wood)
+		part(f, "LifeguardLegR", Vector3.new(0.6, 7, 0.6), Vector3.new(x + 2.7, 3.5, 270 + 2.7), C(255, 255, 255), M.Wood)
+	end
+end
+
+-- ===== Área de encontro automotivo =====
+local function buildMeet(root: Folder)
+	local f = folder(root, "CarMeet")
+	local cx, cz = -200, 100
+	part(f, "Lot", Vector3.new(170, 0.3, 170), Vector3.new(cx, 0.05, cz), C(38, 40, 46), M.Asphalt)
+
+	-- vagas
+	for _, zrow in { cz - 70, cz + 70 } do
+		for i = 0, 16 do
+			part(f, "StallLine", Vector3.new(0.4, 0.06, 16), Vector3.new(cx - 80 + i * 10, 0.22, zrow), C(240, 240, 240), M.SmoothPlastic, { CanCollide = false })
+		end
+	end
+	-- palco/vitrine central com anel de neon
+	local plat = part(f, "Showcase", Vector3.new(1, 44, 44), CFrame.new(cx, 0.5, cz) * CFrame.Angles(0, 0, math.rad(90)), C(235, 235, 240), M.Marble)
+	plat.Shape = Enum.PartType.Cylinder
+	local ring = part(f, "NeonRing", Vector3.new(1.2, 47, 47), CFrame.new(cx, 0.3, cz) * CFrame.Angles(0, 0, math.rad(90)), C(0, 220, 255), M.Neon, { CanCollide = false })
+	ring.Shape = Enum.PartType.Cylinder
+
+	-- tiras de neon nas bordas
+	for i, col in { C(0, 220, 255), C(255, 40, 190), C(0, 220, 255), C(255, 40, 190) } do
+		local side = (i - 1) % 2 == 0 and 1 or -1
+		if i <= 2 then
+			part(f, "NeonEdge", Vector3.new(170, 0.4, 0.6), Vector3.new(cx, 0.5, cz + side * 84.5), col, M.Neon, { CanCollide = false })
+		else
+			part(f, "NeonEdge", Vector3.new(0.6, 0.4, 170), Vector3.new(cx + side * 84.5, 0.5, cz), col, M.Neon, { CanCollide = false })
+		end
+	end
+
+	-- placa de entrada
+	part(f, "SignPostA", Vector3.new(1.4, 20, 1.4), Vector3.new(cx - 30, 10, cz - 83), C(50, 50, 56), M.Metal)
+	part(f, "SignPostB", Vector3.new(1.4, 20, 1.4), Vector3.new(cx + 30, 10, cz - 83), C(50, 50, 56), M.Metal)
+	labelSign(f, "ENCONTRO PORTO SOLARIS", Vector3.new(64, 8, 1), CFrame.new(cx, 20, cz - 83), C(15, 15, 22), C(0, 235, 255), Enum.NormalId.Back)
+	labelSign(f, "ENCONTRO PORTO SOLARIS", Vector3.new(64, 8, 1), CFrame.new(cx, 20, cz - 84.1) * CFrame.Angles(0, math.pi, 0), C(15, 15, 22), C(0, 235, 255), Enum.NormalId.Back)
+
+	-- postes de luz
+	for _, dx in { -75, 75 } do
+		for _, dz in { -75, 75 } do
+			part(f, "LampPole", Vector3.new(1, 22, 1), Vector3.new(cx + dx, 11, cz + dz), C(60, 60, 64), M.Metal)
+			local head = part(f, "LampHead", Vector3.new(4, 0.6, 4), Vector3.new(cx + dx, 22.3, cz + dz), C(255, 245, 210), M.Neon)
+			local l = Instance.new("PointLight")
+			l.Range = 45
+			l.Brightness = 1.5
+			l.Color = C(255, 235, 200)
+			l.Parent = head
+		end
+	end
+
+	-- ponto de nascimento
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Spawn"
+	spawn.Anchored = true
+	spawn.Size = Vector3.new(12, 1, 12)
+	spawn.Position = Vector3.new(cx, 0.5, cz + 40)
+	spawn.Material = M.Neon
+	spawn.Color = C(0, 220, 255)
+	spawn.Transparency = 0.6
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.TopSurface = Enum.SurfaceType.Smooth
+	spawn.Parent = f
+end
+
+local function buildLighting()
+	Lighting.ClockTime = 17.3 -- fim de tarde
+	Lighting.Brightness = 2.5
+	Lighting.GeographicLatitude = 20
+	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.EnvironmentSpecularScale = 1
+	local atm = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+	atm.Density = 0.3
+	atm.Offset = 0.25
+	atm.Color = C(255, 200, 160)
+	atm.Decay = C(255, 140, 100)
+	atm.Glare = 0.4
+	atm.Haze = 1.5
+	atm.Parent = Lighting
+	local bloom = Lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
+	bloom.Intensity = 0.4
+	bloom.Size = 24
+	bloom.Threshold = 1.5
+	bloom.Parent = Lighting
+end
+
+function MapBuilder.build(config: Config?)
+	local old = Workspace:FindFirstChild("PortoSolaris")
+	if old then
+		old:Destroy()
+	end
+	local rng = Random.new(config and config.seed or 2026)
+	local root = Instance.new("Folder")
+	root.Name = "PortoSolaris"
+
+	buildGround(root)
+	buildRoads(root)
+	buildCity(root, rng)
+	buildPort(root, rng)
+	buildBeach(root, rng)
+	buildMeet(root)
+	buildSignals(root)
+	buildLighting()
+	root.Parent = Workspace
+	return root
+end
+
+MapBuilder.MEET_CENTER = Vector3.new(-200, 0, 100)
+
+return MapBuilder
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Dados do jogador: dinheiro, carros comprados, carro escolhido e pintura. Salva em DataStore.
+-- Se o carregamento falhar, o jogador joga com dados temporários e NADA é salvo (não sobrescreve o progresso real).
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local PlayerData = {}
+
+local STORE_NAME = "PortoSolarisData_v1"
+local AUTOSAVE_SECONDS = 60
+local storeCache: GlobalDataStore? = nil
+local function getStore(): GlobalDataStore
+	if not storeCache then
+		storeCache = DataStoreService:GetDataStore(STORE_NAME)
+	end
+	return storeCache :: GlobalDataStore
+end
+
+export type Data = {
+	money: number,
+	owned: { [string]: boolean },
+	selected: string,
+	custom: { [string]: { body: number?, stripe: number?, rim: number? } },
+}
+
+local sessions: { [Player]: Data } = {}
+local canSave: { [Player]: boolean } = {}
+local listeners: { (Player) -> () } = {}
+-- PlayerData.Changed:Connect(function(player) ... end), chamado sempre que os dados do jogador mudam.
+PlayerData.Changed = {
+	Connect = function(_, fn: (Player) -> ())
+		table.insert(listeners, fn)
+	end,
+}
+local function fire(player: Player)
+	for _, fn in listeners do
+		task.spawn(fn, player)
+	end
+end
+
+local function defaults(): Data
+	return {
+		money = 2500,
+		owned = { solaris_gt = true },
+		selected = "solaris_gt",
+		custom = {},
+	}
+end
+
+local function reconcile(saved: any): Data
+	local d = defaults()
+	if type(saved) ~= "table" then
+		return d
+	end
+	if type(saved.money) == "number" and saved.money >= 0 then
+		d.money = math.floor(saved.money)
+	end
+	if type(saved.owned) == "table" then
+		for id, v in saved.owned do
+			if v == true and type(id) == "string" then
+				d.owned[id] = true
+			end
+		end
+	end
+	if type(saved.selected) == "string" and d.owned[saved.selected] then
+		d.selected = saved.selected
+	end
+	if type(saved.custom) == "table" then
+		for id, c in saved.custom do
+			if type(id) == "string" and type(c) == "table" then
+				d.custom[id] = { body = c.body, stripe = c.stripe, rim = c.rim }
+			end
+		end
+	end
+	return d
+end
+
+local function key(player: Player): string
+	return "Player_" .. player.UserId
+end
+
+function PlayerData.load(player: Player)
+	local ok, result
+	for attempt = 1, 3 do
+		ok, result = pcall(function()
+			return getStore():GetAsync(key(player))
+		end)
+		if ok then
+			break
+		end
+		task.wait(attempt)
+	end
+	if not player.Parent then
+		return
+	end
+	if ok then
+		sessions[player] = reconcile(result)
+		canSave[player] = true
+	else
+		warn("[PlayerData] não consegui carregar", player.Name, result)
+		sessions[player] = defaults()
+		canSave[player] = false -- dados temporários, não salvar
+	end
+	fire(player)
+end
+
+-- Usado nos testes e por quem precisa criar a sessão sem DataStore (não salva).
+function PlayerData.setSession(player: Player, data: Data?)
+	sessions[player] = data
+	canSave[player] = false
+end
+
+function PlayerData.get(player: Player): Data?
+	return sessions[player]
+end
+
+function PlayerData.save(player: Player)
+	local data = sessions[player]
+	if not data or not canSave[player] then
+		return
+	end
+	local ok, err = pcall(function()
+		getStore():UpdateAsync(key(player), function()
+			return data
+		end)
+	end)
+	if not ok then
+		warn("[PlayerData] falha ao salvar", player.Name, err)
+	end
+end
+
+function PlayerData.notify(player: Player)
+	fire(player)
+end
+
+function PlayerData.addMoney(player: Player, amount: number): boolean
+	local data = sessions[player]
+	if not data then
+		return false
+	end
+	if data.money + amount < 0 then
+		return false
+	end
+	data.money += amount
+	fire(player)
+	return true
+end
+
+function PlayerData.release(player: Player)
+	PlayerData.save(player)
+	sessions[player] = nil
+	canSave[player] = nil
+end
+
+-- Versão serializável para enviar ao cliente.
+function PlayerData.snapshot(player: Player)
+	local d = sessions[player]
+	if not d then
+		return nil
+	end
+	return { money = d.money, owned = d.owned, selected = d.selected, custom = d.custom }
+end
+
+task.spawn(function()
+	while true do
+		task.wait(AUTOSAVE_SECONDS)
+		for player in sessions do
+			task.spawn(PlayerData.save, player)
+		end
+	end
+end)
+
+-- pcall: o simulador de testes fora do Studio não tem BindToClose.
+pcall(function()
+	game:BindToClose(function()
+		if RunService:IsStudio() then
+			return
+		end
+		for player in sessions do
+			PlayerData.save(player)
+		end
+	end)
+end)
+
+return PlayerData
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- Regras de compra, seleção e pintura. Tudo é validado aqui: o cliente só pede.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local PlayerData = require(script.Parent.PlayerData)
+local CarCatalog = require(ReplicatedStorage.Shared.CarCatalog)
+local Palette = require(ReplicatedStorage.Shared.Palette)
+
+local ShopService = {}
+
+function ShopService.buy(player: Player, carId: any): (boolean, string)
+	local data = PlayerData.get(player)
+	if not data then
+		return false, "Seus dados ainda estão carregando."
+	end
+	local def = type(carId) == "string" and CarCatalog.byId[carId]
+	if not def then
+		return false, "Carro inválido."
+	end
+	if data.owned[def.id] then
+		return false, "Você já tem este carro."
+	end
+	if data.money < def.price then
+		return false, "Dinheiro insuficiente."
+	end
+	data.money -= def.price
+	data.owned[def.id] = true
+	PlayerData.notify(player)
+	return true, def.name .. " comprado!"
+end
+
+function ShopService.select(player: Player, carId: any): (boolean, string)
+	local data = PlayerData.get(player)
+	if not data then
+		return false, "Seus dados ainda estão carregando."
+	end
+	if type(carId) ~= "string" or not data.owned[carId] or not CarCatalog.byId[carId] then
+		return false, "Você não tem este carro."
+	end
+	data.selected = carId
+	PlayerData.notify(player)
+	return true, "Carro selecionado."
+end
+
+function ShopService.paint(player: Player, carId: any, slot: any, index: any): (boolean, string)
+	local data = PlayerData.get(player)
+	if not data then
+		return false, "Seus dados ainda estão carregando."
+	end
+	if type(carId) ~= "string" or not data.owned[carId] then
+		return false, "Você não tem este carro."
+	end
+	if not table.find(Palette.SLOTS, slot) then
+		return false, "Peça inválida."
+	end
+	if type(index) ~= "number" or index % 1 ~= 0 or index < 1 or index > #Palette.colors then
+		return false, "Cor inválida."
+	end
+	local custom = data.custom[carId]
+	if not custom then
+		custom = {}
+		data.custom[carId] = custom
+	end
+	if (custom :: any)[slot] == index then
+		return false, "Essa cor já está aplicada."
+	end
+	if data.money < Palette.PRICE then
+		return false, "Dinheiro insuficiente."
+	end
+	data.money -= Palette.PRICE;
+	(custom :: any)[slot] = index
+	PlayerData.notify(player)
+	return true, "Pintura aplicada."
+end
+
+return ShopService
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">DriveController</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Direção do carro no cliente do motorista (sem atraso de rede): lê o acelerador/direção do VehicleSeat
+-- e comanda os motores das rodas e os servos de esterço. Funciona com teclado, controle e joystick de celular.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+-- Se as rodas girarem para trás ao acelerar, troque este sinal para 1.
+local FORWARD_SIGN = -1
+local WHEEL_RADIUS = 1.4
+local IDLE_TORQUE = 1500 -- freio-motor ao soltar o acelerador
+local MAX_STEER_SLOW, MAX_STEER_FAST = 32, 8 -- graus
+
+-- A HUD lê a velocidade do atributo "CarSpeed" do jogador.
+player:SetAttribute("CarSpeed", 0)
+
+local current: { seat: VehicleSeat, motors: { HingeConstraint }, servos: { HingeConstraint }, top: number, torque: number }? = nil
+
+local function bind(seat: VehicleSeat)
+	local model = seat.Parent
+	if not model or seat:GetAttribute("OwnerUserId") ~= player.UserId then
+		return
+	end
+	local drive = model:FindFirstChild("Drive")
+	if not drive then
+		return
+	end
+	local motors, servos = {}, {}
+	for _, c in drive:GetChildren() do
+		if c:IsA("HingeConstraint") then
+			if c.ActuatorType == Enum.ActuatorType.Motor then
+				table.insert(motors, c)
+			else
+				table.insert(servos, c)
+			end
+		end
+	end
+	local CarCatalog = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("CarCatalog"))
+	local def = CarCatalog.byId[seat:GetAttribute("CarId")]
+	if not def then
+		return
+	end
+	current = { seat = seat, motors = motors, servos = servos, top = def.topSpeed, torque = def.torque }
+end
+
+local function release()
+	if current then
+		for _, m in current.motors do
+			m.AngularVelocity = 0
+			m.MotorMaxTorque = 10000 -- trava as rodas (freio de estacionamento)
+		end
+		for _, s in current.servos do
+			s.TargetAngle = 0
+		end
+	end
+	current = nil
+	player:SetAttribute("CarSpeed", 0)
+end
+
+local function onCharacter(char: Model)
+	local hum = char:WaitForChild("Humanoid") :: Humanoid
+	hum:GetPropertyChangedSignal("SeatPart"):Connect(function()
+		release()
+		local sp = hum.SeatPart
+		if sp and sp:IsA("VehicleSeat") then
+			bind(sp)
+		end
+	end)
+end
+
+player.CharacterAdded:Connect(onCharacter)
+if player.Character then
+	task.spawn(onCharacter, player.Character)
+end
+
+RunService.Heartbeat:Connect(function()
+	local c = current
+	if not c then
+		return
+	end
+	local seat = c.seat
+	if not seat.Parent then
+		release()
+		return
+	end
+	local throttle, steer = seat.ThrottleFloat, seat.SteerFloat
+	local speed = seat.AssemblyLinearVelocity:Dot(seat.CFrame.LookVector)
+	player:SetAttribute("CarSpeed", math.floor(math.abs(speed) + 0.5))
+
+	local targetW = FORWARD_SIGN * throttle * c.top / WHEEL_RADIUS
+	local torque = throttle == 0 and IDLE_TORQUE or c.torque
+	for _, m in c.motors do
+		m.AngularVelocity = targetW
+		m.MotorMaxTorque = torque
+	end
+
+	local frac = math.clamp(math.abs(speed) / c.top, 0, 1)
+	local maxAngle = MAX_STEER_SLOW + (MAX_STEER_FAST - MAX_STEER_SLOW) * frac
+	for _, s in c.servos do
+		s.TargetAngle = -steer * maxAngle -- direita = ângulo negativo em torno de +Y
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">DriveHUD</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- HUD de direção pensada para celular: velocímetro no centro-inferior (longe do joystick e do botão de pulo)
+-- e botões grandes à direita para chamar, virar e guardar o carro.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local remote = ReplicatedStorage:WaitForChild("CarAction") :: RemoteEvent
+
+local ACCENT = Color3.fromRGB(0, 220, 255)
+local PANEL = Color3.fromRGB(14, 18, 28)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "DriveHUD"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = false
+gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function corner(parent: Instance, r: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r)
+	c.Parent = parent
+end
+
+local function button(parent: Instance, text: string, order: number, onClick: () -> ())
+	local b = Instance.new("TextButton")
+	b.LayoutOrder = order
+	b.Size = UDim2.new(1, 0, 0, 56) -- alvo de toque ≥ 48px
+	b.BackgroundColor3 = PANEL
+	b.BackgroundTransparency = 0.15
+	b.AutoButtonColor = true
+	b.Text = text
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 18
+	b.Parent = parent
+	corner(b, 14)
+	local s = Instance.new("UIStroke")
+	s.Color = ACCENT
+	s.Thickness = 1.5
+	s.Transparency = 0.3
+	s.Parent = b
+	b.Activated:Connect(onClick)
+	return b
+end
+
+-- Painel de botões (direita, abaixo do meio para não cobrir o botão de pulo)
+local panel = Instance.new("Frame")
+panel.AnchorPoint = Vector2.new(1, 0.5)
+panel.Position = UDim2.new(1, -12, 0.45, 0)
+panel.Size = UDim2.fromOffset(150, 0)
+panel.AutomaticSize = Enum.AutomaticSize.Y
+panel.BackgroundTransparency = 1
+panel.Parent = gui
+local list = Instance.new("UIListLayout")
+list.Padding = UDim.new(0, 8)
+list.SortOrder = Enum.SortOrder.LayoutOrder
+list.Parent = panel
+
+button(panel, "CHAMAR CARRO", 1, function()
+	remote:FireServer("Spawn")
+end)
+button(panel, "VIRAR CARRO", 2, function()
+	remote:FireServer("Flip")
+end)
+button(panel, "GUARDAR", 3, function()
+	remote:FireServer("Remove")
+end)
+
+-- Velocímetro
+local speedo = Instance.new("Frame")
+speedo.AnchorPoint = Vector2.new(0.5, 1)
+speedo.Position = UDim2.new(0.5, 0, 1, -16)
+speedo.Size = UDim2.fromOffset(150, 70)
+speedo.BackgroundColor3 = PANEL
+speedo.BackgroundTransparency = 0.2
+speedo.Visible = false
+speedo.Parent = gui
+corner(speedo, 18)
+local stroke = Instance.new("UIStroke")
+stroke.Color = ACCENT
+stroke.Thickness = 2
+stroke.Parent = speedo
+
+local num = Instance.new("TextLabel")
+num.Size = UDim2.new(1, 0, 0.7, 0)
+num.BackgroundTransparency = 1
+num.Text = "0"
+num.TextColor3 = Color3.new(1, 1, 1)
+num.Font = Enum.Font.GothamBlack
+num.TextScaled = true
+num.Parent = speedo
+local unit = Instance.new("TextLabel")
+unit.Position = UDim2.fromScale(0, 0.68)
+unit.Size = UDim2.fromScale(1, 0.28)
+unit.BackgroundTransparency = 1
+unit.Text = "KM/H"
+unit.TextColor3 = ACCENT
+unit.Font = Enum.Font.GothamBold
+unit.TextScaled = true
+unit.Parent = speedo
+
+local function refresh()
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local inCar = hum ~= nil and hum.SeatPart ~= nil and hum.SeatPart:IsA("VehicleSeat")
+	speedo.Visible = inCar
+	num.Text = tostring(player:GetAttribute("CarSpeed") or 0)
+end
+
+player:GetAttributeChangedSignal("CarSpeed"):Connect(refresh)
+game:GetService("RunService").Heartbeat:Connect(function()
+	-- cobre entrar/sair do carro sem depender de eventos do personagem
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local inCar = hum ~= nil and hum.SeatPart ~= nil and hum.SeatPart:IsA("VehicleSeat")
+	if speedo.Visible ~= inCar then
+		refresh()
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Shop</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Menu para celular: dinheiro sempre visível e um painel com Garagem, Concessionária e Pintura.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarCatalog = require(Shared:WaitForChild("CarCatalog"))
+local Palette = require(Shared:WaitForChild("Palette"))
+local dataSync = ReplicatedStorage:WaitForChild("DataSync") :: RemoteEvent
+local shopAction = ReplicatedStorage:WaitForChild("ShopAction") :: RemoteFunction
+local getData = ReplicatedStorage:WaitForChild("GetData") :: RemoteFunction
+
+local ACCENT = Color3.fromRGB(0, 220, 255)
+local PANEL = Color3.fromRGB(14, 18, 28)
+local CARD = Color3.fromRGB(26, 32, 48)
+local GOOD = Color3.fromRGB(60, 220, 120)
+local BAD = Color3.fromRGB(255, 90, 90)
+
+local state: any = nil
+local tab = "garage"
+local paintCar: string? = nil
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "ShopUI"
+gui.ResetOnSpawn = false
+gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+gui.DisplayOrder = 5
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function make(class: string, props: { [string]: any }, parent: Instance?)
+	local o = Instance.new(class)
+	for k, v in props do
+		(o :: any)[k] = v
+	end
+	o.Parent = parent
+	return o
+end
+
+local function round(parent: Instance, r: number)
+	make("UICorner", { CornerRadius = UDim.new(0, r) }, parent)
+end
+
+local function money(n: number): string
+	local s = tostring(math.floor(n))
+	local out = s:reverse():gsub("(%d%d%d)", "%1."):reverse()
+	return (out:gsub("^%.", ""))
+end
+
+local function text(parent: Instance, t: string, size: number, color: Color3, font: Enum.Font?, props: { [string]: any }?)
+	local l = make("TextLabel", {
+		BackgroundTransparency = 1,
+		Text = t,
+		TextSize = size,
+		TextColor3 = color,
+		Font = font or Enum.Font.GothamBold,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, parent)
+	if props then
+		for k, v in props do
+			(l :: any)[k] = v
+		end
+	end
+	return l
+end
+
+-- ===== Dinheiro (topo, direita) e botão de menu =====
+local pill = make("Frame", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -12, 0, 8),
+	Size = UDim2.fromOffset(150, 40),
+	BackgroundColor3 = PANEL,
+	BackgroundTransparency = 0.15,
+}, gui)
+round(pill, 20)
+make("UIStroke", { Color = GOOD, Thickness = 1.5 }, pill)
+local moneyLabel = text(pill, "$ ...", 20, GOOD, Enum.Font.GothamBlack, {
+	Size = UDim2.fromScale(1, 1),
+	TextXAlignment = Enum.TextXAlignment.Center,
+})
+
+local menuBtn = make("TextButton", {
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 12, 0.45, 0),
+	Size = UDim2.fromOffset(110, 56),
+	BackgroundColor3 = PANEL,
+	BackgroundTransparency = 0.15,
+	Text = "MENU",
+	TextColor3 = Color3.new(1, 1, 1),
+	Font = Enum.Font.GothamBlack,
+	TextSize = 20,
+}, gui)
+round(menuBtn, 14)
+make("UIStroke", { Color = ACCENT, Thickness = 1.5, Transparency = 0.3 }, menuBtn)
+
+-- ===== Painel principal =====
+local modal = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.94, 0.86),
+	BackgroundColor3 = PANEL,
+	Visible = false,
+}, gui)
+round(modal, 18)
+make("UIStroke", { Color = ACCENT, Thickness = 2 }, modal)
+make("UISizeConstraint", { MaxSize = Vector2.new(720, 520) }, modal)
+
+local closeBtn = make("TextButton", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -10, 0, 10),
+	Size = UDim2.fromOffset(52, 52),
+	BackgroundColor3 = Color3.fromRGB(60, 30, 40),
+	Text = "X",
+	TextColor3 = Color3.new(1, 1, 1),
+	Font = Enum.Font.GothamBlack,
+	TextSize = 22,
+}, modal)
+round(closeBtn, 12)
+
+local tabsFrame = make("Frame", {
+	Position = UDim2.fromOffset(10, 10),
+	Size = UDim2.new(1, -74, 0, 52),
+	BackgroundTransparency = 1,
+}, modal)
+make("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	Padding = UDim.new(0, 6),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+}, tabsFrame)
+
+local toast = text(modal, "", 16, Color3.new(1, 1, 1), nil, {
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 14, 1, -6),
+	Size = UDim2.new(1, -28, 0, 24),
+})
+
+local content = make("ScrollingFrame", {
+	Position = UDim2.fromOffset(10, 72),
+	Size = UDim2.new(1, -20, 1, -106),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 4,
+	CanvasSize = UDim2.new(),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+}, modal)
+make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, content)
+
+local tabButtons: { [string]: TextButton } = {}
+local render
+
+local function say(msg: string, ok: boolean)
+	toast.Text = msg
+	toast.TextColor3 = ok and GOOD or BAD
+end
+
+local function act(...: any)
+	local ok, msg = shopAction:InvokeServer(...)
+	say(msg or "", ok)
+end
+
+local function tabButton(id: string, label: string, order: number)
+	local b = make("TextButton", {
+		LayoutOrder = order,
+		Size = UDim2.new(0.33, -4, 1, 0),
+		BackgroundColor3 = CARD,
+		Text = label,
+		TextColor3 = Color3.new(1, 1, 1),
+		Font = Enum.Font.GothamBold,
+		TextScaled = true,
+	}, tabsFrame)
+	round(b, 12)
+	make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12) }, b)
+	b.Activated:Connect(function()
+		tab = id
+		toast.Text = ""
+		render()
+	end)
+	tabButtons[id] = b
+end
+tabButton("garage", "GARAGEM", 1)
+tabButton("dealer", "LOJA", 2)
+tabButton("paint", "PINTURA", 3)
+
+local function row(order: number, height: number)
+	local f = make("Frame", {
+		LayoutOrder = order,
+		Size = UDim2.new(1, -8, 0, height),
+		BackgroundColor3 = CARD,
+	}, content)
+	round(f, 14)
+	return f
+end
+
+local function actionButton(parent: Instance, label: string, color: Color3, enabled: boolean, onClick: () -> ())
+	local b = make("TextButton", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		Size = UDim2.fromOffset(120, 50),
+		BackgroundColor3 = enabled and color or Color3.fromRGB(70, 74, 86),
+		Text = label,
+		TextColor3 = enabled and Color3.fromRGB(10, 14, 22) or Color3.fromRGB(170, 175, 190),
+		Font = Enum.Font.GothamBlack,
+		TextScaled = true,
+		AutoButtonColor = enabled,
+	}, parent)
+	round(b, 12)
+	make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12) }, b)
+	if enabled then
+		b.Activated:Connect(onClick)
+	end
+end
+
+local function carRow(order: number, def: any)
+	local r = row(order, 76)
+	text(r, def.name, 20, Color3.new(1, 1, 1), nil, { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -150, 0, 26) })
+	text(r, ("Vel. máx %d km/h"):format(def.topSpeed), 15, Color3.fromRGB(170, 180, 200), Enum.Font.Gotham, { Position = UDim2.fromOffset(14, 36), Size = UDim2.new(1, -150, 0, 22) })
+	text(r, def.price == 0 and "Grátis" or ("$ " .. money(def.price)), 15, GOOD, nil, { Position = UDim2.fromOffset(14, 54), Size = UDim2.new(1, -150, 0, 20) })
+	return r
+end
+
+local function renderGarage()
+	local order = 0
+	for _, def in CarCatalog.list do
+		if state.owned[def.id] then
+			order += 1
+			local r = carRow(order, def)
+			local isSel = state.selected == def.id
+			actionButton(r, isSel and "EM USO" or "USAR", ACCENT, not isSel, function()
+				act("Select", def.id)
+			end)
+		end
+	end
+end
+
+local function renderDealer()
+	local order = 0
+	for _, def in CarCatalog.list do
+		order += 1
+		local r = carRow(order, def)
+		if state.owned[def.id] then
+			actionButton(r, "TEM", GOOD, false, function() end)
+		else
+			local can = state.money >= def.price
+			actionButton(r, can and "COMPRAR" or "FALTA $", GOOD, can, function()
+				act("Buy", def.id)
+			end)
+		end
+	end
+end
+
+local function renderPaint()
+	if not paintCar or not state.owned[paintCar] then
+		paintCar = state.selected
+	end
+	local def = CarCatalog.byId[paintCar :: string]
+	local head = row(1, 56)
+	text(head, "Carro: " .. def.name .. "  ·  $ " .. money(Palette.PRICE) .. " por peça", 16, Color3.new(1, 1, 1), nil, { Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -150, 1, 0) })
+	local nextBtn = make("TextButton", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		Size = UDim2.fromOffset(120, 40),
+		BackgroundColor3 = ACCENT,
+		Text = "TROCAR",
+		TextColor3 = Color3.fromRGB(10, 14, 22),
+		Font = Enum.Font.GothamBlack,
+		TextSize = 16,
+	}, head)
+	round(nextBtn, 10)
+	nextBtn.Activated:Connect(function()
+		local ids = {}
+		for _, d in CarCatalog.list do
+			if state.owned[d.id] then
+				table.insert(ids, d.id)
+			end
+		end
+		local i = table.find(ids, paintCar :: string) or 0
+		paintCar = ids[i % #ids + 1]
+		render()
+	end)
+
+	local labels = { body = "Carroceria", stripe = "Faixas", rim = "Rodas" }
+	local current = state.custom[paintCar :: string] or {}
+	for i, slot in Palette.SLOTS do
+		local r = row(1 + i, 120)
+		text(r, labels[slot], 18, Color3.new(1, 1, 1), nil, { Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -28, 0, 24) })
+		local grid = make("Frame", { Position = UDim2.fromOffset(10, 34), Size = UDim2.new(1, -20, 1, -40), BackgroundTransparency = 1 }, r)
+		make("UIGridLayout", { CellSize = UDim2.fromOffset(48, 36), CellPadding = UDim2.fromOffset(6, 6) }, grid)
+		for ci, c in Palette.colors do
+			local sw = make("TextButton", {
+				BackgroundColor3 = c.color,
+				Text = current[slot] == ci and "✓" or "",
+				TextColor3 = Color3.new(0, 0, 0),
+				TextSize = 20,
+				Font = Enum.Font.GothamBlack,
+			}, grid)
+			round(sw, 8)
+			if current[slot] == ci then
+				make("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 2 }, sw)
+			end
+			sw.Activated:Connect(function()
+				act("Paint", paintCar, slot, ci)
+			end)
+		end
+	end
+end
+
+function render()
+	for id, b in tabButtons do
+		b.BackgroundColor3 = id == tab and ACCENT or CARD
+		b.TextColor3 = id == tab and Color3.fromRGB(10, 14, 22) or Color3.new(1, 1, 1)
+	end
+	for _, c in content:GetChildren() do
+		if c:IsA("Frame") then
+			c:Destroy()
+		end
+	end
+	if not state then
+		return
+	end
+	moneyLabel.Text = "$ " .. money(state.money)
+	if tab == "garage" then
+		renderGarage()
+	elseif tab == "dealer" then
+		renderDealer()
+	else
+		renderPaint()
+	end
+end
+
+dataSync.OnClientEvent:Connect(function(snap)
+	state = snap
+	if modal.Visible then
+		render()
+	else
+		moneyLabel.Text = "$ " .. money(snap.money)
+	end
+end)
+
+menuBtn.Activated:Connect(function()
+	modal.Visible = not modal.Visible
+	toast.Text = ""
+	render()
+end)
+closeBtn.Activated:Connect(function()
+	modal.Visible = false
+end)
+
+state = getData:InvokeServer()
+if state then
+	moneyLabel.Text = "$ " .. money(state.money)
+end
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
