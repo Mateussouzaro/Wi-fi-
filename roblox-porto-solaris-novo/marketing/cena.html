@@ -98,8 +98,10 @@ function disco(raio, alt, pos, cor, tipo) { // a Cylinder part turned upright (t
 function placa(texto, tam, pos, fundo, frente, rotY) {
   const cv = document.createElement("canvas"); cv.width = 1024; cv.height = Math.round(1024 * tam[1] / tam[0]);
   const c = cv.getContext("2d"); c.fillStyle = fundo; c.fillRect(0, 0, cv.width, cv.height);
-  c.font = `900 ${cv.height * 0.62}px "Inter Display", sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
-  while (c.measureText(texto).width > cv.width * 0.94) c.font = `900 ${parseFloat(c.font) * 0.94}px "Inter Display", sans-serif`;
+  // shrink until it fits (keep the size in a variable: parseFloat(c.font) would read the weight, 900, and never end)
+  let px = cv.height * 0.62;
+  c.font = `900 ${px}px "Inter Display", sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+  while (c.measureText(texto).width > cv.width * 0.94 && px > 4) { px *= 0.94; c.font = `900 ${px}px "Inter Display", sans-serif`; }
   c.fillStyle = frente; c.fillText(texto, cv.width / 2, cv.height / 2);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(tam[0], tam[1]), new THREE.MeshStandardMaterial({ map: t, emissive: C(255, 255, 255), emissiveMap: t, emissiveIntensity: 1.4 }));
@@ -303,7 +305,7 @@ if (MODO === "icone") {
     <div class="titulo" style="top:${54 * k}px;font-size:${190 * k}px;--borda:${14 * k}px;--sombra:${10 * k}px"><span class="branco">PORTO&nbsp;</span><span class="ouro">SOLARIS</span></div>
     <div class="faixa" style="top:${262 * k}px;font-size:${52 * k}px;padding:${10 * k}px ${40 * k}px">${MODO === "capa" ? "CARROS E ENCONTRO" : "CIDADE • PORTO • PRAIA"}</div>
     ${MODO === "capa" ? `
-    <div class="selo" style="left:${60 * k}px;bottom:${56 * k}px;font-size:${46 * k}px;padding:${14 * k}px ${28 * k}px"><i>🏁</i>4 CARROS</div>
+    <div class="selo" style="left:${60 * k}px;bottom:${56 * k}px;font-size:${46 * k}px;padding:${14 * k}px ${28 * k}px"><i>🏁</i>13 CARROS</div>
     <div class="selo" style="left:50%;transform:translateX(-50%);bottom:${56 * k}px;font-size:${46 * k}px;padding:${14 * k}px ${28 * k}px"><i>🎨</i>PINTE SEU CARRO</div>
     <div class="selo" style="right:${60 * k}px;bottom:${56 * k}px;font-size:${46 * k}px;padding:${14 * k}px ${28 * k}px"><i>💰</i>GANHE DIRIGINDO</div>` : `
     <div class="selo" style="left:${60 * k}px;bottom:${56 * k}px;font-size:${46 * k}px;padding:${14 * k}px ${28 * k}px"><i>📱</i>FEITO PARA CELULAR</div>

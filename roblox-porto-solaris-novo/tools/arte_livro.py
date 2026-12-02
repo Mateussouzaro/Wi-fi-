@@ -432,9 +432,10 @@ def vidro():
     print("vidro:", len(pecas), "pieces, atlas scale", escala)
 
 
-capa()
-pagina()
-ilustracao()
-emblema()
-vidro()
-print("ok", sorted(f for f in os.listdir(OUT) if f.startswith("livro_")))
+if __name__ == "__main__":  # (marketing/icone.py imports the drawing helpers)
+    capa()
+    pagina()
+    ilustracao()
+    emblema()
+    vidro()
+    print("ok", sorted(f for f in os.listdir(OUT) if f.startswith("livro_")))

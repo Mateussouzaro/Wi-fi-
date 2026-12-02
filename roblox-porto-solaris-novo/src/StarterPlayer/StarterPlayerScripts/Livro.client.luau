@@ -342,11 +342,25 @@ local function montarCena()
 	local teto = peca(pasta, "Luminaria", Vector3.new(2, 0.2, 2), CFrame.new(O + Vector3.new(4, 30, 4)), Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic, { Transparency = 1, CastShadow = false })
 	make("PointLight", { Color = Color3.fromRGB(190, 200, 230), Brightness = 0.7, Range = 45, Shadows = false }, teto)
 
-	-- tinteiro e pena à direita, atrás
+	-- tinteiro à direita, atrás; uma caneta-tinteiro deitada na mesa, com a pena virada para ele
 	local tin = O + Vector3.new(9.6, 0, -3.6)
 	peca(pasta, "Tinteiro", Vector3.new(1.2, 1.4, 1.4), CFrame.new(tin + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(20, 24, 34), Enum.Material.Glass, { Shape = Enum.PartType.Cylinder, Transparency = 0.2 })
 	peca(pasta, "TinteiroTampa", Vector3.new(0.3, 0.8, 0.8), CFrame.new(tin + Vector3.new(0, 1.35, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(150, 116, 60), Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
-	peca(pasta, "Pena", Vector3.new(0.5, 0.06, 4.6), CFrame.new(tin + Vector3.new(0.6, 2.4, 1.2)) * CFrame.Angles(math.rad(50), math.rad(-25), 0), CREME, Enum.Material.SmoothPlastic)
+	do
+		-- eixo da caneta = X local (o eixo dos cilindros); a ponta fica no +X
+		local base = CFrame.new(O + Vector3.new(10.8, 0.2, -0.6)) * CFrame.Angles(0, math.rad(70), 0)
+		local corpo = Color3.fromRGB(18, 22, 40)
+		local ouro = Color3.fromRGB(206, 164, 84)
+		local function cil(nome: string, x: number, comp: number, diam: number, cor: Color3, mat: Enum.Material)
+			peca(pasta, nome, Vector3.new(comp, diam, diam), base * CFrame.new(x, 0, 0), cor, mat, { Shape = Enum.PartType.Cylinder })
+		end
+		cil("CanetaTampa", -1.6, 1.4, 0.4, corpo, Enum.Material.SmoothPlastic)
+		cil("CanetaAnel", -0.84, 0.12, 0.42, ouro, Enum.Material.Metal)
+		cil("CanetaCorpo", 0.11, 1.78, 0.36, corpo, Enum.Material.SmoothPlastic)
+		cil("CanetaPegada", 1.25, 0.5, 0.28, Color3.fromRGB(10, 10, 12), Enum.Material.SmoothPlastic)
+		cil("CanetaPena", 1.7, 0.4, 0.16, ouro, Enum.Material.Metal)
+		peca(pasta, "CanetaClipe", Vector3.new(1.1, 0.06, 0.08), base * CFrame.new(-1.7, 0.21, 0), ouro, Enum.Material.Metal)
+	end
 	-- folha de mapa solta à esquerda, na frente
 	local mapa = peca(pasta, "Mapa", Vector3.new(6, 7, 0.04), CFrame.new(O + Vector3.new(-11, 0.02, 4.2)) * CFrame.Angles(0, math.rad(-12), 0) * LivroCena.DEITADA, PAPEL, Enum.Material.SmoothPlastic)
 	arte(mapa, "livro_pagina", 1)

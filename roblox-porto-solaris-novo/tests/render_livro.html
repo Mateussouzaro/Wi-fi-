@@ -19,7 +19,7 @@ html, body { margin: 0; background: #000; overflow: hidden; }
 <script type="module">
 import * as THREE from "three";
 
-const W = 800, H = 360;
+let W = 800, H = 360; // the frame's screen (each dump carries its own w, h)
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(2); renderer.setSize(W, H, false);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -242,6 +242,10 @@ async function caixa(b, raiz) {
 }
 
 window.desenhar = async (d3, gui) => {
+  W = d3.w || 800; H = d3.h || 360;
+  for (const id of ["tela", "jogo", "gui"]) Object.assign(document.getElementById(id).style, { width: W + "px", height: H + "px" });
+  renderer.setSize(W, H, false);
+  Object.assign(document.getElementById("gl").style, { width: W + "px", height: H + "px" });
   const jogo = !!d3.jogo;
   document.getElementById("jogo").style.display = jogo ? "block" : "none";
   document.getElementById("gl").style.display = jogo ? "none" : "block";

@@ -15,7 +15,7 @@ const fs = require('fs'), path = require('path');
       const f = u.startsWith('/three/') ? path.join(mods, 'node_modules', u) : path.join(__dirname, path.basename(u));
       await r.fulfill({ body: fs.readFileSync(f), contentType: f.endsWith('.js') ? 'text/javascript' : 'text/html' });
     });
-    await p.goto('http://local.test/cena.html?modo=' + modo);
+    await p.goto('http://local.test/cena.html?modo=' + modo, { waitUntil: 'commit' }); // the module's top-level await renders before 'load'
     await p.waitForFunction('window.ready===true', null, { timeout: 300000 });
     await p.screenshot({ path: path.join(saida, nome) });
     console.log('ok', nome);

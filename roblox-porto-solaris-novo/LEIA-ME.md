@@ -1,13 +1,14 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 26,
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 27,
   em 2 dez 2026. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
 - O outro Porto Solaris (universo 10777060687, pasta `roblox-porto-solaris/`) não foi mexido.
 - `src/` é o projeto do dono como veio no zip, mais o que está listado abaixo. `python3 build.py` monta `place.rbxlx`.
 - Teste num servidor de verdade do Roblox: `python3 tools/testar_no_roblox.py 10777067411 91632191355714 <versão>`
   (precisa da permissão **luau-execution-sessions: write** na chave da Open Cloud; ainda não rodou).
-- Nome e descrição trocados em 2 dez 2026 (com o "sim" do dono): "🚗 Porto Solaris: Carros e Encontro". O ícone e as
-  miniaturas ainda são os do Guerreiras.
+- Nome e descrição trocados em 2 dez 2026 (com o "sim" do dono): "🚗 Porto Solaris: Carros e Encontro". No mesmo
+  dia: ícone novo (a capa do Diário de Bordo), duas miniaturas (o livro fechado na mesa e o menu aberto) e a
+  descrição falando dos 13 carros e do livro.
 
 ## Os 13 carros do pacote (versão 26)
 
@@ -45,3 +46,12 @@ node tests/run_t.js tests/test_livro.lua      # 287 verificações (fluxo inteir
 quadros (cena 3D + tela) em 800x360; as imagens estão em `production/qa/evidence/porto-livro-*.png`. Nessas
 imagens o carro (miniatura na mesa e foto girando) é um desenho simples no lugar: as malhas dos carros só existem
 dentro do Roblox.
+
+## Ícone e miniaturas
+
+- `python3 marketing/icone.py <pasta>` desenha `icone_512.png` com o mesmo couro, dourado e emblema da capa.
+- As miniaturas são os quadros `capa_fechado_16x9` e `capa_menu_16x9` do `test_livro` (o livro reencaixado numa tela
+  1920x1080), desenhados com `SO="^capa_" SEM="Fechar,Dica,mini" node tests/render_livro.js ...` e reduzidos para
+  1920x1080.
+- `python3 marketing/enviar_capa.py <pasta>` envia as três, espera a aprovação e coloca no lugar (com a descrição).
+- `marketing/cena.html` (a cidade refeita em three.js) ficou de fora: os carros dela são os antigos, de blocos.

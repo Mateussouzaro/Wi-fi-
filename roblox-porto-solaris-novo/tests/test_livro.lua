@@ -328,6 +328,20 @@ local function quadro(nome, legenda)
 	print("@@QUADRO " .. nome .. "@@" .. legenda .. "@@3D@@" .. j3 .. "@@GUI@@" .. DUMP_TELA(pg, W, H) .. "@@FIM@@")
 	table.insert(QUADROS, nome)
 end
+-- the same moment on a 16:9 screen (1920x1080): one frame there, then back to the phone
+local function quadro16x9(nome, legenda, conferir)
+	local W0, H0 = W, H
+	W, H = 1920, 1080
+	rawget(cam, "_p").ViewportSize = Vector2.new(W, H)
+	rodar(1 / 30)
+	if conferir then
+		conferir()
+	end
+	quadro(nome, legenda)
+	W, H = W0, H0
+	rawget(cam, "_p").ViewportSize = Vector2.new(W, H)
+	rodar(1 / 30)
+end
 
 -- ----- começo: preto, livro caindo, dica -----
 local ui = E().ui
@@ -348,6 +362,7 @@ check(ui.dica.TextTransparency < 0.5, "dica aparecendo")
 check(ui.escuro.BackgroundTransparency == 1, "o preto saiu")
 check(vnear(cam.CFrame.Position, LC.cameraIntro(0).Position, 0.5), "câmera da abertura")
 quadro("1_livro_fechado", "O livro cai na mesa: toque para abrir")
+quadro16x9("capa_fechado_16x9", "O livro fechado numa tela 16:9")
 
 -- ----- abrir a capa -----
 FIRE(ui.toque.Activated)
@@ -424,6 +439,12 @@ end
 check(tocou("cai") and tocou("abre"), "som do livro caindo e da capa abrindo")
 check(acha(ui.esq, "Botao_jogar") ~= nil and acha(ui.dir, "Ilustracao") ~= nil, "menu: botões à esquerda, desenho à direita")
 quadro("3_menu", "Menu: Jogar, Configurações, Sobre, Ajuda")
+
+-- the book re-fits every frame: the same menu on a 16:9 screen (1920x1080, a tablet or PC; also the game's thumbnail)
+quadro16x9("capa_menu_16x9", "O mesmo menu numa tela 16:9", function()
+	confereEncaixe("menu 16:9")
+end)
+confereEncaixe("menu de volta no celular")
 
 -- ----- Configurações, Sobre, Ajuda (página da direita) -----
 tocar(ui.esq, "Botao_config")
