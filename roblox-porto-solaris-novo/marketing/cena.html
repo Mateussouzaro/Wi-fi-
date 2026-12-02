@@ -1,0 +1,322 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Porto Solaris — capa e ícone</title>
+<!-- The game's own look, rebuilt from src/ (MapBuilder: the meet, roads, city, port, beach; CarBuilder: the four
+     cars of CarCatalog with their real part sizes) at the game's sunset (ClockTime 17.3), with the title on top.
+     ?modo=icone (512x512) | capa (1920x1080, the meet) | praia (1920x1080, the beach road and the port) -->
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; font-family: "Inter Display", "Inter", "DejaVu Sans", sans-serif; }
+  #ov { position: fixed; inset: 0; pointer-events: none; }
+  .titulo { position: absolute; left: 0; right: 0; text-align: center; font-weight: 900; line-height: 0.92; transform: skewX(-8deg); }
+  .titulo span { display: inline-block; paint-order: stroke fill; -webkit-text-stroke: var(--borda) #0d1426; filter: drop-shadow(0 var(--sombra) 0 rgba(0,0,0,.55)) drop-shadow(0 0 28px rgba(255,150,60,.55)); }
+  .branco { color: #fff; } .ouro { color: #ffc83c; }
+  .faixa { position: absolute; left: 50%; transform: translateX(-50%) skewX(-8deg); white-space: nowrap; font-weight: 900; color: #0d1426; background: linear-gradient(#ffd84d, #ffb21e); border: 4px solid #0d1426; border-radius: 999px; }
+  .selo { position: absolute; display: flex; align-items: center; gap: 12px; font-weight: 900; color: #fff; background: rgba(13, 20, 38, .82); border: 4px solid #00dcff; border-radius: 22px; box-shadow: 0 0 24px rgba(0, 220, 255, .55); }
+  .selo i { font-style: normal; font-family: "Noto Color Emoji"; }
+</style>
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="ov"></div>
+<script type="module">
+import * as THREE from "three";
+import { Sky } from "three/addons/objects/Sky.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+const Q = new URLSearchParams(location.search);
+const MODO = Q.get("modo") || "capa";
+const W = MODO === "icone" ? 512 : 1920, H = MODO === "icone" ? 512 : 1080;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.62;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const C = (r, g, b) => new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+
+// deterministic random (the game uses Random.new(2026); the layout here follows its rules, not its exact draws)
+let semente = 2026;
+const rnd = () => (semente = (semente * 1103515245 + 12345) % 2147483648) / 2147483648;
+const rint = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+
+// ---------------------------------------------------------------- sky, sun, fog (the game's sunset)
+const sky = new Sky(); sky.scale.setScalar(10000); scene.add(sky);
+const su = sky.material.uniforms;
+su.turbidity.value = 9; su.rayleigh.value = 2.2; su.mieCoefficient.value = 0.006; su.mieDirectionalG.value = 0.86;
+const SOL = { capa: [4.5, -128], icone: [6, -150], praia: [5, 150] }[MODO];
+const sol = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - SOL[0]), THREE.MathUtils.degToRad(SOL[1]));
+su.sunPosition.value.copy(sol);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(sky).texture;
+scene.fog = new THREE.Fog(C(255, 196, 160), 260, 1500);
+const luz = new THREE.DirectionalLight(C(255, 186, 128), 3.2);
+luz.position.copy(sol).multiplyScalar(500);
+luz.castShadow = true; luz.shadow.mapSize.set(4096, 4096); luz.shadow.bias = -0.0004;
+Object.assign(luz.shadow.camera, { left: -160, right: 160, top: 160, bottom: -160, near: 1, far: 1400 });
+scene.add(luz); scene.add(luz.target);
+scene.add(new THREE.HemisphereLight(C(255, 214, 190), C(70, 80, 70), 0.9));
+
+// ---------------------------------------------------------------- helpers (Roblox parts: centre + size)
+const mats = new Map();
+function mat(cor, tipo = "plastico") {
+  const k = cor.getHexString() + tipo;
+  if (!mats.has(k)) {
+    const o = { color: cor, roughness: 0.75, metalness: 0 };
+    if (tipo === "neon") Object.assign(o, { emissive: cor, emissiveIntensity: 3.2, roughness: 0.4 });
+    if (tipo === "metal") Object.assign(o, { roughness: 0.35, metalness: 0.75 });
+    if (tipo === "pintura") Object.assign(o, { roughness: 0.22, metalness: 0.35, envMapIntensity: 1.3 });
+    if (tipo === "vidro") Object.assign(o, { roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.6, envMapIntensity: 1.6 });
+    if (tipo === "asfalto") Object.assign(o, { roughness: 0.42, metalness: 0.08, envMapIntensity: 0.9 });
+    if (tipo === "agua") Object.assign(o, { roughness: 0.08, metalness: 0.4, envMapIntensity: 1.5 });
+    mats.set(k, new THREE.MeshStandardMaterial(o));
+  }
+  return mats.get(k);
+}
+const caixa = new THREE.BoxGeometry(1, 1, 1);
+function peca(pai, tam, pos, cor, tipo, rot) {
+  const m = new THREE.Mesh(caixa, mat(cor, tipo));
+  m.scale.set(...tam); m.position.set(...pos);
+  if (rot) m.rotation.set(...rot);
+  m.castShadow = tipo !== "neon" && tipo !== "vidro"; m.receiveShadow = true;
+  pai.add(m); return m;
+}
+function cilindroX(pai, raio, larg, pos, cor, tipo) { // a Roblox Cylinder: its axis along X
+  const g = new THREE.CylinderGeometry(raio, raio, larg, 32); g.rotateZ(Math.PI / 2);
+  const m = new THREE.Mesh(g, mat(cor, tipo)); m.position.set(...pos); m.castShadow = true; m.receiveShadow = true; pai.add(m); return m;
+}
+function disco(raio, alt, pos, cor, tipo) { // a Cylinder part turned upright (the showcase, the ring)
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(raio, raio, alt, 96), mat(cor, tipo));
+  m.position.set(...pos); m.receiveShadow = true; m.castShadow = tipo !== "neon"; scene.add(m); return m;
+}
+function placa(texto, tam, pos, fundo, frente, rotY) {
+  const cv = document.createElement("canvas"); cv.width = 1024; cv.height = Math.round(1024 * tam[1] / tam[0]);
+  const c = cv.getContext("2d"); c.fillStyle = fundo; c.fillRect(0, 0, cv.width, cv.height);
+  c.font = `900 ${cv.height * 0.62}px "Inter Display", sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+  while (c.measureText(texto).width > cv.width * 0.94) c.font = `900 ${parseFloat(c.font) * 0.94}px "Inter Display", sans-serif`;
+  c.fillStyle = frente; c.fillText(texto, cv.width / 2, cv.height / 2);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(tam[0], tam[1]), new THREE.MeshStandardMaterial({ map: t, emissive: C(255, 255, 255), emissiveMap: t, emissiveIntensity: 1.4 }));
+  m.position.set(...pos); m.rotation.y = rotY || 0; scene.add(m);
+}
+
+// ---------------------------------------------------------------- ground, roads (MapBuilder.buildGround / buildRoads)
+const X_MIN = -600, X_MAX = 620, Z_MIN = -400, Z_LAND = 300, ROAD_W = 30;
+const ROAD_X = [-300, -100, 100, 300], ROAD_Z = [-200, 0, 200];
+peca(scene, [X_MAX - X_MIN, 4, Z_LAND - Z_MIN], [(X_MAX + X_MIN) / 2, -2, (Z_LAND + Z_MIN) / 2], C(96, 140, 80));
+const mar = new THREE.Mesh(new THREE.PlaneGeometry(6000, 3000), mat(C(20, 110, 170), "agua"));
+mar.rotation.x = -Math.PI / 2; mar.position.set(10, -2.2, 1800); scene.add(mar);
+const grama = new THREE.Mesh(new THREE.PlaneGeometry(6000, 3000), mat(C(86, 128, 72)));
+grama.rotation.x = -Math.PI / 2; grama.position.set(0, -0.05, -1700); scene.add(grama);
+const ASF = C(48, 50, 56);
+for (const z of ROAD_Z) peca(scene, [X_MAX - X_MIN, 0.3, ROAD_W], [(X_MAX + X_MIN) / 2, 0.05, z], ASF, "asfalto");
+for (const x of ROAD_X) peca(scene, [ROAD_W, 0.3, 215 - Z_MIN], [x, 0.05, (215 + Z_MIN) / 2], ASF, "asfalto");
+const BRANCO = C(235, 235, 235), AMARELO = C(245, 200, 40);
+const noCruzamento = (v, ruas) => ruas.some(r => Math.abs(v - r) < ROAD_W / 2 + 4);
+for (const z of ROAD_Z) {
+  for (let x = X_MIN + 10; x < X_MAX - 10; x += 14) if (!noCruzamento(x, ROAD_X)) peca(scene, [6, 0.06, 0.6], [x, 0.22, z], AMARELO);
+  for (const o of [-13.5, 13.5]) peca(scene, [X_MAX - X_MIN, 0.06, 0.4], [(X_MAX + X_MIN) / 2, 0.22, z + o], BRANCO);
+}
+for (const x of ROAD_X) {
+  for (let z = Z_MIN + 10; z < 205; z += 14) if (!noCruzamento(z, ROAD_Z)) peca(scene, [0.6, 0.06, 6], [x, 0.22, z], AMARELO);
+  for (const o of [-13.5, 13.5]) peca(scene, [0.4, 0.06, 215 - Z_MIN], [x + o, 0.22, (215 + Z_MIN) / 2], BRANCO);
+}
+for (const x of ROAD_X) for (const z of ROAD_Z) for (let i = -5; i <= 5; i++) for (const s of [-1, 1]) {
+  peca(scene, [1.4, 0.06, 5], [x + i * 2.6, 0.23, z + s * 20], BRANCO);
+  peca(scene, [5, 0.06, 1.4], [x + s * 20, 0.23, z + i * 2.6], BRANCO);
+}
+// traffic lights at every crossing (one head lit green, as in the game's cycle)
+for (const x of ROAD_X) for (const z of ROAD_Z) {
+  const px = x + 19, pz = z + 19;
+  peca(scene, [0.8, 14, 0.8], [px, 7, pz], C(60, 60, 64), "metal");
+  peca(scene, [3, 8.5, 3], [px, 13, pz], C(25, 25, 28));
+  peca(scene, [1.8, 1.8, 0.2], [px, 10.5, pz - 1.55], C(40, 230, 90), "neon");
+  peca(scene, [0.2, 1.8, 1.8], [px - 1.55, 15.5, pz], C(255, 50, 40), "neon");
+}
+
+// ---------------------------------------------------------------- city (MapBuilder.buildCity)
+const PALETA = [C(205, 195, 180), C(170, 185, 200), C(225, 160, 120), C(150, 170, 150), C(235, 230, 220), C(120, 130, 150)];
+const xB = [[-585, -315], [-285, -115], [-85, 85], [115, 285], [315, 600]], zB = [[-385, -215], [-185, -15], [15, 185]];
+xB.forEach((xb, xi) => zB.forEach((zb, zi) => {
+  if ((xi === 4 && zi >= 1) || (xi === 1 && zi === 2)) return; // the port, the meet
+  const nx = Math.floor((xb[1] - xb[0]) / 44), nz = Math.floor((zb[1] - zb[0]) / 44);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    if (rnd() <= 0.18) continue;
+    const cx = xb[0] + (i + 0.5) * ((xb[1] - xb[0]) / nx), cz = zb[0] + (j + 0.5) * ((zb[1] - zb[0]) / nz);
+    const w = rint(24, 34), d = rint(24, 34), h = rint(16, 70), cor = PALETA[rint(0, PALETA.length - 1)];
+    peca(scene, [w, h, d], [cx, h / 2, cz], cor);
+    peca(scene, [w + 1, 1, d + 1], [cx, h + 0.5, cz], cor.clone().lerp(C(40, 40, 45), 0.5));
+    peca(scene, [w + 0.4, h * 0.72, d * 0.6], [cx, h * 0.5, cz], C(40, 80, 100), "vidro");
+    peca(scene, [w * 0.6, h * 0.72, d + 0.4], [cx, h * 0.5, cz], C(40, 80, 100), "vidro");
+  }
+}));
+
+// ---------------------------------------------------------------- port (MapBuilder.buildPort)
+const CORES_CONT = [C(200, 50, 40), C(40, 90, 170), C(230, 170, 30), C(40, 140, 90), C(220, 220, 220), C(140, 60, 150)];
+peca(scene, [305, 0.4, 485], [467.5, -0.1, 57.5], C(130, 130, 135));
+peca(scene, [140, 2.4, 140], [470, -1.1, 370], C(150, 150, 155));
+let ci = 0;
+for (let x = 345; x <= 595; x += 11) {
+  ci++; if (ci % 6 === 0) continue;
+  for (let zi = 0; zi <= 13; zi++) { if (zi % 5 === 4) continue; const st = rint(0, 3); for (let h = 0; h < st; h++) peca(scene, [8, 8.5, 20], [x, 4.45 + h * 8.5, -170 + zi * 24], CORES_CONT[rint(0, 5)], "metal"); }
+}
+function navio(cx, casco) {
+  const len = 150, wid = 36, cz = 420;
+  peca(scene, [wid, 14, len], [cx, 5, cz], casco, "metal");
+  peca(scene, [wid + 0.2, 3, len], [cx, -1, cz], C(150, 30, 30), "metal");
+  peca(scene, [wid * 0.707, 14, wid * 0.707], [cx, 5, cz + len / 2], casco, "metal", [0, Math.PI / 4, 0]);
+  peca(scene, [26, 18, 18], [cx, 21, cz - len / 2 + 14], C(235, 235, 240));
+  peca(scene, [26.4, 4, 18.4], [cx, 26, cz - len / 2 + 14], C(30, 60, 90), "vidro");
+  cilindroX(scene, 4, 14, [cx, 34, cz - len / 2 + 14], C(220, 60, 40), "metal").rotation.z = Math.PI / 2;
+  for (const col of [-1, 1]) for (let row = 0; row <= 5; row++) for (let h = 0; h <= rint(1, 3); h++) peca(scene, [8, 8.5, 20], [cx + col * 8.6, 17 + h * 8.5, cz - 10 + row * 22], CORES_CONT[rint(0, 5)], "metal");
+}
+navio(370, C(30, 50, 90)); navio(570, C(35, 35, 40));
+const GUIN = C(245, 185, 20);
+for (const cx of [402, 538]) for (const dz of [-8, 8]) peca(scene, [3, 44, 3], [cx, 22, 350 + dz], GUIN, "metal");
+for (const dz of [-8, 8]) peca(scene, [260, 4, 4], [470, 45, 350 + dz], GUIN, "metal");
+peca(scene, [14, 6, 20], [470, 41, 350], C(60, 60, 64), "metal");
+
+// ---------------------------------------------------------------- beach (MapBuilder.buildBeach)
+peca(scene, [915, 0.3, 85], [-142.5, 0, 257.5], C(238, 216, 160));
+peca(scene, [895, 0.5, 8], [-142.5, 0.1, 219], C(150, 105, 65));
+function palmeira(x, z, incl) {
+  const t = peca(scene, [1.4, 14, 1.4], [x, 7, z], C(130, 95, 60), "plastico", [0, 0, incl]);
+  for (let k = 0; k <= 4; k++) {
+    const g = new THREE.Group(); g.position.set(x, 14.5, z); g.rotation.y = k * 72 * Math.PI / 180; scene.add(g);
+    const f = peca(g, [9, 0.3, 2.6], [4, -0.8, 0], C(50, 140, 60)); f.rotation.z = -18 * Math.PI / 180;
+  }
+  return t;
+}
+for (let i = 1; i <= 14; i++) {
+  const x = -560 + i * 58 + rint(-8, 8), z = rint(240, 285);
+  palmeira(x, z, rint(-6, 6) * Math.PI / 180);
+  const ux = x + rint(14, 24), uz = rint(245, 290);
+  peca(scene, [0.3, 8, 0.3], [ux, 4, uz], C(240, 240, 240), "metal");
+  disco(4.5, 0.6, [ux, 8.2, uz], new THREE.Color().setHSL(rnd(), 0.75, 0.55));
+}
+for (const x of [-420, 20]) {
+  peca(scene, [6, 1, 6], [x, 7, 270], C(255, 255, 255)); peca(scene, [6, 5, 6], [x, 10, 270], C(240, 70, 50));
+  peca(scene, [0.6, 7, 0.6], [x - 2.7, 3.5, 267.3], C(255, 255, 255)); peca(scene, [0.6, 7, 0.6], [x + 2.7, 3.5, 272.7], C(255, 255, 255));
+}
+
+// ---------------------------------------------------------------- the meet (MapBuilder.buildMeet)
+const cx = -200, cz = 100;
+peca(scene, [170, 0.3, 170], [cx, 0.05, cz], C(38, 40, 46), "asfalto");
+for (const zr of [cz - 70, cz + 70]) for (let i = 0; i <= 16; i++) peca(scene, [0.4, 0.06, 16], [cx - 80 + i * 10, 0.22, zr], C(240, 240, 240));
+disco(22, 1, [cx, 0.5, cz], C(235, 235, 240), "metal");
+disco(23.5, 1.2, [cx, 0.3, cz], C(0, 220, 255), "neon");
+[[C(0, 220, 255), 1], [C(255, 40, 190), -1]].forEach(([cor, s]) => peca(scene, [170, 0.4, 0.6], [cx, 0.5, cz + s * 84.5], cor, "neon"));
+[[C(0, 220, 255), 1], [C(255, 40, 190), -1]].forEach(([cor, s]) => peca(scene, [0.6, 0.4, 170], [cx + s * 84.5, 0.5, cz], cor, "neon"));
+peca(scene, [1.4, 20, 1.4], [cx - 30, 10, cz - 83], C(50, 50, 56), "metal");
+peca(scene, [1.4, 20, 1.4], [cx + 30, 10, cz - 83], C(50, 50, 56), "metal");
+peca(scene, [64, 8, 1], [cx, 20, cz - 83.5], C(15, 15, 22));
+placa("ENCONTRO PORTO SOLARIS", [64, 8], [cx, 20, cz - 82.95], "#0f0f16", "#00ebff", 0);
+placa("ENCONTRO PORTO SOLARIS", [64, 8], [cx, 20, cz - 84.05], "#0f0f16", "#00ebff", Math.PI);
+for (const dx of [-75, 75]) for (const dz of [-75, 75]) {
+  peca(scene, [1, 22, 1], [cx + dx, 11, cz + dz], C(60, 60, 64), "metal");
+  peca(scene, [4, 0.6, 4], [cx + dx, 22.3, cz + dz], C(255, 245, 210), "neon");
+  const l = new THREE.PointLight(C(255, 235, 200), 900, 60, 2); l.position.set(cx + dx, 21, cz + dz); scene.add(l);
+}
+const nasc = peca(scene, [12, 1, 12], [cx, 0.5, cz + 40], C(0, 220, 255), "neon"); nasc.material = nasc.material.clone(); nasc.material.transparent = true; nasc.material.opacity = 0.4;
+
+// ---------------------------------------------------------------- the cars (CarBuilder.build, CarCatalog)
+const CARROS = {
+  solaris_gt: { L: 14, cor: C(255, 120, 30), faixa: C(20, 20, 24) },
+  marlin_rs: { L: 14.5, cor: C(0, 160, 255), faixa: C(240, 240, 245) },
+  vento_s: { L: 15, cor: C(210, 20, 60), faixa: C(15, 15, 18) },
+  corvo_gtr: { L: 15.5, cor: C(22, 22, 26), faixa: C(255, 210, 30) },
+};
+const rbox = new Map();
+function carro(id, x, y, z, rotY, pintura) {
+  const d = CARROS[id], L = d.L, g = new THREE.Group();
+  const cor = pintura || d.cor, fx = d.faixa;
+  const corpo = (tam, off, c, tipo) => {
+    const k = tam.join(",");
+    if (!rbox.has(k)) rbox.set(k, new RoundedBoxGeometry(tam[0], tam[1], tam[2], 2, Math.min(0.12, Math.min(...tam) / 2.5)));
+    const m = new THREE.Mesh(rbox.get(k), mat(c, tipo)); m.position.set(...off); m.castShadow = tipo !== "vidro" && tipo !== "neon"; m.receiveShadow = true; g.add(m); return m;
+  };
+  corpo([4.6, 0.8, L - 3.5], [0, 0, 0], C(25, 25, 28), "metal");
+  corpo([6, 1.2, L * 0.32], [0, 0.8, -L * 0.34], cor, "pintura");
+  corpo([6, 1.4, L * 0.22], [0, 0.9, L * 0.38], cor, "pintura");
+  corpo([0.8, 1.2, L * 0.42], [-2.6, 0.8, 0.4], cor, "pintura");
+  corpo([0.8, 1.2, L * 0.42], [2.6, 0.8, 0.4], cor, "pintura");
+  corpo([5, 2.4, L * 0.38], [0, 1.9, 0.5], C(30, 45, 60), "vidro");
+  corpo([5.2, 0.3, L * 0.34], [0, 3.2, 0.6], cor, "pintura");
+  corpo([1.2, 0.1, L * 0.32], [0, 1.45, -L * 0.34], fx, "pintura");
+  corpo([5.6, 0.3, 1], [0, -0.1, -L / 2], fx, "pintura");
+  corpo([5.6, 0.3, 1], [0, -0.1, L / 2], fx, "pintura");
+  corpo([0.3, 1.2, 0.4], [-2, 1.9, L * 0.44], fx, "pintura");
+  corpo([0.3, 1.2, 0.4], [2, 1.9, L * 0.44], fx, "pintura");
+  corpo([6.2, 0.25, 1.4], [0, 2.6, L * 0.45], fx, "pintura");
+  for (const sx of [-2.2, 2.2]) {
+    corpo([1.2, 0.5, 0.2], [sx, 0.9, -L / 2 - 0.05], C(255, 250, 220), "neon");
+    corpo([1.4, 0.4, 0.2], [sx, 1.0, L * 0.49 + 0.05], C(255, 30, 30), "neon");
+  }
+  const wz = L * 0.33;
+  for (const [wx, zz] of [[-3.4, -wz], [3.4, -wz], [-3.4, wz], [3.4, wz]]) {
+    cilindroX(g, 1.4, 1.2, [wx, -0.3, zz], C(20, 20, 20));
+    cilindroX(g, 0.84, 1.3, [wx, -0.3, zz], C(200, 200, 210), "metal");
+  }
+  // the headlights light the ground in front
+  const farol = new THREE.SpotLight(C(255, 244, 220), 1600, 70, 0.5, 0.6, 2); farol.position.set(0, 0.9, -L / 2); farol.target.position.set(0, -1.5, -L / 2 - 20);
+  g.add(farol); g.add(farol.target);
+  g.position.set(x, y, z); g.rotation.y = rotY; scene.add(g); return g;
+}
+const CHAO_LOTE = 0.2 + 1.7, CHAO_VITRINE = 1.0 + 1.7; // chassis centre resting on its wheels
+carro("solaris_gt", cx, CHAO_VITRINE, cz, -0.75);
+carro("marlin_rs", cx - 36, CHAO_LOTE, cz + 14, 0.35);
+carro("vento_s", cx + 30, CHAO_LOTE, cz + 26, -1.25);
+carro("corvo_gtr", cx - 14, CHAO_LOTE, cz - 38, -0.15);
+// players' cars in the stalls, in the paint shop's colours (Rosa Neon, Verde Neon, Roxo Noite, Prata, Amarelo Sol)
+[[C(255, 60, 180), "marlin_rs"], [C(60, 235, 110), "solaris_gt"], [C(120, 50, 200), "vento_s"], [C(190, 195, 205), "corvo_gtr"], [C(255, 210, 30), "solaris_gt"]]
+  .forEach(([cor, id], i) => carro(id, cx - 45 + i * 20, CHAO_LOTE, cz - 70, 0, cor));
+// a blue Marlin on the beach road (the second thumbnail)
+const azulPraia = carro("marlin_rs", -470, 0.2 + 1.7, 206, -Math.PI / 2 - 0.08);
+carro("vento_s", -520, 0.2 + 1.7, 194, Math.PI / 2 + 0.05);
+
+// ---------------------------------------------------------------- camera, title, render
+const cam = new THREE.PerspectiveCamera(MODO === "icone" ? 40 : 42, W / H, 0.3, 6000);
+const CAM = {
+  capa: [[cx + 34, 5.2, cz + 58], [cx - 8, 5.5, cz - 6]],
+  icone: [[cx - 4, 4.2, cz - 21], [cx + 2.5, 3.2, cz - 1]],
+  praia: [[-402, 5.5, 222], [-486, 6, 200]],
+}[MODO];
+cam.position.set(...CAM[0]); cam.lookAt(...CAM[1]);
+if (MODO === "icone") { luz.shadow.camera.left = -40; luz.shadow.camera.right = 40; luz.shadow.camera.top = 40; luz.shadow.camera.bottom = -40; luz.target.position.set(cx, 0, cz); }
+else { luz.target.position.set(...CAM[1]); }
+luz.position.copy(luz.target.position).add(sol.clone().multiplyScalar(600));
+
+const ov = document.getElementById("ov");
+const k = W / 1920;
+if (MODO === "icone") {
+  ov.innerHTML = `
+    <div class="titulo" style="top:22px;font-size:98px;--borda:9px;--sombra:6px"><span class="branco">PORTO</span><br><span class="ouro">SOLARIS</span></div>
+    <div class="faixa" style="bottom:26px;font-size:30px;padding:8px 22px">CARROS E ENCONTRO</div>`;
+} else {
+  ov.innerHTML = `
+    <div class="titulo" style="top:${54 * k}px;font-size:${190 * k}px;--borda:${14 * k}px;--sombra:${10 * k}px"><span class="branco">PORTO&nbsp;</span><span class="ouro">SOLARIS</span></div>
+    <div class="faixa" style="top:${262 * k}px;font-size:${52 * k}px;padding:${10 * k}px ${40 * k}px">${MODO === "capa" ? "CARROS E ENCONTRO" : "CIDADE • PORTO • PRAIA"}</div>
+    ${MODO === "capa" ? `
+    <div class="selo" style="left:${60 * k}px;bottom:${56 * k}px;font-size:${46 * k}px;padding:${14 * k}px ${28 * k}px"><i>🏁</i>4 CARROS</div>
+    <div class="selo" style="left:50%;transform:translateX(-50%);bottom:${56 * k}px;font-size:${46 * k}px;padding:${14 * k}px ${28 * k}px"><i>🎨</i>PINTE SEU CARRO</div>
+    <div class="selo" style="right:${60 * k}px;bottom:${56 * k}px;font-size:${46 * k}px;padding:${14 * k}px ${28 * k}px"><i>💰</i>GANHE DIRIGINDO</div>` : `
+    <div class="selo" style="left:${60 * k}px;bottom:${56 * k}px;font-size:${46 * k}px;padding:${14 * k}px ${28 * k}px"><i>📱</i>FEITO PARA CELULAR</div>
+    <div class="selo" style="right:${60 * k}px;bottom:${56 * k}px;font-size:${46 * k}px;padding:${14 * k}px ${28 * k}px"><i>🚦</i>SEMÁFOROS DE VERDADE</div>`}`;
+}
+
+const comp = new EffectComposer(renderer);
+comp.addPass(new RenderPass(scene, cam));
+comp.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.55, 0.55, 0.92));
+comp.addPass(new OutputPass());
+await document.fonts.ready;
+comp.render();
+window.ready = true;
+</script>
+</body>
+</html>

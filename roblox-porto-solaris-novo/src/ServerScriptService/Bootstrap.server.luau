@@ -10,8 +10,10 @@ local CarBuilder = require(Modules.CarBuilder)
 local PlayerData = require(Modules.PlayerData)
 local ShopService = require(Modules.ShopService)
 local CarCatalog = require(ReplicatedStorage.Shared.CarCatalog)
+local Exposicao = require(Modules.Exposicao)
 
 MapBuilder.build()
+Exposicao.build(MapBuilder.MEET_CENTER) -- carros do pacote do dono expostos no Encontro
 
 -- ===== Comunicação com o cliente =====
 local function newRemote(class: string, name: string)
@@ -22,7 +24,7 @@ local function newRemote(class: string, name: string)
 end
 local carAction = newRemote("RemoteEvent", "CarAction") -- "Spawn" | "Flip" | "Remove"
 local dataSync = newRemote("RemoteEvent", "DataSync") -- servidor -> cliente: estado do jogador
-local shopAction = newRemote("RemoteFunction", "ShopAction") -- "Buy" | "Select" | "Paint"
+local shopAction = newRemote("RemoteFunction", "ShopAction") -- "Buy" | "Select" | "Paint" | "Prefs"
 local getData = newRemote("RemoteFunction", "GetData")
 
 PlayerData.Changed:Connect(function(player)
@@ -174,6 +176,8 @@ shopAction.OnServerInvoke = function(player, action, a, b, c)
 			end
 		end
 		return ok, msg
+	elseif action == "Prefs" then
+		return ShopService.setPref(player, a, b)
 	end
 	return false, "Ação inválida."
 end

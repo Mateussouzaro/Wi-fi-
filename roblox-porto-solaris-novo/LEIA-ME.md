@@ -1,10 +1,47 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 25,
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 26,
   em 2 dez 2026. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
 - O outro Porto Solaris (universo 10777060687, pasta `roblox-porto-solaris/`) não foi mexido.
-- `src/` é o projeto do dono como veio no zip. `python3 build.py` monta `place.rbxlx`.
+- `src/` é o projeto do dono como veio no zip, mais o que está listado abaixo. `python3 build.py` monta `place.rbxlx`.
 - Teste num servidor de verdade do Roblox: `python3 tools/testar_no_roblox.py 10777067411 91632191355714 <versão>`
   (precisa da permissão **luau-execution-sessions: write** na chave da Open Cloud; ainda não rodou).
 - Nome e descrição trocados em 2 dez 2026 (com o "sim" do dono): "🚗 Porto Solaris: Carros e Encontro". O ícone e as
   miniaturas ainda são os do Guerreiras.
+
+## Os 13 carros do pacote (versão 26)
+
+- `assets/carros.xml`: só a parte visual dos carros do pacote que o dono mandou (MeshParts, texturas). O pacote
+  tinha scripts com `require(...)` de fora (backdoor); `tools/extrair_carros.py` tira **todos** os scripts.
+- `CarCatalog` lista os 13 carros (preço, velocidade, força); `CarBuilder.buildPack` monta o carro dirigível em
+  volta do modelo; `CarPaint` pinta carroceria e aros; `Exposicao` mostra os carros na concessionária.
+
+## Menu em livro: o "Diário de Bordo" (versão 26)
+
+Ao entrar, um livro cai numa mesa (cena 3D só no celular do jogador), a capa abre, e as páginas viram o menu:
+
+- **Jogar** vira a folha para **Seu Carro**: lista dos carros, foto com o carro girando em 3D, comprar, usar,
+  pintar (cor e aros). **Pegar a estrada** mergulha na página, o vidro racha, os cacos voam e o jogo aparece com o
+  carro chamado na sua frente.
+- **Configurações**: abrir o diário ao entrar (sim/não) e efeito de vidro ao sair (sim/não), guardadas no save
+  (`PlayerData.prefs`, ação `"Prefs"` do ShopAction).
+- **Sobre** e **Ajuda**. O botão **DIÁRIO** (à esquerda) abre o livro de novo; o **✕** fecha.
+- Código: `StarterPlayerScripts/Livro.client.luau` (tela e fluxo) e `Shared/LivroCena.luau` (contas da cena, câmera,
+  encaixe das páginas 2D nas 3D, cacos).
+- Arte própria: `tools/arte_livro.py` desenha capa, página, emblema, ilustração, rachaduras e o atlas dos cacos;
+  `tools/enviar_imagens.py` envia para a conta do dono (`data/imagens.json` -> `Shared/ImagensLivro.luau`).
+- Sons: `tools/gerar_sons_livro.py` (ElevenLabs, volume normalizado) -> `data/sons.json` -> `Shared/SonsLivro.luau`
+  (cai, abre, folha, caneta, carimbo, vidro).
+
+## Testes
+
+```
+python3 -I tests/luau2lua.py src tests/_lua && python3 -I tests/fixture_carros.py
+node tests/run_t.js tests/test_carros.lua     # 764 verificações
+node tests/run_t.js tests/test_livro.lua      # 287 verificações (fluxo inteiro do livro num cliente simulado)
+```
+
+`node tests/render_livro.js <saída do test_livro> <pasta da arte> <pasta das fontes> <destino>` desenha os 13
+quadros (cena 3D + tela) em 800x360; as imagens estão em `production/qa/evidence/porto-livro-*.png`. Nessas
+imagens o carro (miniatura na mesa e foto girando) é um desenho simples no lugar: as malhas dos carros só existem
+dentro do Roblox.

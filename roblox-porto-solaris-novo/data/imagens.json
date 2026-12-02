@@ -1,0 +1,26 @@
+{
+ "livro_cacos": {
+  "hash": "011b8093715b",
+  "id": "104589095104388"
+ },
+ "livro_capa": {
+  "hash": "8ba936ac4a24",
+  "id": "112811887806554"
+ },
+ "livro_emblema": {
+  "hash": "86434be25131",
+  "id": "83686138678914"
+ },
+ "livro_ilustracao": {
+  "hash": "51249a934a6b",
+  "id": "95648303796690"
+ },
+ "livro_pagina": {
+  "hash": "9b926c70526b",
+  "id": "85679895975042"
+ },
+ "livro_rachaduras": {
+  "hash": "670e16105a87",
+  "id": "95952163401840"
+ }
+}

@@ -33,8 +33,13 @@ def script(path):
     return item(cls, name, f'{dis}<ProtectedString name="Source"><![CDATA[{code}]]></ProtectedString>')
 
 
+CAR_MODELS = root / "assets" / "carros.xml"  # tools/extrair_carros.py: the owner's cars, looks only
+
+
 def folder(path, cls="Folder"):
     kids = ""
+    if cls == "ReplicatedStorage" and CAR_MODELS.exists():
+        kids += item("Folder", "CarModels", children=CAR_MODELS.read_text(encoding="utf-8"))
     for p in sorted(path.iterdir()):
         if p.is_dir():
             kids += folder(p, CONTAINERS.get(p.name, "Folder"))

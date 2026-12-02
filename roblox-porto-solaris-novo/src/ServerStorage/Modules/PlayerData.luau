@@ -21,7 +21,11 @@ export type Data = {
 	owned: { [string]: boolean },
 	selected: string,
 	custom: { [string]: { body: number?, stripe: number?, rim: number? } },
+	prefs: { [string]: boolean }, -- opções do Diário de Bordo (Livro.client): livro = abrir ao entrar, vidro = efeito de vidro
 }
+
+-- Opções que o jogador pode mudar no livro, com o valor de quem nunca mexeu.
+PlayerData.PREFS = { livro = true, vidro = true }
 
 local sessions: { [Player]: Data } = {}
 local canSave: { [Player]: boolean } = {}
@@ -44,6 +48,7 @@ local function defaults(): Data
 		owned = { solaris_gt = true },
 		selected = "solaris_gt",
 		custom = {},
+		prefs = table.clone(PlayerData.PREFS),
 	}
 end
 
@@ -69,6 +74,13 @@ local function reconcile(saved: any): Data
 		for id, c in saved.custom do
 			if type(id) == "string" and type(c) == "table" then
 				d.custom[id] = { body = c.body, stripe = c.stripe, rim = c.rim }
+			end
+		end
+	end
+	if type(saved.prefs) == "table" then
+		for k in PlayerData.PREFS do
+			if type(saved.prefs[k]) == "boolean" then
+				d.prefs[k] = saved.prefs[k]
 			end
 		end
 	end
@@ -158,7 +170,7 @@ function PlayerData.snapshot(player: Player)
 	if not d then
 		return nil
 	end
-	return { money = d.money, owned = d.owned, selected = d.selected, custom = d.custom }
+	return { money = d.money, owned = d.owned, selected = d.selected, custom = d.custom, prefs = d.prefs }
 end
 
 task.spawn(function()

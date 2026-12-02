@@ -14,7 +14,7 @@ local MAX_STEER_SLOW, MAX_STEER_FAST = 32, 8 -- graus
 -- A HUD lê a velocidade do atributo "CarSpeed" do jogador.
 player:SetAttribute("CarSpeed", 0)
 
-local current: { seat: VehicleSeat, motors: { HingeConstraint }, servos: { HingeConstraint }, top: number, torque: number }? = nil
+local current: { seat: VehicleSeat, motors: { HingeConstraint }, servos: { HingeConstraint }, top: number, torque: number, radius: number }? = nil
 
 local function bind(seat: VehicleSeat)
 	local model = seat.Parent
@@ -40,7 +40,9 @@ local function bind(seat: VehicleSeat)
 	if not def then
 		return
 	end
-	current = { seat = seat, motors = motors, servos = servos, top = def.topSpeed, torque = def.torque }
+	-- os carros do pacote têm rodas de tamanhos diferentes (o CarBuilder grava o raio no assento)
+	local radius = seat:GetAttribute("WheelRadius")
+	current = { seat = seat, motors = motors, servos = servos, top = def.topSpeed, torque = def.torque, radius = type(radius) == "number" and radius or WHEEL_RADIUS }
 end
 
 local function release()
@@ -87,7 +89,7 @@ RunService.Heartbeat:Connect(function()
 	local speed = seat.AssemblyLinearVelocity:Dot(seat.CFrame.LookVector)
 	player:SetAttribute("CarSpeed", math.floor(math.abs(speed) + 0.5))
 
-	local targetW = FORWARD_SIGN * throttle * c.top / WHEEL_RADIUS
+	local targetW = FORWARD_SIGN * throttle * c.top / c.radius
 	local torque = throttle == 0 and IDLE_TORQUE or c.torque
 	for _, m in c.motors do
 		m.AngularVelocity = targetW

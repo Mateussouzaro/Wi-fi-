@@ -6,6 +6,7 @@ local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarCatalog = require(Shared:WaitForChild("CarCatalog"))
 local Palette = require(Shared:WaitForChild("Palette"))
+local CarPaint = require(Shared:WaitForChild("CarPaint"))
 local dataSync = ReplicatedStorage:WaitForChild("DataSync") :: RemoteEvent
 local shopAction = ReplicatedStorage:WaitForChild("ShopAction") :: RemoteFunction
 local getData = ReplicatedStorage:WaitForChild("GetData") :: RemoteFunction
@@ -279,7 +280,7 @@ local function renderPaint()
 
 	local labels = { body = "Carroceria", stripe = "Faixas", rim = "Rodas" }
 	local current = state.custom[paintCar :: string] or {}
-	for i, slot in Palette.SLOTS do
+	for i, slot in CarPaint.slots(def) do
 		local r = row(1 + i, 120)
 		text(r, labels[slot], 18, Color3.new(1, 1, 1), nil, { Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -28, 0, 24) })
 		local grid = make("Frame", { Position = UDim2.fromOffset(10, 34), Size = UDim2.new(1, -20, 1, -40), BackgroundTransparency = 1 }, r)

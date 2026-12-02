@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PlayerData = require(script.Parent.PlayerData)
 local CarCatalog = require(ReplicatedStorage.Shared.CarCatalog)
 local Palette = require(ReplicatedStorage.Shared.Palette)
+local CarPaint = require(ReplicatedStorage.Shared.CarPaint)
 
 local ShopService = {}
 
@@ -49,7 +50,7 @@ function ShopService.paint(player: Player, carId: any, slot: any, index: any): (
 	if type(carId) ~= "string" or not data.owned[carId] then
 		return false, "Você não tem este carro."
 	end
-	if not table.find(Palette.SLOTS, slot) then
+	if not table.find(CarPaint.slots(CarCatalog.byId[carId]), slot) then
 		return false, "Peça inválida."
 	end
 	if type(index) ~= "number" or index % 1 ~= 0 or index < 1 or index > #Palette.colors then
@@ -70,6 +71,20 @@ function ShopService.paint(player: Player, carId: any, slot: any, index: any): (
 	(custom :: any)[slot] = index
 	PlayerData.notify(player)
 	return true, "Pintura aplicada."
+end
+
+-- Opções do Diário de Bordo (só as que existem em PlayerData.PREFS, só sim/não).
+function ShopService.setPref(player: Player, name: any, value: any): (boolean, string)
+	local data = PlayerData.get(player)
+	if not data then
+		return false, "Seus dados ainda estão carregando."
+	end
+	if type(name) ~= "string" or PlayerData.PREFS[name] == nil or type(value) ~= "boolean" then
+		return false, "Opção inválida."
+	end
+	data.prefs[name] = value
+	PlayerData.notify(player)
+	return true, "Anotado."
 end
 
 return ShopService

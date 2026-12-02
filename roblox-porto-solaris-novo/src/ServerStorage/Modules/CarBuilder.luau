@@ -2,6 +2,8 @@
 -- rodas dianteiras esterçáveis (HingeConstraint Servo). A direção roda no cliente do motorista (DriveController).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Palette = require(ReplicatedStorage.Shared.Palette)
+local CarPaint = require(ReplicatedStorage.Shared.CarPaint)
+local CarGeometry = require(ReplicatedStorage.Shared.CarGeometry)
 
 local CarBuilder = {}
 
@@ -47,6 +49,10 @@ local STRIPE_PARTS = { Stripe = true, Splitter = true, Diffuser = true, WingL = 
 
 -- Aplica as cores do catálogo, trocadas pela pintura do jogador (índices da Palette) quando houver.
 function CarBuilder.applyPaint(model: Model, def, custom)
+	if model:FindFirstChild("Carroceria") then
+		CarPaint.apply(model, custom) -- carro do pacote
+		return
+	end
 	local function pick(slot: string, fallback: Color3): Color3
 		local i = custom and custom[slot]
 		local entry = i and Palette.colors[i]
@@ -66,7 +72,162 @@ function CarBuilder.applyPaint(model: Model, def, custom)
 	end
 end
 
+-- ===== Carro do pacote do dono =====
+-- O visual vem pronto de ReplicatedStorage.CarModels (só aparência, ancorado, sem colisão). Por baixo vai a
+-- mesma física do carro de blocos: uma base pesada e invisível, 4 rodas invisíveis com motor (HingeConstraint)
+-- nos centros medidos das rodas do modelo, servos de esterço na frente e um casco invisível para bater em paredes.
+-- As malhas das rodas ("Roda_XX") giram soldadas à roda física; pinças e braços ("Fixo_XX") não giram.
+local function weldTo(part: BasePart, anchor: BasePart)
+	part.Anchored = false
+	part.Massless = true
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = anchor
+	w.Part1 = part
+	w.Parent = part
+end
+
+-- peça só de visual: nunca colide, não é tocada, não bloqueia raios (câmera, chão)
+local function visual(part: BasePart, anchor: BasePart)
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	weldTo(part, anchor)
+end
+
+local function hidden(model: Model, name: string, size: Vector3, cf: CFrame, collide: boolean): Part
+	local p = newPart(model, name, size, cf, Color3.new(), Enum.Material.SmoothPlastic, collide)
+	p.Transparency = 1
+	p.CastShadow = false
+	return p
+end
+
+function CarBuilder.buildPack(def, cf: CFrame, custom): (Model?, VehicleSeat?)
+	local tpl = CarPaint.template(def)
+	local geo = def.model and CarGeometry[def.model]
+	if not tpl or not geo then
+		return nil, nil
+	end
+	local model = tpl:Clone()
+	model.Name = def.name
+	-- origem do modelo = centro entre as rodas, na altura do centro delas (a mesma do carro de blocos)
+	local origin = cf * CFrame.new(0, WHEEL_Y, 0)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CFrame = origin * d.CFrame
+		end
+	end
+
+	local fl, rl = geo.wheels.FL.pos, geo.wheels.RL.pos
+	local track, wheelbase = math.abs(fl.X), math.abs(rl.Z - fl.Z)
+	local WIDTH = 1.4 -- largura da roda física
+
+	local base = hidden(model, "Base", Vector3.new(2 * (track - WIDTH / 2 - 0.3), 0.8, wheelbase), origin * CFrame.new(0, -WHEEL_Y, (fl.Z + rl.Z) / 2), true)
+	base.CanQuery = true
+	base.CustomPhysicalProperties = PhysicalProperties.new(8, 0.3, 0, 1, 1) -- pesado e baixo: não capota fácil
+
+	local seat = Instance.new("VehicleSeat")
+	seat.Name = "DriveSeat"
+	seat.Size = geo.seatSize
+	seat.CFrame = origin * geo.seat
+	seat.Transparency = 1
+	seat.CanCollide = false
+	seat.CanTouch = true
+	seat.MaxSpeed = 0 -- a tração é feita pelos motores das rodas
+	seat.Torque = 0
+	seat.TurnSpeed = 0
+	seat.HeadsUpDisplay = false
+	seat.Parent = model
+	weldTo(seat, base)
+	model.PrimaryPart = seat
+
+	-- casco: largura da carroceria (sem contar retrovisores), acima das rodas por baixo, abaixo do teto por cima
+	local lo, hi, R = geo.lo, geo.hi, geo.radius
+	local half = math.min(math.max(-lo.X, hi.X) - 0.3, track + 0.9)
+	local bottom, top = -R + 0.9, math.max(hi.Y - 0.6, -R + 2.4)
+	local hull = hidden(model, "Casco", Vector3.new(2 * half, top - bottom, (hi.Z - lo.Z) - 0.8), origin * CFrame.new(0, (bottom + top) / 2, (lo.Z + hi.Z) / 2), true)
+	hull.CanQuery = true
+	weldTo(hull, base)
+
+	for _, d in model.Carroceria:GetDescendants() do
+		if d:IsA("BasePart") then
+			visual(d, base)
+		end
+	end
+
+	local drive = Instance.new("Folder")
+	drive.Name = "Drive"
+	drive.Parent = model
+	for _, tag in { "FL", "FR", "RL", "RR" } do
+		local w = geo.wheels[tag]
+		local steer = string.sub(tag, 1, 1) == "F"
+		local wheelCF = origin * CFrame.new(w.pos)
+		local atBase = base.CFrame:ToObjectSpace(wheelCF).Position
+
+		local wheel = hidden(model, "Wheel" .. tag, Vector3.new(WIDTH, w.radius * 2, w.radius * 2), wheelCF, true)
+		wheel.Shape = Enum.PartType.Cylinder -- eixo ao longo de X
+		wheel.CanQuery = true
+		wheel.CustomPhysicalProperties = PhysicalProperties.new(0.5, 2.2, 0, 100, 0)
+		local nc = Instance.new("NoCollisionConstraint")
+		nc.Part0 = hull
+		nc.Part1 = wheel
+		nc.Parent = wheel
+
+		local motor = Instance.new("HingeConstraint")
+		motor.Name = "Motor" .. tag
+		motor.ActuatorType = Enum.ActuatorType.Motor
+		motor.MotorMaxTorque = 10000 -- freio de estacionamento; o cliente do motorista altera
+		motor.MotorMaxAcceleration = 1e4
+		motor.AngularVelocity = 0
+
+		local holder = base
+		if steer then
+			local knuckle = hidden(model, "Knuckle" .. tag, Vector3.new(0.6, 0.6, 0.6), wheelCF, false)
+			knuckle.CanQuery = false
+			local servo = Instance.new("HingeConstraint")
+			servo.Name = "Servo" .. tag
+			servo.ActuatorType = Enum.ActuatorType.Servo
+			servo.ServoMaxTorque = 1e7
+			servo.AngularSpeed = 6
+			servo.LimitsEnabled = true
+			servo.LowerAngle = -45
+			servo.UpperAngle = 45
+			servo.Attachment0 = attach(base, CFrame.new(atBase) * CFrame.Angles(0, 0, math.rad(90)), "Steer" .. tag)
+			servo.Attachment1 = attach(knuckle, CFrame.Angles(0, 0, math.rad(90)), "Steer")
+			servo.Parent = drive
+			motor.Attachment0 = attach(knuckle, CFrame.new(), "Axle")
+			holder = knuckle
+		else
+			motor.Attachment0 = attach(base, CFrame.new(atBase), "Axle" .. tag)
+		end
+		motor.Attachment1 = attach(wheel, CFrame.new(), "Axle")
+		motor.Parent = drive
+
+		for _, d in model["Roda_" .. tag]:GetDescendants() do
+			if d:IsA("BasePart") then
+				visual(d, wheel)
+			end
+		end
+		for _, d in model["Fixo_" .. tag]:GetDescendants() do
+			if d:IsA("BasePart") then
+				visual(d, holder)
+			end
+		end
+	end
+
+	CarPaint.apply(model, custom)
+	seat:SetAttribute("CarId", def.id)
+	seat:SetAttribute("WheelRadius", R)
+	return model, seat
+end
+
 function CarBuilder.build(def, cf: CFrame, custom)
+	if def.model then
+		local model, seat = CarBuilder.buildPack(def, cf, custom)
+		if model then
+			return model, seat
+		end
+		warn("[Porto Solaris] modelo do carro não encontrado, usando o carro de blocos:", def.model)
+	end
 	local model = Instance.new("Model")
 	model.Name = def.name
 	local L = def.length

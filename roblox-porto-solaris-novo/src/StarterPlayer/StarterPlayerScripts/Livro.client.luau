@@ -1,0 +1,1780 @@
+-- Menu em livro: o "Diário de Bordo" de Porto Solaris (arte própria: tools/arte_livro.py).
+--
+-- Ao entrar: tela preta -> um livro fechado cai numa mesa de madeira (poeira) -> "toque no livro para abrir"
+-- -> a capa abre em 3D e a câmera sobe para cima do livro aberto -> as páginas ganham vida (Jogar,
+-- Configurações, Sobre, Ajuda; o desenho do porto à direita) -> "Jogar" vira a folha para "Seu Carro"
+-- (lista de carros, cor e aros à esquerda; o carro girando numa foto colada à direita, com compra e uso)
+-- -> "Pegar a estrada": a câmera mergulha na página, o vidro racha, um clarão e os cacos voam,
+-- revelando o jogo com o carro escolhido já na rua. O botão DIÁRIO reabre o livro.
+--
+-- Como é feito: o livro, a mesa e a sala são peças só deste cliente, longe do mapa (LivroCena.ORIGEM).
+-- As páginas interativas são um ScreenGui posto exatamente em cima das páginas 3D (LivroCena.retanguloPaginas),
+-- porque toque em tela é o que funciona melhor no celular. As animações usam um relógio próprio (passo),
+-- sem TweenService. Nada aqui muda dados sozinho: compra, uso, pintura e opções passam pelo servidor (ShopAction).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LivroCena = require(Shared:WaitForChild("LivroCena"))
+local LivroCacos = require(Shared:WaitForChild("LivroCacos"))
+local Imagens = require(Shared:WaitForChild("ImagensLivro"))
+local CarCatalog = require(Shared:WaitForChild("CarCatalog"))
+local CarPaint = require(Shared:WaitForChild("CarPaint"))
+local CarGeometry = require(Shared:WaitForChild("CarGeometry"))
+local Palette = require(Shared:WaitForChild("Palette"))
+local sonsModulo = Shared:FindFirstChild("SonsLivro")
+local Sons = sonsModulo and require(sonsModulo) or {}
+local dataSync = ReplicatedStorage:WaitForChild("DataSync") :: RemoteEvent
+local shopAction = ReplicatedStorage:WaitForChild("ShopAction") :: RemoteFunction
+local getData = ReplicatedStorage:WaitForChild("GetData") :: RemoteFunction
+local carAction = ReplicatedStorage:WaitForChild("CarAction") :: RemoteEvent
+
+local T = LivroCena.T
+local suave, cubica, clamp01 = LivroCena.suave, LivroCena.cubica, LivroCena.clamp01
+
+-- ===== estilo =====
+local TINTA = Color3.fromRGB(86, 58, 34)
+local TINTA_CLARA = Color3.fromRGB(138, 104, 70)
+local CARIMBO = Color3.fromRGB(150, 44, 32)
+local VERDE = Color3.fromRGB(46, 112, 58)
+local PAPEL = Color3.fromRGB(240, 226, 194)
+local CREME = Color3.fromRGB(250, 244, 230)
+local AZUL_CAPA = Color3.fromRGB(26, 44, 74)
+local DOURADO = Color3.fromRGB(232, 196, 110)
+local F_TITULO = Enum.Font.Fondamento
+local F_TEXTO = Enum.Font.Merriweather
+local F_MAO = Enum.Font.Kalam
+
+-- O livro 2D é desenhado num tamanho fixo (50 px por stud da página 3D) e escalado com UIScale para
+-- cobrir a página 3D na tela; assim o desenho é igual em qualquer celular, tablet ou PC.
+local PX = 50
+local PAG_W, PAG_H = LivroCena.PAGINA.X * PX, LivroCena.PAGINA.Y * PX
+local VAO = 2 * LivroCena.CALHA * PX
+local LIVRO_W = 2 * PAG_W + VAO
+
+-- ===== estado =====
+local dados: any = nil -- snapshot do servidor (money, owned, selected, custom, prefs)
+local aberto = false -- o livro está na tela
+local camera = Workspace.CurrentCamera
+local camModo = "intro" -- "intro" | "cima"
+local camK = 0 -- 0 = câmera da abertura, 1 = câmera de cima (mistura durante a abertura)
+local camIntroCF: CFrame? = nil
+local zoomK = 0 -- 0 = livro inteiro, 1 = mergulho na página da direita (saída)
+local tremor, relogio = 0, 0
+local angulo = 0 -- capa: 0 fechada .. π aberta
+local altura = 0 -- o livro caindo na mesa
+local tela = "menu" -- "menu" | "carro"
+local direita = "desenho" -- página da direita no menu: "desenho" | "config" | "sobre" | "ajuda"
+local previa: string? = nil -- carro mostrado em "Seu Carro"
+local aba = "carros" -- "carros" | "cor" | "aros"
+local corPrevia: { [string]: number } = {} -- cor tocada (ainda não comprada) por peça
+local ocupado = false -- uma animação ou um pedido ao servidor em andamento
+local ultimaAcao = -10 -- os.clock() do último pedido ao servidor (o servidor aceita um a cada 0,4 s)
+local giroPrevia = 0
+
+local cena: any = nil -- peças 3D
+local ui: any = nil -- interface 2D
+
+-- ===== relógio das animações =====
+type Anim = { t: number, dur: number, fn: (number) -> (), fim: (() -> ())? }
+local anims: { Anim } = {}
+local geracao = 0 -- muda quando o livro fecha: o que sobrou de animação para de rodar
+local function animar(dur: number, fn: (number) -> (), fim: (() -> ())?)
+	local a = { t = 0, dur = math.max(dur, 1e-3), fn = fn, fim = fim }
+	table.insert(anims, a)
+	fn(0)
+	return a
+end
+local function depois(seg: number, fim: () -> ())
+	return animar(seg, function() end, fim)
+end
+local function avancarAnims(dt: number)
+	local lista = anims
+	anims = {}
+	local seguem = {}
+	local g = geracao
+	for _, a in ipairs(lista) do
+		if geracao ~= g then
+			return
+		end
+		a.t = a.t + dt
+		local k = clamp01(a.t / a.dur)
+		a.fn(k)
+		if k >= 1 then
+			if a.fim then
+				a.fim()
+			end
+		else
+			table.insert(seguem, a)
+		end
+	end
+	if geracao ~= g then
+		return
+	end
+	-- as criadas durante este passo (em fn ou fim) entram depois das que continuam
+	for _, a in ipairs(anims) do
+		table.insert(seguem, a)
+	end
+	anims = seguem
+end
+
+-- ===== utilidades =====
+local function make(class: string, props: { [string]: any }, parent: Instance?): any
+	local o = Instance.new(class)
+	for k, v in pairs(props) do
+		(o :: any)[k] = v
+	end
+	if parent then
+		o.Parent = parent
+	end
+	return o
+end
+
+local function dinheiro(n: number): string
+	local s = tostring(math.floor(n))
+	local out = s:reverse():gsub("(%d%d%d)", "%1."):reverse()
+	return "$ " .. (out:gsub("^%.", ""))
+end
+
+local function tocar(nome: string, volume: number?)
+	local id = Sons[nome]
+	if not id or not ui then
+		return
+	end
+	local s = make("Sound", { SoundId = id, Volume = volume or 0.6 }, ui.gui)
+	s.Ended:Connect(function()
+		s:Destroy()
+	end)
+	s:Play()
+end
+
+-- Transparências "de verdade" de cada elemento, para poder sumir/aparecer um grupo inteiro (alfa 0..1).
+local base: { [Instance]: { [string]: number } } = setmetatable({}, { __mode = "k" }) :: any
+local PROPS = {
+	Frame = { "BackgroundTransparency" },
+	ScrollingFrame = { "BackgroundTransparency", "ScrollBarImageTransparency" },
+	TextLabel = { "BackgroundTransparency", "TextTransparency" },
+	TextButton = { "BackgroundTransparency", "TextTransparency" },
+	ImageLabel = { "BackgroundTransparency", "ImageTransparency" },
+	ImageButton = { "BackgroundTransparency", "ImageTransparency" },
+	ViewportFrame = { "BackgroundTransparency", "ImageTransparency" },
+	UIStroke = { "Transparency" },
+}
+local function alfa(raiz: Instance, a: number)
+	local lista = raiz:GetDescendants()
+	table.insert(lista, raiz)
+	for _, o in ipairs(lista) do
+		local props = PROPS[o.ClassName]
+		if props then
+			local b = base[o]
+			if not b then
+				b = {}
+				for _, p in ipairs(props) do
+					b[p] = (o :: any)[p] or 0
+				end
+				base[o] = b
+			end
+			for _, p in ipairs(props) do
+				(o :: any)[p] = 1 - (1 - b[p]) * a
+			end
+		end
+	end
+end
+
+-- ===== controles, HUD e câmera do jogo =====
+local function controles(ligar: boolean)
+	pcall(function()
+		local mod = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule") :: any)
+		local c = mod:GetControls()
+		if ligar then
+			c:Enable()
+		else
+			c:Disable()
+		end
+	end)
+	pcall(function()
+		GuiService.TouchControlsEnabled = ligar
+	end)
+end
+
+local OUTRAS_GUIS = { "DriveHUD", "ShopUI" }
+local function esconderHUD(esconder: boolean)
+	local pg = player:FindFirstChild("PlayerGui")
+	if not pg then
+		return
+	end
+	for _, nome in ipairs(OUTRAS_GUIS) do
+		local g = pg:FindFirstChild(nome)
+		if g and g:IsA("ScreenGui") then
+			g.Enabled = not esconder
+		end
+	end
+	local botao = pg:FindFirstChild("DiarioBotao")
+	if botao and botao:IsA("ScreenGui") then
+		botao.Enabled = not esconder
+	end
+end
+
+local function devolverCamera()
+	camera = Workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Custom
+	camera.FieldOfView = 70
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		camera.CameraSubject = hum
+	end
+end
+
+-- ===== dados =====
+local function possui(id: string): boolean
+	return dados ~= nil and dados.owned ~= nil and dados.owned[id] == true
+end
+local function prefere(nome: string): boolean
+	if dados and dados.prefs and type(dados.prefs[nome]) == "boolean" then
+		return dados.prefs[nome]
+	end
+	return true
+end
+local function pedir(...: any): (boolean, string)
+	ultimaAcao = os.clock()
+	local ok, a, b = pcall(function(...)
+		return shopAction:InvokeServer(...)
+	end, ...)
+	ultimaAcao = os.clock()
+	if not ok then
+		return false, "Sem resposta do servidor. Tente de novo."
+	end
+	return a == true, tostring(b or "")
+end
+
+-- =====================================================================================
+-- Cena 3D
+-- =====================================================================================
+local function peca(pasta: Instance, nome: string, tamanho: Vector3, cf: CFrame, cor: Color3, material: Enum.Material, props: { [string]: any }?): BasePart
+	local p = make("Part", {
+		Name = nome,
+		Size = tamanho,
+		CFrame = cf,
+		Color = cor,
+		Material = material,
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		TopSurface = Enum.SurfaceType.Smooth,
+		BottomSurface = Enum.SurfaceType.Smooth,
+	}, nil)
+	if props then
+		for k, v in pairs(props) do
+			(p :: any)[k] = v
+		end
+	end
+	p.Parent = pasta
+	return p
+end
+
+-- Arte na face de cima (Back) de uma peça "deitada" (LivroCena.DEITADA).
+local function arte(p: BasePart, imagem: string, luz: number)
+	local sg = make("SurfaceGui", {
+		Name = "Arte",
+		Face = Enum.NormalId.Back,
+		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+		PixelsPerStud = 50,
+		LightInfluence = luz,
+	}, p)
+	make("ImageLabel", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Image = Imagens[imagem] or "",
+		ScaleType = Enum.ScaleType.Stretch,
+	}, sg)
+end
+
+local function emissor(pasta: Instance, nome: string, tamanho: Vector3, cf: CFrame, direcao: Enum.NormalId): ParticleEmitter
+	local p = peca(pasta, nome, tamanho, cf, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, { Transparency = 1, CastShadow = false })
+	return make("ParticleEmitter", {
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = ColorSequence.new(Color3.fromRGB(214, 196, 170)),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.4, 0.7), NumberSequenceKeypoint.new(1, 1) }),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1.4) }),
+		Lifetime = NumberRange.new(0.9, 1.5),
+		Speed = NumberRange.new(2.5, 5),
+		SpreadAngle = Vector2.new(25, 70),
+		Drag = 4,
+		Acceleration = Vector3.new(0, 0.7, 0),
+		RotSpeed = NumberRange.new(-40, 40),
+		Rotation = NumberRange.new(0, 360),
+		LightInfluence = 0.6,
+		Rate = 0,
+		EmissionDirection = direcao,
+	}, p)
+end
+
+local function montarCena()
+	local O = LivroCena.ORIGEM
+	local pasta = make("Folder", { Name = "LivroMenu" }, nil)
+	local c: any = { pasta = pasta, livro = {}, emissores = {} }
+
+	-- mesa e sala (a sala fecha a luz do sol: só o abajur ilumina a mesa)
+	local M = LivroCena.MESA
+	peca(pasta, "Mesa", M, CFrame.new(O + Vector3.new(0, -M.Y / 2, -2)), Color3.fromRGB(112, 70, 40), Enum.Material.Wood)
+	peca(pasta, "Borda", Vector3.new(M.X + 0.6, 0.5, 0.6), CFrame.new(O + Vector3.new(0, -0.6, M.Z / 2 - 2 + 0.3)), Color3.fromRGB(84, 50, 28), Enum.Material.Wood)
+	local SALA = { w = 90, h = 60, z0 = -24, z1 = 32 }
+	local parede = Color3.fromRGB(58, 40, 30)
+	peca(pasta, "ParedeFundo", Vector3.new(SALA.w, SALA.h, 1), CFrame.new(O + Vector3.new(0, 10, SALA.z0)), parede, Enum.Material.WoodPlanks)
+	peca(pasta, "ParedeFrente", Vector3.new(SALA.w, SALA.h, 1), CFrame.new(O + Vector3.new(0, 10, SALA.z1)), parede, Enum.Material.WoodPlanks)
+	peca(pasta, "ParedeEsq", Vector3.new(1, SALA.h, SALA.z1 - SALA.z0), CFrame.new(O + Vector3.new(-SALA.w / 2, 10, (SALA.z0 + SALA.z1) / 2)), parede, Enum.Material.WoodPlanks)
+	peca(pasta, "ParedeDir", Vector3.new(1, SALA.h, SALA.z1 - SALA.z0), CFrame.new(O + Vector3.new(SALA.w / 2, 10, (SALA.z0 + SALA.z1) / 2)), parede, Enum.Material.WoodPlanks)
+	peca(pasta, "Teto", Vector3.new(SALA.w, 1, SALA.z1 - SALA.z0), CFrame.new(O + Vector3.new(0, 40, (SALA.z0 + SALA.z1) / 2)), parede, Enum.Material.WoodPlanks)
+	peca(pasta, "Chao", Vector3.new(SALA.w, 1, SALA.z1 - SALA.z0), CFrame.new(O + Vector3.new(0, -20, (SALA.z0 + SALA.z1) / 2)), Color3.fromRGB(40, 28, 22), Enum.Material.WoodPlanks)
+	-- abajur (a luz quente da cena) à esquerda, atrás do livro
+	local ab = O + Vector3.new(-11.5, 0, -6.5)
+	peca(pasta, "AbajurBase", Vector3.new(0.5, 3, 3), CFrame.new(ab + Vector3.new(0, 0.25, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(60, 44, 24), Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
+	peca(pasta, "AbajurHaste", Vector3.new(0.35, 7, 0.35), CFrame.new(ab + Vector3.new(0.9, 3.6, 0.9)) * CFrame.Angles(0.25, 0, -0.25), Color3.fromRGB(150, 116, 60), Enum.Material.Metal)
+	local cupula = peca(pasta, "AbajurCupula", Vector3.new(2.6, 3.8, 3.8), CFrame.new(ab + Vector3.new(2.2, 6.8, 2.2)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(46, 84, 60), Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
+	make("PointLight", { Color = Color3.fromRGB(255, 206, 150), Brightness = 2.2, Range = 30, Shadows = true }, cupula)
+	-- luz fraca e fria do teto, para nada ficar preto demais
+	local teto = peca(pasta, "Luminaria", Vector3.new(2, 0.2, 2), CFrame.new(O + Vector3.new(4, 30, 4)), Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic, { Transparency = 1, CastShadow = false })
+	make("PointLight", { Color = Color3.fromRGB(190, 200, 230), Brightness = 0.7, Range = 45, Shadows = false }, teto)
+
+	-- tinteiro e pena à direita, atrás
+	local tin = O + Vector3.new(9.6, 0, -3.6)
+	peca(pasta, "Tinteiro", Vector3.new(1.2, 1.4, 1.4), CFrame.new(tin + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(20, 24, 34), Enum.Material.Glass, { Shape = Enum.PartType.Cylinder, Transparency = 0.2 })
+	peca(pasta, "TinteiroTampa", Vector3.new(0.3, 0.8, 0.8), CFrame.new(tin + Vector3.new(0, 1.35, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(150, 116, 60), Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
+	peca(pasta, "Pena", Vector3.new(0.5, 0.06, 4.6), CFrame.new(tin + Vector3.new(0.6, 2.4, 1.2)) * CFrame.Angles(math.rad(50), math.rad(-25), 0), CREME, Enum.Material.SmoothPlastic)
+	-- folha de mapa solta à esquerda, na frente
+	local mapa = peca(pasta, "Mapa", Vector3.new(6, 7, 0.04), CFrame.new(O + Vector3.new(-11, 0.02, 4.2)) * CFrame.Angles(0, math.rad(-12), 0) * LivroCena.DEITADA, PAPEL, Enum.Material.SmoothPlastic)
+	arte(mapa, "livro_pagina", 1)
+
+	-- miniatura do carro escolhido, à direita, na frente
+	local def = dados and CarCatalog.byId[dados.selected]
+	local tpl = def and CarPaint.template(def)
+	local geo = def and CarGeometry[def.model]
+	if tpl and geo then
+		local mini = tpl:Clone()
+		mini.Name = "Miniatura"
+		local origem = CFrame.new(0, geo.radius, 0)
+		for _, d in ipairs(mini:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.CFrame = origem * d.CFrame
+			end
+		end
+		mini.WorldPivot = CFrame.new()
+		if dados.custom and dados.custom[def.id] then
+			CarPaint.apply(mini, dados.custom[def.id])
+		end
+		mini:ScaleTo(0.17)
+		mini:PivotTo(CFrame.new(O + Vector3.new(9.4, 0, 3.2)) * CFrame.Angles(0, math.rad(35), 0))
+		mini.Parent = pasta
+	end
+
+	-- o livro
+	for _, p in ipairs(LivroCena.pecas()) do
+		local capa = p.tipo == "capa"
+		local cor = capa and AZUL_CAPA or Color3.fromRGB(236, 224, 196)
+		local parte = peca(pasta, p.nome, p.tamanho, LivroCena.cframe(p, 0), cor, capa and Enum.Material.Leather or Enum.Material.SmoothPlastic)
+		if p.face then
+			-- capa: um pouco de sombra da luz; páginas: sem luz, iguais às páginas 2D que entram por cima
+			arte(parte, p.face, capa and 0.65 or 0)
+		end
+		table.insert(c.livro, { def = p, parte = parte })
+	end
+	c.lombada = peca(pasta, "Lombada", LivroCena.LOMBADA, LivroCena.lombada(0), Color3.fromRGB(20, 34, 58), Enum.Material.Leather)
+	c.brilho = make("Highlight", {
+		FillTransparency = 1,
+		OutlineColor = DOURADO,
+		OutlineTransparency = 1,
+		DepthMode = Enum.HighlightDepthMode.Occluded,
+	}, nil)
+	local modelo = make("Model", { Name = "Livro" }, pasta)
+	for _, item in ipairs(c.livro) do
+		item.parte.Parent = modelo
+	end
+	c.lombada.Parent = modelo
+	c.brilho.Adornee = modelo
+	c.brilho.Parent = modelo
+
+	-- poeira: um emissor em cada borda do livro, soprando para fora
+	local cw, ch = LivroCena.CAPA.X, LivroCena.CAPA.Y
+	local y = 0.15
+	c.emissores.esq = emissor(pasta, "PoeiraEsq", Vector3.new(0.2, 0.2, ch), CFrame.new(-0.3, y, 0), Enum.NormalId.Left)
+	c.emissores.dir = emissor(pasta, "PoeiraDir", Vector3.new(0.2, 0.2, ch), CFrame.new(cw + 0.3, y, 0), Enum.NormalId.Right)
+	c.emissores.tras = emissor(pasta, "PoeiraTras", Vector3.new(cw, 0.2, 0.2), CFrame.new(cw / 2, y, -ch / 2 - 0.3), Enum.NormalId.Front)
+	c.emissores.frente = emissor(pasta, "PoeiraFrente", Vector3.new(cw, 0.2, 0.2), CFrame.new(cw / 2, y, ch / 2 + 0.3), Enum.NormalId.Back)
+	for _, e in pairs(c.emissores) do
+		local p = e.Parent :: BasePart
+		p.CFrame = CFrame.new(O) * p.CFrame
+	end
+
+	pasta.Parent = Workspace
+	return c
+end
+
+-- Põe as peças do livro no ângulo da capa e na altura da queda.
+local function posicionarLivro()
+	if not cena then
+		return
+	end
+	local sobe = CFrame.new(0, altura, 0)
+	for _, item in ipairs(cena.livro) do
+		item.parte.CFrame = sobe * LivroCena.cframe(item.def, angulo)
+	end
+	cena.lombada.CFrame = sobe * LivroCena.lombada(angulo)
+end
+
+local function poeira(qual: { string }, n: number)
+	if not cena then
+		return
+	end
+	for _, nome in ipairs(qual) do
+		local e = cena.emissores[nome]
+		if e then
+			e:Emit(n)
+		end
+	end
+end
+
+-- =====================================================================================
+-- Interface 2D
+-- =====================================================================================
+local function texto(parent: Instance, t: string, x: number, y: number, w: number, h: number, fonte: Enum.Font, tam: number, cor: Color3?, props: { [string]: any }?)
+	local l = make("TextLabel", {
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(w, h),
+		Text = t,
+		Font = fonte,
+		TextSize = tam,
+		TextColor3 = cor or TINTA,
+		TextWrapped = true,
+	}, parent)
+	if props then
+		for k, v in pairs(props) do
+			(l :: any)[k] = v
+		end
+	end
+	return l
+end
+
+-- Botão "escrito à tinta": texto sem fundo; ao tocar, escurece e ganha um traço embaixo.
+local function botaoTinta(parent: Instance, t: string, x: number, y: number, w: number, h: number, tam: number, onClick: () -> ())
+	local b = make("TextButton", {
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(w, h),
+		Text = t,
+		Font = F_TITULO,
+		TextSize = tam,
+		TextColor3 = TINTA,
+	}, parent)
+	local traco = make("Frame", {
+		Name = "Traco",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 1, -6),
+		Size = UDim2.fromOffset(0, 2),
+		BackgroundColor3 = TINTA,
+		BorderSizePixel = 0,
+	}, b)
+	b.MouseButton1Down:Connect(function()
+		b.TextColor3 = Color3.fromRGB(50, 30, 16)
+		traco.Size = UDim2.fromOffset(math.min(w - 20, tam * #t * 0.42), 2)
+	end)
+	b.MouseButton1Up:Connect(function()
+		b.TextColor3 = TINTA
+	end)
+	b.MouseLeave:Connect(function()
+		b.TextColor3 = TINTA
+	end)
+	b.Activated:Connect(function()
+		if not ocupado then
+			onClick()
+		end
+	end)
+	return b
+end
+
+-- Botão "carimbo": caixa com contorno de tinta colorida, um pouco torta.
+local function carimbo(parent: Instance, t: string, x: number, y: number, w: number, h: number, cor: Color3, tam: number, onClick: (() -> ())?)
+	local b = make("TextButton", {
+		BackgroundColor3 = cor,
+		BackgroundTransparency = 0.9,
+		AutoButtonColor = false,
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(w, h),
+		Rotation = -1.5,
+		Text = t,
+		Font = F_TITULO,
+		TextSize = tam,
+		TextColor3 = cor,
+	}, parent)
+	make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
+	make("UIStroke", { Color = cor, Thickness = 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	if onClick then
+		b.MouseButton1Down:Connect(function()
+			b.BackgroundTransparency = 0.75
+		end)
+		b.MouseButton1Up:Connect(function()
+			b.BackgroundTransparency = 0.9
+		end)
+		b.MouseLeave:Connect(function()
+			b.BackgroundTransparency = 0.9
+		end)
+		b.Activated:Connect(function()
+			if not ocupado then
+				onClick()
+			end
+		end)
+	end
+	return b
+end
+
+local function linha(parent: Instance, x: number, y: number, w: number, transp: number?)
+	return make("Frame", {
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(w, 1),
+		BackgroundColor3 = TINTA,
+		BackgroundTransparency = transp or 0.45,
+		BorderSizePixel = 0,
+	}, parent)
+end
+
+local function enfeite(parent: Instance, y: number)
+	linha(parent, 60, y, 90, 0.35)
+	linha(parent, PAG_W - 150, y, 90, 0.35)
+	make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(PAG_W / 2, y),
+		Size = UDim2.fromOffset(8, 8),
+		Rotation = 45,
+		BackgroundColor3 = TINTA,
+		BorderSizePixel = 0,
+	}, parent)
+end
+
+-- sombra da dobra (perto da lombada), para a página não parecer chapada
+local function dobra(pagina: Instance, lado: string)
+	local f = make("Frame", {
+		Name = "Dobra",
+		Size = UDim2.new(0, 26, 1, 0),
+		Position = lado == "esq" and UDim2.new(1, -26, 0, 0) or UDim2.new(0, 0, 0, 0),
+		BackgroundColor3 = Color3.fromRGB(60, 40, 20),
+		BackgroundTransparency = 0,
+		BorderSizePixel = 0,
+	}, pagina)
+	make("UIGradient", {
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, lado == "esq" and 1 or 0.55), NumberSequenceKeypoint.new(1, lado == "esq" and 0.55 or 1) }),
+	}, f)
+end
+
+local function criarUI()
+	local pg = player:WaitForChild("PlayerGui")
+	local gui = make("ScreenGui", {
+		Name = "LivroUI",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		ScreenInsets = Enum.ScreenInsets.None,
+		DisplayOrder = 50,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	}, nil)
+	local u: any = { gui = gui }
+
+	-- o livro 2D (duas páginas), escalado e posicionado em cima das páginas 3D
+	u.livro = make("Frame", {
+		Name = "Livro",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(LIVRO_W, PAG_H),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, gui)
+	u.escala = make("UIScale", { Scale = 1 }, u.livro)
+	local function pagina(nome: string, x: number)
+		local p = make("ImageLabel", {
+			Name = nome,
+			Position = UDim2.fromOffset(x, 0),
+			Size = UDim2.fromOffset(PAG_W, PAG_H),
+			BackgroundTransparency = 1,
+			Image = Imagens.livro_pagina or "",
+			ScaleType = Enum.ScaleType.Stretch,
+		}, u.livro)
+		local conteudo = make("Frame", { Name = "Conteudo", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, p)
+		return p, conteudo
+	end
+	u.pagEsq, u.esq = pagina("PaginaEsquerda", 0)
+	u.pagDir, u.dir = pagina("PaginaDireita", PAG_W + VAO)
+	dobra(u.pagEsq, "esq")
+	dobra(u.pagDir, "dir")
+	-- a fresta entre as duas páginas: a cor da dobra, senão a lombada 3D embaixo aparece como um fio preto
+	make("Frame", {
+		Name = "Calha",
+		Position = UDim2.fromOffset(PAG_W, 0),
+		Size = UDim2.fromOffset(VAO, PAG_H),
+		BackgroundColor3 = Color3.fromRGB(128, 106, 78),
+		BorderSizePixel = 0,
+	}, u.livro)
+	-- a folha que vira
+	u.folha = make("ImageLabel", {
+		Name = "Folha",
+		Size = UDim2.fromOffset(PAG_W, PAG_H),
+		BackgroundTransparency = 1,
+		Image = Imagens.livro_pagina or "",
+		ScaleType = Enum.ScaleType.Stretch,
+		ZIndex = 5,
+		Visible = false,
+	}, u.livro)
+	u.folhaLuz = make("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(196, 184, 166)),
+			ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(0.85, Color3.fromRGB(246, 242, 236)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(214, 204, 190)),
+		}),
+	}, u.folha)
+
+	-- tocar em qualquer lugar (abrir o livro); também segura toques durante as animações
+	u.toque = make("TextButton", {
+		Name = "Toque",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		ZIndex = 20,
+		Visible = false,
+	}, gui)
+	u.dica = make("TextLabel", {
+		Name = "Dica",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -18),
+		Size = UDim2.new(0.7, 0, 0, 40),
+		BackgroundTransparency = 1,
+		Text = "Toque no livro para abrir",
+		Font = F_TITULO,
+		TextScaled = true,
+		TextColor3 = CREME,
+		TextStrokeColor3 = Color3.fromRGB(30, 18, 10),
+		TextStrokeTransparency = 0.35,
+		TextTransparency = 1,
+		ZIndex = 21,
+	}, gui)
+	make("UITextSizeConstraint", { MaxTextSize = 30 }, u.dica)
+
+	-- fechar sem jogar (canto de cima, longe do livro)
+	u.fechar = make("TextButton", {
+		Name = "Fechar",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -14, 0, 12),
+		Size = UDim2.fromOffset(46, 46),
+		BackgroundColor3 = Color3.fromRGB(30, 20, 14),
+		BackgroundTransparency = 0.35,
+		Text = "✕",
+		Font = Enum.Font.GothamBold,
+		TextSize = 22,
+		TextColor3 = CREME,
+		ZIndex = 22,
+		Visible = false,
+	}, gui)
+	make("UICorner", { CornerRadius = UDim.new(1, 0) }, u.fechar)
+
+	-- vidro: rachaduras, clarão e cacos
+	u.rachaduras = make("ImageLabel", {
+		Name = "Rachaduras",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Image = Imagens.livro_rachaduras or "",
+		ScaleType = Enum.ScaleType.Stretch,
+		ImageTransparency = 1,
+		ZIndex = 30,
+		Visible = false,
+	}, gui)
+	u.cacos = make("Frame", { Name = "Cacos", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 31 }, gui)
+	u.clarao = make("Frame", {
+		Name = "Clarao",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 40,
+	}, gui)
+	u.escuro = make("Frame", {
+		Name = "Escuro",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0,
+		BorderSizePixel = 0,
+		ZIndex = 50,
+	}, gui)
+
+	gui.Parent = pg
+	return u
+end
+
+-- Põe o livro 2D em cima das páginas 3D (câmera de cima), na escala certa.
+local function encaixarLivro()
+	if not ui then
+		return
+	end
+	local vs = camera.ViewportSize
+	local w, h = vs.X, vs.Y
+	local d0 = LivroCena.distancia(w, h)
+	local k = cubica(zoomK)
+	local alvoX = LivroCena.CALHA + LivroCena.PAGINA.X / 2
+	local cx, d = alvoX * k, d0 * (1 + (LivroCena.ZOOM_FINAL - 1) * k)
+	local x, y, rw, rh = LivroCena.retanguloPaginas(cx, 0, d, w, h)
+	ui.livro.Position = UDim2.fromOffset(x + rw / 2, y + rh / 2)
+	ui.escala.Scale = rh / PAG_H
+	return cx, d
+end
+
+-- =====================================================================================
+-- Páginas
+-- =====================================================================================
+-- (definidas mais abaixo)
+local renderizar: () -> ()
+local mostrarDireita: (string) -> ()
+local virarPara: (string) -> ()
+local pegarEstrada: () -> ()
+local avisar: (string, boolean) -> ()
+
+local function limpar(f: Instance)
+	for _, c in ipairs(f:GetChildren()) do
+		c:Destroy()
+	end
+end
+
+-- ----- menu: página da esquerda -----
+local function menuEsquerda(f: Frame)
+	make("ImageLabel", {
+		Name = "Emblema",
+		Position = UDim2.fromOffset(PAG_W / 2 - 46, 34),
+		Size = UDim2.fromOffset(92, 92),
+		BackgroundTransparency = 1,
+		Image = Imagens.livro_emblema or "",
+		ScaleType = Enum.ScaleType.Fit,
+	}, f)
+	texto(f, "Porto Solaris", 24, 128, PAG_W - 48, 46, F_TITULO, 40)
+	texto(f, "Diário de Bordo", 24, 172, PAG_W - 48, 26, F_MAO, 21, TINTA_CLARA)
+	enfeite(f, 210)
+	local itens = {
+		{ "Jogar", "jogar" },
+		{ "Configurações", "config" },
+		{ "Sobre", "sobre" },
+		{ "Ajuda", "ajuda" },
+	}
+	for i, it in ipairs(itens) do
+		local escolhido = direita == it[2]
+		local b = botaoTinta(f, (escolhido and "› " or "") .. it[1], 28, 222 + (i - 1) * 50, PAG_W - 56, 46, 30, function()
+			if it[2] == "jogar" then
+				tocar("folha")
+				virarPara("carro")
+			elseif direita == it[2] then
+				mostrarDireita("desenho")
+			else
+				mostrarDireita(it[2])
+			end
+		end)
+		b.Name = "Botao_" .. it[2]
+	end
+end
+
+-- ----- menu: página da direita -----
+local function toggle(f: Frame, y: number, rotulo: string, nome: string)
+	texto(f, rotulo, 28, y, 196, 50, F_TEXTO, 17, TINTA, { TextXAlignment = Enum.TextXAlignment.Left })
+	local ligado = prefere(nome)
+	local b = carimbo(f, ligado and "Sim ✓" or "Não", 228, y + 3, 84, 44, ligado and VERDE or CARIMBO, 22, function()
+		local novo = not prefere(nome)
+		if dados then
+			dados.prefs = dados.prefs or {}
+			dados.prefs[nome] = novo
+		end
+		mostrarDireita("config")
+		local ok, msg = pedir("Prefs", nome, novo)
+		if not ok then
+			if dados and dados.prefs then
+				dados.prefs[nome] = not novo
+			end
+			mostrarDireita("config")
+			if ui and ui.aviso then
+				ui.aviso.Text = msg
+			end
+		end
+	end)
+	b.Name = "Opcao_" .. nome
+end
+
+local function direitaConteudo(f: Frame, qual: string)
+	if qual == "desenho" then
+		make("ImageLabel", {
+			Name = "Ilustracao",
+			Position = UDim2.fromOffset(40, 40),
+			Size = UDim2.fromOffset(260, 330),
+			BackgroundTransparency = 1,
+			Image = Imagens.livro_ilustracao or "",
+			ScaleType = Enum.ScaleType.Fit,
+		}, f)
+		texto(f, "~ O Porto ao Entardecer ~", 24, 378, PAG_W - 48, 30, F_MAO, 21, TINTA_CLARA)
+		texto(f, "edição 2  ·  " .. #CarCatalog.list .. " carros na garagem do porto", 24, 404, PAG_W - 48, 22, F_TEXTO, 14, TINTA_CLARA)
+	elseif qual == "config" then
+		texto(f, "Configurações", 24, 34, PAG_W - 48, 44, F_TITULO, 34)
+		enfeite(f, 86)
+		toggle(f, 108, "Abrir o diário quando entrar no jogo", "livro")
+		toggle(f, 172, "Efeito de vidro quebrando ao sair", "vidro")
+		ui.aviso = texto(f, "Suas escolhas ficam guardadas no seu diário.", 28, 250, PAG_W - 56, 50, F_MAO, 18, TINTA_CLARA)
+		botaoTinta(f, "‹ voltar ao desenho", 28, 384, PAG_W - 56, 42, 22, function()
+			mostrarDireita("desenho")
+		end)
+	elseif qual == "sobre" then
+		texto(f, "Sobre", 24, 34, PAG_W - 48, 44, F_TITULO, 34)
+		enfeite(f, 86)
+		texto(
+			f,
+			"Porto Solaris é uma cidade no litoral feita para dirigir. Passeie pelas avenidas, ganhe Solaris$ andando rápido, compre carros novos, pinte do seu jeito e encontre a galera no Encontro, ao pôr do sol.",
+			28,
+			100,
+			PAG_W - 56,
+			196,
+			F_TEXTO,
+			16,
+			TINTA,
+			{ TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, LineHeight = 1.15 }
+		)
+		texto(f, #CarCatalog.list .. " carros  ·  pintura  ·  garagem  ·  exposição", 28, 304, PAG_W - 56, 40, F_MAO, 18, TINTA_CLARA)
+		botaoTinta(f, "‹ voltar ao desenho", 28, 384, PAG_W - 56, 42, 22, function()
+			mostrarDireita("desenho")
+		end)
+	elseif qual == "ajuda" then
+		texto(f, "Ajuda", 24, 34, PAG_W - 48, 44, F_TITULO, 34)
+		enfeite(f, 86)
+		local dicas = {
+			"<b>CHAMAR CARRO</b>: seu carro aparece na sua frente.",
+			"<b>Joystick</b>: acelera, freia e vira o carro.",
+			"<b>Pular</b>: sai do carro.",
+			"<b>VIRAR CARRO</b>: desvira se capotar.",
+			"<b>MENU</b>: garagem, concessionária e pintura.",
+			"<b>DIÁRIO</b>: abre este livro de novo.",
+		}
+		for i, d in ipairs(dicas) do
+			texto(f, d, 28, 96 + (i - 1) * 46, PAG_W - 56, 44, F_TEXTO, 15, TINTA, {
+				RichText = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+		end
+		botaoTinta(f, "‹ voltar ao desenho", 28, 384, PAG_W - 56, 42, 22, function()
+			mostrarDireita("desenho")
+		end)
+	end
+end
+
+-- Troca o conteúdo da página da direita no menu (some, troca, aparece).
+mostrarDireita = function(qual: string)
+	if not ui then
+		return
+	end
+	local antes = direita
+	direita = qual
+	if antes == qual then
+		limpar(ui.dir)
+		direitaConteudo(ui.dir, qual)
+		limpar(ui.esq)
+		menuEsquerda(ui.esq)
+		return
+	end
+	tocar("folha", 0.25)
+	limpar(ui.esq)
+	menuEsquerda(ui.esq)
+	local velho = ui.dir
+	animar(T.trocar / 2, function(k)
+		alfa(velho, 1 - k)
+	end, function()
+		limpar(velho)
+		direitaConteudo(velho, qual)
+		alfa(velho, 0)
+		animar(T.trocar / 2, function(k)
+			alfa(velho, k)
+		end)
+	end)
+end
+
+-- ----- "Seu Carro": página da esquerda -----
+local function statusCarro(def: any): (string, Color3)
+	if dados and dados.selected == def.id then
+		return "em uso ✓", VERDE
+	elseif possui(def.id) then
+		return "na garagem", TINTA
+	end
+	return dinheiro(def.price), CARIMBO
+end
+
+local function slotsDe(def: any): { string }
+	local s = CarPaint.slots(def)
+	local out = {}
+	for _, n in ipairs(s) do
+		if n == "body" or n == "rim" then
+			table.insert(out, n)
+		end
+	end
+	return out
+end
+
+local function carroEsquerda(f: Frame)
+	local def = CarCatalog.byId[previa or ""] or CarCatalog.list[1]
+	texto(f, "Seu Carro", 24, 30, PAG_W - 48, 44, F_TITULO, 36)
+	local abas = { { "Carros", "carros" }, { "Cor", "cor" } }
+	if table.find(slotsDe(def), "rim") then
+		table.insert(abas, { "Aros", "aros" })
+	end
+	if aba == "aros" and #abas < 3 then
+		aba = "carros"
+	end
+	for i, a in ipairs(abas) do
+		local x = 28 + (i - 1) * 96
+		local b = make("TextButton", {
+			Name = "Aba_" .. a[2],
+			Position = UDim2.fromOffset(x, 74),
+			Size = UDim2.fromOffset(92, 42),
+			BackgroundTransparency = 1,
+			Text = a[1],
+			Font = F_TITULO,
+			TextSize = 24,
+			TextColor3 = aba == a[2] and TINTA or TINTA_CLARA,
+		}, f)
+		if aba == a[2] then
+			make("Frame", { Position = UDim2.fromOffset(x + 14, 114), Size = UDim2.fromOffset(64, 3), BackgroundColor3 = TINTA, BorderSizePixel = 0 }, f)
+		end
+		b.Activated:Connect(function()
+			if not ocupado and aba ~= a[2] then
+				aba = a[2]
+				corPrevia = {}
+				tocar("caneta", 0.3)
+				renderizar()
+			end
+		end)
+	end
+	linha(f, 28, 122, PAG_W - 56, 0.6)
+
+	if aba == "carros" then
+		local lista = make("ScrollingFrame", {
+			Name = "Lista",
+			Position = UDim2.fromOffset(24, 128),
+			Size = UDim2.fromOffset(PAG_W - 48, 250),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 5,
+			ScrollBarImageColor3 = TINTA,
+			ScrollBarImageTransparency = 0.3,
+			CanvasSize = UDim2.new(),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+		}, f)
+		make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 0) }, lista)
+		local ordem, categoria = 0, nil
+		local larg = PAG_W - 60
+		for _, d in ipairs(CarCatalog.list) do
+			if d.category ~= categoria then
+				categoria = d.category
+				ordem += 1
+				texto(lista, "— " .. categoria .. " —", 0, 0, larg, 28, F_TITULO, 19, TINTA_CLARA, { LayoutOrder = ordem, Name = "Cat_" .. categoria })
+			end
+			ordem += 1
+			local sel = d.id == def.id
+			local b = make("TextButton", {
+				Name = "Carro_" .. d.id,
+				LayoutOrder = ordem,
+				Size = UDim2.fromOffset(larg, 46),
+				BackgroundColor3 = TINTA,
+				BackgroundTransparency = sel and 0.86 or 1,
+				AutoButtonColor = false,
+				Text = "",
+			}, lista)
+			texto(b, (sel and "› " or "") .. d.name, 6, 0, 170, 46, F_TEXTO, 17, TINTA, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Nome" })
+			local st, cor = statusCarro(d)
+			texto(b, st, 170, 0, larg - 176, 46, F_MAO, 17, cor, { TextXAlignment = Enum.TextXAlignment.Right, Name = "Status" })
+			linha(b, 0, 45, larg, 0.8)
+			b.Activated:Connect(function()
+				if not ocupado and previa ~= d.id then
+					previa = d.id
+					corPrevia = {}
+					tocar("caneta", 0.25)
+					renderizar()
+				end
+			end)
+			if sel then
+				-- deixa o carro escolhido à vista
+				local linhaY = (ordem - 1) * 42
+				lista.CanvasPosition = Vector2.new(0, math.max(0, linhaY - 100))
+			end
+		end
+	else
+		local slot = aba == "cor" and "body" or "rim"
+		texto(f, slot == "body" and "Cor da carroceria" or "Cor dos aros", 24, 130, PAG_W - 48, 28, F_TITULO, 22)
+		local custom = dados and dados.custom and dados.custom[def.id] or {}
+		local atual = corPrevia[slot] or custom[slot]
+		for i, c in ipairs(Palette.colors) do
+			local col, lin = (i - 1) % 5, math.floor((i - 1) / 5)
+			local b = make("TextButton", {
+				Name = "Cor_" .. i,
+				Position = UDim2.fromOffset(34 + col * 56, 164 + lin * 58),
+				Size = UDim2.fromOffset(48, 48),
+				BackgroundColor3 = c.color,
+				AutoButtonColor = false,
+				Text = "",
+			}, f)
+			make("UICorner", { CornerRadius = UDim.new(1, 0) }, b)
+			make("UIStroke", { Color = TINTA, Thickness = atual == i and 4 or 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+			b.Activated:Connect(function()
+				if not ocupado then
+					corPrevia[slot] = i
+					tocar("caneta", 0.25)
+					renderizar()
+				end
+			end)
+		end
+		local nomeCor = atual and Palette.colors[atual] and Palette.colors[atual].name or "Toque numa cor para ver no carro"
+		texto(f, nomeCor, 24, 280, PAG_W - 48, 26, F_MAO, 19, TINTA_CLARA)
+		if not possui(def.id) then
+			texto(f, "Compre este carro para pintar.", 24, 316, PAG_W - 48, 40, F_MAO, 18, CARIMBO)
+		elseif corPrevia[slot] and corPrevia[slot] ~= custom[slot] then
+			local b = carimbo(f, "Pintar  ·  " .. dinheiro(Palette.PRICE), 70, 314, 200, 44, CARIMBO, 22, function()
+				ocupado = true
+				local ok, msg = pedir("Paint", def.id, slot, corPrevia[slot])
+				ocupado = false
+				if ok then
+					tocar("carimbo")
+					corPrevia[slot] = nil
+				end
+				renderizar()
+				avisar(msg, ok)
+			end)
+			b.Name = "Pintar"
+		else
+			texto(f, "Cada pintura custa " .. dinheiro(Palette.PRICE) .. ".", 24, 316, PAG_W - 48, 40, F_MAO, 18, TINTA_CLARA)
+		end
+	end
+
+	local voltar = botaoTinta(f, "‹ Voltar", 24, 386, 104, 44, 24, function()
+		tocar("folha")
+		virarPara("menu")
+	end)
+	voltar.Name = "Voltar"
+	local ir = carimbo(f, "Pegar a estrada ›", 140, 386, 176, 44, CARIMBO, 22, function()
+		pegarEstrada()
+	end)
+	ir.Name = "PegarEstrada"
+end
+
+-- ----- "Seu Carro": página da direita (o carro girando numa foto) -----
+local function prepararPrevia(foto: Frame, def: any)
+	local vp = make("ViewportFrame", {
+		Name = "Previa",
+		Position = UDim2.fromOffset(8, 8),
+		Size = UDim2.new(1, -16, 1, -30),
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromRGB(150, 140, 135),
+		LightColor = Color3.fromRGB(255, 232, 205),
+		LightDirection = Vector3.new(-0.6, -1, -0.45),
+	}, foto)
+	local cam = make("Camera", { FieldOfView = 30 }, vp)
+	vp.CurrentCamera = cam
+	local tpl = CarPaint.template(def)
+	local geo = CarGeometry[def.model]
+	if not tpl or not geo then
+		texto(foto, "(foto indisponível)", 8, 60, 244, 30, F_MAO, 16, TINTA_CLARA)
+		return nil
+	end
+	local m = tpl:Clone()
+	m.Name = "Carro"
+	local origem = CFrame.new(0, geo.radius, 0)
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.CFrame = origem * d.CFrame
+		end
+	end
+	m.WorldPivot = CFrame.new()
+	m.Parent = vp
+	local comp = geo.hi.Z - geo.lo.Z
+	make("Part", {
+		Name = "Giratorio",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.5, comp * 1.08, comp * 1.08),
+		CFrame = CFrame.new(0, -0.25, (geo.lo.Z + geo.hi.Z) / 2) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = Color3.fromRGB(70, 46, 28),
+		Material = Enum.Material.Wood,
+		Anchored = true,
+	}, vp)
+	return {
+		vp = vp,
+		cam = cam,
+		modelo = m,
+		centro = Vector3.new(0, (geo.hi.Y + geo.radius) * 0.42, (geo.lo.Z + geo.hi.Z) / 2),
+		dist = comp * 1.55,
+	}
+end
+
+local function pintarPrevia()
+	if not ui or not ui.previa or not ui.previa.modelo then
+		return
+	end
+	local def = CarCatalog.byId[previa or ""]
+	if not def then
+		return
+	end
+	local custom = dados and dados.custom and dados.custom[def.id] or {}
+	local mistura = { body = corPrevia.body or custom.body, rim = corPrevia.rim or custom.rim }
+	CarPaint.apply(ui.previa.modelo, mistura)
+end
+
+local function barra(f: Frame, y: number, rotulo: string, valor: number, max: number, mostrar: string)
+	texto(f, rotulo, 24, y, 96, 24, F_TEXTO, 15, TINTA, { TextXAlignment = Enum.TextXAlignment.Left })
+	local fundo = make("Frame", { Position = UDim2.fromOffset(122, y + 7), Size = UDim2.fromOffset(108, 11), BackgroundTransparency = 1 }, f)
+	make("UIStroke", { Color = TINTA, Thickness = 1.5, Transparency = 0.2 }, fundo)
+	make("Frame", { Name = "Cheio", Size = UDim2.new(clamp01(valor / max), 0, 1, 0), BackgroundColor3 = TINTA, BackgroundTransparency = 0.15, BorderSizePixel = 0 }, fundo)
+	texto(f, mostrar, 234, y, PAG_W - 24 - 234, 24, F_MAO, 16, TINTA, { TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false })
+end
+
+local maxVel, maxForca = 0, 0
+for _, d in ipairs(CarCatalog.list) do
+	maxVel = math.max(maxVel, d.topSpeed)
+	maxForca = math.max(maxForca, d.torque)
+end
+
+local function carroDireita(f: Frame)
+	local def = CarCatalog.byId[previa or ""] or CarCatalog.list[1]
+	local n = table.find(CarCatalog.list, def) or 1
+	texto(f, def.name, 24, 28, PAG_W - 48, 40, F_TITULO, 32)
+	texto(f, def.category .. "  ·  nº " .. string.format("%02d", n) .. " de " .. #CarCatalog.list, 24, 66, PAG_W - 48, 22, F_MAO, 17, TINTA_CLARA)
+
+	-- a foto colada: papel branco, céu de fim de tarde e o carro girando
+	local foto = make("Frame", {
+		Name = "Foto",
+		Position = UDim2.fromOffset(36, 96),
+		Size = UDim2.fromOffset(268, 182),
+		BackgroundColor3 = CREME,
+		BorderSizePixel = 0,
+	}, f)
+	make("UIStroke", { Color = TINTA, Thickness = 1, Transparency = 0.55 }, foto)
+	local ceu = make("Frame", { Name = "Ceu", Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -30), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, foto)
+	make("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 70, 130)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(236, 128, 96)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(252, 196, 120)),
+		}),
+	}, ceu)
+	texto(foto, "Porto Solaris, fim de tarde", 8, 160, 252, 20, F_MAO, 14, TINTA_CLARA)
+	for _, lado in ipairs({ -1, 1 }) do
+		make("Frame", {
+			Name = "Fita",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(lado < 0 and 44 or PAG_W - 44, 100),
+			Size = UDim2.fromOffset(58, 16),
+			Rotation = lado * -32,
+			BackgroundColor3 = Color3.fromRGB(236, 222, 180),
+			BackgroundTransparency = 0.25,
+			BorderSizePixel = 0,
+		}, f)
+	end
+	ui.previa = prepararPrevia(foto, def)
+	pintarPrevia()
+
+	barra(f, 286, "Velocidade", def.topSpeed, maxVel, def.topSpeed .. " km/h")
+	local nota = math.clamp(math.floor(10 * def.torque / maxForca + 0.5), 1, 10)
+	barra(f, 312, "Força", def.torque, maxForca, nota .. " de 10")
+
+	-- preço e ação
+	local acao
+	if not possui(def.id) then
+		texto(f, dinheiro(def.price), 24, 344, 140, 44, F_MAO, 24, CARIMBO, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Preco" })
+		acao = carimbo(f, "Comprar", 176, 344, 136, 44, CARIMBO, 24, function()
+			ocupado = true
+			local ok, msg = pedir("Buy", def.id)
+			if ok then
+				tocar("carimbo")
+				-- já deixa o carro novo em uso (o servidor aceita um pedido a cada 0,4 s)
+				depois(0.45, function()
+					local ok2 = pedir("Select", def.id)
+					if ok2 and dados then
+						dados.selected = def.id
+					end
+					ocupado = false
+					renderizar()
+					avisar(ok2 and "Já está em uso. Boa viagem!" or "", true)
+				end)
+			else
+				ocupado = false
+			end
+			renderizar()
+			avisar(msg, ok)
+		end)
+	elseif dados and dados.selected == def.id then
+		texto(f, "na sua garagem", 24, 344, 150, 44, F_MAO, 20, TINTA_CLARA, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Preco" })
+		acao = carimbo(f, "Em uso ✓", 176, 344, 136, 44, VERDE, 24, nil)
+	else
+		texto(f, "na sua garagem", 24, 344, 150, 44, F_MAO, 20, TINTA_CLARA, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Preco" })
+		acao = carimbo(f, "Usar este", 176, 344, 136, 44, TINTA, 24, function()
+			ocupado = true
+			local ok, msg = pedir("Select", def.id)
+			ocupado = false
+			if ok and dados then
+				dados.selected = def.id
+				tocar("carimbo")
+			end
+			renderizar()
+			avisar(msg, ok)
+		end)
+	end
+	acao.Name = "Acao"
+	ui.carteira = texto(f, "Carteira: " .. (dados and dinheiro(dados.money) or "..."), 24, 396, PAG_W - 48, 30, F_MAO, 19, TINTA, { Name = "Carteira" })
+end
+
+-- Recado curto no lugar da carteira (verde = deu certo).
+local avisoAte = 0
+avisar = function(msg: string, ok: boolean)
+	if not ui or not ui.carteira or msg == "" then
+		return
+	end
+	ui.carteira.Text = msg
+	ui.carteira.TextColor3 = ok and VERDE or CARIMBO
+	avisoAte = relogio + 2.5
+end
+
+renderizar = function()
+	if not ui then
+		return
+	end
+	limpar(ui.esq)
+	limpar(ui.dir)
+	ui.previa = nil
+	ui.carteira = nil
+	ui.aviso = nil
+	if tela == "menu" then
+		menuEsquerda(ui.esq)
+		direitaConteudo(ui.dir, direita)
+	else
+		carroEsquerda(ui.esq)
+		carroDireita(ui.dir)
+	end
+end
+
+-- ----- folha virando -----
+-- "carro": a folha da direita vira para a esquerda (avança); "menu": volta.
+virarPara = function(destino: string)
+	if not ui or ocupado or tela == destino then
+		return
+	end
+	ocupado = true
+	ui.toque.Visible = true
+	local avanca = destino == "carro"
+	local origem = avanca and ui.dir or ui.esq -- conteúdo que sai com a folha
+	local outro = avanca and ui.esq or ui.dir -- conteúdo coberto quando a folha deita do outro lado
+	local folha = ui.folha
+	local xDir = PAG_W + VAO
+	animar(0.12, function(k)
+		alfa(origem, 1 - k)
+	end, function()
+		-- monta a tela nova embaixo; o lado que a folha ainda vai cobrir continua mostrando o antigo
+		tela = destino
+		if destino == "carro" then
+			previa = previa or (dados and dados.selected) or CarCatalog.list[1].id
+			aba = "carros"
+			corPrevia = {}
+		else
+			direita = "desenho"
+		end
+		local guardado = {}
+		for _, c in ipairs(outro:GetChildren()) do
+			c.Parent = nil
+			table.insert(guardado, c)
+		end
+		renderizar()
+		local novoOutro = {}
+		for _, c in ipairs(outro:GetChildren()) do
+			c.Parent = nil
+			table.insert(novoOutro, c)
+		end
+		for _, c in ipairs(guardado) do
+			c.Parent = outro
+		end
+		folha.Visible = true
+		animar(T.virar, function(k)
+			local th = math.pi * suave(k)
+			local largura = math.abs(math.cos(th)) * PAG_W
+			local sobe = 1 + 0.05 * math.sin(th)
+			local sombra = 1 - 0.28 * math.sin(th)
+			folha.ImageColor3 = Color3.new(sombra, sombra * 0.97, sombra * 0.93)
+			folha.Size = UDim2.fromOffset(largura, PAG_H * sobe)
+			local primeiraMetade = th < math.pi / 2
+			-- presa na lombada: na primeira metade do lado de onde saiu, na segunda do outro lado
+			if primeiraMetade == avanca then
+				folha.AnchorPoint = Vector2.new(0, 0.5)
+				folha.Position = UDim2.fromOffset(xDir - VAO / 2, PAG_H / 2)
+				ui.folhaLuz.Rotation = 0 -- lombada à esquerda da folha
+			else
+				folha.AnchorPoint = Vector2.new(1, 0.5)
+				folha.Position = UDim2.fromOffset(PAG_W + VAO / 2, PAG_H / 2)
+				ui.folhaLuz.Rotation = 180 -- lombada à direita
+			end
+		end, function()
+			folha.Visible = false
+			for _, c in ipairs(outro:GetChildren()) do
+				c:Destroy()
+			end
+			for _, c in ipairs(novoOutro) do
+				c.Parent = outro
+			end
+			alfa(outro, 0)
+			alfa(origem, 1)
+			animar(0.18, function(k)
+				alfa(outro, k)
+			end, function()
+				ocupado = false
+				ui.toque.Visible = false
+			end)
+		end)
+	end)
+end
+
+-- =====================================================================================
+-- Abrir, fechar e sair
+-- =====================================================================================
+local passo: (number) -> ()
+
+local function ligarPasso()
+	RunService:BindToRenderStep("LivroMenu", Enum.RenderPriority.Camera.Value + 1, function(dt)
+		passo(dt)
+	end)
+end
+
+-- Tira tudo do livro e devolve o jogo (câmera, controles, HUD).
+local function fechar()
+	aberto = false
+	geracao += 1
+	pcall(function()
+		RunService:UnbindFromRenderStep("LivroMenu")
+	end)
+	anims = {}
+	if cena then
+		cena.pasta:Destroy()
+		cena = nil
+	end
+	if ui then
+		ui.gui:Destroy()
+		ui = nil
+	end
+	devolverCamera()
+	controles(true)
+	esconderHUD(false)
+	ocupado = false
+end
+
+-- Atrás de uma tela cheia (clarão ou preto): tira o livro e devolve a câmera e os controles.
+local function trocarPeloJogo()
+	if not ui then
+		return
+	end
+	ui.livro.Visible = false
+	ui.fechar.Visible = false
+	ui.rachaduras.Visible = false
+	if cena then
+		cena.pasta:Destroy()
+		cena = nil
+	end
+	camModo = "jogo"
+	devolverCamera()
+	controles(true)
+	esconderHUD(false)
+end
+
+-- Sai pelo preto: escurece, troca pelo jogo, clareia e fecha.
+local function sairPeloPreto(depoisDeTrocar: (() -> ())?)
+	local escuro = ui.escuro
+	animar(0.3, function(k)
+		escuro.BackgroundTransparency = 1 - k
+	end, function()
+		trocarPeloJogo()
+		if depoisDeTrocar then
+			depoisDeTrocar()
+		end
+		animar(0.4, function(k)
+			escuro.BackgroundTransparency = k
+		end, function()
+			fechar()
+		end)
+	end)
+end
+
+-- Chama o carro escolhido para a rua (o servidor aceita um pedido a cada 0,4 s).
+local function chamarCarro()
+	local espera = math.max(0, 0.5 - (os.clock() - ultimaAcao))
+	local function vai()
+		ultimaAcao = os.clock()
+		carAction:FireServer("Spawn")
+	end
+	if espera <= 0 then
+		vai()
+	else
+		task.delay(espera, vai)
+	end
+end
+
+-- Mostra as páginas 2D (depois que a câmera chegou em cima do livro aberto).
+local function mostrarPaginas()
+	camModo = "cima"
+	encaixarLivro()
+	renderizar()
+	ui.livro.Visible = true
+	ui.fechar.Visible = true
+	alfa(ui.livro, 0)
+	alfa(ui.fechar, 0)
+	animar(T.paginas, function(k)
+		alfa(ui.livro, k)
+		alfa(ui.fechar, k)
+	end, function()
+		ocupado = false
+		ui.toque.Visible = false
+	end)
+end
+
+local function abrirCapa()
+	if ocupado or not cena then
+		return
+	end
+	ocupado = true
+	ui.toque.Visible = true
+	tocar("abre")
+	local dica = ui.dica
+	animar(0.2, function(k)
+		dica.TextTransparency = k
+		dica.TextStrokeTransparency = 0.35 + 0.65 * k
+	end)
+	cena.brilho.OutlineTransparency = 1
+	camIntroCF = LivroCena.cameraIntro(relogio * 0.6)
+	camModo = "abrindo"
+	animar(T.capa, function(k)
+		angulo = math.pi * cubica(k)
+		posicionarLivro()
+	end, function()
+		poeira({ "esq" }, 14)
+		tremor = 0.05
+	end)
+	animar(T.camera, function(k)
+		camK = k
+	end, function()
+		camK = 1
+		mostrarPaginas()
+	end)
+end
+
+-- Começo: o livro fechado cai na mesa.
+local function intro()
+	cena = montarCena()
+	angulo, altura = 0, 1.6
+	posicionarLivro()
+	camModo, camK, zoomK = "intro", 0, 0
+	local escuro = ui.escuro
+	animar(T.escuroSai, function(k)
+		escuro.BackgroundTransparency = k
+	end)
+	depois(0.35, function()
+		animar(T.queda, function(k)
+			altura = 1.6 * (1 - LivroCena.entra(k))
+			posicionarLivro()
+		end, function()
+			altura = 0
+			posicionarLivro()
+			tocar("cai")
+			poeira({ "esq", "dir", "tras", "frente" }, 18)
+			tremor = 0.09
+			depois(0.45, function()
+				ui.toque.Visible = true
+				ocupado = false
+				local dica = ui.dica
+				animar(T.dica, function(k)
+					dica.TextTransparency = 1 - k
+				end)
+			end)
+		end)
+	end)
+end
+
+-- Reabrir pelo botão DIÁRIO: tela preta rápida e o livro já aberto no menu.
+local function reabrirDireto()
+	cena = montarCena()
+	angulo, altura = math.pi, 0
+	posicionarLivro()
+	camModo, camK, zoomK = "cima", 1, 0
+	tela, direita = "menu", "desenho"
+	local escuro = ui.escuro
+	mostrarPaginas()
+	animar(T.reabrir, function(k)
+		escuro.BackgroundTransparency = k
+	end)
+end
+
+local function abrir(direto: boolean)
+	if aberto then
+		return
+	end
+	aberto = true
+	ocupado = true
+	tela, direita, zoomK, tremor = "menu", "desenho", 0, 0
+	ui = criarUI()
+	ui.toque.Activated:Connect(function()
+		if camModo == "intro" and not ocupado then
+			abrirCapa()
+		end
+	end)
+	ui.fechar.Activated:Connect(function()
+		if ocupado or not ui then
+			return
+		end
+		ocupado = true
+		ui.toque.Visible = true
+		sairPeloPreto(nil)
+	end)
+	esconderHUD(true)
+	controles(false)
+	camera = Workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.FieldOfView = LivroCena.FOV
+	ligarPasso()
+	if direto then
+		reabrirDireto()
+	else
+		intro()
+	end
+end
+
+-- Os cacos de vidro voam (a câmera já voltou para o jogo, atrás deles).
+local function quebrarVidro()
+	local vs = camera.ViewportSize
+	local w, h = vs.X, vs.Y
+	local lista = {}
+	for i, c in ipairs(LivroCacos.cacos) do
+		local img = make("ImageLabel", {
+			Name = "Caco",
+			Position = UDim2.fromOffset(c.x * w, c.y * h),
+			Size = UDim2.fromOffset(c.w * w, c.h * h),
+			BackgroundTransparency = 1,
+			Image = Imagens.livro_cacos or "",
+			ImageRectOffset = Vector2.new(c.ax, c.ay),
+			ImageRectSize = Vector2.new(c.aw, c.ah),
+			ScaleType = Enum.ScaleType.Stretch,
+			ZIndex = 31,
+		}, ui.cacos)
+		table.insert(lista, { img = img, c = c, v = LivroCena.voo(c, i, w, h) })
+	end
+	animar(T.cacos, function(k)
+		local t = k * T.cacos
+		for _, it in ipairs(lista) do
+			local x, y, rot, a = LivroCena.posCaco(it.c, it.v, w, h, t, T.cacos)
+			it.img.Position = UDim2.fromOffset(x, y)
+			it.img.Rotation = rot
+			it.img.ImageTransparency = a
+		end
+	end, function()
+		fechar()
+	end)
+end
+
+-- "Pegar a estrada": mergulho na página, vidro rachando, clarão, cacos e o jogo.
+pegarEstrada = function()
+	if not ui or ocupado then
+		return
+	end
+	ocupado = true
+	ui.toque.Visible = true
+	local def = CarCatalog.byId[previa or ""]
+	if def and possui(def.id) and dados and dados.selected ~= def.id then
+		local ok = pedir("Select", def.id)
+		if ok then
+			dados.selected = def.id
+		end
+	end
+	local comVidro = prefere("vidro")
+	animar(0.2, function(k)
+		alfa(ui.fechar, 1 - k)
+	end)
+	animar(T.zoom, function(k)
+		zoomK = k
+	end, function()
+		if not comVidro then
+			sairPeloPreto(chamarCarro)
+			return
+		end
+		tocar("vidro", 0.8)
+		local r = ui.rachaduras
+		r.Visible = true
+		animar(T.rachar, function(k)
+			local s = 0.25 + 0.75 * LivroCena.sai(k)
+			r.Size = UDim2.fromScale(s, s)
+			r.ImageTransparency = 1 - math.min(1, k * 1.6)
+		end, function()
+			local cl = ui.clarao
+			animar(T.clarao / 2, function(k)
+				cl.BackgroundTransparency = 1 - k
+			end, function()
+				-- tela branca: troca o livro pelo jogo e pelos cacos
+				-- (o passo continua só para as animações: camModo "jogo" não mexe na câmera)
+				trocarPeloJogo()
+				chamarCarro()
+				quebrarVidro()
+				animar(T.clarao * 2, function(k)
+					cl.BackgroundTransparency = k
+				end)
+			end)
+		end)
+	end)
+end
+
+-- =====================================================================================
+-- Passo (cada quadro, antes de desenhar)
+-- =====================================================================================
+passo = function(dt: number)
+	relogio += dt
+	avancarAnims(dt)
+	if not ui then
+		return
+	end
+	-- câmera
+	if camModo ~= "jogo" then
+		camera = Workspace.CurrentCamera
+		local cx, d = encaixarLivro()
+		local cima = LivroCena.cameraDeCima(cx, 0, d)
+		local cf
+		if camModo == "intro" then
+			cf = LivroCena.cameraIntro(relogio * 0.6)
+		elseif camModo == "abrindo" then
+			cf = (camIntroCF :: CFrame):Lerp(cima, suave(camK))
+		else
+			cf = cima
+		end
+		if tremor > 0 then
+			cf = cf + Vector3.new(math.sin(relogio * 83) * tremor, math.sin(relogio * 61) * tremor, 0)
+			tremor = math.max(0, tremor - dt * 0.6)
+		end
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.FieldOfView = LivroCena.FOV
+		camera.CFrame = cf
+	end
+	-- o livro brilha devagar enquanto espera o toque
+	if cena and camModo == "intro" and ui.toque.Visible and not ocupado then
+		cena.brilho.OutlineTransparency = 0.5 + 0.35 * math.cos(relogio * 3)
+		ui.dica.TextTransparency = 0.15 + 0.15 * math.cos(relogio * 3)
+	end
+	-- o carro gira na foto
+	if ui.previa and ui.previa.cam then
+		giroPrevia += dt * 0.55
+		local p = ui.previa
+		local alvo = p.centro
+		local de = alvo + Vector3.new(math.sin(giroPrevia) * p.dist, p.dist * 0.32, math.cos(giroPrevia) * p.dist)
+		p.cam.CFrame = CFrame.lookAt(de, alvo)
+	end
+	-- a carteira volta depois de um recado
+	if ui.carteira and avisoAte > 0 and relogio > avisoAte then
+		avisoAte = 0
+		ui.carteira.Text = "Carteira: " .. (dados and dinheiro(dados.money) or "...")
+		ui.carteira.TextColor3 = TINTA
+	end
+end
+
+-- =====================================================================================
+-- Início
+-- =====================================================================================
+dataSync.OnClientEvent:Connect(function(snap)
+	if type(snap) ~= "table" then
+		return
+	end
+	dados = snap
+	if aberto and ui and not ocupado and tela == "carro" then
+		renderizar()
+	elseif aberto and ui and ui.carteira and avisoAte == 0 then
+		ui.carteira.Text = "Carteira: " .. dinheiro(dados.money)
+	end
+end)
+
+-- botão para reabrir o diário (fica embaixo do MENU da loja, à esquerda)
+local function criarBotaoDiario()
+	local g = make("ScreenGui", { Name = "DiarioBotao", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets, DisplayOrder = 5 }, nil)
+	local b = make("TextButton", {
+		Name = "Diario",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 12, 0.45, -66),
+		Size = UDim2.fromOffset(110, 48),
+		BackgroundColor3 = AZUL_CAPA,
+		BackgroundTransparency = 0.1,
+		Text = "DIÁRIO",
+		Font = F_TITULO,
+		TextSize = 22,
+		TextColor3 = DOURADO,
+	}, g)
+	make("UICorner", { CornerRadius = UDim.new(0, 12) }, b)
+	make("UIStroke", { Color = DOURADO, Thickness = 1.5, Transparency = 0.2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	b.Activated:Connect(function()
+		if not aberto then
+			abrir(true)
+		end
+	end)
+	g.Enabled = false
+	g.Parent = player:WaitForChild("PlayerGui")
+	return g
+end
+
+local function lerDados()
+	local ok, snap = pcall(function()
+		return getData:InvokeServer()
+	end)
+	if ok and type(snap) == "table" then
+		dados = snap
+	end
+end
+
+criarBotaoDiario()
+lerDados()
+if not dados then
+	-- os dados ainda estão carregando: espera um pouco no preto (para respeitar "abrir o diário ao entrar")
+	local preto = make("ScreenGui", { Name = "LivroEspera", ResetOnSpawn = false, IgnoreGuiInset = true, ScreenInsets = Enum.ScreenInsets.None, DisplayOrder = 60 }, nil)
+	make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, preto)
+	preto.Parent = player:WaitForChild("PlayerGui")
+	local inicio = os.clock()
+	while not dados and os.clock() - inicio < 3 do
+		task.wait(0.5)
+		if not dados then
+			lerDados()
+		end
+	end
+	preto:Destroy()
+end
+
+-- as outras telas podem ser criadas depois deste script: escondidas enquanto o livro estiver aberto
+player:WaitForChild("PlayerGui").ChildAdded:Connect(function(c)
+	if aberto and table.find(OUTRAS_GUIS, c.Name) and c:IsA("ScreenGui") then
+		c.Enabled = false
+	end
+end)
+
+if dados and not prefere("livro") then
+	esconderHUD(false)
+else
+	abrir(false)
+end
+
+-- Ganchos só para os testes (tests/test_livro.lua marca o script com o atributo "Teste").
+if script:GetAttribute("Teste") == true then
+	shared.LivroTeste = {
+		estado = function()
+			return { aberto = aberto, ocupado = ocupado, tela = tela, direita = direita, camModo = camModo, camK = camK, zoomK = zoomK, angulo = angulo, altura = altura, previa = previa, aba = aba, dados = dados, ui = ui, cena = cena }
+		end,
+		passo = function(dt: number)
+			if aberto then
+				passo(dt)
+			end
+		end,
+		abrir = abrir,
+	}
+end

@@ -1,0 +1,257 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- Draws one frame printed by tests/test_livro.lua: the 3D desk scene (three.js, from the parts and camera of
+     DUMP_3D) with the ScreenGuis (DUMP_TELA boxes) on top. Driven by tests/render_livro.js. -->
+<style>
+@font-face { font-family: Fondamento; src: url(fonte/Fondamento-Regular.ttf); }
+@font-face { font-family: Kalam; src: url(fonte/Kalam-Regular.ttf); }
+@font-face { font-family: Merriweather; src: url(fonte/Merriweather.ttf); }
+html, body { margin: 0; background: #000; overflow: hidden; }
+#tela { position: relative; width: 800px; height: 360px; overflow: hidden; }
+#gl, #jogo, #gui { position: absolute; left: 0; top: 0; width: 800px; height: 360px; }
+#jogo { display: none; background: linear-gradient(#f3a86a 0%, #f6c98e 46%, #6b6f78 47%, #3c3f46 100%); }
+#jogo span { position: absolute; left: 0; right: 0; top: 150px; text-align: center; font: 13px "DejaVu Sans", sans-serif; color: rgba(255,255,255,0.75); }
+.b { position: absolute; box-sizing: border-box; }
+.txt { position: absolute; inset: 0; display: flex; }
+</style></head>
+<body><div id="tela"><canvas id="gl" width="800" height="360"></canvas><div id="jogo"><span>[ aqui aparece o jogo: a cidade, com o carro chamado ]</span></div><div id="gui"></div></div>
+<script type="importmap">{ "imports": { "three": "./three.module.js" } }</script>
+<script type="module">
+import * as THREE from "three";
+
+const W = 800, H = 360;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(2); renderer.setSize(W, H, false);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+
+const rgb = (s) => s.split(",").map(Number);
+const cor = (s) => new THREE.Color().setRGB(...rgb(s).map((v) => v / 255), THREE.SRGBColorSpace);
+const rgba = (s, a) => `rgba(${s},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+
+// procedural grain for Roblox's materials (grey values multiply the part colour)
+function grao(tipo) {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d");
+  let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  x.fillStyle = "#e6e6e6"; x.fillRect(0, 0, 256, 256);
+  if (tipo === "Wood" || tipo === "WoodPlanks") {
+    for (let i = 0; i < 90; i++) {
+      const y = rnd() * 256, a = 0.05 + rnd() * 0.12;
+      x.strokeStyle = `rgba(${rnd() < 0.5 ? "60,40,20" : "255,240,220"},${a})`; x.lineWidth = 0.6 + rnd() * 2.2;
+      x.beginPath(); x.moveTo(0, y); for (let px = 0; px <= 256; px += 16) x.lineTo(px, y + Math.sin(px / 40 + i) * 2.5); x.stroke();
+    }
+    if (tipo === "WoodPlanks") { x.fillStyle = "rgba(20,12,6,0.55)"; for (let i = 0; i < 4; i++) x.fillRect(0, i * 64, 256, 2); for (let i = 0; i < 4; i++) x.fillRect(((i * 97) % 256), i * 64, 2, 64); }
+  } else if (tipo === "Leather") {
+    for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(${rnd() < 0.5 ? "0,0,0" : "255,255,255"},${0.04 + rnd() * 0.06})`; x.fillRect(rnd() * 256, rnd() * 256, 1 + rnd() * 2, 1 + rnd() * 2); }
+  } else if (tipo === "Metal") {
+    for (let i = 0; i < 256; i++) { x.fillStyle = `rgba(255,255,255,${rnd() * 0.08})`; x.fillRect(0, i, 256, 1); }
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const GRAOS = { Wood: grao("Wood"), WoodPlanks: grao("WoodPlanks"), Leather: grao("Leather"), Metal: grao("Metal") };
+
+const texturas = {};
+async function textura(url) {
+  if (!texturas[url]) texturas[url] = await new THREE.TextureLoader().loadAsync(url).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
+  return texturas[url];
+}
+const IMG = (id) => "img/" + encodeURIComponent(id);
+
+async function material(p, lado) {
+  const base = { color: cor(p.col) };
+  const g = GRAOS[p.m];
+  let m;
+  if (p.m === "Glass") m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.05, metalness: 0.1, transparent: true, opacity: Math.max(0.35, 1 - (p.t || 0) - 0.3) });
+  else if (p.m === "Metal") m = new THREE.MeshStandardMaterial({ ...base, map: g, roughness: 0.35, metalness: 0.7 });
+  else m = new THREE.MeshStandardMaterial({ ...base, map: g || null, roughness: p.m === "Leather" ? 0.55 : 0.75, metalness: 0 });
+  if (g) { m.map = g.clone(); m.map.needsUpdate = true; const s = p.s; m.map.repeat.set(Math.max(1, s[0] / 8), Math.max(1, Math.max(s[1], s[2]) / 8)); }
+  if ((p.t || 0) > 0 && p.m !== "Glass") { m.transparent = true; m.opacity = 1 - p.t; }
+  // a SurfaceGui with a full-size picture on this face (Back = +Z = BoxGeometry group 4)
+  if (lado === 4 && p.img) {
+    const t = await textura(IMG(p.img));
+    if ((p.li ?? 1) <= 0.01) return new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1 - p.li });
+  }
+  return m;
+}
+
+// The car on the desk is the pack's model scaled down (MeshParts, which cannot be drawn outside Roblox):
+// draw a simple car the same size, colour and heading, with its real tyres as cylinders.
+function miniatura(sc, partes) {
+  if (!partes.length) return;
+  const vol = (p) => p.s[0] * p.s[1] * p.s[2];
+  const ref = partes.find((p) => /chassis/i.test(p.n)) || partes.reduce((a, b) => (vol(a) > vol(b) ? a : b));
+  const R = ref.r, base = new THREE.Matrix4().set(R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, 0, 0, 0, 1);
+  const inv = base.clone().invert();
+  const mn = new THREE.Vector3(Infinity, Infinity, Infinity), mx = mn.clone().negate();
+  const pneus = [];
+  for (const p of partes) {
+    if (/tyre/i.test(p.n)) { pneus.push(p); continue; }
+    if (/glushak|motor|interor/i.test(p.n)) continue; // exhaust, engine, interior: inside the body
+    const q = new THREE.Vector3(...p.p).applyMatrix4(inv);
+    const PR = p.r;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+      const l = new THREE.Vector3(sx * p.s[0] / 2, sy * p.s[1] / 2, sz * p.s[2] / 2);
+      const w = new THREE.Vector3(PR[0] * l.x + PR[1] * l.y + PR[2] * l.z, PR[3] * l.x + PR[4] * l.y + PR[5] * l.z, PR[6] * l.x + PR[7] * l.y + PR[8] * l.z);
+      const c = q.clone().add(w.applyMatrix4(new THREE.Matrix4().extractRotation(inv)));
+      mn.min(c); mx.max(c);
+    }
+  }
+  const tam = mx.clone().sub(mn), meio = mn.clone().add(mx).multiplyScalar(0.5);
+  const g = new THREE.Group();
+  const tinta = new THREE.MeshStandardMaterial({ color: cor(ref.col), roughness: 0.3, metalness: 0.2 });
+  const vidro = new THREE.MeshStandardMaterial({ color: 0x1a222c, roughness: 0.1, metalness: 0.3 });
+  const longo = tam.z >= tam.x ? "z" : "x";
+  const L = tam[longo], Wd = longo === "z" ? tam.x : tam.z, Hh = tam.y;
+  const caixa = (w, h, l, y, off, m) => {
+    const geo = longo === "z" ? new THREE.BoxGeometry(w, h, l) : new THREE.BoxGeometry(l, h, w);
+    const k = new THREE.Mesh(geo, m); k.position.set(meio.x, mn.y + y, meio.z);
+    k.position[longo] += off; k.castShadow = k.receiveShadow = true; g.add(k);
+  };
+  caixa(Wd * 0.96, Hh * 0.42, L * 0.98, Hh * 0.38, 0, tinta);
+  caixa(Wd * 0.84, Hh * 0.36, L * 0.48, Hh * 0.76, L * 0.04, vidro);
+  caixa(Wd * 0.8, Hh * 0.06, L * 0.42, Hh * 0.96, L * 0.04, tinta);
+  g.applyMatrix4(base);
+  sc.add(g);
+  for (const p of pneus) {
+    const geo = new THREE.CylinderGeometry(p.s[1] / 2, p.s[1] / 2, p.s[0], 24); geo.rotateZ(Math.PI / 2);
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }));
+    const PR = p.r; m.matrixAutoUpdate = false;
+    m.matrix.set(PR[0], PR[1], PR[2], p.p[0], PR[3], PR[4], PR[5], p.p[1], PR[6], PR[7], PR[8], p.p[2], 0, 0, 0, 1);
+    m.castShadow = true; sc.add(m);
+  }
+}
+
+async function cena3D(d) {
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x120c08);
+  sc.add(new THREE.AmbientLight(0xffe2c0, 0.55));
+  sc.add(new THREE.HemisphereLight(0xffe8cc, 0x3a2414, 0.5));
+  miniatura(sc, d.partes.filter((p) => p.mini));
+  for (const p of d.partes) {
+    if (p.mini) continue;
+    if (p.luz) {
+      const l = new THREE.PointLight(cor(p.col), p.b * 26, p.range * 1.4, 1.2);
+      l.position.set(...p.p); l.castShadow = !!p.sombra; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.002; l.shadow.radius = 4;
+      sc.add(l); continue;
+    }
+    let geo;
+    if (p.sh === "Cylinder") { geo = new THREE.CylinderGeometry(p.s[1] / 2, p.s[1] / 2, p.s[0], 32); geo.rotateZ(Math.PI / 2); }
+    else geo = new THREE.BoxGeometry(...p.s);
+    const mats = [];
+    if (p.sh === "Cylinder") mats.push(await material(p, -1));
+    else for (let i = 0; i < 6; i++) mats.push(i === 4 && p.img ? await material(p, 4) : (mats[0] && !p.img ? mats[0] : await material(p, i)));
+    const mesh = new THREE.Mesh(geo, mats.length === 1 ? mats[0] : mats);
+    const R = p.r;
+    mesh.matrixAutoUpdate = false;
+    mesh.matrix.set(R[0], R[1], R[2], p.p[0], R[3], R[4], R[5], p.p[1], R[6], R[7], R[8], p.p[2], 0, 0, 0, 1);
+    mesh.castShadow = !/^(Parede|Teto|Chao)/.test(p.n); mesh.receiveShadow = true;
+    sc.add(mesh);
+  }
+  const c = d.cam, R = c.r;
+  const cam = new THREE.PerspectiveCamera(c.fov, W / H, 0.05, 400);
+  cam.matrixAutoUpdate = false;
+  cam.matrix.set(R[0], R[1], R[2], c.p[0], R[3], R[4], R[5], c.p[1], R[6], R[7], R[8], c.p[2], 0, 0, 0, 1);
+  cam.matrixWorldNeedsUpdate = true; cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
+  renderer.render(sc, cam);
+}
+
+// ---- 2D: one absolutely placed element per box, in the order the dump drew them ----
+const FONTES = { Fondamento: "Fondamento", Kalam: "Kalam", Merriweather: "Merriweather", GothamBold: "'DejaVu Sans'", Legacy: "'DejaVu Sans'" };
+const ALINHA = { Left: "flex-start", Center: "center", Right: "flex-end", Top: "flex-start", Bottom: "flex-end" };
+const imagens = {};
+function carregar(url) {
+  if (!imagens[url]) imagens[url] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url; });
+  return imagens[url];
+}
+async function tingida(id, tint) {
+  const im = await carregar(IMG(id)); if (!im) return null;
+  const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext("2d");
+  x.drawImage(im, 0, 0); x.globalCompositeOperation = "multiply"; x.fillStyle = `rgb(${tint})`; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = "destination-in"; x.drawImage(im, 0, 0);
+  return c.toDataURL();
+}
+
+// a silhouette where the ViewportFrame shows the real 3D car (its meshes only exist inside Roblox)
+const CARRO_SVG = `<svg viewBox="0 0 200 110" width="100%" height="100%" preserveAspectRatio="xMidYMid meet"><ellipse cx="100" cy="92" rx="78" ry="7" fill="rgba(0,0,0,0.25)"/><path d="M22 78 L26 60 Q30 52 44 50 L66 46 L86 32 Q94 27 106 27 L132 28 Q142 29 150 38 L162 50 Q178 52 182 60 L184 78 Z" fill="#2c3a5c" stroke="#121a2c" stroke-width="2"/><path d="M90 35 L106 31 L130 32 Q138 33 144 41 L150 48 L84 48 Z" fill="#9fc2e0" opacity="0.85"/><circle cx="58" cy="80" r="13" fill="#141414"/><circle cx="58" cy="80" r="6" fill="#9a9a9a"/><circle cx="150" cy="80" r="13" fill="#141414"/><circle cx="150" cy="80" r="6" fill="#9a9a9a"/><text x="100" y="106" text-anchor="middle" font-family="DejaVu Sans" font-size="8" fill="rgba(40,30,20,0.7)">prévia 3D girando (malha do carro no Roblox)</text></svg>`;
+
+async function caixa(b, raiz) {
+  const d = document.createElement("div"); d.className = "b";
+  Object.assign(d.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" });
+  if (b.rot) d.style.transform = `rotate(${b.rot}deg)`;
+  const fundoA = 1 - b.bt;
+  if (fundoA > 0.001) {
+    if (b.grad && b.grad.cols.length) {
+      const bg = rgb(b.bg);
+      const paradas = b.grad.cols.map(([t, c]) => `rgba(${rgb(c).map((v, i) => Math.round(v * bg[i] / 255)).join(",")},${fundoA}) ${t * 100}%`);
+      if (!b.img) d.style.background = `linear-gradient(${90 + b.grad.rot}deg, ${paradas.join(", ")})`;
+    } else d.style.background = rgba(b.bg, fundoA);
+  }
+  if (b.grad && b.grad.trs.length) {
+    const m = b.grad.trs.map(([t, v]) => `rgba(0,0,0,${(1 - v).toFixed(3)}) ${t * 100}%`).join(", ");
+    d.style.maskImage = d.style.webkitMaskImage = `linear-gradient(${90 + b.grad.rot}deg, ${m})`;
+  }
+  if (b.rad) d.style.borderRadius = b.rad + "px";
+  if (b.stroke && b.stroke.borda && b.stroke.tr < 0.999) d.style.boxShadow = `0 0 0 ${b.stroke.t}px ${rgba(b.stroke.c, 1 - b.stroke.tr)}`;
+  if (b.clip) {
+    const [cx, cy, cw, ch] = b.clip;
+    d.style.clipPath = `inset(${cy - b.y}px ${b.x + b.w - (cx + cw)}px ${b.y + b.h - (cy + ch)}px ${cx - b.x}px)`;
+  }
+  if (b.vp !== undefined) {
+    d.innerHTML = b.vp ? CARRO_SVG : "";
+  } else if (b.img) {
+    const branco = !b.ic || b.ic === "255,255,255";
+    const src = branco ? IMG(b.img) : await tingida(b.img, b.ic);
+    const im = await carregar(IMG(b.img));
+    if (b.ro && b.rs && im && b.rs[0] > 0) {
+      const sx = b.w / b.rs[0], sy = b.h / b.rs[1];
+      Object.assign(d.style, { backgroundImage: `url(${src})`, backgroundSize: `${im.naturalWidth * sx}px ${im.naturalHeight * sy}px`, backgroundPosition: `${-b.ro[0] * sx}px ${-b.ro[1] * sy}px`, backgroundRepeat: "no-repeat" });
+    } else {
+      const i = document.createElement("img"); i.src = src;
+      Object.assign(i.style, { position: "absolute", left: 0, top: 0, width: "100%", height: "100%", objectFit: b.stype === "Fit" ? "contain" : b.stype === "Crop" ? "cover" : "fill" });
+      d.appendChild(i);
+    }
+    if (b.grad && b.grad.cols.length) { // UIGradient.Color multiplies the picture
+      const g = document.createElement("div");
+      Object.assign(g.style, { position: "absolute", inset: 0, mixBlendMode: "multiply",
+        background: `linear-gradient(${90 + b.grad.rot}deg, ${b.grad.cols.map(([t, c]) => `rgb(${c}) ${t * 100}%`).join(", ")})` });
+      d.style.isolation = "isolate"; d.appendChild(g);
+    }
+    d.style.opacity = (1 - (b.it || 0)).toFixed(3);
+  }
+  if (b.t !== undefined && b.t !== "" && b.tt < 0.999) {
+    const t = document.createElement("div"); t.className = "txt";
+    Object.assign(t.style, { justifyContent: ALINHA[b.xa], alignItems: ALINHA[b.ya], textAlign: b.xa.toLowerCase(), fontFamily: FONTES[b.font] || "'DejaVu Sans'",
+      fontWeight: b.font === "GothamBold" ? "bold" : "normal", color: rgba(b.tc, 1 - b.tt), whiteSpace: b.wrap ? "normal" : "nowrap", lineHeight: (1.18 * (b.lh || 1)).toFixed(2), fontSize: b.ts + "px" });
+    if (b.st < 0.999) {
+      const s = rgba(b.sc, 1 - b.st);
+      t.style.textShadow = `1px 0 ${s}, -1px 0 ${s}, 0 1px ${s}, 0 -1px ${s}, 1px 1px ${s}, -1px -1px ${s}`;
+    }
+    const s = document.createElement("span");
+    if (b.rich) s.innerHTML = b.t.replace(/\n/g, "<br>"); else s.textContent = b.t;
+    t.appendChild(s); d.appendChild(t);
+    raiz.appendChild(d);
+    if (b.scaled) { // TextScaled: the largest size (up to MaxTextSize) that fits the box
+      let lo = 1, hi = Math.min(100, b.maxts || 100);
+      while (hi - lo > 0.5) { const m = (lo + hi) / 2; t.style.fontSize = m + "px"; if (s.offsetWidth <= b.w + 0.5 && s.offsetHeight <= b.h + 0.5) lo = m; else hi = m; }
+      t.style.fontSize = lo + "px";
+    }
+    return;
+  }
+  raiz.appendChild(d);
+}
+
+window.desenhar = async (d3, gui) => {
+  const jogo = !!d3.jogo;
+  document.getElementById("jogo").style.display = jogo ? "block" : "none";
+  document.getElementById("gl").style.display = jogo ? "none" : "block";
+  if (!jogo) await cena3D(d3);
+  const raiz = document.getElementById("gui"); raiz.innerHTML = "";
+  for (const b of gui) await caixa(b, raiz);
+  await document.fonts.ready;
+  await Promise.all([...raiz.querySelectorAll("img")].map((i) => (i.complete ? 0 : new Promise((ok) => { i.onload = i.onerror = ok; }))));
+  return true;
+};
+await document.fonts.load("20px Fondamento"); await document.fonts.load("20px Kalam"); await document.fonts.load("20px Merriweather");
+window.pronto = true;
+</script></body></html>
