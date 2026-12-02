@@ -6,4 +6,5 @@
 - `src/` é o projeto do dono como veio no zip. `python3 build.py` monta `place.rbxlx`.
 - Teste num servidor de verdade do Roblox: `python3 tools/testar_no_roblox.py 10777067411 91632191355714 <versão>`
   (precisa da permissão **luau-execution-sessions: write** na chave da Open Cloud; ainda não rodou).
-- Nome, descrição e ícone da página ainda são os do Guerreiras: trocar só com o "sim" do dono.
+- Nome e descrição trocados em 2 dez 2026 (com o "sim" do dono): "🚗 Porto Solaris: Carros e Encontro". O ícone e as
+  miniaturas ainda são os do Guerreiras.
