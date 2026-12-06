@@ -17,7 +17,7 @@ dofile(L .. "carmodels.lua")(models)
 local mods = Instance.new("Folder")
 mods.Name = "Modules"
 mods.Parent = ss
-for _, n in ipairs({ "CarBuilder", "PlayerData", "ShopService", "Exposicao" }) do
+for _, n in ipairs({ "CarBuilder", "PlayerData", "ShopService", "Exposicao", "MapBuilder" }) do
 	MODULE(mods, n, L .. "ServerStorage/Modules/" .. n .. ".lua")
 end
 
@@ -193,10 +193,10 @@ do
 	check(model and seat and model:FindFirstChild("Hood") and #WARNINGS == 1, "modelo faltando: monta o carro de blocos e avisa")
 end
 
--- ===== exposição no Encontro =====
-do
+-- ===== exposição no Encontro (no mapa antigo, chão em Y = 0, e na Clearview City, chão no estacionamento) =====
+local MapBuilder = require(mods.MapBuilder)
+for _, center in ipairs({ MapBuilder.MEET_CENTER, MapBuilder.CLEARVIEW_MEET }) do
 	local Exposicao = require(mods.Exposicao)
-	local center = Vector3.new(-200, 0, 100)
 	local folder = Exposicao.build(center)
 	local cars, barriers = {}, {}
 	for _, c in ipairs(folder:GetChildren()) do
@@ -216,8 +216,9 @@ do
 				if p:IsA("BasePart") then low = math.min(low, p.Position.Y - p.Size.Y / 2) end
 			end
 		end
-		local floorY = m == vit and 1.0 or 0.2
+		local floorY = center.Y + (m == vit and 1.0 or 0.2)
 		check(math.abs(low - floorY) < 0.35, "rodas no piso: " .. m.Name .. " (" .. string.format("%.2f", low) .. ")")
+		check(m.ModelStreamingMode == Enum.ModelStreamingMode.Atomic, "com streaming, chega inteiro: " .. m.Name)
 		for _, p in ipairs(m:GetDescendants()) do
 			if p:IsA("BasePart") then check(p.Anchored and not p.CanCollide, "peça exposta ancorada e sem colisão") break end
 		end
@@ -242,6 +243,49 @@ do
 			end
 		end
 	end
+end
+
+-- ===== o Encontro montado em cima da Clearview City (MapBuilder.buildEncontro) =====
+do
+	local c = MapBuilder.CLEARVIEW_MEET
+	local root = MapBuilder.buildEncontro(c)
+	check(root.Name == "PortoSolaris" and root.Parent == workspace, "o Encontro fica em Workspace.PortoSolaris")
+	local meet = root:FindFirstChild("CarMeet")
+	check(meet ~= nil and #root:GetChildren() == 1, "só o Encontro (nada do mapa antigo: chão, ruas, cidade, porto)")
+	local lot = meet and meet:FindFirstChild("Lot")
+	check(lot and near(lot.Position.Y + lot.Size.Y / 2, c.Y + 0.2, 0.01) and near(lot.Position.X, c.X) and near(lot.Position.Z, c.Z), "o piso do Encontro em cima do asfalto do shopping")
+	local spawn = meet and meet:FindFirstChild("Spawn")
+	check(spawn and spawn.ClassName == "SpawnLocation" and near(spawn.Position.Y, c.Y + 0.5) and near(spawn.Position.Z, c.Z + 40), "o ponto de nascimento no Encontro")
+	local baixo = math.huge
+	for _, p in ipairs(meet:GetDescendants()) do
+		if p:IsA("BasePart") then
+			-- meia altura da peça já girada (o tampo da vitrine é um cilindro deitado)
+			local r, u, l = p.CFrame.RightVector, p.CFrame.UpVector, p.CFrame.LookVector
+			local meia = (math.abs(r.Y) * p.Size.X + math.abs(u.Y) * p.Size.Y + math.abs(l.Y) * p.Size.Z) / 2
+			baixo = math.min(baixo, p.Position.Y - meia)
+		end
+	end
+	check(baixo > c.Y - 0.5, "nada do Encontro enterrado no chão da cidade (" .. string.format("%.2f", baixo - c.Y) .. ")")
+	local placa = meet:FindFirstChild("Sign_ENCONTRO PORTO SOLARIS")
+	check(placa and near(placa.Position.Y, c.Y + 20), "a placa do Encontro na altura certa")
+	-- de novo: troca o Encontro, não empilha
+	MapBuilder.buildEncontro(c)
+	local n = 0
+	for _, ch in ipairs(workspace:GetChildren()) do
+		if ch.Name == "PortoSolaris" then n = n + 1 end
+	end
+	check(n == 1, "montar de novo troca o Encontro (" .. n .. ")")
+end
+
+-- ===== o carro de cada jogador chega inteiro com streaming =====
+do
+	local def = CarCatalog.list[1]
+	local model = CarBuilder.build(def, CFrame.new(0, 3, 0), nil)
+	check(model.ModelStreamingMode == Enum.ModelStreamingMode.Atomic, "carro do jogador: ModelStreamingMode Atomic")
+	local fake = { id = "y", name = "Teste", model = "Nao Existe", price = 0, topSpeed = 100, torque = 1, length = 14, color = Color3.new(1, 0, 0), stripe = Color3.new(0, 0, 0) }
+	WARNINGS = {}
+	local bloco = CarBuilder.build(fake, CFrame.new(0, 3, 0), nil)
+	check(bloco.ModelStreamingMode == Enum.ModelStreamingMode.Atomic, "carro de blocos também: Atomic")
 end
 
 print(string.format("%d checks, %d falhas", checks, fails))

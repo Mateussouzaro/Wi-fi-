@@ -1,14 +1,37 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 29
-  (com a Oficina e o Seu Personagem), em 2 dez 2026. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 30
+  (com a Clearview City como mapa), em 6 dez 2026. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
 - O outro Porto Solaris (universo 10777060687, pasta `roblox-porto-solaris/`) não foi mexido.
-- `src/` é o projeto do dono como veio no zip, mais o que está listado abaixo. `python3 build.py` monta `place.rbxlx`.
+- `src/` é o projeto do dono como veio no zip, mais o que está listado abaixo. `python3 build.py` monta `place.rbxlx`
+  (o jogo sem o mapa) e, com `assets/clearview.rbxl` presente, `place.rbxl` (o jogo com a Clearview City). O que é
+  publicado é o `place.rbxl` (Open Cloud, `Content-Type: application/octet-stream`, primeiro `versionType=Saved`,
+  depois `Published`). Ele tem 26 MB e é refeito pelo build, por isso fica fora do Git.
 - Teste num servidor de verdade do Roblox: `python3 tools/testar_no_roblox.py 10777067411 91632191355714 <versão>`
   (precisa da permissão **luau-execution-sessions: write** na chave da Open Cloud; ainda não rodou).
 - Nome e descrição trocados em 2 dez 2026 (com o "sim" do dono): "🚗 Porto Solaris: Carros e Encontro". No mesmo
   dia: ícone novo (a capa do Diário de Bordo), duas miniaturas (o livro fechado na mesa e o menu aberto) e a
   descrição falando dos 13 carros e do livro.
+
+## Mapa: Clearview City (versão 30)
+
+O mapa do jogo agora é a Clearview City que o dono mandou (`Clearview-City---Realistic-Town-Map-Free.rbxl`), com
+o Encontro (exposição, vitrine, placa, postes e o ponto de nascer) no estacionamento do shopping, em
+`MapBuilder.CLEARVIEW_MEET = (500, 421.831, 6240)`: um trecho plano, sem nada do mapa em cima.
+
+- `tools/limpar_mapa.py <mapa.rbxl>` faz `assets/clearview.rbxl`: fica só o que o mapa tem de visual (o Workspace,
+  numa pasta `Clearview`, mais a luz, o céu e os materiais das ruas). Sai **todo** script (eram 1.481, um deles
+  baixava código da internet), e o que só os scripts usavam (botões de clique e de segurar, sons parados, telas
+  das viaturas, eventos). As peças ficam todas ancoradas e os bancos das viaturas paradas desligados. Por isso
+  portas, sirenes e luzes do mapa não mexem: o mapa é cenário.
+- `tools/rbxl.py` lê e escreve o formato binário do Roblox (o mapa tem 235 mil objetos, grande demais para o XML).
+  `build.py` junta o jogo (`place.rbxlx`) com o mapa e liga o **streaming** (raio 300 a 1024, espera o chão chegar),
+  para a cidade carregar aos poucos no celular. Carros e exposição são **Atomic** (chegam inteiros).
+- A luz é a do mapa (Future, 14h42, céu e atmosfera dele); o `buildLighting` antigo não roda.
+- O mapa antigo de Porto Solaris continua no código: se `Workspace.Clearview` não existir, o `Bootstrap` monta o
+  mapa antigo como antes (`MapBuilder.build`). Com a cidade, só o Encontro é montado (`MapBuilder.buildEncontro`).
+- O mapa veio sem script nenhum de quem fez; os da cidade não voltam. Outras coisas que o dono mandar passam pelo
+  mesmo caminho (só o visual, sem scripts).
 
 ## Os 13 carros do pacote (versão 26)
 
@@ -75,11 +98,21 @@ num pedestal); o carimbo **Vestir** salva e veste o personagem no jogo. **Sortea
 
 ```
 python3 -I tests/luau2lua.py src tests/_lua && python3 -I tests/fixture_carros.py
-node tests/run_t.js tests/test_carros.lua     # 764 verificações
+node tests/run_t.js tests/test_carros.lua     # 865 verificações (inclui o Encontro e a exposição na Clearview City)
 node tests/run_t.js tests/test_oficina.lua    # 1894 verificações (peças, loja, save e as peças montadas nos 13 carros)
 node tests/run_t.js tests/test_personagem.lua # 733 verificações (catálogo, vestir R15/R6, sapatos, save, ordem do servidor)
 node tests/run_t.js tests/test_livro.lua      # 441 verificações (fluxo inteiro do livro num cliente simulado)
+python3 build.py && python3 -I tests/test_lugar.py  # 117 verificações no place.rbxl publicado
 ```
+
+`test_lugar.py` confere o arquivo que vai para o Roblox: os scripts são exatamente os de `src/`, a cidade não tem
+nenhum script nem botão, todas as peças ancoradas, streaming ligado, os carros iguais a `assets/carros.xml`, nada do
+mapa em cima do Encontro, e um segundo leitor (o `rbxm.py` do outro Porto Solaris) lê o arquivo do mesmo jeito.
+
+Imagens do Encontro na cidade (`production/qa/evidence/porto-mapa-clearview-*.png`):
+`node tests/run_t.js tests/dump_encontro.lua > enc.txt`, `python3 -I tests/cena_mapa.py enc.txt cena.json [raio]` e
+`node tests/render_mapa.js cena.json <destino>` (`VISTAS=cidade` com raio 1600 para a vista da cidade). As malhas
+aparecem como caixas do tamanho delas; no Roblox é o modelo de verdade.
 
 `node tests/render_livro.js <saída do test_livro> <pasta da arte> <pasta das fontes> <destino>` desenha os 20
 quadros (cena 3D + tela; `10*` são a Oficina, `11*` o Seu Personagem) em 800x360, mais dois em 1920x1080; as imagens estão em `production/qa/evidence/porto-livro-*.png`. Nessas

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Packs the Rojo-style tree in src/ into place.rbxlx (Roblox XML place).
+"""Packs the Rojo-style tree in src/ into place.rbxlx (Roblox XML place) and, with the imported map in
+assets/clearview.rbxl (tools/limpar_mapa.py), into place.rbxl: the same game plus the Clearview City, as a binary
+place (as XML the map alone would be far over Roblox's upload limit). place.rbxl is the one that gets published.
 
 src/<Service>/...  one folder per service (ServerScriptService, ServerStorage, ReplicatedStorage, StarterPlayer)
   X.server.luau -> Script X      X.client.luau -> LocalScript X      X.luau -> ModuleScript X
   any other folder -> Folder (StarterPlayer/StarterPlayerScripts -> the StarterPlayerScripts container)
 """
-import pathlib
+import pathlib, sys
 from xml.sax.saxutils import escape
 
 root = pathlib.Path(__file__).parent
@@ -58,3 +60,44 @@ for s in SERVICES:
 xml += "</roblox>"
 (root / "place.rbxlx").write_text(xml, encoding="utf-8")
 print("place.rbxlx", len(xml), "bytes")
+
+# ===== with the imported map: place.rbxl =====
+MAP = root / "assets" / "clearview.rbxl"
+# Workspace: the game's own settings plus streaming, so a phone only loads the part of the city around the player
+# (the map has about 135 thousand parts). MinimumRadiusPause stops a player (and the car they drive) while the
+# ground around them has not arrived yet, instead of letting them fall through it.
+STREAMING = {"StreamingEnabled": ("bool", True), "StreamingMinRadius": ("int", 300), "StreamingTargetRadius": ("int", 1024),
+             "StreamingIntegrityMode": ("token", 2)}
+
+
+def with_map(xml_text: str, verbose: bool):
+    sys.path.insert(0, str(root / "tools"))
+    import rbxl
+
+    ours = rbxl.read_xml(xml_text)
+    theirs, _ = rbxl.read(str(MAP))
+    by_cls = {r.cls: r for r in ours}
+    for svc in theirs:
+        mine = by_cls.get(svc.cls)
+        if mine is None:  # MaterialService: the map's road materials, as they are
+            ours.append(svc)
+            continue
+        if svc.cls == "Lighting":  # the map's look: its Lighting settings, sky and effects
+            props = dict(svc.props)
+            props.update(mine.props)
+            mine.props = props
+        for c in list(svc.children):
+            c.remove()
+            mine.add(c)
+    by_cls["Workspace"].props.update(STREAMING)
+    fills = []
+    rbxl.fill_missing(ours, lambda cls, p, n, v: fills.append((cls, p, n, v)))
+    for cls, p, n, v in fills:
+        if verbose:
+            print(f"  {cls}.{p}: {n} completado(s) com {v[1]!r}"[:160])
+    data = rbxl.write(ours, str(root / "place.rbxl"))
+    print("place.rbxl", len(data), "bytes,", sum(1 for _ in rbxl.walk_all(ours)), "instâncias,", len(fills), "propriedades completadas")
+
+
+if MAP.exists():
+    with_map(xml, "-v" in sys.argv)

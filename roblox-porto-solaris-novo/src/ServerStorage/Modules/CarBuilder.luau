@@ -239,7 +239,7 @@ local function desempenho(seat: BasePart, def, pecas)
 	seat:SetAttribute("Torque", forca)
 end
 
-function CarBuilder.build(def, cf: CFrame, custom, pecas)
+local function montar(def, cf: CFrame, custom, pecas)
 	if def.model then
 		local model, seat = CarBuilder.buildPack(def, cf, custom, pecas)
 		if model and seat then
@@ -350,6 +350,14 @@ function CarBuilder.build(def, cf: CFrame, custom, pecas)
 	chassis:SetAttribute("CarId", def.id)
 	desempenho(chassis, def, pecas)
 	return model, chassis
+end
+
+-- O carro de um jogador: o do pacote (ou o de blocos, se o modelo faltar). Com streaming ligado, chega inteiro
+-- no celular do motorista (o DriveController procura os motores das rodas assim que ele senta).
+function CarBuilder.build(def, cf: CFrame, custom, pecas)
+	local model, seat = montar(def, cf, custom, pecas)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	return model, seat
 end
 
 return CarBuilder

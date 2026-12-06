@@ -10,7 +10,7 @@ local CarGeometry = require(ReplicatedStorage.Shared.CarGeometry)
 local Exposicao = {}
 
 Exposicao.VITRINE = "mistral_w16"
-Exposicao.VITRINE_TOPO = 1.0 -- altura do tampo de mármore (MapBuilder: cilindro de 1 stud centrado em 0.5)
+Exposicao.VITRINE_TOPO = 1.0 -- altura do tampo de mármore acima do chão (MapBuilder: cilindro de 1 stud centrado em 0.5)
 Exposicao.GIRO = 0.25 -- rad/s
 Exposicao.FILA_Z = 70 -- as vagas ficam em z = centro ± 70 (MapBuilder)
 -- vagas: centro em x = centro - 75 + k * 10 (k = 0..15)
@@ -33,6 +33,7 @@ function Exposicao.place(def, cf: CFrame, parent: Instance, name: string): Model
 		end
 	end
 	m.WorldPivot = origin
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com streaming, chega inteiro (a vitrine gira o modelo todo)
 	m:SetAttribute("CarId", def.id)
 	m.Parent = parent
 	return m
@@ -64,7 +65,7 @@ function Exposicao.build(center: Vector3): Folder
 
 	-- vitrine: o carro mais caro, girando
 	local def = CarCatalog.byId[Exposicao.VITRINE]
-	local top = Vector3.new(center.X, Exposicao.VITRINE_TOPO, center.Z)
+	local top = Vector3.new(center.X, center.Y + Exposicao.VITRINE_TOPO, center.Z)
 	local m = Exposicao.place(def, CFrame.new(top) * CFrame.Angles(0, math.rad(-35), 0), folder, "Vitrine")
 	if m then
 		m:SetAttribute("Girar", Exposicao.GIRO)
@@ -79,7 +80,7 @@ function Exposicao.build(center: Vector3): Folder
 		for _, e in list do
 			local d = CarCatalog.byId[e[2]]
 			local x, z = center.X - 75 + e[1] * 10, center.Z + side * Exposicao.FILA_Z
-			local cf = CFrame.new(x, 0.2, z) * CFrame.Angles(0, yaw, 0)
+			local cf = CFrame.new(x, center.Y + 0.2, z) * CFrame.Angles(0, yaw, 0)
 			local car = Exposicao.place(d, cf, folder, "Exposto_" .. e[2])
 			if car then
 				local geo = CarGeometry[d.model]

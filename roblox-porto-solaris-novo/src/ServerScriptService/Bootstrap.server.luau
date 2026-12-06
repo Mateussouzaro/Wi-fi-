@@ -1,5 +1,5 @@
--- Inicializa Porto Solaris: mapa, dados do jogador, carros, dinheiro ao dirigir, garagem, concessionária e o
--- visual do personagem ("Seu Personagem").
+-- Inicializa Porto Solaris: mapa (a Clearview City ou o antigo), dados do jogador, carros, dinheiro ao dirigir,
+-- garagem, concessionária e o visual do personagem ("Seu Personagem").
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -14,8 +14,16 @@ local CarCatalog = require(ReplicatedStorage.Shared.CarCatalog)
 local Exposicao = require(Modules.Exposicao)
 local Personagem = require(Modules.Personagem)
 
-MapBuilder.build()
-Exposicao.build(MapBuilder.MEET_CENTER) -- carros do pacote do dono expostos no Encontro
+-- O mapa: a Clearview City do dono (Workspace.Clearview, vem no arquivo do lugar: tools/limpar_mapa.py) com o
+-- Encontro no estacionamento do shopping; sem ela, o mapa antigo de Porto Solaris, como antes.
+local centroEncontro = MapBuilder.MEET_CENTER
+if Workspace:FindFirstChild("Clearview") then
+	centroEncontro = MapBuilder.CLEARVIEW_MEET
+	MapBuilder.buildEncontro(centroEncontro)
+else
+	MapBuilder.build()
+end
+Exposicao.build(centroEncontro) -- carros do pacote do dono expostos no Encontro
 Personagem.iniciar() -- veste quem escolheu um visual no livro; manequim e cabelos da foto do livro
 
 -- ===== Comunicação com o cliente =====

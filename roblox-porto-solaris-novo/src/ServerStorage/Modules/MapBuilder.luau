@@ -1,5 +1,10 @@
 -- Gera o mapa de Porto Solaris: cidade, ruas com sinalização, porto, praia e área de encontro.
 -- Coordenadas: X leste, Z sul, topo do chão em Y=0. Mar ao sul (Z>300), porto a leste (X>315).
+--
+-- Com o mapa importado no lugar (Workspace.Clearview, a Clearview City do dono: tools/limpar_mapa.py), este
+-- mapa antigo não é montado: só o Encontro (vagas, vitrine, placa, postes e o ponto de nascimento), em cima do
+-- estacionamento do shopping da Clearview (MapBuilder.buildEncontro). O mapa antigo continua aqui inteiro: sem
+-- a Clearview no lugar, o Bootstrap volta a montá-lo.
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 
@@ -341,44 +346,45 @@ local function buildBeach(root: Folder, rng: Random)
 end
 
 -- ===== Área de encontro automotivo =====
-local function buildMeet(root: Folder)
+-- center: o meio do Encontro, na altura do chão (Y = 0 no mapa antigo).
+local function buildMeet(root: Folder, center: Vector3)
 	local f = folder(root, "CarMeet")
-	local cx, cz = -200, 100
-	part(f, "Lot", Vector3.new(170, 0.3, 170), Vector3.new(cx, 0.05, cz), C(38, 40, 46), M.Asphalt)
+	local cx, cy, cz = center.X, center.Y, center.Z
+	part(f, "Lot", Vector3.new(170, 0.3, 170), Vector3.new(cx, cy + 0.05, cz), C(38, 40, 46), M.Asphalt)
 
 	-- vagas
 	for _, zrow in { cz - 70, cz + 70 } do
 		for i = 0, 16 do
-			part(f, "StallLine", Vector3.new(0.4, 0.06, 16), Vector3.new(cx - 80 + i * 10, 0.22, zrow), C(240, 240, 240), M.SmoothPlastic, { CanCollide = false })
+			part(f, "StallLine", Vector3.new(0.4, 0.06, 16), Vector3.new(cx - 80 + i * 10, cy + 0.22, zrow), C(240, 240, 240), M.SmoothPlastic, { CanCollide = false })
 		end
 	end
 	-- palco/vitrine central com anel de neon
-	local plat = part(f, "Showcase", Vector3.new(1, 44, 44), CFrame.new(cx, 0.5, cz) * CFrame.Angles(0, 0, math.rad(90)), C(235, 235, 240), M.Marble)
+	local plat = part(f, "Showcase", Vector3.new(1, 44, 44), CFrame.new(cx, cy + 0.5, cz) * CFrame.Angles(0, 0, math.rad(90)), C(235, 235, 240), M.Marble)
 	plat.Shape = Enum.PartType.Cylinder
-	local ring = part(f, "NeonRing", Vector3.new(1.2, 47, 47), CFrame.new(cx, 0.3, cz) * CFrame.Angles(0, 0, math.rad(90)), C(0, 220, 255), M.Neon, { CanCollide = false })
+	local ring = part(f, "NeonRing", Vector3.new(1.2, 47, 47), CFrame.new(cx, cy + 0.3, cz) * CFrame.Angles(0, 0, math.rad(90)), C(0, 220, 255), M.Neon, { CanCollide = false })
 	ring.Shape = Enum.PartType.Cylinder
 
 	-- tiras de neon nas bordas
 	for i, col in { C(0, 220, 255), C(255, 40, 190), C(0, 220, 255), C(255, 40, 190) } do
 		local side = (i - 1) % 2 == 0 and 1 or -1
 		if i <= 2 then
-			part(f, "NeonEdge", Vector3.new(170, 0.4, 0.6), Vector3.new(cx, 0.5, cz + side * 84.5), col, M.Neon, { CanCollide = false })
+			part(f, "NeonEdge", Vector3.new(170, 0.4, 0.6), Vector3.new(cx, cy + 0.5, cz + side * 84.5), col, M.Neon, { CanCollide = false })
 		else
-			part(f, "NeonEdge", Vector3.new(0.6, 0.4, 170), Vector3.new(cx + side * 84.5, 0.5, cz), col, M.Neon, { CanCollide = false })
+			part(f, "NeonEdge", Vector3.new(0.6, 0.4, 170), Vector3.new(cx + side * 84.5, cy + 0.5, cz), col, M.Neon, { CanCollide = false })
 		end
 	end
 
 	-- placa de entrada
-	part(f, "SignPostA", Vector3.new(1.4, 20, 1.4), Vector3.new(cx - 30, 10, cz - 83), C(50, 50, 56), M.Metal)
-	part(f, "SignPostB", Vector3.new(1.4, 20, 1.4), Vector3.new(cx + 30, 10, cz - 83), C(50, 50, 56), M.Metal)
-	labelSign(f, "ENCONTRO PORTO SOLARIS", Vector3.new(64, 8, 1), CFrame.new(cx, 20, cz - 83), C(15, 15, 22), C(0, 235, 255), Enum.NormalId.Back)
-	labelSign(f, "ENCONTRO PORTO SOLARIS", Vector3.new(64, 8, 1), CFrame.new(cx, 20, cz - 84.1) * CFrame.Angles(0, math.pi, 0), C(15, 15, 22), C(0, 235, 255), Enum.NormalId.Back)
+	part(f, "SignPostA", Vector3.new(1.4, 20, 1.4), Vector3.new(cx - 30, cy + 10, cz - 83), C(50, 50, 56), M.Metal)
+	part(f, "SignPostB", Vector3.new(1.4, 20, 1.4), Vector3.new(cx + 30, cy + 10, cz - 83), C(50, 50, 56), M.Metal)
+	labelSign(f, "ENCONTRO PORTO SOLARIS", Vector3.new(64, 8, 1), CFrame.new(cx, cy + 20, cz - 83), C(15, 15, 22), C(0, 235, 255), Enum.NormalId.Back)
+	labelSign(f, "ENCONTRO PORTO SOLARIS", Vector3.new(64, 8, 1), CFrame.new(cx, cy + 20, cz - 84.1) * CFrame.Angles(0, math.pi, 0), C(15, 15, 22), C(0, 235, 255), Enum.NormalId.Back)
 
 	-- postes de luz
 	for _, dx in { -75, 75 } do
 		for _, dz in { -75, 75 } do
-			part(f, "LampPole", Vector3.new(1, 22, 1), Vector3.new(cx + dx, 11, cz + dz), C(60, 60, 64), M.Metal)
-			local head = part(f, "LampHead", Vector3.new(4, 0.6, 4), Vector3.new(cx + dx, 22.3, cz + dz), C(255, 245, 210), M.Neon)
+			part(f, "LampPole", Vector3.new(1, 22, 1), Vector3.new(cx + dx, cy + 11, cz + dz), C(60, 60, 64), M.Metal)
+			local head = part(f, "LampHead", Vector3.new(4, 0.6, 4), Vector3.new(cx + dx, cy + 22.3, cz + dz), C(255, 245, 210), M.Neon)
 			local l = Instance.new("PointLight")
 			l.Range = 45
 			l.Brightness = 1.5
@@ -392,7 +398,7 @@ local function buildMeet(root: Folder)
 	spawn.Name = "Spawn"
 	spawn.Anchored = true
 	spawn.Size = Vector3.new(12, 1, 12)
-	spawn.Position = Vector3.new(cx, 0.5, cz + 40)
+	spawn.Position = Vector3.new(cx, cy + 0.5, cz + 40)
 	spawn.Material = M.Neon
 	spawn.Color = C(0, 220, 255)
 	spawn.Transparency = 0.6
@@ -437,7 +443,7 @@ function MapBuilder.build(config: Config?)
 	buildCity(root, rng)
 	buildPort(root, rng)
 	buildBeach(root, rng)
-	buildMeet(root)
+	buildMeet(root, MapBuilder.MEET_CENTER)
 	buildSignals(root)
 	buildLighting()
 	root.Parent = Workspace
@@ -445,5 +451,22 @@ function MapBuilder.build(config: Config?)
 end
 
 MapBuilder.MEET_CENTER = Vector3.new(-200, 0, 100)
+
+-- Na Clearview City: o estacionamento grande do shopping, ao sul da cidade (chão plano de asfalto no topo
+-- Y = 421.831, vazio num quadrado de 220 studs em volta; medido com o mapa em tools/limpar_mapa.py).
+MapBuilder.CLEARVIEW_MEET = Vector3.new(500, 421.831, 6240)
+
+-- Só o Encontro, em center, para um mapa importado: não mexe no resto do mundo nem na iluminação (a do mapa).
+function MapBuilder.buildEncontro(center: Vector3): Folder
+	local old = Workspace:FindFirstChild("PortoSolaris")
+	if old then
+		old:Destroy()
+	end
+	local root = Instance.new("Folder")
+	root.Name = "PortoSolaris"
+	buildMeet(root, center)
+	root.Parent = Workspace
+	return root
+end
 
 return MapBuilder

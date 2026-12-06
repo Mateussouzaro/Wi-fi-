@@ -32,16 +32,36 @@ for _, raiz in { SS, RS, SSS, SP } do
 	end
 end
 
--- 2. the map (the Bootstrap may have built it already)
+-- 2. the map (the Bootstrap may have built it already): the Clearview City with the Encontro on the mall's lot,
+-- or (without the Clearview in the place) the old Porto Solaris map
 local bootstrapRodou = RS:FindFirstChild("CarAction") ~= nil
 print("Bootstrap rodou sozinho:", bootstrapRodou)
 local MapBuilder = require(SS.Modules.MapBuilder)
-local mapa = workspace:FindFirstChild("PortoSolaris") or MapBuilder.build()
-local n = 0
-for _, d in mapa:GetDescendants() do if d:IsA("BasePart") then n += 1 end end
-check(n > 1000, "o mapa tem " .. n .. " peças")
-for _, nome in { "Ground", "Roads", "City", "Port", "Beach", "CarMeet", "Signals" } do
-	check(mapa:FindFirstChild(nome) ~= nil, "o mapa tem " .. nome)
+local clearview = workspace:FindFirstChild("Clearview")
+local centro = MapBuilder.MEET_CENTER
+local mapa
+if clearview then
+	centro = MapBuilder.CLEARVIEW_MEET
+	local n, codigo = 0, 0
+	for _, d in clearview:GetDescendants() do
+		if d:IsA("BasePart") then n += 1 end
+		if d:IsA("LuaSourceContainer") then codigo += 1 end
+	end
+	check(n > 100000, "a Clearview City tem " .. n .. " peças")
+	check(codigo == 0, "nenhum script dentro da Clearview City (" .. codigo .. ")")
+	check(workspace.StreamingEnabled, "streaming ligado")
+	mapa = workspace:FindFirstChild("PortoSolaris") or MapBuilder.buildEncontro(centro)
+	check(mapa:FindFirstChild("CarMeet") ~= nil and mapa:FindFirstChild("Roads") == nil, "só o Encontro do mapa antigo")
+	local hit = workspace:Raycast(centro + Vector3.new(0, 50, 0), Vector3.new(0, -100, 0))
+	check(hit and hit.Instance:IsDescendantOf(mapa) and math.abs(hit.Position.Y - (centro.Y + 0.2)) < 0.05, "o piso do Encontro em cima do estacionamento")
+else
+	mapa = workspace:FindFirstChild("PortoSolaris") or MapBuilder.build()
+	local n = 0
+	for _, d in mapa:GetDescendants() do if d:IsA("BasePart") then n += 1 end end
+	check(n > 1000, "o mapa tem " .. n .. " peças")
+	for _, nome in { "Ground", "Roads", "City", "Port", "Beach", "CarMeet", "Signals" } do
+		check(mapa:FindFirstChild(nome) ~= nil, "o mapa tem " .. nome)
+	end
 end
 local spawn = mapa:FindFirstChild("Spawn", true)
 check(spawn and spawn:IsA("SpawnLocation"), "tem o ponto de nascimento")
@@ -54,7 +74,7 @@ local function chao(pos)
 	return hit and hit.Position.Y or 0
 end
 for _, def in Catalog.list do
-	local base = Vector3.new(-265, 0, 170)
+	local base = centro + Vector3.new(-65, 0, -30) -- no Encontro, numa faixa livre (longe da vitrine, das filas e do nascimento)
 	local at = Vector3.new(base.X, chao(base) + 2.4, base.Z)
 	local cf = CFrame.lookAt(at, at + Vector3.new(1, 0, 0))
 	local ok, model, seat = pcall(CarBuilder.build, def, cf, { body = 2 })
