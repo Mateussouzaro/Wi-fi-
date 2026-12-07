@@ -59,6 +59,26 @@
   "hash": "b8d7d31d0a6e",
   "id": "76331292024351"
  },
+ "efeito_chama": {
+  "hash": "55349503fd9a",
+  "id": "101319347006538"
+ },
+ "efeito_clarao": {
+  "hash": "a45995661b9c",
+  "id": "134809994180215"
+ },
+ "efeito_faisca": {
+  "hash": "e10232e5cb1a",
+  "id": "130153804163401"
+ },
+ "efeito_fumaca": {
+  "hash": "b5f4fcd4d463",
+  "id": "125539259348759"
+ },
+ "efeito_marca": {
+  "hash": "ef0777f5cffc",
+  "id": "70888295712613"
+ },
  "livro_cacos": {
   "hash": "011b8093715b",
   "id": "104589095104388"

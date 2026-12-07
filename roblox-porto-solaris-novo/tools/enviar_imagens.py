@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Uploads the game's own art to the owner's account as Image assets (Open Cloud; the proxy adds the API key): the book
 drawn by tools/arte_livro.py (livro_*.png), the Oficina parts drawn by tools/arte_pecas.py (peca_*.png) and the
-character's faces, clothes and icons drawn by tools/arte_personagem.py (rosto_*, camisa_*, calca_*, roupa_*). Records
+character's faces, clothes and icons drawn by tools/arte_personagem.py (rosto_*, camisa_*, calca_*, roupa_*) and the drift
+and turbo particles drawn by tools/arte_efeitos.py (efeito_*). Records
 them in data/imagens.json and writes src/ReplicatedStorage/Shared/ImagensLivro.luau (name -> "rbxassetid://...").
 Only new or changed images go up.
 
@@ -21,7 +22,7 @@ def curl(args):
     return subprocess.run(["curl", "-s", "-m", "120"] + args, capture_output=True, text=True).stdout
 
 
-PADROES = ("livro_*.png", "peca_*.png", "rosto_*.png", "camisa_*.png", "calca_*.png", "roupa_*.png")
+PADROES = ("livro_*.png", "peca_*.png", "rosto_*.png", "camisa_*.png", "calca_*.png", "roupa_*.png", "efeito_*.png")
 for arq in sorted(a for padrao in PADROES for a in PASTA.glob(padrao)):
     nome = arq.stem
     h = hashlib.sha1(arq.read_bytes()).hexdigest()[:12]
