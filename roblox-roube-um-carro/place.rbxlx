@@ -946,9 +946,11 @@ end
 return Roubo
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Textos</string><ProtectedString name="Source"><![CDATA[-- Todo o texto pt-BR do jogo (chave -> frase). Dono a partir da etapa E (interface); C só lê.
 -- Textos.f(chave, ...) aplica string.format; chave desconhecida devolve a própria chave (aparece no teste de UI).
+-- Nomes de carros, raridades e eventos ficam nos dados (CarCatalog, Config) e não se repetem aqui.
 local Textos = {}
 
 Textos.T = {
+	-- mensagens do servidor (Aviso)
 	comprar = "COMPRAR",
 	sua_garagem = "Esta é sua garagem!",
 	pise_tapete = "Pise no tapete verde para coletar",
@@ -964,6 +966,107 @@ Textos.T = {
 	portao_trancado = "Portão trancado por %s",
 	nivel = "Nível %d",
 	offline = "Enquanto você estava fora, sua garagem rendeu %s",
+
+	-- HUD
+	hud_loja = "LOJA", hud_inventario = "GARAGEM", hud_melhorias = "MELHORIAS", hud_config = "AJUSTES",
+	hud_por_seg = "+%s/s",
+	hud_nivel = "NÍVEL %d",
+	hud_xp = "%s / %s XP",
+	hud_trancar = "TRANCAR",
+	hud_trancado = "TRANCADO %s",
+	hud_espere = "ESPERE %s",
+	hud_coletar = "COLETAR %s",
+	hud_protegido = "PROTEGIDO %s",
+	ev_agora = "%s · %s",
+	ev_proximo = "Próximo: %s em %s",
+
+	-- menu principal
+	menu_logo1 = "ROUBE UM",
+	menu_logo2 = "CARRO",
+	menu_slogan = "Compre, colecione e roube os carros mais raros!",
+	menu_jogar = "JOGAR",
+	menu_dicas = "DICAS RÁPIDAS",
+	dica_1 = "Compre carros na esteira da avenida",
+	dica_2 = "Segure o botão no carro alheio para roubar",
+	dica_3 = "Tranque o portão e use escudo para se proteger",
+	menu_raridades = "RARIDADES",
+
+	-- títulos dos painéis
+	tit_loja = "CONCESSIONÁRIA",
+	tit_inventario = "MINHA GARAGEM",
+	tit_melhorias = "MELHORIAS",
+	tit_raridades = "RARIDADES",
+	tit_ranking = "RANKING",
+	tit_config = "CONFIGURAÇÕES",
+
+	-- inventário
+	inv_vagas = "Vagas %d/%d",
+	inv_renda = "Renda %s/s",
+	inv_ordenar = "ORDEM: %s",
+	ordem_renda = "RENDA",
+	ordem_raridade = "RARIDADE",
+	ordem_nome = "NOME",
+	inv_vazio = "Sua garagem está vazia. Compre carros na esteira da avenida!",
+	inv_vaga = "Vaga %d",
+	por_seg = "+%s/s",
+	inv_raridades = "RARIDADES",
+
+	-- concessionária
+	loja_vazia = "Carregando o estoque...",
+	loja_bloqueado = "BLOQUEADO",
+	loja_secreta = "Libere a área secreta para comprar este carro",
+	loja_especial = "EVENTO",
+	loja_dica = "Compre direto, sem esperar a esteira",
+
+	-- raridades
+	rar_dica = "Chance de cada carro na esteira",
+	rar_renda = "%s/s",
+	rar_so_evento = "SÓ EM EVENTO",
+
+	-- melhorias
+	upg_vaga = "Vaga extra", upg_vaga_d = "+1 vaga na sua garagem",
+	upg_expansao = "Expansão", upg_expansao_d = "Aumenta o limite de vagas",
+	upg_portao = "Portão", upg_portao_d = "Tranca o portão por mais tempo",
+	upg_bonusRenda = "Bônus de renda", upg_bonusRenda_d = "+10% de renda por nível",
+	upg_escudo = "Escudo", upg_escudo_d = "Ninguém rouba por 2 minutos",
+	upg_iluminacao = "Neon da garagem", upg_iluminacao_d = "Luzes coloridas na garagem",
+	upg_decoracao = "Decoração", upg_decoracao_d = "Enfeites para a garagem",
+	upg_nivel = "Nv %d/%d",
+	upg_maximo = "MÁXIMO",
+	upg_ativo = "ATIVO",
+
+	-- ranking
+	rk_renda = "RENDA/S",
+	rk_dinheiro = "DINHEIRO",
+	rk_roubos = "ROUBOS",
+	rk_vazio = "Ninguém no ranking ainda",
+	placar_titulo = "TOP GARAGENS",
+
+	-- configurações
+	cfg_graficos = "Gráficos",
+	cfg_musica = "Música",
+	cfg_sons = "Efeitos sonoros",
+	cfg_escala = "Tamanho da interface",
+	graf_auto = "AUTO", graf_alto = "ALTO", graf_medio = "MÉDIO", graf_baixo = "BAIXO",
+	porcento = "%d%%",
+
+	-- roubo
+	roubo_segure = "ROUBANDO %s",
+	roubo_leve = "LEVE PARA SUA GARAGEM!",
+	alerta_titulo = "ALERTA DE ROUBO!",
+	alerta_corra = "Corra para a garagem e golpeie o ladrão!",
+	golpear = "GOLPEAR",
+	segundos = "%s s",
+
+	-- esteira
+	etq_proximo = "PRÓXIMO CARRO EM %s",
+	etq_comprado = "COMPRADO!",
+	etq_aguarde = "...",
+
+	-- notificações
+	revelacao = "Um carro %s apareceu na esteira!",
+	coleta = "+%s coletado",
+	conquista = "Conquista: %s",
 }
 
 --- Motivos de recusa (servidor → Aviso). Chaves de Roubo.MOTIVOS e das compras.
@@ -985,6 +1088,28 @@ Textos.MOTIVOS = {
 	maximo = "Já está no máximo",
 	sem_portao = "Compre um portão primeiro",
 	invalido = "Ação inválida",
+}
+
+--- Fim do roubo (RouboProgresso fase "fim", campo resultado) visto pelo ladrão.
+Textos.RESULTADOS = {
+	ok = "Carro entregue na sua garagem!",
+	golpe = "Você levou um golpe e largou o carro!",
+	morreu = "Você caiu e perdeu o carro",
+	saiu = "O dono saiu do jogo",
+	prazo = "O tempo acabou! O carro voltou",
+	area = "Área proibida: o carro voltou",
+	invalido = "Roubo cancelado",
+	solto = "Você soltou o carro",
+	longe = "Você se afastou demais do carro",
+	garagem_cheia = "Sua garagem está cheia",
+}
+
+--- Nomes das conquistas (Config.CONQUISTAS).
+Textos.CONQUISTAS = {
+	primeira_compra = "Primeira compra", primeiro_roubo = "Primeiro roubo", primeiro_epico = "Primeiro Épico",
+	primeiro_lendario = "Primeiro Lendário", primeiro_mitico = "Primeiro Mítico", primeiro_secreto = "Primeiro Secreto",
+	dez_roubos = "10 roubos", dez_defesas = "10 defesas", garagem_cheia = "Garagem cheia", um_milhao = "Um milhão",
+	todos_comuns = "Todos os Comuns", carro_de_evento = "Carro de evento", chuva_de_grana = "Chuva de grana",
 }
 
 --- Frase da chave com os argumentos (string.format).
@@ -1159,7 +1284,7 @@ end
 RunService.Heartbeat:Connect(passo)
 
 return { mapa = mapa, garagens = mapa.garagens, ctx = ctx, passo = passo, entrar = entrar, sair = sair, remotos = pasta }
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">AntiAbuso</string><ProtectedString name="Source"><![CDATA[-- Anti-abuso do servidor (design/brief.md §5 "Anti-abuso"; plan.md §6: ≤ 10 remotos/s por jogador). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">AntiAbuso</string><ProtectedString name="Source"><![CDATA[-- Anti-abuso do servidor (design/brief.md §5 "Anti-abuso"; plan.md §6: ≤ 10 remotos/s por jogador). Story: ROUBE-C.
 -- Todo remoto passa por envolverFuncao/envolverEvento: limite por jogador (janela de 1 s), tipos do contrato
 -- (Remotes.validar: tipo errado, NaN/inf, argumento a mais = recusa) e pcall (erro no handler não derruba nada).
 -- Distância: perto() confere a posição do personagem no servidor (prompt de longe / teleporte = recusa).
@@ -1241,24 +1366,34 @@ end
 function AntiAbuso.sair(plr) janela[plr] = nil end
 
 return AntiAbuso
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">CarBuilder</string><ProtectedString name="Source"><![CDATA[-- STUB da etapa A. Dono: etapa D (troca o miolo pelas 9 formas de CarFormas e pelas malhas de Ids.malhas).
--- CONTRATO CONGELADO: a assinatura e o Model devolvido; Esteira, GarageService e RouboService (C) só usam isto.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">CarBuilder</string><ProtectedString name="Source"><![CDATA[-- CarBuilder (etapa D). CONTRATO CONGELADO (etapa A): a assinatura e o Model devolvido; Esteira, GarageService e
+-- RouboService (C) só usam isto.
 --
 -- CarBuilder.build(def, cf: CFrame, opts?) -> Model
 --   def: carro de CarCatalog; cf: centro do carro no chão, LookVector = frente.
 --   opts = { escala: number? (1; 0,3 = miniatura nas costas do ladrão), ancorado: boolean? (true),
---            uid: string?, donoId: number? }
+--            uid: string?, donoId: number?, girarRodas: boolean? (extensão D: gira as rodas enquanto existir) }
 --   Model: Name = def.id; PrimaryPart = "Corpo" (BasePart); todas as partes sem colisão com jogador exceto Corpo;
 --          atributos CarroId, Raridade e, se dados, Uid e DonoId (Remotes.ATRIBUTOS.CarroNaVaga).
---   Visual: def.visual.malha com id em Ids.malhas ≠ 0 -> malha; senão a forma de código def.visual.codigo.
+--   Visual, em ordem: (1) malha própria do carro (Ids.malhas[def.visual.malha] ≠ 0);
+--                     (2) malha da base da categoria (CarFormas.BASES[cat].malha ≠ 0), com a variante do carro;
+--                     (3) forma de Parts de CarFormas. Se a malha não carregar, cai no passo seguinte.
 --   Orçamento: ≤ 60 peças por carro (plan.md §4 D).
--- CarBuilder.temMalha(def) -> boolean   -- há id de malha publicado para este carro
+-- CarBuilder.temMalha(def) -> boolean   -- há id de malha publicado para este carro (malha própria)
+-- EXTENSÃO ADITIVA (D): CarBuilder.malhaDe(def) -> (assetId, "carro"|"base") ou nil;
+--   CarBuilder.girarRodas(model, angulo) gira as rodas do modelo (eixo X de cada roda);
+--   CarBuilder.carregar(assetId) -> Model? (InsertService; troque nos testes por injeção).
 local RS = game:GetService("ReplicatedStorage")
 local Ids = require(RS.Shared.Ids)
+local CarFormas = require(script.Parent.CarFormas)
 
 local CarBuilder = {}
 
 CarBuilder.TAMANHO = Vector3.new(6, 3, 12) -- caixa de referência (largura, altura, comprimento) na escala 1
+
+local PRETO = Color3.fromRGB(20, 20, 24)
+local CROMADO = Color3.fromRGB(210, 212, 220)
+local ARO_ESCURO = Color3.fromRGB(40, 40, 46)
 
 --- Há malha publicada para o carro?
 function CarBuilder.temMalha(def): boolean
@@ -1266,29 +1401,302 @@ function CarBuilder.temMalha(def): boolean
 	return nome ~= nil and (Ids.malhas[nome] or 0) ~= 0
 end
 
---- Monta o carro (versão de reserva: uma caixa na cor do carro).
+--- Id da malha a usar: a do carro, senão a da base da categoria; nil = forma de Parts.
+function CarBuilder.malhaDe(def)
+	if CarBuilder.temMalha(def) then return Ids.malhas[def.visual.malha], "carro" end
+	local b = CarFormas.BASES[def.categoria]
+	if b and (b.malha or 0) ~= 0 then return b.malha, "base" end
+	return nil
+end
+
+local cache = {}
+--- Carrega (uma vez por id) o modelo publicado. Servidor: InsertService:LoadAsset (dono do jogo = dono do asset).
+function CarBuilder.carregar(id: number)
+	if cache[id] ~= nil then return cache[id] or nil end
+	local ok, res = pcall(function()
+		return game:GetService("InsertService"):LoadAsset(id)
+	end)
+	cache[id] = (ok and res) or false
+	return cache[id] or nil
+end
+
+local function partes(m)
+	local l = {}
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then table.insert(l, d) end
+	end
+	return l
+end
+
+-- Pinta e ajusta uma peça da malha pelo nome (Body_<Material>, Opt_*, Wheel_XX_*).
+local function vestir(p, def, v)
+	local n = p.Name
+	local cor, det = def.cores.principal, def.cores.detalhe
+	if n:find("Carroceria") then p.Color = cor; p.Material = Enum.Material.SmoothPlastic
+	elseif n:find("Detalhe") or n:find("Faixa") then p.Color = det
+	elseif n:find("Vidro") then p.Material = Enum.Material.Glass; p.Transparency = 0.25; p.Color = Color3.fromRGB(25, 32, 45)
+	elseif n:find("Farol") then p.Material = Enum.Material.Neon; p.Color = Color3.fromRGB(235, 248, 255)
+	elseif n:find("Lanterna") then p.Material = Enum.Material.Neon; p.Color = Color3.fromRGB(255, 40, 55)
+	elseif n:find("Neon") then p.Material = Enum.Material.Neon; p.Color = det
+	elseif n:find("Cromado") then p.Material = Enum.Material.Metal; p.Color = CROMADO
+	elseif n:find("Pinca") then p.Color = det
+	elseif n:find("Rim") then p.Material = Enum.Material.Metal
+		p.Color = v.corAro == "cromado" and CROMADO or v.corAro == "detalhe" and det or ARO_ESCURO
+	elseif n:find("Tyre") or n:find("Acento") or n:find("Asa") then p.Color = PRETO
+	end
+end
+
+-- Modelo a partir da malha: clona, descarta peças fora da variante, escala para o comprimento da base, centro no chão.
+local function deMalha(def, id, v, esc)
+	local tpl = CarBuilder.carregar(id)
+	if not tpl then return nil end
+	local m = Instance.new("Model")
+	m.Name = def.id
+	local lista = partes(tpl)
+	local minP, maxP
+	for _, p in ipairs(lista) do
+		local n = p.Name
+		local fora = (n:find("^Opt_Asa") and not v.asa) or (n:find("^Opt_Faixa") and not v.faixa)
+			or (n:find("_RimB$") and v.aro ~= "B") or (n:find("_Rim$") and v.aro == "B")
+		if not fora then
+			local c = p:Clone()
+			c.Parent = m
+			local a, b = c.Position - c.Size / 2, c.Position + c.Size / 2
+			minP = minP and Vector3.new(math.min(minP.X, a.X), math.min(minP.Y, a.Y), math.min(minP.Z, a.Z)) or a
+			maxP = maxP and Vector3.new(math.max(maxP.X, b.X), math.max(maxP.Y, b.Y), math.max(maxP.Z, b.Z)) or b
+		end
+	end
+	if not minP then return nil end
+	local base = CarFormas.BASES[v.base]
+	local s = esc * (base and base.comprimento or CarBuilder.TAMANHO.Z) / math.max(0.01, maxP.Z - minP.Z)
+	local centro = Vector3.new((minP.X + maxP.X) / 2, minP.Y, (minP.Z + maxP.Z) / 2)
+	for _, c in ipairs(partes(m)) do
+		local rel = c.CFrame - c.Position
+		c.Size = c.Size * s
+		c.CFrame = CFrame.new((c.Position - centro) * s) * rel
+		c.CanCollide = false
+		vestir(c, def, v)
+	end
+	local tam = (maxP - minP) * s
+	local corpo = Instance.new("Part")
+	corpo.Name = "Corpo"
+	corpo.Size = Vector3.new(tam.X * 0.9, tam.Y * 0.6, tam.Z * 0.95)
+	corpo.CFrame = CFrame.new(0, tam.Y * 0.35, 0)
+	corpo.Transparency = 1
+	corpo.CanCollide = true
+	corpo.Parent = m
+	m.PrimaryPart = corpo
+	return m
+end
+
+local girando = setmetatable({}, { __mode = "k" })
+
+--- Rodas do modelo (peças cujo nome começa por Wheel_ ou Roda_/Aro_).
+local function rodas(m)
+	local l = {}
+	for _, p in ipairs(partes(m)) do
+		if p.Name:find("^Wheel_") or p.Name:find("^Roda_") or p.Name:find("^Aro_") then table.insert(l, p) end
+	end
+	return l
+end
+
+--- Gira as rodas em torno do próprio eixo X (lateral) pelo ângulo dado (radianos).
+function CarBuilder.girarRodas(m, angulo: number)
+	for _, p in ipairs(rodas(m)) do
+		p.CFrame = p.CFrame * CFrame.Angles(angulo, 0, 0)
+	end
+end
+
+--- Monta o carro.
 function CarBuilder.build(def, cf: CFrame, opts)
 	opts = opts or {}
 	local esc = opts.escala or 1
-	local m = Instance.new("Model")
-	m.Name = def.id
-	local corpo = Instance.new("Part")
-	corpo.Name = "Corpo"
-	corpo.Size = CarBuilder.TAMANHO * esc
-	corpo.CFrame = cf * CFrame.new(0, CarBuilder.TAMANHO.Y * esc / 2, 0)
-	corpo.Color = def.cores.principal
-	corpo.Anchored = opts.ancorado ~= false
-	corpo.Parent = m
-	m.PrimaryPart = corpo
+	local v = CarFormas.variante(def)
+	local id = CarBuilder.malhaDe(def)
+	local m = id and deMalha(def, id, v, esc) or nil
+	local visual = m and "malha" or "codigo"
+	if not m then m = CarFormas.build(def, v, esc) end
+	local ancorado = opts.ancorado ~= false
+	local corpo = m.PrimaryPart
+	for _, p in ipairs(partes(m)) do
+		p.CFrame = cf * p.CFrame
+		p.Anchored = ancorado
+		if p ~= corpo then
+			p.CanCollide = false
+			if not ancorado then
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1 = corpo, p
+				w.Parent = p
+			end
+		end
+	end
 	m:SetAttribute("CarroId", def.id)
 	m:SetAttribute("Raridade", def.raridade)
+	m:SetAttribute("Visual", visual)
 	if opts.uid then m:SetAttribute("Uid", opts.uid) end
 	if opts.donoId then m:SetAttribute("DonoId", opts.donoId) end
+	if opts.girarRodas and ancorado and not girando[m] then
+		girando[m] = true
+		local con
+		con = game:GetService("RunService").Heartbeat:Connect(function(dt)
+			if not m.Parent then con:Disconnect(); girando[m] = nil; return end
+			CarBuilder.girarRodas(m, -dt * 8)
+		end)
+	end
 	return m
 end
 
 return CarBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Concessionaria</string><ProtectedString name="Source"><![CDATA[-- Concessionária e Área Secreta (design/brief.md §7; plan.md §2). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">CarFormas</string><ProtectedString name="Source"><![CDATA[-- CarFormas (etapa D): as 9 bases de categoria e as variantes dos 36 carros.
+--   CarFormas.BASES[categoria] = { malha = assetId (0 = ainda não enviada), comprimento, asaPadrao, faixaPadrao }
+--     malha: modelo 3D gerado por tools/modelagem/carro_param.py (fonte dos ids: assets/modelos/ids.json).
+--   CarFormas.variante(def) -> { base, asa, faixa, aro ("A"|"B"), corAro ("escuro"|"cromado"|"detalhe") }
+--     determinística pela posição do carro dentro da categoria no catálogo.
+--   CarFormas.build(def, variante, esc) -> Model (forma de Parts de reserva, sem malha; ≤ 60 peças)
+--     Model com "Corpo" (PrimaryPart, centro no chão em CFrame.new()) e rodas "Roda_FL/FR/RL/RR".
+local RS = game:GetService("ReplicatedStorage")
+local CarCatalog = require(RS.Shared.CarCatalog)
+
+local CarFormas = {}
+
+-- comprimento: comprimento do carro no jogo (studs, escala 1); a malha é escalada para ele.
+CarFormas.BASES = {
+	popular = { malha = 72428335441759, comprimento = 10.5, asaPadrao = false, faixaPadrao = false },
+	sedan = { malha = 112712624545898, comprimento = 12.5, asaPadrao = false, faixaPadrao = false },
+	suv = { malha = 136330579991566, comprimento = 12.5, asaPadrao = true, faixaPadrao = false },
+	esportivo = { malha = 108656286296018, comprimento = 12, asaPadrao = true, faixaPadrao = false },
+	supercarro = { malha = 77320140443871, comprimento = 12.5, asaPadrao = true, faixaPadrao = false },
+	hipercarro = { malha = 134233984655986, comprimento = 13, asaPadrao = true, faixaPadrao = false },
+	corrida = { malha = 124153164517514, comprimento = 12.5, asaPadrao = true, faixaPadrao = true },
+	classico = { malha = 91340559764852, comprimento = 12.5, asaPadrao = false, faixaPadrao = true },
+	secreto = { malha = 112328918276046, comprimento = 13, asaPadrao = true, faixaPadrao = false },
+}
+
+-- Forma de Parts por categoria (escala 1, studs): L, W largura, H altura do corpo, C altura da cabine,
+-- ci/cf início e fim da cabine (fração do comprimento, 0 = frente), R raio da roda, chao, asa.
+local P = {
+	popular = { L = 10.5, W = 5.4, H = 2.0, C = 1.6, ci = 0.3, cf = 0.95, R = 0.95, chao = 0.5 },
+	sedan = { L = 12.5, W = 5.6, H = 2.0, C = 1.4, ci = 0.33, cf = 0.82, R = 1.0, chao = 0.5 },
+	suv = { L = 12.5, W = 6.0, H = 2.6, C = 1.7, ci = 0.28, cf = 0.97, R = 1.25, chao = 0.9 },
+	esportivo = { L = 12, W = 5.8, H = 1.7, C = 1.1, ci = 0.38, cf = 0.85, R = 1.05, chao = 0.4 },
+	supercarro = { L = 12.5, W = 6.0, H = 1.6, C = 1.0, ci = 0.32, cf = 0.88, R = 1.05, chao = 0.35 },
+	hipercarro = { L = 13, W = 6.2, H = 1.5, C = 0.9, ci = 0.33, cf = 0.85, R = 1.1, chao = 0.35 },
+	corrida = { L = 12.5, W = 6.2, H = 1.7, C = 1.0, ci = 0.36, cf = 0.82, R = 1.1, chao = 0.3 },
+	classico = { L = 12.5, W = 5.6, H = 2.0, C = 1.2, ci = 0.42, cf = 0.86, R = 0.95, chao = 0.55 },
+	secreto = { L = 13, W = 6.2, H = 1.4, C = 0.9, ci = 0.34, cf = 0.86, R = 1.1, chao = 0.35 },
+}
+CarFormas.PROPORCOES = P
+
+local CORES_ARO = { "escuro", "cromado", "detalhe" }
+
+--- Parâmetros de variante do carro (base + peças). k = posição do carro entre os da mesma categoria.
+function CarFormas.variante(def)
+	local base = CarFormas.BASES[def.categoria] and def.categoria or "popular"
+	local k = 0
+	for _, c in ipairs(CarCatalog.lista) do
+		if c.categoria == def.categoria then
+			k = k + 1
+			if c.id == def.id then break end
+		end
+	end
+	local b = CarFormas.BASES[base]
+	return {
+		base = base,
+		asa = (k % 3 == 0) ~= b.asaPadrao, -- cada 3º carro inverte a asa padrão da base
+		faixa = (k % 2 == 0) ~= b.faixaPadrao,
+		aro = (k % 2 == 1) and "A" or "B",
+		corAro = CORES_ARO[(k - 1) % 3 + 1],
+		k = k,
+	}
+end
+
+local function parte(m, nome, tam, cf, cor, mat)
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Size = tam
+	p.CFrame = cf
+	p.Color = cor
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanCollide = false
+	p.Parent = m
+	return p
+end
+
+local PRETO = Color3.fromRGB(20, 20, 24)
+local VIDRO = Color3.fromRGB(25, 32, 45)
+
+--- Forma de reserva em Parts (≤ 60 peças), centro no chão em CFrame.new(), frente = -Z.
+function CarFormas.build(def, v, esc)
+	esc = esc or 1
+	v = v or CarFormas.variante(def)
+	local p = P[v.base]
+	local L, W, H, C, R, chao = p.L * esc, p.W * esc, p.H * esc, p.C * esc, p.R * esc, p.chao * esc
+	local cor, det = def.cores.principal, def.cores.detalhe
+	local m = Instance.new("Model")
+	m.Name = def.id
+	local yC = chao + H / 2
+	local corpo = parte(m, "Corpo", Vector3.new(W, H, L), CFrame.new(0, yC, 0), cor)
+	corpo.CanCollide = true
+	-- frente em cunha (capô) e traseira
+	local nariz = Instance.new("WedgePart")
+	nariz.Name = "Nariz"
+	nariz.Size = Vector3.new(W * 0.98, H * 0.5, L * 0.14)
+	nariz.CFrame = CFrame.new(0, chao + H * 0.75, -L / 2 - L * 0.07 + 0.01) -- rampa virada para a frente (-Z)
+	nariz.Color, nariz.Material, nariz.CanCollide = cor, Enum.Material.SmoothPlastic, false
+	nariz.Parent = m
+	-- cabine: vidro + teto
+	local zi, zf = -L / 2 + p.ci * L, -L / 2 + p.cf * L
+	local cl = zf - zi
+	parte(m, "Vidro", Vector3.new(W * 0.8, C, cl * 0.86), CFrame.new(0, chao + H + C / 2, (zi + zf) / 2), VIDRO, Enum.Material.Glass).Transparency = 0.2
+	parte(m, "Teto", Vector3.new(W * 0.82, 0.18 * esc, cl * 0.62), CFrame.new(0, chao + H + C, (zi + zf) / 2 + cl * 0.06), cor)
+	local para = Instance.new("WedgePart")
+	para.Name = "ParaBrisa"
+	para.Size = Vector3.new(W * 0.8, C, cl * 0.22)
+	para.CFrame = CFrame.new(0, chao + H + C / 2, zi - cl * 0.1 + 0.02)
+	para.Color, para.Material, para.Transparency, para.CanCollide = VIDRO, Enum.Material.Glass, 0.2, false
+	para.Parent = m
+	-- faróis e lanternas (Neon)
+	for _, s in ipairs({ -1, 1 }) do
+		parte(m, "Farol", Vector3.new(W * 0.22, 0.22 * esc, 0.12 * esc), CFrame.new(s * W * 0.33, chao + H * 0.72, -L / 2 - 0.05), Color3.fromRGB(235, 248, 255), Enum.Material.Neon)
+		parte(m, "Lanterna", Vector3.new(W * 0.24, 0.2 * esc, 0.12 * esc), CFrame.new(s * W * 0.33, chao + H * 0.75, L / 2 + 0.05), Color3.fromRGB(255, 40, 55), Enum.Material.Neon)
+	end
+	parte(m, "Grade", Vector3.new(W * 0.4, H * 0.3, 0.1 * esc), CFrame.new(0, chao + H * 0.4, -L / 2 - 0.05), PRETO)
+	if v.faixa then
+		for _, s in ipairs({ -1, 1 }) do
+			parte(m, "Faixa", Vector3.new(W * 0.1, 0.06 * esc, L * 0.98), CFrame.new(s * W * 0.12, chao + H + 0.03, 0), det)
+		end
+	end
+	if v.asa then
+		parte(m, "Asa", Vector3.new(W * 0.9, 0.12 * esc, 0.9 * esc), CFrame.new(0, chao + H + 0.7 * esc, L / 2 - 0.6 * esc), PRETO)
+		for _, s in ipairs({ -1, 1 }) do
+			parte(m, "AsaSuporte", Vector3.new(0.12 * esc, 0.7 * esc, 0.3 * esc), CFrame.new(s * W * 0.3, chao + H + 0.35 * esc, L / 2 - 0.6 * esc), PRETO)
+		end
+	end
+	if v.base == "hipercarro" or v.base == "secreto" then
+		for _, s in ipairs({ -1, 1 }) do
+			parte(m, "NeonLateral", Vector3.new(0.08 * esc, 0.12 * esc, L * 0.7), CFrame.new(s * (W / 2 + 0.03), chao + H * 0.3, 0), det, Enum.Material.Neon)
+		end
+	end
+	-- rodas (cilindro: eixo X)
+	local corAro = v.corAro == "cromado" and Color3.fromRGB(210, 212, 220) or v.corAro == "detalhe" and det or Color3.fromRGB(40, 40, 46)
+	local eixos = { { "F", -L / 2 + 0.19 * L }, { "R", -L / 2 + 0.8 * L } }
+	for _, e in ipairs(eixos) do
+		for _, s in ipairs({ { "L", -1 }, { "R", 1 } }) do
+			local x = s[2] * (W / 2 - 0.35 * esc)
+			local roda = parte(m, "Roda_" .. e[1] .. s[1], Vector3.new(0.8 * esc, 2 * R, 2 * R), CFrame.new(x, R, e[2]), PRETO)
+			roda.Shape = Enum.PartType.Cylinder
+			local aro = parte(m, "Aro_" .. e[1] .. s[1], Vector3.new(0.82 * esc, 1.3 * R, 1.3 * R), CFrame.new(x + s[2] * 0.02, R, e[2]), corAro, Enum.Material.Metal)
+			aro.Shape = Enum.PartType.Cylinder
+		end
+	end
+	m.PrimaryPart = corpo
+	return m
+end
+
+return CarFormas
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Concessionaria</string><ProtectedString name="Source"><![CDATA[-- Concessionária e Área Secreta (design/brief.md §7; plan.md §2). Story: ROUBE-C.
 -- Estoque fixo que roda a cada ROTACAO s (QTD carros Raro..Mítico, preço da fórmula). Área Secreta: os Secretos,
 -- liberada por nível (SECRETA_NIVEL) ou conquista (SECRETA_CONQUISTA) ou durante "Carros Secretos".
 -- "Concessionária Especial": + Míticos a preço fixo e 1 Edição Limitada por servidor.
@@ -1393,7 +1801,7 @@ function Concessionaria.comprar(plr, carroId)
 end
 
 return Concessionaria
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Esteira</string><ProtectedString name="Source"><![CDATA[-- Esteira da avenida (design/brief.md §2 e §6; plan.md §3: spawnIdol/runwayPos do Chute e Rouba). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Esteira</string><ProtectedString name="Source"><![CDATA[-- Esteira da avenida (design/brief.md §2 e §6; plan.md §3: spawnIdol/runwayPos do Chute e Rouba). Story: ROUBE-C.
 -- Um carro a cada INTERVALO s (máx. MAX_UNIDADES), de esteira.inicio (z=+150) a -z a VELOCIDADE studs/s por
 -- COMPRIMENTO studs. Raridade: Economia.sortearRaridade (chances do evento + garantia PITY). Cada unidade: Model
 -- Atomic com atributos Remotes.ATRIBUTOS.Unidade, BillboardGui "Etiqueta" (nome, raridade na cor, preço, renda/s) e
@@ -1550,7 +1958,7 @@ function Esteira.comprar(plr, id)
 end
 
 return Esteira
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Eventos</string><ProtectedString name="Source"><![CDATA[-- Eventos em rodízio (design/brief.md §7; Config.EVENTOS). Story: ROUBE-C. Economia.eventoNoTempo decide qual está
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Eventos</string><ProtectedString name="Source"><![CDATA[-- Eventos em rodízio (design/brief.md §7; Config.EVENTOS). Story: ROUBE-C. Economia.eventoNoTempo decide qual está
 -- ativo; ao mudar, remoto Evento a todos ({ id, fim, proximoId, proximoInicio } em GetServerTimeNow) e Aviso
 -- "evento_comeca" AVISO_ANTES s antes. Efeitos: chances (Esteira/Economia), renda (Renda), porta da Área Secreta,
 -- noite (Lighting.ClockTime), estoque especial (Concessionaria). Prêmio: tapete do evento, uma vez por evento.
@@ -1656,7 +2064,7 @@ function Eventos.premio(plr)
 end
 
 return Eventos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">GarageBuilder</string><ProtectedString name="Source"><![CDATA[-- Garagem do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa" e "Lista de recursos-chave").
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">GarageBuilder</string><ProtectedString name="Source"><![CDATA[-- Garagem do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa" e "Lista de recursos-chave").
 -- CONTRATO CONGELADO (etapa A): a assinatura e os campos do GarageHandle abaixo; GarageService (C) só usa isto.
 --
 -- GarageBuilder.build(indice: number, frame: CFrame, pai: Instance) -> GarageHandle
@@ -2099,7 +2507,7 @@ function GarageBuilder.dentro(handle, pos: Vector3): boolean
 end
 
 return GarageBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">GarageService</string><ProtectedString name="Source"><![CDATA[-- Dono das garagens (design/plan.md §2 e §4-C; brief.md §1 e §5). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">GarageService</string><ProtectedString name="Source"><![CDATA[-- Dono das garagens (design/plan.md §2 e §4-C; brief.md §1 e §5). Story: ROUBE-C.
 -- Usa só o GarageHandle da etapa B (GarageBuilder). Garagem livre ao entrar, solta ao sair; carros nas vagas com
 -- uid; portão trancado e campo de proteção; vagas abertas e expansão conforme os upgrades do save.
 -- Carro de cada vaga: Model do CarBuilder (contrato) com atributos Remotes.ATRIBUTOS.CarroNaVaga e o
@@ -2357,7 +2765,7 @@ function GarageService.passo(agora: number)
 end
 
 return GarageService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Mapa do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa", "Luz", "Materiais e formas").
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Mapa do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa", "Luz", "Materiais e formas").
 -- CONTRATO CONGELADO: MapBuilder.build(pai) -> MapHandle; Esteira e Main.server (C) só usam isto.
 -- MapHandle = {
 --   model: Model
@@ -3066,7 +3474,7 @@ function MapBuilder.build(pai: Instance)
 end
 
 return MapBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Save do jogador (design/plan.md §2 e §4-C; adaptado de roblox-porto-solaris-novo PlayerData.luau). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Save do jogador (design/plan.md §2 e §4-C; adaptado de roblox-porto-solaris-novo PlayerData.luau). Story: ROUBE-C.
 -- Esquema = Shared/Esquema (contrato congelado). Dados só mudam por aqui ou pelos serviços com o save em mãos.
 -- * Carregar: 3 tentativas; se falhar, o jogador joga com dados TEMPORÁRIOS e nada é salvo (não sobrescreve o real).
 -- * Trava de sessão: cada save grava lockServer/lockTime; ao carregar, se outro servidor segura a trava (recente),
@@ -3274,7 +3682,7 @@ function PlayerData.registrarCompra(plr, carroId: string, preco: number, origem:
 end
 
 return PlayerData
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Progresso</string><ProtectedString name="Source"><![CDATA[-- XP, níveis, conquistas, histórico de compras e leaderstats (design/brief.md §8). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Progresso</string><ProtectedString name="Source"><![CDATA[-- XP, níveis, conquistas, histórico de compras e leaderstats (design/brief.md §8). Story: ROUBE-C.
 -- Contas em Shared/Economia (xpDe, nivelDeXP); números em Config.XP e Config.CONQUISTAS.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
@@ -3370,7 +3778,7 @@ function Progresso.aposDefesa(plr)
 	if d.stats.defesas >= 10 then Progresso.conquista(plr, "dez_defesas") end
 end
 
---- leaderstats: "Renda/s" e "Roubos" (ranking da lista de jogadores).
+--- leaderstats: "Renda/s", "Dinheiro" e "Roubos" (ranking da lista de jogadores e abas do Ranking da UI).
 function Progresso.leaderstats(plr)
 	local d = ctx.dados.get(plr)
 	if not d then return end
@@ -3378,7 +3786,7 @@ function Progresso.leaderstats(plr)
 	if not ls then
 		ls = Instance.new("Folder")
 		ls.Name = "leaderstats"
-		for _, n in ipairs({ "Renda/s", "Roubos" }) do
+		for _, n in ipairs({ "Renda/s", "Dinheiro", "Roubos" }) do
 			local v = Instance.new("IntValue")
 			v.Name = n
 			v.Parent = ls
@@ -3387,6 +3795,15 @@ function Progresso.leaderstats(plr)
 	end
 	ls["Renda/s"].Value = ctx.renda and ctx.renda.porSeg(plr) or 0
 	ls.Roubos.Value = d.stats.roubos
+	ls.Dinheiro.Value = math.floor(d.dinheiro)
+end
+
+--- Só o "Dinheiro" (muda a toda hora: compra, coleta, roubo); chamado a cada passo, escreve só quando mudou.
+local function dinheiroLeaderstat(plr, d)
+	local ls = plr:FindFirstChild("leaderstats")
+	local v = ls and ls:FindFirstChild("Dinheiro")
+	local n = math.floor(d.dinheiro)
+	if v and v.Value ~= n then v.Value = n end
 end
 
 function Progresso.entrar(plr) minuto[plr] = 0 Progresso.leaderstats(plr) end
@@ -3397,6 +3814,7 @@ function Progresso.passo(dt: number)
 	for plr, acc in pairs(minuto) do
 		local d = ctx.dados.get(plr)
 		if d then
+			dinheiroLeaderstat(plr, d)
 			d.tempoJogo += dt
 			acc += dt
 			if acc >= 60 then
@@ -3410,7 +3828,7 @@ function Progresso.passo(dt: number)
 end
 
 return Progresso
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Renda</string><ProtectedString name="Source"><![CDATA[-- Renda das garagens (design/brief.md §4 "Renda total/s", "Cofre e coleta"). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Renda</string><ProtectedString name="Source"><![CDATA[-- Renda das garagens (design/brief.md §4 "Renda total/s", "Cofre e coleta"). Story: ROUBE-C.
 -- A cada COFRE_TICK s a renda cai no cofre da garagem; coleta automática a cada COLETA_AUTO s ou na hora no tapete
 -- (ou remoto Coletar). Fora do jogo: Economia.offline, entregue ao entrar. Carro sendo roubado não rende.
 local RS = game:GetService("ReplicatedStorage")
@@ -3500,7 +3918,7 @@ function Renda.sair(plr)
 end
 
 return Renda
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Robux</string><ProtectedString name="Source"><![CDATA[-- Produtos Robux (design/plan.md §3; adaptado de roblox-porto-solaris-novo Robux.luau). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Robux</string><ProtectedString name="Source"><![CDATA[-- Produtos Robux (design/plan.md §3; adaptado de roblox-porto-solaris-novo Robux.luau). Story: ROUBE-C.
 -- ProcessReceipt com livro de recibos no save (recibos[PurchaseId]): entrega uma vez e só devolve PurchaseGranted
 -- depois de salvo. Sem save possível (dados temporários) = NotProcessedYet (o Roblox tenta de novo).
 -- Produtos (Ids.produtos): dinheiro_dobro = renda ×2 por 15 min; escudo = escudo de 120 s; vaga_vip = +1 vaga
@@ -3574,7 +3992,7 @@ end
 function Robux.sair(plr) dobroAte[plr] = nil end
 
 return Robux
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">RouboService</string><ProtectedString name="Source"><![CDATA[-- Roubo de carros (design/brief.md §5; plan.md §3: stealPrompt/returnCarried/deliver/hit do Chute e Rouba).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">RouboService</string><ProtectedString name="Source"><![CDATA[-- Roubo de carros (design/brief.md §5; plan.md §3: stealPrompt/returnCarried/deliver/hit do Chute e Rouba).
 -- Story: ROUBE-C. Regras puras em Shared/Roubo; aqui o estado e a ordem segura.
 -- Fases: "segurando" (prompt segurado ou remoto IniciarRoubo; o servidor conta Roubo.tempoRoubo) -> "carregando"
 -- (miniatura soldada acima do personagem, 70% da velocidade, PRAZO_ENTREGA s) -> "entregando" (só uma vez) -> fim.
@@ -3862,7 +4280,7 @@ function RouboService.sair(plr)
 end
 
 return RouboService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Upgrades</string><ProtectedString name="Source"><![CDATA[-- Upgrades da garagem (design/brief.md §4 "Upgrades"). Story: ROUBE-C. Custos em Shared/Economia, números em
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Upgrades</string><ProtectedString name="Source"><![CDATA[-- Upgrades da garagem (design/brief.md §4 "Upgrades"). Story: ROUBE-C. Custos em Shared/Economia, números em
 -- Config.UPGRADES. Remoto ComprarUpgrade(tipo, itemId): vaga, expansao, portao, bonusRenda, escudo, iluminacao,
 -- decoracao. Iluminação e decoração são só visuais (atributos Iluminacao/Decoracao da garagem; a UI e F desenham).
 local RS = game:GetService("ReplicatedStorage")
@@ -3934,13 +4352,1599 @@ function Upgrades.comprar(plr, tipo, itemId)
 end
 
 return Upgrades
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- STUB da etapa A. Dono: etapa E. Liga a interface: Remotes.obter, depois UI/Tema, HUD, MenuPrincipal, Veiculos,
--- Inventario, Raridades, RouboUI, Notificacoes, Loja, UpgradesUI, Ranking, Configuracoes, EventosUI, Etiquetas,
--- Efeitos, Tutorial (plan.md §2). Só usa Shared/Remotes para falar com o servidor; texto só de Shared/Textos.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Cliente do Roube um Carro (etapa E, Story: ROUBE-E). Liga a interface: UI/App cria o estado, os painéis e as
+-- telas (HUD, menu, garagem, concessionária, raridades, melhorias, ranking, ajustes, roubo, etiquetas da esteira).
+-- Só usa Shared/Remotes para falar com o servidor; texto só de Shared/Textos.
 local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local Remotes = require(RS.Shared.Remotes)
 
 local remotos = Remotes.obter(RS)
+-- (o teste de contrato roda este script solto, sem a pasta UI: aí só devolve os remotos)
+if script.Parent then
+	local UI = script.Parent:WaitForChild("UI")
+	remotos.app = require(UI.App).iniciar({ remotos = remotos, jogador = Players.LocalPlayer, pastaUI = UI })
+end
 
 return remotos
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">UI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">App</string><ProtectedString name="Source"><![CDATA[-- Núcleo do cliente (etapa E, Story: ROUBE-E): estado vindo do servidor, chamadas aos remotos, gerenciador de painéis,
+-- escala responsiva e sons. Cada tela é um módulo com criar(ctx); o ctx é a única dependência (testável no mock).
+-- O cliente só PEDE (Shared/Remotes); nada aqui muda dado de jogo.
+local RS = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+
+local App = {}
+
+local MODULOS = { "Notificacoes", "HUD", "Inventario", "Veiculos", "Raridades", "UpgradesUI", "Ranking", "Configuracoes",
+	"RouboUI", "Etiquetas", "MenuPrincipal" }
+
+-- sons de reserva embutidos no cliente Roblox (sem id de asset) para o que precisa tocar mesmo com Ids.sons = 0
+local SOM_RESERVA = { sirene = "rbxasset://sounds/electronicpingshort.wav" }
+
+function App.iniciar(o)
+	local UI = o.pastaUI
+	local Sh = RS:WaitForChild("Shared")
+	local ctx = {
+		remotos = o.remotos, jogador = o.jogador, UI = UI,
+		Tema = require(UI.Tema), Textos = require(Sh.Textos), Config = require(Sh.Config), Economia = require(Sh.Economia),
+		CarCatalog = require(Sh.CarCatalog), Formato = require(Sh.Formato), Graficos = require(Sh.Graficos), Ids = require(Sh.Ids),
+		dados = { dinheiro = 0, rendaPorSeg = 0, cofre = 0, nivel = 1, xp = 0, xpProx = 100, carros = {}, tetoVagas = 6,
+			upgrades = { vagas = 6, expansao = 0, portao = 0, bonusRenda = 0, iluminacao = 0, decoracao = {} } },
+		prefs = { graficos = "auto", musica = 0.6, sons = 1, escala = 1 }, -- volumes e escala ficam no cliente
+		evento = nil, painel = nil, paineis = {}, modulos = {},
+	}
+	local Tema, Textos = ctx.Tema, ctx.Textos
+	Tema.lerMovimento()
+	local pg = o.jogador:WaitForChild("PlayerGui")
+
+	function ctx.t(chave, ...)
+		local ok, s = pcall(Textos.f, chave, ...)
+		return ok and s or chave
+	end
+	function ctx.agora() return workspace:GetServerTimeNow() end
+
+	-- --------------------------------------------------------- telas (ScreenGui por camada)
+	function ctx.tela(nome: string, ordem: number)
+		local g = Tema.novo("ScreenGui", { Name = nome, ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = ordem,
+			ZIndexBehavior = Enum.ZIndexBehavior.Sibling, ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets }, pg)
+		return g
+	end
+
+	-- --------------------------------------------------------- ouvintes
+	local ouvintes, porEvento = {}, {}
+	function ctx.aoMudar(fn) table.insert(ouvintes, fn) end
+	function ctx.mudou(o2) for _, fn in ipairs(ouvintes) do fn(o2) end end
+	function ctx.on(nome: string, fn)
+		porEvento[nome] = porEvento[nome] or {}
+		table.insert(porEvento[nome], fn)
+	end
+
+	-- --------------------------------------------------------- remotos
+	--- Chama uma RemoteFunction sem travar a interface. cb(ok, dado) opcional; recusa vira aviso de erro.
+	function ctx.chamar(nome: string, args, cb)
+		task.spawn(function()
+			local rf = ctx.remotos[nome]
+			local okp, ok, dado = pcall(function() return rf:InvokeServer(table.unpack(args or {})) end)
+			if not okp then ok, dado = false, "invalido" end
+			if not ok and dado ~= nil then ctx.erro(dado) end
+			if cb then cb(ok, dado) end
+		end)
+	end
+	function ctx.pedir(nome: string, ...) ctx.remotos[nome]:FireServer(...) end
+	function ctx.erro(motivo: string) ctx.notificar(ctx.t(motivo), "erro") ctx.som("erro") end
+	function ctx.notificar(texto: string, tipo: string?) if ctx.modulos.Notificacoes then ctx.modulos.Notificacoes.mostrar(texto, tipo) end end
+
+	-- --------------------------------------------------------- sons (Ids.sons; id 0 = silêncio, nunca id quebrado)
+	local sons = {}
+	function ctx.som(nome: string)
+		local id = ctx.Ids.sons[nome]
+		local src = (type(id) == "number" and id > 0) and ("rbxassetid://" .. id) or SOM_RESERVA[nome]
+		if not src or ctx.prefs.sons <= 0 then return end
+		local s = sons[nome]
+		if not s then
+			s = Tema.novo("Sound", { Name = "UI_" .. nome, SoundId = src }, SoundService)
+			sons[nome] = s
+		end
+		s.Volume = 0.6 * ctx.prefs.sons
+		s:Play()
+	end
+	Tema.aoClique = function() ctx.som("clique") end
+
+	-- --------------------------------------------------------- escala e painéis
+	local cam = workspace.CurrentCamera
+	function ctx.viewport()
+		local v = cam and cam.ViewportSize
+		if not v or v.X < 10 then return 1280, 720 end
+		return v.X, v.Y
+	end
+	--- Escala da interface: base da tela × preferência, limitada para caber (HUD).
+	function ctx.escala(): number
+		local w, h = ctx.viewport()
+		return math.min(Tema.escalaBase(w, h) * ctx.prefs.escala, math.max(0.8, math.min(w / 600, h / 340)))
+	end
+	local redims = {}
+	function ctx.aoRedimensionar(fn) table.insert(redims, fn) fn() end
+	function ctx.redimensionar() for _, fn in ipairs(redims) do fn() end end
+	if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(function() ctx.redimensionar() end) end
+
+	--- Raiz em pixels de projeto (640 × 360 no celular): Frame de tamanho 1/s com UIScale s.
+	function ctx.raiz(tela)
+		local r = Tema.novo("Frame", { Name = "Raiz", BackgroundTransparency = 1 }, tela)
+		local sc = Tema.novo("UIScale", { Name = "Escala" }, r)
+		ctx.aoRedimensionar(function()
+			local s = ctx.escala()
+			sc.Scale = s
+			r.Size = UDim2.fromScale(1 / s, 1 / s)
+		end)
+		return r
+	end
+
+	local telaPaineis = ctx.tela("RoubePaineis", 5)
+	ctx.telaPaineis = telaPaineis
+
+	--- Registra um painel { frame, w, h, aoAbrir? }. O frame recebe UIScale e é centrado abaixo da faixa do dinheiro.
+	function ctx.registrarPainel(nome: string, p)
+		p.escala = Tema.novo("UIScale", { Name = "Escala" }, p.frame)
+		p.frame.Visible = false
+		ctx.paineis[nome] = p
+		ctx.aoRedimensionar(function()
+			local w, h = ctx.viewport()
+			local topo = Tema.TOPO * ctx.escala()
+			local livre = h - topo - 8
+			local s = math.min(ctx.escala(), (w - 16) / p.w, livre / (p.h + 20))
+			p.escala.Scale = s
+			p.frame.Position = UDim2.new(0.5, 0, 0, topo + livre / 2 + 6 * s)
+		end)
+	end
+	function ctx.abrir(nome: string)
+		local p = ctx.paineis[nome]
+		if not p then return end
+		if ctx.painel and ctx.painel ~= nome then ctx.paineis[ctx.painel].frame.Visible = false end
+		ctx.painel = nome
+		if p.aoAbrir then p.aoAbrir() end
+		p.frame.Visible = true
+		local s = p.escala.Scale
+		p.escala.Scale = s * 0.92
+		Tema.animar(p.escala, 0.14, { Scale = s })
+		if UserInputService.GamepadEnabled then
+			local b = p.frame:FindFirstChild("Fechar", true)
+			pcall(function() GuiService.SelectedObject = b end)
+		end
+		ctx.mudou("painel")
+	end
+	function ctx.fechar()
+		if ctx.painel then ctx.paineis[ctx.painel].frame.Visible = false end
+		ctx.painel = nil
+		pcall(function() GuiService.SelectedObject = nil end)
+		ctx.mudou("painel")
+	end
+	function ctx.alternar(nome: string) if ctx.painel == nome then ctx.fechar() else ctx.abrir(nome) end end
+
+	--- Moldura padrão de painel: fundo neon, faixa-título, bandeira, botão fechar. Devolve frame e corpo.
+	function ctx.moldura(nome: string, titulo: string, cor, w: number, h: number)
+		local f = Tema.novo("Frame", { Name = "Painel_" .. nome, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(w, h) }, telaPaineis)
+		local sombra = Tema.novo("Frame", { Name = "Sombra", BackgroundColor3 = Tema.COR.escuro, BackgroundTransparency = 0.45, BorderSizePixel = 0,
+			Position = UDim2.fromOffset(5, 6), Size = UDim2.fromScale(1, 1) }, f)
+		Tema.canto(sombra, 14)
+		local fundo = Tema.fundo(Tema.novo("Frame", { Name = "Fundo", Size = UDim2.fromScale(1, 1) }, f))
+		Tema.xadrez(fundo, { nome = "Bandeira", cols = 8, linhas = 3, cel = 6, pos = UDim2.new(1, -112, 0, 7), fade = -1 })
+		Tema.novo("Frame", { Name = "LinhaNeon", BackgroundColor3 = cor, BorderSizePixel = 0, Position = UDim2.new(0, 14, 0, 30),
+			Size = UDim2.new(1, -28, 0, 2), BackgroundTransparency = 0.2 }, fundo)
+		Tema.fita(f, { nome = "Titulo", texto = titulo, cor = cor, w = math.min(300, w * 0.55), h = 34, pos = UDim2.fromOffset(-6, -16), tamTexto = 19, z = 2 })
+		Tema.botao(f, { nome = "Fechar", texto = "✕", cor = Tema.COR.vermelho, size = UDim2.fromOffset(Tema.TOQUE, Tema.TOQUE),
+			pos = UDim2.new(1, 8, 0, -16), ancora = Vector2.new(1, 0), tamTexto = 20, z = 3, aoClicar = function() ctx.fechar() end })
+		local corpo = Tema.novo("Frame", { Name = "Corpo", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 40),
+			Size = UDim2.new(1, -28, 1, -50) }, f)
+		return f, corpo
+	end
+
+	--- Lista rolável vertical; devolve o ScrollingFrame e atualizar() (recalcula o CanvasSize).
+	function ctx.lista(pai, p)
+		local sf = Tema.novo("ScrollingFrame", { Name = p.nome or "Lista", BackgroundTransparency = 1, BorderSizePixel = 0, Size = p.size,
+			Position = p.pos or UDim2.new(), ScrollBarThickness = 6, ScrollBarImageColor3 = Tema.COR.neon, CanvasSize = UDim2.new(),
+			ScrollingDirection = Enum.ScrollingDirection.Y, ClipsDescendants = true }, pai)
+		local lay
+		if p.celula then
+			lay = Tema.novo("UIGridLayout", { CellSize = p.celula, CellPadding = UDim2.fromOffset(p.gap or 8, p.gap or 8),
+				SortOrder = Enum.SortOrder.LayoutOrder }, sf)
+		else
+			lay = Tema.novo("UIListLayout", { Padding = UDim.new(0, p.gap or 6), SortOrder = Enum.SortOrder.LayoutOrder }, sf)
+		end
+		local function atualizar(n: number)
+			local alt
+			if p.celula then
+				local por = math.max(1, math.floor((p.largura + (p.gap or 8)) / (p.celula.X.Offset + (p.gap or 8))))
+				alt = math.ceil(n / por) * (p.celula.Y.Offset + (p.gap or 8))
+			else
+				alt = n * (p.altItem + (p.gap or 6))
+			end
+			sf.CanvasSize = UDim2.fromOffset(0, alt + 4)
+		end
+		return sf, atualizar, lay
+	end
+
+	--- Relógio da interface: fn(dt) até 10 vezes por segundo (contagens, barras). Nunca bloqueia.
+	local relogio, acum = {}, 0
+	function ctx.aCada(fn) table.insert(relogio, fn) end
+	game:GetService("RunService").Heartbeat:Connect(function(dt)
+		acum += dt
+		if acum < 0.1 then return end
+		local passo = acum
+		acum = 0
+		for _, fn in ipairs(relogio) do fn(passo) end
+	end)
+
+	-- --------------------------------------------------------- módulos
+	for _, n in ipairs(MODULOS) do
+		local m = require(UI[n])
+		ctx.modulos[n] = m
+		m.criar(ctx)
+	end
+
+	-- --------------------------------------------------------- eventos do servidor
+	local function ligar(nome, fn) ctx.remotos[nome].OnClientEvent:Connect(fn) end
+	ligar("Estado", function(e)
+		if type(e) ~= "table" then return end
+		for k, v in pairs(e) do ctx.dados[k] = v end
+		ctx.mudou("estado")
+	end)
+	ligar("Aviso", function(a)
+		if type(a) ~= "table" then return end
+		local ok, s = pcall(Textos.f, a.chave, table.unpack(a.args or {}))
+		ctx.notificar(ok and s or Textos.f(a.chave), a.tipo)
+		if a.tipo == "erro" then ctx.som("erro") elseif a.chave == "compra_ok" then ctx.som("compra") end
+	end)
+	ligar("Evento", function(ev) ctx.evento = ev ctx.mudou("evento") end)
+	ligar("Coleta", function(c)
+		if type(c) == "table" and (c.valor or 0) > 0 then
+			ctx.notificar(ctx.t("coleta", ctx.Formato.dinheiro(c.valor)), "dinheiro")
+			ctx.som("moedas")
+		end
+	end)
+	ligar("Conquista", function(c)
+		if type(c) == "table" then ctx.notificar(ctx.t("conquista", Textos.CONQUISTAS[c.id] or c.id), "sucesso") ctx.som("uau") end
+	end)
+	ligar("Revelacao", function(r)
+		local rar = type(r) == "table" and ctx.Config.RARIDADES[r.raridade]
+		if rar then ctx.notificar(ctx.t("revelacao", ctx.Formato.maiusculas(rar.nome)), "raro") ctx.som("uau") end
+	end)
+	for _, nome in ipairs({ "RouboAlerta", "RouboProgresso", "Venda" }) do
+		ligar(nome, function(p) for _, fn in ipairs(porEvento[nome] or {}) do fn(p) end end)
+	end
+
+	-- estado inicial
+	ctx.chamar("PedirEstado", {}, function(ok, e)
+		if ok and type(e) == "table" then
+			for k, v in pairs(e) do ctx.dados[k] = v end
+			ctx.mudou("estado")
+		end
+	end)
+	ctx.mudou("inicio")
+	return ctx
+end
+
+return App
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Configuracoes</string><ProtectedString name="Source"><![CDATA[-- Configurações (Story: ROUBE-E): gráficos (Shared/Graficos, salvo no servidor por MudarPref), volume de música e
+-- de efeitos (o servidor guarda ligado/desligado; o volume fica no cliente) e tamanho da interface (UIScale).
+local SoundService = game:GetService("SoundService")
+
+local Configuracoes = {}
+
+local VOLUMES = { 0, 0.25, 0.5, 0.75, 1 }
+local ESCALAS = { 0.85, 1, 1.15, 1.3 }
+
+local function indice(lista, v)
+	for i, x in ipairs(lista) do if x == v then return i end end
+	return 1
+end
+
+function Configuracoes.criar(ctx)
+	local Tema, Graficos = ctx.Tema, ctx.Graficos
+	local C = Tema.COR
+	local f, corpo = ctx.moldura("Configuracoes", ctx.t("tit_config"), C.ciano, 600, 290)
+	local g = ctx.jogador:GetAttribute(Graficos.ATRIBUTO)
+	if type(g) == "string" and table.find(Graficos.OPCOES, g) then ctx.prefs.graficos = g end
+
+	local function aplicarMusica()
+		local m = SoundService:FindFirstChild("Musica")
+		if m then for _, s in ipairs(m:GetDescendants()) do if s:IsA("Sound") then s.Volume = 0.5 * ctx.prefs.musica end end end
+	end
+
+	local OPCOES = {
+		{ chave = "graficos", rotulo = "cfg_graficos", icone = "🖥️", lista = Graficos.OPCOES,
+			texto = function(v) return ctx.t("graf_" .. v) end,
+			aplicar = function(v) ctx.chamar("MudarPref", { "graficos", v }) end },
+		{ chave = "musica", rotulo = "cfg_musica", icone = "🎵", lista = VOLUMES,
+			texto = function(v) return ctx.t("porcento", math.floor(v * 100 + 0.5)) end,
+			aplicar = function(v) aplicarMusica() ctx.chamar("MudarPref", { "musica", v > 0 }) end },
+		{ chave = "sons", rotulo = "cfg_sons", icone = "🔊", lista = VOLUMES,
+			texto = function(v) return ctx.t("porcento", math.floor(v * 100 + 0.5)) end,
+			aplicar = function(v) ctx.chamar("MudarPref", { "sons", v > 0 }) ctx.som("clique") end },
+		{ chave = "escala", rotulo = "cfg_escala", icone = "🔍", lista = ESCALAS,
+			texto = function(v) return ctx.t("porcento", math.floor(v * 100 + 0.5)) end,
+			aplicar = function() ctx.redimensionar() end },
+	}
+	local valores = {}
+	for i, op in ipairs(OPCOES) do
+		local row = Tema.novo("Frame", { Name = "Opcao_" .. op.chave, BackgroundColor3 = C.painel, BorderSizePixel = 0, Size = UDim2.fromOffset(572, 54),
+			Position = UDim2.fromOffset(0, (i - 1) * 60) }, corpo)
+		Tema.canto(row, 10)
+		Tema.borda(row, C.linha, 1.5)
+		Tema.rotulo(row, { nome = "Icone", texto = op.icone, tam = 22, contorno = false, size = UDim2.fromOffset(40, 54), pos = UDim2.fromOffset(6, 0) })
+		Tema.rotulo(row, { nome = "Nome", texto = ctx.t(op.rotulo), tam = 16, peso = "pesado", italico = true, size = UDim2.fromOffset(250, 54),
+			pos = UDim2.fromOffset(50, 0), alinhar = Enum.TextXAlignment.Left })
+		local _, lValor = Tema.chip(row, { nome = "Valor", size = UDim2.fromOffset(110, 36), pos = UDim2.new(1, -62, 0.5, 0), ancora = Vector2.new(1, 0.5),
+			cor = C.escuro, borda = C.neon, tam = 15, peso = "pesado", italico = true })
+		local function mudar(delta)
+			local lista = op.lista
+			local n = math.clamp(indice(lista, ctx.prefs[op.chave]) + delta, 1, #lista)
+			ctx.prefs[op.chave] = lista[n]
+			lValor.Text = op.texto(lista[n])
+			op.aplicar(lista[n])
+		end
+		Tema.botao(row, { nome = "Menos", texto = "◀", cor = C.azul, size = UDim2.fromOffset(Tema.TOQUE, Tema.TOQUE),
+			pos = UDim2.new(1, -178, 0.5, 0), ancora = Vector2.new(1, 0.5), tamTexto = 16, aoClicar = function() mudar(-1) end,
+			aoBloqueado = function() end })
+		Tema.botao(row, { nome = "Mais", texto = "▶", cor = C.azul, size = UDim2.fromOffset(Tema.TOQUE, Tema.TOQUE),
+			pos = UDim2.new(1, -6, 0.5, 0), ancora = Vector2.new(1, 0.5), tamTexto = 16, aoClicar = function() mudar(1) end })
+		lValor.Text = op.texto(ctx.prefs[op.chave])
+		valores[op.chave] = lValor
+	end
+	Configuracoes.valores = valores
+	ctx.registrarPainel("Configuracoes", { frame = f, w = 600, h = 290 })
+end
+
+return Configuracoes
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">Etiquetas</string><ProtectedString name="Source"><![CDATA[-- Etiquetas da esteira, só no cliente (Story: ROUBE-E): substitui a etiqueta simples do servidor por um cartão com
+-- faixa da raridade, preço, renda e botão COMPRAR (Comprar(unidadeId), com retorno verde/vermelho), brilho na cor da
+-- raridade (Highlight; desligado no gráfico baixo) e contagem para o próximo carro no portal (atributo ProximoEm).
+local Etiquetas = {}
+
+function Etiquetas.criar(ctx)
+	local Tema, Fmt, Cat, Eco, Config = ctx.Tema, ctx.Formato, ctx.CarCatalog, ctx.Economia, ctx.Config
+	local C = Tema.COR
+	local pasta = Tema.novo("Folder", { Name = "RoubeEtiquetas" }, ctx.jogador:WaitForChild("PlayerGui"))
+	Etiquetas.pasta = pasta
+	local porUnidade = {}
+
+	local function remover(id)
+		local e = porUnidade[id]
+		if e then
+			e.gui:Destroy()
+			if e.brilho then e.brilho:Destroy() end
+			porUnidade[id] = nil
+		end
+	end
+
+	function Etiquetas.adicionar(m)
+		local id = m:GetAttribute("UnidadeId")
+		local def = Cat.get(m:GetAttribute("CarroId"))
+		local pp = m.PrimaryPart
+		if not id or not def or not pp or porUnidade[id] then return end
+		local r = m:GetAttribute("Raridade") or def.raridade
+		local rar = Config.RARIDADES[r]
+		local velha = pp:FindFirstChild("Etiqueta")
+		if velha then velha.Enabled = false end
+		local gui = Tema.novo("BillboardGui", { Name = "Etiqueta_" .. id, Adornee = pp, Size = UDim2.fromOffset(190, 128), StudsOffset = Vector3.new(0, 8, 0),
+			MaxDistance = 90, LightInfluence = 0, Active = true, AlwaysOnTop = false }, pasta)
+		local card = Tema.fundo(Tema.novo("Frame", { Name = "Cartao", Position = UDim2.fromOffset(4, 14), Size = UDim2.new(1, -8, 1, -18) }, gui), rar.cor2 or rar.cor, 12)
+		Tema.fita(gui, { nome = "Raridade", texto = Fmt.maiusculas(rar.nome), cor = rar.cor2 and C.escuro or rar.cor, w = 150, h = 26,
+			pos = UDim2.fromOffset(20, 0), tamTexto = 14 })
+		local secreto = r == Config.R.secreto
+		Tema.rotulo(card, { nome = "Nome", texto = secreto and "???" or def.nome, tam = 16, peso = "pesado", italico = true, size = UDim2.new(1, -8, 0, 20),
+			pos = UDim2.fromOffset(4, 16) })
+		local preco = m:GetAttribute("Preco") or Eco.preco(def)
+		Tema.rotulo(card, { nome = "Renda", texto = ctx.t("por_seg", Fmt.dinheiro(m:GetAttribute("Renda") or Eco.renda(def))), tam = 13, peso = "pesado",
+			italico = true, cor = C.ouro, size = UDim2.new(1, -8, 0, 16), pos = UDim2.fromOffset(4, 36) })
+		local b = Tema.botao(card, { nome = "Comprar", icone = "🛒", texto = Fmt.dinheiro(preco), cor = C.verde, tamTexto = 16,
+			size = UDim2.new(1, -16, 0, Tema.TOQUE), pos = UDim2.fromOffset(8, 56),
+			aoClicar = function(bt)
+				Tema.textoBotao(bt, ctx.t("etq_aguarde"))
+				ctx.chamar("Comprar", { id }, function(ok)
+					Tema.piscar(bt, ok and C.verde or C.vermelho)
+					Tema.textoBotao(bt, ok and ctx.t("etq_comprado") or Fmt.dinheiro(preco))
+					if not ok then Tema.tremer(bt) end
+				end)
+			end,
+			aoBloqueado = function() ctx.erro("sem_dinheiro") end })
+		local brilho = nil
+		if ctx.jogador:GetAttribute("Graficos") ~= "baixo" and r >= 2 then
+			brilho = Tema.novo("Highlight", { Name = "BrilhoRaridade", Adornee = m, FillColor = rar.cor2 or rar.cor, FillTransparency = 0.82,
+				OutlineColor = rar.cor2 or rar.cor, OutlineTransparency = 0.1, DepthMode = Enum.HighlightDepthMode.Occluded }, pasta)
+		end
+		porUnidade[id] = { gui = gui, botao = b, preco = preco, brilho = brilho }
+		m.AncestryChanged:Connect(function() if not m.Parent then remover(id) end end)
+		return gui
+	end
+
+	local function unidades()
+		local mapa = workspace:FindFirstChild("Mapa")
+		local est = mapa and mapa:FindFirstChild("Esteira")
+		return est and est:FindFirstChild("Unidades"), est
+	end
+
+	-- contagem do próximo carro (portal da esteira)
+	local cont, lCont = nil, nil
+	local function ligar()
+		local u, est = unidades()
+		if not u then return false end
+		for _, m in ipairs(u:GetChildren()) do Etiquetas.adicionar(m) end
+		u.ChildAdded:Connect(function(m) task.defer(function() Etiquetas.adicionar(m) end) end)
+		local portal = est:FindFirstChild("PortalNeonTopo", true)
+		if portal then
+			cont = Tema.novo("BillboardGui", { Name = "ProximoCarro", Adornee = portal, Size = UDim2.fromOffset(240, 44), StudsOffset = Vector3.new(0, 3, 0),
+				MaxDistance = 200, LightInfluence = 0 }, pasta)
+			local f = Tema.fundo(Tema.novo("Frame", { Name = "Fundo", Size = UDim2.fromScale(1, 1) }, cont), C.ouro, 10)
+			lCont = Tema.rotulo(f, { nome = "Texto", texto = "", tam = 16, peso = "pesado", italico = true, cor = C.ouro })
+		end
+		Etiquetas.unidades = u
+		return true
+	end
+	local ligado = ligar()
+	ctx.on("Venda", function(v) if type(v) == "table" then remover(v.unidadeId) end end)
+	ctx.aCada(function()
+		if not ligado then ligado = ligar() return end
+		if lCont then
+			local prox = Etiquetas.unidades:GetAttribute("ProximoEm")
+			lCont.Text = ctx.t("etq_proximo", tostring(math.max(0, math.ceil((prox or 0) - ctx.agora()))))
+		end
+		for _, e in pairs(porUnidade) do
+			Tema.desabilitar(e.botao, (ctx.dados.dinheiro or 0) < e.preco)
+		end
+	end)
+	Etiquetas.porUnidade = porUnidade
+end
+
+return Etiquetas
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- HUD (Story: ROUBE-E): dinheiro e renda/s no topo ao centro, nível + XP, trancar portão e coletar à esquerda,
+-- Loja / Garagem / Melhorias / Ajustes em 2 × 2 à direita (acima do botão de pulo), ranking no canto e o banner do
+-- evento com contagem. Pixels de projeto 640 × 360; nada fica na zona do pulo nem do analógico.
+local HUD = {}
+
+function HUD.criar(ctx)
+	local Tema, Fmt = ctx.Tema, ctx.Formato
+	local C = Tema.COR
+	local tela = ctx.tela("RoubeHUD", 1)
+	local raiz = ctx.raiz(tela)
+	HUD.tela = tela
+
+	-- dinheiro
+	local din = Tema.novo("Frame", { Name = "Dinheiro", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 5),
+		Size = UDim2.fromOffset(226, 40) }, raiz)
+	Tema.fundo(din, C.dinheiro, 12)
+	Tema.xadrez(din, { nome = "BandeiraE", cols = 3, linhas = 2, cel = 5, pos = UDim2.new(0, -20, 0.5, 0), ancora = Vector2.new(0, 0.5), fade = -1 })
+	Tema.xadrez(din, { nome = "BandeiraD", cols = 3, linhas = 2, cel = 5, pos = UDim2.new(1, 5, 0.5, 0), ancora = Vector2.new(0, 0.5), fade = 1 })
+	local moeda = Tema.novo("Frame", { Name = "Moeda", BackgroundColor3 = C.ouro, Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(5, 4) }, din)
+	Tema.canto(moeda, 16)
+	Tema.borda(moeda, C.escuro, 2)
+	Tema.rotulo(moeda, { texto = "$", tam = 20, peso = "pesado", italico = true, contorno = 1.5 })
+	local lDin = Tema.rotulo(din, { nome = "Valor", texto = "", tam = 21, peso = "pesado", italico = true, cor = C.dinheiro, contorno = 2,
+		size = UDim2.new(1, -46, 0, 24), pos = UDim2.fromOffset(42, 1), alinhar = Enum.TextXAlignment.Left })
+	local lRenda = Tema.rotulo(din, { nome = "Renda", texto = "", tam = 12, peso = "pesado", italico = true, cor = C.ouro,
+		size = UDim2.new(1, -46, 0, 14), pos = UDim2.fromOffset(42, 24), alinhar = Enum.TextXAlignment.Left })
+
+	-- evento
+	local ev = Tema.novo("Frame", { Name = "Evento", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 52),
+		Size = UDim2.fromOffset(270, 28), BackgroundColor3 = C.roxo, BorderSizePixel = 0 }, raiz)
+	Tema.canto(ev, 8)
+	Tema.gradiente(ev, { Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 170) }, 90)
+	Tema.borda(ev, C.escuro, 2)
+	Tema.xadrez(ev, { nome = "Bandeira", cols = 4, linhas = 4, cel = 7, pos = UDim2.fromOffset(0, 0), fade = 1 })
+	local lEv = Tema.rotulo(ev, { nome = "Texto", texto = "", tam = 12, peso = "pesado", italico = true, size = UDim2.new(1, -36, 1, 0),
+		pos = UDim2.fromOffset(32, 0) })
+
+	-- coluna esquerda
+	local esq = Tema.novo("Frame", { Name = "Esquerda", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 52), Size = UDim2.fromOffset(160, 156) }, raiz)
+	local nv = Tema.novo("Frame", { Name = "Nivel", Size = UDim2.fromOffset(160, 46) }, esq)
+	Tema.fundo(nv, C.xp, 12)
+	local bola = Tema.novo("Frame", { Name = "Bola", BackgroundColor3 = C.xp, Size = UDim2.fromOffset(38, 38), Position = UDim2.fromOffset(4, 4) }, nv)
+	Tema.canto(bola, 19)
+	Tema.borda(bola, C.escuro, 2)
+	local lNum = Tema.rotulo(bola, { nome = "Num", texto = "1", tam = 18, peso = "pesado", italico = true, contorno = 1.8 })
+	local lNv = Tema.rotulo(nv, { nome = "Titulo", texto = "", tam = 12, peso = "pesado", italico = true, size = UDim2.new(1, -52, 0, 16),
+		pos = UDim2.fromOffset(48, 4), alinhar = Enum.TextXAlignment.Left })
+	local _, setXp = Tema.barra(nv, { nome = "XP", size = UDim2.new(1, -54, 0, 10), pos = UDim2.fromOffset(48, 22), cor = C.xp })
+	local lXp = Tema.rotulo(nv, { nome = "XPTexto", texto = "", tam = 9, peso = "medio", cor = C.sub, contorno = false,
+		size = UDim2.new(1, -54, 0, 10), pos = UDim2.fromOffset(48, 33), alinhar = Enum.TextXAlignment.Left })
+	local trancar = Tema.botao(esq, { nome = "Trancar", icone = "🔒", texto = ctx.t("hud_trancar"), cor = C.azul, size = UDim2.fromOffset(160, 48),
+		pos = UDim2.fromOffset(0, 54), tamTexto = 15, aoClicar = function() ctx.chamar("TrancarPortao", {}) end,
+		aoBloqueado = function() ctx.erro(ctx.dados.upgrades.portao > 0 and "portao_trancado" or "sem_portao") end })
+	local coletar = Tema.botao(esq, { nome = "Coletar", icone = "💰", texto = "", cor = C.verde, size = UDim2.fromOffset(160, 48),
+		pos = UDim2.fromOffset(0, 108), tamTexto = 14, aoClicar = function() ctx.chamar("Coletar", {}) end })
+
+	-- grade direita 2 × 2
+	local dir = Tema.novo("Frame", { Name = "Direita", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 62),
+		Size = UDim2.fromOffset(128, 128) }, raiz)
+	local itens = {
+		{ "Loja", "🛒", "hud_loja", C.laranja, "Loja" }, { "Inventario", "🚗", "hud_inventario", C.azul, "Inventario" },
+		{ "Melhorias", "🔧", "hud_melhorias", C.verde, "Melhorias" }, { "Config", "⚙️", "hud_config", C.roxo, "Configuracoes" },
+	}
+	for i, it in ipairs(itens) do
+		local col, lin = (i - 1) % 2, math.floor((i - 1) / 2)
+		Tema.botao(dir, { nome = it[1], icone = it[2], iconeEmCima = true, tamIcone = 24, texto = ctx.t(it[3]), cor = it[4], tamTexto = 10,
+			size = UDim2.fromOffset(60, 60), pos = UDim2.fromOffset(col * 68, lin * 68), aoClicar = function() ctx.alternar(it[5]) end })
+	end
+	local rank = Tema.botao(raiz, { nome = "Ranking", texto = "🏆", cor = C.ouro, size = UDim2.fromOffset(Tema.TOQUE, 44), tamTexto = 22,
+		pos = UDim2.new(1, -8, 0, 5), ancora = Vector2.new(1, 0), aoClicar = function() ctx.alternar("Ranking") end })
+
+	local function atualizar()
+		local d = ctx.dados
+		local agora = ctx.agora()
+		lDin.Text = Fmt.dinheiro(d.dinheiro or 0)
+		lRenda.Text = ctx.t("hud_por_seg", Fmt.dinheiro(d.rendaPorSeg or 0))
+		lNum.Text = tostring(d.nivel or 1)
+		lNv.Text = ctx.t("hud_nivel", d.nivel or 1)
+		local base = ctx.Economia.xpParaNivel(d.nivel or 1)
+		local prox = d.xpProx or 100
+		setXp(((d.xp or 0) - base) / math.max(1, prox - base))
+		lXp.Text = ctx.t("hud_xp", Fmt.numero(d.xp or 0), Fmt.numero(prox))
+		Tema.textoBotao(coletar, ctx.t("hud_coletar", Fmt.dinheiro(d.cofre or 0)))
+		local up = d.upgrades or {}
+		if (d.travaAte or 0) > agora then
+			Tema.textoBotao(trancar, ctx.t("hud_trancado", Fmt.tempo(d.travaAte - agora)))
+			Tema.desabilitar(trancar, true)
+		else
+			Tema.textoBotao(trancar, ctx.t("hud_trancar"))
+			Tema.desabilitar(trancar, (up.portao or 0) <= 0)
+		end
+		local e = ctx.evento
+		if type(e) == "table" and e.id then
+			local nome = ctx.Economia and HUD.nomeEvento(ctx, e.id)
+			lEv.Text = ctx.t("ev_agora", nome, Fmt.tempo((e.fim or agora) - agora))
+			ev.BackgroundColor3 = C.roxo
+			ev.Visible = true
+		elseif type(e) == "table" and e.proximoId then
+			lEv.Text = ctx.t("ev_proximo", HUD.nomeEvento(ctx, e.proximoId), Fmt.tempo((e.proximoInicio or agora) - agora))
+			ev.BackgroundColor3 = C.azul
+			ev.Visible = true
+		else
+			ev.Visible = false
+		end
+		local livre = ctx.painel == nil and not ctx.menuAberto
+		esq.Visible, dir.Visible, rank.Visible = livre, livre, livre
+		din.Visible = not ctx.menuAberto
+		ev.Visible = ev.Visible and livre
+	end
+	HUD.atualizar = atualizar
+	ctx.aoMudar(atualizar)
+	ctx.aCada(atualizar)
+end
+
+function HUD.nomeEvento(ctx, id)
+	for _, e in ipairs(ctx.Config.EVENTOS.LISTA) do if e.id == id then return e.nome end end
+	return id
+end
+
+return HUD
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Inventario</string><ProtectedString name="Source"><![CDATA[-- Inventário (Story: ROUBE-E): carros da garagem com raridade, renda e vaga; ordenar por renda / raridade / nome;
+-- atalho para o painel de raridades. Estado vazio com dica. Dados: ctx.dados.carros (Estado do servidor).
+local Inventario = {}
+
+local ORDENS = { "renda", "raridade", "nome" }
+
+function Inventario.criar(ctx)
+	local Tema, Fmt, Cat, Eco, Config = ctx.Tema, ctx.Formato, ctx.CarCatalog, ctx.Economia, ctx.Config
+	local C = Tema.COR
+	local f, corpo = ctx.moldura("Inventario", ctx.t("tit_inventario"), C.azul, 600, 290)
+	local _, lVagas = Tema.chip(corpo, { nome = "Vagas", size = UDim2.fromOffset(104, 30), pos = UDim2.fromOffset(0, 8), tam = 13, peso = "pesado",
+		italico = true, borda = C.neon, cor = C.painel })
+	local _, lRenda = Tema.chip(corpo, { nome = "RendaTotal", size = UDim2.fromOffset(140, 30), pos = UDim2.fromOffset(112, 8), tam = 13, peso = "pesado",
+		italico = true, borda = C.dinheiro, cor = C.painel, corTexto = C.dinheiro })
+	local ordem = 1
+	local desenhar
+	local bOrdem = Tema.botao(corpo, { nome = "Ordenar", texto = "", cor = C.ciano, size = UDim2.fromOffset(150, Tema.TOQUE),
+		pos = UDim2.fromOffset(282, 0), tamTexto = 13, aoClicar = function()
+			ordem = ordem % #ORDENS + 1
+			desenhar()
+		end })
+	Tema.botao(corpo, { nome = "Raridades", texto = ctx.t("inv_raridades"), cor = C.roxo, size = UDim2.fromOffset(132, Tema.TOQUE),
+		pos = UDim2.fromOffset(440, 0), tamTexto = 13, aoClicar = function() ctx.abrir("Raridades") end })
+	local lista, atualizar = ctx.lista(corpo, { size = UDim2.fromOffset(572, 186), pos = UDim2.fromOffset(0, 54), celula = UDim2.fromOffset(134, 112),
+		largura = 566 })
+	local vazio = Tema.rotulo(corpo, { nome = "Vazio", texto = ctx.t("inv_vazio"), tam = 15, peso = "pesado", italico = true, quebra = true,
+		cor = C.sub, size = UDim2.fromOffset(420, 80), pos = UDim2.fromOffset(76, 100) })
+
+	function desenhar()
+		for _, c in ipairs(lista:GetChildren()) do if c:IsA("Frame") then c:Destroy() end end
+		local itens = {}
+		for uid, c in pairs(ctx.dados.carros or {}) do
+			local def = Cat.get(c.id)
+			if def then table.insert(itens, { uid = uid, def = def, vaga = c.vaga or 0, renda = Eco.renda(def) }) end
+		end
+		local o = ORDENS[ordem]
+		table.sort(itens, function(a, b)
+			if o == "nome" then return a.def.nome < b.def.nome end
+			if o == "raridade" and a.def.raridade ~= b.def.raridade then return a.def.raridade > b.def.raridade end
+			if a.renda ~= b.renda then return a.renda > b.renda end
+			return a.vaga < b.vaga
+		end)
+		local total = 0
+		for i, it in ipairs(itens) do
+			total += it.renda
+			local rar = Config.RARIDADES[it.def.raridade]
+			local card = Tema.novo("Frame", { Name = "Carro_" .. i, BackgroundColor3 = C.painel, LayoutOrder = i, BorderSizePixel = 0 }, lista)
+			Tema.canto(card, 10)
+			Tema.borda(card, rar.cor2 or rar.cor, 2)
+			local faixa = Tema.novo("Frame", { Name = "Raridade", Size = UDim2.new(1, 0, 0, 20), BorderSizePixel = 0 }, card)
+			Tema.canto(faixa, 8)
+			Tema.pintarRaridade(Config, faixa, it.def.raridade)
+			Tema.rotulo(faixa, { texto = ctx.Formato.maiusculas(rar.nome), tam = 11, peso = "pesado", italico = true })
+			Tema.miniCarro(card, it.def, 74, UDim2.new(0.5, 0, 0, 24), Vector2.new(0.5, 0))
+			Tema.rotulo(card, { nome = "Nome", texto = it.def.nome, tam = 12, peso = "pesado", italico = true, size = UDim2.new(1, -8, 0, 16),
+				pos = UDim2.fromOffset(4, 66) })
+			Tema.rotulo(card, { nome = "Renda", texto = ctx.t("por_seg", Fmt.dinheiro(it.renda)), tam = 12, peso = "pesado", italico = true,
+				cor = C.dinheiro, size = UDim2.new(0.6, -4, 0, 18), pos = UDim2.fromOffset(4, 88), alinhar = Enum.TextXAlignment.Left })
+			Tema.rotulo(card, { nome = "Vaga", texto = ctx.t("inv_vaga", it.vaga), tam = 11, cor = C.sub, contorno = false,
+				size = UDim2.new(0.4, -4, 0, 18), pos = UDim2.new(0.6, 0, 0, 88), alinhar = Enum.TextXAlignment.Right })
+		end
+		atualizar(#itens)
+		vazio.Visible = #itens == 0
+		lVagas.Text = ctx.t("inv_vagas", #itens, (ctx.dados.upgrades or {}).vagas or 6)
+		lRenda.Text = ctx.t("inv_renda", Fmt.dinheiro(ctx.dados.rendaPorSeg or total))
+		Tema.textoBotao(bOrdem, ctx.t("inv_ordenar", ctx.t("ordem_" .. o)))
+	end
+	Inventario.desenhar = desenhar
+	ctx.registrarPainel("Inventario", { frame = f, w = 600, h = 290, aoAbrir = desenhar })
+	ctx.aoMudar(function(o) if o == "estado" and ctx.painel == "Inventario" then desenhar() end end)
+	desenhar()
+end
+
+return Inventario
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">MenuPrincipal</string><ProtectedString name="Source"><![CDATA[-- Menu principal (Story: ROUBE-E): logo ROUBE UM CARRO (branco + azul, bandeiras), JOGAR, dicas rápidas e o painel
+-- de raridades compacto. Abre ao entrar; JOGAR fecha e mostra o HUD.
+local MenuPrincipal = {}
+
+function MenuPrincipal.criar(ctx)
+	local Tema = ctx.Tema
+	local C = Tema.COR
+	local tela = ctx.tela("RoubeMenu", 10)
+	MenuPrincipal.tela = tela
+	local fundo = Tema.novo("Frame", { Name = "Fundo", BackgroundColor3 = C.painel, BackgroundTransparency = 0.12, BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1) }, tela)
+	Tema.gradiente(fundo, { { 0, Color3.fromRGB(60, 90, 200) }, { 0.55, Color3.fromRGB(120, 130, 180) }, { 1, Color3.fromRGB(40, 50, 90) } }, 90)
+	local raiz = ctx.raiz(tela)
+	local cont = Tema.novo("Frame", { Name = "Conteudo", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(640, 360) }, raiz)
+	-- faixas neon diagonais de fundo
+	for i, x in ipairs({ 360, 392 }) do
+		Tema.novo("Frame", { Name = "Raio" .. i, BackgroundColor3 = i == 1 and C.neon or C.azul, BackgroundTransparency = 0.55, BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, 180), Size = UDim2.fromOffset(6 - i * 2 + 4, 460), Rotation = 20 }, cont)
+	end
+
+	-- logo
+	local logo = Tema.novo("Frame", { Name = "Logo", BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 14), Size = UDim2.fromOffset(330, 112) }, cont)
+	Tema.rotulo(logo, { nome = "Linha1", texto = ctx.t("menu_logo1"), tam = 38, peso = "pesado", italico = true, contorno = 3,
+		size = UDim2.fromOffset(330, 42), pos = UDim2.fromOffset(0, 2) })
+	local l2 = Tema.rotulo(logo, { nome = "Linha2", texto = ctx.t("menu_logo2"), tam = 62, peso = "pesado", italico = true, contorno = 3.5,
+		cor = Color3.new(1, 1, 1), size = UDim2.fromOffset(330, 64), pos = UDim2.fromOffset(0, 42) })
+	Tema.gradiente(l2, { Color3.fromRGB(120, 230, 255), Color3.fromRGB(20, 110, 255) }, 90)
+	Tema.xadrez(logo, { nome = "BandeiraE", cols = 5, linhas = 4, cel = 8, pos = UDim2.fromOffset(-14, 60), rot = -12, fade = -1 })
+	Tema.xadrez(logo, { nome = "BandeiraD", cols = 5, linhas = 4, cel = 8, pos = UDim2.new(1, -26, 0, 60), rot = 12, fade = 1 })
+	Tema.rotulo(cont, { nome = "Slogan", texto = ctx.t("menu_slogan"), tam = 12, peso = "pesado", italico = true, cor = C.ouro,
+		size = UDim2.fromOffset(340, 18), pos = UDim2.fromOffset(15, 128) })
+	Tema.botao(cont, { nome = "Jogar", icone = "🏁", texto = ctx.t("menu_jogar"), cor = C.verde, size = UDim2.fromOffset(230, 56),
+		pos = UDim2.fromOffset(70, 154), tamTexto = 26, tamIcone = 24, aoClicar = function() MenuPrincipal.fechar() end })
+
+	-- dicas
+	Tema.fita(cont, { nome = "TituloDicas", texto = ctx.t("menu_dicas"), cor = C.laranja, w = 190, h = 26, pos = UDim2.fromOffset(12, 224), tamTexto = 14 })
+	for i, ic in ipairs({ "🛒", "🔑", "🔒" }) do
+		local row = Tema.novo("Frame", { Name = "Dica" .. i, BackgroundColor3 = C.painel, BackgroundTransparency = 0.15, BorderSizePixel = 0,
+			Position = UDim2.fromOffset(16, 254 + (i - 1) * 30), Size = UDim2.fromOffset(370, 26) }, cont)
+		Tema.canto(row, 8)
+		Tema.borda(row, C.linha, 1.5)
+		Tema.rotulo(row, { nome = "Icone", texto = ic, tam = 14, contorno = false, size = UDim2.fromOffset(26, 26) })
+		Tema.rotulo(row, { nome = "Texto", texto = ctx.t("dica_" .. i), tam = 11, peso = "medio", size = UDim2.new(1, -32, 1, 0),
+			pos = UDim2.fromOffset(28, 0), alinhar = Enum.TextXAlignment.Left, contorno = 1 })
+	end
+
+	-- raridades compactas
+	local rp = Tema.novo("Frame", { Name = "PainelRaridades", Position = UDim2.fromOffset(400, 26), Size = UDim2.fromOffset(222, 318) }, cont)
+	Tema.fundo(rp, C.neon, 14)
+	Tema.fita(cont, { nome = "TituloRaridades", texto = ctx.t("menu_raridades"), cor = C.roxo, w = 170, h = 28, pos = UDim2.fromOffset(392, 12), tamTexto = 15, z = 2 })
+	local grade = Tema.novo("Frame", { Name = "Grade", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 28), Size = UDim2.fromOffset(206, 282) }, rp)
+	local atualizar = ctx.modulos.Raridades.grade(ctx, grade, 206, 282, true)
+	ctx.aoMudar(function(o) if o == "evento" then atualizar() end end)
+
+	function MenuPrincipal.abrir()
+		ctx.menuAberto = true
+		tela.Enabled = true
+		ctx.mudou("menu")
+	end
+	function MenuPrincipal.fechar()
+		ctx.menuAberto = false
+		tela.Enabled = false
+		ctx.mudou("menu")
+	end
+	MenuPrincipal.abrir()
+end
+
+return MenuPrincipal
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Notificacoes</string><ProtectedString name="Source"><![CDATA[-- Toasts (compras, recompensas, erros) numa coluna no alto da tela, abaixo do banner do evento. Story: ROUBE-E.
+-- O alerta de roubo (RouboUI) entra na mesma coluna, em primeiro, para nada se sobrepor.
+local Notificacoes = {}
+
+local MAX, DURACAO = 3, 3.2
+
+function Notificacoes.criar(ctx)
+	local Tema = ctx.Tema
+	local C = Tema.COR
+	local CORES = { erro = C.vermelho, sucesso = C.verde, dinheiro = C.verde, raro = C.roxo, info = C.azul }
+	local tela = ctx.tela("RoubeAvisos", 8)
+	local raiz = ctx.raiz(tela)
+	local coluna = Tema.novo("Frame", { Name = "Coluna", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 90), Size = UDim2.fromOffset(300, 200) }, raiz)
+	Tema.novo("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center }, coluna)
+	Notificacoes.coluna = coluna
+	local fila, n = {}, 0
+
+	function Notificacoes.mostrar(texto: string, tipo: string?)
+		n += 1
+		local cor = CORES[tipo or "info"] or C.azul
+		local f = Tema.novo("Frame", { Name = "Toast", BackgroundColor3 = C.painel, BorderSizePixel = 0, Size = UDim2.fromOffset(290, 34),
+			LayoutOrder = 10 + n }, coluna)
+		Tema.canto(f, 9)
+		Tema.borda(f, cor, 2)
+		local tarja = Tema.novo("Frame", { Name = "Tarja", BackgroundColor3 = cor, BorderSizePixel = 0, Size = UDim2.fromOffset(8, 34) }, f)
+		Tema.canto(tarja, 4)
+		Tema.rotulo(f, { nome = "Texto", texto = texto, tam = 13, peso = "pesado", italico = true, quebra = true,
+			size = UDim2.new(1, -22, 1, 0), pos = UDim2.fromOffset(16, 0), alinhar = Enum.TextXAlignment.Left })
+		table.insert(fila, f)
+		while #fila > MAX do table.remove(fila, 1):Destroy() end
+		local esc = Tema.novo("UIScale", { Scale = 0.85 }, f)
+		Tema.animar(esc, 0.12, { Scale = 1 })
+		task.delay(DURACAO, function()
+			local i = table.find(fila, f)
+			if i then table.remove(fila, i) end
+			f:Destroy()
+		end)
+		return f
+	end
+end
+
+return Notificacoes
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Ranking</string><ProtectedString name="Source"><![CDATA[-- Ranking (Story: ROUBE-E): painel com abas por estatística (leaderstats do servidor) e um placar SurfaceGui na
+-- avenida, montado só no cliente numa pasta própria do workspace (o mapa do servidor fica intocado).
+-- Abas: "Renda/s" e "Roubos" (o servidor publica hoje); "Dinheiro" aparece sozinha quando o servidor publicar.
+local Players = game:GetService("Players")
+
+local Ranking = {}
+
+local ABAS = { { stat = "Renda/s", chave = "rk_renda", dinheiro = true }, { stat = "Dinheiro", chave = "rk_dinheiro", dinheiro = true },
+	{ stat = "Roubos", chave = "rk_roubos" } }
+local MEDALHAS = { Color3.fromRGB(255, 200, 40), Color3.fromRGB(200, 210, 225), Color3.fromRGB(215, 130, 70) }
+Ranking.PLACAR = { pos = Vector3.new(28, 7.5, -60), tamanho = Vector3.new(0.6, 9, 14) } -- calçada leste, virado para a avenida
+
+--- Lista ordenada { nome, valor, eu } da estatística.
+function Ranking.dados(stat: string, eu)
+	local t = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		local ls = p:FindFirstChild("leaderstats")
+		local v = ls and ls:FindFirstChild(stat)
+		if v then table.insert(t, { nome = p.DisplayName or p.Name, valor = v.Value, eu = p == eu }) end
+	end
+	table.sort(t, function(a, b) if a.valor ~= b.valor then return a.valor > b.valor end return a.nome < b.nome end)
+	return t
+end
+
+local function existe(stat)
+	for _, p in ipairs(Players:GetPlayers()) do
+		local ls = p:FindFirstChild("leaderstats")
+		if ls and ls:FindFirstChild(stat) then return true end
+	end
+	return false
+end
+
+function Ranking.criar(ctx)
+	local Tema, Fmt = ctx.Tema, ctx.Formato
+	local C = Tema.COR
+	local f, corpo = ctx.moldura("Ranking", ctx.t("tit_ranking"), C.ouro, 600, 290)
+	local aba = 1
+	local botoes = {}
+	local desenhar
+	for i, a in ipairs(ABAS) do
+		botoes[i] = Tema.botao(corpo, { nome = "Aba_" .. i, texto = ctx.t(a.chave), cor = C.azul, size = UDim2.fromOffset(150, Tema.TOQUE),
+			pos = UDim2.fromOffset((i - 1) * 158, 0), tamTexto = 14, aoClicar = function() aba = i desenhar() end })
+	end
+	local lista, atualizar = ctx.lista(corpo, { size = UDim2.fromOffset(572, 188), pos = UDim2.fromOffset(0, 52), altItem = 36, gap = 5 })
+	local vazio = Tema.rotulo(corpo, { nome = "Vazio", texto = ctx.t("rk_vazio"), tam = 15, peso = "pesado", italico = true, cor = C.sub,
+		size = UDim2.fromOffset(400, 40), pos = UDim2.fromOffset(86, 120) })
+
+	local function linha(pai, i, it, w, alt, fmt)
+		local row = Tema.novo("Frame", { Name = "Linha_" .. i, BackgroundColor3 = it.eu and C.azul or C.painel, BorderSizePixel = 0, LayoutOrder = i,
+			Size = UDim2.fromOffset(w, alt), Position = UDim2.fromOffset(0, (i - 1) * (alt + 5)) }, pai)
+		Tema.canto(row, 8)
+		Tema.borda(row, MEDALHAS[i] or C.linha, 1.5)
+		local m = Tema.novo("Frame", { Name = "Pos", BackgroundColor3 = MEDALHAS[i] or C.escuro, Size = UDim2.fromOffset(alt - 6, alt - 6),
+			Position = UDim2.fromOffset(4, 3) }, row)
+		Tema.canto(m, math.floor((alt - 6) / 2))
+		Tema.rotulo(m, { texto = tostring(i), tam = math.floor(alt * 0.45), peso = "pesado", italico = true })
+		Tema.rotulo(row, { nome = "Nome", texto = it.nome, tam = math.floor(alt * 0.42), peso = "pesado", italico = true, size = UDim2.new(0.6, -alt, 1, 0),
+			pos = UDim2.fromOffset(alt + 6, 0), alinhar = Enum.TextXAlignment.Left })
+		Tema.rotulo(row, { nome = "Valor", texto = fmt(it.valor), tam = math.floor(alt * 0.42), peso = "pesado", italico = true, cor = C.dinheiro,
+			size = UDim2.new(0.4, -10, 1, 0), pos = UDim2.new(0.6, 0, 0, 0), alinhar = Enum.TextXAlignment.Right })
+		return row
+	end
+	local function formato(a)
+		if a.dinheiro then return function(v) return a.stat == "Renda/s" and ctx.t("por_seg", Fmt.dinheiro(v)) or Fmt.dinheiro(v) end end
+		return function(v) return Fmt.numero(v) end
+	end
+
+	function desenhar()
+		local k = 0
+		for i, b in ipairs(botoes) do
+			b.Visible = existe(ABAS[i].stat) or i == 1
+			if b.Visible then b.Position = UDim2.fromOffset(k * 158, 0) k = k + 1 end
+			b.BackgroundColor3 = i == aba and C.laranja or C.azul
+			b:SetAttribute("Cor", b.BackgroundColor3)
+		end
+		for _, c in ipairs(lista:GetChildren()) do if c:IsA("Frame") then c:Destroy() end end
+		local a = ABAS[aba]
+		local t = Ranking.dados(a.stat, ctx.jogador)
+		for i, it in ipairs(t) do linha(lista, i, it, 562, 36, formato(a)) end
+		atualizar(#t)
+		vazio.Visible = #t == 0
+	end
+	Ranking.desenhar = desenhar
+	ctx.registrarPainel("Ranking", { frame = f, w = 600, h = 290, aoAbrir = desenhar })
+
+	-- placar na avenida (SurfaceGui), top 5 de renda/s
+	local pasta = Tema.novo("Folder", { Name = "PlacarCliente" }, workspace)
+	local P = Ranking.PLACAR
+	local cf = CFrame.lookAt(P.pos, P.pos + Vector3.new(-1, 0, 0))
+	local placa = Tema.novo("Part", { Name = "Placar", Anchored = true, CanCollide = false, CanQuery = false, Size = Vector3.new(P.tamanho.Z, P.tamanho.Y, P.tamanho.X),
+		CFrame = cf, Color = C.painel, Material = Enum.Material.SmoothPlastic, CastShadow = false }, pasta)
+	for i, dz in ipairs({ -5.5, 5.5 }) do
+		Tema.novo("Part", { Name = "Poste" .. i, Anchored = true, CanCollide = true, Size = Vector3.new(0.8, P.pos.Y - P.tamanho.Y / 2 + 0.5, 0.8),
+			CFrame = cf * CFrame.new(dz, -(P.tamanho.Y / 2) - (P.pos.Y - P.tamanho.Y / 2) / 2 + 0.25, 0.6), Color = Color3.fromRGB(60, 62, 78),
+			Material = Enum.Material.Metal }, pasta)
+	end
+	local sg = Tema.novo("SurfaceGui", { Name = "Tela", Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+		PixelsPerStud = 40, LightInfluence = 0, MaxDistance = 160, Adornee = placa }, ctx.jogador:WaitForChild("PlayerGui"))
+	Ranking.surface = sg
+	local quadro = Tema.fundo(Tema.novo("Frame", { Name = "Quadro", Size = UDim2.fromScale(1, 1) }, sg), C.ouro, 24)
+	Tema.fita(quadro, { nome = "Titulo", texto = ctx.t("placar_titulo"), cor = C.ouro, w = 380, h = 60, pos = UDim2.fromOffset(20, 18), tamTexto = 34 })
+	Tema.xadrez(quadro, { nome = "Bandeira", cols = 8, linhas = 4, cel = 14, pos = UDim2.new(1, -140, 0, 26), fade = -1 })
+	local linhasPlacar = Tema.novo("Frame", { Name = "Linhas", BackgroundTransparency = 1, Position = UDim2.fromOffset(24, 100), Size = UDim2.new(1, -48, 1, -120) }, quadro)
+	local acc = 0
+	local function placar()
+		for _, c in ipairs(linhasPlacar:GetChildren()) do c:Destroy() end
+		local t = Ranking.dados("Renda/s", ctx.jogador)
+		for i = 1, math.min(5, #t) do linha(linhasPlacar, i, t[i], 512, 46, formato(ABAS[1])) end
+	end
+	Ranking.placar = placar
+	placar()
+	ctx.aCada(function(dt)
+		acc += dt
+		if acc < 2 then return end
+		acc = 0
+		placar()
+		if ctx.painel == "Ranking" then desenhar() end
+	end)
+end
+
+return Ranking
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Raridades</string><ProtectedString name="Source"><![CDATA[-- Painel de raridades (Story: ROUBE-E): as 8 raridades com cor, chance na esteira (já com o evento atual) e renda base.
+-- Raridades.linhas(ctx, pai, alto) também desenha a versão compacta do menu principal.
+local Raridades = {}
+
+--- Desenha as 8 linhas em 2 colunas dentro de `pai` (w × h). Devolve a função que reatualiza as chances.
+function Raridades.grade(ctx, pai, w: number, h: number, compacto: boolean?)
+	local Tema, Fmt, Config = ctx.Tema, ctx.Formato, ctx.Config
+	local C = Tema.COR
+	local cols = compacto and 1 or 2
+	local por = math.ceil(#Config.RARIDADES / cols)
+	local gap = compacto and 4 or 6
+	local cw, ch = (w - (cols - 1) * 10) / cols, (h - (por - 1) * gap) / por
+	local chances = {}
+	for r, rar in ipairs(Config.RARIDADES) do
+		local col, lin = math.floor((r - 1) / por), (r - 1) % por
+		local card = Tema.novo("Frame", { Name = "Raridade_" .. rar.id, BackgroundColor3 = C.painel, BorderSizePixel = 0,
+			Position = UDim2.fromOffset(col * (cw + 10), lin * (ch + gap)), Size = UDim2.fromOffset(cw, ch) }, pai)
+		Tema.canto(card, 8)
+		Tema.borda(card, rar.cor2 or rar.cor, compacto and 1.5 or 2)
+		local q = ch - 8
+		local sw = Tema.novo("Frame", { Name = "Cor", Size = UDim2.fromOffset(q, q), Position = UDim2.fromOffset(4, 4), BorderSizePixel = 0 }, card)
+		Tema.canto(sw, 6)
+		Tema.pintarRaridade(Config, sw, r)
+		Tema.rotulo(sw, { texto = tostring(r), tam = compacto and 11 or 16, peso = "pesado", italico = true })
+		local nomeW = compacto and (cw - q - 70) or (cw - q - 100)
+		Tema.rotulo(card, { nome = "Nome", texto = Fmt.maiusculas(rar.nome), tam = compacto and 11 or 14, peso = "pesado", italico = true,
+			cor = rar.cor2 or rar.cor, contorno = 2, size = UDim2.new(0, nomeW, compacto and 1 or 0.55, 0), pos = UDim2.fromOffset(q + 10, 0),
+			alinhar = Enum.TextXAlignment.Left })
+		if not compacto then
+			local sub = rar.soEvento and ctx.t("rar_so_evento") or ctx.t("rar_renda", Fmt.dinheiro(rar.rendaBase))
+			Tema.rotulo(card, { nome = "Renda", texto = sub, tam = 11, cor = C.sub, contorno = false, size = UDim2.new(0, nomeW, 0.45, 0),
+				pos = UDim2.new(0, q + 10, 0.5, 0), alinhar = Enum.TextXAlignment.Left })
+		end
+		chances[r] = Tema.rotulo(card, { nome = "Chance", texto = "", tam = compacto and 12 or 17, peso = "pesado", italico = true, contorno = 2,
+			size = UDim2.new(0, compacto and 56 or 84, 1, 0), pos = UDim2.new(1, -6, 0, 0), ancora = Vector2.new(1, 0), alinhar = Enum.TextXAlignment.Right })
+	end
+	local function atualizar()
+		local ev = type(ctx.evento) == "table" and ctx.evento.id or nil
+		local ch2 = ctx.Economia.chances(ev)
+		for r, l in pairs(chances) do l.Text = Fmt.porcentagem(ch2[r] or 0) end
+	end
+	atualizar()
+	return atualizar
+end
+
+function Raridades.criar(ctx)
+	local Tema = ctx.Tema
+	local f, corpo = ctx.moldura("Raridades", ctx.t("tit_raridades"), Tema.COR.roxo, 600, 290)
+	Tema.rotulo(corpo, { nome = "Dica", texto = ctx.t("rar_dica"), tam = 13, peso = "pesado", italico = true, cor = Tema.COR.sub,
+		size = UDim2.fromOffset(572, 20), alinhar = Enum.TextXAlignment.Left })
+	local grade = Tema.novo("Frame", { Name = "Grade", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 26), Size = UDim2.fromOffset(572, 212) }, corpo)
+	local atualizar = Raridades.grade(ctx, grade, 572, 212, false)
+	ctx.registrarPainel("Raridades", { frame = f, w = 600, h = 290, aoAbrir = atualizar })
+	ctx.aoMudar(function(o) if o == "evento" then atualizar() end end)
+end
+
+return Raridades
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">RouboUI</string><ProtectedString name="Source"><![CDATA[-- Interface do roubo (Story: ROUBE-E). Ladrão: barra de segurar e contagem do prazo para levar o carro (RouboProgresso).
+-- Vítima: faixa vermelha piscando na coluna de avisos, seta para a garagem e sirene (RouboAlerta).
+-- Qualquer um perto de quem carrega um carro: botão GOLPEAR (remoto Golpear(userId)). Resultado: toast de Textos.RESULTADOS.
+local Players = game:GetService("Players")
+
+local RouboUI = {}
+
+RouboUI.AJUSTES = { ALERTA = 20, ALCANCE_GOLPE = 14, }
+
+function RouboUI.criar(ctx)
+	local Tema, Fmt, Cat, Textos = ctx.Tema, ctx.Formato, ctx.CarCatalog, ctx.Textos
+	local C = Tema.COR
+	local A = RouboUI.AJUSTES
+	local tela = ctx.tela("RoubeRoubo", 7)
+	local raiz = ctx.raiz(tela)
+	local estado = nil -- { fase, t, total, prazoAte, nome }
+	local alertaAte = 0
+
+	-- barra do ladrão
+	local barra = Tema.novo("Frame", { Name = "BarraRoubo", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16),
+		Size = UDim2.fromOffset(290, 60), Visible = false }, raiz)
+	Tema.fundo(barra, C.vermelho, 12)
+	Tema.xadrez(barra, { nome = "Bandeira", cols = 3, linhas = 3, cel = 6, pos = UDim2.fromOffset(8, 6) })
+	local lTitulo = Tema.rotulo(barra, { nome = "Titulo", texto = "", tam = 14, peso = "pesado", italico = true, size = UDim2.new(1, -44, 0, 24),
+		pos = UDim2.fromOffset(32, 3) })
+	local _, setBarra = Tema.barra(barra, { nome = "Progresso", size = UDim2.new(1, -86, 0, 16), pos = UDim2.fromOffset(12, 32), cor = C.laranja })
+	local lTempo = Tema.rotulo(barra, { nome = "Tempo", texto = "", tam = 15, peso = "pesado", italico = true, cor = C.ouro,
+		size = UDim2.fromOffset(64, 24), pos = UDim2.new(1, -8, 0, 28), ancora = Vector2.new(1, 0), alinhar = Enum.TextXAlignment.Right })
+
+	-- seta para a garagem
+	-- bússola fixa acima da barra (não cobre avisos nem HUD); só a ponta gira para a garagem
+	local seta = Tema.novo("Frame", { Name = "Seta", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -112),
+		Size = UDim2.fromOffset(54, 54), BackgroundColor3 = C.vermelho, Visible = false }, raiz)
+	Tema.canto(seta, 27)
+	Tema.borda(seta, Color3.new(1, 1, 1), 3)
+	local lSeta = Tema.rotulo(seta, { nome = "Ponta", texto = "▲", tam = 28, peso = "pesado" })
+
+	-- alerta da vítima (entra em primeiro na coluna de avisos)
+	local coluna = ctx.modulos.Notificacoes.coluna
+	local alerta = Tema.novo("Frame", { Name = "AlertaRoubo", BackgroundColor3 = C.vermelho, BorderSizePixel = 0, LayoutOrder = 0,
+		Size = UDim2.fromOffset(300, 66), Visible = false }, coluna)
+	Tema.canto(alerta, 10)
+	Tema.borda(alerta, Color3.new(1, 1, 1), 2.5)
+	Tema.gradiente(alerta, { Color3.new(1, 1, 1), Color3.fromRGB(170, 160, 170) }, 90)
+	Tema.rotulo(alerta, { nome = "Icone", texto = "🚨", tam = 24, contorno = false, size = UDim2.fromOffset(40, 66), pos = UDim2.fromOffset(4, 0) })
+	Tema.rotulo(alerta, { nome = "Titulo", texto = ctx.t("alerta_titulo"), tam = 16, peso = "pesado", italico = true, contorno = 2,
+		size = UDim2.new(1, -52, 0, 24), pos = UDim2.fromOffset(46, 3), alinhar = Enum.TextXAlignment.Left })
+	local lAlerta = Tema.rotulo(alerta, { nome = "Texto", texto = "", tam = 12, peso = "pesado", size = UDim2.new(1, -52, 0, 34),
+		pos = UDim2.fromOffset(46, 26), alinhar = Enum.TextXAlignment.Left, quebra = true })
+
+	-- golpear
+	local alvo = nil
+	local golpe = Tema.botao(raiz, { nome = "Golpear", icone = "👊", texto = ctx.t("golpear"), cor = C.vermelho, size = UDim2.fromOffset(160, 52),
+		pos = UDim2.new(0.5, 0, 1, -84), ancora = Vector2.new(0.5, 1), tamTexto = 17,
+		aoClicar = function() if alvo then ctx.pedir("Golpear", alvo.UserId) ctx.som("golpe") end end })
+	golpe.Visible = false
+	function RouboUI.alvo(p) alvo = p golpe.Visible = p ~= nil end
+
+	local function minhaGaragem()
+		local mapa = workspace:FindFirstChild("Mapa")
+		if not mapa then return nil end
+		for _, m in ipairs(mapa:GetDescendants()) do
+			if m:IsA("Model") and m:GetAttribute("Indice") and m:GetAttribute("DonoId") == ctx.jogador.UserId then return m end
+		end
+		return nil
+	end
+
+	local function apontar()
+		local g = minhaGaragem()
+		local cam = workspace.CurrentCamera
+		if not g or not cam then seta.Visible = false return end
+		local rel = cam.CFrame:PointToObjectSpace(g:GetPivot().Position)
+		local ang = math.atan2(rel.X, -rel.Z)
+		seta.Visible = true
+		lSeta.Rotation = math.deg(ang)
+		seta.BackgroundColor3 = (estado and estado.fase == "carregando") and C.laranja or C.vermelho
+	end
+
+	ctx.on("RouboProgresso", function(p)
+		if type(p) ~= "table" then return end
+		local def = Cat.get(p.carroId)
+		if p.fase == "fim" then
+			estado = nil
+			barra.Visible = false
+			if p.resultado and p.resultado ~= "ok" then
+				ctx.notificar(Textos.RESULTADOS[p.resultado] or ctx.t(p.resultado), "erro")
+			elseif p.resultado == "ok" then
+				ctx.som("uau")
+			end
+		else
+			estado = { fase = p.fase, t = p.t or ctx.agora(), total = p.total or 1, prazoAte = p.prazoAte, nome = def and def.nome or "" }
+			barra.Visible = true
+		end
+		RouboUI.passo(0)
+	end)
+	ctx.on("RouboAlerta", function(a)
+		if type(a) ~= "table" then return end
+		local def = Cat.get(a.carroId)
+		lAlerta.Text = ctx.t("alerta_roubo", a.ladraoNome or "?", def and def.nome or "")
+		alertaAte = ctx.agora() + A.ALERTA
+		alerta.Visible = true
+		ctx.som("sirene")
+		RouboUI.passo(0)
+	end)
+
+	local pisca = 0
+	function RouboUI.passo(dt)
+		local agora = ctx.agora()
+		if estado then
+			if estado.fase == "segurando" then
+				local x = (agora - estado.t) / math.max(0.1, estado.total)
+				lTitulo.Text = ctx.t("roubo_segure", Fmt.maiusculas(estado.nome))
+				setBarra(x)
+				lTempo.Text = ctx.t("segundos", (string.gsub(string.format("%.1f", math.max(0, estado.total - (agora - estado.t))), "%.", ",")))
+			else
+				local resta = (estado.prazoAte or agora) - agora
+				lTitulo.Text = ctx.t("roubo_leve")
+				setBarra(resta / ctx.Config.ROUBO.PRAZO_ENTREGA)
+				lTempo.Text = Fmt.tempo(resta)
+			end
+		end
+		if alerta.Visible and agora > alertaAte then alerta.Visible = false end
+		pisca += dt
+		if alerta.Visible then
+			local on = math.floor(pisca * 4) % 2 == 0
+			alerta.BackgroundColor3 = on and C.vermelho or Color3.fromRGB(140, 10, 30)
+		end
+		if alerta.Visible or (estado and estado.fase == "carregando") then apontar() else seta.Visible = false end
+		-- alvo do golpe: alguém carregando um carro perto de mim
+		local me = ctx.jogador.Character
+		local hrp = me and me:FindFirstChild("HumanoidRootPart")
+		local achou = nil
+		if hrp then
+			for _, p in ipairs(Players:GetPlayers()) do
+				local ch = p ~= ctx.jogador and p:GetAttribute("Carregando") and p.Character
+				local ph = ch and ch:FindFirstChild("HumanoidRootPart")
+				if ph and (ph.Position - hrp.Position).Magnitude <= A.ALCANCE_GOLPE then achou = p break end
+			end
+		end
+		if achou ~= alvo and not RouboUI.fixo then RouboUI.alvo(achou) end
+	end
+	ctx.aCada(RouboUI.passo)
+end
+
+return RouboUI
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">Tema</string><ProtectedString name="Source"><![CDATA[-- Identidade visual da interface (etapa E, Story: ROUBE-E). Estilo do banner do dono (design/referencias/categorias.png):
+-- painéis azul-escuros com borda neon, faixas inclinadas coloridas com título em itálico pesado, bandeira quadriculada,
+-- botões com brilho. Só cria Instances; nenhum texto próprio (todo texto vem de Shared/Textos).
+-- Medidas em "pixels de projeto" (tela de celular deitado 640 × 360); a escala real vem de Tema.escalaBase.
+local TweenService = game:GetService("TweenService")
+local GuiService = game:GetService("GuiService")
+
+local Tema = {}
+
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+
+Tema.COR = {
+	painel = rgb(14, 22, 56), painel2 = rgb(30, 48, 112), escuro = rgb(7, 10, 28), neon = rgb(0, 200, 255),
+	texto = rgb(255, 255, 255), sub = rgb(170, 192, 235), dinheiro = rgb(90, 230, 110), xp = rgb(255, 200, 40),
+	verde = rgb(46, 200, 76), azul = rgb(28, 118, 255), vermelho = rgb(238, 46, 66), laranja = rgb(255, 136, 20),
+	roxo = rgb(146, 66, 255), ouro = rgb(255, 190, 30), rosa = rgb(255, 64, 160), ciano = rgb(0, 196, 214),
+	cinza = rgb(86, 96, 122), linha = rgb(40, 60, 130),
+}
+Tema.TOQUE = 48 -- lado mínimo de um botão em pixels de projeto (≥ 44 px reais a 640 × 360)
+Tema.TOPO = 46 -- faixa de cima reservada ao dinheiro (os painéis começam abaixo)
+Tema.MOVIMENTO = true -- falso: sem tweens (preferência de movimento reduzido do Roblox)
+
+local FAMILIA = "rbxasset://fonts/families/GothamSSm.json"
+--- Fonte da casa: GothamSSm; itálico nos títulos e números, como o banner.
+function Tema.fonte(peso: string?, italico: boolean?)
+	local w = Enum.FontWeight.Bold
+	if peso == "pesado" then w = Enum.FontWeight.Heavy elseif peso == "medio" then w = Enum.FontWeight.Medium end
+	return Font.new(FAMILIA, w, italico and Enum.FontStyle.Italic or Enum.FontStyle.Normal)
+end
+
+--- Escala da tela: 1 no celular (≤ 900 × 430), cresce até 1,9 no PC.
+function Tema.escalaBase(w: number, h: number): number
+	return math.clamp(math.min(w / 900, h / 430), 1, 1.9)
+end
+
+function Tema.novo(classe: string, props, pai)
+	local o = Instance.new(classe)
+	for k, v in pairs(props or {}) do o[k] = v end
+	if pai then o.Parent = pai end
+	return o
+end
+
+function Tema.canto(o, r: number?)
+	return Tema.novo("UICorner", { CornerRadius = UDim.new(0, r or 10) }, o)
+end
+
+--- Contorno: modo "borda" (frames/botões) ou "texto" (contorno das letras).
+function Tema.borda(o, cor, esp: number?, modo: string?, transp: number?)
+	return Tema.novo("UIStroke", { Color = cor or Tema.COR.escuro, Thickness = esp or 2, Transparency = transp or 0,
+		ApplyStrokeMode = modo == "texto" and Enum.ApplyStrokeMode.Contextual or Enum.ApplyStrokeMode.Border }, o)
+end
+
+--- Degradê de cor (multiplica a cor do objeto). cores = { Color3, Color3 } ou keypoints { {t, Color3}, ... }.
+function Tema.gradiente(o, cores, rot: number?)
+	local seq
+	local keypoints = type(cores[1]) == "table" and cores[1].R == nil -- Color3 é userdata no Roblox
+	if not keypoints then
+		seq = ColorSequence.new(cores[1], cores[2])
+	else
+		local kps = {}
+		for _, k in ipairs(cores) do table.insert(kps, ColorSequenceKeypoint.new(k[1], k[2])) end
+		seq = ColorSequence.new(kps)
+	end
+	return Tema.novo("UIGradient", { Color = seq, Rotation = rot or 90 }, o)
+end
+
+--- Rótulo transparente com a fonte da casa e contorno escuro.
+function Tema.rotulo(pai, p)
+	local l = Tema.novo("TextLabel", {
+		Name = p.nome or "Rotulo", BackgroundTransparency = 1, Text = p.texto or "", TextColor3 = p.cor or Tema.COR.texto,
+		FontFace = Tema.fonte(p.peso, p.italico), TextSize = p.tam or 14, Size = p.size or UDim2.fromScale(1, 1),
+		Position = p.pos or UDim2.new(), AnchorPoint = p.ancora or Vector2.new(0, 0), TextWrapped = p.quebra == true,
+		TextXAlignment = p.alinhar or Enum.TextXAlignment.Center, TextYAlignment = p.alinharY or Enum.TextYAlignment.Center,
+		ZIndex = p.z or 1, LayoutOrder = p.ordem or 0,
+	}, pai)
+	if p.contorno ~= false then Tema.borda(l, Tema.COR.escuro, p.contorno or 1.5, "texto") end
+	return l
+end
+
+--- Fundo de painel: azul-escuro com degradê, cantos 14 e borda neon.
+function Tema.fundo(f, corBorda, raio: number?)
+	f.BackgroundColor3 = Tema.COR.painel2
+	f.BackgroundTransparency = 0.04
+	f.BorderSizePixel = 0
+	Tema.canto(f, raio or 14)
+	Tema.gradiente(f, { Color3.new(1, 1, 1), Color3.fromRGB(120, 125, 150) }, 90)
+	Tema.borda(f, corBorda or Tema.COR.neon, 2.5)
+	return f
+end
+
+local function partesFita(c, cor, h: number, w: number, transp: number)
+	-- paralelogramo "/ /": corpo + duas pontas (quadrados girados 20°, cortados pelo pai)
+	local function q(nome, cx)
+		Tema.novo("Frame", { Name = nome, BorderSizePixel = 0, BackgroundColor3 = cor, BackgroundTransparency = transp,
+			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(2 * h, 2 * h), Position = UDim2.fromOffset(cx, h / 2), Rotation = 20 }, c)
+	end
+	q("PontaE", 1.246 * h)
+	q("PontaD", w - 1.246 * h)
+	Tema.novo("Frame", { Name = "Corpo", BorderSizePixel = 0, BackgroundColor3 = cor, BackgroundTransparency = transp,
+		Position = UDim2.fromOffset(1.246 * h, 0), Size = UDim2.fromOffset(math.max(0, w - 2.492 * h), h) }, c)
+end
+
+--- Faixa inclinada com título em itálico (a marca do banner). Devolve o container e o rótulo.
+function Tema.fita(pai, p)
+	local w, h = p.w, p.h or 34
+	local c = Tema.novo("Frame", { Name = p.nome or "Fita", BackgroundTransparency = 1, Size = UDim2.fromOffset(w + 4, h + 4),
+		Position = p.pos or UDim2.new(), AnchorPoint = p.ancora or Vector2.new(0, 0), ZIndex = p.z or 1, LayoutOrder = p.ordem or 0 }, pai)
+	local sombra = Tema.novo("Frame", { Name = "Sombra", BackgroundTransparency = 1, ClipsDescendants = true,
+		Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(w, h) }, c)
+	partesFita(sombra, Tema.COR.escuro, h, w, 0.35)
+	local faixa = Tema.novo("Frame", { Name = "Faixa", BackgroundTransparency = 1, ClipsDescendants = true, Size = UDim2.fromOffset(w, h) }, c)
+	partesFita(faixa, p.cor or Tema.COR.azul, h, w, 0)
+	-- brilho de cima e dois riscos claros na ponta direita (como as faixas do banner)
+	Tema.novo("Frame", { Name = "Brilho", BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.8,
+		Position = UDim2.fromOffset(1.246 * h, 0), Size = UDim2.fromOffset(math.max(0, w - 2.492 * h), math.floor(h * 0.42)) }, faixa)
+	for i, dx in ipairs({ 0.9, 0.62 }) do
+		Tema.novo("Frame", { Name = "Risco" .. i, BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.35 + 0.2 * i,
+			AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(4, h * 2), Position = UDim2.fromOffset(w - dx * h, h / 2), Rotation = 20 }, faixa)
+	end
+	local l = Tema.rotulo(faixa, { nome = "Titulo", texto = p.texto, tam = p.tamTexto or 20, peso = "pesado", italico = true, contorno = 2,
+		alinhar = p.alinhar, size = UDim2.new(1, -1.6 * h, 1, 0), pos = UDim2.fromOffset(0.8 * h, 0) })
+	return c, l
+end
+
+--- Bandeira quadriculada (acento do banner): colunas × linhas, some aos poucos para o lado `fade` (1 = direita, -1 = esquerda).
+function Tema.xadrez(pai, p)
+	local cel = p.cel or 7
+	local c = Tema.novo("Frame", { Name = p.nome or "Xadrez", BackgroundTransparency = 1, Size = UDim2.fromOffset(cel * p.cols, cel * p.linhas),
+		Position = p.pos or UDim2.new(), AnchorPoint = p.ancora or Vector2.new(0, 0), Rotation = p.rot or 0, ZIndex = p.z or 1 }, pai)
+	for i = 0, p.cols - 1 do
+		local t = 0.05
+		if p.fade == 1 then t = 0.05 + 0.85 * i / p.cols elseif p.fade == -1 then t = 0.05 + 0.85 * (p.cols - 1 - i) / p.cols end
+		for j = 0, p.linhas - 1 do
+			local branco = (i + j) % 2 == 0
+			Tema.novo("Frame", { Name = "C", BorderSizePixel = 0, BackgroundColor3 = branco and Color3.new(1, 1, 1) or Tema.COR.escuro,
+				BackgroundTransparency = branco and t or math.min(1, t + 0.25), Position = UDim2.fromOffset(i * cel, j * cel), Size = UDim2.fromOffset(cel, cel) }, c)
+		end
+	end
+	return c
+end
+
+--- Pastilha arredondada com texto (raridade, vagas, renda...).
+function Tema.chip(pai, p)
+	local f = Tema.novo("Frame", { Name = p.nome or "Chip", BackgroundColor3 = p.cor or Tema.COR.escuro, BackgroundTransparency = p.transp or 0,
+		BorderSizePixel = 0, Size = p.size, Position = p.pos or UDim2.new(), AnchorPoint = p.ancora or Vector2.new(0, 0), LayoutOrder = p.ordem or 0 }, pai)
+	Tema.canto(f, p.raio or 8)
+	if p.borda then Tema.borda(f, p.borda, 1.5) end
+	local l = Tema.rotulo(f, { texto = p.texto, tam = p.tam or 12, peso = p.peso, italico = p.italico, cor = p.corTexto })
+	return f, l
+end
+
+--- Barra de progresso; devolve o frame e uma função set(0..1).
+function Tema.barra(pai, p)
+	local f = Tema.novo("Frame", { Name = p.nome or "Barra", BackgroundColor3 = Tema.COR.escuro, BorderSizePixel = 0, Size = p.size,
+		Position = p.pos or UDim2.new(), AnchorPoint = p.ancora or Vector2.new(0, 0) }, pai)
+	Tema.canto(f, p.raio or 6)
+	Tema.borda(f, p.borda or Tema.COR.escuro, 1.5)
+	local fill = Tema.novo("Frame", { Name = "Cheio", BackgroundColor3 = p.cor or Tema.COR.xp, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1) }, f)
+	Tema.canto(fill, p.raio or 6)
+	Tema.gradiente(fill, { Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170) }, 90)
+	local function set(x: number) fill.Size = UDim2.fromScale(math.clamp(x, 0, 1), 1) end
+	return f, set
+end
+
+--- Anima (ou aplica direto com movimento reduzido). Nunca bloqueia.
+function Tema.animar(o, dur: number, props)
+	if not Tema.MOVIMENTO or dur <= 0 then
+		for k, v in pairs(props) do o[k] = v end
+		return nil
+	end
+	local tw = TweenService:Create(o, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
+	tw:Play()
+	return tw
+end
+
+local function escalaDe(b)
+	return b:FindFirstChild("Escala") or Tema.novo("UIScale", { Name = "Escala" }, b)
+end
+
+--- Botão com brilho, contorno escuro, estados hover/apertado/desabilitado e som. p.aoClicar é obrigatório
+--- (não existe botão decorativo). p.aoBloqueado: chamado ao tocar com o botão desabilitado (explica o porquê).
+function Tema.botao(pai, p)
+	assert(type(p.aoClicar) == "function", "botão sem função: " .. tostring(p.nome))
+	local cor = p.cor or Tema.COR.azul
+	local b = Tema.novo("TextButton", {
+		Name = p.nome or "Botao", Text = "", AutoButtonColor = false, BackgroundColor3 = cor, BorderSizePixel = 0,
+		Size = p.size or UDim2.fromOffset(120, Tema.TOQUE), Position = p.pos or UDim2.new(), AnchorPoint = p.ancora or Vector2.new(0, 0),
+		LayoutOrder = p.ordem or 0, ZIndex = p.z or 1, Selectable = true,
+	}, pai)
+	b:SetAttribute("Cor", cor)
+	Tema.canto(b, p.raio or 10)
+	Tema.gradiente(b, { Color3.new(1, 1, 1), Color3.fromRGB(165, 165, 175) }, 90)
+	Tema.borda(b, Tema.COR.escuro, 2.5)
+	Tema.novo("Frame", { Name = "Brilho", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.78, BorderSizePixel = 0,
+		Position = UDim2.new(0, 4, 0, 3), Size = UDim2.new(1, -8, 0.4, 0) }, b)
+	Tema.canto(b.Brilho, 8)
+	local escala = escalaDe(b)
+	if p.icone then
+		Tema.rotulo(b, { nome = "Icone", texto = p.icone, tam = p.tamIcone or 20, contorno = false,
+			size = p.iconeEmCima and UDim2.new(1, 0, 0.58, 0) or UDim2.new(0, 30, 1, 0),
+			pos = p.iconeEmCima and UDim2.fromOffset(0, 2) or UDim2.fromOffset(6, 0) })
+	end
+	local tsize, tpos = UDim2.fromScale(1, 1), UDim2.new()
+	if p.icone and p.iconeEmCima then
+		tsize, tpos = UDim2.new(1, -4, 0.4, 0), UDim2.new(0, 2, 0.56, 0)
+	elseif p.icone then
+		tsize, tpos = UDim2.new(1, -38, 1, 0), UDim2.fromOffset(34, 0)
+	end
+	Tema.rotulo(b, { nome = "Texto", texto = p.texto or "", tam = p.tamTexto or 16, peso = "pesado", italico = true, contorno = 1.8,
+		size = tsize, pos = tpos })
+	b.MouseEnter:Connect(function() if not b:GetAttribute("Desabilitado") then Tema.animar(escala, 0.1, { Scale = 1.06 }) end end)
+	b.MouseLeave:Connect(function() Tema.animar(escala, 0.1, { Scale = 1 }) end)
+	b.MouseButton1Down:Connect(function() Tema.animar(escala, 0.06, { Scale = 0.94 }) end)
+	b.MouseButton1Up:Connect(function() Tema.animar(escala, 0.08, { Scale = 1 }) end)
+	b.Activated:Connect(function()
+		if b:GetAttribute("Desabilitado") then
+			Tema.tremer(b)
+			if p.aoBloqueado then p.aoBloqueado() end
+			return
+		end
+		if Tema.aoClique then Tema.aoClique() end
+		p.aoClicar(b)
+	end)
+	return b
+end
+
+function Tema.textoBotao(b, texto: string) b.Texto.Text = texto end
+
+--- Desabilita/habilita (cinza, sem hover). O toque continua chamando aoBloqueado, para explicar o motivo.
+function Tema.desabilitar(b, sim: boolean)
+	b:SetAttribute("Desabilitado", sim or nil)
+	b.BackgroundColor3 = sim and Tema.COR.cinza or b:GetAttribute("Cor")
+	b.Texto.TextTransparency = sim and 0.25 or 0
+end
+
+--- Pisca o botão numa cor (retorno de compra) e volta.
+function Tema.piscar(b, cor)
+	b.BackgroundColor3 = cor
+	task.delay(0.35, function()
+		if b.Parent then b.BackgroundColor3 = b:GetAttribute("Desabilitado") and Tema.COR.cinza or b:GetAttribute("Cor") end
+	end)
+end
+
+--- Balança de leve (erro).
+function Tema.tremer(o)
+	if not Tema.MOVIMENTO then return end
+	local r0 = o.Rotation or 0
+	o.Rotation = r0 + 4
+	task.delay(0.06, function() o.Rotation = r0 - 3 end)
+	task.delay(0.12, function() o.Rotation = r0 end)
+end
+
+--- Cor de uma raridade (índice 1..8) e se é arco-íris.
+function Tema.corRaridade(Config, r: number)
+	local rar = Config.RARIDADES[r]
+	return rar.cor2 or rar.cor, rar.arcoIris == true, rar.cor
+end
+
+--- Pinta um frame com a cor da raridade (Edição Limitada = arco-íris; Secreto = preto com borda ciano).
+function Tema.pintarRaridade(Config, f, r: number)
+	local rar = Config.RARIDADES[r]
+	f.BackgroundColor3 = rar.cor
+	if rar.arcoIris then
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		Tema.gradiente(f, { { 0, rgb(255, 70, 70) }, { 0.25, rgb(255, 210, 50) }, { 0.5, rgb(70, 230, 110) }, { 0.75, rgb(60, 160, 255) }, { 1, rgb(200, 90, 255) } }, 0)
+	elseif rar.cor2 then
+		Tema.borda(f, rar.cor2, 2)
+	end
+end
+
+-- silhueta por categoria: { comprimento, altura da carroceria, cabine (largura, altura, deslocamento), roda }
+local FORMAS = {
+	popular = { 0.78, 0.30, 0.50, 0.26, 0.02, 0.17 }, sedan = { 0.92, 0.26, 0.46, 0.22, 0.0, 0.15 },
+	suv = { 0.90, 0.36, 0.60, 0.24, -0.04, 0.19 }, esportivo = { 0.96, 0.22, 0.38, 0.18, 0.06, 0.15 },
+	supercarro = { 1.0, 0.20, 0.34, 0.16, 0.04, 0.15 }, hipercarro = { 1.0, 0.19, 0.30, 0.17, -0.02, 0.15 },
+	corrida = { 1.0, 0.18, 0.26, 0.16, 0.0, 0.17 }, classico = { 0.92, 0.25, 0.40, 0.21, -0.06, 0.16 },
+	secreto = { 0.96, 0.21, 0.34, 0.18, 0.0, 0.0 },
+}
+--- Carrinho vetorial (frames) nas cores do carro, com a silhueta da categoria. w = largura em px de projeto.
+function Tema.miniCarro(pai, def, w: number, pos, ancora)
+	local f = FORMAS[def.categoria] or FORMAS.popular
+	local h = w * 0.55
+	local c = Tema.novo("Frame", { Name = "MiniCarro", BackgroundTransparency = 1, Size = UDim2.fromOffset(w, h), Position = pos or UDim2.new(),
+		AnchorPoint = ancora or Vector2.new(0, 0) }, pai)
+	local cor1 = def.cores and (def.cores.principal or def.cores[1]) or Tema.COR.azul
+	local cor2 = def.cores and (def.cores.detalhe or def.cores[2]) or Tema.COR.escuro
+	local L, ch, cw, chh, dx, rw = w * f[1], h * f[2] * 1.6, w * f[3], h * f[4] * 1.6, w * f[5], w * f[6]
+	local base = h - rw * 0.55 -- linha da carroceria (as rodas ficam metade para baixo)
+	local x0 = (w - L) / 2
+	local cab = Tema.novo("Frame", { Name = "Cabine", BackgroundColor3 = cor1, BorderSizePixel = 0,
+		Position = UDim2.fromOffset(x0 + (L - cw) / 2 + dx, base - ch - chh + 4), Size = UDim2.fromOffset(cw, chh + 6) }, c)
+	Tema.canto(cab, math.floor(chh * 0.6))
+	Tema.borda(cab, Tema.COR.escuro, 1.5)
+	local vidro = Tema.novo("Frame", { Name = "Vidro", BackgroundColor3 = rgb(150, 215, 255), BorderSizePixel = 0,
+		Position = UDim2.new(0, 4, 0, 3), Size = UDim2.new(1, -8, 0, math.max(3, chh - 3)) }, cab)
+	Tema.canto(vidro, math.floor(chh * 0.4))
+	local corpo = Tema.novo("Frame", { Name = "Corpo", BackgroundColor3 = cor1, BorderSizePixel = 0,
+		Position = UDim2.fromOffset(x0, base - ch), Size = UDim2.fromOffset(L, ch) }, c)
+	Tema.canto(corpo, math.floor(ch * 0.45))
+	Tema.borda(corpo, Tema.COR.escuro, 1.5)
+	Tema.gradiente(corpo, { Color3.new(1, 1, 1), rgb(170, 170, 180) }, 90)
+	Tema.novo("Frame", { Name = "Faixa", BackgroundColor3 = cor2, BorderSizePixel = 0, Position = UDim2.new(0, 3, 0.45, 0), Size = UDim2.new(1, -6, 0, math.max(2, ch * 0.16)) }, corpo)
+	Tema.novo("Frame", { Name = "Farol", BackgroundColor3 = rgb(255, 245, 180), BorderSizePixel = 0, Position = UDim2.new(1, -7, 0.18, 0), Size = UDim2.fromOffset(5, math.max(3, ch * 0.22)) }, corpo)
+	if def.categoria == "corrida" or def.categoria == "hipercarro" or def.categoria == "supercarro" then
+		local asa = Tema.novo("Frame", { Name = "Aerofolio", BackgroundColor3 = cor2, BorderSizePixel = 0,
+			Position = UDim2.fromOffset(x0 + 1, base - ch - math.max(3, chh * 0.35) - 1), Size = UDim2.fromOffset(L * 0.16, math.max(3, chh * 0.35)) }, c)
+		Tema.borda(asa, Tema.COR.escuro, 1)
+	end
+	if rw > 0 then
+		for i, px in ipairs({ x0 + L * 0.2, x0 + L * 0.8 }) do
+			local r = Tema.novo("Frame", { Name = "Roda" .. i, BackgroundColor3 = rgb(30, 30, 38), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromOffset(px, base), Size = UDim2.fromOffset(rw, rw) }, c)
+			Tema.canto(r, math.ceil(rw / 2))
+			local cubo = Tema.novo("Frame", { Name = "Cubo", BackgroundColor3 = rgb(200, 205, 220), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.45, 0.45) }, r)
+			Tema.canto(cubo, math.ceil(rw / 4))
+		end
+	else -- secreto: flutua sobre um brilho neon
+		local g = Tema.novo("Frame", { Name = "Neon", BackgroundColor3 = rgb(0, 255, 230), BackgroundTransparency = 0.3, BorderSizePixel = 0,
+			Position = UDim2.fromOffset(x0 + L * 0.1, base + 4), Size = UDim2.fromOffset(L * 0.8, 3) }, c)
+		Tema.canto(g, 2)
+	end
+	return c
+end
+
+--- Lê a preferência de movimento reduzido do Roblox (se existir).
+function Tema.lerMovimento()
+	local ok, v = pcall(function() return GuiService.ReducedMotionEnabled end)
+	Tema.MOVIMENTO = not (ok and v == true)
+end
+
+return Tema
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">UpgradesUI</string><ProtectedString name="Source"><![CDATA[-- Melhorias da garagem (Story: ROUBE-E): cada upgrade com ícone, nível, custo e botão (ComprarUpgrade(tipo, itemId)).
+-- Os custos são as mesmas funções puras do servidor (Shared/Economia); o servidor confere tudo de novo.
+-- Abre pelo botão do HUD e pelo botão MELHORIAS da garagem (prompt "Prompt" em BotaoUpgrade).
+local UpgradesUI = {}
+
+function UpgradesUI.criar(ctx)
+	local Tema, Fmt, Eco, Config = ctx.Tema, ctx.Formato, ctx.Economia, ctx.Config
+	local C = Tema.COR
+	local U = Config.UPGRADES
+	local f, corpo = ctx.moldura("Melhorias", ctx.t("tit_melhorias"), C.verde, 600, 290)
+
+	-- tipo -> { ícone, cor, nível atual, máximo, custo, itemId }
+	local function info(tipo)
+		local d = ctx.dados
+		local up = d.upgrades or {}
+		local agora = ctx.agora()
+		if tipo == "vaga" then
+			local n = (up.vagas or 6) + 1
+			local teto = d.tetoVagas or Eco.tetoVagas(up.expansao or 0)
+			return "🅿️", C.azul, up.vagas or 6, U.VAGAS_MAX, n <= teto and Eco.custoVaga(n) or nil
+		elseif tipo == "expansao" then
+			return "🏗️", C.laranja, up.expansao or 0, #U.EXPANSAO, Eco.custoExpansao(up.expansao or 0)
+		elseif tipo == "portao" then
+			return "🚪", C.ciano, up.portao or 0, #U.PORTAO, Eco.custoPortao(up.portao or 0)
+		elseif tipo == "bonusRenda" then
+			return "📈", C.verde, up.bonusRenda or 0, U.BONUS_RENDA_MAX, Eco.custoBonusRenda(up.bonusRenda or 0)
+		elseif tipo == "escudo" then
+			local ativo = (d.escudoAte or 0) > agora
+			return "🛡️", C.roxo, ativo and 1 or 0, 1, Eco.custoEscudo(d.rendaPorSeg or 0), nil, ativo
+		elseif tipo == "iluminacao" then
+			local prox = U.ILUMINACAO[(up.iluminacao or 0) + 1]
+			return "💡", C.rosa, up.iluminacao or 0, #U.ILUMINACAO, prox and prox.custo, prox and prox.id
+		else
+			local n, prox = 0, nil
+			for _, it in ipairs(U.DECORACAO) do
+				if (up.decoracao or {})[it.id] then n = n + 1 elseif not prox then prox = it end
+			end
+			return "🎀", C.ouro, n, #U.DECORACAO, prox and prox.custo, prox and prox.id
+		end
+	end
+
+	local TIPOS = { "vaga", "expansao", "portao", "bonusRenda", "escudo", "iluminacao", "decoracao" }
+	local lista, atualizar = ctx.lista(corpo, { size = UDim2.fromOffset(572, 240), altItem = 56, gap = 6 })
+	atualizar(#TIPOS)
+	local linhas = {}
+	for i, tipo in ipairs(TIPOS) do
+		local icone, cor = info(tipo)
+		local row = Tema.novo("Frame", { Name = "Upg_" .. tipo, BackgroundColor3 = C.painel, BorderSizePixel = 0, LayoutOrder = i,
+			Size = UDim2.new(1, -10, 0, 56) }, lista)
+		Tema.canto(row, 10)
+		Tema.borda(row, C.linha, 1.5)
+		local bola = Tema.novo("Frame", { Name = "Icone", BackgroundColor3 = cor, Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(6, 6) }, row)
+		Tema.canto(bola, 22)
+		Tema.borda(bola, C.escuro, 2)
+		Tema.rotulo(bola, { texto = icone, tam = 22, contorno = false })
+		Tema.rotulo(row, { nome = "Nome", texto = ctx.t("upg_" .. tipo), tam = 15, peso = "pesado", italico = true, size = UDim2.fromOffset(220, 22),
+			pos = UDim2.fromOffset(58, 6), alinhar = Enum.TextXAlignment.Left })
+		Tema.rotulo(row, { nome = "Desc", texto = ctx.t("upg_" .. tipo .. "_d"), tam = 11, cor = C.sub, contorno = false, size = UDim2.fromOffset(220, 18),
+			pos = UDim2.fromOffset(58, 30), alinhar = Enum.TextXAlignment.Left })
+		local _, lNivel = Tema.chip(row, { nome = "Nivel", size = UDim2.fromOffset(84, 26), pos = UDim2.fromOffset(292, 15), cor = C.escuro, borda = cor,
+			tam = 12, peso = "pesado", italico = true })
+		local b = Tema.botao(row, { nome = "Comprar", texto = "", cor = C.verde, size = UDim2.fromOffset(160, Tema.TOQUE),
+			pos = UDim2.new(1, -6, 0.5, 0), ancora = Vector2.new(1, 0.5), tamTexto = 15,
+			aoClicar = function(bt)
+				local _, _, _, _, _, item = info(tipo)
+				local args = { tipo }
+				if item then table.insert(args, item) end
+				ctx.chamar("ComprarUpgrade", args, function(ok)
+					Tema.piscar(bt, ok and C.verde or C.vermelho)
+					if ok then ctx.som("compra") end
+				end)
+			end,
+			aoBloqueado = function()
+				local _, _, _, _, custo, _, ativo = info(tipo)
+				ctx.erro((custo == nil or ativo) and "maximo" or "sem_dinheiro")
+			end })
+		linhas[tipo] = { nivel = lNivel, botao = b }
+	end
+
+	local function desenhar()
+		for tipo, l in pairs(linhas) do
+			local _, _, nivel, max, custo, _, ativo = info(tipo)
+			l.nivel.Text = ctx.t("upg_nivel", nivel, max)
+			if ativo then
+				Tema.textoBotao(l.botao, ctx.t("upg_ativo"))
+				Tema.desabilitar(l.botao, true)
+			elseif custo == nil then
+				Tema.textoBotao(l.botao, ctx.t("upg_maximo"))
+				Tema.desabilitar(l.botao, true)
+			else
+				Tema.textoBotao(l.botao, Fmt.dinheiro(custo))
+				Tema.desabilitar(l.botao, (ctx.dados.dinheiro or 0) < custo)
+			end
+		end
+	end
+	UpgradesUI.desenhar = desenhar
+	ctx.registrarPainel("Melhorias", { frame = f, w = 600, h = 290, aoAbrir = desenhar })
+	ctx.aoMudar(function(o) if o == "estado" or o == "inicio" then desenhar() end end)
+	local PPS = game:GetService("ProximityPromptService")
+	PPS.PromptTriggered:Connect(function(p)
+		if p.Parent and p.Parent.Name == "BotaoUpgrade" then ctx.abrir("Melhorias") end
+	end)
+end
+
+return UpgradesUI
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">Veiculos</string><ProtectedString name="Source"><![CDATA[-- Concessionária / Loja de veículos (Story: ROUBE-E): lê o atributo Estoque ("id:preço:área,...") da área
+-- concessionaria do mapa e compra com ComprarConcessionaria(carroId). Carros da área secreta só com SecretaLiberada.
+local Veiculos = {}
+
+function Veiculos.criar(ctx)
+	local Tema, Fmt, Cat, Eco, Config = ctx.Tema, ctx.Formato, ctx.CarCatalog, ctx.Economia, ctx.Config
+	local C = Tema.COR
+	local f, corpo = ctx.moldura("Loja", ctx.t("tit_loja"), C.laranja, 600, 290)
+	Tema.rotulo(corpo, { nome = "Dica", texto = ctx.t("loja_dica"), tam = 13, peso = "pesado", italico = true, cor = C.sub,
+		size = UDim2.fromOffset(572, 22), pos = UDim2.fromOffset(0, 0), alinhar = Enum.TextXAlignment.Left })
+	local lista, atualizar = ctx.lista(corpo, { size = UDim2.fromOffset(572, 214), pos = UDim2.fromOffset(0, 26), celula = UDim2.fromOffset(134, 156),
+		largura = 566 })
+	local vazio = Tema.rotulo(corpo, { nome = "Vazio", texto = ctx.t("loja_vazia"), tam = 15, peso = "pesado", italico = true, cor = C.sub,
+		size = UDim2.fromOffset(400, 40), pos = UDim2.fromOffset(86, 110) })
+
+	local function area()
+		local mapa = workspace:FindFirstChild("Mapa")
+		local areas = mapa and mapa:FindFirstChild("Areas")
+		return areas and areas:FindFirstChild("concessionaria")
+	end
+
+	--- "id:preço:área,..." -> { { def, preco, area } }
+	function Veiculos.estoque(s)
+		local t = {}
+		for item in string.gmatch(s or "", "[^,]+") do
+			local id, preco, ar = string.match(item, "^([^:]+):([%d%.]+):?(.*)$")
+			local def = id and Cat.get(id)
+			if def then table.insert(t, { def = def, preco = tonumber(preco), area = ar ~= "" and ar or "concessionaria" }) end
+		end
+		return t
+	end
+
+	local function desenhar()
+		for _, c in ipairs(lista:GetChildren()) do if c:IsA("Frame") then c:Destroy() end end
+		local a = area()
+		local itens = Veiculos.estoque(a and a:GetAttribute("Estoque"))
+		local liberada = ctx.jogador:GetAttribute("SecretaLiberada") == true
+		for i, it in ipairs(itens) do
+			local def = it.def
+			local rar = Config.RARIDADES[def.raridade]
+			local card = Tema.novo("Frame", { Name = "Item_" .. def.id, BackgroundColor3 = C.painel, LayoutOrder = i, BorderSizePixel = 0 }, lista)
+			Tema.canto(card, 10)
+			Tema.borda(card, rar.cor2 or rar.cor, 2)
+			local faixa = Tema.novo("Frame", { Name = "Raridade", Size = UDim2.new(1, 0, 0, 20), BorderSizePixel = 0 }, card)
+			Tema.canto(faixa, 8)
+			Tema.pintarRaridade(Config, faixa, def.raridade)
+			Tema.rotulo(faixa, { texto = Fmt.maiusculas(rar.nome), tam = 11, peso = "pesado", italico = true })
+			Tema.miniCarro(card, def, 70, UDim2.new(0.5, 0, 0, 22), Vector2.new(0.5, 0))
+			Tema.rotulo(card, { nome = "Nome", texto = def.nome, tam = 12, peso = "pesado", italico = true, size = UDim2.new(1, -8, 0, 16), pos = UDim2.fromOffset(4, 61) })
+			Tema.rotulo(card, { nome = "Renda", texto = ctx.t("por_seg", Fmt.dinheiro(Eco.renda(def))), tam = 12, peso = "pesado", italico = true,
+				cor = C.dinheiro, size = UDim2.new(1, -8, 0, 16), pos = UDim2.fromOffset(4, 79) })
+			local bloqueado = it.area == "secreta" and not liberada
+			local b = Tema.botao(card, { nome = "Comprar", texto = Fmt.dinheiro(it.preco or Eco.preco(def)), cor = C.verde, tamTexto = 15,
+				size = UDim2.new(1, -12, 0, Tema.TOQUE), pos = UDim2.fromOffset(6, 101),
+				aoClicar = function(bt)
+					ctx.chamar("ComprarConcessionaria", { def.id }, function(ok)
+						Tema.piscar(bt, ok and C.verde or C.vermelho)
+						if not ok then Tema.tremer(bt) end
+					end)
+				end,
+				aoBloqueado = function() ctx.notificar(ctx.t(bloqueado and "loja_secreta" or "sem_dinheiro"), "erro") end })
+			if bloqueado then
+				Tema.textoBotao(b, ctx.t("loja_bloqueado"))
+				Tema.desabilitar(b, true)
+			elseif (ctx.dados.dinheiro or 0) < (it.preco or 0) then
+				Tema.desabilitar(b, true)
+			end
+			if it.area == "secreta" or (it.preco or 0) > 0 and def.raridade >= 6 then
+				Tema.chip(card, { nome = "Selo", texto = bloqueado and "🔒" or "★", size = UDim2.fromOffset(24, 20), pos = UDim2.new(1, -4, 0, 24),
+					ancora = Vector2.new(1, 0), cor = C.escuro, tam = 12 })
+			end
+		end
+		atualizar(#itens)
+		vazio.Visible = #itens == 0
+	end
+	Veiculos.desenhar = desenhar
+	ctx.registrarPainel("Loja", { frame = f, w = 600, h = 290, aoAbrir = desenhar })
+	ctx.aoMudar(function(o) if o == "estado" and ctx.painel == "Loja" then desenhar() end end)
+end
+
+return Veiculos
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

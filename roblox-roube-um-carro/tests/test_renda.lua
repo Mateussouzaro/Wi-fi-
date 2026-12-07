@@ -108,6 +108,13 @@ local t0, xp0 = dA.tempoJogo, dA.xp
 AVANCAR(60, 1)
 check(near(dA.tempoJogo, t0 + 60, 0.01) and dA.xp == xp0 + 5, "tempo de jogo e 5 XP/min")
 check(A.leaderstats["Renda/s"].Value == R.porSeg(A), "leaderstats Renda/s")
+-- leaderstat Dinheiro (aba Dinheiro do Ranking aparece sozinha)
+check(A.leaderstats:FindFirstChild("Dinheiro") ~= nil, "leaderstats tem Dinheiro")
+check(A.leaderstats.Dinheiro.Value == math.floor(dA.dinheiro), "Dinheiro = saldo do save")
+C.dados.addDinheiro(A, 1234)
+AVANCAR(0.1, 0.1)
+check(A.leaderstats.Dinheiro.Value == math.floor(dA.dinheiro), "Dinheiro acompanha o saldo no passo seguinte")
+check(A.leaderstats.Dinheiro.ClassName == "IntValue" and A.leaderstats.Roubos ~= nil, "Dinheiro é IntValue, Roubos continua")
 -- offline: sai e volta 1 h depois
 local rps = R.porSeg(A)
 SAIR(A)

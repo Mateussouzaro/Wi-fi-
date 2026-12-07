@@ -94,7 +94,7 @@ function Progresso.aposDefesa(plr)
 	if d.stats.defesas >= 10 then Progresso.conquista(plr, "dez_defesas") end
 end
 
---- leaderstats: "Renda/s" e "Roubos" (ranking da lista de jogadores).
+--- leaderstats: "Renda/s", "Dinheiro" e "Roubos" (ranking da lista de jogadores e abas do Ranking da UI).
 function Progresso.leaderstats(plr)
 	local d = ctx.dados.get(plr)
 	if not d then return end
@@ -102,7 +102,7 @@ function Progresso.leaderstats(plr)
 	if not ls then
 		ls = Instance.new("Folder")
 		ls.Name = "leaderstats"
-		for _, n in ipairs({ "Renda/s", "Roubos" }) do
+		for _, n in ipairs({ "Renda/s", "Dinheiro", "Roubos" }) do
 			local v = Instance.new("IntValue")
 			v.Name = n
 			v.Parent = ls
@@ -111,6 +111,15 @@ function Progresso.leaderstats(plr)
 	end
 	ls["Renda/s"].Value = ctx.renda and ctx.renda.porSeg(plr) or 0
 	ls.Roubos.Value = d.stats.roubos
+	ls.Dinheiro.Value = math.floor(d.dinheiro)
+end
+
+--- Só o "Dinheiro" (muda a toda hora: compra, coleta, roubo); chamado a cada passo, escreve só quando mudou.
+local function dinheiroLeaderstat(plr, d)
+	local ls = plr:FindFirstChild("leaderstats")
+	local v = ls and ls:FindFirstChild("Dinheiro")
+	local n = math.floor(d.dinheiro)
+	if v and v.Value ~= n then v.Value = n end
 end
 
 function Progresso.entrar(plr) minuto[plr] = 0 Progresso.leaderstats(plr) end
@@ -121,6 +130,7 @@ function Progresso.passo(dt: number)
 	for plr, acc in pairs(minuto) do
 		local d = ctx.dados.get(plr)
 		if d then
+			dinheiroLeaderstat(plr, d)
 			d.tempoJogo += dt
 			acc += dt
 			if acc >= 60 then
