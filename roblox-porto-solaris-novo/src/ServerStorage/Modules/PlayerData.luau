@@ -299,8 +299,10 @@ function PlayerData.podeSalvar(player: Player): boolean
 	return sessions[player] ~= nil and canSave[player] == true
 end
 
--- Salva agora. Devolve true só se o DataStore gravou (as compras com Robux esperam por isso).
-function PlayerData.save(player: Player): boolean
+-- Salva agora. Devolve true só se o DataStore gravou (as compras com Robux esperam por isso). `junto(dados)`, se
+-- dado, roda dentro do UpdateAsync depois de juntar as compras de outra sessão (Robux.processarRecibo entrega ali o
+-- recibo; precisa poder rodar mais de uma vez).
+function PlayerData.save(player: Player, junto: ((Data) -> ())?): boolean
 	local data = sessions[player]
 	if not data or not canSave[player] then
 		return false
@@ -310,6 +312,9 @@ function PlayerData.save(player: Player): boolean
 		getStore():UpdateAsync(key(player), function(salvo)
 			if PlayerData.mesclarRobux(data, salvo) then
 				mudou = true
+			end
+			if junto then
+				junto(data)
 			end
 			return data
 		end)

@@ -291,7 +291,7 @@ Vitrine.build(centroEncontro, tocouVitrine)
 
 -- ===== Dinheiro ao dirigir =====
 -- Ganha 1 Solaris$ a cada 8 studs percorridos acima de 30 studs/s, no máximo 25 por segundo. Vai para o atributo
--- "Dinheiro" (PlayerData.addMoney): nada de snapshot a cada segundo; o save leva no autosave.
+-- "Dinheiro" (Robux.ganhar: o dobro com o passe dinheiro_dobro; PlayerData.addMoney): nada de snapshot a cada segundo; o save leva no autosave.
 local MIN_SPEED, STUDS_PER_MONEY, MAX_PER_SECOND = 30, 8, 25
 local carry: { [Player]: number } = {}
 task.spawn(function()
@@ -307,7 +307,7 @@ task.spawn(function()
 					local whole = math.floor(acc)
 					carry[player] = acc - whole
 					if whole > 0 then
-						PlayerData.addMoney(player, whole)
+						Robux.ganhar(player, whole)
 					end
 				end
 			end

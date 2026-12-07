@@ -10,7 +10,7 @@ local ss = game:GetService("ServerStorage")
 local shared = Instance.new("Folder")
 shared.Name = "Shared"
 shared.Parent = rs
-for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry", "ImagensLivro", "Pecas", "PecasCarro", "Aparencia", "LojaRobux", "IdsRobux" }) do
+for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry", "ImagensLivro", "Pecas", "PecasCarro", "Aparencia", "LojaRobux", "IdsRobux", "Graficos", "EfeitosCarro" }) do
 	MODULE(shared, n, L .. "ReplicatedStorage/Shared/" .. n .. ".lua")
 end
 local models = Instance.new("Folder")
@@ -74,10 +74,10 @@ do
 	end
 	check(passes == 8 and produtos == 3, "8 passes e 3 produtos")
 	check(conta(LojaRobux.porChave) == 11, "chaves únicas")
-	-- etapa 1: só os carros VIP à venda (o resto entra nas próximas etapas)
+	-- etapas 2-4: tudo à venda (cada item já faz o que promete)
 	for chave in pairs(PRECOS) do
 		local it = LojaRobux.porChave[chave]
-		check(it and it.venda == (it.carro ~= nil), "à venda só os carros VIP nesta etapa: " .. chave)
+		check(it and it.venda == true, "à venda: " .. chave)
 	end
 	-- pacotes de Solaris$: quanto maior, mais Solaris$ por Robux
 	local p1, p2, p3 = LojaRobux.porChave.solaris_15k, LojaRobux.porChave.solaris_50k, LojaRobux.porChave.solaris_150k
@@ -105,7 +105,10 @@ do
 	IdsRobux.dinheiro_dobro = 1004
 	check(LojaRobux.id("carro_sora_vip") == 1001 and LojaRobux.disponivel("carro_sora_vip"), "com id, o carro fica disponível")
 	check(LojaRobux.porId("passe", 1001) == LojaRobux.porChave.carro_sora_vip and LojaRobux.porId("produto", 1001) == nil, "acha o item pelo id e pelo tipo")
+	check(LojaRobux.disponivel("dinheiro_dobro"), "com id e à venda: disponível")
+	LojaRobux.porChave.dinheiro_dobro.venda = false
 	check(not LojaRobux.disponivel("dinheiro_dobro"), "com id mas fora de venda: não disponível")
+	LojaRobux.porChave.dinheiro_dobro.venda = true
 	IdsRobux.carro_sora_vip = nil
 	IdsRobux.dinheiro_dobro = nil
 end
@@ -318,9 +321,22 @@ end
 function mercado:PromptGamePassPurchase(plr, id) table.insert(self.prompts, { "passe", plr, id }) end
 function mercado:PromptProductPurchase(plr, id) table.insert(self.prompts, { "produto", plr, id }) end
 Robux.servicos.Marketplace = mercado
+local gplayers = game:GetService("Players")
+Robux.servicos.Players = {
+	PlayerAdded = sinal(),
+	GetPlayers = function() return {} end,
+	GetPlayerByUserId = function(_, uid)
+		for _, p in ipairs(gplayers:GetChildren()) do
+			if p.UserId == uid then return p end
+		end
+		return nil
+	end,
+}
 local avisos = {}
 Robux.iniciar(function(plr, texto, bom) table.insert(avisos, { plr, texto, bom }) end)
 check(#mercado.PromptGamePassPurchaseFinished.handlers == 1, "ouve o fim da compra de passe")
+check(mercado.ProcessReceipt == Robux.processarRecibo, "ProcessReceipt ligado")
+check(#Robux.servicos.Players.PlayerAdded.handlers == 1, "ouve quem entra (etiqueta VIP a cada personagem)")
 local atrasos = {}
 task.delay = function(seg, f, ...) table.insert(atrasos, { seg, f, ... }) end
 
@@ -401,11 +417,15 @@ do
 	mercado.prompts = {}
 	local ok = Robux.oferecer(p, "carro_vulpes_vip")
 	check(ok == true and #mercado.prompts == 1 and mercado.prompts[1][1] == "passe" and mercado.prompts[1][2] == p and mercado.prompts[1][3] == 1003, "abre a compra do passe certo")
+	LojaRobux.porChave.dinheiro_dobro.venda = false
 	local ok2, msg2 = Robux.oferecer(p, "dinheiro_dobro")
-	check(ok2 == false and #mercado.prompts == 1, "fora de venda nesta etapa: não abre (" .. msg2 .. ")")
+	check(ok2 == false and #mercado.prompts == 1, "fora de venda: não abre (" .. msg2 .. ")")
+	LojaRobux.porChave.dinheiro_dobro.venda = true
+	check(Robux.oferecer(p, "dinheiro_dobro") == true and mercado.prompts[2][1] == "passe" and mercado.prompts[2][3] == 1004, "o dinheiro em dobro à venda")
+	check(Robux.oferecer(p, "solaris_15k") == true and mercado.prompts[3][1] == "produto" and mercado.prompts[3][3] == 2001, "pacote de Solaris$: janela de produto")
 	Robux.conceder(p, "carro_vulpes_vip")
 	local ok3, msg3 = Robux.oferecer(p, "carro_vulpes_vip")
-	check(ok3 == false and msg3:find("já tem") ~= nil and #mercado.prompts == 1, "já tem: não vende de novo")
+	check(ok3 == false and msg3:find("já tem") ~= nil and #mercado.prompts == 3, "já tem: não vende de novo")
 	check(d.selected == "solaris_gt", "comprar não troca o carro em uso sozinho")
 end
 
@@ -428,6 +448,164 @@ do
 	check(ShopService.temPasse(d, "carro_vulpes_vip") and not ShopService.temPasse(d, "passe_vip") and not ShopService.temPasse({}, "passe_vip"), "temPasse")
 	local ok4 = ShopService.buy(p, "aurion_b9")
 	check(ok4 == true and d.owned.aurion_b9, "carros comuns continuam à venda com Solaris$")
+end
+
+-- ===== LOJA-2-4: dinheiro em dobro, Solaris$ (ProcessReceipt), etiqueta VIP, neon arco-íris =====
+IdsRobux.passe_vip, IdsRobux.solaris_50k, IdsRobux.solaris_150k = 1005, 2002, 2003
+local SIM, NAO = Enum.ProductPurchaseDecision.PurchaseGranted, Enum.ProductPurchaseDecision.NotProcessedYet
+do
+	-- dinheiro em dobro
+	local p, d = sessao(401, { money = 100 })
+	check(Robux.ganhar(p, 10) == 10 and d.money == 110, "sem o passe: ganho normal")
+	FIRE(mercado.PromptGamePassPurchaseFinished, p, 1004, true)
+	check(d.robux.passes.dinheiro_dobro == true, "comprou o dobro: vale na hora")
+	check(Robux.ganhar(p, 10) == 20 and d.money == 130 and p:GetAttribute("Dinheiro") == 130, "com o passe: o dobro (" .. d.money .. ")")
+	check(Robux.ganhar(p, 0) == 0 and Robux.ganhar(p, -5) == 0 and Robux.ganhar(p, "x") == 0 and d.money == 130, "nada a ganhar: nada muda")
+	local q, e = sessao(402, { money = 0 })
+	mercado.donos["402:1004"] = true
+	mercado.falhas = 1
+	Robux.carregou(q)
+	check(e.robux.passes.dinheiro_dobro == true and Robux.ganhar(q, 7) == 14 and e.money == 14, "dono no Roblox (com uma falha, tenta de novo): dobro")
+	local antes = mercado.consultas
+	Robux.ganhar(q, 7)
+	check(mercado.consultas == antes, "o ganho usa a cópia: não pergunta ao Roblox a cada segundo")
+	check(Robux.ganhar(jogador(499), 5) == 0, "sem dados: nada")
+end
+do
+	-- ProcessReceipt: pacotes de Solaris$
+	local p = jogador(410)
+	PlayerData.load(p)
+	local store = lojas.PortoSolarisData_v1
+	local d = PlayerData.get(p)
+	local m0 = d.money
+	local function recibo(pid, prod, uid) return { PurchaseId = pid, ProductId = prod, PlayerId = uid or 410, CurrencySpent = 49 } end
+	avisos = {}
+	check(Robux.processarRecibo(recibo("r1", 2001)) == SIM and d.money == m0 + 15000, "15.000 Solaris$")
+	local salvo = store.dados.Player_410
+	check(salvo and salvo.money == m0 + 15000 and salvo.robux.recibos.r1 and salvo.robux.recibos.r1.s == 15000 and salvo.robux.recibos.r1.k == "solaris_15k", "gravado antes do PurchaseGranted")
+	check(#avisos == 1 and avisos[1][2]:find("15.000 Solaris$", 1, true) ~= nil, "recado de obrigado")
+	check(Robux.processarRecibo(recibo("r2", 2002)) == SIM and d.money == m0 + 65000, "50.000 Solaris$")
+	check(Robux.processarRecibo(recibo("r3", 2003)) == SIM and d.money == m0 + 215000, "150.000 Solaris$")
+	local g = store.gravacoes
+	check(Robux.processarRecibo(recibo("r1", 2001)) == SIM and d.money == m0 + 215000 and store.gravacoes == g, "PurchaseId repetido: PurchaseGranted sem dar de novo")
+	-- outro servidor já entregou r4 (está no save, não nesta sessão): a mescla do UpdateAsync traz, não dá duas vezes
+	store.dados.Player_410.robux.recibos.r4 = { t = os.time(), s = 50000, k = "solaris_50k" }
+	check(Robux.processarRecibo(recibo("r4", 2002)) == SIM and d.money == m0 + 265000 and store.dados.Player_410.money == m0 + 265000, "entregue por outro servidor: uma vez só")
+	-- save falhou: NotProcessedYet e nada fica
+	store.falhar = true
+	check(Robux.processarRecibo(recibo("r5", 2001)) == NAO and d.money == m0 + 265000 and d.robux.recibos.r5 == nil, "save falhou: NotProcessedYet, desfeito")
+	store.falhar = false
+	check(Robux.processarRecibo(recibo("r5", 2001)) == SIM and d.money == m0 + 280000, "o Roblox reenvia: agora entrega")
+	check(Robux.processarRecibo(recibo("r6", 2001, 98765)) == NAO, "jogador fora do servidor: NotProcessedYet")
+	check(Robux.processarRecibo(recibo("r7", 9999)) == NAO and Robux.processarRecibo(recibo("r8", 1004)) == NAO, "produto desconhecido (ou id de passe): NotProcessedYet")
+	check(Robux.processarRecibo(nil) == NAO and Robux.processarRecibo({ ProductId = 2001, PlayerId = 410 }) == NAO, "recibo estragado: NotProcessedYet")
+	local q, e = sessao(411, { money = 10 })
+	check(Robux.processarRecibo(recibo("r9", 2001, 411)) == NAO and e.money == 10 and e.robux.recibos.r9 == nil, "dados que não podem ser salvos: NotProcessedYet")
+	PlayerData.release(p)
+	check(Robux.processarRecibo(recibo("r10", 2001)) == NAO, "dados fechados: NotProcessedYet")
+end
+local function personagem(p)
+	local char = Instance.new("Model")
+	char.Name = p.Name
+	local raiz = Instance.new("Part")
+	raiz.Name = "HumanoidRootPart"
+	raiz.Parent = char
+	char.Parent = workspace
+	p.Character = char
+	return char, raiz
+end
+local function tags(raiz)
+	local n = 0
+	for _, c in ipairs(raiz:GetChildren()) do if c.Name == Robux.TAG_VIP.nome then n = n + 1 end end
+	return n
+end
+do
+	-- etiqueta VIP
+	local p = sessao(420)
+	local _, raiz = personagem(p)
+	FIRE(Robux.servicos.Players.PlayerAdded, p)
+	check(Robux.tagVip(p) == nil and p:GetAttribute("VIP") == nil and tags(raiz) == 0, "sem o Passe VIP: sem etiqueta")
+	FIRE(mercado.PromptGamePassPurchaseFinished, p, 1005, true)
+	local tag = raiz:FindFirstChild("TagVIP")
+	check(tag ~= nil and tag.ClassName == "BillboardGui" and tag.Adornee == raiz, "comprou: etiqueta no HumanoidRootPart")
+	check(tag and tag:FindFirstChild("Texto") and tag.Texto.Text == "VIP" and tag.StudsOffset.Y > 0, "escrito VIP, em cima da cabeça")
+	check(p:GetAttribute("VIP") == true, "atributo VIP")
+	Robux.tagVip(p)
+	check(tags(raiz) == 1, "uma etiqueta só")
+	local char2, raiz2 = personagem(p)
+	FIRE(p.CharacterAdded, char2)
+	check(tags(raiz2) == 1, "personagem novo (CharacterAdded): a etiqueta volta")
+	-- passe na cópia do save: etiqueta ao carregar
+	local q = sessao(421, { robux = { passes = { passe_vip = true } } })
+	local _, raiz3 = personagem(q)
+	Robux.carregou(q)
+	check(tags(raiz3) == 1 and q:GetAttribute("VIP") == true, "Passe VIP do save: etiqueta ao carregar")
+	local r = sessao(422)
+	check(Robux.conceder(r, "passe_vip") == true and r:GetAttribute("VIP") == true, "sem personagem ainda: o atributo já vale")
+	local v, dv = sessao(423)
+	local okL, msgL = ShopService.peca(v, "solaris_gt", "neon", "dourado_vip")
+	check(okL == false and msgL:find("Passe VIP", 1, true) ~= nil, "neon VIP trancado: o recado diz Passe VIP (" .. msgL .. ")")
+	local _, msgA = ShopService.peca(v, "solaris_gt", "neon", "arcoiris")
+	check(msgA:find("Passe VIP", 1, true) == nil, "outra exclusiva não fala do Passe VIP")
+end
+do
+	-- neon arco-íris no cliente
+	local eu = jogador(430)
+	gplayers.LocalPlayer = eu
+	eu:SetAttribute("Graficos", "alto")
+	local cam = Instance.new("Camera")
+	cam.CFrame = CFrame.new(0, 30, 60)
+	workspace.CurrentCamera = cam
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Cars"
+	pasta.Parent = workspace
+	local outro
+	for id, o in pairs(require(shared.Pecas).opcoes.neon) do
+		if not o.passe and not o.arcoiris then outro = id break end
+	end
+	local function carro(neon, x)
+		local m = CarBuilder.build(CarCatalog.byId.solaris_gt, CFrame.new(x, 3, 0), nil, { neon = neon })
+		m.Parent = pasta
+		return m
+	end
+	local A, B, C = carro("arcoiris", 0), carro("arcoiris", 5000), carro(outro, 10)
+	local PC = require(shared.PecasCarro)
+	local function cor(m) local x = PC.partesNeon(m)[1] return x and x.Color end
+	local corB, corC = cor(B), cor(C)
+	check(A:GetAttribute("Arcoiris") == true and C:GetAttribute("Arcoiris") ~= true and corB ~= nil and corC ~= nil, "carros de teste (" .. tostring(outro) .. ")")
+	local scr = Instance.new("LocalScript")
+	scr:SetAttribute("Teste", true)
+	_G.shared = {} -- o `shared` do Roblox (aqui `shared` é a pasta Shared)
+	RUNSCRIPT(L .. "StarterPlayer/StarterPlayerScripts/NeonArcoiris.lua", scr)
+	local K = _G.shared.NeonTeste
+	check(K ~= nil, "ganchos de teste do neon")
+	local function rodar(seg)
+		local st = K.estado()
+		local a, pnt = st.contagem.atualizacoes, st.contagem.pintados
+		for _ = 1, math.floor(seg * 60 + 0.5) do K.passo(1 / 60) end
+		return st.contagem.atualizacoes - a, st.contagem.pintados - pnt
+	end
+	local n, pnt = rodar(1)
+	check(K.estado().hz == 10 and n == 10, "10 trocas por segundo no Alto (" .. n .. ")")
+	check(pnt == n, "só o carro arco-íris no alcance é pintado (" .. pnt .. ")")
+	local c1 = cor(A)
+	rodar(0.5)
+	local c2 = cor(A)
+	check(c1 and c2 and (c1.R ~= c2.R or c1.G ~= c2.G or c1.B ~= c2.B), "a cor muda")
+	check(cor(B).R == corB.R and cor(B).G == corB.G and cor(B).B == corB.B, "fora do alcance: não pinta")
+	check(cor(C).R == corC.R and cor(C).G == corC.G and cor(C).B == corC.B, "sem o atributo Arcoiris: não pinta")
+	eu:SetAttribute("Graficos", "baixo")
+	FIRE(eu:GetAttributeChangedSignal("Graficos"))
+	n = rodar(1)
+	check(K.estado().hz == 4 and n == 4, "4 trocas por segundo no Baixo (" .. n .. ")")
+	eu:SetAttribute("Graficos", "medio")
+	FIRE(eu:GetAttributeChangedSignal("Graficos"))
+	n = rodar(1)
+	check(n == 10, "10 no Médio (" .. n .. ")")
+	A.Parent = nil
+	FIRE(pasta.ChildRemoved, A)
+	check(K.estado().vistos[A] == nil, "carro guardado: esquecido")
+	gplayers.LocalPlayer = nil
 end
 
 print(string.format("robux: %d checks, %d falhas", checks, fails))
