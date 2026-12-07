@@ -1,0 +1,28 @@
+{
+ "categoria": "classico",
+ "body_tris": 9631,
+ "body_parts": {
+  "Body_Acento": 556,
+  "Body_Carroceria": 5191,
+  "Body_Cromado": 1712,
+  "Body_Farol": 152,
+  "Body_Interior": 228,
+  "Body_Lanterna": 60,
+  "Body_Pinca": 432,
+  "Body_Vidro": 700,
+  "Opt_Faixa": 600
+ },
+ "wheel_tris": {
+  "FL": 1584,
+  "FR": 1584,
+  "RL": 1584,
+  "RR": 1584
+ },
+ "rimB_tris": 444,
+ "dims_studs": {
+  "largura": 6.6,
+  "comprimento": 15.18,
+  "altura": 3.88
+ },
+ "ok_budget": true
+}

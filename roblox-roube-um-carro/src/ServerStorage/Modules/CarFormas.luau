@@ -18,9 +18,9 @@ CarFormas.BASES = {
 	esportivo = { malha = 108656286296018, comprimento = 12, asaPadrao = true, faixaPadrao = false },
 	supercarro = { malha = 77320140443871, comprimento = 12.5, asaPadrao = true, faixaPadrao = false },
 	hipercarro = { malha = 134233984655986, comprimento = 13, asaPadrao = true, faixaPadrao = false },
-	corrida = { malha = 0, comprimento = 12.5, asaPadrao = true, faixaPadrao = true },
-	classico = { malha = 0, comprimento = 12.5, asaPadrao = false, faixaPadrao = true },
-	secreto = { malha = 0, comprimento = 13, asaPadrao = true, faixaPadrao = false },
+	corrida = { malha = 124153164517514, comprimento = 12.5, asaPadrao = true, faixaPadrao = true },
+	classico = { malha = 91340559764852, comprimento = 12.5, asaPadrao = false, faixaPadrao = true },
+	secreto = { malha = 112328918276046, comprimento = 13, asaPadrao = true, faixaPadrao = false },
 }
 
 -- Forma de Parts por categoria (escala 1, studs): L, W largura, H altura do corpo, C altura da cabine,

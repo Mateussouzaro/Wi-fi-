@@ -34,5 +34,20 @@
   "assetId": 134233984655986,
   "glb": "hipercarro/hipercarro.glb",
   "historico": []
+ },
+ "corrida": {
+  "assetId": 124153164517514,
+  "glb": "corrida/corrida.glb",
+  "historico": []
+ },
+ "classico": {
+  "assetId": 91340559764852,
+  "glb": "classico/classico.glb",
+  "historico": []
+ },
+ "secreto": {
+  "assetId": 112328918276046,
+  "glb": "secreto/secreto.glb",
+  "historico": []
  }
 }
