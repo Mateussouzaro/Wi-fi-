@@ -365,7 +365,8 @@ local function meuBanco(): BasePart?
 	local pasta = workspace:FindFirstChild("Cars")
 	for _, m in (pasta and pasta:GetChildren() or {}) do
 		if m:GetAttribute("OwnerUserId") == player.UserId then
-			local b = m:FindFirstChild("DriveSeat")
+			-- o banco é o PrimaryPart (o carro de blocos chama o seu de "Chassis"), como no servidor (EntrarCarro)
+			local b = m.PrimaryPart or m:FindFirstChild("DriveSeat")
 			if b and b:IsA("VehicleSeat") then
 				return b
 			end

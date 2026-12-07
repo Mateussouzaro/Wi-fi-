@@ -422,10 +422,44 @@ local function fechar()
 	end
 end
 
+-- Pede os dados ao servidor (GetData), com novas tentativas se a rede falhar ou ainda não houver dados.
+-- Story: BUGS-AUDITORIA: o MENU aberto antes disto não quebra a loja.
+local buscando = false
+local function buscarDados()
+	if buscando then
+		return
+	end
+	buscando = true
+	for tentativa = 1, 5 do
+		local ok, r = pcall(function()
+			return getData:InvokeServer()
+		end)
+		if state then
+			break -- chegou antes pelo DataSync
+		end
+		if ok and type(r) == "table" then
+			state = r
+			moneyLabel.Text = "$ " .. money(r.money)
+			if modal.Visible then
+				toast.Text = ""
+				render()
+			end
+			break
+		end
+		task.wait(tentativa)
+	end
+	buscando = false
+end
+
 local function abrir()
 	modal.Visible = true
 	toast.Text = ""
-	render()
+	if state then
+		render()
+	else
+		toast.Text = "Carregando..." -- os dados ainda não chegaram: a loja aparece quando chegarem
+		task.spawn(buscarDados)
+	end
 	-- B do controle fecha (acima do B do DRIFT enquanto a loja está aberta)
 	ContextActionService:BindActionAtPriority(FECHAR, function(_, estado: Enum.UserInputState)
 		if estado == Enum.UserInputState.Begin then
@@ -441,6 +475,7 @@ end
 dataSync.OnClientEvent:Connect(function(snap)
 	state = snap
 	if modal.Visible then
+		toast.Text = ""
 		render()
 	else
 		moneyLabel.Text = "$ " .. money(snap.money)
@@ -473,7 +508,4 @@ menuBtn.Activated:Connect(function()
 end)
 closeBtn.Activated:Connect(fechar)
 
-state = getData:InvokeServer()
-if state then
-	moneyLabel.Text = "$ " .. money(state.money)
-end
+buscarDados()
