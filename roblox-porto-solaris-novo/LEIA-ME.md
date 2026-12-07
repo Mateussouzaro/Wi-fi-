@@ -1,7 +1,7 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 36
-  (loja Robux completa, 11 itens à venda), em 7 dez 2026; a 35 trouxe a otimização celular e console, a 34 os controles na tela e o DRIFT, a 33 os efeitos de
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 37
+  (streaming de volta ao da 34: carro não respondia aos botões no celular), em 7 dez 2026; a 36 a loja Robux completa (11 itens à venda), a 35 trouxe a otimização celular e console, a 34 os controles na tela e o DRIFT, a 33 os efeitos de
   drift e turbo (fumaça, marcas de pneu e chamas no escape), a 32 a Vitrine
   VIP com os 3 carros VIP (etapa 1 da loja com Robux), a 31 o rosto do Seu Personagem nas cabeças dinâmicas e a 30
   a Clearview City como mapa. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.

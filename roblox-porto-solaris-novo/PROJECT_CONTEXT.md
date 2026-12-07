@@ -7,7 +7,7 @@ Resumo curto e atualizado. Detalhes de cada sistema ficam no `LEIA-ME.md`.
 - Jogo de carros e encontro no Roblox ("🚗 Porto Solaris: Carros e Encontro"), feito a partir do zip do dono.
 - Lugar **91632191355714**, universo **10777067411**.
 - **Nunca mexer no universo 10777060687** (o outro Porto Solaris, pasta `roblox-porto-solaris/`).
-- Última versão publicada: **36** (loja Robux completa, 11 itens à venda).
+- Última versão publicada: **37** (streaming da v34 de volta, BUG-DIRECAO; a 36 trouxe a loja Robux completa, 11 itens à venda).
 - `src/` é o código do jogo; `python3 build.py` gera `place.rbxlx` (sem mapa) e `place.rbxl` (com a Clearview City,
   26 MB, fora do Git).
 
@@ -42,11 +42,11 @@ Resumo curto e atualizado. Detalhes de cada sistema ficam no `LEIA-ME.md`.
 - A proteção contra recibos simultâneos (ProcessReceipt) não tem teste.
 
 - Versão 35 (otimização celular e console) publicada em 7 dez 2026, com o "Pode" do dono.
-- Conferir no Studio os valores dos enums: StreamOutBehavior Opportunistic=2 e ModelStreamingBehavior Improved=2.
+- Versão 37 publicada em 7 dez 2026: streaming de volta ao da v34 (raio 300/1024, StreamOutBehavior e
+  ModelStreamingBehavior no padrão), teste A/B do BUG-DIRECAO; a física do carro montado é igual à da v34.
+- Confirmar no celular que o carro voltou a responder aos botões (acelerar, ré, direção).
 - Diário: linhas empilhadas ficam abaixo de 44 pt em celulares baixos.
 - Esconder carros da exposição pela distância ficou de fora (risco com o streaming).
-- Loja com Robux, etapas 2 a 4: bloqueadas. A chave da API precisa das permissões de game pass e developer
-  product no universo 10777067411.
 - Teste num servidor real (`tools/testar_no_roblox.py`) ainda não rodou: precisa de
   **luau-execution-sessions: write** na chave da Open Cloud.
 

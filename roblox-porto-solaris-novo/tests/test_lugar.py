@@ -94,11 +94,11 @@ check(not fora, f"nenhum script no Workspace: {fora[:5]}")
 # 3. Workspace: the game's settings plus streaming; Lighting and materials from the map
 p = ws.props
 check(p.get("StreamingEnabled") == ("bool", True), "streaming ligado")
-check(p.get("StreamingMinRadius") == ("int", 256), f"raio mínimo de streaming 256 ({p.get('StreamingMinRadius')})")
-check(p.get("StreamingTargetRadius") == ("int", 768), f"raio de streaming 768 ({p.get('StreamingTargetRadius')})")
+check(p.get("StreamingMinRadius") == ("int", 300), f"raio mínimo de streaming 300, o da v34 ({p.get('StreamingMinRadius')})")
+check(p.get("StreamingTargetRadius") == ("int", 1024), f"raio de streaming 1024, o da v34 ({p.get('StreamingTargetRadius')})")
 check(p.get("StreamingIntegrityMode") == ("token", 2), "espera o chão chegar (MinimumRadiusPause)")
-check(p.get("StreamOutBehavior") == ("token", 2), f"StreamOutBehavior Opportunistic ({p.get('StreamOutBehavior')})")
-check(p.get("ModelStreamingBehavior") == ("token", 2), f"ModelStreamingBehavior Improved ({p.get('ModelStreamingBehavior')})")
+check("StreamOutBehavior" not in p, f"StreamOutBehavior no padrão, como na v34 ({p.get('StreamOutBehavior')})")
+check("ModelStreamingBehavior" not in p, f"ModelStreamingBehavior no padrão, como na v34 ({p.get('ModelStreamingBehavior')})")
 check(abs(p["Gravity"][1] - 196.2) < 1e-3, "gravidade do jogo")
 check("AuthorityMode" not in p and "SignalBehavior2" not in p, "o resto do Workspace como era (sem as configurações do mapa)")
 lig = por["Lighting"]

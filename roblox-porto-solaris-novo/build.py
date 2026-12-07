@@ -65,18 +65,12 @@ print("place.rbxlx", len(xml), "bytes")
 MAP = root / "assets" / "clearview.rbxl"
 # Workspace: the game's own settings plus streaming, so a phone only loads the part of the city around the player
 # (the map has about 135 thousand parts). MinimumRadiusPause stops a player (and the car they drive) while the
-# ground around them has not arrived yet, instead of letting them fall through it. Radius 256 to 768 (was 300 to
-# 1024): less of the city in memory on phones and consoles. StreamOutBehavior Opportunistic lets the client drop
-# far parts before memory runs low; ModelStreamingBehavior Improved sends models only when they are needed.
-#   Enum.StreamingIntegrityMode.MinimumRadiusPause = 2, Enum.StreamOutBehavior.Opportunistic = 2,
-#   Enum.ModelStreamingBehavior.Improved = 2
-STREAMING = {"StreamingEnabled": ("bool", True), "StreamingMinRadius": ("int", 256), "StreamingTargetRadius": ("int", 768),
-             "StreamingIntegrityMode": ("token", 2), "StreamOutBehavior": ("token", 2), "ModelStreamingBehavior": ("token", 2)}
-# what version 34 (the last one published before these cuts) had, only for the before/after lines in the output
-STREAMING_V34 = {"StreamingEnabled": True, "StreamingMinRadius": 300, "StreamingTargetRadius": 1024,
-                 "StreamingIntegrityMode": "MinimumRadiusPause (2)", "StreamOutBehavior": "não definido (Default)",
-                 "ModelStreamingBehavior": "não definido (Default)"}
-TOKENS = {"StreamingIntegrityMode": "MinimumRadiusPause", "StreamOutBehavior": "Opportunistic", "ModelStreamingBehavior": "Improved"}
+# ground around them has not arrived yet, instead of letting them fall through it. Back to the version 34 values
+# (BUG-DIRECAO: in version 36 the car did not answer the phone buttons): radius 300 to 1024, StreamOutBehavior and
+# ModelStreamingBehavior not set (Default). Enum.StreamingIntegrityMode.MinimumRadiusPause = 2
+STREAMING = {"StreamingEnabled": ("bool", True), "StreamingMinRadius": ("int", 300), "StreamingTargetRadius": ("int", 1024),
+             "StreamingIntegrityMode": ("token", 2)}
+STREAMING_PADRAO = ("StreamOutBehavior", "ModelStreamingBehavior")  # removed: the engine default, as in version 34
 
 
 def with_map(xml_text: str, verbose: bool):
@@ -99,13 +93,14 @@ def with_map(xml_text: str, verbose: bool):
             c.remove()
             mine.add(c)
     by_cls["Workspace"].props.update(STREAMING)
+    for k in STREAMING_PADRAO:
+        by_cls["Workspace"].props.pop(k, None)
     # the cuts for phones and consoles (tools/otimizar_mapa.py): light shadows, mesh LOD, small-part shadows, sign
     # distance; only properties change
     import otimizar_mapa
 
     print("otimização (antes -> depois):")
-    for k, v in STREAMING.items():
-        print(f"  Workspace.{k}: {STREAMING_V34[k]} -> " + (f"{TOKENS[k]} ({v[1]})" if k in TOKENS else str(v[1])))
+    print("  Workspace streaming (como na versão 34): " + ", ".join(f"{k}={v[1]}" for k, v in STREAMING.items()))
     for nome, a, d in otimizar_mapa.otimizar(ours):
         print(f"  {nome}: {a} -> {d}")
     fills = []
