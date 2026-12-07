@@ -1,7 +1,9 @@
 -- Dados do jogador: dinheiro, carros comprados, carro escolhido, pintura, peças da Oficina, o visual do
 -- personagem ("Seu Personagem") e as compras com Robux (robux). Salva em DataStore.
 -- Se o carregamento falhar, o jogador joga com dados temporários e NADA é salvo (não sobrescreve o progresso real).
--- Não há trava de sessão: ao salvar, as compras com Robux que outro servidor já gravou são juntadas
+-- Trava de sessão leve (PlayerData.TRAVA): cada save grava lockServer = game.JobId e lockTime; ao carregar, se a
+-- trava de outro servidor é nova, espera ele terminar de salvar (quem trocou de servidor depressa não volta no tempo).
+-- O save de quem sai solta a trava. E ao salvar, as compras com Robux que outro servidor já gravou são juntadas
 -- (PlayerData.mesclarRobux), para nenhuma compra paga se perder.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
@@ -17,6 +19,11 @@ local PlayerData = {}
 
 local STORE_NAME = "PortoSolarisData_v1"
 local AUTOSAVE_SECONDS = 60
+-- Trava de sessão (Story: BUGS-AUDITORIA): a de outro servidor vale por SEGUNDOS; ao carregar, lê de novo até
+-- TENTATIVAS vezes, esperando ESPERA segundos entre elas, e depois carrega assim mesmo.
+PlayerData.TRAVA = { SEGUNDOS = 30, TENTATIVAS = 5, ESPERA = 2 }
+-- Ao desligar (BindToClose, limite de 30 s do Roblox): quanto tempo espera os saves terminarem.
+PlayerData.FECHAR_PRAZO = 25
 local storeCache: GlobalDataStore? = nil
 local function getStore(): GlobalDataStore
 	if not storeCache then
@@ -44,6 +51,9 @@ export type Data = {
 	-- Shared/LojaRobux; o Roblox é quem concede, a cópia vale quando ele não responde); recibos = os produtos já
 	-- entregues, por PurchaseId: t = quando (os.time), s = Solaris$ dados, k = chave do produto
 	robux: Robux,
+	-- trava de sessão (PlayerData.TRAVA): o servidor que salvou por último e quando (os.time); nil = solta
+	lockServer: string?,
+	lockTime: number?,
 }
 export type Robux = {
 	passes: { [string]: boolean },
@@ -269,6 +279,28 @@ function PlayerData.load(player: Player)
 		end
 		task.wait(attempt)
 	end
+	-- outro servidor ainda segura a sessão (o jogador trocou de servidor depressa): espera ele soltar
+	local T = PlayerData.TRAVA
+	local leituras = 1
+	while
+		ok
+		and leituras < T.TENTATIVAS
+		and type(result) == "table"
+		and result.lockServer ~= nil
+		and result.lockServer ~= game.JobId
+		and type(result.lockTime) == "number"
+		and os.time() - result.lockTime < T.SEGUNDOS
+		and player.Parent
+	do
+		task.wait(T.ESPERA)
+		leituras += 1
+		local ok2, r2 = pcall(function()
+			return getStore():GetAsync(key(player))
+		end)
+		if ok2 then
+			result = r2
+		end
+	end
 	if not player.Parent then
 		return
 	end
@@ -302,7 +334,10 @@ end
 -- Salva agora. Devolve true só se o DataStore gravou (as compras com Robux esperam por isso). `junto(dados)`, se
 -- dado, roda dentro do UpdateAsync depois de juntar as compras de outra sessão (Robux.processarRecibo entrega ali o
 -- recibo; precisa poder rodar mais de uma vez).
-function PlayerData.save(player: Player, junto: ((Data) -> ())?): boolean
+local salvando: { [Player]: boolean } = {} -- save de saída (release ou BindToClose) em andamento
+
+-- soltar: o save de saída, que solta a trava de sessão (os outros gravam a trava deste servidor).
+local function salvar(player: Player, junto: ((Data) -> ())?, soltar: boolean?): boolean
 	local data = sessions[player]
 	if not data or not canSave[player] then
 		return false
@@ -316,6 +351,12 @@ function PlayerData.save(player: Player, junto: ((Data) -> ())?): boolean
 			if junto then
 				junto(data)
 			end
+			if soltar then
+				data.lockServer = nil
+			else
+				data.lockServer = game.JobId
+			end
+			data.lockTime = os.time()
 			return data
 		end)
 	end)
@@ -326,6 +367,10 @@ function PlayerData.save(player: Player, junto: ((Data) -> ())?): boolean
 		fire(player)
 	end
 	return ok
+end
+
+function PlayerData.save(player: Player, junto: ((Data) -> ())?): boolean
+	return salvar(player, junto, false)
 end
 
 function PlayerData.notify(player: Player)
@@ -348,7 +393,17 @@ function PlayerData.addMoney(player: Player, amount: number): boolean
 end
 
 function PlayerData.release(player: Player)
-	PlayerData.save(player)
+	if salvando[player] then
+		-- o BindToClose já está salvando (e soltando) este jogador: espera em vez de salvar de novo
+		local t0 = os.clock()
+		while salvando[player] and os.clock() - t0 < PlayerData.FECHAR_PRAZO do
+			task.wait(0.1)
+		end
+	else
+		salvando[player] = true
+		salvar(player, nil, true)
+		salvando[player] = nil
+	end
 	sessions[player] = nil
 	canSave[player] = nil
 end
@@ -387,8 +442,22 @@ pcall(function()
 		if RunService:IsStudio() then
 			return
 		end
+		-- todos em paralelo; quem já está saindo (release) não é salvo de novo, só esperado
+		local pendentes = 0
 		for player in sessions do
-			PlayerData.save(player)
+			if not salvando[player] then
+				salvando[player] = true
+				pendentes += 1
+				task.spawn(function()
+					salvar(player, nil, true)
+					salvando[player] = nil
+					pendentes -= 1
+				end)
+			end
+		end
+		local t0 = os.clock()
+		while (pendentes > 0 or next(salvando) ~= nil) and os.clock() - t0 < PlayerData.FECHAR_PRAZO do
+			task.wait(0.1)
 		end
 	end)
 end)

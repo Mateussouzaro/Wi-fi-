@@ -1633,6 +1633,48 @@ parte("botão ENTRAR/SAIR", function()
 	entrada(Enum.UserInputType.Touch)
 	hum.SeatPart = nil
 	rodar(0.2)
+	-- carro de blocos (CarBuilder sem o modelo): o VehicleSeat é o PrimaryPart e se chama "Chassis" (BUGS-AUDITORIA)
+	local nomeBanco = seat.Name
+	check(carro.PrimaryPart == seat, "o banco é o PrimaryPart do carro")
+	seat.Name = "Chassis"
+	em(seat.Position + Vector3.new(8, 0, 0))
+	check(btn.Visible == true and btn.Text == "ENTRAR", "carro de blocos (banco Chassis): ENTRAR aparece")
+	seat.Name = nomeBanco
+	em(seat.Position + Vector3.new(60, 0, 30))
+end)
+
+-- =====================================================================================
+-- MENU antes dos dados chegarem (BUGS-AUDITORIA): a loja não quebra, diz "Carregando..." e o B fecha
+-- =====================================================================================
+parte("loja sem dados", function()
+	local shop1 = pg.ShopUI
+	shop1.Parent = nil
+	local pedir, chamadas = getData.InvokeServer, 0
+	getData.InvokeServer = function()
+		chamadas = chamadas + 1
+		if chamadas == 1 then error("rede caiu") end
+		return nil
+	end
+	local okS, eS = pcall(RUNSCRIPT, L .. "StarterPlayer/StarterPlayerScripts/Shop.lua", Instance.new("LocalScript"))
+	check(okS, "GetData com erro não derruba a loja: " .. tostring(eS))
+	check(chamadas >= 2, "pede os dados de novo depois do erro (" .. chamadas .. " pedidos)")
+	local shop2 = pg:FindFirstChild("ShopUI")
+	local okA, eA = pcall(FIRE, shop2:FindFirstChild("Menu", true).Activated)
+	check(okA, "MENU antes dos dados não quebra: " .. tostring(eA))
+	local carregando = false
+	for _, d in ipairs(shop2:GetDescendants()) do
+		if d:IsA("TextLabel") and d.Text == "Carregando..." then carregando = true end
+	end
+	check(carregando, "MENU antes dos dados: Carregando...")
+	check(ACAO(CAS, "FecharLoja") ~= nil, "MENU antes dos dados: o B do controle fecha")
+	-- os dados chegam com a loja aberta: mostra
+	local okD, eD = pcall(FIRE, dataSync.OnClientEvent, snap)
+	check(okD, "dados chegam com a loja aberta: " .. tostring(eD))
+	local f = ACAO(CAS, "FecharLoja")
+	if f then f.fn("FecharLoja", Enum.UserInputState.Begin, { KeyCode = Enum.KeyCode.ButtonB }) end
+	getData.InvokeServer = pedir
+	shop2.Parent = nil
+	shop1.Parent = pg
 end)
 
 parte("BUG-DIRECAO-2: sem direção sozinha, pedal não troca, toque preso solta", function()
