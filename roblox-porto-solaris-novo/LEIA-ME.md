@@ -1,7 +1,8 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 34
-  (os efeitos de drift e turbo: fumaça, marcas de pneu e chamas no escape), em 7 dez 2026; a 32 trouxe a Vitrine
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 35
+  (otimização celular e console), em 7 dez 2026; a 34 trouxe os controles na tela e o DRIFT, a 33 os efeitos de
+  drift e turbo (fumaça, marcas de pneu e chamas no escape), a 32 a Vitrine
   VIP com os 3 carros VIP (etapa 1 da loja com Robux), a 31 o rosto do Seu Personagem nas cabeças dinâmicas e a 30
   a Clearview City como mapa. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
 - O outro Porto Solaris (universo 10777060687, pasta `roblox-porto-solaris/`) não foi mexido.
@@ -177,7 +178,7 @@ Só no cliente de cada jogador (`StarterPlayerScripts/EfeitosCarro.client.luau`)
 - Imagens: `production/qa/evidence/porto-controles-*.png` (dirigindo, acelerando + ◀, drift, joystick e a página de
   Configurações), desenhadas dos quadros do `test_controles.lua` e do `test_livro.lua` com `tests/render_livro.js`.
 
-## Otimização celular e console (versão 35, ainda não publicada)
+## Otimização celular e console (versão 35)
 
 - Gráficos (`Shared/Graficos.luau`, `Graficos.client.luau`): opção `auto`/`alto`/`medio`/`baixo` no save
   (`prefs.graficos`, ação "Prefs"; o Diário tem a linha "Gráficos"). `auto` escolhe pelo aparelho; o nível em uso

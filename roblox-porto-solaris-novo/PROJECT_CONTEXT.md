@@ -7,7 +7,7 @@ Resumo curto e atualizado. Detalhes de cada sistema ficam no `LEIA-ME.md`.
 - Jogo de carros e encontro no Roblox ("🚗 Porto Solaris: Carros e Encontro"), feito a partir do zip do dono.
 - Lugar **91632191355714**, universo **10777067411**.
 - **Nunca mexer no universo 10777060687** (o outro Porto Solaris, pasta `roblox-porto-solaris/`).
-- Última versão publicada: **34** (controles na tela e DRIFT).
+- Última versão publicada: **35** (otimização celular e console).
 - `src/` é o código do jogo; `python3 build.py` gera `place.rbxlx` (sem mapa) e `place.rbxl` (com a Clearview City,
   26 MB, fora do Git).
 
@@ -35,7 +35,7 @@ Resumo curto e atualizado. Detalhes de cada sistema ficam no `LEIA-ME.md`.
 
 ## Pendências
 
-- Versão 35 (otimização celular e console) ainda não publicada: o dono aprova depois das capturas.
+- Versão 35 (otimização celular e console) publicada em 7 dez 2026, com o "Pode" do dono.
 - Conferir no Studio os valores dos enums: StreamOutBehavior Opportunistic=2 e ModelStreamingBehavior Improved=2.
 - Diário: linhas empilhadas ficam abaixo de 44 pt em celulares baixos.
 - Esconder carros da exposição pela distância ficou de fora (risco com o streaming).
