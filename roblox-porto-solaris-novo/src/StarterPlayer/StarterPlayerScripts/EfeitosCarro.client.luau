@@ -5,7 +5,7 @@
 --
 -- As contas e todos os números ficam em Shared/EfeitosCarro.luau; aqui só se criam e mexem as Instances.
 -- Celular: atualiza 15 a 30 vezes por segundo (não a cada quadro), só os carros mais perto, com tetos de
--- partículas e de marcas, e segue a qualidade gráfica do Roblox (nível 1 desliga tudo).
+-- partículas e de marcas, e segue o nível de gráficos (atributo "Graficos" do LocalPlayer, Shared/Graficos).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,8 +31,7 @@ local CIMA = Vector3.new(0, 1, 0)
 local falhas: { [string]: boolean } = {}
 local texturas = E.texturas(Imagens, falhas)
 local orc = nil
-local nivelAtual: number? = nil
-local agora, acumulado, proxQualidade, proxDesbote = 0, 0, 0, 0
+local agora, acumulado, proxDesbote = 0, 0, 0
 local estados: { [Model]: any } = {}
 local ativos: { any } = {}
 local marcas = E.anel(0)
@@ -85,7 +84,8 @@ local function fumaca(pai: Instance): ParticleEmitter
 	e.Transparency = numeros(F.TRANSPARENCIA)
 	local t = E.tamanhoFumaca(0.5)
 	e.Size = numeros({ { 0, t[1] }, { 0.5, t[2] }, { 1, t[3] } })
-	e.Lifetime = NumberRange.new(F.VIDA_MIN, F.VIDA_MAX)
+	local vida = orc and orc.vida or { F.VIDA_MIN, F.VIDA_MAX }
+	e.Lifetime = NumberRange.new(vida[1], vida[2])
 	e.Speed = NumberRange.new(F.VEL_MIN, F.VEL_MAX)
 	e.SpreadAngle = Vector2.new(F.ESPALHA, F.ESPALHA)
 	e.EmissionDirection = Enum.NormalId.Back -- para trás do carro
@@ -436,12 +436,20 @@ local function riscar(c, r)
 	r.ultimo = P
 end
 
+-- No lugar (sem copiar o anel): do mais velho ao mais novo, e para na primeira que ainda está no tempo escuro
+-- (MARCA.SEGURA): as mais novas que ela também estão.
 local function desbotar()
 	while marcas:tamanho() > 0 and agora - marcas:maisVelho().t0 >= E.MARCA.VIDA do
 		guardarMarca(marcas:tirar().parte)
 	end
-	for _, rec in marcas:cada() do
-		local tr = E.opacidadeMarca(agora - rec.t0)
+	local segura = E.MARCA.VIDA * E.MARCA.SEGURA
+	for k = 1, marcas:tamanho() do
+		local rec = marcas:em(k)
+		local idade = agora - rec.t0
+		if idade <= segura then
+			break
+		end
+		local tr = E.opacidadeMarca(idade)
 		if math.abs(tr - rec.tr) > 0.02 then
 			rec.tr = tr
 			pintarMarca(rec.parte, tr)
@@ -508,7 +516,7 @@ local function atualizarCarro(c, dt: number)
 		taxa(r.emissor, E.taxaFumaca(i, orc.escala))
 		if degrau ~= r.degrau and degrau > 0 then
 			r.degrau = degrau
-			local t = E.tamanhoFumaca(degrau / E.FUMACA.DEGRAUS)
+			local t = E.tamanhoFumaca(degrau / E.FUMACA.DEGRAUS, orc.fumacaFim)
 			r.emissor.Size = numeros({ { 0, t[1] }, { 0.5, t[2] }, { 1, t[3] } })
 		end
 		if marcar then
@@ -547,9 +555,19 @@ local function atualizarCarro(c, dt: number)
 	c.ativo = true
 end
 
+-- tabelas reaproveitadas a cada atualização (nada novo por atualização no celular)
+local vistos: { [Model]: boolean } = {}
+local perto: { any } = {}
+local pool: { any } = {}
+local escolhidos: { [any]: boolean } = {}
+local novos: { any } = {}
+local function porDistancia(a, b)
+	return a.d < b.d
+end
+
 -- Carros novos entram, carros que sumiram (guardados, jogador saiu, streaming) são limpos.
 local function varrer()
-	local vistos = {}
+	table.clear(vistos)
 	for _, m in carros:GetChildren() do
 		if m:IsA("Model") then
 			vistos[m] = true
@@ -575,22 +593,28 @@ local function atualizar(dt: number)
 	contagem.atualizacoes += 1
 	varrer()
 	local camPos = posicaoCamera()
-	local perto = {}
+	table.clear(perto)
 	if camPos then
 		for m, c in estados do
 			local assento = c.assento or m.PrimaryPart
 			if assento then
 				local dist = (assento.Position - camPos).Magnitude
 				if E.noAlcance(dist, orc) then
-					table.insert(perto, { c = c, d = dist })
+					local n = #perto + 1
+					local item = pool[n]
+					if not item then
+						item = {}
+						pool[n] = item
+					end
+					item.c, item.d = c, dist
+					perto[n] = item
 				end
 			end
 		end
 	end
-	table.sort(perto, function(a, b)
-		return a.d < b.d
-	end)
-	local novos, escolhidos = {}, {}
+	table.sort(perto, porDistancia)
+	table.clear(novos)
+	table.clear(escolhidos)
 	for k = 1, math.min(#perto, orc.carros) do
 		local c = perto[k].c
 		if c.pronto or preparar(c) then
@@ -603,20 +627,16 @@ local function atualizar(dt: number)
 			desligar(c)
 		end
 	end
-	ativos = novos
+	for _, item in perto do
+		item.c = nil -- o pool não segura carros que já foram embora
+	end
+	ativos, novos = novos, ativos
 	for _, c in ativos do
 		atualizarCarro(c, dt)
 	end
 end
 
 -- ===================================================================================== qualidade e texturas
-
-local function lerQualidade(): number
-	local ok, valor = pcall(function()
-		return UserSettings():GetService("UserGameSettings").SavedQualityLevel
-	end)
-	return E.nivelQualidade(ok and valor or 0)
-end
 
 local function aplicarOrcamento(novo)
 	orc = novo
@@ -633,7 +653,33 @@ local function aplicarOrcamento(novo)
 	while #livres > orc.marcas do
 		table.remove(livres):Destroy()
 	end
+	-- vida e tamanho da fumaça do nível novo nos carros já preparados
+	for _, c in estados do
+		if c.pronto then
+			for _, r in c.rodas do
+				r.emissor.Lifetime = NumberRange.new(orc.vida[1], orc.vida[2])
+				r.degrau = nil
+			end
+		end
+	end
+	for _, c in ativos do
+		if not orc.nucleo then
+			for _, s in c.saidas do
+				taxa(s.nucleo, 0)
+			end
+		end
+		if not orc.calor then
+			taxa(c.calor, 0)
+		end
+	end
 end
+
+-- o nível de gráficos (Graficos.client põe no LocalPlayer); sem ele ainda, o padrão
+local function lerNivel()
+	aplicarOrcamento(E.orcamento(player:GetAttribute("Graficos")))
+end
+player:GetAttributeChangedSignal("Graficos"):Connect(lerNivel)
+lerNivel()
 
 -- Uma textura que não carrega (em moderação ou recusada) é trocada pela do Roblox em tudo o que já existe.
 local function falharTexturas(lista: { [string]: boolean })
@@ -696,14 +742,6 @@ end)
 
 local function passo(dt: number)
 	agora += dt
-	if agora >= proxQualidade then
-		proxQualidade = agora + E.QUALIDADE.RELER
-		local nivel = lerQualidade()
-		if nivel ~= nivelAtual then
-			nivelAtual = nivel
-			aplicarOrcamento(E.orcamento(nivel))
-		end
-	end
 	if agora >= proxDesbote then
 		proxDesbote = agora + E.QUALIDADE.DESBOTAR
 		desbotar()
@@ -730,6 +768,10 @@ if script:GetAttribute("Teste") == true then
 		passo = passo,
 		estado = function()
 			return { carros = estados, ativos = ativos, marcas = marcas, livres = livres, orc = orc, contagem = contagem, pasta = pasta, texturas = texturas }
+		end,
+		lerNivel = lerNivel,
+		tabelas = function()
+			return { vistos = vistos, perto = perto, pool = pool, escolhidos = escolhidos }
 		end,
 		falharTexturas = falharTexturas,
 	}

@@ -11,7 +11,7 @@ local ss = game:GetService("ServerStorage")
 local shared_ = Instance.new("Folder")
 shared_.Name = "Shared"
 shared_.Parent = rs
-for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry", "ImagensLivro", "Pecas", "PecasCarro", "Aparencia", "EfeitosCarro" }) do
+for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry", "ImagensLivro", "Pecas", "PecasCarro", "Aparencia", "Graficos", "EfeitosCarro" }) do
 	MODULE(shared_, n, L .. "ReplicatedStorage/Shared/" .. n .. ".lua")
 end
 local models = Instance.new("Folder")
@@ -75,8 +75,8 @@ check(maiorLingua * E.CHAMAS.estilos.biturbo.tamanho >= 1.2 and maiorLingua * E.
 check(maiorLingua * E.CHAMAS.estilos.normal.tamanho >= 0.7, "língua normal: pelo menos 0,7 stud")
 check(E.CHAMAS.NUCLEO.TAMANHO < 1 and E.CHAMAS.NUCLEO.VIDA <= 1, "o núcleo azul fica dentro da chama")
 check(E.MARCA.VIDA >= 5 and E.MARCA.VIDA <= 8, "marcas somem em cerca de 6 s")
-check(E.QUALIDADE.ALCANCE >= 200 and E.QUALIDADE.ALCANCE <= 300, "alcance de uns 250 studs")
-check(E.QUALIDADE.HZ_ALTO <= 30 and E.QUALIDADE.HZ_BAIXO >= 10, "atualização entre 10 e 30 Hz")
+check(E.orcamento("alto").alcance >= 200 and E.orcamento("alto").alcance <= 300, "alcance de uns 250 studs")
+check(E.orcamento("alto").hz <= 30 and E.orcamento("baixo").hz >= 10, "atualização entre 10 e 30 Hz")
 check(E.MARCA.MAX <= 300, "teto duro de peças de marca")
 
 -- =====================================================================================
@@ -281,36 +281,45 @@ do
 end
 
 -- =====================================================================================
--- qualidade gráfica do Roblox (UserGameSettings.SavedQualityLevel)
+-- orçamento por nível de gráficos (Shared/Graficos, atributo "Graficos" do LocalPlayer)
 -- =====================================================================================
 do
-	check(E.nivelQualidade(Enum.SavedQualitySetting.QualityLevel7) == 7, "nível 7 do enum")
-	check(E.nivelQualidade("Enum.SavedQualitySetting.QualityLevel10") == 10, "nível 10 em texto")
-	check(E.nivelQualidade(Enum.SavedQualitySetting.Automatic) == 0, "automático = 0")
-	check(E.nivelQualidade(3) == 3 and E.nivelQualidade(40) == 10 and E.nivelQualidade(nil) == 0, "números e nada")
-	check(E.orcamento(1) == nil, "qualidade 1: efeitos desligados")
-	local auto = E.orcamento(0)
-	check(auto ~= nil and auto.escala > 0.3 and auto.escala < 1, "automático: meio termo")
-	local prev = nil
+	local A, M, B = E.orcamento("alto"), E.orcamento("medio"), E.orcamento("baixo")
+	check(A.nivel == "alto" and M.nivel == "medio" and B.nivel == "baixo", "os três níveis")
+	check(E.orcamento(nil).nivel == "medio" and E.orcamento("ultra").nivel == "medio" and E.orcamento(5).nivel == "medio", "sem nível (ou lixo): o médio")
+	-- alto = o antigo máximo (nível 10)
+	check(A.escala == 1 and A.marcas == E.MARCA.MAX and A.alcance == 250 and A.carros == 10 and A.hz == 30, "alto: o máximo de antes")
+	check(A.luz and A.calor and A.nucleo, "alto: luz, calor e núcleo")
+	check(A.fumacaFim >= E.FUMACA.TAMANHO_FIM[2] and A.vida[1] == E.FUMACA.VIDA_MIN and A.vida[2] == E.FUMACA.VIDA_MAX, "alto: fumaça do tamanho e da vida de sempre")
+	-- médio = o antigo nível 5 (o automático): escala 0,5625, 128 marcas, 181 studs, 6 carros, 20 Hz, sem luz/calor
+	check(near(M.escala, 0.5625, 0.01) and near(M.marcas, 128, 2) and near(M.alcance, 181, 2) and M.carros == 6 and M.hz == 20, "médio: o antigo nível 5")
+	check(not M.luz and not M.calor and M.nucleo, "médio: núcleo sim, luz e calor não")
+	-- baixo: 2-3 carros, ~120 studs, fumaça final ~4, vida ~1,4 s, ~40 marcas, ~15 Hz, sem núcleo nem calor
+	check(B.carros >= 2 and B.carros <= 3, "baixo: 2 a 3 carros")
+	check(B.alcance >= 100 and B.alcance <= 140, "baixo: alcance de uns 120 studs")
+	check(B.fumacaFim >= 3.5 and B.fumacaFim <= 4.5, "baixo: fumaça termina com uns 4 studs")
+	check(B.vida[2] >= 1.2 and B.vida[2] <= 1.6 and B.vida[1] < B.vida[2], "baixo: nuvem vive uns 1,4 s")
+	check(B.marcas >= 30 and B.marcas <= 50, "baixo: umas 40 marcas")
+	check(B.hz >= 12 and B.hz <= 18, "baixo: uns 15 Hz")
+	check(not B.nucleo and not B.calor and not B.luz, "baixo: sem núcleo azul, sem calor, sem luz")
 	local ok = true
-	for n = 2, 10 do
-		local o = E.orcamento(n)
-		if not o then
-			ok = false
-		else
-			if o.escala <= 0 or o.escala > 1 or o.marcas > E.MARCA.MAX or o.hz > E.QUALIDADE.HZ_ALTO or o.hz < E.QUALIDADE.HZ_BAIXO then ok = false end
-			if o.alcance > E.QUALIDADE.ALCANCE or o.carros > E.QUALIDADE.CARROS_MAX then ok = false end
-			if prev and (o.escala < prev.escala or o.marcas < prev.marcas or o.alcance < prev.alcance or o.carros < prev.carros or o.hz < prev.hz) then ok = false end
-		end
-		prev = o
+	for _, par in ipairs({ { A, M }, { M, B } }) do
+		local x, y = par[1], par[2]
+		if y.escala > x.escala or y.marcas > x.marcas or y.alcance > x.alcance or y.carros > x.carros or y.hz > x.hz or y.fumacaFim > x.fumacaFim or y.vida[2] > x.vida[2] then ok = false end
 	end
-	check(ok, "orçamento cresce com a qualidade e respeita os tetos")
-	check(E.orcamento(10).escala == 1 and E.orcamento(10).marcas == E.MARCA.MAX and E.orcamento(10).alcance == E.QUALIDADE.ALCANCE, "qualidade máxima: tudo")
-	check(not E.orcamento(2).luz and not E.orcamento(2).calor, "qualidade baixa: sem luz e sem calor")
-	check(E.orcamento(10).luz and E.orcamento(10).calor and E.orcamento(10).nucleo, "qualidade alta: luz, calor e núcleo")
-	check(E.orcamento(2).marcas < E.orcamento(10).marcas / 2, "qualidade baixa: bem menos marcas")
-	check(E.noAlcance(100, E.orcamento(10)) and not E.noAlcance(E.QUALIDADE.ALCANCE + 1, E.orcamento(10)), "alcance")
-	check(not E.noAlcance(E.orcamento(2).alcance + 1, E.orcamento(2)), "alcance menor na qualidade baixa")
+	check(ok, "cada nível gasta no máximo o do nível de cima")
+	check(E.orcamento("alto") ~= E.orcamento("alto"), "orçamento é uma tabela nova")
+	-- tamanho da fumaça com o teto do baixo
+	local t1 = E.tamanhoFumaca(1, B.fumacaFim)
+	local t0 = E.tamanhoFumaca(1)
+	check(near(t1[3], B.fumacaFim) and t1[2] < t0[2] and t1[1] == t0[1] and t1[2] <= t1[3], "baixo: nuvem final limitada, meio proporcional, começo igual")
+	check(near(E.tamanhoFumaca(1, A.fumacaFim)[3], t0[3]), "alto: tamanho de sempre")
+	check(E.noAlcance(100, A) and not E.noAlcance(A.alcance + 1, A), "alcance")
+	check(not E.noAlcance(B.alcance + 1, B), "alcance menor no baixo")
+	-- o anel percorrido no lugar
+	local an = E.anel(3)
+	an:por("a") an:por("b") an:por("c") an:por("d")
+	check(an:em(1) == "b" and an:em(3) == "d" and an:em(4) == nil and an:em(0) == nil, "anel: em(k) do mais velho ao mais novo, sem cópia")
 end
 
 -- =====================================================================================
@@ -408,6 +417,11 @@ eu.Name = "Eu"
 eu.UserId = 1
 eu.Parent = players
 players.LocalPlayer = eu
+eu:SetAttribute("Graficos", "alto")
+local function graficos(n)
+	eu:SetAttribute("Graficos", n)
+	FIRE(eu:GetAttributeChangedSignal("Graficos"))
+end
 local cam = Instance.new("Camera")
 cam.CFrame = CFrame.new(0, 30, 60)
 workspace.CurrentCamera = cam
@@ -709,7 +723,7 @@ end
 
 -- ===== alcance: longe da câmera, nada =====
 do
-	cam.CFrame = CFrame.new(0, 20, 200 + E.QUALIDADE.ALCANCE + 60)
+	cam.CFrame = CFrame.new(0, 20, 200 + E.orcamento("alto").alcance + 60)
 	local m0 = S().contagem.marcas
 	local raios0 = raios
 	local function longe(dt)
@@ -730,29 +744,66 @@ do
 	rodar(0.2)
 end
 
--- ===== qualidade gráfica =====
+-- ===== nível de gráficos (atributo "Graficos") =====
 do
-	qualidade.SavedQualityLevel = Enum.SavedQualitySetting.QualityLevel1
-	rodar(E.QUALIDADE.RELER + 0.2)
-	check(S().orc == nil, "qualidade 1: efeitos desligados")
+	check(S().orc.nivel == "alto", "começa no nível do atributo (alto)")
 	local function derivaPerto(dt)
 		local c = cA()
 		c._z2 = (c._z2 or 100) - dt * 80
 		por(A, sA, Vector3.new(0, A.PrimaryPart.Position.Y, c._z2), 40, Vector3.new(0, 0, -80), 1)
 		cam.CFrame = CFrame.new(0, 20, c._z2 + 40)
 	end
-	local m0 = S().contagem.marcas
-	rodar(0.5, 1 / 30, derivaPerto)
-	check(not ligado(cA().rodas[1].emissor) and S().contagem.marcas == m0, "qualidade 1: deriva sem fumaça nem marca")
-	qualidade.SavedQualityLevel = Enum.SavedQualitySetting.QualityLevel3
-	rodar(E.QUALIDADE.RELER + 0.2, 1 / 30, derivaPerto)
+	-- a SavedQualityLevel do Roblox não manda mais aqui (quem lê é o Graficos.client)
+	qualidade.SavedQualityLevel = Enum.SavedQualitySetting.QualityLevel1
+	rodar(2.2, 1 / 30, derivaPerto)
+	check(S().orc.nivel == "alto" and ligado(cA().rodas[1].emissor), "qualidade do Roblox sozinha não muda o orçamento")
+	-- baixo
+	graficos("baixo")
 	local o = S().orc
-	check(o ~= nil and o.marcas == E.orcamento(3).marcas and S().marcas.cap == o.marcas, "qualidade 3: menos marcas")
-	check(ligado(cA().rodas[1].emissor) and cA().rodas[1].emissor.Rate <= E.taxaFumaca(1, o.escala) + 1e-6, "qualidade 3: fumaça mais rala")
-	check(cA().luz == nil or not cA().luz.Enabled, "qualidade 3: sem luz das chamas")
-	qualidade.SavedQualityLevel = Enum.SavedQualitySetting.Automatic
-	rodar(E.QUALIDADE.RELER + 0.2)
-	check(S().orc ~= nil and S().orc.escala == E.orcamento(0).escala, "automático: orçamento do meio")
+	local B = E.orcamento("baixo")
+	check(o.nivel == "baixo" and o.marcas == B.marcas and S().marcas.cap == B.marcas, "baixo: anel das marcas encolhe na hora")
+	check(#S().livres <= B.marcas, "baixo: peças guardadas dentro do limite")
+	local n0 = S().contagem.atualizacoes
+	rodar(1, 1 / 60, derivaPerto)
+	local hz = S().contagem.atualizacoes - n0
+	check(hz >= B.hz - 1 and hz <= B.hz + 1, "baixo: " .. hz .. " atualizações em 1 s (~" .. B.hz .. ")")
+	local r = cA().rodas[1].emissor
+	check(ligado(r) and r.Rate <= E.taxaFumaca(1, B.escala) + 1e-6, "baixo: fumaça mais rala")
+	check(near(r.Lifetime.args[2], B.vida[2]) and near(r.Lifetime.args[1], B.vida[1]), "baixo: nuvem vive menos")
+	local tam = pontos(r.Size)
+	check(tam[#tam][2] <= B.fumacaFim + 1e-6, "baixo: nuvem termina com até " .. B.fumacaFim .. " studs (" .. tam[#tam][2] .. ")")
+	-- chamas a fundo com biturbo no baixo: sem núcleo azul, sem calor, sem luz
+	local function fundoPerto(dt)
+		local c = cA()
+		c._z2 = (c._z2 or 100) - dt * defA.topSpeed * 0.93
+		por(A, sA, Vector3.new(0, A.PrimaryPart.Position.Y, c._z2), 0, Vector3.new(0, 0, -defA.topSpeed * 0.93), 1)
+		cam.CFrame = CFrame.new(0, 20, c._z2 + 40)
+	end
+	rodar(0.5, 1 / 30, fundoPerto)
+	local s1 = cA().saidas[1]
+	check(ligado(s1.chama), "baixo: chamas continuam")
+	check(not ligado(s1.nucleo) and not ligado(cA().calor) and (cA().luz == nil or not cA().luz.Enabled), "baixo: sem núcleo azul, calor nem luz")
+	-- só os carros mais perto (carros) e o alcance do baixo
+	check(#S().ativos <= B.carros, "baixo: no máximo " .. B.carros .. " carros com efeito")
+	-- médio
+	graficos("medio")
+	rodar(0.5, 1 / 30, fundoPerto)
+	check(S().orc.nivel == "medio" and S().marcas.cap == E.orcamento("medio").marcas, "médio: orçamento do meio")
+	check(ligado(cA().saidas[1].nucleo) and not ligado(cA().calor), "médio: núcleo azul de volta, sem calor")
+	-- alto de novo
+	graficos("alto")
+	rodar(0.5, 1 / 30, fundoPerto)
+	check(S().orc.nivel == "alto" and ligado(cA().calor) and cA().luz.Enabled, "alto: calor e luz de volta")
+	check(near(cA().rodas[1].emissor.Lifetime.args[2], E.FUMACA.VIDA_MAX), "alto: nuvem com a vida de sempre")
+	-- as tabelas da atualização são as mesmas a cada vez (nada novo por atualização)
+	local t1 = K.tabelas()
+	rodar(0.3, 1 / 30, fundoPerto)
+	local t2 = K.tabelas()
+	check(t1.vistos == t2.vistos and t1.perto == t2.perto and t1.pool == t2.pool and t1.escolhidos == t2.escolhidos, "tabelas reaproveitadas")
+	local ref = t2.pool[1]
+	rodar(0.3, 1 / 30, fundoPerto)
+	check(K.tabelas().pool[1] == ref, "itens do pool reaproveitados")
+	qualidade.SavedQualityLevel = Enum.SavedQualitySetting.QualityLevel10
 	por(A, sA, Vector3.new(0, A.PrimaryPart.Position.Y, 100), 0, Vector3.new(0, 0, 0), 0)
 	rodar(0.3)
 end
