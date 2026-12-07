@@ -48,6 +48,8 @@ Robux.iniciar(function(player: Player, texto: string, bom: boolean)
 	end
 end)
 
+-- O snapshot inteiro vai quando algo além do dinheiro muda (compra, pintura, peça, opção, visual, passe). O dinheiro
+-- ganho dirigindo só muda o atributo "Dinheiro" do jogador (PlayerData.addMoney), sem snapshot a cada segundo.
 PlayerData.Changed:Connect(function(player)
 	local snap = PlayerData.snapshot(player)
 	if snap and player.Parent then
@@ -288,7 +290,8 @@ end
 Vitrine.build(centroEncontro, tocouVitrine)
 
 -- ===== Dinheiro ao dirigir =====
--- Ganha 1 Solaris$ a cada 8 studs percorridos acima de 30 studs/s, no máximo 25 por segundo.
+-- Ganha 1 Solaris$ a cada 8 studs percorridos acima de 30 studs/s, no máximo 25 por segundo. Vai para o atributo
+-- "Dinheiro" (PlayerData.addMoney): nada de snapshot a cada segundo; o save leva no autosave.
 local MIN_SPEED, STUDS_PER_MONEY, MAX_PER_SECOND = 30, 8, 25
 local carry: { [Player]: number } = {}
 task.spawn(function()

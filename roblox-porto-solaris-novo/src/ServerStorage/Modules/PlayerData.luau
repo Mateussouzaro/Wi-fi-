@@ -31,8 +31,9 @@ export type Data = {
 	selected: string,
 	custom: { [string]: { body: number?, stripe: number?, rim: number? } },
 	-- opções do Diário de Bordo (Livro.client): livro = abrir ao entrar, vidro = efeito de vidro, botoes = controles
-	-- na tela no celular (false = o joystick do Roblox; Shared/Controles)
-	prefs: { [string]: boolean },
+	-- na tela no celular (false = o joystick do Roblox; Shared/Controles), graficos = qualidade gráfica do jogo
+	-- ("auto", "alto", "medio" ou "baixo"; PlayerData.OPCOES_PREFS)
+	prefs: { [string]: boolean | string },
 	-- peças da Oficina por carro: usando[categoria] = opção instalada; compradas["categoria:opção"] = true
 	pecas: { [string]: { usando: { [string]: string }, compradas: { [string]: boolean } } },
 	-- "Seu Personagem": o visual montado no livro (Shared/Aparencia) e se o personagem está vestido com ele
@@ -50,7 +51,25 @@ export type Robux = {
 }
 
 -- Opções que o jogador pode mudar no livro, com o valor de quem nunca mexeu.
-PlayerData.PREFS = { livro = true, vidro = true, botoes = true }
+PlayerData.PREFS = { livro = true, vidro = true, botoes = true, graficos = "auto" }
+-- Opções de texto: os valores aceitos (as de sim/não aceitam só true/false).
+PlayerData.OPCOES_PREFS = { graficos = { "auto", "alto", "medio", "baixo" } }
+-- Atributo do jogador com o dinheiro: o dinheiro ganho dirigindo (addMoney) vai só por ele, sem mandar o snapshot
+-- inteiro a cada segundo; o snapshot continua com `money` quando outra coisa muda.
+PlayerData.ATRIBUTO_DINHEIRO = "Dinheiro"
+
+-- O valor vale para a opção `nome` (existe em PREFS, do mesmo tipo e, se for texto, um dos OPCOES_PREFS).
+function PlayerData.prefValida(nome: any, valor: any): boolean
+	if type(nome) ~= "string" or PlayerData.PREFS[nome] == nil then
+		return false
+	end
+	local padrao = PlayerData.PREFS[nome]
+	if type(padrao) == "boolean" then
+		return type(valor) == "boolean"
+	end
+	local opcoes = PlayerData.OPCOES_PREFS[nome]
+	return type(valor) == "string" and opcoes ~= nil and table.find(opcoes, valor) ~= nil
+end
 -- Por quantos dias um recibo de compra fica no save (o Roblox reenvia um recibo não entregue por bem menos tempo).
 PlayerData.RECIBO_DIAS = 30
 
@@ -63,7 +82,16 @@ PlayerData.Changed = {
 		table.insert(listeners, fn)
 	end,
 }
+-- o dinheiro da sessão no atributo do jogador (só num Player de verdade; os testes passam tabelas)
+local function publicarDinheiro(player: Player)
+	local d = sessions[player]
+	if d and typeof(player) == "Instance" then
+		player:SetAttribute(PlayerData.ATRIBUTO_DINHEIRO, d.money)
+	end
+end
+
 local function fire(player: Player)
+	publicarDinheiro(player)
 	for _, fn in listeners do
 		task.spawn(fn, player)
 	end
@@ -175,7 +203,7 @@ local function reconcile(saved: any): Data
 	end
 	if type(saved.prefs) == "table" then
 		for k in PlayerData.PREFS do
-			if type(saved.prefs[k]) == "boolean" then
+			if PlayerData.prefValida(k, saved.prefs[k]) then
 				d.prefs[k] = saved.prefs[k]
 			end
 		end
@@ -297,6 +325,7 @@ function PlayerData.notify(player: Player)
 	fire(player)
 end
 
+-- Soma (ou tira) dinheiro. Só o atributo ATRIBUTO_DINHEIRO muda: PlayerData.Changed NÃO dispara (nenhum snapshot).
 function PlayerData.addMoney(player: Player, amount: number): boolean
 	local data = sessions[player]
 	if not data then
@@ -306,7 +335,8 @@ function PlayerData.addMoney(player: Player, amount: number): boolean
 		return false
 	end
 	data.money += amount
-	fire(player)
+	-- só o dinheiro mudou: vai pelo atributo, sem o snapshot inteiro (Bootstrap chama isto a cada segundo dirigindo)
+	publicarDinheiro(player)
 	return true
 end
 

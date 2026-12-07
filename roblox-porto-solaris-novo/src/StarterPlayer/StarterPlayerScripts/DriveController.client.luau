@@ -34,6 +34,16 @@ player:SetAttribute(Controles.ATRIBUTO, false)
 type Roda = { parte: BasePart, densidade: number, atrito: number, elasticidade: number, pesoAtrito: number, pesoElasticidade: number }
 local current: { seat: VehicleSeat, motors: { HingeConstraint }, servos: { HingeConstraint }, top: number, torque: number, radius: number, estalos: { ParticleEmitter }, traseiras: { Roda }, aderencia: number, aplicada: number, perda: number }? = nil
 local ultimoAcelerador, proximoEstalo = 0, 0
+local velocidadeEscrita = 0 -- o último valor posto no atributo CarSpeed (só escreve quando o arredondado muda)
+
+-- acelerador e direção dos botões no assento: uma função só, criada uma vez (o pcall não cria closure por quadro)
+local assentoAlvo: VehicleSeat? = nil
+local assentoAcelerador, assentoDirecao = 0, 0
+local function escreverAssento()
+	local s = assentoAlvo :: VehicleSeat
+	s.ThrottleFloat = assentoAcelerador
+	s.SteerFloat = assentoDirecao
+end
 
 -- estado da entrada
 local modo = Controles.modoEntrada(UserInputService.TouchEnabled and "toque" or "computador", UserInputService:GetLastInputType())
@@ -354,6 +364,7 @@ local function release()
 	end
 	current = nil
 	teclasDrift = {}
+	velocidadeEscrita = 0
 	player:SetAttribute("CarSpeed", 0)
 end
 
@@ -437,7 +448,11 @@ RunService.Heartbeat:Connect(function(dt: number)
 	local cf = seat.CFrame
 	local vel = seat.AssemblyLinearVelocity
 	local speed = vel:Dot(cf.LookVector)
-	player:SetAttribute("CarSpeed", math.floor(math.abs(speed) + 0.5))
+	local arredondada = math.floor(math.abs(speed) + 0.5)
+	if arredondada ~= velocidadeEscrita then
+		velocidadeEscrita = arredondada
+		player:SetAttribute("CarSpeed", arredondada)
+	end
 
 	local throttle, steer, driftToque
 	if mostrando then
@@ -447,10 +462,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 		direcaoToque = Controles.rampaDirecao(direcaoToque, alvo, dt)
 		steer = direcaoToque
 		-- no assento também (o EfeitosCarro lê dali a fumaça de arrancada/freada e as chamas)
-		pcall(function()
-			seat.ThrottleFloat = throttle
-			seat.SteerFloat = steer
-		end)
+		assentoAlvo, assentoAcelerador, assentoDirecao = seat, throttle, steer
+		pcall(escreverAssento)
 	else
 		throttle, steer, driftToque = seat.ThrottleFloat, seat.SteerFloat, false
 	end
