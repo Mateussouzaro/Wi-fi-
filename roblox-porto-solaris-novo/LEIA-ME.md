@@ -1,7 +1,7 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 35
-  (otimização celular e console), em 7 dez 2026; a 34 trouxe os controles na tela e o DRIFT, a 33 os efeitos de
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 36
+  (loja Robux completa, 11 itens à venda), em 7 dez 2026; a 35 trouxe a otimização celular e console, a 34 os controles na tela e o DRIFT, a 33 os efeitos de
   drift e turbo (fumaça, marcas de pneu e chamas no escape), a 32 a Vitrine
   VIP com os 3 carros VIP (etapa 1 da loja com Robux), a 31 o rosto do Seu Personagem nas cabeças dinâmicas e a 30
   a Clearview City como mapa. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
@@ -133,12 +133,12 @@ num pedestal); o carimbo **Vestir** salva e veste o personagem no jogo. **Sortea
   produtos; nada é criado. Imagens: `production/qa/evidence/porto-vitrine-vip-*.png`
   (`VISTAS=vitrine,vitrine_porta,vitrine_dentro,vitrine_placa,vitrine_cima node tests/render_mapa.js ...`).
 
-## Loja Robux (etapas 2-4, versão 36, ainda não publicada)
+## Loja Robux (etapas 2-4, versão 36, publicada em 7 dez 2026)
 
 - 11 itens, todos com `venda = true` em `Shared/LojaRobux.luau` e ids reais em `Shared/IdsRobux.luau`:
   Sora GT VIP 299, Brava Charger VIP 299, Vulpes GT-S VIP 299, Dinheiro em dobro 199, Passe VIP 249,
   Rodas de ouro 99, Asa cromada 99, Neon arco-íris 149 (passes); 15.000 Solaris$ 49, 50.000 Solaris$ 149,
-  150.000 Solaris$ 399 (produtos). No Roblox ficam à venda só depois de publicar.
+  150.000 Solaris$ 399 (produtos). Todos à venda no Roblox desde a publicação da versão 36.
 - Dinheiro em dobro: o dinheiro ganho vale 2x para quem tem o passe.
 - Solaris$: `ProcessReceipt` em `ServerStorage/Modules/Robux.luau` credita o pacote e guarda o recibo (não paga duas vezes).
 - Passe VIP: tag VIP no jogador. Peças exclusivas (rodas de ouro, asa cromada) ficam trancadas na Oficina sem o

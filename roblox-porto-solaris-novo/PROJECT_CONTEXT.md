@@ -7,7 +7,7 @@ Resumo curto e atualizado. Detalhes de cada sistema ficam no `LEIA-ME.md`.
 - Jogo de carros e encontro no Roblox ("🚗 Porto Solaris: Carros e Encontro"), feito a partir do zip do dono.
 - Lugar **91632191355714**, universo **10777067411**.
 - **Nunca mexer no universo 10777060687** (o outro Porto Solaris, pasta `roblox-porto-solaris/`).
-- Última versão publicada: **35** (otimização celular e console).
+- Última versão publicada: **36** (loja Robux completa, 11 itens à venda).
 - `src/` é o código do jogo; `python3 build.py` gera `place.rbxlx` (sem mapa) e `place.rbxl` (com a Clearview City,
   26 MB, fora do Git).
 
@@ -23,7 +23,7 @@ Resumo curto e atualizado. Detalhes de cada sistema ficam no `LEIA-ME.md`.
 - Controles na tela e DRIFT (v34): botões de toque, DRIFT no Espaço/B, opção "Botões / Joystick" no Diário.
 - Otimização celular e console (v35, não publicada): níveis de gráficos, controle no carro e no Diário, TV, HUD a 10 Hz, mapa mais leve no build.
 - Ícone e miniaturas: `marketing/icone.py` e `marketing/enviar_capa.py`.
-- Loja Robux pronta no código (etapas 2-4: peças exclusivas, dinheiro em dobro, ProcessReceipt, tag VIP, neon arco-íris, página Loja VIP). Versão 36 ainda não publicada.
+- Loja Robux pronta no código (etapas 2-4: peças exclusivas, dinheiro em dobro, ProcessReceipt, tag VIP, neon arco-íris, página Loja VIP). Versão 36 publicada em 7 dez 2026; os 11 itens estão à venda.
 
 ## Decisões
 
@@ -36,8 +36,8 @@ Resumo curto e atualizado. Detalhes de cada sistema ficam no `LEIA-ME.md`.
 
 ## Pendências
 
-- Publicar a versão 36 (o dono aprova vendo as imagens); depois pôr os itens à venda com
-  `python3 -I tools/criar_robux.py <ícones> --criar`.
+- Versão 36 (loja Robux completa) publicada em 7 dez 2026, com o "Pode" do dono; os 11 itens postos à venda com
+  `python3 -I tools/criar_robux.py <ícones> --criar` (8 passes, 3 produtos, nada criado).
 - Passe VIP: as pinturas cromo e ouro ainda não foram feitas.
 - A proteção contra recibos simultâneos (ProcessReceipt) não tem teste.
 
