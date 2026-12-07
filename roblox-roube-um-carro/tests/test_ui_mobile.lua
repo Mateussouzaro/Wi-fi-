@@ -138,7 +138,7 @@ for _, n in ipairs({ "Tema", "App", "Notificacoes", "HUD", "Inventario", "Veicul
 end
 local scr = Instance.new("LocalScript")
 scr.Parent = SPS
-local ctx = RUNSCRIPT(L .. "Main.lua", scr)
+local ctx = RUNSCRIPT(L .. "Main.lua", scr).app
 CTX = ctx
 check(type(ctx) == "table" and ctx.dados.dinheiro == 15300, "cliente sobe e pede o estado")
 local M = ctx.modulos

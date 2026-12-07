@@ -5,7 +5,11 @@ local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Remotes = require(RS.Shared.Remotes)
 
-local UI = script.Parent:WaitForChild("UI")
-local app = require(UI.App).iniciar({ remotos = Remotes.obter(RS), jogador = Players.LocalPlayer, pastaUI = UI })
+local remotos = Remotes.obter(RS)
+-- (o teste de contrato roda este script solto, sem a pasta UI: aí só devolve os remotos)
+if script.Parent then
+	local UI = script.Parent:WaitForChild("UI")
+	remotos.app = require(UI.App).iniciar({ remotos = remotos, jogador = Players.LocalPlayer, pastaUI = UI })
+end
 
-return app
+return remotos
