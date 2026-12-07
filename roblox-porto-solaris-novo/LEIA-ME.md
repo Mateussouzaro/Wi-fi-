@@ -1,6 +1,6 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 40
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 41
   (botão ENTRAR/SAIR do carro), em 7 dez 2026; a 37 voltou o streaming ao da 34 (carro não respondia aos botões no celular); a 36 a loja Robux completa (11 itens à venda), a 35 trouxe a otimização celular e console, a 34 os controles na tela e o DRIFT, a 33 os efeitos de
   drift e turbo (fumaça, marcas de pneu e chamas no escape), a 32 a Vitrine
   VIP com os 3 carros VIP (etapa 1 da loja com Robux), a 31 o rosto do Seu Personagem nas cabeças dinâmicas e a 30

@@ -7,7 +7,7 @@ Resumo curto e atualizado. Detalhes de cada sistema ficam no `LEIA-ME.md`.
 - Jogo de carros e encontro no Roblox ("🚗 Porto Solaris: Carros e Encontro"), feito a partir do zip do dono.
 - Lugar **91632191355714**, universo **10777067411**.
 - **Nunca mexer no universo 10777060687** (o outro Porto Solaris, pasta `roblox-porto-solaris/`).
-- Última versão publicada: **40** (BUG-DIRECAO-3: atrito traseiro preso ao de fábrica sem DRIFT + diagnóstico do dono, Controles.DIAG; a 39 correções de direção e bugs, BUGS-V39; a 38 o botão ENTRAR/SAIR do carro, BOTAO-ENTRAR; a 37 o streaming da v34 de volta, BUG-DIRECAO; a 36 trouxe a loja Robux completa, 11 itens à venda).
+- Última versão publicada: **41** (BUG-DIRECAO-4: servo da direção na escala da massa do carro, CarBuilder.DIRECAO — 1e7 numa manga de 0,15 fazia a roda passar de ±45°, tremer e o carro rodar sozinho; a 40 BUG-DIRECAO-3: atrito traseiro preso ao de fábrica sem DRIFT + diagnóstico do dono, Controles.DIAG; a 39 correções de direção e bugs, BUGS-V39; a 38 o botão ENTRAR/SAIR do carro, BOTAO-ENTRAR; a 37 o streaming da v34 de volta, BUG-DIRECAO; a 36 trouxe a loja Robux completa, 11 itens à venda).
 - `src/` é o código do jogo; `python3 build.py` gera `place.rbxlx` (sem mapa) e `place.rbxl` (com a Clearview City,
   26 MB, fora do Git).
 

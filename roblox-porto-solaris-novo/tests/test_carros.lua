@@ -81,6 +81,28 @@ for _, def in ipairs(CarCatalog.todos) do
 		if c.ActuatorType == Enum.ActuatorType.Motor then motors = motors + 1 else servos = servos + 1 end
 	end
 	check(motors == 4 and servos == 2, "4 motores e 2 servos" .. tag)
+	-- BUG-DIRECAO-4: servo estável para a massa do carro (v40: 1e7 numa manga de 0,15 → roda além de ±45°, treme e o carro roda)
+	do
+		local function massa(p)
+			local pp = p.CustomPhysicalProperties
+			local v = p.Shape == Enum.PartType.Cylinder and math.pi * (p.Size.Y / 2) ^ 2 * p.Size.X or p.Size.X * p.Size.Y * p.Size.Z
+			return v * (pp and pp.Density or 0.7)
+		end
+		local M = 0
+		for _, p in ipairs(model:GetDescendants()) do
+			if p:IsA("BasePart") and not p.Massless then M = M + massa(p) end
+		end
+		for _, t in ipairs({ "FL", "FR" }) do
+			local s, w = drive:FindFirstChild("Servo" .. t), model:FindFirstChild("Wheel" .. t)
+			local k = s.Attachment1.Parent
+			-- arrasto do pneu ao esterçar parado: atrito · peso na roda · largura / 4
+			local arrasto = CarBuilder.ATRITO_RODA * (M * 196.2 / 4) * w.Size.X / 4
+			check(massa(k) >= 0.5 * massa(w), "manga com massa da ordem da roda " .. t .. tag)
+			check(s.ServoMaxTorque >= 1.5 * arrasto, "servo vence o arrasto do pneu " .. t .. tag)
+			check(s.ServoMaxTorque <= 20 * arrasto, "servo sem torque absurdo para a massa " .. t .. tag)
+			check(s.AngularSpeed > 0 and s.AngularSpeed <= 8 and s.LowerAngle == -45 and s.UpperAngle == 45, "servo: velocidade e limites " .. t .. tag)
+		end
+	end
 	-- rodas físicas nos centros das rodas do modelo, todas encostando no mesmo chão
 	local origin = cf * CFrame.new(0, -0.3, 0)
 	local floor = nil

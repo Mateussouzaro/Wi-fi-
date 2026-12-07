@@ -3932,6 +3932,14 @@ local CarBuilder = {}
 CarBuilder.WHEEL_RADIUS = 1.4
 --- Atrito de fábrica das rodas; vai no assento ("AtritoRoda") para o DriveController voltar a ele sem DRIFT (BUG-DIRECAO-3).
 CarBuilder.ATRITO_RODA = 2.2
+--- Direção (BUG-DIRECAO-4, v40): ServoMaxTorque 1e7 numa manga de massa 0,15 vencia o solver; a roda passava
+--- do limite de ±45° (atual -72° com alvo -15°), tremia e o carro rodava sozinho. Agora o servo vai na escala do carro.
+CarBuilder.DIRECAO = {
+	VELOCIDADE = 6, -- AngularSpeed do servo (rad/s)
+	MANGA = 1, -- massa da manga / massa da roda (sem peça minúscula entre a base pesada e a roda)
+	FOLGA = 4, -- torque do servo / arrasto do pneu ao esterçar parado (atrito · peso na roda · largura / 4)
+	G = 196.2, -- gravidade do Workspace (studs/s²)
+}
 local R = CarBuilder.WHEEL_RADIUS
 local TRACK = 3.4 -- distância do centro até o centro de cada roda (eixo X)
 local WHEEL_Y = -0.3 -- altura do centro da roda em relação ao chassi
@@ -4286,10 +4294,46 @@ local function montar(def, cf: CFrame, custom, pecas)
 	return model, chassis
 end
 
+-- massa de uma peça (densidade de fábrica do plástico: 0,7)
+local function massaDe(p: BasePart): number
+	local pp = p.CustomPhysicalProperties
+	local v = p.Size.X * p.Size.Y * p.Size.Z
+	if p.Shape == Enum.PartType.Cylinder then
+		v = math.pi * (p.Size.Y / 2) ^ 2 * p.Size.X
+	end
+	return v * (pp and pp.Density or 0.7)
+end
+
+--- Manga com a massa da roda e servo com torque de FOLGA × o arrasto do pneu (DIRECAO): firme, sem vencer o solver.
+function CarBuilder.ajustarDirecao(model: Model)
+	local D, servos = CarBuilder.DIRECAO, {}
+	for _, s in model:GetDescendants() do
+		if s:IsA("HingeConstraint") and s.ActuatorType == Enum.ActuatorType.Servo then
+			local manga, roda = s.Attachment1 and s.Attachment1.Parent, model:FindFirstChild("Wheel" .. string.sub(s.Name, 6))
+			if manga and roda then
+				local d = math.clamp(D.MANGA * massaDe(roda) / (manga.Size.X * manga.Size.Y * manga.Size.Z), 0.01, 100)
+				manga.CustomPhysicalProperties = PhysicalProperties.new(d, 0.3, 0, 1, 1)
+				table.insert(servos, { s, roda })
+			end
+		end
+	end
+	local massa = 0
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and not p.Massless then
+			massa += massaDe(p)
+		end
+	end
+	for _, sr in servos do
+		sr[1].ServoMaxTorque = D.FOLGA * CarBuilder.ATRITO_RODA * (massa * D.G / 4) * sr[2].Size.X / 4
+		sr[1].AngularSpeed = D.VELOCIDADE
+	end
+end
+
 -- O carro de um jogador: o do pacote (ou o de blocos, se o modelo faltar). Com streaming ligado, chega inteiro
 -- no celular do motorista (o DriveController procura os motores das rodas assim que ele senta).
 function CarBuilder.build(def, cf: CFrame, custom, pecas)
 	local model, seat = montar(def, cf, custom, pecas)
+	CarBuilder.ajustarDirecao(model)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	return model, seat
 end

@@ -1799,7 +1799,7 @@ parte("BUG-DIRECAO-3: atrito de fábrica sem DRIFT, servos e motores iguais, dia
 	end
 	check(sempre, "sem DRIFT: traseira no atrito de fábrica em todo quadro (" .. tostring(atrito(rodasTras[1])) .. ")")
 	check(#servos == 2 and servos[1].ServoMaxTorque == servos[2].ServoMaxTorque and servos[1].AngularSpeed == servos[2].AngularSpeed
-		and servos[1].ServoMaxTorque >= 1e6 and servos[1].ActuatorType == servos[2].ActuatorType, "servos iguais nas duas rodas da frente e fortes")
+		and servos[1].ServoMaxTorque >= 1e4 and servos[1].ServoMaxTorque < 1e7 and servos[1].ActuatorType == servos[2].ActuatorType, "servos iguais nas duas rodas da frente, firmes e na escala do carro (BUG-DIRECAO-4)")
 	check(servos[1].TargetAngle == 0 and servos[2].TargetAngle == 0 and motoresEm(motores[1].AngularVelocity), "steer 0: rodas retas e motores iguais")
 	-- diagnóstico
 	local dg = K.diag
