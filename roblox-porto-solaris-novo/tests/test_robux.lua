@@ -92,9 +92,25 @@ do
 	check(LojaRobux.preco(49, true) == utf8.char(0xE002) .. " 49", "preço com o ícone")
 end
 
+-- ===== os ids do Roblox (IdsRobux, gerado pelo criar_robux.py) =====
+do
+	local vistos = {}
+	check(conta(IdsRobux) == 11, "IdsRobux com os 11 itens (" .. conta(IdsRobux) .. ")")
+	for _, it in ipairs(LojaRobux.itens) do
+		local id = IdsRobux[it.chave]
+		check(type(id) == "number" and id > 0 and id == math.floor(id) and LojaRobux.id(it.chave) == id, "id do Roblox: " .. it.chave)
+		check(id and not vistos[id], "id único: " .. it.chave)
+		if id then vistos[id] = true end
+		check(LojaRobux.porId(it.tipo, id) == it, "acha o item pelo id: " .. it.chave)
+		check(LojaRobux.disponivel(it.chave) == it.venda, "disponível só se à venda: " .. it.chave)
+	end
+	-- daqui para baixo o teste usa ids falsos: começa sem nenhum
+	for k in pairs(copia(IdsRobux)) do IdsRobux[k] = nil end
+end
+
 -- ===== sem ids do Roblox: tudo "em breve" =====
 do
-	check(next(IdsRobux) == nil, "IdsRobux vazio até o criar_robux.py criar os itens")
+	check(next(IdsRobux) == nil, "sem ids")
 	for _, it in ipairs(LojaRobux.itens) do
 		check(LojaRobux.id(it.chave) == nil and not LojaRobux.disponivel(it.chave), "sem id, não está disponível: " .. it.chave)
 	end
