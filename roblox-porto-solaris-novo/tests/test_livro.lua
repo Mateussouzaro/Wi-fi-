@@ -580,7 +580,7 @@ local function tocou(nome)
 end
 check(tocou("cai") and tocou("abre"), "som do livro caindo e da capa abrindo")
 check(acha(ui.esq, "Botao_jogar") ~= nil and acha(ui.dir, "Ilustracao") ~= nil, "menu: botões à esquerda, desenho à direita")
-check(acha(ui.esq, "Botao_personagem") ~= nil and acha(ui.esq, "Botao_ajuda").Position.Y.Offset + 42 <= 446, "menu: 6 itens, o último dentro da página")
+check(acha(ui.esq, "Botao_personagem") ~= nil and acha(ui.esq, "Botao_ajuda").Position.Y.Offset + 42 <= 446, "menu: o último item dentro da página")
 quadro("3_menu", "Menu: Jogar, Oficina, Personagem, Configurações, Sobre, Ajuda")
 
 -- the book re-fits every frame: the same menu on a 16:9 screen (1920x1080, a tablet or PC; also the game's thumbnail)
@@ -856,6 +856,120 @@ check(E().tela == "oficina" and E().oficinaCarro == snap.selected and E().voltar
 tocar(ui.esq, "Voltar")
 rodar(0.15 + LC.T.virar + 0.3)
 check(E().tela == "menu", "Voltar da Oficina aberta pelo menu: menu")
+
+-- ----- Loja VIP (LOJA-2-4): os itens de LojaRobux, comprados pela janela do Roblox -----
+do
+	local IdsT = require(shared_.IdsRobux)
+	local LR = require(shared_.LojaRobux)
+	local MS = game:GetService("MarketplaceService")
+	local function lojaBotao(chave)
+		return acha(ui.esq, "Loja_" .. chave) or acha(ui.dir, "Loja_" .. chave)
+	end
+	local function semReal()
+		local com = {}
+		for _, raiz in ipairs({ ui.esq, ui.dir }) do
+			for _, d in ipairs(raiz:GetDescendants()) do
+				if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and tostring(d.Text):find("R%$") then
+					table.insert(com, d.Name)
+				end
+			end
+		end
+		return com
+	end
+	local item = acha(ui.esq, "Botao_loja")
+	check(item ~= nil and item.Text == "Loja VIP", "menu: item Loja VIP")
+	check(acha(ui.esq, "Botao_ajuda").Position.Y.Offset + 42 <= 446 and acha(ui.esq, "Botao_config").Position.Y.Offset > item.Position.Y.Offset, "menu: 7 itens, o último dentro da página")
+	check(acha(ui.esq, "Botao_personagem").NextSelectionDown == item, "D-pad: Personagem ↓ Loja VIP")
+	tocar(ui.esq, "Botao_loja")
+	rodar(0.15 + LC.T.virar + 0.3)
+	check(E().tela == "loja" and E().voltarDaLoja == "menu" and not E().ocupado, "a folha vira para a Loja VIP")
+	check(acha(ui.esq, "Secao_carros") and acha(ui.esq, "Secao_passes") and acha(ui.dir, "Secao_pecas") and acha(ui.dir, "Secao_solaris"), "Loja: Carros VIP, Passes, Peças exclusivas, Solaris$")
+	for _, it in ipairs(LR.itens) do
+		local linhaIt = acha(ui.esq, "Linha_" .. it.chave) or acha(ui.dir, "Linha_" .. it.chave)
+		local preco = linhaIt and acha(linhaIt, "Preco")
+		check(preco and preco.Text == it.robux .. " Robux", "Loja: preço de " .. it.chave .. " (" .. tostring(preco and preco.Text) .. ")")
+		check(linhaIt and acha(linhaIt, "Icone") and acha(linhaIt, "Nome").Text == it.nome, "Loja: ícone e nome de " .. it.chave)
+		check(lojaBotao(it.chave) and lojaBotao(it.chave).Text == "EM BREVE", "sem id: EM BREVE em " .. it.chave)
+	end
+	check(#semReal() == 0, "Loja: nunca R$ " .. table.concat(semReal(), ", "))
+	confereTamanhos("loja")
+	confereEncaixe("loja")
+	-- ids do Roblox (falsos): Sora com id, Charger com id e já comprado, Vulpes sem id, rodas de ouro com id mas fora de
+	-- venda, 15k com id e à venda
+	local vendaAntes = LR.porChave.solaris_15k.venda
+	IdsT.carro_sora_vip, IdsT.carro_charger_vip, IdsT.rodas_ouro, IdsT.solaris_15k = 1001, 1002, 1003, 2001
+	LR.porChave.solaris_15k.venda = true
+	MOCK_PASSES[1002] = true
+	local consultas0 = MOCK_CONSULTAS
+	K.loja.vigiar() -- (no jogo roda em task.spawn ao virar para a Loja)
+	check(MOCK_CONSULTAS == consultas0 + 3, "UserOwnsGamePassAsync: um por passe com id (" .. (MOCK_CONSULTAS - consultas0) .. ")")
+	K.loja.conferir()
+	check(MOCK_CONSULTAS == consultas0 + 3, "UserOwnsGamePassAsync em cache")
+	check(lojaBotao("carro_sora_vip").Text == "COMPRAR" and lojaBotao("solaris_15k").Text == "COMPRAR", "com id e à venda: COMPRAR")
+	check(lojaBotao("carro_charger_vip").Text == "COMPRADO", "passe que já tem: COMPRADO")
+	check(lojaBotao("carro_vulpes_vip").Text == "EM BREVE" and lojaBotao("rodas_ouro").Text == "EM BREVE", "sem id ou fora de venda: EM BREVE")
+	check(#semReal() == 0, "Loja com ids: nunca R$")
+	-- COMPRAR abre a janela certa; COMPRADO e EM BREVE não abrem nada
+	local nCompras = #MOCK_COMPRAS
+	tocar(ui.esq, "Loja_carro_sora_vip")
+	check(#MOCK_COMPRAS == nCompras + 1 and MOCK_COMPRAS[#MOCK_COMPRAS][1] == "passe" and MOCK_COMPRAS[#MOCK_COMPRAS][2] == 1001, "COMPRAR (passe): PromptGamePassPurchase")
+	tocar(ui.dir, "Loja_solaris_15k")
+	check(#MOCK_COMPRAS == nCompras + 2 and MOCK_COMPRAS[#MOCK_COMPRAS][1] == "produto" and MOCK_COMPRAS[#MOCK_COMPRAS][2] == 2001, "COMPRAR (produto): PromptProductPurchase")
+	tocar(ui.esq, "Loja_carro_charger_vip")
+	tocar(ui.esq, "Loja_carro_vulpes_vip")
+	tocar(ui.dir, "Loja_rodas_ouro")
+	check(#MOCK_COMPRAS == nCompras + 2, "COMPRADO e EM BREVE não abrem a janela")
+	do
+		local k = ui.escala.Scale
+		local pequenos = {}
+		for _, it in ipairs(LR.itens) do
+			local b = lojaBotao(it.chave)
+			local a = b and b:FindFirstChild("Alvo")
+			local w, h = b.Size.X.Offset, b.Size.Y.Offset
+			if a then
+				w, h = math.max(w, a.Size.X.Offset), math.max(h, a.Size.Y.Offset)
+			end
+			if b.Text == "COMPRAR" and (w * k < 44 - 0.5 or h * k < 44 - 0.5) then
+				table.insert(pequenos, it.chave)
+			end
+		end
+		local v = acha(ui.esq, "Voltar")
+		check(#pequenos == 0 and v:FindFirstChild("Alvo") and v.Alvo.Size.Y.Offset * k >= 43.5, "Loja: alvos de 44 pt " .. table.concat(pequenos, ", "))
+	end
+	-- a janela do Roblox terminou com a compra: COMPRADO na hora; com o controle, a seleção num carimbo da Loja
+	MOCK_ENTRADA = "UserInputType.Gamepad1"
+	FIRE(MS.PromptGamePassPurchaseFinished, player, 1001, true)
+	check(lojaBotao("carro_sora_vip").Text == "COMPRADO", "PromptGamePassPurchaseFinished: COMPRADO")
+	local sel = GuiService.SelectedObject
+	check(sel ~= nil and sel.Name == "Loja_carro_sora_vip" and sel.Selectable == true and sel.SelectionImageObject ~= nil, "controle: seleção no primeiro carimbo da Loja (" .. tostring(sel and sel.Name) .. ")")
+	check(lojaBotao("carro_sora_vip").NextSelectionDown == lojaBotao("carro_charger_vip") and acha(ui.esq, "Voltar").NextSelectionUp ~= nil and acha(ui.esq, "Lista").SelectionGroup == true, "D-pad na Loja")
+	quadro("20_loja_vip", "Loja VIP: COMPRAR, COMPRADO e EM BREVE (ids falsos)")
+	GuiService.SelectedObject = nil
+	MOCK_ENTRADA = nil
+	tocar(ui.esq, "Voltar")
+	rodar(0.15 + LC.T.virar + 0.3)
+	check(E().tela == "menu", "Voltar da Loja aberta pelo menu: menu")
+	-- Oficina: a peça exclusiva trancada leva à Loja VIP
+	tocar(ui.esq, "Botao_oficina")
+	rodar(0.15 + LC.T.virar + 0.3)
+	tocar(ui.esq, "Cat_rodas")
+	local nPed = #pedidos
+	tocar(ui.esq, "Opcao_ouro")
+	check(acha(acha(ui.esq, "Opcao_ouro"), "Status").Text == "Robux" and acha(ui.dir, "Preco").Text == "Robux", "rodas de ouro: trancadas (Robux)")
+	check(acha(ui.dir, "Acao").Text == "Loja VIP ›", "carimbo da peça trancada: Loja VIP")
+	quadro("21_oficina_exclusiva", "Oficina: peça exclusiva trancada, o carimbo leva à Loja VIP")
+	tocar(ui.dir, "Acao")
+	rodar(0.15 + LC.T.virar + 0.3)
+	check(#pedidos == nPed and E().tela == "loja" and E().voltarDaLoja == "oficina", "peça trancada abre a Loja VIP (sem pedir ao servidor)")
+	tocar(ui.esq, "Voltar")
+	rodar(0.15 + LC.T.virar + 0.3)
+	check(E().tela == "oficina", "Voltar da Loja aberta pela Oficina: Oficina")
+	tocar(ui.esq, "Voltar")
+	rodar(0.15 + LC.T.virar + 0.3)
+	IdsT.carro_sora_vip, IdsT.carro_charger_vip, IdsT.rodas_ouro, IdsT.solaris_15k = nil, nil, nil, nil
+	LR.porChave.solaris_15k.venda = vendaAntes
+	MOCK_PASSES[1002] = nil
+end
 
 -- ----- Seu Personagem -----
 tocar(ui.esq, "Botao_personagem")
