@@ -75,6 +75,7 @@ end
 local cargas = 0
 local orig = CB.carregar
 CB.carregar = function(id) cargas = cargas + 1; return id == 123 and falsaMalha() or nil end
+local salvo = { p = CF.BASES.popular.malha, s = CF.BASES.supercarro.malha }
 CF.BASES.supercarro.malha = 123
 local tro = Cat.get("trovao")
 local vt = CF.variante(tro)
@@ -107,7 +108,7 @@ check(near((fl.Position - p0).Magnitude, 0, 1e-6) and math.abs(fl.CFrame.LookVec
 check(CB.build(Cat.get("bolinha"), CFrame.new(), {}):GetAttribute("Visual") == "codigo", "popular sem id = código")
 CF.BASES.popular.malha = 999
 check(CB.build(Cat.get("bolinha"), CFrame.new(), {}):GetAttribute("Visual") == "codigo", "malha que não carrega cai no código")
-CF.BASES.popular.malha, CF.BASES.supercarro.malha = 0, 77320140443871
+CF.BASES.popular.malha, CF.BASES.supercarro.malha = salvo.p, salvo.s
 CB.carregar = orig
 check(cargas >= 3, "carregador chamado")
 FIM()

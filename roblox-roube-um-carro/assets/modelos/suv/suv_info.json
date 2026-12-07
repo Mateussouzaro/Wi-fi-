@@ -1,0 +1,28 @@
+{
+ "categoria": "suv",
+ "body_tris": 9631,
+ "body_parts": {
+  "Body_Acento": 1661,
+  "Body_Carroceria": 6248,
+  "Body_Cromado": 82,
+  "Body_Farol": 92,
+  "Body_Interior": 228,
+  "Body_Lanterna": 80,
+  "Body_Pinca": 432,
+  "Body_Vidro": 700,
+  "Opt_Asa": 108
+ },
+ "wheel_tris": {
+  "FL": 1020,
+  "FR": 1020,
+  "RL": 1020,
+  "RR": 1020
+ },
+ "rimB_tris": 720,
+ "dims_studs": {
+  "largura": 6.96,
+  "comprimento": 14.8,
+  "altura": 5.16
+ },
+ "ok_budget": true
+}

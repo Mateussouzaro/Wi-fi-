@@ -12,10 +12,10 @@ local CarFormas = {}
 
 -- comprimento: comprimento do carro no jogo (studs, escala 1); a malha é escalada para ele.
 CarFormas.BASES = {
-	popular = { malha = 0, comprimento = 10.5, asaPadrao = false, faixaPadrao = false },
+	popular = { malha = 72428335441759, comprimento = 10.5, asaPadrao = false, faixaPadrao = false },
 	sedan = { malha = 0, comprimento = 12.5, asaPadrao = false, faixaPadrao = false },
 	suv = { malha = 0, comprimento = 12.5, asaPadrao = true, faixaPadrao = false },
-	esportivo = { malha = 0, comprimento = 12, asaPadrao = true, faixaPadrao = false },
+	esportivo = { malha = 108656286296018, comprimento = 12, asaPadrao = true, faixaPadrao = false },
 	supercarro = { malha = 77320140443871, comprimento = 12.5, asaPadrao = true, faixaPadrao = false },
 	hipercarro = { malha = 0, comprimento = 13, asaPadrao = true, faixaPadrao = false },
 	corrida = { malha = 0, comprimento = 12.5, asaPadrao = true, faixaPadrao = true },

@@ -1,0 +1,28 @@
+{
+ "categoria": "sedan",
+ "body_tris": 9631,
+ "body_parts": {
+  "Body_Acento": 634,
+  "Body_Carroceria": 7036,
+  "Body_Cromado": 322,
+  "Body_Farol": 80,
+  "Body_Interior": 228,
+  "Body_Lanterna": 92,
+  "Body_Pinca": 432,
+  "Body_Vidro": 699,
+  "Opt_Asa": 108
+ },
+ "wheel_tris": {
+  "FL": 1296,
+  "FR": 1296,
+  "RL": 1296,
+  "RR": 1296
+ },
+ "rimB_tris": 444,
+ "dims_studs": {
+  "largura": 6.6,
+  "comprimento": 15.37,
+  "altura": 4.23
+ },
+ "ok_budget": true
+}
