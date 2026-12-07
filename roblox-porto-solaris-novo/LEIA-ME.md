@@ -133,6 +133,18 @@ num pedestal); o carimbo **Vestir** salva e veste o personagem no jogo. **Sortea
   produtos; nada é criado. Imagens: `production/qa/evidence/porto-vitrine-vip-*.png`
   (`VISTAS=vitrine,vitrine_porta,vitrine_dentro,vitrine_placa,vitrine_cima node tests/render_mapa.js ...`).
 
+## Loja Robux (etapas 2-4, versão 36, ainda não publicada)
+
+- 11 itens, todos com `venda = true` em `Shared/LojaRobux.luau` e ids reais em `Shared/IdsRobux.luau`:
+  Sora GT VIP 299, Brava Charger VIP 299, Vulpes GT-S VIP 299, Dinheiro em dobro 199, Passe VIP 249,
+  Rodas de ouro 99, Asa cromada 99, Neon arco-íris 149 (passes); 15.000 Solaris$ 49, 50.000 Solaris$ 149,
+  150.000 Solaris$ 399 (produtos). No Roblox ficam à venda só depois de publicar.
+- Dinheiro em dobro: o dinheiro ganho vale 2x para quem tem o passe.
+- Solaris$: `ProcessReceipt` em `ServerStorage/Modules/Robux.luau` credita o pacote e guarda o recibo (não paga duas vezes).
+- Passe VIP: tag VIP no jogador. Peças exclusivas (rodas de ouro, asa cromada) ficam trancadas na Oficina sem o
+  passe e o carimbo leva à página **Loja VIP** do diário. Neon arco-íris: `NeonArcoiris.client.luau`.
+- Imagens: `production/qa/evidence/porto-loja-pagina.png` e `porto-loja-pecas.png`.
+
 ## Efeitos de drift e turbo (versão 33)
 
 Só no cliente de cada jogador (`StarterPlayerScripts/EfeitosCarro.client.luau`), para todos os carros de
@@ -219,14 +231,14 @@ otimização (antes -> depois):
 ```
 python3 -I tests/luau2lua.py src tests/_lua && python3 -I tests/fixture_carros.py
 node tests/run_t.js tests/test_carros.lua     # 1204 verificações (inclui o Encontro, a exposição e a Vitrine VIP nos dois mapas)
-node tests/run_t.js tests/test_oficina.lua    # 1894 verificações (peças, loja, save e as peças montadas nos 13 carros)
+node tests/run_t.js tests/test_oficina.lua    # 2096 verificações (peças, loja, save e as peças montadas nos 13 carros)
 node tests/run_t.js tests/test_personagem.lua # 793 verificações (catálogo, vestir R15/R6 e cabeça dinâmica, sapatos, save, ordem do servidor)
-node tests/run_t.js tests/test_livro.lua      # 541 verificações (fluxo inteiro do livro num cliente simulado)
-node tests/run_t.js tests/test_robux.lua      # 229 verificações (loja com Robux: itens, Edições VIP, save, passes)
+node tests/run_t.js tests/test_livro.lua      # 616 verificações (fluxo inteiro do livro num cliente simulado)
+node tests/run_t.js tests/test_robux.lua      # 320 verificações (loja com Robux: itens, Edições VIP, save, passes)
 node tests/run_t.js tests/test_efeitos.lua    # 304 verificações (contas do drift/turbo nos 16 carros e o script num cliente simulado, com um VIP)
 node tests/run_t.js tests/test_controles.lua  # 460 verificações (botões na tela, multitoque, DRIFT, opção no save, sem sobrepor o HUD)
 node tests/run_t.js tests/test_graficos.lua    # 78 verificações (níveis, auto pelo aparelho, luz devolvida, efeitos por nível)
-python3 build.py && python3 -I tests/test_lugar.py  # 164 verificações no place.rbxl publicado
+python3 build.py && python3 -I tests/test_lugar.py  # 168 verificações no place.rbxl publicado
 ```
 
 `test_lugar.py` confere o arquivo que vai para o Roblox: os scripts são exatamente os de `src/`, a cidade não tem

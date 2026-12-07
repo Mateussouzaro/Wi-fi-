@@ -23,6 +23,7 @@ Resumo curto e atualizado. Detalhes de cada sistema ficam no `LEIA-ME.md`.
 - Controles na tela e DRIFT (v34): botões de toque, DRIFT no Espaço/B, opção "Botões / Joystick" no Diário.
 - Otimização celular e console (v35, não publicada): níveis de gráficos, controle no carro e no Diário, TV, HUD a 10 Hz, mapa mais leve no build.
 - Ícone e miniaturas: `marketing/icone.py` e `marketing/enviar_capa.py`.
+- Loja Robux pronta no código (etapas 2-4: peças exclusivas, dinheiro em dobro, ProcessReceipt, tag VIP, neon arco-íris, página Loja VIP). Versão 36 ainda não publicada.
 
 ## Decisões
 
@@ -34,6 +35,11 @@ Resumo curto e atualizado. Detalhes de cada sistema ficam no `LEIA-ME.md`.
 - Números de jogabilidade ficam em módulos de dados (ex.: `Shared/Controles.luau`), com contas em funções puras testadas.
 
 ## Pendências
+
+- Publicar a versão 36 (o dono aprova vendo as imagens); depois pôr os itens à venda com
+  `python3 -I tools/criar_robux.py <ícones> --criar`.
+- Passe VIP: as pinturas cromo e ouro ainda não foram feitas.
+- A proteção contra recibos simultâneos (ProcessReceipt) não tem teste.
 
 - Versão 35 (otimização celular e console) publicada em 7 dez 2026, com o "Pode" do dono.
 - Conferir no Studio os valores dos enums: StreamOutBehavior Opportunistic=2 e ModelStreamingBehavior Improved=2.

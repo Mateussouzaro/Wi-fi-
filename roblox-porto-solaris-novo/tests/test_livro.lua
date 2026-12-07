@@ -862,6 +862,10 @@ do
 	local IdsT = require(shared_.IdsRobux)
 	local LR = require(shared_.LojaRobux)
 	local MS = game:GetService("MarketplaceService")
+	-- IdsRobux tem os ids reais (92c436d): guarda e limpa todos, devolve no fim do bloco
+	local idsReais = {}
+	for chave, id in pairs(IdsT) do idsReais[chave] = id end
+	for chave in pairs(idsReais) do IdsT[chave] = nil end
 	local function lojaBotao(chave)
 		return acha(ui.esq, "Loja_" .. chave) or acha(ui.dir, "Loja_" .. chave)
 	end
@@ -896,9 +900,10 @@ do
 	confereEncaixe("loja")
 	-- ids do Roblox (falsos): Sora com id, Charger com id e já comprado, Vulpes sem id, rodas de ouro com id mas fora de
 	-- venda, 15k com id e à venda
-	local vendaAntes = LR.porChave.solaris_15k.venda
+	local vendaAntes, vendaRodas = LR.porChave.solaris_15k.venda, LR.porChave.rodas_ouro.venda
 	IdsT.carro_sora_vip, IdsT.carro_charger_vip, IdsT.rodas_ouro, IdsT.solaris_15k = 1001, 1002, 1003, 2001
 	LR.porChave.solaris_15k.venda = true
+	LR.porChave.rodas_ouro.venda = false
 	MOCK_PASSES[1002] = true
 	local consultas0 = MOCK_CONSULTAS
 	K.loja.vigiar() -- (no jogo roda em task.spawn ao virar para a Loja)
@@ -967,7 +972,8 @@ do
 	tocar(ui.esq, "Voltar")
 	rodar(0.15 + LC.T.virar + 0.3)
 	IdsT.carro_sora_vip, IdsT.carro_charger_vip, IdsT.rodas_ouro, IdsT.solaris_15k = nil, nil, nil, nil
-	LR.porChave.solaris_15k.venda = vendaAntes
+	LR.porChave.solaris_15k.venda, LR.porChave.rodas_ouro.venda = vendaAntes, vendaRodas
+	for chave, id in pairs(idsReais) do IdsT[chave] = id end
 	MOCK_PASSES[1002] = nil
 end
 

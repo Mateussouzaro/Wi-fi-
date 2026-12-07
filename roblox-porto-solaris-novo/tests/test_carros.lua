@@ -292,6 +292,8 @@ end
 -- ===== Vitrine VIP: as Edições VIP (Robux) numa loja de vidro no lado +X do Encontro, nos dois mapas =====
 local Vitrine = require(mods.Vitrine)
 local IdsRobux = require(shared.IdsRobux)
+-- IdsRobux tem os ids reais: a Vitrine é montada sem os 3 carros VIP para o "sem ids" e eles voltam depois
+local idsVip = { IdsRobux.carro_sora_vip, IdsRobux.carro_charger_vip, IdsRobux.carro_vulpes_vip }
 local LojaRobux = require(shared.LojaRobux)
 -- a caixa (alinhada aos eixos) de uma peça, mesmo girada
 local function caixa(p)
@@ -318,6 +320,7 @@ for _, center in ipairs({ MapBuilder.MEET_CENTER, MapBuilder.CLEARVIEW_MEET }) d
 	local Exposicao = require(mods.Exposicao)
 	local expo = Exposicao.build(center)
 	local tocou = {}
+	IdsRobux.carro_sora_vip, IdsRobux.carro_charger_vip, IdsRobux.carro_vulpes_vip = nil, nil, nil -- "sem ids" abaixo
 	local folder = Vitrine.build(center, function(plr, id) table.insert(tocou, { plr, id }) end)
 	check(folder.Name == "VitrineVIP" and folder.Parent == workspace, "Workspace.VitrineVIP" .. tag)
 	local a = Vitrine.AREA
@@ -457,7 +460,7 @@ for _, center in ipairs({ MapBuilder.MEET_CENTER, MapBuilder.CLEARVIEW_MEET }) d
 		FIRE(pr.Triggered, "jogador")
 		check(#tocou == 1 and tocou[1][1] == "jogador" and tocou[1][2] == def.id, "tocar no botão avisa o servidor" .. tag)
 	end
-	IdsRobux.carro_sora_vip, IdsRobux.carro_charger_vip, IdsRobux.carro_vulpes_vip = nil, nil, nil
+	IdsRobux.carro_sora_vip, IdsRobux.carro_charger_vip, IdsRobux.carro_vulpes_vip = table.unpack(idsVip) -- devolve os ids reais
 	-- montar de novo troca a vitrine, sem mexer na exposição
 	local n = 0
 	for _, ch in ipairs(workspace:GetChildren()) do
