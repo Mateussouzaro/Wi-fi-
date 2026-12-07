@@ -61,6 +61,18 @@ def gen_ids(ids):
     return "\n".join(lines) + "\n"
 
 
+# Lighting.Technology = Future (Enum.Technology.Future = 4): só o arquivo do lugar pode escolher (script não pode).
+# Streaming (design/art-direction.md "Mapa"): StreamingEnabled, Opportunistic (StreamOutBehavior = 2), raio alvo 400.
+# ModelStreamingBehavior = Improved (2). As garagens são Models Atomic (GarageBuilder) e a esteira é Persistent
+# (Main.server), então compra e roubo nunca veem um carro ou garagem pela metade.
+# Valores de enum conferidos de memória (sem docs/engine-reference para Roblox): verificar no Studio.
+SERVICE_PROPS = {
+    "Workspace": '<float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool>'
+                 '<int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">400</int>'
+                 '<token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token>',
+    "Lighting": '<token name="Technology">4</token>',
+}
+
 ref = iter(f"RBX{i:032X}" for i in range(1, 1000000))
 
 
@@ -84,12 +96,13 @@ def script(path):
 
 def folder(path, cls="Folder"):
     kids = ""
+    body = SERVICE_PROPS.get(cls, "") if cls == path.name else ""
     for p in sorted(path.iterdir()):
         if p.is_dir():
             kids += folder(p, CONTAINERS.get(p.name, "Folder"))
         elif p.suffix == ".luau":
             kids += script(p)
-    return item(cls, path.name, children=kids)
+    return item(cls, path.name, body, children=kids)
 
 
 def build_xml():
@@ -99,7 +112,7 @@ def build_xml():
         if d.is_dir():
             xml += folder(d, s)
         else:
-            xml += item(s, s, '<float name="Gravity">196.2</float>' if s == "Workspace" else "")
+            xml += item(s, s, SERVICE_PROPS.get(s, ""))
     return xml + "</roblox>"
 
 

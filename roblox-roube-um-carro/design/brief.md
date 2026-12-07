@@ -19,7 +19,7 @@ Chances da esteira fora de evento (somam 100%). Edição Limitada só aparece em
 
 | Raridade | Cor (RGB) | Chance | Preço | Renda/s (base) | Apresentação (FX) |
 |---|---|---|---|---|---|
-| Comum | cinza claro 200,205,215 | 50% | 100 – 400 | 5 | etiqueta simples |
+| Comum | cinza claro 200,205,215 | 50% | 100 – 200 | 5 | etiqueta simples |
 | Incomum | verde 80,220,100 | 25% | 750 – 1,5 mil | 15 | brilho verde no chão |
 | Raro | azul 60,150,255 | 13% | 3 mil – 6 mil | 40 | anel azul + faíscas |
 | Épico | roxo 170,80,255 | 7% | 12 mil – 25 mil | 100 | coluna de luz roxa, som "uau" |
@@ -64,7 +64,7 @@ no catálogo).
 
 | Upgrade | Níveis | Custo | Efeito |
 |---|---|---|---|
-| Vagas | 6 → 20 | `400 × 2,2^(n−7)` para a vaga n (7ª = 400; 10ª ≈ 4,3 mil; 15ª ≈ 220 mil; 20ª ≈ 11,3 mi) | +1 vaga (limitado pela expansão) |
+| Vagas | 10 → 20 (o jogador novo começa na expansão P, 10 vagas) | `400 × 2,2^(n−7)` para a vaga n (7ª = 400; 10ª ≈ 4,3 mil; 15ª ≈ 220 mil; 20ª ≈ 11,3 mi) | +1 vaga (limitado pela expansão) |
 | Expansão da garagem | P → M → G | 25 mil / 750 mil / 20 mi | teto de vagas 10 / 15 / 20 |
 | Portão | 1 → 5 | 2 mil, 15 mil, 80 mil, 400 mil, 2 mi | trava 30/45/60/75/90 s; +0,5 s no roubo por nível |
 | Bônus de renda | 0 → 10 | `5.000 × 3^nivel` | +10% de renda por nível |
@@ -126,5 +126,5 @@ UI: faixa no topo com nome, ícone e cronômetro; aviso 30 s antes de começar.
 | 1:30 | Renda já em ~10/s; coleta automática com chuva de moedas; dica "Pise no tapete verde para coletar". |
 | 2:30 | Segunda compra; painel de raridades abre sozinho uma vez ("Quanto mais raro, mais rende"). |
 | 3:30 | Dica de roubo: seta para uma garagem rival destrancada; explica que roubar encerra a proteção de novato. |
-| 4:00 | Primeiro upgrade (7ª vaga, 400); conquista "Primeira Compra" + nível 2. |
+| 4:00 | Conquista "Primeira Compra" + nível 2; dica de upgrades (portão 1 = 2 mil; começa com 10 vagas na expansão P). |
 | 5:00 | Faixa do próximo evento com cronômetro; dica do portão (trancar). |
