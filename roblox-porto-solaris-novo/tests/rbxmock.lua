@@ -664,3 +664,28 @@ end
 function Inst.BindAction(o, nome, fn, botao, ...) Inst.BindActionAtPriority(o, nome, fn, botao, nil, ...) end
 function Inst.UnbindAction(o, nome) local raw = rawget(o, "_p") if raw._acoes then raw._acoes[nome] = nil end end
 function ACAO(servico, nome) local raw = rawget(servico, "_p") return raw._acoes and raw._acoes[nome] end
+
+-- ---------------------------------------------------------------- additions for the graphics tier (Shared/Graficos)
+table.clear = table.clear or function(t) for k in pairs(t) do t[k] = nil end end
+EVENTS.GamepadConnected = true
+EVENTS.GamepadDisconnected = true
+VALID.Camera.ViewportSize = true
+-- pinhole projection like the engine's: (x px, y px, depth in studs), and whether it is inside the viewport
+function Inst.WorldToViewportPoint(cam, p)
+	local rel = cam.CFrame:PointToObjectSpace(p)
+	local vs = rawget(cam, "_p").ViewportSize or Vector2.new(800, 600)
+	local depth = -rel.Z
+	if depth <= 1e-6 then return v3(0, 0, depth), false end
+	local f = (vs.Y / 2) / math.tan(math.rad(rawget(cam, "_p").FieldOfView or 70) / 2)
+	local x, y = vs.X / 2 + rel.X / depth * f, vs.Y / 2 - rel.Y / depth * f
+	return v3(x, y, depth), x >= 0 and x <= vs.X and y >= 0 and y <= vs.Y
+end
+-- EfeitosCarro requires Shared.Graficos: tests written before it existed only register EfeitosCarro
+local MODULE_ANTES = MODULE
+function MODULE(parent, name, path)
+	local m = MODULE_ANTES(parent, name, path)
+	if name == "EfeitosCarro" and not parent:FindFirstChild("Graficos") then
+		MODULE_ANTES(parent, "Graficos", (path:gsub("EfeitosCarro%.lua$", "Graficos.lua")))
+	end
+	return m
+end

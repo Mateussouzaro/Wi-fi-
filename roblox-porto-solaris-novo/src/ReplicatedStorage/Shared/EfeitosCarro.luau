@@ -10,6 +10,7 @@
 local Shared = script.Parent
 local Pecas = require(Shared.Pecas)
 local PecasCarro = require(Shared.PecasCarro)
+local Graficos = require(Shared.Graficos)
 
 local EfeitosCarro = {}
 
@@ -200,22 +201,9 @@ EfeitosCarro.ACELERACAO = {
 	PLENA = 70, -- studs/s² que contam como pé no fundo
 }
 
---- Qualidade gráfica do Roblox (Configurações > Qualidade gráfica; 0 = automático) e o que cada uma pode gastar.
+--- Quanto os efeitos gastam: vem do nível de gráficos (atributo "Graficos" do LocalPlayer, ver Shared/Graficos e
+--- Graficos.PERFIS[nivel].efeitos). Aqui só o que não depende do nível.
 EfeitosCarro.QUALIDADE = {
-	DESLIGA_ATE = 1, -- nível 1: nenhum efeito
-	AUTOMATICO = 5, -- o automático conta como este nível (celular médio)
-	ESCALA_MIN = 0.3, -- escala das taxas no nível 2 (no 10 é 1)
-	ALCANCE = 250, -- studs da câmera até o carro, na qualidade máxima
-	ALCANCE_MIN = 140, -- no nível 2
-	CARROS_MIN = 3, -- carros com efeito ao mesmo tempo no nível 2 (os mais perto)
-	CARROS_MAX = 10, -- no nível 10
-	HZ_BAIXO = 15, -- atualizações por segundo: níveis 2-4
-	HZ_MEDIO = 20, -- 5-7
-	HZ_ALTO = 30, -- 8-10
-	LUZ_A_PARTIR = 6, -- luz das chamas a partir deste nível
-	CALOR_A_PARTIR = 6, -- calor no escape a partir deste nível
-	NUCLEO_A_PARTIR = 3, -- núcleo azul do turbo a partir deste nível
-	RELER = 2, -- de quanto em quanto tempo a qualidade é lida de novo (s)
 	DESBOTAR = 0.2, -- de quanto em quanto tempo as marcas são desbotadas (s)
 }
 
@@ -314,14 +302,17 @@ function EfeitosCarro.taxaFumaca(intensidade: number, escala: number): number
 	return math.min(F.TETO, F.TAXA_MAX * clamp01(intensidade) * escala)
 end
 
---- Tamanho da nuvem ao nascer, no meio e no fim da vida (studs), para a intensidade.
-function EfeitosCarro.tamanhoFumaca(intensidade: number): { number }
+--- Tamanho da nuvem ao nascer, no meio e no fim da vida (studs), para a intensidade. fimMax (o fumacaFim do
+--- orçamento) limita o fim; o meio encolhe na mesma proporção e o começo fica igual.
+function EfeitosCarro.tamanhoFumaca(intensidade: number, fimMax: number?): { number }
 	local F = EfeitosCarro.FUMACA
 	local i = clamp01(intensidade)
 	local function t(par)
 		return par[1] + (par[2] - par[1]) * i
 	end
-	return { t(F.TAMANHO_INICIO), t(F.TAMANHO_MEIO), t(F.TAMANHO_FIM) }
+	local fim = t(F.TAMANHO_FIM)
+	local k = (fimMax and fimMax < fim) and fimMax / fim or 1
+	return { t(F.TAMANHO_INICIO), t(F.TAMANHO_MEIO) * k, fim * k }
 end
 
 --- Chamas: acelerador (-1..1), fração da velocidade máxima e o turbo instalado ("turbo", "biturbo" ou nil).
@@ -410,44 +401,24 @@ function EfeitosCarro.turboDoCarro(def, vel: number?, forca: number?, atributo: 
 	return achado
 end
 
---- Nível da qualidade gráfica (0 = automático, 1..10) a partir do valor de UserGameSettings.SavedQualityLevel
---- (o EnumItem, o texto dele ou um número).
-function EfeitosCarro.nivelQualidade(valor: any): number
-	if type(valor) == "number" then
-		return math.clamp(math.floor(valor), 0, 10)
-	end
-	local texto = string.match(tostring(valor), "QualityLevel(%d+)")
-	local n = texto and tonumber(texto)
-	return n and math.clamp(n, 0, 10) or 0
-end
-
---- O que os efeitos podem gastar num nível de qualidade (nil = desligados): escala das taxas, marcas, alcance,
---- quantos carros, atualizações por segundo e se há luz, calor e núcleo do turbo.
-function EfeitosCarro.orcamento(nivel: number)
-	local Q = EfeitosCarro.QUALIDADE
-	if nivel == 0 then
-		nivel = Q.AUTOMATICO
-	end
-	if nivel <= Q.DESLIGA_ATE then
-		return nil
-	end
-	local k = clamp01((nivel - 2) / 8)
-	local hz = Q.HZ_MEDIO
-	if nivel <= 4 then
-		hz = Q.HZ_BAIXO
-	elseif nivel >= 8 then
-		hz = Q.HZ_ALTO
-	end
+--- O que os efeitos podem gastar no nível de gráficos ("alto" | "medio" | "baixo"; outro valor = o padrão,
+--- Graficos.NIVEL_PADRAO): escala das taxas, marcas, alcance, quantos carros, atualizações por segundo, tamanho
+--- final e vida da fumaça e se há luz, calor e núcleo do turbo. Uma tabela nova (pode guardar).
+function EfeitosCarro.orcamento(nivel: any)
+	local n = Graficos.nivel(nivel)
+	local P = Graficos.PERFIS[n].efeitos
 	return {
-		nivel = nivel,
-		escala = Q.ESCALA_MIN + (1 - Q.ESCALA_MIN) * k,
-		marcas = math.floor(EfeitosCarro.MARCA.MAX * (0.25 + 0.75 * k) + 0.5),
-		alcance = Q.ALCANCE_MIN + (Q.ALCANCE - Q.ALCANCE_MIN) * k,
-		carros = math.floor(Q.CARROS_MIN + (Q.CARROS_MAX - Q.CARROS_MIN) * k + 0.5),
-		hz = hz,
-		luz = nivel >= Q.LUZ_A_PARTIR,
-		calor = nivel >= Q.CALOR_A_PARTIR,
-		nucleo = nivel >= Q.NUCLEO_A_PARTIR,
+		nivel = n,
+		escala = P.escala,
+		marcas = math.min(P.marcas, EfeitosCarro.MARCA.MAX),
+		alcance = P.alcance,
+		carros = P.carros,
+		hz = P.hz,
+		fumacaFim = P.fumacaFim,
+		vida = { P.vida[1], P.vida[2] },
+		luz = P.luz,
+		calor = P.calor,
+		nucleo = P.nucleo,
 	}
 end
 
@@ -576,6 +547,14 @@ function Anel.tirar(self): any
 	self.ini = self.ini % self.cap + 1
 	self.n -= 1
 	return velho
+end
+
+--- O k-ésimo item (1 = o mais velho), sem copiar nada.
+function Anel.em(self, k: number): any
+	if k < 1 or k > self.n then
+		return nil
+	end
+	return self.buf[(self.ini + k - 2) % self.cap + 1]
 end
 
 --- Lista dos itens, do mais velho ao mais novo (uma cópia: pode mexer no anel enquanto percorre).
