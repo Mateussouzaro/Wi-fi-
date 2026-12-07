@@ -517,5 +517,45 @@ do
 	check(bloco.ModelStreamingMode == Enum.ModelStreamingMode.Atomic, "carro de blocos também: Atomic")
 end
 
+-- ===== BUG-DIRECAO-2: roda esterçada não bate no chassi (base, casco, chassi do carro de blocos) =====
+do
+	local function temNC(model, a, b)
+		for _, d in ipairs(model:GetDescendants()) do
+			if d.ClassName == "NoCollisionConstraint" and ((d.Part0 == a and d.Part1 == b) or (d.Part0 == b and d.Part1 == a)) then
+				return true
+			end
+		end
+		return false
+	end
+	-- ao alcance: o centro da roda a até raio + largura da caixa da peça (qualquer esterço até o limite do servo)
+	local function alcanca(w, p)
+		local l = p.CFrame:PointToObjectSpace(w.Position)
+		local h = p.Size / 2
+		local d = Vector3.new(l.X - math.clamp(l.X, -h.X, h.X), l.Y - math.clamp(l.Y, -h.Y, h.Y), l.Z - math.clamp(l.Z, -h.Z, h.Z))
+		return d.Magnitude <= w.Size.Y / 2 + w.Size.X
+	end
+	local fake = { id = "x", name = "Teste", model = "Nao Existe", price = 0, topSpeed = 100, torque = 1, length = 14, color = Color3.new(1, 0, 0), stripe = Color3.new(0, 0, 0) }
+	local lista = {}
+	for _, def in ipairs(CarCatalog.todos) do
+		table.insert(lista, def)
+	end
+	table.insert(lista, fake)
+	WARNINGS = {}
+	for _, def in ipairs(lista) do
+		local model = CarBuilder.build(def, CFrame.new(0, 3, 0), nil)
+		local faltam = {}
+		for _, w in ipairs(model:GetChildren()) do
+			if w:IsA("BasePart") and string.sub(w.Name, 1, 5) == "Wheel" then
+				for _, p in ipairs(model:GetDescendants()) do
+					if p:IsA("BasePart") and p.CanCollide and string.sub(p.Name, 1, 5) ~= "Wheel" and alcanca(w, p) and not temNC(model, w, p) then
+						table.insert(faltam, w.Name .. "-" .. p.Name)
+					end
+				end
+			end
+		end
+		check(#faltam == 0, "roda não colide com o chassi ao alcance (" .. def.id .. "): " .. table.concat(faltam, ", "))
+	end
+end
+
 print(string.format("%d checks, %d falhas", checks, fails))
 print(fails == 0 and "ALL OK" or "FALHOU")

@@ -231,7 +231,7 @@ local BASEPART = { Part = true, WedgePart = true, CornerWedgePart = true, MeshPa
 local EVENTS = { Triggered = true, Changed = true, OnServerEvent = true, Event = true, PlayerAdded = true, PlayerRemoving = true, Heartbeat = true, Touched = true, ChildAdded = true, CharacterAdded = true, Completed = true,
 	OnClientEvent = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true, MouseEnter = true, MouseLeave = true, InputBegan = true, InputEnded = true, InputChanged = true,
 	TouchPinch = true, RenderStepped = true, Stepped = true, DescendantAdded = true, DescendantRemoving = true, Seated = true, Activated = true, Ended = true, FocusLost = true, AncestryChanged = true, ChildRemoved = true, Died = true,
-	PromptGamePassPurchaseFinished = true, TouchStarted = true, TouchMoved = true, TouchEnded = true, LastInputTypeChanged = true, WindowFocusReleased = true }
+	PromptGamePassPurchaseFinished = true, TouchStarted = true, TouchMoved = true, TouchEnded = true, LastInputTypeChanged = true, WindowFocusReleased = true, MenuOpened = true }
 local Inst = {}
 local ALL = {}
 local function isA(o, c)

@@ -54,6 +54,8 @@ local direcaoToque = 0 -- direção dos botões, com rampa
 local toques = Controles.novosToques()
 local ajustes: { [any]: { number } } = {} -- correção das coordenadas de cada toque (Controles.ajuste)
 local teclasDrift: { [any]: boolean } = {} -- Espaço / B segurados como freio de mão
+local noticias: { [any]: number } = {} -- relógio do último Begin/Change de cada toque (Controles.toquePreso)
+local relogio = 0 -- segundos somados dos Heartbeats
 
 -- ===================================================================================== botões na tela
 
@@ -160,6 +162,7 @@ local function soltar(input: any)
 	if toques.botaoDe(input) then
 		toques.solta(input)
 		ajustes[input] = nil
+		noticias[input] = nil
 		pintar()
 	end
 end
@@ -167,7 +170,14 @@ end
 local function soltarTudo()
 	toques.soltaTudo()
 	ajustes = {}
+	noticias = {}
 	pintar()
+end
+
+-- perdeu o foco ou abriu o menu do Roblox: o fim dos toques e das teclas pode não chegar
+local function soltarTudoETeclas()
+	soltarTudo()
+	teclasDrift = {}
 end
 
 -- retângulos dos botões nas mesmas coordenadas dos toques (AbsolutePosition: o Roblox calcula)
@@ -192,6 +202,7 @@ for nome, b in botoes do
 			return
 		end
 		toques.aperta(input, nome)
+		noticias[input] = relogio
 		local r = retangulos()[nome]
 		if r then
 			local dx, dy = Controles.ajuste(input.Position.X, input.Position.Y, r[1], r[2], r[3], r[4])
@@ -212,6 +223,7 @@ UserInputService.TouchMoved:Connect(function(input: InputObject)
 	if not atual then
 		return
 	end
+	noticias[input] = relogio
 	local a = ajustes[input] or { 0, 0 }
 	local novo = Controles.aoMover(atual, input.Position.X - a[1], input.Position.Y - a[2], retangulos(), B.FOLGA)
 	if novo == nil then
@@ -227,7 +239,8 @@ UserInputService.InputEnded:Connect(function(input: InputObject)
 		soltar(input)
 	end
 end)
-UserInputService.WindowFocusReleased:Connect(soltarTudo)
+UserInputService.WindowFocusReleased:Connect(soltarTudoETeclas)
+GuiService.MenuOpened:Connect(soltarTudoETeclas)
 UserInputService.LastInputTypeChanged:Connect(function(tipo)
 	modo = Controles.modoEntrada(modo, tipo)
 end)
@@ -363,6 +376,7 @@ local function release()
 		ContextActionService:UnbindAction("FreioDeMao")
 	end
 	current = nil
+	soltarTudo()
 	teclasDrift = {}
 	velocidadeEscrita = 0
 	player:SetAttribute("CarSpeed", 0)
@@ -423,17 +437,18 @@ local function atualizarTela()
 	end
 end
 
--- toques que acabaram sem aviso (o celular pode perder um evento): soltos
+-- toques que acabaram sem aviso (o celular pode perder um evento): soltos; e os presos (Controles.toquePreso)
 local function limparToques()
 	for _, k in toques.chaves() do
 		local st = k.UserInputState
-		if st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel then
+		if st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel or Controles.toquePreso(st, relogio - (noticias[k] or relogio)) then
 			soltar(k)
 		end
 	end
 end
 
 RunService.Heartbeat:Connect(function(dt: number)
+	relogio += dt
 	atualizarTela()
 	local c = current
 	if not c then

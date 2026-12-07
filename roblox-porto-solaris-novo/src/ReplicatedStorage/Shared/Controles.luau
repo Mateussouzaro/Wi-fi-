@@ -40,6 +40,11 @@ Controles.BOTOES = {
 	BORDA_APERTADO = 3.5,
 	--- Um dedo que escorrega para fora do botão só solta depois de passar isto da borda (o polegar mexe um pouco).
 	FOLGA = 24,
+	--- Pedais (ACELERAR, FREIO/RÉ, DRIFT): o polegar que escorrega segura o mesmo pedal até isto fora da borda e
+	--- depois solta; nunca passa para outro pedal (BUG-DIRECAO-2: o polegar do ACELERAR caía no FREIO ou no DRIFT).
+	FOLGA_PEDAL = 16,
+	--- Só estes rolam de um para o outro com o dedo na tela (◀ e ▶).
+	ROLA = { Esquerda = true, Direita = true },
 	SETA_TAMANHO = 34, -- comprimento de cada traço da seta desenhada (pontos)
 	SETA_GROSSURA = 9,
 }
@@ -109,6 +114,10 @@ Controles.TV = { ESCALA = 1.35 }
 
 --- Loja (Shop.client): tamanho de cada amostra de cor da pintura. Alvo de toque de pelo menos 44 x 44 pontos.
 Controles.LOJA = { AMOSTRA = Vector2.new(48, 44) }
+
+--- Toque preso (BUG-DIRECAO-2): o celular pode perder o fim de um toque. Um botão segurado por um toque que não diz
+--- mais Begin/Change e não deu notícia (começo ou movimento) há PRESO segundos é solto. Dedo parado não é solto.
+Controles.TOQUE = { PRESO = 1.5 }
 
 --- Esterço das rodas da frente.
 Controles.DIRECAO = {
@@ -368,23 +377,31 @@ function Controles.ajuste(x: number, y: number, rx: number, ry: number, rw: numb
 end
 
 --- Um dedo que segura o botão `atual` se mexeu para (x, y) (já corrigido). rets = { [nome] = { x, y, w, h, canto } }.
---- Devolve o botão que ele segura agora: o mesmo (ainda dentro, com folga), outro do mesmo lado da tela em que
---- ele entrou (o polegar rolando de ◀ para ▶) ou nil (escorregou para fora: solta).
+--- Devolve o botão que ele segura agora: o mesmo (ainda dentro, com folga; nos pedais, BOTOES.FOLGA_PEDAL), a outra
+--- seta em que ele entrou (o polegar rolando de ◀ para ▶; só BOTOES.ROLA rola) ou nil (escorregou para fora: solta).
 function Controles.aoMover(atual: string, x: number, y: number, rets: { [string]: { any } }, folga: number): string?
 	local r = rets[atual]
 	if not r then
 		return nil
 	end
-	-- outro botão do mesmo lado, sem folga: ganha de ficar no atual só pela folga
+	local B = Controles.BOTOES
+	local rola = B.ROLA[atual] == true
+	-- a outra seta, sem folga: ganha de ficar no atual só pela folga
 	for nome, o in rets do
-		if nome ~= atual and o[5] == r[5] and Controles.dentro(x, y, o[1], o[2], o[3], o[4], 0) then
+		if rola and nome ~= atual and B.ROLA[nome] and o[5] == r[5] and Controles.dentro(x, y, o[1], o[2], o[3], o[4], 0) then
 			return nome
 		end
 	end
-	if Controles.dentro(x, y, r[1], r[2], r[3], r[4], folga) then
+	if Controles.dentro(x, y, r[1], r[2], r[3], r[4], rola and folga or math.min(folga, B.FOLGA_PEDAL)) then
 		return atual
 	end
 	return nil
+end
+
+--- Se um toque que segura um botão está preso: o estado dele (UserInputState) não é Begin nem Change e ele não dá
+--- notícia há `semNoticias` segundos, pelo menos TOQUE.PRESO.
+function Controles.toquePreso(estado: any, semNoticias: number): boolean
+	return estado ~= Enum.UserInputState.Begin and estado ~= Enum.UserInputState.Change and semNoticias >= Controles.TOQUE.PRESO
 end
 
 --- Os dedos na tela: cada toque (chave: o InputObject, o mesmo do começo ao fim do toque) segura no máximo um

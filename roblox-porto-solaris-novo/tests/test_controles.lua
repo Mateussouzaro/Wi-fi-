@@ -289,7 +289,13 @@ parte("toques", function()
 	check(C.aoMover("Esquerda", 100, 250, rets, 24) == "Esquerda", "no vão entre as setas (folga): continua")
 	check(C.aoMover("Esquerda", 150, 250, rets, 24) == "Direita", "escorregou de ◀ para ▶: troca (polegar rolando)")
 	check(C.aoMover("Esquerda", 400, 100, rets, 24) == nil, "escorregou para longe: solta")
-	check(C.aoMover("Acelerar", 620, 150, rets, 24) == "Drift", "do ACELERAR para o DRIFT (mesmo lado): troca")
+	rets.Freio = { 584, 216, 96, 80, "direita" }
+	local fp = C.BOTOES.FOLGA_PEDAL or 24
+	check(C.aoMover("Acelerar", 620, 150, rets, 24) == nil, "do ACELERAR para dentro do DRIFT: solta, não troca de pedal (BUG-DIRECAO-2)")
+	check(C.aoMover("Acelerar", 620, 260, rets, 24) == nil, "do ACELERAR para dentro do FREIO: solta, não troca de pedal")
+	check(C.aoMover("Acelerar", 690 - fp + 2, 260, rets, 24) == "Acelerar", "pedal: dentro da FOLGA_PEDAL continua no ACELERAR")
+	check(C.aoMover("Freio", 690 + 20, 250, rets, 24) == nil, "do FREIO para o ACELERAR: solta, não acelera")
+	check(C.aoMover("Drift", 590, 250, rets, 24) == nil, "do DRIFT para o FREIO: solta")
 	check(C.aoMover("Esquerda", 640, 160, rets, 24) == nil, "não pula para o outro lado da tela")
 	local T = C.novosToques()
 	local a, b, c, d = {}, {}, {}, {}
@@ -1627,6 +1633,106 @@ parte("botão ENTRAR/SAIR", function()
 	entrada(Enum.UserInputType.Touch)
 	hum.SeatPart = nil
 	rodar(0.2)
+end)
+
+parte("BUG-DIRECAO-2: sem direção sozinha, pedal não troca, toque preso solta", function()
+	UIS.TouchEnabled = true
+	entrada(Enum.UserInputType.Touch)
+	hum.SeatPart = nil
+	rodar(DT)
+	hum.SeatPart = seat
+	rodar(0.1)
+	medir()
+	check(aparecendo(), "no carro, celular: botões na tela")
+	local function retos()
+		return servos[1].TargetAngle == 0 and servos[2].TargetAngle == 0
+	end
+	-- nenhuma seta apertada: rodas retas em qualquer velocidade, mesmo escorregando de lado
+	for _, v in ipairs({ 0, 10, C.DRIFT.VEL_MIN - 1, C.DRIFT.VEL_MIN + 5, 60, TOP }) do
+		for _, lado in ipairs({ 0, 8, -8 }) do
+			por(v, lado)
+			seat.SteerFloat = 0.7 -- o joystick do Roblox escondido não manda nada
+			rodar(0.2)
+			check(retos(), "sem seta: rodas retas a " .. v .. " studs/s, lateral " .. lado .. " (" .. servos[1].TargetAngle .. ")")
+		end
+	end
+	seat.SteerFloat = 0
+	-- DRIFT solta depois de largar: aderência de volta, sem contra-esterço
+	por(60, 6)
+	local x = aperta("Drift")
+	rodar(0.3)
+	solta(x)
+	rodar(C.DRIFT.RECUPERA + 0.1)
+	check(near(atrito(rodasTras[1]), 2.2, 1e-6) and seat:GetAttribute(C.ATRIBUTO_DRIFT) == 0 and retos(), "soltou o DRIFT: traseira volta e as rodas ficam retas")
+	-- pedal não troca: polegar no ACELERAR escorregando para o FREIO
+	por(0)
+	local a = aperta("Acelerar")
+	rodar(DT)
+	local fx, fy = centro("Freio")
+	move(a, fx, fy)
+	rodar(DT)
+	check(apertados().Freio == nil, "ACELERAR escorregou para o FREIO: o FREIO não aperta")
+	check(apertados().Acelerar == nil, "ACELERAR escorregou para longe da folga: solta")
+	solta(a)
+	local d = aperta("Drift")
+	rodar(DT)
+	local ax, ay = centro("Acelerar")
+	move(d, ax, ay)
+	rodar(DT)
+	check(apertados().Acelerar == nil, "DRIFT escorregou para o ACELERAR: não acelera sozinho")
+	solta(d)
+	local e = aperta("Esquerda")
+	rodar(DT)
+	local dx, dy = centro("Direita")
+	move(e, dx, dy)
+	rodar(DT)
+	check(apertados().Direita == true, "as setas ainda rolam de ◀ para ▶")
+	solta(e)
+	rodar(DT)
+	-- toque preso: o fim do toque se perdeu (o objeto não diz mais Begin/Change e não chega evento)
+	local T = C.TOQUE and C.TOQUE.PRESO or 1.5
+	local s = aperta("Direita")
+	rodar(DT)
+	s.UserInputState = Enum.UserInputState.None
+	rodar(T * 0.5)
+	check(apertados().Direita == true, "toque sem notícias há pouco tempo: ainda segura")
+	rodar(T * 0.5 + 0.2)
+	check(apertados().Direita == nil, "toque perdido: solta sozinho depois de " .. T .. " s")
+	rodar(0.5)
+	check(retos(), "toque perdido: a direção volta ao centro")
+	-- dedo parado em cima do botão (sem eventos): continua apertado
+	local r1 = aperta("Acelerar")
+	local r2 = aperta("Esquerda")
+	r2.UserInputState = Enum.UserInputState.Change
+	rodar(T * 3)
+	check(apertados().Acelerar == true and apertados().Esquerda == true, "dedo parado no botão: não solta")
+	-- perdeu o foco: solta toques e o freio de mão do teclado
+	por(60)
+	local acao = ACAO(CAS, "FreioDeMao")
+	local esp = { KeyCode = Enum.KeyCode.Space, UserInputType = Enum.UserInputType.Keyboard, UserInputState = Enum.UserInputState.Begin }
+	if acao then
+		acao.fn("FreioDeMao", Enum.UserInputState.Begin, esp)
+	end
+	check(next(S().drift or {}) ~= nil, "Espaço em velocidade segura o freio de mão")
+	FIRE(UIS.WindowFocusReleased)
+	rodar(DT)
+	check(next(apertados()) == nil and next(S().drift or {}) == nil, "perdeu o foco: solta botões e o freio de mão")
+	r1.UserInputState = Enum.UserInputState.End
+	r2.UserInputState = Enum.UserInputState.End
+	-- abriu o menu do Roblox: solta tudo
+	local m = aperta("Acelerar")
+	rodar(DT)
+	FIRE(GuiService.MenuOpened)
+	rodar(DT)
+	check(next(apertados()) == nil, "menu do Roblox aberto: solta tudo")
+	m.UserInputState = Enum.UserInputState.End
+	-- saiu do banco: solta tudo
+	local q = aperta("Acelerar")
+	rodar(DT)
+	hum.SeatPart = nil
+	rodar(DT)
+	check(next(apertados()) == nil, "saiu do carro: nada apertado")
+	q.UserInputState = Enum.UserInputState.End
 end)
 
 print(string.format("controles: %d checks, %d falhas", checks, fails))

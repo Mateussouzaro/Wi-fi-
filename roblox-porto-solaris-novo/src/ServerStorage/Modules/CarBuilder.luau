@@ -184,6 +184,11 @@ function CarBuilder.buildPack(def, cf: CFrame, custom, pecas): (Model?, VehicleS
 		nc.Part0 = hull
 		nc.Part1 = wheel
 		nc.Parent = wheel
+		-- a roda esterçada alcança a base invisível (BUG-DIRECAO-2)
+		local nb = Instance.new("NoCollisionConstraint")
+		nb.Part0 = base
+		nb.Part1 = wheel
+		nb.Parent = wheel
 
 		local motor = Instance.new("HingeConstraint")
 		motor.Name = "Motor" .. tag
@@ -312,6 +317,11 @@ local function montar(def, cf: CFrame, custom, pecas)
 		wheel.Shape = Enum.PartType.Cylinder -- eixo ao longo de X
 		wheel.CanQuery = true
 		wheel.CustomPhysicalProperties = PhysicalProperties.new(0.5, 2.2, 0, 100, 0)
+		-- a roda esterçada alcança o chassi (BUG-DIRECAO-2)
+		local nc = Instance.new("NoCollisionConstraint")
+		nc.Part0 = chassis
+		nc.Part1 = wheel
+		nc.Parent = wheel
 		local rim = newPart(model, "Rim" .. tag, Vector3.new(1.3, R * 1.2, R * 1.2), wheelCF, Color3.fromRGB(200, 200, 210), Enum.Material.Metal, false)
 		rim.Shape = Enum.PartType.Cylinder
 		weld(rim, wheel)
