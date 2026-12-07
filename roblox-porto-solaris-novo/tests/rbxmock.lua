@@ -664,3 +664,27 @@ end
 function Inst.BindAction(o, nome, fn, botao, ...) Inst.BindActionAtPriority(o, nome, fn, botao, nil, ...) end
 function Inst.UnbindAction(o, nome) local raw = rawget(o, "_p") if raw._acoes then raw._acoes[nome] = nil end end
 function ACAO(servico, nome) local raw = rawget(servico, "_p") return raw._acoes and raw._acoes[nome] end
+
+-- ---------------------------------------------------------------- OTIM-D (diário com controle e TV)
+-- Minimal additions; otim-c has its own versions of the last three, the merge keeps one of each.
+-- gamepad selection members on the GUI classes (Roblox has them on every GuiObject)
+for _, cls in ipairs({ "TextButton", "ImageButton", "TextLabel", "Frame", "ScrollingFrame", "ImageLabel", "ViewportFrame", "TextBox" }) do
+	for _, k in ipairs({ "SelectionImageObject", "NextSelectionUp", "NextSelectionDown", "NextSelectionLeft", "NextSelectionRight", "SelectionGroup",
+		"SelectionBehaviorUp", "SelectionBehaviorDown", "SelectionBehaviorLeft", "SelectionBehaviorRight", "SelectionOrder" }) do
+		if VALID[cls] then VALID[cls][k] = true end
+	end
+end
+-- GuiService:IsTenFootInterface() (MOCK_TENFOOT = true: a console on a TV)
+if not Inst.IsTenFootInterface then function Inst.IsTenFootInterface() return MOCK_TENFOOT == true end end
+-- UserInputService:GetLastInputType() (MOCK_ENTRADA = "UserInputType.Gamepad1": a controller)
+if not Inst.GetLastInputType then function Inst.GetLastInputType() return MOCK_ENTRADA or "UserInputType.Touch" end end
+-- like Roblox: SetAttribute fires GetAttributeChangedSignal when the value changes
+do
+	local antes = Inst.SetAttribute
+	Inst.SetAttribute = function(o, k, v)
+		local old = rawget(o, "_p")._attrs[k]
+		antes(o, k, v)
+		local sg = rawget(o, "_p")["_ac_" .. k]
+		if sg and old ~= v then FIRE(sg) end
+	end
+end

@@ -1038,6 +1038,205 @@ rodar(0.6)
 check(not E().aberto and disparos[#disparos] == "Spawn", "sem vidro: fecha e chama o carro")
 snap.prefs.vidro = true
 
+-- =====================================================================================
+-- OTIM-D: controle (gamepad), Gráficos, alvos de toque, área segura, dinheiro pelo atributo
+-- =====================================================================================
+local CAS = game:GetService("ContextActionService")
+local INICIO = Enum.UserInputState.Begin
+local function botaoB()
+	local a = ACAO(CAS, "LivroVoltar")
+	check(a ~= nil, "B ligado")
+	if a then
+		a.fn("LivroVoltar", INICIO, {})
+	end
+end
+local function nomeSel()
+	return GuiService.SelectedObject and GuiService.SelectedObject.Name or "(nada)"
+end
+check(ACAO(CAS, "LivroAlternar") ~= nil and ACAO(CAS, "LivroAlternar").teclas[1] == Enum.KeyCode.ButtonY, "Y abre/fecha o diário")
+check(ACAO(CAS, "LivroVoltar") == nil, "B livre com o livro fechado (no carro o B é o freio de mão)")
+MOCK_ENTRADA = "UserInputType.Gamepad1"
+if ACAO(CAS, "LivroAlternar") then
+	ACAO(CAS, "LivroAlternar").fn("LivroAlternar", INICIO, {})
+end
+ui = E().ui
+check(E().aberto and E().tela == "menu", "Y abre o diário")
+rodar(0.6)
+check(nomeSel() == "Botao_jogar", "controle: seleção no primeiro botão ao abrir (" .. nomeSel() .. ")")
+check(ACAO(CAS, "LivroVoltar") ~= nil and ACAO(CAS, "LivroVoltar").teclas[1] == Enum.KeyCode.ButtonB, "B ligado com o livro aberto")
+do
+	local sem = {}
+	for _, raiz in ipairs({ ui.esq, ui.dir }) do
+		for _, d in ipairs(raiz:GetDescendants()) do
+			if d.ClassName == "TextButton" and d.Name ~= "Alvo" and (d.Selectable ~= true or d.SelectionImageObject == nil) then
+				table.insert(sem, d.Name)
+			end
+		end
+	end
+	check(#sem == 0, "botões selecionáveis com o realce do livro " .. table.concat(sem, ","))
+	local j = acha(ui.esq, "Botao_jogar")
+	check(j and j.NextSelectionDown == acha(ui.esq, "Botao_oficina"), "D-pad: Jogar ↓ Oficina")
+	check(ui.fechar.Selectable == true, "o ✕ também se alcança com o controle")
+end
+-- área segura: o ✕ e a dica numa ScreenGui DeviceSafeInsets; o livro continua na tela inteira
+do
+	local seg = ui.fechar.Parent
+	check(seg and seg.ClassName == "ScreenGui" and tostring(seg.ScreenInsets):find("DeviceSafeInsets") ~= nil, "✕ dentro da área segura")
+	check(ui.dica.Parent == seg, "dica dentro da área segura")
+	check(ui.gui.ScreenInsets == Enum.ScreenInsets.None and ui.livro.Parent == ui.gui, "livro na tela inteira")
+	local semMin = {}
+	for _, raiz in ipairs({ ui.gui, seg }) do
+		for _, d in ipairs(raiz:GetDescendants()) do
+			if d.ClassName == "UITextSizeConstraint" and not ((d.MinTextSize or 1) >= 12) then
+				table.insert(semMin, d.Parent.Name)
+			end
+		end
+	end
+	check(#semMin == 0, "MinTextSize nos textos que encolhem " .. table.concat(semMin, ","))
+end
+-- Configurações: Gráficos
+GuiService.SelectedObject = acha(ui.esq, "Botao_config")
+tocar(ui.esq, "Botao_config")
+rodar(0.4)
+check(nomeSel() == "Botao_config", "a seleção fica no item depois de trocar a página (" .. nomeSel() .. ")")
+do
+	local b = acha(ui.dir, "Opcao_graficos")
+	check(b ~= nil and b.Text == "Automático", "Gráficos: Automático de começo")
+	local rot = false
+	for _, d in ipairs(ui.dir:GetDescendants()) do
+		if d.ClassName == "TextLabel" and tostring(d.Text) == "Gráficos: Automático / Alto / Médio / Baixo" then
+			rot = true
+		end
+	end
+	check(rot, "rótulo 'Gráficos: Automático / Alto / Médio / Baixo'")
+	local bc = acha(ui.dir, "Opcao_botoes")
+	check(b and bc and b.Position.Y.Offset >= bc.Position.Y.Offset + bc.Size.Y.Offset, "Gráficos vem logo abaixo dos Controles")
+	check(b and ui.aviso and ui.aviso.Position.Y.Offset >= b.Position.Y.Offset + b.Size.Y.Offset, "o recado fica abaixo dos Gráficos")
+	player:SetAttribute("Graficos", "medio")
+	check(acha(ui.dir, "Opcao_graficos") and acha(ui.dir, "Opcao_graficos").Text == "Automático\n(Médio)", "Automático mostra o nível que o jogo escolheu")
+	GuiService.SelectedObject = acha(ui.dir, "Opcao_graficos")
+	confereTamanhos("config gráficos")
+	quadro("12_config_graficos", "Configurações: Gráficos (Automático, aqui Médio), com a seleção do controle")
+	for _, esperado in ipairs({ { "alto", "Alto" }, { "medio", "Médio" }, { "baixo", "Baixo" }, { "auto", "Automático\n(Médio)" } }) do
+		rodar(0.5)
+		tocar(ui.dir, "Opcao_graficos")
+		local p = pedidos[#pedidos]
+		check(p[1] == "Prefs" and p[2] == "graficos" and p[3] == esperado[1], "pede Gráficos " .. esperado[1])
+		check(snap.prefs.graficos == esperado[1] and acha(ui.dir, "Opcao_graficos").Text == esperado[2], "carimbo mostra " .. esperado[2])
+	end
+	check(nomeSel() == "Opcao_graficos" and GuiService.SelectedObject:IsDescendantOf(ui.dir), "seleção restaurada depois de refazer a página")
+end
+-- B: volta a página da direita
+botaoB()
+rodar(0.4)
+check(E().direita == "desenho" and E().aberto, "B: das Configurações volta ao desenho")
+-- Seu Carro com o controle
+GuiService.SelectedObject = acha(ui.esq, "Botao_jogar")
+tocar(ui.esq, "Botao_jogar")
+rodar(0.15 + LC.T.virar + 0.3)
+check(nomeSel() == "Carro_" .. tostring(E().previa), "Seu Carro: seleção no carro da lista (" .. nomeSel() .. ")")
+check(acha(ui.esq, "Lista").SelectionGroup == true, "lista de carros é um grupo do D-pad")
+quadro("13_controle_carro", "Controle: o carro selecionado com o D-pad (A escolhe, B volta)")
+-- alvos de toque: >= 44 pt no celular baixo (800 x 360)
+do
+	local k = ui.escala.Scale
+	local pequenos = {}
+	for _, par in ipairs({ { ui.esq, "Voltar" }, { ui.esq, "PegarEstrada" }, { ui.dir, "Acao" }, { ui.dir, "IrOficina" } }) do
+		local b = acha(par[1], par[2])
+		if b and not tostring(b.Text):find("✓") then -- (o carimbo "Em uso ✓" só mostra, não faz nada)
+			local w, h = b.Size.X.Offset, b.Size.Y.Offset
+			local a = b:FindFirstChild("Alvo")
+			if a then
+				w, h = math.max(w, a.Size.X.Offset), math.max(h, a.Size.Y.Offset)
+			end
+			if w * k < 44 - 0.5 or h * k < 44 - 0.5 then
+				table.insert(pequenos, string.format("%s(%.0fx%.0f)", par[2], w * k, h * k))
+			end
+		end
+	end
+	check(#pequenos == 0, "alvos de 44 pt no celular baixo " .. table.concat(pequenos, ", "))
+end
+-- dinheiro pelo atributo "Dinheiro": só a carteira muda
+do
+	local lista0, cart0 = acha(ui.esq, "Lista"), ui.carteira
+	player:SetAttribute("Dinheiro", 12345)
+	check(ui.carteira == cart0 and acha(ui.esq, "Lista") == lista0, "dinheiro novo sem refazer a página")
+	check(cart0 and cart0.Text == "Carteira: $ 12.345" and E().dados.money == 12345, "carteira lê o atributo Dinheiro")
+end
+-- foto girando: todo quadro no Alto; ~30 Hz no Baixo
+local function trocasDaFoto()
+	local cam0 = ui.previa and ui.previa.cam
+	local n, ultimo = 0, cam0 and cam0.CFrame
+	for _ = 1, 60 do
+		K.passo(1 / 120)
+		if cam0 and cam0.CFrame ~= ultimo then
+			n = n + 1
+			ultimo = cam0.CFrame
+		end
+	end
+	return n
+end
+player:SetAttribute("Graficos", "alto")
+check(trocasDaFoto() == 60, "Alto: a foto gira a cada quadro")
+player:SetAttribute("Graficos", "baixo")
+local nBaixo = trocasDaFoto()
+check(nBaixo >= 14 and nBaixo <= 16, "Baixo: a foto gira a ~30 Hz (" .. nBaixo .. " em 0,5 s)")
+-- B: Seu Carro -> menu -> fecha
+botaoB()
+rodar(0.15 + LC.T.virar + 0.3)
+check(E().tela == "menu" and E().aberto, "B: do Seu Carro volta ao menu")
+botaoB()
+rodar(1.0)
+check(not E().aberto and ACAO(CAS, "LivroVoltar") == nil, "B no menu fecha e solta o B")
+check(GuiService.SelectedObject == nil, "seleção limpa ao fechar")
+-- Baixo: a luz da cena sem sombras; Alto: como antes
+ACAO(CAS, "LivroAlternar").fn("LivroAlternar", INICIO, {})
+ui = E().ui
+do
+	local com = 0
+	for _, d in ipairs(workspace.LivroMenu:GetDescendants()) do
+		if d.ClassName == "PointLight" and d.Shadows then
+			com = com + 1
+		end
+	end
+	check(com == 0, "Baixo: luz da cena sem sombras")
+end
+rodar(0.6)
+ACAO(CAS, "LivroAlternar").fn("LivroAlternar", INICIO, {})
+rodar(1.0)
+check(not E().aberto, "Y fecha o diário")
+player:SetAttribute("Graficos", "alto")
+ACAO(CAS, "LivroAlternar").fn("LivroAlternar", INICIO, {})
+ui = E().ui
+do
+	local com = 0
+	for _, d in ipairs(workspace.LivroMenu:GetDescendants()) do
+		if d.ClassName == "PointLight" and d.Shadows then
+			com = com + 1
+		end
+	end
+	check(com == 1, "Alto: a luz da cúpula com sombras, como antes")
+end
+rodar(0.6)
+-- celular baixo com entalhe: o ✕ dentro da área segura
+INSETS_SEGUROS = { 44, 0, 44, 21 }
+do
+	local caixas = CAIXAS_TELA(pg, W, H)
+	local f
+	for _, b in ipairs(caixas) do
+		if b.n == "Fechar" then
+			f = b
+		end
+	end
+	check(f and f.x >= 44 and f.x + f.w <= W - 44 and f.y + f.h <= H - 21, "✕ dentro da área segura no celular com entalhe")
+end
+quadro("14_celular_area_segura", "Celular 800x360 com entalhe (44 px dos lados): o ✕ dentro da área segura")
+INSETS_SEGUROS = nil
+FIRE(ui.fechar.Activated)
+rodar(1.0)
+check(not E().aberto, "✕ fecha")
+MOCK_ENTRADA = nil
+
 -- ----- entrar com "abrir o diário" desligado -----
 snap.prefs.livro = false
 pg.DiarioBotao:Destroy()
@@ -1045,6 +1244,37 @@ local scr2 = Instance.new("LocalScript")
 RUNSCRIPT(L .. "StarterPlayer/StarterPlayerScripts/Livro.lua", scr2)
 check(pg:FindFirstChild("LivroUI") == nil, "opção desligada: não abre o livro ao entrar")
 check(pg:FindFirstChild("DiarioBotao") and pg.DiarioBotao.Enabled, "mas o botão DIÁRIO aparece")
+
+-- ----- TV (ten-foot): DIÁRIO, ✕ e dica 1,35x; o texto do livro legível em 1920x1080 -----
+MOCK_TENFOOT = true
+pg.DiarioBotao:Destroy()
+local scr3 = Instance.new("LocalScript")
+scr3:SetAttribute("Teste", true)
+RUNSCRIPT(L .. "StarterPlayer/StarterPlayerScripts/Livro.lua", scr3)
+K = shared.LivroTeste
+do
+	local d = pg.DiarioBotao and pg.DiarioBotao:FindFirstChild("Diario")
+	check(d and d.Size.X.Offset >= 110 * 1.35 - 0.5 and d.TextSize >= 22 * 1.35 - 0.5, "TV: botão DIÁRIO 1,35x")
+	W, H = 1920, 1080
+	rawget(cam, "_p").ViewportSize = Vector2.new(W, H)
+	FIRE(d.Activated)
+	local u = E().ui
+	rodar(0.6)
+	check(u.fechar.Size.X.Offset >= 46 * 1.35 - 0.5, "TV: ✕ 1,35x")
+	check(nomeSel() == "Botao_jogar", "TV: seleção do controle mesmo sem entrada ainda")
+	local menor = 999
+	for _, b in ipairs(CAIXAS_TELA(pg, W, H)) do
+		if b.t and b.t ~= "" and b.ts and (b.tt or 0) < 1 then
+			menor = math.min(menor, b.ts)
+		end
+	end
+	check(menor >= 24, string.format("TV: menor texto do livro %.1f px em 1920x1080", menor))
+	FIRE(u.fechar.Activated)
+	rodar(1.0)
+	W, H = 800, 360
+	rawget(cam, "_p").ViewportSize = Vector2.new(W, H)
+end
+MOCK_TENFOOT = nil
 
 print(string.format("livro: %d checks, %d falhas", checks, fails))
 print(fails == 0 and "ALL OK" or "FAILED")

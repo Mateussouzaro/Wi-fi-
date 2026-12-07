@@ -21,6 +21,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
 local Workspace = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
@@ -66,6 +68,14 @@ local PX = 50
 local PAG_W, PAG_H = LivroCena.PAGINA.X * PX, LivroCena.PAGINA.Y * PX
 local VAO = 2 * LivroCena.CALHA * PX
 local LIVRO_W = 2 * PAG_W + VAO
+-- Celular deitado mais baixo que o jogo aceita (800 x 360): a escala do livro ali e o tamanho (no desenho) que um
+-- alvo de toque precisa ter para dar 44 pt nessa escala (os alvos invisíveis "Alvo", sem mexer na arte).
+local ALVO_MIN = math.ceil(44 / (select(4, LivroCena.retanguloPaginas(0, 0, LivroCena.distancia(800, 360), 800, 360)) / PAG_H))
+-- TV (ten-foot): o ✕, a dica e o botão DIÁRIO 1,35x (como o HUD e a loja); o livro já fica grande na TV.
+local FATOR_TV = GuiService:IsTenFootInterface() and 1.35 or 1
+-- (o script já está perto do limite de 200 variáveis locais do Luau: o que é do controle e dos gráficos fica em tabelas)
+local Ctl: any = {} -- controle (gamepad): seleção, alvos de toque, B e Y
+local Gfx: any = {} -- Gráficos (prefs.graficos e o atributo "Graficos")
 
 -- ===== estado =====
 local dados: any = nil -- snapshot do servidor (money, owned, selected, custom, prefs)
@@ -298,6 +308,85 @@ local function pedir(...: any): (boolean, string)
 	return a == true, tostring(b or "")
 end
 
+-- Gráficos (prefs.graficos, "auto" | "alto" | "medio" | "baixo"); o nível em uso é o atributo "Graficos" do jogador.
+Gfx.GRAFICOS = { "auto", "alto", "medio", "baixo" }
+Gfx.NOME_GRAFICOS = { auto = "Automático", alto = "Alto", medio = "Médio", baixo = "Baixo" }
+function Gfx.graficosPref(): string
+	local g = dados and dados.prefs and dados.prefs.graficos
+	if type(g) == "string" and Gfx.NOME_GRAFICOS[g] then
+		return g
+	end
+	return "auto"
+end
+function Gfx.graficosBaixo(): boolean
+	return player:GetAttribute("Graficos") == "baixo"
+end
+function Gfx.rotuloGraficos(): string
+	local g = Gfx.graficosPref()
+	if g ~= "auto" then
+		return Gfx.NOME_GRAFICOS[g]
+	end
+	local r = player:GetAttribute("Graficos")
+	if type(r) == "string" and r ~= "auto" and Gfx.NOME_GRAFICOS[r] then
+		return "Automático\n(" .. Gfx.NOME_GRAFICOS[r] .. ")"
+	end
+	return "Automático"
+end
+
+-- ===== controle (gamepad) =====
+-- A seleção (GuiService.SelectedObject) só existe com controle; volta para o mesmo botão (pelo nome, na mesma
+-- página) depois que a página é refeita, ou para o primeiro botão da tela.
+function Ctl.usandoControle(): boolean
+	return FATOR_TV > 1 or tostring(UserInputService:GetLastInputType()):find("Gamepad") ~= nil
+end
+Ctl.acoes = setmetatable({}, { __mode = "k" }) :: any -- botão -> o que ele faz
+Ctl.realce = nil
+function Ctl.realceControle(): Frame
+	if not Ctl.realce then
+		local r = make("Frame", { Name = "RealceControle", BackgroundTransparency = 1, Position = UDim2.fromOffset(-2, -2), Size = UDim2.new(1, 4, 1, 4) }, nil)
+		make("UICorner", { CornerRadius = UDim.new(0, 8) }, r)
+		make("UIStroke", { Color = CARIMBO, Thickness = 3 }, r)
+		Ctl.realce = r
+	end
+	return Ctl.realce :: Frame
+end
+-- Alvo invisível maior em volta de um botão (o toque de 44 pt no celular baixo); não entra no D-pad.
+function Ctl.ampliar(b: GuiButton, w: number, h: number, dy: number?)
+	local acao = Ctl.acoes[b]
+	if not acao then
+		return
+	end
+	local alvo = make("TextButton", {
+		Name = "Alvo",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, dy or 0),
+		Size = UDim2.fromOffset(math.max(w, b.Size.X.Offset), math.max(h, b.Size.Y.Offset)),
+		BackgroundTransparency = 1,
+		Text = "",
+		Selectable = false,
+		ZIndex = b.ZIndex,
+	}, b)
+	alvo.Activated:Connect(acao)
+end
+-- D-pad numa grade (ou lista, porLinha = 1): cada botão aponta para os vizinhos.
+function Ctl.ligarGrade(botoes: { GuiObject }, porLinha: number)
+	for i, b in ipairs(botoes) do
+		local col = (i - 1) % porLinha
+		if col > 0 then
+			b.NextSelectionLeft = botoes[i - 1]
+		end
+		if col < porLinha - 1 and botoes[i + 1] then
+			b.NextSelectionRight = botoes[i + 1]
+		end
+		if botoes[i - porLinha] then
+			b.NextSelectionUp = botoes[i - porLinha]
+		end
+		if botoes[i + porLinha] then
+			b.NextSelectionDown = botoes[i + porLinha]
+		end
+	end
+end
+
 -- =====================================================================================
 -- Cena 3D
 -- =====================================================================================
@@ -383,7 +472,7 @@ local function montarCena()
 	peca(pasta, "AbajurBase", Vector3.new(0.5, 3, 3), CFrame.new(ab + Vector3.new(0, 0.25, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(60, 44, 24), Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
 	peca(pasta, "AbajurHaste", Vector3.new(0.35, 7, 0.35), CFrame.new(ab + Vector3.new(0.9, 3.6, 0.9)) * CFrame.Angles(0.25, 0, -0.25), Color3.fromRGB(150, 116, 60), Enum.Material.Metal)
 	local cupula = peca(pasta, "AbajurCupula", Vector3.new(2.6, 3.8, 3.8), CFrame.new(ab + Vector3.new(2.2, 6.8, 2.2)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(46, 84, 60), Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
-	make("PointLight", { Color = Color3.fromRGB(255, 206, 150), Brightness = 2.2, Range = 30, Shadows = true }, cupula)
+	make("PointLight", { Color = Color3.fromRGB(255, 206, 150), Brightness = 2.2, Range = 30, Shadows = not Gfx.graficosBaixo() }, cupula) -- Baixo: sem sombras
 	-- luz fraca e fria do teto, para nada ficar preto demais
 	local teto = peca(pasta, "Luminaria", Vector3.new(2, 0.2, 2), CFrame.new(O + Vector3.new(4, 30, 4)), Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic, { Transparency = 1, CastShadow = false })
 	make("PointLight", { Color = Color3.fromRGB(190, 200, 230), Brightness = 0.7, Range = 45, Shadows = false }, teto)
@@ -549,11 +638,13 @@ local function botaoTinta(parent: Instance, t: string, x: number, y: number, w: 
 	b.MouseLeave:Connect(function()
 		b.TextColor3 = TINTA
 	end)
-	b.Activated:Connect(function()
+	local function acionar()
 		if not ocupado then
 			onClick()
 		end
-	end)
+	end
+	Ctl.acoes[b] = acionar
+	b.Activated:Connect(acionar)
 	return b
 end
 
@@ -583,11 +674,13 @@ local function carimbo(parent: Instance, t: string, x: number, y: number, w: num
 		b.MouseLeave:Connect(function()
 			b.BackgroundTransparency = 0.9
 		end)
-		b.Activated:Connect(function()
+		local function acionar()
 			if not ocupado then
 				onClick()
 			end
-		end)
+		end
+		Ctl.acoes[b] = acionar
+		b.Activated:Connect(acionar)
 	end
 	return b
 end
@@ -641,6 +734,15 @@ local function criarUI()
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	}, nil)
 	local u: any = { gui = gui }
+	-- o ✕ e a dica ficam dentro da área segura (entalhe do celular, overscan da TV); o livro continua na tela inteira
+	u.seguro = make("ScreenGui", {
+		Name = "LivroSeguro",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+		DisplayOrder = 51,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	}, nil)
 
 	-- o livro 2D (duas páginas), escalado e posicionado em cima das páginas 3D
 	u.livro = make("Frame", {
@@ -707,9 +809,9 @@ local function criarUI()
 		Name = "Dica",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -18),
-		Size = UDim2.new(0.7, 0, 0, 40),
+		Size = UDim2.new(0.7, 0, 0, 40 * FATOR_TV),
 		BackgroundTransparency = 1,
-		Text = "Toque no livro para abrir",
+		Text = Ctl.usandoControle() and "Aperte A para abrir" or "Toque no livro para abrir",
 		Font = F_TITULO,
 		TextScaled = true,
 		TextColor3 = CREME,
@@ -717,24 +819,26 @@ local function criarUI()
 		TextStrokeTransparency = 0.35,
 		TextTransparency = 1,
 		ZIndex = 21,
-	}, gui)
-	make("UITextSizeConstraint", { MaxTextSize = 30 }, u.dica)
+	}, u.seguro)
+	make("UITextSizeConstraint", { MaxTextSize = 30 * FATOR_TV, MinTextSize = 14 }, u.dica)
 
 	-- fechar sem jogar (canto de cima, longe do livro)
 	u.fechar = make("TextButton", {
 		Name = "Fechar",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -14, 0, 12),
-		Size = UDim2.fromOffset(46, 46),
+		Size = UDim2.fromOffset(46 * FATOR_TV, 46 * FATOR_TV),
 		BackgroundColor3 = Color3.fromRGB(30, 20, 14),
 		BackgroundTransparency = 0.35,
 		Text = "✕",
 		Font = Enum.Font.GothamBold,
-		TextSize = 22,
+		TextSize = 22 * FATOR_TV,
 		TextColor3 = CREME,
 		ZIndex = 22,
 		Visible = false,
-	}, gui)
+		Selectable = true,
+		SelectionImageObject = Ctl.realceControle(),
+	}, u.seguro)
 	make("UICorner", { CornerRadius = UDim.new(1, 0) }, u.fechar)
 
 	-- vidro: rachaduras, clarão e cacos
@@ -768,7 +872,10 @@ local function criarUI()
 		ZIndex = 50,
 	}, gui)
 
+	-- o toque na tela inteira (abrir a capa) também é o botão A, sem moldura de seleção
+	u.toque.SelectionImageObject = make("Frame", { Name = "SemRealce", BackgroundTransparency = 1, Size = UDim2.fromScale(0, 0) }, nil)
 	gui.Parent = pg
+	u.seguro.Parent = pg
 	return u
 end
 
@@ -799,6 +906,65 @@ local virarPara: (string) -> ()
 local pegarEstrada: () -> ()
 local avisar: (string, boolean) -> ()
 
+-- ----- seleção do controle -----
+Ctl.lembrada = nil -- { "esq" | "dir", nome do botão }
+function Ctl.selecaoNossa(): boolean
+	local s = GuiService.SelectedObject
+	return s ~= nil and ui ~= nil and s.Parent ~= nil and (s:IsDescendantOf(ui.gui) or s:IsDescendantOf(ui.seguro))
+end
+function Ctl.lembrarSelecao()
+	local s = GuiService.SelectedObject
+	if not ui or not s or not s.Parent then
+		return
+	end
+	for _, lado in ipairs({ "esq", "dir" }) do
+		if s:IsDescendantOf(ui[lado]) then
+			Ctl.lembrada = { lado, s.Name }
+			return
+		end
+	end
+end
+function Ctl.botaoPadrao(): GuiObject?
+	if camModo == "intro" then
+		return ui.toque.Visible and ui.toque or nil
+	end
+	local function em(nome: string)
+		return ui.esq:FindFirstChild(nome, true)
+	end
+	if tela == "menu" then
+		return em("Botao_" .. (direita == "desenho" and "jogar" or direita)) or em("Botao_jogar")
+	elseif tela == "carro" then
+		return em("Carro_" .. tostring(previa)) or em("Aba_" .. aba)
+	elseif tela == "oficina" then
+		return em("Cat_" .. categoria)
+	end
+	return em("Cat_" .. catPersonagem)
+end
+function Ctl.restaurarSelecao()
+	if not ui or not aberto or not Ctl.usandoControle() then
+		return
+	end
+	local alvo = nil
+	if Ctl.lembrada and ui[Ctl.lembrada[1]] then
+		alvo = ui[Ctl.lembrada[1]]:FindFirstChild(Ctl.lembrada[2], true)
+	end
+	alvo = alvo or Ctl.botaoPadrao()
+	if alvo and alvo.Visible ~= false then
+		GuiService.SelectedObject = alvo
+	end
+end
+-- todos os botões das páginas: selecionáveis, com o Ctl.realce do livro (os "Alvo" ficam fora do D-pad)
+function Ctl.prepararNavegacao()
+	for _, lado in ipairs({ "esq", "dir" }) do
+		for _, d in ipairs(ui[lado]:GetDescendants()) do
+			if d.ClassName == "TextButton" and d.Name ~= "Alvo" then
+				d.Selectable = true
+				d.SelectionImageObject = Ctl.realceControle()
+			end
+		end
+	end
+end
+
 local function limpar(f: Instance)
 	for _, c in ipairs(f:GetChildren()) do
 		c:Destroy()
@@ -826,6 +992,7 @@ local function menuEsquerda(f: Frame)
 		{ "Sobre", "sobre" },
 		{ "Ajuda", "ajuda" },
 	}
+	local botoes = {}
 	for i, it in ipairs(itens) do
 		local escolhido = direita == it[2]
 		local b = botaoTinta(f, (escolhido and "› " or "") .. it[1], 28, 186 + (i - 1) * 42, PAG_W - 56, 42, 28, function()
@@ -847,7 +1014,9 @@ local function menuEsquerda(f: Frame)
 			end
 		end)
 		b.Name = "Botao_" .. it[2]
+		table.insert(botoes, b)
 	end
+	Ctl.ligarGrade(botoes, 1)
 end
 
 -- ----- menu: página da direita -----
@@ -877,6 +1046,36 @@ local function toggle(f: Frame, y: number, rotulo: string, nome: string, opcoes:
 		end
 	end)
 	b.Name = "Opcao_" .. nome
+	Ctl.ampliar(b, larga and 96 or 84, 56)
+end
+
+-- Gráficos: o carimbo passa por Automático -> Alto -> Médio -> Baixo; Automático mostra o nível em uso.
+function Gfx.linhaGraficos(f: Frame, y: number)
+	texto(f, "Gráficos: Automático / Alto / Médio / Baixo", 28, y, 168, 50, F_TEXTO, 15, TINTA, { TextXAlignment = Enum.TextXAlignment.Left })
+	local atual = Gfx.graficosPref()
+	local b = carimbo(f, Gfx.rotuloGraficos(), 202, y + 3, 110, 44, atual == "auto" and VERDE or AZUL_CAPA, 17, function()
+		local antes = Gfx.graficosPref()
+		local novo = Gfx.GRAFICOS[(table.find(Gfx.GRAFICOS, antes) or 1) % #Gfx.GRAFICOS + 1]
+		if dados then
+			dados.prefs = dados.prefs or {}
+			dados.prefs.graficos = novo
+		end
+		mostrarDireita("config")
+		local ok, msg = pedir("Prefs", "graficos", novo)
+		if not ok then
+			if dados and dados.prefs then
+				dados.prefs.graficos = antes
+			end
+			mostrarDireita("config")
+			if ui and ui.aviso then
+				ui.aviso.Text = msg
+			end
+		end
+	end)
+	b.Name = "Opcao_graficos"
+	b.TextWrapped = true
+	b.LineHeight = 0.9
+	Ctl.ampliar(b, 110, 56)
 end
 
 local function direitaConteudo(f: Frame, qual: string)
@@ -894,14 +1093,15 @@ local function direitaConteudo(f: Frame, qual: string)
 	elseif qual == "config" then
 		texto(f, "Configurações", 24, 34, PAG_W - 48, 44, F_TITULO, 34)
 		enfeite(f, 86)
-		toggle(f, 108, "Abrir o diário quando entrar no jogo", "livro")
-		toggle(f, 172, "Efeito de vidro quebrando ao sair", "vidro")
+		toggle(f, 100, "Abrir o diário quando entrar no jogo", "livro")
+		toggle(f, 158, "Efeito de vidro quebrando ao sair", "vidro")
 		-- no celular: botões na tela (DriveController) ou o joystick do Roblox (Shared/Controles.PREF)
-		toggle(f, 236, "Controles: Botões / Joystick", "botoes", { "Botões", "Joystick" })
-		ui.aviso = texto(f, "Suas escolhas ficam guardadas no seu diário.", 28, 300, PAG_W - 56, 50, F_MAO, 18, TINTA_CLARA)
-		botaoTinta(f, "‹ voltar ao desenho", 28, 384, PAG_W - 56, 42, 22, function()
+		toggle(f, 216, "Controles: Botões / Joystick", "botoes", { "Botões", "Joystick" })
+		Gfx.linhaGraficos(f, 274)
+		ui.aviso = texto(f, "Suas escolhas ficam guardadas no seu diário.", 28, 330, PAG_W - 56, 50, F_MAO, 17, TINTA_CLARA)
+		Ctl.ampliar(botaoTinta(f, "‹ voltar ao desenho", 28, 384, PAG_W - 56, 42, 22, function()
 			mostrarDireita("desenho")
-		end)
+		end), 0, ALVO_MIN)
 	elseif qual == "sobre" then
 		texto(f, "Sobre", 24, 34, PAG_W - 48, 44, F_TITULO, 34)
 		enfeite(f, 86)
@@ -918,9 +1118,9 @@ local function direitaConteudo(f: Frame, qual: string)
 			{ TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, LineHeight = 1.15 }
 		)
 		texto(f, #CarCatalog.list .. " carros  ·  pintura  ·  garagem  ·  exposição", 28, 304, PAG_W - 56, 40, F_MAO, 18, TINTA_CLARA)
-		botaoTinta(f, "‹ voltar ao desenho", 28, 384, PAG_W - 56, 42, 22, function()
+		Ctl.ampliar(botaoTinta(f, "‹ voltar ao desenho", 28, 384, PAG_W - 56, 42, 22, function()
 			mostrarDireita("desenho")
-		end)
+		end), 0, ALVO_MIN)
 	elseif qual == "ajuda" then
 		texto(f, "Ajuda", 24, 34, PAG_W - 48, 44, F_TITULO, 34)
 		enfeite(f, 86)
@@ -938,9 +1138,9 @@ local function direitaConteudo(f: Frame, qual: string)
 				TextXAlignment = Enum.TextXAlignment.Left,
 			})
 		end
-		botaoTinta(f, "‹ voltar ao desenho", 28, 384, PAG_W - 56, 42, 22, function()
+		Ctl.ampliar(botaoTinta(f, "‹ voltar ao desenho", 28, 384, PAG_W - 56, 42, 22, function()
 			mostrarDireita("desenho")
-		end)
+		end), 0, ALVO_MIN)
 	end
 end
 
@@ -951,22 +1151,28 @@ mostrarDireita = function(qual: string)
 	end
 	local antes = direita
 	direita = qual
+	Ctl.lembrarSelecao()
 	if antes == qual then
 		limpar(ui.dir)
 		direitaConteudo(ui.dir, qual)
 		limpar(ui.esq)
 		menuEsquerda(ui.esq)
+		Ctl.prepararNavegacao()
+		Ctl.restaurarSelecao()
 		return
 	end
 	tocar("folha", 0.25)
 	limpar(ui.esq)
 	menuEsquerda(ui.esq)
+	Ctl.prepararNavegacao()
+	Ctl.restaurarSelecao()
 	local velho = ui.dir
 	animar(T.trocar / 2, function(k)
 		alfa(velho, 1 - k)
 	end, function()
 		limpar(velho)
 		direitaConteudo(velho, qual)
+		Ctl.prepararNavegacao()
 		alfa(velho, 0)
 		animar(T.trocar / 2, function(k)
 			alfa(velho, k)
@@ -1007,6 +1213,7 @@ local function carroEsquerda(f: Frame)
 	if aba == "aros" and #abas < 3 then
 		aba = "carros"
 	end
+	local botoesAbas = {}
 	for i, a in ipairs(abas) do
 		local x = 28 + (i - 1) * 96
 		local b = make("TextButton", {
@@ -1022,6 +1229,7 @@ local function carroEsquerda(f: Frame)
 		if aba == a[2] then
 			make("Frame", { Position = UDim2.fromOffset(x + 14, 114), Size = UDim2.fromOffset(64, 3), BackgroundColor3 = TINTA, BorderSizePixel = 0 }, f)
 		end
+		table.insert(botoesAbas, b)
 		b.Activated:Connect(function()
 			if not ocupado and aba ~= a[2] then
 				aba = a[2]
@@ -1031,6 +1239,7 @@ local function carroEsquerda(f: Frame)
 			end
 		end)
 	end
+	Ctl.ligarGrade(botoesAbas, #botoesAbas)
 	linha(f, 28, 122, PAG_W - 56, 0.6)
 
 	if aba == "carros" then
@@ -1046,8 +1255,10 @@ local function carroEsquerda(f: Frame)
 			CanvasSize = UDim2.new(),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
+			SelectionGroup = true, -- o D-pad percorre a lista antes de sair dela
 		}, f)
 		make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 0) }, lista)
+		local botoesLista = {}
 		local ordem, categoria = 0, nil
 		local larg = PAG_W - 60
 		for _, d in ipairs(CarCatalog.todos) do -- os de Solaris$ e, no fim, as Edições VIP
@@ -1071,6 +1282,7 @@ local function carroEsquerda(f: Frame)
 			local st, cor = statusCarro(d)
 			texto(b, st, 170, 0, larg - 176, 46, F_MAO, 17, cor, { TextXAlignment = Enum.TextXAlignment.Right, Name = "Status" })
 			linha(b, 0, 45, larg, 0.8)
+			table.insert(botoesLista, b)
 			b.Activated:Connect(function()
 				if not ocupado and previa ~= d.id then
 					previa = d.id
@@ -1085,11 +1297,13 @@ local function carroEsquerda(f: Frame)
 				lista.CanvasPosition = Vector2.new(0, math.max(0, linhaY - 100))
 			end
 		end
+		Ctl.ligarGrade(botoesLista, 1)
 	else
 		local slot = aba == "cor" and "body" or "rim"
 		texto(f, slot == "body" and "Cor da carroceria" or "Cor dos aros", 24, 130, PAG_W - 48, 28, F_TITULO, 22)
 		local custom = dados and dados.custom and dados.custom[def.id] or {}
 		local atual = corPrevia[slot] or custom[slot]
+		local amostras = {}
 		for i, c in ipairs(Palette.colors) do
 			local col, lin = (i - 1) % 5, math.floor((i - 1) / 5)
 			local b = make("TextButton", {
@@ -1102,6 +1316,7 @@ local function carroEsquerda(f: Frame)
 			}, f)
 			make("UICorner", { CornerRadius = UDim.new(1, 0) }, b)
 			make("UIStroke", { Color = TINTA, Thickness = atual == i and 4 or 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+			table.insert(amostras, b)
 			b.Activated:Connect(function()
 				if not ocupado then
 					corPrevia[slot] = i
@@ -1110,6 +1325,7 @@ local function carroEsquerda(f: Frame)
 				end
 			end)
 		end
+		Ctl.ligarGrade(amostras, 5)
 		local nomeCor = atual and Palette.colors[atual] and Palette.colors[atual].name or "Toque numa cor para ver no carro"
 		texto(f, nomeCor, 24, 280, PAG_W - 48, 26, F_MAO, 19, TINTA_CLARA)
 		if not possui(def.id) then
@@ -1127,6 +1343,7 @@ local function carroEsquerda(f: Frame)
 				avisar(msg, ok)
 			end)
 			b.Name = "Pintar"
+			Ctl.ampliar(b, 200, ALVO_MIN)
 		else
 			texto(f, "Cada pintura custa " .. dinheiro(Palette.PRICE) .. ".", 24, 316, PAG_W - 48, 40, F_MAO, 18, TINTA_CLARA)
 		end
@@ -1137,10 +1354,12 @@ local function carroEsquerda(f: Frame)
 		virarPara("menu")
 	end)
 	voltar.Name = "Voltar"
+	Ctl.ampliar(voltar, 104, ALVO_MIN)
 	local ir = carimbo(f, "Pegar a estrada ›", 140, 386, 176, 44, CARIMBO, 22, function()
 		pegarEstrada()
 	end)
 	ir.Name = "PegarEstrada"
+	Ctl.ampliar(ir, 176, ALVO_MIN)
 end
 
 -- ----- "Seu Carro": página da direita (o carro girando numa foto) -----
@@ -1318,6 +1537,7 @@ local function irOficina(f: Frame, def: any)
 		virarPara("oficina")
 	end)
 	b.Name = "IrOficina"
+	Ctl.ampliar(b, 150, ALVO_MIN)
 end
 
 local function carroDireita(f: Frame)
@@ -1389,6 +1609,7 @@ local function carroDireita(f: Frame)
 		end)
 	end
 	acao.Name = "Acao"
+	Ctl.ampliar(acao, 136, ALVO_MIN)
 	ui.carteira = texto(f, "Carteira: " .. (dados and dinheiro(dados.money) or "..."), 24, 396, PAG_W - 48, 30, F_MAO, 19, TINTA, { Name = "Carteira" })
 end
 
@@ -1512,7 +1733,7 @@ local function oficinaEsquerda(f: Frame)
 			TextScaled = true,
 			TextColor3 = sel and CREME or TINTA,
 		}, f)
-		make("UITextSizeConstraint", { MaxTextSize = 20 }, b)
+		make("UITextSizeConstraint", { MaxTextSize = 20, MinTextSize = 12 }, b)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 9) }, b)
 		make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
 		make("UIStroke", { Color = TINTA, Thickness = 1.5, Transparency = sel and 0 or 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
@@ -1553,6 +1774,7 @@ local function oficinaEsquerda(f: Frame)
 		ScrollBarImageTransparency = 0.3,
 		CanvasSize = UDim2.fromOffset(0, #opcoes * ROW_H),
 		ScrollingDirection = Enum.ScrollingDirection.Y,
+		SelectionGroup = true,
 	}, f)
 	ui.listaOficina = lista
 	local marcada = escolha or instalada(def.id, cat.id)
@@ -1617,10 +1839,12 @@ local function oficinaEsquerda(f: Frame)
 		virarPara(voltarDaOficina)
 	end)
 	voltar.Name = "Voltar"
+	Ctl.ampliar(voltar, 104, ALVO_MIN)
 	local ir = carimbo(f, "Pegar a estrada ›", 140, 386, 176, 44, CARIMBO, 22, function()
 		pegarEstrada()
 	end)
 	ir.Name = "PegarEstrada"
+	Ctl.ampliar(ir, 176, ALVO_MIN)
 end
 
 local function oficinaDireita(f: Frame)
@@ -1630,7 +1854,7 @@ local function oficinaDireita(f: Frame)
 	-- o carro: ‹ nome › (troca entre os carros da garagem)
 	local garagem = carrosDaGaragem()
 	local titulo = texto(f, def.name, 66, 24, PAG_W - 132, 42, F_TITULO, 32, TINTA, { Name = "CarroOficina", TextScaled = true })
-	make("UITextSizeConstraint", { MaxTextSize = 32 }, titulo)
+	make("UITextSizeConstraint", { MaxTextSize = 32, MinTextSize = 20 }, titulo)
 	if #garagem > 1 then
 		local i = table.find(garagem, def) or 1
 		for _, lado in ipairs({ -1, 1 }) do
@@ -1643,6 +1867,7 @@ local function oficinaDireita(f: Frame)
 				renderizar()
 			end)
 			b.Name = lado < 0 and "CarroAnterior" or "CarroProximo"
+			Ctl.ampliar(b, ALVO_MIN, ALVO_MIN)
 		end
 	end
 	texto(f, cat.dica, 24, 66, PAG_W - 48, 22, F_MAO, 16, TINTA_CLARA, { Name = "Dica" })
@@ -1677,7 +1902,7 @@ local function oficinaDireita(f: Frame)
 			nome = Pecas.nomeCompleto(categoria, Pecas.opcoes[categoria][alvo])
 		end
 		local l = texto(f, nome, 24, 344, 148, 44, F_MAO, 19, TINTA_CLARA, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Preco", TextScaled = true })
-		make("UITextSizeConstraint", { MaxTextSize = 19 }, l)
+		make("UITextSizeConstraint", { MaxTextSize = 19, MinTextSize = 12 }, l)
 		acao = carimbo(f, "No carro ✓", 176, 344, 136, 44, VERDE, 24, nil)
 	else
 		local st, cor = estadoPeca(def.id, categoria, alvo)
@@ -1697,6 +1922,7 @@ local function oficinaDireita(f: Frame)
 		end)
 	end
 	acao.Name = "Acao"
+	Ctl.ampliar(acao, 136, ALVO_MIN)
 	ui.carteira = texto(f, "Carteira: " .. (dados and dinheiro(dados.money) or "..."), 24, 396, PAG_W - 48, 30, F_MAO, 19, TINTA, { Name = "Carteira" })
 end
 
@@ -1874,7 +2100,7 @@ local function personagemEsquerda(f: Frame)
 			TextScaled = true,
 			TextColor3 = sel and CREME or TINTA,
 		}, f)
-		make("UITextSizeConstraint", { MaxTextSize = 20 }, b)
+		make("UITextSizeConstraint", { MaxTextSize = 20, MinTextSize = 12 }, b)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 9) }, b)
 		make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
 		make("UIStroke", { Color = TINTA, Thickness = 1.5, Transparency = sel and 0 or 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
@@ -1903,12 +2129,15 @@ local function personagemEsquerda(f: Frame)
 		ScrollBarImageTransparency = 0.3,
 		CanvasSize = UDim2.fromOffset(0, altura),
 		ScrollingDirection = Enum.ScrollingDirection.Y,
+		SelectionGroup = true,
 	}, f)
 	ui.gradePersonagem = grade
 	local salvo = visualSalvo()
 	local vestido = dados ~= nil and dados.vestido == true
+	local ladrilhos = {}
 	for i, o in ipairs(cat.opcoes) do
 		local b = ladrilho(grade, i, cat.id, o, provando[cat.id] == o.id, vestido and salvo[cat.id] == o.id)
+		table.insert(ladrilhos, b)
 		b.Activated:Connect(function()
 			if not ocupado and provando[cat.id] ~= o.id then
 				provando[cat.id] = o.id
@@ -1922,6 +2151,7 @@ local function personagemEsquerda(f: Frame)
 			end
 		end)
 	end
+	Ctl.ligarGrade(ladrilhos, TILES_LINHA)
 	grade.CanvasPosition = Vector2.new(0, math.clamp(rolagemPersonagem, 0, math.max(0, altura - GRADE_H)))
 
 	local voltar = botaoTinta(f, "‹ Voltar", 24, 386, 104, 44, 24, function()
@@ -1929,10 +2159,12 @@ local function personagemEsquerda(f: Frame)
 		virarPara("menu")
 	end)
 	voltar.Name = "Voltar"
+	Ctl.ampliar(voltar, 104, ALVO_MIN)
 	local ir = carimbo(f, "Pegar a estrada ›", 140, 386, 176, 44, CARIMBO, 22, function()
 		pegarEstrada()
 	end)
 	ir.Name = "PegarEstrada"
+	Ctl.ampliar(ir, 176, ALVO_MIN)
 end
 
 local function vestirProvando()
@@ -1963,7 +2195,7 @@ end
 
 local function personagemDireita(f: Frame)
 	local titulo = texto(f, player.DisplayName, 24, 22, PAG_W - 48, 42, F_TITULO, 32, TINTA, { Name = "NomeJogador", TextScaled = true })
-	make("UITextSizeConstraint", { MaxTextSize = 32 }, titulo)
+	make("UITextSizeConstraint", { MaxTextSize = 32, MinTextSize = 20 }, titulo)
 	texto(f, "Toque nas opções para provar na foto.", 24, 64, PAG_W - 48, 22, F_MAO, 16, TINTA_CLARA, { Name = "Dica" })
 
 	local legenda = "Porto Solaris, fim de tarde"
@@ -1988,10 +2220,12 @@ local function personagemDireita(f: Frame)
 		renderizar()
 	end)
 	sortear.Name = "Sortear"
+	Ctl.ampliar(sortear, 130, ALVO_MIN, -(ALVO_MIN - 44) / 2 + 1) -- para cima: o carimbo Vestir fica logo embaixo
 	local vestido = dados ~= nil and dados.vestido == true
 	if vestido then
 		local roblox = botaoTinta(f, "Avatar Roblox", 160, 312, 160, 44, 22, voltarAvatarRoblox)
 		roblox.Name = "AvatarRoblox"
+		Ctl.ampliar(roblox, 160, ALVO_MIN, -(ALVO_MIN - 44) / 2 + 1)
 	end
 
 	-- o carimbo: veste o que está na foto
@@ -2010,6 +2244,7 @@ local function personagemDireita(f: Frame)
 		acao = carimbo(f, "Vestir", 176, 358, 136, 44, CARIMBO, 26, vestirProvando)
 	end
 	acao.Name = "Acao"
+	Ctl.ampliar(acao, 136, ALVO_MIN, (ALVO_MIN - 44) / 2 - 1) -- para baixo: Sortear e Avatar Roblox logo em cima
 	texto(f, status, 24, 358, 148, 44, F_MAO, 16, TINTA_CLARA, { Name = "Status", TextXAlignment = Enum.TextXAlignment.Left })
 	ui.carteira = texto(f, "Tudo aqui é de graça.", 24, 404, PAG_W - 48, 30, F_MAO, 19, TINTA, { Name = "Carteira" })
 end
@@ -2029,6 +2264,7 @@ renderizar = function()
 	if not ui then
 		return
 	end
+	Ctl.lembrarSelecao()
 	limpar(ui.esq)
 	limpar(ui.dir)
 	ui.previa = nil
@@ -2051,6 +2287,10 @@ renderizar = function()
 		carroEsquerda(ui.esq)
 		carroDireita(ui.dir)
 	end
+	Ctl.prepararNavegacao()
+	if not ocupado then
+		Ctl.restaurarSelecao()
+	end
 end
 
 -- ----- folha virando -----
@@ -2061,6 +2301,7 @@ virarPara = function(destino: string)
 	end
 	ocupado = true
 	ui.toque.Visible = true
+	Ctl.lembrada = nil -- tela nova: a seleção começa no primeiro botão dela
 	local avanca = ORDEM[destino] > ORDEM[tela]
 	local origem = avanca and ui.dir or ui.esq -- conteúdo que sai com a folha
 	local outro = avanca and ui.esq or ui.dir -- conteúdo coberto quando a folha deita do outro lado
@@ -2162,10 +2403,16 @@ local function fechar()
 		cena.pasta:Destroy()
 		cena = nil
 	end
+	ContextActionService:UnbindAction("LivroVoltar")
 	if ui then
+		if Ctl.selecaoNossa() then
+			GuiService.SelectedObject = nil
+		end
 		ui.gui:Destroy()
+		ui.seguro:Destroy()
 		ui = nil
 	end
+	Ctl.lembrada = nil
 	devolverCamera()
 	controles(true)
 	esconderHUD(false)
@@ -2180,6 +2427,11 @@ local function trocarPeloJogo()
 	ui.livro.Visible = false
 	ui.fechar.Visible = false
 	ui.rachaduras.Visible = false
+	-- o jogo volta: o B é do carro de novo (freio de mão) e a seleção sai do livro
+	ContextActionService:UnbindAction("LivroVoltar")
+	if Ctl.selecaoNossa() then
+		GuiService.SelectedObject = nil
+	end
 	if cena then
 		cena.pasta:Destroy()
 		cena = nil
@@ -2316,6 +2568,40 @@ local function reabrirDireto()
 	end)
 end
 
+-- ✕ (e B no menu, e Y): fecha sem jogar.
+function Ctl.sairSemJogar()
+	if ocupado or not ui then
+		return
+	end
+	ocupado = true
+	ui.toque.Visible = true
+	ui.fechar.Visible = false -- (o ✕ fica na ScreenGui da área segura, por cima do preto)
+	sairPeloPreto(nil)
+end
+
+-- B do controle: volta uma aba ou página; no menu, fecha.
+function Ctl.voltarControle(_nome: string, estado: Enum.UserInputState, _obj: any): Enum.ContextActionResult
+	if estado ~= Enum.UserInputState.Begin or not ui or ocupado then
+		return Enum.ContextActionResult.Sink
+	end
+	if camModo == "intro" or (tela == "menu" and direita == "desenho") then
+		Ctl.sairSemJogar()
+	elseif tela == "menu" then
+		mostrarDireita("desenho")
+	elseif tela == "carro" and aba ~= "carros" then
+		aba = "carros"
+		corPrevia = {}
+		renderizar()
+	elseif tela == "oficina" then
+		tocar("folha")
+		virarPara(voltarDaOficina)
+	else
+		tocar("folha")
+		virarPara("menu")
+	end
+	return Enum.ContextActionResult.Sink
+end
+
 local function abrir(direto: boolean)
 	if aberto then
 		return
@@ -2329,14 +2615,8 @@ local function abrir(direto: boolean)
 			abrirCapa()
 		end
 	end)
-	ui.fechar.Activated:Connect(function()
-		if ocupado or not ui then
-			return
-		end
-		ocupado = true
-		ui.toque.Visible = true
-		sairPeloPreto(nil)
-	end)
+	ui.fechar.Activated:Connect(Ctl.sairSemJogar)
+	ContextActionService:BindActionAtPriority("LivroVoltar", Ctl.voltarControle, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
 	esconderHUD(true)
 	controles(false)
 	camera = Workspace.CurrentCamera
@@ -2435,6 +2715,7 @@ end
 -- =====================================================================================
 -- Passo (cada quadro, antes de desenhar)
 -- =====================================================================================
+Ctl.acumFoto = 0
 passo = function(dt: number)
 	relogio += dt
 	avancarAnims(dt)
@@ -2470,7 +2751,26 @@ passo = function(dt: number)
 	-- o carro gira na foto
 	if ui.previa and ui.previa.cam then
 		giroPrevia += dt * 0.55
-		girarFoto(ui.previa)
+		if Gfx.graficosBaixo() then
+			-- Baixo: a câmera da foto anda a ~30 Hz (o ViewportFrame redesenha só quando ela muda)
+			Ctl.acumFoto += dt
+			if Ctl.acumFoto >= 1 / 30 - 1e-6 then
+				Ctl.acumFoto = 0
+				girarFoto(ui.previa)
+			end
+		else
+			girarFoto(ui.previa)
+		end
+	end
+	-- controle: sempre um botão do livro selecionado (depois de virar a folha, de refazer a página ou do B do Roblox)
+	if Ctl.usandoControle() then
+		if Ctl.selecaoNossa() then
+			Ctl.lembrarSelecao()
+		elseif not ocupado and (camModo == "cima" or camModo == "intro") then
+			Ctl.restaurarSelecao()
+		end
+	elseif Ctl.selecaoNossa() then
+		GuiService.SelectedObject = nil
 	end
 	-- a carteira volta depois de um recado
 	if ui.carteira and avisoAte > 0 and relogio > avisoAte then
@@ -2501,19 +2801,39 @@ dataSync.OnClientEvent:Connect(function(snap)
 	end
 end)
 
+-- O dinheiro ganho dirigindo chega só no atributo "Dinheiro" (PlayerData.addMoney), sem snapshot: muda só a
+-- carteira, sem refazer a página.
+player:GetAttributeChangedSignal("Dinheiro"):Connect(function()
+	local v = player:GetAttribute("Dinheiro")
+	if type(v) ~= "number" or not dados then
+		return
+	end
+	dados.money = v
+	if aberto and ui and ui.carteira and avisoAte == 0 and (tela == "carro" or tela == "oficina") then
+		ui.carteira.Text = "Carteira: " .. dinheiro(v)
+	end
+end)
+-- o nível de gráficos em uso mudou: o carimbo "Automático (…)" das Configurações acompanha
+player:GetAttributeChangedSignal("Graficos"):Connect(function()
+	local b = ui and ui.dir:FindFirstChild("Opcao_graficos", true)
+	if b then
+		b.Text = Gfx.rotuloGraficos()
+	end
+end)
+
 -- botão para reabrir o diário (fica embaixo do MENU da loja, à esquerda)
 local function criarBotaoDiario()
 	local g = make("ScreenGui", { Name = "DiarioBotao", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets, DisplayOrder = 5 }, nil)
 	local b = make("TextButton", {
 		Name = "Diario",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 12, 0.45, -66),
-		Size = UDim2.fromOffset(110, 48),
+		Position = UDim2.new(0, 12, 0.45, -66 * FATOR_TV),
+		Size = UDim2.fromOffset(110 * FATOR_TV, 48 * FATOR_TV),
 		BackgroundColor3 = AZUL_CAPA,
 		BackgroundTransparency = 0.1,
 		Text = "DIÁRIO",
 		Font = F_TITULO,
-		TextSize = 22,
+		TextSize = 22 * FATOR_TV,
 		TextColor3 = DOURADO,
 	}, g)
 	make("UICorner", { CornerRadius = UDim.new(0, 12) }, b)
@@ -2559,6 +2879,23 @@ local function vigiarPersonagem()
 end
 
 criarBotaoDiario()
+-- Y do controle abre e fecha o diário. Prioridade normal: dirigindo, o Y do DriveHUD (VIRAR, prioridade alta) vence.
+-- O Select (View) fica com o Roblox (liga e desliga a navegação da interface).
+ContextActionService:BindAction("LivroAlternar", function(_nome, estado, _obj)
+	if estado ~= Enum.UserInputState.Begin then
+		return Enum.ContextActionResult.Pass
+	end
+	if aberto then
+		Ctl.sairSemJogar()
+		return Enum.ContextActionResult.Sink
+	end
+	-- outra tela usando o controle (a loja, o menu do Roblox): não abre por cima
+	if GuiService.SelectedObject ~= nil or GuiService.MenuIsOpen then
+		return Enum.ContextActionResult.Pass
+	end
+	abrir(true)
+	return Enum.ContextActionResult.Sink
+end, false, Enum.KeyCode.ButtonY)
 vigiarPersonagem()
 lerDados()
 if not dados then
