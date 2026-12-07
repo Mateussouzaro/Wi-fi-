@@ -1,4 +1,4 @@
--- STUB da etapa A. Dono: etapa B (avenida, prédios, 6 áreas, decoração; ≤ 15 mil peças).
+-- Mapa do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa", "Luz", "Materiais e formas").
 -- CONTRATO CONGELADO: MapBuilder.build(pai) -> MapHandle; Esteira e Main.server (C) só usam isto.
 -- MapHandle = {
 --   model: Model
@@ -8,42 +8,700 @@
 --   proibidas: { BasePart }        -- ladrão carregando que entra aqui perde o carro (Roubo.impedido "area")
 --   spawn: CFrame
 -- }
+-- Layout (vista de cima, studs; chão 520 × 520, topo do chão em y = 0):
+--   avenida N-S em x = 0: esteira x ±8,5 (z -150..150; nasce no portal em +z e some no túnel em -z),
+--   pistas x ±8,5..±20, calçadas x ±20..±30; garagens em x = ±110, z = -165 + 110k (vãos de 20 = ruas transversais);
+--   praça do nascimento em z ≈ -215 (raio livre 15); concessionária e área secreta no fim +z;
+--   atrás das garagens: oeste = praça dos eventos, prédios, estacionamento; leste = loja de upgrades, oficina, parque.
+-- Áreas (caixas invisíveis em areas): concessionaria, secreta, evento, estacionamento, oficina, loja, praca.
+-- Proibidas: concessionaria, secreta, praca. A porta da área secreta é o Model "AreaSecreta" > Part "PortaSecreta"
+-- (atributo "Trancada" = true; C abre no evento). Pontos para malhas futuras: Attachments "Malha_*".
+-- Luz: Future (se o script puder escrever Technology), Atmosphere, Sky, Clouds, Bloom, ColorCorrection.
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local GarageBuilder = require(script.Parent.GarageBuilder)
 
 local MapBuilder = {}
 
+MapBuilder.LAYOUT = {
+	CHAO = 520, GARAGEM_X = 110, GARAGEM_Z0 = -165, GARAGEM_PASSO = 110,
+	AVENIDA_X = 20, CALCADA_X = 30, ESTEIRA_X = 8.5, TOPO_ESTEIRA = 1.3,
+	SPAWN = Vector3.new(0, 3, -215), PRACA_RAIO = 32,
+	RUAS_Z = { -110, 0, 110 }, -- ruas transversais (vãos entre garagens) e faixas de pedestre
+}
+local LY = MapBuilder.LAYOUT
+local peca, poste, texto = GarageBuilder.peca, GarageBuilder.poste, GarageBuilder.texto
+local M = Enum.Material
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+local BRANCO, ESCURO, CALCADA = rgb(245, 245, 250), rgb(40, 42, 55), rgb(225, 215, 195)
+local ASFALTO = rgb(70, 72, 85)
+local PASTEIS = { rgb(255, 140, 120), rgb(255, 200, 90), rgb(120, 200, 255), rgb(180, 140, 255), rgb(120, 230, 180) }
+local VIDROS = { rgb(110, 185, 245), rgb(150, 215, 255), rgb(120, 220, 210), rgb(170, 160, 255), rgb(255, 170, 150) }
+local CORES_CARRO = { rgb(255, 80, 80), rgb(60, 180, 255), rgb(255, 220, 50), rgb(90, 210, 90), rgb(255, 110, 200), rgb(245, 245, 250), rgb(140, 100, 255) }
+local function at(x, y, z) return CFrame.new(x, y, z) end
+local function hash(i: number): number -- 0..1 determinístico (mesmo mapa em todo servidor)
+	local s = math.sin(i * 12.9898 + 78.233) * 43758.5453
+	return s - math.floor(s)
+end
+
 --- Frame da garagem i (1..8): 4 de cada lado da avenida, entrada virada para a avenida.
 function MapBuilder.frameGaragem(i: number): CFrame
 	local lado = i <= 4 and -1 or 1
-	local k = (i - 1) % 4
-	local z = -150 + 100 * k
-	return CFrame.lookAt(Vector3.new(lado * 110, 0, z), Vector3.new(0, 0, z))
+	local z = LY.GARAGEM_Z0 + LY.GARAGEM_PASSO * ((i - 1) % 4)
+	return CFrame.lookAt(Vector3.new(lado * LY.GARAGEM_X, 0, z), Vector3.new(0, 0, z))
 end
 
---- Monta o mapa (versão de reserva: chão, faixa da esteira e as 8 garagens).
+-- ------------------------------------------------------------------ peças de cenário
+local function arvore(pai, x, z, k, n)
+	k = k or 1
+	local base = at(x, 0, z)
+	poste(pai, "Tronco", base, 6 * k, 1.4 * k, rgb(130, 90, 60), M.SmoothPlastic)
+	local verde = ({ rgb(60, 170, 80), rgb(90, 200, 90), rgb(110, 210, 90) })[(n or 0) % 3 + 1]
+	peca(pai, "Copa", Vector3.new(10, 9, 10) * k, base * at(0, 9 * k, 0), verde, M.SmoothPlastic, { forma = "Ball" })
+	peca(pai, "Copa", Vector3.new(6.5, 6, 6.5) * k, base * at(1.8 * k, 12.5 * k, 1 * k), verde:Lerp(rgb(255, 255, 200), 0.18), M.SmoothPlastic, { forma = "Ball" })
+end
+
+local function posteLuz(pai, x, z, ladoBraco, comLuz)
+	local base = at(x, 0, z)
+	poste(pai, "Poste", base, 14, 0.8, ESCURO, M.Metal)
+	peca(pai, "Braco", Vector3.new(5, 0.5, 0.5), base * at(ladoBraco * 2.2, 14, 0), ESCURO, M.Metal)
+	local l = peca(pai, "Lampada", Vector3.new(2.6, 0.8, 1.6), base * at(ladoBraco * 4.4, 13.6, 0), rgb(255, 244, 200), M.Neon, { sombra = false })
+	if comLuz then
+		local pl = Instance.new("PointLight")
+		pl.Range, pl.Brightness, pl.Color = 26, 1, rgb(255, 230, 180)
+		pl.Parent = l
+	end
+end
+
+local function banco(pai, cf)
+	peca(pai, "Assento", Vector3.new(6, 0.5, 2), cf * at(0, 1.6, 0), rgb(200, 120, 70), M.Wood)
+	peca(pai, "Encosto", Vector3.new(6, 1.6, 0.4), cf * at(0, 2.6, 0.9), rgb(200, 120, 70), M.Wood)
+	for _, sx in ipairs({ -2.4, 2.4 }) do peca(pai, "Pe", Vector3.new(0.4, 1.4, 1.8), cf * at(sx, 0.7, 0), ESCURO, M.Metal) end
+end
+
+local function canteiro(pai, cf, comp, n)
+	peca(pai, "Canteiro", Vector3.new(comp, 1, 3.5), cf * at(0, 0.5, 0), rgb(150, 110, 80), M.SmoothPlastic)
+	local flores = { rgb(255, 110, 150), rgb(255, 220, 60), rgb(180, 120, 255), rgb(255, 255, 255) }
+	local q = math.max(2, math.floor(comp / 3.5))
+	for f = 1, q do
+		peca(pai, "Flor", Vector3.new(2.2, 2.2, 2.2), cf * at(-comp / 2 + (f - 0.5) * comp / q, 1.4, 0), flores[(f + (n or 0)) % 4 + 1], M.SmoothPlastic, { forma = "Ball", sombra = false })
+	end
+end
+
+--- Placa em poste(s): o texto fica na face Front, virada para `olhar`.
+local function placa(pai, nome, pos: Vector3, olhar: Vector3, txt, larg, alt, cor, corTxt, altura)
+	altura = altura or 8
+	local cf = CFrame.lookAt(pos, Vector3.new(olhar.X, pos.Y, olhar.Z))
+	for _, sx in ipairs({ -1, 1 }) do poste(pai, "PostePlaca", cf * at(sx * (larg / 2 - 0.6), 0, 0.3), altura, 0.6, ESCURO, M.Metal) end
+	local b = peca(pai, nome, Vector3.new(larg, alt, 0.5), cf * at(0, altura + alt / 2 - 0.5, 0), cor, M.SmoothPlastic)
+	texto(b, txt, corTxt or BRANCO)
+	return b
+end
+
+local function carroDecor(pai, cf, cor)
+	local c = Instance.new("Model")
+	c.Name = "CarroEnfeite"
+	peca(c, "Corpo", Vector3.new(6, 2, 12), cf * at(0, 2, 0), cor, M.SmoothPlastic, { rf = 0.1 })
+	peca(c, "Cabine", Vector3.new(5.2, 1.8, 6), cf * at(0, 3.9, 0.8), rgb(60, 80, 110), M.Glass, { rf = 0.2 })
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -3.8, 3.8 }) do
+			peca(c, "Roda", Vector3.new(1.2, 2.6, 2.6), cf * at(sx * 3, 1.3, sz), rgb(30, 30, 36), M.SmoothPlastic, { forma = "Cyl" })
+		end
+		peca(c, "Farol", Vector3.new(1.2, 0.8, 0.3), cf * at(sx * 2, 2.3, -6.05), rgb(255, 250, 220), M.Neon, { sombra = false })
+	end
+	c.Parent = pai
+	return c
+end
+
+--- Prédio de vidro (corpo Glass opaco e brilhante, faixas brancas nos andares, coroa neon opcional).
+local function predio(pai, n, cx, cz, w, d, h, longe)
+	local p = Instance.new("Model")
+	p.Name = "Predio"
+	local vidro = VIDROS[n % #VIDROS + 1]
+	local base = peca(p, "Base", Vector3.new(w + 3, 4, d + 3), at(cx, 2, cz), PASTEIS[(n + 2) % #PASTEIS + 1], M.SmoothPlastic, { col = true })
+	peca(p, "Corpo", Vector3.new(w, h, d), at(cx, 4 + h / 2, cz), vidro, M.Glass, { col = true, rf = 0.3 })
+	local passo = longe and 14 or 8
+	local nf = math.min(math.floor(h / passo), longe and 6 or 12)
+	for f = 1, nf do
+		peca(p, "Andar", Vector3.new(w + 0.4, 0.8, d + 0.4), at(cx, 4 + f * h / (nf + 1), cz), BRANCO, M.SmoothPlastic, { sombra = false })
+	end
+	if not longe then
+		for _, sx in ipairs({ -1, 1 }) do
+			peca(p, "Coluna", Vector3.new(1.2, h, 1.2), at(cx + sx * w / 2, 4 + h / 2, cz - d / 2), BRANCO, M.SmoothPlastic, { sombra = false })
+			peca(p, "Coluna", Vector3.new(1.2, h, 1.2), at(cx + sx * w / 2, 4 + h / 2, cz + d / 2), BRANCO, M.SmoothPlastic, { sombra = false })
+		end
+	end
+	local topo = peca(p, "Topo", Vector3.new(w + 1.5, 2, d + 1.5), at(cx, 5 + h, cz), BRANCO, M.SmoothPlastic)
+	if n % 2 == 0 then
+		peca(p, "Coroa", Vector3.new(w + 1.7, 0.6, d + 1.7), at(cx, 5.6 + h, cz), PASTEIS[n % #PASTEIS + 1], M.Neon, { sombra = false })
+	end
+	if n % 3 == 0 then
+		peca(p, "CasaMaquinas", Vector3.new(w * 0.4, 4, d * 0.4), at(cx, 8 + h, cz), rgb(200, 205, 215), M.SmoothPlastic)
+		poste(p, "Antena", at(cx + w * 0.15, 10 + h, cz), 10, 0.5, rgb(220, 220, 230), M.Metal)
+	end
+	local a = Instance.new("Attachment")
+	a.Name = "Malha_Predio"
+	a.Parent = topo
+	p.Parent = pai
+	return p
+end
+
+local function areaCaixa(pai, nome, x0, x1, z0, z1)
+	local a = peca(pai, "Area_" .. nome, Vector3.new(x1 - x0, 30, z1 - z0), at((x0 + x1) / 2, 15, (z0 + z1) / 2), rgb(255, 0, 255), M.SmoothPlastic, { t = 1 })
+	a.CanQuery = false
+	return a
+end
+
+-- ------------------------------------------------------------------ luz
+local function montarLuz()
+	local Lighting = game:GetService("Lighting")
+	pcall(function() Lighting.Technology = Enum.Technology.Future end) -- só funciona no Studio/arquivo; no jogo é ignorado
+	Lighting.ClockTime = 14
+	Lighting.Brightness = 3
+	Lighting.OutdoorAmbient = rgb(150, 150, 170)
+	Lighting.Ambient = rgb(105, 105, 125)
+	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.EnvironmentSpecularScale = 1
+	Lighting.GlobalShadows = true
+	if Lighting:FindFirstChild("RoubeAtmosfera") then return end
+	local atm = Instance.new("Atmosphere")
+	atm.Name = "RoubeAtmosfera"
+	atm.Density, atm.Offset, atm.Glare, atm.Haze = 0.26, 0.1, 0.25, 1.1
+	atm.Color, atm.Decay = rgb(199, 225, 255), rgb(110, 170, 255)
+	atm.Parent = Lighting
+	local sky = Instance.new("Sky")
+	sky.Name = "RoubeCeu"
+	sky.SunAngularSize, sky.MoonAngularSize, sky.CelestialBodiesShown, sky.StarCount = 14, 9, true, 3000
+	sky.Parent = Lighting
+	local bloom = Instance.new("BloomEffect")
+	bloom.Name = "RoubeBloom"
+	bloom.Intensity, bloom.Threshold, bloom.Size = 0.4, 1.5, 24
+	bloom.Parent = Lighting
+	local cc = Instance.new("ColorCorrectionEffect")
+	cc.Name = "RoubeCor"
+	cc.Saturation, cc.Contrast, cc.Brightness = 0.2, 0.05, 0.02
+	cc.Parent = Lighting
+	local terreno = workspace:FindFirstChildOfClass("Terrain")
+	if terreno and not terreno:FindFirstChild("RoubeNuvens") then
+		local nv = Instance.new("Clouds")
+		nv.Name = "RoubeNuvens"
+		nv.Cover, nv.Density, nv.Color = 0.55, 0.6, rgb(255, 255, 255)
+		nv.Parent = terreno
+	end
+end
+
+-- ------------------------------------------------------------------ avenida e esteira
+local function montarAvenida(m)
+	local f = Instance.new("Folder")
+	f.Name = "Avenida"
+	f.Parent = m
+	local z0, z1 = -186, 214
+	local zc, zl = (z0 + z1) / 2, z1 - z0
+	peca(f, "Asfalto", Vector3.new(LY.AVENIDA_X * 2, 0.2, zl), at(0, 0.1, zc), ASFALTO, M.SmoothPlastic, { col = true, rf = 0.06 })
+	for _, sx in ipairs({ -1, 1 }) do
+		local xc = sx * (LY.AVENIDA_X + LY.CALCADA_X) / 2
+		peca(f, "Calcada", Vector3.new(LY.CALCADA_X - LY.AVENIDA_X, 0.5, zl), at(xc, 0.25, zc), CALCADA, M.SmoothPlastic, { col = true })
+		peca(f, "MeioFio", Vector3.new(0.8, 0.6, zl), at(sx * (LY.AVENIDA_X + 0.4), 0.3, zc), BRANCO, M.SmoothPlastic, { col = true })
+		peca(f, "FaixaBranca", Vector3.new(0.4, 0.05, zl), at(sx * (LY.AVENIDA_X - 1), 0.22, zc), BRANCO, M.SmoothPlastic, { sombra = false })
+		peca(f, "FaixaAmarela", Vector3.new(0.4, 0.05, zl), at(sx * (LY.ESTEIRA_X + 1.2), 0.22, zc), rgb(255, 210, 60), M.SmoothPlastic, { sombra = false })
+		-- tracejado no meio de cada pista e setas de sentido
+		for k = 0, math.floor(zl / 16) - 1 do
+			local z = z0 + 8 + k * 16
+			local perto = false
+			for _, rz in ipairs(LY.RUAS_Z) do if math.abs(z - rz) < 8 then perto = true end end
+			if not perto then peca(f, "Tracejado", Vector3.new(0.35, 0.05, 6), at(sx * 14.5, 0.22, z), BRANCO, M.SmoothPlastic, { sombra = false }) end
+		end
+		-- postes da calçada
+		for k = 0, 9 do
+			posteLuz(f, sx * 27.5, -175 + k * 42, -sx, k % 2 == 0)
+		end
+	end
+	-- faixas de pedestre e placas de rua nas ruas transversais
+	local nomesRua = { "Rua Turbo", "Rua Nitro", "Rua Pistão" }
+	for i, rz in ipairs(LY.RUAS_Z) do
+		for _, sx in ipairs({ -1, 1 }) do
+			for k = 0, 3 do
+				peca(f, "Zebra", Vector3.new(1.6, 0.06, 9), at(sx * (LY.ESTEIRA_X + 2.4 + k * 2.8), 0.24, rz), BRANCO, M.SmoothPlastic, { sombra = false })
+			end
+			placa(f, "PlacaRua", Vector3.new(sx * 24, 0.5, rz + 7), Vector3.new(sx * 24, 0.5, rz + 20), nomesRua[i], 9, 2.2, rgb(40, 140, 80), BRANCO, 7)
+		end
+	end
+	placa(f, "PlacaAvenida", Vector3.new(-25, 0.5, -178), Vector3.new(-25, 0.5, -200), "Av. das Garagens", 12, 2.4, rgb(40, 110, 200), BRANCO, 7)
+end
+
+local function montarEsteira(m)
+	local f = Instance.new("Model")
+	f.Name = "Esteira"
+	f.Parent = m
+	local L = Config.ESTEIRA.COMPRIMENTO
+	local z0, z1 = -L / 2, L / 2
+	local EX = LY.ESTEIRA_X
+	peca(f, "Base", Vector3.new(EX * 2, 0.9, L + 4), at(0, 0.45, 0), rgb(60, 62, 78), M.Metal, { col = true })
+	local cinta = peca(f, "Cinta", Vector3.new(12, 0.4, L), at(0, LY.TOPO_ESTEIRA - 0.2, 0), rgb(45, 46, 60), M.SmoothPlastic, { col = true, rf = 0.04 })
+	cinta.CanTouch = true
+	for z = z0 + 2, z1 - 2, 4 do
+		peca(f, "Rolo", Vector3.new(15, 0.9, 0.9), at(0, 0.95, z), rgb(190, 195, 210), M.Metal, { forma = "Cyl", sombra = false })
+	end
+	for z = z0 + 10, z1 - 10, 15 do -- setas de sentido (do portal para o túnel = -z)
+		for _, sx in ipairs({ -1, 1 }) do
+			peca(f, "Seta", Vector3.new(4, 0.08, 1.2), at(sx * 1.6, LY.TOPO_ESTEIRA + 0.02, z) * CFrame.Angles(0, sx * math.rad(-35), 0), rgb(255, 210, 60), M.SmoothPlastic, { sombra = false })
+		end
+	end
+	-- trilhos laterais com neon (abertos nas faixas de pedestre)
+	local cortes = { z0 }
+	for _, rz in ipairs(LY.RUAS_Z) do table.insert(cortes, rz - 5) table.insert(cortes, rz + 5) end
+	table.insert(cortes, z1)
+	for k = 1, #cortes, 2 do
+		local a, b = cortes[k], cortes[k + 1]
+		for _, sx in ipairs({ -1, 1 }) do
+			peca(f, "Trilho", Vector3.new(1, 1.5, b - a), at(sx * (EX - 0.5), 1.65, (a + b) / 2), rgb(200, 205, 220), M.Metal, { col = true })
+			peca(f, "TrilhoNeon", Vector3.new(0.6, 0.3, b - a), at(sx * (EX - 0.5), 2.55, (a + b) / 2), sx < 0 and rgb(60, 220, 255) or rgb(255, 110, 200), M.Neon, { sombra = false })
+		end
+	end
+	-- arcos
+	local coresArco = { rgb(60, 220, 255), rgb(255, 110, 200), rgb(255, 210, 60) }
+	local frases = { "COMPRE AQUI!", "ESTEIRA DE CARROS", "RAROS PASSAM RÁPIDO!", "COMPRE AQUI!" }
+	for k, z in ipairs({ -135, -55, 55, 135 }) do
+		for _, sx in ipairs({ -1, 1 }) do poste(f, "PilarArco", at(sx * 18.5, 0, z), 17, 1.8, BRANCO, M.SmoothPlastic, { col = true }) end
+		peca(f, "Viga", Vector3.new(38.6, 1.8, 1.8), at(0, 17, z), BRANCO, M.SmoothPlastic)
+		peca(f, "ArcoNeon", Vector3.new(35, 0.5, 0.8), at(0, 15.9, z), coresArco[k % 3 + 1], M.Neon, { sombra = false })
+		local pl = peca(f, "PlacaArco", Vector3.new(18, 3.4, 0.6), at(0, 19.6, z), rgb(30, 34, 50), M.SmoothPlastic)
+		texto(pl, frases[k], coresArco[k % 3 + 1], "Front")
+		texto(pl, frases[k], coresArco[k % 3 + 1], "Back", "GuiTras")
+	end
+	-- portal de nascimento (z1): pilares, viga, letreiro, luzes piscantes, cortina escura
+	local pz = z1 + 2
+	local pilares = {}
+	for _, sx in ipairs({ -1, 1 }) do
+		pilares[#pilares + 1] = peca(f, "PilarPortal", Vector3.new(5, 24, 5), at(sx * 13.5, 12, pz), rgb(230, 50, 60), M.SmoothPlastic, { col = true })
+		peca(f, "PortalNeon", Vector3.new(0.6, 21, 0.6), at(sx * 10.7, 10.5, pz - 2.4), rgb(255, 210, 60), M.Neon, { sombra = false })
+		for k = 0, 6 do
+			peca(f, "Lampada", Vector3.new(1.2, 1.2, 1.2), at(sx * 13.5, 2.5 + k * 3, pz - 2.7), k % 2 == 0 and rgb(255, 230, 90) or BRANCO, M.Neon, { forma = "Ball", sombra = false })
+		end
+	end
+	peca(f, "VigaPortal", Vector3.new(32, 6, 6), at(0, 27, pz), rgb(230, 50, 60), M.SmoothPlastic)
+	peca(f, "PortalNeonTopo", Vector3.new(21.6, 0.6, 0.6), at(0, 21.3, pz - 2.4), rgb(255, 210, 60), M.Neon, { sombra = false })
+	for k = -5, 5 do
+		peca(f, "Lampada", Vector3.new(1.2, 1.2, 1.2), at(k * 2.8, 23.6, pz - 3.1), k % 2 == 0 and rgb(255, 230, 90) or BRANCO, M.Neon, { forma = "Ball", sombra = false })
+	end
+	local lp = peca(f, "LetreiroPortal", Vector3.new(28, 4.6, 0.5), at(0, 27.3, pz - 3.2), rgb(255, 210, 60), M.SmoothPlastic)
+	texto(lp, "NOVOS CARROS!", rgb(200, 30, 40))
+	peca(f, "Cortina", Vector3.new(21, 21, 0.4), at(0, 11, pz + 1.5), rgb(25, 25, 40), M.SmoothPlastic)
+	for _, p in ipairs(pilares) do
+		local l = Instance.new("PointLight")
+		l.Range, l.Brightness, l.Color = 24, 1.5, rgb(255, 220, 120)
+		l.Parent = p
+	end
+	local a = Instance.new("Attachment")
+	a.Name = "Malha_Portal"
+	a.Parent = f:FindFirstChild("VigaPortal")
+	-- túnel do fim (z0): paredes, teto, fundo escuro, faixa zebrada, luzes vermelhas
+	local tz = z0 - 7
+	for _, sx in ipairs({ -1, 1 }) do
+		peca(f, "TunelParede", Vector3.new(3, 12, 14), at(sx * 11, 6, tz), rgb(120, 125, 145), M.Concrete, { col = true })
+		peca(f, "LuzFim", Vector3.new(1.4, 1.4, 1.4), at(sx * 11, 12.8, z0 + 0.2), rgb(255, 60, 70), M.Neon, { forma = "Ball", sombra = false })
+	end
+	peca(f, "TunelTeto", Vector3.new(25, 2.4, 14), at(0, 13.2, tz), rgb(120, 125, 145), M.Concrete, { col = true })
+	peca(f, "TunelFundo", Vector3.new(19, 12, 1), at(0, 6, tz - 6.5), rgb(15, 15, 25), M.SmoothPlastic, { col = true })
+	for k = -6, 6 do
+		peca(f, "Zebrado", Vector3.new(1.9, 2.2, 0.3), at(k * 1.92, 13.2, z0 + 0.1), k % 2 == 0 and rgb(255, 210, 60) or ESCURO, M.SmoothPlastic, { sombra = false })
+	end
+	local pf = peca(f, "PlacaFim", Vector3.new(16, 3, 0.4), at(0, 16.4, z0 - 0.3), ESCURO, M.SmoothPlastic)
+	texto(pf, "FIM DA ESTEIRA", rgb(255, 90, 90))
+	local pt = peca(f, "PlacaTunelTras", Vector3.new(22, 4, 0.4), at(0, 8, tz - 7.2), rgb(40, 110, 200), M.SmoothPlastic)
+	texto(pt, "⬆ ESTEIRA DE CARROS ⬆", BRANCO, "Back")
+	return {
+		inicio = CFrame.lookAt(Vector3.new(0, LY.TOPO_ESTEIRA, z1), Vector3.new(0, LY.TOPO_ESTEIRA, z0)),
+		fim = CFrame.lookAt(Vector3.new(0, LY.TOPO_ESTEIRA, z0), Vector3.new(0, LY.TOPO_ESTEIRA, z0 - 1)),
+		comprimento = L,
+	}
+end
+
+-- ------------------------------------------------------------------ praça do nascimento
+local function montarPraca(m)
+	local f = Instance.new("Model")
+	f.Name = "Praca"
+	f.Parent = m
+	local c = LY.SPAWN
+	local R = LY.PRACA_RAIO
+	peca(f, "PisoPraca", Vector3.new(124, 0.3, 74), at(0, 0.15, -222), CALCADA, M.SmoothPlastic, { col = true })
+	peca(f, "Disco", Vector3.new(0.2, R * 2, R * 2), at(c.X, 0.35, c.Z) * CFrame.Angles(0, 0, math.pi / 2), rgb(250, 235, 210), M.SmoothPlastic, { forma = "Cyl", col = true })
+	peca(f, "Anel", Vector3.new(0.24, R * 2 - 6, R * 2 - 6), at(c.X, 0.37, c.Z) * CFrame.Angles(0, 0, math.pi / 2), rgb(255, 140, 120), M.SmoothPlastic, { forma = "Cyl", sombra = false })
+	peca(f, "Miolo", Vector3.new(0.28, R * 2 - 9, R * 2 - 9), at(c.X, 0.39, c.Z) * CFrame.Angles(0, 0, math.pi / 2), rgb(250, 235, 210), M.SmoothPlastic, { forma = "Cyl", sombra = false })
+	local sp = Instance.new("SpawnLocation")
+	sp.Name = "Nascimento"
+	sp.Size, sp.CFrame = Vector3.new(10, 0.4, 10), at(c.X, 0.6, c.Z)
+	sp.Anchored, sp.Neutral, sp.Duration = true, true, 0
+	sp.Color, sp.Material = rgb(255, 210, 60), M.SmoothPlastic
+	sp.Parent = f
+	-- anel de canteiros, bancos e postes fora do raio livre
+	for k = 0, 7 do
+		local ang = math.rad(22.5 + k * 45)
+		local x, z = c.X + math.cos(ang) * 26, c.Z + math.sin(ang) * 26
+		if z < c.Z - 2 or math.abs(x) > 12 then -- deixa o caminho para a avenida (+z) aberto
+			local cf = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.new(c.X, 0, c.Z))
+			if k % 2 == 0 then canteiro(f, cf, 10, k) else banco(f, cf * CFrame.Angles(0, math.pi, 0)) end
+		end
+	end
+	for _, sx in ipairs({ -1, 1 }) do
+		posteLuz(f, sx * 40, -200, -sx, true)
+		posteLuz(f, sx * 40, -244, -sx, false)
+		for k = 0, 2 do arvore(f, sx * (50 + k * 4), -255 + k * 14, 1, k) end
+	end
+	-- arco de boas-vindas atrás do nascimento
+	for _, sx in ipairs({ -1, 1 }) do poste(f, "PilarBemVindo", at(sx * 22, 0, -254), 16, 2.4, rgb(255, 140, 120), M.SmoothPlastic, { col = true }) end
+	local bv = peca(f, "BemVindo", Vector3.new(48, 6, 1.2), at(0, 17, -254), rgb(255, 200, 90), M.SmoothPlastic)
+	texto(bv, "BEM-VINDO AO ROUBE UM CARRO!", rgb(200, 40, 60), "Back")
+	texto(bv, "VOLTE SEMPRE!", rgb(200, 40, 60), "Front", "GuiFrente")
+	peca(f, "BemVindoNeon", Vector3.new(50, 0.6, 1.4), at(0, 13.8, -254), rgb(255, 110, 200), M.Neon, { sombra = false })
+	placa(f, "PlacaOeste", Vector3.new(-34, 0.3, -206), Vector3.new(-34, 0.3, -230), "GARAGENS 1-4", 11, 2.6, rgb(40, 110, 200), BRANCO, 6)
+	placa(f, "PlacaLeste", Vector3.new(34, 0.3, -206), Vector3.new(34, 0.3, -230), "GARAGENS 5-8", 11, 2.6, rgb(40, 110, 200), BRANCO, 6)
+end
+
+-- ------------------------------------------------------------------ concessionária (fim +z)
+local function montarConcessionaria(m)
+	local f = Instance.new("Model")
+	f.Name = "Concessionaria"
+	f.Parent = m
+	local z0, z1 = 220, 258
+	local zc = (z0 + z1) / 2
+	peca(f, "Patio", Vector3.new(124, 0.3, 12), at(0, 0.15, 214), CALCADA, M.SmoothPlastic, { col = true })
+	peca(f, "Piso", Vector3.new(112, 1, z1 - z0), at(0, 0.5, zc), rgb(250, 250, 255), M.SmoothPlastic, { col = true, rf = 0.12 })
+	peca(f, "Fundo", Vector3.new(112, 17, 1), at(0, 9.5, z1 - 0.5), BRANCO, M.SmoothPlastic, { col = true })
+	for _, sx in ipairs({ -1, 1 }) do
+		peca(f, "Lado", Vector3.new(1, 17, z1 - z0), at(sx * 55.5, 9.5, zc), BRANCO, M.SmoothPlastic, { col = true })
+	end
+	peca(f, "Vidraca", Vector3.new(110, 15, 0.4), at(0, 8.5, z0 + 0.5), rgb(170, 220, 255), M.Glass, { col = true, t = 0.35, rf = 0.25 })
+	for k = -4, 4 do peca(f, "Montante", Vector3.new(0.8, 15, 0.8), at(k * 12.2, 8.5, z0 + 0.3), BRANCO, M.SmoothPlastic) end
+	-- telhado vermelho com marquise inclinada e colunas
+	peca(f, "Telhado", Vector3.new(116, 1.6, z1 - z0 + 2), at(0, 18.8, zc), rgb(225, 45, 55), M.SmoothPlastic)
+	peca(f, "Marquise", Vector3.new(116, 3, 10), at(0, 19.1, z0 - 4), rgb(225, 45, 55), M.SmoothPlastic, { forma = "Cunha" })
+	peca(f, "Beiral", Vector3.new(116.4, 0.6, 0.6), at(0, 17.9, z0 - 9), BRANCO, M.Neon, { sombra = false })
+	for _, x in ipairs({ -50, -25, 25, 50 }) do poste(f, "Coluna", at(x, 0, z0 - 7.5), 17.6, 1.6, BRANCO, M.SmoothPlastic, { col = true }) end
+	local letreiro = peca(f, "Letreiro", Vector3.new(64, 7, 1), at(0, 25, z0 + 2), BRANCO, M.SmoothPlastic)
+	texto(letreiro, "CONCESSIONÁRIA", rgb(220, 40, 50))
+	peca(f, "LetreiroNeon", Vector3.new(66, 8.4, 0.6), at(0, 25, z0 + 2.8), rgb(255, 210, 60), M.Neon, { sombra = false })
+	local a = Instance.new("Attachment")
+	a.Name = "Malha_Concessionaria"
+	a.Parent = letreiro
+	-- carros em plataformas giratórias e spots
+	for k, x in ipairs({ -32, 0, 32 }) do
+		peca(f, "Plataforma", Vector3.new(1, 18, 18), at(x, 1.5, 240) * CFrame.Angles(0, 0, math.pi / 2), rgb(230, 230, 240), M.SmoothPlastic, { forma = "Cyl", col = true, rf = 0.1 })
+		peca(f, "PlataformaNeon", Vector3.new(0.4, 18.6, 18.6), at(x, 1.3, 240) * CFrame.Angles(0, 0, math.pi / 2), rgb(255, 210, 60), M.Neon, { forma = "Cyl", sombra = false })
+		carroDecor(f, at(x, 2, 240) * CFrame.Angles(0, math.rad(200 + k * 25), 0), CORES_CARRO[k + 1])
+	end
+	-- bandeiras
+	for k, x in ipairs({ -58, -46, 46, 58 }) do
+		poste(f, "Mastro", at(x, 0, 212), 20, 0.5, BRANCO, M.Metal)
+		peca(f, "Bandeira", Vector3.new(5, 3, 0.2), at(x + 2.7, 18, 212), k % 2 == 0 and rgb(255, 210, 60) or rgb(225, 45, 55), M.SmoothPlastic)
+	end
+	canteiro(f, at(-40, 0, 208), 18, 1)
+	canteiro(f, at(40, 0, 208), 18, 2)
+end
+
+-- ------------------------------------------------------------------ área secreta (canto +z oeste)
+local function montarSecreta(m)
+	local f = Instance.new("Model")
+	f.Name = "AreaSecreta"
+	f.Parent = m
+	local CIANO, ROXO = rgb(60, 235, 255), rgb(30, 26, 48)
+	local x0, x1, z0, z1 = -252, -183, 204, 257
+	local xc, zc = (x0 + x1) / 2, (z0 + z1) / 2
+	peca(f, "PisoEscuro", Vector3.new(x1 - x0, 0.3, z1 - z0), at(xc, 0.15, zc), rgb(36, 32, 54), M.Slate, { col = true })
+	-- cerca escura com neon ciano (aberta para a entrada, em +x)
+	for _, d in ipairs({ { xc, z0, x1 - x0, 0.6 }, { xc, z1, x1 - x0, 0.6 }, { x0, zc, 0.6, z1 - z0 } }) do
+		peca(f, "Cerca", Vector3.new(d[3], 5, d[4]), at(d[1], 2.5, d[2]), ROXO, M.Metal, { col = true })
+		peca(f, "CercaNeon", Vector3.new(d[3] + 0.2, 0.4, d[4] + 0.2), at(d[1], 5.2, d[2]), CIANO, M.Neon, { sombra = false })
+	end
+	for _, z in ipairs({ z0, z1 }) do
+		peca(f, "CercaEntrada", Vector3.new(0.6, 5, 18), at(x1, 2.5, z + (z == z0 and 9 or -9)), ROXO, M.Metal, { col = true })
+	end
+	-- cofre escuro com bordas neon e porta trancada
+	local bx, bz, bw, bd, bh = -226, 230, 32, 36, 18
+	peca(f, "Cofre", Vector3.new(bw, bh, bd), at(bx, bh / 2, bz), rgb(26, 24, 40), M.SmoothPlastic, { col = true })
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			peca(f, "Aresta", Vector3.new(0.6, bh, 0.6), at(bx + sx * bw / 2, bh / 2, bz + sz * bd / 2), CIANO, M.Neon, { sombra = false })
+		end
+		peca(f, "ArestaTopo", Vector3.new(bw + 0.6, 0.6, 0.6), at(bx, bh, bz + sx * bd / 2), CIANO, M.Neon, { sombra = false })
+		peca(f, "ArestaTopo", Vector3.new(0.6, 0.6, bd + 0.6), at(bx + sx * bw / 2, bh, bz), CIANO, M.Neon, { sombra = false })
+	end
+	local fx = bx + bw / 2
+	local porta = peca(f, "PortaSecreta", Vector3.new(1, 12, 12), at(fx + 0.5, 6.5, bz), rgb(50, 46, 75), M.DiamondPlate, { col = true })
+	porta:SetAttribute("Trancada", true)
+	peca(f, "PortaMoldura", Vector3.new(0.6, 13.4, 13.4), at(fx + 0.2, 6.5, bz), CIANO, M.Neon, { sombra = false })
+	peca(f, "Cadeado", Vector3.new(1.2, 3, 3), at(fx + 1.3, 6.5, bz), CIANO, M.Neon, { sombra = false })
+	peca(f, "Argola", Vector3.new(0.6, 2.2, 2.2), at(fx + 1.3, 8.6, bz) * CFrame.Angles(0, 0, math.pi / 2), rgb(180, 250, 255), M.Neon, { forma = "Cyl", sombra = false })
+	local pl = peca(f, "PlacaSecreta", Vector3.new(0.5, 4, 26), at(fx + 0.4, 15, bz), rgb(15, 14, 26), M.SmoothPlastic)
+	texto(pl, "ÁREA SECRETA", CIANO, "Right")
+	local luz = Instance.new("PointLight")
+	luz.Range, luz.Brightness, luz.Color = 22, 2, CIANO
+	luz.Parent = porta
+	for k, p in ipairs({ { -246, 210 }, { -246, 251 }, { -200, 252 } }) do
+		local base = at(p[1], 0, p[2])
+		poste(f, "Tronco", base, 6, 1.2, rgb(60, 50, 70), M.SmoothPlastic)
+		peca(f, "Copa", Vector3.new(8, 8, 8), base * at(0, 8.5, 0), rgb(90, 60, 150), M.SmoothPlastic, { forma = "Ball" })
+		peca(f, "Brilho", Vector3.new(1, 1, 1), base * at(2.5, 10, 2.5), CIANO, M.Neon, { forma = "Ball", sombra = false })
+	end
+	placa(f, "AvisoSecreto", Vector3.new(-178, 0.3, 196), Vector3.new(-160, 0.3, 190), "??? NÃO ENTRE ???", 11, 2.4, rgb(15, 14, 26), CIANO, 5)
+end
+
+-- ------------------------------------------------------------------ fundos das garagens
+local function montarEventos(m)
+	local f = Instance.new("Model")
+	f.Name = "PracaEventos"
+	f.Parent = m
+	local x0, x1, z0, z1 = -252, -166, -208, -60
+	local xc, zc = (x0 + x1) / 2, (z0 + z1) / 2
+	peca(f, "Piso", Vector3.new(x1 - x0, 0.3, z1 - z0), at(xc, 0.15, zc), rgb(236, 226, 250), M.SmoothPlastic, { col = true })
+	for k = 0, 6 do
+		peca(f, "Faixa", Vector3.new(x1 - x0 - 6, 0.06, 1.2), at(xc, 0.33, z0 + 12 + k * 20), rgb(255, 170, 210), M.SmoothPlastic, { sombra = false })
+	end
+	local sx = -238 -- palco virado para +x
+	peca(f, "Palco", Vector3.new(22, 4, 56), at(sx, 2, -134), rgb(60, 50, 90), M.SmoothPlastic, { col = true })
+	peca(f, "PalcoBorda", Vector3.new(0.6, 0.6, 56.4), at(sx + 11.2, 3.8, -134), rgb(255, 110, 200), M.Neon, { sombra = false })
+	peca(f, "Degrau", Vector3.new(4, 2, 14), at(sx + 13, 1, -134), rgb(80, 70, 110), M.SmoothPlastic, { col = true })
+	peca(f, "Fundo", Vector3.new(2, 26, 60), at(-249, 13, -134), rgb(40, 36, 70), M.SmoothPlastic, { col = true })
+	local function tela(nome, z, w, h, y, txt)
+		local t = peca(f, nome, Vector3.new(w, h, 0.6), CFrame.lookAt(Vector3.new(-247.6, y, z), Vector3.new(0, y, z)), rgb(30, 70, 160), M.SmoothPlastic)
+		texto(t, txt, rgb(255, 230, 90))
+		peca(f, nome .. "Moldura", Vector3.new(0.6, h + 1.2, w + 1.2), at(-248, y, z), rgb(255, 210, 60), M.Neon, { sombra = false })
+		return t
+	end
+	tela("Telao", -134, 30, 13, 15, "NOITE DOS SUPERCARROS")
+	tela("TelaEsq", -156, 10, 7, 12, "EVENTO!")
+	tela("TelaDir", -112, 10, 7, 12, "x2 RENDA")
+	-- treliça e luzes de palco
+	for _, z in ipairs({ -164, -104 }) do
+		peca(f, "Torre", Vector3.new(2, 28, 2), at(sx + 8, 14, z), rgb(170, 175, 190), M.Metal, { col = true })
+		peca(f, "Caixa", Vector3.new(5, 9, 5), at(sx + 8, 4.5 + 4, z + (z < -134 and 4 or -4)), ESCURO, M.SmoothPlastic, { col = true })
+		peca(f, "CaixaNeon", Vector3.new(5.2, 0.4, 5.2), at(sx + 8, 12.4, z + (z < -134 and 4 or -4)), rgb(60, 220, 255), M.Neon, { sombra = false })
+	end
+	peca(f, "Trelica", Vector3.new(2, 2, 62), at(sx + 8, 28, -134), rgb(170, 175, 190), M.Metal)
+	local coresLuz = { rgb(255, 80, 80), rgb(60, 220, 255), rgb(255, 210, 60), rgb(140, 100, 255), rgb(90, 230, 110), rgb(255, 110, 200) }
+	for k = 1, 6 do
+		peca(f, "Refletor", Vector3.new(1.6, 1.6, 1.6), at(sx + 8, 26.4, -158 + k * 7), coresLuz[k], M.Neon, { forma = "Ball", sombra = false })
+	end
+	-- plateia
+	for r = 0, 3 do
+		for k = -1, 1 do banco(f, at(-206 + r * 9, 0, -134 + k * 14) * CFrame.Angles(0, math.rad(-90), 0)) end
+	end
+	-- barracas
+	for k, z in ipairs({ -196, -76 }) do
+		local x = -186
+		peca(f, "Barraca", Vector3.new(10, 4, 8), at(x, 2, z), BRANCO, M.SmoothPlastic, { col = true })
+		peca(f, "Toldo", Vector3.new(11, 1.6, 9), at(x, 6, z), PASTEIS[k + 1], M.SmoothPlastic)
+		for j = -1, 1, 2 do poste(f, "Haste", at(x + j * 5, 4, z - 4), 2, 0.4, BRANCO, M.Metal) end
+	end
+	placa(f, "PlacaEventos", Vector3.new(-170, 0.3, -66), Vector3.new(-150, 0.3, -66), "PRAÇA DOS EVENTOS", 16, 3, rgb(140, 100, 255), BRANCO, 6)
+	for k = 0, 3 do arvore(f, -170, -200 + k * 40, 0.9, k) end
+end
+
+local function montarEstacionamento(m)
+	local f = Instance.new("Model")
+	f.Name = "Estacionamento"
+	f.Parent = m
+	local x0, x1, z0, z1 = -252, -166, 58, 188
+	local xc, zc = (x0 + x1) / 2, (z0 + z1) / 2
+	peca(f, "Asfalto", Vector3.new(x1 - x0, 0.25, z1 - z0), at(xc, 0.125, zc), ASFALTO, M.SmoothPlastic, { col = true, rf = 0.05 })
+	for _, lx in ipairs({ -238, -180 }) do
+		for z = z0 + 6, z1 - 6, 10 do
+			peca(f, "Linha", Vector3.new(14, 0.05, 0.4), at(lx, 0.28, z), BRANCO, M.SmoothPlastic, { sombra = false })
+		end
+	end
+	peca(f, "Canteiro", Vector3.new(6, 0.8, z1 - z0 - 20), at(xc, 0.4, zc), rgb(110, 210, 90), M.SmoothPlastic)
+	for k = 0, 3 do arvore(f, xc, z0 + 20 + k * 30, 0.85, k) end
+	for k = 0, 11 do
+		if hash(k) > 0.25 then
+			local lado = k % 2 == 0 and -1 or 1
+			local z = z0 + 11 + math.floor(k / 2) * 20
+			local x = lado < 0 and -238 or -180
+			carroDecor(f, at(x, 0.25, z) * CFrame.Angles(0, lado < 0 and math.rad(90) or math.rad(-90), 0), CORES_CARRO[k % #CORES_CARRO + 1])
+		end
+	end
+	peca(f, "Cabine", Vector3.new(6, 7, 6), at(-170, 3.5, z0 + 6), BRANCO, M.SmoothPlastic, { col = true })
+	peca(f, "CabineTeto", Vector3.new(7, 1, 7), at(-170, 7.5, z0 + 6), rgb(40, 110, 200), M.SmoothPlastic)
+	placa(f, "PlacaEstacionamento", Vector3.new(-170, 0.3, z0 - 3), Vector3.new(-150, 0.3, z0 - 3), "ESTACIONAMENTO", 15, 3, rgb(40, 110, 200), BRANCO, 6)
+	posteLuz(f, xc, z0 + 3, 1, false)
+	posteLuz(f, xc, z1 - 3, -1, false)
+end
+
+local function montarOficina(m)
+	local f = Instance.new("Model")
+	f.Name = "Oficina"
+	f.Parent = m
+	local bx, bz, bw, bd, bh = 226, 156, 40, 64, 16 -- bw em x, bd em z; abertura virada para -x
+	local LAR = rgb(255, 160, 40)
+	peca(f, "Patio", Vector3.new(52, 0.3, 84), at(bx - 4, 0.15, bz), rgb(205, 205, 215), M.SmoothPlastic, { col = true })
+	peca(f, "Piso", Vector3.new(bw, 0.6, bd), at(bx, 0.6, bz), rgb(120, 125, 140), M.SmoothPlastic, { col = true, rf = 0.05 })
+	peca(f, "Fundo", Vector3.new(1, bh, bd), at(bx + bw / 2 - 0.5, bh / 2 + 0.6, bz), BRANCO, M.SmoothPlastic, { col = true })
+	for _, s in ipairs({ -1, 1 }) do
+		peca(f, "Lado", Vector3.new(bw, bh, 1), at(bx, bh / 2 + 0.6, bz + s * (bd / 2 - 0.5)), BRANCO, M.SmoothPlastic, { col = true })
+		peca(f, "FaixaLado", Vector3.new(bw, 1.6, 0.3), at(bx, 3, bz + s * (bd / 2 + 0.1)), LAR, M.SmoothPlastic)
+	end
+	peca(f, "Pilar", Vector3.new(1.6, bh, 3), at(bx - bw / 2 + 0.8, bh / 2 + 0.6, bz), BRANCO, M.SmoothPlastic, { col = true })
+	peca(f, "Teto", Vector3.new(bw + 2, 1.4, bd + 2), at(bx, bh + 1.3, bz), LAR, M.SmoothPlastic, { col = true })
+	peca(f, "Frontao", Vector3.new(1, 3.6, bd), at(bx - bw / 2 + 0.5, bh - 1.2, bz), BRANCO, M.SmoothPlastic)
+	local letreiro = peca(f, "Letreiro", Vector3.new(1, 6, 46), at(bx - bw / 2 - 0.3, bh + 5, bz), BRANCO, M.SmoothPlastic)
+	texto(letreiro, "OFICINA DE CUSTOMIZAÇÃO", rgb(230, 110, 20), "Left")
+	peca(f, "LetreiroNeon", Vector3.new(0.6, 7.4, 48), at(bx - bw / 2 + 0.4, bh + 5, bz), LAR, M.Neon, { sombra = false })
+	-- elevador com carro, cabine de pintura, pneus, armários
+	for _, s in ipairs({ -1, 1 }) do poste(f, "ColunaElevador", at(bx - 2, 0.9, bz - 16 + s * 5), 10, 1, rgb(220, 60, 60), M.Metal) end
+	peca(f, "Elevador", Vector3.new(14, 0.6, 9), at(bx - 2, 5, bz - 16) * CFrame.Angles(0, math.pi / 2, 0), rgb(200, 205, 215), M.Metal)
+	carroDecor(f, at(bx - 2, 4.6, bz - 16) * CFrame.Angles(0, math.pi / 2, 0), rgb(60, 180, 255))
+	peca(f, "CabinePintura", Vector3.new(18, 12, 18), at(bx + 8, 6.6, bz + 18), rgb(235, 240, 250), M.SmoothPlastic, { col = true })
+	peca(f, "PinturaNeon", Vector3.new(18.4, 0.5, 18.4), at(bx + 8, 12.8, bz + 18), rgb(255, 110, 200), M.Neon, { sombra = false })
+	for k, c in ipairs({ rgb(255, 80, 80), rgb(255, 220, 50), rgb(60, 180, 255) }) do
+		peca(f, "Mancha", Vector3.new(0.2, 3, 3), at(bx - 1.1, 5 + k * 1.5, bz + 13 + k * 3) * CFrame.Angles(0, 0, 0), c, M.SmoothPlastic, { sombra = false })
+	end
+	for i = 0, 2 do
+		for j = 0, 2 do
+			peca(f, "Pneu", Vector3.new(1.4, 3.6, 3.6), at(bx + 15, 1.6 + j * 1.5, bz - 26 + i * 4.2) * CFrame.Angles(0, 0, math.pi / 2), rgb(30, 30, 36), M.SmoothPlastic, { forma = "Cyl" })
+		end
+	end
+	for k = 0, 1 do peca(f, "Armario", Vector3.new(3, 5, 6), at(bx + 17.5, 3.1, bz - 4 + k * 7), rgb(220, 50, 50), M.Metal) end
+	placa(f, "PlacaOficina", Vector3.new(170, 0.3, 104), Vector3.new(150, 0.3, 104), "OFICINA ➜ TINTA E RODAS", 16, 2.6, LAR, BRANCO, 6)
+end
+
+local function montarLoja(m)
+	local f = Instance.new("Model")
+	f.Name = "LojaUpgrades"
+	f.Parent = m
+	local bx, bz, bw, bd, bh = 226, 32, 36, 54, 18
+	local AZUL = rgb(60, 150, 255)
+	peca(f, "Patio", Vector3.new(52, 0.3, 74), at(bx - 4, 0.15, bz), rgb(205, 205, 215), M.SmoothPlastic, { col = true })
+	peca(f, "Corpo", Vector3.new(bw, bh, bd), at(bx, bh / 2 + 0.3, bz), rgb(120, 200, 255), M.SmoothPlastic, { col = true })
+	peca(f, "Vitrine", Vector3.new(0.4, 10, bd - 12), at(bx - bw / 2 - 0.2, 6.5, bz), rgb(170, 225, 255), M.Glass, { rf = 0.35 })
+	peca(f, "Porta", Vector3.new(0.5, 9, 7), at(bx - bw / 2 - 0.3, 4.8, bz), ESCURO, M.SmoothPlastic)
+	peca(f, "Topo", Vector3.new(bw + 2, 1.4, bd + 2), at(bx, bh + 1, bz), BRANCO, M.SmoothPlastic)
+	for k = 0, 7 do -- toldo listrado
+		peca(f, "Toldo", Vector3.new(bd / 8, 2, 6), at(bx - bw / 2 - 3, 13, bz - bd / 2 + (k + 0.5) * bd / 8) * CFrame.Angles(0, math.rad(90), 0), k % 2 == 0 and AZUL or BRANCO, M.SmoothPlastic, { forma = "Cunha" })
+	end
+	local letreiro = peca(f, "Letreiro", Vector3.new(1, 5, 40), at(bx - bw / 2 - 0.3, bh + 4.5, bz), rgb(30, 34, 50), M.SmoothPlastic)
+	texto(letreiro, "⚙ LOJA DE UPGRADES ⚙", rgb(90, 230, 255), "Left")
+	peca(f, "LetreiroNeon", Vector3.new(0.6, 6.2, 41.2), at(bx - bw / 2 + 0.3, bh + 4.5, bz), AZUL, M.Neon, { sombra = false })
+	-- engrenagem gigante no telhado
+	local ec = at(bx + 4, bh + 12, bz) * CFrame.Angles(0, math.pi / 2, 0)
+	peca(f, "Engrenagem", Vector3.new(2, 12, 12), ec * CFrame.Angles(0, math.pi / 2, 0), rgb(255, 210, 60), M.Metal, { forma = "Cyl" })
+	for k = 0, 7 do
+		peca(f, "Dente", Vector3.new(2.6, 2.6, 2), ec * CFrame.Angles(0, 0, k * math.pi / 4) * at(0, 6.6, 0), rgb(255, 210, 60), M.Metal)
+	end
+	peca(f, "Miolo", Vector3.new(2.4, 4, 4), ec * CFrame.Angles(0, math.pi / 2, 0), AZUL, M.Neon, { forma = "Cyl", sombra = false })
+	for _, z in ipairs({ bz - 20, bz + 20 }) do canteiro(f, at(bx - bw / 2 - 5, 0, z) * CFrame.Angles(0, math.pi / 2, 0), 10, z) end
+	banco(f, at(bx - bw / 2 - 9, 0, bz - 12) * CFrame.Angles(0, math.rad(90), 0))
+	banco(f, at(bx - bw / 2 - 9, 0, bz + 12) * CFrame.Angles(0, math.rad(90), 0))
+end
+
+local function montarParque(m)
+	local f = Instance.new("Model")
+	f.Name = "Parque"
+	f.Parent = m
+	-- fonte
+	local c = at(196, 0, -128)
+	peca(f, "Bacia", Vector3.new(2, 22, 22), c * at(0, 1, 0) * CFrame.Angles(0, 0, math.pi / 2), rgb(235, 235, 245), M.SmoothPlastic, { forma = "Cyl", col = true })
+	peca(f, "Agua", Vector3.new(0.4, 19.5, 19.5), c * at(0, 2, 0) * CFrame.Angles(0, 0, math.pi / 2), rgb(80, 190, 255), M.Glass, { forma = "Cyl", rf = 0.3 })
+	poste(f, "Coluna", c * at(0, 2, 0), 6, 2, rgb(235, 235, 245), M.SmoothPlastic)
+	peca(f, "Jato", Vector3.new(3, 3, 3), c * at(0, 8.6, 0), rgb(150, 220, 255), M.Neon, { forma = "Ball", sombra = false })
+	peca(f, "Caminho", Vector3.new(80, 0.3, 8), at(205, 0.15, -128), CALCADA, M.SmoothPlastic, { col = true })
+	for k = 0, 3 do banco(f, c * CFrame.Angles(0, k * math.pi / 2 + math.pi / 4, 0) * at(0, 0, -16)) end
+	for k = 0, 9 do arvore(f, 172 + (k % 2) * 8, -196 + k * 15, 0.9 + hash(k + 50) * 0.3, k) end
+	for k = 0, 3 do arvore(f, 208 + hash(k) * 4, -112 + k * 12 * (k % 2 == 0 and 1 or -1) - 20, 1, k) end
+end
+
+local function montarCidade(m)
+	local f = Instance.new("Folder")
+	f.Name = "Cidade"
+	f.Parent = m
+	-- prédios dentro do mapa (fundos)
+	local perto = {
+		{ 228, -70, 28, 24, 62 }, { 232, -176, 26, 26, 92 }, { 222, 234, 34, 26, 78 },
+		{ -222, -18, 30, 26, 70 }, { -224, 30, 26, 22, 48 }, { 110, 240, 30, 22, 40 }, { -110, 240, 30, 22, 54 },
+		{ 110, -244, 34, 22, 36 }, { -110, -244, 34, 22, 44 },
+	}
+	for i, p in ipairs(perto) do predio(f, i, p[1], p[2], p[3], p[4], p[5], false) end
+	-- skyline em volta do chão
+	local n = 100
+	for x = -420, 420, 70 do
+		for z = -420, 420, 70 do
+			if math.max(math.abs(x), math.abs(z)) > 300 then
+				n += 1
+				local h = 40 + math.floor(hash(n) * 120)
+				local w = 26 + math.floor(hash(n + 7) * 22)
+				predio(f, n, x + (hash(n + 3) - 0.5) * 16, z + (hash(n + 5) - 0.5) * 16, w, w * (0.7 + hash(n + 9) * 0.5), h, true)
+			end
+		end
+	end
+	-- ruas transversais (vãos entre garagens) com calçamento, árvores, bancos e postes
+	for _, sx in ipairs({ -1, 1 }) do
+		for i, rz in ipairs(LY.RUAS_Z) do
+			peca(f, "Travessa", Vector3.new(124, 0.3, 12), at(sx * 92, 0.15, rz), CALCADA, M.SmoothPlastic, { col = true })
+			peca(f, "TravessaFaixa", Vector3.new(120, 0.06, 1), at(sx * 92, 0.33, rz), rgb(255, 200, 90), M.SmoothPlastic, { sombra = false })
+			for _, dz in ipairs({ -1, 1 }) do
+				canteiro(f, at(sx * 60, 0, rz + dz * 7.8), 14, i + dz)
+				canteiro(f, at(sx * 124, 0, rz + dz * 7.8), 14, i)
+			end
+			arvore(f, sx * 92, rz + 7, 0.75, i)
+			banco(f, at(sx * 80, 0, rz - 4) * CFrame.Angles(0, math.pi, 0))
+		end
+		-- rua de serviço atrás das garagens
+		peca(f, "RuaFundos", Vector3.new(10, 0.25, 430), at(sx * 159, 0.125, 0), ASFALTO, M.SmoothPlastic, { col = true, rf = 0.04 })
+		for k = 0, 5 do posteLuz(f, sx * 165, -190 + k * 76, -sx, false) end
+		-- pontas das fileiras de garagens: jardins
+		for k, x in ipairs({ 66, 80, 140, 150 }) do
+			arvore(f, sx * x, -232 + (k % 2) * 8, 1 + hash(k + sx * 3) * 0.3, k)
+			arvore(f, sx * x, 228 + (k % 2) * 8, 1 + hash(k + 11) * 0.3, k + 1)
+		end
+		canteiro(f, at(sx * 90, 0, -220), 30, 3)
+		canteiro(f, at(sx * 100, 0, 218), 24, 4)
+	end
+	-- sebe na borda do chão
+	local B = LY.CHAO / 2
+	for _, d in ipairs({ { 0, B - 1, LY.CHAO, 2 }, { 0, -B + 1, LY.CHAO, 2 }, { B - 1, 0, 2, LY.CHAO }, { -B + 1, 0, 2, LY.CHAO } }) do
+		peca(f, "Sebe", Vector3.new(d[3], 3, d[4]), at(d[1], 1.5, d[2]), rgb(60, 150, 70), M.SmoothPlastic, { col = true })
+	end
+end
+
+--- Monta o mapa inteiro (luz, chão, avenida, esteira, 8 garagens, áreas e decoração) e devolve o MapHandle.
 function MapBuilder.build(pai: Instance)
+	montarLuz()
 	local m = Instance.new("Model")
 	m.Name = "Mapa"
-	local chao = Instance.new("Part")
-	chao.Name = "Chao"
-	chao.Size = Vector3.new(400, 1, 400)
-	chao.CFrame = CFrame.new(0, -0.5, 0)
-	chao.Anchored = true
-	chao.Parent = m
-	local L = Config.ESTEIRA.COMPRIMENTO
+	peca(m, "Chao", Vector3.new(LY.CHAO, 1, LY.CHAO), at(0, -0.5, 0), rgb(110, 210, 90), M.SmoothPlastic, { col = true })
+	peca(m, "ChaoCidade", Vector3.new(1100, 1, 1100), at(0, -0.6, 0), rgb(150, 160, 175), M.SmoothPlastic, { col = true })
+	montarAvenida(m)
+	local esteira = montarEsteira(m)
+	montarPraca(m)
+	montarConcessionaria(m)
+	montarSecreta(m)
+	montarEventos(m)
+	montarEstacionamento(m)
+	montarOficina(m)
+	montarLoja(m)
+	montarParque(m)
+	montarCidade(m)
 	local garagens = {}
 	for i = 1, Config.GARAGEM.QUANTIDADE do
 		garagens[i] = GarageBuilder.build(i, MapBuilder.frameGaragem(i), m)
 	end
+	local af = Instance.new("Folder")
+	af.Name = "Areas"
+	af.Parent = m
+	local areas = {
+		concessionaria = areaCaixa(af, "concessionaria", -56, 56, 206, 258),
+		secreta = areaCaixa(af, "secreta", -252, -183, 204, 257),
+		evento = areaCaixa(af, "evento", -252, -166, -208, -60),
+		estacionamento = areaCaixa(af, "estacionamento", -252, -166, 58, 188),
+		oficina = areaCaixa(af, "oficina", 200, 252, 112, 200),
+		loja = areaCaixa(af, "loja", 200, 252, -5, 69),
+		praca = areaCaixa(af, "praca", -32, 32, -247, -183),
+	}
 	m.Parent = pai
 	return {
 		model = m,
-		esteira = { inicio = CFrame.new(0, 0.5, -L / 2), fim = CFrame.new(0, 0.5, L / 2), comprimento = L },
+		esteira = esteira,
 		garagens = garagens,
-		areas = {},
-		proibidas = {},
-		spawn = CFrame.new(0, 3, -L / 2 - 20),
+		areas = areas,
+		proibidas = { areas.concessionaria, areas.secreta, areas.praca },
+		spawn = CFrame.lookAt(LY.SPAWN, LY.SPAWN + Vector3.new(0, 0, 1)),
 	}
 end
 
