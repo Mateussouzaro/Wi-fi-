@@ -76,6 +76,7 @@ local FATOR_TV = GuiService:IsTenFootInterface() and 1.35 or 1
 -- (o script já está perto do limite de 200 variáveis locais do Luau: o que é do controle e dos gráficos fica em tabelas)
 local Ctl: any = {} -- controle (gamepad): seleção, alvos de toque, B e Y
 local Gfx: any = {} -- Gráficos (prefs.graficos e o atributo "Graficos")
+local Loja: any = {} -- Loja VIP: os itens de Shared/LojaRobux, comprados com Robux pela janela do Roblox
 
 -- ===== estado =====
 local dados: any = nil -- snapshot do servidor (money, owned, selected, custom, prefs)
@@ -88,8 +89,8 @@ local zoomK = 0 -- 0 = livro inteiro, 1 = mergulho na página da direita (saída
 local tremor, relogio = 0, 0
 local angulo = 0 -- capa: 0 fechada .. π aberta
 local altura = 0 -- o livro caindo na mesa
-local tela = "menu" -- "menu" | "carro" | "oficina" | "personagem"
-local ORDEM = { menu = 0, carro = 1, oficina = 2, personagem = 3 } -- a folha vira para a frente quando a ordem sobe
+local tela = "menu" -- "menu" | "carro" | "oficina" | "personagem" | "loja"
+local ORDEM = { menu = 0, carro = 1, oficina = 2, personagem = 3, loja = 4 } -- a folha vira para a frente quando a ordem sobe
 local oficinaCarro: string? = nil -- carro na Oficina (só carros da garagem)
 local categoria = "rodas" -- categoria aberta na Oficina
 local escolha: string? = nil -- peça tocada na Oficina (para ver na foto); Pecas.ORIGINAL = a de fábrica
@@ -937,6 +938,8 @@ function Ctl.botaoPadrao(): GuiObject?
 		return em("Carro_" .. tostring(previa)) or em("Aba_" .. aba)
 	elseif tela == "oficina" then
 		return em("Cat_" .. categoria)
+	elseif tela == "loja" then
+		return em("Loja_" .. LojaRobux.itens[1].chave) or em("Voltar")
 	end
 	return em("Cat_" .. catPersonagem)
 end
@@ -975,19 +978,20 @@ end
 local function menuEsquerda(f: Frame)
 	make("ImageLabel", {
 		Name = "Emblema",
-		Position = UDim2.fromOffset(PAG_W / 2 - 40, 22),
-		Size = UDim2.fromOffset(80, 80),
+		Position = UDim2.fromOffset(PAG_W / 2 - 32, 12),
+		Size = UDim2.fromOffset(64, 64),
 		BackgroundTransparency = 1,
 		Image = Imagens.livro_emblema or "",
 		ScaleType = Enum.ScaleType.Fit,
 	}, f)
-	texto(f, "Porto Solaris", 24, 100, PAG_W - 48, 44, F_TITULO, 38)
-	texto(f, "Diário de Bordo", 24, 142, PAG_W - 48, 24, F_MAO, 20, TINTA_CLARA)
-	enfeite(f, 176)
+	texto(f, "Porto Solaris", 24, 74, PAG_W - 48, 42, F_TITULO, 38)
+	texto(f, "Diário de Bordo", 24, 114, PAG_W - 48, 24, F_MAO, 20, TINTA_CLARA)
+	enfeite(f, 144)
 	local itens = {
 		{ "Jogar", "jogar" },
 		{ "Oficina", "oficina" },
 		{ "Personagem", "personagem" },
+		{ "Loja VIP", "loja" },
 		{ "Configurações", "config" },
 		{ "Sobre", "sobre" },
 		{ "Ajuda", "ajuda" },
@@ -995,7 +999,7 @@ local function menuEsquerda(f: Frame)
 	local botoes = {}
 	for i, it in ipairs(itens) do
 		local escolhido = direita == it[2]
-		local b = botaoTinta(f, (escolhido and "› " or "") .. it[1], 28, 186 + (i - 1) * 42, PAG_W - 56, 42, 28, function()
+		local b = botaoTinta(f, (escolhido and "› " or "") .. it[1], 28, 152 + (i - 1) * 42, PAG_W - 56, 42, 28, function()
 			if it[2] == "jogar" then
 				tocar("folha")
 				virarPara("carro")
@@ -1007,6 +1011,8 @@ local function menuEsquerda(f: Frame)
 			elseif it[2] == "personagem" then
 				tocar("folha")
 				virarPara("personagem")
+			elseif it[2] == "loja" then
+				Loja.abrir("menu")
 			elseif direita == it[2] then
 				mostrarDireita("desenho")
 			else
@@ -1678,8 +1684,7 @@ local function estadoPeca(id: string, cat: string, opcao: string): (string, Colo
 	local o = Pecas.opcoes[cat][opcao]
 	if o and o.passe then
 		-- exclusiva: trancada até ter o passe (Loja VIP); o servidor confere de novo
-		local tem = dados and dados.robux and dados.robux.passes and dados.robux.passes[o.passe] == true
-		if tem then
+		if Loja.temChave(o.passe) then
 			return "já é sua", TINTA
 		end
 		return o.passe == "passe_vip" and "VIP" or "Robux", CARIMBO
@@ -1925,14 +1930,195 @@ local function oficinaDireita(f: Frame)
 		if cor == CARIMBO then
 			corCarimbo = CARIMBO
 		end
+		local exclusiva = alvo ~= Pecas.ORIGINAL and Pecas.opcoes[categoria][alvo]
+		exclusiva = exclusiva and exclusiva.passe and not Loja.temChave(exclusiva.passe) and exclusiva.passe
+		if exclusiva then
+			-- trancada (sem o passe): o carimbo leva à Loja VIP, onde se compra
+			rotulo = "Loja VIP ›"
+		end
 		acao = carimbo(f, rotulo, 176, 344, 136, 44, corCarimbo, 24, function()
-			instalar(def, categoria, alvo)
+			if exclusiva then
+				Loja.abrir("oficina")
+			else
+				instalar(def, categoria, alvo)
+			end
 		end)
 	end
 	acao.Name = "Acao"
 	Ctl.ampliar(acao, 136, ALVO_MIN)
 	ui.carteira = texto(f, "Carteira: " .. (dados and dinheiro(dados.money) or "..."), 24, 396, PAG_W - 48, 30, F_MAO, 19, TINTA, { Name = "Carteira" })
 end
+
+-- =====================================================================================
+-- Loja VIP: os itens de Shared/LojaRobux. O livro só mostra e abre a janela de compra do Roblox
+-- (MarketplaceService, do cliente); quem entrega é o servidor (ServerStorage/Modules/Robux).
+-- Sem id no Roblox (IdsRobux) ou fora de venda: "EM BREVE". Passe que o jogador já tem: "COMPRADO".
+-- =====================================================================================
+Loja.mercado = game:GetService("MarketplaceService")
+Loja.voltar = "menu" -- de onde veio: "menu" | "oficina"
+Loja.donos = {} :: { [number]: boolean } -- id do passe -> tem (UserOwnsGamePassAsync, uma vez por id)
+Loja.rolagem = {} :: { [string]: number }
+Loja.ROW, Loja.CAB = 48, 26
+Loja.SECOES = {
+	{ id = "carros", titulo = "Carros VIP", filtro = function(it) return it.carro ~= nil end },
+	{ id = "passes", titulo = "Passes", filtro = function(it) return it.tipo == "passe" and it.carro == nil and it.peca == nil end },
+	{ id = "pecas", titulo = "Peças exclusivas", filtro = function(it) return it.peca ~= nil end },
+	{ id = "solaris", titulo = "Solaris$", filtro = function(it) return it.tipo == "produto" end },
+}
+
+-- O jogador tem o passe desta chave (pelo save que o servidor manda ou pelo Roblox).
+function Loja.temChave(chave: string): boolean
+	local p = dados and dados.robux and dados.robux.passes
+	if p and p[chave] == true then
+		return true
+	end
+	local id = LojaRobux.id(chave)
+	return id ~= nil and Loja.donos[id] == true
+end
+
+-- Pergunta ao Roblox pelos passes com id ainda não conferidos (espera a resposta: rode em task.spawn).
+-- Devolve true se achou algum que o jogador tem.
+function Loja.conferir(): boolean
+	local achou = false
+	for _, it in ipairs(LojaRobux.itens) do
+		local id = it.tipo == "passe" and LojaRobux.id(it.chave)
+		if id and Loja.donos[id] == nil then
+			local ok, tem = pcall(Loja.mercado.UserOwnsGamePassAsync, Loja.mercado, player.UserId, id)
+			if ok then
+				Loja.donos[id] = tem == true
+				achou = achou or tem == true
+			end
+		end
+	end
+	return achou
+end
+
+-- Confere os passes e, se mudou algo, refaz a Loja (depois da folha virar).
+function Loja.vigiar()
+	if Loja.conferir() then
+		while ocupado do
+			task.wait(0.1)
+		end
+		if aberto and tela == "loja" then
+			renderizar()
+		end
+	end
+end
+
+-- O carimbo de um item: "COMPRADO", "EM BREVE" ou "COMPRAR".
+function Loja.estado(it: any): (string, Color3)
+	if it.tipo == "passe" and Loja.temChave(it.chave) then
+		return "COMPRADO", VERDE
+	elseif not LojaRobux.disponivel(it.chave) then
+		return "EM BREVE", TINTA_CLARA
+	end
+	return "COMPRAR", CARIMBO
+end
+
+-- Abre a janela de compra do Roblox (passe ou produto).
+function Loja.comprar(it: any)
+	local id = LojaRobux.id(it.chave)
+	if not id or Loja.estado(it) ~= "COMPRAR" then
+		return
+	end
+	tocar("carimbo")
+	if it.tipo == "passe" then
+		pcall(Loja.mercado.PromptGamePassPurchase, Loja.mercado, player, id)
+	else
+		pcall(Loja.mercado.PromptProductPurchase, Loja.mercado, player, id)
+	end
+end
+
+function Loja.abrir(de: string)
+	Loja.voltar = de
+	tocar("folha")
+	virarPara("loja")
+end
+
+-- Uma lista rolável com as seções dadas; devolve os carimbos (para o D-pad).
+function Loja.lista(f: Frame, y: number, h: number, secoes: { any }, lado: string): { GuiObject }
+	local larg = PAG_W - 54
+	local lista = make("ScrollingFrame", {
+		Name = "Lista",
+		Position = UDim2.fromOffset(24, y),
+		Size = UDim2.fromOffset(PAG_W - 48, h),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 5,
+		ScrollBarImageColor3 = TINTA,
+		ScrollBarImageTransparency = 0.3,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		SelectionGroup = true,
+	}, f)
+	local yy, botoes = 0, {}
+	for _, s in ipairs(secoes) do
+		texto(lista, s.titulo, 0, yy, larg, Loja.CAB, F_TITULO, 20, TINTA, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Secao_" .. s.id })
+		linha(lista, 0, yy + Loja.CAB - 2, larg, 0.55)
+		yy += Loja.CAB
+		for _, it in ipairs(LojaRobux.itens) do
+			if s.filtro(it) then
+				local row = make("Frame", { Name = "Linha_" .. it.chave, Position = UDim2.fromOffset(0, yy), Size = UDim2.fromOffset(larg, Loja.ROW), BackgroundTransparency = 1 }, lista)
+				local img = Imagens[it.icone]
+				if type(img) == "string" and img ~= "" then
+					make("ImageLabel", { Name = "Icone", Position = UDim2.fromOffset(0, 8), Size = UDim2.fromOffset(32, 32), BackgroundTransparency = 1, Image = img, ScaleType = Enum.ScaleType.Fit }, row)
+				else
+					texto(row, LojaRobux.emoji(it), 0, 0, 32, Loja.ROW, F_TEXTO, 22, TINTA, { Name = "Icone", TextWrapped = false })
+				end
+				local rot, cor = Loja.estado(it)
+				texto(row, it.nome, 36, 4, larg - 144, 22, F_TEXTO, 16, TINTA, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Nome", TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+				texto(row, LojaRobux.preco(it.robux), 36, 25, larg - 144, 19, F_MAO, 15, rot == "EM BREVE" and TINTA_CLARA or CARIMBO, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Preco", TextWrapped = false })
+				local b = carimbo(row, rot, larg - 104, 3, 100, 42, cor, 16, rot == "COMPRAR" and function()
+					Loja.comprar(it)
+				end or nil)
+				b.Name = "Loja_" .. it.chave
+				Ctl.ampliar(b, 100, ALVO_MIN)
+				linha(row, 0, Loja.ROW - 1, larg, 0.8)
+				table.insert(botoes, b)
+				yy += Loja.ROW
+			end
+		end
+	end
+	lista.CanvasSize = UDim2.fromOffset(0, yy)
+	lista.CanvasPosition = Vector2.new(0, math.clamp(Loja.rolagem[lado] or 0, 0, math.max(0, yy - h)))
+	lista:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		Loja.rolagem[lado] = lista.CanvasPosition.Y
+	end)
+	Ctl.ligarGrade(botoes, 1)
+	return botoes
+end
+
+function Loja.esquerda(f: Frame)
+	texto(f, "Loja VIP", 24, 18, PAG_W - 48, 44, F_TITULO, 36)
+	texto(f, "Com Robux, pela janela do Roblox.", 24, 58, PAG_W - 48, 22, F_MAO, 16, TINTA_CLARA, { Name = "Dica" })
+	local botoes = Loja.lista(f, 86, 292, { Loja.SECOES[1], Loja.SECOES[2] }, "esq")
+	local voltar = botaoTinta(f, "‹ Voltar", 24, 386, 104, 44, 24, function()
+		tocar("folha")
+		virarPara(Loja.voltar)
+	end)
+	voltar.Name = "Voltar"
+	Ctl.ampliar(voltar, 104, ALVO_MIN)
+	local ultimo = botoes[#botoes]
+	if ultimo then
+		ultimo.NextSelectionDown = voltar
+		voltar.NextSelectionUp = ultimo
+	end
+end
+
+function Loja.direita(f: Frame)
+	Loja.lista(f, 24, 354, { Loja.SECOES[3], Loja.SECOES[4] }, "dir")
+	ui.carteira = texto(f, "Carteira: " .. (dados and dinheiro(dados.money) or "..."), 24, 396, PAG_W - 48, 30, F_MAO, 19, TINTA, { Name = "Carteira" })
+end
+
+-- A compra de um passe terminou: passa a "COMPRADO" na hora (o servidor entrega e manda o save depois).
+Loja.mercado.PromptGamePassPurchaseFinished:Connect(function(quem: Player, id: number, comprou: boolean)
+	if quem ~= player or not comprou then
+		return
+	end
+	Loja.donos[id] = true
+	if aberto and ui and not ocupado and (tela == "loja" or tela == "oficina") then
+		renderizar()
+	end
+end)
 
 -- =====================================================================================
 -- "Seu Personagem": pele, rosto, cabelo, camisa, calça e sapatos (Shared/Aparencia; tudo de graça). Tocar numa
@@ -2291,6 +2477,9 @@ renderizar = function()
 		oficinaCarro = carroDaOficina().id
 		oficinaEsquerda(ui.esq)
 		oficinaDireita(ui.dir)
+	elseif tela == "loja" then
+		Loja.esquerda(ui.esq)
+		Loja.direita(ui.dir)
 	else
 		carroEsquerda(ui.esq)
 		carroDireita(ui.dir)
@@ -2332,6 +2521,9 @@ virarPara = function(destino: string)
 			tocouPersonagem = nil
 			rolagemPersonagem = 0
 			giroPrevia = 0
+		elseif destino == "loja" then
+			Loja.rolagem = {}
+			task.spawn(Loja.vigiar)
 		else
 			direita = "desenho"
 		end
@@ -2603,6 +2795,9 @@ function Ctl.voltarControle(_nome: string, estado: Enum.UserInputState, _obj: an
 	elseif tela == "oficina" then
 		tocar("folha")
 		virarPara(voltarDaOficina)
+	elseif tela == "loja" then
+		tocar("folha")
+		virarPara(Loja.voltar)
 	else
 		tocar("folha")
 		virarPara("menu")
@@ -2817,7 +3012,7 @@ player:GetAttributeChangedSignal("Dinheiro"):Connect(function()
 		return
 	end
 	dados.money = v
-	if aberto and ui and ui.carteira and avisoAte == 0 and (tela == "carro" or tela == "oficina") then
+	if aberto and ui and ui.carteira and avisoAte == 0 and (tela == "carro" or tela == "oficina" or tela == "loja") then
 		ui.carteira.Text = "Carteira: " .. dinheiro(v)
 	end
 end)
@@ -2938,7 +3133,7 @@ end
 if script:GetAttribute("Teste") == true then
 	shared.LivroTeste = {
 		estado = function()
-			return { aberto = aberto, ocupado = ocupado, tela = tela, direita = direita, camModo = camModo, camK = camK, zoomK = zoomK, angulo = angulo, altura = altura, previa = previa, aba = aba, dados = dados, ui = ui, cena = cena, oficinaCarro = oficinaCarro, categoria = categoria, escolha = escolha, voltarDaOficina = voltarDaOficina, catPersonagem = catPersonagem, provando = provando }
+			return { aberto = aberto, ocupado = ocupado, tela = tela, direita = direita, camModo = camModo, camK = camK, zoomK = zoomK, angulo = angulo, altura = altura, previa = previa, aba = aba, dados = dados, ui = ui, cena = cena, oficinaCarro = oficinaCarro, categoria = categoria, escolha = escolha, voltarDaOficina = voltarDaOficina, voltarDaLoja = Loja.voltar, catPersonagem = catPersonagem, provando = provando }
 		end,
 		passo = function(dt: number)
 			if aberto then
@@ -2946,5 +3141,6 @@ if script:GetAttribute("Teste") == true then
 			end
 		end,
 		abrir = abrir,
+		loja = Loja,
 	}
 end

@@ -711,3 +711,12 @@ for _, cls in ipairs({ "TextButton", "ImageButton", "TextLabel", "Frame", "Scrol
 		if VALID[cls] then VALID[cls][k] = true end
 	end
 end
+
+-- LOJA-2-4 (additions): MarketplaceService on the client. The prompts are recorded in MOCK_COMPRAS ({ tipo, id });
+-- UserOwnsGamePassAsync answers MOCK_PASSES[id] == true and counts the calls in MOCK_CONSULTAS.
+MOCK_COMPRAS, MOCK_PASSES, MOCK_CONSULTAS = {}, {}, 0
+function Inst.PromptGamePassPurchase(_, _plr, id) table.insert(MOCK_COMPRAS, { "passe", id }) end
+function Inst.PromptProductPurchase(_, _plr, id) table.insert(MOCK_COMPRAS, { "produto", id }) end
+function Inst.UserOwnsGamePassAsync(_, _uid, id) MOCK_CONSULTAS = MOCK_CONSULTAS + 1 return MOCK_PASSES[id] == true end
+EVENTS.PromptGamePassPurchaseFinished = true
+EVENTS.PromptProductPurchaseFinished = true
