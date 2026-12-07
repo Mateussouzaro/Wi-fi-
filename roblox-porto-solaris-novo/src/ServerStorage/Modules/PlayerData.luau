@@ -30,7 +30,9 @@ export type Data = {
 	owned: { [string]: boolean },
 	selected: string,
 	custom: { [string]: { body: number?, stripe: number?, rim: number? } },
-	prefs: { [string]: boolean }, -- opções do Diário de Bordo (Livro.client): livro = abrir ao entrar, vidro = efeito de vidro
+	-- opções do Diário de Bordo (Livro.client): livro = abrir ao entrar, vidro = efeito de vidro, botoes = controles
+	-- na tela no celular (false = o joystick do Roblox; Shared/Controles)
+	prefs: { [string]: boolean },
 	-- peças da Oficina por carro: usando[categoria] = opção instalada; compradas["categoria:opção"] = true
 	pecas: { [string]: { usando: { [string]: string }, compradas: { [string]: boolean } } },
 	-- "Seu Personagem": o visual montado no livro (Shared/Aparencia) e se o personagem está vestido com ele
@@ -48,7 +50,7 @@ export type Robux = {
 }
 
 -- Opções que o jogador pode mudar no livro, com o valor de quem nunca mexeu.
-PlayerData.PREFS = { livro = true, vidro = true }
+PlayerData.PREFS = { livro = true, vidro = true, botoes = true }
 -- Por quantos dias um recibo de compra fica no save (o Roblox reenvia um recibo não entregue por bem menos tempo).
 PlayerData.RECIBO_DIAS = 30
 

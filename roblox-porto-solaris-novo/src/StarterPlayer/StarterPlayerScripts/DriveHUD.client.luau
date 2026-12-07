@@ -1,10 +1,13 @@
 -- HUD de direção pensada para celular: velocímetro no centro-inferior (longe do joystick e do botão de pulo),
 -- botões grandes à direita para chamar, virar e guardar o carro e os recados do servidor no topo (Aviso).
+-- Enquanto os botões de dirigir do DriveController estão na tela (atributo Controles.ATRIBUTO), o painel vira uma
+-- fileira em cima, à direita (Controles.HUD), com SAIR (o pulo do Roblox fica escondido).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("CarAction") :: RemoteEvent
+local Controles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Controles"))
 
 local ACCENT = Color3.fromRGB(0, 220, 255)
 local PANEL = Color3.fromRGB(14, 18, 28)
@@ -22,9 +25,11 @@ local function corner(parent: Instance, r: number)
 	c.Parent = parent
 end
 
-local function button(parent: Instance, text: string, order: number, onClick: () -> ())
+local function button(parent: Instance, name: string, text: string, order: number, onClick: () -> ())
 	local b = Instance.new("TextButton")
+	b.Name = name
 	b.LayoutOrder = order
+	b.TextWrapped = true
 	b.Size = UDim2.new(1, 0, 0, 56) -- alvo de toque ≥ 48px
 	b.BackgroundColor3 = PANEL
 	b.BackgroundTransparency = 0.15
@@ -46,29 +51,70 @@ end
 
 -- Painel de botões (direita, abaixo do meio para não cobrir o botão de pulo)
 local panel = Instance.new("Frame")
-panel.AnchorPoint = Vector2.new(1, 0.5)
-panel.Position = UDim2.new(1, -12, 0.45, 0)
-panel.Size = UDim2.fromOffset(150, 0)
-panel.AutomaticSize = Enum.AutomaticSize.Y
+panel.Name = "Painel"
 panel.BackgroundTransparency = 1
 panel.Parent = gui
-local list = Instance.new("UIListLayout")
-list.Padding = UDim.new(0, 8)
-list.SortOrder = Enum.SortOrder.LayoutOrder
-list.Parent = panel
 
-button(panel, "CHAMAR CARRO", 1, function()
-	remote:FireServer("Spawn")
+local painel = {
+	button(panel, "Chamar", "CHAMAR CARRO", 1, function()
+		remote:FireServer("Spawn")
+	end),
+	button(panel, "Virar", "VIRAR CARRO", 2, function()
+		remote:FireServer("Flip")
+	end),
+	button(panel, "Guardar", "GUARDAR", 3, function()
+		remote:FireServer("Remove")
+	end),
+}
+-- SAIR: o que o botão de pulo do Roblox fazia (ele fica escondido enquanto os botões de dirigir estão na tela)
+local sair = button(panel, "Sair", "SAIR", 4, function()
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.Jump = true
+	end
 end)
-button(panel, "VIRAR CARRO", 2, function()
-	remote:FireServer("Flip")
-end)
-button(panel, "GUARDAR", 3, function()
-	remote:FireServer("Remove")
+sair.TextColor3 = Color3.fromRGB(255, 210, 120)
+
+-- coluna de sempre (150 x 56, 8 entre eles) ou a fileira compacta de Controles.HUD
+local compacto: boolean? = nil
+local function arrumarPainel(c: boolean)
+	if compacto == c then
+		return
+	end
+	compacto = c
+	local Hd = Controles.HUD
+	if c then
+		local n = #painel + 1
+		panel.AnchorPoint = Vector2.new(1, 0)
+		panel.Position = UDim2.new(1, -Hd.MARGEM, 0, Hd.TOPO)
+		panel.Size = UDim2.fromOffset(n * Hd.LARGURA + (n - 1) * Hd.ESPACO, Hd.ALTURA)
+		for i, b in ipairs({ painel[1], painel[2], painel[3], sair }) do
+			b.Position = UDim2.fromOffset((i - 1) * (Hd.LARGURA + Hd.ESPACO), 0)
+			b.Size = UDim2.fromOffset(Hd.LARGURA, Hd.ALTURA)
+			b.TextSize = Hd.TEXTO
+		end
+		sair.Visible = true
+	else
+		panel.AnchorPoint = Vector2.new(1, 0.5)
+		panel.Position = UDim2.new(1, -12, 0.45, 0)
+		panel.Size = UDim2.fromOffset(150, #painel * 56 + (#painel - 1) * 8)
+		for i, b in ipairs(painel) do
+			b.Position = UDim2.fromOffset(0, (i - 1) * 64)
+			b.Size = UDim2.new(1, 0, 0, 56) -- alvo de toque ≥ 48px
+			b.TextSize = 18
+		end
+		sair.Visible = false
+	end
+end
+arrumarPainel(false)
+player:GetAttributeChangedSignal(Controles.ATRIBUTO):Connect(function()
+	arrumarPainel(player:GetAttribute(Controles.ATRIBUTO) == true)
 end)
 
 -- Velocímetro
 local speedo = Instance.new("Frame")
+speedo.Name = "Velocimetro"
 speedo.AnchorPoint = Vector2.new(0.5, 1)
 speedo.Position = UDim2.new(0.5, 0, 1, -16)
 speedo.Size = UDim2.fromOffset(150, 70)
@@ -117,6 +163,7 @@ game:GetService("RunService").Heartbeat:Connect(function()
 	if speedo.Visible ~= inCar then
 		refresh()
 	end
+	arrumarPainel(player:GetAttribute(Controles.ATRIBUTO) == true)
 end)
 
 -- Recados do servidor (ReplicatedStorage.Aviso: texto, bom): obrigado pela compra com Robux, "em breve" da Vitrine

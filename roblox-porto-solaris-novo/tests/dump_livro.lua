@@ -250,7 +250,8 @@ local function walk(o, px, py, pw, ph, k, clip)
 end
 
 -- the ScreenGuis in PlayerGui (by DisplayOrder), on a w x h screen; topbar inset 36 px unless ignored
-function DUMP_TELA(playerGui, w, h)
+-- (topo: another inset, e.g. 0 or 58, to check a layout against other top bars)
+function DUMP_TELA(playerGui, w, h, topo)
 	out = {}
 	local guis = {}
 	for _, g in ipairs(playerGui:GetChildren()) do
@@ -263,7 +264,7 @@ function DUMP_TELA(playerGui, w, h)
 	end)
 	for _, g in ipairs(guis) do
 		local ignora = g.IgnoreGuiInset == true or enum(g.ScreenInsets, "") == "None"
-		local dy = ignora and 0 or 36
+		local dy = ignora and 0 or (topo or 36)
 		for _, c in ipairs(kids(g)) do
 			walk(c, 0, dy, w, h - dy, 1, nil)
 		end
@@ -272,8 +273,8 @@ function DUMP_TELA(playerGui, w, h)
 end
 
 -- boxes of the last dump as Lua tables (for layout checks)
-function CAIXAS_TELA(playerGui, w, h)
-	local json = DUMP_TELA(playerGui, w, h)
+function CAIXAS_TELA(playerGui, w, h, topo)
+	local json = DUMP_TELA(playerGui, w, h, topo)
 	local lista = {}
 	for linha in json:gmatch("{[^\n]*}") do
 		local b = {
@@ -286,6 +287,8 @@ function CAIXAS_TELA(playerGui, w, h)
 			ts = tonumber(linha:match('"ts":([%-%d%.]+)') or ""),
 			t = linha:match('"t":"([^"]*)"'),
 			tt = tonumber(linha:match('"tt":([%-%d%.]+)') or ""),
+			bt = tonumber(linha:match('"bt":([%-%d%.]+)') or ""),
+			stroke = linha:find('"stroke"') ~= nil,
 		}
 		local cx, cy, cw, ch = linha:match('"clip":%[([%-%d%.]+),([%-%d%.]+),([%-%d%.]+),([%-%d%.]+)%]')
 		if cx then

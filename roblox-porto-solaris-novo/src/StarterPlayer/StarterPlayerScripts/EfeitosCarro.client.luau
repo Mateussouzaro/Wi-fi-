@@ -498,6 +498,7 @@ local function atualizarCarro(c, dt: number)
 
 	-- pneus
 	local d = E.deriva(v, frente)
+	d = math.max(d, E.freioDeMao(assento:GetAttribute("Drift"), vf)) -- DRIFT segurado (DriveController, só no cliente do motorista)
 	local l = E.largada(acel, vf)
 	local f = E.freada(acel, vf)
 	local i = E.fumaca(d, l, f)

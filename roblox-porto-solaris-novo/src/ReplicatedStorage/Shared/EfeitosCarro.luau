@@ -38,6 +38,15 @@ EfeitosCarro.FREADA = {
 	FORCA = 0.85, -- intensidade máxima da fumaça de freada
 }
 
+--- Freio de mão (DRIFT, Shared/Controles): o motorista segura o DRIFT e as rodas de trás perdem aderência. O
+--- DriveController põe no assento (atributo "Drift", só no cliente dele) quanto o DRIFT está pegando (0..1); com ele,
+--- a fumaça e as marcas saem mesmo antes de o carro escorregar de lado.
+EfeitosCarro.FREIO_DE_MAO = {
+	VEL_MIN = 25, -- studs/s para a frente (a mesma de Controles.DRIFT.VEL_MIN)
+	VEL_PLENA = 70, -- fumaça máxima a partir desta velocidade
+	FORCA = 0.9, -- intensidade máxima (marca o chão: acima de MARCA.INTENSIDADE_MIN)
+}
+
 --- Fumaça dos pneus (um emissor em cada roda de trás).
 EfeitosCarro.FUMACA = {
 	TAXA_MAX = 34, -- partículas/s por roda com intensidade 1 e qualidade máxima
@@ -274,6 +283,16 @@ function EfeitosCarro.freada(acelerador: number, velFrente: number): number
 		return 0
 	end
 	return F.FORCA * rampa(math.abs(velFrente), F.VEL_MIN, F.VEL_PLENA)
+end
+
+--- Freio de mão: perda de aderência da traseira (0..1, atributo "Drift" do assento; nil = 0) e velocidade para a
+--- frente. Cresce com as duas, até FREIO_DE_MAO.FORCA.
+function EfeitosCarro.freioDeMao(perda: any, velFrente: number): number
+	local F = EfeitosCarro.FREIO_DE_MAO
+	if type(perda) ~= "number" or perda <= 0 or velFrente < F.VEL_MIN then
+		return 0
+	end
+	return F.FORCA * clamp01(perda) * rampa(velFrente, F.VEL_MIN, F.VEL_PLENA)
 end
 
 --- Intensidade da fumaça dos pneus (0..1): a maior das três causas (a largada nunca passa de LARGADA.FORCA).

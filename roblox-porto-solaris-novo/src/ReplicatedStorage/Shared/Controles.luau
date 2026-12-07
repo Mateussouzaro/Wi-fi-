@@ -1,0 +1,308 @@
+-- Controles na tela (celular) e DRIFT: os números e as contas, sem Instances, para o DriveController (botões,
+-- motores, esterço, freio de mão), o DriveHUD (HUD compacta enquanto os botões aparecem) e os testes
+-- (tests/test_controles.lua). Tudo o que dá para ajustar está nas tabelas em MAIÚSCULAS abaixo.
+--
+--   botões       ACELERAR, FREIO/RÉ e DRIFT à direita; ◀ e ▶ à esquerda. Só para quem dirige o próprio carro num
+--                aparelho de toque, com a opção "Botões" (Configurações do Diário); o joystick do Roblox some.
+--   DRIFT        segurado acima de DRIFT.VEL_MIN, as rodas de trás perdem aderência (a traseira escorrega na curva);
+--                soltando, ela volta aos poucos. Teclado: Espaço; controle: B.
+--
+-- Unidades: tamanhos em pontos da tela (o Roblox escala para o celular), velocidades em studs/s (a HUD mostra como
+-- km/h), tempos em segundos, ângulos em graus. Direção: -1 = esquerda, +1 = direita (como VehicleSeat.SteerFloat).
+local Controles = {}
+
+-- ===================================================================================== ajustes
+
+--- Opção do save (PlayerData.PREFS, ação "Prefs"): true = botões na tela, false = o joystick do Roblox.
+Controles.PREF = "botoes"
+--- Quem nunca mexeu na opção (ou ainda não carregou): botões.
+Controles.PADRAO = true
+--- Nome do ScreenGui dos botões (o Livro.client esconde ele com o livro aberto).
+Controles.GUI = "ControlesToque"
+--- Atributo do jogador (só neste cliente): true enquanto os botões estão na tela (o DriveHUD fica compacto).
+Controles.ATRIBUTO = "ControlesNaTela"
+--- Atributo do assento (só neste cliente): quanto o DRIFT está pegando (0..1), para a fumaça do EfeitosCarro.
+Controles.ATRIBUTO_DRIFT = "Drift"
+
+--- Os botões de dirigir (pontos). Cada um preso num canto de baixo da área segura da tela.
+Controles.BOTOES = {
+	MARGEM = 14, -- distância das bordas (de baixo e do lado)
+	ESPACO = 10, -- entre dois botões vizinhos
+	ACELERAR = Vector2.new(104, 136), -- o pedal maior, no canto de baixo à direita
+	FREIO = Vector2.new(96, 80), -- à esquerda do ACELERAR
+	DRIFT = Vector2.new(96, 72), -- em cima do FREIO, perto do polegar que acelera
+	SETA = Vector2.new(96, 96), -- ◀ e ▶, lado a lado no canto de baixo à esquerda
+	TEXTO = 16, -- tamanho do texto dos pedais
+	TEXTO_DRIFT = 20,
+	TRANSPARENCIA = 0.5, -- fundo solto (0 = opaco, 1 = invisível)
+	TRANSPARENCIA_APERTADO = 0.12, -- fundo apertado (aceso, na cor do botão)
+	BORDA = 2, -- espessura da borda solta
+	BORDA_APERTADO = 3.5,
+	--- Um dedo que escorrega para fora do botão só solta depois de passar isto da borda (o polegar mexe um pouco).
+	FOLGA = 24,
+	SETA_TAMANHO = 34, -- comprimento de cada traço da seta desenhada (pontos)
+	SETA_GROSSURA = 9,
+}
+
+--- O DriveHUD (CHAMAR CARRO, VIRAR CARRO, GUARDAR e SAIR) numa fileira em cima, à direita, enquanto os botões de
+--- dirigir estão na tela (o painel de sempre ficaria por cima dos pedais).
+Controles.HUD = {
+	MARGEM = 12, -- da borda direita
+	TOPO = 64, -- do topo: abaixo do dinheiro da loja e do recado do servidor
+	LARGURA = 80, -- cada botão
+	ALTURA = 48,
+	ESPACO = 6,
+	TEXTO = 14,
+}
+
+--- Esterço das rodas da frente.
+Controles.DIRECAO = {
+	ANGULO_DEVAGAR = 32, -- graus parado/devagar (o de sempre)
+	ANGULO_RAPIDO = 8, -- graus na velocidade máxima (o de sempre)
+	ANGULO_DRIFT = 22, -- graus na velocidade máxima com o DRIFT todo (para a traseira sair na curva)
+	RAMPA = 3.5, -- botão ◀/▶: quanto a direção anda por segundo (1 = toda virada): ~0,29 s até o fim
+	VOLTA = 7, -- soltou (ou trocou de lado): quanto volta ao centro por segundo
+}
+
+--- DRIFT (freio de mão): a traseira solta.
+Controles.DRIFT = {
+	VEL_MIN = 25, -- studs/s no chão: abaixo disto o DRIFT não faz nada (e o Espaço sai do carro, como antes)
+	ADERENCIA_TRASEIRA = 0.3, -- multiplicador do atrito das rodas de trás com o DRIFT segurado (1 = normal)
+	ENTRA = 0.12, -- segundos para a traseira soltar toda
+	RECUPERA = 0.6, -- segundos para a traseira voltar ao normal depois de soltar o DRIFT
+	ATRITO_PADRAO = 2.2, -- atrito de fábrica das rodas (CarBuilder), se a roda não disser o dela
+	PASSO_ATRITO = 0.02, -- só troca o atrito da roda quando o multiplicador muda mais que isto (menos trabalho)
+	--- Contra-esterço: com a traseira saindo, a direção vira um pouco para onde o carro está indo (no celular é
+	--- difícil corrigir rápido com dois botões). Vale com o DRIFT pegando (e enquanto a traseira volta).
+	CONTRA_GANHO = 0.8, -- direção por "seno do ângulo de escorregamento"
+	CONTRA_LIMITE = 0.45, -- no máximo isto da direção (0..1)
+	CONTRA_ZONA = 4, -- graus de escorregamento sem ajuda nenhuma
+}
+
+-- ===================================================================================== contas
+
+export type Botao = { nome: string, canto: string, x: number, y: number, w: number, h: number, texto: string, seta: number? }
+
+--- Os 5 botões: nome (chave no estado), canto ("direita"/"esquerda", embaixo), x/y = distância do lado e de baixo
+--- até o botão, w/h = tamanho, texto, seta (-1 = ◀, +1 = ▶).
+function Controles.botoes(): { Botao }
+	local B = Controles.BOTOES
+	local m, e = B.MARGEM, B.ESPACO
+	local a, f, d, s = B.ACELERAR, B.FREIO, B.DRIFT, B.SETA
+	return {
+		{ nome = "Acelerar", canto = "direita", x = m, y = m, w = a.X, h = a.Y, texto = "ACELERAR" },
+		{ nome = "Freio", canto = "direita", x = m + a.X + e, y = m, w = f.X, h = f.Y, texto = "FREIO\nRÉ" },
+		{ nome = "Drift", canto = "direita", x = m + a.X + e, y = m + f.Y + e, w = d.X, h = d.Y, texto = "DRIFT" },
+		{ nome = "Esquerda", canto = "esquerda", x = m, y = m, w = s.X, h = s.Y, texto = "", seta = -1 },
+		{ nome = "Direita", canto = "esquerda", x = m + s.X + e, y = m, w = s.X, h = s.Y, texto = "", seta = 1 },
+	}
+end
+
+--- Onde um botão fica numa área de w x h pontos: x, y (canto de cima à esquerda), largura, altura.
+function Controles.retangulo(b: Botao, w: number, h: number): (number, number, number, number)
+	local x = b.canto == "direita" and (w - b.x - b.w) or b.x
+	return x, h - b.y - b.h, b.w, b.h
+end
+
+--- Botões apertados ({ Acelerar = true, ... }) -> acelerador (-1..1), direção pedida (-1, 0, 1) e DRIFT.
+--- Os dois pedais juntos se anulam (como W + S no teclado), assim como ◀ e ▶.
+function Controles.eixos(estado: { [string]: boolean }): (number, number, boolean)
+	local t = (estado.Acelerar and 1 or 0) - (estado.Freio and 1 or 0)
+	local s = (estado.Direita and 1 or 0) - (estado.Esquerda and 1 or 0)
+	return t, s, estado.Drift == true
+end
+
+--- Direção dos botões com rampa: anda de atual para alvo, RAMPA por segundo saindo do centro e VOLTA por segundo
+--- voltando a ele (soltou ou trocou de lado). Nunca passa de -1..1.
+function Controles.rampaDirecao(atual: number, alvo: number, dt: number): number
+	local D = Controles.DIRECAO
+	local dif = alvo - atual
+	if dif == 0 then
+		return atual
+	end
+	local saindo = alvo ~= 0 and atual * alvo >= 0
+	local passo = (saindo and D.RAMPA or D.VOLTA) * dt
+	if math.abs(dif) <= passo then
+		return math.clamp(alvo, -1, 1)
+	end
+	return math.clamp(atual + math.sign(dif) * passo, -1, 1)
+end
+
+--- Esterço máximo (graus) para a fração da velocidade máxima (0..1) e a perda de aderência da traseira (0..1).
+--- Sem DRIFT (perda 0) é a conta de sempre: 32° parado, 8° na máxima.
+function Controles.anguloMaximo(frac: number, perda: number): number
+	local D = Controles.DIRECAO
+	local f = math.clamp(frac, 0, 1)
+	local normal = D.ANGULO_DEVAGAR + (D.ANGULO_RAPIDO - D.ANGULO_DEVAGAR) * f
+	local drift = D.ANGULO_DEVAGAR + (D.ANGULO_DRIFT - D.ANGULO_DEVAGAR) * f
+	return normal + (drift - normal) * math.clamp(perda, 0, 1)
+end
+
+--- Multiplicador do atrito das rodas de trás no próximo quadro. Com o DRIFT segurado e o carro a pelo menos VEL_MIN
+--- (rapidez no chão) vai até ADERENCIA_TRASEIRA em ENTRA s; senão volta a 1 em RECUPERA s. Preso em
+--- ADERENCIA_TRASEIRA..1.
+function Controles.aderenciaTraseira(atual: number, drift: boolean, rapidez: number, dt: number): number
+	local R = Controles.DRIFT
+	local A = R.ADERENCIA_TRASEIRA
+	local m = math.clamp(atual, A, 1)
+	if drift and rapidez >= R.VEL_MIN then
+		return math.max(A, m - (1 - A) / R.ENTRA * dt)
+	end
+	return math.min(1, m + (1 - A) / R.RECUPERA * dt)
+end
+
+--- Quanto o DRIFT está pegando: 0 (atrito normal) .. 1 (ADERENCIA_TRASEIRA).
+function Controles.perda(mult: number): number
+	local A = Controles.DRIFT.ADERENCIA_TRASEIRA
+	return math.clamp((1 - mult) / (1 - A), 0, 1)
+end
+
+--- Contra-esterço (somado à direção): lateral = velocidade para a direita do carro, frente = velocidade para a
+--- frente (studs/s), perda = Controles.perda. Escorregando para a esquerda do carro (traseira saindo para a
+--- direita) vira para a esquerda, para onde ele vai. Só andando para a frente acima de VEL_MIN.
+function Controles.contraEsterco(lateral: number, frente: number, perda: number): number
+	local R = Controles.DRIFT
+	if perda <= 0 or frente <= 0 then
+		return 0
+	end
+	local rapidez = math.sqrt(lateral * lateral + frente * frente)
+	if rapidez < R.VEL_MIN then
+		return 0
+	end
+	local seno = lateral / rapidez
+	if math.deg(math.asin(math.abs(seno))) < R.CONTRA_ZONA then
+		return 0
+	end
+	return math.clamp(R.CONTRA_GANHO * seno, -R.CONTRA_LIMITE, R.CONTRA_LIMITE) * math.clamp(perda, 0, 1)
+end
+
+--- Espaço no teclado: freio de mão a partir de VEL_MIN; abaixo, o Roblox recebe (pula, sai do carro, como antes).
+function Controles.espacoFreia(rapidez: number): boolean
+	return rapidez >= Controles.DRIFT.VEL_MIN
+end
+
+-- as entradas que fazem o Roblox trocar para os controles de computador (as mesmas do ControlModule)
+local COMPUTADOR = {
+	[Enum.UserInputType.Keyboard] = true,
+	[Enum.UserInputType.MouseButton1] = true,
+	[Enum.UserInputType.MouseButton2] = true,
+	[Enum.UserInputType.MouseButton3] = true,
+	[Enum.UserInputType.MouseWheel] = true,
+	[Enum.UserInputType.MouseMovement] = true,
+	[Enum.UserInputType.Gamepad1] = true,
+	[Enum.UserInputType.Gamepad2] = true,
+	[Enum.UserInputType.Gamepad3] = true,
+	[Enum.UserInputType.Gamepad4] = true,
+	[Enum.UserInputType.Gamepad5] = true,
+	[Enum.UserInputType.Gamepad6] = true,
+	[Enum.UserInputType.Gamepad7] = true,
+	[Enum.UserInputType.Gamepad8] = true,
+}
+
+--- Modo de entrada depois da última entrada do jogador: "toque" (tocou na tela) ou "computador" (teclado, mouse ou
+--- controle; um celular com controle ligado também). Outras entradas não trocam o modo.
+function Controles.modoEntrada(atual: string, tipo: any): string
+	if tipo == Enum.UserInputType.Touch then
+		return "toque"
+	elseif COMPUTADOR[tipo] then
+		return "computador"
+	end
+	return atual
+end
+
+--- Se os botões aparecem: dirigindo o próprio carro, no modo toque, com a opção Botões (nil = ainda não carregou:
+--- Botões).
+function Controles.visivel(dirigindo: boolean, modo: string, prefBotoes: boolean?): boolean
+	return dirigindo and modo == "toque" and prefBotoes ~= false
+end
+
+--- A opção dos controles nas prefs do save (snapshot do servidor).
+function Controles.preferencia(prefs: any): boolean
+	if type(prefs) == "table" and type(prefs[Controles.PREF]) == "boolean" then
+		return prefs[Controles.PREF]
+	end
+	return Controles.PADRAO
+end
+
+--- Se o ponto (x, y) está no retângulo, com folga (pontos) para fora.
+function Controles.dentro(x: number, y: number, rx: number, ry: number, rw: number, rh: number, folga: number?): boolean
+	local f = folga or 0
+	return x >= rx - f and x <= rx + rw + f and y >= ry - f and y <= ry + rh + f
+end
+
+--- No começo de um toque que o Roblox deu num botão: quanto o ponto está fora do retângulo do botão (0, 0 se
+--- dentro). Se as contas de coordenada discordarem (inset do topo diferente), a diferença é tirada dos movimentos.
+function Controles.ajuste(x: number, y: number, rx: number, ry: number, rw: number, rh: number): (number, number)
+	return x - math.clamp(x, rx, rx + rw), y - math.clamp(y, ry, ry + rh)
+end
+
+--- Um dedo que segura o botão `atual` se mexeu para (x, y) (já corrigido). rets = { [nome] = { x, y, w, h, canto } }.
+--- Devolve o botão que ele segura agora: o mesmo (ainda dentro, com folga), outro do mesmo lado da tela em que
+--- ele entrou (o polegar rolando de ◀ para ▶) ou nil (escorregou para fora: solta).
+function Controles.aoMover(atual: string, x: number, y: number, rets: { [string]: { any } }, folga: number): string?
+	local r = rets[atual]
+	if not r then
+		return nil
+	end
+	-- outro botão do mesmo lado, sem folga: ganha de ficar no atual só pela folga
+	for nome, o in rets do
+		if nome ~= atual and o[5] == r[5] and Controles.dentro(x, y, o[1], o[2], o[3], o[4], 0) then
+			return nome
+		end
+	end
+	if Controles.dentro(x, y, r[1], r[2], r[3], r[4], folga) then
+		return atual
+	end
+	return nil
+end
+
+--- Os dedos na tela: cada toque (chave: o InputObject, o mesmo do começo ao fim do toque) segura no máximo um
+--- botão; um botão fica apertado enquanto algum toque o segura. Soltar um toque nunca solta os outros.
+function Controles.novosToques()
+	local porToque: { [any]: string } = {}
+	local t = {}
+	function t.aperta(chave: any, botao: string)
+		porToque[chave] = botao
+	end
+	function t.solta(chave: any)
+		porToque[chave] = nil
+	end
+	function t.soltaTudo()
+		porToque = {}
+	end
+	function t.botaoDe(chave: any): string?
+		return porToque[chave]
+	end
+	function t.apertado(botao: string): boolean
+		for _, b in porToque do
+			if b == botao then
+				return true
+			end
+		end
+		return false
+	end
+	function t.estado(): { [string]: boolean }
+		local e = {}
+		for _, b in porToque do
+			e[b] = true
+		end
+		return e
+	end
+	function t.chaves(): { any }
+		local l = {}
+		for k in porToque do
+			table.insert(l, k)
+		end
+		return l
+	end
+	function t.quantos(): number
+		local n = 0
+		for _ in porToque do
+			n += 1
+		end
+		return n
+	end
+	return t
+end
+
+return Controles

@@ -1,6 +1,6 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 33
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 34
   (os efeitos de drift e turbo: fumaça, marcas de pneu e chamas no escape), em 7 dez 2026; a 32 trouxe a Vitrine
   VIP com os 3 carros VIP (etapa 1 da loja com Robux), a 31 o rosto do Seu Personagem nas cabeças dinâmicas e a 30
   a Clearview City como mapa. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
@@ -159,6 +159,24 @@ Só no cliente de cada jogador (`StarterPlayerScripts/EfeitosCarro.client.luau`)
   `cena_mapa.py`). As partículas são simuladas de novo no desenho como o ParticleEmitter é documentado, e as malhas
   aparecem como caixas: é uma aproximação, não uma captura do Roblox.
 
+## Controles na tela e DRIFT (versão 34)
+
+- **Celular deitado**: quem está no banco do motorista do próprio carro, num aparelho de toque, vê botões grandes
+  (no mínimo 72 pontos): **ACELERAR**, **FREIO/RÉ** e **DRIFT** à direita, **◀** e **▶** à esquerda. Vários dedos
+  ao mesmo tempo; dedo que escorrega para fora solta o botão (ou passa para a outra seta). Enquanto aparecem, o
+  joystick e o pulo do Roblox somem (voltam ao sair do carro) e os botões CHAMAR/VIRAR/GUARDAR/SAIR ficam numa
+  fileira pequena em cima, à direita. A direção vira aos poucos (rampa), não de uma vez.
+- **DRIFT** (botão, **Espaço** no teclado, **B** no controle): acima de 25 studs/s as rodas de trás perdem aderência
+  (30% do atrito), a traseira escorrega, aparecem fumaça e marcas de pneu, e um contra-esterço leve ajuda a segurar;
+  ao soltar a aderência volta suave. Parado ou devagar, o Espaço continua sendo pular (sair do carro). Teclado e
+  controle dirigem como antes.
+- **Diário → Configurações → "Controles: Botões / Joystick"** (padrão Botões), guardado no save (`prefs.botoes`).
+  Joystick volta ao controle normal do Roblox; o DRIFT segue no Espaço/B.
+- Todos os números (tamanhos, margens, transparência, rampa da direção, ângulos, aderência, tempos do drift,
+  contra-esterço) ficam em `Shared/Controles.luau`, com comentários; as contas são funções puras testadas.
+- Imagens: `production/qa/evidence/porto-controles-*.png` (dirigindo, acelerando + ◀, drift, joystick e a página de
+  Configurações), desenhadas dos quadros do `test_controles.lua` e do `test_livro.lua` com `tests/render_livro.js`.
+
 ## Testes
 
 ```
@@ -166,10 +184,11 @@ python3 -I tests/luau2lua.py src tests/_lua && python3 -I tests/fixture_carros.p
 node tests/run_t.js tests/test_carros.lua     # 1204 verificações (inclui o Encontro, a exposição e a Vitrine VIP nos dois mapas)
 node tests/run_t.js tests/test_oficina.lua    # 1894 verificações (peças, loja, save e as peças montadas nos 13 carros)
 node tests/run_t.js tests/test_personagem.lua # 793 verificações (catálogo, vestir R15/R6 e cabeça dinâmica, sapatos, save, ordem do servidor)
-node tests/run_t.js tests/test_livro.lua      # 466 verificações (fluxo inteiro do livro num cliente simulado)
+node tests/run_t.js tests/test_livro.lua      # 482 verificações (fluxo inteiro do livro num cliente simulado)
 node tests/run_t.js tests/test_robux.lua      # 229 verificações (loja com Robux: itens, Edições VIP, save, passes)
 node tests/run_t.js tests/test_efeitos.lua    # 285 verificações (contas do drift/turbo nos 16 carros e o script num cliente simulado, com um VIP)
-python3 build.py && python3 -I tests/test_lugar.py  # 140 verificações no place.rbxl publicado
+node tests/run_t.js tests/test_controles.lua  # 331 verificações (botões na tela, multitoque, DRIFT, opção no save, sem sobrepor o HUD)
+python3 build.py && python3 -I tests/test_lugar.py  # 143 verificações no place.rbxl publicado
 ```
 
 `test_lugar.py` confere o arquivo que vai para o Roblox: os scripts são exatamente os de `src/`, a cidade não tem

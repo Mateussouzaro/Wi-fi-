@@ -214,7 +214,7 @@ pscripts.Name = "PlayerScripts"
 pscripts.Parent = player
 Players.LocalPlayer = player
 -- as telas dos outros scripts (o livro esconde e devolve)
-for _, n in ipairs({ "DriveHUD", "ShopUI" }) do
+for _, n in ipairs({ "DriveHUD", "ShopUI", "ControlesToque" }) do
 	local g = Instance.new("ScreenGui")
 	g.Name = n
 	g.Enabled = true
@@ -489,6 +489,7 @@ local ui = E().ui
 check(E().aberto and ui ~= nil, "o livro abre ao entrar")
 check(pg:FindFirstChild("LivroUI") ~= nil and ui.escuro.BackgroundTransparency == 0, "começa no preto")
 check(pg.DriveHUD.Enabled == false and pg.ShopUI.Enabled == false, "HUD e loja escondidos durante o livro")
+check(pg.ControlesToque.Enabled == false, "botões de dirigir escondidos durante o livro")
 check(pg.DiarioBotao.Enabled == false, "botão DIÁRIO escondido durante o livro")
 check(GuiService.TouchControlsEnabled == false, "controles de toque desligados")
 check(workspace:FindFirstChild("LivroMenu") ~= nil, "cena 3D montada")
@@ -593,13 +594,38 @@ tocar(ui.esq, "Botao_config")
 rodar(0.4)
 check(E().direita == "config" and acha(ui.dir, "Opcao_vidro") ~= nil, "configurações na direita")
 confereTamanhos("config")
-quadro("4_config", "Configurações: abrir ao entrar, efeito de vidro")
+quadro("4_config", "Configurações: abrir ao entrar, efeito de vidro, Controles: Botões / Joystick")
 tocar(ui.dir, "Opcao_vidro")
 check(pedidos[#pedidos][1] == "Prefs" and pedidos[#pedidos][2] == "vidro" and pedidos[#pedidos][3] == false, "pede ao servidor: sem vidro")
 check(snap.prefs.vidro == false and acha(ui.dir, "Opcao_vidro").Text == "Não", "opção mostra Não")
 rodar(0.5)
 tocar(ui.dir, "Opcao_vidro")
 check(snap.prefs.vidro == true and acha(ui.dir, "Opcao_vidro").Text:find("Sim") ~= nil, "opção volta para Sim")
+-- Controles: Botões / Joystick (opção "botoes" do save; quem nunca mexeu: Botões)
+check(acha(ui.dir, "Opcao_botoes") ~= nil and acha(ui.dir, "Opcao_botoes").Text == "Botões", "Controles: Botões de começo")
+local rotuloControles = false
+for _, d in ipairs(ui.dir:GetDescendants()) do
+	if d.ClassName == "TextLabel" and tostring(d.Text):find("Controles") and tostring(d.Text):find("Botões") and tostring(d.Text):find("Joystick") then
+		rotuloControles = true
+	end
+end
+check(rotuloControles, "rótulo 'Controles: Botões / Joystick'")
+do
+	local bc, bv = acha(ui.dir, "Opcao_botoes"), acha(ui.dir, "Opcao_vidro")
+	check(bc and bv and bc.Position.Y.Offset > bv.Position.Y.Offset + 40, "a opção dos controles vem abaixo das outras")
+	local av = ui.aviso
+	check(av and bc and av.Position.Y.Offset >= bc.Position.Y.Offset + bc.Size.Y.Offset, "o recado fica abaixo das três opções")
+end
+rodar(0.5)
+tocar(ui.dir, "Opcao_botoes")
+check(pedidos[#pedidos][1] == "Prefs" and pedidos[#pedidos][2] == "botoes" and pedidos[#pedidos][3] == false, "pede ao servidor: Joystick (botoes = false)")
+check(snap.prefs.botoes == false and acha(ui.dir, "Opcao_botoes").Text == "Joystick", "opção mostra Joystick")
+confereTamanhos("config joystick")
+quadro("4d_config_joystick", "Configurações: Controles no Joystick")
+rodar(0.5)
+tocar(ui.dir, "Opcao_botoes")
+check(snap.prefs.botoes == true and acha(ui.dir, "Opcao_botoes").Text == "Botões", "opção volta para Botões")
+rodar(0.5)
 respostaForcada = { false, "Calma, um toque de cada vez." }
 tocar(ui.dir, "Opcao_livro")
 check(snap.prefs.livro == true and acha(ui.dir, "Opcao_livro").Text:find("Sim") ~= nil, "servidor recusou: a opção volta como estava")
@@ -612,6 +638,17 @@ quadro("4b_sobre", "Sobre o Porto Solaris")
 tocar(ui.esq, "Botao_ajuda")
 rodar(0.4)
 check(E().direita == "ajuda", "ajuda")
+do
+	local textos = {}
+	for _, d in ipairs(ui.dir:GetDescendants()) do
+		if d.ClassName == "TextLabel" then
+			table.insert(textos, tostring(d.Text))
+		end
+	end
+	local tudo = table.concat(textos, " | ")
+	check(tudo:find("ACELERAR") and tudo:find("DRIFT") and tudo:find("SAIR"), "ajuda explica ACELERAR, DRIFT e SAIR")
+	check(tudo:find("Joystick") or tudo:find("joystick"), "ajuda lembra a opção do joystick")
+end
 confereTamanhos("ajuda")
 quadro("4c_ajuda", "Ajuda: os botões do jogo")
 tocar(ui.esq, "Botao_ajuda")
@@ -971,6 +1008,7 @@ quadro("9_cacos", "Os cacos voam e o jogo aparece")
 rodar(LC.T.cacos)
 check(not E().aberto and pg:FindFirstChild("LivroUI") == nil, "livro fechado")
 check(pg.DriveHUD.Enabled and pg.ShopUI.Enabled and pg.DiarioBotao.Enabled, "HUD, loja e DIÁRIO de volta")
+check(pg.ControlesToque.Enabled, "botões de dirigir de volta (o DriveController decide se aparecem)")
 check(GuiService.TouchControlsEnabled == true, "controles de toque de volta")
 
 -- ----- reabrir pelo DIÁRIO e fechar no X (sem chamar carro) -----

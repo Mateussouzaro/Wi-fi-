@@ -179,7 +179,11 @@ Color3 = {
 	end,
 }
 local function stub(name) return { new = function(...) return { __type = name, args = { ... } } end } end
-ColorSequence, NumberSequence, NumberRange, NumberSequenceKeypoint, TweenInfo, PhysicalProperties = stub("CS"), stub("NS"), stub("NR"), stub("NSK"), stub("TI"), stub("PP")
+ColorSequence, NumberSequence, NumberRange, NumberSequenceKeypoint, TweenInfo = stub("CS"), stub("NS"), stub("NR"), stub("NSK"), stub("TI")
+-- PhysicalProperties: the arguments (like the other stubs) and the engine's field names (read back by DriveController)
+PhysicalProperties = { new = function(d, f, e, fw, ew)
+	return { __type = "PP", args = { d, f, e, fw, ew }, Density = d, Friction = f, Elasticity = e, FrictionWeight = fw, ElasticityWeight = ew }
+end }
 ColorSequenceKeypoint = stub("CSK")
 UDim2 = { new = function(xs, xo, ys, yo)
 	return { __type = "UDim2", args = { xs, xo, ys, yo }, X = { Scale = xs or 0, Offset = xo or 0 }, Y = { Scale = ys or 0, Offset = yo or 0 } }
@@ -227,7 +231,7 @@ local BASEPART = { Part = true, WedgePart = true, CornerWedgePart = true, MeshPa
 local EVENTS = { Triggered = true, Changed = true, OnServerEvent = true, Event = true, PlayerAdded = true, PlayerRemoving = true, Heartbeat = true, Touched = true, ChildAdded = true, CharacterAdded = true, Completed = true,
 	OnClientEvent = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true, MouseEnter = true, MouseLeave = true, InputBegan = true, InputEnded = true, InputChanged = true,
 	TouchPinch = true, RenderStepped = true, Stepped = true, DescendantAdded = true, DescendantRemoving = true, Seated = true, Activated = true, Ended = true, FocusLost = true, AncestryChanged = true, ChildRemoved = true, Died = true,
-	PromptGamePassPurchaseFinished = true }
+	PromptGamePassPurchaseFinished = true, TouchStarted = true, TouchMoved = true, TouchEnded = true, LastInputTypeChanged = true, WindowFocusReleased = true }
 local Inst = {}
 local ALL = {}
 local function isA(o, c)
@@ -650,3 +654,13 @@ function Inst.ScaleTo(o, f)
 		end
 	end
 end
+
+-- ContextActionService: the bound actions are kept so a test can call them (ACAO(service, name) -> { fn, prio, teclas })
+function Inst.BindActionAtPriority(o, nome, fn, _botao, prio, ...)
+	local raw = rawget(o, "_p")
+	raw._acoes = raw._acoes or {}
+	raw._acoes[nome] = { fn = fn, prio = prio, teclas = { ... } }
+end
+function Inst.BindAction(o, nome, fn, botao, ...) Inst.BindActionAtPriority(o, nome, fn, botao, nil, ...) end
+function Inst.UnbindAction(o, nome) local raw = rawget(o, "_p") if raw._acoes then raw._acoes[nome] = nil end end
+function ACAO(servico, nome) local raw = rawget(servico, "_p") return raw._acoes and raw._acoes[nome] end

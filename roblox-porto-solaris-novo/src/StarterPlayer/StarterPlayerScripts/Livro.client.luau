@@ -220,7 +220,7 @@ local function controles(ligar: boolean)
 	end)
 end
 
-local OUTRAS_GUIS = { "DriveHUD", "ShopUI" }
+local OUTRAS_GUIS = { "DriveHUD", "ShopUI", "ControlesToque" } -- ControlesToque: botões de dirigir (DriveController)
 local function esconderHUD(esconder: boolean)
 	local pg = player:FindFirstChild("PlayerGui")
 	if not pg then
@@ -851,10 +851,14 @@ local function menuEsquerda(f: Frame)
 end
 
 -- ----- menu: página da direita -----
-local function toggle(f: Frame, y: number, rotulo: string, nome: string)
-	texto(f, rotulo, 28, y, 196, 50, F_TEXTO, 17, TINTA, { TextXAlignment = Enum.TextXAlignment.Left })
+-- opcoes: os dois textos do carimbo (sim, não) de uma escolha entre duas coisas; sem ela, "Sim ✓" / "Não"
+local function toggle(f: Frame, y: number, rotulo: string, nome: string, opcoes: { string }?)
+	local larga = opcoes ~= nil
+	texto(f, rotulo, 28, y, larga and 184 or 196, 50, F_TEXTO, 17, TINTA, { TextXAlignment = Enum.TextXAlignment.Left })
 	local ligado = prefere(nome)
-	local b = carimbo(f, ligado and "Sim ✓" or "Não", 228, y + 3, 84, 44, ligado and VERDE or CARIMBO, 22, function()
+	local rotuloCarimbo = ligado and (opcoes and opcoes[1] or "Sim ✓") or (opcoes and opcoes[2] or "Não")
+	local cor = ligado and VERDE or (larga and AZUL_CAPA or CARIMBO)
+	local b = carimbo(f, rotuloCarimbo, larga and 216 or 228, y + 3, larga and 96 or 84, 44, cor, larga and 20 or 22, function()
 		local novo = not prefere(nome)
 		if dados then
 			dados.prefs = dados.prefs or {}
@@ -892,7 +896,9 @@ local function direitaConteudo(f: Frame, qual: string)
 		enfeite(f, 86)
 		toggle(f, 108, "Abrir o diário quando entrar no jogo", "livro")
 		toggle(f, 172, "Efeito de vidro quebrando ao sair", "vidro")
-		ui.aviso = texto(f, "Suas escolhas ficam guardadas no seu diário.", 28, 250, PAG_W - 56, 50, F_MAO, 18, TINTA_CLARA)
+		-- no celular: botões na tela (DriveController) ou o joystick do Roblox (Shared/Controles.PREF)
+		toggle(f, 236, "Controles: Botões / Joystick", "botoes", { "Botões", "Joystick" })
+		ui.aviso = texto(f, "Suas escolhas ficam guardadas no seu diário.", 28, 300, PAG_W - 56, 50, F_MAO, 18, TINTA_CLARA)
 		botaoTinta(f, "‹ voltar ao desenho", 28, 384, PAG_W - 56, 42, 22, function()
 			mostrarDireita("desenho")
 		end)
@@ -920,8 +926,8 @@ local function direitaConteudo(f: Frame, qual: string)
 		enfeite(f, 86)
 		local dicas = {
 			"<b>CHAMAR CARRO</b>: seu carro aparece na sua frente.",
-			"<b>Joystick</b>: acelera, freia e vira o carro.",
-			"<b>Pular</b>: sai do carro.",
+			"<b>ACELERAR</b>, <b>FREIO/RÉ</b> e as setas dirigem (ou o Joystick, nas Configurações).",
+			"<b>DRIFT</b>: segure na curva. <b>SAIR</b>: sai do carro.",
 			"<b>VIRAR CARRO</b>: desvira se capotar.",
 			"<b>MENU</b>: garagem, concessionária e pintura.",
 			"<b>DIÁRIO</b>: abre este livro de novo.",
