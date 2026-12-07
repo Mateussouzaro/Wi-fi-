@@ -464,7 +464,8 @@ function Inst.GetBoundingBox(o)
 end
 function Inst.GetExtentsSize(o) local _, s = o:GetBoundingBox() return s end
 function Inst.SetNetworkOwner() end
-function Inst.Sit() end
+-- like Roblox: the humanoid sits on the seat (seat.Occupant, humanoid.SeatPart)
+function Inst.Sit(seat, hum) if hum then rawget(seat, "_p").Occupant = hum hum.SeatPart = seat end end
 function Inst.Play() end
 function Inst.Stop() end
 function Inst.Clear() end
@@ -669,6 +670,8 @@ function ACAO(servico, nome) local raw = rawget(servico, "_p") return raw._acoes
 table.clear = table.clear or function(t) for k in pairs(t) do t[k] = nil end end
 EVENTS.GamepadConnected = true
 EVENTS.GamepadDisconnected = true
+EVENTS.PromptShown = true
+EVENTS.PromptHidden = true
 VALID.Camera.ViewportSize = true
 -- pinhole projection like the engine's: (x px, y px, depth in studs), and whether it is inside the viewport
 function Inst.WorldToViewportPoint(cam, p)

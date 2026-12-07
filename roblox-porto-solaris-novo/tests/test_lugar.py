@@ -7,7 +7,7 @@ and consoles (tools/otimizar_mapa.py) changed only what they should, compared wi
 
 usage: python3 -I tests/test_lugar.py
 """
-import math, pathlib, sys
+import math, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -58,6 +58,12 @@ for f in (ROOT / "src").rglob("*.luau"):
         if n.endswith(suf):
             arquivos["/".join(rel.parts[:-1] + (n[: -len(suf)],))] = (cls, f.read_text(encoding="utf-8"))
             break
+# botão ENTRAR (Story: BOTAO-ENTRAR): o "Enter" do CarAction passa pelo limite de pedidos (throttled) antes
+boot = arquivos.get("ServerScriptService/Bootstrap", ("", ""))[1]
+bloco = re.search(r"carAction\.OnServerEvent:Connect\(function\(player, action\)(.*?)\nend\)", boot, re.S)
+corpo = bloco.group(1) if bloco else ""
+check("throttled(player)" in corpo and 'action == "Enter"' in corpo and corpo.index("throttled(player)") < corpo.index('action == "Enter"'),
+      'CarAction: "Enter" (ENTRAR) depois do limite de pedidos')
 check(len(scripts) == len(arquivos), f"{len(scripts)} scripts no lugar, {len(arquivos)} arquivos em src/")
 for k, (cls, code) in arquivos.items():
     d = scripts.get(k)

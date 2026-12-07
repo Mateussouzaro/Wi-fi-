@@ -1,7 +1,9 @@
 -- HUD de direção pensada para celular: velocímetro no centro-inferior (longe do joystick e do botão de pulo),
 -- botões grandes à direita para chamar, virar e guardar o carro e os recados do servidor no topo (Aviso).
 -- Enquanto os botões de dirigir do DriveController estão na tela (atributo Controles.ATRIBUTO), o painel vira uma
--- fileira em cima, à direita (Controles.HUD), com SAIR (o pulo do Roblox fica escondido).
+-- fileira em cima, à direita (Controles.HUD); o SAIR pequeno dela fica escondido: quem sai é o ENTRAR/SAIR grande.
+-- ENTRAR/SAIR (Controles.ENTRAR, Story: BOTAO-ENTRAR): a pé perto do próprio carro, ENTRAR (toque, E ou X pede
+-- "Enter" ao servidor); sentado nele, SAIR (pula, como o SAIR de antes); no resto some.
 -- Controle (gamepad), só dirigindo: X = CHAMAR, Y = VIRAR, ↓ = GUARDAR (as mesmas funções dos botões; B = DRIFT no
 -- DriveController, A = pulo do Roblox, sai do carro) e, com o controle como última entrada, as dicas dos botões
 -- embaixo, acima do velocímetro (Controles.DICAS). Na TV (ten-foot) tudo fica Controles.TV.ESCALA maior.
@@ -12,6 +14,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("CarAction") :: RemoteEvent
@@ -84,6 +87,10 @@ local ACOES: { [string]: () -> () } = {
 	Guardar = function()
 		remote:FireServer("Remove")
 	end,
+	-- ENTRAR: o servidor confere dono, distância e banco livre e senta no VehicleSeat (EntrarCarro)
+	Entrar = function()
+		remote:FireServer("Enter")
+	end,
 	-- SAIR: o que o botão de pulo do Roblox fazia (ele fica escondido enquanto os botões de dirigir estão na tela)
 	Sair = function()
 		local char = player.Character
@@ -112,16 +119,16 @@ local function arrumarPainel(c: boolean)
 	compacto = c
 	local Hd = Controles.HUD
 	if c then
-		local n = #painel + 1
+		local n = #painel -- o SAIR pequeno fica escondido (o ENTRAR/SAIR grande faz o mesmo)
 		panel.AnchorPoint = Vector2.new(1, 0)
 		panel.Position = UDim2.new(1, -Hd.MARGEM, 0, Hd.TOPO)
 		panel.Size = UDim2.fromOffset(n * Hd.LARGURA + (n - 1) * Hd.ESPACO, Hd.ALTURA)
-		for i, b in ipairs({ painel[1], painel[2], painel[3], sair }) do
+		for i, b in ipairs(painel) do
 			b.Position = UDim2.fromOffset((i - 1) * (Hd.LARGURA + Hd.ESPACO), 0)
 			b.Size = UDim2.fromOffset(Hd.LARGURA, Hd.ALTURA)
 			b.TextSize = Hd.TEXTO
 		end
-		sair.Visible = true
+		sair.Visible = false
 	else
 		panel.AnchorPoint = Vector2.new(1, 0.5)
 		panel.Position = UDim2.new(1, -12, 0.45, 0)
@@ -138,6 +145,52 @@ arrumarPainel(false)
 player:GetAttributeChangedSignal(Controles.ATRIBUTO):Connect(function()
 	arrumarPainel(player:GetAttribute(Controles.ATRIBUTO) == true)
 end)
+
+-- ENTRAR / SAIR grande (Controles.ENTRAR): à esquerda do DRIFT, preso no canto de baixo à direita da área segura
+local En = Controles.ENTRAR
+local estadoEntrar: string? = nil
+local rEntrar = Controles.botaoEntrar()
+local entrarBtn = button(gui, rEntrar.nome, "ENTRAR", 0, function()
+	if estadoEntrar == "Entrar" then
+		ACOES.Entrar()
+	elseif estadoEntrar == "Sair" then
+		ACOES.Sair()
+	end
+end)
+entrarBtn.AnchorPoint = Vector2.new(1, 1)
+entrarBtn.Position = UDim2.new(1, -rEntrar.x, 1, -rEntrar.y)
+entrarBtn.Size = UDim2.fromOffset(rEntrar.w, rEntrar.h)
+entrarBtn.TextSize = En.TEXTO
+entrarBtn.Visible = false
+local entrarMargem = Instance.new("UIPadding")
+entrarMargem.Parent = entrarBtn
+-- dica do controle (como as do HUD): o X, num círculo na cor dele, à esquerda do texto
+local corDica = Color3.fromRGB(60, 140, 240)
+for _, it in Controles.DICAS.itens do
+	if it.letra == En.DICA then
+		corDica = it.cor
+	end
+end
+local entrarDica = Instance.new("Frame")
+entrarDica.Name = "Dica"
+entrarDica.AnchorPoint = Vector2.new(0, 0.5)
+entrarDica.Position = UDim2.new(0, 8, 0.5, 0)
+entrarDica.Size = UDim2.fromOffset(En.DICA_TAMANHO, En.DICA_TAMANHO)
+entrarDica.BackgroundColor3 = corDica
+entrarDica.BorderSizePixel = 0
+entrarDica.Visible = false
+entrarDica.Parent = entrarBtn
+corner(entrarDica, En.DICA_TAMANHO / 2)
+local entrarLetra = Instance.new("TextLabel")
+entrarLetra.Name = "Letra"
+entrarLetra.Size = UDim2.fromScale(1, 1)
+entrarLetra.BackgroundTransparency = 1
+entrarLetra.Text = En.DICA
+entrarLetra.TextColor3 = Color3.new(1, 1, 1)
+entrarLetra.Font = Enum.Font.GothamBlack
+entrarLetra.TextSize = Controles.DICAS.LETRA
+entrarLetra.Parent = entrarDica
+escalar(entrarBtn)
 
 -- Velocímetro
 local speedo = Instance.new("Frame")
@@ -276,6 +329,72 @@ local function ligarControle(dirigindo: boolean)
 	end
 end
 
+-- E (teclado) e X (controle) entram: ligados só com o ENTRAR na tela; com um botão do Roblox (ProximityPrompt, a
+-- Vitrine) na tela, E e X ficam com ele
+local promptsNaTela = 0
+ProximityPromptService.PromptShown:Connect(function()
+	promptsNaTela += 1
+end)
+ProximityPromptService.PromptHidden:Connect(function()
+	promptsNaTela = math.max(0, promptsNaTela - 1)
+end)
+local function teclaEntrar(_: string, estado: Enum.UserInputState, _input: InputObject)
+	if promptsNaTela > 0 or estadoEntrar ~= "Entrar" then
+		return Enum.ContextActionResult.Pass
+	end
+	if estado == Enum.UserInputState.Begin then
+		ACOES.Entrar()
+	end
+	return Enum.ContextActionResult.Sink
+end
+local entrarLigado = false
+local function ligarEntrar(ligar: boolean)
+	if ligar == entrarLigado then
+		return
+	end
+	entrarLigado = ligar
+	if ligar then
+		ContextActionService:BindActionAtPriority(En.ACAO, teclaEntrar, false, Enum.ContextActionPriority.High.Value, table.unpack(En.TECLAS))
+	else
+		ContextActionService:UnbindAction(En.ACAO)
+	end
+end
+
+-- o banco do meu carro na rua (Workspace.Cars), se já chegou a este cliente
+local function meuBanco(): BasePart?
+	local pasta = workspace:FindFirstChild("Cars")
+	for _, m in (pasta and pasta:GetChildren() or {}) do
+		if m:GetAttribute("OwnerUserId") == player.UserId then
+			local b = m:FindFirstChild("DriveSeat")
+			if b and b:IsA("VehicleSeat") then
+				return b
+			end
+		end
+	end
+	return nil
+end
+
+local function atualizarEntrar(char: Model?, hum: Humanoid?)
+	local banco = hum and hum.SeatPart
+	local noMeu = banco ~= nil and banco:IsA("VehicleSeat") and banco:GetAttribute("OwnerUserId") == player.UserId
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local aPe = hum ~= nil and banco == nil and root ~= nil and hum.Health > 0
+	local meu = aPe and meuBanco() or nil
+	local dist = (meu and root) and (root.Position - meu.Position).Magnitude or nil
+	estadoEntrar = Controles.estadoEntrar(noMeu, aPe, dist, meu ~= nil and meu.Occupant == nil)
+	-- dirigindo com controle, a faixa de dicas (A Sair) fica no lugar do botão
+	entrarBtn.Visible = estadoEntrar ~= nil and not (estadoEntrar == "Sair" and mostrarDicas)
+	local texto = estadoEntrar == "Sair" and "SAIR" or "ENTRAR"
+	if entrarBtn.Text ~= texto then
+		entrarBtn.Text = texto
+		entrarBtn.TextColor3 = estadoEntrar == "Sair" and Color3.fromRGB(255, 210, 120) or Color3.fromRGB(120, 230, 140)
+	end
+	local dica = estadoEntrar == "Entrar" and mostrarDicas
+	entrarDica.Visible = dica
+	entrarMargem.PaddingLeft = UDim.new(0, dica and (En.DICA_TAMANHO + 8) or 0)
+	ligarEntrar(estadoEntrar == "Entrar")
+end
+
 local function refresh()
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -288,6 +407,7 @@ local function refresh()
 	arrumarPainel(player:GetAttribute(Controles.ATRIBUTO) == true)
 	dicas.Visible = inCar and mostrarDicas
 	ligarControle(inCar)
+	atualizarEntrar(char, hum)
 end
 refresh()
 

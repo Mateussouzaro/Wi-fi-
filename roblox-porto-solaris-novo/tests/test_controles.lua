@@ -450,6 +450,7 @@ carro.Parent = carros
 local char = Instance.new("Model")
 char.Name = "Teste"
 local hum = Instance.new("Humanoid")
+hum.Health = 100
 hum.Parent = char
 char.Parent = workspace
 player.Character = char
@@ -593,7 +594,7 @@ local function solido(b)
 end
 local function confereTela(rotulo, topo, w, h)
 	local lista = caixas(topo, w, h)
-	local nossos = { Acelerar = 1, Freio = 1, Drift = 1, Esquerda = 1, Direita = 1, Chamar = 1, Virar = 1, Guardar = 1, Sair = 1 }
+	local nossos = { Acelerar = 1, Freio = 1, Drift = 1, Esquerda = 1, Direita = 1, Chamar = 1, Virar = 1, Guardar = 1, Sair = 1, EntrarSair = 1 }
 	local achados, ruins, fora = 0, {}, {}
 	for _, a in ipairs(lista) do
 		if nossos[a.n] then
@@ -615,7 +616,7 @@ local function confereTela(rotulo, topo, w, h)
 			end
 		end
 	end
-	check(achados >= 9, rotulo .. ": 5 botões de dirigir + CHAMAR, VIRAR, GUARDAR e SAIR na tela (" .. achados .. ")")
+	check(achados >= 9, rotulo .. ": 5 botões de dirigir + CHAMAR, VIRAR, GUARDAR e o SAIR grande na tela (" .. achados .. ")")
 	check(#ruins == 0, rotulo .. ": nada encostando " .. table.concat(ruins, "; "))
 	check(#fora == 0, rotulo .. ": tudo dentro da tela " .. table.concat(fora, ", "))
 end
@@ -634,7 +635,9 @@ parte("sentou no próprio carro (celular)", function()
 	check(aparecendo(), "motorista no celular: botões de dirigir aparecem")
 	check(GuiService.TouchControlsEnabled == false, "joystick e pulo do Roblox escondidos (não brigam com os botões)")
 	check(player:GetAttribute(C.ATRIBUTO) == true, "atributo avisa o DriveHUD")
-	check(hudBotao("Sair") and hudBotao("Sair").Visible == true, "SAIR aparece (o pulo está escondido)")
+	local grande = hudBotao("EntrarSair")
+	check(grande and grande.Visible == true and grande.Text == "SAIR", "SAIR grande aparece (o pulo está escondido)")
+	check(hudBotao("Sair") and hudBotao("Sair").Visible == false, "o SAIR pequeno da fileira fica escondido (o grande faz o mesmo)")
 	check(guiControles().ScreenInsets == Enum.ScreenInsets.DeviceSafeInsets and guiControles().ResetOnSpawn == false, "fora do entalhe da tela (DeviceSafeInsets) e não some ao renascer")
 	check(botao("Acelerar").ClassName == "TextButton" and botao("Acelerar").AutoButtonColor == false and botao("Acelerar").BackgroundTransparency > 0.2, "semitransparentes, com o apertado desenhado por nós")
 	check(#botao("Esquerda"):GetChildren() > 0 and #botao("Direita"):GetChildren() > 0, "as setas são desenhadas (não dependem de fonte)")
@@ -1440,6 +1443,190 @@ parte("TV (ten-foot)", function()
 	hud1.Parent = pg
 	shop1.Parent = pg
 	entrada(Enum.UserInputType.Touch)
+end)
+
+-- =====================================================================================
+-- botão ENTRAR / SAIR (Story: BOTAO-ENTRAR)
+-- =====================================================================================
+parte("botão ENTRAR/SAIR", function()
+	local En = C.ENTRAR or {}
+	check(type(En.DISTANCIA) == "number" and type(En.LARGURA) == "number" and type(En.ALTURA) == "number", "Controles.ENTRAR com distância e tamanho")
+	check((En.LARGURA or 0) >= 44 and (En.ALTURA or 0) >= 44, "ENTRAR/SAIR com pelo menos 44 pontos")
+	entrada(Enum.UserInputType.Touch)
+	UIS.TouchEnabled = true
+	hum.SeatPart = nil
+	hum.Health = 100
+	rodar(0.2)
+	local root = char:FindFirstChild("HumanoidRootPart") or Instance.new("Part")
+	root.Name = "HumanoidRootPart"
+	root.Size = Vector3.new(2, 2, 1)
+	root.Parent = char
+	local function em(p)
+		root.CFrame = CFrame.new(p)
+		rodar(0.15)
+	end
+	local btn = hudBotao("EntrarSair")
+	check(btn ~= nil, "DriveHUD tem o botão EntrarSair")
+	btn = btn or Instance.new("TextButton")
+	-- perto do próprio carro (8 studs): ENTRAR
+	em(seat.Position + Vector3.new(8, 0, 0))
+	check(btn.Visible == true and btn.Text == "ENTRAR", "a pé, a 8 studs do próprio carro: ENTRAR")
+	local acao = ACAO(CAS, En.ACAO or "EntrarCarro")
+	local t = teclasDe(acao)
+	check(t[Enum.KeyCode.E] and t[Enum.KeyCode.ButtonX], "perto do carro: E e X entram")
+	-- tocar: pede ao servidor
+	disparos = {}
+	FIRE(btn.Activated)
+	check(disparos[#disparos] == "Enter", "tocar ENTRAR manda 'Enter' pelo CarAction")
+	if acao then
+		disparos = {}
+		local r = acao.fn(En.ACAO, Enum.UserInputState.Begin, { KeyCode = Enum.KeyCode.ButtonX })
+		check(disparos[1] == "Enter" and r == Enum.ContextActionResult.Sink, "X do controle: 'Enter'")
+		disparos = {}
+		FIRE(game:GetService("ProximityPromptService").PromptShown, Instance.new("ProximityPrompt"))
+		r = acao.fn(En.ACAO, Enum.UserInputState.Begin, { KeyCode = Enum.KeyCode.E })
+		check(#disparos == 0 and r == Enum.ContextActionResult.Pass, "com um botão da Vitrine na tela, E/X ficam com ele")
+		FIRE(game:GetService("ProximityPromptService").PromptHidden, Instance.new("ProximityPrompt"))
+	end
+	-- dica do controle no botão (como as dicas do HUD)
+	entrada(Enum.UserInputType.Gamepad1)
+	rodar(0.15)
+	local dica = btn:FindFirstChild("Dica", true)
+	check(dica and dica.Visible == true and textosEm(btn)["X"], "controle: dica X no ENTRAR")
+	entrada(Enum.UserInputType.Touch)
+	rodar(0.15)
+	check(dica == nil or dica.Visible == false, "toque: sem a dica")
+	-- grande, dentro da tela e sem encostar em nada a pé (800x360)
+	local lista = caixas(36)
+	local cx = caixaDe(lista, "EntrarSair")
+	check(cx and cx.w >= 44 and cx.h >= 44 and cx.x >= 0 and cx.x + cx.w <= W and cx.y + cx.h <= H, "a pé: ENTRAR grande e dentro da tela")
+	local ruins = {}
+	for _, o in ipairs(lista) do
+		if cx and o.n ~= "EntrarSair" and solido(o) then
+			local dentro = o.x >= cx.x - 0.5 and o.y >= cx.y - 0.5 and o.x + o.w <= cx.x + cx.w + 0.5 and o.y + o.h <= cx.y + cx.h + 0.5
+			local cruza = cx.x < o.x + o.w - 0.5 and o.x < cx.x + cx.w - 0.5 and cx.y < o.y + o.h - 0.5 and o.y < cx.y + cx.h - 0.5
+			if cruza and not dentro then
+				table.insert(ruins, o.n)
+			end
+		end
+	end
+	check(#ruins == 0, "a pé: ENTRAR não encosta em nada " .. table.concat(ruins, ", "))
+	-- nem nos pedais, na fileira de cima e no velocímetro (contas, 800x360 e 667x375, topo 0..58)
+	if C.botaoEntrar then
+		for _, tela in ipairs({ { 800, 360 }, { 667, 375 } }) do
+			for _, topo in ipairs({ 0, 36, 58 }) do
+				local w, h = tela[1], tela[2] - topo
+				local ex, ey, ew, eh = C.retangulo(C.botaoEntrar(), w, h)
+				local outros = {}
+				for _, b in ipairs(C.botoes()) do
+					local x, y, bw, bh = C.retangulo(b, w, h)
+					table.insert(outros, { b.nome, x, y, bw, bh })
+				end
+				local Hd = C.HUD
+				local n = 3
+				local rw = n * Hd.LARGURA + (n - 1) * Hd.ESPACO
+				table.insert(outros, { "fileira", w - Hd.MARGEM - rw, Hd.TOPO, rw, Hd.ALTURA })
+				table.insert(outros, { "velocimetro", w / 2 - 75, h - 16 - 70, 150, 70 })
+				for _, o in ipairs(outros) do
+					local cruza = ex < o[2] + o[4] and o[2] < ex + ew and ey < o[3] + o[5] and o[3] < ey + eh
+					check(not cruza, tela[1] .. "x" .. tela[2] .. " topo " .. topo .. ": ENTRAR/SAIR longe de " .. o[1])
+				end
+			end
+		end
+	end
+	quadro("entrar_a_pe", "A pé, perto do próprio carro: ENTRAR grande à esquerda do lugar do DRIFT")
+	-- longe (60 studs): nada
+	em(seat.Position + Vector3.new(60, 0, 30))
+	check(btn.Visible == false, "a pé, longe do carro: sem botão")
+	check(ACAO(CAS, En.ACAO or "EntrarCarro") == nil, "longe: E e X livres")
+	-- perto do carro de outro jogador (e longe do meu): nada
+	local sOutro
+	for _, m in ipairs(carros:GetChildren()) do
+		if m:GetAttribute("OwnerUserId") == 2 then
+			sOutro = m:FindFirstChild("DriveSeat")
+		end
+	end
+	if not sOutro then
+		local m2
+		m2, sOutro = CarBuilder.build(def, CFrame.new(40, geo.radius + 0.3, 0), nil, nil)
+		m2:SetAttribute("OwnerUserId", 2)
+		sOutro:SetAttribute("OwnerUserId", 2)
+		m2.Parent = carros
+	end
+	em(sOutro.Position + Vector3.new(0, 0, 4))
+	check((root.Position - seat.Position).Magnitude > En.DISTANCIA and btn.Visible == false, "perto do carro dos outros: sem botão")
+	-- banco ocupado: nada
+	em(seat.Position + Vector3.new(6, 0, 0))
+	local outroHum = Instance.new("Humanoid")
+	rawget(seat, "_p").Occupant = outroHum
+	rodar(0.15)
+	check(btn.Visible == false, "banco do meu carro ocupado: sem ENTRAR")
+	rawget(seat, "_p").Occupant = nil
+
+	-- o servidor (ServerStorage/Modules/EntrarCarro)
+	local okM, EC = pcall(function()
+		return require(mods:FindFirstChild("EntrarCarro") or MODULE(mods, "EntrarCarro", L .. "ServerStorage/Modules/EntrarCarro.lua"))
+	end)
+	check(okM and type(EC) == "table" and type(EC.entrar) == "function", "módulo EntrarCarro no servidor: " .. tostring(okM and "" or EC))
+	if okM and type(EC) == "table" then
+		local pS = Instance.new("Player")
+		pS.UserId = 1
+		local cS = Instance.new("Model")
+		local hS = Instance.new("Humanoid")
+		hS.Health = 100
+		hS.Parent = cS
+		local rS = Instance.new("Part")
+		rS.Name = "HumanoidRootPart"
+		rS.Parent = cS
+		pS.Character = cS
+		local function pede(carroP, pos)
+			rS.CFrame = CFrame.new(pos)
+			hS.SeatPart = nil
+			return EC.entrar(pS, carroP)
+		end
+		local ok, porque = pede(sOutro.Parent, sOutro.Position + Vector3.new(4, 0, 0))
+		check(ok == false and hS.SeatPart == nil, "servidor: recusa o carro dos outros (" .. tostring(porque) .. ")")
+		ok, porque = pede(carro, seat.Position + Vector3.new(En.DISTANCIA + En.FOLGA_SERVIDOR + 1, 0, 0))
+		check(ok == false and hS.SeatPart == nil, "servidor: recusa longe demais (" .. tostring(porque) .. ")")
+		rawget(seat, "_p").Occupant = outroHum
+		ok, porque = pede(carro, seat.Position + Vector3.new(5, 0, 0))
+		check(ok == false and hS.SeatPart == nil, "servidor: recusa banco ocupado (" .. tostring(porque) .. ")")
+		rawget(seat, "_p").Occupant = nil
+		hS.Health = 0
+		ok = pede(carro, seat.Position + Vector3.new(5, 0, 0))
+		check(ok == false, "servidor: recusa personagem morto")
+		hS.Health = 100
+		ok = EC.entrar(pS, nil)
+		check(ok == false, "servidor: sem carro na rua, nada")
+		ok, porque = pede(carro, seat.Position + Vector3.new(En.DISTANCIA, 0, 0))
+		check(ok == true and hS.SeatPart == seat and seat.Occupant == hS, "servidor: perto do próprio carro livre, senta no VehicleSeat (" .. tostring(porque) .. ")")
+		ok = EC.entrar(pS, carro)
+		check(ok == false, "servidor: já sentado, nada")
+		rawget(seat, "_p").Occupant = nil
+		hS.SeatPart = nil
+	end
+	-- o limite de pedidos do CarAction (throttled) antes do "Enter": conferido no lugar (tests/test_lugar.py)
+
+	-- sentado no meu carro: SAIR (a mesma do SAIR de antes: pula)
+	hum.SeatPart = seat
+	rodar(0.2)
+	check(btn.Visible == true and btn.Text == "SAIR", "sentado no próprio carro: SAIR")
+	check(ACAO(CAS, En.ACAO or "EntrarCarro") == nil, "dirigindo: E e X não entram (X chama o carro)")
+	hum.Jump = false
+	FIRE(btn.Activated)
+	check(hum.Jump == true, "SAIR grande: pula do carro como o SAIR de antes")
+	confereTela("ENTRAR/SAIR 800x360", 36)
+	player:SetAttribute("CarSpeed", 64)
+	rodar(0.15)
+	medir()
+	quadro("entrar_dirigindo", "Dirigindo: SAIR grande à esquerda do DRIFT, longe dos pedais, da fileira e do velocímetro")
+	-- controle dirigindo: a faixa de dicas diz "A Sair"; o botão sai da frente dela
+	entrada(Enum.UserInputType.Gamepad1)
+	rodar(0.2)
+	check(btn.Visible == false, "dirigindo com controle: a faixa de dicas (A Sair) no lugar do botão")
+	entrada(Enum.UserInputType.Touch)
+	hum.SeatPart = nil
+	rodar(0.2)
 end)
 
 print(string.format("controles: %d checks, %d falhas", checks, fails))

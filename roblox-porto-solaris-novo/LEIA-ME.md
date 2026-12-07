@@ -1,7 +1,7 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 37
-  (streaming de volta ao da 34: carro não respondia aos botões no celular), em 7 dez 2026; a 36 a loja Robux completa (11 itens à venda), a 35 trouxe a otimização celular e console, a 34 os controles na tela e o DRIFT, a 33 os efeitos de
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 38
+  (botão ENTRAR/SAIR do carro), em 7 dez 2026; a 37 voltou o streaming ao da 34 (carro não respondia aos botões no celular); a 36 a loja Robux completa (11 itens à venda), a 35 trouxe a otimização celular e console, a 34 os controles na tela e o DRIFT, a 33 os efeitos de
   drift e turbo (fumaça, marcas de pneu e chamas no escape), a 32 a Vitrine
   VIP com os 3 carros VIP (etapa 1 da loja com Robux), a 31 o rosto do Seu Personagem nas cabeças dinâmicas e a 30
   a Clearview City como mapa. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
@@ -190,6 +190,16 @@ Só no cliente de cada jogador (`StarterPlayerScripts/EfeitosCarro.client.luau`)
 - Imagens: `production/qa/evidence/porto-controles-*.png` (dirigindo, acelerando + ◀, drift, joystick e a página de
   Configurações), desenhadas dos quadros do `test_controles.lua` e do `test_livro.lua` com `tests/render_livro.js`.
 
+## Botão ENTRAR / SAIR (versão 38)
+
+- Botão grande (112x72) à esquerda do DRIFT, na altura dele, dentro da área segura. A pé, a até 20 studs do próprio
+  carro com o banco livre: **ENTRAR** (toque, **E** no teclado, **X** no controle, com a dica X no botão); o servidor
+  (`ServerStorage/Modules/EntrarCarro.luau`, pelo CarAction "Enter" com o limite de pedidos) confere dono, distância
+  (20 + 6 de folga), personagem a pé e banco livre e senta no VehicleSeat. Sentado no próprio carro: **SAIR** (pula,
+  como o SAIR de antes; o SAIR pequeno da fileira fica escondido). Dirigindo com controle, some (a faixa diz A Sair).
+  Perto de um botão da Vitrine, E/X ficam com ele. Números em `Shared/Controles.luau` (`ENTRAR`).
+- Imagens: `production/qa/evidence/porto-entrar-a_pe.png` e `porto-entrar-dirigindo.png` (quadros do `test_controles.lua`).
+
 ## Otimização celular e console (versão 35)
 
 - Gráficos (`Shared/Graficos.luau`, `Graficos.client.luau`): opção `auto`/`alto`/`medio`/`baixo` no save
@@ -236,9 +246,9 @@ node tests/run_t.js tests/test_personagem.lua # 793 verificações (catálogo, v
 node tests/run_t.js tests/test_livro.lua      # 618 verificações (fluxo inteiro do livro num cliente simulado)
 node tests/run_t.js tests/test_robux.lua      # 320 verificações (loja com Robux: itens, Edições VIP, save, passes)
 node tests/run_t.js tests/test_efeitos.lua    # 304 verificações (contas do drift/turbo nos 16 carros e o script num cliente simulado, com um VIP)
-node tests/run_t.js tests/test_controles.lua  # 460 verificações (botões na tela, multitoque, DRIFT, opção no save, sem sobrepor o HUD)
+node tests/run_t.js tests/test_controles.lua  # 539 verificações (botões na tela, multitoque, DRIFT, ENTRAR/SAIR, opção no save, sem sobrepor o HUD)
 node tests/run_t.js tests/test_graficos.lua    # 78 verificações (níveis, auto pelo aparelho, luz devolvida, efeitos por nível)
-python3 build.py && python3 -I tests/test_lugar.py  # 168 verificações no place.rbxl publicado
+python3 build.py && python3 -I tests/test_lugar.py  # 172 verificações no place.rbxl publicado
 ```
 
 `test_lugar.py` confere o arquivo que vai para o Roblox: os scripts são exatamente os de `src/`, a cidade não tem

@@ -735,7 +735,7 @@ Controles.BOTOES = {
 	SETA_GROSSURA = 9,
 }
 
---- O DriveHUD (CHAMAR CARRO, VIRAR CARRO, GUARDAR e SAIR) numa fileira em cima, à direita, enquanto os botões de
+--- O DriveHUD (CHAMAR CARRO, VIRAR CARRO e GUARDAR; o SAIR pequeno fica escondido: o ENTRAR/SAIR grande faz o mesmo) numa fileira em cima, à direita, enquanto os botões de
 --- dirigir estão na tela (o painel de sempre ficaria por cima dos pedais).
 Controles.HUD = {
 	MARGEM = 12, -- da borda direita
@@ -747,6 +747,24 @@ Controles.HUD = {
 	--- O velocímetro, o painel e as dicas do controle são atualizados no máximo a cada INTERVALO segundos (~10 Hz),
 	--- não a cada quadro.
 	INTERVALO = 0.1,
+}
+
+--- ENTRAR / SAIR (Story: BOTAO-ENTRAR): um botão grande do DriveHUD, preso no canto de baixo à direita da área
+--- segura, à esquerda do DRIFT e na altura dele (Controles.botaoEntrar): não cobre os pedais, a fileira de cima nem
+--- o velocímetro. A pé, a até DISTANCIA studs do próprio carro com o banco livre: ENTRAR (pede "Enter" ao servidor,
+--- que confere tudo de novo: Controles.podeEntrar). Sentado no próprio carro: SAIR (o mesmo do SAIR de antes: pula).
+--- No resto some. A pé, perto do carro, TECLAS também entram (E no teclado, X no controle: X só chama o carro
+--- dirigindo); com um botão do Roblox (ProximityPrompt, a Vitrine) na tela, E e X ficam com ele.
+Controles.ENTRAR = {
+	LARGURA = 112, -- pontos (alvo de toque bem acima de 44)
+	ALTURA = 72,
+	TEXTO = 20,
+	DISTANCIA = 20, -- studs do personagem ao banco do carro para o ENTRAR aparecer
+	FOLGA_SERVIDOR = 6, -- o servidor aceita até DISTANCIA + isto (o personagem andou enquanto o pedido viajava)
+	TECLAS = { Enum.KeyCode.E, Enum.KeyCode.ButtonX },
+	ACAO = "EntrarCarro", -- nome da ação no ContextActionService
+	DICA = "X", -- letra da dica no botão quando a última entrada é um controle (a cor é a do X em DICAS)
+	DICA_TAMANHO = 22, -- círculo da dica (pontos), à esquerda do texto
 }
 
 --- Controle (gamepad), só enquanto dirige: X = CHAMAR, Y = VIRAR, ↓ (D-pad) = GUARDAR, as mesmas funções dos botões
@@ -830,6 +848,40 @@ end
 function Controles.retangulo(b: Botao, w: number, h: number): (number, number, number, number)
 	local x = b.canto == "direita" and (w - b.x - b.w) or b.x
 	return x, h - b.y - b.h, b.w, b.h
+end
+
+--- O botão ENTRAR/SAIR no formato dos de dirigir (para Controles.retangulo): à esquerda do DRIFT, na altura dele.
+function Controles.botaoEntrar(): Botao
+	local B, En = Controles.BOTOES, Controles.ENTRAR
+	local x = B.MARGEM + B.ACELERAR.X + B.ESPACO + B.FREIO.X + B.ESPACO
+	return { nome = "EntrarSair", canto = "direita", x = x, y = B.MARGEM + B.FREIO.Y + B.ESPACO, w = En.LARGURA, h = En.ALTURA, texto = "ENTRAR" }
+end
+
+--- O que o botão mostra: "Sair" sentado no próprio carro; "Entrar" a pé (vivo, sem banco) com o próprio carro a até
+--- DISTANCIA studs e o banco dele livre; nil (escondido) no resto.
+function Controles.estadoEntrar(noMeuCarro: boolean, aPe: boolean, distancia: number?, bancoLivre: boolean): string?
+	if noMeuCarro then
+		return "Sair"
+	end
+	if aPe and bancoLivre and distancia ~= nil and distancia <= Controles.ENTRAR.DISTANCIA then
+		return "Entrar"
+	end
+	return nil
+end
+
+--- O servidor confere o pedido "Enter": true, ou false e o porquê ("dono", "personagem", "distancia", "ocupado").
+function Controles.podeEntrar(dono: any, userId: number, distancia: number, ocupado: boolean, aPe: boolean): (boolean, string?)
+	local En = Controles.ENTRAR
+	if dono ~= userId then
+		return false, "dono"
+	elseif not aPe then
+		return false, "personagem"
+	elseif distancia > En.DISTANCIA + En.FOLGA_SERVIDOR then
+		return false, "distancia"
+	elseif ocupado then
+		return false, "ocupado"
+	end
+	return true, nil
 end
 
 --- Botões apertados ({ Acelerar = true, ... }) -> acelerador (-1..1), direção pedida (-1, 0, 1) e DRIFT.
@@ -3465,6 +3517,7 @@ local Exposicao = require(Modules.Exposicao)
 local Personagem = require(Modules.Personagem)
 local Robux = require(Modules.Robux)
 local Vitrine = require(Modules.Vitrine)
+local EntrarCarro = require(Modules.EntrarCarro)
 
 -- O mapa: a Clearview City do dono (Workspace.Clearview, vem no arquivo do lugar: tools/limpar_mapa.py) com o
 -- Encontro no estacionamento do shopping; sem ela, o mapa antigo de Porto Solaris, como antes.
@@ -3485,7 +3538,7 @@ local function newRemote(class: string, name: string)
 	r.Parent = ReplicatedStorage
 	return r
 end
-local carAction = newRemote("RemoteEvent", "CarAction") -- "Spawn" | "Flip" | "Remove"
+local carAction = newRemote("RemoteEvent", "CarAction") -- "Spawn" | "Flip" | "Remove" | "Enter"
 local dataSync = newRemote("RemoteEvent", "DataSync") -- servidor -> cliente: estado do jogador
 local shopAction = newRemote("RemoteFunction", "ShopAction") -- "Buy" | "Select" | "Paint" | "Part" | "Prefs" | "Look"
 local getData = newRemote("RemoteFunction", "GetData")
@@ -3669,6 +3722,8 @@ carAction.OnServerEvent:Connect(function(player, action)
 		flipCar(player)
 	elseif action == "Remove" then
 		removeCar(player)
+	elseif action == "Enter" then
+		EntrarCarro.entrar(player, playerCars[player]) -- botão ENTRAR: confere dono, distância e banco livre
 	end
 end)
 
@@ -3784,7 +3839,7 @@ Players.PlayerRemoving:Connect(function(player)
 	lastAction[player] = nil
 	carry[player] = nil
 end)
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">CarBuilder</string><ProtectedString name="Source"><![CDATA[-- Monta um carro esportivo dirigível: chassi VehicleSeat + 4 rodas motrizes (HingeConstraint Motor),
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">CarBuilder</string><ProtectedString name="Source"><![CDATA[-- Monta um carro esportivo dirigível: chassi VehicleSeat + 4 rodas motrizes (HingeConstraint Motor),
 -- rodas dianteiras esterçáveis (HingeConstraint Servo). A direção roda no cliente do motorista (DriveController).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Palette = require(ReplicatedStorage.Shared.Palette)
@@ -4148,7 +4203,36 @@ function CarBuilder.build(def, cf: CFrame, custom, pecas)
 end
 
 return CarBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Exposicao</string><ProtectedString name="Source"><![CDATA[-- Carros do pacote do dono em exposição no Encontro: um na vitrine (gira no cliente: Exposicao.client)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">EntrarCarro</string><ProtectedString name="Source"><![CDATA[-- Pedido "Enter" do botão ENTRAR (DriveHUD -> CarAction, Story: BOTAO-ENTRAR): senta o jogador no VehicleSeat do
+-- próprio carro, se o carro é dele, ele está vivo e a pé, perto (Controles.ENTRAR.DISTANCIA + FOLGA_SERVIDOR) e o
+-- banco está livre (Controles.podeEntrar). O limite de pedidos é o throttled do CarAction, no Bootstrap.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Controles = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Controles"))
+
+local EntrarCarro = {}
+
+--- car: o carro que o servidor pôs na rua para este jogador (nil = nenhum). Devolve ok e, se não, o porquê.
+function EntrarCarro.entrar(player: Player, car: Model?): (boolean, string?)
+	local seat = car and (car.PrimaryPart or car:FindFirstChild("DriveSeat"))
+	if not seat or not seat:IsA("VehicleSeat") then
+		return false, "carro"
+	end
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hum or not root or hum.Health <= 0 then
+		return false, "personagem"
+	end
+	local distancia = (root.Position - seat.Position).Magnitude
+	local ok, motivo = Controles.podeEntrar(seat:GetAttribute("OwnerUserId"), player.UserId, distancia, seat.Occupant ~= nil, hum.SeatPart == nil)
+	if ok then
+		seat:Sit(hum)
+	end
+	return ok, motivo
+end
+
+return EntrarCarro
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Exposicao</string><ProtectedString name="Source"><![CDATA[-- Carros do pacote do dono em exposição no Encontro: um na vitrine (gira no cliente: Exposicao.client)
 -- e uma fila em cada lado das vagas, de frente para o centro. São só visuais e ancorados; uma caixa
 -- invisível em volta de cada um impede que alguém atravesse o carro.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -4251,7 +4335,7 @@ function Exposicao.build(center: Vector3): Folder
 end
 
 return Exposicao
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Gera o mapa de Porto Solaris: cidade, ruas com sinalização, porto, praia e área de encontro.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Gera o mapa de Porto Solaris: cidade, ruas com sinalização, porto, praia e área de encontro.
 -- Coordenadas: X leste, Z sul, topo do chão em Y=0. Mar ao sul (Z>300), porto a leste (X>315).
 --
 -- Com o mapa importado no lugar (Workspace.Clearview, a Clearview City do dono: tools/limpar_mapa.py), este
@@ -4723,7 +4807,7 @@ function MapBuilder.buildEncontro(center: Vector3): Folder
 end
 
 return MapBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Personagem</string><ProtectedString name="Source"><![CDATA[-- "Seu Personagem" no jogo: veste o personagem de cada jogador com o visual salvo (PlayerData.visual), ou deixa o
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Personagem</string><ProtectedString name="Source"><![CDATA[-- "Seu Personagem" no jogo: veste o personagem de cada jogador com o visual salvo (PlayerData.visual), ou deixa o
 -- avatar do Roblox dele (PlayerData.vestido = false). Também prepara, em ReplicatedStorage.Personagem, o
 -- manequim e os cabelos que a foto do Diário de Bordo usa (Livro.client).
 --
@@ -4958,7 +5042,7 @@ function Personagem.iniciar()
 end
 
 return Personagem
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Dados do jogador: dinheiro, carros comprados, carro escolhido, pintura, peças da Oficina, o visual do
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Dados do jogador: dinheiro, carros comprados, carro escolhido, pintura, peças da Oficina, o visual do
 -- personagem ("Seu Personagem") e as compras com Robux (robux). Salva em DataStore.
 -- Se o carregamento falhar, o jogador joga com dados temporários e NADA é salvo (não sobrescreve o progresso real).
 -- Não há trava de sessão: ao salvar, as compras com Robux que outro servidor já gravou são juntadas
@@ -5354,7 +5438,7 @@ pcall(function()
 end)
 
 return PlayerData
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Robux</string><ProtectedString name="Source"><![CDATA[-- Posse dos passes comprados com Robux (game passes de Shared/LojaRobux). Quem decide é o Roblox
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Robux</string><ProtectedString name="Source"><![CDATA[-- Posse dos passes comprados com Robux (game passes de Shared/LojaRobux). Quem decide é o Roblox
 -- (UserOwnsGamePassAsync); o save guarda uma cópia (PlayerData: robux.passes) que vale quando o Roblox não responde
 -- e que nunca é tirada sozinha. Comprou agora (PromptGamePassPurchaseFinished com wasPurchased = true): concede na
 -- hora, sem perguntar ao Roblox, que demora a saber da compra. Um passe de carro VIP põe o carro na garagem.
@@ -5638,7 +5722,7 @@ function Robux.iniciar(aviso: ((Player, string, boolean) -> ())?)
 end
 
 return Robux
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- Regras de compra, seleção, pintura, peças da Oficina e o visual do personagem. Tudo é validado aqui: o cliente só pede.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- Regras de compra, seleção, pintura, peças da Oficina e o visual do personagem. Tudo é validado aqui: o cliente só pede.
 -- As Edições VIP (CarCatalog.vip) não se compram com Solaris$: vêm de um passe (Robux) e só saem da garagem com ele.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -5842,7 +5926,7 @@ function ShopService.look(player: Player, visual: any): (boolean, string)
 end
 
 return ShopService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[-- Vitrine VIP: uma loja de vidro no lado +X do Encontro com as Edições VIP (CarCatalog.vip) girando em giratórios
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Vitrine</string><ProtectedString name="Source"><![CDATA[-- Vitrine VIP: uma loja de vidro no lado +X do Encontro com as Edições VIP (CarCatalog.vip) girando em giratórios
 -- com anel dourado. Na frente de cada carro, uma placa com o nome e o preço em Robux; com o passe à venda
 -- (LojaRobux.disponivel), um botão (ProximityPrompt) que chama aoTocar(jogador, carId): o Bootstrap decide entre
 -- comprar (Robux.oferecer) e dirigir (quem tem o passe sai com o carro em Vitrine.SAIDA). Sem id no Roblox, a placa
@@ -6063,7 +6147,7 @@ function Vitrine.build(center: Vector3, aoTocar: ((Player, string) -> ())?): Fol
 end
 
 return Vitrine
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">DriveController</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Direção do carro no cliente do motorista (sem atraso de rede): comanda os motores das rodas e os servos de
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">DriveController</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Direção do carro no cliente do motorista (sem atraso de rede): comanda os motores das rodas e os servos de
 -- esterço. O acelerador e a direção vêm do VehicleSeat (teclado, controle e o joystick do Roblox, como sempre) ou,
 -- no celular, dos botões na tela (Shared/Controles): ACELERAR, FREIO/RÉ e DRIFT à direita, ◀ e ▶ à esquerda, com
 -- vários dedos ao mesmo tempo. Enquanto os botões estão na tela, o joystick e o pulo do Roblox ficam escondidos
@@ -6578,10 +6662,12 @@ if script:GetAttribute("Teste") == true then
 		botoes = botoes,
 	}
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">DriveHUD</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- HUD de direção pensada para celular: velocímetro no centro-inferior (longe do joystick e do botão de pulo),
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">DriveHUD</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- HUD de direção pensada para celular: velocímetro no centro-inferior (longe do joystick e do botão de pulo),
 -- botões grandes à direita para chamar, virar e guardar o carro e os recados do servidor no topo (Aviso).
 -- Enquanto os botões de dirigir do DriveController estão na tela (atributo Controles.ATRIBUTO), o painel vira uma
--- fileira em cima, à direita (Controles.HUD), com SAIR (o pulo do Roblox fica escondido).
+-- fileira em cima, à direita (Controles.HUD); o SAIR pequeno dela fica escondido: quem sai é o ENTRAR/SAIR grande.
+-- ENTRAR/SAIR (Controles.ENTRAR, Story: BOTAO-ENTRAR): a pé perto do próprio carro, ENTRAR (toque, E ou X pede
+-- "Enter" ao servidor); sentado nele, SAIR (pula, como o SAIR de antes); no resto some.
 -- Controle (gamepad), só dirigindo: X = CHAMAR, Y = VIRAR, ↓ = GUARDAR (as mesmas funções dos botões; B = DRIFT no
 -- DriveController, A = pulo do Roblox, sai do carro) e, com o controle como última entrada, as dicas dos botões
 -- embaixo, acima do velocímetro (Controles.DICAS). Na TV (ten-foot) tudo fica Controles.TV.ESCALA maior.
@@ -6592,6 +6678,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("CarAction") :: RemoteEvent
@@ -6664,6 +6751,10 @@ local ACOES: { [string]: () -> () } = {
 	Guardar = function()
 		remote:FireServer("Remove")
 	end,
+	-- ENTRAR: o servidor confere dono, distância e banco livre e senta no VehicleSeat (EntrarCarro)
+	Entrar = function()
+		remote:FireServer("Enter")
+	end,
 	-- SAIR: o que o botão de pulo do Roblox fazia (ele fica escondido enquanto os botões de dirigir estão na tela)
 	Sair = function()
 		local char = player.Character
@@ -6692,16 +6783,16 @@ local function arrumarPainel(c: boolean)
 	compacto = c
 	local Hd = Controles.HUD
 	if c then
-		local n = #painel + 1
+		local n = #painel -- o SAIR pequeno fica escondido (o ENTRAR/SAIR grande faz o mesmo)
 		panel.AnchorPoint = Vector2.new(1, 0)
 		panel.Position = UDim2.new(1, -Hd.MARGEM, 0, Hd.TOPO)
 		panel.Size = UDim2.fromOffset(n * Hd.LARGURA + (n - 1) * Hd.ESPACO, Hd.ALTURA)
-		for i, b in ipairs({ painel[1], painel[2], painel[3], sair }) do
+		for i, b in ipairs(painel) do
 			b.Position = UDim2.fromOffset((i - 1) * (Hd.LARGURA + Hd.ESPACO), 0)
 			b.Size = UDim2.fromOffset(Hd.LARGURA, Hd.ALTURA)
 			b.TextSize = Hd.TEXTO
 		end
-		sair.Visible = true
+		sair.Visible = false
 	else
 		panel.AnchorPoint = Vector2.new(1, 0.5)
 		panel.Position = UDim2.new(1, -12, 0.45, 0)
@@ -6718,6 +6809,52 @@ arrumarPainel(false)
 player:GetAttributeChangedSignal(Controles.ATRIBUTO):Connect(function()
 	arrumarPainel(player:GetAttribute(Controles.ATRIBUTO) == true)
 end)
+
+-- ENTRAR / SAIR grande (Controles.ENTRAR): à esquerda do DRIFT, preso no canto de baixo à direita da área segura
+local En = Controles.ENTRAR
+local estadoEntrar: string? = nil
+local rEntrar = Controles.botaoEntrar()
+local entrarBtn = button(gui, rEntrar.nome, "ENTRAR", 0, function()
+	if estadoEntrar == "Entrar" then
+		ACOES.Entrar()
+	elseif estadoEntrar == "Sair" then
+		ACOES.Sair()
+	end
+end)
+entrarBtn.AnchorPoint = Vector2.new(1, 1)
+entrarBtn.Position = UDim2.new(1, -rEntrar.x, 1, -rEntrar.y)
+entrarBtn.Size = UDim2.fromOffset(rEntrar.w, rEntrar.h)
+entrarBtn.TextSize = En.TEXTO
+entrarBtn.Visible = false
+local entrarMargem = Instance.new("UIPadding")
+entrarMargem.Parent = entrarBtn
+-- dica do controle (como as do HUD): o X, num círculo na cor dele, à esquerda do texto
+local corDica = Color3.fromRGB(60, 140, 240)
+for _, it in Controles.DICAS.itens do
+	if it.letra == En.DICA then
+		corDica = it.cor
+	end
+end
+local entrarDica = Instance.new("Frame")
+entrarDica.Name = "Dica"
+entrarDica.AnchorPoint = Vector2.new(0, 0.5)
+entrarDica.Position = UDim2.new(0, 8, 0.5, 0)
+entrarDica.Size = UDim2.fromOffset(En.DICA_TAMANHO, En.DICA_TAMANHO)
+entrarDica.BackgroundColor3 = corDica
+entrarDica.BorderSizePixel = 0
+entrarDica.Visible = false
+entrarDica.Parent = entrarBtn
+corner(entrarDica, En.DICA_TAMANHO / 2)
+local entrarLetra = Instance.new("TextLabel")
+entrarLetra.Name = "Letra"
+entrarLetra.Size = UDim2.fromScale(1, 1)
+entrarLetra.BackgroundTransparency = 1
+entrarLetra.Text = En.DICA
+entrarLetra.TextColor3 = Color3.new(1, 1, 1)
+entrarLetra.Font = Enum.Font.GothamBlack
+entrarLetra.TextSize = Controles.DICAS.LETRA
+entrarLetra.Parent = entrarDica
+escalar(entrarBtn)
 
 -- Velocímetro
 local speedo = Instance.new("Frame")
@@ -6856,6 +6993,72 @@ local function ligarControle(dirigindo: boolean)
 	end
 end
 
+-- E (teclado) e X (controle) entram: ligados só com o ENTRAR na tela; com um botão do Roblox (ProximityPrompt, a
+-- Vitrine) na tela, E e X ficam com ele
+local promptsNaTela = 0
+ProximityPromptService.PromptShown:Connect(function()
+	promptsNaTela += 1
+end)
+ProximityPromptService.PromptHidden:Connect(function()
+	promptsNaTela = math.max(0, promptsNaTela - 1)
+end)
+local function teclaEntrar(_: string, estado: Enum.UserInputState, _input: InputObject)
+	if promptsNaTela > 0 or estadoEntrar ~= "Entrar" then
+		return Enum.ContextActionResult.Pass
+	end
+	if estado == Enum.UserInputState.Begin then
+		ACOES.Entrar()
+	end
+	return Enum.ContextActionResult.Sink
+end
+local entrarLigado = false
+local function ligarEntrar(ligar: boolean)
+	if ligar == entrarLigado then
+		return
+	end
+	entrarLigado = ligar
+	if ligar then
+		ContextActionService:BindActionAtPriority(En.ACAO, teclaEntrar, false, Enum.ContextActionPriority.High.Value, table.unpack(En.TECLAS))
+	else
+		ContextActionService:UnbindAction(En.ACAO)
+	end
+end
+
+-- o banco do meu carro na rua (Workspace.Cars), se já chegou a este cliente
+local function meuBanco(): BasePart?
+	local pasta = workspace:FindFirstChild("Cars")
+	for _, m in (pasta and pasta:GetChildren() or {}) do
+		if m:GetAttribute("OwnerUserId") == player.UserId then
+			local b = m:FindFirstChild("DriveSeat")
+			if b and b:IsA("VehicleSeat") then
+				return b
+			end
+		end
+	end
+	return nil
+end
+
+local function atualizarEntrar(char: Model?, hum: Humanoid?)
+	local banco = hum and hum.SeatPart
+	local noMeu = banco ~= nil and banco:IsA("VehicleSeat") and banco:GetAttribute("OwnerUserId") == player.UserId
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local aPe = hum ~= nil and banco == nil and root ~= nil and hum.Health > 0
+	local meu = aPe and meuBanco() or nil
+	local dist = (meu and root) and (root.Position - meu.Position).Magnitude or nil
+	estadoEntrar = Controles.estadoEntrar(noMeu, aPe, dist, meu ~= nil and meu.Occupant == nil)
+	-- dirigindo com controle, a faixa de dicas (A Sair) fica no lugar do botão
+	entrarBtn.Visible = estadoEntrar ~= nil and not (estadoEntrar == "Sair" and mostrarDicas)
+	local texto = estadoEntrar == "Sair" and "SAIR" or "ENTRAR"
+	if entrarBtn.Text ~= texto then
+		entrarBtn.Text = texto
+		entrarBtn.TextColor3 = estadoEntrar == "Sair" and Color3.fromRGB(255, 210, 120) or Color3.fromRGB(120, 230, 140)
+	end
+	local dica = estadoEntrar == "Entrar" and mostrarDicas
+	entrarDica.Visible = dica
+	entrarMargem.PaddingLeft = UDim.new(0, dica and (En.DICA_TAMANHO + 8) or 0)
+	ligarEntrar(estadoEntrar == "Entrar")
+end
+
 local function refresh()
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -6868,6 +7071,7 @@ local function refresh()
 	arrumarPainel(player:GetAttribute(Controles.ATRIBUTO) == true)
 	dicas.Visible = inCar and mostrarDicas
 	ligarControle(inCar)
+	atualizarEntrar(char, hum)
 end
 refresh()
 
@@ -6950,7 +7154,7 @@ task.spawn(function()
 		end)
 	end)
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">EfeitosCarro</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Efeitos de drift e turbo, só no celular de quem vê (nada vai para o servidor): fumaça dos pneus e marcas no chão
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">EfeitosCarro</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Efeitos de drift e turbo, só no celular de quem vê (nada vai para o servidor): fumaça dos pneus e marcas no chão
 -- quando um carro escorrega de lado, freia forte ou sai patinando; chamas no escape em giro alto (maiores e com
 -- núcleo azul com turbo, mais ainda com biturbo); clarão e faíscas ao tirar o pé em alta. Vale para todos os
 -- carros de Workspace.Cars perto da câmera, inclusive os dos outros jogadores.
@@ -7728,7 +7932,7 @@ if script:GetAttribute("Teste") == true then
 		falharTexturas = falharTexturas,
 	}
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">Exposicao</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Gira no cliente (liso, sem rede) os carros expostos que têm o atributo "Girar" (rad/s): os da exposição do
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Exposicao</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Gira no cliente (liso, sem rede) os carros expostos que têm o atributo "Girar" (rad/s): os da exposição do
 -- Encontro e os da Vitrine VIP. No Heartbeat, e só os que estão perto da câmera (Graficos.PERFIS.*.exposicao.alcance)
 -- e com o pivô na tela (com folga): os outros ficam parados até alguém olhar. No nível "baixo" (atributo
 -- "Graficos" do LocalPlayer) atualiza a 15 Hz; o ângulo vem do tempo total, então a velocidade é a mesma.
@@ -7806,7 +8010,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Graficos</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Nível de gráficos deste cliente (Shared/Graficos): lê a opção do save (prefs.graficos, no DataSync) e o aparelho
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Graficos</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Nível de gráficos deste cliente (Shared/Graficos): lê a opção do save (prefs.graficos, no DataSync) e o aparelho
 -- (toque, controle, TV, tamanho da tela, qualidade do Roblox), põe o nível no atributo "Graficos" do LocalPlayer
 -- (EfeitosCarro.client e Exposicao.client seguem esse atributo) e ajusta a luz do mapa: Bloom, nuvens e a
 -- densidade da Atmosphere. Só liga/desliga e muda propriedades (nada é destruído); "alto" devolve os originais.
@@ -7979,7 +8183,7 @@ if script:GetAttribute("Teste") == true then
 		end,
 	}
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Livro</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Menu em livro: o "Diário de Bordo" de Porto Solaris (arte própria: tools/arte_livro.py).
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Livro</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Menu em livro: o "Diário de Bordo" de Porto Solaris (arte própria: tools/arte_livro.py).
 --
 -- Ao entrar: tela preta -> um livro fechado cai numa mesa de madeira (poeira) -> "toque no livro para abrir"
 -- -> a capa abre em 3D e a câmera sobe para cima do livro aberto -> as páginas ganham vida (Jogar,
@@ -11148,7 +11352,7 @@ if script:GetAttribute("Teste") == true then
 		loja = Loja,
 	}
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">NeonArcoiris</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Neon arco-íris (passe neon_arcoiris, Pecas neon:arcoiris): troca a cor do neon dos carros marcados com o atributo
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">NeonArcoiris</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Neon arco-íris (passe neon_arcoiris, Pecas neon:arcoiris): troca a cor do neon dos carros marcados com o atributo
 -- "Arcoiris" (PecasCarro.neon). Só os carros no alcance dos efeitos (EfeitosCarro.orcamento(nivel).alcance, da
 -- câmera), PecasCarro.hzArcoiris trocas por segundo (10; 4 no nível de gráficos "baixo", atributo "Graficos" do
 -- LocalPlayer). Barato: os carros vêm de ChildAdded/ChildRemoved da pasta Cars e as peças de cada um ficam guardadas
@@ -11248,7 +11452,7 @@ if script:GetAttribute("Teste") == true then
 		end,
 	}
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Shop</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Menu para celular: dinheiro sempre visível e um painel com Garagem, Concessionária e Pintura. As Edições VIP
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Shop</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Menu para celular: dinheiro sempre visível e um painel com Garagem, Concessionária e Pintura. As Edições VIP
 -- (Robux) aparecem na garagem de quem tem o passe; na concessionária, só o aviso de onde elas ficam.
 -- O dinheiro vem do atributo "Dinheiro" do jogador (o servidor não manda o snapshot inteiro a cada Solaris$ ganho
 -- dirigindo): só o rótulo muda, a loja aberta não é refeita. Controle: ao abrir, o primeiro botão fica selecionado,
@@ -11727,7 +11931,7 @@ state = getData:InvokeServer()
 if state then
 	moneyLabel.Text = "$ " .. money(state.money)
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Vitrine</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- O botão de cada carro da Vitrine VIP diz "Dirigir" para quem tem o passe dele e "Comprar" (com o preço em Robux)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">Vitrine</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- O botão de cada carro da Vitrine VIP diz "Dirigir" para quem tem o passe dele e "Comprar" (com o preço em Robux)
 -- para quem não tem. É só o texto: ao tocar, o servidor confere de novo (Bootstrap: tocouVitrine).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -11793,4 +11997,4 @@ task.spawn(function()
 	end
 	vitrine.DescendantAdded:Connect(achou)
 end)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

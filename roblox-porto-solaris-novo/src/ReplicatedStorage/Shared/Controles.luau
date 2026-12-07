@@ -44,7 +44,7 @@ Controles.BOTOES = {
 	SETA_GROSSURA = 9,
 }
 
---- O DriveHUD (CHAMAR CARRO, VIRAR CARRO, GUARDAR e SAIR) numa fileira em cima, à direita, enquanto os botões de
+--- O DriveHUD (CHAMAR CARRO, VIRAR CARRO e GUARDAR; o SAIR pequeno fica escondido: o ENTRAR/SAIR grande faz o mesmo) numa fileira em cima, à direita, enquanto os botões de
 --- dirigir estão na tela (o painel de sempre ficaria por cima dos pedais).
 Controles.HUD = {
 	MARGEM = 12, -- da borda direita
@@ -56,6 +56,24 @@ Controles.HUD = {
 	--- O velocímetro, o painel e as dicas do controle são atualizados no máximo a cada INTERVALO segundos (~10 Hz),
 	--- não a cada quadro.
 	INTERVALO = 0.1,
+}
+
+--- ENTRAR / SAIR (Story: BOTAO-ENTRAR): um botão grande do DriveHUD, preso no canto de baixo à direita da área
+--- segura, à esquerda do DRIFT e na altura dele (Controles.botaoEntrar): não cobre os pedais, a fileira de cima nem
+--- o velocímetro. A pé, a até DISTANCIA studs do próprio carro com o banco livre: ENTRAR (pede "Enter" ao servidor,
+--- que confere tudo de novo: Controles.podeEntrar). Sentado no próprio carro: SAIR (o mesmo do SAIR de antes: pula).
+--- No resto some. A pé, perto do carro, TECLAS também entram (E no teclado, X no controle: X só chama o carro
+--- dirigindo); com um botão do Roblox (ProximityPrompt, a Vitrine) na tela, E e X ficam com ele.
+Controles.ENTRAR = {
+	LARGURA = 112, -- pontos (alvo de toque bem acima de 44)
+	ALTURA = 72,
+	TEXTO = 20,
+	DISTANCIA = 20, -- studs do personagem ao banco do carro para o ENTRAR aparecer
+	FOLGA_SERVIDOR = 6, -- o servidor aceita até DISTANCIA + isto (o personagem andou enquanto o pedido viajava)
+	TECLAS = { Enum.KeyCode.E, Enum.KeyCode.ButtonX },
+	ACAO = "EntrarCarro", -- nome da ação no ContextActionService
+	DICA = "X", -- letra da dica no botão quando a última entrada é um controle (a cor é a do X em DICAS)
+	DICA_TAMANHO = 22, -- círculo da dica (pontos), à esquerda do texto
 }
 
 --- Controle (gamepad), só enquanto dirige: X = CHAMAR, Y = VIRAR, ↓ (D-pad) = GUARDAR, as mesmas funções dos botões
@@ -139,6 +157,40 @@ end
 function Controles.retangulo(b: Botao, w: number, h: number): (number, number, number, number)
 	local x = b.canto == "direita" and (w - b.x - b.w) or b.x
 	return x, h - b.y - b.h, b.w, b.h
+end
+
+--- O botão ENTRAR/SAIR no formato dos de dirigir (para Controles.retangulo): à esquerda do DRIFT, na altura dele.
+function Controles.botaoEntrar(): Botao
+	local B, En = Controles.BOTOES, Controles.ENTRAR
+	local x = B.MARGEM + B.ACELERAR.X + B.ESPACO + B.FREIO.X + B.ESPACO
+	return { nome = "EntrarSair", canto = "direita", x = x, y = B.MARGEM + B.FREIO.Y + B.ESPACO, w = En.LARGURA, h = En.ALTURA, texto = "ENTRAR" }
+end
+
+--- O que o botão mostra: "Sair" sentado no próprio carro; "Entrar" a pé (vivo, sem banco) com o próprio carro a até
+--- DISTANCIA studs e o banco dele livre; nil (escondido) no resto.
+function Controles.estadoEntrar(noMeuCarro: boolean, aPe: boolean, distancia: number?, bancoLivre: boolean): string?
+	if noMeuCarro then
+		return "Sair"
+	end
+	if aPe and bancoLivre and distancia ~= nil and distancia <= Controles.ENTRAR.DISTANCIA then
+		return "Entrar"
+	end
+	return nil
+end
+
+--- O servidor confere o pedido "Enter": true, ou false e o porquê ("dono", "personagem", "distancia", "ocupado").
+function Controles.podeEntrar(dono: any, userId: number, distancia: number, ocupado: boolean, aPe: boolean): (boolean, string?)
+	local En = Controles.ENTRAR
+	if dono ~= userId then
+		return false, "dono"
+	elseif not aPe then
+		return false, "personagem"
+	elseif distancia > En.DISTANCIA + En.FOLGA_SERVIDOR then
+		return false, "distancia"
+	elseif ocupado then
+		return false, "ocupado"
+	end
+	return true, nil
 end
 
 --- Botões apertados ({ Acelerar = true, ... }) -> acelerador (-1..1), direção pedida (-1, 0, 1) e DRIFT.

@@ -15,6 +15,7 @@ local Exposicao = require(Modules.Exposicao)
 local Personagem = require(Modules.Personagem)
 local Robux = require(Modules.Robux)
 local Vitrine = require(Modules.Vitrine)
+local EntrarCarro = require(Modules.EntrarCarro)
 
 -- O mapa: a Clearview City do dono (Workspace.Clearview, vem no arquivo do lugar: tools/limpar_mapa.py) com o
 -- Encontro no estacionamento do shopping; sem ela, o mapa antigo de Porto Solaris, como antes.
@@ -35,7 +36,7 @@ local function newRemote(class: string, name: string)
 	r.Parent = ReplicatedStorage
 	return r
 end
-local carAction = newRemote("RemoteEvent", "CarAction") -- "Spawn" | "Flip" | "Remove"
+local carAction = newRemote("RemoteEvent", "CarAction") -- "Spawn" | "Flip" | "Remove" | "Enter"
 local dataSync = newRemote("RemoteEvent", "DataSync") -- servidor -> cliente: estado do jogador
 local shopAction = newRemote("RemoteFunction", "ShopAction") -- "Buy" | "Select" | "Paint" | "Part" | "Prefs" | "Look"
 local getData = newRemote("RemoteFunction", "GetData")
@@ -219,6 +220,8 @@ carAction.OnServerEvent:Connect(function(player, action)
 		flipCar(player)
 	elseif action == "Remove" then
 		removeCar(player)
+	elseif action == "Enter" then
+		EntrarCarro.entrar(player, playerCars[player]) -- botão ENTRAR: confere dono, distância e banco livre
 	end
 end)
 
