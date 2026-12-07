@@ -1,0 +1,1219 @@
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">CarCatalog</string><ProtectedString name="Source"><![CDATA[-- Os 36 carros ORIGINAIS (design/brief.md §3). Sem marcas, logos ou nomes de modelos reais (tests/test_catalogo.lua
+-- tem a lista proibida). Adaptado do formato do CarCatalog do Porto Solaris Novo.
+-- Cada carro: id (snake_case, chave do save), nome (pt-BR), categoria (Config.CATEGORIAS), raridade (índice r),
+-- fator f (1,0 a 2,0: preço e renda dentro da raridade), cores { principal, detalhe },
+-- visual = { codigo = categoria } ou { malha = nome em Ids.malhas, codigo = categoria } (sem id, o CarBuilder usa a forma).
+local Config = require(script.Parent.Config)
+
+local CarCatalog = {}
+
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+
+-- { id, nome, categoria, cor principal, cor detalhe } por raridade, na ordem do fator (1,0 … 2,0)
+local DADOS = {
+	{ -- Comum
+		{ "bolinha", "Bolinha", "popular", rgb(255, 214, 90), rgb(60, 60, 70) },
+		{ "tijolinho", "Tijolinho", "popular", rgb(200, 90, 60), rgb(240, 240, 240) },
+		{ "caixote", "Caixote", "popular", rgb(120, 170, 220), rgb(40, 40, 50) },
+		{ "rodinha", "Rodinha", "popular", rgb(150, 220, 120), rgb(50, 50, 60) },
+		{ "chiclete", "Chiclete", "popular", rgb(255, 140, 190), rgb(255, 255, 255) },
+		{ "marmita", "Marmita", "sedan", rgb(210, 210, 200), rgb(90, 70, 50) },
+		{ "pastel", "Pastel", "sedan", rgb(240, 200, 120), rgb(160, 90, 40) },
+	},
+	{ -- Incomum
+		{ "sabia", "Sabiá", "sedan", rgb(190, 120, 70), rgb(250, 230, 190) },
+		{ "tucano", "Tucano", "sedan", rgb(30, 30, 35), rgb(255, 150, 30) },
+		{ "jabuti", "Jabuti", "suv", rgb(90, 130, 70), rgb(200, 180, 110) },
+		{ "capivara", "Capivara", "suv", rgb(150, 110, 75), rgb(70, 50, 35) },
+		{ "cometa_azul", "Cometa Azul", "esportivo", rgb(40, 110, 240), rgb(255, 255, 255) },
+		{ "pacoca", "Paçoca", "classico", rgb(215, 170, 110), rgb(120, 80, 45) },
+	},
+	{ -- Raro
+		{ "relampago", "Relâmpago", "esportivo", rgb(255, 230, 40), rgb(30, 30, 35) },
+		{ "furacao_mirim", "Furacão Mirim", "esportivo", rgb(70, 200, 230), rgb(255, 255, 255) },
+		{ "garoa_gt", "Garoa GT", "esportivo", rgb(140, 150, 170), rgb(40, 200, 255) },
+		{ "onca", "Onça", "suv", rgb(230, 160, 40), rgb(40, 30, 20) },
+		{ "tamandua", "Tamanduá", "suv", rgb(110, 95, 85), rgb(230, 220, 200) },
+		{ "brisa", "Brisa", "classico", rgb(160, 225, 210), rgb(250, 250, 245) },
+	},
+	{ -- Épico
+		{ "trovao", "Trovão", "supercarro", rgb(60, 50, 140), rgb(255, 220, 60) },
+		{ "vendaval", "Vendaval", "supercarro", rgb(230, 240, 255), rgb(60, 140, 255) },
+		{ "lobo_guara", "Lobo-Guará", "esportivo", rgb(220, 90, 30), rgb(30, 25, 25) },
+		{ "faisca", "Faísca", "corrida", rgb(255, 70, 50), rgb(255, 255, 255) },
+		{ "boto_rosa", "Boto Rosa", "classico", rgb(250, 150, 180), rgb(255, 240, 245) },
+	},
+	{ -- Lendário (malha depois)
+		{ "dragao_do_asfalto", "Dragão do Asfalto", "hipercarro", rgb(190, 20, 30), rgb(255, 190, 40) },
+		{ "fenix", "Fênix", "supercarro", rgb(255, 120, 20), rgb(255, 220, 80) },
+		{ "curupira", "Curupira", "corrida", rgb(40, 170, 70), rgb(255, 110, 30) },
+		{ "coroa_de_ouro", "Coroa de Ouro", "classico", rgb(255, 200, 50), rgb(120, 30, 40) },
+	},
+	{ -- Mítico
+		{ "saci_turbo", "Saci Turbo", "hipercarro", rgb(200, 20, 30), rgb(30, 30, 30) },
+		{ "boitata", "Boitatá", "hipercarro", rgb(255, 110, 0), rgb(40, 80, 255) },
+		{ "iara", "Iara", "corrida", rgb(20, 160, 170), rgb(220, 255, 250) },
+	},
+	{ -- Secreto
+		{ "fantasma", "Fantasma", "secreto", rgb(230, 235, 250), rgb(0, 255, 230) },
+		{ "disco_voador", "Disco Voador", "secreto", rgb(150, 160, 175), rgb(120, 255, 80) },
+		{ "nave_neon", "Nave Neon", "secreto", rgb(25, 25, 35), rgb(0, 255, 230) },
+	},
+	{ -- Edição Limitada
+		{ "cometa_arco_iris", "Cometa Arco-Íris", "hipercarro", rgb(255, 255, 255), rgb(255, 80, 200) },
+		{ "diamante_real", "Diamante Real", "supercarro", rgb(190, 235, 255), rgb(255, 255, 255) },
+	},
+}
+
+--- Lista na ordem do catálogo (raridade, depois fator). CarCatalog.porId[id] e CarCatalog.daRaridade[r] para busca.
+CarCatalog.lista = {}
+CarCatalog.porId = {}
+CarCatalog.daRaridade = {}
+
+for r, carros in ipairs(DADOS) do
+	CarCatalog.daRaridade[r] = {}
+	local n = #carros
+	for i, d in ipairs(carros) do
+		local fator = n > 1 and math.floor((1 + (i - 1) / (n - 1)) * 100 + 0.5) / 100 or 1
+		local visual = { codigo = d[3] }
+		if r >= Config.R.lendario then visual.malha = d[1] end
+		local carro = {
+			id = d[1], nome = d[2], categoria = d[3], raridade = r, fator = fator,
+			cores = { principal = d[4], detalhe = d[5] }, visual = visual,
+		}
+		table.insert(CarCatalog.lista, carro)
+		table.insert(CarCatalog.daRaridade[r], carro)
+		CarCatalog.porId[carro.id] = carro
+	end
+end
+
+--- O carro pelo id, ou nil.
+function CarCatalog.get(id: string)
+	return CarCatalog.porId[id]
+end
+
+return CarCatalog
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Roube um Carro: TODOS os números do jogo (design/brief.md). Ajuste aqui, nunca no código dos sistemas.
+-- As contas ficam em Shared/Economia e Shared/Roubo (funções puras, tests/test_economia.lua e test_roubo_regras.lua).
+-- Sem Instances: lido pelo servidor, pelo cliente e pelos testes.
+local Config = {}
+
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+
+--- As 8 raridades, na ordem do índice r (1 Comum … 8 Edição Limitada). chance em % (soma 100).
+--- soEvento: só sai em evento (fora de evento a chance dela é tirada e o resto é normalizado).
+Config.RARIDADES = {
+	{ id = "comum", nome = "Comum", cor = rgb(200, 205, 215), chance = 50, precoBase = 100, rendaBase = 5, fx = "etiqueta" },
+	{ id = "incomum", nome = "Incomum", cor = rgb(80, 220, 100), chance = 25, precoBase = 750, rendaBase = 15, fx = "brilho" },
+	{ id = "raro", nome = "Raro", cor = rgb(60, 150, 255), chance = 13, precoBase = 3000, rendaBase = 40, fx = "anel" },
+	{ id = "epico", nome = "Épico", cor = rgb(170, 80, 255), chance = 7, precoBase = 12000, rendaBase = 100, fx = "coluna_roxa" },
+	{ id = "lendario", nome = "Lendário", cor = rgb(255, 190, 40), chance = 3.5, precoBase = 60000, rendaBase = 300, fx = "coluna_dourada", avisoServidor = true },
+	{ id = "mitico", nome = "Mítico", cor = rgb(255, 60, 140), chance = 1.2, precoBase = 250000, rendaBase = 800, fx = "raios", avisoServidor = true },
+	{ id = "secreto", nome = "Secreto", cor = rgb(25, 25, 35), cor2 = rgb(0, 255, 230), chance = 0.29, precoBase = 1200000, rendaBase = 2000, fx = "escuridao", avisoServidor = true },
+	{ id = "limitada", nome = "Edição Limitada", cor = rgb(255, 80, 200), arcoIris = true, chance = 0.01, precoBase = 5000000, rendaBase = 5000, fx = "arco_iris", avisoServidor = true, soEvento = true },
+}
+Config.R = {} -- id -> índice ("lendario" -> 5)
+for i, r in ipairs(Config.RARIDADES) do Config.R[r.id] = i end
+
+--- As 9 categorias de forma (CarFormas, etapa D).
+Config.CATEGORIAS = { "popular", "sedan", "suv", "esportivo", "supercarro", "hipercarro", "corrida", "classico", "secreto" }
+
+Config.ECONOMIA = {
+	RENDA_EXPOENTE = 0.8, -- renda = RENDA_BASE[r] × f^0,8
+	BONUS_RENDA_POR_NIVEL = 0.10, -- upgrade "Bônus de renda"
+	BONUS_POR_NIVEL_JOGADOR = 0.02, -- +2% por nível do jogador
+	NIVEL_MAX_BONUS = 50,
+	COFRE_TICK = 1, -- s
+	COLETA_AUTO = 15, -- s
+	OFFLINE_MAX = 7200, -- s (2 h)
+	OFFLINE_FATOR = 0.25,
+	DINHEIRO_INICIAL = 250,
+	CARRO_PRESENTE = "bolinha",
+}
+
+Config.UPGRADES = {
+	VAGAS_INICIAIS = 6,
+	VAGAS_MAX = 20,
+	VAGA_CUSTO_BASE = 400, -- vaga n: 400 × 2,2^(n−7)
+	VAGA_CUSTO_FATOR = 2.2,
+	-- expansão: nível 0 = sem expansão (teto = VAGAS_INICIAIS); compra P, M, G nessa ordem
+	EXPANSAO = { { nome = "P", custo = 25000, teto = 10 }, { nome = "M", custo = 750000, teto = 15 }, { nome = "G", custo = 20000000, teto = 20 } },
+	-- portão: nível 0 = sem trava; níveis 1..5 comprados nessa ordem
+	PORTAO = {
+		{ custo = 2000, trava = 30 }, { custo = 15000, trava = 45 }, { custo = 80000, trava = 60 },
+		{ custo = 400000, trava = 75 }, { custo = 2000000, trava = 90 },
+	},
+	PORTAO_RECARGA = 20, -- s entre uma trava e a próxima
+	BONUS_RENDA_MAX = 10,
+	BONUS_RENDA_CUSTO_BASE = 5000, -- 5.000 × 3^nivel
+	BONUS_RENDA_CUSTO_FATOR = 3,
+	ESCUDO_CUSTO_MIN = 1000, -- max(1.000, 120 × renda/s)
+	ESCUDO_CUSTO_SEGUNDOS = 120,
+	ESCUDO_DURACAO = 120,
+	ESCUDO_RECARGA = 600,
+	ILUMINACAO = { { id = "neon_azul", custo = 1000 }, { id = "neon_rosa", custo = 5000 }, { id = "neon_verde", custo = 15000 }, { id = "neon_ouro", custo = 50000 } },
+	DECORACAO = {
+		{ id = "vaso", custo = 1000 }, { id = "placa_neon", custo = 2000 }, { id = "cone", custo = 3000 }, { id = "pneus", custo = 5000 },
+		{ id = "bandeira", custo = 8000 }, { id = "luminaria", custo = 12000 }, { id = "sofa", custo = 18000 }, { id = "maquina_refri", custo = 25000 },
+		{ id = "estatua", custo = 40000 }, { id = "fonte", custo = 60000 }, { id = "trofeu_prata", custo = 80000 }, { id = "trofeu_ouro", custo = 100000 },
+	},
+}
+
+Config.ROUBO = {
+	DISTANCIA_MAX = 12, -- studs do carro
+	TEMPO_BASE = 3, -- tempo segurando = 3 + 0,5 × r + 0,5 × nivelPortao
+	TEMPO_POR_RARIDADE = 0.5,
+	TEMPO_POR_PORTAO = 0.5,
+	VELOCIDADE_CARREGANDO = 0.7, -- fração da velocidade normal
+	PRAZO_ENTREGA = 60,
+	GOLPES_DONO = 2,
+	GOLPES_OUTRO = 3,
+	PROTECAO_VITIMA = 45,
+	MESMA_VITIMA = 120,
+	RECARGA_SUCESSO = 20,
+	RECARGA_FALHA = 10,
+	PROTECAO_NOVATO = 600, -- s de tempo total de jogo
+	TEMPO_MIN_PARA_ROUBAR = 60,
+	VELOCIDADE_MAX = 16, -- studs/s a pé (WalkSpeed padrão); entrega: distância/tempo ≤ VELOCIDADE_MAX × FOLGA_VELOCIDADE
+	FOLGA_VELOCIDADE = 1.3,
+}
+
+Config.ANTIABUSO = { REMOTOS_POR_SEGUNDO = 10 }
+
+Config.ESTEIRA = { INTERVALO = 4, VELOCIDADE = 8, COMPRIMENTO = 300, MAX_UNIDADES = 10, ETIQUETA_HZ = 10 }
+
+--- Garantia: passados PITY_LIMITE carros sem raridade ≥ PITY_RARIDADE no servidor, o próximo é dessa raridade ou acima.
+Config.PITY = { LIMITE = 150, RARIDADE = 5 }
+
+Config.GARAGEM = { QUANTIDADE = 8, VAGAS = 20 }
+
+--- Eventos em rodízio. mult: multiplica a chance da raridade (o excesso sai do Comum); fixa: chance absoluta em %;
+--- multCategoria: peso da categoria ao escolher o carro dentro da raridade; renda: multiplica a renda.
+Config.EVENTOS = {
+	INTERVALO = 1200, -- 20 min entre inícios
+	DURACAO = 300,
+	AVISO_ANTES = 30,
+	PREMIO_RENDA_SEGUNDOS = 60, -- 60 × renda/s no tapete do evento
+	LISTA = {
+		{ id = "noite_supercarros", nome = "Noite dos Supercarros", multCategoria = { supercarro = 3, hipercarro = 3 }, premio = "renda" },
+		{ id = "carros_secretos", nome = "Evento de Carros Secretos", mult = { [7] = 5 }, premio = "sorteio_secreto", chanceSorteio = 0.01 },
+		{ id = "dinheiro_dobro", nome = "Dinheiro em Dobro", renda = 2, premio = "conquista", conquista = "chuva_de_grana" },
+		{ id = "lendarios", nome = "Veículos Lendários", mult = { [5] = 3, [6] = 3 }, premio = "renda" },
+		{ id = "concessionaria_especial", nome = "Concessionária Especial", fixa = { [8] = 0.5 }, premio = "insignia", insignia = "concessionaria_especial" },
+	},
+}
+
+Config.XP = {
+	COMPRA_POR_R = 10,
+	ROUBO_POR_R = 25,
+	IMPEDIR = 30,
+	POR_MINUTO = 5,
+	NIVEL_BASE = 100, -- XP acumulado para o nível L: 100 × L^1,6
+	NIVEL_EXPOENTE = 1.6,
+}
+
+Config.CONQUISTAS = {
+	"primeira_compra", "primeiro_roubo", "primeiro_epico", "primeiro_lendario", "primeiro_mitico", "primeiro_secreto",
+	"dez_roubos", "dez_defesas", "garagem_cheia", "um_milhao", "todos_comuns", "carro_de_evento",
+}
+
+return Config
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">Economia</string><ProtectedString name="Source"><![CDATA[-- Contas da economia (design/brief.md §2, §4, §8). Funções PURAS: sem Instances, sem relógio, sem random interno
+-- (o sorteio recebe o número u em [0, 1)). Números em Shared/Config. Testes: tests/test_economia.lua.
+local Config = require(script.Parent.Config)
+local CarCatalog = require(script.Parent.CarCatalog)
+
+local E = Config.ECONOMIA
+local U = Config.UPGRADES
+local Economia = {}
+
+--- Preço do carro: PRECO_BASE[r] × f (arredondado ao inteiro).
+function Economia.preco(carro): number
+	return math.floor(Config.RARIDADES[carro.raridade].precoBase * carro.fator + 0.5)
+end
+
+--- Renda/s do carro (sem arredondar): RENDA_BASE[r] × f^0,8.
+function Economia.renda(carro): number
+	return Config.RARIDADES[carro.raridade].rendaBase * carro.fator ^ E.RENDA_EXPOENTE
+end
+
+--- Multiplicador do jogador: (1 + 0,10 × bonusRenda) × (1 + 0,02 × min(nivel, 50)).
+function Economia.multJogador(nivelBonusRenda: number, nivel: number): number
+	return (1 + E.BONUS_RENDA_POR_NIVEL * (nivelBonusRenda or 0))
+		* (1 + E.BONUS_POR_NIVEL_JOGADOR * math.min(nivel or 1, E.NIVEL_MAX_BONUS))
+end
+
+--- Renda total/s da garagem, arredondada para baixo. ctx = { carros = { def, ... }, bonusRenda, nivel, multEvento, multRobux }.
+function Economia.rendaTotal(ctx): number
+	local soma = 0
+	for _, c in ipairs(ctx.carros) do
+		soma = soma + Economia.renda(c)
+	end
+	local m = Economia.multJogador(ctx.bonusRenda or 0, ctx.nivel or 1) * (ctx.multEvento or 1) * (ctx.multRobux or 1)
+	return math.floor(soma * m + 1e-9)
+end
+
+--- Dinheiro entregue ao entrar: renda × min(tempoFora, 2 h) × 0,25, para baixo.
+function Economia.offline(rendaPorSeg: number, tempoFora: number): number
+	local t = math.max(0, math.min(tempoFora, E.OFFLINE_MAX))
+	return math.floor(rendaPorSeg * t * E.OFFLINE_FATOR + 1e-9)
+end
+
+-- ---------------------------------------------------------------- upgrades (nil = já no máximo / inválido)
+
+--- Custo da vaga número n (7..20): 400 × 2,2^(n−7).
+function Economia.custoVaga(n: number): number?
+	if n <= U.VAGAS_INICIAIS or n > U.VAGAS_MAX then return nil end
+	return math.floor(U.VAGA_CUSTO_BASE * U.VAGA_CUSTO_FATOR ^ (n - 7) + 0.5)
+end
+
+--- Teto de vagas para o nível de expansão (0 = sem expansão).
+function Economia.tetoVagas(nivelExpansao: number): number
+	local e = U.EXPANSAO[nivelExpansao]
+	return e and e.teto or U.VAGAS_INICIAIS
+end
+
+--- Custo para comprar o próximo nível de expansão a partir do atual.
+function Economia.custoExpansao(nivelAtual: number): number?
+	local e = U.EXPANSAO[nivelAtual + 1]
+	return e and e.custo
+end
+
+--- Custo para comprar o próximo nível do portão (0 → 1 … 4 → 5).
+function Economia.custoPortao(nivelAtual: number): number?
+	local p = U.PORTAO[nivelAtual + 1]
+	return p and p.custo
+end
+
+--- Duração da trava do portão (s) no nível; 0 = sem trava.
+function Economia.travaPortao(nivel: number): number
+	local p = U.PORTAO[nivel]
+	return p and p.trava or 0
+end
+
+--- Custo do próximo nível de bônus de renda: 5.000 × 3^nivelAtual.
+function Economia.custoBonusRenda(nivelAtual: number): number?
+	if nivelAtual >= U.BONUS_RENDA_MAX then return nil end
+	return U.BONUS_RENDA_CUSTO_BASE * U.BONUS_RENDA_CUSTO_FATOR ^ nivelAtual
+end
+
+--- Custo do escudo: max(1.000, 120 × renda/s).
+function Economia.custoEscudo(rendaPorSeg: number): number
+	return math.max(U.ESCUDO_CUSTO_MIN, math.floor(U.ESCUDO_CUSTO_SEGUNDOS * rendaPorSeg + 1e-9))
+end
+
+-- ---------------------------------------------------------------- XP e nível
+
+--- XP acumulado para chegar ao nível L (L ≥ 2): 100 × L^1,6, para baixo. Nível 1 = 0.
+function Economia.xpParaNivel(L: number): number
+	if L <= 1 then return 0 end
+	return math.floor(Config.XP.NIVEL_BASE * L ^ Config.XP.NIVEL_EXPOENTE)
+end
+
+--- Nível para um XP acumulado (mínimo 1).
+function Economia.nivelDeXP(xp: number): number
+	local L = 1
+	while xp >= Economia.xpParaNivel(L + 1) do
+		L = L + 1
+	end
+	return L
+end
+
+--- XP ganho por ação: "compra" (r), "roubo" (r), "impedir", "minuto".
+function Economia.xpDe(acao: string, r: number?): number
+	local X = Config.XP
+	if acao == "compra" then return X.COMPRA_POR_R * r end
+	if acao == "roubo" then return X.ROUBO_POR_R * r end
+	if acao == "impedir" then return X.IMPEDIR end
+	if acao == "minuto" then return X.POR_MINUTO end
+	return 0
+end
+
+-- ---------------------------------------------------------------- esteira: chances e sorteio
+
+local function eventoPorId(id)
+	if not id then return nil end
+	for _, ev in ipairs(Config.EVENTOS.LISTA) do
+		if ev.id == id then return ev end
+	end
+	return nil
+end
+Economia.evento = eventoPorId
+
+--- Chances em % por raridade (soma 100) para o evento (id ou nil). Fora de evento as raridades soEvento ficam 0 e
+--- as outras são normalizadas; em evento, mult/fixa mudam as raras e a diferença sai do Comum.
+function Economia.chances(eventoId: string?): { number }
+	local ev = eventoPorId(eventoId)
+	local t, soma = {}, 0
+	for r, rar in ipairs(Config.RARIDADES) do
+		local c = rar.chance
+		if ev and ev.mult and ev.mult[r] then c = c * ev.mult[r] end
+		if ev and ev.fixa and ev.fixa[r] then c = ev.fixa[r] end
+		t[r] = c
+	end
+	if not ev then
+		for r, rar in ipairs(Config.RARIDADES) do
+			if rar.soEvento then t[r] = 0 end
+		end
+		for _, c in ipairs(t) do soma = soma + c end
+		for r = 1, #t do t[r] = t[r] * 100 / soma end
+		return t
+	end
+	for r = 2, #t do soma = soma + t[r] end
+	t[1] = 100 - soma
+	return t
+end
+
+--- Sorteia a raridade. u em [0, 1); semPremio = carros seguidos sem Lendário+ (garantia ao chegar em PITY.LIMITE).
+function Economia.sortearRaridade(eventoId: string?, semPremio: number, u: number): number
+	local t = Economia.chances(eventoId)
+	local de = 1
+	if (semPremio or 0) >= Config.PITY.LIMITE then de = Config.PITY.RARIDADE end
+	local soma = 0
+	for r = de, #t do soma = soma + t[r] end
+	local alvo, acc = u * soma, 0
+	for r = de, #t do
+		acc = acc + t[r]
+		if alvo < acc and t[r] > 0 then return r end
+	end
+	for r = #t, de, -1 do
+		if t[r] > 0 then return r end
+	end
+	return de
+end
+
+--- Escolhe o carro dentro da raridade r (pesos de categoria do evento). u em [0, 1). Devolve o def do catálogo.
+function Economia.sortearCarro(r: number, eventoId: string?, u: number)
+	local ev = eventoPorId(eventoId)
+	local lista = CarCatalog.daRaridade[r]
+	local pesos, soma = {}, 0
+	for i, c in ipairs(lista) do
+		local p = (ev and ev.multCategoria and ev.multCategoria[c.categoria]) or 1
+		pesos[i] = p
+		soma = soma + p
+	end
+	local alvo, acc = u * soma, 0
+	for i, c in ipairs(lista) do
+		acc = acc + pesos[i]
+		if alvo < acc then return c end
+	end
+	return lista[#lista]
+end
+
+--- Multiplicador de renda do evento (1 fora de evento).
+function Economia.multRendaEvento(eventoId: string?): number
+	local ev = eventoPorId(eventoId)
+	return ev and ev.renda or 1
+end
+
+--- Qual evento está ativo no instante t (s desde o início do servidor) e quando começa o próximo.
+--- Rodízio: o evento k começa em k × INTERVALO (k ≥ 1) e dura DURACAO. Devolve eventoId|nil, proximoInicio, proximoId.
+function Economia.eventoNoTempo(t: number)
+	local EV = Config.EVENTOS
+	local k = math.floor(t / EV.INTERVALO)
+	local n = #EV.LISTA
+	local function idDe(i) return EV.LISTA[((i - 1) % n) + 1].id end
+	local ativo = nil
+	if k >= 1 and t - k * EV.INTERVALO < EV.DURACAO then ativo = idDe(k) end
+	return ativo, (k + 1) * EV.INTERVALO, idDe(k + 1)
+end
+
+return Economia
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">Esquema</string><ProtectedString name="Source"><![CDATA[-- CONTRATO CONGELADO (etapa A): esquema do save do jogador. PlayerData (etapa C) guarda exatamente isto.
+-- Mudança de campo depois da etapa A: pedir ao Diretor Técnico e subir VERSAO com migração em Esquema.migrar.
+--
+-- carros[uid] = { id = carroId do catálogo, vaga = 1..20 }      uid = GUID (HttpService:GenerateGUID(false))
+-- Roubo (anti-dupe): tira o uid da vítima -> salva a vítima -> só então o uid entra no save do ladrão.
+-- removidosPendentes[uid] = true: uids tirados mas ainda não confirmados no save (PlayerData limpa ao salvar).
+local Esquema = {}
+
+Esquema.VERSAO = 1
+
+local PADRAO = {
+	versao = 1,
+	dinheiro = 0, -- Config.ECONOMIA.DINHEIRO_INICIAL é dado na primeira entrada (presenteDado)
+	presenteDado = false, -- 250 + Bolinha já entregues
+	carros = {}, -- [uid] = { id, vaga }
+	upgrades = { vagas = 6, expansao = 0, portao = 0, bonusRenda = 0, iluminacao = 0, decoracao = {} },
+	xp = 0,
+	conquistas = {}, -- [conquistaId] = true
+	stats = { compras = 0, roubos = 0, defesas = 0, rendaAcumulada = 0, carrosVistos = {} },
+	tempoJogo = 0, -- s de jogo no total (proteção de novato, conta nova)
+	perdeuNovato = false, -- roubou alguém: a proteção de novato acaba
+	ultimaSaida = 0, -- os.time() ao sair (renda offline)
+	escudoRecargaAte = 0,
+	recibos = {}, -- [PurchaseId] = true (livro de recibos Robux)
+	removidosPendentes = {},
+	historico = {}, -- últimas compras { id, preco, t }
+	prefs = { graficos = "auto", musica = true, sons = true },
+}
+
+local function copia(v)
+	if type(v) ~= "table" then return v end
+	local t = {}
+	for k, x in pairs(v) do t[k] = copia(x) end
+	return t
+end
+
+--- Save novo (cópia profunda do padrão).
+function Esquema.novo()
+	return copia(PADRAO)
+end
+
+--- Completa um save antigo/parcial com os campos que faltam (não apaga nada). Devolve o próprio save.
+function Esquema.migrar(dados)
+	if type(dados) ~= "table" then return Esquema.novo() end
+	local function completar(d, p)
+		for k, v in pairs(p) do
+			if d[k] == nil then
+				d[k] = copia(v)
+			elseif type(v) == "table" and type(d[k]) == "table" and next(v) ~= nil then
+				completar(d[k], v)
+			end
+		end
+	end
+	completar(dados, PADRAO)
+	dados.versao = Esquema.VERSAO
+	return dados
+end
+
+return Esquema
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Formato</string><ProtectedString name="Source"><![CDATA[-- Números e tempos em pt-BR para a interface ("1,5 mil", "2,3 mi", "4 bi", "01:05"). Puro.
+-- maiusculas() adaptado de roblox-fazenda-amiga/src/Craques.lua (string.upper não conhece acentos).
+local Formato = {}
+
+local SUFIXOS = { { 1e12, "tri" }, { 1e9, "bi" }, { 1e6, "mi" }, { 1e3, "mil" } }
+
+local function virgula(s: string): string
+	return (string.gsub(s, "%.", ","))
+end
+
+--- Número curto: < 1000 inteiro; depois 1 casa abaixo de 100 da unidade ("1,5 mil", "12,3 mi", "250 mil"). Trunca.
+function Formato.numero(n: number): string
+	n = tonumber(n) or 0
+	local neg = n < 0
+	n = math.abs(n)
+	local s = tostring(math.floor(n))
+	for _, suf in ipairs(SUFIXOS) do
+		if n >= suf[1] then
+			local v = n / suf[1]
+			if v < 100 then
+				local t = math.floor(v * 10 + 1e-9) / 10
+				s = (t == math.floor(t)) and string.format("%d", t) or virgula(string.format("%.1f", t))
+			else
+				s = string.format("%d", math.floor(v))
+			end
+			s = s .. " " .. suf[2]
+			break
+		end
+	end
+	return (neg and "-" or "") .. s
+end
+
+--- Dinheiro do jogo: "$1,5 mil".
+function Formato.dinheiro(n: number): string
+	local s = Formato.numero(n)
+	if string.sub(s, 1, 1) == "-" then return "-$" .. string.sub(s, 2) end
+	return "$" .. s
+end
+
+--- Inteiro com ponto de milhar: 12000 -> "12.000".
+function Formato.milhar(n: number): string
+	local s = tostring(math.floor(math.abs(n)))
+	local out = string.reverse((string.gsub(string.reverse(s), "(%d%d%d)", "%1.")))
+	if string.sub(out, 1, 1) == "." then out = string.sub(out, 2) end
+	return (n < 0 and "-" or "") .. out
+end
+
+--- Tempo mm:ss (≥ 1 h: h:mm:ss). Negativo vira 00:00.
+function Formato.tempo(seg: number): string
+	seg = math.max(0, math.floor(seg))
+	local h, m, s = math.floor(seg / 3600), math.floor(seg / 60) % 60, seg % 60
+	if h > 0 then return string.format("%d:%02d:%02d", h, m, s) end
+	return string.format("%02d:%02d", m, s)
+end
+
+--- Porcentagem com vírgula, sem zeros sobrando: 0.29 -> "0,29%", 50 -> "50%".
+function Formato.porcentagem(p: number): string
+	local s = string.format("%.2f", p)
+	s = string.gsub(s, "0+$", "")
+	s = string.gsub(s, "%.$", "")
+	return virgula(s) .. "%"
+end
+
+local MAIUSCULA = { ["á"] = "Á", ["à"] = "À", ["â"] = "Â", ["ã"] = "Ã", ["é"] = "É", ["ê"] = "Ê", ["í"] = "Í", ["ó"] = "Ó", ["ô"] = "Ô", ["õ"] = "Õ", ["ú"] = "Ú", ["ç"] = "Ç" }
+--- Maiúsculas com acentos do português.
+function Formato.maiusculas(s: string): string
+	s = string.upper(tostring(s))
+	for a, b in pairs(MAIUSCULA) do s = string.gsub(s, a, b) end
+	return s
+end
+
+return Formato
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Graficos</string><ProtectedString name="Source"><![CDATA[-- Nível de gráficos do jogo: "alto", "medio" ou "baixo". A opção do jogador fica nas prefs do save
+-- (`prefs.graficos`: "auto" | "alto" | "medio" | "baixo", padrão "auto"; o Diário muda com a ação "Prefs").
+-- StarterPlayerScripts/Graficos.client resolve o nível, põe no atributo "Graficos" do LocalPlayer e ajusta a luz;
+-- EfeitosCarro.client e Exposicao.client leem esse atributo (e GetAttributeChangedSignal).
+-- Sem Instances aqui: as contas e os números, para os scripts e para os testes (tests/test_graficos.lua).
+local Graficos = {}
+
+Graficos.ATRIBUTO = "Graficos" -- atributo do LocalPlayer com o nível resolvido
+Graficos.PREF = "graficos" -- chave em prefs
+Graficos.PADRAO = "auto" -- opção quando o save não tem nada
+Graficos.NIVEL_PADRAO = "medio" -- nível usado enquanto o atributo ainda não existe
+Graficos.NIVEIS = { "alto", "medio", "baixo" }
+Graficos.OPCOES = { "auto", "alto", "medio", "baixo" }
+
+--- Regra do automático (ver Graficos.resolver).
+Graficos.AUTO = {
+	TELA_PEQUENA = 600, -- lado menor da tela (px do ViewportSize, que no celular já são pontos): abaixo = celular
+	QUALIDADE_BAIXA_ATE = 3, -- qualidade do Roblox escolhida à mão 1..3 -> "baixo"
+	QUALIDADE_MEDIA_ATE = 7, -- 4..7 -> "medio"; 8..10 -> "alto"
+	RELER = 2, -- de quanto em quanto tempo o cliente relê a qualidade do Roblox (s)
+}
+
+--- O que cada nível liga. luz: multiplica os valores originais do mapa (nada é destruído; "alto" devolve os
+--- originais). efeitos: o orçamento do EfeitosCarro. exposicao: o giro dos carros expostos.
+Graficos.PERFIS = {
+	alto = {
+		luz = { bloom = true, bloomTamanho = 1, bloomIntensidade = 1, nuvens = true, densidade = 1 },
+		efeitos = {
+			escala = 1, -- multiplica as taxas de partículas
+			marcas = 240, -- pedaços de marca de pneu no chão
+			alcance = 250, -- studs da câmera até o carro
+			carros = 10, -- carros com efeito ao mesmo tempo (os mais perto)
+			hz = 30, -- atualizações por segundo
+			fumacaFim = 8.5, -- tamanho máximo da nuvem no fim da vida (studs)
+			vida = { 1.3, 2.4 }, -- duração da nuvem (s)
+			luz = true, -- luz das chamas
+			calor = true, -- tremor de calor no escape
+			nucleo = true, -- núcleo azul do turbo
+		},
+		exposicao = { hz = 0, alcance = 150 }, -- hz 0 = a cada quadro
+	},
+	medio = { -- o antigo nível 5 do Roblox (o que o automático dava)
+		luz = { bloom = true, bloomTamanho = 0.5, bloomIntensidade = 0.6, nuvens = true, densidade = 0.8 },
+		efeitos = {
+			escala = 0.56,
+			marcas = 128,
+			alcance = 180,
+			carros = 6,
+			hz = 20,
+			fumacaFim = 8.5,
+			vida = { 1.3, 2.4 },
+			luz = false,
+			calor = false,
+			nucleo = true,
+		},
+		exposicao = { hz = 30, alcance = 150 },
+	},
+	baixo = {
+		luz = { bloom = false, bloomTamanho = 0.5, bloomIntensidade = 0.6, nuvens = false, densidade = 0.5 },
+		efeitos = {
+			escala = 0.35,
+			marcas = 40,
+			alcance = 120,
+			carros = 3,
+			hz = 15,
+			fumacaFim = 4,
+			vida = { 1.0, 1.4 },
+			luz = false,
+			calor = false,
+			nucleo = false,
+		},
+		exposicao = { hz = 15, alcance = 150 },
+	},
+}
+
+--- A opção salva (qualquer coisa) -> "auto" | "alto" | "medio" | "baixo".
+function Graficos.opcao(prefs: any): string
+	local v = type(prefs) == "table" and prefs[Graficos.PREF] or nil
+	if v == "auto" or Graficos.PERFIS[v] then
+		return v
+	end
+	return Graficos.PADRAO
+end
+
+--- Nível da qualidade gráfica do Roblox (0 = automático, 1..10) a partir de UserGameSettings.SavedQualityLevel
+--- (o EnumItem, o texto dele ou um número).
+function Graficos.nivelQualidade(valor: any): number
+	if type(valor) == "number" then
+		return math.clamp(math.floor(valor), 0, 10)
+	end
+	local texto = string.match(tostring(valor), "QualityLevel(%d+)")
+	local n = texto and tonumber(texto)
+	return n and math.clamp(n, 0, 10) or 0
+end
+
+--- O nível para a opção do jogador e o aparelho. Pura.
+--- info = { touch, gamepad, tenFoot, telaMenor (px), qualidadeSalva (0..10) }.
+--- "alto"/"medio"/"baixo" escolhidos no Diário valem como estão. No "auto":
+---   1. qualidade do Roblox escolhida à mão (1..10): 1-3 baixo, 4-7 medio, 8-10 alto (o jogador já disse);
+---   2. senão (automático do Roblox): tela de toque pequena (celular) -> baixo; outra tela de toque (tablet) ->
+---      medio; TV/console (ten-foot) -> medio; computador -> alto.
+function Graficos.resolver(pref: any, info: any): string
+	if type(pref) == "string" and Graficos.PERFIS[pref] then
+		return pref
+	end
+	info = type(info) == "table" and info or {}
+	local A = Graficos.AUTO
+	local q = Graficos.nivelQualidade(info.qualidadeSalva)
+	if q >= 1 then
+		if q <= A.QUALIDADE_BAIXA_ATE then
+			return "baixo"
+		elseif q <= A.QUALIDADE_MEDIA_ATE then
+			return "medio"
+		end
+		return "alto"
+	end
+	if info.touch then
+		local tela = tonumber(info.telaMenor) or 0
+		if tela > 0 and tela < A.TELA_PEQUENA then
+			return "baixo"
+		end
+		return "medio"
+	end
+	if info.tenFoot then
+		return "medio"
+	end
+	return "alto"
+end
+
+--- Um nível válido a partir do atributo (nil/lixo -> NIVEL_PADRAO).
+function Graficos.nivel(valor: any): string
+	return Graficos.PERFIS[valor] and valor or Graficos.NIVEL_PADRAO
+end
+
+--- Valores da luz para um nível, a partir dos originais do mapa (cada campo pode faltar se o objeto não existe):
+--- originais = { bloom = {Enabled, Size, Intensity}?, atmosfera = {Density}?, nuvens = {Enabled}? }.
+function Graficos.valoresLuz(nivel: string, originais: any): any
+	local P = Graficos.PERFIS[Graficos.nivel(nivel)].luz
+	local out = {}
+	if originais.bloom then
+		local b = originais.bloom
+		out.bloom = {
+			Enabled = b.Enabled and P.bloom,
+			Size = nivel == "alto" and b.Size or b.Size * P.bloomTamanho,
+			Intensity = nivel == "alto" and b.Intensity or b.Intensity * P.bloomIntensidade,
+		}
+	end
+	if originais.atmosfera then
+		out.atmosfera = { Density = originais.atmosfera.Density * P.densidade }
+	end
+	if originais.nuvens then
+		out.nuvens = { Enabled = originais.nuvens.Enabled and P.nuvens }
+	end
+	return out
+end
+
+--- O giro de um carro exposto deve ser atualizado agora? dist: câmera -> pivô (studs); naTela: o pivô (com
+--- folga) está na tela; desde: segundos desde a última atualização dele.
+function Graficos.girarAgora(nivel: string, dist: number, naTela: boolean, desde: number): boolean
+	local P = Graficos.PERFIS[Graficos.nivel(nivel)].exposicao
+	if dist > P.alcance or not naTela then
+		return false
+	end
+	return P.hz <= 0 or desde + 1e-9 >= 1 / P.hz
+end
+
+return Graficos
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json. NÃO EDITAR: mude o JSON e rode python3 build.py.
+-- Id 0 = ainda não existe no Roblox (o jogo usa a reserva: carro de código, som/imagem ausente).
+return {
+	universo = 10781707792,
+	lugar = 111847059153946,
+	produtos = {
+		dinheiro_dobro = 0,
+		escudo = 0,
+		vaga_vip = 0,
+	},
+	passes = {},
+	insignias = {
+		concessionaria_especial = 0,
+	},
+	sons = {
+		compra = 0,
+		moedas = 0,
+		portao = 0,
+		sirene = 0,
+		uau = 0,
+	},
+	imagens = {},
+	malhas = {
+		boitata = 0,
+		cometa_arco_iris = 0,
+		coroa_de_ouro = 0,
+		curupira = 0,
+		diamante_real = 0,
+		disco_voador = 0,
+		dragao_do_asfalto = 0,
+		fantasma = 0,
+		fenix = 0,
+		iara = 0,
+		nave_neon = 0,
+		saci_turbo = 0,
+	},
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- CONTRATO CONGELADO (etapa A): nomes, direção e formato dos remotos servidor↔cliente, e atributos das Instances
+-- que o cliente lê. O cliente só PEDE; o servidor valida tudo (tipos aqui + regras em Roubo/Economia).
+-- Mudança depois da etapa A: pedir ao Diretor Técnico (C e E dependem disto ao mesmo tempo).
+--
+-- Servidor: Remotes.criar(ReplicatedStorage) uma vez no início (Main.server). Cliente: Remotes.obter(ReplicatedStorage).
+-- Funções devolvem sempre (ok: boolean, motivoOuDado). motivo = chave de Textos.MOTIVOS.
+local Remotes = {}
+
+Remotes.PASTA = "Remotes"
+
+--- Cliente -> servidor (RemoteFunction). args = tipos Luau aceitos, na ordem; "?" no fim = opcional.
+Remotes.FUNCOES = {
+	Comprar = { args = { "number" } }, -- unidadeId da esteira -> ok, motivo
+	ComprarConcessionaria = { args = { "string" } }, -- carroId -> ok, motivo
+	ComprarUpgrade = { args = { "string", "string?" } }, -- tipo ("vaga"|"expansao"|"portao"|"bonusRenda"|"escudo"|"iluminacao"|"decoracao"), itemId -> ok, motivo
+	TrancarPortao = { args = {} }, -- -> ok, motivo|duracao
+	IniciarRoubo = { args = { "string" } }, -- uid do carro alvo -> ok, motivo|tempoRoubo
+	Coletar = { args = {} }, -- coleta o cofre (o tapete faz o mesmo no servidor) -> ok, valor
+	MudarPref = { args = { "string", "any" } }, -- chave de Esquema.prefs, valor -> ok
+	PedirEstado = { args = {} }, -- -> ok, Estado (formato abaixo)
+}
+
+--- Cliente -> servidor (RemoteEvent, sem resposta).
+Remotes.PEDIDOS = {
+	SoltarRoubo = { args = {} }, -- soltou o botão: cancela a barra
+	Golpear = { args = { "number" } }, -- userId do alvo (servidor confere distância e recarga)
+}
+
+--- Servidor -> cliente (RemoteEvent). payload = uma tabela com os campos listados.
+Remotes.EVENTOS = {
+	Estado = "{ dinheiro, rendaPorSeg, cofre, nivel, xp, xpProx, carros = { [uid] = { id, vaga } }, upgrades, tetoVagas, novatoAte?, escudoAte?, travaAte? } (parcial: só campos que mudaram)",
+	Aviso = "{ chave, args = {...}, tipo = 'info'|'erro'|'sucesso' } -> Textos.f(chave, unpack(args))",
+	RouboAlerta = "{ ladraoId, ladraoNome, uid, carroId, garagem } para a vítima",
+	RouboProgresso = "{ fase = 'segurando'|'carregando'|'fim', uid, carroId, t, total, prazoAte?, resultado? = 'ok'|motivo de Roubo.impedido }",
+	Revelacao = "{ carroId, raridade, unidadeId } carro raro na esteira (FX e aviso no servidor)",
+	Venda = "{ unidadeId, compradorId, carroId } a unidade saiu da esteira",
+	Evento = "{ id|nil, fim?, proximoId, proximoInicio } (tempos em workspace:GetServerTimeNow())",
+	Conquista = "{ id, xp }",
+	Coleta = "{ valor, garagem } chuva de moedas",
+}
+
+--- Atributos que o servidor põe nas Instances (o cliente lê com GetAttribute / GetAttributeChangedSignal).
+Remotes.ATRIBUTOS = {
+	Unidade = { "UnidadeId:number", "CarroId:string", "Raridade:number", "Preco:number", "Renda:number", "ExpiraEm:number", "Vendida:boolean" },
+	Garagem = { "Indice:number", "DonoId:number", "DonoNome:string", "Trancada:boolean", "TravaAte:number", "EscudoAte:number" },
+	CarroNaVaga = { "Uid:string", "CarroId:string", "DonoId:number", "Vaga:number", "SendoRoubado:boolean" },
+	Jogador = { "Graficos:string", "Carregando:string" },
+}
+
+local function tipoOk(esperado: string, v): boolean
+	local opcional = string.sub(esperado, -1) == "?"
+	local t = opcional and string.sub(esperado, 1, -2) or esperado
+	if v == nil then return opcional or t == "any" end
+	if t == "any" then return true end
+	if t == "number" then return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
+	return type(v) == t
+end
+
+--- Os argumentos batem com o contrato? (nome desconhecido, tipo errado, NaN/inf e argumentos a mais = false)
+function Remotes.validar(nome: string, ...): boolean
+	local spec = Remotes.FUNCOES[nome] or Remotes.PEDIDOS[nome]
+	if not spec then return false end
+	local n = select("#", ...)
+	if n > #spec.args then return false end
+	local args = { ... }
+	for i, esperado in ipairs(spec.args) do
+		if not tipoOk(esperado, args[i]) then return false end
+	end
+	return true
+end
+
+--- Servidor: cria a pasta com um RemoteFunction por FUNCOES e um RemoteEvent por PEDIDOS e EVENTOS.
+function Remotes.criar(pai: Instance): Folder
+	local pasta = Instance.new("Folder")
+	pasta.Name = Remotes.PASTA
+	for nome in pairs(Remotes.FUNCOES) do
+		local f = Instance.new("RemoteFunction")
+		f.Name = nome
+		f.Parent = pasta
+	end
+	for _, grupo in ipairs({ Remotes.PEDIDOS, Remotes.EVENTOS }) do
+		for nome in pairs(grupo) do
+			local e = Instance.new("RemoteEvent")
+			e.Name = nome
+			e.Parent = pasta
+		end
+	end
+	pasta.Parent = pai
+	return pasta
+end
+
+--- Cliente: espera a pasta e devolve { [nome] = remoto }.
+function Remotes.obter(pai: Instance)
+	local pasta = pai:WaitForChild(Remotes.PASTA)
+	local t = {}
+	for _, grupo in ipairs({ Remotes.FUNCOES, Remotes.PEDIDOS, Remotes.EVENTOS }) do
+		for nome in pairs(grupo) do t[nome] = pasta:WaitForChild(nome) end
+	end
+	return t
+end
+
+return Remotes
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Roubo</string><ProtectedString name="Source"><![CDATA[-- Regras do roubo (design/brief.md §5). Funções PURAS: o RouboService (etapa C) monta o ctx com os dados do servidor
+-- e pergunta aqui. Números em Config.ROUBO. Testes: tests/test_roubo_regras.lua.
+local Config = require(script.Parent.Config)
+
+local R = Config.ROUBO
+local Roubo = {}
+
+--- Motivos de recusa (chaves de Textos.MOTIVOS). A ordem de checagem é a desta lista.
+Roubo.MOTIVOS = {
+	"propria_garagem", "conta_nova", "ja_carregando", "recarga", "garagem_cheia", "fora_da_garagem", "longe",
+	"portao_trancado", "escudo", "protegido", "novato", "mesma_vitima",
+}
+
+--- Tempo segurando (s): 3 + 0,5 × r + 0,5 × nivelPortao.
+function Roubo.tempoRoubo(r: number, nivelPortao: number): number
+	return R.TEMPO_BASE + R.TEMPO_POR_RARIDADE * r + R.TEMPO_POR_PORTAO * (nivelPortao or 0)
+end
+
+--- Pode começar o roubo? ctx (tempos em s, `agora` no mesmo relógio):
+---   agora, ladraoId, vitimaId,
+---   ladrao = { tempoJogo, carregando: bool, recargaAte, garagemCheia: bool },
+---   vitima = { tempoJogo, perdeuNovato: bool, protecaoAte, escudoAte, portaoTrancadoAte },
+---   ultimoRouboPar = instante do último roubo deste ladrão nesta vítima (ou nil),
+---   dentroGaragem: bool (posição do ladrão dentro da garagem da vítima), distancia (studs até o carro).
+--- Devolve true, nil ou false, motivo (um de Roubo.MOTIVOS).
+function Roubo.podeRoubar(ctx): (boolean, string?)
+	local l, v, agora = ctx.ladrao, ctx.vitima, ctx.agora
+	if ctx.ladraoId == ctx.vitimaId then return false, "propria_garagem" end
+	if (l.tempoJogo or 0) < R.TEMPO_MIN_PARA_ROUBAR then return false, "conta_nova" end
+	if l.carregando then return false, "ja_carregando" end
+	if agora < (l.recargaAte or 0) then return false, "recarga" end
+	if l.garagemCheia then return false, "garagem_cheia" end
+	if not ctx.dentroGaragem then return false, "fora_da_garagem" end
+	if (ctx.distancia or math.huge) > R.DISTANCIA_MAX then return false, "longe" end
+	if agora < (v.portaoTrancadoAte or 0) then return false, "portao_trancado" end
+	if agora < (v.escudoAte or 0) then return false, "escudo" end
+	if agora < (v.protecaoAte or 0) then return false, "protegido" end
+	if Roubo.novatoProtegido(v) then return false, "novato" end
+	if ctx.ultimoRouboPar and agora - ctx.ultimoRouboPar < R.MESMA_VITIMA then return false, "mesma_vitima" end
+	return true, nil
+end
+
+--- O jogador ainda tem a proteção de novato? (tempo total < 10 min e nunca roubou)
+function Roubo.novatoProtegido(j): boolean
+	return (j.tempoJogo or 0) < R.PROTECAO_NOVATO and not j.perdeuNovato
+end
+
+--- Recarga do ladrão depois do roubo (s).
+function Roubo.recarga(sucesso: boolean): number
+	return sucesso and R.RECARGA_SUCESSO or R.RECARGA_FALHA
+end
+
+--- Golpes que impedem o roubo: 2 se quem bate é o dono, 3 se outro jogador.
+function Roubo.golpesParaImpedir(ehDono: boolean): number
+	return ehDono and R.GOLPES_DONO or R.GOLPES_OUTRO
+end
+
+--- Impedido? estado = { golpesDono, golpesOutros, morreu, saiu, inicioCarregar, agora, areaProibida }.
+--- Devolve true, motivo ("golpe" | "morreu" | "saiu" | "prazo" | "area") ou false.
+function Roubo.impedido(e): (boolean, string?)
+	if (e.golpesDono or 0) >= R.GOLPES_DONO or (e.golpesOutros or 0) + (e.golpesDono or 0) >= R.GOLPES_OUTRO then return true, "golpe" end
+	if e.morreu then return true, "morreu" end
+	if e.saiu then return true, "saiu" end
+	if e.inicioCarregar and e.agora - e.inicioCarregar > R.PRAZO_ENTREGA then return true, "prazo" end
+	if e.areaProibida then return true, "area" end
+	return false, nil
+end
+
+--- Entrega plausível? distância/tempo ≤ velocidadeMax × 1,3 (tempo ≤ 0 = recusa).
+function Roubo.entregaValida(distancia: number, tempo: number, velocidadeMax: number?): boolean
+	if tempo <= 0 then return false end
+	return distancia / tempo <= (velocidadeMax or R.VELOCIDADE_MAX) * R.FOLGA_VELOCIDADE
+end
+
+--- Velocidade de quem carrega um carro.
+function Roubo.velocidadeCarregando(velocidadeNormal: number): number
+	return velocidadeNormal * R.VELOCIDADE_CARREGANDO
+end
+
+--- Pode trancar o portão? ctx = { agora, nivelPortao, recargaTravaAte }. Devolve ok, motivo, duracao.
+function Roubo.podeTrancar(ctx): (boolean, string?, number?)
+	local dur = Config.UPGRADES.PORTAO[ctx.nivelPortao or 0]
+	if not dur then return false, "sem_portao", nil end
+	if ctx.agora < (ctx.recargaTravaAte or 0) then return false, "recarga", nil end
+	return true, nil, dur.trava
+end
+
+return Roubo
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Textos</string><ProtectedString name="Source"><![CDATA[-- Todo o texto pt-BR do jogo (chave -> frase). Dono a partir da etapa E (interface); C só lê.
+-- Textos.f(chave, ...) aplica string.format; chave desconhecida devolve a própria chave (aparece no teste de UI).
+local Textos = {}
+
+Textos.T = {
+	comprar = "COMPRAR",
+	sua_garagem = "Esta é sua garagem!",
+	pise_tapete = "Pise no tapete verde para coletar",
+	mais_raro = "Quanto mais raro, mais rende",
+	roubando = "Roubando %s...",
+	alerta_roubo = "%s está roubando seu %s!",
+	roubo_ok = "Você roubou %s!",
+	roubo_impedido = "Roubo impedido!",
+	carro_voltou = "Seu %s voltou para a garagem",
+	compra_ok = "Você comprou %s!",
+	evento_em = "Próximo evento em %s",
+	evento_comeca = "%s começa em 30 s!",
+	portao_trancado = "Portão trancado por %s",
+	nivel = "Nível %d",
+	offline = "Enquanto você estava fora, sua garagem rendeu %s",
+}
+
+--- Motivos de recusa (servidor → Aviso). Chaves de Roubo.MOTIVOS e das compras.
+Textos.MOTIVOS = {
+	propria_garagem = "Esse carro já é seu",
+	conta_nova = "Jogue mais um pouco antes de roubar",
+	ja_carregando = "Você já está carregando um carro",
+	recarga = "Espere um pouco antes de tentar de novo",
+	garagem_cheia = "Sua garagem está cheia",
+	fora_da_garagem = "Entre na garagem para roubar",
+	longe = "Chegue mais perto do carro",
+	portao_trancado = "O portão está trancado",
+	escudo = "Essa garagem está com escudo",
+	protegido = "Essa garagem acabou de ser roubada",
+	novato = "Jogador novo: protegido por enquanto",
+	mesma_vitima = "Você roubou esse jogador há pouco",
+	sem_dinheiro = "Dinheiro insuficiente",
+	vendido = "Alguém comprou primeiro",
+	maximo = "Já está no máximo",
+	sem_portao = "Compre um portão primeiro",
+	invalido = "Ação inválida",
+}
+
+--- Frase da chave com os argumentos (string.format).
+function Textos.f(chave: string, ...): string
+	local s = Textos.T[chave] or Textos.MOTIVOS[chave] or chave
+	if select("#", ...) > 0 then return string.format(s, ...) end
+	return s
+end
+
+return Textos
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- STUB da etapa A. Dono: etapa C. Liga tudo, nesta ordem (C completa os passos marcados):
+-- 1. Remotes.criar(ReplicatedStorage)          (feito aqui)
+-- 2. MapBuilder.build(workspace) -> MapHandle    (feito aqui)
+-- 3. PlayerData, Robux (ProcessReceipt), AntiAbuso
+-- 4. GarageService(mapa.garagens), Renda, Esteira(mapa.esteira), Concessionaria, RouboService, Upgrades, Eventos, Progresso
+-- 5. Players.PlayerAdded/PlayerRemoving (+ os que já entraram), game:BindToClose (salva todos)
+local RS = game:GetService("ReplicatedStorage")
+local Modules = game:GetService("ServerStorage").Modules
+
+local Remotes = require(RS.Shared.Remotes)
+local MapBuilder = require(Modules.MapBuilder)
+
+Remotes.criar(RS)
+local mapa = MapBuilder.build(workspace)
+
+return mapa
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">CarBuilder</string><ProtectedString name="Source"><![CDATA[-- STUB da etapa A. Dono: etapa D (troca o miolo pelas 9 formas de CarFormas e pelas malhas de Ids.malhas).
+-- CONTRATO CONGELADO: a assinatura e o Model devolvido; Esteira, GarageService e RouboService (C) só usam isto.
+--
+-- CarBuilder.build(def, cf: CFrame, opts?) -> Model
+--   def: carro de CarCatalog; cf: centro do carro no chão, LookVector = frente.
+--   opts = { escala: number? (1; 0,3 = miniatura nas costas do ladrão), ancorado: boolean? (true),
+--            uid: string?, donoId: number? }
+--   Model: Name = def.id; PrimaryPart = "Corpo" (BasePart); todas as partes sem colisão com jogador exceto Corpo;
+--          atributos CarroId, Raridade e, se dados, Uid e DonoId (Remotes.ATRIBUTOS.CarroNaVaga).
+--   Visual: def.visual.malha com id em Ids.malhas ≠ 0 -> malha; senão a forma de código def.visual.codigo.
+--   Orçamento: ≤ 60 peças por carro (plan.md §4 D).
+-- CarBuilder.temMalha(def) -> boolean   -- há id de malha publicado para este carro
+local RS = game:GetService("ReplicatedStorage")
+local Ids = require(RS.Shared.Ids)
+
+local CarBuilder = {}
+
+CarBuilder.TAMANHO = Vector3.new(6, 3, 12) -- caixa de referência (largura, altura, comprimento) na escala 1
+
+--- Há malha publicada para o carro?
+function CarBuilder.temMalha(def): boolean
+	local nome = def.visual and def.visual.malha
+	return nome ~= nil and (Ids.malhas[nome] or 0) ~= 0
+end
+
+--- Monta o carro (versão de reserva: uma caixa na cor do carro).
+function CarBuilder.build(def, cf: CFrame, opts)
+	opts = opts or {}
+	local esc = opts.escala or 1
+	local m = Instance.new("Model")
+	m.Name = def.id
+	local corpo = Instance.new("Part")
+	corpo.Name = "Corpo"
+	corpo.Size = CarBuilder.TAMANHO * esc
+	corpo.CFrame = cf * CFrame.new(0, CarBuilder.TAMANHO.Y * esc / 2, 0)
+	corpo.Color = def.cores.principal
+	corpo.Anchored = opts.ancorado ~= false
+	corpo.Parent = m
+	m.PrimaryPart = corpo
+	m:SetAttribute("CarroId", def.id)
+	m:SetAttribute("Raridade", def.raridade)
+	if opts.uid then m:SetAttribute("Uid", opts.uid) end
+	if opts.donoId then m:SetAttribute("DonoId", opts.donoId) end
+	return m
+end
+
+return CarBuilder
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">GarageBuilder</string><ProtectedString name="Source"><![CDATA[-- STUB da etapa A. Dono: etapa B (troca o miolo por portão animado, painel, placa, tapetes, vitrine de verdade).
+-- CONTRATO CONGELADO: a assinatura e os campos do GarageHandle abaixo; GarageService (C) só usa isto.
+--
+-- GarageBuilder.build(indice: number, frame: CFrame, pai: Instance) -> GarageHandle
+--   frame: centro do chão da garagem; LookVector aponta da garagem para a avenida (a entrada).
+-- GarageHandle = {
+--   model: Model                          -- atributos Remotes.ATRIBUTOS.Garagem (Indice já posto aqui)
+--   indice: number                        -- 1..8
+--   vagas: { [n] = { cf: CFrame, part: BasePart } }   -- 20 vagas; cf = onde o carro fica (centro, no chão)
+--   portao: { model: Model, barreira: BasePart, setTrancado: (boolean) -> () }  -- barreira CanCollide só trancado
+--   painel: BasePart                      -- SurfaceGui do painel (renda, upgrades) vai nele
+--   placa: TextLabel                      -- nome do dono
+--   tapetes: { coleta: BasePart, evento: BasePart }    -- Touched = coletar / prêmio do evento
+--   vitrine: BasePart                     -- pedestal do carro mais raro
+--   area: BasePart                        -- caixa invisível (CanCollide false) que define "dentro da garagem"
+--   entrada: CFrame                       -- ponto na frente do portão (carro comprado dirige até aqui)
+-- }
+-- GarageBuilder.dentro(handle, pos: Vector3) -> boolean    -- pos dentro de handle.area (checagem do roubo)
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+
+local GarageBuilder = {}
+
+GarageBuilder.LARGURA, GarageBuilder.FUNDO, GarageBuilder.ALTURA = 90, 70, 16 -- studs (B pode mudar)
+
+local function parte(nome: string, tamanho: Vector3, cf: CFrame, pai: Instance, cor: Color3?): Part
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Size = tamanho
+	p.CFrame = cf
+	p.Anchored = true
+	p.Color = cor or Color3.fromRGB(200, 200, 200)
+	p.Parent = pai
+	return p
+end
+
+--- Posição local (relativa ao frame) da vaga n: 4 fileiras de 5, de trás para a frente.
+function GarageBuilder.vagaLocal(n: number): CFrame
+	local col, fila = (n - 1) % 5, math.floor((n - 1) / 5)
+	return CFrame.new(-28 + col * 14, 0.5, 26 - fila * 13)
+end
+
+--- Monta a garagem (versão de reserva: caixas simples) e devolve o GarageHandle.
+function GarageBuilder.build(indice: number, frame: CFrame, pai: Instance)
+	local L, F, A = GarageBuilder.LARGURA, GarageBuilder.FUNDO, GarageBuilder.ALTURA
+	local m = Instance.new("Model")
+	m.Name = "Garagem" .. indice
+	m:SetAttribute("Indice", indice)
+	m:SetAttribute("DonoId", 0)
+	local chao = parte("Chao", Vector3.new(L, 1, F), frame, m)
+	m.PrimaryPart = chao
+	local vagas = {}
+	for n = 1, Config.GARAGEM.VAGAS do
+		local cf = frame * GarageBuilder.vagaLocal(n)
+		vagas[n] = { cf = cf, part = parte("Vaga" .. n, Vector3.new(12, 0.2, 11), cf, m, Color3.fromRGB(90, 90, 100)) }
+	end
+	local portaoM = Instance.new("Model")
+	portaoM.Name = "Portao"
+	portaoM.Parent = m
+	local barreira = parte("Barreira", Vector3.new(L, A, 1), frame * CFrame.new(0, A / 2, -F / 2), portaoM)
+	barreira.Transparency = 1
+	barreira.CanCollide = false
+	local area = parte("Area", Vector3.new(L, A, F), frame * CFrame.new(0, A / 2, 0), m)
+	area.Transparency = 1
+	area.CanCollide = false
+	local painel = parte("Painel", Vector3.new(8, 6, 1), frame * CFrame.new(-L / 2 + 6, 4, -F / 2 + 2), m)
+	local placaP = parte("Placa", Vector3.new(16, 3, 1), frame * CFrame.new(0, A + 2, -F / 2), m)
+	local gui = Instance.new("SurfaceGui")
+	gui.Parent = placaP
+	local placa = Instance.new("TextLabel")
+	placa.Text = ""
+	placa.Parent = gui
+	local handle = {
+		model = m, indice = indice, vagas = vagas, painel = painel, placa = placa, area = area,
+		portao = {
+			model = portaoM, barreira = barreira,
+			setTrancado = function(t: boolean)
+				barreira.CanCollide = t
+				m:SetAttribute("Trancada", t)
+			end,
+		},
+		tapetes = {
+			coleta = parte("TapeteColeta", Vector3.new(8, 0.2, 6), frame * CFrame.new(L / 2 - 8, 0.6, -F / 2 + 6), m, Color3.fromRGB(80, 220, 100)),
+			evento = parte("TapeteEvento", Vector3.new(8, 0.2, 6), frame * CFrame.new(L / 2 - 20, 0.6, -F / 2 + 6), m, Color3.fromRGB(255, 190, 40)),
+		},
+		vitrine = parte("Vitrine", Vector3.new(14, 1, 12), frame * CFrame.new(0, 1, -F / 2 + 8), m),
+		entrada = frame * CFrame.new(0, 0.5, -F / 2 - 10),
+	}
+	m.Parent = pai
+	return handle
+end
+
+--- pos está dentro da área da garagem?
+function GarageBuilder.dentro(handle, pos: Vector3): boolean
+	local rel = handle.area.CFrame:PointToObjectSpace(pos)
+	local s = handle.area.Size
+	return math.abs(rel.X) <= s.X / 2 and math.abs(rel.Y) <= s.Y / 2 and math.abs(rel.Z) <= s.Z / 2
+end
+
+return GarageBuilder
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- STUB da etapa A. Dono: etapa B (avenida, prédios, 6 áreas, decoração; ≤ 15 mil peças).
+-- CONTRATO CONGELADO: MapBuilder.build(pai) -> MapHandle; Esteira e Main.server (C) só usam isto.
+-- MapHandle = {
+--   model: Model
+--   esteira: { inicio: CFrame, fim: CFrame, comprimento: number }   -- carros andam de inicio a fim (Config.ESTEIRA)
+--   garagens: { GarageHandle }                                       -- 8, de GarageBuilder.build
+--   areas: { [nome] = BasePart }   -- "secreta", "concessionaria", "evento", ...; caixas invisíveis
+--   proibidas: { BasePart }        -- ladrão carregando que entra aqui perde o carro (Roubo.impedido "area")
+--   spawn: CFrame
+-- }
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local GarageBuilder = require(script.Parent.GarageBuilder)
+
+local MapBuilder = {}
+
+--- Frame da garagem i (1..8): 4 de cada lado da avenida, entrada virada para a avenida.
+function MapBuilder.frameGaragem(i: number): CFrame
+	local lado = i <= 4 and -1 or 1
+	local k = (i - 1) % 4
+	local z = -150 + 100 * k
+	return CFrame.lookAt(Vector3.new(lado * 110, 0, z), Vector3.new(0, 0, z))
+end
+
+--- Monta o mapa (versão de reserva: chão, faixa da esteira e as 8 garagens).
+function MapBuilder.build(pai: Instance)
+	local m = Instance.new("Model")
+	m.Name = "Mapa"
+	local chao = Instance.new("Part")
+	chao.Name = "Chao"
+	chao.Size = Vector3.new(400, 1, 400)
+	chao.CFrame = CFrame.new(0, -0.5, 0)
+	chao.Anchored = true
+	chao.Parent = m
+	local L = Config.ESTEIRA.COMPRIMENTO
+	local garagens = {}
+	for i = 1, Config.GARAGEM.QUANTIDADE do
+		garagens[i] = GarageBuilder.build(i, MapBuilder.frameGaragem(i), m)
+	end
+	m.Parent = pai
+	return {
+		model = m,
+		esteira = { inicio = CFrame.new(0, 0.5, -L / 2), fim = CFrame.new(0, 0.5, L / 2), comprimento = L },
+		garagens = garagens,
+		areas = {},
+		proibidas = {},
+		spawn = CFrame.new(0, 3, -L / 2 - 20),
+	}
+end
+
+return MapBuilder
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- STUB da etapa A. Dono: etapa E. Liga a interface: Remotes.obter, depois UI/Tema, HUD, MenuPrincipal, Veiculos,
+-- Inventario, Raridades, RouboUI, Notificacoes, Loja, UpgradesUI, Ranking, Configuracoes, EventosUI, Etiquetas,
+-- Efeitos, Tutorial (plan.md §2). Só usa Shared/Remotes para falar com o servidor; texto só de Shared/Textos.
+local RS = game:GetService("ReplicatedStorage")
+local Remotes = require(RS.Shared.Remotes)
+
+local remotos = Remotes.obter(RS)
+
+return remotos
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

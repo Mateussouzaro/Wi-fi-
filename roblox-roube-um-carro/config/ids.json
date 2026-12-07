@@ -1,0 +1,36 @@
+{
+  "_leia": "ÚNICO arquivo de IDs do Roblox. 0 = ainda não existe. build.py gera src/ReplicatedStorage/Shared/Ids.luau. A experiência no Open Cloud ainda se chama 'Roube o Ovo' (a chave existente cobre).",
+  "universo": 10781707792,
+  "lugar": 111847059153946,
+  "produtos": {
+    "escudo": 0,
+    "dinheiro_dobro": 0,
+    "vaga_vip": 0
+  },
+  "passes": {},
+  "insignias": {
+    "concessionaria_especial": 0
+  },
+  "sons": {
+    "compra": 0,
+    "uau": 0,
+    "sirene": 0,
+    "moedas": 0,
+    "portao": 0
+  },
+  "imagens": {},
+  "malhas": {
+    "dragao_do_asfalto": 0,
+    "fenix": 0,
+    "curupira": 0,
+    "coroa_de_ouro": 0,
+    "saci_turbo": 0,
+    "boitata": 0,
+    "iara": 0,
+    "fantasma": 0,
+    "disco_voador": 0,
+    "nave_neon": 0,
+    "cometa_arco_iris": 0,
+    "diamante_real": 0
+  }
+}

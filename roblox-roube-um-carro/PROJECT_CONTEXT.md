@@ -12,7 +12,8 @@ Resumo curto e atualizado. Design em `design/brief.md`, arte em `design/art-dire
 - Experiência nova: universo **10781707792**, lugar raiz **111847059153946**. O nome na Open Cloud ainda é
   "Roube o Ovo" (trocar para "Roube um Carro" com PATCH do lugar raiz, `updateMask=displayName,description`).
   A mesma chave Open Cloud do Porto Solaris cobre esta experiência. No código, os IDs ficam SÓ em `config/ids.json`.
-- Estado: **plano (ROUBE-000)**. Nenhum código de jogo escrito ainda.
+- Estado: **etapa A feita (ROUBE-A)**: esqueleto, build, testes, Config/Catálogo, contratos e stubs. Publicar só fica
+  bloqueado se universo ou lugar for 0 (`build.py` → `publish_blockers`, para o `publicar.py` da etapa F).
 
 ## Decisões (do dono, finais)
 
@@ -39,7 +40,7 @@ Resumo curto e atualizado. Design em `design/brief.md`, arte em `design/art-dire
 
 | Sistema | Status |
 |---|---|
-| Esqueleto, build.py, testes, Config/Catálogo | pendente (etapa A) |
+| Esqueleto, build.py, testes, Config/Catálogo, contratos + stubs | **feito (A)**: `python3 build.py && bash tests/run_all.sh` → 4 arquivos, 6081 checks, 0 falhas |
 | Mapa + garagens | pendente (B) |
 | Esteira, compra, renda, roubo, trava, upgrades, eventos, save | pendente (C) |
 | Carros de código (36, 9 categorias) | pendente (D) |
@@ -63,5 +64,36 @@ Nunca publicar em outro universo (Porto Solaris 10777067411 / 10777060687, Fazen
 
 - Trocar o nome "Roube o Ovo" para "Roube um Carro" na primeira publicação.
 - Dono: aprovar o custo do Lupa antes de gerar as 12 malhas Lendário+.
-- Dono: confirmar se quer "Renascer" (prestígio) na v1 ou depois.
+- **Futuro (fora da v1, decisão do dono):** Renascer/prestígio (brief §8: zera dinheiro e carros, +25% de renda por
+  renascimento). Não está no Config nem no Esquema; entra depois com `Esquema.VERSAO` 2 e migração.
 - Produtos Robux (escudo, dinheiro em dobro, vaga VIP): criar depois da primeira publicação.
+
+## Etapa A: como ficou (contratos congelados)
+
+- `python3 build.py` gera `Shared/Ids.luau`, `place.rbxlx` (versionado) e `place.rbxl` (ignorado pelo git; binário via
+  `tools/rbxl.py`). `bash tests/run_all.sh [filtro]` converte com `luau2lua.py`, roda `tests/test_*.lua` e soma.
+- Base de teste: `tests/comum.lua` (registra Shared/* e os Modules que existirem; `check`, `near`, `FIM`).
+  `tests/rbxmock.lua` = mock do Porto Novo + Players simulados (`NOVO_JOGADOR`, `SAIR`), DataStore em memória com
+  falha (`DATASTORE_MEMORIA`, campo `falhar`) e `PROMPT`/`PROMPT_SEGURAR`.
+- Contratos (mudar = pedir ao Diretor Técnico; `tests/test_contratos.lua` tem de continuar passando):
+  `Shared/Remotes.luau` (remotos, tipos, `Remotes.validar`, atributos), `Shared/Esquema.luau` (save v1),
+  `GarageBuilder.build` → GarageHandle, `CarBuilder.build(def, cf, opts)` → Model, `MapBuilder.build` → MapHandle.
+- Leituras do brief (o designer pode mudar no Config): expansão nível 0 = teto 6, P/M/G = 10/15/20 com os 3 custos.
+  **Conflito a decidir:** o §9 (4:00) compra a 7ª vaga por 400, mas com teto inicial 6 é preciso a expansão P
+  (25 mil) antes; opção: teto inicial 10. Portão começa no 0 (sem trava). Preço do Comum pela fórmula fica 100–200
+  (a tabela do §2 diz 100–400). Fora de evento a Limitada tem chance 0 e as outras são normalizadas (soma 100).
+
+## Donos de arquivo por etapa (paralelo sem colisão)
+
+- **B** (mapa): `ServerStorage/Modules/{MapBuilder,GarageBuilder}.luau`, `tests/{test_mapa,dump_mapa}.lua`, `tests/shoot.js`,
+  `production/qa/evidence/roube-mapa-*.png`.
+- **D** (carros): `ServerStorage/Modules/{CarBuilder,CarFormas}.luau`, `tests/{test_carros,dump_carros}.lua`, `tools/modelagem/**`,
+  `production/qa/evidence/roube-carros*.png`.
+- **C** (servidor): `ServerScriptService/Main.server.luau`, `ServerStorage/Modules/{PlayerData,Robux,AntiAbuso,GarageService,
+  Esteira,Concessionaria,Renda,RouboService,Upgrades,Eventos,Progresso}.luau`, `tests/test_{compra,esteira,renda,roubo,protecao,save}.lua`.
+- **E** (interface): `StarterPlayer/StarterPlayerScripts/**`, `Shared/Textos.luau`, `tests/{shots,test_ui_mobile}.lua`,
+  `tests/gui_render.js`, `production/qa/evidence/roube-ui-*.png`.
+- Só leitura para todos (dono A / Diretor Técnico): `build.py`, `config/ids.json`, `Shared/{Config,CarCatalog,Economia,Roubo,
+  Formato,Remotes,Esquema,Graficos,Ids}.luau`, `tests/{comum.lua,rbxmock.lua,run_t.js,luau2lua.py,run_all.sh}`,
+  `tests/test_{catalogo,economia,roubo_regras,contratos}.lua`. Precisa de número novo no Config? Pedir, não editar.
+  `place.rbxlx` é regenerado por quem rodar o build: commitar só o gerado do próprio commit.
