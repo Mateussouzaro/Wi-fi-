@@ -1030,5 +1030,417 @@ parte("quem vê os botões", function()
 	rodar(DT)
 end)
 
+-- =====================================================================================
+-- OTIM-C: rede (dinheiro sem snapshot, prefs.graficos), HUD a 10 Hz, controle (X/Y/↓ e dicas), TV, loja no controle
+-- =====================================================================================
+local function comTaskSincrono(f)
+	local antes = task.spawn
+	task.spawn = function(fn, ...)
+		fn(...)
+	end
+	local ok, e = pcall(f)
+	task.spawn = antes
+	if not ok then
+		error(e, 0)
+	end
+end
+local function textosEm(raiz)
+	local t = {}
+	for _, d in ipairs(raiz:GetDescendants()) do
+		if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and d.Text and d.Text ~= "" then
+			t[d.Text] = true
+		end
+	end
+	return t
+end
+local function quadroTam(nome, legenda, w, h)
+	print("@@QUADRO " .. nome .. "@@" .. legenda .. '@@3D@@{"jogo":true,"fundo":true,"w":' .. w .. ',"h":' .. h .. "}@@GUI@@" .. DUMP_TELA(pg, w, h) .. "@@FIM@@")
+end
+local function entrada(tipo)
+	ultimaEntrada = tipo
+	FIRE(UIS.LastInputTypeChanged, tipo)
+end
+local function teclasDe(acao)
+	local t = {}
+	for _, k in ipairs(acao and acao.teclas or {}) do
+		t[k] = true
+	end
+	return t
+end
+
+parte("graficos no save", function()
+	check(PlayerData.PREFS.graficos == "auto", "PREFS.graficos existe, padrão 'auto'")
+	check(PlayerData.reconcile(nil).prefs.graficos == "auto", "jogador novo: graficos auto")
+	for _, v in ipairs({ "auto", "alto", "medio", "baixo" }) do
+		check(PlayerData.reconcile({ prefs = { graficos = v } }).prefs.graficos == v, "save com graficos=" .. v .. " volta igual")
+	end
+	for _, v in ipairs({ "ultra", true, 3, "", "AUTO" }) do
+		check(PlayerData.reconcile({ prefs = { graficos = v } }).prefs.graficos == "auto", "graficos estranho no save vira auto: " .. tostring(v))
+	end
+	local d = PlayerData.reconcile({ prefs = { botoes = false, graficos = "baixo" } })
+	check(d.prefs.botoes == false and d.prefs.graficos == "baixo" and d.prefs.livro == true, "graficos convive com as outras opções")
+	local data = PlayerData.reconcile(nil)
+	local getAntes, notifyAntes = PlayerData.get, PlayerData.notify
+	local avisos = 0
+	PlayerData.get = function()
+		return data
+	end
+	PlayerData.notify = function()
+		avisos = avisos + 1
+	end
+	for _, v in ipairs({ "baixo", "medio", "alto", "auto" }) do
+		local ok = ShopService.setPref({}, "graficos", v)
+		check(ok == true and data.prefs.graficos == v, "Prefs graficos=" .. v .. " aceito")
+	end
+	check(avisos == 4, "cada troca de graficos avisa (vai no snapshot)")
+	for _, v in ipairs({ "ultra", true, false, 2, "AUTO", "" }) do
+		local ok = ShopService.setPref({}, "graficos", v)
+		check(ok == false and data.prefs.graficos == "auto", "Prefs graficos recusa " .. tostring(v))
+	end
+	check(ShopService.setPref({}, "botoes", "baixo") == false and data.prefs.botoes == true, "botoes continua só sim/não")
+	check(ShopService.setPref({}, "livro", "auto") == false and data.prefs.livro == true, "livro continua só sim/não")
+	check(avisos == 4, "recusado não avisa")
+	PlayerData.get, PlayerData.notify = getAntes, notifyAntes
+	local pd = Instance.new("Player")
+	pd.UserId = 77
+	data.prefs.graficos = "medio"
+	PlayerData.setSession(pd, data)
+	local s = PlayerData.snapshot(pd)
+	check(s and s.prefs and s.prefs.graficos == "medio", "o snapshot leva prefs.graficos")
+	PlayerData.setSession(pd, nil)
+end)
+
+parte("dinheiro sem snapshot", function()
+	check(PlayerData.ATRIBUTO_DINHEIRO == "Dinheiro", "PlayerData.ATRIBUTO_DINHEIRO = 'Dinheiro'")
+	local pd = Instance.new("Player")
+	pd.Name = "Dono2"
+	pd.UserId = 78
+	local data = PlayerData.reconcile(nil)
+	PlayerData.setSession(pd, data)
+	local snaps = 0
+	PlayerData.Changed:Connect(function(p)
+		if p == pd then
+			snaps = snaps + 1
+		end
+	end)
+	comTaskSincrono(function()
+		check(PlayerData.addMoney(pd, 25) == true, "addMoney aceita")
+		check(data.money == 2525 and pd:GetAttribute("Dinheiro") == 2525, "dinheiro ao dirigir vai para o atributo Dinheiro (" .. tostring(pd:GetAttribute("Dinheiro")) .. ")")
+		check(snaps == 0, "dinheiro ao dirigir não manda o snapshot inteiro (" .. snaps .. ")")
+		for _ = 1, 10 do
+			PlayerData.addMoney(pd, 3)
+		end
+		check(snaps == 0 and pd:GetAttribute("Dinheiro") == 2555, "10 s dirigindo: nenhum snapshot, atributo em dia")
+		check(PlayerData.addMoney(pd, -999999) == false and pd:GetAttribute("Dinheiro") == 2555, "tirar mais do que tem: recusado, nada muda")
+		PlayerData.notify(pd)
+		check(snaps == 1 and pd:GetAttribute("Dinheiro") == 2555, "mudança de outra coisa: snapshot (atributo continua em dia)")
+		check(PlayerData.snapshot(pd).money == 2555, "o snapshot continua com money (o Diário lê dali)")
+		data.money = 100000
+		local ok = ShopService.buy(pd, "aurion_b9")
+		check(ok == true and snaps == 2 and pd:GetAttribute("Dinheiro") == data.money, "compra: snapshot e atributo com o dinheiro novo")
+	end)
+	PlayerData.setSession(pd, nil)
+end)
+
+-- o cliente: de volta ao celular, dirigindo
+UIS.TouchEnabled = true
+entrada(Enum.UserInputType.Touch)
+hum.SeatPart = nil
+rodar(0.2)
+hum.SeatPart = seat
+rodar(0.2)
+
+parte("loja: dinheiro pelo atributo", function()
+	local shop = pg.ShopUI
+	local lbl = shop:FindFirstChild("Dinheiro", true)
+	check(lbl ~= nil, "rótulo do dinheiro com nome")
+	local menu = shop:FindFirstChild("Menu", true)
+	FIRE(menu.Activated)
+	local loja = shop:FindFirstChild("Loja")
+	check(loja and loja.Visible, "loja aberta")
+	local lista = loja:FindFirstChild("Lista", true)
+	local antes = nil
+	for _, c in ipairs(lista:GetChildren()) do
+		if c.ClassName == "Frame" then
+			antes = c
+			break
+		end
+	end
+	player:SetAttribute("Dinheiro", 31234)
+	check(lbl.Text == "$ 31.234", "dinheiro novo no rótulo pelo atributo (" .. tostring(lbl.Text) .. ")")
+	check(antes and antes.Parent == lista, "mudar só o dinheiro não refaz a loja")
+	player:SetAttribute("Dinheiro", 31300)
+	check(lbl.Text == "$ 31.300" and antes.Parent == lista, "de novo: só o rótulo")
+	FIRE(dataSync.OnClientEvent, snap)
+	check(antes.Parent == nil, "snapshot (outra mudança) refaz a loja aberta")
+	FIRE(menu.Activated)
+	check(loja.Visible == false, "loja fechada")
+end)
+
+parte("HUD a 10 Hz", function()
+	check(type(C.passo) == "function" and type(C.HUD.INTERVALO) == "number" and near(C.HUD.INTERVALO, 0.1, 0.03), "Controles.passo e HUD.INTERVALO (~0,1 s)")
+	local acc, n = 0, 0
+	for _ = 1, 60 do
+		local ok
+		ok, acc = C.passo(acc, 1 / 60, C.HUD.INTERVALO)
+		if ok then
+			n = n + 1
+		end
+	end
+	check(n >= 9 and n <= 10, "60 quadros de 1/60 s: 9 a 10 atualizações (" .. n .. ")")
+	local ok2, a2 = C.passo(0, 1.0, C.HUD.INTERVALO)
+	check(ok2 == true and a2 < C.HUD.INTERVALO, "engasgo de 1 s: uma atualização, sem rajada depois")
+	local ok3 = C.passo(0, 0.01, C.HUD.INTERVALO)
+	check(ok3 == false, "quadro curto: espera")
+end)
+
+parte("HUD a 10 Hz: cliente", function()
+	-- o HUD de verdade: velocidade mudando todo quadro, o número muda no máximo ~10 vezes por segundo
+	local vel = hud:FindFirstChild("Velocimetro")
+	local numero = vel and (vel:FindFirstChild("Numero") or vel:FindFirstChildOfClass("TextLabel"))
+	local mud = 0
+	numero:GetPropertyChangedSignal("Text"):Connect(function()
+		mud = mud + 1
+	end)
+	for i = 1, 30 do
+		por(10 + i)
+		FIRE(RunService.Heartbeat, DT)
+	end
+	check(mud >= 8 and mud <= 11, "1 s com a velocidade mudando todo quadro: o número muda ~10 vezes (" .. mud .. ")")
+	rodar(0.2)
+	check(numero.Text == "40", "o número chega na velocidade certa (" .. tostring(numero.Text) .. ")")
+	-- CarSpeed: escrito só quando o valor arredondado muda
+	local orig = player.SetAttribute
+	local escritas = 0
+	player.SetAttribute = function(self, k, v)
+		if k == "CarSpeed" then
+			escritas = escritas + 1
+		end
+		return orig(self, k, v)
+	end
+	por(40.2)
+	rodar(1)
+	check(escritas == 0, "velocidade parada em 40: CarSpeed não é reescrito (" .. escritas .. " escritas em 30 quadros)")
+	por(55)
+	rodar(DT)
+	check(escritas == 1 and player:GetAttribute("CarSpeed") == 55, "mudou: uma escrita")
+	player.SetAttribute = nil
+	por(0)
+	rodar(0.2)
+	-- nenhuma closure de pcall nova a cada quadro (o assento recebe acelerador e direção pela mesma função)
+	check(aparecendo(), "botões de toque na tela (o caminho que escreve no assento)")
+	local pcallAntes = pcall
+	local funcoes, n = {}, 0
+	pcall = function(f, ...)
+		local i = type(f) == "function" and debug.getinfo(f, "S")
+		if i and i.source:find("DriveController") and not funcoes[f] then
+			funcoes[f] = true
+			n = n + 1
+		end
+		return pcallAntes(f, ...)
+	end
+	local ok, e = pcallAntes(rodar, 0.5) -- as funções fixas (de outros scripts) entram aqui
+	local n0 = n
+	local ok2, e2 = pcallAntes(rodar, 1)
+	pcall = pcallAntes
+	check(ok and ok2, "rodou: " .. tostring(e) .. tostring(e2))
+	check(n - n0 == 0, "30 quadros dirigindo no toque: " .. (n - n0) .. " funções novas do DriveController no pcall (antes: uma closure por quadro)")
+end)
+
+parte("controle: X, Y e ↓ dirigindo", function()
+	local nome = C.ACAO_CONTROLE or "CarroControle"
+	check(C.ACAO_CONTROLE ~= nil, "Controles.ACAO_CONTROLE")
+	entrada(Enum.UserInputType.Gamepad1)
+	rodar(0.2)
+	local acao = ACAO(CAS, nome)
+	check(acao ~= nil, "dirigindo: X, Y e ↓ ligados")
+	local t = teclasDe(acao)
+	check(t[Enum.KeyCode.ButtonX] and t[Enum.KeyCode.ButtonY] and t[Enum.KeyCode.DPadDown], "X, Y e ↓ do controle")
+	check(not t[Enum.KeyCode.ButtonA] and not t[Enum.KeyCode.ButtonB], "A (pulo do Roblox: sai) e B (DRIFT) ficam como estão")
+	check(teclasDe(ACAO(CAS, "FreioDeMao"))[Enum.KeyCode.ButtonB], "B continua o DRIFT")
+	for i = #disparos, 1, -1 do
+		table.remove(disparos, i)
+	end
+	if acao then
+		check(acao.fn(nome, Enum.UserInputState.Begin, { KeyCode = Enum.KeyCode.ButtonX }) == Enum.ContextActionResult.Sink and disparos[#disparos] == "Spawn", "X: CHAMAR (Spawn)")
+		check(acao.fn(nome, Enum.UserInputState.Begin, { KeyCode = Enum.KeyCode.ButtonY }) == Enum.ContextActionResult.Sink and disparos[#disparos] == "Flip", "Y: VIRAR (Flip)")
+		check(acao.fn(nome, Enum.UserInputState.Begin, { KeyCode = Enum.KeyCode.DPadDown }) == Enum.ContextActionResult.Sink and disparos[#disparos] == "Remove", "↓: GUARDAR (Remove)")
+		acao.fn(nome, Enum.UserInputState.End, { KeyCode = Enum.KeyCode.ButtonX })
+		check(#disparos == 3, "soltar o botão não chama de novo")
+	end
+	-- os botões do HUD chamam as mesmas funções
+	FIRE(hudBotao("Chamar").Activated)
+	FIRE(hudBotao("Virar").Activated)
+	FIRE(hudBotao("Guardar").Activated)
+	check(disparos[4] == "Spawn" and disparos[5] == "Flip" and disparos[6] == "Remove", "HUD: CHAMAR, VIRAR e GUARDAR iguais")
+	hum.SeatPart = nil
+	rodar(0.2)
+	check(ACAO(CAS, nome) == nil, "saiu do carro: X, Y e ↓ desligados")
+	check(ACAO(CAS, "FreioDeMao") == nil, "saiu do carro: B desligado")
+	hum.SeatPart = seat
+	rodar(0.2)
+	check(ACAO(CAS, nome) ~= nil, "sentou de novo: ligados de novo")
+end)
+
+parte("dicas do controle", function()
+	entrada(Enum.UserInputType.Gamepad1)
+	rodar(0.2)
+	local d = hud:FindFirstChild("DicasControle", true)
+	check(d ~= nil and d.Visible == true, "controle dirigindo: dicas aparecem")
+	local t = textosEm(d)
+	for _, k in ipairs({ "A", "B", "X", "Y", "Sair", "Drift", "Chamar", "Virar", "Guardar" }) do
+		check(t[k], "dica: " .. k)
+	end
+	check(not aparecendo(), "controle: sem os botões de toque")
+	-- dentro da tela, sem encostar em nada
+	local lista = caixas(36)
+	local cx = caixaDe(lista, "DicasControle")
+	check(cx and cx.x >= 0 and cx.x + cx.w <= W and cx.y >= 36 and cx.y + cx.h <= H, "dicas dentro da tela")
+	local ruins = {}
+	for _, o in ipairs(lista) do
+		if cx and o.n ~= "DicasControle" and solido(o) then
+			local dentro = o.x >= cx.x - 0.5 and o.y >= cx.y - 0.5 and o.x + o.w <= cx.x + cx.w + 0.5 and o.y + o.h <= cx.y + cx.h + 0.5
+			local cruza = cx.x < o.x + o.w - 0.5 and o.x < cx.x + cx.w - 0.5 and cx.y < o.y + o.h - 0.5 and o.y < cx.y + cx.h - 0.5
+			if cruza and not dentro then
+				table.insert(ruins, o.n)
+			end
+		end
+	end
+	check(#ruins == 0, "dicas não encostam em nada: " .. table.concat(ruins, ", "))
+	player:SetAttribute("CarSpeed", 87)
+	rodar(0.15)
+	quadro("otim_hud_controle", "Dirigindo com controle: dicas A Sair, B Drift, X Chamar, Y Virar, ↓ Guardar")
+	entrada(Enum.UserInputType.Touch)
+	rodar(0.2)
+	check(d and d.Visible == false, "toque: dicas somem")
+	entrada(Enum.UserInputType.Keyboard)
+	rodar(0.2)
+	check(d and d.Visible == false, "teclado: dicas somem")
+	entrada(Enum.UserInputType.Gamepad1)
+	rodar(0.2)
+	check(d and d.Visible == true, "controle de novo: dicas de volta")
+	hum.SeatPart = nil
+	rodar(0.2)
+	check(d and d.Visible == false, "a pé: sem dicas")
+	hum.SeatPart = seat
+	rodar(0.2)
+end)
+
+parte("loja no controle", function()
+	entrada(Enum.UserInputType.Gamepad1)
+	local shop = pg.ShopUI
+	local loja = shop:FindFirstChild("Loja")
+	FIRE(shop:FindFirstChild("Menu", true).Activated)
+	local sel = GuiService.SelectedObject
+	check(sel ~= nil and sel:IsDescendantOf(loja) and sel.Selectable == true, "abriu com o controle: primeiro botão selecionado (" .. tostring(sel) .. ")")
+	local fechar = ACAO(CAS, "FecharLoja")
+	check(fechar ~= nil and teclasDe(fechar)[Enum.KeyCode.ButtonB], "B fecha a loja (ligado com a loja aberta)")
+	check(fechar and type(fechar.prio) == "number" and fechar.prio > Enum.ContextActionPriority.High.Value, "B da loja acima do B do DRIFT")
+	FIRE(loja:FindFirstChild("Aba_paint", true).Activated)
+	local cores, pequenas = 0, 0
+	for _, b in ipairs(loja:GetDescendants()) do
+		if b.ClassName == "TextButton" then
+			check(b.Selectable == true or b.AutoButtonColor == false, "botão selecionável: " .. b.Name)
+			if b.Name:find("^Cor_") then
+				cores = cores + 1
+			end
+		end
+		if b.ClassName == "UIGridLayout" then
+			local cs = b.CellSize
+			if cs.X.Offset < 44 or cs.Y.Offset < 44 then
+				pequenas = pequenas + 1
+			end
+		end
+	end
+	check(cores >= 10 and cores % 10 == 0, "10 cores por peça da pintura (" .. cores .. ")")
+	check(pequenas == 0, "amostras de cor com pelo menos 44x44 de toque")
+	local sw = loja:FindFirstChild("Cor_body_3", true)
+	GuiService.SelectedObject = sw
+	FIRE(dataSync.OnClientEvent, snap)
+	local novo = GuiService.SelectedObject
+	check(sw and not sw:IsDescendantOf(loja) and novo and novo ~= sw and novo.Name == "Cor_body_3" and novo:IsDescendantOf(loja), "refez a loja: a seleção volta para o mesmo botão")
+	if fechar then
+		fechar.fn("FecharLoja", Enum.UserInputState.Begin, { KeyCode = Enum.KeyCode.ButtonB })
+	end
+	check(loja.Visible == false and ACAO(CAS, "FecharLoja") == nil, "B: loja fechada e B solto")
+	check(GuiService.SelectedObject == nil, "fechou: nada selecionado")
+	check(teclasDe(ACAO(CAS, "FreioDeMao"))[Enum.KeyCode.ButtonB], "B volta a ser o DRIFT")
+	entrada(Enum.UserInputType.Touch)
+	FIRE(shop:FindFirstChild("Menu", true).Activated)
+	check(GuiService.SelectedObject == nil, "abriu no toque: sem seleção de controle")
+	FIRE(shop:FindFirstChild("Menu", true).Activated)
+	check(loja.Visible == false and ACAO(CAS, "FecharLoja") == nil, "fechou pelo MENU: B solto")
+end)
+
+parte("TV (ten-foot)", function()
+	check(type(C.escalaTela) == "function" and C.escalaTela(false) == 1 and near(C.escalaTela(true), 1.35, 0.05), "Controles.escalaTela: 1 no celular, ~1,35 na TV")
+	local function escalas(g)
+		local n, ruins = 0, 0
+		for _, c in ipairs(g:GetChildren()) do
+			if c.ClassName == "Frame" or c.ClassName == "TextButton" or c.ClassName == "TextLabel" then
+				local s = c:FindFirstChildOfClass("UIScale")
+				if s and near(s.Scale, 1.35, 0.05) then
+					n = n + 1
+				else
+					ruins = ruins + 1
+				end
+			end
+		end
+		return n, ruins
+	end
+	local n0 = escalas(pg.ShopUI)
+	check(n0 == 0, "celular: sem escala de TV")
+	local hud1, shop1 = pg.DriveHUD, pg.ShopUI
+	hud1.Parent = nil
+	shop1.Parent = nil
+	rawget(GuiService, "_p").TenFoot = true
+	RUNSCRIPT(L .. "StarterPlayer/StarterPlayerScripts/Shop.lua", Instance.new("LocalScript"))
+	RUNSCRIPT(L .. "StarterPlayer/StarterPlayerScripts/DriveHUD.lua", Instance.new("LocalScript"))
+	local hud2, shop2 = pg.DriveHUD, pg.ShopUI
+	local nh, rh = escalas(hud2)
+	local ns, rs_ = escalas(shop2)
+	check(nh >= 3 and rh == 0, "TV: HUD com UIScale 1,35 (" .. nh .. " ok, " .. rh .. " sem)")
+	check(ns >= 3 and rs_ == 0, "TV: loja com UIScale 1,35 (" .. ns .. " ok, " .. rs_ .. " sem)")
+	check(hud2.ScreenInsets == Enum.ScreenInsets.DeviceSafeInsets and shop2.ScreenInsets == Enum.ScreenInsets.DeviceSafeInsets, "TV: continua dentro da área segura")
+	entrada(Enum.UserInputType.Gamepad1)
+	hum.SeatPart = nil
+	rodar(0.2)
+	hum.SeatPart = seat
+	player:SetAttribute("CarSpeed", 87)
+	rodar(0.3)
+	check(hud2:FindFirstChild("DicasControle", true) and hud2:FindFirstChild("DicasControle", true).Visible, "TV: dicas do controle")
+	local TW, TH = 1920, 1080
+	local lista = CAIXAS_TELA(pg, TW, TH, 36)
+	local fora = {}
+	for _, b in ipairs(lista) do
+		if solido(b) and (b.x < -0.5 or b.y < -0.5 or b.x + b.w > TW + 0.5 or b.y + b.h > TH + 0.5) then
+			table.insert(fora, b.n)
+		end
+	end
+	check(#fora == 0, "TV: tudo dentro da tela " .. table.concat(fora, ", "))
+	local dc, vc = caixaDe(lista, "DicasControle"), caixaDe(lista, "Velocimetro")
+	check(dc and vc and dc.y + dc.h <= vc.y + 0.5, "TV: dicas acima do velocímetro, sem encostar")
+	quadroTam("otim_hud_tv", "TV (ten-foot, 1920x1080): HUD com UIScale 1,35 e dicas do controle", TW, TH)
+	FIRE(shop2:FindFirstChild("Menu", true).Activated)
+	check(GuiService.SelectedObject ~= nil and GuiService.SelectedObject:IsDescendantOf(shop2), "TV: loja abre com seleção do controle")
+	-- o dump não aplica UISizeConstraint: o tamanho que o Roblox calcula (0,94 x 0,86 da tela, no máximo 720 x 520)
+	-- é posto em pontos só para o desenho, e volta depois
+	local lojaTV = shop2:FindFirstChild("Loja")
+	local tamanho = lojaTV.Size
+	lojaTV.Size = UDim2.fromOffset(math.min(0.94 * TW, 720), math.min(0.86 * (TH - 36), 520))
+	quadroTam("otim_loja_tv", "TV (ten-foot, 1920x1080): loja com UIScale 1,35, primeiro botão selecionado", TW, TH)
+	lojaTV.Size = tamanho
+	local f = ACAO(CAS, "FecharLoja")
+	if f then
+		f.fn("FecharLoja", Enum.UserInputState.Begin, { KeyCode = Enum.KeyCode.ButtonB })
+	end
+	rawget(GuiService, "_p").TenFoot = false
+	hud2.Parent = nil
+	shop2.Parent = nil
+	hud1.Parent = pg
+	shop1.Parent = pg
+	entrada(Enum.UserInputType.Touch)
+end)
+
 print(string.format("controles: %d checks, %d falhas", checks, fails))
 print(fails == 0 and "ALL OK" or "FAILED")

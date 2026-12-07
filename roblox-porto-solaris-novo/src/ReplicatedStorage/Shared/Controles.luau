@@ -53,7 +53,44 @@ Controles.HUD = {
 	ALTURA = 48,
 	ESPACO = 6,
 	TEXTO = 14,
+	--- O velocímetro, o painel e as dicas do controle são atualizados no máximo a cada INTERVALO segundos (~10 Hz),
+	--- não a cada quadro.
+	INTERVALO = 0.1,
 }
+
+--- Controle (gamepad), só enquanto dirige: X = CHAMAR, Y = VIRAR, ↓ (D-pad) = GUARDAR, as mesmas funções dos botões
+--- do DriveHUD. B é o DRIFT (DriveController) e A é o pulo do Roblox (sai do carro).
+Controles.ACAO_CONTROLE = "CarroControle" -- nome da ação no ContextActionService
+Controles.CONTROLE = {
+	{ tecla = Enum.KeyCode.ButtonX, acao = "Chamar" },
+	{ tecla = Enum.KeyCode.ButtonY, acao = "Virar" },
+	{ tecla = Enum.KeyCode.DPadDown, acao = "Guardar" },
+}
+--- Dicas no HUD quando a última entrada é um controle: a letra do botão (glifo desenhado, sem imagem de fora), a cor
+--- dele e o que faz. seta = true: o ↓ do D-pad, desenhado com dois traços (não depende da fonte).
+Controles.DICAS = {
+	TAMANHO = 24, -- círculo da letra (pontos)
+	LETRA = 15, -- tamanho da letra no círculo
+	TEXTO = 15, -- tamanho do texto ao lado
+	LARGURA_LETRA = 9.5, -- largura estimada de cada letra do texto (para o espaço de cada dica)
+	ESPACO = 12, -- entre duas dicas
+	MARGEM = 8, -- dentro da faixa
+	ACIMA = 8, -- distância acima do velocímetro
+	itens = {
+		{ letra = "A", texto = "Sair", cor = Color3.fromRGB(96, 200, 90) },
+		{ letra = "B", texto = "Drift", cor = Color3.fromRGB(230, 80, 70) },
+		{ letra = "X", texto = "Chamar", cor = Color3.fromRGB(60, 140, 240) },
+		{ letra = "Y", texto = "Virar", cor = Color3.fromRGB(240, 200, 50) },
+		{ letra = "", texto = "Guardar", cor = Color3.fromRGB(150, 156, 170), seta = true },
+	},
+}
+
+--- TV (GuiService:IsTenFootInterface()): o HUD e a loja ficam maiores, lidos do sofá. As margens da área segura
+--- (ScreenInsets) continuam as mesmas.
+Controles.TV = { ESCALA = 1.35 }
+
+--- Loja (Shop.client): tamanho de cada amostra de cor da pintura. Alvo de toque de pelo menos 44 x 44 pontos.
+Controles.LOJA = { AMOSTRA = Vector2.new(48, 44) }
 
 --- Esterço das rodas da frente.
 Controles.DIRECAO = {
@@ -208,6 +245,48 @@ function Controles.modoEntrada(atual: string, tipo: any): string
 		return "computador"
 	end
 	return atual
+end
+
+--- Controle (gamepad) conectado como última entrada.
+function Controles.ehControle(tipo: any): boolean
+	return tipo ~= nil and string.find(tostring(tipo), "Gamepad%d") ~= nil
+end
+
+-- as entradas que escondem as dicas do controle (toque, teclado, mouse)
+local SEM_DICAS = {
+	[Enum.UserInputType.Touch] = true,
+	[Enum.UserInputType.Keyboard] = true,
+	[Enum.UserInputType.MouseButton1] = true,
+	[Enum.UserInputType.MouseButton2] = true,
+	[Enum.UserInputType.MouseButton3] = true,
+	[Enum.UserInputType.MouseWheel] = true,
+	[Enum.UserInputType.MouseMovement] = true,
+}
+
+--- Dicas do controle no HUD depois da última entrada: controle mostra; toque, teclado e mouse escondem; outras
+--- entradas não mudam (atual).
+function Controles.dicasControle(atual: boolean, tipo: any): boolean
+	if Controles.ehControle(tipo) then
+		return true
+	elseif SEM_DICAS[tipo] then
+		return false
+	end
+	return atual
+end
+
+--- Atualização em intervalos (o HUD a ~10 Hz): soma dt ao acumulado; devolve se é hora de atualizar e o novo
+--- acumulado. Um quadro longo (engasgo) dá uma atualização só, sem rajada depois.
+function Controles.passo(acumulado: number, dt: number, intervalo: number): (boolean, number)
+	local a = acumulado + dt
+	if a < intervalo then
+		return false, a
+	end
+	return true, math.min(a - intervalo, intervalo * 0.5)
+end
+
+--- Escala da tela: Controles.TV.ESCALA numa TV (ten-foot), 1 no resto.
+function Controles.escalaTela(tv: boolean): number
+	return tv and Controles.TV.ESCALA or 1
 end
 
 --- Se os botões aparecem: dirigindo o próprio carro, no modo toque, com a opção Botões (nil = ainda não carregou:

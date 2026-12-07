@@ -1,13 +1,20 @@
 -- Menu para celular: dinheiro sempre visível e um painel com Garagem, Concessionária e Pintura. As Edições VIP
 -- (Robux) aparecem na garagem de quem tem o passe; na concessionária, só o aviso de onde elas ficam.
+-- O dinheiro vem do atributo "Dinheiro" do jogador (o servidor não manda o snapshot inteiro a cada Solaris$ ganho
+-- dirigindo): só o rótulo muda, a loja aberta não é refeita. Controle: ao abrir, o primeiro botão fica selecionado,
+-- B fecha e a seleção volta ao mesmo botão quando a loja é refeita. Na TV (ten-foot), tudo Controles.TV.ESCALA maior.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarCatalog = require(Shared:WaitForChild("CarCatalog"))
 local Palette = require(Shared:WaitForChild("Palette"))
 local CarPaint = require(Shared:WaitForChild("CarPaint"))
+local Controles = require(Shared:WaitForChild("Controles"))
 local dataSync = ReplicatedStorage:WaitForChild("DataSync") :: RemoteEvent
 local shopAction = ReplicatedStorage:WaitForChild("ShopAction") :: RemoteFunction
 local getData = ReplicatedStorage:WaitForChild("GetData") :: RemoteFunction
@@ -28,6 +35,19 @@ gui.ResetOnSpawn = false
 gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 gui.DisplayOrder = 5
 gui.Parent = player:WaitForChild("PlayerGui")
+
+local ATRIBUTO_DINHEIRO = "Dinheiro" -- PlayerData.ATRIBUTO_DINHEIRO (servidor)
+local FECHAR = "FecharLoja" -- ação do B do controle com a loja aberta
+
+-- TV: cada bloco da tela ganha um UIScale (cresce a partir do próprio ponto de âncora, dentro da área segura)
+local escala = Controles.escalaTela(GuiService:IsTenFootInterface())
+local function escalar(o: GuiObject)
+	if escala ~= 1 then
+		local u = Instance.new("UIScale")
+		u.Scale = escala
+		u.Parent = o
+	end
+end
 
 local function make(class: string, props: { [string]: any }, parent: Instance?)
 	local o = Instance.new(class)
@@ -67,6 +87,7 @@ end
 
 -- ===== Dinheiro (topo, direita) e botão de menu =====
 local pill = make("Frame", {
+	Name = "Carteira",
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -12, 0, 8),
 	Size = UDim2.fromOffset(150, 40),
@@ -75,12 +96,15 @@ local pill = make("Frame", {
 }, gui)
 round(pill, 20)
 make("UIStroke", { Color = GOOD, Thickness = 1.5 }, pill)
+escalar(pill)
 local moneyLabel = text(pill, "$ ...", 20, GOOD, Enum.Font.GothamBlack, {
+	Name = "Dinheiro",
 	Size = UDim2.fromScale(1, 1),
 	TextXAlignment = Enum.TextXAlignment.Center,
 })
 
 local menuBtn = make("TextButton", {
+	Name = "Menu",
 	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(0, 12, 0.45, 0),
 	Size = UDim2.fromOffset(110, 56),
@@ -92,10 +116,12 @@ local menuBtn = make("TextButton", {
 	TextSize = 20,
 }, gui)
 round(menuBtn, 14)
+escalar(menuBtn)
 make("UIStroke", { Color = ACCENT, Thickness = 1.5, Transparency = 0.3 }, menuBtn)
 
 -- ===== Painel principal =====
 local modal = make("Frame", {
+	Name = "Loja",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromScale(0.94, 0.86),
@@ -105,8 +131,11 @@ local modal = make("Frame", {
 round(modal, 18)
 make("UIStroke", { Color = ACCENT, Thickness = 2 }, modal)
 make("UISizeConstraint", { MaxSize = Vector2.new(720, 520) }, modal)
+escalar(modal)
 
 local closeBtn = make("TextButton", {
+	Name = "Fechar",
+	Selectable = true,
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -10, 0, 10),
 	Size = UDim2.fromOffset(52, 52),
@@ -136,6 +165,7 @@ local toast = text(modal, "", 16, Color3.new(1, 1, 1), nil, {
 })
 
 local content = make("ScrollingFrame", {
+	Name = "Lista",
 	Position = UDim2.fromOffset(10, 72),
 	Size = UDim2.new(1, -20, 1, -106),
 	BackgroundTransparency = 1,
@@ -161,6 +191,8 @@ end
 
 local function tabButton(id: string, label: string, order: number)
 	local b = make("TextButton", {
+		Name = "Aba_" .. id,
+		Selectable = true,
 		LayoutOrder = order,
 		Size = UDim2.new(0.33, -4, 1, 0),
 		BackgroundColor3 = CARD,
@@ -192,8 +224,10 @@ local function row(order: number, height: number)
 	return f
 end
 
-local function actionButton(parent: Instance, label: string, color: Color3, enabled: boolean, onClick: () -> ())
+local function actionButton(parent: Instance, name: string, label: string, color: Color3, enabled: boolean, onClick: () -> ())
 	local b = make("TextButton", {
+		Name = name,
+		Selectable = enabled, -- o controle só para nos botões que fazem algo
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -10, 0.5, 0),
 		Size = UDim2.fromOffset(120, 50),
@@ -227,7 +261,7 @@ local function renderGarage()
 			order += 1
 			local r = carRow(order, def)
 			local isSel = state.selected == def.id
-			actionButton(r, isSel and "EM USO" or "USAR", ACCENT, not isSel, function()
+			actionButton(r, "Acao_" .. def.id, isSel and "EM USO" or "USAR", ACCENT, not isSel, function()
 				act("Select", def.id)
 			end)
 		end
@@ -240,10 +274,10 @@ local function renderDealer()
 		order += 1
 		local r = carRow(order, def)
 		if state.owned[def.id] then
-			actionButton(r, "TEM", GOOD, false, function() end)
+			actionButton(r, "Acao_" .. def.id, "TEM", GOOD, false, function() end)
 		else
 			local can = state.money >= def.price
-			actionButton(r, can and "COMPRAR" or "FALTA $", GOOD, can, function()
+			actionButton(r, "Acao_" .. def.id, can and "COMPRAR" or "FALTA $", GOOD, can, function()
 				act("Buy", def.id)
 			end)
 		end
@@ -261,6 +295,8 @@ local function renderPaint()
 	local head = row(1, 56)
 	text(head, "Carro: " .. def.name .. "  ·  $ " .. money(Palette.PRICE) .. " por peça", 16, Color3.new(1, 1, 1), nil, { Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -150, 1, 0) })
 	local nextBtn = make("TextButton", {
+		Name = "Trocar",
+		Selectable = true,
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -10, 0.5, 0),
 		Size = UDim2.fromOffset(120, 40),
@@ -289,9 +325,12 @@ local function renderPaint()
 		local r = row(1 + i, 120)
 		text(r, labels[slot], 18, Color3.new(1, 1, 1), nil, { Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -28, 0, 24) })
 		local grid = make("Frame", { Position = UDim2.fromOffset(10, 34), Size = UDim2.new(1, -20, 1, -40), BackgroundTransparency = 1 }, r)
-		make("UIGridLayout", { CellSize = UDim2.fromOffset(48, 36), CellPadding = UDim2.fromOffset(6, 6) }, grid)
+		local amostra = Controles.LOJA.AMOSTRA -- alvo de toque de pelo menos 44 x 44
+		make("UIGridLayout", { CellSize = UDim2.fromOffset(amostra.X, amostra.Y), CellPadding = UDim2.fromOffset(6, 6) }, grid)
 		for ci, c in Palette.colors do
 			local sw = make("TextButton", {
+				Name = "Cor_" .. slot .. "_" .. ci,
+				Selectable = true,
 				BackgroundColor3 = c.color,
 				Text = current[slot] == ci and "✓" or "",
 				TextColor3 = Color3.new(0, 0, 0),
@@ -309,7 +348,29 @@ local function renderPaint()
 	end
 end
 
+-- ===== Controle (gamepad) =====
+local function comControle(): boolean
+	return Controles.ehControle(UserInputService:GetLastInputType())
+end
+
+-- o botão selecionado pelo controle está nesta loja
+local function selecionadoAqui(): GuiObject?
+	local sel = GuiService.SelectedObject
+	if sel and sel:IsDescendantOf(modal) then
+		return sel
+	end
+	return nil
+end
+
+local function selecionarPrimeiro()
+	local b = modal:FindFirstChild("Aba_" .. tab, true) or tabButtons.garage
+	GuiService.SelectedObject = b
+end
+
 function render()
+	-- refazer a loja destrói os botões: a seleção do controle volta para o botão de mesmo nome
+	local sel = selecionadoAqui()
+	local nomeSel = sel and sel.Name
 	for id, b in tabButtons do
 		b.BackgroundColor3 = id == tab and ACCENT or CARD
 		b.TextColor3 = id == tab and Color3.fromRGB(10, 14, 22) or Color3.new(1, 1, 1)
@@ -330,6 +391,51 @@ function render()
 	else
 		renderPaint()
 	end
+	if nomeSel and (not sel or sel.Parent == nil or not sel:IsDescendantOf(modal)) then
+		local novo = modal:FindFirstChild(nomeSel, true)
+		if novo and novo:IsA("GuiButton") and novo.Selectable then
+			GuiService.SelectedObject = novo
+		else
+			selecionarPrimeiro()
+		end
+	end
+end
+
+-- quantos carros da concessionária dá para comprar agora (a loja aberta só é refeita quando isto muda)
+local function compraveis(): number
+	local n = 0
+	if state then
+		for _, def in CarCatalog.list do
+			if not state.owned[def.id] and type(def.price) == "number" and state.money >= def.price then
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
+local function fechar()
+	modal.Visible = false
+	ContextActionService:UnbindAction(FECHAR)
+	if selecionadoAqui() then
+		GuiService.SelectedObject = nil
+	end
+end
+
+local function abrir()
+	modal.Visible = true
+	toast.Text = ""
+	render()
+	-- B do controle fecha (acima do B do DRIFT enquanto a loja está aberta)
+	ContextActionService:BindActionAtPriority(FECHAR, function(_, estado: Enum.UserInputState)
+		if estado == Enum.UserInputState.Begin then
+			fechar()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value + 1, Enum.KeyCode.ButtonB)
+	if comControle() then
+		selecionarPrimeiro()
+	end
 end
 
 dataSync.OnClientEvent:Connect(function(snap)
@@ -341,14 +447,31 @@ dataSync.OnClientEvent:Connect(function(snap)
 	end
 end)
 
+-- só o dinheiro mudou (ganho dirigindo): o rótulo; a loja aberta só é refeita na concessionária, se mudar o que dá
+-- para comprar
+player:GetAttributeChangedSignal(ATRIBUTO_DINHEIRO):Connect(function()
+	local v = player:GetAttribute(ATRIBUTO_DINHEIRO)
+	if type(v) ~= "number" then
+		return
+	end
+	moneyLabel.Text = "$ " .. money(v)
+	if state then
+		local antes = compraveis()
+		state.money = v
+		if modal.Visible and tab == "dealer" and compraveis() ~= antes then
+			render()
+		end
+	end
+end)
+
 menuBtn.Activated:Connect(function()
-	modal.Visible = not modal.Visible
-	toast.Text = ""
-	render()
+	if modal.Visible then
+		fechar()
+	else
+		abrir()
+	end
 end)
-closeBtn.Activated:Connect(function()
-	modal.Visible = false
-end)
+closeBtn.Activated:Connect(fechar)
 
 state = getData:InvokeServer()
 if state then

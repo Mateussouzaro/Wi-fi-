@@ -153,13 +153,14 @@ function ShopService.pecasDe(player: Player, carId: string)
 	return p and p.usando or nil
 end
 
--- Opções do Diário de Bordo (só as que existem em PlayerData.PREFS, só sim/não).
+-- Opções do Diário de Bordo: só as que existem em PlayerData.PREFS; as de sim/não só true/false, graficos só
+-- "auto", "alto", "medio" ou "baixo" (PlayerData.prefValida).
 function ShopService.setPref(player: Player, name: any, value: any): (boolean, string)
 	local data = PlayerData.get(player)
 	if not data then
 		return false, "Seus dados ainda estão carregando."
 	end
-	if type(name) ~= "string" or PlayerData.PREFS[name] == nil or type(value) ~= "boolean" then
+	if not PlayerData.prefValida(name, value) then
 		return false, "Opção inválida."
 	end
 	data.prefs[name] = value

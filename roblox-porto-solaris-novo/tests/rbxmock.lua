@@ -689,3 +689,17 @@ function MODULE(parent, name, path)
 	end
 	return m
 end
+
+-- OTIM-C (additions): like Roblox, SetAttribute fires GetAttributeChangedSignal when the value changes;
+-- GuiService:IsTenFootInterface() (GuiService._p.TenFoot or MOCK_TENFOOT); GetLastInputType also reads MOCK_ENTRADA; UserInputService:GetLastInputType();
+-- ContextActionPriority values (Low 1000, Medium 2000, High 3000, as in the engine)
+function Inst.SetAttribute(o, k, v)
+	local raw = rawget(o, "_p")
+	local antes = raw._attrs[k]
+	raw._attrs[k] = v
+	local sg = raw["_ac_" .. k]
+	if sg and antes ~= v then FIRE(sg) end
+end
+function Inst.IsTenFootInterface(o) return rawget(o, "_p").TenFoot == true or MOCK_TENFOOT == true end
+function Inst.GetLastInputType(o) return rawget(o, "_p").LastInputType or MOCK_ENTRADA or Enum.UserInputType.None end
+rawset(Enum, "ContextActionPriority", { Low = { Value = 1000 }, Medium = { Value = 2000 }, Default = { Value = 2000 }, High = { Value = 3000 } })
