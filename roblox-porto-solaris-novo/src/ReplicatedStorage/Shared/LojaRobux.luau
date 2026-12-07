@@ -69,6 +69,20 @@ for _, it in LojaRobux.itens do
 	LojaRobux.porChave[it.chave] = it
 end
 
+-- Emoji do item na Loja VIP do Diário enquanto o ícone do dono (icone) não está em ImagensLivro.
+LojaRobux.EMOJI = { carro = "🏎️", dobro = "💰", vip = "⭐", rodas = "🛞", aerofolio = "🏁", neon = "🌈", solaris = "💵" }
+function LojaRobux.emoji(it: Item): string
+	local E = LojaRobux.EMOJI
+	if it.carro then
+		return E.carro
+	elseif it.efeito then
+		return E[it.efeito] or "⭐"
+	elseif it.peca then
+		return E[string.match(it.peca, "^[^:]+")] or "⭐"
+	end
+	return E.solaris
+end
+
 -- O id do Roblox de um item, ou nil quando ele ainda não foi criado (IdsRobux sem a chave, ou 0).
 function LojaRobux.id(chave: any): number?
 	local id = type(chave) == "string" and IdsRobux[chave]

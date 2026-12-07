@@ -147,8 +147,9 @@ local function carrosDosPasses(d: Data)
 	end
 end
 
--- Peças salvas de um carro: só as que existem; instalada só se foi comprada.
-local function reconcilePecas(def, c: any)
+-- Peças salvas de um carro: só as que existem; instalada só se foi comprada. Uma peça exclusiva (Pecas.passe) só
+-- com o passe dela em `passes` (os passes do save).
+local function reconcilePecas(def, c: any, passes: { [string]: boolean }?)
 	local out = { usando = {}, compradas = {} }
 	if type(c) ~= "table" then
 		return out
@@ -159,7 +160,8 @@ local function reconcilePecas(def, c: any)
 			if type(k) == "string" then
 				cat, id = string.match(k, "^([^:]+):(.+)$")
 			end
-			if v == true and cat and Pecas.opcao(def, cat, id) then
+			local passe = cat and Pecas.passe(cat, id)
+			if v == true and cat and Pecas.opcao(def, cat, id) and (not passe or (passes ~= nil and passes[passe] == true)) then
 				out.compradas[k] = true
 			end
 		end
@@ -212,7 +214,7 @@ local function reconcile(saved: any): Data
 		for id, c in saved.pecas do
 			local def = type(id) == "string" and CarCatalog.byId[id]
 			if def then
-				d.pecas[id] = reconcilePecas(def, c)
+				d.pecas[id] = reconcilePecas(def, c, d.robux.passes)
 			end
 		end
 	end

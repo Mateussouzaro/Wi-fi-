@@ -1676,6 +1676,14 @@ local function estadoPeca(id: string, cat: string, opcao: string): (string, Colo
 		return "já é sua", TINTA
 	end
 	local o = Pecas.opcoes[cat][opcao]
+	if o and o.passe then
+		-- exclusiva: trancada até ter o passe (Loja VIP); o servidor confere de novo
+		local tem = dados and dados.robux and dados.robux.passes and dados.robux.passes[o.passe] == true
+		if tem then
+			return "já é sua", TINTA
+		end
+		return o.passe == "passe_vip" and "VIP" or "Robux", CARIMBO
+	end
 	return dinheiro(o and o.preco or 0), CARIMBO
 end
 
