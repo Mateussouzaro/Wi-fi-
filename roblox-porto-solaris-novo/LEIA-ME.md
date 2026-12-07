@@ -233,7 +233,7 @@ python3 -I tests/luau2lua.py src tests/_lua && python3 -I tests/fixture_carros.p
 node tests/run_t.js tests/test_carros.lua     # 1204 verificações (inclui o Encontro, a exposição e a Vitrine VIP nos dois mapas)
 node tests/run_t.js tests/test_oficina.lua    # 2096 verificações (peças, loja, save e as peças montadas nos 13 carros)
 node tests/run_t.js tests/test_personagem.lua # 793 verificações (catálogo, vestir R15/R6 e cabeça dinâmica, sapatos, save, ordem do servidor)
-node tests/run_t.js tests/test_livro.lua      # 616 verificações (fluxo inteiro do livro num cliente simulado)
+node tests/run_t.js tests/test_livro.lua      # 618 verificações (fluxo inteiro do livro num cliente simulado)
 node tests/run_t.js tests/test_robux.lua      # 320 verificações (loja com Robux: itens, Edições VIP, save, passes)
 node tests/run_t.js tests/test_efeitos.lua    # 304 verificações (contas do drift/turbo nos 16 carros e o script num cliente simulado, com um VIP)
 node tests/run_t.js tests/test_controles.lua  # 460 verificações (botões na tela, multitoque, DRIFT, opção no save, sem sobrepor o HUD)

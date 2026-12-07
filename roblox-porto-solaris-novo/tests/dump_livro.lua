@@ -173,6 +173,14 @@ local function walk(o, px, py, pw, ph, k, clip)
 		if lim then
 			maxts = num(lim.MaxTextSize, 100)
 		end
+		-- UIPadding: o texto fica na caixa menos o padding (como no Roblox)
+		local pad = o:FindFirstChildOfClass("UIPadding")
+		if pad then
+			local function off(u)
+				return type(u) == "table" and u.args and (u.args[2] or 0) or 0
+			end
+			table.insert(partes, string.format('"pad":[%.2f,%.2f,%.2f,%.2f]', off(pad.PaddingLeft) * kk, off(pad.PaddingTop) * kk, off(pad.PaddingRight) * kk, off(pad.PaddingBottom) * kk))
+		end
 		table.insert(partes, string.format('"t":"%s","rich":%s,"tc":"%s","tt":%.3f,"ts":%.2f,"font":"%s","xa":"%s","ya":"%s","wrap":%s,"scaled":%s,"maxts":%.1f,"sc":"%s","st":%.3f,"lh":%g',
 			esc(o.Text or ""), o.RichText and "true" or "false", rgb(o.TextColor3, "27,42,53"), num(o.TextTransparency, 0), num(o.TextSize, 14) * kk,
 			enum(o.Font, "Legacy"), enum(o.TextXAlignment, "Center"), enum(o.TextYAlignment, "Center"), o.TextWrapped and "true" or "false",

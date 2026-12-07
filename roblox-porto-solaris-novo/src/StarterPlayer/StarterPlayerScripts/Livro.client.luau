@@ -609,6 +609,13 @@ local function texto(parent: Instance, t: string, x: number, y: number, w: numbe
 	return l
 end
 
+-- Rolagem de uma lista do diário que deixa a linha escolhida [topo, topo + alto] inteira à vista: parte da
+-- rolagem guardada e só anda o necessário (a lista não pula a cada toque), sem passar do fim do canvas.
+local function rolagemAVista(guardada: number, topo: number, alto: number, visivel: number, total: number): number
+	local y = math.min(math.max(guardada, topo + alto - visivel), topo)
+	return math.clamp(y, 0, math.max(0, total - visivel))
+end
+
 -- Botão "escrito à tinta": texto sem fundo; ao tocar, escurece e ganha um traço embaixo.
 local function botaoTinta(parent: Instance, t: string, x: number, y: number, w: number, h: number, tam: number, onClick: () -> ())
 	local b = make("TextButton", {
@@ -1266,12 +1273,14 @@ local function carroEsquerda(f: Frame)
 		make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 0) }, lista)
 		local botoesLista = {}
 		local ordem, categoria = 0, nil
+		local yy, linhaSel = 0, nil -- altura da lista e o topo da linha do carro escolhido
 		local larg = PAG_W - 60
 		for _, d in ipairs(CarCatalog.todos) do -- os de Solaris$ e, no fim, as Edições VIP
 			if d.category ~= categoria then
 				categoria = d.category
 				ordem += 1
 				texto(lista, "— " .. categoria .. " —", 0, 0, larg, 28, F_TITULO, 19, TINTA_CLARA, { LayoutOrder = ordem, Name = "Cat_" .. categoria })
+				yy += 28
 			end
 			ordem += 1
 			local sel = d.id == def.id
@@ -1298,10 +1307,13 @@ local function carroEsquerda(f: Frame)
 				end
 			end)
 			if sel then
-				-- deixa o carro escolhido à vista
-				local linhaY = (ordem - 1) * 42
-				lista.CanvasPosition = Vector2.new(0, math.max(0, linhaY - 100))
+				linhaSel = yy
 			end
+			yy += 46
+		end
+		if linhaSel then
+			-- deixa o carro escolhido à vista
+			lista.CanvasPosition = Vector2.new(0, rolagemAVista(linhaSel - 100, linhaSel, 46, 250, yy))
 		end
 		Ctl.ligarGrade(botoesLista, 1)
 	else
@@ -1747,7 +1759,7 @@ local function oficinaEsquerda(f: Frame)
 			TextColor3 = sel and CREME or TINTA,
 		}, f)
 		make("UITextSizeConstraint", { MaxTextSize = 20, MinTextSize = 12 }, b)
-		make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 9) }, b)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 9) }, b) -- "Escapamento" longe da borda
 		make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
 		make("UIStroke", { Color = TINTA, Thickness = 1.5, Transparency = sel and 0 or 0.35, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 		if instalada(def.id, cat.id) ~= Pecas.ORIGINAL then
@@ -1791,8 +1803,12 @@ local function oficinaEsquerda(f: Frame)
 	}, f)
 	ui.listaOficina = lista
 	local marcada = escolha or instalada(def.id, cat.id)
+	local iSel = nil
 	for i, o in ipairs(opcoes) do
 		local sel = marcada == o.id
+		if sel then
+			iSel = i
+		end
 		local b = make("TextButton", {
 			Name = "Opcao_" .. o.id,
 			Position = UDim2.fromOffset(0, (i - 1) * ROW_H),
@@ -1845,7 +1861,9 @@ local function oficinaEsquerda(f: Frame)
 			end
 		end)
 	end
-	lista.CanvasPosition = Vector2.new(0, math.clamp(rolagemOficina, 0, math.max(0, #opcoes * ROW_H - LISTA_H)))
+	-- a peça marcada sempre à vista (ex.: rodas de ouro, a última da lista)
+	local topoSel = iSel and (iSel - 1) * ROW_H or rolagemOficina
+	lista.CanvasPosition = Vector2.new(0, rolagemAVista(rolagemOficina, topoSel, iSel and ROW_H or 0, LISTA_H, #opcoes * ROW_H))
 
 	local voltar = botaoTinta(f, "‹ Voltar", 24, 386, 104, 44, 24, function()
 		tocar("folha")
@@ -2329,7 +2347,11 @@ local function personagemEsquerda(f: Frame)
 	local salvo = visualSalvo()
 	local vestido = dados ~= nil and dados.vestido == true
 	local ladrilhos = {}
+	local topoSel = nil
 	for i, o in ipairs(cat.opcoes) do
+		if provando[cat.id] == o.id then
+			topoSel = math.floor((i - 1) / TILES_LINHA) * (TILE + TILE_GAP)
+		end
 		local b = ladrilho(grade, i, cat.id, o, provando[cat.id] == o.id, vestido and salvo[cat.id] == o.id)
 		table.insert(ladrilhos, b)
 		b.Activated:Connect(function()
@@ -2346,7 +2368,8 @@ local function personagemEsquerda(f: Frame)
 		end)
 	end
 	Ctl.ligarGrade(ladrilhos, TILES_LINHA)
-	grade.CanvasPosition = Vector2.new(0, math.clamp(rolagemPersonagem, 0, math.max(0, altura - GRADE_H)))
+	-- o ladrilho provado sempre à vista
+	grade.CanvasPosition = Vector2.new(0, rolagemAVista(rolagemPersonagem, topoSel or rolagemPersonagem, topoSel and TILE or 0, GRADE_H, altura))
 
 	local voltar = botaoTinta(f, "‹ Voltar", 24, 386, 104, 44, 24, function()
 		tocar("folha")

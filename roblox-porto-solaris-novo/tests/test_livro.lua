@@ -962,6 +962,29 @@ do
 	tocar(ui.esq, "Opcao_ouro")
 	check(acha(acha(ui.esq, "Opcao_ouro"), "Status").Text == "Robux" and acha(ui.dir, "Preco").Text == "Robux", "rodas de ouro: trancadas (Robux)")
 	check(acha(ui.dir, "Acao").Text == "Loja VIP ›", "carimbo da peça trancada: Loja VIP")
+	-- a lista rola até a peça escolhida (rodas de ouro é a última): a linha inteira dentro da parte visível
+	do
+		local lista = acha(ui.esq, "Lista")
+		local linha = acha(lista, "Opcao_ouro")
+		local y0, cy = linha.Position.Y.Offset, lista.CanvasPosition.Y
+		check(cy > 0 and y0 >= cy and y0 + linha.Size.Y.Offset <= cy + lista.Size.Y.Offset and cy <= lista.CanvasSize.Y.Offset - lista.Size.Y.Offset,
+			string.format("Oficina: rodas de ouro à vista na lista (linha %d-%d, canvas %d-%d)", y0, y0 + linha.Size.Y.Offset, cy, cy + lista.Size.Y.Offset))
+	end
+	-- abas da Oficina: o nome cabe dentro do padding (estimativa Fondamento: até 0,52 em por letra no tamanho mínimo)
+	do
+		local apertadas = {}
+		for _, c in ipairs(Pecas.categorias) do
+			local b = acha(ui.esq, "Cat_" .. c.id)
+			local pad, lim = b:FindFirstChildOfClass("UIPadding"), b:FindFirstChildOfClass("UITextSizeConstraint")
+			local pl, pr = pad and pad.PaddingLeft.args[2] or 0, pad and pad.PaddingRight.args[2] or 0
+			local livre = b.Size.X.Offset - pl - pr
+			local cabe = utf8.len(b.Text) * 0.52 * lim.MinTextSize
+			if not (b.TextScaled and pl >= 6 and pr >= 6 and cabe <= livre and b.Size.Y.Offset >= 42) then
+				table.insert(apertadas, string.format("%s(%.0f/%.0f)", b.Text, cabe, livre))
+			end
+		end
+		check(#apertadas == 0, "Oficina: nomes das abas cabem sem encostar na borda " .. table.concat(apertadas, ", "))
+	end
 	quadro("21_oficina_exclusiva", "Oficina: peça exclusiva trancada, o carimbo leva à Loja VIP")
 	tocar(ui.dir, "Acao")
 	rodar(0.15 + LC.T.virar + 0.3)
