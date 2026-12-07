@@ -1,8 +1,9 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 32
-  (a Vitrine VIP com os 3 carros VIP, etapa 1 da loja com Robux), em 7 dez 2026; a 31 trouxe o rosto do Seu
-  Personagem nas cabeças dinâmicas e a 30 a Clearview City como mapa. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 33
+  (os efeitos de drift e turbo: fumaça, marcas de pneu e chamas no escape), em 7 dez 2026; a 32 trouxe a Vitrine
+  VIP com os 3 carros VIP (etapa 1 da loja com Robux), a 31 o rosto do Seu Personagem nas cabeças dinâmicas e a 30
+  a Clearview City como mapa. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
 - O outro Porto Solaris (universo 10777060687, pasta `roblox-porto-solaris/`) não foi mexido.
 - `src/` é o projeto do dono como veio no zip, mais o que está listado abaixo. `python3 build.py` monta `place.rbxlx`
   (o jogo sem o mapa) e, com `assets/clearview.rbxl` presente, `place.rbxl` (o jogo com a Clearview City). O que é
@@ -131,6 +132,33 @@ num pedestal); o carimbo **Vestir** salva e veste o personagem no jogo. **Sortea
   produtos; nada é criado. Imagens: `production/qa/evidence/porto-vitrine-vip-*.png`
   (`VISTAS=vitrine,vitrine_porta,vitrine_dentro,vitrine_placa,vitrine_cima node tests/render_mapa.js ...`).
 
+## Efeitos de drift e turbo (versão 33)
+
+Só no cliente de cada jogador (`StarterPlayerScripts/EfeitosCarro.client.luau`), para todos os carros de
+`Workspace.Cars` perto da câmera, inclusive os dos outros jogadores e as Edições VIP que o dono tira da Vitrine VIP
+(os carros parados em exposição, em `Workspace.VitrineVIP`, ficam sem efeito). Não muda a física nem o servidor.
+
+- **Drift**: o ângulo entre a frente do carro e para onde ele vai, mais a velocidade, soltam fumaça das rodas de trás
+  e deixam marcas de pneu no chão (raio para baixo, somem em ~6 s, no máximo 240 pedaços reaproveitados). Arrancada
+  com o pé no fundo e freada forte (roda girando ao contrário) também soltam fumaça.
+- **Escape**: pé no fundo perto da velocidade máxima solta chamas nas ponteiras: laranja de fábrica, maiores e com
+  núcleo azul com **turbo**, mais fortes ainda com **biturbo**. Soltar o acelerador em alta solta um clarão e
+  faíscas, no mesmo quadro do estalo do escapamento da Oficina. Sem escapamento da Oficina, as chamas saem das
+  ponteiras de fábrica medidas (Sora GT, Mustero Mach, Superbo) ou de duas saídas no para-choque.
+- **Celular**: atualiza a 15–30 vezes por segundo (não a cada quadro), só os carros mais perto (3 a 10 conforme a
+  qualidade gráfica do Roblox, até 250 studs), tetos duros de partículas e marcas; na qualidade 1 desliga; tudo
+  some quando o carro some.
+- Todos os números (ângulos, taxas, tamanhos, cores, vidas, limites por qualidade) ficam em
+  `Shared/EfeitosCarro.luau`, com comentários; as contas são funções puras testadas.
+- Arte própria: `tools/arte_efeitos.py` desenha fumaça, chama, faísca, clarão e marca de pneu (`efeito_*`, enviados
+  com `tools/enviar_imagens.py`, aprovados). Se uma imagem falhar no jogo, o script usa as texturas do próprio
+  Roblox no lugar.
+- Imagens (`production/qa/evidence/porto-efeitos-*.png`): `node tests/run_t.js tests/dump_efeitos.lua > efeitos.txt`
+  roda o script de verdade no cliente simulado em quatro cenas, e
+  `node tests/render_efeitos.js cena.json efeitos.txt <pasta da arte> <destino>` desenha (o `cena.json` é o do
+  `cena_mapa.py`). As partículas são simuladas de novo no desenho como o ParticleEmitter é documentado, e as malhas
+  aparecem como caixas: é uma aproximação, não uma captura do Roblox.
+
 ## Testes
 
 ```
@@ -140,7 +168,8 @@ node tests/run_t.js tests/test_oficina.lua    # 1894 verificações (peças, loj
 node tests/run_t.js tests/test_personagem.lua # 793 verificações (catálogo, vestir R15/R6 e cabeça dinâmica, sapatos, save, ordem do servidor)
 node tests/run_t.js tests/test_livro.lua      # 466 verificações (fluxo inteiro do livro num cliente simulado)
 node tests/run_t.js tests/test_robux.lua      # 229 verificações (loja com Robux: itens, Edições VIP, save, passes)
-python3 build.py && python3 -I tests/test_lugar.py  # 133 verificações no place.rbxl publicado
+node tests/run_t.js tests/test_efeitos.lua    # 285 verificações (contas do drift/turbo nos 16 carros e o script num cliente simulado, com um VIP)
+python3 build.py && python3 -I tests/test_lugar.py  # 140 verificações no place.rbxl publicado
 ```
 
 `test_lugar.py` confere o arquivo que vai para o Roblox: os scripts são exatamente os de `src/`, a cidade não tem
