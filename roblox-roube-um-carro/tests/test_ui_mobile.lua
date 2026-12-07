@@ -513,5 +513,19 @@ check(pg.RoubeEtiquetas:FindFirstChild("Etiqueta_1") == nil, "etiqueta some na v
 -- nenhum id de asset quebrado: a interface não usa imagens
 for _, o in ipairs(pg:GetDescendants()) do check(o.ClassName ~= "ImageLabel" and o.ClassName ~= "ImageButton", "sem imagem com id: " .. caminho(o)) end
 CTX_PASTA = pasta
+-- sons (item 6 do acabamento): todos com id de asset, sem reserva rbxasset, música em loop no SoundService
+local Ids = require(SHARED.Ids)
+for _, k in ipairs({ "compra", "moedas", "sirene", "roubo_ok", "upgrade", "clique", "evento", "musica" }) do
+	check(type(Ids.sons[k]) == "number" and Ids.sons[k] > 1e6, "som com id: " .. k)
+end
+local ssv = game:GetService("SoundService")
+local fundo = ssv:FindFirstChild("Musica") and ssv.Musica:FindFirstChild("Fundo")
+check(fundo ~= nil and fundo.Looped == true and fundo.SoundId == "rbxassetid://" .. Ids.sons.musica, "música de fundo em loop")
+ctx.som("sirene")
+local sir = ssv:FindFirstChild("UI_sirene")
+check(sir ~= nil and sir.SoundId == "rbxassetid://" .. Ids.sons.sirene, "sirene usa o id (sem rbxasset)")
+for _, o in ipairs(ssv:GetDescendants()) do
+	if o.ClassName == "Sound" then check(not tostring(o.SoundId):find("rbxasset://", 1, true), "sem som rbxasset: " .. o.Name) end
+end
 if FIM_FOTOS then FIM_FOTOS() end
 FIM()

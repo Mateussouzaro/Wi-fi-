@@ -67,7 +67,7 @@ function UpgradesUI.criar(ctx)
 				if item then table.insert(args, item) end
 				ctx.chamar("ComprarUpgrade", args, function(ok)
 					Tema.piscar(bt, ok and C.verde or C.vermelho)
-					if ok then ctx.som("compra") end
+					if ok then ctx.som("upgrade") end
 				end)
 			end,
 			aoBloqueado = function()

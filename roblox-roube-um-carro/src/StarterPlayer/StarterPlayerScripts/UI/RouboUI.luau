@@ -85,7 +85,7 @@ function RouboUI.criar(ctx)
 			if p.resultado and p.resultado ~= "ok" then
 				ctx.notificar(Textos.RESULTADOS[p.resultado] or ctx.t(p.resultado), "erro")
 			elseif p.resultado == "ok" then
-				ctx.som("uau")
+				ctx.som("roubo_ok")
 			end
 		else
 			estado = { fase = p.fase, t = p.t or ctx.agora(), total = p.total or 1, prazoAte = p.prazoAte, nome = def and def.nome or "" }

@@ -11,8 +11,6 @@ local App = {}
 local MODULOS = { "Notificacoes", "HUD", "Inventario", "Veiculos", "Raridades", "UpgradesUI", "Ranking", "Configuracoes",
 	"RouboUI", "Etiquetas", "MenuPrincipal" }
 
--- sons de reserva embutidos no cliente Roblox (sem id de asset) para o que precisa tocar mesmo com Ids.sons = 0
-local SOM_RESERVA = { sirene = "rbxasset://sounds/electronicpingshort.wav" }
 
 function App.iniciar(o)
 	local UI = o.pastaUI
@@ -71,7 +69,7 @@ function App.iniciar(o)
 	local sons = {}
 	function ctx.som(nome: string)
 		local id = ctx.Ids.sons[nome]
-		local src = (type(id) == "number" and id > 0) and ("rbxassetid://" .. id) or SOM_RESERVA[nome]
+		local src = (type(id) == "number" and id > 0) and ("rbxassetid://" .. id) or nil
 		if not src or ctx.prefs.sons <= 0 then return end
 		local s = sons[nome]
 		if not s then
@@ -82,6 +80,17 @@ function App.iniciar(o)
 		s:Play()
 	end
 	Tema.aoClique = function() ctx.som("clique") end
+	--- Música de fundo (Ids.sons.musica, em loop): SoundService > Folder "Musica" (Configuracoes ajusta o volume).
+	function ctx.musica()
+		local id = ctx.Ids.sons.musica
+		if type(id) ~= "number" or id <= 0 then return nil end
+		local pasta = SoundService:FindFirstChild("Musica") or Tema.novo("Folder", { Name = "Musica" }, SoundService)
+		local s = pasta:FindFirstChild("Fundo") or Tema.novo("Sound", { Name = "Fundo", SoundId = "rbxassetid://" .. id, Looped = true }, pasta)
+		s.Volume = 0.5 * ctx.prefs.musica
+		if not s.Playing then pcall(function() s:Play() end) end
+		return s
+	end
+	ctx.musica()
 
 	-- --------------------------------------------------------- escala e painéis
 	local cam = workspace.CurrentCamera
@@ -228,7 +237,12 @@ function App.iniciar(o)
 		ctx.notificar(ok and s or Textos.f(a.chave), a.tipo)
 		if a.tipo == "erro" then ctx.som("erro") elseif a.chave == "compra_ok" then ctx.som("compra") end
 	end)
-	ligar("Evento", function(ev) ctx.evento = ev ctx.mudou("evento") end)
+	ligar("Evento", function(ev)
+		local antes = ctx.evento and ctx.evento.id
+		ctx.evento = ev
+		if type(ev) == "table" and ev.id and ev.id ~= antes then ctx.som("evento") end
+		ctx.mudou("evento")
+	end)
 	ligar("Coleta", function(c)
 		if type(c) == "table" and (c.valor or 0) > 0 then
 			ctx.notificar(ctx.t("coleta", ctx.Formato.dinheiro(c.valor)), "dinheiro")

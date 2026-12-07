@@ -12,11 +12,17 @@
     "concessionaria_especial": 0
   },
   "sons": {
-    "compra": 0,
-    "uau": 0,
-    "sirene": 0,
-    "moedas": 0,
-    "portao": 0
+    "compra": 119525922373144,
+    "moedas": 75259543495469,
+    "sirene": 125310891822408,
+    "roubo_ok": 119232964074182,
+    "upgrade": 77072688927182,
+    "clique": 81705501040975,
+    "evento": 80764234556249,
+    "musica": 132246017282206,
+    "uau": 97341868649482,
+    "portao": 140633489238179,
+    "golpe": 87669156660479
   },
   "imagens": {},
   "malhas": {
@@ -32,5 +38,6 @@
     "nave_neon": 0,
     "cometa_arco_iris": 0,
     "diamante_real": 0
-  }
+  },
+  "_sons": "Reuso de sons já enviados pelo mesmo dono: roblox-fazenda-amiga/data/audios.json (compra, moedas, sirene=sfx_alarme, roubo_ok=sfx_perfeito, upgrade=sfx_missao, evento=sfx_apito, musica=mus_estadio, uau=sfx_torcida, golpe=sfx_chute) e roblox-porto-solaris-novo/data/sons.json (clique=caneta, portao=abre). 'erro' fica sem som (0 = silêncio)."
 }
