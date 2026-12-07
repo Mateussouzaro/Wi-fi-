@@ -5,7 +5,7 @@ local Players = game:GetService("Players")
 
 local RouboUI = {}
 
-RouboUI.AJUSTES = { ALERTA = 20, ALCANCE_GOLPE = 14, RAIO_SETA = 110 }
+RouboUI.AJUSTES = { ALERTA = 20, ALCANCE_GOLPE = 14, }
 
 function RouboUI.criar(ctx)
 	local Tema, Fmt, Cat, Textos = ctx.Tema, ctx.Formato, ctx.CarCatalog, ctx.Textos
@@ -28,7 +28,8 @@ function RouboUI.criar(ctx)
 		size = UDim2.fromOffset(64, 24), pos = UDim2.new(1, -8, 0, 28), ancora = Vector2.new(1, 0), alinhar = Enum.TextXAlignment.Right })
 
 	-- seta para a garagem
-	local seta = Tema.novo("Frame", { Name = "Seta", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	-- bússola fixa acima da barra (não cobre avisos nem HUD); só a ponta gira para a garagem
+	local seta = Tema.novo("Frame", { Name = "Seta", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -112),
 		Size = UDim2.fromOffset(54, 54), BackgroundColor3 = C.vermelho, Visible = false }, raiz)
 	Tema.canto(seta, 27)
 	Tema.borda(seta, Color3.new(1, 1, 1), 3)
@@ -37,14 +38,14 @@ function RouboUI.criar(ctx)
 	-- alerta da vítima (entra em primeiro na coluna de avisos)
 	local coluna = ctx.modulos.Notificacoes.coluna
 	local alerta = Tema.novo("Frame", { Name = "AlertaRoubo", BackgroundColor3 = C.vermelho, BorderSizePixel = 0, LayoutOrder = 0,
-		Size = UDim2.fromOffset(300, 56), Visible = false }, coluna)
+		Size = UDim2.fromOffset(300, 66), Visible = false }, coluna)
 	Tema.canto(alerta, 10)
 	Tema.borda(alerta, Color3.new(1, 1, 1), 2.5)
 	Tema.gradiente(alerta, { Color3.new(1, 1, 1), Color3.fromRGB(170, 160, 170) }, 90)
-	Tema.rotulo(alerta, { nome = "Icone", texto = "🚨", tam = 24, contorno = false, size = UDim2.fromOffset(40, 56), pos = UDim2.fromOffset(4, 0) })
+	Tema.rotulo(alerta, { nome = "Icone", texto = "🚨", tam = 24, contorno = false, size = UDim2.fromOffset(40, 66), pos = UDim2.fromOffset(4, 0) })
 	Tema.rotulo(alerta, { nome = "Titulo", texto = ctx.t("alerta_titulo"), tam = 16, peso = "pesado", italico = true, contorno = 2,
 		size = UDim2.new(1, -52, 0, 24), pos = UDim2.fromOffset(46, 3), alinhar = Enum.TextXAlignment.Left })
-	local lAlerta = Tema.rotulo(alerta, { nome = "Texto", texto = "", tam = 12, peso = "pesado", size = UDim2.new(1, -52, 0, 26),
+	local lAlerta = Tema.rotulo(alerta, { nome = "Texto", texto = "", tam = 12, peso = "pesado", size = UDim2.new(1, -52, 0, 34),
 		pos = UDim2.fromOffset(46, 26), alinhar = Enum.TextXAlignment.Left, quebra = true })
 
 	-- golpear
@@ -71,7 +72,6 @@ function RouboUI.criar(ctx)
 		local rel = cam.CFrame:PointToObjectSpace(g:GetPivot().Position)
 		local ang = math.atan2(rel.X, -rel.Z)
 		seta.Visible = true
-		seta.Position = UDim2.new(0.5, math.sin(ang) * A.RAIO_SETA, 0.5, -math.cos(ang) * A.RAIO_SETA)
 		lSeta.Rotation = math.deg(ang)
 		seta.BackgroundColor3 = (estado and estado.fase == "carregando") and C.laranja or C.vermelho
 	end

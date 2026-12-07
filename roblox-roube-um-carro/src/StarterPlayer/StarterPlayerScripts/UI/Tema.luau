@@ -282,8 +282,8 @@ function Tema.miniCarro(pai, def, w: number, pos, ancora)
 	local h = w * 0.55
 	local c = Tema.novo("Frame", { Name = "MiniCarro", BackgroundTransparency = 1, Size = UDim2.fromOffset(w, h), Position = pos or UDim2.new(),
 		AnchorPoint = ancora or Vector2.new(0, 0) }, pai)
-	local cor1 = def.cores and def.cores[1] or Tema.COR.azul
-	local cor2 = def.cores and def.cores[2] or Tema.COR.escuro
+	local cor1 = def.cores and (def.cores.principal or def.cores[1]) or Tema.COR.azul
+	local cor2 = def.cores and (def.cores.detalhe or def.cores[2]) or Tema.COR.escuro
 	local L, ch, cw, chh, dx, rw = w * f[1], h * f[2] * 1.6, w * f[3], h * f[4] * 1.6, w * f[5], w * f[6]
 	local base = h - rw * 0.55 -- linha da carroceria (as rodas ficam metade para baixo)
 	local x0 = (w - L) / 2
@@ -303,7 +303,7 @@ function Tema.miniCarro(pai, def, w: number, pos, ancora)
 	Tema.novo("Frame", { Name = "Farol", BackgroundColor3 = rgb(255, 245, 180), BorderSizePixel = 0, Position = UDim2.new(1, -7, 0.18, 0), Size = UDim2.fromOffset(5, math.max(3, ch * 0.22)) }, corpo)
 	if def.categoria == "corrida" or def.categoria == "hipercarro" or def.categoria == "supercarro" then
 		local asa = Tema.novo("Frame", { Name = "Aerofolio", BackgroundColor3 = cor2, BorderSizePixel = 0,
-			Position = UDim2.fromOffset(x0 + 2, base - ch - chh * 0.9), Size = UDim2.fromOffset(L * 0.16, math.max(3, chh * 0.35)) }, c)
+			Position = UDim2.fromOffset(x0 + 1, base - ch - math.max(3, chh * 0.35) - 1), Size = UDim2.fromOffset(L * 0.16, math.max(3, chh * 0.35)) }, c)
 		Tema.borda(asa, Tema.COR.escuro, 1)
 	end
 	if rw > 0 then

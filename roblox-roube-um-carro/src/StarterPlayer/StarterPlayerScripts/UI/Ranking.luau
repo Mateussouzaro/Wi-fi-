@@ -66,8 +66,10 @@ function Ranking.criar(ctx)
 	end
 
 	function desenhar()
+		local k = 0
 		for i, b in ipairs(botoes) do
 			b.Visible = existe(ABAS[i].stat) or i == 1
+			if b.Visible then b.Position = UDim2.fromOffset(k * 158, 0) k = k + 1 end
 			b.BackgroundColor3 = i == aba and C.laranja or C.azul
 			b:SetAttribute("Cor", b.BackgroundColor3)
 		end
