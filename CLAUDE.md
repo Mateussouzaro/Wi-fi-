@@ -63,6 +63,33 @@ See `docs/COLLABORATIVE-DESIGN-PRINCIPLE.md` for full protocol and examples.
 > **First session?** Say "make me a game" (`/prototype`), or run `/start` to begin
 > the guided onboarding flow.
 
+## Economia de tokens
+
+**SISTEMA DE ECONOMIA INTELIGENTE DE TOKENS** — Otimizar obrigatoriamente o consumo
+de tokens durante todo o desenvolvimento.
+
+1. Não repetir informações que já foram apresentadas.
+2. Não explicar novamente códigos que já foram compreendidos.
+3. Não reescrever arquivos inteiros quando apenas algumas linhas precisam ser corrigidas.
+4. Modificar somente os arquivos necessários.
+5. Antes de desenvolver, analisar a estrutura existente do projeto.
+6. Evitar análises repetidas de modelos 3D, texturas e imagens.
+7. Não gerar relatórios enormes. Apresentar apenas resultados importantes.
+8. Dividir tarefas grandes em etapas independentes.
+9. Reutilizar componentes, scripts, sistemas e recursos existentes.
+10. Não fazer perguntas desnecessárias.
+11. Evitar gerar código duplicado.
+12. Não reconstruir sistemas que já funcionam.
+13. Manter um arquivo `PROJECT_CONTEXT.md` com o resumo atualizado do projeto,
+    decisões, sistemas implementados e tarefas pendentes.
+
+**REGRA PRINCIPAL:** Economizar tokens sem sacrificar qualidade visual, modelagem 3D,
+animações, efeitos, jogabilidade ou acabamento profissional. Priorizar alterações
+precisas e entregas funcionais.
+
+Onde fica o arquivo de contexto: `roblox-porto-solaris-novo/PROJECT_CONTEXT.md` no
+Porto Solaris; cada pasta de jogo mantém o seu próprio.
+
 ## Coding Standards
 
 @.claude/docs/coding-standards.md
