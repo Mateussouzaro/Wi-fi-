@@ -215,6 +215,29 @@ function texturaFace(face, area, v0, v1, cor, moldes, rosto) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
+// The classic head (SpecialMesh "Head": what Shared/Vestir puts over a dynamic head): a cylinder with rounded edges
+// filling the part's cube, skin coloured, with the face decal wrapped round its front half. Roblox maps the decal
+// with the head mesh's own UVs, which only exist inside Roblox: here the image spans the front half (approximation).
+function cabecaClassica(p, rosto) {
+  const L = Math.min(...p.s), R = L / 2, H = L, c = R * 0.45, pts = [new THREE.Vector2(0, -H / 2)];
+  for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + (i / 8) * (Math.PI / 2); pts.push(new THREE.Vector2(R - c + c * Math.cos(a), -H / 2 + c + c * Math.sin(a))); }
+  for (let i = 0; i <= 8; i++) { const a = (i / 8) * (Math.PI / 2); pts.push(new THREE.Vector2(R - c + c * Math.cos(a), H / 2 - c + c * Math.sin(a))); }
+  pts.push(new THREE.Vector2(0, H / 2));
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 48), new THREE.MeshStandardMaterial({ color: cor(p.col), roughness: 0.82 })));
+  if (rosto) {
+    // the front half (Roblox Front = -Z): in LatheGeometry x = r·sin φ, z = r·cos φ, so φ from π/2 to 3π/2;
+    // seen from the front, the image's right is the head's -X (as on the box faces)
+    const geo = new THREE.LatheGeometry(pts, 48, Math.PI / 2, Math.PI);
+    const pos = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, 0.5 + Math.atan2(-pos.getX(i), -pos.getZ(i)) / Math.PI, 0.5 + pos.getY(i) / H);
+    geo.scale(1.002, 1.002, 1.002);
+    const t = new THREE.Texture(rosto); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true;
+    g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.82, depthWrite: false })));
+  }
+  g.matrixAutoUpdate = false; g.matrix.copy(matrizDe(p));
+  return g;
+}
 function matrizDe(p) {
   const R = p.r;
   return new THREE.Matrix4().set(R[0], R[1], R[2], p.p[0], R[3], R[4], R[5], p.p[1], R[6], R[7], R[8], p.p[2], 0, 0, 0, 1);
@@ -241,8 +264,10 @@ async function fotoBoneco(b, w, h) {
   const moldes = { camisa: b.camisa ? await carregar(IMG(b.camisa)) : null, calca: b.calca ? await carregar(IMG(b.calca)) : null };
   const rosto = b.rosto ? await carregar(IMG(b.rosto)) : null;
   const porNome = {}; for (const p of b.partes) if (p.g === "corpo") porNome[p.n] = p;
+  const rostoEm = b.rostoEm || "Head";
   for (const p of b.partes) {
     let geo, mat;
+    if (p.malha === "Head") { sc.add(cabecaClassica(p, p.n === rostoEm ? rosto : null)); continue; }
     if (p.sh === "Cylinder") { geo = new THREE.CylinderGeometry(p.s[1] / 2, p.s[1] / 2, p.s[0], 28); geo.rotateZ(Math.PI / 2); }
     else if (p.sh === "Ball") geo = new THREE.SphereGeometry(p.s[0] / 2, 24, 16);
     else geo = new THREE.BoxGeometry(p.s[0], p.s[1], p.s[2]);
@@ -255,14 +280,14 @@ async function fotoBoneco(b, w, h) {
         let acc = 0; for (const q of pilha) { if (q === p) { v0 = acc / total; v1 = (acc + q.s[1]) / total; } acc += q.s[1]; }
       }
       const camadas = info ? info[2].map((k) => moldes[k]) : [];
-      mat = FACES.map((f) => new THREE.MeshStandardMaterial({ map: texturaFace(f, info ? info[0] : null, v0, v1, p.col, camadas, p.n === "Head" && f === "F" ? rosto : null), roughness: 0.82 }));
+      mat = FACES.map((f) => new THREE.MeshStandardMaterial({ map: texturaFace(f, info ? info[0] : null, v0, v1, p.col, camadas, p.n === rostoEm && f === "F" ? rosto : null), roughness: 0.82 }));
     } else {
       mat = new THREE.MeshStandardMaterial({ color: cor(p.col), roughness: p.m === "Wood" ? 0.9 : p.m === "SmoothPlastic" ? 0.55 : 0.75 });
     }
     const mesh = new THREE.Mesh(geo, mat);
     mesh.matrixAutoUpdate = false; mesh.matrix.copy(matrizDe(p)); sc.add(mesh);
   }
-  const cabeca = porNome.Head;
+  const cabeca = porNome.Head || porNome[rostoEm]; // a dynamic head is invisible: the classic one over it
   if (b.cabelo && cabeca) {
     const cab = await cabeloRecortado(b.cabelo);
     if (cab) {

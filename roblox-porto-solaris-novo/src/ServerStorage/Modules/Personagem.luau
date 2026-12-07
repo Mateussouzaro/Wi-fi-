@@ -4,6 +4,8 @@
 --
 -- Ordem ao nascer: espera o avatar do Roblox terminar de carregar (senão ele chega depois e cobre a roupa),
 -- guarda esse avatar (para o botão "Avatar do Roblox" devolver sem pedir nada à internet) e só então veste.
+-- Se a cabeça for trocada depois de vestido (cabeça dinâmica refeita), veste de novo: o rosto escolhido fica numa
+-- cabeça clássica posta por cima da cabeça de verdade (Shared/Vestir).
 local Players = game:GetService("Players")
 local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +22,7 @@ local PASSO = 0.25
 local original: { [Player]: HumanoidDescription } = {} -- o avatar do Roblox de cada jogador
 local pronto: { [Player]: Model } = {} -- personagem que já terminou de carregar o avatar
 local pedido: { [Player]: number } = {} -- o pedido mais novo ganha (vestir e tirar podem se cruzar)
+local vigiados: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- personagens com o vigia da cabeça
 
 -- O HumanoidDescription de um visual: corpo clássico, cor da pele e o cabelo; o resto vazio (tira chapéus,
 -- roupas e acessórios do avatar). Rosto, roupas e sapatos vêm depois, de Vestir.aplicar.
@@ -41,9 +44,15 @@ function Personagem.descricao(visual: any): HumanoidDescription
 	return d
 end
 
-local function aplicarDescricao(hum: Humanoid, desc: HumanoidDescription): boolean
+-- reset = true: ApplyDescriptionReset, que refaz o boneco inteiro mesmo o que um script mexeu (a cabeça escondida
+-- por Vestir); o ApplyDescription comum só troca o que mudou na descrição.
+local function aplicarDescricao(hum: Humanoid, desc: HumanoidDescription, reset: boolean?): boolean
 	local ok, err = pcall(function()
-		hum:ApplyDescription(desc)
+		if reset then
+			hum:ApplyDescriptionReset(desc)
+		else
+			hum:ApplyDescription(desc)
+		end
 	end)
 	if not ok then
 		warn("[Personagem] ApplyDescription falhou:", err)
@@ -92,12 +101,33 @@ function Personagem.atualizar(player: Player)
 		return
 	end
 	Vestir.tirar(char)
-	aplicarDescricao(hum, (desc :: HumanoidDescription):Clone())
+	aplicarDescricao(hum, (desc :: HumanoidDescription):Clone(), true)
+end
+
+-- Uma cabeça nova depois de vestido (o avatar terminando de carregar, um ApplyDescription que refaz a cabeça)
+-- chegaria com o rosto do avatar: veste de novo, no fim do quadro (a cabeça já com tudo dentro).
+local function vigiarCabeca(player: Player, char: Model)
+	if vigiados[char] then
+		return
+	end
+	vigiados[char] = true
+	char.ChildAdded:Connect(function(filho)
+		if filho.Name ~= "Head" then
+			return
+		end
+		task.defer(function()
+			local data = PlayerData.get(player)
+			if player.Character == char and char:GetAttribute("Vestido") and data and data.vestido then
+				Vestir.aplicar(char, Aparencia.consertar(data.visual))
+			end
+		end)
+	end)
 end
 
 -- Um personagem novo do jogador (CharacterAdded).
 function Personagem.nasceu(player: Player, char: Model)
 	pronto[player] = nil
+	vigiarCabeca(player, char)
 	for _ = 1, math.ceil(ESPERA_APARENCIA / PASSO) do
 		if player:HasAppearanceLoaded() or player.Character ~= char then
 			break

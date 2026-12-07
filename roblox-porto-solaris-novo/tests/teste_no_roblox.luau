@@ -121,5 +121,51 @@ check(not Shop.paint(teste, "marlin_rs", "teto", 1) and not Shop.paint(teste, "m
 check(not Shop.buy(teste, "carro_inexistente") and not Shop.buy(teste, 123), "recusa carro inválido")
 PD.setSession(teste, nil)
 
+-- 5. "Seu Personagem" no Roblox de verdade: como é a cabeça do boneco que o Roblox monta hoje (desde a migração das
+-- cabeças dinâmicas o rosto vem pintado na malha e um Decal nela não aparece) e a cabeça clássica com o nosso rosto
+-- que Shared/Vestir põe por cima. As linhas "cabeça ..." são observação: confira a classe e os filhos.
+local Players = game:GetService("Players")
+local Vestir = require(RS.Shared.Vestir)
+local Aparencia = require(RS.Shared.Aparencia)
+local okM, boneco = pcall(function()
+	return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+end)
+check(okM and boneco ~= nil, "o Roblox monta o boneco R15 padrão" .. (okM and "" or (": " .. tostring(boneco))))
+if okM and boneco then
+	local cabeca = boneco:FindFirstChild("Head") :: BasePart
+	local filhos = {}
+	for _, c in cabeca:GetChildren() do
+		table.insert(filhos, c.ClassName .. " " .. c.Name)
+	end
+	print("cabeça do boneco padrão:", cabeca.ClassName, cabeca.Size, cabeca:IsA("MeshPart") and (cabeca :: MeshPart).TextureID or "-")
+	print("cabeça, filhos:", table.concat(filhos, ", "))
+	boneco:PivotTo(CFrame.new(0, 500, 0))
+	boneco.HumanoidRootPart.Anchored = true
+	boneco.Parent = workspace
+	local visual = table.clone(Aparencia.PADRAO)
+	visual.rosto = "bigode"
+	Vestir.aplicar(boneco, visual)
+	local classica = boneco:FindFirstChild(Vestir.CABECA)
+	if cabeca:IsA("MeshPart") then
+		local malha = classica and classica:FindFirstChildOfClass("SpecialMesh")
+		local face = classica and classica:FindFirstChild("face")
+		check(classica ~= nil and malha ~= nil and malha.MeshType == Enum.MeshType.Head, "cabeça dinâmica: a cabeça clássica (SpecialMesh Head) por cima")
+		check(face ~= nil and face:IsA("Decal") and face.Texture == Aparencia.opcao("rosto", "bigode").imagem, "cabeça clássica com o rosto escolhido")
+		check(cabeca.Transparency == 1, "a cabeça dinâmica fica invisível")
+		task.wait(1)
+		check(classica ~= nil and (classica.Position - cabeca.Position).Magnitude < 0.01, "a cabeça clássica continua soldada no lugar")
+	else
+		local face = cabeca:FindFirstChild("face")
+		check(classica == nil and face ~= nil and face.Texture == Aparencia.opcao("rosto", "bigode").imagem, "cabeça clássica (Part): o rosto no Decal de sempre")
+	end
+	Vestir.tirar(boneco)
+	check(boneco:FindFirstChild(Vestir.CABECA) == nil and cabeca.Transparency == 0, "tirar devolve a cabeça do Roblox")
+	local okR = pcall(function()
+		return (boneco:FindFirstChildOfClass("Humanoid") :: any).ApplyDescriptionReset
+	end)
+	check(okR, "Humanoid:ApplyDescriptionReset existe (o botão Avatar Roblox usa)")
+	boneco:Destroy()
+end
+
 print(falhas == 0 and "TUDO OK" or (falhas .. " FALHAS"))
 return falhas

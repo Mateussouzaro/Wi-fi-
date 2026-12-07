@@ -6,6 +6,10 @@
 --     porque ali não tem ApplyDescription.
 -- Funciona em R15 e em R6. As roupas são roupas clássicas (Shirt/Pants com a nossa arte); os sapatos são peças
 -- 3D soldadas no pé, sem massa e sem colisão (não mudam nada no andar nem no carro).
+-- O rosto: numa cabeça clássica (Part, o R6) é o Decal "face" de sempre. Desde a migração das cabeças dinâmicas
+-- (Roblox, 2026) a cabeça do R15 é uma MeshPart com o rosto do avatar pintado na malha, e um Decal nela não aparece
+-- (cai num canto da malha): ali a cabeça de verdade fica invisível (cabelo e chapéus continuam presos nela) e uma
+-- cabeça clássica (a malha "Head" de sempre), soldada no mesmo lugar e com a cor da pele, leva o nosso rosto.
 local Aparencia = require(script.Parent.Aparencia)
 
 local Vestir = {}
@@ -14,6 +18,13 @@ Vestir.SAPATOS = "Sapatos" -- Model com as peças dos dois pés
 Vestir.CABELO = "CabeloPrevia" -- o cabelo do manequim (o do personagem de verdade vem do HumanoidDescription)
 Vestir.CAMISA = "CamisaPorto"
 Vestir.CALCA = "CalcaPorto"
+Vestir.CABECA = "CabecaClassica" -- a cabeça clássica com o nosso rosto, por cima de uma cabeça dinâmica
+
+-- A cabeça clássica é um cubo do tamanho do menor lado da cabeça de verdade, com a malha "Head" do Roblox nesta
+-- escala (1 = a malha enche o cubo, do tamanho da cabeça do R15 clássico).
+local CABECA_ESCALA = 1
+-- Atributo com a transparência de antes do que Vestir escondeu (a cabeça dinâmica e os Decals dela).
+local ESCONDIDO = "TransparenciaOriginal"
 
 -- partes do corpo que levam a cor da pele (R15 e R6)
 local PELE = {
@@ -67,10 +78,86 @@ local function pintarPele(modelo: Model, cor: Color3)
 	end
 end
 
--- O rosto é o Decal "face" da cabeça. Guarda o rosto de antes (atributo) para Vestir.tirar devolver.
-local function porRosto(modelo: Model, imagem: string)
+-- Cabeça dinâmica: uma MeshPart (desde a migração toda cabeça de R15 é), ou uma cabeça que deforma (FaceControls,
+-- Bones) ou traz o rosto pintado (SurfaceAppearance). O rosto do avatar está na própria malha.
+local function dinamica(cabeca: BasePart): boolean
+	if cabeca:IsA("MeshPart") then
+		return true
+	end
+	for _, c in cabeca:GetChildren() do
+		if c:IsA("FaceControls") or c:IsA("SurfaceAppearance") or c:IsA("Bone") then
+			return true
+		end
+	end
+	return false
+end
+
+-- Esconde (guardando a transparência de antes, uma vez) e mostra de novo o que foi escondido.
+local function esconder(x: any)
+	if x:GetAttribute(ESCONDIDO) == nil then
+		x:SetAttribute(ESCONDIDO, x.Transparency)
+	end
+	x.Transparency = 1
+end
+local function mostrar(x: any)
+	local antes = x:GetAttribute(ESCONDIDO)
+	if type(antes) == "number" then
+		x.Transparency = antes
+		x:SetAttribute(ESCONDIDO, nil)
+	end
+end
+
+-- A cabeça dinâmica some (com os Decals que tiver: o "face" antigo de uma cabeça migrada aparece num canto) e uma
+-- cabeça clássica no mesmo lugar, com a cor da pele, leva o nosso rosto. Soldada na cabeça de verdade, sem massa e
+-- sem colisão; no manequim da foto, ancorada como ela.
+local function porCabecaClassica(modelo: Model, cabeca: BasePart, imagem: string, cor: Color3)
+	esconder(cabeca)
+	for _, d in cabeca:GetChildren() do
+		if d:IsA("Decal") or d:IsA("Texture") then
+			esconder(d)
+		end
+	end
+	local lado = math.min(cabeca.Size.X, cabeca.Size.Y, cabeca.Size.Z)
+	local p = Instance.new("Part")
+	p.Name = Vestir.CABECA
+	p.Size = Vector3.new(lado, lado, lado)
+	p.CFrame = cabeca.CFrame
+	p.Color = cor
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Anchored = cabeca.Anchored
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Massless = true
+	local malha = Instance.new("SpecialMesh")
+	malha.MeshType = Enum.MeshType.Head
+	malha.Scale = Vector3.new(CABECA_ESCALA, CABECA_ESCALA, CABECA_ESCALA)
+	malha.Parent = p
+	local face = Instance.new("Decal")
+	face.Name = "face"
+	face.Face = Enum.NormalId.Front
+	face.Texture = imagem
+	face.Parent = p
+	if not cabeca.Anchored then
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = cabeca
+		w.Part1 = p
+		w.Parent = p
+	end
+	p.Parent = modelo
+end
+
+-- O rosto: numa cabeça dinâmica, a cabeça clássica por cima; numa cabeça clássica, o Decal "face" da cabeça
+-- (guarda o rosto de antes num atributo para Vestir.tirar devolver). Refeito a cada vez (pele ou cabeça nova).
+local function porRosto(modelo: Model, imagem: string, cor: Color3)
+	apagar(modelo, Vestir.CABECA)
 	local cabeca = modelo:FindFirstChild("Head")
-	if not cabeca then
+	if not cabeca or not cabeca:IsA("BasePart") then
+		return
+	end
+	if dinamica(cabeca) then
+		porCabecaClassica(modelo, cabeca, imagem, cor)
 		return
 	end
 	local face = cabeca:FindFirstChild("face")
@@ -235,8 +322,9 @@ end
 -- Veste o modelo com o visual (que é consertado: id que não existe vira o padrão).
 function Vestir.aplicar(modelo: Model, visual: any)
 	local v = Aparencia.consertar(visual)
-	pintarPele(modelo, Aparencia.opcao("pele", v.pele).cor)
-	porRosto(modelo, Aparencia.opcao("rosto", v.rosto).imagem)
+	local cor = Aparencia.opcao("pele", v.pele).cor
+	pintarPele(modelo, cor)
+	porRosto(modelo, Aparencia.opcao("rosto", v.rosto).imagem, cor)
 	porRoupas(modelo, Aparencia.opcao("camisa", v.camisa).imagem, Aparencia.opcao("calca", v.calca).imagem)
 	porSapatos(modelo, Aparencia.opcao("sapato", v.sapato))
 	for _, cat in Aparencia.categorias do
@@ -245,13 +333,23 @@ function Vestir.aplicar(modelo: Model, visual: any)
 	modelo:SetAttribute("Vestido", true)
 end
 
--- Tira o que Vestir.aplicar pôs (roupas, sapatos, rosto), para o avatar do Roblox voltar inteiro.
+-- Tira o que Vestir.aplicar pôs (roupas, sapatos, rosto, a cabeça clássica), para o avatar do Roblox voltar
+-- inteiro: a cabeça dinâmica e os Decals dela aparecem de novo como estavam.
 function Vestir.tirar(modelo: Model)
 	apagar(modelo, Vestir.SAPATOS)
 	apagar(modelo, Vestir.CAMISA)
 	apagar(modelo, Vestir.CALCA)
 	apagar(modelo, Vestir.CABELO)
+	apagar(modelo, Vestir.CABECA)
 	local cabeca = modelo:FindFirstChild("Head")
+	if cabeca then
+		mostrar(cabeca)
+		for _, d in cabeca:GetChildren() do
+			if d:IsA("Decal") or d:IsA("Texture") then
+				mostrar(d)
+			end
+		end
+	end
 	local face = cabeca and cabeca:FindFirstChild("face")
 	if face then
 		if face:GetAttribute("CriadoPeloPorto") then

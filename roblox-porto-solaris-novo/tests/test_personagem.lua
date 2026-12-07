@@ -114,6 +114,73 @@ local function bonecoR6()
 	Instance.new("Humanoid").Parent = m
 	return m
 end
+-- O R15 que o Roblox monta desde a migração das cabeças dinâmicas (2026): a cabeça é uma MeshPart deformável
+-- (FaceControls e Bones), o rosto vem pintado na textura da malha e não existe mais o Decal "face".
+local ROSTO_AVATAR = "rbxassetid://111" -- o rosto pintado na cabeça do avatar do jogador
+local ROSTO_PADRAO_DIN = "rbxassetid://222" -- o rosto pintado na cabeça padrão do Roblox
+local function cabecaDinamica(m, textura, onde)
+	local h = Instance.new("MeshPart")
+	h.Name = "Head"
+	h.Size = Vector3.new(1.2, 1.3, 1.2)
+	h.CFrame = onde or CFrame.new(0, 5.0, 0)
+	h.TextureID = textura
+	Instance.new("FaceControls").Parent = h
+	local osso = Instance.new("Bone")
+	osso.Name = "DynamicHead"
+	osso.Parent = h
+	local cab = Instance.new("Attachment")
+	cab.Name = "HairAttachment"
+	cab.CFrame = CFrame.new(0, 0.65, 0)
+	cab.WorldCFrame = h.CFrame * cab.CFrame
+	cab.Parent = h
+	h.Parent = m
+	return h
+end
+local function bonecoR15Dinamico(base, textura)
+	local m = bonecoR15(base)
+	local velha = m.Head
+	local onde = velha.CFrame
+	velha:Destroy()
+	cabecaDinamica(m, textura or ROSTO_AVATAR, onde)
+	return m
+end
+-- O rosto que se VÊ na cabeça, como o Roblox desenha (o mock não desenha nada, então o teste diz):
+--  * a textura da própria cabeça (TextureID da MeshPart, SurfaceAppearance) aparece se a cabeça está visível;
+--  * um Decal numa cabeça deformável (FaceControls/Bone) não vira rosto: cai num canto da malha ("canto:" = defeito);
+--  * um Decal de frente numa peça comum no lugar da cabeça aparece (mesmo com a peça transparente).
+-- O certo é ver exatamente um rosto.
+local function rostoVisivel(m)
+	local cabeca = m:FindFirstChild("Head")
+	local vistos = {}
+	if not cabeca then
+		return vistos
+	end
+	local deformavel = cabeca:FindFirstChildOfClass("FaceControls") ~= nil or cabeca:FindFirstChildOfClass("Bone") ~= nil
+	if cabeca.Transparency < 1 then
+		if cabeca.ClassName == "MeshPart" and (cabeca.TextureID or "") ~= "" then
+			table.insert(vistos, cabeca.TextureID)
+		end
+		local sa = cabeca:FindFirstChildOfClass("SurfaceAppearance")
+		if sa then
+			table.insert(vistos, "SurfaceAppearance:" .. tostring(sa.ColorMap))
+		end
+	end
+	for _, d in ipairs(m:GetDescendants()) do
+		local p = d.Parent
+		if d.ClassName == "Decal" and p and p:IsA("BasePart") and (d.Transparency or 0) < 1 and (d.Texture or "") ~= "" then
+			if p == cabeca and deformavel then
+				table.insert(vistos, "canto:" .. d.Texture)
+			elseif (d.Face == nil or d.Face == Enum.NormalId.Front) and (p.Position - cabeca.Position).Magnitude < 0.05 then
+				table.insert(vistos, d.Texture)
+			end
+		end
+	end
+	return vistos
+end
+local function soEsteRosto(m, imagem)
+	local v = rostoVisivel(m)
+	return #v == 1 and v[1] == imagem, "[" .. table.concat(v, ", ") .. "]"
+end
 local function partesDe(x)
 	local t = {}
 	for _, d in ipairs(x:GetDescendants()) do
@@ -343,6 +410,88 @@ do
 	checarSapatos(m, "Foot", " (manequim)", true)
 end
 
+-- ===== cabeça dinâmica (o Roblox desde 2026): o rosto escolhido aparece numa cabeça clássica =====
+-- O defeito do celular do dono: o Decal "face" ia para a cabeça dinâmica e o rosto do avatar continuava lá.
+local function cabecaClassicaOk(m, cor, ancorada, tag)
+	local cab = m:FindFirstChild(Vestir.CABECA)
+	check(cab ~= nil and cab.ClassName == "Part", "cabeça clássica posta" .. tag)
+	if not cab then return end
+	local malha = cab:FindFirstChildOfClass("SpecialMesh")
+	check(malha ~= nil and malha.MeshType == Enum.MeshType.Head, "a malha clássica de cabeça (SpecialMesh Head)" .. tag)
+	check(cab.Color == cor, "cabeça clássica com a cor da pele" .. tag)
+	check(cab.Massless == true and cab.CanCollide == false and cab.CanQuery == false and cab.CanTouch == false, "cabeça clássica sem massa e sem colisão" .. tag)
+	check((cab.Position - m.Head.Position).Magnitude < 1e-6 and cab.CFrame.LookVector:Dot(m.Head.CFrame.LookVector) > 0.999, "no lugar da cabeça, de frente para o mesmo lado" .. tag)
+	check(cab.Anchored == ancorada, "ancorada só no manequim" .. tag)
+	local solda = cab:FindFirstChildOfClass("WeldConstraint")
+	if ancorada then
+		check(solda == nil, "manequim: cabeça clássica sem solda" .. tag)
+	else
+		check(solda ~= nil and solda.Part0 == m.Head and solda.Part1 == cab, "cabeça clássica soldada na cabeça" .. tag)
+	end
+	check(m.Head.Transparency == 1, "a cabeça dinâmica fica invisível" .. tag)
+end
+do
+	local m = bonecoR15Dinamico()
+	Vestir.aplicar(m, visual({ pele = "ebano", rosto = "oculos" }))
+	local ok, vistos = soEsteRosto(m, Imagens.rosto_oculos)
+	check(ok, "cabeça dinâmica: só o rosto escolhido aparece " .. vistos)
+	cabecaClassicaOk(m, Aparencia.opcao("pele", "ebano").cor, false, " (dinâmica)")
+	check(m.Head:FindFirstChild("HairAttachment") ~= nil and m.Head.Parent == m, "a cabeça de verdade continua (cabelo e chapéu presos nela)")
+	-- trocar a pele e o rosto: uma cabeça clássica só, com a cor nova
+	Vestir.aplicar(m, visual({ pele = "canela", rosto = "bigode" }))
+	local n = 0
+	for _, c in ipairs(m:GetChildren()) do if c.Name == Vestir.CABECA then n = n + 1 end end
+	check(n == 1, "vestir de novo não acumula cabeça clássica: " .. n)
+	ok, vistos = soEsteRosto(m, Imagens.rosto_bigode)
+	check(ok, "rosto trocado na cabeça clássica " .. vistos)
+	cabecaClassicaOk(m, Aparencia.opcao("pele", "canela").cor, false, " (pele trocada)")
+	-- tirar devolve a cabeça do avatar, com o rosto dele
+	Vestir.tirar(m)
+	check(m:FindFirstChild(Vestir.CABECA) == nil and m.Head.Transparency == 0, "tirar: sem cabeça clássica, a cabeça do avatar volta")
+	ok, vistos = soEsteRosto(m, ROSTO_AVATAR)
+	check(ok, "tirar: o rosto do avatar de novo " .. vistos)
+	check(m.Head:GetAttribute("TransparenciaOriginal") == nil, "tirar limpa o que guardou")
+end
+do
+	-- cabeça migrada que ainda tem o Decal "face" antigo (aparece num canto da malha) e outra com SurfaceAppearance
+	local m = bonecoR15Dinamico()
+	local velho = Instance.new("Decal")
+	velho.Name = "face"
+	velho.Texture = FACE_PADRAO
+	velho.Parent = m.Head
+	Vestir.aplicar(m, visual({ rosto = "surpreso" }))
+	local ok, vistos = soEsteRosto(m, Imagens.rosto_surpreso)
+	check(ok, "o Decal antigo da cabeça migrada some " .. vistos)
+	Vestir.tirar(m)
+	check(velho.Parent == m.Head and velho.Transparency == 0 and velho.Texture == FACE_PADRAO, "tirar devolve o Decal antigo como estava")
+	local s = bonecoR15Dinamico()
+	s.Head.TextureID = ""
+	local sa = Instance.new("SurfaceAppearance")
+	sa.ColorMap = ROSTO_AVATAR
+	sa.Parent = s.Head
+	Vestir.aplicar(s, visual({ rosto = "sardas" }))
+	ok, vistos = soEsteRosto(s, Imagens.rosto_sardas)
+	check(ok, "cabeça com SurfaceAppearance: só o rosto escolhido " .. vistos)
+end
+do
+	-- o manequim da foto (tudo ancorado) com cabeça dinâmica
+	local m = bonecoR15Dinamico(nil, ROSTO_PADRAO_DIN)
+	for _, p in ipairs(partesDe(m)) do p.Anchored = true end
+	Vestir.aplicar(m, visual({ rosto = "piscada" }))
+	local ok, vistos = soEsteRosto(m, Imagens.rosto_piscada)
+	check(ok, "manequim com cabeça dinâmica: só o rosto escolhido " .. vistos)
+	cabecaClassicaOk(m, Aparencia.opcao("pele", Aparencia.PADRAO.pele).cor, true, " (manequim)")
+end
+do
+	-- cabeças clássicas (Part) continuam com o Decal "face" de sempre, sem cabeça por cima
+	local r15, r6 = bonecoR15(), bonecoR6()
+	Vestir.aplicar(r15, visual({ rosto = "focado" }))
+	Vestir.aplicar(r6, visual({ rosto = "focado" }))
+	check(r15:FindFirstChild(Vestir.CABECA) == nil and r6:FindFirstChild(Vestir.CABECA) == nil, "cabeça clássica (Part): nada por cima")
+	check(soEsteRosto(r15, Imagens.rosto_focado) and soEsteRosto(r6, Imagens.rosto_focado), "cabeça clássica: o rosto no Decal de sempre (R15 e R6)")
+	check(r15.Head.Transparency == 0 and r6.Head.Transparency == 0, "cabeça clássica continua visível")
+end
+
 -- ===== o cabelo da foto =====
 do
 	local function cabelo()
@@ -433,16 +582,33 @@ do
 end
 
 -- ===== o servidor veste na ordem certa =====
-local function jogador(vestido, v)
+-- dinamico: o personagem tem cabeça dinâmica e o ApplyDescription refaz a cabeça como o Roblox faz (uma Head nova,
+-- dinâmica, com o rosto padrão; o Reset volta a cabeça do avatar), avisando pelo ChildAdded.
+local function jogador(vestido, v, dinamico)
 	local p = Instance.new("Player")
 	p.Name = "Teste"
 	p.UserId = 99
 	p.Parent = Players
-	local char = bonecoR15()
+	local char = dinamico and bonecoR15Dinamico() or bonecoR15()
 	local hum = char.Humanoid
-	local log = {}
+	local log = { resets = 0 }
+	local function refazerCabeca(textura)
+		if not dinamico then return end
+		local velha = char.Head
+		local onde = velha.CFrame
+		velha:Destroy()
+		FIRE(char.ChildAdded, cabecaDinamica(char, textura, onde))
+	end
 	hum.ApplyDescription = function(_, desc)
 		table.insert(log, desc)
+		refazerCabeca(ROSTO_PADRAO_DIN)
+		if p.aoAplicar then p.aoAplicar(desc) end
+	end
+	-- ApplyDescriptionReset: refaz tudo, mesmo o que um script mexeu (a cabeça escondida, a textura)
+	hum.ApplyDescriptionReset = function(_, desc)
+		table.insert(log, desc)
+		log.resets = log.resets + 1
+		refazerCabeca(ROSTO_AVATAR)
 		if p.aoAplicar then p.aoAplicar(desc) end
 	end
 	local orig = Instance.new("HumanoidDescription")
@@ -465,6 +631,7 @@ do
 	PlayerData.get(p).vestido = false
 	Personagem.atualizar(p)
 	check(#log == 2 and log[2].HairAccessory == "777", "avatar do Roblox: a descrição guardada ao nascer")
+	check(log.resets == 1, "avatar do Roblox: ApplyDescriptionReset (desfaz o que o Vestir mexeu na cabeça)")
 	check(char:FindFirstChild(Vestir.SAPATOS) == nil and char:GetAttribute("Vestido") == nil and char.Head.face.Texture == FACE_PADRAO, "avatar do Roblox: sem a nossa roupa e com o rosto de antes")
 	Personagem.atualizar(p)
 	check(#log == 2, "já com o avatar do Roblox: não aplica de novo")
@@ -562,6 +729,34 @@ do
 	PlayerData.setSession(p, nil)
 end
 
+do
+	-- cabeça dinâmica no servidor: o ApplyDescription troca a Head; o rosto escolhido aparece mesmo assim, e
+	-- volta se a cabeça for trocada depois (o avatar terminando de carregar)
+	local deferOrig = task.defer
+	task.defer = function(f, ...) f(...) end
+	local p, char, log = jogador(true, visual({ rosto = "alegre", pele = "morena" }), true)
+	Personagem.nasceu(p, char)
+	local ok, vistos = soEsteRosto(char, Imagens.rosto_alegre)
+	check(#log == 1 and ok, "servidor, cabeça dinâmica: só o rosto escolhido " .. vistos)
+	cabecaClassicaOk(char, Aparencia.opcao("pele", "morena").cor, false, " (servidor)")
+	-- a cabeça é trocada depois de vestido
+	local velha = char.Head
+	local onde = velha.CFrame
+	velha:Destroy()
+	FIRE(char.ChildAdded, cabecaDinamica(char, ROSTO_AVATAR, onde))
+	ok, vistos = soEsteRosto(char, Imagens.rosto_alegre)
+	check(ok, "cabeça trocada depois de vestido: o rosto escolhido volta " .. vistos)
+	cabecaClassicaOk(char, Aparencia.opcao("pele", "morena").cor, false, " (cabeça trocada)")
+	-- "Avatar do Roblox": a cabeça e o rosto do avatar voltam, sem a cabeça clássica (e sem vestir de novo)
+	PlayerData.get(p).vestido = false
+	Personagem.atualizar(p)
+	ok, vistos = soEsteRosto(char, ROSTO_AVATAR)
+	check(log.resets == 1 and ok and char:FindFirstChild(Vestir.CABECA) == nil, "avatar do Roblox: o rosto do avatar de novo " .. vistos)
+	task.defer = deferOrig
+	Personagem.saiu(p)
+	PlayerData.setSession(p, nil)
+end
+
 -- ===== o manequim e os cabelos da foto =====
 do
 	local spawnOrig = task.spawn
@@ -569,7 +764,7 @@ do
 	local pedidos = {}
 	Players.CreateHumanoidModelFromDescription = function(_, desc, rig)
 		pedidos.rig = rig
-		local m = bonecoR15()
+		local m = bonecoR15Dinamico(nil, ROSTO_PADRAO_DIN) -- o boneco padrão do Roblox de hoje: cabeça dinâmica
 		local animate = Instance.new("LocalScript")
 		animate.Name = "Animate"
 		animate.Parent = m
@@ -597,6 +792,13 @@ do
 	check(#pedidos == 15, "carrega os 15 cabelos: " .. #pedidos)
 	check(#pasta.Cabelos:GetChildren() == 14 and pasta.Cabelos:FindFirstChild("63690008") ~= nil, "cabelos pelo id; o que falhou fica de fora")
 	check(#WARNINGS > 0, "avisa do cabelo que não carregou")
+	-- a foto do livro veste uma cópia ancorada do manequim (Livro.client): o rosto escolhido aparece
+	local foto = pasta.Manequim:Clone()
+	for _, p in ipairs(partesDe(foto)) do p.Anchored = true end
+	Vestir.aplicar(foto, visual({ rosto = "tranquilo" }))
+	local ok, vistos = soEsteRosto(foto, Imagens.rosto_tranquilo)
+	check(ok, "foto do livro, manequim com cabeça dinâmica: só o rosto escolhido " .. vistos)
+	check(soEsteRosto(pasta.Manequim, ROSTO_PADRAO_DIN), "o molde do manequim fica como o Roblox montou")
 end
 
 print(string.format("personagem: %d checks, %d falhas", checks, fails))

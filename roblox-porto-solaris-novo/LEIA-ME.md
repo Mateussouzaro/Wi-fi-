@@ -1,7 +1,7 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 30
-  (com a Clearview City como mapa), em 6 dez 2026. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 31
+  (o rosto do Seu Personagem nas cabeças dinâmicas), em 7 dez 2026; a 30 trouxe a Clearview City como mapa. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
 - O outro Porto Solaris (universo 10777060687, pasta `roblox-porto-solaris/`) não foi mexido.
 - `src/` é o projeto do dono como veio no zip, mais o que está listado abaixo. `python3 build.py` monta `place.rbxlx`
   (o jogo sem o mapa) e, com `assets/clearview.rbxl` presente, `place.rbxl` (o jogo com a Clearview City). O que é
@@ -93,6 +93,15 @@ num pedestal); o carimbo **Vestir** salva e veste o personagem no jogo. **Sortea
   `ReplicatedStorage.Personagem`.
 - Arte própria: `tools/arte_personagem.py` desenha os rostos, as camisas e calças no molde clássico do Roblox
   (585x559) e o atlas dos ícones (enviados com `tools/enviar_imagens.py`, 25 imagens, aprovadas).
+- Rosto nas cabeças dinâmicas (versão 31): desde a migração das cabeças dinâmicas do Roblox (2026) a cabeça do R15
+  é uma MeshPart com o rosto do avatar pintado na malha, e o Decal "face" não aparecia nela (no celular do dono o
+  rosto não mudava, nem na foto do livro nem no jogo). Agora `Shared/Vestir` deixa a cabeça de verdade invisível
+  (cabelo e chapéus continuam presos nela) e solda no lugar uma `CabecaClassica` (a malha "Head" de sempre, com a
+  cor da pele) com o nosso rosto; cabeças clássicas (Part, R6) seguem com o Decal de sempre. O servidor veste de
+  novo se a cabeça for trocada depois, e o "Avatar Roblox" usa `ApplyDescriptionReset` (a cabeça do avatar volta
+  inteira). Foto: `production/qa/evidence/porto-livro-11d_rosto_cabeca_classica*.png` (a cabeça clássica ali é
+  redesenhada pelo `render_livro`, não é o Roblox). `tests/teste_no_roblox.luau` confere a cabeça num servidor de
+  verdade (quando a chave tiver a permissão).
 
 ## Testes
 
@@ -100,8 +109,8 @@ num pedestal); o carimbo **Vestir** salva e veste o personagem no jogo. **Sortea
 python3 -I tests/luau2lua.py src tests/_lua && python3 -I tests/fixture_carros.py
 node tests/run_t.js tests/test_carros.lua     # 865 verificações (inclui o Encontro e a exposição na Clearview City)
 node tests/run_t.js tests/test_oficina.lua    # 1894 verificações (peças, loja, save e as peças montadas nos 13 carros)
-node tests/run_t.js tests/test_personagem.lua # 733 verificações (catálogo, vestir R15/R6, sapatos, save, ordem do servidor)
-node tests/run_t.js tests/test_livro.lua      # 441 verificações (fluxo inteiro do livro num cliente simulado)
+node tests/run_t.js tests/test_personagem.lua # 793 verificações (catálogo, vestir R15/R6 e cabeça dinâmica, sapatos, save, ordem do servidor)
+node tests/run_t.js tests/test_livro.lua      # 451 verificações (fluxo inteiro do livro num cliente simulado)
 python3 build.py && python3 -I tests/test_lugar.py  # 117 verificações no place.rbxl publicado
 ```
 
@@ -114,7 +123,7 @@ Imagens do Encontro na cidade (`production/qa/evidence/porto-mapa-clearview-*.pn
 `node tests/render_mapa.js cena.json <destino>` (`VISTAS=cidade` com raio 1600 para a vista da cidade). As malhas
 aparecem como caixas do tamanho delas; no Roblox é o modelo de verdade.
 
-`node tests/render_livro.js <saída do test_livro> <pasta da arte> <pasta das fontes> <destino>` desenha os 20
+`node tests/render_livro.js <saída do test_livro> <pasta da arte> <pasta das fontes> <destino>` desenha os 21
 quadros (cena 3D + tela; `10*` são a Oficina, `11*` o Seu Personagem) em 800x360, mais dois em 1920x1080; as imagens estão em `production/qa/evidence/porto-livro-*.png`. Nessas
 imagens o carro (miniatura na mesa e foto girando) é um desenho simples no lugar: as malhas dos carros só existem
 dentro do Roblox. O cabelo na foto do boneco é a miniatura do catálogo (passe `CABELOS=<pasta com <id>.png>`); no

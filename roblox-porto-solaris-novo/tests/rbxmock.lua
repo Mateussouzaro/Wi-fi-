@@ -321,6 +321,7 @@ VALID = {
 	ShirtGraphic = set(COMMON .. "Graphic Color3"),
 	BodyColors = set(COMMON .. "HeadColor3 TorsoColor3 LeftArmColor3 RightArmColor3 LeftLegColor3 RightLegColor3 HeadColor TorsoColor LeftArmColor RightArmColor LeftLegColor RightLegColor"),
 	Accessory = set(COMMON .. "AccessoryType AttachmentPoint"),
+	SpecialMesh = set(COMMON .. "MeshType MeshId TextureId Scale Offset VertexColor"),
 	HumanoidDescription = set(COMMON .. "HeadColor TorsoColor LeftArmColor RightArmColor LeftLegColor RightLegColor Face Head Torso LeftArm RightArm LeftLeg RightLeg Shirt Pants GraphicTShirt "
 		.. "HairAccessory HatAccessory FaceAccessory NeckAccessory ShouldersAccessory FrontAccessory BackAccessory WaistAccessory AccessoryBlob "
 		.. "BodyTypeScale DepthScale HeadScale HeightScale ProportionScale WidthScale "
@@ -383,6 +384,7 @@ local function new(class)
 		o._p.AssemblyLinearVelocity = v3(0, 0, 0)
 		if class == "Part" then o._p.Shape = "PartType.Block" end
 	end
+	if class == "Decal" or class == "Texture" then o._p.Transparency = 0 end -- the engine's default
 	if not BASEPART[class] then
 		o._p.AbsoluteSize = Vector2.new(600, 400)
 		o._p.Visible = true

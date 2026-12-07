@@ -104,14 +104,24 @@ local function bonecoJSON(vp)
 				g = "sapato"
 			end
 			local c = o.CFrame
-			table.insert(partes, string.format('{"n":"%s","g":"%s","sh":"%s","s":[%.4f,%.4f,%.4f],"p":[%.4f,%.4f,%.4f],"r":%s,"col":"%s","m":"%s"}',
-				esc(o.Name), g, enum(o.Shape, "Block"), o.Size.X, o.Size.Y, o.Size.Z, c.p.X, c.p.Y, c.p.Z, mat9(c), rgb(o.Color), enum(o.Material, "Plastic")))
+			-- a malha clássica de cabeça (SpecialMesh "Head": a cabeça clássica posta por Shared/Vestir)
+			local sm = o:FindFirstChildOfClass("SpecialMesh")
+			local malha = sm and enum(sm.MeshType, "") or ""
+			table.insert(partes, string.format('{"n":"%s","g":"%s","sh":"%s","malha":"%s","s":[%.4f,%.4f,%.4f],"p":[%.4f,%.4f,%.4f],"r":%s,"col":"%s","m":"%s"}',
+				esc(o.Name), g, enum(o.Shape, "Block"), malha, o.Size.X, o.Size.Y, o.Size.Z, c.p.X, c.p.Y, c.p.Z, mat9(c), rgb(o.Color), enum(o.Material, "Plastic")))
 		end
 	end
 	local camisa = boneco:FindFirstChildOfClass("Shirt")
 	local calca = boneco:FindFirstChildOfClass("Pants")
+	-- o rosto que aparece: o Decal "face" da cabeça clássica posta por cima (cabeça dinâmica) ou o da cabeça
+	-- (cabeça clássica); numa peça invisível o Decal não entra (a cabeça dinâmica some com os Decals dela)
 	local cabeca = boneco:FindFirstChild("Head")
-	local face = cabeca and cabeca:FindFirstChild("face")
+	local classica = boneco:FindFirstChild("CabecaClassica")
+	local donoRosto = classica or cabeca
+	local face = donoRosto and donoRosto:FindFirstChild("face")
+	if face and num(face.Transparency, 0) >= 1 then
+		face = nil
+	end
 	-- the hair is a Roblox mesh: the renderer puts the catalog thumbnail on the head instead
 	local asset = ""
 	local okA, Ap = pcall(function()
@@ -123,9 +133,9 @@ local function bonecoJSON(vp)
 	end
 	local d = vp.LightDirection or Vector3.new(-1, -1, -1)
 	local c = cam.CFrame
-	return string.format('{"cam":{"p":[%.4f,%.4f,%.4f],"r":%s,"fov":%g},"amb":"%s","luz":"%s","dir":[%.3f,%.3f,%.3f],"camisa":"%s","calca":"%s","rosto":"%s","cabelo":"%s","partes":[%s]}',
+	return string.format('{"cam":{"p":[%.4f,%.4f,%.4f],"r":%s,"fov":%g},"amb":"%s","luz":"%s","dir":[%.3f,%.3f,%.3f],"camisa":"%s","calca":"%s","rosto":"%s","rostoEm":"%s","cabelo":"%s","partes":[%s]}',
 		c.p.X, c.p.Y, c.p.Z, mat9(c), num(cam.FieldOfView, 70), rgb(vp.Ambient, "200,200,200"), rgb(vp.LightColor, "140,140,140"), d.X, d.Y, d.Z,
-		esc(camisa and camisa.ShirtTemplate or ""), esc(calca and calca.PantsTemplate or ""), esc(face and face.Texture or ""), asset, table.concat(partes, ","))
+		esc(camisa and camisa.ShirtTemplate or ""), esc(calca and calca.PantsTemplate or ""), esc(face and face.Texture or ""), esc(donoRosto and donoRosto.Name or "Head"), asset, table.concat(partes, ","))
 end
 
 local out

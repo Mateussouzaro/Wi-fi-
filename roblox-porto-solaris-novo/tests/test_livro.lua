@@ -392,6 +392,29 @@ local function manequimR15()
 	animate.Parent = m
 	return m
 end
+-- o manequim do Roblox de hoje (migração das cabeças dinâmicas, 2026): a cabeça é uma MeshPart deformável com o
+-- rosto padrão pintado na malha, sem o Decal "face"
+local function manequimR15Dinamico()
+	local m = manequimR15()
+	local velha = m.Head
+	local h = Instance.new("MeshPart")
+	h.Name = "Head"
+	h.Size = velha.Size
+	h.CFrame = velha.CFrame
+	h.TextureID = "rbxassetid://222"
+	Instance.new("FaceControls").Parent = h
+	local osso = Instance.new("Bone")
+	osso.Name = "DynamicHead"
+	osso.Parent = h
+	for _, a in ipairs(velha:GetChildren()) do
+		if a.ClassName == "Attachment" then
+			a.Parent = h
+		end
+	end
+	velha:Destroy()
+	h.Parent = m
+	return m
+end
 local function cabeloFalso(id)
 	local acc = Instance.new("Accessory")
 	acc.Name = tostring(id)
@@ -861,6 +884,25 @@ check(acha(ui.dir, "Acao").Text == "Vestir" and acha(ui.dir, "Status").Text == "
 -- o servidor manda os dados (a carteira mudou): a página continua com o que está provando
 FIRE(dataSync.OnClientEvent, snap)
 check(E().tela == "personagem" and E().provando.sapato == "tenis_preto" and E().catPersonagem == "sapato", "dados novos não apagam a prova")
+-- o manequim com cabeça dinâmica (como o Roblox monta hoje): a foto mostra a cabeça clássica com o rosto escolhido
+local moldeDin = manequimR15Dinamico()
+molde.Parent = nil
+moldeDin.Name = "Manequim"
+moldeDin.Parent = pastaPersonagem
+FIRE(pastaPersonagem.ChildAdded, moldeDin)
+tocar(ui.esq, "Cat_cabelo")
+tocar(ui.esq, "Opcao_pal")
+tocar(ui.esq, "Cat_rosto")
+tocar(ui.esq, "Opcao_bigode")
+local bDin = acha(ui.dir, "Boneco")
+local cabDin = bDin and bDin:FindFirstChild(Vestir.CABECA)
+local malhaDin = cabDin and cabDin:FindFirstChildOfClass("SpecialMesh")
+check(cabDin ~= nil and cabDin.face.Texture == Imagens.rosto_bigode and malhaDin ~= nil and malhaDin.MeshType == Enum.MeshType.Head, "cabeça dinâmica na foto: a cabeça clássica com o rosto escolhido")
+check(cabDin ~= nil and bDin.Head.Transparency == 1 and cabDin.Anchored and cabDin.Color == Aparencia.opcao("pele", E().provando.pele).cor, "a cabeça dinâmica some; a clássica ancorada e com a pele provada")
+check(bDin ~= nil and bDin:FindFirstChild(Vestir.CABELO) ~= nil, "o cabelo continua preso na cabeça de verdade")
+rodar(0.5)
+confereTamanhos("personagem cabeça clássica")
+quadro("11d_rosto_cabeca_classica", "Cabeça dinâmica do Roblox: a cabeça clássica com o rosto escolhido")
 -- sortear
 tocar(ui.dir, "Sortear")
 check(Aparencia.validar(E().provando) ~= nil and acha(ui.dir, "Legenda").Text == "Provando: um visual sorteado", "sortear prova um visual válido")
