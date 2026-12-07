@@ -9,8 +9,9 @@ Resumo curto e atualizado. Design em `design/brief.md`, arte em `design/art-dire
 - Servidor de 8 jogadores, 8 garagens ao redor de uma avenida central com esteira de carros.
 - 36 carros ORIGINAIS (sem marcas, logos ou nomes de modelos reais), 8 raridades.
 - Toda a interface e texto em pt-BR.
-- Experiência NOVA (o dono está criando). Place ID e Universe ID ainda desconhecidos: ficam SÓ em `config/ids.json`
-  (valor 0 = não publicar).
+- Experiência nova: universo **10781707792**, lugar raiz **111847059153946**. O nome na Open Cloud ainda é
+  "Roube o Ovo" (trocar para "Roube um Carro" com PATCH do lugar raiz, `updateMask=displayName,description`).
+  A mesma chave Open Cloud do Porto Solaris cobre esta experiência. No código, os IDs ficam SÓ em `config/ids.json`.
 - Estado: **plano (ROUBE-000)**. Nenhum código de jogo escrito ainda.
 
 ## Decisões (do dono, finais)
@@ -45,9 +46,22 @@ Resumo curto e atualizado. Design em `design/brief.md`, arte em `design/art-dire
 | Interface (HUD, menus, roubo, notificações) | pendente (E) |
 | Testes integrados, renders, publicação | pendente (F) |
 
+## Como publicar (padrão Porto Solaris)
+
+```
+python3 build.py && bash tests/run_all.sh
+python3 tools/publicar.py --saved       # POST place.rbxlx (Content-Type: application/octet-stream) em
+                                        # https://apis.roblox.com/universes/v1/10781707792/places/111847059153946/versions?versionType=Saved
+python3 tools/testar_no_roblox.py 10781707792 111847059153946 <versão>
+python3 tools/publicar.py --published   # o mesmo com versionType=Published
+```
+
+`tools/publicar.py` lê universo e lugar de `config/ids.json` (nunca IDs no código); o proxy põe a chave.
+Nunca publicar em outro universo (Porto Solaris 10777067411 / 10777060687, Fazenda 10776836403).
+
 ## Pendências
 
-- Dono: criar a experiência, passar Universe ID e Place ID, e uma chave Open Cloud com `universe-places:write` nela.
+- Trocar o nome "Roube o Ovo" para "Roube um Carro" na primeira publicação.
 - Dono: aprovar o custo do Lupa antes de gerar as 12 malhas Lendário+.
 - Dono: confirmar se quer "Renascer" (prestígio) na v1 ou depois.
 - Produtos Robux (escudo, dinheiro em dobro, vaga VIP): criar depois da primeira publicação.

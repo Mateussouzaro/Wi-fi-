@@ -122,21 +122,38 @@ Teste: `bash tests/run_all.sh test_ui_mobile` + `node tests/gui_render.js`.
 ### F — Testes integrados, renders, publicação (sozinho)
 Arquivos: `tests/test_{multiplayer,exploits}.lua`, `tools/publicar.py`, evidências finais.
 Aceite: 8 jogadores simulados comprando/roubando ao mesmo tempo sem dupe; fuzz de remotos (tipos errados,
-spam, teleporte, carro alheio) sem efeito; `publicar.py` recusa se `placeId` = 0; publica Saved → teste no Roblox →
+spam, teleporte, carro alheio) sem efeito; `publicar.py` recusa outro universo/lugar; publica Saved → teste no Roblox →
 Published; capturas reais no celular.
 Teste: `bash tests/run_all.sh && python3 tools/publicar.py --saved`.
 
-## 5. Orçamentos de desempenho
+## 5. Configuração e publicação (um lugar só)
+
+`config/ids.json` é o único lugar dos IDs:
+
+```json
+{ "universeId": 10781707792, "placeId": 111847059153946,
+  "produtos": {}, "passes": {}, "insignias": {}, "sons": {}, "imagens": {}, "malhas": {} }
+```
+
+- `build.py` gera `Shared/Ids.luau` a partir dele; `tools/publicar.py` e `tools/testar_no_roblox.py` também o leem.
+- Publicação no padrão Porto Solaris: `POST https://apis.roblox.com/universes/v1/10781707792/places/111847059153946/versions?versionType=Saved`
+  (corpo = `place.rbxlx`, `Content-Type: application/octet-stream`), teste no Roblox, depois `versionType=Published`.
+  A mesma chave Open Cloud do Porto Solaris cobre este universo (o proxy põe a chave).
+- O nome na Open Cloud ainda é "Roube o Ovo": na primeira publicação, PATCH do lugar raiz com
+  `updateMask=displayName,description` para "Roube um Carro" (como no Chute e Rouba).
+- `publicar.py` recusa se o `universeId`/`placeId` do JSON não for este par (proteção contra publicar no jogo errado).
+
+## 6. Orçamentos de desempenho
 
 60 FPS no PC, 30 FPS em celular fraco; memória do cliente < 700 MB no celular; servidor ≥ 55 Hz; ≤ 20 remotos/s por
 jogador; ≤ 10 unidades na esteira; etiquetas da esteira atualizam a 10 Hz.
 
-## 6. Riscos
+## 7. Riscos
 
 | Risco | Mitigação |
 |---|---|
 | Dupe no roubo/compra | uid + ordem de save (vítima antes); teste de falha de DataStore |
 | Ladrão teleportando | checagem de velocidade e área na entrega |
 | Lupa caro ou malhas pesadas | checar custo antes; reserva em código; limite de triângulos por malha |
-| ID do lugar desconhecido | `config/ids.json` com 0; `publicar.py` recusa |
+| Publicar no jogo errado | IDs só em `config/ids.json`; `publicar.py` confere o par universo/lugar |
 | Conflito entre agentes | donos de arquivo por etapa; contratos congelados em A |
