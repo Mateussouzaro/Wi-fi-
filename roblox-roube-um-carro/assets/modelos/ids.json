@@ -1,0 +1,4 @@
+{
+ "_leia": "Ids dos modelos 3D por categoria (Open Cloud, assetType Model). Copiados para CarFormas.BASES[cat].malha. historico = ids antigos.",
+ "supercarro": {"assetId": 77320140443871, "glb": "piloto/trovao.glb", "historico": [{"assetId": 81316202367059, "nota": "piloto Forma (facetado)"}]}
+}
