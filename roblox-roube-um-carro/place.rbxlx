@@ -995,23 +995,253 @@ function Textos.f(chave: string, ...): string
 end
 
 return Textos
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- STUB da etapa A. Dono: etapa C. Liga tudo, nesta ordem (C completa os passos marcados):
--- 1. Remotes.criar(ReplicatedStorage)          (feito aqui)
--- 2. MapBuilder.build(workspace) -> MapHandle    (feito aqui)
--- 3. PlayerData, Robux (ProcessReceipt), AntiAbuso
--- 4. GarageService(mapa.garagens), Renda, Esteira(mapa.esteira), Concessionaria, RouboService, Upgrades, Eventos, Progresso
--- 5. Players.PlayerAdded/PlayerRemoving (+ os que já entraram), game:BindToClose (salva todos)
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Servidor do Roube um Carro: liga tudo (design/plan.md §2 e §4-C). Story: ROUBE-C.
+-- Ordem: Remotes -> mapa -> PlayerData/Robux/AntiAbuso -> serviços -> jogadores -> BindToClose -> Heartbeat.
+-- Todo o estado anda pelo `ctx` (injeção de dependência; os testes rodam este script e usam o handle devolvido).
+-- ctx.rodar(fn, ...) = task.spawn (os testes trocam por chamada direta). Estado ao cliente: no máx. ESTADO_HZ por s.
 local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local Modules = game:GetService("ServerStorage").Modules
 
 local Remotes = require(RS.Shared.Remotes)
+local Economia = require(RS.Shared.Economia)
 local MapBuilder = require(Modules.MapBuilder)
 
-Remotes.criar(RS)
-local mapa = MapBuilder.build(workspace)
+local AJUSTES = { ESTADO_HZ = 4, AUTOSAVE = 60, PREFS = { graficos = { "auto", "alto", "medio", "baixo" } } }
 
-return mapa
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">CarBuilder</string><ProtectedString name="Source"><![CDATA[-- STUB da etapa A. Dono: etapa D (troca o miolo pelas 9 formas de CarFormas e pelas malhas de Ids.malhas).
+local pasta = Remotes.criar(RS)
+local mapa = MapBuilder.build(workspace)
+-- Streaming: a esteira fica sempre no cliente; garagens Atomic (GarageBuilder) — compra/roubo nunca pela metade.
+pcall(function() mapa.model.Esteira.ModelStreamingMode = Enum.ModelStreamingMode.Persistent end)
+for _, h in ipairs(mapa.garagens) do pcall(function() h.model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end) end
+
+local function mod(n) return require(Modules[n]) end
+local ctx = {
+	mapa = mapa, remotos = pasta, rng = Random.new(),
+	agora = function() return workspace:GetServerTimeNow() end,
+	rodar = function(f, ...) task.spawn(f, ...) end,
+	log = nil, -- testes: tabela que recebe { plr, nome, payload } de cada envio
+}
+local sujos = {}
+function ctx.enviar(plr, nome, payload)
+	if ctx.log then table.insert(ctx.log, { plr = plr, nome = nome, payload = payload }) end
+	pasta[nome]:FireClient(plr, payload)
+end
+function ctx.todos(nome, payload)
+	if ctx.log then table.insert(ctx.log, { nome = nome, payload = payload }) end
+	pasta[nome]:FireAllClients(payload)
+end
+function ctx.aviso(plr, chave, tipo, args) ctx.enviar(plr, "Aviso", { chave = chave, args = args or {}, tipo = tipo or "info" }) end
+function ctx.sujo(plr) sujos[plr] = true end
+
+ctx.dados = mod("PlayerData")
+ctx.anti = mod("AntiAbuso")
+ctx.robux = mod("Robux")
+ctx.garagens = mod("GarageService")
+ctx.progresso = mod("Progresso")
+ctx.renda = mod("Renda")
+ctx.eventos = mod("Eventos")
+ctx.esteira = mod("Esteira")
+ctx.conc = mod("Concessionaria")
+ctx.roubo = mod("RouboService")
+ctx.upgrades = mod("Upgrades")
+for _, n in ipairs({ "dados", "anti", "robux", "garagens", "progresso", "renda", "eventos", "esteira", "conc", "roubo", "upgrades" }) do
+	ctx[n].iniciar(ctx)
+end
+
+--- Estado completo do jogador (remoto Estado / PedirEstado; formato em Remotes.EVENTOS.Estado).
+function ctx.estado(plr)
+	local d = ctx.dados.get(plr)
+	if not d then return nil end
+	local agora = ctx.agora()
+	local nivel = Economia.nivelDeXP(d.xp)
+	local carros = {}
+	for uid, c in pairs(d.carros) do carros[uid] = { id = c.id, vaga = c.vaga } end
+	local e = { dinheiro = d.dinheiro, rendaPorSeg = ctx.renda.porSeg(plr), cofre = math.floor(ctx.renda.cofre(plr)), nivel = nivel,
+		xp = d.xp, xpProx = Economia.xpParaNivel(nivel + 1), carros = carros, upgrades = d.upgrades,
+		tetoVagas = Economia.tetoVagas(d.upgrades.expansao) }
+	for k, v in pairs(ctx.roubo.estado(plr, agora)) do e[k] = v end
+	return e
+end
+
+-- ---------------------------------------------------------------- remotos (todos por AntiAbuso)
+local F = {
+	Comprar = function(plr, id) return ctx.esteira.comprar(plr, id) end,
+	ComprarConcessionaria = function(plr, id) return ctx.conc.comprar(plr, id) end,
+	ComprarUpgrade = function(plr, tipo, item) return ctx.upgrades.comprar(plr, tipo, item) end,
+	TrancarPortao = function(plr) return ctx.roubo.trancar(plr) end,
+	IniciarRoubo = function(plr, uid) return ctx.roubo.comecar(plr, uid) end,
+	Coletar = function(plr) if not ctx.dados.get(plr) then return false, "invalido" end return true, ctx.renda.coletar(plr) end,
+	MudarPref = function(plr, chave, valor)
+		local d = ctx.dados.get(plr)
+		if not d or d.prefs[chave] == nil then return false, "invalido" end
+		local ok = type(valor) == type(d.prefs[chave]) and (AJUSTES.PREFS[chave] == nil or table.find(AJUSTES.PREFS[chave], valor) ~= nil)
+		if not ok then return false, "invalido" end
+		d.prefs[chave] = valor
+		if chave == "graficos" then plr:SetAttribute("Graficos", valor) end
+		return true
+	end,
+	PedirEstado = function(plr) local e = ctx.estado(plr) return e ~= nil, e end,
+}
+for nome, fn in pairs(F) do pasta[nome].OnServerInvoke = ctx.anti.envolverFuncao(nome, fn) end
+pasta.SoltarRoubo.OnServerEvent:Connect(ctx.anti.envolverEvento("SoltarRoubo", function(plr) ctx.roubo.soltar(plr) end))
+pasta.Golpear.OnServerEvent:Connect(ctx.anti.envolverEvento("Golpear", function(plr, id) ctx.roubo.golpear(plr, id) end))
+
+-- ---------------------------------------------------------------- jogadores
+local function entrar(plr)
+	local d = ctx.dados.carregar(plr)
+	if not d then return end
+	if not ctx.garagens.atribuir(plr) then
+		ctx.dados.soltar(plr)
+		plr:Kick("Servidor cheio")
+		return
+	end
+	ctx.garagens.montarTudo(plr)
+	ctx.progresso.entrar(plr)
+	ctx.renda.entrar(plr, ctx.agora())
+	d.ultimaSaida = 0
+	plr:SetAttribute("Graficos", d.prefs.graficos)
+	plr.CharacterAdded:Connect(function(ch)
+		task.defer(function()
+			local cf = ctx.garagens.nascimento(plr)
+			if cf and ch.Parent then ch:PivotTo(cf) end
+		end)
+	end)
+	ctx.enviar(plr, "Evento", ctx.eventos.payload(ctx.agora()))
+	ctx.sujo(plr)
+end
+
+local function sair(plr)
+	if not ctx.dados.get(plr) then return end
+	ctx.roubo.sair(plr)
+	ctx.renda.sair(plr)
+	ctx.dados.get(plr).ultimaSaida = os.time()
+	ctx.dados.soltar(plr)
+	ctx.garagens.liberar(plr)
+	ctx.progresso.sair(plr)
+	ctx.robux.sair(plr)
+	ctx.anti.sair(plr)
+	sujos[plr] = nil
+end
+
+Players.PlayerAdded:Connect(entrar)
+Players.PlayerRemoving:Connect(sair)
+for _, p in ipairs(Players:GetPlayers()) do ctx.rodar(entrar, p) end
+pcall(function() game:BindToClose(function() ctx.dados.fecharTodos() end) end)
+
+-- ---------------------------------------------------------------- laço
+local acEstado, acSave = 0, 0
+local function passo(dt: number)
+	local agora = ctx.agora()
+	ctx.eventos.passo(agora)
+	ctx.conc.passo(agora)
+	ctx.esteira.passo(agora)
+	ctx.roubo.passo(agora)
+	ctx.renda.passo(agora)
+	ctx.garagens.passo(agora)
+	ctx.progresso.passo(dt)
+	acEstado += dt
+	if acEstado >= 1 / AJUSTES.ESTADO_HZ then
+		acEstado = 0
+		for plr in pairs(sujos) do
+			sujos[plr] = nil
+			local e = ctx.estado(plr)
+			if e then ctx.enviar(plr, "Estado", e) end
+		end
+	end
+	acSave += dt
+	if acSave >= AJUSTES.AUTOSAVE then
+		acSave = 0
+		for _, p in ipairs(Players:GetPlayers()) do ctx.rodar(ctx.dados.salvar, p) end
+	end
+end
+RunService.Heartbeat:Connect(passo)
+
+return { mapa = mapa, garagens = mapa.garagens, ctx = ctx, passo = passo, entrar = entrar, sair = sair, remotos = pasta }
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">AntiAbuso</string><ProtectedString name="Source"><![CDATA[-- Anti-abuso do servidor (design/brief.md §5 "Anti-abuso"; plan.md §6: ≤ 10 remotos/s por jogador). Story: ROUBE-C.
+-- Todo remoto passa por envolverFuncao/envolverEvento: limite por jogador (janela de 1 s), tipos do contrato
+-- (Remotes.validar: tipo errado, NaN/inf, argumento a mais = recusa) e pcall (erro no handler não derruba nada).
+-- Distância: perto() confere a posição do personagem no servidor (prompt de longe / teleporte = recusa).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Remotes = require(RS.Shared.Remotes)
+
+local AntiAbuso = {}
+
+--- Folga (studs) somada às distâncias máximas (latência do personagem).
+AntiAbuso.AJUSTES = { FOLGA_DISTANCIA = 6 }
+
+local ctx
+local janela = {} -- [plr] = { t0, n }
+AntiAbuso.recusados = 0
+
+function AntiAbuso.iniciar(c) ctx = c end
+
+--- Conta um remoto; false se passou de REMOTOS_POR_SEGUNDO nesta janela de 1 s.
+function AntiAbuso.permitir(plr): boolean
+	local agora = ctx.agora()
+	local j = janela[plr]
+	if not j or agora - j.t0 >= 1 then
+		j = { t0 = agora, n = 0 }
+		janela[plr] = j
+	end
+	j.n += 1
+	if j.n > Config.ANTIABUSO.REMOTOS_POR_SEGUNDO then
+		AntiAbuso.recusados += 1
+		return false
+	end
+	return true
+end
+
+--- Posição do HumanoidRootPart (ou nil sem personagem).
+function AntiAbuso.posicao(plr): Vector3?
+	local ch = plr and plr.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	return hrp and hrp.Position
+end
+
+--- O jogador está a ≤ max (+ folga) studs de pos? Devolve ok, distância.
+function AntiAbuso.perto(plr, pos: Vector3, max: number): (boolean, number)
+	local p = AntiAbuso.posicao(plr)
+	if not p then return false, math.huge end
+	local d = (p - pos).Magnitude
+	return d <= max + AntiAbuso.AJUSTES.FOLGA_DISTANCIA, d
+end
+
+--- pos dentro da caixa (part) — áreas do mapa.
+function AntiAbuso.dentro(part, pos: Vector3?): boolean
+	if not part or not pos then return false end
+	local rel = part.CFrame:PointToObjectSpace(pos)
+	local s = part.Size
+	return math.abs(rel.X) <= s.X / 2 and math.abs(rel.Y) <= s.Y / 2 and math.abs(rel.Z) <= s.Z / 2
+end
+
+--- Handler de RemoteFunction protegido. fn(plr, ...) -> ok, dado.
+function AntiAbuso.envolverFuncao(nome: string, fn)
+	return function(plr, ...)
+		if not AntiAbuso.permitir(plr) then return false, "recarga" end
+		if not Remotes.validar(nome, ...) then AntiAbuso.recusados = AntiAbuso.recusados + 1 return false, "invalido" end
+		local ok, a, b = pcall(fn, plr, ...)
+		if not ok then warn("[AntiAbuso]", nome, a) return false, "invalido" end
+		return a, b
+	end
+end
+
+--- Handler de RemoteEvent protegido.
+function AntiAbuso.envolverEvento(nome: string, fn)
+	return function(plr, ...)
+		if not AntiAbuso.permitir(plr) then return end
+		if not Remotes.validar(nome, ...) then AntiAbuso.recusados = AntiAbuso.recusados + 1 return end
+		local ok, e = pcall(fn, plr, ...)
+		if not ok then warn("[AntiAbuso]", nome, e) end
+	end
+end
+
+function AntiAbuso.sair(plr) janela[plr] = nil end
+
+return AntiAbuso
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">CarBuilder</string><ProtectedString name="Source"><![CDATA[-- STUB da etapa A. Dono: etapa D (troca o miolo pelas 9 formas de CarFormas e pelas malhas de Ids.malhas).
 -- CONTRATO CONGELADO: a assinatura e o Model devolvido; Esteira, GarageService e RouboService (C) só usam isto.
 --
 -- CarBuilder.build(def, cf: CFrame, opts?) -> Model
@@ -1058,7 +1288,375 @@ function CarBuilder.build(def, cf: CFrame, opts)
 end
 
 return CarBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">GarageBuilder</string><ProtectedString name="Source"><![CDATA[-- Garagem do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa" e "Lista de recursos-chave").
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Concessionaria</string><ProtectedString name="Source"><![CDATA[-- Concessionária e Área Secreta (design/brief.md §7; plan.md §2). Story: ROUBE-C.
+-- Estoque fixo que roda a cada ROTACAO s (QTD carros Raro..Mítico, preço da fórmula). Área Secreta: os Secretos,
+-- liberada por nível (SECRETA_NIVEL) ou conquista (SECRETA_CONQUISTA) ou durante "Carros Secretos".
+-- "Concessionária Especial": + Míticos a preço fixo e 1 Edição Limitada por servidor.
+-- Estoque publicado no atributo "Estoque" da área "concessionaria": "id:preco:area,..." (lido pela UI, etapa E).
+-- Atributo do jogador "SecretaLiberada" (o cliente abre a porta só para ele).
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Config = require(RS.Shared.Config)
+local Economia = require(RS.Shared.Economia)
+local CarCatalog = require(RS.Shared.CarCatalog)
+
+local Concessionaria = {}
+Concessionaria.AJUSTES = { ROTACAO = 600, QTD = 4, RARIDADES = { 3, 4, 5, 6 }, SECRETA_NIVEL = 15,
+	SECRETA_CONQUISTA = "primeiro_lendario", LIMITADA_POR_SERVIDOR = 1 }
+
+local ctx
+local estoque, proxRot, eventoVisto = {}, 0, false
+local limitadasVendidas = 0
+
+function Concessionaria.iniciar(c) ctx = c end
+function Concessionaria.estoque() return estoque end
+
+function Concessionaria.liberadaSecreta(plr): boolean
+	local d = ctx.dados.get(plr)
+	if not d then return false end
+	return ctx.progresso.nivel(plr) >= Concessionaria.AJUSTES.SECRETA_NIVEL or d.conquistas[Concessionaria.AJUSTES.SECRETA_CONQUISTA] == true
+		or (ctx.eventos and ctx.eventos.atual() == "carros_secretos")
+end
+
+--- Monta o estoque de novo (rotação ou mudança de evento).
+function Concessionaria.rodar(agora: number)
+	local A = Concessionaria.AJUSTES
+	estoque = {}
+	local cand = {}
+	for _, r in ipairs(A.RARIDADES) do
+		for _, c in ipairs(CarCatalog.daRaridade[r]) do table.insert(cand, c) end
+	end
+	for _ = 1, math.min(A.QTD, #cand) do
+		local c = table.remove(cand, ctx.rng:NextInteger(1, #cand))
+		table.insert(estoque, { carroId = c.id, preco = Economia.preco(c), area = "concessionaria" })
+	end
+	for _, c in ipairs(CarCatalog.daRaridade[Config.R.secreto]) do
+		table.insert(estoque, { carroId = c.id, preco = Economia.preco(c), area = "secreta" })
+	end
+	local ev = ctx.eventos and ctx.eventos.atual()
+	if ev == "concessionaria_especial" then
+		for _, c in ipairs(CarCatalog.daRaridade[Config.R.mitico]) do
+			table.insert(estoque, { carroId = c.id, preco = Economia.preco(c), area = "concessionaria", especial = true })
+		end
+		if limitadasVendidas < A.LIMITADA_POR_SERVIDOR then
+			local lim = CarCatalog.daRaridade[Config.R.limitada]
+			local c = lim[ctx.rng:NextInteger(1, #lim)]
+			table.insert(estoque, { carroId = c.id, preco = Economia.preco(c), area = "concessionaria", especial = true, limitada = true })
+		end
+	end
+	local partes = {}
+	for _, it in ipairs(estoque) do table.insert(partes, it.carroId .. ":" .. it.preco .. ":" .. it.area) end
+	local area = ctx.mapa.areas.concessionaria
+	if area then area:SetAttribute("Estoque", table.concat(partes, ",")) end
+	proxRot = agora + A.ROTACAO
+end
+
+function Concessionaria.passo(agora: number)
+	local ev = ctx.eventos and ctx.eventos.atual()
+	if agora >= proxRot or ev ~= eventoVisto then
+		eventoVisto = ev
+		Concessionaria.rodar(agora)
+	end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local lib = Concessionaria.liberadaSecreta(plr)
+		if plr:GetAttribute("SecretaLiberada") ~= lib then plr:SetAttribute("SecretaLiberada", lib) end
+	end
+end
+
+--- Compra na concessionária (remoto ComprarConcessionaria). true, uid | false, motivo.
+function Concessionaria.comprar(plr, carroId)
+	local it
+	for _, x in ipairs(estoque) do
+		if x.carroId == carroId then it = x end
+	end
+	if not it then return false, "invalido" end
+	local d = ctx.dados.get(plr)
+	if not d then return false, "invalido" end
+	if not ctx.anti.dentro(ctx.mapa.areas[it.area], ctx.anti.posicao(plr)) then return false, "longe" end
+	if it.area == "secreta" and not Concessionaria.liberadaSecreta(plr) then return false, "invalido" end
+	if it.limitada and limitadasVendidas >= Concessionaria.AJUSTES.LIMITADA_POR_SERVIDOR then return false, "vendido" end
+	if d.dinheiro < it.preco then return false, "sem_dinheiro" end
+	if not ctx.garagens.vagaLivre(plr) then return false, "garagem_cheia" end
+	if it.limitada then limitadasVendidas = limitadasVendidas + 1 end -- trava antes de cobrar
+	ctx.dados.gastar(plr, it.preco)
+	local uid, mot = ctx.garagens.adicionarCarro(plr, carroId)
+	if not uid then
+		ctx.dados.addDinheiro(plr, it.preco)
+		if it.limitada then limitadasVendidas = limitadasVendidas - 1 end
+		return false, mot
+	end
+	local def = CarCatalog.get(carroId)
+	if it.limitada then Concessionaria.rodar(ctx.agora()) end
+	ctx.progresso.aposCompra(plr, def, it.preco, "concessionaria")
+	ctx.aviso(plr, "compra_ok", "sucesso", { def.nome })
+	return true, uid
+end
+
+return Concessionaria
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Esteira</string><ProtectedString name="Source"><![CDATA[-- Esteira da avenida (design/brief.md §2 e §6; plan.md §3: spawnIdol/runwayPos do Chute e Rouba). Story: ROUBE-C.
+-- Um carro a cada INTERVALO s (máx. MAX_UNIDADES), de esteira.inicio (z=+150) a -z a VELOCIDADE studs/s por
+-- COMPRIMENTO studs. Raridade: Economia.sortearRaridade (chances do evento + garantia PITY). Cada unidade: Model
+-- Atomic com atributos Remotes.ATRIBUTOS.Unidade, BillboardGui "Etiqueta" (nome, raridade na cor, preço, renda/s) e
+-- ProximityPrompt "Comprar". Compra: trava da unidade ANTES de cobrar (um comprador só); falhou = destrava.
+-- Ganchos de FX: atributo "Fx" do Model (Config.RARIDADES[r].fx), remoto Revelacao, e Esteira.aoSurgir (lista de fn).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Economia = require(RS.Shared.Economia)
+local Formato = require(RS.Shared.Formato)
+
+local ES = Config.ESTEIRA
+local Esteira = {}
+
+--- Ajustes técnicos: distância do prompt de compra, altura da etiqueta, raridade mínima que manda Revelacao.
+Esteira.AJUSTES = { DIST_COMPRA = 14, ALTURA_ETIQUETA = 6, REVELAR_DE = 4 }
+Esteira.aoSurgir = {} -- fn(unidade) chamada a cada spawn (FX extras)
+
+local ctx
+local unidades = {} -- [id] = { id, def, model, t0, preco, renda, off, vendida }
+local proxId, proxSpawn, semPremio = 0, 0, 0
+local pasta
+
+function Esteira.iniciar(c)
+	ctx = c
+	pasta = Instance.new("Folder")
+	pasta.Name = "Unidades"
+	pasta.Parent = c.mapa.model:FindFirstChild("Esteira") or c.mapa.model
+	proxSpawn = c.agora()
+end
+
+function Esteira.unidades() return unidades end
+function Esteira.semPremio() return semPremio end
+
+local function rotulo(pai, nome, y, h, texto, cor)
+	local t = Instance.new("TextLabel")
+	t.Name = nome
+	t.Size = UDim2.new(1, 0, h, 0)
+	t.Position = UDim2.new(0, 0, y, 0)
+	t.BackgroundTransparency = 1
+	t.TextScaled = true
+	t.Font = Enum.Font.GothamBlack
+	t.TextColor3 = cor or Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.3
+	t.Text = texto
+	t.Parent = pai
+	return t
+end
+
+--- Cria uma unidade agora. def opcional (testes/eventos); senão sorteia com evento e garantia.
+function Esteira.spawnar(agora: number, def)
+	local n = 0
+	for _ in pairs(unidades) do n = n + 1 end
+	if n >= ES.MAX_UNIDADES then return nil end
+	local ev = ctx.eventos and ctx.eventos.atual()
+	if not def then
+		local r = Economia.sortearRaridade(ev, semPremio, ctx.rng:NextNumber())
+		def = Economia.sortearCarro(r, ev, ctx.rng:NextNumber())
+	end
+	if def.raridade >= Config.PITY.RARIDADE then semPremio = 0 else semPremio = semPremio + 1 end
+	proxId += 1
+	local rar = Config.RARIDADES[def.raridade]
+	local cf = ctx.mapa.esteira.inicio
+	local m = ctx.garagens.montarModelo(def, cf, {})
+	m.Name = "Unidade" .. proxId
+	pcall(function() m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)
+	local preco = Economia.preco(def)
+	local renda = math.floor(Economia.renda(def) * 10 + 0.5) / 10
+	local dur = ES.COMPRIMENTO / ES.VELOCIDADE
+	for k, v in pairs({ UnidadeId = proxId, CarroId = def.id, Raridade = def.raridade, Preco = preco, Renda = renda,
+		ExpiraEm = agora + dur, Vendida = false, Fx = rar.fx }) do m:SetAttribute(k, v) end
+	local b = Instance.new("BillboardGui")
+	b.Name = "Etiqueta"
+	b.Size = UDim2.fromOffset(220, 110)
+	b.StudsOffset = Vector3.new(0, Esteira.AJUSTES.ALTURA_ETIQUETA, 0)
+	b.MaxDistance = 120
+	b.LightInfluence = 0
+	b.Adornee = m.PrimaryPart
+	local cor = rar.cor2 or rar.cor
+	local secreto = def.raridade == Config.R.secreto
+	rotulo(b, "Nome", 0, 0.3, secreto and "???" or def.nome)
+	rotulo(b, "Raridade", 0.3, 0.22, rar.nome, cor)
+	rotulo(b, "Preco", 0.52, 0.26, Formato.dinheiro(preco), Color3.fromRGB(120, 255, 120))
+	rotulo(b, "Renda", 0.78, 0.22, "+" .. Formato.dinheiro(renda) .. "/s", Color3.fromRGB(255, 230, 120))
+	b.Parent = m.PrimaryPart
+	local p = Instance.new("ProximityPrompt")
+	p.Name = "Comprar"
+	p.ActionText = "COMPRAR"
+	p.ObjectText = def.nome .. " " .. Formato.dinheiro(preco)
+	p.HoldDuration = 0
+	p.MaxActivationDistance = Esteira.AJUSTES.DIST_COMPRA
+	p.RequiresLineOfSight = false
+	p.Parent = m.PrimaryPart
+	local id = proxId
+	p.Triggered:Connect(function(plr)
+		local ok, mot = Esteira.comprar(plr, id)
+		if not ok then ctx.aviso(plr, mot, "erro") end
+	end)
+	m.Parent = pasta
+	local u = { id = id, def = def, model = m, t0 = agora, preco = preco, renda = renda, off = cf:ToObjectSpace(m:GetPivot()), vendida = false }
+	unidades[id] = u
+	if def.raridade >= Esteira.AJUSTES.REVELAR_DE or rar.avisoServidor then
+		ctx.todos("Revelacao", { carroId = def.id, raridade = def.raridade, unidadeId = id })
+	end
+	for _, f in ipairs(Esteira.aoSurgir) do pcall(f, u) end
+	return u
+end
+
+local function remover(id)
+	local u = unidades[id]
+	if u then u.model:Destroy() unidades[id] = nil end
+end
+
+function Esteira.passo(agora: number)
+	if agora >= proxSpawn then
+		Esteira.spawnar(agora)
+		proxSpawn = agora + ES.INTERVALO
+		pasta:SetAttribute("ProximoEm", proxSpawn) -- contagem regressiva até o próximo carro
+	end
+	local ini = ctx.mapa.esteira.inicio
+	for id, u in pairs(unidades) do
+		local dist = ES.VELOCIDADE * (agora - u.t0)
+		if dist >= ES.COMPRIMENTO then
+			remover(id)
+		else
+			u.model:PivotTo(ini * CFrame.new(0, 0, -dist) * u.off)
+		end
+	end
+end
+
+--- Compra da unidade (prompt ou remoto Comprar). Devolve true, uid ou false, motivo (Textos.MOTIVOS).
+function Esteira.comprar(plr, id)
+	if type(id) ~= "number" then return false, "invalido" end
+	local u = unidades[id]
+	if not u or u.vendida then return false, "vendido" end
+	local d = ctx.dados.get(plr)
+	if not d then return false, "invalido" end
+	if not ctx.anti.perto(plr, u.model:GetPivot().Position, Esteira.AJUSTES.DIST_COMPRA) then return false, "longe" end
+	u.vendida = true -- trava ANTES de cobrar: ninguém mais compra esta unidade
+	if d.dinheiro < u.preco then u.vendida = false return false, "sem_dinheiro" end
+	if not ctx.garagens.vagaLivre(plr) then u.vendida = false return false, "garagem_cheia" end
+	ctx.dados.gastar(plr, u.preco)
+	local uid, mot = ctx.garagens.adicionarCarro(plr, u.def.id)
+	if not uid then
+		ctx.dados.addDinheiro(plr, u.preco)
+		u.vendida = false
+		return false, mot
+	end
+	u.model:SetAttribute("Vendida", true)
+	remover(id)
+	ctx.todos("Venda", { unidadeId = id, compradorId = plr.UserId, carroId = u.def.id })
+	ctx.progresso.aposCompra(plr, u.def, u.preco, "esteira")
+	ctx.aviso(plr, "compra_ok", "sucesso", { u.def.nome })
+	return true, uid
+end
+
+return Esteira
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Eventos</string><ProtectedString name="Source"><![CDATA[-- Eventos em rodízio (design/brief.md §7; Config.EVENTOS). Story: ROUBE-C. Economia.eventoNoTempo decide qual está
+-- ativo; ao mudar, remoto Evento a todos ({ id, fim, proximoId, proximoInicio } em GetServerTimeNow) e Aviso
+-- "evento_comeca" AVISO_ANTES s antes. Efeitos: chances (Esteira/Economia), renda (Renda), porta da Área Secreta,
+-- noite (Lighting.ClockTime), estoque especial (Concessionaria). Prêmio: tapete do evento, uma vez por evento.
+local RS = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local Config = require(RS.Shared.Config)
+local Economia = require(RS.Shared.Economia)
+local CarCatalog = require(RS.Shared.CarCatalog)
+
+local EV = Config.EVENTOS
+local Eventos = {}
+Eventos.AJUSTES = { HORA_NOITE = 0, HORA_DIA = 14 }
+
+local ctx
+local t0, atualId, forcado, avisadoPara = 0, nil, nil, -1
+local premiados = {}
+
+function Eventos.iniciar(c)
+	ctx = c
+	t0 = c.agora()
+end
+
+function Eventos.atual(): string?
+	if forcado ~= nil then return forcado or nil end
+	return atualId
+end
+
+local function porta()
+	local a = ctx.mapa.model:FindFirstChild("AreaSecreta", true)
+	return a and a:FindFirstChild("PortaSecreta")
+end
+
+local function aplicar(id, liga: boolean)
+	if id == "carros_secretos" then
+		local p = porta()
+		if p then
+			p:SetAttribute("Trancada", not liga)
+			p.CanCollide = not liga
+			p.Transparency = liga and 0.8 or 0
+		end
+	elseif id == "noite_supercarros" then
+		pcall(function() Lighting.ClockTime = liga and Eventos.AJUSTES.HORA_NOITE or Eventos.AJUSTES.HORA_DIA end)
+	end
+end
+
+--- Payload do remoto Evento.
+function Eventos.payload(agora: number)
+	local id, prox, proxId = Economia.eventoNoTempo(agora - t0)
+	local fim = nil
+	if Eventos.atual() then fim = t0 + math.floor((agora - t0) / EV.INTERVALO) * EV.INTERVALO + EV.DURACAO end
+	return { id = Eventos.atual(), fim = fim, proximoId = proxId, proximoInicio = t0 + prox, rodizio = id }
+end
+
+local function mudar(novo, agora)
+	local velho = Eventos.atual()
+	if velho then aplicar(velho, false) end
+	atualId = novo
+	if Eventos.atual() then aplicar(Eventos.atual(), true) end
+	premiados = {}
+	ctx.todos("Evento", Eventos.payload(agora))
+end
+
+--- Liga (id) ou desliga (false) um evento à força (admin/testes); nil volta ao rodízio.
+function Eventos.forcar(id, agora: number?)
+	local velho = Eventos.atual()
+	if velho then aplicar(velho, false) end
+	forcado = id
+	if Eventos.atual() then aplicar(Eventos.atual(), true) end
+	premiados = {}
+	ctx.todos("Evento", Eventos.payload(agora or ctx.agora()))
+end
+
+function Eventos.passo(agora: number)
+	local id, prox, proxId = Economia.eventoNoTempo(agora - t0)
+	if id ~= atualId then mudar(id, agora) end
+	if prox - (agora - t0) <= EV.AVISO_ANTES and avisadoPara ~= prox then
+		avisadoPara = prox
+		local ev = Economia.evento(proxId)
+		ctx.todos("Aviso", { chave = "evento_comeca", args = { ev and ev.nome or proxId }, tipo = "info" })
+	end
+end
+
+--- Prêmio do tapete do evento (uma vez por jogador por evento). Devolve o tipo dado ou nil.
+function Eventos.premio(plr)
+	local id = Eventos.atual()
+	local ev = Economia.evento(id)
+	if not ev or premiados[plr] or not ctx.dados.get(plr) then return nil end
+	premiados[plr] = true
+	if ev.premio == "renda" then
+		ctx.dados.addDinheiro(plr, EV.PREMIO_RENDA_SEGUNDOS * ctx.renda.porSeg(plr))
+	elseif ev.premio == "sorteio_secreto" then
+		if ctx.rng:NextNumber() < ev.chanceSorteio then
+			local lista = CarCatalog.daRaridade[Config.R.secreto]
+			local def = lista[ctx.rng:NextInteger(1, #lista)]
+			if ctx.garagens.adicionarCarro(plr, def.id) then ctx.progresso.marcarCarro(plr, def) end
+		end
+	elseif ev.premio == "conquista" then
+		ctx.progresso.conquista(plr, ev.conquista)
+	elseif ev.premio == "insignia" then
+		ctx.progresso.insignia(plr, ev.insignia)
+	end
+	return ev.premio
+end
+
+return Eventos
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">GarageBuilder</string><ProtectedString name="Source"><![CDATA[-- Garagem do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa" e "Lista de recursos-chave").
 -- CONTRATO CONGELADO (etapa A): a assinatura e os campos do GarageHandle abaixo; GarageService (C) só usa isto.
 --
 -- GarageBuilder.build(indice: number, frame: CFrame, pai: Instance) -> GarageHandle
@@ -1501,7 +2099,265 @@ function GarageBuilder.dentro(handle, pos: Vector3): boolean
 end
 
 return GarageBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Mapa do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa", "Luz", "Materiais e formas").
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">GarageService</string><ProtectedString name="Source"><![CDATA[-- Dono das garagens (design/plan.md §2 e §4-C; brief.md §1 e §5). Story: ROUBE-C.
+-- Usa só o GarageHandle da etapa B (GarageBuilder). Garagem livre ao entrar, solta ao sair; carros nas vagas com
+-- uid; portão trancado e campo de proteção; vagas abertas e expansão conforme os upgrades do save.
+-- Carro de cada vaga: Model do CarBuilder (contrato) com atributos Remotes.ATRIBUTOS.CarroNaVaga e o
+-- ProximityPrompt "RoubarPrompt" (segurar; HoldDuration = Roubo.tempoRoubo). Reserva: caixa, se o CarBuilder falhar.
+local RS = game:GetService("ReplicatedStorage")
+local Modules = script.Parent
+
+local Config = require(RS.Shared.Config)
+local CarCatalog = require(RS.Shared.CarCatalog)
+local Economia = require(RS.Shared.Economia)
+local Roubo = require(RS.Shared.Roubo)
+local GarageBuilder = require(Modules.GarageBuilder)
+local CarBuilder = require(Modules.CarBuilder)
+
+local GarageService = {}
+
+--- Ajustes técnicos (não de economia).
+GarageService.AJUSTES = { PROMPT_DISTANCIA = Config.ROUBO.DISTANCIA_MAX, NASCER_DENTRO = 20 }
+
+local ctx
+local handles = {} -- [indice] = GarageHandle
+local donoDe = {} -- [indice] = Player
+local garagemDe = {} -- [Player] = indice
+local modelos = {} -- [uid] = { model, plr, vaga }
+
+function GarageService.iniciar(c)
+	ctx = c
+	handles = c.mapa.garagens
+	for _, h in ipairs(handles) do
+		local pasta = Instance.new("Folder")
+		pasta.Name = "Carros"
+		pasta.Parent = h.model
+		h.model:SetAttribute("TravaAte", 0)
+		h.model:SetAttribute("EscudoAte", 0)
+		h.placa.Text = "LIVRE"
+		h.dinheiroGui.Text = ""
+		h.tapetes.coleta.Touched:Connect(function(hit)
+			local plr = GarageService.jogadorDe(hit)
+			if plr and donoDe[h.indice] == plr and ctx.renda then ctx.renda.coletar(plr) end
+		end)
+		h.tapetes.evento.Touched:Connect(function(hit)
+			local plr = GarageService.jogadorDe(hit)
+			if plr and donoDe[h.indice] == plr and ctx.eventos then ctx.eventos.premio(plr) end
+		end)
+	end
+end
+
+--- O jogador dono de uma parte do personagem (ou nil).
+function GarageService.jogadorDe(hit)
+	local ch = hit and hit.Parent
+	if not ch then return nil end
+	return game:GetService("Players"):GetPlayerFromCharacter(ch)
+end
+
+--- Monta o Model do carro pelo contrato do CarBuilder; se ele falhar, uma caixa na cor do carro (mesmo contrato).
+function GarageService.montarModelo(def, cf: CFrame, opts)
+	local ok, m = pcall(CarBuilder.build, def, cf, opts)
+	if ok and m and m.PrimaryPart then return m end
+	opts = opts or {}
+	local esc = opts.escala or 1
+	m = Instance.new("Model")
+	m.Name = def.id
+	local corpo = Instance.new("Part")
+	corpo.Name = "Corpo"
+	corpo.Size = Vector3.new(6, 3, 12) * esc
+	corpo.CFrame = cf * CFrame.new(0, 1.5 * esc, 0)
+	corpo.Color = def.cores.principal
+	corpo.Anchored = opts.ancorado ~= false
+	corpo.Parent = m
+	m.PrimaryPart = corpo
+	m:SetAttribute("CarroId", def.id)
+	m:SetAttribute("Raridade", def.raridade)
+	if opts.uid then m:SetAttribute("Uid", opts.uid) end
+	if opts.donoId then m:SetAttribute("DonoId", opts.donoId) end
+	return m
+end
+
+-- ---------------------------------------------------------------- dono
+
+--- Dá a primeira garagem livre ao jogador. Devolve o handle ou nil (servidor cheio).
+function GarageService.atribuir(plr)
+	if garagemDe[plr] then return handles[garagemDe[plr]] end
+	for i, h in ipairs(handles) do
+		if not donoDe[i] then
+			donoDe[i], garagemDe[plr] = plr, i
+			h.model:SetAttribute("DonoId", plr.UserId)
+			h.model:SetAttribute("DonoNome", plr.DisplayName or plr.Name)
+			h.placa.Text = plr.DisplayName or plr.Name
+			return h
+		end
+	end
+	return nil
+end
+
+--- Solta a garagem: tira os carros, destranca, apaga o campo e volta ao estado livre.
+function GarageService.liberar(plr)
+	local i = garagemDe[plr]
+	if not i then return end
+	local h = handles[i]
+	for uid, reg in pairs(modelos) do
+		if reg.plr == plr then reg.model:Destroy() modelos[uid] = nil end
+	end
+	h.portao.setTrancado(false)
+	h.protecao.setAtiva(false)
+	for k, v in pairs({ DonoId = 0, DonoNome = "", TravaAte = 0, EscudoAte = 0 }) do h.model:SetAttribute(k, v) end
+	h.placa.Text = "LIVRE"
+	h.dinheiroGui.Text = ""
+	h.expansao.setNivel(0)
+	donoDe[i], garagemDe[plr] = nil, nil
+end
+
+function GarageService.de(plr) local i = garagemDe[plr] return i and handles[i] end
+function GarageService.dono(indice: number) return donoDe[indice] end
+function GarageService.handles() return handles end
+
+--- Onde o jogador nasce: dentro da própria garagem.
+function GarageService.nascimento(plr): CFrame?
+	local h = GarageService.de(plr)
+	return h and h.entrada * CFrame.new(0, 3, GarageService.AJUSTES.NASCER_DENTRO)
+end
+
+--- A garagem (handle) em que a posição está, ou nil.
+function GarageService.garagemEm(pos: Vector3)
+	for _, h in ipairs(handles) do
+		if GarageBuilder.dentro(h, pos) then return h end
+	end
+	return nil
+end
+
+-- ---------------------------------------------------------------- vagas e carros
+
+--- Primeira vaga aberta e vazia (1..upgrades.vagas), ou nil (garagem cheia).
+function GarageService.vagaLivre(plr): number?
+	local d = ctx.dados.get(plr)
+	if not d then return nil end
+	local usadas = {}
+	for _, c in pairs(d.carros) do usadas[c.vaga] = true end
+	for n = 1, d.upgrades.vagas do
+		if not usadas[n] then return n end
+	end
+	return nil
+end
+
+--- Põe o Model do carro uid na vaga dele (dados do save).
+function GarageService.colocar(plr, uid: string)
+	local d, h = ctx.dados.get(plr), GarageService.de(plr)
+	local c = d and d.carros[uid]
+	if not c or not h then return nil end
+	if modelos[uid] then modelos[uid].model:Destroy() end
+	local def = CarCatalog.get(c.id)
+	local vaga = h.vagas[c.vaga]
+	local m = GarageService.montarModelo(def, vaga.cf, { uid = uid, donoId = plr.UserId })
+	m:SetAttribute("Uid", uid)
+	m:SetAttribute("CarroId", def.id)
+	m:SetAttribute("DonoId", plr.UserId)
+	m:SetAttribute("Vaga", c.vaga)
+	m:SetAttribute("SendoRoubado", false)
+	local p = Instance.new("ProximityPrompt")
+	p.Name = "RoubarPrompt"
+	p.ActionText = "ROUBAR"
+	p.ObjectText = def.nome
+	p.HoldDuration = Roubo.tempoRoubo(def.raridade, d.upgrades.portao or 0)
+	p.MaxActivationDistance = GarageService.AJUSTES.PROMPT_DISTANCIA
+	p.RequiresLineOfSight = false
+	p.Parent = m.PrimaryPart
+	p.PromptButtonHoldBegan:Connect(function(ladrao) if ctx.roubo then ctx.roubo.comecar(ladrao, uid) end end)
+	p.PromptButtonHoldEnded:Connect(function(ladrao) if ctx.roubo then ctx.roubo.soltar(ladrao) end end)
+	p.Triggered:Connect(function(ladrao) if ctx.roubo then ctx.roubo.conferir(ladrao) end end)
+	m.Parent = h.model.Carros
+	modelos[uid] = { model = m, plr = plr, vaga = c.vaga }
+	return m
+end
+
+--- Põe todos os carros do save nas vagas e aplica os upgrades (entrada do jogador).
+function GarageService.montarTudo(plr)
+	local d = ctx.dados.get(plr)
+	if not d then return end
+	GarageService.aplicarUpgrades(plr)
+	for uid in pairs(d.carros) do GarageService.colocar(plr, uid) end
+end
+
+--- Novo carro na primeira vaga livre: save + Model. Devolve uid, vaga ou nil, "garagem_cheia".
+function GarageService.adicionarCarro(plr, carroId: string, uid: string?)
+	local vaga = GarageService.vagaLivre(plr)
+	if not vaga then return nil, "garagem_cheia" end
+	local novo = ctx.dados.addCarro(plr, carroId, vaga, uid)
+	if not novo then return nil, "invalido" end
+	GarageService.colocar(plr, novo)
+	return novo, vaga
+end
+
+--- Tira o Model (o save é com PlayerData.tirarCarro).
+function GarageService.removerModelo(uid: string)
+	local reg = modelos[uid]
+	if reg then reg.model:Destroy() modelos[uid] = nil end
+end
+
+--- { model, plr, vaga } do carro uid na garagem, ou nil.
+function GarageService.carro(uid: string) return modelos[uid] end
+
+--- Vagas abertas (atributo "Aberta" e rótulo) e nível da expansão conforme o save. HoldDuration dos prompts segue o portão.
+function GarageService.aplicarUpgrades(plr)
+	local d, h = ctx.dados.get(plr), GarageService.de(plr)
+	if not d or not h then return end
+	h.expansao.setNivel(d.upgrades.expansao)
+	for n, v in pairs(h.vagas) do
+		local aberta = n <= d.upgrades.vagas
+		v.part:SetAttribute("Aberta", aberta)
+		local rot = v.part:FindFirstChild("Rotulo", true)
+		local lbl = rot and (rot:IsA("TextLabel") and rot or rot:FindFirstChildWhichIsA("TextLabel", true))
+		if lbl then lbl.Text = aberta and tostring(n) or ("🔒" .. n) end
+	end
+	h.model:SetAttribute("NivelPortao", d.upgrades.portao)
+	h.model:SetAttribute("Iluminacao", d.upgrades.iluminacao)
+	local decs = {}
+	for id in pairs(d.upgrades.decoracao) do table.insert(decs, id) end
+	table.sort(decs)
+	h.model:SetAttribute("Decoracao", table.concat(decs, ","))
+	for uid, reg in pairs(modelos) do
+		if reg.plr == plr then
+			local p = reg.model.PrimaryPart and reg.model.PrimaryPart:FindFirstChild("RoubarPrompt")
+			local def = CarCatalog.get(reg.model:GetAttribute("CarroId"))
+			if p and def then p.HoldDuration = Roubo.tempoRoubo(def.raridade, d.upgrades.portao) end
+		end
+	end
+	local cheia = GarageService.vagaLivre(plr) == nil and d.upgrades.vagas >= Config.UPGRADES.VAGAS_MAX
+	if cheia and ctx.progresso then ctx.progresso.conquista(plr, "garagem_cheia") end
+	return Economia.tetoVagas(d.upgrades.expansao)
+end
+
+-- ---------------------------------------------------------------- portão e proteção (visual + atributos)
+
+--- Tranca até `ate` (relógio ctx.agora); o passo destranca quando vence.
+function GarageService.trancar(plr, ate: number)
+	local h = GarageService.de(plr)
+	if not h then return end
+	h.model:SetAttribute("TravaAte", ate)
+	h.portao.setTrancado(true)
+end
+
+--- Liga/desliga o campo de proteção e publica EscudoAte (escudo, proteção pós-roubo ou de novato).
+function GarageService.passo(agora: number)
+	for i, h in ipairs(handles) do
+		local plr = donoDe[i]
+		if plr then
+			if h.model:GetAttribute("Trancada") and agora >= (h.model:GetAttribute("TravaAte") or 0) then
+				h.portao.setTrancado(false)
+			end
+			local ate = ctx.roubo and ctx.roubo.protegidoAte(plr, agora) or 0
+			if ate ~= h.model:GetAttribute("EscudoAte") then h.model:SetAttribute("EscudoAte", ate) end
+			local ativa = agora < ate
+			if ativa ~= h.protecao.ativa() then h.protecao.setAtiva(ativa) end
+		end
+	end
+end
+
+return GarageService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Mapa do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa", "Luz", "Materiais e formas").
 -- CONTRATO CONGELADO: MapBuilder.build(pai) -> MapHandle; Esteira e Main.server (C) só usam isto.
 -- MapHandle = {
 --   model: Model
@@ -2210,7 +3066,875 @@ function MapBuilder.build(pai: Instance)
 end
 
 return MapBuilder
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- STUB da etapa A. Dono: etapa E. Liga a interface: Remotes.obter, depois UI/Tema, HUD, MenuPrincipal, Veiculos,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Save do jogador (design/plan.md §2 e §4-C; adaptado de roblox-porto-solaris-novo PlayerData.luau). Story: ROUBE-C.
+-- Esquema = Shared/Esquema (contrato congelado). Dados só mudam por aqui ou pelos serviços com o save em mãos.
+-- * Carregar: 3 tentativas; se falhar, o jogador joga com dados TEMPORÁRIOS e nada é salvo (não sobrescreve o real).
+-- * Trava de sessão: cada save grava lockServer/lockTime; ao carregar, se outro servidor segura a trava (recente),
+--   espera ele soltar (TRAVA.TENTATIVAS leituras) e depois carrega assim mesmo. O save de saída solta a trava.
+-- * Anti-dupe: cada carro tem uid; tirarCarro marca removidosPendentes[uid] (limpo só depois de um save que deu
+--   certo); um uid em removidosPendentes nunca volta a contar ao carregar.
+-- * Decisão do dono (ROUBE-C): o jogador novo começa na expansão P (nível 1) com 10 vagas abertas.
+local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
+local RS = game:GetService("ReplicatedStorage")
+
+local Config = require(RS.Shared.Config)
+local Esquema = require(RS.Shared.Esquema)
+local CarCatalog = require(RS.Shared.CarCatalog)
+local Economia = require(RS.Shared.Economia)
+
+local PlayerData = {}
+
+--- Ajustes do save (técnicos, não de jogo).
+PlayerData.LOJA = "RoubeUmCarro_v1"
+PlayerData.TENTATIVAS = 3
+PlayerData.TRAVA = { SEGUNDOS = 30, TENTATIVAS = 5, ESPERA = 2 }
+PlayerData.HISTORICO_MAX = 20
+PlayerData.EXPANSAO_INICIAL = 1 -- decisão ROUBE-C: começa na expansão P
+
+local ctx
+local sessoes, podeSalvarT, salvando = {}, {}, {}
+local loja = nil
+local contadorUid = 0
+
+local function store()
+	if not loja then loja = DataStoreService:GetDataStore(PlayerData.LOJA) end
+	return loja
+end
+
+local function chave(plr) return "J_" .. tostring(plr.UserId) end
+local function job() local ok, j = pcall(function() return game.JobId end) return (ok and type(j) == "string" and j ~= "") and j or "local" end
+
+function PlayerData.iniciar(c) ctx = c end
+
+--- Novo uid único (GUID; nos testes sem HttpService, um contador).
+function PlayerData.novoUid(): string
+	local ok, g = pcall(function() return HttpService:GenerateGUID(false) end)
+	if ok and type(g) == "string" and g ~= "" then return g end
+	contadorUid += 1
+	return string.format("uid-%s-%d", job(), contadorUid)
+end
+
+--- Limpa o save carregado: completa campos (Esquema.migrar), tira carros inválidos, uids pendentes e vagas repetidas,
+--- e garante a expansão inicial (decisão ROUBE-C).
+function PlayerData.consertar(d)
+	d = Esquema.migrar(d)
+	if type(d.dinheiro) ~= "number" or d.dinheiro ~= d.dinheiro or d.dinheiro < 0 then d.dinheiro = 0 end
+	d.dinheiro = math.floor(d.dinheiro)
+	local up = d.upgrades
+	if (up.expansao or 0) < PlayerData.EXPANSAO_INICIAL then up.expansao = PlayerData.EXPANSAO_INICIAL end
+	up.expansao = math.min(up.expansao, #Config.UPGRADES.EXPANSAO)
+	up.vagas = math.max(up.vagas or 0, Economia.tetoVagas(PlayerData.EXPANSAO_INICIAL))
+	up.vagas = math.min(up.vagas, Economia.tetoVagas(up.expansao))
+	local usadas = {}
+	for uid, c in pairs(d.carros) do
+		local ok = type(uid) == "string" and type(c) == "table" and CarCatalog.porId[c.id] ~= nil
+			and not d.removidosPendentes[uid] and type(c.vaga) == "number" and c.vaga >= 1 and c.vaga <= Config.GARAGEM.VAGAS
+			and not usadas[c.vaga]
+		if ok then usadas[c.vaga] = true else d.carros[uid] = nil end
+	end
+	return d
+end
+
+--- Carrega o jogador (bloqueia: tentativas e espera da trava). Devolve os dados ou nil se ele já saiu.
+function PlayerData.carregar(plr)
+	local ok, res
+	for i = 1, PlayerData.TENTATIVAS do
+		ok, res = pcall(function() return store():GetAsync(chave(plr)) end)
+		if ok then break end
+		task.wait(i)
+	end
+	local T, leituras = PlayerData.TRAVA, 1
+	while ok and leituras < T.TENTATIVAS and type(res) == "table" and res.lockServer ~= nil and res.lockServer ~= job()
+		and type(res.lockTime) == "number" and os.time() - res.lockTime < T.SEGUNDOS do
+		task.wait(T.ESPERA)
+		leituras += 1
+		local ok2, r2 = pcall(function() return store():GetAsync(chave(plr)) end)
+		if ok2 then res = r2 end
+	end
+	if plr.Parent == nil then return nil end
+	local d
+	if ok then
+		d = PlayerData.consertar(type(res) == "table" and res or Esquema.novo())
+		podeSalvarT[plr] = true
+	else
+		warn("[PlayerData] não consegui carregar", plr.Name, res)
+		d = PlayerData.consertar(Esquema.novo())
+		podeSalvarT[plr] = false -- temporário: nunca salva
+	end
+	sessoes[plr] = d
+	if not d.presenteDado then -- primeira entrada: 250 + Bolinha
+		d.presenteDado = true
+		d.dinheiro += Config.ECONOMIA.DINHEIRO_INICIAL
+		PlayerData.addCarro(plr, Config.ECONOMIA.CARRO_PRESENTE, 1)
+	end
+	return d
+end
+
+function PlayerData.get(plr) return sessoes[plr] end
+function PlayerData.podeSalvar(plr): boolean return sessoes[plr] ~= nil and podeSalvarT[plr] == true end
+--- Sessão sem DataStore (testes/ferramentas): nunca salva.
+function PlayerData.setSessao(plr, d) sessoes[plr] = d podeSalvarT[plr] = false end
+
+--- Salva agora (bloqueia). soltar = save de saída (solta a trava). Devolve true só se o DataStore gravou.
+function PlayerData.salvar(plr, soltar: boolean?): boolean
+	local d = sessoes[plr]
+	if not d or not podeSalvarT[plr] then return false end
+	local pend = {}
+	for uid in pairs(d.removidosPendentes) do pend[uid] = true end
+	local ok, err = pcall(function()
+		store():UpdateAsync(chave(plr), function(_salvo)
+			d.lockServer = (not soltar) and job() or nil
+			d.lockTime = os.time()
+			return d
+		end)
+	end)
+	if ok then
+		for uid in pairs(pend) do d.removidosPendentes[uid] = nil end
+	else
+		warn("[PlayerData] falha ao salvar", plr.Name, err)
+	end
+	return ok
+end
+
+--- Saída do jogador: salva soltando a trava e apaga a sessão.
+function PlayerData.soltar(plr)
+	if not salvando[plr] then
+		salvando[plr] = true
+		PlayerData.salvar(plr, true)
+		salvando[plr] = nil
+	end
+	sessoes[plr] = nil
+	podeSalvarT[plr] = nil
+end
+
+--- BindToClose: salva todos (em paralelo no jogo; ctx.rodar) e espera até o prazo.
+function PlayerData.fecharTodos(prazo: number?)
+	local pend = 0
+	for plr in pairs(sessoes) do
+		if not salvando[plr] then
+			salvando[plr] = true
+			pend += 1
+			local rodar = (ctx and ctx.rodar) or function(f) f() end
+			rodar(function() PlayerData.salvar(plr, true) salvando[plr] = nil pend = pend - 1 end)
+		end
+	end
+	local t0 = os.clock()
+	while pend > 0 and os.clock() - t0 < (prazo or 25) do task.wait(0.1) end
+end
+
+-- ---------------------------------------------------------------- dinheiro e carros
+
+--- Soma (ou tira, n < 0) dinheiro. Recusa se ficaria negativo. Devolve true se mudou.
+function PlayerData.addDinheiro(plr, n: number): boolean
+	local d = sessoes[plr]
+	if not d or type(n) ~= "number" or n ~= n then return false end
+	n = math.floor(n)
+	if d.dinheiro + n < 0 then return false end
+	d.dinheiro += n
+	if ctx and ctx.sujo then ctx.sujo(plr) end
+	return true
+end
+
+--- Cobra o preço. false se não tem dinheiro.
+function PlayerData.gastar(plr, preco: number): boolean
+	if type(preco) ~= "number" or preco < 0 then return false end
+	return PlayerData.addDinheiro(plr, -preco)
+end
+
+--- Põe um carro no save (uid novo, ou o dado no roubo). Devolve o uid.
+function PlayerData.addCarro(plr, carroId: string, vaga: number, uid: string?): string?
+	local d = sessoes[plr]
+	if not d or not CarCatalog.porId[carroId] then return nil end
+	uid = uid or PlayerData.novoUid()
+	if d.carros[uid] then return nil end
+	d.carros[uid] = { id = carroId, vaga = vaga }
+	d.removidosPendentes[uid] = nil
+	if ctx and ctx.sujo then ctx.sujo(plr) end
+	return uid
+end
+
+--- Tira o carro do save (marca pendente até salvar). Devolve o registro tirado ou nil.
+function PlayerData.tirarCarro(plr, uid: string)
+	local d = sessoes[plr]
+	local c = d and d.carros[uid]
+	if not c then return nil end
+	d.carros[uid] = nil
+	d.removidosPendentes[uid] = true
+	if ctx and ctx.sujo then ctx.sujo(plr) end
+	return c
+end
+
+--- Guarda a compra no histórico (últimas HISTORICO_MAX).
+function PlayerData.registrarCompra(plr, carroId: string, preco: number, origem: string?)
+	local d = sessoes[plr]
+	if not d then return end
+	table.insert(d.historico, { id = carroId, preco = preco, t = os.time(), origem = origem })
+	while #d.historico > PlayerData.HISTORICO_MAX do table.remove(d.historico, 1) end
+end
+
+return PlayerData
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Progresso</string><ProtectedString name="Source"><![CDATA[-- XP, níveis, conquistas, histórico de compras e leaderstats (design/brief.md §8). Story: ROUBE-C.
+-- Contas em Shared/Economia (xpDe, nivelDeXP); números em Config.XP e Config.CONQUISTAS.
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Economia = require(RS.Shared.Economia)
+local CarCatalog = require(RS.Shared.CarCatalog)
+local Ids = require(RS.Shared.Ids)
+
+local Progresso = {}
+
+local ctx
+local minuto = {} -- [plr] = s acumulados para o XP por minuto
+local PRIMEIRO = { [4] = "primeiro_epico", [5] = "primeiro_lendario", [6] = "primeiro_mitico", [7] = "primeiro_secreto" }
+
+function Progresso.iniciar(c) ctx = c end
+
+function Progresso.nivel(plr): number
+	local d = ctx.dados.get(plr)
+	return d and Economia.nivelDeXP(d.xp) or 1
+end
+
+--- Soma XP; ao subir de nível, Aviso "nivel".
+function Progresso.xp(plr, n: number)
+	local d = ctx.dados.get(plr)
+	if not d or n <= 0 then return end
+	local antes = Economia.nivelDeXP(d.xp)
+	d.xp += n
+	local depois = Economia.nivelDeXP(d.xp)
+	if depois > antes then ctx.aviso(plr, "nivel", "sucesso", { depois }) end
+	ctx.sujo(plr)
+end
+
+--- Dá a conquista (uma vez). Insígnia do mesmo nome em Ids.insignias, se houver id. Devolve true se era nova.
+function Progresso.conquista(plr, id: string): boolean
+	local d = ctx.dados.get(plr)
+	if not d or not table.find(Config.CONQUISTAS, id) and id ~= "chuva_de_grana" then return false end
+	if d.conquistas[id] then return false end
+	d.conquistas[id] = true
+	ctx.enviar(plr, "Conquista", { id = id, xp = 0 })
+	Progresso.insignia(plr, id)
+	ctx.sujo(plr)
+	return true
+end
+
+--- Insígnia do Roblox (id em Ids.insignias; 0 = não existe ainda).
+function Progresso.insignia(plr, nome: string)
+	local id = Ids.insignias[nome]
+	if id and id ~= 0 then
+		ctx.rodar(function() pcall(function() game:GetService("BadgeService"):AwardBadge(plr.UserId, id) end) end)
+	end
+end
+
+--- Depois de qualquer compra de carro: histórico, stats, XP e conquistas.
+function Progresso.aposCompra(plr, def, preco: number, origem: string)
+	local d = ctx.dados.get(plr)
+	if not d then return end
+	ctx.dados.registrarCompra(plr, def.id, preco, origem)
+	d.stats.compras += 1
+	d.stats.carrosVistos[def.id] = true
+	Progresso.xp(plr, Economia.xpDe("compra", def.raridade))
+	Progresso.conquista(plr, "primeira_compra")
+	Progresso.marcarCarro(plr, def)
+end
+
+--- Conquistas de ter um carro (compra, roubo, prêmio).
+function Progresso.marcarCarro(plr, def)
+	local d = ctx.dados.get(plr)
+	d.stats.carrosVistos[def.id] = true
+	if PRIMEIRO[def.raridade] then Progresso.conquista(plr, PRIMEIRO[def.raridade]) end
+	if def.raridade == Config.R.limitada then Progresso.conquista(plr, "carro_de_evento") end
+	local todos = true
+	for _, c in ipairs(CarCatalog.daRaridade[1]) do
+		if not d.stats.carrosVistos[c.id] then todos = false end
+	end
+	if todos then Progresso.conquista(plr, "todos_comuns") end
+end
+
+function Progresso.aposRoubo(plr, def)
+	local d = ctx.dados.get(plr)
+	if not d then return end
+	d.stats.roubos += 1
+	Progresso.xp(plr, Economia.xpDe("roubo", def.raridade))
+	Progresso.conquista(plr, "primeiro_roubo")
+	if d.stats.roubos >= 10 then Progresso.conquista(plr, "dez_roubos") end
+	Progresso.marcarCarro(plr, def)
+	Progresso.leaderstats(plr)
+end
+
+function Progresso.aposDefesa(plr)
+	local d = ctx.dados.get(plr)
+	if not d then return end
+	d.stats.defesas += 1
+	Progresso.xp(plr, Economia.xpDe("impedir"))
+	if d.stats.defesas >= 10 then Progresso.conquista(plr, "dez_defesas") end
+end
+
+--- leaderstats: "Renda/s" e "Roubos" (ranking da lista de jogadores).
+function Progresso.leaderstats(plr)
+	local d = ctx.dados.get(plr)
+	if not d then return end
+	local ls = plr:FindFirstChild("leaderstats")
+	if not ls then
+		ls = Instance.new("Folder")
+		ls.Name = "leaderstats"
+		for _, n in ipairs({ "Renda/s", "Roubos" }) do
+			local v = Instance.new("IntValue")
+			v.Name = n
+			v.Parent = ls
+		end
+		ls.Parent = plr
+	end
+	ls["Renda/s"].Value = ctx.renda and ctx.renda.porSeg(plr) or 0
+	ls.Roubos.Value = d.stats.roubos
+end
+
+function Progresso.entrar(plr) minuto[plr] = 0 Progresso.leaderstats(plr) end
+function Progresso.sair(plr) minuto[plr] = nil end
+
+--- Tempo de jogo (proteção de novato, conta nova) e XP por minuto.
+function Progresso.passo(dt: number)
+	for plr, acc in pairs(minuto) do
+		local d = ctx.dados.get(plr)
+		if d then
+			d.tempoJogo += dt
+			acc += dt
+			if acc >= 60 then
+				acc -= 60
+				Progresso.xp(plr, Economia.xpDe("minuto"))
+				Progresso.leaderstats(plr)
+			end
+			minuto[plr] = acc
+		end
+	end
+end
+
+return Progresso
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Renda</string><ProtectedString name="Source"><![CDATA[-- Renda das garagens (design/brief.md §4 "Renda total/s", "Cofre e coleta"). Story: ROUBE-C.
+-- A cada COFRE_TICK s a renda cai no cofre da garagem; coleta automática a cada COLETA_AUTO s ou na hora no tapete
+-- (ou remoto Coletar). Fora do jogo: Economia.offline, entregue ao entrar. Carro sendo roubado não rende.
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Economia = require(RS.Shared.Economia)
+local CarCatalog = require(RS.Shared.CarCatalog)
+local Formato = require(RS.Shared.Formato)
+
+local E = Config.ECONOMIA
+local Renda = {}
+
+local ctx
+local cofre, proxTick, proxAuto = {}, {}, {}
+
+function Renda.iniciar(c) ctx = c end
+
+--- Renda/s atual do jogador (fórmula completa, arredondada para baixo).
+function Renda.porSeg(plr): number
+	local d = ctx.dados.get(plr)
+	if not d then return 0 end
+	local defs = {}
+	for uid, c in pairs(d.carros) do
+		local reg = ctx.garagens.carro(uid)
+		if not (reg and reg.model:GetAttribute("SendoRoubado")) then table.insert(defs, CarCatalog.get(c.id)) end
+	end
+	return Economia.rendaTotal({
+		carros = defs, bonusRenda = d.upgrades.bonusRenda, nivel = ctx.progresso.nivel(plr),
+		multEvento = Economia.multRendaEvento(ctx.eventos and ctx.eventos.atual()),
+		multRobux = ctx.robux and ctx.robux.multRenda(plr) or 1,
+	})
+end
+
+function Renda.cofre(plr): number return cofre[plr] or 0 end
+
+--- Entrada: zera o cofre, entrega a renda offline.
+function Renda.entrar(plr, agora: number)
+	cofre[plr], proxTick[plr], proxAuto[plr] = 0, agora + E.COFRE_TICK, agora + E.COLETA_AUTO
+	local d = ctx.dados.get(plr)
+	if d and (d.ultimaSaida or 0) > 0 then
+		local v = Economia.offline(Renda.porSeg(plr), os.time() - d.ultimaSaida)
+		if v > 0 then
+			ctx.dados.addDinheiro(plr, v)
+			ctx.aviso(plr, "offline", "sucesso", { Formato.dinheiro(v) })
+		end
+	end
+end
+
+--- Coleta o cofre para o dinheiro. Devolve o valor.
+function Renda.coletar(plr): number
+	local d = ctx.dados.get(plr)
+	local v = math.floor(cofre[plr] or 0)
+	if not d or v <= 0 then return 0 end
+	cofre[plr] = 0
+	ctx.dados.addDinheiro(plr, v)
+	d.stats.rendaAcumulada += v
+	if d.stats.rendaAcumulada >= 1000000 then ctx.progresso.conquista(plr, "um_milhao") end
+	local h = ctx.garagens.de(plr)
+	ctx.enviar(plr, "Coleta", { valor = v, garagem = h and h.indice })
+	return v
+end
+
+function Renda.passo(agora: number)
+	for plr in pairs(cofre) do
+		local n = 0
+		while agora >= proxTick[plr] and n < 10 do
+			cofre[plr] += Renda.porSeg(plr)
+			proxTick[plr] += E.COFRE_TICK
+			n += 1
+		end
+		if agora >= proxTick[plr] then proxTick[plr] = agora + E.COFRE_TICK end
+		if agora >= proxAuto[plr] then
+			Renda.coletar(plr)
+			proxAuto[plr] = agora + E.COLETA_AUTO
+		end
+		local h = ctx.garagens.de(plr)
+		if h and n > 0 then
+			h.dinheiroGui.Text = Formato.dinheiro(math.floor(cofre[plr])) .. "  (+" .. Formato.dinheiro(Renda.porSeg(plr)) .. "/s)"
+			ctx.sujo(plr)
+		end
+	end
+end
+
+--- Saída: coleta o cofre (nada se perde) e esquece o jogador.
+function Renda.sair(plr)
+	Renda.coletar(plr)
+	cofre[plr], proxTick[plr], proxAuto[plr] = nil, nil, nil
+end
+
+return Renda
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Robux</string><ProtectedString name="Source"><![CDATA[-- Produtos Robux (design/plan.md §3; adaptado de roblox-porto-solaris-novo Robux.luau). Story: ROUBE-C.
+-- ProcessReceipt com livro de recibos no save (recibos[PurchaseId]): entrega uma vez e só devolve PurchaseGranted
+-- depois de salvo. Sem save possível (dados temporários) = NotProcessedYet (o Roblox tenta de novo).
+-- Produtos (Ids.produtos): dinheiro_dobro = renda ×2 por 15 min; escudo = escudo de 120 s; vaga_vip = +1 vaga
+-- (sobe a expansão se precisar). Ids 0 = produto ainda não criado (nada a vender).
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Config = require(RS.Shared.Config)
+local Economia = require(RS.Shared.Economia)
+local Ids = require(RS.Shared.Ids)
+
+local Robux = {}
+Robux.AJUSTES = { DOBRO_DURACAO = 900, MULT_DOBRO = 2 }
+
+local ctx
+local dobroAte = {}
+
+function Robux.iniciar(c)
+	ctx = c
+	pcall(function() game:GetService("MarketplaceService").ProcessReceipt = Robux.processarRecibo end)
+end
+
+function Robux.multRenda(plr): number
+	return (dobroAte[plr] or 0) > ctx.agora() and Robux.AJUSTES.MULT_DOBRO or 1
+end
+
+local function chaveDe(productId)
+	for k, id in pairs(Ids.produtos) do
+		if id ~= 0 and id == productId then return k end
+	end
+	return nil
+end
+
+--- Aplica o efeito do produto (sem salvar). Devolve true se a chave existe.
+function Robux.aplicar(plr, chave: string): boolean
+	local d = ctx.dados.get(plr)
+	if not d then return false end
+	local agora = ctx.agora()
+	if chave == "dinheiro_dobro" then
+		dobroAte[plr] = math.max(agora, dobroAte[plr] or 0) + Robux.AJUSTES.DOBRO_DURACAO
+	elseif chave == "escudo" then
+		ctx.roubo.darEscudo(plr, agora + Config.UPGRADES.ESCUDO_DURACAO)
+	elseif chave == "vaga_vip" then
+		local up = d.upgrades
+		if up.vagas < Config.UPGRADES.VAGAS_MAX then
+			up.vagas += 1
+			while Economia.tetoVagas(up.expansao) < up.vagas do up.expansao = up.expansao + 1 end
+			ctx.garagens.aplicarUpgrades(plr)
+		end
+	else
+		return false
+	end
+	ctx.sujo(plr)
+	return true
+end
+
+--- MarketplaceService.ProcessReceipt.
+function Robux.processarRecibo(info)
+	local D = Enum.ProductPurchaseDecision
+	local plr = Players:GetPlayerByUserId(info.PlayerId)
+	if not plr or not ctx.dados.podeSalvar(plr) then return D.NotProcessedYet end
+	local d = ctx.dados.get(plr)
+	if d.recibos[info.PurchaseId] then return D.PurchaseGranted end
+	local chave = chaveDe(info.ProductId)
+	if not chave then return D.NotProcessedYet end
+	Robux.aplicar(plr, chave)
+	d.recibos[info.PurchaseId] = true
+	if ctx.dados.salvar(plr) then return D.PurchaseGranted end
+	return D.NotProcessedYet -- o recibo fica na sessão: a nova tentativa nesta sessão não dá de novo
+end
+
+function Robux.sair(plr) dobroAte[plr] = nil end
+
+return Robux
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">RouboService</string><ProtectedString name="Source"><![CDATA[-- Roubo de carros (design/brief.md §5; plan.md §3: stealPrompt/returnCarried/deliver/hit do Chute e Rouba).
+-- Story: ROUBE-C. Regras puras em Shared/Roubo; aqui o estado e a ordem segura.
+-- Fases: "segurando" (prompt segurado ou remoto IniciarRoubo; o servidor conta Roubo.tempoRoubo) -> "carregando"
+-- (miniatura soldada acima do personagem, 70% da velocidade, PRAZO_ENTREGA s) -> "entregando" (só uma vez) -> fim.
+-- Volta para o dono se: golpes / toque do dono, morreu, saiu, prazo, área proibida, entrega rápida demais (teleporte).
+-- Anti-dupe: tira o uid da vítima -> SALVA a vítima -> só então o uid entra no ladrão (falhou o save = volta à
+-- vítima). Dados temporários (sem save) de qualquer lado = recusa. transferido = true impede repetir.
+-- Proteções (só nesta sessão do servidor): vítima 45 s, par ladrão/vítima 120 s, recarga do ladrão 20/10 s, escudo,
+-- trava do portão, novato 10 min (Roubo.novatoProtegido).
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Config = require(RS.Shared.Config)
+local Roubo = require(RS.Shared.Roubo)
+local CarCatalog = require(RS.Shared.CarCatalog)
+local GarageBuilder = require(script.Parent.GarageBuilder)
+
+local R = Config.ROUBO
+local RouboService = {}
+--- Ajustes técnicos: escala/altura da miniatura, distância do toque do dono, golpe, folgas.
+RouboService.AJUSTES = { ESCALA_MINI = 0.35, ALTURA_MINI = 3.5, TOQUE = 6, GOLPE_DIST = 8, GOLPE_RECARGA = 0.5,
+	FOLGA_SEGURAR = 0.3, FOLGA_DIST = 4 }
+
+local ctx
+local roubos = {} -- [ladrao] = estado
+local recargaAte, protecaoAte, escudoAte, travaAte, recargaTravaAte, golpeAte = {}, {}, {}, {}, {}, {}
+local pares = {} -- ["ladraoId:vitimaId"] = instante do último roubo
+
+function RouboService.iniciar(c) ctx = c end
+function RouboService.de(plr) return roubos[plr] end
+
+local function hum(plr)
+	local ch = plr.Character
+	return ch and ch:FindFirstChildOfClass("Humanoid")
+end
+
+--- Até quando a garagem está protegida (escudo, pós-roubo, novato); 0 = não.
+function RouboService.protegidoAte(plr, agora: number): number
+	local d = ctx.dados.get(plr)
+	local t = math.max(protecaoAte[plr] or 0, escudoAte[plr] or 0)
+	if d and Roubo.novatoProtegido(d) then t = math.max(t, agora + R.PROTECAO_NOVATO - d.tempoJogo) end
+	return t
+end
+
+function RouboService.darEscudo(plr, ate: number)
+	escudoAte[plr] = math.max(escudoAte[plr] or 0, ate)
+	ctx.sujo(plr)
+end
+
+--- Campos de proteção para o Estado.
+function RouboService.estado(plr, agora: number)
+	local d = ctx.dados.get(plr)
+	local nov = nil
+	if d and Roubo.novatoProtegido(d) then nov = agora + R.PROTECAO_NOVATO - d.tempoJogo end
+	return { novatoAte = nov, escudoAte = escudoAte[plr], travaAte = travaAte[plr] }
+end
+
+--- Tranca o portão (remoto TrancarPortao). true, duração | false, motivo.
+function RouboService.trancar(plr)
+	local d = ctx.dados.get(plr)
+	if not d then return false, "invalido" end
+	local agora = ctx.agora()
+	local ok, mot, dur = Roubo.podeTrancar({ agora = agora, nivelPortao = d.upgrades.portao, recargaTravaAte = recargaTravaAte[plr] })
+	if not ok then return false, mot end
+	travaAte[plr] = agora + dur
+	recargaTravaAte[plr] = agora + dur + Config.UPGRADES.PORTAO_RECARGA
+	ctx.garagens.trancar(plr, travaAte[plr])
+	ctx.aviso(plr, "portao_trancado", "sucesso", { tostring(dur) .. " s" })
+	ctx.sujo(plr)
+	return true, dur
+end
+
+local function progresso(r, fase, agora, resultado)
+	ctx.enviar(r.ladrao, "RouboProgresso", { fase = fase, uid = r.uid, carroId = r.def.id, t = agora, total = r.total,
+		prazoAte = r.prazoAte, resultado = resultado })
+end
+
+--- Começa a segurar (prompt ou remoto). true, tempoRoubo | false, motivo.
+function RouboService.comecar(ladrao, uid)
+	if type(uid) ~= "string" then return false, "invalido" end
+	local reg = ctx.garagens.carro(uid)
+	if not reg then return false, "invalido" end
+	local vit = reg.plr
+	local dl, dv = ctx.dados.get(ladrao), ctx.dados.get(vit)
+	if not dl or not dv or not dv.carros[uid] then return false, "invalido" end
+	local atual = roubos[ladrao]
+	if atual and atual.uid == uid and atual.fase == "segurando" then return true, atual.total end
+	if reg.model:GetAttribute("SendoRoubado") and vit ~= ladrao then return false, "invalido" end
+	local agora = ctx.agora()
+	local pos = ctx.anti.posicao(ladrao)
+	local hv = ctx.garagens.de(vit)
+	local ok, mot = Roubo.podeRoubar({
+		agora = agora, ladraoId = ladrao.UserId, vitimaId = vit.UserId,
+		ladrao = { tempoJogo = dl.tempoJogo, carregando = atual ~= nil, recargaAte = recargaAte[ladrao],
+			garagemCheia = ctx.garagens.vagaLivre(ladrao) == nil },
+		vitima = { tempoJogo = dv.tempoJogo, perdeuNovato = dv.perdeuNovato, protecaoAte = protecaoAte[vit],
+			escudoAte = escudoAte[vit], portaoTrancadoAte = travaAte[vit] },
+		ultimoRouboPar = pares[ladrao.UserId .. ":" .. vit.UserId],
+		dentroGaragem = pos ~= nil and hv ~= nil and GarageBuilder.dentro(hv, pos),
+		distancia = pos and (pos - reg.model:GetPivot().Position).Magnitude,
+	})
+	if not ok then return false, mot end
+	local def = CarCatalog.get(dv.carros[uid].id)
+	local total = Roubo.tempoRoubo(def.raridade, dv.upgrades.portao)
+	dl.perdeuNovato = true -- quem rouba perde a proteção de novato
+	local r = { fase = "segurando", ladrao = ladrao, vitima = vit, uid = uid, def = def, inicio = agora,
+		fimSegurar = agora + total, total = total, golpesDono = 0, golpesOutros = 0, original = reg.model }
+	roubos[ladrao] = r
+	reg.model:SetAttribute("SendoRoubado", true)
+	ctx.enviar(vit, "RouboAlerta", { ladraoId = ladrao.UserId, ladraoNome = ladrao.DisplayName or ladrao.Name, uid = uid,
+		carroId = def.id, garagem = hv and hv.indice })
+	progresso(r, "segurando", agora)
+	return true, total
+end
+
+local function limparCarregar(r)
+	if r.mini then r.mini:Destroy() r.mini = nil end
+	local h = hum(r.ladrao)
+	if h and r.velOriginal then h.WalkSpeed = r.velOriginal end
+	if r.morteCon then r.morteCon:Disconnect() end
+	r.ladrao:SetAttribute("Carregando", nil)
+end
+
+--- Fim do roubo. sucesso = o carro já foi transferido.
+local function fim(r, motivo: string, sucesso: boolean?)
+	if roubos[r.ladrao] == r then roubos[r.ladrao] = nil end
+	local agora = ctx.agora()
+	local carregava = r.inicioCarregar ~= nil
+	limparCarregar(r)
+	if not sucesso then
+		local reg = ctx.garagens.carro(r.uid)
+		if reg and reg.model == r.original then
+			local h = ctx.garagens.de(reg.plr)
+			reg.model.Parent = h and h.model:FindFirstChild("Carros") or nil
+			reg.model:SetAttribute("SendoRoubado", false)
+		end
+		if carregava and ctx.dados.get(r.vitima) then
+			ctx.aviso(r.vitima, "carro_voltou", "sucesso", { r.def.nome })
+			if motivo == "golpe" and r.defensor and ctx.dados.get(r.defensor) then ctx.progresso.aposDefesa(r.defensor) end
+		end
+	end
+	recargaAte[r.ladrao] = agora + Roubo.recarga(sucesso == true)
+	progresso(r, "fim", agora, sucesso and "ok" or motivo)
+end
+
+local function carregar(r, agora)
+	local ch = r.ladrao.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not hrp then return fim(r, "morreu") end
+	local A = RouboService.AJUSTES
+	r.original.Parent = nil -- some da vaga (o save ainda é da vítima)
+	local mini = ctx.garagens.montarModelo(r.def, hrp.CFrame * CFrame.new(0, A.ALTURA_MINI, 0), { escala = A.ESCALA_MINI, ancorado = false })
+	for _, p in ipairs(mini:GetDescendants()) do
+		if p:IsA("BasePart") then p.Anchored = false p.CanCollide = false p.Massless = true end
+	end
+	local w = Instance.new("WeldConstraint")
+	w.Part0, w.Part1 = hrp, mini.PrimaryPart
+	w.Parent = mini.PrimaryPart
+	mini.Name = "CarroRoubado"
+	mini.Parent = ch
+	r.mini = mini
+	local h = hum(r.ladrao)
+	if h then
+		r.velOriginal = h.WalkSpeed
+		h.WalkSpeed = Roubo.velocidadeCarregando(h.WalkSpeed)
+		r.morteCon = h.Died:Connect(function() r.morreu = true end)
+	end
+	r.ladrao:SetAttribute("Carregando", r.uid)
+	r.fase, r.inicioCarregar, r.prazoAte, r.posInicio = "carregando", agora, agora + R.PRAZO_ENTREGA, hrp.Position
+	progresso(r, "carregando", agora)
+end
+
+--- Soltou o botão (remoto SoltarRoubo / prompt): cancela a barra.
+function RouboService.soltar(ladrao)
+	local r = roubos[ladrao]
+	if r and r.fase == "segurando" then fim(r, "solto") end
+end
+
+--- Prompt disparou: se o tempo do servidor já passou, carrega agora.
+function RouboService.conferir(ladrao)
+	local r = roubos[ladrao]
+	local agora = ctx.agora()
+	if r and r.fase == "segurando" and agora >= r.fimSegurar - RouboService.AJUSTES.FOLGA_SEGURAR then carregar(r, agora) end
+end
+
+--- Golpe (remoto Golpear). O dono impede com GOLPES_DONO, outros com GOLPES_OUTRO.
+function RouboService.golpear(atacante, alvoId)
+	local alvo = Players:GetPlayerByUserId(alvoId)
+	local r = alvo and roubos[alvo]
+	if not r or r.fase ~= "carregando" or atacante == alvo then return false end
+	local agora = ctx.agora()
+	if agora < (golpeAte[atacante] or 0) then return false end
+	local pa = ctx.anti.posicao(alvo)
+	if not pa or not ctx.anti.perto(atacante, pa, RouboService.AJUSTES.GOLPE_DIST) then return false end
+	golpeAte[atacante] = agora + RouboService.AJUSTES.GOLPE_RECARGA
+	if atacante == r.vitima then r.golpesDono = r.golpesDono + 1 else r.golpesOutros = r.golpesOutros + 1 end
+	r.defensor = atacante
+	RouboService.passo(agora)
+	return true
+end
+
+local function transferir(r, agora)
+	local vit, lad, uid = r.vitima, r.ladrao, r.uid
+	if r.transferido then return end
+	local dv = ctx.dados.get(vit)
+	if not dv or not dv.carros[uid] then return fim(r, "saiu") end
+	if not ctx.garagens.vagaLivre(lad) then return fim(r, "garagem_cheia") end
+	if not ctx.dados.podeSalvar(vit) or not ctx.dados.podeSalvar(lad) then return fim(r, "invalido") end
+	local rec = ctx.dados.tirarCarro(vit, uid)
+	if not ctx.dados.salvar(vit) then -- vítima não salvou: o carro continua dela (nunca cópia)
+		ctx.dados.addCarro(vit, rec.id, rec.vaga, uid)
+		return fim(r, "invalido")
+	end
+	r.transferido = true
+	ctx.garagens.removerModelo(uid)
+	if not ctx.dados.get(lad) or not ctx.garagens.adicionarCarro(lad, rec.id, uid) then
+		-- o ladrão saiu durante o save: devolve à vítima (salva de novo)
+		if ctx.dados.get(vit) and ctx.dados.addCarro(vit, rec.id, rec.vaga, uid) then
+			ctx.garagens.colocar(vit, uid)
+			ctx.dados.salvar(vit)
+		end
+		return fim(r, "saiu", true)
+	end
+	pares[lad.UserId .. ":" .. vit.UserId] = agora
+	protecaoAte[vit] = agora + R.PROTECAO_VITIMA
+	fim(r, "ok", true)
+	ctx.progresso.aposRoubo(lad, r.def)
+	ctx.aviso(lad, "roubo_ok", "sucesso", { r.def.nome })
+	ctx.sujo(vit)
+	ctx.dados.salvar(lad)
+end
+
+local function proibida(pos)
+	for _, a in ipairs(ctx.mapa.proibidas or {}) do
+		if ctx.anti.dentro(a, pos) then return true end
+	end
+	return false
+end
+
+function RouboService.passo(agora: number)
+	local A = RouboService.AJUSTES
+	for ladrao, r in pairs(roubos) do
+		local pos = ctx.anti.posicao(ladrao)
+		if r.fase == "segurando" then
+			local reg = ctx.garagens.carro(r.uid)
+			local hv = ctx.garagens.de(r.vitima)
+			if not pos or not reg or not hv or not GarageBuilder.dentro(hv, pos)
+				or (pos - reg.model:GetPivot().Position).Magnitude > R.DISTANCIA_MAX + A.FOLGA_DIST then
+				fim(r, "longe")
+			elseif agora >= r.fimSegurar then
+				carregar(r, agora)
+			end
+		elseif r.fase == "carregando" then
+			local h = hum(ladrao)
+			local pv = ctx.anti.posicao(r.vitima)
+			if pos and pv and (pos - pv).Magnitude <= A.TOQUE then -- o dono encostou
+				r.golpesDono = R.GOLPES_DONO
+				r.defensor = r.vitima
+			end
+			local imp, mot = Roubo.impedido({ golpesDono = r.golpesDono, golpesOutros = r.golpesOutros,
+				morreu = r.morreu or not pos or (h ~= nil and h.Health <= 0), inicioCarregar = r.inicioCarregar, agora = agora,
+				areaProibida = pos ~= nil and proibida(pos) })
+			if imp then
+				fim(r, mot)
+			else
+				local hl = ctx.garagens.de(ladrao)
+				if hl and GarageBuilder.dentro(hl, pos) then
+					if not Roubo.entregaValida((pos - r.posInicio).Magnitude, agora - r.inicioCarregar) then
+						fim(r, "invalido") -- rápido demais: teleporte
+					else
+						r.fase = "entregando"
+						ctx.rodar(transferir, r, agora)
+					end
+				end
+			end
+		end
+	end
+end
+
+--- Jogador saindo: cancela o roubo dele e os roubos dos carros dele.
+function RouboService.sair(plr)
+	if roubos[plr] then fim(roubos[plr], "saiu") end
+	for _, r in pairs(roubos) do
+		if r.vitima == plr and r.fase ~= "entregando" then fim(r, "saiu") end
+	end
+	recargaAte[plr], protecaoAte[plr], escudoAte[plr], travaAte[plr], recargaTravaAte[plr], golpeAte[plr] = nil, nil, nil, nil, nil, nil
+end
+
+return RouboService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Upgrades</string><ProtectedString name="Source"><![CDATA[-- Upgrades da garagem (design/brief.md §4 "Upgrades"). Story: ROUBE-C. Custos em Shared/Economia, números em
+-- Config.UPGRADES. Remoto ComprarUpgrade(tipo, itemId): vaga, expansao, portao, bonusRenda, escudo, iluminacao,
+-- decoracao. Iluminação e decoração são só visuais (atributos Iluminacao/Decoracao da garagem; a UI e F desenham).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Economia = require(RS.Shared.Economia)
+
+local U = Config.UPGRADES
+local Upgrades = {}
+local ctx
+
+function Upgrades.iniciar(c) ctx = c end
+
+local function indiceDe(lista, id)
+	for i, x in ipairs(lista) do
+		if x.id == id then return i, x end
+	end
+	return nil
+end
+
+--- Custo do próximo nível do tipo (nil = máximo/inválido). Para iluminacao/decoracao, o custo do item.
+function Upgrades.custo(plr, tipo: string, itemId: string?): number?
+	local d = ctx.dados.get(plr)
+	if not d then return nil end
+	local up = d.upgrades
+	if tipo == "vaga" then
+		local n = up.vagas + 1
+		if n > Economia.tetoVagas(up.expansao) then return nil end
+		return Economia.custoVaga(n)
+	elseif tipo == "expansao" then return Economia.custoExpansao(up.expansao)
+	elseif tipo == "portao" then return Economia.custoPortao(up.portao)
+	elseif tipo == "bonusRenda" then return Economia.custoBonusRenda(up.bonusRenda)
+	elseif tipo == "escudo" then return Economia.custoEscudo(ctx.renda.porSeg(plr))
+	elseif tipo == "iluminacao" then
+		local i, x = indiceDe(U.ILUMINACAO, itemId)
+		return (i and i ~= up.iluminacao) and x.custo or nil
+	elseif tipo == "decoracao" then
+		local i, x = indiceDe(U.DECORACAO, itemId)
+		return (i and not up.decoracao[itemId]) and x.custo or nil
+	end
+	return nil
+end
+
+--- Compra. true, novoValor | false, motivo.
+function Upgrades.comprar(plr, tipo, itemId)
+	local d = ctx.dados.get(plr)
+	if not d or type(tipo) ~= "string" then return false, "invalido" end
+	local custo = Upgrades.custo(plr, tipo, itemId)
+	if not custo then
+		local valido = ({ vaga = 1, expansao = 1, portao = 1, bonusRenda = 1, escudo = 1, iluminacao = 1, decoracao = 1 })[tipo]
+		return false, valido and "maximo" or "invalido"
+	end
+	local agora = ctx.agora()
+	if tipo == "escudo" and os.time() < (d.escudoRecargaAte or 0) then return false, "recarga" end
+	if not ctx.dados.gastar(plr, custo) then return false, "sem_dinheiro" end
+	local up = d.upgrades
+	if tipo == "vaga" then up.vagas = up.vagas + 1
+	elseif tipo == "expansao" then up.expansao = up.expansao + 1
+	elseif tipo == "portao" then up.portao = up.portao + 1
+	elseif tipo == "bonusRenda" then up.bonusRenda = up.bonusRenda + 1
+	elseif tipo == "escudo" then
+		ctx.roubo.darEscudo(plr, agora + U.ESCUDO_DURACAO)
+		d.escudoRecargaAte = os.time() + U.ESCUDO_RECARGA
+	elseif tipo == "iluminacao" then up.iluminacao = indiceDe(U.ILUMINACAO, itemId)
+	elseif tipo == "decoracao" then up.decoracao[itemId] = true
+	end
+	ctx.garagens.aplicarUpgrades(plr)
+	ctx.sujo(plr)
+	return true, up[tipo] or custo
+end
+
+return Upgrades
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- STUB da etapa A. Dono: etapa E. Liga a interface: Remotes.obter, depois UI/Tema, HUD, MenuPrincipal, Veiculos,
 -- Inventario, Raridades, RouboUI, Notificacoes, Loja, UpgradesUI, Ranking, Configuracoes, EventosUI, Etiquetas,
 -- Efeitos, Tutorial (plan.md §2). Só usa Shared/Remotes para falar com o servidor; texto só de Shared/Textos.
 local RS = game:GetService("ReplicatedStorage")
@@ -2219,4 +3943,4 @@ local Remotes = require(RS.Shared.Remotes)
 local remotos = Remotes.obter(RS)
 
 return remotos
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
