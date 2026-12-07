@@ -24,6 +24,12 @@ for _, n in ipairs({ "CarBuilder", "PlayerData", "ShopService", "Robux" }) do
 	MODULE(mods, n, L .. "ServerStorage/Modules/" .. n .. ".lua")
 end
 
+-- o BindToClose do PlayerData, para chamar como o Roblox ao desligar o servidor (BUGS-AUDITORIA)
+local FECHAR = nil
+game.BindToClose = function(_, fn) FECHAR = fn end
+game:GetService("RunService").IsStudio = function() return false end
+game.JobId = "servidor-teste"
+
 local fails, checks = 0, 0
 local function check(cond, msg)
 	checks = checks + 1
@@ -321,6 +327,76 @@ do
 	check(PlayerData.get(p) == nil, "saiu: sessão fechada")
 end
 
+-- ===== trava de sessão: trocar de servidor depressa não volta o progresso (Story: BUGS-AUDITORIA) =====
+do
+	local store = lojas.PortoSolarisData_v1
+	local T = PlayerData.TRAVA
+	check(type(T) == "table" and T.SEGUNDOS == 30 and (T.TENTATIVAS or 0) >= 2, "trava de sessão configurada (30 s)")
+	-- o servidor velho ainda está salvando: a trava dele é nova; na 2a leitura ele já soltou com o progresso novo
+	store.dados.Player_102 = { money = 100, lockServer = "servidor-velho", lockTime = os.time() - 2 }
+	local leituras = 0
+	local ler = store.GetAsync
+	store.GetAsync = function(self, k)
+		leituras = leituras + 1
+		if leituras == 2 and k == "Player_102" then self.dados[k] = { money = 900 } end
+		return ler(self, k)
+	end
+	local p = jogador(102)
+	PlayerData.load(p)
+	local d = PlayerData.get(p)
+	check(d and d.money == 900 and leituras == 2, "trava de outro servidor: espera e lê de novo (" .. leituras .. " leituras, " .. tostring(d and d.money) .. ")")
+	check(PlayerData.save(p) == true and store.dados.Player_102.lockServer == game.JobId and type(store.dados.Player_102.lockTime) == "number", "salvar grava a trava deste servidor")
+	PlayerData.release(p)
+	check(store.dados.Player_102.lockServer == nil and store.dados.Player_102.money == 900, "sair solta a trava")
+	-- trava velha (servidor que caiu): não espera
+	store.dados.Player_103 = { money = 300, lockServer = "servidor-caido", lockTime = os.time() - 120 }
+	leituras = 0
+	local q = jogador(103)
+	PlayerData.load(q)
+	check(PlayerData.get(q).money == 300 and leituras == 1, "trava velha: carrega de primeira")
+	-- trava que nunca sai: depois das tentativas carrega assim mesmo (e a mescla do Robux continua no save)
+	store.dados.Player_104 = { money = 400, lockServer = "servidor-preso", lockTime = os.time() + 9999 }
+	leituras = 0
+	local r = jogador(104)
+	PlayerData.load(r)
+	check(PlayerData.get(r) and PlayerData.get(r).money == 400 and leituras == (T and T.TENTATIVAS or 0), "trava que não sai: carrega depois de " .. leituras .. " leituras")
+	store.GetAsync = ler
+	PlayerData.release(q)
+	PlayerData.release(r)
+end
+
+-- ===== desligar o servidor: salva todos em paralelo, sem salvar de novo quem já está saindo =====
+do
+	local store = lojas.PortoSolarisData_v1
+	check(type(FECHAR) == "function", "PlayerData liga o BindToClose")
+	local a, b = jogador(105), jogador(106)
+	PlayerData.load(a)
+	PlayerData.load(b)
+	local por = {}
+	local gravar = store.UpdateAsync
+	local fechou = false
+	store.UpdateAsync = function(self, k, fn)
+		por[k] = (por[k] or 0) + 1
+		if k == "Player_105" and not fechou then
+			fechou = true
+			FECHAR() -- o servidor desliga enquanto o release do 105 ainda está gravando
+		end
+		return gravar(self, k, fn)
+	end
+	local spawn = task.spawn
+	task.spawn = function(f, ...) f(...) end
+	local prazo = PlayerData.FECHAR_PRAZO
+	PlayerData.FECHAR_PRAZO = 0.05
+	PlayerData.release(a)
+	PlayerData.FECHAR_PRAZO = prazo
+	task.spawn = spawn
+	store.UpdateAsync = gravar
+	check(fechou and por.Player_105 == 1, "quem já está saindo não é salvo de novo (" .. tostring(por.Player_105) .. " gravações)")
+	check(por.Player_106 == 1 and store.dados.Player_106.lockServer == nil, "os outros são salvos uma vez, soltando a trava")
+	check(type(prazo) == "number" and prazo > 0 and prazo < 30, "espera dentro dos 30 s do BindToClose")
+	PlayerData.release(b)
+end
+
 -- ===== Robux: posse dos passes (o Roblox concede, o save guarda uma cópia) =====
 local function sinal()
 	return { handlers = {}, Connect = function(self, f) table.insert(self.handlers, f) end }
@@ -515,6 +591,16 @@ do
 	check(Robux.processarRecibo(recibo("r6", 2001, 98765)) == NAO, "jogador fora do servidor: NotProcessedYet")
 	check(Robux.processarRecibo(recibo("r7", 9999)) == NAO and Robux.processarRecibo(recibo("r8", 1004)) == NAO, "produto desconhecido (ou id de passe): NotProcessedYet")
 	check(Robux.processarRecibo(nil) == NAO and Robux.processarRecibo({ ProductId = 2001, PlayerId = 410 }) == NAO, "recibo estragado: NotProcessedYet")
+	-- dois recibos com o mesmo PurchaseId seguidos: o 2o chega enquanto o 1o ainda grava (Pendência fechada)
+	local m1, gravar, dentro = d.money, store.UpdateAsync, nil
+	store.UpdateAsync = function(self, k, fn)
+		if dentro == nil then dentro = Robux.processarRecibo(recibo("r11", 2001)) end
+		return gravar(self, k, fn)
+	end
+	local fora = Robux.processarRecibo(recibo("r11", 2001))
+	store.UpdateAsync = gravar
+	check(fora == SIM and dentro == NAO and d.money == m1 + 15000 and store.dados.Player_410.money == m1 + 15000, "mesmo PurchaseId ao mesmo tempo: paga uma vez")
+	check(Robux.processarRecibo(recibo("r11", 2001)) == SIM and d.money == m1 + 15000, "o reenvio depois: PurchaseGranted sem pagar de novo")
 	local q, e = sessao(411, { money = 10 })
 	check(Robux.processarRecibo(recibo("r9", 2001, 411)) == NAO and e.money == 10 and e.robux.recibos.r9 == nil, "dados que não podem ser salvos: NotProcessedYet")
 	PlayerData.release(p)

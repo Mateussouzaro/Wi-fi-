@@ -62,8 +62,25 @@ for f in (ROOT / "src").rglob("*.luau"):
 boot = arquivos.get("ServerScriptService/Bootstrap", ("", ""))[1]
 bloco = re.search(r"carAction\.OnServerEvent:Connect\(function\(player, action\)(.*?)\nend\)", boot, re.S)
 corpo = bloco.group(1) if bloco else ""
-check("throttled(player)" in corpo and 'action == "Enter"' in corpo and corpo.index("throttled(player)") < corpo.index('action == "Enter"'),
-      'CarAction: "Enter" (ENTRAR) depois do limite de pedidos')
+LIM = "throttled(player, lastCarAction)"
+check(LIM in corpo and 'action == "Enter"' in corpo and corpo.index(LIM) < corpo.index('action == "Enter"'),
+      'CarAction: "Enter" (ENTRAR) depois do limite de pedidos, com a tabela própria do carro')
+# BUGS-AUDITORIA: o CarAction tem o limite próprio (a loja e a vitrine não comem o ENTRAR) e o ENTRAR que falha avisa
+check(re.search(r"local lastCarAction\b", boot) is not None and boot.count("lastCarAction[player] = nil") == 1,
+      "CarAction com tabela de limite própria, limpa ao sair")
+check(re.search(r"EntrarCarro\.entrar\(player, playerCars\[player\]\)", corpo) is not None
+      and re.search(r"aviso:FireClient\(player, AVISO_ENTRAR\[motivo", corpo) is not None,
+      "ENTRAR que não deu: recado ao jogador pelo motivo")
+avisos = re.search(r"local AVISO_ENTRAR = \{(.*?)\n\}", boot, re.S)
+for m in ("carro", "personagem", "dono", "distancia", "ocupado"):
+    check(avisos is not None and re.search(r"\b" + m + r" = \"[^\"]+\"", avisos.group(1)) is not None, f"recado do ENTRAR para o motivo {m}")
+# BUGS-AUDITORIA: o dinheiro de dirigir vem da distância que o carro andou no servidor, não da velocidade do cliente
+din = re.search(r"-- ===== Dinheiro ao dirigir =====(.*?)-- ===== Entrada e saída", boot, re.S)
+din = din.group(1) if din else ""
+check(din != "" and "AssemblyLinearVelocity" not in din and "Velocity" not in din, "dinheiro de dirigir não usa a velocidade do cliente")
+check("seat.Position" in din and re.search(r"Vector3\.new\([^)]*\.X[^)]*, 0, [^)]*\.Z", din) is not None,
+      "dinheiro de dirigir: distância horizontal medida no servidor")
+check("MAX_PER_SECOND" in din and "math.min(" in din and "Robux.ganhar(player, whole)" in din, "dinheiro de dirigir com teto, pelo Robux.ganhar (dobro)")
 check(len(scripts) == len(arquivos), f"{len(scripts)} scripts no lugar, {len(arquivos)} arquivos em src/")
 for k, (cls, code) in arquivos.items():
     d = scripts.get(k)

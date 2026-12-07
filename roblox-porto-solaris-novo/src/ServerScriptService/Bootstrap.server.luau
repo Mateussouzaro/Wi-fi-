@@ -67,6 +67,16 @@ carsFolder.Parent = Workspace
 
 local playerCars: { [Player]: Model } = {}
 local lastAction: { [Player]: number } = {}
+-- limite próprio do CarAction (Story: BUGS-AUDITORIA): um toque na loja ou na vitrine não engole o ENTRAR
+local lastCarAction: { [Player]: number } = {}
+-- recado do ENTRAR que não deu, pelo motivo de EntrarCarro.entrar / Controles.podeEntrar
+local AVISO_ENTRAR = {
+	carro = "Seu carro não está na rua.",
+	personagem = "Agora não dá para entrar no carro.",
+	dono = "Este carro não é seu.",
+	distancia = "Chegue mais perto do carro.",
+	ocupado = "O banco do carro está ocupado.",
+}
 
 local function removeCar(player: Player)
 	local car = playerCars[player]
@@ -201,17 +211,19 @@ local function flipCar(player: Player)
 	end
 end
 
-local function throttled(player: Player): boolean
+-- tabela: de qual limite (lastAction = loja e vitrine; lastCarAction = CarAction)
+local function throttled(player: Player, tabela: { [Player]: number }?): boolean
+	local t = tabela or lastAction
 	local now = os.clock()
-	if now - (lastAction[player] or 0) < 0.4 then
+	if now - (t[player] or 0) < 0.4 then
 		return true
 	end
-	lastAction[player] = now
+	t[player] = now
 	return false
 end
 
 carAction.OnServerEvent:Connect(function(player, action)
-	if throttled(player) then
+	if throttled(player, lastCarAction) then
 		return
 	end
 	if action == "Spawn" then
@@ -221,7 +233,11 @@ carAction.OnServerEvent:Connect(function(player, action)
 	elseif action == "Remove" then
 		removeCar(player)
 	elseif action == "Enter" then
-		EntrarCarro.entrar(player, playerCars[player]) -- botão ENTRAR: confere dono, distância e banco livre
+		-- botão ENTRAR: confere dono, distância e banco livre; se não deu, diz por quê
+		local ok, motivo = EntrarCarro.entrar(player, playerCars[player])
+		if not ok then
+			aviso:FireClient(player, AVISO_ENTRAR[motivo or ""] or "Agora não dá para entrar no carro.", false)
+		end
 	end
 end)
 
@@ -295,16 +311,24 @@ Vitrine.build(centroEncontro, tocouVitrine)
 -- ===== Dinheiro ao dirigir =====
 -- Ganha 1 Solaris$ a cada 8 studs percorridos acima de 30 studs/s, no máximo 25 por segundo. Vai para o atributo
 -- "Dinheiro" (Robux.ganhar: o dobro com o passe dinheiro_dobro; PlayerData.addMoney): nada de snapshot a cada segundo; o save leva no autosave.
+-- A distância é a que o banco andou no plano (X, Z) medida aqui no servidor a cada volta, não a velocidade que o
+-- cliente informa (Story: BUGS-AUDITORIA); o teto por segundo segura teleporte.
 local MIN_SPEED, STUDS_PER_MONEY, MAX_PER_SECOND = 30, 8, 25
 local carry: { [Player]: number } = {}
+local ultimo: { [Player]: { seat: BasePart, pos: Vector3 } } = {} -- onde o banco estava na volta anterior
 task.spawn(function()
 	while true do
-		task.wait(1)
+		local dt = math.max(task.wait(1), 1e-3)
 		for player, car in playerCars do
 			local seat = car.PrimaryPart :: VehicleSeat?
 			local occupant = seat and seat.Occupant
+			local antes = ultimo[player]
 			if seat and occupant and occupant.Parent == player.Character then
-				local speed = seat.AssemblyLinearVelocity.Magnitude
+				local pos = seat.Position
+				ultimo[player] = { seat = seat, pos = pos }
+				-- só conta de uma volta dirigindo para a outra no mesmo banco (carro novo ou recolocado não vale)
+				local dist = if antes and antes.seat == seat then Vector3.new(pos.X - antes.pos.X, 0, pos.Z - antes.pos.Z).Magnitude else 0
+				local speed = dist / dt
 				if speed > MIN_SPEED then
 					local acc = (carry[player] or 0) + math.min(speed / STUDS_PER_MONEY, MAX_PER_SECOND)
 					local whole = math.floor(acc)
@@ -313,6 +337,8 @@ task.spawn(function()
 						Robux.ganhar(player, whole)
 					end
 				end
+			else
+				ultimo[player] = nil
 			end
 		end
 	end
@@ -335,5 +361,7 @@ Players.PlayerRemoving:Connect(function(player)
 	removeCar(player)
 	PlayerData.release(player)
 	lastAction[player] = nil
+	lastCarAction[player] = nil
 	carry[player] = nil
+	ultimo[player] = nil
 end)
