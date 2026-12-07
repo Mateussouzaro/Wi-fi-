@@ -11,7 +11,7 @@ local InsertService = game:GetService("InsertService")
 local shared_ = Instance.new("Folder")
 shared_.Name = "Shared"
 shared_.Parent = rs
-for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry", "ImagensLivro", "Pecas", "Aparencia", "Vestir" }) do
+for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry", "ImagensLivro", "Pecas", "Aparencia", "Vestir", "LojaRobux", "IdsRobux" }) do
 	MODULE(shared_, n, L .. "ReplicatedStorage/Shared/" .. n .. ".lua")
 end
 local mods = Instance.new("Folder")

@@ -226,7 +226,8 @@ end
 local BASEPART = { Part = true, WedgePart = true, CornerWedgePart = true, MeshPart = true, TrussPart = true, VehicleSeat = true, Seat = true, SpawnLocation = true, UnionOperation = true }
 local EVENTS = { Triggered = true, Changed = true, OnServerEvent = true, Event = true, PlayerAdded = true, PlayerRemoving = true, Heartbeat = true, Touched = true, ChildAdded = true, CharacterAdded = true, Completed = true,
 	OnClientEvent = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true, MouseEnter = true, MouseLeave = true, InputBegan = true, InputEnded = true, InputChanged = true,
-	TouchPinch = true, RenderStepped = true, Stepped = true, DescendantAdded = true, DescendantRemoving = true, Seated = true, Activated = true, Ended = true, FocusLost = true, AncestryChanged = true, ChildRemoved = true, Died = true }
+	TouchPinch = true, RenderStepped = true, Stepped = true, DescendantAdded = true, DescendantRemoving = true, Seated = true, Activated = true, Ended = true, FocusLost = true, AncestryChanged = true, ChildRemoved = true, Died = true,
+	PromptGamePassPurchaseFinished = true }
 local Inst = {}
 local ALL = {}
 local function isA(o, c)
@@ -478,7 +479,11 @@ function Inst.FillCylinder() end
 function Inst.FillWedge() end
 function Inst.GetPlayers() return {} end
 function Inst.GetPlayerFromCharacter() return nil end
-function Inst.GetDataStore() error("DataStore not available in the mock") end
+-- a test that needs a DataStore sets MOCK_DATASTORE = function(name) return store end (test_robux); otherwise, as before
+function Inst.GetDataStore(_, name)
+	if MOCK_DATASTORE then return MOCK_DATASTORE(name) end
+	error("DataStore not available in the mock")
+end
 function Inst.Create(_, obj, info, goal) return { Play = function() end, Cancel = function() end, Completed = signal() } end
 function Inst.BindToClose() end
 -- like the engine: one binding per name, and Unbind really stops it

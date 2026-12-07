@@ -1,7 +1,8 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 31
-  (o rosto do Seu Personagem nas cabeças dinâmicas), em 7 dez 2026; a 30 trouxe a Clearview City como mapa. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 32
+  (a Vitrine VIP com os 3 carros VIP, etapa 1 da loja com Robux), em 7 dez 2026; a 31 trouxe o rosto do Seu
+  Personagem nas cabeças dinâmicas e a 30 a Clearview City como mapa. O Guerreiras continua no Git (`roblox-guerreiras/`) e no histórico de versões do Roblox.
 - O outro Porto Solaris (universo 10777060687, pasta `roblox-porto-solaris/`) não foi mexido.
 - `src/` é o projeto do dono como veio no zip, mais o que está listado abaixo. `python3 build.py` monta `place.rbxlx`
   (o jogo sem o mapa) e, com `assets/clearview.rbxl` presente, `place.rbxl` (o jogo com a Clearview City). O que é
@@ -103,15 +104,43 @@ num pedestal); o carimbo **Vestir** salva e veste o personagem no jogo. **Sortea
   redesenhada pelo `render_livro`, não é o Roblox). `tests/teste_no_roblox.luau` confere a cabeça num servidor de
   verdade (quando a chave tiver a permissão).
 
+## Loja com Robux, etapa 1: Edições VIP e Vitrine VIP (versão 32)
+
+- `Shared/LojaRobux.luau` é a fonte única dos itens: 8 passes (3 carros VIP de 299 Robux, Dinheiro em dobro 199,
+  Passe VIP 249, Rodas de ouro 99, Asa cromada 99, Neon arco-íris 149) e 3 pacotes de Solaris$ (49/149/399 Robux
+  por 15.000/50.000/150.000). Nesta etapa só os carros VIP têm `venda = true`. Os ids do Roblox ficam em
+  `Shared/IdsRobux.luau` (vazio: tudo aparece "em breve" e nenhuma janela de compra abre). Preço na tela é
+  "299 Robux" ou o ícone do Robux (U+E002); nunca "R$".
+- `CarCatalog.vip`: Sora GT VIP (cromado), Brava Charger VIP (cromo negro) e Vulpes GT-S VIP (dourado), mais
+  rápidos e fortes que o carro de base e abaixo do Mistral W16, com neon de fábrica. `CarCatalog.list` continua com
+  os 13 de Solaris$; `CarCatalog.todos` = os 16. O acabamento (material e reflexo) é dado em `CarPaint.ACABAMENTOS`.
+  `CarPaint.PINTURA_MODELO` diz pelo nome a pintura do Sora GT (a carroceria verde; antes a regra geral pintava o
+  interior) e do Brava Charger Wide (só as peças COLOR).
+- `ServerStorage/Modules/Robux.luau`: quem tem o passe é o Roblox (`UserOwnsGamePassAsync`, 3 tentativas); o save
+  guarda uma cópia (`robux.passes`) que vale se o Roblox não responder e nunca é tirada sozinha; uma conferência
+  extra 60 s depois. Comprou agora: concede na hora. `PlayerData.save` devolve se gravou e junta as compras feitas
+  em outro servidor (`mesclarRobux`, recibos de 30 dias). Carro VIP só sai da garagem com o passe
+  (`ShopService.podeDirigir`); Solaris$ não compra carro VIP.
+- `ServerStorage/Modules/Vitrine.luau`: loja de vidro no lado +X do Encontro (nos dois mapas), três giratórios com
+  anel dourado, placas com nome e preço e, com o passe à venda, um botão (ProximityPrompt): quem tem o passe sai
+  dirigindo pela porta, quem não tem vê a janela de compra do Roblox. `Vitrine.client` troca o texto do botão
+  (Comprar/Dirigir); o `DriveHUD` mostra os recados do servidor (`Aviso`). No Diário, as Edições VIP aparecem no fim
+  da lista "na Vitrine VIP".
+- `python3 -I tools/criar_robux.py <pasta dos ícones>`: nesta etapa só simula (lê os itens, acha os ícones do dono,
+  a versão mais nova de cada, e faz um GET da lista). A chave ainda recebe 403 "Scope not authorized" em passes e
+  produtos; nada é criado. Imagens: `production/qa/evidence/porto-vitrine-vip-*.png`
+  (`VISTAS=vitrine,vitrine_porta,vitrine_dentro,vitrine_placa,vitrine_cima node tests/render_mapa.js ...`).
+
 ## Testes
 
 ```
 python3 -I tests/luau2lua.py src tests/_lua && python3 -I tests/fixture_carros.py
-node tests/run_t.js tests/test_carros.lua     # 865 verificações (inclui o Encontro e a exposição na Clearview City)
+node tests/run_t.js tests/test_carros.lua     # 1204 verificações (inclui o Encontro, a exposição e a Vitrine VIP nos dois mapas)
 node tests/run_t.js tests/test_oficina.lua    # 1894 verificações (peças, loja, save e as peças montadas nos 13 carros)
 node tests/run_t.js tests/test_personagem.lua # 793 verificações (catálogo, vestir R15/R6 e cabeça dinâmica, sapatos, save, ordem do servidor)
-node tests/run_t.js tests/test_livro.lua      # 451 verificações (fluxo inteiro do livro num cliente simulado)
-python3 build.py && python3 -I tests/test_lugar.py  # 117 verificações no place.rbxl publicado
+node tests/run_t.js tests/test_livro.lua      # 466 verificações (fluxo inteiro do livro num cliente simulado)
+node tests/run_t.js tests/test_robux.lua      # 229 verificações (loja com Robux: itens, Edições VIP, save, passes)
+python3 build.py && python3 -I tests/test_lugar.py  # 133 verificações no place.rbxl publicado
 ```
 
 `test_lugar.py` confere o arquivo que vai para o Roblox: os scripts são exatamente os de `src/`, a cidade não tem

@@ -326,12 +326,24 @@ function PecasCarro.escape(model: Model, def, estilo: string): Model?
 end
 
 -- ===== neon =====
+-- O neon de uma opção da Oficina (Pecas, categoria neon).
 function PecasCarro.neon(model: Model, def, corId: string): Model?
-	local geo, o = CarGeometry[def.model], Pecas.opcoes.neon[corId]
-	local carroceria = model:FindFirstChild("Carroceria")
-	if not geo or not o or not carroceria then
+	local o = Pecas.opcoes.neon[corId]
+	if not o then
 		return nil
 	end
+	return PecasCarro.luzNeon(model, def, o.cor)
+end
+
+-- Barras de neon embaixo do carro, na cor dada, e o brilho delas no chão (também o neon de fábrica das Edições
+-- VIP, CarCatalog.vip[].neonCor).
+function PecasCarro.luzNeon(model: Model, def, cor: Color3): Model?
+	local geo = CarGeometry[def.model]
+	local carroceria = model:FindFirstChild("Carroceria")
+	if not geo or not carroceria then
+		return nil
+	end
+	local o = { cor = cor }
 	local neon = Instance.new("Model")
 	neon.Name = "Neon"
 	local pasta, chao = pastas(model)
@@ -392,11 +404,13 @@ local function descer(model: Model, d: number)
 	model:SetAttribute("Descida", d)
 end
 
--- Põe no clone do modelo todas as peças instaladas (usando = { categoria = opção }, como em Pecas.limpar).
+-- Põe no clone do modelo todas as peças instaladas (usando = { categoria = opção }, como em Pecas.limpar) e,
+-- sem neon instalado, o neon de fábrica do carro (def.neonCor, as Edições VIP).
 function PecasCarro.aplicar(model: Model, def, usando: any)
 	local limpo = Pecas.limpar(def, usando)
+	local neonFabrica = limpo.neon == nil and def.neonCor or nil
 	local carroceria = model:FindFirstChild("Carroceria")
-	if not carroceria or not CarGeometry[def.model] or next(limpo) == nil then
+	if not carroceria or not CarGeometry[def.model] or (next(limpo) == nil and not neonFabrica) then
 		return
 	end
 	pastas(model)
@@ -411,6 +425,8 @@ function PecasCarro.aplicar(model: Model, def, usando: any)
 	end
 	if limpo.neon then
 		PecasCarro.neon(model, def, limpo.neon)
+	elseif neonFabrica then
+		PecasCarro.luzNeon(model, def, neonFabrica)
 	end
 	descer(model, PecasCarro.descida(def, limpo.suspensao))
 end

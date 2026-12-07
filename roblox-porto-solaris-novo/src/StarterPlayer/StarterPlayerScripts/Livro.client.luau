@@ -30,6 +30,7 @@ local LivroCacos = require(Shared:WaitForChild("LivroCacos"))
 local Imagens = require(Shared:WaitForChild("ImagensLivro"))
 local CarCatalog = require(Shared:WaitForChild("CarCatalog"))
 local CarPaint = require(Shared:WaitForChild("CarPaint"))
+local LojaRobux = require(Shared:WaitForChild("LojaRobux"))
 local CarGeometry = require(Shared:WaitForChild("CarGeometry"))
 local Pecas = require(Shared:WaitForChild("Pecas"))
 local PecasCarro = require(Shared:WaitForChild("PecasCarro"))
@@ -424,9 +425,7 @@ local function montarCena()
 			end
 		end
 		mini.WorldPivot = CFrame.new()
-		if dados.custom and dados.custom[def.id] then
-			CarPaint.apply(mini, dados.custom[def.id])
-		end
+		CarPaint.apply(mini, dados.custom and dados.custom[def.id], def) -- (a Edição VIP com o cromo/ouro de fábrica)
 		mini:ScaleTo(0.17)
 		mini:PivotTo(CFrame.new(O + Vector3.new(9.4, 0, 3.2)) * CFrame.Angles(0, math.rad(35), 0))
 		mini.Parent = pasta
@@ -975,6 +974,8 @@ local function statusCarro(def: any): (string, Color3)
 		return "em uso ✓", VERDE
 	elseif possui(def.id) then
 		return "na garagem", TINTA
+	elseif def.vip then
+		return "na Vitrine VIP", CARIMBO -- (Robux: não se compra no livro)
 	end
 	return dinheiro(def.price), CARIMBO
 end
@@ -1043,7 +1044,7 @@ local function carroEsquerda(f: Frame)
 		make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 0) }, lista)
 		local ordem, categoria = 0, nil
 		local larg = PAG_W - 60
-		for _, d in ipairs(CarCatalog.list) do
+		for _, d in ipairs(CarCatalog.todos) do -- os de Solaris$ e, no fim, as Edições VIP
 			if d.category ~= categoria then
 				categoria = d.category
 				ordem += 1
@@ -1199,7 +1200,7 @@ local function pintarPrevia()
 		cores = {} -- na Oficina, a pintura que o carro já tem
 	end
 	local mistura = { body = cores.body or custom.body, rim = cores.rim or custom.rim }
-	CarPaint.apply(ui.previa.modelo, mistura)
+	CarPaint.apply(ui.previa.modelo, mistura, def)
 end
 
 -- Barra de desempenho. antes: o valor com as peças instaladas, quando a barra mostra uma peça tocada
@@ -1317,7 +1318,11 @@ local function carroDireita(f: Frame)
 	local def = CarCatalog.byId[previa or ""] or CarCatalog.list[1]
 	local n = table.find(CarCatalog.list, def) or 1
 	texto(f, def.name, 24, 28, PAG_W - 48, 40, F_TITULO, 32)
-	texto(f, def.category .. "  ·  nº " .. string.format("%02d", n) .. " de " .. #CarCatalog.list, 24, 66, PAG_W - 48, 22, F_MAO, 17, TINTA_CLARA)
+	local sub = def.category .. "  ·  nº " .. string.format("%02d", n) .. " de " .. #CarCatalog.list
+	if def.vip then
+		sub = "Edição VIP  ·  com Robux, na Vitrine VIP"
+	end
+	texto(f, sub, 24, 66, PAG_W - 48, 22, F_MAO, 17, TINTA_CLARA, { Name = "Sub" })
 
 	-- a foto colada com o carro girando (com as peças da Oficina, se ele for seu)
 	local usando = possui(def.id) and pecasDe(def.id).usando or nil
@@ -1329,7 +1334,15 @@ local function carroDireita(f: Frame)
 
 	-- preço e ação
 	local acao
-	if not possui(def.id) then
+	if not possui(def.id) and def.vip then
+		-- Edição VIP: o preço em Robux (a palavra, na letra de mão) e onde comprar; o livro não vende com Robux
+		local it = LojaRobux.porChave[def.passe]
+		texto(f, it and LojaRobux.preco(it.robux) or "", 24, 344, 140, 44, F_MAO, 24, CARIMBO, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Preco" })
+		acao = carimbo(f, "Na Vitrine", 176, 344, 136, 44, CARIMBO, 24, function()
+			tocar("caneta", 0.3)
+			avisar("Ela fica na Vitrine VIP do Encontro: toque na placa do carro.", true)
+		end)
+	elseif not possui(def.id) then
 		texto(f, dinheiro(def.price), 24, 344, 140, 44, F_MAO, 24, CARIMBO, { TextXAlignment = Enum.TextXAlignment.Left, Name = "Preco" })
 		acao = carimbo(f, "Comprar", 176, 344, 136, 44, CARIMBO, 24, function()
 			ocupado = true
@@ -1378,7 +1391,7 @@ end
 -- =====================================================================================
 local function carrosDaGaragem(): { any }
 	local out = {}
-	for _, d in ipairs(CarCatalog.list) do
+	for _, d in ipairs(CarCatalog.todos) do
 		if possui(d.id) then
 			table.insert(out, d)
 		end

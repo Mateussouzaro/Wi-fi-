@@ -1,8 +1,10 @@
 // Draws the scene from tests/cena_mapa.py (the Clearview City around the Encontro, the Encontro and the displayed
 // cars) with three.js into PNGs: an overview from above the mall lot, the view of a player arriving on the spawn,
 // and a plan view; with a wider scene (cena_mapa.py ... 1600), VISTAS=cidade draws the city seen from behind the
-// Encontro. Parts are boxes/cylinders/balls/wedges of their real size, colour and place (meshes show as their
-// bounding box).
+// Encontro; VISTAS=vitrine,vitrine_porta,vitrine_dentro,vitrine_placa,vitrine_cima draw the Vitrine VIP (the glass shop of the VIP cars). Parts
+// are boxes/cylinders/balls/wedges of their real size, colour and place (meshes show as their bounding box); shiny
+// parts (Reflectance >= 0.3: the chrome and gold VIP paint) get a highlight, and the text of a SurfaceGui is drawn on
+// its face.
 //   [VISTAS=name,name] node tests/render_mapa.js <scene.json> <output folder>
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -58,9 +60,54 @@ function mat(c, t, neon) {
   }
   return mats.get(k);
 }
+const brilhos = new Map();
+function brilho(c, rf) { // chrome / gold paint: a shiny material instead of the matte one
+  const k = c.join(',') + '|' + rf;
+  if (!brilhos.has(k)) {
+    const cor = new T.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, T.SRGBColorSpace);
+    brilhos.set(k, new T.MeshPhongMaterial({ color: cor, specular: new T.Color(0xffffff).multiplyScalar(rf), shininess: 30 + 120 * rf }));
+  }
+  return brilhos.get(k);
+}
+// the SurfaceGui text on one face of a box: the face's own colour behind, the lines top to bottom, scaled to fit;
+// a line that starts with the Robux glyph (U+E002, a Roblox font) gets a little hexagon in its place
+const FACES = { Right: 0, Left: 1, Top: 2, Bottom: 3, Back: 4, Front: 5 };
+function letreiro(p, base) {
+  const [sx, sy, sz] = p.s;
+  const [w, h] = p.face === 'Left' || p.face === 'Right' ? [sz, sy] : p.face === 'Top' || p.face === 'Bottom' ? [sx, sz] : [sx, sy];
+  const k = 512 / Math.max(w, h);
+  const cv = document.createElement('canvas'); cv.width = Math.max(8, Math.round(w * k)); cv.height = Math.max(8, Math.round(h * k));
+  const g = cv.getContext('2d');
+  g.fillStyle = 'rgb(' + p.c.join(',') + ')'; g.fillRect(0, 0, cv.width, cv.height);
+  let y = 0;
+  for (const [texto, cor, frac] of p.linhas) {
+    const lh = frac * cv.height;
+    let t = texto, icone = false;
+    if (t.startsWith('\uE002')) { icone = true; t = t.slice(1).trim(); }
+    let fs = lh * 0.8;
+    g.font = '900 ' + fs + 'px sans-serif';
+    const larg = () => g.measureText(t).width + (icone ? fs * 1.1 : 0);
+    while (larg() > cv.width * 0.92 && fs > 4) { fs *= 0.92; g.font = '900 ' + fs + 'px sans-serif'; }
+    const x0 = (cv.width - larg()) / 2, ym = y + lh / 2;
+    g.fillStyle = 'rgb(' + cor.join(',') + ')'; g.strokeStyle = g.fillStyle; g.textBaseline = 'middle';
+    if (icone) {
+      const r = fs * 0.4; g.lineWidth = fs * 0.12; g.beginPath();
+      for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(x0 + r + r * Math.cos(a), ym + r * Math.sin(a)); }
+      g.closePath(); g.stroke();
+    }
+    g.fillText(t, x0 + (icone ? fs * 1.1 : 0), ym);
+    y += lh;
+  }
+  const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+  const lista = [base, base, base, base, base, base];
+  lista[FACES[p.face] ?? 5] = new T.MeshBasicMaterial({ map: tex });
+  return lista;
+}
 function poe(p) {
   const g = GEO[p.forma] || caixa;
-  const m = new T.Mesh(g, mat(p.c, p.t, p.neon));
+  let material = (p.rf || 0) >= 0.3 && p.t < 0.5 ? brilho(p.c, p.rf) : mat(p.c, p.t, p.neon);
+  if (p.linhas && p.face && g === caixa) material = letreiro(p, material);
+  const m = new T.Mesh(g, material);
   const f = p.cf;
   const M = new T.Matrix4().set(f[3], f[4], f[5], f[0], f[6], f[7], f[8], f[1], f[9], f[10], f[11], f[2], 0, 0, 0, 1);
   M.multiply(new T.Matrix4().makeScale(p.s[0], p.s[1], p.s[2]));
@@ -104,6 +151,12 @@ window.pronto = true;
     ['chegada', [0, 6, 52], [0, 4, 0], 70, [500, 1400]],
     ['de_cima', [0.01, 520, 0.01], [0, 0, 0], 50, [500, 1400]],
     ['cidade', [260, 380, 420], [-120, 0, -700], 60, [1400, 3200]],
+    // the Vitrine VIP (x 41..73, z -38.5..38.5 from the meet centre, the front facing the stage)
+    ['vitrine', [6, 11, -36], [58, 5, 4], 62, [500, 1400]],
+    ['vitrine_porta', [22, 5.5, -40], [52, 3.5, -22], 62, [500, 1400]],
+    ['vitrine_dentro', [43.5, 5.5, -35], [60, 2.5, 2], 72, [500, 1400]],
+    ['vitrine_placa', [42.2, 4.4, -12], [47, 3.2, -24], 60, [500, 1400]],
+    ['vitrine_cima', [36, 150, 0.01], [36, 0, 0], 55, [500, 1400]],
   ];
   const VISTAS = (process.env.VISTAS || 'visao_geral,chegada,de_cima').split(',');
   const fotos = todas.filter((f) => VISTAS.includes(f[0]));

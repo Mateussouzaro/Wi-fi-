@@ -1,5 +1,5 @@
 -- Inicializa Porto Solaris: mapa (a Clearview City ou o antigo), dados do jogador, carros, dinheiro ao dirigir,
--- garagem, concessionária e o visual do personagem ("Seu Personagem").
+-- garagem, concessionária, o visual do personagem ("Seu Personagem") e a Vitrine VIP (carros com Robux).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -13,6 +13,8 @@ local ShopService = require(Modules.ShopService)
 local CarCatalog = require(ReplicatedStorage.Shared.CarCatalog)
 local Exposicao = require(Modules.Exposicao)
 local Personagem = require(Modules.Personagem)
+local Robux = require(Modules.Robux)
+local Vitrine = require(Modules.Vitrine)
 
 -- O mapa: a Clearview City do dono (Workspace.Clearview, vem no arquivo do lugar: tools/limpar_mapa.py) com o
 -- Encontro no estacionamento do shopping; sem ela, o mapa antigo de Porto Solaris, como antes.
@@ -37,6 +39,14 @@ local carAction = newRemote("RemoteEvent", "CarAction") -- "Spawn" | "Flip" | "R
 local dataSync = newRemote("RemoteEvent", "DataSync") -- servidor -> cliente: estado do jogador
 local shopAction = newRemote("RemoteFunction", "ShopAction") -- "Buy" | "Select" | "Paint" | "Part" | "Prefs" | "Look"
 local getData = newRemote("RemoteFunction", "GetData")
+local aviso = newRemote("RemoteEvent", "Aviso") -- servidor -> cliente: recado (texto, bom) no topo da tela
+
+-- compras com Robux: o recado de obrigado vai para o topo da tela (DriveHUD)
+Robux.iniciar(function(player: Player, texto: string, bom: boolean)
+	if player.Parent then
+		aviso:FireClient(player, texto, bom)
+	end
+end)
 
 PlayerData.Changed:Connect(function(player)
 	local snap = PlayerData.snapshot(player)
@@ -105,13 +115,15 @@ local function placeCar(player: Player, data, def, cf: CFrame): (Model, VehicleS
 	return model, seat
 end
 
-local function spawnCar(player: Player)
+-- onde (opcional): o ponto e o lado para onde o carro nasce virado (a saída da Vitrine VIP); sem ele, na frente
+-- do personagem.
+local function spawnCar(player: Player, onde: CFrame?)
 	local data = PlayerData.get(player)
 	if not data then
 		return
 	end
 	local def = CarCatalog.byId[data.selected]
-	if not def or not data.owned[def.id] then
+	if not def or not ShopService.podeDirigir(player, def.id) then
 		return
 	end
 	local char = player.Character
@@ -122,12 +134,15 @@ local function spawnCar(player: Player)
 	end
 	removeCar(player)
 
-	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	local look = (onde and onde.LookVector or root.CFrame.LookVector) * Vector3.new(1, 0, 1)
 	if look.Magnitude < 0.1 then
 		look = Vector3.new(0, 0, -1)
 	end
 	look = look.Unit
 	local pos = root.Position + look * 16
+	if onde then
+		pos = onde.Position
+	end
 	local y = groundBelow(pos, { char :: Instance, carsFolder })
 	local at = Vector3.new(pos.X, y + 2.4, pos.Z)
 	local cf = CFrame.lookAt(at, at + look)
@@ -244,6 +259,34 @@ shopAction.OnServerInvoke = function(player, action, a, b, c)
 	return false, "Ação inválida."
 end
 
+-- ===== Vitrine VIP =====
+-- O botão de um carro: quem tem o passe sai dirigindo pela porta da vitrine; quem não tem vê a janela de compra
+-- do Roblox (ou o recado "em breve", se o passe ainda não está à venda).
+local saidaVitrine = CFrame.lookAt(centroEncontro + Vitrine.SAIDA, centroEncontro + Vitrine.SAIDA + Vector3.new(0, 0, -1))
+local function tocouVitrine(player: Player, carId: string)
+	if throttled(player) then
+		return
+	end
+	local def = CarCatalog.byId[carId]
+	if not def or not def.vip then
+		return
+	end
+	if ShopService.podeDirigir(player, carId) then
+		local ok, msg = ShopService.select(player, carId)
+		if ok then
+			spawnCar(player, saidaVitrine)
+		else
+			aviso:FireClient(player, msg, false)
+		end
+		return
+	end
+	local ok, msg = Robux.oferecer(player, def.passe)
+	if not ok then
+		aviso:FireClient(player, msg, false)
+	end
+end
+Vitrine.build(centroEncontro, tocouVitrine)
+
 -- ===== Dinheiro ao dirigir =====
 -- Ganha 1 Solaris$ a cada 8 studs percorridos acima de 30 studs/s, no máximo 25 por segundo.
 local MIN_SPEED, STUDS_PER_MONEY, MAX_PER_SECOND = 30, 8, 25
@@ -272,6 +315,7 @@ end)
 -- ===== Entrada e saída =====
 local function carregar(player: Player)
 	PlayerData.load(player)
+	task.spawn(Robux.carregou, player) -- os passes comprados com Robux (pergunta ao Roblox sem segurar o resto)
 	Personagem.carregou(player) -- se o personagem nasceu antes dos dados, veste agora
 end
 Players.PlayerAdded:Connect(function(player)
