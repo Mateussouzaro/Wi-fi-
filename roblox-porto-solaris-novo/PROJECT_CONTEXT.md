@@ -21,6 +21,7 @@ Resumo curto e atualizado. Detalhes de cada sistema ficam no `LEIA-ME.md`.
 - Loja com Robux, etapa 1 (v32): Edições VIP e Vitrine VIP com 3 carros VIP.
 - Efeitos de drift e turbo (v33): fumaça, marcas de pneu, chamas no escape.
 - Controles na tela e DRIFT (v34): botões de toque, DRIFT no Espaço/B, opção "Botões / Joystick" no Diário.
+- Otimização celular e console (v35, não publicada): níveis de gráficos, controle no carro e no Diário, TV, HUD a 10 Hz, mapa mais leve no build.
 - Ícone e miniaturas: `marketing/icone.py` e `marketing/enviar_capa.py`.
 
 ## Decisões
@@ -28,17 +29,16 @@ Resumo curto e atualizado. Detalhes de cada sistema ficam no `LEIA-ME.md`.
 - "Robux" se escreve com a palavra ou o ícone do Robux (U+E002); nunca "R$".
 - Não destrutivo: esconder em vez de apagar.
 - Publicar primeiro como `Saved`, depois como `Published`.
-- Gráficos: nível automático mais a opção no Diário "Gráficos: Automático/Alto/Médio/Baixo".
+- Gráficos: níveis `auto`/`alto`/`medio`/`baixo` (`prefs.graficos`; `auto` pelo aparelho), opção no Diário "Gráficos".
 - Otimização que mexe no mapa inteiro exige capturas de tela de antes e depois antes de publicar.
 - Números de jogabilidade ficam em módulos de dados (ex.: `Shared/Controles.luau`), com contas em funções puras testadas.
 
 ## Pendências
 
-- Otimização em andamento, nos ramos `otim-a` a `otim-d`:
-  - A: mapa e iluminação na hora do build.
-  - B: nível de gráficos.
-  - C: rede, HUD e controle (gamepad).
-  - D: Diário com controle e TV.
+- Versão 35 (otimização celular e console) ainda não publicada: o dono aprova depois das capturas.
+- Conferir no Studio os valores dos enums: StreamOutBehavior Opportunistic=2 e ModelStreamingBehavior Improved=2.
+- Diário: linhas empilhadas ficam abaixo de 44 pt em celulares baixos.
+- Esconder carros da exposição pela distância ficou de fora (risco com o streaming).
 - Loja com Robux, etapas 2 a 4: bloqueadas. A chave da API precisa das permissões de game pass e developer
   product no universo 10777067411.
 - Teste num servidor real (`tools/testar_no_roblox.py`) ainda não rodou: precisa de

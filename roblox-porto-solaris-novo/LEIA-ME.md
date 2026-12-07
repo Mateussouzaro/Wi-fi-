@@ -177,6 +177,42 @@ Só no cliente de cada jogador (`StarterPlayerScripts/EfeitosCarro.client.luau`)
 - Imagens: `production/qa/evidence/porto-controles-*.png` (dirigindo, acelerando + ◀, drift, joystick e a página de
   Configurações), desenhadas dos quadros do `test_controles.lua` e do `test_livro.lua` com `tests/render_livro.js`.
 
+## Otimização celular e console (versão 35, ainda não publicada)
+
+- Gráficos (`Shared/Graficos.luau`, `Graficos.client.luau`): opção `auto`/`alto`/`medio`/`baixo` no save
+  (`prefs.graficos`, ação "Prefs"; o Diário tem a linha "Gráficos"). `auto` escolhe pelo aparelho; o nível em uso
+  fica no atributo `Graficos` do jogador e decide luz, sombras e quantas partículas os efeitos soltam.
+- Controle (`Shared/Controles.luau`): no carro **X** e **Y** e **↓** (direcional) têm ação na tela; **Y** abre o
+  Diário, **B** volta (fecha a página/loja) e é o DRIFT quando nada está aberto. Na TV (`IsTenFootInterface`) HUD,
+  loja e Diário ficam maiores e respeitam a área segura. O HUD atualiza a 10 Hz e o dinheiro chega só no atributo
+  `Dinheiro` (sem snapshot).
+- Build (`tools/otimizar_mapa.py`, só propriedades mudam):
+
+```
+otimização (antes -> depois):
+  Workspace.StreamingEnabled: True -> True
+  Workspace.StreamingMinRadius: 300 -> 256
+  Workspace.StreamingTargetRadius: 1024 -> 768
+  Workspace.StreamingIntegrityMode: MinimumRadiusPause (2) -> MinimumRadiusPause (2)
+  Workspace.StreamOutBehavior: não definido (Default) -> Opportunistic (2)
+  Workspace.ModelStreamingBehavior: não definido (Default) -> Improved (2)
+  Lighting.PrioritizeLightingQuality: 1 -> 0
+  MeshParts do mapa Precise: 21427 -> 0
+  SurfaceGuis do mapa: 728 -> 728
+  SurfaceGuis do mapa sem limite ou acima de 150: 728 -> 0
+  luzes do mapa: 1935 -> 1935
+  luzes do mapa com sombra: 1261 -> 0
+  luzes do mapa ligadas: 1188 -> 1188
+  luzes do mapa ligadas com sombra: 1173 -> 0
+  peças do mapa: 135590 -> 135590
+  peças do mapa com CastShadow: 133112 -> 66748
+  peças dos carros (CarModels) Precise: 1163 -> 0
+  peças pequenas ou transparentes com CastShadow: 66364 -> 0
+  uniões do mapa Precise: 8156 -> 0
+```
+
+- Imagens: `production/qa/evidence/porto-otim-*.png` (mapa antes/depois, HUD e loja na TV, Diário, efeitos alto/baixo).
+
 ## Testes
 
 ```
@@ -184,11 +220,12 @@ python3 -I tests/luau2lua.py src tests/_lua && python3 -I tests/fixture_carros.p
 node tests/run_t.js tests/test_carros.lua     # 1204 verificações (inclui o Encontro, a exposição e a Vitrine VIP nos dois mapas)
 node tests/run_t.js tests/test_oficina.lua    # 1894 verificações (peças, loja, save e as peças montadas nos 13 carros)
 node tests/run_t.js tests/test_personagem.lua # 793 verificações (catálogo, vestir R15/R6 e cabeça dinâmica, sapatos, save, ordem do servidor)
-node tests/run_t.js tests/test_livro.lua      # 482 verificações (fluxo inteiro do livro num cliente simulado)
+node tests/run_t.js tests/test_livro.lua      # 541 verificações (fluxo inteiro do livro num cliente simulado)
 node tests/run_t.js tests/test_robux.lua      # 229 verificações (loja com Robux: itens, Edições VIP, save, passes)
-node tests/run_t.js tests/test_efeitos.lua    # 285 verificações (contas do drift/turbo nos 16 carros e o script num cliente simulado, com um VIP)
-node tests/run_t.js tests/test_controles.lua  # 331 verificações (botões na tela, multitoque, DRIFT, opção no save, sem sobrepor o HUD)
-python3 build.py && python3 -I tests/test_lugar.py  # 143 verificações no place.rbxl publicado
+node tests/run_t.js tests/test_efeitos.lua    # 304 verificações (contas do drift/turbo nos 16 carros e o script num cliente simulado, com um VIP)
+node tests/run_t.js tests/test_controles.lua  # 460 verificações (botões na tela, multitoque, DRIFT, opção no save, sem sobrepor o HUD)
+node tests/run_t.js tests/test_graficos.lua    # 78 verificações (níveis, auto pelo aparelho, luz devolvida, efeitos por nível)
+python3 build.py && python3 -I tests/test_lugar.py  # 164 verificações no place.rbxl publicado
 ```
 
 `test_lugar.py` confere o arquivo que vai para o Roblox: os scripts são exatamente os de `src/`, a cidade não tem
