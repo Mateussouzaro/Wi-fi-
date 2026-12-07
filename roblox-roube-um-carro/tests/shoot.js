@@ -27,7 +27,7 @@ const parts = await (await fetch("parts.json")).json();
 const W = 1280, H = 720;
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.outputColorSpace = THREE.SRGBColorSpace;
+r.toneMapping = THREE.AgXToneMapping ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25; r.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(r.domElement);
 const sc = new THREE.Scene();
 // céu: gradiente azul (art-direction: 110,190,255 -> horizonte 190,230,255), também usado como reflexo (PMREM)
@@ -77,9 +77,9 @@ for (const p of parts) {
   const op = ff ? 0.35 : glass && p.t > 0 ? Math.max(0.35, 1 - p.t) : 1 - p.t;
   const mat = new THREE.MeshStandardMaterial({ side: p.c === "WedgePart" ? THREE.DoubleSide : THREE.FrontSide,
     color: col, roughness: rough, metalness: metal ? 0.55 : glass ? 0.25 : 0, envMapIntensity: glass ? 1.6 : 0.9,
-    emissive: neon || ff ? col : 0x000000, emissiveIntensity: neon ? 1.5 : ff ? 0.6 : 0, transparent: op < 1, opacity: op, depthWrite: op >= 1 });
+    emissive: neon || ff ? col : 0x000000, emissiveIntensity: neon ? 1.15 : ff ? 0.6 : 0, transparent: op < 1, opacity: op, depthWrite: op >= 1 });
   let mats = mat;
-  if (p.fc && g.type === "BoxGeometry") mats = FACES.map(f => p.fc === f ? new THREE.MeshStandardMaterial({ map: texturaTexto(p, ...dimsFace(f, sx, sy, sz)), roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0.12 }) : mat);
+  if (p.fc && g.type === "BoxGeometry") mats = FACES.map(f => p.fc === f ? (t => new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.45 }))(texturaTexto(p, ...dimsFace(f, sx, sy, sz))) : mat);
   const me = new THREE.Mesh(g, mats); const R = p.r;
   me.applyMatrix4(new THREE.Matrix4().set(R[0], R[1], R[2], p.p[0], R[3], R[4], R[5], p.p[1], R[6], R[7], R[8], p.p[2], 0, 0, 0, 1));
   me.castShadow = !neon && op >= 1 && !(p.nc && Math.max(sx, sy, sz) < 1); me.receiveShadow = true; sc.add(me);

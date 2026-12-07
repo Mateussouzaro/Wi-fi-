@@ -375,7 +375,8 @@ local function montarConcessionaria(m)
 	-- telhado vermelho com marquise inclinada e colunas
 	peca(f, "Telhado", Vector3.new(116, 1.6, z1 - z0 + 2), at(0, 18.8, zc), rgb(225, 45, 55), M.SmoothPlastic)
 	peca(f, "Marquise", Vector3.new(116, 3, 10), at(0, 19.1, z0 - 4), rgb(225, 45, 55), M.SmoothPlastic, { forma = "Cunha" })
-	peca(f, "Beiral", Vector3.new(116.4, 0.6, 0.6), at(0, 17.9, z0 - 9), BRANCO, M.Neon, { sombra = false })
+	peca(f, "Fascia", Vector3.new(116.4, 3, 1), at(0, 18.6, z0 - 9.2), rgb(225, 45, 55), M.SmoothPlastic)
+	peca(f, "Beiral", Vector3.new(116.6, 0.5, 1.2), at(0, 17.2, z0 - 9.2), BRANCO, M.Neon, { sombra = false })
 	for _, x in ipairs({ -50, -25, 25, 50 }) do poste(f, "Coluna", at(x, 0, z0 - 7.5), 17.6, 1.6, BRANCO, M.SmoothPlastic, { col = true }) end
 	local letreiro = peca(f, "Letreiro", Vector3.new(64, 7, 1), at(0, 25, z0 + 2), BRANCO, M.SmoothPlastic)
 	texto(letreiro, "CONCESSIONÁRIA", rgb(220, 40, 50))
