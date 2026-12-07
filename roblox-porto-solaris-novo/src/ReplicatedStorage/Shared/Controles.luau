@@ -279,6 +279,40 @@ function Controles.espacoFreia(rapidez: number): boolean
 	return rapidez >= Controles.DRIFT.VEL_MIN
 end
 
+--- Diagnóstico do dono (BUG-DIRECAO-3): texto no canto de cima à esquerda (dentro da área segura), só para o dono do
+--- jogo e só dirigindo, com o que a física do carro recebe. ATIVO = false desliga.
+Controles.DIAG = { ATIVO = true, HZ = 5, TEXTO = 12, X = 8, Y = 8, LARGURA = 260, ALTURA = 132 }
+
+--- É o dono do jogo? criadorId = game.CreatorId; ehGrupo = jogo de grupo; donoGrupo = UserId do dono do grupo (ou nil).
+function Controles.ehDono(userId: any, criadorId: any, ehGrupo: boolean, donoGrupo: any): boolean
+	if type(userId) ~= "number" or userId <= 0 then
+		return false
+	end
+	if ehGrupo then
+		return donoGrupo == userId
+	end
+	return criadorId == userId
+end
+
+--- As linhas do diagnóstico. d: steer, alvo/atual = { FL, FR } (graus), atrito = { RL, RR }, drift (bool), perda,
+--- motores = { FL, FR, RL, RR } (AngularVelocity), vel (studs/s), guinada (graus/s), toques = { nomes }.
+function Controles.textoDiag(d: any): string
+	local function n(v)
+		return tonumber(v) or 0
+	end
+	local a, c, f, m = d.alvo or {}, d.atual or {}, d.atrito or {}, d.motores or {}
+	return table.concat({
+		string.format("steer %+.2f", n(d.steer)),
+		string.format("servo alvo FL %+.1f FR %+.1f", n(a[1]), n(a[2])),
+		string.format("servo atual FL %+.1f FR %+.1f", n(c[1]), n(c[2])),
+		string.format("atrito RL %.2f RR %.2f", n(f[1]), n(f[2])),
+		string.format("drift %s perda %.2f", d.drift and "SIM" or "nao", n(d.perda)),
+		string.format("motor E %.1f/%.1f D %.1f/%.1f", n(m[1]), n(m[3]), n(m[2]), n(m[4])),
+		string.format("vel %.1f guinada %+.1f/s", n(d.vel), n(d.guinada)),
+		"toques " .. (d.toques and #d.toques > 0 and table.concat(d.toques, ",") or "-"),
+	}, "\n")
+end
+
 -- as entradas que fazem o Roblox trocar para os controles de computador (as mesmas do ControlModule)
 local COMPUTADOR = {
 	[Enum.UserInputType.Keyboard] = true,

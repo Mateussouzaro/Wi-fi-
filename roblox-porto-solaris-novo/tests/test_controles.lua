@@ -1777,5 +1777,54 @@ parte("BUG-DIRECAO-2: sem direção sozinha, pedal não troca, toque preso solta
 	q.UserInputState = Enum.UserInputState.End
 end)
 
+parte("BUG-DIRECAO-3: atrito de fábrica sem DRIFT, servos e motores iguais, diagnóstico só do dono", function()
+	UIS.TouchEnabled = true
+	entrada(Enum.UserInputType.Touch)
+	hum.SeatPart = nil
+	rodar(DT)
+	local fab = seat:GetAttribute("AtritoRoda")
+	check(fab == 2.2, "CarBuilder grava o atrito de fábrica no assento (" .. tostring(fab) .. ")")
+	-- sobrou atrito baixo na traseira deste cliente: sem DRIFT tem de voltar ao de fábrica e ficar nele
+	for _, r in ipairs(rodasTras) do
+		r.CustomPhysicalProperties = PhysicalProperties.new(0.5, fab * C.DRIFT.ADERENCIA_TRASEIRA, 0, 100, 0)
+	end
+	hum.SeatPart = seat
+	por(40)
+	local sempre = true
+	for _ = 1, 12 do
+		rodar(DT)
+		if not (near(atrito(rodasTras[1]), fab, 1e-6) and near(atrito(rodasTras[2]), fab, 1e-6)) then
+			sempre = false
+		end
+	end
+	check(sempre, "sem DRIFT: traseira no atrito de fábrica em todo quadro (" .. tostring(atrito(rodasTras[1])) .. ")")
+	check(#servos == 2 and servos[1].ServoMaxTorque == servos[2].ServoMaxTorque and servos[1].AngularSpeed == servos[2].AngularSpeed
+		and servos[1].ServoMaxTorque >= 1e6 and servos[1].ActuatorType == servos[2].ActuatorType, "servos iguais nas duas rodas da frente e fortes")
+	check(servos[1].TargetAngle == 0 and servos[2].TargetAngle == 0 and motoresEm(motores[1].AngularVelocity), "steer 0: rodas retas e motores iguais")
+	-- diagnóstico
+	local dg = K.diag
+	check(dg ~= nil and dg.Parent == K.gui, "diagnóstico na tela dos controles (área segura)")
+	game.CreatorId = 2
+	rodar(0.3)
+	check(dg.Visible == false, "não-dono dirigindo: sem diagnóstico")
+	game.CreatorId = 1
+	rodar(0.3)
+	check(dg.Visible == true and dg.Text:find("steer", 1, true) and dg.Text:find("atrito RL 2.20 RR 2.20", 1, true)
+		and dg.Text:find("servo atual", 1, true) and dg.Text:find("guinada", 1, true), "dono dirigindo: diagnóstico (" .. tostring(dg.Text) .. ")")
+	local a = aperta("Direita")
+	rodar(0.3)
+	check(dg.Text:find("toques Direita", 1, true) ~= nil, "diagnóstico mostra o botão segurado")
+	solta(a)
+	C.DIAG.ATIVO = false
+	rodar(0.3)
+	check(dg.Visible == false, "DIAG.ATIVO = false: some")
+	C.DIAG.ATIVO = true
+	hum.SeatPart = nil
+	rodar(DT)
+	check(dg.Visible == false, "a pé: sem diagnóstico")
+	game.CreatorId = nil
+	check(C.ehDono(5, 9, true, 5) and not C.ehDono(5, 5, true, 7) and not C.ehDono(0, 0, false, nil), "dono do grupo / do jogo")
+end)
+
 print(string.format("controles: %d checks, %d falhas", checks, fails))
 print(fails == 0 and "ALL OK" or "FAILED")

@@ -10,6 +10,8 @@ local PecasCarro = require(ReplicatedStorage.Shared.PecasCarro)
 local CarBuilder = {}
 
 CarBuilder.WHEEL_RADIUS = 1.4
+--- Atrito de fábrica das rodas; vai no assento ("AtritoRoda") para o DriveController voltar a ele sem DRIFT (BUG-DIRECAO-3).
+CarBuilder.ATRITO_RODA = 2.2
 local R = CarBuilder.WHEEL_RADIUS
 local TRACK = 3.4 -- distância do centro até o centro de cada roda (eixo X)
 local WHEEL_Y = -0.3 -- altura do centro da roda em relação ao chassi
@@ -179,7 +181,7 @@ function CarBuilder.buildPack(def, cf: CFrame, custom, pecas): (Model?, VehicleS
 		local wheel = hidden(model, "Wheel" .. tag, Vector3.new(WIDTH, w.radius * 2, w.radius * 2), wheelCF, true)
 		wheel.Shape = Enum.PartType.Cylinder -- eixo ao longo de X
 		wheel.CanQuery = true
-		wheel.CustomPhysicalProperties = PhysicalProperties.new(0.5, 2.2, 0, 100, 0)
+		wheel.CustomPhysicalProperties = PhysicalProperties.new(0.5, CarBuilder.ATRITO_RODA, 0, 100, 0)
 		local nc = Instance.new("NoCollisionConstraint")
 		nc.Part0 = hull
 		nc.Part1 = wheel
@@ -243,6 +245,7 @@ local function desempenho(seat: BasePart, def, pecas)
 	local vel, forca = Pecas.desempenho(def, pecas)
 	seat:SetAttribute("TopSpeed", vel)
 	seat:SetAttribute("Torque", forca)
+	seat:SetAttribute("AtritoRoda", CarBuilder.ATRITO_RODA)
 end
 
 local function montar(def, cf: CFrame, custom, pecas)
@@ -316,7 +319,7 @@ local function montar(def, cf: CFrame, custom, pecas)
 		local wheel = newPart(model, "Wheel" .. tag, Vector3.new(1.2, R * 2, R * 2), wheelCF, Color3.fromRGB(20, 20, 20), Enum.Material.Rubber, true)
 		wheel.Shape = Enum.PartType.Cylinder -- eixo ao longo de X
 		wheel.CanQuery = true
-		wheel.CustomPhysicalProperties = PhysicalProperties.new(0.5, 2.2, 0, 100, 0)
+		wheel.CustomPhysicalProperties = PhysicalProperties.new(0.5, CarBuilder.ATRITO_RODA, 0, 100, 0)
 		-- a roda esterçada alcança o chassi (BUG-DIRECAO-2)
 		local nc = Instance.new("NoCollisionConstraint")
 		nc.Part0 = chassis

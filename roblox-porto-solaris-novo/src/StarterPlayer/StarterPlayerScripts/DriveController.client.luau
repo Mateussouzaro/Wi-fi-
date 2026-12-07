@@ -261,6 +261,88 @@ task.spawn(function()
 	end
 end)
 
+-- ===================================================================================== diagnóstico do dono
+
+-- BUG-DIRECAO-3: o que a física do carro recebe, na tela do dono do jogo (Controles.DIAG), 5 vezes por segundo
+local DG = Controles.DIAG
+local diag = Instance.new("TextLabel")
+diag.Name = "Diagnostico"
+diag.Position = UDim2.fromOffset(DG.X, DG.Y)
+diag.Size = UDim2.fromOffset(DG.LARGURA, DG.ALTURA)
+diag.BackgroundColor3 = FUNDO
+diag.BackgroundTransparency = 0.35
+diag.TextColor3 = Color3.new(1, 1, 1)
+diag.Font = Enum.Font.Code
+diag.TextSize = DG.TEXTO
+diag.TextXAlignment = Enum.TextXAlignment.Left
+diag.TextYAlignment = Enum.TextYAlignment.Top
+diag.Text = ""
+diag.Visible = false
+diag.Parent = gui
+local proximoDiag = 0
+local donoGrupo: number? = nil
+if DG.ATIVO and game.CreatorType == Enum.CreatorType.Group then
+	task.spawn(function()
+		local ok, info = pcall(function()
+			return game:GetService("GroupService"):GetGroupInfoAsync(game.CreatorId)
+		end)
+		if ok and type(info) == "table" and type(info.Owner) == "table" then
+			donoGrupo = info.Owner.Id
+		end
+	end)
+end
+
+local function porNome(lista: { HingeConstraint }, nomes: { string }, campo: string): { number }
+	local v = {}
+	for i, nome in nomes do
+		v[i] = 0
+		for _, h in lista do
+			if h.Name == nome then
+				v[i] = tonumber((h :: any)[campo]) or 0
+			end
+		end
+	end
+	return v
+end
+
+local function atualizarDiag(c, steer: number, speed: number, drift: boolean)
+	local ok = c ~= nil and DG.ATIVO and Controles.ehDono(player.UserId, game.CreatorId, game.CreatorType == Enum.CreatorType.Group, donoGrupo)
+	if not ok then
+		diag.Visible = false
+		return
+	end
+	if relogio < proximoDiag and diag.Visible then
+		return
+	end
+	proximoDiag = relogio + 1 / DG.HZ
+	local atrito = {}
+	for i, r in c.traseiras do
+		local pp = r.parte.CustomPhysicalProperties
+		atrito[i] = pp and pp.Friction or 0
+	end
+	local nomes = {}
+	for nome, sim in toques.estado() do
+		if sim then
+			table.insert(nomes, nome)
+		end
+	end
+	table.sort(nomes)
+	local servos = { "ServoFL", "ServoFR" }
+	diag.Text = Controles.textoDiag({
+		steer = steer,
+		alvo = porNome(c.servos, servos, "TargetAngle"),
+		atual = porNome(c.servos, servos, "CurrentAngle"),
+		atrito = atrito,
+		drift = drift,
+		perda = c.perda,
+		motores = porNome(c.motors, { "MotorFL", "MotorFR", "MotorRL", "MotorRR" }, "AngularVelocity"),
+		vel = speed,
+		guinada = c.seat.AssemblyAngularVelocity and math.deg(c.seat.AssemblyAngularVelocity.Y) or 0,
+		toques = nomes,
+	})
+	diag.Visible = true
+end
+
 -- ===================================================================================== freio de mão (teclado/controle)
 
 -- Espaço em velocidade e B: freio de mão (DRIFT). Espaço devagar passa para o pulo do Roblox (sai do carro).
@@ -288,7 +370,20 @@ end
 -- atrito das rodas de trás = o de fábrica x multiplicador (só no cliente do motorista, que simula o carro)
 local function aplicarAderencia(c, forcar: boolean?)
 	if not forcar and math.abs(c.aderencia - c.aplicada) < R.PASSO_ATRITO and not (c.aderencia == 1 and c.aplicada ~= 1) then
-		return
+		if c.aderencia < 1 then
+			return
+		end
+		-- sem DRIFT a traseira fica no atrito de fábrica: um valor baixo que sobrou é corrigido (BUG-DIRECAO-3)
+		local certo = true
+		for _, r in c.traseiras do
+			local pp = r.parte.CustomPhysicalProperties
+			if not pp or math.abs(pp.Friction - r.atrito) > 1e-3 then
+				certo = false
+			end
+		end
+		if certo then
+			return
+		end
 	end
 	c.aplicada = c.aderencia
 	for _, r in c.traseiras do
@@ -329,6 +424,7 @@ local function bind(seat: VehicleSeat)
 		end
 	end
 	local traseiras = {}
+	local fabrica = seat:GetAttribute("AtritoRoda") -- o do CarBuilder, não o que a roda tem agora (BUG-DIRECAO-3)
 	for _, tag in { "RL", "RR" } do
 		local w = model:FindFirstChild("Wheel" .. tag)
 		if w and w:IsA("BasePart") then
@@ -336,7 +432,7 @@ local function bind(seat: VehicleSeat)
 			table.insert(traseiras, {
 				parte = w,
 				densidade = pp and pp.Density or 0.5,
-				atrito = pp and pp.Friction or R.ATRITO_PADRAO,
+				atrito = type(fabrica) == "number" and fabrica or (pp and pp.Friction) or R.ATRITO_PADRAO,
 				elasticidade = pp and pp.Elasticity or 0,
 				pesoAtrito = pp and pp.FrictionWeight or 100,
 				pesoElasticidade = pp and pp.ElasticityWeight or 0,
@@ -376,6 +472,7 @@ local function release()
 		ContextActionService:UnbindAction("FreioDeMao")
 	end
 	current = nil
+	diag.Visible = false
 	soltarTudo()
 	teclasDrift = {}
 	velocidadeEscrita = 0
@@ -516,6 +613,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	for _, s in c.servos do
 		s.TargetAngle = -steer * maxAngle -- direita = ângulo negativo em torno de +Y
 	end
+	atualizarDiag(c, steer, speed, drift)
 end)
 
 -- Ganchos só para os testes (tests/test_controles.lua marca o script com o atributo "Teste").
@@ -526,5 +624,6 @@ if script:GetAttribute("Teste") == true then
 		end,
 		gui = gui,
 		botoes = botoes,
+		diag = diag,
 	}
 end
