@@ -1,6 +1,6 @@
 # Porto Solaris (versão do zip do dono)
 
-- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 38
+- Publicado no universo **10777067411**, lugar **91632191355714** (onde estava o Guerreiras Estelares), versão 39
   (botão ENTRAR/SAIR do carro), em 7 dez 2026; a 37 voltou o streaming ao da 34 (carro não respondia aos botões no celular); a 36 a loja Robux completa (11 itens à venda), a 35 trouxe a otimização celular e console, a 34 os controles na tela e o DRIFT, a 33 os efeitos de
   drift e turbo (fumaça, marcas de pneu e chamas no escape), a 32 a Vitrine
   VIP com os 3 carros VIP (etapa 1 da loja com Robux), a 31 o rosto do Seu Personagem nas cabeças dinâmicas e a 30
@@ -190,6 +190,18 @@ Só no cliente de cada jogador (`StarterPlayerScripts/EfeitosCarro.client.luau`)
 - Imagens: `production/qa/evidence/porto-controles-*.png` (dirigindo, acelerando + ◀, drift, joystick e a página de
   Configurações), desenhadas dos quadros do `test_controles.lua` e do `test_livro.lua` com `tests/render_livro.js`.
 
+## Correções v39
+
+- A roda não bate mais na base do carro (NoCollisionConstraint roda–base).
+- Os pedais não trocam: o dedo que escorrega para outro pedal solta, não troca.
+- Toques presos soltam sozinhos.
+- Trava de sessão nos dados do jogador.
+- Save em paralelo ao desligar o servidor.
+- ENTRAR mostra o motivo quando não dá para entrar.
+- Renda pela distância percorrida.
+- Loja com "Carregando" e nova tentativa.
+- ENTRAR funciona no carro de bloco.
+
 ## Botão ENTRAR / SAIR (versão 38)
 
 - Botão grande (112x72) à esquerda do DRIFT, na altura dele, dentro da área segura. A pé, a até 20 studs do próprio
@@ -240,15 +252,15 @@ otimização (antes -> depois):
 
 ```
 python3 -I tests/luau2lua.py src tests/_lua && python3 -I tests/fixture_carros.py
-node tests/run_t.js tests/test_carros.lua     # 1204 verificações (inclui o Encontro, a exposição e a Vitrine VIP nos dois mapas)
+node tests/run_t.js tests/test_carros.lua     # 1221 verificações (inclui o Encontro, a exposição e a Vitrine VIP nos dois mapas)
 node tests/run_t.js tests/test_oficina.lua    # 2096 verificações (peças, loja, save e as peças montadas nos 13 carros)
 node tests/run_t.js tests/test_personagem.lua # 793 verificações (catálogo, vestir R15/R6 e cabeça dinâmica, sapatos, save, ordem do servidor)
 node tests/run_t.js tests/test_livro.lua      # 618 verificações (fluxo inteiro do livro num cliente simulado)
-node tests/run_t.js tests/test_robux.lua      # 320 verificações (loja com Robux: itens, Edições VIP, save, passes)
+node tests/run_t.js tests/test_robux.lua      # 332 verificações (loja com Robux: itens, Edições VIP, save, passes)
 node tests/run_t.js tests/test_efeitos.lua    # 304 verificações (contas do drift/turbo nos 16 carros e o script num cliente simulado, com um VIP)
-node tests/run_t.js tests/test_controles.lua  # 539 verificações (botões na tela, multitoque, DRIFT, ENTRAR/SAIR, opção no save, sem sobrepor o HUD)
+node tests/run_t.js tests/test_controles.lua  # 583 verificações (botões na tela, multitoque, DRIFT, ENTRAR/SAIR, opção no save, sem sobrepor o HUD)
 node tests/run_t.js tests/test_graficos.lua    # 78 verificações (níveis, auto pelo aparelho, luz devolvida, efeitos por nível)
-python3 build.py && python3 -I tests/test_lugar.py  # 172 verificações no place.rbxl publicado
+python3 build.py && python3 -I tests/test_lugar.py  # 182 verificações no place.rbxl publicado
 ```
 
 `test_lugar.py` confere o arquivo que vai para o Roblox: os scripts são exatamente os de `src/`, a cidade não tem
