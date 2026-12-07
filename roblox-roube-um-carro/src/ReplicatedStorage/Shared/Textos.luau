@@ -41,8 +41,8 @@ Textos.T = {
 	menu_jogar = "JOGAR",
 	menu_dicas = "DICAS RÁPIDAS",
 	dica_1 = "Compre carros na esteira da avenida",
-	dica_2 = "Segure o botão perto do carro de outro jogador para roubar",
-	dica_3 = "Tranque o portão e compre escudo para se proteger",
+	dica_2 = "Segure o botão no carro alheio para roubar",
+	dica_3 = "Tranque o portão e use escudo para se proteger",
 	menu_raridades = "RARIDADES",
 
 	-- títulos dos painéis
@@ -110,6 +110,7 @@ Textos.T = {
 	alerta_titulo = "ALERTA DE ROUBO!",
 	alerta_corra = "Corra para a garagem e golpeie o ladrão!",
 	golpear = "GOLPEAR",
+	segundos = "%s s",
 
 	-- esteira
 	etq_proximo = "PRÓXIMO CARRO EM %s",

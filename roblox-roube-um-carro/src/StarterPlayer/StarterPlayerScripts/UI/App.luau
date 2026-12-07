@@ -100,6 +100,18 @@ function App.iniciar(o)
 	function ctx.redimensionar() for _, fn in ipairs(redims) do fn() end end
 	if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(function() ctx.redimensionar() end) end
 
+	--- Raiz em pixels de projeto (640 × 360 no celular): Frame de tamanho 1/s com UIScale s.
+	function ctx.raiz(tela)
+		local r = Tema.novo("Frame", { Name = "Raiz", BackgroundTransparency = 1 }, tela)
+		local sc = Tema.novo("UIScale", { Name = "Escala" }, r)
+		ctx.aoRedimensionar(function()
+			local s = ctx.escala()
+			sc.Scale = s
+			r.Size = UDim2.fromScale(1 / s, 1 / s)
+		end)
+		return r
+	end
+
 	local telaPaineis = ctx.tela("RoubePaineis", 5)
 	ctx.telaPaineis = telaPaineis
 
@@ -153,8 +165,8 @@ function App.iniciar(o)
 		Tema.novo("Frame", { Name = "LinhaNeon", BackgroundColor3 = cor, BorderSizePixel = 0, Position = UDim2.new(0, 14, 0, 30),
 			Size = UDim2.new(1, -28, 0, 2), BackgroundTransparency = 0.2 }, fundo)
 		Tema.fita(f, { nome = "Titulo", texto = titulo, cor = cor, w = math.min(300, w * 0.55), h = 34, pos = UDim2.fromOffset(-6, -16), tamTexto = 19, z = 2 })
-		Tema.botao(f, { nome = "Fechar", texto = "✕", cor = Tema.COR.vermelho, size = UDim2.fromOffset(Tema.TOQUE, Tema.TOQUE - 4),
-			pos = UDim2.new(1, 8, 0, -14), ancora = Vector2.new(1, 0), tamTexto = 20, z = 3, aoClicar = function() ctx.fechar() end })
+		Tema.botao(f, { nome = "Fechar", texto = "✕", cor = Tema.COR.vermelho, size = UDim2.fromOffset(Tema.TOQUE, Tema.TOQUE),
+			pos = UDim2.new(1, 8, 0, -16), ancora = Vector2.new(1, 0), tamTexto = 20, z = 3, aoClicar = function() ctx.fechar() end })
 		local corpo = Tema.novo("Frame", { Name = "Corpo", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 40),
 			Size = UDim2.new(1, -28, 1, -50) }, f)
 		return f, corpo
@@ -184,6 +196,17 @@ function App.iniciar(o)
 		end
 		return sf, atualizar, lay
 	end
+
+	--- Relógio da interface: fn(dt) até 10 vezes por segundo (contagens, barras). Nunca bloqueia.
+	local relogio, acum = {}, 0
+	function ctx.aCada(fn) table.insert(relogio, fn) end
+	game:GetService("RunService").Heartbeat:Connect(function(dt)
+		acum += dt
+		if acum < 0.1 then return end
+		local passo = acum
+		acum = 0
+		for _, fn in ipairs(relogio) do fn(passo) end
+	end)
 
 	-- --------------------------------------------------------- módulos
 	for _, n in ipairs(MODULOS) do

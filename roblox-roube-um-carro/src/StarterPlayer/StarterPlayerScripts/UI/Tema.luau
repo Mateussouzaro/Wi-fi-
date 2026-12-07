@@ -244,7 +244,7 @@ end
 --- Balança de leve (erro).
 function Tema.tremer(o)
 	if not Tema.MOVIMENTO then return end
-	local r0 = o.Rotation
+	local r0 = o.Rotation or 0
 	o.Rotation = r0 + 4
 	task.delay(0.06, function() o.Rotation = r0 - 3 end)
 	task.delay(0.12, function() o.Rotation = r0 end)
