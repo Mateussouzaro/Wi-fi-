@@ -19,5 +19,20 @@
   "assetId": 108656286296018,
   "glb": "esportivo/esportivo.glb",
   "historico": []
+ },
+ "suv": {
+  "assetId": 136330579991566,
+  "glb": "suv/suv.glb",
+  "historico": []
+ },
+ "sedan": {
+  "assetId": 112712624545898,
+  "glb": "sedan/sedan.glb",
+  "historico": []
+ },
+ "hipercarro": {
+  "assetId": 134233984655986,
+  "glb": "hipercarro/hipercarro.glb",
+  "historico": []
  }
 }

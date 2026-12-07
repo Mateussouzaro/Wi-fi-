@@ -1,0 +1,27 @@
+{
+ "categoria": "hipercarro",
+ "body_tris": 9631,
+ "body_parts": {
+  "Body_Acento": 1646,
+  "Body_Carroceria": 5324,
+  "Body_Cromado": 76,
+  "Body_Interior": 228,
+  "Body_Neon": 686,
+  "Body_Pinca": 432,
+  "Body_Vidro": 699,
+  "Opt_Asa": 540
+ },
+ "wheel_tris": {
+  "FL": 1044,
+  "FR": 1044,
+  "RL": 1044,
+  "RR": 1044
+ },
+ "rimB_tris": 732,
+ "dims_studs": {
+  "largura": 7.38,
+  "comprimento": 15.97,
+  "altura": 3.35
+ },
+ "ok_budget": true
+}
