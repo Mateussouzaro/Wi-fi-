@@ -1,4 +1,5 @@
 -- Regras de compra, seleção, pintura, peças da Oficina e o visual do personagem. Tudo é validado aqui: o cliente só pede.
+-- As Edições VIP (CarCatalog.vip) não se compram com Solaris$: vêm de um passe (Robux) e só saem da garagem com ele.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerData = require(script.Parent.PlayerData)
@@ -10,6 +11,22 @@ local Aparencia = require(ReplicatedStorage.Shared.Aparencia)
 
 local ShopService = {}
 
+-- O save tem o passe (LojaRobux) `chave` (a cópia que o Robux guarda).
+function ShopService.temPasse(data: any, chave: any): boolean
+	return type(data) == "table" and type(data.robux) == "table" and type(data.robux.passes) == "table"
+		and type(chave) == "string" and data.robux.passes[chave] == true
+end
+
+-- O jogador pode usar o carro: está na garagem e, se for uma Edição VIP, tem o passe dela.
+function ShopService.podeDirigir(player: Player, carId: any): boolean
+	local data = PlayerData.get(player)
+	local def = type(carId) == "string" and CarCatalog.byId[carId]
+	if not data or not def or not data.owned[def.id] then
+		return false
+	end
+	return not def.vip or ShopService.temPasse(data, def.passe)
+end
+
 function ShopService.buy(player: Player, carId: any): (boolean, string)
 	local data = PlayerData.get(player)
 	if not data then
@@ -18,6 +35,9 @@ function ShopService.buy(player: Player, carId: any): (boolean, string)
 	local def = type(carId) == "string" and CarCatalog.byId[carId]
 	if not def then
 		return false, "Carro inválido."
+	end
+	if def.vip or type(def.price) ~= "number" then
+		return false, def.name .. " é uma Edição VIP: compre com Robux na Vitrine VIP do Encontro."
 	end
 	if data.owned[def.id] then
 		return false, "Você já tem este carro."
@@ -36,7 +56,7 @@ function ShopService.select(player: Player, carId: any): (boolean, string)
 	if not data then
 		return false, "Seus dados ainda estão carregando."
 	end
-	if type(carId) ~= "string" or not data.owned[carId] or not CarCatalog.byId[carId] then
+	if not ShopService.podeDirigir(player, carId) then
 		return false, "Você não tem este carro."
 	end
 	data.selected = carId

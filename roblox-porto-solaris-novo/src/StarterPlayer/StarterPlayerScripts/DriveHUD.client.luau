@@ -1,5 +1,5 @@
--- HUD de direção pensada para celular: velocímetro no centro-inferior (longe do joystick e do botão de pulo)
--- e botões grandes à direita para chamar, virar e guardar o carro.
+-- HUD de direção pensada para celular: velocímetro no centro-inferior (longe do joystick e do botão de pulo),
+-- botões grandes à direita para chamar, virar e guardar o carro e os recados do servidor no topo (Aviso).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -117,4 +117,54 @@ game:GetService("RunService").Heartbeat:Connect(function()
 	if speedo.Visible ~= inCar then
 		refresh()
 	end
+end)
+
+-- Recados do servidor (ReplicatedStorage.Aviso: texto, bom): obrigado pela compra com Robux, "em breve" da Vitrine
+-- VIP. Fica 4 s no topo, no meio (longe dos botões do Roblox nos cantos).
+local GOOD, BAD = Color3.fromRGB(120, 230, 140), Color3.fromRGB(255, 120, 110)
+local aviso = Instance.new("TextLabel")
+aviso.Name = "Aviso"
+aviso.AnchorPoint = Vector2.new(0.5, 0)
+aviso.Position = UDim2.new(0.5, 0, 0, 10)
+aviso.Size = UDim2.new(0.6, 0, 0, 52)
+aviso.BackgroundColor3 = PANEL
+aviso.BackgroundTransparency = 0.1
+aviso.Text = ""
+aviso.TextColor3 = Color3.new(1, 1, 1)
+aviso.Font = Enum.Font.GothamBold
+aviso.TextScaled = true
+aviso.TextWrapped = true
+aviso.Visible = false
+aviso.Parent = gui
+corner(aviso, 14)
+local avisoLimite = Instance.new("UISizeConstraint")
+avisoLimite.MaxSize = Vector2.new(480, 52)
+avisoLimite.Parent = aviso
+local avisoMargem = Instance.new("UIPadding")
+avisoMargem.PaddingLeft = UDim.new(0, 14)
+avisoMargem.PaddingRight = UDim.new(0, 14)
+avisoMargem.PaddingTop = UDim.new(0, 6)
+avisoMargem.PaddingBottom = UDim.new(0, 6)
+avisoMargem.Parent = aviso
+local avisoBorda = Instance.new("UIStroke")
+avisoBorda.Thickness = 2
+avisoBorda.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+avisoBorda.Parent = aviso
+local avisoVez = 0
+task.spawn(function()
+	(ReplicatedStorage:WaitForChild("Aviso") :: RemoteEvent).OnClientEvent:Connect(function(texto: any, bom: any)
+		if type(texto) ~= "string" or texto == "" then
+			return
+		end
+		avisoVez += 1
+		local vez = avisoVez
+		aviso.Text = texto
+		avisoBorda.Color = bom and GOOD or BAD
+		aviso.Visible = true
+		task.delay(4, function()
+			if avisoVez == vez then
+				aviso.Visible = false
+			end
+		end)
+	end)
 end)

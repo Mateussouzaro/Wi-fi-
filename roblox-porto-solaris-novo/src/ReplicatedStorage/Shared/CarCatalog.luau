@@ -3,6 +3,7 @@
 -- model = nome do modelo em ReplicatedStorage.CarModels (os carros do pacote do dono, só o visual;
 -- tools/extrair_carros.py). Sem o modelo, o CarBuilder monta o carro de blocos com length/color/stripe.
 -- Os ids solaris_gt, marlin_rs, vento_s e corvo_gtr são os do jogo original: quem já comprou continua dono.
+-- CarCatalog.list: os carros vendidos com Solaris$, do mais barato ao mais caro; CarCatalog.vip: as Edições VIP (Robux).
 local CarCatalog = {}
 
 local function car(id, name, model, category, price, topSpeed, torque, color, stripe)
@@ -39,8 +40,50 @@ CarCatalog.list = {
 	car("mistral_w16", "Mistral W16", "Mistral W16", "Super", 250000, 270, 19000, Color3.fromRGB(30, 40, 60), BLACK),
 }
 
-CarCatalog.byId = {}
+-- Edições VIP: o mesmo modelo de um carro do porto (base), com pintura de fábrica cromada ou dourada (acabamento:
+-- CarPaint.ACABAMENTOS, na cor color), neon de fábrica (neonCor, até o jogador pôr outro na Oficina) e mais
+-- desempenho, sem passar do Mistral W16. Vendidas só com Robux (passe = chave em Shared/LojaRobux), nunca com
+-- Solaris$: price = nil e ficam fora de CarCatalog.list (concessionária, rodas da Oficina e a escada de preços).
+-- Só foram escolhidos carros cuja pintura não tem SurfaceAppearance (com ela o cromo/ouro não aparece).
+local base: { [string]: any } = {}
 for _, def in CarCatalog.list do
+	base[def.id] = def
+end
+local function vip(baseId: string, name: string, topSpeed: number, torque: number, acabamento: string, color: Color3, neonCor: Color3, passe: string)
+	local b = base[baseId]
+	return {
+		id = baseId .. "_vip",
+		name = name,
+		model = b.model,
+		category = "VIP",
+		price = nil,
+		topSpeed = topSpeed,
+		torque = torque,
+		length = 15,
+		color = color,
+		stripe = BLACK,
+		vip = true,
+		base = baseId,
+		passe = passe,
+		acabamento = { body = acabamento },
+		neonCor = neonCor,
+	}
+end
+
+CarCatalog.vip = {
+	vip("marlin_rs", "Sora GT VIP", 200, 12800, "cromo", Color3.fromRGB(200, 205, 215), Color3.fromRGB(0, 255, 200), "carro_sora_vip"),
+	vip("brava_charger", "Brava Charger VIP", 232, 15800, "cromo", Color3.fromRGB(38, 38, 44), Color3.fromRGB(190, 255, 0), "carro_charger_vip"),
+	vip("corvo_gtr", "Vulpes GT-S VIP", 258, 17600, "ouro", Color3.fromRGB(230, 180, 50), Color3.fromRGB(255, 190, 40), "carro_vulpes_vip"),
+}
+
+-- Todos os carros: os 13 de Solaris$ e, no fim, as Edições VIP. CarCatalog.byId acha qualquer um.
+CarCatalog.todos = table.clone(CarCatalog.list)
+for _, def in ipairs(CarCatalog.vip) do
+	table.insert(CarCatalog.todos, def)
+end
+
+CarCatalog.byId = {}
+for _, def in CarCatalog.todos do
 	CarCatalog.byId[def.id] = def
 end
 

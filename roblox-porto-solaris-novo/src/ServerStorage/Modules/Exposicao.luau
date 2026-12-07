@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 local CarCatalog = require(ReplicatedStorage.Shared.CarCatalog)
 local CarPaint = require(ReplicatedStorage.Shared.CarPaint)
 local CarGeometry = require(ReplicatedStorage.Shared.CarGeometry)
+local PecasCarro = require(ReplicatedStorage.Shared.PecasCarro)
 
 local Exposicao = {}
 
@@ -18,7 +19,9 @@ Exposicao.FILA_FRENTE_MAIS_Z = { { 2, "brava_hellstar" }, { 5, "marlin_rs" }, { 
 Exposicao.FILA_FRENTE_MENOS_Z = { { 2, "corvo_gtr" }, { 5, "vento_s" }, { 10, "toro_suv" }, { 13, "brava_charger" } }
 
 -- Põe um modelo do pacote com as rodas no chão: cf = ponto no chão, embaixo do centro do carro.
-function Exposicao.place(def, cf: CFrame, parent: Instance, name: string): Model?
+-- opcoes (opcional): custom (pintura, índices da Palette) e pecas (peças da Oficina, { categoria = opção }).
+-- Sem elas o carro sai de fábrica: o comum como o modelo, a Edição VIP com o acabamento e o neon dela.
+function Exposicao.place(def, cf: CFrame, parent: Instance, name: string, opcoes: { custom: any?, pecas: any? }?): Model?
 	local tpl = CarPaint.template(def)
 	local geo = def and def.model and CarGeometry[def.model]
 	if not tpl or not geo then
@@ -26,12 +29,14 @@ function Exposicao.place(def, cf: CFrame, parent: Instance, name: string): Model
 	end
 	local m = tpl:Clone()
 	m.Name = name
+	PecasCarro.aplicar(m, def, opcoes and opcoes.pecas) -- ainda no referencial do modelo (nada, num carro comum)
 	local origin = cf * CFrame.new(0, geo.radius, 0)
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.CFrame = origin * d.CFrame
 		end
 	end
+	CarPaint.apply(m, opcoes and opcoes.custom, def)
 	m.WorldPivot = origin
 	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- com streaming, chega inteiro (a vitrine gira o modelo todo)
 	m:SetAttribute("CarId", def.id)

@@ -1,4 +1,5 @@
--- Gira no cliente (liso, sem rede) os carros expostos que têm o atributo "Girar" (rad/s).
+-- Gira no cliente (liso, sem rede) os carros expostos que têm o atributo "Girar" (rad/s): os da exposição do
+-- Encontro e os da Vitrine VIP.
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
@@ -20,9 +21,11 @@ local function watch(folder: Instance)
 	end)
 end
 
-task.spawn(function()
-	watch(Workspace:WaitForChild("Exposicao"))
-end)
+for _, nome in { "Exposicao", "VitrineVIP" } do
+	task.spawn(function()
+		watch(Workspace:WaitForChild(nome))
+	end)
+end
 
 local t = 0
 RunService.RenderStepped:Connect(function(dt)

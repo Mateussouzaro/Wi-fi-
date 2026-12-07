@@ -11,7 +11,7 @@ local rs = game:GetService("ReplicatedStorage")
 local shared_ = Instance.new("Folder")
 shared_.Name = "Shared"
 shared_.Parent = rs
-for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry", "LivroCena", "LivroCacos", "ImagensLivro", "SonsLivro", "Pecas", "PecasCarro", "Aparencia", "Vestir" }) do
+for _, n in ipairs({ "Palette", "CarCatalog", "CarPaint", "CarGeometry", "LivroCena", "LivroCacos", "ImagensLivro", "SonsLivro", "Pecas", "PecasCarro", "Aparencia", "Vestir", "LojaRobux", "IdsRobux" }) do
 	MODULE(shared_, n, L .. "ReplicatedStorage/Shared/" .. n .. ".lua")
 end
 local models = Instance.new("Folder")
@@ -41,6 +41,7 @@ local Vestir = require(shared_.Vestir)
 local Imagens = require(shared_.ImagensLivro)
 local Cacos = require(shared_.LivroCacos)
 local CarCatalog = require(shared_.CarCatalog)
+local CarPaint = require(shared_.CarPaint)
 local O = LC.ORIGEM
 
 -- =====================================================================================
@@ -637,6 +638,33 @@ check(acha(ui.dir, "Acao").Text == "Usar este", "carro da garagem: Usar este")
 tocar(ui.dir, "Acao")
 check(snap.selected == "marlin_rs" and acha(ui.dir, "Acao").Text:find("Em uso") ~= nil, "usar")
 rodar(0.5)
+-- Edições VIP (Robux): no fim da lista, "na Vitrine VIP"; preço em Robux (a palavra, nunca "R$") e um carimbo que
+-- só diz onde comprar (o livro não vende com Robux)
+check(acha(ui.esq, "Cat_VIP") ~= nil, "categoria VIP na lista")
+for _, d in ipairs(CarCatalog.vip) do
+	local b = acha(ui.esq, "Carro_" .. d.id)
+	check(b ~= nil and acha(b, "Status").Text == "na Vitrine VIP", "Edição VIP na lista: " .. d.id)
+	check(b ~= nil and b.LayoutOrder > acha(ui.esq, "Carro_mistral_w16").LayoutOrder, "Edição VIP depois dos carros de Solaris$: " .. d.id)
+end
+local nPedidos = #pedidos
+tocar(ui.esq, "Carro_corvo_gtr_vip")
+check(E().previa == "corvo_gtr_vip" and acha(ui.dir, "Preco").Text == "299 Robux" and acha(ui.dir, "Acao").Text == "Na Vitrine", "Edição VIP: 299 Robux e carimbo Na Vitrine")
+check(acha(ui.dir, "Sub").Text:find("Edição VIP") ~= nil and not acha(ui.dir, "Preco").Text:find("R$", 1, true), "subtítulo Edição VIP, sem R$")
+do
+	local carro = acha(ui.dir, "Previa"):FindFirstChild("Carro")
+	local ouro, neon = 0, nil
+	for _, p in ipairs(carro:GetDescendants()) do
+		if p:IsA("BasePart") and p:GetAttribute("Pintura") and p.Material == CarPaint.ACABAMENTOS.ouro.material and p.Reflectance == CarPaint.ACABAMENTOS.ouro.reflectance then ouro = ouro + 1 end
+		if p.Name == "Barra" and p.Parent.Name == "Neon" then neon = p end
+	end
+	check(ouro > 0 and neon ~= nil and neon.Color == CarCatalog.byId.corvo_gtr_vip.neonCor, "a foto mostra o Vulpes GT-S VIP dourado, com o neon de fábrica")
+end
+tocar(ui.dir, "Acao")
+check(#pedidos == nPedidos and acha(ui.dir, "Carteira").Text:find("Vitrine VIP") ~= nil, "o livro não vende com Robux: manda para a Vitrine VIP")
+quadro("6d_edicao_vip", "Edição VIP: 299 Robux, na Vitrine VIP do Encontro")
+rodar(3)
+tocar(ui.esq, "Carro_marlin_rs")
+check(E().previa == "marlin_rs" and acha(ui.dir, "Acao").Text:find("Em uso") ~= nil, "de volta ao carro em uso")
 -- pintar
 tocar(ui.esq, "Aba_cor")
 check(E().aba == "cor" and acha(ui.esq, "Cor_1") ~= nil, "aba Cor")

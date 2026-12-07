@@ -1,4 +1,5 @@
--- Menu para celular: dinheiro sempre visível e um painel com Garagem, Concessionária e Pintura.
+-- Menu para celular: dinheiro sempre visível e um painel com Garagem, Concessionária e Pintura. As Edições VIP
+-- (Robux) aparecem na garagem de quem tem o passe; na concessionária, só o aviso de onde elas ficam.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -214,13 +215,14 @@ local function carRow(order: number, def: any)
 	local r = row(order, 76)
 	text(r, def.name, 20, Color3.new(1, 1, 1), nil, { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -150, 0, 26) })
 	text(r, ("Vel. máx %d km/h"):format(def.topSpeed), 15, Color3.fromRGB(170, 180, 200), Enum.Font.Gotham, { Position = UDim2.fromOffset(14, 36), Size = UDim2.new(1, -150, 0, 22) })
-	text(r, def.price == 0 and "Grátis" or ("$ " .. money(def.price)), 15, GOOD, nil, { Position = UDim2.fromOffset(14, 54), Size = UDim2.new(1, -150, 0, 20) })
+	local preco = def.vip and "Edição VIP" or (def.price == 0 and "Grátis" or ("$ " .. money(def.price)))
+	text(r, preco, 15, def.vip and Color3.fromRGB(255, 200, 70) or GOOD, nil, { Position = UDim2.fromOffset(14, 54), Size = UDim2.new(1, -150, 0, 20) })
 	return r
 end
 
 local function renderGarage()
 	local order = 0
-	for _, def in CarCatalog.list do
+	for _, def in CarCatalog.todos do
 		if state.owned[def.id] then
 			order += 1
 			local r = carRow(order, def)
@@ -246,6 +248,9 @@ local function renderDealer()
 			end)
 		end
 	end
+	-- as Edições VIP não se compram com $: ficam na Vitrine VIP do Encontro
+	local info = row(order + 1, 56)
+	text(info, "Edições VIP: na Vitrine VIP do Encontro, com Robux.", 15, Color3.fromRGB(255, 200, 70), nil, { Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 1, 0) })
 end
 
 local function renderPaint()
@@ -268,7 +273,7 @@ local function renderPaint()
 	round(nextBtn, 10)
 	nextBtn.Activated:Connect(function()
 		local ids = {}
-		for _, d in CarCatalog.list do
+		for _, d in CarCatalog.todos do
 			if state.owned[d.id] then
 				table.insert(ids, d.id)
 			end

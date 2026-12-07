@@ -49,10 +49,11 @@ end
 local BODY_PARTS = { Hood = true, Trunk = true, SillL = true, SillR = true, Roof = true }
 local STRIPE_PARTS = { Stripe = true, Splitter = true, Diffuser = true, WingL = true, WingR = true, Wing = true }
 
--- Aplica as cores do catálogo, trocadas pela pintura do jogador (índices da Palette) quando houver.
+-- Aplica as cores do catálogo, trocadas pela pintura do jogador (índices da Palette) quando houver; nos carros do
+-- pacote, a pintura de fábrica do def (acabamento cromado/dourado das Edições VIP) onde o jogador não pintou.
 function CarBuilder.applyPaint(model: Model, def, custom)
 	if model:FindFirstChild("Carroceria") then
-		CarPaint.apply(model, custom) -- carro do pacote
+		CarPaint.apply(model, custom, def) -- carro do pacote (com a pintura de fábrica das Edições VIP)
 		return
 	end
 	local function pick(slot: string, fallback: Color3): Color3
@@ -226,7 +227,7 @@ function CarBuilder.buildPack(def, cf: CFrame, custom, pecas): (Model?, VehicleS
 		end
 	end
 
-	CarPaint.apply(model, custom)
+	CarPaint.apply(model, custom, def)
 	seat:SetAttribute("CarId", def.id)
 	seat:SetAttribute("WheelRadius", R)
 	return model, seat
