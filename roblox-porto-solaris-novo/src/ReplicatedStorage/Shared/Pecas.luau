@@ -6,6 +6,8 @@
 -- preço em Solaris$ e, quando muda o desempenho, vel (multiplica a velocidade máxima) e forca (multiplica a força,
 -- isto é, a aceleração). A peça de fábrica é Pecas.ORIGINAL e é grátis. Uma peça comprada fica do jogador naquele
 -- carro: tirar e pôr de novo não cobra outra vez.
+-- Peças exclusivas (passe = chave de um passe de Shared/LojaRobux, sem preço): não se compram com Solaris$; quem tem
+-- o passe instala de graça em todos os carros (as do Passe VIP mostram "VIP", as outras "Robux" até ter).
 local CarCatalog = require(script.Parent.CarCatalog)
 
 local Pecas = {}
@@ -23,6 +25,8 @@ local rodas = {}
 for _, def in CarCatalog.list do
 	table.insert(rodas, { id = def.id, nome = "Rodas do " .. def.name, preco = precoRoda(def) })
 end
+-- os aros do próprio carro, dourados (PecasCarro.RODAS_OURO); o id não é de carro nenhum
+table.insert(rodas, { id = "ouro", nome = "Rodas de ouro", passe = "rodas_ouro", desc = "aros dourados" })
 
 -- Cores do neon (luz embaixo do carro).
 local function neon(id: string, nome: string, cor: Color3)
@@ -44,6 +48,7 @@ Pecas.categorias = {
 			{ id = "esportiva", nome = "Asa esportiva", preco = 2500, desc = "baixa, na cor do carro" },
 			{ id = "corrida", nome = "Asa de corrida", preco = 5000, desc = "fibra de carbono" },
 			{ id = "pista", nome = "Asa de pista", preco = 9000, desc = "alta, com placas laterais" },
+			{ id = "cromo", nome = "Asa cromada", passe = "asa_cromo", desc = "de pista, toda cromada" },
 		},
 	},
 	{
@@ -68,6 +73,10 @@ Pecas.categorias = {
 			neon("vermelho", "Vermelho", Color3.fromRGB(255, 45, 45)),
 			neon("laranja", "Laranja", Color3.fromRGB(255, 140, 20)),
 			neon("branco", "Branco", Color3.fromRGB(235, 245, 255)),
+			-- exclusivas: o arco-íris troca de cor no cliente (NeonArcoiris.client); as VIP vêm do Passe VIP
+			{ id = "arcoiris", nome = "Arco-íris", passe = "neon_arcoiris", cor = Color3.fromRGB(255, 40, 40), arcoiris = true, desc = "troca de cor sem parar" },
+			{ id = "turquesa_vip", nome = "Turquesa VIP", passe = "passe_vip", cor = Color3.fromRGB(0, 255, 200), desc = "exclusiva do Passe VIP" },
+			{ id = "dourado_vip", nome = "Dourado VIP", passe = "passe_vip", cor = Color3.fromRGB(255, 196, 40), desc = "exclusiva do Passe VIP" },
 		},
 	},
 	{
@@ -162,6 +171,13 @@ function Pecas.nomeCompleto(categoria: string, o): string
 		return "Neon " .. string.lower(o.nome)
 	end
 	return o.nome
+end
+
+-- A chave do passe (LojaRobux) que libera a opção, ou nil se ela se compra com Solaris$.
+function Pecas.passe(categoria: any, id: any): string?
+	local m = type(categoria) == "string" and Pecas.opcoes[categoria]
+	local o = m and type(id) == "string" and m[id]
+	return o and o.passe or nil
 end
 
 -- Chave de uma peça comprada (no save: pecas[carro].compradas[chave] = true).

@@ -53,20 +53,34 @@ LojaRobux.itens = {
 	passe("carro_sora_vip", 299, true, "Sora GT VIP", "Edição VIP do Sora GT: pintura cromada, neon turquesa e mais velocidade. Fica na sua garagem para sempre.", "vip_sora_gt", { carro = "marlin_rs_vip" }),
 	passe("carro_charger_vip", 299, true, "Brava Charger VIP", "Edição VIP do Brava Charger Wide: cromo negro, neon lima e mais força. Fica na sua garagem para sempre.", "vip_brava_charger", { carro = "brava_charger_vip" }),
 	passe("carro_vulpes_vip", 299, true, "Vulpes GT-S VIP", "Edição VIP do Vulpes GT-S: pintura de ouro, neon dourado e mais velocidade. Fica na sua garagem para sempre.", "vip_vulpes_gts", { carro = "corvo_gtr_vip" }),
-	passe("dinheiro_dobro", 199, false, "Dinheiro em dobro", "Ganhe o dobro de Solaris$ dirigindo pelas ruas de Porto Solaris, para sempre.", "dinheiro_dobro", { efeito = "dobro" }),
-	passe("passe_vip", 249, false, "Passe VIP", "Etiqueta VIP em cima do seu personagem, pinturas cromadas e douradas e cores de neon exclusivas na Oficina.", "passe_vip", { efeito = "vip" }),
-	passe("rodas_ouro", 99, false, "Rodas de ouro", "Aros dourados para todos os seus carros, na Oficina do Diário de Bordo.", "rodas_douradas", { peca = "rodas:ouro" }),
-	passe("asa_cromo", 99, false, "Asa cromada", "Aerofólio de pista cromado para todos os seus carros, na Oficina do Diário de Bordo.", "aerofolio_cromado", { peca = "aerofolio:cromo" }),
-	passe("neon_arcoiris", 149, false, "Neon arco-íris", "Neon que troca de cor sem parar, para todos os seus carros, na Oficina do Diário de Bordo.", "neon_arcoiris", { peca = "neon:arcoiris" }),
-	produto("solaris_15k", 49, false, "15.000 Solaris$", "15.000 Solaris$ na sua carteira para comprar carros, pinturas e peças.", "solaris_pequeno", { solaris = 15000 }),
-	produto("solaris_50k", 149, false, "50.000 Solaris$", "50.000 Solaris$ na sua carteira para comprar carros, pinturas e peças.", "solaris_medio", { solaris = 50000 }),
-	produto("solaris_150k", 399, false, "150.000 Solaris$", "150.000 Solaris$ na sua carteira para comprar carros, pinturas e peças.", "solaris_grande", { solaris = 150000 }),
+	passe("dinheiro_dobro", 199, true, "Dinheiro em dobro", "Ganhe o dobro de Solaris$ dirigindo pelas ruas de Porto Solaris, para sempre.", "dinheiro_dobro", { efeito = "dobro" }),
+	passe("passe_vip", 249, true, "Passe VIP", "Etiqueta VIP em cima do seu personagem, pinturas cromadas e douradas e cores de neon exclusivas na Oficina.", "passe_vip", { efeito = "vip" }),
+	passe("rodas_ouro", 99, true, "Rodas de ouro", "Aros dourados para todos os seus carros, na Oficina do Diário de Bordo.", "rodas_douradas", { peca = "rodas:ouro" }),
+	passe("asa_cromo", 99, true, "Asa cromada", "Aerofólio de pista cromado para todos os seus carros, na Oficina do Diário de Bordo.", "aerofolio_cromado", { peca = "aerofolio:cromo" }),
+	passe("neon_arcoiris", 149, true, "Neon arco-íris", "Neon que troca de cor sem parar, para todos os seus carros, na Oficina do Diário de Bordo.", "neon_arcoiris", { peca = "neon:arcoiris" }),
+	produto("solaris_15k", 49, true, "15.000 Solaris$", "15.000 Solaris$ na sua carteira para comprar carros, pinturas e peças.", "solaris_pequeno", { solaris = 15000 }),
+	produto("solaris_50k", 149, true, "50.000 Solaris$", "50.000 Solaris$ na sua carteira para comprar carros, pinturas e peças.", "solaris_medio", { solaris = 50000 }),
+	produto("solaris_150k", 399, true, "150.000 Solaris$", "150.000 Solaris$ na sua carteira para comprar carros, pinturas e peças.", "solaris_grande", { solaris = 150000 }),
 }
 
 -- LojaRobux.porChave[chave] = item
 LojaRobux.porChave = {} :: { [string]: Item }
 for _, it in LojaRobux.itens do
 	LojaRobux.porChave[it.chave] = it
+end
+
+-- Emoji do item na Loja VIP do Diário enquanto o ícone do dono (icone) não está em ImagensLivro.
+LojaRobux.EMOJI = { carro = "🏎️", dobro = "💰", vip = "⭐", rodas = "🛞", aerofolio = "🏁", neon = "🌈", solaris = "💵" }
+function LojaRobux.emoji(it: Item): string
+	local E = LojaRobux.EMOJI
+	if it.carro then
+		return E.carro
+	elseif it.efeito then
+		return E[it.efeito] or "⭐"
+	elseif it.peca then
+		return E[string.match(it.peca, "^[^:]+")] or "⭐"
+	end
+	return E.solaris
 end
 
 -- O id do Roblox de um item, ou nil quando ele ainda não foi criado (IdsRobux sem a chave, ou 0).

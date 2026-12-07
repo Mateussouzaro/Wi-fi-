@@ -131,6 +131,14 @@ function ShopService.peca(player: Player, carId: any, categoria: any, opcao: any
 		return false, "Essa peça já está no carro."
 	end
 	local chave = Pecas.chave(categoria, o.id)
+	if o.passe then
+		-- exclusiva: só com o passe (a cópia que o Robux guarda); instala de graça, em qualquer carro
+		if not ShopService.temPasse(data, o.passe) then
+			local nomePasse = o.passe == "passe_vip" and " do Passe VIP" or ""
+			return false, Pecas.nomeCompleto(categoria, o) .. " é exclusiva" .. nomePasse .. ": compre com Robux na Loja VIP do Diário."
+		end
+		p.compradas[chave] = true
+	end
 	if p.compradas[chave] then
 		p.usando[categoria] = o.id
 		PlayerData.notify(player)

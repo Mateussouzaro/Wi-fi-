@@ -70,13 +70,17 @@ do
 		for _, o in ipairs(cat.opcoes) do
 			check(not ids[o.id] and o.id ~= Pecas.ORIGINAL, "opção única e diferente de 'original': " .. cat.id .. ":" .. o.id)
 			ids[o.id] = true
-			check(type(o.preco) == "number" and o.preco > 0 and o.preco % 100 == 0, "preço em centenas: " .. cat.id .. ":" .. o.id)
+			if o.passe then
+				check(o.preco == nil and Pecas.passe(cat.id, o.id) == o.passe, "exclusiva sem preço em Solaris$: " .. cat.id .. ":" .. o.id)
+			else
+				check(type(o.preco) == "number" and o.preco > 0 and o.preco % 100 == 0, "preço em centenas: " .. cat.id .. ":" .. o.id)
+			end
 		end
 	end
 	for _, c in ipairs({ "rodas", "aerofolio", "suspensao", "neon", "escape", "motor", "turbo" }) do
 		check(vistas[c], "tem a categoria " .. c)
 	end
-	check(#Pecas.porId.rodas.opcoes == #CarCatalog.list, "rodas de cada um dos 13 carros")
+	check(#Pecas.porId.rodas.opcoes == #CarCatalog.list + 1, "rodas de cada um dos 13 carros + as de ouro")
 	check(Pecas.opcoes.rodas.solaris_gt.preco == 1500 and Pecas.opcoes.rodas.mistral_w16.preco == 6500, "rodas: 1.500 (Superbo) a 6.500 (Mistral)")
 	local def = CarCatalog.byId.solaris_gt
 	check(Pecas.opcao(def, "rodas", "solaris_gt") == nil, "as rodas do próprio carro são a original")
@@ -337,6 +341,47 @@ do
 	local d1, d2 = PecasCarro.descida(def, "rebaixada"), PecasCarro.descida(def, "regua")
 	check(d1 > 0 and d2 > d1 and d2 < geo.radius + geo.lo.Y, "rebaixada < na régua < altura livre")
 	check(PecasCarro.descida(def, nil) == 0 and PecasCarro.descida(def, "nada") == 0, "sem suspensão não desce")
+end
+
+-- ===== LOJA-2-4: peças exclusivas (passes rodas_ouro, asa_cromo, neon_arcoiris; neons do Passe VIP) =====
+do
+	check(Pecas.passe("rodas", "ouro") == "rodas_ouro" and Pecas.passe("aerofolio", "cromo") == "asa_cromo" and Pecas.passe("neon", "arcoiris") == "neon_arcoiris", "as 3 exclusivas e seus passes")
+	check(Pecas.passe("neon", "turquesa_vip") == "passe_vip" and Pecas.passe("neon", "dourado_vip") == "passe_vip" and Pecas.passe("neon", "azul") == nil, "neons do Passe VIP; comuns sem passe")
+	local p = Instance.new("Player")
+	p.UserId = 77
+	local data = PlayerData.reconcile({ money = 50000, owned = { solaris_gt = true } })
+	PlayerData.get = function() return data end
+	for _, par in ipairs({ { "rodas", "ouro", "rodas_ouro" }, { "aerofolio", "cromo", "asa_cromo" }, { "neon", "arcoiris", "neon_arcoiris" }, { "neon", "dourado_vip", "passe_vip" } }) do
+		local ok, msg = ShopService.peca(p, "solaris_gt", par[1], par[2])
+		check(ok == false and data.money == 50000 and (data.pecas.solaris_gt == nil or data.pecas.solaris_gt.usando[par[1]] ~= par[2]) and msg:find("Robux") ~= nil, "trancada sem o passe: " .. par[2] .. " (" .. msg .. ")")
+		data.robux.passes[par[3]] = true
+		ok, msg = ShopService.peca(p, "solaris_gt", par[1], par[2])
+		check(ok == true and data.money == 50000 and data.pecas.solaris_gt.usando[par[1]] == par[2], "com o passe instala de graça: " .. par[2])
+	end
+	-- save: exclusiva só fica com o passe
+	local salvo = { owned = { solaris_gt = true }, pecas = { solaris_gt = { compradas = { ["rodas:ouro"] = true, ["neon:arcoiris"] = true }, usando = { rodas = "ouro", neon = "arcoiris" } } }, robux = { passes = { neon_arcoiris = true } } }
+	local d = PlayerData.reconcile(salvo)
+	check(d.pecas.solaris_gt.usando.rodas == nil and d.pecas.solaris_gt.usando.neon == "arcoiris", "save: exclusiva sem passe sai, com passe fica")
+	PlayerData.get = function() return nil end
+	-- montadas: aros dourados, asa cromada, neon arco-íris marcado para o cliente
+	for _, def in ipairs(CarCatalog.list) do
+		local tag = " [" .. def.name .. "]"
+		local m = CarBuilder.build(def, CFrame.new(0, 3, 0), { rim = 3 }, { rodas = "ouro", aerofolio = "cromo", neon = "arcoiris" })
+		local ouro = 0
+		for _, b in ipairs(partes(m)) do
+			if b:GetAttribute("AroOuro") then
+				ouro = ouro + 1
+				check(b.Color == PecasCarro.RODAS_OURO.cor, "aro dourado mesmo com a cor dos aros pintada" .. tag)
+			end
+		end
+		check(ouro > 0 and m:GetAttribute("Rodas") == "ouro", "rodas de ouro (" .. ouro .. ")" .. tag)
+		local asa = m.Carroceria.Pecas:FindFirstChild("Aerofolio")
+		check(asa and asa:GetAttribute("Cromada") and asa.Asa.Color == PecasCarro.CROMO.cor and asa.Asa:FindFirstChildOfClass("Texture") == nil, "asa cromada" .. tag)
+		check(m:GetAttribute("Arcoiris") == true and #PecasCarro.partesNeon(m) >= 5, "neon arco-íris marcado" .. tag)
+	end
+	-- o ciclo de cor: barato (10 Hz; mais lento no Baixo)
+	check(PecasCarro.hzArcoiris("alto") == 10 and PecasCarro.hzArcoiris("baixo") < 10 and PecasCarro.hzArcoiris(nil) == 10, "arco-íris a 10 Hz, mais lento no Baixo")
+	check(PecasCarro.corArcoiris(0) ~= PecasCarro.corArcoiris(PecasCarro.ARCOIRIS.volta / 3), "a cor muda com o tempo")
 end
 
 print(string.format("oficina: %d checks, %d falhas", checks, fails))

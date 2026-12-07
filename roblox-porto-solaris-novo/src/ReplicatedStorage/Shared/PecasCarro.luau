@@ -54,7 +54,15 @@ PecasCarro.ASAS = {
 	esportiva = { altura = 0.55, corda = 1.15, espessura = 0.12, angulo = 4, placa = 0, pintada = true, teto = 0.1 },
 	corrida = { altura = 0.95, corda = 1.35, espessura = 0.14, angulo = 8, placa = 0.55, gurney = true, teto = 0.22 },
 	pista = { altura = 1.35, corda = 1.6, espessura = 0.16, angulo = 12, placa = 0.85, flap = true, pescoco = true, teto = 0.38 },
+	-- exclusiva (passe asa_cromo): a de pista, inteira cromada
+	cromo = { altura = 1.35, corda = 1.6, espessura = 0.16, angulo = 12, placa = 0.85, flap = true, pescoco = true, teto = 0.38, cromo = true },
 }
+-- Acabamentos das peças exclusivas (cor, material, reflexo). Dado para afinar olhando o jogo.
+PecasCarro.CROMO = { cor = Color3.fromRGB(225, 230, 238), material = Enum.Material.Metal, reflexo = 0.55 }
+PecasCarro.RODAS_OURO = { cor = Color3.fromRGB(255, 196, 60), material = Enum.Material.Metal, reflexo = 0.35 }
+-- Neon arco-íris (NeonArcoiris.client): volta = segundos para passar por todas as cores; hz = trocas de cor por
+-- segundo em cada nível de gráficos (atributo "Graficos"); só carros até o alcance dos efeitos do nível.
+PecasCarro.ARCOIRIS = { volta = 4, hz = { alto = 10, medio = 10, baixo = 4 } }
 PecasCarro.ESCAPES = {
 	duplo = { diametro = 0.46, cor = Color3.fromRGB(205, 208, 214) },
 	quadruplo = { diametro = 0.38, cor = Color3.fromRGB(205, 208, 214) },
@@ -170,7 +178,38 @@ local function escalar(b: BasePart, de: Vector3, para: Vector3, s: number)
 	end
 end
 
+-- Rodas de ouro (passe rodas_ouro): os aros do próprio carro ficam dourados. Sem aros achados (TemAro), as peças
+-- das rodas que não são pneu. Os aros dourados perdem a marca "Aro": a pintura dos aros não os repinta.
+function PecasCarro.rodasOuro(model: Model): number
+	local o, n = PecasCarro.RODAS_OURO, 0
+	local temAro = model:GetAttribute("TemAro") == true
+	for _, tag in WHEELS do
+		local roda = model:FindFirstChild("Roda_" .. tag)
+		for _, b in (roda and roda:GetDescendants() or {}) do
+			local aro = false
+			if b:IsA("BasePart") then
+				if temAro then
+					aro = b:GetAttribute("Aro") == true
+				else
+					aro = b.Material ~= Enum.Material.Rubber and b.Material ~= Enum.Material.Fabric
+				end
+			end
+			if aro then
+				b.Color, b.Material, b.Reflectance = o.cor, o.material, o.reflexo
+				b:SetAttribute("Aro", nil)
+				b:SetAttribute("AroOuro", true)
+				n += 1
+			end
+		end
+	end
+	model:SetAttribute("Rodas", "ouro")
+	return n
+end
+
 function PecasCarro.trocarRodas(model: Model, def, fonteId: string): boolean
+	if fonteId == "ouro" then
+		return PecasCarro.rodasOuro(model) > 0
+	end
 	local fonte = CarCatalog.byId[fonteId]
 	local tplF = fonte and CarPaint.template(fonte)
 	local geoA, geoF = CarGeometry[def.model], fonte and CarGeometry[fonte.model]
@@ -268,6 +307,17 @@ function PecasCarro.asa(model: Model, def, estilo: string): Model?
 			end
 		end
 	end
+	if m.cromo then
+		local k = PecasCarro.CROMO
+		for _, d in asa:GetDescendants() do
+			if d:IsA("Texture") then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Color, d.Material, d.Reflectance = k.cor, k.material, k.reflexo
+			end
+		end
+		asa:SetAttribute("Cromada", true)
+	end
 	return asa
 end
 
@@ -332,7 +382,55 @@ function PecasCarro.neon(model: Model, def, corId: string): Model?
 	if not o then
 		return nil
 	end
-	return PecasCarro.luzNeon(model, def, o.cor)
+	local neon = PecasCarro.luzNeon(model, def, o.cor)
+	if neon and o.arcoiris then
+		model:SetAttribute("Arcoiris", true) -- NeonArcoiris.client troca a cor
+	end
+	return neon
+end
+
+-- Cor do neon arco-íris no tempo t (segundos): dá a volta nas cores em ARCOIRIS.volta segundos.
+function PecasCarro.corArcoiris(t: number): Color3
+	local v = PecasCarro.ARCOIRIS.volta
+	return Color3.fromHSV((t % v) / v, 1, 1)
+end
+
+-- Trocas de cor por segundo do arco-íris no nível de gráficos (outro valor = o de "medio").
+function PecasCarro.hzArcoiris(nivel: any): number
+	local hz = PecasCarro.ARCOIRIS.hz
+	return hz[nivel] or hz.medio
+end
+
+-- As peças do neon de um carro montado que o arco-íris pinta: barras (Color), brilho no chão (Decal.Color3) e luz.
+function PecasCarro.partesNeon(model: Model): { Instance }
+	local out = {}
+	local carroceria = model:FindFirstChild("Carroceria")
+	local pasta = carroceria and carroceria:FindFirstChild("Pecas")
+	local neon = pasta and pasta:FindFirstChild("Neon")
+	for _, b in (neon and neon:GetChildren() or {}) do
+		if b:IsA("BasePart") then
+			table.insert(out, b)
+		end
+	end
+	local chao = model:FindFirstChild("PecasChao")
+	local brilho = chao and chao:FindFirstChild("BrilhoNeon")
+	for _, d in (brilho and brilho:GetChildren() or {}) do
+		if d:IsA("Decal") or d:IsA("PointLight") then
+			table.insert(out, d)
+		end
+	end
+	return out
+end
+
+-- Pinta as peças de partesNeon com a cor.
+function PecasCarro.pintarNeon(partes: { Instance }, cor: Color3)
+	for _, d in partes do
+		if d:IsA("Decal") then
+			d.Color3 = cor
+		else
+			(d :: any).Color = cor
+		end
+	end
 end
 
 -- Barras de neon embaixo do carro, na cor dada, e o brilho delas no chão (também o neon de fábrica das Edições
