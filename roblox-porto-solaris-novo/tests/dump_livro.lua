@@ -247,12 +247,17 @@ local function walk(o, px, py, pw, ph, k, clip)
 		walk(c, x + dx, y + dy, uw, uh, kk, novoClip)
 		rawset(c, "_lay", nil)
 	end
+	-- the gamepad selection (GuiService.SelectedObject): its SelectionImageObject drawn over the selected button
+	if o == SELECAO_TELA and o.SelectionImageObject then
+		walk(o.SelectionImageObject, x, y, uw, uh, kk, clip)
+	end
 end
 
 -- the ScreenGuis in PlayerGui (by DisplayOrder), on a w x h screen; topbar inset 36 px unless ignored
 -- (topo: another inset, e.g. 0 or 58, to check a layout against other top bars)
 function DUMP_TELA(playerGui, w, h, topo)
 	out = {}
+	SELECAO_TELA = game:GetService("GuiService").SelectedObject
 	local guis = {}
 	for _, g in ipairs(playerGui:GetChildren()) do
 		if g.ClassName == "ScreenGui" and g.Enabled ~= false then
@@ -265,8 +270,11 @@ function DUMP_TELA(playerGui, w, h, topo)
 	for _, g in ipairs(guis) do
 		local ignora = g.IgnoreGuiInset == true or enum(g.ScreenInsets, "") == "None"
 		local dy = ignora and 0 or (topo or 36)
+		-- INSETS_SEGUROS = { l, t, r, b }: a notch / TV overscan, for the ScreenGuis inside the device safe area
+		local s = enum(g.ScreenInsets, "") == "DeviceSafeInsets" and INSETS_SEGUROS or nil
+		local l, t, r, b = s and s[1] or 0, s and s[2] or 0, s and s[3] or 0, s and s[4] or 0
 		for _, c in ipairs(kids(g)) do
-			walk(c, 0, dy, w, h - dy, 1, nil)
+			walk(c, l, dy + t, w - l - r, h - dy - t - b, 1, nil)
 		end
 	end
 	return "[" .. table.concat(out, ",\n") .. "]"

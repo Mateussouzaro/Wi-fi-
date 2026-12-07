@@ -703,3 +703,11 @@ end
 function Inst.IsTenFootInterface(o) return rawget(o, "_p").TenFoot == true or MOCK_TENFOOT == true end
 function Inst.GetLastInputType(o) return rawget(o, "_p").LastInputType or MOCK_ENTRADA or Enum.UserInputType.None end
 rawset(Enum, "ContextActionPriority", { Low = { Value = 1000 }, Medium = { Value = 2000 }, Default = { Value = 2000 }, High = { Value = 3000 } })
+
+-- OTIM-D: gamepad selection members on the GUI classes (Roblox has them on every GuiObject)
+for _, cls in ipairs({ "TextButton", "ImageButton", "TextLabel", "Frame", "ScrollingFrame", "ImageLabel", "ViewportFrame", "TextBox" }) do
+	for _, k in ipairs({ "SelectionImageObject", "NextSelectionUp", "NextSelectionDown", "NextSelectionLeft", "NextSelectionRight", "SelectionGroup",
+		"SelectionBehaviorUp", "SelectionBehaviorDown", "SelectionBehaviorLeft", "SelectionBehaviorRight", "SelectionOrder" }) do
+		if VALID[cls] then VALID[cls][k] = true end
+	end
+end
