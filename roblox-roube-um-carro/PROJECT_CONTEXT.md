@@ -146,3 +146,20 @@ Nunca publicar em outro universo (Porto Solaris 10777067411 / 10777060687, Fazen
   desenha Iluminacao (2 luminárias/nível + cor) e Decoracao (12 itens + pôsteres); máx. 312 peças por garagem.
 - Chegada: servidor põe o carro na vaga e marca ChegadaTipo/De/Portao/Em; UI/Chegada rola o carro e solta faísca/confete.
 - leaderstat Dinheiro; sons reaproveitados (Fazenda/Porto) em config/ids.json; faixas quadriculadas limpas no banner.
+
+## G3 + G4b: barracas, fusão, álbum (2026-12-08) — Story: ROUBE-V2-G3
+
+- **Feito (2284f16, 61b5f8f, 86f3e84):** `Barracas` (tapete por distância/Touched + prompt -> evento `BarracaAbrir`;
+  remoto `Barraca`: venda 120 × renda/s da base ou carregado, rastros/Trail, bônus por R com acúmulo até 3×, lanche
+  um por vez 60 s, pinturas cerca/vagas + decoração via `Upgrades`; Robux sem escudo, id 0 = "em_breve"); `Fusao`
+  (3 iguais -> próxima raridade até Secreto, taxa 60 × rendaBase, save único com desfazer se o DataStore falhar);
+  álbum +5%/raridade (teto 40%) entra na renda por `Robux.multRenda` (não somar `bonusColecao` de novo no `Renda`).
+  PlayerData v2: 8 vagas iniciais (expansão P), `consertarV2` limpa campos da loja; Esquema ganha `passesAplicados`.
+  Remotos novos: eventos `BarracaAbrir`, `Loja`; atributos `JogadorLoja`. AntiAbuso: recarga por remoto.
+- **Cliente:** `UI/BarracasUI` (7 painéis, confirmação, revelação da fusão), `UI/Colecao` (álbum, botão 📖 no HUD).
+- **Mapa/luz:** Brightness 2 + ExposureCompensation −0,3 (build.py e MapBuilder.luz), saguão em concreto médio,
+  barracas com postes/laterais com colisão e barreira invisível sobre o balcão.
+- **Para o G2/G5:** `Carregar` lê `plr:GetAttribute("BonusVelocidade")` (Barracas só mexe no WalkSpeed fora do carregar
+  e do atordoado); `ctx.buffs.multMedidor/janelaPerfeita/multAtordoamento` existem para o medidor e o atordoar;
+  `Carregar.vender(plr)` opcional (sem ele a venda do carregado chama `devolver(plr, "vendido")`).
+- **Pendente:** ids reais de passes/produtos em `config/ids.json`; insígnias `colecao_<raridade>` em `Ids.insignias`.
