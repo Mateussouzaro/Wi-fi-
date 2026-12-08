@@ -1,6 +1,6 @@
 # Roube um Carro: contexto do projeto
 
-Resumo curto e atualizado. Design em `design/brief.md`, arte em `design/art-direction.md`, arquitetura e etapas em
+Resumo curto e atualizado. **v2 em andamento: `design/brief-v2.md` + `design/plan-v2.md` substituem o loop da v1.** Design v1 em `design/brief.md`, arte em `design/art-direction.md`, arquitetura e etapas em
 `design/plan.md`.
 
 ## Resumo
@@ -16,7 +16,32 @@ Resumo curto e atualizado. Design em `design/brief.md`, arte em `design/art-dire
   lugar raiz). https://www.roblox.com/games/111847059153946. Smoke no Roblox não rodou: a chave não tem o escopo de
   Luau Execution (403 "Scope not authorized").
 
-## Decisões (do dono, finais)
+## v2 (decisão final do dono, 2026-12-08) — Story: ROUBE-V2
+
+- **Por quê:** a v6 está no ar quebrada (MapBuilder.build lançou erro em `Main.server.luau:17`: sem mapa, jogadores no
+  vazio, remotos sem handler). Smoke real na v6 (escopo de Luau Execution liberado): sem Mapa, 0 garagens, 0 remotos;
+  `SCRIPT_ERROR` ao ler `Lighting.Technology` (capacidade RobloxScript). Conclusões: (1) script nunca toca
+  `Lighting.Technology`, só o `build.py` no arquivo do lugar; (2) a sessão de Luau Execution não roda os Scripts do
+  lugar, então o boot vira o módulo `Boot` que o smoke chama (o harness registra `autoRun`).
+- **Loop novo:** arremessar a chave com medidor de força num corredor reto de 10 faixas de bioma (grama, praia,
+  deserto, floresta, neve, lava, cidade neon, doces, cogumelos, espaço; faixa = tier de raridade) → carro coberto por
+  lona onde a chave cai → pegar, revelar, carregar nas costas (código do Chute e Rouba) até a própria base → dono NPC
+  persegue (16 + 2·tier) → sniper da polícia nos telhados (só em quem carrega).
+- **Mapa:** 10 bases cercadas no início (servidor de 10), praça com barracas (Vender, Fusão, Rastros, Bônus, Lanches,
+  Pinturas/Decoração, Robux), prédios com telhado ao longo do corredor.
+- **Desligado por flag (`Config.RECURSOS`), módulos preservados:** esteira, compra, roubo entre jogadores, trava de
+  portão, escudo, Área Secreta.
+- **Mantido:** 36 carros/8 raridades, 9 malhas, renda/coleta, upgrades (vagas, bônus), eventos, níveis, save com trava,
+  UI/tema, sons, efeito de chegada.
+- **Robustez:** MapBuilder em seções com xpcall (chão, spawn, bases primeiro; reserva mínima); handlers e PlayerAdded
+  antes do mapa; RequestStreamAroundAsync antes de teleportar; lint de API (`tools/lint_api.py`, lista branca + lista
+  negra de propriedades restritas); `publicar.py --published` só com smoke real PASSOU na versão Saved.
+- **Etapas:** G1.0 → (G1a mapa ∥ G1b boot/harness/lint) → (G2 loop ∥ G3 barracas/fusão) → (G4a UI loop ∥ G4b UI loja)
+  → G5 smoke real + publicar. Donos de arquivo em `design/plan-v2.md` §3.
+- **Pendente do dono:** teto inicial de vagas 8 (recomendado); bônus da coleção (+5%/raridade, proposta); publicar a
+  build do G1 como v7 provisória para tirar a v6 quebrada do ar.
+
+## Decisões (do dono, finais — v1)
 
 - Raridades: Comum, Incomum, Raro, Épico, Lendário, Mítico, Secreto, Edição Limitada.
 - Carros Comum a Épico: feitos em código (Parts + SpecialMesh/Wedge), silhueta própria por categoria
@@ -63,7 +88,7 @@ Nunca publicar em outro universo (Porto Solaris 10777067411 / 10777060687, Fazen
 
 ## Pendências
 
-- Publicado v6. Pendente: dar à chave o escopo de Luau Execution e rodar `testar_no_roblox.py ... 6`; testes de celular/Studio
+- Publicado v6 (quebrada no ar; ver v2). Escopo de Luau Execution liberado e smoke da v6 rodado (FALHOU); testes de celular/Studio
   (TEST_REPORT.md).
 - Dono: aprovar o custo do Lupa antes de gerar as 12 malhas Lendário+.
 - **Futuro (fora da v1, decisão do dono):** Renascer/prestígio (brief §8: zera dinheiro e carros, +25% de renda por
