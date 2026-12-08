@@ -161,6 +161,11 @@ check(select(2, INV(A, "ComprarUpgrade", "foguete")) == "invalido", "tipo de upg
 MAIS_TEMPO(1)
 dA.dinheiro = 1000
 check(INV(A, "ComprarUpgrade", "iluminacao", "neon_azul") == true and dA.upgrades.iluminacao == 1, "iluminação")
+do
+	local gm = S.garagens[1] and S.ctx.garagens.de(A)
+	check(gm and gm.visual.iluminacao() == 1 and gm.model.Iluminacao:FindFirstChild("Luminaria") ~= nil, "compra de iluminação acende a garagem")
+	check(gm and gm.model.Decoracao:FindFirstChild("Deco_vaso") ~= nil, "decoração comprada aparece na garagem")
+end
 local custoEsc = Economia.custoEscudo(C.renda.porSeg(A))
 dA.dinheiro = custoEsc
 check(INV(A, "ComprarUpgrade", "escudo") == true and dA.dinheiro == 0, "escudo pelo custo max(1000, 120 × renda/s)")

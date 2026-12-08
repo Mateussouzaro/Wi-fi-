@@ -9,6 +9,12 @@ local g1 = mapa.garagens[1]
 g1.placa.Text = "Jogador1"
 g1.dinheiroGui.Text = "$12,4 mil"
 for n = 1, 6 do CB.build(lista[(n * 5) % #lista + 1], g1.vagas[n].cf, { ancorado = true }).Parent = workspace end
+-- upgrades visuais no máximo na garagem 1 (acabamento ROUBE-F1)
+g1.visual.setIluminacao(#require(SHARED.Config).UPGRADES.ILUMINACAO)
+local decs = {}
+for _, it in ipairs(require(SHARED.Config).UPGRADES.DECORACAO) do table.insert(decs, it.id) end
+g1.visual.setDecoracao(decs)
+g1.expansao.setNivel(1)
 CB.build(lista[#lista], g1.vitrine.CFrame * CFrame.new(0, 0.6, 0), {}).Parent = workspace
 for i = 2, 8 do
 	local g = mapa.garagens[i]

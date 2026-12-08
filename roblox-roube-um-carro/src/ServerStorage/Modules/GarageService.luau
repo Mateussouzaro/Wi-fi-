@@ -107,6 +107,9 @@ function GarageService.liberar(plr)
 	h.placa.Text = "LIVRE"
 	h.dinheiroGui.Text = ""
 	h.expansao.setNivel(0)
+	if h.visual then h.visual.setIluminacao(0) h.visual.setDecoracao({}) end
+	h.model:SetAttribute("Iluminacao", 0)
+	h.model:SetAttribute("Decoracao", "")
 	donoDe[i], garagemDe[plr] = nil, nil
 end
 
@@ -217,6 +220,10 @@ function GarageService.aplicarUpgrades(plr)
 	for id in pairs(d.upgrades.decoracao) do table.insert(decs, id) end
 	table.sort(decs)
 	h.model:SetAttribute("Decoracao", table.concat(decs, ","))
+	if h.visual then
+		h.visual.setIluminacao(d.upgrades.iluminacao or 0)
+		h.visual.setDecoracao(decs)
+	end
 	for uid, reg in pairs(modelos) do
 		if reg.plr == plr then
 			local p = reg.model.PrimaryPart and reg.model.PrimaryPart:FindFirstChild("RoubarPrompt")

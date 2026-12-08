@@ -9,6 +9,7 @@ const saida = path.join(raiz, '../production/qa/evidence');
 const SHOTS = {
   visao: [[250, 250, -360], [0, 0, 10], 55],
   garagem: [[-22, 26, -205], [-95, 7, -165], 60],
+  garagem_dentro: [[-74, 15, -196], [-140, 1, -150], 70],
   esteira: [[14, 12, -118], [0, 4, 60], 62],
   concessionaria: [[45, 22, 168], [0, 12, 236], 60],
   secreta: [[-152, 20, 196], [-222, 7, 230], 60],

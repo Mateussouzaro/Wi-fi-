@@ -277,4 +277,55 @@ MB.build(workspace)
 local n = 0
 for _, c in ipairs(Lighting:GetChildren()) do if c.ClassName == "Atmosphere" then n = n + 1 end end
 check(n == 1, "montar duas vezes não duplica a Atmosphere")
+-- item 4 (acabamento): Iluminacao e Decoracao mudam a garagem por nível, sem passar de 400 peças
+do
+	local g = mapa.garagens[2]
+	local m = g.model
+	local function luzes() local n = 0 for _, d in ipairs(m.Iluminacao:GetDescendants()) do if d.ClassName == "PointLight" then n = n + 1 end end return n end
+	local function pecasDe(f) local n = 0 for _, d in ipairs(f:GetDescendants()) do if ehParte(d) then n = n + 1 end end return n end
+	check(m:FindFirstChild("Iluminacao") and m:FindFirstChild("Decoracao") and g.visual, "garagem tem pastas Iluminacao/Decoracao e handle.visual")
+	check(pecasDe(m.Iluminacao) == 0 and pecasDe(m.Decoracao) == 0, "nível 0: sem enfeites")
+	local antes, antesLuz = 0, -1
+	for n = 1, #Config.UPGRADES.ILUMINACAO do
+		g.visual.setIluminacao(n)
+		local p, l = pecasDe(m.Iluminacao), luzes()
+		check(p > antes and l > antesLuz, "iluminação nível " .. n .. ": mais peças e mais luzes (" .. p .. ", " .. l .. ")")
+		check(l >= 2 * n, "iluminação nível " .. n .. ": 2 luminárias por nível")
+		local cor = GB.COR_ILUMINACAO[Config.UPGRADES.ILUMINACAO[n].id]
+		check(cor ~= nil and m.Iluminacao:FindFirstChild("NeonChao").Color == cor, "iluminação nível " .. n .. ": cor do item")
+		check(g.visual.iluminacao() == n and m:GetAttribute("NivelLuz") == n, "nível de luz guardado " .. n)
+		antes, antesLuz = p, l
+	end
+	g.visual.setIluminacao(99)
+	check(g.visual.iluminacao() == #Config.UPGRADES.ILUMINACAO, "iluminação limitada ao máximo")
+	local ids, ant = {}, 0
+	for k, it in ipairs(Config.UPGRADES.DECORACAO) do
+		table.insert(ids, it.id)
+		g.visual.setDecoracao(ids)
+		check(m.Decoracao:FindFirstChild("Deco_" .. it.id) ~= nil, "decoração desenhada: " .. it.id)
+		local p = pecasDe(m.Decoracao)
+		check(p > ant, "decoração " .. k .. " itens: mais peças")
+		ant = p
+	end
+	local posteres = 0
+	for _, c in ipairs(m.Decoracao:GetChildren()) do if c.Name == "Poster" then posteres = posteres + 1 end end
+	check(posteres == 4, "12 decorações: 4 pôsteres")
+	-- enfeites não invadem as vagas
+	for _, d in ipairs(m.Decoracao:GetDescendants()) do
+		if ehParte(d) then
+			for n = 1, Config.GARAGEM.VAGAS do
+				local rel = g.vagas[n].cf:PointToObjectSpace(d.Position)
+				check(not (math.abs(rel.X) < 5.5 and math.abs(rel.Z) < 7), "enfeite " .. d.Name .. " fora da vaga " .. n)
+			end
+		end
+	end
+	local total = contar(m)
+	check(total <= 400, "garagem com tudo (luz máx + 12 enfeites): no máximo 400 peças (" .. total .. ")")
+	print("pecas garagem max", total)
+	g.visual.setDecoracao({ "vaso", "inexistente" })
+	check(#g.visual.decoracao() == 1 and m.Decoracao:FindFirstChild("Deco_inexistente") == nil, "id desconhecido ignorado")
+	g.visual.setIluminacao(0) g.visual.setDecoracao({})
+	check(pecasDe(m.Iluminacao) == 0 and pecasDe(m.Decoracao) == 0, "volta ao nível 0 (garagem liberada)")
+end
+
 FIM()
