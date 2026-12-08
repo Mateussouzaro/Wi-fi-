@@ -12,8 +12,9 @@ Resumo curto e atualizado. Design em `design/brief.md`, arte em `design/art-dire
 - Experiência nova: universo **10781707792**, lugar raiz **111847059153946**. O nome na Open Cloud ainda é
   "Roube o Ovo" (trocar para "Roube um Carro" com PATCH do lugar raiz, `updateMask=displayName,description`).
   A mesma chave Open Cloud do Porto Solaris cobre esta experiência. No código, os IDs ficam SÓ em `config/ids.json`.
-- Estado: **etapa A feita (ROUBE-A)**: esqueleto, build, testes, Config/Catálogo, contratos e stubs. Publicar só fica
-  bloqueado se universo ou lugar for 0 (`build.py` → `publish_blockers`, para o `publicar.py` da etapa F).
+- Estado (2026-12-08): **etapas A–E e acabamento feitos; F pronta, mas a publicação está BLOQUEADA**: `publicar.py --saved`
+  → HTTP 403 "Resources not authorized" (a chave do proxy não tem escrita de lugar neste universo). Nada publicado;
+  nome ainda "Roube o Ovo". O dono precisa dar à chave Open Cloud escrita no universo 10781707792.
 
 ## Decisões (do dono, finais)
 
@@ -41,11 +42,11 @@ Resumo curto e atualizado. Design em `design/brief.md`, arte em `design/art-dire
 | Sistema | Status |
 |---|---|
 | Esqueleto, build.py, testes, Config/Catálogo, contratos + stubs | **feito (A)**: `python3 build.py && bash tests/run_all.sh` → 4 arquivos, 6081 checks, 0 falhas |
-| Mapa + garagens | pendente (B) |
-| Esteira, compra, renda, roubo, trava, upgrades, eventos, save | pendente (C) |
-| Carros de código (36, 9 categorias) | pendente (D) |
-| Interface (HUD, menus, roubo, notificações) | pendente (E) |
-| Testes integrados, renders, publicação | pendente (F) |
+| Mapa + garagens | feito (B) |
+| Esteira, compra, renda, roubo, trava, upgrades, eventos, save | feito (C) |
+| Carros (36, 9 categorias, 9 malhas base Approved) | feito (D) |
+| Interface (HUD, menus, roubo, notificações) | feito (E) |
+| Testes, publicação | F: 13241 + 119 checks, 0 falhas; `publicar.py`/`testar_no_roblox.py` prontos; **publicar bloqueado (403)** |
 
 ## Como publicar (padrão Porto Solaris)
 
@@ -62,7 +63,8 @@ Nunca publicar em outro universo (Porto Solaris 10777067411 / 10777060687, Fazen
 
 ## Pendências
 
-- Trocar o nome "Roube o Ovo" para "Roube um Carro" na primeira publicação.
+- **Bloqueio:** chave sem escrita no universo 10781707792. Depois de liberar: `publicar.py --saved` → `testar_no_roblox.py` →
+  `--published` → `--renomear` (LEIA-ME.md). Versão publicada: nenhuma ainda. Testes de celular/Studio: TEST_REPORT.md.
 - Dono: aprovar o custo do Lupa antes de gerar as 12 malhas Lendário+.
 - **Futuro (fora da v1, decisão do dono):** Renascer/prestígio (brief §8: zera dinheiro e carros, +25% de renda por
   renascimento). Não está no Config nem no Esquema; entra depois com `Esquema.VERSAO` 2 e migração.
