@@ -15,6 +15,18 @@ local AJUSTES = { ESTADO_HZ = 4, AUTOSAVE = 60, PREFS = { graficos = { "auto", "
 
 local pasta = Remotes.criar(RS)
 local mapa = MapBuilder.build(workspace)
+-- vitrine da Área Secreta: os carros Secretos parados nos pedestais (só enfeite, sem prompt; a compra é pela UI)
+do
+	local CarCatalog = require(RS.Shared.CarCatalog)
+	local CarBuilder = require(Modules.CarBuilder)
+	local lista = CarCatalog.daRaridade[require(RS.Shared.Config).R.secreto] or {}
+	local pasta = Instance.new("Folder")
+	pasta.Name = "VitrineSecreta"
+	for k, cf in ipairs(MapBuilder.pedestaisSecretos(mapa.model)) do
+		if lista[k] then pcall(function() CarBuilder.build(lista[k], cf, { ancorado = true }).Parent = pasta end) end
+	end
+	pasta.Parent = mapa.model:FindFirstChild("AreaSecreta", true) or mapa.model
+end
 -- Streaming: a esteira fica sempre no cliente; garagens Atomic (GarageBuilder) — compra/roubo nunca pela metade.
 pcall(function() mapa.model.Esteira.ModelStreamingMode = Enum.ModelStreamingMode.Persistent end)
 for _, h in ipairs(mapa.garagens) do pcall(function() h.model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end) end

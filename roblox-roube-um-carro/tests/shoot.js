@@ -12,7 +12,8 @@ const SHOTS = {
   garagem_dentro: [[-74, 15, -196], [-140, 1, -150], 70],
   esteira: [[14, 12, -118], [0, 4, 60], 62],
   concessionaria: [[45, 22, 168], [0, 12, 236], 60],
-  secreta: [[-152, 20, 196], [-222, 7, 230], 60],
+  secreta: [[-160, 16, 192], [-222, 12, 232], 62],
+  secreta_dentro: [[-204, 10, 214], [-232, 2, 236], 72],
   rua: [[0, 9, -240], [0, 7, 0], 65],
 };
 execSync('python3 -I tests/luau2lua.py src tests/_lua', { cwd: raiz });

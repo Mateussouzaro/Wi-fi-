@@ -97,3 +97,12 @@ Nunca publicar em outro universo (Porto Solaris 10777067411 / 10777060687, Fazen
   Formato,Remotes,Esquema,Graficos,Ids}.luau`, `tests/{comum.lua,rbxmock.lua,run_t.js,luau2lua.py,run_all.sh}`,
   `tests/test_{catalogo,economia,roubo_regras,contratos}.lua`. Precisa de número novo no Config? Pedir, não editar.
   `place.rbxlx` é regenerado por quem rodar o build: commitar só o gerado do próprio commit.
+
+## Acabamento ROUBE-F1 (feito)
+
+- Área Secreta = hangar escuro em arco com neon ciano, porta de cofre redonda (UI/PortaSecreta abre no cliente com
+  SecretaLiberada ou Trancada=false), névoa/brilhos, 3 pedestais com holofote e os Secretos em vitrine (Main.server), "???".
+- Garagens: paredes na cor do time, rodapé brilhante, frisos neon, piso polido, letreiro aceso; `handle.visual`
+  desenha Iluminacao (2 luminárias/nível + cor) e Decoracao (12 itens + pôsteres); máx. 312 peças por garagem.
+- Chegada: servidor põe o carro na vaga e marca ChegadaTipo/De/Portao/Em; UI/Chegada rola o carro e solta faísca/confete.
+- leaderstat Dinheiro; sons reaproveitados (Fazenda/Porto) em config/ids.json; faixas quadriculadas limpas no banner.

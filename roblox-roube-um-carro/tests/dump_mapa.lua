@@ -26,4 +26,8 @@ mapa.garagens[3].portao.setTrancado(true)
 for k = 0, 6 do
 	CB.build(lista[(k * 4) % #lista + 1], mapa.esteira.inicio:Lerp(mapa.esteira.fim, k / 7 + 0.03), {}).Parent = workspace
 end
+for k, cf in ipairs(require(MODS.MapBuilder).pedestaisSecretos(mapa.model)) do
+	local def = Cat.daRaridade[require(SHARED.Config).R.secreto][k]
+	if def then CB.build(def, cf, { ancorado = true }).Parent = workspace end
+end
 print("@@JSON@@" .. DUMP())

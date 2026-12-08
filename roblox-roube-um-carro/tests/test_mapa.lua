@@ -277,6 +277,37 @@ MB.build(workspace)
 local n = 0
 for _, c in ipairs(Lighting:GetChildren()) do if c.ClassName == "Atmosphere" then n = n + 1 end end
 check(n == 1, "montar duas vezes não duplica a Atmosphere")
+-- item 1 (acabamento): Área Secreta = hangar escuro com neon, porta de cofre, névoa, pedestais com holofote e "???"
+do
+	local a = mapa.model:FindFirstChild("AreaSecreta", true)
+	local porta = a and a:FindFirstChild("PortaSecreta")
+	check(porta and porta.Shape == Enum.PartType.Cylinder and porta:GetAttribute("Trancada") == true and porta.CanCollide, "porta de cofre redonda, trancada")
+	check(porta and porta:FindFirstChildWhichIsA("PointLight") ~= nil, "porta com luz")
+	local det, neon, arcos = 0, 0, 0
+	for _, d in ipairs(a:GetChildren()) do
+		if d:GetAttribute("PortaDetalhe") then det = det + 1 end
+		if d:IsA("BasePart") and d.Material == Enum.Material.Neon then neon = neon + 1 end
+		if d.Name == "Arco" then arcos = arcos + 1 end
+	end
+	check(det >= 8, "porta tem detalhes que andam junto (" .. det .. ")")
+	check(neon >= 30, "hangar com faixas neon (" .. neon .. ")")
+	check(arcos >= 7, "telhado em arco (" .. arcos .. " chapas)")
+	local nev = a:FindFirstChild("Nevoa")
+	check(nev and nev:FindFirstChild("Nevoa") and nev.Nevoa.ClassName == "ParticleEmitter" and nev:FindFirstChild("Brilhos"), "névoa e brilhos dentro")
+	check(nev and nev.Transparency == 1 and nev.CanCollide == false, "emissor da névoa invisível e sem colisão")
+	local ped = MB.pedestaisSecretos(mapa.model)
+	check(#ped == 3, "3 pedestais")
+	for k, cf in ipairs(ped) do check(dentroOBB(mapa.areas.secreta, cf.Position, 0.5), "pedestal " .. k .. " dentro da área secreta") end
+	local holo = 0
+	for _, d in ipairs(a:GetChildren()) do if d.Name == "Holofote" and d:FindFirstChildWhichIsA("SpotLight") then holo = holo + 1 end end
+	check(holo == 3, "holofote em cada pedestal")
+	local pl = a:FindFirstChild("PlacaSecreta")
+	check(pl and pl:FindFirstChildWhichIsA("SurfaceGui") and pl.Gui.Texto.Text == "???", "placa \"???\" acesa")
+	-- a vitrine de vidro da porta: o vão fica coberto pelo disco (diagonal do vão < diâmetro)
+	local S = MB.SECRETA
+	check(math.sqrt(2) * S.VAO < S.DISCO, "disco cobre o vão da porta")
+end
+
 -- item 4 (acabamento): Iluminacao e Decoracao mudam a garagem por nível, sem passar de 400 peças
 do
 	local g = mapa.garagens[2]

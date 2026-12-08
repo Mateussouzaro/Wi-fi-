@@ -400,50 +400,172 @@ local function montarConcessionaria(m)
 end
 
 -- ------------------------------------------------------------------ área secreta (canto +z oeste)
+-- Hangar tecnológico escuro (acabamento ROUBE-F1, item 1): arco de chapas com nervuras neon ciano, porta de cofre
+-- redonda ("PortaSecreta", Cylinder; peças "PortaDetalhe" andam junto, o cliente UI/PortaSecreta anima a abertura para
+-- quem tem SecretaLiberada), névoa e brilhos (ParticleEmitter), 3 pedestais com holofote (pasta "Pedestais") e "???".
+MapBuilder.SECRETA = { X0 = -252, X1 = -183, Z0 = 204, Z1 = 257, HX0 = -250, HX1 = -198, HZ0 = 210, HZ1 = 250, PAREDE = 12,
+	PISO = 1.5, VAO = 10, DISCO = 14.2 }
 local function montarSecreta(m)
+	local S = MapBuilder.SECRETA
 	local f = Instance.new("Model")
 	f.Name = "AreaSecreta"
 	f.Parent = m
-	local CIANO, ROXO = rgb(60, 235, 255), rgb(30, 26, 48)
-	local x0, x1, z0, z1 = -252, -183, 204, 257
+	local CIANO, ROXO, CASCO = rgb(60, 235, 255), rgb(150, 90, 255), rgb(26, 24, 40)
+	local x0, x1, z0, z1 = S.X0, S.X1, S.Z0, S.Z1
 	local xc, zc = (x0 + x1) / 2, (z0 + z1) / 2
-	peca(f, "PisoEscuro", Vector3.new(x1 - x0, 0.3, z1 - z0), at(xc, 0.15, zc), rgb(36, 32, 54), M.Slate, { col = true })
-	-- cerca escura com neon ciano (aberta para a entrada, em +x)
+	local neon = { sombra = false }
+	peca(f, "PisoEscuro", Vector3.new(x1 - x0, 0.3, z1 - z0), at(xc, 0.15, zc), rgb(30, 28, 46), M.SmoothPlastic, { col = true, rf = 0.15 })
+	-- cerca baixa escura com neon ciano (aberta para a entrada, em +x)
 	for _, d in ipairs({ { xc, z0, x1 - x0, 0.6 }, { xc, z1, x1 - x0, 0.6 }, { x0, zc, 0.6, z1 - z0 } }) do
-		peca(f, "Cerca", Vector3.new(d[3], 5, d[4]), at(d[1], 2.5, d[2]), ROXO, M.Metal, { col = true })
-		peca(f, "CercaNeon", Vector3.new(d[3] + 0.2, 0.4, d[4] + 0.2), at(d[1], 5.2, d[2]), CIANO, M.Neon, { sombra = false })
+		peca(f, "Cerca", Vector3.new(d[3], 3, d[4]), at(d[1], 1.5, d[2]), CASCO, M.Metal, { col = true })
+		peca(f, "CercaNeon", Vector3.new(d[3] + 0.2, 0.3, d[4] + 0.2), at(d[1], 3.1, d[2]), CIANO, M.Neon, neon)
 	end
 	for _, z in ipairs({ z0, z1 }) do
-		peca(f, "CercaEntrada", Vector3.new(0.6, 5, 18), at(x1, 2.5, z + (z == z0 and 9 or -9)), ROXO, M.Metal, { col = true })
+		peca(f, "CercaEntrada", Vector3.new(0.6, 3, 12), at(x1, 1.5, z + (z == z0 and 6 or -6)), CASCO, M.Metal, { col = true })
 	end
-	-- cofre escuro com bordas neon e porta trancada
-	local bx, bz, bw, bd, bh = -226, 230, 32, 36, 18
-	peca(f, "Cofre", Vector3.new(bw, bh, bd), at(bx, bh / 2, bz), rgb(26, 24, 40), M.SmoothPlastic, { col = true })
-	for _, sx in ipairs({ -1, 1 }) do
-		for _, sz in ipairs({ -1, 1 }) do
-			peca(f, "Aresta", Vector3.new(0.6, bh, 0.6), at(bx + sx * bw / 2, bh / 2, bz + sz * bd / 2), CIANO, M.Neon, { sombra = false })
+	-- hangar: paredes laterais e do fundo, arco do telhado em chapas com nervuras neon nas duas bordas
+	local hx0, hx1, hz0, hz1, H = S.HX0, S.HX1, S.HZ0, S.HZ1, S.PAREDE
+	local hxc, hzc, hw, hd = (hx0 + hx1) / 2, (hz0 + hz1) / 2, hx1 - hx0, hz1 - hz0
+	peca(f, "PisoHangar", Vector3.new(hw, S.PISO, hd), at(hxc, S.PISO / 2, hzc), rgb(20, 20, 32), M.SmoothPlastic, { col = true, rf = 0.35 })
+	for _, z in ipairs({ hz0, hz1 }) do
+		peca(f, "ParedeHangar", Vector3.new(hw, H, 1), at(hxc, H / 2, z), CASCO, M.CorrugatedSteel, { col = true })
+		for _, y in ipairs({ 0.8, H - 0.4 }) do
+			peca(f, "FaixaNeon", Vector3.new(hw + 0.2, 0.35, 1.3), at(hxc, y, z), CIANO, M.Neon, neon)
 		end
-		peca(f, "ArestaTopo", Vector3.new(bw + 0.6, 0.6, 0.6), at(bx, bh, bz + sx * bd / 2), CIANO, M.Neon, { sombra = false })
-		peca(f, "ArestaTopo", Vector3.new(0.6, 0.6, bd + 0.6), at(bx + sx * bw / 2, bh, bz), CIANO, M.Neon, { sombra = false })
 	end
-	local fx = bx + bw / 2
-	local porta = peca(f, "PortaSecreta", Vector3.new(1, 12, 12), at(fx + 0.5, 6.5, bz), rgb(50, 46, 75), M.DiamondPlate, { col = true })
+	local R, yA = hd / 2, H
+	local SEG = 9
+	for k = 0, SEG - 1 do
+		local a = math.pi * (k + 0.5) / SEG
+		local corda = 2 * R * math.sin(math.pi / SEG / 2) + 0.3
+		local cf = at(hxc, yA, hzc) * CFrame.Angles(a - math.pi / 2, 0, 0) * CFrame.new(0, R, 0)
+		peca(f, "Arco", Vector3.new(hw, 1, corda), cf, k % 2 == 0 and CASCO or rgb(34, 32, 52), M.CorrugatedSteel, { col = true })
+		for _, x in ipairs({ hx0 - 0.2, hx1 + 0.2 }) do
+			peca(f, "Nervura", Vector3.new(0.6, 0.6, corda), at(x, yA, hzc) * CFrame.Angles(a - math.pi / 2, 0, 0) * CFrame.new(0, R + 0.3, 0), CIANO, M.Neon, neon)
+		end
+	end
+	for _, z in ipairs({ hz0 + 8, hzc, hz1 - 8 }) do -- nervuras do meio (faixas de luz no telhado)
+		peca(f, "Claraboia", Vector3.new(hw - 6, 0.3, 1.2), at(hxc, yA + math.sqrt(R * R - (z - hzc) ^ 2) + 0.6, z), CIANO, M.Neon, neon)
+	end
+	-- frente (x = hx1) e fundo: parede reta até H e faixas horizontais acompanhando o arco
+	local vao, yP = S.VAO, S.PISO
+	local function empena(x, comPorta)
+		if comPorta then
+			local lado = (hd - vao) / 2
+			for _, sz in ipairs({ -1, 1 }) do
+				peca(f, "Fachada", Vector3.new(1, H, lado), at(x, H / 2, hzc + sz * (vao / 2 + lado / 2)), CASCO, M.CorrugatedSteel, { col = true })
+			end
+			peca(f, "Fachada", Vector3.new(1, H - yP - vao, vao), at(x, yP + vao + (H - yP - vao) / 2, hzc), CASCO, M.CorrugatedSteel, { col = true })
+		else
+			peca(f, "Fundo", Vector3.new(1, H, hd), at(x, H / 2, hzc), CASCO, M.CorrugatedSteel, { col = true })
+		end
+		local n = 9
+		for k = 0, n - 1 do
+			local y0 = (k + 0.5) * R / n
+			local w = 2 * math.sqrt(math.max(0, R * R - y0 ^ 2)) + 0.6
+			peca(f, "Empena", Vector3.new(1, R / n + 0.05, w), at(x, yA + y0, hzc), CASCO, M.CorrugatedSteel, { col = true })
+		end
+		for _, sz in ipairs({ -1, 1 }) do
+			peca(f, "Quina", Vector3.new(1.4, H, 0.6), at(x, H / 2, hzc + sz * (hd / 2)), CIANO, M.Neon, neon)
+		end
+	end
+	empena(hx1, true)
+	empena(hx0, false)
+	-- porta de cofre redonda: disco (PortaSecreta) + detalhes que andam junto (PortaDetalhe), soleira e moldura neon
+	local fx = hx1 + 0.5
+	local yc = yP + vao / 2
+	peca(f, "Soleira", Vector3.new(5, yP, vao + 8), at(fx + 2.5, yP / 2, hzc), rgb(40, 38, 60), M.DiamondPlate, { col = true })
+	peca(f, "MolduraCofre", Vector3.new(0.5, S.DISCO + 2.4, S.DISCO + 2.4), at(fx + 0.2, yc, hzc) , CIANO, M.Neon, { forma = "Cyl", sombra = false })
+	peca(f, "AnelCofre", Vector3.new(0.7, S.DISCO + 1.4, S.DISCO + 1.4), at(fx + 0.35, yc, hzc), rgb(50, 52, 70), M.Metal, { forma = "Cyl" })
+	local porta = peca(f, "PortaSecreta", Vector3.new(1.4, S.DISCO, S.DISCO), at(fx + 1.2, yc, hzc), rgb(70, 74, 96), M.DiamondPlate, { col = true, forma = "Cyl" })
 	porta:SetAttribute("Trancada", true)
-	peca(f, "PortaMoldura", Vector3.new(0.6, 13.4, 13.4), at(fx + 0.2, 6.5, bz), CIANO, M.Neon, { sombra = false })
-	peca(f, "Cadeado", Vector3.new(1.2, 3, 3), at(fx + 1.3, 6.5, bz), CIANO, M.Neon, { sombra = false })
-	peca(f, "Argola", Vector3.new(0.6, 2.2, 2.2), at(fx + 1.3, 8.6, bz) * CFrame.Angles(0, 0, math.pi / 2), rgb(180, 250, 255), M.Neon, { forma = "Cyl", sombra = false })
-	local pl = peca(f, "PlacaSecreta", Vector3.new(0.5, 4, 26), at(fx + 0.4, 15, bz), rgb(15, 14, 26), M.SmoothPlastic)
-	texto(pl, "ÁREA SECRETA", CIANO, "Right")
-	local luz = Instance.new("PointLight")
-	luz.Range, luz.Brightness, luz.Color = 22, 2, CIANO
-	luz.Parent = porta
-	for k, p in ipairs({ { -246, 210 }, { -246, 251 }, { -200, 252 } }) do
-		local base = at(p[1], 0, p[2])
-		poste(f, "Tronco", base, 6, 1.2, rgb(60, 50, 70), M.SmoothPlastic)
-		peca(f, "Copa", Vector3.new(8, 8, 8), base * at(0, 8.5, 0), rgb(90, 60, 150), M.SmoothPlastic, { forma = "Ball" })
-		peca(f, "Brilho", Vector3.new(1, 1, 1), base * at(2.5, 10, 2.5), CIANO, M.Neon, { forma = "Ball", sombra = false })
+	local pc = porta.CFrame
+	local function det(nome, tam, rel, cor, mat, op)
+		local d = peca(f, nome, tam, pc * rel, cor, mat, op)
+		d:SetAttribute("PortaDetalhe", true)
+		d.Name = "PortaDetalhe"
+		return d
 	end
+	det("Aro", Vector3.new(0.4, S.DISCO - 1.2, S.DISCO - 1.2), CFrame.new(0.6, 0, 0), CIANO, M.Neon, { forma = "Cyl", sombra = false })
+	det("Face", Vector3.new(0.4, S.DISCO - 2.2, S.DISCO - 2.2), CFrame.new(0.75, 0, 0), rgb(60, 64, 86), M.DiamondPlate, { forma = "Cyl" })
+	det("Cubo", Vector3.new(1.2, 4, 4), CFrame.new(1.2, 0, 0), rgb(90, 96, 120), M.Metal, { forma = "Cyl" })
+	det("CuboNeon", Vector3.new(1.3, 1.6, 1.6), CFrame.new(1.4, 0, 0), CIANO, M.Neon, { forma = "Cyl", sombra = false })
+	for k = 0, 2 do -- volante de 3 raios
+		det("Raio", Vector3.new(0.6, 9, 0.8), CFrame.new(1.5, 0, 0) * CFrame.Angles(k * math.pi / 3, 0, 0), rgb(170, 180, 200), M.Metal)
+	end
+	for k = 0, 7 do -- travas na borda
+		local a = k * math.pi / 4
+		det("Trava", Vector3.new(0.8, 1, 1), CFrame.new(0.9, math.cos(a) * (S.DISCO / 2 - 1.6), math.sin(a) * (S.DISCO / 2 - 1.6)), ROXO, M.Neon, { sombra = false })
+	end
+	local luz = Instance.new("PointLight")
+	luz.Range, luz.Brightness, luz.Color = 24, 2.5, CIANO
+	luz.Parent = porta
+	-- "???" aceso sobre a porta e aviso na rua
+	local pl = peca(f, "PlacaSecreta", Vector3.new(0.6, 5, 16), at(fx + 0.6, H + 4.5, hzc), rgb(12, 12, 22), M.SmoothPlastic)
+	texto(pl, "???", CIANO, "Right")
+	peca(f, "PlacaNeon", Vector3.new(0.4, 5.8, 16.8), at(fx + 0.2, H + 4.5, hzc), ROXO, M.Neon, neon)
+	local sl = Instance.new("SurfaceLight")
+	sl.Face, sl.Range, sl.Brightness, sl.Color = Enum.NormalId.Right, 16, 2, CIANO
+	sl.Parent = pl
 	placa(f, "AvisoSecreto", Vector3.new(-178, 0.3, 196), Vector3.new(-160, 0.3, 190), "??? NÃO ENTRE ???", 11, 2.4, rgb(15, 14, 26), CIANO, 5)
+	-- caminho neon até a porta e dois mastros de antena com luz roxa
+	for _, sz in ipairs({ -1, 1 }) do
+		peca(f, "Pista", Vector3.new(x1 - fx - 5, 0.06, 0.5), at((fx + 5 + x1) / 2, 0.33, hzc + sz * 6), CIANO, M.Neon, neon)
+		local b = at(fx + 8, 0, hzc + sz * 15)
+		poste(f, "Mastro", b, 16, 0.8, CASCO, M.Metal)
+		peca(f, "Pisca", Vector3.new(1.4, 1.4, 1.4), b * at(0, 16.4, 0), ROXO, M.Neon, { forma = "Ball", sombra = false })
+		peca(f, "Anel", Vector3.new(0.4, 3, 3), b * at(0, 11, 0) * CFrame.Angles(0, 0, math.pi / 2), CIANO, M.Neon, { forma = "Cyl", sombra = false })
+	end
+	-- dentro: 3 pedestais com holofote (pasta Pedestais: Main.server põe os carros Secretos em vitrine), névoa e brilhos
+	local ped = Instance.new("Folder")
+	ped.Name = "Pedestais"
+	ped.Parent = f
+	for k, z in ipairs({ hzc - 13, hzc, hzc + 13 }) do
+		local x = hxc - 4
+		local base = peca(ped, "Pedestal" .. k, Vector3.new(1.4, 10, 10), at(x, yP + 0.7, z) * CFrame.Angles(0, 0, math.pi / 2), rgb(40, 40, 60), M.Metal, { col = true, forma = "Cyl", rf = 0.3 })
+		base:SetAttribute("Topo", Vector3.new(x, yP + 1.4, z))
+		peca(f, "PedestalNeon", Vector3.new(0.3, 10.6, 10.6), at(x, yP + 0.2, z) * CFrame.Angles(0, 0, math.pi / 2), CIANO, M.Neon, { forma = "Cyl", sombra = false })
+		local cab = peca(f, "Holofote", Vector3.new(1.6, 1.6, 1.6), at(x, yA + 2, z), rgb(220, 250, 255), M.Neon, { forma = "Ball", sombra = false })
+		local s2 = Instance.new("SpotLight")
+		s2.Face, s2.Angle, s2.Range, s2.Brightness, s2.Color = Enum.NormalId.Bottom, 45, 26, 4, rgb(200, 245, 255)
+		s2.Parent = cab
+		peca(f, "Feixe", Vector3.new(yA - yP, 4.5, 4.5), at(x, (yA + 2 + yP) / 2, z) * CFrame.Angles(0, 0, math.pi / 2), CIANO, M.Neon, { forma = "Cyl", t = 0.94, sombra = false })
+	end
+	local nev = peca(f, "Nevoa", Vector3.new(hw - 4, 1, hd - 4), at(hxc, yP + 0.6, hzc), CIANO, M.SmoothPlastic, { t = 1, sombra = false })
+	nev.CanQuery = false
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "Nevoa"
+	e.Color = ColorSequence.new(rgb(90, 200, 255), rgb(150, 90, 255))
+	e.Size = NumberSequence.new(9)
+	e.Transparency = NumberSequence.new(0.85)
+	e.Lifetime, e.Rate, e.Speed = NumberRange.new(6, 9), 5, NumberRange.new(0.5, 1.2)
+	e.LightEmission = 0.3
+	e.Parent = nev
+	local b2 = Instance.new("ParticleEmitter")
+	b2.Name = "Brilhos"
+	b2.Color = ColorSequence.new(CIANO)
+	b2.Size = NumberSequence.new(0.25)
+	b2.LightEmission, b2.Lifetime, b2.Rate, b2.Speed = 1, NumberRange.new(2, 4), 12, NumberRange.new(1, 3)
+	b2.Parent = nev
+	local fora = peca(f, "NevoaPorta", Vector3.new(4, 1, vao + 6), at(fx + 3, yP + 0.4, hzc), CIANO, M.SmoothPlastic, { t = 1, sombra = false })
+	fora.CanQuery = false
+	local e2 = e:Clone()
+	e2.Rate, e2.Size = 2, NumberSequence.new(5)
+	e2.Parent = fora
+end
+
+--- CFrames (em cima de cada pedestal, olhando para a porta) onde ficam os carros Secretos em vitrine.
+function MapBuilder.pedestaisSecretos(mapaModel): { CFrame }
+	local a = mapaModel:FindFirstChild("AreaSecreta", true)
+	local p = a and a:FindFirstChild("Pedestais")
+	local t = {}
+	if not p then return t end
+	for k = 1, 3 do
+		local b = p:FindFirstChild("Pedestal" .. k)
+		local topo = b and b:GetAttribute("Topo")
+		if topo then table.insert(t, CFrame.lookAt(topo, topo + Vector3.new(1, 0, 0))) end
+	end
+	return t
 end
 
 -- ------------------------------------------------------------------ fundos das garagens

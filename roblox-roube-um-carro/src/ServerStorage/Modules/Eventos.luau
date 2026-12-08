@@ -36,8 +36,7 @@ local function aplicar(id, liga: boolean)
 		local p = porta()
 		if p then
 			p:SetAttribute("Trancada", not liga)
-			p.CanCollide = not liga
-			p.Transparency = liga and 0.8 or 0
+			p.CanCollide = not liga -- a porta de cofre gira e desliza no cliente (UI/PortaSecreta) quando Trancada = false
 		end
 	elseif id == "noite_supercarros" then
 		pcall(function() Lighting.ClockTime = liga and Eventos.AJUSTES.HORA_NOITE or Eventos.AJUSTES.HORA_DIA end)

@@ -133,7 +133,7 @@ UIF.Name = "UI"
 UIF.Parent = SPS
 local L = "tests/_lua/StarterPlayer/StarterPlayerScripts/"
 for _, n in ipairs({ "Tema", "App", "Notificacoes", "HUD", "Inventario", "Veiculos", "Raridades", "UpgradesUI", "Ranking", "Configuracoes",
-	"RouboUI", "Etiquetas", "Chegada", "MenuPrincipal" }) do
+	"RouboUI", "Etiquetas", "Chegada", "PortaSecreta", "MenuPrincipal" }) do
 	MODULE(UIF, n, L .. "UI/" .. n .. ".lua")
 end
 local scr = Instance.new("LocalScript")
@@ -567,6 +567,31 @@ do
 	check(Ch.observar(Instance.new("Model")) == false, "sem atributos não anima")
 	check(Config.RARIDADES[5].cor ~= nil, "cor da raridade existe")
 	car:Destroy()
+end
+-- item 1 (acabamento): porta de cofre abre no cliente com SecretaLiberada e fecha sem
+do
+	local PS = M.PortaSecreta
+	local mp = require(MODS.MapBuilder).build(workspace)
+	local area = mp.model:FindFirstChild("AreaSecreta", true)
+	check(PS.ligar(area) == true, "porta ligada")
+	local porta = area.PortaSecreta
+	local base = porta.CFrame
+	local det
+	for _, d in ipairs(area:GetChildren()) do if d:GetAttribute("PortaDetalhe") then det = d break end end
+	local rel = base:ToObjectSpace(det.CFrame)
+	PS.abrir(true)
+	PS.passo((PS.AJUSTES.GIRO + PS.AJUSTES.DESLIZE) / 2)
+	check(PS.fracao() > 0 and PS.fracao() < 1, "abrindo")
+	PS.passo(10)
+	check(PS.fracao() == 1 and porta.CanCollide == false, "aberta e sem colisão (local)")
+	check(near((porta.Position - base.Position).Magnitude, PS.AJUSTES.DESLOCA, 0.01), "deslizou para o lado")
+	check(near((det.Position - (porta.CFrame * rel).Position).Magnitude, 0, 1e-4), "detalhes andam com o disco")
+	PS.abrir(false)
+	PS.passo(10)
+	check(PS.fracao() == 0 and porta.CanCollide == true and near((porta.Position - base.Position).Magnitude, 0, 1e-4), "fecha de volta")
+	local p0 = PS.pose(base, 0)
+	check(p0 == base or near((p0.Position - base.Position).Magnitude, 0, 1e-6), "pose 0 = fechada")
+	mp.model:Destroy()
 end
 -- sons (item 6 do acabamento): todos com id de asset, sem reserva rbxasset, música em loop no SoundService
 local Ids = require(SHARED.Ids)
