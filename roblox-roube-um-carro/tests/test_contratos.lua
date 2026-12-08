@@ -66,7 +66,7 @@ local mini = CB.build(Cat.get("bolinha"), CFrame.new(), { escala = 0.3, ancorado
 check(mini.PrimaryPart.Anchored == false and mini.PrimaryPart.Size.Z < CB.TAMANHO.Z, "miniatura")
 -- Main.server e Main.client (stubs) rodam sem erro
 local m2 = RUNSCRIPT("tests/_lua/ServerScriptService/Main.lua", Instance.new("Script"))
-check(m2 and #m2.garagens == 8, "Main.server monta o mapa")
+check(m2 and #m2.garagens == Config.BASES.QUANTIDADE and #m2.garagens == 10, "Main.server (Boot) monta o mapa v2 com 10 bases")
 local rc = RUNSCRIPT("tests/_lua/StarterPlayer/StarterPlayerScripts/Main.lua")
 check(rc and rc.Estado ~= nil, "Main.client obtém os remotos")
 

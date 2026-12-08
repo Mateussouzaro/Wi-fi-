@@ -84,7 +84,11 @@ esperado = {k: str(v["assetId"]) for k, v in ids.items() if isinstance(v, dict)}
 check(len(bases) == 9 and bases == esperado, f"CarFormas.BASES (9 malhas) == assets/modelos/ids.json ({bases} vs {esperado})")
 # mapa, remotos, interface
 main = src("ServerScriptService/Main")
-check("MapBuilder.build(workspace)" in main and "Remotes.criar(RS)" in main, "Main.server monta o mapa e cria os remotos")
+check("Boot.iniciar" in main, "Main.server chama Boot.iniciar")
+boot = src("ServerStorage/Modules/Boot")
+check("Remotes.criar(RS)" in boot, "Boot cria os remotos")
+check("MapBuilder.essencial" in boot and "MapBuilder.decor" in boot, "Boot monta o mapa v2 (MapBuilder.essencial + decor)")
+check("GarageBuilder.base" in src("ServerStorage/Modules/MapBuilder"), "MapBuilder v2 monta as bases")
 check("GarageBuilder.build" in src("ServerStorage/Modules/MapBuilder"), "MapBuilder monta as garagens")
 rem = src("ReplicatedStorage/Shared/Remotes")
 for g in ("FUNCOES", "PEDIDOS", "EVENTOS"):

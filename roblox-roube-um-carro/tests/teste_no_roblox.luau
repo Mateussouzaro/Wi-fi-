@@ -6,7 +6,7 @@
 --    remotos criados e ligados, ida e volta do PedirEstado, Diagnostico.erros vazio, nenhum MessageError no log.
 -- Tudo em xpcall com traceback (falha do harness ≠ falha do jogo). Nunca lê Lighting.Technology nem outra
 -- propriedade restrita. Imprime "SMOKE_JSON {...}" (o .py grava production/qa/smoke-roblox-<versão>.json).
-local AJUSTES = { ESPERA_AUTO = 5, MIN_PARTES = 3000 }
+local AJUSTES = { ESPERA_AUTO = 5, MIN_PARTES = 2000 } -- MIN_PARTES: piso do mapa v2 (~2.315 peças offline); os 3.000 eram da v1
 local HttpService = game:GetService("HttpService")
 local LogService = game:GetService("LogService")
 local SS = game:GetService("ServerStorage")

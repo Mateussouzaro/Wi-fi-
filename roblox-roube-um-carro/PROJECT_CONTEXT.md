@@ -12,7 +12,7 @@ Resumo curto e atualizado. **v2 em andamento: `design/brief-v2.md` + `design/pla
 - Experiência nova: universo **10781707792**, lugar raiz **111847059153946**. O nome na Open Cloud ainda é
   "Roube o Ovo" (trocar para "Roube um Carro" com PATCH do lugar raiz, `updateMask=displayName,description`).
   A mesma chave Open Cloud do Porto Solaris cobre esta experiência. No código, os IDs ficam SÓ em `config/ids.json`.
-- Estado (2026-12-08): **PUBLICADO, versão 6** (Saved 6 → Published 6), nome "Roube um Carro" + descrição pt-BR (PATCH do
+- Estado (2026-12-08): **PUBLICADO, versão 8** (v7 provisória do G1, ver abaixo); antes: versão 6 (Saved 6 → Published 6), nome "Roube um Carro" + descrição pt-BR (PATCH do
   lugar raiz). https://www.roblox.com/games/111847059153946. Smoke no Roblox não rodou: a chave não tem o escopo de
   Luau Execution (403 "Scope not authorized").
 
@@ -45,6 +45,14 @@ Resumo curto e atualizado. **v2 em andamento: `design/brief-v2.md` + `design/pla
   Remotes v2 (+`DESLIGADOS`/`ligado`), Esquema v2 com migração v1→v2, stubs (`Corredor`, `Arremesso`, `Lona`,
   `Carregar`, `DonoNPC`, `Sniper`, `Barracas`, `Fusao`), `Boot` esqueleto; Main.server respeita `RECURSOS`.
   Próximo: G1a ∥ G1b (donos em `design/plan-v2.md` §3).
+
+## v7 provisória (G1 stopgap, 2026-12-08) — Story: ROUBE-V2-G1-stopgap
+
+- **PUBLICADO, versão 8** (Saved 8 → Published 8; a "v7" do dono): mapa v2 (G1a) + Boot/smoke/lint (G1b).
+- Smoke real na Saved 8 PASSOU (`production/qa/smoke-roblox-8.json`): 2316 peças, 10 bases, SpawnLocation,
+  28 remotos (13 ligados), 0 erros de Diagnostico, 0 MessageError; autoRun = false (o harness chamou o Boot).
+- Piso do smoke baixado de 3.000 para 2.000 peças (o mapa v2 tem ~2.315; os 3.000 eram da v1).
+- Sem loop ainda (chave, lonas, donos, sniper = G2). Próximo: G2 ∥ G3.
 
 ## Decisões (do dono, finais — v1)
 

@@ -1,0 +1,113 @@
+{
+ "universo": "10781707792",
+ "lugar": "111847059153946",
+ "versao": 8,
+ "ok": true,
+ "sha256": "1819e21cf7c6df4946645d4e7f212b70a03e8f9d9ebf7c5cb08a41ee03976ef6",
+ "data": "2026-12-08T05:03:29Z",
+ "estado": "COMPLETE",
+ "erroTarefa": null,
+ "smoke": {
+  "ok": true,
+  "log": [],
+  "harness": [],
+  "checks": [
+   {
+    "nome": "partes > 2000",
+    "ok": true,
+    "detalhe": "2316"
+   },
+   {
+    "nome": "bases = 10",
+    "ok": true,
+    "detalhe": "10"
+   },
+   {
+    "nome": "SpawnLocation presente",
+    "ok": true
+   },
+   {
+    "nome": "remotos criados",
+    "ok": true,
+    "detalhe": "28"
+   },
+   {
+    "nome": "remotos ligados",
+    "ok": true,
+    "detalhe": "13"
+   },
+   {
+    "nome": "ida e volta do PedirEstado (servidor)",
+    "ok": true,
+    "detalhe": "false/nil"
+   },
+   {
+    "nome": "Diagnostico.erros vazio",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "nenhum MessageError no log",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "harness sem falha própria",
+    "ok": true,
+    "detalhe": "0"
+   }
+  ],
+  "erros": [],
+  "diagnostico": {
+   "passos": [
+    "servicos: ok",
+    "remotos: ok",
+    "handlers: ok",
+    "jogadores: ok",
+    "mapa: ok",
+    "reserva: ok",
+    "require/PlayerData: ok",
+    "require/AntiAbuso: ok",
+    "require/Robux: ok",
+    "require/GarageService: ok",
+    "require/Progresso: ok",
+    "require/Renda: ok",
+    "require/Eventos: ok",
+    "require/Upgrades: ok",
+    "require/Carregar: ok",
+    "require/Lona: ok",
+    "require/Arremesso: ok",
+    "require/DonoNPC: ok",
+    "require/Sniper: ok",
+    "require/Barracas: ok",
+    "require/Fusao: ok",
+    "iniciar/PlayerData: ok",
+    "iniciar/AntiAbuso: ok",
+    "iniciar/Robux: ok",
+    "iniciar/GarageService: ok",
+    "iniciar/Progresso: ok",
+    "iniciar/Renda: ok",
+    "iniciar/Eventos: ok",
+    "iniciar/Upgrades: ok",
+    "iniciar/Carregar: ok",
+    "iniciar/Lona: ok",
+    "iniciar/Arremesso: ok",
+    "iniciar/DonoNPC: ok",
+    "iniciar/Sniper: ok",
+    "iniciar/Barracas: ok",
+    "iniciar/Fusao: ok",
+    "modulos: ok",
+    "fila: ok",
+    "decor: ok",
+    "laco: ok",
+    "diagnostico: ok"
+   ],
+   "ligados": 13,
+   "remotos": 28,
+   "bases": 10,
+   "partes": 2316,
+   "spawn": true
+  },
+  "autoRun": false
+ }
+}
