@@ -39,15 +39,23 @@
    "Center"
   ],
   "Material": [
+   "Asphalt",
+   "Basalt",
    "Concrete",
    "DiamondPlate",
    "Fabric",
    "ForceField",
    "Glass",
+   "Grass",
+   "Ice",
    "Marble",
    "Metal",
    "Neon",
+   "Sand",
+   "Sandstone",
+   "Slate",
    "SmoothPlastic",
+   "Snow",
    "Wood"
   ],
   "ModelStreamingMode": [
@@ -81,9 +89,6 @@
   ],
   "SurfaceType": [
    "Smooth"
-  ],
-  "Technology": [
-   "Future"
   ],
   "TextXAlignment": [
    "Center",
@@ -172,6 +177,7 @@
   "MaxDistance",
   "ModelStreamingMode",
   "Name",
+  "Neutral",
   "ObjectText",
   "OnInvoke",
   "OnServerInvoke",
