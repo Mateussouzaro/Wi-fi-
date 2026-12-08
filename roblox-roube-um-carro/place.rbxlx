@@ -2661,7 +2661,7 @@ local Corredor = {}
 --- Geometria (studs, coordenadas locais do corredor): margem temática entre a mureta e os prédios; prédios de
 --- PREDIO_X0 a PREDIO_X1; poleiro (sacada da torre) com a borda de dentro em POLEIRO_X; olho do sniper = pos + OLHO.
 Corredor.GEO = {
-	MURETA = 1.5, MURETA_ALTURA = 3, MARGEM_X1 = 38, PREDIO_X0 = 38, PREDIO_X1 = 58,
+	MURETA = 1.5, MURETA_ALTURA = 1.2, MARGEM_X1 = 38, PREDIO_X0 = 38, PREDIO_X1 = 58,
 	POLEIRO_X = 35, POLEIRO_Y = 30, OLHO = Vector3.new(0, 3, 0), FIM = 6,
 }
 local G = Corredor.GEO
@@ -2673,11 +2673,11 @@ Corredor.TEMAS = {
 	deserto = { chao = rgb(236, 180, 100), mat = M.Sandstone, margem = rgb(220, 160, 90), mureta = rgb(190, 120, 70), predios = { rgb(230, 170, 110), rgb(250, 210, 150), rgb(210, 140, 100) }, destaque = rgb(90, 190, 90) },
 	floresta = { chao = rgb(70, 160, 80), mat = M.Grass, margem = rgb(55, 130, 65), mureta = rgb(120, 90, 60), predios = { rgb(150, 110, 80), rgb(120, 200, 140), rgb(200, 170, 120) }, destaque = rgb(40, 120, 60) },
 	neve = { chao = rgb(240, 248, 255), mat = M.Snow, margem = rgb(200, 230, 250), matMargem = M.Ice, mureta = rgb(170, 210, 240), predios = { rgb(180, 210, 255), rgb(240, 240, 255), rgb(200, 180, 255) }, destaque = rgb(120, 200, 255) },
-	lava = { chao = rgb(70, 56, 60), mat = M.Basalt, margem = rgb(255, 110, 30), matMargem = M.Neon, mureta = rgb(45, 40, 45), predios = { rgb(80, 60, 65), rgb(110, 70, 60), rgb(60, 50, 60) }, destaque = rgb(255, 120, 30) },
+	lava = { chao = rgb(58, 40, 44), mat = M.Basalt, margem = rgb(255, 110, 30), matMargem = M.Neon, mureta = rgb(45, 40, 45), predios = { rgb(80, 60, 65), rgb(110, 70, 60), rgb(60, 50, 60) }, destaque = rgb(255, 120, 30) },
 	neon = { chao = rgb(50, 50, 78), mat = M.Asphalt, margem = rgb(35, 35, 60), mureta = rgb(60, 60, 90), predios = { rgb(60, 50, 110), rgb(40, 60, 100), rgb(90, 50, 120) }, destaque = rgb(255, 60, 200) },
 	doces = { chao = rgb(255, 180, 215), mat = M.SmoothPlastic, margem = rgb(255, 235, 245), mureta = rgb(255, 120, 170), predios = { rgb(255, 200, 230), rgb(190, 240, 255), rgb(255, 240, 170) }, destaque = rgb(255, 60, 100) },
 	cogumelos = { chao = rgb(160, 120, 210), mat = M.Grass, margem = rgb(120, 90, 180), mureta = rgb(100, 70, 140), predios = { rgb(200, 160, 240), rgb(150, 220, 200), rgb(240, 170, 210) }, destaque = rgb(255, 80, 80) },
-	espaco = { chao = rgb(30, 30, 58), mat = M.Slate, margem = rgb(20, 20, 40), mureta = rgb(60, 60, 100), predios = { rgb(50, 50, 90), rgb(70, 50, 110), rgb(40, 60, 100) }, destaque = rgb(0, 255, 230) },
+	espaco = { chao = rgb(22, 20, 50), mat = M.Slate, margem = rgb(20, 20, 40), mureta = rgb(60, 60, 100), predios = { rgb(50, 50, 90), rgb(70, 50, 110), rgb(40, 60, 100) }, destaque = rgb(0, 255, 230) },
 }
 
 --- Raridade "da placa" da faixa: a de maior peso (empate -> a mais rara).
@@ -2845,7 +2845,7 @@ Corredor.ENFEITES = E
 -- enfeite da faixa (bioma) no pé b; k = índice para variar
 local PROPS = {
 	grama = function(p, b, k) if k % 2 == 0 then E.arvore(p, b, 1) else E.flores(p, b, 1, k) end end,
-	praia = function(p, b, k) if k % 2 == 0 then E.palmeira(p, b, 1, k) else E.guardasol(p, b, 1, k) end end,
+	praia = function(p, b, k) if k % 3 == 1 then E.guardasol(p, b, 1, k) else E.palmeira(p, b, 1.3, k) end end,
 	deserto = function(p, b, k) if k % 3 == 2 then E.rocha(p, b, 1, k) else E.cacto(p, b, 1) end end,
 	floresta = function(p, b, k) E.pinheiro(p, b, 1 + (k % 2) * 0.25, k, false) end,
 	neve = function(p, b, k) if k % 2 == 0 then E.boneco(p, b, 1) else E.pinheiro(p, b, 1, k, true) end end,
@@ -2981,16 +2981,20 @@ local function faixaDecor(h, f)
 	end
 	-- detalhe de chão por tema (plano, sem colisão)
 	if fx.bioma == "lava" then
-		for j = 0, 3 do
-			peca(pasta, "Rachadura", Vector3.new(0.6, 0.06, 14), P(-21 + j * 14, 0.07, fx.z0 + 20) * CFrame.Angles(0, 0.5 - j * 0.3, 0), rgb(255, 120, 30), M.Neon, { sombra = false })
+		for j = 0, 7 do -- rachaduras de lava nas pontas da faixa (fora dos carros) e brilho nas muretas
+			local z = (j % 2 == 0) and fx.z0 + 4 or fx.z1 - 4
+			peca(pasta, "Rachadura", Vector3.new(1, 0.06, 9), P(-24 + math.floor(j / 2) * 16, 0.07, z) * CFrame.Angles(0, 1.1 + (j % 3) * 0.4, 0), rgb(255, 120, 30), M.Neon, { sombra = false })
+		end
+		for _, sx in ipairs({ -1, 1 }) do
+			peca(pasta, "Brilho", Vector3.new(0.3, 0.4, C.FAIXA_COMPRIMENTO), P(sx * (C.LARGURA / 2 + 0.1), G.MURETA_ALTURA - 0.3, (fx.z0 + fx.z1) / 2), rgb(255, 90, 20), M.Neon, { sombra = false })
 		end
 	elseif fx.bioma == "neon" then
 		for _, x in ipairs({ -10, 10 }) do
 			peca(pasta, "Faixa", Vector3.new(0.5, 0.06, C.FAIXA_COMPRIMENTO - 2), P(x, 0.07, (fx.z0 + fx.z1) / 2), rgb(0, 230, 255), M.Neon, { sombra = false })
 		end
 	elseif fx.bioma == "espaco" then
-		for j = 1, 10 do
-			peca(pasta, "Estrela", Vector3.new(0.6, 0.06, 0.6), P(-28 + hash(j * 3 + f) * 56, 0.07, fx.z0 + hash(j * 5 + f) * 40), rgb(255, 255, 220), M.Neon, { sombra = false })
+		for j = 1, 24 do
+			peca(pasta, "Estrela", Vector3.new(0.9, 0.06, 0.9), P(-28 + hash(j * 3 + f) * 56, 0.07, fx.z0 + hash(j * 5 + f) * 40), rgb(255, 255, 220), M.Neon, { sombra = false })
 		end
 	elseif fx.bioma == "praia" then
 		peca(pasta, "Espuma", Vector3.new(0.8, 0.08, C.FAIXA_COMPRIMENTO), P(-(C.LARGURA / 2 + G.MURETA + 0.6), 0.07, (fx.z0 + fx.z1) / 2), BRANCO, M.SmoothPlastic, { sombra = false })
@@ -5711,6 +5715,27 @@ local function montarSaguao(h)
 	h.areas.saguao = areaCaixa(f, "saguao", V2.SAGUAO[1], V2.SAGUAO[2], V2.SAGUAO[3], V2.SAGUAO[4])
 end
 
+-- fora do corredor e do saguão: árvores e morros (enche a vista de cima; nada colide)
+local function montarBorda(h)
+	local f = Instance.new("Folder")
+	f.Name = "Borda"
+	f.Parent = h.model
+	local k = 0
+	for z = 10, 440, 30 do
+		for _, sx in ipairs({ -1, 1 }) do
+			for j = 0, 2 do
+				k = k + 1
+				local x = sx * (72 + j * 50 + hash(k) * 24)
+				if hash(k * 3) < 0.7 then
+					arvore(f, x, z + hash(k * 7) * 16, 0.8 + hash(k * 5) * 0.5, k)
+				else
+					peca(f, "Morro", Vector3.new(40, 16, 34) * (0.7 + hash(k * 11) * 0.6), at(x, -2, z), rgb(95, 195, 85), M.Grass, { forma = "Ball" })
+				end
+			end
+		end
+	end
+end
+
 --- Resto do mapa v2. Aceita o handle do essencial (ou `pai`: usa o último handle). Nunca lança.
 function MapBuilder.decor(alvo, opts)
 	local ehInstancia = alvo == nil or typeof(alvo) == "Instance"
@@ -5727,6 +5752,7 @@ function MapBuilder.decor(alvo, opts)
 	end
 	secao(h, "praca", montarPracaV2, h)
 	secao(h, "saguao", montarSaguao, h)
+	secao(h, "borda", montarBorda, h)
 	return h
 end
 

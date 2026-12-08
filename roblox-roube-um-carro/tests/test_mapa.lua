@@ -128,8 +128,8 @@ local pasta = Instance.new("Folder")
 pasta.Parent = workspace
 local e = MB.essencial(pasta)
 check(#e.erros == 0 and #e.bases == 10 and e.spawnPart and e.corredor and e.plataforma, "essencial sozinho")
-MB.decor(e, { falhar = { luz = true, corredor_decor = true, predios = true, praca = true, saguao = true } })
-check(#e.erros == 5, "5 seções de decor falharam e foram registradas (" .. #e.erros .. ")")
+MB.decor(e, { falhar = { luz = true, corredor_decor = true, predios = true, praca = true, saguao = true, borda = true } })
+check(#e.erros == 6, "6 seções de decor falharam e foram registradas (" .. #e.erros .. ")")
 check(e.model.Parent == pasta and #e.bases == 10 and e.bases[10].model.Parent and e.spawnPart.Parent and e.corredor.pontos[50].part.Parent, "chão, spawn, bases e pontos de pé")
 -- falhas dentro do corredor (enfeites e prédios por faixa) também viram erro, sem lançar
 local e2 = MB.essencial(pasta)

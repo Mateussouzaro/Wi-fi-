@@ -1,4 +1,4 @@
-// Renders do mapa (etapa B): node tests/shoot.js [nome ...]   (da pasta do projeto)
+// Renders do mapa v2 (G1a, ROUBE-V2-G1a): node tests/shoot.js [nome ...]   (da pasta do projeto)
 // Monta o mapa no mock (tests/dump_mapa.lua), desenha com three.js (Chromium headless + three.module.js do
 // roblox-idols-neon) e grava production/qa/evidence/roube-mapa-<nome>.png. Aproximação da luz Future do Roblox.
 const { chromium } = require('playwright');
@@ -7,14 +7,13 @@ const raiz = path.join(__dirname, '..');
 const three = [path.join(raiz, 'tests/three.module.js'), path.join(raiz, '../roblox-idols-neon/tests/three.module.js'), path.join(raiz, '../roblox-fazenda-amiga/tests/three.module.js')].find(f => fs.existsSync(f));
 const saida = path.join(raiz, '../production/qa/evidence');
 const SHOTS = {
-  visao: [[250, 250, -360], [0, 0, 10], 55],
-  garagem: [[-22, 26, -205], [-95, 7, -165], 60],
-  garagem_dentro: [[-74, 15, -196], [-140, 1, -150], 70],
-  esteira: [[14, 12, -118], [0, 4, 60], 62],
-  concessionaria: [[45, 22, 168], [0, 12, 236], 60],
-  secreta: [[-160, 16, 192], [-222, 12, 232], 62],
-  secreta_dentro: [[-204, 10, 214], [-232, 2, 236], 72],
-  rua: [[0, 9, -240], [0, 7, 0], 65],
+  visao: [[150, 230, -150], [0, 0, 190], 58],
+  bases: [[0, 120, 40], [0, 0, -140], 72],
+  praca: [[0, 28, -22], [0, 4, -95], 68],
+  praia: [[22, 15, 28], [-8, 3, 66], 62],
+  lava: [[22, 16, 188], [-6, 3, 226], 62],
+  espaco: [[22, 18, 340], [0, 8, 398], 64],
+  plataforma: [[0, 7, -12], [0, 3, 140], 66],
 };
 execSync('python3 -I tests/luau2lua.py src tests/_lua', { cwd: raiz });
 const out = execSync('node tests/run_t.js tests/dump_mapa.lua', { cwd: raiz, maxBuffer: 1 << 30 }).toString();
@@ -45,7 +44,7 @@ sc.fog = new THREE.Fog(0xc8e6ff, 500, 1500);
 sc.add(new THREE.HemisphereLight(0xdff0ff, 0x7a8a60, 0.9));
 const sun = new THREE.DirectionalLight(0xfff4e0, 2.4); sun.position.set(-160, 260, -220); sun.castShadow = true;
 sun.shadow.mapSize.set(8192, 8192); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.3;
-Object.assign(sun.shadow.camera, { left: -320, right: 320, top: 320, bottom: -320, near: 1, far: 900 });
+Object.assign(sun.shadow.camera, { left: -420, right: 420, top: 420, bottom: -420, near: 1, far: 1200 }); sun.target.position.set(0, 0, 100); sun.position.set(-160, 300, -120);
 sc.add(sun); sc.add(sun.target);
 const imagens = {}, espera = [];
 const FACES = ["Right", "Left", "Top", "Bottom", "Back", "Front"];
@@ -108,7 +107,7 @@ window.ready = true;
   const nomes = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SHOTS);
   for (const n of nomes) {
     await p.evaluate(([a, c, f]) => window.shot(a, c, f), SHOTS[n]);
-    const f = path.join(saida, `roube-mapa-${n}.png`);
+    const f = path.join(saida, `roube-v2-mapa-${n}.png`);
     await p.screenshot({ path: f }); console.log(f);
   }
   await b.close();

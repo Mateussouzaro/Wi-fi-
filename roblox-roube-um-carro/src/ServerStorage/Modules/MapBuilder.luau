@@ -1082,6 +1082,27 @@ local function montarSaguao(h)
 	h.areas.saguao = areaCaixa(f, "saguao", V2.SAGUAO[1], V2.SAGUAO[2], V2.SAGUAO[3], V2.SAGUAO[4])
 end
 
+-- fora do corredor e do saguão: árvores e morros (enche a vista de cima; nada colide)
+local function montarBorda(h)
+	local f = Instance.new("Folder")
+	f.Name = "Borda"
+	f.Parent = h.model
+	local k = 0
+	for z = 10, 440, 30 do
+		for _, sx in ipairs({ -1, 1 }) do
+			for j = 0, 2 do
+				k = k + 1
+				local x = sx * (72 + j * 50 + hash(k) * 24)
+				if hash(k * 3) < 0.7 then
+					arvore(f, x, z + hash(k * 7) * 16, 0.8 + hash(k * 5) * 0.5, k)
+				else
+					peca(f, "Morro", Vector3.new(40, 16, 34) * (0.7 + hash(k * 11) * 0.6), at(x, -2, z), rgb(95, 195, 85), M.Grass, { forma = "Ball" })
+				end
+			end
+		end
+	end
+end
+
 --- Resto do mapa v2. Aceita o handle do essencial (ou `pai`: usa o último handle). Nunca lança.
 function MapBuilder.decor(alvo, opts)
 	local ehInstancia = alvo == nil or typeof(alvo) == "Instance"
@@ -1098,6 +1119,7 @@ function MapBuilder.decor(alvo, opts)
 	end
 	secao(h, "praca", montarPracaV2, h)
 	secao(h, "saguao", montarSaguao, h)
+	secao(h, "borda", montarBorda, h)
 	return h
 end
 
