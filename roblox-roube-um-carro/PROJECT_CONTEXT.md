@@ -54,6 +54,21 @@ Resumo curto e atualizado. **v2 em andamento: `design/brief-v2.md` + `design/pla
 - Piso do smoke baixado de 3.000 para 2.000 peças (o mapa v2 tem ~2.315; os 3.000 eram da v1).
 - Sem loop ainda (chave, lonas, donos, sniper = G2). Próximo: G2 ∥ G3.
 
+## G2 + G4a: loop jogável (2026-12-08) — Story: ROUBE-V2-G2
+
+- **Servidor:** `Arremesso` (medidor autoritativo, encaixe ≤ 8/fallback da faixa/faixa cheia, reserva 20 s, uma chave
+  por jogador, reaparece 45 s), `Lona` (cor da raridade, `PegarPrompt` 0,5 s, revelação 1,5 s), `Carregar` (carro
+  erguido sobre a cabeça, WalkSpeed 14, entrega no passo ao entrar na área da própria base com tempo mínimo,
+  `vender`/`devolver`/`atordoar`), `DonoNPC` (rig R6 em código, máquina de estados com `TRANSICOES`), `Sniper`
+  (laser 1,5 s, raycast na hora, recarga 6 s, imune 3 s). Ajustes novos em `Config.LOOP`. Nenhum remoto novo
+  (Arremesso/Pegar ligados no Boot); atributos novos do jogador: `CarregandoPonto`, `Arremessando`; Sniper: `TiroEm`,
+  `Acertou`. Sem `rouboPvP`, carro da base não tem prompt ROUBAR.
+- **Cliente:** `UI/{Medidor,Revelacao,Carga,Ameacas,Poses}` (opcionais em `App.MODULOS_V2`); poses por C0 de Motor6D
+  (sem animação enviada). HUD esconde TRANCAR e LOJA pelas flags.
+- **Testes:** `tests/test_g2_{regras,loop,ui}.lua`; fotos `SHOTS=tests/shots_g2.lua node tests/gui_render.js v2-g2`
+  (renomeadas para `production/qa/evidence/roube-v2-g2-*.png`).
+- **Pendente:** smoke real do loop (G5, com personagem injetado); confirmar no celular o rig R6 do dono andando e a pose.
+
 ## Decisões (do dono, finais — v1)
 
 - Raridades: Comum, Incomum, Raro, Épico, Lendário, Mítico, Secreto, Edição Limitada.

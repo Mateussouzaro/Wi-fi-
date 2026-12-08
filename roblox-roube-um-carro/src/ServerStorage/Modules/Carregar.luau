@@ -35,7 +35,9 @@ end
 
 --- Soma dos bônus de velocidade (Barracas: boost + lanche); 0 sem a barraca.
 local function bonusVel(plr)
-	local b = ctx and ctx.barracas
+	local attr = plr and plr.GetAttribute and plr:GetAttribute("BonusVelocidade") -- publicado pela Barracas (G3)
+	if type(attr) == "number" then return attr end
+	local b = ctx and (ctx.buffs or ctx.barracas)
 	if not (b and b.bonusVelocidade) then return 0 end
 	local ok, v = pcall(b.bonusVelocidade, plr, ctx.agora())
 	return (ok and type(v) == "number") and v or 0
@@ -209,8 +211,9 @@ end
 --- renascer = true: volta para a base quando o atordoamento acaba (pego pelo dono). -> ate
 function Carregar.atordoar(plr, segundos: number, empurrao: Vector3?, agora: number, por: string?, renascer: boolean?)
 	local mult = 1
-	if ctx.barracas and ctx.barracas.multAtordoamento then
-		local ok, v = pcall(ctx.barracas.multAtordoamento, plr, agora)
+	local buffs = ctx.buffs or ctx.barracas
+	if buffs and buffs.multAtordoamento then
+		local ok, v = pcall(buffs.multAtordoamento, plr, agora)
 		if ok and type(v) == "number" then mult = math.max(0, v) end
 	end
 	local ate = agora + segundos * mult

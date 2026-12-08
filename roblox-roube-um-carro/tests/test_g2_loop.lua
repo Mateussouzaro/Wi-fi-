@@ -251,6 +251,27 @@ em(hrpA, Vector3.new(0, 3, 20)) -- faixa 1: sem sniper
 tique(S.RECARGA + 0.1)
 for k = 1, 3 do check(Sniper.alvo(k) == nil, "faixa 1 sem sniper (" .. k .. ")") end
 
+-- ------------------------------------------------------------------ buffs da Barracas (G3): medidor, janela, atordoamento, velocidade
+ctx.buffs = { multMedidor = function() return 1.25 end, janelaPerfeita = function() return 10 end, multAtordoamento = function() return 0.6 end }
+MOCK_TIME = MOCK_TIME + 10
+em(hrpB, Vector3.new(0, 3, -5))
+local okB, mb = Arr.iniciarMedidor(b, MOCK_TIME)
+check(okB and near(mb.ciclo, A.CICLO_TUTORIAL * 1.25), "cachorro-quente: ciclo × multMedidor")
+local tb = MOCK_TIME + 0.5 * mb.ciclo * (88 / 100) -- p = 88: perfeita só com a janela do lanche (≥ 84)
+local okR, rb = Arr.soltar(b, tb, tb)
+check(okR and rb.perfeita and near(rb.p, 88, 1e-6), "janela perfeita maior com o lanche")
+check(near(Car.atordoar(b, 2, nil, MOCK_TIME) - MOCK_TIME, 1.2), "sorvete: atordoamento × multAtordoamento")
+ctx.buffs = nil
+tique(2)
+a:SetAttribute("BonusVelocidade", 0.3)
+tique()
+check(near(humA.WalkSpeed, K.WALKSPEED * 1.3), "carregando com o bônus de velocidade (atributo BonusVelocidade)")
+a:SetAttribute("BonusVelocidade", 1)
+tique()
+check(near(humA.WalkSpeed, K.WALKSPEED * (1 + K.BONUS_TETO)), "bônus com teto de +45%")
+a:SetAttribute("BonusVelocidade", nil)
+check(type(Car.vender) == "function", "Carregar.vender existe para a barraca Vender")
+
 -- ------------------------------------------------------------------ saída
 local pidA = Car.carregando(a).pontoId
 SAIR(a)

@@ -97,7 +97,7 @@ function Arremesso.encaixar(l, alvo: Vector3, faixa: number, uid: number?, agora
 end
 
 local function bonus(plr, fn, padrao)
-	local b = ctx.barracas
+	local b = ctx.buffs or ctx.barracas -- G3: ctx.buffs = Barracas (multMedidor, janelaPerfeita)
 	if not (b and b[fn]) then return padrao end
 	local ok, v = pcall(b[fn], plr, ctx.agora())
 	return (ok and type(v) == "number") and v or padrao
