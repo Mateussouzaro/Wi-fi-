@@ -133,7 +133,7 @@ UIF.Name = "UI"
 UIF.Parent = SPS
 local L = "tests/_lua/StarterPlayer/StarterPlayerScripts/"
 for _, n in ipairs({ "Tema", "App", "Notificacoes", "HUD", "Inventario", "Veiculos", "Raridades", "UpgradesUI", "Ranking", "Configuracoes",
-	"RouboUI", "Etiquetas", "MenuPrincipal" }) do
+	"RouboUI", "Etiquetas", "Chegada", "MenuPrincipal" }) do
 	MODULE(UIF, n, L .. "UI/" .. n .. ".lua")
 end
 local scr = Instance.new("LocalScript")
@@ -529,6 +529,45 @@ check(pg.RoubeEtiquetas:FindFirstChild("Etiqueta_1") == nil, "etiqueta some na v
 -- nenhum id de asset quebrado: a interface não usa imagens
 for _, o in ipairs(pg:GetDescendants()) do check(o.ClassName ~= "ImageLabel" and o.ClassName ~= "ImageButton", "sem imagem com id: " .. caminho(o)) end
 CTX_PASTA = pasta
+-- item 3 (acabamento): chegada animada no cliente; termina no CFrame exato do servidor com explosão na cor da raridade
+do
+	local Ch = M.Chegada
+	local Config = require(SHARED.Config)
+	local final = CFrame.new(-110, 0.5, -179) * CFrame.Angles(0, math.rad(90), 0)
+	local portao = Vector3.new(-58, 0.5, -165)
+	local pts = Ch.trajeto(Vector3.new(-8, 1.3, -40), portao, final)
+	check(#pts == 3 and pts[#pts] == final, "trajeto: origem, portão, vaga (último = CFrame do servidor)")
+	check(near((pts[1].Position - Vector3.new(portao.X, 0.5, portao.Z)).Magnitude, Ch.AJUSTES.DIST_MAX, 0.01), "trajeto: esteira longe vira rolagem curta")
+	check(#Ch.trajeto(portao, portao, final) == 2, "trajeto do portão: portão e vaga")
+	local car = Instance.new("Model")
+	local corpo = Instance.new("Part")
+	corpo.CFrame = final
+	corpo.Parent = car
+	car.PrimaryPart = corpo
+	car:SetAttribute("Raridade", 5)
+	car:SetAttribute("ChegadaEm", ctx.agora())
+	car:SetAttribute("ChegadaDe", Vector3.new(-8, 1.3, -40))
+	car:SetAttribute("ChegadaPortao", portao)
+	car.Parent = workspace
+	check(Ch.observar(car) == true and Ch.ativos() == 1, "carro novo anima")
+	check((car:GetPivot().Position - final.Position).Magnitude > 10, "começa fora da vaga")
+	Ch.passo(Ch.AJUSTES.TEMPO / 2)
+	local meio = car:GetPivot().Position
+	check((meio - final.Position).Magnitude > 0.5 and (meio - pts[1].Position).Magnitude > 0.5, "no meio do caminho")
+	Ch.passo(Ch.AJUSTES.TEMPO)
+	check(Ch.ativos() == 0 and (car:GetPivot().Position - final.Position).Magnitude < 1e-6, "termina exatamente na vaga")
+	local fx = workspace:FindFirstChild("FxChegada")
+	check(fx ~= nil and fx:FindFirstChild("Faiscas") and fx:FindFirstChild("Confete"), "explosão de faísca e confete")
+	check(fx and fx.Faiscas.LightEmission == 1 and fx.Transparency == 1 and fx.CanCollide == false, "explosão invisível e sem colisão")
+	if fx then fx:Destroy() end
+	local velho = Instance.new("Model")
+	velho:SetAttribute("ChegadaEm", ctx.agora() - 60)
+	velho:SetAttribute("ChegadaDe", portao) velho:SetAttribute("ChegadaPortao", portao)
+	check(Ch.observar(velho) == false, "carro antigo (streaming/entrou depois) não anima")
+	check(Ch.observar(Instance.new("Model")) == false, "sem atributos não anima")
+	check(Config.RARIDADES[5].cor ~= nil, "cor da raridade existe")
+	car:Destroy()
+end
 -- sons (item 6 do acabamento): todos com id de asset, sem reserva rbxasset, música em loop no SoundService
 local Ids = require(SHARED.Ids)
 for _, k in ipairs({ "compra", "moedas", "sirene", "roubo_ok", "upgrade", "clique", "evento", "musica" }) do

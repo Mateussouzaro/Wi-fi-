@@ -89,7 +89,7 @@ function Concessionaria.comprar(plr, carroId)
 	if not ctx.garagens.vagaLivre(plr) then return false, "garagem_cheia" end
 	if it.limitada then limitadasVendidas = limitadasVendidas + 1 end -- trava antes de cobrar
 	ctx.dados.gastar(plr, it.preco)
-	local uid, mot = ctx.garagens.adicionarCarro(plr, carroId)
+	local uid, mot = ctx.garagens.adicionarCarro(plr, carroId, nil, nil, "concessionaria")
 	if not uid then
 		ctx.dados.addDinheiro(plr, it.preco)
 		if it.limitada then limitadasVendidas = limitadasVendidas - 1 end

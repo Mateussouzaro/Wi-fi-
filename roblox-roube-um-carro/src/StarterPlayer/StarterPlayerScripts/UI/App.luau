@@ -9,7 +9,7 @@ local GuiService = game:GetService("GuiService")
 local App = {}
 
 local MODULOS = { "Notificacoes", "HUD", "Inventario", "Veiculos", "Raridades", "UpgradesUI", "Ranking", "Configuracoes",
-	"RouboUI", "Etiquetas", "MenuPrincipal" }
+	"RouboUI", "Etiquetas", "Chegada", "MenuPrincipal" }
 
 
 function App.iniciar(o)

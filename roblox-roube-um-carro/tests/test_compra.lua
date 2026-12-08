@@ -72,6 +72,16 @@ check(dA.dinheiro == 250 - preco, "cobrou uma vez")
 check(NCARROS(dA) == 2 and dA.carros[uidA].vaga == 2, "carro na vaga 2")
 check(C.garagens.carro(uidA) ~= nil and C.garagens.carro(uidA).model:GetAttribute("Uid") == uidA, "Model na vaga com Uid")
 check(DADOS(B).dinheiro == 250 and NCARROS(DADOS(B)) == 1, "B não pagou nada")
+-- item 3 (acabamento): o servidor põe o carro JÁ na vaga e só marca de onde ele veio (o cliente anima)
+do
+	local cm = C.garagens.carro(uidA).model
+	local h = C.garagens.de(A)
+	check(cm:GetAttribute("ChegadaTipo") == "esteira", "chegada: tipo esteira")
+	check(near((cm:GetAttribute("ChegadaDe") - pos).Magnitude, 0, 0.01), "chegada: origem = unidade na esteira")
+	check(near((cm:GetAttribute("ChegadaPortao") - h.entrada.Position).Magnitude, 0, 0.01), "chegada: passa pelo portão")
+	check(cm:GetAttribute("ChegadaEm") == MOCK_TIME, "chegada: hora do servidor")
+	check(near((cm:GetPivot().Position - h.vagas[2].cf.Position).Magnitude, 0, 2.5), "servidor: carro já na vaga (CFrame final)")
+end
 check(#dA.historico == 1 and dA.historico[1].id == "chiclete" and dA.historico[1].preco == preco, "histórico de compras")
 check(ENVIOS("Venda") == 1, "Venda a todos")
 check(dA.conquistas.primeira_compra and dA.xp == 10, "conquista + XP de compra")

@@ -184,12 +184,22 @@ function GarageService.montarTudo(plr)
 end
 
 --- Novo carro na primeira vaga livre: save + Model. Devolve uid, vaga ou nil, "garagem_cheia".
-function GarageService.adicionarCarro(plr, carroId: string, uid: string?)
+--- origem/tipo (opcionais, acabamento ROUBE-F1): de onde o carro vem ("esteira" com a posição da unidade; sem origem =
+--- portão da garagem). O servidor põe o carro JÁ na vaga (CFrame final); os atributos ChegadaTipo/ChegadaDe/
+--- ChegadaPortao/ChegadaEm só deixam o cliente (UI/Chegada) animar a chegada localmente.
+function GarageService.adicionarCarro(plr, carroId: string, uid: string?, origem: Vector3?, tipo: string?)
 	local vaga = GarageService.vagaLivre(plr)
 	if not vaga then return nil, "garagem_cheia" end
 	local novo = ctx.dados.addCarro(plr, carroId, vaga, uid)
 	if not novo then return nil, "invalido" end
-	GarageService.colocar(plr, novo)
+	local m = GarageService.colocar(plr, novo)
+	local h = GarageService.de(plr)
+	if m and h then
+		m:SetAttribute("ChegadaTipo", tipo or "portao")
+		m:SetAttribute("ChegadaPortao", h.entrada.Position)
+		m:SetAttribute("ChegadaDe", origem or h.entrada.Position)
+		m:SetAttribute("ChegadaEm", ctx.agora())
+	end
 	return novo, vaga
 end
 

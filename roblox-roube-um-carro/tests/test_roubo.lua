@@ -95,6 +95,8 @@ check(STORE.dados["J_1"] and STORE.dados["J_1"].carros[uid] == nil, "vítima sal
 check(STORE.dados["J_2"] and STORE.dados["J_2"].carros[uid] ~= nil, "ladrão salvo com o carro")
 check(ocorrencias(uid) == 2, "uid só no ladrão (sessão + save)")
 check(C.garagens.carro(uid).plr == T, "Model na garagem do ladrão")
+check(C.garagens.carro(uid).model:GetAttribute("ChegadaTipo") == "roubo", "carro roubado chega pelo portão (animação do cliente)")
+check(C.garagens.carro(uid).model:GetAttribute("ChegadaDe") == C.garagens.de(T).entrada.Position, "roubo: origem = portão do ladrão")
 check(near(T.Character.Humanoid.WalkSpeed, 16) and T:GetAttribute("Carregando") == nil, "velocidade volta")
 check(dT.stats.roubos == 1 and dT.conquistas.primeiro_roubo, "stats e conquista do ladrão")
 AVANCAR(1)

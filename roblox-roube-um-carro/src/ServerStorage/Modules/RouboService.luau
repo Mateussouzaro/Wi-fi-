@@ -212,7 +212,7 @@ local function transferir(r, agora)
 	end
 	r.transferido = true
 	ctx.garagens.removerModelo(uid)
-	if not ctx.dados.get(lad) or not ctx.garagens.adicionarCarro(lad, rec.id, uid) then
+	if not ctx.dados.get(lad) or not ctx.garagens.adicionarCarro(lad, rec.id, uid, nil, "roubo") then
 		-- o ladrão saiu durante o save: devolve à vítima (salva de novo)
 		if ctx.dados.get(vit) and ctx.dados.addCarro(vit, rec.id, rec.vaga, uid) then
 			ctx.garagens.colocar(vit, uid)

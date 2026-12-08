@@ -1568,14 +1568,14 @@ local CarFormas = {}
 -- comprimento: comprimento do carro no jogo (studs, escala 1); a malha é escalada para ele.
 CarFormas.BASES = {
 	popular = { malha = 72428335441759, comprimento = 10.5, asaPadrao = false, faixaPadrao = false },
-	sedan = { malha = 112712624545898, comprimento = 12.5, asaPadrao = false, faixaPadrao = false },
+	sedan = { malha = 112225044384529, comprimento = 12.5, asaPadrao = false, faixaPadrao = false },
 	suv = { malha = 136330579991566, comprimento = 12.5, asaPadrao = true, faixaPadrao = false },
 	esportivo = { malha = 108656286296018, comprimento = 12, asaPadrao = true, faixaPadrao = false },
 	supercarro = { malha = 77320140443871, comprimento = 12.5, asaPadrao = true, faixaPadrao = false },
 	hipercarro = { malha = 134233984655986, comprimento = 13, asaPadrao = true, faixaPadrao = false },
 	corrida = { malha = 124153164517514, comprimento = 12.5, asaPadrao = true, faixaPadrao = true },
 	classico = { malha = 91340559764852, comprimento = 12.5, asaPadrao = false, faixaPadrao = true },
-	secreto = { malha = 112328918276046, comprimento = 13, asaPadrao = true, faixaPadrao = false },
+	secreto = { malha = 76300580222056, comprimento = 13, asaPadrao = true, faixaPadrao = false },
 }
 
 -- Forma de Parts por categoria (escala 1, studs): L, W largura, H altura do corpo, C altura da cabine,
@@ -1793,7 +1793,7 @@ function Concessionaria.comprar(plr, carroId)
 	if not ctx.garagens.vagaLivre(plr) then return false, "garagem_cheia" end
 	if it.limitada then limitadasVendidas = limitadasVendidas + 1 end -- trava antes de cobrar
 	ctx.dados.gastar(plr, it.preco)
-	local uid, mot = ctx.garagens.adicionarCarro(plr, carroId)
+	local uid, mot = ctx.garagens.adicionarCarro(plr, carroId, nil, nil, "concessionaria")
 	if not uid then
 		ctx.dados.addDinheiro(plr, it.preco)
 		if it.limitada then limitadasVendidas = limitadasVendidas - 1 end
@@ -1949,7 +1949,7 @@ function Esteira.comprar(plr, id)
 	if d.dinheiro < u.preco then u.vendida = false return false, "sem_dinheiro" end
 	if not ctx.garagens.vagaLivre(plr) then u.vendida = false return false, "garagem_cheia" end
 	ctx.dados.gastar(plr, u.preco)
-	local uid, mot = ctx.garagens.adicionarCarro(plr, u.def.id)
+	local uid, mot = ctx.garagens.adicionarCarro(plr, u.def.id, nil, u.model:GetPivot().Position, "esteira")
 	if not uid then
 		ctx.dados.addDinheiro(plr, u.preco)
 		u.vendida = false
@@ -2059,7 +2059,7 @@ function Eventos.premio(plr)
 		if ctx.rng:NextNumber() < ev.chanceSorteio then
 			local lista = CarCatalog.daRaridade[Config.R.secreto]
 			local def = lista[ctx.rng:NextInteger(1, #lista)]
-			if ctx.garagens.adicionarCarro(plr, def.id) then ctx.progresso.marcarCarro(plr, def) end
+			if ctx.garagens.adicionarCarro(plr, def.id, nil, nil, "evento") then ctx.progresso.marcarCarro(plr, def) end
 		end
 	elseif ev.premio == "conquista" then
 		ctx.progresso.conquista(plr, ev.conquista)
@@ -2097,6 +2097,10 @@ return Eventos
 --   botaoUpgrade: BasePart      tapete azul "MELHORIAS" com ProximityPrompt filho "Prompt"
 --   expansao = { area: BasePart, setNivel(0..3), nivel() -> number }   fileiras 2..4 (reserva); o tapume fica na
 --                               frente da 1ª fileira ainda não comprada (nível 0 = só a fileira 1, 6 vagas)
+--   visual = { setIluminacao(0..4), iluminacao() -> number, setDecoracao({ id }), decoracao() -> { id } }
+--                               (acabamento ROUBE-F1) desenha os upgrades visuais: nível de iluminação (índice em
+--                               Config.UPGRADES.ILUMINACAO; mais luminárias e cor do neon por nível) e itens de
+--                               Config.UPGRADES.DECORACAO (plantas, troféus, pôsteres...). Pastas "Iluminacao"/"Decoracao".
 -- Vagas: fileira 1 (frente, 6 vagas) = base; fileira 2 (+4) = expansão P (10); 3 (+5) = M (15); 4 (+5) = G (20).
 -- Cada vaga.part tem o atributo "Aberta" (n <= VAGAS_INICIAIS) e um TextLabel "Rotulo" (número / cadeado).
 -- O painel tem um SurfaceGui "PainelGui" na face Front (virada para dentro da garagem) que C pode reaproveitar.
@@ -2115,6 +2119,11 @@ GarageBuilder.CORES = { -- cor do time 1..8 (art-direction.md, Paleta)
 
 local M = Enum.Material
 local BRANCO, ESCURO = Color3.fromRGB(245, 245, 250), Color3.fromRGB(40, 42, 55)
+-- Neon por item de iluminação (ids de Config.UPGRADES.ILUMINACAO; só cor, sem número de jogo)
+GarageBuilder.COR_ILUMINACAO = {
+	neon_azul = Color3.fromRGB(60, 180, 255), neon_rosa = Color3.fromRGB(255, 90, 200),
+	neon_verde = Color3.fromRGB(80, 240, 120), neon_ouro = Color3.fromRGB(255, 200, 50),
+}
 local FILEIRAS = { { n = 6, z = -14 }, { n = 4, z = 1.5 }, { n = 5, z = 17 }, { n = 5, z = 32.5 } } -- frente -> fundo
 local PASSO_X = 13
 
@@ -2261,51 +2270,72 @@ function GarageBuilder.build(indice: number, frame: CFrame, pai: Instance)
 	-- chão, piso interno e faixa de entrada
 	local chao = peca(m, "Chao", Vector3.new(L, 1, F), frame, Color3.fromRGB(190, 195, 210), M.SmoothPlastic, { col = true })
 	m.PrimaryPart = chao
-	peca(m, "Piso", Vector3.new(L - 2, 0.06, F - 2), L_(0, 0.53, 0), Color3.fromRGB(222, 226, 236), M.SmoothPlastic, { rf = 0.06, sombra = false })
+	-- piso polido (escuro e com reflexo: os carros e o neon refletem)
+	peca(m, "Piso", Vector3.new(L - 2, 0.06, F - 2), L_(0, 0.53, 0), Color3.fromRGB(58, 62, 80), M.SmoothPlastic, { rf = 0.22, sombra = false })
 	peca(m, "Pista", Vector3.new(G.LARGURA - 2, 0.08, 20), L_(0, 0.56, fz + 10.5), corClara, M.SmoothPlastic, { sombra = false })
 
-	-- paredes (brancas, faixa na cor do time), pilares redondos
+	-- paredes num tom claro da cor do time, rodapé brilhante na cor do time com friso neon, pilares redondos
 	local alt, yP = A, 0.5 + A / 2
-	peca(m, "ParedeFundo", Vector3.new(L, alt, 1), L_(0, yP, F / 2 - 0.5), BRANCO, M.SmoothPlastic, { col = true })
+	local PAREDE = cor:Lerp(BRANCO, 0.6)
+	local brilho = { rf = 0.3 }
+	peca(m, "ParedeFundo", Vector3.new(L, alt, 1), L_(0, yP, F / 2 - 0.5), PAREDE, M.SmoothPlastic, { col = true })
 	for _, sx in ipairs({ -1, 1 }) do
-		peca(m, "ParedeLado", Vector3.new(1, alt, F), L_(sx * (L / 2 - 0.5), yP, 0), BRANCO, M.SmoothPlastic, { col = true })
-		peca(m, "FaixaLado", Vector3.new(0.3, 1.6, F - 2), L_(sx * (L / 2 + 0.1), 3, 0), cor, M.SmoothPlastic)
+		peca(m, "ParedeLado", Vector3.new(1, alt, F), L_(sx * (L / 2 - 0.5), yP, 0), PAREDE, M.SmoothPlastic, { col = true })
+		peca(m, "FaixaLado", Vector3.new(0.4, 4, F - 2), L_(sx * (L / 2 + 0.1), 2.5, 0), cor, M.SmoothPlastic, brilho)
+		peca(m, "FrisoLado", Vector3.new(0.5, 0.4, F - 2), L_(sx * (L / 2 + 0.15), 4.7, 0), cor, M.Neon, { sombra = false })
+		peca(m, "FrisoTopoLado", Vector3.new(0.5, 0.4, F - 2), L_(sx * (L / 2 + 0.15), A - 0.2, 0), cor, M.Neon, { sombra = false })
+		peca(m, "CoveLado", Vector3.new(0.3, 0.4, F - 4), L_(sx * (L / 2 - 1.15), A - 0.5, 0), cor, M.Neon, { sombra = false })
 		for k = -1, 1 do
 			peca(m, "Janela", Vector3.new(0.3, 6, 16), L_(sx * (L / 2 + 0.1), 10, k * 24), Color3.fromRGB(150, 210, 255), M.Glass, { rf = 0.25 })
 		end
 	end
-	peca(m, "FaixaFundo", Vector3.new(L - 2, 1.6, 0.3), L_(0, 3, F / 2 + 0.1), cor, M.SmoothPlastic)
+	peca(m, "FaixaFundo", Vector3.new(L - 2, 4, 0.4), L_(0, 2.5, F / 2 + 0.1), cor, M.SmoothPlastic, brilho)
+	peca(m, "FrisoFundo", Vector3.new(L - 2, 0.4, 0.5), L_(0, 4.7, F / 2 + 0.15), cor, M.Neon, { sombra = false })
+	peca(m, "CoveFundo", Vector3.new(L - 4, 0.4, 0.3), L_(0, A - 0.5, F / 2 - 1.15), cor, M.Neon, { sombra = false })
+	peca(m, "RodapeDentro", Vector3.new(L - 4, 2, 0.3), L_(0, 1.5, F / 2 - 1.15), cor, M.SmoothPlastic, brilho)
 	local numFundo = peca(m, "NumeroFundo", Vector3.new(14, 9, 0.3), L_(0, 11, F / 2 + 0.15) * CFrame.Angles(0, math.pi, 0), cor, M.SmoothPlastic)
 	texto(numFundo, tostring(indice), BRANCO)
 	for _, sx in ipairs({ -1, 1 }) do
 		for _, sz in ipairs({ -1, 1 }) do
-			GarageBuilder.poste(m, "Pilar", L_(sx * L / 2, 0, sz * F / 2), A + 1.5, 3.2, cor, M.SmoothPlastic, { col = true })
+			GarageBuilder.poste(m, "Pilar", L_(sx * L / 2, 0, sz * F / 2), A + 1.5, 3.2, cor, M.SmoothPlastic, { col = true, rf = 0.3 })
 		end
 	end
 
 	-- fachada: vitrine de vidro à esquerda, parede cheia à direita, cabeceira sobre o portão
 	local gx = G.LARGURA / 2
-	peca(m, "FachadaEsq1", Vector3.new(4, alt, 1), L_(-L / 2 + 2, yP, fz + 0.5), BRANCO, M.SmoothPlastic, { col = true })
-	peca(m, "FachadaEsq2", Vector3.new(L / 2 - gx - 24, alt, 1), L_(-(gx + (L / 2 - gx - 24) / 2), yP, fz + 0.5), BRANCO, M.SmoothPlastic, { col = true })
+	peca(m, "FachadaEsq1", Vector3.new(4, alt, 1), L_(-L / 2 + 2, yP, fz + 0.5), PAREDE, M.SmoothPlastic, { col = true })
+	peca(m, "FachadaEsq2", Vector3.new(L / 2 - gx - 24, alt, 1), L_(-(gx + (L / 2 - gx - 24) / 2), yP, fz + 0.5), PAREDE, M.SmoothPlastic, { col = true })
 	local vx0, vx1 = -L / 2 + 4, -gx - (L / 2 - gx - 24) -- vão da vitrine de vidro
 	local vw, vxc = vx1 - vx0, (vx0 + vx1) / 2
 	peca(m, "Peitoril", Vector3.new(vw, 1.5, 1), L_(vxc, 1.25, fz + 0.5), cor, M.SmoothPlastic, { col = true })
-	peca(m, "Verga", Vector3.new(vw, A - 10.5, 1), L_(vxc, 11 + (A - 10.5) / 2, fz + 0.5), BRANCO, M.SmoothPlastic, { col = true })
+	peca(m, "Verga", Vector3.new(vw, A - 10.5, 1), L_(vxc, 11 + (A - 10.5) / 2, fz + 0.5), PAREDE, M.SmoothPlastic, { col = true })
 	peca(m, "VidroVitrine", Vector3.new(vw, 9, 0.4), L_(vxc, 6.5, fz + 0.5), Color3.fromRGB(170, 220, 255), M.Glass, { col = true, t = 0.35, rf = 0.2 })
-	peca(m, "FachadaDir", Vector3.new(L / 2 - gx, alt, 1), L_(gx + (L / 2 - gx) / 2, yP, fz + 0.5), BRANCO, M.SmoothPlastic, { col = true })
-	peca(m, "FaixaFrente", Vector3.new(L / 2 - gx - 2, 1.6, 0.3), L_(gx + (L / 2 - gx) / 2, 3, fz - 0.1), cor, M.SmoothPlastic)
+	peca(m, "FachadaDir", Vector3.new(L / 2 - gx, alt, 1), L_(gx + (L / 2 - gx) / 2, yP, fz + 0.5), PAREDE, M.SmoothPlastic, { col = true })
+	peca(m, "FaixaFrente", Vector3.new(L / 2 - gx - 2, 4, 0.4), L_(gx + (L / 2 - gx) / 2, 2.5, fz - 0.1), cor, M.SmoothPlastic, brilho)
+	peca(m, "FrisoFrente", Vector3.new(L - 2, 0.4, 0.5), L_(0, A - 0.2, fz - 0.15), cor, M.Neon, { sombra = false })
+	-- moldura do portão: batentes brilhantes na cor do time com neon por dentro
+	for _, sx in ipairs({ -1, 1 }) do
+		peca(m, "Batente", Vector3.new(2, G.ALTURA + 2, 1.4), L_(sx * (gx + 1), 0.5 + (G.ALTURA + 2) / 2, fz - 0.1), cor, M.SmoothPlastic, { col = true, rf = 0.3 })
+		peca(m, "BatenteNeon", Vector3.new(0.4, G.ALTURA + 2, 0.4), L_(sx * (gx + 0.1), 0.5 + (G.ALTURA + 2) / 2, fz - 0.7), cor, M.Neon, { sombra = false })
+	end
+	-- pilastras brilhantes na fachada (dividem vitrine, portão e painel) com filete neon
+	for _, x in ipairs({ -L / 2 + 4, -(gx + 4) }) do
+		peca(m, "Pilastra", Vector3.new(2.4, A, 1.6), L_(x, yP, fz - 0.2), cor, M.SmoothPlastic, { rf = 0.3 })
+		peca(m, "PilastraNeon", Vector3.new(0.4, A - 2, 0.4), L_(x, yP, fz - 1.05), cor:Lerp(BRANCO, 0.35), M.Neon, { sombra = false })
+	end
+	peca(m, "VergaPortao", Vector3.new(G.LARGURA + 4, 1, 1.4), L_(0, G.ALTURA + 3, fz - 0.1), cor, M.SmoothPlastic, { rf = 0.3 })
 	local yCab = 0.5 + G.ALTURA + 2
-	peca(m, "Cabeceira", Vector3.new(G.LARGURA, A + 0.5 - yCab, 1), L_(0, yCab + (A + 0.5 - yCab) / 2, fz + 0.5), BRANCO, M.SmoothPlastic, { col = true })
+	peca(m, "Cabeceira", Vector3.new(G.LARGURA, A + 0.5 - yCab, 1), L_(0, yCab + (A + 0.5 - yCab) / 2, fz + 0.5), PAREDE, M.SmoothPlastic, { col = true })
 	local dinheiroP = peca(m, "PlacaDinheiro", Vector3.new(22, 3.4, 0.4), L_(0, yCab + 2, fz - 0.2), Color3.fromRGB(30, 34, 50), M.SmoothPlastic)
 	local dinheiroGui = texto(dinheiroP, "$0", Color3.fromRGB(90, 230, 110))
 	dinheiroGui.Name = "Dinheiro"
 
 	-- telhado: borda, pérgola na cor do time (céu aberto: dá para ver os carros de cima), neon no beiral
 	local yT = A + 1
-	peca(m, "TetoFrente", Vector3.new(L, 1, 8), L_(0, yT, fz + 4), BRANCO, M.SmoothPlastic, { col = true })
-	peca(m, "TetoFundo", Vector3.new(L, 1, 8), L_(0, yT, F / 2 - 4), BRANCO, M.SmoothPlastic, { col = true })
+	peca(m, "TetoFrente", Vector3.new(L, 1, 8), L_(0, yT, fz + 4), PAREDE, M.SmoothPlastic, { col = true })
+	peca(m, "TetoFundo", Vector3.new(L, 1, 8), L_(0, yT, F / 2 - 4), PAREDE, M.SmoothPlastic, { col = true })
 	for _, sx in ipairs({ -1, 1 }) do
-		peca(m, "TetoLado", Vector3.new(8, 1, F - 16), L_(sx * (L / 2 - 4), yT, 0), BRANCO, M.SmoothPlastic, { col = true })
+		peca(m, "TetoLado", Vector3.new(8, 1, F - 16), L_(sx * (L / 2 - 4), yT, 0), PAREDE, M.SmoothPlastic, { col = true })
 		peca(m, "Beiral", Vector3.new(0.6, 0.6, F + 0.6), L_(sx * (L / 2 + 0.3), yT + 0.2, 0), cor, M.Neon, { sombra = false })
 	end
 	for _, sz in ipairs({ -1, 1 }) do
@@ -2322,11 +2352,17 @@ function GarageBuilder.build(indice: number, frame: CFrame, pai: Instance)
 	luz.Parent = viga
 
 	-- letreiro (placa do dono) em cima da fachada, com fundo neon
-	local letreiro = peca(m, "Letreiro", Vector3.new(44, 6, 1), L_(0, yT + 3.5, fz - 0.3), BRANCO, M.SmoothPlastic)
+	-- letreiro aceso: caixa escura brilhante, moldura neon, texto na cor do time e luz de fachada
+	local letreiro = peca(m, "Letreiro", Vector3.new(44, 6, 1), L_(0, yT + 3.5, fz - 0.3), Color3.fromRGB(24, 26, 40), M.SmoothPlastic, { rf = 0.2 })
 	peca(m, "LetreiroNeon", Vector3.new(46, 7.4, 0.6), L_(0, yT + 3.5, fz + 0.4), cor, M.Neon, { sombra = false })
-	local placa = texto(letreiro, "GARAGEM " .. indice, cor, "Front", "PlacaGui")
+	local placa = texto(letreiro, "GARAGEM " .. indice, cor:Lerp(BRANCO, 0.25), "Front", "PlacaGui")
 	placa.Name = "Placa"
-	placa.TextStrokeColor3 = ESCURO
+	placa.TextStrokeColor3 = cor
+	placa.TextStrokeTransparency = 0
+	local luzPlaca = Instance.new("SurfaceLight")
+	luzPlaca.Name = "LuzLetreiro"
+	luzPlaca.Face, luzPlaca.Range, luzPlaca.Brightness, luzPlaca.Angle, luzPlaca.Color = Enum.NormalId.Front, 14, 3, 80, cor
+	luzPlaca.Parent = letreiro
 	ponto(letreiro, "Malha_Letreiro")
 
 	-- portão de enrolar: folha (sobe para dentro do rolo), borda neon, rolo, luzes de trava, barreira invisível
@@ -2471,6 +2507,147 @@ function GarageBuilder.build(indice: number, frame: CFrame, pai: Instance)
 	local totem = peca(m, "Totem", Vector3.new(5, 8, 1.4), tot * CFrame.new(0, 5, 0), cor, M.SmoothPlastic)
 	texto(totem, tostring(indice), BRANCO)
 
+	-- upgrades visuais (acabamento ROUBE-F1): iluminação por nível e itens de decoração, redesenhados em pastas próprias
+	local pastaIlum = Instance.new("Folder")
+	pastaIlum.Name = "Iluminacao"
+	pastaIlum.Parent = m
+	local pastaDeco = Instance.new("Folder")
+	pastaDeco.Name = "Decoracao"
+	pastaDeco.Parent = m
+	local nivelIlum, decoAtual = 0, {}
+	local function setIluminacao(n: number)
+		local lista = Config.UPGRADES.ILUMINACAO
+		nivelIlum = math.max(0, math.min(#lista, math.floor(tonumber(n) or 0)))
+		pastaIlum:ClearAllChildren()
+		m:SetAttribute("NivelLuz", nivelIlum)
+		if nivelIlum == 0 then return end
+		local c = GarageBuilder.COR_ILUMINACAO[lista[nivelIlum].id] or cor
+		-- nível 1+: neon de chão no contorno; 2+: segunda faixa (sanca) na cor; luminárias = 2 × nível
+		for _, sx in ipairs({ -1, 1 }) do
+			peca(pastaIlum, "NeonChao", Vector3.new(0.5, 0.2, F - 6), L_(sx * (L / 2 - 2.2), 0.62, 0), c, M.Neon, { sombra = false })
+		end
+		peca(pastaIlum, "NeonChao", Vector3.new(L - 6, 0.2, 0.5), L_(0, 0.62, F / 2 - 2.2), c, M.Neon, { sombra = false })
+		if nivelIlum >= 2 then
+			for _, sx in ipairs({ -1, 1 }) do
+				peca(pastaIlum, "Sanca", Vector3.new(0.3, 0.5, F - 4), L_(sx * (L / 2 - 1.15), A - 2, 0), c, M.Neon, { sombra = false })
+			end
+		end
+		local zs = { -14, 17, 1.5, 32.5 }
+		for k = 1, 2 * nivelIlum do
+			local x = (k % 2 == 1) and -19.5 or 19.5
+			local z = zs[math.floor((k - 1) / 2) + 1]
+			peca(pastaIlum, "Cabo", Vector3.new(0.2, 4, 0.2), L_(x, yT - 2, z), ESCURO, M.Metal, { sombra = false })
+			local b = peca(pastaIlum, "Luminaria", Vector3.new(2.2, 1.2, 2.2), L_(x, yT - 4.4, z), c, M.Neon, { forma = "Ball", sombra = false })
+			local pl = Instance.new("PointLight")
+			pl.Range, pl.Brightness, pl.Color = 18, 1.4, c
+			pl.Parent = b
+		end
+		if nivelIlum >= #lista then -- topo: holofotes dourados na vitrine
+			for _, sx in ipairs({ -1, 1 }) do
+				local h = peca(pastaIlum, "Holofote", Vector3.new(1.6, 1.6, 1.6), L_(-31 + sx * 6, yT - 1.5, fz + 11), c, M.Neon, { forma = "Ball", sombra = false })
+				local sl = Instance.new("SpotLight")
+				sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color = Enum.NormalId.Bottom, 50, 22, 3, c
+				sl.Parent = h
+			end
+		end
+	end
+
+	-- cada item de Config.UPGRADES.DECORACAO tem lugar fixo (corredores das paredes e parede do fundo, fora das vagas)
+	local ZD = { -18, 0, 16, 32 }
+	local XE, XD, ZF = -(L / 2 - 3.2), L / 2 - 3.2, F / 2 - 1.3
+	local DECOR = {
+		vaso = function(f) -- duas plantas em vaso
+			for _, z in ipairs({ ZD[1] - 2, ZD[1] + 2 }) do
+				peca(f, "Vaso", Vector3.new(2.4, 2.2, 2.4), L_(XE, 1.6, z), Color3.fromRGB(200, 110, 70), M.SmoothPlastic)
+				peca(f, "Planta", Vector3.new(3.4, 3.4, 3.4), L_(XE, 4, z), Color3.fromRGB(70, 180, 80), M.SmoothPlastic, { forma = "Ball" })
+				peca(f, "Folha", Vector3.new(2.2, 2.2, 2.2), L_(XE + 0.4, 5.8, z + 0.3), Color3.fromRGB(110, 215, 100), M.SmoothPlastic, { forma = "Ball" })
+			end
+		end,
+		placa_neon = function(f) -- pôster neon na parede do fundo
+			local p = peca(f, "PlacaNeon", Vector3.new(12, 5, 0.3), L_(-22, 10, ZF), Color3.fromRGB(20, 20, 34), M.SmoothPlastic)
+			peca(f, "Moldura", Vector3.new(12.6, 5.6, 0.2), L_(-22, 10, ZF + 0.2), Color3.fromRGB(255, 90, 200), M.Neon, { sombra = false })
+			texto(p, "TURBO!", Color3.fromRGB(255, 120, 220), "Front")
+		end,
+		cone = function(f)
+			for k = -1, 1 do
+				peca(f, "Cone", Vector3.new(1.4, 2.4, 1.4), L_(XD, 1.7, ZD[1] + k * 2.2), Color3.fromRGB(255, 120, 30), M.SmoothPlastic)
+				peca(f, "Faixa", Vector3.new(1.5, 0.4, 1.5), L_(XD, 1.9, ZD[1] + k * 2.2), BRANCO, M.SmoothPlastic, { sombra = false })
+			end
+		end,
+		pneus = function(f) -- pilha de pneus
+			for k = 0, 2 do
+				peca(f, "Pneu", Vector3.new(1.1, 3.4, 3.4), L_(XE, 1.1 + k * 1.1, ZD[2]) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(35, 35, 40), M.SmoothPlastic, { forma = "Cyl" })
+			end
+			peca(f, "Calota", Vector3.new(0.2, 1.6, 1.6), L_(XE, 3.8, ZD[2]) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(210, 210, 220), M.Metal, { forma = "Cyl" })
+		end,
+		bandeira = function(f) -- bandeira quadriculada (pôster) na parede do fundo
+			for i = 0, 5 do
+				for j = 0, 2 do
+					peca(f, "Xadrez", Vector3.new(1.4, 1.4, 0.2), L_(18 + i * 1.4, 8.6 + j * 1.4, ZF), ((i + j) % 2 == 0) and BRANCO or ESCURO, M.SmoothPlastic, { sombra = false })
+				end
+			end
+			peca(f, "Mastro", Vector3.new(0.3, 6, 0.3), L_(17, 8.5, ZF), Color3.fromRGB(200, 200, 210), M.Metal)
+		end,
+		luminaria = function(f) -- luminária de chão
+			GarageBuilder.poste(f, "Haste", L_(XD, 0.5, ZD[2]), 7, 0.4, ESCURO, M.Metal)
+			local cup = peca(f, "Cupula", Vector3.new(2.6, 1.6, 2.6), L_(XD, 8, ZD[2]), Color3.fromRGB(255, 240, 200), M.Neon, { forma = "Ball", sombra = false })
+			local pl = Instance.new("PointLight")
+			pl.Range, pl.Brightness, pl.Color = 14, 1.2, Color3.fromRGB(255, 230, 180)
+			pl.Parent = cup
+		end,
+		sofa = function(f)
+			local c = Color3.fromRGB(150, 70, 200)
+			peca(f, "Assento", Vector3.new(3, 1.4, 8), L_(XE, 1.4, ZD[3]), c, M.Fabric)
+			peca(f, "Encosto", Vector3.new(1, 3, 8), L_(XE - 1.2, 2.6, ZD[3]), c, M.Fabric)
+			for _, sz in ipairs({ -1, 1 }) do peca(f, "Braco", Vector3.new(3, 2.2, 0.8), L_(XE, 1.8, ZD[3] + sz * 4), c:Lerp(ESCURO, 0.3), M.Fabric) end
+		end,
+		maquina_refri = function(f) -- máquina de refrigerante iluminada
+			peca(f, "Maquina", Vector3.new(3, 7, 4), L_(XD, 4, ZD[3]), Color3.fromRGB(230, 40, 50), M.SmoothPlastic, { col = true, rf = 0.2 })
+			peca(f, "Vitrine", Vector3.new(0.2, 4, 2.6), L_(XD - 1.55, 4.8, ZD[3]), Color3.fromRGB(150, 230, 255), M.Neon, { sombra = false })
+		end,
+		estatua = function(f) -- estátua dourada de carro sobre pedestal
+			peca(f, "Pedestal", Vector3.new(3.4, 3, 3.4), L_(XE, 2, ZD[4]), BRANCO, M.Marble)
+			peca(f, "Corpo", Vector3.new(2.2, 1.2, 3.4), L_(XE, 4.1, ZD[4]), Color3.fromRGB(255, 200, 60), M.Metal, { rf = 0.3 })
+			peca(f, "Cabine", Vector3.new(1.8, 0.9, 1.8), L_(XE, 5, ZD[4] - 0.2), Color3.fromRGB(255, 215, 90), M.Metal, { rf = 0.3 })
+		end,
+		fonte = function(f)
+			peca(f, "Bacia", Vector3.new(1.4, 5, 5), L_(XD, 1.2, ZD[4]) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(200, 205, 220), M.Marble, { forma = "Cyl" })
+			peca(f, "Agua", Vector3.new(0.2, 4.2, 4.2), L_(XD, 1.95, ZD[4]) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(90, 200, 255), M.Glass, { forma = "Cyl", t = 0.2, rf = 0.3 })
+			peca(f, "Jato", Vector3.new(0.6, 3, 0.6), L_(XD, 3.5, ZD[4]), Color3.fromRGB(170, 230, 255), M.Neon, { sombra = false, t = 0.3 })
+		end,
+		trofeu_prata = function(f) GarageBuilder.trofeu(f, L_(-6, 0, ZF - 0.8), Color3.fromRGB(215, 220, 235)) end,
+		trofeu_ouro = function(f) GarageBuilder.trofeu(f, L_(6, 0, ZF - 0.8), Color3.fromRGB(255, 200, 50)) end,
+	}
+	local CORES_POSTER = { Color3.fromRGB(255, 90, 90), Color3.fromRGB(60, 180, 255), Color3.fromRGB(255, 200, 50), Color3.fromRGB(150, 100, 255) }
+	local function setDecoracao(lista)
+		pastaDeco:ClearAllChildren()
+		decoAtual = {}
+		local n = 0
+		for _, id in ipairs(lista or {}) do
+			if DECOR[id] and not table.find(decoAtual, id) then
+				local f = Instance.new("Model")
+				f.Name = "Deco_" .. id
+				DECOR[id](f)
+				f.Parent = pastaDeco
+				table.insert(decoAtual, id)
+				n += 1
+			end
+		end
+		-- pôsteres de carro nas paredes laterais: 1 a cada 3 itens (até 4)
+		for k = 1, math.min(4, math.floor(n / 3)) do
+			local sx = (k % 2 == 1) and -1 or 1
+			local z = (k <= 2) and 8 or 24
+			peca(pastaDeco, "Poster", Vector3.new(0.2, 5, 7), L_(sx * (L / 2 - 1.1), 11, z), CORES_POSTER[k], M.SmoothPlastic)
+			peca(pastaDeco, "PosterCarro", Vector3.new(0.25, 1.6, 4.6), L_(sx * (L / 2 - 1.2), 10.4, z), BRANCO, M.SmoothPlastic, { sombra = false })
+			peca(pastaDeco, "PosterRoda", Vector3.new(0.3, 1.2, 1.2), L_(sx * (L / 2 - 1.25), 9.6, z - 1.4) * CFrame.Angles(0, math.pi / 2, 0), ESCURO, M.SmoothPlastic, { forma = "Cyl", sombra = false })
+			peca(pastaDeco, "PosterRoda", Vector3.new(0.3, 1.2, 1.2), L_(sx * (L / 2 - 1.25), 9.6, z + 1.4) * CFrame.Angles(0, math.pi / 2, 0), ESCURO, M.SmoothPlastic, { forma = "Cyl", sombra = false })
+		end
+		table.sort(decoAtual)
+		m:SetAttribute("NivelDeco", #decoAtual)
+	end
+	setIluminacao(0)
+	setDecoracao({})
+
 	m.Parent = pai
 	local handle
 	handle = {
@@ -2501,8 +2678,22 @@ function GarageBuilder.build(indice: number, frame: CFrame, pai: Instance)
 		dinheiroGui = dinheiroGui,
 		botaoUpgrade = botao,
 		expansao = { area = expArea, setNivel = setNivel, nivel = function() return nivelExp end },
+		visual = {
+			setIluminacao = setIluminacao, iluminacao = function() return nivelIlum end,
+			setDecoracao = setDecoracao, decoracao = function() return table.clone(decoAtual) end,
+		},
 	}
 	return handle
+end
+
+--- Troféu (base, haste e taça) com o pé em `base`.
+function GarageBuilder.trofeu(pai, base: CFrame, c: Color3)
+	peca(pai, "Base", Vector3.new(2.4, 1, 2.4), base * CFrame.new(0, 1, 0), Color3.fromRGB(40, 42, 55), M.SmoothPlastic)
+	peca(pai, "Haste", Vector3.new(0.6, 1.4, 0.6), base * CFrame.new(0, 2.2, 0), c, M.Metal, { rf = 0.4 })
+	peca(pai, "Taca", Vector3.new(2.2, 2, 2.2), base * CFrame.new(0, 3.8, 0), c, M.Metal, { forma = "Ball", rf = 0.4 })
+	for _, sx in ipairs({ -1, 1 }) do
+		peca(pai, "Alca", Vector3.new(0.4, 1.2, 0.4), base * CFrame.new(sx * 1.4, 3.9, 0), c, M.Metal, { rf = 0.4, sombra = false })
+	end
 end
 
 --- pos está dentro da área da garagem?
@@ -2622,6 +2813,9 @@ function GarageService.liberar(plr)
 	h.placa.Text = "LIVRE"
 	h.dinheiroGui.Text = ""
 	h.expansao.setNivel(0)
+	if h.visual then h.visual.setIluminacao(0) h.visual.setDecoracao({}) end
+	h.model:SetAttribute("Iluminacao", 0)
+	h.model:SetAttribute("Decoracao", "")
 	donoDe[i], garagemDe[plr] = nil, nil
 end
 
@@ -2696,12 +2890,22 @@ function GarageService.montarTudo(plr)
 end
 
 --- Novo carro na primeira vaga livre: save + Model. Devolve uid, vaga ou nil, "garagem_cheia".
-function GarageService.adicionarCarro(plr, carroId: string, uid: string?)
+--- origem/tipo (opcionais, acabamento ROUBE-F1): de onde o carro vem ("esteira" com a posição da unidade; sem origem =
+--- portão da garagem). O servidor põe o carro JÁ na vaga (CFrame final); os atributos ChegadaTipo/ChegadaDe/
+--- ChegadaPortao/ChegadaEm só deixam o cliente (UI/Chegada) animar a chegada localmente.
+function GarageService.adicionarCarro(plr, carroId: string, uid: string?, origem: Vector3?, tipo: string?)
 	local vaga = GarageService.vagaLivre(plr)
 	if not vaga then return nil, "garagem_cheia" end
 	local novo = ctx.dados.addCarro(plr, carroId, vaga, uid)
 	if not novo then return nil, "invalido" end
-	GarageService.colocar(plr, novo)
+	local m = GarageService.colocar(plr, novo)
+	local h = GarageService.de(plr)
+	if m and h then
+		m:SetAttribute("ChegadaTipo", tipo or "portao")
+		m:SetAttribute("ChegadaPortao", h.entrada.Position)
+		m:SetAttribute("ChegadaDe", origem or h.entrada.Position)
+		m:SetAttribute("ChegadaEm", ctx.agora())
+	end
 	return novo, vaga
 end
 
@@ -2732,6 +2936,10 @@ function GarageService.aplicarUpgrades(plr)
 	for id in pairs(d.upgrades.decoracao) do table.insert(decs, id) end
 	table.sort(decs)
 	h.model:SetAttribute("Decoracao", table.concat(decs, ","))
+	if h.visual then
+		h.visual.setIluminacao(d.upgrades.iluminacao or 0)
+		h.visual.setDecoracao(decs)
+	end
 	for uid, reg in pairs(modelos) do
 		if reg.plr == plr then
 			local p = reg.model.PrimaryPart and reg.model.PrimaryPart:FindFirstChild("RoubarPrompt")
@@ -4212,7 +4420,7 @@ local function transferir(r, agora)
 	end
 	r.transferido = true
 	ctx.garagens.removerModelo(uid)
-	if not ctx.dados.get(lad) or not ctx.garagens.adicionarCarro(lad, rec.id, uid) then
+	if not ctx.dados.get(lad) or not ctx.garagens.adicionarCarro(lad, rec.id, uid, nil, "roubo") then
 		-- o ladrão saiu durante o save: devolve à vítima (salva de novo)
 		if ctx.dados.get(vit) and ctx.dados.addCarro(vit, rec.id, rec.vaga, uid) then
 			ctx.garagens.colocar(vit, uid)
@@ -4358,7 +4566,7 @@ function Upgrades.comprar(plr, tipo, itemId)
 end
 
 return Upgrades
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Cliente do Roube um Carro (etapa E, Story: ROUBE-E). Liga a interface: UI/App cria o estado, os painéis e as
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Cliente do Roube um Carro (etapa E, Story: ROUBE-E). Liga a interface: UI/App cria o estado, os painéis e as
 -- telas (HUD, menu, garagem, concessionária, raridades, melhorias, ranking, ajustes, roubo, etiquetas da esteira).
 -- Só usa Shared/Remotes para falar com o servidor; texto só de Shared/Textos.
 local RS = game:GetService("ReplicatedStorage")
@@ -4373,7 +4581,7 @@ if script.Parent then
 end
 
 return remotos
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">UI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">App</string><ProtectedString name="Source"><![CDATA[-- Núcleo do cliente (etapa E, Story: ROUBE-E): estado vindo do servidor, chamadas aos remotos, gerenciador de painéis,
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">UI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">App</string><ProtectedString name="Source"><![CDATA[-- Núcleo do cliente (etapa E, Story: ROUBE-E): estado vindo do servidor, chamadas aos remotos, gerenciador de painéis,
 -- escala responsiva e sons. Cada tela é um módulo com criar(ctx); o ctx é a única dependência (testável no mock).
 -- O cliente só PEDE (Shared/Remotes); nada aqui muda dado de jogo.
 local RS = game:GetService("ReplicatedStorage")
@@ -4384,7 +4592,7 @@ local GuiService = game:GetService("GuiService")
 local App = {}
 
 local MODULOS = { "Notificacoes", "HUD", "Inventario", "Veiculos", "Raridades", "UpgradesUI", "Ranking", "Configuracoes",
-	"RouboUI", "Etiquetas", "MenuPrincipal" }
+	"RouboUI", "Etiquetas", "Chegada", "MenuPrincipal" }
 
 
 function App.iniciar(o)
@@ -4647,7 +4855,142 @@ function App.iniciar(o)
 end
 
 return App
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Configuracoes</string><ProtectedString name="Source"><![CDATA[-- Configurações (Story: ROUBE-E): gráficos (Shared/Graficos, salvo no servidor por MudarPref), volume de música e
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Chegada</string><ProtectedString name="Source"><![CDATA[-- Chegada do carro comprado ou roubado (acabamento ROUBE-F1, item 3). Story: ROUBE-F1.
+-- O SERVIDOR já pôs o carro na vaga (CFrame final, GarageService.adicionarCarro) e marcou os atributos ChegadaTipo,
+-- ChegadaDe (esteira ou portão), ChegadaPortao e ChegadaEm. Aqui, só no cliente, o carro rola da origem até o portão e
+-- do portão até a vaga (PivotTo local, nunca replicado) e solta faísca + confete na cor da raridade. Sem dado de jogo.
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Chegada = {}
+
+--- Ajustes visuais (s, studs, partículas).
+Chegada.AJUSTES = { TEMPO = 1.6, JANELA = 3, DIST_MAX = 60, ALTURA_ORIGEM = 0.5, FAISCAS = 36, CONFETES = 50, VIDA_FX = 2.5 }
+
+local ativos = {} -- { model, pontos, total, t }
+local ctxRef
+
+local function suave(t) return t * t * (3 - 2 * t) end
+
+--- Pontos do caminho (CFrames) da origem `de` ao `final`, passando pelo portão. A origem fica a no máximo
+--- DIST_MAX do portão (a esteira é longe: o carro surge na rua e rola, curto). O último ponto é exatamente `final`.
+function Chegada.trajeto(de: Vector3, portao: Vector3, final: CFrame)
+	local A = Chegada.AJUSTES
+	local y = final.Position.Y
+	local p = Vector3.new(portao.X, y, portao.Z)
+	local o = Vector3.new(de.X, y, de.Z)
+	local d = o - p
+	if d.Magnitude > A.DIST_MAX then o = p + d.Unit * A.DIST_MAX end
+	local pontos = {}
+	local function olhando(a, b) if (b - a).Magnitude < 0.05 then return final.Rotation + a end return CFrame.lookAt(a, b) end
+	if (o - p).Magnitude > 1 then table.insert(pontos, olhando(o, p)) end
+	table.insert(pontos, olhando(p, final.Position))
+	table.insert(pontos, final)
+	return pontos
+end
+
+--- CFrame no instante t (0..1) ao longo dos pontos, proporcional à distância.
+function Chegada.amostrar(pontos, t: number): CFrame
+	if #pontos == 1 or t >= 1 then return pontos[#pontos] end
+	local total, seg = 0, {}
+	for i = 1, #pontos - 1 do
+		seg[i] = (pontos[i + 1].Position - pontos[i].Position).Magnitude
+		total += seg[i]
+	end
+	if total <= 0 then return pontos[#pontos] end
+	local alvo = math.max(0, t) * total
+	for i = 1, #pontos - 1 do
+		if alvo <= seg[i] or i == #pontos - 1 then
+			local k = seg[i] > 0 and math.min(1, alvo / seg[i]) or 1
+			return pontos[i]:Lerp(pontos[i + 1], k)
+		end
+		alvo -= seg[i]
+	end
+	return pontos[#pontos]
+end
+
+--- Faísca + confete na cor da raridade, no ponto `cf`. Devolve a Part (invisível) que segura os emissores.
+function Chegada.explosao(cf: CFrame, raridade: number)
+	local A = Chegada.AJUSTES
+	local Config = require(RS.Shared.Config)
+	local r = Config.RARIDADES[raridade] or Config.RARIDADES[1]
+	local c1 = r.cor2 or r.cor
+	local c2 = r.cor:Lerp(Color3.new(1, 1, 1), 0.5)
+	local p = Instance.new("Part")
+	p.Name = "FxChegada"
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency = true, false, false, false, 1
+	p.Size = Vector3.new(6, 1, 10)
+	p.CFrame = cf * CFrame.new(0, 2, 0)
+	local cor = r.arcoIris and ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80, 220, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 220, 60)) })
+		or ColorSequence.new(c1, c2)
+	local fa = Instance.new("ParticleEmitter")
+	fa.Name = "Faiscas"
+	fa.Color, fa.LightEmission, fa.Rate, fa.Enabled = cor, 1, 0, false
+	fa.Size = NumberSequence.new(0.6, 0)
+	fa.Speed, fa.SpreadAngle, fa.Lifetime = NumberRange.new(14, 24), Vector2.new(60, 60), NumberRange.new(0.5, 0.9)
+	fa.Parent = p
+	local co = Instance.new("ParticleEmitter")
+	co.Name = "Confete"
+	co.Color, co.Rate, co.Enabled = cor, 0, false
+	co.Size = NumberSequence.new(0.35)
+	co.Speed, co.SpreadAngle, co.Lifetime = NumberRange.new(18, 28), Vector2.new(35, 35), NumberRange.new(1.4, 2)
+	co.Acceleration = Vector3.new(0, -30, 0)
+	co.RotSpeed, co.Drag = NumberRange.new(-300, 300), 1.5
+	co.Parent = p
+	p.Parent = workspace
+	fa:Emit(A.FAISCAS)
+	co:Emit(A.CONFETES)
+	task.delay(A.VIDA_FX, function() p:Destroy() end)
+	return p
+end
+
+--- Começa a animação de um carro recém-chegado (se os atributos forem recentes). true se animou.
+function Chegada.observar(model)
+	if not model:IsA("Model") then return false end
+	local em, de, portao = model:GetAttribute("ChegadaEm"), model:GetAttribute("ChegadaDe"), model:GetAttribute("ChegadaPortao")
+	if type(em) ~= "number" or typeof(de) ~= "Vector3" or typeof(portao) ~= "Vector3" then return false end
+	if ctxRef and ctxRef.agora() - em > Chegada.AJUSTES.JANELA then return false end -- entrou depois (streaming, novo jogador)
+	local final = model:GetPivot()
+	local pontos = Chegada.trajeto(de, portao, final)
+	model:PivotTo(pontos[1])
+	table.insert(ativos, { model = model, pontos = pontos, t = 0, final = final, raridade = model:GetAttribute("Raridade") or 1 })
+	return true
+end
+
+--- Avança as animações (RenderStepped). No fim volta ao CFrame exato do servidor e solta a explosão.
+function Chegada.passo(dt: number)
+	for i = #ativos, 1, -1 do
+		local a = ativos[i]
+		a.t += dt / Chegada.AJUSTES.TEMPO
+		if not a.model.Parent then
+			table.remove(ativos, i)
+		elseif a.t >= 1 then
+			a.model:PivotTo(a.final)
+			table.remove(ativos, i)
+			Chegada.explosao(a.final, a.raridade)
+			if ctxRef then ctxRef.som("compra") end
+		else
+			a.model:PivotTo(Chegada.amostrar(a.pontos, suave(a.t)))
+		end
+	end
+end
+
+function Chegada.ativos() return #ativos end
+
+function Chegada.criar(ctx)
+	ctxRef = ctx
+	ativos = {}
+	workspace.DescendantAdded:Connect(function(d)
+		if d:IsA("Model") and d:GetAttribute("ChegadaEm") then
+			task.defer(Chegada.observar, d) -- espera os atributos e as peças chegarem
+		end
+	end)
+	RunService.RenderStepped:Connect(Chegada.passo)
+end
+
+return Chegada
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">Configuracoes</string><ProtectedString name="Source"><![CDATA[-- Configurações (Story: ROUBE-E): gráficos (Shared/Graficos, salvo no servidor por MudarPref), volume de música e
 -- de efeitos (o servidor guarda ligado/desligado; o volume fica no cliente) e tamanho da interface (UIScale).
 local SoundService = game:GetService("SoundService")
 
@@ -4718,7 +5061,7 @@ function Configuracoes.criar(ctx)
 end
 
 return Configuracoes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">Etiquetas</string><ProtectedString name="Source"><![CDATA[-- Etiquetas da esteira, só no cliente (Story: ROUBE-E): substitui a etiqueta simples do servidor por um cartão com
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">Etiquetas</string><ProtectedString name="Source"><![CDATA[-- Etiquetas da esteira, só no cliente (Story: ROUBE-E): substitui a etiqueta simples do servidor por um cartão com
 -- faixa da raridade, preço, renda e botão COMPRAR (Comprar(unidadeId), com retorno verde/vermelho), brilho na cor da
 -- raridade (Highlight; desligado no gráfico baixo) e contagem para o próximo carro no portal (atributo ProximoEm).
 local Etiquetas = {}
@@ -4819,7 +5162,7 @@ function Etiquetas.criar(ctx)
 end
 
 return Etiquetas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- HUD (Story: ROUBE-E): dinheiro e renda/s no topo ao centro, nível + XP, trancar portão e coletar à esquerda,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- HUD (Story: ROUBE-E): dinheiro e renda/s no topo ao centro, nível + XP, trancar portão e coletar à esquerda,
 -- Loja / Garagem / Melhorias / Ajustes em 2 × 2 à direita (acima do botão de pulo), ranking no canto e o banner do
 -- evento com contagem. Pixels de projeto 640 × 360; nada fica na zona do pulo nem do analógico.
 local HUD = {}
@@ -4852,9 +5195,11 @@ function HUD.criar(ctx)
 	Tema.canto(ev, 8)
 	Tema.gradiente(ev, { Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 170) }, 90)
 	Tema.borda(ev, C.escuro, 2)
-	Tema.xadrez(ev, { nome = "Bandeira", cols = 4, linhas = 4, cel = 7, pos = UDim2.fromOffset(0, 0), fade = 1 })
-	local lEv = Tema.rotulo(ev, { nome = "Texto", texto = "", tam = 12, peso = "pesado", italico = true, size = UDim2.new(1, -36, 1, 0),
-		pos = UDim2.fromOffset(32, 0) })
+	-- faixas quadriculadas limpas (2 × 4 casas de 5 px, sem degradê), por dentro das pontas arredondadas, uma de cada lado
+	Tema.xadrez(ev, { nome = "BandeiraE", cols = 2, linhas = 4, cel = 5, pos = UDim2.new(0, 7, 0.5, 0), ancora = Vector2.new(0, 0.5) })
+	Tema.xadrez(ev, { nome = "BandeiraD", cols = 2, linhas = 4, cel = 5, pos = UDim2.new(1, -7, 0.5, 0), ancora = Vector2.new(1, 0.5) })
+	local lEv = Tema.rotulo(ev, { nome = "Texto", texto = "", tam = 12, peso = "pesado", italico = true, size = UDim2.new(1, -44, 1, 0),
+		pos = UDim2.fromOffset(22, 0) })
 
 	-- coluna esquerda
 	local esq = Tema.novo("Frame", { Name = "Esquerda", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 52), Size = UDim2.fromOffset(160, 156) }, raiz)
@@ -4939,7 +5284,7 @@ function HUD.nomeEvento(ctx, id)
 end
 
 return HUD
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Inventario</string><ProtectedString name="Source"><![CDATA[-- Inventário (Story: ROUBE-E): carros da garagem com raridade, renda e vaga; ordenar por renda / raridade / nome;
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Inventario</string><ProtectedString name="Source"><![CDATA[-- Inventário (Story: ROUBE-E): carros da garagem com raridade, renda e vaga; ordenar por renda / raridade / nome;
 -- atalho para o painel de raridades. Estado vazio com dica. Dados: ctx.dados.carros (Estado do servidor).
 local Inventario = {}
 
@@ -5013,7 +5358,7 @@ function Inventario.criar(ctx)
 end
 
 return Inventario
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">MenuPrincipal</string><ProtectedString name="Source"><![CDATA[-- Menu principal (Story: ROUBE-E): logo ROUBE UM CARRO (branco + azul, bandeiras), JOGAR, dicas rápidas e o painel
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">MenuPrincipal</string><ProtectedString name="Source"><![CDATA[-- Menu principal (Story: ROUBE-E): logo ROUBE UM CARRO (branco + azul, bandeiras), JOGAR, dicas rápidas e o painel
 -- de raridades compacto. Abre ao entrar; JOGAR fecha e mostra o HUD.
 local MenuPrincipal = {}
 
@@ -5082,7 +5427,7 @@ function MenuPrincipal.criar(ctx)
 end
 
 return MenuPrincipal
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Notificacoes</string><ProtectedString name="Source"><![CDATA[-- Toasts (compras, recompensas, erros) numa coluna no alto da tela, abaixo do banner do evento. Story: ROUBE-E.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Notificacoes</string><ProtectedString name="Source"><![CDATA[-- Toasts (compras, recompensas, erros) numa coluna no alto da tela, abaixo do banner do evento. Story: ROUBE-E.
 -- O alerta de roubo (RouboUI) entra na mesma coluna, em primeiro, para nada se sobrepor.
 local Notificacoes = {}
 
@@ -5126,7 +5471,7 @@ function Notificacoes.criar(ctx)
 end
 
 return Notificacoes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Ranking</string><ProtectedString name="Source"><![CDATA[-- Ranking (Story: ROUBE-E): painel com abas por estatística (leaderstats do servidor) e um placar SurfaceGui na
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Ranking</string><ProtectedString name="Source"><![CDATA[-- Ranking (Story: ROUBE-E): painel com abas por estatística (leaderstats do servidor) e um placar SurfaceGui na
 -- avenida, montado só no cliente numa pasta própria do workspace (o mapa do servidor fica intocado).
 -- Abas: "Renda/s" e "Roubos" (o servidor publica hoje); "Dinheiro" aparece sozinha quando o servidor publicar.
 local Players = game:GetService("Players")
@@ -5247,7 +5592,7 @@ function Ranking.criar(ctx)
 end
 
 return Ranking
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Raridades</string><ProtectedString name="Source"><![CDATA[-- Painel de raridades (Story: ROUBE-E): as 8 raridades com cor, chance na esteira (já com o evento atual) e renda base.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">Raridades</string><ProtectedString name="Source"><![CDATA[-- Painel de raridades (Story: ROUBE-E): as 8 raridades com cor, chance na esteira (já com o evento atual) e renda base.
 -- Raridades.linhas(ctx, pai, alto) também desenha a versão compacta do menu principal.
 local Raridades = {}
 
@@ -5304,7 +5649,7 @@ function Raridades.criar(ctx)
 end
 
 return Raridades
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">RouboUI</string><ProtectedString name="Source"><![CDATA[-- Interface do roubo (Story: ROUBE-E). Ladrão: barra de segurar e contagem do prazo para levar o carro (RouboProgresso).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">RouboUI</string><ProtectedString name="Source"><![CDATA[-- Interface do roubo (Story: ROUBE-E). Ladrão: barra de segurar e contagem do prazo para levar o carro (RouboProgresso).
 -- Vítima: faixa vermelha piscando na coluna de avisos, seta para a garagem e sirene (RouboAlerta).
 -- Qualquer um perto de quem carrega um carro: botão GOLPEAR (remoto Golpear(userId)). Resultado: toast de Textos.RESULTADOS.
 local Players = game:GetService("Players")
@@ -5449,7 +5794,7 @@ function RouboUI.criar(ctx)
 end
 
 return RouboUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">Tema</string><ProtectedString name="Source"><![CDATA[-- Identidade visual da interface (etapa E, Story: ROUBE-E). Estilo do banner do dono (design/referencias/categorias.png):
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">Tema</string><ProtectedString name="Source"><![CDATA[-- Identidade visual da interface (etapa E, Story: ROUBE-E). Estilo do banner do dono (design/referencias/categorias.png):
 -- painéis azul-escuros com borda neon, faixas inclinadas coloridas com título em itálico pesado, bandeira quadriculada,
 -- botões com brilho. Só cria Instances; nenhum texto próprio (todo texto vem de Shared/Textos).
 -- Medidas em "pixels de projeto" (tela de celular deitado 640 × 360); a escala real vem de Tema.escalaBase.
@@ -5781,7 +6126,7 @@ function Tema.lerMovimento()
 end
 
 return Tema
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">UpgradesUI</string><ProtectedString name="Source"><![CDATA[-- Melhorias da garagem (Story: ROUBE-E): cada upgrade com ícone, nível, custo e botão (ComprarUpgrade(tipo, itemId)).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">UpgradesUI</string><ProtectedString name="Source"><![CDATA[-- Melhorias da garagem (Story: ROUBE-E): cada upgrade com ícone, nível, custo e botão (ComprarUpgrade(tipo, itemId)).
 -- Os custos são as mesmas funções puras do servidor (Shared/Economia); o servidor confere tudo de novo.
 -- Abre pelo botão do HUD e pelo botão MELHORIAS da garagem (prompt "Prompt" em BotaoUpgrade).
 local UpgradesUI = {}
@@ -5886,7 +6231,7 @@ function UpgradesUI.criar(ctx)
 end
 
 return UpgradesUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">Veiculos</string><ProtectedString name="Source"><![CDATA[-- Concessionária / Loja de veículos (Story: ROUBE-E): lê o atributo Estoque ("id:preço:área,...") da área
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">Veiculos</string><ProtectedString name="Source"><![CDATA[-- Concessionária / Loja de veículos (Story: ROUBE-E): lê o atributo Estoque ("id:preço:área,...") da área
 -- concessionaria do mapa e compra com ComprarConcessionaria(carroId). Carros da área secreta só com SecretaLiberada.
 local Veiculos = {}
 
@@ -5967,4 +6312,4 @@ function Veiculos.criar(ctx)
 end
 
 return Veiculos
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000035"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

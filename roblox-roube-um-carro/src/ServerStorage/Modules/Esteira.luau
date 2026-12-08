@@ -140,7 +140,7 @@ function Esteira.comprar(plr, id)
 	if d.dinheiro < u.preco then u.vendida = false return false, "sem_dinheiro" end
 	if not ctx.garagens.vagaLivre(plr) then u.vendida = false return false, "garagem_cheia" end
 	ctx.dados.gastar(plr, u.preco)
-	local uid, mot = ctx.garagens.adicionarCarro(plr, u.def.id)
+	local uid, mot = ctx.garagens.adicionarCarro(plr, u.def.id, nil, u.model:GetPivot().Position, "esteira")
 	if not uid then
 		ctx.dados.addDinheiro(plr, u.preco)
 		u.vendida = false

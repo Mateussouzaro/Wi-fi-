@@ -93,7 +93,7 @@ function Eventos.premio(plr)
 		if ctx.rng:NextNumber() < ev.chanceSorteio then
 			local lista = CarCatalog.daRaridade[Config.R.secreto]
 			local def = lista[ctx.rng:NextInteger(1, #lista)]
-			if ctx.garagens.adicionarCarro(plr, def.id) then ctx.progresso.marcarCarro(plr, def) end
+			if ctx.garagens.adicionarCarro(plr, def.id, nil, nil, "evento") then ctx.progresso.marcarCarro(plr, def) end
 		end
 	elseif ev.premio == "conquista" then
 		ctx.progresso.conquista(plr, ev.conquista)
