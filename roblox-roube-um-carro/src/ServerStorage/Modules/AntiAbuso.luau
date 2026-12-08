@@ -10,9 +10,12 @@ local AntiAbuso = {}
 
 --- Folga (studs) somada às distâncias máximas (latência do personagem).
 AntiAbuso.AJUSTES = { FOLGA_DISTANCIA = 6 }
+--- v2 (G3): intervalo mínimo (s) entre chamadas do MESMO remoto por jogador (além do limite geral de 10/s).
+AntiAbuso.RECARGA = { Barraca = 0.15, Fusao = 0.8, Colecao = 0.5 }
 
 local ctx
 local janela = {} -- [plr] = { t0, n }
+local ultima = {} -- [plr] = { [nome] = t }
 AntiAbuso.recusados = 0
 
 function AntiAbuso.iniciar(c) ctx = c end
@@ -60,6 +63,14 @@ end
 function AntiAbuso.envolverFuncao(nome: string, fn)
 	return function(plr, ...)
 		if not AntiAbuso.permitir(plr) then return false, "recarga" end
+		local rec = AntiAbuso.RECARGA[nome]
+		if rec then
+			local u = ultima[plr] or {}
+			ultima[plr] = u
+			local agora = ctx.agora()
+			if u[nome] and agora - u[nome] < rec then AntiAbuso.recusados = AntiAbuso.recusados + 1 return false, "recarga" end
+			u[nome] = agora
+		end
 		if not Remotes.validar(nome, ...) then AntiAbuso.recusados = AntiAbuso.recusados + 1 return false, "invalido" end
 		local ok, a, b = pcall(fn, plr, ...)
 		if not ok then warn("[AntiAbuso]", nome, a) return false, "invalido" end
@@ -77,6 +88,6 @@ function AntiAbuso.envolverEvento(nome: string, fn)
 	end
 end
 
-function AntiAbuso.sair(plr) janela[plr] = nil end
+function AntiAbuso.sair(plr) janela[plr] = nil ultima[plr] = nil end
 
 return AntiAbuso

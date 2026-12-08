@@ -50,6 +50,9 @@ Remotes.EVENTOS = {
 	Entrega = "{ uid, carroId, raridade, vaga, novoNaColecao, xp } carro entregue na base",
 	Pego = "{ por = 'dono'|'sniper', ate } o jogador foi atordoado (ate em workspace:GetServerTimeNow())",
 	ColecaoNova = "{ carroId, raridadeCompleta?, bonus } entrou um modelo novo no álbum",
+	-- G3 (loja da praça)
+	BarracaAbrir = "{ id, pos: Vector3, loja = LojaEstado } o jogador pisou no tapete (ou usou o prompt) da barraca id",
+	Loja = "LojaEstado = { rastros = {[id]=true}, rastroAtivo, pinturas = {[alvo]=id}, boosts = {[id]=ate (-1 = eterno)}, lanche, lancheAte, precos = {[boostId]=preco}, passes = {[chave]=true}, renda, colecao = { modelos, completas, bonus } } (tempos em workspace:GetServerTimeNow())",
 }
 
 --- Remotos da v1 que dependem de uma flag de Config.RECURSOS (false = o servidor responde (false, "desligado")).
@@ -80,6 +83,8 @@ Remotes.ATRIBUTOS = {
 	Dono = { "PontoId:number", "Estado:string", "AlvoId:number" }, -- Estado: parado|susto|persegue|volta
 	Sniper = { "Poleiro:number", "MiraEm:number", "AlvoId:number", "RecargaAte:number" },
 	Workspace = { "ServidorPronto:boolean" },
+	-- G3 (Barracas.aplicar; o Carregar do G2 lê BonusVelocidade ao carregar)
+	JogadorLoja = { "BonusVelocidade:number", "BonusPulo:number", "ImaAte:number", "MedidorLento:number", "JanelaPerfeita:number", "Atordoamento:number", "ChaveOuro:boolean" },
 }
 
 local function tipoOk(esperado: string, v): boolean

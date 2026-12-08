@@ -5,9 +5,14 @@
   "produtos": {
     "escudo": 0,
     "dinheiro_dobro": 0,
-    "vaga_vip": 0
+    "vaga_vip": 0,
+    "pacote_dinheiro": 0
   },
-  "passes": {},
+  "passes": {
+    "vagas_vip": 0,
+    "ima_eterno": 0,
+    "chave_de_ouro": 0
+  },
   "insignias": {
     "concessionaria_especial": 0
   },

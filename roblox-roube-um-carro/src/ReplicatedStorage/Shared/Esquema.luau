@@ -43,6 +43,8 @@ local PADRAO = {
 	pinturas = {}, -- [alvo ("cerca"|"vagas")] = pinturaId
 	boostsAte = {}, -- [boostId] = os.time() de expiração (Config.BOOSTS)
 	arremessos = 0, -- total (tutorial: Config.ARREMESSO.TUTORIAL_ARREMESSOS primeiros)
+	-- G3 (campo novo, completado por Esquema.migrar em saves antigos)
+	passesAplicados = {}, -- [chave de Config.LOJA_ROBUX] = true: efeito permanente do passe já dado (ex.: vagas_vip)
 }
 
 local function copia(v)

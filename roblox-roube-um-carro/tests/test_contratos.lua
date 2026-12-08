@@ -139,7 +139,7 @@ for nome, fns in pairs(API) do
 	local M = require(MODS[nome])
 	for _, f in ipairs(fns) do check(type(M[f]) == "function", nome .. "." .. f) end
 end
-check(select(2, require(MODS.Fusao).fundir(nil, {})) == "nao_implementado", "stub devolve nao_implementado")
+check(select(2, require(MODS.Fusao).fundir(nil, {})) == "invalido", "Fusao.fundir sem jogador recusa (G3: miolo pronto)")
 
 -- CorredorHandle
 local Corr = require(MODS.Corredor)

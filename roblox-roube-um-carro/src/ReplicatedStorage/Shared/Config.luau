@@ -281,4 +281,39 @@ Config.COLECAO = { BONUS_POR_RARIDADE = 0.05, TETO = 0.40, XP_PRIMEIRO_MODELO = 
 --- Robux v2 (os ids ficam só em config/ids.json).
 Config.ROBUX_V2 = { VAGAS_VIP = 4, PACOTE_DINHEIRO_R = 600, RENDA2X_PRODUTO = 900 }
 
+-- =====================================================================================================================
+-- Loja da praça (G3, Story: ROUBE-V2-G3; brief-v2 §4). Barracas.luau / Fusao.luau / UI BarracasUI e Colecao.
+-- =====================================================================================================================
+Config.LOJA = {
+	RAIO_TAPETE = 4.5, -- studs (horizontal) do centro do tapete: pisou = abre a barraca
+	RAIO_SAIR = 14, -- studs: mais longe que isto o painel fecha (cliente) e o servidor esquece o "em cima do tapete"
+	DISTANCIA_COMPRA = 16, -- studs do tapete para comprar/vender/fundir (+ AntiAbuso.AJUSTES.FOLGA_DISTANCIA)
+	PROMPT_DISTANCIA = 10,
+	PASSO = 0.25, -- s entre passos do serviço (tapetes, buffs, ímã, rastro, pintura)
+	PINTURA_REAPLICA = 2, -- s: repinta a base (uma vaga nova volta com a cor padrão)
+	IMA_INTERVALO = 3, -- s entre coletas automáticas do ímã
+	BOOST_ACUMULO_MAX = 3, -- comprar de novo soma a duração, até BOOST_ACUMULO_MAX × duração restante
+	APLICAR_VELOCIDADE = true, -- false: o Carregar (G2) é o único a mexer no WalkSpeed/pulo
+	PULO_ALTURA = 7.2, -- JumpHeight padrão do Roblox (pastel: × (1 + pulo))
+	PULO_POTENCIA = 50, -- JumpPower padrão (× raiz(1 + pulo): a altura cresce com o quadrado)
+	PACOTE_DINHEIRO_MIN = 5000, -- produto "Pacote de dinheiro" = max(MIN, ROBUX_V2.PACOTE_DINHEIRO_R × renda/s)
+	RASTRO = { VIDA = 0.7, LARGURA = 1.4, ALTURA = 0.9 },
+	RASTRO_CORES = {
+		fumaca = { rgb(200, 200, 210), rgb(120, 120, 130) }, faisca = { rgb(255, 230, 90), rgb(255, 120, 30) },
+		folhas = { rgb(120, 220, 90), rgb(40, 140, 60) }, bolhas = { rgb(150, 230, 255), rgb(255, 160, 230) },
+		fogo = { rgb(255, 220, 60), rgb(255, 50, 20) }, neon = { rgb(0, 255, 230), rgb(140, 60, 255) },
+		estrelas = { rgb(255, 255, 255), rgb(255, 210, 60) }, arco_iris = { rgb(255, 60, 60), rgb(60, 140, 255) },
+	},
+}
+
+--- Barraca Robux (brief-v2 §4). preco = Robux mostrado; id SÓ em config/ids.json (0 = "Em breve", nada é vendido).
+--- O escudo NÃO entra (roubo entre jogadores desligado: Config.RECURSOS.escudo = false).
+Config.LOJA_ROBUX = {
+	{ chave = "vagas_vip", tipo = "passe", preco = 199, icone = "🅿️" },
+	{ chave = "ima_eterno", tipo = "passe", preco = 149, icone = "🧲" },
+	{ chave = "chave_de_ouro", tipo = "passe", preco = 79, icone = "🔑" },
+	{ chave = "dinheiro_dobro", tipo = "produto", preco = 49, icone = "💸" },
+	{ chave = "pacote_dinheiro", tipo = "produto", preco = 99, icone = "💰" },
+}
+
 return Config

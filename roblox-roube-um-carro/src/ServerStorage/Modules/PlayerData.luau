@@ -6,6 +6,9 @@
 -- * Anti-dupe: cada carro tem uid; tirarCarro marca removidosPendentes[uid] (limpo só depois de um save que deu
 --   certo); um uid em removidosPendentes nunca volta a contar ao carregar.
 -- * Decisão do dono (ROUBE-C): o jogador novo começa na expansão P (nível 1) com 10 vagas abertas.
+-- * v2 (G3, Story: ROUBE-V2-G3; decisão do dono 2026-12-08): o jogador novo começa com Config.BASES.VAGAS_INICIAIS (8)
+--   vagas, na menor expansão cujo teto cabe as 8 (P); saves antigos nunca perdem vagas. Com os recursos da v1 ligados
+--   (testes LIGAR_V1) continua a regra da v1. consertarV2 limpa os campos da loja (rastros, pinturas, boosts, coleção).
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local RS = game:GetService("ReplicatedStorage")
@@ -49,14 +52,48 @@ end
 
 --- Limpa o save carregado: completa campos (Esquema.migrar), tira carros inválidos, uids pendentes e vagas repetidas,
 --- e garante a expansão inicial (decisão ROUBE-C).
+--- Expansão e vagas iniciais (v1: expansão P e o teto dela; v2: Config.BASES).
+function PlayerData.inicio(): (number, number)
+	if Config.RECURSOS.esteira == true then
+		return PlayerData.EXPANSAO_INICIAL, Economia.tetoVagas(PlayerData.EXPANSAO_INICIAL)
+	end
+	local n = Config.BASES.EXPANSAO_INICIAL
+	while Economia.tetoVagas(n) < Config.BASES.VAGAS_INICIAIS and n < #Config.UPGRADES.EXPANSAO do n = n + 1 end
+	return n, Config.BASES.VAGAS_INICIAIS
+end
+
+--- Campos da loja (v2/G3): só ids que existem no Config/catálogo; insígnias recalculadas da coleção.
+function PlayerData.consertarV2(d)
+	local B = Config.BARRACAS
+	local function tem(lista, id) for _, x in ipairs(lista) do if x.id == id then return true end end return false end
+	for id in pairs(d.rastros) do if not tem(B.RASTROS, id) then d.rastros[id] = nil end end
+	if type(d.rastroAtivo) ~= "string" or (d.rastroAtivo ~= "" and not d.rastros[d.rastroAtivo]) then d.rastroAtivo = "" end
+	for alvo, id in pairs(d.pinturas) do
+		if not table.find(B.PINTURA_ALVOS, alvo) or not tem(B.PINTURAS, id) then d.pinturas[alvo] = nil end
+	end
+	for id, ate in pairs(d.boostsAte) do
+		if not Config.BOOSTS[id] or type(ate) ~= "number" or ate ~= ate then d.boostsAte[id] = nil end
+	end
+	for id in pairs(d.colecao) do if not CarCatalog.porId[id] then d.colecao[id] = nil end end
+	d.insignias = {}
+	for r = 1, #Config.RARIDADES do
+		local lista = CarCatalog.daRaridade[r] or {}
+		local todos = #lista > 0
+		for _, c in ipairs(lista) do if not d.colecao[c.id] then todos = false break end end
+		if todos then d.insignias[r] = true end
+	end
+	return d
+end
+
 function PlayerData.consertar(d)
 	d = Esquema.migrar(d)
+	local expIni, vagasIni = PlayerData.inicio()
 	if type(d.dinheiro) ~= "number" or d.dinheiro ~= d.dinheiro or d.dinheiro < 0 then d.dinheiro = 0 end
 	d.dinheiro = math.floor(d.dinheiro)
 	local up = d.upgrades
-	if (up.expansao or 0) < PlayerData.EXPANSAO_INICIAL then up.expansao = PlayerData.EXPANSAO_INICIAL end
+	if (up.expansao or 0) < expIni then up.expansao = expIni end
 	up.expansao = math.min(up.expansao, #Config.UPGRADES.EXPANSAO)
-	up.vagas = math.max(up.vagas or 0, Economia.tetoVagas(PlayerData.EXPANSAO_INICIAL))
+	up.vagas = math.max(up.vagas or 0, vagasIni)
 	up.vagas = math.min(up.vagas, Economia.tetoVagas(up.expansao))
 	local usadas = {}
 	for uid, c in pairs(d.carros) do
@@ -65,7 +102,7 @@ function PlayerData.consertar(d)
 			and not usadas[c.vaga]
 		if ok then usadas[c.vaga] = true else d.carros[uid] = nil end
 	end
-	return d
+	return PlayerData.consertarV2(d)
 end
 
 --- Carrega o jogador (bloqueia: tentativas e espera da trava). Devolve os dados ou nil se ele já saiu.

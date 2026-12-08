@@ -160,6 +160,7 @@
   "SurfaceGui",
   "SurfaceLight",
   "TextLabel",
+  "Trail",
   "TweenService",
   "UserInputService",
   "WedgePart",
@@ -172,6 +173,8 @@
   "AlwaysOnTop",
   "Anchored",
   "AssemblyLinearVelocity",
+  "Attachment0",
+  "Attachment1",
   "BackgroundColor3",
   "BackgroundTransparency",
   "BorderSizePixel",
@@ -190,6 +193,7 @@
   "Drag",
   "Duration",
   "Enabled",
+  "ExposureCompensation",
   "Face",
   "FilterDescendantsInstances",
   "FilterType",
@@ -197,6 +201,8 @@
   "Haze",
   "HealthDisplayType",
   "HoldDuration",
+  "JumpHeight",
+  "JumpPower",
   "Lifetime",
   "LightEmission",
   "LightInfluence",
@@ -241,7 +247,8 @@
   "Value",
   "Visible",
   "Volume",
-  "WalkSpeed"
+  "WalkSpeed",
+  "WidthScale"
  ],
  "restritos": [
   "AvatarUnificationMode",

@@ -6,9 +6,14 @@ return {
 	produtos = {
 		dinheiro_dobro = 0,
 		escudo = 0,
+		pacote_dinheiro = 0,
 		vaga_vip = 0,
 	},
-	passes = {},
+	passes = {
+		chave_de_ouro = 0,
+		ima_eterno = 0,
+		vagas_vip = 0,
+	},
 	insignias = {
 		concessionaria_especial = 0,
 	},

@@ -144,6 +144,17 @@ Textos.MOTIVOS = {
 	maximo = "Já está no máximo",
 	sem_portao = "Compre um portão primeiro",
 	invalido = "Ação inválida",
+	-- G3 (loja da praça)
+	longe_barraca = "Chegue mais perto da barraca",
+	nada_carregado = "Você não está carregando nenhum carro",
+	nao_e_seu = "Esse carro não é seu",
+	carro_ocupado = "Esse carro está ocupado agora",
+	raridade_diferente = "Os 3 carros precisam ser da mesma raridade",
+	nao_funde = "Essa raridade não pode ser fundida",
+	falha_save = "Não deu para salvar agora. Nada mudou, tente de novo",
+	em_breve = "Em breve!",
+	escolha_carro = "Escolha um carro primeiro",
+	escolha_tres = "Escolha 3 carros da mesma raridade",
 }
 
 -- G2/G4a (Story: ROUBE-V2-G2): loop da chave, revelação, carga e ameaças.
@@ -162,6 +173,52 @@ for k, v in pairs({
 	ja_levado = "Esse carro já foi levado", atordoado = "Você está atordoado!", fora_da_base = "Leve o carro até a sua base",
 	rapido_demais = "Rápido demais! Tente de novo",
 }) do Textos.MOTIVOS[k] = v end
+
+-- ------------------------------------------------------------------ G3/G4b: barracas da praça e álbum (ROUBE-V2-G3)
+local LOJA = {
+	lj_abrir = "ABRIR",
+	lj_nome_vender = "VENDER", lj_nome_fusao = "FUSÃO", lj_nome_rastros = "RASTROS", lj_nome_bonus = "BOOSTS",
+	lj_nome_lanches = "LANCHES", lj_nome_pinturas = "PINTURAS", lj_nome_robux = "ROBUX",
+	lj_sub_vender = "Venda por 2 min de renda do carro", lj_sub_fusao = "3 iguais em raridade viram 1 da próxima",
+	lj_sub_rastros = "Um rastro colorido atrás de você", lj_sub_bonus = "Bônus por tempo limitado",
+	lj_sub_lanches = "Um lanche por vez, dura 60 s", lj_sub_pinturas = "Pinte e decore a sua base",
+	lj_sub_robux = "Passes e pacotes da loja",
+	lj_vender = "VENDER", lj_sem_carros = "Você ainda não tem carros. Lance a chave!",
+	lj_carregado = "Nas costas: %s", lj_renda = "+%s/s",
+	lj_conf_vender = "Vender %s por %s?", lj_sim = "SIM", lj_nao = "NÃO",
+	lj_vendeu = "Vendeu %s por %s!",
+	lj_fundir = "FUNDIR %s", lj_fundir_vazio = "FUNDIR", lj_slots = "%d / 3", lj_limpar = "LIMPAR", lj_auto = "AUTO",
+	lj_conf_fusao = "Fundir 3 %s por %s?", lj_resultado = "Sai 1 %s surpresa",
+	lj_fusao_nova = "NOVO CARRO!", lj_fusao_ok = "Você ganhou %s!", lj_legal = "LEGAL!",
+	lj_equipar = "USAR", lj_equipado = "EM USO", lj_tirar = "TIRAR RASTRO",
+	lj_ativo = "ATIVO %s", lj_eterno = "PARA SEMPRE",
+	lj_boost_velocidade = "Velocidade", lj_boost_velocidade_d = "+30% andar e carregar",
+	lj_boost_ima = "Ímã de dinheiro", lj_boost_ima_d = "Coleta a renda sozinho",
+	lj_boost_renda2x = "Renda ×2", lj_boost_renda2x_d = "Toda a sua renda em dobro",
+	lj_lanche_pastel = "Pastel", lj_lanche_pastel_d = "Pulo +40%",
+	lj_lanche_acai = "Açaí", lj_lanche_acai_d = "Velocidade +15%",
+	lj_lanche_cachorro_quente = "Cachorro-quente", lj_lanche_cachorro_quente_d = "Medidor lento, perfeito maior",
+	lj_lanche_sorvete = "Sorvete", lj_lanche_sorvete_d = "Atordoado 40% menos",
+	lj_rastro_fumaca = "Fumaça", lj_rastro_faisca = "Faísca", lj_rastro_folhas = "Folhas", lj_rastro_bolhas = "Bolhas",
+	lj_rastro_fogo = "Fogo", lj_rastro_neon = "Neon", lj_rastro_estrelas = "Estrelas", lj_rastro_arco_iris = "Arco-íris",
+	lj_alvo = "PINTAR: %s", lj_alvo_cerca = "CERCA", lj_alvo_vagas = "VAGAS", lj_pintado = "PINTADO",
+	lj_cor_vermelho = "Vermelho", lj_cor_azul = "Azul", lj_cor_verde = "Verde", lj_cor_roxo = "Roxo",
+	lj_cor_dourado = "Dourado", lj_cor_preto = "Preto",
+	lj_tem = "TEM", lj_luz = "Luz neon", lj_deco = "Decoração",
+	lj_robux_preco = "R$ %d", lj_em_breve = "EM BREVE",
+	lj_robux_vagas_vip = "Vagas VIP", lj_robux_vagas_vip_d = "+4 vagas na base",
+	lj_robux_ima_eterno = "Ímã eterno", lj_robux_ima_eterno_d = "Coleta sozinho sempre",
+	lj_robux_chave_de_ouro = "Chave de Ouro", lj_robux_chave_de_ouro_d = "Chave e rastro dourados",
+	lj_robux_dinheiro_dobro = "Renda ×2 15 min", lj_robux_dinheiro_dobro_d = "Toda a renda em dobro",
+	lj_robux_pacote_dinheiro = "Pacote de dinheiro", lj_robux_pacote_dinheiro_d = "10 min de renda na hora",
+	lj_passe = "PASSE", lj_produto = "PRODUTO",
+	-- álbum
+	hud_colecao = "ÁLBUM", tit_colecao = "ÁLBUM DE CARROS",
+	col_progresso = "%d / %d", col_bonus = "Bônus do álbum: +%d%% de renda (máx. %d%%)",
+	col_completa = "COMPLETA +5%", col_falta = "Complete para +5%", col_oculto = "???",
+	col_novo = "Novo no álbum: %s!", col_rar_completa = "%s completo! +5%% de renda",
+}
+for k, v in pairs(LOJA) do Textos.T[k] = v end
 
 --- Fim do roubo (RouboProgresso fase "fim", campo resultado) visto pelo ladrão.
 Textos.RESULTADOS = {
