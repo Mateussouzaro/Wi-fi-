@@ -55,6 +55,11 @@ function HUD.criar(ctx)
 		aoBloqueado = function() ctx.erro(ctx.dados.upgrades.portao > 0 and "portao_trancado" or "sem_portao") end })
 	local coletar = Tema.botao(esq, { nome = "Coletar", icone = "💰", texto = "", cor = C.verde, size = UDim2.fromOffset(160, 48),
 		pos = UDim2.fromOffset(0, 108), tamTexto = 14, aoClicar = function() ctx.chamar("Coletar", {}) end })
+	-- v2 (G2): sem trava de portão (Config.RECURSOS.travaPortao), o botão some e o Coletar sobe para o lugar dele
+	if not ctx.Config.RECURSOS.travaPortao then
+		trancar.Visible = false
+		coletar.Position = UDim2.fromOffset(0, 54)
+	end
 
 	-- grade direita 2 × 2
 	local dir = Tema.novo("Frame", { Name = "Direita", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 62),
@@ -63,10 +68,17 @@ function HUD.criar(ctx)
 		{ "Loja", "🛒", "hud_loja", C.laranja, "Loja" }, { "Inventario", "🚗", "hud_inventario", C.azul, "Inventario" },
 		{ "Melhorias", "🔧", "hud_melhorias", C.verde, "Melhorias" }, { "Config", "⚙️", "hud_config", C.roxo, "Configuracoes" },
 	}
-	for i, it in ipairs(itens) do
+	-- v2 (G2): sem esteira nem compra (Config.RECURSOS), a "Loja" da v1 some e a grade se refaz com os outros
+	local R = ctx.Config.RECURSOS
+	local k = 0
+	for _, it in ipairs(itens) do
+		local oculto = it[1] == "Loja" and not (R.esteira or R.compra)
+		local i = oculto and (#itens + 1) or (k + 1)
+		if not oculto then k = k + 1 end
 		local col, lin = (i - 1) % 2, math.floor((i - 1) / 2)
-		Tema.botao(dir, { nome = it[1], icone = it[2], iconeEmCima = true, tamIcone = 24, texto = ctx.t(it[3]), cor = it[4], tamTexto = 10,
+		local b = Tema.botao(dir, { nome = it[1], icone = it[2], iconeEmCima = true, tamIcone = 24, texto = ctx.t(it[3]), cor = it[4], tamTexto = 10,
 			size = UDim2.fromOffset(60, 60), pos = UDim2.fromOffset(col * 68, lin * 68), aoClicar = function() ctx.alternar(it[5]) end })
+		if oculto then b.Visible = false end
 	end
 	local rank = Tema.botao(raiz, { nome = "Ranking", texto = "🏆", cor = C.ouro, size = UDim2.fromOffset(Tema.TOQUE, 44), tamTexto = 22,
 		pos = UDim2.new(1, -8, 0, 5), ancora = Vector2.new(1, 0), aoClicar = function() ctx.alternar("Ranking") end })

@@ -10,6 +10,8 @@ local App = {}
 
 local MODULOS = { "Notificacoes", "HUD", "Inventario", "Veiculos", "Raridades", "UpgradesUI", "Ranking", "Configuracoes",
 	"RouboUI", "Etiquetas", "Chegada", "PortaSecreta", "MenuPrincipal" }
+--- G2/G4a (Story: ROUBE-V2-G2): o loop da v2 (opcionais: só sobem se o módulo estiver na pasta UI).
+local MODULOS_V2 = { "Poses", "Medidor", "Revelacao", "Carga", "Ameacas" }
 
 
 function App.iniciar(o)
@@ -223,6 +225,14 @@ function App.iniciar(o)
 		ctx.modulos[n] = m
 		m.criar(ctx)
 	end
+	for _, n in ipairs(MODULOS_V2) do
+		local mod = UI:FindFirstChild(n)
+		if mod then
+			local m = require(mod)
+			ctx.modulos[n] = m
+			m.criar(ctx)
+		end
+	end
 
 	-- --------------------------------------------------------- eventos do servidor
 	local function ligar(nome, fn) ctx.remotos[nome].OnClientEvent:Connect(fn) end
@@ -258,6 +268,9 @@ function App.iniciar(o)
 	end)
 	for _, nome in ipairs({ "RouboAlerta", "RouboProgresso", "Venda" }) do
 		ligar(nome, function(p) for _, fn in ipairs(porEvento[nome] or {}) do fn(p) end end)
+	end
+	for _, nome in ipairs({ "Chave", "Entrega", "Pego" }) do -- v2 (G2): ctx.on(nome, fn) nos módulos do loop
+		if ctx.remotos[nome] then ligar(nome, function(p) for _, fn in ipairs(porEvento[nome] or {}) do fn(p) end end) end
 	end
 
 	-- estado inicial
