@@ -12,7 +12,7 @@ Resumo curto e atualizado. **v2 em andamento: `design/brief-v2.md` + `design/pla
 - Experiência nova: universo **10781707792**, lugar raiz **111847059153946**. O nome na Open Cloud ainda é
   "Roube o Ovo" (trocar para "Roube um Carro" com PATCH do lugar raiz, `updateMask=displayName,description`).
   A mesma chave Open Cloud do Porto Solaris cobre esta experiência. No código, os IDs ficam SÓ em `config/ids.json`.
-- Estado (2026-12-08): **PUBLICADO, versão 8** (v7 provisória do G1, ver abaixo); antes: versão 6 (Saved 6 → Published 6), nome "Roube um Carro" + descrição pt-BR (PATCH do
+- Estado (2026-12-08): **PUBLICADO, versão 9** (v2 com loop + barracas, G5; ver abaixo); antes versão 8 (v7 provisória do G1); antes: versão 6 (Saved 6 → Published 6), nome "Roube um Carro" + descrição pt-BR (PATCH do
   lugar raiz). https://www.roblox.com/games/111847059153946. Smoke no Roblox não rodou: a chave não tem o escopo de
   Luau Execution (403 "Scope not authorized").
 
@@ -178,3 +178,14 @@ Nunca publicar em outro universo (Porto Solaris 10777067411 / 10777060687, Fazen
   e do atordoado); `ctx.buffs.multMedidor/janelaPerfeita/multAtordoamento` existem para o medidor e o atordoar;
   `Carregar.vender(plr)` opcional (sem ele a venda do carregado chama `devolver(plr, "vendido")`).
 - **Pendente:** ids reais de passes/produtos em `config/ids.json`; insígnias `colecao_<raridade>` em `Ids.insignias`.
+
+## G5: smoke real do loop + publicação (2026-12-08) — Story: ROUBE-V2-G5
+
+- **PUBLICADO, versão 9** (Saved 9 → Published 9): G2 + G3 + G4. Smoke real PASSOU (`production/qa/smoke-roblox-9.json`):
+  32 checks, 0 falhas; 3367 peças, 30 remotos; 7 módulos v2 com `iniciar: ok`; Arremesso/Pegar/Barraca/Fusao/Colecao
+  respondem pelo handler real; 50 pontos, 3 poleiros, 7 tapetes; dono do ponto 1 solto 3 s fica em pé (HRP 2,95 acima
+  do chão da Faixa1, upY 1); arremesso com jogador INJETADO (tabela + Character; sem Player real na sessão) reservou o
+  ponto 40 (faixa 8) e o pegar revelou `dragao_do_asfalto` na lona; Diagnostico.erros vazio depois do loop.
+- Boot ganhou `ctx.ligarRemoto(nome, fn)` (Barracas/Fusao religam por ele; o Diagnostico vê o handler real).
+- **Falta no celular:** medidor/arremesso com toque, voo da chave, PEGAR (segurar), carro sobre a cabeça e pose,
+  dono R6 andando/perseguindo, laser do sniper e empurrão, entrega na base, painéis das barracas e álbum.
