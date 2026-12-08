@@ -1548,186 +1548,9 @@ function Textos.f(chave: string, ...): string
 end
 
 return Textos
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Servidor do Roube um Carro: liga tudo (design/plan.md §2 e §4-C). Story: ROUBE-C.
--- Ordem: Remotes -> mapa -> PlayerData/Robux/AntiAbuso -> serviços -> jogadores -> BindToClose -> Heartbeat.
--- Todo o estado anda pelo `ctx` (injeção de dependência; os testes rodam este script e usam o handle devolvido).
--- ctx.rodar(fn, ...) = task.spawn (os testes trocam por chamada direta). Estado ao cliente: no máx. ESTADO_HZ por s.
-local RS = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local Modules = game:GetService("ServerStorage").Modules
-
-local Remotes = require(RS.Shared.Remotes)
-local Economia = require(RS.Shared.Economia)
-local MapBuilder = require(Modules.MapBuilder)
-local Boot = require(Modules.Boot)
-local RECURSOS = require(RS.Shared.Config).RECURSOS -- v2: esteira, compra e roubo desligados (plan-v2 §2)
-
-local AJUSTES = { ESTADO_HZ = 4, AUTOSAVE = 60, PREFS = { graficos = { "auto", "alto", "medio", "baixo" } } }
-
-local pasta = Remotes.criar(RS)
-local mapa = MapBuilder.build(workspace)
--- vitrine da Área Secreta: os carros Secretos parados nos pedestais (só enfeite, sem prompt; a compra é pela UI)
-do
-	local CarCatalog = require(RS.Shared.CarCatalog)
-	local CarBuilder = require(Modules.CarBuilder)
-	local lista = CarCatalog.daRaridade[require(RS.Shared.Config).R.secreto] or {}
-	local pasta = Instance.new("Folder")
-	pasta.Name = "VitrineSecreta"
-	for k, cf in ipairs(MapBuilder.pedestaisSecretos(mapa.model)) do
-		if lista[k] then pcall(function() CarBuilder.build(lista[k], cf, { ancorado = true }).Parent = pasta end) end
-	end
-	pasta.Parent = mapa.model:FindFirstChild("AreaSecreta", true) or mapa.model
-end
--- Streaming: a esteira fica sempre no cliente; garagens Atomic (GarageBuilder) — compra/roubo nunca pela metade.
-pcall(function() mapa.model.Esteira.ModelStreamingMode = Enum.ModelStreamingMode.Persistent end)
-for _, h in ipairs(mapa.garagens) do pcall(function() h.model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end) end
-
-local function mod(n) return require(Modules[n]) end
-local ctx = {
-	mapa = mapa, remotos = pasta, rng = Random.new(),
-	agora = function() return workspace:GetServerTimeNow() end,
-	rodar = function(f, ...) task.spawn(f, ...) end,
-	log = nil, -- testes: tabela que recebe { plr, nome, payload } de cada envio
-}
-local sujos = {}
-function ctx.enviar(plr, nome, payload)
-	if ctx.log then table.insert(ctx.log, { plr = plr, nome = nome, payload = payload }) end
-	pasta[nome]:FireClient(plr, payload)
-end
-function ctx.todos(nome, payload)
-	if ctx.log then table.insert(ctx.log, { nome = nome, payload = payload }) end
-	pasta[nome]:FireAllClients(payload)
-end
-function ctx.aviso(plr, chave, tipo, args) ctx.enviar(plr, "Aviso", { chave = chave, args = args or {}, tipo = tipo or "info" }) end
-function ctx.sujo(plr) sujos[plr] = true end
-
--- serviços ligados (Boot.servicos): os desligados por Config.RECURSOS ficam nil em ctx e não são iniciados
-local servicos = Boot.servicos(RECURSOS)
-for _, sv in ipairs(servicos) do ctx[sv.chave] = mod(sv.modulo) end
-for _, sv in ipairs(servicos) do ctx[sv.chave].iniciar(ctx) end
-
---- Estado completo do jogador (remoto Estado / PedirEstado; formato em Remotes.EVENTOS.Estado).
-function ctx.estado(plr)
-	local d = ctx.dados.get(plr)
-	if not d then return nil end
-	local agora = ctx.agora()
-	local nivel = Economia.nivelDeXP(d.xp)
-	local carros = {}
-	for uid, c in pairs(d.carros) do carros[uid] = { id = c.id, vaga = c.vaga } end
-	local e = { dinheiro = d.dinheiro, rendaPorSeg = ctx.renda.porSeg(plr), cofre = math.floor(ctx.renda.cofre(plr)), nivel = nivel,
-		xp = d.xp, xpProx = Economia.xpParaNivel(nivel + 1), carros = carros, upgrades = d.upgrades,
-		tetoVagas = Economia.tetoVagas(d.upgrades.expansao) }
-	if ctx.roubo then for k, v in pairs(ctx.roubo.estado(plr, agora)) do e[k] = v end end
-	return e
-end
-
--- ---------------------------------------------------------------- remotos (todos por AntiAbuso)
-local F = {
-	Comprar = function(plr, id) return ctx.esteira.comprar(plr, id) end,
-	ComprarConcessionaria = function(plr, id) return ctx.conc.comprar(plr, id) end,
-	ComprarUpgrade = function(plr, tipo, item)
-		if (tipo == "portao" and not RECURSOS.travaPortao) or (tipo == "escudo" and not RECURSOS.escudo) then return false, "desligado" end
-		return ctx.upgrades.comprar(plr, tipo, item)
-	end,
-	TrancarPortao = function(plr) return ctx.roubo.trancar(plr) end,
-	IniciarRoubo = function(plr, uid) return ctx.roubo.comecar(plr, uid) end,
-	Coletar = function(plr) if not ctx.dados.get(plr) then return false, "invalido" end return true, ctx.renda.coletar(plr) end,
-	MudarPref = function(plr, chave, valor)
-		local d = ctx.dados.get(plr)
-		if not d or d.prefs[chave] == nil then return false, "invalido" end
-		local ok = type(valor) == type(d.prefs[chave]) and (AJUSTES.PREFS[chave] == nil or table.find(AJUSTES.PREFS[chave], valor) ~= nil)
-		if not ok then return false, "invalido" end
-		d.prefs[chave] = valor
-		if chave == "graficos" then plr:SetAttribute("Graficos", valor) end
-		return true
-	end,
-	PedirEstado = function(plr) local e = ctx.estado(plr) return e ~= nil, e end,
-}
--- v2 (stubs do G1.0; o G1b/G2/G3 ligam no Boot)
-local function naoImpl() return false, "nao_implementado" end
-for _, nome in ipairs({ "Arremesso", "Pegar", "Barraca", "Fusao", "Colecao" }) do F[nome] = naoImpl end
-local function desligado() return false, "desligado" end
-for nome, fn in pairs(F) do
-	if not Remotes.ligado(nome, RECURSOS) then fn = desligado end
-	pasta[nome].OnServerInvoke = ctx.anti.envolverFuncao(nome, fn)
-end
-if Remotes.ligado("SoltarRoubo", RECURSOS) then
-	pasta.SoltarRoubo.OnServerEvent:Connect(ctx.anti.envolverEvento("SoltarRoubo", function(plr) ctx.roubo.soltar(plr) end))
-	pasta.Golpear.OnServerEvent:Connect(ctx.anti.envolverEvento("Golpear", function(plr, id) ctx.roubo.golpear(plr, id) end))
-end
-
--- ---------------------------------------------------------------- jogadores
-local function entrar(plr)
-	local d = ctx.dados.carregar(plr)
-	if not d then return end
-	if not ctx.garagens.atribuir(plr) then
-		ctx.dados.soltar(plr)
-		plr:Kick("Servidor cheio")
-		return
-	end
-	ctx.garagens.montarTudo(plr)
-	ctx.progresso.entrar(plr)
-	ctx.renda.entrar(plr, ctx.agora())
-	d.ultimaSaida = 0
-	plr:SetAttribute("Graficos", d.prefs.graficos)
-	plr.CharacterAdded:Connect(function(ch)
-		task.defer(function()
-			local cf = ctx.garagens.nascimento(plr)
-			if cf and ch.Parent then ch:PivotTo(cf) end
-		end)
-	end)
-	ctx.enviar(plr, "Evento", ctx.eventos.payload(ctx.agora()))
-	ctx.sujo(plr)
-end
-
-local function sair(plr)
-	if not ctx.dados.get(plr) then return end
-	if ctx.roubo then ctx.roubo.sair(plr) end
-	ctx.renda.sair(plr)
-	ctx.dados.get(plr).ultimaSaida = os.time()
-	ctx.dados.soltar(plr)
-	ctx.garagens.liberar(plr)
-	ctx.progresso.sair(plr)
-	ctx.robux.sair(plr)
-	ctx.anti.sair(plr)
-	sujos[plr] = nil
-end
-
-Players.PlayerAdded:Connect(entrar)
-Players.PlayerRemoving:Connect(sair)
-for _, p in ipairs(Players:GetPlayers()) do ctx.rodar(entrar, p) end
-pcall(function() game:BindToClose(function() ctx.dados.fecharTodos() end) end)
-
--- ---------------------------------------------------------------- laço
-local acEstado, acSave = 0, 0
-local function passo(dt: number)
-	local agora = ctx.agora()
-	ctx.eventos.passo(agora)
-	if ctx.conc then ctx.conc.passo(agora) end
-	if ctx.esteira then ctx.esteira.passo(agora) end
-	if ctx.roubo then ctx.roubo.passo(agora) end
-	ctx.renda.passo(agora)
-	ctx.garagens.passo(agora)
-	ctx.progresso.passo(dt)
-	acEstado += dt
-	if acEstado >= 1 / AJUSTES.ESTADO_HZ then
-		acEstado = 0
-		for plr in pairs(sujos) do
-			sujos[plr] = nil
-			local e = ctx.estado(plr)
-			if e then ctx.enviar(plr, "Estado", e) end
-		end
-	end
-	acSave += dt
-	if acSave >= AJUSTES.AUTOSAVE then
-		acSave = 0
-		for _, p in ipairs(Players:GetPlayers()) do ctx.rodar(ctx.dados.salvar, p) end
-	end
-end
-RunService.Heartbeat:Connect(passo)
-
-return { mapa = mapa, garagens = mapa.garagens, ctx = ctx, passo = passo, entrar = entrar, sair = sair, remotos = pasta }
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Servidor do Roube um Carro: todo o boot está em ServerStorage.Modules.Boot (design/plan-v2.md §1.2). ROUBE-V2-G1b.
+local Boot = require(game:GetService("ServerStorage").Modules.Boot)
+return Boot.iniciar({})
 ]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">AntiAbuso</string><ProtectedString name="Source"><![CDATA[-- Anti-abuso do servidor (design/brief.md §5 "Anti-abuso"; plan.md §6: ≤ 10 remotos/s por jogador). Story: ROUBE-C.
 -- Todo remoto passa por envolverFuncao/envolverEvento: limite por jogador (janela de 1 s), tipos do contrato
 -- (Remotes.validar: tipo errado, NaN/inf, argumento a mais = recusa) e pcall (erro no handler não derruba nada).
@@ -1888,11 +1711,12 @@ function Barracas.ativo(plr, id: string, agora: number): boolean
 end
 
 return Barracas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- Boot da v2 (plan-v2 §0 e §1.2). ESQUELETO do G1.0: a lista de serviços, as flags e o formato do Diagnostico estão
--- congelados; o G1b move o miolo do Main.server para Boot.iniciar e o Main.server vira 3 linhas.
--- Ordem (G1b): Remotes.criar -> handlers + PlayerAdded (fila até o mapa essencial) -> MapBuilder.essencial ->
--- serviços (Boot.servicos) -> task.spawn(MapBuilder.decor) -> workspace:SetAttribute("ServidorPronto", true) ->
--- ServerStorage.Diagnostico (BindableFunction) devolvendo Boot.diagnosticoVazio() preenchido.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- Boot da v2 (design/plan-v2.md §0, §1.2 e §1.3). Story: ROUBE-V2-G1b.
+-- Ordem: serviços Roblox -> Remotes.criar -> handlers -> PlayerAdded/CharacterAdded (fila até o mapa essencial) ->
+-- MapBuilder.essencial (fallback v1: MapBuilder.build) -> reserva se o mapa falhou -> serviços (Boot.servicos) ->
+-- decoração -> Heartbeat -> ServidorPronto + ServerStorage.Diagnostico (BindableFunction).
+-- Cada passo roda em xpcall(debug.traceback) e o erro vai para diagnostico.erros: o boot NUNCA para no 1º erro.
+-- Nunca lê nem escreve Lighting.Technology nem propriedades restritas (só o place.rbxlx, via build.py; lint_api.py).
 local Boot = {}
 
 --- Serviços na ordem de `iniciar(ctx)`. chave = campo em ctx; recurso = flag de Config.RECURSOS que liga o serviço
@@ -1919,6 +1743,13 @@ Boot.SERVICOS = {
 	{ chave = "fusao", modulo = "Fusao" },
 }
 
+--- Ajustes do boot (os de jogo ficam em Config). RESERVA = chão e spawn mínimos se o mapa essencial falhar (§1.1).
+Boot.AJUSTES = {
+	ESTADO_HZ = 4, AUTOSAVE = 60, PREFS = { graficos = { "auto", "alto", "medio", "baixo" } },
+	RESERVA = { TAMANHO = 600, ESPESSURA = 4, SPAWN = Vector3.new(0, 1, 0) },
+	VAZIO_Y = -40, VAZIO_INTERVALO = 1, STREAM_TIMEOUT = 5, SUBIR = 3,
+}
+
 --- Os serviços ligados com estas flags (Config.RECURSOS), na ordem de Boot.SERVICOS.
 function Boot.servicos(recursos)
 	local t = {}
@@ -1933,13 +1764,387 @@ function Boot.diagnosticoVazio()
 	return { partes = 0, bases = 0, spawn = false, remotos = 0, ligados = 0, erros = {}, autoRun = false }
 end
 
---- Sobe o servidor. opts = { teste: boolean? } (o smoke chama com teste = true quando o Script do lugar não rodou).
---- Devolve BootHandle { mapa, ctx, remotos, passo, entrar, sair, diagnostico }. G1.0: ainda não implementado
---- (o Main.server da v1 continua subindo o jogo, já respeitando Config.RECURSOS via Boot.servicos).
-function Boot.iniciar(opts)
-	local _ = opts
-	return nil, "nao_implementado"
+--- Chão + SpawnLocation mínimos (pasta workspace.Reserva). Devolve o CFrame de nascimento.
+function Boot.reserva(pai: Instance): CFrame
+	local R = Boot.AJUSTES.RESERVA
+	local f = pai:FindFirstChild("Reserva") or Instance.new("Folder")
+	f.Name = "Reserva"
+	if not f:FindFirstChild("Baseplate") then
+		local b = Instance.new("Part")
+		b.Name = "Baseplate"
+		b.Anchored = true
+		b.Size = Vector3.new(R.TAMANHO, R.ESPESSURA, R.TAMANHO)
+		b.CFrame = CFrame.new(0, -R.ESPESSURA / 2, 0)
+		b.Parent = f
+	end
+	if not f:FindFirstChild("SpawnLocation") then
+		local s = Instance.new("SpawnLocation")
+		s.Name = "SpawnLocation"
+		s.Anchored = true
+		s.Size = Vector3.new(12, 1, 12)
+		s.CFrame = CFrame.new(R.SPAWN)
+		s.Parent = f
+	end
+	f.Parent = pai
+	return CFrame.new(R.SPAWN + Vector3.new(0, Boot.AJUSTES.SUBIR + 1, 0))
 end
+
+local function contar(raiz, classe)
+	local n = 0
+	for _, d in ipairs(raiz:GetDescendants()) do
+		if d:IsA(classe) then n = n + 1 end
+	end
+	return n
+end
+
+local function temSpawn(raiz)
+	for _, d in ipairs(raiz:GetDescendants()) do
+		if d:IsA("SpawnLocation") then return true end
+	end
+	return false
+end
+
+local atual = nil -- BootHandle (iniciar é idempotente)
+
+--- Sobe o servidor. opts = { teste: boolean?, MapBuilder: table? } (o smoke chama com teste = true quando o Script do
+--- lugar não rodou; os testes injetam um MapBuilder falso). Devolve BootHandle
+--- { mapa, garagens, ctx, remotos, passo, entrar, sair, diagnostico, diagnosticar }.
+function Boot.iniciar(opts)
+	opts = opts or {}
+	if atual then return atual end
+	local A = Boot.AJUSTES
+	local diag = Boot.diagnosticoVazio()
+	diag.autoRun = not opts.teste
+	diag.passos = {}
+	local H = { diagnostico = diag, garagens = {} }
+	atual = H
+	local function passo(nome, fn, ...)
+		local ok, err = xpcall(fn, debug.traceback, ...)
+		table.insert(diag.passos, nome .. (ok and ": ok" or ": ERRO"))
+		if not ok then
+			table.insert(diag.erros, nome .. ": " .. tostring(err))
+			warn("[Boot] " .. nome .. ": " .. tostring(err))
+		end
+		return ok
+	end
+	local jaFalhou = {}
+	local function seguro(nome, fn, ...) -- para o Heartbeat: registra só o 1º erro de cada parte
+		local ok, err = pcall(fn, ...)
+		if not ok and not jaFalhou[nome] then
+			jaFalhou[nome] = true
+			table.insert(diag.erros, "passo/" .. nome .. ": " .. tostring(err))
+			warn("[Boot] passo/" .. nome .. ": " .. tostring(err))
+		end
+	end
+
+	local RS, Players, RunService, SS, Modules, Remotes, Economia, Config, RECURSOS
+	local pasta
+	local ctx = {
+		rng = Random.new(),
+		agora = function() return workspace:GetServerTimeNow() end,
+		rodar = function(f, ...) task.spawn(f, ...) end,
+		log = nil, -- testes: tabela que recebe { plr, nome, payload } de cada envio
+	}
+	H.ctx = ctx
+	local sujos = {}
+	local pronto, fila = false, {}
+	local nascerReserva = nil
+
+	-- 1. serviços Roblox e módulos compartilhados
+	passo("servicos", function()
+		RS = game:GetService("ReplicatedStorage")
+		Players = game:GetService("Players")
+		RunService = game:GetService("RunService")
+		SS = game:GetService("ServerStorage")
+		Modules = SS:WaitForChild("Modules")
+		Remotes = require(RS.Shared.Remotes)
+		Economia = require(RS.Shared.Economia)
+		Config = require(RS.Shared.Config)
+		RECURSOS = Config.RECURSOS -- v2: esteira, compra e roubo desligados (plan-v2 §2)
+	end)
+
+	function ctx.enviar(plr, nome, payload)
+		if ctx.log then table.insert(ctx.log, { plr = plr, nome = nome, payload = payload }) end
+		pasta[nome]:FireClient(plr, payload)
+	end
+	function ctx.todos(nome, payload)
+		if ctx.log then table.insert(ctx.log, { nome = nome, payload = payload }) end
+		pasta[nome]:FireAllClients(payload)
+	end
+	function ctx.aviso(plr, chave, tipo, args) ctx.enviar(plr, "Aviso", { chave = chave, args = args or {}, tipo = tipo or "info" }) end
+	function ctx.sujo(plr) sujos[plr] = true end
+	--- Estado completo do jogador (remoto Estado / PedirEstado; formato em Remotes.EVENTOS.Estado).
+	function ctx.estado(plr)
+		local d = ctx.dados and ctx.dados.get(plr)
+		if not d then return nil end
+		local agora = ctx.agora()
+		local nivel = Economia.nivelDeXP(d.xp)
+		local carros = {}
+		for uid, c in pairs(d.carros) do carros[uid] = { id = c.id, vaga = c.vaga } end
+		local e = { dinheiro = d.dinheiro, rendaPorSeg = ctx.renda.porSeg(plr), cofre = math.floor(ctx.renda.cofre(plr)), nivel = nivel,
+			xp = d.xp, xpProx = Economia.xpParaNivel(nivel + 1), carros = carros, upgrades = d.upgrades,
+			tetoVagas = Economia.tetoVagas(d.upgrades.expansao) }
+		if ctx.roubo then for k, v in pairs(ctx.roubo.estado(plr, agora)) do e[k] = v end end
+		return e
+	end
+
+	-- 2. remotos
+	passo("remotos", function()
+		pasta = Remotes.criar(RS)
+		H.remotos = pasta
+		ctx.remotos = pasta
+		diag.remotos = #pasta:GetChildren()
+	end)
+
+	-- 3. handlers (todos por AntiAbuso, embrulhados na 1ª chamada: o AntiAbuso sobe depois do mapa)
+	local invocar = {} -- nome -> handler ligado (o Diagnostico usa para o "ida e volta" do smoke)
+	passo("handlers", function()
+		local F = {
+			Comprar = function(plr, id) return ctx.esteira.comprar(plr, id) end,
+			ComprarConcessionaria = function(plr, id) return ctx.conc.comprar(plr, id) end,
+			ComprarUpgrade = function(plr, tipo, item)
+				if (tipo == "portao" and not RECURSOS.travaPortao) or (tipo == "escudo" and not RECURSOS.escudo) then return false, "desligado" end
+				return ctx.upgrades.comprar(plr, tipo, item)
+			end,
+			TrancarPortao = function(plr) return ctx.roubo.trancar(plr) end,
+			IniciarRoubo = function(plr, uid) return ctx.roubo.comecar(plr, uid) end,
+			Coletar = function(plr) if not ctx.dados.get(plr) then return false, "invalido" end return true, ctx.renda.coletar(plr) end,
+			MudarPref = function(plr, chave, valor)
+				local d = ctx.dados.get(plr)
+				if not d or d.prefs[chave] == nil then return false, "invalido" end
+				local ok = type(valor) == type(d.prefs[chave]) and (A.PREFS[chave] == nil or table.find(A.PREFS[chave], valor) ~= nil)
+				if not ok then return false, "invalido" end
+				d.prefs[chave] = valor
+				if chave == "graficos" then plr:SetAttribute("Graficos", valor) end
+				return true
+			end,
+			PedirEstado = function(plr) local e = ctx.estado(plr) return e ~= nil, e end,
+		}
+		-- v2 (stubs do G1.0; G2/G3 ligam aqui)
+		local function naoImpl() return false, "nao_implementado" end
+		for _, nome in ipairs({ "Arremesso", "Pegar", "Barraca", "Fusao", "Colecao" }) do F[nome] = naoImpl end
+		local function desligado() return false, "desligado" end
+		for nome, fn in pairs(F) do
+			if not Remotes.ligado(nome, RECURSOS) then fn = desligado end
+			local envolvido = nil
+			local function h(plr, ...)
+				if not envolvido then
+					if not ctx.anti then return false, "iniciando" end
+					envolvido = ctx.anti.envolverFuncao(nome, fn)
+				end
+				return envolvido(plr, ...)
+			end
+			invocar[nome] = h
+			pasta[nome].OnServerInvoke = h
+			diag.ligados += 1
+		end
+		if Remotes.ligado("SoltarRoubo", RECURSOS) then
+			local E = { SoltarRoubo = function(plr) ctx.roubo.soltar(plr) end, Golpear = function(plr, id) ctx.roubo.golpear(plr, id) end }
+			for nome, fn in pairs(E) do
+				local envolvido = nil
+				pasta[nome].OnServerEvent:Connect(function(plr, ...)
+					if not envolvido then
+						if not ctx.anti then return end
+						envolvido = ctx.anti.envolverEvento(nome, fn)
+					end
+					envolvido(plr, ...)
+				end)
+				diag.ligados += 1
+			end
+		end
+	end)
+
+	-- 4. jogadores: personagem sempre vai para a base (ou a reserva), com streaming pedido antes do PivotTo
+	local function destino(plr)
+		local cf = nil
+		if ctx.garagens then pcall(function() cf = ctx.garagens.nascimento(plr) end) end
+		return cf or nascerReserva
+	end
+	local function teleportar(plr, ch)
+		local cf = destino(plr)
+		if not (cf and ch and ch.Parent) then return end
+		pcall(function() plr:RequestStreamAroundAsync(cf.Position, A.STREAM_TIMEOUT) end)
+		if ch.Parent then ch:PivotTo(cf) end
+	end
+	H.teleportar = teleportar
+	local function entrar(plr)
+		plr.CharacterAdded:Connect(function(ch) task.defer(teleportar, plr, ch) end)
+		if not ctx.dados then return end
+		local d = ctx.dados.carregar(plr)
+		if not d then return end
+		if not ctx.garagens.atribuir(plr) then
+			if H.mapa and H.mapa.reserva then return end -- mapa de reserva: sem bases, o jogador fica no chão reserva
+			ctx.dados.soltar(plr)
+			plr:Kick("Servidor cheio")
+			return
+		end
+		ctx.garagens.montarTudo(plr)
+		ctx.progresso.entrar(plr)
+		ctx.renda.entrar(plr, ctx.agora())
+		d.ultimaSaida = 0
+		plr:SetAttribute("Graficos", d.prefs.graficos)
+		ctx.enviar(plr, "Evento", ctx.eventos.payload(ctx.agora()))
+		ctx.sujo(plr)
+	end
+	local function entrarSeguro(plr)
+		local ok, err = xpcall(entrar, debug.traceback, plr)
+		if not ok then table.insert(diag.erros, "entrar: " .. tostring(err)) warn("[Boot] entrar: " .. tostring(err)) end
+		if plr.Character then task.defer(teleportar, plr, plr.Character) end
+	end
+	local function sair(plr)
+		sujos[plr] = nil
+		if not (ctx.dados and ctx.dados.get(plr)) then return end
+		if ctx.roubo then ctx.roubo.sair(plr) end
+		ctx.renda.sair(plr)
+		ctx.dados.get(plr).ultimaSaida = os.time()
+		ctx.dados.soltar(plr)
+		ctx.garagens.liberar(plr)
+		ctx.progresso.sair(plr)
+		ctx.robux.sair(plr)
+		ctx.anti.sair(plr)
+	end
+	H.entrar, H.sair = entrarSeguro, sair
+	passo("jogadores", function()
+		Players.PlayerAdded:Connect(function(plr)
+			if pronto then entrarSeguro(plr) else table.insert(fila, plr) end
+		end)
+		Players.PlayerRemoving:Connect(function(plr)
+			local ok, err = xpcall(sair, debug.traceback, plr)
+			if not ok then warn("[Boot] sair: " .. tostring(err)) end
+		end)
+	end)
+
+	-- 5. mapa essencial (G1a: MapBuilder.essencial; até lá, MapBuilder.build da v1)
+	local MapBuilder = opts.MapBuilder
+	passo("mapa", function()
+		MapBuilder = MapBuilder or require(Modules.MapBuilder)
+		local f = MapBuilder.essencial or MapBuilder.build
+		H.mapa = f(workspace)
+		ctx.mapa = H.mapa
+		H.garagens = H.mapa.garagens or {}
+		for _, e in ipairs(H.mapa.erros or {}) do table.insert(diag.erros, "mapa: " .. tostring(e)) end
+	end)
+	passo("reserva", function()
+		if not H.mapa then
+			nascerReserva = Boot.reserva(workspace)
+			H.mapa = { model = workspace.Reserva, garagens = {}, reserva = true }
+			ctx.mapa = H.mapa
+		elseif not temSpawn(workspace) then
+			nascerReserva = Boot.reserva(workspace)
+		end
+	end)
+
+	-- 6. serviços do jogo (cada require e cada iniciar isolados)
+	passo("modulos", function()
+		for _, sv in ipairs(Boot.servicos(RECURSOS)) do
+			passo("require/" .. sv.modulo, function() ctx[sv.chave] = require(Modules[sv.modulo]) end)
+		end
+		for _, sv in ipairs(Boot.servicos(RECURSOS)) do
+			if ctx[sv.chave] and not passo("iniciar/" .. sv.modulo, ctx[sv.chave].iniciar, ctx) then ctx[sv.chave] = nil end
+		end
+	end)
+
+	-- 7. jogadores da fila (e os que já estavam no servidor)
+	pronto = true
+	passo("fila", function()
+		for _, p in ipairs(fila) do entrarSeguro(p) end
+		fila = {}
+		for _, p in ipairs(Players:GetPlayers()) do if not (ctx.dados and ctx.dados.get(p)) then ctx.rodar(entrarSeguro, p) end end
+	end)
+
+	-- 8. decoração (G1a: MapBuilder.decor em task.spawn; v1: vitrine secreta + modos de streaming)
+	local function decor()
+		if MapBuilder and MapBuilder.decor and H.mapa and not H.mapa.reserva then
+			passo("decor", MapBuilder.decor, H.mapa)
+			return
+		end
+		if not H.mapa or H.mapa.reserva or not MapBuilder then return end
+		passo("vitrine", function()
+			local CarCatalog = require(RS.Shared.CarCatalog)
+			local CarBuilder = require(Modules.CarBuilder)
+			local lista = CarCatalog.daRaridade[Config.R.secreto] or {}
+			local vit = Instance.new("Folder")
+			vit.Name = "VitrineSecreta"
+			for k, cf in ipairs(MapBuilder.pedestaisSecretos and MapBuilder.pedestaisSecretos(H.mapa.model) or {}) do
+				if lista[k] then pcall(function() CarBuilder.build(lista[k], cf, { ancorado = true }).Parent = vit end) end
+			end
+			vit.Parent = H.mapa.model:FindFirstChild("AreaSecreta", true) or H.mapa.model
+		end)
+		-- streaming: esteira sempre no cliente; garagens Atomic (compra/roubo nunca pela metade)
+		pcall(function() H.mapa.model.Esteira.ModelStreamingMode = Enum.ModelStreamingMode.Persistent end)
+		for _, g in ipairs(H.garagens) do pcall(function() g.model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end) end
+	end
+	if MapBuilder and MapBuilder.decor then task.spawn(decor) else decor() end
+
+	-- 9. laço (cada parte isolada; rede do vazio)
+	local acEstado, acSave, acVazio = 0, 0, 0
+	local function laco(dt: number)
+		local agora = ctx.agora()
+		for _, k in ipairs({ "eventos", "conc", "esteira", "roubo", "renda", "garagens" }) do
+			if ctx[k] then seguro(k, ctx[k].passo, agora) end
+		end
+		if ctx.progresso then seguro("progresso", ctx.progresso.passo, dt) end
+		acEstado += dt
+		if acEstado >= 1 / A.ESTADO_HZ then
+			acEstado = 0
+			for plr in pairs(sujos) do
+				sujos[plr] = nil
+				seguro("estado", function()
+					local e = ctx.estado(plr)
+					if e then ctx.enviar(plr, "Estado", e) end
+				end)
+			end
+		end
+		acSave += dt
+		if acSave >= A.AUTOSAVE then
+			acSave = 0
+			if ctx.dados then for _, p in ipairs(Players:GetPlayers()) do ctx.rodar(ctx.dados.salvar, p) end end
+		end
+		acVazio += dt
+		if acVazio >= A.VAZIO_INTERVALO then
+			acVazio = 0
+			for _, p in ipairs(Players:GetPlayers()) do
+				local ch = p.Character
+				local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+				if hrp and hrp.Position.Y < A.VAZIO_Y then seguro("vazio", teleportar, p, ch) end
+			end
+		end
+	end
+	H.passo = laco
+	passo("laco", function()
+		RunService.Heartbeat:Connect(laco)
+		pcall(function() game:BindToClose(function() if ctx.dados then ctx.dados.fecharTodos() end end) end)
+	end)
+
+	-- 10. diagnóstico (só servidor) e ServidorPronto
+	function H.diagnosticar()
+		diag.partes = contar(workspace, "BasePart")
+		diag.bases = #H.garagens
+		diag.spawn = temSpawn(workspace)
+		return diag
+	end
+	passo("diagnostico", function()
+		local bf = SS:FindFirstChild("Diagnostico") or Instance.new("BindableFunction")
+		bf.Name = "Diagnostico"
+		--- Invoke() -> diagnóstico; Invoke("remoto", nome, ...) -> { ok, a, b } chamando o handler ligado do remoto
+		--- com um jogador falso (ida e volta do lado do servidor, para o smoke).
+		bf.OnInvoke = function(cmd, nome, ...)
+			if cmd == "remoto" then
+				local h = invocar[nome]
+				if not h then return { ok = false, erro = "sem handler: " .. tostring(nome) } end
+				local ok, a, b = pcall(h, { Name = "Smoke", UserId = -1 }, ...)
+				return { ok = ok, a = a, b = b }
+			end
+			return H.diagnosticar()
+		end
+		bf.Parent = SS
+		workspace:SetAttribute("ServidorPronto", true)
+	end)
+	return H
+end
+
+--- Só para os testes: esquece o boot anterior (iniciar volta a subir tudo).
+function Boot._reiniciar() atual = nil end
 
 return Boot
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">CarBuilder</string><ProtectedString name="Source"><![CDATA[-- CarBuilder (etapa D). CONTRATO CONGELADO (etapa A): a assinatura e o Model devolvido; Esteira, GarageService e
@@ -2424,18 +2629,70 @@ function Concessionaria.comprar(plr, carroId)
 end
 
 return Concessionaria
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Corredor</string><ProtectedString name="Source"><![CDATA[-- Corredor (v2, plan-v2 §2): geometria do corredor: 10 faixas/biomas, linha de arremesso, 50 âncoras de ponto, prédios com telhado, poleiros de sniper.
--- CONTRATO do G1.0: Corredor.layout() (puro) e o formato do CorredorHandle; o G1a faz as peças em Corredor.build.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Corredor</string><ProtectedString name="Source"><![CDATA[-- Corredor (v2, plan-v2 §2; design/brief-v2.md §2-3; Story: ROUBE-V2-G1a): o corredor reto de 10 faixas × 40 studs
+-- (grama, praia, deserto, floresta, neve, lava, cidade neon, doces, cogumelos, espaço), linha de arremesso, 50 âncoras
+-- de ponto (6/5/4), prédios dos dois lados e 3 poleiros de sniper (telhados das faixas 3, 6, 9).
+-- CONTRATO (G1.0): Corredor.layout() (puro) e o formato do CorredorHandle; posições podem mudar, o formato não.
+-- Seções (cada uma em xpcall; falha vai para handle.erros, nunca lança):
+--   Corredor.essencial(pai, origem) -> handle: chão das faixas, margens, muretas, linha, faixas de divisa e pontos.
+--   Corredor.decor(handle): placas de tier, enfeites temáticos por faixa e o fundo (planeta).
+--   Corredor.predios(handle): prédios dos dois lados e as torres da polícia com o poleiro (Part "Poleiro<k>" com o
+--     Attachment "Poleiro"); preenche telhados[k].part.
+--   Corredor.build(pai, origem) = as três (contrato do G1.0).
+-- Linha de visão dos poleiros: nada colidível/consultável entre o olho (pos + OLHO) e os pontos das faixas [de, ate]
+-- (tests/test_corredor.lua confere). Por isso o miolo do corredor não tem enfeite alto: os enfeites ficam nas margens.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local Faixas = require(RS.Shared.Faixas)
+local GB = require(script.Parent.GarageBuilder)
+
+local peca, poste, texto = GB.peca, GB.poste, GB.texto
+local M = Enum.Material
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+local BRANCO, ESCURO = rgb(245, 245, 250), rgb(40, 42, 55)
+local function hash(i: number): number
+	local s = math.sin(i * 12.9898 + 78.233) * 43758.5453
+	return s - math.floor(s)
+end
+local avisar = warn or print
 
 local Corredor = {}
 
+--- Geometria (studs, coordenadas locais do corredor): margem temática entre a mureta e os prédios; prédios de
+--- PREDIO_X0 a PREDIO_X1; poleiro (sacada da torre) com a borda de dentro em POLEIRO_X; olho do sniper = pos + OLHO.
+Corredor.GEO = {
+	MURETA = 1.5, MURETA_ALTURA = 3, MARGEM_X1 = 38, PREDIO_X0 = 38, PREDIO_X1 = 58,
+	POLEIRO_X = 35, POLEIRO_Y = 30, OLHO = Vector3.new(0, 3, 0), FIM = 6,
+}
+local G = Corredor.GEO
+
+--- Temas por bioma: chão (cor, material), margem, mureta, paleta de prédios, cor de destaque e o enfeite.
+Corredor.TEMAS = {
+	grama = { chao = rgb(120, 214, 96), mat = M.Grass, margem = rgb(96, 190, 80), mureta = rgb(150, 120, 90), predios = { rgb(255, 200, 90), rgb(255, 140, 120), rgb(120, 200, 255) }, destaque = rgb(255, 230, 90) },
+	praia = { chao = rgb(248, 222, 150), mat = M.Sand, margem = rgb(70, 190, 240), matMargem = M.Glass, mureta = rgb(240, 240, 235), predios = { rgb(120, 230, 210), rgb(255, 170, 150), rgb(255, 230, 140) }, destaque = rgb(255, 120, 90) },
+	deserto = { chao = rgb(236, 180, 100), mat = M.Sandstone, margem = rgb(220, 160, 90), mureta = rgb(190, 120, 70), predios = { rgb(230, 170, 110), rgb(250, 210, 150), rgb(210, 140, 100) }, destaque = rgb(90, 190, 90) },
+	floresta = { chao = rgb(70, 160, 80), mat = M.Grass, margem = rgb(55, 130, 65), mureta = rgb(120, 90, 60), predios = { rgb(150, 110, 80), rgb(120, 200, 140), rgb(200, 170, 120) }, destaque = rgb(40, 120, 60) },
+	neve = { chao = rgb(240, 248, 255), mat = M.Snow, margem = rgb(200, 230, 250), matMargem = M.Ice, mureta = rgb(170, 210, 240), predios = { rgb(180, 210, 255), rgb(240, 240, 255), rgb(200, 180, 255) }, destaque = rgb(120, 200, 255) },
+	lava = { chao = rgb(70, 56, 60), mat = M.Basalt, margem = rgb(255, 110, 30), matMargem = M.Neon, mureta = rgb(45, 40, 45), predios = { rgb(80, 60, 65), rgb(110, 70, 60), rgb(60, 50, 60) }, destaque = rgb(255, 120, 30) },
+	neon = { chao = rgb(50, 50, 78), mat = M.Asphalt, margem = rgb(35, 35, 60), mureta = rgb(60, 60, 90), predios = { rgb(60, 50, 110), rgb(40, 60, 100), rgb(90, 50, 120) }, destaque = rgb(255, 60, 200) },
+	doces = { chao = rgb(255, 180, 215), mat = M.SmoothPlastic, margem = rgb(255, 235, 245), mureta = rgb(255, 120, 170), predios = { rgb(255, 200, 230), rgb(190, 240, 255), rgb(255, 240, 170) }, destaque = rgb(255, 60, 100) },
+	cogumelos = { chao = rgb(160, 120, 210), mat = M.Grass, margem = rgb(120, 90, 180), mureta = rgb(100, 70, 140), predios = { rgb(200, 160, 240), rgb(150, 220, 200), rgb(240, 170, 210) }, destaque = rgb(255, 80, 80) },
+	espaco = { chao = rgb(30, 30, 58), mat = M.Slate, margem = rgb(20, 20, 40), mureta = rgb(60, 60, 100), predios = { rgb(50, 50, 90), rgb(70, 50, 110), rgb(40, 60, 100) }, destaque = rgb(0, 255, 230) },
+}
+
+--- Raridade "da placa" da faixa: a de maior peso (empate -> a mais rara).
+function Corredor.raridadeDaFaixa(f: number): number
+	local melhor, peso = 1, -1
+	for r, w in pairs(Faixas.bioma(f).pesos) do
+		if w > peso or (w == peso and r > melhor) then melhor, peso = r, w end
+	end
+	return melhor
+end
+
 --- Layout puro (sem Instances), a partir de Config.CORREDOR/SNIPER, em coordenadas locais do corredor (X = largura,
---- Z = 0 na linha de arremesso). O G1a pode mudar as posições, não o formato.
---- -> { faixas = { [f] = { indice, bioma, z0, z1, pontos = { pontoId } } }, pontos = { [id] = { id, faixa, pos: Vector3 } },
----    telhados = { [k] = { faixa, de, ate, pos: Vector3 } }, linha = { z, largura } }
+--- Z = 0 na linha de arremesso). -> { faixas = { [f] = { indice, bioma, z0, z1, pontos = { pontoId } } },
+---    pontos = { [id] = { id, faixa, pos: Vector3 } }, telhados = { [k] = { faixa, de, ate, pos: Vector3, lado } },
+---    linha = { z, largura } }. telhados[k].pos = onde o sniper fica (em cima da sacada); olho = pos + GEO.OLHO.
 function Corredor.layout()
 	local C = Config.CORREDOR
 	local faixas, pontos, telhados = {}, {}, {}
@@ -2456,24 +2713,392 @@ function Corredor.layout()
 	for k, p in ipairs(Config.SNIPER.POLEIROS) do
 		local z0, z1 = Faixas.intervaloZ(p.faixa)
 		local lado = k % 2 == 0 and 1 or -1
-		telhados[k] = { faixa = p.faixa, de = p.de, ate = p.ate, pos = Vector3.new(lado * (C.LARGURA / 2 + 15), 30, (z0 + z1) / 2) }
+		telhados[k] = { faixa = p.faixa, de = p.de, ate = p.ate, lado = lado, pos = Vector3.new(lado * (G.POLEIRO_X + 0.5), G.POLEIRO_Y, (z0 + z1) / 2) }
 	end
 	return { faixas = faixas, pontos = pontos, telhados = telhados, linha = { z = C.Z0, largura = C.LARGURA } }
 end
 
---- Monta o corredor em `pai` a partir de `origem` (CFrame da linha de arremesso, olhando para +Z).
---- -> CorredorHandle = Corredor.layout() + { model: Model, cf: CFrame, erros = { string } }; pontos[id].cf = CFrame no mundo.
---- STUB (G1.0): só o Model vazio e os CFrames; o G1a faz as peças.
-function Corredor.build(pai: Instance, origem: CFrame?)
+-- roda fn em xpcall; erro vai para h.erros (nunca lança)
+local function secao(h, nome, fn, ...)
+	local ok, err = xpcall(fn, debug.traceback, ...)
+	if not ok then
+		table.insert(h.erros, "corredor/" .. nome .. ": " .. tostring(err))
+		avisar("[Mapa] seção corredor/" .. nome .. ": " .. tostring(err))
+	end
+	return ok
+end
+
+-- ------------------------------------------------------------------ enfeites (pé em `b`, CFrame no chão)
+local E = {}
+function E.arvore(p, b, s)
+	poste(p, "Tronco", b, 5 * s, 1.4 * s, rgb(130, 90, 60), M.Wood)
+	peca(p, "Copa", Vector3.new(8, 7, 8) * s, b * CFrame.new(0, 7.5 * s, 0), rgb(60, 175, 80), M.SmoothPlastic, { forma = "Ball" })
+	peca(p, "Copa", Vector3.new(5, 5, 5) * s, b * CFrame.new(1.2 * s, 10 * s, 0.8 * s), rgb(100, 210, 90), M.SmoothPlastic, { forma = "Ball" })
+end
+function E.flores(p, b, s, k)
+	local cs = { rgb(255, 110, 150), rgb(255, 220, 60), rgb(180, 120, 255), BRANCO }
+	peca(p, "Moita", Vector3.new(4, 2.4, 4) * s, b * CFrame.new(0, 1 * s, 0), rgb(70, 180, 70), M.SmoothPlastic, { forma = "Ball" })
+	for j = 0, 2 do
+		peca(p, "Flor", Vector3.new(1.2, 1.2, 1.2), b * CFrame.new((j - 1) * 1.3 * s, 2.2 * s, (j % 2) * 0.8), cs[(k + j) % 4 + 1], M.SmoothPlastic, { forma = "Ball", sombra = false })
+	end
+end
+function E.palmeira(p, b, s, k)
+	local inc = (k % 2 == 0) and 0.12 or -0.12
+	local t = b
+	for j = 1, 3 do
+		t = t * CFrame.Angles(inc, 0, 0)
+		poste(p, "Tronco", t, 4.2 * s, (1.5 - j * 0.15) * s, j % 2 == 0 and rgb(170, 120, 70) or rgb(150, 100, 60), M.Wood)
+		t = t * CFrame.new(0, 4.2 * s, 0)
+	end
+	for j = 0, 4 do
+		local a = j * math.pi * 2 / 5
+		peca(p, "Folha", Vector3.new(1.6, 0.5, 7) * s, t * CFrame.Angles(0, a, 0) * CFrame.Angles(0.35, 0, 0) * CFrame.new(0, 0, -3 * s), rgb(60, 190, 80), M.SmoothPlastic, { forma = "Ball" })
+	end
+	peca(p, "Coco", Vector3.new(1.3, 1.3, 1.3) * s, t * CFrame.new(0.6, -0.8, 0.4), rgb(120, 80, 50), M.SmoothPlastic, { forma = "Ball", sombra = false })
+end
+function E.guardasol(p, b, s, k)
+	local cs = { rgb(255, 90, 90), rgb(255, 200, 60), rgb(70, 170, 255) }
+	poste(p, "Haste", b, 6 * s, 0.3, BRANCO, M.SmoothPlastic)
+	peca(p, "Lona", Vector3.new(0.6, 8, 8) * s, b * CFrame.new(0, 6 * s, 0) * CFrame.Angles(0, 0, math.pi / 2), cs[k % 3 + 1], M.Fabric, { forma = "Cyl" })
+	peca(p, "Toalha", Vector3.new(3, 0.1, 6), b * CFrame.new(2.5, 0.06, 0), cs[(k + 1) % 3 + 1], M.Fabric, { sombra = false })
+end
+function E.cacto(p, b, s)
+	local v = rgb(70, 170, 80)
+	poste(p, "Cacto", b, 8 * s, 2.2 * s, v, M.SmoothPlastic)
+	peca(p, "Topo", Vector3.new(2.2, 2.2, 2.2) * s, b * CFrame.new(0, 8 * s, 0), v, M.SmoothPlastic, { forma = "Ball" })
+	for _, sx in ipairs({ -1, 1 }) do
+		local y = (sx < 0 and 3.5 or 5) * s
+		peca(p, "Braco", Vector3.new(2, 1.4, 1.4) * s, b * CFrame.new(sx * 1.8 * s, y, 0), v, M.SmoothPlastic, { forma = "Cyl" })
+		poste(p, "Braco", b * CFrame.new(sx * 2.6 * s, y, 0), 2.6 * s, 1.4 * s, v, M.SmoothPlastic)
+	end
+	peca(p, "Flor", Vector3.new(1, 1, 1), b * CFrame.new(0, 9.1 * s, 0), rgb(255, 90, 150), M.SmoothPlastic, { forma = "Ball", sombra = false })
+end
+function E.rocha(p, b, s, k, c)
+	peca(p, "Rocha", Vector3.new(4.5, 3, 4) * s, b * CFrame.new(0, 1 * s, 0) * CFrame.Angles(0, k, 0.2), c or rgb(200, 140, 90), M.Slate, { forma = "Ball" })
+end
+function E.pinheiro(p, b, s, k, neve)
+	poste(p, "Tronco", b, 3 * s, 1.2 * s, rgb(110, 75, 50), M.Wood)
+	local v = rgb(40, 130, 70)
+	for j = 0, 2 do
+		local w = (7 - j * 2) * s
+		peca(p, "Galho", Vector3.new(w, 3.2 * s, w), b * CFrame.new(0, (4 + j * 2.8) * s, 0) * CFrame.Angles(0, math.pi / 4 * j, 0), v, M.SmoothPlastic, { forma = "Ball" })
+		if neve then peca(p, "Neve", Vector3.new(w * 0.75, 1.2 * s, w * 0.75), b * CFrame.new(0, (5.4 + j * 2.8) * s, 0), BRANCO, M.Snow, { forma = "Ball", sombra = false }) end
+	end
+end
+function E.boneco(p, b, s)
+	local n = BRANCO
+	peca(p, "Bola", Vector3.new(4.4, 4.4, 4.4) * s, b * CFrame.new(0, 2 * s, 0), n, M.Snow, { forma = "Ball" })
+	peca(p, "Bola", Vector3.new(3.4, 3.4, 3.4) * s, b * CFrame.new(0, 5.2 * s, 0), n, M.Snow, { forma = "Ball" })
+	peca(p, "Cabeca", Vector3.new(2.6, 2.6, 2.6) * s, b * CFrame.new(0, 7.6 * s, 0), n, M.Snow, { forma = "Ball" })
+	peca(p, "Nariz", Vector3.new(1.4, 0.5, 0.5) * s, b * CFrame.new(0, 7.6 * s, -1.4 * s) * CFrame.Angles(0, math.pi / 2, 0), rgb(255, 140, 40), M.SmoothPlastic, { forma = "Cyl", sombra = false })
+	poste(p, "Chapeu", b * CFrame.new(0, 8.6 * s, 0), 1.8 * s, 1.8 * s, ESCURO, M.SmoothPlastic)
+	peca(p, "Aba", Vector3.new(0.3, 2.8, 2.8) * s, b * CFrame.new(0, 8.7 * s, 0) * CFrame.Angles(0, 0, math.pi / 2), ESCURO, M.SmoothPlastic, { forma = "Cyl", sombra = false })
+	peca(p, "Cachecol", Vector3.new(2.9, 0.6, 2.9) * s, b * CFrame.new(0, 6.6 * s, 0), rgb(255, 70, 80), M.Fabric, { forma = "Ball", sombra = false })
+end
+function E.rochaLava(p, b, s, k)
+	peca(p, "Rocha", Vector3.new(5, 3.6, 4.6) * s, b * CFrame.new(0, 1.4 * s, 0) * CFrame.Angles(0, k, 0.15), rgb(55, 45, 50), M.Basalt, { forma = "Ball" })
+	peca(p, "Brasa", Vector3.new(2.4, 2.4, 2.4) * s, b * CFrame.new(0.9 * s, 2.6 * s, -0.8 * s), rgb(255, 110, 20), M.Neon, { forma = "Ball", sombra = false })
+	peca(p, "Poca", Vector3.new(0.12, 7, 7) * s, b * CFrame.new(-2 * s, 0.08, 2 * s) * CFrame.Angles(0, 0, math.pi / 2), rgb(255, 150, 30), M.Neon, { forma = "Cyl", sombra = false })
+end
+function E.posteNeon(p, b, s, k)
+	local cs = { rgb(255, 60, 200), rgb(0, 230, 255), rgb(170, 90, 255) }
+	poste(p, "Poste", b, 11 * s, 0.6, rgb(30, 30, 45), M.Metal)
+	peca(p, "Tubo", Vector3.new(0.5, 9 * s, 0.5), b * CFrame.new(0, 5.5 * s, -0.5), cs[k % 3 + 1], M.Neon, { sombra = false })
+	peca(p, "Lampada", Vector3.new(2, 2, 2), b * CFrame.new(0, 11.4 * s, 0), cs[(k + 1) % 3 + 1], M.Neon, { forma = "Ball", sombra = false })
+end
+function E.bengala(p, b, s, k)
+	for j = 0, 5 do
+		poste(p, "Bengala", b * CFrame.new(0, j * 1.6 * s, 0), 1.6 * s, 1.4 * s, j % 2 == 0 and rgb(240, 40, 60) or BRANCO, M.SmoothPlastic)
+	end
+	local topo = b * CFrame.new(0, 9.6 * s, 0)
+	peca(p, "Curva", Vector3.new(3.2 * s, 1.4 * s, 1.4 * s), topo * CFrame.new(1 * s, 0.3 * s, 0) * CFrame.Angles(0, 0, -0.35), BRANCO, M.SmoothPlastic, { forma = "Cyl" })
+	peca(p, "Ponta", Vector3.new(2 * s, 1.4 * s, 1.4 * s), topo * CFrame.new(2.6 * s, -0.6 * s, 0) * CFrame.Angles(0, 0, math.pi / 2), rgb(240, 40, 60), M.SmoothPlastic, { forma = "Cyl" })
+end
+function E.pirulito(p, b, s, k)
+	local cs = { rgb(255, 90, 160), rgb(120, 200, 255), rgb(255, 220, 60), rgb(150, 230, 120) }
+	poste(p, "Palito", b, 7 * s, 0.5, BRANCO, M.SmoothPlastic)
+	peca(p, "Bala", Vector3.new(0.8, 5.5, 5.5) * s, b * CFrame.new(0, 8.5 * s, 0) * CFrame.Angles(0, math.pi / 2, 0), cs[k % 4 + 1], M.SmoothPlastic, { forma = "Cyl" })
+	peca(p, "Espiral", Vector3.new(0.9, 3, 3) * s, b * CFrame.new(0, 8.5 * s, 0) * CFrame.Angles(0, math.pi / 2, 0), BRANCO, M.SmoothPlastic, { forma = "Cyl", sombra = false })
+	peca(p, "Jujuba", Vector3.new(2.4, 2, 2.4), b * CFrame.new(2.5, 1, 1.5), cs[(k + 2) % 4 + 1], M.Glass, { forma = "Ball", t = 0.15 })
+end
+function E.cogumelo(p, b, s, k)
+	local cs = { rgb(255, 70, 80), rgb(255, 150, 40), rgb(90, 150, 255) }
+	poste(p, "Caule", b, 8 * s, 2.4 * s, rgb(250, 240, 220), M.SmoothPlastic)
+	local cap = b * CFrame.new(0, 8.6 * s, 0)
+	peca(p, "Chapeu", Vector3.new(10, 5, 10) * s, cap, cs[k % 3 + 1], M.SmoothPlastic, { forma = "Ball" })
+	for j = 0, 2 do
+		local a = j * 2.1 + k
+		peca(p, "Pinta", Vector3.new(1.6, 1.6, 1.6) * s, cap * CFrame.new(math.cos(a) * 2.6 * s, 2 * s, math.sin(a) * 2.6 * s), BRANCO, M.SmoothPlastic, { forma = "Ball", sombra = false })
+	end
+	peca(p, "Mini", Vector3.new(2.6, 1.4, 2.6), b * CFrame.new(2.6, 1.4, 1), cs[(k + 1) % 3 + 1], M.Neon, { forma = "Ball", sombra = false })
+end
+function E.planeta(p, b, s, k)
+	local cs = { rgb(255, 150, 90), rgb(120, 180, 255), rgb(200, 120, 255), rgb(120, 230, 180) }
+	local c = b * CFrame.new(0, 14 * s, 0)
+	peca(p, "Planeta", Vector3.new(7, 7, 7) * s, c, cs[k % 4 + 1], M.SmoothPlastic, { forma = "Ball" })
+	peca(p, "Anel", Vector3.new(0.3, 12, 12) * s, c * CFrame.Angles(0.4, 0, math.pi / 2 + 0.3), rgb(255, 230, 160), M.Neon, { forma = "Cyl", sombra = false })
+	peca(p, "Estrela", Vector3.new(1.2, 1.2, 1.2), b * CFrame.new(1.5, 4 + k % 3, 2), rgb(255, 255, 210), M.Neon, { forma = "Ball", sombra = false })
+	peca(p, "Cratera", Vector3.new(0.2, 4, 4), b * CFrame.new(-1.5, 0.08, -1.5) * CFrame.Angles(0, 0, math.pi / 2), rgb(60, 60, 90), M.Slate, { forma = "Cyl", sombra = false })
+end
+Corredor.ENFEITES = E
+
+-- enfeite da faixa (bioma) no pé b; k = índice para variar
+local PROPS = {
+	grama = function(p, b, k) if k % 2 == 0 then E.arvore(p, b, 1) else E.flores(p, b, 1, k) end end,
+	praia = function(p, b, k) if k % 2 == 0 then E.palmeira(p, b, 1, k) else E.guardasol(p, b, 1, k) end end,
+	deserto = function(p, b, k) if k % 3 == 2 then E.rocha(p, b, 1, k) else E.cacto(p, b, 1) end end,
+	floresta = function(p, b, k) E.pinheiro(p, b, 1 + (k % 2) * 0.25, k, false) end,
+	neve = function(p, b, k) if k % 2 == 0 then E.boneco(p, b, 1) else E.pinheiro(p, b, 1, k, true) end end,
+	lava = function(p, b, k) E.rochaLava(p, b, 1, k) end,
+	neon = function(p, b, k) E.posteNeon(p, b, 1, k) end,
+	doces = function(p, b, k) if k % 2 == 0 then E.bengala(p, b, 1, k) else E.pirulito(p, b, 1, k) end end,
+	cogumelos = function(p, b, k) E.cogumelo(p, b, 1 + (k % 2) * 0.3, k) end,
+	espaco = function(p, b, k) E.planeta(p, b, 1, k) end,
+}
+
+-- ------------------------------------------------------------------ essencial
+local function faixaChao(h, f)
+	local C = Config.CORREDOR
+	local fx = h.faixas[f]
+	local T = Corredor.TEMAS[fx.bioma]
+	local m = Instance.new("Model")
+	m.Name = "Faixa" .. f
+	m:SetAttribute("Faixa", f)
+	m:SetAttribute("Bioma", fx.bioma)
+	local zc = (fx.z0 + fx.z1) / 2
+	local L = C.FAIXA_COMPRIMENTO
+	local function P(x, y, z) return h.cf * CFrame.new(x, y, z) end
+	fx.chao = peca(m, "Chao", Vector3.new(C.LARGURA, 1, L), P(0, -0.45, zc), T.chao, T.mat, { col = true })
+	local mw = G.MARGEM_X1 - C.LARGURA / 2
+	for _, sx in ipairs({ -1, 1 }) do
+		peca(m, "Margem", Vector3.new(mw, 1, L), P(sx * (C.LARGURA / 2 + mw / 2), -0.45, zc), T.margem, T.matMargem or T.mat, { col = true })
+		peca(m, "Mureta", Vector3.new(G.MURETA, G.MURETA_ALTURA, L), P(sx * (C.LARGURA / 2 + G.MURETA / 2), G.MURETA_ALTURA / 2, zc), T.mureta, M.SmoothPlastic, { col = true })
+	end
+	local r = Corredor.raridadeDaFaixa(f)
+	local rc = Config.RARIDADES[r].cor2 or Config.RARIDADES[r].cor
+	if f > 1 then
+		peca(m, "Divisa", Vector3.new(C.LARGURA, 0.12, 1), P(0, 0.08, fx.z0), rc, M.Neon, { sombra = false })
+	end
+	fx.cor = rc
+	-- pontos (âncoras de carro): tapete fino na cor da raridade, Attachment "Carro" no centro
+	for _, id in ipairs(fx.pontos) do
+		local pt = h.pontos[id]
+		local pp = peca(m, "Ponto" .. id, Vector3.new(8, 0.1, 13), pt.cf * CFrame.new(0, 0.1, 0), T.chao:Lerp(BRANCO, 0.45), M.SmoothPlastic, { sombra = false })
+		pp.CanTouch = false
+		pp.CanQuery = false
+		pp:SetAttribute("PontoId", id)
+		pp:SetAttribute("Faixa", f)
+		local a = Instance.new("Attachment")
+		a.Name = "Carro"
+		a.Parent = pp
+		pt.part = pp
+	end
+	m.Parent = h.model
+	fx.model = m
+end
+
+--- Monta a parte essencial (já parentada em `pai`) e devolve o CorredorHandle. Nunca lança.
+--- origem: CFrame da linha de arremesso (Z local cresce corredor adentro). opts.falhar = { [secao] = true } (testes).
+--- -> CorredorHandle = Corredor.layout() + { model, cf, erros, linha.cf, pontos[id].cf/part, faixas[f].model/chao/cor }
+function Corredor.essencial(pai: Instance, origem: CFrame?, opts)
+	opts = opts or {}
 	local h = Corredor.layout()
 	local cf = origem or CFrame.new()
 	h.cf = cf
 	h.erros = {}
+	h.falhar = opts.falhar or {}
 	for _, p in pairs(h.pontos) do p.cf = cf * CFrame.new(p.pos) end
+	for _, t in ipairs(h.telhados) do
+		t.cf = cf * CFrame.lookAt(t.pos, Vector3.new(0, t.pos.Y, t.pos.Z))
+		t.olho = (cf * CFrame.new(t.pos + G.OLHO)).Position
+	end
+	h.linha.cf = cf * CFrame.new(0, 0, h.linha.z)
 	local m = Instance.new("Model")
 	m.Name = "Corredor"
 	m.Parent = pai
 	h.model = m
+	local function teste(nome) if h.falhar[nome] then error("falha de teste: " .. nome) end end
+	for f = 1, #h.faixas do
+		secao(h, "faixa" .. f, function() teste("faixa"); faixaChao(h, f) end)
+	end
+	secao(h, "linha", function()
+		teste("linha")
+		local C = Config.CORREDOR
+		local l = peca(m, "LinhaArremesso", Vector3.new(C.LARGURA, 0.14, 1.4), h.linha.cf * CFrame.new(0, 0.1, 0), BRANCO, M.Neon, { sombra = false })
+		h.linha.part = l
+		for k = 0, 11 do -- xadrez de largada logo antes da linha
+			peca(l, "Xadrez", Vector3.new(C.LARGURA / 12, 0.1, 1.2), h.linha.cf * CFrame.new(-C.LARGURA / 2 + (k + 0.5) * C.LARGURA / 12, 0.08, -1.3), k % 2 == 0 and ESCURO or BRANCO, M.SmoothPlastic, { sombra = false })
+		end
+		local fim = C.Z0 + C.COMPRIMENTO
+		peca(m, "Fundo", Vector3.new(C.LARGURA + 2 * G.MURETA, 8, 2), cf * CFrame.new(0, 4, fim + 1), rgb(60, 60, 100), M.SmoothPlastic, { col = true })
+		-- área do corredor: caixa invisível, sem colisão nem consulta
+		local area = peca(m, "Area", Vector3.new(C.LARGURA, 20, C.COMPRIMENTO), cf * CFrame.new(0, 10, C.Z0 + C.COMPRIMENTO / 2), BRANCO, M.SmoothPlastic, { t = 1 })
+		area.CanQuery = false
+		h.area = area
+	end)
+	return h
+end
+
+-- ------------------------------------------------------------------ decoração por faixa
+local function faixaDecor(h, f)
+	local C = Config.CORREDOR
+	local fx = h.faixas[f]
+	local T = Corredor.TEMAS[fx.bioma]
+	local pasta = Instance.new("Model")
+	pasta.Name = "Enfeites"
+	local function P(x, y, z) return h.cf * CFrame.new(x, y, z) end
+	-- placa do tier: no começo da faixa, virada para quem arremessa, nos dois lados
+	local r = Corredor.raridadeDaFaixa(f)
+	local R = Config.RARIDADES[r]
+	local nomes = {}
+	for rr = 1, #Config.RARIDADES do if fx.bioma and Faixas.bioma(f).pesos[rr] then table.insert(nomes, Config.RARIDADES[rr].nome) end end
+	for _, sx in ipairs({ -1, 1 }) do
+		local x = sx * (C.LARGURA / 2 + 4)
+		local b = P(x, 0, fx.z0 + 2)
+		for _, dx in ipairs({ -2.6, 2.6 }) do poste(pasta, "PostePlaca", b * CFrame.new(dx, 0, 0), 8, 0.5, ESCURO, M.Metal) end
+		local pl = peca(pasta, "Placa", Vector3.new(7, 4.4, 0.5), b * CFrame.new(0, 9.6, 0), R.cor, M.SmoothPlastic)
+		local t = texto(pl, "FAIXA " .. f .. " · " .. string.upper(Faixas.bioma(f).nome), r == 7 and R.cor2 or BRANCO, "Front")
+		t.Size = UDim2.fromScale(1, 0.5)
+		local t2 = Instance.new("TextLabel")
+		t2.Name = "Raridade"
+		t2.Size, t2.Position = UDim2.fromScale(1, 0.45), UDim2.fromScale(0, 0.52)
+		t2.BackgroundTransparency, t2.TextScaled, t2.Font = 1, true, Enum.Font.FredokaOne
+		t2.Text, t2.TextColor3, t2.TextStrokeTransparency = table.concat(nomes, " · "), BRANCO, 0.3
+		t2.Parent = t.Parent
+		pl:SetAttribute("Faixa", f)
+		pl:SetAttribute("Raridade", r)
+		peca(pasta, "PlacaNeon", Vector3.new(7.4, 0.4, 0.6), b * CFrame.new(0, 12, 0), Config.RARIDADES[r].cor2 or R.cor:Lerp(BRANCO, 0.4), M.Neon, { sombra = false })
+	end
+	-- enfeites temáticos nas margens (entre a mureta e os prédios)
+	local fn = PROPS[fx.bioma]
+	local k = 0
+	for _, sx in ipairs({ -1, 1 }) do
+		for j = 0, 2 do
+			k += 1
+			local z = fx.z0 + 9 + j * 12 + (hash(f * 7 + k) - 0.5) * 3
+			fn(pasta, P(sx * (C.LARGURA / 2 + 4.2), 0.05, z) * CFrame.Angles(0, hash(f * 13 + k) * 6.28, 0), f * 10 + k)
+		end
+	end
+	-- detalhe de chão por tema (plano, sem colisão)
+	if fx.bioma == "lava" then
+		for j = 0, 3 do
+			peca(pasta, "Rachadura", Vector3.new(0.6, 0.06, 14), P(-21 + j * 14, 0.07, fx.z0 + 20) * CFrame.Angles(0, 0.5 - j * 0.3, 0), rgb(255, 120, 30), M.Neon, { sombra = false })
+		end
+	elseif fx.bioma == "neon" then
+		for _, x in ipairs({ -10, 10 }) do
+			peca(pasta, "Faixa", Vector3.new(0.5, 0.06, C.FAIXA_COMPRIMENTO - 2), P(x, 0.07, (fx.z0 + fx.z1) / 2), rgb(0, 230, 255), M.Neon, { sombra = false })
+		end
+	elseif fx.bioma == "espaco" then
+		for j = 1, 10 do
+			peca(pasta, "Estrela", Vector3.new(0.6, 0.06, 0.6), P(-28 + hash(j * 3 + f) * 56, 0.07, fx.z0 + hash(j * 5 + f) * 40), rgb(255, 255, 220), M.Neon, { sombra = false })
+		end
+	elseif fx.bioma == "praia" then
+		peca(pasta, "Espuma", Vector3.new(0.8, 0.08, C.FAIXA_COMPRIMENTO), P(-(C.LARGURA / 2 + G.MURETA + 0.6), 0.07, (fx.z0 + fx.z1) / 2), BRANCO, M.SmoothPlastic, { sombra = false })
+	elseif fx.bioma == "doces" then
+		for j = 0, 4 do
+			peca(pasta, "Granulado", Vector3.new(0.5, 0.06, 2), P(-24 + j * 12, 0.07, fx.z0 + 6 + (j % 2) * 26) * CFrame.Angles(0, j, 0), ({ rgb(255, 240, 90), rgb(120, 200, 255), BRANCO })[j % 3 + 1], M.SmoothPlastic, { sombra = false })
+		end
+	end
+	pasta.Parent = fx.model or h.model
+end
+
+--- Placas de tier, enfeites e o fundo. Cada faixa isolada. Nunca lança.
+function Corredor.decor(h)
+	local C = Config.CORREDOR
+	for f = 1, #h.faixas do
+		secao(h, "decor" .. f, function()
+			if h.falhar and h.falhar.decor then error("falha de teste: decor") end
+			faixaDecor(h, f)
+		end)
+	end
+	secao(h, "fundo", function()
+		local fim = C.Z0 + C.COMPRIMENTO
+		local m = Instance.new("Model")
+		m.Name = "Fundo"
+		local c = h.cf * CFrame.new(0, 34, fim + 46)
+		peca(m, "Planeta", Vector3.new(56, 56, 56), c, rgb(140, 100, 255), M.SmoothPlastic, { forma = "Ball" })
+		peca(m, "Anel", Vector3.new(1, 92, 92), c * CFrame.Angles(0.35, 0, math.pi / 2 + 0.25), rgb(0, 255, 230), M.Neon, { forma = "Cyl", sombra = false })
+		peca(m, "Lua", Vector3.new(14, 14, 14), h.cf * CFrame.new(-48, 58, fim + 30), rgb(255, 230, 160), M.SmoothPlastic, { forma = "Ball" })
+		local pl = peca(m, "PlacaFim", Vector3.new(30, 5, 0.6), h.cf * CFrame.new(0, 6.5, fim - 0.4), ESCURO, M.SmoothPlastic)
+		texto(pl, "⭐ FIM DO CORREDOR ⭐", rgb(0, 255, 230), "Front")
+		m.Parent = h.model
+	end)
+end
+
+-- ------------------------------------------------------------------ prédios e poleiros
+local function predio(pai, cf, w, d, h, c, k, policia)
+	local m = Instance.new("Model")
+	m.Name = policia and "TorrePolicia" or "Predio"
+	local corpo = peca(m, "Corpo", Vector3.new(w, h, d), cf * CFrame.new(0, h / 2, 0), c, M.SmoothPlastic, { col = true })
+	peca(m, "Telhado", Vector3.new(w + 1, 1, d + 1), cf * CFrame.new(0, h + 0.5, 0), c:Lerp(ESCURO, 0.25), M.SmoothPlastic, { col = true })
+	-- janelas na face de dentro (+X local do cf aponta para o corredor)
+	local andares = math.max(2, math.floor((h - 4) / 6))
+	for a = 1, andares do
+		peca(m, "Janelas", Vector3.new(0.3, 2.6, d - 4), cf * CFrame.new(w / 2 + 0.1, 2 + a * (h - 4) / (andares + 1), 0), k % 3 == 0 and rgb(255, 240, 180) or rgb(150, 215, 255), (k % 3 == 0) and M.Neon or M.Glass, { sombra = false, rf = 0.2 })
+	end
+	peca(m, "Friso", Vector3.new(0.4, 0.5, d), cf * CFrame.new(w / 2 + 0.2, h - 0.6, 0), c:Lerp(BRANCO, 0.5), M.Neon, { sombra = false })
+	if not policia then
+		peca(m, "Caixa", Vector3.new(4, 3, 4), cf * CFrame.new(-w / 4, h + 2.5, d / 4), rgb(170, 175, 190), M.Metal)
+	end
+	m.PrimaryPart = corpo
+	m.Parent = pai
+	return m
+end
+
+--- Prédios dos dois lados (um por faixa e lado) e as 3 torres da polícia com o poleiro. Nunca lança.
+function Corredor.predios(h)
+	local C = Config.CORREDOR
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Predios"
+	pasta.Parent = h.model
+	h.predios = {}
+	local torre = {}
+	for k, t in ipairs(h.telhados) do torre[t.faixa .. ":" .. t.lado] = k end
+	local w = G.PREDIO_X1 - G.PREDIO_X0
+	for f = 1, #h.faixas do
+		secao(h, "predios" .. f, function()
+			if h.falhar and h.falhar.predios then error("falha de teste: predios") end
+			local fx = h.faixas[f]
+			local T = Corredor.TEMAS[fx.bioma]
+			local zc = (fx.z0 + fx.z1) / 2
+			for _, sx in ipairs({ -1, 1 }) do
+				local k = torre[f .. ":" .. sx]
+				local x = sx * (G.PREDIO_X0 + w / 2)
+				-- +X local aponta para o corredor
+				local base = h.cf * CFrame.new(x, 0, zc) * CFrame.Angles(0, sx > 0 and math.pi or 0, 0)
+				local alt = k and (G.POLEIRO_Y - 1) or (12 + math.floor(hash(f * 3 + sx) * 10))
+				local cor = T.predios[(f + (sx > 0 and 1 or 0)) % #T.predios + 1]
+				local m = predio(pasta, base, w, C.FAIXA_COMPRIMENTO - 4, alt, cor, f + sx, k ~= nil)
+				m:SetAttribute("Faixa", f)
+				table.insert(h.predios, m)
+				if k then
+					local tl = h.telhados[k]
+					-- sacada do sniper: borda de dentro em POLEIRO_X, topo em POLEIRO_Y; sem parapeito do lado do corredor
+					local sw = G.PREDIO_X0 - G.POLEIRO_X
+					local sac = peca(m, "Poleiro" .. k, Vector3.new(sw + 1, 1, 12), h.cf * CFrame.new(sx * (G.POLEIRO_X + (sw + 1) / 2), G.POLEIRO_Y - 0.5, zc), rgb(40, 60, 120), M.DiamondPlate, { col = true })
+					local a = Instance.new("Attachment")
+					a.Name = "Poleiro"
+					a.CFrame = sac.CFrame:ToObjectSpace(tl.cf)
+					a.Parent = sac
+					sac:SetAttribute("Poleiro", k)
+					tl.part, tl.attachment = sac, a
+					for _, dz in ipairs({ -6, 6 }) do -- guarda-corpo só nos lados (z) e luzes da polícia atrás
+						peca(m, "Grade", Vector3.new(sw, 1.6, 0.3), h.cf * CFrame.new(sx * (G.POLEIRO_X + sw / 2 + 0.5), G.POLEIRO_Y + 0.8, zc + dz), BRANCO, M.Metal)
+						peca(m, "Sirene", Vector3.new(1.4, 1.4, 1.4), h.cf * CFrame.new(sx * (G.PREDIO_X0 + 1.5), G.POLEIRO_Y + 0.9, zc + dz * 0.8), dz < 0 and rgb(255, 50, 60) or rgb(50, 120, 255), M.Neon, { forma = "Ball", sombra = false })
+					end
+					local pl = peca(m, "PlacaPolicia", Vector3.new(0.4, 3, 12), h.cf * CFrame.new(sx * (G.PREDIO_X0 - 0.2), G.POLEIRO_Y - 4, zc), rgb(30, 60, 140), M.SmoothPlastic)
+					texto(pl, "🚓 POLÍCIA", BRANCO, sx < 0 and "Right" or "Left")
+				end
+			end
+		end)
+	end
+end
+
+--- Monta tudo (contrato do G1.0): essencial + decor + prédios. -> CorredorHandle.
+function Corredor.build(pai: Instance, origem: CFrame?, opts)
+	local h = Corredor.essencial(pai, origem, opts)
+	Corredor.decor(h)
+	Corredor.predios(h)
 	return h
 end
 
@@ -3109,7 +3734,7 @@ function GarageBuilder.build(indice: number, frame: CFrame, pai: Instance)
 		folha = { Size = Vector3.new(G.LARGURA, 0.6, 0.5), CFrame = L_(0, yRolo, fz - 0.2) },
 		borda = { CFrame = L_(0, yRolo - 1.3, fz - 0.2) },
 	}
-	local folha = peca(portaoM, "Folha", aberto_.folha.Size, aberto_.folha.CFrame, Color3.fromRGB(205, 212, 225), M.CorrugatedSteel)
+	local folha = peca(portaoM, "Folha", aberto_.folha.Size, aberto_.folha.CFrame, Color3.fromRGB(205, 212, 225), M.DiamondPlate)
 	local borda = peca(portaoM, "Borda", Vector3.new(G.LARGURA, 0.5, 0.7), aberto_.borda.CFrame, cor, M.Neon, { sombra = false })
 	local lampadas = {}
 	for _, sx in ipairs({ -1, 1 }) do
@@ -3430,6 +4055,269 @@ function GarageBuilder.dentro(handle, pos: Vector3): boolean
 	local rel = handle.area.CFrame:PointToObjectSpace(pos)
 	local s = handle.area.Size
 	return math.abs(rel.X) <= s.X / 2 and math.abs(rel.Y) <= s.Y / 2 and math.abs(rel.Z) <= s.Z / 2
+end
+
+-- ======================================================================== v2 (G1a, plan-v2 §2: 10 bases cercadas)
+-- GarageBuilder.base(indice, frame, pai, opts?) -> BaseHandle: o MESMO formato do GarageHandle acima (GarageService,
+-- Renda e Upgrades continuam funcionando) + tapetes.entrega e cerca. Lê Config.BASES (QUANTIDADE, VAGAS_INICIAIS,
+-- MAX_PECAS) e Config.GARAGEM.VAGAS (teto de vagas). frame: centro do chão; LookVector = da base para o saguão (portão).
+--   vagas: 4 fileiras de 5 (fileira 1 = frente); as VAGAS_INICIAIS primeiras ficam "Aberta"; P/M/G = fileiras 2..4.
+--   portao: decorativo (aberto; setTrancado só pinta e liga a barreira, para compatibilidade com a trava da v1).
+--   tapetes = { coleta, evento, entrega }: entrega = tapete brilhante logo depois do portão (a entrega vale na área).
+-- opts.simples = true: só o essencial (chão, vagas, área, tapetes, placa, portão), usado na reserva do MapBuilder.
+GarageBuilder.BASE = { LARGURA = 40, FUNDO = 72, ALTURA = 14, CERCA = 4.5, PORTAO = 12, VAGA_X = 7.5, VAGA = Vector3.new(7, 0.2, 12.5) }
+GarageBuilder.BASE_FILEIRAS = { -11.5, 1.5, 14.5, 27.5 } -- z local de cada fileira de 5 (frente -> fundo)
+GarageBuilder.CORES_BASE = {
+	Color3.fromRGB(255, 80, 80), Color3.fromRGB(255, 160, 40), Color3.fromRGB(255, 220, 50), Color3.fromRGB(90, 210, 90),
+	Color3.fromRGB(60, 180, 255), Color3.fromRGB(140, 100, 255), Color3.fromRGB(255, 110, 200), Color3.fromRGB(60, 220, 210),
+	Color3.fromRGB(170, 230, 60), Color3.fromRGB(255, 130, 100),
+}
+
+--- Posição local (relativa ao frame) da vaga n da base v2 (5 por fileira).
+function GarageBuilder.vagaBase(n: number): CFrame
+	local B = GarageBuilder.BASE
+	local fila = math.floor((n - 1) / 5) + 1
+	local col = (n - 1) % 5 + 1
+	return CFrame.new((col - 3) * B.VAGA_X, 0.5, GarageBuilder.BASE_FILEIRAS[fila] or error("vaga fora da base: " .. tostring(n)))
+end
+
+function GarageBuilder.base(indice: number, frame: CFrame, pai: Instance, opts)
+	opts = opts or {}
+	local simples = opts.simples == true
+	local B = GarageBuilder.BASE
+	local W, D, A = B.LARGURA, B.FUNDO, B.ALTURA
+	local cor = GarageBuilder.CORES_BASE[(indice - 1) % #GarageBuilder.CORES_BASE + 1]
+	local corClara = cor:Lerp(BRANCO, 0.6)
+	local m = Instance.new("Model")
+	m.Name = "Base" .. indice
+	m:SetAttribute("Indice", indice)
+	m:SetAttribute("DonoId", 0)
+	m:SetAttribute("DonoNome", "")
+	m:SetAttribute("Trancada", false)
+	m:SetAttribute("PortaoAberto", true)
+	pcall(function() m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)
+	local function L_(x, y, z) return frame * CFrame.new(x, y, z) end
+	local fz = -D / 2
+
+	local chao = peca(m, "Chao", Vector3.new(W, 1, D), frame, Color3.fromRGB(232, 228, 240), M.SmoothPlastic, { col = true })
+	m.PrimaryPart = chao
+	if not simples then
+		peca(m, "Piso", Vector3.new(W - 3, 0.1, D - 20), L_(0, 0.52, 8.5), corClara, M.SmoothPlastic, { sombra = false })
+	end
+
+	-- vagas (4 fileiras de 5)
+	local vagas = {}
+	for n = 1, Config.GARAGEM.VAGAS do
+		local cf = frame * GarageBuilder.vagaBase(n)
+		local aberta = n <= Config.BASES.VAGAS_INICIAIS
+		local p = peca(m, "Vaga" .. n, B.VAGA, cf * CFrame.new(0, 0.1, 0), aberta and Color3.fromRGB(70, 74, 92) or Color3.fromRGB(150, 150, 165), M.SmoothPlastic, { rf = 0.04 })
+		p:SetAttribute("Aberta", aberta)
+		if not simples then
+			peca(p, "Linha", Vector3.new(6.2, 0.06, 0.4), cf * CFrame.new(0, 0.23, -5.9), aberta and cor or Color3.fromRGB(190, 190, 200), aberta and M.Neon or M.SmoothPlastic, { sombra = false })
+		end
+		local rot = texto(p, aberta and tostring(n) or ("🔒" .. n), aberta and BRANCO or Color3.fromRGB(210, 210, 220), "Top")
+		rot.Name = "Rotulo"
+		vagas[n] = { cf = cf, part = p }
+	end
+
+	-- tapetes da frente (dentro da cerca): coleta à esquerda, entrega brilhante no meio, vitrine à direita
+	local function tapete(nome, x, z, w, d, c, txt, mat)
+		local t = peca(m, nome, Vector3.new(w, 0.3, d), L_(x, 0.65, z), c, mat or M.SmoothPlastic)
+		t.CanTouch = true
+		if not simples then peca(t, "Moldura", Vector3.new(w + 0.6, 0.2, d + 0.6), L_(x, 0.6, z), ESCURO, M.SmoothPlastic, { sombra = false }) end
+		texto(t, txt, BRANCO, "Top").Rotation = 180
+		return t
+	end
+	local coleta = tapete("TapeteColeta", -13, fz + 9, 9, 7, Color3.fromRGB(80, 220, 100), "💰 COLETAR")
+	local entrega = tapete("TapeteEntrega", 0, fz + 8, 11, 6, cor, "ENTREGUE AQUI", M.Neon)
+	entrega:SetAttribute("Entrega", indice)
+	local vit = peca(m, "Vitrine", Vector3.new(8, 1.2, 8), L_(13, 1.1, fz + 9), Color3.fromRGB(250, 250, 255), M.SmoothPlastic, { col = true, rf = 0.08 })
+	ponto(vit, "Malha_Vitrine", CFrame.new(0, 0.6, 0))
+	-- fora da cerca, ao lado do portão: prêmio do evento e botão de melhorias
+	local evento = tapete("TapeteEvento", -12, fz - 6, 7, 5, Color3.fromRGB(255, 190, 40), "PRÊMIO")
+	local botao = tapete("BotaoUpgrade", 12, fz - 6, 7, 5, Color3.fromRGB(60, 150, 255), "MELHORIAS")
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Prompt"
+	prompt.ActionText, prompt.ObjectText = "Melhorias", "Base " .. indice
+	prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0, 10, false
+	prompt.Parent = botao
+
+	-- portão (arco com a placa do nome) e barreira invisível
+	local gx = B.PORTAO / 2
+	local portaoM = Instance.new("Model")
+	portaoM.Name = "Portao"
+	portaoM.Parent = m
+	for _, sx in ipairs({ -1, 1 }) do
+		peca(portaoM, "Pilar", Vector3.new(2.4, 11, 2.4), L_(sx * (gx + 1.2), 6, fz), cor, M.SmoothPlastic, { col = true, rf = 0.2 })
+		if not simples then
+			peca(portaoM, "Folha", Vector3.new(0.5, 4, 5.5), L_(sx * (gx + 0.6), 2.6, fz + 3.2), BRANCO, M.Metal) -- folha aberta, encostada
+			peca(portaoM, "Bola", Vector3.new(2.6, 2.6, 2.6), L_(sx * (gx + 1.2), 12.6, fz), BRANCO, M.Neon, { forma = "Ball", sombra = false })
+		end
+	end
+	local arco = peca(portaoM, "Arco", Vector3.new(B.PORTAO + 5, 4.2, 1.2), L_(0, 9.4, fz - 0.3), Color3.fromRGB(30, 34, 50), M.SmoothPlastic)
+	local placa = texto(arco, "Base " .. indice, BRANCO, "Front")
+	placa.Name = "Placa"
+	local dinheiroP = peca(portaoM, "PlacaDinheiro", Vector3.new(10, 1.8, 0.4), L_(0, 6.4, fz - 0.6), Color3.fromRGB(30, 34, 50), M.SmoothPlastic)
+	local dinheiroGui = texto(dinheiroP, "$0", Color3.fromRGB(90, 230, 110), "Front")
+	dinheiroGui.Name = "Dinheiro"
+	local painel = peca(portaoM, "Painel", Vector3.new(B.PORTAO + 3, 3.6, 0.3), L_(0, 9.4, fz + 0.45), Color3.fromRGB(30, 34, 50), M.SmoothPlastic)
+	local pg = texto(painel, "RENDA: $0/s", Color3.fromRGB(90, 230, 110), "Back", "PainelGui")
+	pg.Name = "Texto"
+	ponto(arco, "Malha_Portao")
+	local barreira = peca(portaoM, "Barreira", Vector3.new(B.PORTAO, A, 1), L_(0, A / 2, fz), Color3.fromRGB(255, 60, 70), M.SmoothPlastic, { t = 1 })
+	barreira.CanTouch = true
+	local aberto, trancado = true, false
+	local function setAberto(a: boolean)
+		aberto = a
+		m:SetAttribute("PortaoAberto", a)
+	end
+	local function setTrancado(t: boolean)
+		trancado = t
+		barreira.CanCollide = t
+		m:SetAttribute("Trancada", t)
+		setAberto(not t)
+	end
+
+	-- cerca (3 lados + frente com o vão do portão): postes e 2 travessas, friso neon na cor do time
+	local cerca = Instance.new("Model")
+	cerca.Name = "Cerca"
+	cerca.Parent = m
+	local H = B.CERCA
+	local function trecho(x0, z0, x1, z1, postes)
+		local len = math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2)
+		local cf = CFrame.lookAt(L_(x0, 0, z0).Position, L_(x1, 0, z1).Position) * CFrame.new(0, 0, -len / 2)
+		peca(cerca, "Travessa", Vector3.new(0.5, 0.7, len), cf * CFrame.new(0, H - 0.2, 0), BRANCO, M.SmoothPlastic, { col = true })
+		if simples then return end
+		peca(cerca, "Travessa", Vector3.new(0.4, 0.5, len), cf * CFrame.new(0, H * 0.45, 0), BRANCO, M.SmoothPlastic)
+		peca(cerca, "Friso", Vector3.new(0.6, 0.25, len), cf * CFrame.new(0, H + 0.25, 0), cor, M.Neon, { sombra = false })
+		for k = 1, postes - 1 do
+			local t = k / postes
+			GarageBuilder.poste(cerca, "Poste", L_(x0 + (x1 - x0) * t, 0.5, z0 + (z1 - z0) * t), H, 0.8, cor, M.SmoothPlastic)
+		end
+	end
+	local hw, hd = W / 2, D / 2
+	trecho(-hw, -hd, -hw, hd, 9)
+	trecho(hw, -hd, hw, hd, 9)
+	trecho(-hw, hd, hw, hd, 6)
+	trecho(-hw, -hd, -gx - 2.4, -hd, 3)
+	trecho(gx + 2.4, -hd, hw, -hd, 3)
+	-- tábua invisível de colisão (a cerca é baixa e visual; ninguém atravessa pelos lados)
+	for _, d in ipairs({ { -hw, 0, 0.6, D }, { hw, 0, 0.6, D }, { 0, hd, W, 0.6 } }) do
+		peca(cerca, "Colisao", Vector3.new(d[3], H + 2, d[4]), L_(d[1], 0.5 + (H + 2) / 2, d[2]), cor, M.SmoothPlastic, { col = true, t = 1 })
+	end
+	if not simples then
+		for _, sx in ipairs({ -1, 1 }) do for _, sz in ipairs({ -1, 1 }) do
+			GarageBuilder.poste(cerca, "Pilar", L_(sx * hw, 0.5, sz * hd), H + 1.5, 1.6, cor, M.SmoothPlastic, { rf = 0.2 })
+		end end
+	end
+
+	-- tapumes das expansões (na frente das fileiras 3 e 4, só os da próxima ainda não comprada)
+	local tapumes = {}
+	for fila = 3, 4 do
+		local t = Instance.new("Model")
+		t.Name = "Tapume" .. fila
+		local z = (GarageBuilder.BASE_FILEIRAS[fila - 1] + GarageBuilder.BASE_FILEIRAS[fila]) / 2
+		local pl = peca(t, "Placa", Vector3.new(W - 4, 3, 0.5), L_(0, 2, z), Color3.fromRGB(255, 190, 40), M.SmoothPlastic, { col = true })
+		texto(pl, "🚧 EXPANSÃO 🚧", ESCURO)
+		tapumes[fila - 2] = t
+	end
+	local expArea = peca(m, "Expansao", Vector3.new(W - 2, A, D / 2), L_(0, 0.5 + A / 2, D / 4), cor, M.SmoothPlastic, { t = 1 })
+	expArea.CanQuery = false
+	local nivelExp = 0
+	local function setNivel(n: number)
+		nivelExp = math.max(0, math.min(3, math.floor(tonumber(n) or 0)))
+		local alvo = nivelExp <= 1 and 1 or (nivelExp == 2 and 2 or 0) -- 0/1: tapume da fileira 3; 2: da 4; 3: nenhum
+		for k, t in ipairs(tapumes) do t.Parent = (k == alvo) and m or nil end
+		m:SetAttribute("Expansao", nivelExp)
+	end
+	setNivel(0)
+
+	-- campo de proteção (desligado) e área (caixa invisível = "dentro da base"; vale para a entrega)
+	local campo = peca(m, "CampoProtecao", Vector3.new(W + 4, A + 6, D + 4), L_(0, (A + 6) / 2, 0), cor, M.ForceField, { t = 1, sombra = false })
+	campo.CanQuery = false
+	local campoAtivo = false
+	local area = peca(m, "Area", Vector3.new(W, A, D), L_(0, A / 2, 0), cor, M.SmoothPlastic, { t = 1 })
+	area.CanQuery = false
+
+	-- luz e decoração (upgrades visuais): postes nos 4 cantos de dentro; itens em vagas fixas no fundo
+	local pastaIlum = Instance.new("Folder")
+	pastaIlum.Name = "Iluminacao"
+	pastaIlum.Parent = m
+	local pastaDeco = Instance.new("Folder")
+	pastaDeco.Name = "Decoracao"
+	pastaDeco.Parent = m
+	local nivelIlum, decoAtual = 0, {}
+	local function setIluminacao(n: number)
+		local lista = Config.UPGRADES.ILUMINACAO
+		nivelIlum = math.max(0, math.min(#lista, math.floor(tonumber(n) or 0)))
+		pastaIlum:ClearAllChildren()
+		m:SetAttribute("NivelLuz", nivelIlum)
+		if nivelIlum == 0 then return end
+		local c = GarageBuilder.COR_ILUMINACAO[lista[nivelIlum].id] or cor
+		for k = 1, nivelIlum do
+			local sx = (k % 2 == 1) and -1 or 1
+			local z = (k <= 2) and (fz + 3) or (hd - 3)
+			local base = L_(sx * (hw - 2), 0.5, z)
+			GarageBuilder.poste(pastaIlum, "Poste", base, 9, 0.5, ESCURO, M.Metal)
+			local b = peca(pastaIlum, "Luminaria", Vector3.new(1.8, 1.8, 1.8), base * CFrame.new(0, 9.4, 0), c, M.Neon, { forma = "Ball", sombra = false })
+			local pl = Instance.new("PointLight")
+			pl.Range, pl.Brightness, pl.Color = 18, 1.2, c
+			pl.Parent = b
+		end
+	end
+	local function setDecoracao(ids)
+		pastaDeco:ClearAllChildren()
+		decoAtual = {}
+		local slot = 0
+		for _, it in ipairs(Config.UPGRADES.DECORACAO) do
+			if table.find(ids or {}, it.id) and slot < 14 then
+				slot += 1
+				table.insert(decoAtual, it.id)
+				local x = -hw + 2 + (slot - 0.5) * (W - 4) / 14
+				local c = GarageBuilder.CORES_BASE[(slot + indice) % #GarageBuilder.CORES_BASE + 1]
+				local item = Instance.new("Model")
+				item.Name = it.id
+				peca(item, "Pe", Vector3.new(1.6, 1, 1.6), L_(x, 1, hd - 1.6), ESCURO, M.SmoothPlastic)
+				peca(item, "Peca", Vector3.new(1.8, 1.8, 1.8), L_(x, 2.4, hd - 1.6), c, (slot % 3 == 0) and M.Neon or M.SmoothPlastic, { forma = "Ball" })
+				item.Parent = pastaDeco
+			end
+		end
+	end
+
+	m.Parent = pai
+	return {
+		model = m,
+		indice = indice,
+		vagas = vagas,
+		portao = {
+			model = portaoM, barreira = barreira, setTrancado = setTrancado, setAberto = setAberto,
+			aberto = function() return aberto and not trancado end,
+		},
+		painel = painel,
+		placa = placa,
+		tapetes = { coleta = coleta, evento = evento, entrega = entrega },
+		vitrine = vit,
+		area = area,
+		entrada = L_(0, 0.5, fz - 10),
+		cerca = cerca,
+		protecao = {
+			part = campo,
+			setAtiva = function(a: boolean)
+				campoAtivo = a
+				campo.Transparency = a and 0.15 or 1
+				m:SetAttribute("Protegida", a)
+			end,
+			ativa = function() return campoAtivo end,
+		},
+		dinheiroGui = dinheiroGui,
+		botaoUpgrade = botao,
+		expansao = { area = expArea, setNivel = setNivel, nivel = function() return nivelExp end },
+		visual = {
+			setIluminacao = setIluminacao, iluminacao = function() return nivelIlum end,
+			setDecoracao = setDecoracao, decoracao = function() return table.clone(decoAtual) end,
+		},
+		simples = simples,
+	}
 end
 
 return GarageBuilder
@@ -3757,7 +4645,7 @@ return Lona
 -- Áreas (caixas invisíveis em areas): concessionaria, secreta, evento, estacionamento, oficina, loja, praca.
 -- Proibidas: concessionaria, secreta, praca. A porta da área secreta é o Model "AreaSecreta" > Part "PortaSecreta"
 -- (atributo "Trancada" = true; C abre no evento). Pontos para malhas futuras: Attachments "Malha_*".
--- Luz: Future (se o script puder escrever Technology), Atmosphere, Sky, Clouds, Bloom, ColorCorrection.
+-- Luz: Atmosphere, Sky, Clouds, Bloom, ColorCorrection. A tecnologia de luz fica só no place.rbxlx (build.py; plan-v2 §1.4).
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local GarageBuilder = require(script.Parent.GarageBuilder)
 
@@ -3893,9 +4781,8 @@ local function areaCaixa(pai, nome, x0, x1, z0, z1)
 end
 
 -- ------------------------------------------------------------------ luz
-local function montarLuz()
+function MapBuilder.luz()
 	local Lighting = game:GetService("Lighting")
-	pcall(function() Lighting.Technology = Enum.Technology.Future end) -- só funciona no Studio/arquivo; no jogo é ignorado
 	Lighting.ClockTime = 14
 	Lighting.Brightness = 3
 	Lighting.OutdoorAmbient = rgb(150, 150, 170)
@@ -4169,7 +5056,7 @@ local function montarSecreta(m)
 	local hxc, hzc, hw, hd = (hx0 + hx1) / 2, (hz0 + hz1) / 2, hx1 - hx0, hz1 - hz0
 	peca(f, "PisoHangar", Vector3.new(hw, S.PISO, hd), at(hxc, S.PISO / 2, hzc), rgb(20, 20, 32), M.SmoothPlastic, { col = true, rf = 0.35 })
 	for _, z in ipairs({ hz0, hz1 }) do
-		peca(f, "ParedeHangar", Vector3.new(hw, H, 1), at(hxc, H / 2, z), CASCO, M.CorrugatedSteel, { col = true })
+		peca(f, "ParedeHangar", Vector3.new(hw, H, 1), at(hxc, H / 2, z), CASCO, M.DiamondPlate, { col = true })
 		for _, y in ipairs({ 0.8, H - 0.4 }) do
 			peca(f, "FaixaNeon", Vector3.new(hw + 0.2, 0.35, 1.3), at(hxc, y, z), CIANO, M.Neon, neon)
 		end
@@ -4180,7 +5067,7 @@ local function montarSecreta(m)
 		local a = math.pi * (k + 0.5) / SEG
 		local corda = 2 * R * math.sin(math.pi / SEG / 2) + 0.3
 		local cf = at(hxc, yA, hzc) * CFrame.Angles(a - math.pi / 2, 0, 0) * CFrame.new(0, R, 0)
-		peca(f, "Arco", Vector3.new(hw, 1, corda), cf, k % 2 == 0 and CASCO or rgb(34, 32, 52), M.CorrugatedSteel, { col = true })
+		peca(f, "Arco", Vector3.new(hw, 1, corda), cf, k % 2 == 0 and CASCO or rgb(34, 32, 52), M.DiamondPlate, { col = true })
 		for _, x in ipairs({ hx0 - 0.2, hx1 + 0.2 }) do
 			peca(f, "Nervura", Vector3.new(0.6, 0.6, corda), at(x, yA, hzc) * CFrame.Angles(a - math.pi / 2, 0, 0) * CFrame.new(0, R + 0.3, 0), CIANO, M.Neon, neon)
 		end
@@ -4194,17 +5081,17 @@ local function montarSecreta(m)
 		if comPorta then
 			local lado = (hd - vao) / 2
 			for _, sz in ipairs({ -1, 1 }) do
-				peca(f, "Fachada", Vector3.new(1, H, lado), at(x, H / 2, hzc + sz * (vao / 2 + lado / 2)), CASCO, M.CorrugatedSteel, { col = true })
+				peca(f, "Fachada", Vector3.new(1, H, lado), at(x, H / 2, hzc + sz * (vao / 2 + lado / 2)), CASCO, M.DiamondPlate, { col = true })
 			end
-			peca(f, "Fachada", Vector3.new(1, H - yP - vao, vao), at(x, yP + vao + (H - yP - vao) / 2, hzc), CASCO, M.CorrugatedSteel, { col = true })
+			peca(f, "Fachada", Vector3.new(1, H - yP - vao, vao), at(x, yP + vao + (H - yP - vao) / 2, hzc), CASCO, M.DiamondPlate, { col = true })
 		else
-			peca(f, "Fundo", Vector3.new(1, H, hd), at(x, H / 2, hzc), CASCO, M.CorrugatedSteel, { col = true })
+			peca(f, "Fundo", Vector3.new(1, H, hd), at(x, H / 2, hzc), CASCO, M.DiamondPlate, { col = true })
 		end
 		local n = 9
 		for k = 0, n - 1 do
 			local y0 = (k + 0.5) * R / n
 			local w = 2 * math.sqrt(math.max(0, R * R - y0 ^ 2)) + 0.6
-			peca(f, "Empena", Vector3.new(1, R / n + 0.05, w), at(x, yA + y0, hzc), CASCO, M.CorrugatedSteel, { col = true })
+			peca(f, "Empena", Vector3.new(1, R / n + 0.05, w), at(x, yA + y0, hzc), CASCO, M.DiamondPlate, { col = true })
 		end
 		for _, sz in ipairs({ -1, 1 }) do
 			peca(f, "Quina", Vector3.new(1.4, H, 0.6), at(x, H / 2, hzc + sz * (hd / 2)), CIANO, M.Neon, neon)
@@ -4526,7 +5413,7 @@ end
 
 --- Monta o mapa inteiro (luz, chão, avenida, esteira, 8 garagens, áreas e decoração) e devolve o MapHandle.
 function MapBuilder.build(pai: Instance)
-	montarLuz()
+	MapBuilder.luz()
 	local m = Instance.new("Model")
 	m.Name = "Mapa"
 	peca(m, "Chao", Vector3.new(LY.CHAO, 1, LY.CHAO), at(0, -0.5, 0), rgb(110, 210, 90), M.SmoothPlastic, { col = true })
@@ -4567,6 +5454,286 @@ function MapBuilder.build(pai: Instance)
 		proibidas = { areas.concessionaria, areas.secreta, areas.praca },
 		spawn = CFrame.lookAt(LY.SPAWN, LY.SPAWN + Vector3.new(0, 0, 1)),
 	}
+end
+
+-- ======================================================================== v2 (G1a; plan-v2 §1-§2, brief-v2 §2 e §5)
+-- MapBuilder.essencial(pai, opts?) -> MapHandleV2 (o Model "Mapa" já parentado; chão, spawn, 10 bases, chão do
+--   corredor e plataforma de arremesso). MapBuilder.decor(handleOuPai, opts?) monta o resto (luz, enfeites do
+--   corredor, prédios e poleiros, praça das barracas, saguão). Cada seção roda em xpcall: a falha vira texto em
+--   handle.erros (+ warn "[Mapa] seção X") e nunca lança. Seção essencial que falha ganha reserva mínima
+--   (handle.reservas lista quais): Baseplate RESERVA_CHAO × RESERVA_CHAO, SpawnLocation, bases simples.
+--   opts.falhar = { [nomeDaSecao] = true } força a falha (testes). MapBuilder.v2(pai) = essencial + decor.
+-- MapHandleV2 = {
+--   model: Model "Mapa", erros: { string }, reservas: { string },
+--   spawn: CFrame, spawnPart: SpawnLocation,
+--   bases: { BaseHandle } (Config.BASES.QUANTIDADE, GarageBuilder.base), garagens = bases (compatível com a v1),
+--   corredor: CorredorHandle (Corredor.essencial), telhados = corredor.telhados (pos, cf, olho, part, attachment),
+--   plataforma = { model, cf (ponto de arremesso, olhando corredor adentro), linha: CFrame },
+--   barracas = { [id de Config.BARRACAS.LISTA] = { id, model, tapete: BasePart "Tapete", cf } } (preenchido no decor),
+--   areas = { saguao, praca, corredor }, proibidas = {},
+-- }
+-- Layout (studs): corredor Z 0 → 400 (largura 60, linha em Z = 0); plataforma em Z -14..0; bases num leque de 180°
+-- (raio BASE_RAIO a partir de CENTRO), portão virado para o centro; praça: 7 barracas no raio PRACA_RAIO; spawn no
+-- centro do saguão. Distância portão -> linha ≤ 170 (brief §5).
+local Corredor = require(script.Parent.Corredor)
+MapBuilder.V2 = {
+	CENTRO = Vector3.new(0, 0, -10), BASE_RAIO = 172, ARCO0 = 189, ARCO_PASSO = 18,
+	PRACA_RAIO = 90, PRACA_ARCO0 = 207, PRACA_PASSO = 21, SPAWN = Vector3.new(0, 0, -48),
+	CHAO_X = 250, CHAO_Z0 = -245, CHAO_Z1 = 470, SAGUAO = { -135, 135, -140, -2 },
+	PLATAFORMA = { LARGURA = 20, FUNDO = 12, ALTURA = 1 },
+}
+local V2 = MapBuilder.V2
+local avisar = warn or print
+
+--- Frame da base i (1..10) da v2: centro do chão, LookVector para o centro do saguão.
+function MapBuilder.frameBase(i: number): CFrame
+	local a = math.rad(V2.ARCO0 + (i - 1) * V2.ARCO_PASSO)
+	local pos = V2.CENTRO + Vector3.new(math.cos(a), 0, math.sin(a)) * V2.BASE_RAIO
+	return CFrame.lookAt(pos, Vector3.new(V2.CENTRO.X, 0, V2.CENTRO.Z))
+end
+
+--- Frame da barraca k (1..7): centro do chão, LookVector para o centro (o tapete fica na frente).
+function MapBuilder.frameBarraca(k: number): CFrame
+	local a = math.rad(V2.PRACA_ARCO0 + (k - 1) * V2.PRACA_PASSO)
+	local pos = V2.CENTRO + Vector3.new(math.cos(a), 0, math.sin(a)) * V2.PRACA_RAIO
+	return CFrame.lookAt(pos, Vector3.new(V2.CENTRO.X, 0, V2.CENTRO.Z))
+end
+
+local function secao(h, nome, fn, ...)
+	local args = table.pack(...)
+	local ok, err = xpcall(function()
+		if h.falhar[nome] then error("falha de teste: " .. nome) end
+		return fn(table.unpack(args, 1, args.n))
+	end, debug.traceback)
+	if not ok then
+		table.insert(h.erros, nome .. ": " .. tostring(err))
+		avisar("[Mapa] seção " .. nome .. ": " .. tostring(err))
+	end
+	return ok
+end
+
+local function reservaChao(h)
+	local n = Config.MAPA_V2.RESERVA_CHAO
+	h.chao = peca(h.model, "Baseplate", Vector3.new(n, 1, n), at(0, -0.5, 0), rgb(110, 210, 90), M.SmoothPlastic, { col = true })
+	table.insert(h.reservas, "chao")
+end
+local function criarSpawn(h, simples)
+	local s = Instance.new("SpawnLocation")
+	s.Name = "Nascimento"
+	s.Size = Vector3.new(12, 1, 12)
+	s.CFrame = CFrame.new(V2.SPAWN + Vector3.new(0, 0.5, 0))
+	s.Anchored, s.CanCollide = true, true
+	s.Color, s.Material = rgb(255, 210, 60), M.SmoothPlastic
+	s.Duration, s.Neutral = 0, true
+	s.Parent = h.model
+	h.spawnPart = s
+	h.spawn = CFrame.lookAt(V2.SPAWN + Vector3.new(0, 3, 0), Vector3.new(0, 3, 0))
+	if simples then table.insert(h.reservas, "spawn") end
+end
+
+--- Algum recurso da v1 que depende do mapa da v1 (esteira, concessionária, roubo) está ligado em Config.RECURSOS?
+function MapBuilder.usaMapaV1(): boolean
+	local R = Config.RECURSOS or {}
+	return R.esteira == true or R.compra == true or R.rouboPvP == true
+end
+
+--- Parte essencial do mapa v2 (já parentada). Nunca lança.
+--- Com recurso da v1 ligado (MapBuilder.usaMapaV1: só nos testes dos módulos preservados, LIGAR_V1) devolve o mapa
+--- da v1 (MapBuilder.build, com esteira/concessionária/áreas que esses módulos exigem) + erros/reservas vazios; o
+--- decor não faz nada nele (handle.v1 = true).
+function MapBuilder.essencial(pai: Instance, opts)
+	opts = opts or {}
+	if MapBuilder.usaMapaV1() and not opts.v2 then
+		local h1 = MapBuilder.build(pai)
+		h1.erros, h1.reservas, h1.v1, h1.falhar = {}, {}, true, {}
+		h1.bases = h1.garagens
+		MapBuilder.atual = h1
+		return h1
+	end
+	local m = Instance.new("Model")
+	m.Name = "Mapa"
+	m.Parent = pai
+	local h = { model = m, erros = {}, reservas = {}, bases = {}, barracas = {}, telhados = {}, areas = {}, proibidas = {}, falhar = opts.falhar or {} }
+	MapBuilder.atual = h
+	-- 1. chão (grama em volta, calçada no saguão)
+	if not secao(h, "chao", function()
+		local x, z0, z1 = V2.CHAO_X, V2.CHAO_Z0, V2.CHAO_Z1
+		h.chao = peca(m, "Chao", Vector3.new(2 * x, 1, z1 - z0), at(0, -0.5, (z0 + z1) / 2), rgb(110, 210, 90), M.Grass, { col = true })
+		local s = V2.SAGUAO
+		peca(m, "Saguao", Vector3.new(s[2] - s[1], 0.2, s[4] - s[3]), at((s[1] + s[2]) / 2, 0.02, (s[3] + s[4]) / 2), CALCADA, M.SmoothPlastic, { col = true })
+	end) then reservaChao(h) end
+	-- 2. spawn
+	if not secao(h, "spawn", criarSpawn, h) then pcall(criarSpawn, h, true) end
+	-- 3. bases (cada uma isolada; a que falhar vira base simples)
+	local pastaB = Instance.new("Folder")
+	pastaB.Name = "Bases"
+	pastaB.Parent = m
+	local okBases = secao(h, "bases", function()
+		for i = 1, Config.BASES.QUANTIDADE do
+			secao(h, "base" .. i, function() h.bases[i] = GarageBuilder.base(i, MapBuilder.frameBase(i), pastaB) end)
+		end
+	end)
+	for i = 1, Config.BASES.QUANTIDADE do
+		if not h.bases[i] then
+			local ok = pcall(function() h.bases[i] = GarageBuilder.base(i, MapBuilder.frameBase(i), pastaB, { simples = true }) end)
+			if ok then table.insert(h.reservas, "base" .. i) end
+		end
+	end
+	h.garagens = h.bases
+	local _ = okBases
+	-- 4. corredor (chão, muretas, linha, pontos) e plataforma de arremesso
+	secao(h, "corredor", function()
+		h.corredor = Corredor.essencial(m, CFrame.new(), { falhar = h.falhar })
+		h.telhados = h.corredor.telhados
+		h.areas.corredor = h.corredor.area
+		for _, e in ipairs(h.corredor.erros) do table.insert(h.erros, e) end
+		h.corredor.erros = {}
+	end)
+	secao(h, "plataforma", function()
+		local P = V2.PLATAFORMA
+		local pm = Instance.new("Model")
+		pm.Name = "Plataforma"
+		local zc = -P.FUNDO / 2 - 0.8
+		local base = peca(pm, "Base", Vector3.new(P.LARGURA, P.ALTURA, P.FUNDO), at(0, P.ALTURA / 2, zc), rgb(60, 150, 255), M.SmoothPlastic, { col = true })
+		pm.PrimaryPart = base
+		peca(pm, "Topo", Vector3.new(P.LARGURA - 2, 0.1, P.FUNDO - 2), at(0, P.ALTURA + 0.05, zc), BRANCO, M.SmoothPlastic, { sombra = false })
+		local marca = peca(pm, "Marca", Vector3.new(0.12, 6, 6), at(0, P.ALTURA + 0.12, zc + 1) * CFrame.Angles(0, 0, math.pi / 2), rgb(255, 210, 60), M.Neon, { forma = "Cyl", sombra = false })
+		marca:SetAttribute("Arremesso", true)
+		for _, sx in ipairs({ -1, 1 }) do
+			peca(pm, "Rampa", Vector3.new(4, P.ALTURA, P.FUNDO), at(sx * (P.LARGURA / 2 + 2), P.ALTURA / 2, zc) * CFrame.Angles(0, sx * math.pi / 2, 0), rgb(60, 150, 255), M.SmoothPlastic, { col = true, forma = "Cunha" })
+		end
+		peca(pm, "Rampa", Vector3.new(P.LARGURA, P.ALTURA, 4), at(0, P.ALTURA / 2, zc - P.FUNDO / 2 - 2) * CFrame.Angles(0, math.pi, 0), rgb(60, 150, 255), M.SmoothPlastic, { col = true, forma = "Cunha" })
+		pm.Parent = m
+		h.plataforma = { model = pm, cf = CFrame.lookAt(Vector3.new(0, P.ALTURA + 3, zc + 1), Vector3.new(0, P.ALTURA + 3, 100)), linha = CFrame.new(0, 0, 0), marca = marca }
+	end)
+	return h
+end
+
+-- ------------------------------------------------------------------ decor v2
+local BARRACAS_INFO = {
+	vender = { "VENDER", rgb(80, 210, 100), "💰" }, fusao = { "FUSÃO", rgb(170, 90, 255), "✨" },
+	rastros = { "RASTROS", rgb(0, 200, 230), "💨" }, bonus = { "BOOSTS", rgb(255, 150, 40), "⚡" },
+	lanches = { "LANCHES", rgb(255, 90, 110), "🍦" }, pinturas = { "PINTURAS", rgb(60, 140, 255), "🎨" },
+	robux = { "ROBUX", rgb(40, 200, 120), "💎" },
+}
+MapBuilder.BARRACAS_INFO = BARRACAS_INFO
+
+local function barraca(pai, id, k, frame)
+	local info = BARRACAS_INFO[id] or { string.upper(id), PASTEIS[k % #PASTEIS + 1], "" }
+	local cor = info[2]
+	local m = Instance.new("Model")
+	m.Name = "Barraca_" .. id
+	m:SetAttribute("Barraca", id)
+	local function L_(x, y, z) return frame * CFrame.new(x, y, z) end
+	local chao = peca(m, "Piso", Vector3.new(14, 0.4, 10), L_(0, 0.2, 2), rgb(235, 220, 200), M.Wood, { col = true })
+	m.PrimaryPart = chao
+	peca(m, "Balcao", Vector3.new(12, 3.4, 2.4), L_(0, 2.1, -1), cor:Lerp(BRANCO, 0.35), M.Wood, { col = true })
+	peca(m, "Tampo", Vector3.new(12.6, 0.4, 3), L_(0, 4, -1), BRANCO, M.SmoothPlastic, { col = true })
+	peca(m, "Fundo", Vector3.new(12, 8, 0.6), L_(0, 4.4, 6.5), cor:Lerp(ESCURO, 0.2), M.Wood, { col = true })
+	for _, sx in ipairs({ -1, 1 }) do
+		poste(m, "Poste", L_(sx * 6.3, 0.4, -2.2), 8.2, 0.6, BRANCO, M.Wood)
+		poste(m, "Poste", L_(sx * 6.3, 0.4, 6.3), 8.2, 0.6, BRANCO, M.Wood)
+	end
+	-- toldo listrado (cunhas alternadas) e franja
+	for j = 0, 5 do
+		local c = j % 2 == 0 and cor or BRANCO
+		peca(m, "Toldo", Vector3.new(14 / 6, 2.2, 10), L_(-7 + (j + 0.5) * 14 / 6, 9.7, 2) * CFrame.Angles(0, math.pi, 0), c, M.Fabric, { forma = "Cunha" })
+		peca(m, "Franja", Vector3.new(14 / 6, 0.8, 0.3), L_(-7 + (j + 0.5) * 14 / 6, 8.3, -3), c, M.Fabric, { sombra = false })
+	end
+	local pl = peca(m, "Placa", Vector3.new(11, 2.8, 0.4), L_(0, 12.4, 6.4), ESCURO, M.SmoothPlastic)
+	local t = texto(pl, info[3] .. " " .. info[1], BRANCO, "Front")
+	t.Name = "Nome"
+	peca(m, "PlacaNeon", Vector3.new(11.4, 0.3, 0.5), L_(0, 13.95, 6.4), cor, M.Neon, { sombra = false })
+	-- tapete de pisar (G3 liga o Touched): círculo na frente do balcão
+	local tapete = peca(m, "Tapete", Vector3.new(0.3, 7, 7), L_(0, 0.17, -7) * CFrame.Angles(0, 0, math.pi / 2), cor, M.Neon, { forma = "Cyl", sombra = false })
+	tapete.CanTouch = true
+	tapete:SetAttribute("Barraca", id)
+	peca(m, "Aro", Vector3.new(0.2, 8.2, 8.2), L_(0, 0.11, -7) * CFrame.Angles(0, 0, math.pi / 2), BRANCO, M.SmoothPlastic, { forma = "Cyl", sombra = false })
+	if id == "lanches" then -- pastel, açaí, cachorro-quente, sorvete no balcão
+		local y = 4.2
+		peca(m, "Pastel", Vector3.new(2, 0.6, 1.3), L_(-4.5, y + 0.3, -1), rgb(240, 190, 90), M.SmoothPlastic)
+		peca(m, "Acai", Vector3.new(1.2, 1.6, 1.6), L_(-1.5, y + 0.6, -1) * CFrame.Angles(0, 0, math.pi / 2), rgb(110, 40, 120), M.SmoothPlastic, { forma = "Cyl" })
+		peca(m, "Pao", Vector3.new(2.4, 0.7, 0.9), L_(1.5, y + 0.35, -1), rgb(230, 170, 90), M.SmoothPlastic)
+		peca(m, "Salsicha", Vector3.new(2.8, 0.45, 0.45), L_(1.5, y + 0.75, -1) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, math.pi / 2, 0), rgb(200, 80, 60), M.SmoothPlastic, { forma = "Cyl" })
+		peca(m, "Casquinha", Vector3.new(1.6, 0.8, 0.8), L_(4.5, y + 0.8, -1) * CFrame.Angles(0, 0, math.pi / 2), rgb(220, 170, 100), M.SmoothPlastic, { forma = "Cyl" })
+		peca(m, "Bola", Vector3.new(1.3, 1.3, 1.3), L_(4.5, y + 2, -1), rgb(255, 170, 210), M.SmoothPlastic, { forma = "Ball" })
+	elseif id == "pinturas" then
+		for j = 0, 3 do peca(m, "Lata", Vector3.new(1.4, 1.2, 1.2), L_(-4.5 + j * 3, 4.9, -1) * CFrame.Angles(0, 0, math.pi / 2), PASTEIS[j + 1], M.SmoothPlastic, { forma = "Cyl" }) end
+	elseif id == "fusao" or id == "robux" or id == "rastros" then
+		peca(m, "Cristal", Vector3.new(2, 2, 2), L_(0, 5.4, -1) * CFrame.Angles(0.6, 0.6, 0), cor, M.Neon, { sombra = false })
+	elseif id == "vender" or id == "bonus" then
+		peca(m, "Caixa", Vector3.new(3, 1.4, 2), L_(-3, 4.9, -1), rgb(255, 210, 60), M.SmoothPlastic)
+	end
+	m.Parent = pai
+	return { id = id, model = m, tapete = tapete, cf = tapete.CFrame, placa = t }
+end
+
+local function montarPracaV2(h)
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Praca"
+	pasta.Parent = h.model
+	for k, id in ipairs(Config.BARRACAS.LISTA) do
+		secao(h, "barraca_" .. id, function() h.barracas[id] = barraca(pasta, id, k, MapBuilder.frameBarraca(k)) end)
+	end
+	h.areas.praca = areaCaixa(pasta, "praca", -95, 95, -110, -40)
+	-- fonte do spawn e placa de boas-vindas
+	local c = V2.SPAWN
+	peca(pasta, "Fonte", Vector3.new(1.2, 26, 26), at(c.X, 0.6, c.Z - 22) * CFrame.Angles(0, 0, math.pi / 2), rgb(200, 205, 220), M.Marble, { forma = "Cyl", col = true })
+	peca(pasta, "Agua", Vector3.new(0.3, 23, 23), at(c.X, 1.2, c.Z - 22) * CFrame.Angles(0, 0, math.pi / 2), rgb(90, 190, 255), M.Glass, { forma = "Cyl", t = 0.2 })
+	poste(pasta, "Coluna", at(c.X, 1, c.Z - 22), 5, 2, BRANCO, M.Marble)
+	peca(pasta, "Jato", Vector3.new(3, 3, 3), at(c.X, 6.5, c.Z - 22), rgb(150, 220, 255), M.Glass, { forma = "Ball", t = 0.3 })
+end
+
+local function montarSaguao(h)
+	local f = Instance.new("Folder")
+	f.Name = "Saguao"
+	f.Parent = h.model
+	-- arco "LANCE A CHAVE" sobre a plataforma (alto: não atrapalha o voo nem a visão)
+	for _, sx in ipairs({ -1, 1 }) do
+		poste(f, "PilarArco", at(sx * 14, 0, -8), 18, 2.4, rgb(255, 80, 80), M.SmoothPlastic, { col = true })
+	end
+	local faixa = peca(f, "Faixa", Vector3.new(30, 4, 1), at(0, 19, -8), rgb(255, 210, 60), M.SmoothPlastic)
+	texto(faixa, "🔑 LANCE A CHAVE! 🔑", ESCURO, "Back")
+	texto(faixa, "ROUBE UM CARRO", ESCURO, "Front", "GuiFrente")
+	-- árvores e postes entre as bases (fora do leque das bases e da praça)
+	for i = 0, Config.BASES.QUANTIDADE do
+		local a = math.rad(V2.ARCO0 + (i - 0.5) * V2.ARCO_PASSO)
+		local d = Vector3.new(math.cos(a), 0, math.sin(a))
+		local p = V2.CENTRO + d * (V2.BASE_RAIO + 22)
+		if p.Z < -6 then arvore(f, p.X, p.Z, 1, i) end
+		local q = V2.CENTRO + d * 124
+		if q.Z < -6 then posteLuz(f, q.X, q.Z, 1, i % 3 == 0) end
+	end
+	for _, g in ipairs({ 195, 215, 235, 305, 325, 345 }) do -- canteiros na praça (longe da fonte)
+		local a = math.rad(g)
+		canteiro(f, at(V2.CENTRO.X + math.cos(a) * 60, 0, V2.CENTRO.Z + math.sin(a) * 60) * CFrame.Angles(0, -a + math.pi / 2, 0), 8, 3)
+	end
+	h.areas.saguao = areaCaixa(f, "saguao", V2.SAGUAO[1], V2.SAGUAO[2], V2.SAGUAO[3], V2.SAGUAO[4])
+end
+
+--- Resto do mapa v2. Aceita o handle do essencial (ou `pai`: usa o último handle). Nunca lança.
+function MapBuilder.decor(alvo, opts)
+	local ehInstancia = alvo == nil or typeof(alvo) == "Instance"
+	local h = (not ehInstancia and alvo) or MapBuilder.atual or MapBuilder.essencial(alvo or workspace, opts)
+	if h.v1 then return h end
+	if opts and opts.falhar then for k, v in pairs(opts.falhar) do h.falhar[k] = v end end
+	secao(h, "luz", MapBuilder.luz)
+	if h.corredor then
+		h.corredor.falhar = h.falhar
+		secao(h, "corredor_decor", Corredor.decor, h.corredor)
+		secao(h, "predios", Corredor.predios, h.corredor)
+		for _, e in ipairs(h.corredor.erros) do table.insert(h.erros, e) end
+		h.corredor.erros = {}
+	end
+	secao(h, "praca", montarPracaV2, h)
+	secao(h, "saguao", montarSaguao, h)
+	return h
+end
+
+--- Mapa v2 inteiro (essencial + decor), para testes e renders.
+function MapBuilder.v2(pai: Instance, opts)
+	local h = MapBuilder.essencial(pai, opts)
+	return MapBuilder.decor(h, opts)
 end
 
 return MapBuilder

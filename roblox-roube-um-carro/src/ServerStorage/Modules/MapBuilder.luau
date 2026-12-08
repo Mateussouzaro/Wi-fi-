@@ -16,7 +16,7 @@
 -- Áreas (caixas invisíveis em areas): concessionaria, secreta, evento, estacionamento, oficina, loja, praca.
 -- Proibidas: concessionaria, secreta, praca. A porta da área secreta é o Model "AreaSecreta" > Part "PortaSecreta"
 -- (atributo "Trancada" = true; C abre no evento). Pontos para malhas futuras: Attachments "Malha_*".
--- Luz: Future (se o script puder escrever Technology), Atmosphere, Sky, Clouds, Bloom, ColorCorrection.
+-- Luz: Atmosphere, Sky, Clouds, Bloom, ColorCorrection. A tecnologia de luz fica só no place.rbxlx (build.py; plan-v2 §1.4).
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local GarageBuilder = require(script.Parent.GarageBuilder)
 
@@ -152,9 +152,8 @@ local function areaCaixa(pai, nome, x0, x1, z0, z1)
 end
 
 -- ------------------------------------------------------------------ luz
-local function montarLuz()
+function MapBuilder.luz()
 	local Lighting = game:GetService("Lighting")
-	pcall(function() Lighting.Technology = Enum.Technology.Future end) -- só funciona no Studio/arquivo; no jogo é ignorado
 	Lighting.ClockTime = 14
 	Lighting.Brightness = 3
 	Lighting.OutdoorAmbient = rgb(150, 150, 170)
@@ -428,7 +427,7 @@ local function montarSecreta(m)
 	local hxc, hzc, hw, hd = (hx0 + hx1) / 2, (hz0 + hz1) / 2, hx1 - hx0, hz1 - hz0
 	peca(f, "PisoHangar", Vector3.new(hw, S.PISO, hd), at(hxc, S.PISO / 2, hzc), rgb(20, 20, 32), M.SmoothPlastic, { col = true, rf = 0.35 })
 	for _, z in ipairs({ hz0, hz1 }) do
-		peca(f, "ParedeHangar", Vector3.new(hw, H, 1), at(hxc, H / 2, z), CASCO, M.CorrugatedSteel, { col = true })
+		peca(f, "ParedeHangar", Vector3.new(hw, H, 1), at(hxc, H / 2, z), CASCO, M.DiamondPlate, { col = true })
 		for _, y in ipairs({ 0.8, H - 0.4 }) do
 			peca(f, "FaixaNeon", Vector3.new(hw + 0.2, 0.35, 1.3), at(hxc, y, z), CIANO, M.Neon, neon)
 		end
@@ -439,7 +438,7 @@ local function montarSecreta(m)
 		local a = math.pi * (k + 0.5) / SEG
 		local corda = 2 * R * math.sin(math.pi / SEG / 2) + 0.3
 		local cf = at(hxc, yA, hzc) * CFrame.Angles(a - math.pi / 2, 0, 0) * CFrame.new(0, R, 0)
-		peca(f, "Arco", Vector3.new(hw, 1, corda), cf, k % 2 == 0 and CASCO or rgb(34, 32, 52), M.CorrugatedSteel, { col = true })
+		peca(f, "Arco", Vector3.new(hw, 1, corda), cf, k % 2 == 0 and CASCO or rgb(34, 32, 52), M.DiamondPlate, { col = true })
 		for _, x in ipairs({ hx0 - 0.2, hx1 + 0.2 }) do
 			peca(f, "Nervura", Vector3.new(0.6, 0.6, corda), at(x, yA, hzc) * CFrame.Angles(a - math.pi / 2, 0, 0) * CFrame.new(0, R + 0.3, 0), CIANO, M.Neon, neon)
 		end
@@ -453,17 +452,17 @@ local function montarSecreta(m)
 		if comPorta then
 			local lado = (hd - vao) / 2
 			for _, sz in ipairs({ -1, 1 }) do
-				peca(f, "Fachada", Vector3.new(1, H, lado), at(x, H / 2, hzc + sz * (vao / 2 + lado / 2)), CASCO, M.CorrugatedSteel, { col = true })
+				peca(f, "Fachada", Vector3.new(1, H, lado), at(x, H / 2, hzc + sz * (vao / 2 + lado / 2)), CASCO, M.DiamondPlate, { col = true })
 			end
-			peca(f, "Fachada", Vector3.new(1, H - yP - vao, vao), at(x, yP + vao + (H - yP - vao) / 2, hzc), CASCO, M.CorrugatedSteel, { col = true })
+			peca(f, "Fachada", Vector3.new(1, H - yP - vao, vao), at(x, yP + vao + (H - yP - vao) / 2, hzc), CASCO, M.DiamondPlate, { col = true })
 		else
-			peca(f, "Fundo", Vector3.new(1, H, hd), at(x, H / 2, hzc), CASCO, M.CorrugatedSteel, { col = true })
+			peca(f, "Fundo", Vector3.new(1, H, hd), at(x, H / 2, hzc), CASCO, M.DiamondPlate, { col = true })
 		end
 		local n = 9
 		for k = 0, n - 1 do
 			local y0 = (k + 0.5) * R / n
 			local w = 2 * math.sqrt(math.max(0, R * R - y0 ^ 2)) + 0.6
-			peca(f, "Empena", Vector3.new(1, R / n + 0.05, w), at(x, yA + y0, hzc), CASCO, M.CorrugatedSteel, { col = true })
+			peca(f, "Empena", Vector3.new(1, R / n + 0.05, w), at(x, yA + y0, hzc), CASCO, M.DiamondPlate, { col = true })
 		end
 		for _, sz in ipairs({ -1, 1 }) do
 			peca(f, "Quina", Vector3.new(1.4, H, 0.6), at(x, H / 2, hzc + sz * (hd / 2)), CIANO, M.Neon, neon)
@@ -785,7 +784,7 @@ end
 
 --- Monta o mapa inteiro (luz, chão, avenida, esteira, 8 garagens, áreas e decoração) e devolve o MapHandle.
 function MapBuilder.build(pai: Instance)
-	montarLuz()
+	MapBuilder.luz()
 	local m = Instance.new("Model")
 	m.Name = "Mapa"
 	peca(m, "Chao", Vector3.new(LY.CHAO, 1, LY.CHAO), at(0, -0.5, 0), rgb(110, 210, 90), M.SmoothPlastic, { col = true })
@@ -826,6 +825,286 @@ function MapBuilder.build(pai: Instance)
 		proibidas = { areas.concessionaria, areas.secreta, areas.praca },
 		spawn = CFrame.lookAt(LY.SPAWN, LY.SPAWN + Vector3.new(0, 0, 1)),
 	}
+end
+
+-- ======================================================================== v2 (G1a; plan-v2 §1-§2, brief-v2 §2 e §5)
+-- MapBuilder.essencial(pai, opts?) -> MapHandleV2 (o Model "Mapa" já parentado; chão, spawn, 10 bases, chão do
+--   corredor e plataforma de arremesso). MapBuilder.decor(handleOuPai, opts?) monta o resto (luz, enfeites do
+--   corredor, prédios e poleiros, praça das barracas, saguão). Cada seção roda em xpcall: a falha vira texto em
+--   handle.erros (+ warn "[Mapa] seção X") e nunca lança. Seção essencial que falha ganha reserva mínima
+--   (handle.reservas lista quais): Baseplate RESERVA_CHAO × RESERVA_CHAO, SpawnLocation, bases simples.
+--   opts.falhar = { [nomeDaSecao] = true } força a falha (testes). MapBuilder.v2(pai) = essencial + decor.
+-- MapHandleV2 = {
+--   model: Model "Mapa", erros: { string }, reservas: { string },
+--   spawn: CFrame, spawnPart: SpawnLocation,
+--   bases: { BaseHandle } (Config.BASES.QUANTIDADE, GarageBuilder.base), garagens = bases (compatível com a v1),
+--   corredor: CorredorHandle (Corredor.essencial), telhados = corredor.telhados (pos, cf, olho, part, attachment),
+--   plataforma = { model, cf (ponto de arremesso, olhando corredor adentro), linha: CFrame },
+--   barracas = { [id de Config.BARRACAS.LISTA] = { id, model, tapete: BasePart "Tapete", cf } } (preenchido no decor),
+--   areas = { saguao, praca, corredor }, proibidas = {},
+-- }
+-- Layout (studs): corredor Z 0 → 400 (largura 60, linha em Z = 0); plataforma em Z -14..0; bases num leque de 180°
+-- (raio BASE_RAIO a partir de CENTRO), portão virado para o centro; praça: 7 barracas no raio PRACA_RAIO; spawn no
+-- centro do saguão. Distância portão -> linha ≤ 170 (brief §5).
+local Corredor = require(script.Parent.Corredor)
+MapBuilder.V2 = {
+	CENTRO = Vector3.new(0, 0, -10), BASE_RAIO = 172, ARCO0 = 189, ARCO_PASSO = 18,
+	PRACA_RAIO = 90, PRACA_ARCO0 = 207, PRACA_PASSO = 21, SPAWN = Vector3.new(0, 0, -48),
+	CHAO_X = 250, CHAO_Z0 = -245, CHAO_Z1 = 470, SAGUAO = { -135, 135, -140, -2 },
+	PLATAFORMA = { LARGURA = 20, FUNDO = 12, ALTURA = 1 },
+}
+local V2 = MapBuilder.V2
+local avisar = warn or print
+
+--- Frame da base i (1..10) da v2: centro do chão, LookVector para o centro do saguão.
+function MapBuilder.frameBase(i: number): CFrame
+	local a = math.rad(V2.ARCO0 + (i - 1) * V2.ARCO_PASSO)
+	local pos = V2.CENTRO + Vector3.new(math.cos(a), 0, math.sin(a)) * V2.BASE_RAIO
+	return CFrame.lookAt(pos, Vector3.new(V2.CENTRO.X, 0, V2.CENTRO.Z))
+end
+
+--- Frame da barraca k (1..7): centro do chão, LookVector para o centro (o tapete fica na frente).
+function MapBuilder.frameBarraca(k: number): CFrame
+	local a = math.rad(V2.PRACA_ARCO0 + (k - 1) * V2.PRACA_PASSO)
+	local pos = V2.CENTRO + Vector3.new(math.cos(a), 0, math.sin(a)) * V2.PRACA_RAIO
+	return CFrame.lookAt(pos, Vector3.new(V2.CENTRO.X, 0, V2.CENTRO.Z))
+end
+
+local function secao(h, nome, fn, ...)
+	local args = table.pack(...)
+	local ok, err = xpcall(function()
+		if h.falhar[nome] then error("falha de teste: " .. nome) end
+		return fn(table.unpack(args, 1, args.n))
+	end, debug.traceback)
+	if not ok then
+		table.insert(h.erros, nome .. ": " .. tostring(err))
+		avisar("[Mapa] seção " .. nome .. ": " .. tostring(err))
+	end
+	return ok
+end
+
+local function reservaChao(h)
+	local n = Config.MAPA_V2.RESERVA_CHAO
+	h.chao = peca(h.model, "Baseplate", Vector3.new(n, 1, n), at(0, -0.5, 0), rgb(110, 210, 90), M.SmoothPlastic, { col = true })
+	table.insert(h.reservas, "chao")
+end
+local function criarSpawn(h, simples)
+	local s = Instance.new("SpawnLocation")
+	s.Name = "Nascimento"
+	s.Size = Vector3.new(12, 1, 12)
+	s.CFrame = CFrame.new(V2.SPAWN + Vector3.new(0, 0.5, 0))
+	s.Anchored, s.CanCollide = true, true
+	s.Color, s.Material = rgb(255, 210, 60), M.SmoothPlastic
+	s.Duration, s.Neutral = 0, true
+	s.Parent = h.model
+	h.spawnPart = s
+	h.spawn = CFrame.lookAt(V2.SPAWN + Vector3.new(0, 3, 0), Vector3.new(0, 3, 0))
+	if simples then table.insert(h.reservas, "spawn") end
+end
+
+--- Algum recurso da v1 que depende do mapa da v1 (esteira, concessionária, roubo) está ligado em Config.RECURSOS?
+function MapBuilder.usaMapaV1(): boolean
+	local R = Config.RECURSOS or {}
+	return R.esteira == true or R.compra == true or R.rouboPvP == true
+end
+
+--- Parte essencial do mapa v2 (já parentada). Nunca lança.
+--- Com recurso da v1 ligado (MapBuilder.usaMapaV1: só nos testes dos módulos preservados, LIGAR_V1) devolve o mapa
+--- da v1 (MapBuilder.build, com esteira/concessionária/áreas que esses módulos exigem) + erros/reservas vazios; o
+--- decor não faz nada nele (handle.v1 = true).
+function MapBuilder.essencial(pai: Instance, opts)
+	opts = opts or {}
+	if MapBuilder.usaMapaV1() and not opts.v2 then
+		local h1 = MapBuilder.build(pai)
+		h1.erros, h1.reservas, h1.v1, h1.falhar = {}, {}, true, {}
+		h1.bases = h1.garagens
+		MapBuilder.atual = h1
+		return h1
+	end
+	local m = Instance.new("Model")
+	m.Name = "Mapa"
+	m.Parent = pai
+	local h = { model = m, erros = {}, reservas = {}, bases = {}, barracas = {}, telhados = {}, areas = {}, proibidas = {}, falhar = opts.falhar or {} }
+	MapBuilder.atual = h
+	-- 1. chão (grama em volta, calçada no saguão)
+	if not secao(h, "chao", function()
+		local x, z0, z1 = V2.CHAO_X, V2.CHAO_Z0, V2.CHAO_Z1
+		h.chao = peca(m, "Chao", Vector3.new(2 * x, 1, z1 - z0), at(0, -0.5, (z0 + z1) / 2), rgb(110, 210, 90), M.Grass, { col = true })
+		local s = V2.SAGUAO
+		peca(m, "Saguao", Vector3.new(s[2] - s[1], 0.2, s[4] - s[3]), at((s[1] + s[2]) / 2, 0.02, (s[3] + s[4]) / 2), CALCADA, M.SmoothPlastic, { col = true })
+	end) then reservaChao(h) end
+	-- 2. spawn
+	if not secao(h, "spawn", criarSpawn, h) then pcall(criarSpawn, h, true) end
+	-- 3. bases (cada uma isolada; a que falhar vira base simples)
+	local pastaB = Instance.new("Folder")
+	pastaB.Name = "Bases"
+	pastaB.Parent = m
+	local okBases = secao(h, "bases", function()
+		for i = 1, Config.BASES.QUANTIDADE do
+			secao(h, "base" .. i, function() h.bases[i] = GarageBuilder.base(i, MapBuilder.frameBase(i), pastaB) end)
+		end
+	end)
+	for i = 1, Config.BASES.QUANTIDADE do
+		if not h.bases[i] then
+			local ok = pcall(function() h.bases[i] = GarageBuilder.base(i, MapBuilder.frameBase(i), pastaB, { simples = true }) end)
+			if ok then table.insert(h.reservas, "base" .. i) end
+		end
+	end
+	h.garagens = h.bases
+	local _ = okBases
+	-- 4. corredor (chão, muretas, linha, pontos) e plataforma de arremesso
+	secao(h, "corredor", function()
+		h.corredor = Corredor.essencial(m, CFrame.new(), { falhar = h.falhar })
+		h.telhados = h.corredor.telhados
+		h.areas.corredor = h.corredor.area
+		for _, e in ipairs(h.corredor.erros) do table.insert(h.erros, e) end
+		h.corredor.erros = {}
+	end)
+	secao(h, "plataforma", function()
+		local P = V2.PLATAFORMA
+		local pm = Instance.new("Model")
+		pm.Name = "Plataforma"
+		local zc = -P.FUNDO / 2 - 0.8
+		local base = peca(pm, "Base", Vector3.new(P.LARGURA, P.ALTURA, P.FUNDO), at(0, P.ALTURA / 2, zc), rgb(60, 150, 255), M.SmoothPlastic, { col = true })
+		pm.PrimaryPart = base
+		peca(pm, "Topo", Vector3.new(P.LARGURA - 2, 0.1, P.FUNDO - 2), at(0, P.ALTURA + 0.05, zc), BRANCO, M.SmoothPlastic, { sombra = false })
+		local marca = peca(pm, "Marca", Vector3.new(0.12, 6, 6), at(0, P.ALTURA + 0.12, zc + 1) * CFrame.Angles(0, 0, math.pi / 2), rgb(255, 210, 60), M.Neon, { forma = "Cyl", sombra = false })
+		marca:SetAttribute("Arremesso", true)
+		for _, sx in ipairs({ -1, 1 }) do
+			peca(pm, "Rampa", Vector3.new(4, P.ALTURA, P.FUNDO), at(sx * (P.LARGURA / 2 + 2), P.ALTURA / 2, zc) * CFrame.Angles(0, sx * math.pi / 2, 0), rgb(60, 150, 255), M.SmoothPlastic, { col = true, forma = "Cunha" })
+		end
+		peca(pm, "Rampa", Vector3.new(P.LARGURA, P.ALTURA, 4), at(0, P.ALTURA / 2, zc - P.FUNDO / 2 - 2) * CFrame.Angles(0, math.pi, 0), rgb(60, 150, 255), M.SmoothPlastic, { col = true, forma = "Cunha" })
+		pm.Parent = m
+		h.plataforma = { model = pm, cf = CFrame.lookAt(Vector3.new(0, P.ALTURA + 3, zc + 1), Vector3.new(0, P.ALTURA + 3, 100)), linha = CFrame.new(0, 0, 0), marca = marca }
+	end)
+	return h
+end
+
+-- ------------------------------------------------------------------ decor v2
+local BARRACAS_INFO = {
+	vender = { "VENDER", rgb(80, 210, 100), "💰" }, fusao = { "FUSÃO", rgb(170, 90, 255), "✨" },
+	rastros = { "RASTROS", rgb(0, 200, 230), "💨" }, bonus = { "BOOSTS", rgb(255, 150, 40), "⚡" },
+	lanches = { "LANCHES", rgb(255, 90, 110), "🍦" }, pinturas = { "PINTURAS", rgb(60, 140, 255), "🎨" },
+	robux = { "ROBUX", rgb(40, 200, 120), "💎" },
+}
+MapBuilder.BARRACAS_INFO = BARRACAS_INFO
+
+local function barraca(pai, id, k, frame)
+	local info = BARRACAS_INFO[id] or { string.upper(id), PASTEIS[k % #PASTEIS + 1], "" }
+	local cor = info[2]
+	local m = Instance.new("Model")
+	m.Name = "Barraca_" .. id
+	m:SetAttribute("Barraca", id)
+	local function L_(x, y, z) return frame * CFrame.new(x, y, z) end
+	local chao = peca(m, "Piso", Vector3.new(14, 0.4, 10), L_(0, 0.2, 2), rgb(235, 220, 200), M.Wood, { col = true })
+	m.PrimaryPart = chao
+	peca(m, "Balcao", Vector3.new(12, 3.4, 2.4), L_(0, 2.1, -1), cor:Lerp(BRANCO, 0.35), M.Wood, { col = true })
+	peca(m, "Tampo", Vector3.new(12.6, 0.4, 3), L_(0, 4, -1), BRANCO, M.SmoothPlastic, { col = true })
+	peca(m, "Fundo", Vector3.new(12, 8, 0.6), L_(0, 4.4, 6.5), cor:Lerp(ESCURO, 0.2), M.Wood, { col = true })
+	for _, sx in ipairs({ -1, 1 }) do
+		poste(m, "Poste", L_(sx * 6.3, 0.4, -2.2), 8.2, 0.6, BRANCO, M.Wood)
+		poste(m, "Poste", L_(sx * 6.3, 0.4, 6.3), 8.2, 0.6, BRANCO, M.Wood)
+	end
+	-- toldo listrado (cunhas alternadas) e franja
+	for j = 0, 5 do
+		local c = j % 2 == 0 and cor or BRANCO
+		peca(m, "Toldo", Vector3.new(14 / 6, 2.2, 10), L_(-7 + (j + 0.5) * 14 / 6, 9.7, 2) * CFrame.Angles(0, math.pi, 0), c, M.Fabric, { forma = "Cunha" })
+		peca(m, "Franja", Vector3.new(14 / 6, 0.8, 0.3), L_(-7 + (j + 0.5) * 14 / 6, 8.3, -3), c, M.Fabric, { sombra = false })
+	end
+	local pl = peca(m, "Placa", Vector3.new(11, 2.8, 0.4), L_(0, 12.4, 6.4), ESCURO, M.SmoothPlastic)
+	local t = texto(pl, info[3] .. " " .. info[1], BRANCO, "Front")
+	t.Name = "Nome"
+	peca(m, "PlacaNeon", Vector3.new(11.4, 0.3, 0.5), L_(0, 13.95, 6.4), cor, M.Neon, { sombra = false })
+	-- tapete de pisar (G3 liga o Touched): círculo na frente do balcão
+	local tapete = peca(m, "Tapete", Vector3.new(0.3, 7, 7), L_(0, 0.17, -7) * CFrame.Angles(0, 0, math.pi / 2), cor, M.Neon, { forma = "Cyl", sombra = false })
+	tapete.CanTouch = true
+	tapete:SetAttribute("Barraca", id)
+	peca(m, "Aro", Vector3.new(0.2, 8.2, 8.2), L_(0, 0.11, -7) * CFrame.Angles(0, 0, math.pi / 2), BRANCO, M.SmoothPlastic, { forma = "Cyl", sombra = false })
+	if id == "lanches" then -- pastel, açaí, cachorro-quente, sorvete no balcão
+		local y = 4.2
+		peca(m, "Pastel", Vector3.new(2, 0.6, 1.3), L_(-4.5, y + 0.3, -1), rgb(240, 190, 90), M.SmoothPlastic)
+		peca(m, "Acai", Vector3.new(1.2, 1.6, 1.6), L_(-1.5, y + 0.6, -1) * CFrame.Angles(0, 0, math.pi / 2), rgb(110, 40, 120), M.SmoothPlastic, { forma = "Cyl" })
+		peca(m, "Pao", Vector3.new(2.4, 0.7, 0.9), L_(1.5, y + 0.35, -1), rgb(230, 170, 90), M.SmoothPlastic)
+		peca(m, "Salsicha", Vector3.new(2.8, 0.45, 0.45), L_(1.5, y + 0.75, -1) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, math.pi / 2, 0), rgb(200, 80, 60), M.SmoothPlastic, { forma = "Cyl" })
+		peca(m, "Casquinha", Vector3.new(1.6, 0.8, 0.8), L_(4.5, y + 0.8, -1) * CFrame.Angles(0, 0, math.pi / 2), rgb(220, 170, 100), M.SmoothPlastic, { forma = "Cyl" })
+		peca(m, "Bola", Vector3.new(1.3, 1.3, 1.3), L_(4.5, y + 2, -1), rgb(255, 170, 210), M.SmoothPlastic, { forma = "Ball" })
+	elseif id == "pinturas" then
+		for j = 0, 3 do peca(m, "Lata", Vector3.new(1.4, 1.2, 1.2), L_(-4.5 + j * 3, 4.9, -1) * CFrame.Angles(0, 0, math.pi / 2), PASTEIS[j + 1], M.SmoothPlastic, { forma = "Cyl" }) end
+	elseif id == "fusao" or id == "robux" or id == "rastros" then
+		peca(m, "Cristal", Vector3.new(2, 2, 2), L_(0, 5.4, -1) * CFrame.Angles(0.6, 0.6, 0), cor, M.Neon, { sombra = false })
+	elseif id == "vender" or id == "bonus" then
+		peca(m, "Caixa", Vector3.new(3, 1.4, 2), L_(-3, 4.9, -1), rgb(255, 210, 60), M.SmoothPlastic)
+	end
+	m.Parent = pai
+	return { id = id, model = m, tapete = tapete, cf = tapete.CFrame, placa = t }
+end
+
+local function montarPracaV2(h)
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Praca"
+	pasta.Parent = h.model
+	for k, id in ipairs(Config.BARRACAS.LISTA) do
+		secao(h, "barraca_" .. id, function() h.barracas[id] = barraca(pasta, id, k, MapBuilder.frameBarraca(k)) end)
+	end
+	h.areas.praca = areaCaixa(pasta, "praca", -95, 95, -110, -40)
+	-- fonte do spawn e placa de boas-vindas
+	local c = V2.SPAWN
+	peca(pasta, "Fonte", Vector3.new(1.2, 26, 26), at(c.X, 0.6, c.Z - 22) * CFrame.Angles(0, 0, math.pi / 2), rgb(200, 205, 220), M.Marble, { forma = "Cyl", col = true })
+	peca(pasta, "Agua", Vector3.new(0.3, 23, 23), at(c.X, 1.2, c.Z - 22) * CFrame.Angles(0, 0, math.pi / 2), rgb(90, 190, 255), M.Glass, { forma = "Cyl", t = 0.2 })
+	poste(pasta, "Coluna", at(c.X, 1, c.Z - 22), 5, 2, BRANCO, M.Marble)
+	peca(pasta, "Jato", Vector3.new(3, 3, 3), at(c.X, 6.5, c.Z - 22), rgb(150, 220, 255), M.Glass, { forma = "Ball", t = 0.3 })
+end
+
+local function montarSaguao(h)
+	local f = Instance.new("Folder")
+	f.Name = "Saguao"
+	f.Parent = h.model
+	-- arco "LANCE A CHAVE" sobre a plataforma (alto: não atrapalha o voo nem a visão)
+	for _, sx in ipairs({ -1, 1 }) do
+		poste(f, "PilarArco", at(sx * 14, 0, -8), 18, 2.4, rgb(255, 80, 80), M.SmoothPlastic, { col = true })
+	end
+	local faixa = peca(f, "Faixa", Vector3.new(30, 4, 1), at(0, 19, -8), rgb(255, 210, 60), M.SmoothPlastic)
+	texto(faixa, "🔑 LANCE A CHAVE! 🔑", ESCURO, "Back")
+	texto(faixa, "ROUBE UM CARRO", ESCURO, "Front", "GuiFrente")
+	-- árvores e postes entre as bases (fora do leque das bases e da praça)
+	for i = 0, Config.BASES.QUANTIDADE do
+		local a = math.rad(V2.ARCO0 + (i - 0.5) * V2.ARCO_PASSO)
+		local d = Vector3.new(math.cos(a), 0, math.sin(a))
+		local p = V2.CENTRO + d * (V2.BASE_RAIO + 22)
+		if p.Z < -6 then arvore(f, p.X, p.Z, 1, i) end
+		local q = V2.CENTRO + d * 124
+		if q.Z < -6 then posteLuz(f, q.X, q.Z, 1, i % 3 == 0) end
+	end
+	for _, g in ipairs({ 195, 215, 235, 305, 325, 345 }) do -- canteiros na praça (longe da fonte)
+		local a = math.rad(g)
+		canteiro(f, at(V2.CENTRO.X + math.cos(a) * 60, 0, V2.CENTRO.Z + math.sin(a) * 60) * CFrame.Angles(0, -a + math.pi / 2, 0), 8, 3)
+	end
+	h.areas.saguao = areaCaixa(f, "saguao", V2.SAGUAO[1], V2.SAGUAO[2], V2.SAGUAO[3], V2.SAGUAO[4])
+end
+
+--- Resto do mapa v2. Aceita o handle do essencial (ou `pai`: usa o último handle). Nunca lança.
+function MapBuilder.decor(alvo, opts)
+	local ehInstancia = alvo == nil or typeof(alvo) == "Instance"
+	local h = (not ehInstancia and alvo) or MapBuilder.atual or MapBuilder.essencial(alvo or workspace, opts)
+	if h.v1 then return h end
+	if opts and opts.falhar then for k, v in pairs(opts.falhar) do h.falhar[k] = v end end
+	secao(h, "luz", MapBuilder.luz)
+	if h.corredor then
+		h.corredor.falhar = h.falhar
+		secao(h, "corredor_decor", Corredor.decor, h.corredor)
+		secao(h, "predios", Corredor.predios, h.corredor)
+		for _, e in ipairs(h.corredor.erros) do table.insert(h.erros, e) end
+		h.corredor.erros = {}
+	end
+	secao(h, "praca", montarPracaV2, h)
+	secao(h, "saguao", montarSaguao, h)
+	return h
+end
+
+--- Mapa v2 inteiro (essencial + decor), para testes e renders.
+function MapBuilder.v2(pai: Instance, opts)
+	local h = MapBuilder.essencial(pai, opts)
+	return MapBuilder.decor(h, opts)
 end
 
 return MapBuilder

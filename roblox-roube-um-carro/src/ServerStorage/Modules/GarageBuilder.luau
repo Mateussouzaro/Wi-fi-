@@ -308,7 +308,7 @@ function GarageBuilder.build(indice: number, frame: CFrame, pai: Instance)
 		folha = { Size = Vector3.new(G.LARGURA, 0.6, 0.5), CFrame = L_(0, yRolo, fz - 0.2) },
 		borda = { CFrame = L_(0, yRolo - 1.3, fz - 0.2) },
 	}
-	local folha = peca(portaoM, "Folha", aberto_.folha.Size, aberto_.folha.CFrame, Color3.fromRGB(205, 212, 225), M.CorrugatedSteel)
+	local folha = peca(portaoM, "Folha", aberto_.folha.Size, aberto_.folha.CFrame, Color3.fromRGB(205, 212, 225), M.DiamondPlate)
 	local borda = peca(portaoM, "Borda", Vector3.new(G.LARGURA, 0.5, 0.7), aberto_.borda.CFrame, cor, M.Neon, { sombra = false })
 	local lampadas = {}
 	for _, sx in ipairs({ -1, 1 }) do
@@ -629,6 +629,269 @@ function GarageBuilder.dentro(handle, pos: Vector3): boolean
 	local rel = handle.area.CFrame:PointToObjectSpace(pos)
 	local s = handle.area.Size
 	return math.abs(rel.X) <= s.X / 2 and math.abs(rel.Y) <= s.Y / 2 and math.abs(rel.Z) <= s.Z / 2
+end
+
+-- ======================================================================== v2 (G1a, plan-v2 §2: 10 bases cercadas)
+-- GarageBuilder.base(indice, frame, pai, opts?) -> BaseHandle: o MESMO formato do GarageHandle acima (GarageService,
+-- Renda e Upgrades continuam funcionando) + tapetes.entrega e cerca. Lê Config.BASES (QUANTIDADE, VAGAS_INICIAIS,
+-- MAX_PECAS) e Config.GARAGEM.VAGAS (teto de vagas). frame: centro do chão; LookVector = da base para o saguão (portão).
+--   vagas: 4 fileiras de 5 (fileira 1 = frente); as VAGAS_INICIAIS primeiras ficam "Aberta"; P/M/G = fileiras 2..4.
+--   portao: decorativo (aberto; setTrancado só pinta e liga a barreira, para compatibilidade com a trava da v1).
+--   tapetes = { coleta, evento, entrega }: entrega = tapete brilhante logo depois do portão (a entrega vale na área).
+-- opts.simples = true: só o essencial (chão, vagas, área, tapetes, placa, portão), usado na reserva do MapBuilder.
+GarageBuilder.BASE = { LARGURA = 40, FUNDO = 72, ALTURA = 14, CERCA = 4.5, PORTAO = 12, VAGA_X = 7.5, VAGA = Vector3.new(7, 0.2, 12.5) }
+GarageBuilder.BASE_FILEIRAS = { -11.5, 1.5, 14.5, 27.5 } -- z local de cada fileira de 5 (frente -> fundo)
+GarageBuilder.CORES_BASE = {
+	Color3.fromRGB(255, 80, 80), Color3.fromRGB(255, 160, 40), Color3.fromRGB(255, 220, 50), Color3.fromRGB(90, 210, 90),
+	Color3.fromRGB(60, 180, 255), Color3.fromRGB(140, 100, 255), Color3.fromRGB(255, 110, 200), Color3.fromRGB(60, 220, 210),
+	Color3.fromRGB(170, 230, 60), Color3.fromRGB(255, 130, 100),
+}
+
+--- Posição local (relativa ao frame) da vaga n da base v2 (5 por fileira).
+function GarageBuilder.vagaBase(n: number): CFrame
+	local B = GarageBuilder.BASE
+	local fila = math.floor((n - 1) / 5) + 1
+	local col = (n - 1) % 5 + 1
+	return CFrame.new((col - 3) * B.VAGA_X, 0.5, GarageBuilder.BASE_FILEIRAS[fila] or error("vaga fora da base: " .. tostring(n)))
+end
+
+function GarageBuilder.base(indice: number, frame: CFrame, pai: Instance, opts)
+	opts = opts or {}
+	local simples = opts.simples == true
+	local B = GarageBuilder.BASE
+	local W, D, A = B.LARGURA, B.FUNDO, B.ALTURA
+	local cor = GarageBuilder.CORES_BASE[(indice - 1) % #GarageBuilder.CORES_BASE + 1]
+	local corClara = cor:Lerp(BRANCO, 0.6)
+	local m = Instance.new("Model")
+	m.Name = "Base" .. indice
+	m:SetAttribute("Indice", indice)
+	m:SetAttribute("DonoId", 0)
+	m:SetAttribute("DonoNome", "")
+	m:SetAttribute("Trancada", false)
+	m:SetAttribute("PortaoAberto", true)
+	pcall(function() m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)
+	local function L_(x, y, z) return frame * CFrame.new(x, y, z) end
+	local fz = -D / 2
+
+	local chao = peca(m, "Chao", Vector3.new(W, 1, D), frame, Color3.fromRGB(232, 228, 240), M.SmoothPlastic, { col = true })
+	m.PrimaryPart = chao
+	if not simples then
+		peca(m, "Piso", Vector3.new(W - 3, 0.1, D - 20), L_(0, 0.52, 8.5), corClara, M.SmoothPlastic, { sombra = false })
+	end
+
+	-- vagas (4 fileiras de 5)
+	local vagas = {}
+	for n = 1, Config.GARAGEM.VAGAS do
+		local cf = frame * GarageBuilder.vagaBase(n)
+		local aberta = n <= Config.BASES.VAGAS_INICIAIS
+		local p = peca(m, "Vaga" .. n, B.VAGA, cf * CFrame.new(0, 0.1, 0), aberta and Color3.fromRGB(70, 74, 92) or Color3.fromRGB(150, 150, 165), M.SmoothPlastic, { rf = 0.04 })
+		p:SetAttribute("Aberta", aberta)
+		if not simples then
+			peca(p, "Linha", Vector3.new(6.2, 0.06, 0.4), cf * CFrame.new(0, 0.23, -5.9), aberta and cor or Color3.fromRGB(190, 190, 200), aberta and M.Neon or M.SmoothPlastic, { sombra = false })
+		end
+		local rot = texto(p, aberta and tostring(n) or ("🔒" .. n), aberta and BRANCO or Color3.fromRGB(210, 210, 220), "Top")
+		rot.Name = "Rotulo"
+		vagas[n] = { cf = cf, part = p }
+	end
+
+	-- tapetes da frente (dentro da cerca): coleta à esquerda, entrega brilhante no meio, vitrine à direita
+	local function tapete(nome, x, z, w, d, c, txt, mat)
+		local t = peca(m, nome, Vector3.new(w, 0.3, d), L_(x, 0.65, z), c, mat or M.SmoothPlastic)
+		t.CanTouch = true
+		if not simples then peca(t, "Moldura", Vector3.new(w + 0.6, 0.2, d + 0.6), L_(x, 0.6, z), ESCURO, M.SmoothPlastic, { sombra = false }) end
+		texto(t, txt, BRANCO, "Top").Rotation = 180
+		return t
+	end
+	local coleta = tapete("TapeteColeta", -13, fz + 9, 9, 7, Color3.fromRGB(80, 220, 100), "💰 COLETAR")
+	local entrega = tapete("TapeteEntrega", 0, fz + 8, 11, 6, cor, "ENTREGUE AQUI", M.Neon)
+	entrega:SetAttribute("Entrega", indice)
+	local vit = peca(m, "Vitrine", Vector3.new(8, 1.2, 8), L_(13, 1.1, fz + 9), Color3.fromRGB(250, 250, 255), M.SmoothPlastic, { col = true, rf = 0.08 })
+	ponto(vit, "Malha_Vitrine", CFrame.new(0, 0.6, 0))
+	-- fora da cerca, ao lado do portão: prêmio do evento e botão de melhorias
+	local evento = tapete("TapeteEvento", -12, fz - 6, 7, 5, Color3.fromRGB(255, 190, 40), "PRÊMIO")
+	local botao = tapete("BotaoUpgrade", 12, fz - 6, 7, 5, Color3.fromRGB(60, 150, 255), "MELHORIAS")
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Prompt"
+	prompt.ActionText, prompt.ObjectText = "Melhorias", "Base " .. indice
+	prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0, 10, false
+	prompt.Parent = botao
+
+	-- portão (arco com a placa do nome) e barreira invisível
+	local gx = B.PORTAO / 2
+	local portaoM = Instance.new("Model")
+	portaoM.Name = "Portao"
+	portaoM.Parent = m
+	for _, sx in ipairs({ -1, 1 }) do
+		peca(portaoM, "Pilar", Vector3.new(2.4, 11, 2.4), L_(sx * (gx + 1.2), 6, fz), cor, M.SmoothPlastic, { col = true, rf = 0.2 })
+		if not simples then
+			peca(portaoM, "Folha", Vector3.new(0.5, 4, 5.5), L_(sx * (gx + 0.6), 2.6, fz + 3.2), BRANCO, M.Metal) -- folha aberta, encostada
+			peca(portaoM, "Bola", Vector3.new(2.6, 2.6, 2.6), L_(sx * (gx + 1.2), 12.6, fz), BRANCO, M.Neon, { forma = "Ball", sombra = false })
+		end
+	end
+	local arco = peca(portaoM, "Arco", Vector3.new(B.PORTAO + 5, 4.2, 1.2), L_(0, 9.4, fz - 0.3), Color3.fromRGB(30, 34, 50), M.SmoothPlastic)
+	local placa = texto(arco, "Base " .. indice, BRANCO, "Front")
+	placa.Name = "Placa"
+	local dinheiroP = peca(portaoM, "PlacaDinheiro", Vector3.new(10, 1.8, 0.4), L_(0, 6.4, fz - 0.6), Color3.fromRGB(30, 34, 50), M.SmoothPlastic)
+	local dinheiroGui = texto(dinheiroP, "$0", Color3.fromRGB(90, 230, 110), "Front")
+	dinheiroGui.Name = "Dinheiro"
+	local painel = peca(portaoM, "Painel", Vector3.new(B.PORTAO + 3, 3.6, 0.3), L_(0, 9.4, fz + 0.45), Color3.fromRGB(30, 34, 50), M.SmoothPlastic)
+	local pg = texto(painel, "RENDA: $0/s", Color3.fromRGB(90, 230, 110), "Back", "PainelGui")
+	pg.Name = "Texto"
+	ponto(arco, "Malha_Portao")
+	local barreira = peca(portaoM, "Barreira", Vector3.new(B.PORTAO, A, 1), L_(0, A / 2, fz), Color3.fromRGB(255, 60, 70), M.SmoothPlastic, { t = 1 })
+	barreira.CanTouch = true
+	local aberto, trancado = true, false
+	local function setAberto(a: boolean)
+		aberto = a
+		m:SetAttribute("PortaoAberto", a)
+	end
+	local function setTrancado(t: boolean)
+		trancado = t
+		barreira.CanCollide = t
+		m:SetAttribute("Trancada", t)
+		setAberto(not t)
+	end
+
+	-- cerca (3 lados + frente com o vão do portão): postes e 2 travessas, friso neon na cor do time
+	local cerca = Instance.new("Model")
+	cerca.Name = "Cerca"
+	cerca.Parent = m
+	local H = B.CERCA
+	local function trecho(x0, z0, x1, z1, postes)
+		local len = math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2)
+		local cf = CFrame.lookAt(L_(x0, 0, z0).Position, L_(x1, 0, z1).Position) * CFrame.new(0, 0, -len / 2)
+		peca(cerca, "Travessa", Vector3.new(0.5, 0.7, len), cf * CFrame.new(0, H - 0.2, 0), BRANCO, M.SmoothPlastic, { col = true })
+		if simples then return end
+		peca(cerca, "Travessa", Vector3.new(0.4, 0.5, len), cf * CFrame.new(0, H * 0.45, 0), BRANCO, M.SmoothPlastic)
+		peca(cerca, "Friso", Vector3.new(0.6, 0.25, len), cf * CFrame.new(0, H + 0.25, 0), cor, M.Neon, { sombra = false })
+		for k = 1, postes - 1 do
+			local t = k / postes
+			GarageBuilder.poste(cerca, "Poste", L_(x0 + (x1 - x0) * t, 0.5, z0 + (z1 - z0) * t), H, 0.8, cor, M.SmoothPlastic)
+		end
+	end
+	local hw, hd = W / 2, D / 2
+	trecho(-hw, -hd, -hw, hd, 9)
+	trecho(hw, -hd, hw, hd, 9)
+	trecho(-hw, hd, hw, hd, 6)
+	trecho(-hw, -hd, -gx - 2.4, -hd, 3)
+	trecho(gx + 2.4, -hd, hw, -hd, 3)
+	-- tábua invisível de colisão (a cerca é baixa e visual; ninguém atravessa pelos lados)
+	for _, d in ipairs({ { -hw, 0, 0.6, D }, { hw, 0, 0.6, D }, { 0, hd, W, 0.6 } }) do
+		peca(cerca, "Colisao", Vector3.new(d[3], H + 2, d[4]), L_(d[1], 0.5 + (H + 2) / 2, d[2]), cor, M.SmoothPlastic, { col = true, t = 1 })
+	end
+	if not simples then
+		for _, sx in ipairs({ -1, 1 }) do for _, sz in ipairs({ -1, 1 }) do
+			GarageBuilder.poste(cerca, "Pilar", L_(sx * hw, 0.5, sz * hd), H + 1.5, 1.6, cor, M.SmoothPlastic, { rf = 0.2 })
+		end end
+	end
+
+	-- tapumes das expansões (na frente das fileiras 3 e 4, só os da próxima ainda não comprada)
+	local tapumes = {}
+	for fila = 3, 4 do
+		local t = Instance.new("Model")
+		t.Name = "Tapume" .. fila
+		local z = (GarageBuilder.BASE_FILEIRAS[fila - 1] + GarageBuilder.BASE_FILEIRAS[fila]) / 2
+		local pl = peca(t, "Placa", Vector3.new(W - 4, 3, 0.5), L_(0, 2, z), Color3.fromRGB(255, 190, 40), M.SmoothPlastic, { col = true })
+		texto(pl, "🚧 EXPANSÃO 🚧", ESCURO)
+		tapumes[fila - 2] = t
+	end
+	local expArea = peca(m, "Expansao", Vector3.new(W - 2, A, D / 2), L_(0, 0.5 + A / 2, D / 4), cor, M.SmoothPlastic, { t = 1 })
+	expArea.CanQuery = false
+	local nivelExp = 0
+	local function setNivel(n: number)
+		nivelExp = math.max(0, math.min(3, math.floor(tonumber(n) or 0)))
+		local alvo = nivelExp <= 1 and 1 or (nivelExp == 2 and 2 or 0) -- 0/1: tapume da fileira 3; 2: da 4; 3: nenhum
+		for k, t in ipairs(tapumes) do t.Parent = (k == alvo) and m or nil end
+		m:SetAttribute("Expansao", nivelExp)
+	end
+	setNivel(0)
+
+	-- campo de proteção (desligado) e área (caixa invisível = "dentro da base"; vale para a entrega)
+	local campo = peca(m, "CampoProtecao", Vector3.new(W + 4, A + 6, D + 4), L_(0, (A + 6) / 2, 0), cor, M.ForceField, { t = 1, sombra = false })
+	campo.CanQuery = false
+	local campoAtivo = false
+	local area = peca(m, "Area", Vector3.new(W, A, D), L_(0, A / 2, 0), cor, M.SmoothPlastic, { t = 1 })
+	area.CanQuery = false
+
+	-- luz e decoração (upgrades visuais): postes nos 4 cantos de dentro; itens em vagas fixas no fundo
+	local pastaIlum = Instance.new("Folder")
+	pastaIlum.Name = "Iluminacao"
+	pastaIlum.Parent = m
+	local pastaDeco = Instance.new("Folder")
+	pastaDeco.Name = "Decoracao"
+	pastaDeco.Parent = m
+	local nivelIlum, decoAtual = 0, {}
+	local function setIluminacao(n: number)
+		local lista = Config.UPGRADES.ILUMINACAO
+		nivelIlum = math.max(0, math.min(#lista, math.floor(tonumber(n) or 0)))
+		pastaIlum:ClearAllChildren()
+		m:SetAttribute("NivelLuz", nivelIlum)
+		if nivelIlum == 0 then return end
+		local c = GarageBuilder.COR_ILUMINACAO[lista[nivelIlum].id] or cor
+		for k = 1, nivelIlum do
+			local sx = (k % 2 == 1) and -1 or 1
+			local z = (k <= 2) and (fz + 3) or (hd - 3)
+			local base = L_(sx * (hw - 2), 0.5, z)
+			GarageBuilder.poste(pastaIlum, "Poste", base, 9, 0.5, ESCURO, M.Metal)
+			local b = peca(pastaIlum, "Luminaria", Vector3.new(1.8, 1.8, 1.8), base * CFrame.new(0, 9.4, 0), c, M.Neon, { forma = "Ball", sombra = false })
+			local pl = Instance.new("PointLight")
+			pl.Range, pl.Brightness, pl.Color = 18, 1.2, c
+			pl.Parent = b
+		end
+	end
+	local function setDecoracao(ids)
+		pastaDeco:ClearAllChildren()
+		decoAtual = {}
+		local slot = 0
+		for _, it in ipairs(Config.UPGRADES.DECORACAO) do
+			if table.find(ids or {}, it.id) and slot < 14 then
+				slot += 1
+				table.insert(decoAtual, it.id)
+				local x = -hw + 2 + (slot - 0.5) * (W - 4) / 14
+				local c = GarageBuilder.CORES_BASE[(slot + indice) % #GarageBuilder.CORES_BASE + 1]
+				local item = Instance.new("Model")
+				item.Name = it.id
+				peca(item, "Pe", Vector3.new(1.6, 1, 1.6), L_(x, 1, hd - 1.6), ESCURO, M.SmoothPlastic)
+				peca(item, "Peca", Vector3.new(1.8, 1.8, 1.8), L_(x, 2.4, hd - 1.6), c, (slot % 3 == 0) and M.Neon or M.SmoothPlastic, { forma = "Ball" })
+				item.Parent = pastaDeco
+			end
+		end
+	end
+
+	m.Parent = pai
+	return {
+		model = m,
+		indice = indice,
+		vagas = vagas,
+		portao = {
+			model = portaoM, barreira = barreira, setTrancado = setTrancado, setAberto = setAberto,
+			aberto = function() return aberto and not trancado end,
+		},
+		painel = painel,
+		placa = placa,
+		tapetes = { coleta = coleta, evento = evento, entrega = entrega },
+		vitrine = vit,
+		area = area,
+		entrada = L_(0, 0.5, fz - 10),
+		cerca = cerca,
+		protecao = {
+			part = campo,
+			setAtiva = function(a: boolean)
+				campoAtivo = a
+				campo.Transparency = a and 0.15 or 1
+				m:SetAttribute("Protegida", a)
+			end,
+			ativa = function() return campoAtivo end,
+		},
+		dinheiroGui = dinheiroGui,
+		botaoUpgrade = botao,
+		expansao = { area = expArea, setNivel = setNivel, nivel = function() return nivelExp end },
+		visual = {
+			setIluminacao = setIluminacao, iluminacao = function() return nivelIlum end,
+			setDecoracao = setDecoracao, decoracao = function() return table.clone(decoAtual) end,
+		},
+		simples = simples,
+	}
 end
 
 return GarageBuilder
