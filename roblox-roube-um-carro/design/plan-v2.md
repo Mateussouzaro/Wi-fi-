@@ -97,9 +97,24 @@ Faixas,Economia}`, `build.py`, `config/ids.json`, `tests/{comum,rbxmock}.lua`, `
 
 | Etapa | Agente | Arquivos |
 |---|---|---|
-| G1.0 | sozinho | os "só leitura" acima, stubs de todos os módulos novos, `Boot` (esqueleto) |
+| G1.0 | sozinho | os "só leitura" acima, stubs de todos os módulos novos, `Boot` (esqueleto) — **feito** |
 | G1a | Mapa | `MapBuilder`, `Corredor`, `GarageBuilder`, `tests/{test_mapa,test_corredor,dump_mapa}.lua`, renders |
 | G1b | Harness | `Boot`, `Main.server`, `tools/{testar_no_roblox,lint_api,publicar}.py`, `tools/api_whitelist.json`, `tests/teste_no_roblox.luau`, `tests/test_{boot,lint}.lua` |
+
+**G1a ∥ G1b (escrito no fim do G1.0).** Nenhum arquivo em comum; os dois só leem os contratos.
+
+| | G1a — Mapa | G1b — Harness |
+|---|---|---|
+| Escreve | `ServerStorage/Modules/{MapBuilder,Corredor,GarageBuilder}.luau`; `tests/{test_mapa,test_corredor,dump_mapa}.lua`; `production/qa/evidence/roube-v2-mapa-*.png`; `place.rbxlx` do próprio commit | `ServerStorage/Modules/Boot.luau`; `ServerScriptService/Main.server.luau`; `tools/{testar_no_roblox,lint_api,publicar}.py`; `tools/api_whitelist.json`; `tests/teste_no_roblox.luau`; `tests/test_{boot,lint}.lua`; `production/qa/smoke-roblox-*.json`; `place.rbxlx` do próprio commit |
+| Contrato que entrega | `MapBuilder.essencial(pai)`/`MapBuilder.decor(handle)` com `handle.erros`; `CorredorHandle` (formato de `Corredor.layout()`, test_contratos); 10 bases lendo `Config.BASES` (`QUANTIDADE`, `VAGAS_INICIAIS`), não mais `GARAGEM.QUANTIDADE` | `Boot.iniciar(opts)` com `Boot.SERVICOS`/`Boot.servicos(RECURSOS)` e `Boot.diagnosticoVazio()` (formatos congelados); Main.server = 3 linhas |
+| Só lê | `Config`, `Remotes`, `Esquema`, `Shared/{Arremesso,Faixas,Economia}`, `tests/{comum,rbxmock}.lua`, `run_all.sh` | idem + chama `MapBuilder.essencial/decor` (G1b usa um MapBuilder falso que lança erro no próprio teste) |
+| Ponto de encontro | o G1b chama `MapBuilder.essencial`; até o G1a entregar, o Boot usa `MapBuilder.build` (v1) como fallback | — |
+
+Notas do G1.0 para as próximas etapas: `UPGRADES.VAGAS_INICIAIS = 6` e `GARAGEM.QUANTIDADE = 8` ficam como a geometria
+da v1 até G1a (bases) e G3 (`PlayerData.EXPANSAO_INICIAL` → `Config.BASES.EXPANSAO_INICIAL`, `Economia.custoVaga`)
+passarem a ler `Config.BASES`; o produto Robux "escudo" chama `ctx.roubo.darEscudo` e `ctx.roubo` é nil com
+`rouboPvP = false` (G3 tira o produto). Testes dos módulos desligados chamam `LIGAR_V1()` (tests/comum.lua) e seguem
+rodando contra os módulos intactos; nenhum foi pulado.
 | G2 | Loop | `Arremesso`, `Lona`, `Carregar`, `DonoNPC`, `Sniper`, `GarageService`, `Renda`, `Eventos`, `Progresso`, `Boot`, `tests/test_{arremesso,carregar,dono,sniper,loop}.lua` |
 | G3 | Barracas | `Barracas`, `Fusao`, `Upgrades`, `Robux`, `PlayerData`, `AntiAbuso`, `tests/test_{barracas,fusao,save,robux}.lua` (G3 expõe `iniciar(ctx)`; quem liga no `Boot` é o G2, já com stub do G1.0) |
 | G4a | UI loop | `UI/{Medidor,Revelacao,Ameacas,HUD,Etiquetas}`, `Main.client` |

@@ -38,8 +38,13 @@ Resumo curto e atualizado. **v2 em andamento: `design/brief-v2.md` + `design/pla
   negra de propriedades restritas); `publicar.py --published` só com smoke real PASSOU na versão Saved.
 - **Etapas:** G1.0 → (G1a mapa ∥ G1b boot/harness/lint) → (G2 loop ∥ G3 barracas/fusão) → (G4a UI loop ∥ G4b UI loja)
   → G5 smoke real + publicar. Donos de arquivo em `design/plan-v2.md` §3.
-- **Pendente do dono:** teto inicial de vagas 8 (recomendado); bônus da coleção (+5%/raridade, proposta); publicar a
-  build do G1 como v7 provisória para tirar a v6 quebrada do ar.
+- **Decidido pelo dono (2026-12-08):** base começa com 8 vagas; álbum +5% de renda por raridade completa; sim à v7
+  provisória da build do G1 depois do smoke real PASSOU.
+- **G1.0 feito (contratos):** Config v2 (`RECURSOS`, `BASES`, `CORREDOR`, `ARREMESSO`, `LONA`, `CARREGAR`, `DONO`,
+  `SNIPER`, `BARRACAS`, `BOOSTS`, `LANCHES`, `FUSAO`, `COLECAO`, `MAPA_V2`), `Shared/{Arremesso,Faixas}`, Economia v2,
+  Remotes v2 (+`DESLIGADOS`/`ligado`), Esquema v2 com migração v1→v2, stubs (`Corredor`, `Arremesso`, `Lona`,
+  `Carregar`, `DonoNPC`, `Sniper`, `Barracas`, `Fusao`), `Boot` esqueleto; Main.server respeita `RECURSOS`.
+  Próximo: G1a ∥ G1b (donos em `design/plan-v2.md` §3).
 
 ## Decisões (do dono, finais — v1)
 

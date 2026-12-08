@@ -1,4 +1,5 @@
--- Roube um Carro: TODOS os números do jogo (design/brief.md). Ajuste aqui, nunca no código dos sistemas.
+-- Roube um Carro: TODOS os números do jogo (design/brief.md; v2: design/brief-v2.md, seções no fim). Ajuste aqui,
+-- nunca no código dos sistemas. CONTRATO v2 (G1.0): nomes das seções e campos congelados; valores são de ajuste.
 -- As contas ficam em Shared/Economia e Shared/Roubo (funções puras, tests/test_economia.lua e test_roubo_regras.lua).
 -- Sem Instances: lido pelo servidor, pelo cliente e pelos testes.
 local Config = {}
@@ -37,7 +38,7 @@ Config.ECONOMIA = {
 }
 
 Config.UPGRADES = {
-	VAGAS_INICIAIS = 6,
+	VAGAS_INICIAIS = 6, -- v1 (geometria da garagem da v1). v2: Config.BASES.VAGAS_INICIAIS
 	VAGAS_MAX = 20,
 	VAGA_CUSTO_BASE = 400, -- vaga n: 400 × 2,2^(n−7)
 	VAGA_CUSTO_FATOR = 2.2,
@@ -121,5 +122,149 @@ Config.CONQUISTAS = {
 	"primeira_compra", "primeiro_roubo", "primeiro_epico", "primeiro_lendario", "primeiro_mitico", "primeiro_secreto",
 	"dez_roubos", "dez_defesas", "garagem_cheia", "um_milhao", "todos_comuns", "carro_de_evento",
 }
+
+-- =====================================================================================================================
+-- v2 (design/brief-v2.md, design/plan-v2.md). Story: ROUBE-V2-G1.0. Contas em Shared/Arremesso, Shared/Faixas e
+-- Shared/Economia (tests/test_arremesso_regras.lua).
+-- =====================================================================================================================
+
+--- Recursos da v1 desligados na v2 (módulos preservados, não ligados). Main.server/Boot não iniciam o que for false.
+Config.RECURSOS = { esteira = false, compra = false, rouboPvP = false, escudo = false, travaPortao = false }
+
+--- As 10 bases da v2 (saguão). GARAGEM/UPGRADES.VAGAS_INICIAIS acima continuam sendo a garagem da v1 (8 garagens,
+--- 6 vagas) até o G1a (MapBuilder/GarageBuilder) e o G3 (PlayerData/Upgrades/Economia.custoVaga) lerem daqui.
+--- VAGAS_INICIAIS = 8: decisão do dono (2026-12-08). EXPANSAO_INICIAL: nível dado ao jogador novo (a v1 dava 1 = P).
+Config.BASES = { QUANTIDADE = 10, VAGAS_INICIAIS = 8, EXPANSAO_INICIAL = 0, MAX_PECAS = 312 }
+
+--- Mapa v2 (plan-v2 §1 e §5).
+Config.MAPA_V2 = { MAX_PECAS = 15000, RESERVA_CHAO = 600, REDE_VAZIO_Y = -40, STREAM_TIMEOUT = 5, PRACA_BARRACAS = 7 }
+
+--- Corredor: 10 faixas × 40 studs (Z 0 → 400), largura 60. Faixa = tier. pesos[r] por índice de raridade (soma 100).
+--- pesosEvento: usado na faixa enquanto há evento ativo (só a faixa 10 tem: a Limitada só sai lá).
+Config.CORREDOR = {
+	FAIXAS = 10,
+	FAIXA_COMPRIMENTO = 40,
+	COMPRIMENTO = 400,
+	LARGURA = 60,
+	Z0 = 0, -- Z local do início do corredor (a linha de arremesso fica em Z0)
+	REAPARECE = 45, -- s depois de levado
+	RESERVA = 20, -- s em que o ponto fica reservado ao arremessador
+	ENCAIXE_RAIO = 8, -- studs: ponto livre mais próximo
+	RECARGA_FAIXA_CHEIA = 2, -- s
+	BIOMAS = {
+		{ id = "grama", nome = "Grama", pontos = 6, pesos = { [1] = 90, [2] = 10 } },
+		{ id = "praia", nome = "Praia", pontos = 6, pesos = { [1] = 50, [2] = 50 } },
+		{ id = "deserto", nome = "Deserto", pontos = 6, pesos = { [2] = 80, [3] = 20 } },
+		{ id = "floresta", nome = "Floresta", pontos = 5, pesos = { [3] = 85, [4] = 15 } },
+		{ id = "neve", nome = "Neve", pontos = 5, pesos = { [3] = 40, [4] = 60 } },
+		{ id = "lava", nome = "Lava", pontos = 5, pesos = { [4] = 85, [5] = 15 } },
+		{ id = "neon", nome = "Cidade neon", pontos = 5, pesos = { [5] = 90, [6] = 10 } },
+		{ id = "doces", nome = "Doces", pontos = 4, pesos = { [5] = 40, [6] = 60 } },
+		{ id = "cogumelos", nome = "Cogumelos", pontos = 4, pesos = { [6] = 90, [7] = 10 } },
+		{ id = "espaco", nome = "Espaço", pontos = 4, pesos = { [7] = 100 }, pesosEvento = { [7] = 97, [8] = 3 } },
+	},
+}
+
+--- Medidor e voo da chave: p(t) = 100 × (1 − |1 − 2·frac(t/CICLO)|); d = D_MIN + (p/100)^EXPOENTE × D_ALCANCE;
+--- p ≥ PERFEITA_P → d + PERFEITA_BONUS; d ≤ D_MAX.
+Config.ARREMESSO = {
+	CICLO = 1.2,
+	CICLO_TUTORIAL = 1.8,
+	TUTORIAL_ARREMESSOS = 3,
+	D_MIN = 10,
+	D_ALCANCE = 390,
+	EXPOENTE = 1.3,
+	PERFEITA_P = 94,
+	PERFEITA_BONUS = 15,
+	D_MAX = 399,
+	TOLERANCIA_TEMPO = 0.3, -- s: soltar(tCliente) aceito se |tCliente − agora| ≤ isto
+	CHAVES_ATIVAS = 1,
+	XP = 2,
+}
+
+--- Lona: cor = Config.RARIDADES[r].cor (cor2 no Secreto). Revelação dura REVELACAO s (o jogador já pode andar).
+Config.LONA = { REVELACAO = 1.5 }
+
+--- Pegar e carregar (Carregar.luau). Entrega válida se tempo ≥ distância / (VELOCIDADE_NORMAL × (1 + BONUS_TETO) × FOLGA).
+Config.CARREGAR = {
+	PEGAR_SEGURAR = 0.5,
+	PEGAR_DISTANCIA = 8,
+	ESCALA = 0.35,
+	WALKSPEED = 14,
+	VELOCIDADE_NORMAL = 16,
+	BONUS_TETO = 0.45, -- bônus de velocidade somados, teto +45%
+	FOLGA_VELOCIDADE = 1.3,
+	XP_ENTREGA_POR_R = 10,
+}
+
+--- Dono (NPC): velocidade = VEL_BASE + VEL_POR_TIER × faixa (18..36).
+Config.DONO = {
+	DISTANCIA_CARRO = 6,
+	AGGRO = 25,
+	SUSTO = 1.5,
+	VEL_BASE = 16,
+	VEL_POR_TIER = 2,
+	PEGA = 4,
+	COLEIRA = 45,
+	ATORDOA = 2,
+	HZ = 10,
+	MAX_PERSEGUINDO = 10,
+}
+
+--- Sniper da polícia: poleiros nos telhados das faixas 3, 6 e 9; cada um cobre as faixas [de, ate]. Faixa 1 sem sniper.
+Config.SNIPER = {
+	POLEIROS = { { faixa = 3, de = 2, ate = 4 }, { faixa = 6, de = 5, ate = 7 }, { faixa = 9, de = 8, ate = 10 } },
+	LASER = 1.5,
+	ATORDOA = 1.2,
+	IMPULSO = 60,
+	RECARGA = 6,
+	IMUNE = 3,
+	HZ = 10,
+}
+
+--- Barracas da praça (7). venda = VENDA_SEGUNDOS × renda/s do carro. Rastros e pinturas: preço fixo.
+Config.BARRACAS = {
+	LISTA = { "vender", "fusao", "rastros", "bonus", "lanches", "pinturas", "robux" },
+	VENDA_SEGUNDOS = 120,
+	RASTROS = {
+		{ id = "fumaca", custo = 2000 }, { id = "faisca", custo = 10000 }, { id = "folhas", custo = 50000 },
+		{ id = "bolhas", custo = 150000 }, { id = "fogo", custo = 500000 }, { id = "neon", custo = 1500000 },
+		{ id = "estrelas", custo = 5000000 }, { id = "arco_iris", custo = 20000000 },
+	},
+	PINTURAS = {
+		{ id = "vermelho", cor = rgb(220, 50, 50), custo = 1000 }, { id = "azul", cor = rgb(50, 110, 230), custo = 5000 },
+		{ id = "verde", cor = rgb(60, 190, 90), custo = 10000 }, { id = "roxo", cor = rgb(150, 70, 220), custo = 25000 },
+		{ id = "dourado", cor = rgb(255, 190, 40), custo = 50000 }, { id = "preto", cor = rgb(30, 30, 38), custo = 100000 },
+	},
+	PINTURA_ALVOS = { "cerca", "vagas" },
+}
+
+--- Bônus da barraca: preço = max(PRECO_MIN, PRECO_R × R), R = renda/s total do jogador.
+Config.BOOSTS = {
+	velocidade = { mult = 0.30, duracao = 180, precoMin = 500, precoR = 60 },
+	ima = { duracao = 300, precoMin = 400, precoR = 30 },
+	renda2x = { mult = 2, duracao = 300, precoMin = 1500, precoR = 150 },
+}
+
+--- Lanches: um por vez (o novo substitui o atual), DURACAO s.
+Config.LANCHES = {
+	DURACAO = 60,
+	LISTA = {
+		pastel = { custo = 100, pulo = 0.40 },
+		acai = { custo = 200, velocidade = 0.15 },
+		cachorro_quente = { custo = 300, medidorLento = 0.25, janelaPerfeita = 10 }, -- janela perfeita p ≥ 100 − 10
+		sorvete = { custo = 250, atordoamento = -0.40 },
+	},
+}
+
+--- Fusão: ENTRADA carros da mesma raridade r → 1 sorteado de r+1 (r+1 ≤ MAX_RESULTADO). Taxa = TAXA_SEGUNDOS × rendaBase.
+Config.FUSAO = { ENTRADA = 3, TAXA_SEGUNDOS = 60, MAX_RESULTADO = 7, XP = 25 }
+
+--- Coleção (álbum de 36): completar uma raridade = insígnia + BONUS_POR_RARIDADE de renda permanente (teto TETO).
+--- Decisão do dono (2026-12-08): +5% por raridade completa.
+Config.COLECAO = { BONUS_POR_RARIDADE = 0.05, TETO = 0.40, XP_PRIMEIRO_MODELO = 50 }
+
+--- Robux v2 (os ids ficam só em config/ids.json).
+Config.ROBUX_V2 = { VAGAS_VIP = 4, PACOTE_DINHEIRO_R = 600, RENDA2X_PRODUTO = 900 }
 
 return Config

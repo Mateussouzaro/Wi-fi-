@@ -23,13 +23,15 @@ function Economia.multJogador(nivelBonusRenda: number, nivel: number): number
 		* (1 + E.BONUS_POR_NIVEL_JOGADOR * math.min(nivel or 1, E.NIVEL_MAX_BONUS))
 end
 
---- Renda total/s da garagem, arredondada para baixo. ctx = { carros = { def, ... }, bonusRenda, nivel, multEvento, multRobux }.
+--- Renda total/s da garagem, arredondada para baixo. ctx = { carros = { def, ... }, bonusRenda, nivel, multEvento, multRobux,
+--- bonusColecao? } (v2: bonusColecao = Economia.bonusColecao(n), soma à parte: × (1 + bonusColecao)).
 function Economia.rendaTotal(ctx): number
 	local soma = 0
 	for _, c in ipairs(ctx.carros) do
 		soma = soma + Economia.renda(c)
 	end
 	local m = Economia.multJogador(ctx.bonusRenda or 0, ctx.nivel or 1) * (ctx.multEvento or 1) * (ctx.multRobux or 1)
+		* (1 + (ctx.bonusColecao or 0))
 	return math.floor(soma * m + 1e-9)
 end
 
@@ -106,6 +108,11 @@ function Economia.xpDe(acao: string, r: number?): number
 	if acao == "roubo" then return X.ROUBO_POR_R * r end
 	if acao == "impedir" then return X.IMPEDIR end
 	if acao == "minuto" then return X.POR_MINUTO end
+	-- v2
+	if acao == "arremesso" then return Config.ARREMESSO.XP end
+	if acao == "entrega" then return Config.CARREGAR.XP_ENTREGA_POR_R * r end
+	if acao == "fusao" then return Config.FUSAO.XP end
+	if acao == "primeiro_modelo" then return Config.COLECAO.XP_PRIMEIRO_MODELO end
 	return 0
 end
 
@@ -196,6 +203,50 @@ function Economia.eventoNoTempo(t: number)
 	local ativo = nil
 	if k >= 1 and t - k * EV.INTERVALO < EV.DURACAO then ativo = idDe(k) end
 	return ativo, (k + 1) * EV.INTERVALO, idDe(k + 1)
+end
+
+-- ---------------------------------------------------------------- v2 (brief-v2 §4). CONTRATO CONGELADO (G1.0)
+
+--- Valor de venda do carro: VENDA_SEGUNDOS × renda/s (arredondado). Vale para o carro da base e o carregado.
+function Economia.venda(carro): number
+	return math.floor(Config.BARRACAS.VENDA_SEGUNDOS * Economia.renda(carro) + 0.5)
+end
+
+--- Raridade que sai da fusão de 3 carros da raridade r (nil = não se funde: Secreto, Limitada ou inválida).
+function Economia.fusaoResultado(r: number): number?
+	if type(r) ~= "number" or r < 1 or r + 1 > Config.FUSAO.MAX_RESULTADO then return nil end
+	return r + 1
+end
+
+--- Taxa da fusão que entrega a raridade rResultado: TAXA_SEGUNDOS × rendaBase (900 para Incomum … 120 mil para Secreto).
+function Economia.taxaFusao(rResultado: number): number?
+	local def = Config.RARIDADES[rResultado]
+	if not def or rResultado < 2 or rResultado > Config.FUSAO.MAX_RESULTADO then return nil end
+	return Config.FUSAO.TAXA_SEGUNDOS * def.rendaBase
+end
+
+--- Preço do bônus da barraca (Config.BOOSTS[id]) para renda total R: max(precoMin, precoR × R). nil = id desconhecido.
+function Economia.precoBoost(id: string, R: number): number?
+	local b = Config.BOOSTS[id]
+	if not b then return nil end
+	return math.max(b.precoMin, math.floor(b.precoR * math.max(R or 0, 0) + 0.5))
+end
+
+--- Bônus de renda da coleção para `completas` raridades completas: min(n × BONUS_POR_RARIDADE, TETO).
+function Economia.bonusColecao(completas: number): number
+	local c = Config.COLECAO
+	return math.min(math.max(completas or 0, 0) * c.BONUS_POR_RARIDADE, c.TETO)
+end
+
+--- Velocidade de andar com os bônus somados (fração, ex. 0.30 + 0.15), teto Config.CARREGAR.BONUS_TETO.
+function Economia.velocidade(base: number, bonus: number): number
+	return base * (1 + math.min(math.max(bonus or 0, 0), Config.CARREGAR.BONUS_TETO))
+end
+
+--- Tempo mínimo plausível para levar um carro por `distancia` studs (anti-teleporte da entrega).
+function Economia.tempoMinEntrega(distancia: number): number
+	local K = Config.CARREGAR
+	return distancia / (K.VELOCIDADE_NORMAL * (1 + K.BONUS_TETO) * K.FOLGA_VELOCIDADE)
 end
 
 return Economia

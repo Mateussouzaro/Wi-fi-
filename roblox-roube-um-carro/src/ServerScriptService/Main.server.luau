@@ -10,6 +10,8 @@ local Modules = game:GetService("ServerStorage").Modules
 local Remotes = require(RS.Shared.Remotes)
 local Economia = require(RS.Shared.Economia)
 local MapBuilder = require(Modules.MapBuilder)
+local Boot = require(Modules.Boot)
+local RECURSOS = require(RS.Shared.Config).RECURSOS -- v2: esteira, compra e roubo desligados (plan-v2 §2)
 
 local AJUSTES = { ESTADO_HZ = 4, AUTOSAVE = 60, PREFS = { graficos = { "auto", "alto", "medio", "baixo" } } }
 
@@ -50,20 +52,10 @@ end
 function ctx.aviso(plr, chave, tipo, args) ctx.enviar(plr, "Aviso", { chave = chave, args = args or {}, tipo = tipo or "info" }) end
 function ctx.sujo(plr) sujos[plr] = true end
 
-ctx.dados = mod("PlayerData")
-ctx.anti = mod("AntiAbuso")
-ctx.robux = mod("Robux")
-ctx.garagens = mod("GarageService")
-ctx.progresso = mod("Progresso")
-ctx.renda = mod("Renda")
-ctx.eventos = mod("Eventos")
-ctx.esteira = mod("Esteira")
-ctx.conc = mod("Concessionaria")
-ctx.roubo = mod("RouboService")
-ctx.upgrades = mod("Upgrades")
-for _, n in ipairs({ "dados", "anti", "robux", "garagens", "progresso", "renda", "eventos", "esteira", "conc", "roubo", "upgrades" }) do
-	ctx[n].iniciar(ctx)
-end
+-- serviços ligados (Boot.servicos): os desligados por Config.RECURSOS ficam nil em ctx e não são iniciados
+local servicos = Boot.servicos(RECURSOS)
+for _, sv in ipairs(servicos) do ctx[sv.chave] = mod(sv.modulo) end
+for _, sv in ipairs(servicos) do ctx[sv.chave].iniciar(ctx) end
 
 --- Estado completo do jogador (remoto Estado / PedirEstado; formato em Remotes.EVENTOS.Estado).
 function ctx.estado(plr)
@@ -76,7 +68,7 @@ function ctx.estado(plr)
 	local e = { dinheiro = d.dinheiro, rendaPorSeg = ctx.renda.porSeg(plr), cofre = math.floor(ctx.renda.cofre(plr)), nivel = nivel,
 		xp = d.xp, xpProx = Economia.xpParaNivel(nivel + 1), carros = carros, upgrades = d.upgrades,
 		tetoVagas = Economia.tetoVagas(d.upgrades.expansao) }
-	for k, v in pairs(ctx.roubo.estado(plr, agora)) do e[k] = v end
+	if ctx.roubo then for k, v in pairs(ctx.roubo.estado(plr, agora)) do e[k] = v end end
 	return e
 end
 
@@ -84,7 +76,10 @@ end
 local F = {
 	Comprar = function(plr, id) return ctx.esteira.comprar(plr, id) end,
 	ComprarConcessionaria = function(plr, id) return ctx.conc.comprar(plr, id) end,
-	ComprarUpgrade = function(plr, tipo, item) return ctx.upgrades.comprar(plr, tipo, item) end,
+	ComprarUpgrade = function(plr, tipo, item)
+		if (tipo == "portao" and not RECURSOS.travaPortao) or (tipo == "escudo" and not RECURSOS.escudo) then return false, "desligado" end
+		return ctx.upgrades.comprar(plr, tipo, item)
+	end,
 	TrancarPortao = function(plr) return ctx.roubo.trancar(plr) end,
 	IniciarRoubo = function(plr, uid) return ctx.roubo.comecar(plr, uid) end,
 	Coletar = function(plr) if not ctx.dados.get(plr) then return false, "invalido" end return true, ctx.renda.coletar(plr) end,
@@ -99,9 +94,18 @@ local F = {
 	end,
 	PedirEstado = function(plr) local e = ctx.estado(plr) return e ~= nil, e end,
 }
-for nome, fn in pairs(F) do pasta[nome].OnServerInvoke = ctx.anti.envolverFuncao(nome, fn) end
-pasta.SoltarRoubo.OnServerEvent:Connect(ctx.anti.envolverEvento("SoltarRoubo", function(plr) ctx.roubo.soltar(plr) end))
-pasta.Golpear.OnServerEvent:Connect(ctx.anti.envolverEvento("Golpear", function(plr, id) ctx.roubo.golpear(plr, id) end))
+-- v2 (stubs do G1.0; o G1b/G2/G3 ligam no Boot)
+local function naoImpl() return false, "nao_implementado" end
+for _, nome in ipairs({ "Arremesso", "Pegar", "Barraca", "Fusao", "Colecao" }) do F[nome] = naoImpl end
+local function desligado() return false, "desligado" end
+for nome, fn in pairs(F) do
+	if not Remotes.ligado(nome, RECURSOS) then fn = desligado end
+	pasta[nome].OnServerInvoke = ctx.anti.envolverFuncao(nome, fn)
+end
+if Remotes.ligado("SoltarRoubo", RECURSOS) then
+	pasta.SoltarRoubo.OnServerEvent:Connect(ctx.anti.envolverEvento("SoltarRoubo", function(plr) ctx.roubo.soltar(plr) end))
+	pasta.Golpear.OnServerEvent:Connect(ctx.anti.envolverEvento("Golpear", function(plr, id) ctx.roubo.golpear(plr, id) end))
+end
 
 -- ---------------------------------------------------------------- jogadores
 local function entrar(plr)
@@ -129,7 +133,7 @@ end
 
 local function sair(plr)
 	if not ctx.dados.get(plr) then return end
-	ctx.roubo.sair(plr)
+	if ctx.roubo then ctx.roubo.sair(plr) end
 	ctx.renda.sair(plr)
 	ctx.dados.get(plr).ultimaSaida = os.time()
 	ctx.dados.soltar(plr)
@@ -150,9 +154,9 @@ local acEstado, acSave = 0, 0
 local function passo(dt: number)
 	local agora = ctx.agora()
 	ctx.eventos.passo(agora)
-	ctx.conc.passo(agora)
-	ctx.esteira.passo(agora)
-	ctx.roubo.passo(agora)
+	if ctx.conc then ctx.conc.passo(agora) end
+	if ctx.esteira then ctx.esteira.passo(agora) end
+	if ctx.roubo then ctx.roubo.passo(agora) end
 	ctx.renda.passo(agora)
 	ctx.garagens.passo(agora)
 	ctx.progresso.passo(dt)

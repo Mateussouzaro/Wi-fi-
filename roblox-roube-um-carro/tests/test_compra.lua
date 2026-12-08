@@ -4,6 +4,7 @@ dofile("tests/comum.lua")
 STORE = DATASTORE_MEMORIA()
 MOCK_DATASTORE = function() return STORE end
 MOCK_TIME = 1000
+LIGAR_V1() -- módulos da v1 preservados (desligados no jogo v2 por Config.RECURSOS; ROUBE-V2-G1.0)
 S = RUNSCRIPT("tests/_lua/ServerScriptService/Main.lua", Instance.new("Script"))
 C = S.ctx
 C.rodar = function(f, ...) f(...) end

@@ -1,6 +1,8 @@
--- CONTRATO CONGELADO (etapa A): nomes, direção e formato dos remotos servidor↔cliente, e atributos das Instances
+-- CONTRATO CONGELADO (etapa A; v2 no G1.0, plan-v2 §2): nomes, direção e formato dos remotos servidor↔cliente, e atributos das Instances
 -- que o cliente lê. O cliente só PEDE; o servidor valida tudo (tipos aqui + regras em Roubo/Economia).
--- Mudança depois da etapa A: pedir ao Diretor Técnico (C e E dependem disto ao mesmo tempo).
+-- Mudança: pedir ao Diretor Técnico (servidor e UI dependem disto ao mesmo tempo).
+-- v2: os remotos da v1 continuam na lista (módulos preservados); os de Remotes.DESLIGADOS respondem
+-- (false, "desligado") enquanto a flag de Config.RECURSOS estiver false.
 --
 -- Servidor: Remotes.criar(ReplicatedStorage) uma vez no início (Main.server). Cliente: Remotes.obter(ReplicatedStorage).
 -- Funções devolvem sempre (ok: boolean, motivoOuDado). motivo = chave de Textos.MOTIVOS.
@@ -18,6 +20,12 @@ Remotes.FUNCOES = {
 	Coletar = { args = {} }, -- coleta o cofre (o tapete faz o mesmo no servidor) -> ok, valor
 	MudarPref = { args = { "string", "any" } }, -- chave de Esquema.prefs, valor -> ok
 	PedirEstado = { args = {} }, -- -> ok, Estado (formato abaixo)
+	-- v2
+	Arremesso = { args = { "string", "number?" } }, -- ("iniciar") -> ok, motivo|{ t0, ciclo }; ("soltar", tServidorNoCliente) -> ok, motivo|{ p, d, faixa, perfeita, pontoId? }
+	Pegar = { args = { "number" } }, -- pontoId -> ok, motivo|{ raridade, revelaEm }
+	Barraca = { args = { "string", "string", "string?" } }, -- barracaId (Config.BARRACAS.LISTA), itemId, extra? (uid na venda; alvo na pintura) -> ok, motivo|valor
+	Fusao = { args = { "string", "string", "string" } }, -- 3 uids da mesma raridade -> ok, motivo|{ uid, carroId }
+	Colecao = { args = {} }, -- -> ok, { modelos = { [carroId] = true }, completas = { [r] = true }, bonus }
 }
 
 --- Cliente -> servidor (RemoteEvent, sem resposta).
@@ -37,14 +45,41 @@ Remotes.EVENTOS = {
 	Evento = "{ id|nil, fim?, proximoId, proximoInicio } (tempos em workspace:GetServerTimeNow())",
 	Conquista = "{ id, xp }",
 	Coleta = "{ valor, garagem } chuva de moedas",
+	-- v2
+	Chave = "{ jogadorId, de: Vector3, ate: Vector3, faixa, perfeita, pontoId? } voo da chave (todos veem)",
+	Entrega = "{ uid, carroId, raridade, vaga, novoNaColecao, xp } carro entregue na base",
+	Pego = "{ por = 'dono'|'sniper', ate } o jogador foi atordoado (ate em workspace:GetServerTimeNow())",
+	ColecaoNova = "{ carroId, raridadeCompleta?, bonus } entrou um modelo novo no álbum",
 }
+
+--- Remotos da v1 que dependem de uma flag de Config.RECURSOS (false = o servidor responde (false, "desligado")).
+Remotes.DESLIGADOS = {
+	Comprar = "esteira",
+	ComprarConcessionaria = "compra",
+	TrancarPortao = "travaPortao",
+	IniciarRoubo = "rouboPvP",
+	SoltarRoubo = "rouboPvP",
+	Golpear = "rouboPvP",
+}
+
+--- O remoto está ligado com estas flags? (remotos fora de DESLIGADOS estão sempre ligados)
+function Remotes.ligado(nome: string, recursos): boolean
+	local flag = Remotes.DESLIGADOS[nome]
+	return flag == nil or (recursos and recursos[flag] == true) or false
+end
 
 --- Atributos que o servidor põe nas Instances (o cliente lê com GetAttribute / GetAttributeChangedSignal).
 Remotes.ATRIBUTOS = {
 	Unidade = { "UnidadeId:number", "CarroId:string", "Raridade:number", "Preco:number", "Renda:number", "ExpiraEm:number", "Vendida:boolean" },
 	Garagem = { "Indice:number", "DonoId:number", "DonoNome:string", "Trancada:boolean", "TravaAte:number", "EscudoAte:number" },
 	CarroNaVaga = { "Uid:string", "CarroId:string", "DonoId:number", "Vaga:number", "SendoRoubado:boolean" },
-	Jogador = { "Graficos:string", "Carregando:string" },
+	Jogador = { "Graficos:string", "Carregando:string", "AtordoadoAte:number", "Rastro:string", "Lanche:string", "LancheAte:number" },
+	-- v2
+	Ponto = { "PontoId:number", "Faixa:number", "Raridade:number", "Livre:boolean", "ReservadoPor:number", "ReservaAte:number", "ReapareceEm:number" },
+	Lona = { "Revelando:boolean", "RevelaEm:number", "Raridade:number", "CarroId:string" },
+	Dono = { "PontoId:number", "Estado:string", "AlvoId:number" }, -- Estado: parado|susto|persegue|volta
+	Sniper = { "Poleiro:number", "MiraEm:number", "AlvoId:number", "RecargaAte:number" },
+	Workspace = { "ServidorPronto:boolean" },
 }
 
 local function tipoOk(esperado: string, v): boolean

@@ -125,6 +125,8 @@ Textos.T = {
 
 --- Motivos de recusa (servidor → Aviso). Chaves de Roubo.MOTIVOS e das compras.
 Textos.MOTIVOS = {
+	desligado = "Isso não existe mais nesta versão",
+	nao_implementado = "Em breve!",
 	propria_garagem = "Esse carro já é seu",
 	conta_nova = "Jogue mais um pouco antes de roubar",
 	ja_carregando = "Você já está carregando um carro",

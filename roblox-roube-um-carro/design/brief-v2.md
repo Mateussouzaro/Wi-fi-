@@ -5,6 +5,10 @@ Substitui o loop da v1 (esteira + compra + roubo entre jogadores). O que funcion
 save com trava de sessão, framework e tema de UI, sons, efeito de chegada. Todos os números abaixo vão para
 `Shared/Config.luau` (pontos de ajuste); nenhum fica no código.
 
+**Decisões do dono sobre o plano v2 (2026-12-08, aprovadas):** (1) a base começa com **8 vagas**
+(`Config.BASES.VAGAS_INICIAIS = 8`); (2) álbum: **+5% de renda por raridade completa** (`Config.COLECAO`, teto +40%);
+(3) **sim** à v7 provisória da build do G1 (mapa + bases, loop velho desligado), só depois do smoke real PASSOU.
+
 ## 1. Loop central
 
 1. **Arremesso da chave.** Na linha de arremesso (início do corredor) o jogador segura o botão; o medidor de força
@@ -93,10 +97,10 @@ categoria continuam valendo). Eventos com `mult` multiplicam os pesos da raridad
 | Pinturas e decoração | cor da cerca/vagas (6) + os itens atuais de `Upgrades.DECORACAO`/`ILUMINACAO` | base | tabela atual; pinturas 1 mil–100 mil |
 | Robux | Passe Vagas VIP (+4 vagas) R$199 · Passe Ímã eterno R$149 · Passe Chave de Ouro (chave e rastro dourados) R$79 · Produto Renda ×2 15 min R$49 · Produto Pacote de dinheiro (600R) R$99 | conveniência/cosmético | IDs só em `config/ids.json` |
 
-- **Upgrades** mantidos: vagas (teto inicial 6 → **recomendado 8**, o carro chega mais rápido que na v1), bônus de
+- **Upgrades** mantidos: vagas (teto inicial 6 → **8, decidido**, o carro chega mais rápido que na v1), bônus de
   renda. Portão e escudo desligados.
 - **Coleção (índice):** 36 carros em silhueta; o carro entra ao ser entregue ou fundido. Completar uma raridade =
-  insígnia + 5% de renda permanente (proposta; teto +40%).
+  insígnia + 5% de renda permanente (decidido; teto +40%).
 - **XP:** arremesso 2, entrega `10 × r`, fusão 25, primeiro de cada modelo 50.
 
 ## 5. Os primeiros 5 minutos

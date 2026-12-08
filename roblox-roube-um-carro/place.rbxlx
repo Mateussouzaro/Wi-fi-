@@ -1,4 +1,66 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">400</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedStorage" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">CarCatalog</string><ProtectedString name="Source"><![CDATA[-- Os 36 carros ORIGINAIS (design/brief.md §3). Sem marcas, logos ou nomes de modelos reais (tests/test_catalogo.lua
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">400</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">Arremesso</string><ProtectedString name="Source"><![CDATA[-- Contas do arremesso da chave (design/brief-v2.md §2). Funções PURAS: sem Instances, sem relógio (o tempo entra
+-- como argumento). Números em Config.ARREMESSO / Config.CORREDOR. Testes: tests/test_arremesso_regras.lua.
+-- CONTRATO CONGELADO (G1.0): assinaturas abaixo. Servidor (ServerStorage/Modules/Arremesso) e cliente (UI/Medidor)
+-- usam as mesmas funções, então o medidor que o jogador vê é o que o servidor confere.
+local Config = require(script.Parent.Config)
+
+local A = Config.ARREMESSO
+local C = Config.CORREDOR
+local Arremesso = {}
+
+--- Força do medidor (0..100) no tempo t desde o início, onda triangular de período `ciclo` (padrão Config.ARREMESSO.CICLO).
+function Arremesso.p(t: number, ciclo: number?): number
+	local per = ciclo or A.CICLO
+	local x = t / per
+	local frac = x - math.floor(x)
+	return 100 * (1 - math.abs(1 - 2 * frac))
+end
+
+--- A força p cai na janela perfeita? `janela` = largura em pontos do medidor (padrão 100 − PERFEITA_P = 6).
+function Arremesso.perfeita(p: number, janela: number?): boolean
+	local j = janela or (100 - A.PERFEITA_P)
+	return p >= 100 - j
+end
+
+--- Distância (studs a partir da linha) para a força p: D_MIN + (p/100)^EXPOENTE × D_ALCANCE, +bônus se perfeita, teto D_MAX.
+function Arremesso.distancia(p: number, janela: number?): number
+	local q = math.clamp(p, 0, 100) / 100
+	local d = A.D_MIN + q ^ A.EXPOENTE * A.D_ALCANCE
+	if Arremesso.perfeita(p, janela) then d = d + A.PERFEITA_BONUS end
+	return math.min(d, A.D_MAX)
+end
+
+--- Faixa (1..FAIXAS) da distância d: floor(d / FAIXA_COMPRIMENTO) + 1, limitada às faixas existentes.
+function Arremesso.faixa(d: number): number
+	return math.clamp(math.floor(d / C.FAIXA_COMPRIMENTO) + 1, 1, C.FAIXAS)
+end
+
+--- Força mínima para a chave cair na faixa f (2..FAIXAS); faixa 1 = 0. Inverso de `distancia` sem o bônus.
+function Arremesso.pInicioFaixa(f: number): number
+	if f <= 1 then return 0 end
+	local d = (f - 1) * C.FAIXA_COMPRIMENTO
+	return 100 * ((d - A.D_MIN) / A.D_ALCANCE) ^ (1 / A.EXPOENTE)
+end
+
+--- Resultado completo de soltar com força p: { p, d, faixa, perfeita }.
+function Arremesso.resolver(p: number, janela: number?)
+	local d = Arremesso.distancia(p, janela)
+	return { p = p, d = d, faixa = Arremesso.faixa(d), perfeita = Arremesso.perfeita(p, janela) }
+end
+
+--- O tempo informado pelo cliente está dentro da tolerância do relógio do servidor? (anti-exploit do medidor)
+function Arremesso.tempoAceito(tCliente: number, agora: number): boolean
+	return type(tCliente) == "number" and tCliente == tCliente and math.abs(tCliente - agora) <= A.TOLERANCIA_TEMPO + 1e-9
+end
+
+--- Ciclo do medidor para o jogador: tutorial nos primeiros arremessos; `lento` (0..1, cachorro-quente) alonga o ciclo.
+function Arremesso.ciclo(arremessosFeitos: number, lento: number?): number
+	local base = (arremessosFeitos or 0) < A.TUTORIAL_ARREMESSOS and A.CICLO_TUTORIAL or A.CICLO
+	return base * (1 + (lento or 0))
+end
+
+return Arremesso
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">CarCatalog</string><ProtectedString name="Source"><![CDATA[-- Os 36 carros ORIGINAIS (design/brief.md §3). Sem marcas, logos ou nomes de modelos reais (tests/test_catalogo.lua
 -- tem a lista proibida). Adaptado do formato do CarCatalog do Porto Solaris Novo.
 -- Cada carro: id (snake_case, chave do save), nome (pt-BR), categoria (Config.CATEGORIAS), raridade (índice r),
 -- fator f (1,0 a 2,0: preço e renda dentro da raridade), cores { principal, detalhe },
@@ -93,7 +155,8 @@ function CarCatalog.get(id: string)
 end
 
 return CarCatalog
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Roube um Carro: TODOS os números do jogo (design/brief.md). Ajuste aqui, nunca no código dos sistemas.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Roube um Carro: TODOS os números do jogo (design/brief.md; v2: design/brief-v2.md, seções no fim). Ajuste aqui,
+-- nunca no código dos sistemas. CONTRATO v2 (G1.0): nomes das seções e campos congelados; valores são de ajuste.
 -- As contas ficam em Shared/Economia e Shared/Roubo (funções puras, tests/test_economia.lua e test_roubo_regras.lua).
 -- Sem Instances: lido pelo servidor, pelo cliente e pelos testes.
 local Config = {}
@@ -132,7 +195,7 @@ Config.ECONOMIA = {
 }
 
 Config.UPGRADES = {
-	VAGAS_INICIAIS = 6,
+	VAGAS_INICIAIS = 6, -- v1 (geometria da garagem da v1). v2: Config.BASES.VAGAS_INICIAIS
 	VAGAS_MAX = 20,
 	VAGA_CUSTO_BASE = 400, -- vaga n: 400 × 2,2^(n−7)
 	VAGA_CUSTO_FATOR = 2.2,
@@ -217,8 +280,152 @@ Config.CONQUISTAS = {
 	"dez_roubos", "dez_defesas", "garagem_cheia", "um_milhao", "todos_comuns", "carro_de_evento",
 }
 
+-- =====================================================================================================================
+-- v2 (design/brief-v2.md, design/plan-v2.md). Story: ROUBE-V2-G1.0. Contas em Shared/Arremesso, Shared/Faixas e
+-- Shared/Economia (tests/test_arremesso_regras.lua).
+-- =====================================================================================================================
+
+--- Recursos da v1 desligados na v2 (módulos preservados, não ligados). Main.server/Boot não iniciam o que for false.
+Config.RECURSOS = { esteira = false, compra = false, rouboPvP = false, escudo = false, travaPortao = false }
+
+--- As 10 bases da v2 (saguão). GARAGEM/UPGRADES.VAGAS_INICIAIS acima continuam sendo a garagem da v1 (8 garagens,
+--- 6 vagas) até o G1a (MapBuilder/GarageBuilder) e o G3 (PlayerData/Upgrades/Economia.custoVaga) lerem daqui.
+--- VAGAS_INICIAIS = 8: decisão do dono (2026-12-08). EXPANSAO_INICIAL: nível dado ao jogador novo (a v1 dava 1 = P).
+Config.BASES = { QUANTIDADE = 10, VAGAS_INICIAIS = 8, EXPANSAO_INICIAL = 0, MAX_PECAS = 312 }
+
+--- Mapa v2 (plan-v2 §1 e §5).
+Config.MAPA_V2 = { MAX_PECAS = 15000, RESERVA_CHAO = 600, REDE_VAZIO_Y = -40, STREAM_TIMEOUT = 5, PRACA_BARRACAS = 7 }
+
+--- Corredor: 10 faixas × 40 studs (Z 0 → 400), largura 60. Faixa = tier. pesos[r] por índice de raridade (soma 100).
+--- pesosEvento: usado na faixa enquanto há evento ativo (só a faixa 10 tem: a Limitada só sai lá).
+Config.CORREDOR = {
+	FAIXAS = 10,
+	FAIXA_COMPRIMENTO = 40,
+	COMPRIMENTO = 400,
+	LARGURA = 60,
+	Z0 = 0, -- Z local do início do corredor (a linha de arremesso fica em Z0)
+	REAPARECE = 45, -- s depois de levado
+	RESERVA = 20, -- s em que o ponto fica reservado ao arremessador
+	ENCAIXE_RAIO = 8, -- studs: ponto livre mais próximo
+	RECARGA_FAIXA_CHEIA = 2, -- s
+	BIOMAS = {
+		{ id = "grama", nome = "Grama", pontos = 6, pesos = { [1] = 90, [2] = 10 } },
+		{ id = "praia", nome = "Praia", pontos = 6, pesos = { [1] = 50, [2] = 50 } },
+		{ id = "deserto", nome = "Deserto", pontos = 6, pesos = { [2] = 80, [3] = 20 } },
+		{ id = "floresta", nome = "Floresta", pontos = 5, pesos = { [3] = 85, [4] = 15 } },
+		{ id = "neve", nome = "Neve", pontos = 5, pesos = { [3] = 40, [4] = 60 } },
+		{ id = "lava", nome = "Lava", pontos = 5, pesos = { [4] = 85, [5] = 15 } },
+		{ id = "neon", nome = "Cidade neon", pontos = 5, pesos = { [5] = 90, [6] = 10 } },
+		{ id = "doces", nome = "Doces", pontos = 4, pesos = { [5] = 40, [6] = 60 } },
+		{ id = "cogumelos", nome = "Cogumelos", pontos = 4, pesos = { [6] = 90, [7] = 10 } },
+		{ id = "espaco", nome = "Espaço", pontos = 4, pesos = { [7] = 100 }, pesosEvento = { [7] = 97, [8] = 3 } },
+	},
+}
+
+--- Medidor e voo da chave: p(t) = 100 × (1 − |1 − 2·frac(t/CICLO)|); d = D_MIN + (p/100)^EXPOENTE × D_ALCANCE;
+--- p ≥ PERFEITA_P → d + PERFEITA_BONUS; d ≤ D_MAX.
+Config.ARREMESSO = {
+	CICLO = 1.2,
+	CICLO_TUTORIAL = 1.8,
+	TUTORIAL_ARREMESSOS = 3,
+	D_MIN = 10,
+	D_ALCANCE = 390,
+	EXPOENTE = 1.3,
+	PERFEITA_P = 94,
+	PERFEITA_BONUS = 15,
+	D_MAX = 399,
+	TOLERANCIA_TEMPO = 0.3, -- s: soltar(tCliente) aceito se |tCliente − agora| ≤ isto
+	CHAVES_ATIVAS = 1,
+	XP = 2,
+}
+
+--- Lona: cor = Config.RARIDADES[r].cor (cor2 no Secreto). Revelação dura REVELACAO s (o jogador já pode andar).
+Config.LONA = { REVELACAO = 1.5 }
+
+--- Pegar e carregar (Carregar.luau). Entrega válida se tempo ≥ distância / (VELOCIDADE_NORMAL × (1 + BONUS_TETO) × FOLGA).
+Config.CARREGAR = {
+	PEGAR_SEGURAR = 0.5,
+	PEGAR_DISTANCIA = 8,
+	ESCALA = 0.35,
+	WALKSPEED = 14,
+	VELOCIDADE_NORMAL = 16,
+	BONUS_TETO = 0.45, -- bônus de velocidade somados, teto +45%
+	FOLGA_VELOCIDADE = 1.3,
+	XP_ENTREGA_POR_R = 10,
+}
+
+--- Dono (NPC): velocidade = VEL_BASE + VEL_POR_TIER × faixa (18..36).
+Config.DONO = {
+	DISTANCIA_CARRO = 6,
+	AGGRO = 25,
+	SUSTO = 1.5,
+	VEL_BASE = 16,
+	VEL_POR_TIER = 2,
+	PEGA = 4,
+	COLEIRA = 45,
+	ATORDOA = 2,
+	HZ = 10,
+	MAX_PERSEGUINDO = 10,
+}
+
+--- Sniper da polícia: poleiros nos telhados das faixas 3, 6 e 9; cada um cobre as faixas [de, ate]. Faixa 1 sem sniper.
+Config.SNIPER = {
+	POLEIROS = { { faixa = 3, de = 2, ate = 4 }, { faixa = 6, de = 5, ate = 7 }, { faixa = 9, de = 8, ate = 10 } },
+	LASER = 1.5,
+	ATORDOA = 1.2,
+	IMPULSO = 60,
+	RECARGA = 6,
+	IMUNE = 3,
+	HZ = 10,
+}
+
+--- Barracas da praça (7). venda = VENDA_SEGUNDOS × renda/s do carro. Rastros e pinturas: preço fixo.
+Config.BARRACAS = {
+	LISTA = { "vender", "fusao", "rastros", "bonus", "lanches", "pinturas", "robux" },
+	VENDA_SEGUNDOS = 120,
+	RASTROS = {
+		{ id = "fumaca", custo = 2000 }, { id = "faisca", custo = 10000 }, { id = "folhas", custo = 50000 },
+		{ id = "bolhas", custo = 150000 }, { id = "fogo", custo = 500000 }, { id = "neon", custo = 1500000 },
+		{ id = "estrelas", custo = 5000000 }, { id = "arco_iris", custo = 20000000 },
+	},
+	PINTURAS = {
+		{ id = "vermelho", cor = rgb(220, 50, 50), custo = 1000 }, { id = "azul", cor = rgb(50, 110, 230), custo = 5000 },
+		{ id = "verde", cor = rgb(60, 190, 90), custo = 10000 }, { id = "roxo", cor = rgb(150, 70, 220), custo = 25000 },
+		{ id = "dourado", cor = rgb(255, 190, 40), custo = 50000 }, { id = "preto", cor = rgb(30, 30, 38), custo = 100000 },
+	},
+	PINTURA_ALVOS = { "cerca", "vagas" },
+}
+
+--- Bônus da barraca: preço = max(PRECO_MIN, PRECO_R × R), R = renda/s total do jogador.
+Config.BOOSTS = {
+	velocidade = { mult = 0.30, duracao = 180, precoMin = 500, precoR = 60 },
+	ima = { duracao = 300, precoMin = 400, precoR = 30 },
+	renda2x = { mult = 2, duracao = 300, precoMin = 1500, precoR = 150 },
+}
+
+--- Lanches: um por vez (o novo substitui o atual), DURACAO s.
+Config.LANCHES = {
+	DURACAO = 60,
+	LISTA = {
+		pastel = { custo = 100, pulo = 0.40 },
+		acai = { custo = 200, velocidade = 0.15 },
+		cachorro_quente = { custo = 300, medidorLento = 0.25, janelaPerfeita = 10 }, -- janela perfeita p ≥ 100 − 10
+		sorvete = { custo = 250, atordoamento = -0.40 },
+	},
+}
+
+--- Fusão: ENTRADA carros da mesma raridade r → 1 sorteado de r+1 (r+1 ≤ MAX_RESULTADO). Taxa = TAXA_SEGUNDOS × rendaBase.
+Config.FUSAO = { ENTRADA = 3, TAXA_SEGUNDOS = 60, MAX_RESULTADO = 7, XP = 25 }
+
+--- Coleção (álbum de 36): completar uma raridade = insígnia + BONUS_POR_RARIDADE de renda permanente (teto TETO).
+--- Decisão do dono (2026-12-08): +5% por raridade completa.
+Config.COLECAO = { BONUS_POR_RARIDADE = 0.05, TETO = 0.40, XP_PRIMEIRO_MODELO = 50 }
+
+--- Robux v2 (os ids ficam só em config/ids.json).
+Config.ROBUX_V2 = { VAGAS_VIP = 4, PACOTE_DINHEIRO_R = 600, RENDA2X_PRODUTO = 900 }
+
 return Config
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">Economia</string><ProtectedString name="Source"><![CDATA[-- Contas da economia (design/brief.md §2, §4, §8). Funções PURAS: sem Instances, sem relógio, sem random interno
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">Economia</string><ProtectedString name="Source"><![CDATA[-- Contas da economia (design/brief.md §2, §4, §8). Funções PURAS: sem Instances, sem relógio, sem random interno
 -- (o sorteio recebe o número u em [0, 1)). Números em Shared/Config. Testes: tests/test_economia.lua.
 local Config = require(script.Parent.Config)
 local CarCatalog = require(script.Parent.CarCatalog)
@@ -243,13 +450,15 @@ function Economia.multJogador(nivelBonusRenda: number, nivel: number): number
 		* (1 + E.BONUS_POR_NIVEL_JOGADOR * math.min(nivel or 1, E.NIVEL_MAX_BONUS))
 end
 
---- Renda total/s da garagem, arredondada para baixo. ctx = { carros = { def, ... }, bonusRenda, nivel, multEvento, multRobux }.
+--- Renda total/s da garagem, arredondada para baixo. ctx = { carros = { def, ... }, bonusRenda, nivel, multEvento, multRobux,
+--- bonusColecao? } (v2: bonusColecao = Economia.bonusColecao(n), soma à parte: × (1 + bonusColecao)).
 function Economia.rendaTotal(ctx): number
 	local soma = 0
 	for _, c in ipairs(ctx.carros) do
 		soma = soma + Economia.renda(c)
 	end
 	local m = Economia.multJogador(ctx.bonusRenda or 0, ctx.nivel or 1) * (ctx.multEvento or 1) * (ctx.multRobux or 1)
+		* (1 + (ctx.bonusColecao or 0))
 	return math.floor(soma * m + 1e-9)
 end
 
@@ -326,6 +535,11 @@ function Economia.xpDe(acao: string, r: number?): number
 	if acao == "roubo" then return X.ROUBO_POR_R * r end
 	if acao == "impedir" then return X.IMPEDIR end
 	if acao == "minuto" then return X.POR_MINUTO end
+	-- v2
+	if acao == "arremesso" then return Config.ARREMESSO.XP end
+	if acao == "entrega" then return Config.CARREGAR.XP_ENTREGA_POR_R * r end
+	if acao == "fusao" then return Config.FUSAO.XP end
+	if acao == "primeiro_modelo" then return Config.COLECAO.XP_PRIMEIRO_MODELO end
 	return 0
 end
 
@@ -418,34 +632,96 @@ function Economia.eventoNoTempo(t: number)
 	return ativo, (k + 1) * EV.INTERVALO, idDe(k + 1)
 end
 
+-- ---------------------------------------------------------------- v2 (brief-v2 §4). CONTRATO CONGELADO (G1.0)
+
+--- Valor de venda do carro: VENDA_SEGUNDOS × renda/s (arredondado). Vale para o carro da base e o carregado.
+function Economia.venda(carro): number
+	return math.floor(Config.BARRACAS.VENDA_SEGUNDOS * Economia.renda(carro) + 0.5)
+end
+
+--- Raridade que sai da fusão de 3 carros da raridade r (nil = não se funde: Secreto, Limitada ou inválida).
+function Economia.fusaoResultado(r: number): number?
+	if type(r) ~= "number" or r < 1 or r + 1 > Config.FUSAO.MAX_RESULTADO then return nil end
+	return r + 1
+end
+
+--- Taxa da fusão que entrega a raridade rResultado: TAXA_SEGUNDOS × rendaBase (900 para Incomum … 120 mil para Secreto).
+function Economia.taxaFusao(rResultado: number): number?
+	local def = Config.RARIDADES[rResultado]
+	if not def or rResultado < 2 or rResultado > Config.FUSAO.MAX_RESULTADO then return nil end
+	return Config.FUSAO.TAXA_SEGUNDOS * def.rendaBase
+end
+
+--- Preço do bônus da barraca (Config.BOOSTS[id]) para renda total R: max(precoMin, precoR × R). nil = id desconhecido.
+function Economia.precoBoost(id: string, R: number): number?
+	local b = Config.BOOSTS[id]
+	if not b then return nil end
+	return math.max(b.precoMin, math.floor(b.precoR * math.max(R or 0, 0) + 0.5))
+end
+
+--- Bônus de renda da coleção para `completas` raridades completas: min(n × BONUS_POR_RARIDADE, TETO).
+function Economia.bonusColecao(completas: number): number
+	local c = Config.COLECAO
+	return math.min(math.max(completas or 0, 0) * c.BONUS_POR_RARIDADE, c.TETO)
+end
+
+--- Velocidade de andar com os bônus somados (fração, ex. 0.30 + 0.15), teto Config.CARREGAR.BONUS_TETO.
+function Economia.velocidade(base: number, bonus: number): number
+	return base * (1 + math.min(math.max(bonus or 0, 0), Config.CARREGAR.BONUS_TETO))
+end
+
+--- Tempo mínimo plausível para levar um carro por `distancia` studs (anti-teleporte da entrega).
+function Economia.tempoMinEntrega(distancia: number): number
+	local K = Config.CARREGAR
+	return distancia / (K.VELOCIDADE_NORMAL * (1 + K.BONUS_TETO) * K.FOLGA_VELOCIDADE)
+end
+
 return Economia
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">Esquema</string><ProtectedString name="Source"><![CDATA[-- CONTRATO CONGELADO (etapa A): esquema do save do jogador. PlayerData (etapa C) guarda exatamente isto.
--- Mudança de campo depois da etapa A: pedir ao Diretor Técnico e subir VERSAO com migração em Esquema.migrar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Esquema</string><ProtectedString name="Source"><![CDATA[-- CONTRATO CONGELADO (etapa A; v2 no G1.0): esquema do save do jogador. PlayerData guarda exatamente isto.
+-- Mudança de campo: pedir ao Diretor Técnico e subir VERSAO com migração em Esquema.migrar.
 --
 -- carros[uid] = { id = carroId do catálogo, vaga = 1..20 }      uid = GUID (HttpService:GenerateGUID(false))
--- Roubo (anti-dupe): tira o uid da vítima -> salva a vítima -> só então o uid entra no save do ladrão.
+-- Fusão (v2, anti-dupe): os 3 uids saem e o novo entra no MESMO UpdateAsync (Fusao.luau).
 -- removidosPendentes[uid] = true: uids tirados mas ainda não confirmados no save (PlayerData limpa ao salvar).
+--
+-- v1 → v2 (Esquema.migrar): mantém dinheiro, carros, vagas, upgrades (portão/escudo ficam guardados, desligados por
+-- Config.RECURSOS), bônus, xp, conquistas, stats, recibos e prefs; ganha colecao (semeada com os carros que o jogador
+-- já tem), rastros, rastroAtivo, pinturas, boostsAte, arremessos e os stats novos. Nada é apagado.
+local Config = require(script.Parent.Config)
+
 local Esquema = {}
 
-Esquema.VERSAO = 1
+Esquema.VERSAO = 2
 
 local PADRAO = {
-	versao = 1,
+	versao = 2,
 	dinheiro = 0, -- Config.ECONOMIA.DINHEIRO_INICIAL é dado na primeira entrada (presenteDado)
 	presenteDado = false, -- 250 + Bolinha já entregues
 	carros = {}, -- [uid] = { id, vaga }
-	upgrades = { vagas = 6, expansao = 0, portao = 0, bonusRenda = 0, iluminacao = 0, decoracao = {} },
+	upgrades = { vagas = Config.BASES.VAGAS_INICIAIS, expansao = 0, portao = 0, bonusRenda = 0, iluminacao = 0, decoracao = {} },
 	xp = 0,
 	conquistas = {}, -- [conquistaId] = true
-	stats = { compras = 0, roubos = 0, defesas = 0, rendaAcumulada = 0, carrosVistos = {} },
-	tempoJogo = 0, -- s de jogo no total (proteção de novato, conta nova)
-	perdeuNovato = false, -- roubou alguém: a proteção de novato acaba
+	stats = {
+		compras = 0, roubos = 0, defesas = 0, rendaAcumulada = 0, carrosVistos = {},
+		-- v2
+		entregas = 0, fusoes = 0, vendas = 0, pegoPeloDono = 0, atingidoSniper = 0, perfeitos = 0,
+	},
+	tempoJogo = 0, -- s de jogo no total
+	perdeuNovato = false, -- v1 (roubo entre jogadores, desligado)
 	ultimaSaida = 0, -- os.time() ao sair (renda offline)
-	escudoRecargaAte = 0,
+	escudoRecargaAte = 0, -- v1 (escudo, desligado)
 	recibos = {}, -- [PurchaseId] = true (livro de recibos Robux)
 	removidosPendentes = {},
 	historico = {}, -- últimas compras { id, preco, t }
 	prefs = { graficos = "auto", musica = true, sons = true },
+	-- v2
+	colecao = {}, -- [carroId] = true: entrou na coleção (entregue ou fundido)
+	insignias = {}, -- [raridadeIndice] = true: raridade completa (bônus Config.COLECAO)
+	rastros = {}, -- [rastroId] = true (comprados)
+	rastroAtivo = "", -- "" = nenhum
+	pinturas = {}, -- [alvo ("cerca"|"vagas")] = pinturaId
+	boostsAte = {}, -- [boostId] = os.time() de expiração (Config.BOOSTS)
+	arremessos = 0, -- total (tutorial: Config.ARREMESSO.TUTORIAL_ARREMESSOS primeiros)
 }
 
 local function copia(v)
@@ -455,30 +731,139 @@ local function copia(v)
 	return t
 end
 
+local function completar(d, p)
+	for k, v in pairs(p) do
+		if d[k] == nil then
+			d[k] = copia(v)
+		elseif type(v) == "table" and type(d[k]) == "table" and next(v) ~= nil then
+			completar(d[k], v)
+		end
+	end
+end
+
 --- Save novo (cópia profunda do padrão).
 function Esquema.novo()
 	return copia(PADRAO)
 end
 
---- Completa um save antigo/parcial com os campos que faltam (não apaga nada). Devolve o próprio save.
-function Esquema.migrar(dados)
-	if type(dados) ~= "table" then return Esquema.novo() end
-	local function completar(d, p)
-		for k, v in pairs(p) do
-			if d[k] == nil then
-				d[k] = copia(v)
-			elseif type(v) == "table" and type(d[k]) == "table" and next(v) ~= nil then
-				completar(d[k], v)
-			end
+--- v1 → v2: semeia a coleção com os modelos que o jogador já tem. Não apaga nem altera campos da v1.
+local function v1paraV2(d)
+	d.colecao = type(d.colecao) == "table" and d.colecao or {}
+	if type(d.carros) == "table" then
+		for _, c in pairs(d.carros) do
+			if type(c) == "table" and type(c.id) == "string" then d.colecao[c.id] = true end
 		end
 	end
+end
+
+--- Completa um save antigo/parcial com os campos que faltam e aplica as migrações de versão (não apaga nada).
+--- Devolve o próprio save (ou um novo se `dados` não for tabela).
+function Esquema.migrar(dados)
+	if type(dados) ~= "table" then return Esquema.novo() end
+	local de = tonumber(dados.versao) or 1
+	if de < 2 then v1paraV2(dados) end
 	completar(dados, PADRAO)
 	dados.versao = Esquema.VERSAO
 	return dados
 end
 
 return Esquema
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Formato</string><ProtectedString name="Source"><![CDATA[-- Números e tempos em pt-BR para a interface ("1,5 mil", "2,3 mi", "4 bi", "01:05"). Puro.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Faixas</string><ProtectedString name="Source"><![CDATA[-- Faixas do corredor (design/brief-v2.md §2–3): bioma, pesos de raridade, sorteio por faixa, velocidade do dono,
+-- geometria em Z e cobertura dos snipers. Funções PURAS (o sorteio recebe u em [0, 1)). Números em Config.CORREDOR,
+-- Config.DONO e Config.SNIPER. Testes: tests/test_arremesso_regras.lua. CONTRATO CONGELADO (G1.0).
+local Config = require(script.Parent.Config)
+
+local C = Config.CORREDOR
+local Faixas = {}
+
+--- Dados do bioma da faixa f (1..10): { id, nome, pontos, pesos, pesosEvento? }.
+function Faixas.bioma(f: number)
+	return C.BIOMAS[f]
+end
+
+--- Pesos de raridade da faixa f ({ [r] = peso }, soma 100). `eventoId` ativo: usa pesosEvento (se houver) e aplica
+--- o `mult` do evento (Config.EVENTOS) a cada raridade presente. Devolve uma tabela nova.
+function Faixas.pesos(f: number, eventoId: string?)
+	local b = C.BIOMAS[f]
+	local base = (eventoId and b.pesosEvento) or b.pesos
+	local mult = {}
+	if eventoId then
+		for _, e in ipairs(Config.EVENTOS.LISTA) do
+			if e.id == eventoId then mult = e.mult or {} end
+		end
+	end
+	local t = {}
+	for r, w in pairs(base) do t[r] = w * (mult[r] or 1) end
+	return t
+end
+
+--- Sorteia a raridade de um ponto da faixa f com u em [0, 1).
+function Faixas.sortearRaridade(f: number, u: number, eventoId: string?): number
+	local pesos = Faixas.pesos(f, eventoId)
+	local total = 0
+	for r = 1, #Config.RARIDADES do total = total + (pesos[r] or 0) end
+	local alvo, acc, ultima = u * total, 0, 1
+	for r = 1, #Config.RARIDADES do
+		local w = pesos[r] or 0
+		if w > 0 then
+			acc = acc + w
+			ultima = r
+			if alvo < acc then return r end
+		end
+	end
+	return ultima
+end
+
+--- Velocidade do dono do carro da faixa f: VEL_BASE + VEL_POR_TIER × f.
+function Faixas.velocidadeDono(f: number): number
+	return Config.DONO.VEL_BASE + Config.DONO.VEL_POR_TIER * f
+end
+
+--- Número de pontos (âncoras de carro) da faixa f; Faixas.totalPontos() = 50.
+function Faixas.pontos(f: number): number
+	return C.BIOMAS[f].pontos
+end
+
+function Faixas.totalPontos(): number
+	local n = 0
+	for _, b in ipairs(C.BIOMAS) do n = n + b.pontos end
+	return n
+end
+
+--- Intervalo em Z local (a partir de CORREDOR.Z0) da faixa f: z0, z1.
+function Faixas.intervaloZ(f: number)
+	local z0 = C.Z0 + (f - 1) * C.FAIXA_COMPRIMENTO
+	return z0, z0 + C.FAIXA_COMPRIMENTO
+end
+
+--- Faixa do Z local (nil fora do corredor).
+function Faixas.faixaDoZ(z: number): number?
+	local f = math.floor((z - C.Z0) / C.FAIXA_COMPRIMENTO) + 1
+	if f < 1 or f > C.FAIXAS then return nil end
+	return f
+end
+
+--- Índice do poleiro de sniper que cobre a faixa f (nil = sem sniper, como a faixa 1).
+function Faixas.sniperDaFaixa(f: number): number?
+	for i, p in ipairs(Config.SNIPER.POLEIROS) do
+		if f >= p.de and f <= p.ate then return i end
+	end
+	return nil
+end
+
+--- Cor da lona para a raridade r (Config.RARIDADES[r].cor).
+function Faixas.corLona(r: number): Color3
+	return Config.RARIDADES[r].cor
+end
+
+--- Escapa a pé? coleira ≤ susto / (1/vCarga − 1/vDono) (brief-v2 §2). vDono ≤ vCarga = sempre escapa.
+function Faixas.escapa(vCarga: number, vDono: number): boolean
+	if vDono <= vCarga then return true end
+	return Config.DONO.COLEIRA <= Config.DONO.SUSTO / (1 / vCarga - 1 / vDono)
+end
+
+return Faixas
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Formato</string><ProtectedString name="Source"><![CDATA[-- Números e tempos em pt-BR para a interface ("1,5 mil", "2,3 mi", "4 bi", "01:05"). Puro.
 -- maiusculas() adaptado de roblox-fazenda-amiga/src/Craques.lua (string.upper não conhece acentos).
 local Formato = {}
 
@@ -550,7 +935,7 @@ function Formato.maiusculas(s: string): string
 end
 
 return Formato
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Graficos</string><ProtectedString name="Source"><![CDATA[-- Nível de gráficos do jogo: "alto", "medio" ou "baixo". A opção do jogador fica nas prefs do save
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Graficos</string><ProtectedString name="Source"><![CDATA[-- Nível de gráficos do jogo: "alto", "medio" ou "baixo". A opção do jogador fica nas prefs do save
 -- (`prefs.graficos`: "auto" | "alto" | "medio" | "baixo", padrão "auto"; o Diário muda com a ação "Prefs").
 -- StarterPlayerScripts/Graficos.client resolve o nível, põe no atributo "Graficos" do LocalPlayer e ajusta a luz;
 -- EfeitosCarro.client e Exposicao.client leem esse atributo (e GetAttributeChangedSignal).
@@ -717,7 +1102,7 @@ function Graficos.girarAgora(nivel: string, dist: number, naTela: boolean, desde
 end
 
 return Graficos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json. NÃO EDITAR: mude o JSON e rode python3 build.py.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json. NÃO EDITAR: mude o JSON e rode python3 build.py.
 -- Id 0 = ainda não existe no Roblox (o jogo usa a reserva: carro de código, som/imagem ausente).
 return {
 	universo = 10781707792,
@@ -760,9 +1145,11 @@ return {
 		saci_turbo = 0,
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- CONTRATO CONGELADO (etapa A): nomes, direção e formato dos remotos servidor↔cliente, e atributos das Instances
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- CONTRATO CONGELADO (etapa A; v2 no G1.0, plan-v2 §2): nomes, direção e formato dos remotos servidor↔cliente, e atributos das Instances
 -- que o cliente lê. O cliente só PEDE; o servidor valida tudo (tipos aqui + regras em Roubo/Economia).
--- Mudança depois da etapa A: pedir ao Diretor Técnico (C e E dependem disto ao mesmo tempo).
+-- Mudança: pedir ao Diretor Técnico (servidor e UI dependem disto ao mesmo tempo).
+-- v2: os remotos da v1 continuam na lista (módulos preservados); os de Remotes.DESLIGADOS respondem
+-- (false, "desligado") enquanto a flag de Config.RECURSOS estiver false.
 --
 -- Servidor: Remotes.criar(ReplicatedStorage) uma vez no início (Main.server). Cliente: Remotes.obter(ReplicatedStorage).
 -- Funções devolvem sempre (ok: boolean, motivoOuDado). motivo = chave de Textos.MOTIVOS.
@@ -780,6 +1167,12 @@ Remotes.FUNCOES = {
 	Coletar = { args = {} }, -- coleta o cofre (o tapete faz o mesmo no servidor) -> ok, valor
 	MudarPref = { args = { "string", "any" } }, -- chave de Esquema.prefs, valor -> ok
 	PedirEstado = { args = {} }, -- -> ok, Estado (formato abaixo)
+	-- v2
+	Arremesso = { args = { "string", "number?" } }, -- ("iniciar") -> ok, motivo|{ t0, ciclo }; ("soltar", tServidorNoCliente) -> ok, motivo|{ p, d, faixa, perfeita, pontoId? }
+	Pegar = { args = { "number" } }, -- pontoId -> ok, motivo|{ raridade, revelaEm }
+	Barraca = { args = { "string", "string", "string?" } }, -- barracaId (Config.BARRACAS.LISTA), itemId, extra? (uid na venda; alvo na pintura) -> ok, motivo|valor
+	Fusao = { args = { "string", "string", "string" } }, -- 3 uids da mesma raridade -> ok, motivo|{ uid, carroId }
+	Colecao = { args = {} }, -- -> ok, { modelos = { [carroId] = true }, completas = { [r] = true }, bonus }
 }
 
 --- Cliente -> servidor (RemoteEvent, sem resposta).
@@ -799,14 +1192,41 @@ Remotes.EVENTOS = {
 	Evento = "{ id|nil, fim?, proximoId, proximoInicio } (tempos em workspace:GetServerTimeNow())",
 	Conquista = "{ id, xp }",
 	Coleta = "{ valor, garagem } chuva de moedas",
+	-- v2
+	Chave = "{ jogadorId, de: Vector3, ate: Vector3, faixa, perfeita, pontoId? } voo da chave (todos veem)",
+	Entrega = "{ uid, carroId, raridade, vaga, novoNaColecao, xp } carro entregue na base",
+	Pego = "{ por = 'dono'|'sniper', ate } o jogador foi atordoado (ate em workspace:GetServerTimeNow())",
+	ColecaoNova = "{ carroId, raridadeCompleta?, bonus } entrou um modelo novo no álbum",
 }
+
+--- Remotos da v1 que dependem de uma flag de Config.RECURSOS (false = o servidor responde (false, "desligado")).
+Remotes.DESLIGADOS = {
+	Comprar = "esteira",
+	ComprarConcessionaria = "compra",
+	TrancarPortao = "travaPortao",
+	IniciarRoubo = "rouboPvP",
+	SoltarRoubo = "rouboPvP",
+	Golpear = "rouboPvP",
+}
+
+--- O remoto está ligado com estas flags? (remotos fora de DESLIGADOS estão sempre ligados)
+function Remotes.ligado(nome: string, recursos): boolean
+	local flag = Remotes.DESLIGADOS[nome]
+	return flag == nil or (recursos and recursos[flag] == true) or false
+end
 
 --- Atributos que o servidor põe nas Instances (o cliente lê com GetAttribute / GetAttributeChangedSignal).
 Remotes.ATRIBUTOS = {
 	Unidade = { "UnidadeId:number", "CarroId:string", "Raridade:number", "Preco:number", "Renda:number", "ExpiraEm:number", "Vendida:boolean" },
 	Garagem = { "Indice:number", "DonoId:number", "DonoNome:string", "Trancada:boolean", "TravaAte:number", "EscudoAte:number" },
 	CarroNaVaga = { "Uid:string", "CarroId:string", "DonoId:number", "Vaga:number", "SendoRoubado:boolean" },
-	Jogador = { "Graficos:string", "Carregando:string" },
+	Jogador = { "Graficos:string", "Carregando:string", "AtordoadoAte:number", "Rastro:string", "Lanche:string", "LancheAte:number" },
+	-- v2
+	Ponto = { "PontoId:number", "Faixa:number", "Raridade:number", "Livre:boolean", "ReservadoPor:number", "ReservaAte:number", "ReapareceEm:number" },
+	Lona = { "Revelando:boolean", "RevelaEm:number", "Raridade:number", "CarroId:string" },
+	Dono = { "PontoId:number", "Estado:string", "AlvoId:number" }, -- Estado: parado|susto|persegue|volta
+	Sniper = { "Poleiro:number", "MiraEm:number", "AlvoId:number", "RecargaAte:number" },
+	Workspace = { "ServidorPronto:boolean" },
 }
 
 local function tipoOk(esperado: string, v): boolean
@@ -862,7 +1282,7 @@ function Remotes.obter(pai: Instance)
 end
 
 return Remotes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Roubo</string><ProtectedString name="Source"><![CDATA[-- Regras do roubo (design/brief.md §5). Funções PURAS: o RouboService (etapa C) monta o ctx com os dados do servidor
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Roubo</string><ProtectedString name="Source"><![CDATA[-- Regras do roubo (design/brief.md §5). Funções PURAS: o RouboService (etapa C) monta o ctx com os dados do servidor
 -- e pergunta aqui. Números em Config.ROUBO. Testes: tests/test_roubo_regras.lua.
 local Config = require(script.Parent.Config)
 
@@ -950,7 +1370,7 @@ function Roubo.podeTrancar(ctx): (boolean, string?, number?)
 end
 
 return Roubo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Textos</string><ProtectedString name="Source"><![CDATA[-- Todo o texto pt-BR do jogo (chave -> frase). Dono a partir da etapa E (interface); C só lê.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">Textos</string><ProtectedString name="Source"><![CDATA[-- Todo o texto pt-BR do jogo (chave -> frase). Dono a partir da etapa E (interface); C só lê.
 -- Textos.f(chave, ...) aplica string.format; chave desconhecida devolve a própria chave (aparece no teste de UI).
 -- Nomes de carros, raridades e eventos ficam nos dados (CarCatalog, Config) e não se repetem aqui.
 local Textos = {}
@@ -1077,6 +1497,8 @@ Textos.T = {
 
 --- Motivos de recusa (servidor → Aviso). Chaves de Roubo.MOTIVOS e das compras.
 Textos.MOTIVOS = {
+	desligado = "Isso não existe mais nesta versão",
+	nao_implementado = "Em breve!",
 	propria_garagem = "Esse carro já é seu",
 	conta_nova = "Jogue mais um pouco antes de roubar",
 	ja_carregando = "Você já está carregando um carro",
@@ -1126,7 +1548,7 @@ function Textos.f(chave: string, ...): string
 end
 
 return Textos
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Servidor do Roube um Carro: liga tudo (design/plan.md §2 e §4-C). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Servidor do Roube um Carro: liga tudo (design/plan.md §2 e §4-C). Story: ROUBE-C.
 -- Ordem: Remotes -> mapa -> PlayerData/Robux/AntiAbuso -> serviços -> jogadores -> BindToClose -> Heartbeat.
 -- Todo o estado anda pelo `ctx` (injeção de dependência; os testes rodam este script e usam o handle devolvido).
 -- ctx.rodar(fn, ...) = task.spawn (os testes trocam por chamada direta). Estado ao cliente: no máx. ESTADO_HZ por s.
@@ -1138,6 +1560,8 @@ local Modules = game:GetService("ServerStorage").Modules
 local Remotes = require(RS.Shared.Remotes)
 local Economia = require(RS.Shared.Economia)
 local MapBuilder = require(Modules.MapBuilder)
+local Boot = require(Modules.Boot)
+local RECURSOS = require(RS.Shared.Config).RECURSOS -- v2: esteira, compra e roubo desligados (plan-v2 §2)
 
 local AJUSTES = { ESTADO_HZ = 4, AUTOSAVE = 60, PREFS = { graficos = { "auto", "alto", "medio", "baixo" } } }
 
@@ -1178,20 +1602,10 @@ end
 function ctx.aviso(plr, chave, tipo, args) ctx.enviar(plr, "Aviso", { chave = chave, args = args or {}, tipo = tipo or "info" }) end
 function ctx.sujo(plr) sujos[plr] = true end
 
-ctx.dados = mod("PlayerData")
-ctx.anti = mod("AntiAbuso")
-ctx.robux = mod("Robux")
-ctx.garagens = mod("GarageService")
-ctx.progresso = mod("Progresso")
-ctx.renda = mod("Renda")
-ctx.eventos = mod("Eventos")
-ctx.esteira = mod("Esteira")
-ctx.conc = mod("Concessionaria")
-ctx.roubo = mod("RouboService")
-ctx.upgrades = mod("Upgrades")
-for _, n in ipairs({ "dados", "anti", "robux", "garagens", "progresso", "renda", "eventos", "esteira", "conc", "roubo", "upgrades" }) do
-	ctx[n].iniciar(ctx)
-end
+-- serviços ligados (Boot.servicos): os desligados por Config.RECURSOS ficam nil em ctx e não são iniciados
+local servicos = Boot.servicos(RECURSOS)
+for _, sv in ipairs(servicos) do ctx[sv.chave] = mod(sv.modulo) end
+for _, sv in ipairs(servicos) do ctx[sv.chave].iniciar(ctx) end
 
 --- Estado completo do jogador (remoto Estado / PedirEstado; formato em Remotes.EVENTOS.Estado).
 function ctx.estado(plr)
@@ -1204,7 +1618,7 @@ function ctx.estado(plr)
 	local e = { dinheiro = d.dinheiro, rendaPorSeg = ctx.renda.porSeg(plr), cofre = math.floor(ctx.renda.cofre(plr)), nivel = nivel,
 		xp = d.xp, xpProx = Economia.xpParaNivel(nivel + 1), carros = carros, upgrades = d.upgrades,
 		tetoVagas = Economia.tetoVagas(d.upgrades.expansao) }
-	for k, v in pairs(ctx.roubo.estado(plr, agora)) do e[k] = v end
+	if ctx.roubo then for k, v in pairs(ctx.roubo.estado(plr, agora)) do e[k] = v end end
 	return e
 end
 
@@ -1212,7 +1626,10 @@ end
 local F = {
 	Comprar = function(plr, id) return ctx.esteira.comprar(plr, id) end,
 	ComprarConcessionaria = function(plr, id) return ctx.conc.comprar(plr, id) end,
-	ComprarUpgrade = function(plr, tipo, item) return ctx.upgrades.comprar(plr, tipo, item) end,
+	ComprarUpgrade = function(plr, tipo, item)
+		if (tipo == "portao" and not RECURSOS.travaPortao) or (tipo == "escudo" and not RECURSOS.escudo) then return false, "desligado" end
+		return ctx.upgrades.comprar(plr, tipo, item)
+	end,
 	TrancarPortao = function(plr) return ctx.roubo.trancar(plr) end,
 	IniciarRoubo = function(plr, uid) return ctx.roubo.comecar(plr, uid) end,
 	Coletar = function(plr) if not ctx.dados.get(plr) then return false, "invalido" end return true, ctx.renda.coletar(plr) end,
@@ -1227,9 +1644,18 @@ local F = {
 	end,
 	PedirEstado = function(plr) local e = ctx.estado(plr) return e ~= nil, e end,
 }
-for nome, fn in pairs(F) do pasta[nome].OnServerInvoke = ctx.anti.envolverFuncao(nome, fn) end
-pasta.SoltarRoubo.OnServerEvent:Connect(ctx.anti.envolverEvento("SoltarRoubo", function(plr) ctx.roubo.soltar(plr) end))
-pasta.Golpear.OnServerEvent:Connect(ctx.anti.envolverEvento("Golpear", function(plr, id) ctx.roubo.golpear(plr, id) end))
+-- v2 (stubs do G1.0; o G1b/G2/G3 ligam no Boot)
+local function naoImpl() return false, "nao_implementado" end
+for _, nome in ipairs({ "Arremesso", "Pegar", "Barraca", "Fusao", "Colecao" }) do F[nome] = naoImpl end
+local function desligado() return false, "desligado" end
+for nome, fn in pairs(F) do
+	if not Remotes.ligado(nome, RECURSOS) then fn = desligado end
+	pasta[nome].OnServerInvoke = ctx.anti.envolverFuncao(nome, fn)
+end
+if Remotes.ligado("SoltarRoubo", RECURSOS) then
+	pasta.SoltarRoubo.OnServerEvent:Connect(ctx.anti.envolverEvento("SoltarRoubo", function(plr) ctx.roubo.soltar(plr) end))
+	pasta.Golpear.OnServerEvent:Connect(ctx.anti.envolverEvento("Golpear", function(plr, id) ctx.roubo.golpear(plr, id) end))
+end
 
 -- ---------------------------------------------------------------- jogadores
 local function entrar(plr)
@@ -1257,7 +1683,7 @@ end
 
 local function sair(plr)
 	if not ctx.dados.get(plr) then return end
-	ctx.roubo.sair(plr)
+	if ctx.roubo then ctx.roubo.sair(plr) end
 	ctx.renda.sair(plr)
 	ctx.dados.get(plr).ultimaSaida = os.time()
 	ctx.dados.soltar(plr)
@@ -1278,9 +1704,9 @@ local acEstado, acSave = 0, 0
 local function passo(dt: number)
 	local agora = ctx.agora()
 	ctx.eventos.passo(agora)
-	ctx.conc.passo(agora)
-	ctx.esteira.passo(agora)
-	ctx.roubo.passo(agora)
+	if ctx.conc then ctx.conc.passo(agora) end
+	if ctx.esteira then ctx.esteira.passo(agora) end
+	if ctx.roubo then ctx.roubo.passo(agora) end
 	ctx.renda.passo(agora)
 	ctx.garagens.passo(agora)
 	ctx.progresso.passo(dt)
@@ -1302,7 +1728,7 @@ end
 RunService.Heartbeat:Connect(passo)
 
 return { mapa = mapa, garagens = mapa.garagens, ctx = ctx, passo = passo, entrar = entrar, sair = sair, remotos = pasta }
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">AntiAbuso</string><ProtectedString name="Source"><![CDATA[-- Anti-abuso do servidor (design/brief.md §5 "Anti-abuso"; plan.md §6: ≤ 10 remotos/s por jogador). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">AntiAbuso</string><ProtectedString name="Source"><![CDATA[-- Anti-abuso do servidor (design/brief.md §5 "Anti-abuso"; plan.md §6: ≤ 10 remotos/s por jogador). Story: ROUBE-C.
 -- Todo remoto passa por envolverFuncao/envolverEvento: limite por jogador (janela de 1 s), tipos do contrato
 -- (Remotes.validar: tipo errado, NaN/inf, argumento a mais = recusa) e pcall (erro no handler não derruba nada).
 -- Distância: perto() confere a posição do personagem no servidor (prompt de longe / teleporte = recusa).
@@ -1384,7 +1810,139 @@ end
 function AntiAbuso.sair(plr) janela[plr] = nil end
 
 return AntiAbuso
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">CarBuilder</string><ProtectedString name="Source"><![CDATA[-- CarBuilder (etapa D). CONTRATO CONGELADO (etapa A): a assinatura e o Model devolvido; Esteira, GarageService e
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Arremesso</string><ProtectedString name="Source"><![CDATA[-- Arremesso (v2, plan-v2 §2): medidor autoritativo da chave (padrão Chute: iniciar -> t0; soltar(tCliente) aceito se |t − agora| ≤ 0,3 s), pouso, encaixe, reserva e reaparecimento dos pontos.
+-- STUB do G1.0: API congelada; o miolo é do G2 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
+-- Serviço: Arremesso.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+
+local Arremesso = {}
+local ctx = nil -- luacheck: ignore
+
+--- Guarda o ctx do servidor. Não liga nada no stub.
+function Arremesso.iniciar(c)
+	ctx = c
+end
+
+--- Passo do laço (Heartbeat). Stub: nada.
+function Arremesso.passo(agora: number) end
+
+--- O jogador saiu: limpa o estado dele.
+function Arremesso.sair(plr) end
+
+--- Remoto Arremesso("iniciar"): começa o medidor. -> ok, motivo|{ t0, ciclo }
+function Arremesso.iniciarMedidor(plr, agora: number)
+	return false, "nao_implementado"
+end
+
+--- Remoto Arremesso("soltar", tCliente): confere o tempo (Shared/Arremesso.tempoAceito), calcula p, d e faixa e encaixa
+--- a chave (raio Config.CORREDOR.ENCAIXE_RAIO; senão o livre mais próximo da faixa; faixa cheia -> "faixa_cheia").
+--- -> ok, motivo|{ p, d, faixa, perfeita, pontoId? }
+function Arremesso.soltar(plr, tCliente: number, agora: number)
+	return false, "nao_implementado"
+end
+
+--- Ponto pontoId: { id, faixa, raridade, livre, reservadoPor?, reservaAte?, reapareceEm? } (nil = não existe).
+function Arremesso.ponto(pontoId: number)
+	return nil
+end
+
+--- O carro do ponto foi levado/devolvido: marca reaparecimento (Config.CORREDOR.REAPARECE) ou cobre de novo.
+function Arremesso.levado(pontoId: number, agora: number) end
+function Arremesso.devolvido(pontoId: number, agora: number) end
+
+return Arremesso
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Barracas</string><ProtectedString name="Source"><![CDATA[-- Barracas (v2, plan-v2 §2): tapetes da praça, compras, buffs com expiração (ctx.buffs:ativo(plr, id)), lanches, rastros, pinturas/decoração.
+-- STUB do G1.0: API congelada; o miolo é do G3 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
+-- Serviço: Barracas.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+
+local Barracas = {}
+local ctx = nil -- luacheck: ignore
+
+--- Guarda o ctx do servidor. Não liga nada no stub.
+function Barracas.iniciar(c)
+	ctx = c
+end
+
+--- Passo do laço (Heartbeat). Stub: nada.
+function Barracas.passo(agora: number) end
+
+--- O jogador saiu: limpa o estado dele.
+function Barracas.sair(plr) end
+
+--- Remoto Barraca(barracaId, itemId, extra?). -> ok, motivo|valor
+function Barracas.comprar(plr, barracaId: string, itemId: string, extra: string?)
+	return false, "nao_implementado"
+end
+
+--- Vende um carro (uid da base, ou "carregado"). -> ok, motivo|valor (Economia.venda)
+function Barracas.vender(plr, uid: string)
+	return false, "nao_implementado"
+end
+
+--- O bônus/lanche `id` está ativo para plr agora?
+function Barracas.ativo(plr, id: string, agora: number): boolean
+	return false
+end
+
+return Barracas
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- Boot da v2 (plan-v2 §0 e §1.2). ESQUELETO do G1.0: a lista de serviços, as flags e o formato do Diagnostico estão
+-- congelados; o G1b move o miolo do Main.server para Boot.iniciar e o Main.server vira 3 linhas.
+-- Ordem (G1b): Remotes.criar -> handlers + PlayerAdded (fila até o mapa essencial) -> MapBuilder.essencial ->
+-- serviços (Boot.servicos) -> task.spawn(MapBuilder.decor) -> workspace:SetAttribute("ServidorPronto", true) ->
+-- ServerStorage.Diagnostico (BindableFunction) devolvendo Boot.diagnosticoVazio() preenchido.
+local Boot = {}
+
+--- Serviços na ordem de `iniciar(ctx)`. chave = campo em ctx; recurso = flag de Config.RECURSOS que liga o serviço
+--- (nil = sempre ligado). Os módulos v2 começam como stubs (G2/G3 trocam o miolo, a chave fica).
+Boot.SERVICOS = {
+	{ chave = "dados", modulo = "PlayerData" },
+	{ chave = "anti", modulo = "AntiAbuso" },
+	{ chave = "robux", modulo = "Robux" },
+	{ chave = "garagens", modulo = "GarageService" },
+	{ chave = "progresso", modulo = "Progresso" },
+	{ chave = "renda", modulo = "Renda" },
+	{ chave = "eventos", modulo = "Eventos" },
+	{ chave = "esteira", modulo = "Esteira", recurso = "esteira" },
+	{ chave = "conc", modulo = "Concessionaria", recurso = "compra" },
+	{ chave = "roubo", modulo = "RouboService", recurso = "rouboPvP" },
+	{ chave = "upgrades", modulo = "Upgrades" },
+	-- v2
+	{ chave = "carregar", modulo = "Carregar" },
+	{ chave = "lona", modulo = "Lona" },
+	{ chave = "arremesso", modulo = "Arremesso" },
+	{ chave = "donos", modulo = "DonoNPC" },
+	{ chave = "sniper", modulo = "Sniper" },
+	{ chave = "barracas", modulo = "Barracas" },
+	{ chave = "fusao", modulo = "Fusao" },
+}
+
+--- Os serviços ligados com estas flags (Config.RECURSOS), na ordem de Boot.SERVICOS.
+function Boot.servicos(recursos)
+	local t = {}
+	for _, s in ipairs(Boot.SERVICOS) do
+		if s.recurso == nil or (recursos and recursos[s.recurso] == true) then table.insert(t, s) end
+	end
+	return t
+end
+
+--- Formato do Diagnostico (contrato com tests/teste_no_roblox.luau): valores iniciais.
+function Boot.diagnosticoVazio()
+	return { partes = 0, bases = 0, spawn = false, remotos = 0, ligados = 0, erros = {}, autoRun = false }
+end
+
+--- Sobe o servidor. opts = { teste: boolean? } (o smoke chama com teste = true quando o Script do lugar não rodou).
+--- Devolve BootHandle { mapa, ctx, remotos, passo, entrar, sair, diagnostico }. G1.0: ainda não implementado
+--- (o Main.server da v1 continua subindo o jogo, já respeitando Config.RECURSOS via Boot.servicos).
+function Boot.iniciar(opts)
+	local _ = opts
+	return nil, "nao_implementado"
+end
+
+return Boot
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">CarBuilder</string><ProtectedString name="Source"><![CDATA[-- CarBuilder (etapa D). CONTRATO CONGELADO (etapa A): a assinatura e o Model devolvido; Esteira, GarageService e
 -- RouboService (C) só usam isto.
 --
 -- CarBuilder.build(def, cf: CFrame, opts?) -> Model
@@ -1565,7 +2123,7 @@ function CarBuilder.build(def, cf: CFrame, opts)
 end
 
 return CarBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">CarFormas</string><ProtectedString name="Source"><![CDATA[-- CarFormas (etapa D): as 9 bases de categoria e as variantes dos 36 carros.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">CarFormas</string><ProtectedString name="Source"><![CDATA[-- CarFormas (etapa D): as 9 bases de categoria e as variantes dos 36 carros.
 --   CarFormas.BASES[categoria] = { malha = assetId (0 = ainda não enviada), comprimento, asaPadrao, faixaPadrao }
 --     malha: modelo 3D gerado por tools/modelagem/carro_param.py (fonte dos ids: assets/modelos/ids.json).
 --   CarFormas.variante(def) -> { base, asa, faixa, aro ("A"|"B"), corAro ("escuro"|"cromado"|"detalhe") }
@@ -1714,7 +2272,54 @@ function CarFormas.build(def, v, esc)
 end
 
 return CarFormas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Concessionaria</string><ProtectedString name="Source"><![CDATA[-- Concessionária e Área Secreta (design/brief.md §7; plan.md §2). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Carregar</string><ProtectedString name="Source"><![CDATA[-- Carregar (v2, plan-v2 §2): pegar (prompt 0,5 s), encolher às costas, velocidade, entregar na cerca, devolver; helper Atordoar (único dono do WalkSpeed).
+-- STUB do G1.0: API congelada; o miolo é do G2 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
+-- Serviço: Carregar.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+
+local Carregar = {}
+local ctx = nil -- luacheck: ignore
+
+--- Guarda o ctx do servidor. Não liga nada no stub.
+function Carregar.iniciar(c)
+	ctx = c
+end
+
+--- Passo do laço (Heartbeat). Stub: nada.
+function Carregar.passo(agora: number) end
+
+--- O jogador saiu: limpa o estado dele.
+function Carregar.sair(plr) end
+
+--- Pega o carro do ponto (≤ Config.CARREGAR.PEGAR_DISTANCIA studs, reservado ou livre). -> ok, motivo|{ raridade, revelaEm }
+function Carregar.pegar(plr, pontoId: number, agora: number)
+	return false, "nao_implementado"
+end
+
+--- O que o jogador carrega: { pontoId, carroId, raridade, desde } ou nil.
+function Carregar.carregando(plr)
+	return nil
+end
+
+--- Entrega na própria base (dentro da cerca, tempo ≥ Economia.tempoMinEntrega). -> ok, motivo|{ uid, vaga }
+function Carregar.entregar(plr, agora: number)
+	return false, "nao_implementado"
+end
+
+--- Devolve o carro ao ponto de origem (pego pelo dono, saiu do jogo, morreu).
+function Carregar.devolver(plr, motivo: string) end
+
+--- Atordoa (WalkSpeed 0) por `segundos`, com empurrão opcional. Único lugar que mexe no WalkSpeed.
+function Carregar.atordoar(plr, segundos: number, empurrao: Vector3?, agora: number) end
+
+--- WalkSpeed atual do jogador (normal/carregando × bônus, teto Config.CARREGAR.BONUS_TETO).
+function Carregar.velocidade(plr): number
+	return Config.CARREGAR.VELOCIDADE_NORMAL
+end
+
+return Carregar
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Concessionaria</string><ProtectedString name="Source"><![CDATA[-- Concessionária e Área Secreta (design/brief.md §7; plan.md §2). Story: ROUBE-C.
 -- Estoque fixo que roda a cada ROTACAO s (QTD carros Raro..Mítico, preço da fórmula). Área Secreta: os Secretos,
 -- liberada por nível (SECRETA_NIVEL) ou conquista (SECRETA_CONQUISTA) ou durante "Carros Secretos".
 -- "Concessionária Especial": + Míticos a preço fixo e 1 Edição Limitada por servidor.
@@ -1819,7 +2424,93 @@ function Concessionaria.comprar(plr, carroId)
 end
 
 return Concessionaria
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Esteira</string><ProtectedString name="Source"><![CDATA[-- Esteira da avenida (design/brief.md §2 e §6; plan.md §3: spawnIdol/runwayPos do Chute e Rouba). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Corredor</string><ProtectedString name="Source"><![CDATA[-- Corredor (v2, plan-v2 §2): geometria do corredor: 10 faixas/biomas, linha de arremesso, 50 âncoras de ponto, prédios com telhado, poleiros de sniper.
+-- CONTRATO do G1.0: Corredor.layout() (puro) e o formato do CorredorHandle; o G1a faz as peças em Corredor.build.
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Faixas = require(RS.Shared.Faixas)
+
+local Corredor = {}
+
+--- Layout puro (sem Instances), a partir de Config.CORREDOR/SNIPER, em coordenadas locais do corredor (X = largura,
+--- Z = 0 na linha de arremesso). O G1a pode mudar as posições, não o formato.
+--- -> { faixas = { [f] = { indice, bioma, z0, z1, pontos = { pontoId } } }, pontos = { [id] = { id, faixa, pos: Vector3 } },
+---    telhados = { [k] = { faixa, de, ate, pos: Vector3 } }, linha = { z, largura } }
+function Corredor.layout()
+	local C = Config.CORREDOR
+	local faixas, pontos, telhados = {}, {}, {}
+	local id = 0
+	for f = 1, C.FAIXAS do
+		local z0, z1 = Faixas.intervaloZ(f)
+		local n = Faixas.pontos(f)
+		local lista = {}
+		for k = 1, n do
+			id = id + 1
+			local x = -C.LARGURA / 2 + C.LARGURA * (k - 0.5) / n
+			local z = z0 + C.FAIXA_COMPRIMENTO * (k % 2 == 0 and 0.65 or 0.35)
+			pontos[id] = { id = id, faixa = f, pos = Vector3.new(x, 0, z) }
+			table.insert(lista, id)
+		end
+		faixas[f] = { indice = f, bioma = Faixas.bioma(f).id, z0 = z0, z1 = z1, pontos = lista }
+	end
+	for k, p in ipairs(Config.SNIPER.POLEIROS) do
+		local z0, z1 = Faixas.intervaloZ(p.faixa)
+		local lado = k % 2 == 0 and 1 or -1
+		telhados[k] = { faixa = p.faixa, de = p.de, ate = p.ate, pos = Vector3.new(lado * (C.LARGURA / 2 + 15), 30, (z0 + z1) / 2) }
+	end
+	return { faixas = faixas, pontos = pontos, telhados = telhados, linha = { z = C.Z0, largura = C.LARGURA } }
+end
+
+--- Monta o corredor em `pai` a partir de `origem` (CFrame da linha de arremesso, olhando para +Z).
+--- -> CorredorHandle = Corredor.layout() + { model: Model, cf: CFrame, erros = { string } }; pontos[id].cf = CFrame no mundo.
+--- STUB (G1.0): só o Model vazio e os CFrames; o G1a faz as peças.
+function Corredor.build(pai: Instance, origem: CFrame?)
+	local h = Corredor.layout()
+	local cf = origem or CFrame.new()
+	h.cf = cf
+	h.erros = {}
+	for _, p in pairs(h.pontos) do p.cf = cf * CFrame.new(p.pos) end
+	local m = Instance.new("Model")
+	m.Name = "Corredor"
+	m.Parent = pai
+	h.model = m
+	return h
+end
+
+return Corredor
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">DonoNPC</string><ProtectedString name="Source"><![CDATA[-- DonoNPC (v2, plan-v2 §2): 50 donos parados (ancorados); ao pegar: susto, perseguição por Humanoid:MoveTo a 10 Hz, coleira, pega, volta.
+-- STUB do G1.0: API congelada; o miolo é do G2 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
+-- Serviço: DonoNPC.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+
+local DonoNPC = {}
+local ctx = nil -- luacheck: ignore
+
+--- Guarda o ctx do servidor. Não liga nada no stub.
+function DonoNPC.iniciar(c)
+	ctx = c
+end
+
+--- Passo do laço (Heartbeat). Stub: nada.
+function DonoNPC.passo(agora: number) end
+
+--- O jogador saiu: limpa o estado dele.
+function DonoNPC.sair(plr) end
+
+--- Cria o dono parado ao lado do ponto (Config.DONO.DISTANCIA_CARRO).
+function DonoNPC.criar(ponto) end
+
+--- O carro do ponto foi pego por plr: susto (Config.DONO.SUSTO) e depois perseguição.
+function DonoNPC.assustar(pontoId: number, plr, agora: number) end
+
+--- Quantos donos perseguem agora (orçamento: Config.DONO.MAX_PERSEGUINDO).
+function DonoNPC.perseguindo(): number
+	return 0
+end
+
+return DonoNPC
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Esteira</string><ProtectedString name="Source"><![CDATA[-- Esteira da avenida (design/brief.md §2 e §6; plan.md §3: spawnIdol/runwayPos do Chute e Rouba). Story: ROUBE-C.
 -- Um carro a cada INTERVALO s (máx. MAX_UNIDADES), de esteira.inicio (z=+150) a -z a VELOCIDADE studs/s por
 -- COMPRIMENTO studs. Raridade: Economia.sortearRaridade (chances do evento + garantia PITY). Cada unidade: Model
 -- Atomic com atributos Remotes.ATRIBUTOS.Unidade, BillboardGui "Etiqueta" (nome, raridade na cor, preço, renda/s) e
@@ -1976,7 +2667,7 @@ function Esteira.comprar(plr, id)
 end
 
 return Esteira
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Eventos</string><ProtectedString name="Source"><![CDATA[-- Eventos em rodízio (design/brief.md §7; Config.EVENTOS). Story: ROUBE-C. Economia.eventoNoTempo decide qual está
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Eventos</string><ProtectedString name="Source"><![CDATA[-- Eventos em rodízio (design/brief.md §7; Config.EVENTOS). Story: ROUBE-C. Economia.eventoNoTempo decide qual está
 -- ativo; ao mudar, remoto Evento a todos ({ id, fim, proximoId, proximoInicio } em GetServerTimeNow) e Aviso
 -- "evento_comeca" AVISO_ANTES s antes. Efeitos: chances (Esteira/Economia), renda (Renda), porta da Área Secreta,
 -- noite (Lighting.ClockTime), estoque especial (Concessionaria). Prêmio: tapete do evento, uma vez por evento.
@@ -2081,7 +2772,34 @@ function Eventos.premio(plr)
 end
 
 return Eventos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">GarageBuilder</string><ProtectedString name="Source"><![CDATA[-- Garagem do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa" e "Lista de recursos-chave").
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Fusao</string><ProtectedString name="Source"><![CDATA[-- Fusao (v2, plan-v2 §2): 3 → 1 com uid novo; save único (os 3 saem e o novo entra no mesmo UpdateAsync).
+-- STUB do G1.0: API congelada; o miolo é do G3 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
+-- Serviço: Fusao.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+
+local Fusao = {}
+local ctx = nil -- luacheck: ignore
+
+--- Guarda o ctx do servidor. Não liga nada no stub.
+function Fusao.iniciar(c)
+	ctx = c
+end
+
+--- Passo do laço (Heartbeat). Stub: nada.
+function Fusao.passo(agora: number) end
+
+--- O jogador saiu: limpa o estado dele.
+function Fusao.sair(plr) end
+
+--- Remoto Fusao(uid1, uid2, uid3): mesma raridade, Economia.fusaoResultado, taxa Economia.taxaFusao, save atômico.
+--- -> ok, motivo|{ uid, carroId }
+function Fusao.fundir(plr, uids)
+	return false, "nao_implementado"
+end
+
+return Fusao
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">GarageBuilder</string><ProtectedString name="Source"><![CDATA[-- Garagem do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa" e "Lista de recursos-chave").
 -- CONTRATO CONGELADO (etapa A): a assinatura e os campos do GarageHandle abaixo; GarageService (C) só usa isto.
 --
 -- GarageBuilder.build(indice: number, frame: CFrame, pai: Instance) -> GarageHandle
@@ -2715,7 +3433,7 @@ function GarageBuilder.dentro(handle, pos: Vector3): boolean
 end
 
 return GarageBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">GarageService</string><ProtectedString name="Source"><![CDATA[-- Dono das garagens (design/plan.md §2 e §4-C; brief.md §1 e §5). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">GarageService</string><ProtectedString name="Source"><![CDATA[-- Dono das garagens (design/plan.md §2 e §4-C; brief.md §1 e §5). Story: ROUBE-C.
 -- Usa só o GarageHandle da etapa B (GarageBuilder). Garagem livre ao entrar, solta ao sair; carros nas vagas com
 -- uid; portão trancado e campo de proteção; vagas abertas e expansão conforme os upgrades do save.
 -- Carro de cada vaga: Model do CarBuilder (contrato) com atributos Remotes.ATRIBUTOS.CarroNaVaga e o
@@ -2990,7 +3708,38 @@ function GarageService.passo(agora: number)
 end
 
 return GarageService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Mapa do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa", "Luz", "Materiais e formas").
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Lona</string><ProtectedString name="Source"><![CDATA[-- Lona (v2, plan-v2 §2): lona por tier e sequência de revelação (atributos Revelando/RevelaEm/Raridade; a animação é do cliente).
+-- STUB do G1.0: API congelada; o miolo é do G2 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
+-- Serviço: Lona.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+
+local Lona = {}
+local ctx = nil -- luacheck: ignore
+
+--- Guarda o ctx do servidor. Não liga nada no stub.
+function Lona.iniciar(c)
+	ctx = c
+end
+
+--- Passo do laço (Heartbeat). Stub: nada.
+function Lona.passo(agora: number) end
+
+--- O jogador saiu: limpa o estado dele.
+function Lona.sair(plr) end
+
+--- Cobre o carro do ponto com a lona da raridade r (cor = Shared/Faixas.corLona(r)). -> Model da lona
+function Lona.cobrir(ponto, r: number)
+	return nil
+end
+
+--- Começa a revelação (Config.LONA.REVELACAO s). -> revelaEm (tempo do servidor) ou nil
+function Lona.revelar(ponto, agora: number): number?
+	return nil
+end
+
+return Lona
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Mapa do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa", "Luz", "Materiais e formas").
 -- CONTRATO CONGELADO: MapBuilder.build(pai) -> MapHandle; Esteira e Main.server (C) só usam isto.
 -- MapHandle = {
 --   model: Model
@@ -3821,7 +4570,7 @@ function MapBuilder.build(pai: Instance)
 end
 
 return MapBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Save do jogador (design/plan.md §2 e §4-C; adaptado de roblox-porto-solaris-novo PlayerData.luau). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Save do jogador (design/plan.md §2 e §4-C; adaptado de roblox-porto-solaris-novo PlayerData.luau). Story: ROUBE-C.
 -- Esquema = Shared/Esquema (contrato congelado). Dados só mudam por aqui ou pelos serviços com o save em mãos.
 -- * Carregar: 3 tentativas; se falhar, o jogador joga com dados TEMPORÁRIOS e nada é salvo (não sobrescreve o real).
 -- * Trava de sessão: cada save grava lockServer/lockTime; ao carregar, se outro servidor segura a trava (recente),
@@ -4029,7 +4778,7 @@ function PlayerData.registrarCompra(plr, carroId: string, preco: number, origem:
 end
 
 return PlayerData
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Progresso</string><ProtectedString name="Source"><![CDATA[-- XP, níveis, conquistas, histórico de compras e leaderstats (design/brief.md §8). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">Progresso</string><ProtectedString name="Source"><![CDATA[-- XP, níveis, conquistas, histórico de compras e leaderstats (design/brief.md §8). Story: ROUBE-C.
 -- Contas em Shared/Economia (xpDe, nivelDeXP); números em Config.XP e Config.CONQUISTAS.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
@@ -4175,7 +4924,7 @@ function Progresso.passo(dt: number)
 end
 
 return Progresso
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Renda</string><ProtectedString name="Source"><![CDATA[-- Renda das garagens (design/brief.md §4 "Renda total/s", "Cofre e coleta"). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">Renda</string><ProtectedString name="Source"><![CDATA[-- Renda das garagens (design/brief.md §4 "Renda total/s", "Cofre e coleta"). Story: ROUBE-C.
 -- A cada COFRE_TICK s a renda cai no cofre da garagem; coleta automática a cada COLETA_AUTO s ou na hora no tapete
 -- (ou remoto Coletar). Fora do jogo: Economia.offline, entregue ao entrar. Carro sendo roubado não rende.
 local RS = game:GetService("ReplicatedStorage")
@@ -4265,7 +5014,7 @@ function Renda.sair(plr)
 end
 
 return Renda
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Robux</string><ProtectedString name="Source"><![CDATA[-- Produtos Robux (design/plan.md §3; adaptado de roblox-porto-solaris-novo Robux.luau). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Robux</string><ProtectedString name="Source"><![CDATA[-- Produtos Robux (design/plan.md §3; adaptado de roblox-porto-solaris-novo Robux.luau). Story: ROUBE-C.
 -- ProcessReceipt com livro de recibos no save (recibos[PurchaseId]): entrega uma vez e só devolve PurchaseGranted
 -- depois de salvo. Sem save possível (dados temporários) = NotProcessedYet (o Roblox tenta de novo).
 -- Produtos (Ids.produtos): dinheiro_dobro = renda ×2 por 15 min; escudo = escudo de 120 s; vaga_vip = +1 vaga
@@ -4339,7 +5088,7 @@ end
 function Robux.sair(plr) dobroAte[plr] = nil end
 
 return Robux
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">RouboService</string><ProtectedString name="Source"><![CDATA[-- Roubo de carros (design/brief.md §5; plan.md §3: stealPrompt/returnCarried/deliver/hit do Chute e Rouba).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">RouboService</string><ProtectedString name="Source"><![CDATA[-- Roubo de carros (design/brief.md §5; plan.md §3: stealPrompt/returnCarried/deliver/hit do Chute e Rouba).
 -- Story: ROUBE-C. Regras puras em Shared/Roubo; aqui o estado e a ordem segura.
 -- Fases: "segurando" (prompt segurado ou remoto IniciarRoubo; o servidor conta Roubo.tempoRoubo) -> "carregando"
 -- (miniatura soldada acima do personagem, 70% da velocidade, PRAZO_ENTREGA s) -> "entregando" (só uma vez) -> fim.
@@ -4627,7 +5376,33 @@ function RouboService.sair(plr)
 end
 
 return RouboService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Upgrades</string><ProtectedString name="Source"><![CDATA[-- Upgrades da garagem (design/brief.md §4 "Upgrades"). Story: ROUBE-C. Custos em Shared/Economia, números em
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Sniper</string><ProtectedString name="Source"><![CDATA[-- Sniper (v2, plan-v2 §2): 3 poleiros; alvo = carregador no alcance com linha de visão; atributo MiraEm; tiro = raycast; atordoar + empurrão.
+-- STUB do G1.0: API congelada; o miolo é do G2 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
+-- Serviço: Sniper.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+
+local Sniper = {}
+local ctx = nil -- luacheck: ignore
+
+--- Guarda o ctx do servidor. Não liga nada no stub.
+function Sniper.iniciar(c)
+	ctx = c
+end
+
+--- Passo do laço (Heartbeat). Stub: nada.
+function Sniper.passo(agora: number) end
+
+--- O jogador saiu: limpa o estado dele.
+function Sniper.sair(plr) end
+
+--- Alvo atual do poleiro k (Player ou nil).
+function Sniper.alvo(k: number)
+	return nil
+end
+
+return Sniper
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Upgrades</string><ProtectedString name="Source"><![CDATA[-- Upgrades da garagem (design/brief.md §4 "Upgrades"). Story: ROUBE-C. Custos em Shared/Economia, números em
 -- Config.UPGRADES. Remoto ComprarUpgrade(tipo, itemId): vaga, expansao, portao, bonusRenda, escudo, iluminacao,
 -- decoracao. Iluminação e decoração são só visuais (atributos Iluminacao/Decoracao da garagem; a UI e F desenham).
 local RS = game:GetService("ReplicatedStorage")
@@ -4699,7 +5474,7 @@ function Upgrades.comprar(plr, tipo, itemId)
 end
 
 return Upgrades
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Cliente do Roube um Carro (etapa E, Story: ROUBE-E). Liga a interface: UI/App cria o estado, os painéis e as
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000003F"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000003E"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Cliente do Roube um Carro (etapa E, Story: ROUBE-E). Liga a interface: UI/App cria o estado, os painéis e as
 -- telas (HUD, menu, garagem, concessionária, raridades, melhorias, ranking, ajustes, roubo, etiquetas da esteira).
 -- Só usa Shared/Remotes para falar com o servidor; texto só de Shared/Textos.
 local RS = game:GetService("ReplicatedStorage")
@@ -4714,7 +5489,7 @@ if script.Parent then
 end
 
 return remotos
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">UI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">App</string><ProtectedString name="Source"><![CDATA[-- Núcleo do cliente (etapa E, Story: ROUBE-E): estado vindo do servidor, chamadas aos remotos, gerenciador de painéis,
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000000000000000000000000000003D"><Properties><string name="Name">UI</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">App</string><ProtectedString name="Source"><![CDATA[-- Núcleo do cliente (etapa E, Story: ROUBE-E): estado vindo do servidor, chamadas aos remotos, gerenciador de painéis,
 -- escala responsiva e sons. Cada tela é um módulo com criar(ctx); o ctx é a única dependência (testável no mock).
 -- O cliente só PEDE (Shared/Remotes); nada aqui muda dado de jogo.
 local RS = game:GetService("ReplicatedStorage")
@@ -4988,7 +5763,7 @@ function App.iniciar(o)
 end
 
 return App
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Chegada</string><ProtectedString name="Source"><![CDATA[-- Chegada do carro comprado ou roubado (acabamento ROUBE-F1, item 3). Story: ROUBE-F1.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">Chegada</string><ProtectedString name="Source"><![CDATA[-- Chegada do carro comprado ou roubado (acabamento ROUBE-F1, item 3). Story: ROUBE-F1.
 -- O SERVIDOR já pôs o carro na vaga (CFrame final, GarageService.adicionarCarro) e marcou os atributos ChegadaTipo,
 -- ChegadaDe (esteira ou portão), ChegadaPortao e ChegadaEm. Aqui, só no cliente, o carro rola da origem até o portão e
 -- do portão até a vaga (PivotTo local, nunca replicado) e solta faísca + confete na cor da raridade. Sem dado de jogo.
@@ -5123,7 +5898,7 @@ function Chegada.criar(ctx)
 end
 
 return Chegada
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">Configuracoes</string><ProtectedString name="Source"><![CDATA[-- Configurações (Story: ROUBE-E): gráficos (Shared/Graficos, salvo no servidor por MudarPref), volume de música e
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">Configuracoes</string><ProtectedString name="Source"><![CDATA[-- Configurações (Story: ROUBE-E): gráficos (Shared/Graficos, salvo no servidor por MudarPref), volume de música e
 -- de efeitos (o servidor guarda ligado/desligado; o volume fica no cliente) e tamanho da interface (UIScale).
 local SoundService = game:GetService("SoundService")
 
@@ -5194,7 +5969,7 @@ function Configuracoes.criar(ctx)
 end
 
 return Configuracoes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">Etiquetas</string><ProtectedString name="Source"><![CDATA[-- Etiquetas da esteira, só no cliente (Story: ROUBE-E): substitui a etiqueta simples do servidor por um cartão com
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">Etiquetas</string><ProtectedString name="Source"><![CDATA[-- Etiquetas da esteira, só no cliente (Story: ROUBE-E): substitui a etiqueta simples do servidor por um cartão com
 -- faixa da raridade, preço, renda e botão COMPRAR (Comprar(unidadeId), com retorno verde/vermelho), brilho na cor da
 -- raridade (Highlight; desligado no gráfico baixo) e contagem para o próximo carro no portal (atributo ProximoEm).
 local Etiquetas = {}
@@ -5295,7 +6070,7 @@ function Etiquetas.criar(ctx)
 end
 
 return Etiquetas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- HUD (Story: ROUBE-E): dinheiro e renda/s no topo ao centro, nível + XP, trancar portão e coletar à esquerda,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- HUD (Story: ROUBE-E): dinheiro e renda/s no topo ao centro, nível + XP, trancar portão e coletar à esquerda,
 -- Loja / Garagem / Melhorias / Ajustes em 2 × 2 à direita (acima do botão de pulo), ranking no canto e o banner do
 -- evento com contagem. Pixels de projeto 640 × 360; nada fica na zona do pulo nem do analógico.
 local HUD = {}
@@ -5417,7 +6192,7 @@ function HUD.nomeEvento(ctx, id)
 end
 
 return HUD
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Inventario</string><ProtectedString name="Source"><![CDATA[-- Inventário (Story: ROUBE-E): carros da garagem com raridade, renda e vaga; ordenar por renda / raridade / nome;
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">Inventario</string><ProtectedString name="Source"><![CDATA[-- Inventário (Story: ROUBE-E): carros da garagem com raridade, renda e vaga; ordenar por renda / raridade / nome;
 -- atalho para o painel de raridades. Estado vazio com dica. Dados: ctx.dados.carros (Estado do servidor).
 local Inventario = {}
 
@@ -5491,7 +6266,7 @@ function Inventario.criar(ctx)
 end
 
 return Inventario
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">MenuPrincipal</string><ProtectedString name="Source"><![CDATA[-- Menu principal (Story: ROUBE-E): logo ROUBE UM CARRO (branco + azul, bandeiras), JOGAR, dicas rápidas e o painel
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">MenuPrincipal</string><ProtectedString name="Source"><![CDATA[-- Menu principal (Story: ROUBE-E): logo ROUBE UM CARRO (branco + azul, bandeiras), JOGAR, dicas rápidas e o painel
 -- de raridades compacto. Abre ao entrar; JOGAR fecha e mostra o HUD.
 local MenuPrincipal = {}
 
@@ -5560,7 +6335,7 @@ function MenuPrincipal.criar(ctx)
 end
 
 return MenuPrincipal
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Notificacoes</string><ProtectedString name="Source"><![CDATA[-- Toasts (compras, recompensas, erros) numa coluna no alto da tela, abaixo do banner do evento. Story: ROUBE-E.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000035"><Properties><string name="Name">Notificacoes</string><ProtectedString name="Source"><![CDATA[-- Toasts (compras, recompensas, erros) numa coluna no alto da tela, abaixo do banner do evento. Story: ROUBE-E.
 -- O alerta de roubo (RouboUI) entra na mesma coluna, em primeiro, para nada se sobrepor.
 local Notificacoes = {}
 
@@ -5604,7 +6379,7 @@ function Notificacoes.criar(ctx)
 end
 
 return Notificacoes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">PortaSecreta</string><ProtectedString name="Source"><![CDATA[-- Porta de cofre da Área Secreta (acabamento ROUBE-F1, item 1). Story: ROUBE-F1.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000036"><Properties><string name="Name">PortaSecreta</string><ProtectedString name="Source"><![CDATA[-- Porta de cofre da Área Secreta (acabamento ROUBE-F1, item 1). Story: ROUBE-F1.
 -- Só no cliente: quando o jogador tem o atributo SecretaLiberada (servidor, Concessionaria) ou a porta está com
 -- Trancada = false (evento Carros Secretos), o disco gira 180° (destrava) e desliza para o lado; fecha ao contrário.
 -- Mexe só em CFrame/CanCollide LOCAIS (não replica): para os outros a porta continua trancada.
@@ -5685,7 +6460,7 @@ function PortaSecreta.criar(ctx)
 end
 
 return PortaSecreta
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">Ranking</string><ProtectedString name="Source"><![CDATA[-- Ranking (Story: ROUBE-E): painel com abas por estatística (leaderstats do servidor) e um placar SurfaceGui na
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000037"><Properties><string name="Name">Ranking</string><ProtectedString name="Source"><![CDATA[-- Ranking (Story: ROUBE-E): painel com abas por estatística (leaderstats do servidor) e um placar SurfaceGui na
 -- avenida, montado só no cliente numa pasta própria do workspace (o mapa do servidor fica intocado).
 -- Abas: "Renda/s" e "Roubos" (o servidor publica hoje); "Dinheiro" aparece sozinha quando o servidor publicar.
 local Players = game:GetService("Players")
@@ -5806,7 +6581,7 @@ function Ranking.criar(ctx)
 end
 
 return Ranking
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">Raridades</string><ProtectedString name="Source"><![CDATA[-- Painel de raridades (Story: ROUBE-E): as 8 raridades com cor, chance na esteira (já com o evento atual) e renda base.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000038"><Properties><string name="Name">Raridades</string><ProtectedString name="Source"><![CDATA[-- Painel de raridades (Story: ROUBE-E): as 8 raridades com cor, chance na esteira (já com o evento atual) e renda base.
 -- Raridades.linhas(ctx, pai, alto) também desenha a versão compacta do menu principal.
 local Raridades = {}
 
@@ -5863,7 +6638,7 @@ function Raridades.criar(ctx)
 end
 
 return Raridades
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">RouboUI</string><ProtectedString name="Source"><![CDATA[-- Interface do roubo (Story: ROUBE-E). Ladrão: barra de segurar e contagem do prazo para levar o carro (RouboProgresso).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000039"><Properties><string name="Name">RouboUI</string><ProtectedString name="Source"><![CDATA[-- Interface do roubo (Story: ROUBE-E). Ladrão: barra de segurar e contagem do prazo para levar o carro (RouboProgresso).
 -- Vítima: faixa vermelha piscando na coluna de avisos, seta para a garagem e sirene (RouboAlerta).
 -- Qualquer um perto de quem carrega um carro: botão GOLPEAR (remoto Golpear(userId)). Resultado: toast de Textos.RESULTADOS.
 local Players = game:GetService("Players")
@@ -6008,7 +6783,7 @@ function RouboUI.criar(ctx)
 end
 
 return RouboUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">Tema</string><ProtectedString name="Source"><![CDATA[-- Identidade visual da interface (etapa E, Story: ROUBE-E). Estilo do banner do dono (design/referencias/categorias.png):
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003A"><Properties><string name="Name">Tema</string><ProtectedString name="Source"><![CDATA[-- Identidade visual da interface (etapa E, Story: ROUBE-E). Estilo do banner do dono (design/referencias/categorias.png):
 -- painéis azul-escuros com borda neon, faixas inclinadas coloridas com título em itálico pesado, bandeira quadriculada,
 -- botões com brilho. Só cria Instances; nenhum texto próprio (todo texto vem de Shared/Textos).
 -- Medidas em "pixels de projeto" (tela de celular deitado 640 × 360); a escala real vem de Tema.escalaBase.
@@ -6340,7 +7115,7 @@ function Tema.lerMovimento()
 end
 
 return Tema
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">UpgradesUI</string><ProtectedString name="Source"><![CDATA[-- Melhorias da garagem (Story: ROUBE-E): cada upgrade com ícone, nível, custo e botão (ComprarUpgrade(tipo, itemId)).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003B"><Properties><string name="Name">UpgradesUI</string><ProtectedString name="Source"><![CDATA[-- Melhorias da garagem (Story: ROUBE-E): cada upgrade com ícone, nível, custo e botão (ComprarUpgrade(tipo, itemId)).
 -- Os custos são as mesmas funções puras do servidor (Shared/Economia); o servidor confere tudo de novo.
 -- Abre pelo botão do HUD e pelo botão MELHORIAS da garagem (prompt "Prompt" em BotaoUpgrade).
 local UpgradesUI = {}
@@ -6445,7 +7220,7 @@ function UpgradesUI.criar(ctx)
 end
 
 return UpgradesUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">Veiculos</string><ProtectedString name="Source"><![CDATA[-- Concessionária / Loja de veículos (Story: ROUBE-E): lê o atributo Estoque ("id:preço:área,...") da área
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003C"><Properties><string name="Name">Veiculos</string><ProtectedString name="Source"><![CDATA[-- Concessionária / Loja de veículos (Story: ROUBE-E): lê o atributo Estoque ("id:preço:área,...") da área
 -- concessionaria do mapa e compra com ComprarConcessionaria(carroId). Carros da área secreta só com SecretaLiberada.
 local Veiculos = {}
 
@@ -6526,4 +7301,4 @@ function Veiculos.criar(ctx)
 end
 
 return Veiculos
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000035"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000036"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000040"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000041"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
