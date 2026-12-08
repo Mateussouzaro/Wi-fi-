@@ -3,6 +3,7 @@
 Usage: blender -b --python carro_param.py -- <categoria> <out.glb> <evid_prefix> [views] [--quick]
   views: digits of the camera list (default "5"); the file is <evid_prefix><n>.png, or <evid_prefix>.png when
   a single view is asked with prefix ending in ".png".  --quick = 640x360 low-sample check render.
+  --amostras=N = Cycles samples of the final render (default 160; time limit N/2 s).
 Pipeline (body): quad cage lofted from cross-sections (proportions, fender humps, canopy, rear shape)
   -> edge creases on the character lines (shoulder, belt, rocker) -> Subdivision Surface level 2
   -> boolean wheel wells -> angle-limited bevel on the arch lips -> split per material
@@ -20,6 +21,7 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 CAT, OUT_GLB, EVID = argv[0], argv[1], argv[2]
 VIEWS_SEL = next((a for a in argv[3:] if a.isdigit()), "5")
 QUICK = "--quick" in argv
+SAMPLES = next((int(x.split("=")[1]) for x in argv if x.startswith("--amostras=")), 160)   # final-render samples
 HERE = os.path.dirname(os.path.abspath(__file__))
 ALL = json.load(open(os.path.join(HERE, "bases.json")))
 D = dict(ALL["_padrao"]); D.update(ALL[CAT])
@@ -28,12 +30,12 @@ BODY_BUDGET = 10000
 
 # ---------- materials (provisional preview palette; in game CarBuilder recolours paint/detail/neon/rim) ----------
 PAL = {
-    "carroceria": dict(c=D["cor"], r=0.12, coat=1.0), "detalhe": dict(c=D["cor_detalhe"], r=0.15, coat=1.0),
+    "carroceria": dict(c=D["cor"], r=0.55) if D["fosco"] else dict(c=D["cor"], r=0.12, coat=1.0), "detalhe": dict(c=D["cor_detalhe"], r=0.15, coat=1.0),
     "acento": dict(c=(16, 16, 20), r=0.35), "interior": dict(c=(40, 36, 46), r=0.8),
     "vidro": dict(c=(14, 18, 26), r=0.03), "farol": dict(c=(235, 248, 255), r=0.3, e=7.0),
     "lanterna": dict(c=(255, 40, 55), r=0.3, e=6.0), "neon": dict(c=D["cor_neon"], r=0.3, e=9.0),
     "pneu": dict(c=(22, 22, 25), r=0.85), "pinca": dict(c=D["cor_pinca"], r=0.3),
-    "aro": dict(c=D["cor_aro"], r=0.2, m=0.85), "cromado": dict(c=(220, 222, 228), r=0.08, m=1.0),
+    "aro": dict(c=D["cor_aro"], r=0.2, m=0.85, **({"e": D["aro_brilho"]} if D["aro_brilho"] else {})), "cromado": dict(c=(220, 222, 228), r=0.08, m=1.0),
 }
 def lin(c):
     f = lambda v: (v / 255) / 12.92 if v / 255 <= 0.04045 else (((v / 255) + 0.055) / 1.055) ** 2.4
@@ -69,7 +71,8 @@ RA = WR + 0.12                          # wheel-well radius
 def yt(t): return (0.5 - t) * L         # t -> Blender Y (front +Y)
 def hump(t): return max(math.exp(-(((t - a) * L) / (WR * 1.15)) ** 2) for a in AX)
 def w_at(t): return curve(D["planta"], t) + D["bossa"][0] * hump(t)
-XHUB = [w_at(a) - TW / 2 - D["recuo_roda"] for a in AX]
+REC = D.get("recuo_eixos") or [D["recuo_roda"]] * 2   # per-axle inset (covered wheels sit deeper)
+XHUB = [w_at(a) - TW / 2 - REC[i] for i, a in enumerate(AX)]
 def near_axle(t):
     for i, a in enumerate(AX):
         if abs(t - a) * L < RA + 0.5: return i
@@ -100,14 +103,16 @@ def secao(t):
     p8 = lp((0.3 * w, zc + 0.15 * (zs - zc)), (D["rw"] * w, zr - D["curva_teto"]))
     p7 = (p6[0] + 0.85 * (p8[0] - p6[0]), p6[1] + 0.85 * (p8[1] - p6[1]))
     p9 = (0.0, zc + (zr - zc) * c)
-    return [(0.0, zf), (0.8 * w, zf), (0.96 * w, zf + 0.25 * h), (w, zf + 0.6 * h), (0.965 * w, zs),
-            (0.84 * w, zs + 0.03), p6, p7, p8, p9]
+    k2, k4, k5, z3 = D["secao"]   # lower tuck, shoulder, deck-edge widths; height of the widest line
+    return [(0.0, zf), (0.8 * w, zf), (k2 * w, zf + 0.25 * h), (w, zf + z3 * h), (k4 * w, zs),
+            (k5 * w, zs + 0.03), p6, p7, p8, p9]
 
 def band_mat(b, t):
     ta, tb, tc, td = D["cabine"]; V = D["vidro"]
     if b == 0 or (b == 1 and D["soleira_preta"]): return 2
-    if b == 6 and V["lateral"][0] < t < V["lateral"][1] and cab(t) > 0.25 \
-            and all(abs(t - p) > 0.011 for p in V["colunas"]): return 1
+    if b == 6 and V["lateral"][0] < t < V["lateral"][1] and cab(t) > 0.25:   # side glass, pillars between panes
+        return 1 if all(abs(t - p) > D["coluna_larg"] for p in V["colunas"]) else D["coluna_mat"]
+    if b == 7 and D["canopi"] and V["lateral"][0] < t < V["lateral"][1] and cab(t) > 0.25: return 1   # frameless bubble
     if b == 8:
         if ta + 0.006 < t < tb - 0.004: return 1
         if V["traseiro"] and V["traseiro"][0] < t < V["traseiro"][1]: return 1
@@ -134,7 +139,8 @@ def build_cage():
             k2 = (k + 1) % R
             faces.append((a + k, b + k, b + k2, a + k2))
             mats.append(band_mat(k if k <= 8 else 17 - k, tm))
-        for k, cv in ((4, D["crease"]), (14, D["crease"]), (6, 0.5), (12, 0.5), (2, 0.35), (16, 0.35)):
+        for k, cv in ((4, D["crease"]), (14, D["crease"]), (6, 0.5), (12, 0.5), (2, D["crease_baixo"]), (16, D["crease_baixo"])) \
+                + tuple((kk, cv) for k0, cv in D["crease_linhas"] for kk in (k0, 18 - k0)):   # faceted bodies
             crease[(min(a + k, b + k), max(a + k, b + k))] = cv
     faces.append(tuple(reversed(range(rings[0], rings[0] + R)))); mats.append(0)
     faces.append(tuple(range(rings[-1], rings[-1] + R))); mats.append(0)
@@ -174,6 +180,19 @@ def caixa(bm, c, s, rx=0.0, rz=0.0, bev=0.0):
 
 def merge(bm, tmp):
     me = bpy.data.meshes.new("tmp"); tmp.to_mesh(me); tmp.free(); bm.from_mesh(me); bpy.data.meshes.remove(me)
+
+def prisma(bm, poly, eixo, off, esp, ry=0.0, pivo=(0, 0, 0)):
+    """Flat plate: polygon in the (y, z) plane (eixo "x") or (x, y) plane (eixo "z"), thickness esp, rolled ry about Y at pivo."""
+    tmp = bmesh.new()
+    P = (lambda a, b, d: (off + d, a, b)) if eixo == "x" else (lambda a, b, d: (a, b, off + d))
+    v0 = [tmp.verts.new(P(a, b, -esp / 2)) for a, b in poly]; v1 = [tmp.verts.new(P(a, b, esp / 2)) for a, b in poly]
+    tmp.faces.new(v1); tmp.faces.new(list(reversed(v0)))
+    for i in range(len(poly)):
+        j = (i + 1) % len(poly); tmp.faces.new((v0[i], v0[j], v1[j], v1[i]))
+    bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+    pv = Vector(pivo)
+    bmesh.ops.transform(tmp, matrix=Matrix.Translation(pv) @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Translation(-pv), verts=tmp.verts)
+    merge(bm, tmp)
 
 def lathe(bm, prof, segs, closed=True):
     """Revolve a (r, x) loop around the X axis (wheel axis)."""
@@ -265,7 +284,10 @@ cut = bmesh.new()
 for i, a in enumerate(AX):
     for sg in (1, -1):
         x0 = XHUB[i] - TW / 2 - 0.12
-        cyl_x(cut, 0, yt(a), WR, RA, sg * x0, sg * (W + 3), 40)
+        if i in D["rodas_cobertas"]:   # fender skirt: only a low slot shows the tyre
+            caixa(cut, (sg * (x0 + W + 3) / 2, yt(a), 0.75 * WR - 1.0), (W + 3 - x0, 2 * WR + 0.3, 2.0))
+        else:
+            cyl_x(cut, 0, yt(a), WR, RA, sg * x0, sg * (W + 3), 40)
 cme = bpy.data.meshes.new("cut"); cut.to_mesh(cme); cut.free(); cme.materials.append(M("acento"))
 bmc = bmesh.new(); bmc.from_mesh(cme); bmesh.ops.recalc_face_normals(bmc, faces=bmc.faces); bmc.to_mesh(cme); bmc.free()
 cutter = link("cutter", cme)
@@ -335,6 +357,14 @@ if asa != "nenhuma":
     elif asa == "lip":
         tw_ = 0.985; zd = zsurf(0, tw_ - 0.02)
         caixa(ab, (0, yt(tw_), zd + 0.08), (2 * 0.72 * W, 0.45, 0.1), rx=math.radians(14), bev=0.03)
+    elif asa == "aletas":   # twin canted tail fins joined by a forward-pointing delta blade
+        tw_ = D["asa_t"]; H = D["asa_h"]; xf_ = 0.62 * W; zd = zsurf(xf_, tw_) - 0.15
+        y0, y1, yr = yt(tw_ - 0.1), yt(tw_ + 0.02), yt(1.0)
+        for sg in (1, -1):
+            prisma(ab, [(y0, zd), (yr - 0.1, zd), (yr - 0.55, zd + H), (y1, zd + H)], "x", sg * xf_, 0.13,
+                   ry=sg * math.radians(12), pivo=(sg * xf_, 0, zd))
+        zb_ = zd + 0.72 * H; xs_ = xf_ + 0.72 * H * math.sin(math.radians(12))
+        prisma(ab, [(-xs_, yr - 0.35), (xs_, yr - 0.35), (0, y1 + 0.6)], "z", zb_, 0.09)
     elif asa == "teto":
         tw_ = min(td, 1.0) - 0.06 if td <= 1.0 else tc + 0.02; zd = zsurf(0, tw_)
         caixa(ab, (0, yt(tw_) - 0.25, zd + 0.06), (2 * D["rw"] * W * 0.95, 0.75, 0.09), rx=math.radians(-6), bev=0.03)
@@ -485,8 +515,8 @@ sc.cycles.blur_glossy = 1.0; sc.cycles.sample_clamp_indirect = 2.0
 if QUICK:
     sc.render.resolution_x, sc.render.resolution_y = 640, 360; sc.cycles.samples = 24
 else:   # 2x supersampling, adaptive sampling, then Lanczos downscale to 1280x720
-    sc.render.resolution_x, sc.render.resolution_y = 2560, 1440; sc.cycles.samples = 160
-    sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.02; sc.cycles.time_limit = 80
+    sc.render.resolution_x, sc.render.resolution_y = 2560, 1440; sc.cycles.samples = SAMPLES
+    sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.02; sc.cycles.time_limit = SAMPLES / 2
 # 1 front 3/4 right, 2 rear 3/4 left, 3 side, 4 high front, 5 = low front-left 3/4 (reference panel framing)
 VIEWS = {1: (13, 17, 7), 2: (-14, -16, 8), 3: (24, 0, 3.0), 4: (6, 22, 16), 5: (-12.5, 16.5, 4.6)}
 for v in VIEWS_SEL:

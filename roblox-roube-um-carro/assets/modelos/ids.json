@@ -26,9 +26,18 @@
   "historico": []
  },
  "sedan": {
-  "assetId": 112712624545898,
+  "assetId": 112225044384529,
   "glb": "sedan/sedan.glb",
-  "historico": []
+  "historico": [
+   {
+    "assetId": 112712624545898,
+    "nota": "sedan v1 (lia como cupê)"
+   },
+   {
+    "assetId": 124271570993271,
+    "nota": "sedan v2 (4 portas, porta-malas baixo; lia como picape)"
+   }
+  ]
  },
  "hipercarro": {
   "assetId": 134233984655986,
@@ -46,8 +55,13 @@
   "historico": []
  },
  "secreto": {
-  "assetId": 112328918276046,
+  "assetId": 76300580222056,
   "glb": "secreto/secreto.glb",
-  "historico": []
+  "historico": [
+   {
+    "assetId": 112328918276046,
+    "nota": "secreto v1 (quase igual ao hipercarro)"
+   }
+  ]
  }
 }
