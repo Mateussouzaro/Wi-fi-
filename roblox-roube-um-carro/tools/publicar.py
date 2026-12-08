@@ -6,18 +6,35 @@ Refuses anything but the one universe/place pair of this game, read from config/
 publishing over another game: Porto Solaris, Fazenda Amiga, ...).
 
 usage: python3 tools/publicar.py --saved | --published | --renomear
-  --saved      POST .../versions?versionType=Saved      (test it in Roblox: tools/testar_no_roblox.py)
-  --published  POST .../versions?versionType=Published  (players get it)
+  --saved      POST .../versions?versionType=Saved; records the version and the sha256 of place.rbxl in
+               production/qa/roube-versoes-saved.json (then: tools/testar_no_roblox.py <u> <p> <version>)
+  --published  POST .../versions?versionType=Published  (players get it). REFUSED unless a Saved version of this very
+               place.rbxl (same sha256) has production/qa/smoke-roblox-<version>.json with ok=true (plan-v2 §1.6)
   --renomear   PATCH the root place's displayName/description (the universe shows it) (NOME, DESCRICAO below)
-Story: ROUBE-F
+Story: ROUBE-F, ROUBE-V2-G1b
 """
-import json, pathlib, subprocess, sys
+import hashlib, json, pathlib, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from build import load_ids, publish_blockers  # noqa: E402
 
 PAR = (10781707792, 111847059153946)  # the only pair this tool may touch
+QA = ROOT.parent / "production" / "qa"
+SAVED = QA / "roube-versoes-saved.json"
+
+
+def smoke_aprovado(sha):
+    """The Saved version whose smoke passed for this exact place.rbxl, or None."""
+    vers = json.loads(SAVED.read_text(encoding="utf-8")) if SAVED.exists() else {}
+    for v, info in sorted(vers.items(), key=lambda kv: -int(kv[0])):
+        sm = QA / f"smoke-roblox-{v}.json"
+        if info.get("sha256") != sha or not sm.exists():
+            continue
+        r = json.loads(sm.read_text(encoding="utf-8"))
+        if r.get("ok") is True and str(r.get("versao")) == v and (r.get("universo"), r.get("lugar")) == tuple(map(str, PAR)):
+            return v
+    return None
 NOME = "Roube um Carro"
 DESCRICAO = ("Compre carros na esteira, colecione 36 modelos em 8 raridades e roube os carros das outras garagens!\n"
              "Proteja a sua garagem com o portão, faça upgrades e aproveite os eventos especiais.\n"
@@ -40,6 +57,13 @@ def main(modo):
         if not arq.exists():
             sys.exit("place.rbxl não existe: rode python3 build.py")
         tipo = "Saved" if modo == "--saved" else "Published"
+        sha = hashlib.sha256(arq.read_bytes()).hexdigest()
+        if tipo == "Published":
+            v = smoke_aprovado(sha)
+            if not v:
+                sys.exit("recusado: sem smoke real PASSOU numa versão Saved deste place.rbxl "
+                         "(--saved -> tools/testar_no_roblox.py -> --published)")
+            print(f"smoke real da versão Saved {v} PASSOU para este place.rbxl")
         url = f"https://apis.roblox.com/universes/v1/{u}/places/{p}/versions?versionType={tipo}"
         code, corpo = curl(["-X", "POST", url, "-H", "Content-Type: application/octet-stream", "--data-binary", f"@{arq}"])
     elif modo == "--renomear":
@@ -50,6 +74,13 @@ def main(modo):
     else:
         sys.exit(__doc__)
     print(f"HTTP {code}: {corpo[:400]}")
+    if modo == "--saved" and code.startswith("2"):
+        v = str(json.loads(corpo).get("versionNumber"))
+        vers = json.loads(SAVED.read_text(encoding="utf-8")) if SAVED.exists() else {}
+        vers[v] = {"sha256": sha}
+        QA.mkdir(parents=True, exist_ok=True)
+        SAVED.write_text(json.dumps(vers, indent=1) + "\n", encoding="utf-8")
+        print(f"versão Saved {v} registrada; agora: python3 tools/testar_no_roblox.py {u} {p} {v}")
     sys.exit(0 if code.startswith("2") else 1)
 
 

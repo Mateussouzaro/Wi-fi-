@@ -1,36 +1,78 @@
-"""Runs tests/teste_no_roblox.luau in a real Roblox server (Open Cloud Luau Execution; the proxy adds the API key)
-against a saved version of the place, prints the server output and exits 1 if anything failed.
-Copied from roblox-porto-solaris-novo/tools/testar_no_roblox.py. Refuses any pair but this game's.
+#!/usr/bin/env python3
+"""Roube um Carro: real smoke in a Roblox server (Open Cloud Luau Execution; the proxy adds the API key) against a
+SAVED version of the place (design/plan-v2.md G1b). Runs tests/teste_no_roblox.luau, prints the server output and
+writes production/qa/smoke-roblox-<version>.json (ok, autoRun, checks, errors). Exit 0 only if the smoke passed.
 
-Usage: python3 tools/testar_no_roblox.py <universe> <place> <version>
+Refuses any pair but this game's, and any version that tools/publicar.py --saved did not record as Saved
+(production/qa/roube-versoes-saved.json): the smoke never runs against a Published version.
+
+usage: python3 tools/testar_no_roblox.py <universe> <place> <version> [--script FILE]   (FILE: a diagnostic script)
+Story: ROUBE-V2-G1b
 """
-import json, os, subprocess, sys, time
+import json, pathlib, subprocess, sys, time
 
-U, P, V = sys.argv[1:4]
-if (U, P) != ('10781707792', '111847059153946'):
-    sys.exit('recusado: só o universo 10781707792 / lugar 111847059153946')
-RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-script = open(os.path.join(RAIZ, 'tests', 'teste_no_roblox.luau'), encoding='utf-8').read()
+PAR = ("10781707792", "111847059153946")
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+QA = ROOT.parent / "production" / "qa"
+SAVED = QA / "roube-versoes-saved.json"
 
 
 def curl(args):
-    return subprocess.run(['curl', '-sS', '-m', '60'] + args, capture_output=True, text=True).stdout
+    return subprocess.run(["curl", "-sS", "-m", "60"] + args, capture_output=True, text=True).stdout
 
 
-url = f'https://apis.roblox.com/cloud/v2/universes/{U}/places/{P}/versions/{V}/luau-execution-session-tasks'
-out = curl(['-X', 'POST', url, '-H', 'Content-Type: application/json', '--data-binary', json.dumps({'script': script, 'timeout': '120s'})])
-tarefa = json.loads(out)
-if 'path' not in tarefa:
-    print('não consegui criar a tarefa:', out[:500])
-    sys.exit(2)
-for _ in range(90):
-    st = json.loads(curl(['https://apis.roblox.com/cloud/v2/' + tarefa['path']]))
-    if st.get('state') in ('COMPLETE', 'FAILED', 'CANCELLED'):
-        break
-    time.sleep(3)
-logs = json.loads(curl(['https://apis.roblox.com/cloud/v2/' + tarefa['path'] + '/logs']))
-for entrada in logs.get('luauExecutionSessionTaskLogs', []):
-    for m in entrada.get('messages', []):
-        print(m)
-print('estado:', st.get('state'), '| retorno:', st.get('output'), '| erro:', st.get('error'))
-sys.exit(0 if st.get('state') == 'COMPLETE' and st.get('output', {}).get('results') == [0] else 1)
+def versoes_saved():
+    return json.loads(SAVED.read_text(encoding="utf-8")) if SAVED.exists() else {}
+
+
+def main(a):
+    if len(a) < 3:
+        sys.exit(__doc__)
+    U, P, V = a[:3]
+    if (U, P) != PAR:
+        sys.exit(f"recusado: só o universo {PAR[0]} / lugar {PAR[1]}")
+    if V not in versoes_saved():
+        sys.exit(f"recusado: a versão {V} não está em {SAVED.name} (publique com tools/publicar.py --saved)")
+    arq = pathlib.Path(a[a.index("--script") + 1]) if "--script" in a else ROOT / "tests" / "teste_no_roblox.luau"
+    url = f"https://apis.roblox.com/cloud/v2/universes/{U}/places/{P}/versions/{V}/luau-execution-session-tasks"
+    out = curl(["-X", "POST", url, "-H", "Content-Type: application/json",
+                "--data-binary", json.dumps({"script": arq.read_text(encoding="utf-8"), "timeout": "180s"})])
+    try:
+        tarefa = json.loads(out)
+    except ValueError:
+        tarefa = {}
+    if "path" not in tarefa:
+        print("não consegui criar a tarefa:", out[:500])
+        return 2
+    st = {}
+    for _ in range(100):
+        try:
+            st = json.loads(curl(["https://apis.roblox.com/cloud/v2/" + tarefa["path"]]))
+        except ValueError:
+            st = {}
+        if st.get("state") in ("COMPLETE", "FAILED", "CANCELLED"):
+            break
+        time.sleep(3)
+    logs = json.loads(curl(["https://apis.roblox.com/cloud/v2/" + tarefa["path"] + "/logs"]) or "{}")
+    resultado = None
+    for entrada in logs.get("luauExecutionSessionTaskLogs", []):
+        for m in entrada.get("messages", []):
+            if m.startswith("SMOKE_JSON "):
+                resultado = json.loads(m[len("SMOKE_JSON "):])
+            else:
+                print(m)
+    print("estado:", st.get("state"), "| retorno:", st.get("output"), "| erro:", st.get("error"))
+    if "--script" in a:
+        return 0 if st.get("state") == "COMPLETE" else 1
+    ok = st.get("state") == "COMPLETE" and (st.get("output") or {}).get("results") == [0] and bool(resultado and resultado.get("ok"))
+    registro = {"universo": U, "lugar": P, "versao": int(V), "ok": ok, "sha256": versoes_saved()[V].get("sha256"),
+                "data": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "estado": st.get("state"),
+                "erroTarefa": st.get("error"), "smoke": resultado}
+    QA.mkdir(parents=True, exist_ok=True)
+    (QA / f"smoke-roblox-{V}.json").write_text(json.dumps(registro, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(("PASSOU" if ok else "FALHOU") + f" -> production/qa/smoke-roblox-{V}.json")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

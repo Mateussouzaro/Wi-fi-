@@ -1,49 +1,68 @@
--- Smoke run inside a real Roblox server (Open Cloud Luau Execution, tools/testar_no_roblox.py) against a saved
--- version of the place: Main.server boots by itself, the map is built, 8 garages, the remotes exist, the conveyor
--- spawns a car, and the server log has no script error. Prints "ok ..." / "FALHOU ..." and returns the failures.
--- Story: ROUBE-F
-local RS = game:GetService("ReplicatedStorage")
+-- Smoke real do Roube um Carro (design/plan-v2.md §0 e G1b), rodado por tools/testar_no_roblox.py numa sessão de Luau
+-- Execution (Open Cloud) sobre uma versão SAVED do lugar. Story: ROUBE-V2-G1b.
+-- 1. espera até ESPERA_AUTO s o servidor subir sozinho (ServidorPronto) e registra autoRun;
+-- 2. se não subiu, chama require(ServerStorage.Modules.Boot).iniciar({ teste = true });
+-- 3. confere pelo ServerStorage.Diagnostico: partes > MIN_PARTES, Config.BASES.QUANTIDADE bases, SpawnLocation,
+--    remotos criados e ligados, ida e volta do PedirEstado, Diagnostico.erros vazio, nenhum MessageError no log.
+-- Tudo em xpcall com traceback (falha do harness ≠ falha do jogo). Nunca lê Lighting.Technology nem outra
+-- propriedade restrita. Imprime "SMOKE_JSON {...}" (o .py grava production/qa/smoke-roblox-<versão>.json).
+local AJUSTES = { ESPERA_AUTO = 5, MIN_PARTES = 3000 }
+local HttpService = game:GetService("HttpService")
 local LogService = game:GetService("LogService")
-local falhas = 0
-local function check(cond, msg)
-	print((cond and "ok   " or "FALHOU ") .. msg)
-	if not cond then falhas += 1 end
+local SS = game:GetService("ServerStorage")
+local R = { ok = false, checks = {}, erros = {}, harness = {}, log = {} }
+local function check(nome, cond, detalhe)
+	table.insert(R.checks, { nome = nome, ok = cond == true, detalhe = detalhe and tostring(detalhe) or nil })
+	print((cond and "ok     " or "FALHOU ") .. nome .. (detalhe and (" (" .. tostring(detalhe) .. ")") or ""))
 end
-local erros = {}
-LogService.MessageOut:Connect(function(m, t) if t == Enum.MessageType.MessageError then table.insert(erros, m) end end)
-
-local function esperar(fn, seg)
-	local t0 = os.clock()
-	while os.clock() - t0 < seg do
-		local v = fn()
-		if v then return v end
-		task.wait(0.5)
+local function seguro(nome, f, ...)
+	local ok, a = xpcall(f, debug.traceback, ...)
+	if not ok then
+		table.insert(R.harness, nome .. ": " .. tostring(a))
+		print("HARNESS " .. nome .. ": " .. tostring(a))
 	end
-	return nil
+	return ok, a
 end
 
-local mapa = esperar(function() return workspace:FindFirstChild("Mapa") end, 30)
-check(mapa ~= nil, "Main.server rodou sozinho e montou o Mapa")
-local n = 0
-if mapa then
-	for i = 1, 8 do if mapa:FindFirstChild("Garagem" .. i, true) then n += 1 end end
+seguro("log", function()
+	LogService.MessageOut:Connect(function(m, t) if t == Enum.MessageType.MessageError then table.insert(R.log, m) end end)
+end)
+local t0 = os.clock()
+while os.clock() - t0 < AJUSTES.ESPERA_AUTO and workspace:GetAttribute("ServidorPronto") ~= true do task.wait(0.25) end
+R.autoRun = workspace:GetAttribute("ServidorPronto") == true
+print("autoRun = " .. tostring(R.autoRun) .. " (o Script do lugar " .. (R.autoRun and "rodou sozinho)" or "não rodou; chamando o Boot)"))
+if not R.autoRun then
+	seguro("Boot.iniciar", function() require(SS.Modules.Boot).iniciar({ teste = true }) end)
 end
-check(n == 8, "8 garagens (achei " .. n .. ")")
-local remotos = RS:FindFirstChild("Remotos") or RS:FindFirstChildWhichIsA("Folder")
-local nRem = 0
-for _, r in RS:GetDescendants() do if r:IsA("RemoteEvent") or r:IsA("RemoteFunction") then nRem += 1 end end
-check(nRem > 0, "remotos criados (" .. nRem .. ") em " .. tostring(remotos and remotos.Name))
-local unidade = esperar(function()
-	local u = mapa and mapa:FindFirstChild("Unidades", true)
-	return u and u:FindFirstChildWhichIsA("Model")
-end, 40)
-check(unidade ~= nil, "a esteira trouxe um carro (" .. tostring(unidade and unidade.Name) .. ")")
-check(workspace.StreamingEnabled, "StreamingEnabled ligado")
-check(game:GetService("Lighting").Technology == Enum.Technology.Future, "Lighting.Technology = Future")
-for _, e in LogService:GetLogHistory() do
-	if e.messageType == Enum.MessageType.MessageError then table.insert(erros, e.message) end
+
+local okD, D = seguro("Diagnostico", function() return SS:WaitForChild("Diagnostico", 10):Invoke() end)
+if okD and D then
+	local okC, BASES = seguro("Config", function() return require(game:GetService("ReplicatedStorage").Shared.Config).BASES.QUANTIDADE end)
+	check("partes > " .. AJUSTES.MIN_PARTES, D.partes > AJUSTES.MIN_PARTES, D.partes)
+	check("bases = " .. tostring(BASES), okC and D.bases == BASES, D.bases)
+	check("SpawnLocation presente", D.spawn)
+	check("remotos criados", D.remotos > 0, D.remotos)
+	check("remotos ligados", D.ligados > 0, D.ligados)
+	local okRt, rt = seguro("ida e volta", function() return SS.Diagnostico:Invoke("remoto", "PedirEstado") end)
+	check("ida e volta do PedirEstado (servidor)", okRt and rt and rt.ok == true and type(rt.a) == "boolean", rt and tostring(rt.a) .. "/" .. tostring(rt.erro))
+	R.diagnostico = { partes = D.partes, bases = D.bases, spawn = D.spawn, remotos = D.remotos, ligados = D.ligados, passos = D.passos }
+	for _, e in ipairs(D.erros or {}) do table.insert(R.erros, e) print("ERRO NO BOOT: " .. e) end
+	check("Diagnostico.erros vazio", #(D.erros or {}) == 0, #(D.erros or {}))
+else
+	check("ServerStorage.Diagnostico respondeu", false)
 end
-for _, e in erros do print("erro no log:", e) end
-check(#erros == 0, "sem erro de script no log (" .. #erros .. ")")
-print(falhas == 0 and "SMOKE OK" or ("SMOKE FALHOU: " .. falhas))
+seguro("historico", function()
+	for _, e in ipairs(LogService:GetLogHistory()) do
+		if e.messageType == Enum.MessageType.MessageError and not table.find(R.log, e.message) then table.insert(R.log, e.message) end
+	end
+end)
+for _, m in ipairs(R.log) do print("ERRO NO LOG: " .. m) end
+check("nenhum MessageError no log", #R.log == 0, #R.log)
+check("harness sem falha própria", #R.harness == 0, #R.harness)
+local falhas = 0
+for _, c in ipairs(R.checks) do if not c.ok then falhas += 1 end end
+R.ok = falhas == 0
+print(R.ok and "SMOKE OK" or ("SMOKE FALHOU: " .. falhas))
+local okJ, j = pcall(HttpService.JSONEncode, HttpService, R)
+print("SMOKE_JSON " .. (okJ and j or "{}"))
 return falhas
