@@ -2,6 +2,7 @@
 // Roda tests/shots.lua no mock (layout igual ao do Roblox: Size/Position/AnchorPoint, UIScale, listas, grades, rolagem),
 // desenha as caixas no Chromium (cantos, contornos, degradês multiplicados, fonte itálica pesada, emoji, recorte) sobre
 // a foto da rua (roube-mapa-rua.png) e grava production/qa/evidence/roube-ui-<tela>-<celular|pc>.png.
+// G3: SHOTS=tests/shots_g3.lua PREFIXO=roube-v2-g3- node tests/gui_render.js  (painéis das barracas e álbum).
 // Pipeline adaptado de roblox-fazenda-amiga/tests/gui_render.js. Aproximação: a fonte é Inter (a do jogo é GothamSSm).
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
@@ -9,7 +10,7 @@ const raiz = path.join(__dirname, '..');
 const saida = path.join(raiz, '../production/qa/evidence');
 const filtro = process.argv[2] || '';
 execSync('python3 -I tests/luau2lua.py src tests/_lua', { cwd: raiz });
-const txt = execSync('node tests/run_t.js tests/shots.lua', { cwd: raiz, maxBuffer: 1 << 30 }).toString();
+const txt = execSync('node tests/run_t.js ' + (process.env.SHOTS || 'tests/shots.lua'), { cwd: raiz, maxBuffer: 1 << 30 }).toString();
 const fundoPng = path.join(saida, 'roube-mapa-rua.png');
 const fundo = fs.existsSync(fundoPng) ? `url(data:image/png;base64,${fs.readFileSync(fundoPng).toString('base64')}) center/cover` : 'linear-gradient(#7fb0e0,#4a7a40)';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -56,7 +57,7 @@ function caixa(b) {
     html += '</body></html>';
     await page.setContent(html);
     await page.evaluate(() => document.fonts.ready);
-    const arq = path.join(saida, `roube-ui-${nome}.png`);
+    const arq = path.join(saida, `${process.env.PREFIXO || 'roube-ui-'}${nome}.png`);
     await page.screenshot({ path: arq });
     await page.close();
     n++;

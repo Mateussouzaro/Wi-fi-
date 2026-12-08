@@ -10,6 +10,8 @@ local App = {}
 
 local MODULOS = { "Notificacoes", "HUD", "Inventario", "Veiculos", "Raridades", "UpgradesUI", "Ranking", "Configuracoes",
 	"RouboUI", "Etiquetas", "Chegada", "PortaSecreta", "MenuPrincipal" }
+-- G4b (Story: ROUBE-V2-G3): barracas da praça e álbum, antes do MenuPrincipal (o álbum põe o botão 📖 no HUD)
+for _, n in ipairs({ "BarracasUI", "Colecao" }) do table.insert(MODULOS, #MODULOS, n) end
 --- G2/G4a (Story: ROUBE-V2-G2): o loop da v2 (opcionais: só sobem se o módulo estiver na pasta UI).
 local MODULOS_V2 = { "Poses", "Medidor", "Revelacao", "Carga", "Ameacas" }
 

@@ -155,6 +155,7 @@ Textos.MOTIVOS = {
 	em_breve = "Em breve!",
 	escolha_carro = "Escolha um carro primeiro",
 	escolha_tres = "Escolha 3 carros da mesma raridade",
+	sem_rastro = "Você não está usando nenhum rastro",
 }
 
 -- G2/G4a (Story: ROUBE-V2-G2): loop da chave, revelação, carga e ameaças.
@@ -213,9 +214,16 @@ local LOJA = {
 	lj_robux_pacote_dinheiro = "Pacote de dinheiro", lj_robux_pacote_dinheiro_d = "10 min de renda na hora",
 	lj_passe = "PASSE", lj_produto = "PRODUTO",
 	-- álbum
-	hud_colecao = "ÁLBUM", tit_colecao = "ÁLBUM DE CARROS",
+	hud_colecao = "ÁLBUM", tit_colecao = "📖 ÁLBUM DE CARROS",
 	col_progresso = "%d / %d", col_bonus = "Bônus do álbum: +%d%% de renda (máx. %d%%)",
 	col_completa = "COMPLETA +5%", col_falta = "Complete para +5%", col_oculto = "???",
+	lj_tit_vender = "💰 VENDER", lj_tit_fusao = "✨ FUSÃO", lj_tit_rastros = "💨 RASTROS", lj_tit_bonus = "⚡ BOOSTS",
+	lj_tit_lanches = "🍦 LANCHES", lj_tit_pinturas = "🎨 PINTURAS", lj_tit_robux = "💎 ROBUX",
+	lj_vender_por = "VENDER %s", lj_taxa = "Taxa: %s", lj_dura_t = "Dura %s",
+	lj_luz_neon_azul = "Neon azul", lj_luz_neon_rosa = "Neon rosa", lj_luz_neon_verde = "Neon verde", lj_luz_neon_ouro = "Neon ouro",
+	lj_deco_vaso = "Vaso", lj_deco_placa_neon = "Placa neon", lj_deco_cone = "Cone", lj_deco_pneus = "Pneus",
+	lj_deco_bandeira = "Bandeira", lj_deco_luminaria = "Luminária", lj_deco_sofa = "Sofá", lj_deco_maquina_refri = "Refri",
+	lj_deco_estatua = "Estátua", lj_deco_fonte = "Fonte", lj_deco_trofeu_prata = "Troféu prata", lj_deco_trofeu_ouro = "Troféu ouro",
 	col_novo = "Novo no álbum: %s!", col_rar_completa = "%s completo! +5%% de renda",
 }
 for k, v in pairs(LOJA) do Textos.T[k] = v end

@@ -136,6 +136,7 @@ for _, n in ipairs({ "Tema", "App", "Notificacoes", "HUD", "Inventario", "Veicul
 	"RouboUI", "Etiquetas", "Chegada", "PortaSecreta", "MenuPrincipal" }) do
 	MODULE(UIF, n, L .. "UI/" .. n .. ".lua")
 end
+for _, n in ipairs({ "BarracasUI", "Colecao" }) do MODULE(UIF, n, L .. "UI/" .. n .. ".lua") end -- G4b (ROUBE-V2-G3)
 local scr = Instance.new("LocalScript")
 scr.Parent = SPS
 local ctx = RUNSCRIPT(L .. "Main.lua", scr).app
@@ -606,6 +607,88 @@ local sir = ssv:FindFirstChild("UI_sirene")
 check(sir ~= nil and sir.SoundId == "rbxassetid://" .. Ids.sons.sirene, "sirene usa o id (sem rbxasset)")
 for _, o in ipairs(ssv:GetDescendants()) do
 	if o.ClassName == "Sound" then check(not tostring(o.SoundId):find("rbxasset://", 1, true), "sem som rbxasset: " .. o.Name) end
+end
+-- G4b (Story: ROUBE-V2-G3): barracas da praça (abrir pelo servidor, confirmar venda/fusão, revelação, fechar ao se
+-- afastar) e álbum (botão no HUD, abas, aviso de raridade completa). Os testes genéricos acima já conferem os 8 painéis.
+do
+	local BU, Col = M.BarracasUI, M.Colecao
+	local PP = ctx.telaPaineis
+	local hrpEu = eu.Character.HumanoidRootPart
+	local function toast(txt)
+		for _, t in ipairs(pg.RoubeAvisos.Raiz.Coluna:GetChildren()) do if t.Name == "Toast" and t.Texto.Text == txt then return true end end
+		return false
+	end
+	ctx.fechar()
+	M.MenuPrincipal.abrir()
+	local loja = { rastros = { fumaca = true }, rastroAtivo = "fumaca", pinturas = { cerca = "azul" }, boosts = { velocidade = 1090 }, lanche = "acai",
+		lancheAte = 1030, precos = { velocidade = 500, ima = 400, renda2x = 1500 }, passes = {}, renda = 10 }
+	FIRE(pasta.BarracaAbrir.OnClientEvent, { id = "vender", pos = Vector3.new(0, 0.2, 0), loja = loja })
+	check(ctx.painel == "Barraca_vender" and not ctx.menuAberto, "BarracaAbrir abre o painel da barraca (e fecha o menu)")
+	local card = PP.Painel_Barraca_vender.Corpo.Lista:FindFirstChild("Carro_1")
+	local n0 = #CHAMADAS
+	FIRE(card.Vender.Activated)
+	local conf = PP.Painel_Barraca_vender:FindFirstChild("Confirmar")
+	check(conf ~= nil and #CHAMADAS == n0, "vender pede confirmação antes de chamar o servidor")
+	FIRE(conf.Caixa.Nao.Activated)
+	check(PP.Painel_Barraca_vender:FindFirstChild("Confirmar") == nil and #CHAMADAS == n0, "NÃO cancela sem chamar")
+	FIRE(card.Vender.Activated)
+	FIRE(PP.Painel_Barraca_vender.Confirmar.Caixa.Sim.Activated)
+	local ult = CHAMADAS[#CHAMADAS]
+	check(ult[1] == "Barraca" and ult[2] == "vender" and ctx.dados.carros[ult[3]] ~= nil, "SIM vende o carro escolhido (uid)")
+	hrpEu.CFrame = CFrame.new(Config.LOJA.RAIO_SAIR + 5, 3, 0)
+	tique(2)
+	check(ctx.painel == nil, "afastar do tapete fecha a barraca")
+	hrpEu.CFrame = CFrame.new(0, 3, 0)
+	-- fusão: AUTO, confirmação, remoto com 3 uids, revelação
+	local guardados = ctx.dados.carros
+	ctx.dados.carros = { f1 = { id = "bolinha", vaga = 1 }, f2 = { id = "tijolinho", vaga = 2 }, f3 = { id = "caixote", vaga = 3 }, f4 = { id = "tucano", vaga = 4 } }
+	ctx.dados.dinheiro = 5000
+	FIRE(pasta.BarracaAbrir.OnClientEvent, { id = "fusao", pos = Vector3.new(0, 0.2, 0), loja = loja })
+	local PF = PP.Painel_Barraca_fusao
+	local esq = PF.Corpo.Esquerda
+	FIRE(esq.Fundir.Activated)
+	check(toast(Textos.MOTIVOS.escolha_tres), "FUNDIR sem 3 carros explica")
+	FIRE(esq.Auto.Activated)
+	check(#BU.selecaoFusao == 3 and esq.Fundir.Texto.Text == Textos.f("lj_fundir", require(SHARED.Formato).dinheiro(900)), "AUTO escolhe 3 Comuns (taxa 900)")
+	check(esq.Info.Text == Textos.f("lj_resultado", "Incomum"), "mostra a raridade que sai")
+	RESPOSTAS.Fusao = function() return true, { uid = "novo", carroId = "tucano", raridade = 2 } end
+	n0 = #CHAMADAS
+	FIRE(esq.Fundir.Activated)
+	check(#CHAMADAS == n0 and PF:FindFirstChild("Confirmar"), "fusão pede confirmação")
+	FIRE(PF.Confirmar.Caixa.Sim.Activated)
+	ult = CHAMADAS[#CHAMADAS]
+	check(ult[1] == "Fusao" and #ult == 4 and Remotes.validar("Fusao", ult[2], ult[3], ult[4]), "Fusao com 3 uids válidos")
+	check(PF:FindFirstChild("Revelacao") and PF.Revelacao.Nome.Text == Textos.f("lj_fusao_ok", "Tucano"), "revelação mostra o carro novo")
+	check(#BU.selecaoFusao == 0, "seleção limpa depois da fusão")
+	if not FIM_FOTOS then PF.Revelacao:Destroy() end
+	local lista = PF.Corpo.Lista
+	local tuc, bol
+	for _, b in ipairs(lista:GetChildren()) do
+		if b:FindFirstChild("Nome") and b.Nome.Text == "Tucano" then tuc = b end
+		if b:FindFirstChild("Nome") and b.Nome.Text == "Bolinha" then bol = b end
+	end
+	FIRE(tuc.Activated)
+	FIRE(bol.Activated)
+	check(#BU.selecaoFusao == 1 and toast(Textos.MOTIVOS.raridade_diferente), "misturar raridades é recusado no cliente")
+	table.clear(BU.selecaoFusao)
+	ctx.dados.carros = guardados
+	-- álbum: botão no HUD, abas, aviso de raridade completa
+	ctx.fechar()
+	tique()
+	check(Col.botao and Col.botao.Visible, "botão do álbum no HUD")
+	FIRE(Col.botao.Activated)
+	check(ctx.painel == "Colecao", "botão abre o álbum")
+	check(CHAMADAS[#CHAMADAS][1] == "Colecao", "álbum pede o remoto Colecao")
+	for _, c in ipairs(Cat.daRaridade[1]) do Col.album.modelos[c.id] = true end
+	FIRE(pasta.ColecaoNova.OnClientEvent, { carroId = Cat.daRaridade[1][1].id, raridadeCompleta = 1, bonus = 0.05 })
+	local G = PP.Painel_Colecao.Corpo
+	check(toast(Textos.f("col_rar_completa", "Comum")) and G.Aba_1.Texto.Text == "✔", "raridade completa: aviso e ✔ na aba")
+	check(G.Bonus.Text == Textos.f("col_bonus", 5, 40), "bônus do álbum: +5% (máx. 40%)")
+	FIRE(G.Aba_7.Activated)
+	local oculto = G.Grade:FindFirstChild("Carro_" .. Cat.daRaridade[7][2].id)
+	check(oculto and oculto.Nome.Text == Textos.f("col_oculto"), "carro fora do álbum fica em silhueta (???)")
+	ctx.fechar()
+	tique()
 end
 if FIM_FOTOS then FIM_FOTOS() end
 FIM()

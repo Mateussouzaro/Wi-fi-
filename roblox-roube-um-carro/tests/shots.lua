@@ -54,6 +54,7 @@ local function caixas(nos)
 end
 local TAM = { celular = { 640, 360 }, pc = { 1280, 720 } }
 function FOTO(nome)
+	if SO_G3 and not G3_ATIVO then return end -- modo G3: só as fotos de FOTOS_G3
 	for _, k in ipairs({ "celular", "pc" }) do
 		local W, H = TAM[k][1], TAM[k][2]
 		TELA(W, H)
@@ -63,9 +64,16 @@ function FOTO(nome)
 	end
 	TELA(640, 360)
 end
+--- Linhas @@FOTO@@ das fotos já tiradas (modo G3, tests/shots_g3.lua).
+function FOTOS_LISTA()
+	local t = {}
+	for _, f in ipairs(FOTOS) do table.insert(t, string.format("@@FOTO@@%s@@%d@@%d@@%s@@FIM@@", f.nome, f.W, f.H, f.json)) end
+	return t
+end
 function FIM_FOTOS()
 	local ctx, M = CTX, CTX.modulos
 	local pasta = CTX_PASTA
+	if SO_G3 then return FOTOS_G3(ctx, M, pasta) end -- tests/shots_g3.lua (Story: ROUBE-V2-G3)
 	-- estado de vitrine: limpa o que o teste deixou
 	M.RouboUI.fixo = false
 	M.RouboUI.alvo(nil)

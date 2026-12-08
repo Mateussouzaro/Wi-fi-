@@ -1588,6 +1588,7 @@ Textos.MOTIVOS = {
 	em_breve = "Em breve!",
 	escolha_carro = "Escolha um carro primeiro",
 	escolha_tres = "Escolha 3 carros da mesma raridade",
+	sem_rastro = "Você não está usando nenhum rastro",
 }
 
 -- G2/G4a (Story: ROUBE-V2-G2): loop da chave, revelação, carga e ameaças.
@@ -1646,9 +1647,16 @@ local LOJA = {
 	lj_robux_pacote_dinheiro = "Pacote de dinheiro", lj_robux_pacote_dinheiro_d = "10 min de renda na hora",
 	lj_passe = "PASSE", lj_produto = "PRODUTO",
 	-- álbum
-	hud_colecao = "ÁLBUM", tit_colecao = "ÁLBUM DE CARROS",
+	hud_colecao = "ÁLBUM", tit_colecao = "📖 ÁLBUM DE CARROS",
 	col_progresso = "%d / %d", col_bonus = "Bônus do álbum: +%d%% de renda (máx. %d%%)",
 	col_completa = "COMPLETA +5%", col_falta = "Complete para +5%", col_oculto = "???",
+	lj_tit_vender = "💰 VENDER", lj_tit_fusao = "✨ FUSÃO", lj_tit_rastros = "💨 RASTROS", lj_tit_bonus = "⚡ BOOSTS",
+	lj_tit_lanches = "🍦 LANCHES", lj_tit_pinturas = "🎨 PINTURAS", lj_tit_robux = "💎 ROBUX",
+	lj_vender_por = "VENDER %s", lj_taxa = "Taxa: %s", lj_dura_t = "Dura %s",
+	lj_luz_neon_azul = "Neon azul", lj_luz_neon_rosa = "Neon rosa", lj_luz_neon_verde = "Neon verde", lj_luz_neon_ouro = "Neon ouro",
+	lj_deco_vaso = "Vaso", lj_deco_placa_neon = "Placa neon", lj_deco_cone = "Cone", lj_deco_pneus = "Pneus",
+	lj_deco_bandeira = "Bandeira", lj_deco_luminaria = "Luminária", lj_deco_sofa = "Sofá", lj_deco_maquina_refri = "Refri",
+	lj_deco_estatua = "Estátua", lj_deco_fonte = "Fonte", lj_deco_trofeu_prata = "Troféu prata", lj_deco_trofeu_ouro = "Troféu ouro",
 	col_novo = "Novo no álbum: %s!", col_rar_completa = "%s completo! +5%% de renda",
 }
 for k, v in pairs(LOJA) do Textos.T[k] = v end
@@ -8421,7 +8429,7 @@ function Upgrades.comprar(plr, tipo, itemId)
 end
 
 return Upgrades
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000003F"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000003E"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Cliente do Roube um Carro (etapa E, Story: ROUBE-E). Liga a interface: UI/App cria o estado, os painéis e as
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000046"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000045"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Cliente do Roube um Carro (etapa E, Story: ROUBE-E). Liga a interface: UI/App cria o estado, os painéis e as
 -- telas (HUD, menu, garagem, concessionária, raridades, melhorias, ranking, ajustes, roubo, etiquetas da esteira).
 -- Só usa Shared/Remotes para falar com o servidor; texto só de Shared/Textos.
 local RS = game:GetService("ReplicatedStorage")
@@ -8436,7 +8444,244 @@ if script.Parent then
 end
 
 return remotos
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000000000000000000000000000003D"><Properties><string name="Name">UI</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">App</string><ProtectedString name="Source"><![CDATA[-- Núcleo do cliente (etapa E, Story: ROUBE-E): estado vindo do servidor, chamadas aos remotos, gerenciador de painéis,
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000000000000000000000000000044"><Properties><string name="Name">UI</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">Ameacas</string><ProtectedString name="Source"><![CDATA[-- Ameaças (G4a, plan-v2 §2; design/brief-v2.md §1.5-§1.6; Story: ROUBE-V2-G2): o laser vermelho do sniper (atributos
+-- MiraEm/AlvoId do Model em workspace.Snipers) engrossa e pisca cada vez mais rápido até o tiro (Config.SNIPER.LASER);
+-- clarão do tiro (TiroEm). Dono: "!" vermelho sobre a cabeça no susto e na perseguição, "?" quando desiste. Para o
+-- jogador local: aviso "SNIPER MIRANDO!" com a barra da carga do laser, "O DONO ESTÁ ATRÁS DE VOCÊ!" com a distância,
+-- "ATORDOADO!" com a contagem; no evento Pego, o empurrão (o cliente é dono da física do próprio personagem) e tremor.
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local Ameacas = {}
+
+--- Carga do laser (0..1) e se o feixe está aceso neste instante (pisca mais rápido perto do tiro).
+function Ameacas.laser(miraEm: number, agora: number, dur: number)
+	local k = math.clamp((agora - miraEm) / dur, 0, 1)
+	local freq = 3 + 15 * k
+	local aceso = k > 0.85 or math.sin((agora - miraEm) * freq * math.pi * 2) > -0.3
+	return k, aceso
+end
+
+function Ameacas.criar(ctx)
+	local Tema, Config = ctx.Tema, ctx.Config
+	local C, S = Tema.COR, Config.SNIPER
+	local eu = ctx.jogador
+	local tela = ctx.tela("RoubeAmeacas", 7)
+	local raiz = ctx.raiz(tela)
+	Ameacas.tela = tela
+
+	-- moldura vermelha (perigo) e o aviso acima da caixa de carga
+	local borda = Tema.novo("Frame", { Name = "Perigo", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }, tela)
+	Tema.borda(borda, C.vermelho, 10, nil, 0.2)
+	local aviso = Tema.novo("Frame", { Name = "Aviso", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 15, 1, -84),
+		Size = UDim2.fromOffset(270, 40), BackgroundColor3 = C.vermelho, BorderSizePixel = 0, Visible = false }, raiz)
+	Tema.canto(aviso, 10)
+	Tema.borda(aviso, C.escuro, 2.5)
+	local lAviso = Tema.rotulo(aviso, { nome = "Texto", texto = "", tam = 15, peso = "pesado", italico = true, contorno = 2,
+		size = UDim2.new(1, -12, 0, 26), pos = UDim2.fromOffset(6, 2) })
+	local _, setCarga = Tema.barra(aviso, { nome = "Carga", size = UDim2.new(1, -20, 0, 7), pos = UDim2.fromOffset(10, 29), cor = C.ouro })
+	Ameacas.aviso, Ameacas.borda = aviso, borda
+
+	-- ------------------------------------------------------------- mundo: laser e tiro
+	local lasers = {} -- [sniper Model] = { feixe, ponto }
+	local function parte(nome, cor, forma)
+		local p = Instance.new("Part")
+		p.Name = nome
+		p.Material = Enum.Material.Neon
+		p.Color = cor
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		if forma then p.Shape = forma end
+		p.Parent = workspace
+		return p
+	end
+	local VERMELHO = Color3.fromRGB(255, 30, 40)
+	local function apagar(s)
+		local l = lasers[s]
+		if l then l.feixe:Destroy() l.ponto:Destroy() lasers[s] = nil end
+	end
+	local function hrpDe(uid)
+		local p = Players:GetPlayerByUserId(uid)
+		local ch = p and p.Character
+		return ch and ch:FindFirstChild("HumanoidRootPart")
+	end
+	local function cano(s)
+		local rifle = s:FindFirstChild("Rifle")
+		local a = rifle and rifle:FindFirstChild("Cano")
+		return (a and a.WorldPosition) or s:GetPivot().Position + Vector3.new(0, 3, 0)
+	end
+	local function tiro(s)
+		local de = cano(s)
+		local alvo = hrpDe(s:GetAttribute("AlvoId") or 0)
+		local clarao = parte("Tiro", Color3.fromRGB(255, 240, 160), Enum.PartType.Ball)
+		clarao.Size = Vector3.new(2, 2, 2)
+		clarao.CFrame = CFrame.new(de)
+		Tema.animar(clarao, 0.2, { Size = Vector3.new(6, 6, 6), Transparency = 1 })
+		task.delay(0.25, function() clarao:Destroy() end)
+		ctx.som("erro")
+		local _ = alvo
+	end
+
+	local function passoSnipers(agora)
+		local pasta = workspace:FindFirstChild("Snipers")
+		if not pasta then return false end
+		local mirandoEm = false
+		for _, s in ipairs(pasta:GetChildren()) do
+			local mira, alvoId = s:GetAttribute("MiraEm") or 0, s:GetAttribute("AlvoId") or 0
+			local hrp = mira > 0 and alvoId ~= 0 and hrpDe(alvoId)
+			if hrp then
+				local l = lasers[s]
+				if not l then
+					l = { feixe = parte("Laser", VERMELHO), ponto = parte("Mira", VERMELHO, Enum.PartType.Ball) }
+					lasers[s] = l
+				end
+				local k, aceso = Ameacas.laser(mira, agora, S.LASER)
+				local de, ate = cano(s), hrp.Position
+				local w = 0.08 + 0.3 * k
+				l.feixe.Size = Vector3.new(w, w, (ate - de).Magnitude)
+				l.feixe.CFrame = CFrame.lookAt((de + ate) / 2, ate)
+				l.feixe.Transparency = aceso and (0.35 - 0.3 * k) or 0.85
+				l.ponto.Size = Vector3.new(0.6 + k, 0.6 + k, 0.6 + k)
+				l.ponto.CFrame = CFrame.new(ate)
+				l.ponto.Transparency = aceso and 0.1 or 0.6
+				local luz = s:FindFirstChild("Luz", true)
+				if luz then luz.Brightness = 3 * k end
+				if alvoId == eu.UserId then
+					mirandoEm = true
+					setCarga(k)
+				end
+			else
+				apagar(s)
+			end
+		end
+		return mirandoEm
+	end
+
+	-- donos: "!" / "?"
+	local marcas = {} -- [dono Model] = BillboardGui
+	local function marca(d, texto, cor)
+		local bb = marcas[d]
+		local cabeca = d:FindFirstChild("Head")
+		if not cabeca then return end
+		if not bb then
+			bb = Instance.new("BillboardGui")
+			bb.Name = "Alerta"
+			bb.Size = UDim2.fromOffset(56, 56)
+			bb.StudsOffset = Vector3.new(0, 3, 0)
+			bb.AlwaysOnTop = true
+			bb.Adornee = cabeca
+			bb.Parent = cabeca
+			local t = Instance.new("TextLabel")
+			t.Name = "Texto"
+			t.Size = UDim2.fromScale(1, 1)
+			t.BackgroundTransparency = 1
+			t.TextScaled = true
+			t.Font = Enum.Font.GothamBlack
+			t.TextStrokeTransparency = 0
+			t.Parent = bb
+			marcas[d] = bb
+		end
+		bb.Texto.Text = texto
+		bb.Texto.TextColor3 = cor
+	end
+	local function tirarMarca(d) if marcas[d] then marcas[d]:Destroy() marcas[d] = nil end end
+	local function estadoDono(d)
+		local e = d:GetAttribute("Estado")
+		if e == "susto" or e == "persegue" then
+			marca(d, "!", VERMELHO)
+			if e == "susto" and marcas[d] then
+				marcas[d].Size = UDim2.fromOffset(20, 20)
+				Tema.animar(marcas[d], 0.18, { Size = UDim2.fromOffset(64, 64) })
+			end
+		elseif e == "volta" then
+			marca(d, "?", Color3.fromRGB(200, 200, 210))
+			task.delay(1.5, function() if d:GetAttribute("Estado") == "volta" then tirarMarca(d) end end)
+		else
+			tirarMarca(d)
+		end
+	end
+	Ameacas.estadoDono = estadoDono
+	local ligados = setmetatable({}, { __mode = "k" })
+	local function ligarDono(d)
+		if ligados[d] then return end
+		ligados[d] = true
+		d:GetAttributeChangedSignal("Estado"):Connect(function() estadoDono(d) end)
+	end
+	local function ligarPasta(nome, fn)
+		local function liga(f)
+			for _, c in ipairs(f:GetChildren()) do fn(c) end
+			f.ChildAdded:Connect(fn)
+		end
+		local f = workspace:FindFirstChild(nome)
+		if f then liga(f) end
+		workspace.ChildAdded:Connect(function(c) if c.Name == nome then liga(c) end end)
+	end
+	ligarPasta("Donos", ligarDono)
+	ligarPasta("Snipers", function(s)
+		s:GetAttributeChangedSignal("TiroEm"):Connect(function() tiro(s) end)
+	end)
+
+	local function donoAtras()
+		local pasta = workspace:FindFirstChild("Donos")
+		if not pasta then return nil end
+		local ch = eu.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		for d in pairs(marcas) do
+			if d.Parent == pasta and d:GetAttribute("Estado") == "persegue" and d:GetAttribute("AlvoId") == eu.UserId and hrp and d.PrimaryPart then
+				return (d.PrimaryPart.Position - hrp.Position).Magnitude
+			end
+		end
+		return nil
+	end
+
+	-- ------------------------------------------------------------- avisos do jogador local
+	local function atualizarAviso()
+		local agora = ctx.agora()
+		local sniper = passoSnipers(agora)
+		local atordoadoAte = eu:GetAttribute("AtordoadoAte") or 0
+		local dd = donoAtras()
+		local texto, mostrarCarga = nil, false
+		if atordoadoAte > agora then
+			texto = ctx.t("atordoado") .. string.format(" %.1f", atordoadoAte - agora)
+		elseif sniper then
+			texto, mostrarCarga = ctx.t("amea_sniper"), true
+		elseif dd then
+			texto = ctx.t("amea_dono") .. " " .. ctx.t("carga_dist", math.floor(dd + 0.5))
+		end
+		aviso.Visible = texto ~= nil and not ctx.menuAberto
+		borda.Visible = sniper or (dd ~= nil and dd < 12)
+		if texto then lAviso.Text = texto end
+		aviso.Carga.Visible = mostrarCarga
+	end
+	Ameacas.atualizar = atualizarAviso
+	RunService.RenderStepped:Connect(function()
+		local ok, err = pcall(atualizarAviso)
+		if not ok and not Ameacas.erro then Ameacas.erro = err warn("[Ameacas] " .. tostring(err)) end
+	end)
+
+	-- ------------------------------------------------------------- Pego: empurrão e tremor
+	ctx.on("Pego", function(p)
+		if type(p) ~= "table" then return end
+		ctx.notificar(ctx.t(p.por == "sniper" and "pego_sniper" or "pego_dono"), "erro")
+		ctx.som("erro")
+		local ch = eu.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		if hrp and typeof(p.empurrao) == "Vector3" then pcall(function() hrp.AssemblyLinearVelocity = p.empurrao end) end
+		if hum then
+			local inicio = os.clock()
+			local con
+			con = RunService.RenderStepped:Connect(function()
+				local t = os.clock() - inicio
+				if t > 0.45 then con:Disconnect() hum.CameraOffset = Vector3.new() return end
+				local a = 0.6 * (1 - t / 0.45)
+				hum.CameraOffset = Vector3.new(math.sin(t * 70) * a, math.cos(t * 55) * a, 0)
+			end)
+		end
+	end)
+end
+
+return Ameacas
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">App</string><ProtectedString name="Source"><![CDATA[-- Núcleo do cliente (etapa E, Story: ROUBE-E): estado vindo do servidor, chamadas aos remotos, gerenciador de painéis,
 -- escala responsiva e sons. Cada tela é um módulo com criar(ctx); o ctx é a única dependência (testável no mock).
 -- O cliente só PEDE (Shared/Remotes); nada aqui muda dado de jogo.
 local RS = game:GetService("ReplicatedStorage")
@@ -8448,6 +8693,10 @@ local App = {}
 
 local MODULOS = { "Notificacoes", "HUD", "Inventario", "Veiculos", "Raridades", "UpgradesUI", "Ranking", "Configuracoes",
 	"RouboUI", "Etiquetas", "Chegada", "PortaSecreta", "MenuPrincipal" }
+-- G4b (Story: ROUBE-V2-G3): barracas da praça e álbum, antes do MenuPrincipal (o álbum põe o botão 📖 no HUD)
+for _, n in ipairs({ "BarracasUI", "Colecao" }) do table.insert(MODULOS, #MODULOS, n) end
+--- G2/G4a (Story: ROUBE-V2-G2): o loop da v2 (opcionais: só sobem se o módulo estiver na pasta UI).
+local MODULOS_V2 = { "Poses", "Medidor", "Revelacao", "Carga", "Ameacas" }
 
 
 function App.iniciar(o)
@@ -8661,6 +8910,14 @@ function App.iniciar(o)
 		ctx.modulos[n] = m
 		m.criar(ctx)
 	end
+	for _, n in ipairs(MODULOS_V2) do
+		local mod = UI:FindFirstChild(n)
+		if mod then
+			local m = require(mod)
+			ctx.modulos[n] = m
+			m.criar(ctx)
+		end
+	end
 
 	-- --------------------------------------------------------- eventos do servidor
 	local function ligar(nome, fn) ctx.remotos[nome].OnClientEvent:Connect(fn) end
@@ -8697,6 +8954,9 @@ function App.iniciar(o)
 	for _, nome in ipairs({ "RouboAlerta", "RouboProgresso", "Venda" }) do
 		ligar(nome, function(p) for _, fn in ipairs(porEvento[nome] or {}) do fn(p) end end)
 	end
+	for _, nome in ipairs({ "Chave", "Entrega", "Pego" }) do -- v2 (G2): ctx.on(nome, fn) nos módulos do loop
+		if ctx.remotos[nome] then ligar(nome, function(p) for _, fn in ipairs(porEvento[nome] or {}) do fn(p) end end) end
+	end
 
 	-- estado inicial
 	ctx.chamar("PedirEstado", {}, function(ok, e)
@@ -8710,7 +8970,759 @@ function App.iniciar(o)
 end
 
 return App
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">Chegada</string><ProtectedString name="Source"><![CDATA[-- Chegada do carro comprado ou roubado (acabamento ROUBE-F1, item 3). Story: ROUBE-F1.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">BarracasUI</string><ProtectedString name="Source"><![CDATA[-- Painéis das barracas da praça (G4b; Story: ROUBE-V2-G3; design/brief-v2.md §4). Um painel por barraca
+-- ("Barraca_<id>", 600 × 290 px de projeto, celular deitado primeiro): Vender, Fusão, Rastros, Boosts, Lanches,
+-- Pinturas e Robux. Abre pelo evento BarracaAbrir (o servidor viu o jogador no tapete/prompt), fecha no X e ao se
+-- afastar mais que Config.LOJA.RAIO_SAIR. Venda e fusão pedem confirmação; a fusão tem animação e revelação.
+-- O cliente só PEDE (remotos Barraca/Fusao); preços mostrados são as mesmas contas do servidor (Shared/Economia).
+-- Todo texto vem de Shared/Textos (chaves lj_*). Sem imagens: carros desenhados com Tema.miniCarro.
+local BarracasUI = {}
+
+BarracasUI.IDS = { "vender", "fusao", "rastros", "bonus", "lanches", "pinturas", "robux" }
+local ICONES = { vender = "💰", fusao = "✨", rastros = "💨", bonus = "⚡", lanches = "🍦", pinturas = "🎨", robux = "💎" }
+local ICONE_BOOST = { velocidade = "👟", ima = "🧲", renda2x = "💸" }
+local ICONE_LANCHE = { pastel = "🥟", acai = "🍇", cachorro_quente = "🌭", sorvete = "🍦" }
+local ORDEM_BOOST = { "velocidade", "ima", "renda2x" }
+local ORDEM_LANCHE = { "pastel", "acai", "cachorro_quente", "sorvete" }
+local W, H = 600, 290
+
+function BarracasUI.criar(ctx)
+	local Tema, Fmt, Cat, Eco, Config = ctx.Tema, ctx.Formato, ctx.CarCatalog, ctx.Economia, ctx.Config
+	local C = Tema.COR
+	local COR = { vender = C.verde, fusao = C.roxo, rastros = C.ciano, bonus = C.laranja, lanches = C.rosa, pinturas = C.azul, robux = C.verde }
+	ctx.loja = ctx.loja or { rastros = {}, rastroAtivo = "", pinturas = {}, boosts = {}, lanche = "", lancheAte = 0, precos = {}, passes = {} }
+	local P = {}
+	BarracasUI.paineis = P
+
+	-- ------------------------------------------------------------- peças comuns
+	local function cartao(pai, nome, ordem, borda)
+		local f = Tema.novo("Frame", { Name = nome, BackgroundColor3 = C.painel, BorderSizePixel = 0, LayoutOrder = ordem or 0 }, pai)
+		Tema.canto(f, 10)
+		Tema.borda(f, borda or C.linha, 2)
+		return f
+	end
+	local function limpar(pai)
+		for _, c in ipairs(pai:GetChildren()) do if c:IsA("Frame") or c:IsA("TextButton") then c:Destroy() end end
+	end
+	local function dinheiro() return ctx.dados.dinheiro or 0 end
+	local function renda() return (ctx.loja and ctx.loja.renda) or ctx.dados.rendaPorSeg or 0 end
+	local function preco(b, custo)
+		Tema.textoBotao(b, Fmt.dinheiro(custo))
+		Tema.desabilitar(b, dinheiro() < custo)
+	end
+	local function semDinheiro() ctx.erro("sem_dinheiro") end
+	--- Compra na barraca: chama o remoto e pisca o botão (o estado novo chega pelo evento Loja/Estado).
+	local function pedir(bt, barraca, item, extra)
+		local args = { barraca, item }
+		if extra then table.insert(args, extra) end
+		ctx.chamar("Barraca", args, function(ok)
+			if bt and bt.Parent then Tema.piscar(bt, ok and C.verde or C.vermelho) end
+			if ok then ctx.som("compra") end
+		end)
+	end
+
+	--- Janela de confirmação por cima do painel (criada na hora, some no SIM/NÃO).
+	local function confirmar(painel, texto, cor, sim)
+		local velho = painel:FindFirstChild("Confirmar")
+		if velho then velho:Destroy() end
+		local o = Tema.novo("Frame", { Name = "Confirmar", BackgroundColor3 = C.escuro, BackgroundTransparency = 0.35, BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1), ZIndex = 5 }, painel)
+		Tema.canto(o, 14)
+		local caixa = Tema.novo("Frame", { Name = "Caixa", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52),
+			Size = UDim2.fromOffset(360, 150), ZIndex = 6 }, o)
+		Tema.fundo(caixa, cor, 14)
+		Tema.rotulo(caixa, { nome = "Texto", texto = texto, tam = 17, peso = "pesado", italico = true, quebra = true, z = 7,
+			size = UDim2.new(1, -24, 0, 64), pos = UDim2.fromOffset(12, 12) })
+		Tema.botao(caixa, { nome = "Sim", texto = ctx.t("lj_sim"), cor = C.verde, size = UDim2.fromOffset(150, Tema.TOQUE), z = 7,
+			pos = UDim2.new(0.5, -6, 1, -14), ancora = Vector2.new(1, 1), tamTexto = 18,
+			aoClicar = function() o:Destroy() sim() end })
+		Tema.botao(caixa, { nome = "Nao", texto = ctx.t("lj_nao"), cor = C.vermelho, size = UDim2.fromOffset(150, Tema.TOQUE), z = 7,
+			pos = UDim2.new(0.5, 6, 1, -14), ancora = Vector2.new(0, 1), tamTexto = 18, aoClicar = function() o:Destroy() end })
+		if Tema.MOVIMENTO then
+			local sc = Tema.novo("UIScale", { Name = "Escala", Scale = 0.85 }, caixa)
+			Tema.animar(sc, 0.12, { Scale = 1 })
+		end
+		return o
+	end
+	BarracasUI.confirmar = confirmar
+
+	--- Faixa de raridade + carro desenhado + nome (cartões de carro).
+	local function carroNoCartao(card, def, larguraCarro, yNome, compacto)
+		local rar = Config.RARIDADES[def.raridade]
+		local faixa = Tema.novo("Frame", { Name = "Raridade", Size = UDim2.new(1, 0, 0, 18), BorderSizePixel = 0 }, card)
+		Tema.canto(faixa, 8)
+		Tema.pintarRaridade(Config, faixa, def.raridade)
+		Tema.rotulo(faixa, { texto = Fmt.maiusculas(rar.nome), tam = 10, peso = "pesado", italico = true })
+		Tema.miniCarro(card, def, larguraCarro, UDim2.new(0.5, 0, 0, 20), Vector2.new(0.5, 0))
+		Tema.rotulo(card, { nome = "Nome", texto = def.nome, tam = compacto and 10 or 11, peso = "pesado", italico = true, quebra = compacto,
+			size = UDim2.new(1, -6, 0, compacto and 28 or 16), pos = UDim2.fromOffset(3, yNome) })
+	end
+
+	--- Carros do jogador (ctx.dados.carros) com def, ordenados.
+	local function meusCarros(ordem)
+		local t = {}
+		for uid, c in pairs(ctx.dados.carros or {}) do
+			local def = Cat.get(c.id)
+			if def then table.insert(t, { uid = uid, def = def, vaga = c.vaga or 0, valor = Eco.venda(def) }) end
+		end
+		table.sort(t, ordem or function(a, b)
+			if a.valor ~= b.valor then return a.valor > b.valor end
+			return a.uid < b.uid
+		end)
+		return t
+	end
+
+	-- ------------------------------------------------------------- painéis
+	local function novoPainel(id, sub)
+		sub = sub or {}
+		local f, corpo = ctx.moldura("Barraca_" .. id, ctx.t("lj_tit_" .. id), COR[id], W, H)
+		sub = Tema.rotulo(corpo, { nome = "Sub", texto = ctx.t("lj_sub_" .. id), tam = sub.tam or 12, peso = "medio", cor = C.sub, contorno = false,
+			quebra = sub.quebra, size = sub.size or UDim2.fromOffset(380, 18), pos = sub.pos, alinhar = Enum.TextXAlignment.Left })
+		P[id] = { frame = f, corpo = corpo, sub = sub }
+		return P[id]
+	end
+
+	-- VENDER -------------------------------------------------------
+	do
+		local p = novoPainel("vender")
+		local lista, atualizar = ctx.lista(p.corpo, { nome = "Lista", size = UDim2.fromOffset(572, 214), pos = UDim2.fromOffset(0, 24),
+			celula = UDim2.fromOffset(134, 128), largura = 566 })
+		local vazio = Tema.rotulo(p.corpo, { nome = "Vazio", texto = ctx.t("lj_sem_carros"), tam = 15, peso = "pesado", italico = true, quebra = true,
+			cor = C.sub, size = UDim2.fromOffset(420, 60), pos = UDim2.fromOffset(76, 100) })
+		local function vender(def, uid, valor)
+			confirmar(p.frame, ctx.t("lj_conf_vender", def.nome, Fmt.dinheiro(valor)), C.verde, function()
+				ctx.chamar("Barraca", { "vender", uid }, function(ok, v)
+					if ok then
+						ctx.notificar(ctx.t("lj_vendeu", def.nome, Fmt.dinheiro(type(v) == "number" and v or valor)), "dinheiro")
+						ctx.som("moedas")
+					end
+				end)
+			end)
+		end
+		function p.desenhar()
+			limpar(lista)
+			local itens = meusCarros()
+			local carregado = ctx.jogador:GetAttribute("Carregando")
+			local defC = type(carregado) == "string" and carregado ~= "" and Cat.get(carregado) or nil
+			if defC then table.insert(itens, 1, { uid = "carregado", def = defC, valor = Eco.venda(defC), costas = true }) end
+			for i, it in ipairs(itens) do
+				local rar = Config.RARIDADES[it.def.raridade]
+				local card = cartao(lista, "Carro_" .. i, i, it.costas and C.ouro or (rar.cor2 or rar.cor))
+				carroNoCartao(card, it.def, 70, 60)
+				if it.costas then
+					Tema.rotulo(card, { nome = "Costas", texto = ctx.t("lj_carregado", ""), tam = 10, cor = C.ouro, peso = "pesado",
+						size = UDim2.fromOffset(80, 14), pos = UDim2.fromOffset(4, 21), alinhar = Enum.TextXAlignment.Left })
+				end
+				Tema.botao(card, { nome = "Vender", texto = ctx.t("lj_vender_por", Fmt.dinheiro(it.valor)), cor = C.verde, tamTexto = 12,
+					size = UDim2.new(1, -10, 0, Tema.TOQUE), pos = UDim2.new(0.5, 0, 1, -5), ancora = Vector2.new(0.5, 1),
+					aoClicar = function() vender(it.def, it.uid, it.valor) end })
+			end
+			atualizar(#itens)
+			vazio.Visible = #itens == 0
+		end
+	end
+
+	-- FUSÃO --------------------------------------------------------
+	do
+		local p = novoPainel("fusao", { size = UDim2.fromOffset(296, 18), tam = 11, quebra = true })
+		local sel = {} -- uids escolhidos (até 3)
+		BarracasUI.selecaoFusao = sel
+		local esquerda = Tema.novo("Frame", { Name = "Esquerda", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 24), Size = UDim2.fromOffset(300, 216) }, p.corpo)
+		local slots = {}
+		for i = 1, 3 do
+			local s = cartao(esquerda, "Slot" .. i, i, C.roxo)
+			s.Position = UDim2.fromOffset((i - 1) * 70, 4)
+			s.Size = UDim2.fromOffset(64, 64)
+			Tema.rotulo(s, { nome = "Mais", texto = "+", tam = 30, peso = "pesado", cor = C.sub })
+			slots[i] = s
+		end
+		Tema.rotulo(esquerda, { nome = "Seta", texto = "➜", tam = 22, peso = "pesado", cor = C.ouro, size = UDim2.fromOffset(20, 64), pos = UDim2.fromOffset(208, 4) })
+		local res = cartao(esquerda, "Resultado", 4, C.ouro)
+		res.Position, res.Size = UDim2.fromOffset(232, 4), UDim2.fromOffset(64, 64)
+		local lRes = Tema.rotulo(res, { nome = "Interrogacao", texto = "?", tam = 34, peso = "pesado", italico = true })
+		local lInfo = Tema.rotulo(esquerda, { nome = "Info", texto = "", tam = 13, peso = "pesado", italico = true, size = UDim2.fromOffset(296, 20),
+			pos = UDim2.fromOffset(0, 80), alinhar = Enum.TextXAlignment.Left })
+		local lTaxa = Tema.rotulo(esquerda, { nome = "Taxa", texto = "", tam = 13, peso = "pesado", italico = true, cor = C.dinheiro,
+			size = UDim2.fromOffset(296, 20), pos = UDim2.fromOffset(0, 102), alinhar = Enum.TextXAlignment.Left })
+		local lista, atualizar = ctx.lista(p.corpo, { nome = "Lista", size = UDim2.fromOffset(266, 240), pos = UDim2.fromOffset(306, 0),
+			celula = UDim2.fromOffset(80, 96), largura = 258, gap = 6 })
+		local bFundir
+		local function raridadeSel()
+			for _, uid in ipairs(sel) do
+				local c = (ctx.dados.carros or {})[uid]
+				local def = c and Cat.get(c.id)
+				if def then return def.raridade end
+			end
+			return nil
+		end
+		local desenhar
+		local function revelar(r) -- r = { uid, carroId, raridade }
+			local def = type(r) == "table" and Cat.get(r.carroId)
+			if not def then return end
+			BarracasUI.revelar(p.frame, def, false)
+		end
+		local function fundir()
+			if #sel < 3 then ctx.erro("escolha_tres") return end
+			local r = raridadeSel()
+			local rNovo = r and Eco.fusaoResultado(r)
+			if not rNovo then ctx.erro("nao_funde") return end
+			local taxa = Eco.taxaFusao(rNovo)
+			local u = { sel[1], sel[2], sel[3] }
+			confirmar(p.frame, ctx.t("lj_conf_fusao", Config.RARIDADES[r].nome, Fmt.dinheiro(taxa)), C.roxo, function()
+				ctx.chamar("Fusao", u, function(ok, res)
+					if ok then
+						table.clear(sel)
+						ctx.som("uau")
+						revelar(res)
+						desenhar()
+					end
+				end)
+			end)
+		end
+		Tema.botao(esquerda, { nome = "Limpar", texto = ctx.t("lj_limpar"), cor = C.vermelho, size = UDim2.fromOffset(80, Tema.TOQUE), tamTexto = 13,
+			pos = UDim2.fromOffset(0, 168), aoClicar = function()
+				if #sel == 0 then ctx.erro("escolha_carro") return end
+				table.clear(sel)
+				desenhar()
+			end })
+		Tema.botao(esquerda, { nome = "Auto", texto = ctx.t("lj_auto"), cor = C.azul, size = UDim2.fromOffset(80, Tema.TOQUE), tamTexto = 13,
+			pos = UDim2.fromOffset(86, 168), aoClicar = function()
+				local por = {}
+				for _, it in ipairs(meusCarros(function(a, b) if a.valor ~= b.valor then return a.valor < b.valor end return a.uid < b.uid end)) do
+					local r = it.def.raridade
+					if Eco.fusaoResultado(r) then
+						por[r] = por[r] or {}
+						table.insert(por[r], it.uid)
+					end
+				end
+				for r = 1, #Config.RARIDADES do
+					if por[r] and #por[r] >= 3 then
+						table.clear(sel)
+						for i = 1, 3 do sel[i] = por[r][i] end
+						desenhar()
+						return
+					end
+				end
+				ctx.erro("escolha_tres")
+			end })
+		bFundir = Tema.botao(esquerda, { nome = "Fundir", texto = "", cor = C.roxo, size = UDim2.fromOffset(128, Tema.TOQUE), tamTexto = 13,
+			pos = UDim2.fromOffset(172, 168), aoClicar = fundir, aoBloqueado = function()
+				if #sel < 3 then ctx.erro("escolha_tres") else semDinheiro() end
+			end })
+		function desenhar()
+			local carros = ctx.dados.carros or {}
+			for i = #sel, 1, -1 do if not carros[sel[i]] then table.remove(sel, i) end end
+			local r = raridadeSel()
+			for i, s in ipairs(slots) do
+				for _, c in ipairs(s:GetChildren()) do if c.Name == "MiniCarro" then c:Destroy() end end
+				local c = sel[i] and carros[sel[i]]
+				local def = c and Cat.get(c.id)
+				s.Mais.Visible = def == nil
+				if def then Tema.miniCarro(s, def, 56, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5)) end
+			end
+			local rNovo = r and Eco.fusaoResultado(r)
+			Tema.pintarRaridade(Config, res, rNovo or 1)
+			if not rNovo then res.BackgroundColor3 = C.painel end
+			lRes.Text = "?"
+			if rNovo then
+				local taxa = Eco.taxaFusao(rNovo)
+				lInfo.Text = ctx.t("lj_resultado", Config.RARIDADES[rNovo].nome)
+				lTaxa.Text = ctx.t("lj_taxa", Fmt.dinheiro(taxa))
+				Tema.textoBotao(bFundir, ctx.t("lj_fundir", Fmt.dinheiro(taxa)))
+				Tema.desabilitar(bFundir, #sel < 3 or dinheiro() < taxa)
+			else
+				lInfo.Text = ctx.t("escolha_tres")
+				lTaxa.Text = ctx.t("lj_slots", #sel)
+				Tema.textoBotao(bFundir, ctx.t("lj_fundir_vazio"))
+				Tema.desabilitar(bFundir, true)
+			end
+			limpar(lista)
+			local itens = meusCarros(function(a, b)
+				if a.def.raridade ~= b.def.raridade then return a.def.raridade < b.def.raridade end
+				if a.def.id ~= b.def.id then return a.def.id < b.def.id end
+				return a.uid < b.uid
+			end)
+			local n = 0
+			for _, it in ipairs(itens) do
+				if Eco.fusaoResultado(it.def.raridade) then
+					n = n + 1
+					local escolhido = table.find(sel, it.uid) ~= nil
+					local rar = Config.RARIDADES[it.def.raridade]
+					local b = Tema.botao(lista, { nome = "Carro_" .. n, texto = "", cor = escolhido and C.roxo or C.painel, ordem = n, size = UDim2.fromOffset(80, 96),
+						aoClicar = function()
+							local k = table.find(sel, it.uid)
+							local rAgora = raridadeSel() -- a seleção muda entre um desenho e o toque
+							if k then table.remove(sel, k)
+							elseif rAgora and it.def.raridade ~= rAgora then ctx.erro("raridade_diferente") return
+							elseif #sel >= 3 then sel[3] = it.uid
+							else table.insert(sel, it.uid) end
+							desenhar()
+						end })
+					b.Texto.Visible = false
+					Tema.borda(b, rar.cor2 or rar.cor, 2)
+					carroNoCartao(b, it.def, 60, 58, true)
+					if escolhido then
+						Tema.rotulo(b, { nome = "Marca", texto = "✔", tam = 16, peso = "pesado", cor = C.verde, size = UDim2.fromOffset(18, 18), pos = UDim2.new(1, -20, 0, 20) })
+					end
+				end
+			end
+			atualizar(n)
+		end
+		p.desenhar = desenhar
+	end
+
+	--- Revelação da fusão: os 3 se juntam, flash na cor da raridade e o carro novo aparece. imediato = sem animação.
+	function BarracasUI.revelar(painel, def, imediato)
+		local velho = painel:FindFirstChild("Revelacao")
+		if velho then velho:Destroy() end
+		local rar = Config.RARIDADES[def.raridade]
+		local o = Tema.novo("Frame", { Name = "Revelacao", BackgroundColor3 = C.escuro, BackgroundTransparency = 0.04, BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1), ZIndex = 8, ClipsDescendants = true }, painel)
+		Tema.canto(o, 14)
+		local raios = Tema.novo("Frame", { Name = "Raios", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromOffset(260, 260), Rotation = 0, ZIndex = 8 }, o)
+		for k = 0, 5 do
+			local r = Tema.novo("Frame", { Name = "Raio" .. k, BackgroundColor3 = rar.cor2 or rar.cor, BackgroundTransparency = 0.55, BorderSizePixel = 0,
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(14, 250), Rotation = k * 30, ZIndex = 8 }, raios)
+			Tema.canto(r, 7)
+		end
+		local flash = Tema.novo("Frame", { Name = "Flash", BackgroundColor3 = rar.cor2 or rar.cor, BackgroundTransparency = imediato and 1 or 0,
+			BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 9 }, o)
+		Tema.canto(flash, 14)
+		Tema.fita(o, { nome = "Titulo", texto = ctx.t("lj_fusao_nova"), cor = rar.cor, w = 260, h = 34, pos = UDim2.new(0.5, -130, 0, 14), tamTexto = 20, z = 10 })
+		local carro = Tema.novo("Frame", { Name = "Carro", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45),
+			Size = UDim2.fromOffset(170, 100), ZIndex = 10 }, o)
+		Tema.miniCarro(carro, def, 170, UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+		local sc = Tema.novo("UIScale", { Name = "Escala", Scale = imediato and 1 or 0.2 }, carro)
+		local chip = Tema.novo("Frame", { Name = "RaridadeNova", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.62, 0),
+			Size = UDim2.fromOffset(170, 24), BorderSizePixel = 0, ZIndex = 10 }, o)
+		Tema.canto(chip, 8)
+		Tema.pintarRaridade(Config, chip, def.raridade)
+		Tema.rotulo(chip, { texto = Fmt.maiusculas(rar.nome), tam = 13, peso = "pesado", italico = true, z = 10 })
+		Tema.rotulo(o, { nome = "Nome", texto = ctx.t("lj_fusao_ok", def.nome), tam = 18, peso = "pesado", italico = true, z = 10,
+			size = UDim2.fromOffset(420, 26), pos = UDim2.new(0.5, -210, 0.62, 28) })
+		Tema.botao(o, { nome = "Legal", texto = ctx.t("lj_legal"), cor = C.verde, size = UDim2.fromOffset(160, Tema.TOQUE), z = 10,
+			pos = UDim2.new(0.5, 0, 1, -10), ancora = Vector2.new(0.5, 1), tamTexto = 18, aoClicar = function() o:Destroy() end })
+		if not imediato and Tema.MOVIMENTO then
+			Tema.animar(flash, 0.6, { BackgroundTransparency = 1 })
+			Tema.animar(sc, 0.45, { Scale = 1 })
+			BarracasUI.raios = raios -- girados pelo relógio da interface (ctx.aCada)
+		else
+			flash.BackgroundTransparency = 1
+			sc.Scale = 1
+		end
+		return o
+	end
+
+	-- RASTROS ------------------------------------------------------
+	do
+		local p = novoPainel("rastros")
+		Tema.botao(p.corpo, { nome = "Tirar", texto = ctx.t("lj_tirar"), cor = C.cinza, size = UDim2.fromOffset(160, Tema.TOQUE), tamTexto = 13,
+			pos = UDim2.new(1, 0, 0, 0), ancora = Vector2.new(1, 0), aoClicar = function(bt)
+				if (ctx.loja.rastroAtivo or "") == "" then ctx.erro("sem_rastro") return end
+				pedir(bt, "rastros", "nenhum")
+			end })
+		local lista, atualizar = ctx.lista(p.corpo, { nome = "Lista", size = UDim2.fromOffset(572, 190), pos = UDim2.fromOffset(0, 50),
+			celula = UDim2.fromOffset(134, 88), largura = 566 })
+		atualizar(#Config.BARRACAS.RASTROS)
+		local botoes = {}
+		for i, r in ipairs(Config.BARRACAS.RASTROS) do
+			local card = cartao(lista, "Rastro_" .. r.id, i, C.ciano)
+			local cores = Config.LOJA.RASTRO_CORES[r.id] or { C.neon, C.azul }
+			local faixa = Tema.novo("Frame", { Name = "Cor", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 34) }, card)
+			Tema.canto(faixa, 9)
+			Tema.gradiente(faixa, { cores[1], cores[2] }, 0)
+			Tema.rotulo(faixa, { nome = "Nome", texto = ctx.t("lj_rastro_" .. r.id), tam = 14, peso = "pesado", italico = true, contorno = 2 })
+			botoes[r.id] = Tema.botao(card, { nome = "Comprar", texto = "", cor = C.verde, tamTexto = 13, size = UDim2.new(1, -10, 0, Tema.TOQUE),
+				pos = UDim2.new(0.5, 0, 1, -4), ancora = Vector2.new(0.5, 1), aoClicar = function(bt) pedir(bt, "rastros", r.id) end,
+				aoBloqueado = function()
+					if ctx.loja.rastroAtivo == r.id then ctx.erro("maximo") else semDinheiro() end
+				end })
+		end
+		function p.desenhar()
+			local L = ctx.loja
+			for _, r in ipairs(Config.BARRACAS.RASTROS) do
+				local b = botoes[r.id]
+				if L.rastroAtivo == r.id then
+					Tema.textoBotao(b, ctx.t("lj_equipado"))
+					Tema.desabilitar(b, true)
+				elseif (L.rastros or {})[r.id] then
+					Tema.textoBotao(b, ctx.t("lj_equipar"))
+					Tema.desabilitar(b, false)
+				else
+					preco(b, r.custo)
+				end
+			end
+		end
+	end
+
+	-- BOOSTS e LANCHES (cartões grandes com ícone, efeito, tempo e preço) ----------
+	local function cartoesGrandes(p, ids, largura, icones, prefixo, info)
+		local linhas = {}
+		local gap = (572 - largura * #ids) / math.max(1, #ids - 1)
+		for i, id in ipairs(ids) do
+			local card = cartao(p.corpo, "Item_" .. id, i, COR[p.id])
+			card.Position = UDim2.fromOffset((i - 1) * (largura + gap), 24)
+			card.Size = UDim2.fromOffset(largura, 214)
+			local bola = Tema.novo("Frame", { Name = "Icone", BackgroundColor3 = COR[p.id], Size = UDim2.fromOffset(50, 50), AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 8) }, card)
+			Tema.canto(bola, 25)
+			Tema.borda(bola, C.escuro, 2)
+			Tema.rotulo(bola, { texto = icones[id], tam = 26, contorno = false })
+			Tema.rotulo(card, { nome = "Nome", texto = ctx.t(prefixo .. id), tam = 14, peso = "pesado", italico = true, quebra = true,
+				size = UDim2.new(1, -8, 0, 36), pos = UDim2.fromOffset(4, 60) })
+			Tema.rotulo(card, { nome = "Desc", texto = ctx.t(prefixo .. id .. "_d"), tam = 11, peso = "medio", cor = C.sub, contorno = false, quebra = true,
+				size = UDim2.new(1, -10, 0, 30), pos = UDim2.fromOffset(5, 96) })
+			local _, lEstado = Tema.chip(card, { nome = "Estado", size = UDim2.new(1, -16, 0, 22), pos = UDim2.fromOffset(8, 132), cor = C.escuro,
+				borda = COR[p.id], tam = 11, peso = "pesado", italico = true })
+			local b = Tema.botao(card, { nome = "Comprar", texto = "", cor = C.verde, tamTexto = 14, size = UDim2.new(1, -14, 0, Tema.TOQUE),
+				pos = UDim2.new(0.5, 0, 1, -6), ancora = Vector2.new(0.5, 1), aoClicar = function(bt) pedir(bt, p.id, id) end,
+				aoBloqueado = function()
+					local _, _, motivo = info(id)
+					ctx.erro(motivo or "sem_dinheiro")
+				end })
+			linhas[id] = { estado = lEstado, botao = b }
+		end
+		return function()
+			for _, id in ipairs(ids) do
+				local custo, estado, bloqueio = info(id)
+				local l = linhas[id]
+				l.estado.Text = estado
+				Tema.textoBotao(l.botao, bloqueio == "maximo" and ctx.t("lj_eterno") or Fmt.dinheiro(custo or 0))
+				Tema.desabilitar(l.botao, bloqueio ~= nil)
+			end
+		end
+	end
+	do
+		local p = novoPainel("bonus")
+		p.id = "bonus"
+		p.desenhar = cartoesGrandes(p, ORDEM_BOOST, 182, ICONE_BOOST, "lj_boost_", function(id)
+			local b = Config.BOOSTS[id]
+			local custo = (ctx.loja.precos or {})[id] or Eco.precoBoost(id, renda())
+			local ate = (ctx.loja.boosts or {})[id] or 0
+			if ate == -1 then return custo, ctx.t("lj_eterno"), "maximo" end
+			local resta = ate - ctx.agora()
+			local estado = resta > 0 and ctx.t("lj_ativo", Fmt.tempo(resta)) or ctx.t("lj_dura_t", Fmt.tempo(b.duracao))
+			return custo, estado, dinheiro() < custo and "sem_dinheiro" or nil
+		end)
+	end
+	do
+		local p = novoPainel("lanches")
+		p.id = "lanches"
+		p.desenhar = cartoesGrandes(p, ORDEM_LANCHE, 137, ICONE_LANCHE, "lj_lanche_", function(id)
+			local x = Config.LANCHES.LISTA[id]
+			local L = ctx.loja
+			local resta = (L.lanche == id) and ((L.lancheAte or 0) - ctx.agora()) or 0
+			local estado = resta > 0 and ctx.t("lj_ativo", Fmt.tempo(resta)) or ctx.t("lj_dura_t", Fmt.tempo(Config.LANCHES.DURACAO))
+			return x.custo, estado, dinheiro() < x.custo and "sem_dinheiro" or nil
+		end)
+	end
+
+	-- PINTURAS e decoração ----------------------------------------
+	do
+		local p = novoPainel("pinturas", { pos = UDim2.fromOffset(192, 0), size = UDim2.fromOffset(380, 44) })
+		local alvos = Config.BARRACAS.PINTURA_ALVOS
+		local alvo = 1
+		local bAlvo
+		local itens = {}
+		for _, x in ipairs(Config.BARRACAS.PINTURAS) do table.insert(itens, { tipo = "pintura", id = x.id, custo = x.custo, cor = x.cor, nome = "lj_cor_" .. x.id }) end
+		for i, x in ipairs(Config.UPGRADES.ILUMINACAO) do table.insert(itens, { tipo = "iluminacao", id = x.id, i = i, custo = x.custo, icone = "💡", nome = "lj_luz_" .. x.id }) end
+		for _, x in ipairs(Config.UPGRADES.DECORACAO) do table.insert(itens, { tipo = "decoracao", id = x.id, custo = x.custo, icone = "🎀", nome = "lj_deco_" .. x.id }) end
+		local lista, atualizar = ctx.lista(p.corpo, { nome = "Lista", size = UDim2.fromOffset(572, 190), pos = UDim2.fromOffset(0, 50),
+			celula = UDim2.fromOffset(134, 88), largura = 566 })
+		atualizar(#itens)
+		local botoes = {}
+		local function estado(it)
+			local up = ctx.dados.upgrades or {}
+			if it.tipo == "pintura" then return (ctx.loja.pinturas or {})[alvos[alvo]] == it.id and "lj_pintado" or nil end
+			if it.tipo == "iluminacao" then return (up.iluminacao or 0) == it.i and "lj_equipado" or nil end
+			return (up.decoracao or {})[it.id] and "lj_tem" or nil
+		end
+		for k, it in ipairs(itens) do
+			local card = cartao(lista, "Item_" .. it.id, k, C.azul)
+			local topo = Tema.novo("Frame", { Name = "Cor", BackgroundColor3 = it.cor or C.painel2, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 34) }, card)
+			Tema.canto(topo, 9)
+			if it.icone then Tema.rotulo(topo, { nome = "Icone", texto = it.icone, tam = 14, contorno = false, size = UDim2.fromOffset(22, 34), pos = UDim2.fromOffset(2, 0) }) end
+			Tema.rotulo(topo, { nome = "Nome", texto = ctx.t(it.nome), tam = 12, peso = "pesado", italico = true, contorno = 2,
+				size = UDim2.new(1, it.icone and -26 or -6, 1, 0), pos = UDim2.fromOffset(it.icone and 23 or 3, 0) })
+			botoes[k] = Tema.botao(card, { nome = "Comprar", texto = "", cor = C.verde, tamTexto = 13, size = UDim2.new(1, -10, 0, Tema.TOQUE),
+				pos = UDim2.new(0.5, 0, 1, -4), ancora = Vector2.new(0.5, 1),
+				aoClicar = function(bt)
+					if it.tipo == "pintura" then pedir(bt, "pinturas", it.id, alvos[alvo]) else pedir(bt, "pinturas", it.tipo, it.id) end
+				end,
+				aoBloqueado = function() ctx.erro(estado(it) and "maximo" or "sem_dinheiro") end })
+		end
+		function p.desenhar()
+			Tema.textoBotao(bAlvo, ctx.t("lj_alvo", ctx.t("lj_alvo_" .. alvos[alvo])))
+			for k, it in ipairs(itens) do
+				local e = estado(it)
+				if e then
+					Tema.textoBotao(botoes[k], ctx.t(e))
+					Tema.desabilitar(botoes[k], true)
+				else
+					preco(botoes[k], it.custo)
+				end
+			end
+		end
+		bAlvo = Tema.botao(p.corpo, { nome = "Alvo", texto = "", cor = C.ciano, size = UDim2.fromOffset(184, Tema.TOQUE), tamTexto = 14,
+			pos = UDim2.fromOffset(0, 0), aoClicar = function()
+				alvo = alvo % #alvos + 1
+				p.desenhar()
+			end })
+	end
+
+	-- ROBUX ------------------------------------------------------
+	do
+		local p = novoPainel("robux")
+		local linhas = {}
+		local MPS = game:GetService("MarketplaceService")
+		local function idDe(it)
+			local g = it.tipo == "passe" and ctx.Ids.passes or ctx.Ids.produtos
+			local id = (g or {})[it.chave]
+			return type(id) == "number" and id or 0
+		end
+		local avisos = {}
+		for i, it in ipairs(Config.LOJA_ROBUX) do
+			local card = cartao(p.corpo, "Robux_" .. it.chave, i, C.verde)
+			card.Position, card.Size = UDim2.fromOffset((i - 1) * 115.5, 24), UDim2.fromOffset(110, 214)
+			Tema.rotulo(card, { nome = "Icone", texto = it.icone, tam = 30, contorno = false, size = UDim2.new(1, 0, 0, 40), pos = UDim2.fromOffset(0, 6) })
+			Tema.rotulo(card, { nome = "Nome", texto = ctx.t("lj_robux_" .. it.chave), tam = 12, peso = "pesado", italico = true, quebra = true,
+				size = UDim2.new(1, -8, 0, 32), pos = UDim2.fromOffset(4, 48) })
+			Tema.rotulo(card, { nome = "Desc", texto = ctx.t("lj_robux_" .. it.chave .. "_d"), tam = 10, peso = "medio", cor = C.sub, contorno = false, quebra = true,
+				size = UDim2.new(1, -8, 0, 40), pos = UDim2.fromOffset(4, 82) })
+			Tema.chip(card, { nome = "Tipo", texto = ctx.t(it.tipo == "passe" and "lj_passe" or "lj_produto"), size = UDim2.new(1, -20, 0, 20),
+				pos = UDim2.fromOffset(10, 126), cor = it.tipo == "passe" and C.roxo or C.azul, tam = 10, peso = "pesado", italico = true })
+			linhas[it.chave] = Tema.botao(card, { nome = "Comprar", texto = "", cor = C.verde, tamTexto = 14, size = UDim2.new(1, -10, 0, Tema.TOQUE),
+				pos = UDim2.new(0.5, 0, 1, -6), ancora = Vector2.new(0.5, 1),
+				aoClicar = function()
+					ctx.chamar("Barraca", { "robux", it.chave }, function(ok, r)
+						if not ok or type(r) ~= "table" then return end
+						pcall(function()
+							if r.tipo == "passe" then MPS:PromptGamePassPurchase(ctx.jogador, r.id) else MPS:PromptProductPurchase(ctx.jogador, r.id) end
+						end)
+					end)
+				end,
+				aoBloqueado = function()
+					local m = (ctx.loja.passes or {})[it.chave] and "maximo" or "em_breve"
+					avisos[it.chave].Text = ctx.t(m)
+					ctx.erro(m)
+				end })
+			avisos[it.chave] = Tema.rotulo(card, { nome = "Aviso", texto = "", tam = 11, peso = "pesado", italico = true, cor = C.ouro,
+				size = UDim2.new(1, -8, 0, 14), pos = UDim2.fromOffset(4, 148) })
+		end
+		function p.desenhar()
+			for _, it in ipairs(Config.LOJA_ROBUX) do
+				local b = linhas[it.chave]
+				avisos[it.chave].Text = ""
+				if (ctx.loja.passes or {})[it.chave] then
+					Tema.textoBotao(b, ctx.t("lj_tem"))
+					Tema.desabilitar(b, true)
+				elseif idDe(it) <= 0 then
+					Tema.textoBotao(b, ctx.t("lj_em_breve"))
+					Tema.desabilitar(b, true)
+				else
+					Tema.textoBotao(b, ctx.t("lj_robux_preco", it.preco))
+					Tema.desabilitar(b, false)
+				end
+			end
+		end
+	end
+
+	-- ------------------------------------------------------------- registro, eventos, fechar ao se afastar
+	for _, id in ipairs(BarracasUI.IDS) do
+		local p = P[id]
+		ctx.registrarPainel("Barraca_" .. id, { frame = p.frame, w = W, h = H, aoAbrir = function() p.desenhar() end })
+		p.desenhar()
+	end
+	local function redesenhar()
+		local id = ctx.painel and string.match(ctx.painel, "^Barraca_(.+)$")
+		if id and P[id] then P[id].desenhar() end
+	end
+	ctx.aoMudar(function(o) if o == "estado" then redesenhar() end end)
+	--- Abre a barraca id (evento BarracaAbrir do servidor). pos = centro do tapete (fecha ao se afastar).
+	function BarracasUI.abrir(id, loja, pos)
+		if not P[id] then return end
+		if type(loja) == "table" then ctx.loja = loja end
+		ctx.barracaPos = pos
+		if ctx.menuAberto and ctx.modulos.MenuPrincipal then ctx.modulos.MenuPrincipal.fechar() end
+		ctx.abrir("Barraca_" .. id)
+	end
+	local rem = ctx.remotos
+	if rem.BarracaAbrir then
+		rem.BarracaAbrir.OnClientEvent:Connect(function(a)
+			if type(a) == "table" then BarracasUI.abrir(a.id, a.loja, a.pos) end
+		end)
+	end
+	if rem.Loja then
+		rem.Loja.OnClientEvent:Connect(function(l)
+			if type(l) ~= "table" then return end
+			ctx.loja = l
+			redesenhar()
+			ctx.mudou("loja")
+		end)
+	end
+	ctx.aCada(function(dt)
+		local r = BarracasUI.raios
+		if r and r.Parent and r.Parent.Parent then r.Rotation = ((r.Rotation or 0) + 40 * dt) % 360 else BarracasUI.raios = nil end
+		local id = ctx.painel and string.match(ctx.painel, "^Barraca_(.+)$")
+		if not id then ctx.barracaPos = nil return end
+		if id == "bonus" or id == "lanches" then P[id].desenhar() end
+		local pos = ctx.barracaPos
+		local ch = ctx.jogador.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		if typeof(pos) == "Vector3" and hrp then
+			local d = hrp.Position - pos
+			if math.sqrt(d.X * d.X + d.Z * d.Z) > Config.LOJA.RAIO_SAIR then
+				ctx.barracaPos = nil
+				ctx.fechar()
+			end
+		end
+	end)
+end
+
+return BarracasUI
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">Carga</string><ProtectedString name="Source"><![CDATA[-- HUD de carga (G4a, plan-v2 §2; design/brief-v2.md §1.4 e §1.7; Story: ROUBE-V2-G2). Enquanto o jogador carrega um
+-- carro (atributo Carregando): caixa embaixo com o carro (cor da raridade), "Leve até sua base!", a distância e uma
+-- seta que aponta para a base em relação à câmera; no mundo, um feixe (Beam) do jogador até o tapete de entrega da
+-- própria base, que brilha (Highlight). Base cheia: aviso para vender na barraca. Entrega: aviso + som.
+local RunService = game:GetService("RunService")
+
+local Carga = {}
+
+--- Ângulo (graus, 0 = para cima na tela, horário) da seta para `alvo`, vista da câmera `camCf` a partir de `de`.
+function Carga.angulo(camCf: CFrame, de: Vector3, alvo: Vector3): number
+	local v = camCf:VectorToObjectSpace(alvo - de)
+	return math.deg(math.atan2(v.X, -v.Z))
+end
+
+function Carga.criar(ctx)
+	local Tema, Config = ctx.Tema, ctx.Config
+	local C = Tema.COR
+	local eu = ctx.jogador
+	local tela = ctx.tela("RoubeCarga", 3)
+	local raiz = ctx.raiz(tela)
+	Carga.tela = tela
+
+	local caixa = Tema.novo("Frame", { Name = "Carga", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 15, 1, -10),
+		Size = UDim2.fromOffset(266, 66), Visible = false }, raiz)
+	Tema.fundo(caixa, C.dinheiro, 14)
+	local seta = Tema.rotulo(caixa, { nome = "Seta", texto = "⬆", tam = 34, peso = "pesado", cor = C.dinheiro, contorno = 2,
+		size = UDim2.fromOffset(52, 52), pos = UDim2.new(0, 34, 0.5, 0), ancora = Vector2.new(0.5, 0.5) })
+	local lTitulo = Tema.rotulo(caixa, { nome = "Titulo", texto = ctx.t("carga_leve"), tam = 14, peso = "pesado", italico = true,
+		size = UDim2.new(1, -126, 0, 22), pos = UDim2.fromOffset(62, 5), alinhar = Enum.TextXAlignment.Left })
+	local lCarro = Tema.rotulo(caixa, { nome = "Carro", texto = "", tam = 12, peso = "pesado", italico = true,
+		size = UDim2.new(1, -70, 0, 18), pos = UDim2.fromOffset(62, 28), alinhar = Enum.TextXAlignment.Left })
+	lCarro.TextTruncate = Enum.TextTruncate.AtEnd
+	local lCheia = Tema.rotulo(caixa, { nome = "Cheia", texto = ctx.t("carga_cheia"), tam = 10, peso = "pesado", italico = true, cor = C.laranja,
+		size = UDim2.new(1, -66, 0, 14), pos = UDim2.fromOffset(62, 47), alinhar = Enum.TextXAlignment.Left })
+	local dist = Tema.novo("Frame", { Name = "Distancia", BackgroundColor3 = C.escuro, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -6, 0, 5), Size = UDim2.fromOffset(58, 24) }, caixa)
+	Tema.canto(dist, 8)
+	local lDist = Tema.rotulo(dist, { nome = "Texto", texto = "", tam = 14, peso = "pesado", italico = true, cor = C.dinheiro })
+	Carga.caixa, Carga.seta, Carga.distancia, Carga.cheia, Carga.carro = caixa, seta, lDist, lCheia, lCarro
+
+	-- ------------------------------------------------------------- base e feixe
+	local function minhaBase()
+		local mapa = workspace:FindFirstChild("Mapa")
+		local bases = mapa and mapa:FindFirstChild("Bases")
+		if not bases then return nil end
+		for _, b in ipairs(bases:GetChildren()) do
+			if b:GetAttribute("DonoId") == eu.UserId then return b end
+		end
+		return nil
+	end
+	Carga.minhaBase = minhaBase
+	local feixe, a0, a1, brilho = nil, nil, nil, nil
+	local function limpar()
+		for _, o in ipairs({ feixe, a0, a1, brilho }) do if o then o:Destroy() end end
+		feixe, a0, a1, brilho = nil, nil, nil, nil
+	end
+	local function montar(alvoPart)
+		limpar()
+		local ch = eu.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		if not (hrp and alvoPart) then return end
+		a0 = Instance.new("Attachment")
+		a0.Name = "CargaA0"
+		a0.Parent = hrp
+		a1 = Instance.new("Attachment")
+		a1.Name = "CargaA1"
+		a1.Position = Vector3.new(0, 1, 0)
+		a1.Parent = alvoPart
+		feixe = Instance.new("Beam")
+		feixe.Name = "FeixeBase"
+		feixe.Attachment0, feixe.Attachment1 = a0, a1
+		feixe.Color = ColorSequence.new(C.dinheiro, C.ouro)
+		feixe.Transparency = NumberSequence.new(0.15, 0.4)
+		feixe.Width0, feixe.Width1 = 0.9, 2.4
+		feixe.FaceCamera = true
+		feixe.LightEmission = 1
+		feixe.Segments = 12
+		feixe.CurveSize0 = 10
+		feixe.Parent = hrp
+		brilho = Instance.new("Highlight")
+		brilho.Name = "BrilhoEntrega"
+		brilho.Adornee = alvoPart
+		brilho.FillColor = C.dinheiro
+		brilho.OutlineColor = Color3.new(1, 1, 1)
+		brilho.FillTransparency = 0.3
+		brilho.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		brilho.Parent = alvoPart
+	end
+
+	local alvo = nil
+	local function atualizar()
+		local id = eu:GetAttribute("Carregando")
+		local carregando = type(id) == "string" and id ~= ""
+		caixa.Visible = carregando and not ctx.menuAberto and ctx.painel == nil
+		if not carregando then
+			if alvo then limpar() alvo = nil end
+			return
+		end
+		local def = ctx.CarCatalog.porId and ctx.CarCatalog.porId[id] or ctx.CarCatalog.get(id)
+		if def then
+			local rar = Config.RARIDADES[def.raridade]
+			lCarro.Text = def.nome .. " · " .. rar.nome
+			lCarro.TextColor3 = rar.cor2 or rar.cor
+		end
+		local d = ctx.dados
+		local n = 0
+		for _ in pairs(d.carros or {}) do n = n + 1 end
+		lCheia.Visible = n >= ((d.upgrades and d.upgrades.vagas) or Config.BASES.VAGAS_INICIAIS)
+		if not alvo or not alvo.Parent then
+			local b = minhaBase()
+			alvo = b and (b:FindFirstChild("TapeteEntrega", true) or b.PrimaryPart)
+			if alvo then pcall(montar, alvo) end
+		end
+	end
+	Carga.atualizar = atualizar
+	ctx.aCada(atualizar)
+	ctx.aoMudar(atualizar)
+	eu:GetAttributeChangedSignal("Carregando"):Connect(atualizar)
+
+	-- seta e distância a cada quadro
+	RunService.RenderStepped:Connect(function()
+		if not caixa.Visible or not alvo then return end
+		local ch = eu.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		local cam = workspace.CurrentCamera
+		if not (hrp and cam) then return end
+		seta.Rotation = Carga.angulo(cam.CFrame, hrp.Position, alvo.Position)
+		lDist.Text = ctx.t("carga_dist", math.floor((alvo.Position - hrp.Position).Magnitude + 0.5))
+	end)
+
+	ctx.on("Entrega", function(e)
+		if type(e) ~= "table" then return end
+		local def = ctx.CarCatalog.porId and ctx.CarCatalog.porId[e.carroId] or ctx.CarCatalog.get(e.carroId)
+		ctx.notificar(ctx.t("entrega_ok", def and def.nome or tostring(e.carroId)), "sucesso")
+		ctx.som("compra")
+		limpar()
+		alvo = nil
+	end)
+end
+
+return Carga
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">Chegada</string><ProtectedString name="Source"><![CDATA[-- Chegada do carro comprado ou roubado (acabamento ROUBE-F1, item 3). Story: ROUBE-F1.
 -- O SERVIDOR já pôs o carro na vaga (CFrame final, GarageService.adicionarCarro) e marcou os atributos ChegadaTipo,
 -- ChegadaDe (esteira ou portão), ChegadaPortao e ChegadaEm. Aqui, só no cliente, o carro rola da origem até o portão e
 -- do portão até a vaga (PivotTo local, nunca replicado) e solta faísca + confete na cor da raridade. Sem dado de jogo.
@@ -8845,7 +9857,137 @@ function Chegada.criar(ctx)
 end
 
 return Chegada
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">Configuracoes</string><ProtectedString name="Source"><![CDATA[-- Configurações (Story: ROUBE-E): gráficos (Shared/Graficos, salvo no servidor por MudarPref), volume de música e
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">Colecao</string><ProtectedString name="Source"><![CDATA[-- Álbum de carros (G4b; Story: ROUBE-V2-G3; design/brief-v2.md §4 "Coleção"): os 36 carros por raridade, em
+-- silhueta até entrar no álbum (entregue ou fundido). Cada raridade completa = +5% de renda permanente (teto
+-- Config.COLECAO.TETO). Abas por raridade (Aba_1..Aba_8) com o progresso; botão 📖 no canto do HUD.
+-- Dados: remoto Colecao() ao abrir, evento Loja (campo colecao) e ColecaoNova (aviso + atualiza).
+local Colecao = {}
+
+local W, H = 600, 290
+
+function Colecao.criar(ctx)
+	local Tema, Fmt, Cat, Config = ctx.Tema, ctx.Formato, ctx.CarCatalog, ctx.Config
+	local C = Tema.COR
+	local album = { modelos = {}, completas = {}, bonus = 0 }
+	Colecao.album = album
+	local aba = 1
+	local f, corpo = ctx.moldura("Colecao", ctx.t("tit_colecao"), C.roxo, W, H)
+
+	local abas = {}
+	for r, rar in ipairs(Config.RARIDADES) do
+		local b = Tema.botao(corpo, { nome = "Aba_" .. r, texto = "", cor = rar.cor, size = UDim2.fromOffset(66, Tema.TOQUE), tamTexto = 12,
+			pos = UDim2.fromOffset((r - 1) * 72, 0), aoClicar = function()
+				aba = r
+				Colecao.desenhar()
+			end })
+		if rar.arcoIris then Tema.pintarRaridade(Config, b, r) end
+		if rar.cor2 then b:SetAttribute("Cor", rar.cor) end
+		abas[r] = b
+	end
+	local lBonus = Tema.rotulo(corpo, { nome = "Bonus", texto = "", tam = 12, peso = "pesado", italico = true, cor = C.dinheiro,
+		size = UDim2.fromOffset(360, 18), pos = UDim2.fromOffset(0, 50), alinhar = Enum.TextXAlignment.Left })
+	local _, lStatus = Tema.chip(corpo, { nome = "Status", size = UDim2.fromOffset(200, 22), pos = UDim2.new(1, 0, 0, 48), ancora = Vector2.new(1, 0),
+		cor = C.escuro, borda = C.ouro, tam = 11, peso = "pesado", italico = true })
+	local grade = Tema.novo("Frame", { Name = "Grade", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 76), Size = UDim2.fromOffset(572, 160) }, corpo)
+
+	local function completa(r)
+		if album.completas[r] then return true end
+		for _, c in ipairs(Cat.daRaridade[r] or {}) do if not album.modelos[c.id] then return false end end
+		return #(Cat.daRaridade[r] or {}) > 0
+	end
+	local function contar(r)
+		local n = 0
+		for _, c in ipairs(Cat.daRaridade[r] or {}) do if album.modelos[c.id] then n = n + 1 end end
+		return n, #(Cat.daRaridade[r] or {})
+	end
+
+	function Colecao.desenhar()
+		local nComp = 0
+		for r in ipairs(Config.RARIDADES) do
+			local n, total = contar(r)
+			local ok = completa(r)
+			if ok then nComp = nComp + 1 end
+			Tema.textoBotao(abas[r], ok and "✔" or ctx.t("col_progresso", n, total))
+			local esc = abas[r]:FindFirstChild("Escala")
+			if esc then esc.Scale = (r == aba) and 1.08 or 1 end
+			local st = abas[r]:FindFirstChildOfClass("UIStroke")
+			if st then st.Color = (r == aba) and C.texto or C.escuro end
+		end
+		local bonus = math.min(nComp * Config.COLECAO.BONUS_POR_RARIDADE, Config.COLECAO.TETO)
+		lBonus.Text = ctx.t("col_bonus", math.floor(bonus * 100 + 0.5), math.floor(Config.COLECAO.TETO * 100 + 0.5))
+		lStatus.Text = completa(aba) and ctx.t("col_completa") or ctx.t("col_falta")
+		for _, c in ipairs(grade:GetChildren()) do c:Destroy() end
+		local lista = Cat.daRaridade[aba] or {}
+		local rar = Config.RARIDADES[aba]
+		local larg = math.min(76, math.floor((572 - 6 * math.max(0, #lista - 1)) / math.max(1, #lista)))
+		local x0 = (572 - (#lista * larg + 6 * math.max(0, #lista - 1))) / 2
+		for i, def in ipairs(lista) do
+			local tem = album.modelos[def.id] == true
+			local cel = Tema.novo("Frame", { Name = "Carro_" .. def.id, BackgroundColor3 = tem and C.painel or C.escuro, BorderSizePixel = 0,
+				Position = UDim2.fromOffset(x0 + (i - 1) * (larg + 6), 0), Size = UDim2.fromOffset(larg, 156) }, grade)
+			Tema.canto(cel, 10)
+			Tema.borda(cel, tem and (rar.cor2 or rar.cor) or C.linha, 2)
+			local sombra = tem and def or { categoria = def.categoria, cores = { principal = Color3.fromRGB(28, 32, 52), detalhe = Color3.fromRGB(18, 20, 36) } }
+			Tema.miniCarro(cel, sombra, larg - 8, UDim2.new(0.5, 0, 0, 24), Vector2.new(0.5, 0))
+			Tema.rotulo(cel, { nome = "Nome", texto = tem and def.nome or ctx.t("col_oculto"), tam = 10, peso = "pesado", italico = true, quebra = true,
+				cor = tem and C.texto or C.sub, size = UDim2.new(1, -6, 0, 28), pos = UDim2.fromOffset(3, 76) })
+			if tem then
+				Tema.rotulo(cel, { nome = "Renda", texto = ctx.t("lj_renda", Fmt.dinheiro(ctx.Economia.renda(def))), tam = 10, peso = "pesado", italico = true,
+					cor = C.dinheiro, size = UDim2.new(1, -6, 0, 16), pos = UDim2.fromOffset(3, 108) })
+				Tema.rotulo(cel, { nome = "Marca", texto = "✔", tam = 14, peso = "pesado", cor = C.verde, size = UDim2.fromOffset(18, 18), pos = UDim2.new(1, -20, 0, 2) })
+			end
+		end
+	end
+
+	local function receber(a)
+		if type(a) ~= "table" then return end
+		album.modelos = type(a.modelos) == "table" and a.modelos or album.modelos
+		album.completas = type(a.completas) == "table" and a.completas or album.completas
+		album.bonus = a.bonus or album.bonus
+		if ctx.painel == "Colecao" then Colecao.desenhar() end
+	end
+	Colecao.receber = receber
+	ctx.registrarPainel("Colecao", { frame = f, w = W, h = H, aoAbrir = function()
+		-- sem dado do servidor ainda: o que está na base já conta
+		for _, c in pairs(ctx.dados.carros or {}) do if type(c) == "table" and c.id then album.modelos[c.id] = album.modelos[c.id] or true end end
+		Colecao.desenhar()
+		ctx.chamar("Colecao", {}, function(ok, a) if ok then receber(a) end end)
+	end })
+	ctx.aoMudar(function(o) if o == "loja" and type(ctx.loja) == "table" then receber(ctx.loja.colecao) end end)
+	local rem = ctx.remotos
+	if rem.ColecaoNova then
+		rem.ColecaoNova.OnClientEvent:Connect(function(n)
+			if type(n) ~= "table" then return end
+			local def = Cat.get(n.carroId)
+			if def then
+				album.modelos[def.id] = true
+				ctx.notificar(ctx.t("col_novo", def.nome), "sucesso")
+			end
+			if n.raridadeCompleta and Config.RARIDADES[n.raridadeCompleta] then
+				album.completas[n.raridadeCompleta] = true
+				ctx.notificar(ctx.t("col_rar_completa", Config.RARIDADES[n.raridadeCompleta].nome), "raro")
+				ctx.som("uau")
+			end
+			if ctx.painel == "Colecao" then Colecao.desenhar() end
+		end)
+	end
+
+	-- botão 📖 no HUD (canto de cima, ao lado do ranking); some com painel/menu aberto, como o resto do HUD
+	local hud = ctx.modulos.HUD and ctx.modulos.HUD.tela
+	local raiz = hud and hud:FindFirstChild("Raiz")
+	if raiz then
+		local b = Tema.botao(raiz, { nome = "Album", texto = "📖", cor = C.roxo, size = UDim2.fromOffset(Tema.TOQUE, 44), tamTexto = 22,
+			pos = UDim2.new(1, -62, 0, 5), ancora = Vector2.new(1, 0), aoClicar = function() ctx.alternar("Colecao") end })
+		Colecao.botao = b
+		local function vis() b.Visible = ctx.painel == nil and not ctx.menuAberto end
+		ctx.aoMudar(vis)
+		vis()
+	end
+	Colecao.desenhar()
+end
+
+return Colecao
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">Configuracoes</string><ProtectedString name="Source"><![CDATA[-- Configurações (Story: ROUBE-E): gráficos (Shared/Graficos, salvo no servidor por MudarPref), volume de música e
 -- de efeitos (o servidor guarda ligado/desligado; o volume fica no cliente) e tamanho da interface (UIScale).
 local SoundService = game:GetService("SoundService")
 
@@ -8916,7 +10058,7 @@ function Configuracoes.criar(ctx)
 end
 
 return Configuracoes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">Etiquetas</string><ProtectedString name="Source"><![CDATA[-- Etiquetas da esteira, só no cliente (Story: ROUBE-E): substitui a etiqueta simples do servidor por um cartão com
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000035"><Properties><string name="Name">Etiquetas</string><ProtectedString name="Source"><![CDATA[-- Etiquetas da esteira, só no cliente (Story: ROUBE-E): substitui a etiqueta simples do servidor por um cartão com
 -- faixa da raridade, preço, renda e botão COMPRAR (Comprar(unidadeId), com retorno verde/vermelho), brilho na cor da
 -- raridade (Highlight; desligado no gráfico baixo) e contagem para o próximo carro no portal (atributo ProximoEm).
 local Etiquetas = {}
@@ -9017,7 +10159,7 @@ function Etiquetas.criar(ctx)
 end
 
 return Etiquetas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- HUD (Story: ROUBE-E): dinheiro e renda/s no topo ao centro, nível + XP, trancar portão e coletar à esquerda,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000036"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- HUD (Story: ROUBE-E): dinheiro e renda/s no topo ao centro, nível + XP, trancar portão e coletar à esquerda,
 -- Loja / Garagem / Melhorias / Ajustes em 2 × 2 à direita (acima do botão de pulo), ranking no canto e o banner do
 -- evento com contagem. Pixels de projeto 640 × 360; nada fica na zona do pulo nem do analógico.
 local HUD = {}
@@ -9074,6 +10216,11 @@ function HUD.criar(ctx)
 		aoBloqueado = function() ctx.erro(ctx.dados.upgrades.portao > 0 and "portao_trancado" or "sem_portao") end })
 	local coletar = Tema.botao(esq, { nome = "Coletar", icone = "💰", texto = "", cor = C.verde, size = UDim2.fromOffset(160, 48),
 		pos = UDim2.fromOffset(0, 108), tamTexto = 14, aoClicar = function() ctx.chamar("Coletar", {}) end })
+	-- v2 (G2): sem trava de portão (Config.RECURSOS.travaPortao), o botão some e o Coletar sobe para o lugar dele
+	if not ctx.Config.RECURSOS.travaPortao then
+		trancar.Visible = false
+		coletar.Position = UDim2.fromOffset(0, 54)
+	end
 
 	-- grade direita 2 × 2
 	local dir = Tema.novo("Frame", { Name = "Direita", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 62),
@@ -9082,10 +10229,17 @@ function HUD.criar(ctx)
 		{ "Loja", "🛒", "hud_loja", C.laranja, "Loja" }, { "Inventario", "🚗", "hud_inventario", C.azul, "Inventario" },
 		{ "Melhorias", "🔧", "hud_melhorias", C.verde, "Melhorias" }, { "Config", "⚙️", "hud_config", C.roxo, "Configuracoes" },
 	}
-	for i, it in ipairs(itens) do
+	-- v2 (G2): sem esteira nem compra (Config.RECURSOS), a "Loja" da v1 some e a grade se refaz com os outros
+	local R = ctx.Config.RECURSOS
+	local k = 0
+	for _, it in ipairs(itens) do
+		local oculto = it[1] == "Loja" and not (R.esteira or R.compra)
+		local i = oculto and (#itens + 1) or (k + 1)
+		if not oculto then k = k + 1 end
 		local col, lin = (i - 1) % 2, math.floor((i - 1) / 2)
-		Tema.botao(dir, { nome = it[1], icone = it[2], iconeEmCima = true, tamIcone = 24, texto = ctx.t(it[3]), cor = it[4], tamTexto = 10,
+		local b = Tema.botao(dir, { nome = it[1], icone = it[2], iconeEmCima = true, tamIcone = 24, texto = ctx.t(it[3]), cor = it[4], tamTexto = 10,
 			size = UDim2.fromOffset(60, 60), pos = UDim2.fromOffset(col * 68, lin * 68), aoClicar = function() ctx.alternar(it[5]) end })
+		if oculto then b.Visible = false end
 	end
 	local rank = Tema.botao(raiz, { nome = "Ranking", texto = "🏆", cor = C.ouro, size = UDim2.fromOffset(Tema.TOQUE, 44), tamTexto = 22,
 		pos = UDim2.new(1, -8, 0, 5), ancora = Vector2.new(1, 0), aoClicar = function() ctx.alternar("Ranking") end })
@@ -9139,7 +10293,7 @@ function HUD.nomeEvento(ctx, id)
 end
 
 return HUD
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">Inventario</string><ProtectedString name="Source"><![CDATA[-- Inventário (Story: ROUBE-E): carros da garagem com raridade, renda e vaga; ordenar por renda / raridade / nome;
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000037"><Properties><string name="Name">Inventario</string><ProtectedString name="Source"><![CDATA[-- Inventário (Story: ROUBE-E): carros da garagem com raridade, renda e vaga; ordenar por renda / raridade / nome;
 -- atalho para o painel de raridades. Estado vazio com dica. Dados: ctx.dados.carros (Estado do servidor).
 local Inventario = {}
 
@@ -9213,7 +10367,362 @@ function Inventario.criar(ctx)
 end
 
 return Inventario
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">MenuPrincipal</string><ProtectedString name="Source"><![CDATA[-- Menu principal (Story: ROUBE-E): logo ROUBE UM CARRO (branco + azul, bandeiras), JOGAR, dicas rápidas e o painel
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000038"><Properties><string name="Name">Medidor</string><ProtectedString name="Source"><![CDATA[-- Medidor de força da chave (G4a, plan-v2 §2; design/brief-v2.md §1.1-§1.2 e §2; Story: ROUBE-V2-G2). Celular primeiro:
+-- botão grande ARREMESSAR (segurar e soltar; tecla F / R2 no PC e no controle), barra com as 10 faixas na cor da
+-- raridade, agulha na onda triangular de Shared/Arremesso.p (o MESMO cálculo do servidor, com o t0 e o ciclo que ele
+-- devolve), "PERFEITO!" na janela ≥ PERFEITA_P. O voo da chave (evento Chave, todos veem) é um arco com rastro; a
+-- câmera do arremessador segue a chave e volta. O ponto reservado ganha um farol "SUA CHAVE" com a contagem.
+-- Só PEDE ao servidor (remoto Arremesso); tudo aqui é visual.
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Medidor = {}
+
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+
+--- Raridade "da placa" da faixa f (maior peso; empate -> a mais rara), a mesma regra do Corredor.
+function Medidor.raridadeDaFaixa(Config, f: number): number
+	local melhor, peso = 1, -1
+	for r, w in pairs(Config.CORREDOR.BIOMAS[f].pesos) do
+		if w > peso or (w == peso and r > melhor) then melhor, peso = r, w end
+	end
+	return melhor
+end
+
+--- Segmentos da barra: { { de, ate, faixa, r } } em fração 0..1 do medidor (início de cada faixa = Arremesso.pInicioFaixa).
+function Medidor.segmentos(Config, Regras)
+	local t = {}
+	local n = Config.CORREDOR.FAIXAS
+	for f = 1, n do
+		local de = Regras.pInicioFaixa(f) / 100
+		local ate = f < n and Regras.pInicioFaixa(f + 1) / 100 or 1
+		table.insert(t, { de = de, ate = ate, faixa = f, r = Medidor.raridadeDaFaixa(Config, f) })
+	end
+	return t
+end
+
+--- Ponto do arco da chave em u (0..1): reta de -> ate + parábola de altura h.
+function Medidor.arco(de: Vector3, ate: Vector3, h: number, u: number): Vector3
+	return de:Lerp(ate, u) + Vector3.new(0, 4 * h * u * (1 - u), 0)
+end
+
+--- Duração do voo para a distância (Config.LOOP.VOO_VEL, entre VOO_MIN e VOO_MAX).
+function Medidor.duracao(L, dist: number): number
+	return math.clamp(dist / L.VOO_VEL, L.VOO_MIN, L.VOO_MAX)
+end
+
+function Medidor.criar(ctx)
+	local Tema, Config = ctx.Tema, ctx.Config
+	local C, L = Tema.COR, Config.LOOP
+	local Regras = require(RS:WaitForChild("Shared"):WaitForChild("Arremesso"))
+	local eu = ctx.jogador
+	local tela = ctx.tela("RoubeMedidor", 3)
+	local raiz = ctx.raiz(tela)
+	Medidor.tela = tela
+
+	-- caixa do medidor (embaixo, entre o analógico e o pulo)
+	local caixa = Tema.novo("Frame", { Name = "Medidor", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 15, 1, -8), Size = UDim2.fromOffset(250, 122), Visible = false }, raiz)
+	local rot = Tema.rotulo(caixa, { nome = "Rotulo", texto = ctx.t("arr_segure"), tam = 15, peso = "pesado", italico = true, contorno = 2,
+		size = UDim2.new(1, 0, 0, 20), pos = UDim2.fromOffset(0, 0) })
+	local barra = Tema.novo("Frame", { Name = "Barra", BackgroundColor3 = C.escuro, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 22),
+		Size = UDim2.new(1, 0, 0, 30), ClipsDescendants = true }, caixa)
+	Tema.canto(barra, 8)
+	Tema.borda(barra, C.escuro, 2.5)
+	local segs = Medidor.segmentos(Config, Regras)
+	for _, s in ipairs(segs) do
+		local cor = Config.RARIDADES[s.r].cor2 or Config.RARIDADES[s.r].cor
+		Tema.novo("Frame", { Name = "Faixa" .. s.faixa, BackgroundColor3 = cor, BorderSizePixel = 0, Position = UDim2.new(s.de, 0, 0, 0),
+			Size = UDim2.new(s.ate - s.de, 0, 1, 0), BackgroundTransparency = 0.05 }, barra)
+	end
+	local pp = Config.ARREMESSO.PERFEITA_P / 100
+	local perf = Tema.novo("Frame", { Name = "Perfeita", BackgroundColor3 = C.ouro, BorderSizePixel = 0, Position = UDim2.new(pp, 0, 0, 0),
+		Size = UDim2.new(1 - pp, 0, 1, 0), ZIndex = 2 }, barra)
+	Tema.borda(perf, Color3.new(1, 1, 1), 1.5)
+	Tema.novo("Frame", { Name = "Brilho", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.75, BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 2), Size = UDim2.new(1, 0, 0.35, 0), ZIndex = 3 }, barra)
+	local agulha = Tema.novo("Frame", { Name = "Agulha", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.new(0, 6, 1, 6), ZIndex = 4 }, barra)
+	Tema.borda(agulha, C.escuro, 2)
+	local botao
+	botao = Tema.botao(caixa, { nome = "Arremessar", icone = "🔑", texto = ctx.t("arr_botao"), cor = C.laranja, tamTexto = 18, tamIcone = 24,
+		size = UDim2.fromOffset(176, 60), pos = UDim2.new(0.5, 0, 1, 0), ancora = Vector2.new(0.5, 1),
+		aoClicar = function() Medidor.toque() end })
+	-- dica: vá até a linha
+	local dica = Tema.novo("Frame", { Name = "Dica", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 10, 1, -14),
+		Size = UDim2.fromOffset(250, 34), BackgroundColor3 = C.painel, BorderSizePixel = 0, Visible = false }, raiz)
+	Tema.canto(dica, 17)
+	Tema.borda(dica, C.ouro, 2)
+	Tema.rotulo(dica, { nome = "Texto", texto = ctx.t("arr_va_linha"), tam = 13, peso = "pesado", italico = true })
+	-- PERFEITO! (centro)
+	local perfeito = Tema.rotulo(raiz, { nome = "Perfeito", texto = ctx.t("arr_perfeito"), tam = 40, peso = "pesado", italico = true, cor = C.ouro,
+		contorno = 3, size = UDim2.fromOffset(320, 56), pos = UDim2.new(0.5, 0, 0.42, 0), ancora = Vector2.new(0.5, 0.5) })
+	perfeito.Visible = false
+	Medidor.caixa, Medidor.dica, Medidor.perfeito, Medidor.agulha, Medidor.rotulo, Medidor.botao = caixa, dica, perfeito, agulha, rot, botao
+
+	-- ------------------------------------------------------------- estado do medidor
+	local est = { segurando = false, esperando = false, soltarPendente = false, t0 = nil, ciclo = Config.ARREMESSO.CICLO }
+	Medidor.estado = est
+	local function poses() return ctx.modulos.Poses end
+
+	local function mostrarResultado(r)
+		if type(r) ~= "table" then return end
+		local b = Config.CORREDOR.BIOMAS[r.faixa]
+		rot.Text = ctx.t("arr_faixa", r.faixa, b and b.nome or "")
+		if r.perfeita then
+			perfeito.Visible = true
+			local esc = perfeito:FindFirstChild("Escala") or Tema.novo("UIScale", { Name = "Escala" }, perfeito)
+			esc.Scale = 0.4
+			Tema.animar(esc, 0.18, { Scale = 1.15 })
+			ctx.som("uau")
+			task.delay(1.1, function() perfeito.Visible = false end)
+		end
+	end
+
+	function Medidor.soltar()
+		if not est.segurando then return end
+		if est.esperando then est.soltarPendente = true return end
+		est.segurando, est.soltarPendente = false, false
+		local t0 = est.t0
+		est.t0 = nil
+		if poses() then poses().preparar(false) end
+		if not t0 then return end
+		local t = ctx.agora()
+		ctx.chamar("Arremesso", { "soltar", t }, function(ok, r) if ok then mostrarResultado(r) end end)
+	end
+
+	function Medidor.apertar()
+		if est.segurando or est.esperando then return end
+		est.segurando, est.esperando, est.t0 = true, true, nil
+		rot.Text = ctx.t("arr_segure")
+		if poses() then poses().preparar(true) end
+		ctx.chamar("Arremesso", { "iniciar" }, function(ok, r)
+			est.esperando = false
+			if not ok or type(r) ~= "table" or type(r.t0) ~= "number" then
+				est.segurando, est.soltarPendente = false, false
+				if poses() then poses().preparar(false) end
+				return
+			end
+			est.t0, est.ciclo = r.t0, r.ciclo or Config.ARREMESSO.CICLO
+			if est.soltarPendente then Medidor.soltar() end
+		end)
+	end
+
+	--- Toque rápido (Activated sem segurar): começa e solta assim que o servidor responder.
+	local ultimoInput = -math.huge
+	function Medidor.toque()
+		if os.clock() - ultimoInput < 0.6 then return end
+		Medidor.apertar()
+		Medidor.soltar()
+	end
+
+	local function eTocar(i)
+		return i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1
+	end
+	local toqueAtual = nil
+	botao.InputBegan:Connect(function(i)
+		if eTocar(i) then
+			ultimoInput = os.clock()
+			toqueAtual = i
+			Medidor.apertar()
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(i)
+		if (toqueAtual and i == toqueAtual) or (eTocar(i) and est.segurando and toqueAtual == nil) then
+			toqueAtual = nil
+			ultimoInput = os.clock()
+			Medidor.soltar()
+		elseif i.KeyCode == Enum.KeyCode.F or i.KeyCode == Enum.KeyCode.ButtonR2 then
+			Medidor.soltar()
+		end
+	end)
+	UserInputService.InputBegan:Connect(function(i, processado)
+		if processado or not caixa.Visible then return end
+		if i.KeyCode == Enum.KeyCode.F or i.KeyCode == Enum.KeyCode.ButtonR2 then Medidor.apertar() end
+	end)
+
+	-- agulha a cada quadro (mesma conta do servidor)
+	RunService.RenderStepped:Connect(function()
+		if not est.t0 then return end
+		local p = Regras.p(math.max(0, ctx.agora() - est.t0), est.ciclo)
+		agulha.Position = UDim2.new(p / 100, 0, 0.5, 0)
+		local f = Regras.faixa(Regras.distancia(p))
+		local b = Config.CORREDOR.BIOMAS[f]
+		rot.Text = Regras.perfeita(p) and ctx.t("arr_perfeito") or ctx.t("arr_faixa", f, b.nome)
+		rot.TextColor3 = Regras.perfeita(p) and C.ouro or C.texto
+	end)
+
+	-- ------------------------------------------------------------- visível só na linha de arremesso
+	local marca = nil
+	local function acharMarca()
+		if marca and marca.Parent then return marca end
+		local mapa = workspace:FindFirstChild("Mapa")
+		local pl = mapa and mapa:FindFirstChild("Plataforma")
+		marca = pl and pl:FindFirstChild("Marca")
+		return marca
+	end
+	function Medidor.pertoDaLinha(): boolean
+		local ch = eu.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		local m = acharMarca()
+		return hrp ~= nil and m ~= nil and (hrp.Position - m.Position).Magnitude <= L.LINHA_RAIO
+	end
+	local farol = nil
+	local function atualizar()
+		local carregando = (eu:GetAttribute("Carregando") or "") ~= ""
+		local livre = not ctx.menuAberto and ctx.painel == nil and not carregando
+		local perto = Medidor.pertoDaLinha()
+		caixa.Visible = livre and (perto or est.segurando)
+		dica.Visible = livre and not perto and not est.segurando and farol == nil
+		if not caixa.Visible and est.segurando then Medidor.soltar() end
+	end
+	Medidor.atualizar = atualizar
+	ctx.aCada(atualizar)
+	ctx.aoMudar(atualizar)
+	eu:GetAttributeChangedSignal("Carregando"):Connect(atualizar)
+
+	-- ------------------------------------------------------------- voo da chave (evento Chave)
+	local pastaFx = nil
+	local function fx()
+		if pastaFx and pastaFx.Parent then return pastaFx end
+		pastaFx = Instance.new("Folder")
+		pastaFx.Name = "ChavesFX"
+		pastaFx.Parent = workspace
+		return pastaFx
+	end
+	local OURO = rgb(255, 205, 50)
+	local function peca(pai, nome, tam, cor, forma)
+		local p = Instance.new("Part")
+		p.Name = nome
+		p.Size = tam
+		p.Color = cor
+		p.Material = Enum.Material.Neon
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		if forma then p.Shape = forma end
+		p.Parent = pai
+		return p
+	end
+	--- Monta a chave dourada (argola, haste, dentes) com rastro e luz. -> Model, haste
+	function Medidor.chave()
+		local m = Instance.new("Model")
+		m.Name = "Chave"
+		local haste = peca(m, "Haste", Vector3.new(0.35, 0.35, 2.2), OURO)
+		m.PrimaryPart = haste
+		local argola = peca(m, "Argola", Vector3.new(1.3, 1.3, 1.3), OURO, Enum.PartType.Ball)
+		local dente = peca(m, "Dente", Vector3.new(0.3, 0.7, 0.5), OURO)
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Name, a1.Name = "Rastro0", "Rastro1"
+		a0.Position, a1.Position = Vector3.new(0, 0.5, 0), Vector3.new(0, -0.5, 0)
+		a0.Parent, a1.Parent = haste, haste
+		local tr = Instance.new("Trail")
+		tr.Name = "Rastro"
+		tr.Attachment0, tr.Attachment1 = a0, a1
+		tr.Color = ColorSequence.new(OURO, Color3.new(1, 1, 1))
+		tr.Transparency = NumberSequence.new(0.1, 1)
+		tr.Lifetime = 0.45
+		tr.LightEmission = 1
+		tr.FaceCamera = true
+		tr.Parent = haste
+		local luz = Instance.new("PointLight")
+		luz.Color, luz.Range, luz.Brightness = OURO, 12, 2
+		luz.Parent = haste
+		return m, haste, argola, dente
+	end
+	local function pousar(c, cor)
+		local burst = peca(fx(), "Pouso", Vector3.new(1, 1, 1), cor, Enum.PartType.Ball)
+		burst.CFrame = CFrame.new(c.ate + Vector3.new(0, 1, 0))
+		burst.Transparency = 0.2
+		Tema.animar(burst, 0.45, { Size = Vector3.new(14, 14, 14), Transparency = 1 })
+		task.delay(0.5, function() burst:Destroy() end)
+	end
+	local function marcarReserva(c)
+		if farol then farol:Destroy() farol = nil end
+		if not c.pontoId then return end
+		local col = peca(fx(), "SuaChave", Vector3.new(60, 2.2, 2.2), OURO, Enum.PartType.Cylinder)
+		col.CFrame = CFrame.new(c.ate + Vector3.new(0, 30, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		col.Transparency = 0.55
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "Texto"
+		bb.Size = UDim2.fromOffset(150, 46)
+		bb.StudsOffset = Vector3.new(0, 0, 0)
+		bb.AlwaysOnTop = true
+		bb.Adornee = col
+		bb.Parent = col
+		local t = Instance.new("TextLabel")
+		t.Name = "Rotulo"
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.TextScaled = true
+		t.Font = Enum.Font.GothamBlack
+		t.TextColor3 = OURO
+		t.TextStrokeTransparency = 0
+		t.Text = ctx.t("arr_sua_chave")
+		t.Parent = bb
+		bb.StudsOffsetWorldSpace = Vector3.new(0, -24, 0)
+		farol = col
+		local fim = ctx.agora() + Config.CORREDOR.RESERVA
+		local con
+		con = RunService.Heartbeat:Connect(function()
+			local resta = fim - ctx.agora()
+			if resta <= 0 or (eu:GetAttribute("Carregando") or "") ~= "" or farol ~= col then
+				con:Disconnect()
+				if farol == col then farol = nil end
+				col:Destroy()
+				return
+			end
+			t.Text = ctx.t("arr_pegue", math.ceil(resta))
+		end)
+	end
+
+	--- Voo da chave de c.de a c.ate (evento Chave). Câmera segue se for minha.
+	function Medidor.voar(c)
+		if type(c) ~= "table" or typeof(c.de) ~= "Vector3" or typeof(c.ate) ~= "Vector3" then return end
+		local minha = c.jogadorId == eu.UserId
+		if ctx.modulos.Poses then ctx.modulos.Poses.arremessar(c.jogadorId) end
+		local m, haste = Medidor.chave()
+		m.Parent = fx()
+		local dist = (c.ate - c.de).Magnitude
+		local dur = Medidor.duracao(L, dist)
+		local h = dist * L.VOO_ALTURA
+		local r = c.faixa and Medidor.raridadeDaFaixa(Config, c.faixa) or 1
+		local cor = Config.RARIDADES[r].cor2 or Config.RARIDADES[r].cor
+		local inicio = ctx.agora()
+		local cam = workspace.CurrentCamera
+		local camAntes = cam and cam.CameraType
+		if minha and cam then pcall(function() cam.CameraType = Enum.CameraType.Scriptable end) end
+		local con
+		con = RunService.RenderStepped:Connect(function()
+			local u = math.clamp((ctx.agora() - inicio) / dur, 0, 1)
+			local pos = Medidor.arco(c.de, c.ate, h, u)
+			m:PivotTo(CFrame.new(pos) * CFrame.Angles(u * 14, u * 5, 0))
+			if minha and cam then
+				local atras = Vector3.new(0, 7, -16)
+				cam.CFrame = CFrame.lookAt(pos + atras, pos + Vector3.new(0, 0, 6))
+			end
+			if u >= 1 then
+				con:Disconnect()
+				pousar(c, cor)
+				if minha then marcarReserva(c) end
+				task.delay(0.35, function() m:Destroy() end)
+				if minha and cam then
+					task.delay(L.CAMERA_SEGURA, function()
+						pcall(function()
+							cam.CameraType = (camAntes == Enum.CameraType.Scriptable) and Enum.CameraType.Custom or (camAntes or Enum.CameraType.Custom)
+							local hum = eu.Character and eu.Character:FindFirstChildOfClass("Humanoid")
+							if hum then cam.CameraSubject = hum end
+						end)
+					end)
+				end
+			end
+		end)
+		local _ = haste
+	end
+	ctx.on("Chave", Medidor.voar)
+end
+
+return Medidor
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000039"><Properties><string name="Name">MenuPrincipal</string><ProtectedString name="Source"><![CDATA[-- Menu principal (Story: ROUBE-E): logo ROUBE UM CARRO (branco + azul, bandeiras), JOGAR, dicas rápidas e o painel
 -- de raridades compacto. Abre ao entrar; JOGAR fecha e mostra o HUD.
 local MenuPrincipal = {}
 
@@ -9282,7 +10791,7 @@ function MenuPrincipal.criar(ctx)
 end
 
 return MenuPrincipal
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000035"><Properties><string name="Name">Notificacoes</string><ProtectedString name="Source"><![CDATA[-- Toasts (compras, recompensas, erros) numa coluna no alto da tela, abaixo do banner do evento. Story: ROUBE-E.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003A"><Properties><string name="Name">Notificacoes</string><ProtectedString name="Source"><![CDATA[-- Toasts (compras, recompensas, erros) numa coluna no alto da tela, abaixo do banner do evento. Story: ROUBE-E.
 -- O alerta de roubo (RouboUI) entra na mesma coluna, em primeiro, para nada se sobrepor.
 local Notificacoes = {}
 
@@ -9326,7 +10835,7 @@ function Notificacoes.criar(ctx)
 end
 
 return Notificacoes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000036"><Properties><string name="Name">PortaSecreta</string><ProtectedString name="Source"><![CDATA[-- Porta de cofre da Área Secreta (acabamento ROUBE-F1, item 1). Story: ROUBE-F1.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003B"><Properties><string name="Name">PortaSecreta</string><ProtectedString name="Source"><![CDATA[-- Porta de cofre da Área Secreta (acabamento ROUBE-F1, item 1). Story: ROUBE-F1.
 -- Só no cliente: quando o jogador tem o atributo SecretaLiberada (servidor, Concessionaria) ou a porta está com
 -- Trancada = false (evento Carros Secretos), o disco gira 180° (destrava) e desliza para o lado; fecha ao contrário.
 -- Mexe só em CFrame/CanCollide LOCAIS (não replica): para os outros a porta continua trancada.
@@ -9407,7 +10916,209 @@ function PortaSecreta.criar(ctx)
 end
 
 return PortaSecreta
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000037"><Properties><string name="Name">Ranking</string><ProtectedString name="Source"><![CDATA[-- Ranking (Story: ROUBE-E): painel com abas por estatística (leaderstats do servidor) e um placar SurfaceGui na
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003C"><Properties><string name="Name">Poses</string><ProtectedString name="Source"><![CDATA[-- Poses procedurais (G4a; design/brief-v2.md §1; Story: ROUBE-V2-G2). Sem animação enviada: cada cliente gira o C0 dos
+-- Motor6D localmente (ombro/quadril; o Animator mexe no Transform, então as duas coisas se somam e nada é replicado):
+--   - arremesso: braço direito vai para trás e por cima da cabeça e chicoteia para a frente (0,55 s); segurando o
+--     medidor, o braço fica armado atrás;
+--   - carregar: os dois braços para cima segurando o carro (atributo Carregando de qualquer jogador);
+--   - atordoado: estrelas girando sobre a cabeça (AtordoadoAte);
+--   - dono (rig R6 do servidor): corre (persegue), anda (volta), braços para cima tremendo (susto), parado = base;
+--   - sniper mirando: o policial gira para o alvo.
+-- Funciona em R6 e R15: a rotação é feita no espaço do tronco, em volta do ponto da junta.
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local Poses = {}
+
+Poses.AJUSTES = { DISTANCIA = 160, ARMAR = -2.6, CHICOTE = -5.08, FIM = -2 * math.pi, T_ARMAR = 0.15, T_CHICOTE = 0.12, T_VOLTA = 0.28,
+	BRACO_CIMA = 2.85, CORRE_FREQ = 11, CORRE_AMP = 0.95, ANDA_FREQ = 6, ANDA_AMP = 0.5 }
+local A = Poses.AJUSTES
+
+local base = setmetatable({}, { __mode = "k" }) -- [Motor6D] = C0 original
+
+--- C0 com a junta girada `a` rad em volta do eixo X do tronco (Part0), no ponto da junta. Positivo = para a frente.
+function Poses.girar(c0: CFrame, a: number): CFrame
+	return CFrame.new(c0.Position) * CFrame.Angles(a, 0, 0) * c0.Rotation
+end
+
+--- Ângulo do braço direito no tempo t (s) do arremesso (armar -> chicote -> volta); nil = acabou.
+function Poses.anguloArremesso(t: number): number?
+	if t < 0 then return 0 end
+	if t < A.T_ARMAR then return A.ARMAR * (t / A.T_ARMAR) end
+	t = t - A.T_ARMAR
+	if t < A.T_CHICOTE then return A.ARMAR + (A.CHICOTE - A.ARMAR) * (t / A.T_CHICOTE) end
+	t = t - A.T_CHICOTE
+	if t < A.T_VOLTA then return A.CHICOTE + (A.FIM - A.CHICOTE) * (t / A.T_VOLTA) end
+	return nil
+end
+
+local NOMES = {
+	dir = { "RightShoulder", "Right Shoulder" }, esq = { "LeftShoulder", "Left Shoulder" },
+	qdir = { "RightHip", "Right Hip" }, qesq = { "LeftHip", "Left Hip" },
+}
+--- Motor6D das juntas do personagem/rig: { dir, esq, qdir, qesq } (as que existirem).
+function Poses.juntas(modelo)
+	local j = {}
+	for _, d in ipairs(modelo:GetDescendants()) do
+		if d:IsA("Motor6D") then
+			for k, ns in pairs(NOMES) do
+				if d.Name == ns[1] or d.Name == ns[2] then j[k] = d end
+			end
+		end
+	end
+	return j
+end
+
+local function aplicar(m, a)
+	if not m then return end
+	if not base[m] then base[m] = m.C0 end
+	m.C0 = a and Poses.girar(base[m], a) or base[m]
+end
+
+function Poses.criar(ctx)
+	local Config = ctx.Config
+	local eu = ctx.jogador
+	local cache = setmetatable({}, { __mode = "k" }) -- [modelo] = juntas
+	local function juntasDe(m)
+		local j = cache[m]
+		if not j or not (j.dir and j.dir.Parent) then
+			j = Poses.juntas(m)
+			cache[m] = j
+		end
+		return j
+	end
+	local arremessos = {} -- [userId] = os.clock() do início
+	local armado = false
+	local estrelas = setmetatable({}, { __mode = "k" }) -- [character] = BillboardGui
+
+	--- Começa a animação de arremesso do jogador userId (evento Chave).
+	function Poses.arremessar(userId: number)
+		arremessos[userId] = os.clock()
+		if userId == eu.UserId then armado = false end
+	end
+	--- Braço armado enquanto o jogador local segura o medidor.
+	function Poses.preparar(sim: boolean) armado = sim == true end
+
+	local function pertoDaCamera(pos)
+		local cam = workspace.CurrentCamera
+		return not cam or (cam.CFrame.Position - pos).Magnitude <= A.DISTANCIA
+	end
+
+	local function estrela(ch, sim, t)
+		local bb = estrelas[ch]
+		if sim and not bb then
+			local cabeca = ch:FindFirstChild("Head")
+			if not cabeca then return end
+			bb = Instance.new("BillboardGui")
+			bb.Name = "Estrelas"
+			bb.Size = UDim2.fromOffset(70, 30)
+			bb.StudsOffset = Vector3.new(0, 2.4, 0)
+			bb.Adornee = cabeca
+			bb.Parent = cabeca
+			local l = Instance.new("TextLabel")
+			l.Name = "Texto"
+			l.Size = UDim2.fromScale(1, 1)
+			l.BackgroundTransparency = 1
+			l.TextScaled = true
+			l.Text = "⭐💫⭐"
+			l.Parent = bb
+			estrelas[ch] = bb
+		elseif not sim and bb then
+			bb:Destroy()
+			estrelas[ch] = nil
+		end
+		if bb then bb.Texto.Rotation = math.sin(t * 6) * 25 end
+	end
+
+	local function poseJogador(p, agora, t)
+		local ch = p.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		if not hrp or not pertoDaCamera(hrp.Position) then return end
+		local j = juntasDe(ch)
+		local carregando = (p:GetAttribute("Carregando") or "") ~= ""
+		local inicio = arremessos[p.UserId]
+		local aArr = inicio and Poses.anguloArremesso(os.clock() - inicio)
+		if inicio and not aArr then arremessos[p.UserId] = nil end
+		if carregando then
+			aplicar(j.dir, A.BRACO_CIMA)
+			aplicar(j.esq, A.BRACO_CIMA)
+		elseif aArr then
+			aplicar(j.dir, aArr)
+			aplicar(j.esq, -aArr * 0.25)
+		elseif p == eu and armado then
+			aplicar(j.dir, A.ARMAR)
+			aplicar(j.esq, 0.6)
+		else
+			aplicar(j.dir, nil)
+			aplicar(j.esq, nil)
+		end
+		estrela(ch, (p:GetAttribute("AtordoadoAte") or 0) > agora, t)
+	end
+
+	local function poseDono(d, t)
+		local e = d:GetAttribute("Estado")
+		local hrp = d.PrimaryPart
+		if not hrp or not pertoDaCamera(hrp.Position) then return end
+		local j = juntasDe(d)
+		if e == "persegue" or e == "volta" then
+			local f, amp = A.CORRE_FREQ, A.CORRE_AMP
+			if e == "volta" then f, amp = A.ANDA_FREQ, A.ANDA_AMP end
+			local s = math.sin(t * f) * amp
+			aplicar(j.qdir, s)
+			aplicar(j.qesq, -s)
+			aplicar(j.dir, -s * 0.9)
+			aplicar(j.esq, s * 0.9)
+		elseif e == "susto" then
+			local tremor = math.sin(t * 40) * 0.12
+			aplicar(j.dir, A.BRACO_CIMA + tremor)
+			aplicar(j.esq, A.BRACO_CIMA - tremor)
+			aplicar(j.qdir, nil)
+			aplicar(j.qesq, nil)
+		else
+			for _, k in ipairs({ "dir", "esq", "qdir", "qesq" }) do aplicar(j[k], nil) end
+			cache[d] = nil -- parado: volta à base e sai da lista até mexer de novo
+		end
+	end
+
+	local giro = setmetatable({}, { __mode = "k" }) -- [sniper] = pivô original
+	local function poseSniper(s)
+		local alvoId = s:GetAttribute("AlvoId") or 0
+		local p = alvoId ~= 0 and Players:GetPlayerByUserId(alvoId)
+		local hrp = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			if not giro[s] then giro[s] = s:GetPivot() end
+			local o = giro[s]
+			local alvo = Vector3.new(hrp.Position.X, o.Position.Y, hrp.Position.Z)
+			if (alvo - o.Position).Magnitude > 0.5 then s:PivotTo(CFrame.lookAt(o.Position, alvo)) end
+		elseif giro[s] then
+			s:PivotTo(giro[s])
+			giro[s] = nil
+		end
+	end
+
+	local acum = 0
+	RunService.RenderStepped:Connect(function(dt)
+		acum = acum + (dt or 0)
+		local t = os.clock()
+		local agora = ctx.agora()
+		local ok, err = pcall(function()
+			for _, p in ipairs(Players:GetPlayers()) do poseJogador(p, agora, t) end
+			local donos = workspace:FindFirstChild("Donos")
+			if donos then
+				for _, d in ipairs(donos:GetChildren()) do
+					if d:GetAttribute("Estado") ~= "parado" or cache[d] then poseDono(d, t) end
+				end
+			end
+			local snipers = workspace:FindFirstChild("Snipers")
+			if snipers then for _, s in ipairs(snipers:GetChildren()) do poseSniper(s) end end
+		end)
+		if not ok and not Poses.erro then Poses.erro = err warn("[Poses] " .. tostring(err)) end
+	end)
+	local _ = Config
+end
+
+return Poses
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003D"><Properties><string name="Name">Ranking</string><ProtectedString name="Source"><![CDATA[-- Ranking (Story: ROUBE-E): painel com abas por estatística (leaderstats do servidor) e um placar SurfaceGui na
 -- avenida, montado só no cliente numa pasta própria do workspace (o mapa do servidor fica intocado).
 -- Abas: "Renda/s" e "Roubos" (o servidor publica hoje); "Dinheiro" aparece sozinha quando o servidor publicar.
 local Players = game:GetService("Players")
@@ -9528,7 +11239,7 @@ function Ranking.criar(ctx)
 end
 
 return Ranking
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000038"><Properties><string name="Name">Raridades</string><ProtectedString name="Source"><![CDATA[-- Painel de raridades (Story: ROUBE-E): as 8 raridades com cor, chance na esteira (já com o evento atual) e renda base.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003E"><Properties><string name="Name">Raridades</string><ProtectedString name="Source"><![CDATA[-- Painel de raridades (Story: ROUBE-E): as 8 raridades com cor, chance na esteira (já com o evento atual) e renda base.
 -- Raridades.linhas(ctx, pai, alto) também desenha a versão compacta do menu principal.
 local Raridades = {}
 
@@ -9585,7 +11296,182 @@ function Raridades.criar(ctx)
 end
 
 return Raridades
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000039"><Properties><string name="Name">RouboUI</string><ProtectedString name="Source"><![CDATA[-- Interface do roubo (Story: ROUBE-E). Ladrão: barra de segurar e contagem do prazo para levar o carro (RouboProgresso).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003F"><Properties><string name="Name">Revelacao</string><ProtectedString name="Source"><![CDATA[-- Revelação do carro (G4a, plan-v2 §2; design/brief-v2.md §1.3; Story: ROUBE-V2-G2). Quando a lona de um ponto passa
+-- a Revelando (Lona.revelar no servidor), TODOS os clientes veem a lona ser puxada para cima e para trás em
+-- Config.LONA.REVELACAO s, com um clarão na cor da raridade (e coluna de luz do Lendário para cima). Para quem pegou,
+-- um banner central: "PEGOU!" + raridade piscando; no fim, o nome e o desenho do carro e "CORRA PARA A BASE!".
+-- Tudo local (o servidor some com a lona em RevelaEm).
+local RunService = game:GetService("RunService")
+
+local Revelacao = {}
+
+--- Pose da lona puxada em u (0..1): sobe, recua e gira para trás. -> CFrame relativo à pose inicial
+function Revelacao.puxar(u: number): CFrame
+	local e = u * u * (3 - 2 * u)
+	return CFrame.new(0, 9 * e, 7 * e) * CFrame.Angles(-1.6 * e, 0, 0.35 * e)
+end
+
+function Revelacao.criar(ctx)
+	local Tema, Config = ctx.Tema, ctx.Config
+	local C = Tema.COR
+	local eu = ctx.jogador
+	local tela = ctx.tela("RoubeRevelacao", 9) -- acima dos avisos: é o momento principal
+	local raiz = ctx.raiz(tela)
+	Revelacao.tela = tela
+
+	-- clarão de tela inteira (cor da raridade)
+	local flash = Tema.novo("Frame", { Name = "Flash", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1), Visible = false }, tela)
+	-- banner central
+	local ban = Tema.novo("Frame", { Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.44, 0),
+		Size = UDim2.fromOffset(300, 132), Visible = false }, raiz)
+	Tema.fundo(ban, C.ouro, 16)
+	local titulo = Tema.rotulo(ban, { nome = "Titulo", texto = ctx.t("rev_pegou"), tam = 30, peso = "pesado", italico = true, cor = C.ouro, contorno = 2.5,
+		size = UDim2.new(1, -16, 0, 36), pos = UDim2.fromOffset(8, 4) })
+	local fita = Tema.novo("Frame", { Name = "Raridade", BackgroundColor3 = C.roxo, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 42), Size = UDim2.fromOffset(200, 26) }, ban)
+	Tema.canto(fita, 8)
+	Tema.borda(fita, C.escuro, 2)
+	local lRar = Tema.rotulo(fita, { nome = "Texto", texto = "", tam = 16, peso = "pesado", italico = true, contorno = 2 })
+	local lNome = Tema.rotulo(ban, { nome = "Nome", texto = "", tam = 19, peso = "pesado", italico = true, contorno = 2,
+		size = UDim2.new(1, -110, 0, 26), pos = UDim2.fromOffset(100, 74), alinhar = Enum.TextXAlignment.Left })
+	local lCorra = Tema.rotulo(ban, { nome = "Corra", texto = ctx.t("rev_corra"), tam = 13, peso = "pesado", italico = true, cor = C.dinheiro,
+		size = UDim2.new(1, -110, 0, 20), pos = UDim2.fromOffset(100, 100), alinhar = Enum.TextXAlignment.Left })
+	local mini = Tema.novo("Frame", { Name = "Mini", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 74), Size = UDim2.fromOffset(84, 48) }, ban)
+	Revelacao.banner, Revelacao.flash = ban, flash
+	local seq = 0
+
+	local function corDe(r)
+		local rar = Config.RARIDADES[r]
+		return rar.cor2 or rar.cor, rar
+	end
+
+	--- Mostra o banner da revelação do carro carroId (fase 1: raridade; fase 2, depois de REVELACAO s: nome).
+	function Revelacao.mostrar(carroId: string)
+		local def = ctx.CarCatalog.porId and ctx.CarCatalog.porId[carroId] or ctx.CarCatalog.get(carroId)
+		if not def then return end
+		seq = seq + 1
+		local minha = seq
+		local cor, rar = corDe(def.raridade)
+		ban.Visible = true
+		fita.BackgroundColor3 = rar.cor
+		Tema.borda(fita, cor, 2)
+		lRar.Text = "? " .. ctx.Formato.maiusculas(rar.nome) .. " ?"
+		titulo.Text = ctx.t("rev_pegou")
+		lNome.Text, lCorra.Visible = "", false
+		mini:ClearAllChildren()
+		local esc = ban:FindFirstChild("Escala") or Tema.novo("UIScale", { Name = "Escala" }, ban)
+		esc.Scale = 0.5
+		Tema.animar(esc, 0.2, { Scale = 1 })
+		flash.Visible, flash.BackgroundColor3, flash.BackgroundTransparency = true, cor, 0.35
+		Tema.animar(flash, 0.5, { BackgroundTransparency = 1 })
+		ctx.som("clique")
+		task.delay(Config.LONA.REVELACAO, function()
+			if seq ~= minha then return end
+			lRar.Text = ctx.Formato.maiusculas(rar.nome)
+			lNome.Text = def.nome
+			lCorra.Visible = true
+			pcall(Tema.miniCarro, mini, def, 84, UDim2.fromOffset(0, 0), Vector2.new(0, 0))
+			flash.BackgroundColor3, flash.BackgroundTransparency = cor, 0.15
+			Tema.animar(flash, 0.7, { BackgroundTransparency = 1 })
+			esc.Scale = 1.2
+			Tema.animar(esc, 0.25, { Scale = 1 })
+			ctx.som(def.raridade >= 5 and "uau" or "compra")
+			task.delay(2.2, function() if seq == minha then ban.Visible = false flash.Visible = false end end)
+		end)
+	end
+
+	--- Anima a lona (Model) sendo puxada, com clarão e luz na cor da raridade. Só visual, local.
+	function Revelacao.animarLona(m)
+		local base = m.PrimaryPart
+		if not base then return end
+		local r = m:GetAttribute("Raridade") or 1
+		local cor = corDe(r)
+		local dur = Config.LONA.REVELACAO * 0.9
+		local partes, rel = {}, {}
+		local pivo = base.CFrame
+		for _, p in ipairs(m:GetDescendants()) do
+			if p:IsA("BasePart") then
+				table.insert(partes, p)
+				rel[p] = pivo:ToObjectSpace(p.CFrame)
+				p.Anchored = true
+			end
+		end
+		local bola = Instance.new("Part")
+		bola.Name = "Clarao"
+		bola.Shape = Enum.PartType.Ball
+		bola.Size = Vector3.new(2, 2, 2)
+		bola.Material = Enum.Material.Neon
+		bola.Color = cor
+		bola.Anchored, bola.CanCollide, bola.CanQuery, bola.CanTouch, bola.CastShadow = true, false, false, false, false
+		bola.CFrame = pivo
+		bola.Parent = workspace
+		local luz = Instance.new("PointLight")
+		luz.Color, luz.Range, luz.Brightness = cor, 24, 4
+		luz.Parent = bola
+		Tema.animar(bola, dur, { Size = Vector3.new(16, 16, 16), Transparency = 1 })
+		local coluna = nil
+		if r >= 5 then
+			coluna = Instance.new("Part")
+			coluna.Name = "Coluna"
+			coluna.Shape = Enum.PartType.Cylinder
+			coluna.Size = Vector3.new(80, 5, 5)
+			coluna.Material = Enum.Material.Neon
+			coluna.Color = cor
+			coluna.Transparency = 0.35
+			coluna.Anchored, coluna.CanCollide, coluna.CanQuery, coluna.CanTouch, coluna.CastShadow = true, false, false, false, false
+			coluna.CFrame = pivo * CFrame.new(0, 40, 0) * CFrame.Angles(0, 0, math.pi / 2)
+			coluna.Parent = workspace
+			Tema.animar(coluna, dur * 1.6, { Transparency = 1, Size = Vector3.new(80, 0.5, 0.5) })
+		end
+		local inicio = ctx.agora()
+		local con
+		con = RunService.RenderStepped:Connect(function()
+			local u = math.clamp((ctx.agora() - inicio) / dur, 0, 1)
+			local pose = pivo * Revelacao.puxar(u)
+			for _, p in ipairs(partes) do
+				if p.Parent then
+					p.CFrame = pose * rel[p]
+					p.Transparency = math.max(p.Transparency, u * u)
+				end
+			end
+			if u >= 1 then
+				con:Disconnect()
+				for _, p in ipairs(partes) do if p.Parent then p.Transparency = 1 end end
+				task.delay(0.6, function()
+					bola:Destroy()
+					if coluna then coluna:Destroy() end
+				end)
+			end
+		end)
+	end
+
+	-- lonas do mundo (as que já existem e as que vierem)
+	local ligadas = setmetatable({}, { __mode = "k" })
+	local function ligar(m)
+		if ligadas[m] or not m:IsA("Model") then return end
+		ligadas[m] = true
+		m:GetAttributeChangedSignal("Revelando"):Connect(function()
+			if m:GetAttribute("Revelando") then Revelacao.animarLona(m) end
+		end)
+	end
+	local function ligarPasta(f)
+		for _, m in ipairs(f:GetChildren()) do ligar(m) end
+		f.ChildAdded:Connect(ligar)
+	end
+	local pasta = workspace:FindFirstChild("Lonas")
+	if pasta then ligarPasta(pasta) end
+	workspace.ChildAdded:Connect(function(c) if c.Name == "Lonas" then ligarPasta(c) end end)
+
+	-- banner de quem pegou
+	eu:GetAttributeChangedSignal("Carregando"):Connect(function()
+		local id = eu:GetAttribute("Carregando")
+		if type(id) == "string" and id ~= "" then Revelacao.mostrar(id) end
+	end)
+end
+
+return Revelacao
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000040"><Properties><string name="Name">RouboUI</string><ProtectedString name="Source"><![CDATA[-- Interface do roubo (Story: ROUBE-E). Ladrão: barra de segurar e contagem do prazo para levar o carro (RouboProgresso).
 -- Vítima: faixa vermelha piscando na coluna de avisos, seta para a garagem e sirene (RouboAlerta).
 -- Qualquer um perto de quem carrega um carro: botão GOLPEAR (remoto Golpear(userId)). Resultado: toast de Textos.RESULTADOS.
 local Players = game:GetService("Players")
@@ -9730,7 +11616,7 @@ function RouboUI.criar(ctx)
 end
 
 return RouboUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003A"><Properties><string name="Name">Tema</string><ProtectedString name="Source"><![CDATA[-- Identidade visual da interface (etapa E, Story: ROUBE-E). Estilo do banner do dono (design/referencias/categorias.png):
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000041"><Properties><string name="Name">Tema</string><ProtectedString name="Source"><![CDATA[-- Identidade visual da interface (etapa E, Story: ROUBE-E). Estilo do banner do dono (design/referencias/categorias.png):
 -- painéis azul-escuros com borda neon, faixas inclinadas coloridas com título em itálico pesado, bandeira quadriculada,
 -- botões com brilho. Só cria Instances; nenhum texto próprio (todo texto vem de Shared/Textos).
 -- Medidas em "pixels de projeto" (tela de celular deitado 640 × 360); a escala real vem de Tema.escalaBase.
@@ -10062,7 +11948,7 @@ function Tema.lerMovimento()
 end
 
 return Tema
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003B"><Properties><string name="Name">UpgradesUI</string><ProtectedString name="Source"><![CDATA[-- Melhorias da garagem (Story: ROUBE-E): cada upgrade com ícone, nível, custo e botão (ComprarUpgrade(tipo, itemId)).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000042"><Properties><string name="Name">UpgradesUI</string><ProtectedString name="Source"><![CDATA[-- Melhorias da garagem (Story: ROUBE-E): cada upgrade com ícone, nível, custo e botão (ComprarUpgrade(tipo, itemId)).
 -- Os custos são as mesmas funções puras do servidor (Shared/Economia); o servidor confere tudo de novo.
 -- Abre pelo botão do HUD e pelo botão MELHORIAS da garagem (prompt "Prompt" em BotaoUpgrade).
 local UpgradesUI = {}
@@ -10167,7 +12053,7 @@ function UpgradesUI.criar(ctx)
 end
 
 return UpgradesUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003C"><Properties><string name="Name">Veiculos</string><ProtectedString name="Source"><![CDATA[-- Concessionária / Loja de veículos (Story: ROUBE-E): lê o atributo Estoque ("id:preço:área,...") da área
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000043"><Properties><string name="Name">Veiculos</string><ProtectedString name="Source"><![CDATA[-- Concessionária / Loja de veículos (Story: ROUBE-E): lê o atributo Estoque ("id:preço:área,...") da área
 -- concessionaria do mapa e compra com ComprarConcessionaria(carroId). Carros da área secreta só com SecretaLiberada.
 local Veiculos = {}
 
@@ -10248,4 +12134,4 @@ function Veiculos.criar(ctx)
 end
 
 return Veiculos
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000040"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000041"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000047"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000048"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
