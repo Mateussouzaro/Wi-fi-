@@ -144,6 +144,11 @@ def gerar(dump_path, src):
                 d_props.add(m["Name"])
     restr |= {"Technology", "StreamingEnabled", "SignalBehavior"}  # plan-v2 §1.4: only the place file sets these
     usados = {"enum": set(), "classe": set(), "prop": set()}
+    if WL.exists():  # união com a lista atual: código de outra etapa em andamento não apaga nomes em uso
+        velho = carregar()
+        usados["enum"] |= {f"{e}.{i}" for e, its in velho.get("enums", {}).items() for i in its}
+        usados["classe"] |= set(velho.get("classes", []))
+        usados["prop"] |= set(velho.get("propriedades", []))
     for p in sorted(pathlib.Path(src).rglob("*.luau")):
         for kind, val, _ in achados(p.read_text(encoding="utf-8")):
             if kind in usados:
