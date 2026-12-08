@@ -2,7 +2,7 @@
 
 Jogo Roblox (pt-BR, celular primeiro): compre carros na esteira da avenida, colecione os 36 carros em 8 raridades
 (Comum a Edição Limitada), receba renda da garagem e roube os carros das outras 7 garagens. Tranque o portão, faça
-upgrades e aproveite os eventos. Universo 10781707792, lugar 111847059153946:
+upgrades e aproveite os eventos. Universo 10781707792, lugar 111847059153946, **versão publicada 6** (2026-12-08):
 https://www.roblox.com/games/111847059153946
 
 ## Como jogar

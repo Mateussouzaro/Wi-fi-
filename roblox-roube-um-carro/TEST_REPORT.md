@@ -9,8 +9,8 @@
 | Build | `python3 build.py` | place.rbxl **147718 bytes**, 54 instâncias; place.rbxlx 319840 bytes |
 | Malhas base (9) | `GET apis.roblox.com/assets/v1/assets/<id>` para cada id de `assets/modelos/ids.json` | **9/9 Approved** (Model) |
 | Sons (11, reaproveitados) | mesmo GET para `config/ids.json` → `sons` | **11/11 Approved** |
-| Publicação | `tools/publicar.py --saved` | **HTTP 403 "Resources not authorized"**: a chave do proxy não tem escrita neste universo. Nada publicado. |
-| Smoke no Roblox | `tools/testar_no_roblox.py` + `tests/teste_no_roblox.luau` (mapa, 8 garagens, remotos, carro na esteira, log sem erro) | **não rodado**: precisa de uma versão Saved do build |
+| Publicação | `tools/publicar.py --saved` | depois da permissão do dono: **Saved v6 → Published v6** (HTTP 200); nome/descrição pelo PATCH do lugar raiz (o do universo deu 403) |
+| Smoke no Roblox | `tools/testar_no_roblox.py` + `tests/teste_no_roblox.luau` (mapa, 8 garagens, remotos, carro na esteira, log sem erro) | **não rodado**: a chave não tem o escopo de Luau Execution (403 "Scope not authorized") |
 
 `test_lugar.py` confere: tamanho < 2 MB; serviços; `Lighting.Technology = Future`; `StreamingEnabled`,
 `StreamOutBehavior = Opportunistic`, `ModelStreamingBehavior = Improved`, raios 128/400; scripts do lugar idênticos a

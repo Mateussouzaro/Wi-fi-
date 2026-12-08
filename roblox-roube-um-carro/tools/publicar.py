@@ -8,7 +8,7 @@ publishing over another game: Porto Solaris, Fazenda Amiga, ...).
 usage: python3 tools/publicar.py --saved | --published | --renomear
   --saved      POST .../versions?versionType=Saved      (test it in Roblox: tools/testar_no_roblox.py)
   --published  POST .../versions?versionType=Published  (players get it)
-  --renomear   PATCH the universe's displayName/description (NOME, DESCRICAO below)
+  --renomear   PATCH the root place's displayName/description (the universe shows it) (NOME, DESCRICAO below)
 Story: ROUBE-F
 """
 import json, pathlib, subprocess, sys
@@ -43,7 +43,8 @@ def main(modo):
         url = f"https://apis.roblox.com/universes/v1/{u}/places/{p}/versions?versionType={tipo}"
         code, corpo = curl(["-X", "POST", url, "-H", "Content-Type: application/octet-stream", "--data-binary", f"@{arq}"])
     elif modo == "--renomear":
-        url = f"https://apis.roblox.com/cloud/v2/universes/{u}?updateMask=displayName,description"
+        # the universe PATCH answered 403 "Scope not authorized"; the root place PATCH works (as in Chute e Rouba)
+        url = f"https://apis.roblox.com/cloud/v2/universes/{u}/places/{p}?updateMask=displayName,description"
         code, corpo = curl(["-X", "PATCH", url, "-H", "Content-Type: application/json",
                             "--data-binary", json.dumps({"displayName": NOME, "description": DESCRICAO})])
     else:

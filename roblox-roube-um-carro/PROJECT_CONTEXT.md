@@ -12,9 +12,9 @@ Resumo curto e atualizado. Design em `design/brief.md`, arte em `design/art-dire
 - Experiência nova: universo **10781707792**, lugar raiz **111847059153946**. O nome na Open Cloud ainda é
   "Roube o Ovo" (trocar para "Roube um Carro" com PATCH do lugar raiz, `updateMask=displayName,description`).
   A mesma chave Open Cloud do Porto Solaris cobre esta experiência. No código, os IDs ficam SÓ em `config/ids.json`.
-- Estado (2026-12-08): **etapas A–E e acabamento feitos; F pronta, mas a publicação está BLOQUEADA**: `publicar.py --saved`
-  → HTTP 403 "Resources not authorized" (a chave do proxy não tem escrita de lugar neste universo). Nada publicado;
-  nome ainda "Roube o Ovo". O dono precisa dar à chave Open Cloud escrita no universo 10781707792.
+- Estado (2026-12-08): **PUBLICADO, versão 6** (Saved 6 → Published 6), nome "Roube um Carro" + descrição pt-BR (PATCH do
+  lugar raiz). https://www.roblox.com/games/111847059153946. Smoke no Roblox não rodou: a chave não tem o escopo de
+  Luau Execution (403 "Scope not authorized").
 
 ## Decisões (do dono, finais)
 
@@ -46,7 +46,7 @@ Resumo curto e atualizado. Design em `design/brief.md`, arte em `design/art-dire
 | Esteira, compra, renda, roubo, trava, upgrades, eventos, save | feito (C) |
 | Carros (36, 9 categorias, 9 malhas base Approved) | feito (D) |
 | Interface (HUD, menus, roubo, notificações) | feito (E) |
-| Testes, publicação | F: 13241 + 119 checks, 0 falhas; `publicar.py`/`testar_no_roblox.py` prontos; **publicar bloqueado (403)** |
+| Testes, publicação | F: 13241 + 119 checks, 0 falhas; `publicar.py`/`testar_no_roblox.py` prontos; **publicado v6** |
 
 ## Como publicar (padrão Porto Solaris)
 
@@ -63,8 +63,8 @@ Nunca publicar em outro universo (Porto Solaris 10777067411 / 10777060687, Fazen
 
 ## Pendências
 
-- **Bloqueio:** chave sem escrita no universo 10781707792. Depois de liberar: `publicar.py --saved` → `testar_no_roblox.py` →
-  `--published` → `--renomear` (LEIA-ME.md). Versão publicada: nenhuma ainda. Testes de celular/Studio: TEST_REPORT.md.
+- Publicado v6. Pendente: dar à chave o escopo de Luau Execution e rodar `testar_no_roblox.py ... 6`; testes de celular/Studio
+  (TEST_REPORT.md).
 - Dono: aprovar o custo do Lupa antes de gerar as 12 malhas Lendário+.
 - **Futuro (fora da v1, decisão do dono):** Renascer/prestígio (brief §8: zera dinheiro e carros, +25% de renda por
   renascimento). Não está no Config nem no Esquema; entra depois com `Esquema.VERSAO` 2 e migração.
