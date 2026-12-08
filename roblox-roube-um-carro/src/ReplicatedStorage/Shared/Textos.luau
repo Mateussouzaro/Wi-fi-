@@ -146,6 +146,23 @@ Textos.MOTIVOS = {
 	invalido = "Ação inválida",
 }
 
+-- G2/G4a (Story: ROUBE-V2-G2): loop da chave, revelação, carga e ameaças.
+for k, v in pairs({
+	arr_botao = "ARREMESSAR", arr_segure = "SEGURE E SOLTE!", arr_perfeito = "PERFEITO!", arr_faixa = "Faixa %d: %s",
+	arr_va_linha = "🔑 Vá até a linha de arremesso!", arr_sua_chave = "SUA CHAVE", arr_pegue = "Pegue o carro! %d s",
+	rev_pegou = "PEGOU!", rev_corra = "CORRA PARA A BASE!", carga_leve = "Leve até sua base!", carga_dist = "%d m",
+	carga_cheia = "Base cheia! Venda na barraca VENDER", amea_sniper = "SNIPER MIRANDO!", amea_dono = "O DONO ESTÁ ATRÁS DE VOCÊ!",
+	pego_dono = "O dono te pegou! O carro voltou.", pego_sniper = "Atingido pelo sniper!", atordoado = "ATORDOADO!",
+	entrega_ok = "%s entregue na sua base!", dono_escapou = "Você escapou do dono!",
+}) do Textos.T[k] = v end
+for k, v in pairs({
+	longe_linha = "Vá até a linha de arremesso", faixa_cheia = "Todos os carros daqui já têm dono!",
+	carregando = "Entregue o carro antes de arremessar", sem_medidor = "Segure o botão para arremessar",
+	tempo = "Arremesso fora do tempo", reservado = "Esse carro está reservado para outro jogador",
+	ja_levado = "Esse carro já foi levado", atordoado = "Você está atordoado!", fora_da_base = "Leve o carro até a sua base",
+	rapido_demais = "Rápido demais! Tente de novo",
+}) do Textos.MOTIVOS[k] = v end
+
 --- Fim do roubo (RouboProgresso fase "fim", campo resultado) visto pelo ladrão.
 Textos.RESULTADOS = {
 	ok = "Carro entregue na sua garagem!",

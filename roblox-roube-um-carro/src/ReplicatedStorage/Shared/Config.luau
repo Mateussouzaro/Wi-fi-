@@ -222,6 +222,20 @@ Config.SNIPER = {
 	HZ = 10,
 }
 
+-- G2 (Story: ROUBE-V2-G2): ajustes do loop (arremesso, carga, dono, sniper) lidos pelos serviços e pelo cliente.
+Config.LOOP = {
+	LINHA_RAIO = 22, -- studs da marca de arremesso: o medidor só abre perto da linha
+	MEDIDOR_MAX = 10, -- s: medidor aberto sem soltar expira
+	ARREMESSO_RECARGA = 0.6, -- s entre um arremesso e o próximo
+	VOO_VEL = 170, VOO_MIN = 0.7, VOO_MAX = 1.8, VOO_ALTURA = 0.22, -- voo da chave no cliente (altura = fração da distância)
+	CAMERA_SEGURA = 0.8, -- s em que a câmera fica no pouso antes de voltar ao jogador
+	CARRO_ALTURA = 4.6, -- studs acima da HumanoidRootPart: carro erguido sobre a cabeça
+	ENTREGA_HZ = 10, -- conferências de entrega/velocidade por segundo
+	DONO_VOLTA_VEL = 12, DONO_PRONTO = 2.5, DONO_VOLTA_MAX = 15, -- volta ao ponto: velocidade, raio de chegada, teto (s)
+	SNIPER_CIMA = 0.35, -- fração vertical do empurrão do tiro
+	ETIQUETA_DISTANCIA = 80, -- studs: etiqueta de raridade sobre a lona
+}
+
 --- Barracas da praça (7). venda = VENDA_SEGUNDOS × renda/s do carro. Rastros e pinturas: preço fixo.
 Config.BARRACAS = {
 	LISTA = { "vender", "fusao", "rastros", "bonus", "lanches", "pinturas", "robux" },

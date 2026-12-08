@@ -207,9 +207,19 @@ function Boot.iniciar(opts)
 			end,
 			PedirEstado = function(plr) local e = ctx.estado(plr) return e ~= nil, e end,
 		}
-		-- v2 (stubs do G1.0; G2/G3 ligam aqui)
+		-- v2 (G2 liga o loop; Barraca/Fusao/Colecao: o serviço do G3 religa o OnServerInvoke no próprio iniciar)
 		local function naoImpl() return false, "nao_implementado" end
-		for _, nome in ipairs({ "Arremesso", "Pegar", "Barraca", "Fusao", "Colecao" }) do F[nome] = naoImpl end
+		for _, nome in ipairs({ "Barraca", "Fusao", "Colecao" }) do F[nome] = naoImpl end
+		F.Arremesso = function(plr, acao, t)
+			if not ctx.arremesso then return false, "nao_implementado" end
+			if acao == "iniciar" then return ctx.arremesso.iniciarMedidor(plr, ctx.agora()) end
+			if acao == "soltar" then return ctx.arremesso.soltar(plr, t, ctx.agora()) end
+			return false, "invalido"
+		end
+		F.Pegar = function(plr, id)
+			if not ctx.carregar then return false, "nao_implementado" end
+			return ctx.carregar.pegar(plr, id, ctx.agora())
+		end
 		local function desligado() return false, "desligado" end
 		for nome, fn in pairs(F) do
 			if not Remotes.ligado(nome, RECURSOS) then fn = desligado end
@@ -254,6 +264,7 @@ function Boot.iniciar(opts)
 		if ch.Parent then ch:PivotTo(cf) end
 	end
 	H.teleportar = teleportar
+	ctx.teleportar = teleportar -- v2: pego pelo dono renasce na base (Carregar)
 	local function entrar(plr)
 		plr.CharacterAdded:Connect(function(ch) task.defer(teleportar, plr, ch) end)
 		if not ctx.dados then return end
@@ -282,6 +293,12 @@ function Boot.iniciar(opts)
 		sujos[plr] = nil
 		if not (ctx.dados and ctx.dados.get(plr)) then return end
 		if ctx.roubo then ctx.roubo.sair(plr) end
+		for _, k in ipairs({ "carregar", "arremesso", "donos", "sniper", "lona" }) do -- v2 (G2)
+			if ctx[k] and ctx[k].sair then
+				local ok, err = pcall(ctx[k].sair, plr)
+				if not ok then warn("[Boot] sair/" .. k .. ": " .. tostring(err)) end
+			end
+		end
 		ctx.renda.sair(plr)
 		ctx.dados.get(plr).ultimaSaida = os.time()
 		ctx.dados.soltar(plr)
@@ -367,7 +384,7 @@ function Boot.iniciar(opts)
 	local acEstado, acSave, acVazio = 0, 0, 0
 	local function laco(dt: number)
 		local agora = ctx.agora()
-		for _, k in ipairs({ "eventos", "conc", "esteira", "roubo", "renda", "garagens" }) do
+		for _, k in ipairs({ "eventos", "conc", "esteira", "roubo", "renda", "garagens", "arremesso", "lona", "carregar", "donos", "sniper" }) do
 			if ctx[k] then seguro(k, ctx[k].passo, agora) end
 		end
 		if ctx.progresso then seguro("progresso", ctx.progresso.passo, dt) end

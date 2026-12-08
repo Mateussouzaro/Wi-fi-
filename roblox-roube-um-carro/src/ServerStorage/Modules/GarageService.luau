@@ -159,17 +159,19 @@ function GarageService.colocar(plr, uid: string)
 	m:SetAttribute("DonoId", plr.UserId)
 	m:SetAttribute("Vaga", c.vaga)
 	m:SetAttribute("SendoRoubado", false)
-	local p = Instance.new("ProximityPrompt")
-	p.Name = "RoubarPrompt"
-	p.ActionText = "ROUBAR"
-	p.ObjectText = def.nome
-	p.HoldDuration = Roubo.tempoRoubo(def.raridade, d.upgrades.portao or 0)
-	p.MaxActivationDistance = GarageService.AJUSTES.PROMPT_DISTANCIA
-	p.RequiresLineOfSight = false
-	p.Parent = m.PrimaryPart
-	p.PromptButtonHoldBegan:Connect(function(ladrao) if ctx.roubo then ctx.roubo.comecar(ladrao, uid) end end)
-	p.PromptButtonHoldEnded:Connect(function(ladrao) if ctx.roubo then ctx.roubo.soltar(ladrao) end end)
-	p.Triggered:Connect(function(ladrao) if ctx.roubo then ctx.roubo.conferir(ladrao) end end)
+	if Config.RECURSOS.rouboPvP then -- v2 (G2): sem roubo entre jogadores, sem o prompt "ROUBAR" nos carros da base
+		local p = Instance.new("ProximityPrompt")
+		p.Name = "RoubarPrompt"
+		p.ActionText = "ROUBAR"
+		p.ObjectText = def.nome
+		p.HoldDuration = Roubo.tempoRoubo(def.raridade, d.upgrades.portao or 0)
+		p.MaxActivationDistance = GarageService.AJUSTES.PROMPT_DISTANCIA
+		p.RequiresLineOfSight = false
+		p.Parent = m.PrimaryPart
+		p.PromptButtonHoldBegan:Connect(function(ladrao) if ctx.roubo then ctx.roubo.comecar(ladrao, uid) end end)
+		p.PromptButtonHoldEnded:Connect(function(ladrao) if ctx.roubo then ctx.roubo.soltar(ladrao) end end)
+		p.Triggered:Connect(function(ladrao) if ctx.roubo then ctx.roubo.conferir(ladrao) end end)
+	end
 	m.Parent = h.model.Carros
 	modelos[uid] = { model = m, plr = plr, vaga = c.vaga }
 	return m
