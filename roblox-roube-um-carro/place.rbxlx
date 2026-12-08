@@ -1,4 +1,4 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">400</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">Arremesso</string><ProtectedString name="Source"><![CDATA[-- Contas do arremesso da chave (design/brief-v2.md §2). Funções PURAS: sem Instances, sem relógio (o tempo entra
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">400</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><float name="Brightness">2</float><float name="ExposureCompensation">-0.3</float></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">Arremesso</string><ProtectedString name="Source"><![CDATA[-- Contas do arremesso da chave (design/brief-v2.md §2). Funções PURAS: sem Instances, sem relógio (o tempo entra
 -- como argumento). Números em Config.ARREMESSO / Config.CORREDOR. Testes: tests/test_arremesso_regras.lua.
 -- CONTRATO CONGELADO (G1.0): assinaturas abaixo. Servidor (ServerStorage/Modules/Arremesso) e cliente (UI/Medidor)
 -- usam as mesmas funções, então o medidor que o jogador vê é o que o servidor confere.
@@ -379,6 +379,20 @@ Config.SNIPER = {
 	HZ = 10,
 }
 
+-- G2 (Story: ROUBE-V2-G2): ajustes do loop (arremesso, carga, dono, sniper) lidos pelos serviços e pelo cliente.
+Config.LOOP = {
+	LINHA_RAIO = 22, -- studs da marca de arremesso: o medidor só abre perto da linha
+	MEDIDOR_MAX = 10, -- s: medidor aberto sem soltar expira
+	ARREMESSO_RECARGA = 0.6, -- s entre um arremesso e o próximo
+	VOO_VEL = 170, VOO_MIN = 0.7, VOO_MAX = 1.8, VOO_ALTURA = 0.22, -- voo da chave no cliente (altura = fração da distância)
+	CAMERA_SEGURA = 0.8, -- s em que a câmera fica no pouso antes de voltar ao jogador
+	CARRO_ALTURA = 4.6, -- studs acima da HumanoidRootPart: carro erguido sobre a cabeça
+	ENTREGA_HZ = 10, -- conferências de entrega/velocidade por segundo
+	DONO_VOLTA_VEL = 12, DONO_PRONTO = 2.5, DONO_VOLTA_MAX = 15, -- volta ao ponto: velocidade, raio de chegada, teto (s)
+	SNIPER_CIMA = 0.35, -- fração vertical do empurrão do tiro
+	ETIQUETA_DISTANCIA = 80, -- studs: etiqueta de raridade sobre a lona
+}
+
 --- Barracas da praça (7). venda = VENDA_SEGUNDOS × renda/s do carro. Rastros e pinturas: preço fixo.
 Config.BARRACAS = {
 	LISTA = { "vender", "fusao", "rastros", "bonus", "lanches", "pinturas", "robux" },
@@ -423,6 +437,41 @@ Config.COLECAO = { BONUS_POR_RARIDADE = 0.05, TETO = 0.40, XP_PRIMEIRO_MODELO = 
 
 --- Robux v2 (os ids ficam só em config/ids.json).
 Config.ROBUX_V2 = { VAGAS_VIP = 4, PACOTE_DINHEIRO_R = 600, RENDA2X_PRODUTO = 900 }
+
+-- =====================================================================================================================
+-- Loja da praça (G3, Story: ROUBE-V2-G3; brief-v2 §4). Barracas.luau / Fusao.luau / UI BarracasUI e Colecao.
+-- =====================================================================================================================
+Config.LOJA = {
+	RAIO_TAPETE = 4.5, -- studs (horizontal) do centro do tapete: pisou = abre a barraca
+	RAIO_SAIR = 14, -- studs: mais longe que isto o painel fecha (cliente) e o servidor esquece o "em cima do tapete"
+	DISTANCIA_COMPRA = 16, -- studs do tapete para comprar/vender/fundir (+ AntiAbuso.AJUSTES.FOLGA_DISTANCIA)
+	PROMPT_DISTANCIA = 10,
+	PASSO = 0.25, -- s entre passos do serviço (tapetes, buffs, ímã, rastro, pintura)
+	PINTURA_REAPLICA = 2, -- s: repinta a base (uma vaga nova volta com a cor padrão)
+	IMA_INTERVALO = 3, -- s entre coletas automáticas do ímã
+	BOOST_ACUMULO_MAX = 3, -- comprar de novo soma a duração, até BOOST_ACUMULO_MAX × duração restante
+	APLICAR_VELOCIDADE = true, -- false: o Carregar (G2) é o único a mexer no WalkSpeed/pulo
+	PULO_ALTURA = 7.2, -- JumpHeight padrão do Roblox (pastel: × (1 + pulo))
+	PULO_POTENCIA = 50, -- JumpPower padrão (× raiz(1 + pulo): a altura cresce com o quadrado)
+	PACOTE_DINHEIRO_MIN = 5000, -- produto "Pacote de dinheiro" = max(MIN, ROBUX_V2.PACOTE_DINHEIRO_R × renda/s)
+	RASTRO = { VIDA = 0.7, LARGURA = 1.4, ALTURA = 0.9 },
+	RASTRO_CORES = {
+		fumaca = { rgb(200, 200, 210), rgb(120, 120, 130) }, faisca = { rgb(255, 230, 90), rgb(255, 120, 30) },
+		folhas = { rgb(120, 220, 90), rgb(40, 140, 60) }, bolhas = { rgb(150, 230, 255), rgb(255, 160, 230) },
+		fogo = { rgb(255, 220, 60), rgb(255, 50, 20) }, neon = { rgb(0, 255, 230), rgb(140, 60, 255) },
+		estrelas = { rgb(255, 255, 255), rgb(255, 210, 60) }, arco_iris = { rgb(255, 60, 60), rgb(60, 140, 255) },
+	},
+}
+
+--- Barraca Robux (brief-v2 §4). preco = Robux mostrado; id SÓ em config/ids.json (0 = "Em breve", nada é vendido).
+--- O escudo NÃO entra (roubo entre jogadores desligado: Config.RECURSOS.escudo = false).
+Config.LOJA_ROBUX = {
+	{ chave = "vagas_vip", tipo = "passe", preco = 199, icone = "🅿️" },
+	{ chave = "ima_eterno", tipo = "passe", preco = 149, icone = "🧲" },
+	{ chave = "chave_de_ouro", tipo = "passe", preco = 79, icone = "🔑" },
+	{ chave = "dinheiro_dobro", tipo = "produto", preco = 49, icone = "💸" },
+	{ chave = "pacote_dinheiro", tipo = "produto", preco = 99, icone = "💰" },
+}
 
 return Config
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">Economia</string><ProtectedString name="Source"><![CDATA[-- Contas da economia (design/brief.md §2, §4, §8). Funções PURAS: sem Instances, sem relógio, sem random interno
@@ -722,6 +771,8 @@ local PADRAO = {
 	pinturas = {}, -- [alvo ("cerca"|"vagas")] = pinturaId
 	boostsAte = {}, -- [boostId] = os.time() de expiração (Config.BOOSTS)
 	arremessos = 0, -- total (tutorial: Config.ARREMESSO.TUTORIAL_ARREMESSOS primeiros)
+	-- G3 (campo novo, completado por Esquema.migrar em saves antigos)
+	passesAplicados = {}, -- [chave de Config.LOJA_ROBUX] = true: efeito permanente do passe já dado (ex.: vagas_vip)
 }
 
 local function copia(v)
@@ -1110,9 +1161,14 @@ return {
 	produtos = {
 		dinheiro_dobro = 0,
 		escudo = 0,
+		pacote_dinheiro = 0,
 		vaga_vip = 0,
 	},
-	passes = {},
+	passes = {
+		chave_de_ouro = 0,
+		ima_eterno = 0,
+		vagas_vip = 0,
+	},
 	insignias = {
 		concessionaria_especial = 0,
 	},
@@ -1197,6 +1253,9 @@ Remotes.EVENTOS = {
 	Entrega = "{ uid, carroId, raridade, vaga, novoNaColecao, xp } carro entregue na base",
 	Pego = "{ por = 'dono'|'sniper', ate } o jogador foi atordoado (ate em workspace:GetServerTimeNow())",
 	ColecaoNova = "{ carroId, raridadeCompleta?, bonus } entrou um modelo novo no álbum",
+	-- G3 (loja da praça)
+	BarracaAbrir = "{ id, pos: Vector3, loja = LojaEstado } o jogador pisou no tapete (ou usou o prompt) da barraca id",
+	Loja = "LojaEstado = { rastros = {[id]=true}, rastroAtivo, pinturas = {[alvo]=id}, boosts = {[id]=ate (-1 = eterno)}, lanche, lancheAte, precos = {[boostId]=preco}, passes = {[chave]=true}, renda, colecao = { modelos, completas, bonus } } (tempos em workspace:GetServerTimeNow())",
 }
 
 --- Remotos da v1 que dependem de uma flag de Config.RECURSOS (false = o servidor responde (false, "desligado")).
@@ -1227,6 +1286,8 @@ Remotes.ATRIBUTOS = {
 	Dono = { "PontoId:number", "Estado:string", "AlvoId:number" }, -- Estado: parado|susto|persegue|volta
 	Sniper = { "Poleiro:number", "MiraEm:number", "AlvoId:number", "RecargaAte:number" },
 	Workspace = { "ServidorPronto:boolean" },
+	-- G3 (Barracas.aplicar; o Carregar do G2 lê BonusVelocidade ao carregar)
+	JogadorLoja = { "BonusVelocidade:number", "BonusPulo:number", "ImaAte:number", "MedidorLento:number", "JanelaPerfeita:number", "Atordoamento:number", "ChaveOuro:boolean" },
 }
 
 local function tipoOk(esperado: string, v): boolean
@@ -1516,7 +1577,81 @@ Textos.MOTIVOS = {
 	maximo = "Já está no máximo",
 	sem_portao = "Compre um portão primeiro",
 	invalido = "Ação inválida",
+	-- G3 (loja da praça)
+	longe_barraca = "Chegue mais perto da barraca",
+	nada_carregado = "Você não está carregando nenhum carro",
+	nao_e_seu = "Esse carro não é seu",
+	carro_ocupado = "Esse carro está ocupado agora",
+	raridade_diferente = "Os 3 carros precisam ser da mesma raridade",
+	nao_funde = "Essa raridade não pode ser fundida",
+	falha_save = "Não deu para salvar agora. Nada mudou, tente de novo",
+	em_breve = "Em breve!",
+	escolha_carro = "Escolha um carro primeiro",
+	escolha_tres = "Escolha 3 carros da mesma raridade",
 }
+
+-- G2/G4a (Story: ROUBE-V2-G2): loop da chave, revelação, carga e ameaças.
+for k, v in pairs({
+	arr_botao = "ARREMESSAR", arr_segure = "SEGURE E SOLTE!", arr_perfeito = "PERFEITO!", arr_faixa = "Faixa %d: %s",
+	arr_va_linha = "🔑 Vá até a linha de arremesso!", arr_sua_chave = "SUA CHAVE", arr_pegue = "Pegue o carro! %d s",
+	rev_pegou = "PEGOU!", rev_corra = "CORRA PARA A BASE!", carga_leve = "Leve até sua base!", carga_dist = "%d m",
+	carga_cheia = "Base cheia! Venda na barraca VENDER", amea_sniper = "SNIPER MIRANDO!", amea_dono = "O DONO ESTÁ ATRÁS DE VOCÊ!",
+	pego_dono = "O dono te pegou! O carro voltou.", pego_sniper = "Atingido pelo sniper!", atordoado = "ATORDOADO!",
+	entrega_ok = "%s entregue na sua base!", dono_escapou = "Você escapou do dono!",
+}) do Textos.T[k] = v end
+for k, v in pairs({
+	longe_linha = "Vá até a linha de arremesso", faixa_cheia = "Todos os carros daqui já têm dono!",
+	carregando = "Entregue o carro antes de arremessar", sem_medidor = "Segure o botão para arremessar",
+	tempo = "Arremesso fora do tempo", reservado = "Esse carro está reservado para outro jogador",
+	ja_levado = "Esse carro já foi levado", atordoado = "Você está atordoado!", fora_da_base = "Leve o carro até a sua base",
+	rapido_demais = "Rápido demais! Tente de novo",
+}) do Textos.MOTIVOS[k] = v end
+
+-- ------------------------------------------------------------------ G3/G4b: barracas da praça e álbum (ROUBE-V2-G3)
+local LOJA = {
+	lj_abrir = "ABRIR",
+	lj_nome_vender = "VENDER", lj_nome_fusao = "FUSÃO", lj_nome_rastros = "RASTROS", lj_nome_bonus = "BOOSTS",
+	lj_nome_lanches = "LANCHES", lj_nome_pinturas = "PINTURAS", lj_nome_robux = "ROBUX",
+	lj_sub_vender = "Venda por 2 min de renda do carro", lj_sub_fusao = "3 iguais em raridade viram 1 da próxima",
+	lj_sub_rastros = "Um rastro colorido atrás de você", lj_sub_bonus = "Bônus por tempo limitado",
+	lj_sub_lanches = "Um lanche por vez, dura 60 s", lj_sub_pinturas = "Pinte e decore a sua base",
+	lj_sub_robux = "Passes e pacotes da loja",
+	lj_vender = "VENDER", lj_sem_carros = "Você ainda não tem carros. Lance a chave!",
+	lj_carregado = "Nas costas: %s", lj_renda = "+%s/s",
+	lj_conf_vender = "Vender %s por %s?", lj_sim = "SIM", lj_nao = "NÃO",
+	lj_vendeu = "Vendeu %s por %s!",
+	lj_fundir = "FUNDIR %s", lj_fundir_vazio = "FUNDIR", lj_slots = "%d / 3", lj_limpar = "LIMPAR", lj_auto = "AUTO",
+	lj_conf_fusao = "Fundir 3 %s por %s?", lj_resultado = "Sai 1 %s surpresa",
+	lj_fusao_nova = "NOVO CARRO!", lj_fusao_ok = "Você ganhou %s!", lj_legal = "LEGAL!",
+	lj_equipar = "USAR", lj_equipado = "EM USO", lj_tirar = "TIRAR RASTRO",
+	lj_ativo = "ATIVO %s", lj_eterno = "PARA SEMPRE",
+	lj_boost_velocidade = "Velocidade", lj_boost_velocidade_d = "+30% andar e carregar",
+	lj_boost_ima = "Ímã de dinheiro", lj_boost_ima_d = "Coleta a renda sozinho",
+	lj_boost_renda2x = "Renda ×2", lj_boost_renda2x_d = "Toda a sua renda em dobro",
+	lj_lanche_pastel = "Pastel", lj_lanche_pastel_d = "Pulo +40%",
+	lj_lanche_acai = "Açaí", lj_lanche_acai_d = "Velocidade +15%",
+	lj_lanche_cachorro_quente = "Cachorro-quente", lj_lanche_cachorro_quente_d = "Medidor lento, perfeito maior",
+	lj_lanche_sorvete = "Sorvete", lj_lanche_sorvete_d = "Atordoado 40% menos",
+	lj_rastro_fumaca = "Fumaça", lj_rastro_faisca = "Faísca", lj_rastro_folhas = "Folhas", lj_rastro_bolhas = "Bolhas",
+	lj_rastro_fogo = "Fogo", lj_rastro_neon = "Neon", lj_rastro_estrelas = "Estrelas", lj_rastro_arco_iris = "Arco-íris",
+	lj_alvo = "PINTAR: %s", lj_alvo_cerca = "CERCA", lj_alvo_vagas = "VAGAS", lj_pintado = "PINTADO",
+	lj_cor_vermelho = "Vermelho", lj_cor_azul = "Azul", lj_cor_verde = "Verde", lj_cor_roxo = "Roxo",
+	lj_cor_dourado = "Dourado", lj_cor_preto = "Preto",
+	lj_tem = "TEM", lj_luz = "Luz neon", lj_deco = "Decoração",
+	lj_robux_preco = "R$ %d", lj_em_breve = "EM BREVE",
+	lj_robux_vagas_vip = "Vagas VIP", lj_robux_vagas_vip_d = "+4 vagas na base",
+	lj_robux_ima_eterno = "Ímã eterno", lj_robux_ima_eterno_d = "Coleta sozinho sempre",
+	lj_robux_chave_de_ouro = "Chave de Ouro", lj_robux_chave_de_ouro_d = "Chave e rastro dourados",
+	lj_robux_dinheiro_dobro = "Renda ×2 15 min", lj_robux_dinheiro_dobro_d = "Toda a renda em dobro",
+	lj_robux_pacote_dinheiro = "Pacote de dinheiro", lj_robux_pacote_dinheiro_d = "10 min de renda na hora",
+	lj_passe = "PASSE", lj_produto = "PRODUTO",
+	-- álbum
+	hud_colecao = "ÁLBUM", tit_colecao = "ÁLBUM DE CARROS",
+	col_progresso = "%d / %d", col_bonus = "Bônus do álbum: +%d%% de renda (máx. %d%%)",
+	col_completa = "COMPLETA +5%", col_falta = "Complete para +5%", col_oculto = "???",
+	col_novo = "Novo no álbum: %s!", col_rar_completa = "%s completo! +5%% de renda",
+}
+for k, v in pairs(LOJA) do Textos.T[k] = v end
 
 --- Fim do roubo (RouboProgresso fase "fim", campo resultado) visto pelo ladrão.
 Textos.RESULTADOS = {
@@ -1563,9 +1698,12 @@ local AntiAbuso = {}
 
 --- Folga (studs) somada às distâncias máximas (latência do personagem).
 AntiAbuso.AJUSTES = { FOLGA_DISTANCIA = 6 }
+--- v2 (G3): intervalo mínimo (s) entre chamadas do MESMO remoto por jogador (além do limite geral de 10/s).
+AntiAbuso.RECARGA = { Barraca = 0.15, Fusao = 0.8, Colecao = 0.5 }
 
 local ctx
 local janela = {} -- [plr] = { t0, n }
+local ultima = {} -- [plr] = { [nome] = t }
 AntiAbuso.recusados = 0
 
 function AntiAbuso.iniciar(c) ctx = c end
@@ -1613,6 +1751,14 @@ end
 function AntiAbuso.envolverFuncao(nome: string, fn)
 	return function(plr, ...)
 		if not AntiAbuso.permitir(plr) then return false, "recarga" end
+		local rec = AntiAbuso.RECARGA[nome]
+		if rec then
+			local u = ultima[plr] or {}
+			ultima[plr] = u
+			local agora = ctx.agora()
+			if u[nome] and agora - u[nome] < rec then AntiAbuso.recusados = AntiAbuso.recusados + 1 return false, "recarga" end
+			u[nome] = agora
+		end
 		if not Remotes.validar(nome, ...) then AntiAbuso.recusados = AntiAbuso.recusados + 1 return false, "invalido" end
 		local ok, a, b = pcall(fn, plr, ...)
 		if not ok then warn("[AntiAbuso]", nome, a) return false, "invalido" end
@@ -1630,84 +1776,736 @@ function AntiAbuso.envolverEvento(nome: string, fn)
 	end
 end
 
-function AntiAbuso.sair(plr) janela[plr] = nil end
+function AntiAbuso.sair(plr) janela[plr] = nil ultima[plr] = nil end
 
 return AntiAbuso
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Arremesso</string><ProtectedString name="Source"><![CDATA[-- Arremesso (v2, plan-v2 §2): medidor autoritativo da chave (padrão Chute: iniciar -> t0; soltar(tCliente) aceito se |t − agora| ≤ 0,3 s), pouso, encaixe, reserva e reaparecimento dos pontos.
--- STUB do G1.0: API congelada; o miolo é do G2 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
--- Serviço: Arremesso.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Arremesso</string><ProtectedString name="Source"><![CDATA[-- Arremesso (v2, plan-v2 §2; design/brief-v2.md §1-§2; Story: ROUBE-V2-G2): medidor autoritativo da chave (padrão
+-- Chute: iniciar -> t0; soltar(tCliente) aceito se |t − agora| ≤ Config.ARREMESSO.TOLERANCIA_TEMPO), pouso, encaixe,
+-- reserva e reaparecimento dos 50 pontos do corredor. As contas são de Shared/Arremesso e Shared/Faixas (puras).
+-- Estado do ponto: livre (carro coberto) -> pego (nas costas de alguém) -> levado (entregue/vendido; reaparece em
+-- Config.CORREDOR.REAPARECE s) | devolvido (o mesmo carro volta coberto). Atributos: Remotes.ATRIBUTOS.Ponto.
+-- Jogador "injetado" ({ UserId, Name, Character }) funciona como Player (smoke sem cliente).
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
+local Regras = require(RS.Shared.Arremesso)
+local Faixas = require(RS.Shared.Faixas)
+local Economia = require(RS.Shared.Economia)
 
+local A, C, LOOP = Config.ARREMESSO, Config.CORREDOR, Config.LOOP
 local Arremesso = {}
-local ctx = nil -- luacheck: ignore
 
---- Guarda o ctx do servidor. Não liga nada no stub.
-function Arremesso.iniciar(c)
-	ctx = c
+local ctx = nil
+local pontos = {} -- [id] = Ponto
+local lista = {} -- Ponto em ordem de id
+local medidor = {} -- [plr] = { t0, ciclo, janela }
+local reservaDe = {} -- [plr] = pontoId da chave ativa
+local recargaAte = {} -- [plr] = tempo do servidor
+local corredor = nil
+
+local function hrpDe(plr)
+	local ch = plr and plr.Character
+	return ch and ch:FindFirstChild("HumanoidRootPart")
 end
 
---- Passo do laço (Heartbeat). Stub: nada.
-function Arremesso.passo(agora: number) end
+local function publicar(p)
+	local part = p.part
+	if not part then return end
+	part:SetAttribute("PontoId", p.id)
+	part:SetAttribute("Faixa", p.faixa)
+	part:SetAttribute("Raridade", p.raridade)
+	part:SetAttribute("Livre", p.livre)
+	part:SetAttribute("ReservadoPor", p.reservadoPor or 0)
+	part:SetAttribute("ReservaAte", p.reservaAte or 0)
+	part:SetAttribute("ReapareceEm", p.reapareceEm or 0)
+end
 
---- O jogador saiu: limpa o estado dele.
-function Arremesso.sair(plr) end
+local function eventoAtual()
+	local ok, ev = pcall(function() return ctx.eventos and ctx.eventos.atual() end)
+	return ok and ev or nil
+end
+
+--- Sorteia raridade (peso da faixa) e carro (Economia.sortearCarro) do ponto e cobre com a lona.
+local function sortear(p)
+	local ev = eventoAtual()
+	p.raridade = Faixas.sortearRaridade(p.faixa, ctx.rng:NextNumber(), ev)
+	p.carroId = Economia.sortearCarro(p.raridade, ev, ctx.rng:NextNumber()).id
+	p.livre, p.reservadoPor, p.reservaAte, p.reapareceEm, p.pegoPor = true, nil, nil, nil, nil
+	if ctx.lona then ctx.lona.cobrir(p, p.raridade) end
+	publicar(p)
+end
+
+function Arremesso.iniciar(c)
+	ctx = c
+	pontos, lista, medidor, reservaDe, recargaAte = {}, {}, {}, {}, {}
+	corredor = c.mapa and c.mapa.corredor
+	if not corredor then return end
+	for id, pt in pairs(corredor.pontos) do
+		local cf = pt.cf or (corredor.cf or CFrame.new()) * CFrame.new(pt.pos)
+		pontos[id] = { id = id, faixa = pt.faixa, pos = pt.pos, cf = cf, mundo = cf.Position, part = pt.part, livre = true }
+	end
+	for id = 1, #corredor.pontos do if pontos[id] then table.insert(lista, pontos[id]) end end
+	for _, p in ipairs(lista) do sortear(p) end
+end
+
+--- Todos os pontos (ordem de id). Os serviços (DonoNPC, testes) leem; só este módulo muda.
+function Arremesso.pontos() return lista end
+
+--- Ponto pontoId (nil = não existe).
+function Arremesso.ponto(pontoId: number)
+	return pontos[pontoId]
+end
+
+--- O ponto está disponível para `uid` agora? (carro coberto e sem reserva de outro jogador)
+function Arremesso.disponivel(p, uid: number?, agora: number): boolean
+	if not p.livre then return false end
+	return not (p.reservadoPor and p.reservadoPor ~= uid and (p.reservaAte or 0) > agora)
+end
+
+--- Encaixe (puro): ponto disponível mais próximo de `alvo` (local, plano XZ) a ≤ ENCAIXE_RAIO; senão o disponível mais
+--- próximo da faixa; senão nil (faixa cheia). lista = { Ponto }.
+function Arremesso.encaixar(l, alvo: Vector3, faixa: number, uid: number?, agora: number)
+	local function d2(p) local dx, dz = p.pos.X - alvo.X, p.pos.Z - alvo.Z return dx * dx + dz * dz end
+	local melhor, md = nil, C.ENCAIXE_RAIO * C.ENCAIXE_RAIO
+	for _, p in ipairs(l) do
+		if Arremesso.disponivel(p, uid, agora) and d2(p) <= md then melhor, md = p, d2(p) end
+	end
+	if melhor then return melhor end
+	md = math.huge
+	for _, p in ipairs(l) do
+		if p.faixa == faixa and Arremesso.disponivel(p, uid, agora) and d2(p) < md then melhor, md = p, d2(p) end
+	end
+	return melhor
+end
+
+local function bonus(plr, fn, padrao)
+	local b = ctx.barracas
+	if not (b and b[fn]) then return padrao end
+	local ok, v = pcall(b[fn], plr, ctx.agora())
+	return (ok and type(v) == "number") and v or padrao
+end
+
+local function soltarReserva(plr)
+	local id = reservaDe[plr]
+	reservaDe[plr] = nil
+	local p = id and pontos[id]
+	if p and p.reservadoPor == plr.UserId then
+		p.reservadoPor, p.reservaAte = nil, nil
+		publicar(p)
+	end
+end
 
 --- Remoto Arremesso("iniciar"): começa o medidor. -> ok, motivo|{ t0, ciclo }
 function Arremesso.iniciarMedidor(plr, agora: number)
-	return false, "nao_implementado"
+	local d = ctx.dados and ctx.dados.get(plr)
+	if not d or not corredor then return false, "invalido" end
+	if ctx.carregar and ctx.carregar.carregando(plr) then return false, "carregando" end
+	if ctx.carregar and ctx.carregar.atordoado(plr, agora) then return false, "atordoado" end
+	if (recargaAte[plr] or 0) > agora then return false, "recarga" end
+	local hrp = hrpDe(plr)
+	local marca = ctx.mapa.plataforma and ctx.mapa.plataforma.marca
+	local centro = (marca and marca.Position) or corredor.linha.cf.Position
+	if not hrp or (hrp.Position - centro).Magnitude > LOOP.LINHA_RAIO then return false, "longe_linha" end
+	local ciclo = Regras.ciclo(d.arremessos or 0) * bonus(plr, "multMedidor", 1)
+	local janela = (100 - A.PERFEITA_P) + bonus(plr, "janelaPerfeita", 0)
+	medidor[plr] = { t0 = agora, ciclo = ciclo, janela = janela }
+	if plr.SetAttribute then plr:SetAttribute("Arremessando", true) end
+	return true, { t0 = agora, ciclo = ciclo }
 end
 
---- Remoto Arremesso("soltar", tCliente): confere o tempo (Shared/Arremesso.tempoAceito), calcula p, d e faixa e encaixa
---- a chave (raio Config.CORREDOR.ENCAIXE_RAIO; senão o livre mais próximo da faixa; faixa cheia -> "faixa_cheia").
+--- Remoto Arremesso("soltar", tCliente): confere o tempo, calcula p, d e faixa, encaixa e reserva o ponto.
 --- -> ok, motivo|{ p, d, faixa, perfeita, pontoId? }
 function Arremesso.soltar(plr, tCliente: number, agora: number)
-	return false, "nao_implementado"
+	local m = medidor[plr]
+	medidor[plr] = nil
+	if plr.SetAttribute then plr:SetAttribute("Arremessando", false) end
+	if not m or agora - m.t0 > LOOP.MEDIDOR_MAX then return false, "sem_medidor" end
+	if not Regras.tempoAceito(tCliente, agora) then return false, "tempo" end
+	local hrp = hrpDe(plr)
+	if not hrp then return false, "invalido" end
+	local p = Regras.p(math.max(0, tCliente - m.t0), m.ciclo)
+	local r = Regras.resolver(p, m.janela)
+	local cf0 = corredor.cf or CFrame.new()
+	local xLocal = math.clamp(cf0:PointToObjectSpace(hrp.Position).X, -C.LARGURA / 2 + 4, C.LARGURA / 2 - 4)
+	local alvo = Vector3.new(xLocal, 0, C.Z0 + r.d)
+	recargaAte[plr] = agora + LOOP.ARREMESSO_RECARGA
+	soltarReserva(plr) -- uma chave ativa por jogador: arremessar de novo devolve a anterior
+	local ponto = Arremesso.encaixar(lista, alvo, r.faixa, plr.UserId, agora)
+	local d = ctx.dados.get(plr)
+	if d then
+		d.arremessos = (d.arremessos or 0) + 1
+		if r.perfeita and d.stats then d.stats.perfeitos = (d.stats.perfeitos or 0) + 1 end
+	end
+	if ctx.progresso then pcall(ctx.progresso.xp, plr, A.XP) end
+	local de = hrp.Position + Vector3.new(0, 2, 0)
+	if not ponto then
+		recargaAte[plr] = agora + C.RECARGA_FAIXA_CHEIA
+		ctx.todos("Chave", { jogadorId = plr.UserId, de = de, ate = cf0 * alvo, faixa = r.faixa, perfeita = r.perfeita })
+		return false, "faixa_cheia"
+	end
+	ponto.reservadoPor, ponto.reservaAte = plr.UserId, agora + C.RESERVA
+	reservaDe[plr] = ponto.id
+	publicar(ponto)
+	ctx.todos("Chave", { jogadorId = plr.UserId, de = de, ate = ponto.mundo, faixa = ponto.faixa, perfeita = r.perfeita, pontoId = ponto.id })
+	return true, { p = p, d = r.d, faixa = ponto.faixa, perfeita = r.perfeita, pontoId = ponto.id }
 end
 
---- Ponto pontoId: { id, faixa, raridade, livre, reservadoPor?, reservaAte?, reapareceEm? } (nil = não existe).
-function Arremesso.ponto(pontoId: number)
+--- O carro do ponto foi pego por plr (Carregar): sai do chão, a reserva acaba.
+function Arremesso.pego(pontoId: number, plr, agora: number)
+	local p = pontos[pontoId]
+	if not p then return end
+	p.livre, p.pegoPor, p.reservadoPor, p.reservaAte = false, plr and plr.UserId, nil, nil
+	if plr and reservaDe[plr] == pontoId then reservaDe[plr] = nil end
+	publicar(p)
+end
+
+--- O carro do ponto foi levado (entregue ou vendido): reaparece outro em Config.CORREDOR.REAPARECE s.
+function Arremesso.levado(pontoId: number, agora: number)
+	local p = pontos[pontoId]
+	if not p then return end
+	p.livre, p.pegoPor, p.reapareceEm = false, nil, agora + C.REAPARECE
+	publicar(p)
+end
+
+--- O carro voltou ao ponto (pego pelo dono, saiu, morreu): o MESMO carro, coberto de novo.
+function Arremesso.devolvido(pontoId: number, agora: number)
+	local p = pontos[pontoId]
+	if not p then return end
+	p.livre, p.pegoPor, p.reapareceEm, p.reservadoPor, p.reservaAte = true, nil, nil, nil, nil
+	if ctx.lona then ctx.lona.cobrir(p, p.raridade) end
+	publicar(p)
+end
+
+--- Passo (Heartbeat): reservas vencidas, medidores esquecidos e reaparecimento.
+function Arremesso.passo(agora: number)
+	for _, p in ipairs(lista) do
+		if p.reservadoPor and (p.reservaAte or 0) <= agora then
+			p.reservadoPor, p.reservaAte = nil, nil
+			publicar(p)
+		end
+		if not p.livre and p.reapareceEm and agora >= p.reapareceEm then sortear(p) end
+	end
+	for plr, r in pairs(reservaDe) do
+		if not (pontos[r] and pontos[r].reservadoPor == plr.UserId) then reservaDe[plr] = nil end
+	end
+	for plr, m in pairs(medidor) do
+		if agora - m.t0 > LOOP.MEDIDOR_MAX then medidor[plr] = nil end
+	end
+end
+
+--- O jogador saiu: solta a reserva e o medidor.
+function Arremesso.sair(plr)
+	soltarReserva(plr)
+	medidor[plr], recargaAte[plr] = nil, nil
+end
+
+return Arremesso
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Barracas</string><ProtectedString name="Source"><![CDATA[-- Barracas da praça (v2; design/brief-v2.md §4, design/plan-v2.md §2 e §4 "G3"). Story: ROUBE-V2-G3.
+-- Tapetes de pisar (e ProximityPrompt no balcão) abrem a barraca no cliente (evento BarracaAbrir); remoto
+-- Barraca(barracaId, itemId, extra?) compra/vende; remoto Colecao() devolve o álbum. Tudo validado aqui:
+-- jogador com save, perto do tapete da barraca, dinheiro, ids das listas do Config. Números só em Config
+-- (BARRACAS, BOOSTS, LANCHES, COLECAO, LOJA, LOJA_ROBUX); contas em Shared/Economia.
+--
+-- Buffs (ctx.buffs = Barracas): bônus (velocidade/ima/renda2x) ficam no save em boostsAte[id] (os.time; continuam
+-- correndo fora do jogo); lanche é um por vez, 60 s, só na sessão (o novo substitui o atual). Quem lê:
+--   Barracas.ativo(plr, id, agora), bonusVelocidade, multPulo, multMedidor, janelaPerfeita, multAtordoamento,
+--   multRenda (renda ×2), bonusColecao (+5% por raridade completa, teto Config.COLECAO.TETO).
+-- A renda recebe renda×2 e coleção por Robux.multRenda (Renda.porSeg já passa multRobux; NÃO somar bonusColecao de
+-- novo no Renda). WalkSpeed/pulo: aplicados aqui só quando o jogador NÃO carrega nem está atordoado (o Carregar do G2
+-- é o dono nesses estados e lê BonusVelocidade); Config.LOJA.APLICAR_VELOCIDADE = false desliga.
+-- Coleção: todo carro que aparece no save (entregue pelo G2, fundido, presente) entra no álbum no passo seguinte.
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Config = require(RS.Shared.Config)
+local Economia = require(RS.Shared.Economia)
+local CarCatalog = require(RS.Shared.CarCatalog)
+local Textos = require(RS.Shared.Textos)
+local Ids = require(RS.Shared.Ids)
+
+local L = Config.LOJA
+local B = Config.BARRACAS
+local Barracas = {}
+
+--- Relógio de parede do save (boostsAte). Os testes trocam por um relógio falso.
+Barracas.relogio = function() return os.time() end
+
+local ctx = nil
+local sobre, lanche, aplicado, proxIma, ligadas = {}, {}, {}, {}, {}
+local proxPasso = 0
+
+local function achar(lista, id)
+	for i, x in ipairs(lista) do
+		if x.id == id or x.chave == id then return x, i end
+	end
 	return nil
 end
 
---- O carro do ponto foi levado/devolvido: marca reaparecimento (Config.CORREDOR.REAPARECE) ou cobre de novo.
-function Arremesso.levado(pontoId: number, agora: number) end
-function Arremesso.devolvido(pontoId: number, agora: number) end
+--- Barracas do mapa (MapBuilder.decor preenche handle.barracas; pode chegar depois do iniciar).
+function Barracas.tapetes()
+	return (ctx and ctx.mapa and ctx.mapa.barracas) or {}
+end
 
-return Arremesso
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Barracas</string><ProtectedString name="Source"><![CDATA[-- Barracas (v2, plan-v2 §2): tapetes da praça, compras, buffs com expiração (ctx.buffs:ativo(plr, id)), lanches, rastros, pinturas/decoração.
--- STUB do G1.0: API congelada; o miolo é do G3 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
--- Serviço: Barracas.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
-local RS = game:GetService("ReplicatedStorage")
-local Config = require(RS.Shared.Config)
+local function horizontal(a: Vector3, b: Vector3): number
+	return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2)
+end
 
-local Barracas = {}
-local ctx = nil -- luacheck: ignore
+--- O jogador está perto (≤ max + folga) do tapete da barraca id?
+function Barracas.perto(plr, id: string, max: number?): boolean
+	local b = Barracas.tapetes()[id]
+	if not (b and b.tapete and ctx.anti) then return false end
+	return (ctx.anti.perto(plr, b.tapete.Position, max or L.DISTANCIA_COMPRA))
+end
 
---- Guarda o ctx do servidor. Não liga nada no stub.
+-- ---------------------------------------------------------------- buffs
+
+--- O bônus (Config.BOOSTS) ou lanche (Config.LANCHES.LISTA) `id` está ativo para plr agora?
+function Barracas.ativo(plr, id: string, agora: number?): boolean
+	local d = ctx and ctx.dados.get(plr)
+	if not d then return false end
+	if Config.BOOSTS[id] then
+		if id == "ima" and ctx.robux and ctx.robux.temPasse and ctx.robux.temPasse(plr, "ima_eterno") then return true end
+		return (d.boostsAte[id] or 0) > Barracas.relogio()
+	end
+	local l = lanche[plr]
+	return l ~= nil and l.id == id and l.ate > (agora or ctx.agora())
+end
+
+local function lancheDef(plr, agora)
+	local l = lanche[plr]
+	if l and l.ate > (agora or ctx.agora()) then return Config.LANCHES.LISTA[l.id], l end
+	return nil
+end
+
+--- Bônus de velocidade somado (fração; o teto +45% é de Economia.velocidade).
+function Barracas.bonusVelocidade(plr, agora: number?): number
+	local b = 0
+	if Barracas.ativo(plr, "velocidade", agora) then b = b + Config.BOOSTS.velocidade.mult end
+	local ld = lancheDef(plr, agora)
+	if ld and ld.velocidade then b = b + ld.velocidade end
+	return b
+end
+function Barracas.bonusPulo(plr, agora: number?): number
+	local ld = lancheDef(plr, agora)
+	return ld and ld.pulo or 0
+end
+--- Fator do ciclo do medidor (cachorro-quente: 25% mais lento = ciclo × 1,25).
+function Barracas.multMedidor(plr, agora: number?): number
+	local ld = lancheDef(plr, agora)
+	return 1 + (ld and ld.medidorLento or 0)
+end
+--- Pontos de p a mais na janela perfeita (cachorro-quente: p ≥ 94 − 10... usar PERFEITA_P − isto).
+function Barracas.janelaPerfeita(plr, agora: number?): number
+	local ld = lancheDef(plr, agora)
+	return ld and ld.janelaPerfeita or 0
+end
+--- Fator do tempo de atordoamento (sorvete: × 0,6).
+function Barracas.multAtordoamento(plr, agora: number?): number
+	local ld = lancheDef(plr, agora)
+	return 1 + (ld and ld.atordoamento or 0)
+end
+--- Multiplicador de renda do bônus "Renda ×2".
+function Barracas.multRenda(plr): number
+	return Barracas.ativo(plr, "renda2x") and Config.BOOSTS.renda2x.mult or 1
+end
+
+-- ---------------------------------------------------------------- coleção
+
+--- Raridades completas (insignias) do save.
+local function nCompletas(d)
+	local n = 0
+	for _ in pairs(d.insignias or {}) do n = n + 1 end
+	return n
+end
+
+--- Bônus permanente de renda da coleção (fração: 0,05 por raridade completa, teto Config.COLECAO.TETO).
+function Barracas.bonusColecao(plr): number
+	local d = ctx and ctx.dados.get(plr)
+	return d and Economia.bonusColecao(nCompletas(d)) or 0
+end
+
+--- Põe o modelo no álbum. Devolve novo: boolean, raridadeCompleta: number?
+function Barracas.colecionar(plr, carroId: string)
+	local d = ctx.dados.get(plr)
+	local def = CarCatalog.porId[carroId]
+	if not d or not def or d.colecao[carroId] then return false, nil end
+	d.colecao[carroId] = true
+	local r, completa = def.raridade, nil
+	if not d.insignias[r] then
+		local todos = true
+		for _, c in ipairs(CarCatalog.daRaridade[r]) do
+			if not d.colecao[c.id] then todos = false break end
+		end
+		if todos then
+			d.insignias[r] = true
+			completa = r
+			if ctx.progresso then ctx.progresso.insignia(plr, "colecao_" .. Config.RARIDADES[r].id) end
+		end
+	end
+	if ctx.progresso then ctx.progresso.xp(plr, Config.COLECAO.XP_PRIMEIRO_MODELO) end
+	ctx.enviar(plr, "ColecaoNova", { carroId = carroId, raridadeCompleta = completa, bonus = Barracas.bonusColecao(plr) })
+	ctx.sujo(plr)
+	return true, completa
+end
+
+--- Álbum: { modelos = {[carroId]=true}, completas = {[r]=true}, bonus } (formato do remoto Colecao).
+function Barracas.colecao(plr)
+	local d = ctx.dados.get(plr)
+	if not d then return nil end
+	return { modelos = table.clone(d.colecao), completas = table.clone(d.insignias), bonus = Barracas.bonusColecao(plr) }
+end
+
+-- ---------------------------------------------------------------- estado para o cliente
+
+function Barracas.estado(plr)
+	local d = ctx.dados.get(plr)
+	if not d then return nil end
+	local agora, relogio = ctx.agora(), Barracas.relogio()
+	local R = ctx.renda and ctx.renda.porSeg(plr) or 0
+	local boosts, precos = {}, {}
+	for id in pairs(Config.BOOSTS) do
+		local ate = d.boostsAte[id] or 0
+		boosts[id] = ate > relogio and (agora + ate - relogio) or 0
+		if id == "ima" and ctx.robux and ctx.robux.temPasse and ctx.robux.temPasse(plr, "ima_eterno") then boosts[id] = -1 end
+		precos[id] = Economia.precoBoost(id, R)
+	end
+	local _, l = lancheDef(plr, agora)
+	local passes = {}
+	for _, it in ipairs(Config.LOJA_ROBUX) do
+		if it.tipo == "passe" and ctx.robux and ctx.robux.temPasse and ctx.robux.temPasse(plr, it.chave) then passes[it.chave] = true end
+	end
+	return {
+		rastros = table.clone(d.rastros), rastroAtivo = d.rastroAtivo, pinturas = table.clone(d.pinturas), boosts = boosts,
+		lanche = l and l.id or "", lancheAte = l and l.ate or 0, precos = precos, passes = passes, renda = R,
+		colecao = Barracas.colecao(plr),
+	}
+end
+
+local function avisarEstado(plr) ctx.enviar(plr, "Loja", Barracas.estado(plr)) end
+
+-- ---------------------------------------------------------------- abrir
+
+--- Abre a barraca id para plr (tapete ou prompt). Exige estar perto. Devolve true se abriu.
+function Barracas.abrir(plr, id: string): boolean
+	local b = Barracas.tapetes()[id]
+	if not b or not ctx.dados.get(plr) or not Barracas.perto(plr, id) then return false end
+	sobre[plr] = id
+	ctx.enviar(plr, "BarracaAbrir", { id = id, pos = b.tapete.Position, loja = Barracas.estado(plr) })
+	return true
+end
+
+--- Pisou no tapete: abre só na entrada (ficar em cima não reabre depois do X).
+function Barracas.tocou(plr, id: string): boolean
+	if sobre[plr] == id then return false end
+	return Barracas.abrir(plr, id)
+end
+
+local function jogadorDe(hit)
+	local ch = hit and hit.Parent
+	return ch and Players:GetPlayerFromCharacter(ch)
+end
+
+--- Liga Touched e o ProximityPrompt de cada barraca do mapa (idempotente; o decor do mapa chega depois do iniciar).
+function Barracas.ligarMapa(): number
+	local n = 0
+	for id, b in pairs(Barracas.tapetes()) do
+		if b.tapete and not ligadas[b.tapete] then
+			ligadas[b.tapete] = true
+			n = n + 1
+			b.tapete.Touched:Connect(function(hit)
+				local plr = jogadorDe(hit)
+				if plr then Barracas.tocou(plr, id) end
+			end)
+			local alvo = (b.model and b.model:FindFirstChild("Balcao")) or b.tapete
+			local p = Instance.new("ProximityPrompt")
+			p.Name = "AbrirBarraca"
+			p.ActionText = Textos.f("lj_abrir")
+			p.ObjectText = Textos.f("lj_nome_" .. id)
+			p.HoldDuration = 0
+			p.MaxActivationDistance = L.PROMPT_DISTANCIA
+			p.RequiresLineOfSight = false
+			p.Parent = alvo
+			p.Triggered:Connect(function(plr) Barracas.abrir(plr, id) end)
+		end
+	end
+	return n
+end
+
+-- ---------------------------------------------------------------- compras
+
+--- Vende um carro: uid da base ou "carregado" (o carro nas costas). Preço = Economia.venda. -> ok, motivo|valor
+function Barracas.vender(plr, uid: string)
+	local d = ctx.dados.get(plr)
+	if not d or type(uid) ~= "string" then return false, "invalido" end
+	if not Barracas.perto(plr, "vender") then return false, "longe_barraca" end
+	local def
+	if uid == "carregado" then
+		local c = ctx.carregar and ctx.carregar.carregando(plr)
+		def = c and CarCatalog.porId[c.carroId]
+		if not def then return false, "nada_carregado" end
+		-- quem solta o carro das costas é o Carregar (dono desse estado)
+		if ctx.carregar.vender then
+			if ctx.carregar.vender(plr) == false then return false, "invalido" end
+		else
+			ctx.carregar.devolver(plr, "vendido")
+		end
+	else
+		local c = d.carros[uid]
+		if not c then return false, "nao_e_seu" end
+		local reg = ctx.garagens and ctx.garagens.carro(uid)
+		if reg and reg.model:GetAttribute("SendoRoubado") then return false, "carro_ocupado" end
+		def = CarCatalog.porId[c.id]
+		if not def or not ctx.dados.tirarCarro(plr, uid) then return false, "invalido" end
+		if ctx.garagens then ctx.garagens.removerModelo(uid) end
+	end
+	local valor = Economia.venda(def)
+	ctx.dados.addDinheiro(plr, valor)
+	d.stats.vendas = (d.stats.vendas or 0) + 1
+	return true, valor
+end
+
+local function comprarRastro(plr, d, id)
+	if id == "nenhum" then
+		d.rastroAtivo = ""
+		return true, 0
+	end
+	local x = achar(B.RASTROS, id)
+	if not x then return false, "invalido" end
+	if d.rastros[id] then
+		d.rastroAtivo = id
+		return true, 0
+	end
+	if not ctx.dados.gastar(plr, x.custo) then return false, "sem_dinheiro" end
+	d.rastros[id] = true
+	d.rastroAtivo = id
+	return true, x.custo
+end
+
+local function comprarBoost(plr, d, id)
+	local b = Config.BOOSTS[id]
+	if not b then return false, "invalido" end
+	if id == "ima" and ctx.robux and ctx.robux.temPasse and ctx.robux.temPasse(plr, "ima_eterno") then return false, "maximo" end
+	local agora = Barracas.relogio()
+	local resta = math.max(0, (d.boostsAte[id] or 0) - agora)
+	if resta + b.duracao > L.BOOST_ACUMULO_MAX * b.duracao then return false, "maximo" end
+	local preco = Economia.precoBoost(id, ctx.renda and ctx.renda.porSeg(plr) or 0)
+	if not ctx.dados.gastar(plr, preco) then return false, "sem_dinheiro" end
+	d.boostsAte[id] = agora + resta + b.duracao
+	return true, preco
+end
+
+local function comprarLanche(plr, _d, id)
+	local x = Config.LANCHES.LISTA[id]
+	if not x then return false, "invalido" end
+	if not ctx.dados.gastar(plr, x.custo) then return false, "sem_dinheiro" end
+	lanche[plr] = { id = id, ate = ctx.agora() + Config.LANCHES.DURACAO } -- substitui o atual
+	return true, x.custo
+end
+
+local function comprarPintura(plr, d, item, extra)
+	if item == "decoracao" or item == "iluminacao" then -- decoração da base: o Upgrades continua dono
+		if not ctx.upgrades or type(extra) ~= "string" then return false, "invalido" end
+		return ctx.upgrades.comprar(plr, item, extra)
+	end
+	local x = achar(B.PINTURAS, item)
+	if not x or not table.find(B.PINTURA_ALVOS, extra) then return false, "invalido" end
+	if d.pinturas[extra] == item then return false, "maximo" end
+	if not ctx.dados.gastar(plr, x.custo) then return false, "sem_dinheiro" end
+	d.pinturas[extra] = item
+	if aplicado[plr] then aplicado[plr].tPint = 0 end
+	return true, x.custo
+end
+
+--- Barraca Robux: devolve o id para o cliente abrir o prompt do Roblox. id 0 = ainda não existe ("em_breve").
+function Barracas.robux(_plr, chave: string)
+	local it = achar(Config.LOJA_ROBUX, chave)
+	if not it then return false, "invalido" end
+	local id = ((it.tipo == "passe" and Ids.passes or Ids.produtos) or {})[chave] or 0
+	if type(id) ~= "number" or id <= 0 then return false, "em_breve" end
+	return true, { tipo = it.tipo, id = id }
+end
+
+--- Remoto Barraca(barracaId, itemId, extra?). -> ok, motivo|valor. Toda compra exige estar perto da barraca.
+function Barracas.comprar(plr, barracaId: string, itemId: string, extra: string?)
+	local d = ctx.dados.get(plr)
+	if not d or type(barracaId) ~= "string" or type(itemId) ~= "string" then return false, "invalido" end
+	if not table.find(B.LISTA, barracaId) then return false, "invalido" end
+	if barracaId == "robux" then return Barracas.robux(plr, itemId) end
+	if barracaId == "fusao" then return false, "invalido" end -- usa o remoto Fusao
+	if not Barracas.perto(plr, barracaId) then return false, "longe_barraca" end
+	local ok, v
+	if barracaId == "vender" then ok, v = Barracas.vender(plr, itemId)
+	elseif barracaId == "rastros" then ok, v = comprarRastro(plr, d, itemId)
+	elseif barracaId == "bonus" then ok, v = comprarBoost(plr, d, itemId)
+	elseif barracaId == "lanches" then ok, v = comprarLanche(plr, d, itemId)
+	elseif barracaId == "pinturas" then ok, v = comprarPintura(plr, d, itemId, extra)
+	else return false, "invalido" end
+	if ok then
+		ctx.sujo(plr)
+		Barracas.aplicar(plr, ctx.agora())
+		avisarEstado(plr)
+	end
+	return ok, v
+end
+
+-- ---------------------------------------------------------------- efeitos no mundo
+
+local function pintarBase(plr, d)
+	local h = ctx.garagens and ctx.garagens.de(plr)
+	if not h then return end
+	local cerca = d.pinturas.cerca and achar(B.PINTURAS, d.pinturas.cerca)
+	if cerca and h.cerca then
+		for _, p in ipairs(h.cerca:GetChildren()) do
+			if p:IsA("BasePart") and (p.Name == "Travessa" or p.Name == "Poste") then p.Color = cerca.cor end
+		end
+	end
+	local vagas = d.pinturas.vagas and achar(B.PINTURAS, d.pinturas.vagas)
+	if vagas and h.vagas then
+		for _, v in pairs(h.vagas) do
+			if v.part and v.part:GetAttribute("Aberta") then v.part.Color = vagas.cor end
+		end
+	end
+end
+
+local function rastro(plr, id: string)
+	local ch = plr.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	local velho = hrp:FindFirstChild("RastroLoja")
+	local cores = L.RASTRO_CORES[id]
+	if not cores then
+		if velho then velho:Destroy() end
+		return
+	end
+	if velho and velho:GetAttribute("Rastro") == id then return end
+	if velho then velho:Destroy() end
+	local function anexo(nome, y)
+		local a = hrp:FindFirstChild(nome) or Instance.new("Attachment")
+		a.Name = nome
+		a.Position = Vector3.new(0, y, 0)
+		a.Parent = hrp
+		return a
+	end
+	local tr = Instance.new("Trail")
+	tr.Name = "RastroLoja"
+	tr.Attachment0 = anexo("RastroA", L.RASTRO.ALTURA)
+	tr.Attachment1 = anexo("RastroB", -L.RASTRO.ALTURA)
+	tr.Color = ColorSequence.new(cores[1], cores[2])
+	tr.Lifetime = L.RASTRO.VIDA
+	tr.LightEmission = 0.6
+	tr.WidthScale = NumberSequence.new(L.RASTRO.LARGURA, 0)
+	tr.Transparency = NumberSequence.new(0.1, 1)
+	tr:SetAttribute("Rastro", id)
+	tr.Parent = hrp
+end
+
+--- Atributos do jogador, velocidade/pulo (fora do carregar/atordoado), rastro e pintura. Chamado no passo e na compra.
+function Barracas.aplicar(plr, agora: number)
+	local d = ctx.dados.get(plr)
+	if not d then return end
+	local a = aplicado[plr] or { tPint = 0 }
+	aplicado[plr] = a
+	local bv, bp = Barracas.bonusVelocidade(plr, agora), Barracas.bonusPulo(plr, agora)
+	local _, l = lancheDef(plr, agora)
+	plr:SetAttribute("BonusVelocidade", bv)
+	plr:SetAttribute("BonusPulo", bp)
+	plr:SetAttribute("MedidorLento", Barracas.multMedidor(plr, agora) - 1)
+	plr:SetAttribute("JanelaPerfeita", Barracas.janelaPerfeita(plr, agora))
+	plr:SetAttribute("Atordoamento", Barracas.multAtordoamento(plr, agora))
+	plr:SetAttribute("Lanche", l and l.id or "")
+	plr:SetAttribute("LancheAte", l and l.ate or 0)
+	plr:SetAttribute("Rastro", d.rastroAtivo or "")
+	plr:SetAttribute("ImaAte", Barracas.ativo(plr, "ima", agora) and agora + math.max(0, (d.boostsAte.ima or 0) - Barracas.relogio()) or 0)
+	if ctx.robux and ctx.robux.temPasse then plr:SetAttribute("ChaveOuro", ctx.robux.temPasse(plr, "chave_de_ouro") or nil) end
+	local ch = plr.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if L.APLICAR_VELOCIDADE and hum then
+		local carregando = plr:GetAttribute("Carregando")
+		local livre = (carregando == nil or carregando == "") and (plr:GetAttribute("AtordoadoAte") or 0) <= agora
+		if livre then
+			local ws = Economia.velocidade(Config.CARREGAR.VELOCIDADE_NORMAL, bv)
+			if a.ws ~= ws or hum.WalkSpeed ~= ws then hum.WalkSpeed = ws a.ws = ws end
+		end
+		if a.pulo ~= bp then
+			hum.JumpHeight = L.PULO_ALTURA * (1 + bp)
+			hum.JumpPower = L.PULO_POTENCIA * math.sqrt(1 + bp)
+			a.pulo = bp
+		end
+	end
+	rastro(plr, d.rastroAtivo or "")
+	if next(d.pinturas) ~= nil and agora >= a.tPint then
+		a.tPint = agora + L.PINTURA_REAPLICA
+		pintarBase(plr, d)
+	end
+end
+
+--- Passo (Heartbeat, ~4 Hz): liga o mapa, tapetes por distância, coleção automática, lanche que venceu, ímã, efeitos.
+function Barracas.passo(agora: number)
+	if not ctx or agora < proxPasso then return end
+	proxPasso = agora + L.PASSO
+	Barracas.ligarMapa()
+	local tapetes = Barracas.tapetes()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local d = ctx.dados.get(plr)
+		if d then
+			if not aplicado[plr] and ctx.robux and ctx.robux.conferirPasses then ctx.rodar(ctx.robux.conferirPasses, plr) end
+			local pos = ctx.anti and ctx.anti.posicao(plr)
+			if pos then
+				local s = sobre[plr] and tapetes[sobre[plr]]
+				if sobre[plr] and (not s or horizontal(pos, s.tapete.Position) > L.RAIO_SAIR) then sobre[plr] = nil end
+				if not sobre[plr] then
+					for id, b in pairs(tapetes) do
+						local tp = b.tapete.Position
+						if horizontal(pos, tp) <= L.RAIO_TAPETE and math.abs(pos.Y - tp.Y) < 8 then Barracas.abrir(plr, id) break end
+					end
+				end
+			end
+			for _, c in pairs(d.carros) do
+				if not d.colecao[c.id] then Barracas.colecionar(plr, c.id) end
+			end
+			if lanche[plr] and lanche[plr].ate <= agora then
+				lanche[plr] = nil
+				avisarEstado(plr)
+			end
+			if ctx.renda and Barracas.ativo(plr, "ima", agora) and agora >= (proxIma[plr] or 0) then
+				proxIma[plr] = agora + L.IMA_INTERVALO
+				if ctx.renda.cofre(plr) >= 1 then ctx.renda.coletar(plr) end
+			end
+			Barracas.aplicar(plr, agora)
+		end
+	end
+end
+
+--- O jogador saiu: limpa o estado dele (o save guarda rastros, pinturas e boostsAte).
+function Barracas.sair(plr)
+	sobre[plr], lanche[plr], aplicado[plr], proxIma[plr] = nil, nil, nil, nil
+end
+
+--- Handlers dos remotos (o Boot do G2 pode ligá-los na tabela F; iniciar já liga direto na pasta).
+Barracas.REMOTOS = {
+	Barraca = function(plr, a, b, c) return Barracas.comprar(plr, a, b, c) end,
+	Colecao = function(plr)
+		local e = Barracas.colecao(plr)
+		if not e then return false, "invalido" end
+		return true, e
+	end,
+}
+
+--- Guarda o ctx, publica ctx.buffs e liga os remotos Barraca/Colecao (por AntiAbuso), o Heartbeat e a saída.
 function Barracas.iniciar(c)
 	ctx = c
-end
-
---- Passo do laço (Heartbeat). Stub: nada.
-function Barracas.passo(agora: number) end
-
---- O jogador saiu: limpa o estado dele.
-function Barracas.sair(plr) end
-
---- Remoto Barraca(barracaId, itemId, extra?). -> ok, motivo|valor
-function Barracas.comprar(plr, barracaId: string, itemId: string, extra: string?)
-	return false, "nao_implementado"
-end
-
---- Vende um carro (uid da base, ou "carregado"). -> ok, motivo|valor (Economia.venda)
-function Barracas.vender(plr, uid: string)
-	return false, "nao_implementado"
-end
-
---- O bônus/lanche `id` está ativo para plr agora?
-function Barracas.ativo(plr, id: string, agora: number): boolean
-	return false
+	c.buffs = Barracas
+	proxPasso = 0
+	local pasta = c.remotos
+	if pasta and c.anti then
+		for nome, fn in pairs(Barracas.REMOTOS) do
+			local r = pasta:FindFirstChild(nome)
+			if r then r.OnServerInvoke = c.anti.envolverFuncao(nome, fn) end
+		end
+	end
+	game:GetService("RunService").Heartbeat:Connect(function()
+		local ok, err = pcall(Barracas.passo, ctx.agora())
+		if not ok then warn("[Barracas] passo: " .. tostring(err)) end
+	end)
+	Players.PlayerRemoving:Connect(Barracas.sair)
 end
 
 return Barracas
@@ -1920,9 +2718,19 @@ function Boot.iniciar(opts)
 			end,
 			PedirEstado = function(plr) local e = ctx.estado(plr) return e ~= nil, e end,
 		}
-		-- v2 (stubs do G1.0; G2/G3 ligam aqui)
+		-- v2 (G2 liga o loop; Barraca/Fusao/Colecao: o serviço do G3 religa o OnServerInvoke no próprio iniciar)
 		local function naoImpl() return false, "nao_implementado" end
-		for _, nome in ipairs({ "Arremesso", "Pegar", "Barraca", "Fusao", "Colecao" }) do F[nome] = naoImpl end
+		for _, nome in ipairs({ "Barraca", "Fusao", "Colecao" }) do F[nome] = naoImpl end
+		F.Arremesso = function(plr, acao, t)
+			if not ctx.arremesso then return false, "nao_implementado" end
+			if acao == "iniciar" then return ctx.arremesso.iniciarMedidor(plr, ctx.agora()) end
+			if acao == "soltar" then return ctx.arremesso.soltar(plr, t, ctx.agora()) end
+			return false, "invalido"
+		end
+		F.Pegar = function(plr, id)
+			if not ctx.carregar then return false, "nao_implementado" end
+			return ctx.carregar.pegar(plr, id, ctx.agora())
+		end
 		local function desligado() return false, "desligado" end
 		for nome, fn in pairs(F) do
 			if not Remotes.ligado(nome, RECURSOS) then fn = desligado end
@@ -1967,6 +2775,7 @@ function Boot.iniciar(opts)
 		if ch.Parent then ch:PivotTo(cf) end
 	end
 	H.teleportar = teleportar
+	ctx.teleportar = teleportar -- v2: pego pelo dono renasce na base (Carregar)
 	local function entrar(plr)
 		plr.CharacterAdded:Connect(function(ch) task.defer(teleportar, plr, ch) end)
 		if not ctx.dados then return end
@@ -1995,6 +2804,12 @@ function Boot.iniciar(opts)
 		sujos[plr] = nil
 		if not (ctx.dados and ctx.dados.get(plr)) then return end
 		if ctx.roubo then ctx.roubo.sair(plr) end
+		for _, k in ipairs({ "carregar", "arremesso", "donos", "sniper", "lona" }) do -- v2 (G2)
+			if ctx[k] and ctx[k].sair then
+				local ok, err = pcall(ctx[k].sair, plr)
+				if not ok then warn("[Boot] sair/" .. k .. ": " .. tostring(err)) end
+			end
+		end
 		ctx.renda.sair(plr)
 		ctx.dados.get(plr).ultimaSaida = os.time()
 		ctx.dados.soltar(plr)
@@ -2080,7 +2895,7 @@ function Boot.iniciar(opts)
 	local acEstado, acSave, acVazio = 0, 0, 0
 	local function laco(dt: number)
 		local agora = ctx.agora()
-		for _, k in ipairs({ "eventos", "conc", "esteira", "roubo", "renda", "garagens" }) do
+		for _, k in ipairs({ "eventos", "conc", "esteira", "roubo", "renda", "garagens", "arremesso", "lona", "carregar", "donos", "sniper" }) do
 			if ctx[k] then seguro(k, ctx[k].passo, agora) end
 		end
 		if ctx.progresso then seguro("progresso", ctx.progresso.passo, dt) end
@@ -2477,50 +3292,266 @@ function CarFormas.build(def, v, esc)
 end
 
 return CarFormas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Carregar</string><ProtectedString name="Source"><![CDATA[-- Carregar (v2, plan-v2 §2): pegar (prompt 0,5 s), encolher às costas, velocidade, entregar na cerca, devolver; helper Atordoar (único dono do WalkSpeed).
--- STUB do G1.0: API congelada; o miolo é do G2 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
--- Serviço: Carregar.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Carregar</string><ProtectedString name="Source"><![CDATA[-- Carregar (v2, plan-v2 §2; design/brief-v2.md §1.4-§1.7 e §2; Story: ROUBE-V2-G2): pegar o carro do ponto (prompt
+-- da lona, 0,5 s, ≤ PEGAR_DISTANCIA), erguer o carro em miniatura (Config.CARREGAR.ESCALA) sobre a cabeça (solda na
+-- HumanoidRootPart, Massless, sem colisão), andar mais devagar (WALKSPEED), entregar ao entrar na área da PRÓPRIA base
+-- (conferido no passo, com tempo mínimo anti-teleporte Economia.tempoMinEntrega) e devolver ao ponto (dono, morte,
+-- saída). Helper atordoar: o único que mexe no WalkSpeed enquanto o jogador carrega ou está atordoado (livre: a
+-- Barracas aplica os bônus). Atributos do jogador: Carregando (carroId|""), CarregandoPonto, AtordoadoAte.
+-- A pose (braços para cima) e o laser são do cliente (UI/Poses, UI/Ameacas).
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
+local Economia = require(RS.Shared.Economia)
+local CarCatalog = require(RS.Shared.CarCatalog)
 
+local K, LOOP = Config.CARREGAR, Config.LOOP
 local Carregar = {}
-local ctx = nil -- luacheck: ignore
 
---- Guarda o ctx do servidor. Não liga nada no stub.
-function Carregar.iniciar(c)
-	ctx = c
+local ctx = nil
+local carga = {} -- [plr] = { pontoId, carroId, raridade, desde, origem: Vector3, model, ch, avisouCheia }
+local atordoado = {} -- [plr] = { ate, renascer }
+local ultimo = -math.huge
+
+local function setA(plr, k, v) if plr and plr.SetAttribute then plr:SetAttribute(k, v) end end
+local function hrpDe(plr)
+	local ch = plr and plr.Character
+	return ch and ch:FindFirstChild("HumanoidRootPart"), ch
+end
+local function humDe(plr)
+	local ch = plr and plr.Character
+	return ch and ch:FindFirstChildOfClass("Humanoid")
 end
 
---- Passo do laço (Heartbeat). Stub: nada.
-function Carregar.passo(agora: number) end
+function Carregar.iniciar(c)
+	ctx = c
+	carga, atordoado, ultimo = {}, {}, -math.huge
+end
 
---- O jogador saiu: limpa o estado dele.
-function Carregar.sair(plr) end
+--- Soma dos bônus de velocidade (Barracas: boost + lanche); 0 sem a barraca.
+local function bonusVel(plr)
+	local b = ctx and ctx.barracas
+	if not (b and b.bonusVelocidade) then return 0 end
+	local ok, v = pcall(b.bonusVelocidade, plr, ctx.agora())
+	return (ok and type(v) == "number") and v or 0
+end
 
---- Pega o carro do ponto (≤ Config.CARREGAR.PEGAR_DISTANCIA studs, reservado ou livre). -> ok, motivo|{ raridade, revelaEm }
-function Carregar.pegar(plr, pontoId: number, agora: number)
-	return false, "nao_implementado"
+--- WalkSpeed do jogador (normal/carregando × bônus, teto Config.CARREGAR.BONUS_TETO).
+function Carregar.velocidade(plr): number
+	local base = carga[plr] and K.WALKSPEED or K.VELOCIDADE_NORMAL
+	return Economia.velocidade(base, bonusVel(plr))
+end
+
+--- O jogador está atordoado agora?
+function Carregar.atordoado(plr, agora: number): boolean
+	local a = atordoado[plr]
+	return a ~= nil and a.ate > agora
+end
+
+local function aplicarVelocidade(plr, agora)
+	local hum = humDe(plr)
+	if not hum then return end
+	local ws = Carregar.atordoado(plr, agora) and 0 or Carregar.velocidade(plr)
+	if hum.WalkSpeed ~= ws then hum.WalkSpeed = ws end
 end
 
 --- O que o jogador carrega: { pontoId, carroId, raridade, desde } ou nil.
 function Carregar.carregando(plr)
-	return nil
+	return carga[plr]
+end
+
+--- Todos os carregadores agora: { [plr] = carga } (o Sniper escolhe o alvo daqui).
+function Carregar.carregadores() return carga end
+
+--- Monta a miniatura do carro sobre a cabeça (solda na HRP). Devolve o Model (ou nil sem personagem).
+local function erguer(plr, def)
+	local hrp, ch = hrpDe(plr)
+	if not hrp then return nil end
+	local alvo = hrp.CFrame * CFrame.new(0, LOOP.CARRO_ALTURA, 0)
+	local montar = ctx.garagens and ctx.garagens.montarModelo
+	local ok, m = pcall(function()
+		if montar then return montar(def, alvo, { escala = K.ESCALA, ancorado = false }) end
+		return require(script.Parent.CarBuilder).build(def, alvo, { escala = K.ESCALA, ancorado = false })
+	end)
+	if not ok or not m then return nil end
+	m.Name = "CarroCarregado"
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.Anchored = false
+			p.Massless = true
+			p.CanCollide = false
+			p.CanTouch = false
+			p.CanQuery = false
+		end
+	end
+	if m.PrimaryPart then
+		m:PivotTo(alvo)
+		local w = Instance.new("WeldConstraint")
+		w.Name = "SoldaCarga"
+		w.Part0 = hrp
+		w.Part1 = m.PrimaryPart
+		w.Parent = m.PrimaryPart
+	end
+	m.Parent = ch
+	return m
+end
+
+--- Pega o carro do ponto (≤ PEGAR_DISTANCIA studs, livre ou reservado ao próprio jogador).
+--- -> ok, motivo|{ raridade, revelaEm, carroId, pontoId }
+function Carregar.pegar(plr, pontoId: number, agora: number)
+	local d = ctx.dados and ctx.dados.get(plr)
+	if not d or not ctx.arremesso then return false, "invalido" end
+	if carga[plr] then return false, "ja_carregando" end
+	if Carregar.atordoado(plr, agora) then return false, "atordoado" end
+	local p = ctx.arremesso.ponto(pontoId)
+	if not p then return false, "invalido" end
+	if not p.livre then return false, "ja_levado" end
+	if not ctx.arremesso.disponivel(p, plr.UserId, agora) then return false, "reservado" end
+	local hrp = hrpDe(plr)
+	if not hrp then return false, "invalido" end
+	local folga = ctx.anti and ctx.anti.AJUSTES and ctx.anti.AJUSTES.FOLGA_DISTANCIA or 0
+	local dx, dz = hrp.Position.X - p.mundo.X, hrp.Position.Z - p.mundo.Z
+	if math.sqrt(dx * dx + dz * dz) > K.PEGAR_DISTANCIA + folga then return false, "longe" end
+	local def = CarCatalog.get(p.carroId)
+	if not def then return false, "invalido" end
+	ctx.arremesso.pego(pontoId, plr, agora)
+	local _, ch = hrpDe(plr)
+	carga[plr] = { pontoId = pontoId, carroId = def.id, raridade = def.raridade, desde = agora, origem = p.mundo, ch = ch }
+	carga[plr].model = erguer(plr, def)
+	setA(plr, "Carregando", def.id)
+	setA(plr, "CarregandoPonto", pontoId)
+	local revelaEm = (ctx.lona and ctx.lona.revelar(p, agora)) or (agora + Config.LONA.REVELACAO)
+	if ctx.donos then ctx.donos.assustar(pontoId, plr, agora) end
+	aplicarVelocidade(plr, agora)
+	return true, { raridade = def.raridade, revelaEm = revelaEm, carroId = def.id, pontoId = pontoId }
+end
+
+local function soltarCarga(plr, agora)
+	local c = carga[plr]
+	carga[plr] = nil
+	if c and c.model then c.model:Destroy() end
+	setA(plr, "Carregando", "")
+	setA(plr, "CarregandoPonto", 0)
+	aplicarVelocidade(plr, agora)
+	return c
+end
+
+--- O jogador está dentro da área da própria base?
+function Carregar.naBase(plr): boolean
+	local h = ctx.garagens and ctx.garagens.de(plr)
+	local hrp = hrpDe(plr)
+	if not (h and h.area and hrp) then return false end
+	local rel = h.area.CFrame:PointToObjectSpace(hrp.Position)
+	local s = h.area.Size
+	return math.abs(rel.X) <= s.X / 2 and math.abs(rel.Y) <= s.Y / 2 + 4 and math.abs(rel.Z) <= s.Z / 2
 end
 
 --- Entrega na própria base (dentro da cerca, tempo ≥ Economia.tempoMinEntrega). -> ok, motivo|{ uid, vaga }
 function Carregar.entregar(plr, agora: number)
-	return false, "nao_implementado"
+	local c = carga[plr]
+	if not c then return false, "invalido" end
+	local h = ctx.garagens and ctx.garagens.de(plr)
+	if not h or not Carregar.naBase(plr) then return false, "fora_da_base" end
+	local dist = (h.area.Position - c.origem).Magnitude
+	if agora - c.desde < Economia.tempoMinEntrega(dist) then return false, "rapido_demais" end
+	local hrp = hrpDe(plr)
+	local uid, vaga = ctx.garagens.adicionarCarro(plr, c.carroId, nil, hrp and hrp.Position, "entrega")
+	if not uid then
+		if not c.avisouCheia then c.avisouCheia = true ctx.aviso(plr, "carga_cheia", "erro") end
+		return false, vaga or "garagem_cheia"
+	end
+	soltarCarga(plr, agora)
+	ctx.arremesso.levado(c.pontoId, agora)
+	local d = ctx.dados.get(plr)
+	if d and d.stats then d.stats.entregas = (d.stats.entregas or 0) + 1 end
+	local def = CarCatalog.get(c.carroId)
+	local xp = K.XP_ENTREGA_POR_R * c.raridade
+	if ctx.progresso then
+		pcall(ctx.progresso.xp, plr, xp)
+		pcall(ctx.progresso.marcarCarro, plr, def)
+	end
+	local novo = false
+	if ctx.barracas and ctx.barracas.colecionar then
+		local ok, n = pcall(ctx.barracas.colecionar, plr, c.carroId)
+		novo = ok and n == true
+	elseif d and d.colecao and not d.colecao[c.carroId] then
+		d.colecao[c.carroId], novo = true, true
+	end
+	ctx.enviar(plr, "Entrega", { uid = uid, carroId = c.carroId, raridade = c.raridade, vaga = vaga, novoNaColecao = novo, xp = xp })
+	ctx.sujo(plr)
+	return true, { uid = uid, vaga = vaga }
+end
+
+--- Vende o carro carregado (barraca Vender, G3): sai das costas como "levado" (o ponto reaparece). -> carga ou false
+function Carregar.vender(plr)
+	local agora = ctx.agora()
+	if not carga[plr] then return false end
+	local c = soltarCarga(plr, agora)
+	ctx.arremesso.levado(c.pontoId, agora)
+	return c
 end
 
 --- Devolve o carro ao ponto de origem (pego pelo dono, saiu do jogo, morreu).
-function Carregar.devolver(plr, motivo: string) end
+function Carregar.devolver(plr, motivo: string)
+	if not carga[plr] then return end
+	local agora = ctx.agora()
+	local c = soltarCarga(plr, agora)
+	if ctx.arremesso then ctx.arremesso.devolvido(c.pontoId, agora) end
+end
 
---- Atordoa (WalkSpeed 0) por `segundos`, com empurrão opcional. Único lugar que mexe no WalkSpeed.
-function Carregar.atordoar(plr, segundos: number, empurrao: Vector3?, agora: number) end
+--- Atordoa (WalkSpeed 0) por `segundos` × Barracas.multAtordoamento, com empurrão opcional (studs/s). por = "dono" |
+--- "sniper" manda o evento Pego (o cliente aplica o empurrão no próprio personagem: ele é o dono da física).
+--- renascer = true: volta para a base quando o atordoamento acaba (pego pelo dono). -> ate
+function Carregar.atordoar(plr, segundos: number, empurrao: Vector3?, agora: number, por: string?, renascer: boolean?)
+	local mult = 1
+	if ctx.barracas and ctx.barracas.multAtordoamento then
+		local ok, v = pcall(ctx.barracas.multAtordoamento, plr, agora)
+		if ok and type(v) == "number" then mult = math.max(0, v) end
+	end
+	local ate = agora + segundos * mult
+	atordoado[plr] = { ate = ate, renascer = renascer == true }
+	setA(plr, "AtordoadoAte", ate)
+	aplicarVelocidade(plr, agora)
+	local hrp = hrpDe(plr)
+	if hrp and empurrao then pcall(function() hrp.AssemblyLinearVelocity = empurrao end) end
+	if por then
+		ctx.enviar(plr, "Pego", { por = por, ate = ate, empurrao = empurrao })
+		local d = ctx.dados and ctx.dados.get(plr)
+		if d and d.stats then
+			local k = por == "dono" and "pegoPeloDono" or "atingidoSniper"
+			d.stats[k] = (d.stats[k] or 0) + 1
+		end
+	end
+	return ate
+end
 
---- WalkSpeed atual do jogador (normal/carregando × bônus, teto Config.CARREGAR.BONUS_TETO).
-function Carregar.velocidade(plr): number
-	return Config.CARREGAR.VELOCIDADE_NORMAL
+--- Passo (Heartbeat): entrega na base, personagem que morreu/trocou (devolve), fim do atordoamento, velocidade.
+function Carregar.passo(agora: number)
+	if agora - ultimo < 1 / LOOP.ENTREGA_HZ then return end
+	ultimo = agora
+	for plr, a in pairs(atordoado) do
+		if agora >= a.ate then
+			atordoado[plr] = nil
+			aplicarVelocidade(plr, agora)
+			if a.renascer and ctx.teleportar and plr.Character then pcall(ctx.teleportar, plr, plr.Character) end
+		end
+	end
+	for plr, c in pairs(carga) do
+		local hum = humDe(plr)
+		if c.ch and (plr.Character ~= c.ch or not c.ch.Parent or (hum and (hum.Health or 1) <= 0)) then
+			Carregar.devolver(plr, "morreu")
+		elseif Carregar.naBase(plr) then
+			Carregar.entregar(plr, agora)
+		end
+	end
+	-- velocidade dos carregadores e atordoados (a Barracas cuida de quem está livre)
+	for plr in pairs(carga) do aplicarVelocidade(plr, agora) end
+	for plr in pairs(atordoado) do aplicarVelocidade(plr, agora) end
+end
+
+--- O jogador saiu: o carro volta ao ponto.
+function Carregar.sair(plr)
+	if carga[plr] then Carregar.devolver(plr, "saiu") end
+	atordoado[plr] = nil
 end
 
 return Carregar
@@ -3107,35 +4138,269 @@ function Corredor.build(pai: Instance, origem: CFrame?, opts)
 end
 
 return Corredor
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">DonoNPC</string><ProtectedString name="Source"><![CDATA[-- DonoNPC (v2, plan-v2 §2): 50 donos parados (ancorados); ao pegar: susto, perseguição por Humanoid:MoveTo a 10 Hz, coleira, pega, volta.
--- STUB do G1.0: API congelada; o miolo é do G2 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
--- Serviço: DonoNPC.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">DonoNPC</string><ProtectedString name="Source"><![CDATA[-- DonoNPC (v2, plan-v2 §2; design/brief-v2.md §1.5 e §2; Story: ROUBE-V2-G2): um dono parado ao lado de cada ponto
+-- (rig R6 feito em código, HumanoidRootPart ancorada = sem física). Quando o carro é pego: susto (Config.DONO.SUSTO =
+-- a revelação), depois persegue com Humanoid:MoveTo a Config.DONO.HZ (velocidade Faixas.velocidadeDono), desiste na
+-- coleira (COLEIRA studs do ponto) e volta; se chegar a ≤ PEGA studs do carregador: atordoa ATORDOA s, o carro volta
+-- ao ponto e o jogador renasce na base. Corrida, susto e "!" são do cliente (UI/Poses, UI/Ameacas), lendo os
+-- atributos Remotes.ATRIBUTOS.Dono (Estado: parado|susto|persegue|volta).
+--
+-- Máquina de estados (tabela explícita; DonoNPC.decidir é pura e testada em tests/test_g2_dono.lua):
+--   parado   --pego------------------------------------------------> susto
+--   susto    --fim do susto, alvo carrega, ≤ AGGRO, vaga no orçamento--> persegue
+--   susto    --fim do susto, senão----------------------------------> volta
+--   persegue --distância ao alvo ≤ PEGA------------------------------> volta (ação "pegar")
+--   persegue --alvo não carrega mais / passou da COLEIRA-------------> volta
+--   volta    --chegou ao ponto (≤ LOOP.DONO_PRONTO) ou VOLTA_MAX------> parado
+--   volta    --pego de novo---------------------------------------> susto
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
+local Faixas = require(RS.Shared.Faixas)
 
+local D, LOOP = Config.DONO, Config.LOOP
 local DonoNPC = {}
-local ctx = nil -- luacheck: ignore
 
---- Guarda o ctx do servidor. Não liga nada no stub.
-function DonoNPC.iniciar(c)
-	ctx = c
+DonoNPC.TRANSICOES = {
+	parado = { susto = true },
+	susto = { persegue = true, volta = true },
+	persegue = { volta = true },
+	volta = { parado = true, susto = true },
+}
+
+local ctx = nil
+local pasta = nil
+local donos = {} -- [pontoId] = { id, faixa, model, hrp, hum, origem: CFrame, estado, alvo, fimSusto, desde }
+local ultimo = -math.huge
+
+--- A transição de → para está na tabela?
+function DonoNPC.pode(de: string, para: string): boolean
+	return de == para or (DonoNPC.TRANSICOES[de] ~= nil and DonoNPC.TRANSICOES[de][para] == true)
 end
 
---- Passo do laço (Heartbeat). Stub: nada.
-function DonoNPC.passo(agora: number) end
+--- Decisão pura do passo. e = { agora, fimSusto, alvoCarrega, distAlvo, distOrigem, perseguindo, desde }.
+--- -> novoEstado, acao ("pegar" | nil)
+function DonoNPC.decidir(estado: string, e)
+	if estado == "susto" then
+		if e.agora < e.fimSusto then return "susto", nil end
+		if e.alvoCarrega and e.distAlvo <= D.AGGRO and e.perseguindo < D.MAX_PERSEGUINDO then return "persegue", nil end
+		return "volta", nil
+	elseif estado == "persegue" then
+		if not e.alvoCarrega then return "volta", nil end
+		if e.distAlvo <= D.PEGA then return "volta", "pegar" end
+		if e.distOrigem > D.COLEIRA then return "volta", nil end
+		return "persegue", nil
+	elseif estado == "volta" then
+		if e.distOrigem <= LOOP.DONO_PRONTO or e.agora - (e.desde or e.agora) >= LOOP.DONO_VOLTA_MAX then return "parado", nil end
+		return "volta", nil
+	end
+	return estado, nil
+end
 
---- O jogador saiu: limpa o estado dele.
-function DonoNPC.sair(plr) end
+-- ------------------------------------------------------------------ rig R6 (procedural; sem animação enviada)
+local function parte(m, nome, tam, cor, mat)
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Size = tam
+	p.Color = cor
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanCollide = false
+	p.Parent = m
+	return p
+end
+local function junta(nome, p0, p1, c0, c1)
+	local j = Instance.new("Motor6D")
+	j.Name = nome
+	j.Part0, j.Part1 = p0, p1
+	j.C0, j.C1 = c0, c1
+	j.Parent = p0
+	return j
+end
 
---- Cria o dono parado ao lado do ponto (Config.DONO.DISTANCIA_CARRO).
-function DonoNPC.criar(ponto) end
+DonoNPC.CAMISAS = {
+	Color3.fromRGB(230, 70, 70), Color3.fromRGB(60, 140, 240), Color3.fromRGB(250, 190, 50), Color3.fromRGB(80, 190, 110),
+	Color3.fromRGB(170, 90, 220), Color3.fromRGB(255, 130, 60),
+}
+DonoNPC.PELES = { Color3.fromRGB(255, 214, 170), Color3.fromRGB(224, 172, 128), Color3.fromRGB(150, 100, 70) }
+
+--- Monta o rig R6 do dono em `cf` (pé no chão). -> Model (HumanoidRootPart ancorada)
+function DonoNPC.rig(nome: string, cf: CFrame, k: number)
+	local m = Instance.new("Model")
+	m.Name = nome
+	local camisa = DonoNPC.CAMISAS[(k - 1) % #DonoNPC.CAMISAS + 1]
+	local pele = DonoNPC.PELES[(k - 1) % #DonoNPC.PELES + 1]
+	local calca = Color3.fromRGB(45, 55, 90)
+	local base = cf * CFrame.new(0, 3, 0)
+	local hrp = parte(m, "HumanoidRootPart", Vector3.new(2, 2, 1), camisa)
+	hrp.Transparency = 1
+	hrp.CanCollide = true
+	hrp.CFrame = base
+	local torso = parte(m, "Torso", Vector3.new(2, 2, 1), camisa)
+	local cabeca = parte(m, "Head", Vector3.new(2, 1, 1), pele)
+	local bd, be = parte(m, "Right Arm", Vector3.new(1, 2, 1), pele), parte(m, "Left Arm", Vector3.new(1, 2, 1), pele)
+	local pd, pe = parte(m, "Right Leg", Vector3.new(1, 2, 1), calca), parte(m, "Left Leg", Vector3.new(1, 2, 1), calca)
+	local formaCabeca = Instance.new("SpecialMesh")
+	formaCabeca.MeshType = Enum.MeshType.Head
+	formaCabeca.Scale = Vector3.new(1.25, 1.25, 1.25)
+	formaCabeca.Parent = cabeca
+	torso.CFrame = base
+	cabeca.CFrame = base * CFrame.new(0, 1.5, 0)
+	bd.CFrame, be.CFrame = base * CFrame.new(1.5, 0, 0), base * CFrame.new(-1.5, 0, 0)
+	pd.CFrame, pe.CFrame = base * CFrame.new(0.5, -2, 0), base * CFrame.new(-0.5, -2, 0)
+	junta("RootJoint", hrp, torso, CFrame.new(), CFrame.new())
+	junta("Neck", torso, cabeca, CFrame.new(0, 1, 0), CFrame.new(0, -0.5, 0))
+	junta("Right Shoulder", torso, bd, CFrame.new(1, 0.5, 0), CFrame.new(-0.5, 0.5, 0))
+	junta("Left Shoulder", torso, be, CFrame.new(-1, 0.5, 0), CFrame.new(0.5, 0.5, 0))
+	junta("Right Hip", torso, pd, CFrame.new(0.5, -1, 0), CFrame.new(0, 1, 0))
+	junta("Left Hip", torso, pe, CFrame.new(-0.5, -1, 0), CFrame.new(0, 1, 0))
+	-- boné na cor da camisa (solda fixa) e rosto
+	local bone = parte(m, "Bone", Vector3.new(2.1, 0.5, 2.1), camisa:Lerp(Color3.new(0, 0, 0), 0.25))
+	bone.CFrame = cabeca.CFrame * CFrame.new(0, 0.55, 0)
+	local aba = parte(m, "Aba", Vector3.new(1.6, 0.15, 1), camisa:Lerp(Color3.new(0, 0, 0), 0.25))
+	aba.CFrame = cabeca.CFrame * CFrame.new(0, 0.38, -1.1)
+	for _, extra in ipairs({ bone, aba }) do
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = cabeca, extra
+		w.Parent = extra
+	end
+	local rosto = Instance.new("Decal")
+	rosto.Name = "face"
+	rosto.Texture = "rbxasset://textures/face.png"
+	rosto.Face = Enum.NormalId.Front
+	rosto.Parent = cabeca
+	local hum = Instance.new("Humanoid")
+	hum.RigType = Enum.HumanoidRigType.R6
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	hum.BreakJointsOnDeath = false
+	hum.WalkSpeed = 0
+	hum.Parent = m
+	m.PrimaryPart = hrp
+	hrp.Anchored = true
+	return m
+end
+
+local function publicar(d)
+	d.model:SetAttribute("Estado", d.estado)
+	d.model:SetAttribute("AlvoId", d.alvo and d.alvo.UserId or 0)
+end
+
+local function mudar(d, novo, agora)
+	if novo == d.estado then return end
+	assert(DonoNPC.pode(d.estado, novo), "transição inválida do dono: " .. d.estado .. " -> " .. novo)
+	d.estado, d.desde = novo, agora
+	if novo == "susto" then
+		d.hum.WalkSpeed = 0
+		if not d.hrp.Anchored then d.hum:MoveTo(d.hrp.Position) end
+	elseif novo == "persegue" then
+		d.hrp.Anchored = false
+		pcall(function() d.hrp:SetNetworkOwner(nil) end)
+		d.hum.WalkSpeed = Faixas.velocidadeDono(d.faixa)
+	elseif novo == "volta" then
+		d.alvo = nil
+		d.hrp.Anchored = false
+		d.hum.WalkSpeed = LOOP.DONO_VOLTA_VEL
+		d.hum:MoveTo(d.origem.Position)
+	elseif novo == "parado" then
+		d.alvo = nil
+		d.hum.WalkSpeed = 0
+		d.hrp.Anchored = true
+		d.model:PivotTo(d.origem)
+	end
+	publicar(d)
+end
+
+function DonoNPC.iniciar(c)
+	ctx = c
+	donos, ultimo = {}, -math.huge
+	pasta = workspace:FindFirstChild("Donos") or Instance.new("Folder")
+	pasta.Name = "Donos"
+	pasta.Parent = workspace
+	if ctx.arremesso and ctx.arremesso.pontos then
+		for _, p in ipairs(ctx.arremesso.pontos()) do DonoNPC.criar(p) end
+	end
+end
+
+--- Cria o dono parado ao lado do ponto (Config.DONO.DISTANCIA_CARRO), olhando para o carro.
+function DonoNPC.criar(ponto)
+	if donos[ponto.id] then return donos[ponto.id] end
+	local lado = (ponto.pos and ponto.pos.X > 0) and -1 or 1
+	local pe = ponto.cf * CFrame.new(lado * D.DISTANCIA_CARRO, 0, 0)
+	local origem = CFrame.lookAt(pe.Position, ponto.cf.Position) * CFrame.new(0, 3, 0)
+	local m = DonoNPC.rig("Dono" .. ponto.id, CFrame.lookAt(pe.Position, ponto.cf.Position), ponto.id)
+	m:SetAttribute("PontoId", ponto.id)
+	m.Parent = pasta
+	local d = { id = ponto.id, faixa = ponto.faixa, model = m, hrp = m.PrimaryPart, hum = m:FindFirstChildOfClass("Humanoid"),
+		origem = origem, estado = "parado" }
+	donos[ponto.id] = d
+	publicar(d)
+	return d
+end
+
+--- O dono do ponto (tabela interna; testes).
+function DonoNPC.de(pontoId: number) return donos[pontoId] end
 
 --- O carro do ponto foi pego por plr: susto (Config.DONO.SUSTO) e depois perseguição.
-function DonoNPC.assustar(pontoId: number, plr, agora: number) end
+function DonoNPC.assustar(pontoId: number, plr, agora: number)
+	local d = donos[pontoId]
+	if not d then return end
+	if d.estado == "persegue" then mudar(d, "volta", agora) end
+	if d.estado == "parado" or d.estado == "volta" then
+		d.alvo, d.fimSusto = plr, agora + D.SUSTO
+		mudar(d, "susto", agora)
+		d.alvo = plr
+		publicar(d)
+	end
+end
 
 --- Quantos donos perseguem agora (orçamento: Config.DONO.MAX_PERSEGUINDO).
 function DonoNPC.perseguindo(): number
-	return 0
+	local n = 0
+	for _, d in pairs(donos) do if d.estado == "persegue" then n = n + 1 end end
+	return n
+end
+
+local function posDe(plr)
+	local ch = plr and plr.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	return hrp and hrp.Position
+end
+
+--- Passo (Heartbeat, limitado a Config.DONO.HZ).
+function DonoNPC.passo(agora: number)
+	if agora - ultimo < 1 / D.HZ then return end
+	ultimo = agora
+	for _, d in pairs(donos) do
+		if d.estado ~= "parado" then
+			local c = d.alvo and ctx.carregar and ctx.carregar.carregando(d.alvo)
+			local alvoPos = d.alvo and posDe(d.alvo)
+			local aqui = d.hrp.Position
+			local e = {
+				agora = agora, fimSusto = d.fimSusto or agora, desde = d.desde,
+				alvoCarrega = c ~= nil and c.pontoId == d.id and alvoPos ~= nil,
+				distAlvo = alvoPos and (alvoPos - aqui).Magnitude or math.huge,
+				distOrigem = Vector3.new(aqui.X - d.origem.Position.X, 0, aqui.Z - d.origem.Position.Z).Magnitude,
+				perseguindo = DonoNPC.perseguindo() - (d.estado == "persegue" and 1 or 0),
+			}
+			local novo, acao = DonoNPC.decidir(d.estado, e)
+			if acao == "pegar" then
+				local plr = d.alvo
+				ctx.carregar.devolver(plr, "dono")
+				ctx.carregar.atordoar(plr, D.ATORDOA, nil, agora, "dono", true)
+			end
+			mudar(d, novo, agora)
+			if d.estado == "persegue" and alvoPos then d.hum:MoveTo(alvoPos)
+			elseif d.estado == "volta" then d.hum:MoveTo(d.origem.Position) end
+		end
+	end
+end
+
+--- O jogador saiu: quem o perseguia volta.
+function DonoNPC.sair(plr)
+	for _, d in pairs(donos) do
+		if d.alvo == plr then mudar(d, "volta", ctx.agora()) end
+	end
 end
 
 return DonoNPC
@@ -3401,30 +4666,110 @@ function Eventos.premio(plr)
 end
 
 return Eventos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Fusao</string><ProtectedString name="Source"><![CDATA[-- Fusao (v2, plan-v2 §2): 3 → 1 com uid novo; save único (os 3 saem e o novo entra no mesmo UpdateAsync).
--- STUB do G1.0: API congelada; o miolo é do G3 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
--- Serviço: Fusao.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Fusao</string><ProtectedString name="Source"><![CDATA[-- Fusão (v2; design/brief-v2.md §4 "Fusão", design/plan-v2.md §2 e §4 "G3"). Story: ROUBE-V2-G3.
+-- 3 carros da MESMA raridade r (da base do jogador) -> 1 carro sorteado da raridade r+1 (até Secreto; Limitada não se
+-- funde nem sai de fusão: Economia.fusaoResultado). Taxa = Economia.taxaFusao(r+1). Sempre dá certo.
+-- Anti-dupe / save atômico: a taxa sai, os 3 uids saem e o novo entra no save em memória e um único
+-- PlayerData.salvar (um UpdateAsync) grava tudo. Se o DataStore falhar, tudo é desfeito (nada muda) e o remoto
+-- responde (false, "falha_save"). Só depois do save os Models da base mudam. Uma fusão por vez por jogador.
+-- Remoto Fusao(uid1, uid2, uid3), ligado aqui por AntiAbuso (o Boot do G2 pode usar Fusao.REMOTOS).
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
+local Economia = require(RS.Shared.Economia)
+local CarCatalog = require(RS.Shared.CarCatalog)
 
 local Fusao = {}
-local ctx = nil -- luacheck: ignore
+local ctx = nil
+local ocupado = {}
 
---- Guarda o ctx do servidor. Não liga nada no stub.
-function Fusao.iniciar(c)
-	ctx = c
+--- Confere os 3 uids sem mudar nada. -> ok, motivo | { r, rNovo, taxa }
+function Fusao.validar(plr, uids)
+	local d = ctx.dados.get(plr)
+	if not d or type(uids) ~= "table" or #uids ~= Config.FUSAO.ENTRADA then return false, "invalido" end
+	local vistos, r = {}, nil
+	for _, uid in ipairs(uids) do
+		if type(uid) ~= "string" or vistos[uid] then return false, "invalido" end
+		vistos[uid] = true
+		local c = d.carros[uid]
+		if not c then return false, "nao_e_seu" end
+		local reg = ctx.garagens and ctx.garagens.carro(uid)
+		if reg and reg.model:GetAttribute("SendoRoubado") then return false, "carro_ocupado" end
+		local def = CarCatalog.porId[c.id]
+		if not def then return false, "invalido" end
+		if r and def.raridade ~= r then return false, "raridade_diferente" end
+		r = def.raridade
+	end
+	local rNovo = Economia.fusaoResultado(r)
+	if not rNovo then return false, "nao_funde" end
+	local taxa = Economia.taxaFusao(rNovo)
+	if d.dinheiro < taxa then return false, "sem_dinheiro" end
+	return true, { r = r, rNovo = rNovo, taxa = taxa }
 end
 
---- Passo do laço (Heartbeat). Stub: nada.
-function Fusao.passo(agora: number) end
+--- Funde. -> ok, motivo | { uid, carroId, raridade, taxa }
+function Fusao.fundir(plr, uids)
+	if not ctx then return false, "invalido" end
+	local d = ctx.dados.get(plr)
+	if not d then return false, "invalido" end
+	if ocupado[plr] then return false, "recarga" end
+	if ctx.barracas and not ctx.barracas.perto(plr, "fusao") then return false, "longe_barraca" end
+	local ok, info = Fusao.validar(plr, uids)
+	if not ok then return false, info end
+	local defNovo = Economia.sortearCarro(info.rNovo, nil, ctx.rng:NextNumber())
+	ocupado[plr] = true
+	-- 1. o save em memória muda de uma vez
+	local vaga = d.carros[uids[1]].vaga
+	ctx.dados.gastar(plr, info.taxa)
+	local tirados = {}
+	for i, uid in ipairs(uids) do tirados[i] = ctx.dados.tirarCarro(plr, uid) end
+	local novo = ctx.dados.addCarro(plr, defNovo.id, vaga)
+	-- 2. um único save; falhou = desfaz tudo
+	local salvou = novo ~= nil
+	if salvou and ctx.dados.podeSalvar(plr) then salvou = ctx.dados.salvar(plr) end
+	if not salvou then
+		if novo then d.carros[novo] = nil d.removidosPendentes[novo] = nil end
+		for i, uid in ipairs(uids) do
+			d.carros[uid] = tirados[i]
+			d.removidosPendentes[uid] = nil
+		end
+		ctx.dados.addDinheiro(plr, info.taxa)
+		ocupado[plr] = nil
+		return false, "falha_save"
+	end
+	-- 3. mundo, coleção, XP
+	if ctx.garagens then
+		for _, uid in ipairs(uids) do ctx.garagens.removerModelo(uid) end
+		local m = ctx.garagens.colocar(plr, novo)
+		if m then m:SetAttribute("FusaoEm", ctx.agora()) end
+	end
+	d.stats.fusoes = (d.stats.fusoes or 0) + 1
+	if ctx.progresso then ctx.progresso.xp(plr, Economia.xpDe("fusao")) end
+	if ctx.barracas then ctx.barracas.colecionar(plr, defNovo.id) end
+	ctx.sujo(plr)
+	ocupado[plr] = nil
+	return true, { uid = novo, carroId = defNovo.id, raridade = info.rNovo, taxa = info.taxa }
+end
+
+--- Passo do laço: nada (a fusão é instantânea).
+function Fusao.passo(_agora: number) end
 
 --- O jogador saiu: limpa o estado dele.
-function Fusao.sair(plr) end
+function Fusao.sair(plr) ocupado[plr] = nil end
 
---- Remoto Fusao(uid1, uid2, uid3): mesma raridade, Economia.fusaoResultado, taxa Economia.taxaFusao, save atômico.
---- -> ok, motivo|{ uid, carroId }
-function Fusao.fundir(plr, uids)
-	return false, "nao_implementado"
+Fusao.REMOTOS = {
+	Fusao = function(plr, a, b, c) return Fusao.fundir(plr, { a, b, c }) end,
+}
+
+--- Guarda o ctx e liga o remoto Fusao (por AntiAbuso).
+function Fusao.iniciar(c)
+	ctx = c
+	local pasta = c.remotos
+	if pasta and c.anti then
+		for nome, fn in pairs(Fusao.REMOTOS) do
+			local r = pasta:FindFirstChild(nome)
+			if r then r.OnServerInvoke = c.anti.envolverFuncao(nome, fn) end
+		end
+	end
 end
 
 return Fusao
@@ -4486,17 +5831,19 @@ function GarageService.colocar(plr, uid: string)
 	m:SetAttribute("DonoId", plr.UserId)
 	m:SetAttribute("Vaga", c.vaga)
 	m:SetAttribute("SendoRoubado", false)
-	local p = Instance.new("ProximityPrompt")
-	p.Name = "RoubarPrompt"
-	p.ActionText = "ROUBAR"
-	p.ObjectText = def.nome
-	p.HoldDuration = Roubo.tempoRoubo(def.raridade, d.upgrades.portao or 0)
-	p.MaxActivationDistance = GarageService.AJUSTES.PROMPT_DISTANCIA
-	p.RequiresLineOfSight = false
-	p.Parent = m.PrimaryPart
-	p.PromptButtonHoldBegan:Connect(function(ladrao) if ctx.roubo then ctx.roubo.comecar(ladrao, uid) end end)
-	p.PromptButtonHoldEnded:Connect(function(ladrao) if ctx.roubo then ctx.roubo.soltar(ladrao) end end)
-	p.Triggered:Connect(function(ladrao) if ctx.roubo then ctx.roubo.conferir(ladrao) end end)
+	if Config.RECURSOS.rouboPvP then -- v2 (G2): sem roubo entre jogadores, sem o prompt "ROUBAR" nos carros da base
+		local p = Instance.new("ProximityPrompt")
+		p.Name = "RoubarPrompt"
+		p.ActionText = "ROUBAR"
+		p.ObjectText = def.nome
+		p.HoldDuration = Roubo.tempoRoubo(def.raridade, d.upgrades.portao or 0)
+		p.MaxActivationDistance = GarageService.AJUSTES.PROMPT_DISTANCIA
+		p.RequiresLineOfSight = false
+		p.Parent = m.PrimaryPart
+		p.PromptButtonHoldBegan:Connect(function(ladrao) if ctx.roubo then ctx.roubo.comecar(ladrao, uid) end end)
+		p.PromptButtonHoldEnded:Connect(function(ladrao) if ctx.roubo then ctx.roubo.soltar(ladrao) end end)
+		p.Triggered:Connect(function(ladrao) if ctx.roubo then ctx.roubo.conferir(ladrao) end end)
+	end
 	m.Parent = h.model.Carros
 	modelos[uid] = { model = m, plr = plr, vaga = c.vaga }
 	return m
@@ -4600,35 +5947,154 @@ function GarageService.passo(agora: number)
 end
 
 return GarageService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Lona</string><ProtectedString name="Source"><![CDATA[-- Lona (v2, plan-v2 §2): lona por tier e sequência de revelação (atributos Revelando/RevelaEm/Raridade; a animação é do cliente).
--- STUB do G1.0: API congelada; o miolo é do G2 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
--- Serviço: Lona.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Lona</string><ProtectedString name="Source"><![CDATA[-- Lona (v2, plan-v2 §2; design/brief-v2.md §1.3 e §3; Story: ROUBE-V2-G2): a lona na cor da raridade cobre o carro de
+-- cada ponto (o arremessador vê a cor; modelo e nome só na revelação) e tem o ProximityPrompt "PegarPrompt"
+-- (segurar Config.CARREGAR.PEGAR_SEGURAR s). revelar() marca Revelando/RevelaEm/CarroId (Remotes.ATRIBUTOS.Lona);
+-- a animação de puxar a lona é do cliente (UI/Revelacao); o servidor some com a lona quando RevelaEm passa.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
+local Faixas = require(RS.Shared.Faixas)
 
 local Lona = {}
-local ctx = nil -- luacheck: ignore
+local ctx = nil
+local pasta = nil
+local lonas = {} -- [pontoId] = Model
+local sumir = {} -- [pontoId] = tempo do servidor em que a lona revelada some
 
---- Guarda o ctx do servidor. Não liga nada no stub.
+local M = Enum.Material
+
+local function peca(pai, nome, tam, cf, cor, mat, forma)
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Size = tam
+	p.CFrame = cf
+	p.Color = cor
+	p.Material = mat or M.Fabric
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if forma then p.Shape = forma end
+	p.Parent = pai
+	return p
+end
+
 function Lona.iniciar(c)
 	ctx = c
+	lonas, sumir = {}, {}
+	pasta = workspace:FindFirstChild("Lonas") or Instance.new("Folder")
+	pasta.Name = "Lonas"
+	pasta.Parent = workspace
 end
 
---- Passo do laço (Heartbeat). Stub: nada.
-function Lona.passo(agora: number) end
-
---- O jogador saiu: limpa o estado dele.
-function Lona.sair(plr) end
-
---- Cobre o carro do ponto com a lona da raridade r (cor = Shared/Faixas.corLona(r)). -> Model da lona
+--- Cobre o carro do ponto com a lona da raridade r (cor = Shared/Faixas.corLona(r); Secreto com friso cor2). -> Model
 function Lona.cobrir(ponto, r: number)
-	return nil
+	if lonas[ponto.id] then lonas[ponto.id]:Destroy() end
+	sumir[ponto.id] = nil
+	local rar = Config.RARIDADES[r]
+	local cor = Faixas.corLona(r)
+	local friso = rar.cor2 or cor:Lerp(Color3.new(1, 1, 1), 0.45)
+	local escuro = cor:Lerp(Color3.new(0, 0, 0), 0.35)
+	local m = Instance.new("Model")
+	m.Name = "Lona" .. ponto.id
+	local cf = ponto.cf
+	-- silhueta de carro coberto: corpo, cabine arredondada, 4 bojos de roda e 2 cintas
+	local corpo = peca(m, "Corpo", Vector3.new(6.4, 2.6, 12.6), cf * CFrame.new(0, 1.5, 0), cor)
+	corpo.CanCollide = true
+	m.PrimaryPart = corpo
+	peca(m, "Cabine", Vector3.new(5.6, 1.9, 6), cf * CFrame.new(0, 3.75, 0.8), cor)
+	for _, sz in ipairs({ -1, 1 }) do -- para-brisa e vidro de trás: cunhas inclinadas
+		local w = Instance.new("WedgePart")
+		w.Name = "Vidro"
+		w.Size = Vector3.new(5.6, 1.9, 2.2)
+		w.CFrame = cf * CFrame.new(0, 3.75, 0.8 + sz * 4.1) * CFrame.Angles(0, sz > 0 and math.pi or 0, 0)
+		w.Color, w.Material, w.Anchored, w.CanCollide, w.CanTouch = cor, M.Fabric, true, false, false
+		w.Parent = m
+	end
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			peca(m, "Roda", Vector3.new(2.4, 2.4, 2.4), cf * CFrame.new(sx * 2.9, 1.1, sz * 4.2), escuro, M.Fabric, Enum.PartType.Ball)
+		end
+		peca(m, "Cinta", Vector3.new(6.6, 0.3, 0.7), cf * CFrame.new(0, 2.82, sx * 3.2), friso, rar.cor2 and M.Neon or M.SmoothPlastic)
+	end
+	peca(m, "Barra", Vector3.new(6.7, 0.5, 12.8), cf * CFrame.new(0, 0.45, 0), escuro)
+	-- etiqueta de raridade (lida de longe no celular)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Etiqueta"
+	bb.Size = UDim2.fromOffset(120, 34)
+	bb.StudsOffset = Vector3.new(0, 5.2, 0)
+	bb.MaxDistance = Config.LOOP.ETIQUETA_DISTANCIA
+	bb.AlwaysOnTop = false
+	bb.Adornee = corpo
+	bb.Parent = corpo
+	local t = Instance.new("TextLabel")
+	t.Name = "Texto"
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Text = "? " .. string.upper(rar.nome) .. " ?"
+	t.TextColor3 = rar.cor2 or cor
+	t.TextStrokeTransparency = 0
+	t.TextStrokeColor3 = Color3.new(0, 0, 0)
+	t.TextScaled = true
+	t.Font = Enum.Font.GothamBlack
+	t.Parent = bb
+	-- pegar (segurar)
+	local K = Config.CARREGAR
+	local pr = Instance.new("ProximityPrompt")
+	pr.Name = "PegarPrompt"
+	pr.ActionText = "PEGAR"
+	pr.ObjectText = rar.nome
+	pr.HoldDuration = K.PEGAR_SEGURAR
+	pr.MaxActivationDistance = K.PEGAR_DISTANCIA
+	pr.RequiresLineOfSight = false
+	pr.Parent = corpo
+	pr.Triggered:Connect(function(plr)
+		if not (ctx and ctx.carregar) then return end
+		local ok, motivo = ctx.carregar.pegar(plr, ponto.id, ctx.agora())
+		if not ok and motivo then ctx.aviso(plr, motivo, "erro") end
+	end)
+	m:SetAttribute("PontoId", ponto.id)
+	m:SetAttribute("Raridade", r)
+	m:SetAttribute("Revelando", false)
+	m:SetAttribute("RevelaEm", 0)
+	m:SetAttribute("CarroId", "")
+	m.Parent = pasta
+	lonas[ponto.id] = m
+	return m
 end
+
+--- A lona do ponto (Model) ou nil.
+function Lona.de(pontoId: number) return lonas[pontoId] end
 
 --- Começa a revelação (Config.LONA.REVELACAO s). -> revelaEm (tempo do servidor) ou nil
 function Lona.revelar(ponto, agora: number): number?
-	return nil
+	local m = lonas[ponto.id]
+	if not m then return nil end
+	local fim = agora + Config.LONA.REVELACAO
+	m:SetAttribute("CarroId", ponto.carroId or "")
+	m:SetAttribute("RevelaEm", fim)
+	m:SetAttribute("Revelando", true)
+	local pr = m.PrimaryPart and m.PrimaryPart:FindFirstChild("PegarPrompt")
+	if pr then pr.Enabled = false end
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") then p.CanCollide = false end
+	end
+	sumir[ponto.id] = fim
+	return fim
 end
+
+--- Passo (Heartbeat): a lona revelada some depois da animação.
+function Lona.passo(agora: number)
+	for id, fim in pairs(sumir) do
+		if agora >= fim then
+			sumir[id] = nil
+			if lonas[id] then lonas[id]:Destroy() lonas[id] = nil end
+		end
+	end
+end
+
+function Lona.sair(plr) end
 
 return Lona
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Mapa do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa", "Luz", "Materiais e formas").
@@ -4667,6 +6133,7 @@ local M = Enum.Material
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
 local BRANCO, ESCURO, CALCADA = rgb(245, 245, 250), rgb(40, 42, 55), rgb(225, 215, 195)
 local ASFALTO = rgb(70, 72, 85)
+local PISO_PRACA = rgb(168, 156, 140) -- G3: praça mais escura que a CALCADA (não fica branca no sol do Future)
 local PASTEIS = { rgb(255, 140, 120), rgb(255, 200, 90), rgb(120, 200, 255), rgb(180, 140, 255), rgb(120, 230, 180) }
 local VIDROS = { rgb(110, 185, 245), rgb(150, 215, 255), rgb(120, 220, 210), rgb(170, 160, 255), rgb(255, 170, 150) }
 local CORES_CARRO = { rgb(255, 80, 80), rgb(60, 180, 255), rgb(255, 220, 50), rgb(90, 210, 90), rgb(255, 110, 200), rgb(245, 245, 250), rgb(140, 100, 255) }
@@ -4788,7 +6255,10 @@ end
 function MapBuilder.luz()
 	local Lighting = game:GetService("Lighting")
 	Lighting.ClockTime = 14
-	Lighting.Brightness = 3
+	-- G3 (vídeo do celular): praça estourada/quase branca com Brightness 3 no Future -> 2 e exposição −0,3
+	-- (a mesma luz vai no place.rbxlx pelo build.py; Technology só no arquivo do lugar)
+	Lighting.Brightness = 2
+	Lighting.ExposureCompensation = -0.3
 	Lighting.OutdoorAmbient = rgb(150, 150, 170)
 	Lighting.Ambient = rgb(105, 105, 125)
 	Lighting.EnvironmentDiffuseScale = 1
@@ -4797,7 +6267,7 @@ function MapBuilder.luz()
 	if Lighting:FindFirstChild("RoubeAtmosfera") then return end
 	local atm = Instance.new("Atmosphere")
 	atm.Name = "RoubeAtmosfera"
-	atm.Density, atm.Offset, atm.Glare, atm.Haze = 0.26, 0.1, 0.25, 1.1
+	atm.Density, atm.Offset, atm.Glare, atm.Haze = 0.26, 0.1, 0.1, 1.1
 	atm.Color, atm.Decay = rgb(199, 225, 255), rgb(110, 170, 255)
 	atm.Parent = Lighting
 	local sky = Instance.new("Sky")
@@ -4810,7 +6280,7 @@ function MapBuilder.luz()
 	bloom.Parent = Lighting
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "RoubeCor"
-	cc.Saturation, cc.Contrast, cc.Brightness = 0.2, 0.05, 0.02
+	cc.Saturation, cc.Contrast, cc.Brightness = 0.2, 0.08, -0.03
 	cc.Parent = Lighting
 	local terreno = workspace:FindFirstChildOfClass("Terrain")
 	if terreno and not terreno:FindFirstChild("RoubeNuvens") then
@@ -5564,7 +7034,7 @@ function MapBuilder.essencial(pai: Instance, opts)
 		local x, z0, z1 = V2.CHAO_X, V2.CHAO_Z0, V2.CHAO_Z1
 		h.chao = peca(m, "Chao", Vector3.new(2 * x, 1, z1 - z0), at(0, -0.5, (z0 + z1) / 2), rgb(110, 210, 90), M.Grass, { col = true })
 		local s = V2.SAGUAO
-		peca(m, "Saguao", Vector3.new(s[2] - s[1], 0.2, s[4] - s[3]), at((s[1] + s[2]) / 2, 0.02, (s[3] + s[4]) / 2), CALCADA, M.SmoothPlastic, { col = true })
+		peca(m, "Saguao", Vector3.new(s[2] - s[1], 0.2, s[4] - s[3]), at((s[1] + s[2]) / 2, 0.02, (s[3] + s[4]) / 2), PISO_PRACA, M.Concrete, { col = true })
 	end) then reservaChao(h) end
 	-- 2. spawn
 	if not secao(h, "spawn", criarSpawn, h) then pcall(criarSpawn, h, true) end
@@ -5629,15 +7099,21 @@ local function barraca(pai, id, k, frame)
 	m.Name = "Barraca_" .. id
 	m:SetAttribute("Barraca", id)
 	local function L_(x, y, z) return frame * CFrame.new(x, y, z) end
-	local chao = peca(m, "Piso", Vector3.new(14, 0.4, 10), L_(0, 0.2, 2), rgb(235, 220, 200), M.Wood, { col = true })
+	local chao = peca(m, "Piso", Vector3.new(14, 0.4, 10), L_(0, 0.2, 2), rgb(196, 170, 140), M.Wood, { col = true })
 	m.PrimaryPart = chao
 	peca(m, "Balcao", Vector3.new(12, 3.4, 2.4), L_(0, 2.1, -1), cor:Lerp(BRANCO, 0.35), M.Wood, { col = true })
 	peca(m, "Tampo", Vector3.new(12.6, 0.4, 3), L_(0, 4, -1), BRANCO, M.SmoothPlastic, { col = true })
 	peca(m, "Fundo", Vector3.new(12, 8, 0.6), L_(0, 4.4, 6.5), cor:Lerp(ESCURO, 0.2), M.Wood, { col = true })
 	for _, sx in ipairs({ -1, 1 }) do
-		poste(m, "Poste", L_(sx * 6.3, 0.4, -2.2), 8.2, 0.6, BRANCO, M.Wood)
-		poste(m, "Poste", L_(sx * 6.3, 0.4, 6.3), 8.2, 0.6, BRANCO, M.Wood)
+		poste(m, "Poste", L_(sx * 6.3, 0.4, -2.2), 8.2, 0.6, BRANCO, M.Wood, { col = true })
+		poste(m, "Poste", L_(sx * 6.3, 0.4, 6.3), 8.2, 0.6, BRANCO, M.Wood, { col = true })
+		-- G3: laterais fechadas (o jogador entrava pelo lado e atravessava a barraca)
+		peca(m, "Lateral", Vector3.new(0.5, 4.2, 8.5), L_(sx * 6.3, 2.5, 2.05), cor:Lerp(BRANCO, 0.5), M.Wood, { col = true })
 	end
+	-- G3: barreira invisível sobre o balcão (não dá para pular para dentro da barraca)
+	local barreira = peca(m, "Barreira", Vector3.new(13, 6, 9.6), L_(0, 7.4, 2.05), BRANCO, M.SmoothPlastic, { col = true, t = 1, sombra = false })
+	barreira.CanQuery = false
+	barreira.CanTouch = false
 	-- toldo listrado (cunhas alternadas) e franja
 	for j = 0, 5 do
 		local c = j % 2 == 0 and cor or BRANCO
@@ -5771,6 +7247,9 @@ return MapBuilder
 -- * Anti-dupe: cada carro tem uid; tirarCarro marca removidosPendentes[uid] (limpo só depois de um save que deu
 --   certo); um uid em removidosPendentes nunca volta a contar ao carregar.
 -- * Decisão do dono (ROUBE-C): o jogador novo começa na expansão P (nível 1) com 10 vagas abertas.
+-- * v2 (G3, Story: ROUBE-V2-G3; decisão do dono 2026-12-08): o jogador novo começa com Config.BASES.VAGAS_INICIAIS (8)
+--   vagas, na menor expansão cujo teto cabe as 8 (P); saves antigos nunca perdem vagas. Com os recursos da v1 ligados
+--   (testes LIGAR_V1) continua a regra da v1. consertarV2 limpa os campos da loja (rastros, pinturas, boosts, coleção).
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local RS = game:GetService("ReplicatedStorage")
@@ -5814,14 +7293,48 @@ end
 
 --- Limpa o save carregado: completa campos (Esquema.migrar), tira carros inválidos, uids pendentes e vagas repetidas,
 --- e garante a expansão inicial (decisão ROUBE-C).
+--- Expansão e vagas iniciais (v1: expansão P e o teto dela; v2: Config.BASES).
+function PlayerData.inicio(): (number, number)
+	if Config.RECURSOS.esteira == true then
+		return PlayerData.EXPANSAO_INICIAL, Economia.tetoVagas(PlayerData.EXPANSAO_INICIAL)
+	end
+	local n = Config.BASES.EXPANSAO_INICIAL
+	while Economia.tetoVagas(n) < Config.BASES.VAGAS_INICIAIS and n < #Config.UPGRADES.EXPANSAO do n = n + 1 end
+	return n, Config.BASES.VAGAS_INICIAIS
+end
+
+--- Campos da loja (v2/G3): só ids que existem no Config/catálogo; insígnias recalculadas da coleção.
+function PlayerData.consertarV2(d)
+	local B = Config.BARRACAS
+	local function tem(lista, id) for _, x in ipairs(lista) do if x.id == id then return true end end return false end
+	for id in pairs(d.rastros) do if not tem(B.RASTROS, id) then d.rastros[id] = nil end end
+	if type(d.rastroAtivo) ~= "string" or (d.rastroAtivo ~= "" and not d.rastros[d.rastroAtivo]) then d.rastroAtivo = "" end
+	for alvo, id in pairs(d.pinturas) do
+		if not table.find(B.PINTURA_ALVOS, alvo) or not tem(B.PINTURAS, id) then d.pinturas[alvo] = nil end
+	end
+	for id, ate in pairs(d.boostsAte) do
+		if not Config.BOOSTS[id] or type(ate) ~= "number" or ate ~= ate then d.boostsAte[id] = nil end
+	end
+	for id in pairs(d.colecao) do if not CarCatalog.porId[id] then d.colecao[id] = nil end end
+	d.insignias = {}
+	for r = 1, #Config.RARIDADES do
+		local lista = CarCatalog.daRaridade[r] or {}
+		local todos = #lista > 0
+		for _, c in ipairs(lista) do if not d.colecao[c.id] then todos = false break end end
+		if todos then d.insignias[r] = true end
+	end
+	return d
+end
+
 function PlayerData.consertar(d)
 	d = Esquema.migrar(d)
+	local expIni, vagasIni = PlayerData.inicio()
 	if type(d.dinheiro) ~= "number" or d.dinheiro ~= d.dinheiro or d.dinheiro < 0 then d.dinheiro = 0 end
 	d.dinheiro = math.floor(d.dinheiro)
 	local up = d.upgrades
-	if (up.expansao or 0) < PlayerData.EXPANSAO_INICIAL then up.expansao = PlayerData.EXPANSAO_INICIAL end
+	if (up.expansao or 0) < expIni then up.expansao = expIni end
 	up.expansao = math.min(up.expansao, #Config.UPGRADES.EXPANSAO)
-	up.vagas = math.max(up.vagas or 0, Economia.tetoVagas(PlayerData.EXPANSAO_INICIAL))
+	up.vagas = math.max(up.vagas or 0, vagasIni)
 	up.vagas = math.min(up.vagas, Economia.tetoVagas(up.expansao))
 	local usadas = {}
 	for uid, c in pairs(d.carros) do
@@ -5830,7 +7343,7 @@ function PlayerData.consertar(d)
 			and not usadas[c.vaga]
 		if ok then usadas[c.vaga] = true else d.carros[uid] = nil end
 	end
-	return d
+	return PlayerData.consertarV2(d)
 end
 
 --- Carrega o jogador (bloqueia: tentativas e espera da trava). Devolve os dados ou nil se ele já saiu.
@@ -6212,6 +7725,11 @@ return Renda
 -- depois de salvo. Sem save possível (dados temporários) = NotProcessedYet (o Roblox tenta de novo).
 -- Produtos (Ids.produtos): dinheiro_dobro = renda ×2 por 15 min; escudo = escudo de 120 s; vaga_vip = +1 vaga
 -- (sobe a expansão se precisar). Ids 0 = produto ainda não criado (nada a vender).
+-- v2 (G3, Story: ROUBE-V2-G3): o escudo NÃO é entregue com Config.RECURSOS.escudo = false (roubo desligado);
+-- produto pacote_dinheiro = max(LOJA.PACOTE_DINHEIRO_MIN, ROBUX_V2.PACOTE_DINHEIRO_R × renda/s); dinheiro_dobro dura
+-- ROBUX_V2.RENDA2X_PRODUTO s. Passes (Ids.passes; Config.LOJA_ROBUX): vagas_vip (+ROBUX_V2.VAGAS_VIP vagas, uma vez,
+-- passesAplicados no save), ima_eterno (ímã sempre ligado, Barracas.ativo), chave_de_ouro (atributo ChaveOuro).
+-- multRenda = max(produto ×2, bônus Renda ×2 da barraca) × (1 + bônus da coleção): é por aqui que a renda os recebe.
 local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config = require(RS.Shared.Config)
@@ -6219,18 +7737,59 @@ local Economia = require(RS.Shared.Economia)
 local Ids = require(RS.Shared.Ids)
 
 local Robux = {}
-Robux.AJUSTES = { DOBRO_DURACAO = 900, MULT_DOBRO = 2 }
+Robux.AJUSTES = { DOBRO_DURACAO = Config.ROBUX_V2.RENDA2X_PRODUTO, MULT_DOBRO = 2 }
 
 local ctx
 local dobroAte = {}
+local passes = {} -- [plr] = { [chave] = true }
 
 function Robux.iniciar(c)
 	ctx = c
 	pcall(function() game:GetService("MarketplaceService").ProcessReceipt = Robux.processarRecibo end)
+	pcall(function()
+		game:GetService("MarketplaceService").PromptGamePassPurchaseFinished:Connect(function(plr, _id, comprou)
+			if comprou then Robux.conferirPasses(plr) end
+		end)
+	end)
 end
 
 function Robux.multRenda(plr): number
-	return (dobroAte[plr] or 0) > ctx.agora() and Robux.AJUSTES.MULT_DOBRO or 1
+	local m = (dobroAte[plr] or 0) > ctx.agora() and Robux.AJUSTES.MULT_DOBRO or 1
+	local b = ctx.buffs
+	if b then m = math.max(m, b.multRenda(plr)) * (1 + b.bonusColecao(plr)) end
+	return m
+end
+
+--- O jogador tem o passe `chave` (Config.LOJA_ROBUX)? Só lê o cache (Robux.conferirPasses consulta o Roblox).
+function Robux.temPasse(plr, chave: string): boolean
+	return (passes[plr] or {})[chave] == true
+end
+
+local function darVagas(d, n)
+	local up = d.upgrades
+	up.vagas = math.min(Config.UPGRADES.VAGAS_MAX, up.vagas + n)
+	while Economia.tetoVagas(up.expansao) < up.vagas and up.expansao < #Config.UPGRADES.EXPANSAO do up.expansao = up.expansao + 1 end
+end
+
+--- Consulta os passes (UserOwnsGamePassAsync; id 0 = passe ainda não criado) e aplica o efeito permanente uma vez.
+function Robux.conferirPasses(plr)
+	local d = ctx.dados.get(plr)
+	if not d then return end
+	local t = passes[plr] or {}
+	passes[plr] = t
+	for _, it in ipairs(Config.LOJA_ROBUX) do
+		local id = it.tipo == "passe" and (Ids.passes or {})[it.chave] or 0
+		if type(id) == "number" and id > 0 and not t[it.chave] then
+			local ok, tem = pcall(function() return game:GetService("MarketplaceService"):UserOwnsGamePassAsync(plr.UserId, id) end)
+			if ok and tem then t[it.chave] = true end
+		end
+	end
+	if t.vagas_vip and not d.passesAplicados.vagas_vip then
+		d.passesAplicados.vagas_vip = true
+		darVagas(d, Config.ROBUX_V2.VAGAS_VIP)
+		if ctx.garagens then ctx.garagens.aplicarUpgrades(plr) end
+	end
+	ctx.sujo(plr)
 end
 
 local function chaveDe(productId)
@@ -6248,7 +7807,11 @@ function Robux.aplicar(plr, chave: string): boolean
 	if chave == "dinheiro_dobro" then
 		dobroAte[plr] = math.max(agora, dobroAte[plr] or 0) + Robux.AJUSTES.DOBRO_DURACAO
 	elseif chave == "escudo" then
+		if not (Config.RECURSOS.escudo and ctx.roubo) then return false end -- v2: escudo desligado
 		ctx.roubo.darEscudo(plr, agora + Config.UPGRADES.ESCUDO_DURACAO)
+	elseif chave == "pacote_dinheiro" then
+		local R = ctx.renda and ctx.renda.porSeg(plr) or 0
+		ctx.dados.addDinheiro(plr, math.max(Config.LOJA.PACOTE_DINHEIRO_MIN, Config.ROBUX_V2.PACOTE_DINHEIRO_R * R))
 	elseif chave == "vaga_vip" then
 		local up = d.upgrades
 		if up.vagas < Config.UPGRADES.VAGAS_MAX then
@@ -6272,13 +7835,13 @@ function Robux.processarRecibo(info)
 	if d.recibos[info.PurchaseId] then return D.PurchaseGranted end
 	local chave = chaveDe(info.ProductId)
 	if not chave then return D.NotProcessedYet end
-	Robux.aplicar(plr, chave)
+	if not Robux.aplicar(plr, chave) then return D.NotProcessedYet end
 	d.recibos[info.PurchaseId] = true
 	if ctx.dados.salvar(plr) then return D.PurchaseGranted end
 	return D.NotProcessedYet -- o recibo fica na sessão: a nova tentativa nesta sessão não dá de novo
 end
 
-function Robux.sair(plr) dobroAte[plr] = nil end
+function Robux.sair(plr) dobroAte[plr] = nil passes[plr] = nil end
 
 return Robux
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">RouboService</string><ProtectedString name="Source"><![CDATA[-- Roubo de carros (design/brief.md §5; plan.md §3: stealPrompt/returnCarried/deliver/hit do Chute e Rouba).
@@ -6569,29 +8132,220 @@ function RouboService.sair(plr)
 end
 
 return RouboService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Sniper</string><ProtectedString name="Source"><![CDATA[-- Sniper (v2, plan-v2 §2): 3 poleiros; alvo = carregador no alcance com linha de visão; atributo MiraEm; tiro = raycast; atordoar + empurrão.
--- STUB do G1.0: API congelada; o miolo é do G2 (plan-v2 §3). Funções devolvem (false, "nao_implementado") ou vazio.
--- Serviço: Sniper.iniciar(ctx) é chamado pelo boot (Boot.SERVICOS) com o ctx do servidor (injeção de dependência).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Sniper</string><ProtectedString name="Source"><![CDATA[-- Sniper (v2, plan-v2 §2; design/brief-v2.md §1.6 e §2; Story: ROUBE-V2-G2): 3 policiais nos poleiros dos telhados
+-- (Corredor: faixas 3, 6, 9; cada um cobre Config.SNIPER.POLEIROS[k].de..ate). Só mira em quem CARREGA um carro, está
+-- numa faixa do alcance, não está atordoado nem imune e é visível (raycast). Mira LASER s (atributo MiraEm; o cliente
+-- desenha o laser em UI/Ameacas), depois atira: raycast NA HORA (cobertura salva). Acerto = atordoar ATORDOA s +
+-- empurrão IMPULSO (studs/s, para longe do sniper) + imune IMUNE s. Recarga RECARGA s depois de cada tiro.
+-- Atributos do Model: Remotes.ATRIBUTOS.Sniper (+ TiroEm, Acertou para o clarão do tiro no cliente).
+-- Raycast injetável: ctx.raycast(origem, direcao, params) (testes); padrão workspace:Raycast.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
+local Faixas = require(RS.Shared.Faixas)
 
+local S = Config.SNIPER
 local Sniper = {}
-local ctx = nil -- luacheck: ignore
 
---- Guarda o ctx do servidor. Não liga nada no stub.
-function Sniper.iniciar(c)
-	ctx = c
+local ctx = nil
+local pasta = nil
+local snipers = {} -- [k] = { k, de, ate, olho: Vector3, model, alvo, miraEm, recargaAte }
+local imune = {} -- [plr] = tempo do servidor
+local ultimo = -math.huge
+
+local function posDe(plr)
+	local ch = plr and plr.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	return hrp and hrp.Position, ch
 end
 
---- Passo do laço (Heartbeat). Stub: nada.
-function Sniper.passo(agora: number) end
+--- Escolha pura do alvo. cands = { { plr, faixa, dist, visivel, imuneAte, atordoado } }; -> plr mais perto ou nil.
+function Sniper.escolher(s, cands, agora: number)
+	local melhor, md = nil, math.huge
+	for _, c in ipairs(cands) do
+		local ok = c.faixa and c.faixa >= s.de and c.faixa <= s.ate and c.visivel and not c.atordoado and (c.imuneAte or 0) <= agora
+		if ok and c.dist < md then melhor, md = c.plr, c.dist end
+	end
+	return melhor
+end
 
---- O jogador saiu: limpa o estado dele.
-function Sniper.sair(plr) end
+--- Empurrão do tiro: horizontal para longe do olho, com uma parte para cima (Config.LOOP.SNIPER_CIMA), módulo IMPULSO.
+function Sniper.empurrao(olho: Vector3, alvo: Vector3): Vector3
+	local h = Vector3.new(alvo.X - olho.X, 0, alvo.Z - olho.Z)
+	if h.Magnitude < 1e-3 then h = Vector3.new(0, 0, 1) end
+	local dir = h.Unit
+	local cima = Config.LOOP.SNIPER_CIMA
+	return (dir * (1 - cima) + Vector3.new(0, cima, 0)) * S.IMPULSO
+end
+
+local function corredorCf()
+	local c = ctx.mapa and ctx.mapa.corredor
+	return (c and c.cf) or CFrame.new()
+end
+
+--- Faixa da posição (pelo Z no corredor) ou nil.
+function Sniper.faixaDe(pos: Vector3): number?
+	return Faixas.faixaDoZ(corredorCf():PointToObjectSpace(pos).Z)
+end
+
+--- Linha de visão do olho até o personagem (nada além do próprio alvo no caminho).
+function Sniper.visivel(s, pos: Vector3, ch): boolean
+	local dir = pos - s.olho
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local fora = { s.model, pasta }
+	for _, n in ipairs({ "Donos", "Lonas" }) do
+		local f = workspace:FindFirstChild(n)
+		if f then table.insert(fora, f) end
+	end
+	params.FilterDescendantsInstances = fora
+	local hit
+	if ctx.raycast then hit = ctx.raycast(s.olho, dir, params) else hit = workspace:Raycast(s.olho, dir, params) end
+	if not hit or not hit.Instance then return true end
+	return ch ~= nil and hit.Instance:IsDescendantOf(ch)
+end
+
+-- ------------------------------------------------------------------ modelo do policial (peças ancoradas)
+local function peca(m, nome, tam, cf, cor, mat)
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Size = tam
+	p.CFrame = cf
+	p.Color = cor
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = m
+	return p
+end
+
+--- Policial deitado/agachado no poleiro, olhando corredor adentro (cf = pé, LookVector para o corredor).
+function Sniper.modelo(k: number, cf: CFrame)
+	local m = Instance.new("Model")
+	m.Name = "Sniper" .. k
+	local azul, pele, preto = Color3.fromRGB(30, 50, 120), Color3.fromRGB(240, 200, 160), Color3.fromRGB(25, 25, 30)
+	local corpo = peca(m, "Corpo", Vector3.new(2, 2, 1.2), cf * CFrame.new(0, 2.2, 0), azul)
+	m.PrimaryPart = corpo
+	peca(m, "Pernas", Vector3.new(2, 1.2, 2.2), cf * CFrame.new(0, 0.6, 0.4), Color3.fromRGB(20, 30, 70))
+	local cabeca = peca(m, "Cabeca", Vector3.new(1.2, 1.2, 1.2), cf * CFrame.new(0, 3.8, 0), pele)
+	cabeca.Shape = Enum.PartType.Ball
+	peca(m, "Quepe", Vector3.new(1.5, 0.45, 1.5), cf * CFrame.new(0, 4.45, 0), azul)
+	peca(m, "Aba", Vector3.new(1.2, 0.12, 0.7), cf * CFrame.new(0, 4.25, -0.85), preto)
+	peca(m, "Distintivo", Vector3.new(0.4, 0.4, 0.1), cf * CFrame.new(0.5, 2.6, -0.65), Color3.fromRGB(255, 210, 60), Enum.Material.Neon)
+	peca(m, "Oculos", Vector3.new(1.1, 0.25, 0.1), cf * CFrame.new(0, 3.9, -0.6), preto, Enum.Material.Glass)
+	peca(m, "Braco", Vector3.new(0.7, 0.7, 2), cf * CFrame.new(0.7, 2.8, -1), azul)
+	local arma = peca(m, "Rifle", Vector3.new(0.35, 0.45, 4.2), cf * CFrame.new(0.4, 3.1, -2.4), preto, Enum.Material.Metal)
+	peca(m, "Luneta", Vector3.new(0.3, 0.3, 1.1), cf * CFrame.new(0.4, 3.5, -2), preto, Enum.Material.Metal)
+	local cano = Instance.new("Attachment")
+	cano.Name = "Cano"
+	cano.Position = Vector3.new(0, 0, -2.1)
+	cano.Parent = arma
+	local luz = Instance.new("PointLight")
+	luz.Name = "Luz"
+	luz.Color = Color3.fromRGB(255, 40, 40)
+	luz.Range = 8
+	luz.Brightness = 0
+	luz.Parent = arma
+	return m
+end
+
+local function publicar(s)
+	s.model:SetAttribute("MiraEm", s.miraEm or 0)
+	s.model:SetAttribute("AlvoId", s.alvo and s.alvo.UserId or 0)
+	s.model:SetAttribute("RecargaAte", s.recargaAte or 0)
+end
+
+function Sniper.iniciar(c)
+	ctx = c
+	snipers, imune, ultimo = {}, {}, -math.huge
+	local telhados = c.mapa and (c.mapa.telhados or (c.mapa.corredor and c.mapa.corredor.telhados)) or {}
+	pasta = workspace:FindFirstChild("Snipers") or Instance.new("Folder")
+	pasta.Name = "Snipers"
+	pasta.Parent = workspace
+	for k, t in ipairs(telhados) do
+		local cf = t.cf or (corredorCf() * CFrame.new(t.pos))
+		local m = Sniper.modelo(k, cf)
+		m:SetAttribute("Poleiro", k)
+		m.Parent = pasta
+		local olho = t.olho or (cf.Position + Vector3.new(0, 3, 0))
+		snipers[k] = { k = k, de = t.de, ate = t.ate, olho = olho, model = m, recargaAte = 0 }
+		publicar(snipers[k])
+	end
+end
+
+--- Estado interno do poleiro k (testes).
+function Sniper.de(k: number) return snipers[k] end
 
 --- Alvo atual do poleiro k (Player ou nil).
 function Sniper.alvo(k: number)
-	return nil
+	return snipers[k] and snipers[k].alvo
+end
+
+local function candidatos(s, agora)
+	local t = {}
+	if not ctx.carregar then return t end
+	for plr in pairs(ctx.carregar.carregadores()) do
+		local pos, ch = posDe(plr)
+		if pos then
+			local faixa = Sniper.faixaDe(pos)
+			local dentro = faixa and faixa >= s.de and faixa <= s.ate
+			table.insert(t, { plr = plr, faixa = faixa, dist = (pos - s.olho).Magnitude, imuneAte = imune[plr],
+				atordoado = ctx.carregar.atordoado(plr, agora), visivel = dentro and Sniper.visivel(s, pos, ch) or false })
+		end
+	end
+	return t
+end
+
+local function disparar(s, agora)
+	local plr = s.alvo
+	local pos, ch = posDe(plr)
+	local acertou = pos ~= nil and ctx.carregar.carregando(plr) ~= nil and Sniper.visivel(s, pos, ch)
+	if acertou then
+		ctx.carregar.atordoar(plr, S.ATORDOA, Sniper.empurrao(s.olho, pos), agora, "sniper")
+		imune[plr] = agora + S.ATORDOA + S.IMUNE
+	end
+	s.model:SetAttribute("TiroEm", agora)
+	s.model:SetAttribute("Acertou", acertou)
+	s.alvo, s.miraEm, s.recargaAte = nil, nil, agora + S.RECARGA
+	publicar(s)
+	return acertou
+end
+
+--- Passo (Heartbeat, limitado a Config.SNIPER.HZ).
+function Sniper.passo(agora: number)
+	if agora - ultimo < 1 / S.HZ then return end
+	ultimo = agora
+	for _, s in pairs(snipers) do
+		if s.alvo then
+			local pos = posDe(s.alvo)
+			local faixa = pos and Sniper.faixaDe(pos)
+			local valido = pos and ctx.carregar.carregando(s.alvo) and faixa and faixa >= s.de and faixa <= s.ate
+			if not valido then
+				s.alvo, s.miraEm = nil, nil
+				publicar(s)
+			elseif agora >= s.miraEm + S.LASER then
+				disparar(s, agora)
+			end
+		elseif agora >= (s.recargaAte or 0) then
+			local plr = Sniper.escolher(s, candidatos(s, agora), agora)
+			if plr then
+				s.alvo, s.miraEm = plr, agora
+				publicar(s)
+			end
+		end
+	end
+	for plr, ate in pairs(imune) do if ate <= agora then imune[plr] = nil end end
+end
+
+--- O jogador saiu: os snipers que miravam nele largam a mira.
+function Sniper.sair(plr)
+	imune[plr] = nil
+	for _, s in pairs(snipers) do
+		if s.alvo == plr then s.alvo, s.miraEm = nil, nil publicar(s) end
+	end
 end
 
 return Sniper

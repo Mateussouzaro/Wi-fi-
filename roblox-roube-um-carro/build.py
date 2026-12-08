@@ -70,7 +70,9 @@ SERVICE_PROPS = {
     "Workspace": '<float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool>'
                  '<int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">400</int>'
                  '<token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token>',
-    "Lighting": '<token name="Technology">4</token>',
+    # G3: Brightness 2 + ExposureCompensation -0.3 (a praça estourava quase branca no celular; MapBuilder.luz igual).
+    "Lighting": '<token name="Technology">4</token><float name="Brightness">2</float>'
+                '<float name="ExposureCompensation">-0.3</float>',
 }
 
 ref = iter(f"RBX{i:032X}" for i in range(1, 1000000))

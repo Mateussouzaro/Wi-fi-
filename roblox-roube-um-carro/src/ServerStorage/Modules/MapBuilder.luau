@@ -34,6 +34,7 @@ local M = Enum.Material
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
 local BRANCO, ESCURO, CALCADA = rgb(245, 245, 250), rgb(40, 42, 55), rgb(225, 215, 195)
 local ASFALTO = rgb(70, 72, 85)
+local PISO_PRACA = rgb(168, 156, 140) -- G3: praça mais escura que a CALCADA (não fica branca no sol do Future)
 local PASTEIS = { rgb(255, 140, 120), rgb(255, 200, 90), rgb(120, 200, 255), rgb(180, 140, 255), rgb(120, 230, 180) }
 local VIDROS = { rgb(110, 185, 245), rgb(150, 215, 255), rgb(120, 220, 210), rgb(170, 160, 255), rgb(255, 170, 150) }
 local CORES_CARRO = { rgb(255, 80, 80), rgb(60, 180, 255), rgb(255, 220, 50), rgb(90, 210, 90), rgb(255, 110, 200), rgb(245, 245, 250), rgb(140, 100, 255) }
@@ -155,7 +156,10 @@ end
 function MapBuilder.luz()
 	local Lighting = game:GetService("Lighting")
 	Lighting.ClockTime = 14
-	Lighting.Brightness = 3
+	-- G3 (vídeo do celular): praça estourada/quase branca com Brightness 3 no Future -> 2 e exposição −0,3
+	-- (a mesma luz vai no place.rbxlx pelo build.py; Technology só no arquivo do lugar)
+	Lighting.Brightness = 2
+	Lighting.ExposureCompensation = -0.3
 	Lighting.OutdoorAmbient = rgb(150, 150, 170)
 	Lighting.Ambient = rgb(105, 105, 125)
 	Lighting.EnvironmentDiffuseScale = 1
@@ -164,7 +168,7 @@ function MapBuilder.luz()
 	if Lighting:FindFirstChild("RoubeAtmosfera") then return end
 	local atm = Instance.new("Atmosphere")
 	atm.Name = "RoubeAtmosfera"
-	atm.Density, atm.Offset, atm.Glare, atm.Haze = 0.26, 0.1, 0.25, 1.1
+	atm.Density, atm.Offset, atm.Glare, atm.Haze = 0.26, 0.1, 0.1, 1.1
 	atm.Color, atm.Decay = rgb(199, 225, 255), rgb(110, 170, 255)
 	atm.Parent = Lighting
 	local sky = Instance.new("Sky")
@@ -177,7 +181,7 @@ function MapBuilder.luz()
 	bloom.Parent = Lighting
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "RoubeCor"
-	cc.Saturation, cc.Contrast, cc.Brightness = 0.2, 0.05, 0.02
+	cc.Saturation, cc.Contrast, cc.Brightness = 0.2, 0.08, -0.03
 	cc.Parent = Lighting
 	local terreno = workspace:FindFirstChildOfClass("Terrain")
 	if terreno and not terreno:FindFirstChild("RoubeNuvens") then
@@ -931,7 +935,7 @@ function MapBuilder.essencial(pai: Instance, opts)
 		local x, z0, z1 = V2.CHAO_X, V2.CHAO_Z0, V2.CHAO_Z1
 		h.chao = peca(m, "Chao", Vector3.new(2 * x, 1, z1 - z0), at(0, -0.5, (z0 + z1) / 2), rgb(110, 210, 90), M.Grass, { col = true })
 		local s = V2.SAGUAO
-		peca(m, "Saguao", Vector3.new(s[2] - s[1], 0.2, s[4] - s[3]), at((s[1] + s[2]) / 2, 0.02, (s[3] + s[4]) / 2), CALCADA, M.SmoothPlastic, { col = true })
+		peca(m, "Saguao", Vector3.new(s[2] - s[1], 0.2, s[4] - s[3]), at((s[1] + s[2]) / 2, 0.02, (s[3] + s[4]) / 2), PISO_PRACA, M.Concrete, { col = true })
 	end) then reservaChao(h) end
 	-- 2. spawn
 	if not secao(h, "spawn", criarSpawn, h) then pcall(criarSpawn, h, true) end
@@ -996,15 +1000,21 @@ local function barraca(pai, id, k, frame)
 	m.Name = "Barraca_" .. id
 	m:SetAttribute("Barraca", id)
 	local function L_(x, y, z) return frame * CFrame.new(x, y, z) end
-	local chao = peca(m, "Piso", Vector3.new(14, 0.4, 10), L_(0, 0.2, 2), rgb(235, 220, 200), M.Wood, { col = true })
+	local chao = peca(m, "Piso", Vector3.new(14, 0.4, 10), L_(0, 0.2, 2), rgb(196, 170, 140), M.Wood, { col = true })
 	m.PrimaryPart = chao
 	peca(m, "Balcao", Vector3.new(12, 3.4, 2.4), L_(0, 2.1, -1), cor:Lerp(BRANCO, 0.35), M.Wood, { col = true })
 	peca(m, "Tampo", Vector3.new(12.6, 0.4, 3), L_(0, 4, -1), BRANCO, M.SmoothPlastic, { col = true })
 	peca(m, "Fundo", Vector3.new(12, 8, 0.6), L_(0, 4.4, 6.5), cor:Lerp(ESCURO, 0.2), M.Wood, { col = true })
 	for _, sx in ipairs({ -1, 1 }) do
-		poste(m, "Poste", L_(sx * 6.3, 0.4, -2.2), 8.2, 0.6, BRANCO, M.Wood)
-		poste(m, "Poste", L_(sx * 6.3, 0.4, 6.3), 8.2, 0.6, BRANCO, M.Wood)
+		poste(m, "Poste", L_(sx * 6.3, 0.4, -2.2), 8.2, 0.6, BRANCO, M.Wood, { col = true })
+		poste(m, "Poste", L_(sx * 6.3, 0.4, 6.3), 8.2, 0.6, BRANCO, M.Wood, { col = true })
+		-- G3: laterais fechadas (o jogador entrava pelo lado e atravessava a barraca)
+		peca(m, "Lateral", Vector3.new(0.5, 4.2, 8.5), L_(sx * 6.3, 2.5, 2.05), cor:Lerp(BRANCO, 0.5), M.Wood, { col = true })
 	end
+	-- G3: barreira invisível sobre o balcão (não dá para pular para dentro da barraca)
+	local barreira = peca(m, "Barreira", Vector3.new(13, 6, 9.6), L_(0, 7.4, 2.05), BRANCO, M.SmoothPlastic, { col = true, t = 1, sombra = false })
+	barreira.CanQuery = false
+	barreira.CanTouch = false
 	-- toldo listrado (cunhas alternadas) e franja
 	for j = 0, 5 do
 		local c = j % 2 == 0 and cor or BRANCO
