@@ -185,6 +185,16 @@ function Boot.iniciar(opts)
 
 	-- 3. handlers (todos por AntiAbuso, embrulhados na 1ª chamada: o AntiAbuso sobe depois do mapa)
 	local invocar = {} -- nome -> handler ligado (o Diagnostico usa para o "ida e volta" do smoke)
+	--- G3/G5: um serviço troca o handler de um remoto (por AntiAbuso) e o Diagnostico passa a chamar o handler novo
+	--- (sem isto o "ida e volta" do smoke via o stub "nao_implementado" do Barraca/Fusao/Colecao). -> true se ligou
+	function ctx.ligarRemoto(nome, fn)
+		local r = pasta and pasta:FindFirstChild(nome)
+		if not (r and ctx.anti) then return false end
+		local h = ctx.anti.envolverFuncao(nome, fn)
+		r.OnServerInvoke = h
+		invocar[nome] = h
+		return true
+	end
 	passo("handlers", function()
 		local F = {
 			Comprar = function(plr, id) return ctx.esteira.comprar(plr, id) end,

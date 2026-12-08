@@ -99,7 +99,8 @@ function Fusao.iniciar(c)
 	if pasta and c.anti then
 		for nome, fn in pairs(Fusao.REMOTOS) do
 			local r = pasta:FindFirstChild(nome)
-			if r then r.OnServerInvoke = c.anti.envolverFuncao(nome, fn) end
+			if c.ligarRemoto then c.ligarRemoto(nome, fn) -- Boot (G5): o Diagnostico vê o handler real
+			elseif r then r.OnServerInvoke = c.anti.envolverFuncao(nome, fn) end
 		end
 	end
 end
