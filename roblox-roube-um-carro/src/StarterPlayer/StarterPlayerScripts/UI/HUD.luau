@@ -31,9 +31,11 @@ function HUD.criar(ctx)
 	Tema.canto(ev, 8)
 	Tema.gradiente(ev, { Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 170) }, 90)
 	Tema.borda(ev, C.escuro, 2)
-	Tema.xadrez(ev, { nome = "Bandeira", cols = 4, linhas = 4, cel = 7, pos = UDim2.fromOffset(0, 0), fade = 1 })
-	local lEv = Tema.rotulo(ev, { nome = "Texto", texto = "", tam = 12, peso = "pesado", italico = true, size = UDim2.new(1, -36, 1, 0),
-		pos = UDim2.fromOffset(32, 0) })
+	-- faixas quadriculadas limpas (2 × 4 casas de 5 px, sem degradê), por dentro das pontas arredondadas, uma de cada lado
+	Tema.xadrez(ev, { nome = "BandeiraE", cols = 2, linhas = 4, cel = 5, pos = UDim2.new(0, 7, 0.5, 0), ancora = Vector2.new(0, 0.5) })
+	Tema.xadrez(ev, { nome = "BandeiraD", cols = 2, linhas = 4, cel = 5, pos = UDim2.new(1, -7, 0.5, 0), ancora = Vector2.new(1, 0.5) })
+	local lEv = Tema.rotulo(ev, { nome = "Texto", texto = "", tam = 12, peso = "pesado", italico = true, size = UDim2.new(1, -44, 1, 0),
+		pos = UDim2.fromOffset(22, 0) })
 
 	-- coluna esquerda
 	local esq = Tema.novo("Frame", { Name = "Esquerda", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 52), Size = UDim2.fromOffset(160, 156) }, raiz)

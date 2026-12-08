@@ -355,6 +355,22 @@ for _, wh in ipairs(TAMANHOS) do
 		check(r ~= nil, "HUD tem " .. n)
 		if r then table.insert(grupos, r) end
 	end
+	-- item 7: o banner do evento tem 2 faixas quadriculadas limpas, inteiras dentro dele (sem a mancha que vazava)
+	local rEv = rect(hud, "Evento", W, H)
+	local faixas = 0
+	for _, no in ipairs(LAYOUT(hud, W, H)) do
+		if no.o.Parent and no.o.Parent.Name == "Evento" and (no.o.Name == "BandeiraE" or no.o.Name == "BandeiraD") then
+			faixas = faixas + 1
+			check(rEv and no.x >= rEv.x + 2 and no.x + no.w <= rEv.x + rEv.w - 2 and no.y >= rEv.y and no.y + no.h <= rEv.y + rEv.h,
+				"faixa quadriculada dentro do banner " .. no.o.Name)
+			local tr = {}
+			for _, c in ipairs(no.o:GetChildren()) do tr[c.BackgroundTransparency] = true end
+			local n = 0 for _ in pairs(tr) do n = n + 1 end
+			check(n == 2 and #no.o:GetChildren() == 8, "faixa quadriculada uniforme 2×4 " .. no.o.Name)
+		end
+	end
+	check(faixas == 2, "banner do evento: 2 faixas quadriculadas")
+	check(rEv and rEv.o:FindFirstChild("Bandeira") == nil, "sem a mancha quadriculada antiga")
 	for i = 1, #grupos do
 		for j = i + 1, #grupos do
 			check(not sobrepoe(grupos[i], grupos[j]), string.format("HUD %dx%d: %s sobrepõe %s", W, H, grupos[i].o.Name, grupos[j].o.Name))
