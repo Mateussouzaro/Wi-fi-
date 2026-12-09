@@ -1,0 +1,241 @@
+-- Movimento (ModuleScript under the client LocalScript): how the knight moves.
+--   sprint (FOV kick), double jump (level 2), gliding on the broom (hold jump in the air, level 4),
+--   flying on the magic broom (level 15, Wind level 6; drains mana), the dodge dash and the dashes of spells.
+--   The broom itself is built by the server (Jogo.vassoura), so every player sees it.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
+local MV, K = C.MOVIMENTO, C.COMBATE
+local V = Vector3.new
+local plr = Players.LocalPlayer
+-- gameplay timers follow the server clock (cooldowns match the server, tests can drive it)
+local function relogio() return workspace:GetServerTimeNow() end
+
+local M = {}
+M.correndo = false
+M.voando = false
+M.planando = false
+local ctx = nil -- { nivel(), atributo(), efeitos, enviar(nome, ...), aviso(txt) }
+local puloDuplo = false
+local noArDesde = 0
+local ultimoPulo = 0
+local fovBase = 70
+local vassouraPedida = false -- the broom asked of the server (for gliding)
+local voo = nil -- { lv, ao, att }
+local empurrao = nil -- { lv, ate }
+local esquivaPronta = 0
+
+local function partes()
+	local ch = plr.Character
+	if not ch then return end
+	local hrp = ch:FindFirstChild("HumanoidRootPart")
+	local hum = ch:FindFirstChildOfClass("Humanoid")
+	if not hrp or not hum or hum.Health <= 0 then return end
+	return ch, hrp, hum
+end
+
+local function fov(alvo)
+	local cam = workspace.CurrentCamera
+	if cam then TweenService:Create(cam, TweenInfo.new(0.35), { FieldOfView = alvo }):Play() end
+end
+
+function M.velocidade()
+	local vel = plr:GetAttribute("Vel") or 0
+	return (M.correndo and MV.correr or MV.andar) + vel
+end
+
+function M.correr(on)
+	M.correndo = on
+	local _, _, hum = partes()
+	if hum then hum.WalkSpeed = M.velocidade() end
+	fov(on and fovBase + 9 or fovBase)
+end
+
+-- a short push of the root (dodges, spell dashes)
+function M.empurrar(dir, velocidade, dur)
+	local ch, hrp = partes()
+	if not ch then return end
+	if empurrao then empurrao.lv:Destroy() empurrao.att:Destroy() end
+	local att = Instance.new("Attachment")
+	att.Parent = hrp
+	local lv = Instance.new("LinearVelocity")
+	lv.Attachment0 = att
+	lv.MaxForce = 1e6
+	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+	lv.VectorVelocity = dir * velocidade
+	lv.RelativeTo = Enum.ActuatorRelativeTo.World
+	lv.Parent = hrp
+	empurrao = { lv = lv, att = att, ate = relogio() + dur }
+end
+
+function M.esquivar()
+	local ch, hrp, hum = partes()
+	if not ch or relogio() < esquivaPronta then return false end
+	esquivaPronta = relogio() + K.esquivaCd
+	local dir = hum.MoveDirection
+	if dir.Magnitude < 0.1 then dir = -hrp.CFrame.LookVector end
+	dir = V(dir.X, 0, dir.Z).Unit
+	M.empurrar(dir, K.esquivaDist / 0.22, 0.22)
+	ctx.enviar("esquiva")
+	return true
+end
+function M.esquivaPronta() return math.max(0, esquivaPronta - relogio()) end
+
+function M.investida(dir, dist)
+	M.empurrar(V(dir.X, 0, dir.Z).Unit, dist / 0.3, 0.3)
+end
+
+-- ------------------------------------------------------------------ the broom when gliding
+-- (flying: the server shows the broom with the flight itself)
+local function mostrarVassoura(on)
+	if on == vassouraPedida then return end
+	vassouraPedida = on
+	if ctx and ctx.enviar then ctx.enviar("vassoura", on) end
+end
+
+-- ------------------------------------------------------------------ flight
+local function pararVoo()
+	if voo then
+		voo.lv:Destroy()
+		voo.ao:Destroy()
+		voo.att:Destroy()
+		voo = nil
+	end
+	local _, _, hum = partes()
+	if hum then hum.PlatformStand = false end
+	vassouraPedida = false
+end
+
+function M.voar(on)
+	if on then
+		local nv = ctx.nivelVoo and ctx.nivelVoo() or (ctx.atributo() == "vento" and MV.vooNivelVento or MV.vooNivel)
+		if ctx.nivel() < nv then
+			ctx.aviso("A vassoura voadora desbloqueia no nível " .. nv)
+			return
+		end
+		if (plr:GetAttribute("Mana") or 0) < 10 then ctx.aviso("Mana insuficiente para voar") return end
+		local ch, hrp, hum = partes()
+		if not ch then return end
+		local att = Instance.new("Attachment")
+		att.Parent = hrp
+		local lv = Instance.new("LinearVelocity")
+		lv.Attachment0 = att
+		lv.MaxForce = 1e6
+		lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+		lv.RelativeTo = Enum.ActuatorRelativeTo.World
+		lv.VectorVelocity = V(0, 12, 0)
+		lv.Parent = hrp
+		local ao = Instance.new("AlignOrientation")
+		ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+		ao.Attachment0 = att
+		ao.MaxTorque = 1e6
+		ao.Responsiveness = 30
+		ao.CFrame = hrp.CFrame
+		ao.Parent = hrp
+		voo = { lv = lv, ao = ao, att = att }
+		hum.PlatformStand = true
+		M.voando = true
+		vassouraPedida = true
+		ctx.enviar("voo", true)
+	else
+		M.voando = false
+		pararVoo()
+		ctx.enviar("voo", false)
+	end
+end
+
+local function puloSegurado()
+	local _, _, hum = partes()
+	return UIS:IsKeyDown(Enum.KeyCode.Space) or (hum and hum.Jump) or false
+end
+
+-- ------------------------------------------------------------------ start
+function M.iniciar(c)
+	ctx = c
+	UIS.JumpRequest:Connect(function()
+		local ch, hrp, hum = partes()
+		if not ch or M.voando then return end
+		local estado = hum:GetState()
+		local noAr = estado == Enum.HumanoidStateType.Freefall or estado == Enum.HumanoidStateType.Jumping
+		local agora0 = relogio()
+		if noAr and not puloDuplo and agora0 - ultimoPulo > 0.22 and ctx.nivel() >= MV.puloDuploNivel then
+			puloDuplo = true
+			ultimoPulo = agora0
+			local v = hrp.AssemblyLinearVelocity
+			hrp.AssemblyLinearVelocity = V(v.X, MV.pulo * 1.05, v.Z)
+			ctx.efeitos.TOCAR.esquiva({ c = ch })
+		elseif not noAr then
+			ultimoPulo = agora0
+		end
+	end)
+	local function ligar(ch)
+		local hum = ch:WaitForChild("Humanoid", 10)
+		if not hum then return end
+		hum.JumpPower = MV.pulo
+		hum.UseJumpPower = true
+		hum.WalkSpeed = M.velocidade()
+		M.voando = false
+		voo = nil
+		vassouraPedida = false
+		hum.StateChanged:Connect(function(_, novo)
+			if novo == Enum.HumanoidStateType.Landed or novo == Enum.HumanoidStateType.Running then
+				puloDuplo = false
+				if M.planando then M.planando = false mostrarVassoura(false) end
+			end
+			if novo == Enum.HumanoidStateType.Freefall then noArDesde = relogio() end
+		end)
+	end
+	if plr.Character then task.spawn(ligar, plr.Character) end
+	plr.CharacterAdded:Connect(ligar)
+	plr:GetAttributeChangedSignal("Voando"):Connect(function()
+		if plr:GetAttribute("Voando") == false and M.voando then
+			M.voando = false
+			pararVoo()
+			ctx.aviso("Sua mana acabou: a vassoura pousou")
+		end
+	end)
+	plr:GetAttributeChangedSignal("Vel"):Connect(function()
+		local _, _, hum = partes()
+		if hum and not M.voando then hum.WalkSpeed = M.velocidade() end
+	end)
+	RunService.Heartbeat:Connect(function()
+		local ch, hrp, hum = partes()
+		if not ch then return end
+		local agora0 = relogio()
+		if empurrao and agora0 > empurrao.ate then
+			empurrao.lv:Destroy()
+			empurrao.att:Destroy()
+			empurrao = nil
+		end
+		if M.voando and voo then
+			local cam = workspace.CurrentCamera
+			local move = hum.MoveDirection
+			local subir = puloSegurado() and 1 or 0
+			local vel = move * MV.vooVel
+			if move.Magnitude > 0.1 and cam then vel = vel + V(0, cam.CFrame.LookVector.Y * MV.vooVel, 0) end
+			vel = vel + V(0, subir * MV.vooVel * 0.7, 0)
+			voo.lv.VectorVelocity = vel
+			local olhar = move.Magnitude > 0.1 and move or hrp.CFrame.LookVector
+			voo.ao.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + V(olhar.X, 0, olhar.Z)) * CFrame.Angles(move.Magnitude > 0.1 and -0.5 or 0, 0, 0)
+			return
+		end
+		-- gliding: falling, jump held, unlocked
+		local estado = hum:GetState()
+		local v = hrp.AssemblyLinearVelocity
+		local pode = ctx.nivel() >= MV.planarNivel and estado == Enum.HumanoidStateType.Freefall and v.Y < -2 and agora0 - noArDesde > 0.15
+		if pode and puloSegurado() then
+			if not M.planando then M.planando = true mostrarVassoura(true) end
+			local frente = hum.MoveDirection.Magnitude > 0.1 and hum.MoveDirection or hrp.CFrame.LookVector
+			local h = V(frente.X, 0, frente.Z).Unit * MV.planarVel
+			hrp.AssemblyLinearVelocity = V(h.X, math.max(v.Y, -MV.planarQueda), h.Z)
+		elseif M.planando then
+			M.planando = false
+			mostrarVassoura(false)
+		end
+	end)
+end
+
+return M

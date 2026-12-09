@@ -1,0 +1,9 @@
+{
+ "operation": "operations/55b280fd-5e4b-4cc6-aec1-3d11cdbe7895",
+ "status": "done",
+ "assetId": "99688524906904",
+ "moderation": {
+  "moderationState": "Approved"
+ },
+ "error": null
+}

@@ -1,0 +1,118 @@
+{
+ "_leia": "Ids dos modelos 3D por categoria (Open Cloud, assetType Model). Copiados para CarFormas.BASES[cat].malha. historico = ids antigos.",
+ "supercarro": {
+  "assetId": 77320140443871,
+  "glb": "piloto/trovao.glb",
+  "historico": [
+   {
+    "assetId": 81316202367059,
+    "nota": "piloto Forma (facetado)"
+   }
+  ]
+ },
+ "popular": {
+  "assetId": 72428335441759,
+  "glb": "popular/popular.glb",
+  "historico": []
+ },
+ "esportivo": {
+  "assetId": 108656286296018,
+  "glb": "esportivo/esportivo.glb",
+  "historico": []
+ },
+ "suv": {
+  "assetId": 136330579991566,
+  "glb": "suv/suv.glb",
+  "historico": []
+ },
+ "sedan": {
+  "assetId": 112225044384529,
+  "glb": "sedan/sedan.glb",
+  "historico": [
+   {
+    "assetId": 112712624545898,
+    "nota": "sedan v1 (lia como cupê)"
+   },
+   {
+    "assetId": 124271570993271,
+    "nota": "sedan v2 (4 portas, porta-malas baixo; lia como picape)"
+   }
+  ]
+ },
+ "hipercarro": {
+  "assetId": 134233984655986,
+  "glb": "hipercarro/hipercarro.glb",
+  "historico": []
+ },
+ "corrida": {
+  "assetId": 124153164517514,
+  "glb": "corrida/corrida.glb",
+  "historico": []
+ },
+ "classico": {
+  "assetId": 91340559764852,
+  "glb": "classico/classico.glb",
+  "historico": []
+ },
+ "secreto": {
+  "assetId": 76300580222056,
+  "glb": "secreto/secreto.glb",
+  "historico": [
+   {
+    "assetId": 112328918276046,
+    "nota": "secreto v1 (quase igual ao hipercarro)"
+   }
+  ]
+ },
+ "cenario": {
+  "_leia": "Malhas do cenário (Story: ROUBE-BONITO-MAPA; tools/modelagem/cenario_param.py + enviar_malha.py). build.py copia os assetId para Ids.cenario; Modules/Cenario carrega com InsertService e cai nas Parts se falhar.",
+  "arco": {
+   "assetId": 102394892784713,
+   "glb": "cenario/arco/arco.glb",
+   "tris": 2812,
+   "historico": []
+  },
+  "palmeira": {
+   "assetId": 99688524906904,
+   "glb": "cenario/palmeira/palmeira.glb",
+   "tris": 1708,
+   "historico": []
+  },
+  "pinheiro": {
+   "assetId": 107824002034915,
+   "glb": "cenario/pinheiro/pinheiro.glb",
+   "tris": 1106,
+   "historico": []
+  },
+  "cristal": {
+   "assetId": 130058136761231,
+   "glb": "cenario/cristal/cristal.glb",
+   "tris": 310,
+   "historico": []
+  },
+  "cogumelo": {
+   "assetId": 74165191180036,
+   "glb": "cenario/cogumelo/cogumelo.glb",
+   "tris": 1784,
+   "historico": []
+  },
+  "pirulito": {
+   "assetId": 93855629953241,
+   "glb": "cenario/pirulito/pirulito.glb",
+   "tris": 2082,
+   "historico": []
+  },
+  "planeta": {
+   "assetId": 111532738567137,
+   "glb": "cenario/planeta/planeta.glb",
+   "tris": 2472,
+   "historico": []
+  },
+  "vulcao": {
+   "assetId": 91892351578078,
+   "glb": "cenario/vulcao/vulcao.glb",
+   "tris": 1136,
+   "historico": []
+  }
+ }
+}

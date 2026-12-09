@@ -1,0 +1,35 @@
+
+# reanimate skill dependencies (reinstalled by its setup.sh)
+.claude/skills/reanimate/scripts/node_modules/
+
+# reanimate working evidence (frames, sheets)
+.reanimate/
+roblox-idols-neon/tests/three.module.js
+roblox-idols-neon/tests/idols_parts.json
+roblox-guerreiras/tests/three.module.js
+roblox-guerreiras/tests/idols_parts.json
+roblox-guerreiras/tests/gui*.json
+roblox-fazenda-amiga/tests/three.module.js
+roblox-fazenda-amiga/tests/idols_parts.json
+
+# Claude Code Game Studios (Donchitos, MIT) — local and per-session files
+.claude/settings.local.json
+CLAUDE.local.md
+project.local.yaml
+production/session-logs/
+production/session-state/
+.scratch/
+.claude/agent-memory/
+.claude/worktrees/
+docs/consistency-failures.md
+__pycache__/
+node_modules/
+.env
+.env.local
+*.pem
+*.key
+credentials.json
+secrets.json
+roblox-fazenda-amiga/tests/glb/node_modules/
+roblox-fazenda-amiga/tests/tx_*.png
+roblox-fazenda-amiga/tests/img_*.png
