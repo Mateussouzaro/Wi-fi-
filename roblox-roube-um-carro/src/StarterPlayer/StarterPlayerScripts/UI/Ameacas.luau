@@ -3,6 +3,9 @@
 -- clarão do tiro (TiroEm). Dono: "!" vermelho sobre a cabeça no susto e na perseguição, "?" quando desiste. Para o
 -- jogador local: aviso "SNIPER MIRANDO!" com a barra da carga do laser, "O DONO ESTÁ ATRÁS DE VOCÊ!" com a distância,
 -- "ATORDOADO!" com a contagem; no evento Pego, o empurrão (o cliente é dono da física do próprio personagem) e tremor.
+-- v3 (Story: ROUBE-V3-VOO): sem dono NPC (Config.RECURSOS.donoNPC = false: nada de "!" nem aviso do dono); mira perdida
+-- atrás da cobertura (PerdidaEm do sniper): o laser apaga em Config.SNIPER.PERDE s e a carga zera; selo "ESCONDIDO"
+-- quando o atributo Escondido do jogador local está ligado e ele carrega um carro.
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 
@@ -14,6 +17,12 @@ function Ameacas.laser(miraEm: number, agora: number, dur: number)
 	local freq = 3 + 15 * k
 	local aceso = k > 0.85 or math.sin((agora - miraEm) * freq * math.pi * 2) > -0.3
 	return k, aceso
+end
+
+--- Transparência do laser que perdeu a mira (0,35 -> 1 em `dur` s) e se ainda aparece.
+function Ameacas.sumir(perdidaEm: number, agora: number, dur: number)
+	local k = math.clamp((agora - perdidaEm) / dur, 0, 1)
+	return 0.35 + 0.65 * k, k < 1
 end
 
 function Ameacas.criar(ctx)
@@ -35,6 +44,17 @@ function Ameacas.criar(ctx)
 		size = UDim2.new(1, -12, 0, 26), pos = UDim2.fromOffset(6, 2) })
 	local _, setCarga = Tema.barra(aviso, { nome = "Carga", size = UDim2.new(1, -20, 0, 7), pos = UDim2.fromOffset(10, 29), cor = C.ouro })
 	Ameacas.aviso, Ameacas.borda = aviso, borda
+	-- selo ESCONDIDO (v3): acima do aviso, verde, com o olho fechado
+	local selo = Tema.novo("Frame", { Name = "Escondido", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 15, 1, -130),
+		Size = UDim2.fromOffset(196, 42), BackgroundColor3 = C.verde, BorderSizePixel = 0, Visible = false }, raiz)
+	Tema.canto(selo, 12)
+	Tema.borda(selo, C.escuro, 2.5)
+	Tema.rotulo(selo, { nome = "Texto", texto = "🙈 " .. ctx.t("escondido"), tam = 17, peso = "pesado", italico = true, contorno = 2,
+		size = UDim2.new(1, -12, 0, 24), pos = UDim2.fromOffset(6, 1) })
+	Tema.rotulo(selo, { nome = "Sub", texto = ctx.t("escondido_sub"), tam = 11, peso = "pesado", italico = true, contorno = 1.5,
+		size = UDim2.new(1, -12, 0, 14), pos = UDim2.fromOffset(6, 25) })
+	Ameacas.escondido = selo
+	local comDono = not (Config.RECURSOS and Config.RECURSOS.donoNPC == false)
 
 	-- ------------------------------------------------------------- mundo: laser e tiro
 	local lasers = {} -- [sniper Model] = { feixe, ponto }
@@ -81,8 +101,24 @@ function Ameacas.criar(ctx)
 		local mirandoEm = false
 		for _, s in ipairs(pasta:GetChildren()) do
 			local mira, alvoId = s:GetAttribute("MiraEm") or 0, s:GetAttribute("AlvoId") or 0
-			local hrp = mira > 0 and alvoId ~= 0 and hrpDe(alvoId)
-			if hrp then
+			local perdida = s:GetAttribute("PerdidaEm") or 0
+			local hrp = (mira > 0 or perdida > 0) and alvoId ~= 0 and hrpDe(alvoId)
+			local tSumir, aparece = 0, true
+			if perdida > 0 then tSumir, aparece = Ameacas.sumir(perdida, agora, S.PERDE) end
+			if hrp and perdida > 0 and not aparece then hrp = nil end
+			if hrp and perdida > 0 then -- mira perdida: o feixe fino apaga e a carga zera
+				local l = lasers[s]
+				if l then
+					local de, ate = cano(s), hrp.Position
+					l.feixe.Size = Vector3.new(0.08, 0.08, (ate - de).Magnitude)
+					l.feixe.CFrame = CFrame.lookAt((de + ate) / 2, ate)
+					l.feixe.Transparency = tSumir
+					l.ponto.Transparency = tSumir
+				end
+				local luz = s:FindFirstChild("Luz", true)
+				if luz then luz.Brightness = 0 end
+				if alvoId == eu.UserId then setCarga(0) end
+			elseif hrp then
 				local l = lasers[s]
 				if not l then
 					l = { feixe = parte("Laser", VERMELHO), ponto = parte("Mira", VERMELHO, Enum.PartType.Ball) }
@@ -169,12 +205,13 @@ function Ameacas.criar(ctx)
 		if f then liga(f) end
 		workspace.ChildAdded:Connect(function(c) if c.Name == nome then liga(c) end end)
 	end
-	ligarPasta("Donos", ligarDono)
+	if comDono then ligarPasta("Donos", ligarDono) end
 	ligarPasta("Snipers", function(s)
 		s:GetAttributeChangedSignal("TiroEm"):Connect(function() tiro(s) end)
 	end)
 
 	local function donoAtras()
+		if not comDono then return nil end
 		local pasta = workspace:FindFirstChild("Donos")
 		if not pasta then return nil end
 		local ch = eu.Character
@@ -205,6 +242,8 @@ function Ameacas.criar(ctx)
 		borda.Visible = sniper or (dd ~= nil and dd < 12)
 		if texto then lAviso.Text = texto end
 		aviso.Carga.Visible = mostrarCarga
+		local carregando = (eu:GetAttribute("Carregando") or "") ~= ""
+		selo.Visible = carregando and eu:GetAttribute("Escondido") == true and not sniper and not ctx.menuAberto
 	end
 	Ameacas.atualizar = atualizarAviso
 	RunService.RenderStepped:Connect(function()

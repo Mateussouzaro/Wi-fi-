@@ -230,7 +230,11 @@ local function minhas()
 	FIRE(donos.ChildAdded, rig)
 	rig:SetAttribute("AlvoId", eu.UserId)
 	rig:SetAttribute("Estado", "susto")
-	check(rig.Head:FindFirstChild("Alerta") and rig.Head.Alerta.Texto.Text == "!", "! sobre o dono assustado")
+	if Config.RECURSOS.donoNPC == false then -- v3 (ROUBE-V3-VOO): sem dono NPC, sem "!"
+		check(rig.Head:FindFirstChild("Alerta") == nil, "v3: dono desligado, sem ! sobre a cabeça")
+	else
+		check(rig.Head:FindFirstChild("Alerta") and rig.Head.Alerta.Texto.Text == "!", "! sobre o dono assustado")
+	end
 	local J = M.Poses.juntas(rig)
 	check(J.dir and J.esq and J.qdir and J.qesq, "rig do dono com 4 juntas")
 	local c0 = J.qdir.C0

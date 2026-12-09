@@ -5,7 +5,10 @@
 --   - carregar: os dois braços para cima segurando o carro (atributo Carregando de qualquer jogador);
 --   - atordoado: estrelas girando sobre a cabeça (AtordoadoAte);
 --   - dono (rig R6 do servidor): corre (persegue), anda (volta), braços para cima tremendo (susto), parado = base;
---   - sniper mirando: o policial gira para o alvo.
+--   - sniper mirando: o policial gira para o alvo;
+--   - v3 voo até a chave (atributos VooInicio/VooFim): decolagem com os braços para trás e joelhos dobrados, no ar os
+--     braços esticados para cima (com o corpo deitado pelo servidor = para a frente, estilo super-herói) e as pernas
+--     juntas para trás, no pouso os braços abrem para a frente e as pernas vêm à frente (Poses.anguloVoo).
 -- Funciona em R6 e R15: a rotação é feita no espaço do tronco, em volta do ponto da junta.
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
@@ -15,6 +18,26 @@ local Poses = {}
 Poses.AJUSTES = { DISTANCIA = 160, ARMAR = -2.6, CHICOTE = -5.08, FIM = -2 * math.pi, T_ARMAR = 0.15, T_CHICOTE = 0.12, T_VOLTA = 0.28,
 	BRACO_CIMA = 2.85, CORRE_FREQ = 11, CORRE_AMP = 0.95, ANDA_FREQ = 6, ANDA_AMP = 0.5 }
 local A = Poses.AJUSTES
+--- Pose do voo (rad, positivo = para a frente). DECOLA/POUSA vêm de Config.VOO.
+Poses.AJUSTES.VOO = { DECOLA_BRACO = -0.9, DECOLA_PERNA = 0.55, AR_BRACO = 3.0, AR_PERNA = -0.25, AR_ONDA = 0.12, AR_FREQ = 9,
+	POUSA_BRACO = 1.5, POUSA_PERNA = 0.4, DEPOIS = 0.25 }
+
+--- Ângulos das juntas no voo em u (0..1, > 1 = logo depois do pouso) e no tempo t (s, para a onda no ar).
+--- -> { dir, esq, qdir, qesq } ou nil (sem pose de voo). VC = Config.VOO.
+function Poses.anguloVoo(u: number?, t: number, VC)
+	local P = A.VOO
+	if not u or u < 0 or u > 1 + P.DEPOIS then return nil end
+	if u < VC.DECOLA then
+		local k = u / VC.DECOLA
+		return { dir = P.DECOLA_BRACO * k, esq = P.DECOLA_BRACO * k, qdir = P.DECOLA_PERNA * (1 - k), qesq = P.DECOLA_PERNA * (1 - k) }
+	elseif u <= VC.POUSA then
+		local o = math.sin(t * P.AR_FREQ) * P.AR_ONDA
+		return { dir = P.AR_BRACO + o, esq = P.AR_BRACO - o, qdir = P.AR_PERNA - o, qesq = P.AR_PERNA + o }
+	end
+	local k = math.clamp((u - VC.POUSA) / (1 - VC.POUSA), 0, 1)
+	return { dir = P.AR_BRACO + (P.POUSA_BRACO - P.AR_BRACO) * k, esq = P.AR_BRACO + (P.POUSA_BRACO - P.AR_BRACO) * k,
+		qdir = P.AR_PERNA + (P.POUSA_PERNA - P.AR_PERNA) * k, qesq = P.AR_PERNA + (P.POUSA_PERNA - P.AR_PERNA) * k }
+end
 
 local base = setmetatable({}, { __mode = "k" }) -- [Motor6D] = C0 original
 
@@ -72,6 +95,7 @@ function Poses.criar(ctx)
 	local arremessos = {} -- [userId] = os.clock() do início
 	local armado = false
 	local estrelas = setmetatable({}, { __mode = "k" }) -- [character] = BillboardGui
+	local voou = setmetatable({}, { __mode = "k" }) -- [character] = true enquanto a pose de voo mexe nas pernas
 
 	--- Começa a animação de arremesso do jogador userId (evento Chave).
 	function Poses.arremessar(userId: number)
@@ -121,7 +145,19 @@ function Poses.criar(ctx)
 		local inicio = arremessos[p.UserId]
 		local aArr = inicio and Poses.anguloArremesso(os.clock() - inicio)
 		if inicio and not aArr then arremessos[p.UserId] = nil end
-		if carregando then
+		local vi, vf = p:GetAttribute("VooInicio") or 0, p:GetAttribute("VooFim") or 0
+		local pouso = p:GetAttribute("VooPousoEm") or 0
+		local uVoo = nil
+		if vf > vi and vi > 0 then uVoo = math.clamp((agora - vi) / (vf - vi), 0, 1)
+		elseif pouso > 0 and agora - pouso < A.VOO.DEPOIS then uVoo = 1 + (agora - pouso) end
+		local aVoo = Config.VOO and Poses.anguloVoo(uVoo, t, Config.VOO)
+		if aVoo and not carregando then
+			aplicar(j.dir, aVoo.dir)
+			aplicar(j.esq, aVoo.esq)
+			aplicar(j.qdir, aVoo.qdir)
+			aplicar(j.qesq, aVoo.qesq)
+			voou[ch] = true
+		elseif carregando then
 			aplicar(j.dir, A.BRACO_CIMA)
 			aplicar(j.esq, A.BRACO_CIMA)
 		elseif aArr then
@@ -133,6 +169,11 @@ function Poses.criar(ctx)
 		else
 			aplicar(j.dir, nil)
 			aplicar(j.esq, nil)
+		end
+		if voou[ch] and not aVoo then -- fim do voo: pernas voltam à base
+			aplicar(j.qdir, nil)
+			aplicar(j.qesq, nil)
+			voou[ch] = nil
 		end
 		estrela(ch, (p:GetAttribute("AtordoadoAte") or 0) > agora, t)
 	end
@@ -196,7 +237,6 @@ function Poses.criar(ctx)
 		end)
 		if not ok and not Poses.erro then Poses.erro = err warn("[Poses] " .. tostring(err)) end
 	end)
-	local _ = Config
 end
 
 return Poses
