@@ -504,8 +504,8 @@ local function arco(pai, h, f)
 	EMBLEMA[fx.bioma](m, topo, T)
 	local pl = peca(m, "Nome", Vector3.new(16, 3.6, 0.6), h.cf * CFrame.new(0, cy + R - 6.5, zc), T.arco[1]:Lerp(ESCURO, 0.35), M.SmoothPlastic)
 	local nome = string.upper(Faixas.bioma(f).nome)
-	texto(pl, nome, BRANCO, "Front")
 	texto(pl, nome, BRANCO, "Back", "GuiTras")
+	texto(pl, nome, BRANCO, "Front")
 	soVisual(m)
 	m.Parent = pai
 	return m

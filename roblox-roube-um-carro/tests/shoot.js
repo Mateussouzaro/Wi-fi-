@@ -1,4 +1,4 @@
-// Renders do mapa v2 (G1a, ROUBE-V2-G1a): node tests/shoot.js [nome ...]   (da pasta do projeto)
+// Renders do mapa v3 (ROUBE-V3-MAPA; antes G1a): node tests/shoot.js [nome ...]   (da pasta do projeto)
 // Monta o mapa no mock (tests/dump_mapa.lua), desenha com three.js (Chromium headless + three.module.js do
 // roblox-idols-neon) e grava production/qa/evidence/roube-mapa-<nome>.png. Aproximação da luz Future do Roblox.
 const { chromium } = require('playwright');
@@ -6,14 +6,16 @@ const fs = require('fs'), path = require('path'), os = require('os'), { execSync
 const raiz = path.join(__dirname, '..');
 const three = [path.join(raiz, 'tests/three.module.js'), path.join(raiz, '../roblox-idols-neon/tests/three.module.js'), path.join(raiz, '../roblox-fazenda-amiga/tests/three.module.js')].find(f => fs.existsSync(f));
 const saida = path.join(raiz, '../production/qa/evidence');
+// [câmera, alvo, fov, névoa? [cor, perto, longe]] (ROUBE-V3-MAPA: névoa por bioma, como o Shared/Clima no cliente)
 const SHOTS = {
-  visao: [[150, 230, -150], [0, 0, 190], 58],
-  bases: [[0, 120, 40], [0, 0, -140], 72],
-  praca: [[0, 28, -22], [0, 4, -95], 68],
-  praia: [[22, 15, 28], [-8, 3, 66], 62],
-  lava: [[22, 16, 188], [-6, 3, 226], 62],
-  espaco: [[22, 18, 340], [0, 8, 398], 64],
-  plataforma: [[0, 7, -12], [0, 3, 140], 66],
+  visao: [[0, 95, -70], [0, 0, 200], 60, [0xc8e6ff, 300, 1300]],
+  grama: [[0, 12, -14], [0, 9, 60], 66, [0xd6f2c8, 260, 1300]],
+  neve: [[0, 14, 150], [0, 9, 230], 66, [0xe2f0ff, 220, 1100]],
+  doces: [[0, 14, 270], [0, 9, 350], 66, [0xffd8ec, 220, 1100]],
+  lava: [[0, 14, 190], [0, 9, 270], 66, [0xff9670, 200, 1000]],
+  espaco: [[0, 14, 345], [0, 16, 430], 66, [0x786ec8, 240, 1200]],
+  cobertura: [[8, 7, 108], [-15, 3, 160], 62, [0xbee2be, 260, 1300]],
+  torre: [[26, 30, 368], [0, 30, 410], 64, [0x786ec8, 300, 1400]],
 };
 execSync('python3 -I tests/luau2lua.py src tests/_lua', { cwd: raiz });
 const out = execSync('node tests/run_t.js tests/dump_mapa.lua', { cwd: raiz, maxBuffer: 1 << 30 }).toString();
@@ -86,7 +88,7 @@ for (const p of parts) {
   me.castShadow = !neon && op >= 1 && !(p.nc && Math.max(sx, sy, sz) < 1); me.receiveShadow = true; sc.add(me);
 }
 const cam = new THREE.PerspectiveCamera(60, W / H, 0.5, 4000);
-window.shot = (pos, look, fov) => { cam.fov = fov || 60; cam.updateProjectionMatrix(); cam.position.set(...pos); cam.lookAt(...look); r.render(sc, cam); return true; };
+window.shot = (pos, look, fov, nv) => { const n = nv || [0xc8e6ff, 500, 1500]; sc.fog.color.setHex(n[0]); sc.fog.near = n[1]; sc.fog.far = n[2]; cam.fov = fov || 60; cam.updateProjectionMatrix(); cam.position.set(...pos); cam.lookAt(...look); r.render(sc, cam); return true; };
 await Promise.all(espera);
 window.ready = true;
 </script></body></html>`;
@@ -106,8 +108,8 @@ window.ready = true;
   fs.mkdirSync(saida, { recursive: true });
   const nomes = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SHOTS);
   for (const n of nomes) {
-    await p.evaluate(([a, c, f]) => window.shot(a, c, f), SHOTS[n]);
-    const f = path.join(saida, `roube-v2-mapa-${n}.png`);
+    await p.evaluate(([a, c, f, nv]) => window.shot(a, c, f, nv), SHOTS[n]);
+    const f = path.join(saida, `roube-v3-mapa-${n}.png`);
     await p.screenshot({ path: f }); console.log(f);
   }
   await b.close();

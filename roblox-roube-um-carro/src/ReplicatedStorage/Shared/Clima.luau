@@ -11,16 +11,16 @@ local Clima = {}
 Clima.PADRAO = { cor = rgb(199, 225, 255), decay = rgb(110, 170, 255), densidade = 0.26, haze = 1.1, tint = rgb(255, 255, 255) }
 --- Por bioma (id de Config.CORREDOR.BIOMAS).
 Clima.BIOMAS = {
-	grama = { cor = rgb(214, 242, 200), decay = rgb(120, 200, 110), densidade = 0.28, haze = 1.2, tint = rgb(255, 255, 246) },
-	praia = { cor = rgb(200, 240, 255), decay = rgb(80, 200, 240), densidade = 0.25, haze = 1.0, tint = rgb(248, 255, 255) },
-	deserto = { cor = rgb(255, 226, 172), decay = rgb(240, 170, 90), densidade = 0.32, haze = 2.0, tint = rgb(255, 246, 226) },
-	floresta = { cor = rgb(190, 226, 190), decay = rgb(60, 140, 80), densidade = 0.36, haze = 1.6, tint = rgb(240, 255, 240) },
-	neve = { cor = rgb(226, 240, 255), decay = rgb(150, 200, 255), densidade = 0.38, haze = 2.2, tint = rgb(240, 248, 255) },
-	lava = { cor = rgb(255, 150, 110), decay = rgb(200, 60, 30), densidade = 0.40, haze = 2.0, tint = rgb(255, 226, 212) },
-	neon = { cor = rgb(200, 150, 255), decay = rgb(120, 60, 200), densidade = 0.36, haze = 1.4, tint = rgb(240, 226, 255) },
-	doces = { cor = rgb(255, 216, 236), decay = rgb(255, 140, 200), densidade = 0.32, haze = 1.6, tint = rgb(255, 240, 248) },
-	cogumelos = { cor = rgb(220, 190, 255), decay = rgb(150, 100, 220), densidade = 0.34, haze = 1.6, tint = rgb(246, 236, 255) },
-	espaco = { cor = rgb(120, 110, 200), decay = rgb(40, 30, 110), densidade = 0.30, haze = 0.6, tint = rgb(230, 230, 255) },
+	grama = { cor = rgb(214, 242, 200), decay = rgb(120, 200, 110), densidade = 0.26, haze = 1.2, tint = rgb(255, 255, 246) },
+	praia = { cor = rgb(200, 240, 255), decay = rgb(80, 200, 240), densidade = 0.24, haze = 1.0, tint = rgb(248, 255, 255) },
+	deserto = { cor = rgb(255, 226, 172), decay = rgb(240, 170, 90), densidade = 0.28, haze = 2.0, tint = rgb(255, 246, 226) },
+	floresta = { cor = rgb(190, 226, 190), decay = rgb(60, 140, 80), densidade = 0.29, haze = 1.6, tint = rgb(240, 255, 240) },
+	neve = { cor = rgb(226, 240, 255), decay = rgb(150, 200, 255), densidade = 0.30, haze = 2.2, tint = rgb(240, 248, 255) },
+	lava = { cor = rgb(255, 150, 110), decay = rgb(200, 60, 30), densidade = 0.32, haze = 2.0, tint = rgb(255, 226, 212) },
+	neon = { cor = rgb(200, 150, 255), decay = rgb(120, 60, 200), densidade = 0.29, haze = 1.4, tint = rgb(240, 226, 255) },
+	doces = { cor = rgb(255, 216, 236), decay = rgb(255, 140, 200), densidade = 0.28, haze = 1.6, tint = rgb(255, 240, 248) },
+	cogumelos = { cor = rgb(220, 190, 255), decay = rgb(150, 100, 220), densidade = 0.28, haze = 1.6, tint = rgb(246, 236, 255) },
+	espaco = { cor = rgb(120, 110, 200), decay = rgb(40, 30, 110), densidade = 0.27, haze = 0.6, tint = rgb(230, 230, 255) },
 }
 Clima.TRANSICAO = 10 -- studs de mistura antes da divisa de cada faixa
 Clima.LARGURA = 70 -- |x| até onde a câmera ainda "está" no corredor (paredes incluídas)
