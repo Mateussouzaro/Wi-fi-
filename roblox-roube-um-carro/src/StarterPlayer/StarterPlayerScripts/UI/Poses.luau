@@ -9,6 +9,8 @@
 --   - v3 voo até a chave (atributos VooInicio/VooFim): decolagem com os braços para trás e joelhos dobrados, no ar os
 --     braços esticados para cima (com o corpo deitado pelo servidor = para a frente, estilo super-herói) e as pernas
 --     juntas para trás, no pouso os braços abrem para a frente e as pernas vêm à frente (Poses.anguloVoo).
+-- ROUBE-BONITO-FX: comemoração depois de entregar (Poses.comemorar: aceno com o braço direito e os dois braços para cima
+-- no fim, Config.FX.COMEMORA_T) e carregar mais vivo (braços acompanham o balanço do carro, UI/Juice).
 -- Funciona em R6 e R15: a rotação é feita no espaço do tronco, em volta do ponto da junta.
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
@@ -21,6 +23,15 @@ local A = Poses.AJUSTES
 --- Pose do voo (rad, positivo = para a frente). DECOLA/POUSA vêm de Config.VOO.
 Poses.AJUSTES.VOO = { DECOLA_BRACO = -0.9, DECOLA_PERNA = 0.55, AR_BRACO = 3.0, AR_PERNA = -0.25, AR_ONDA = 0.12, AR_FREQ = 9,
 	POUSA_BRACO = 1.5, POUSA_PERNA = 0.4, DEPOIS = 0.25 }
+
+--- Braços na comemoração em t (s desde o início, até `dur`): -> dir, esq (rad) ou nil (acabou).
+--- Primeira metade: acena com a direita; segunda: os dois braços para cima pulando ("uhul!").
+function Poses.anguloComemora(t: number, dur: number)
+	if t < 0 or t >= dur then return nil end
+	if t < dur * 0.55 then return A.BRACO_CIMA - 0.25 + math.sin(t * 14) * 0.35, 0 end
+	local s = math.abs(math.sin(t * 10)) * 0.25
+	return A.BRACO_CIMA - s, A.BRACO_CIMA - s
+end
 
 --- Ângulos das juntas no voo em u (0..1, > 1 = logo depois do pouso) e no tempo t (s, para a onda no ar).
 --- -> { dir, esq, qdir, qesq } ou nil (sem pose de voo). VC = Config.VOO.
@@ -96,6 +107,15 @@ function Poses.criar(ctx)
 	local armado = false
 	local estrelas = setmetatable({}, { __mode = "k" }) -- [character] = BillboardGui
 	local voou = setmetatable({}, { __mode = "k" }) -- [character] = true enquanto a pose de voo mexe nas pernas
+	local comemora = {} -- [userId] = os.clock() do início
+	local FXC = Config.FX
+
+	--- Comemoração do jogador userId (o carro dele caiu na vaga: UI/Chegada).
+	function Poses.comemorar(userId: number) comemora[userId] = os.clock() end
+	function Poses.comemorando(userId: number): boolean
+		local c = comemora[userId]
+		return c ~= nil and os.clock() - c < (FXC and FXC.COMEMORA_T or 2)
+	end
 
 	--- Começa a animação de arremesso do jogador userId (evento Chave).
 	function Poses.arremessar(userId: number)
@@ -158,8 +178,13 @@ function Poses.criar(ctx)
 			aplicar(j.qesq, aVoo.qesq)
 			voou[ch] = true
 		elseif carregando then
-			aplicar(j.dir, A.BRACO_CIMA)
-			aplicar(j.esq, A.BRACO_CIMA)
+			local bal = FXC and math.sin(t * FXC.BALANCO_FREQ * 0.5) * 0.08 or 0 -- segue a inclinação do carro (UI/Juice)
+			aplicar(j.dir, A.BRACO_CIMA + bal)
+			aplicar(j.esq, A.BRACO_CIMA - bal)
+		elseif comemora[p.UserId] and Poses.anguloComemora(os.clock() - comemora[p.UserId], FXC and FXC.COMEMORA_T or 2) then
+			local d, e = Poses.anguloComemora(os.clock() - comemora[p.UserId], FXC and FXC.COMEMORA_T or 2)
+			aplicar(j.dir, d)
+			aplicar(j.esq, e ~= 0 and e or nil)
 		elseif aArr then
 			aplicar(j.dir, aArr)
 			aplicar(j.esq, -aArr * 0.25)

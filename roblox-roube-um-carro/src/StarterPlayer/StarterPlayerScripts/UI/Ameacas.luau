@@ -6,8 +6,12 @@
 -- v3 (Story: ROUBE-V3-VOO): sem dono NPC (Config.RECURSOS.donoNPC = false: nada de "!" nem aviso do dono); mira perdida
 -- atrás da cobertura (PerdidaEm do sniper): o laser apaga em Config.SNIPER.PERDE s e a carga zera; selo "ESCONDIDO"
 -- quando o atributo Escondido do jogador local está ligado e ele carrega um carro.
+-- ROUBE-BONITO-FX (com UI/Efeitos, Config.FX): o laser muda de amarelo para vermelho com a carga e ganha um brilho
+-- (Beam) em volta do núcleo; tiro com clarão na boca, traço e faíscas no acerto; tela pisca vermelho e treme se o tiro
+-- me acerta; vinheta vermelha nas bordas enquanto miram em mim; a cobertura mais próxima brilha verde quando escondido.
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 
 local Ameacas = {}
 
@@ -73,6 +77,34 @@ function Ameacas.criar(ctx)
 		local l = lasers[s]
 		if l then l.feixe:Destroy() l.ponto:Destroy() lasers[s] = nil end
 	end
+	local function efeitos() return ctx.modulos.Efeitos end
+	--- Brilho do laser: Beam largo e suave preso às pontas do núcleo (some com ele).
+	local function brilhoLaser(l)
+		if l.brilho or not efeitos() then return l.brilho end
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Name, a1.Name = "Ponta0", "Ponta1"
+		a0.Parent, a1.Parent = l.feixe, l.feixe
+		local b = Instance.new("Beam")
+		b.Name = "Brilho"
+		b.Attachment0, b.Attachment1 = a0, a1
+		b.FaceCamera = true
+		b.LightEmission = 1
+		b.Segments = 1
+		b.Parent = l.feixe
+		l.brilho, l.a0, l.a1 = b, a0, a1
+		return b
+	end
+	local function desenharBrilho(l, k, comprimento, aceso)
+		local b = brilhoLaser(l)
+		if not b then return end
+		l.a0.Position, l.a1.Position = Vector3.new(0, 0, -comprimento / 2), Vector3.new(0, 0, comprimento / 2)
+		local cor = efeitos().corLaser(k)
+		local w = Config.FX.LASER_BRILHO * (0.3 + 0.7 * k)
+		b.Width0, b.Width1 = w, w
+		b.Color = ColorSequence.new(cor)
+		b.Transparency = NumberSequence.new(aceso and (0.75 - 0.35 * k) or 0.95)
+		l.feixe.Color, l.ponto.Color = cor, cor
+	end
 	local function hrpDe(uid)
 		local p = Players:GetPlayerByUserId(uid)
 		local ch = p and p.Character
@@ -92,9 +124,25 @@ function Ameacas.criar(ctx)
 		Tema.animar(clarao, 0.2, { Size = Vector3.new(6, 6, 6), Transparency = 1 })
 		task.delay(0.25, function() clarao:Destroy() end)
 		ctx.som("erro")
-		local _ = alvo
+		local FX = efeitos()
+		if FX then
+			FX.bola(de, Color3.fromRGB(255, 200, 80), 8, 0.18) -- clarão da boca
+			local ate = alvo and alvo.Position
+			if ate then
+				FX.traco(de, ate, Color3.fromRGB(255, 240, 180), 0.4)
+				if s:GetAttribute("Acertou") then
+					FX.estouro(ate, { nome = "Acerto", cor = ColorSequence.new(Color3.fromRGB(255, 230, 120), Color3.fromRGB(255, 80, 30)),
+						n = Config.FX.FAISCAS, vel = { 14, 26 }, vida = { 0.25, 0.5 }, tam = 0.5, gravidade = -40 })
+					if (s:GetAttribute("AlvoId") or 0) == eu.UserId then
+						FX.flash(C.vermelho, Config.FX.FLASH_ACERTO, 0.4)
+						FX.tremer(0.9, 0.3)
+					end
+				end
+			end
+		end
 	end
 
+	Ameacas.tiro = tiro
 	local function passoSnipers(agora)
 		local pasta = workspace:FindFirstChild("Snipers")
 		if not pasta then return false end
@@ -133,11 +181,13 @@ function Ameacas.criar(ctx)
 				l.ponto.Size = Vector3.new(0.6 + k, 0.6 + k, 0.6 + k)
 				l.ponto.CFrame = CFrame.new(ate)
 				l.ponto.Transparency = aceso and 0.1 or 0.6
+				desenharBrilho(l, k, (ate - de).Magnitude, aceso)
 				local luz = s:FindFirstChild("Luz", true)
 				if luz then luz.Brightness = 3 * k end
 				if alvoId == eu.UserId then
 					mirandoEm = true
 					setCarga(k)
+					Ameacas.cargaMinha = k
 				end
 			else
 				apagar(s)
@@ -225,8 +275,44 @@ function Ameacas.criar(ctx)
 	end
 
 	-- ------------------------------------------------------------- avisos do jogador local
+	-- cobertura com brilho verde (escondido)
+	local brilhoCob = nil
+	local function cobertura(sim)
+		local FX = efeitos()
+		if not FX then return end
+		local ch = eu.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		local melhor, dm = nil, Config.FX.COBERTURA_RAIO
+		if sim and hrp then
+			local ok, lista = pcall(function() return CollectionService:GetTagged(S.COBERTURA_TAG or "Cobertura") end)
+			for _, p in ipairs(ok and lista or {}) do
+				if p:IsA("BasePart") then
+					local d = (p.Position - hrp.Position).Magnitude
+					if d < dm then melhor, dm = p, d end
+				end
+			end
+		end
+		if not melhor then
+			if brilhoCob then brilhoCob:Destroy() brilhoCob = nil end
+			return
+		end
+		if not brilhoCob or brilhoCob.Adornee ~= melhor then
+			if brilhoCob then brilhoCob:Destroy() end
+			brilhoCob = Instance.new("Highlight")
+			brilhoCob.Name = "CoberturaBrilho"
+			brilhoCob.FillColor = C.verde
+			brilhoCob.OutlineColor = Color3.fromRGB(170, 255, 170)
+			brilhoCob.DepthMode = Enum.HighlightDepthMode.Occluded
+			brilhoCob.Adornee = melhor
+			brilhoCob.Parent = melhor
+		end
+		brilhoCob.FillTransparency = 0.72 + 0.12 * math.sin(os.clock() * 4)
+	end
+	Ameacas.cobertura = function() return brilhoCob end
+
 	local function atualizarAviso()
 		local agora = ctx.agora()
+		Ameacas.cargaMinha = 0
 		local sniper = passoSnipers(agora)
 		local atordoadoAte = eu:GetAttribute("AtordoadoAte") or 0
 		local dd = donoAtras()
@@ -244,6 +330,11 @@ function Ameacas.criar(ctx)
 		aviso.Carga.Visible = mostrarCarga
 		local carregando = (eu:GetAttribute("Carregando") or "") ~= ""
 		selo.Visible = carregando and eu:GetAttribute("Escondido") == true and not sniper and not ctx.menuAberto
+		local FX = efeitos()
+		if FX then
+			FX.vinheta(sniper and (0.35 + 0.65 * Ameacas.cargaMinha) or 0)
+			cobertura(selo.Visible)
+		end
 	end
 	Ameacas.atualizar = atualizarAviso
 	RunService.RenderStepped:Connect(function()

@@ -3,14 +3,21 @@
 -- Config.LONA.REVELACAO s, com um clarão na cor da raridade (e coluna de luz do Lendário para cima). Para quem pegou,
 -- um banner central: "PEGOU!" + raridade piscando; no fim, o nome e o desenho do carro e "CORRA PARA A BASE!".
 -- Tudo local (o servidor some com a lona em RevelaEm).
+-- ROUBE-BONITO-FX: a lona tremula como pano enquanto voa (Revelacao.puxar com onda), clarão maior e, do Lendário para
+-- cima (Config.FX.FEIXES_MIN_R), feixes de luz girando (UI/Efeitos). Brilhos no carro, nome em 3D e a câmera que segura
+-- no carro ficam no UI/Juice.
 local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+local ONDA = require(RS:WaitForChild("Shared"):WaitForChild("Config")).FX.LONA_ONDA
 
 local Revelacao = {}
 
 --- Pose da lona puxada em u (0..1): sobe, recua e gira para trás. -> CFrame relativo à pose inicial
+--- A onda de pano (Config.FX.LONA_ONDA) é zero no começo e no fim: as poses de u = 0 e u = 1 não mudam.
 function Revelacao.puxar(u: number): CFrame
 	local e = u * u * (3 - 2 * u)
-	return CFrame.new(0, 9 * e, 7 * e) * CFrame.Angles(-1.6 * e, 0, 0.35 * e)
+	local onda = ONDA * 4 * e * (1 - e) * math.sin(u * math.pi * 7)
+	return CFrame.new(0, 9 * e, 7 * e) * CFrame.Angles(-1.6 * e + onda, onda * 0.6, 0.35 * e + onda * 0.8)
 end
 
 function Revelacao.criar(ctx)
@@ -112,6 +119,13 @@ function Revelacao.criar(ctx)
 		luz.Color, luz.Range, luz.Brightness = cor, 24, 4
 		luz.Parent = bola
 		Tema.animar(bola, dur, { Size = Vector3.new(16, 16, 16), Transparency = 1 })
+		local FX = ctx.modulos.Efeitos
+		if FX then
+			FX.anel(pivo.Position - Vector3.new(0, 1, 0), cor, 18, 0.6)
+			FX.estouro(pivo.Position + Vector3.new(0, 2, 0), { nome = "BrilhoRevela", cor = ColorSequence.new(cor, Color3.new(1, 1, 1)), n = 14 + 4 * r,
+				vel = { 10, 24 }, vida = { 0.6, 1.1 }, gravidade = -12 })
+			if r >= Config.FX.FEIXES_MIN_R then FX.feixesLuz(pivo, cor, dur * 1.8) end
+		end
 		local coluna = nil
 		if r >= 5 then
 			coluna = Instance.new("Part")

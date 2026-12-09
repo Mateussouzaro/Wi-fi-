@@ -102,6 +102,7 @@ function Medidor.criar(ctx)
 		local b = Config.CORREDOR.BIOMAS[r.faixa]
 		rot.Text = ctx.t("arr_faixa", r.faixa, b and b.nome or "")
 		if r.perfeita then
+			if ctx.modulos.Efeitos then ctx.modulos.Efeitos.perfeito() end -- ROUBE-BONITO-FX: raios, clarão, FOV
 			perfeito.Visible = true
 			local esc = perfeito:FindFirstChild("Escala") or Tema.novo("UIScale", { Name = "Escala" }, perfeito)
 			esc.Scale = 0.4
@@ -234,8 +235,9 @@ function Medidor.criar(ctx)
 		p.Parent = pai
 		return p
 	end
-	--- Monta a chave dourada (argola, haste, dentes) com rastro e luz. -> Model, haste
-	function Medidor.chave()
+	--- Monta a chave dourada (argola, haste, dentes) com rastro e luz. `cor` (ROUBE-BONITO-FX) = cor do resultado do
+	--- medidor no rastro (raridade da faixa; ouro no PERFEITO). -> Model, haste
+	function Medidor.chave(cor)
 		local m = Instance.new("Model")
 		m.Name = "Chave"
 		local haste = peca(m, "Haste", Vector3.new(0.35, 0.35, 2.2), OURO)
@@ -249,14 +251,25 @@ function Medidor.criar(ctx)
 		local tr = Instance.new("Trail")
 		tr.Name = "Rastro"
 		tr.Attachment0, tr.Attachment1 = a0, a1
-		tr.Color = ColorSequence.new(OURO, Color3.new(1, 1, 1))
+		tr.Color = ColorSequence.new(cor or OURO, Color3.new(1, 1, 1))
 		tr.Transparency = NumberSequence.new(0.1, 1)
 		tr.Lifetime = 0.45
+		tr.WidthScale = NumberSequence.new(1, 0.2)
+		-- brilho na argola (ROUBE-BONITO-FX): estrelinhas brancas/douradas que ficam para trás
+		local brilho = Instance.new("ParticleEmitter")
+		brilho.Name = "Brilho"
+		brilho.Color = ColorSequence.new(Color3.new(1, 1, 1), cor or OURO)
+		brilho.LightEmission = 1
+		brilho.Size = NumberSequence.new(0.7, 0)
+		brilho.Speed = NumberRange.new(1, 3)
+		brilho.Lifetime = NumberRange.new(0.25, 0.45)
+		brilho.Rate = Config.FX.CHAVE_BRILHO
+		brilho.Parent = argola
 		tr.LightEmission = 1
 		tr.FaceCamera = true
 		tr.Parent = haste
 		local luz = Instance.new("PointLight")
-		luz.Color, luz.Range, luz.Brightness = OURO, 12, 2
+		luz.Color, luz.Range, luz.Brightness = cor or OURO, 12, 2
 		luz.Parent = haste
 		return m, haste, argola, dente
 	end
@@ -266,6 +279,11 @@ function Medidor.criar(ctx)
 		burst.Transparency = 0.2
 		Tema.animar(burst, 0.45, { Size = Vector3.new(14, 14, 14), Transparency = 1 })
 		task.delay(0.5, function() burst:Destroy() end)
+		local FX = ctx.modulos.Efeitos -- ROUBE-BONITO-FX: anel de impacto e faíscas no ponto
+		if FX then
+			FX.anel(c.ate, cor)
+			FX.estouro(c.ate + Vector3.new(0, 1, 0), { nome = "FaiscasChave", cor = ColorSequence.new(cor, Color3.new(1, 1, 1)), n = 18, vel = { 10, 20 }, espalha = 70, gravidade = -30 })
+		end
 	end
 	local function marcarReserva(c)
 		if farol then farol:Destroy() farol = nil end
@@ -311,13 +329,14 @@ function Medidor.criar(ctx)
 		if type(c) ~= "table" or typeof(c.de) ~= "Vector3" or typeof(c.ate) ~= "Vector3" then return end
 		local minha = c.jogadorId == eu.UserId
 		if ctx.modulos.Poses then ctx.modulos.Poses.arremessar(c.jogadorId) end
-		local m, haste = Medidor.chave()
+		local r = c.faixa and Medidor.raridadeDaFaixa(Config, c.faixa) or 1
+		local cor = Config.RARIDADES[r].cor2 or Config.RARIDADES[r].cor
+		if c.perfeita then cor = OURO end
+		local m, haste = Medidor.chave(cor)
 		m.Parent = fx()
 		local dist = (c.ate - c.de).Magnitude
 		local dur = Medidor.duracao(L, dist)
 		local h = dist * L.VOO_ALTURA
-		local r = c.faixa and Medidor.raridadeDaFaixa(Config, c.faixa) or 1
-		local cor = Config.RARIDADES[r].cor2 or Config.RARIDADES[r].cor
 		local inicio = ctx.agora()
 		local cam = workspace.CurrentCamera
 		local camAntes = cam and cam.CameraType
@@ -326,7 +345,8 @@ function Medidor.criar(ctx)
 		con = RunService.RenderStepped:Connect(function()
 			local u = math.clamp((ctx.agora() - inicio) / dur, 0, 1)
 			local pos = Medidor.arco(c.de, c.ate, h, u)
-			m:PivotTo(CFrame.new(pos) * CFrame.Angles(u * 14, u * 5, 0))
+			local giro = (ctx.agora() - inicio) * Config.FX.CHAVE_GIRO -- ROUBE-BONITO-FX: gira no ar e brilha
+			m:PivotTo(CFrame.new(pos) * CFrame.Angles(giro, giro * 0.35, math.sin(giro) * 0.4))
 			if minha and cam then
 				local atras = Vector3.new(0, 7, -16)
 				cam.CFrame = CFrame.lookAt(pos + atras, pos + Vector3.new(0, 0, 6))

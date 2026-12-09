@@ -2,6 +2,8 @@
 -- O SERVIDOR já pôs o carro na vaga (CFrame final, GarageService.adicionarCarro) e marcou os atributos ChegadaTipo,
 -- ChegadaDe (esteira ou portão), ChegadaPortao e ChegadaEm. Aqui, só no cliente, o carro rola da origem até o portão e
 -- do portão até a vaga (PivotTo local, nunca replicado) e solta faísca + confete na cor da raridade. Sem dado de jogo.
+-- ROUBE-BONITO-FX: na ENTREGA (ChegadaTipo "entrega") o carro cai do alto na vaga e quica (UI/Efeitos.queda), com
+-- poeira no impacto, confete + moedas, "+$X/s" em 3D (renda do carro) e o dono comemora (UI/Poses.comemorar).
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -95,16 +97,61 @@ function Chegada.observar(model)
 	if type(em) ~= "number" or typeof(de) ~= "Vector3" or typeof(portao) ~= "Vector3" then return false end
 	if ctxRef and ctxRef.agora() - em > Chegada.AJUSTES.JANELA then return false end -- entrou depois (streaming, novo jogador)
 	local final = model:GetPivot()
+	local FX = ctxRef and ctxRef.modulos and ctxRef.modulos.Efeitos
+	if FX and model:GetAttribute("ChegadaTipo") == "entrega" then
+		model:PivotTo(final + Vector3.new(0, ctxRef.Config.FX.QUEDA_ALT, 0))
+		table.insert(ativos, { model = model, queda = true, t = 0, final = final, raridade = model:GetAttribute("Raridade") or 1 })
+		return true
+	end
 	local pontos = Chegada.trajeto(de, portao, final)
 	model:PivotTo(pontos[1])
 	table.insert(ativos, { model = model, pontos = pontos, t = 0, final = final, raridade = model:GetAttribute("Raridade") or 1 })
 	return true
 end
 
+--- Fim da entrega: moedas, "+$/s" em 3D e o dono comemora.
+function Chegada.entregue(a)
+	local FX = ctxRef and ctxRef.modulos and ctxRef.modulos.Efeitos
+	if not FX then return end
+	local pos = a.final.Position
+	FX.moedas(pos + Vector3.new(0, 3, 0))
+	FX.confete(pos + Vector3.new(0, 4, 0))
+	local def = ctxRef.CarCatalog.get(a.model:GetAttribute("CarroId") or "")
+	if def then
+		local ok, renda = pcall(ctxRef.Economia.renda, def)
+		if ok and type(renda) == "number" then
+			FX.texto3D(pos + Vector3.new(0, 7, 0), ctxRef.t("fx_renda", ctxRef.Formato.dinheiro(math.floor(renda + 0.5))), ctxRef.Tema.COR.dinheiro)
+		end
+	end
+	local dono = a.model:GetAttribute("DonoId")
+	if type(dono) == "number" and ctxRef.modulos.Poses and ctxRef.modulos.Poses.comemorar then ctxRef.modulos.Poses.comemorar(dono) end
+	ctxRef.som("moedas")
+end
+
 --- Avança as animações (RenderStepped). No fim volta ao CFrame exato do servidor e solta a explosão.
 function Chegada.passo(dt: number)
 	for i = #ativos, 1, -1 do
 		local a = ativos[i]
+		if a.queda then
+			local F = ctxRef.Config.FX
+			a.t += dt / F.QUEDA_T
+			local FX = ctxRef.modulos.Efeitos
+			if not a.model.Parent then
+				table.remove(ativos, i)
+			elseif a.t >= 1 then
+				a.model:PivotTo(a.final)
+				table.remove(ativos, i)
+				Chegada.explosao(a.final, a.raridade)
+				Chegada.entregue(a)
+			else
+				a.model:PivotTo(a.final + Vector3.new(0, FX.queda(a.t) * F.QUEDA_ALT, 0))
+				if not a.bateu and a.t >= 0.55 then
+					a.bateu = true
+					FX.anel(a.final.Position, Color3.new(1, 1, 1), 12, 0.45)
+					FX.nuvem(a.final.Position + Vector3.new(0, 1, 0), 6, 0.5, Color3.fromRGB(235, 222, 196))
+				end
+			end
+		else
 		a.t += dt / Chegada.AJUSTES.TEMPO
 		if not a.model.Parent then
 			table.remove(ativos, i)
@@ -115,6 +162,7 @@ function Chegada.passo(dt: number)
 			if ctxRef then ctxRef.som("compra") end
 		else
 			a.model:PivotTo(Chegada.amostrar(a.pontos, suave(a.t)))
+		end
 		end
 	end
 end

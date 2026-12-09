@@ -17,6 +17,24 @@ local W, H = 600, 290
 function BarracasUI.criar(ctx)
 	local Tema, Fmt, Cat, Eco, Config = ctx.Tema, ctx.Formato, ctx.CarCatalog, ctx.Economia, ctx.Config
 	local C = Tema.COR
+	--- Efeito no mundo, em volta do jogador local (ROUBE-BONITO-FX, UI/Efeitos): "venda" = chuva de dinheiro e "+$";
+	--- "fusao" = vórtice na cor da raridade nova (valor = raridade).
+	function BarracasUI.efeito(tipo: string, valor)
+		local FX = ctx.modulos.Efeitos
+		local ch = ctx.jogador.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		if not (FX and hrp) then return end
+		local pos = hrp.Position + hrp.CFrame.LookVector * 4
+		if tipo == "venda" then
+			FX.moedas(pos, Config.FX.VENDA_MOEDAS)
+			FX.anel(pos - Vector3.new(0, 2.6, 0), C.dinheiro, 10, 0.5)
+			if type(valor) == "number" then FX.texto3D(pos + Vector3.new(0, 4, 0), ctx.t("fx_vendido", Fmt.dinheiro(valor)), C.dinheiro, 1.8) end
+			FX.flash(C.dinheiro, 0.75, 0.3)
+		elseif tipo == "fusao" then
+			local rar = Config.RARIDADES[valor] or Config.RARIDADES[1]
+			FX.vortice(pos, rar.cor2 or rar.cor)
+		end
+	end
 	local COR = { vender = C.verde, fusao = C.roxo, rastros = C.ciano, bonus = C.laranja, lanches = C.rosa, pinturas = C.azul, robux = C.verde }
 	ctx.loja = ctx.loja or { rastros = {}, rastroAtivo = "", pinturas = {}, boosts = {}, lanche = "", lancheAte = 0, precos = {}, passes = {} }
 	local P = {}
@@ -123,6 +141,7 @@ function BarracasUI.criar(ctx)
 					if ok then
 						ctx.notificar(ctx.t("lj_vendeu", def.nome, Fmt.dinheiro(type(v) == "number" and v or valor)), "dinheiro")
 						ctx.som("moedas")
+						BarracasUI.efeito("venda", type(v) == "number" and v or valor) -- ROUBE-BONITO-FX
 					end
 				end)
 			end)
@@ -201,6 +220,7 @@ function BarracasUI.criar(ctx)
 					if ok then
 						table.clear(sel)
 						ctx.som("uau")
+						BarracasUI.efeito("fusao", rNovo) -- ROUBE-BONITO-FX
 						revelar(res)
 						desenhar()
 					end

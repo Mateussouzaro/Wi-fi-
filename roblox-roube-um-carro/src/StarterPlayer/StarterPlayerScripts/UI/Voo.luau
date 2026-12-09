@@ -4,8 +4,13 @@
 --     e segue o voo com o campo de visão aberto (Config.VOO.FOV), faixa "VOANDO ATÉ A CHAVE!" e linhas de vento na tela;
 --   - todos os jogadores: rastro de vento (Trail) no personagem, poeira na decolagem (VooDe) e no pouso (VooPousoEm).
 -- A pose (decolagem, braços para a frente, pouso) é do UI/Poses.
+-- ROUBE-BONITO-FX (Config.FX, com UI/Efeitos): rampa do campo de visão pelo progresso do voo, nuvenzinhas atrás de quem
+-- voa, onda de choque + tremor no pouso e voo LISO para todo mundo: cada cliente redesenha o HumanoidRootPart de quem voa
+-- pelo mesmo arco do servidor (Shared/Voo.cframe com VooDe/VooAte/VooInicio/VooFim e o relógio do servidor), em vez de
+-- esperar a física replicada (que chega a ~20-30 Hz e treme). Só local: o servidor continua dono da física.
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
 
 local VooUI = {}
 
@@ -24,10 +29,30 @@ function VooUI.linhas(u: number, t: number, n: number)
 	return l
 end
 
+--- Progresso u (0..1) do voo de `p` agora, ou nil (não está no ar).
+function VooUI.progresso(p, agora: number): number?
+	local vi, vf = p:GetAttribute("VooInicio") or 0, p:GetAttribute("VooFim") or 0
+	if p:GetAttribute("Voando") ~= true or vi <= 0 or vf <= vi then return nil end
+	local u = (agora - vi) / (vf - vi)
+	if u < 0 or u >= 1 then return nil end
+	return u
+end
+
+--- CFrame do HumanoidRootPart de `p` no arco do servidor agora (Shared/Voo), ou nil.
+function VooUI.cframeArco(Voo, p, agora: number)
+	local u = VooUI.progresso(p, agora)
+	local de, ate = p:GetAttribute("VooDe"), p:GetAttribute("VooAte")
+	if not u or typeof(de) ~= "Vector3" or typeof(ate) ~= "Vector3" then return nil end
+	return Voo.cframe(de, ate, Voo.altura((ate - de).Magnitude), u), u
+end
+
 function VooUI.criar(ctx)
 	local Tema, Config = ctx.Tema, ctx.Config
 	local C, V = Tema.COR, Config.VOO
 	local eu = ctx.jogador
+	local Voo = require(RS:WaitForChild("Shared"):WaitForChild("Voo"))
+	local F = Config.FX
+	local function efeitos() return ctx.modulos.Efeitos end
 	local tela = ctx.tela("RoubeVoo", 6)
 	local raiz = ctx.raiz(tela)
 	VooUI.tela = tela
@@ -130,7 +155,7 @@ function VooUI.criar(ctx)
 				cam.CameraType = Enum.CameraType.Custom
 				if hum then cam.CameraSubject = hum end
 				fovAntes = fovAntes or cam.FieldOfView
-				Tema.animar(cam, 0.35, { FieldOfView = V.FOV })
+				if not efeitos() then Tema.animar(cam, 0.35, { FieldOfView = V.FOV }) end -- com Efeitos: rampa por quadro
 			elseif fovAntes then
 				Tema.animar(cam, 0.4, { FieldOfView = fovAntes })
 				fovAntes = nil
@@ -152,6 +177,14 @@ function VooUI.criar(ctx)
 			local ate = p:GetAttribute("VooAte")
 			tirarRastro(p.Character)
 			if typeof(ate) == "Vector3" then VooUI.poeira(ate - Vector3.new(0, 2.6, 0), true) end
+			local FX = efeitos()
+			if FX and typeof(ate) == "Vector3" and FX.perto(ate) then -- onda de choque no pouso
+				local pe = ate - Vector3.new(0, 2.6, 0)
+				FX.anel(pe, Color3.new(1, 1, 1), F.CHOQUE_RAIO, F.CHOQUE_T)
+				FX.anel(pe, C.neon, F.CHOQUE_RAIO * 0.6, F.CHOQUE_T * 0.8)
+				FX.bola(pe + Vector3.new(0, 1, 0), Color3.new(1, 1, 1), 9, 0.3)
+				if p == eu then FX.tremer(F.TREMOR, F.TREMOR_T) end
+			end
 			if p == eu then
 				cameraVoo(false)
 				ctx.som("uau")
@@ -182,6 +215,8 @@ function VooUI.criar(ctx)
 		local u = (voando and vf > vi and vi > 0) and math.clamp((agora - vi) / (vf - vi), 0, 1) or nil
 		faixa.Visible = voando and not ctx.menuAberto
 		vento.Visible = u ~= nil
+		local cam2 = workspace.CurrentCamera
+		if u and fovAntes and cam2 and efeitos() then cam2.FieldOfView = efeitos().fovVoo(fovAntes, V.FOV, u) end
 		if u then
 			for i, l in ipairs(VooUI.linhas(u, os.clock(), NL)) do
 				local tr = tracos[i]
@@ -192,6 +227,33 @@ function VooUI.criar(ctx)
 		end
 	end
 	VooUI.atualizar = atualizar
+
+	-- voo liso e nuvenzinhas de TODOS os jogadores (ROUBE-BONITO-FX)
+	local ultimaNuvem = setmetatable({}, { __mode = "k" })
+	function VooUI.suavizar(agora: number)
+		local FX = efeitos()
+		local lista = Players:GetPlayers()
+		local temEu = false
+		for _, p in ipairs(lista) do if p == eu then temEu = true end end
+		if not temEu then table.insert(lista, eu) end
+		for _, p in ipairs(lista) do
+			local ch = p.Character
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+			local cf = hrp and VooUI.cframeArco(Voo, p, agora)
+			if cf and (not FX or FX.perto(cf.Position)) then
+				if F.SUAVIZAR then hrp.CFrame = cf end
+				local t = os.clock()
+				if FX and t - (ultimaNuvem[p] or 0) >= F.NUVEM_INTERVALO then
+					ultimaNuvem[p] = t
+					FX.nuvem(cf.Position - cf.LookVector * 2.5)
+				end
+			end
+		end
+	end
+	RunService.RenderStepped:Connect(function()
+		local ok, err = pcall(VooUI.suavizar, ctx.agora())
+		if not ok and not VooUI.erroSuave then VooUI.erroSuave = err warn("[Voo] " .. tostring(err)) end
+	end)
 	RunService.RenderStepped:Connect(function()
 		local ok, err = pcall(atualizar)
 		if not ok and not VooUI.erro then VooUI.erro = err warn("[Voo] " .. tostring(err)) end
