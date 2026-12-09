@@ -222,3 +222,14 @@ Nunca publicar em outro universo (Porto Solaris 10777067411 / 10777060687, Fazen
   para uma lista.
 - **Falta no celular:** suavidade do voo replicado e câmera/FOV, toque no medidor, carro na cabeça e pose, laser e
   ESCONDIDO atrás das coberturas, entrega na base, névoa por bioma.
+
+## Efeitos e animações (2026-12-09) — Story: ROUBE-BONITO-FX
+
+- **Cliente só** (`UI/Efeitos` biblioteca + `UI/Juice`; ganchos em Medidor, Voo, Revelacao, Ameacas, Chegada, Poses,
+  BarracasUI). Ajustes em `Config.FX`; teto `MAX_ATIVOS` = 60 efeitos vivos, limpeza por Debris + passo, partículas ×
+  nível gráfico. Nenhum remoto novo; no servidor `Efeitos.ativo()` = false.
+- Voo liso para todos: cada cliente redesenha o HRP de quem voa pelo arco de `Shared/Voo` (atributos VooDe/VooAte/
+  VooInicio/VooFim). Os 4,7 s do smoke v10 = atraso do `soltar` no harness (1,08) + voo da chave (1,80) + voo do
+  jogador (1,81): não é bug; o smoke agora grava `segundosVoando`.
+- Testes `tests/test_fx_{regras,ui}.lua`; fotos `SHOTS=tests/shots_fx.lua PREFIXO=roube-bonito- node tests/gui_render.js fx-`.
+- **Falta no celular:** sentir balanço do carro (solda desligada só no cliente), vinheta, câmera que segura na revelação.

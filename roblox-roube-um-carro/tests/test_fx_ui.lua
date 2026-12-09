@@ -125,6 +125,8 @@ local function minhas()
 	quadro()
 	check(near(cam.FieldOfView, Config.VOO.FOV, 1e-3), "voo: campo de visão no alvo no meio do voo")
 	limparToasts()
+	M.Medidor.atualizar() -- (10 Hz no jogo) voando: sem a dica da linha
+	check(not M.Medidor.dica.Visible, "voando: sem dica da linha na foto")
 	if FOTO then FOTO("fx-voo") end
 	MOCK_TIME = MOCK_TIME + 0.8
 	eu:SetAttribute("VooPousoEm", MOCK_TIME)
@@ -187,12 +189,12 @@ local function minhas()
 	local c1 = laser and laser.Color
 	check(laser and laser:FindFirstChild("Brilho") and laser.Brilho.ClassName == "Beam", "laser nítido com brilho (Beam)")
 	check(FX.vinhetaFrame.Visible, "vinheta vermelha enquanto miram em mim")
-	local t1 = FX.vinhetaFrame.Esq.BackgroundTransparency
+	local t1 = FX.vinhetaFrame.Esq1.BackgroundTransparency
 	sn:SetAttribute("MiraEm", MOCK_TIME - Config.SNIPER.LASER * 0.95)
 	quadro()
 	local c2 = laser.Color
 	check(Am.cargaMinha > k1 and c2.G < c1.G, "carga: o laser vai do amarelo ao vermelho")
-	check(FX.vinhetaFrame.Esq.BackgroundTransparency < t1, "vinheta mais forte com a carga")
+	check(FX.vinhetaFrame.Esq1.BackgroundTransparency < t1, "vinheta mais forte com a carga")
 	limparToasts()
 	if FOTO then FOTO("fx-sniper") end
 	sn:SetAttribute("Acertou", true)

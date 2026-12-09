@@ -394,18 +394,21 @@ function Efeitos.criar(ctx)
 	-- clarão de tela inteira
 	local flash = Tema.novo("Frame", { Name = "Flash", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1), Visible = false }, tela)
-	-- vinheta vermelha (4 bordas com degradê)
+	-- vinheta vermelha: 4 camadas por borda, cada uma mais funda e bem transparente (somadas = degradê para dentro;
+	-- sem depender de UIGradient de transparência)
 	local vinheta = Tema.novo("Frame", { Name = "Vinheta", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }, tela)
-	local lados = {
-		{ "Esq", UDim2.fromScale(0, 0), UDim2.fromScale(0.16, 1), 0 }, { "Dir", UDim2.fromScale(0.84, 0), UDim2.fromScale(0.16, 1), 180 },
-		{ "Cima", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.2), 90 }, { "Baixo", UDim2.fromScale(0, 0.8), UDim2.fromScale(1, 0.2), 270 },
-	}
 	local bordas = {}
-	for _, l in ipairs(lados) do
-		local f = Tema.novo("Frame", { Name = l[1], Position = l[2], Size = l[3], BackgroundColor3 = F.LASER_ATE, BorderSizePixel = 0,
-			BackgroundTransparency = 1 }, vinheta)
-		Tema.novo("UIGradient", { Name = "Degrade", Rotation = l[4], Transparency = NumberSequence.new(0, 1) }, f)
-		table.insert(bordas, f)
+	local CAMADAS, LADO, TOPO = 4, 0.11, 0.13
+	for i = 1, CAMADAS do
+		local f = i / CAMADAS
+		local lados = {
+			{ "Esq" .. i, UDim2.fromScale(0, 0), UDim2.fromScale(LADO * f, 1) }, { "Dir" .. i, UDim2.fromScale(1 - LADO * f, 0), UDim2.fromScale(LADO * f, 1) },
+			{ "Cima" .. i, UDim2.fromScale(0, 0), UDim2.fromScale(1, TOPO * f) }, { "Baixo" .. i, UDim2.fromScale(0, 1 - TOPO * f), UDim2.fromScale(1, TOPO * f) },
+		}
+		for _, l in ipairs(lados) do
+			table.insert(bordas, Tema.novo("Frame", { Name = l[1], Position = l[2], Size = l[3], BackgroundColor3 = F.LASER_ATE, BorderSizePixel = 0,
+				BackgroundTransparency = 1 }, vinheta))
+		end
 	end
 	-- estouro PERFEITO! (raios dourados girando no centro)
 	local estrela = Tema.novo("Frame", { Name = "Estrela", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42),
@@ -434,7 +437,8 @@ function Efeitos.criar(ctx)
 	function Efeitos.vinheta(k: number)
 		k = math.clamp(k or 0, 0, 1)
 		vinheta.Visible = k > 0.01 and not ctx.menuAberto
-		local t = F.VINHETA_MAX + (1 - F.VINHETA_MAX) * (1 - k)
+		-- cada camada: opacidade (1 - VINHETA_MAX) × k / CAMADAS; na borda as 4 se somam
+		local t = 1 - (1 - F.VINHETA_MAX) * k / 2.2
 		for _, b in ipairs(bordas) do b.BackgroundTransparency = t end
 	end
 

@@ -362,7 +362,7 @@ Config.FX = {
 	CHAVE_GIRO = 16, -- rad/s: a chave gira no ar
 	CHAVE_BRILHO = 10, -- partículas de brilho por segundo na argola
 	PERFEITO_FOV = 10, PERFEITO_FOV_T = 0.4, -- graus a mais e volta (s)
-	PERFEITO_RAIOS = 12, PERFEITO_T = 0.7, PERFEITO_PULSO = 0.45, -- raios do estouro na tela, duração, clarão
+	PERFEITO_RAIOS = 12, PERFEITO_T = 0.7, PERFEITO_PULSO = 0.28, -- raios do estouro na tela, duração, clarão
 	ANEL_RAIO = 14, ANEL_T = 0.5, -- anel de impacto no pouso da chave
 	-- voo
 	VOO_FOV_SOBE = 0.25, VOO_FOV_DESCE = 0.8, -- fração do voo: rampa do campo de visão até Config.VOO.FOV e volta
