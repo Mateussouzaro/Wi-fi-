@@ -233,3 +233,24 @@ Nunca publicar em outro universo (Porto Solaris 10777067411 / 10777060687, Fazen
   jogador (1,81): não é bug; o smoke agora grava `segundosVoando`.
 - Testes `tests/test_fx_{regras,ui}.lua`; fotos `SHOTS=tests/shots_fx.lua PREFIXO=roube-bonito- node tests/gui_render.js fx-`.
 - **Falta no celular:** sentir balanço do carro (solda desligada só no cliente), vinheta, câmera que segura na revelação.
+
+## Mapa bonito: malhas, luz por bioma, ambiente (2026-12-09) — Story: ROUBE-BONITO-MAPA
+
+- **Malhas do cenário (originais, código em `tools/modelagem/cenario_param.py`, Blender 4.0 headless):** arco, palmeira,
+  pinheiro, cristal, cogumelo, pirulito, planeta, vulcão (310–2.812 triângulos; folha `roube-bonito-malhas.png`),
+  enviadas por `enviar_malha.py` (Approved); ids em `assets/modelos/ids.json` "cenario" → `build.py` → `Ids.cenario`.
+  `Modules/Cenario` carrega por InsertService no `MapBuilder.decor` (já em task.spawn) e pinta por nome de parte; se
+  falhar, o Corredor monta as Parts de antes (Model `Reserva_<nome>`). Um gigante por bioma fora das paredes.
+- **Luz:** `build.py` grava Future, Brightness 2,2, ExposureCompensation −0,15, ShadowSoftness 0,25, Environment*Scale 1 e
+  os filhos RoubeAtmosfera/RoubeBloom/RoubeRaios/RoubeCor/RoubeFoco (DoF desligado; o cliente liga só sem toque). Sky
+  fica no `MapBuilder.luz` (Content não vai no binário). `Shared/Clima` + `ClimaBioma.client`: hora, brilho, ambiente,
+  saturação, bloom e estrelas por bioma (dia: grama/praia/doces/neve/deserto; lava crepúsculo; cogumelos anoitecer;
+  neon e espaço noite). Céu = céu procedural do Roblox tingido pela Atmosphere + estrelas (sem textura de skybox).
+- **Materiais:** CrackedLava (chão da lava), Glacier (pista da neve), Cobblestone, WoodPlanks, Brick, Foil, Pavement, Grass.
+- **Ambiente:** 11 emissores (1 por faixa + pétalas no saguão; teto 30, Rate ≤ 10; texturas embutidas rbxasset://).
+  `AmbienteMapa.client`: tags "Bandeira" (tremula), "Pulsar" (neon), "Girar" (planetas), só no cliente.
+- **Testes:** `tests/test_bonito_mapa.lua` (peças ≤ 9000: 3.841 em reserva; emissores; reserva e malha; luz), `test_lugar.py`
+  (Lighting do lugar, Ids.cenario). Renders: `node tests/shoot.js visao grama praia neve lava neon doces espaco` →
+  `production/qa/evidence/roube-bonito-mapa-*.png` (malhas pelo `<nome>_malha.json`; aproximação: sem bloom/partículas).
+- **Falta no Roblox:** ver as malhas carregadas (escala/nomes das MeshParts do glTF), a noite nos biomas escuros no
+  celular, e o custo das 11 partículas. Não publicado.
