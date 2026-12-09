@@ -189,3 +189,24 @@ Nunca publicar em outro universo (Porto Solaris 10777067411 / 10777060687, Fazen
 - Boot ganhou `ctx.ligarRemoto(nome, fn)` (Barracas/Fusao religam por ele; o Diagnostico vê o handler real).
 - **Falta no celular:** medidor/arremesso com toque, voo da chave, PEGAR (segurar), carro sobre a cabeça e pose,
   dono R6 andando/perseguindo, laser do sniper e empurrão, entrega na base, painéis das barracas e álbum.
+
+## v3: voo até a chave, sem dono NPC, sniper de torre única (2026-12-09) — Story: ROUBE-V3-VOO
+
+- **Loop:** arremessar → a chave pousa → o jogador VOA até ela (arco 1,2–2 s pela distância, `Config.VOO`) → pousa a
+  7 studs do carro (lado da plataforma) e pega sozinho (revelação ali) → volta a pé carregando (sniper). Decidido pelo dono.
+- **Servidor:** `Shared/Voo` (contas puras + transições livre/espera/voando) e `Modules/VooChave` (trava WalkSpeed/pulo,
+  servidor dono da física, grupo de colisão "Voando", AlignPosition/AlignOrientation rígidos, recoloca se desviar,
+  pouso exato, cancela se o personagem some). Flags: `RECURSOS.vooChave = true`, `RECURSOS.donoNPC = false` (módulo
+  preservado). Sniper: 1 poleiro, qualquer faixa do corredor a ≤ `SNIPER.ALCANCE` (420) do olho; cobertura = colisão ou tag
+  "Cobertura"; linha bloqueada = mira perdida (`PerdidaEm`), carga zera, `PERDE` s larga; atributo `Escondido`.
+- **Cliente:** `UI/Voo` (controles travados, câmera segue com FOV, faixa VOANDO, vento, rastro, poeira), pose de voo
+  em `UI/Poses`, selo ESCONDIDO e laser que apaga em `UI/Ameacas`, sem "!" do dono.
+- **Testes:** `tests/test_v3_{voo,sniper,dono,ui}.lua`; fotos `SHOTS=tests/shots_v3.lua PREFIXO=roube- node
+  tests/gui_render.js v3-` → `production/qa/evidence/roube-v3-{voo,escondido}-*.png`. Smoke (`teste_no_roblox.luau`)
+  espera 1 poleiro e nenhum dono.
+- **Mapa v3 (agente do mapa: fbf098d, 3995b08, f922a6c):** corredor em degraus com arcos e marcos no céu por bioma;
+  coberturas marcadas "Cobertura" (CollectionService); enfeites com CanQuery=false (não param o raio); torre única do
+  sniper no fim do corredor (olho ~ (0, 29, 401), `handle.telhados[1]`, Part "Poleiro1"); `SNIPER.ALCANCE = 420` cobre
+  até a linha de arremesso, base e praça ficam fora (fora do corredor = sem mira); névoa e tinta por bioma no cliente
+  (`Shared/Clima`). Fotos `roube-v3-mapa-*.png`.
+- **Falta no celular:** sentir o voo (suavidade da física replicada), câmera, cobertura do mapa novo. Não publicado.
