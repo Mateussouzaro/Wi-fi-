@@ -239,15 +239,17 @@ seguro("v2", function()
 		if not (ponto and r2.voo) then return end
 		-- segue o voo pelo Heartbeat do Boot (VooChave.passo): sem NaN, nunca abaixo do chão do destino
 		local t0, viuVoando, temNaN, minY, n = os.clock(), false, false, math.huge, 0
+		local tVoa = nil -- ROUBE-BONITO-FX: só o voo do JOGADOR (o total inclui o atraso do soltar e o voo da chave)
 		local chaoDestino = ctx.voo.chao(ponto.mundo, ch)
 		repeat
 			task.wait()
 			n = n + 1
-			if ctx.voo.estado(fake) == "voando" then viuVoando = true end
+			if ctx.voo.estado(fake) == "voando" then viuVoando = true tVoa = tVoa or os.clock() end
 			local pos = hp.Position
 			if nan(pos) then temNaN = true else minY = math.min(minY, pos.Y) end
 		until ctx.voo.estado(fake) == "livre" or os.clock() - t0 > AJUSTES.ESPERA_VOO
 		local durVoo = os.clock() - t0
+		local durJogador = tVoa and (os.clock() - tVoa) or -1
 		-- lona lida NO pouso: a revelação dura Config.LONA.REVELACAO s e depois a lona some (Lona.passo)
 		local lona = ctx.lona.de(ponto.id)
 		local carroLona = lona and lona:GetAttribute("CarroId")
@@ -258,7 +260,7 @@ seguro("v2", function()
 		local dxz = Vector3.new(pos.X - ponto.mundo.X, 0, pos.Z - ponto.mundo.Z).Magnitude
 		R.v2.voo = { de = tostring(inicio), ponto = tostring(ponto.mundo), pos = tostring(pos), segundos = durVoo, quadros = n,
 			deslocou = (pos - inicio).Magnitude, distXZ = dxz, dist3D = (pos - ponto.mundo).Magnitude, altura = alt, piso = sob,
-			minY = minY, chaoDestino = chaoDestino, upY = up.Y, nan = temNaN, estado = ctx.voo.estado(fake) }
+			minY = minY, chaoDestino = chaoDestino, segundosVoando = durJogador, upY = up.Y, nan = temNaN, estado = ctx.voo.estado(fake) }
 		print("voo: " .. HttpService:JSONEncode(R.v2.voo))
 		check("voo decolou e pousou (VooChave livre)", viuVoando and ctx.voo.estado(fake) == "livre", string.format("%.2f s", durVoo))
 		check("voo sem NaN", not temNaN and not nan(pos))
