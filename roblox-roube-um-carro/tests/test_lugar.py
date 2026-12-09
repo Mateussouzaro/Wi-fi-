@@ -80,8 +80,21 @@ check(len({k for _, k in carros}) == 9, "carros nas 9 categorias")
 formas = src("ServerStorage/Modules/CarFormas")
 bases = dict(re.findall(r"^\s*([a-z]+) = \{ malha = (\d+),", formas, re.M))
 ids = json.loads((ROOT / "assets/modelos/ids.json").read_text(encoding="utf-8"))
-esperado = {k: str(v["assetId"]) for k, v in ids.items() if isinstance(v, dict)}
+esperado = {k: str(v["assetId"]) for k, v in ids.items() if isinstance(v, dict) and "assetId" in v}
 check(len(bases) == 9 and bases == esperado, f"CarFormas.BASES (9 malhas) == assets/modelos/ids.json ({bases} vs {esperado})")
+# ROUBE-BONITO-MAPA: 8 malhas do cenário (assets/modelos/ids.json "cenario") -> Ids.cenario; luz Future no lugar
+cen = {k: str(v["assetId"]) for k, v in ids.get("cenario", {}).items() if isinstance(v, dict)}
+bloco = re.search(r"cenario = \{(.*?)\}", src("ReplicatedStorage/Shared/Ids"), re.S)
+noIds = dict(re.findall(r"(\w+) = (\d+)", bloco.group(1))) if bloco else {}
+check(len(cen) == 8 and noIds == cen and "0" not in cen.values(), f"Ids.cenario == assets/modelos/ids.json cenario ({noIds} vs {cen})")
+luz = por["Lighting"]
+filhos = {c.name: c for c in luz.children}
+for cls, nome in (("Atmosphere", "RoubeAtmosfera"), ("BloomEffect", "RoubeBloom"), ("SunRaysEffect", "RoubeRaios"),
+                  ("ColorCorrectionEffect", "RoubeCor"), ("DepthOfFieldEffect", "RoubeFoco")):
+    check(nome in filhos and filhos[nome].cls == cls, f"Lighting/{nome} ({cls}) no lugar")
+check("RoubeFoco" in filhos and filhos["RoubeFoco"].props.get("Enabled") == ("bool", False), "profundidade de campo desligada no lugar")
+for k in ("ShadowSoftness", "EnvironmentDiffuseScale", "EnvironmentSpecularScale"):
+    check(k in luz.props, f"Lighting.{k} gravado pelo build.py")
 # mapa, remotos, interface
 main = src("ServerScriptService/Main")
 check("Boot.iniciar" in main, "Main.server chama Boot.iniciar")

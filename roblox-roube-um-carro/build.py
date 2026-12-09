@@ -18,6 +18,7 @@ root = pathlib.Path(__file__).parent
 src = root / "src"
 IDS_JSON = root / "config" / "ids.json"
 IDS_LUAU = src / "ReplicatedStorage" / "Shared" / "Ids.luau"
+MODELOS_JSON = root / "assets" / "modelos" / "ids.json"  # ROUBE-BONITO-MAPA: ids das malhas do cenário ("cenario")
 SERVICES = ("Workspace", "Lighting", "ReplicatedStorage", "ServerScriptService", "ServerStorage", "StarterPlayer", "StarterGui", "SoundService")
 CONTAINERS = {"StarterPlayerScripts": "StarterPlayerScripts", "StarterCharacterScripts": "StarterCharacterScripts"}
 GROUPS = ("produtos", "passes", "insignias", "sons", "imagens", "malhas")
@@ -28,7 +29,16 @@ def load_ids(path=IDS_JSON):
     ids = json.loads(path.read_text(encoding="utf-8"))
     for g in GROUPS:
         ids.setdefault(g, {})
+    ids["cenario"] = load_cenario()
     return ids
+
+
+def load_cenario(path=MODELOS_JSON):
+    """{nome: assetId} das malhas do cenário (assets/modelos/ids.json, chave "cenario"); vazio sem o arquivo."""
+    if not path.exists():
+        return {}
+    cen = json.loads(path.read_text(encoding="utf-8")).get("cenario", {})
+    return {k: int(v.get("assetId") or 0) for k, v in cen.items() if isinstance(v, dict)}
 
 
 def publish_blockers(ids):
@@ -55,8 +65,8 @@ def gen_ids(ids):
              "-- Id 0 = ainda não existe no Roblox (o jogo usa a reserva: carro de código, som/imagem ausente).", "return {"]
     for k in ("universo", "lugar"):
         lines.append(f"\t{k} = {int(ids.get(k, 0))},")
-    for g in GROUPS:
-        lines.append(f"\t{g} = {luau_value(ids[g])},")
+    for g in GROUPS + ("cenario",):
+        lines.append(f"\t{g} = {luau_value(ids.get(g, {}))},")
     lines.append("}")
     return "\n".join(lines) + "\n"
 
@@ -70,10 +80,37 @@ SERVICE_PROPS = {
     "Workspace": '<float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool>'
                  '<int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">400</int>'
                  '<token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token>',
-    # G3: Brightness 2 + ExposureCompensation -0.3 (a praça estourava quase branca no celular; MapBuilder.luz igual).
-    "Lighting": '<token name="Technology">4</token><float name="Brightness">2</float>'
-                '<float name="ExposureCompensation">-0.3</float>',
+    # ROUBE-BONITO-MAPA: luz Future com sombras macias e reflexo do céu; MapBuilder.luz usa os mesmos números (o
+    # cliente, StarterPlayerScripts/ClimaBioma, muda hora/cor por bioma só no Lighting local). Technology SÓ aqui.
+    "Lighting": '<token name="Technology">4</token><float name="Brightness">2.2</float>'
+                '<float name="ExposureCompensation">-0.15</float><float name="ShadowSoftness">0.25</float>'
+                '<float name="EnvironmentDiffuseScale">1</float><float name="EnvironmentSpecularScale">1</float>'
+                '<bool name="GlobalShadows">true</bool><float name="ClockTime">14</float>'
+                '<float name="GeographicLatitude">23</float>'
+                '<Color3 name="Ambient"><R>0.36</R><G>0.36</G><B>0.44</B></Color3>'
+                '<Color3 name="OutdoorAmbient"><R>0.55</R><G>0.55</G><B>0.64</B></Color3>',
 }
+
+
+def _cor(nome, r, g, b):
+    return f'<Color3 name="{nome}"><R>{r / 255:.4f}</R><G>{g / 255:.4f}</G><B>{b / 255:.4f}</B></Color3>'
+
+
+# Filhos do Lighting gravados no lugar (os nomes são os que MapBuilder.luz e o cliente procuram). Sky fica no
+# MapBuilder.luz: as texturas padrão do Sky são Content e o rbxl.py não grava Content no binário.
+# DepthOfField vem desligado: o cliente liga um desfoque leve de longe só sem toque (PC); no celular fica desligado.
+LIGHTING_FILHOS = (
+    ("Atmosphere", "RoubeAtmosfera", '<float name="Density">0.24</float><float name="Offset">0.12</float>'
+     '<float name="Glare">0.25</float><float name="Haze">0.8</float>' + _cor("Color", 190, 225, 255) + _cor("Decay", 95, 160, 255)),
+    ("BloomEffect", "RoubeBloom", '<bool name="Enabled">true</bool><float name="Intensity">0.55</float>'
+     '<float name="Size">28</float><float name="Threshold">1.25</float>'),
+    ("SunRaysEffect", "RoubeRaios", '<bool name="Enabled">true</bool><float name="Intensity">0.06</float>'
+     '<float name="Spread">0.55</float>'),
+    ("ColorCorrectionEffect", "RoubeCor", '<bool name="Enabled">true</bool><float name="Brightness">0</float>'
+     '<float name="Contrast">0.12</float><float name="Saturation">0.28</float>' + _cor("TintColor", 255, 255, 255)),
+    ("DepthOfFieldEffect", "RoubeFoco", '<bool name="Enabled">false</bool><float name="FarIntensity">0.12</float>'
+     '<float name="FocusDistance">120</float><float name="InFocusRadius">90</float><float name="NearIntensity">0</float>'),
+)
 
 ref = iter(f"RBX{i:032X}" for i in range(1, 1000000))
 
@@ -114,7 +151,8 @@ def build_xml():
         if d.is_dir():
             xml += folder(d, s)
         else:
-            xml += item(s, s, SERVICE_PROPS.get(s, ""))
+            kids = "".join(item(c, n, b) for c, n, b in LIGHTING_FILHOS) if s == "Lighting" else ""
+            xml += item(s, s, SERVICE_PROPS.get(s, ""), children=kids)
     return xml + "</roblox>"
 
 

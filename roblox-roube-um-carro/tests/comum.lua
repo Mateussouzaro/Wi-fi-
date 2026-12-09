@@ -15,7 +15,7 @@ MODS.Name = "Modules"
 MODS.Parent = game:GetService("ServerStorage")
 for _, f in ipairs({ "GarageBuilder", "CarBuilder", "MapBuilder", "CarFormas", "PlayerData", "Robux", "AntiAbuso", "GarageService",
 	"Esteira", "Concessionaria", "Renda", "RouboService", "Upgrades", "Eventos", "Progresso",
-	"Boot", "Corredor", "Arremesso", "Lona", "Carregar", "DonoNPC", "Sniper", "Barracas", "Fusao", "VooChave" }) do
+	"Boot", "Cenario", "Corredor", "Arremesso", "Lona", "Carregar", "DonoNPC", "Sniper", "Barracas", "Fusao", "VooChave" }) do
 	local p = L .. "ServerStorage/Modules/" .. f .. ".lua"
 	if loadfile(p) then MODULE(MODS, f, p) end -- só os que já existem
 end

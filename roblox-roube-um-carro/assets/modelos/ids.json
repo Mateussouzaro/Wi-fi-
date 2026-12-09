@@ -63,5 +63,56 @@
     "nota": "secreto v1 (quase igual ao hipercarro)"
    }
   ]
+ },
+ "cenario": {
+  "_leia": "Malhas do cenário (Story: ROUBE-BONITO-MAPA; tools/modelagem/cenario_param.py + enviar_malha.py). build.py copia os assetId para Ids.cenario; Modules/Cenario carrega com InsertService e cai nas Parts se falhar.",
+  "arco": {
+   "assetId": 102394892784713,
+   "glb": "cenario/arco/arco.glb",
+   "tris": 2812,
+   "historico": []
+  },
+  "palmeira": {
+   "assetId": 99688524906904,
+   "glb": "cenario/palmeira/palmeira.glb",
+   "tris": 1708,
+   "historico": []
+  },
+  "pinheiro": {
+   "assetId": 107824002034915,
+   "glb": "cenario/pinheiro/pinheiro.glb",
+   "tris": 1106,
+   "historico": []
+  },
+  "cristal": {
+   "assetId": 130058136761231,
+   "glb": "cenario/cristal/cristal.glb",
+   "tris": 310,
+   "historico": []
+  },
+  "cogumelo": {
+   "assetId": 74165191180036,
+   "glb": "cenario/cogumelo/cogumelo.glb",
+   "tris": 1784,
+   "historico": []
+  },
+  "pirulito": {
+   "assetId": 93855629953241,
+   "glb": "cenario/pirulito/pirulito.glb",
+   "tris": 2082,
+   "historico": []
+  },
+  "planeta": {
+   "assetId": 111532738567137,
+   "glb": "cenario/planeta/planeta.glb",
+   "tris": 2472,
+   "historico": []
+  },
+  "vulcao": {
+   "assetId": 91892351578078,
+   "glb": "cenario/vulcao/vulcao.glb",
+   "tris": 1136,
+   "historico": []
+  }
  }
 }

@@ -45,4 +45,14 @@ return {
 		nave_neon = 0,
 		saci_turbo = 0,
 	},
+	cenario = {
+		arco = 102394892784713,
+		cogumelo = 74165191180036,
+		cristal = 130058136761231,
+		palmeira = 99688524906904,
+		pinheiro = 107824002034915,
+		pirulito = 93855629953241,
+		planeta = 111532738567137,
+		vulcao = 91892351578078,
+	},
 }

@@ -55,10 +55,10 @@ end
 local function arvore(pai, x, z, k, n)
 	k = k or 1
 	local base = at(x, 0, z)
-	poste(pai, "Tronco", base, 6 * k, 1.4 * k, rgb(130, 90, 60), M.SmoothPlastic)
+	poste(pai, "Tronco", base, 6 * k, 1.4 * k, rgb(130, 90, 60), M.Wood)
 	local verde = ({ rgb(60, 170, 80), rgb(90, 200, 90), rgb(110, 210, 90) })[(n or 0) % 3 + 1]
-	peca(pai, "Copa", Vector3.new(10, 9, 10) * k, base * at(0, 9 * k, 0), verde, M.SmoothPlastic, { forma = "Ball" })
-	peca(pai, "Copa", Vector3.new(6.5, 6, 6.5) * k, base * at(1.8 * k, 12.5 * k, 1 * k), verde:Lerp(rgb(255, 255, 200), 0.18), M.SmoothPlastic, { forma = "Ball" })
+	peca(pai, "Copa", Vector3.new(10, 9, 10) * k, base * at(0, 9 * k, 0), verde, M.Grass, { forma = "Ball" })
+	peca(pai, "Copa", Vector3.new(6.5, 6, 6.5) * k, base * at(1.8 * k, 12.5 * k, 1 * k), verde:Lerp(rgb(255, 255, 200), 0.18), M.Grass, { forma = "Ball" })
 end
 
 local function posteLuz(pai, x, z, ladoBraco, comLuz)
@@ -155,34 +155,39 @@ end
 -- ------------------------------------------------------------------ luz
 function MapBuilder.luz()
 	local Lighting = game:GetService("Lighting")
+	-- ROUBE-BONITO-MAPA: os mesmos números do build.py (Future, sombras macias, cores saturadas sem lavar). O cliente
+	-- (ClimaBioma) muda hora, ambiente, névoa e tinta por bioma só no Lighting local. Technology só no arquivo do lugar.
 	Lighting.ClockTime = 14
-	-- G3 (vídeo do celular): praça estourada/quase branca com Brightness 3 no Future -> 2 e exposição −0,3
-	-- (a mesma luz vai no place.rbxlx pelo build.py; Technology só no arquivo do lugar)
-	Lighting.Brightness = 2
-	Lighting.ExposureCompensation = -0.3
-	Lighting.OutdoorAmbient = rgb(150, 150, 170)
-	Lighting.Ambient = rgb(105, 105, 125)
+	Lighting.GeographicLatitude = 23
+	Lighting.Brightness = 2.2
+	Lighting.ExposureCompensation = -0.15
+	Lighting.ShadowSoftness = 0.25
+	Lighting.OutdoorAmbient = rgb(140, 140, 163)
+	Lighting.Ambient = rgb(92, 92, 112)
 	Lighting.EnvironmentDiffuseScale = 1
 	Lighting.EnvironmentSpecularScale = 1
 	Lighting.GlobalShadows = true
-	if Lighting:FindFirstChild("RoubeAtmosfera") then return end
-	local atm = Instance.new("Atmosphere")
-	atm.Name = "RoubeAtmosfera"
-	atm.Density, atm.Offset, atm.Glare, atm.Haze = 0.26, 0.1, 0.1, 1.1
-	atm.Color, atm.Decay = rgb(199, 225, 255), rgb(110, 170, 255)
-	atm.Parent = Lighting
-	local sky = Instance.new("Sky")
-	sky.Name = "RoubeCeu"
-	sky.SunAngularSize, sky.MoonAngularSize, sky.CelestialBodiesShown, sky.StarCount = 14, 9, true, 3000
-	sky.Parent = Lighting
-	local bloom = Instance.new("BloomEffect")
-	bloom.Name = "RoubeBloom"
-	bloom.Intensity, bloom.Threshold, bloom.Size = 0.4, 1.5, 24
-	bloom.Parent = Lighting
-	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Name = "RoubeCor"
-	cc.Saturation, cc.Contrast, cc.Brightness = 0.2, 0.08, -0.03
-	cc.Parent = Lighting
+	local function filho(classe, nome, ajustar)
+		if Lighting:FindFirstChild(nome) then return end
+		local o = Instance.new(classe)
+		o.Name = nome
+		ajustar(o)
+		o.Parent = Lighting
+	end
+	filho("Atmosphere", "RoubeAtmosfera", function(atm)
+		atm.Density, atm.Offset, atm.Glare, atm.Haze = 0.24, 0.12, 0.25, 0.8
+		atm.Color, atm.Decay = rgb(190, 225, 255), rgb(95, 160, 255)
+	end)
+	filho("Sky", "RoubeCeu", function(sky)
+		sky.SunAngularSize, sky.MoonAngularSize, sky.CelestialBodiesShown, sky.StarCount = 11, 11, true, 3000
+	end)
+	filho("BloomEffect", "RoubeBloom", function(b) b.Intensity, b.Threshold, b.Size = 0.55, 1.25, 28 end)
+	filho("SunRaysEffect", "RoubeRaios", function(r) r.Intensity, r.Spread = 0.06, 0.55 end)
+	filho("ColorCorrectionEffect", "RoubeCor", function(cc) cc.Saturation, cc.Contrast, cc.Brightness = 0.28, 0.12, 0 end)
+	filho("DepthOfFieldEffect", "RoubeFoco", function(d)
+		d.Enabled = false -- o cliente liga só sem toque (PC); no celular fica desligado
+		d.FarIntensity, d.FocusDistance, d.InFocusRadius, d.NearIntensity = 0.12, 120, 90, 0
+	end)
 	local terreno = workspace:FindFirstChildOfClass("Terrain")
 	if terreno and not terreno:FindFirstChild("RoubeNuvens") then
 		local nv = Instance.new("Clouds")
@@ -935,7 +940,7 @@ function MapBuilder.essencial(pai: Instance, opts)
 		local x, z0, z1 = V2.CHAO_X, V2.CHAO_Z0, V2.CHAO_Z1
 		h.chao = peca(m, "Chao", Vector3.new(2 * x, 1, z1 - z0), at(0, -0.5, (z0 + z1) / 2), rgb(110, 210, 90), M.Grass, { col = true })
 		local s = V2.SAGUAO
-		peca(m, "Saguao", Vector3.new(s[2] - s[1], 0.2, s[4] - s[3]), at((s[1] + s[2]) / 2, 0.02, (s[3] + s[4]) / 2), PISO_PRACA, M.Concrete, { col = true })
+		peca(m, "Saguao", Vector3.new(s[2] - s[1], 0.2, s[4] - s[3]), at((s[1] + s[2]) / 2, 0.02, (s[3] + s[4]) / 2), PISO_PRACA, M.Pavement, { col = true })
 	end) then reservaChao(h) end
 	-- 2. spawn
 	if not secao(h, "spawn", criarSpawn, h) then pcall(criarSpawn, h, true) end
@@ -1090,6 +1095,15 @@ local function montarSaguao(h)
 		canteiro(f, at(V2.CENTRO.X + math.cos(a) * 60, 0, V2.CENTRO.Z + math.sin(a) * 60) * CFrame.Angles(0, -a + math.pi / 2, 0), 8, 3)
 	end
 	h.areas.saguao = areaCaixa(f, "saguao", V2.SAGUAO[1], V2.SAGUAO[2], V2.SAGUAO[3], V2.SAGUAO[4])
+	-- ROUBE-BONITO-MAPA: bandeiras no arco de largada e pétalas caindo na praça (1 emissor)
+	for _, sx in ipairs({ -1, 1 }) do
+		poste(f, "Mastro", at(sx * 14, 18, -8), 7, 0.35, BRANCO, M.Metal)
+		local bd = peca(f, "Bandeira", Vector3.new(5, 3, 0.15), at(sx * 14, 23.4, -8) * CFrame.Angles(0, sx > 0 and 0 or math.pi, 0) * at(2.7, 0, 0), sx > 0 and rgb(60, 150, 255) or rgb(255, 80, 80), M.Fabric, { sombra = false })
+		bd:AddTag("Bandeira")
+	end
+	local c = V2.SPAWN
+	local pe = Corredor.emissor(f, at(c.X, 12, c.Z - 10), Vector3.new(120, 8, 80), { "Petalas", "fumaca", rgb(255, 150, 200), rgb(255, 230, 120), 0.5, { 6, 9 }, 4, { 1, 2 }, Vector3.new(1, -1.2, 0.3), 12, 8, 0, 0.1, 90 })
+	h.emissorSaguao = pe
 end
 
 -- fora do corredor e do saguão: árvores e morros (enche a vista de cima; nada colide)
@@ -1120,6 +1134,9 @@ function MapBuilder.decor(alvo, opts)
 	if h.v1 then return h end
 	if opts and opts.falhar then for k, v in pairs(opts.falhar) do h.falhar[k] = v end end
 	secao(h, "luz", MapBuilder.luz)
+	-- malhas do cenário (ROUBE-BONITO-MAPA): carrega antes do decor (o decor já roda em task.spawn no Boot); se uma
+	-- falhar, o Corredor monta as Parts de reserva no lugar dela
+	secao(h, "malhas", function() require(script.Parent.Cenario).precarregar() end)
 	if h.corredor then
 		h.corredor.falhar = h.falhar
 		secao(h, "corredor_decor", Corredor.decor, h.corredor)

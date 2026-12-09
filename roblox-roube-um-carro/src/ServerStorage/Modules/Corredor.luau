@@ -13,10 +13,15 @@
 --   Corredor.build(pai, origem) = as três (contrato do G1.0).
 -- Linha de visão da torre: só peças "Cobertura" bloqueiam o olho -> pontos/pista (tests/test_corredor.lua confere).
 -- Arcos, marcos, ladrilhos e frisos são CanQuery = false (não seguram o tiro nem o raio de pouso do voo).
+-- ROUBE-BONITO-MAPA: arcos, palmeiras, pinheiros, cristais, cogumelos, pirulitos, planetas e vulcões usam as malhas
+-- esculpidas (Modules/Cenario; reserva = as Parts de antes), um GIGANTE por bioma fora das paredes, bandeiras
+-- (tag "Bandeira"), neon que pulsa (tag "Pulsar") e planetas que giram (tag "Girar") animados só no cliente
+-- (StarterPlayerScripts/AmbienteMapa), e partículas de ambiente por bioma (Corredor.ambiente, ≤ AMBIENTE_MAX).
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local Faixas = require(RS.Shared.Faixas)
 local GB = require(script.Parent.GarageBuilder)
+local Cenario = require(script.Parent.Cenario)
 
 local peca, poste, texto = GB.peca, GB.poste, GB.texto
 local M = Enum.Material
@@ -47,16 +52,16 @@ local G = Corredor.GEO
 --- Temas por bioma: chão (cor, mat), pista, paredes (xadrez parede[1]/[2], topo[1]/[2]), luz (Neon dos frisos e das
 --- listras), arco (2 cores) e o material das paredes. Paleta pedida no brief v3 (cores fortes por zona).
 Corredor.TEMAS = {
-	grama = { chao = rgb(120, 214, 96), mat = M.Grass, pista = rgb(250, 222, 160), parede = { rgb(222, 150, 100), rgb(196, 122, 78) }, topo = { rgb(110, 210, 80), rgb(84, 182, 64) }, matTopo = M.Grass, luz = rgb(255, 236, 90), arco = { rgb(255, 120, 150), BRANCO }, predios = { rgb(255, 200, 90) }, destaque = rgb(255, 230, 90) },
+	grama = { chao = rgb(120, 214, 96), mat = M.Grass, pista = rgb(250, 222, 160), parede = { rgb(222, 150, 100), rgb(196, 122, 78) }, topo = { rgb(110, 210, 80), rgb(84, 182, 64) }, matTopo = M.Grass, matPista = M.Cobblestone, luz = rgb(255, 236, 90), arco = { rgb(255, 120, 150), BRANCO }, predios = { rgb(255, 200, 90) }, destaque = rgb(255, 230, 90) },
 	praia = { chao = rgb(248, 222, 150), mat = M.Sand, pista = rgb(205, 150, 100), matPista = M.Wood, parede = { rgb(250, 228, 170), rgb(232, 200, 136) }, topo = { rgb(70, 200, 240), rgb(40, 170, 225) }, matTopo = M.Glass, luz = rgb(0, 230, 255), arco = { rgb(255, 120, 90), rgb(255, 230, 140) }, predios = { rgb(120, 230, 210) }, destaque = rgb(255, 120, 90) },
 	deserto = { chao = rgb(236, 180, 100), mat = M.Sandstone, pista = rgb(80, 200, 195), parede = { rgb(232, 176, 104), rgb(206, 146, 84) }, matParede = M.Sandstone, topo = { rgb(245, 210, 140), rgb(228, 186, 116) }, matTopo = M.Sand, luz = rgb(255, 170, 40), arco = { rgb(240, 200, 110), rgb(80, 190, 190) }, predios = { rgb(230, 170, 110) }, destaque = rgb(90, 190, 90) },
-	floresta = { chao = rgb(70, 160, 80), mat = M.Grass, pista = rgb(176, 132, 88), matPista = M.Sand, parede = { rgb(108, 140, 74), rgb(86, 116, 60) }, topo = { rgb(58, 146, 68), rgb(44, 120, 56) }, matTopo = M.Grass, luz = rgb(170, 255, 90), arco = { rgb(140, 95, 60), rgb(90, 170, 80) }, matArco = M.Wood, predios = { rgb(150, 110, 80) }, destaque = rgb(40, 120, 60) },
-	neve = { chao = rgb(240, 248, 255), mat = M.Snow, pista = rgb(196, 232, 255), matPista = M.Ice, parede = { rgb(170, 214, 250), rgb(136, 190, 240) }, matParede = M.Ice, topo = { rgb(250, 252, 255), rgb(222, 236, 252) }, matTopo = M.Snow, luz = rgb(90, 230, 255), arco = { rgb(120, 210, 255), BRANCO }, matArco = M.Ice, predios = { rgb(180, 210, 255) }, destaque = rgb(120, 200, 255) },
-	lava = { chao = rgb(58, 40, 44), mat = M.Basalt, pista = rgb(34, 26, 30), matPista = M.Basalt, parede = { rgb(64, 46, 50), rgb(44, 32, 36) }, matParede = M.Basalt, topo = { rgb(78, 54, 52), rgb(255, 110, 30) }, matTopo = M.Basalt, luz = rgb(255, 120, 30), arco = { rgb(60, 40, 44), rgb(200, 50, 30) }, matArco = M.Basalt, predios = { rgb(80, 60, 65) }, destaque = rgb(255, 120, 30) },
-	neon = { chao = rgb(50, 50, 78), mat = M.Asphalt, pista = rgb(30, 30, 56), parede = { rgb(56, 44, 104), rgb(36, 30, 76) }, topo = { rgb(44, 38, 84), rgb(30, 26, 60) }, luz = rgb(255, 60, 200), arco = { rgb(40, 34, 80), rgb(0, 220, 255) }, predios = { rgb(60, 50, 110) }, destaque = rgb(255, 60, 200) },
+	floresta = { chao = rgb(70, 160, 80), mat = M.Grass, pista = rgb(176, 132, 88), matPista = M.Sand, parede = { rgb(108, 140, 74), rgb(86, 116, 60) }, matParede = M.WoodPlanks, topo = { rgb(58, 146, 68), rgb(44, 120, 56) }, matTopo = M.Grass, luz = rgb(170, 255, 90), arco = { rgb(140, 95, 60), rgb(90, 170, 80) }, matArco = M.Wood, predios = { rgb(150, 110, 80) }, destaque = rgb(40, 120, 60) },
+	neve = { chao = rgb(240, 248, 255), mat = M.Snow, pista = rgb(196, 232, 255), matPista = M.Glacier, parede = { rgb(170, 214, 250), rgb(136, 190, 240) }, matParede = M.Ice, topo = { rgb(250, 252, 255), rgb(222, 236, 252) }, matTopo = M.Snow, luz = rgb(90, 230, 255), arco = { rgb(120, 210, 255), BRANCO }, matArco = M.Ice, predios = { rgb(180, 210, 255) }, destaque = rgb(120, 200, 255) },
+	lava = { chao = rgb(70, 44, 44), mat = M.CrackedLava, pista = rgb(34, 26, 30), matPista = M.Basalt, parede = { rgb(64, 46, 50), rgb(44, 32, 36) }, matParede = M.Basalt, topo = { rgb(78, 54, 52), rgb(255, 110, 30) }, matTopo = M.Basalt, luz = rgb(255, 120, 30), arco = { rgb(60, 40, 44), rgb(200, 50, 30) }, matArco = M.Basalt, predios = { rgb(80, 60, 65) }, destaque = rgb(255, 120, 30) },
+	neon = { chao = rgb(50, 50, 78), mat = M.Asphalt, pista = rgb(30, 30, 56), parede = { rgb(56, 44, 104), rgb(36, 30, 76) }, matParede = M.Brick, topo = { rgb(44, 38, 84), rgb(30, 26, 60) }, luz = rgb(255, 60, 200), arco = { rgb(40, 34, 80), rgb(0, 220, 255) }, predios = { rgb(60, 50, 110) }, destaque = rgb(255, 60, 200) },
 	doces = { chao = rgb(255, 180, 215), mat = M.SmoothPlastic, pista = rgb(255, 244, 250), parede = { rgb(255, 160, 205), rgb(255, 120, 180) }, topo = { rgb(255, 248, 252), rgb(140, 90, 60) }, luz = rgb(255, 80, 170), arco = { rgb(255, 90, 150), BRANCO }, predios = { rgb(255, 200, 230) }, destaque = rgb(255, 60, 100) },
 	cogumelos = { chao = rgb(160, 120, 210), mat = M.Grass, pista = rgb(232, 206, 255), parede = { rgb(150, 110, 206), rgb(122, 86, 180) }, topo = { rgb(90, 206, 170), rgb(64, 176, 146) }, matTopo = M.Grass, luz = rgb(150, 255, 120), arco = { rgb(255, 80, 90), rgb(250, 240, 220) }, predios = { rgb(200, 160, 240) }, destaque = rgb(255, 80, 80) },
-	espaco = { chao = rgb(22, 20, 50), mat = M.Slate, pista = rgb(16, 16, 40), parede = { rgb(32, 32, 76), rgb(22, 22, 54) }, matParede = M.Slate, topo = { rgb(44, 42, 96), rgb(28, 26, 66) }, luz = rgb(0, 255, 230), arco = { rgb(60, 50, 120), rgb(0, 200, 255) }, matArco = M.Metal, predios = { rgb(50, 50, 90) }, destaque = rgb(0, 255, 230) },
+	espaco = { chao = rgb(22, 20, 50), mat = M.Slate, pista = rgb(16, 16, 40), parede = { rgb(32, 32, 76), rgb(22, 22, 54) }, matParede = M.Slate, topo = { rgb(44, 42, 96), rgb(28, 26, 66) }, luz = rgb(0, 255, 230), arco = { rgb(60, 50, 120), rgb(0, 200, 255) }, matArco = M.Foil, predios = { rgb(50, 50, 90) }, destaque = rgb(0, 255, 230) },
 }
 
 --- Raridade "da placa" da faixa: a de maior peso (empate -> a mais rara).
@@ -130,8 +135,8 @@ end
 local E = {}
 function E.arvore(p, b, s)
 	poste(p, "Tronco", b, 5 * s, 1.4 * s, rgb(130, 90, 60), M.Wood)
-	peca(p, "Copa", Vector3.new(8, 7, 8) * s, b * CFrame.new(0, 7.5 * s, 0), rgb(60, 175, 80), M.SmoothPlastic, { forma = "Ball" })
-	peca(p, "Copa", Vector3.new(5, 5, 5) * s, b * CFrame.new(1.2 * s, 10 * s, 0.8 * s), rgb(100, 210, 90), M.SmoothPlastic, { forma = "Ball" })
+	peca(p, "Copa", Vector3.new(8, 7, 8) * s, b * CFrame.new(0, 7.5 * s, 0), rgb(60, 175, 80), M.Grass, { forma = "Ball" })
+	peca(p, "Copa", Vector3.new(5, 5, 5) * s, b * CFrame.new(1.2 * s, 10 * s, 0.8 * s), rgb(100, 210, 90), M.Grass, { forma = "Ball" })
 end
 function E.flores(p, b, s, k)
 	local cs = { rgb(255, 110, 150), rgb(255, 220, 60), rgb(180, 120, 255), BRANCO }
@@ -141,6 +146,11 @@ function E.flores(p, b, s, k)
 	end
 end
 function E.palmeira(p, b, s, k)
+	Cenario.ou(p, "palmeira", b, { altura = 14 * s, pintura = { Tronco = { cor = rgb(176, 120, 70), mat = M.Wood },
+		Folhas = { cor = k % 2 == 0 and rgb(50, 190, 80) or rgb(90, 205, 70), mat = M.Grass }, Cocos = { cor = rgb(120, 78, 48), mat = M.Wood } } },
+		function(pp) E.palmeiraPartes(pp, b, s, k) end)
+end
+function E.palmeiraPartes(p, b, s, k)
 	local inc = (k % 2 == 0) and 0.12 or -0.12
 	local t = b
 	for j = 1, 3 do
@@ -175,6 +185,11 @@ function E.rocha(p, b, s, k, c)
 	peca(p, "Rocha", Vector3.new(4.5, 3, 4) * s, b * CFrame.new(0, 1 * s, 0) * CFrame.Angles(0, k, 0.2), c or rgb(200, 140, 90), M.Slate, { forma = "Ball" })
 end
 function E.pinheiro(p, b, s, k, neve)
+	Cenario.ou(p, "pinheiro", b, { altura = 12 * s, pintura = { Tronco = { cor = rgb(110, 75, 50), mat = M.Wood },
+		Folhas = { cor = (k or 0) % 2 == 0 and rgb(36, 128, 72) or rgb(50, 150, 80), mat = M.Grass }, Neve = { cor = BRANCO, mat = M.Snow, oculto = not neve } } },
+		function(pp) E.pinheiroPartes(pp, b, s, k, neve) end)
+end
+function E.pinheiroPartes(p, b, s, k, neve)
 	poste(p, "Tronco", b, 3 * s, 1.2 * s, rgb(110, 75, 50), M.Wood)
 	local v = rgb(40, 130, 70)
 	for j = 0, 2 do
@@ -194,6 +209,10 @@ function E.boneco(p, b, s)
 	peca(p, "Cachecol", Vector3.new(2.9, 0.6, 2.9) * s, b * CFrame.new(0, 6.6 * s, 0), rgb(255, 70, 80), M.Fabric, { forma = "Ball", sombra = false })
 end
 function E.rochaLava(p, b, s, k)
+	Cenario.ou(p, "vulcao", b * CFrame.Angles(0, k, 0), { largura = 7 * s, pintura = { Rocha = { cor = rgb(52, 42, 48), mat = M.Basalt },
+		Lava = { cor = rgb(255, 110, 20), mat = M.Neon } } }, function(pp) E.rochaLavaPartes(pp, b, s, k) end)
+end
+function E.rochaLavaPartes(p, b, s, k)
 	peca(p, "Rocha", Vector3.new(5, 3.6, 4.6) * s, b * CFrame.new(0, 1.4 * s, 0) * CFrame.Angles(0, k, 0.15), rgb(55, 45, 50), M.Basalt, { forma = "Ball" })
 	peca(p, "Brasa", Vector3.new(2.4, 2.4, 2.4) * s, b * CFrame.new(0.9 * s, 2.6 * s, -0.8 * s), rgb(255, 110, 20), M.Neon, { forma = "Ball", sombra = false })
 	peca(p, "Poca", Vector3.new(0.12, 7, 7) * s, b * CFrame.new(-2 * s, 0.08, 2 * s) * CFrame.Angles(0, 0, math.pi / 2), rgb(255, 150, 30), M.Neon, { forma = "Cyl", sombra = false })
@@ -214,12 +233,22 @@ function E.bengala(p, b, s, k)
 end
 function E.pirulito(p, b, s, k)
 	local cs = { rgb(255, 90, 160), rgb(120, 200, 255), rgb(255, 220, 60), rgb(150, 230, 120) }
+	Cenario.ou(p, "pirulito", b, { altura = 12 * s, pintura = { Palito = { cor = BRANCO }, Espiral_A = { cor = cs[k % 4 + 1] },
+		Espiral_B = { cor = BRANCO }, Miolo = { cor = cs[k % 4 + 1]:Lerp(BRANCO, 0.5) } } }, function(pp) E.pirulitoPartes(pp, b, s, k) end)
+end
+function E.pirulitoPartes(p, b, s, k)
+	local cs = { rgb(255, 90, 160), rgb(120, 200, 255), rgb(255, 220, 60), rgb(150, 230, 120) }
 	poste(p, "Palito", b, 7 * s, 0.5, BRANCO, M.SmoothPlastic)
 	peca(p, "Bala", Vector3.new(0.8, 5.5, 5.5) * s, b * CFrame.new(0, 8.5 * s, 0) * CFrame.Angles(0, math.pi / 2, 0), cs[k % 4 + 1], M.SmoothPlastic, { forma = "Cyl" })
 	peca(p, "Espiral", Vector3.new(0.9, 3, 3) * s, b * CFrame.new(0, 8.5 * s, 0) * CFrame.Angles(0, math.pi / 2, 0), BRANCO, M.SmoothPlastic, { forma = "Cyl", sombra = false })
 	peca(p, "Jujuba", Vector3.new(2.4, 2, 2.4), b * CFrame.new(2.5, 1, 1.5), cs[(k + 2) % 4 + 1], M.Glass, { forma = "Ball", t = 0.15 })
 end
 function E.cogumelo(p, b, s, k)
+	local cs = { rgb(255, 70, 80), rgb(255, 150, 40), rgb(90, 150, 255) }
+	Cenario.ou(p, "cogumelo", b, { altura = 11 * s, pintura = { Caule = { cor = rgb(250, 240, 220) }, Chapeu = { cor = cs[k % 3 + 1] },
+		Pintas = { cor = BRANCO } } }, function(pp) E.cogumeloPartes(pp, b, s, k) end)
+end
+function E.cogumeloPartes(p, b, s, k)
 	local cs = { rgb(255, 70, 80), rgb(255, 150, 40), rgb(90, 150, 255) }
 	poste(p, "Caule", b, 8 * s, 2.4 * s, rgb(250, 240, 220), M.SmoothPlastic)
 	local cap = b * CFrame.new(0, 8.6 * s, 0)
@@ -233,10 +262,28 @@ end
 function E.planeta(p, b, s, k)
 	local cs = { rgb(255, 150, 90), rgb(120, 180, 255), rgb(200, 120, 255), rgb(120, 230, 180) }
 	local c = b * CFrame.new(0, 14 * s, 0)
-	peca(p, "Planeta", Vector3.new(7, 7, 7) * s, c, cs[k % 4 + 1], M.SmoothPlastic, { forma = "Ball" })
-	peca(p, "Anel", Vector3.new(0.3, 12, 12) * s, c * CFrame.Angles(0.4, 0, math.pi / 2 + 0.3), rgb(255, 230, 160), M.Neon, { forma = "Cyl", sombra = false })
+	local cor = cs[k % 4 + 1]
+	Cenario.ou(p, "planeta", c * CFrame.Angles(0.4, 0, 0.3), { maior = 12 * s, ancora = "centro", tag = "Girar", sombra = false,
+		pintura = { Planeta = { cor = cor }, Faixas = { cor = cor:Lerp(BRANCO, 0.45) }, Crateras = { cor = cor:Lerp(ESCURO, 0.4) },
+			Anel = { cor = rgb(255, 230, 160), mat = M.Neon } } }, function(pp)
+		peca(pp, "Planeta", Vector3.new(7, 7, 7) * s, c, cor, M.SmoothPlastic, { forma = "Ball" })
+		peca(pp, "Anel", Vector3.new(0.3, 12, 12) * s, c * CFrame.Angles(0.4, 0, math.pi / 2 + 0.3), rgb(255, 230, 160), M.Neon, { forma = "Cyl", sombra = false })
+	end)
 	peca(p, "Estrela", Vector3.new(1.2, 1.2, 1.2), b * CFrame.new(1.5, 4 + k % 3, 2), rgb(255, 255, 210), M.Neon, { forma = "Ball", sombra = false })
 	peca(p, "Cratera", Vector3.new(0.2, 4, 4), b * CFrame.new(-1.5, 0.08, -1.5) * CFrame.Angles(0, 0, math.pi / 2), rgb(60, 60, 90), M.Slate, { forma = "Cyl", sombra = false })
+end
+--- Cristal (neve: gelo; espaço: neon). Reserva: 3 prismas + base.
+function E.cristal(p, b, s, k, cor, mat)
+	cor = cor or rgb(140, 225, 255)
+	mat = mat or M.Ice
+	Cenario.ou(p, "cristal", b * CFrame.Angles(0, (k or 0) * 0.7, 0), { altura = 9 * s, pintura = { Base = { cor = rgb(96, 100, 140), mat = M.Slate },
+		Cristal = { cor = cor, mat = mat } } }, function(pp)
+		peca(pp, "Base", Vector3.new(5, 2, 5) * s, b * CFrame.new(0, 0.6 * s, 0), rgb(96, 100, 140), M.Slate, { forma = "Ball" })
+		for j = 0, 2 do
+			local a = j * 2.1 + (k or 0)
+			peca(pp, "Cristal", Vector3.new(1.4, 6 - j * 1.4, 1.4) * s, b * CFrame.new(math.cos(a) * 0.9 * s, (3 - j * 0.6) * s, math.sin(a) * 0.9 * s) * CFrame.Angles(math.cos(a) * 0.35, 0.6, math.sin(a) * 0.35), cor, mat, { sombra = false })
+		end
+	end)
 end
 Corredor.ENFEITES = E
 
@@ -246,12 +293,12 @@ local PROPS = {
 	praia = function(p, b, k, s) if k % 3 == 1 then E.guardasol(p, b, s, k) else E.palmeira(p, b, 1.2 * s, k) end end,
 	deserto = function(p, b, k, s) if k % 3 == 2 then E.rocha(p, b, s, k) else E.cacto(p, b, s) end end,
 	floresta = function(p, b, k, s) E.pinheiro(p, b, s * (1 + (k % 2) * 0.25), k, false) end,
-	neve = function(p, b, k, s) if k % 3 == 0 then E.boneco(p, b, s) else E.pinheiro(p, b, s, k, true) end end,
+	neve = function(p, b, k, s) if k % 3 == 0 then E.boneco(p, b, s) elseif k % 3 == 1 then E.cristal(p, b, s * 0.8, k) else E.pinheiro(p, b, s, k, true) end end,
 	lava = function(p, b, k, s) E.rochaLava(p, b, s, k) end,
 	neon = function(p, b, k, s) E.posteNeon(p, b, s, k) end,
 	doces = function(p, b, k, s) if k % 2 == 0 then E.bengala(p, b, s, k) else E.pirulito(p, b, s, k) end end,
 	cogumelos = function(p, b, k, s) E.cogumelo(p, b, s * (1 + (k % 2) * 0.3), k) end,
-	espaco = function(p, b, k, s) if k % 2 == 0 then E.planeta(p, b, s, k) else E.rocha(p, b, s, k, rgb(90, 90, 130)) end end,
+	espaco = function(p, b, k, s) if k % 2 == 0 then E.planeta(p, b, s, k) else E.cristal(p, b, s * 0.8, k, k % 4 == 1 and rgb(0, 255, 230) or rgb(200, 120, 255), M.Neon) end end,
 }
 Corredor.PROPS = PROPS
 
@@ -493,13 +540,18 @@ local function arco(pai, h, f)
 	local zc = fx.z0 + G.ARCO_Z
 	local R, cy, N = G.ARCO_RAIO, G.ARCO_Y, 13
 	local corda = 2 * math.sin(math.pi / (2 * N))
-	for i = 0, N - 1 do
-		local a = math.pi * (i + 0.5) / N
-		local giro = CFrame.Angles(0, 0, a + math.pi / 2)
-		peca(m, "Bloco", Vector3.new(R * corda + 0.7, 5, 4), h.cf * CFrame.new(math.cos(a) * R, cy + math.sin(a) * R, zc) * giro, i % 2 == 0 and T.arco[1] or T.arco[2], T.matArco or M.SmoothPlastic)
-		local r2 = R - 3
-		peca(m, "Aro", Vector3.new(r2 * corda + 0.3, 1, 4.6), h.cf * CFrame.new(math.cos(a) * r2, cy + math.sin(a) * r2, zc) * giro, T.luz, M.Neon, { sombra = false })
-	end
+	local matA = T.matArco or M.SmoothPlastic
+	Cenario.ou(m, "arco", h.cf * CFrame.new(0, cy, zc), { largura = 2 * (R + 2.5), pintura = { Pedra_A = { cor = T.arco[1], mat = matA },
+		Pedra_B = { cor = T.arco[2], mat = matA }, Luz = { cor = T.luz, mat = M.Neon, tag = "Pulsar" } } }, function(mm)
+		for i = 0, N - 1 do
+			local a = math.pi * (i + 0.5) / N
+			local giro = CFrame.Angles(0, 0, a + math.pi / 2)
+			peca(mm, "Bloco", Vector3.new(R * corda + 0.7, 5, 4), h.cf * CFrame.new(math.cos(a) * R, cy + math.sin(a) * R, zc) * giro, i % 2 == 0 and T.arco[1] or T.arco[2], matA)
+			local r2 = R - 3
+			local aro = peca(mm, "Aro", Vector3.new(r2 * corda + 0.3, 1, 4.6), h.cf * CFrame.new(math.cos(a) * r2, cy + math.sin(a) * r2, zc) * giro, T.luz, M.Neon, { sombra = false })
+			if i % 3 == 0 then aro:AddTag("Pulsar") end
+		end
+	end)
 	local topo = h.cf * CFrame.new(0, cy + R + 5, zc - 0.5)
 	EMBLEMA[fx.bioma](m, topo, T)
 	local pl = peca(m, "Nome", Vector3.new(16, 3.6, 0.6), h.cf * CFrame.new(0, cy + R - 6.5, zc), T.arco[1]:Lerp(ESCURO, 0.35), M.SmoothPlastic)
@@ -510,6 +562,19 @@ local function arco(pai, h, f)
 	m.Parent = pai
 	return m
 end
+
+-- ------------------------------------------------------------------ gigantes (um por bioma, fora das paredes)
+local GIGANTES = {
+	grama = function(p, b, k) E.arvore(p, b, 4.2) end,
+	praia = function(p, b, k) E.palmeira(p, b, 3.4, k) E.palmeira(p, b * CFrame.new(14, 0, 10) * CFrame.Angles(0, 2, 0), 2.6, k + 1) end,
+	floresta = function(p, b, k) E.pinheiro(p, b, 4.2, k, false) E.pinheiro(p, b * CFrame.new(-16, 0, 8), 3.2, k + 1, false) end,
+	neve = function(p, b, k) E.cristal(p, b, 4.5, k) end,
+	lava = function(p, b, k) E.rochaLava(p, b, 15, k) end,
+	doces = function(p, b, k) E.pirulito(p, b, 4.2, k) E.pirulito(p, b * CFrame.new(-15, 0, 6), 3, k + 1) end,
+	cogumelos = function(p, b, k) E.cogumelo(p, b, 4.5, k) E.cogumelo(p, b * CFrame.new(16, 0, -8), 2.6, k + 1) end,
+	espaco = function(p, b, k) E.cristal(p, b, 4.5, k, rgb(0, 255, 230), M.Neon) end,
+}
+Corredor.GIGANTES = GIGANTES
 
 -- ------------------------------------------------------------------ decoração por faixa
 local function faixaDecor(h, f)
@@ -539,9 +604,14 @@ local function faixaDecor(h, f)
 		t2.Parent = t.Parent
 		pl:SetAttribute("Faixa", f)
 		pl:SetAttribute("Raridade", r)
-		peca(pasta, "PlacaNeon", Vector3.new(7.4, 0.4, 0.6), b * CFrame.new(0, 12, 0), Config.RARIDADES[r].cor2 or R.cor:Lerp(BRANCO, 0.4), M.Neon, { sombra = false })
+		peca(pasta, "PlacaNeon", Vector3.new(7.4, 0.4, 0.6), b * CFrame.new(0, 12, 0), Config.RARIDADES[r].cor2 or R.cor:Lerp(BRANCO, 0.4), M.Neon, { sombra = false }):AddTag("Pulsar")
 	end
 	arco(pasta, h, f)
+	local gig = GIGANTES[fx.bioma]
+	if gig then -- landmark gigante fora das paredes (lado alternado), visível de longe por cima dos degraus
+		local lado = f % 2 == 1 and 1 or -1
+		gig(pasta, P(lado * 84, 0, (fx.z0 + fx.z1) / 2) * CFrame.Angles(0, f * 1.3, 0), f)
+	end
 	-- detalhe de chão/parede por tema (sem colisão)
 	local zc = (fx.z0 + fx.z1) / 2
 	if fx.bioma == "lava" then
@@ -651,8 +721,12 @@ local MARCO = {
 		end
 	end,
 	espaco = function(p, c)
-		peca(p, "Planeta", Vector3.new(50, 50, 50), c, rgb(140, 100, 255), M.SmoothPlastic, { forma = "Ball", sombra = false })
-		peca(p, "Anel", Vector3.new(1, 84, 84), c * CFrame.Angles(0.35, 0, math.pi / 2 + 0.25), rgb(0, 255, 230), M.Neon, { forma = "Cyl", sombra = false })
+		Cenario.ou(p, "planeta", c * CFrame.Angles(0.35, 0, 0.25), { maior = 90, ancora = "centro", tag = "Girar", sombra = false,
+			pintura = { Planeta = { cor = rgb(140, 100, 255), mat = M.SmoothPlastic }, Faixas = { cor = rgb(255, 170, 120) },
+				Crateras = { cor = rgb(90, 60, 170) }, Anel = { cor = rgb(0, 255, 230), mat = M.Neon } } }, function(pp)
+			peca(pp, "Planeta", Vector3.new(50, 50, 50), c, rgb(140, 100, 255), M.SmoothPlastic, { forma = "Ball", sombra = false })
+			peca(pp, "Anel", Vector3.new(1, 84, 84), c * CFrame.Angles(0.35, 0, math.pi / 2 + 0.25), rgb(0, 255, 230), M.Neon, { forma = "Cyl", sombra = false })
+		end)
 		peca(p, "Lua", Vector3.new(12, 12, 12), c * CFrame.new(-48, 22, -10), rgb(255, 230, 160), M.SmoothPlastic, { forma = "Ball", sombra = false })
 		for j = 1, 8 do peca(p, "Estrela", Vector3.new(1.6, 1.6, 1.6), c * CFrame.new(-60 + hash(j) * 120, -10 + hash(j * 7) * 60, -20), rgb(255, 255, 220), M.Neon, { forma = "Ball", sombra = false }) end
 	end,
@@ -685,6 +759,73 @@ local function ceu(h)
 	end
 end
 
+-- ------------------------------------------------------------------ partículas de ambiente (baratas)
+-- Uma caixa invisível por emissor (Shape Box/Volume), Rate baixo. Texturas embutidas do Roblox (rbxasset://, sem
+-- upload). AMBIENTE_MAX = teto de emissores do mapa inteiro (tests/test_bonito_mapa.lua confere), RATE_MAX por emissor.
+Corredor.AMBIENTE_MAX, Corredor.RATE_MAX = 30, 10
+local TEX = { brilho = "rbxasset://textures/particles/sparkles_main.dds", fumaca = "rbxasset://textures/particles/smoke_main.dds",
+	faisca = "rbxasset://textures/particles/fire_sparks_main.dds" }
+Corredor.TEX = TEX
+local function seq(a, b) return NumberSequence.new({ NumberSequenceKeypoint.new(0, a), NumberSequenceKeypoint.new(1, b) }) end
+local function fade(t0) return NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, t0), NumberSequenceKeypoint.new(0.8, t0), NumberSequenceKeypoint.new(1, 1) }) end
+local function cores(a, b) return ColorSequence.new({ ColorSequenceKeypoint.new(0, a), ColorSequenceKeypoint.new(1, b or a) }) end
+-- { nome, textura, cor1, cor2, tamanho, vida{min,max}, rate, velocidade{min,max}, aceleração, y da caixa, altura da caixa,
+--   brilho (LightEmission), transparência, giro (RotSpeed) }
+local AMB = {
+	grama = { { "Folhas", "fumaca", rgb(120, 200, 70), rgb(255, 200, 60), 0.6, { 6, 9 }, 4, { 1, 2 }, Vector3.new(1.2, -1.6, 0.4), 22, 8, 0, 0.1, 90 } },
+	praia = { { "Brilhos", "brilho", BRANCO, rgb(120, 240, 255), 0.7, { 1, 2 }, 6, { 0, 0.5 }, Vector3.new(0, 0.3, 0), 9, 2, 1, 0.1, 0 } },
+	deserto = { { "VentoAreia", "fumaca", rgb(240, 200, 140), rgb(230, 170, 100), 4, { 3, 5 }, 3, { 8, 12 }, Vector3.new(0, 0.2, 0), 2, 3, 0, 0.75, 20 } },
+	floresta = { { "Vagalumes", "brilho", rgb(220, 255, 120), rgb(150, 255, 90), 0.4, { 4, 7 }, 5, { 0.5, 1.2 }, Vector3.new(0, 0.15, 0), 5, 8, 1, 0, 0 } },
+	neve = { { "Neve", "fumaca", BRANCO, rgb(220, 240, 255), 0.5, { 7, 10 }, 8, { 1, 2 }, Vector3.new(0.6, -2.2, 0), 26, 4, 0.2, 0.05, 40 } },
+	lava = { { "Brasas", "faisca", rgb(255, 200, 60), rgb(255, 70, 20), 0.35, { 2, 4 }, 8, { 3, 6 }, Vector3.new(0.4, 1.5, 0), 1, 2, 1, 0, 0 } },
+	neon = { { "PoeiraNeon", "brilho", rgb(255, 60, 200), rgb(0, 230, 255), 0.35, { 3, 5 }, 6, { 0.3, 1 }, Vector3.new(0, 0.2, 0), 8, 10, 1, 0.1, 0 } },
+	doces = { { "Granulado", "fumaca", rgb(255, 90, 160), rgb(120, 220, 255), 0.35, { 6, 9 }, 6, { 1, 2 }, Vector3.new(0, -2.4, 0), 24, 4, 0.3, 0, 160 } },
+	cogumelos = { { "Esporos", "fumaca", rgb(160, 255, 140), rgb(255, 150, 230), 0.5, { 5, 8 }, 5, { 0.4, 1 }, Vector3.new(0, 0.6, 0), 3, 4, 0.8, 0.2, 30 } },
+	espaco = { { "Estrelas", "brilho", rgb(255, 255, 220), rgb(120, 220, 255), 0.8, { 2, 3 }, 6, { 0, 0.2 }, Vector3.new(0, 0, 0), 14, 18, 1, 0, 0 } },
+}
+Corredor.AMB = AMB
+
+--- Emissor de ambiente numa caixa invisível (já parentada em `pai`). -> ParticleEmitter
+function Corredor.emissor(pai, cf: CFrame, tam: Vector3, e)
+	local caixa = peca(pai, "Ambiente_" .. e[1], tam, cf, BRANCO, M.SmoothPlastic, { t = 1, sombra = false })
+	caixa.CanQuery = false
+	local pe = Instance.new("ParticleEmitter")
+	pe.Name = e[1]
+	pe.Texture = TEX[e[2]]
+	pe.Color = cores(e[3], e[4])
+	pe.Size = seq(e[5], e[5] * 0.6)
+	pe.Lifetime = NumberRange.new(e[6][1], e[6][2])
+	pe.Rate = math.min(e[7], Corredor.RATE_MAX)
+	pe.Speed = NumberRange.new(e[8][1], e[8][2])
+	pe.SpreadAngle = Vector2.new(180, 180)
+	pe.Acceleration = e[9]
+	pe.LightEmission = e[12]
+	pe.LightInfluence = e[12] > 0.5 and 0 or 1
+	pe.Transparency = fade(e[13])
+	pe.RotSpeed = NumberRange.new(-e[14], e[14])
+	pe.Rotation = NumberRange.new(0, 360)
+	pe.Shape = Enum.ParticleEmitterShape.Box
+	pe.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	pe.Parent = caixa
+	return pe
+end
+
+--- Um emissor por faixa (cobre a largura e o comprimento da faixa) + 1 no saguão. h.emissores = lista. Nunca lança.
+function Corredor.ambiente(h)
+	local C = Config.CORREDOR
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Ambiente"
+	pasta.Parent = h.model
+	h.emissores = {}
+	for f, fx in ipairs(h.faixas) do
+		for _, e in ipairs(AMB[fx.bioma] or {}) do
+			if #h.emissores >= Corredor.AMBIENTE_MAX then break end
+			local zc = (fx.z0 + fx.z1) / 2
+			table.insert(h.emissores, Corredor.emissor(pasta, h.cf * CFrame.new(0, e[10], zc), Vector3.new(C.LARGURA + 20, e[11], C.FAIXA_COMPRIMENTO), e))
+		end
+	end
+end
+
 --- Placas de tier, arcos, detalhes por faixa e os marcos do céu. Cada faixa isolada. Nunca lança.
 function Corredor.decor(h)
 	for f = 1, #h.faixas do
@@ -696,6 +837,10 @@ function Corredor.decor(h)
 	secao(h, "ceu", function()
 		if h.falhar and h.falhar.ceu then error("falha de teste: ceu") end
 		ceu(h)
+	end)
+	secao(h, "ambiente", function()
+		if h.falhar and h.falhar.ambiente then error("falha de teste: ambiente") end
+		Corredor.ambiente(h)
 	end)
 end
 
@@ -747,6 +892,12 @@ local function paredeLado(h, f, sx, pai)
 			fn(en, P(x, D.y + 0.5, fx.z0 + dz + (hash(k) - 0.5) * 3) * CFrame.Angles(0, hash(k * 13) * 6.28, 0), k, ln[2])
 		end
 	end
+	-- bandeira no alto do 3º degrau (tremula no cliente: tag "Bandeira", dobradiça na borda -X local)
+	local D3 = G.DEGRAUS[3]
+	local pe = P(D3.x1 - 2, D3.y + 0.4, fx.z0 + 20)
+	poste(en, "Mastro", pe, 12, 0.4, BRANCO, M.Metal)
+	local bd = peca(en, "Bandeira", Vector3.new(6, 3.6, 0.15), pe * CFrame.new(0, 10, 0) * CFrame.Angles(0, sx > 0 and 0 or math.pi, 0) * CFrame.new(3.2, 0, 0), T.arco[1], M.Fabric, { sombra = false })
+	bd:AddTag("Bandeira")
 	soVisual(en)
 	en.Parent = m
 	m.Parent = pai

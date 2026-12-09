@@ -355,7 +355,7 @@ meta.__newindex = function(o, k, v)
 	-- the real engine rejects wrong types: catch them here too
 	local function enumOf(kind) return type(v) == "string" and v:find("^" .. kind .. "%.") ~= nil end
 	if k == "Material" and not enumOf("Material") then error("Material must be an Enum.Material, got " .. tostring(v), 2) end
-	if k == "Shape" and not enumOf("PartType") then error("Shape must be an Enum.PartType, got " .. tostring(v), 2) end
+	if k == "Shape" and o.ClassName ~= "ParticleEmitter" and not enumOf("PartType") then error("Shape must be an Enum.PartType, got " .. tostring(v), 2) end
 	if k == "Face" and not enumOf("NormalId") then error("Face must be an Enum.NormalId, got " .. tostring(v), 2) end
 	if (k == "Transparency" or k == "Reflectance") and BASEPART[raw.ClassName] and type(v) ~= "number" then error(k .. " must be a number", 2) end
 	if (k == "Brightness" or k == "Range" or k == "Angle") and tostring(raw.ClassName):find("Light$") and type(v) ~= "number" then error(k .. " must be a number", 2) end
