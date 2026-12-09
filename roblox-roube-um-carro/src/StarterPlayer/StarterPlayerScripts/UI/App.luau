@@ -14,6 +14,9 @@ local MODULOS = { "Notificacoes", "HUD", "Inventario", "Veiculos", "Raridades", 
 for _, n in ipairs({ "BarracasUI", "Colecao" }) do table.insert(MODULOS, #MODULOS, n) end
 --- G2/G4a (Story: ROUBE-V2-G2): o loop da v2 (opcionais: só sobem se o módulo estiver na pasta UI).
 local MODULOS_V2 = { "Poses", "Medidor", "Revelacao", "Carga", "Ameacas", "Voo" } -- v3: Voo (ROUBE-V3-VOO)
+-- ROUBE-BONITO-FX: Efeitos primeiro (os outros o usam por ctx.modulos.Efeitos), Juice por último (liga nos sinais).
+table.insert(MODULOS_V2, 1, "Efeitos")
+table.insert(MODULOS_V2, "Juice")
 
 
 function App.iniciar(o)

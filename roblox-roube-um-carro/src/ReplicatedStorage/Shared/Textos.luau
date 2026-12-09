@@ -263,4 +263,9 @@ Textos.T.escondido = "ESCONDIDO"
 Textos.T.escondido_sub = "o sniper perdeu a mira"
 Textos.MOTIVOS.voando = "Espere: você está voando até a chave"
 
+-- Efeitos (Story: ROUBE-BONITO-FX)
+Textos.T.fx_renda = "+%s/s"
+Textos.T.fx_novo = "NOVO!"
+Textos.T.fx_vendido = "+%s"
+
 return Textos

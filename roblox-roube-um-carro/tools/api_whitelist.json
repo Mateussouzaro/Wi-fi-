@@ -20,7 +20,8 @@
    "Out"
   ],
   "EasingStyle": [
-   "Quad"
+   "Quad",
+   "Sine"
   ],
   "Font": [
    "FredokaOne",
@@ -57,24 +58,32 @@
    "F"
   ],
   "Material": [
+   "Air",
    "Asphalt",
    "Basalt",
+   "Brick",
+   "Cobblestone",
    "Concrete",
+   "CrackedLava",
    "DiamondPlate",
    "Fabric",
+   "Foil",
    "ForceField",
+   "Glacier",
    "Glass",
    "Grass",
    "Ice",
    "Marble",
    "Metal",
    "Neon",
+   "Pavement",
    "Sand",
    "Sandstone",
    "Slate",
    "SmoothPlastic",
    "Snow",
-   "Wood"
+   "Wood",
+   "WoodPlanks"
   ],
   "MeshType": [
    "Head"
@@ -94,6 +103,12 @@
   "PartType": [
    "Ball",
    "Cylinder"
+  ],
+  "ParticleEmitterShape": [
+   "Box"
+  ],
+  "ParticleEmitterShapeStyle": [
+   "Volume"
   ],
   "PositionAlignmentMode": [
    "OneAttachment"
@@ -156,6 +171,7 @@
   "CollectionService",
   "ColorCorrectionEffect",
   "DataStoreService",
+  "Debris",
   "Decal",
   "Folder",
   "GuiService",
@@ -190,6 +206,7 @@
   "TextLabel",
   "Trail",
   "TweenService",
+  "UIScale",
   "UserInputService",
   "WedgePart",
   "WeldConstraint"
@@ -222,6 +239,7 @@
   "CastShadow",
   "CollisionGroup",
   "Color",
+  "Contrast",
   "CurveSize0",
   "Decay",
   "Density",
@@ -233,14 +251,17 @@
   "ExposureCompensation",
   "Face",
   "FaceCamera",
+  "FieldOfView",
   "FillColor",
   "FillTransparency",
   "FilterDescendantsInstances",
   "FilterType",
   "Font",
+  "Glare",
   "Haze",
   "HealthDisplayType",
   "HoldDuration",
+  "Intensity",
   "JumpHeight",
   "JumpPower",
   "Lifetime",
@@ -256,6 +277,7 @@
   "Mode",
   "ModelStreamingMode",
   "Name",
+  "NearIntensity",
   "Neutral",
   "ObjectText",
   "OnInvoke",
@@ -269,18 +291,24 @@
   "Position",
   "PrimaryPart",
   "Range",
+  "Rate",
   "Reflectance",
   "RequiresLineOfSight",
   "Responsiveness",
   "RigType",
   "RigidityEnabled",
+  "RotSpeed",
   "Rotation",
+  "Saturation",
   "Scale",
   "Segments",
   "Shape",
+  "ShapeStyle",
   "Size",
   "SizingMode",
   "Speed",
+  "Spread",
+  "SpreadAngle",
   "StarCount",
   "StudsOffset",
   "StudsOffsetWorldSpace",
@@ -301,7 +329,8 @@
   "WalkSpeed",
   "Width0",
   "Width1",
-  "WidthScale"
+  "WidthScale",
+  "WorldPivot"
  ],
  "restritos": [
   "AvatarUnificationMode",

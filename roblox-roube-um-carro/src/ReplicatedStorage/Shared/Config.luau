@@ -350,4 +350,50 @@ Config.SNIPER.PERDE = 0.6
 Config.SNIPER.COBERTURA_TAG = "Cobertura"
 Config.SNIPER.RAIOS_MAX = 6 -- peças sem colisão (decoração) atravessadas por tiro antes de desistir
 
+-- =====================================================================================================================
+-- Efeitos e animações (Story: ROUBE-BONITO-FX): só visual, só no cliente (StarterPlayerScripts/UI/Efeitos e Juice).
+-- Tudo some sozinho (Debris + limpeza no passo) e há um teto de efeitos vivos para o celular. Só acréscimos.
+-- =====================================================================================================================
+Config.FX = {
+	MAX_ATIVOS = 60, -- peças/emissores de efeito vivos ao mesmo tempo (o resto é ignorado)
+	DISTANCIA = 220, -- studs: efeitos de outros jogadores só perto da câmera
+	QUALIDADE = { alto = 1, medio = 0.7, baixo = 0.45 }, -- multiplicador de partículas por Graficos.nivel
+	-- arremesso
+	CHAVE_GIRO = 16, -- rad/s: a chave gira no ar
+	CHAVE_BRILHO = 10, -- partículas de brilho por segundo na argola
+	PERFEITO_FOV = 10, PERFEITO_FOV_T = 0.4, -- graus a mais e volta (s)
+	PERFEITO_RAIOS = 12, PERFEITO_T = 0.7, PERFEITO_PULSO = 0.45, -- raios do estouro na tela, duração, clarão
+	ANEL_RAIO = 14, ANEL_T = 0.5, -- anel de impacto no pouso da chave
+	-- voo
+	VOO_FOV_SOBE = 0.25, VOO_FOV_DESCE = 0.8, -- fração do voo: rampa do campo de visão até Config.VOO.FOV e volta
+	NUVEM_INTERVALO = 0.09, NUVEM_TAM = 3.2, NUVEM_T = 0.7, -- nuvenzinhas atrás de quem voa
+	CHOQUE_RAIO = 20, CHOQUE_T = 0.55, -- onda de choque no pouso
+	TREMOR = 0.8, TREMOR_T = 0.35, -- studs e s do tremor da câmera no pouso
+	SUAVIZAR = true, -- cada cliente redesenha o voo de TODOS pelo arco (atributos VooDe/VooAte/VooInicio/VooFim)
+	-- revelação
+	LONA_ONDA = 0.45, -- rad: a lona tremula enquanto voa
+	FEIXES_MIN_R = 5, FEIXES = 4, FEIXE_ALT = 70, FEIXE_GIRO = 1.4, -- feixes de luz do Lendário para cima
+	BRILHOS_BASE = 2, BRILHOS_POR_R = 1.5, -- partículas/s que ficam no carro carregado (por raridade)
+	NOME_T = 3.2, -- s do nome do carro em 3D sobre a cabeça
+	CAMERA_SEGURA = 0.7, -- s: a câmera segura no carro revelado (jogador local)
+	-- carregar
+	BALANCO_AMP = 0.5, BALANCO_FREQ = 9, BALANCO_INCLINA = 0.07, -- studs, rad/s, rad
+	SUOR_TAXA = 5, -- gotas por segundo carregando
+	POEIRA_PASSO = 0.28, POEIRA_VEL = 5, -- s entre poeirinhas de passo; velocidade mínima (studs/s)
+	-- sniper
+	LASER_DE = rgb(255, 225, 40), LASER_ATE = rgb(255, 25, 35), -- cor da carga: amarelo -> vermelho
+	LASER_BRILHO = 1.6, -- largura (studs) do brilho do laser na carga cheia
+	TRACO_T = 0.18, FAISCAS = 16, -- traço do tiro e faíscas do acerto
+	FLASH_ACERTO = 0.35, -- transparência do clarão vermelho da tela no acerto
+	VINHETA_MAX = 0.25, -- transparência mínima da vinheta vermelha (carga cheia)
+	COBERTURA_RAIO = 26, -- studs: cobertura mais próxima ganha o brilho verde quando escondido
+	-- entrega
+	QUEDA_ALT = 16, QUEDA_T = 0.9, -- o carro cai na vaga e quica
+	MOEDAS = 22, CONFETE = 40, POPUP_T = 2.6, -- moedas/confete e o "+$/s" em 3D
+	-- barracas
+	VORTICE_T = 1.4, VORTICE_PECAS = 10, VENDA_MOEDAS = 18, RASTRO_BRILHO_T = 1.2,
+	-- personagem
+	COMEMORA_T = 2.4, -- s do aceno/comemoração depois de entregar
+}
+
 return Config
