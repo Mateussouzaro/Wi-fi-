@@ -88,9 +88,15 @@
    "Front",
    "Right"
   ],
+  "OrientationAlignmentMode": [
+   "OneAttachment"
+  ],
   "PartType": [
    "Ball",
    "Cylinder"
+  ],
+  "PositionAlignmentMode": [
+   "OneAttachment"
   ],
   "ProductPurchaseDecision": [
    "NotProcessedYet",
@@ -137,6 +143,8 @@
   ]
  },
  "classes": [
+  "AlignOrientation",
+  "AlignPosition",
   "Atmosphere",
   "Attachment",
   "BadgeService",
@@ -145,6 +153,7 @@
   "BindableFunction",
   "BloomEffect",
   "Clouds",
+  "CollectionService",
   "ColorCorrectionEffect",
   "DataStoreService",
   "Decal",
@@ -161,6 +170,7 @@
   "Motor6D",
   "Part",
   "ParticleEmitter",
+  "PhysicsService",
   "Players",
   "PointLight",
   "ProximityPrompt",
@@ -190,9 +200,11 @@
   "Adornee",
   "AlwaysOnTop",
   "Anchored",
+  "AssemblyAngularVelocity",
   "AssemblyLinearVelocity",
   "Attachment0",
   "Attachment1",
+  "AutoRotate",
   "BackgroundColor3",
   "BackgroundTransparency",
   "BorderSizePixel",
@@ -208,6 +220,7 @@
   "CanTouch",
   "CanvasSize",
   "CastShadow",
+  "CollisionGroup",
   "Color",
   "CurveSize0",
   "Decay",
@@ -236,7 +249,10 @@
   "Material",
   "MaxActivationDistance",
   "MaxDistance",
+  "MaxForce",
+  "MaxTorque",
   "MeshType",
+  "Mode",
   "ModelStreamingMode",
   "Name",
   "Neutral",
@@ -248,12 +264,15 @@
   "Part0",
   "Part1",
   "PixelsPerStud",
+  "PlatformStand",
   "Position",
   "PrimaryPart",
   "Range",
   "Reflectance",
   "RequiresLineOfSight",
+  "Responsiveness",
   "RigType",
+  "RigidityEnabled",
   "Rotation",
   "Scale",
   "Segments",

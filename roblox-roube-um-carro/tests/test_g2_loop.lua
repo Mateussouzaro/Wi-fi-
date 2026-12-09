@@ -28,7 +28,7 @@ local base = { area = area }
 -- ------------------------------------------------------------------ ctx falso
 local log, dados, uids, teleportados, bloqueio = {}, {}, {}, {}, nil
 local ctx = { rng = Random.new(7), agora = function() return MOCK_TIME end,
-	mapa = { corredor = corr, telhados = corr.telhados, plataforma = { marca = marca } } }
+	mapa = { corredor = corr, telhados = { corr.telhados[1] }, plataforma = { marca = marca } } } -- v3: torre única
 function ctx.enviar(plr, nome, p) table.insert(log, { plr = plr, nome = nome, p = p }) end
 function ctx.todos(nome, p) table.insert(log, { nome = nome, p = p }) end
 function ctx.aviso(plr, chave) table.insert(log, { plr = plr, nome = "Aviso", p = { chave = chave } }) end
@@ -91,7 +91,7 @@ local function ultimo(nome) for i = #log, 1, -1 do if log[i].nome == nome then r
 
 -- ------------------------------------------------------------------ mundo
 check(#Arr.pontos() == 50, "50 pontos")
-check(#workspace.Lonas:GetChildren() == 50 and #workspace.Donos:GetChildren() == 50 and #workspace.Snipers:GetChildren() == 3, "50 lonas, 50 donos, 3 snipers")
+check(#workspace.Lonas:GetChildren() == 50 and #workspace.Donos:GetChildren() == 50 and #workspace.Snipers:GetChildren() == 1, "50 lonas, 50 donos, 1 sniper (v3)")
 local lona1 = Lona.de(1)
 check(lona1:GetAttribute("Raridade") == Arr.ponto(1).raridade and lona1.PrimaryPart.Color == Config.RARIDADES[Arr.ponto(1).raridade].cor, "lona na cor da raridade")
 check(lona1:GetAttribute("CarroId") == "", "o carro fica escondido até a revelação")
@@ -221,35 +221,36 @@ em(hrpA, dq.hrp.Position + Vector3.new(0, 0, 10))
 tique()
 check(dq.estado == "volta" and Car.carregando(a) ~= nil, "passou da coleira: desiste e o ladrão escapa")
 
--- ------------------------------------------------------------------ sniper
-local s2 = Sniper.de(2) -- faixas 5..7
-em(hrpA, Vector3.new(0, 3, 20)) -- faixa 1 (fora do alcance) até a recarga passar
+-- ------------------------------------------------------------------ sniper (v3: torre única, qualquer faixa no alcance)
+local s1 = Sniper.de(1)
+em(hrpA, Vector3.new(0, 3, -40)) -- fora do corredor (entre a base e a linha) até a recarga passar
 tique(S.RECARGA + 0.1)
+check(Sniper.alvo(1) == nil, "fora do corredor: sem mira")
 local z6 = 220 -- faixa 6
 em(hrpB, Vector3.new(0, 3, z6))
 tique()
-check(Sniper.alvo(2) == nil and Sniper.alvo(2) ~= b, "não mira em quem não carrega")
+check(Sniper.alvo(1) == nil, "não mira em quem não carrega")
 em(hrpA, Vector3.new(0, 3, z6))
 tique()
-check(Sniper.alvo(2) == a and s2.model:GetAttribute("MiraEm") == MOCK_TIME and s2.model:GetAttribute("AlvoId") == 1, "mira o carregador (laser)")
+check(Sniper.alvo(1) == a and s1.model:GetAttribute("MiraEm") == MOCK_TIME and s1.model:GetAttribute("AlvoId") == 1, "mira o carregador (laser)")
 tique(S.LASER)
 local tiro = ultimo("Pego")
 check(tiro.p.por == "sniper" and near(tiro.p.empurrao.Magnitude, S.IMPULSO * Vector3.new(1 - Config.LOOP.SNIPER_CIMA, Config.LOOP.SNIPER_CIMA, 0).Magnitude, 1e-3), "tiro: atordoa e empurra (impulso 60)")
-check(near(a:GetAttribute("AtordoadoAte"), MOCK_TIME + S.ATORDOA) and s2.model:GetAttribute("Acertou") == true, "atordoado 1,2 s")
-check(near(s2.recargaAte, MOCK_TIME + S.RECARGA), "recarga 6 s")
+check(near(a:GetAttribute("AtordoadoAte"), MOCK_TIME + S.ATORDOA) and s1.model:GetAttribute("Acertou") == true, "atordoado 1,2 s")
+check(near(s1.recargaAte, MOCK_TIME + S.RECARGA), "recarga 6 s")
 check(Car.carregando(a) ~= nil, "o tiro não tira o carro (o dono é que pega)")
-em(hrpA, Vector3.new(0, 3, 340)) -- faixa 9: outro sniper (poleiro 3)
+em(hrpA, Vector3.new(0, 3, 100)) -- faixa 3: a torre única cobre qualquer faixa no alcance
 tique()
-check(Sniper.alvo(3) == nil, "imune: o outro sniper não mira logo depois do tiro")
-tique(S.ATORDOA + S.IMUNE)
-check(Sniper.alvo(3) == a, "depois da imunidade (1,2 + 3 s) mira de novo")
+check(Sniper.alvo(1) == nil, "na recarga não mira")
+tique(S.RECARGA)
+check(Sniper.alvo(1) == a, "depois da recarga mira de novo, em outra faixa")
 bloqueio = { Instance = area } -- cobertura entre o olho e o alvo
 tique(S.LASER)
-check(Sniper.de(3).model:GetAttribute("Acertou") == false and not Car.atordoado(a, MOCK_TIME), "cobertura salva (raycast na hora do tiro)")
+check(not Car.atordoado(a, MOCK_TIME) and s1.model:GetAttribute("MiraEm") == 0 and s1.model:GetAttribute("PerdidaEm") == MOCK_TIME, "cobertura salva: mira perdida (raycast na hora do tiro)")
 bloqueio = nil
-em(hrpA, Vector3.new(0, 3, 20)) -- faixa 1: sem sniper
-tique(S.RECARGA + 0.1)
-for k = 1, 3 do check(Sniper.alvo(k) == nil, "faixa 1 sem sniper (" .. k .. ")") end
+em(hrpA, Vector3.new(0, 3, -40)) -- sai do corredor: a mira cai
+tique()
+check(Sniper.alvo(1) == nil, "fora do corredor a mira cai")
 
 -- ------------------------------------------------------------------ buffs da Barracas (G3): medidor, janela, atordoamento, velocidade
 ctx.buffs = { multMedidor = function() return 1.25 end, janelaPerfeita = function() return 10 end, multAtordoamento = function() return 0.6 end }

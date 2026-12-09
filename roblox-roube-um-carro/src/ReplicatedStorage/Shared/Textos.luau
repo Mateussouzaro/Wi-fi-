@@ -257,4 +257,10 @@ function Textos.f(chave: string, ...): string
 	return s
 end
 
+-- v3 (Story: ROUBE-V3-VOO): voo até a chave e cobertura do sniper.
+Textos.T.voo_voando = "VOANDO ATÉ A CHAVE!"
+Textos.T.escondido = "ESCONDIDO"
+Textos.T.escondido_sub = "o sniper perdeu a mira"
+Textos.MOTIVOS.voando = "Espere: você está voando até a chave"
+
 return Textos

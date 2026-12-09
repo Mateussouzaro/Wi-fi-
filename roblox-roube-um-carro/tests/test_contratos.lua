@@ -119,7 +119,7 @@ local Boot = require(MODS.Boot)
 local chaves = {}
 for _, sv in ipairs(Boot.servicos(Config.RECURSOS)) do chaves[sv.chave] = true end
 check(not chaves.esteira and not chaves.conc and not chaves.roubo and chaves.dados and chaves.arremesso and chaves.fusao, "Boot.servicos respeita RECURSOS")
-check(#Boot.servicos({ esteira = true, compra = true, rouboPvP = true }) == #Boot.SERVICOS, "tudo ligado = todos os serviços")
+check(#Boot.servicos({ esteira = true, compra = true, rouboPvP = true, donoNPC = true, vooChave = true }) == #Boot.SERVICOS, "tudo ligado = todos os serviços")
 local dg = Boot.diagnosticoVazio()
 for _, k in ipairs({ "partes", "bases", "spawn", "remotos", "ligados", "erros", "autoRun" }) do check(dg[k] ~= nil, "Diagnostico." .. k) end
 check(type(Boot.iniciar) == "function", "Boot.iniciar existe")
@@ -155,7 +155,7 @@ for id, pt in pairs(ch.pontos) do
 end
 check(npts == 50 and #ch.faixas == 10, "50 pontos em 10 faixas")
 check(porFaixa[1] == 6 and porFaixa[3] == 6 and porFaixa[4] == 5 and porFaixa[7] == 5 and porFaixa[8] == 4 and porFaixa[10] == 4, "6/5/4 pontos")
-check(#ch.telhados == 3 and ch.telhados[1].faixa == 3 and ch.telhados[2].faixa == 6 and ch.telhados[3].faixa == 9, "3 poleiros (faixas 3, 6, 9)")
+check(#ch.telhados == 1 and ch.telhados[1].faixa == 10 and ch.telhados[1].pos and ch.telhados[1].cf and ch.telhados[1].olho, "1 poleiro: a torre do fim (ROUBE-V3-MAPA)")
 
 -- Main.server com as flags da v2: serviços desligados ficam nil e os remotos respondem "desligado"
 local ctx2 = m2.ctx

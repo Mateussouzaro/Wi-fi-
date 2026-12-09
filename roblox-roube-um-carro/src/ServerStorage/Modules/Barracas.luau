@@ -419,6 +419,7 @@ function Barracas.aplicar(plr, agora: number)
 	if L.APLICAR_VELOCIDADE and hum then
 		local carregando = plr:GetAttribute("Carregando")
 		local livre = (carregando == nil or carregando == "") and (plr:GetAttribute("AtordoadoAte") or 0) <= agora
+			and plr:GetAttribute("Voando") ~= true -- v3: VooChave trava o WalkSpeed durante o voo
 		if livre then
 			local ws = Economia.velocidade(Config.CARREGAR.VELOCIDADE_NORMAL, bv)
 			if a.ws ~= ws or hum.WalkSpeed ~= ws then hum.WalkSpeed = ws a.ws = ws end

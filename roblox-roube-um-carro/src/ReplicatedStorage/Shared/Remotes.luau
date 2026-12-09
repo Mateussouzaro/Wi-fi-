@@ -87,6 +87,10 @@ Remotes.ATRIBUTOS = {
 	JogadorLoja = { "BonusVelocidade:number", "BonusPulo:number", "ImaAte:number", "MedidorLento:number", "JanelaPerfeita:number", "Atordoamento:number", "ChaveOuro:boolean" },
 }
 
+-- v3 (Story: ROUBE-V3-VOO): voo até a chave (jogador) e mira perdida atrás da cobertura (Model do sniper).
+Remotes.ATRIBUTOS.JogadorVoo = { "Voando:boolean", "VooInicio:number", "VooFim:number", "VooDe:Vector3", "VooAte:Vector3", "VooPousoEm:number", "Escondido:boolean" }
+Remotes.ATRIBUTOS.SniperV3 = { "PerdidaEm:number" }
+
 local function tipoOk(esperado: string, v): boolean
 	local opcional = string.sub(esperado, -1) == "?"
 	local t = opcional and string.sub(esperado, 1, -2) or esperado

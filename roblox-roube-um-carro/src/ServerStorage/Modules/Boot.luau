@@ -24,7 +24,8 @@ Boot.SERVICOS = {
 	{ chave = "carregar", modulo = "Carregar" },
 	{ chave = "lona", modulo = "Lona" },
 	{ chave = "arremesso", modulo = "Arremesso" },
-	{ chave = "donos", modulo = "DonoNPC" },
+	{ chave = "voo", modulo = "VooChave", recurso = "vooChave" }, -- v3: voo até a chave
+	{ chave = "donos", modulo = "DonoNPC", recurso = "donoNPC" }, -- v3: desligado (Config.RECURSOS.donoNPC = false)
 	{ chave = "sniper", modulo = "Sniper" },
 	{ chave = "barracas", modulo = "Barracas" },
 	{ chave = "fusao", modulo = "Fusao" },
@@ -303,7 +304,7 @@ function Boot.iniciar(opts)
 		sujos[plr] = nil
 		if not (ctx.dados and ctx.dados.get(plr)) then return end
 		if ctx.roubo then ctx.roubo.sair(plr) end
-		for _, k in ipairs({ "carregar", "arremesso", "donos", "sniper", "lona" }) do -- v2 (G2)
+		for _, k in ipairs({ "voo", "carregar", "arremesso", "donos", "sniper", "lona" }) do -- v2 (G2); v3: voo
 			if ctx[k] and ctx[k].sair then
 				local ok, err = pcall(ctx[k].sair, plr)
 				if not ok then warn("[Boot] sair/" .. k .. ": " .. tostring(err)) end
@@ -394,7 +395,7 @@ function Boot.iniciar(opts)
 	local acEstado, acSave, acVazio = 0, 0, 0
 	local function laco(dt: number)
 		local agora = ctx.agora()
-		for _, k in ipairs({ "eventos", "conc", "esteira", "roubo", "renda", "garagens", "arremesso", "lona", "carregar", "donos", "sniper" }) do
+		for _, k in ipairs({ "eventos", "conc", "esteira", "roubo", "renda", "garagens", "arremesso", "voo", "lona", "carregar", "donos", "sniper" }) do
 			if ctx[k] then seguro(k, ctx[k].passo, agora) end
 		end
 		if ctx.progresso then seguro("progresso", ctx.progresso.passo, dt) end

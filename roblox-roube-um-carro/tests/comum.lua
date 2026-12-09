@@ -7,7 +7,7 @@ RS = game:GetService("ReplicatedStorage")
 SHARED = Instance.new("Folder")
 SHARED.Name = "Shared"
 SHARED.Parent = RS
-for _, n in ipairs({ "Ids", "Config", "CarCatalog", "Economia", "Roubo", "Formato", "Textos", "Remotes", "Esquema", "Graficos", "Arremesso", "Faixas" }) do
+for _, n in ipairs({ "Ids", "Config", "CarCatalog", "Economia", "Roubo", "Formato", "Textos", "Remotes", "Esquema", "Graficos", "Arremesso", "Faixas", "Voo" }) do
 	MODULE(SHARED, n, L .. "ReplicatedStorage/Shared/" .. n .. ".lua")
 end
 MODS = Instance.new("Folder")
@@ -15,7 +15,7 @@ MODS.Name = "Modules"
 MODS.Parent = game:GetService("ServerStorage")
 for _, f in ipairs({ "GarageBuilder", "CarBuilder", "MapBuilder", "CarFormas", "PlayerData", "Robux", "AntiAbuso", "GarageService",
 	"Esteira", "Concessionaria", "Renda", "RouboService", "Upgrades", "Eventos", "Progresso",
-	"Boot", "Corredor", "Arremesso", "Lona", "Carregar", "DonoNPC", "Sniper", "Barracas", "Fusao" }) do
+	"Boot", "Corredor", "Arremesso", "Lona", "Carregar", "DonoNPC", "Sniper", "Barracas", "Fusao", "VooChave" }) do
 	local p = L .. "ServerStorage/Modules/" .. f .. ".lua"
 	if loadfile(p) then MODULE(MODS, f, p) end -- só os que já existem
 end

@@ -316,4 +316,38 @@ Config.LOJA_ROBUX = {
 	{ chave = "pacote_dinheiro", tipo = "produto", preco = 99, icone = "💰" },
 }
 
+-- =====================================================================================================================
+-- v3 (Story: ROUBE-V3-VOO): voo até a chave, sem dono NPC, um sniper só com cobertura. Só acréscimos (arquivo
+-- compartilhado com o agente do mapa).
+-- =====================================================================================================================
+
+--- DonoNPC desligado na v3 (módulo preservado; Boot não o inicia). vooChave = o jogador voa até a chave.
+Config.RECURSOS.donoNPC = false
+Config.RECURSOS.vooChave = true
+
+--- Voo do jogador até a chave (ServerStorage/Modules/VooChave + Shared/Voo): começa quando a chave pousa (duração do voo
+--- da chave = Config.LOOP.VOO_*), dura DUR_MIN + dist × DUR_POR_STUD s (teto DUR_MAX), arco de altura
+--- dist × ALTURA_FRACAO (entre ALTURA_MIN e ALTURA_MAX). Pousa a POUSO_RECUO studs do ponto, do lado da plataforma
+--- (≤ Config.CARREGAR.PEGAR_DISTANCIA) e pega o carro sozinho (revelação da lona ali mesmo).
+Config.VOO = {
+	DUR_MIN = 1.2, DUR_MAX = 2.0, DUR_POR_STUD = 0.002, -- s; 400 studs = 2,0 s
+	ALTURA_FRACAO = 0.18, ALTURA_MIN = 8, ALTURA_MAX = 45, -- studs
+	POUSO_RECUO = 7, -- studs do ponto até onde os pés tocam (o carro tem 12,6 de comprimento)
+	DECOLA = 0.15, POUSA = 0.85, -- fração do voo: pose de decolagem / de pouso
+	INCLINACAO = 1.2, -- rad: corpo deitado para a frente no meio do voo (braços para a frente)
+	RESPONSIVIDADE = 200, FORCA = 1e7, -- AlignPosition/AlignOrientation (rígidos)
+	DESVIO_MAX = 10, -- studs fora do arco: o servidor recoloca o personagem (anti-trava)
+	QUADRIL_R6 = 2, -- studs do chão à base da HumanoidRootPart quando HipHeight = 0 (R6)
+	SONDA = 60, -- studs acima/abaixo do ponto para achar o chão do pouso
+	GRUPO = "Voando", -- grupo de colisão que não colide com nada durante o voo
+	FOV = 84, -- campo de visão da câmera durante o voo (cliente)
+}
+
+--- Sniper v3: UM poleiro (torre alta) cobre o corredor todo até ALCANCE studs do olho. Com a linha bloqueada (cobertura =
+--- peça com colisão ou marcada COBERTURA_TAG) a mira some em PERDE s e a carga do laser zera.
+Config.SNIPER.ALCANCE = 320
+Config.SNIPER.PERDE = 0.6
+Config.SNIPER.COBERTURA_TAG = "Cobertura"
+Config.SNIPER.RAIOS_MAX = 6 -- peças sem colisão (decoração) atravessadas por tiro antes de desistir
+
 return Config

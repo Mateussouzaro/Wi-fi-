@@ -9,6 +9,7 @@ local Config = require(RS.Shared.Config)
 local Regras = require(RS.Shared.Arremesso)
 local Faixas = require(RS.Shared.Faixas)
 local Economia = require(RS.Shared.Economia)
+local Voo = require(RS.Shared.Voo)
 
 local A, C, LOOP = Config.ARREMESSO, Config.CORREDOR, Config.LOOP
 local Arremesso = {}
@@ -119,6 +120,7 @@ function Arremesso.iniciarMedidor(plr, agora: number)
 	if not d or not corredor then return false, "invalido" end
 	if ctx.carregar and ctx.carregar.carregando(plr) then return false, "carregando" end
 	if ctx.carregar and ctx.carregar.atordoado(plr, agora) then return false, "atordoado" end
+	if ctx.voo and ctx.voo.ocupado(plr) then return false, "voando" end -- v3: voando até a chave
 	if (recargaAte[plr] or 0) > agora then return false, "recarga" end
 	local hrp = hrpDe(plr)
 	local marca = ctx.mapa.plataforma and ctx.mapa.plataforma.marca
@@ -165,7 +167,9 @@ function Arremesso.soltar(plr, tCliente: number, agora: number)
 	reservaDe[plr] = ponto.id
 	publicar(ponto)
 	ctx.todos("Chave", { jogadorId = plr.UserId, de = de, ate = ponto.mundo, faixa = ponto.faixa, perfeita = r.perfeita, pontoId = ponto.id })
-	return true, { p = p, d = r.d, faixa = ponto.faixa, perfeita = r.perfeita, pontoId = ponto.id }
+	-- v3 (ROUBE-V3-VOO): o jogador voa até o ponto quando a chave pousa (mesma duração do voo da chave no cliente)
+	local voa = ctx.voo ~= nil and ctx.voo.comecar(plr, ponto, agora, agora + Voo.duracaoChave((ponto.mundo - de).Magnitude)) == true
+	return true, { p = p, d = r.d, faixa = ponto.faixa, perfeita = r.perfeita, pontoId = ponto.id, voo = voa }
 end
 
 --- O carro do ponto foi pego por plr (Carregar): sai do chão, a reserva acaba.

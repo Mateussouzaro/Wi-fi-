@@ -109,6 +109,7 @@ function Carregar.pegar(plr, pontoId: number, agora: number)
 	local d = ctx.dados and ctx.dados.get(plr)
 	if not d or not ctx.arremesso then return false, "invalido" end
 	if carga[plr] then return false, "ja_carregando" end
+	if ctx.voo and ctx.voo.ocupado(plr) then return false, "voando" end -- v3: pega sozinho ao pousar
 	if Carregar.atordoado(plr, agora) then return false, "atordoado" end
 	local p = ctx.arremesso.ponto(pontoId)
 	if not p then return false, "invalido" end

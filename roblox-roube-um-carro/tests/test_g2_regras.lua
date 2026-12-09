@@ -51,18 +51,19 @@ check(Dono.decidir("volta", E({ distOrigem = 1 })) == "parado", "chegou ao ponto
 check(Dono.decidir("volta", E({ distOrigem = 30, agora = 100, desde = 100 - Config.LOOP.DONO_VOLTA_MAX })) == "parado", "volta com teto de tempo")
 check(Faixas.velocidadeDono(1) == 18 and Faixas.velocidadeDono(10) == 36, "velocidade 16 + 2·tier")
 
--- sniper: escolha e empurrão
-local s = { de = 5, ate = 7 }
-local a1, a2, a3 = {}, {}, {}
+-- sniper: escolha e empurrão (v3: torre única, qualquer faixa do corredor a até ALCANCE studs)
+local s = {}
+local a1, a2, a3, a4 = {}, {}, {}, {}
 local cands = {
-	{ plr = a1, faixa = 4, dist = 5, visivel = true }, -- fora do alcance
+	{ plr = a1, faixa = nil, dist = 5, visivel = true }, -- fora do corredor (na base)
+	{ plr = a4, faixa = 1, dist = Config.SNIPER.ALCANCE + 1, visivel = true }, -- longe demais
 	{ plr = a2, faixa = 6, dist = 30, visivel = true },
 	{ plr = a3, faixa = 5, dist = 20, visivel = false }, -- atrás da cobertura
 }
 check(Sniper.escolher(s, cands, 0) == a2, "mira o carregador visível no alcance")
-cands[2].imuneAte = 5
+cands[3].imuneAte = 5
 check(Sniper.escolher(s, cands, 0) == nil and Sniper.escolher(s, cands, 5) == a2, "imune 3 s depois de atordoado")
-cands[2].atordoado = true
+cands[3].atordoado = true
 check(Sniper.escolher(s, cands, 9) == nil, "atordoado não é alvo")
 local emp = Sniper.empurrao(Vector3.new(35, 33, 220), Vector3.new(0, 3, 220))
 check(near(emp.Magnitude, (Vector3.new(-1, 0, 0) * (1 - Config.LOOP.SNIPER_CIMA) + Vector3.new(0, Config.LOOP.SNIPER_CIMA, 0)).Magnitude * S.IMPULSO, 1e-6) and emp.X < 0 and emp.Y > 0,
