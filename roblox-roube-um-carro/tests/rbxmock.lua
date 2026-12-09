@@ -788,3 +788,11 @@ function DATASTORE_MEMORIA()
 end
 function PROMPT(prompt, plr) FIRE(prompt.Triggered, plr) end
 function PROMPT_SEGURAR(prompt, plr, comecou) FIRE(comecou and prompt.PromptButtonHoldBegan or prompt.PromptButtonHoldEnded, plr) end
+
+-- ROUBE-V3-MAPA (additions): tags like Roblox (Instance:AddTag/HasTag/RemoveTag/GetTags; same store as
+-- CollectionService:HasTag in a mock that has it). Stored in the instance's _p._tags set.
+local function tagsDe(o) local raw = rawget(o, "_p") raw._tags = raw._tags or {} return raw._tags end
+function Inst.AddTag(o, t) tagsDe(o)[t] = true end
+function Inst.RemoveTag(o, t) tagsDe(o)[t] = nil end
+function Inst.HasTag(o, t) return tagsDe(o)[t] == true end
+function Inst.GetTags(o) local out = {} for t in pairs(tagsDe(o)) do table.insert(out, t) end table.sort(out) return out end

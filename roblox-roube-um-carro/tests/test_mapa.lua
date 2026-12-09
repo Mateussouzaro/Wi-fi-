@@ -15,6 +15,7 @@ check(h.model.Parent == workspace and h.model.Name == "Mapa", "Mapa parentado")
 local total = contar(h.model)
 print("pecas no mapa v2: " .. total)
 check(total <= Config.MAPA_V2.MAX_PECAS and total >= 1500, "orçamento de peças (" .. total .. ")")
+check(total <= 9000, "orçamento mobile da v3: ≤ 9000 peças (" .. total .. ")") -- ROUBE-V3-MAPA
 check(type(MB.build) == "function", "MapBuilder.build (v1) continua")
 
 -- bases
@@ -87,7 +88,9 @@ for _, nome in ipairs({ "Pastel", "Acai", "Salsicha", "Bola" }) do check(h.barra
 
 -- plataforma, corredor e poleiros
 check(h.plataforma and h.plataforma.cf.Position.Z < 0 and h.plataforma.model:FindFirstChild("Marca"), "plataforma de arremesso antes da linha")
-check(#h.telhados == 3 and h.telhados[3].part, "3 poleiros no handle")
+check(#h.telhados == 1 and h.telhados[1].part and h.telhados[1].part.Name == "Poleiro1" and h.telhados == h.corredor.telhados, "1 poleiro (torre) no handle")
+local ncob = 0 for _, d in ipairs(h.model:GetDescendants()) do if d:IsA("BasePart") and d:HasTag("Cobertura") then ncob = ncob + 1 end end
+check(ncob >= 30, "coberturas no mapa (" .. ncob .. ")")
 local pts = 0 for _ in pairs(h.corredor.pontos) do pts = pts + 1 end
 check(pts == 50 and #h.corredor.faixas == 10, "corredor no handle")
 
@@ -118,7 +121,8 @@ local pegadas = { h.corredor.area, h.plataforma.model.PrimaryPart, h.spawnPart }
 for _, b in ipairs(h.bases) do table.insert(pegadas, b.model.Chao) end
 for _, id in ipairs(Config.BARRACAS.LISTA) do table.insert(pegadas, h.barracas[id].model.PrimaryPart) end
 for _, m in ipairs(h.corredor.predios) do table.insert(pegadas, m.PrimaryPart) end
-check(#pegadas == 3 + 10 + 7 + 20, "pegadas")
+table.insert(pegadas, h.corredor.torre.PrimaryPart)
+check(#pegadas == 3 + 10 + 7 + 20 + 1, "pegadas")
 for i = 1, #pegadas do for j = i + 1, #pegadas do
 	if sobrepoe(pegadas[i], pegadas[j]) then check(false, "sobreposição: " .. (pegadas[i].Parent and pegadas[i].Parent.Name or "") .. "/" .. pegadas[i].Name .. " x " .. (pegadas[j].Parent and pegadas[j].Parent.Name or "") .. "/" .. pegadas[j].Name) end
 end end
