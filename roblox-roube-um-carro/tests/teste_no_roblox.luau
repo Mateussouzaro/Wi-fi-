@@ -5,14 +5,14 @@
 -- 3. confere pelo ServerStorage.Diagnostico: partes > MIN_PARTES, Config.BASES.QUANTIDADE bases, SpawnLocation,
 --    remotos criados e ligados, ida e volta do PedirEstado, Diagnostico.erros vazio, nenhum MessageError no log;
 -- 4. G5 (Story: ROUBE-V2-G5), loop da v2: cada módulo v2 com "iniciar/X: ok"; remotos Arremesso, Pegar, Barraca,
---    Fusao e Colecao respondem pelo handler REAL (não o stub "nao_implementado"); 50 pontos, 3 poleiros, 7 tapetes;
+--    Fusao e Colecao respondem pelo handler REAL (não o stub "nao_implementado"); 50 pontos, 1 poleiro (v3: torre), 7 tapetes;
 --    o dono NPC do ponto 1 nasce no chão e, solto na física por ESPERA_FISICA s, fica em pé sobre o piso;
 --    arremesso e pegar pela API dos módulos com um jogador INJETADO (tabela com Character de verdade; a sessão de
 --    Luau Execution não tem Player real): soltar reserva um ponto, pegar revela a lona e devolve o carroId.
 --    O jogador injetado é limpo de forma síncrona (sair) antes do próximo Heartbeat; depois, Diagnostico.erros de novo.
 -- Tudo em xpcall com traceback (falha do harness ≠ falha do jogo). Nunca lê Lighting.Technology nem outra
 -- propriedade restrita. Imprime "SMOKE_JSON {...}" (o .py grava production/qa/smoke-roblox-<versão>.json).
-local AJUSTES = { ESPERA_AUTO = 5, MIN_PARTES = 2000, PONTOS = 50, POLEIROS = 3, TAPETES = 7, ESPERA_DECOR = 40,
+local AJUSTES = { ESPERA_AUTO = 5, MIN_PARTES = 2000, PONTOS = 50, POLEIROS = 1, TAPETES = 7, ESPERA_DECOR = 40,
 	ESPERA_FISICA = 3, ALTURA_HRP = { 1.5, 5 } } -- MIN_PARTES: piso do mapa v2 (~2.315 peças offline); os 3.000 eram da v1
 local HttpService = game:GetService("HttpService")
 local LogService = game:GetService("LogService")
@@ -59,7 +59,10 @@ else
 	check("ServerStorage.Diagnostico respondeu", false)
 end
 -- 4. G5: loop da v2 pela API do servidor
-local V2 = { "Carregar", "Lona", "Arremesso", "DonoNPC", "Sniper", "Barracas", "Fusao" }
+local RECURSOS = require(game:GetService("ReplicatedStorage").Shared.Config).RECURSOS
+local V2 = { "Carregar", "Lona", "Arremesso", "Sniper", "Barracas", "Fusao" } -- v3: + VooChave; DonoNPC só com a flag
+if RECURSOS.vooChave then table.insert(V2, "VooChave") end
+if RECURSOS.donoNPC then table.insert(V2, "DonoNPC") end
 local REMOTOS_V2 = { Arremesso = { "iniciar" }, Pegar = { 0 }, Barraca = { "smoke", "smoke" }, Fusao = { "a", "b", "c" }, Colecao = {} }
 local STUB = { nao_implementado = true, desligado = true, iniciando = true }
 R.v2 = {}
@@ -106,7 +109,11 @@ seguro("v2", function()
 	end
 	local p1 = pontos[1]
 	local d1 = p1 and ctx.donos and ctx.donos.de(p1.id)
-	check("dono criado no ponto 1", d1 ~= nil and d1.model.Parent ~= nil)
+	if not RECURSOS.donoNPC then -- v3 (ROUBE-V3-VOO): dono desligado = nenhum NPC
+		check("dono NPC desligado (sem pasta Donos)", workspace:FindFirstChild("Donos") == nil and ctx.donos == nil)
+	else
+		check("dono criado no ponto 1", d1 ~= nil and d1.model.Parent ~= nil)
+	end
 	if d1 then
 		local ignorar = { d1.model, workspace:FindFirstChild("Lonas") or d1.model }
 		local alt0 = chao(d1.hrp.Position, ignorar)

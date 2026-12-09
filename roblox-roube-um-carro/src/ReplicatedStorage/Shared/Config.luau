@@ -345,7 +345,7 @@ Config.VOO = {
 
 --- Sniper v3: UM poleiro (torre alta) cobre o corredor todo até ALCANCE studs do olho. Com a linha bloqueada (cobertura =
 --- peça com colisão ou marcada COBERTURA_TAG) a mira some em PERDE s e a carga do laser zera.
-Config.SNIPER.ALCANCE = 320
+Config.SNIPER.ALCANCE = 420 -- torre no fim (olho ~ (0, 29, 401)): cobre até a linha de arremesso; base e praça ficam fora (fora do corredor)
 Config.SNIPER.PERDE = 0.6
 Config.SNIPER.COBERTURA_TAG = "Cobertura"
 Config.SNIPER.RAIOS_MAX = 6 -- peças sem colisão (decoração) atravessadas por tiro antes de desistir

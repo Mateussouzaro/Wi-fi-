@@ -33,7 +33,7 @@ function VooUI.criar(ctx)
 	VooUI.tela = tela
 
 	-- faixa e linhas de vento (só do jogador local)
-	local faixa = Tema.novo("Frame", { Name = "Faixa", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 52),
+	local faixa = Tema.novo("Frame", { Name = "Faixa", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 88),
 		Size = UDim2.fromOffset(250, 38), BackgroundColor3 = C.azul, BorderSizePixel = 0, Visible = false }, raiz)
 	Tema.canto(faixa, 12)
 	Tema.borda(faixa, C.escuro, 2.5)

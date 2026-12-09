@@ -202,7 +202,7 @@ function Medidor.criar(ctx)
 	local farol = nil
 	local function atualizar()
 		local carregando = (eu:GetAttribute("Carregando") or "") ~= ""
-		local livre = not ctx.menuAberto and ctx.painel == nil and not carregando
+		local livre = not ctx.menuAberto and ctx.painel == nil and not carregando and eu:GetAttribute("Voando") ~= true -- v3: voando
 		local perto = Medidor.pertoDaLinha()
 		caixa.Visible = livre and (perto or est.segurando)
 		dica.Visible = livre and not perto and not est.segurando and farol == nil
