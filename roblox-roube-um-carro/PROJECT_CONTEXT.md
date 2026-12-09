@@ -210,3 +210,15 @@ Nunca publicar em outro universo (Porto Solaris 10777067411 / 10777060687, Fazen
   até a linha de arremesso, base e praça ficam fora (fora do corredor = sem mira); névoa e tinta por bioma no cliente
   (`Shared/Clima`). Fotos `roube-v3-mapa-*.png`.
 - **Falta no celular:** sentir o voo (suavidade da física replicada), câmera, cobertura do mapa novo. Não publicado.
+
+## G5 da v3: smoke real + publicação (2026-12-09) — Story: ROUBE-V3-G5
+
+- **PUBLICADO, versão 10** (Saved 10 → Published 10): v3 (voo até a chave, sem dono NPC, torre única, mapa v3).
+  Smoke real PASSOU (`production/qa/smoke-roblox-10.json`): 38 checks, 0 falhas; 4278 peças, 30 remotos, 1 poleiro,
+  0 donos, 30 peças "Cobertura"; VooChave `iniciar: ok`; raio da torre (olho 0,29,401) até atrás de cada cobertura
+  bloqueado 30/30; injetado (rig R6 solto na física) arremessou (ponto 40, faixa 8), voou 4,7 s / 305 studs pelo Heartbeat
+  real e pousou a 7,0 studs (XZ) do ponto, sem NaN, HRP 3,0 acima da pista 1,5 s depois; o pouso pegou e revelou a lona.
+- Harness: a lona é lida logo depois do `pegar` do pouso (some `LONA.REVELACAO` s depois); `ctx.enviar` do injetado vai
+  para uma lista.
+- **Falta no celular:** suavidade do voo replicado e câmera/FOV, toque no medidor, carro na cabeça e pose, laser e
+  ESCONDIDO atrás das coberturas, entrega na base, névoa por bioma.
