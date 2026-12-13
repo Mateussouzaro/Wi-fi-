@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Roube um Carro: static Roblox API lint of src/**/*.luau (design/plan-v2.md §1.5). Story: ROUBE-V2-G1b.
+"""Wild Waters (copied from Roube um Carro): static Roblox API lint of src/**/*.luau (design/plan-v2.md §1.5). Story: ROUBE-V2-G1b.
 
 Finds, outside comments:
   - Enum.X.Y (and aliases `local M = Enum.Material` -> M.Y) not in tools/api_whitelist.json  (v6 crash: CorrugatedSteel)

@@ -1,4 +1,4 @@
--- Minimal Roblox mock (copied from roblox-fazenda-amiga/tests) to run Porto Solaris code on plain Lua 5.3 (fengari):
+-- Minimal Roblox mock (copied from roblox-roube-um-carro/tests, extended at the end for Wild Waters: Terrain voxels):
 -- Vector3/CFrame math, Instances with Parent/children/attributes, a few services.
 -- Event connections are recorded but never fired; task.spawn/delay do not run.
 local sqrt, cos, sin, abs = math.sqrt, math.cos, math.sin, math.abs
@@ -796,3 +796,49 @@ function Inst.AddTag(o, t) tagsDe(o)[t] = true end
 function Inst.RemoveTag(o, t) tagsDe(o)[t] = nil end
 function Inst.HasTag(o, t) return tagsDe(o)[t] == true end
 function Inst.GetTags(o) local out = {} for t in pairs(tagsDe(o)) do table.insert(out, t) end table.sort(out) return out end
+
+-- ---------------------------------------------------------------- Wild Waters (WILD-FATIA): Terrain voxels
+-- Region3 alinhada à grade; WriteVoxels/ReadVoxels guardam voxels esparsos em VOXELS["i,j,k"] = { material, ocupação }
+-- (índice = floor(coord / 4)); FillWedge só registra em TERRENO_LOG.cunhas. Erra como a engine em dimensões erradas.
+Region3 = { new = function(a, b)
+	local r = { __r3 = true, Min = a, Max = b, CFrame = CFrame.new((a + b) * 0.5), Size = b - a }
+	function r.ExpandToGrid(self) return self end
+	return r
+end }
+VOXELS, TERRENO_LOG = {}, { cunhas = {}, escritas = 0 }
+local function idx(v) return math.floor(v / 4 + 0.5) end
+function Inst.WriteVoxels(_, reg, res, mats, occ)
+	if res ~= 4 then error("WriteVoxels: resolution must be 4", 2) end
+	local nx, ny, nz = idx(reg.Size.X), idx(reg.Size.Y), idx(reg.Size.Z)
+	if #mats ~= nx or #mats[1] ~= ny or #mats[1][1] ~= nz or #occ ~= nx then
+		error(string.format("WriteVoxels: arrays %dx%dx%d != region %dx%dx%d", #mats, #mats[1], #mats[1][1], nx, ny, nz), 2)
+	end
+	local i0, j0, k0 = idx(reg.Min.X), idx(reg.Min.Y), idx(reg.Min.Z)
+	for i = 1, nx do for j = 1, ny do for k = 1, nz do
+		local m = mats[i][j][k]
+		terrMat(m, "WriteVoxels")
+		VOXELS[(i0 + i - 1) .. "," .. (j0 + j - 1) .. "," .. (k0 + k - 1)] = { m, occ[i][j][k] }
+	end end end
+	TERRENO_LOG.escritas = TERRENO_LOG.escritas + 1
+end
+function Inst.ReadVoxels(_, reg, res)
+	local nx, ny, nz = idx(reg.Size.X), idx(reg.Size.Y), idx(reg.Size.Z)
+	local i0, j0, k0 = idx(reg.Min.X), idx(reg.Min.Y), idx(reg.Min.Z)
+	local mats, occ = { Size = Vector3.new(nx, ny, nz) }, { Size = Vector3.new(nx, ny, nz) }
+	for i = 1, nx do
+		mats[i], occ[i] = {}, {}
+		for j = 1, ny do
+			mats[i][j], occ[i][j] = {}, {}
+			for k = 1, nz do
+				local v = VOXELS[(i0 + i - 1) .. "," .. (j0 + j - 1) .. "," .. (k0 + k - 1)]
+				mats[i][j][k], occ[i][j][k] = v and v[1] or "Material.Air", v and v[2] or 0
+			end
+		end
+	end
+	return mats, occ
+end
+function Inst.FillWedge(_, c, size, m)
+	if type(c) ~= "table" or not c.__cf then error("FillWedge: CFrame expected", 2) end
+	terrMat(m, "FillWedge")
+	table.insert(TERRENO_LOG.cunhas, { c, size, m })
+end

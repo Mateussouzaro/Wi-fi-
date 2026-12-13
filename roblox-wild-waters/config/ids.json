@@ -1,4 +1,13 @@
 {
- "_leia": "UNICO arquivo de IDs do Roblox. 0 = ainda nao existe (experiencia ainda nao criada). build.py gera src/ReplicatedStorage/Shared/Ids.luau.",
- "universo": 0, "lugar": 0, "produtos": {}, "passes": {}, "insignias": {}, "sons": {}, "imagens": {}, "malhas": {}
+ "_leia": "UNICO arquivo de IDs do Roblox. Experiencia: universo 10781751037 / lugar 116965007626839 (Wild Waters). build.py gera src/ReplicatedStorage/Shared/Ids.luau. sons.motor = 0 (TODO: escolher um som livre).",
+ "universo": 10781751037,
+ "lugar": 116965007626839,
+ "produtos": {},
+ "passes": {},
+ "insignias": {},
+ "sons": {
+  "motor": 0
+ },
+ "imagens": {},
+ "malhas": {}
 }

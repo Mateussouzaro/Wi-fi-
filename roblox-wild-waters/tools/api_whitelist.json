@@ -1,0 +1,187 @@
+{
+ "_leia": "Lista branca do tools/lint_api.py, gerada do código (--gerar) e conferida contra o API-Dump.json público (MaximumADHD/Roblox-Client-Tracker). Nomes fora do dump NÃO entram: viram erro do lint. 'pendentes' = erros conhecidos só nos arquivos listados (de outra etapa: dono + correção), avisados sem quebrar; em qualquer outro arquivo são erro.",
+ "conferido": {},
+ "enums": {
+  "ActuatorRelativeTo": [
+   "World"
+  ],
+  "CameraType": [
+   "Custom",
+   "Scriptable"
+  ],
+  "Font": [
+   "GothamBold",
+   "Merriweather"
+  ],
+  "KeyCode": [
+   "E"
+  ],
+  "Material": [
+   "Fabric",
+   "Grass",
+   "LeafyGrass",
+   "Metal",
+   "Neon",
+   "Slate",
+   "SmoothPlastic",
+   "Water",
+   "Wood",
+   "WoodPlanks"
+  ],
+  "ModelStreamingMode": [
+   "Atomic"
+  ],
+  "NormalId": [
+   "Front",
+   "Right",
+   "Top"
+  ],
+  "OrientationAlignmentMode": [
+   "OneAttachment"
+  ],
+  "PartType": [
+   "Ball",
+   "Cylinder"
+  ],
+  "ParticleOrientation": [
+   "VelocityPerpendicular"
+  ],
+  "RenderPriority": [
+   "Camera"
+  ],
+  "SurfaceGuiSizingMode": [
+   "PixelsPerStud"
+  ],
+  "SurfaceType": [
+   "Smooth"
+  ]
+ },
+ "classes": [
+  "Attachment",
+  "BindableFunction",
+  "Folder",
+  "Frame",
+  "InsertService",
+  "Model",
+  "Part",
+  "ParticleEmitter",
+  "Players",
+  "PointLight",
+  "ProximityPrompt",
+  "RemoteEvent",
+  "ReplicatedStorage",
+  "RunService",
+  "ScreenGui",
+  "ServerStorage",
+  "SpawnLocation",
+  "SurfaceGui",
+  "TextButton",
+  "TextLabel",
+  "UICorner",
+  "UIPadding"
+ ],
+ "propriedades": [
+  "ActionText",
+  "AnchorPoint",
+  "Anchored",
+  "AssemblyLinearVelocity",
+  "BackgroundColor3",
+  "BackgroundTransparency",
+  "BottomSurface",
+  "Brightness",
+  "CFrame",
+  "CameraSubject",
+  "CameraType",
+  "CanCollide",
+  "CanQuery",
+  "CanTouch",
+  "Color",
+  "CornerRadius",
+  "Decoration",
+  "Duration",
+  "Enabled",
+  "Face",
+  "FieldOfView",
+  "Font",
+  "Force",
+  "HoldDuration",
+  "Jump",
+  "KeyboardKeyCode",
+  "LightInfluence",
+  "Massless",
+  "Material",
+  "MaxActivationDistance",
+  "ModelStreamingMode",
+  "Name",
+  "Neutral",
+  "ObjectText",
+  "OnInvoke",
+  "PaddingBottom",
+  "PaddingTop",
+  "Parent",
+  "PixelsPerStud",
+  "PlaybackSpeed",
+  "Position",
+  "PrimaryPart",
+  "Range",
+  "Rate",
+  "RequiresLineOfSight",
+  "ResetOnSpawn",
+  "Shadows",
+  "Shape",
+  "Sit",
+  "Size",
+  "SizingMode",
+  "Text",
+  "TextColor3",
+  "TextScaled",
+  "Texture",
+  "TopSurface",
+  "Transform",
+  "WaterColor",
+  "WaterReflectance",
+  "WaterTransparency",
+  "WaterWaveSize",
+  "WaterWaveSpeed"
+ ],
+ "restritos": [
+  "AvatarUnificationMode",
+  "EnableSLIMAvatars",
+  "ExpandedTerrain",
+  "ExtendLightRangeTo120",
+  "FilteringEnabled",
+  "FluidForces",
+  "IKControlConstraintSupport",
+  "ImprovedPhysicsReplication",
+  "InputSinkEnabled",
+  "InterpolationThrottling",
+  "LayeredClothingCacheOptimizations",
+  "MapTVRemoteToGamepadKeycodes",
+  "MeshPartHeadsAndAccessories",
+  "MeshStreamingAndImprovedLods",
+  "ModelStreamingBehavior",
+  "NextGenerationReplication",
+  "NextGenerationReplicationAlias",
+  "ParticlesUseDynamicWind",
+  "PathfindingUseImprovedSearch",
+  "PhysicsSteppingMethod",
+  "PlayerCharacterDestroyBehavior",
+  "PlayerScriptsUseInputActionSystem",
+  "PlayerScriptsUseInputActionSystemAlias",
+  "RejectCharacterDeletions",
+  "RenderingCacheOptimizations",
+  "SandboxedInstanceMode",
+  "SignalBehavior",
+  "SignalBehaviorAlias",
+  "StreamingEnabled",
+  "StreamingEnabledAlias",
+  "Technology",
+  "TouchEventsUseCollisionGroups",
+  "TouchesUseCollisionGroups",
+  "UseFixedSimulation",
+  "UseFixedSimulationAlias",
+  "UseNewLuauTypeSolver",
+  "ValidateEnabledProximityPrompt"
+ ],
+ "pendentes": {}
+}

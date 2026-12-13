@@ -1,2 +1,2 @@
--- Wild Waters: ponto de entrada do servidor. Piloto de arte (barco + peixe) ainda sem gameplay; ver PROJECT_CONTEXT.md.
-print("[WildWaters] servidor iniciado (piloto de arte)")
+-- Wild Waters: ponto de entrada do servidor (Story: WILD-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
+require(game:GetService("ServerStorage"):WaitForChild("Modules"):WaitForChild("Boot")).iniciar()

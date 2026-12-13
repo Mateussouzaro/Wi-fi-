@@ -1,3 +1,4 @@
 place.rbxl
 __pycache__/
 assets/fonte/*.blend1
+tests/_lua/
