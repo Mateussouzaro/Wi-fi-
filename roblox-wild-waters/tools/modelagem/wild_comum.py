@@ -164,7 +164,7 @@ def join(objs, name):
     return o
 
 
-def smart_uv(o, margin=0.006, angle=60):
+def smart_uv(o, margin=0.006, angle=60, fill=False):
     """Bake-target UV 'UVMap' (made active + first for export); keeps 'param'."""
     me = o.data
     uv = me.uv_layers.get("UVMap") or me.uv_layers.new(name="UVMap")
@@ -175,6 +175,11 @@ def smart_uv(o, margin=0.006, angle=60):
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(rotate=True, margin=margin)
     bpy.ops.object.mode_set(mode="OBJECT")
+    if fill:   # stretch the packed layout to the full 0-1 square (packer leaves a band free on elongated meshes)
+        d = uv.data; us = [l.uv.x for l in d]; vs = [l.uv.y for l in d]
+        u0, u1, v0, v1 = min(us), max(us), min(vs), max(vs); m = margin
+        for l in d:
+            l.uv = (m + (l.uv.x - u0) / (u1 - u0) * (1 - 2 * m), m + (l.uv.y - v0) / (v1 - v0) * (1 - 2 * m))
 
 
 def tris(o):
