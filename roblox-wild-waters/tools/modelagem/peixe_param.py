@@ -75,20 +75,24 @@ for sgn in (1, -1):
 
 # barbels: two pairs at the mouth corners (long lower pair, short upper pair)
 for sgn in (1, -1):
-    for a0, ln, rr, dz in ((2.15, 0.075, 0.0065, -0.8), (1.45, 0.04, 0.0045, -0.45)):
+    for a0, ln, rr, dz in ((2.15, 0.08, 0.0105, -0.55), (1.45, 0.045, 0.0075, -0.3)):
         p0 = lipring(0.003, 1.0, -0.006)[int(round(a0 / (2 * math.pi) * M)) % M]
         b0 = Vector((sgn * abs(p0.x), p0.y, p0.z))
         d = Vector((sgn * 0.35, -0.5, dz)).normalized() * ln * LB
-        g.tube([b0 - d * 0.15, b0 + d * 0.35, b0 + d * 0.7 + Vector((0, -0.008 * LB, 0)), b0 + d],
-               [rr * LB, rr * LB * 0.8, rr * LB * 0.55, rr * LB * 0.25], 5, (*K["barbilhao"][:3], BARB))
+        dn = Vector((0, 0, -1)) * ln * LB                     # soft droop: bends further down toward the tip
+        g.tube([b0 - d * 0.15, b0 + d * 0.3 + dn * 0.05, b0 + d * 0.58 + dn * 0.2, b0 + d * 0.82 + dn * 0.42, b0 + d + dn * 0.65],
+               [rr * LB, rr * LB * 0.72, rr * LB * 0.5, rr * LB * 0.33, rr * LB * 0.14], 6, (*K["labio"][:3], BARB))
 
 # fins: fan of rays (base point + direction * length), thin closed sheets; rows = base -> edge, cols along base
-def fin(base_pts, edge_pts, rows, tint, thick=0.0025, cup=Vector()):
-    G = []
+def fin(base_pts, edge_pts, rows, tint, thick=0.0025, cup=Vector(), ruffle=0.006, curl=0.012):
+    """Membrane with a slight bend (curl) and a pleated ruffle that grows toward the free edge."""
+    nrm = (edge_pts[len(edge_pts) // 2] - base_pts[len(base_pts) // 2]).cross(base_pts[-1] - base_pts[0]).normalized()
+    m = len(base_pts); waves = max(1.5, (m - 1) / 3); G = []
     for i in range(rows):
         q = i / (rows - 1)
-        G.append([b.lerp(e, q) + cup * math.sin(math.pi * q) for b, e in zip(base_pts, edge_pts)])
-    nrm = (edge_pts[len(edge_pts) // 2] - base_pts[len(base_pts) // 2]).cross(base_pts[-1] - base_pts[0]).normalized()
+        G.append([b.lerp(e, q) + cup * math.sin(math.pi * q)
+                  + nrm * LB * (ruffle * q ** 1.5 * math.sin(2 * math.pi * waves * j / (m - 1)) + curl * q * q)
+                  for j, (b, e) in enumerate(zip(base_pts, edge_pts))])
     g.sheet(G, lambda i, j: nrm * thick * LB * (1 - 0.6 * i / (rows - 1)), (*tint[:3], FIN))
 
 def fan(n, base_fn, dir_fn, len_fn):
@@ -103,7 +107,7 @@ def rnd(s, front=0.18):   # rounded outline factor (short at the very ends)
 bs, es = fan(12, lambda s: Vector((0, Y(0.4 + 0.4 * s), top(0.4 + 0.4 * s) - 0.006 * LB)),
              lambda s: Vector((0, -0.45 - 0.25 * s, 0.9)),
              lambda s: curve([[0, 0.05], [0.05, 0.155], [0.13, 0.115], [0.3, 0.075], [0.7, 0.055], [1, 0.04]], s))
-fin(bs, es, 4, K["nadadeira"])
+fin(bs, es, 5, K["nadadeira"])
 # caudal: deeply forked, rounded lobes
 tb = 0.975; LC, HC = P["cauda"] * LB, 0.205 * LB
 bs, es = [], []
@@ -175,6 +179,15 @@ def rays(T, u, v, nr=22.0):
     rd = ((v * nr).fract() - 0.5).abs()
     return rd.ss(0.09, 0.025), rd, u
 
+NOS = surf(0.052, 0.72)
+def nostrils(T, x, y, z):
+    """Paired nares on the upper snout (two small pits per side, front one larger)."""
+    out = None
+    for dy, r in ((0.0, 0.0065), (-0.011, 0.0045)):
+        d = (((x.abs() - abs(NOS.x)) ** 2.0) + ((y - (NOS.y + dy * LB)) ** 2.0) + ((z - NOS.z) ** 2.0)).sqrt()
+        n = d.ss(r * LB, r * LB * 0.45); out = n if out is None else out.max(n)
+    return out
+
 def g_color(T):
     x, y, z, u, v, base, fl, t, is_fin, is_eye, is_cav, is_barb, body = common(T)
     cv, flank, op, sc_on = frame(T, t, v)
@@ -193,15 +206,21 @@ def g_color(T):
     col = T.mul(col, 1.0 - ll * 0.5)
     head = op.ss(0.02, -0.03)
     hcol = T.mix(0.45 * flank * (1.0 - dors), col, K["cabeca"])
-    mott = T.noise(T.vec(x * 3, y * 3, z * 3), 14, 6, 0.6)
-    hcol = T.mul(hcol, mott * 0.3 + 0.85)
-    col = T.mix(head * 0.7, col, hcol)
-    edge = op.ss(-0.012, 0.0) * op.ss(0.006, 0.0) * flank.ss(0.3, 0.7)
-    col = T.mul(col, 1.0 - edge * 0.22)
+    blot = T.noise(T.vec(x * 3, y * 3, z * 3), 9, 5, 0.55).ss(0.42, 0.68)
+    hcol = T.mix(blot * 0.45, hcol, K["dorso"])
+    hcol = T.mix(T.noise(T.vec(x * 5, y * 5, z * 5), 26, 4).ss(0.55, 0.75) * 0.35, hcol, K["ouro"])
+    pores = T.voronoi(T.vec(x, y, z), 170.0).ss(0.2, 0.04) * 0.22
+    hcol = T.mul(hcol, 1.0 - pores)
+    col = T.mix(head * 0.75, col, hcol)
+    fold = op.ss(-0.004, 0.004) * op.ss(0.035, 0.0) * flank.ss(0.25, 0.7)     # soft shadow behind the gill-cover fold
+    lit = op.ss(-0.03, -0.006) * op.ss(0.0, -0.006) * flank.ss(0.25, 0.7)
+    col = T.mul(col, 1.0 - fold * 0.32 + lit * 0.1)
+    ns = nostrils(T, x, y, z)
+    col = T.mul(col, 1.0 - ns * 0.85)
     col = T.mix(t.ss(0.02, -0.004) * body, col, K["labio"])
     ray, rd, q = rays(T, u, v)
-    memb = T.mul(base, 1.55); fcol = T.mix(ray * 0.35, memb, T.mul(base, 0.8))
-    fcol = T.mul(fcol, 1.0 - q.ss(0.55, 1.0) * 0.3)
+    memb = T.mul(base, 1.6); fcol = T.mix(ray * (0.3 + 0.45 * q.ss(0.5, 1.0)), memb, T.mul(base, 0.55))
+    fcol = T.mul(fcol, 1.0 - q.ss(0.75, 1.0) * ray * 0.35)
     col = T.mix(is_fin, col, fcol)
     d = (((y - EYE_C[1]) ** 2.0) + ((z - EYE_C[2]) ** 2.0)).sqrt() / RE
     iris = T.mul(K["iris"], T.noise(T.vec(x * 60, y * 60, z * 60), 3, 3) * 0.5 + 0.75)
@@ -209,13 +228,13 @@ def g_color(T):
     ecol = T.mul(ecol, 1.0 - d.ss(0.55, 0.85) * 0.5)
     ecol = T.mix(d.ss(0.86, 0.98), ecol, (0.09, 0.07, 0.03, 1))
     col = T.mix(is_eye, col, ecol)
-    col = T.mix(is_cav, col, K["boca"]); col = T.mix(is_barb, col, K["barbilhao"])
+    col = T.mix(is_cav, col, K["boca"]); col = T.mix(is_barb, col, T.mul(K["labio"], T.noise(T.vec(x * 40, y * 40, z * 40), 3, 3) * 0.2 + 0.85))
     return T.mul(col, T.ao(0.12, 16, True) * 0.3 + 0.7)
 
 def g_alpha(T):
     x, y, z, u, v, base, fl, t, is_fin, *_ = common(T)
     ray, rd, q = rays(T, u, v)
-    a = (0.5 + 0.35 * ray) * (1.0 - q.ss(0.55, 1.0) * 0.55)
+    a = (0.55 + 0.17 * ray) * (1.0 - q.ss(0.6, 1.0) * 0.3)
     a = a * q.ss(0.995 - 0.03 * rd, 0.96 - 0.03 * rd).max(ray * 0.6)
     a = a.max(q.ss(0.22, 0.0))
     a = a * is_fin + (1.0 - is_fin)
@@ -223,7 +242,10 @@ def g_alpha(T):
 
 def g_rough(T):
     x, y, z, u, v, base, fl, t, is_fin, is_eye, is_cav, is_barb, body = common(T)
-    r = body * 0.45 + is_fin * 0.45 + is_eye * 0.04 + is_cav * 0.8 + is_barb * 0.5
+    cv, flank, op, sc_on = frame(T, t, v)
+    wet = T.noise(T.vec(x * 4, y * 4, z * 4), 6, 5).ss(0.35, 0.65)
+    rb = (0.62 - 0.3 * wet) * (1.0 - sc_on) + (0.42 - 0.08 * wet) * sc_on
+    r = body * rb + is_fin * 0.5 + is_eye * 0.04 + is_cav * 0.8 + is_barb * 0.55
     return T.vec(r, r, r)
 
 def g_height(T):
@@ -232,8 +254,9 @@ def g_height(T):
     e, du = scales(T, t, v)
     h = ((du + 0.8) / 1.6).clamp() ** 1.3 * 0.75 + (1.0 - e) * 0.25
     h = h * sc_on * body
-    h = h + op.ss(-0.04, 0.0) * op.ss(0.008, 0.0) * flank.ss(0.25, 0.7) * 0.5 * body
-    h = h + T.noise(T.vec(x * 30, y * 30, z * 30), 4, 4) * 0.08 * (1.0 - sc_on) * body
+    h = h + op.ss(-0.045, -0.004) * op.ss(0.025, -0.002) * flank.ss(0.25, 0.7) * 0.6 * body
+    h = h + (T.noise(T.vec(x * 30, y * 30, z * 30), 4, 4) * 0.06 - T.voronoi(T.vec(x, y, z), 170.0).ss(0.2, 0.04) * 0.12) * (1.0 - sc_on) * body
+    h = h - nostrils(T, x, y, z) * 0.5
     ray, rd, q = rays(T, u, v)
     return h + ray * is_fin * 0.7
 

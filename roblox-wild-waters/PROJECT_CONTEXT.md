@@ -8,7 +8,7 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
 - **Barco jon14** (`tools/modelagem/barco_param.py` + `barcos.json`): jon boat de alumínio de 14 studs, com motor de popa de cana do leme;
   6.6k tris, 8 malhas (uma por material). Motor = empty no eixo de direção, Propeller = empty no cubo (gira em Y no Blender, Z no Roblox).
   Texturas assadas: casco pintado 1024, alumínio 1024, madeira 512, plástico do convés 512, plástico e metal do motor 512, metal do convés 256, hélice 128.
-- **Carpa v4** (`tools/modelagem/peixe_param.py` + `peixes.json`): 2.8k tris, uma superfície contínua do focinho à cauda (opérculo só no normal e na cor),
+- **Carpa v5** (`tools/modelagem/peixe_param.py` + `peixes.json`): 3.0k tris, uma superfície contínua do focinho à cauda (opérculo só no normal e na cor),
   escamas imbricadas em crescente (treliça meio-deslocada), cor RGBA 1024 (alpha = membrana), normal 1024 (OpenGL), rugosidade 1024 (G = rugosidade). Rig: Root (sem peso) -> Head -> Spine1..4 -> Tail, no máximo 2 influências por vértice.
   Nado procedural: `src/ReplicatedStorage/Shared/NadoPeixe.luau` (mesma fórmula do preview).
 - Evidência: `production/qa/evidence/wild-piloto-{barco,peixe}*.png`, `wild-piloto-peixe-nado.mp4` (v1/v2 = passes anteriores).
@@ -20,6 +20,6 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
 
 ## Pendente
 - Importar FBX/GLB no Studio: conferir escala, eixo do nado (`NadoPeixe.CARPA.eixo`), pivôs do motor e da hélice, e alpha das nadadeiras (SurfaceAppearance AlphaMode).
-- Carpa v4: escamas e silhueta ok; ainda abaixo da referência: cabeça lisa e brilhante com contorno do opérculo visível, nadadeiras escuras e rígidas, barbilhões finos e claros demais.
+- Carpa v5: cabeça com poros, manchas, rugosidade fosca/úmida, dobra suave do opérculo e narinas; nadadeiras translúcidas com babado; barbilhões grossos e caídos. Ainda: dorsal escura e com aspecto de pente, pélvica/anal laranja saturado demais, barbilhões longos e rígidos.
 - Blender: rodar com `--factory-startup`. `wm.read_factory_settings` foi removido; o crash intermitente era um ponteiro de UV pendente em `smart_uv(fill=True)`, já corrigido.
 - Barco: pintura limpa demais em relação à referência, porta-varas finos. Depois: navegação, mais barcos (bass boat, traineira), espécies, ambiente.
