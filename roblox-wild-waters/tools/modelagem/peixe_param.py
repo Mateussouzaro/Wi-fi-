@@ -1,6 +1,6 @@
 """peixe_param.py — parametric fish (common carp first) with a bone chain + skin weights (Blender 4.0 headless).
 
-Usage: blender -b --python peixe_param.py -- <nome> <out_dir> <evid_prefix> [--rapido] [--sem-render] [--sem-nado]
+Usage: blender -b --factory-startup --python peixe_param.py -- <nome> <out_dir> <evid_prefix> [--rapido] [--sem-render] [--sem-nado]
 Out: <nome>.glb + <nome>.fbx (skinned mesh 'Fish' under armature 'FishRig'), texturas/<nome>_cor.png (RGBA, alpha =
 fin membrane) + <nome>_normal.png (OpenGL tangent space), <nome>_info.json, ../../assets/fonte/peixe_<nome>.blend.
 Rig: Root (origin, no skin influence) -> Head (pivot at the gill line, points to the snout) -> Spine1..Spine4 -> Tail.
@@ -38,53 +38,52 @@ def top(t): return curve(P["topo"], t) * LB
 def bot(t): return curve(P["base"], t) * LB
 def wid(t): return curve(P["largura"], t) * LB
 TG = P["opercula_t"]
-def gill(t):  # operculum lip: slightly proud just ahead of the gill line, then steps in
-    return 1 + 0.014 * math.exp(-((t - TG + 0.012) / 0.014) ** 2) - 0.004 * math.exp(-((t - TG - 0.01) / 0.01) ** 2)
-
-M = 20
+M = 24
 def surf(t, a, k=1.0):
+    """One continuous body surface (no operculum cut: the gill cover lives in the normal + colour maps)."""
     mid, hz = (top(t) + bot(t)) / 2, (top(t) - bot(t)) / 2
     ca, sa = math.cos(a), math.sin(a)
-    x = wid(t) * sa * (1 - 0.3 * max(ca, 0) ** 2) * (1 + 0.06 * max(-ca, 0))
-    return Vector((x * k * gill(t), Y(t), mid + hz * ca * k * (1 + 0.5 * (gill(t) - 1))))
+    x = wid(t) * sa * (1 - 0.15 * max(ca, 0) ** 2) * (1 + 0.05 * max(-ca, 0))
+    return Vector((x * k, Y(t), mid + hz * ca * k))
 
 def ring(t, k=1.0): return [surf(t, 2 * math.pi * j / M, k) for j in range(M)]
 
 FIN, EYE, CAV, BARB, BODY = 1.0, 0.5, 0.25, 0.75, 0.0
 g = Geo()
-# mouth cavity -> lips -> body
-TS = [0.004, 0.012, 0.03, 0.06, 0.09, 0.12, 0.16, 0.2, TG - 0.02, TG - 0.008, TG + 0.004, TG + 0.016, 0.31, 0.35,
-      0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.89, 0.93, 0.97, 1.0]
+# mouth cavity -> rolled fleshy lips -> body (slightly downturned: lip rings sit lower and tilt down)
+TS = [0.006, 0.016, 0.03, 0.048, 0.07, 0.095, 0.125, 0.16, 0.2, 0.24, 0.28, 0.32, 0.36, 0.41, 0.46, 0.51, 0.56,
+      0.61, 0.66, 0.71, 0.76, 0.81, 0.86, 0.9, 0.94, 0.97, 1.0]
 mz = (top(0) + bot(0)) / 2
-cav = [Vector((0.6 * (p.x), Y(0) - 0.035 * LB, mz + 0.6 * (p.z - mz))) for p in ring(0.0, 0.55)]
-lip = [Vector((p.x * 1.15, Y(0) + 0.004 * LB, mz + (p.z - mz) * 1.15)) for p in ring(0.0)]
-g.loft([cav, lip], (*K["boca"][:3], CAV), cap0=True)
-g.loft([lip] + [ring(t) for t in TS], (1, 1, 1, BODY), cap1=True)
+def lipring(dy, k, dz): return [Vector((p.x * k, Y(0) + dy * LB, mz + (p.z - mz) * k + dz * LB)) for p in ring(0.0)]
+cav = lipring(-0.025, 0.32, -0.004)
+g.loft([cav, lipring(0.01, 0.72, -0.008)], (*K["boca"][:3], CAV), cap0=True)
+g.loft([lipring(0.01, 0.72, -0.008), lipring(0.005, 1.0, -0.006), lipring(-0.002, 1.04, -0.003)] + [ring(t) for t in TS],
+       (1, 1, 1, BODY), cap1=True)
 
-# eyes (outward-facing domes around +/-X), carp eye ~ 4% of body length
-TE, RE = P["olho_t"], P["olho_r"] * LB
-AE = 0.95
+# eyes: domes facing +/-X, a bit low and forward, proud of the skin so they catch a wet highlight
+TE, RE, AE = P["olho_t"], P["olho_r"] * LB, P.get("olho_ang", 1.1)
+s0 = surf(TE, AE); EYE_C = (abs(s0.x) - 0.3 * RE, s0.y, s0.z)
 for sgn in (1, -1):
-    s0 = surf(TE, AE); c = Vector((sgn * abs(s0.x) - sgn * 0.45 * RE, s0.y, s0.z))
-    rings_e = []
+    c = Vector((sgn * EYE_C[0], EYE_C[1], EYE_C[2])); rings_e = []
     for k in range(1, 6):
-        ph = math.radians(22 * k)
+        ph = math.radians(21 * k)
         rings_e.append([c + Vector((sgn * RE * math.cos(ph), RE * math.sin(ph) * math.cos(2 * math.pi * j / 12),
                                     RE * math.sin(ph) * math.sin(2 * math.pi * j / 12))) for j in range(12)])
     pole = g.vert(c + Vector((sgn * RE, 0, 0)), (0, 0, 0, EYE))
     R = g.loft(rings_e, (0, 0, 0, EYE), cap1=True)
     for j in range(12): g.face((pole, R[0][j], R[0][(j + 1) % 12]))
-EYE_C = (abs(surf(TE, AE).x) - 0.45 * RE, surf(TE, AE).y, surf(TE, AE).z)
 
-# barbels: long pair at the mouth corners, short pair on the upper lip
+# barbels: two pairs at the mouth corners (long lower pair, short upper pair)
 for sgn in (1, -1):
-    for t0, a0, ln, rr in ((0.012, 1.9, 0.07, 0.006), (0.006, 1.1, 0.035, 0.004)):
-        b0 = Vector((sgn * abs(surf(t0, a0).x), surf(t0, a0).y, surf(t0, a0).z))
-        d = Vector((sgn * 0.35, -0.6, -0.75)).normalized() * ln * LB
-        g.tube([b0 - d * 0.2, b0 + d * 0.35, b0 + d * 0.7 + Vector((0, -0.01 * LB, 0)), b0 + d], [rr * LB, rr * LB * 0.8, rr * LB * 0.55, rr * LB * 0.25], 5, (*K["barbilhao"][:3], BARB))
+    for a0, ln, rr, dz in ((2.15, 0.075, 0.0065, -0.8), (1.45, 0.04, 0.0045, -0.45)):
+        p0 = lipring(0.003, 1.0, -0.006)[int(round(a0 / (2 * math.pi) * M)) % M]
+        b0 = Vector((sgn * abs(p0.x), p0.y, p0.z))
+        d = Vector((sgn * 0.35, -0.5, dz)).normalized() * ln * LB
+        g.tube([b0 - d * 0.15, b0 + d * 0.35, b0 + d * 0.7 + Vector((0, -0.008 * LB, 0)), b0 + d],
+               [rr * LB, rr * LB * 0.8, rr * LB * 0.55, rr * LB * 0.25], 5, (*K["barbilhao"][:3], BARB))
 
-# fins: point grids (rows = base -> edge, cols along the base), thin closed sheets
-def fin(base_pts, edge_pts, rows, tint, thick=0.004, cup=Vector()):
+# fins: fan of rays (base point + direction * length), thin closed sheets; rows = base -> edge, cols along base
+def fin(base_pts, edge_pts, rows, tint, thick=0.0025, cup=Vector()):
     G = []
     for i in range(rows):
         q = i / (rows - 1)
@@ -92,43 +91,42 @@ def fin(base_pts, edge_pts, rows, tint, thick=0.004, cup=Vector()):
     nrm = (edge_pts[len(edge_pts) // 2] - base_pts[len(base_pts) // 2]).cross(base_pts[-1] - base_pts[0]).normalized()
     g.sheet(G, lambda i, j: nrm * thick * LB * (1 - 0.6 * i / (rows - 1)), (*tint[:3], FIN))
 
-def lerp_keys(keys, s): return curve(keys, s)
-# dorsal: long base t 0.42 -> 0.8, tall serrated spine at the front
-n = 11; bs, es = [], []
-for j in range(n):
-    s = j / (n - 1); t = 0.42 + 0.38 * s
-    h = lerp_keys([[0, 0.05], [0.07, 0.15], [0.2, 0.1], [0.4, 0.065], [0.7, 0.05], [1, 0.035]], s) * LB
-    b = Vector((0, Y(t), top(t) - 0.006 * LB)); bs.append(b); es.append(b + Vector((0, -0.5 * h - 0.015 * LB, h)))
+def fan(n, base_fn, dir_fn, len_fn):
+    bs, es = [], []
+    for j in range(n):
+        s = j / (n - 1); b = base_fn(s); bs.append(b); es.append(b + dir_fn(s).normalized() * len_fn(s) * LB)
+    return bs, es
+
+def rnd(s, front=0.18):   # rounded outline factor (short at the very ends)
+    return math.sin(math.pi / 2 * min(s / front, 1.0)) ** 0.5 if s < front else 1.0
+# dorsal: long and low with a stout leading spine
+bs, es = fan(12, lambda s: Vector((0, Y(0.4 + 0.4 * s), top(0.4 + 0.4 * s) - 0.006 * LB)),
+             lambda s: Vector((0, -0.45 - 0.25 * s, 0.9)),
+             lambda s: curve([[0, 0.05], [0.05, 0.155], [0.13, 0.115], [0.3, 0.075], [0.7, 0.055], [1, 0.04]], s))
 fin(bs, es, 4, K["nadadeira"])
-# caudal: forked, slightly rounded lobes
-n = 11; bs, es = [], []
-LC, HC = P["cauda"] * LB, 0.21 * LB
-for j in range(n):
-    s = j / (n - 1); tb = 0.975
-    zb_ = bot(tb) + (top(tb) - bot(tb)) * (1 - s)
+# caudal: deeply forked, rounded lobes
+tb = 0.975; LC, HC = P["cauda"] * LB, 0.205 * LB
+bs, es = [], []
+for j in range(13):
+    s = j / 12; zb_ = bot(tb) + (top(tb) - bot(tb)) * (1 - s)
     bs.append(Vector((0, Y(tb), zb_ * 0.9)))
-    reach = LC * (0.52 + 0.48 * abs(2 * s - 1) ** 1.3) * (0.93 if s > 0.5 else 1.0)
-    es.append(Vector((0, Y(tb) - reach, (0.5 - s) * 2 * HC * (0.92 + 0.08 * math.cos(math.pi * s)))))
-fin(bs, es, 5, K["nadadeira_baixa"].__class__((a * 0.5 + b * 0.5 for a, b in zip(K["nadadeira"], K["nadadeira_baixa"]))))
-# anal: short, tall front
-n = 6; bs, es = [], []
-for j in range(n):
-    s = j / (n - 1); t = 0.76 + 0.1 * s; h = (0.1 - 0.065 * s) * LB
-    b = Vector((0, Y(t), bot(t) + 0.006 * LB)); bs.append(b); es.append(b + Vector((0, -0.55 * h, -h)))
+    e = abs(2 * s - 1); reach = LC * (0.42 + 0.58 * e ** 1.15) * (0.94 if s > 0.5 else 1.0)
+    tip = min(s, 1 - s); reach *= 0.8 + 0.2 * math.sin(math.pi / 2 * min(tip / 0.12, 1.0))
+    es.append(Vector((0, Y(tb) - reach, (0.5 - s) * 2 * HC * (0.9 + 0.1 * math.cos(math.pi * s)))))
+fin(bs, es, 5, tuple(a * 0.5 + b * 0.5 for a, b in zip(K["nadadeira"], K["nadadeira_baixa"])))
+# anal: rounded, front rays longest
+bs, es = fan(7, lambda s: Vector((0, Y(0.75 + 0.09 * s), bot(0.75 + 0.09 * s) + 0.006 * LB)),
+             lambda s: Vector((0, -0.45 - 0.5 * s, -0.9 + 0.35 * s)), lambda s: 0.135 * (1 - 0.5 * s) * rnd(s))
 fin(bs, es, 4, K["nadadeira_baixa"])
-# paired fins
+# paired fins: rounded paddles
 for sgn in (1, -1):
-    n = 5; bs, es = [], []
-    for j in range(n):          # pelvic (belly, t ~ 0.5)
-        s = j / (n - 1); t = 0.48 + 0.06 * s; h = (0.11 - 0.06 * s) * LB
-        b = surf(t, math.pi - 0.42); b.x = sgn * abs(b.x) * 0.9; b.z += 0.004 * LB
-        bs.append(b); es.append(b + Vector((sgn * 0.35 * h, -0.75 * h, -0.55 * h)))
-    fin(bs, es, 4, K["nadadeira_baixa"], cup=Vector((sgn * 0.01 * LB, 0, 0)))
-    n = 6; bs, es = [], []
-    for j in range(n):          # pectoral (low behind the gill)
-        s = j / (n - 1); t = TG + 0.015 + 0.04 * s; h = (0.15 - 0.08 * s) * LB
-        b = surf(t, math.pi - 0.75); b.x = sgn * abs(b.x) * 0.96
-        bs.append(b); es.append(b + Vector((sgn * 0.42 * h, -0.8 * h, -0.42 * h)))
+    def pb(s, t0=0.46, a=math.pi - 0.38):
+        b = surf(t0 + 0.06 * s, a); b.x = sgn * abs(b.x) * 0.92; b.z += 0.004 * LB; return b
+    bs, es = fan(6, pb, lambda s: Vector((sgn * 0.32, -0.7 - 0.3 * s, -0.62 + 0.2 * s)), lambda s: 0.145 * (1 - 0.4 * s) * rnd(s, 0.25))
+    fin(bs, es, 4, K["nadadeira_baixa"], cup=Vector((sgn * 0.008 * LB, 0, 0)))
+    def pp(s):
+        b = surf(TG + 0.02 + 0.035 * s, math.pi - 0.72); b.x = sgn * abs(b.x) * 0.95; return b
+    bs, es = fan(7, pp, lambda s: Vector((sgn * 0.42, -0.75 - 0.25 * s, -0.5 + 0.25 * s)), lambda s: 0.17 * (1 - 0.35 * s) * rnd(s, 0.25))
     fin(bs, es, 4, K["nadadeira"], cup=Vector((0, 0, -0.008 * LB)))
 
 fish = g.obj("Fish", [bpy.data.materials.new("tmp_fish")], 40)
@@ -145,87 +143,114 @@ def common(T):
     return x, y, z, u, v, base, fl, t, is_fin, is_eye, is_cav, is_barb, body
 
 def scales(T, t, v):
-    row = (v * NV).floor(); par = row - 2.0 * (row / 2.0).floor()
-    fu = (t * NU + par * 0.5).fract(); fv = (v * NV).fract()
-    eA = fu * fu + ((fv - 0.5) / 0.74) ** 2.0
-    def side(av):
-        e = (fu - 0.5) ** 2.0 + ((fv - av) / 0.74) ** 2.0
-        inside = e.lt(1.0) * fu.gt(0.5)
-        return e * inside + (1.0 - inside) * 9.0
-    ebc = side(0.0).min(side(1.0)); m = ebc.lt(1.0)
-    e = (eA * (1.0 - m) + ebc * m).min(1.0)
-    return e, fu
+    """Imbricated scales on a half-offset lattice in (length, angle): rows follow the body contour, the length axis is
+    warped so scales shrink toward the tail; the girth shrinks them toward back/belly. Visible scale = the most
+    ANTERIOR disc covering the point (anterior scales overlap posterior ones), so each shows a crescent free edge.
+    Returns e (0 centre .. 1 rim) and du (position along the visible scale, -R .. +R, + = free edge)."""
+    U = (t + 0.3 * t * t) * NU; V = v * NV; r0 = V.floor()
+    RU, RV = 0.8, 1.0; best_key = None; cands = []
+    for dr in (-1.0, 0.0, 1.0):
+        rho = r0 + dr; off = (rho - 2.0 * (rho / 2.0).floor()) * 0.5; av = rho + 0.5
+        a1 = (U - off).floor() + off
+        for au in (a1, a1 + 1.0):
+            du = U - au; e = (du / RU) ** 2.0 + ((V - av) / RV) ** 2.0
+            key = au + (dr + 1.0) * 0.001 + e.gt(1.0) * 100.0
+            cands.append((key, e, du)); best_key = key if best_key is None else best_key.min(key)
+    E = None; DU = None
+    for key, e, du in cands:
+        sel = (key - best_key).abs().lt(0.0001)
+        E = e * sel if E is None else E + e * sel
+        DU = du * sel if DU is None else DU + du * sel
+    return E.min(1.0), DU
 
-def rays(T, u, v, nr=14.0):
+def frame(T, t, v):
+    cv = (v * 6.2831853).cos()                                       # +1 dorsal ridge, -1 belly
+    flank = (v * 6.2831853).sin().abs()
+    tg = TG - 0.015 + 0.03 * flank ** 2.0                            # operculum edge bows back at mid-flank
+    op = t - tg
+    sc_on = op.ss(-0.005, 0.085) * (-cv).ss(0.9, 0.55)
+    return cv, flank, op, sc_on
+
+def rays(T, u, v, nr=22.0):
     rd = ((v * nr).fract() - 0.5).abs()
-    return rd.ss(0.16, 0.05), rd, u
+    return rd.ss(0.09, 0.025), rd, u
 
 def g_color(T):
     x, y, z, u, v, base, fl, t, is_fin, is_eye, is_cav, is_barb, body = common(T)
-    cv = (v * 6.2831853).cos()                                  # +1 dorsal ridge, -1 belly
-    dors = cv.ss(0.1, 0.95); belly = (-cv).ss(0.25, 0.85)
+    cv, flank, op, sc_on = frame(T, t, v)
+    dors = cv.ss(0.05, 0.9); belly = (-cv).ss(0.2, 0.85)
     col = T.mix(dors, K["flanco"], K["dorso"]); col = T.mix(belly, col, K["ventre"])
-    col = T.mul(col, T.noise(T.vec(x * 3, y, z * 3), 5, 5) * 0.3 + 0.85)
-    e, fu = scales(T, t, v)
-    sc_on = t.ss(TG + 0.012, TG + 0.04) * belly.ss(0.95, 0.6)
-    rim = e.ss(0.5, 0.97) * sc_on
-    sc_col = T.mul(col, (1.0 - e) * 0.5 + 0.92)
-    col = T.mix(sc_on, col, sc_col)
-    col = T.mix(rim * (0.7 + dors * 0.25), col, K["borda_escama"])
-    ll = ((v - 0.25).abs().ss(0.012, 0.004) + (v - 0.75).abs().ss(0.012, 0.004)) * (fu - 0.55).abs().ss(0.16, 0.05) * sc_on
-    col = T.mul(col, 1.0 - ll * 0.45)
-    head = (t - 0.024 * (v * 6.2831853).sin() ** 2.0).ss(TG + 0.01, TG - 0.03)
-    hcol = T.mix(dors * 0.75, K["cabeca"], K["dorso"]); hcol = T.mix(belly, hcol, K["ventre"])
-    cheek = (v - 0.25).abs().min((v - 0.75).abs()).ss(0.12, 0.02) * 0.35
-    hcol = T.mix(cheek, hcol, (0.55, 0.38, 0.13, 1))
-    hcol = T.mul(hcol, T.noise(T.vec(x * 4, y * 4, z * 4), 8, 6) * 0.25 + 0.88)
-    col = T.mix(head, col, hcol)
-    gl = (t - TG + 0.012 - 0.024 * (v * 6.2831853).sin() ** 2.0).abs()
-    col = T.mul(col, 1.0 - gl.ss(0.005, 0.0) * 0.6 * belly.ss(0.95, 0.7))
-    col = T.mix(t.ss(0.02, 0.0) * body * 0.6, col, K["labio"])
-    # fins: dark rays over translucent membrane, warmer toward the tips
+    col = T.mul(col, T.noise(T.vec(x * 2, y, z * 2), 4, 5) * 0.24 + 0.88)
+    e, du = scales(T, t, v)
+    centre = T.mix(0.4, col, K["ouro"])
+    sc = T.mix((1.0 - e) ** 0.7 * 0.8, col, centre)                  # lighter golden centre
+    under = du.ss(-0.15, -0.55) * 0.35                                 # shadowed part tucked under the scale ahead
+    sc = T.mul(sc, 1.0 - under)
+    rim = e.ss(0.62, 0.95) * du.gt(-0.1) * (0.55 + dors * 0.35 - belly * 0.4)
+    sc = T.mix(rim.clamp(), sc, K["borda_escama"])
+    col = T.mix(sc_on, col, sc)
+    ll = (flank - 0.97).ss(0.0, 0.02) * (e.ss(0.35, 0.1)) * sc_on    # lateral-line pores
+    col = T.mul(col, 1.0 - ll * 0.5)
+    head = op.ss(0.02, -0.03)
+    hcol = T.mix(0.45 * flank * (1.0 - dors), col, K["cabeca"])
+    mott = T.noise(T.vec(x * 3, y * 3, z * 3), 14, 6, 0.6)
+    hcol = T.mul(hcol, mott * 0.3 + 0.85)
+    col = T.mix(head * 0.7, col, hcol)
+    edge = op.ss(-0.012, 0.0) * op.ss(0.006, 0.0) * flank.ss(0.3, 0.7)
+    col = T.mul(col, 1.0 - edge * 0.22)
+    col = T.mix(t.ss(0.02, -0.004) * body, col, K["labio"])
     ray, rd, q = rays(T, u, v)
-    fcol = T.mul(base, 1.25 + q * 0.3); fcol = T.mix(ray * 0.45, fcol, T.mul(base, 0.7))
+    memb = T.mul(base, 1.55); fcol = T.mix(ray * 0.35, memb, T.mul(base, 0.8))
+    fcol = T.mul(fcol, 1.0 - q.ss(0.55, 1.0) * 0.3)
     col = T.mix(is_fin, col, fcol)
-    # eye: black pupil, golden iris with radial streaks, dark rim
     d = (((y - EYE_C[1]) ** 2.0) + ((z - EYE_C[2]) ** 2.0)).sqrt() / RE
-    iris = T.mul(K["iris"], T.noise(T.vec(x * 40, y * 40, z * 40), 3, 3) * 0.5 + 0.7)
-    ecol = T.mix(d.ss(0.4, 0.46), (0.005, 0.005, 0.006, 1), iris)
-    ecol = T.mix(d.ss(0.8, 0.95), ecol, (0.05, 0.04, 0.02, 1))
+    iris = T.mul(K["iris"], T.noise(T.vec(x * 60, y * 60, z * 60), 3, 3) * 0.5 + 0.75)
+    ecol = T.mix(d.ss(0.38, 0.44), (0.004, 0.004, 0.005, 1), iris)
+    ecol = T.mul(ecol, 1.0 - d.ss(0.55, 0.85) * 0.5)
+    ecol = T.mix(d.ss(0.86, 0.98), ecol, (0.09, 0.07, 0.03, 1))
     col = T.mix(is_eye, col, ecol)
     col = T.mix(is_cav, col, K["boca"]); col = T.mix(is_barb, col, K["barbilhao"])
-    return T.mul(col, T.ao(0.15, 16, True) * 0.35 + 0.65)
+    return T.mul(col, T.ao(0.12, 16, True) * 0.3 + 0.7)
 
 def g_alpha(T):
     x, y, z, u, v, base, fl, t, is_fin, *_ = common(T)
     ray, rd, q = rays(T, u, v)
-    thr = 0.97 - 0.045 * (rd * 2.0) ** 2.0
-    a = (0.84 + 0.16 * ray) * q.ss(thr + 0.015, thr - 0.015) * (1.0 - q.ss(0.0, 0.25) * 0.0)
-    a = a.max(q.ss(0.3, 0.0))                              # opaque near the fin base
+    a = (0.5 + 0.35 * ray) * (1.0 - q.ss(0.55, 1.0) * 0.55)
+    a = a * q.ss(0.995 - 0.03 * rd, 0.96 - 0.03 * rd).max(ray * 0.6)
+    a = a.max(q.ss(0.22, 0.0))
     a = a * is_fin + (1.0 - is_fin)
     return T.vec(a, a, a)
 
+def g_rough(T):
+    x, y, z, u, v, base, fl, t, is_fin, is_eye, is_cav, is_barb, body = common(T)
+    r = body * 0.45 + is_fin * 0.45 + is_eye * 0.04 + is_cav * 0.8 + is_barb * 0.5
+    return T.vec(r, r, r)
+
 def g_height(T):
     x, y, z, u, v, base, fl, t, is_fin, is_eye, is_cav, is_barb, body = common(T)
-    e, fu = scales(T, t, v)
-    cv = (v * 6.2831853).cos(); belly = (-cv).ss(0.25, 0.85)
-    h = e ** 1.5 * t.ss(TG + 0.012, TG + 0.04) * belly.ss(0.95, 0.6) * body
-    gl = (t - TG + 0.012 - 0.024 * (v * 6.2831853).sin() ** 2.0)
-    h = h + gl.ss(-0.02, 0.0) * gl.ss(0.004, 0.0) * 1.5 * body
+    cv, flank, op, sc_on = frame(T, t, v)
+    e, du = scales(T, t, v)
+    h = ((du + 0.8) / 1.6).clamp() ** 1.3 * 0.75 + (1.0 - e) * 0.25
+    h = h * sc_on * body
+    h = h + op.ss(-0.04, 0.0) * op.ss(0.008, 0.0) * flank.ss(0.25, 0.7) * 0.5 * body
+    h = h + T.noise(T.vec(x * 30, y * 30, z * 30), 4, 4) * 0.08 * (1.0 - sc_on) * body
     ray, rd, q = rays(T, u, v)
-    return h + ray * is_fin * 0.8
+    return h + ray * is_fin * 0.7
 
 TEXDIR = os.path.join(OUT, "texturas"); os.makedirs(TEXDIR, exist_ok=True)
 S = 1024
+import numpy as np
 cimg = bake_emit(fish, g_color, S, f"{NOME}_cor", samples=8, alpha=True)
 aimg = bake_emit(fish, g_alpha, S, f"{NOME}_alpha", samples=1)
-import numpy as np
 px = np.array(cimg.pixels[:]).reshape(-1, 4); px[:, 3] = np.array(aimg.pixels[:]).reshape(-1, 4)[:, 0]
 cimg.pixels[:] = px.ravel(); save_png(cimg, os.path.join(TEXDIR, f"{NOME}_cor.png"))
-nimg = bake_normal(fish, g_height, S, f"{NOME}_normal", strength=0.6, dist=0.004)
+rimg = bake_emit(fish, g_rough, S, f"{NOME}_rugosidade", samples=1); rimg.colorspace_settings.name = "Non-Color"
+pr_ = np.array(rimg.pixels[:]).reshape(-1, 4); out_ = np.zeros_like(pr_); out_[:, 0] = 1.0; out_[:, 1] = pr_[:, 0]; out_[:, 3] = 1.0
+rimg.pixels[:] = out_.ravel(); save_png(rimg, os.path.join(TEXDIR, f"{NOME}_rugosidade.png"))   # glTF layout: G = roughness, B = metal 0
+nimg = bake_normal(fish, g_height, S, f"{NOME}_normal", strength=0.7, dist=0.005)
 save_png(nimg, os.path.join(TEXDIR, f"{NOME}_normal.png"))
-bpy.data.images.remove(aimg)
-fish.data.materials.clear(); fish.data.materials.append(final_mat("M_" + NOME, cimg, 0.38, 0.0, nimg, alpha=True, spec=0.6))
+for im in (aimg,): bpy.data.images.remove(im)
+fish.data.materials.clear(); fish.data.materials.append(final_mat("M_" + NOME, cimg, 0.45, 0.0, nimg, alpha=True, spec=0.5, rough_img=rimg))
 fish.data.uv_layers.remove(fish.data.uv_layers["param"])
 for a in [a for a in fish.data.color_attributes]: fish.data.color_attributes.remove(a)
 
@@ -296,7 +321,9 @@ if not SEM_RENDER:
     T.feed(T.mix(wy.ss(0.0, 1.0), (0.02, 0.07, 0.07, 1), (0.16, 0.32, 0.3, 1)), w.node_tree.nodes["Background"].inputs[0])
     w.node_tree.nodes["Background"].inputs[1].default_value = 1.0
     sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN")); sc.collection.objects.link(sun)
-    sun.data.energy = 4.5; sun.data.angle = math.radians(6); sun.rotation_euler = (math.radians(25), math.radians(-15), 0)
+    sun.data.energy = 5.5; sun.data.angle = math.radians(8); sun.rotation_euler = (math.radians(30), math.radians(-20), math.radians(20))
+    fill = bpy.data.objects.new("Fill", bpy.data.lights.new("Fill", "SUN")); sc.collection.objects.link(fill)
+    fill.data.energy = 1.6; fill.data.angle = math.radians(30); fill.rotation_euler = (math.radians(70), 0, math.radians(200))
     bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, -0.75)); fl = bpy.context.object
     fm = bpy.data.materials.new("Leito"); fm.use_nodes = True; TT = Tree(fm.node_tree); x, y, z = TT.pos()
     pb_ = fm.node_tree.nodes["Principled BSDF"]
@@ -308,7 +335,7 @@ if not SEM_RENDER:
     rig.animation_data_clear()
     cam, tgt = camera(50, (0, 0, 0))
     res, smp = ((640, 360), 32) if RAPIDO else ((1280, 720), 128)
-    for tag, loc, tg in (("1-lado", (0.02, 0.0, 0.0), None), ("2-topo", (0.0, 0.0, 0.0), None), ("3-34", (2.4, 2.3, 0.75), (0, -0.1, 0))):
+    for tag, loc, tg in (("1-lado", (0.02, 0.0, 0.0), None), ("2-topo", (0.0, 0.0, 0.0), None), ("3-34", (2.4, 2.3, 0.75), (0, -0.1, 0)), ("4-cabeca", (0.95, 1.75, 0.18), (0, 0.85, 0.0))):
         if tag == "1-lado": cam.location = (3.4, -0.08, 0.05); tgt.location = (0, -0.08, 0.02)
         elif tag == "2-topo": cam.location = (0.35, -0.08, 3.6); tgt.location = (0, -0.08, 0)
         else: cam.location = loc; tgt.location = tg

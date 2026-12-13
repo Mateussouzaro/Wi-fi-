@@ -1,6 +1,6 @@
 """barco_param.py — parametric aluminium jon boat + tiller outboard (Blender 4.0 headless). Params: barcos.json.
 
-Usage: blender -b --python barco_param.py -- <nome> <out_dir> <evid_prefix> [--rapido] [--sem-render]
+Usage: blender -b --factory-startup --python barco_param.py -- <nome> <out_dir> <evid_prefix> [--rapido] [--sem-render]
   out_dir gets <nome>.glb, <nome>.fbx, <nome>_info.json and texturas/<nome>_*.png; the .blend goes to
   ../../assets/fonte/barco_<nome>.blend.  --rapido = 640x360 low-sample renders.
 Output hierarchy (1 unit = 1 stud, origin = bottom centre of the hull, front = +Y -> Roblox -Z):

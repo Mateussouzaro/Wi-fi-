@@ -20,7 +20,11 @@ def lin(c):
 
 
 def reset():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    """Empty the startup scene in place. (wm.read_factory_settings from inside a --python script crashed Blender 4.0.2
+    intermittently at startup: segfault in the interpreter right after the reload.) Run with --factory-startup."""
+    for coll in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.lights, bpy.data.cameras,
+                 bpy.data.images, bpy.data.armatures, bpy.data.actions, bpy.data.curves):
+        for d in list(coll): coll.remove(d)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.use_denoising = False
     sc.render.bake.margin = 8
@@ -175,8 +179,8 @@ def smart_uv(o, margin=0.006, angle=60, fill=False):
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(rotate=True, margin=margin)
     bpy.ops.object.mode_set(mode="OBJECT")
-    if fill:   # stretch the packed layout to the full 0-1 square (packer leaves a band free on elongated meshes)
-        d = uv.data; us = [l.uv.x for l in d]; vs = [l.uv.y for l in d]
+    if fill:   # (re-fetch the UV layer: references taken before mode_set dangle) stretch the packed layout to the full 0-1 square (packer leaves a band free on elongated meshes)
+        d = me.uv_layers["UVMap"].data; us = [l.uv.x for l in d]; vs = [l.uv.y for l in d]
         u0, u1, v0, v1 = min(us), max(us), min(vs), max(vs); m = margin
         for l in d:
             l.uv = (m + (l.uv.x - u0) / (u1 - u0) * (1 - 2 * m), m + (l.uv.y - v0) / (v1 - v0) * (1 - 2 * m))
@@ -335,11 +339,14 @@ def save_png(img, path):
     img.filepath_raw = path; img.file_format = "PNG"; img.save(); img.pack()
 
 
-def final_mat(name, col_img, rough=0.6, metal=0.0, nrm_img=None, alpha=False, nrm_strength=1.0, spec=0.5):
+def final_mat(name, col_img, rough=0.6, metal=0.0, nrm_img=None, alpha=False, nrm_strength=1.0, spec=0.5, rough_img=None):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree
     b = nt.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
     b.inputs["Specular IOR Level"].default_value = spec
     t = nt.nodes.new("ShaderNodeTexImage"); t.image = col_img; nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
+    if rough_img is not None:   # glTF metallicRoughness layout: G = roughness, B = metalness
+        tr = nt.nodes.new("ShaderNodeTexImage"); tr.image = rough_img; sp = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(tr.outputs["Color"], sp.inputs[0]); nt.links.new(sp.outputs[1], b.inputs["Roughness"]); nt.links.new(sp.outputs[2], b.inputs["Metallic"])
     if alpha:
         nt.links.new(t.outputs["Alpha"], b.inputs["Alpha"]); m.blend_method = "HASHED"; m.shadow_method = "HASHED"
     if nrm_img is not None:

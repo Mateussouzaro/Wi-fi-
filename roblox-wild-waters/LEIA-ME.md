@@ -4,8 +4,8 @@ Simulador de pesca realista. Layout Rojo igual ao `roblox-roube-um-carro` (`buil
 
 ## Modelos 3D (pipeline reexecutável)
 ```
-blender -b --python tools/modelagem/barco_param.py -- jon14 assets/exportado ../production/qa/evidence/wild-piloto-barco [--rapido]
-blender -b --python tools/modelagem/peixe_param.py -- carpa assets/exportado ../production/qa/evidence/wild-piloto-peixe [--rapido]
+blender -b --factory-startup --python tools/modelagem/barco_param.py -- jon14 assets/exportado ../production/qa/evidence/wild-piloto-barco [--rapido]
+blender -b --factory-startup --python tools/modelagem/peixe_param.py -- carpa assets/exportado ../production/qa/evidence/wild-piloto-peixe [--rapido]
 python3 tools/modelagem/folha_contato.py <saida.png> "<título>" img1.png img2.png ...
 ```
 Parâmetros: `tools/modelagem/barcos.json`, `tools/modelagem/peixes.json`. Fontes `.blend` em `assets/fonte/`, exports (GLB + FBX + texturas + `_info.json`) em `assets/exportado/`.
