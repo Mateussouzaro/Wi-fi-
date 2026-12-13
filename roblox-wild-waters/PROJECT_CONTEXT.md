@@ -3,8 +3,23 @@
 Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1) barco (modelagem + navegação),
 (2) peixes (modelagem + nado), (3) ambiente (água + vegetação). Layout Rojo copiado de `roblox-roube-um-carro`.
 
+## Fatia vertical (2026-12-13) — Story: WILD-FATIA
+- **Roblox:** universo 10781751037 / lugar 116965007626839, renomeado "Wild Waters"; **Published v5** (smoke real da
+  Saved v5 PASSOU: `production/qa/smoke-wild-5.json`). Ferramentas travadas nesse par: `tools/publicar.py`, `tools/testar_no_roblox.py`.
+- **Barco jon14** enviado (Model **139214793963959**, Approved) -> `assets/modelos/ids.json` -> `Ids.modelos.jon14`;
+  `Modules/BarcoModelo` carrega por InsertService (reserva de Parts se falhar), rig Motor6D do motor/hélice.
+- **Mundo:** `Shared/Terreno` (funções puras) -> `Modules/Mundo` (Terrain:WriteVoxels em tempo de execução, ~887k voxels,
+  água/ondas do Terrain, cachoeira FillWedge + partículas, paredes invisíveis). Doca em x=120 (margem de dentro, lama),
+  `Modules/Doca` (spawn, prompt Pegar barco, 4 vagas, ponto de pesca), `Modules/Vegetacao` (~1.700 Parts).
+- **Física:** `Shared/FisicaBarco` (empuxo por 6 pontos, motor/arrasto com VMAX exata, giro, inclinação limitada) +
+  `Shared/ControleBarco` (VectorForce + AlignOrientation); servidor roda sem piloto, cliente do piloto com posse de rede.
+  Cliente: câmera de perseguição, botão "Sair do barco", velocímetro, motor/hélice/espuma/borrifo/som (`Barco*.client`).
+- **Testes:** `bash tests/run_all.sh` (fengari + rbxmock, 106 checks) e lint `tools/lint_api.py`. Renders: `node tests/shoot.js`.
+- **Limite conhecido:** a sessão de Luau Execution não roda o solver de física; o smoke integra a vertical com a força real.
+- **Pendente:** som do motor (Ids.sons.motor = 0), testar no Studio/celular (sentir da direção, rastro, câmera, alinhamento
+  da malha), peixes, texturas de material do Terrain, árvores em malha.
+
 ## Estado (2026-12-13): PILOTO DE ARTE, aguardando aprovação do dono antes da produção em massa
-- Experiência ainda não existe no Roblox (`config/ids.json` com 0). Nada foi enviado.
 - **Barco jon14** (`tools/modelagem/barco_param.py` + `barcos.json`): jon boat de alumínio de 14 studs, com motor de popa de cana do leme;
   6.6k tris, 8 malhas (uma por material). Motor = empty no eixo de direção, Propeller = empty no cubo (gira em Y no Blender, Z no Roblox).
   Texturas assadas: casco pintado 1024, alumínio 1024, madeira 512, plástico do convés 512, plástico e metal do motor 512, metal do convés 256, hélice 128.
