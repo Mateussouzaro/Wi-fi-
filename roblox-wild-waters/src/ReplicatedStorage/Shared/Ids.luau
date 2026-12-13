@@ -11,5 +11,7 @@ return {
 	},
 	imagens = {},
 	malhas = {},
-	modelos = {},
+	modelos = {
+		jon14 = 139214793963959,
+	},
 }
