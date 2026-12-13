@@ -1,7 +1,6 @@
 ---
 name: skillteus
 description: Estúdio virtual de criação Roblox: transforma referências em jogos visualmente polidos, completos e realmente jogáveis para visitantes, com mapas 3D, modelos, UI, animações, VFX, multiplayer, otimização mobile e testes. Use para criar, melhorar, corrigir ou profissionalizar jogos Roblox. Ative com /skillteus.
-disable-model-invocation: true
 ---
 
 # SKILLTEUS — Desenvolvimento de jogos + pesquisa de recursos
@@ -322,3 +321,23 @@ Quando o pedido envolver modelagem 3D, consultar obrigatoriamente:
 - Validar a importação no Studio e o comportamento no jogo.
 - Se não houver Studio, marcar como "exportado, mas não validado no Roblox Studio".
 - Não apresentar um render bonito como prova de asset jogável.
+
+
+## Integração V8 — Biblioteca de assets fornecidos pelo usuário
+
+Quando o projeto exigir interface, ícones ou pets, consultar:
+- `references/dev-supply-asset-library.md`
+- `assets/dev-supply/buttons/`
+- `assets/dev-supply/facet-icons/`
+- `assets/dev-supply/free-pets/`
+
+### Regras de seleção dos packs
+- Botões: usar os PNGs transparentes como `ImageButton`/`ImageLabel`; ligar cada botão a uma ação real do jogo e implementar estados visuais.
+- Ícones: escolher tamanho PNG apropriado à interface; SVG é fonte vetorial para edição, não presumir suporte direto no Roblox UI.
+- Pets: usar o `.rbxm` no Studio quando possível ou os FBX/GLB no pipeline Blender; validar rig, escala, texturas e colisões.
+- Pets incluem clips Idle, Walk, Jump e Blink segundo o README; as animações precisam ser publicadas pelo proprietário da experiência na conta Roblox correspondente antes de funcionar no jogo.
+- Não adicionar os 10 pets ou todos os ícones automaticamente: escolher apenas os que pertencem à mecânica e à direção de arte.
+- Não usar pack pago Anime Pets (162 modelos) como se estivesse disponível; o arquivo não foi fornecido.
+
+### Licença obrigatória
+Os READMEs dos packs proíbem revenda, compartilhamento dos arquivos e uso para treinamento de IA. Os arquivos podem ser usados/modificados nos próprios jogos conforme os READMEs. Não redistribuir os arquivos originais, não treinar IA com eles e verificar os termos atuais antes de compartilhar projetos-fonte.
