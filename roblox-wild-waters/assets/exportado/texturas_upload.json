@@ -1,0 +1,26 @@
+{
+ "carpa_cor": {
+  "tipo": "Image",
+  "assetId": "125989879990327",
+  "moderation": {
+   "moderationState": "Reviewing"
+  },
+  "done": true
+ },
+ "carpa_normal": {
+  "tipo": "Image",
+  "assetId": "94666089152671",
+  "moderation": {
+   "moderationState": "Reviewing"
+  },
+  "done": true
+ },
+ "carpa_rugosidade": {
+  "tipo": "Image",
+  "assetId": "125915166360759",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ }
+}

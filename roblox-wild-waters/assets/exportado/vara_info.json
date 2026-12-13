@@ -1,0 +1,26 @@
+{
+ "nome": "Vara com molinete",
+ "tris": 832,
+ "objetos": [
+  "Cabo",
+  "Porta",
+  "Molinete",
+  "Seg1",
+  "Seg2",
+  "Seg3",
+  "Seg4"
+ ],
+ "segmentos": [
+  0.5,
+  2.0,
+  3.5,
+  4.95,
+  6.4
+ ],
+ "cabo": [
+  -0.95,
+  0.12
+ ],
+ "frente": "Blender +Y = Roblox -Z",
+ "ponta_y": 6.4
+}

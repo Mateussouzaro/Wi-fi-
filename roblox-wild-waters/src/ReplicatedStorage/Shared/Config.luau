@@ -105,4 +105,140 @@ Config.SPAWNER = { MAX_SERVIDOR = 16, ESPERA = 4, SENTAR = true, DIST_PROMPT = 1
 --- Câmera de perseguição do barco (cliente).
 Config.CAMERA = { ATRAS = 24, ALTURA = 8, OLHAR_FRENTE = 10, SUAVE = 5, FOV = 70, FOV_VEL = 10 }
 
+-- =====================================================================================================================
+-- WILD-PESCA (Story: WILD-PESCA): loop de pesca, espécies, raridades, venda, progresso, cardumes, vara.
+-- Fonte: design/peixes-venda-raridade.md (classes, cores, chances, multiplicadores, fórmula do preço). Os números de
+-- peso/comprimento/briga são o primeiro passe de balanceamento (ajustar no playtest).
+-- =====================================================================================================================
+
+--- Raridades (design/peixes-venda-raridade.md). chance em %; mult = multiplicador do preço; xp = multiplicador de XP.
+Config.RARIDADES = {
+	{ id = "comum", nome = "Comum", cor = Color3.fromRGB(178, 184, 190), chance = 55, mult = 1, xp = 1 },
+	{ id = "incomum", nome = "Incomum", cor = Color3.fromRGB(92, 204, 108), chance = 25, mult = 1.5, xp = 1.5 },
+	{ id = "raro", nome = "Raro", cor = Color3.fromRGB(70, 152, 245), chance = 12, mult = 3, xp = 2.5 },
+	{ id = "epico", nome = "Épico", cor = Color3.fromRGB(172, 92, 235), chance = 5, mult = 8, xp = 5 },
+	{ id = "lendario", nome = "Lendário", cor = Color3.fromRGB(245, 192, 58), chance = 2.5, mult = 25, xp = 12 },
+	{ id = "mitico", nome = "Mítico", cor = Color3.fromRGB(232, 62, 62), chance = 0.45, mult = 80, xp = 30 },
+	{ id = "secreto", nome = "Secreto", cor = Color3.fromRGB(255, 255, 255), chance = 0.05, mult = 300, xp = 80, arcoIris = true },
+}
+
+--- Regiões de pesca. A rolagem de raridade só considera as classes que têm espécie na região (chances renormalizadas):
+--- Mítico e Secreto ainda não têm espécie, então hoje não saem (TODO design: 1 mítico por região + secreto de evento).
+Config.REGIOES = {
+	rio_esmeralda = { nome = "Rio Esmeralda", x0 = -300, x1 = 300 },
+	deep_waters = { nome = "Deep Waters", x0 = 1e9, x1 = 1e9 }, -- ainda não existe no mapa
+}
+Config.REGIAO_PADRAO = "rio_esmeralda"
+
+--- As 8 espécies (exemplos da tabela do design). peso em kg (mín, máx); comp = K do comprimento: cm = K * kg^(1/3);
+--- base = preço base (moedas) no peso médio; briga: forca (puxão), folego (estamina, s de briga na zona verde),
+--- corrida = { chance por s, forca extra, duracao s, linha studs/s }.
+--- visual: modelo "carpa" (a ÚNICA malha final). As outras 7 usam a carpa TINGIDA e ESCALADA como substituta
+--- TEMPORÁRIA (temporario = true): trocar pela malha própria em visual.modelo quando ela existir.
+Config.ESPECIES = {
+	{ id = "carpa", nome = "Carpa", raridade = 1, regioes = { "rio_esmeralda" }, peso = { 1.5, 12 }, comp = 37.8, base = 20,
+		briga = { forca = 0.5, folego = 7, corrida = { chance = 0.12, forca = 0.35, duracao = 1.4, linha = 3 } },
+		visual = { modelo = "carpa", temporario = false, cor = nil, escala = 1 } },
+	{ id = "bagre", nome = "Bagre", raridade = 1, regioes = { "rio_esmeralda" }, peso = { 0.5, 6 }, comp = 43.6, base = 18,
+		briga = { forca = 0.45, folego = 6, corrida = { chance = 0.1, forca = 0.3, duracao = 1.2, linha = 2.5 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(120, 112, 96), escala = 1.1 } },
+	{ id = "truta", nome = "Truta", raridade = 2, regioes = { "rio_esmeralda" }, peso = { 0.3, 4 }, comp = 42.3, base = 30,
+		briga = { forca = 0.5, folego = 7, corrida = { chance = 0.22, forca = 0.38, duracao = 1.0, linha = 4 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(196, 170, 150), escala = 0.9 } },
+	{ id = "black_bass", nome = "Black bass", raridade = 2, regioes = { "rio_esmeralda" }, peso = { 0.4, 5 }, comp = 39.3, base = 32,
+		briga = { forca = 0.55, folego = 7.5, corrida = { chance = 0.2, forca = 0.4, duracao = 1.1, linha = 3.5 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(110, 150, 90), escala = 0.95 } },
+	{ id = "salmao", nome = "Salmão", raridade = 3, regioes = { "rio_esmeralda", "deep_waters" }, peso = { 2, 18 }, comp = 44, base = 45,
+		briga = { forca = 0.6, folego = 9, corrida = { chance = 0.25, forca = 0.45, duracao = 1.5, linha = 5 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(230, 150, 130), escala = 1.25 } },
+	{ id = "lucio", nome = "Lúcio", raridade = 3, regioes = { "rio_esmeralda" }, peso = { 1, 15 }, comp = 50.4, base = 42,
+		briga = { forca = 0.62, folego = 8.5, corrida = { chance = 0.28, forca = 0.5, duracao = 0.9, linha = 5 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(140, 160, 100), escala = 1.3 } },
+	{ id = "esturjao", nome = "Esturjão", raridade = 4, regioes = { "rio_esmeralda", "deep_waters" }, peso = { 8, 120 }, comp = 54.7, base = 60,
+		briga = { forca = 0.68, folego = 12, corrida = { chance = 0.2, forca = 0.5, duracao = 2.0, linha = 4 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(110, 110, 120), escala = 2.2 } },
+	{ id = "koi_dourada", nome = "Carpa koi dourada", raridade = 5, regioes = { "rio_esmeralda" }, peso = { 2, 16 }, comp = 37.8, base = 55,
+		briga = { forca = 0.62, folego = 10, corrida = { chance = 0.25, forca = 0.5, duracao = 1.5, linha = 4.5 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(255, 196, 60), escala = 1.15 } },
+}
+
+--- Loop de pesca (servidor autoritativo; tempos em s, distâncias em studs).
+Config.PESCA = {
+	-- lance
+	CARGA_T = 1.1, -- s para a força ir de 0 a 1 (depois volta: vai e vem enquanto segura)
+	FORCA_MIN = 0.12, -- soltar antes disto = lance fraco mínimo
+	DIST_MIN = 10, DIST_MAX = 46, -- alcance do lance (força 0 -> 1), na horizontal a partir do personagem
+	ALTURA_PONTA = 6, -- altura da ponta da vara acima do HumanoidRootPart no lance (arco)
+	ARCO_ALTURA = 0.35, -- altura do arco = ARCO_ALTURA * distância
+	VOO_T = { 0.55, 1.25 }, -- tempo de voo da boia (dist mín -> máx)
+	PROF_MIN = 1.2, -- profundidade mínima de água no ponto (senão "raso")
+	-- espera e mordidas
+	ESPERA = { 4, 11 }, -- s até a fisgada (uniforme)
+	MORDIDAS = { 1, 3 }, -- mordiscadas antes da fisgada
+	SOMBRA_ANTES = 2.2, -- s antes da 1ª mordiscada em que a sombra do peixe aparece
+	JANELA = 1.25, -- s para tocar PUXAR depois da fisgada
+	PERDEU_ISCA_ESPERA = { 3, 7 }, -- perdeu a janela: o peixe solta a isca e outro vem depois disto
+	-- briga (Pesca.passoBriga). Tensão 0..1; zona verde VERDE; >= 1 arrebenta; abaixo de VERDE[1] por FOLGA_T s: escapa.
+	VERDE = { 0.3, 0.78 },
+	FOLGA_T = 2.6,
+	RESPOSTA = 2.4, -- 1/s: velocidade com que a tensão vai ao alvo
+	ALVO_SEGURA = 0.42, -- tensão-alvo segurando (+ puxão do peixe)
+	ALVO_SOLTO = 0.05, -- tensão-alvo solto (+ puxão do peixe * SOLTO_PUXAO)
+	SOLTO_PUXAO = 0.35,
+	PUXAO_PESO = 0.35, -- puxão cresce com (peso/peso médio)^PUXAO_PESO
+	RECOLHER = 3.4, -- studs/s de linha recolhida segurando (cai com o fôlego do peixe)
+	SOLTA_LINHA = 1.1, -- studs/s que o peixe leva solto
+	CANSA_VERDE = 1.0, -- fôlego gasto por s na zona verde (/ folego da espécie)
+	CANSA_FORA = 0.35,
+	POUSO = 2.5, -- distância (studs) em que o peixe é tirado da água
+	LINHA_MAX = 70, -- distância máxima: passou disto, a linha acaba e o peixe escapa
+	ENVIO_HZ = 10, -- estados da briga por s para o dono
+	SEGURA_T = 3.2, -- s da pose segurando o peixe depois de pegar
+	LIMITE_REQ = 0.15, -- s mínimos entre pedidos do mesmo jogador
+	XP_BASE = 10, -- XP por peixe = XP_BASE * raridade.xp * (peso/médio)^0.5
+}
+
+--- Peso: kg = mín + (máx - mín) * u^ASSIMETRIA (u uniforme): peixes pequenos são comuns, troféus raros.
+--- Peso médio da espécie = mín + (máx - mín) / (ASSIMETRIA + 1) (é o "peso médio" do preço).
+Config.PESO = { ASSIMETRIA = 2.2, CASAS = 2 }
+
+--- Venda no peixeiro (design: preço = base × (peso / peso médio) × multiplicador da raridade). Validado no servidor.
+Config.VENDA = {
+	DIST = 14, -- studs do peixeiro para vender
+	EXIGE_PEIXEIRO = true, -- false = vender de qualquer lugar pelo inventário
+	PROTEGER_RARIDADE = 3, -- "Vender tudo" com proteção pula favoritos e raridade >= Raro
+	BONUS_EVENTO = 1, -- multiplicador de evento (1 = sem evento)
+}
+
+--- Inventário e progresso.
+Config.INVENTARIO = { MAX = 60 }
+Config.NIVEL = { BASE = 60, EXP = 1.45, MAX = 99 } -- XP do nível n para n+1 = BASE * n^EXP
+Config.SAVE = { AUTO = 60, LOJA = "WildWaters_v1" } -- autosave a cada AUTO s se mudou
+
+--- Vara inicial (Tool) e molinete. Malha: Ids.modelos.vara (Blender, tools/modelagem/vara_param.py); reserva de Parts.
+Config.VARA = {
+	NOME = "Vara de bambu", -- nome da Tool na mochila
+	TENSAO = 1, -- multiplicador da tensão suportada (molinetes melhores > 1)
+	RECOLHER = 1, -- multiplicador do recolhimento
+	SEGMENTOS = { 0.5, 2.0, 3.5, 4.95, 6.4 }, -- bases/ponta dos Seg1..4 ao longo da vara (igual ao vara_param.py)
+	ENVERGAR = { 0.06, 0.1, 0.16, 0.24 }, -- rad por segmento com tensão 1 (a ponta enverga mais)
+	INCLINACAO = math.rad(38), -- a vara sobe para a frente na mão (VERIFICAR no Studio: Tool.Grip)
+	CORES = { Cabo = Color3.fromRGB(176, 132, 86), Porta = Color3.fromRGB(34, 34, 36), Molinete = Color3.fromRGB(70, 76, 84),
+		Seg1 = Color3.fromRGB(28, 52, 40), Seg2 = Color3.fromRGB(28, 52, 40), Seg3 = Color3.fromRGB(28, 52, 40), Seg4 = Color3.fromRGB(220, 220, 214) },
+	LINHA = { COR = Color3.fromRGB(236, 240, 228), LARGURA = 0.035, TREMOR = 0.18 },
+}
+
+--- Cardumes visíveis (só no cliente). ZONAS = x do centro de cada região de cardume ao longo do rio.
+Config.CARDUMES = {
+	ZONAS = { -180, -90, 20, 150, 250 },
+	POR_ZONA = { 6, 12 },
+	RAIO = 26, -- meia-extensão (x) da zona
+	MARGEM = 6, -- distância mínima das margens
+	PROF = { 1.2, 2.6 }, -- profundidade do nado (abaixo do nível)
+	VEL = { 2.5, 4.5 },
+	LOD_LONGE = 170, -- além disto (da câmera) a zona some
+	LOD_MEIO = 80, -- além disto: atualiza a 10 Hz e sem nado dos ossos
+	SEMENTE = 913,
+}
+
 return Config

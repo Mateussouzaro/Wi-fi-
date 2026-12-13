@@ -11,7 +11,7 @@ NadoPeixe.CARPA = {
 	fase = 0.85,
 	ossos = { "Head", "Spine1", "Spine2", "Spine3", "Spine4", "Tail" },
 	amp = { Head = -0.05, Spine1 = 0.04, Spine2 = 0.07, Spine3 = 0.11, Spine4 = 0.15, Tail = 0.22 },
-	eixo = "Y",
+	eixo = "Z", -- CONFERIDO num servidor Roblox (WILD-PESCA): a cadeia corre no Y local do osso; Z local = cima
 }
 
 --- Finds the chain bones under a model (MeshPart with Bones). Missing bones are skipped.

@@ -8,7 +8,7 @@ local D = H.diagnostico
 for _, e in ipairs(D.erros) do print("ERRO", e) end
 check(#D.erros == 0, "boot sem erros")
 check(D.doca and workspace:FindFirstChild("Doca") and workspace.Doca:FindFirstChild("SpawnDoca"), "doca com SpawnLocation")
-check(D.remotos == 1 and RS:FindFirstChild("Remotos"), "remotos criados")
+check(D.remotos == #require(SHARED.Remotes).EVENTOS and RS:FindFirstChild("Remotos"), "remotos criados")
 check(D.terreno and D.terreno.agua > 0, "terreno com água")
 check(D.vegetacao and D.vegetacao.partes > 0, "vegetação no recorte (" .. tostring(D.vegetacao and D.vegetacao.partes) .. " partes)")
 check(H.ctx.barcos ~= nil and #H.ctx.vagas == require(SHARED.Config).DOCA.VAGAS, "serviço de barcos com as vagas da doca")

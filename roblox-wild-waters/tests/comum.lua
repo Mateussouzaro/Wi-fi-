@@ -6,7 +6,7 @@ RS = game:GetService("ReplicatedStorage")
 SHARED = Instance.new("Folder")
 SHARED.Name = "Shared"
 SHARED.Parent = RS
-for _, n in ipairs({ "Ids", "Config", "Terreno", "FisicaBarco", "ControleBarco", "Remotes" }) do
+for _, n in ipairs({ "Ids", "Config", "Terreno", "FisicaBarco", "ControleBarco", "Remotes", "Pesca", "Esquema", "TextosPesca", "NadoPeixe" }) do
 	MODULE(SHARED, n, L .. "ReplicatedStorage/Shared/" .. n .. ".lua")
 end
 MODS = Instance.new("Folder")
@@ -35,3 +35,5 @@ function VOXEL_EM(p)
 end
 --- jogador falso (tabela, como o smoke real injeta)
 function JOGADOR_FALSO(id, nome) return { UserId = id, Name = nome or ("J" .. id), Character = nil } end
+--- gerador determinístico [0, 1) para as regras da pesca (WILD-PESCA)
+function RNG(semente) local r = Random.new(semente or 7) return function() return r:NextNumber() end end

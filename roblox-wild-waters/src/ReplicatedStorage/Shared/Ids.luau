@@ -9,9 +9,15 @@ return {
 	sons = {
 		motor = 0,
 	},
-	imagens = {},
+	imagens = {
+		carpa_cor = 125989879990327,
+		carpa_normal = 94666089152671,
+		carpa_rugosidade = 125915166360759,
+	},
 	malhas = {},
 	modelos = {
+		carpa = 80116011915664,
 		jon14 = 139214793963959,
+		vara = 72283186567914,
 	},
 }

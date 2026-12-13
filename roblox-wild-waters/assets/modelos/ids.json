@@ -3,6 +3,14 @@
   "jon14": {
    "assetId": 139214793963959,
    "arquivo": "jon14.glb"
+  },
+  "carpa": {
+   "assetId": 80116011915664,
+   "arquivo": "carpa.glb"
+  },
+  "vara": {
+   "assetId": 72283186567914,
+   "arquivo": "vara.glb"
   }
  }
 }

@@ -1,4 +1,4 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">512</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><float name="Brightness">2.6</float><float name="ExposureCompensation">0.1</float><float name="ShadowSoftness">0.2</float><float name="EnvironmentDiffuseScale">1</float><float name="EnvironmentSpecularScale">1</float><bool name="GlobalShadows">true</bool><float name="ClockTime">17.4</float><float name="GeographicLatitude">38</float><Color3 name="Ambient"><R>0.27</R><G>0.25</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.52</R><G>0.47</G><B>0.43</B></Color3><Color3 name="ColorShift_Top"><R>1</R><G>0.86</G><B>0.68</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">WildAtmosfera</string><float name="Density">0.33</float><float name="Offset">0.22</float><float name="Glare">0.45</float><float name="Haze">1.7</float><Color3 name="Color"><R>0.8078</R><G>0.7294</G><B>0.6275</B></Color3><Color3 name="Decay"><R>0.4392</R><G>0.4706</G><B>0.5333</B></Color3></Properties></Item><Item class="BloomEffect" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">WildBloom</string><bool name="Enabled">true</bool><float name="Intensity">0.35</float><float name="Size">24</float><float name="Threshold">1.6</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">WildRaios</string><bool name="Enabled">true</bool><float name="Intensity">0.045</float><float name="Spread">0.5</float></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">WildCor</string><bool name="Enabled">true</bool><float name="Brightness">0.01</float><float name="Contrast">0.07</float><float name="Saturation">0.06</float><Color3 name="TintColor"><R>1.0000</R><G>0.9569</G><B>0.9020</B></Color3></Properties></Item><Item class="DepthOfFieldEffect" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">WildFoco</string><bool name="Enabled">false</bool><float name="FarIntensity">0.1</float><float name="FocusDistance">150</float><float name="InFocusRadius">120</float><float name="NearIntensity">0</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: TODOS os valores de jogo ajustáveis (data-driven). Story: WILD-FATIA (fatia vertical: rio, doca, barco).
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">512</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><float name="Brightness">2.6</float><float name="ExposureCompensation">0.1</float><float name="ShadowSoftness">0.2</float><float name="EnvironmentDiffuseScale">1</float><float name="EnvironmentSpecularScale">1</float><bool name="GlobalShadows">true</bool><float name="ClockTime">17.4</float><float name="GeographicLatitude">38</float><Color3 name="Ambient"><R>0.27</R><G>0.25</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.52</R><G>0.47</G><B>0.43</B></Color3><Color3 name="ColorShift_Top"><R>1</R><G>0.86</G><B>0.68</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">WildAtmosfera</string><float name="Density">0.33</float><float name="Offset">0.22</float><float name="Glare">0.45</float><float name="Haze">1.7</float><Color3 name="Color"><R>0.8078</R><G>0.7294</G><B>0.6275</B></Color3><Color3 name="Decay"><R>0.4392</R><G>0.4706</G><B>0.5333</B></Color3></Properties></Item><Item class="BloomEffect" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">WildBloom</string><bool name="Enabled">true</bool><float name="Intensity">0.35</float><float name="Size">24</float><float name="Threshold">1.6</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">WildRaios</string><bool name="Enabled">true</bool><float name="Intensity">0.045</float><float name="Spread">0.5</float></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">WildCor</string><bool name="Enabled">true</bool><float name="Brightness">0.01</float><float name="Contrast">0.07</float><float name="Saturation">0.06</float><Color3 name="TintColor"><R>1.0000</R><G>0.9569</G><B>0.9020</B></Color3></Properties></Item><Item class="DepthOfFieldEffect" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">WildFoco</string><bool name="Enabled">false</bool><float name="FarIntensity">0.1</float><float name="FocusDistance">150</float><float name="InFocusRadius">120</float><float name="NearIntensity">0</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: TODOS os valores de jogo ajustáveis (data-driven). Story: WILD-FATIA (fatia vertical: rio, doca, barco).
 -- Unidades: studs, segundos, studs/s. 1 stud ≈ 0,28 m. Nenhum módulo deve ter números de jogo fora daqui.
 local Config = {}
 
@@ -105,6 +105,142 @@ Config.SPAWNER = { MAX_SERVIDOR = 16, ESPERA = 4, SENTAR = true, DIST_PROMPT = 1
 --- Câmera de perseguição do barco (cliente).
 Config.CAMERA = { ATRAS = 24, ALTURA = 8, OLHAR_FRENTE = 10, SUAVE = 5, FOV = 70, FOV_VEL = 10 }
 
+-- =====================================================================================================================
+-- WILD-PESCA (Story: WILD-PESCA): loop de pesca, espécies, raridades, venda, progresso, cardumes, vara.
+-- Fonte: design/peixes-venda-raridade.md (classes, cores, chances, multiplicadores, fórmula do preço). Os números de
+-- peso/comprimento/briga são o primeiro passe de balanceamento (ajustar no playtest).
+-- =====================================================================================================================
+
+--- Raridades (design/peixes-venda-raridade.md). chance em %; mult = multiplicador do preço; xp = multiplicador de XP.
+Config.RARIDADES = {
+	{ id = "comum", nome = "Comum", cor = Color3.fromRGB(178, 184, 190), chance = 55, mult = 1, xp = 1 },
+	{ id = "incomum", nome = "Incomum", cor = Color3.fromRGB(92, 204, 108), chance = 25, mult = 1.5, xp = 1.5 },
+	{ id = "raro", nome = "Raro", cor = Color3.fromRGB(70, 152, 245), chance = 12, mult = 3, xp = 2.5 },
+	{ id = "epico", nome = "Épico", cor = Color3.fromRGB(172, 92, 235), chance = 5, mult = 8, xp = 5 },
+	{ id = "lendario", nome = "Lendário", cor = Color3.fromRGB(245, 192, 58), chance = 2.5, mult = 25, xp = 12 },
+	{ id = "mitico", nome = "Mítico", cor = Color3.fromRGB(232, 62, 62), chance = 0.45, mult = 80, xp = 30 },
+	{ id = "secreto", nome = "Secreto", cor = Color3.fromRGB(255, 255, 255), chance = 0.05, mult = 300, xp = 80, arcoIris = true },
+}
+
+--- Regiões de pesca. A rolagem de raridade só considera as classes que têm espécie na região (chances renormalizadas):
+--- Mítico e Secreto ainda não têm espécie, então hoje não saem (TODO design: 1 mítico por região + secreto de evento).
+Config.REGIOES = {
+	rio_esmeralda = { nome = "Rio Esmeralda", x0 = -300, x1 = 300 },
+	deep_waters = { nome = "Deep Waters", x0 = 1e9, x1 = 1e9 }, -- ainda não existe no mapa
+}
+Config.REGIAO_PADRAO = "rio_esmeralda"
+
+--- As 8 espécies (exemplos da tabela do design). peso em kg (mín, máx); comp = K do comprimento: cm = K * kg^(1/3);
+--- base = preço base (moedas) no peso médio; briga: forca (puxão), folego (estamina, s de briga na zona verde),
+--- corrida = { chance por s, forca extra, duracao s, linha studs/s }.
+--- visual: modelo "carpa" (a ÚNICA malha final). As outras 7 usam a carpa TINGIDA e ESCALADA como substituta
+--- TEMPORÁRIA (temporario = true): trocar pela malha própria em visual.modelo quando ela existir.
+Config.ESPECIES = {
+	{ id = "carpa", nome = "Carpa", raridade = 1, regioes = { "rio_esmeralda" }, peso = { 1.5, 12 }, comp = 37.8, base = 20,
+		briga = { forca = 0.5, folego = 7, corrida = { chance = 0.12, forca = 0.35, duracao = 1.4, linha = 3 } },
+		visual = { modelo = "carpa", temporario = false, cor = nil, escala = 1 } },
+	{ id = "bagre", nome = "Bagre", raridade = 1, regioes = { "rio_esmeralda" }, peso = { 0.5, 6 }, comp = 43.6, base = 18,
+		briga = { forca = 0.45, folego = 6, corrida = { chance = 0.1, forca = 0.3, duracao = 1.2, linha = 2.5 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(120, 112, 96), escala = 1.1 } },
+	{ id = "truta", nome = "Truta", raridade = 2, regioes = { "rio_esmeralda" }, peso = { 0.3, 4 }, comp = 42.3, base = 30,
+		briga = { forca = 0.5, folego = 7, corrida = { chance = 0.22, forca = 0.38, duracao = 1.0, linha = 4 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(196, 170, 150), escala = 0.9 } },
+	{ id = "black_bass", nome = "Black bass", raridade = 2, regioes = { "rio_esmeralda" }, peso = { 0.4, 5 }, comp = 39.3, base = 32,
+		briga = { forca = 0.55, folego = 7.5, corrida = { chance = 0.2, forca = 0.4, duracao = 1.1, linha = 3.5 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(110, 150, 90), escala = 0.95 } },
+	{ id = "salmao", nome = "Salmão", raridade = 3, regioes = { "rio_esmeralda", "deep_waters" }, peso = { 2, 18 }, comp = 44, base = 45,
+		briga = { forca = 0.6, folego = 9, corrida = { chance = 0.25, forca = 0.45, duracao = 1.5, linha = 5 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(230, 150, 130), escala = 1.25 } },
+	{ id = "lucio", nome = "Lúcio", raridade = 3, regioes = { "rio_esmeralda" }, peso = { 1, 15 }, comp = 50.4, base = 42,
+		briga = { forca = 0.62, folego = 8.5, corrida = { chance = 0.28, forca = 0.5, duracao = 0.9, linha = 5 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(140, 160, 100), escala = 1.3 } },
+	{ id = "esturjao", nome = "Esturjão", raridade = 4, regioes = { "rio_esmeralda", "deep_waters" }, peso = { 8, 120 }, comp = 54.7, base = 60,
+		briga = { forca = 0.68, folego = 12, corrida = { chance = 0.2, forca = 0.5, duracao = 2.0, linha = 4 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(110, 110, 120), escala = 2.2 } },
+	{ id = "koi_dourada", nome = "Carpa koi dourada", raridade = 5, regioes = { "rio_esmeralda" }, peso = { 2, 16 }, comp = 37.8, base = 55,
+		briga = { forca = 0.62, folego = 10, corrida = { chance = 0.25, forca = 0.5, duracao = 1.5, linha = 4.5 } },
+		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(255, 196, 60), escala = 1.15 } },
+}
+
+--- Loop de pesca (servidor autoritativo; tempos em s, distâncias em studs).
+Config.PESCA = {
+	-- lance
+	CARGA_T = 1.1, -- s para a força ir de 0 a 1 (depois volta: vai e vem enquanto segura)
+	FORCA_MIN = 0.12, -- soltar antes disto = lance fraco mínimo
+	DIST_MIN = 10, DIST_MAX = 46, -- alcance do lance (força 0 -> 1), na horizontal a partir do personagem
+	ALTURA_PONTA = 6, -- altura da ponta da vara acima do HumanoidRootPart no lance (arco)
+	ARCO_ALTURA = 0.35, -- altura do arco = ARCO_ALTURA * distância
+	VOO_T = { 0.55, 1.25 }, -- tempo de voo da boia (dist mín -> máx)
+	PROF_MIN = 1.2, -- profundidade mínima de água no ponto (senão "raso")
+	-- espera e mordidas
+	ESPERA = { 4, 11 }, -- s até a fisgada (uniforme)
+	MORDIDAS = { 1, 3 }, -- mordiscadas antes da fisgada
+	SOMBRA_ANTES = 2.2, -- s antes da 1ª mordiscada em que a sombra do peixe aparece
+	JANELA = 1.25, -- s para tocar PUXAR depois da fisgada
+	PERDEU_ISCA_ESPERA = { 3, 7 }, -- perdeu a janela: o peixe solta a isca e outro vem depois disto
+	-- briga (Pesca.passoBriga). Tensão 0..1; zona verde VERDE; >= 1 arrebenta; abaixo de VERDE[1] por FOLGA_T s: escapa.
+	VERDE = { 0.3, 0.78 },
+	FOLGA_T = 2.6,
+	RESPOSTA = 2.4, -- 1/s: velocidade com que a tensão vai ao alvo
+	ALVO_SEGURA = 0.42, -- tensão-alvo segurando (+ puxão do peixe)
+	ALVO_SOLTO = 0.05, -- tensão-alvo solto (+ puxão do peixe * SOLTO_PUXAO)
+	SOLTO_PUXAO = 0.35,
+	PUXAO_PESO = 0.35, -- puxão cresce com (peso/peso médio)^PUXAO_PESO
+	RECOLHER = 3.4, -- studs/s de linha recolhida segurando (cai com o fôlego do peixe)
+	SOLTA_LINHA = 1.1, -- studs/s que o peixe leva solto
+	CANSA_VERDE = 1.0, -- fôlego gasto por s na zona verde (/ folego da espécie)
+	CANSA_FORA = 0.35,
+	POUSO = 2.5, -- distância (studs) em que o peixe é tirado da água
+	LINHA_MAX = 70, -- distância máxima: passou disto, a linha acaba e o peixe escapa
+	ENVIO_HZ = 10, -- estados da briga por s para o dono
+	SEGURA_T = 3.2, -- s da pose segurando o peixe depois de pegar
+	LIMITE_REQ = 0.15, -- s mínimos entre pedidos do mesmo jogador
+	XP_BASE = 10, -- XP por peixe = XP_BASE * raridade.xp * (peso/médio)^0.5
+}
+
+--- Peso: kg = mín + (máx - mín) * u^ASSIMETRIA (u uniforme): peixes pequenos são comuns, troféus raros.
+--- Peso médio da espécie = mín + (máx - mín) / (ASSIMETRIA + 1) (é o "peso médio" do preço).
+Config.PESO = { ASSIMETRIA = 2.2, CASAS = 2 }
+
+--- Venda no peixeiro (design: preço = base × (peso / peso médio) × multiplicador da raridade). Validado no servidor.
+Config.VENDA = {
+	DIST = 14, -- studs do peixeiro para vender
+	EXIGE_PEIXEIRO = true, -- false = vender de qualquer lugar pelo inventário
+	PROTEGER_RARIDADE = 3, -- "Vender tudo" com proteção pula favoritos e raridade >= Raro
+	BONUS_EVENTO = 1, -- multiplicador de evento (1 = sem evento)
+}
+
+--- Inventário e progresso.
+Config.INVENTARIO = { MAX = 60 }
+Config.NIVEL = { BASE = 60, EXP = 1.45, MAX = 99 } -- XP do nível n para n+1 = BASE * n^EXP
+Config.SAVE = { AUTO = 60, LOJA = "WildWaters_v1" } -- autosave a cada AUTO s se mudou
+
+--- Vara inicial (Tool) e molinete. Malha: Ids.modelos.vara (Blender, tools/modelagem/vara_param.py); reserva de Parts.
+Config.VARA = {
+	NOME = "Vara de bambu", -- nome da Tool na mochila
+	TENSAO = 1, -- multiplicador da tensão suportada (molinetes melhores > 1)
+	RECOLHER = 1, -- multiplicador do recolhimento
+	SEGMENTOS = { 0.5, 2.0, 3.5, 4.95, 6.4 }, -- bases/ponta dos Seg1..4 ao longo da vara (igual ao vara_param.py)
+	ENVERGAR = { 0.06, 0.1, 0.16, 0.24 }, -- rad por segmento com tensão 1 (a ponta enverga mais)
+	INCLINACAO = math.rad(38), -- a vara sobe para a frente na mão (VERIFICAR no Studio: Tool.Grip)
+	CORES = { Cabo = Color3.fromRGB(176, 132, 86), Porta = Color3.fromRGB(34, 34, 36), Molinete = Color3.fromRGB(70, 76, 84),
+		Seg1 = Color3.fromRGB(28, 52, 40), Seg2 = Color3.fromRGB(28, 52, 40), Seg3 = Color3.fromRGB(28, 52, 40), Seg4 = Color3.fromRGB(220, 220, 214) },
+	LINHA = { COR = Color3.fromRGB(236, 240, 228), LARGURA = 0.035, TREMOR = 0.18 },
+}
+
+--- Cardumes visíveis (só no cliente). ZONAS = x do centro de cada região de cardume ao longo do rio.
+Config.CARDUMES = {
+	ZONAS = { -180, -90, 20, 150, 250 },
+	POR_ZONA = { 6, 12 },
+	RAIO = 26, -- meia-extensão (x) da zona
+	MARGEM = 6, -- distância mínima das margens
+	PROF = { 1.2, 2.6 }, -- profundidade do nado (abaixo do nível)
+	VEL = { 2.5, 4.5 },
+	LOD_LONGE = 170, -- além disto (da câmera) a zona some
+	LOD_MEIO = 80, -- além disto: atualiza a 10 Hz e sem nado dos ossos
+	SEMENTE = 913,
+}
+
 return Config
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">ControleBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: aplica a FisicaBarco a um barco montado (Model com PrimaryPart "Casco", VectorForce "Forca" e
 -- AlignOrientation "Alinhar"). Roda onde a física do barco roda: servidor quando não há piloto (dono de rede = servidor)
@@ -173,7 +309,88 @@ end
 function ControleBarco.esquecer(barco) estados[barco] = nil end
 
 return ControleBarco
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">FisicaBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: matemática PURA do barco (sem Instances): empuxo por pontos do casco, motor/arrasto, giro e orientação
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Esquema</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: esquema VERSIONADO do save do jogador (PlayerData guarda exatamente isto). Story: WILD-PESCA.
+-- Mudança de campo: subir VERSAO e escrever a migração em Esquema.migrar (nunca apagar dado do jogador).
+--   peixes[uid] = { e = especieId, p = peso kg, c = comprimento cm, r = raridade (índice), t = os.time(), f = favorito }
+--   recordes[especieId] = maior peso; stats = contadores; prefs.protegerRaros = "Vender tudo" pula favoritos e raros.
+-- Save de versão MAIOR que a deste servidor (servidor velho depois de um update): carrega só para jogar e NÃO salva
+-- (Esquema.migrar devolve "futuro"), para não perder campos novos.
+local Config = require(script.Parent.Config)
+local Esquema = {}
+
+Esquema.VERSAO = 1
+
+local PADRAO = {
+	versao = 1,
+	dinheiro = 0,
+	xp = 0,
+	peixes = {},
+	recordes = {},
+	stats = { capturas = 0, vendidos = 0, ganhos = 0, arrebentou = 0, escapou = 0, lances = 0 },
+	prefs = { protegerRaros = true },
+}
+
+local function copia(v)
+	if type(v) ~= "table" then return v end
+	local t = {}
+	for k, x in pairs(v) do t[k] = copia(x) end
+	return t
+end
+
+local function completar(d, p)
+	for k, v in pairs(p) do
+		if d[k] == nil or type(d[k]) ~= type(v) then
+			d[k] = copia(v)
+		elseif type(v) == "table" and next(v) ~= nil then
+			completar(d[k], v)
+		end
+	end
+end
+
+local function numero(x) return type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge end
+
+--- Save novo (cópia profunda do padrão).
+function Esquema.novo() return copia(PADRAO) end
+
+--- Peixe do save é válido? (espécie e raridade existem, peso e comprimento positivos)
+function Esquema.peixeValido(x)
+	if type(x) ~= "table" or type(x.e) ~= "string" or not numero(x.p) or x.p <= 0 or not numero(x.c) then return false end
+	if type(x.r) ~= "number" or not Config.RARIDADES[x.r] then return false end
+	for _, e in ipairs(Config.ESPECIES) do if e.id == x.e then return true end end
+	return false
+end
+
+--- Completa/conserta um save antigo, parcial ou corrompido e aplica as migrações de versão.
+--- -> dados, estado ("ok" | "novo" | "futuro")
+function Esquema.migrar(d)
+	if type(d) ~= "table" then return Esquema.novo(), "novo" end
+	local de = tonumber(d.versao) or 0
+	if de > Esquema.VERSAO then return d, "futuro" end
+	-- v0 (sem campo versao: saves de teste da fatia vertical) -> v1: só completar os campos.
+	completar(d, PADRAO)
+	if not numero(d.dinheiro) or d.dinheiro < 0 then d.dinheiro = 0 end
+	d.dinheiro = math.floor(d.dinheiro)
+	if not numero(d.xp) or d.xp < 0 then d.xp = 0 end
+	d.xp = math.floor(d.xp)
+	for uid, x in pairs(d.peixes) do
+		if type(uid) ~= "string" or not Esquema.peixeValido(x) then d.peixes[uid] = nil else x.f = x.f == true end
+	end
+	for k, v in pairs(d.recordes) do if type(k) ~= "string" or not numero(v) then d.recordes[k] = nil end end
+	d.versao = Esquema.VERSAO
+	return d, "ok"
+end
+
+--- Quantos peixes no save.
+function Esquema.contar(d)
+	local n = 0
+	for _ in pairs(d.peixes) do
+		n += 1
+	end
+	return n
+end
+
+return Esquema
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">FisicaBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: matemática PURA do barco (sem Instances): empuxo por pontos do casco, motor/arrasto, giro e orientação
 -- alvo. Usada por Shared/ControleBarco no servidor (barco sem piloto) e no cliente do piloto. Story: WILD-FATIA.
 -- Valores em Config.BARCO. Convenções Roblox: frente = -Z, yaw > 0 gira para a esquerda, pitch > 0 levanta a proa,
 -- roll > 0 levanta o boreste (+X).
@@ -262,7 +479,7 @@ function FisicaBarco.orientacao(yaw, pitch, roll)
 end
 
 return FisicaBarco
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json. NÃO EDITAR: mude o JSON e rode python3 build.py.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json. NÃO EDITAR: mude o JSON e rode python3 build.py.
 -- Id 0 = ainda não existe no Roblox (o jogo usa a reserva: carro de código, som/imagem ausente).
 return {
 	universo = 10781751037,
@@ -273,13 +490,19 @@ return {
 	sons = {
 		motor = 0,
 	},
-	imagens = {},
+	imagens = {
+		carpa_cor = 125989879990327,
+		carpa_normal = 94666089152671,
+		carpa_rugosidade = 125915166360759,
+	},
 	malhas = {},
 	modelos = {
+		carpa = 80116011915664,
 		jon14 = 139214793963959,
+		vara = 72283186567914,
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">NadoPeixe</string><ProtectedString name="Source"><![CDATA[--!strict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">NadoPeixe</string><ProtectedString name="Source"><![CDATA[--!strict
 -- NadoPeixe: procedural swim for skinned fish (Bone.Transform yaw wave along Head -> Spine1..4 -> Tail).
 -- Same formula and numbers as the Blender preview (tools/modelagem/peixe_param.py, peixes.json "nado"):
 --   angle_k(t) = amp_k * sin(2*pi*freq*t - fase*k), k = bone index in the chain.
@@ -292,7 +515,7 @@ NadoPeixe.CARPA = {
 	fase = 0.85,
 	ossos = { "Head", "Spine1", "Spine2", "Spine3", "Spine4", "Tail" },
 	amp = { Head = -0.05, Spine1 = 0.04, Spine2 = 0.07, Spine3 = 0.11, Spine4 = 0.15, Tail = 0.22 },
-	eixo = "Y",
+	eixo = "Z", -- CONFERIDO num servidor Roblox (WILD-PESCA): a cadeia corre no Y local do osso; Z local = cima
 }
 
 --- Finds the chain bones under a model (MeshPart with Bones). Missing bones are skipped.
@@ -317,11 +540,267 @@ function NadoPeixe.aplicar(ossos: { Bone }, cfg, t: number, intensidade: number?
 end
 
 return NadoPeixe
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: remotos (ReplicatedStorage.Remotos). Story: WILD-FATIA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">Pesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: REGRAS PURAS da pesca (sem Instances; servidor decide, cliente só desenha a prévia). Story: WILD-PESCA.
+-- Fonte: design/peixes-venda-raridade.md (raridades, preço) e Config.PESCA/ESPECIES/RARIDADES/PESO/NIVEL.
+-- Todo sorteio recebe rng: () -> [0, 1) (servidor: Random.new; testes: gerador com semente) => determinístico.
+--   lance: forcaCarga (vai e vem) -> distancia -> validarLance (água funda, nada por cima) -> arco/vooT
+--   espera: agenda (sombra, mordiscadas, fisgada)
+--   peixe: rolarRaridade (só classes com espécie na região, chances renormalizadas) -> espécie -> peso (assimétrico) -> comprimento
+--   briga: novaBriga/passoBriga (tensão x fôlego x linha; corridas; arrebenta/escapa/pego)
+--   economia: preco = base × (peso / peso médio) × mult da raridade × bônus; xp; nivelDe
+local Config = require(script.Parent.Config)
+local P = Config.PESCA
+local Pesca = {}
+
+local function lerp(a, b, t) return a + (b - a) * t end
+local function clamp(x, a, b) if x < a then return a elseif x > b then return b end return x end
+local function numero(x) return type(x) == "number" and x == x and x ~= math.huge and x ~= -math.huge end
+local function arred(x, casas) local m = 10 ^ casas return math.floor(x * m + 0.5) / m end
+Pesca.numero = numero
+
+-- ----------------------------------------------------------------------------------------------- catálogo
+local porId = {}
+for _, e in ipairs(Config.ESPECIES) do porId[e.id] = e end
+--- Espécie pelo id (ou nil).
+function Pesca.especie(id) return porId[id] end
+
+--- Espécies de uma raridade numa região.
+function Pesca.especiesDe(regiao, raridade)
+	local t = {}
+	for _, e in ipairs(Config.ESPECIES) do
+		if e.raridade == raridade and table.find(e.regioes, regiao) then table.insert(t, e) end
+	end
+	return t
+end
+
+--- Região de pesca do ponto x (Config.REGIOES; fora de todas = REGIAO_PADRAO).
+function Pesca.regiaoEm(x)
+	for id, r in pairs(Config.REGIOES) do
+		if x >= r.x0 and x <= r.x1 then return id end
+	end
+	return Config.REGIAO_PADRAO
+end
+
+-- ----------------------------------------------------------------------------------------------- lance
+--- Força da carga depois de t s segurando: 0 -> 1 em CARGA_T e volta (vai e vem, bom para toque).
+function Pesca.forcaCarga(t)
+	if not numero(t) or t <= 0 then return 0 end
+	local c = (t / P.CARGA_T) % 2
+	return c <= 1 and c or 2 - c
+end
+
+--- Distância horizontal do lance para a força f (0..1).
+function Pesca.distancia(f) return lerp(P.DIST_MIN, P.DIST_MAX, clamp(f, 0, 1)) end
+
+--- Tempo de voo da boia para a distância d.
+function Pesca.vooT(d)
+	return lerp(P.VOO_T[1], P.VOO_T[2], clamp((d - P.DIST_MIN) / (P.DIST_MAX - P.DIST_MIN), 0, 1))
+end
+
+--- Ponto do arco (parábola) entre a ponta a e o ponto b em u (0..1); a altura extra é ARCO_ALTURA * distância.
+function Pesca.arco(a, b, u)
+	local d = math.sqrt((b.X - a.X) ^ 2 + (b.Z - a.Z) ^ 2)
+	local h = P.ARCO_ALTURA * d
+	return Vector3.new(lerp(a.X, b.X, u), lerp(a.Y, b.Y, u) + 4 * h * u * (1 - u), lerp(a.Z, b.Z, u))
+end
+
+--- Valida o lance. origem = posição do personagem (Vector3), dir = direção da mira (Vector3, só XZ conta),
+--- forca 0..1. agua(x, z) -> nivel, profundidade (nil = sem água). bloqueado(ponto) -> true se algo cobre a água ali.
+--- -> true, ponto (na superfície), distancia | false, motivo ("argumento" | "direcao" | "terra" | "raso" | "bloqueado")
+function Pesca.validarLance(origem, dir, forca, agua, bloqueado)
+	if type(origem) ~= "table" and typeof(origem) ~= "Vector3" then return false, "argumento" end
+	if (type(dir) ~= "table" and typeof(dir) ~= "Vector3") or not numero(forca) then return false, "argumento" end
+	if not (numero(dir.X) and numero(dir.Z) and numero(origem.X) and numero(origem.Z)) then return false, "argumento" end
+	if forca < 0 or forca > 1 then return false, "argumento" end
+	local m = math.sqrt(dir.X * dir.X + dir.Z * dir.Z)
+	if m < 0.3 then return false, "direcao" end
+	local f = math.max(forca, P.FORCA_MIN)
+	local d = Pesca.distancia(f)
+	local x, z = origem.X + dir.X / m * d, origem.Z + dir.Z / m * d
+	local nivel, prof = agua(x, z)
+	if not nivel then return false, "terra" end
+	if (prof or 0) < P.PROF_MIN then return false, "raso" end
+	local ponto = Vector3.new(x, nivel, z)
+	if bloqueado and bloqueado(ponto) then return false, "bloqueado" end
+	return true, ponto, d
+end
+
+-- ----------------------------------------------------------------------------------------------- espera
+--- Agenda da espera (tempos em s desde que a boia pousou), em ordem:
+--- { { t, "sombra" }, { t, "mordida" } x n, { t, "fisgada" } }
+function Pesca.agenda(rng)
+	local espera = lerp(P.ESPERA[1], P.ESPERA[2], rng())
+	local n = P.MORDIDAS[1] + math.floor(rng() * (P.MORDIDAS[2] - P.MORDIDAS[1] + 1))
+	n = math.min(n, P.MORDIDAS[2])
+	local ini, fim = espera * 0.4, espera - 0.45
+	local t = {}
+	local primeira = math.huge
+	for i = 1, n do
+		local tm = lerp(ini, fim, (i - 1 + rng() * 0.8) / n)
+		primeira = math.min(primeira, tm)
+		table.insert(t, { tm, "mordida" })
+	end
+	table.insert(t, 1, { math.max(0.3, primeira - P.SOMBRA_ANTES), "sombra" })
+	table.insert(t, { espera, "fisgada" })
+	table.sort(t, function(a, b) return a[1] < b[1] end)
+	return t, espera
+end
+
+-- ----------------------------------------------------------------------------------------------- peixe
+--- Peso médio da espécie (média da distribuição assimétrica) = mín + (máx - mín) / (ASSIMETRIA + 1).
+function Pesca.pesoMedio(e) return e.peso[1] + (e.peso[2] - e.peso[1]) / (Config.PESO.ASSIMETRIA + 1) end
+
+--- Peso sorteado (kg, CASAS decimais), sempre dentro de [mín, máx].
+function Pesca.rolarPeso(e, rng)
+	local u = clamp(rng(), 0, 1)
+	return clamp(arred(e.peso[1] + (e.peso[2] - e.peso[1]) * u ^ Config.PESO.ASSIMETRIA, Config.PESO.CASAS), e.peso[1], e.peso[2])
+end
+
+--- Comprimento em cm (inteiro): K * kg^(1/3).
+function Pesca.comprimento(e, kg) return math.floor(e.comp * kg ^ (1 / 3) + 0.5) end
+
+--- Raridades possíveis na região (com espécie) e a soma das chances. -> { idx }, total
+function Pesca.raridadesDe(regiao)
+	local t, soma = {}, 0
+	for i, r in ipairs(Config.RARIDADES) do
+		if #Pesca.especiesDe(regiao, i) > 0 then
+			table.insert(t, i)
+			soma += r.chance
+		end
+	end
+	return t, soma
+end
+
+--- Sorteia a raridade (índice em Config.RARIDADES) entre as classes da região (chances renormalizadas).
+function Pesca.rolarRaridade(regiao, rng)
+	local lista, soma = Pesca.raridadesDe(regiao)
+	if #lista == 0 then return nil end
+	local u = clamp(rng(), 0, 0.999999) * soma
+	for _, i in ipairs(lista) do
+		u -= Config.RARIDADES[i].chance
+		if u < 0 then return i end
+	end
+	return lista[#lista]
+end
+
+--- Peixe completo para a região: { especie, raridade, peso, comp }.
+function Pesca.rolarPeixe(regiao, rng)
+	local r = Pesca.rolarRaridade(regiao, rng) or 1
+	local lista = Pesca.especiesDe(regiao, r)
+	local e = lista[1 + math.floor(clamp(rng(), 0, 0.999999) * #lista)] or Config.ESPECIES[1]
+	local kg = Pesca.rolarPeso(e, rng)
+	return { especie = e.id, raridade = e.raridade, peso = kg, comp = Pesca.comprimento(e, kg) }
+end
+
+--- Preço de venda (moedas, inteiro >= 1): base × (peso / peso médio) × mult × bônus. nil se o peixe for inválido.
+function Pesca.preco(p, bonus)
+	local e = p and porId[p.especie]
+	local r = p and Config.RARIDADES[p.raridade]
+	if not e or not r or not numero(p.peso) or p.peso <= 0 then return nil end
+	return math.max(1, math.floor(e.base * (p.peso / Pesca.pesoMedio(e)) * r.mult * (bonus or Config.VENDA.BONUS_EVENTO) + 0.5))
+end
+
+--- XP da captura: XP_BASE × raridade.xp × (peso / médio)^0.5 (inteiro >= 1).
+function Pesca.xp(p)
+	local e = porId[p.especie]
+	local r = Config.RARIDADES[p.raridade]
+	if not e or not r then return 0 end
+	return math.max(1, math.floor(P.XP_BASE * r.xp * math.sqrt(p.peso / Pesca.pesoMedio(e)) + 0.5))
+end
+
+--- XP para ir do nível n ao n+1.
+function Pesca.xpDoNivel(n) return math.floor(Config.NIVEL.BASE * n ^ Config.NIVEL.EXP + 0.5) end
+
+--- Nível pelo XP total. -> nivel, xp dentro do nível, xp para o próximo
+function Pesca.nivelDe(xp)
+	local n = 1
+	xp = math.max(0, math.floor(tonumber(xp) or 0))
+	while n < Config.NIVEL.MAX and xp >= Pesca.xpDoNivel(n) do
+		xp -= Pesca.xpDoNivel(n)
+		n += 1
+	end
+	return n, xp, Pesca.xpDoNivel(n)
+end
+
+-- ----------------------------------------------------------------------------------------------- briga
+--- Começa a briga com o peixe (de Pesca.rolarPeixe) a `dist` studs. vara = Config.VARA (ou molinete melhor).
+function Pesca.novaBriga(peixe, dist, vara)
+	local e = porId[peixe.especie] or Config.ESPECIES[1]
+	vara = vara or Config.VARA
+	local puxao = e.briga.forca * (peixe.peso / Pesca.pesoMedio(e)) ^ P.PUXAO_PESO
+	return { T = (P.VERDE[1] + P.VERDE[2]) / 2, E = 1, D = dist, D0 = dist, folga = 0, corrida = 0, corridaForca = 0,
+		puxao = puxao, e = e, vara = vara, t = 0, resultado = nil }
+end
+
+--- Na zona verde?
+function Pesca.verde(T) return T >= P.VERDE[1] and T <= P.VERDE[2] end
+
+--- Um passo da briga (dt s; segurando = botão REEL apertado). Muda e devolve b; b.resultado vira
+--- "pego" | "arrebentou" | "escapou" quando acaba (depois disso não muda mais).
+function Pesca.passoBriga(b, segurando, dt, rng)
+	if b.resultado or not numero(dt) or dt <= 0 then return b end
+	dt = math.min(dt, 0.25)
+	b.t += dt
+	local c = b.e.briga.corrida
+	-- corridas: chance por segundo, maior com o peixe descansado
+	if b.corrida <= 0 then
+		if rng() < c.chance * (0.3 + 0.7 * b.E) * dt then
+			b.corrida = c.duracao * (0.7 + 0.6 * rng())
+			b.corridaForca = c.forca
+		end
+	else
+		b.corrida = math.max(0, b.corrida - dt)
+	end
+	local correndo = b.corrida > 0
+	local puxao = b.puxao * (0.45 + 0.55 * b.E) + (correndo and b.corridaForca or 0)
+	local alvo = segurando and (P.ALVO_SEGURA + puxao) or (P.ALVO_SOLTO + puxao * P.SOLTO_PUXAO)
+	alvo = alvo / (b.vara.TENSAO or 1)
+	b.T += (alvo - b.T) * math.min(1, P.RESPOSTA * dt)
+	-- linha: segurando recolhe (mais rápido com o peixe cansado); corrida leva linha; solto o peixe se afasta
+	if segurando then
+		b.D -= P.RECOLHER * (b.vara.RECOLHER or 1) * (1 - 0.5 * b.E) * dt
+	end
+	if correndo then
+		b.D += c.linha * dt
+	elseif not segurando then
+		b.D += P.SOLTA_LINHA * b.E * dt
+	end
+	-- fôlego
+	local gasto = (Pesca.verde(b.T) and P.CANSA_VERDE or P.CANSA_FORA) * (correndo and 1.5 or 1)
+	b.E = math.max(0, b.E - gasto * dt / b.e.briga.folego)
+	-- folga
+	if b.T < P.VERDE[1] then
+		b.folga += dt
+	else
+		b.folga = 0
+	end
+	if b.T >= 1 then
+		b.resultado = "arrebentou"
+	elseif b.folga >= P.FOLGA_T or b.D >= P.LINHA_MAX then
+		b.resultado = "escapou"
+	elseif b.D <= P.POUSO then
+		b.resultado = "pego"
+	end
+	return b
+end
+
+return Pesca
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: remotos (ReplicatedStorage.Remotos). Story: WILD-FATIA.
 -- Aviso (servidor -> cliente): { chave = "barco_pronto" | "espera" | "limite" | "sem_vaga" }.
 local Remotes = {}
 Remotes.PASTA = "Remotos"
 Remotes.EVENTOS = { "Aviso" }
+-- WILD-PESCA (anexado):
+--   Pesca (cliente -> servidor): ("lancar", dir: Vector3, forca: number) | ("puxar") | ("segurar", bool) | ("recolher")
+--   PescaEvento (servidor -> dono): { tipo = "lancou" | "invalido" | "sombra" | "mordida" | "fisgada" | "perdeu_isca" |
+--     "briga" | "fim", ... } (ServidorPesca documenta os campos)
+--   Dados (servidor -> cliente): { dinheiro, xp, nivel, xpNivel, xpProx, peixes = { [uid] = peixe }, max, protegerRaros }
+--   Mercado (cliente -> servidor): ("vender", uid) | ("vender_sel", { uid }) | ("vender_tudo", proteger: bool) |
+--     ("favorito", uid) | ("estado")
+table.insert(Remotes.EVENTOS, "Pesca")
+table.insert(Remotes.EVENTOS, "PescaEvento")
+table.insert(Remotes.EVENTOS, "Dados")
+table.insert(Remotes.EVENTOS, "Mercado")
 
 --- Cria (ou reaproveita) a pasta de remotos.
 function Remotes.criar(pai)
@@ -339,7 +818,7 @@ function Remotes.criar(pai)
 end
 
 return Remotes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o relevo da Região 1 "Rio Esmeralda" como FUNÇÕES PURAS (servidor monta os voxels; cliente e servidor
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o relevo da Região 1 "Rio Esmeralda" como FUNÇÕES PURAS (servidor monta os voxels; cliente e servidor
 -- usam a mesma superfície da água na flutuação). Story: WILD-FATIA. Valores em Shared/Config (MUNDO, AGUA, ONDAS).
 -- Rio sinuoso ao longo de X; profundidade com poços e corredeiras; margem de fora da curva rochosa e íngreme, de dentro
 -- lamacenta e suave; morros atrás e montanhas na moldura; degrau da cachoeira em CACHOEIRA.X (poço alto a montante).
@@ -506,9 +985,56 @@ end
 function Terreno.margemNorte(x) return Terreno.centro(x) + Terreno.largura(x) / 2 end
 
 return Terreno
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: ponto de entrada do servidor (Story: WILD-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">TextosPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: textos da pesca (UI e avisos). Story: WILD-PESCA. Todo texto visível da pesca sai daqui.
+return {
+	LANCAR = "LANÇAR",
+	SEGURE = "Segure para carregar",
+	PUXAR = "PUXAR!",
+	RECOLHER = "Recolher",
+	REEL = "SEGURAR",
+	REEL_DICA = "Segure para recolher, solte para aliviar",
+	TENSAO = "Tensão",
+	FOLEGO = "Fôlego do peixe",
+	LINHA = "%d m",
+	INVENTARIO = "Peixes %d/%d",
+	VENDER = "Vender",
+	VENDER_SEL = "Vender selecionados (%d)",
+	VENDER_TUDO = "Vender tudo",
+	PROTEGER = "Proteger favoritos e raros",
+	VA_AO_PEIXEIRO = "Leve ao peixeiro na doca para vender",
+	VAZIO = "Nenhum peixe ainda. Equipe a vara e lance na água!",
+	GUARDAR = "Guardar",
+	PESO = "%s kg",
+	COMPRIMENTO = "%d cm",
+	VALOR = "%s moedas",
+	NIVEL = "Nível %d",
+	FECHAR = "Fechar",
+	PEIXEIRO = "Peixeiro",
+	VENDER_PEIXES = "Vender peixes",
+	RECORDE = "Novo recorde!",
+	AVISOS = {
+		terra = "Mire na água!",
+		raso = "Muito raso aqui, mire mais longe",
+		bloqueado = "Algo no caminho, mire em água livre",
+		direcao = "Mire na água!",
+		argumento = "Lance inválido",
+		sem_vara = "Equipe a vara primeiro",
+		inventario_cheio = "Inventário cheio! Venda peixes no peixeiro",
+		ocupado = "Termine a pesca atual",
+		perdeu_isca = "O peixe soltou a isca...",
+		arrebentou = "A linha arrebentou!",
+		escapou = "O peixe escapou!",
+		longe_peixeiro = "Chegue perto do peixeiro para vender",
+		favorito = "Favoritos não são vendidos (tire a estrela)",
+		vendido = "Vendido por %s moedas",
+		nada_vender = "Nada para vender",
+		devagar = "Calma!",
+		sem_dados = "Carregando seus dados...",
+	},
+}
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: ponto de entrada do servidor (Story: WILD-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
 require(game:GetService("ServerStorage"):WaitForChild("Modules"):WaitForChild("Boot")).iniciar()
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">BarcoModelo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta o barco inicial (jon14). Malha enviada pela Open Cloud (Ids.modelos.jon14, InsertService:LoadAsset,
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">BarcoModelo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta o barco inicial (jon14). Malha enviada pela Open Cloud (Ids.modelos.jon14, InsertService:LoadAsset,
 -- como os carros do Roube um Carro); se falhar ou o id for 0, um casco de Parts (reserva). Story: WILD-FATIA.
 -- Estrutura: Model "Barco" { Casco (PrimaryPart, colisão invisível) + malhas soldadas, EixoMotor (Motor6D MotorLeme)
 -- com Motor_*, EixoHelice (Motor6D MotorHelice) com Propeller_Blades, VehicleSeat "Assento", Forca (VectorForce),
@@ -711,7 +1237,7 @@ end
 function BarcoModelo._reiniciar() cacheMalha = nil end
 
 return BarcoModelo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Barcos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: spawner e serviço dos barcos (servidor autoritativo). Story: WILD-FATIA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Barcos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: spawner e serviço dos barcos (servidor autoritativo). Story: WILD-FATIA.
 -- - Prompt "Pegar barco" na doca -> um barco por jogador (pedir de novo troca o barco), espera entre pedidos, teto por
 --   servidor, vaga livre ao lado da doca; senta o jogador no assento. Sai do jogo -> barco some.
 -- - Dono de rede = piloto (o cliente roda Shared/ControleBarco); sem piloto = servidor roda a física (Heartbeat).
@@ -857,7 +1383,7 @@ function Barcos.iniciar(c)
 end
 
 return Barcos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: boot do servidor (padrão do Roube um Carro: cada passo em xpcall com traceback; o boot nunca para no
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: boot do servidor (padrão do Roube um Carro: cada passo em xpcall com traceback; o boot nunca para no
 -- 1º erro; ServerStorage.Diagnostico para o smoke real). Story: WILD-FATIA.
 -- Ordem: serviços -> remotos -> jogadores -> doca (spawn) -> mundo (Terrain) -> barcos -> vegetação (task.spawn) ->
 -- Heartbeat -> Diagnostico + ServidorPronto. Nunca lê nem escreve Lighting.Technology (só o build.py, no arquivo).
@@ -1002,7 +1528,7 @@ end
 function Boot._reiniciar() atual = nil end
 
 return Boot
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Doca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: doca de madeira na margem norte do Rio Esmeralda (Parts WoodPlanks por enquanto; modelos depois).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Doca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: doca de madeira na margem norte do Rio Esmeralda (Parts WoodPlanks por enquanto; modelos depois).
 -- Deck do barranco até a cabeça em T (ponto de pesca), postes, banco, lampião, placa, SpawnLocation no começo do deck,
 -- poste do barco (ProximityPrompt do spawner) e as vagas de barco ao lado do deck. Story: WILD-FATIA.
 local RS = game:GetService("ReplicatedStorage")
@@ -1188,7 +1714,7 @@ function Doca.construir(pai)
 end
 
 return Doca
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta a Região 1 "Rio Esmeralda" no Terrain em tempo de execução (Terrain:WriteVoxels a partir das
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta a Região 1 "Rio Esmeralda" no Terrain em tempo de execução (Terrain:WriteVoxels a partir das
 -- funções puras de Shared/Terreno), a água do Terrain (cor, transparência, reflexo, ondas), a cachoeira (cunha de água +
 -- névoa e espuma de partículas) e as paredes invisíveis que seguram o barco no trecho. Story: WILD-FATIA.
 -- Nunca toca em Lighting.Technology (só o build.py grava no arquivo do lugar).
@@ -1351,7 +1877,7 @@ function Mundo.construir(pai, opts)
 end
 
 return Mundo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Vegetacao</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: vegetação e rochas da Região 1 (Parts ancoradas, posições determinísticas pela Config.MUNDO.SEMENTE):
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Vegetacao</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: vegetação e rochas da Região 1 (Parts ancoradas, posições determinísticas pela Config.MUNDO.SEMENTE):
 -- árvores folhosas e pinheiros nos morros, arbustos, juncos na beira d'água, pedras nas margens rochosas e ninféias nos
 -- rasos. Folhagem sem colisão e sem consulta (CanQuery) para não pesar na física. Modelos 3D vêm depois. Story: WILD-FATIA.
 local RS = game:GetService("ReplicatedStorage")
@@ -1559,7 +2085,7 @@ function Vegetacao.construir(pai, area, espera)
 end
 
 return Vegetacao
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Barco</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o piloto do barco (cliente). Story: WILD-FATIA.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Barco</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o piloto do barco (cliente). Story: WILD-FATIA.
 -- Sentado no Assento de um barco: roda Shared/ControleBarco no Heartbeat (o servidor deu a posse de rede ao piloto),
 -- câmera de perseguição em terceira pessoa, botão "Sair do barco" (celular e PC) e velocímetro.
 -- Controles: o VehicleSeat recebe WASD/setas, o analógico do celular e o gamepad pelo PlayerModule padrão.
@@ -1683,7 +2209,7 @@ local function personagem(ch)
 end
 if plr.Character then personagem(plr.Character) end
 plr.CharacterAdded:Connect(personagem)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">BarcoVisual</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o que todo cliente vê nos barcos (Story: WILD-FATIA): motor de popa gira com o leme, hélice gira com o
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">BarcoVisual</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o que todo cliente vê nos barcos (Story: WILD-FATIA): motor de popa gira com o leme, hélice gira com o
 -- acelerador, espuma e ondulações na popa e borrifo na proa pela velocidade, som do motor com pitch pela velocidade.
 -- Só apresentação (Motor6D.Transform e Rate locais); nada disso replica nem decide jogo.
 local RunService = game:GetService("RunService")
@@ -1729,4 +2255,4 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	for b in pairs(angHelice) do if not b.Parent then angHelice[b] = nil end end
 end)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
