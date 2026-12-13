@@ -1,4 +1,4 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">400</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><float name="Brightness">2</float><float name="ExposureCompensation">-0.3</float></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">Arremesso</string><ProtectedString name="Source"><![CDATA[-- Contas do arremesso da chave (design/brief-v2.md §2). Funções PURAS: sem Instances, sem relógio (o tempo entra
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">400</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><float name="Brightness">2.2</float><float name="ExposureCompensation">-0.15</float><float name="ShadowSoftness">0.25</float><float name="EnvironmentDiffuseScale">1</float><float name="EnvironmentSpecularScale">1</float><bool name="GlobalShadows">true</bool><float name="ClockTime">14</float><float name="GeographicLatitude">23</float><Color3 name="Ambient"><R>0.36</R><G>0.36</G><B>0.44</B></Color3><Color3 name="OutdoorAmbient"><R>0.55</R><G>0.55</G><B>0.64</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">RoubeAtmosfera</string><float name="Density">0.24</float><float name="Offset">0.12</float><float name="Glare">0.25</float><float name="Haze">0.8</float><Color3 name="Color"><R>0.7451</R><G>0.8824</G><B>1.0000</B></Color3><Color3 name="Decay"><R>0.3725</R><G>0.6275</G><B>1.0000</B></Color3></Properties></Item><Item class="BloomEffect" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">RoubeBloom</string><bool name="Enabled">true</bool><float name="Intensity">0.55</float><float name="Size">28</float><float name="Threshold">1.25</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">RoubeRaios</string><bool name="Enabled">true</bool><float name="Intensity">0.06</float><float name="Spread">0.55</float></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">RoubeCor</string><bool name="Enabled">true</bool><float name="Brightness">0</float><float name="Contrast">0.12</float><float name="Saturation">0.28</float><Color3 name="TintColor"><R>1.0000</R><G>1.0000</G><B>1.0000</B></Color3></Properties></Item><Item class="DepthOfFieldEffect" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">RoubeFoco</string><bool name="Enabled">false</bool><float name="FarIntensity">0.12</float><float name="FocusDistance">120</float><float name="InFocusRadius">90</float><float name="NearIntensity">0</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Arremesso</string><ProtectedString name="Source"><![CDATA[-- Contas do arremesso da chave (design/brief-v2.md §2). Funções PURAS: sem Instances, sem relógio (o tempo entra
 -- como argumento). Números em Config.ARREMESSO / Config.CORREDOR. Testes: tests/test_arremesso_regras.lua.
 -- CONTRATO CONGELADO (G1.0): assinaturas abaixo. Servidor (ServerStorage/Modules/Arremesso) e cliente (UI/Medidor)
 -- usam as mesmas funções, então o medidor que o jogador vê é o que o servidor confere.
@@ -60,7 +60,7 @@ function Arremesso.ciclo(arremessosFeitos: number, lento: number?): number
 end
 
 return Arremesso
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">CarCatalog</string><ProtectedString name="Source"><![CDATA[-- Os 36 carros ORIGINAIS (design/brief.md §3). Sem marcas, logos ou nomes de modelos reais (tests/test_catalogo.lua
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">CarCatalog</string><ProtectedString name="Source"><![CDATA[-- Os 36 carros ORIGINAIS (design/brief.md §3). Sem marcas, logos ou nomes de modelos reais (tests/test_catalogo.lua
 -- tem a lista proibida). Adaptado do formato do CarCatalog do Porto Solaris Novo.
 -- Cada carro: id (snake_case, chave do save), nome (pt-BR), categoria (Config.CATEGORIAS), raridade (índice r),
 -- fator f (1,0 a 2,0: preço e renda dentro da raridade), cores { principal, detalhe },
@@ -155,7 +155,7 @@ function CarCatalog.get(id: string)
 end
 
 return CarCatalog
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">Clima</string><ProtectedString name="Source"><![CDATA[-- Clima por bioma (Story: ROUBE-V3-MAPA): cor/densidade da névoa (Atmosphere) e tinta (ColorCorrection) de cada faixa
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Clima</string><ProtectedString name="Source"><![CDATA[-- Clima por bioma (Story: ROUBE-V3-MAPA, luz/céu: ROUBE-BONITO-MAPA): cor/densidade da névoa (Atmosphere) e tinta (ColorCorrection) de cada faixa
 -- do corredor, para cada zona ler diferente. PURO: o cliente (StarterPlayerScripts/ClimaBioma.client) aplica no
 -- Lighting local; nunca toca Lighting.Technology. O corredor começa na origem do mundo (MapBuilder: CFrame.new()).
 local Config = require(script.Parent.Config)
@@ -164,31 +164,57 @@ local Faixas = require(script.Parent.Faixas)
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
 local Clima = {}
 
---- Fora do corredor (saguão, praça): os mesmos valores do MapBuilder.luz.
-Clima.PADRAO = { cor = rgb(199, 225, 255), decay = rgb(110, 170, 255), densidade = 0.26, haze = 1.1, tint = rgb(255, 255, 255) }
+-- ROUBE-BONITO-MAPA: além da névoa e da tinta, cada bioma tem hora do dia (hora; > 24 = depois da meia-noite, o
+-- cliente usa hora % 24, e a mistura entre vizinhos passa pelo pôr do sol), brilho e exposição, luz ambiente
+-- (ambiente/exterior), saturação/contraste, bloom, raios de sol e estrelas. Claros: grama, praia, doces, neve, deserto;
+-- escuros com neon: lava (crepúsculo), cogumelos (anoitecer), cidade neon e espaço (noite). Névoa leve (não lava a cor).
+local function clima(t)
+	t.glare = t.glare or 0.25
+	t.estrelas = t.estrelas or 3000
+	return t
+end
+
+--- Fora do corredor (saguão, praça): os mesmos valores do MapBuilder.luz / build.py.
+Clima.PADRAO = clima({ cor = rgb(190, 225, 255), decay = rgb(95, 160, 255), densidade = 0.24, haze = 0.8, tint = rgb(255, 255, 255),
+	hora = 14, brilho = 2.2, exposicao = -0.15, ambiente = rgb(92, 92, 112), exterior = rgb(140, 140, 163),
+	saturacao = 0.28, contraste = 0.12, bloom = 0.55, raios = 0.06 })
 --- Por bioma (id de Config.CORREDOR.BIOMAS).
 Clima.BIOMAS = {
-	grama = { cor = rgb(214, 242, 200), decay = rgb(120, 200, 110), densidade = 0.26, haze = 1.2, tint = rgb(255, 255, 246) },
-	praia = { cor = rgb(200, 240, 255), decay = rgb(80, 200, 240), densidade = 0.24, haze = 1.0, tint = rgb(248, 255, 255) },
-	deserto = { cor = rgb(255, 226, 172), decay = rgb(240, 170, 90), densidade = 0.28, haze = 2.0, tint = rgb(255, 246, 226) },
-	floresta = { cor = rgb(190, 226, 190), decay = rgb(60, 140, 80), densidade = 0.29, haze = 1.6, tint = rgb(240, 255, 240) },
-	neve = { cor = rgb(226, 240, 255), decay = rgb(150, 200, 255), densidade = 0.30, haze = 2.2, tint = rgb(240, 248, 255) },
-	lava = { cor = rgb(255, 150, 110), decay = rgb(200, 60, 30), densidade = 0.32, haze = 2.0, tint = rgb(255, 226, 212) },
-	neon = { cor = rgb(200, 150, 255), decay = rgb(120, 60, 200), densidade = 0.29, haze = 1.4, tint = rgb(240, 226, 255) },
-	doces = { cor = rgb(255, 216, 236), decay = rgb(255, 140, 200), densidade = 0.28, haze = 1.6, tint = rgb(255, 240, 248) },
-	cogumelos = { cor = rgb(220, 190, 255), decay = rgb(150, 100, 220), densidade = 0.28, haze = 1.6, tint = rgb(246, 236, 255) },
-	espaco = { cor = rgb(120, 110, 200), decay = rgb(40, 30, 110), densidade = 0.27, haze = 0.6, tint = rgb(230, 230, 255) },
+	grama = clima({ cor = rgb(170, 230, 255), decay = rgb(90, 200, 150), densidade = 0.22, haze = 0.6, tint = rgb(255, 252, 236),
+		hora = 14, brilho = 2.4, exposicao = -0.1, ambiente = rgb(100, 110, 90), exterior = rgb(150, 160, 130), saturacao = 0.35, contraste = 0.12, bloom = 0.5, raios = 0.08 }),
+	praia = clima({ cor = rgb(150, 230, 255), decay = rgb(40, 180, 255), densidade = 0.2, haze = 0.4, tint = rgb(245, 255, 255),
+		hora = 13, brilho = 2.6, exposicao = -0.15, ambiente = rgb(90, 110, 120), exterior = rgb(150, 170, 180), saturacao = 0.38, contraste = 0.1, bloom = 0.5, raios = 0.1 }),
+	deserto = clima({ cor = rgb(255, 205, 150), decay = rgb(240, 140, 70), densidade = 0.28, haze = 1.6, tint = rgb(255, 238, 210),
+		hora = 16.8, brilho = 2.4, exposicao = -0.1, ambiente = rgb(120, 95, 80), exterior = rgb(170, 140, 110), saturacao = 0.32, contraste = 0.14, bloom = 0.6, raios = 0.12 }),
+	floresta = clima({ cor = rgb(170, 230, 190), decay = rgb(50, 150, 90), densidade = 0.28, haze = 1.2, tint = rgb(236, 255, 236),
+		hora = 15.5, brilho = 2.0, exposicao = -0.05, ambiente = rgb(80, 105, 80), exterior = rgb(120, 150, 115), saturacao = 0.34, contraste = 0.13, bloom = 0.6, raios = 0.14 }),
+	neve = clima({ cor = rgb(215, 238, 255), decay = rgb(120, 190, 255), densidade = 0.28, haze = 1.4, tint = rgb(240, 248, 255),
+		hora = 11.5, brilho = 2.6, exposicao = -0.3, ambiente = rgb(120, 130, 160), exterior = rgb(170, 180, 210), saturacao = 0.2, contraste = 0.1, bloom = 0.5, raios = 0.08 }),
+	lava = clima({ cor = rgb(255, 110, 70), decay = rgb(150, 30, 20), densidade = 0.34, haze = 1.8, glare = 0.4, tint = rgb(255, 215, 195),
+		hora = 18.6, brilho = 1.2, exposicao = 0.1, ambiente = rgb(90, 40, 40), exterior = rgb(120, 60, 50), saturacao = 0.35, contraste = 0.18, bloom = 1.1, raios = 0.15, estrelas = 1500 }),
+	neon = clima({ cor = rgb(130, 80, 220), decay = rgb(40, 20, 100), densidade = 0.3, haze = 1.0, tint = rgb(235, 220, 255),
+		hora = 22, brilho = 0.9, exposicao = 0.2, ambiente = rgb(70, 55, 110), exterior = rgb(90, 70, 140), saturacao = 0.35, contraste = 0.16, bloom = 1.3, raios = 0 }),
+	doces = clima({ cor = rgb(255, 205, 235), decay = rgb(255, 130, 200), densidade = 0.24, haze = 0.9, tint = rgb(255, 240, 248),
+		hora = 14.5, brilho = 2.4, exposicao = -0.1, ambiente = rgb(120, 90, 110), exterior = rgb(180, 150, 170), saturacao = 0.38, contraste = 0.1, bloom = 0.6, raios = 0.08 }),
+	cogumelos = clima({ cor = rgb(200, 150, 255), decay = rgb(110, 60, 200), densidade = 0.28, haze = 1.2, tint = rgb(245, 230, 255),
+		hora = 19.3, brilho = 1.3, exposicao = 0.1, ambiente = rgb(90, 70, 120), exterior = rgb(120, 100, 160), saturacao = 0.35, contraste = 0.14, bloom = 1.0, raios = 0.05, estrelas = 2000 }),
+	espaco = clima({ cor = rgb(70, 60, 160), decay = rgb(20, 10, 70), densidade = 0.22, haze = 0.3, tint = rgb(225, 225, 255),
+		hora = 24, brilho = 0.7, exposicao = 0.25, ambiente = rgb(60, 60, 110), exterior = rgb(80, 80, 150), saturacao = 0.3, contraste = 0.15, bloom = 1.4, raios = 0, estrelas = 5000 }),
 }
 Clima.TRANSICAO = 10 -- studs de mistura antes da divisa de cada faixa
 Clima.LARGURA = 70 -- |x| até onde a câmera ainda "está" no corredor (paredes incluídas)
 
---- Mistura a e b (t em [0, 1]) campo a campo. -> tabela nova.
+--- Mistura a e b (t em [0, 1]) campo a campo (números e Color3). -> tabela nova.
 function Clima.misturar(a, b, t: number)
 	t = math.clamp(t, 0, 1)
-	return {
-		cor = a.cor:Lerp(b.cor, t), decay = a.decay:Lerp(b.decay, t), tint = a.tint:Lerp(b.tint, t),
-		densidade = a.densidade + (b.densidade - a.densidade) * t, haze = a.haze + (b.haze - a.haze) * t,
-	}
+	local r = {}
+	for k, va in pairs(a) do
+		local vb = b[k]
+		if vb == nil then r[k] = va
+		elseif type(va) == "number" then r[k] = va + (vb - va) * t
+		else r[k] = va:Lerp(vb, t) end
+	end
+	return r
 end
 
 --- Clima alvo na posição (mundo = local do corredor). Mistura com a faixa seguinte nos últimos TRANSICAO studs e com o
@@ -211,7 +237,7 @@ function Clima.alvo(pos: Vector3)
 end
 
 return Clima
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Roube um Carro: TODOS os números do jogo (design/brief.md; v2: design/brief-v2.md, seções no fim). Ajuste aqui,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Roube um Carro: TODOS os números do jogo (design/brief.md; v2: design/brief-v2.md, seções no fim). Ajuste aqui,
 -- nunca no código dos sistemas. CONTRATO v2 (G1.0): nomes das seções e campos congelados; valores são de ajuste.
 -- As contas ficam em Shared/Economia e Shared/Roubo (funções puras, tests/test_economia.lua e test_roubo_regras.lua).
 -- Sem Instances: lido pelo servidor, pelo cliente e pelos testes.
@@ -563,8 +589,54 @@ Config.SNIPER.PERDE = 0.6
 Config.SNIPER.COBERTURA_TAG = "Cobertura"
 Config.SNIPER.RAIOS_MAX = 6 -- peças sem colisão (decoração) atravessadas por tiro antes de desistir
 
+-- =====================================================================================================================
+-- Efeitos e animações (Story: ROUBE-BONITO-FX): só visual, só no cliente (StarterPlayerScripts/UI/Efeitos e Juice).
+-- Tudo some sozinho (Debris + limpeza no passo) e há um teto de efeitos vivos para o celular. Só acréscimos.
+-- =====================================================================================================================
+Config.FX = {
+	MAX_ATIVOS = 60, -- peças/emissores de efeito vivos ao mesmo tempo (o resto é ignorado)
+	DISTANCIA = 220, -- studs: efeitos de outros jogadores só perto da câmera
+	QUALIDADE = { alto = 1, medio = 0.7, baixo = 0.45 }, -- multiplicador de partículas por Graficos.nivel
+	-- arremesso
+	CHAVE_GIRO = 16, -- rad/s: a chave gira no ar
+	CHAVE_BRILHO = 10, -- partículas de brilho por segundo na argola
+	PERFEITO_FOV = 10, PERFEITO_FOV_T = 0.4, -- graus a mais e volta (s)
+	PERFEITO_RAIOS = 12, PERFEITO_T = 0.7, PERFEITO_PULSO = 0.28, -- raios do estouro na tela, duração, clarão
+	ANEL_RAIO = 14, ANEL_T = 0.5, -- anel de impacto no pouso da chave
+	-- voo
+	VOO_FOV_SOBE = 0.25, VOO_FOV_DESCE = 0.8, -- fração do voo: rampa do campo de visão até Config.VOO.FOV e volta
+	NUVEM_INTERVALO = 0.09, NUVEM_TAM = 3.2, NUVEM_T = 0.7, -- nuvenzinhas atrás de quem voa
+	CHOQUE_RAIO = 20, CHOQUE_T = 0.55, -- onda de choque no pouso
+	TREMOR = 0.8, TREMOR_T = 0.35, -- studs e s do tremor da câmera no pouso
+	SUAVIZAR = true, -- cada cliente redesenha o voo de TODOS pelo arco (atributos VooDe/VooAte/VooInicio/VooFim)
+	-- revelação
+	LONA_ONDA = 0.45, -- rad: a lona tremula enquanto voa
+	FEIXES_MIN_R = 5, FEIXES = 4, FEIXE_ALT = 70, FEIXE_GIRO = 1.4, -- feixes de luz do Lendário para cima
+	BRILHOS_BASE = 2, BRILHOS_POR_R = 1.5, -- partículas/s que ficam no carro carregado (por raridade)
+	NOME_T = 3.2, -- s do nome do carro em 3D sobre a cabeça
+	CAMERA_SEGURA = 0.7, -- s: a câmera segura no carro revelado (jogador local)
+	-- carregar
+	BALANCO_AMP = 0.5, BALANCO_FREQ = 9, BALANCO_INCLINA = 0.07, -- studs, rad/s, rad
+	SUOR_TAXA = 5, -- gotas por segundo carregando
+	POEIRA_PASSO = 0.28, POEIRA_VEL = 5, -- s entre poeirinhas de passo; velocidade mínima (studs/s)
+	-- sniper
+	LASER_DE = rgb(255, 225, 40), LASER_ATE = rgb(255, 25, 35), -- cor da carga: amarelo -> vermelho
+	LASER_BRILHO = 1.6, -- largura (studs) do brilho do laser na carga cheia
+	TRACO_T = 0.18, FAISCAS = 16, -- traço do tiro e faíscas do acerto
+	FLASH_ACERTO = 0.35, -- transparência do clarão vermelho da tela no acerto
+	VINHETA_MAX = 0.25, -- transparência mínima da vinheta vermelha (carga cheia)
+	COBERTURA_RAIO = 26, -- studs: cobertura mais próxima ganha o brilho verde quando escondido
+	-- entrega
+	QUEDA_ALT = 16, QUEDA_T = 0.9, -- o carro cai na vaga e quica
+	MOEDAS = 22, CONFETE = 40, POPUP_T = 2.6, -- moedas/confete e o "+$/s" em 3D
+	-- barracas
+	VORTICE_T = 1.4, VORTICE_PECAS = 10, VENDA_MOEDAS = 18, RASTRO_BRILHO_T = 1.2,
+	-- personagem
+	COMEMORA_T = 2.4, -- s do aceno/comemoração depois de entregar
+}
+
 return Config
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Economia</string><ProtectedString name="Source"><![CDATA[-- Contas da economia (design/brief.md §2, §4, §8). Funções PURAS: sem Instances, sem relógio, sem random interno
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Economia</string><ProtectedString name="Source"><![CDATA[-- Contas da economia (design/brief.md §2, §4, §8). Funções PURAS: sem Instances, sem relógio, sem random interno
 -- (o sorteio recebe o número u em [0, 1)). Números em Shared/Config. Testes: tests/test_economia.lua.
 local Config = require(script.Parent.Config)
 local CarCatalog = require(script.Parent.CarCatalog)
@@ -816,7 +888,7 @@ function Economia.tempoMinEntrega(distancia: number): number
 end
 
 return Economia
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Esquema</string><ProtectedString name="Source"><![CDATA[-- CONTRATO CONGELADO (etapa A; v2 no G1.0): esquema do save do jogador. PlayerData guarda exatamente isto.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Esquema</string><ProtectedString name="Source"><![CDATA[-- CONTRATO CONGELADO (etapa A; v2 no G1.0): esquema do save do jogador. PlayerData guarda exatamente isto.
 -- Mudança de campo: pedir ao Diretor Técnico e subir VERSAO com migração em Esquema.migrar.
 --
 -- carros[uid] = { id = carroId do catálogo, vaga = 1..20 }      uid = GUID (HttpService:GenerateGUID(false))
@@ -909,7 +981,7 @@ function Esquema.migrar(dados)
 end
 
 return Esquema
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Faixas</string><ProtectedString name="Source"><![CDATA[-- Faixas do corredor (design/brief-v2.md §2–3): bioma, pesos de raridade, sorteio por faixa, velocidade do dono,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">Faixas</string><ProtectedString name="Source"><![CDATA[-- Faixas do corredor (design/brief-v2.md §2–3): bioma, pesos de raridade, sorteio por faixa, velocidade do dono,
 -- geometria em Z e cobertura dos snipers. Funções PURAS (o sorteio recebe u em [0, 1)). Números em Config.CORREDOR,
 -- Config.DONO e Config.SNIPER. Testes: tests/test_arremesso_regras.lua. CONTRATO CONGELADO (G1.0).
 local Config = require(script.Parent.Config)
@@ -1004,7 +1076,7 @@ function Faixas.escapa(vCarga: number, vDono: number): boolean
 end
 
 return Faixas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Formato</string><ProtectedString name="Source"><![CDATA[-- Números e tempos em pt-BR para a interface ("1,5 mil", "2,3 mi", "4 bi", "01:05"). Puro.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Formato</string><ProtectedString name="Source"><![CDATA[-- Números e tempos em pt-BR para a interface ("1,5 mil", "2,3 mi", "4 bi", "01:05"). Puro.
 -- maiusculas() adaptado de roblox-fazenda-amiga/src/Craques.lua (string.upper não conhece acentos).
 local Formato = {}
 
@@ -1076,7 +1148,7 @@ function Formato.maiusculas(s: string): string
 end
 
 return Formato
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Graficos</string><ProtectedString name="Source"><![CDATA[-- Nível de gráficos do jogo: "alto", "medio" ou "baixo". A opção do jogador fica nas prefs do save
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">Graficos</string><ProtectedString name="Source"><![CDATA[-- Nível de gráficos do jogo: "alto", "medio" ou "baixo". A opção do jogador fica nas prefs do save
 -- (`prefs.graficos`: "auto" | "alto" | "medio" | "baixo", padrão "auto"; o Diário muda com a ação "Prefs").
 -- StarterPlayerScripts/Graficos.client resolve o nível, põe no atributo "Graficos" do LocalPlayer e ajusta a luz;
 -- EfeitosCarro.client e Exposicao.client leem esse atributo (e GetAttributeChangedSignal).
@@ -1243,7 +1315,7 @@ function Graficos.girarAgora(nivel: string, dist: number, naTela: boolean, desde
 end
 
 return Graficos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json. NÃO EDITAR: mude o JSON e rode python3 build.py.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json. NÃO EDITAR: mude o JSON e rode python3 build.py.
 -- Id 0 = ainda não existe no Roblox (o jogo usa a reserva: carro de código, som/imagem ausente).
 return {
 	universo = 10781707792,
@@ -1275,7 +1347,26 @@ return {
 		uau = 97341868649482,
 		upgrade = 77072688927182,
 	},
-	imagens = {},
+	imagens = {
+		ic_album = 105616104092035,
+		ic_carro = 84583556569176,
+		ic_chave = 105964197156678,
+		ic_chave_inglesa = 136742132921307,
+		ic_engrenagem = 108576647026788,
+		ic_escudo = 116935336999673,
+		ic_etiqueta = 95378780769852,
+		ic_fusao = 82499912906614,
+		ic_garagem = 87141790334180,
+		ic_lanche = 98948671972348,
+		ic_mira = 80449435095051,
+		ic_moeda = 106849766871124,
+		ic_raio = 109102089816077,
+		ic_rastro = 76970778906090,
+		ic_rs = 100701886350301,
+		ic_sacola = 109327767695255,
+		ic_tinta = 94432750482272,
+		ic_trofeu = 74861650751219,
+	},
 	malhas = {
 		boitata = 0,
 		cometa_arco_iris = 0,
@@ -1290,8 +1381,18 @@ return {
 		nave_neon = 0,
 		saci_turbo = 0,
 	},
+	cenario = {
+		arco = 102394892784713,
+		cogumelo = 74165191180036,
+		cristal = 130058136761231,
+		palmeira = 99688524906904,
+		pinheiro = 107824002034915,
+		pirulito = 93855629953241,
+		planeta = 111532738567137,
+		vulcao = 91892351578078,
+	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- CONTRATO CONGELADO (etapa A; v2 no G1.0, plan-v2 §2): nomes, direção e formato dos remotos servidor↔cliente, e atributos das Instances
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- CONTRATO CONGELADO (etapa A; v2 no G1.0, plan-v2 §2): nomes, direção e formato dos remotos servidor↔cliente, e atributos das Instances
 -- que o cliente lê. O cliente só PEDE; o servidor valida tudo (tipos aqui + regras em Roubo/Economia).
 -- Mudança: pedir ao Diretor Técnico (servidor e UI dependem disto ao mesmo tempo).
 -- v2: os remotos da v1 continuam na lista (módulos preservados); os de Remotes.DESLIGADOS respondem
@@ -1437,7 +1538,7 @@ function Remotes.obter(pai: Instance)
 end
 
 return Remotes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">Roubo</string><ProtectedString name="Source"><![CDATA[-- Regras do roubo (design/brief.md §5). Funções PURAS: o RouboService (etapa C) monta o ctx com os dados do servidor
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Roubo</string><ProtectedString name="Source"><![CDATA[-- Regras do roubo (design/brief.md §5). Funções PURAS: o RouboService (etapa C) monta o ctx com os dados do servidor
 -- e pergunta aqui. Números em Config.ROUBO. Testes: tests/test_roubo_regras.lua.
 local Config = require(script.Parent.Config)
 
@@ -1525,7 +1626,7 @@ function Roubo.podeTrancar(ctx): (boolean, string?, number?)
 end
 
 return Roubo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Textos</string><ProtectedString name="Source"><![CDATA[-- Todo o texto pt-BR do jogo (chave -> frase). Dono a partir da etapa E (interface); C só lê.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Textos</string><ProtectedString name="Source"><![CDATA[-- Todo o texto pt-BR do jogo (chave -> frase). Dono a partir da etapa E (interface); C só lê.
 -- Textos.f(chave, ...) aplica string.format; chave desconhecida devolve a própria chave (aparece no teste de UI).
 -- Nomes de carros, raridades e eventos ficam nos dados (CarCatalog, Config) e não se repetem aqui.
 local Textos = {}
@@ -1790,8 +1891,13 @@ Textos.T.escondido = "ESCONDIDO"
 Textos.T.escondido_sub = "o sniper perdeu a mira"
 Textos.MOTIVOS.voando = "Espere: você está voando até a chave"
 
+-- Efeitos (Story: ROUBE-BONITO-FX)
+Textos.T.fx_renda = "+%s/s"
+Textos.T.fx_novo = "NOVO!"
+Textos.T.fx_vendido = "+%s"
+
 return Textos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">Voo</string><ProtectedString name="Source"><![CDATA[-- Voo até a chave (v3; Story: ROUBE-V3-VOO): contas puras do voo do jogador, usadas pelo servidor
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Voo</string><ProtectedString name="Source"><![CDATA[-- Voo até a chave (v3; Story: ROUBE-V3-VOO): contas puras do voo do jogador, usadas pelo servidor
 -- (ServerStorage/Modules/VooChave move o personagem) e pelo cliente (UI/Voo e UI/Poses desenham a pose e o rastro).
 -- Ajustes em Config.VOO. Testes: tests/test_v3_voo.lua.
 --
@@ -1888,10 +1994,10 @@ function Voo.progresso(inicio: number?, fim: number?, agora: number): number?
 end
 
 return Voo
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Servidor do Roube um Carro: todo o boot está em ServerStorage.Modules.Boot (design/plan-v2.md §1.2). ROUBE-V2-G1b.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Servidor do Roube um Carro: todo o boot está em ServerStorage.Modules.Boot (design/plan-v2.md §1.2). ROUBE-V2-G1b.
 local Boot = require(game:GetService("ServerStorage").Modules.Boot)
 return Boot.iniciar({})
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">AntiAbuso</string><ProtectedString name="Source"><![CDATA[-- Anti-abuso do servidor (design/brief.md §5 "Anti-abuso"; plan.md §6: ≤ 10 remotos/s por jogador). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000035"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">AntiAbuso</string><ProtectedString name="Source"><![CDATA[-- Anti-abuso do servidor (design/brief.md §5 "Anti-abuso"; plan.md §6: ≤ 10 remotos/s por jogador). Story: ROUBE-C.
 -- Todo remoto passa por envolverFuncao/envolverEvento: limite por jogador (janela de 1 s), tipos do contrato
 -- (Remotes.validar: tipo errado, NaN/inf, argumento a mais = recusa) e pcall (erro no handler não derruba nada).
 -- Distância: perto() confere a posição do personagem no servidor (prompt de longe / teleporte = recusa).
@@ -1984,7 +2090,7 @@ end
 function AntiAbuso.sair(plr) janela[plr] = nil ultima[plr] = nil end
 
 return AntiAbuso
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Arremesso</string><ProtectedString name="Source"><![CDATA[-- Arremesso (v2, plan-v2 §2; design/brief-v2.md §1-§2; Story: ROUBE-V2-G2): medidor autoritativo da chave (padrão
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Arremesso</string><ProtectedString name="Source"><![CDATA[-- Arremesso (v2, plan-v2 §2; design/brief-v2.md §1-§2; Story: ROUBE-V2-G2): medidor autoritativo da chave (padrão
 -- Chute: iniciar -> t0; soltar(tCliente) aceito se |t − agora| ≤ Config.ARREMESSO.TOLERANCIA_TEMPO), pouso, encaixe,
 -- reserva e reaparecimento dos 50 pontos do corredor. As contas são de Shared/Arremesso e Shared/Faixas (puras).
 -- Estado do ponto: livre (carro coberto) -> pego (nas costas de alguém) -> levado (entregue/vendido; reaparece em
@@ -2208,7 +2314,7 @@ function Arremesso.sair(plr)
 end
 
 return Arremesso
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Barracas</string><ProtectedString name="Source"><![CDATA[-- Barracas da praça (v2; design/brief-v2.md §4, design/plan-v2.md §2 e §4 "G3"). Story: ROUBE-V2-G3.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Barracas</string><ProtectedString name="Source"><![CDATA[-- Barracas da praça (v2; design/brief-v2.md §4, design/plan-v2.md §2 e §4 "G3"). Story: ROUBE-V2-G3.
 -- Tapetes de pisar (e ProximityPrompt no balcão) abrem a barraca no cliente (evento BarracaAbrir); remoto
 -- Barraca(barracaId, itemId, extra?) compra/vende; remoto Colecao() devolve o álbum. Tudo validado aqui:
 -- jogador com save, perto do tapete da barraca, dinheiro, ids das listas do Config. Números só em Config
@@ -2720,7 +2826,7 @@ function Barracas.iniciar(c)
 end
 
 return Barracas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- Boot da v2 (design/plan-v2.md §0, §1.2 e §1.3). Story: ROUBE-V2-G1b.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- Boot da v2 (design/plan-v2.md §0, §1.2 e §1.3). Story: ROUBE-V2-G1b.
 -- Ordem: serviços Roblox -> Remotes.criar -> handlers -> PlayerAdded/CharacterAdded (fila até o mapa essencial) ->
 -- MapBuilder.essencial (fallback v1: MapBuilder.build) -> reserva se o mapa falhou -> serviços (Boot.servicos) ->
 -- decoração -> Heartbeat -> ServidorPronto + ServerStorage.Diagnostico (BindableFunction).
@@ -3184,7 +3290,7 @@ end
 function Boot._reiniciar() atual = nil end
 
 return Boot
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">CarBuilder</string><ProtectedString name="Source"><![CDATA[-- CarBuilder (etapa D). CONTRATO CONGELADO (etapa A): a assinatura e o Model devolvido; Esteira, GarageService e
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">CarBuilder</string><ProtectedString name="Source"><![CDATA[-- CarBuilder (etapa D). CONTRATO CONGELADO (etapa A): a assinatura e o Model devolvido; Esteira, GarageService e
 -- RouboService (C) só usam isto.
 --
 -- CarBuilder.build(def, cf: CFrame, opts?) -> Model
@@ -3365,7 +3471,7 @@ function CarBuilder.build(def, cf: CFrame, opts)
 end
 
 return CarBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">CarFormas</string><ProtectedString name="Source"><![CDATA[-- CarFormas (etapa D): as 9 bases de categoria e as variantes dos 36 carros.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">CarFormas</string><ProtectedString name="Source"><![CDATA[-- CarFormas (etapa D): as 9 bases de categoria e as variantes dos 36 carros.
 --   CarFormas.BASES[categoria] = { malha = assetId (0 = ainda não enviada), comprimento, asaPadrao, faixaPadrao }
 --     malha: modelo 3D gerado por tools/modelagem/carro_param.py (fonte dos ids: assets/modelos/ids.json).
 --   CarFormas.variante(def) -> { base, asa, faixa, aro ("A"|"B"), corAro ("escuro"|"cromado"|"detalhe") }
@@ -3514,7 +3620,7 @@ function CarFormas.build(def, v, esc)
 end
 
 return CarFormas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Carregar</string><ProtectedString name="Source"><![CDATA[-- Carregar (v2, plan-v2 §2; design/brief-v2.md §1.4-§1.7 e §2; Story: ROUBE-V2-G2): pegar o carro do ponto (prompt
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Carregar</string><ProtectedString name="Source"><![CDATA[-- Carregar (v2, plan-v2 §2; design/brief-v2.md §1.4-§1.7 e §2; Story: ROUBE-V2-G2): pegar o carro do ponto (prompt
 -- da lona, 0,5 s, ≤ PEGAR_DISTANCIA), erguer o carro em miniatura (Config.CARREGAR.ESCALA) sobre a cabeça (solda na
 -- HumanoidRootPart, Massless, sem colisão), andar mais devagar (WALKSPEED), entregar ao entrar na área da PRÓPRIA base
 -- (conferido no passo, com tempo mínimo anti-teleporte Economia.tempoMinEntrega) e devolver ao ponto (dono, morte,
@@ -3781,7 +3887,145 @@ function Carregar.sair(plr)
 end
 
 return Carregar
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Concessionaria</string><ProtectedString name="Source"><![CDATA[-- Concessionária e Área Secreta (design/brief.md §7; plan.md §2). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Cenario</string><ProtectedString name="Source"><![CDATA[-- Cenario (Story: ROUBE-BONITO-MAPA): malhas esculpidas do mapa (arcos, palmeira, pinheiro, cristal, cogumelo,
+-- pirulito, planeta, vulcão; tools/modelagem/cenario_param.py, ≤ 5 mil triângulos cada). Os ids vêm de
+-- assets/modelos/ids.json ("cenario") -> build.py -> Ids.cenario; carregam como os carros (InsertService:LoadAsset,
+-- uma vez por id). Se o id for 0 ou o carregamento falhar, quem chama recebe nil e monta a RESERVA de Parts.
+--   Cenario.precarregar()                       -- carrega todas (sequencial, cada uma em pcall; nunca lança)
+--   Cenario.tem(nome) -> boolean                -- há modelo carregado
+--   Cenario.colocar(pai, nome, cf, op) -> Model? -- clona, escala e pinta; nil = sem malha (use a reserva)
+--     op = { altura | largura | maior = studs, ancora = "pe" | "centro", pintura = { [Parte] = { cor, mat, t, oculto } },
+--            sombra = bool?, tag = string? }
+--   Cenario.ou(pai, nome, cf, op, reserva) -> Model, "malha" | "reserva"   -- reserva(m) monta as Parts num Model
+--     "Reserva_<nome>" (atributo Reserva; recebe op.tag como a malha)
+-- Peças de malha: ancoradas, sem colisão, sem toque e sem consulta (enfeite puro: não seguram tiro nem voo).
+local RS = game:GetService("ReplicatedStorage")
+local Ids = require(RS.Shared.Ids)
+
+local Cenario = {}
+Cenario.NOMES = { "arco", "palmeira", "pinheiro", "cristal", "cogumelo", "pirulito", "planeta", "vulcao" }
+--- Partes esperadas em cada malha (nomes dos objetos no Blender = nomes das MeshParts).
+Cenario.PARTES = {
+	arco = { "Pedra_A", "Pedra_B", "Luz" },
+	palmeira = { "Tronco", "Folhas", "Cocos" },
+	pinheiro = { "Tronco", "Folhas", "Neve" },
+	cristal = { "Base", "Cristal" },
+	cogumelo = { "Caule", "Chapeu", "Pintas" },
+	pirulito = { "Palito", "Espiral_A", "Espiral_B", "Miolo" },
+	planeta = { "Planeta", "Faixas", "Crateras", "Anel" },
+	vulcao = { "Rocha", "Lava" },
+}
+
+--- Carregador (troque nos testes): id -> Model com as MeshParts, ou erro.
+function Cenario.carregador(id: number)
+	return game:GetService("InsertService"):LoadAsset(id)
+end
+
+local modelos = {} -- nome -> Model | false
+Cenario.modelos = modelos
+
+function Cenario.id(nome: string): number
+	return ((Ids.cenario or {})[nome]) or 0
+end
+
+--- Esquece o que foi carregado (testes).
+function Cenario.limpar()
+	for k in pairs(modelos) do modelos[k] = nil end
+end
+
+local function partes(m)
+	local l = {}
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then table.insert(l, d) end
+	end
+	return l
+end
+
+--- Carrega uma malha (uma vez). -> Model? (nil sem id ou com falha; a falha fica em cache como false).
+function Cenario.carregar(nome: string)
+	if modelos[nome] ~= nil then return modelos[nome] or nil end
+	local id = Cenario.id(nome)
+	if id == 0 then modelos[nome] = false return nil end
+	local ok, res = pcall(Cenario.carregador, id)
+	modelos[nome] = (ok and res and #partes(res) > 0 and res) or false
+	if not modelos[nome] then (warn or print)("[Cenario] malha " .. nome .. " não carregou; usando Parts: " .. tostring(res)) end
+	return modelos[nome] or nil
+end
+
+function Cenario.precarregar()
+	for _, n in ipairs(Cenario.NOMES) do Cenario.carregar(n) end
+end
+
+function Cenario.tem(nome: string): boolean
+	return modelos[nome] ~= nil and modelos[nome] ~= false
+end
+
+function Cenario.colocar(pai: Instance, nome: string, cf: CFrame, op)
+	local tpl = modelos[nome]
+	if not tpl then return nil end
+	op = op or {}
+	local pintura = op.pintura or {}
+	local m = Instance.new("Model")
+	m.Name = "Malha_" .. nome
+	m:SetAttribute("Cenario", nome)
+	local minP, maxP
+	local usadas = {}
+	for _, p in ipairs(partes(tpl)) do
+		local pt = pintura[p.Name]
+		if not (pt and pt.oculto) then
+			local a, b = p.Position - p.Size / 2, p.Position + p.Size / 2
+			minP = minP and Vector3.new(math.min(minP.X, a.X), math.min(minP.Y, a.Y), math.min(minP.Z, a.Z)) or a
+			maxP = maxP and Vector3.new(math.max(maxP.X, b.X), math.max(maxP.Y, b.Y), math.max(maxP.Z, b.Z)) or b
+			table.insert(usadas, p)
+		end
+	end
+	if not minP then return nil end
+	local tam = maxP - minP
+	local s = 1
+	if op.altura then s = op.altura / math.max(0.01, tam.Y)
+	elseif op.largura then s = op.largura / math.max(0.01, tam.X)
+	elseif op.maior then s = op.maior / math.max(0.01, tam.X, tam.Y, tam.Z) end
+	local ancora = op.ancora == "centro" and (minP + maxP) / 2 or Vector3.new((minP.X + maxP.X) / 2, minP.Y, (minP.Z + maxP.Z) / 2)
+	for _, p in ipairs(usadas) do
+		local c = p:Clone()
+		local rot = p.CFrame - p.Position
+		c.Size = p.Size * s
+		c.CFrame = cf * CFrame.new((p.Position - ancora) * s) * rot
+		c.Anchored = true
+		c.CanCollide, c.CanTouch, c.CanQuery = false, false, false
+		local pt = pintura[p.Name]
+		if pt then
+			if pt.cor then c.Color = pt.cor end
+			if pt.mat then c.Material = pt.mat end
+			if pt.t then c.Transparency = pt.t end
+			if pt.mat == Enum.Material.Neon then c.CastShadow = false end
+		end
+		if op.sombra == false then c.CastShadow = false end
+		if pt and pt.tag then c:AddTag(pt.tag) end
+		c.Parent = m
+	end
+	m:SetAttribute("Escala", s)
+	m.WorldPivot = cf
+	if op.tag then m:AddTag(op.tag) end
+	m.Parent = pai
+	return m
+end
+
+function Cenario.ou(pai: Instance, nome: string, cf: CFrame, op, reserva)
+	local m = Cenario.colocar(pai, nome, cf, op)
+	if m then return m, "malha" end
+	local r = Instance.new("Model")
+	r.Name = "Reserva_" .. nome
+	r:SetAttribute("Reserva", nome)
+	reserva(r)
+	r.WorldPivot = cf
+	if op and op.tag then r:AddTag(op.tag) end
+	r.Parent = pai
+	return r, "reserva"
+end
+
+return Cenario
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Concessionaria</string><ProtectedString name="Source"><![CDATA[-- Concessionária e Área Secreta (design/brief.md §7; plan.md §2). Story: ROUBE-C.
 -- Estoque fixo que roda a cada ROTACAO s (QTD carros Raro..Mítico, preço da fórmula). Área Secreta: os Secretos,
 -- liberada por nível (SECRETA_NIVEL) ou conquista (SECRETA_CONQUISTA) ou durante "Carros Secretos".
 -- "Concessionária Especial": + Míticos a preço fixo e 1 Edição Limitada por servidor.
@@ -3886,7 +4130,7 @@ function Concessionaria.comprar(plr, carroId)
 end
 
 return Concessionaria
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Corredor</string><ProtectedString name="Source"><![CDATA[-- Corredor (v3, Story: ROUBE-V3-MAPA; antes ROUBE-V2-G1a): o corredor reto de 10 faixas × 40 studs (grama, praia,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Corredor</string><ProtectedString name="Source"><![CDATA[-- Corredor (v3, Story: ROUBE-V3-MAPA; antes ROUBE-V2-G1a): o corredor reto de 10 faixas × 40 studs (grama, praia,
 -- deserto, floresta, neve, lava, cidade neon, doces, cogumelos, espaço) no estilo "corredor de reinos": paredes altas
 -- em degraus (blocos com xadrez nas cores do bioma e friso Neon), pista central elevada com listras acesas, um ARCO
 -- temático na entrada de cada faixa, um marco no céu por bioma, enfeites densos no alto das paredes, COBERTURAS
@@ -3901,10 +4145,15 @@ return Concessionaria
 --   Corredor.build(pai, origem) = as três (contrato do G1.0).
 -- Linha de visão da torre: só peças "Cobertura" bloqueiam o olho -> pontos/pista (tests/test_corredor.lua confere).
 -- Arcos, marcos, ladrilhos e frisos são CanQuery = false (não seguram o tiro nem o raio de pouso do voo).
+-- ROUBE-BONITO-MAPA: arcos, palmeiras, pinheiros, cristais, cogumelos, pirulitos, planetas e vulcões usam as malhas
+-- esculpidas (Modules/Cenario; reserva = as Parts de antes), um GIGANTE por bioma fora das paredes, bandeiras
+-- (tag "Bandeira"), neon que pulsa (tag "Pulsar") e planetas que giram (tag "Girar") animados só no cliente
+-- (StarterPlayerScripts/AmbienteMapa), e partículas de ambiente por bioma (Corredor.ambiente, ≤ AMBIENTE_MAX).
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local Faixas = require(RS.Shared.Faixas)
 local GB = require(script.Parent.GarageBuilder)
+local Cenario = require(script.Parent.Cenario)
 
 local peca, poste, texto = GB.peca, GB.poste, GB.texto
 local M = Enum.Material
@@ -3935,16 +4184,16 @@ local G = Corredor.GEO
 --- Temas por bioma: chão (cor, mat), pista, paredes (xadrez parede[1]/[2], topo[1]/[2]), luz (Neon dos frisos e das
 --- listras), arco (2 cores) e o material das paredes. Paleta pedida no brief v3 (cores fortes por zona).
 Corredor.TEMAS = {
-	grama = { chao = rgb(120, 214, 96), mat = M.Grass, pista = rgb(250, 222, 160), parede = { rgb(222, 150, 100), rgb(196, 122, 78) }, topo = { rgb(110, 210, 80), rgb(84, 182, 64) }, matTopo = M.Grass, luz = rgb(255, 236, 90), arco = { rgb(255, 120, 150), BRANCO }, predios = { rgb(255, 200, 90) }, destaque = rgb(255, 230, 90) },
+	grama = { chao = rgb(120, 214, 96), mat = M.Grass, pista = rgb(250, 222, 160), parede = { rgb(222, 150, 100), rgb(196, 122, 78) }, topo = { rgb(110, 210, 80), rgb(84, 182, 64) }, matTopo = M.Grass, matPista = M.Cobblestone, luz = rgb(255, 236, 90), arco = { rgb(255, 120, 150), BRANCO }, predios = { rgb(255, 200, 90) }, destaque = rgb(255, 230, 90) },
 	praia = { chao = rgb(248, 222, 150), mat = M.Sand, pista = rgb(205, 150, 100), matPista = M.Wood, parede = { rgb(250, 228, 170), rgb(232, 200, 136) }, topo = { rgb(70, 200, 240), rgb(40, 170, 225) }, matTopo = M.Glass, luz = rgb(0, 230, 255), arco = { rgb(255, 120, 90), rgb(255, 230, 140) }, predios = { rgb(120, 230, 210) }, destaque = rgb(255, 120, 90) },
 	deserto = { chao = rgb(236, 180, 100), mat = M.Sandstone, pista = rgb(80, 200, 195), parede = { rgb(232, 176, 104), rgb(206, 146, 84) }, matParede = M.Sandstone, topo = { rgb(245, 210, 140), rgb(228, 186, 116) }, matTopo = M.Sand, luz = rgb(255, 170, 40), arco = { rgb(240, 200, 110), rgb(80, 190, 190) }, predios = { rgb(230, 170, 110) }, destaque = rgb(90, 190, 90) },
-	floresta = { chao = rgb(70, 160, 80), mat = M.Grass, pista = rgb(176, 132, 88), matPista = M.Sand, parede = { rgb(108, 140, 74), rgb(86, 116, 60) }, topo = { rgb(58, 146, 68), rgb(44, 120, 56) }, matTopo = M.Grass, luz = rgb(170, 255, 90), arco = { rgb(140, 95, 60), rgb(90, 170, 80) }, matArco = M.Wood, predios = { rgb(150, 110, 80) }, destaque = rgb(40, 120, 60) },
-	neve = { chao = rgb(240, 248, 255), mat = M.Snow, pista = rgb(196, 232, 255), matPista = M.Ice, parede = { rgb(170, 214, 250), rgb(136, 190, 240) }, matParede = M.Ice, topo = { rgb(250, 252, 255), rgb(222, 236, 252) }, matTopo = M.Snow, luz = rgb(90, 230, 255), arco = { rgb(120, 210, 255), BRANCO }, matArco = M.Ice, predios = { rgb(180, 210, 255) }, destaque = rgb(120, 200, 255) },
-	lava = { chao = rgb(58, 40, 44), mat = M.Basalt, pista = rgb(34, 26, 30), matPista = M.Basalt, parede = { rgb(64, 46, 50), rgb(44, 32, 36) }, matParede = M.Basalt, topo = { rgb(78, 54, 52), rgb(255, 110, 30) }, matTopo = M.Basalt, luz = rgb(255, 120, 30), arco = { rgb(60, 40, 44), rgb(200, 50, 30) }, matArco = M.Basalt, predios = { rgb(80, 60, 65) }, destaque = rgb(255, 120, 30) },
-	neon = { chao = rgb(50, 50, 78), mat = M.Asphalt, pista = rgb(30, 30, 56), parede = { rgb(56, 44, 104), rgb(36, 30, 76) }, topo = { rgb(44, 38, 84), rgb(30, 26, 60) }, luz = rgb(255, 60, 200), arco = { rgb(40, 34, 80), rgb(0, 220, 255) }, predios = { rgb(60, 50, 110) }, destaque = rgb(255, 60, 200) },
+	floresta = { chao = rgb(70, 160, 80), mat = M.Grass, pista = rgb(176, 132, 88), matPista = M.Sand, parede = { rgb(108, 140, 74), rgb(86, 116, 60) }, matParede = M.WoodPlanks, topo = { rgb(58, 146, 68), rgb(44, 120, 56) }, matTopo = M.Grass, luz = rgb(170, 255, 90), arco = { rgb(140, 95, 60), rgb(90, 170, 80) }, matArco = M.Wood, predios = { rgb(150, 110, 80) }, destaque = rgb(40, 120, 60) },
+	neve = { chao = rgb(240, 248, 255), mat = M.Snow, pista = rgb(196, 232, 255), matPista = M.Glacier, parede = { rgb(170, 214, 250), rgb(136, 190, 240) }, matParede = M.Ice, topo = { rgb(250, 252, 255), rgb(222, 236, 252) }, matTopo = M.Snow, luz = rgb(90, 230, 255), arco = { rgb(120, 210, 255), BRANCO }, matArco = M.Ice, predios = { rgb(180, 210, 255) }, destaque = rgb(120, 200, 255) },
+	lava = { chao = rgb(70, 44, 44), mat = M.CrackedLava, pista = rgb(34, 26, 30), matPista = M.Basalt, parede = { rgb(64, 46, 50), rgb(44, 32, 36) }, matParede = M.Basalt, topo = { rgb(78, 54, 52), rgb(255, 110, 30) }, matTopo = M.Basalt, luz = rgb(255, 120, 30), arco = { rgb(60, 40, 44), rgb(200, 50, 30) }, matArco = M.Basalt, predios = { rgb(80, 60, 65) }, destaque = rgb(255, 120, 30) },
+	neon = { chao = rgb(50, 50, 78), mat = M.Asphalt, pista = rgb(30, 30, 56), parede = { rgb(56, 44, 104), rgb(36, 30, 76) }, matParede = M.Brick, topo = { rgb(44, 38, 84), rgb(30, 26, 60) }, luz = rgb(255, 60, 200), arco = { rgb(40, 34, 80), rgb(0, 220, 255) }, predios = { rgb(60, 50, 110) }, destaque = rgb(255, 60, 200) },
 	doces = { chao = rgb(255, 180, 215), mat = M.SmoothPlastic, pista = rgb(255, 244, 250), parede = { rgb(255, 160, 205), rgb(255, 120, 180) }, topo = { rgb(255, 248, 252), rgb(140, 90, 60) }, luz = rgb(255, 80, 170), arco = { rgb(255, 90, 150), BRANCO }, predios = { rgb(255, 200, 230) }, destaque = rgb(255, 60, 100) },
 	cogumelos = { chao = rgb(160, 120, 210), mat = M.Grass, pista = rgb(232, 206, 255), parede = { rgb(150, 110, 206), rgb(122, 86, 180) }, topo = { rgb(90, 206, 170), rgb(64, 176, 146) }, matTopo = M.Grass, luz = rgb(150, 255, 120), arco = { rgb(255, 80, 90), rgb(250, 240, 220) }, predios = { rgb(200, 160, 240) }, destaque = rgb(255, 80, 80) },
-	espaco = { chao = rgb(22, 20, 50), mat = M.Slate, pista = rgb(16, 16, 40), parede = { rgb(32, 32, 76), rgb(22, 22, 54) }, matParede = M.Slate, topo = { rgb(44, 42, 96), rgb(28, 26, 66) }, luz = rgb(0, 255, 230), arco = { rgb(60, 50, 120), rgb(0, 200, 255) }, matArco = M.Metal, predios = { rgb(50, 50, 90) }, destaque = rgb(0, 255, 230) },
+	espaco = { chao = rgb(22, 20, 50), mat = M.Slate, pista = rgb(16, 16, 40), parede = { rgb(32, 32, 76), rgb(22, 22, 54) }, matParede = M.Slate, topo = { rgb(44, 42, 96), rgb(28, 26, 66) }, luz = rgb(0, 255, 230), arco = { rgb(60, 50, 120), rgb(0, 200, 255) }, matArco = M.Foil, predios = { rgb(50, 50, 90) }, destaque = rgb(0, 255, 230) },
 }
 
 --- Raridade "da placa" da faixa: a de maior peso (empate -> a mais rara).
@@ -4018,8 +4267,8 @@ end
 local E = {}
 function E.arvore(p, b, s)
 	poste(p, "Tronco", b, 5 * s, 1.4 * s, rgb(130, 90, 60), M.Wood)
-	peca(p, "Copa", Vector3.new(8, 7, 8) * s, b * CFrame.new(0, 7.5 * s, 0), rgb(60, 175, 80), M.SmoothPlastic, { forma = "Ball" })
-	peca(p, "Copa", Vector3.new(5, 5, 5) * s, b * CFrame.new(1.2 * s, 10 * s, 0.8 * s), rgb(100, 210, 90), M.SmoothPlastic, { forma = "Ball" })
+	peca(p, "Copa", Vector3.new(8, 7, 8) * s, b * CFrame.new(0, 7.5 * s, 0), rgb(60, 175, 80), M.Grass, { forma = "Ball" })
+	peca(p, "Copa", Vector3.new(5, 5, 5) * s, b * CFrame.new(1.2 * s, 10 * s, 0.8 * s), rgb(100, 210, 90), M.Grass, { forma = "Ball" })
 end
 function E.flores(p, b, s, k)
 	local cs = { rgb(255, 110, 150), rgb(255, 220, 60), rgb(180, 120, 255), BRANCO }
@@ -4029,6 +4278,11 @@ function E.flores(p, b, s, k)
 	end
 end
 function E.palmeira(p, b, s, k)
+	Cenario.ou(p, "palmeira", b, { altura = 14 * s, pintura = { Tronco = { cor = rgb(176, 120, 70), mat = M.Wood },
+		Folhas = { cor = k % 2 == 0 and rgb(50, 190, 80) or rgb(90, 205, 70), mat = M.Grass }, Cocos = { cor = rgb(120, 78, 48), mat = M.Wood } } },
+		function(pp) E.palmeiraPartes(pp, b, s, k) end)
+end
+function E.palmeiraPartes(p, b, s, k)
 	local inc = (k % 2 == 0) and 0.12 or -0.12
 	local t = b
 	for j = 1, 3 do
@@ -4063,6 +4317,11 @@ function E.rocha(p, b, s, k, c)
 	peca(p, "Rocha", Vector3.new(4.5, 3, 4) * s, b * CFrame.new(0, 1 * s, 0) * CFrame.Angles(0, k, 0.2), c or rgb(200, 140, 90), M.Slate, { forma = "Ball" })
 end
 function E.pinheiro(p, b, s, k, neve)
+	Cenario.ou(p, "pinheiro", b, { altura = 12 * s, pintura = { Tronco = { cor = rgb(110, 75, 50), mat = M.Wood },
+		Folhas = { cor = (k or 0) % 2 == 0 and rgb(36, 128, 72) or rgb(50, 150, 80), mat = M.Grass }, Neve = { cor = BRANCO, mat = M.Snow, oculto = not neve } } },
+		function(pp) E.pinheiroPartes(pp, b, s, k, neve) end)
+end
+function E.pinheiroPartes(p, b, s, k, neve)
 	poste(p, "Tronco", b, 3 * s, 1.2 * s, rgb(110, 75, 50), M.Wood)
 	local v = rgb(40, 130, 70)
 	for j = 0, 2 do
@@ -4082,6 +4341,10 @@ function E.boneco(p, b, s)
 	peca(p, "Cachecol", Vector3.new(2.9, 0.6, 2.9) * s, b * CFrame.new(0, 6.6 * s, 0), rgb(255, 70, 80), M.Fabric, { forma = "Ball", sombra = false })
 end
 function E.rochaLava(p, b, s, k)
+	Cenario.ou(p, "vulcao", b * CFrame.Angles(0, k, 0), { largura = 7 * s, pintura = { Rocha = { cor = rgb(52, 42, 48), mat = M.Basalt },
+		Lava = { cor = rgb(255, 110, 20), mat = M.Neon } } }, function(pp) E.rochaLavaPartes(pp, b, s, k) end)
+end
+function E.rochaLavaPartes(p, b, s, k)
 	peca(p, "Rocha", Vector3.new(5, 3.6, 4.6) * s, b * CFrame.new(0, 1.4 * s, 0) * CFrame.Angles(0, k, 0.15), rgb(55, 45, 50), M.Basalt, { forma = "Ball" })
 	peca(p, "Brasa", Vector3.new(2.4, 2.4, 2.4) * s, b * CFrame.new(0.9 * s, 2.6 * s, -0.8 * s), rgb(255, 110, 20), M.Neon, { forma = "Ball", sombra = false })
 	peca(p, "Poca", Vector3.new(0.12, 7, 7) * s, b * CFrame.new(-2 * s, 0.08, 2 * s) * CFrame.Angles(0, 0, math.pi / 2), rgb(255, 150, 30), M.Neon, { forma = "Cyl", sombra = false })
@@ -4102,12 +4365,22 @@ function E.bengala(p, b, s, k)
 end
 function E.pirulito(p, b, s, k)
 	local cs = { rgb(255, 90, 160), rgb(120, 200, 255), rgb(255, 220, 60), rgb(150, 230, 120) }
+	Cenario.ou(p, "pirulito", b, { altura = 12 * s, pintura = { Palito = { cor = BRANCO }, Espiral_A = { cor = cs[k % 4 + 1] },
+		Espiral_B = { cor = BRANCO }, Miolo = { cor = cs[k % 4 + 1]:Lerp(BRANCO, 0.5) } } }, function(pp) E.pirulitoPartes(pp, b, s, k) end)
+end
+function E.pirulitoPartes(p, b, s, k)
+	local cs = { rgb(255, 90, 160), rgb(120, 200, 255), rgb(255, 220, 60), rgb(150, 230, 120) }
 	poste(p, "Palito", b, 7 * s, 0.5, BRANCO, M.SmoothPlastic)
 	peca(p, "Bala", Vector3.new(0.8, 5.5, 5.5) * s, b * CFrame.new(0, 8.5 * s, 0) * CFrame.Angles(0, math.pi / 2, 0), cs[k % 4 + 1], M.SmoothPlastic, { forma = "Cyl" })
 	peca(p, "Espiral", Vector3.new(0.9, 3, 3) * s, b * CFrame.new(0, 8.5 * s, 0) * CFrame.Angles(0, math.pi / 2, 0), BRANCO, M.SmoothPlastic, { forma = "Cyl", sombra = false })
 	peca(p, "Jujuba", Vector3.new(2.4, 2, 2.4), b * CFrame.new(2.5, 1, 1.5), cs[(k + 2) % 4 + 1], M.Glass, { forma = "Ball", t = 0.15 })
 end
 function E.cogumelo(p, b, s, k)
+	local cs = { rgb(255, 70, 80), rgb(255, 150, 40), rgb(90, 150, 255) }
+	Cenario.ou(p, "cogumelo", b, { altura = 11 * s, pintura = { Caule = { cor = rgb(250, 240, 220) }, Chapeu = { cor = cs[k % 3 + 1] },
+		Pintas = { cor = BRANCO } } }, function(pp) E.cogumeloPartes(pp, b, s, k) end)
+end
+function E.cogumeloPartes(p, b, s, k)
 	local cs = { rgb(255, 70, 80), rgb(255, 150, 40), rgb(90, 150, 255) }
 	poste(p, "Caule", b, 8 * s, 2.4 * s, rgb(250, 240, 220), M.SmoothPlastic)
 	local cap = b * CFrame.new(0, 8.6 * s, 0)
@@ -4121,10 +4394,28 @@ end
 function E.planeta(p, b, s, k)
 	local cs = { rgb(255, 150, 90), rgb(120, 180, 255), rgb(200, 120, 255), rgb(120, 230, 180) }
 	local c = b * CFrame.new(0, 14 * s, 0)
-	peca(p, "Planeta", Vector3.new(7, 7, 7) * s, c, cs[k % 4 + 1], M.SmoothPlastic, { forma = "Ball" })
-	peca(p, "Anel", Vector3.new(0.3, 12, 12) * s, c * CFrame.Angles(0.4, 0, math.pi / 2 + 0.3), rgb(255, 230, 160), M.Neon, { forma = "Cyl", sombra = false })
+	local cor = cs[k % 4 + 1]
+	Cenario.ou(p, "planeta", c * CFrame.Angles(0.4, 0, 0.3), { maior = 12 * s, ancora = "centro", tag = "Girar", sombra = false,
+		pintura = { Planeta = { cor = cor }, Faixas = { cor = cor:Lerp(BRANCO, 0.45) }, Crateras = { cor = cor:Lerp(ESCURO, 0.4) },
+			Anel = { cor = rgb(255, 230, 160), mat = M.Neon } } }, function(pp)
+		peca(pp, "Planeta", Vector3.new(7, 7, 7) * s, c, cor, M.SmoothPlastic, { forma = "Ball" })
+		peca(pp, "Anel", Vector3.new(0.3, 12, 12) * s, c * CFrame.Angles(0.4, 0, math.pi / 2 + 0.3), rgb(255, 230, 160), M.Neon, { forma = "Cyl", sombra = false })
+	end)
 	peca(p, "Estrela", Vector3.new(1.2, 1.2, 1.2), b * CFrame.new(1.5, 4 + k % 3, 2), rgb(255, 255, 210), M.Neon, { forma = "Ball", sombra = false })
 	peca(p, "Cratera", Vector3.new(0.2, 4, 4), b * CFrame.new(-1.5, 0.08, -1.5) * CFrame.Angles(0, 0, math.pi / 2), rgb(60, 60, 90), M.Slate, { forma = "Cyl", sombra = false })
+end
+--- Cristal (neve: gelo; espaço: neon). Reserva: 3 prismas + base.
+function E.cristal(p, b, s, k, cor, mat)
+	cor = cor or rgb(140, 225, 255)
+	mat = mat or M.Ice
+	Cenario.ou(p, "cristal", b * CFrame.Angles(0, (k or 0) * 0.7, 0), { altura = 9 * s, pintura = { Base = { cor = rgb(96, 100, 140), mat = M.Slate },
+		Cristal = { cor = cor, mat = mat } } }, function(pp)
+		peca(pp, "Base", Vector3.new(5, 2, 5) * s, b * CFrame.new(0, 0.6 * s, 0), rgb(96, 100, 140), M.Slate, { forma = "Ball" })
+		for j = 0, 2 do
+			local a = j * 2.1 + (k or 0)
+			peca(pp, "Cristal", Vector3.new(1.4, 6 - j * 1.4, 1.4) * s, b * CFrame.new(math.cos(a) * 0.9 * s, (3 - j * 0.6) * s, math.sin(a) * 0.9 * s) * CFrame.Angles(math.cos(a) * 0.35, 0.6, math.sin(a) * 0.35), cor, mat, { sombra = false })
+		end
+	end)
 end
 Corredor.ENFEITES = E
 
@@ -4134,12 +4425,12 @@ local PROPS = {
 	praia = function(p, b, k, s) if k % 3 == 1 then E.guardasol(p, b, s, k) else E.palmeira(p, b, 1.2 * s, k) end end,
 	deserto = function(p, b, k, s) if k % 3 == 2 then E.rocha(p, b, s, k) else E.cacto(p, b, s) end end,
 	floresta = function(p, b, k, s) E.pinheiro(p, b, s * (1 + (k % 2) * 0.25), k, false) end,
-	neve = function(p, b, k, s) if k % 3 == 0 then E.boneco(p, b, s) else E.pinheiro(p, b, s, k, true) end end,
+	neve = function(p, b, k, s) if k % 3 == 0 then E.boneco(p, b, s) elseif k % 3 == 1 then E.cristal(p, b, s * 0.8, k) else E.pinheiro(p, b, s, k, true) end end,
 	lava = function(p, b, k, s) E.rochaLava(p, b, s, k) end,
 	neon = function(p, b, k, s) E.posteNeon(p, b, s, k) end,
 	doces = function(p, b, k, s) if k % 2 == 0 then E.bengala(p, b, s, k) else E.pirulito(p, b, s, k) end end,
 	cogumelos = function(p, b, k, s) E.cogumelo(p, b, s * (1 + (k % 2) * 0.3), k) end,
-	espaco = function(p, b, k, s) if k % 2 == 0 then E.planeta(p, b, s, k) else E.rocha(p, b, s, k, rgb(90, 90, 130)) end end,
+	espaco = function(p, b, k, s) if k % 2 == 0 then E.planeta(p, b, s, k) else E.cristal(p, b, s * 0.8, k, k % 4 == 1 and rgb(0, 255, 230) or rgb(200, 120, 255), M.Neon) end end,
 }
 Corredor.PROPS = PROPS
 
@@ -4381,13 +4672,18 @@ local function arco(pai, h, f)
 	local zc = fx.z0 + G.ARCO_Z
 	local R, cy, N = G.ARCO_RAIO, G.ARCO_Y, 13
 	local corda = 2 * math.sin(math.pi / (2 * N))
-	for i = 0, N - 1 do
-		local a = math.pi * (i + 0.5) / N
-		local giro = CFrame.Angles(0, 0, a + math.pi / 2)
-		peca(m, "Bloco", Vector3.new(R * corda + 0.7, 5, 4), h.cf * CFrame.new(math.cos(a) * R, cy + math.sin(a) * R, zc) * giro, i % 2 == 0 and T.arco[1] or T.arco[2], T.matArco or M.SmoothPlastic)
-		local r2 = R - 3
-		peca(m, "Aro", Vector3.new(r2 * corda + 0.3, 1, 4.6), h.cf * CFrame.new(math.cos(a) * r2, cy + math.sin(a) * r2, zc) * giro, T.luz, M.Neon, { sombra = false })
-	end
+	local matA = T.matArco or M.SmoothPlastic
+	Cenario.ou(m, "arco", h.cf * CFrame.new(0, cy, zc), { largura = 2 * (R + 2.5), pintura = { Pedra_A = { cor = T.arco[1], mat = matA },
+		Pedra_B = { cor = T.arco[2], mat = matA }, Luz = { cor = T.luz, mat = M.Neon, tag = "Pulsar" } } }, function(mm)
+		for i = 0, N - 1 do
+			local a = math.pi * (i + 0.5) / N
+			local giro = CFrame.Angles(0, 0, a + math.pi / 2)
+			peca(mm, "Bloco", Vector3.new(R * corda + 0.7, 5, 4), h.cf * CFrame.new(math.cos(a) * R, cy + math.sin(a) * R, zc) * giro, i % 2 == 0 and T.arco[1] or T.arco[2], matA)
+			local r2 = R - 3
+			local aro = peca(mm, "Aro", Vector3.new(r2 * corda + 0.3, 1, 4.6), h.cf * CFrame.new(math.cos(a) * r2, cy + math.sin(a) * r2, zc) * giro, T.luz, M.Neon, { sombra = false })
+			if i % 3 == 0 then aro:AddTag("Pulsar") end
+		end
+	end)
 	local topo = h.cf * CFrame.new(0, cy + R + 5, zc - 0.5)
 	EMBLEMA[fx.bioma](m, topo, T)
 	local pl = peca(m, "Nome", Vector3.new(16, 3.6, 0.6), h.cf * CFrame.new(0, cy + R - 6.5, zc), T.arco[1]:Lerp(ESCURO, 0.35), M.SmoothPlastic)
@@ -4398,6 +4694,19 @@ local function arco(pai, h, f)
 	m.Parent = pai
 	return m
 end
+
+-- ------------------------------------------------------------------ gigantes (um por bioma, fora das paredes)
+local GIGANTES = {
+	grama = function(p, b, k) E.arvore(p, b, 4.2) end,
+	praia = function(p, b, k) E.palmeira(p, b, 3.4, k) E.palmeira(p, b * CFrame.new(14, 0, 10) * CFrame.Angles(0, 2, 0), 2.6, k + 1) end,
+	floresta = function(p, b, k) E.pinheiro(p, b, 4.2, k, false) E.pinheiro(p, b * CFrame.new(-16, 0, 8), 3.2, k + 1, false) end,
+	neve = function(p, b, k) E.cristal(p, b, 4.5, k) end,
+	lava = function(p, b, k) E.rochaLava(p, b, 15, k) end,
+	doces = function(p, b, k) E.pirulito(p, b, 4.2, k) E.pirulito(p, b * CFrame.new(-15, 0, 6), 3, k + 1) end,
+	cogumelos = function(p, b, k) E.cogumelo(p, b, 4.5, k) E.cogumelo(p, b * CFrame.new(16, 0, -8), 2.6, k + 1) end,
+	espaco = function(p, b, k) E.cristal(p, b, 4.5, k, rgb(0, 255, 230), M.Neon) end,
+}
+Corredor.GIGANTES = GIGANTES
 
 -- ------------------------------------------------------------------ decoração por faixa
 local function faixaDecor(h, f)
@@ -4427,9 +4736,14 @@ local function faixaDecor(h, f)
 		t2.Parent = t.Parent
 		pl:SetAttribute("Faixa", f)
 		pl:SetAttribute("Raridade", r)
-		peca(pasta, "PlacaNeon", Vector3.new(7.4, 0.4, 0.6), b * CFrame.new(0, 12, 0), Config.RARIDADES[r].cor2 or R.cor:Lerp(BRANCO, 0.4), M.Neon, { sombra = false })
+		peca(pasta, "PlacaNeon", Vector3.new(7.4, 0.4, 0.6), b * CFrame.new(0, 12, 0), Config.RARIDADES[r].cor2 or R.cor:Lerp(BRANCO, 0.4), M.Neon, { sombra = false }):AddTag("Pulsar")
 	end
 	arco(pasta, h, f)
+	local gig = GIGANTES[fx.bioma]
+	if gig then -- landmark gigante fora das paredes (lado alternado), visível de longe por cima dos degraus
+		local lado = f % 2 == 1 and 1 or -1
+		gig(pasta, P(lado * 84, 0, (fx.z0 + fx.z1) / 2) * CFrame.Angles(0, f * 1.3, 0), f)
+	end
 	-- detalhe de chão/parede por tema (sem colisão)
 	local zc = (fx.z0 + fx.z1) / 2
 	if fx.bioma == "lava" then
@@ -4539,8 +4853,12 @@ local MARCO = {
 		end
 	end,
 	espaco = function(p, c)
-		peca(p, "Planeta", Vector3.new(50, 50, 50), c, rgb(140, 100, 255), M.SmoothPlastic, { forma = "Ball", sombra = false })
-		peca(p, "Anel", Vector3.new(1, 84, 84), c * CFrame.Angles(0.35, 0, math.pi / 2 + 0.25), rgb(0, 255, 230), M.Neon, { forma = "Cyl", sombra = false })
+		Cenario.ou(p, "planeta", c * CFrame.Angles(0.35, 0, 0.25), { maior = 90, ancora = "centro", tag = "Girar", sombra = false,
+			pintura = { Planeta = { cor = rgb(140, 100, 255), mat = M.SmoothPlastic }, Faixas = { cor = rgb(255, 170, 120) },
+				Crateras = { cor = rgb(90, 60, 170) }, Anel = { cor = rgb(0, 255, 230), mat = M.Neon } } }, function(pp)
+			peca(pp, "Planeta", Vector3.new(50, 50, 50), c, rgb(140, 100, 255), M.SmoothPlastic, { forma = "Ball", sombra = false })
+			peca(pp, "Anel", Vector3.new(1, 84, 84), c * CFrame.Angles(0.35, 0, math.pi / 2 + 0.25), rgb(0, 255, 230), M.Neon, { forma = "Cyl", sombra = false })
+		end)
 		peca(p, "Lua", Vector3.new(12, 12, 12), c * CFrame.new(-48, 22, -10), rgb(255, 230, 160), M.SmoothPlastic, { forma = "Ball", sombra = false })
 		for j = 1, 8 do peca(p, "Estrela", Vector3.new(1.6, 1.6, 1.6), c * CFrame.new(-60 + hash(j) * 120, -10 + hash(j * 7) * 60, -20), rgb(255, 255, 220), M.Neon, { forma = "Ball", sombra = false }) end
 	end,
@@ -4573,6 +4891,73 @@ local function ceu(h)
 	end
 end
 
+-- ------------------------------------------------------------------ partículas de ambiente (baratas)
+-- Uma caixa invisível por emissor (Shape Box/Volume), Rate baixo. Texturas embutidas do Roblox (rbxasset://, sem
+-- upload). AMBIENTE_MAX = teto de emissores do mapa inteiro (tests/test_bonito_mapa.lua confere), RATE_MAX por emissor.
+Corredor.AMBIENTE_MAX, Corredor.RATE_MAX = 30, 10
+local TEX = { brilho = "rbxasset://textures/particles/sparkles_main.dds", fumaca = "rbxasset://textures/particles/smoke_main.dds",
+	faisca = "rbxasset://textures/particles/fire_sparks_main.dds" }
+Corredor.TEX = TEX
+local function seq(a, b) return NumberSequence.new({ NumberSequenceKeypoint.new(0, a), NumberSequenceKeypoint.new(1, b) }) end
+local function fade(t0) return NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, t0), NumberSequenceKeypoint.new(0.8, t0), NumberSequenceKeypoint.new(1, 1) }) end
+local function cores(a, b) return ColorSequence.new({ ColorSequenceKeypoint.new(0, a), ColorSequenceKeypoint.new(1, b or a) }) end
+-- { nome, textura, cor1, cor2, tamanho, vida{min,max}, rate, velocidade{min,max}, aceleração, y da caixa, altura da caixa,
+--   brilho (LightEmission), transparência, giro (RotSpeed) }
+local AMB = {
+	grama = { { "Folhas", "fumaca", rgb(120, 200, 70), rgb(255, 200, 60), 0.6, { 6, 9 }, 4, { 1, 2 }, Vector3.new(1.2, -1.6, 0.4), 22, 8, 0, 0.1, 90 } },
+	praia = { { "Brilhos", "brilho", BRANCO, rgb(120, 240, 255), 0.7, { 1, 2 }, 6, { 0, 0.5 }, Vector3.new(0, 0.3, 0), 9, 2, 1, 0.1, 0 } },
+	deserto = { { "VentoAreia", "fumaca", rgb(240, 200, 140), rgb(230, 170, 100), 4, { 3, 5 }, 3, { 8, 12 }, Vector3.new(0, 0.2, 0), 2, 3, 0, 0.75, 20 } },
+	floresta = { { "Vagalumes", "brilho", rgb(220, 255, 120), rgb(150, 255, 90), 0.4, { 4, 7 }, 5, { 0.5, 1.2 }, Vector3.new(0, 0.15, 0), 5, 8, 1, 0, 0 } },
+	neve = { { "Neve", "fumaca", BRANCO, rgb(220, 240, 255), 0.5, { 7, 10 }, 8, { 1, 2 }, Vector3.new(0.6, -2.2, 0), 26, 4, 0.2, 0.05, 40 } },
+	lava = { { "Brasas", "faisca", rgb(255, 200, 60), rgb(255, 70, 20), 0.35, { 2, 4 }, 8, { 3, 6 }, Vector3.new(0.4, 1.5, 0), 1, 2, 1, 0, 0 } },
+	neon = { { "PoeiraNeon", "brilho", rgb(255, 60, 200), rgb(0, 230, 255), 0.35, { 3, 5 }, 6, { 0.3, 1 }, Vector3.new(0, 0.2, 0), 8, 10, 1, 0.1, 0 } },
+	doces = { { "Granulado", "fumaca", rgb(255, 90, 160), rgb(120, 220, 255), 0.35, { 6, 9 }, 6, { 1, 2 }, Vector3.new(0, -2.4, 0), 24, 4, 0.3, 0, 160 } },
+	cogumelos = { { "Esporos", "fumaca", rgb(160, 255, 140), rgb(255, 150, 230), 0.5, { 5, 8 }, 5, { 0.4, 1 }, Vector3.new(0, 0.6, 0), 3, 4, 0.8, 0.2, 30 } },
+	espaco = { { "Estrelas", "brilho", rgb(255, 255, 220), rgb(120, 220, 255), 0.8, { 2, 3 }, 6, { 0, 0.2 }, Vector3.new(0, 0, 0), 14, 18, 1, 0, 0 } },
+}
+Corredor.AMB = AMB
+
+--- Emissor de ambiente numa caixa invisível (já parentada em `pai`). -> ParticleEmitter
+function Corredor.emissor(pai, cf: CFrame, tam: Vector3, e)
+	local caixa = peca(pai, "Ambiente_" .. e[1], tam, cf, BRANCO, M.SmoothPlastic, { t = 1, sombra = false })
+	caixa.CanQuery = false
+	local pe = Instance.new("ParticleEmitter")
+	pe.Name = e[1]
+	pe.Texture = TEX[e[2]]
+	pe.Color = cores(e[3], e[4])
+	pe.Size = seq(e[5], e[5] * 0.6)
+	pe.Lifetime = NumberRange.new(e[6][1], e[6][2])
+	pe.Rate = math.min(e[7], Corredor.RATE_MAX)
+	pe.Speed = NumberRange.new(e[8][1], e[8][2])
+	pe.SpreadAngle = Vector2.new(180, 180)
+	pe.Acceleration = e[9]
+	pe.LightEmission = e[12]
+	pe.LightInfluence = e[12] > 0.5 and 0 or 1
+	pe.Transparency = fade(e[13])
+	pe.RotSpeed = NumberRange.new(-e[14], e[14])
+	pe.Rotation = NumberRange.new(0, 360)
+	pe.Shape = Enum.ParticleEmitterShape.Box
+	pe.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	pe.Parent = caixa
+	return pe
+end
+
+--- Um emissor por faixa (cobre a largura e o comprimento da faixa) + 1 no saguão. h.emissores = lista. Nunca lança.
+function Corredor.ambiente(h)
+	local C = Config.CORREDOR
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Ambiente"
+	pasta.Parent = h.model
+	h.emissores = {}
+	for f, fx in ipairs(h.faixas) do
+		for _, e in ipairs(AMB[fx.bioma] or {}) do
+			if #h.emissores >= Corredor.AMBIENTE_MAX then break end
+			local zc = (fx.z0 + fx.z1) / 2
+			table.insert(h.emissores, Corredor.emissor(pasta, h.cf * CFrame.new(0, e[10], zc), Vector3.new(C.LARGURA + 20, e[11], C.FAIXA_COMPRIMENTO), e))
+		end
+	end
+end
+
 --- Placas de tier, arcos, detalhes por faixa e os marcos do céu. Cada faixa isolada. Nunca lança.
 function Corredor.decor(h)
 	for f = 1, #h.faixas do
@@ -4584,6 +4969,10 @@ function Corredor.decor(h)
 	secao(h, "ceu", function()
 		if h.falhar and h.falhar.ceu then error("falha de teste: ceu") end
 		ceu(h)
+	end)
+	secao(h, "ambiente", function()
+		if h.falhar and h.falhar.ambiente then error("falha de teste: ambiente") end
+		Corredor.ambiente(h)
 	end)
 end
 
@@ -4635,6 +5024,12 @@ local function paredeLado(h, f, sx, pai)
 			fn(en, P(x, D.y + 0.5, fx.z0 + dz + (hash(k) - 0.5) * 3) * CFrame.Angles(0, hash(k * 13) * 6.28, 0), k, ln[2])
 		end
 	end
+	-- bandeira no alto do 3º degrau (tremula no cliente: tag "Bandeira", dobradiça na borda -X local)
+	local D3 = G.DEGRAUS[3]
+	local pe = P(D3.x1 - 2, D3.y + 0.4, fx.z0 + 20)
+	poste(en, "Mastro", pe, 12, 0.4, BRANCO, M.Metal)
+	local bd = peca(en, "Bandeira", Vector3.new(6, 3.6, 0.15), pe * CFrame.new(0, 10, 0) * CFrame.Angles(0, sx > 0 and 0 or math.pi, 0) * CFrame.new(3.2, 0, 0), T.arco[1], M.Fabric, { sombra = false })
+	bd:AddTag("Bandeira")
 	soVisual(en)
 	en.Parent = m
 	m.Parent = pai
@@ -4727,7 +5122,7 @@ function Corredor.build(pai: Instance, origem: CFrame?, opts)
 end
 
 return Corredor
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">DonoNPC</string><ProtectedString name="Source"><![CDATA[-- DonoNPC (v2, plan-v2 §2; design/brief-v2.md §1.5 e §2; Story: ROUBE-V2-G2): um dono parado ao lado de cada ponto
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">DonoNPC</string><ProtectedString name="Source"><![CDATA[-- DonoNPC (v2, plan-v2 §2; design/brief-v2.md §1.5 e §2; Story: ROUBE-V2-G2): um dono parado ao lado de cada ponto
 -- (rig R6 feito em código, HumanoidRootPart ancorada = sem física). Quando o carro é pego: susto (Config.DONO.SUSTO =
 -- a revelação), depois persegue com Humanoid:MoveTo a Config.DONO.HZ (velocidade Faixas.velocidadeDono), desiste na
 -- coleira (COLEIRA studs do ponto) e volta; se chegar a ≤ PEGA studs do carregador: atordoa ATORDOA s, o carro volta
@@ -4993,7 +5388,7 @@ function DonoNPC.sair(plr)
 end
 
 return DonoNPC
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Esteira</string><ProtectedString name="Source"><![CDATA[-- Esteira da avenida (design/brief.md §2 e §6; plan.md §3: spawnIdol/runwayPos do Chute e Rouba). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">Esteira</string><ProtectedString name="Source"><![CDATA[-- Esteira da avenida (design/brief.md §2 e §6; plan.md §3: spawnIdol/runwayPos do Chute e Rouba). Story: ROUBE-C.
 -- Um carro a cada INTERVALO s (máx. MAX_UNIDADES), de esteira.inicio (z=+150) a -z a VELOCIDADE studs/s por
 -- COMPRIMENTO studs. Raridade: Economia.sortearRaridade (chances do evento + garantia PITY). Cada unidade: Model
 -- Atomic com atributos Remotes.ATRIBUTOS.Unidade, BillboardGui "Etiqueta" (nome, raridade na cor, preço, renda/s) e
@@ -5150,7 +5545,7 @@ function Esteira.comprar(plr, id)
 end
 
 return Esteira
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Eventos</string><ProtectedString name="Source"><![CDATA[-- Eventos em rodízio (design/brief.md §7; Config.EVENTOS). Story: ROUBE-C. Economia.eventoNoTempo decide qual está
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">Eventos</string><ProtectedString name="Source"><![CDATA[-- Eventos em rodízio (design/brief.md §7; Config.EVENTOS). Story: ROUBE-C. Economia.eventoNoTempo decide qual está
 -- ativo; ao mudar, remoto Evento a todos ({ id, fim, proximoId, proximoInicio } em GetServerTimeNow) e Aviso
 -- "evento_comeca" AVISO_ANTES s antes. Efeitos: chances (Esteira/Economia), renda (Renda), porta da Área Secreta,
 -- noite (Lighting.ClockTime), estoque especial (Concessionaria). Prêmio: tapete do evento, uma vez por evento.
@@ -5255,7 +5650,7 @@ function Eventos.premio(plr)
 end
 
 return Eventos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Fusao</string><ProtectedString name="Source"><![CDATA[-- Fusão (v2; design/brief-v2.md §4 "Fusão", design/plan-v2.md §2 e §4 "G3"). Story: ROUBE-V2-G3.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Fusao</string><ProtectedString name="Source"><![CDATA[-- Fusão (v2; design/brief-v2.md §4 "Fusão", design/plan-v2.md §2 e §4 "G3"). Story: ROUBE-V2-G3.
 -- 3 carros da MESMA raridade r (da base do jogador) -> 1 carro sorteado da raridade r+1 (até Secreto; Limitada não se
 -- funde nem sai de fusão: Economia.fusaoResultado). Taxa = Economia.taxaFusao(r+1). Sempre dá certo.
 -- Anti-dupe / save atômico: a taxa sai, os 3 uids saem e o novo entra no save em memória e um único
@@ -5363,7 +5758,7 @@ function Fusao.iniciar(c)
 end
 
 return Fusao
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">GarageBuilder</string><ProtectedString name="Source"><![CDATA[-- Garagem do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa" e "Lista de recursos-chave").
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">GarageBuilder</string><ProtectedString name="Source"><![CDATA[-- Garagem do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa" e "Lista de recursos-chave").
 -- CONTRATO CONGELADO (etapa A): a assinatura e os campos do GarageHandle abaixo; GarageService (C) só usa isto.
 --
 -- GarageBuilder.build(indice: number, frame: CFrame, pai: Instance) -> GarageHandle
@@ -6260,7 +6655,7 @@ function GarageBuilder.base(indice: number, frame: CFrame, pai: Instance, opts)
 end
 
 return GarageBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">GarageService</string><ProtectedString name="Source"><![CDATA[-- Dono das garagens (design/plan.md §2 e §4-C; brief.md §1 e §5). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">GarageService</string><ProtectedString name="Source"><![CDATA[-- Dono das garagens (design/plan.md §2 e §4-C; brief.md §1 e §5). Story: ROUBE-C.
 -- Usa só o GarageHandle da etapa B (GarageBuilder). Garagem livre ao entrar, solta ao sair; carros nas vagas com
 -- uid; portão trancado e campo de proteção; vagas abertas e expansão conforme os upgrades do save.
 -- Carro de cada vaga: Model do CarBuilder (contrato) com atributos Remotes.ATRIBUTOS.CarroNaVaga e o
@@ -6537,7 +6932,7 @@ function GarageService.passo(agora: number)
 end
 
 return GarageService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Lona</string><ProtectedString name="Source"><![CDATA[-- Lona (v2, plan-v2 §2; design/brief-v2.md §1.3 e §3; Story: ROUBE-V2-G2): a lona na cor da raridade cobre o carro de
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Lona</string><ProtectedString name="Source"><![CDATA[-- Lona (v2, plan-v2 §2; design/brief-v2.md §1.3 e §3; Story: ROUBE-V2-G2): a lona na cor da raridade cobre o carro de
 -- cada ponto (o arremessador vê a cor; modelo e nome só na revelação) e tem o ProximityPrompt "PegarPrompt"
 -- (segurar Config.CARREGAR.PEGAR_SEGURAR s). revelar() marca Revelando/RevelaEm/CarroId (Remotes.ATRIBUTOS.Lona);
 -- a animação de puxar a lona é do cliente (UI/Revelacao); o servidor some com a lona quando RevelaEm passa.
@@ -6687,7 +7082,7 @@ end
 function Lona.sair(plr) end
 
 return Lona
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Mapa do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa", "Luz", "Materiais e formas").
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">MapBuilder</string><ProtectedString name="Source"><![CDATA[-- Mapa do Roube um Carro (etapa B; design/plan.md §4-B, design/art-direction.md "Mapa", "Luz", "Materiais e formas").
 -- CONTRATO CONGELADO: MapBuilder.build(pai) -> MapHandle; Esteira e Main.server (C) só usam isto.
 -- MapHandle = {
 --   model: Model
@@ -6744,10 +7139,10 @@ end
 local function arvore(pai, x, z, k, n)
 	k = k or 1
 	local base = at(x, 0, z)
-	poste(pai, "Tronco", base, 6 * k, 1.4 * k, rgb(130, 90, 60), M.SmoothPlastic)
+	poste(pai, "Tronco", base, 6 * k, 1.4 * k, rgb(130, 90, 60), M.Wood)
 	local verde = ({ rgb(60, 170, 80), rgb(90, 200, 90), rgb(110, 210, 90) })[(n or 0) % 3 + 1]
-	peca(pai, "Copa", Vector3.new(10, 9, 10) * k, base * at(0, 9 * k, 0), verde, M.SmoothPlastic, { forma = "Ball" })
-	peca(pai, "Copa", Vector3.new(6.5, 6, 6.5) * k, base * at(1.8 * k, 12.5 * k, 1 * k), verde:Lerp(rgb(255, 255, 200), 0.18), M.SmoothPlastic, { forma = "Ball" })
+	peca(pai, "Copa", Vector3.new(10, 9, 10) * k, base * at(0, 9 * k, 0), verde, M.Grass, { forma = "Ball" })
+	peca(pai, "Copa", Vector3.new(6.5, 6, 6.5) * k, base * at(1.8 * k, 12.5 * k, 1 * k), verde:Lerp(rgb(255, 255, 200), 0.18), M.Grass, { forma = "Ball" })
 end
 
 local function posteLuz(pai, x, z, ladoBraco, comLuz)
@@ -6844,34 +7239,39 @@ end
 -- ------------------------------------------------------------------ luz
 function MapBuilder.luz()
 	local Lighting = game:GetService("Lighting")
+	-- ROUBE-BONITO-MAPA: os mesmos números do build.py (Future, sombras macias, cores saturadas sem lavar). O cliente
+	-- (ClimaBioma) muda hora, ambiente, névoa e tinta por bioma só no Lighting local. Technology só no arquivo do lugar.
 	Lighting.ClockTime = 14
-	-- G3 (vídeo do celular): praça estourada/quase branca com Brightness 3 no Future -> 2 e exposição −0,3
-	-- (a mesma luz vai no place.rbxlx pelo build.py; Technology só no arquivo do lugar)
-	Lighting.Brightness = 2
-	Lighting.ExposureCompensation = -0.3
-	Lighting.OutdoorAmbient = rgb(150, 150, 170)
-	Lighting.Ambient = rgb(105, 105, 125)
+	Lighting.GeographicLatitude = 23
+	Lighting.Brightness = 2.2
+	Lighting.ExposureCompensation = -0.15
+	Lighting.ShadowSoftness = 0.25
+	Lighting.OutdoorAmbient = rgb(140, 140, 163)
+	Lighting.Ambient = rgb(92, 92, 112)
 	Lighting.EnvironmentDiffuseScale = 1
 	Lighting.EnvironmentSpecularScale = 1
 	Lighting.GlobalShadows = true
-	if Lighting:FindFirstChild("RoubeAtmosfera") then return end
-	local atm = Instance.new("Atmosphere")
-	atm.Name = "RoubeAtmosfera"
-	atm.Density, atm.Offset, atm.Glare, atm.Haze = 0.26, 0.1, 0.1, 1.1
-	atm.Color, atm.Decay = rgb(199, 225, 255), rgb(110, 170, 255)
-	atm.Parent = Lighting
-	local sky = Instance.new("Sky")
-	sky.Name = "RoubeCeu"
-	sky.SunAngularSize, sky.MoonAngularSize, sky.CelestialBodiesShown, sky.StarCount = 14, 9, true, 3000
-	sky.Parent = Lighting
-	local bloom = Instance.new("BloomEffect")
-	bloom.Name = "RoubeBloom"
-	bloom.Intensity, bloom.Threshold, bloom.Size = 0.4, 1.5, 24
-	bloom.Parent = Lighting
-	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Name = "RoubeCor"
-	cc.Saturation, cc.Contrast, cc.Brightness = 0.2, 0.08, -0.03
-	cc.Parent = Lighting
+	local function filho(classe, nome, ajustar)
+		if Lighting:FindFirstChild(nome) then return end
+		local o = Instance.new(classe)
+		o.Name = nome
+		ajustar(o)
+		o.Parent = Lighting
+	end
+	filho("Atmosphere", "RoubeAtmosfera", function(atm)
+		atm.Density, atm.Offset, atm.Glare, atm.Haze = 0.24, 0.12, 0.25, 0.8
+		atm.Color, atm.Decay = rgb(190, 225, 255), rgb(95, 160, 255)
+	end)
+	filho("Sky", "RoubeCeu", function(sky)
+		sky.SunAngularSize, sky.MoonAngularSize, sky.CelestialBodiesShown, sky.StarCount = 11, 11, true, 3000
+	end)
+	filho("BloomEffect", "RoubeBloom", function(b) b.Intensity, b.Threshold, b.Size = 0.55, 1.25, 28 end)
+	filho("SunRaysEffect", "RoubeRaios", function(r) r.Intensity, r.Spread = 0.06, 0.55 end)
+	filho("ColorCorrectionEffect", "RoubeCor", function(cc) cc.Saturation, cc.Contrast, cc.Brightness = 0.28, 0.12, 0 end)
+	filho("DepthOfFieldEffect", "RoubeFoco", function(d)
+		d.Enabled = false -- o cliente liga só sem toque (PC); no celular fica desligado
+		d.FarIntensity, d.FocusDistance, d.InFocusRadius, d.NearIntensity = 0.12, 120, 90, 0
+	end)
 	local terreno = workspace:FindFirstChildOfClass("Terrain")
 	if terreno and not terreno:FindFirstChild("RoubeNuvens") then
 		local nv = Instance.new("Clouds")
@@ -7624,7 +8024,7 @@ function MapBuilder.essencial(pai: Instance, opts)
 		local x, z0, z1 = V2.CHAO_X, V2.CHAO_Z0, V2.CHAO_Z1
 		h.chao = peca(m, "Chao", Vector3.new(2 * x, 1, z1 - z0), at(0, -0.5, (z0 + z1) / 2), rgb(110, 210, 90), M.Grass, { col = true })
 		local s = V2.SAGUAO
-		peca(m, "Saguao", Vector3.new(s[2] - s[1], 0.2, s[4] - s[3]), at((s[1] + s[2]) / 2, 0.02, (s[3] + s[4]) / 2), PISO_PRACA, M.Concrete, { col = true })
+		peca(m, "Saguao", Vector3.new(s[2] - s[1], 0.2, s[4] - s[3]), at((s[1] + s[2]) / 2, 0.02, (s[3] + s[4]) / 2), PISO_PRACA, M.Pavement, { col = true })
 	end) then reservaChao(h) end
 	-- 2. spawn
 	if not secao(h, "spawn", criarSpawn, h) then pcall(criarSpawn, h, true) end
@@ -7779,6 +8179,15 @@ local function montarSaguao(h)
 		canteiro(f, at(V2.CENTRO.X + math.cos(a) * 60, 0, V2.CENTRO.Z + math.sin(a) * 60) * CFrame.Angles(0, -a + math.pi / 2, 0), 8, 3)
 	end
 	h.areas.saguao = areaCaixa(f, "saguao", V2.SAGUAO[1], V2.SAGUAO[2], V2.SAGUAO[3], V2.SAGUAO[4])
+	-- ROUBE-BONITO-MAPA: bandeiras no arco de largada e pétalas caindo na praça (1 emissor)
+	for _, sx in ipairs({ -1, 1 }) do
+		poste(f, "Mastro", at(sx * 14, 18, -8), 7, 0.35, BRANCO, M.Metal)
+		local bd = peca(f, "Bandeira", Vector3.new(5, 3, 0.15), at(sx * 14, 23.4, -8) * CFrame.Angles(0, sx > 0 and 0 or math.pi, 0) * at(2.7, 0, 0), sx > 0 and rgb(60, 150, 255) or rgb(255, 80, 80), M.Fabric, { sombra = false })
+		bd:AddTag("Bandeira")
+	end
+	local c = V2.SPAWN
+	local pe = Corredor.emissor(f, at(c.X, 12, c.Z - 10), Vector3.new(120, 8, 80), { "Petalas", "fumaca", rgb(255, 150, 200), rgb(255, 230, 120), 0.5, { 6, 9 }, 4, { 1, 2 }, Vector3.new(1, -1.2, 0.3), 12, 8, 0, 0.1, 90 })
+	h.emissorSaguao = pe
 end
 
 -- fora do corredor e do saguão: árvores e morros (enche a vista de cima; nada colide)
@@ -7809,6 +8218,9 @@ function MapBuilder.decor(alvo, opts)
 	if h.v1 then return h end
 	if opts and opts.falhar then for k, v in pairs(opts.falhar) do h.falhar[k] = v end end
 	secao(h, "luz", MapBuilder.luz)
+	-- malhas do cenário (ROUBE-BONITO-MAPA): carrega antes do decor (o decor já roda em task.spawn no Boot); se uma
+	-- falhar, o Corredor monta as Parts de reserva no lugar dela
+	secao(h, "malhas", function() require(script.Parent.Cenario).precarregar() end)
 	if h.corredor then
 		h.corredor.falhar = h.falhar
 		secao(h, "corredor_decor", Corredor.decor, h.corredor)
@@ -7829,7 +8241,7 @@ function MapBuilder.v2(pai: Instance, opts)
 end
 
 return MapBuilder
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Save do jogador (design/plan.md §2 e §4-C; adaptado de roblox-porto-solaris-novo PlayerData.luau). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Save do jogador (design/plan.md §2 e §4-C; adaptado de roblox-porto-solaris-novo PlayerData.luau). Story: ROUBE-C.
 -- Esquema = Shared/Esquema (contrato congelado). Dados só mudam por aqui ou pelos serviços com o save em mãos.
 -- * Carregar: 3 tentativas; se falhar, o jogador joga com dados TEMPORÁRIOS e nada é salvo (não sobrescreve o real).
 -- * Trava de sessão: cada save grava lockServer/lockTime; ao carregar, se outro servidor segura a trava (recente),
@@ -8074,7 +8486,7 @@ function PlayerData.registrarCompra(plr, carroId: string, preco: number, origem:
 end
 
 return PlayerData
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Progresso</string><ProtectedString name="Source"><![CDATA[-- XP, níveis, conquistas, histórico de compras e leaderstats (design/brief.md §8). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">Progresso</string><ProtectedString name="Source"><![CDATA[-- XP, níveis, conquistas, histórico de compras e leaderstats (design/brief.md §8). Story: ROUBE-C.
 -- Contas em Shared/Economia (xpDe, nivelDeXP); números em Config.XP e Config.CONQUISTAS.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
@@ -8220,7 +8632,7 @@ function Progresso.passo(dt: number)
 end
 
 return Progresso
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Renda</string><ProtectedString name="Source"><![CDATA[-- Renda das garagens (design/brief.md §4 "Renda total/s", "Cofre e coleta"). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">Renda</string><ProtectedString name="Source"><![CDATA[-- Renda das garagens (design/brief.md §4 "Renda total/s", "Cofre e coleta"). Story: ROUBE-C.
 -- A cada COFRE_TICK s a renda cai no cofre da garagem; coleta automática a cada COLETA_AUTO s ou na hora no tapete
 -- (ou remoto Coletar). Fora do jogo: Economia.offline, entregue ao entrar. Carro sendo roubado não rende.
 local RS = game:GetService("ReplicatedStorage")
@@ -8310,7 +8722,7 @@ function Renda.sair(plr)
 end
 
 return Renda
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Robux</string><ProtectedString name="Source"><![CDATA[-- Produtos Robux (design/plan.md §3; adaptado de roblox-porto-solaris-novo Robux.luau). Story: ROUBE-C.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">Robux</string><ProtectedString name="Source"><![CDATA[-- Produtos Robux (design/plan.md §3; adaptado de roblox-porto-solaris-novo Robux.luau). Story: ROUBE-C.
 -- ProcessReceipt com livro de recibos no save (recibos[PurchaseId]): entrega uma vez e só devolve PurchaseGranted
 -- depois de salvo. Sem save possível (dados temporários) = NotProcessedYet (o Roblox tenta de novo).
 -- Produtos (Ids.produtos): dinheiro_dobro = renda ×2 por 15 min; escudo = escudo de 120 s; vaga_vip = +1 vaga
@@ -8434,7 +8846,7 @@ end
 function Robux.sair(plr) dobroAte[plr] = nil passes[plr] = nil end
 
 return Robux
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">RouboService</string><ProtectedString name="Source"><![CDATA[-- Roubo de carros (design/brief.md §5; plan.md §3: stealPrompt/returnCarried/deliver/hit do Chute e Rouba).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">RouboService</string><ProtectedString name="Source"><![CDATA[-- Roubo de carros (design/brief.md §5; plan.md §3: stealPrompt/returnCarried/deliver/hit do Chute e Rouba).
 -- Story: ROUBE-C. Regras puras em Shared/Roubo; aqui o estado e a ordem segura.
 -- Fases: "segurando" (prompt segurado ou remoto IniciarRoubo; o servidor conta Roubo.tempoRoubo) -> "carregando"
 -- (miniatura soldada acima do personagem, 70% da velocidade, PRAZO_ENTREGA s) -> "entregando" (só uma vez) -> fim.
@@ -8722,7 +9134,7 @@ function RouboService.sair(plr)
 end
 
 return RouboService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Sniper</string><ProtectedString name="Source"><![CDATA[-- Sniper (v2, plan-v2 §2; design/brief-v2.md §1.6 e §2; Story: ROUBE-V2-G2): 3 policiais nos poleiros dos telhados
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">Sniper</string><ProtectedString name="Source"><![CDATA[-- Sniper (v2, plan-v2 §2; design/brief-v2.md §1.6 e §2; Story: ROUBE-V2-G2): 3 policiais nos poleiros dos telhados
 -- (Corredor: faixas 3, 6, 9; cada um cobre Config.SNIPER.POLEIROS[k].de..ate). Só mira em quem CARREGA um carro, está
 -- numa faixa do alcance, não está atordoado nem imune e é visível (raycast). Mira LASER s (atributo MiraEm; o cliente
 -- desenha o laser em UI/Ameacas), depois atira: raycast NA HORA (cobertura salva). Acerto = atordoar ATORDOA s +
@@ -9010,7 +9422,7 @@ function Sniper.sair(plr)
 end
 
 return Sniper
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">Upgrades</string><ProtectedString name="Source"><![CDATA[-- Upgrades da garagem (design/brief.md §4 "Upgrades"). Story: ROUBE-C. Custos em Shared/Economia, números em
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">Upgrades</string><ProtectedString name="Source"><![CDATA[-- Upgrades da garagem (design/brief.md §4 "Upgrades"). Story: ROUBE-C. Custos em Shared/Economia, números em
 -- Config.UPGRADES. Remoto ComprarUpgrade(tipo, itemId): vaga, expansao, portao, bonusRenda, escudo, iluminacao,
 -- decoracao. Iluminação e decoração são só visuais (atributos Iluminacao/Decoracao da garagem; a UI e F desenham).
 local RS = game:GetService("ReplicatedStorage")
@@ -9082,7 +9494,7 @@ function Upgrades.comprar(plr, tipo, itemId)
 end
 
 return Upgrades
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">VooChave</string><ProtectedString name="Source"><![CDATA[-- VooChave (v3; Story: ROUBE-V3-VOO): o jogador VOA até onde a chave pousou, em vez de andar. Servidor autoritativo:
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">VooChave</string><ProtectedString name="Source"><![CDATA[-- VooChave (v3; Story: ROUBE-V3-VOO): o jogador VOA até onde a chave pousou, em vez de andar. Servidor autoritativo:
 -- Arremesso.soltar chama comecar() (estado "espera": controles travados enquanto a chave voa); quando a chave pousa
 -- (Shared/Voo.duracaoChave), decola: o servidor vira dono da física da HumanoidRootPart (SetNetworkOwner(nil)), põe o
 -- personagem num grupo de colisão que não colide com nada (não trava em prédio nem cobertura), PlatformStand, e
@@ -9342,13 +9754,90 @@ function VooChave.sair(plr)
 end
 
 return VooChave
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000004B"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000004A"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">ClimaBioma</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Clima por bioma no cliente (Story: ROUBE-V3-MAPA): a névoa (Atmosphere "RoubeAtmosfera") e a tinta
--- (ColorCorrectionEffect "RoubeCor") seguem a faixa onde a câmera está (Shared/Clima). 10 Hz, transição suave.
--- Só Color/Decay/Density/Haze/TintColor; nunca Lighting.Technology.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000054"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000053"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000036"><Properties><string name="Name">AmbienteMapa</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Movimento do cenário só no cliente (Story: ROUBE-BONITO-MAPA): puramente visual, nada replica.
+--   tag "Girar"    (Model: planetas)        gira devagar em volta do próprio eixo (PivotTo, 30 Hz, só perto da câmera)
+--   tag "Pulsar"   (BasePart Neon: arcos, placas) brilho que pulsa (TweenService na Transparency, vai e volta)
+--   tag "Bandeira" (BasePart: bandeiras)    tremula em volta da borda do mastro (TweenService no CFrame, vai e volta)
+-- Com streaming as peças entram e saem: GetInstanceAddedSignal/RemovedSignal. Tetos baixos para o celular.
+local CS = game:GetService("CollectionService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local GIRO_RAD_S, GIRO_HZ, GIRO_LONGE = 0.12, 30, 900
+local MAX_PULSAR, MAX_BANDEIRAS = 60, 40
+
+local girando = {}
+local tweens = {}
+local nPulsar, nBandeiras = 0, 0
+
+local function parar(o)
+	local t = tweens[o]
+	if t then t[1]:Cancel() if t[2] then o.CFrame = t[2] end tweens[o] = nil end
+end
+
+local function pulsar(p)
+	if not p:IsA("BasePart") or tweens[p] or nPulsar >= MAX_PULSAR then return end
+	nPulsar += 1
+	local info = TweenInfo.new(1.1 + (nPulsar % 5) * 0.15, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	local tw = TweenService:Create(p, info, { Transparency = math.min(1, p.Transparency + 0.35) })
+	tweens[p] = { tw }
+	tw:Play()
+end
+
+local function bandeira(p)
+	if not p:IsA("BasePart") or tweens[p] or nBandeiras >= MAX_BANDEIRAS then return end
+	nBandeiras += 1
+	local cf = p.CFrame
+	local dobradica = cf * CFrame.new(-p.Size.X / 2, 0, 0)
+	local rel = dobradica:ToObjectSpace(cf)
+	local p0 = dobradica * CFrame.Angles(0, math.rad(-9), 0) * rel
+	p.CFrame = p0
+	local info = TweenInfo.new(0.9 + (nBandeiras % 4) * 0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+	local tw = TweenService:Create(p, info, { CFrame = dobradica * CFrame.Angles(0, math.rad(9), 0) * rel })
+	tweens[p] = { tw, cf }
+	tw:Play()
+end
+
+local function ligar(tag, fn, sair)
+	for _, o in ipairs(CS:GetTagged(tag)) do task.spawn(fn, o) end
+	CS:GetInstanceAddedSignal(tag):Connect(fn)
+	CS:GetInstanceRemovedSignal(tag):Connect(sair)
+end
+ligar("Pulsar", pulsar, function(o) if tweens[o] then nPulsar -= 1 end parar(o) end)
+ligar("Bandeira", bandeira, function(o) if tweens[o] then nBandeiras -= 1 end parar(o) end)
+ligar("Girar", function(m) if m:IsA("Model") then girando[m] = true end end, function(m) girando[m] = nil end)
+
+local acc = 0
+RunService.Heartbeat:Connect(function(dt)
+	acc += dt
+	if acc < 1 / GIRO_HZ then return end
+	local passo = acc
+	acc = 0
+	local cam = workspace.CurrentCamera
+	local pc = cam and cam.CFrame.Position
+	for m in pairs(girando) do
+		if m.Parent then
+			local pv = m:GetPivot()
+			if not pc or (pv.Position - pc).Magnitude < GIRO_LONGE then
+				m:PivotTo(pv * CFrame.Angles(0, GIRO_RAD_S * passo, 0))
+			end
+		else
+			girando[m] = nil
+		end
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000037"><Properties><string name="Name">ClimaBioma</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Clima por bioma no cliente (Story: ROUBE-V3-MAPA; luz e céu: ROUBE-BONITO-MAPA): névoa (Atmosphere "RoubeAtmosfera"),
+-- tinta/saturação (ColorCorrectionEffect "RoubeCor"), hora do dia, brilho, exposição, luz ambiente, bloom ("RoubeBloom"),
+-- raios ("RoubeRaios") e estrelas do céu ("RoubeCeu") seguem a faixa onde a câmera está (Shared/Clima). 10 Hz, suave.
+-- Só no Lighting local; nunca Lighting.Technology. Profundidade de campo ("RoubeFoco"): só sem toque (PC), nunca no celular.
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
 local RS = game:GetService("ReplicatedStorage")
 local Clima = require(RS:WaitForChild("Shared"):WaitForChild("Clima"))
+
+local foco = Lighting:WaitForChild("RoubeFoco", 10)
+if foco then foco.Enabled = UIS.KeyboardEnabled and not UIS.TouchEnabled end
 
 local atual = nil
 local acumulado = 0
@@ -9366,10 +9855,26 @@ RunService.Heartbeat:Connect(function(dt)
 	atm.Decay = atual.decay
 	atm.Density = atual.densidade
 	atm.Haze = atual.haze
+	atm.Glare = atual.glare
+	Lighting.ClockTime = atual.hora % 24
+	Lighting.Brightness = atual.brilho
+	Lighting.ExposureCompensation = atual.exposicao
+	Lighting.Ambient = atual.ambiente
+	Lighting.OutdoorAmbient = atual.exterior
 	local cc = Lighting:FindFirstChild("RoubeCor")
-	if cc then cc.TintColor = atual.tint end
+	if cc then
+		cc.TintColor = atual.tint
+		cc.Saturation = atual.saturacao
+		cc.Contrast = atual.contraste
+	end
+	local bloom = Lighting:FindFirstChild("RoubeBloom")
+	if bloom then bloom.Intensity = atual.bloom end
+	local raios = Lighting:FindFirstChild("RoubeRaios")
+	if raios then raios.Intensity = atual.raios end
+	local ceu = Lighting:FindFirstChild("RoubeCeu")
+	if ceu then ceu.StarCount = math.floor(atual.estrelas) end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Cliente do Roube um Carro (etapa E, Story: ROUBE-E). Liga a interface: UI/App cria o estado, os painéis e as
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000038"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Cliente do Roube um Carro (etapa E, Story: ROUBE-E). Liga a interface: UI/App cria o estado, os painéis e as
 -- telas (HUD, menu, garagem, concessionária, raridades, melhorias, ranking, ajustes, roubo, etiquetas da esteira).
 -- Só usa Shared/Remotes para falar com o servidor; texto só de Shared/Textos.
 local RS = game:GetService("ReplicatedStorage")
@@ -9384,7 +9889,7 @@ if script.Parent then
 end
 
 return remotos
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000000000000000000000000000049"><Properties><string name="Name">UI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">Ameacas</string><ProtectedString name="Source"><![CDATA[-- Ameaças (G4a, plan-v2 §2; design/brief-v2.md §1.5-§1.6; Story: ROUBE-V2-G2): o laser vermelho do sniper (atributos
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000000000000000000000000000052"><Properties><string name="Name">UI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000039"><Properties><string name="Name">Ameacas</string><ProtectedString name="Source"><![CDATA[-- Ameaças (G4a, plan-v2 §2; design/brief-v2.md §1.5-§1.6; Story: ROUBE-V2-G2): o laser vermelho do sniper (atributos
 -- MiraEm/AlvoId do Model em workspace.Snipers) engrossa e pisca cada vez mais rápido até o tiro (Config.SNIPER.LASER);
 -- clarão do tiro (TiroEm). Dono: "!" vermelho sobre a cabeça no susto e na perseguição, "?" quando desiste. Para o
 -- jogador local: aviso "SNIPER MIRANDO!" com a barra da carga do laser, "O DONO ESTÁ ATRÁS DE VOCÊ!" com a distância,
@@ -9392,8 +9897,12 @@ return remotos
 -- v3 (Story: ROUBE-V3-VOO): sem dono NPC (Config.RECURSOS.donoNPC = false: nada de "!" nem aviso do dono); mira perdida
 -- atrás da cobertura (PerdidaEm do sniper): o laser apaga em Config.SNIPER.PERDE s e a carga zera; selo "ESCONDIDO"
 -- quando o atributo Escondido do jogador local está ligado e ele carrega um carro.
+-- ROUBE-BONITO-FX (com UI/Efeitos, Config.FX): o laser muda de amarelo para vermelho com a carga e ganha um brilho
+-- (Beam) em volta do núcleo; tiro com clarão na boca, traço e faíscas no acerto; tela pisca vermelho e treme se o tiro
+-- me acerta; vinheta vermelha nas bordas enquanto miram em mim; a cobertura mais próxima brilha verde quando escondido.
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 
 local Ameacas = {}
 
@@ -9459,6 +9968,34 @@ function Ameacas.criar(ctx)
 		local l = lasers[s]
 		if l then l.feixe:Destroy() l.ponto:Destroy() lasers[s] = nil end
 	end
+	local function efeitos() return ctx.modulos.Efeitos end
+	--- Brilho do laser: Beam largo e suave preso às pontas do núcleo (some com ele).
+	local function brilhoLaser(l)
+		if l.brilho or not efeitos() then return l.brilho end
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Name, a1.Name = "Ponta0", "Ponta1"
+		a0.Parent, a1.Parent = l.feixe, l.feixe
+		local b = Instance.new("Beam")
+		b.Name = "Brilho"
+		b.Attachment0, b.Attachment1 = a0, a1
+		b.FaceCamera = true
+		b.LightEmission = 1
+		b.Segments = 1
+		b.Parent = l.feixe
+		l.brilho, l.a0, l.a1 = b, a0, a1
+		return b
+	end
+	local function desenharBrilho(l, k, comprimento, aceso)
+		local b = brilhoLaser(l)
+		if not b then return end
+		l.a0.Position, l.a1.Position = Vector3.new(0, 0, -comprimento / 2), Vector3.new(0, 0, comprimento / 2)
+		local cor = efeitos().corLaser(k)
+		local w = Config.FX.LASER_BRILHO * (0.3 + 0.7 * k)
+		b.Width0, b.Width1 = w, w
+		b.Color = ColorSequence.new(cor)
+		b.Transparency = NumberSequence.new(aceso and (0.75 - 0.35 * k) or 0.95)
+		l.feixe.Color, l.ponto.Color = cor, cor
+	end
 	local function hrpDe(uid)
 		local p = Players:GetPlayerByUserId(uid)
 		local ch = p and p.Character
@@ -9478,9 +10015,25 @@ function Ameacas.criar(ctx)
 		Tema.animar(clarao, 0.2, { Size = Vector3.new(6, 6, 6), Transparency = 1 })
 		task.delay(0.25, function() clarao:Destroy() end)
 		ctx.som("erro")
-		local _ = alvo
+		local FX = efeitos()
+		if FX then
+			FX.bola(de, Color3.fromRGB(255, 200, 80), 8, 0.18) -- clarão da boca
+			local ate = alvo and alvo.Position
+			if ate then
+				FX.traco(de, ate, Color3.fromRGB(255, 240, 180), 0.4)
+				if s:GetAttribute("Acertou") then
+					FX.estouro(ate, { nome = "Acerto", cor = ColorSequence.new(Color3.fromRGB(255, 230, 120), Color3.fromRGB(255, 80, 30)),
+						n = Config.FX.FAISCAS, vel = { 14, 26 }, vida = { 0.25, 0.5 }, tam = 0.5, gravidade = -40 })
+					if (s:GetAttribute("AlvoId") or 0) == eu.UserId then
+						FX.flash(C.vermelho, Config.FX.FLASH_ACERTO, 0.4)
+						FX.tremer(0.9, 0.3)
+					end
+				end
+			end
+		end
 	end
 
+	Ameacas.tiro = tiro
 	local function passoSnipers(agora)
 		local pasta = workspace:FindFirstChild("Snipers")
 		if not pasta then return false end
@@ -9519,11 +10072,13 @@ function Ameacas.criar(ctx)
 				l.ponto.Size = Vector3.new(0.6 + k, 0.6 + k, 0.6 + k)
 				l.ponto.CFrame = CFrame.new(ate)
 				l.ponto.Transparency = aceso and 0.1 or 0.6
+				desenharBrilho(l, k, (ate - de).Magnitude, aceso)
 				local luz = s:FindFirstChild("Luz", true)
 				if luz then luz.Brightness = 3 * k end
 				if alvoId == eu.UserId then
 					mirandoEm = true
 					setCarga(k)
+					Ameacas.cargaMinha = k
 				end
 			else
 				apagar(s)
@@ -9611,8 +10166,44 @@ function Ameacas.criar(ctx)
 	end
 
 	-- ------------------------------------------------------------- avisos do jogador local
+	-- cobertura com brilho verde (escondido)
+	local brilhoCob = nil
+	local function cobertura(sim)
+		local FX = efeitos()
+		if not FX then return end
+		local ch = eu.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		local melhor, dm = nil, Config.FX.COBERTURA_RAIO
+		if sim and hrp then
+			local ok, lista = pcall(function() return CollectionService:GetTagged(S.COBERTURA_TAG or "Cobertura") end)
+			for _, p in ipairs(ok and lista or {}) do
+				if p:IsA("BasePart") then
+					local d = (p.Position - hrp.Position).Magnitude
+					if d < dm then melhor, dm = p, d end
+				end
+			end
+		end
+		if not melhor then
+			if brilhoCob then brilhoCob:Destroy() brilhoCob = nil end
+			return
+		end
+		if not brilhoCob or brilhoCob.Adornee ~= melhor then
+			if brilhoCob then brilhoCob:Destroy() end
+			brilhoCob = Instance.new("Highlight")
+			brilhoCob.Name = "CoberturaBrilho"
+			brilhoCob.FillColor = C.verde
+			brilhoCob.OutlineColor = Color3.fromRGB(170, 255, 170)
+			brilhoCob.DepthMode = Enum.HighlightDepthMode.Occluded
+			brilhoCob.Adornee = melhor
+			brilhoCob.Parent = melhor
+		end
+		brilhoCob.FillTransparency = 0.72 + 0.12 * math.sin(os.clock() * 4)
+	end
+	Ameacas.cobertura = function() return brilhoCob end
+
 	local function atualizarAviso()
 		local agora = ctx.agora()
+		Ameacas.cargaMinha = 0
 		local sniper = passoSnipers(agora)
 		local atordoadoAte = eu:GetAttribute("AtordoadoAte") or 0
 		local dd = donoAtras()
@@ -9630,6 +10221,11 @@ function Ameacas.criar(ctx)
 		aviso.Carga.Visible = mostrarCarga
 		local carregando = (eu:GetAttribute("Carregando") or "") ~= ""
 		selo.Visible = carregando and eu:GetAttribute("Escondido") == true and not sniper and not ctx.menuAberto
+		local FX = efeitos()
+		if FX then
+			FX.vinheta(sniper and (0.35 + 0.65 * Ameacas.cargaMinha) or 0)
+			cobertura(selo.Visible)
+		end
 	end
 	Ameacas.atualizar = atualizarAviso
 	RunService.RenderStepped:Connect(function()
@@ -9660,7 +10256,7 @@ function Ameacas.criar(ctx)
 end
 
 return Ameacas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">App</string><ProtectedString name="Source"><![CDATA[-- Núcleo do cliente (etapa E, Story: ROUBE-E): estado vindo do servidor, chamadas aos remotos, gerenciador de painéis,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003A"><Properties><string name="Name">App</string><ProtectedString name="Source"><![CDATA[-- Núcleo do cliente (etapa E, Story: ROUBE-E): estado vindo do servidor, chamadas aos remotos, gerenciador de painéis,
 -- escala responsiva e sons. Cada tela é um módulo com criar(ctx); o ctx é a única dependência (testável no mock).
 -- O cliente só PEDE (Shared/Remotes); nada aqui muda dado de jogo.
 local RS = game:GetService("ReplicatedStorage")
@@ -9676,6 +10272,9 @@ local MODULOS = { "Notificacoes", "HUD", "Inventario", "Veiculos", "Raridades", 
 for _, n in ipairs({ "BarracasUI", "Colecao" }) do table.insert(MODULOS, #MODULOS, n) end
 --- G2/G4a (Story: ROUBE-V2-G2): o loop da v2 (opcionais: só sobem se o módulo estiver na pasta UI).
 local MODULOS_V2 = { "Poses", "Medidor", "Revelacao", "Carga", "Ameacas", "Voo" } -- v3: Voo (ROUBE-V3-VOO)
+-- ROUBE-BONITO-FX: Efeitos primeiro (os outros o usam por ctx.modulos.Efeitos), Juice por último (liga nos sinais).
+table.insert(MODULOS_V2, 1, "Efeitos")
+table.insert(MODULOS_V2, "Juice")
 
 
 function App.iniciar(o)
@@ -9949,7 +10548,7 @@ function App.iniciar(o)
 end
 
 return App
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">BarracasUI</string><ProtectedString name="Source"><![CDATA[-- Painéis das barracas da praça (G4b; Story: ROUBE-V2-G3; design/brief-v2.md §4). Um painel por barraca
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003B"><Properties><string name="Name">BarracasUI</string><ProtectedString name="Source"><![CDATA[-- Painéis das barracas da praça (G4b; Story: ROUBE-V2-G3; design/brief-v2.md §4). Um painel por barraca
 -- ("Barraca_<id>", 600 × 290 px de projeto, celular deitado primeiro): Vender, Fusão, Rastros, Boosts, Lanches,
 -- Pinturas e Robux. Abre pelo evento BarracaAbrir (o servidor viu o jogador no tapete/prompt), fecha no X e ao se
 -- afastar mais que Config.LOJA.RAIO_SAIR. Venda e fusão pedem confirmação; a fusão tem animação e revelação.
@@ -9968,6 +10567,24 @@ local W, H = 600, 290
 function BarracasUI.criar(ctx)
 	local Tema, Fmt, Cat, Eco, Config = ctx.Tema, ctx.Formato, ctx.CarCatalog, ctx.Economia, ctx.Config
 	local C = Tema.COR
+	--- Efeito no mundo, em volta do jogador local (ROUBE-BONITO-FX, UI/Efeitos): "venda" = chuva de dinheiro e "+$";
+	--- "fusao" = vórtice na cor da raridade nova (valor = raridade).
+	function BarracasUI.efeito(tipo: string, valor)
+		local FX = ctx.modulos.Efeitos
+		local ch = ctx.jogador.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		if not (FX and hrp) then return end
+		local pos = hrp.Position + hrp.CFrame.LookVector * 4
+		if tipo == "venda" then
+			FX.moedas(pos, Config.FX.VENDA_MOEDAS)
+			FX.anel(pos - Vector3.new(0, 2.6, 0), C.dinheiro, 10, 0.5)
+			if type(valor) == "number" then FX.texto3D(pos + Vector3.new(0, 4, 0), ctx.t("fx_vendido", Fmt.dinheiro(valor)), C.dinheiro, 1.8) end
+			FX.flash(C.dinheiro, 0.75, 0.3)
+		elseif tipo == "fusao" then
+			local rar = Config.RARIDADES[valor] or Config.RARIDADES[1]
+			FX.vortice(pos, rar.cor2 or rar.cor)
+		end
+	end
 	local COR = { vender = C.verde, fusao = C.roxo, rastros = C.ciano, bonus = C.laranja, lanches = C.rosa, pinturas = C.azul, robux = C.verde }
 	ctx.loja = ctx.loja or { rastros = {}, rastroAtivo = "", pinturas = {}, boosts = {}, lanche = "", lancheAte = 0, precos = {}, passes = {} }
 	local P = {}
@@ -10074,6 +10691,7 @@ function BarracasUI.criar(ctx)
 					if ok then
 						ctx.notificar(ctx.t("lj_vendeu", def.nome, Fmt.dinheiro(type(v) == "number" and v or valor)), "dinheiro")
 						ctx.som("moedas")
+						BarracasUI.efeito("venda", type(v) == "number" and v or valor) -- ROUBE-BONITO-FX
 					end
 				end)
 			end)
@@ -10152,6 +10770,7 @@ function BarracasUI.criar(ctx)
 					if ok then
 						table.clear(sel)
 						ctx.som("uau")
+						BarracasUI.efeito("fusao", rNovo) -- ROUBE-BONITO-FX
 						revelar(res)
 						desenhar()
 					end
@@ -10560,7 +11179,7 @@ function BarracasUI.criar(ctx)
 end
 
 return BarracasUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000035"><Properties><string name="Name">Carga</string><ProtectedString name="Source"><![CDATA[-- HUD de carga (G4a, plan-v2 §2; design/brief-v2.md §1.4 e §1.7; Story: ROUBE-V2-G2). Enquanto o jogador carrega um
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003C"><Properties><string name="Name">Carga</string><ProtectedString name="Source"><![CDATA[-- HUD de carga (G4a, plan-v2 §2; design/brief-v2.md §1.4 e §1.7; Story: ROUBE-V2-G2). Enquanto o jogador carrega um
 -- carro (atributo Carregando): caixa embaixo com o carro (cor da raridade), "Leve até sua base!", a distância e uma
 -- seta que aponta para a base em relação à câmera; no mundo, um feixe (Beam) do jogador até o tapete de entrega da
 -- própria base, que brilha (Highlight). Base cheia: aviso para vender na barraca. Entrega: aviso + som.
@@ -10701,10 +11320,12 @@ function Carga.criar(ctx)
 end
 
 return Carga
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000036"><Properties><string name="Name">Chegada</string><ProtectedString name="Source"><![CDATA[-- Chegada do carro comprado ou roubado (acabamento ROUBE-F1, item 3). Story: ROUBE-F1.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003D"><Properties><string name="Name">Chegada</string><ProtectedString name="Source"><![CDATA[-- Chegada do carro comprado ou roubado (acabamento ROUBE-F1, item 3). Story: ROUBE-F1.
 -- O SERVIDOR já pôs o carro na vaga (CFrame final, GarageService.adicionarCarro) e marcou os atributos ChegadaTipo,
 -- ChegadaDe (esteira ou portão), ChegadaPortao e ChegadaEm. Aqui, só no cliente, o carro rola da origem até o portão e
 -- do portão até a vaga (PivotTo local, nunca replicado) e solta faísca + confete na cor da raridade. Sem dado de jogo.
+-- ROUBE-BONITO-FX: na ENTREGA (ChegadaTipo "entrega") o carro cai do alto na vaga e quica (UI/Efeitos.queda), com
+-- poeira no impacto, confete + moedas, "+$X/s" em 3D (renda do carro) e o dono comemora (UI/Poses.comemorar).
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -10798,16 +11419,61 @@ function Chegada.observar(model)
 	if type(em) ~= "number" or typeof(de) ~= "Vector3" or typeof(portao) ~= "Vector3" then return false end
 	if ctxRef and ctxRef.agora() - em > Chegada.AJUSTES.JANELA then return false end -- entrou depois (streaming, novo jogador)
 	local final = model:GetPivot()
+	local FX = ctxRef and ctxRef.modulos and ctxRef.modulos.Efeitos
+	if FX and model:GetAttribute("ChegadaTipo") == "entrega" then
+		model:PivotTo(final + Vector3.new(0, ctxRef.Config.FX.QUEDA_ALT, 0))
+		table.insert(ativos, { model = model, queda = true, t = 0, final = final, raridade = model:GetAttribute("Raridade") or 1 })
+		return true
+	end
 	local pontos = Chegada.trajeto(de, portao, final)
 	model:PivotTo(pontos[1])
 	table.insert(ativos, { model = model, pontos = pontos, t = 0, final = final, raridade = model:GetAttribute("Raridade") or 1 })
 	return true
 end
 
+--- Fim da entrega: moedas, "+$/s" em 3D e o dono comemora.
+function Chegada.entregue(a)
+	local FX = ctxRef and ctxRef.modulos and ctxRef.modulos.Efeitos
+	if not FX then return end
+	local pos = a.final.Position
+	FX.moedas(pos + Vector3.new(0, 3, 0))
+	FX.confete(pos + Vector3.new(0, 4, 0))
+	local def = ctxRef.CarCatalog.get(a.model:GetAttribute("CarroId") or "")
+	if def then
+		local ok, renda = pcall(ctxRef.Economia.renda, def)
+		if ok and type(renda) == "number" then
+			FX.texto3D(pos + Vector3.new(0, 7, 0), ctxRef.t("fx_renda", ctxRef.Formato.dinheiro(math.floor(renda + 0.5))), ctxRef.Tema.COR.dinheiro)
+		end
+	end
+	local dono = a.model:GetAttribute("DonoId")
+	if type(dono) == "number" and ctxRef.modulos.Poses and ctxRef.modulos.Poses.comemorar then ctxRef.modulos.Poses.comemorar(dono) end
+	ctxRef.som("moedas")
+end
+
 --- Avança as animações (RenderStepped). No fim volta ao CFrame exato do servidor e solta a explosão.
 function Chegada.passo(dt: number)
 	for i = #ativos, 1, -1 do
 		local a = ativos[i]
+		if a.queda then
+			local F = ctxRef.Config.FX
+			a.t += dt / F.QUEDA_T
+			local FX = ctxRef.modulos.Efeitos
+			if not a.model.Parent then
+				table.remove(ativos, i)
+			elseif a.t >= 1 then
+				a.model:PivotTo(a.final)
+				table.remove(ativos, i)
+				Chegada.explosao(a.final, a.raridade)
+				Chegada.entregue(a)
+			else
+				a.model:PivotTo(a.final + Vector3.new(0, FX.queda(a.t) * F.QUEDA_ALT, 0))
+				if not a.bateu and a.t >= 0.55 then
+					a.bateu = true
+					FX.anel(a.final.Position, Color3.new(1, 1, 1), 12, 0.45)
+					FX.nuvem(a.final.Position + Vector3.new(0, 1, 0), 6, 0.5, Color3.fromRGB(235, 222, 196))
+				end
+			end
+		else
 		a.t += dt / Chegada.AJUSTES.TEMPO
 		if not a.model.Parent then
 			table.remove(ativos, i)
@@ -10818,6 +11484,7 @@ function Chegada.passo(dt: number)
 			if ctxRef then ctxRef.som("compra") end
 		else
 			a.model:PivotTo(Chegada.amostrar(a.pontos, suave(a.t)))
+		end
 		end
 	end
 end
@@ -10836,7 +11503,7 @@ function Chegada.criar(ctx)
 end
 
 return Chegada
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000037"><Properties><string name="Name">Colecao</string><ProtectedString name="Source"><![CDATA[-- Álbum de carros (G4b; Story: ROUBE-V2-G3; design/brief-v2.md §4 "Coleção"): os 36 carros por raridade, em
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003E"><Properties><string name="Name">Colecao</string><ProtectedString name="Source"><![CDATA[-- Álbum de carros (G4b; Story: ROUBE-V2-G3; design/brief-v2.md §4 "Coleção"): os 36 carros por raridade, em
 -- silhueta até entrar no álbum (entregue ou fundido). Cada raridade completa = +5% de renda permanente (teto
 -- Config.COLECAO.TETO). Abas por raridade (Aba_1..Aba_8) com o progresso; botão 📖 no canto do HUD.
 -- Dados: remoto Colecao() ao abrir, evento Loja (campo colecao) e ColecaoNova (aviso + atualiza).
@@ -10966,7 +11633,7 @@ function Colecao.criar(ctx)
 end
 
 return Colecao
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000038"><Properties><string name="Name">Configuracoes</string><ProtectedString name="Source"><![CDATA[-- Configurações (Story: ROUBE-E): gráficos (Shared/Graficos, salvo no servidor por MudarPref), volume de música e
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003F"><Properties><string name="Name">Configuracoes</string><ProtectedString name="Source"><![CDATA[-- Configurações (Story: ROUBE-E): gráficos (Shared/Graficos, salvo no servidor por MudarPref), volume de música e
 -- de efeitos (o servidor guarda ligado/desligado; o volume fica no cliente) e tamanho da interface (UIScale).
 local SoundService = game:GetService("SoundService")
 
@@ -11037,7 +11704,482 @@ function Configuracoes.criar(ctx)
 end
 
 return Configuracoes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000039"><Properties><string name="Name">Etiquetas</string><ProtectedString name="Source"><![CDATA[-- Etiquetas da esteira, só no cliente (Story: ROUBE-E): substitui a etiqueta simples do servidor por um cartão com
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000040"><Properties><string name="Name">Efeitos</string><ProtectedString name="Source"><![CDATA[-- Efeitos (Story: ROUBE-BONITO-FX): a biblioteca de "juice" do cliente. Só visual, só no cliente (fica em
+-- StarterPlayerScripts; no servidor Efeitos.ativo() é false e nada é criado). Ajustes em Config.FX.
+--   - Cada peça/emissor de efeito passa por Efeitos.registrar(obj, vida): teto Config.FX.MAX_ATIVOS (celular), some
+--     sozinho (Debris + limpeza no passo, o que vier primeiro).
+--   - Quantidade de partículas × Config.FX.QUALIDADE[nível gráfico do jogador] (Shared/Graficos).
+--   - Tela: clarão, vinheta vermelha nas bordas, estouro "PERFEITO!" (raios), tremor e chute de campo de visão.
+-- Contas puras (testes: tests/test_fx_regras.lua): corLaser, fovVoo, queda, balanco, tremor, corResultado, n.
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Debris = game:GetService("Debris")
+
+local Config = require(RS:WaitForChild("Shared"):WaitForChild("Config"))
+local Graficos = require(RS:WaitForChild("Shared"):WaitForChild("Graficos"))
+
+local Efeitos = {}
+local F = Config.FX
+
+local ctxRef = nil
+local vivos = {} -- { { o = Instance, ate = number } }
+local pasta = nil
+local OURO = Color3.fromRGB(255, 205, 50)
+
+-- ===================================================================================================== contas puras
+local function suave(u: number): number
+	u = math.clamp(u, 0, 1)
+	return u * u * (3 - 2 * u)
+end
+Efeitos.suave = suave
+
+--- Cor do laser na carga k (0..1): amarelo (LASER_DE) -> vermelho (LASER_ATE).
+function Efeitos.corLaser(k: number): Color3
+	return F.LASER_DE:Lerp(F.LASER_ATE, math.clamp(k, 0, 1))
+end
+
+--- Campo de visão no voo em u (0..1): sobe até `alvo` até VOO_FOV_SOBE, segura, volta a `base` depois de VOO_FOV_DESCE.
+function Efeitos.fovVoo(base: number, alvo: number, u: number?): number
+	if not u or u <= 0 or u >= 1 then return base end
+	local e = 1
+	if u < F.VOO_FOV_SOBE then e = suave(u / F.VOO_FOV_SOBE)
+	elseif u > F.VOO_FOV_DESCE then e = 1 - suave((u - F.VOO_FOV_DESCE) / (1 - F.VOO_FOV_DESCE)) end
+	return base + (alvo - base) * e
+end
+
+--- Altura (fração de QUEDA_ALT) do carro caindo na vaga em u (0..1): cai até 0,55, quica 2 vezes, 0 no fim.
+function Efeitos.queda(u: number): number
+	if u <= 0 then return 1 end
+	if u >= 1 then return 0 end
+	if u < 0.55 then local x = u / 0.55 return 1 - x * x end
+	if u < 0.8 then local x = (u - 0.55) / 0.25 return 0.2 * 4 * x * (1 - x) end
+	if u < 0.95 then local x = (u - 0.8) / 0.15 return 0.06 * 4 * x * (1 - x) end
+	return 0
+end
+
+--- Balanço do carro carregado no tempo t com velocidade vel (studs/s): -> sobe (studs), inclina (rad).
+--- Parado balança pouco (25%); correndo, o balanço todo.
+function Efeitos.balanco(t: number, vel: number)
+	local f = math.clamp((vel or 0) / 16, 0.25, 1)
+	local s = math.sin(t * F.BALANCO_FREQ)
+	return math.abs(s) * F.BALANCO_AMP * f, math.sin(t * F.BALANCO_FREQ * 0.5) * F.BALANCO_INCLINA * f
+end
+
+--- Deslocamento da câmera do tremor no tempo t (s desde o início): forte no começo, zero em `dur`.
+function Efeitos.tremor(t: number, forca: number, dur: number): Vector3
+	if t < 0 or t >= dur then return Vector3.new() end
+	local a = forca * (1 - t / dur)
+	return Vector3.new(math.sin(t * 70) * a, math.cos(t * 55) * a, 0)
+end
+
+--- Cor do resultado do arremesso: ouro se PERFEITO, senão a cor da raridade r.
+function Efeitos.corResultado(r: number, perfeita: boolean?): Color3
+	if perfeita then return OURO end
+	local rar = Config.RARIDADES[r] or Config.RARIDADES[1]
+	return rar.cor2 or rar.cor
+end
+
+--- Multiplicador de partículas do nível gráfico ("alto" | "medio" | "baixo").
+function Efeitos.mult(nivel: string?): number
+	return F.QUALIDADE[Graficos.nivel(nivel)] or 1
+end
+
+--- Quantidade de partículas para `base` no nível do jogador local (mínimo 1).
+function Efeitos.n(base: number): number
+	local eu = ctxRef and ctxRef.jogador
+	local nivel = eu and eu.GetAttribute and eu:GetAttribute("Graficos")
+	return math.max(1, math.floor(base * Efeitos.mult(nivel) + 0.5))
+end
+
+-- ===================================================================================================== ciclo de vida
+--- Só no cliente (no servidor nada de efeito é criado).
+function Efeitos.ativo(): boolean
+	local ok, c = pcall(function() return RunService:IsClient() end)
+	return (not ok) or c == true
+end
+
+function Efeitos.agora(): number
+	return ctxRef and ctxRef.agora() or os.clock()
+end
+
+local function podar()
+	local agora = Efeitos.agora()
+	for i = #vivos, 1, -1 do
+		local v = vivos[i]
+		if v.ate <= agora or not v.o.Parent then
+			pcall(function() v.o:Destroy() end)
+			table.remove(vivos, i)
+		end
+	end
+end
+Efeitos.passo = podar
+
+--- Efeitos vivos agora (depois da limpeza).
+function Efeitos.vivos(): number
+	podar()
+	return #vivos
+end
+
+--- Registra `o` para sumir em `vida` s. Acima do teto (ou no servidor) destrói na hora e devolve nil.
+function Efeitos.registrar(o: Instance, vida: number)
+	if not Efeitos.ativo() then o:Destroy() return nil end
+	podar()
+	if #vivos >= F.MAX_ATIVOS then o:Destroy() return nil end
+	table.insert(vivos, { o = o, ate = Efeitos.agora() + vida })
+	pcall(function() Debris:AddItem(o, vida + 0.25) end)
+	return o
+end
+
+--- Pasta dos efeitos no mundo (workspace.EfeitosFX; os raios do servidor a ignoram pelo CanQuery = false).
+function Efeitos.pasta(): Folder
+	if pasta and pasta.Parent then return pasta end
+	pasta = Instance.new("Folder")
+	pasta.Name = "EfeitosFX"
+	pasta.Parent = workspace
+	return pasta
+end
+
+--- A posição está perto da câmera (efeito de outro jogador vale a pena)?
+function Efeitos.perto(pos: Vector3): boolean
+	local cam = workspace.CurrentCamera
+	return not cam or (cam.CFrame.Position - pos).Magnitude <= F.DISTANCIA
+end
+
+local function animar(o, dur, props)
+	if ctxRef and ctxRef.Tema then return ctxRef.Tema.animar(o, dur, props) end
+	for k, v in pairs(props) do o[k] = v end
+	return nil
+end
+
+-- ===================================================================================================== mundo
+--- Peça de efeito: neon, ancorada, sem colisão/toque/raio/sombra. Ainda sem pai.
+function Efeitos.peca(nome: string, tam: Vector3, cor: Color3, forma)
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Size = tam
+	p.Color = cor
+	p.Material = Enum.Material.Neon
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	if forma then p.Shape = forma end
+	return p
+end
+
+--- Anel de impacto no chão em `pos` que abre até `raio` e some em `dur` s.
+function Efeitos.anel(pos: Vector3, cor: Color3, raio: number?, dur: number?)
+	raio, dur = raio or F.ANEL_RAIO, dur or F.ANEL_T
+	local p = Efeitos.peca("Anel", Vector3.new(0.3, 2, 2), cor, Enum.PartType.Cylinder)
+	p.CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	p.Transparency = 0.15
+	if not Efeitos.registrar(p, dur) then return nil end
+	p.Parent = Efeitos.pasta()
+	animar(p, dur, { Size = Vector3.new(0.15, raio * 2, raio * 2), Transparency = 1 })
+	return p
+end
+
+--- Bola de luz que cresce até `tam` e some.
+function Efeitos.bola(pos: Vector3, cor: Color3, tam: number, dur: number)
+	local p = Efeitos.peca("Bola", Vector3.new(1, 1, 1), cor, Enum.PartType.Ball)
+	p.CFrame = CFrame.new(pos)
+	p.Transparency = 0.25
+	if not Efeitos.registrar(p, dur) then return nil end
+	p.Parent = Efeitos.pasta()
+	animar(p, dur, { Size = Vector3.new(tam, tam, tam), Transparency = 1 })
+	return p
+end
+
+--- Nuvenzinha (fumaça branca/poeira) que incha e some.
+function Efeitos.nuvem(pos: Vector3, tam: number?, dur: number?, cor: Color3?)
+	tam, dur = tam or F.NUVEM_TAM, dur or F.NUVEM_T
+	local p = Efeitos.peca("Nuvem", Vector3.new(tam * 0.5, tam * 0.5, tam * 0.5), cor or Color3.new(1, 1, 1), Enum.PartType.Ball)
+	p.Material = Enum.Material.SmoothPlastic
+	p.CFrame = CFrame.new(pos)
+	p.Transparency = 0.3
+	if not Efeitos.registrar(p, dur) then return nil end
+	p.Parent = Efeitos.pasta()
+	animar(p, dur, { Size = Vector3.new(tam, tam, tam), Transparency = 1, CFrame = CFrame.new(pos + Vector3.new(0, tam * 0.4, 0)) })
+	return p
+end
+
+--- Estouro de partículas em `pos`. o = { cor (Color3|ColorSequence), n, vel = {min,max}, vida = {min,max}, tam,
+--- gravidade, espalha (graus), nome, luz (LightEmission) }.
+function Efeitos.estouro(pos: Vector3, o)
+	o = o or {}
+	local vida = o.vida or { 0.5, 0.9 }
+	local p = Efeitos.peca(o.nome or "Estouro", Vector3.new(1, 1, 1), Color3.new(1, 1, 1))
+	p.Transparency = 1
+	p.CFrame = CFrame.new(pos)
+	if not Efeitos.registrar(p, vida[2] + 0.3) then return nil end
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "Particulas"
+	e.Color = typeof(o.cor) == "ColorSequence" and o.cor or ColorSequence.new(o.cor or Color3.new(1, 1, 1))
+	e.LightEmission = o.luz or 0.8
+	e.Size = NumberSequence.new(o.tam or 0.6, 0)
+	e.Speed = NumberRange.new((o.vel or { 12, 22 })[1], (o.vel or { 12, 22 })[2])
+	e.Lifetime = NumberRange.new(vida[1], vida[2])
+	e.SpreadAngle = Vector2.new(o.espalha or 180, o.espalha or 180)
+	e.Acceleration = Vector3.new(0, o.gravidade or 0, 0)
+	e.RotSpeed = NumberRange.new(-260, 260)
+	e.Drag = o.arrasto or 1
+	e.Rate = 0
+	e.Enabled = false
+	e.Parent = p
+	p.Parent = Efeitos.pasta()
+	pcall(function() e:Emit(Efeitos.n(o.n or 20)) end)
+	return p
+end
+
+--- Moedas douradas pulando para cima e caindo.
+function Efeitos.moedas(pos: Vector3, n: number?)
+	return Efeitos.estouro(pos, { nome = "Moedas", cor = ColorSequence.new(OURO, Color3.fromRGB(255, 240, 140)), n = n or F.MOEDAS,
+		vel = { 22, 34 }, vida = { 0.9, 1.4 }, tam = 0.8, gravidade = -55, espalha = 40, luz = 0.35 })
+end
+
+--- Confete colorido.
+function Efeitos.confete(pos: Vector3, n: number?)
+	local cs = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 90)), ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 220, 60)),
+		ColorSequenceKeypoint.new(0.66, Color3.fromRGB(80, 220, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 255, 110)) })
+	return Efeitos.estouro(pos, { nome = "Confete", cor = cs, n = n or F.CONFETE, vel = { 18, 30 }, vida = { 1.2, 1.8 }, tam = 0.4,
+		gravidade = -30, espalha = 45, luz = 0.2, arrasto = 1.5 })
+end
+
+--- Traço reto de `de` a `ate` (tiro), some em `dur` s.
+function Efeitos.traco(de: Vector3, ate: Vector3, cor: Color3, largura: number?, dur: number?)
+	dur = dur or F.TRACO_T
+	local w = largura or 0.35
+	local p = Efeitos.peca("Traco", Vector3.new(w, w, math.max(0.1, (ate - de).Magnitude)), cor)
+	p.CFrame = CFrame.lookAt((de + ate) / 2, ate)
+	if not Efeitos.registrar(p, dur) then return nil end
+	p.Parent = Efeitos.pasta()
+	animar(p, dur, { Transparency = 1, Size = Vector3.new(w * 0.2, w * 0.2, p.Size.Z) })
+	return p
+end
+
+--- Peça que segue uma função de tempo enquanto vive: fn(u 0..1) -> CFrame. Uma conexão, desliga no fim.
+local function seguir(p: BasePart, dur: number, fn)
+	local inicio = os.clock()
+	local con
+	con = RunService.RenderStepped:Connect(function()
+		local u = (os.clock() - inicio) / dur
+		if u >= 1 or not p.Parent then con:Disconnect() return end
+		p.CFrame = fn(u)
+	end)
+end
+
+--- Feixes de luz girando para cima (Lendário ou mais) em volta de `cf`.
+function Efeitos.feixesLuz(cf: CFrame, cor: Color3, dur: number)
+	local criados = {}
+	for i = 1, F.FEIXES do
+		local p = Efeitos.peca("FeixeLuz", Vector3.new(F.FEIXE_ALT, 1.6, 1.6), cor, Enum.PartType.Cylinder)
+		p.Transparency = 0.4
+		if not Efeitos.registrar(p, dur) then break end
+		local a0 = (i / F.FEIXES) * math.pi * 2
+		local function pose(u)
+			local a = a0 + u * F.FEIXE_GIRO * dur
+			return cf * CFrame.Angles(0, a, 0) * CFrame.Angles(0.22, 0, 0) * CFrame.new(0, F.FEIXE_ALT / 2, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		end
+		p.CFrame = pose(0)
+		p.Parent = Efeitos.pasta()
+		seguir(p, dur, pose)
+		animar(p, dur, { Transparency = 1 })
+		table.insert(criados, p)
+	end
+	return criados
+end
+
+--- Vórtice: bolinhas em espiral que sobem e fecham no centro `pos`, depois um clarão.
+function Efeitos.vortice(pos: Vector3, cor: Color3, dur: number?)
+	dur = dur or F.VORTICE_T
+	local criados = {}
+	for i = 1, F.VORTICE_PECAS do
+		local p = Efeitos.peca("Vortice", Vector3.new(0.8, 0.8, 0.8), cor, Enum.PartType.Ball)
+		if not Efeitos.registrar(p, dur) then break end
+		local a0 = (i / F.VORTICE_PECAS) * math.pi * 2
+		local function pose(u)
+			local r = 7 * (1 - u)
+			local a = a0 + u * 9
+			return CFrame.new(pos + Vector3.new(math.cos(a) * r, 0.5 + u * 5 + math.sin(i) * 0.6, math.sin(a) * r))
+		end
+		p.CFrame = pose(0)
+		p.Parent = Efeitos.pasta()
+		seguir(p, dur, pose)
+		table.insert(criados, p)
+	end
+	task.delay(dur, function() Efeitos.bola(pos + Vector3.new(0, 5, 0), cor, 12, 0.45) end)
+	return criados
+end
+
+--- Texto 3D (BillboardGui) que aparece com "pop", sobe um pouco e some. `alvo` = Vector3 ou BasePart.
+function Efeitos.texto3D(alvo, texto: string, cor: Color3, dur: number?, tam: number?)
+	dur = dur or F.POPUP_T
+	local ancora
+	if typeof(alvo) == "Vector3" then
+		ancora = Efeitos.peca("Texto3D", Vector3.new(0.2, 0.2, 0.2), cor)
+		ancora.Transparency = 1
+		ancora.CFrame = CFrame.new(alvo)
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Texto3D"
+	bb.Size = UDim2.fromOffset(tam or 220, 54)
+	bb.StudsOffset = Vector3.new(0, ancora and 0 or 3, 0)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = F.DISTANCIA
+	local dono = ancora or bb
+	if not Efeitos.registrar(dono, dur) then if ancora then bb:Destroy() end return nil end
+	local l = Instance.new("TextLabel")
+	l.Name = "Rotulo"
+	l.Size = UDim2.fromScale(1, 1)
+	l.BackgroundTransparency = 1
+	l.TextScaled = true
+	l.Font = Enum.Font.GothamBlack
+	l.TextColor3 = cor
+	l.TextStrokeTransparency = 0
+	l.TextStrokeColor3 = Color3.fromRGB(20, 20, 35)
+	l.Text = texto
+	l.Parent = bb
+	local esc = Instance.new("UIScale")
+	esc.Scale = 0.3
+	esc.Parent = l
+	if ancora then
+		bb.Adornee = ancora
+		bb.Parent = ancora
+		ancora.Parent = Efeitos.pasta()
+	else
+		bb.Adornee = alvo
+		bb.Parent = alvo
+	end
+	animar(esc, 0.16, { Scale = 1.25 })
+	task.delay(0.16, function() if esc.Parent then animar(esc, 0.12, { Scale = 1 }) end end)
+	animar(bb, dur, { StudsOffset = bb.StudsOffset + Vector3.new(0, 2.5, 0) })
+	task.delay(dur * 0.7, function() if l.Parent then animar(l, dur * 0.3, { TextTransparency = 1, TextStrokeTransparency = 1 }) end end)
+	return bb
+end
+
+--- Brilho (Highlight) em volta de um modelo/personagem por `dur` s.
+function Efeitos.brilho(alvo: Instance, cor: Color3, dur: number)
+	local h = Instance.new("Highlight")
+	h.Name = "BrilhoFX"
+	h.FillColor = cor
+	h.OutlineColor = Color3.new(1, 1, 1)
+	h.FillTransparency = 0.35
+	h.DepthMode = Enum.HighlightDepthMode.Occluded
+	h.Adornee = alvo
+	if not Efeitos.registrar(h, dur) then return nil end
+	h.Parent = alvo
+	animar(h, dur, { FillTransparency = 1, OutlineTransparency = 1 })
+	return h
+end
+
+-- ===================================================================================================== câmera
+local tremorInicio, tremorForca, tremorDur = nil, 0, 0
+--- Tremor curto da câmera do jogador local (Humanoid.CameraOffset).
+function Efeitos.tremer(forca: number?, dur: number?)
+	tremorInicio, tremorForca, tremorDur = os.clock(), forca or F.TREMOR, dur or F.TREMOR_T
+end
+
+local fovBase = nil
+--- Chute do campo de visão: +delta na hora e volta em `dur` s (ignorado durante o voo, que tem rampa própria).
+function Efeitos.fovKick(delta: number?, dur: number?)
+	local cam = workspace.CurrentCamera
+	local eu = ctxRef and ctxRef.jogador
+	if not cam or (eu and eu:GetAttribute("Voando") == true) then return end
+	fovBase = fovBase or cam.FieldOfView or 70
+	cam.FieldOfView = fovBase + (delta or F.PERFEITO_FOV)
+	local tw = animar(cam, dur or F.PERFEITO_FOV_T, { FieldOfView = fovBase })
+	local base = fovBase
+	task.delay((dur or F.PERFEITO_FOV_T) + 0.05, function() if fovBase == base then fovBase = nil end end)
+	return tw
+end
+
+-- ===================================================================================================== tela
+function Efeitos.criar(ctx)
+	ctxRef = ctx
+	vivos = {}
+	local Tema = ctx.Tema
+	local tela = ctx.tela("RoubeEfeitos", 8)
+	Efeitos.tela = tela
+	-- clarão de tela inteira
+	local flash = Tema.novo("Frame", { Name = "Flash", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1), Visible = false }, tela)
+	-- vinheta vermelha: 4 camadas por borda, cada uma mais funda e bem transparente (somadas = degradê para dentro;
+	-- sem depender de UIGradient de transparência)
+	local vinheta = Tema.novo("Frame", { Name = "Vinheta", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }, tela)
+	local bordas = {}
+	local CAMADAS, LADO, TOPO = 4, 0.11, 0.13
+	for i = 1, CAMADAS do
+		local f = i / CAMADAS
+		local lados = {
+			{ "Esq" .. i, UDim2.fromScale(0, 0), UDim2.fromScale(LADO * f, 1) }, { "Dir" .. i, UDim2.fromScale(1 - LADO * f, 0), UDim2.fromScale(LADO * f, 1) },
+			{ "Cima" .. i, UDim2.fromScale(0, 0), UDim2.fromScale(1, TOPO * f) }, { "Baixo" .. i, UDim2.fromScale(0, 1 - TOPO * f), UDim2.fromScale(1, TOPO * f) },
+		}
+		for _, l in ipairs(lados) do
+			table.insert(bordas, Tema.novo("Frame", { Name = l[1], Position = l[2], Size = l[3], BackgroundColor3 = F.LASER_ATE, BorderSizePixel = 0,
+				BackgroundTransparency = 1 }, vinheta))
+		end
+	end
+	-- estouro PERFEITO! (raios dourados girando no centro)
+	local estrela = Tema.novo("Frame", { Name = "Estrela", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromOffset(4, 4), BackgroundTransparency = 1, Visible = false }, tela)
+	local raios = {}
+	for i = 1, F.PERFEITO_RAIOS do
+		local r = Tema.novo("Frame", { Name = "Raio" .. i, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(10, 60), BackgroundColor3 = (i % 2 == 0) and Color3.new(1, 1, 1) or OURO, BorderSizePixel = 0,
+			Rotation = (i - 1) * 360 / F.PERFEITO_RAIOS, BackgroundTransparency = 0.1 }, estrela)
+		Tema.canto(r, 5)
+		table.insert(raios, r)
+	end
+	Efeitos.flashFrame, Efeitos.vinhetaFrame, Efeitos.estrela = flash, vinheta, estrela
+
+	local seqFlash = 0
+	--- Clarão de tela inteira na cor `cor`, de `transp` a 1 em `dur` s.
+	function Efeitos.flash(cor: Color3, transp: number?, dur: number?)
+		seqFlash += 1
+		local minha = seqFlash
+		flash.BackgroundColor3, flash.BackgroundTransparency, flash.Visible = cor, transp or 0.4, true
+		animar(flash, dur or 0.35, { BackgroundTransparency = 1 })
+		task.delay((dur or 0.35) + 0.05, function() if seqFlash == minha then flash.Visible = false end end)
+	end
+
+	--- Vinheta vermelha com intensidade k (0 = some, 1 = máxima; Config.FX.VINHETA_MAX).
+	function Efeitos.vinheta(k: number)
+		k = math.clamp(k or 0, 0, 1)
+		vinheta.Visible = k > 0.01 and not ctx.menuAberto
+		-- cada camada: opacidade (1 - VINHETA_MAX) × k / CAMADAS; na borda as 4 se somam
+		local t = 1 - (1 - F.VINHETA_MAX) * k / 2.2
+		for _, b in ipairs(bordas) do b.BackgroundTransparency = t end
+	end
+
+	local seqPerf = 0
+	--- Estouro "PERFEITO!": raios dourados, clarão de tela e chute de campo de visão.
+	function Efeitos.perfeito()
+		seqPerf += 1
+		local minha = seqPerf
+		estrela.Visible = true
+		estrela.Rotation = 0
+		for _, r in ipairs(raios) do
+			r.Size = UDim2.fromOffset(10, 40)
+			r.BackgroundTransparency = 0.05
+			animar(r, F.PERFEITO_T, { Size = UDim2.fromOffset(4, 260), BackgroundTransparency = 1 })
+		end
+		animar(estrela, F.PERFEITO_T, { Rotation = 40 })
+		Efeitos.flash(OURO, 1 - F.PERFEITO_PULSO, 0.3)
+		Efeitos.fovKick(F.PERFEITO_FOV, F.PERFEITO_FOV_T)
+		task.delay(F.PERFEITO_T + 0.05, function() if seqPerf == minha then estrela.Visible = false end end)
+	end
+
+	-- passo: limpeza e tremor
+	RunService.Heartbeat:Connect(function() pcall(podar) end)
+	RunService.RenderStepped:Connect(function()
+		if not tremorInicio then return end
+		local ch = ctx.jogador.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		local t = os.clock() - tremorInicio
+		if t >= tremorDur then tremorInicio = nil end
+		if hum then pcall(function() hum.CameraOffset = Efeitos.tremor(t, tremorForca, tremorDur) end) end
+	end)
+end
+
+return Efeitos
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000041"><Properties><string name="Name">Etiquetas</string><ProtectedString name="Source"><![CDATA[-- Etiquetas da esteira, só no cliente (Story: ROUBE-E): substitui a etiqueta simples do servidor por um cartão com
 -- faixa da raridade, preço, renda e botão COMPRAR (Comprar(unidadeId), com retorno verde/vermelho), brilho na cor da
 -- raridade (Highlight; desligado no gráfico baixo) e contagem para o próximo carro no portal (atributo ProximoEm).
 local Etiquetas = {}
@@ -11138,7 +12280,7 @@ function Etiquetas.criar(ctx)
 end
 
 return Etiquetas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003A"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- HUD (Story: ROUBE-E): dinheiro e renda/s no topo ao centro, nível + XP, trancar portão e coletar à esquerda,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000042"><Properties><string name="Name">HUD</string><ProtectedString name="Source"><![CDATA[-- HUD (Story: ROUBE-E): dinheiro e renda/s no topo ao centro, nível + XP, trancar portão e coletar à esquerda,
 -- Loja / Garagem / Melhorias / Ajustes em 2 × 2 à direita (acima do botão de pulo), ranking no canto e o banner do
 -- evento com contagem. Pixels de projeto 640 × 360; nada fica na zona do pulo nem do analógico.
 local HUD = {}
@@ -11272,7 +12414,7 @@ function HUD.nomeEvento(ctx, id)
 end
 
 return HUD
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003B"><Properties><string name="Name">Inventario</string><ProtectedString name="Source"><![CDATA[-- Inventário (Story: ROUBE-E): carros da garagem com raridade, renda e vaga; ordenar por renda / raridade / nome;
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000043"><Properties><string name="Name">Inventario</string><ProtectedString name="Source"><![CDATA[-- Inventário (Story: ROUBE-E): carros da garagem com raridade, renda e vaga; ordenar por renda / raridade / nome;
 -- atalho para o painel de raridades. Estado vazio com dica. Dados: ctx.dados.carros (Estado do servidor).
 local Inventario = {}
 
@@ -11346,7 +12488,169 @@ function Inventario.criar(ctx)
 end
 
 return Inventario
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003C"><Properties><string name="Name">Medidor</string><ProtectedString name="Source"><![CDATA[-- Medidor de força da chave (G4a, plan-v2 §2; design/brief-v2.md §1.1-§1.2 e §2; Story: ROUBE-V2-G2). Celular primeiro:
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000044"><Properties><string name="Name">Juice</string><ProtectedString name="Source"><![CDATA[-- Juice (Story: ROUBE-BONITO-FX): liga os efeitos de UI/Efeitos aos sinais que já existem (atributos replicados e
+-- eventos do servidor). Tudo local e visual; nenhum remoto novo. Ajustes em Config.FX.
+--   - Carregar (todo jogador perto da câmera): o carro balança sobre a cabeça (a solda é desligada SÓ neste cliente e
+--     o carro segue o HumanoidRootPart com o balanço), brilhos da raridade que ficam no carro, gotas de suor e poeira
+--     nos passos.
+--   - Revelação: nome do carro em 3D sobre a cabeça de quem pegou; a câmera do jogador local segura um instante no carro.
+--   - Barracas: brilho no personagem ao comprar/equipar um rastro (atributo Rastro).
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local Juice = {}
+
+function Juice.criar(ctx)
+	local FX = ctx.modulos.Efeitos
+	if not FX then return end
+	local Config = ctx.Config
+	local F = Config.FX
+	local eu = ctx.jogador
+	local inicio = ctx.agora()
+	local cargas = setmetatable({}, { __mode = "k" }) -- [CarroCarregado] = { off, solto, brilho, suor, passo }
+	Juice.cargas = cargas
+
+	local function defDe(id)
+		if type(id) ~= "string" or id == "" then return nil end
+		return ctx.CarCatalog.porId and ctx.CarCatalog.porId[id] or ctx.CarCatalog.get(id)
+	end
+	local function corRar(r)
+		local rar = Config.RARIDADES[r] or Config.RARIDADES[1]
+		return rar.cor2 or rar.cor
+	end
+
+	local function emissor(pai, nome, cor, taxa, o)
+		local e = Instance.new("ParticleEmitter")
+		e.Name = nome
+		e.Color = ColorSequence.new(cor, o.cor2 or Color3.new(1, 1, 1))
+		e.LightEmission = o.luz or 1
+		e.Size = NumberSequence.new(o.tam or 0.45, 0)
+		e.Speed = NumberRange.new(o.vel[1], o.vel[2])
+		e.Lifetime = NumberRange.new(o.vida[1], o.vida[2])
+		e.SpreadAngle = Vector2.new(o.espalha or 180, o.espalha or 180)
+		e.Acceleration = Vector3.new(0, o.gravidade or 0, 0)
+		e.Rate = taxa
+		e.Parent = pai
+		return e
+	end
+
+	--- Prepara o carro carregado de `p` (uma vez por carro): solda local desligada, brilhos e suor.
+	function Juice.montarCarga(p, ch, hrp, m)
+		local c = { off = hrp.CFrame:ToObjectSpace(m:GetPivot()), passo = 0 }
+		local w = m.PrimaryPart:FindFirstChild("SoldaCarga")
+		if w then
+			w.Enabled = false -- só neste cliente: o servidor continua soldado
+			m.PrimaryPart.Anchored = true
+			c.solto = true
+		end
+		local def = defDe(p:GetAttribute("Carregando"))
+		local r = def and def.raridade or 1
+		local mult = FX.mult(eu:GetAttribute("Graficos"))
+		c.brilho = emissor(m.PrimaryPart, "BrilhoRaridade", corRar(r), (F.BRILHOS_BASE + F.BRILHOS_POR_R * r) * mult,
+			{ vel = { 1, 3 }, vida = { 0.6, 1.1 }, tam = 0.5, gravidade = 2 })
+		local cabeca = ch:FindFirstChild("Head")
+		if cabeca then
+			c.suor = emissor(cabeca, "Suor", Color3.fromRGB(150, 215, 255), F.SUOR_TAXA * mult,
+				{ cor2 = Color3.fromRGB(220, 245, 255), luz = 0.2, vel = { 4, 7 }, vida = { 0.4, 0.7 }, tam = 0.22, gravidade = -40, espalha = 55 })
+		end
+		cargas[m] = c
+		return c
+	end
+
+	--- Um quadro do carro carregado de `p` no tempo t: balanço e poeira dos passos.
+	function Juice.carga(p, t: number)
+		local ch = p.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		local m = ch and ch:FindFirstChild("CarroCarregado")
+		if not (hrp and m and m.PrimaryPart) or not FX.perto(hrp.Position) then return end
+		local c = cargas[m] or Juice.montarCarga(p, ch, hrp, m)
+		local v = hrp.AssemblyLinearVelocity
+		local vel = Vector3.new(v.X, 0, v.Z).Magnitude
+		local sobe, inclina = FX.balanco(t, vel)
+		if c.solto then m:PivotTo(hrp.CFrame * CFrame.new(0, sobe, 0) * CFrame.Angles(0, 0, inclina) * c.off) end
+		local hum = ch:FindFirstChildOfClass("Humanoid")
+		local noChao = not hum or hum.FloorMaterial ~= Enum.Material.Air
+		if vel >= F.POEIRA_VEL and noChao and t - c.passo >= F.POEIRA_PASSO then
+			c.passo = t
+			FX.nuvem(hrp.Position - Vector3.new(0, 2.6, 0), 1.6, 0.45, Color3.fromRGB(235, 222, 196))
+		end
+	end
+
+	-- ------------------------------------------------------------- revelação: nome em 3D e câmera segura
+	local segura = nil -- { ate, alvo }
+	function Juice.revelou(p)
+		local def = defDe(p:GetAttribute("Carregando"))
+		local cabeca = p.Character and p.Character:FindFirstChild("Head")
+		if not def or not cabeca then return end
+		FX.texto3D(cabeca, def.nome, corRar(def.raridade), F.NOME_T, 260)
+		if p == eu then
+			local m = p.Character:FindFirstChild("CarroCarregado")
+			if m then segura = { ate = ctx.agora() + F.CAMERA_SEGURA, alvo = m } end
+		end
+	end
+	local function camera()
+		if not segura then return end
+		local cam = workspace.CurrentCamera
+		if not cam then segura = nil return end
+		if ctx.agora() >= segura.ate or not segura.alvo.Parent then
+			segura = nil
+			pcall(function()
+				cam.CameraType = Enum.CameraType.Custom
+				local hum = eu.Character and eu.Character:FindFirstChildOfClass("Humanoid")
+				if hum then cam.CameraSubject = hum end
+			end)
+			return
+		end
+		cam.CameraType = Enum.CameraType.Scriptable
+		local alvo = segura.alvo:GetPivot().Position
+		cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, alvo), 0.18)
+	end
+	Juice.camera = camera
+	function Juice.segurando() return segura ~= nil end
+
+	-- ------------------------------------------------------------- rastro comprado/equipado
+	function Juice.rastro(p)
+		local id = p:GetAttribute("Rastro")
+		local ch = p.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		if type(id) ~= "string" or id == "" or not hrp or ctx.agora() - inicio < 3 then return end
+		local cores = Config.LOJA and Config.LOJA.RASTRO_CORES and Config.LOJA.RASTRO_CORES[id]
+		local cor = cores and cores[1] or ctx.Tema.COR.ciano
+		FX.brilho(ch, cor, F.RASTRO_BRILHO_T)
+		FX.anel(hrp.Position - Vector3.new(0, 2.6, 0), cor, 9, 0.5)
+		FX.estouro(hrp.Position, { nome = "RastroNovo", cor = ColorSequence.new(cor, cores and cores[2] or Color3.new(1, 1, 1)), n = 24, vel = { 8, 16 }, espalha = 180 })
+	end
+
+	local function ligar(p)
+		p:GetAttributeChangedSignal("Carregando"):Connect(function()
+			if (p:GetAttribute("Carregando") or "") ~= "" then task.defer(Juice.revelou, p) end
+		end)
+		p:GetAttributeChangedSignal("Rastro"):Connect(function() Juice.rastro(p) end)
+	end
+	--- Todos os jogadores (com o local, mesmo antes de aparecer na lista).
+	local function todos()
+		local l = Players:GetPlayers()
+		for _, p in ipairs(l) do if p == eu then return l end end
+		table.insert(l, eu)
+		return l
+	end
+	for _, p in ipairs(todos()) do ligar(p) end
+	Players.PlayerAdded:Connect(function(p) if p ~= eu then ligar(p) end end)
+
+	RunService.RenderStepped:Connect(function()
+		local ok, err = pcall(function()
+			local t = os.clock()
+			for _, p in ipairs(todos()) do
+				if (p:GetAttribute("Carregando") or "") ~= "" then Juice.carga(p, t) end
+			end
+			camera()
+		end)
+		if not ok and not Juice.erro then Juice.erro = err warn("[Juice] " .. tostring(err)) end
+	end)
+end
+
+return Juice
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000045"><Properties><string name="Name">Medidor</string><ProtectedString name="Source"><![CDATA[-- Medidor de força da chave (G4a, plan-v2 §2; design/brief-v2.md §1.1-§1.2 e §2; Story: ROUBE-V2-G2). Celular primeiro:
 -- botão grande ARREMESSAR (segurar e soltar; tecla F / R2 no PC e no controle), barra com as 10 faixas na cor da
 -- raridade, agulha na onda triangular de Shared/Arremesso.p (o MESMO cálculo do servidor, com o t0 e o ciclo que ele
 -- devolve), "PERFEITO!" na janela ≥ PERFEITA_P. O voo da chave (evento Chave, todos veem) é um arco com rastro; a
@@ -11450,6 +12754,7 @@ function Medidor.criar(ctx)
 		local b = Config.CORREDOR.BIOMAS[r.faixa]
 		rot.Text = ctx.t("arr_faixa", r.faixa, b and b.nome or "")
 		if r.perfeita then
+			if ctx.modulos.Efeitos then ctx.modulos.Efeitos.perfeito() end -- ROUBE-BONITO-FX: raios, clarão, FOV
 			perfeito.Visible = true
 			local esc = perfeito:FindFirstChild("Escala") or Tema.novo("UIScale", { Name = "Escala" }, perfeito)
 			esc.Scale = 0.4
@@ -11582,8 +12887,9 @@ function Medidor.criar(ctx)
 		p.Parent = pai
 		return p
 	end
-	--- Monta a chave dourada (argola, haste, dentes) com rastro e luz. -> Model, haste
-	function Medidor.chave()
+	--- Monta a chave dourada (argola, haste, dentes) com rastro e luz. `cor` (ROUBE-BONITO-FX) = cor do resultado do
+	--- medidor no rastro (raridade da faixa; ouro no PERFEITO). -> Model, haste
+	function Medidor.chave(cor)
 		local m = Instance.new("Model")
 		m.Name = "Chave"
 		local haste = peca(m, "Haste", Vector3.new(0.35, 0.35, 2.2), OURO)
@@ -11597,14 +12903,25 @@ function Medidor.criar(ctx)
 		local tr = Instance.new("Trail")
 		tr.Name = "Rastro"
 		tr.Attachment0, tr.Attachment1 = a0, a1
-		tr.Color = ColorSequence.new(OURO, Color3.new(1, 1, 1))
+		tr.Color = ColorSequence.new(cor or OURO, Color3.new(1, 1, 1))
 		tr.Transparency = NumberSequence.new(0.1, 1)
 		tr.Lifetime = 0.45
+		tr.WidthScale = NumberSequence.new(1, 0.2)
+		-- brilho na argola (ROUBE-BONITO-FX): estrelinhas brancas/douradas que ficam para trás
+		local brilho = Instance.new("ParticleEmitter")
+		brilho.Name = "Brilho"
+		brilho.Color = ColorSequence.new(Color3.new(1, 1, 1), cor or OURO)
+		brilho.LightEmission = 1
+		brilho.Size = NumberSequence.new(0.7, 0)
+		brilho.Speed = NumberRange.new(1, 3)
+		brilho.Lifetime = NumberRange.new(0.25, 0.45)
+		brilho.Rate = Config.FX.CHAVE_BRILHO
+		brilho.Parent = argola
 		tr.LightEmission = 1
 		tr.FaceCamera = true
 		tr.Parent = haste
 		local luz = Instance.new("PointLight")
-		luz.Color, luz.Range, luz.Brightness = OURO, 12, 2
+		luz.Color, luz.Range, luz.Brightness = cor or OURO, 12, 2
 		luz.Parent = haste
 		return m, haste, argola, dente
 	end
@@ -11614,6 +12931,11 @@ function Medidor.criar(ctx)
 		burst.Transparency = 0.2
 		Tema.animar(burst, 0.45, { Size = Vector3.new(14, 14, 14), Transparency = 1 })
 		task.delay(0.5, function() burst:Destroy() end)
+		local FX = ctx.modulos.Efeitos -- ROUBE-BONITO-FX: anel de impacto e faíscas no ponto
+		if FX then
+			FX.anel(c.ate, cor)
+			FX.estouro(c.ate + Vector3.new(0, 1, 0), { nome = "FaiscasChave", cor = ColorSequence.new(cor, Color3.new(1, 1, 1)), n = 18, vel = { 10, 20 }, espalha = 70, gravidade = -30 })
+		end
 	end
 	local function marcarReserva(c)
 		if farol then farol:Destroy() farol = nil end
@@ -11659,13 +12981,14 @@ function Medidor.criar(ctx)
 		if type(c) ~= "table" or typeof(c.de) ~= "Vector3" or typeof(c.ate) ~= "Vector3" then return end
 		local minha = c.jogadorId == eu.UserId
 		if ctx.modulos.Poses then ctx.modulos.Poses.arremessar(c.jogadorId) end
-		local m, haste = Medidor.chave()
+		local r = c.faixa and Medidor.raridadeDaFaixa(Config, c.faixa) or 1
+		local cor = Config.RARIDADES[r].cor2 or Config.RARIDADES[r].cor
+		if c.perfeita then cor = OURO end
+		local m, haste = Medidor.chave(cor)
 		m.Parent = fx()
 		local dist = (c.ate - c.de).Magnitude
 		local dur = Medidor.duracao(L, dist)
 		local h = dist * L.VOO_ALTURA
-		local r = c.faixa and Medidor.raridadeDaFaixa(Config, c.faixa) or 1
-		local cor = Config.RARIDADES[r].cor2 or Config.RARIDADES[r].cor
 		local inicio = ctx.agora()
 		local cam = workspace.CurrentCamera
 		local camAntes = cam and cam.CameraType
@@ -11674,7 +12997,8 @@ function Medidor.criar(ctx)
 		con = RunService.RenderStepped:Connect(function()
 			local u = math.clamp((ctx.agora() - inicio) / dur, 0, 1)
 			local pos = Medidor.arco(c.de, c.ate, h, u)
-			m:PivotTo(CFrame.new(pos) * CFrame.Angles(u * 14, u * 5, 0))
+			local giro = (ctx.agora() - inicio) * Config.FX.CHAVE_GIRO -- ROUBE-BONITO-FX: gira no ar e brilha
+			m:PivotTo(CFrame.new(pos) * CFrame.Angles(giro, giro * 0.35, math.sin(giro) * 0.4))
 			if minha and cam then
 				local atras = Vector3.new(0, 7, -16)
 				cam.CFrame = CFrame.lookAt(pos + atras, pos + Vector3.new(0, 0, 6))
@@ -11701,7 +13025,7 @@ function Medidor.criar(ctx)
 end
 
 return Medidor
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003D"><Properties><string name="Name">MenuPrincipal</string><ProtectedString name="Source"><![CDATA[-- Menu principal (Story: ROUBE-E): logo ROUBE UM CARRO (branco + azul, bandeiras), JOGAR, dicas rápidas e o painel
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000046"><Properties><string name="Name">MenuPrincipal</string><ProtectedString name="Source"><![CDATA[-- Menu principal (Story: ROUBE-E): logo ROUBE UM CARRO (branco + azul, bandeiras), JOGAR, dicas rápidas e o painel
 -- de raridades compacto. Abre ao entrar; JOGAR fecha e mostra o HUD.
 local MenuPrincipal = {}
 
@@ -11770,7 +13094,7 @@ function MenuPrincipal.criar(ctx)
 end
 
 return MenuPrincipal
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003E"><Properties><string name="Name">Notificacoes</string><ProtectedString name="Source"><![CDATA[-- Toasts (compras, recompensas, erros) numa coluna no alto da tela, abaixo do banner do evento. Story: ROUBE-E.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000047"><Properties><string name="Name">Notificacoes</string><ProtectedString name="Source"><![CDATA[-- Toasts (compras, recompensas, erros) numa coluna no alto da tela, abaixo do banner do evento. Story: ROUBE-E.
 -- O alerta de roubo (RouboUI) entra na mesma coluna, em primeiro, para nada se sobrepor.
 local Notificacoes = {}
 
@@ -11814,7 +13138,7 @@ function Notificacoes.criar(ctx)
 end
 
 return Notificacoes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003F"><Properties><string name="Name">PortaSecreta</string><ProtectedString name="Source"><![CDATA[-- Porta de cofre da Área Secreta (acabamento ROUBE-F1, item 1). Story: ROUBE-F1.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000048"><Properties><string name="Name">PortaSecreta</string><ProtectedString name="Source"><![CDATA[-- Porta de cofre da Área Secreta (acabamento ROUBE-F1, item 1). Story: ROUBE-F1.
 -- Só no cliente: quando o jogador tem o atributo SecretaLiberada (servidor, Concessionaria) ou a porta está com
 -- Trancada = false (evento Carros Secretos), o disco gira 180° (destrava) e desliza para o lado; fecha ao contrário.
 -- Mexe só em CFrame/CanCollide LOCAIS (não replica): para os outros a porta continua trancada.
@@ -11895,7 +13219,7 @@ function PortaSecreta.criar(ctx)
 end
 
 return PortaSecreta
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000040"><Properties><string name="Name">Poses</string><ProtectedString name="Source"><![CDATA[-- Poses procedurais (G4a; design/brief-v2.md §1; Story: ROUBE-V2-G2). Sem animação enviada: cada cliente gira o C0 dos
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000049"><Properties><string name="Name">Poses</string><ProtectedString name="Source"><![CDATA[-- Poses procedurais (G4a; design/brief-v2.md §1; Story: ROUBE-V2-G2). Sem animação enviada: cada cliente gira o C0 dos
 -- Motor6D localmente (ombro/quadril; o Animator mexe no Transform, então as duas coisas se somam e nada é replicado):
 --   - arremesso: braço direito vai para trás e por cima da cabeça e chicoteia para a frente (0,55 s); segurando o
 --     medidor, o braço fica armado atrás;
@@ -11906,6 +13230,8 @@ return PortaSecreta
 --   - v3 voo até a chave (atributos VooInicio/VooFim): decolagem com os braços para trás e joelhos dobrados, no ar os
 --     braços esticados para cima (com o corpo deitado pelo servidor = para a frente, estilo super-herói) e as pernas
 --     juntas para trás, no pouso os braços abrem para a frente e as pernas vêm à frente (Poses.anguloVoo).
+-- ROUBE-BONITO-FX: comemoração depois de entregar (Poses.comemorar: aceno com o braço direito e os dois braços para cima
+-- no fim, Config.FX.COMEMORA_T) e carregar mais vivo (braços acompanham o balanço do carro, UI/Juice).
 -- Funciona em R6 e R15: a rotação é feita no espaço do tronco, em volta do ponto da junta.
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
@@ -11918,6 +13244,15 @@ local A = Poses.AJUSTES
 --- Pose do voo (rad, positivo = para a frente). DECOLA/POUSA vêm de Config.VOO.
 Poses.AJUSTES.VOO = { DECOLA_BRACO = -0.9, DECOLA_PERNA = 0.55, AR_BRACO = 3.0, AR_PERNA = -0.25, AR_ONDA = 0.12, AR_FREQ = 9,
 	POUSA_BRACO = 1.5, POUSA_PERNA = 0.4, DEPOIS = 0.25 }
+
+--- Braços na comemoração em t (s desde o início, até `dur`): -> dir, esq (rad) ou nil (acabou).
+--- Primeira metade: acena com a direita; segunda: os dois braços para cima pulando ("uhul!").
+function Poses.anguloComemora(t: number, dur: number)
+	if t < 0 or t >= dur then return nil end
+	if t < dur * 0.55 then return A.BRACO_CIMA - 0.25 + math.sin(t * 14) * 0.35, 0 end
+	local s = math.abs(math.sin(t * 10)) * 0.25
+	return A.BRACO_CIMA - s, A.BRACO_CIMA - s
+end
 
 --- Ângulos das juntas no voo em u (0..1, > 1 = logo depois do pouso) e no tempo t (s, para a onda no ar).
 --- -> { dir, esq, qdir, qesq } ou nil (sem pose de voo). VC = Config.VOO.
@@ -11993,6 +13328,15 @@ function Poses.criar(ctx)
 	local armado = false
 	local estrelas = setmetatable({}, { __mode = "k" }) -- [character] = BillboardGui
 	local voou = setmetatable({}, { __mode = "k" }) -- [character] = true enquanto a pose de voo mexe nas pernas
+	local comemora = {} -- [userId] = os.clock() do início
+	local FXC = Config.FX
+
+	--- Comemoração do jogador userId (o carro dele caiu na vaga: UI/Chegada).
+	function Poses.comemorar(userId: number) comemora[userId] = os.clock() end
+	function Poses.comemorando(userId: number): boolean
+		local c = comemora[userId]
+		return c ~= nil and os.clock() - c < (FXC and FXC.COMEMORA_T or 2)
+	end
 
 	--- Começa a animação de arremesso do jogador userId (evento Chave).
 	function Poses.arremessar(userId: number)
@@ -12055,8 +13399,13 @@ function Poses.criar(ctx)
 			aplicar(j.qesq, aVoo.qesq)
 			voou[ch] = true
 		elseif carregando then
-			aplicar(j.dir, A.BRACO_CIMA)
-			aplicar(j.esq, A.BRACO_CIMA)
+			local bal = FXC and math.sin(t * FXC.BALANCO_FREQ * 0.5) * 0.08 or 0 -- segue a inclinação do carro (UI/Juice)
+			aplicar(j.dir, A.BRACO_CIMA + bal)
+			aplicar(j.esq, A.BRACO_CIMA - bal)
+		elseif comemora[p.UserId] and Poses.anguloComemora(os.clock() - comemora[p.UserId], FXC and FXC.COMEMORA_T or 2) then
+			local d, e = Poses.anguloComemora(os.clock() - comemora[p.UserId], FXC and FXC.COMEMORA_T or 2)
+			aplicar(j.dir, d)
+			aplicar(j.esq, e ~= 0 and e or nil)
 		elseif aArr then
 			aplicar(j.dir, aArr)
 			aplicar(j.esq, -aArr * 0.25)
@@ -12137,7 +13486,7 @@ function Poses.criar(ctx)
 end
 
 return Poses
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000041"><Properties><string name="Name">Ranking</string><ProtectedString name="Source"><![CDATA[-- Ranking (Story: ROUBE-E): painel com abas por estatística (leaderstats do servidor) e um placar SurfaceGui na
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000004A"><Properties><string name="Name">Ranking</string><ProtectedString name="Source"><![CDATA[-- Ranking (Story: ROUBE-E): painel com abas por estatística (leaderstats do servidor) e um placar SurfaceGui na
 -- avenida, montado só no cliente numa pasta própria do workspace (o mapa do servidor fica intocado).
 -- Abas: "Renda/s" e "Roubos" (o servidor publica hoje); "Dinheiro" aparece sozinha quando o servidor publicar.
 local Players = game:GetService("Players")
@@ -12258,7 +13607,7 @@ function Ranking.criar(ctx)
 end
 
 return Ranking
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000042"><Properties><string name="Name">Raridades</string><ProtectedString name="Source"><![CDATA[-- Painel de raridades (Story: ROUBE-E): as 8 raridades com cor, chance na esteira (já com o evento atual) e renda base.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000004B"><Properties><string name="Name">Raridades</string><ProtectedString name="Source"><![CDATA[-- Painel de raridades (Story: ROUBE-E): as 8 raridades com cor, chance na esteira (já com o evento atual) e renda base.
 -- Raridades.linhas(ctx, pai, alto) também desenha a versão compacta do menu principal.
 local Raridades = {}
 
@@ -12315,19 +13664,26 @@ function Raridades.criar(ctx)
 end
 
 return Raridades
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000043"><Properties><string name="Name">Revelacao</string><ProtectedString name="Source"><![CDATA[-- Revelação do carro (G4a, plan-v2 §2; design/brief-v2.md §1.3; Story: ROUBE-V2-G2). Quando a lona de um ponto passa
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000004C"><Properties><string name="Name">Revelacao</string><ProtectedString name="Source"><![CDATA[-- Revelação do carro (G4a, plan-v2 §2; design/brief-v2.md §1.3; Story: ROUBE-V2-G2). Quando a lona de um ponto passa
 -- a Revelando (Lona.revelar no servidor), TODOS os clientes veem a lona ser puxada para cima e para trás em
 -- Config.LONA.REVELACAO s, com um clarão na cor da raridade (e coluna de luz do Lendário para cima). Para quem pegou,
 -- um banner central: "PEGOU!" + raridade piscando; no fim, o nome e o desenho do carro e "CORRA PARA A BASE!".
 -- Tudo local (o servidor some com a lona em RevelaEm).
+-- ROUBE-BONITO-FX: a lona tremula como pano enquanto voa (Revelacao.puxar com onda), clarão maior e, do Lendário para
+-- cima (Config.FX.FEIXES_MIN_R), feixes de luz girando (UI/Efeitos). Brilhos no carro, nome em 3D e a câmera que segura
+-- no carro ficam no UI/Juice.
 local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+local ONDA = require(RS:WaitForChild("Shared"):WaitForChild("Config")).FX.LONA_ONDA
 
 local Revelacao = {}
 
 --- Pose da lona puxada em u (0..1): sobe, recua e gira para trás. -> CFrame relativo à pose inicial
+--- A onda de pano (Config.FX.LONA_ONDA) é zero no começo e no fim: as poses de u = 0 e u = 1 não mudam.
 function Revelacao.puxar(u: number): CFrame
 	local e = u * u * (3 - 2 * u)
-	return CFrame.new(0, 9 * e, 7 * e) * CFrame.Angles(-1.6 * e, 0, 0.35 * e)
+	local onda = ONDA * 4 * e * (1 - e) * math.sin(u * math.pi * 7)
+	return CFrame.new(0, 9 * e, 7 * e) * CFrame.Angles(-1.6 * e + onda, onda * 0.6, 0.35 * e + onda * 0.8)
 end
 
 function Revelacao.criar(ctx)
@@ -12429,6 +13785,13 @@ function Revelacao.criar(ctx)
 		luz.Color, luz.Range, luz.Brightness = cor, 24, 4
 		luz.Parent = bola
 		Tema.animar(bola, dur, { Size = Vector3.new(16, 16, 16), Transparency = 1 })
+		local FX = ctx.modulos.Efeitos
+		if FX then
+			FX.anel(pivo.Position - Vector3.new(0, 1, 0), cor, 18, 0.6)
+			FX.estouro(pivo.Position + Vector3.new(0, 2, 0), { nome = "BrilhoRevela", cor = ColorSequence.new(cor, Color3.new(1, 1, 1)), n = 14 + 4 * r,
+				vel = { 10, 24 }, vida = { 0.6, 1.1 }, gravidade = -12 })
+			if r >= Config.FX.FEIXES_MIN_R then FX.feixesLuz(pivo, cor, dur * 1.8) end
+		end
 		local coluna = nil
 		if r >= 5 then
 			coluna = Instance.new("Part")
@@ -12490,7 +13853,7 @@ function Revelacao.criar(ctx)
 end
 
 return Revelacao
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000044"><Properties><string name="Name">RouboUI</string><ProtectedString name="Source"><![CDATA[-- Interface do roubo (Story: ROUBE-E). Ladrão: barra de segurar e contagem do prazo para levar o carro (RouboProgresso).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000004D"><Properties><string name="Name">RouboUI</string><ProtectedString name="Source"><![CDATA[-- Interface do roubo (Story: ROUBE-E). Ladrão: barra de segurar e contagem do prazo para levar o carro (RouboProgresso).
 -- Vítima: faixa vermelha piscando na coluna de avisos, seta para a garagem e sirene (RouboAlerta).
 -- Qualquer um perto de quem carrega um carro: botão GOLPEAR (remoto Golpear(userId)). Resultado: toast de Textos.RESULTADOS.
 local Players = game:GetService("Players")
@@ -12635,7 +13998,7 @@ function RouboUI.criar(ctx)
 end
 
 return RouboUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000045"><Properties><string name="Name">Tema</string><ProtectedString name="Source"><![CDATA[-- Identidade visual da interface (etapa E, Story: ROUBE-E). Estilo do banner do dono (design/referencias/categorias.png):
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000004E"><Properties><string name="Name">Tema</string><ProtectedString name="Source"><![CDATA[-- Identidade visual da interface (etapa E, Story: ROUBE-E). Estilo do banner do dono (design/referencias/categorias.png):
 -- painéis azul-escuros com borda neon, faixas inclinadas coloridas com título em itálico pesado, bandeira quadriculada,
 -- botões com brilho. Só cria Instances; nenhum texto próprio (todo texto vem de Shared/Textos).
 -- Medidas em "pixels de projeto" (tela de celular deitado 640 × 360); a escala real vem de Tema.escalaBase.
@@ -12967,7 +14330,7 @@ function Tema.lerMovimento()
 end
 
 return Tema
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000046"><Properties><string name="Name">UpgradesUI</string><ProtectedString name="Source"><![CDATA[-- Melhorias da garagem (Story: ROUBE-E): cada upgrade com ícone, nível, custo e botão (ComprarUpgrade(tipo, itemId)).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000004F"><Properties><string name="Name">UpgradesUI</string><ProtectedString name="Source"><![CDATA[-- Melhorias da garagem (Story: ROUBE-E): cada upgrade com ícone, nível, custo e botão (ComprarUpgrade(tipo, itemId)).
 -- Os custos são as mesmas funções puras do servidor (Shared/Economia); o servidor confere tudo de novo.
 -- Abre pelo botão do HUD e pelo botão MELHORIAS da garagem (prompt "Prompt" em BotaoUpgrade).
 local UpgradesUI = {}
@@ -13072,7 +14435,7 @@ function UpgradesUI.criar(ctx)
 end
 
 return UpgradesUI
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000047"><Properties><string name="Name">Veiculos</string><ProtectedString name="Source"><![CDATA[-- Concessionária / Loja de veículos (Story: ROUBE-E): lê o atributo Estoque ("id:preço:área,...") da área
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000050"><Properties><string name="Name">Veiculos</string><ProtectedString name="Source"><![CDATA[-- Concessionária / Loja de veículos (Story: ROUBE-E): lê o atributo Estoque ("id:preço:área,...") da área
 -- concessionaria do mapa e compra com ComprarConcessionaria(carroId). Carros da área secreta só com SecretaLiberada.
 local Veiculos = {}
 
@@ -13153,14 +14516,19 @@ function Veiculos.criar(ctx)
 end
 
 return Veiculos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000048"><Properties><string name="Name">Voo</string><ProtectedString name="Source"><![CDATA[-- Voo até a chave no cliente (v3; Story: ROUBE-V3-VOO). O SERVIDOR move o personagem (ServerStorage/Modules/VooChave);
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000051"><Properties><string name="Name">Voo</string><ProtectedString name="Source"><![CDATA[-- Voo até a chave no cliente (v3; Story: ROUBE-V3-VOO). O SERVIDOR move o personagem (ServerStorage/Modules/VooChave);
 -- aqui é só o visual, lido dos atributos Remotes.ATRIBUTOS.JogadorVoo de cada jogador:
 --   - jogador local: controles travados enquanto Voando (PlayerModule), câmera volta da chave para o próprio personagem
 --     e segue o voo com o campo de visão aberto (Config.VOO.FOV), faixa "VOANDO ATÉ A CHAVE!" e linhas de vento na tela;
 --   - todos os jogadores: rastro de vento (Trail) no personagem, poeira na decolagem (VooDe) e no pouso (VooPousoEm).
 -- A pose (decolagem, braços para a frente, pouso) é do UI/Poses.
+-- ROUBE-BONITO-FX (Config.FX, com UI/Efeitos): rampa do campo de visão pelo progresso do voo, nuvenzinhas atrás de quem
+-- voa, onda de choque + tremor no pouso e voo LISO para todo mundo: cada cliente redesenha o HumanoidRootPart de quem voa
+-- pelo mesmo arco do servidor (Shared/Voo.cframe com VooDe/VooAte/VooInicio/VooFim e o relógio do servidor), em vez de
+-- esperar a física replicada (que chega a ~20-30 Hz e treme). Só local: o servidor continua dono da física.
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
 
 local VooUI = {}
 
@@ -13179,10 +14547,30 @@ function VooUI.linhas(u: number, t: number, n: number)
 	return l
 end
 
+--- Progresso u (0..1) do voo de `p` agora, ou nil (não está no ar).
+function VooUI.progresso(p, agora: number): number?
+	local vi, vf = p:GetAttribute("VooInicio") or 0, p:GetAttribute("VooFim") or 0
+	if p:GetAttribute("Voando") ~= true or vi <= 0 or vf <= vi then return nil end
+	local u = (agora - vi) / (vf - vi)
+	if u < 0 or u >= 1 then return nil end
+	return u
+end
+
+--- CFrame do HumanoidRootPart de `p` no arco do servidor agora (Shared/Voo), ou nil.
+function VooUI.cframeArco(Voo, p, agora: number)
+	local u = VooUI.progresso(p, agora)
+	local de, ate = p:GetAttribute("VooDe"), p:GetAttribute("VooAte")
+	if not u or typeof(de) ~= "Vector3" or typeof(ate) ~= "Vector3" then return nil end
+	return Voo.cframe(de, ate, Voo.altura((ate - de).Magnitude), u), u
+end
+
 function VooUI.criar(ctx)
 	local Tema, Config = ctx.Tema, ctx.Config
 	local C, V = Tema.COR, Config.VOO
 	local eu = ctx.jogador
+	local Voo = require(RS:WaitForChild("Shared"):WaitForChild("Voo"))
+	local F = Config.FX
+	local function efeitos() return ctx.modulos.Efeitos end
 	local tela = ctx.tela("RoubeVoo", 6)
 	local raiz = ctx.raiz(tela)
 	VooUI.tela = tela
@@ -13285,7 +14673,7 @@ function VooUI.criar(ctx)
 				cam.CameraType = Enum.CameraType.Custom
 				if hum then cam.CameraSubject = hum end
 				fovAntes = fovAntes or cam.FieldOfView
-				Tema.animar(cam, 0.35, { FieldOfView = V.FOV })
+				if not efeitos() then Tema.animar(cam, 0.35, { FieldOfView = V.FOV }) end -- com Efeitos: rampa por quadro
 			elseif fovAntes then
 				Tema.animar(cam, 0.4, { FieldOfView = fovAntes })
 				fovAntes = nil
@@ -13307,6 +14695,14 @@ function VooUI.criar(ctx)
 			local ate = p:GetAttribute("VooAte")
 			tirarRastro(p.Character)
 			if typeof(ate) == "Vector3" then VooUI.poeira(ate - Vector3.new(0, 2.6, 0), true) end
+			local FX = efeitos()
+			if FX and typeof(ate) == "Vector3" and FX.perto(ate) then -- onda de choque no pouso
+				local pe = ate - Vector3.new(0, 2.6, 0)
+				FX.anel(pe, Color3.new(1, 1, 1), F.CHOQUE_RAIO, F.CHOQUE_T)
+				FX.anel(pe, C.neon, F.CHOQUE_RAIO * 0.6, F.CHOQUE_T * 0.8)
+				FX.bola(pe + Vector3.new(0, 1, 0), Color3.new(1, 1, 1), 9, 0.3)
+				if p == eu then FX.tremer(F.TREMOR, F.TREMOR_T) end
+			end
 			if p == eu then
 				cameraVoo(false)
 				ctx.som("uau")
@@ -13337,6 +14733,8 @@ function VooUI.criar(ctx)
 		local u = (voando and vf > vi and vi > 0) and math.clamp((agora - vi) / (vf - vi), 0, 1) or nil
 		faixa.Visible = voando and not ctx.menuAberto
 		vento.Visible = u ~= nil
+		local cam2 = workspace.CurrentCamera
+		if u and fovAntes and cam2 and efeitos() then cam2.FieldOfView = efeitos().fovVoo(fovAntes, V.FOV, u) end
 		if u then
 			for i, l in ipairs(VooUI.linhas(u, os.clock(), NL)) do
 				local tr = tracos[i]
@@ -13347,6 +14745,33 @@ function VooUI.criar(ctx)
 		end
 	end
 	VooUI.atualizar = atualizar
+
+	-- voo liso e nuvenzinhas de TODOS os jogadores (ROUBE-BONITO-FX)
+	local ultimaNuvem = setmetatable({}, { __mode = "k" })
+	function VooUI.suavizar(agora: number)
+		local FX = efeitos()
+		local lista = Players:GetPlayers()
+		local temEu = false
+		for _, p in ipairs(lista) do if p == eu then temEu = true end end
+		if not temEu then table.insert(lista, eu) end
+		for _, p in ipairs(lista) do
+			local ch = p.Character
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+			local cf = hrp and VooUI.cframeArco(Voo, p, agora)
+			if cf and (not FX or FX.perto(cf.Position)) then
+				if F.SUAVIZAR then hrp.CFrame = cf end
+				local t = os.clock()
+				if FX and t - (ultimaNuvem[p] or 0) >= F.NUVEM_INTERVALO then
+					ultimaNuvem[p] = t
+					FX.nuvem(cf.Position - cf.LookVector * 2.5)
+				end
+			end
+		end
+	end
+	RunService.RenderStepped:Connect(function()
+		local ok, err = pcall(VooUI.suavizar, ctx.agora())
+		if not ok and not VooUI.erroSuave then VooUI.erroSuave = err warn("[Voo] " .. tostring(err)) end
+	end)
 	RunService.RenderStepped:Connect(function()
 		local ok, err = pcall(atualizar)
 		if not ok and not VooUI.erro then VooUI.erro = err warn("[Voo] " .. tostring(err)) end
@@ -13354,4 +14779,4 @@ function VooUI.criar(ctx)
 end
 
 return VooUI
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000004C"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000004D"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000055"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000056"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
