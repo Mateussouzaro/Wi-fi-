@@ -254,3 +254,11 @@ Nunca publicar em outro universo (Porto Solaris 10777067411 / 10777060687, Fazen
   `production/qa/evidence/roube-bonito-mapa-*.png` (malhas pelo `<nome>_malha.json`; aproximação: sem bloom/partículas).
 - **Falta no Roblox:** ver as malhas carregadas (escala/nomes das MeshParts do glTF), a noite nos biomas escuros no
   celular, e o custo das 11 partículas. Não publicado.
+
+## PAUSADO (2026-12-13) — o dono pediu outro jogo
+- **No ar:** versão 10 (mapa v3, voo até a chave, 1 sniper, coberturas). Tudo depois disso NÃO está publicado.
+- **Pronto e salvo, sem publicar:** mapa bonito (malhas Blender, luz por bioma, partículas) e efeitos/animações
+  (UI/Efeitos, UI/Juice). Ícones da interface (5b31af2).
+- **Pela metade:** telas/botões (etapa 2B: kit de UI, tela de carregamento, polimento) e carros detalhados
+  (etapa 2A: piloto do supercarro só no scratchpad, nada salvo).
+- **Para retomar:** terminar 2A/2B, rodar o smoke real (`publicar.py --saved` → `testar_no_roblox.py`) e publicar.
