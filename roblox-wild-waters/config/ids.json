@@ -1,0 +1,4 @@
+{
+ "_leia": "UNICO arquivo de IDs do Roblox. 0 = ainda nao existe (experiencia ainda nao criada). build.py gera src/ReplicatedStorage/Shared/Ids.luau.",
+ "universo": 0, "lugar": 0, "produtos": {}, "passes": {}, "insignias": {}, "sons": {}, "imagens": {}, "malhas": {}
+}

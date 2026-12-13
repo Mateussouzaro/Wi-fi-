@@ -1,0 +1,43 @@
+{
+ "nome": "Jon 14 (barco inicial)",
+ "tris": {
+  "Deck_Plastic": 896,
+  "Hull_Paint": 818,
+  "Hull_Aluminium": 1718,
+  "Seats_Wood": 308,
+  "Deck_Metal": 768,
+  "Motor_Metal": 420,
+  "Motor_Plastic": 472,
+  "Propeller_Blades": 448
+ },
+ "texturas_px": {
+  "Hull_Paint": 1024,
+  "Hull_Aluminium": 1024,
+  "Seats_Wood": 512,
+  "Deck_Metal": 256,
+  "Deck_Plastic": 512,
+  "Motor_Plastic": 512,
+  "Motor_Metal": 512,
+  "Propeller_Blades": 128
+ },
+ "pivo_motor": [
+  0.0,
+  -7.360000133514404,
+  1.75
+ ],
+ "eixo_motor": "vertical (Blender Z / Roblox Y)",
+ "hub_helice": [
+  0.0,
+  -8.180000305175781,
+  -0.4399999976158142
+ ],
+ "eixo_helice": "Blender Y / Roblox Z",
+ "linha_dagua_z": 0.38,
+ "frente": "Blender +Y = Roblox -Z",
+ "tris_total": 5848,
+ "dims_studs_xyz": [
+  5.51,
+  15.96,
+  4.48
+ ]
+}
