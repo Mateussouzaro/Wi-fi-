@@ -56,6 +56,12 @@ function Mercado.construir(pai, cf)
 		parte(m, "Toldo", Vector3.new(1.1, 0.12, 7.4), cf * CFrame.new(-3.85 + i * 1.1, 6.5, 0.4) * CFrame.Angles(math.rad(-8), 0, 0), cor, Enum.Material.Fabric)
 	end
 	local placa = parte(m, "Placa", Vector3.new(5, 1.1, 0.2), cf * CFrame.new(0, 7.2, -3.05), MADE, Enum.Material.Wood)
+	-- WILD-TEMPO-ECONOMIA: lâmpada sob o toldo, acesa à noite (atributo LuzNoturna -> Modules/Tempo)
+	local lamp = parte(m, "Lampada", Vector3.new(0.7, 0.45, 0.7), cf * CFrame.new(0, 6, -1.6), Color3.fromRGB(255, 214, 150), Enum.Material.Neon)
+	lamp.CanCollide = false
+	lamp:SetAttribute("LuzNoturna", true)
+	local luzM = nova("PointLight", lamp, "Luz", { Color = Color3.fromRGB(255, 200, 140), Range = 18, Brightness = 1.6, Shadows = false })
+	luzM:SetAttribute("LuzNoturna", true)
 	local sg = nova("SurfaceGui", placa, "Texto", { Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
 		PixelsPerStud = 50, LightInfluence = 1 })
 	nova("TextLabel", sg, "Rotulo", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "PEIXARIA",

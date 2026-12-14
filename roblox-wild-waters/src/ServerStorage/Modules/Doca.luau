@@ -152,12 +152,21 @@ function Doca.construir(pai)
 	local xl = x0 + CL / 2 - 1
 	poste(est, "PosteLampiao", xl, g.zAgua - 1, topo, topo + 6, 0.2)
 	local bulbo = parte(est, "Lampiao", Vector3.new(0.7, 0.9, 0.7), CFrame.new(xl, topo + 6.2, g.zAgua - 1), Color3.fromRGB(255, 205, 140), Enum.Material.Neon)
-	local luz = Instance.new("PointLight")
-	luz.Color = Color3.fromRGB(255, 196, 130)
-	luz.Range = 16
-	luz.Brightness = 1.3
-	luz.Shadows = false
-	luz.Parent = bulbo
+	-- WILD-TEMPO-ECONOMIA: lampiões acendem à noite (atributo LuzNoturna -> Modules/Tempo); um em cada ponta da cabeça
+	local function lampiao(b)
+		b:SetAttribute("LuzNoturna", true)
+		local luz = Instance.new("PointLight")
+		luz.Color = Color3.fromRGB(255, 196, 130)
+		luz.Range = 18
+		luz.Brightness = 1.6
+		luz.Shadows = false
+		luz:SetAttribute("LuzNoturna", true)
+		luz.Parent = b
+	end
+	lampiao(bulbo)
+	local xl2 = x0 - CL / 2 + 1
+	poste(est, "PosteLampiao", xl2, g.zAgua - 1, topo, topo + 6, 0.2)
+	lampiao(parte(est, "Lampiao", Vector3.new(0.7, 0.9, 0.7), CFrame.new(xl2, topo + 6.2, g.zAgua - 1), Color3.fromRGB(255, 205, 140), Enum.Material.Neon))
 	-- placa
 	local xs = x0 - D.LARGURA / 2 - 2.5
 	poste(est, "PostePlaca", xs, g.zTerra - 2, topo - 2.5, topo + 4.2, 0.22)

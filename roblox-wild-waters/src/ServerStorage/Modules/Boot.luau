@@ -113,10 +113,12 @@ function Boot.iniciar(opts)
 		ctx.pesca = require(Modules.ServidorPesca).iniciar({
 			PlayerData = PD, Vara = Vara, agora = ctx.agora, enviar = enviar, dados = ctx.dados, posicao = ctx.posicao,
 			equipamento = function(plr) return ctx.loja.equipamento(plr) end,
-			-- WILD-PEIXES: noite (Lighting.ClockTime) ou chuva (Ambiente.chuva do tempo do servidor) liberam o Peixe Aurora
+			-- WILD-PEIXES: noite ou chuva (Ambiente.chuva do tempo do servidor) liberam o Peixe Aurora.
+			-- WILD-TEMPO-ECONOMIA: a noite vem da HORA DO SERVIDOR (Shared/Tempo), não do Lighting do cliente.
 			ambiente = function()
 				local Pesca = require(RS.Shared.Pesca)
-				return Pesca.ambiente(game:GetService("Lighting").ClockTime, require(RS.Shared.Ambiente).chuva(workspace:GetServerTimeNow()))
+				local t = ctx.agora()
+				return Pesca.ambiente(require(RS.Shared.Tempo).hora(t), require(RS.Shared.Ambiente).chuva(t))
 			end,
 			capturou = function(plr, p) if ctx.anuncios then ctx.anuncios.captura(plr, p) end end,
 			gastarIsca = function(plr) return ctx.loja.gastarIsca(plr) end,
@@ -205,6 +207,11 @@ function Boot.iniciar(opts)
 			end
 		end
 	end)
+	-- WILD-TEMPO-ECONOMIA: hora do servidor (atributos TempoDia/Hora/Noite), lampiões e lojas acendem à noite, Sky com lua
+	passo("tempo", function()
+		ctx.tempo = require(Modules.Tempo).iniciar({ agora = ctx.agora, raiz = workspace, lighting = game:GetService("Lighting") })
+		diag.tempo = { hora = ctx.tempo.hora() }
+	end)
 	passo("jogadores", function()
 		Players.PlayerRemoving:Connect(function(plr)
 			if ctx.barcos then
@@ -232,6 +239,7 @@ function Boot.iniciar(opts)
 	local function laco(dt)
 		if ctx.barcos then seguro("barcos", ctx.barcos.passo, dt, ctx.agora()) end
 		if ctx.pesca then seguro("pesca", ctx.pesca.passo, dt) end
+		if ctx.tempo then seguro("tempo", ctx.tempo.passo, dt) end
 		if ctx.autosave then
 			acSave += dt
 			if acSave >= ctx.autosave then

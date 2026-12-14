@@ -75,6 +75,12 @@ local function barraca(pai, nome, cf, titulo, corPlaca)
 	nova("TextLabel", sg, "Rotulo", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = titulo, TextScaled = true,
 		Font = Enum.Font.Merriweather, TextColor3 = Color3.fromRGB(250, 238, 210) })
 	-- a placa olha para -Z local: a Front da Part aponta para -Z, igual à frente da barraca
+	-- WILD-TEMPO-ECONOMIA: luz da loja sob o beiral, acesa à noite (atributo LuzNoturna -> Modules/Tempo)
+	local lamp = parte(m, "Lampada", Vector3.new(0.8, 0.5, 0.8), cf * CFrame.new(0, 5.9, -F / 2 + 1), Color3.fromRGB(255, 214, 150),
+		Enum.Material.Neon, { CanCollide = false })
+	lamp:SetAttribute("LuzNoturna", true)
+	local l = nova("PointLight", lamp, "Luz", { Color = Color3.fromRGB(255, 200, 140), Range = 20, Brightness = 1.8, Shadows = false })
+	l:SetAttribute("LuzNoturna", true)
 	return m, balcao
 end
 
