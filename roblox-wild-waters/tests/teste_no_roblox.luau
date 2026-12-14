@@ -4,6 +4,7 @@
 -- 1. espera o servidor subir sozinho (ServidorPronto) ou chama Boot.iniciar({ teste = true });
 -- 2. Diagnostico: doca, SpawnLocation, terreno com água, erros vazio;
 -- 3. Terrain:ReadVoxels: água no centro do rio em cada ponto de Config.MUNDO.PONTOS_AGUA; terra firme na margem;
+-- 3b. WILD-REGIAO1-FIX: histograma do material visível, água, luz, efeitos, chão por raycast da vegetação;
 -- 4. malha do barco (InsertService) carrega com as 8 MeshParts;
 -- 5. spawner com jogador falso (tabela): cria o barco na vaga, recusa o 2º pedido (espera); após 3 s (sem solver na
 --    sessão: integrador vertical do harness com a força real do jogo) o fundo do casco está no calado (sem afundar nem voar, sem NaN, em pé); sair remove o barco; Diagnostico.erros vazio de novo.
@@ -77,6 +78,85 @@ seguro("doca", function()
 	check("prompt Pegar barco", doca and doca:FindFirstChild("PegarBarco", true) ~= nil)
 end)
 
+-- 3b. WILD-REGIAO1-FIX: histograma do material VISÍVEL (topo de cada coluna) em volta da doca e no mapa inteiro,
+-- água/luz como o build.py e o Config, efeitos da água. (Antes o terreno sumia no jogo publicado: Terrain.Decoration.)
+seguro("regiao1", function()
+	local tr = workspace.Terrain
+	local Amb = require(RS.Shared.Ambiente)
+	local nTerr = 0
+	for _, c in ipairs(workspace:GetChildren()) do if c:IsA("Terrain") then nTerr += 1 end end
+	R.celulas = tr:CountCells()
+	check("terreno: um Terrain com células escritas", nTerr == 1 and R.celulas > 400000, nTerr .. " Terrain, " .. R.celulas .. " células")
+	local function hist(x0, x1, z0, z1, passo)
+		local h, div, n = {}, { aguaEmTerra = 0, terraNoRio = 0, vazio = 0, neveBaixa = 0 }, 0
+		for bx = x0, x1 - 1, 64 do
+			for bz = z0, z1 - 1, 64 do
+				local reg = Region3.new(Vector3.new(bx, Config.MUNDO.FUNDO_Y, bz), Vector3.new(math.min(bx + 64, x1), 200, math.min(bz + 64, z1))):ExpandToGrid(4)
+				local mats, occ = tr:ReadVoxels(reg, 4)
+				local cx, cz = reg.CFrame.Position.X - reg.Size.X / 2, reg.CFrame.Position.Z - reg.Size.Z / 2
+				for i = 1, mats.Size.X, passo do
+					for k = 1, mats.Size.Z, passo do
+						local top, ytop = Enum.Material.Air, nil
+						for j = mats.Size.Y, 1, -1 do
+							if mats[i][j][k] ~= Enum.Material.Air and occ[i][j][k] > 0 then top, ytop = mats[i][j][k], Config.MUNDO.FUNDO_Y + (j - 0.5) * 4 break end
+						end
+						n += 1
+						h[top.Name] = (h[top.Name] or 0) + 1
+						local x, z = cx + (i - 0.5) * 4, cz + (k - 0.5) * 4
+						local hp, _, ag = Terreno.coluna(x, z)
+						if top == Enum.Material.Air then div.vazio += 1
+						elseif ag and top ~= Enum.Material.Water and hp < ag - 0.5 then div.terraNoRio += 1
+						elseif not ag and top == Enum.Material.Water then div.aguaEmTerra += 1 end
+						if (top == Enum.Material.Snow or top == Enum.Material.Glacier) and ytop and ytop < Amb.NEVE.ALTURA - Amb.NEVE.RUIDO - 6 then div.neveBaixa += 1 end
+					end
+				end
+			end
+		end
+		return { colunas = n, topo = h, divergencias = div }
+	end
+	local DX = Config.DOCA.X
+	local hd = hist(DX - 64, DX + 64, -96, 96, 1)
+	local MO = Config.MUNDO.MOLDURA
+	local ht = hist(-MO.X, MO.X, -MO.Z, MO.Z, 2)
+	R.histDoca, R.histTudo = hd, ht
+	local function q(t, n) return t.topo[n] or 0 end
+	print("histograma doca: " .. HttpService:JSONEncode(hd.topo))
+	print("histograma mapa: " .. HttpService:JSONEncode(ht.topo) .. " divergências " .. HttpService:JSONEncode(ht.divergencias))
+	local terraDoca = hd.colunas - q(hd, "Water")
+	local verde = q(hd, "Grass") + q(hd, "LeafyGrass") + q(hd, "Pebble") + q(hd, "Sand") + q(hd, "Ground")
+	check("terreno doca: água no rio e chão de grama/cascalho nas margens", q(hd, "Water") > 150 and verde > terraDoca * 0.7,
+		"água " .. q(hd, "Water") .. ", grama/cascalho " .. verde .. "/" .. terraDoca)
+	check("terreno: água só no canal (sem água em terra, sem terra no rio)", ht.divergencias.aguaEmTerra <= 3 and ht.divergencias.terraNoRio <= ht.colunas * 0.01
+		and ht.divergencias.vazio == 0, HttpService:JSONEncode(ht.divergencias))
+	check("terreno: sem Glacier; neve só nos picos", q(ht, "Glacier") == 0 and q(ht, "Snow") > 0 and ht.divergencias.neveBaixa == 0,
+		"Snow " .. q(ht, "Snow") .. ", abaixo da cota " .. ht.divergencias.neveBaixa)
+	R.agua = { cor = tostring(tr.WaterColor), transparencia = tr.WaterTransparency, reflexo = tr.WaterReflectance,
+		onda = tr.WaterWaveSize, velocidade = tr.WaterWaveSpeed, decoracao = tr.Decoration }
+	print("água: " .. HttpService:JSONEncode(R.agua))
+	check("água: Config.AGUA aplicada, reflexo <= 0.4, Decoration do arquivo", tr.WaterColor == Config.AGUA.COR
+		and math.abs(tr.WaterReflectance - Config.AGUA.REFLEXO) < 1e-3 and tr.WaterReflectance <= 0.4 and tr.Decoration == true)
+	local cg = tr:GetMaterialColor(Enum.Material.Grass)
+	check("terreno: cores dos materiais (Ambiente.CORES)", cg == Amb.cor("Grass"), tostring(cg))
+	local L = game:GetService("Lighting")
+	local at = L:FindFirstChildOfClass("Atmosphere")
+	local cc = L:FindFirstChildOfClass("ColorCorrectionEffect")
+	R.luz = { clock = L.ClockTime, brilho = L.Brightness, exposicao = L.ExposureCompensation, difuso = L.EnvironmentDiffuseScale,
+		atmosfera = at and { densidade = at.Density, haze = at.Haze, glare = at.Glare, offset = at.Offset } or nil,
+		cor = cc and { brilho = cc.Brightness, contraste = cc.Contrast, saturacao = cc.Saturation } or nil }
+	print("luz: " .. HttpService:JSONEncode(R.luz))
+	check("luz: Atmosphere sutil e ColorCorrection leve", at ~= nil and at.Density <= 0.32 and at.Haze <= 1.6 and at.Glare <= 0.3
+		and cc ~= nil and math.abs(cc.Brightness) <= 0.05 and math.abs(cc.Contrast) <= 0.1)
+	local ef = workspace:FindFirstChild("Mundo") and workspace.Mundo:FindFirstChild("Efeitos")
+	local nE, nOnd = 0, 0
+	for _, d in ipairs(ef and ef:GetDescendants() or {}) do
+		if d:IsA("ParticleEmitter") then nE += 1 end
+		if d.Name == "Ondulacao" then nOnd += 1 end
+	end
+	R.efeitos = { emissores = nE, ondulacao = nOnd }
+	check("efeitos da água: espuma, borrifo, ondulação nas estacas", nE >= 14 and nE <= 45 and nOnd > 0, nE .. " emissores, " .. nOnd .. " estacas")
+	check("clima: ciclo de chuva com fase seca e chuvosa", Amb.chuva(0) == 0 and Amb.chuva(Amb.CLIMA.CICLO * 0.69) == 1)
+end)
+
 -- 4. malha do barco
 seguro("malha", function()
 	local BM = require(SS.Modules.BarcoModelo)
@@ -100,7 +180,8 @@ seguro("vegetacao", function()
 	local AJV = require(SS.Modules.Vegetacao).AJUSTES
 	R.vegetacao = DV and { origem = DV.origem, instancias = DV.instancias, malhas = DV.malhas, partes = DV.partes, tris = DV.tris,
 		reserva = DV.reserva, especies = DV.especies, arvores = (DV.arvores or 0) + (DV.pinheiros or 0), pedras = DV.pedras,
-		grama = DV.grama, juncos = DV.juncos, s = math.floor((os.clock() - t0v) * 10) / 10 } or { espera = os.clock() - t0v }
+		grama = DV.grama, juncos = DV.juncos, ninfeias = DV.ninfeias, samambaias = DV.samambaias, chao = DV.chao,
+		s = math.floor((os.clock() - t0v) * 10) / 10 } or { espera = os.clock() - t0v }
 	check("vegetação montada", DV ~= nil, DV and (DV.instancias .. " instâncias, " .. DV.malhas .. " malhas, ~" .. DV.tris .. " tris") or "sem diagnóstico")
 	if not DV then return end
 	local origens = {}
@@ -113,6 +194,8 @@ seguro("vegetacao", function()
 	check("vegetação: sem reserva de Parts", DV.reserva == 0, DV.reserva)
 	check("vegetação: orçamento (instâncias, tris)", DV.instancias <= AJV.MAX_INSTANCIAS and DV.tris <= AJV.MAX_TRIS,
 		DV.instancias .. "/" .. AJV.MAX_INSTANCIAS .. ", " .. DV.tris .. "/" .. AJV.MAX_TRIS)
+	check("vegetação: assentada no chão por raycast (>= 95%)", DV.chao ~= nil and DV.chao.raycast >= (DV.chao.raycast + DV.chao.puro) * 0.95,
+		DV.chao and (DV.chao.raycast .. " raycast / " .. DV.chao.puro .. " puro") or "sem contagem")
 	check("vegetação: três espécies de árvore", DV.especies.abeto > 0 and DV.especies.betula > 0 and DV.especies.amieiro > 0,
 		DV.especies.abeto .. "/" .. DV.especies.betula .. "/" .. DV.especies.amieiro)
 	local pasta = workspace:FindFirstChild("Vegetacao")

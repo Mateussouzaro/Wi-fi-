@@ -8,6 +8,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local Terreno = require(RS.Shared.Terreno)
+local Amb = require(RS.Shared.Ambiente)
 local M, A = Config.MUNDO, Config.AGUA
 local Mundo = {}
 
@@ -22,7 +23,12 @@ local function mat(n)
 	return m
 end
 local SUB = { Mud = "Mud", Sand = "Sand", Pebble = "Ground", Ground = "Ground", Grass = "Ground", LeafyGrass = "Ground",
-	Rock = "Rock", Slate = "Slate" }
+	Rock = "Rock", Slate = "Slate", Snow = "Rock" }
+
+--- Cores dos materiais do Terrain (Shared/Ambiente.CORES; Terrain:SetMaterialColor é permitido em script).
+function Mundo.cores(terrain)
+	for nome in pairs(Amb.CORES) do terrain:SetMaterialColor(Enum.Material[nome], Amb.cor(nome)) end
+end
 
 --- Escreve os voxels de uma área (studs, alinhada à grade de 4). area = { x0, x1, z0, z1 } (padrão: moldura inteira).
 --- espera: função chamada entre blocos (task.wait no jogo; nil nos testes). -> { blocos, voxels, agua }
@@ -151,7 +157,8 @@ end
 --- Monta tudo. -> { model = Folder "Mundo", terreno = resumo }
 --- Céu (WILD-AMBIENTE): céu padrão do Roblox (sem Sky: o rbxl.py não grava Content e um cubo de HDRI tem a orientação
 --- das faces sem como conferir aqui) + Atmosphere do build.py + nuvens dinâmicas do Terrain, fim de tarde nublado.
-Mundo.CEU = { COBERTURA = 0.64, DENSIDADE = 0.52, COR = Color3.fromRGB(255, 238, 220) }
+Mundo.CEU = { COBERTURA = Amb.CLIMA.NUVENS_SOL.COBERTURA, DENSIDADE = Amb.CLIMA.NUVENS_SOL.DENSIDADE,
+	COR = Color3.fromRGB(250, 250, 252) } -- WILD-REGIAO1-FIX: dia claro; o Clima.client fecha as nuvens na chuva
 function Mundo.ceu(terrain)
 	local c = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
 	c.Cover = Mundo.CEU.COBERTURA
@@ -179,9 +186,12 @@ function Mundo.construir(pai, opts)
 	end
 	local r = tenta("terreno", Mundo.terreno, terrain, opts.area, opts.espera)
 	tenta("agua", Mundo.agua, terrain)
+	tenta("cores", Mundo.cores, terrain)
 	tenta("ceu", Mundo.ceu, terrain)
 	tenta("cachoeira", Mundo.cachoeira, terrain, f)
 	tenta("limites", Mundo.limites, f)
+	local ef = tenta("efeitos", function() return require(script.Parent.AguaEfeitos).construir(f, pai) end)
+	if type(r) == "table" then r.efeitos = ef end
 	-- o Boot registra o erro no Diagnostico, mas só depois de tudo o que deu para montar já estar no mundo
 	if #erros > 0 then error(table.concat(erros, " | "), 0) end
 	return { model = f, terreno = r }

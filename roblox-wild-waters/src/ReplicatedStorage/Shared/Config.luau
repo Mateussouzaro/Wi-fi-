@@ -6,9 +6,9 @@ local Config = {}
 Config.AGUA = {
 	NIVEL = 0, -- superfície do rio principal
 	NIVEL_ALTO = 16, -- poço acima da cachoeira
-	COR = Color3.fromRGB(26, 74, 64), -- verde-azulado profundo (rio de águas claras com algas)
-	TRANSPARENCIA = 0.45,
-	REFLEXO = 0.55,
+	COR = Color3.fromRGB(20, 72, 60), -- verde-esmeralda profundo (WILD-REGIAO1-FIX; provisório)
+	TRANSPARENCIA = 0.62, -- mostra o leito claro na beira; o fundo escuro (lama) dá o tom das partes fundas
+	REFLEXO = 0.3, -- reflete céu e montanhas sem virar espelho branco (era 0.55)
 	ONDA_TAMANHO = 0.3, -- Terrain.WaterWaveSize (0..1 stud)
 	ONDA_VELOCIDADE = 9, -- Terrain.WaterWaveSpeed (ciclos por minuto)
 }

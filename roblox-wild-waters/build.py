@@ -88,14 +88,15 @@ SERVICE_PROPS = {
     "Workspace": '<float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool>'
                  '<int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">512</int>'
                  '<token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token>',
-    "Lighting": '<token name="Technology">4</token><float name="Brightness">2.6</float>'
-                '<float name="ExposureCompensation">0.1</float><float name="ShadowSoftness">0.2</float>'
-                '<float name="EnvironmentDiffuseScale">1</float><float name="EnvironmentSpecularScale">1</float>'
-                '<bool name="GlobalShadows">true</bool><float name="ClockTime">17.4</float>'
+    # WILD-REGIAO1-FIX: manhã clara (referências do dono: rio esmeralda, céu azul, névoa leve), sol macio com sombra
+    "Lighting": '<token name="Technology">4</token><float name="Brightness">2.4</float>'
+                '<float name="ExposureCompensation">0</float><float name="ShadowSoftness">0.25</float>'
+                '<float name="EnvironmentDiffuseScale">0.85</float><float name="EnvironmentSpecularScale">0.9</float>'
+                '<bool name="GlobalShadows">true</bool><float name="ClockTime">10.2</float>'
                 '<float name="GeographicLatitude">38</float>'
-                '<Color3 name="Ambient"><R>0.27</R><G>0.25</G><B>0.24</B></Color3>'
-                '<Color3 name="OutdoorAmbient"><R>0.52</R><G>0.47</G><B>0.43</B></Color3>'
-                '<Color3 name="ColorShift_Top"><R>1</R><G>0.86</G><B>0.68</B></Color3>',
+                '<Color3 name="Ambient"><R>0.24</R><G>0.25</G><B>0.26</B></Color3>'
+                '<Color3 name="OutdoorAmbient"><R>0.47</R><G>0.49</G><B>0.50</B></Color3>'
+                '<Color3 name="ColorShift_Top"><R>1</R><G>0.95</G><B>0.86</B></Color3>',
 }
 
 
@@ -106,14 +107,15 @@ def _cor(nome, r, g, b):
 # Filhos do Lighting gravados no lugar. Sky padrão do Roblox (sem Sky: o Content não vai no binário do rbxl.py),
 # tingido pela Atmosphere. DepthOfField desligado (celular).
 LIGHTING_FILHOS = (
-    ("Atmosphere", "WildAtmosfera", '<float name="Density">0.33</float><float name="Offset">0.22</float>'
-     '<float name="Glare">0.55</float><float name="Haze">1.9</float>' + _cor("Color", 206, 186, 160) + _cor("Decay", 112, 120, 136)),
-    ("BloomEffect", "WildBloom", '<bool name="Enabled">true</bool><float name="Intensity">0.35</float>'
-     '<float name="Size">24</float><float name="Threshold">1.6</float>'),
-    ("SunRaysEffect", "WildRaios", '<bool name="Enabled">true</bool><float name="Intensity">0.045</float>'
-     '<float name="Spread">0.5</float>'),
-    ("ColorCorrectionEffect", "WildCor", '<bool name="Enabled">true</bool><float name="Brightness">0.01</float>'
-     '<float name="Contrast">0.07</float><float name="Saturation">0.06</float>' + _cor("TintColor", 255, 244, 230)),
+    # névoa azul de distância (montanhas a 300+ studs somem no azul; o perto fica limpo): Density/Haze baixos, Glare pouco
+    ("Atmosphere", "WildAtmosfera", '<float name="Density">0.27</float><float name="Offset">0.1</float>'
+     '<float name="Glare">0.18</float><float name="Haze">1.3</float>' + _cor("Color", 196, 211, 222) + _cor("Decay", 108, 128, 150)),
+    ("BloomEffect", "WildBloom", '<bool name="Enabled">true</bool><float name="Intensity">0.25</float>'
+     '<float name="Size">24</float><float name="Threshold">1.7</float>'),
+    ("SunRaysEffect", "WildRaios", '<bool name="Enabled">true</bool><float name="Intensity">0.04</float>'
+     '<float name="Spread">0.6</float>'),
+    ("ColorCorrectionEffect", "WildCor", '<bool name="Enabled">true</bool><float name="Brightness">0</float>'
+     '<float name="Contrast">0.06</float><float name="Saturation">0.08</float>' + _cor("TintColor", 255, 250, 244)),
     ("DepthOfFieldEffect", "WildFoco", '<bool name="Enabled">false</bool><float name="FarIntensity">0.1</float>'
      '<float name="FocusDistance">150</float><float name="InFocusRadius">120</float><float name="NearIntensity">0</float>'),
 )

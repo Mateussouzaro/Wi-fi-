@@ -842,6 +842,9 @@ function Inst.ReadVoxels(_, reg, res)
 	end
 	return mats, occ
 end
+MATERIAL_CORES = {}
+function Inst.SetMaterialColor(_, m, c) terrMat(m, "SetMaterialColor") MATERIAL_CORES[m] = c end
+function Inst.GetMaterialColor(_, m) return MATERIAL_CORES[m] end
 function Inst.FillWedge(_, c, size, m)
 	if type(c) ~= "table" or not c.__cf then error("FillWedge: CFrame expected", 2) end
 	terrMat(m, "FillWedge")

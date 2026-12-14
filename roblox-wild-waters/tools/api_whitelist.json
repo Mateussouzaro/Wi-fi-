@@ -1,5 +1,5 @@
 {
- "_leia": "Lista branca do tools/lint_api.py, gerada do código (--gerar) e conferida contra o API-Dump.json público (MaximumADHD/Roblox-Client-Tracker). Nomes fora do dump NÃO entram: viram erro do lint. 'pendentes' = erros conhecidos só nos arquivos listados (de outra etapa: dono + correção), avisados sem quebrar; em qualquer outro arquivo são erro. 'Decoration' (Terrain) entra à mão em 'restritos': o dump diz None, mas o servidor ao vivo recusa a gravação por script (WILD-REGIAO1-FIX).",
+ "_leia": "Lista branca do tools/lint_api.py, gerada do código (--gerar) e conferida contra o API-Dump.json público (MaximumADHD/Roblox-Client-Tracker). Nomes fora do dump NÃO entram: viram erro do lint. 'pendentes' = erros conhecidos só nos arquivos listados (de outra etapa: dono + correção), avisados sem quebrar; em qualquer outro arquivo são erro.",
  "conferido": {},
  "enums": {
   "ActuatorRelativeTo": [
@@ -18,6 +18,10 @@
   "CollisionFidelity": [
    "Box",
    "Hull"
+  ],
+  "DevCameraOcclusionMode": [
+   "Invisicam",
+   "Zoom"
   ],
   "Font": [
    "GothamBlack",
@@ -53,6 +57,7 @@
    "Atomic"
   ],
   "NormalId": [
+   "Bottom",
    "Front",
    "Right",
    "Top"
@@ -65,11 +70,19 @@
    "Block",
    "Cylinder"
   ],
+  "ParticleEmitterShape": [
+   "Box"
+  ],
+  "ParticleEmitterShapeStyle": [
+   "Volume"
+  ],
   "ParticleOrientation": [
+   "VelocityParallel",
    "VelocityPerpendicular"
   ],
   "RaycastFilterType": [
-   "Exclude"
+   "Exclude",
+   "Include"
   ],
   "RenderPriority": [
    "Camera"
@@ -100,10 +113,6 @@
   ],
   "ZIndexBehavior": [
    "Sibling"
-  ],
-  "DevCameraOcclusionMode": [
-   "Zoom",
-   "Invisicam"
   ]
  },
  "classes": [
@@ -146,6 +155,7 @@
   "WorldModel"
  ],
  "propriedades": [
+  "Acceleration",
   "ActionText",
   "Active",
   "Ambient",
@@ -178,18 +188,22 @@
   "Density",
   "DevCameraOcclusionMode",
   "Duration",
+  "EmissionDirection",
   "Enabled",
   "Face",
   "FieldOfView",
+  "FilterDescendantsInstances",
   "FilterType",
   "Focus",
   "Font",
   "Force",
   "Grip",
   "HoldDuration",
+  "IgnoreWater",
   "Image",
   "Jump",
   "KeyboardKeyCode",
+  "Lifetime",
   "LightColor",
   "LightDirection",
   "LightInfluence",
@@ -201,6 +215,7 @@
   "Neutral",
   "ObjectText",
   "OnInvoke",
+  "Orientation",
   "PaddingBottom",
   "PaddingTop",
   "Parent",
@@ -213,13 +228,18 @@
   "RequiresHandle",
   "RequiresLineOfSight",
   "ResetOnSpawn",
+  "RotSpeed",
+  "Rotation",
   "Scale",
   "SeatPart",
   "Shadows",
   "Shape",
+  "ShapeStyle",
   "Sit",
   "Size",
   "SizingMode",
+  "Speed",
+  "SpreadAngle",
   "Text",
   "TextColor3",
   "TextScaled",

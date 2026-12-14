@@ -2,7 +2,10 @@
 -- usam a mesma superfície da água na flutuação). Story: WILD-FATIA. Valores em Shared/Config (MUNDO, AGUA, ONDAS).
 -- Rio sinuoso ao longo de X; profundidade com poços e corredeiras; margem de fora da curva rochosa e íngreme, de dentro
 -- lamacenta e suave; morros atrás e montanhas na moldura; degrau da cachoeira em CACHOEIRA.X (poço alto a montante).
+-- WILD-REGIAO1-FIX: margem de dentro = cascalho -> campo de grama -> chão de floresta (antes lama); leito claro no raso e
+-- escuro no fundo; corredeiras rochosas; prateleira de cascalho sob o píer; neve só nos picos (Shared/Ambiente).
 local Config = require(script.Parent.Config)
+local Amb = require(script.Parent.Ambiente)
 local M, A = Config.MUNDO, Config.AGUA
 local Terreno = {}
 
@@ -55,13 +58,34 @@ end
 local function nivelBase(x) -- nível contínuo (para as margens no degrau)
 	return lerp(A.NIVEL_ALTO, A.NIVEL, suave(CX - CL, CX + CL, x))
 end
+--- peso (0..1) de corredeira em x e a profundidade dela
+function Terreno.corredeira(x)
+	local ra = Amb.CORREDEIRA_RAMPA
+	for _, c in ipairs(Amb.CORREDEIRAS) do
+		if x > c.x0 - ra and x < c.x1 + ra then
+			return suave(c.x0 - ra, c.x0, x) * (1 - suave(c.x1, c.x1 + ra, x)), c.prof
+		end
+	end
+	return 0, nil
+end
 function Terreno.profundidade(x)
 	local p = R.PROF + R.PROF_VAR * sin(x / R.PROF_P + 0.4)
 	p = p + 6 * math.exp(-((x - (CX + 22)) / 16) ^ 2) -- poço de mergulho embaixo da cachoeira
+	local cr, pc = Terreno.corredeira(x)
+	if cr > 0 then p = lerp(p, pc, cr) end
 	return p
 end
 
 local D = Config.DOCA
+--- peso (0..1) da prateleira sob o píer (deck + cabeça em T + vagas ao lado), só na margem norte
+local function sobPier(x, z)
+	local zb = Terreno.margemNorte(D.X)
+	local mg = Amb.PIER.MARGEM
+	local x0 = D.X - D.CABECA.LARGURA / 2 - mg
+	local x1 = D.X + D.CABECA.LARGURA / 2 + mg
+	local z0 = zb - D.AGUA - D.CABECA.FUNDO - mg
+	return (1 - suave(0, mg, x0 - x)) * (1 - suave(0, mg, x - x1)) * (1 - suave(0, mg, z0 - z)) * (z <= zb + 2 and 1 or 0)
+end
 --- peso da clareira da doca (0..1), só na margem norte
 local function clareira(x, z, e, s)
 	if s <= 0 then return 0 end
@@ -91,10 +115,17 @@ function Terreno.coluna(x, z)
 			mat = "Rock"
 		else
 			h = nivel - d
+			local sp = sobPier(x, z)
+			if sp > 0 then h = math.max(h, lerp(h, D.POSTE_FUNDO + Amb.PIER.FOLGA, sp)) end
 			agua = nivel
-			if d > 5 then mat = "Mud"
-			elseif d > 2.4 then mat = fbm(x / 14, z / 14) > 0.52 and "Ground" or "Pebble"
-			else mat = fbm(x / 7 + 9, z / 7) > 0.45 and "Sand" or "Pebble" end
+			d = nivel - h
+			local L = Amb.LEITO
+			if Terreno.corredeira(x) > 0.4 then mat = fbm(x / 5, z / 5) > 0.45 and "Rock" or "Pebble"
+			elseif sp > 0.5 then mat = "Pebble"
+			elseif d > L.FUNDO then mat = fbm(x / 11 + 3, z / 11) > L.ROCHA_FUNDO and "Rock" or "Mud"
+			elseif d > L.MEIO then mat = fbm(x / 14, z / 14) > 0.5 and "Ground" or "Mud"
+			elseif d > L.RASO then mat = fbm(x / 9, z / 9) > 0.4 and "Pebble" or "Ground"
+			else mat = fbm(x / 7 + 9, z / 7) > 0.5 and "Sand" or "Pebble" end
 		end
 	else
 		local e = (abs(s) - 1) * meia -- distância da borda da água
@@ -114,18 +145,34 @@ function Terreno.coluna(x, z)
 		-- clareira da doca: chão plano logo abaixo do deck
 		h = lerp(h, D.ALTURA - 0.4, cl)
 		local acima = h - nb
-		if acima < 1.3 and e < largura then
-			mat = ladoFora and (fbm(x / 6, z / 6) > 0.5 and "Slate" or "Rock") or "Mud"
+		local AM, AN = Amb.MARGEM, Amb.NEVE
+		if acima < 1.3 and e < largura and ladoFora then
+			mat = fbm(x / 6, z / 6) > 0.5 and "Slate" or "Rock"
 		elseif cl > 0.5 then
-			mat = "Ground"
-		elseif fm > 0.55 and h > 55 then
-			mat = fbm(x / 20, z / 20) > 0.5 and "Slate" or "Rock"
+			-- rampa de cascalho da margem até o píer (o caminho), grama em volta
+			mat = abs(x - D.X) < D.LARGURA / 2 + 2.5 and "Pebble" or "Grass"
+		elseif e < AM.CASCALHO and not ladoFora then
+			mat = fbm(x / 5 + 2, z / 5) > 0.58 and "Sand" or "Pebble"
+		elseif fm > 0.55 and h > AN.ROCHA then
+			if h > AN.ALTURA + (fbm(x / 30 + 7, z / 30) - 0.5) * 2 * AN.RUIDO then mat = "Snow"
+			else mat = fbm(x / 20, z / 20) > 0.5 and "Slate" or "Rock" end
 		elseif ladoFora and e < largura * 1.6 then
 			mat = "Rock"
+		elseif e < AM.CAMPO then
+			mat = "Grass"
 		else
-			mat = fbm(x / 23 + 4, z / 23) > 0.5 and "LeafyGrass" or "Grass"
+			local fl = fbm(x / 17 + 4, z / 17)
+			mat = fl > AM.CHAO_FLORESTA and "Ground" or (fl > 0.42 and "LeafyGrass" or "Grass")
 		end
-		if not degrau and nivel and h < nivel then agua = nivel end
+		if not degrau and nivel and h < nivel then
+			if e < Amb.MARGEM.CAMPO / 2 then
+				-- beira alagada: leito de cascalho/areia (nunca grama debaixo d'água)
+				agua = nivel
+				if not ladoFora then mat = fbm(x / 5 + 2, z / 5) > 0.58 and "Sand" or "Pebble" end
+			else
+				h = nivel + 0.6 -- baixada longe do rio: chão seco, sem poça solta no meio do campo
+			end
+		end
 	end
 	return h, mat, agua, { s = s, curvatura = k, ladoFora = ladoFora, degrau = degrau }
 end

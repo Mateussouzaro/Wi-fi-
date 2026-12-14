@@ -1,4 +1,4 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">512</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties><Item class="Terrain" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Terrain</string><bool name="Decoration">true</bool><float name="GrassLength">0.7</float></Properties></Item></Item><Item class="Lighting" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><float name="Brightness">2.6</float><float name="ExposureCompensation">0.1</float><float name="ShadowSoftness">0.2</float><float name="EnvironmentDiffuseScale">1</float><float name="EnvironmentSpecularScale">1</float><bool name="GlobalShadows">true</bool><float name="ClockTime">17.4</float><float name="GeographicLatitude">38</float><Color3 name="Ambient"><R>0.27</R><G>0.25</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.52</R><G>0.47</G><B>0.43</B></Color3><Color3 name="ColorShift_Top"><R>1</R><G>0.86</G><B>0.68</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">WildAtmosfera</string><float name="Density">0.33</float><float name="Offset">0.22</float><float name="Glare">0.55</float><float name="Haze">1.9</float><Color3 name="Color"><R>0.8078</R><G>0.7294</G><B>0.6275</B></Color3><Color3 name="Decay"><R>0.4392</R><G>0.4706</G><B>0.5333</B></Color3></Properties></Item><Item class="BloomEffect" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">WildBloom</string><bool name="Enabled">true</bool><float name="Intensity">0.35</float><float name="Size">24</float><float name="Threshold">1.6</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">WildRaios</string><bool name="Enabled">true</bool><float name="Intensity">0.045</float><float name="Spread">0.5</float></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">WildCor</string><bool name="Enabled">true</bool><float name="Brightness">0.01</float><float name="Contrast">0.07</float><float name="Saturation">0.06</float><Color3 name="TintColor"><R>1.0000</R><G>0.9569</G><B>0.9020</B></Color3></Properties></Item><Item class="DepthOfFieldEffect" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">WildFoco</string><bool name="Enabled">false</bool><float name="FarIntensity">0.1</float><float name="FocusDistance">150</float><float name="InFocusRadius">120</float><float name="NearIntensity">0</float></Properties></Item></Item><Item class="ReplicatedFirst" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">ReplicatedFirst</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Carregamento</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: tela de carregamento no ReplicatedFirst (Story: WILD-MARKETING). Roda antes do resto do jogo chegar:
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">512</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties><Item class="Terrain" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Terrain</string><bool name="Decoration">true</bool><float name="GrassLength">0.7</float></Properties></Item></Item><Item class="Lighting" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><float name="Brightness">2.4</float><float name="ExposureCompensation">0</float><float name="ShadowSoftness">0.25</float><float name="EnvironmentDiffuseScale">0.85</float><float name="EnvironmentSpecularScale">0.9</float><bool name="GlobalShadows">true</bool><float name="ClockTime">10.2</float><float name="GeographicLatitude">38</float><Color3 name="Ambient"><R>0.24</R><G>0.25</G><B>0.26</B></Color3><Color3 name="OutdoorAmbient"><R>0.47</R><G>0.49</G><B>0.50</B></Color3><Color3 name="ColorShift_Top"><R>1</R><G>0.95</G><B>0.86</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">WildAtmosfera</string><float name="Density">0.27</float><float name="Offset">0.1</float><float name="Glare">0.18</float><float name="Haze">1.3</float><Color3 name="Color"><R>0.7686</R><G>0.8275</G><B>0.8706</B></Color3><Color3 name="Decay"><R>0.4235</R><G>0.5020</G><B>0.5882</B></Color3></Properties></Item><Item class="BloomEffect" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">WildBloom</string><bool name="Enabled">true</bool><float name="Intensity">0.25</float><float name="Size">24</float><float name="Threshold">1.7</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">WildRaios</string><bool name="Enabled">true</bool><float name="Intensity">0.04</float><float name="Spread">0.6</float></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">WildCor</string><bool name="Enabled">true</bool><float name="Brightness">0</float><float name="Contrast">0.06</float><float name="Saturation">0.08</float><Color3 name="TintColor"><R>1.0000</R><G>0.9804</G><B>0.9569</B></Color3></Properties></Item><Item class="DepthOfFieldEffect" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">WildFoco</string><bool name="Enabled">false</bool><float name="FarIntensity">0.1</float><float name="FocusDistance">150</float><float name="InFocusRadius">120</float><float name="NearIntensity">0</float></Properties></Item></Item><Item class="ReplicatedFirst" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">ReplicatedFirst</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Carregamento</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: tela de carregamento no ReplicatedFirst (Story: WILD-MARKETING). Roda antes do resto do jogo chegar:
 -- tira a tela padrão do Roblox, mostra a capa (TelaCarregamento) e libera o JOGAR quando o servidor subiu (atributo
 -- ServidorPronto do Boot no Workspace), o personagem existe e o ContentProvider pré-carregou as imagens principais
 -- (com tempo máximo). JOGAR (toque, clique, Enter ou botão A) faz o fade; fecha sozinha após 25 s (segurança).
@@ -300,7 +300,66 @@ function Tela:_destruir()
 end
 
 return Tela
-]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: TODOS os valores de jogo ajustáveis (data-driven). Story: WILD-FATIA (fatia vertical: rio, doca, barco).
+]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: a cara da Região 1 "Rio Esmeralda" em DADOS (Story: WILD-REGIAO1-FIX). Cores dos materiais do Terrain,
+-- faixas da margem (cascalho -> campo com grama -> chão de floresta), leito do rio por profundidade, corredeiras,
+-- neve dos picos, efeitos da água e o ciclo de chuva. Separado de Shared/Config para não mexer no arquivo compartilhado.
+-- Cores e tempos são PROVISÓRIOS (tirados das referências do dono); o art-director decide os finais.
+local Ambiente = {}
+
+--- Terrain:SetMaterialColor (RGB). Verdes frios de rio de montanha; cascalho cinza-quente; neve quase branca.
+Ambiente.CORES = {
+	Grass = { 92, 122, 56 }, LeafyGrass = { 70, 94, 48 }, Ground = { 92, 80, 60 }, Pebble = { 128, 122, 110 },
+	Sand = { 150, 136, 106 }, Mud = { 56, 50, 40 }, Rock = { 104, 106, 104 }, Slate = { 82, 86, 88 }, Snow = { 236, 240, 246 },
+}
+
+--- Margem de dentro da curva, a partir da linha d'água (studs): cascalho/areia, depois campo de grama, depois floresta.
+Ambiente.MARGEM = { CASCALHO = 6, CAMPO = 30, CHAO_FLORESTA = 0.62 } -- CHAO_FLORESTA: fbm acima disto = Ground (folhiço)
+
+--- Leito por profundidade (studs abaixo do nível): raso claro (areia/cascalho) -> médio -> fundo escuro (lama/rocha).
+Ambiente.LEITO = { RASO = 1.8, MEIO = 4.2, FUNDO = 7, ROCHA_FUNDO = 0.64 }
+
+--- Corredeiras: trechos rasos e rochosos com espuma (x0..x1, profundidade no centro). Rampas de RAMPA studs.
+Ambiente.CORREDEIRAS = { { x0 = -208, x1 = -160, prof = 3.0 }, { x0 = 234, x1 = 272, prof = 2.4 } }
+Ambiente.CORREDEIRA_RAMPA = 10
+
+--- Neve só nos picos da moldura: acima de ALTURA ± RUIDO (studs); ROCHA = abaixo disto a encosta da montanha ainda é campo.
+Ambiente.NEVE = { ALTURA = 112, RUIDO = 14, ROCHA = 62 }
+
+--- Prateleira de cascalho sob o píer: o leito sobe até POSTE_FUNDO + FOLGA para as estacas entrarem no fundo.
+Ambiente.PIER = { FOLGA = 0.8, MARGEM = 4 }
+
+--- Efeitos da água (partículas baratas; números por emissor). Orçamento: ~40 emissores, < 600 partículas vivas.
+Ambiente.EFEITOS = {
+	ESPUMA = { POR_CORREDEIRA = 5, TAXA = 5, VIDA = { 2, 3.2 }, TAMANHO = { 2.5, 7 } },
+	BORRIFO = { POR_CORREDEIRA = 3, TAXA = 7 },
+	ONDULACAO = { MAX = 14, TAXA = 0.7, VIDA = 2.4, TAMANHO = { 0.8, 4.5 } },
+	CACHOEIRA_BORRIFO = 26,
+}
+
+--- Ciclo de chuva (igual para todos: função do tempo do servidor). CICLO s; chove entre INICIO e FIM (fração do ciclo),
+--- com RAMPA de entrada/saída. Cliente: gotas em volta da câmera, respingos e anéis na água, nuvens mais fechadas.
+Ambiente.CLIMA = {
+	CICLO = 900, INICIO = 0.58, FIM = 0.8, RAMPA = 0.04,
+	NUVENS_SOL = { COBERTURA = 0.6, DENSIDADE = 0.45 }, NUVENS_CHUVA = { COBERTURA = 0.9, DENSIDADE = 0.82 },
+	GOTAS = 320, RESPINGOS = 110, ANEIS = 50, RAIO = 55, ALTURA = 42,
+}
+
+--- Intensidade da chuva em [0, 1] no tempo t (segundos do servidor). Pura.
+function Ambiente.chuva(t)
+	local C = Ambiente.CLIMA
+	local f = (t % C.CICLO) / C.CICLO
+	if f < C.INICIO or f > C.FIM then return 0 end
+	local a = math.min((f - C.INICIO) / C.RAMPA, (C.FIM - f) / C.RAMPA, 1)
+	return a * a * (3 - 2 * a)
+end
+
+function Ambiente.cor(nome)
+	local c = Ambiente.CORES[nome]
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+
+return Ambiente
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: TODOS os valores de jogo ajustáveis (data-driven). Story: WILD-FATIA (fatia vertical: rio, doca, barco).
 -- Unidades: studs, segundos, studs/s. 1 stud ≈ 0,28 m. Nenhum módulo deve ter números de jogo fora daqui.
 local Config = {}
 
@@ -308,9 +367,9 @@ local Config = {}
 Config.AGUA = {
 	NIVEL = 0, -- superfície do rio principal
 	NIVEL_ALTO = 16, -- poço acima da cachoeira
-	COR = Color3.fromRGB(26, 74, 64), -- verde-azulado profundo (rio de águas claras com algas)
-	TRANSPARENCIA = 0.45,
-	REFLEXO = 0.55,
+	COR = Color3.fromRGB(20, 72, 60), -- verde-esmeralda profundo (WILD-REGIAO1-FIX; provisório)
+	TRANSPARENCIA = 0.62, -- mostra o leito claro na beira; o fundo escuro (lama) dá o tom das partes fundas
+	REFLEXO = 0.3, -- reflete céu e montanhas sem virar espelho branco (era 0.55)
 	ONDA_TAMANHO = 0.3, -- Terrain.WaterWaveSize (0..1 stud)
 	ONDA_VELOCIDADE = 9, -- Terrain.WaterWaveSpeed (ciclos por minuto)
 }
@@ -370,6 +429,7 @@ Config.BARCO = {
 	CASCO = Vector3.new(5.2, 1.4, 14), -- caixa de colisão (o fundo fica em y local 0)
 	DENSIDADE = 0.32,
 	ASSENTO = Vector3.new(-1.2, 1.72, 6.3), -- topo do banco de trás (piloto na cana do leme)
+	PASSAGEIRO = Vector3.new(0, 1.72, -3.5), -- topo do banco da frente (Seat do passageiro, WILD-EXPERIENCIA)
 	PIVO_MOTOR = Vector3.new(0, 1.75, 7.36),
 	HUB_HELICE = Vector3.new(0, -0.44, 8.18),
 	PONTOS = {
@@ -402,7 +462,7 @@ Config.BARCO = {
 }
 
 --- Spawner (um barco por jogador).
-Config.SPAWNER = { MAX_SERVIDOR = 16, ESPERA = 4, SENTAR = true, DIST_PROMPT = 12 }
+Config.SPAWNER = { MAX_SERVIDOR = 16, ESPERA = 4, SENTAR = false, DIST_PROMPT = 12 } -- SENTAR: WILD-EXPERIENCIA usa o prompt Embarcar
 
 --- Câmera de perseguição do barco (cliente).
 Config.CAMERA = { ATRAS = 24, ALTURA = 8, OLHAR_FRENTE = 10, SUAVE = 5, FOV = 70, FOV_VEL = 10 }
@@ -532,19 +592,45 @@ Config.VARA = {
 
 --- Cardumes visíveis (só no cliente). ZONAS = x do centro de cada região de cardume ao longo do rio.
 Config.CARDUMES = {
-	ZONAS = { -180, -90, 20, 150, 250 },
+	ZONAS = { -180, -90, 20, 118, 150, 250 }, -- 118 = ao lado da doca (x = 120), visível do píer
 	POR_ZONA = { 6, 12 },
 	RAIO = 26, -- meia-extensão (x) da zona
 	MARGEM = 6, -- distância mínima das margens
-	PROF = { 1.2, 2.6 }, -- profundidade do nado (abaixo do nível)
+	PROF = { 0.7, 1.8 }, -- profundidade do nado (abaixo do nível; raso o bastante para ver da doca)
 	VEL = { 2.5, 4.5 },
 	LOD_LONGE = 170, -- além disto (da câmera) a zona some
 	LOD_MEIO = 80, -- além disto: atualiza a 10 Hz e sem nado dos ossos
 	SEMENTE = 913,
 }
 
+-- =====================================================================================================================
+-- WILD-EXPERIENCIA (Story: WILD-EXPERIENCIA): o que o jogador sente no celular. Spawn no píer, câmera que não atravessa
+-- a doca nem o casco, embarque/desembarque seguro, mira automática na água, dica da primeira vez, UI longe dos
+-- controles do Roblox. Shared/Experiencia usa estes números.
+-- =====================================================================================================================
+Config.EXPERIENCIA = {
+	SPAWN_Z = 3, -- o SpawnLocation fica no píer, SPAWN_Z studs além da borda da água (olhando para o rio, -Z)
+	CAMERA = {
+		MIN_ZOOM = 6, MAX_ZOOM = 42, -- sem primeira pessoa (entrava no casco) e sem câmera longe demais
+		OCLUSAO = "Zoom", -- Enum.DevCameraOcclusionMode.Zoom: a câmera encosta em vez de atravessar
+		ACIMA_AGUA = 1.2, -- a câmera nunca desce abaixo de NIVEL + isto (nada de câmera debaixo do píer)
+		FOLGA_CASCO = 0.6, -- folga em volta da caixa do casco: dentro dela a câmera sobe para fora
+	},
+	SAIDA = {
+		DIST_DOCA = 14, -- saiu do barco a até isto do píer: vai para o píer; senão fica em pé no convés
+		DECK = Vector3.new(0, 3.7, -1), -- HumanoidRootPart no convés (local ao centro do Casco), entre os bancos
+		ALTURA = 3.1, -- HumanoidRootPart acima do deck do píer
+		BORDA = 1.2, -- distância mínima da borda do píer
+	},
+	MIRA = { PASSO_ANGULO = 15, PASSO_FORCA = 0.1 }, -- busca da água mais perto quando o lance cai em terra
+	ENTRADA_MORTA = 0.08, -- zona morta do analógico ao dirigir
+	-- UI: botões do Roblox no celular (PlayerModule): pulo pequeno (tela com menor eixo <= 500 px) ou grande
+	PULO = { MENOR = 500, PEQUENO = { DIREITA = 95, ALTURA = 90, TAM = 70 }, GRANDE = { DIREITA = 170, ALTURA = 210, TAM = 120 } },
+	ANALOGICO = { LARGURA = 0.4, TOPO = 0.45 }, -- área do analógico dinâmico (fração da tela, canto inferior esquerdo)
+}
+
 return Config
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">ControleBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: aplica a FisicaBarco a um barco montado (Model com PrimaryPart "Casco", VectorForce "Forca" e
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">ControleBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: aplica a FisicaBarco a um barco montado (Model com PrimaryPart "Casco", VectorForce "Forca" e
 -- AlignOrientation "Alinhar"). Roda onde a física do barco roda: servidor quando não há piloto (dono de rede = servidor)
 -- e no cliente do piloto (dono de rede = piloto). Story: WILD-FATIA.
 local Config = require(script.Parent.Config)
@@ -611,7 +697,7 @@ end
 function ControleBarco.esquecer(barco) estados[barco] = nil end
 
 return ControleBarco
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Esquema</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: esquema VERSIONADO do save do jogador (PlayerData guarda exatamente isto). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">Esquema</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: esquema VERSIONADO do save do jogador (PlayerData guarda exatamente isto). Story: WILD-PESCA.
 -- Mudança de campo: subir VERSAO e escrever a migração em Esquema.migrar (nunca apagar dado do jogador).
 --   peixes[uid] = { e = especieId, p = peso kg, c = comprimento cm, r = raridade (índice), t = os.time(), f = favorito }
 --   recordes[especieId] = maior peso; stats = contadores; prefs.protegerRaros = "Vender tudo" pula favoritos e raros.
@@ -692,7 +778,129 @@ function Esquema.contar(d)
 end
 
 return Esquema
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">FisicaBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: matemática PURA do barco (sem Instances): empuxo por pontos do casco, motor/arrasto, giro e orientação
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Experiencia</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: regras puras da experiência do jogador (Story: WILD-EXPERIENCIA). Sem Instances: testável no mock.
+--   areasDoca/pontoNaDoca: retângulos pisáveis do píer e o ponto seguro mais perto;
+--   saidaBarco: onde o personagem fica ao sair do barco (píer se perto, senão em pé no convés; nunca na água);
+--   guardaCamera/cameraBarco: a câmera não entra no casco nem desce abaixo da água (nada de câmera debaixo do píer);
+--   entradaBarco: acelerador/leme do VehicleSeat ou, se zerados, do analógico do celular (PlayerModule);
+--   aplicarCamera: zoom mínimo/máximo e oclusão Zoom num Player ou no StarterPlayer;
+--   zonasToque: retângulos do pulo e do analógico do Roblox no celular (a UI do jogo fica fora deles).
+-- Números: Config.EXPERIENCIA.
+local Config = require(script.Parent.Config)
+local E = Config.EXPERIENCIA
+local Experiencia = {}
+
+local function clamp(x, a, b) if x < a then return a elseif x > b then return b end return x end
+
+--- Retângulos pisáveis do píer a partir de Doca.geometria(). -> { { x0, x1, z0, z1, y, nome } }
+function Experiencia.areasDoca(g)
+	local D = Config.DOCA
+	return {
+		{ x0 = g.x0 - D.LARGURA / 2, x1 = g.x0 + D.LARGURA / 2, z0 = g.zAgua, z1 = g.zTerra, y = g.topo, nome = "pier" },
+		{ x0 = g.x0 - D.CABECA.LARGURA / 2, x1 = g.x0 + D.CABECA.LARGURA / 2, z0 = g.zCabeca, z1 = g.zAgua, y = g.topo, nome = "cabeca" },
+	}
+end
+
+--- Ponto do píer mais perto de p (no plano XZ), a borda studs das bordas. -> Vector3 (no deck), distância | nil
+function Experiencia.pontoNaDoca(areas, p, borda)
+	borda = borda or 0
+	local melhor, dm = nil, math.huge
+	for _, a in ipairs(areas or {}) do
+		local x = clamp(p.X, a.x0 + borda, a.x1 - borda)
+		local z = clamp(p.Z, a.z0 + borda, a.z1 - borda)
+		local d = math.sqrt((p.X - x) ^ 2 + (p.Z - z) ^ 2)
+		if d < dm then melhor, dm = Vector3.new(x, a.y, z), d end
+	end
+	return melhor, melhor and dm or nil
+end
+
+local function plano(v, padrao)
+	local f = Vector3.new(v.X, 0, v.Z)
+	return f.Magnitude > 1e-3 and f.Unit or padrao
+end
+
+--- Onde o HumanoidRootPart fica ao sair do barco (casco = CFrame do centro do Casco).
+--- -> CFrame (em pé, olhando para o barco ou para a proa), "doca" | "convés"
+function Experiencia.saidaBarco(casco, areas)
+	local S = E.SAIDA
+	local p = casco.Position
+	local q, d = Experiencia.pontoNaDoca(areas, p, S.BORDA)
+	if q and d <= S.DIST_DOCA then
+		local pos = Vector3.new(q.X, q.Y + S.ALTURA, q.Z)
+		return CFrame.lookAt(pos, pos + plano(p - q, Vector3.new(0, 0, -1))), "doca"
+	end
+	local pos = casco:PointToWorldSpace(S.DECK)
+	return CFrame.lookAt(pos, pos + plano(casco.LookVector, Vector3.new(0, 0, -1))), "convés"
+end
+
+--- Corrige a posição da câmera: fora das caixas (cascos; { cf, size }) e acima da água quando o foco está acima dela.
+--- -> Vector3, mudou (bool)
+function Experiencia.guardaCamera(pos, foco, caixas, nivel)
+	local C = E.CAMERA
+	local novo = pos
+	for _, cx in ipairs(caixas or {}) do
+		local l = cx.cf:PointToObjectSpace(novo)
+		local h = cx.size / 2
+		local f = C.FOLGA_CASCO
+		if math.abs(l.X) < h.X + f and math.abs(l.Y) < h.Y + f and math.abs(l.Z) < h.Z + f then
+			novo = cx.cf:PointToWorldSpace(Vector3.new(l.X, h.Y + f, l.Z))
+		end
+	end
+	if nivel and foco and foco.Y > nivel and novo.Y < nivel + C.ACIMA_AGUA then
+		novo = Vector3.new(novo.X, nivel + C.ACIMA_AGUA, novo.Z)
+	end
+	return novo, (novo - pos).Magnitude > 1e-4
+end
+
+--- Caixa da câmera de um casco (a caixa de colisão + a borda da malha acima dela).
+function Experiencia.caixaCasco(cfCasco)
+	local B = Config.BARCO
+	local extra = 1.6 -- a amurada da malha passa ~0,7 do topo da caixa de colisão
+	return { cf = cfCasco * CFrame.new(0, extra / 2, 0), size = B.CASCO + Vector3.new(0, extra, 0) }
+end
+
+--- Câmera de perseguição do barco: atrás e acima, olhando à frente; nunca no casco nem na água. -> CFrame
+function Experiencia.cameraBarco(cfCasco, nivel)
+	local C = Config.CAMERA
+	local look = plano(cfCasco.LookVector, Vector3.new(0, 0, -1))
+	local pos = cfCasco.Position
+	local alvo = pos + look * C.OLHAR_FRENTE + Vector3.new(0, 1.5, 0)
+	local olho = pos - look * C.ATRAS + Vector3.new(0, C.ALTURA, 0)
+	olho = Experiencia.guardaCamera(olho, alvo, { Experiencia.caixaCasco(cfCasco) }, nivel)
+	return CFrame.lookAt(olho, alvo)
+end
+
+--- Entrada do piloto: VehicleSeat (teclado/gamepad) ou, se zerado, o vetor do analógico (x = direita, z = -frente).
+--- -> acelerador, leme (-1..1)
+function Experiencia.entradaBarco(acel, leme, mv)
+	acel, leme = acel or 0, leme or 0
+	if math.abs(acel) > 0.01 or math.abs(leme) > 0.01 then return clamp(acel, -1, 1), clamp(leme, -1, 1) end
+	if mv and mv.Magnitude > E.ENTRADA_MORTA then return clamp(-mv.Z, -1, 1), clamp(mv.X, -1, 1) end
+	return 0, 0
+end
+
+--- Zoom e oclusão da câmera num Player (servidor) ou no StarterPlayer.
+function Experiencia.aplicarCamera(alvo)
+	local C = E.CAMERA
+	alvo.CameraMinZoomDistance = C.MIN_ZOOM
+	alvo.CameraMaxZoomDistance = C.MAX_ZOOM
+	alvo.DevCameraOcclusionMode = Enum.DevCameraOcclusionMode[C.OCLUSAO]
+end
+
+--- Retângulos (px, na tela W x H) do botão de pulo e da área do analógico do Roblox no celular.
+--- -> { pulo = { x, y, w, h }, analogico = { x, y, w, h } }
+function Experiencia.zonasToque(W, H)
+	local P = E.PULO
+	local j = math.min(W, H) <= P.MENOR and P.PEQUENO or P.GRANDE
+	local A = E.ANALOGICO
+	return {
+		pulo = { W - j.DIREITA, H - j.ALTURA, j.TAM, j.TAM },
+		analogico = { 0, H * A.TOPO, W * A.LARGURA, H * (1 - A.TOPO) },
+	}
+end
+
+return Experiencia
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">FisicaBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: matemática PURA do barco (sem Instances): empuxo por pontos do casco, motor/arrasto, giro e orientação
 -- alvo. Usada por Shared/ControleBarco no servidor (barco sem piloto) e no cliente do piloto. Story: WILD-FATIA.
 -- Valores em Config.BARCO. Convenções Roblox: frente = -Z, yaw > 0 gira para a esquerda, pitch > 0 levanta a proa,
 -- roll > 0 levanta o boreste (+X).
@@ -781,7 +989,7 @@ function FisicaBarco.orientacao(yaw, pitch, roll)
 end
 
 return FisicaBarco
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json. NÃO EDITAR: mude o JSON e rode python3 build.py.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json. NÃO EDITAR: mude o JSON e rode python3 build.py.
 -- Id 0 = ainda não existe no Roblox (o jogo usa a reserva: carro de código, som/imagem ausente).
 return {
 	universo = 10781751037,
@@ -812,7 +1020,7 @@ return {
 		veg_rochas = 74292368447879,
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">NadoPeixe</string><ProtectedString name="Source"><![CDATA[--!strict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">NadoPeixe</string><ProtectedString name="Source"><![CDATA[--!strict
 -- NadoPeixe: procedural swim for skinned fish (Bone.Transform yaw wave along Head -> Spine1..4 -> Tail).
 -- Same formula and numbers as the Blender preview (tools/modelagem/peixe_param.py, peixes.json "nado"):
 --   angle_k(t) = amp_k * sin(2*pi*freq*t - fase*k), k = bone index in the chain.
@@ -856,7 +1064,7 @@ function NadoPeixe.aplicar(ossos: { Bone }, cfg, t: number, intensidade: number?
 end
 
 return NadoPeixe
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Pesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: REGRAS PURAS da pesca (sem Instances; servidor decide, cliente só desenha a prévia). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Pesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: REGRAS PURAS da pesca (sem Instances; servidor decide, cliente só desenha a prévia). Story: WILD-PESCA.
 -- Fonte: design/peixes-venda-raridade.md (raridades, preço) e Config.PESCA/ESPECIES/RARIDADES/PESO/NIVEL.
 -- Todo sorteio recebe rng: () -> [0, 1) (servidor: Random.new; testes: gerador com semente) => determinístico.
 --   lance: forcaCarga (vai e vem) -> distancia -> validarLance (água funda, nada por cima) -> arco/vooT
@@ -939,6 +1147,41 @@ function Pesca.validarLance(origem, dir, forca, agua, bloqueado)
 	local ponto = Vector3.new(x, nivel, z)
 	if bloqueado and bloqueado(ponto) then return false, "bloqueado" end
 	return true, ponto, d
+end
+
+--- Mira automática (WILD-EXPERIENCIA): o lance caiu fora d'água. Procura, entre os lances possíveis (ângulos de
+--- EXPERIENCIA.MIRA.PASSO_ANGULO em volta, forças de PASSO_FORCA), o ponto VÁLIDO mais perto do ponto mirado.
+--- -> dir (Vector3 unitário), forca, ponto, distancia | nil (nenhuma água ao alcance)
+function Pesca.mirarAgua(origem, dir, forca, agua, bloqueado)
+	if typeof(origem) ~= "Vector3" and type(origem) ~= "table" then return nil end
+	local M = Config.EXPERIENCIA.MIRA
+	local dx, dz = 0, -1
+	if (typeof(dir) == "Vector3" or type(dir) == "table") and numero(dir.X) and numero(dir.Z) then
+		local m = math.sqrt(dir.X * dir.X + dir.Z * dir.Z)
+		if m >= 0.3 then dx, dz = dir.X / m, dir.Z / m end
+	end
+	local f0 = clamp(numero(forca) and forca or 0, P.FORCA_MIN, 1)
+	local d0 = Pesca.distancia(f0)
+	local ax, az = origem.X + dx * d0, origem.Z + dz * d0
+	local a0 = math.atan2(dz, dx)
+	local cands = {}
+	for k = 0, 359, M.PASSO_ANGULO do
+		local f = P.FORCA_MIN
+		while f <= 1 + 1e-9 do
+			local a = a0 + math.rad(k)
+			local d = Pesca.distancia(f)
+			local x, z = origem.X + math.cos(a) * d, origem.Z + math.sin(a) * d
+			table.insert(cands, { a = a, f = math.min(f, 1), e = (x - ax) ^ 2 + (z - az) ^ 2, i = #cands + 1 })
+			f += M.PASSO_FORCA
+		end
+	end
+	table.sort(cands, function(p, q) if p.e ~= q.e then return p.e < q.e end return p.i < q.i end)
+	for _, c in ipairs(cands) do
+		local v = Vector3.new(math.cos(c.a), 0, math.sin(c.a))
+		local ok, ponto, dist = Pesca.validarLance(origem, v, c.f, agua, bloqueado)
+		if ok then return v, c.f, ponto, dist end
+	end
+	return nil
 end
 
 -- ----------------------------------------------------------------------------------------------- espera
@@ -1101,7 +1344,7 @@ function Pesca.passoBriga(b, segurando, dt, rng)
 end
 
 return Pesca
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: remotos (ReplicatedStorage.Remotos). Story: WILD-FATIA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: remotos (ReplicatedStorage.Remotos). Story: WILD-FATIA.
 -- Aviso (servidor -> cliente): { chave = "barco_pronto" | "espera" | "limite" | "sem_vaga" }.
 local Remotes = {}
 Remotes.PASTA = "Remotos"
@@ -1134,11 +1377,14 @@ function Remotes.criar(pai)
 end
 
 return Remotes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o relevo da Região 1 "Rio Esmeralda" como FUNÇÕES PURAS (servidor monta os voxels; cliente e servidor
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o relevo da Região 1 "Rio Esmeralda" como FUNÇÕES PURAS (servidor monta os voxels; cliente e servidor
 -- usam a mesma superfície da água na flutuação). Story: WILD-FATIA. Valores em Shared/Config (MUNDO, AGUA, ONDAS).
 -- Rio sinuoso ao longo de X; profundidade com poços e corredeiras; margem de fora da curva rochosa e íngreme, de dentro
 -- lamacenta e suave; morros atrás e montanhas na moldura; degrau da cachoeira em CACHOEIRA.X (poço alto a montante).
+-- WILD-REGIAO1-FIX: margem de dentro = cascalho -> campo de grama -> chão de floresta (antes lama); leito claro no raso e
+-- escuro no fundo; corredeiras rochosas; prateleira de cascalho sob o píer; neve só nos picos (Shared/Ambiente).
 local Config = require(script.Parent.Config)
+local Amb = require(script.Parent.Ambiente)
 local M, A = Config.MUNDO, Config.AGUA
 local Terreno = {}
 
@@ -1191,13 +1437,34 @@ end
 local function nivelBase(x) -- nível contínuo (para as margens no degrau)
 	return lerp(A.NIVEL_ALTO, A.NIVEL, suave(CX - CL, CX + CL, x))
 end
+--- peso (0..1) de corredeira em x e a profundidade dela
+function Terreno.corredeira(x)
+	local ra = Amb.CORREDEIRA_RAMPA
+	for _, c in ipairs(Amb.CORREDEIRAS) do
+		if x > c.x0 - ra and x < c.x1 + ra then
+			return suave(c.x0 - ra, c.x0, x) * (1 - suave(c.x1, c.x1 + ra, x)), c.prof
+		end
+	end
+	return 0, nil
+end
 function Terreno.profundidade(x)
 	local p = R.PROF + R.PROF_VAR * sin(x / R.PROF_P + 0.4)
 	p = p + 6 * math.exp(-((x - (CX + 22)) / 16) ^ 2) -- poço de mergulho embaixo da cachoeira
+	local cr, pc = Terreno.corredeira(x)
+	if cr > 0 then p = lerp(p, pc, cr) end
 	return p
 end
 
 local D = Config.DOCA
+--- peso (0..1) da prateleira sob o píer (deck + cabeça em T + vagas ao lado), só na margem norte
+local function sobPier(x, z)
+	local zb = Terreno.margemNorte(D.X)
+	local mg = Amb.PIER.MARGEM
+	local x0 = D.X - D.CABECA.LARGURA / 2 - mg
+	local x1 = D.X + D.CABECA.LARGURA / 2 + mg
+	local z0 = zb - D.AGUA - D.CABECA.FUNDO - mg
+	return (1 - suave(0, mg, x0 - x)) * (1 - suave(0, mg, x - x1)) * (1 - suave(0, mg, z0 - z)) * (z <= zb + 2 and 1 or 0)
+end
 --- peso da clareira da doca (0..1), só na margem norte
 local function clareira(x, z, e, s)
 	if s <= 0 then return 0 end
@@ -1227,10 +1494,17 @@ function Terreno.coluna(x, z)
 			mat = "Rock"
 		else
 			h = nivel - d
+			local sp = sobPier(x, z)
+			if sp > 0 then h = math.max(h, lerp(h, D.POSTE_FUNDO + Amb.PIER.FOLGA, sp)) end
 			agua = nivel
-			if d > 5 then mat = "Mud"
-			elseif d > 2.4 then mat = fbm(x / 14, z / 14) > 0.52 and "Ground" or "Pebble"
-			else mat = fbm(x / 7 + 9, z / 7) > 0.45 and "Sand" or "Pebble" end
+			d = nivel - h
+			local L = Amb.LEITO
+			if Terreno.corredeira(x) > 0.4 then mat = fbm(x / 5, z / 5) > 0.45 and "Rock" or "Pebble"
+			elseif sp > 0.5 then mat = "Pebble"
+			elseif d > L.FUNDO then mat = fbm(x / 11 + 3, z / 11) > L.ROCHA_FUNDO and "Rock" or "Mud"
+			elseif d > L.MEIO then mat = fbm(x / 14, z / 14) > 0.5 and "Ground" or "Mud"
+			elseif d > L.RASO then mat = fbm(x / 9, z / 9) > 0.4 and "Pebble" or "Ground"
+			else mat = fbm(x / 7 + 9, z / 7) > 0.5 and "Sand" or "Pebble" end
 		end
 	else
 		local e = (abs(s) - 1) * meia -- distância da borda da água
@@ -1250,18 +1524,34 @@ function Terreno.coluna(x, z)
 		-- clareira da doca: chão plano logo abaixo do deck
 		h = lerp(h, D.ALTURA - 0.4, cl)
 		local acima = h - nb
-		if acima < 1.3 and e < largura then
-			mat = ladoFora and (fbm(x / 6, z / 6) > 0.5 and "Slate" or "Rock") or "Mud"
+		local AM, AN = Amb.MARGEM, Amb.NEVE
+		if acima < 1.3 and e < largura and ladoFora then
+			mat = fbm(x / 6, z / 6) > 0.5 and "Slate" or "Rock"
 		elseif cl > 0.5 then
-			mat = "Ground"
-		elseif fm > 0.55 and h > 55 then
-			mat = fbm(x / 20, z / 20) > 0.5 and "Slate" or "Rock"
+			-- rampa de cascalho da margem até o píer (o caminho), grama em volta
+			mat = abs(x - D.X) < D.LARGURA / 2 + 2.5 and "Pebble" or "Grass"
+		elseif e < AM.CASCALHO and not ladoFora then
+			mat = fbm(x / 5 + 2, z / 5) > 0.58 and "Sand" or "Pebble"
+		elseif fm > 0.55 and h > AN.ROCHA then
+			if h > AN.ALTURA + (fbm(x / 30 + 7, z / 30) - 0.5) * 2 * AN.RUIDO then mat = "Snow"
+			else mat = fbm(x / 20, z / 20) > 0.5 and "Slate" or "Rock" end
 		elseif ladoFora and e < largura * 1.6 then
 			mat = "Rock"
+		elseif e < AM.CAMPO then
+			mat = "Grass"
 		else
-			mat = fbm(x / 23 + 4, z / 23) > 0.5 and "LeafyGrass" or "Grass"
+			local fl = fbm(x / 17 + 4, z / 17)
+			mat = fl > AM.CHAO_FLORESTA and "Ground" or (fl > 0.42 and "LeafyGrass" or "Grass")
 		end
-		if not degrau and nivel and h < nivel then agua = nivel end
+		if not degrau and nivel and h < nivel then
+			if e < Amb.MARGEM.CAMPO / 2 then
+				-- beira alagada: leito de cascalho/areia (nunca grama debaixo d'água)
+				agua = nivel
+				if not ladoFora then mat = fbm(x / 5 + 2, z / 5) > 0.58 and "Sand" or "Pebble" end
+			else
+				h = nivel + 0.6 -- baixada longe do rio: chão seco, sem poça solta no meio do campo
+			end
+		end
 	end
 	return h, mat, agua, { s = s, curvatura = k, ladoFora = ladoFora, degrau = degrau }
 end
@@ -1301,10 +1591,12 @@ end
 function Terreno.margemNorte(x) return Terreno.centro(x) + Terreno.largura(x) / 2 end
 
 return Terreno
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">TextosPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: textos da pesca (UI e avisos). Story: WILD-PESCA. Todo texto visível da pesca sai daqui.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">TextosPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: textos da pesca (UI e avisos). Story: WILD-PESCA. Todo texto visível da pesca sai daqui.
 return {
 	LANCAR = "LANÇAR",
 	SEGURE = "Segure para carregar",
+	DICA_PRIMEIRA = "Segure LANÇAR para escolher a força e solte para lançar", -- WILD-EXPERIENCIA: até o 1º lance
+	EQUIPAR = "PEGAR VARA",
 	PUXAR = "PUXAR!",
 	RECOLHER = "Recolher",
 	REEL = "SEGURAR",
@@ -1346,14 +1638,149 @@ return {
 		nada_vender = "Nada para vender",
 		devagar = "Calma!",
 		sem_dados = "Carregando seus dados...",
+		mira_ajustada = "Mirei na água mais perto",
+		longe_agua = "Chegue mais perto da água para lançar",
+		barco_de_outro = "Este barco é de outro jogador: use Sentar",
+		ocupado_banco = "Lugar ocupado",
+		barco_pronto = "Seu barco está ao lado do píer: toque em Embarcar",
+		espera = "Espere um pouco para pedir outro barco",
+		limite = "Muitos barcos no rio agora, tente daqui a pouco",
+		sem_vaga = "Sem vaga no píer agora, tente daqui a pouco",
 	},
 }
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: ponto de entrada do servidor (Story: WILD-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: ponto de entrada do servidor (Story: WILD-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
 require(game:GetService("ServerStorage"):WaitForChild("Modules"):WaitForChild("Boot")).iniciar()
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">BarcoModelo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta o barco inicial (jon14). Malha enviada pela Open Cloud (Ids.modelos.jon14, InsertService:LoadAsset,
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">AguaEfeitos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: efeitos baratos da água da Região 1 (Story: WILD-REGIAO1-FIX). Partículas em Parts invisíveis ancoradas:
+-- espuma deitada na água e borrifo nas corredeiras, ondulação nas estacas do píer que estão na água, borrifo e espuma
+-- no poço da cachoeira. Números em Shared/Ambiente.EFEITOS (orçamento: ~40 emissores, < 600 partículas vivas).
+-- Textura: fumaça embutida do Roblox (rbxasset); sem imagem enviada. A chuva fica no cliente (Clima.client).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Amb = require(RS.Shared.Ambiente)
+local Terreno = require(RS.Shared.Terreno)
+local A, M, E = Config.AGUA, Config.MUNDO, Amb.EFEITOS
+local AguaEfeitos = {}
+
+local FUMACA = "rbxasset://textures/particles/smoke_main.dds"
+local ESPUMA_COR = Color3.fromRGB(236, 244, 241)
+
+local function ancora(pai, nome, pos, tam)
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Transparency = 1
+	p.Size = tam
+	p.CFrame = CFrame.new(pos)
+	p.Parent = pai
+	return p
+end
+
+local function seq(a, b) return NumberSequence.new({ NumberSequenceKeypoint.new(0, a), NumberSequenceKeypoint.new(1, b) }) end
+
+--- emissor deitado na água (anéis/espuma): sobe devagar, então a face fica horizontal
+local function deitado(pai, nome, taxa, vida, t0, t1, transp)
+	local e = Instance.new("ParticleEmitter")
+	e.Name = nome
+	e.Texture = FUMACA
+	e.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Shape = Enum.ParticleEmitterShape.Box
+	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	e.Speed = NumberRange.new(0.05, 0.15)
+	e.Rate = taxa
+	e.Lifetime = NumberRange.new(vida[1], vida[2])
+	e.Size = seq(t0, t1)
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, transp),
+		NumberSequenceKeypoint.new(1, 1) })
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-12, 12)
+	e.Color = ColorSequence.new(ESPUMA_COR)
+	e.LightInfluence = 1
+	e.Parent = pai
+	return e
+end
+
+--- borrifo branco que pula e cai
+local function borrifo(pai, nome, taxa, vel, tam)
+	local e = Instance.new("ParticleEmitter")
+	e.Name = nome
+	e.Texture = FUMACA
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Speed = NumberRange.new(vel[1], vel[2])
+	e.SpreadAngle = Vector2.new(35, 35)
+	e.Acceleration = Vector3.new(0, -28, 0)
+	e.Rate = taxa
+	e.Lifetime = NumberRange.new(0.6, 1)
+	e.Size = seq(tam[1], tam[2])
+	e.Transparency = seq(0.35, 1)
+	e.Rotation = NumberRange.new(0, 360)
+	e.Color = ColorSequence.new(ESPUMA_COR)
+	e.LightInfluence = 0.9
+	e.Parent = pai
+	return e
+end
+
+--- Monta em pai (Folder "Efeitos"); raiz = onde está a Doca (workspace). -> contagem
+function AguaEfeitos.construir(pai, raiz)
+	local f = Instance.new("Folder")
+	f.Name = "Efeitos"
+	local r = { espuma = 0, borrifo = 0, ondulacao = 0, cachoeira = 0, emissores = 0 }
+	-- corredeiras: faixas de espuma deitada e borrifo nas pedras
+	local ES, BO = E.ESPUMA, E.BORRIFO
+	for ci, c in ipairs(Amb.CORREDEIRAS) do
+		for i = 1, ES.POR_CORREDEIRA do
+			local x = c.x0 + (c.x1 - c.x0) * (i - 0.5) / ES.POR_CORREDEIRA
+			local nivel = Terreno.nivel(x) or A.NIVEL
+			local p = ancora(f, "Corredeira" .. ci, Vector3.new(x, nivel + 0.08, Terreno.centro(x)),
+				Vector3.new((c.x1 - c.x0) / ES.POR_CORREDEIRA, 0.2, Terreno.largura(x) * 0.7))
+			deitado(p, "Espuma", ES.TAXA, ES.VIDA, ES.TAMANHO[1], ES.TAMANHO[2], 0.5)
+			r.espuma += 1
+			if i % 2 == 1 and r.borrifo < BO.POR_CORREDEIRA * ci then
+				borrifo(p, "Borrifo", BO.TAXA, { 3, 6 }, { 0.6, 1.8 })
+				r.borrifo += 1
+			end
+		end
+	end
+	-- ondulação nas estacas do píer que cruzam a linha d'água
+	local OD = E.ONDULACAO
+	local doca = raiz and raiz:FindFirstChild("Doca")
+	for _, d in ipairs(doca and doca:GetDescendants() or {}) do
+		if r.ondulacao >= OD.MAX then break end
+		if d:IsA("BasePart") and d.Name == "Poste" then
+			local alt = math.max(d.Size.X, d.Size.Y, d.Size.Z)
+			local pos = d.Position
+			if pos.Y - alt / 2 < A.NIVEL and pos.Y + alt / 2 > A.NIVEL then
+				local p = ancora(f, "Ondulacao", Vector3.new(pos.X, A.NIVEL + 0.06, pos.Z), Vector3.new(0.6, 0.1, 0.6))
+				deitado(p, "Anel", OD.TAXA, { OD.VIDA * 0.8, OD.VIDA * 1.2 }, OD.TAMANHO[1], OD.TAMANHO[2], 0.72)
+				r.ondulacao += 1
+			end
+		end
+	end
+	-- cachoeira: borrifo forte e espuma no poço de mergulho
+	local C = M.CACHOEIRA
+	local xb = C.X + C.LARGURA_X / 2 + 3
+	local base = ancora(f, "CachoeiraPoco", Vector3.new(xb, A.NIVEL + 0.1, Terreno.centro(xb)),
+		Vector3.new(6, 0.2, Terreno.largura(C.X) * 0.7))
+	borrifo(base, "Borrifo", E.CACHOEIRA_BORRIFO, { 8, 14 }, { 1, 3.2 })
+	deitado(base, "Espuma", ES.TAXA * 1.5, ES.VIDA, ES.TAMANHO[1] * 1.4, ES.TAMANHO[2] * 1.4, 0.4)
+	r.cachoeira = 2
+	f.Parent = pai
+	for _, d in ipairs(f:GetDescendants()) do
+		if d:IsA("ParticleEmitter") then r.emissores = r.emissores + 1 end
+	end
+	return r
+end
+
+return AguaEfeitos
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">BarcoModelo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta o barco inicial (jon14). Malha enviada pela Open Cloud (Ids.modelos.jon14, InsertService:LoadAsset,
 -- como os carros do Roube um Carro); se falhar ou o id for 0, um casco de Parts (reserva). Story: WILD-FATIA.
 -- Estrutura: Model "Barco" { Casco (PrimaryPart, colisão invisível) + malhas soldadas, EixoMotor (Motor6D MotorLeme)
--- com Motor_*, EixoHelice (Motor6D MotorHelice) com Propeller_Blades, VehicleSeat "Assento", Forca (VectorForce),
+-- com Motor_*, EixoHelice (Motor6D MotorHelice) com Propeller_Blades, VehicleSeat "Assento" (prompt Embarcar), Seat
+-- "Passageiro" (prompt Sentar), Forca (VectorForce),
 -- Alinhar (AlignOrientation), Popa/Proa (rastro, ondulação, borrifo), Som "Motor" }. Origem do CFrame = fundo do casco.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
@@ -1521,6 +1948,19 @@ function BarcoModelo.criar(cf)
 	solta(assento)
 	assento.CanTouch = true
 	soldar(casco, assento)
+	-- WILD-EXPERIENCIA: banco do passageiro (Seat comum, qualquer jogador) e prompts claros para subir a bordo
+	local pass = nova("Seat", m, "Passageiro", { Size = Vector3.new(1.8, 0.2, 1.2), CFrame = cf * CFrame.new(B.PASSAGEIRO - Vector3.new(0, 0.1, 0)),
+		Transparency = 1 })
+	solta(pass)
+	pass.CanTouch = true
+	soldar(casco, pass)
+	local function prompt(seat, nome, acao, objeto)
+		local att = nova("Attachment", seat, "Prompt", { Position = Vector3.new(0, 1.6, 0) })
+		return nova("ProximityPrompt", att, nome, { ActionText = acao, ObjectText = objeto, HoldDuration = 0,
+			MaxActivationDistance = Config.SPAWNER.DIST_PROMPT, KeyboardKeyCode = Enum.KeyCode.E, RequiresLineOfSight = false })
+	end
+	prompt(assento, "Embarcar", "Embarcar", "Pilotar o Jon 14")
+	prompt(pass, "Sentar", "Sentar", "Passageiro")
 	-- física
 	local centro = nova("Attachment", casco, "Centro")
 	nova("VectorForce", casco, "Forca", { Attachment0 = centro, RelativeTo = Enum.ActuatorRelativeTo.World, ApplyAtCenterOfMass = true,
@@ -1553,15 +1993,19 @@ end
 function BarcoModelo._reiniciar() cacheMalha = nil end
 
 return BarcoModelo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Barcos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: spawner e serviço dos barcos (servidor autoritativo). Story: WILD-FATIA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Barcos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: spawner e serviço dos barcos (servidor autoritativo). Story: WILD-FATIA.
 -- - Prompt "Pegar barco" na doca -> um barco por jogador (pedir de novo troca o barco), espera entre pedidos, teto por
 --   servidor, vaga livre ao lado da doca; senta o jogador no assento. Sai do jogo -> barco some.
 -- - Dono de rede = piloto (o cliente roda Shared/ControleBarco); sem piloto = servidor roda a física (Heartbeat).
 -- - Só o dono pilota (outro jogador é tirado do assento). Velocidade suspeita ou NaN -> servidor retoma/remove.
+-- - WILD-EXPERIENCIA: o barco aparece na vaga ao lado do píer; prompt "Embarcar" (dono -> assento do piloto) e "Sentar"
+--   (qualquer um -> Passageiro). Saiu do assento (botão Sair, pulo, intruso tirado, barco removido) -> o personagem vai
+--   para o ponto seguro (Shared/Experiencia.saidaBarco: píer se perto, senão em pé no convés; nunca na água).
 local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config = require(RS.Shared.Config)
 local ControleBarco = require(RS.Shared.ControleBarco)
+local Experiencia = require(RS.Shared.Experiencia)
 local S, B = Config.SPAWNER, Config.BARCO
 local Barcos = {}
 
@@ -1569,6 +2013,7 @@ local ctx, pasta
 local porJogador = {} -- plr -> Model
 local ultimoPedido = {} -- plr -> tempo
 local criar = nil -- function(cf) -> Model, origem
+local function adiar(f) if ctx.adiar then ctx.adiar(f) else task.defer(f) end end
 
 local function uid(plr) return (type(plr) == "table" or typeof(plr) == "Instance") and plr.UserId or nil end
 
@@ -1593,14 +2038,50 @@ local function vagaLivre()
 	return nil
 end
 
---- Remove o barco do jogador (se houver).
+local function bancos(b) return { b:FindFirstChild("Assento"), b:FindFirstChild("Passageiro") } end
+
+--- Põe o personagem do humanoid no lugar seguro de saída do barco b. -> CFrame, "doca" | "convés" | nil
+function Barcos.desembarcar(hum, b)
+	local ch = hum and hum.Parent
+	local casco = b and b.PrimaryPart
+	if not (ch and casco) or (hum.Health or 100) <= 0 then return nil end
+	local cf, onde = Experiencia.saidaBarco(casco.CFrame, ctx.areasDoca)
+	ch:PivotTo(cf)
+	local hrp = ch:FindFirstChild("HumanoidRootPart")
+	if hrp then hrp.AssemblyLinearVelocity = Vector3.new() end
+	return cf, onde
+end
+
+--- Remove o barco do jogador (se houver); quem estava sentado vai para o lugar seguro antes.
 function Barcos.remover(plr)
 	local b = porJogador[plr]
 	porJogador[plr] = nil
 	if b then
 		ControleBarco.esquecer(b)
+		for _, s in pairs(bancos(b)) do
+			local hum = s.Occupant
+			if hum then
+				local w = s:FindFirstChild("SeatWeld")
+				if w then w:Destroy() end
+				hum.Sit = false
+				Barcos.desembarcar(hum, b)
+			end
+		end
 		b:Destroy()
 	end
+end
+
+--- Prompt Embarcar/Sentar. papel = "piloto" (só o dono) | "passageiro". -> true | false, motivo
+function Barcos.embarcar(plr, b, papel)
+	local ch = plr and plr.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not hum or (hum.Health or 100) <= 0 then return false, "invalido" end
+	if papel == "piloto" and b:GetAttribute("Dono") ~= plr.UserId then return false, "barco_de_outro" end
+	local seat = b:FindFirstChild(papel == "piloto" and "Assento" or "Passageiro")
+	if not seat then return false, "invalido" end
+	if seat.Occupant then return false, "ocupado_banco" end
+	seat:Sit(hum)
+	return true
 end
 
 local function piloto(b)
@@ -1642,6 +2123,27 @@ function Barcos.pedir(plr, agora)
 	porJogador[plr] = b
 	local seat = b:FindFirstChild("Assento")
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function() ocupanteMudou(b, plr) end)
+	-- quem sai de um banco vai para o lugar seguro (depois que o Roblox solta a solda do assento)
+	for _, s in pairs(bancos(b)) do
+		local ultimo = nil
+		local pr = s:FindFirstChild(s.Name == "Assento" and "Embarcar" or "Sentar", true)
+		s:GetPropertyChangedSignal("Occupant"):Connect(function()
+			local hum = s.Occupant
+			if pr then pr.Enabled = hum == nil end
+			if hum == nil and ultimo then
+				local h = ultimo
+				adiar(function() if b.Parent and not h.SeatPart then Barcos.desembarcar(h, b) end end)
+			end
+			ultimo = hum
+		end)
+		if pr then
+			local papel = s.Name == "Assento" and "piloto" or "passageiro"
+			pr.Triggered:Connect(function(quem)
+				local ok, mot = Barcos.embarcar(quem, b, papel)
+				if not ok and ctx.aviso and mot ~= "invalido" then ctx.aviso(quem, mot) end
+			end)
+		end
+	end
 	pcall(function() b.PrimaryPart:SetNetworkOwner(nil) end)
 	local ch = plr.Character
 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
@@ -1681,7 +2183,8 @@ function Barcos.passo(dt, t)
 	end
 end
 
---- iniciar(ctx): ctx.agora, ctx.vagas (CFrames), ctx.prompt (ProximityPrompt), ctx.aviso(plr, chave), ctx.criarBarco?
+--- iniciar(ctx): ctx.agora, ctx.vagas (CFrames), ctx.prompt (ProximityPrompt), ctx.aviso(plr, chave), ctx.criarBarco?,
+--- ctx.areasDoca (Experiencia.areasDoca; saída no píer), ctx.adiar? (padrão task.defer)
 function Barcos.iniciar(c)
 	ctx = c
 	criar = c.criarBarco or require(script.Parent.BarcoModelo).criar
@@ -1699,7 +2202,7 @@ function Barcos.iniciar(c)
 end
 
 return Barcos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: boot do servidor (padrão do Roube um Carro: cada passo em xpcall com traceback; o boot nunca para no
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: boot do servidor (padrão do Roube um Carro: cada passo em xpcall com traceback; o boot nunca para no
 -- 1º erro; ServerStorage.Diagnostico para o smoke real). Story: WILD-FATIA.
 -- Ordem: serviços -> remotos -> jogadores -> doca (spawn) -> mundo (Terrain) -> barcos -> vegetação (task.spawn) ->
 -- Heartbeat -> Diagnostico + ServidorPronto. Nunca lê nem escreve Lighting.Technology (só o build.py, no arquivo).
@@ -1768,6 +2271,7 @@ function Boot.iniciar(opts)
 		H.mapa.doca = Doca.construir(workspace)
 		ctx.vagas = H.mapa.doca.vagas
 		ctx.prompt = H.mapa.doca.prompt
+		ctx.areasDoca = Doca.areas()
 		H.spawnCF = H.mapa.doca.spawn.CFrame
 		diag.doca = true
 	end)
@@ -1830,7 +2334,11 @@ function Boot.iniciar(opts)
 			local ok, err = pcall(ctx.mercado.pedido, plr, acao, arg)
 			if not ok then warn("[Boot] Mercado: " .. tostring(err)) end
 		end)
+		local Experiencia = require(RS.Shared.Experiencia)
+		pcall(Experiencia.aplicarCamera, game:GetService("StarterPlayer")) -- WILD-EXPERIENCIA: zoom e oclusão Zoom
 		local function entrou(plr)
+			local okC, errC = pcall(Experiencia.aplicarCamera, plr)
+			if not okC then warn("[Boot] câmera: " .. tostring(errC)) end
 			plr.CharacterAdded:Connect(function() task.wait(0.5) Vara.dar(plr, ctx.modeloVara) end)
 			if plr.Character then Vara.dar(plr, ctx.modeloVara) end
 			task.spawn(function()
@@ -1918,7 +2426,7 @@ end
 function Boot._reiniciar() atual = nil end
 
 return Boot
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Doca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: doca de madeira na margem norte do Rio Esmeralda (Parts WoodPlanks por enquanto; modelos depois).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Doca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: doca de madeira na margem norte do Rio Esmeralda (Parts WoodPlanks por enquanto; modelos depois).
 -- Deck do barranco até a cabeça em T (ponto de pesca), postes, banco, lampião, placa, SpawnLocation no começo do deck,
 -- poste do barco (ProximityPrompt do spawner) e as vagas de barco ao lado do deck. Story: WILD-FATIA.
 local RS = game:GetService("ReplicatedStorage")
@@ -1959,8 +2467,12 @@ function Doca.geometria()
 	return {
 		x0 = x0, borda = ze, zTerra = ze + D.TERRA, zAgua = ze - D.AGUA, topo = D.ALTURA,
 		zCabeca = ze - D.AGUA - D.CABECA.FUNDO,
+		zSpawn = ze - Config.EXPERIENCIA.SPAWN_Z, -- centro do SpawnLocation (no píer, sobre a água)
 	}
 end
+
+--- Áreas pisáveis do píer (Shared/Experiencia.areasDoca): saída do barco no ponto seguro mais perto.
+function Doca.areas() return require(RS.Shared.Experiencia).areasDoca(Doca.geometria()) end
 
 --- CFrames das vagas de barco (origem = fundo do casco, proa para o rio = -Z).
 function Doca.vagas()
@@ -1980,12 +2492,14 @@ function Doca.construir(pai)
 	m.Name = "Doca"
 	local x0, topo = g.x0, g.topo
 	local esp = 0.3
-	-- SpawnLocation = o começo do deck em terra
+	-- SpawnLocation no píer, já sobre a água, OLHANDO PARA O RIO (-Z): a cabeça em T (ponto de pesca) à frente
+	-- (WILD-EXPERIENCIA; antes ficava no começo do deck em terra). O personagem nasce com a frente do SpawnLocation.
+	local zs = g.zSpawn
 	local sp = Instance.new("SpawnLocation")
 	sp.Name = "SpawnDoca"
 	sp.Anchored = true
 	sp.Size = Vector3.new(D.LARGURA, esp, D.TERRA_SPAWN)
-	sp.CFrame = CFrame.new(x0, topo - esp / 2, g.zTerra - D.TERRA_SPAWN / 2)
+	sp.CFrame = CFrame.lookAt(Vector3.new(x0, topo - esp / 2, zs), Vector3.new(x0, topo - esp / 2, zs - 1))
 	sp.Material = Enum.Material.WoodPlanks
 	sp.Color = MADEIRA
 	sp.Neutral = true
@@ -1996,14 +2510,24 @@ function Doca.construir(pai)
 	local deck = Instance.new("Folder")
 	deck.Name = "Deck"
 	deck.Parent = m
-	local z = g.zTerra - D.TERRA_SPAWN - D.VAO
+	local z = g.zTerra
 	local n = 0
-	while z - D.TABUA > g.zAgua do
+	local s0, s1 = zs - D.TERRA_SPAWN / 2, zs + D.TERRA_SPAWN / 2
+	local function tabua(zTopo, comp)
 		n += 1
 		local tom = 0.92 + 0.08 * math.sin(n * 2.7)
-		parte(deck, "Tabua", Vector3.new(D.LARGURA, esp, D.TABUA), CFrame.new(x0, topo - esp / 2, z - D.TABUA / 2),
+		parte(deck, "Tabua", Vector3.new(D.LARGURA, esp, comp), CFrame.new(x0, topo - esp / 2, zTopo - comp / 2),
 			Color3.new(MADEIRA.R * tom, MADEIRA.G * tom, MADEIRA.B * tom))
-		z = z - D.TABUA - D.VAO
+	end
+	while z - D.TABUA > g.zAgua do
+		if z > s0 and z - D.TABUA < s1 then
+			local resto = z - s1 - D.VAO -- tábua cortada encostando no SpawnLocation (sem buraco no deck)
+			if resto > 0.15 then tabua(z, resto) end
+			z = s0 - D.VAO -- pula o trecho do SpawnLocation
+		else
+			tabua(z, D.TABUA)
+			z = z - D.TABUA - D.VAO
+		end
 	end
 	-- cabeça em T (tábuas ao longo de Z)
 	local CL = D.CABECA.LARGURA
@@ -2104,7 +2628,7 @@ function Doca.construir(pai)
 end
 
 return Doca
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Mercado</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: mercado de peixe na doca (NPC peixeiro de Parts + barraca + ProximityPrompt) e a venda. Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Mercado</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: mercado de peixe na doca (NPC peixeiro de Parts + barraca + ProximityPrompt) e a venda. Story: WILD-PESCA.
 -- design/peixes-venda-raridade.md: vender um, selecionados ou tudo (protegendo favoritos e raros);
 -- preço = Pesca.preco (base × peso/médio × raridade × bônus), SEMPRE calculado aqui (o cliente só manda uids).
 -- Regras: favorito nunca é vendido (tirar a estrela antes); "Vender tudo" com proteger = true pula também raridade >=
@@ -2296,7 +2820,7 @@ function Mercado.iniciar(ctx)
 end
 
 return Mercado
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: malhas da pesca carregadas pelo servidor (InsertService, como o BarcoModelo) e publicadas em
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: malhas da pesca carregadas pelo servidor (InsertService, como o BarcoModelo) e publicadas em
 -- ReplicatedStorage.Modelos para os clientes clonarem (cardumes, peixe na mão, sombra) e para a Tool da vara.
 -- Story: WILD-PESCA.
 --   Modelos.Carpa: Model { Fish (MeshPart com SurfaceAppearance e os Bones Root>Head>Spine1..4>Tail) }.
@@ -2430,7 +2954,7 @@ function Modelos.varaReserva(m)
 end
 
 return Modelos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta a Região 1 "Rio Esmeralda" no Terrain em tempo de execução (Terrain:WriteVoxels a partir das
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta a Região 1 "Rio Esmeralda" no Terrain em tempo de execução (Terrain:WriteVoxels a partir das
 -- funções puras de Shared/Terreno), a água do Terrain (cor, transparência, reflexo, ondas), a cachoeira (cunha de água +
 -- névoa e espuma de partículas) e as paredes invisíveis que seguram o barco no trecho. Story: WILD-FATIA.
 -- Nunca toca em Lighting.Technology nem em Terrain.Decoration: o servidor ao vivo recusa os dois vindos de script (só o
@@ -2440,6 +2964,7 @@ return Modelos
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local Terreno = require(RS.Shared.Terreno)
+local Amb = require(RS.Shared.Ambiente)
 local M, A = Config.MUNDO, Config.AGUA
 local Mundo = {}
 
@@ -2454,7 +2979,12 @@ local function mat(n)
 	return m
 end
 local SUB = { Mud = "Mud", Sand = "Sand", Pebble = "Ground", Ground = "Ground", Grass = "Ground", LeafyGrass = "Ground",
-	Rock = "Rock", Slate = "Slate" }
+	Rock = "Rock", Slate = "Slate", Snow = "Rock" }
+
+--- Cores dos materiais do Terrain (Shared/Ambiente.CORES; Terrain:SetMaterialColor é permitido em script).
+function Mundo.cores(terrain)
+	for nome in pairs(Amb.CORES) do terrain:SetMaterialColor(Enum.Material[nome], Amb.cor(nome)) end
+end
 
 --- Escreve os voxels de uma área (studs, alinhada à grade de 4). area = { x0, x1, z0, z1 } (padrão: moldura inteira).
 --- espera: função chamada entre blocos (task.wait no jogo; nil nos testes). -> { blocos, voxels, agua }
@@ -2583,7 +3113,8 @@ end
 --- Monta tudo. -> { model = Folder "Mundo", terreno = resumo }
 --- Céu (WILD-AMBIENTE): céu padrão do Roblox (sem Sky: o rbxl.py não grava Content e um cubo de HDRI tem a orientação
 --- das faces sem como conferir aqui) + Atmosphere do build.py + nuvens dinâmicas do Terrain, fim de tarde nublado.
-Mundo.CEU = { COBERTURA = 0.64, DENSIDADE = 0.52, COR = Color3.fromRGB(255, 238, 220) }
+Mundo.CEU = { COBERTURA = Amb.CLIMA.NUVENS_SOL.COBERTURA, DENSIDADE = Amb.CLIMA.NUVENS_SOL.DENSIDADE,
+	COR = Color3.fromRGB(250, 250, 252) } -- WILD-REGIAO1-FIX: dia claro; o Clima.client fecha as nuvens na chuva
 function Mundo.ceu(terrain)
 	local c = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
 	c.Cover = Mundo.CEU.COBERTURA
@@ -2611,16 +3142,19 @@ function Mundo.construir(pai, opts)
 	end
 	local r = tenta("terreno", Mundo.terreno, terrain, opts.area, opts.espera)
 	tenta("agua", Mundo.agua, terrain)
+	tenta("cores", Mundo.cores, terrain)
 	tenta("ceu", Mundo.ceu, terrain)
 	tenta("cachoeira", Mundo.cachoeira, terrain, f)
 	tenta("limites", Mundo.limites, f)
+	local ef = tenta("efeitos", function() return require(script.Parent.AguaEfeitos).construir(f, pai) end)
+	if type(r) == "table" then r.efeitos = ef end
 	-- o Boot registra o erro no Diagnostico, mas só depois de tudo o que deu para montar já estar no mundo
 	if #erros > 0 then error(table.concat(erros, " | "), 0) end
 	return { model = f, terreno = r }
 end
 
 return Mundo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: save do jogador (adaptado do PlayerData do Roube um Carro). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: save do jogador (adaptado do PlayerData do Roube um Carro). Story: WILD-PESCA.
 -- Esquema = Shared/Esquema (versionado). Dados só mudam por aqui.
 -- * Carregar: TENTATIVAS leituras com espera crescente; se todas falharem, o jogador joga com dados TEMPORÁRIOS e nada
 --   é salvo (não sobrescreve o save real).
@@ -2836,14 +3370,15 @@ function PlayerData.resumo(plr)
 			preco = Pesca.preco(PlayerData.peixeDe(x)) }
 	end
 	return { dinheiro = d.dinheiro, xp = d.xp, nivel = nivel, xpNivel = dentro, xpProx = prox, peixes = peixes,
-		max = Config.INVENTARIO.MAX, protegerRaros = d.prefs.protegerRaros, temporario = not podeSalvarT[plr] }
+		max = Config.INVENTARIO.MAX, protegerRaros = d.prefs.protegerRaros, temporario = not podeSalvarT[plr],
+		lances = d.stats.lances or 0 }
 end
 
 --- Só para testes.
 function PlayerData._reiniciar() sessoes, podeSalvarT, sujos, salvando, loja = {}, {}, {}, {}, nil end
 
 return PlayerData
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">ServidorPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: loop de pesca AUTORITATIVO no servidor (regras em Shared/Pesca, números em Config.PESCA). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">ServidorPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: loop de pesca AUTORITATIVO no servidor (regras em Shared/Pesca, números em Config.PESCA). Story: WILD-PESCA.
 -- Máquina de estados por jogador (tabela de transições TRANSICOES; nenhuma outra é possível):
 --   ocioso --lancar--> voo --(VOO_T)--> espera --(agenda: sombra, mordidas)--> fisgada --puxar--> briga
 --   fisgada --(JANELA sem puxar)--> espera (perdeu a isca; nova agenda)
@@ -2861,6 +3396,7 @@ local Config = require(RS.Shared.Config)
 local Pesca = require(RS.Shared.Pesca)
 local P = Config.PESCA
 local ServidorPesca = {}
+local AJUSTAVEL = { terra = true, raso = true, bloqueado = true, direcao = true } -- motivos que a mira automática corrige
 
 ServidorPesca.TRANSICOES = {
 	ocioso = { voo = true },
@@ -2907,7 +3443,7 @@ function ServidorPesca.iniciar(ctx)
 	end
 	S.estado = function(plr) return estado(plr) end
 
-	--- Lança na direção dir com força 0..1. -> true, ponto | false, motivo
+	--- Lança na direção dir com força 0..1 (fora d'água: mira automática). -> true, ponto, ajustado | false, motivo
 	function S.lancar(plr, dir, forca)
 		local st = estado(plr)
 		if st.fase ~= "ocioso" then return false, "ocupado" end
@@ -2918,14 +3454,21 @@ function ServidorPesca.iniciar(ctx)
 		local pos = ctx.posicao(plr)
 		if not pos then return false, "argumento" end
 		local ok, ponto, dist = Pesca.validarLance(pos, dir, forca, ctx.agua, ctx.bloqueado)
+		local ajustado = false
+		if not ok and AJUSTAVEL[ponto] then
+			-- WILD-EXPERIENCIA: mirou em terra/raso/píer -> lança na água mais perto do ponto mirado (ao alcance)
+			local _, _, p2, d2 = Pesca.mirarAgua(pos, dir, forca, ctx.agua, ctx.bloqueado)
+			if not p2 then return false, "longe_agua" end
+			ok, ponto, dist, ajustado = true, p2, d2, true
+		end
 		if not ok then return false, ponto end
 		st.ponto, st.dist, st.t = ponto, dist, Pesca.vooT(dist)
 		mudar(plr, st, "voo")
 		attr(plr, "PescaAlvo", ponto)
 		attr(plr, "PescaVoo", st.t)
 		ctx.PlayerData.contar(plr, "lances")
-		enviar(plr, { tipo = "lancou", ponto = ponto, voo = st.t, dist = dist })
-		return true, ponto
+		enviar(plr, { tipo = "lancou", ponto = ponto, voo = st.t, dist = dist, ajustado = ajustado })
+		return true, ponto, ajustado
 	end
 
 	local function novaAgenda(st, extra)
@@ -3111,7 +3654,7 @@ function ServidorPesca.iniciar(ctx)
 end
 
 return ServidorPesca
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Vara</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: a vara de pesca (Tool) de cada jogador, montada do ReplicatedStorage.Modelos.Vara. Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Vara</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: a vara de pesca (Tool) de cada jogador, montada do ReplicatedStorage.Modelos.Vara. Story: WILD-PESCA.
 -- Tool { Handle (Part invisível: -Z = direção da vara, Y = cima), Cabo/Porta/Molinete soldados, Seg1..Seg4 em cadeia de
 -- Motor6D "Junta" (Seg_k.Junta: o cliente enverga a vara girando o Transform), Seg4.Ponta (Attachment da linha) }.
 -- Tool.Grip: mão no cabo, vara inclinada Config.VARA.INCLINACAO para cima. NÃO conferido no Studio (ajustar no Config).
@@ -3191,7 +3734,7 @@ function Vara.dar(plr, modelo)
 end
 
 return Vara
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">Vegetacao</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: vegetação e rochas da Região 1 (Rio Esmeralda). Story: WILD-AMBIENTE (antes WILD-FATIA, só Parts).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Vegetacao</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: vegetação e rochas da Região 1 (Rio Esmeralda). Story: WILD-AMBIENTE (antes WILD-FATIA, só Parts).
 -- Malhas 3D (tools/modelagem/vegetacao_param.py) em 3 pacotes enviados pela Open Cloud (Ids.modelos.veg_arvores,
 -- veg_rochas, veg_margem; InsertService:LoadAsset). Cada MeshPart vira um molde com CollisionFidelity escolhida
 -- (AssetService:CreateMeshPartAsync: Box para plantas, Hull para pedras/tronco caído) e é clonado com escala, giro,
@@ -3210,10 +3753,11 @@ local Vegetacao = {}
 --- Ajustes do ambiente (orçamento para celular: ver MAX_INSTANCIAS / MAX_TRIS e o log do servidor).
 Vegetacao.AJUSTES = {
 	PACOTES = { "veg_arvores", "veg_rochas", "veg_margem" },
-	ARVORES = 120, BOSQUES = 16, PEDRAS = 56, FALESIAS = 5, JUNCOS = 64, GRAMA = 220, SAMAMBAIAS = 70, NINFEIAS = 22,
+	-- WILD-REGIAO1-FIX: floresta de abetos mais densa nas duas margens, bétulas na beira, mais juncos/ninféias/samambaias
+	ARVORES = 160, BOSQUES = 22, PEDRAS = 78, FALESIAS = 5, JUNCOS = 88, GRAMA = 240, SAMAMBAIAS = 110, NINFEIAS = 32,
 	TRONCOS = 6,
 	DIST_MIN = { abeto = 8, betula = 7, amieiro = 11 },
-	ESCALA = { abeto = { 0.62, 1.05 }, betula = { 0.7, 1.05 }, amieiro = { 0.7, 1.0 }, pedra = { 0.55, 1.45 },
+	ESCALA = { abeto = { 0.5, 1.2 }, betula = { 0.7, 1.05 }, amieiro = { 0.7, 1.0 }, pedra = { 0.55, 1.45 },
 		falesia = { 0.8, 1.25 }, grama = { 0.8, 1.45 }, junco = { 0.8, 1.25 }, samambaia = { 0.7, 1.3 }, ninfeia = { 0.75, 1.2 },
 		tronco = { 0.75, 1.15 } },
 	VARIANTES = { abeto = { "Abeto1", "Abeto2", "Abeto3" }, betula = { "Betula1", "Betula2" },
@@ -3221,8 +3765,10 @@ Vegetacao.AJUSTES = {
 		falesia = { "Falesia1", "Falesia2" }, grama = { "Grama1", "Grama1", "Grama2" }, junco = { "Junco1" },
 		samambaia = { "Samambaia1", "Samambaia2" }, ninfeia = { "Ninfeia1", "Ninfeia2", "Ninfeia2" }, tronco = { "Tronco1" } },
 	TINTA_ALT = 0.35, -- fração das árvores com o atlas tingido
-	MARGEM_DENSA = 70, -- studs da margem com mais árvores
-	MAX_INSTANCIAS = 1400, MAX_TRIS = 520000,
+	MARGEM_DENSA = 95, -- studs da margem com mais árvores
+	BEIRA_BETULA = 16, -- até aqui da água: bétulas e amieiros; depois a floresta é de abetos
+	RAIO_CHAO = { cima = 24, desce = 70 }, -- raycast no Terrain: começa acima do relevo puro e desce até achar o chão
+	MAX_INSTANCIAS = 1600, MAX_TRIS = 600000,
 }
 local AJ = Vegetacao.AJUSTES
 local COLIDE = { pedra = true, falesia = true, tronco = true } -- a malha colide (Hull)
@@ -3410,6 +3956,32 @@ end
 --- distância (studs) da margem do rio (negativa dentro d'água)
 function Vegetacao.distMargem(x, z) return math.abs(z - Terreno.centro(x)) - Terreno.largura(x) / 2 end
 
+--- WILD-REGIAO1-FIX: chão real (raycast só no Terrain, ignorando a água) em (x, z) a partir da altura pura h.
+--- -> y, normal (ou h, nil quando não há terreno escrito: testes/mock). Nada flutua nem afunda no voxel.
+local paramsChao
+function Vegetacao.chao(x, z, h)
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if not terrain then return h, nil end
+	if not paramsChao then
+		paramsChao = RaycastParams.new()
+		paramsChao.FilterType = Enum.RaycastFilterType.Include
+		paramsChao.FilterDescendantsInstances = { terrain }
+		paramsChao.IgnoreWater = true
+	end
+	local RC = AJ.RAIO_CHAO
+	local hit = workspace:Raycast(Vector3.new(x, h + RC.cima, z), Vector3.new(0, -RC.desce, 0), paramsChao)
+	if hit and hit.Instance == terrain and hit.Normal then return hit.Position.Y, hit.Normal end
+	return h, nil
+end
+
+--- giro que inclina o eixo Y para a normal do chão (fator 0..1)
+local function alinhar(n, fator)
+	if not n or fator <= 0 then return CFrame.new() end
+	local eixo = Vector3.new(0, 1, 0):Cross(n)
+	if eixo.Magnitude < 1e-3 then return CFrame.new() end
+	return CFrame.fromAxisAngle(eixo.Unit, math.acos(math.clamp(n.Y, -1, 1)) * fator)
+end
+
 -- ------------------------------------------------------------------ montagem -----------------------------------
 --- Monta tudo em pai (Folder "Vegetacao"). area = { x0, x1, z0, z1 } (padrão: moldura). espera entre lotes.
 --- -> { arvores, pinheiros, pedras, falesias, juncos, grama, samambaias, ninfeias, troncos, arbustos, malhas, reserva,
@@ -3430,7 +4002,7 @@ function Vegetacao.construir(pai, area, espera)
 	end
 	local r = { arvores = 0, pinheiros = 0, pedras = 0, falesias = 0, juncos = 0, grama = 0, samambaias = 0, ninfeias = 0,
 		troncos = 0, arbustos = 0, malhas = 0, reserva = 0, partes = 0, instancias = 0, tris = 0, origem = origem,
-		especies = { abeto = 0, betula = 0, amieiro = 0 } }
+		especies = { abeto = 0, betula = 0, amieiro = 0 }, chao = { raycast = 0, puro = 0 } }
 	local feitos = 0
 	local function pausa()
 		feitos += 1
@@ -3440,12 +4012,30 @@ function Vegetacao.construir(pai, area, espera)
 	local function escala(tipo) local e = AJ.ESCALA[tipo] return rng:NextNumber(e[1], e[2]) end
 
 	--- coloca a malha nome com o ponto de apoio em base. -> MeshPart ou nil (sem molde)
-	local function malha(nome, base, s, inclina, pasta)
+	--- WILD-REGIAO1-FIX: base.Y vem do raycast no Terrain (afunda um pouco na encosta) e plantas/pedras deitam na normal
+	local ALINHA = { pedra = 1, falesia = 0.6, tronco = 1, grama = 0.8, samambaia = 0.8, junco = 0.3, arvore = 0 }
+	local function malha(nome, base, s, inclina, pasta, naAgua)
 		local t, info = moldes[nome], cat[nome]
 		if not t or not info then return nil end
+		local normal
+		if not naAgua then
+			local y
+			y, normal = Vegetacao.chao(base.X, base.Z, base.Y)
+			if normal then
+				r.chao.raycast += 1
+				local raio = math.min(info.tamanho.X, info.tamanho.Z) * s * (info.tipo == "arvore" and 0.06 or 0.25)
+				local declive = math.sqrt(math.max(0, 1 - normal.Y * normal.Y)) / math.max(normal.Y, 0.5)
+				-- pedras já vêm afundadas pelo apoio: não sobe nada; o resto assenta no chão real
+				y = math.min(y, base.Y + (info.tipo == "pedra" and 0 or 1.5)) - raio * declive - 0.1
+				base = Vector3.new(base.X, info.tipo == "pedra" and math.min(base.Y, y) or y, base.Z)
+			else
+				r.chao.puro += 1
+			end
+		end
 		local p = t:Clone()
 		p.Size = info.tamanho * s
-		p.CFrame = CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0) * (inclina or CFrame.new()) * CFrame.new(info.centro * s)
+		p.CFrame = CFrame.new(base) * alinhar(normal, ALINHA[info.tipo] or 0) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+			* (inclina or CFrame.new()) * CFrame.new(info.centro * s)
 		p.Anchored = true
 		local colide = COLIDE[info.tipo] == true
 		p.CanCollide = colide
@@ -3473,7 +4063,7 @@ function Vegetacao.construir(pai, area, espera)
 		local h = Vegetacao.lugarSeco(x, z, V.MAX_DECLIVE * 1.3)
 		if h then
 			local d = Vegetacao.distMargem(x, z)
-			local esp = d < 35 and (rng:NextNumber() < 0.55 and "amieiro" or "betula") or (rng:NextNumber() < 0.75 and "abeto" or "betula")
+			local esp = d < 25 and (rng:NextNumber() < 0.5 and "amieiro" or "betula") or (rng:NextNumber() < 0.85 and "abeto" or "betula")
 			table.insert(bosques, { x = x, z = z, raio = rng:NextNumber(30, 75), esp = esp })
 		end
 	end
@@ -3511,17 +4101,17 @@ function Vegetacao.construir(pai, area, espera)
 			local u = rng:NextNumber()
 			if b and u < w * 0.75 then
 				esp = b.esp
+			elseif d < AJ.BEIRA_BETULA then
+				esp = u < 0.5 and "betula" or (u < 0.75 and "amieiro" or "abeto")
 			elseif h > 22 then
-				esp = u < 0.85 and "abeto" or "betula"
-			elseif d < 30 then
-				esp = u < 0.45 and "amieiro" or (u < 0.8 and "betula" or "abeto")
+				esp = u < 0.9 and "abeto" or "betula"
 			else
-				esp = u < 0.55 and "abeto" or (u < 0.8 and "betula" or "amieiro")
+				esp = u < 0.72 and "abeto" or (u < 0.88 and "betula" or "amieiro")
 			end
 			if livre(x, z, AJ.DIST_MIN[esp]) then
 				table.insert(troncos, { x, z, AJ.DIST_MIN[esp] * 0.6 })
 				local nome = escolher(AJ.VARIANTES[esp])
-				if esp == "abeto" and h > 24 and rng:NextNumber() < 0.5 then nome = "Abeto3" end
+				if esp == "abeto" and (h > 24 or d > 40) and rng:NextNumber() < 0.45 then nome = "Abeto3" end
 				local s = escala(esp)
 				local p = malha(nome, Vector3.new(x, h, z), s, inclinacao(0.035), pastas.Arvores)
 				if p then
@@ -3531,7 +4121,7 @@ function Vegetacao.construir(pai, area, espera)
 					col.Name = "ColisorTronco"
 					col.Shape = Enum.PartType.Cylinder
 					col.Size = Vector3.new(alt, info.raioTronco * 2 * s, info.raioTronco * 2 * s)
-					col.CFrame = vertical(CFrame.new(x, h + alt / 2 - 0.5, z))
+					col.CFrame = vertical(CFrame.new(x, p.Position.Y - info.centro.Y * s + alt / 2 - 0.5, z))
 					col.Anchored = true
 					col.Transparency = 1
 					col.CanCollide = true
@@ -3614,7 +4204,7 @@ function Vegetacao.construir(pai, area, espera)
 				end
 				pausa()
 			elseif r.ninfeias < AJ.NINFEIAS and agua and prof > 1 and prof < 4 and not info.ladoFora then
-				if not malha(escolher(AJ.VARIANTES.ninfeia), Vector3.new(x, agua, z), escala("ninfeia"), nil, pastas.Margem) then
+				if not malha(escolher(AJ.VARIANTES.ninfeia), Vector3.new(x, agua, z), escala("ninfeia"), nil, pastas.Margem, true) then
 					RESERVA.ninfeia(pastas.Reserva, rng, x, agua, z)
 					r.reserva += 1
 				end
@@ -3695,13 +4285,14 @@ function Vegetacao.construir(pai, area, espera)
 		if d:IsA("BasePart") then r.partes = r.partes + 1 end
 	end
 	r.arbustos = r.samambaias
-	print(string.format("[Vegetacao] %d instâncias (%d malhas, %d partes), ~%d tris de malha, reserva %d; árvores %d (abeto %d, bétula %d, amieiro %d)",
-		r.instancias, r.malhas, r.partes, r.tris, r.reserva, r.arvores + r.pinheiros, r.especies.abeto, r.especies.betula, r.especies.amieiro))
+	print(string.format("[Vegetacao] %d instâncias (%d malhas, %d partes), ~%d tris de malha, reserva %d; árvores %d (abeto %d, bétula %d, amieiro %d); chão raycast %d / puro %d",
+		r.instancias, r.malhas, r.partes, r.tris, r.reserva, r.arvores + r.pinheiros, r.especies.abeto, r.especies.betula, r.especies.amieiro,
+		r.chao.raycast, r.chao.puro))
 	return r
 end
 
 return Vegetacao
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">VegetacaoCatalogo</string><ProtectedString name="Source"><![CDATA[-- GERADO por tools/modelagem/vegetacao_param.py (Blender). NÃO EDITAR. Story: WILD-AMBIENTE.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">VegetacaoCatalogo</string><ProtectedString name="Source"><![CDATA[-- GERADO por tools/modelagem/vegetacao_param.py (Blender). NÃO EDITAR. Story: WILD-AMBIENTE.
 -- Por malha: pacote (Ids.modelos), tipo, tris, tamanho (studs, eixos do Roblox) e centro = centro da caixa
 -- relativo ao ponto de apoio (chão / superfície da água). Árvores: raio e altura do colisor do tronco.
 return {
@@ -3729,82 +4320,63 @@ return {
 	Samambaia2 = { pacote = "veg_margem", tipo = "samambaia", tris = 280, tamanho = Vector3.new(5.382, 1.375, 4.986), centro = Vector3.new(-0.104, 0.687, 0.256) },
 	Tronco1 = { pacote = "veg_margem", tipo = "tronco", tris = 296, tamanho = Vector3.new(16.331, 2.625, 3.496), centro = Vector3.new(-0.016, 1.17, 0.083) },
 }
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Barco</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o piloto do barco (cliente). Story: WILD-FATIA.
--- Sentado no Assento de um barco: roda Shared/ControleBarco no Heartbeat (o servidor deu a posse de rede ao piloto),
--- câmera de perseguição em terceira pessoa, botão "Sair do barco" (celular e PC) e velocímetro.
--- Controles: o VehicleSeat recebe WASD/setas, o analógico do celular e o gamepad pelo PlayerModule padrão.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000037"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000036"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">Barco</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o barco no cliente (Story: WILD-FATIA; WILD-EXPERIENCIA). Sentado no Assento (piloto): roda
+-- Shared/ControleBarco no Heartbeat (o servidor deu a posse de rede ao piloto) com o acelerador/leme do VehicleSeat ou,
+-- se zerados, o analógico do celular (PlayerModule:GetControls():GetMoveVector(), Experiencia.entradaBarco), e a
+-- câmera de perseguição (Experiencia.cameraBarco: nunca no casco nem na água). Piloto ou passageiro: painel com
+-- "Sair do barco" (PescaUI/PainelBarco); o servidor põe o personagem no píer ou no convés (Barcos.desembarcar).
+-- A pé: guarda da câmera depois do módulo de câmera (Experiencia.guardaCamera: fora dos cascos, acima da água).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS:WaitForChild("Shared"):WaitForChild("Config"))
 local ControleBarco = require(RS.Shared.ControleBarco)
+local Experiencia = require(RS.Shared.Experiencia)
+local Terreno = require(RS.Shared.Terreno)
+local PainelBarco = require(script.Parent:WaitForChild("PescaUI"):WaitForChild("PainelBarco"))
 local B, C = Config.BARCO, Config.CAMERA
 local plr = Players.LocalPlayer
 local cam = workspace.CurrentCamera
 
--- UI: botão Sair do barco + velocidade
-local gui = Instance.new("ScreenGui")
-gui.Name = "BarcoUI"
-gui.ResetOnSpawn = false
-gui.Enabled = false
-local painel = Instance.new("Frame")
-painel.AnchorPoint = Vector2.new(1, 0)
-painel.Position = UDim2.new(1, -16, 0.18, 0)
-painel.Size = UDim2.fromOffset(190, 118)
-painel.BackgroundTransparency = 1
-painel.Parent = gui
-local vel = Instance.new("TextLabel")
-vel.Name = "Velocidade"
-vel.Size = UDim2.new(1, 0, 0, 40)
-vel.BackgroundColor3 = Color3.fromRGB(18, 32, 30)
-vel.BackgroundTransparency = 0.35
-vel.TextColor3 = Color3.fromRGB(236, 244, 236)
-vel.Font = Enum.Font.GothamBold
-vel.TextScaled = true
-vel.Text = "0 km/h"
-vel.Parent = painel
-local botao = Instance.new("TextButton")
-botao.Name = "Sair"
-botao.Position = UDim2.new(0, 0, 0, 50)
-botao.Size = UDim2.new(1, 0, 0, 64)
-botao.BackgroundColor3 = Color3.fromRGB(196, 120, 52)
-botao.TextColor3 = Color3.fromRGB(255, 255, 255)
-botao.Font = Enum.Font.GothamBold
-botao.TextScaled = true
-botao.Text = "Sair do barco"
-botao.Parent = painel
-for _, o in ipairs({ vel, botao }) do
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, 12)
-	c.Parent = o
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 8)
-	pad.PaddingBottom = UDim.new(0, 8)
-	pad.Parent = o
+local painel = PainelBarco.criar(plr:WaitForChild("PlayerGui"), cam)
+local controles = nil
+task.spawn(function()
+	local pm = plr:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 15)
+	if pm then
+		local ok, c = pcall(function() return require(pm):GetControls() end)
+		if ok then controles = c end
+	end
+end)
+local function vetorAnalogico()
+	if not controles then return nil end
+	local ok, v = pcall(controles.GetMoveVector, controles)
+	return ok and v or nil
 end
-gui.Parent = plr:WaitForChild("PlayerGui")
 
 local barco, seat, hum = nil, nil, nil
+local pilotando = false
 local conexao = nil
 local camCF = nil
 
 local function parar()
 	if conexao then conexao:Disconnect() end
 	conexao = nil
-	if barco then ControleBarco.esquecer(barco) end
-	barco, seat = nil, nil
-	gui.Enabled = false
-	cam.CameraType = Enum.CameraType.Custom
-	if hum then cam.CameraSubject = hum end
-	cam.FieldOfView = C.FOV
+	if barco and pilotando then ControleBarco.esquecer(barco) end
+	if pilotando then
+		cam.CameraType = Enum.CameraType.Custom
+		if hum then cam.CameraSubject = hum end
+		cam.FieldOfView = C.FOV
+	end
+	barco, seat, pilotando = nil, nil, false
+	painel.esconder()
 	camCF = nil
 end
 
-local function comecar(s)
+local function comecar(s, piloto)
 	parar()
-	seat = s
-	barco = s.Parent
-	gui.Enabled = true
+	seat, barco, pilotando = s, s.Parent, piloto
+	painel.mostrar(piloto)
+	if not piloto then return end
 	cam.CameraType = Enum.CameraType.Scriptable
 	conexao = RunService.Heartbeat:Connect(function(dt)
 		if not (barco and barco.Parent and barco.PrimaryPart and seat.Occupant == hum) then
@@ -3812,28 +4384,45 @@ local function comecar(s)
 			return
 		end
 		if barco:GetAttribute("Piloto") == plr.UserId then
-			ControleBarco.passo(barco, dt, seat.ThrottleFloat, seat.SteerFloat, workspace:GetServerTimeNow())
+			local acel, leme = Experiencia.entradaBarco(seat.ThrottleFloat, seat.SteerFloat, vetorAnalogico())
+			ControleBarco.passo(barco, dt, acel, leme, workspace:GetServerTimeNow())
 		end
 	end)
 end
 
+local function nivelEm(x) return Terreno.nivel(x) or Config.AGUA.NIVEL end
+
 RunService:BindToRenderStep("CameraBarco", Enum.RenderPriority.Camera.Value + 1, function(dt)
-	if not (barco and barco.PrimaryPart) then return end
-	local casco = barco.PrimaryPart
-	local cf = casco.CFrame
-	local look = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
-	look = look.Magnitude > 1e-3 and look.Unit or Vector3.new(0, 0, -1)
-	local pos = cf.Position
-	local alvo = CFrame.lookAt(pos - look * C.ATRAS + Vector3.new(0, C.ALTURA, 0), pos + look * C.OLHAR_FRENTE + Vector3.new(0, 1.5, 0))
-	local a = 1 - math.exp(-dt * C.SUAVE)
-	camCF = camCF and camCF:Lerp(alvo, a) or alvo
-	cam.CFrame = camCF
-	local v = casco.AssemblyLinearVelocity.Magnitude
-	cam.FieldOfView = C.FOV + C.FOV_VEL * math.clamp(v / B.VMAX, 0, 1)
-	vel.Text = string.format("%d km/h", math.floor(v * 0.28 * 3.6 + 0.5))
+	if barco and pilotando and barco.PrimaryPart then
+		local casco = barco.PrimaryPart
+		local alvo = Experiencia.cameraBarco(casco.CFrame, nivelEm(casco.Position.X))
+		local a = 1 - math.exp(-dt * C.SUAVE)
+		camCF = camCF and camCF:Lerp(alvo, a) or alvo
+		local olho = Experiencia.guardaCamera(camCF.Position, alvo.Position + alvo.LookVector * 10,
+			{ Experiencia.caixaCasco(casco.CFrame) }, nivelEm(casco.Position.X))
+		cam.CFrame = CFrame.lookAt(olho, olho + camCF.LookVector)
+		local v = casco.AssemblyLinearVelocity.Magnitude
+		cam.FieldOfView = C.FOV + C.FOV_VEL * math.clamp(v / B.VMAX, 0, 1)
+		painel.velocidade.Text = string.format("%d km/h", math.floor(v * 0.28 * 3.6 + 0.5))
+		return
+	end
+	-- a pé (ou passageiro): a câmera padrão não entra no casco (as malhas não colidem) nem desce abaixo da água
+	if cam.CameraType ~= Enum.CameraType.Custom then return end
+	local ch = plr.Character
+	local cabeca = ch and ch:FindFirstChild("Head")
+	if not cabeca then return end
+	local pos = cam.CFrame.Position
+	local caixas = {}
+	local pasta = workspace:FindFirstChild("Barcos")
+	for _, b in ipairs(pasta and pasta:GetChildren() or {}) do
+		local c = b.PrimaryPart
+		if c and (c.Position - pos).Magnitude < 40 then table.insert(caixas, Experiencia.caixaCasco(c.CFrame)) end
+	end
+	local novo, mudou = Experiencia.guardaCamera(pos, cabeca.Position, caixas, nivelEm(pos.X))
+	if mudou then cam.CFrame = CFrame.lookAt(novo, cam.Focus.Position) end
 end)
 
-botao.Activated:Connect(function()
+painel.botao.Activated:Connect(function()
 	if hum then
 		hum.Sit = false
 		hum.Jump = true
@@ -3844,8 +4433,11 @@ local function personagem(ch)
 	parar()
 	hum = ch:WaitForChild("Humanoid")
 	hum.Seated:Connect(function(sentado, s)
-		if sentado and s and s.Name == "Assento" and s:IsA("VehicleSeat") and s.Parent and s.Parent:GetAttribute("Barco") then
-			comecar(s)
+		local doBarco = s and s.Parent and s.Parent:GetAttribute("Barco")
+		if sentado and doBarco and s.Name == "Assento" and s:IsA("VehicleSeat") then
+			comecar(s, true)
+		elseif sentado and doBarco and s.Name == "Passageiro" then
+			comecar(s, false)
 		elseif not sentado then
 			parar()
 		end
@@ -3853,7 +4445,7 @@ local function personagem(ch)
 end
 if plr.Character then personagem(plr.Character) end
 plr.CharacterAdded:Connect(personagem)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">BarcoVisual</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o que todo cliente vê nos barcos (Story: WILD-FATIA): motor de popa gira com o leme, hélice gira com o
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">BarcoVisual</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o que todo cliente vê nos barcos (Story: WILD-FATIA): motor de popa gira com o leme, hélice gira com o
 -- acelerador, espuma e ondulações na popa e borrifo na proa pela velocidade, som do motor com pitch pela velocidade.
 -- Só apresentação (Motor6D.Transform e Rate locais); nada disso replica nem decide jogo.
 local RunService = game:GetService("RunService")
@@ -3899,11 +4491,12 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	for b in pairs(angHelice) do if not b.Parent then angHelice[b] = nil end end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Cardumes</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cardumes visíveis no rio (SÓ no cliente, Story: WILD-PESCA). Config.CARDUMES: em cada zona (x ao longo
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">Cardumes</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cardumes visíveis no rio (SÓ no cliente, Story: WILD-PESCA). Config.CARDUMES: em cada zona (x ao longo
 -- do rio) de 6 a 12 peixes (semente fixa) nadam em volta de um líder que passeia pela zona; o z fica dentro da água
 -- com MARGEM das margens (Terreno.centro/largura) e a profundidade em PROF. Espécies sorteadas pela raridade (as 7 não
 -- carpa são a carpa tingida, TEMPORÁRIA). LOD: zona além de LOD_LONGE some (Parent = nil, sem atualizar); além de
--- LOD_MEIO atualiza a 10 Hz e sem o nado dos ossos.
+-- LOD_MEIO atualiza a 10 Hz e sem o nado dos ossos. WILD-EXPERIENCIA: zona ao lado da doca (visível do píer),
+-- nado mais raso; a posição na água é Peixes.dentroDaAgua (testada).
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Config = require(RS.Shared.Config)
@@ -3935,15 +4528,7 @@ for zi, x0 in ipairs(C.ZONAS) do
 	table.insert(zonas, z)
 end
 
-local function dentroDaAgua(x, z, prof)
-	local zc, w = Terreno.centro(x), Terreno.largura(x)
-	local meia = math.max(1, w / 2 - C.MARGEM)
-	z = math.clamp(z, zc - meia, zc + meia)
-	local nivel = Terreno.nivel(x) or Config.AGUA.NIVEL
-	local h = Terreno.coluna(x, z)
-	local y = math.max(nivel - prof, h + 0.6)
-	return Vector3.new(x, math.min(y, nivel - 0.5), z)
-end
+local dentroDaAgua = Peixes.dentroDaAgua
 
 RunService.RenderStepped:Connect(function(dt)
 	local cam = workspace.CurrentCamera
@@ -3987,10 +4572,101 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">Pesca</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cliente da pesca (Story: WILD-PESCA). Liga a interface (PescaUI/Interface), o mundo (PescaUI/Visual) e
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">Clima</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: chuva no cliente (Story: WILD-REGIAO1-FIX). A intensidade é Shared/Ambiente.chuva(tempo do servidor):
+-- todos os jogadores veem a mesma chuva sem remoto. Gotas numa caixa em volta da câmera, respingos e anéis na água
+-- perto do que a câmera olha, nuvens do Terrain mais fechadas na chuva (cópia local). NÃO mexe no Lighting
+-- (só o build.py grava a luz no arquivo). Orçamento: ~GOTAS*0.55 + RESPINGOS*0.3 + ANEIS*0.7 partículas vivas.
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Shared = RS:WaitForChild("Shared")
+local Amb = require(Shared:WaitForChild("Ambiente"))
+local Terreno = require(Shared:WaitForChild("Terreno"))
+local C = Amb.CLIMA
+local FUMACA = "rbxasset://textures/particles/smoke_main.dds"
+
+local pasta = Instance.new("Folder")
+pasta.Name = "ClimaLocal"
+pasta.Parent = workspace
+
+local function ancora(nome, tam)
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Transparency = 1
+	p.Size = tam
+	p.Parent = pasta
+	return p
+end
+local function seq(a, b) return NumberSequence.new({ NumberSequenceKeypoint.new(0, a), NumberSequenceKeypoint.new(1, b) }) end
+local function emissor(pai, nome, props)
+	local e = Instance.new("ParticleEmitter")
+	e.Name = nome
+	e.Texture = FUMACA
+	e.Rate = 0
+	e.Shape = Enum.ParticleEmitterShape.Box
+	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	e.LightInfluence = 0.9
+	for k, v in pairs(props) do e[k] = v end
+	e.Parent = pai
+	return e
+end
+
+local caixa = ancora("Chuva", Vector3.new(C.RAIO * 2, 1, C.RAIO * 2))
+local gotas = emissor(caixa, "Gotas", {
+	EmissionDirection = Enum.NormalId.Bottom, Speed = NumberRange.new(85, 100), Lifetime = NumberRange.new(0.5, 0.6),
+	Size = seq(0.09, 0.09), Squash = seq(2.6, 2.6), Orientation = Enum.ParticleOrientation.VelocityParallel,
+	Transparency = seq(0.35, 0.5), Color = ColorSequence.new(Color3.fromRGB(205, 216, 226)),
+})
+local superficie = ancora("Respingos", Vector3.new(C.RAIO * 1.4, 0.1, C.RAIO * 1.4))
+local respingos = emissor(superficie, "Respingos", {
+	EmissionDirection = Enum.NormalId.Top, Speed = NumberRange.new(2, 4), SpreadAngle = Vector2.new(25, 25),
+	Acceleration = Vector3.new(0, -40, 0), Lifetime = NumberRange.new(0.22, 0.35), Size = seq(0.15, 0.45),
+	Transparency = seq(0.3, 1), Color = ColorSequence.new(Color3.fromRGB(230, 238, 240)),
+})
+local aneis = emissor(superficie, "Aneis", {
+	EmissionDirection = Enum.NormalId.Top, Speed = NumberRange.new(0.02, 0.05), Lifetime = NumberRange.new(0.6, 0.8),
+	Size = seq(0.15, 1.6), Transparency = seq(0.55, 1), Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+	Color = ColorSequence.new(Color3.fromRGB(225, 236, 236)),
+})
+
+local function lerp(a, b, t) return a + (b - a) * t end
+local acc, nivel, foco = 1, nil, Vector3.new()
+local intensidade = 0
+--- um passo (exposto em workspace.ClimaLocal para o teste): atualiza a cada 0,25 s, segue a câmera todo quadro
+local function passo(dt)
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local p = cam.CFrame.Position
+	acc += dt
+	if acc >= 0.25 then
+		acc = 0
+		intensidade = Amb.chuva(workspace:GetServerTimeNow())
+		foco = p + cam.CFrame.LookVector * 18
+		nivel = Terreno.aguaEm(foco.X, foco.Z)
+		gotas.Rate = C.GOTAS * intensidade
+		respingos.Rate = nivel and C.RESPINGOS * intensidade or 0
+		aneis.Rate = nivel and C.ANEIS * intensidade or 0
+		pasta:SetAttribute("Chuva", intensidade)
+		local nuvens = workspace.Terrain:FindFirstChildOfClass("Clouds")
+		if nuvens then
+			nuvens.Cover = lerp(C.NUVENS_SOL.COBERTURA, C.NUVENS_CHUVA.COBERTURA, intensidade)
+			nuvens.Density = lerp(C.NUVENS_SOL.DENSIDADE, C.NUVENS_CHUVA.DENSIDADE, intensidade)
+		end
+	end
+	caixa.CFrame = CFrame.new(p.X, p.Y + C.ALTURA, p.Z)
+	if nivel then superficie.CFrame = CFrame.new(foco.X, nivel + 0.05, foco.Z) end
+end
+RunService.RenderStepped:Connect(passo)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">Pesca</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cliente da pesca (Story: WILD-PESCA). Liga a interface (PescaUI/Interface), o mundo (PescaUI/Visual) e
 -- os remotos. O cliente só manda intenções; a fase vem do atributo "Pesca" do Player (servidor).
 -- Controles: celular = botão grande (segurar = carregar/recolher; tocar = PUXAR); PC = botão, clique esquerdo ou Espaço.
--- Mira = direção da câmera no plano XZ.
+-- Mira = direção da câmera no plano XZ. WILD-EXPERIENCIA: dica da primeira vez (até o 1º lance), "PEGAR VARA" sem a
+-- vara na mão, prévia na água mais perto quando a mira cai em terra (o servidor faz a mesma mira automática e avisa),
+-- carpa 3D nadando no cartão da captura (Peixes.vitrine).
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -4001,6 +4677,7 @@ local Terreno = require(RS.Shared.Terreno)
 local Textos = require(RS.Shared.TextosPesca)
 local Interface = require(script.Parent:WaitForChild("PescaUI"):WaitForChild("Interface"))
 local Visual = require(script.Parent.PescaUI:WaitForChild("Visual"))
+local Peixes = require(script.Parent.PescaUI:WaitForChild("Peixes"))
 
 local eu = Players.LocalPlayer
 local remotos = RS:WaitForChild("Remotos")
@@ -4013,6 +4690,9 @@ local carregandoDesde = nil
 local fisgadaAte = 0
 local avisoAte = 0
 local segurando = false
+local vitrine = nil -- passo(dt) da carpa 3D do cartão
+local jaLancou = false
+ui:dicaInicial(true)
 
 local function aviso(chave, valor)
 	local txt = Textos.AVISOS[chave] or chave
@@ -4044,12 +4724,31 @@ local function pontoPrevia(f)
 	local p = hrp.Position + mira() * d
 	local h, _, ag = Terreno.coluna(p.X, p.Z)
 	local ok = ag ~= nil and ag - h >= Config.PESCA.PROF_MIN
-	return hrp.Position + Vector3.new(0, Config.PESCA.ALTURA_PONTA - 1, 0), Vector3.new(p.X, ag or h, p.Z), ok
+	local fim = Vector3.new(p.X, ag or h, p.Z)
+	if not ok then
+		-- mesma mira automática do servidor (sem o raycast): mostra onde a boia vai cair de verdade
+		local _, _, p2 = Pesca.mirarAgua(hrp.Position, mira(), f, function(x, z)
+			local hh, _, a2 = Terreno.coluna(x, z)
+			if not a2 then return nil end
+			return a2, a2 - hh
+		end, nil)
+		if p2 then fim, ok = p2, true end
+	end
+	return hrp.Position + Vector3.new(0, Config.PESCA.ALTURA_PONTA - 1, 0), fim, ok
 end
 
+local function equipar()
+	local ch = eu.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local mochila = eu:FindFirstChild("Backpack")
+	local tool = mochila and mochila:FindFirstChild(Config.VARA.NOME)
+	if hum and tool then hum:EquipTool(tool) end
+end
 function ui.on.acaoInicio()
 	local f = faseCliente()
-	if f == "ocioso" then
+	if f == "sem_vara" then
+		equipar()
+	elseif f == "ocioso" then
 		carregandoDesde = os.clock()
 		vis.carregar(true)
 	elseif f == "fisgada" then
@@ -4105,6 +4804,12 @@ remotos.PescaEvento.OnClientEvent:Connect(function(ev)
 	local t = ev.tipo
 	if t == "invalido" then
 		aviso(ev.motivo)
+	elseif t == "lancou" then
+		if not jaLancou then
+			jaLancou = true
+			ui:dicaInicial(false)
+		end
+		if ev.ajustado then aviso("mira_ajustada") end
 	elseif t == "sombra" then
 		vis.sombra()
 	elseif t == "fisgada" then
@@ -4119,6 +4824,8 @@ remotos.PescaEvento.OnClientEvent:Connect(function(ev)
 		vis.dono(nil, nil)
 		if ev.resultado == "pego" and ev.peixe then
 			ui:cartao(ev.peixe)
+			local ok, passo = pcall(Peixes.vitrine, ui.cartaoVista, ev.peixe.especie)
+			vitrine = ok and passo or nil
 		elseif Textos.AVISOS[ev.resultado] then
 			aviso(ev.resultado)
 		end
@@ -4126,7 +4833,14 @@ remotos.PescaEvento.OnClientEvent:Connect(function(ev)
 		ui:abrirInventario(true, true)
 	end
 end)
-remotos.Dados.OnClientEvent:Connect(function(d) if type(d) == "table" then ui:dados(d) end end)
+remotos.Dados.OnClientEvent:Connect(function(d)
+	if type(d) ~= "table" then return end
+	ui:dados(d)
+	if not jaLancou and (d.lances or 0) > 0 then
+		jaLancou = true
+		ui:dicaInicial(false)
+	end
+end)
 remotos.Aviso.OnClientEvent:Connect(function(a)
 	if type(a) == "table" and Textos.AVISOS[a.chave] then aviso(a.chave, a.valor) end
 end)
@@ -4157,9 +4871,12 @@ RunService.RenderStepped:Connect(function(dt)
 		acPerto = 0
 		ui:setPerto(perto())
 	end
+	if vitrine then
+		if ui.cartaoQuadro.Visible then vitrine(dt) else vitrine = nil end
+	end
 	vis.passo(dt)
 end)
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">PescaUI</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: interface da pesca (mobile primeiro; PC com UIScale). Story: WILD-PESCA. Só apresentação: nada de regra.
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000000000000000000000000000035"><Properties><string name="Name">PescaUI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: interface da pesca (mobile primeiro; PC com UIScale). Story: WILD-PESCA. Só apresentação: nada de regra.
 -- Telas: HUD (moedas, nível, XP), botão de ação grande (LANÇAR segurando / PUXAR! / SEGURAR), arco de força em volta
 -- do botão, Recolher, aviso de fisgada com a janela, painel da briga (tensão com zona verde, fôlego do peixe, linha),
 -- cartão da captura, inventário com venda (um, selecionados, tudo, proteger favoritos/raros), avisos curtos.
@@ -4227,17 +4944,16 @@ function Interface.criar(playerGui, Config, T, camera)
 	local raiz = caixa(sg, "Raiz", UDim2.fromScale(1, 1), UDim2.new(), PAINEL, 1)
 	local escala = nova("UIScale", raiz, "Escala", { Scale = 1 })
 	ui.gui, ui.raiz = sg, raiz
-	-- a raiz é desenhada em "unidades de celular" (altura 360) e ampliada no PC
+	-- a raiz é desenhada em "unidades de celular" (altura 360) e ampliada no PC. WILD-EXPERIENCIA: o tamanho é em
+	-- escala (1/s) da área REAL da ScreenGui (sem a barra do Roblox); antes era a tela inteira e o rodapé saía cortado.
+	local posicionar = nil
 	local function ajustar()
 		local vp = camera and camera.ViewportSize
 		if not vp then return end
 		local s = math.clamp(vp.Y / 360, 1, 1.6)
 		escala.Scale = s
-		raiz.Size = UDim2.fromOffset(vp.X / s, vp.Y / s)
-	end
-	if camera then
-		camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajustar)
-		ajustar()
+		raiz.Size = UDim2.fromScale(1 / s, 1 / s)
+		if posicionar then posicionar(vp, s) end
 	end
 
 	-- HUD: moedas, nível, XP
@@ -4261,14 +4977,15 @@ function Interface.criar(playerGui, Config, T, camera)
 	conectar(ui.botaoInv, function() chamar("inventario") end)
 
 	-- aviso curto
-	ui.toast = texto(raiz, "Aviso", UDim2.fromOffset(330, 34), UDim2.new(0.5, 0, 0, 72), "", 16, BRANCO,
-		{ AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 0.25, BackgroundColor3 = ESCURO, Visible = false, TextWrapped = true })
+	ui.toast = texto(raiz, "Aviso", UDim2.fromOffset(330, 34), UDim2.new(0.5, 0, 0, 92), "", 16, BRANCO,
+		{ AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 0.25, BackgroundColor3 = ESCURO, Visible = false, TextWrapped = true,
+			ZIndex = 6 }) -- acima do inventário e do cartão (aviso da venda)
 	canto(ui.toast, 10)
 
 	-- botão de ação + arco de força
 	local acao
 	local function modal()
-		if acao then acao.Visible = ui.faseAtual ~= "sem_vara" and not ui.inv.Visible and not ui.cartaoQuadro.Visible end
+		if acao then acao.Visible = not ui.inv.Visible and not ui.cartaoQuadro.Visible end
 	end
 	acao = caixa(raiz, "Acao", UDim2.fromOffset(176, 176), UDim2.new(1, -4, 1, -4), PAINEL, 1, { AnchorPoint = Vector2.new(1, 1) })
 	ui.arco = {}
@@ -4294,9 +5011,27 @@ function Interface.criar(playerGui, Config, T, camera)
 	end)
 	ui.dica = texto(raiz, "Dica", UDim2.fromOffset(170, 20), UDim2.new(1, -190, 1, -20), T.SEGURE, 13, BRANCO,
 		{ AnchorPoint = Vector2.new(1, 1), TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.5 })
-	ui.recolher = botao(raiz, "Recolher", UDim2.fromOffset(96, 40), UDim2.new(1, -14, 1, -122), T.RECOLHER, 15,
+	ui.recolher = botao(raiz, "Recolher", UDim2.fromOffset(96, 44), UDim2.new(1, -14, 1, -122), T.RECOLHER, 15,
 		Color3.fromRGB(96, 104, 110), { AnchorPoint = Vector2.new(1, 1), Visible = false })
 	conectar(ui.recolher, function() chamar("recolher") end)
+	-- WILD-EXPERIENCIA: dica da primeira vez (até o 1º lance), ao lado do botão
+	ui.dicaPrimeira = caixa(raiz, "DicaPrimeira", UDim2.fromOffset(160, 76), UDim2.new(1, -220, 1, -40), ESCURO, 0.15,
+		{ AnchorPoint = Vector2.new(1, 1), Visible = false })
+	canto(ui.dicaPrimeira, 12)
+	borda(ui.dicaPrimeira, OURO, 2, 0.2)
+	texto(ui.dicaPrimeira, "Texto", UDim2.new(1, -16, 1, -8), UDim2.fromOffset(8, 4), T.DICA_PRIMEIRA, 13, BRANCO, { TextWrapped = true })
+	ui.mostrarDica = false
+	-- o botão, a Recolher e as dicas ficam à esquerda do pulo do Roblox (Config.EXPERIENCIA.PULO), em unidades
+	posicionar = function(vp, s)
+		local J = Config.EXPERIENCIA.PULO
+		local j = math.min(vp.X, vp.Y) <= J.MENOR and J.PEQUENO or J.GRANDE
+		local livre = math.ceil(j.DIREITA / s) + 6 -- unidades livres na direita (o pulo + folga)
+		acao.Position = UDim2.new(1, -(livre - 10), 1, -6) -- o botão fica 10 dentro da caixa
+		local esq = livre + 108 + 8 -- borda esquerda do botão + folga
+		ui.recolher.Position = UDim2.new(1, -esq, 1, -16)
+		ui.dica.Position = UDim2.new(1, -esq, 1, -16)
+		ui.dicaPrimeira.Position = UDim2.new(1, -esq, 1, -16)
+	end
 
 	-- fisgada
 	ui.fisgou = caixa(raiz, "Fisgou", UDim2.fromOffset(220, 58), UDim2.new(0.5, 0, 0.38, 0), ESCURO, 0.25,
@@ -4308,9 +5043,9 @@ function Interface.criar(playerGui, Config, T, camera)
 	ui.janelaBarra = caixa(jf, "Barra", UDim2.fromScale(1, 1), UDim2.new(), OURO, 0)
 	canto(ui.janelaBarra, 4)
 
-	-- briga
-	local br = caixa(raiz, "Briga", UDim2.fromOffset(300, 78), UDim2.new(0.5, -40, 1, -10), PAINEL, 0.15,
-		{ AnchorPoint = Vector2.new(0.5, 1), Visible = false })
+	-- briga (no alto, no centro: longe do analógico e do pulo)
+	local br = caixa(raiz, "Briga", UDim2.fromOffset(260, 78), UDim2.new(0.5, 26, 0, 8), PAINEL, 0.15,
+		{ AnchorPoint = Vector2.new(0.5, 0), Visible = false })
 	canto(br, 12)
 	ui.brigaPainel = br
 	texto(br, "RotuloTensao", UDim2.fromOffset(80, 16), UDim2.fromOffset(10, 6), T.TENSAO, 13, BRANCO, { TextXAlignment = Enum.TextXAlignment.Left })
@@ -4332,19 +5067,24 @@ function Interface.criar(playerGui, Config, T, camera)
 	canto(ui.folego, 4)
 
 	-- cartão da captura
-	local cc = caixa(raiz, "Cartao", UDim2.fromOffset(290, 210), UDim2.fromScale(0.5, 0.5), PAINEL, 0.05,
+	local cc = caixa(raiz, "Cartao", UDim2.fromOffset(440, 236), UDim2.fromScale(0.5, 0.5), PAINEL, 0.05,
 		{ AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 5 })
 	canto(cc, 14)
 	ui.cartaoQuadro = cc
 	ui.cartaoFaixa = caixa(cc, "Faixa", UDim2.new(1, 0, 0, 34), UDim2.new(), Color3.new(0.6, 0.6, 0.6), 0)
 	canto(ui.cartaoFaixa, 14)
 	ui.cartaoRaridade = texto(ui.cartaoFaixa, "Raridade", UDim2.fromScale(1, 1), UDim2.new(), "", 18, BRANCO, { TextStrokeTransparency = 0.4 })
-	ui.cartaoNome = texto(cc, "Especie", UDim2.new(1, -20, 0, 32), UDim2.fromOffset(10, 40), "", 24, BRANCO)
-	ui.cartaoRecorde = texto(cc, "Recorde", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(10, 70), T.RECORDE, 14, OURO, { Visible = false })
-	ui.cartaoPeso = texto(cc, "Peso", UDim2.fromOffset(130, 26), UDim2.fromOffset(10, 92), "", 20, BRANCO)
-	ui.cartaoComp = texto(cc, "Comprimento", UDim2.fromOffset(130, 26), UDim2.new(1, -140, 0, 92), "", 20, BRANCO)
-	ui.cartaoValor = texto(cc, "Valor", UDim2.new(1, -20, 0, 26), UDim2.fromOffset(10, 122), "", 20, OURO)
-	local guardar = botao(cc, "Guardar", UDim2.fromOffset(150, 44), UDim2.new(0.5, -75, 1, -54), T.GUARDAR, 18, DESTAQUE)
+	-- WILD-EXPERIENCIA: o peixe em 3D (ViewportFrame; o cliente põe a carpa nadando com Peixes.vitrine)
+	ui.cartaoVista = nova("ViewportFrame", cc, "Peixe3D", { Size = UDim2.fromOffset(190, 132), Position = UDim2.fromOffset(10, 42),
+		BackgroundColor3 = Color3.fromRGB(34, 70, 76), BackgroundTransparency = 0.2, BorderSizePixel = 0,
+		Ambient = Color3.fromRGB(150, 150, 150), LightColor = Color3.fromRGB(255, 244, 228), LightDirection = Vector3.new(-1, -1, -0.5) })
+	canto(ui.cartaoVista, 10)
+	ui.cartaoNome = texto(cc, "Especie", UDim2.fromOffset(220, 32), UDim2.fromOffset(210, 42), "", 22, BRANCO, { TextWrapped = true })
+	ui.cartaoRecorde = texto(cc, "Recorde", UDim2.fromOffset(220, 18), UDim2.fromOffset(210, 74), T.RECORDE, 14, OURO, { Visible = false })
+	ui.cartaoPeso = texto(cc, "Peso", UDim2.fromOffset(105, 26), UDim2.fromOffset(210, 96), "", 19, BRANCO)
+	ui.cartaoComp = texto(cc, "Comprimento", UDim2.fromOffset(105, 26), UDim2.fromOffset(325, 96), "", 19, BRANCO)
+	ui.cartaoValor = texto(cc, "Valor", UDim2.fromOffset(220, 26), UDim2.fromOffset(210, 128), "", 19, OURO)
+	local guardar = botao(cc, "Guardar", UDim2.fromOffset(150, 44), UDim2.new(0.5, -75, 1, -52), T.GUARDAR, 18, DESTAQUE)
 	conectar(guardar, function()
 		cc.Visible = false
 		modal()
@@ -4487,8 +5227,10 @@ function Interface.criar(playerGui, Config, T, camera)
 	function ui:fase(f)
 		self.faseAtual = f
 		local b = self.botao
+		b.TextWrapped = false
 		modal()
-		self.dica.Visible = f == "ocioso"
+		self.dica.Visible = f == "ocioso" and not self.mostrarDica
+		self.dicaPrimeira.Visible = (f == "ocioso" or f == "carregando" or f == "sem_vara") and self.mostrarDica
 		self.recolher.Visible = f == "voo" or f == "espera" or f == "fisgada" or f == "briga"
 		self.fisgou.Visible = f == "fisgada"
 		self.brigaPainel.Visible = f == "briga"
@@ -4499,6 +5241,9 @@ function Interface.criar(playerGui, Config, T, camera)
 			b.Text, b.BackgroundColor3 = T.REEL, Color3.fromRGB(48, 132, 200)
 		elseif f == "espera" or f == "voo" or f == "segura" then
 			b.Text, b.BackgroundColor3 = "...", Color3.fromRGB(80, 92, 98)
+		elseif f == "sem_vara" then
+			b.Text, b.BackgroundColor3 = T.EQUIPAR, Color3.fromRGB(44, 96, 112)
+			b.TextWrapped = true
 		else
 			b.Text, b.BackgroundColor3 = T.LANCAR, DESTAQUE
 			self.dica.Text = T.SEGURE
@@ -4515,6 +5260,12 @@ function Interface.criar(playerGui, Config, T, camera)
 			s.BackgroundColor3 = aceso and (u < 0.5 and VERDE:Lerp(OURO, u * 2) or OURO:Lerp(PERIGO, (u - 0.5) * 2)) or ESCURO
 			s.BackgroundTransparency = aceso and 0 or 0.45
 		end
+	end
+
+	--- Dica da primeira vez (WILD-EXPERIENCIA): mostra até o 1º lance.
+	function ui:dicaInicial(sim)
+		self.mostrarDica = sim == true
+		self:fase(self.faseAtual)
 	end
 
 	--- Fração restante da janela da fisgada (1 -> 0).
@@ -4549,12 +5300,65 @@ function Interface.criar(playerGui, Config, T, camera)
 		self.toast.Visible = txt ~= nil and txt ~= ""
 	end
 
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajustar)
+	end
+	ajustar()
 	ui:fase("sem_vara")
 	return ui
 end
 
 return Interface
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">Peixes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: peixes visuais no cliente (cardumes, peixe na mão). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">PainelBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: painel do barco (Story: WILD-EXPERIENCIA; antes dentro do Barco.client). Velocímetro (só piloto) e
+-- botão "Sair do barco" (piloto e passageiro), no canto de cima à direita, embaixo do botão Peixes: longe do pulo e
+-- do analógico do Roblox e acima do arco do LANÇAR. Mesmas "unidades de celular" da PescaUI (altura 360, UIScale).
+local PainelBarco = {}
+
+local function nova(cls, pai, nome, props)
+	local i = Instance.new(cls)
+	i.Name = nome
+	for k, v in pairs(props or {}) do i[k] = v end
+	i.Parent = pai
+	return i
+end
+
+--- Cria em playerGui. -> api { gui, velocidade (TextLabel), botao (TextButton), mostrar(piloto: bool?), esconder() }
+function PainelBarco.criar(playerGui, camera)
+	local gui = nova("ScreenGui", playerGui, "BarcoUI", { ResetOnSpawn = false, Enabled = false, DisplayOrder = 6,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+	local raiz = nova("Frame", gui, "Raiz", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0 })
+	local escala = nova("UIScale", raiz, "Escala", { Scale = 1 })
+	local function ajustar()
+		local vp = camera and camera.ViewportSize
+		if not vp then return end
+		local s = math.clamp(vp.Y / 360, 1, 1.6)
+		escala.Scale = s
+		raiz.Size = UDim2.fromScale(1 / s, 1 / s)
+	end
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajustar)
+		ajustar()
+	end
+	local painel = nova("Frame", raiz, "Painel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 60),
+		Size = UDim2.fromOffset(150, 90), BackgroundTransparency = 1, BorderSizePixel = 0 })
+	local vel = nova("TextLabel", painel, "Velocidade", { Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(18, 32, 30),
+		BackgroundTransparency = 0.35, TextColor3 = Color3.fromRGB(236, 244, 236), Font = Enum.Font.GothamBold, TextSize = 18, Text = "0 km/h" })
+	local botao = nova("TextButton", painel, "Sair", { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 0, 48),
+		BackgroundColor3 = Color3.fromRGB(196, 120, 52), TextColor3 = Color3.fromRGB(255, 255, 255), Font = Enum.Font.GothamBold,
+		TextSize = 17, Text = "Sair do barco", AutoButtonColor = true })
+	for _, o in ipairs({ vel, botao }) do nova("UICorner", o, "Canto", { CornerRadius = UDim.new(0, 12) }) end
+	local api = { gui = gui, raiz = raiz, velocidade = vel, botao = botao }
+	function api.mostrar(piloto)
+		vel.Visible = piloto == true
+		botao.Position = UDim2.fromOffset(0, piloto and 40 or 0)
+		gui.Enabled = true
+	end
+	function api.esconder() gui.Enabled = false end
+	return api
+end
+
+return PainelBarco
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">Peixes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: peixes visuais no cliente (cardumes, peixe na mão). Story: WILD-PESCA.
 -- Clona ReplicatedStorage.Modelos.Carpa (malha com ossos) e aplica o visual da espécie (Config.ESPECIES[].visual):
 -- espécies com visual.temporario = true usam a carpa TINGIDA (SurfaceAppearance.Color) e ESCALADA (Model:ScaleTo) como
 -- substituta TEMPORÁRIA até ganharem malha própria. Nado: NadoPeixe (Bone.Transform); sem ossos (reserva) o peixe
@@ -4562,6 +5366,7 @@ return Interface
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local NadoPeixe = require(RS.Shared.NadoPeixe)
+local Terreno = require(RS.Shared.Terreno)
 local Peixes = {}
 
 Peixes.COMP_MODELO = 2.13 -- studs da carpa no modelo (Fish.Size.Z)
@@ -4609,8 +5414,51 @@ function Peixes.nadar(ossos, t, intensidade)
 	return CFrame.Angles(0, math.sin(t * 2 * math.pi * NadoPeixe.CARPA.freq) * 0.18 * (intensidade or 1), 0)
 end
 
+--- Posição de nado DENTRO da água em (x, z) a prof studs (WILD-EXPERIENCIA: vinha do Cardumes): z preso no rio com
+--- CARDUMES.MARGEM das margens, nunca abaixo do fundo (+0,6) nem acima de nivel - 0,5. -> Vector3
+function Peixes.dentroDaAgua(x, z, prof)
+	local C = Config.CARDUMES
+	local zc, w = Terreno.centro(x), Terreno.largura(x)
+	local meia = math.max(1, w / 2 - C.MARGEM)
+	z = math.clamp(z, zc - meia, zc + meia)
+	local nivel = Terreno.nivel(x) or Config.AGUA.NIVEL
+	local h = Terreno.coluna(x, z)
+	local y = math.max(nivel - prof, h + 0.6)
+	return Vector3.new(x, math.min(y, nivel - 0.5), z)
+end
+
+--- Vitrine 3D do cartão da captura (WILD-EXPERIENCIA): a carpa (malha com ossos) dentro de um WorldModel no
+--- ViewportFrame vp (WorldModel: o skinning e os Bones animam dentro do ViewportFrame), de lado, nadando.
+--- -> passo(dt) para chamar a cada quadro enquanto o cartão estiver aberto | nil (sem modelo)
+function Peixes.vitrine(vp, especieId)
+	for _, c in ipairs(vp:GetChildren()) do
+		if c.ClassName == "WorldModel" or c.ClassName == "Camera" then c:Destroy() end
+	end
+	local e = porId[especieId] or Config.ESPECIES[1]
+	local m, ossos = Peixes.criar(especieId, 1 / (e.visual.escala or 1)) -- mesmo tamanho na tela para todas
+	if not m then return nil end
+	local mundo = Instance.new("WorldModel")
+	mundo.Name = "Mundo"
+	mundo.Parent = vp
+	m.Parent = mundo
+	local cam = Instance.new("Camera")
+	cam.Name = "Camera"
+	cam.FieldOfView = 30
+	cam.CFrame = CFrame.lookAt(Vector3.new(4.2, 0.6, 0), Vector3.new(0, 0, 0))
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	local t = 0
+	local function passo(dt)
+		t += dt or 0
+		local extra = Peixes.nadar(ossos, t, 1.4) or CFrame.new()
+		m:PivotTo(CFrame.Angles(0, math.sin(t * 0.9) * 0.3, math.sin(t * 1.7) * 0.06) * extra)
+	end
+	passo(0)
+	return passo
+end
+
 return Peixes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">Visual</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o mundo da pesca no cliente (de TODOS os jogadores, pelos atributos do Player que o ServidorPesca grava).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">Visual</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o mundo da pesca no cliente (de TODOS os jogadores, pelos atributos do Player que o ServidorPesca grava).
 -- Story: WILD-PESCA. Boia (Part local) + linha (Beam da Ponta da vara até a boia), voo em arco, respingo e ondulações
 -- no pouso, boia balançando, mordiscadas (mergulhos curtos), fisgada (afunda com respingo), briga (linha treme, boia
 -- vem para perto, vara enverga girando o Transform das juntas Seg1..4), peixe na mão (pose segurando) e as poses
@@ -4921,4 +5769,4 @@ function Visual.iniciar(ctx)
 end
 
 return Visual
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000038"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000039"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

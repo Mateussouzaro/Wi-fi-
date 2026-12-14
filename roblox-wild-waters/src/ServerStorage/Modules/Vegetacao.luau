@@ -17,10 +17,11 @@ local Vegetacao = {}
 --- Ajustes do ambiente (orçamento para celular: ver MAX_INSTANCIAS / MAX_TRIS e o log do servidor).
 Vegetacao.AJUSTES = {
 	PACOTES = { "veg_arvores", "veg_rochas", "veg_margem" },
-	ARVORES = 120, BOSQUES = 16, PEDRAS = 56, FALESIAS = 5, JUNCOS = 64, GRAMA = 220, SAMAMBAIAS = 70, NINFEIAS = 22,
+	-- WILD-REGIAO1-FIX: floresta de abetos mais densa nas duas margens, bétulas na beira, mais juncos/ninféias/samambaias
+	ARVORES = 160, BOSQUES = 22, PEDRAS = 78, FALESIAS = 5, JUNCOS = 88, GRAMA = 240, SAMAMBAIAS = 110, NINFEIAS = 32,
 	TRONCOS = 6,
 	DIST_MIN = { abeto = 8, betula = 7, amieiro = 11 },
-	ESCALA = { abeto = { 0.62, 1.05 }, betula = { 0.7, 1.05 }, amieiro = { 0.7, 1.0 }, pedra = { 0.55, 1.45 },
+	ESCALA = { abeto = { 0.5, 1.2 }, betula = { 0.7, 1.05 }, amieiro = { 0.7, 1.0 }, pedra = { 0.55, 1.45 },
 		falesia = { 0.8, 1.25 }, grama = { 0.8, 1.45 }, junco = { 0.8, 1.25 }, samambaia = { 0.7, 1.3 }, ninfeia = { 0.75, 1.2 },
 		tronco = { 0.75, 1.15 } },
 	VARIANTES = { abeto = { "Abeto1", "Abeto2", "Abeto3" }, betula = { "Betula1", "Betula2" },
@@ -28,8 +29,10 @@ Vegetacao.AJUSTES = {
 		falesia = { "Falesia1", "Falesia2" }, grama = { "Grama1", "Grama1", "Grama2" }, junco = { "Junco1" },
 		samambaia = { "Samambaia1", "Samambaia2" }, ninfeia = { "Ninfeia1", "Ninfeia2", "Ninfeia2" }, tronco = { "Tronco1" } },
 	TINTA_ALT = 0.35, -- fração das árvores com o atlas tingido
-	MARGEM_DENSA = 70, -- studs da margem com mais árvores
-	MAX_INSTANCIAS = 1400, MAX_TRIS = 520000,
+	MARGEM_DENSA = 95, -- studs da margem com mais árvores
+	BEIRA_BETULA = 16, -- até aqui da água: bétulas e amieiros; depois a floresta é de abetos
+	RAIO_CHAO = { cima = 24, desce = 70 }, -- raycast no Terrain: começa acima do relevo puro e desce até achar o chão
+	MAX_INSTANCIAS = 1600, MAX_TRIS = 600000,
 }
 local AJ = Vegetacao.AJUSTES
 local COLIDE = { pedra = true, falesia = true, tronco = true } -- a malha colide (Hull)
@@ -217,6 +220,32 @@ end
 --- distância (studs) da margem do rio (negativa dentro d'água)
 function Vegetacao.distMargem(x, z) return math.abs(z - Terreno.centro(x)) - Terreno.largura(x) / 2 end
 
+--- WILD-REGIAO1-FIX: chão real (raycast só no Terrain, ignorando a água) em (x, z) a partir da altura pura h.
+--- -> y, normal (ou h, nil quando não há terreno escrito: testes/mock). Nada flutua nem afunda no voxel.
+local paramsChao
+function Vegetacao.chao(x, z, h)
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if not terrain then return h, nil end
+	if not paramsChao then
+		paramsChao = RaycastParams.new()
+		paramsChao.FilterType = Enum.RaycastFilterType.Include
+		paramsChao.FilterDescendantsInstances = { terrain }
+		paramsChao.IgnoreWater = true
+	end
+	local RC = AJ.RAIO_CHAO
+	local hit = workspace:Raycast(Vector3.new(x, h + RC.cima, z), Vector3.new(0, -RC.desce, 0), paramsChao)
+	if hit and hit.Instance == terrain and hit.Normal then return hit.Position.Y, hit.Normal end
+	return h, nil
+end
+
+--- giro que inclina o eixo Y para a normal do chão (fator 0..1)
+local function alinhar(n, fator)
+	if not n or fator <= 0 then return CFrame.new() end
+	local eixo = Vector3.new(0, 1, 0):Cross(n)
+	if eixo.Magnitude < 1e-3 then return CFrame.new() end
+	return CFrame.fromAxisAngle(eixo.Unit, math.acos(math.clamp(n.Y, -1, 1)) * fator)
+end
+
 -- ------------------------------------------------------------------ montagem -----------------------------------
 --- Monta tudo em pai (Folder "Vegetacao"). area = { x0, x1, z0, z1 } (padrão: moldura). espera entre lotes.
 --- -> { arvores, pinheiros, pedras, falesias, juncos, grama, samambaias, ninfeias, troncos, arbustos, malhas, reserva,
@@ -237,7 +266,7 @@ function Vegetacao.construir(pai, area, espera)
 	end
 	local r = { arvores = 0, pinheiros = 0, pedras = 0, falesias = 0, juncos = 0, grama = 0, samambaias = 0, ninfeias = 0,
 		troncos = 0, arbustos = 0, malhas = 0, reserva = 0, partes = 0, instancias = 0, tris = 0, origem = origem,
-		especies = { abeto = 0, betula = 0, amieiro = 0 } }
+		especies = { abeto = 0, betula = 0, amieiro = 0 }, chao = { raycast = 0, puro = 0 } }
 	local feitos = 0
 	local function pausa()
 		feitos += 1
@@ -247,12 +276,30 @@ function Vegetacao.construir(pai, area, espera)
 	local function escala(tipo) local e = AJ.ESCALA[tipo] return rng:NextNumber(e[1], e[2]) end
 
 	--- coloca a malha nome com o ponto de apoio em base. -> MeshPart ou nil (sem molde)
-	local function malha(nome, base, s, inclina, pasta)
+	--- WILD-REGIAO1-FIX: base.Y vem do raycast no Terrain (afunda um pouco na encosta) e plantas/pedras deitam na normal
+	local ALINHA = { pedra = 1, falesia = 0.6, tronco = 1, grama = 0.8, samambaia = 0.8, junco = 0.3, arvore = 0 }
+	local function malha(nome, base, s, inclina, pasta, naAgua)
 		local t, info = moldes[nome], cat[nome]
 		if not t or not info then return nil end
+		local normal
+		if not naAgua then
+			local y
+			y, normal = Vegetacao.chao(base.X, base.Z, base.Y)
+			if normal then
+				r.chao.raycast += 1
+				local raio = math.min(info.tamanho.X, info.tamanho.Z) * s * (info.tipo == "arvore" and 0.06 or 0.25)
+				local declive = math.sqrt(math.max(0, 1 - normal.Y * normal.Y)) / math.max(normal.Y, 0.5)
+				-- pedras já vêm afundadas pelo apoio: não sobe nada; o resto assenta no chão real
+				y = math.min(y, base.Y + (info.tipo == "pedra" and 0 or 1.5)) - raio * declive - 0.1
+				base = Vector3.new(base.X, info.tipo == "pedra" and math.min(base.Y, y) or y, base.Z)
+			else
+				r.chao.puro += 1
+			end
+		end
 		local p = t:Clone()
 		p.Size = info.tamanho * s
-		p.CFrame = CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0) * (inclina or CFrame.new()) * CFrame.new(info.centro * s)
+		p.CFrame = CFrame.new(base) * alinhar(normal, ALINHA[info.tipo] or 0) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+			* (inclina or CFrame.new()) * CFrame.new(info.centro * s)
 		p.Anchored = true
 		local colide = COLIDE[info.tipo] == true
 		p.CanCollide = colide
@@ -280,7 +327,7 @@ function Vegetacao.construir(pai, area, espera)
 		local h = Vegetacao.lugarSeco(x, z, V.MAX_DECLIVE * 1.3)
 		if h then
 			local d = Vegetacao.distMargem(x, z)
-			local esp = d < 35 and (rng:NextNumber() < 0.55 and "amieiro" or "betula") or (rng:NextNumber() < 0.75 and "abeto" or "betula")
+			local esp = d < 25 and (rng:NextNumber() < 0.5 and "amieiro" or "betula") or (rng:NextNumber() < 0.85 and "abeto" or "betula")
 			table.insert(bosques, { x = x, z = z, raio = rng:NextNumber(30, 75), esp = esp })
 		end
 	end
@@ -318,17 +365,17 @@ function Vegetacao.construir(pai, area, espera)
 			local u = rng:NextNumber()
 			if b and u < w * 0.75 then
 				esp = b.esp
+			elseif d < AJ.BEIRA_BETULA then
+				esp = u < 0.5 and "betula" or (u < 0.75 and "amieiro" or "abeto")
 			elseif h > 22 then
-				esp = u < 0.85 and "abeto" or "betula"
-			elseif d < 30 then
-				esp = u < 0.45 and "amieiro" or (u < 0.8 and "betula" or "abeto")
+				esp = u < 0.9 and "abeto" or "betula"
 			else
-				esp = u < 0.55 and "abeto" or (u < 0.8 and "betula" or "amieiro")
+				esp = u < 0.72 and "abeto" or (u < 0.88 and "betula" or "amieiro")
 			end
 			if livre(x, z, AJ.DIST_MIN[esp]) then
 				table.insert(troncos, { x, z, AJ.DIST_MIN[esp] * 0.6 })
 				local nome = escolher(AJ.VARIANTES[esp])
-				if esp == "abeto" and h > 24 and rng:NextNumber() < 0.5 then nome = "Abeto3" end
+				if esp == "abeto" and (h > 24 or d > 40) and rng:NextNumber() < 0.45 then nome = "Abeto3" end
 				local s = escala(esp)
 				local p = malha(nome, Vector3.new(x, h, z), s, inclinacao(0.035), pastas.Arvores)
 				if p then
@@ -338,7 +385,7 @@ function Vegetacao.construir(pai, area, espera)
 					col.Name = "ColisorTronco"
 					col.Shape = Enum.PartType.Cylinder
 					col.Size = Vector3.new(alt, info.raioTronco * 2 * s, info.raioTronco * 2 * s)
-					col.CFrame = vertical(CFrame.new(x, h + alt / 2 - 0.5, z))
+					col.CFrame = vertical(CFrame.new(x, p.Position.Y - info.centro.Y * s + alt / 2 - 0.5, z))
 					col.Anchored = true
 					col.Transparency = 1
 					col.CanCollide = true
@@ -421,7 +468,7 @@ function Vegetacao.construir(pai, area, espera)
 				end
 				pausa()
 			elseif r.ninfeias < AJ.NINFEIAS and agua and prof > 1 and prof < 4 and not info.ladoFora then
-				if not malha(escolher(AJ.VARIANTES.ninfeia), Vector3.new(x, agua, z), escala("ninfeia"), nil, pastas.Margem) then
+				if not malha(escolher(AJ.VARIANTES.ninfeia), Vector3.new(x, agua, z), escala("ninfeia"), nil, pastas.Margem, true) then
 					RESERVA.ninfeia(pastas.Reserva, rng, x, agua, z)
 					r.reserva += 1
 				end
@@ -502,8 +549,9 @@ function Vegetacao.construir(pai, area, espera)
 		if d:IsA("BasePart") then r.partes = r.partes + 1 end
 	end
 	r.arbustos = r.samambaias
-	print(string.format("[Vegetacao] %d instâncias (%d malhas, %d partes), ~%d tris de malha, reserva %d; árvores %d (abeto %d, bétula %d, amieiro %d)",
-		r.instancias, r.malhas, r.partes, r.tris, r.reserva, r.arvores + r.pinheiros, r.especies.abeto, r.especies.betula, r.especies.amieiro))
+	print(string.format("[Vegetacao] %d instâncias (%d malhas, %d partes), ~%d tris de malha, reserva %d; árvores %d (abeto %d, bétula %d, amieiro %d); chão raycast %d / puro %d",
+		r.instancias, r.malhas, r.partes, r.tris, r.reserva, r.arvores + r.pinheiros, r.especies.abeto, r.especies.betula, r.especies.amieiro,
+		r.chao.raycast, r.chao.puro))
 	return r
 end
 
