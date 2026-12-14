@@ -31,6 +31,9 @@ function lerGLB(arq) {
   return malhas;
 }
 const barco = lerGLB(path.join(raiz, 'assets/exportado/jon14.glb'));
+// WILD-REGIAO2: pousada e cabana (GLB sem textura; cor do Lago.AJUSTES.MALHAS) na origem do Modules/Lago
+const CASAS = [['lodge', 384, 2.15, 70, 0], ['cabana', 700, 5.7, 62, Math.PI]].map(([n, x, y, z, g]) => ({ malhas: lerGLB(path.join(raiz, `assets/exportado/${n}.glb`)), x, y, z, g }));
+const CORC = { Toras: [108, 74, 46], Tabuas: [132, 98, 64], Telhado: [58, 62, 66], Pedra: [118, 114, 106], Janelas: [150, 182, 190], Ferro: [30, 30, 32], Luz: [255, 200, 120], Placa: [92, 62, 40] };
 // WILD-AMBIENTE: malhas da vegetação (3 pacotes GLB) + catálogo (centro/tamanho em eixos do Roblox) + atlas tingidos
 const VEG = {}; for (const pk of ['veg_arvores', 'veg_rochas', 'veg_margem']) for (const m of lerGLB(path.join(raiz, `assets/exportado/${pk}.glb`))) (VEG[m.nome] = VEG[m.nome] || []).push(m);
 const VINFO = JSON.parse(fs.readFileSync(path.join(raiz, 'assets/exportado/vegetacao_info.json')));
@@ -43,13 +46,16 @@ const fwB = [-Math.sin(yaw), -Math.cos(yaw)], rtB = [-fwB[1], fwB[0]];
 const SHOTS = {
   visao: [[260, 150, 210], [-40, 0, -10], 55],
   doca: [[dk.x - 20, 8, dk.zAgua - 16], [dk.x + 4, 1.5, dk.borda - 4], 60],
+  lago: [[455, 70, -175], [660, 0, 30], 60],
+  pousada: [[452, 12, 36], [392, 6, 72], 58],
+  estreito: [[262, 30, -10], [380, 4, -30], 58],
   barco: [[xb - fwB[0] * 24 + rtB[0] * 9, 8, zb - fwB[1] * 24 + rtB[1] * 9], [xb + fwB[0] * 10, 0.5, zb + fwB[1] * 10], 60],
 };
 const html = `<!doctype html><html><body style="margin:0;background:#000">
 <script type="importmap">{ "imports": { "three": "./three.module.js" } }</script>
 <script type="module">
 import * as THREE from "three";
-const C = await (await fetch("cena.json")).json(); const BARCO = await (await fetch("barco.json")).json(); const VEGD = await (await fetch("veg.json")).json(); const BARCOS = ${JSON.stringify(BARCOS)};
+const C = await (await fetch("cena.json")).json(); const BARCO = await (await fetch("barco.json")).json(); const VEGD = await (await fetch("veg.json")).json(); const BARCOS = ${JSON.stringify(BARCOS)}; const CASAS = ${JSON.stringify(CASAS)}; const CORC = ${JSON.stringify(CORC)};
 const W = 1280, H = 720;
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -67,7 +73,7 @@ sc.fog = new THREE.Fog(0xc4d3de, 300, 1300);
 sc.add(new THREE.HemisphereLight(0xc8d4e8, 0x6a5a44, 0.75));
 const sol = new THREE.DirectionalLight(0xfff1dc, 2.5); sol.position.set(320, 420, 160); sol.target.position.set(0, 0, 0); sol.castShadow = true;
 sol.shadow.mapSize.set(4096, 4096); sol.shadow.bias = -0.0005; sol.shadow.normalBias = 0.4;
-Object.assign(sol.shadow.camera, { left: -460, right: 460, top: 380, bottom: -380, near: 1, far: 1400 }); sc.add(sol, sol.target);
+sol.target.position.set(300, 0, 0); sol.position.set(620, 420, 160); Object.assign(sol.shadow.camera, { left: -800, right: 800, top: 420, bottom: -420, near: 1, far: 1600 }); sc.add(sol, sol.target);
 // terreno
 const T = C.terreno; const MCOR = C.cores;
 const g = new THREE.PlaneGeometry((T.nx - 1) * T.passo, (T.nz - 1) * T.passo, T.nx - 1, T.nz - 1); g.rotateX(-Math.PI / 2);
@@ -79,7 +85,7 @@ g.setAttribute("color", new THREE.Float32BufferAttribute(vc, 3)); g.computeVerte
 const terr = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); terr.receiveShadow = true; terr.castShadow = true; sc.add(terr);
 // água (Terrain WaterColor 20,72,60; transparência 0,62; reflexo 0,3)
 const agua = new THREE.MeshPhysicalMaterial({ color: 0x14483c, roughness: 0.08, metalness: 0.0, transmission: 0, transparent: true, opacity: 0.7, envMapIntensity: 0.7, clearcoat: 1, clearcoatRoughness: 0.08 });
-const pA = new THREE.Mesh(new THREE.PlaneGeometry(840, 680), agua); pA.rotation.x = -Math.PI / 2; pA.position.set(0, 0, 0); pA.receiveShadow = true; sc.add(pA);
+const pA = new THREE.Mesh(new THREE.PlaneGeometry(1500, 680), agua); pA.rotation.x = -Math.PI / 2; pA.position.set(315, 0, 0); pA.receiveShadow = true; sc.add(pA);
 const pB = new THREE.Mesh(new THREE.PlaneGeometry(165, 680), agua); pB.rotation.x = -Math.PI / 2; pB.position.set(-420 + 82.5 - 3, 16, 0); sc.add(pB);
 // cascata: faixa branca inclinada + névoa
 const cx = C.cachoeira; const zc = C.centro.find(c => c[0] >= cx)[1];
@@ -99,6 +105,11 @@ for (const p of C.partes) { let geo; const [sx, sy, sz] = p.s;
   me.applyMatrix4(new THREE.Matrix4().set(R[0], R[1], R[2], p.p[0], R[3], R[4], R[5], p.p[1], R[6], R[7], R[8], p.p[2], 0, 0, 0, 1));
   me.castShadow = true; me.receiveShadow = true; sc.add(me); }
 const lamp = C.partes.find(p => p.n === "Lampiao"); if (lamp) { const l = new THREE.PointLight(0xffc482, 30, 16, 2); l.position.set(...lamp.p); sc.add(l); }
+for (const c of CASAS) { const gC = new THREE.Group(); for (const m of c.malhas) { const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(m.pos, 3));
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(m.nor, 3)); geo.setIndex(m.idx); const k = CORC[m.nome] || [200, 200, 200];
+  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(k[0] / 255, k[1] / 255, k[2] / 255).convertSRGBToLinear(), roughness: 0.85, emissive: m.nome === "Luz" ? 0xffc070 : 0x000000 });
+  const me = new THREE.Mesh(geo, mat); me.position.set(...m.t); me.castShadow = true; me.receiveShadow = true; gC.add(me); }
+  gC.position.set(c.x, c.y, c.z); gC.rotation.y = c.g; sc.add(gC); }
 // barcos (malha jon14 com as texturas assadas)
 const espera = [];
 const grupoBarco = () => { const gB = new THREE.Group();
@@ -150,6 +161,6 @@ window.ready = true;
   fs.mkdirSync(saida, { recursive: true });
   const nomes = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SHOTS);
   for (const n of nomes) { await p.evaluate(([a, c, f]) => window.shot(a, c, f), SHOTS[n]);
-    const f = path.join(saida, `wild-regiao1-${n}.png`); await p.screenshot({ path: f }); console.log(f); }
+    const f = path.join(saida, ['lago', 'pousada', 'estreito'].includes(n) ? `wild-regiao2-${n}.png` : `wild-regiao1-${n}.png`); await p.screenshot({ path: f }); console.log(f); }
   await b.close();
 })();

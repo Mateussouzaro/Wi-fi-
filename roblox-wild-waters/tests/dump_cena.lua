@@ -12,6 +12,12 @@ Ids.imagens = Ids.imagens or {}
 Ids.imagens.veg_abeto_b, Ids.imagens.veg_betula_b, Ids.imagens.veg_amieiro_b = 901, 902, 903
 local d = Doca.construir(workspace)
 Veg.construir(workspace)
+-- WILD-REGIAO2: conteúdo do lago (a pousada e a cabana saem do GLB no tests/shoot.js; a reserva de Parts sai daqui)
+local Lago = require(MODS.Lago)
+Lago.carregar = function() error("sem rede") end
+local rL = Lago.construir(workspace)
+rL.pousada.Parent = nil
+rL.cabana.Parent = nil
 -- WILD-AMBIENTE: malhas da vegetação saem numa lista à parte (tests/shoot.js desenha os GLBs) e não como caixas
 local malhas = {}
 for _, o in ipairs(workspace:GetDescendants()) do
@@ -36,7 +42,7 @@ for nome, cod in pairs(COD) do
 	if c then coresJ[#coresJ + 1] = string.format('"%d":[%.3f,%.3f,%.3f]', cod, c[1] / 255, c[2] / 255, c[3] / 255) end
 end
 local nx, nz = 0, 0
-for x = -M.MOLDURA.X, M.MOLDURA.X, passo do
+for x = -M.MOLDURA.X, M.MOLDURA.X1 or M.MOLDURA.X, passo do
 	nx = nx + 1
 	nz = 0
 	for z = -M.MOLDURA.Z, M.MOLDURA.Z, passo do

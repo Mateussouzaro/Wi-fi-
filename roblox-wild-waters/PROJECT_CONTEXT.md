@@ -177,14 +177,19 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
 - **Atenção economia:** pesos novos (carpa 1-30 kg) mudam o peso médio -> preço por kg menor que antes. **Não conferido:** brilho/translucidez
   e nado no cliente (Studio/celular), chat do TextChatService.
 
-## Região 2 "Lago da Névoa" (2026-12-14) — Story: WILD-REGIAO2 (EM ANDAMENTO, nada publicado; Published continua v19)
-- Feito: `Shared/TerrenoLago` (puro; `Terreno.coluna` chama para x >= 286 com costura de 20 studs): estreito ~70 (paredões,
-  beiral norte), bacia ~500x380 em (640, 0), baías rasas, praia de pedra, falésia NE, 4 ilhas, clareira da pousada (392, 70),
-  moldura até x 1050 (`MOLDURA.X1`), parede leste em x 1000. Canal 4,4 no meio da corredeira 2. `REGIOES` por zonas x/z,
-  `Pesca.regiaoEm(x, z)`, `CARDUMES.ZONAS_LAGO`. `tests/test_lago.lua` (rota funda para os 7 barcos, histograma, região).
-- Falta: pousada/cabana no Blender + upload, doca da pousada com spawner, vegetação do lago (orçamento 800k tris/2000 inst.),
-  `Regiao.client` (Atmosphere/cor da água, faixa e HUD), névoa de partículas, espuma só nos lados da corredeira 2, smoke e
-  build/--saved/--published, renders.
+## Região 2 "Lago da Névoa" (2026-12-14) — Story: WILD-REGIAO2 -> **Published v21** (smoke real Saved 21: 188/188)
+- `Shared/TerrenoLago` (puro; `Terreno.coluna` chama para x >= 286, costura de 20 studs): estreito ~70 (paredões, beiral
+  norte), bacia ~500x380 em (640, 0), baías, praia de pedra, falésia NE, 4 ilhas, clareira da pousada, poço fundo das vagas,
+  plataforma do chalé; moldura até x 1050 (`MOLDURA.X1`), parede leste x 1000. Canal 4,4 no meio da corredeira 2 (espuma nos lados).
+- `REGIOES` por zonas x/z (`Pesca.regiaoEm(x, z)`), misty_lake = "Lago da Névoa"; `CARDUMES.ZONAS_LAGO`.
+- Malhas `tools/modelagem/lodge_param.py`: pousada 2,3k tris (`lago_pousada` 125699759975561), cabana 1,3k (`lago_cabana`
+  120230847070354), cores/material aplicados no jogo; `Modules/Lago` (encaixe do giro do upload, placa, doca com spawner
+  `Barcos.pedirNaDoca`, trapiche, névoa 8 emissores). Vegetação do lago (semente própria); rio perdeu 20 árvores longe da
+  água: 1186 instâncias, ~745k tris (real). `Regiao.client`: só Atmosphere Density/Haze/Color + WaterColor, faixa e HUD.
+- Testes `tests/test_lago.lua`; smoke `lago` (água, histograma, malhas, doca, fisgada, rota da traineira por raycast).
+  Renders `production/qa/evidence/wild-regiao2-*.png` (aproximação three.js).
+- **Pendente:** o paredão do estreito fecha a clareira da pousada por trás (limitar ao trecho onde o estreito é a água mais
+  perto); tinta da água e névoa só conferíveis num cliente (Studio/celular); cores provisórias (art-director).
 
 ## Dia/noite e economia (2026-12-14) — Story: WILD-TEMPO-ECONOMIA -> **Published v20** (smoke real Saved 20: 177/177)
 - **Ciclo** `Shared/Tempo` (puro) + `Config.TEMPO`: 20 min = nascer 100 s (5-7 h) + dia 660 s + pôr 100 s (17-19 h) + noite 340 s.
