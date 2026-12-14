@@ -23,6 +23,10 @@
   "veg_margem": {
    "assetId": 73162184962065,
    "arquivo": "veg_margem.glb"
+  },
+  "barco_canoa": {
+   "assetId": 121235075017506,
+   "arquivo": "canoa.glb"
   }
  }
 }

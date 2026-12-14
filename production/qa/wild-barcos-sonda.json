@@ -1,0 +1,138 @@
+{
+ "universo": "10781751037",
+ "lugar": "116965007626839",
+ "versao": 14,
+ "data": "2026-12-14T07:39:16Z",
+ "sonda": {
+  "canoa": {
+   "ok": true,
+   "nomes": [
+    "Model:Wild Waters - Canoa de madeira (remo + elétrico)",
+    "Model:Boat",
+    "Model:Fittings_Metal_Node",
+    "MeshPart:Fittings_Metal size=4.604655742645264, 1.9911949634552002, 13.209991455078125 tex=true",
+    "Model:Hull_Paint_Node",
+    "MeshPart:Hull_Paint size=4.599999904632568, 2.16961669921875, 13 tex=true",
+    "Model:Motor",
+    "Model:Motor_Metal_Node",
+    "MeshPart:Motor_Metal size=0.25999999046325684, 2.5500001907348633, 0.7988872528076172 tex=true",
+    "Model:Motor_Plastic_Node",
+    "MeshPart:Motor_Plastic size=0.41999998688697815, 0.4146023988723755, 1.7171778678894043 tex=true",
+    "Model:Propeller",
+    "Model:Propeller_Blades_Node",
+    "MeshPart:Propeller_Blades size=0.5497071146965027, 0.2359972596168518, 0.2811117172241211 tex=true",
+    "Model:Seat_Driver_Node",
+    "MeshPart:Seat_Driver size=1.25, 0.1400001049041748, 0.9499998092651367 tex=true",
+    "Model:Trim_Plastic_Node",
+    "MeshPart:Trim_Plastic size=0.9500000476837158, 1.7373719215393066, 12.626575469970703 tex=true",
+    "Model:Wood_Node",
+    "MeshPart:Wood size=4.739999771118164, 2.0871403217315674, 13.293140411376953 tex=true"
+   ],
+   "classes": {
+    "MeshPart": 8,
+    "Model": 12
+   }
+  },
+  "vip_esportiva": {
+   "ok": true,
+   "nomes": [
+    "Model:Wild Waters - VIP Esportiva 25 (T-top, dois motore",
+    "Model:Boat",
+    "Model:Fittings_Metal_Node",
+    "MeshPart:Fittings_Metal size=3.4000000953674316, 3.4610249996185303, 25.549999237060547 tex=true",
+    "Model:Glass_Node",
+    "MeshPart:Glass size=2.5, 2.834000587463379, 1.7320001125335693 tex=true",
+    "Model:Hull_Deck_Node",
+    "MeshPart:Hull_Deck size=8.600000381469727, 6.289999961853027, 25 tex=true",
+    "Model:Hull_Paint_Node",
+    "MeshPart:Hull_Paint size=8.600000381469727, 3.9011597633361816, 25 tex=true",
+    "Model:Motor",
+    "Model:Motor_Metal_Node",
+    "MeshPart:Motor_Metal size=1.1160000562667847, 4.83650016784668, 1.9877185821533203 tex=true",
+    "Model:Motor_Plastic_Node",
+    "MeshPart:Motor_Plastic size=1.8910000324249268, 2.474621534347534, 3.790379524230957 tex=true",
+    "Model:Propeller",
+    "Model:Propeller_Blades_Node",
+    "MeshPart:Propeller_Blades size=1.1525371074676514, 1.2442173957824707, 0.6900005340576172 tex=true",
+    "Model:Motor2",
+    "Model:Motor_Metal2_Node",
+    "MeshPart:Motor_Metal2 size=1.1159999370574951, 4.83650016784668, 1.9877185821533203 tex=true",
+    "Model:Motor_Plastic2_Node",
+    "MeshPart:Motor_Plastic2 size=1.8910000324249268, 2.474621534347534, 3.790379524230957 tex=true",
+    "Model:Propeller2",
+    "Model:Propeller_Blades2_Node",
+    "MeshPart:Propeller_Blades2 size=1.1525371074676514, 1.2442173957824707, 0.6900005340576172 tex=true",
+    "Model:Rails_Chrome_Node",
+    "MeshPart:Rails_Chrome size=8.780000686645508, 4.58436393737793, 25.119998931884766 tex=true",
+    "Model:Seat_Driver_Node",
+    "MeshPart:Seat_Driver size=1.1499998569488525, 1.0115628242492676, 1.0127716064453125 tex=true",
+    "Model:Trim_Plastic_Node",
+    "MeshPart:Trim_Plastic size=4.899454593658447, 2.4813015460968018, 20.549999237060547 tex=true"
+   ],
+   "classes": {
+    "MeshPart": 13,
+    "Model": 19
+   }
+  },
+  "traineira": {
+   "ok": true,
+   "nomes": [
+    "Model:Wild Waters - Traineira 28 (pesca profissional)",
+    "Model:Boat",
+    "Model:Fittings_Metal_Node",
+    "MeshPart:Fittings_Metal size=6.361966609954834, 12.288519859313965, 27.64999771118164 tex=true",
+    "Model:Glass_Node",
+    "MeshPart:Glass size=5.649871826171875, 1.4247541427612305, 5.76202392578125 tex=true",
+    "Model:Hull_Deck_Node",
+    "MeshPart:Hull_Deck size=9.600000381469727, 5.670000076293945, 28 tex=true",
+    "Model:Hull_Paint_Node",
+    "MeshPart:Hull_Paint size=9.600000381469727, 5.343805313110352, 28 tex=true",
+    "Model:Motor",
+    "Model:Motor_Metal_Node",
+    "MeshPart:Motor_Metal size=0.1599999964237213, 2.200000047683716, 1.1000003814697266 tex=true",
+    "Model:Propeller",
+    "Model:Propeller_Blades_Node",
+    "MeshPart:Propeller_Blades size=1.4999905824661255, 1.4999905824661255, 0.7666692733764648 tex=true",
+    "Model:Seat_Driver_Node",
+    "MeshPart:Seat_Driver size=1, 1.0115628242492676, 1.0127713680267334 tex=true",
+    "Model:Trim_Plastic_Node",
+    "MeshPart:Trim_Plastic size=10.869447708129883, 10.261320114135742, 28.020000457763672 tex=true"
+   ],
+   "classes": {
+    "MeshPart": 8,
+    "Model": 12
+   }
+  },
+  "cabine": {
+   "ok": true,
+   "nomes": [
+    "Model:Wild Waters - Cabinada 19 (cabine + para-brisa)",
+    "Model:Boat",
+    "Model:Fittings_Metal_Node",
+    "MeshPart:Fittings_Metal size=7.061171054840088, 3.653140068054199, 19.249996185302734 tex=true",
+    "Model:Glass_Node",
+    "MeshPart:Glass size=6.353460311889648, 0.7279999256134033, 4.292750358581543 tex=true",
+    "Model:Hull_Deck_Node",
+    "MeshPart:Hull_Deck size=7, 3.4479174613952637, 19 tex=true",
+    "Model:Hull_Paint_Node",
+    "MeshPart:Hull_Paint size=7, 3.201388359069824, 19 tex=true",
+    "Model:Motor",
+    "Model:Motor_Metal_Node",
+    "MeshPart:Motor_Metal size=0.8999999761581421, 4.1875, 1.6029987335205078 tex=true",
+    "Model:Motor_Plastic_Node",
+    "MeshPart:Motor_Plastic size=1.524999976158142, 1.9956963062286377, 3.057546615600586 tex=true",
+    "Model:Propeller",
+    "Model:Propeller_Blades_Node",
+    "MeshPart:Propeller_Blades size=0.9817910194396973, 1.0598887205123901, 0.5877780914306641 tex=true",
+    "Model:Seat_Driver_Node",
+    "MeshPart:Seat_Driver size=1.0499999523162842, 1.0115628242492676, 1.0127716064453125 tex=true",
+    "Model:Trim_Plastic_Node",
+    "MeshPart:Trim_Plastic size=7.180000305175781, 2.6079177856445312, 19.020000457763672 tex=true"
+   ],
+   "classes": {
+    "MeshPart": 9,
+    "Model": 13
+   }
+  }
+ }
+}
