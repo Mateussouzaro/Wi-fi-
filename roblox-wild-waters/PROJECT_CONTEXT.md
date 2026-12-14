@@ -76,3 +76,17 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
   fundo+degradê são a reserva. Crop centralizado: em celular 19,5:9 corta ~9% em cima/embaixo (o logo encosta no topo).
 - Teste `tests/test_carregamento.lua`; renders `production/qa/evidence/wild-carregamento-{celular,pc,progresso-*}.png`
   (gui_render.js ganhou FUNDO, IMAGENS e degradê de transparência). Smoke real Saved 10 PASSOU -> **Published v10**.
+## Experiência do jogador (2026-12-14) — Story: WILD-EXPERIENCIA
+- Teste do dono no celular (v10): rodapé cortado (raiz da UI do tamanho da tela inteira, não da área da ScreenGui), LANÇAR
+  sobre o pulo do Roblox, sem aviso nenhum do barco (chaves sem texto), sentava sozinho, câmera em 1ª pessoa entrava no
+  casco/debaixo do píer, lance em terra só dava "Mire na água".
+- **Shared/Experiencia** (puro): áreas do píer, saída do barco (píer se <= 14 studs, senão convés; nunca na água), guarda da
+  câmera (fora do casco, acima da água), câmera de perseguição, analógico -> barco, zonas do pulo/analógico.
+  `Config.EXPERIENCIA` (zoom 6..42, oclusão Zoom, spawn 3 studs além da borda).
+- Spawn no píer sobre a água olhando o rio; prompts Embarcar (dono) e Sentar (Seat Passageiro); `Pesca.mirarAgua`
+  (servidor + prévia); dica da 1ª vez (até `lances` > 0), PEGAR VARA, carpa 3D no cartão (ViewportFrame + WorldModel,
+  `Peixes.vitrine`); briga no alto; `PescaUI/PainelBarco`; cardume em x = 118, nado 0,7..1,8.
+- Testes: `tests/test_experiencia.lua` (60). Renders `production/qa/evidence/wild-exp-*.png` (vista 3D = render da carpa).
+- Smoke real Saved 12 PASSOU (50/50, inclui sentar/sair real e mira com raycast) -> **Published v12**.
+- **Não conferido**: Luau Execution não roda o solver (física do barco só pelo integrador do smoke) nem clientes:
+  câmera, analógico dirigindo, skinning no ViewportFrame, toque no LANÇAR -> testar no celular.
