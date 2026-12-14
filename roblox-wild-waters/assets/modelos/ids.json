@@ -47,6 +47,30 @@
   "barco_vip_exploracao": {
    "assetId": 104017969622827,
    "arquivo": "vip_exploracao.glb"
+  },
+  "peixe_truta": {
+   "assetId": 123630440548878,
+   "arquivo": "truta.glb"
+  },
+  "peixe_salmao": {
+   "assetId": 138681105627660,
+   "arquivo": "salmao.glb"
+  },
+  "peixe_lucio": {
+   "assetId": 76465789132597,
+   "arquivo": "lucio.glb"
+  },
+  "peixe_koi_dourada": {
+   "assetId": 127601102307150,
+   "arquivo": "koi_dourada.glb"
+  },
+  "peixe_lucio_musgoso": {
+   "assetId": 86511118009116,
+   "arquivo": "lucio_musgoso.glb"
+  },
+  "peixe_peixe_aurora": {
+   "assetId": 74164807793126,
+   "arquivo": "peixe_aurora.glb"
   }
  }
 }
