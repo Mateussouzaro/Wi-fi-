@@ -543,6 +543,7 @@ seguro("barcosNovos", function()
 			check("barco " .. id .. ": VIP sem id do passe -> em_breve e spawner usa o jon14", r.robux == "em_breve" and escolhido == "jon14", escolhido)
 			ctx.barcoEscolhido = function(p) if p == fake then return id end return origEscolha(p) end
 			escolhido = id
+			okE = motE == "em_breve" -- equipar o VIP também espera o id do passe
 		end
 		check("barco " .. id .. ": compra e escolha", Dd ~= nil and okC and okE == true and escolhido == id and d.loja.barcos[id] == true,
 			tostring(motC) .. "/" .. tostring(motE) .. (r.robux and (" robux " .. r.robux) or ""))
@@ -600,7 +601,11 @@ seguro("barcosNovos", function()
 		end
 		r.vaga = string.format("x %.1f z %.1f", casco.Position.X, casco.Position.Z)
 		check("barco " .. id .. ": vaga cabe (fora do píer, sem encalhar)", livre and encalhe == 0, r.vaga .. ", encalhe " .. encalhe)
-		-- embarcar e sair
+		-- embarcar e sair. O HRP falso fica SOLTO e ao lado do banco: um HRP ancorado longe puxaria o barco inteiro
+		-- para ele pela SeatWeld (o barco sumia da vaga). A vaga é guardada e o barco volta a ela antes da flutuação.
+		local pvVaga = b:GetPivot()
+		hrp.Anchored = false
+		hrp.CFrame = b.Assento.CFrame * CFrame.new(0, 2.5, 0)
 		local okE2 = Barcos.embarcar(fake, b, "piloto")
 		task.wait(0.3)
 		local sentou = b.Assento.Occupant == hum
@@ -632,8 +637,9 @@ seguro("barcosNovos", function()
 		local Ctrl = require(RS.Shared.ControleBarco)
 		local g = workspace.Gravity
 		local tOnda = workspace:GetServerTimeNow()
+		hrp.Anchored = true
 		r.fundoAntes = casco.Position.Y - casco.Size.Y / 2
-		b:PivotTo(b:GetPivot() + Vector3.new(0, Config.AGUA.NIVEL - P.CALADO_ALVO + 0.6 - r.fundoAntes, 0))
+		b:PivotTo(pvVaga + Vector3.new(0, 0.6, 0))
 		local vy, dtI = 0, 1 / 240
 		for _ = 1, 240 * 4 do
 			casco.AssemblyLinearVelocity = Vector3.new(0, vy, 0)
