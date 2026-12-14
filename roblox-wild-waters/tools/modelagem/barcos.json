@@ -2,18 +2,1130 @@
  "_leia": "Parametros dos barcos (barco_param.py). Unidade = stud (1 stud ~ 0.28 m). y = 0 meio do casco, +y = proa; z = 0 fundo na popa. Cores sRGB 0-255 = PROVISORIAS tiradas da referencia (art-director decide as finais). Modelos ORIGINAIS, sem marcas/logos.",
  "jon14": {
   "nome": "Jon 14 (barco inicial)",
-  "L": 14.0, "boca": 5.2, "fundo": 4.0, "pontal": 1.75, "chapa": 0.05,
-  "proa_sobe": 1.15, "proa_trecho": 5.2, "proa_topo": 0.72, "proa_fundo": 0.6, "tosamento": 0.22, "friso": 0.045,
-  "faixa_z": 0.62, "linha_dagua": 0.38,
-  "bancos": [[-5.05, 1.25], [-0.6, 1.0], [3.55, 0.95]], "banco_z": 1.15,
-  "cavernas": [-6.05, -3.75, -2.1, 0.55, 2.3, 4.6],
-  "porta_varas": [[-3.9, 1], [-3.9, -1], [0.95, 1], [0.95, -1]],
-  "motor": {"pivo": [0, -7.36, 1.75], "helice_d": 0.9, "passo": 0.95, "pas": 3},
+  "L": 14.0,
+  "boca": 5.2,
+  "fundo": 4.0,
+  "pontal": 1.75,
+  "chapa": 0.05,
+  "proa_sobe": 1.15,
+  "proa_trecho": 5.2,
+  "proa_topo": 0.72,
+  "proa_fundo": 0.6,
+  "tosamento": 0.22,
+  "friso": 0.045,
+  "faixa_z": 0.62,
+  "linha_dagua": 0.38,
+  "bancos": [
+   [
+    -5.05,
+    1.25
+   ],
+   [
+    -0.6,
+    1.0
+   ],
+   [
+    3.55,
+    0.95
+   ]
+  ],
+  "banco_z": 1.15,
+  "cavernas": [
+   -6.05,
+   -3.75,
+   -2.1,
+   0.55,
+   2.3,
+   4.6
+  ],
+  "porta_varas": [
+   [
+    -3.9,
+    1
+   ],
+   [
+    -3.9,
+    -1
+   ],
+   [
+    0.95,
+    1
+   ],
+   [
+    0.95,
+    -1
+   ]
+  ],
+  "motor": {
+   "pivo": [
+    0,
+    -7.36,
+    1.75
+   ],
+   "helice_d": 0.9,
+   "passo": 0.95,
+   "pas": 3
+  },
   "cores": {
-   "pintura": [201, 96, 38], "pintura_baixa": [112, 36, 30], "aluminio": [146, 150, 154], "sujeira": [74, 66, 44],
-   "madeira": [146, 100, 58], "madeira_escura": [70, 42, 22], "carenagem": [34, 36, 40], "faixa_motor": [150, 154, 160],
-   "metal_motor": [44, 46, 50], "helice": [178, 180, 184], "metal": [186, 188, 190], "ancora": [112, 114, 116],
-   "caixa_termica": [38, 88, 146], "tampa": [232, 230, 224], "tanque": [176, 32, 26], "mangueira": [22, 22, 24], "corda": [212, 196, 146]
+   "pintura": [
+    201,
+    96,
+    38
+   ],
+   "pintura_baixa": [
+    112,
+    36,
+    30
+   ],
+   "aluminio": [
+    146,
+    150,
+    154
+   ],
+   "sujeira": [
+    74,
+    66,
+    44
+   ],
+   "madeira": [
+    146,
+    100,
+    58
+   ],
+   "madeira_escura": [
+    70,
+    42,
+    22
+   ],
+   "carenagem": [
+    34,
+    36,
+    40
+   ],
+   "faixa_motor": [
+    150,
+    154,
+    160
+   ],
+   "metal_motor": [
+    44,
+    46,
+    50
+   ],
+   "helice": [
+    178,
+    180,
+    184
+   ],
+   "metal": [
+    186,
+    188,
+    190
+   ],
+   "ancora": [
+    112,
+    114,
+    116
+   ],
+   "caixa_termica": [
+    38,
+    88,
+    146
+   ],
+   "tampa": [
+    232,
+    230,
+    224
+   ],
+   "tanque": [
+    176,
+    32,
+    26
+   ],
+   "mangueira": [
+    22,
+    22,
+    24
+   ],
+   "corda": [
+    212,
+    196,
+    146
+   ]
+  }
+ },
+ "canoa": {
+  "nome": "Canoa de madeira (remo + elétrico)",
+  "tipo": "canoa",
+  "L": 13.0,
+  "boca": 4.6,
+  "pontal": 1.55,
+  "tosamento": 0.55,
+  "espelho": 0.48,
+  "popa_trecho": 0.45,
+  "proa_ini": 0.5,
+  "proa_exp": 1.7,
+  "pe": 0.55,
+  "proa_sobe": 0.85,
+  "quina": 0.85,
+  "quina_proa": 0.2,
+  "v_popa": 14,
+  "v_proa": 30,
+  "bojo": 1.0,
+  "tabuas": 6,
+  "lap": 0.035,
+  "chapa": 0.06,
+  "linha_dagua": 0.42,
+  "quilha": 0.12,
+  "mat_interno": "Wood",
+  "verdugo_mat": 6,
+  "verdugo_cor": "madeira_escura",
+  "verdugo": 0.07,
+  "desgaste": 0.75,
+  "acabamento": "madeira",
+  "acabamento_final": [
+   0.6,
+   0.0
+  ],
+  "cores": {
+   "casco": [
+    54,
+    82,
+    66
+   ],
+   "fundo": [
+    96,
+    46,
+    36
+   ],
+   "faixa": [
+    214,
+    204,
+    178
+   ],
+   "base": [
+    128,
+    92,
+    58
+   ],
+   "sujeira": [
+    74,
+    66,
+    44
+   ],
+   "interior": [
+    150,
+    104,
+    62
+   ],
+   "madeira": [
+    150,
+    104,
+    62
+   ],
+   "madeira_escura": [
+    88,
+    56,
+    32
+   ],
+   "metal": [
+    142,
+    118,
+    72
+   ],
+   "bateria": [
+    28,
+    30,
+    32
+   ],
+   "corda": [
+    206,
+    190,
+    140
+   ],
+   "almofada": [
+    40,
+    70,
+    120
+   ],
+   "carenagem": [
+    30,
+    32,
+    34
+   ],
+   "faixa_motor": [
+    120,
+    124,
+    130
+   ],
+   "metal_motor": [
+    60,
+    62,
+    66
+   ],
+   "helice": [
+    40,
+    42,
+    44
+   ],
+   "mangueira": [
+    22,
+    22,
+    24
+   ]
+  }
+ },
+ "cabine": {
+  "nome": "Cabinada 19 (cabine + para-brisa)",
+  "tipo": "cabine",
+  "L": 19.0,
+  "boca": 7.0,
+  "pontal": 2.5,
+  "tosamento": 0.7,
+  "espelho": 0.9,
+  "popa_trecho": 0.15,
+  "proa_ini": 0.42,
+  "proa_exp": 1.8,
+  "pe": 0.45,
+  "proa_sobe": 1.3,
+  "quina": 0.82,
+  "quina_proa": 0.35,
+  "v_popa": 14,
+  "v_proa": 42,
+  "bojo": 0.15,
+  "tira": 0.05,
+  "chapa": 0.07,
+  "linha_dagua": 0.75,
+  "piso_z": 0.95,
+  "piso": "antiderrapante",
+  "faixa2_z": [
+   0.12,
+   0.5
+  ],
+  "desgaste": 0.55,
+  "acabamento": "gel",
+  "acabamento_final": [
+   0.35,
+   0.0
+  ],
+  "cores": {
+   "casco": [
+    226,
+    222,
+    206
+   ],
+   "faixa": [
+    28,
+    48,
+    86
+   ],
+   "faixa2": [
+    28,
+    48,
+    86
+   ],
+   "fundo": [
+    52,
+    70,
+    96
+   ],
+   "base": [
+    176,
+    172,
+    156
+   ],
+   "sujeira": [
+    90,
+    82,
+    60
+   ],
+   "interior": [
+    214,
+    210,
+    196
+   ],
+   "gel_conves": [
+    220,
+    216,
+    202
+   ],
+   "piso": [
+    205,
+    200,
+    186
+   ],
+   "metal": [
+    176,
+    178,
+    180
+   ],
+   "verdugo": [
+    60,
+    62,
+    66
+   ],
+   "estofado": [
+    196,
+    186,
+    160
+   ],
+   "assento": [
+    190,
+    178,
+    150
+   ],
+   "painel": [
+    40,
+    42,
+    46
+   ],
+   "vidro": [
+    36,
+    48,
+    52
+   ],
+   "porta": [
+    46,
+    50,
+    56
+   ],
+   "caixa_termica": [
+    190,
+    50,
+    40
+   ],
+   "tampa": [
+    236,
+    234,
+    228
+   ],
+   "carenagem": [
+    88,
+    92,
+    98
+   ],
+   "faixa_motor": [
+    200,
+    60,
+    40
+   ],
+   "metal_motor": [
+    52,
+    54,
+    58
+   ],
+   "helice": [
+    60,
+    62,
+    66
+   ],
+   "mangueira": [
+    22,
+    22,
+    24
+   ]
+  }
+ },
+ "lancha": {
+  "nome": "Bass 21 (lancha de pesca)",
+  "tipo": "lancha",
+  "L": 21.0,
+  "boca": 7.6,
+  "pontal": 2.05,
+  "tosamento": 0.45,
+  "espelho": 0.96,
+  "popa_trecho": 0.1,
+  "proa_ini": 0.3,
+  "proa_exp": 1.35,
+  "pe": 0.42,
+  "proa_sobe": 1.0,
+  "quina": 0.86,
+  "quina_proa": 0.4,
+  "v_popa": 18,
+  "v_proa": 36,
+  "bojo": 0.1,
+  "tira": 0.05,
+  "chapa": 0.07,
+  "linha_dagua": 0.6,
+  "piso_z": 0.95,
+  "piso": "carpete",
+  "faixa2_z": [
+   0.22,
+   1.05
+  ],
+  "faixa2_incl": 0.75,
+  "verdugo_mat": 4,
+  "desgaste": 0.3,
+  "acabamento": "gel",
+  "acabamento_final": [
+   0.22,
+   0.25
+  ],
+  "cores": {
+   "casco": [
+    184,
+    146,
+    98
+   ],
+   "faixa2": [
+    30,
+    30,
+    34
+   ],
+   "faixa3": [
+    196,
+    40,
+    36
+   ],
+   "fundo": [
+    24,
+    24,
+    26
+   ],
+   "base": [
+    200,
+    200,
+    196
+   ],
+   "sujeira": [
+    70,
+    64,
+    50
+   ],
+   "interior": [
+    56,
+    58,
+    62
+   ],
+   "gel_conves": [
+    70,
+    72,
+    76
+   ],
+   "carpete": [
+    82,
+    84,
+    88
+   ],
+   "painel": [
+    26,
+    27,
+    30
+   ],
+   "vidro": [
+    30,
+    34,
+    38
+   ],
+   "assento": [
+    52,
+    54,
+    58
+   ],
+   "estofado": [
+    52,
+    54,
+    58
+   ],
+   "metal": [
+    182,
+    184,
+    186
+   ],
+   "verdugo": [
+    170,
+    172,
+    176
+   ],
+   "cromo": [
+    220,
+    222,
+    226
+   ],
+   "luz_nav": [
+    200,
+    40,
+    40
+   ],
+   "friso_motor": [
+    196,
+    40,
+    36
+   ],
+   "carenagem": [
+    22,
+    22,
+    24
+   ],
+   "faixa_motor": [
+    150,
+    154,
+    160
+   ],
+   "metal_motor": [
+    30,
+    30,
+    32
+   ],
+   "helice": [
+    170,
+    172,
+    176
+   ],
+   "mangueira": [
+    22,
+    22,
+    24
+   ]
+  },
+  "fundo_sobe": 0.25,
+  "fundo_incl": 0.5
+ },
+ "traineira": {
+  "nome": "Traineira 28 (pesca profissional)",
+  "tipo": "traineira",
+  "L": 28.0,
+  "boca": 9.6,
+  "pontal": 3.6,
+  "tosamento": 1.3,
+  "espelho": 0.72,
+  "popa_trecho": 0.25,
+  "proa_ini": 0.45,
+  "proa_exp": 1.9,
+  "pe": 0.5,
+  "proa_sobe": 1.6,
+  "quina": 0.88,
+  "quina_proa": 0.35,
+  "v_popa": 14,
+  "v_proa": 40,
+  "bojo": 0.6,
+  "chapa": 0.08,
+  "linha_dagua": 1.4,
+  "quilha": 0.5,
+  "piso_z": 2.2,
+  "piso": "chapa",
+  "faixa_h": 0.15,
+  "verdugo": 0.16,
+  "desgaste": 0.8,
+  "acabamento": "tinta",
+  "acabamento_final": [
+   0.55,
+   0.0
+  ],
+  "cores": {
+   "casco": [
+    168,
+    30,
+    28
+   ],
+   "fundo": [
+    30,
+    30,
+    32
+   ],
+   "faixa": [
+    230,
+    226,
+    214
+   ],
+   "base": [
+    98,
+    92,
+    88
+   ],
+   "escorrido": [
+    92,
+    52,
+    30
+   ],
+   "ferrugem": [
+    110,
+    58,
+    30
+   ],
+   "sujeira": [
+    70,
+    64,
+    50
+   ],
+   "interior": [
+    150,
+    36,
+    30
+   ],
+   "verdugo": [
+    28,
+    28,
+    30
+   ],
+   "casaria": [
+    222,
+    218,
+    206
+   ],
+   "piso": [
+    88,
+    90,
+    92
+   ],
+   "vidro": [
+    24,
+    30,
+    34
+   ],
+   "moldura": [
+    40,
+    42,
+    44
+   ],
+   "porta": [
+    210,
+    204,
+    190
+   ],
+   "boia": [
+    226,
+    100,
+    32
+   ],
+   "branco": [
+    230,
+    230,
+    226
+   ],
+   "painel": [
+    60,
+    64,
+    66
+   ],
+   "madeira_escura": [
+    88,
+    56,
+    32
+   ],
+   "assento": [
+    70,
+    60,
+    52
+   ],
+   "estofado": [
+    70,
+    60,
+    52
+   ],
+   "luz_verde": [
+    40,
+    170,
+    60
+   ],
+   "luz_verm": [
+    190,
+    30,
+    30
+   ],
+   "cabo": [
+    190,
+    176,
+    140
+   ],
+   "portico": [
+    208,
+    196,
+    160
+   ],
+   "rede": [
+    40,
+    70,
+    140
+   ],
+   "guincho": [
+    60,
+    120,
+    70
+   ],
+   "cabo_aco": [
+    60,
+    62,
+    64
+   ],
+   "caixa1": [
+    220,
+    180,
+    40
+   ],
+   "caixa2": [
+    40,
+    90,
+    160
+   ],
+   "boia_casco": [
+    214,
+    50,
+    36
+   ],
+   "metal": [
+    120,
+    122,
+    124
+   ],
+   "carenagem": [
+    30,
+    32,
+    34
+   ],
+   "faixa_motor": [
+    120,
+    124,
+    130
+   ],
+   "metal_motor": [
+    60,
+    62,
+    66
+   ],
+   "helice": [
+    180,
+    140,
+    70
+   ],
+   "mangueira": [
+    22,
+    22,
+    24
+   ],
+   "giz": [
+    214,
+    120,
+    104
+   ]
+  }
+ },
+ "vip_esportiva": {
+  "nome": "VIP Esportiva 25 (T-top, dois motores)",
+  "tipo": "vip_esportiva",
+  "L": 25.0,
+  "boca": 8.6,
+  "pontal": 2.9,
+  "tosamento": 1.0,
+  "espelho": 0.9,
+  "popa_trecho": 0.12,
+  "proa_ini": 0.4,
+  "proa_exp": 1.7,
+  "pe": 0.38,
+  "proa_sobe": 1.5,
+  "quina": 0.84,
+  "quina_proa": 0.4,
+  "v_popa": 22,
+  "v_proa": 48,
+  "bojo": 0.12,
+  "tira": 0.06,
+  "chapa": 0.07,
+  "linha_dagua": 0.8,
+  "piso_z": 1.25,
+  "piso": "antiderrapante",
+  "faixa2_z": [
+   0.32,
+   1.35
+  ],
+  "verdugo_mat": 4,
+  "desgaste": 0.15,
+  "acabamento": "gel",
+  "acabamento_final": [
+   0.18,
+   0.0
+  ],
+  "cores": {
+   "casco": [
+    240,
+    240,
+    236
+   ],
+   "faixa2": [
+    18,
+    74,
+    110
+   ],
+   "faixa3": [
+    192,
+    160,
+    92
+   ],
+   "fundo": [
+    232,
+    232,
+    228
+   ],
+   "faixa": [
+    18,
+    74,
+    110
+   ],
+   "base": [
+    200,
+    200,
+    196
+   ],
+   "sujeira": [
+    120,
+    110,
+    90
+   ],
+   "interior": [
+    236,
+    236,
+    232
+   ],
+   "gel_conves": [
+    240,
+    240,
+    236
+   ],
+   "piso": [
+    230,
+    230,
+    226
+   ],
+   "cromo": [
+    230,
+    232,
+    236
+   ],
+   "painel": [
+    32,
+    34,
+    38
+   ],
+   "vidro": [
+    30,
+    40,
+    48
+   ],
+   "estofado": [
+    232,
+    226,
+    212
+   ],
+   "assento": [
+    226,
+    218,
+    200
+   ],
+   "tampa": [
+    240,
+    240,
+    236
+   ],
+   "metal": [
+    220,
+    222,
+    226
+   ],
+   "verdugo": [
+    230,
+    232,
+    236
+   ],
+   "friso_motor": [
+    192,
+    160,
+    92
+   ],
+   "carenagem": [
+    238,
+    238,
+    236
+   ],
+   "faixa_motor": [
+    18,
+    74,
+    110
+   ],
+   "metal_motor": [
+    40,
+    42,
+    46
+   ],
+   "helice": [
+    200,
+    202,
+    206
+   ],
+   "mangueira": [
+    22,
+    22,
+    24
+   ]
+  }
+ },
+ "vip_exploracao": {
+  "nome": "VIP Exploração 23 (alumínio, casaria)",
+  "tipo": "vip_exploracao",
+  "L": 23.0,
+  "boca": 8.2,
+  "pontal": 2.9,
+  "tosamento": 0.8,
+  "espelho": 0.95,
+  "popa_trecho": 0.1,
+  "proa_ini": 0.42,
+  "proa_exp": 1.5,
+  "pe": 0.4,
+  "proa_sobe": 1.4,
+  "quina": 0.8,
+  "quina_proa": 0.35,
+  "v_popa": 16,
+  "v_proa": 40,
+  "bojo": 0.06,
+  "chapa": 0.08,
+  "linha_dagua": 0.8,
+  "piso_z": 1.2,
+  "piso": "antiderrapante",
+  "faixa2_z": [
+   0.0,
+   0.55
+  ],
+  "verdugo": 0.16,
+  "desgaste": 0.35,
+  "acabamento": "aluminio",
+  "acabamento_final": [
+   0.38,
+   0.75
+  ],
+  "cores": {
+   "casco": [
+    168,
+    172,
+    174
+   ],
+   "faixa2": [
+    52,
+    56,
+    58
+   ],
+   "faixa3": [
+    226,
+    120,
+    30
+   ],
+   "fundo": [
+    120,
+    124,
+    124
+   ],
+   "base": [
+    190,
+    194,
+    196
+   ],
+   "escorrido": [
+    80,
+    74,
+    60
+   ],
+   "sujeira": [
+    74,
+    66,
+    50
+   ],
+   "interior": [
+    150,
+    154,
+    156
+   ],
+   "piso": [
+    92,
+    96,
+    98
+   ],
+   "casaria": [
+    64,
+    68,
+    70
+   ],
+   "vidro": [
+    26,
+    32,
+    36
+   ],
+   "moldura": [
+    30,
+    30,
+    32
+   ],
+   "rack": [
+    30,
+    30,
+    32
+   ],
+   "caiaque": [
+    230,
+    140,
+    30
+   ],
+   "painel": [
+    34,
+    36,
+    38
+   ],
+   "lente": [
+    220,
+    224,
+    200
+   ],
+   "branco": [
+    230,
+    230,
+    226
+   ],
+   "assento": [
+    60,
+    64,
+    68
+   ],
+   "estofado": [
+    60,
+    64,
+    68
+   ],
+   "defensa": [
+    30,
+    32,
+    34
+   ],
+   "metal": [
+    170,
+    174,
+    176
+   ],
+   "verdugo": [
+    28,
+    28,
+    30
+   ],
+   "carenagem": [
+    54,
+    58,
+    62
+   ],
+   "faixa_motor": [
+    226,
+    120,
+    30
+   ],
+   "metal_motor": [
+    36,
+    38,
+    40
+   ],
+   "helice": [
+    60,
+    62,
+    64
+   ],
+   "mangueira": [
+    22,
+    22,
+    24
+   ]
   }
  }
 }

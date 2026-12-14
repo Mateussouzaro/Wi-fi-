@@ -21,6 +21,8 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 NOME, OUT, EVID = argv[0], argv[1], argv[2]
 RAPIDO, SEM_RENDER = "--rapido" in argv, "--sem-render" in argv
 P = json.load(open(os.path.join(HERE, "barcos.json")))[NOME]
+if P.get("tipo"):   # WILD-BARCOS: the six other hull types (barco_tipos.py); jon14 below is unchanged
+    import barco_tipos; barco_tipos.gerar(NOME, OUT, EVID, P, RAPIDO, SEM_RENDER); sys.exit(0)
 K = {k: lin(v) for k, v in P["cores"].items()}
 L = P["L"]; HL = L / 2; TH = P["chapa"]; Y0 = HL - P["proa_trecho"]
 sc = reset()
