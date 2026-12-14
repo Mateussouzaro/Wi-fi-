@@ -494,12 +494,18 @@ return {
 		carpa_cor = 125989879990327,
 		carpa_normal = 94666089152671,
 		carpa_rugosidade = 125915166360759,
+		veg_abeto_b = 108284532300693,
+		veg_amieiro_b = 80138670165792,
+		veg_betula_b = 137361230373544,
 	},
 	malhas = {},
 	modelos = {
 		carpa = 80116011915664,
 		jon14 = 139214793963959,
 		vara = 72283186567914,
+		veg_arvores = 137098994480554,
+		veg_margem = 73162184962065,
+		veg_rochas = 74292368447879,
 	},
 }
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">NadoPeixe</string><ProtectedString name="Source"><![CDATA[--!strict
@@ -3324,7 +3330,7 @@ function Vegetacao.construir(pai, area, espera)
 					local s = escala("pedra") * (k == 1 and 1 or 0.6)
 					local nomeP = escolher(AJ.VARIANTES.pedra)
 					local tam = cat[nomeP] and cat[nomeP].tamanho or Vector3.new(4, 2, 4)
-					local ph = Vegetacao.apoio(px, pz, math.min(tam.X, tam.Z) * s * 0.4)
+					local ph = Vegetacao.apoio(px, pz, math.min(tam.X, tam.Z) * s * 0.5) - 0.15 * tam.Y * s
 					if not malha(nomeP, Vector3.new(px, ph, pz), s, inclinacao(0.12), pastas.Rochas) then
 						RESERVA.pedra(pastas.Reserva, rng, px, ph, pz, s)
 						r.reserva += 1
@@ -3344,7 +3350,7 @@ function Vegetacao.construir(pai, area, espera)
 		local h, mat, agua = Terreno.coluna(x, z)
 		if not agua and h > A.NIVEL + 3 and longeDaDoca(x, z) and Vegetacao.declive(x, z) > 0.75 then
 			local sF = escala("falesia")
-			if malha(escolher(AJ.VARIANTES.falesia), Vector3.new(x, Vegetacao.apoio(x, z, 7 * sF) - 1, z), sF, inclinacao(0.06), pastas.Rochas) then
+			if malha(escolher(AJ.VARIANTES.falesia), Vector3.new(x, Vegetacao.apoio(x, z, 10 * sF) - 2.5, z), sF, inclinacao(0.06), pastas.Rochas) then
 				r.falesias += 1
 			else
 				tent = 600 -- sem malha: as falésias não têm reserva
