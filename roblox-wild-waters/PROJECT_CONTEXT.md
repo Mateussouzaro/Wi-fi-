@@ -62,8 +62,7 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
   `Cardumes.client`. Renders: `node tests/gui_render.js` -> `production/qa/evidence/wild-pesca-*.png`.
 - **Malhas**: carpa Model 80116011915664 (ossos e SurfaceAppearance SOBREVIVEM ao upload Open Cloud; conferido), vara
   72283186567914 (`tools/modelagem/vara_param.py`, 832 tris), texturas da carpa como Image (`enviar_imagem.py`, reserva).
-- **TEMPORÁRIO**: 7 espécies (bagre, truta, black bass, salmão, lúcio, esturjão, koi) usam a carpa tingida/escalada
-  (`visual.temporario = true` no Config). Mítico/Secreto sem espécie: não saem (chances renormalizadas).
+- (Substituído em WILD-PEIXES: cada espécie tem a sua malha; Míticos e Secreto existem.)
 - **Não conferido no Studio**: Tool.Grip da vara (Config.VARA.INCLINACAO), sinal do envergar, pose do braço.
 - Smoke real: Saved v6 PASSOU (pesca inteira). Saved v8 (HEAD limpo) FALHOU só nos checks de vegetação do outro agente
   (ids das malhas de vegetação ainda não commitados): **não publicado**; Published continua v5.
@@ -161,3 +160,19 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
 - Evidência: `production/qa/evidence/wild-peixe-<key>-{1-lado,2-topo,3-34,4-cabeca}.png`, folha `wild-peixes-novos.png`.
 - **Pendente:** boca frontal do bagre/black bass (disco plano com listras claras no close), cabeça do bass ainda estreita;
   ligar NadoPeixe por espécie (`nado` no info) e trocar a carpa tingida no Config (integração, outro passo).
+
+## Peixes no jogo (2026-12-14) — Story: WILD-PEIXES (integração) -> **Published v19**
+- `build.py` gera `Shared/PeixesDados` dos `<key>_info.json` (faixas reais, classe, nado). `Config.ESPECIES` (12): carpa (v6; `modelos.carpa`
+  também), bagre, truta, black_bass, salmao, lucio, koi_dourada, esturjao (Épico, Deep Waters, SEM malha própria: usa a do Ancestral; fica
+  por causa dos saves), Míticos truta_espectral/lucio_musgoso/esturjao_ancestral (presos a Misty Lake/Wild Forest/Deep Waters, regiões
+  fora do mapa) e Secreto peixe_aurora (`regioes["*"]`, só noite `ClockTime >= 18,5 ou < 5,5` ou chuva >= 0,3; o jogo não tem ciclo dia/noite:
+  hoje só a chuva libera). `regioes = { [r] = peso }`: truta/lúcio visitam o rio com 0,3. Comprimento = interpolação em kg^(1/3) nas faixas.
+- `Modules/Modelos`: um LoadAsset por malha -> `RS.Modelos.Peixes.<id>` { Centro (PrimaryPart, pivô), Fish virado 180° (o upload sai de
+  cabeça em +Z; PivotOffset NÃO sobrevive ao Clone) }. Máscara emissiva NÃO veio no upload (`rbxassetid://6`): Aurora/Espectral = PointLight;
+  Espectral transp. 0,2 + núcleo Neon. `NadoPeixe.de(id)` = onda do info, eixo Z local (conferido nas 11). Cardumes por região; píer = 2 de
+  cada espécie do rio. Cartão e mão no comprimento pescado. `Modules/Anuncios`: Lendário+ -> remoto `Anuncio` (chat de sistema + faixa),
+  Mítico+ -> partículas no pescador + contorno do cartão. Testes `tests/test_peixes.lua` (216); total 892.
+- Smoke real Saved 19: 171/171 (moldes, frente, nado, captura forçada de cada espécie, anúncio) -> Published v19 (17 e 18 falharam na frente).
+  Renders `production/qa/evidence/wild-captura-*.png` (vista 3D = render Blender). Sondas `production/qa/wild-peixes-sonda{,2}.json`.
+- **Atenção economia:** pesos novos (carpa 1-30 kg) mudam o peso médio -> preço por kg menor que antes. **Não conferido:** brilho/translucidez
+  e nado no cliente (Studio/celular), chat do TextChatService.
