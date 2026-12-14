@@ -254,6 +254,76 @@ seguro("pesca", function()
 	ch:Destroy()
 end)
 
+-- 7. WILD-EXPERIENCIA: spawn no píer olhando o rio; câmera (StarterPlayer); barco na vaga ao lado do píer; jogador
+-- falso senta (Embarcar) e sai -> fica no píer; barco longe -> fica no convés (nunca na água); lance mirando a terra ->
+-- mira automática na água (raycast real do píer).
+seguro("experiencia", function()
+	local Experiencia = require(RS.Shared.Experiencia)
+	local Doca = require(SS.Modules.Doca)
+	local E = Config.EXPERIENCIA
+	local g = Doca.geometria()
+	local areas = Doca.areas()
+	local sp = workspace.Doca.SpawnDoca
+	local p = sp.Position
+	check("exp: spawn no píer sobre a água, olhando o rio", p.Z < g.borda and p.Z > g.zAgua and sp.CFrame.LookVector.Z < -0.99,
+		string.format("z %.1f (borda %.1f), olhar %.2f", p.Z, g.borda, sp.CFrame.LookVector.Z))
+	local StP = game:GetService("StarterPlayer")
+	check("exp: câmera zoom mín/máx e oclusão Zoom", StP.CameraMinZoomDistance == E.CAMERA.MIN_ZOOM and StP.CameraMaxZoomDistance == E.CAMERA.MAX_ZOOM
+		and StP.DevCameraOcclusionMode == Enum.DevCameraOcclusionMode.Zoom, tostring(StP.CameraMinZoomDistance) .. " " .. tostring(StP.DevCameraOcclusionMode))
+	local Barcos = H.ctx.barcos
+	local ch = Instance.new("Model")
+	ch.Name = "SmokeMarinheiro"
+	local hrp = Instance.new("Part")
+	hrp.Name = "HumanoidRootPart"
+	hrp.Size = Vector3.new(2, 2, 1)
+	hrp.Anchored = true
+	hrp.CFrame = CFrame.new(g.x0, g.topo + 3, p.Z)
+	hrp.Parent = ch
+	ch.PrimaryPart = hrp
+	local hum = Instance.new("Humanoid")
+	hum.Parent = ch
+	ch.Parent = workspace
+	local fake = { Name = "SmokeMarinheiro", UserId = -3, Character = ch }
+	local ok, b = Barcos.pedir(fake)
+	check("exp: barco criado", ok == true and typeof(b) == "Instance", tostring(b))
+	if not ok then ch:Destroy() return end
+	local _, d = Experiencia.pontoNaDoca(areas, b.PrimaryPart.Position, 0)
+	check("exp: barco na vaga ao lado do píer", d > Config.BARCO.CASCO.X / 2 and d < 9, string.format("%.1f studs do píer", d))
+	check("exp: prompts Embarcar e Sentar", b:FindFirstChild("Embarcar", true) ~= nil and b:FindFirstChild("Sentar", true) ~= nil)
+	local okE, motE = Barcos.embarcar(fake, b, "piloto")
+	task.wait(0.3)
+	R.exp = { embarcar = tostring(okE) .. "/" .. tostring(motE), ocupante = b.Assento.Occupant == hum }
+	check("exp: Embarcar senta o dono (Seat:Sit)", okE == true and b.Assento.Occupant == hum, R.exp.embarcar .. ", ocupante " .. tostring(R.exp.ocupante))
+	local w = b.Assento:FindFirstChild("SeatWeld")
+	if w then w:Destroy() end
+	hum.Sit = false
+	task.wait(0.4)
+	local q, dq = Experiencia.pontoNaDoca(areas, hrp.Position, 0)
+	R.exp.saidaPier = tostring(hrp.Position)
+	check("exp: saiu do assento -> em pé no píer", dq < 0.05 and math.abs(hrp.Position.Y - (g.topo + E.SAIDA.ALTURA)) < 0.2, R.exp.saidaPier)
+	b:PivotTo(CFrame.new(g.x0 + 60, b:GetPivot().Position.Y, Terreno.centro(g.x0 + 60)))
+	local cf, onde = Barcos.desembarcar(hum, b)
+	local l = b.PrimaryPart.CFrame:PointToObjectSpace(hrp.Position)
+	R.exp.saidaLonge = tostring(onde) .. " " .. tostring(hrp.Position)
+	check("exp: longe do píer -> em pé no convés, acima da água", onde == "convés" and hrp.Position.Y > Config.AGUA.NIVEL + 2.5
+		and math.abs(l.X) < Config.BARCO.CASCO.X / 2 and math.abs(l.Z) < Config.BARCO.CASCO.Z / 2, R.exp.saidaLonge)
+	Barcos.sair(fake)
+	-- lance mirando a terra, da cabeça em T: mira automática (raycast real: nunca no píer)
+	hrp.CFrame = CFrame.new(g.x0, g.topo + 3, g.zCabeca + 1.5)
+	local tool = require(SS.Modules.Vara).criarTool(RS.Modelos.Vara)
+	tool.Parent = ch
+	local fp = { Name = "SmokeMira", UserId = -4, Character = ch }
+	H.ctx.pd.setSessao(fp, require(RS.Shared.Esquema).novo())
+	local S = H.ctx.pesca
+	local okL, ponto, aj = S.lancar(fp, Vector3.new(0, 0, 1), 1)
+	local naDoca = ponto and typeof(ponto) == "Vector3" and select(2, Experiencia.pontoNaDoca(areas, ponto, 0)) < 0.3
+	R.exp.mira = tostring(ponto) .. " ajustado " .. tostring(aj)
+	check("exp: lance para a terra -> água mais perto (fora do píer)", okL == true and aj == true and not naDoca, R.exp.mira)
+	S.recolher(fp)
+	S.sair(fp)
+	ch:Destroy()
+end)
+
 -- WILD-MARKETING: tela de carregamento no ReplicatedFirst; a capa (Image da Open Cloud) carrega pelo id direto.
 -- Controle: a textura da carpa (usada no jogo). Se nem o controle carrega no servidor, a capa fica só registrada.
 seguro("carregamento", function()

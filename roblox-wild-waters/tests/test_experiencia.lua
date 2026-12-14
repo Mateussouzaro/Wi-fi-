@@ -348,9 +348,16 @@ conferir("cartao", { ui.cartaoQuadro }, true) -- modal: cobre o analógico de pr
 FOTO("cartao")
 ui.cartaoQuadro.Visible = false
 ui:fase("ocioso")
+ui:dados({ dinheiro = 30, xp = 40, nivel = 1, xpNivel = 40, xpProx = 60, max = 60, protegerRaros = true, lances = 3, peixes = {
+	a = { especie = "carpa", raridade = 1, peso = 3.5, comp = 57, preco = 21 },
+	b = { especie = "truta", raridade = 2, peso = 1.2, comp = 45, preco = 33 } } })
 ui:abrirInventario(true, true)
-ui:aviso(string.format(Textos.AVISOS.vendido, "1.240"))
+check(ui.botaoInv.Text == string.format(Textos.INVENTARIO, 2, 60) and not ui.dicaVenda.Visible, "no peixeiro: Peixes 2/60 e venda liberada")
 FOTO("venda")
+ui:dados({ dinheiro = 84, xp = 40, nivel = 1, xpNivel = 40, xpProx = 60, max = 60, protegerRaros = true, lances = 3, peixes = {} })
+check(ui.dinheiro.Text == "84" and ui.botaoInv.Text == string.format(Textos.INVENTARIO, 0, 60), "depois da venda: moedas e contador atualizados")
+ui:aviso(string.format(Textos.AVISOS.vendido, "54"))
+FOTO("vendido")
 ui:abrirInventario(false)
 FOTOS_IMPRIMIR()
 FIM()

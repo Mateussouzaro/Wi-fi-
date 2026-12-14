@@ -100,7 +100,8 @@ function Interface.criar(playerGui, Config, T, camera)
 
 	-- aviso curto
 	ui.toast = texto(raiz, "Aviso", UDim2.fromOffset(330, 34), UDim2.new(0.5, 0, 0, 92), "", 16, BRANCO,
-		{ AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 0.25, BackgroundColor3 = ESCURO, Visible = false, TextWrapped = true })
+		{ AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 0.25, BackgroundColor3 = ESCURO, Visible = false, TextWrapped = true,
+			ZIndex = 6 }) -- acima do inventário e do cartão (aviso da venda)
 	canto(ui.toast, 10)
 
 	-- botão de ação + arco de força
