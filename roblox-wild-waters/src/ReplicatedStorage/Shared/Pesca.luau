@@ -22,11 +22,34 @@ for _, e in ipairs(Config.ESPECIES) do porId[e.id] = e end
 --- Espécie pelo id (ou nil).
 function Pesca.especie(id) return porId[id] end
 
---- Espécies de uma raridade numa região.
-function Pesca.especiesDe(regiao, raridade)
+--- Peso da espécie na região (WILD-PEIXES): 1 = nativa, < 1 = visitante (chance menor), 0 = não ocorre. "*" = todas.
+function Pesca.pesoRegiao(e, regiao)
+	local r = e.regioes or {}
+	return r[regiao] or r["*"] or 0
+end
+
+--- Noite pela hora do Lighting (Config.PESCA.NOITE = { início, fim }).
+function Pesca.noite(hora)
+	if not numero(hora) then return false end
+	return hora >= P.NOITE[1] or hora < P.NOITE[2]
+end
+
+--- Ambiente da rolagem: { noite = bool, chuva = 0..1 } (hora = Lighting.ClockTime, chuva = Ambiente.chuva(t)).
+function Pesca.ambiente(hora, chuva) return { noite = Pesca.noite(hora), chuva = numero(chuva) and chuva or 0 } end
+
+--- A espécie pode sair neste ambiente? (condicao "noite_ou_chuva": só à noite ou com chuva >= CHUVA_MIN; sem amb = dia seco)
+function Pesca.condicaoOk(e, amb)
+	if e.condicao == "noite_ou_chuva" then
+		return amb ~= nil and (amb.noite == true or (amb.chuva or 0) >= P.CHUVA_MIN)
+	end
+	return true
+end
+
+--- Espécies de uma raridade numa região (com peso > 0 e a condição atendida pelo ambiente amb).
+function Pesca.especiesDe(regiao, raridade, amb)
 	local t = {}
 	for _, e in ipairs(Config.ESPECIES) do
-		if e.raridade == raridade and table.find(e.regioes, regiao) then table.insert(t, e) end
+		if e.raridade == raridade and Pesca.pesoRegiao(e, regiao) > 0 and Pesca.condicaoOk(e, amb) then table.insert(t, e) end
 	end
 	return t
 end
@@ -150,36 +173,47 @@ function Pesca.rolarPeso(e, rng)
 	return clamp(arred(e.peso[1] + (e.peso[2] - e.peso[1]) * u ^ Config.PESO.ASSIMETRIA, Config.PESO.CASAS), e.peso[1], e.peso[2])
 end
 
---- Comprimento em cm (inteiro): K * kg^(1/3).
-function Pesca.comprimento(e, kg) return math.floor(e.comp * kg ^ (1 / 3) + 0.5) end
-
---- Raridades possíveis na região (com espécie) e a soma das chances. -> { idx }, total
-function Pesca.raridadesDe(regiao)
-	local t, soma = {}, 0
-	for i, r in ipairs(Config.RARIDADES) do
-		if #Pesca.especiesDe(regiao, i) > 0 then
-			table.insert(t, i)
-			soma += r.chance
-		end
-	end
-	return t, soma
+--- Comprimento em cm (inteiro) para kg (WILD-PEIXES): interpolação em kg^(1/3) entre as faixas reais da espécie
+--- (peso[1] -> comp[1], peso[2] -> comp[2]): sempre dentro de [comp[1], comp[2]].
+function Pesca.comprimento(e, kg)
+	local a, b = e.peso[1] ^ (1 / 3), e.peso[2] ^ (1 / 3)
+	local u = b > a and clamp((clamp(kg, e.peso[1], e.peso[2]) ^ (1 / 3) - a) / (b - a), 0, 1) or 0
+	return math.floor(lerp(e.comp[1], e.comp[2], u) + 0.5)
 end
 
---- Peso de cada raridade com a sorte (WILD-LOJAS: vara + molinete + isca): chance_i × (1 + sorte × (i - 1)).
---- sorte 0 = as chances do design. -> { [i] = peso }
-function Pesca.pesosRaridade(lista, sorte)
+--- Raridades possíveis na região (com espécie no ambiente amb) e a soma das chances. fator[i] = min(1, soma dos pesos
+--- das espécies da classe na região): uma classe só de visitantes (peso 0,3) sai com 0,3 x a chance. -> { idx }, total, fator
+function Pesca.raridadesDe(regiao, amb)
+	local t, soma, fator = {}, 0, {}
+	for i, r in ipairs(Config.RARIDADES) do
+		local w = 0
+		for _, e in ipairs(Pesca.especiesDe(regiao, i, amb)) do
+			w += Pesca.pesoRegiao(e, regiao)
+		end
+		if w > 0 then
+			table.insert(t, i)
+			fator[i] = math.min(1, w)
+			soma += r.chance * fator[i]
+		end
+	end
+	return t, soma, fator
+end
+
+--- Peso de cada raridade com a sorte (WILD-LOJAS: vara + molinete + isca): chance_i × fator_i × (1 + sorte × (i - 1)).
+--- sorte 0 = as chances do design. fator (opcional, Pesca.raridadesDe) = visitantes. -> { [i] = peso }
+function Pesca.pesosRaridade(lista, sorte, fator)
 	local t = {}
 	sorte = numero(sorte) and math.max(0, sorte) or 0
-	for _, i in ipairs(lista) do t[i] = Config.RARIDADES[i].chance * (1 + sorte * (i - 1)) end
+	for _, i in ipairs(lista) do t[i] = Config.RARIDADES[i].chance * (fator and fator[i] or 1) * (1 + sorte * (i - 1)) end
 	return t
 end
 
 --- Sorteia a raridade (índice em Config.RARIDADES) entre as classes da região (chances renormalizadas).
---- sorte (opcional) aumenta o peso das classes altas (Pesca.pesosRaridade).
-function Pesca.rolarRaridade(regiao, rng, sorte)
-	local lista = Pesca.raridadesDe(regiao)
+--- sorte (opcional) aumenta o peso das classes altas (Pesca.pesosRaridade); amb = Pesca.ambiente (noite/chuva).
+function Pesca.rolarRaridade(regiao, rng, sorte, amb)
+	local lista, _, fator = Pesca.raridadesDe(regiao, amb)
 	if #lista == 0 then return nil end
-	local pesos = Pesca.pesosRaridade(lista, sorte)
+	local pesos = Pesca.pesosRaridade(lista, sorte, fator)
 	local soma = 0
 	for _, i in ipairs(lista) do
 		soma += pesos[i]
@@ -192,29 +226,31 @@ function Pesca.rolarRaridade(regiao, rng, sorte)
 	return lista[#lista]
 end
 
---- Peixe completo para a região: { especie, raridade, peso, comp }.
+--- Peixe completo para a região: { especie, raridade, peso, comp }. amb (opcional) = Pesca.ambiente (noite/chuva).
 --- mods (opcional, WILD-LOJAS: Loja.modsPeixe) = { sorte, especies = { [id] = multiplicador da chance da espécie } }.
-function Pesca.rolarPeixe(regiao, rng, mods)
+--- Dentro da classe a espécie sai pelo peso na região (visitantes menos) x o multiplicador da isca.
+function Pesca.rolarPeixe(regiao, rng, mods, amb)
 	mods = mods or {}
-	local r = Pesca.rolarRaridade(regiao, rng, mods.sorte) or 1
-	local lista = Pesca.especiesDe(regiao, r)
+	local r = Pesca.rolarRaridade(regiao, rng, mods.sorte, amb) or 1
+	local lista = Pesca.especiesDe(regiao, r, amb)
 	local u = clamp(rng(), 0, 0.999999)
-	local e
-	if mods.especies then
-		local soma = 0
-		for _, x in ipairs(lista) do
-			soma += mods.especies[x.id] or 1
-		end
-		u *= soma
-		for _, x in ipairs(lista) do
-			u -= mods.especies[x.id] or 1
-			if u < 0 then e = x break end
-		end
-		e = e or lista[#lista]
-	else
-		e = lista[1 + math.floor(u * #lista)]
+	local function w(x) return Pesca.pesoRegiao(x, regiao) * ((mods.especies and mods.especies[x.id]) or 1) end
+	local soma = 0
+	for _, x in ipairs(lista) do
+		soma += w(x)
 	end
-	e = e or Config.ESPECIES[1]
+	u *= soma
+	local e
+	for _, x in ipairs(lista) do
+		u -= w(x)
+		if u < 0 then e = x break end
+	end
+	e = e or lista[#lista] or Config.ESPECIES[1]
+	return Pesca.peixeDe(e, rng)
+end
+
+--- Peixe da espécie e (peso sorteado, comprimento pelo peso). Usado pela rolagem e pelo smoke (captura forçada).
+function Pesca.peixeDe(e, rng)
 	local kg = Pesca.rolarPeso(e, rng)
 	return { especie = e.id, raridade = e.raridade, peso = kg, comp = Pesca.comprimento(e, kg) }
 end

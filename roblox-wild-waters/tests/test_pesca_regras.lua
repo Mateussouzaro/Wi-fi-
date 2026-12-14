@@ -54,15 +54,17 @@ for _, e in ipairs(Config.ESPECIES) do
 	check(math.abs(media - Pesca.pesoMedio(e)) < (e.peso[2] - e.peso[1]) * 0.04, e.id .. ": média ~ peso médio (" .. string.format("%.2f", media) .. ")")
 	check(pequenos > N * 0.6, e.id .. ": distribuição assimétrica (mais pequenos)")
 end
-check(Pesca.comprimento(Pesca.especie("carpa"), 4) == 60, "carpa de 4 kg tem 60 cm")
+local cp = Pesca.especie("carpa")
+check(Pesca.comprimento(cp, cp.peso[1]) == cp.comp[1] and Pesca.comprimento(cp, cp.peso[2]) == cp.comp[2] and Pesca.comprimento(cp, 4) == 50,
+	"carpa: comprimento nas pontas da faixa real; 4 kg = 50 cm (WILD-PEIXES)")
 
 -- 4. raridade: só classes com espécie na região; frequências perto das chances renormalizadas
-local lista, soma = Pesca.raridadesDe("rio_esmeralda")
-check(#lista == 5 and not table.find(lista, 6) and not table.find(lista, 7), "Rio Esmeralda: Comum..Lendário (sem Mítico/Secreto ainda)")
+local lista, soma, fator = Pesca.raridadesDe("rio_esmeralda")
+check(table.concat(lista, ",") == "1,2,3,5", "Rio Esmeralda de dia: Comum, Incomum, Raro (lúcio visitante), Lendário; sem Mítico (preso à região) nem Secreto")
 local cont, N, rng = {}, 20000, RNG(5)
 for _ = 1, N do local r = Pesca.rolarRaridade("rio_esmeralda", rng) cont[r] = (cont[r] or 0) + 1 end
 for _, i in ipairs(lista) do
-	local esperado = Config.RARIDADES[i].chance / soma
+	local esperado = Config.RARIDADES[i].chance * fator[i] / soma
 	check(math.abs((cont[i] or 0) / N - esperado) < 0.012, "frequência de " .. Config.RARIDADES[i].nome)
 end
 local px = Pesca.rolarPeixe("rio_esmeralda", RNG(3))

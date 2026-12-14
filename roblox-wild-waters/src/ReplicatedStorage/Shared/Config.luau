@@ -127,44 +127,97 @@ Config.RARIDADES = {
 	{ id = "secreto", nome = "Secreto", cor = Color3.fromRGB(255, 255, 255), chance = 0.05, mult = 300, xp = 80, arcoIris = true },
 }
 
---- Regiões de pesca. A rolagem de raridade só considera as classes que têm espécie na região (chances renormalizadas):
---- Mítico e Secreto ainda não têm espécie, então hoje não saem (TODO design: 1 mítico por região + secreto de evento).
+--- Regiões de pesca. A rolagem de raridade só considera as classes que têm espécie na região (chances renormalizadas).
+--- Só o Rio Esmeralda existe no mapa; as outras ficam fora do mapa (x0 = x1 = 1e9) até serem construídas.
 Config.REGIOES = {
 	rio_esmeralda = { nome = "Rio Esmeralda", x0 = -300, x1 = 300 },
+	misty_lake = { nome = "Misty Lake", x0 = 1e9, x1 = 1e9 }, -- ainda não existe no mapa
+	wild_forest = { nome = "Wild Forest", x0 = 1e9, x1 = 1e9 }, -- ainda não existe no mapa
 	deep_waters = { nome = "Deep Waters", x0 = 1e9, x1 = 1e9 }, -- ainda não existe no mapa
 }
 Config.REGIAO_PADRAO = "rio_esmeralda"
 
---- As 8 espécies (exemplos da tabela do design). peso em kg (mín, máx); comp = K do comprimento: cm = K * kg^(1/3);
---- base = preço base (moedas) no peso médio; briga: forca (puxão), folego (estamina, s de briga na zona verde),
---- corrida = { chance por s, forca extra, duracao s, linha studs/s }.
---- visual: modelo "carpa" (a ÚNICA malha final). As outras 7 usam a carpa TINGIDA e ESCALADA como substituta
---- TEMPORÁRIA (temporario = true): trocar pela malha própria em visual.modelo quando ela existir.
+-- WILD-PEIXES (Story: WILD-PEIXES): cada espécie tem a SUA malha (Ids.modelos.peixe_<chave>, Approved). Faixas reais de
+-- peso (kg) e comprimento (cm), classe de raridade e nado vêm de assets/exportado/<chave>_info.json via
+-- Shared/PeixesDados (gerado pelo build.py): os designers ajustam lá (ou aqui, em cima do dado). Fonte das classes:
+-- design/peixes-venda-raridade.md (Mítico = 1 por região, Secreto = noite/chuva).
+local PeixesDados = require(script.Parent.PeixesDados)
+local CLASSE = { ["Comum"] = 1, ["Incomum"] = 2, ["Raro"] = 3, ["Épico"] = 4, ["Lendário"] = 5, ["Mítico"] = 6, ["Secreto"] = 7 }
+
+--- Espécie a partir do info da malha. regioes = { [regiao] = peso da espécie ali } (1 = nativa; < 1 = visitante,
+--- chance menor; "*" = todas as regiões). condicao = "noite_ou_chuva" (só sai à noite ou na chuva, Config.PESCA.NOITE /
+--- CHUVA_MIN). base = preço (moedas) no peso médio. briga: forca (puxão), folego (s na zona verde),
+--- corrida = { chance por s, forca extra, duracao s, linha studs/s }. visual: modelo (Ids.modelos), brilho (cor do
+--- emissivo: SurfaceAppearance se a textura veio no upload; senão PointLight + núcleo Neon), transparencia do corpo,
+--- corReserva (só o peixe de Parts quando o LoadAsset falha), compartilha (outra espécie com a mesma malha).
+local function especie(id, modelo, t)
+	local d = PeixesDados[modelo]
+	assert(d, "PeixesDados sem " .. modelo .. " (rode python3 build.py)")
+	t.id = id
+	t.nome = t.nome or d.nome
+	t.raridade = t.raridade or CLASSE[d.raridade]
+	t.peso = t.peso or { d.peso[1], d.peso[2] }
+	t.comp = t.comp or { d.comprimento[1], d.comprimento[2] }
+	t.visual = t.visual or {}
+	t.visual.modelo = modelo
+	return t
+end
+
 Config.ESPECIES = {
-	{ id = "carpa", nome = "Carpa", raridade = 1, regioes = { "rio_esmeralda" }, peso = { 1.5, 12 }, comp = 37.8, base = 20,
+	especie("carpa", "peixe_carpa", { nome = "Carpa", regioes = { rio_esmeralda = 1 }, base = 20,
 		briga = { forca = 0.5, folego = 7, corrida = { chance = 0.12, forca = 0.35, duracao = 1.4, linha = 3 } },
-		visual = { modelo = "carpa", temporario = false, cor = nil, escala = 1 } },
-	{ id = "bagre", nome = "Bagre", raridade = 1, regioes = { "rio_esmeralda" }, peso = { 0.5, 6 }, comp = 43.6, base = 18,
+		visual = { corReserva = Color3.fromRGB(150, 120, 70) } }),
+	especie("bagre", "peixe_bagre", { nome = "Bagre", regioes = { rio_esmeralda = 1, deep_waters = 1 }, base = 18,
 		briga = { forca = 0.45, folego = 6, corrida = { chance = 0.1, forca = 0.3, duracao = 1.2, linha = 2.5 } },
-		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(120, 112, 96), escala = 1.1 } },
-	{ id = "truta", nome = "Truta", raridade = 2, regioes = { "rio_esmeralda" }, peso = { 0.3, 4 }, comp = 42.3, base = 30,
+		visual = { corReserva = Color3.fromRGB(120, 112, 96) } }),
+	-- truta e lúcio são de Misty Lake / Wild Forest; até essas regiões existirem o rio também tem (peso 0,3: raros)
+	especie("truta", "peixe_truta", { nome = "Truta arco-íris", regioes = { misty_lake = 1, rio_esmeralda = 0.3 }, base = 30,
 		briga = { forca = 0.5, folego = 7, corrida = { chance = 0.22, forca = 0.38, duracao = 1.0, linha = 4 } },
-		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(196, 170, 150), escala = 0.9 } },
-	{ id = "black_bass", nome = "Black bass", raridade = 2, regioes = { "rio_esmeralda" }, peso = { 0.4, 5 }, comp = 39.3, base = 32,
+		visual = { corReserva = Color3.fromRGB(196, 170, 150) } }),
+	especie("black_bass", "peixe_black_bass", { nome = "Black bass", regioes = { rio_esmeralda = 1 }, base = 32,
 		briga = { forca = 0.55, folego = 7.5, corrida = { chance = 0.2, forca = 0.4, duracao = 1.1, linha = 3.5 } },
-		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(110, 150, 90), escala = 0.95 } },
-	{ id = "salmao", nome = "Salmão", raridade = 3, regioes = { "rio_esmeralda", "deep_waters" }, peso = { 2, 18 }, comp = 44, base = 45,
+		visual = { corReserva = Color3.fromRGB(110, 150, 90) } }),
+	especie("salmao", "peixe_salmao", { nome = "Salmão", regioes = { misty_lake = 1 }, base = 45,
 		briga = { forca = 0.6, folego = 9, corrida = { chance = 0.25, forca = 0.45, duracao = 1.5, linha = 5 } },
-		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(230, 150, 130), escala = 1.25 } },
-	{ id = "lucio", nome = "Lúcio", raridade = 3, regioes = { "rio_esmeralda" }, peso = { 1, 15 }, comp = 50.4, base = 42,
+		visual = { corReserva = Color3.fromRGB(230, 150, 130) } }),
+	especie("lucio", "peixe_lucio", { nome = "Lúcio", regioes = { wild_forest = 1, rio_esmeralda = 0.3 }, base = 42,
 		briga = { forca = 0.62, folego = 8.5, corrida = { chance = 0.28, forca = 0.5, duracao = 0.9, linha = 5 } },
-		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(140, 160, 100), escala = 1.3 } },
-	{ id = "esturjao", nome = "Esturjão", raridade = 4, regioes = { "rio_esmeralda", "deep_waters" }, peso = { 8, 120 }, comp = 54.7, base = 60,
+		visual = { corReserva = Color3.fromRGB(140, 160, 100) } }),
+	-- Esturjão comum (Épico, Deep Waters): ainda sem malha própria; usa a malha do Esturjão Ancestral (mesma família,
+	-- sem tingir) com as faixas antigas. Fica na lista porque há saves com esturjões (Esquema recusa espécie desconhecida).
+	especie("esturjao", "peixe_esturjao_ancestral", { nome = "Esturjão", raridade = 4, regioes = { deep_waters = 1 },
+		peso = { 8, 120 }, comp = { 100, 270 }, base = 60,
 		briga = { forca = 0.68, folego = 12, corrida = { chance = 0.2, forca = 0.5, duracao = 2.0, linha = 4 } },
-		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(110, 110, 120), escala = 2.2 } },
-	{ id = "koi_dourada", nome = "Carpa koi dourada", raridade = 5, regioes = { "rio_esmeralda" }, peso = { 2, 16 }, comp = 37.8, base = 55,
+		visual = { compartilha = "esturjao_ancestral", corReserva = Color3.fromRGB(110, 110, 120) } }),
+	especie("koi_dourada", "peixe_koi_dourada", { nome = "Carpa koi dourada", regioes = { rio_esmeralda = 1 }, base = 55,
 		briga = { forca = 0.62, folego = 10, corrida = { chance = 0.25, forca = 0.5, duracao = 1.5, linha = 4.5 } },
-		visual = { modelo = "carpa", temporario = true, cor = Color3.fromRGB(255, 196, 60), escala = 1.15 } },
+		visual = { corReserva = Color3.fromRGB(255, 196, 60) } }),
+	-- Míticos: um por região, PRESOS à região (não saem no rio)
+	especie("truta_espectral", "peixe_truta_espectral", { regioes = { misty_lake = 1 }, base = 85,
+		briga = { forca = 0.66, folego = 10, corrida = { chance = 0.3, forca = 0.5, duracao = 1.2, linha = 5.5 } },
+		visual = { brilho = Color3.fromRGB(150, 230, 255), transparencia = 0.2, corReserva = Color3.fromRGB(170, 220, 240) } }),
+	especie("lucio_musgoso", "peixe_lucio_musgoso", { regioes = { wild_forest = 1 }, base = 80,
+		briga = { forca = 0.7, folego = 11, corrida = { chance = 0.3, forca = 0.55, duracao = 1.0, linha = 5.5 } },
+		visual = { corReserva = Color3.fromRGB(80, 120, 60) } }),
+	especie("esturjao_ancestral", "peixe_esturjao_ancestral", { regioes = { deep_waters = 1 }, base = 90,
+		briga = { forca = 0.72, folego = 14, corrida = { chance = 0.18, forca = 0.55, duracao = 2.2, linha = 4.5 } },
+		visual = { corReserva = Color3.fromRGB(90, 86, 80) } }),
+	-- Secreto: em qualquer região, só à noite ou na chuva
+	especie("peixe_aurora", "peixe_peixe_aurora", { regioes = { ["*"] = 1 }, condicao = "noite_ou_chuva", base = 70,
+		briga = { forca = 0.6, folego = 9, corrida = { chance = 0.3, forca = 0.45, duracao = 1.1, linha = 5 } },
+		visual = { brilho = Color3.fromRGB(120, 255, 200), corReserva = Color3.fromRGB(120, 255, 200) } }),
+}
+
+--- Visual dos peixes (cliente). STUD_M = metros por stud (peixe de comp cm = comp / 100 / STUD_M studs).
+--- VITRINE: câmera do cartão a DIST x comprimento do peixe (FOV 30), um pouco acima (ALTURA x comprimento).
+--- BRILHO: PointLight dos emissivos (alcance x comprimento) e núcleo Neon (fração das dimensões; só com transparência).
+Config.PEIXES = {
+	STUD_M = 0.28,
+	VITRINE = { DIST = 1.75, ALTURA = 0.12, FOV = 30 },
+	BRILHO = { FORCA = 1.6, ALCANCE = 3.5, LUZ = 1.4, NUCLEO = 0.5, NUCLEO_TRANSP = 0.35, EMISSIVO = 2.5 },
+	ANUNCIO_MIN = 5, -- Lendário+: anúncio no servidor (chat + faixa)
+	VFX_MIN = 6, -- Mítico+: explosão de partículas no pescador (todos veem) e contorno do cartão
+	VFX = { PARTICULAS = 70, DURACAO = 4, LUZ = 3, ALCANCE = 16 },
 }
 
 --- Loop de pesca (servidor autoritativo; tempos em s, distâncias em studs).
@@ -201,6 +254,10 @@ Config.PESCA = {
 	SEGURA_T = 3.2, -- s da pose segurando o peixe depois de pegar
 	LIMITE_REQ = 0.15, -- s mínimos entre pedidos do mesmo jogador
 	XP_BASE = 10, -- XP por peixe = XP_BASE * raridade.xp * (peso/médio)^0.5
+	-- WILD-PEIXES: condição "noite_ou_chuva" (Peixe Aurora). Noite = Lighting.ClockTime >= NOITE[1] ou < NOITE[2];
+	-- chuva = Ambiente.chuva(tempo do servidor) >= CHUVA_MIN.
+	NOITE = { 18.5, 5.5 },
+	CHUVA_MIN = 0.3,
 }
 
 --- Peso: kg = mín + (máx - mín) * u^ASSIMETRIA (u uniforme): peixes pequenos são comuns, troféus raros.
@@ -244,6 +301,11 @@ Config.CARDUMES = {
 	LOD_LONGE = 170, -- além disto (da câmera) a zona some
 	LOD_MEIO = 80, -- além disto: atualiza a 10 Hz e sem nado dos ossos
 	SEMENTE = 913,
+	-- WILD-PEIXES: cada zona mostra as espécies da sua região (sorteio pela chance; condição de noite/chuva fora). A zona
+	-- PIER.ZONA (ao lado da doca) tem POR_ESPECIE de CADA espécie do rio, para o jogador ver todas. COMP = fração da
+	-- faixa de comprimento da espécie dos peixes de cardume (pequenos/médios; os troféus ficam para a vara).
+	PIER = { ZONA = 4, POR_ESPECIE = 2 },
+	COMP = { 0.1, 0.55 },
 }
 
 -- =====================================================================================================================

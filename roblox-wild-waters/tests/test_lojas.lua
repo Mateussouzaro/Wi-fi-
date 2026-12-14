@@ -160,7 +160,8 @@ local function contaEsp(esp, mods)
 	for _ = 1, 2000 do if Pesca.rolarPeixe("rio_esmeralda", r, mods).especie == esp then n = n + 1 end end
 	return n
 end
-check(contaEsp("black_bass", { especies = { black_bass = 2, lucio = 2, truta = 1.5 } }) > contaEsp("black_bass", nil) * 1.08, "isca artificial atrai black bass")
+check(contaEsp("truta", { especies = { black_bass = 2, lucio = 2, truta = 1.5 } }) > contaEsp("truta", { especies = { black_bass = 2 } }) * 1.2
+	and contaEsp("black_bass", { especies = { black_bass = 2 } }) > contaEsp("black_bass", nil) * 1.08, "isca atrai as espécies dela (black bass, truta)")
 local mods = Loja.modsPeixe({ sorte = 0.1, isca = Loja.item("iscas", "isca_artificial") }, "deep_waters")
 check(near(mods.sorte, 0.1) and mods.especies == nil, "isca de região só vale na região dela")
 

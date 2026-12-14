@@ -22,6 +22,7 @@ IDS_CARREGAMENTO = src / "ReplicatedFirst" / "IdsCarregamento.luau"  # só as im
 MODELOS_JSON = root / "assets" / "modelos" / "ids.json"  # ids das malhas enviadas (chave "modelos")
 EXPORTADO = root / "assets" / "exportado"  # <nome>_info.json de cada malha (eixos Roblox)
 BARCOS_DADOS = src / "ReplicatedStorage" / "Shared" / "BarcosDados.luau"  # WILD-BARCOS: números dos barcos novos
+PEIXES_DADOS = src / "ReplicatedStorage" / "Shared" / "PeixesDados.luau"  # WILD-PEIXES: faixas reais e nado de cada peixe
 SERVICES = ("Workspace", "Lighting", "ReplicatedFirst", "ReplicatedStorage", "ServerScriptService", "ServerStorage", "StarterPlayer", "StarterGui", "SoundService")
 CONTAINERS = {"StarterPlayerScripts": "StarterPlayerScripts", "StarterCharacterScripts": "StarterCharacterScripts"}
 GROUPS = ("produtos", "passes", "insignias", "sons", "imagens", "malhas")
@@ -116,6 +117,41 @@ def gen_barcos_dados(path=MODELOS_JSON, exportado=EXPORTADO):
         for n, c in sorted(d["centro_caixa_roblox"].items()):
             out.append(f"\t\t\t{n} = {_v3(c)},")
         out.append("\t\t},")
+        out.append("\t},")
+    out.append("}")
+    return "\n".join(out) + "\n"
+
+
+def _faixa(v):
+    return "{ " + ", ".join(repr(float(x)) for x in v) + " }"
+
+
+def gen_peixes_dados(path=MODELOS_JSON, exportado=EXPORTADO):
+    """Text of Shared/PeixesDados.luau (WILD-PEIXES): for every uploaded fish (Ids.modelos key "peixe_<chave>") the
+    numbers of assets/exportado/<chave>_info.json: real length/weight ranges and class ("especie"), the swim wave
+    ("nado"), the model length in studs, emissive flag. Keyed by the Ids.modelos key (Config.ESPECIES[].visual.modelo)."""
+    cen = json.loads(path.read_text(encoding="utf-8")).get("modelos", {}) if path.exists() else {}
+    out = ["-- GERADO pelo build.py a partir de assets/exportado/<peixe>_info.json (WILD-PEIXES). NÃO EDITAR: rode python3 build.py.",
+           "-- Chave = Ids.modelos (peixe_<chave>). comprimento cm / peso kg = faixas reais da espécie; raridade = classe do design;",
+           "-- comprimentoStuds = comprimento do modelo; nado = onda do NadoPeixe (freq Hz, fase rad, amp rad por osso).",
+           "return {"]
+    for chave in sorted(cen):
+        arq = (cen[chave] or {}).get("arquivo", "")
+        info_p = exportado / (pathlib.Path(arq).stem + "_info.json")
+        if not chave.startswith("peixe_") or not info_p.exists():
+            continue
+        d = json.loads(info_p.read_text(encoding="utf-8"))
+        e, n = d.get("especie"), d.get("nado")
+        if not e or not n:
+            continue
+        amp = ", ".join(f"{k} = {float(v)!r}" for k, v in n["amp_rad"].items())
+        out.append(f"\t{chave} = {{")
+        out.append(f"\t\tnome = {json.dumps(d['nome'], ensure_ascii=False)}, raridade = {json.dumps(e['raridade'], ensure_ascii=False)}, "
+                   f"regiao = {json.dumps(e.get('regiao'), ensure_ascii=False) if e.get('regiao') else 'nil'},")
+        out.append(f"\t\tcomprimento = {_faixa(e['comprimento_cm'])}, peso = {_faixa(e['peso_kg'])},")
+        out.append(f"\t\tcomprimentoStuds = {float(d['comprimento_studs'])!r}, emissivo = {'true' if d.get('emissivo') else 'false'}, "
+                   f"ossos = {{ {', '.join(json.dumps(o) for o in d.get('ossos', []))} }},")
+        out.append(f"\t\tnado = {{ freq = {float(n['freq_hz'])!r}, fase = {float(n['fase_rad'])!r}, eixo = {json.dumps(n.get('eixo_roblox', 'Z'))}, amp = {{ {amp} }} }},")
         out.append("\t},")
     out.append("}")
     return "\n".join(out) + "\n"
@@ -226,6 +262,7 @@ def main():
     IDS_LUAU.write_text(gen_ids(ids), encoding="utf-8")
     IDS_CARREGAMENTO.write_text(gen_ids_carregamento(ids), encoding="utf-8")
     BARCOS_DADOS.write_text(gen_barcos_dados(), encoding="utf-8")
+    PEIXES_DADOS.write_text(gen_peixes_dados(), encoding="utf-8")
     print("Ids.luau gerado de config/ids.json")
     xml = build_xml()
     (root / "place.rbxlx").write_text(xml, encoding="utf-8")
