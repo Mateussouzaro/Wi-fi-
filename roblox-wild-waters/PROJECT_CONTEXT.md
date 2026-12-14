@@ -107,3 +107,19 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
   Smoke Saved 14: 60/60 -> **Published v14**. Renders `wild-regiao1-*.png` (aproximação three.js).
 - **Pendente (olhos do dono no celular):** tom da água/margens, densidade x desempenho (563k tris), flores (não há malha de
   flor; só a grama do Terrain), anéis com textura de fumaça (não há textura de anel), beira rasa de meio voxel (108 colunas).
+
+## Lojas (2026-12-14) — Story: WILD-LOJAS
+- **Catálogo** `Config.LOJA` (7 barcos: jon14 grátis, canoa, cabine, lancha, traineira + VIP esportiva/exploração por passe;
+  5 varas; 5 molinetes, lendário por passe; 5 iscas em pacotes, dourada por produto). Regras puras `Shared/Loja`.
+- Barco sem malha (`Ids.modelos.barco_<id>` = 0) e Robux com id 0 = "Chegando em breve" (não compra, não nasce, não erra).
+- **Save v2** (`Shared/Esquema`): `loja` (posse, estoque de iscas, equipados) + `recibos`; migração v1 -> v2 e saneamento.
+- **Servidor** `Modules/LojaServico` (moedas, equipar, passes, ProcessReceipt idempotente + DataStore `WildWaters_recibos`),
+  `Modules/LojasMundo` (Loja de Barcos a leste do píer, Loja de Pesca ao norte da peixaria; madeira, telhado, placa,
+  vendedor, prompt). Spawner cria o barco escolhido (`BarcoModelo.criar(cf, id)`; física por `Loja.paramsBarco`).
+  Pesca usa vara x molinete (alcance, tensão, recolher) e sorte (vara + molinete + isca, `Pesca.pesosRaridade`); 1 isca por fisgada.
+- **UI** `LojaUI/Painel` + `Loja.client` (abas, cards 3D, barras com Facet Icons, botões Buy/ShopIcon/VIP do pack dev-supply).
+  Renders `production/qa/evidence/wild-loja-*.png` (vista 3D = imagem do jon14 no render).
+- **Robux:** produto `isca_dourada` 3745520157 criado pela Open Cloud; passes = 403 (chave sem escopo game-pass): passos em
+  `design/robux-produtos.md`. Ferramenta idempotente `tools/criar_robux.py`.
+- **Pendente:** ids das malhas dos barcos novos (outro agente), ids dos passes, `carga` do barco ainda só informativa,
+  conferir no celular as vistas 3D e o toque nos cards.

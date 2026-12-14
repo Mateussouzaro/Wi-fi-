@@ -11,3 +11,9 @@
 
 Bétula: casca pintada por código (a lista CC0 de `docs/pesquisa-tecnica.md` não tem bétula). Céu: o padrão do Roblox + Atmosphere + nuvens do Terrain (sem HDRI).
 Até a WILD-FATIA nenhuma textura de terceiros era usada; desde a WILD-AMBIENTE só as três CC0 acima. Imagens do usuário em `design/` (referências) servem só como guia visual; nada foi copiado (o rótulo de marca da referência do pesqueiro não foi reproduzido). Não usamos Hunyuan 3D nem Lupa.
+
+## UI das lojas (WILD-LOJAS) — pack SKILLTEUS V8 dev-supply (dono)
+- Free Buttons: Buy, ShopIcon, VIP; Facet Icons (256 px): coin, diamond, star, luck, luck-gold, target, chest-diamonds,
+  clock, hammer, cursor-speed, arrows-ring. Licença dev-supply.com/#/license: uso nos próprios jogos; **não redistribuir
+  os arquivos**. Só as imagens usadas foram enviadas como Image do dono (ids em `config/ids.json`, chaves `ui_*`/`ic_*`);
+  os PNG originais NÃO estão no repositório (cópias temporárias fora do git).

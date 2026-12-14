@@ -435,6 +435,61 @@ seguro("carregamento", function()
 	f:Destroy()
 end)
 
+-- WILD-LOJAS: lojas no mundo, compra de jogador falso (desconta e SALVA no DataStore, chave apagada no fim), equipar muda
+-- os status da pesca, o barco escolhido nasce no spawner, vitrines publicadas, recibo desconhecido não é entregue.
+seguro("lojas", function()
+	local ctx = H and H.ctx
+	local S = ctx and ctx.loja
+	local PD = require(SS.Modules.PlayerData)
+	local Loja = require(RS.Shared.Loja)
+	local lb, lp = workspace:FindFirstChild("LojaDeBarcos"), workspace:FindFirstChild("LojaDePesca")
+	check("lojas: Loja de Barcos e Loja de Pesca com prompt", lb ~= nil and lp ~= nil and lb:FindFirstChild("AbrirLojaBarcos", true) ~= nil
+		and lp:FindFirstChild("AbrirLojaPesca", true) ~= nil)
+	local vit = RS:FindFirstChild("Modelos") and RS.Modelos:FindFirstChild("Barcos")
+	check("lojas: vitrines dos barcos", vit ~= nil and #vit:GetChildren() == #Config.LOJA.BARCOS, vit and #vit:GetChildren())
+	if not S then check("lojas: serviço da loja", false) return end
+	local fake = { Name = "SmokeLoja", UserId = -77 }
+	local store = game:GetService("DataStoreService"):GetDataStore(Config.SAVE.LOJA)
+	pcall(function() store:RemoveAsync("J_-77") end)
+	local d = PD.carregar(fake)
+	check("lojas: save do jogador falso carregado (DataStore)", d ~= nil and PD.podeSalvar(fake) and d.versao == 2)
+	if not d then return end
+	d.dinheiro = 1000
+	local ok, mot = S.comprar(fake, "varas", "vara_fibra")
+	check("lojas: compra desconta as moedas", ok == true and d.dinheiro == 200 and d.loja.varas.vara_fibra == true, tostring(mot) .. " " .. d.dinheiro)
+	check("lojas: sem moedas recusado", select(2, S.comprar(fake, "varas", "vara_mestre")) == "sem_moedas" and d.dinheiro == 200)
+	local okE = S.equipar(fake, "varas", "vara_fibra")
+	local eq = S.equipamento(fake)
+	check("lojas: equipar muda os status da pesca", okE == true and eq.alcance == Loja.item("varas", "vara_fibra").alcance
+		and eq.tensao > 1 and ctx.pesca.equip(fake).alcance == eq.alcance, eq.alcance)
+	local salvo = PD.salvar(fake, true)
+	local okG, lido = pcall(function() return store:GetAsync("J_-77") end)
+	check("lojas: compra salva no DataStore", salvo == true and okG and type(lido) == "table" and lido.dinheiro == 200
+		and lido.loja.varas.vara_fibra == true and lido.loja.equip.vara == "vara_fibra", okG and lido and lido.dinheiro)
+	-- barco escolhido
+	local ch = Instance.new("Model")
+	ch.Name = "SmokeLoja"
+	local hrp = Instance.new("Part")
+	hrp.Name = "HumanoidRootPart"
+	hrp.Anchored = true
+	hrp.Parent = ch
+	ch.PrimaryPart = hrp
+	Instance.new("Humanoid").Parent = ch
+	ch.Parent = workspace
+	fake.Character = ch
+	local escolhido = S.barcoEscolhido(fake)
+	local okB, b = ctx.barcos.pedir(fake)
+	check("lojas: o barco escolhido nasce no spawner", okB == true and typeof(b) == "Instance" and b:GetAttribute("Barco") == escolhido
+		and d.loja.equip.barco == escolhido, tostring(escolhido) .. " " .. tostring(okB and b:GetAttribute("Barco")))
+	ctx.barcos.sair(fake)
+	ch:Destroy()
+	check("lojas: passo lojas do boot ok", table.find(H.diagnostico.passos, "lojas: ok") ~= nil)
+	check("lojas: produto inexistente -> NotProcessedYet", S.processarRecibo({ PlayerId = -12345, ProductId = 1, PurchaseId = "smoke" })
+		== Enum.ProductPurchaseDecision.NotProcessedYet)
+	PD.soltar(fake)
+	pcall(function() store:RemoveAsync("J_-77") end)
+end)
+
 local okD2, D2 = seguro("Diagnostico2", function() return SS.Diagnostico:Invoke() end)
 if okD2 and D2 then
 	for _, e in ipairs(D2.erros or {}) do if not table.find(R.erros, e) then table.insert(R.erros, e) print("ERRO DEPOIS: " .. e) end end
