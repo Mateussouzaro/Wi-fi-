@@ -90,3 +90,20 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
 - Smoke real Saved 12 PASSOU (50/50, inclui sentar/sair real e mira com raycast) -> **Published v12**.
 - **Não conferido**: Luau Execution não roda o solver (física do barco só pelo integrador do smoke) nem clientes:
   câmera, analógico dirigindo, skinning no ViewportFrame, toque no LANÇAR -> testar no celular.
+
+## Região 1 refeita (2026-12-14) — Story: WILD-REGIAO1-FIX
+- **Causa do chão azul-claro no celular:** `terrain.Decoration = true` por script em `Mundo.agua`. O servidor ao vivo recusa
+  e o passo "mundo" morria ANTES do WriteVoxels (sem terreno, sem nuvens: o céu aparecia por baixo da doca). A sessão de
+  Luau Execution aceita, então os smokes passavam. Agora: Terrain com Decoration no arquivo (build.py), Mundo escreve o
+  terreno primeiro e cada parte roda protegida; mock e lint recusam Decoration. Também: **Pebble não é material de
+  Terrain** (WriteVoxels troca em silêncio, SetMaterialColor recusa): cascalho = Limestone tingido (`Ambiente.MATERIAL`).
+- `Shared/Ambiente` (dados): cores dos materiais, faixas da margem (cascalho -> campo -> floresta), leito por profundidade,
+  corredeiras (x -208..-160 e 234..272), neve > ~112 studs, efeitos e ciclo de chuva (`Ambiente.chuva(t)`, 900 s).
+- `Modules/AguaEfeitos` (espuma/borrifo nas corredeiras, anéis nas estacas, cachoeira; 32 emissores) e
+  `Clima.client` (gotas, respingos e anéis na água, nuvens fecham; não toca no Lighting). Água: cor 20,72,60, transp. 0.62,
+  reflexo 0.3. Luz (build.py): manhã 10.2, Atmosphere azul 0.27/haze 1.3/glare 0.18, efeitos leves.
+- Vegetação: 160 árvores (104 abetos), raycast no Terrain + alinhamento à normal (686/687 peças). 884 instâncias, ~563k tris.
+- Sonda real: `tests/sonda_agua.luau` (`--script ... --saida`) -> `production/qa/wild-agua-diagnostico.json` (v10 = antes).
+  Smoke Saved 14: 60/60 -> **Published v14**. Renders `wild-regiao1-*.png` (aproximação three.js).
+- **Pendente (olhos do dono no celular):** tom da água/margens, densidade x desempenho (563k tris), flores (não há malha de
+  flor; só a grama do Terrain), anéis com textura de fumaça (não há textura de anel), beira rasa de meio voxel (108 colunas).

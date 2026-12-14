@@ -27,7 +27,14 @@ for _, o in ipairs(workspace:GetDescendants()) do if o.ClassName == "MeshPart" t
 local M = Config.MUNDO
 local passo = 4
 local hs, ms, ws = {}, {}, {}
-local COD = { Grass = 1, LeafyGrass = 2, Mud = 3, Rock = 4, Slate = 5, Sand = 6, Pebble = 7, Ground = 8 }
+local COD = { Grass = 1, LeafyGrass = 2, Mud = 3, Rock = 4, Slate = 5, Sand = 6, Pebble = 7, Ground = 8, Snow = 9 }
+-- WILD-REGIAO1-FIX: cores dos materiais vêm de Shared/Ambiente (Pebble = Limestone tingido)
+local Amb = require(SHARED.Ambiente)
+local coresJ = {}
+for nome, cod in pairs(COD) do
+	local c = Amb.CORES[Amb.MATERIAL[nome] or nome]
+	if c then coresJ[#coresJ + 1] = string.format('"%d":[%.3f,%.3f,%.3f]', cod, c[1] / 255, c[2] / 255, c[3] / 255) end
+end
 local nx, nz = 0, 0
 for x = -M.MOLDURA.X, M.MOLDURA.X, passo do
 	nx = nx + 1
@@ -44,7 +51,7 @@ local vagas = {}
 for _, cf in ipairs(d.vagas) do vagas[#vagas + 1] = string.format("[%.2f,%.2f,%.2f]", cf.Position.X, cf.Position.Y, cf.Position.Z) end
 local g = d.geometria
 print("@@JSON@@")
-print(string.format('{"malhas":[%s],"partes":%s,"terreno":{"x0":%d,"z0":%d,"passo":%d,"nx":%d,"nz":%d,"h":[%s],"m":[%s],"w":[%s]},"doca":{"x":%.2f,"borda":%.2f,"zAgua":%.2f,"topo":%.2f},"vagas":[%s],"cachoeira":%.1f,"centro":[%s]}',
-	table.concat(malhas, ","), DUMP(), -M.MOLDURA.X, -M.MOLDURA.Z, passo, nx, nz, table.concat(hs, ","), table.concat(ms, ","), table.concat(ws, ","),
+print(string.format('{"cores":{%s},"malhas":[%s],"partes":%s,"terreno":{"x0":%d,"z0":%d,"passo":%d,"nx":%d,"nz":%d,"h":[%s],"m":[%s],"w":[%s]},"doca":{"x":%.2f,"borda":%.2f,"zAgua":%.2f,"topo":%.2f},"vagas":[%s],"cachoeira":%.1f,"centro":[%s]}',
+	table.concat(coresJ, ","), table.concat(malhas, ","), DUMP(), -M.MOLDURA.X, -M.MOLDURA.Z, passo, nx, nz, table.concat(hs, ","), table.concat(ms, ","), table.concat(ws, ","),
 	g.x0, g.borda, g.zAgua, g.topo, table.concat(vagas, ","), M.CACHOEIRA.X,
 	(function() local t = {} for x = -420, 420, 10 do t[#t + 1] = string.format("[%d,%.2f]", x, T.centro(x)) end return table.concat(t, ",") end)()))

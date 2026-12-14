@@ -1,4 +1,4 @@
-// Renders da fatia vertical (WILD-FATIA; WILD-AMBIENTE: vegetação em malha -> wild-fatia2-*.png): node tests/shoot.js [visao doca barco]   (da pasta do projeto)
+// Renders da fatia vertical (WILD-FATIA; WILD-AMBIENTE; WILD-REGIAO1-FIX: materiais/cores do Ambiente, manhã -> wild-regiao1-*.png): node tests/shoot.js [visao doca barco]   (da pasta do projeto)
 // Adaptado do tests/shoot.js do Roube um Carro: Chromium headless + three.js (three.module.js do roblox-idols-neon).
 // Terreno = mapa de altura de Shared/Terreno (4 studs) com cor por material; água = planos transparentes nos níveis do
 // rio; doca e vegetação = Parts do mock (tests/dump_cena.lua); barco = a malha jon14.glb com as texturas assadas.
@@ -42,7 +42,7 @@ const BARCOS = [[v1[0], v1[1], v1[2], 0], [xb, -0.5, zb, yaw]];
 const fwB = [-Math.sin(yaw), -Math.cos(yaw)], rtB = [-fwB[1], fwB[0]];
 const SHOTS = {
   visao: [[260, 150, 210], [-40, 0, -10], 55],
-  doca: [[dk.x - 26, 15, dk.zAgua - 34], [dk.x + 6, 1.5, dk.borda - 8], 55],
+  doca: [[dk.x - 20, 8, dk.zAgua - 16], [dk.x + 4, 1.5, dk.borda - 4], 60],
   barco: [[xb - fwB[0] * 24 + rtB[0] * 9, 8, zb - fwB[1] * 24 + rtB[1] * 9], [xb + fwB[0] * 10, 0.5, zb + fwB[1] * 10], 60],
 };
 const html = `<!doctype html><html><body style="margin:0;background:#000">
@@ -56,20 +56,20 @@ r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftSha
 r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(r.domElement);
 const sc = new THREE.Scene();
-// céu de fim de tarde (Atmosphere Color 206,186,160 / Decay) e sol baixo quente a oeste (-X)
+// céu de manhã clara (Atmosphere azul 196,211,222) e sol alto-leste (ClockTime 10,2)
 const ceuG = new THREE.SphereGeometry(3000, 48, 24); const cor = []; const pp = ceuG.attributes.position;
-const alto = new THREE.Color(0.38, 0.55, 0.78), hor = new THREE.Color(0.93, 0.80, 0.64);
-for (let i = 0; i < pp.count; i++) { const t = Math.max(0, pp.getY(i) / 3000); const k = hor.clone().lerp(alto, Math.pow(t, 0.45)); if (pp.getX(i) < 0) k.lerp(new THREE.Color(1, 0.78, 0.52), 0.25 * (1 - t)); cor.push(k.r, k.g, k.b); }
+const alto = new THREE.Color(0.30, 0.52, 0.82), hor = new THREE.Color(0.80, 0.86, 0.90);
+for (let i = 0; i < pp.count; i++) { const t = Math.max(0, pp.getY(i) / 3000); const k = hor.clone().lerp(alto, Math.pow(t, 0.45));  cor.push(k.r, k.g, k.b); }
 ceuG.setAttribute("color", new THREE.Float32BufferAttribute(cor, 3));
 const ceu = new THREE.Mesh(ceuG, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })); sc.add(ceu);
 const env = new THREE.Scene(); env.add(ceu.clone()); const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(env, 0.03).texture;
-sc.fog = new THREE.Fog(0xcfbca2, 260, 1250);
+sc.fog = new THREE.Fog(0xc4d3de, 300, 1300);
 sc.add(new THREE.HemisphereLight(0xc8d4e8, 0x6a5a44, 0.75));
-const sol = new THREE.DirectionalLight(0xffd2a0, 2.6); sol.position.set(-420, 230, 120); sol.target.position.set(0, 0, 0); sol.castShadow = true;
+const sol = new THREE.DirectionalLight(0xfff1dc, 2.5); sol.position.set(320, 420, 160); sol.target.position.set(0, 0, 0); sol.castShadow = true;
 sol.shadow.mapSize.set(4096, 4096); sol.shadow.bias = -0.0005; sol.shadow.normalBias = 0.4;
 Object.assign(sol.shadow.camera, { left: -460, right: 460, top: 380, bottom: -380, near: 1, far: 1400 }); sc.add(sol, sol.target);
 // terreno
-const T = C.terreno; const MCOR = { 1: [0.36, 0.44, 0.22], 2: [0.29, 0.39, 0.19], 3: [0.33, 0.27, 0.20], 4: [0.42, 0.40, 0.37], 5: [0.33, 0.33, 0.33], 6: [0.66, 0.60, 0.46], 7: [0.47, 0.44, 0.39], 8: [0.40, 0.33, 0.24] };
+const T = C.terreno; const MCOR = C.cores;
 const g = new THREE.PlaneGeometry((T.nx - 1) * T.passo, (T.nz - 1) * T.passo, T.nx - 1, T.nz - 1); g.rotateX(-Math.PI / 2);
 const P = g.attributes.position; const vc = [];
 for (let i = 0; i < P.count; i++) { const ix = i % T.nx, iz = Math.floor(i / T.nx); const k = ix * T.nz + iz;
@@ -77,8 +77,8 @@ for (let i = 0; i < P.count; i++) { const ix = i % T.nx, iz = Math.floor(i / T.n
   const c = MCOR[T.m[k]] || MCOR[4]; const n = 0.88 + 0.24 * (Math.sin(ix * 12.9898 + iz * 78.233) * 43758.5453 % 1 + 1) % 1; vc.push(c[0] * n, c[1] * n, c[2] * n); }
 g.setAttribute("color", new THREE.Float32BufferAttribute(vc, 3)); g.computeVertexNormals();
 const terr = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); terr.receiveShadow = true; terr.castShadow = true; sc.add(terr);
-// água (Terrain WaterColor 26,74,64; transparência 0,45; reflexo do céu)
-const agua = new THREE.MeshPhysicalMaterial({ color: 0x1a4a40, roughness: 0.06, metalness: 0.0, transmission: 0, transparent: true, opacity: 0.8, envMapIntensity: 1.1, clearcoat: 1, clearcoatRoughness: 0.08 });
+// água (Terrain WaterColor 20,72,60; transparência 0,62; reflexo 0,3)
+const agua = new THREE.MeshPhysicalMaterial({ color: 0x14483c, roughness: 0.08, metalness: 0.0, transmission: 0, transparent: true, opacity: 0.7, envMapIntensity: 0.7, clearcoat: 1, clearcoatRoughness: 0.08 });
 const pA = new THREE.Mesh(new THREE.PlaneGeometry(840, 680), agua); pA.rotation.x = -Math.PI / 2; pA.position.set(0, 0, 0); pA.receiveShadow = true; sc.add(pA);
 const pB = new THREE.Mesh(new THREE.PlaneGeometry(165, 680), agua); pB.rotation.x = -Math.PI / 2; pB.position.set(-420 + 82.5 - 3, 16, 0); sc.add(pB);
 // cascata: faixa branca inclinada + névoa
@@ -150,6 +150,6 @@ window.ready = true;
   fs.mkdirSync(saida, { recursive: true });
   const nomes = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SHOTS);
   for (const n of nomes) { await p.evaluate(([a, c, f]) => window.shot(a, c, f), SHOTS[n]);
-    const f = path.join(saida, `wild-fatia2-${n}.png`); await p.screenshot({ path: f }); console.log(f); }
+    const f = path.join(saida, `wild-regiao1-${n}.png`); await p.screenshot({ path: f }); console.log(f); }
   await b.close();
 })();
