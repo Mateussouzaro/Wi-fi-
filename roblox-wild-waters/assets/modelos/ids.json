@@ -39,6 +39,10 @@
   "barco_vip_esportiva": {
    "assetId": 81496284824494,
    "arquivo": "vip_esportiva.glb"
+  },
+  "barco_lancha": {
+   "assetId": 128612309363609,
+   "arquivo": "lancha.glb"
   }
  }
 }

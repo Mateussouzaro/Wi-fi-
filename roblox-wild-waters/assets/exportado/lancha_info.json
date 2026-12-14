@@ -1,0 +1,281 @@
+{
+ "nome": "Bass 21 (lancha de pesca)",
+ "tipo": "lancha",
+ "tris": {
+  "Fittings_Metal": 772,
+  "Glass": 192,
+  "Hull_Deck": 1147,
+  "Hull_Paint": 963,
+  "Motor_Metal": 352,
+  "Motor_Plastic": 408,
+  "Propeller_Blades": 448,
+  "Rails_Chrome": 352,
+  "Seat_Driver": 256,
+  "Trim_Plastic": 1868
+ },
+ "texturas_px": {
+  "Seat_Driver": 256,
+  "Hull_Paint": 1024,
+  "Hull_Deck": 1024,
+  "Rails_Chrome": 256,
+  "Fittings_Metal": 512,
+  "Trim_Plastic": 512,
+  "Glass": 256,
+  "Motor_Metal": 512,
+  "Motor_Plastic": 512,
+  "Propeller_Blades": 128
+ },
+ "linha_dagua_z": 0.6,
+ "calado": 0.6,
+ "frente": "Blender +Y = Roblox -Z",
+ "eixo_motor": "vertical (Blender Z / Roblox Y)",
+ "eixo_helice": "Blender Y / Roblox Z",
+ "pivo_motor": [
+  0.0,
+  -11.05,
+  1.85
+ ],
+ "hub_helice": [
+  0.0,
+  -12.485,
+  -0.7
+ ],
+ "motores": [
+  {
+   "pivo_empty": "Motor",
+   "helice_empty": "Propeller",
+   "malhas": [
+    "Motor_Plastic",
+    "Motor_Metal",
+    "Propeller_Blades"
+   ],
+   "tipo": "popa",
+   "pivo": [
+    0.0,
+    -11.05,
+    1.85
+   ],
+   "hub": [
+    0.0,
+    -12.485,
+    -0.7
+   ],
+   "pivo_roblox": [
+    0.0,
+    1.85,
+    11.05
+   ],
+   "hub_roblox": [
+    0.0,
+    -0.7,
+    12.485
+   ],
+   "helice_gira_com_motor": true
+  }
+ ],
+ "anexos": {
+  "SeatDriver": {
+   "blender": [
+    2.0,
+    -0.85,
+    1.66
+   ],
+   "roblox": [
+    2.0,
+    1.66,
+    0.85
+   ]
+  },
+  "SeatPassenger1": {
+   "blender": [
+    -2.0,
+    -0.85,
+    1.66
+   ],
+   "roblox": [
+    -2.0,
+    1.66,
+    0.85
+   ]
+  },
+  "SeatPassenger2": {
+   "blender": [
+    0.0,
+    -0.85,
+    1.66
+   ],
+   "roblox": [
+    0.0,
+    1.66,
+    0.85
+   ]
+  },
+  "SeatPassenger3": {
+   "blender": [
+    0.0,
+    4.41,
+    3.052
+   ],
+   "roblox": [
+    0.0,
+    3.052,
+    -4.41
+   ]
+  },
+  "SeatPassenger4": {
+   "blender": [
+    0.0,
+    -8.9,
+    2.802
+   ],
+   "roblox": [
+    0.0,
+    2.802,
+    8.9
+   ]
+  },
+  "Esteira": {
+   "blender": [
+    0.0,
+    -13.285,
+    0.6
+   ],
+   "roblox": [
+    0.0,
+    0.6,
+    13.285
+   ]
+  },
+  "Proa": {
+   "blender": [
+    0.0,
+    7.8,
+    0.6
+   ],
+   "roblox": [
+    0.0,
+    0.6,
+    -7.8
+   ]
+  }
+ },
+ "assentos": {
+  "motorista": "SeatDriver",
+  "passageiros": [
+   "SeatPassenger1",
+   "SeatPassenger2",
+   "SeatPassenger3",
+   "SeatPassenger4"
+  ]
+ },
+ "tris_total": 6758,
+ "dims_studs_xyz": [
+  7.78,
+  24.29,
+  6.56
+ ],
+ "comprimento": 24.29,
+ "comprimento_casco": 21.0,
+ "boca": 7.06,
+ "pontal": 2.05,
+ "altura_total": 6.56,
+ "caixa_colisao_roblox": [
+  6.59,
+  1.72,
+  20.37
+ ],
+ "pontos_casco_roblox": [
+  [
+   -2.778,
+   0.0,
+   7.98
+  ],
+  [
+   2.778,
+   0.0,
+   7.98
+  ],
+  [
+   -2.509,
+   0.019,
+   -0.0
+  ],
+  [
+   2.509,
+   0.019,
+   -0.0
+  ],
+  [
+   -1.692,
+   0.233,
+   -4.2
+  ],
+  [
+   1.692,
+   0.233,
+   -4.2
+  ],
+  [
+   0.0,
+   0.0,
+   9.66
+  ],
+  [
+   0.0,
+   0.629,
+   -7.98
+  ]
+ ],
+ "centro_caixa_roblox": {
+  "Fittings_Metal": [
+   0.0,
+   1.499,
+   0.225
+  ],
+  "Glass": [
+   0.0,
+   2.41,
+   -0.811
+  ],
+  "Hull_Deck": [
+   0.0,
+   1.287,
+   -0.0
+  ],
+  "Hull_Paint": [
+   0.0,
+   1.251,
+   -0.0
+  ],
+  "Motor_Metal": [
+   0.0,
+   0.531,
+   11.647
+  ],
+  "Motor_Plastic": [
+   0.0,
+   3.691,
+   11.569
+  ],
+  "Propeller_Blades": [
+   0.106,
+   -0.732,
+   12.582
+  ],
+  "Rails_Chrome": [
+   0.0,
+   2.261,
+   0.03
+  ],
+  "Seat_Driver": [
+   2.0,
+   2.005,
+   0.891
+  ],
+  "Trim_Plastic": [
+   0.0,
+   2.478,
+   -0.431
+  ]
+ }
+}

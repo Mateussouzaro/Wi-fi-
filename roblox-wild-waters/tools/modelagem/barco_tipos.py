@@ -463,7 +463,8 @@ def lay_lancha(H, g, K, P):
     # consoles: driver starboard (wheel + gauges), passenger port; low tinted screens
     seats = []
     for sg, hx in ((1, 2.0), (-1, -2.0)):
-        cy = 0.9; g.box((hx, cy, fl + 0.55), (1.6, 1.0, 1.1), C(K, "gel_conves"), DECK)
+        cy = 0.9; xo = min(H.meia(cy - 0.5, fl + 0.02), H.meia(cy + 0.5, fl + 0.02)) - 0.06   # keep the console inside the V
+        g.box(((abs(hx) - 0.8 + xo) / 2 * sg, cy, fl + 0.55), (xo - abs(hx) + 0.8, 1.0, 1.1), C(K, "gel_conves"), DECK)
         rbox(g, (hx, cy - 0.1, fl + 1.15), (1.65, 1.0, 0.16), C(K, "painel"), TRIM, 5, 0.3, Matrix.Rotation(0.35, 3, "X"))
         G = [[Vector((hx - 0.8 + 1.6 * i / 4, cy + 0.2 - 0.35 * j - 0.08 * abs(i - 2), fl + 1.25 + 0.42 * j)) for j in range(2)] for i in range(5)]
         g.sheet(G, lambda i, j: Vector((0, 0.012, 0.004)), C(K, "vidro"), GLASS)
@@ -477,7 +478,7 @@ def lay_lancha(H, g, K, P):
     seats.append(assento(g, Vector((2.0, -0.85, sz)), 1.25, 1.05, C(K, "assento"), SEAT, 1.0))
     for x in (-2.0, 0.0):
         seats.append(assento(g, Vector((x, -0.85, sz)), 1.25 if x else 1.0, 1.05, C(K, "estofado"), TRIM, 0.75))
-    g.box((0, -0.85, fl + 0.22), (5.2, 0.9, 0.44), C(K, "gel_conves"), DECK)
+    g.box((0, -0.85, fl + 0.22), (2 * min(H.meia(-1.3, fl + 0.02), H.meia(-0.4, fl + 0.02)) - 0.12, 0.9, 0.44), C(K, "gel_conves"), DECK)
     # pedestal seats on the casting decks
     for yy, zz in ((HL * 0.42, zf(HL * 0.42)), (-HL + 1.6, H.zs(-HL + 1.6) - 0.26)):
         cil(g, (0, yy, zz), (0, yy, zz + 0.75), 0.07, mt, METAL, 8); cil(g, (0, yy, zz), (0, yy, zz + 0.04), 0.3, mt, METAL, 10)
@@ -635,7 +636,8 @@ def lay_vip_exploracao(H, g, K, P):
     H.placa(g, -HL + 0.12, HL - 0.15, lambda y: fl + 1.2 * max(H.u(y) - 0.75, 0) ** 1.5, 0.14, C(K, "piso", 1), DECK, n=8)
     # pilothouse (welded plate): big raked windscreen panes, side windows, rear door
     y0, y1, w = -1.8, 3.4, H.meia(0.8, fl + 1) - 0.35; z0, z1 = fl, fl + 3.6
-    Q, ct = casa(g, y0, y1, w, w - 0.25, z0, z1, 1.0, 0.1, ph, DECK)
+    w0 = min(w, H.meia(y0, z0 + 0.02), H.meia(y1, z0 + 0.02)) - 0.05   # base inside the hull
+    Q, ct = casa(g, y0, y1, w0, w - 0.25, z0, z1, 1.0, 0.1, ph, DECK)
     cg, cf = C(K, "vidro"), C(K, "moldura")
     janelas(g, Q["frente"], ct, ((0.04, 0.33), (0.36, 0.64), (0.67, 0.96)), 0.42, 0.95, cg, cf)
     for sd in ("bb", "be"): janelas(g, Q[sd], ct, ((0.08, 0.46), (0.52, 0.86)), 0.45, 0.9, cg, cf)
