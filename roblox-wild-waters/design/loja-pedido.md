@@ -12,3 +12,11 @@
 - **Regras:** compras validadas no servidor (MarketplaceService ProcessReceipt / UserOwnsGamePassAsync), recibos
   idempotentes, ids em config (0 = "Em breve"), nada pay-to-win extremo.
 - **Pendente:** criar Game Passes / Developer Products no painel do Roblox (ou via API se a chave permitir) e preços.
+
+## Pedido do dono (2026-12-14)
+"Faltou também a loja de barcos e a loja de varinhas, use os ícones que tem na skill pra melhorar o jogo e arrumar
+todos os bugs e erros, deixar uma experiência melhor para os jogadores"
+- Loja de barcos (moedas + VIP Robux) e loja de varas/molinetes/iscas (moedas + VIP Robux), na doca, com NPC/balcão.
+- UI com os packs da SkillTEUS V8 (dev-supply): botões Buy/Sell/Shop/Inventory/Settings/VIP e Facet Icons
+  (coin, diamond, star, luck, target, chest, clock...) enviados como Image do dono; arquivos originais fora do git.
+- Passe geral de bugs e de experiência do jogador depois da correção crítica da região 1.
