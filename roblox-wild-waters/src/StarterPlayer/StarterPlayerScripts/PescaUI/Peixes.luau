@@ -38,7 +38,7 @@ function Peixes.criar(especieId, escala)
 	local base = Peixes.molde(especieId)
 	if not base then return nil end
 	local m = base:Clone()
-	local fish = m.PrimaryPart
+	local fish = m:FindFirstChild("Fish") or m.PrimaryPart -- o PrimaryPart é o Centro (pivô) desde WILD-PEIXES
 	local s = escala or 1
 	if math.abs(s - 1) > 0.01 then m:ScaleTo(s) end
 	for _, d in ipairs(m:GetDescendants()) do

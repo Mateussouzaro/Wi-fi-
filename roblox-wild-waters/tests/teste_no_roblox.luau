@@ -698,11 +698,11 @@ seguro("peixes", function()
 				and math.abs(dlt.X) > 0.003 * L and math.abs(dlt.X) > 5 * math.abs(dlt.Y),
 				string.format("frente %s, %d ossos, cauda dx %.3f dy %.3f (L %.2f)", tostring(frente), #ossos, dlt.X, dlt.Y, L))
 			if e.visual.brilho then
-				check("peixe " .. e.id .. ": brilho emissivo", i.brilho == "textura" or (i.brilho == "neon" and molde.PrimaryPart:FindFirstChild("Brilho") ~= nil),
+				check("peixe " .. e.id .. ": brilho emissivo", i.brilho == "textura" or (i.brilho == "neon" and molde.Fish:FindFirstChild("Brilho") ~= nil),
 					tostring(i.brilho))
 			end
 			if e.visual.transparencia then
-				check("peixe " .. e.id .. ": corpo translúcido", math.abs(molde.PrimaryPart.Transparency - e.visual.transparencia) < 1e-3, molde.PrimaryPart.Transparency)
+				check("peixe " .. e.id .. ": corpo translúcido", math.abs(molde.Fish.Transparency - e.visual.transparencia) < 1e-3, molde.Fish.Transparency)
 			end
 			m:Destroy()
 		end

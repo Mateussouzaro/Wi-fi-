@@ -64,7 +64,7 @@ function Modelos.texturaEmissiva(sa)
 	return n ~= nil and n >= 1000000
 end
 
---- Molde de UMA espécie (Config.ESPECIES[]): Model { Fish (+ Nucleo) } de frente para -Z, pivô no centro.
+--- Molde de UMA espécie (Config.ESPECIES[]): Model { Centro (PrimaryPart, pivô), Fish (+ Nucleo) } de frente para -Z.
 --- cache[modelo] = MeshPart carregada (uma por malha: o esturjão comum reaproveita a do Ancestral). -> Model, info
 function Modelos.moldePeixe(pasta, e, cache)
 	local PV = Config.PEIXES
@@ -112,7 +112,11 @@ function Modelos.moldePeixe(pasta, e, cache)
 		fish = peixeReserva(m, d.comprimentoStuds or 2.2, e.visual.corReserva)
 		info.motivo = cache[e.visual.modelo .. "#motivo"]
 	end
-	m.PrimaryPart = fish
+	-- pivô = peça invisível "Centro" na origem (frente -Z). Um PivotOffset na própria malha virada NÃO sobrevive ao
+	-- Clone (sonda real wild-peixes-sonda2.json: o clone voltava com a cabeça em +Z); assim a virada fica na geometria.
+	local centro = nova("Part", m, "Centro", { Size = Vector3.new(0.05, 0.05, 0.05), CFrame = CFrame.new(), Transparency = 1 })
+	visual(centro)
+	m.PrimaryPart = centro
 	for _, x in ipairs(fish:GetDescendants()) do
 		if x:IsA("Bone") then
 			info.ossos += 1

@@ -133,7 +133,7 @@ for _, e in ipairs(Config.ESPECIES) do
 	local i = info.especies[e.id]
 	check(m and m.PrimaryPart and m:GetAttribute("Origem") == "malha" and i.ossos == 7 and i.virado == true and m:GetAttribute("Comprimento") > 0,
 		e.id .. ": molde com malha, 7 ossos, virado para -Z")
-	local luz = m and m.PrimaryPart:FindFirstChild("Brilho")
+	local luz = m and m.Fish:FindFirstChild("Brilho")
 	if e.visual.brilho then
 		check(luz and luz.ClassName == "PointLight" and i.brilho == "neon", e.id .. ": brilho (sem máscara emissiva -> PointLight)")
 	else
@@ -141,8 +141,8 @@ for _, e in ipairs(Config.ESPECIES) do
 	end
 end
 local esp = RS.Modelos.Peixes.truta_espectral
-check(esp.PrimaryPart.Transparency == 0.2 and esp:FindFirstChild("Nucleo") and esp.Nucleo.Material == Enum.Material.Neon, "Espectral: corpo translúcido (alpha 0,8) + núcleo Neon")
-check(RS.Modelos.Peixes.peixe_aurora:FindFirstChild("Nucleo") == nil and RS.Modelos.Peixes.peixe_aurora.PrimaryPart.Transparency == 0, "Aurora: opaca, só a luz")
+check(esp.Fish.Transparency == 0.2 and esp:FindFirstChild("Nucleo") and esp.Nucleo.Material == Enum.Material.Neon, "Espectral: corpo translúcido (alpha 0,8) + núcleo Neon")
+check(RS.Modelos.Peixes.peixe_aurora:FindFirstChild("Nucleo") == nil and RS.Modelos.Peixes.peixe_aurora.Fish.Transparency == 0, "Aurora: opaca, só a luz")
 check(RS.Modelos.Carpa and RS.Modelos.Carpa.PrimaryPart, "Modelos.Carpa (compatibilidade)")
 local saF = Instance.new("SurfaceAppearance")
 saF.EmissiveMaskContent = "Content{SourceType=Uri, Uri=rbxassetid://6}"
