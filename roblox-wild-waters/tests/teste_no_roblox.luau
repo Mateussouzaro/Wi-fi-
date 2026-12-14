@@ -818,17 +818,18 @@ seguro("lago", function()
 				for k = 1, mats.Size.Z, 2 do
 					local temAgua = false
 					for j = mats.Size.Y, 1, -1 do if mats[i][j][k] == Enum.Material.Water then temAgua = true break end end
-					local _, _, ag = Terreno.coluna(bx + (i - 0.5) * 4, bz + (k - 0.5) * 4)
+					local hP, _, ag = Terreno.coluna(bx + (i - 0.5) * 4, bz + (k - 0.5) * 4)
 					cols += 1
 					if temAgua then agua += 1 end
 					if ag then pura += 1 end
-					if (ag ~= nil) ~= temAgua then div += 1 end
+					-- a beira com menos de meio voxel (2 studs) de água vira chão no WriteVoxels (igual à Região 1: rasoSeco)
+					if (ag and ag - hP > 2.5 and not temAgua) or (not ag and temAgua) then div += 1 end
 				end
 			end
 		end
 	end
 	R.lago.histograma = { colunas = cols, agua = agua, aguaPura = pura, divergentes = div }
-	check("lago: histograma real da bacia = relevo puro", agua > cols * 0.4 and div <= cols * 0.02, HttpService:JSONEncode(R.lago.histograma))
+	check("lago: histograma real da bacia = relevo puro (água > 2,5 studs e terra)", agua > cols * 0.4 and div <= cols * 0.01, HttpService:JSONEncode(R.lago.histograma))
 	local L = workspace:FindFirstChild("Mundo") and workspace.Mundo:FindFirstChild("Lago")
 	for _, nome in ipairs({ "Pousada", "Cabana" }) do
 		local m = L and L:FindFirstChild(nome)
