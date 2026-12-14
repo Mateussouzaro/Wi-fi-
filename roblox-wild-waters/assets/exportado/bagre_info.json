@@ -1,0 +1,62 @@
+{
+ "chave": "bagre",
+ "nome": "Bagre (catfish)",
+ "tris": 3380,
+ "textura_cor": [
+  1024,
+  1024,
+  "RGBA (alpha = membrana)"
+ ],
+ "textura_normal": [
+  1024,
+  1024,
+  "OpenGL tangente"
+ ],
+ "textura_rugosidade": [
+  1024,
+  1024,
+  "G = rugosidade, B = metal"
+ ],
+ "emissivo": false,
+ "ossos": [
+  "Root",
+  "Head",
+  "Spine1",
+  "Spine2",
+  "Spine3",
+  "Spine4",
+  "Tail"
+ ],
+ "influencias_max": 2,
+ "comprimento_studs": 2.7,
+ "frente": "Blender +Y = Roblox -Z",
+ "nado": {
+  "freq_hz": 0.8,
+  "fase_rad": 0.95,
+  "amp_rad": {
+   "Head": -0.05,
+   "Spine1": 0.05,
+   "Spine2": 0.08,
+   "Spine3": 0.12,
+   "Spine4": 0.16,
+   "Tail": 0.22
+  }
+ },
+ "especie": {
+  "cientifico": "Ictalurus punctatus",
+  "comprimento_cm": [
+   30,
+   120
+  ],
+  "peso_kg": [
+   0.5,
+   25
+  ],
+  "raridade": "Comum"
+ },
+ "dims_studs_xyz": [
+  1.294,
+  2.614,
+  0.808
+ ]
+}
