@@ -1,4 +1,4 @@
-// Renders da fatia vertical (WILD-FATIA): node tests/shoot.js [visao doca barco]   (da pasta do projeto)
+// Renders da fatia vertical (WILD-FATIA; WILD-AMBIENTE: vegetação em malha -> wild-fatia2-*.png): node tests/shoot.js [visao doca barco]   (da pasta do projeto)
 // Adaptado do tests/shoot.js do Roube um Carro: Chromium headless + three.js (three.module.js do roblox-idols-neon).
 // Terreno = mapa de altura de Shared/Terreno (4 studs) com cor por material; água = planos transparentes nos níveis do
 // rio; doca e vegetação = Parts do mock (tests/dump_cena.lua); barco = a malha jon14.glb com as texturas assadas.
@@ -31,6 +31,10 @@ function lerGLB(arq) {
   return malhas;
 }
 const barco = lerGLB(path.join(raiz, 'assets/exportado/jon14.glb'));
+// WILD-AMBIENTE: malhas da vegetação (3 pacotes GLB) + catálogo (centro/tamanho em eixos do Roblox) + atlas tingidos
+const VEG = {}; for (const pk of ['veg_arvores', 'veg_rochas', 'veg_margem']) for (const m of lerGLB(path.join(raiz, `assets/exportado/${pk}.glb`))) (VEG[m.nome] = VEG[m.nome] || []).push(m);
+const VINFO = JSON.parse(fs.readFileSync(path.join(raiz, 'assets/exportado/vegetacao_info.json')));
+const TINTA = {}; for (const e of ['abeto', 'betula', 'amieiro']) TINTA[e] = 'data:image/png;base64,' + fs.readFileSync(path.join(raiz, `assets/exportado/texturas/veg_${e}_b.png`)).toString('base64');
 const dk = cena.doca, v1 = cena.vagas[0];
 const zRio = x => { const c = cena.centro; for (let i = 0; i < c.length - 1; i++) if (x >= c[i][0] && x <= c[i + 1][0]) { const t = (x - c[i][0]) / 10; return c[i][1] * (1 - t) + c[i + 1][1] * t; } return 0; };
 const xb = 70, zb = zRio(xb), yaw = -Math.atan2(zRio(xb + 5) - zRio(xb - 5), 10) - Math.PI / 2; // barco no rio, proa rio abaixo (+X)
@@ -45,7 +49,7 @@ const html = `<!doctype html><html><body style="margin:0;background:#000">
 <script type="importmap">{ "imports": { "three": "./three.module.js" } }</script>
 <script type="module">
 import * as THREE from "three";
-const C = await (await fetch("cena.json")).json(); const BARCO = await (await fetch("barco.json")).json(); const BARCOS = ${JSON.stringify(BARCOS)};
+const C = await (await fetch("cena.json")).json(); const BARCO = await (await fetch("barco.json")).json(); const VEGD = await (await fetch("veg.json")).json(); const BARCOS = ${JSON.stringify(BARCOS)};
 const W = 1280, H = 720;
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -108,6 +112,21 @@ for (const [x, y, z, yw] of BARCOS) { const b = grupoBarco(); b.position.set(x, 
   if (yw !== 0) for (let i = 0; i < 26; i++) { const d = 8 + i * 1.6; const w = 0.8 + i * 0.32; const fw = new THREE.Vector3(-Math.sin(yw), 0, -Math.cos(yw)); const rt = new THREE.Vector3(-fw.z, 0, fw.x);
     for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.CircleGeometry(0.9 + i * 0.12, 10), new THREE.MeshBasicMaterial({ color: 0xf0f6f4, transparent: true, opacity: 0.55 * (1 - i / 26) }));
       f.rotation.x = -Math.PI / 2; const p = new THREE.Vector3(x, 0.06, z).addScaledVector(fw, -d).addScaledVector(rt, s * w * 0.9); f.position.copy(p); sc.add(f); } } }
+// vegetação em malha: um InstancedMesh por (malha, primitiva, tinta); matriz = T(p) * R * S(s) * T(-centro)
+const grupos = {};
+for (const o of C.malhas) { const k = o.n + (o.alt ? "_b" : ""); (grupos[k] = grupos[k] || []).push(o); }
+for (const [k, lista] of Object.entries(grupos)) { const nome = k.replace(/_b$/, ""); const info = VEGD.info[nome]; const prims = VEGD.malhas[nome]; if (!prims) continue;
+  const alt = k.endsWith("_b") && info.especie ? VEGD.tinta[info.especie] : null;
+  for (const m of prims) { const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(m.pos, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(m.nor, 3)); if (m.uv) geo.setAttribute("uv", new THREE.Float32BufferAttribute(m.uv, 2)); geo.setIndex(m.idx);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0 });
+    const src = alt || m.img; if (src) { const tl = new THREE.TextureLoader(); espera.push(new Promise(res => tl.load(src, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; res(); }, undefined, res))); }
+    const im = new THREE.InstancedMesh(geo, mat, lista.length); im.castShadow = info.tipo !== "grama" && info.tipo !== "ninfeia"; im.receiveShadow = true;
+    lista.forEach((o, i) => { const R = o.r; const sx = o.s[0] / info.tamanho[0], sy = o.s[1] / info.tamanho[1], sz = o.s[2] / info.tamanho[2];
+      const M = new THREE.Matrix4().set(R[0], R[1], R[2], o.p[0], R[3], R[4], R[5], o.p[1], R[6], R[7], R[8], o.p[2], 0, 0, 0, 1)
+        .multiply(new THREE.Matrix4().makeScale(sx, sy, sz)).multiply(new THREE.Matrix4().makeTranslation(-info.centro[0], -info.centro[1], -info.centro[2]));
+      im.setMatrixAt(i, M); });
+    sc.add(im); } }
 await Promise.all(espera);
 const cam = new THREE.PerspectiveCamera(60, W / H, 0.3, 4000);
 window.shot = (pos, look, fov) => { cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(...pos); cam.lookAt(...look); r.render(sc, cam); return true; };
@@ -122,6 +141,7 @@ window.ready = true;
     const n = path.basename(new URL(rq.request().url()).pathname);
     if (n === 'cena.json') return rq.fulfill({ body: JSON.stringify(cena), contentType: 'application/json' });
     if (n === 'barco.json') return rq.fulfill({ body: JSON.stringify(barco), contentType: 'application/json' });
+    if (n === 'veg.json') return rq.fulfill({ body: JSON.stringify({ malhas: VEG, info: VINFO, tinta: TINTA }), contentType: 'application/json' });
     if (n === 'three.module.js') return rq.fulfill({ body: fs.readFileSync(three), contentType: 'text/javascript' });
     return rq.fulfill({ body: html, contentType: 'text/html' });
   });
@@ -130,6 +150,6 @@ window.ready = true;
   fs.mkdirSync(saida, { recursive: true });
   const nomes = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SHOTS);
   for (const n of nomes) { await p.evaluate(([a, c, f]) => window.shot(a, c, f), SHOTS[n]);
-    const f = path.join(saida, `wild-fatia-${n}.png`); await p.screenshot({ path: f }); console.log(f); }
+    const f = path.join(saida, `wild-fatia2-${n}.png`); await p.screenshot({ path: f }); console.log(f); }
   await b.close();
 })();

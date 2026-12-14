@@ -205,6 +205,15 @@ function Vegetacao.lugarSeco(x, z, maxDeclive)
 	return h
 end
 
+--- altura de apoio de uma peça larga: o ponto mais baixo do chão sob a pegada (nada fica no ar na encosta)
+function Vegetacao.apoio(x, z, raio)
+	local h = Terreno.coluna(x, z)
+	for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 0.7, 0.7 }, { -0.7, -0.7 }, { 0.7, -0.7 }, { -0.7, 0.7 } }) do
+		h = math.min(h, (Terreno.coluna(x + d[1] * raio, z + d[2] * raio)))
+	end
+	return h
+end
+
 --- distância (studs) da margem do rio (negativa dentro d'água)
 function Vegetacao.distMargem(x, z) return math.abs(z - Terreno.centro(x)) - Terreno.largura(x) / 2 end
 
@@ -286,7 +295,7 @@ function Vegetacao.construir(pai, area, espera)
 	local function densidade(x, z, d)
 		local _, w = bosqueEm(x, z)
 		local margem = math.clamp(1 - d / AJ.MARGEM_DENSA, 0, 1)
-		return math.clamp(0.06 + margem * 0.55 + w * 0.85, 0, 1)
+		return math.clamp(0.05 + margem * 0.7 + w * 0.8, 0, 1)
 	end
 
 	-- 2. árvores
@@ -442,9 +451,11 @@ function Vegetacao.construir(pai, area, espera)
 			for k = 1, rng:NextInteger(1, 3) do
 				if r.pedras < AJ.PEDRAS then
 					local px, pz = x + (k - 1) * rng:NextNumber(-6, 6), z + (k - 1) * rng:NextNumber(-6, 6)
-					local ph = Terreno.coluna(px, pz)
 					local s = escala("pedra") * (k == 1 and 1 or 0.6)
-					if not malha(escolher(AJ.VARIANTES.pedra), Vector3.new(px, ph, pz), s, inclinacao(0.25), pastas.Rochas) then
+					local nomeP = escolher(AJ.VARIANTES.pedra)
+					local tam = cat[nomeP] and cat[nomeP].tamanho or Vector3.new(4, 2, 4)
+					local ph = Vegetacao.apoio(px, pz, math.min(tam.X, tam.Z) * s * 0.5) - 0.15 * tam.Y * s
+					if not malha(nomeP, Vector3.new(px, ph, pz), s, inclinacao(0.12), pastas.Rochas) then
 						RESERVA.pedra(pastas.Reserva, rng, px, ph, pz, s)
 						r.reserva += 1
 					end
@@ -462,7 +473,8 @@ function Vegetacao.construir(pai, area, espera)
 		local x, z = sorteio()
 		local h, mat, agua = Terreno.coluna(x, z)
 		if not agua and h > A.NIVEL + 3 and longeDaDoca(x, z) and Vegetacao.declive(x, z) > 0.75 then
-			if malha(escolher(AJ.VARIANTES.falesia), Vector3.new(x, h - 1.5, z), escala("falesia"), inclinacao(0.1), pastas.Rochas) then
+			local sF = escala("falesia")
+			if malha(escolher(AJ.VARIANTES.falesia), Vector3.new(x, Vegetacao.apoio(x, z, 10 * sF) - 2.5, z), sF, inclinacao(0.06), pastas.Rochas) then
 				r.falesias += 1
 			else
 				tent = 600 -- sem malha: as falésias não têm reserva
@@ -476,7 +488,7 @@ function Vegetacao.construir(pai, area, espera)
 		local h = Vegetacao.lugarSeco(x, z, 0.3)
 		local d = h and Vegetacao.distMargem(x, z)
 		if h and d > 3 and d < 30 then
-			if malha("Tronco1", Vector3.new(x, h, z), escala("tronco"), inclinacao(0.04), pastas.Margem) then
+			if malha("Tronco1", Vector3.new(x, Vegetacao.apoio(x, z, 5) + 0.2, z), escala("tronco"), inclinacao(0.04), pastas.Margem) then
 				r.troncos += 1
 			else
 				tent = 400

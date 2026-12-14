@@ -7,6 +7,9 @@ local Doca = require(MODS.Doca)
 local Veg = require(MODS.Vegetacao)
 dofile("tests/veg_falso.lua")
 VEG_FALSO(Veg)
+local Ids = require(SHARED.Ids)
+Ids.imagens = Ids.imagens or {}
+Ids.imagens.veg_abeto_b, Ids.imagens.veg_betula_b, Ids.imagens.veg_amieiro_b = 901, 902, 903
 local d = Doca.construir(workspace)
 Veg.construir(workspace)
 -- WILD-AMBIENTE: malhas da vegetação saem numa lista à parte (tests/shoot.js desenha os GLBs) e não como caixas

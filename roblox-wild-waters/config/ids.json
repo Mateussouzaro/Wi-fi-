@@ -11,7 +11,10 @@
  "imagens": {
   "carpa_cor": 125989879990327,
   "carpa_normal": 94666089152671,
-  "carpa_rugosidade": 125915166360759
+  "carpa_rugosidade": 125915166360759,
+  "veg_abeto_b": 108284532300693,
+  "veg_amieiro_b": 80138670165792,
+  "veg_betula_b": 137361230373544
  },
  "malhas": {}
 }

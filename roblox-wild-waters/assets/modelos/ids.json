@@ -11,6 +11,18 @@
   "vara": {
    "assetId": 72283186567914,
    "arquivo": "vara.glb"
+  },
+  "veg_arvores": {
+   "assetId": 137098994480554,
+   "arquivo": "veg_arvores.glb"
+  },
+  "veg_rochas": {
+   "assetId": 74292368447879,
+   "arquivo": "veg_rochas.glb"
+  },
+  "veg_margem": {
+   "assetId": 73162184962065,
+   "arquivo": "veg_margem.glb"
   }
  }
 }
