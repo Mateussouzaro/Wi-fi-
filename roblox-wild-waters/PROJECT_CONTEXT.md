@@ -124,3 +124,14 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
 - Smoke real Saved 15: 70/70 (inclui compra salva no DataStore, equipar, barco escolhido) -> **Published v15**.
 - **Pendente:** ids das malhas dos barcos novos (outro agente), ids dos passes, `carga` do barco ainda só informativa,
   conferir no celular as vistas 3D e o toque nos cards.
+
+## Barcos novos (2026-12-14) — Story: WILD-BARCOS
+- `tools/modelagem/barco_tipos.py` (chamado pelo barco_param.py quando barcos.json tem "tipo"; jon14 intacto): casco paramétrico
+  (quina viva -> bojo redondo, trincado, tiras) + kit de acessórios. Models Approved em `assets/modelos/ids.json`:
+  barco_canoa 121235075017506 (6.7k tris), barco_cabine 124826528089161 (7.0k), barco_lancha 128612309363609 (6.8k),
+  barco_traineira 87292610353341 (7.1k), barco_vip_esportiva 81496284824494 (9.0k, 2 motores), barco_vip_exploracao 104017969622827 (6.8k).
+- **Importante (sonda real `production/qa/wild-barcos-sonda.json`):** o upload Open Cloud DESCARTA empties folha: SeatDriver,
+  SeatPassengerN, Esteira e Proa não viram Attachment (Motor/Propeller sobrevivem só como Model). Quem monta o barco cria os
+  Attachments a partir de `assets/exportado/<k>_info.json` (`anexos.*.roblox`, `centro_caixa_roblox` por malha, `motores`,
+  `pontos_casco_roblox`, `caixa_colisao_roblox`). Traineira: hélice fixa no casco (`helice_gira_com_motor: false`), leme = Motor_Metal.
+- `Modules/BarcoModelo` ainda monta só o jon14 (não alterado). Evidência: `wild-barco-<k>-*.png`, `wild-barcos-novos.png` (v1 = 1º passe).
