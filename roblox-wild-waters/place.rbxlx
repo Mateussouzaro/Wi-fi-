@@ -68,6 +68,20 @@ return {
 		carpa_cor = 125989879990327,
 		carpa_normal = 94666089152671,
 		carpa_rugosidade = 125915166360759,
+		ic_alvo = 78604191053767,
+		ic_bau = 97718149001360,
+		ic_diamante = 130946980558011,
+		ic_estrela = 137993874973148,
+		ic_giro = 91115549816304,
+		ic_martelo = 133515312370800,
+		ic_moeda = 80896785862644,
+		ic_relogio = 90233997545409,
+		ic_sorte = 82379913163566,
+		ic_sorte_ouro = 113781290365017,
+		ic_velocidade = 80281922011016,
+		ui_comprar = 71766110283659,
+		ui_loja = 115713670092631,
+		ui_vip = 100633906250937,
 		veg_abeto_b = 108284532300693,
 		veg_amieiro_b = 80138670165792,
 		veg_betula_b = 137361230373544,
@@ -300,7 +314,7 @@ function Tela:_destruir()
 end
 
 return Tela
-]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: a cara da Região 1 "Rio Esmeralda" em DADOS (Story: WILD-REGIAO1-FIX). Cores dos materiais do Terrain,
+]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: a cara da Região 1 "Rio Esmeralda" em DADOS (Story: WILD-REGIAO1-FIX). Cores dos materiais do Terrain,
 -- faixas da margem (cascalho -> campo com grama -> chão de floresta), leito do rio por profundidade, corredeiras,
 -- neve dos picos, efeitos da água e o ciclo de chuva. Separado de Shared/Config para não mexer no arquivo compartilhado.
 -- Cores e tempos são PROVISÓRIOS (tirados das referências do dono); o art-director decide os finais.
@@ -633,6 +647,83 @@ Config.EXPERIENCIA = {
 	ANALOGICO = { LARGURA = 0.4, TOPO = 0.45 }, -- área do analógico dinâmico (fração da tela, canto inferior esquerdo)
 }
 
+-- =====================================================================================================================
+-- WILD-LOJAS (Story: WILD-LOJAS): loja de barcos e loja de pesca (varas, molinetes, iscas) + itens VIP por Robux.
+-- Fonte: design/loja-pedido.md. Primeiro passe de balanceamento (ajustar no playtest). Regras em Shared/Loja.
+-- preco = moedas (0 = item inicial, já é do jogador). robux = { tipo = "passe" | "produto", chave = id em config/ids.json
+-- (passes/produtos), preco = Robux SUGERIDO (o preço real vem do Roblox) }. Id 0 = "Em breve": não compra, nunca erra.
+-- Barcos: modelo = chave em assets/modelos/ids.json (Ids.modelos); sem id -> "Chegando em breve" (não compra nem nasce).
+--   vmax studs/s, acel studs/s², giro rad/s, estab 0..1 (inclina menos), assentos (piloto + passageiros), carga (peixes
+--   guardados no barco: mostrado no card; ainda sem regra), casco = caixa de colisão (nil = a do jon14), cor = reserva/prévia.
+-- Varas e molinetes: alcance (x DIST_MAX do lance), tensao (x tensão suportada), recolher (x velocidade do molinete),
+--   sorte (+ peso das raridades altas: Pesca.pesosRaridade). Iscas: pacotes consumíveis (1 por fisgada), sorte e
+--   especies = { id = multiplicador da chance da espécie }, regioes = onde a sorte vale (nil = todas).
+-- =====================================================================================================================
+Config.LOJA = {
+	ISCA_MAX = 999, -- iscas de um tipo no estoque
+	RECIBOS_GUARDADOS = 60, -- recibos de Robux lembrados no save do jogador (idempotência)
+	RECIBOS_LOJA = "WildWaters_recibos", -- DataStore do registro de recibos (auditoria)
+	BARCOS = {
+		{ id = "jon14", nome = "Jon 14", desc = "Bote de alumínio inicial", preco = 0, modelo = "jon14",
+			vmax = 36, acel = 14, giro = 0.9, estab = 0.5, assentos = 2, carga = 10, cor = Color3.fromRGB(64, 84, 62) },
+		{ id = "canoa", nome = "Canoa de madeira", desc = "Leve e ágil nas curvas", preco = 2500, modelo = "barco_canoa",
+			vmax = 30, acel = 12, giro = 1.15, estab = 0.35, assentos = 2, carga = 8, cor = Color3.fromRGB(150, 96, 56),
+			casco = Vector3.new(3.6, 1.2, 14) },
+		{ id = "cabine", nome = "Barco com cabine", desc = "Cabine pequena e estável", preco = 12000, modelo = "barco_cabine",
+			vmax = 40, acel = 13, giro = 0.8, estab = 0.75, assentos = 4, carga = 25, cor = Color3.fromRGB(226, 226, 218),
+			casco = Vector3.new(6.4, 1.8, 18) },
+		{ id = "lancha", nome = "Lancha de pesca", desc = "Bass boat rápida", preco = 35000, modelo = "barco_lancha",
+			vmax = 54, acel = 22, giro = 1.0, estab = 0.65, assentos = 3, carga = 20, cor = Color3.fromRGB(176, 40, 44),
+			casco = Vector3.new(6, 1.5, 18) },
+		{ id = "traineira", nome = "Traineira", desc = "Barco profissional, muita carga", preco = 90000, modelo = "barco_traineira",
+			vmax = 42, acel = 12, giro = 0.65, estab = 0.95, assentos = 6, carga = 60, cor = Color3.fromRGB(40, 70, 120),
+			casco = Vector3.new(8, 2.4, 24) },
+		{ id = "vip_esportiva", nome = "Lancha esportiva VIP", desc = "A mais rápida do rio", vip = true, modelo = "barco_vip_esportiva",
+			robux = { tipo = "passe", chave = "vip_esportiva", preco = 399 },
+			vmax = 60, acel = 26, giro = 1.15, estab = 0.75, assentos = 3, carga = 25, cor = Color3.fromRGB(250, 190, 40),
+			casco = Vector3.new(6, 1.5, 19) },
+		{ id = "vip_exploracao", nome = "Barco de exploração VIP", desc = "Estável, 5 lugares", vip = true, modelo = "barco_vip_exploracao",
+			robux = { tipo = "passe", chave = "vip_exploracao", preco = 499 },
+			vmax = 48, acel = 18, giro = 0.9, estab = 1.0, assentos = 5, carga = 50, cor = Color3.fromRGB(32, 120, 110),
+			casco = Vector3.new(7.5, 2.2, 22) },
+	},
+	-- cores = tinta da malha da vara (Seg = Seg1..3, Ponta = Seg4); escala = tamanho da vara
+	VARAS = {
+		{ id = "vara_bambu", nome = "Vara de bambu", preco = 0, alcance = 1, tensao = 1, recolher = 1, sorte = 0, escala = 1,
+			cores = { Cabo = Color3.fromRGB(176, 132, 86), Seg = Color3.fromRGB(28, 52, 40), Ponta = Color3.fromRGB(220, 220, 214) } },
+		{ id = "vara_fibra", nome = "Vara de fibra", preco = 800, alcance = 1.12, tensao = 1.08, recolher = 1.05, sorte = 0.05, escala = 1.04,
+			cores = { Cabo = Color3.fromRGB(60, 60, 64), Seg = Color3.fromRGB(40, 110, 200), Ponta = Color3.fromRGB(236, 236, 236) } },
+		{ id = "vara_carbono", nome = "Vara de carbono", preco = 4000, alcance = 1.25, tensao = 1.18, recolher = 1.12, sorte = 0.1, escala = 1.08,
+			cores = { Cabo = Color3.fromRGB(150, 30, 34), Seg = Color3.fromRGB(26, 26, 30), Ponta = Color3.fromRGB(220, 50, 50) } },
+		{ id = "vara_titanio", nome = "Vara de titânio", preco = 15000, alcance = 1.4, tensao = 1.3, recolher = 1.2, sorte = 0.16, escala = 1.12,
+			cores = { Cabo = Color3.fromRGB(40, 44, 50), Seg = Color3.fromRGB(178, 186, 196), Ponta = Color3.fromRGB(90, 200, 240) } },
+		{ id = "vara_mestre", nome = "Vara do mestre", preco = 50000, alcance = 1.55, tensao = 1.45, recolher = 1.3, sorte = 0.24, escala = 1.18,
+			cores = { Cabo = Color3.fromRGB(70, 40, 24), Seg = Color3.fromRGB(230, 176, 40), Ponta = Color3.fromRGB(255, 240, 180) } },
+	},
+	MOLINETES = {
+		{ id = "molinete_basico", nome = "Molinete básico", preco = 0, tensao = 1, recolher = 1, sorte = 0, cor = Color3.fromRGB(70, 76, 84) },
+		{ id = "molinete_rapido", nome = "Molinete rápido", preco = 1500, tensao = 1, recolher = 1.2, sorte = 0, cor = Color3.fromRGB(40, 120, 210) },
+		{ id = "molinete_forte", nome = "Molinete forte", preco = 6000, tensao = 1.2, recolher = 1.1, sorte = 0.02, cor = Color3.fromRGB(190, 60, 40) },
+		{ id = "molinete_pro", nome = "Molinete pro", preco = 20000, tensao = 1.3, recolher = 1.3, sorte = 0.05, cor = Color3.fromRGB(30, 30, 34) },
+		{ id = "molinete_lendario", nome = "Molinete lendário", vip = true, robux = { tipo = "passe", chave = "molinete_lendario", preco = 249 },
+			tensao = 1.4, recolher = 1.45, sorte = 0.08, cor = Color3.fromRGB(245, 192, 58) },
+	},
+	-- preco = moedas pelo pacote de `pacote` iscas
+	ISCAS = {
+		{ id = "isca_minhoca", nome = "Minhoca", preco = 50, pacote = 10, sorte = 0.05, icone = "ic_sorte" },
+		{ id = "isca_camarao", nome = "Camarão", preco = 150, pacote = 10, sorte = 0.1, especies = { bagre = 2, esturjao = 1.5 }, icone = "ic_sorte" },
+		{ id = "isca_artificial", nome = "Isca artificial", preco = 400, pacote = 10, sorte = 0.15,
+			especies = { black_bass = 2, lucio = 2, truta = 1.5 }, regioes = { "rio_esmeralda" }, icone = "ic_alvo" },
+		{ id = "isca_salmao", nome = "Ova de salmão", preco = 900, pacote = 10, sorte = 0.2, especies = { salmao = 2.5, truta = 1.5 }, icone = "ic_estrela" },
+		{ id = "isca_dourada", nome = "Isca dourada", vip = true, pacote = 10, robux = { tipo = "produto", chave = "isca_dourada", preco = 49 },
+			sorte = 0.4, especies = { koi_dourada = 2 }, icone = "ic_sorte_ouro" },
+	},
+	-- máximo de cada barra de status no card (a barra cheia)
+	BARRAS = { vmax = 60, acel = 26, giro = 1.2, estab = 1, alcance = 1.6, tensao = 1.5, recolher = 1.5, sorte = 0.4 },
+	-- lojas no mundo (ao lado da doca): distância do prompt
+	PROMPT_DIST = 10,
+}
+
 return Config
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">ControleBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: aplica a FisicaBarco a um barco montado (Model com PrimaryPart "Casco", VectorForce "Forca" e
 -- AlignOrientation "Alinhar"). Roda onde a física do barco roda: servidor quando não há piloto (dono de rede = servidor)
@@ -640,7 +731,7 @@ return Config
 local Config = require(script.Parent.Config)
 local Terreno = require(script.Parent.Terreno)
 local F = require(script.Parent.FisicaBarco)
-local B = Config.BARCO
+local Loja = require(script.Parent.Loja)
 local ControleBarco = {}
 
 local estados = setmetatable({}, { __mode = "k" })
@@ -656,6 +747,12 @@ function ControleBarco.passo(barco, dt, acel, leme, t, gravidade)
 	local forca = casco and casco:FindFirstChild("Forca")
 	local alinhar = casco and casco:FindFirstChild("Alinhar")
 	if not (forca and alinhar) then return nil end
+	local e = estados[barco]
+	if not e then
+		e = { params = Loja.paramsBarco(barco:GetAttribute("Barco")) } -- WILD-LOJAS: status do barco do catálogo
+		estados[barco] = e
+	end
+	local B = e.params
 	local cf = casco.CFrame
 	local base = cf * CFrame.new(0, -B.CASCO.Y / 2, 0) -- fundo do casco
 	local massa = casco.AssemblyMass or 0
@@ -678,12 +775,8 @@ function ControleBarco.passo(barco, dt, acel, leme, t, gravidade)
 	local aL = naAgua and F.acelLateral(vL, B) * math.min(1, frac * 2) or 0
 	forca.Force = Vector3.new(0, fy, 0) + fw * (massa * aF) + dir * (massa * aL)
 	-- rumo
-	local e = estados[barco]
 	local real = F.yawDe(cf)
-	if not e then
-		e = { yaw = real }
-		estados[barco] = e
-	end
+	e.yaw = e.yaw or real
 	if math.abs(F.difAngulo(e.yaw, real)) > B.RESSINCRONIZAR then e.yaw = real end
 	if naAgua then e.yaw = e.yaw + F.giro(leme, vF, acel, B) * dt end
 	local nivel = Terreno.aguaEm(cf.Position.X, cf.Position.Z) or Config.AGUA.NIVEL
@@ -705,21 +798,27 @@ return ControleBarco
 -- Mudança de campo: subir VERSAO e escrever a migração em Esquema.migrar (nunca apagar dado do jogador).
 --   peixes[uid] = { e = especieId, p = peso kg, c = comprimento cm, r = raridade (índice), t = os.time(), f = favorito }
 --   recordes[especieId] = maior peso; stats = contadores; prefs.protegerRaros = "Vender tudo" pula favoritos e raros.
+-- v2 (WILD-LOJAS): loja = Shared/Loja.padrao() (barcos/varas/molinetes possuídos, iscas = estoque, equip) e
+--   recibos[PurchaseId] = os.time() (Robux já entregues: ProcessReceipt idempotente). Migração v1 -> v2: dinheiro, peixes
+--   e o resto ficam; ganha os itens iniciais equipados (Loja.sanear).
 -- Save de versão MAIOR que a deste servidor (servidor velho depois de um update): carrega só para jogar e NÃO salva
 -- (Esquema.migrar devolve "futuro"), para não perder campos novos.
 local Config = require(script.Parent.Config)
+local Loja = require(script.Parent.Loja)
 local Esquema = {}
 
-Esquema.VERSAO = 1
+Esquema.VERSAO = 2
 
 local PADRAO = {
-	versao = 1,
+	versao = 2,
 	dinheiro = 0,
 	xp = 0,
 	peixes = {},
 	recordes = {},
-	stats = { capturas = 0, vendidos = 0, ganhos = 0, arrebentou = 0, escapou = 0, lances = 0 },
+	stats = { capturas = 0, vendidos = 0, ganhos = 0, arrebentou = 0, escapou = 0, lances = 0, lojaGastos = 0 },
 	prefs = { protegerRaros = true },
+	loja = Loja.padrao(),
+	recibos = {},
 }
 
 local function copia(v)
@@ -768,6 +867,11 @@ function Esquema.migrar(d)
 		if type(uid) ~= "string" or not Esquema.peixeValido(x) then d.peixes[uid] = nil else x.f = x.f == true end
 	end
 	for k, v in pairs(d.recordes) do if type(k) ~= "string" or not numero(v) then d.recordes[k] = nil end end
+	-- v1 -> v2 (WILD-LOJAS): completar já pôs a loja padrão; sanear conserta qualquer versão
+	d.loja = Loja.sanear(d.loja)
+	local recibos = {}
+	for k, t in pairs(d.recibos) do if type(k) == "string" and numero(t) then recibos[k] = t end end
+	d.recibos = recibos
 	d.versao = Esquema.VERSAO
 	return d, "ok"
 end
@@ -998,8 +1102,14 @@ return FisicaBarco
 return {
 	universo = 10781751037,
 	lugar = 116965007626839,
-	produtos = {},
-	passes = {},
+	produtos = {
+		isca_dourada = 3745520157,
+	},
+	passes = {
+		molinete_lendario = 0,
+		vip_esportiva = 0,
+		vip_exploracao = 0,
+	},
 	insignias = {},
 	sons = {
 		motor = 0,
@@ -1010,6 +1120,20 @@ return {
 		carpa_cor = 125989879990327,
 		carpa_normal = 94666089152671,
 		carpa_rugosidade = 125915166360759,
+		ic_alvo = 78604191053767,
+		ic_bau = 97718149001360,
+		ic_diamante = 130946980558011,
+		ic_estrela = 137993874973148,
+		ic_giro = 91115549816304,
+		ic_martelo = 133515312370800,
+		ic_moeda = 80896785862644,
+		ic_relogio = 90233997545409,
+		ic_sorte = 82379913163566,
+		ic_sorte_ouro = 113781290365017,
+		ic_velocidade = 80281922011016,
+		ui_comprar = 71766110283659,
+		ui_loja = 115713670092631,
+		ui_vip = 100633906250937,
 		veg_abeto_b = 108284532300693,
 		veg_amieiro_b = 80138670165792,
 		veg_betula_b = 137361230373544,
@@ -1024,7 +1148,198 @@ return {
 		veg_rochas = 74292368447879,
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">NadoPeixe</string><ProtectedString name="Source"><![CDATA[--!strict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Loja</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: REGRAS PURAS da loja (sem Instances; servidor decide, cliente só mostra). Story: WILD-LOJAS.
+-- Catálogo em Config.LOJA (design/loja-pedido.md). Categorias: barcos | varas | molinetes | iscas.
+-- Save (Shared/Esquema v2): d.loja = { barcos = { [id] = true }, varas = {...}, molinetes = {...}, iscas = { [id] = n },
+--   equip = { barco, vara, molinete, isca ("" = sem isca) } } e d.recibos = { [PurchaseId] = os.time() }.
+-- Disponível: barco precisa de malha (Ids.modelos[modelo] ~= 0); item de Robux precisa de id (Ids.passes/produtos ~= 0).
+local Config = require(script.Parent.Config)
+local L = Config.LOJA
+local Loja = {}
+
+Loja.CATEGORIAS = { "barcos", "varas", "molinetes", "iscas" }
+local LISTAS = { barcos = L.BARCOS, varas = L.VARAS, molinetes = L.MOLINETES, iscas = L.ISCAS }
+local EQUIP = { barcos = "barco", varas = "vara", molinetes = "molinete", iscas = "isca" }
+Loja.EQUIP = EQUIP
+local porId = {}
+for cat, lista in pairs(LISTAS) do
+	porId[cat] = {}
+	for i, it in ipairs(lista) do
+		it.ordem = i
+		porId[cat][it.id] = it
+	end
+end
+
+--- Lista de uma categoria (Config.LOJA).
+function Loja.lista(cat) return LISTAS[cat] end
+--- Item pelo id (ou nil).
+function Loja.item(cat, id) return porId[cat] and porId[cat][id] or nil end
+--- Item inicial (grátis) da categoria (iscas: nenhum).
+function Loja.inicial(cat)
+	if cat == "iscas" then return nil end
+	for _, it in ipairs(LISTAS[cat]) do if it.preco == 0 and not it.robux then return it end end
+	return nil
+end
+
+--- Id do Robux do item (0 = ainda não existe) e o tipo ("passe" | "produto").
+function Loja.idRobux(it, Ids)
+	if not (it and it.robux) then return 0, nil end
+	local grupo = it.robux.tipo == "passe" and (Ids.passes or {}) or (Ids.produtos or {})
+	return tonumber(grupo[it.robux.chave]) or 0, it.robux.tipo
+end
+
+--- Id da malha do barco (0 = ainda não existe).
+function Loja.idModelo(it, Ids) return it and it.modelo and tonumber((Ids.modelos or {})[it.modelo]) or 0 end
+
+--- O item pode ser comprado/usado agora? -> true | false, "em_breve"
+function Loja.disponivel(cat, it, Ids)
+	if not it then return false, "item" end
+	if cat == "barcos" and Loja.idModelo(it, Ids) == 0 then return false, "em_breve" end
+	if it.robux and Loja.idRobux(it, Ids) == 0 then return false, "em_breve" end
+	return true
+end
+
+--- Save da loja novo (itens iniciais, equipados).
+function Loja.padrao()
+	local d = { barcos = {}, varas = {}, molinetes = {}, iscas = {}, equip = { barco = "", vara = "", molinete = "", isca = "" } }
+	for _, cat in ipairs({ "barcos", "varas", "molinetes" }) do
+		local it = Loja.inicial(cat)
+		d[cat][it.id] = true
+		d.equip[EQUIP[cat]] = it.id
+	end
+	return d
+end
+
+--- Conserta o save da loja (ids desconhecidos fora, iniciais sempre, iscas inteiras 0..ISCA_MAX, equipados válidos).
+function Loja.sanear(lj)
+	if type(lj) ~= "table" then lj = {} end
+	local p = Loja.padrao()
+	for _, cat in ipairs(Loja.CATEGORIAS) do
+		if type(lj[cat]) ~= "table" then lj[cat] = {} end
+		for id, v in pairs(lj[cat]) do
+			if not Loja.item(cat, id) then
+				lj[cat][id] = nil
+			elseif cat == "iscas" then
+				local n = tonumber(v)
+				n = n and n == n and math.clamp(math.floor(n), 0, L.ISCA_MAX) or 0
+				lj[cat][id] = n > 0 and n or nil
+			else
+				lj[cat][id] = v == true or nil
+			end
+		end
+		for id in pairs(p[cat]) do lj[cat][id] = true end
+	end
+	if type(lj.equip) ~= "table" then lj.equip = {} end
+	for cat, campo in pairs(EQUIP) do
+		local e = lj.equip[campo]
+		local ok = type(e) == "string" and lj[cat][e] ~= nil
+		if cat == "iscas" then
+			lj.equip.isca = ok and e or ""
+		elseif not ok then
+			lj.equip[campo] = p.equip[campo]
+		end
+	end
+	return lj
+end
+
+--- O jogador tem o item? (iscas: estoque > 0)
+function Loja.tem(lj, cat, id)
+	local t = lj and lj[cat]
+	return t ~= nil and t[id] ~= nil and t[id] ~= false and t[id] ~= 0
+end
+
+--- Valida uma compra com MOEDAS. d = save. -> true, item, preco | false, motivo
+--- motivos: "item" | "robux" | "em_breve" | "ja_tem" | "sem_moedas" | "cheio"
+function Loja.validarCompra(d, cat, id, Ids)
+	local it = type(cat) == "string" and type(id) == "string" and Loja.item(cat, id)
+	if not it or not d or not d.loja then return false, "item" end
+	if it.robux then return false, "robux" end
+	local ok, mot = Loja.disponivel(cat, it, Ids)
+	if not ok then return false, mot end
+	if cat ~= "iscas" and Loja.tem(d.loja, cat, id) then return false, "ja_tem" end
+	if cat == "iscas" and (d.loja.iscas[id] or 0) + it.pacote > L.ISCA_MAX then return false, "cheio" end
+	local preco = math.max(0, math.floor(it.preco or 0))
+	if (d.dinheiro or 0) < preco then return false, "sem_moedas" end
+	return true, it, preco
+end
+
+--- Entrega o item no save (compra com moedas ou Robux). -> quantidade entregue
+function Loja.entregar(d, cat, id)
+	local it = Loja.item(cat, id)
+	if not it then return 0 end
+	if cat == "iscas" then
+		local n = math.min(L.ISCA_MAX, (d.loja.iscas[id] or 0) + it.pacote)
+		local dado = n - (d.loja.iscas[id] or 0)
+		d.loja.iscas[id] = n
+		if d.loja.equip.isca == "" then d.loja.equip.isca = id end -- primeira isca: já vai no anzol
+		return dado
+	end
+	d.loja[cat][id] = true
+	return 1
+end
+
+--- Valida equipar. id "" em iscas = tirar a isca. -> true, item? | false, motivo ("item" | "nao_tem" | "em_breve")
+function Loja.validarEquipar(d, cat, id, Ids)
+	if not (d and d.loja and EQUIP[cat]) or type(id) ~= "string" then return false, "item" end
+	if cat == "iscas" and id == "" then return true, nil end
+	local it = Loja.item(cat, id)
+	if not it then return false, "item" end
+	if not Loja.tem(d.loja, cat, id) then return false, "nao_tem" end
+	if cat == "barcos" then
+		local ok, mot = Loja.disponivel(cat, it, Ids)
+		if not ok then return false, mot end
+	end
+	return true, it
+end
+
+--- Status efetivos da pesca do que está equipado:
+--- { alcance, tensao, recolher, sorte (vara + molinete), isca = item?, vara = item, molinete = item }
+function Loja.equipamento(lj)
+	local e = (lj and lj.equip) or {}
+	local vara = Loja.item("varas", e.vara) or Loja.inicial("varas")
+	local mol = Loja.item("molinetes", e.molinete) or Loja.inicial("molinetes")
+	local isca = (e.isca ~= "" and lj and (lj.iscas[e.isca] or 0) > 0) and Loja.item("iscas", e.isca) or nil
+	return { alcance = vara.alcance, tensao = vara.tensao * mol.tensao, recolher = vara.recolher * mol.recolher,
+		sorte = vara.sorte + mol.sorte, isca = isca, vara = vara, molinete = mol }
+end
+
+--- Modificadores do sorteio do peixe (Pesca.rolarPeixe) na região. -> { sorte, especies }
+function Loja.modsPeixe(eq, regiao)
+	local sorte, especies = eq.sorte or 0, nil
+	local isca = eq.isca
+	if isca then
+		local vale = isca.regioes == nil or table.find(isca.regioes, regiao) ~= nil
+		if vale then
+			sorte += isca.sorte or 0
+			especies = isca.especies
+		end
+	end
+	return { sorte = sorte, especies = especies }
+end
+
+--- Parâmetros de física do barco (Config.BARCO com os status do catálogo). Casco e pontos de empuxo escalados.
+local cacheParams = {}
+function Loja.paramsBarco(id)
+	local it = Loja.item("barcos", id) or Loja.inicial("barcos")
+	if cacheParams[it.id] then return cacheParams[it.id] end
+	local B = Config.BARCO
+	local casco = it.casco or B.CASCO
+	local sx, sz = casco.X / B.CASCO.X, casco.Z / B.CASCO.Z
+	local pontos = {}
+	for i, p in ipairs(B.PONTOS) do pontos[i] = Vector3.new(p.X * sx, p.Y, p.Z * sz) end
+	local k = 1.3 - 0.6 * (it.estab or 0.5) -- estab 0,5 (jon14) = 1
+	local P = setmetatable({ NOME = it.id, CASCO = casco, PONTOS = pontos, VMAX = it.vmax, ACEL = it.acel, GIRO_MAX = it.giro,
+		INCLINACAO_MAX = B.INCLINACAO_MAX * k, ONDA_GANHO = B.ONDA_GANHO * k, ESCALA = Vector3.new(sx, casco.Y / B.CASCO.Y, sz) },
+		{ __index = B })
+	cacheParams[it.id] = P
+	return P
+end
+
+--- Barra do card (0..1) para o status k.
+function Loja.barra(k, v) return math.clamp((v or 0) / (L.BARRAS[k] or 1), 0, 1) end
+
+return Loja
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">NadoPeixe</string><ProtectedString name="Source"><![CDATA[--!strict
 -- NadoPeixe: procedural swim for skinned fish (Bone.Transform yaw wave along Head -> Spine1..4 -> Tail).
 -- Same formula and numbers as the Blender preview (tools/modelagem/peixe_param.py, peixes.json "nado"):
 --   angle_k(t) = amp_k * sin(2*pi*freq*t - fase*k), k = bone index in the chain.
@@ -1068,7 +1383,7 @@ function NadoPeixe.aplicar(ossos: { Bone }, cfg, t: number, intensidade: number?
 end
 
 return NadoPeixe
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Pesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: REGRAS PURAS da pesca (sem Instances; servidor decide, cliente só desenha a prévia). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Pesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: REGRAS PURAS da pesca (sem Instances; servidor decide, cliente só desenha a prévia). Story: WILD-PESCA.
 -- Fonte: design/peixes-venda-raridade.md (raridades, preço) e Config.PESCA/ESPECIES/RARIDADES/PESO/NIVEL.
 -- Todo sorteio recebe rng: () -> [0, 1) (servidor: Random.new; testes: gerador com semente) => determinístico.
 --   lance: forcaCarga (vai e vem) -> distancia -> validarLance (água funda, nada por cima) -> arco/vooT
@@ -1117,8 +1432,8 @@ function Pesca.forcaCarga(t)
 	return c <= 1 and c or 2 - c
 end
 
---- Distância horizontal do lance para a força f (0..1).
-function Pesca.distancia(f) return lerp(P.DIST_MIN, P.DIST_MAX, clamp(f, 0, 1)) end
+--- Distância horizontal do lance para a força f (0..1). alcance = multiplicador da vara (WILD-LOJAS; nil = 1).
+function Pesca.distancia(f, alcance) return lerp(P.DIST_MIN, P.DIST_MAX * (alcance or 1), clamp(f, 0, 1)) end
 
 --- Tempo de voo da boia para a distância d.
 function Pesca.vooT(d)
@@ -1134,8 +1449,9 @@ end
 
 --- Valida o lance. origem = posição do personagem (Vector3), dir = direção da mira (Vector3, só XZ conta),
 --- forca 0..1. agua(x, z) -> nivel, profundidade (nil = sem água). bloqueado(ponto) -> true se algo cobre a água ali.
+--- alcance = multiplicador da vara equipada (WILD-LOJAS; nil = 1).
 --- -> true, ponto (na superfície), distancia | false, motivo ("argumento" | "direcao" | "terra" | "raso" | "bloqueado")
-function Pesca.validarLance(origem, dir, forca, agua, bloqueado)
+function Pesca.validarLance(origem, dir, forca, agua, bloqueado, alcance)
 	if type(origem) ~= "table" and typeof(origem) ~= "Vector3" then return false, "argumento" end
 	if (type(dir) ~= "table" and typeof(dir) ~= "Vector3") or not numero(forca) then return false, "argumento" end
 	if not (numero(dir.X) and numero(dir.Z) and numero(origem.X) and numero(origem.Z)) then return false, "argumento" end
@@ -1143,7 +1459,7 @@ function Pesca.validarLance(origem, dir, forca, agua, bloqueado)
 	local m = math.sqrt(dir.X * dir.X + dir.Z * dir.Z)
 	if m < 0.3 then return false, "direcao" end
 	local f = math.max(forca, P.FORCA_MIN)
-	local d = Pesca.distancia(f)
+	local d = Pesca.distancia(f, alcance)
 	local x, z = origem.X + dir.X / m * d, origem.Z + dir.Z / m * d
 	local nivel, prof = agua(x, z)
 	if not nivel then return false, "terra" end
@@ -1156,7 +1472,7 @@ end
 --- Mira automática (WILD-EXPERIENCIA): o lance caiu fora d'água. Procura, entre os lances possíveis (ângulos de
 --- EXPERIENCIA.MIRA.PASSO_ANGULO em volta, forças de PASSO_FORCA), o ponto VÁLIDO mais perto do ponto mirado.
 --- -> dir (Vector3 unitário), forca, ponto, distancia | nil (nenhuma água ao alcance)
-function Pesca.mirarAgua(origem, dir, forca, agua, bloqueado)
+function Pesca.mirarAgua(origem, dir, forca, agua, bloqueado, alcance)
 	if typeof(origem) ~= "Vector3" and type(origem) ~= "table" then return nil end
 	local M = Config.EXPERIENCIA.MIRA
 	local dx, dz = 0, -1
@@ -1165,7 +1481,7 @@ function Pesca.mirarAgua(origem, dir, forca, agua, bloqueado)
 		if m >= 0.3 then dx, dz = dir.X / m, dir.Z / m end
 	end
 	local f0 = clamp(numero(forca) and forca or 0, P.FORCA_MIN, 1)
-	local d0 = Pesca.distancia(f0)
+	local d0 = Pesca.distancia(f0, alcance)
 	local ax, az = origem.X + dx * d0, origem.Z + dz * d0
 	local a0 = math.atan2(dz, dx)
 	local cands = {}
@@ -1173,7 +1489,7 @@ function Pesca.mirarAgua(origem, dir, forca, agua, bloqueado)
 		local f = P.FORCA_MIN
 		while f <= 1 + 1e-9 do
 			local a = a0 + math.rad(k)
-			local d = Pesca.distancia(f)
+			local d = Pesca.distancia(f, alcance)
 			local x, z = origem.X + math.cos(a) * d, origem.Z + math.sin(a) * d
 			table.insert(cands, { a = a, f = math.min(f, 1), e = (x - ax) ^ 2 + (z - az) ^ 2, i = #cands + 1 })
 			f += M.PASSO_FORCA
@@ -1182,7 +1498,7 @@ function Pesca.mirarAgua(origem, dir, forca, agua, bloqueado)
 	table.sort(cands, function(p, q) if p.e ~= q.e then return p.e < q.e end return p.i < q.i end)
 	for _, c in ipairs(cands) do
 		local v = Vector3.new(math.cos(c.a), 0, math.sin(c.a))
-		local ok, ponto, dist = Pesca.validarLance(origem, v, c.f, agua, bloqueado)
+		local ok, ponto, dist = Pesca.validarLance(origem, v, c.f, agua, bloqueado, alcance)
 		if ok then return v, c.f, ponto, dist end
 	end
 	return nil
@@ -1234,23 +1550,56 @@ function Pesca.raridadesDe(regiao)
 	return t, soma
 end
 
+--- Peso de cada raridade com a sorte (WILD-LOJAS: vara + molinete + isca): chance_i × (1 + sorte × (i - 1)).
+--- sorte 0 = as chances do design. -> { [i] = peso }
+function Pesca.pesosRaridade(lista, sorte)
+	local t = {}
+	sorte = numero(sorte) and math.max(0, sorte) or 0
+	for _, i in ipairs(lista) do t[i] = Config.RARIDADES[i].chance * (1 + sorte * (i - 1)) end
+	return t
+end
+
 --- Sorteia a raridade (índice em Config.RARIDADES) entre as classes da região (chances renormalizadas).
-function Pesca.rolarRaridade(regiao, rng)
-	local lista, soma = Pesca.raridadesDe(regiao)
+--- sorte (opcional) aumenta o peso das classes altas (Pesca.pesosRaridade).
+function Pesca.rolarRaridade(regiao, rng, sorte)
+	local lista = Pesca.raridadesDe(regiao)
 	if #lista == 0 then return nil end
+	local pesos = Pesca.pesosRaridade(lista, sorte)
+	local soma = 0
+	for _, i in ipairs(lista) do
+		soma += pesos[i]
+	end
 	local u = clamp(rng(), 0, 0.999999) * soma
 	for _, i in ipairs(lista) do
-		u -= Config.RARIDADES[i].chance
+		u -= pesos[i]
 		if u < 0 then return i end
 	end
 	return lista[#lista]
 end
 
 --- Peixe completo para a região: { especie, raridade, peso, comp }.
-function Pesca.rolarPeixe(regiao, rng)
-	local r = Pesca.rolarRaridade(regiao, rng) or 1
+--- mods (opcional, WILD-LOJAS: Loja.modsPeixe) = { sorte, especies = { [id] = multiplicador da chance da espécie } }.
+function Pesca.rolarPeixe(regiao, rng, mods)
+	mods = mods or {}
+	local r = Pesca.rolarRaridade(regiao, rng, mods.sorte) or 1
 	local lista = Pesca.especiesDe(regiao, r)
-	local e = lista[1 + math.floor(clamp(rng(), 0, 0.999999) * #lista)] or Config.ESPECIES[1]
+	local u = clamp(rng(), 0, 0.999999)
+	local e
+	if mods.especies then
+		local soma = 0
+		for _, x in ipairs(lista) do
+			soma += mods.especies[x.id] or 1
+		end
+		u *= soma
+		for _, x in ipairs(lista) do
+			u -= mods.especies[x.id] or 1
+			if u < 0 then e = x break end
+		end
+		e = e or lista[#lista]
+	else
+		e = lista[1 + math.floor(u * #lista)]
+	end
+	e = e or Config.ESPECIES[1]
 	local kg = Pesca.rolarPeso(e, rng)
 	return { especie = e.id, raridade = e.raridade, peso = kg, comp = Pesca.comprimento(e, kg) }
 end
@@ -1348,7 +1697,7 @@ function Pesca.passoBriga(b, segurando, dt, rng)
 end
 
 return Pesca
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: remotos (ReplicatedStorage.Remotos). Story: WILD-FATIA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: remotos (ReplicatedStorage.Remotos). Story: WILD-FATIA.
 -- Aviso (servidor -> cliente): { chave = "barco_pronto" | "espera" | "limite" | "sem_vaga" }.
 local Remotes = {}
 Remotes.PASTA = "Remotos"
@@ -1364,6 +1713,10 @@ table.insert(Remotes.EVENTOS, "Pesca")
 table.insert(Remotes.EVENTOS, "PescaEvento")
 table.insert(Remotes.EVENTOS, "Dados")
 table.insert(Remotes.EVENTOS, "Mercado")
+-- WILD-LOJAS: Loja (cliente -> servidor): ("comprar", cat, id) | ("equipar", cat, id) | ("robux", cat, id) | ("estado")
+--   (servidor -> cliente): { tipo = "abrir", aba = "barcos" | "varas" } (prompt da loja no mundo) |
+--   { tipo = "resultado", acao, ok, motivo?, cat, id }. A posse e o equipado vão no remoto Dados (campo loja).
+table.insert(Remotes.EVENTOS, "Loja")
 
 --- Cria (ou reaproveita) a pasta de remotos.
 function Remotes.criar(pai)
@@ -1381,7 +1734,7 @@ function Remotes.criar(pai)
 end
 
 return Remotes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o relevo da Região 1 "Rio Esmeralda" como FUNÇÕES PURAS (servidor monta os voxels; cliente e servidor
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o relevo da Região 1 "Rio Esmeralda" como FUNÇÕES PURAS (servidor monta os voxels; cliente e servidor
 -- usam a mesma superfície da água na flutuação). Story: WILD-FATIA. Valores em Shared/Config (MUNDO, AGUA, ONDAS).
 -- Rio sinuoso ao longo de X; profundidade com poços e corredeiras; margem de fora da curva rochosa e íngreme, de dentro
 -- lamacenta e suave; morros atrás e montanhas na moldura; degrau da cachoeira em CACHOEIRA.X (poço alto a montante).
@@ -1595,7 +1948,53 @@ end
 function Terreno.margemNorte(x) return Terreno.centro(x) + Terreno.largura(x) / 2 end
 
 return Terreno
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">TextosPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: textos da pesca (UI e avisos). Story: WILD-PESCA. Todo texto visível da pesca sai daqui.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">TextosLoja</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: textos das lojas (Story: WILD-LOJAS). Todo texto visível da loja sai daqui.
+return {
+	TITULO = { barcos = "Loja de Barcos", varas = "Loja de Pesca", molinetes = "Loja de Pesca", iscas = "Loja de Pesca", vip = "Loja VIP" },
+	ABAS = { barcos = "Barcos", varas = "Varas", molinetes = "Molinetes", iscas = "Iscas", vip = "VIP" },
+	EM_BREVE = "Chegando em breve",
+	EM_BREVE_CURTO = "Em breve",
+	EQUIPAR = "Equipar",
+	USAR = "Usar",
+	EQUIPADO = "Equipado",
+	NO_ANZOL = "No anzol",
+	SEU = "Seu",
+	GRATIS = "Grátis",
+	VIP = "VIP",
+	ROBUX = "R$ %s",
+	LUGARES = "%d lugares",
+	ESTOQUE = "Estoque: %d",
+	PACOTE = "%d iscas",
+	BONUS = "Atrai: %s",
+	SEM_BONUS = "Mais sorte em todo peixe",
+	CONFIRMAR = "Comprar %s por %s moedas?",
+	CONFIRMAR_ROBUX = "Comprar %s por Robux?",
+	SIM = "Comprar",
+	CANCELAR = "Cancelar",
+	OK = "Entendi",
+	SEM_MOEDAS = "Moedas insuficientes: faltam %s moedas. Pesque e venda peixes no peixeiro!",
+	FECHAR = "X",
+	AVISOS = {
+		ok_comprar = "Comprado! Toque em Equipar para usar",
+		ok_comprar_isca = "Iscas no estoque!",
+		ok_equipar = "Equipado!",
+		ok_robux = "Compra recebida. Obrigado!",
+		item = "Item inválido",
+		robux = "Este item é comprado com Robux",
+		em_breve = "Chegando em breve",
+		ja_tem = "Você já tem este item",
+		sem_moedas = "Moedas insuficientes",
+		cheio = "Estoque cheio",
+		nao_tem = "Compre o item primeiro",
+		pescando = "Termine a pesca antes de trocar a vara",
+		sem_dados = "Carregando seus dados...",
+		erro_robux = "A compra por Robux não abriu, tente de novo",
+		argumento = "Pedido inválido",
+	},
+	NOMES_STATUS = { vmax = "Velocidade", acel = "Aceleração", giro = "Curva", estab = "Estabilidade", alcance = "Alcance",
+		tensao = "Tensão", recolher = "Recolher", sorte = "Sorte", carga = "Carga" },
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">TextosPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: textos da pesca (UI e avisos). Story: WILD-PESCA. Todo texto visível da pesca sai daqui.
 return {
 	LANCAR = "LANÇAR",
 	SEGURE = "Segure para carregar",
@@ -1652,9 +2051,9 @@ return {
 		sem_vaga = "Sem vaga no píer agora, tente daqui a pouco",
 	},
 }
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: ponto de entrada do servidor (Story: WILD-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: ponto de entrada do servidor (Story: WILD-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
 require(game:GetService("ServerStorage"):WaitForChild("Modules"):WaitForChild("Boot")).iniciar()
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">AguaEfeitos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: efeitos baratos da água da Região 1 (Story: WILD-REGIAO1-FIX). Partículas em Parts invisíveis ancoradas:
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">AguaEfeitos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: efeitos baratos da água da Região 1 (Story: WILD-REGIAO1-FIX). Partículas em Parts invisíveis ancoradas:
 -- espuma deitada na água e borrifo nas corredeiras, ondulação nas estacas do píer que estão na água, borrifo e espuma
 -- no poço da cachoeira. Números em Shared/Ambiente.EFEITOS (orçamento: ~40 emissores, < 600 partículas vivas).
 -- Textura: fumaça embutida do Roblox (rbxasset); sem imagem enviada. A chuva fica no cliente (Clima.client).
@@ -1780,7 +2179,7 @@ function AguaEfeitos.construir(pai, raiz)
 end
 
 return AguaEfeitos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">BarcoModelo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta o barco inicial (jon14). Malha enviada pela Open Cloud (Ids.modelos.jon14, InsertService:LoadAsset,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">BarcoModelo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta o barco inicial (jon14). Malha enviada pela Open Cloud (Ids.modelos.jon14, InsertService:LoadAsset,
 -- como os carros do Roube um Carro); se falhar ou o id for 0, um casco de Parts (reserva). Story: WILD-FATIA.
 -- Estrutura: Model "Barco" { Casco (PrimaryPart, colisão invisível) + malhas soldadas, EixoMotor (Motor6D MotorLeme)
 -- com Motor_*, EixoHelice (Motor6D MotorHelice) com Propeller_Blades, VehicleSeat "Assento" (prompt Embarcar), Seat
@@ -1789,7 +2188,12 @@ return AguaEfeitos
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local Ids = require(RS.Shared.Ids)
+local Loja = require(RS.Shared.Loja)
 local B = Config.BARCO
+-- WILD-LOJAS: criar(cf, chave) monta o barco do catálogo (Config.LOJA.BARCOS): malha Ids.modelos[item.modelo]; casco,
+-- assentos e física (atributo "Barco" -> Loja.paramsBarco no ControleBarco) escalados pelo item. Malha sem as peças
+-- Hull_* do jon14 = todas as MeshParts soldadas ao casco, alinhadas pela caixa (sem rig de motor). vitrine(chave) =
+-- só as peças visuais (ViewportFrame da loja).
 local BarcoModelo = {}
 
 local FUMACA = "rbxasset://textures/particles/smoke_main.dds"
@@ -1800,23 +2204,50 @@ local CENTRO_HULL_Y = 1.055 -- centro da caixa da malha Hull_Aluminium (fundo do
 --- InsertService injetável (testes). carregar(id) -> Instance (o pacote) ou erro
 BarcoModelo.carregar = function(id) return game:GetService("InsertService"):LoadAsset(id) end
 
-local cacheMalha = nil -- Model com as MeshParts, ou false (falhou)
---- Malha do jon14 (uma vez por servidor). -> Model?, motivo
-function BarcoModelo.malha()
-	if cacheMalha ~= nil then return cacheMalha or nil, cacheMalha and "ok" or "falhou" end
-	local id = (Ids.modelos or {})[B.NOME] or 0
+local cacheMalha = {} -- [modelo] = Model com as MeshParts, ou false (falhou)
+--- Malha de um barco (uma vez por servidor). modelo = chave em Ids.modelos (padrão: o jon14). -> Model?, motivo
+function BarcoModelo.malha(modelo)
+	modelo = modelo or B.NOME
+	local c = cacheMalha[modelo]
+	if c ~= nil then return c or nil, c and "ok" or "falhou" end
+	local id = (Ids.modelos or {})[modelo] or 0
 	if id == 0 then
-		cacheMalha = false
+		cacheMalha[modelo] = false
 		return nil, "sem_id"
 	end
 	local ok, res = pcall(BarcoModelo.carregar, id)
 	if not ok or not res then
-		cacheMalha = false
+		cacheMalha[modelo] = false
 		warn("[BarcoModelo] LoadAsset(" .. tostring(id) .. ") falhou: " .. tostring(res))
 		return nil, "erro: " .. tostring(res)
 	end
-	cacheMalha = res
+	cacheMalha[modelo] = res
 	return res, "ok"
+end
+
+--- Malha de outro barco sem as peças do jon14: todas as MeshParts, comprimento em Z, fundo em y 0, centrada em cf.
+local function pecasGenericas(malha, cf)
+	local partes = {}
+	for _, d in ipairs(malha:GetDescendants()) do
+		if d:IsA("BasePart") then table.insert(partes, d) end
+	end
+	if #partes == 0 then return nil end
+	local lo, hi = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
+	for _, p in ipairs(partes) do
+		local h = p.Size / 2
+		lo = Vector3.new(math.min(lo.X, p.Position.X - h.X), math.min(lo.Y, p.Position.Y - h.Y), math.min(lo.Z, p.Position.Z - h.Z))
+		hi = Vector3.new(math.max(hi.X, p.Position.X + h.X), math.max(hi.Y, p.Position.Y + h.Y), math.max(hi.Z, p.Position.Z + h.Z))
+	end
+	local centro = Vector3.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2)
+	local fix = (hi.X - lo.X) > (hi.Z - lo.Z) and CFrame.Angles(0, math.pi / 2, 0) or CFrame.new()
+	local base = CFrame.new(centro) * fix
+	local out = {}
+	for i, p in ipairs(partes) do
+		local c = p:Clone()
+		c.CFrame = cf * base:ToObjectSpace(p.CFrame)
+		out[p.Name .. "_" .. i] = c
+	end
+	return out
 end
 
 local function nova(cls, pai, nome, props)
@@ -1920,22 +2351,60 @@ local function emissor(pai, nome, props)
 end
 local function ns(a, b) return NumberSequence.new({ NumberSequenceKeypoint.new(0, a), NumberSequenceKeypoint.new(1, b) }) end
 
---- Cria um barco em cf (origem = fundo do casco). -> Model, origem ("malha" | "reserva")
-function BarcoModelo.criar(cf)
+--- Peças visuais do barco do item em cf. -> { nome = BasePart }, origem ("malha" | "reserva")
+local function pecasDoItem(it, cf, P)
+	local malha = BarcoModelo.malha(it.modelo)
+	local pecas = malha and (pecasDaMalha(malha, cf) or pecasGenericas(malha, cf))
+	if pecas then return pecas, "malha" end
+	pecas = pecasDeReserva(cf)
+	local esc = P.ESCALA
+	if esc.X ~= 1 or esc.Y ~= 1 or esc.Z ~= 1 then -- reserva de outro barco: o casco de Parts escalado e na cor do item
+		for nome, p in pairs(pecas) do
+			local l = cf:ToObjectSpace(p.CFrame)
+			p.Size = Vector3.new(p.Size.X * esc.X, p.Size.Y * esc.Y, p.Size.Z * esc.Z)
+			p.CFrame = cf * CFrame.new(l.X * esc.X, l.Y * esc.Y, l.Z * esc.Z) * (l - l.Position)
+			if nome:find("^Hull_Paint") then p.Color = it.cor or p.Color end
+		end
+	end
+	return pecas, "reserva"
+end
+
+--- Só as peças visuais (ancoradas, sem colisão) para a vitrine da loja. -> Model (origem = fundo do casco)
+function BarcoModelo.vitrine(chave)
+	local it = Loja.item("barcos", chave) or Loja.inicial("barcos")
+	local m = Instance.new("Model")
+	m.Name = it.id
+	local pecas, origem = pecasDoItem(it, CFrame.new(), Loja.paramsBarco(it.id))
+	for _, p in pairs(pecas) do
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Parent = m
+	end
+	m:SetAttribute("Origem", origem)
+	return m
+end
+
+--- Cria um barco em cf (origem = fundo do casco). chave = id em Config.LOJA.BARCOS (nil = jon14).
+--- -> Model, origem ("malha" | "reserva")
+function BarcoModelo.criar(cf, chave)
+	local it = Loja.item("barcos", chave) or Loja.inicial("barcos")
+	local P = Loja.paramsBarco(it.id)
+	local esc = P.ESCALA
+	local function escalar(v) return Vector3.new(v.X * esc.X, v.Y * esc.Y, v.Z * esc.Z) end
 	local m = Instance.new("Model")
 	m.Name = "Barco"
-	local meio = B.CASCO.Y / 2
-	local casco = nova("Part", m, "Casco", { Size = B.CASCO, CFrame = cf * CFrame.new(0, meio, 0), Transparency = 1,
+	local meio = P.CASCO.Y / 2
+	local casco = nova("Part", m, "Casco", { Size = P.CASCO, CFrame = cf * CFrame.new(0, meio, 0), Transparency = 1,
 		CustomPhysicalProperties = PhysicalProperties.new(B.DENSIDADE, 0.3, 0.5, 1, 1), TopSurface = Enum.SurfaceType.Smooth,
 		BottomSurface = Enum.SurfaceType.Smooth })
 	m.PrimaryPart = casco
 	local function loc(v) return v - Vector3.new(0, meio, 0) end
-	local malha = BarcoModelo.malha()
-	local pecas = malha and pecasDaMalha(malha, cf)
-	local origem = pecas and "malha" or "reserva"
-	pecas = pecas or pecasDeReserva(cf)
-	local eixoM = nova("Part", m, "EixoMotor", { Size = Vector3.new(0.4, 0.4, 0.4), CFrame = cf * CFrame.new(B.PIVO_MOTOR), Transparency = 1 })
-	local eixoH = nova("Part", m, "EixoHelice", { Size = Vector3.new(0.4, 0.4, 0.4), CFrame = cf * CFrame.new(B.HUB_HELICE), Transparency = 1 })
+	local pecas, origem = pecasDoItem(it, cf, P)
+	local pivoMotor, hubHelice = escalar(B.PIVO_MOTOR), escalar(B.HUB_HELICE)
+	local eixoM = nova("Part", m, "EixoMotor", { Size = Vector3.new(0.4, 0.4, 0.4), CFrame = cf * CFrame.new(pivoMotor), Transparency = 1 })
+	local eixoH = nova("Part", m, "EixoHelice", { Size = Vector3.new(0.4, 0.4, 0.4), CFrame = cf * CFrame.new(hubHelice), Transparency = 1 })
 	solta(eixoM)
 	solta(eixoH)
 	for nome, p in pairs(pecas) do
@@ -1944,27 +2413,36 @@ function BarcoModelo.criar(cf)
 		local raiz = nome:gsub("%d+$", "")
 		if MOTOR[raiz] then soldar(eixoM, p) elseif HELICE[raiz] then soldar(eixoH, p) else soldar(casco, p) end
 	end
-	nova("Motor6D", eixoM, "MotorLeme", { Part0 = casco, Part1 = eixoM, C0 = CFrame.new(loc(B.PIVO_MOTOR)) })
-	nova("Motor6D", eixoH, "MotorHelice", { Part0 = eixoM, Part1 = eixoH, C0 = CFrame.new(B.HUB_HELICE - B.PIVO_MOTOR) })
+	nova("Motor6D", eixoM, "MotorLeme", { Part0 = casco, Part1 = eixoM, C0 = CFrame.new(loc(pivoMotor)) })
+	nova("Motor6D", eixoH, "MotorHelice", { Part0 = eixoM, Part1 = eixoH, C0 = CFrame.new(hubHelice - pivoMotor) })
 	-- assento do piloto (cana do leme)
-	local assento = nova("VehicleSeat", m, "Assento", { Size = Vector3.new(1.8, 0.2, 1.8), CFrame = cf * CFrame.new(B.ASSENTO - Vector3.new(0, 0.1, 0)),
+	local assento = nova("VehicleSeat", m, "Assento", { Size = Vector3.new(1.8, 0.2, 1.8), CFrame = cf * CFrame.new(escalar(B.ASSENTO) - Vector3.new(0, 0.1, 0)),
 		Transparency = 1, MaxSpeed = 0, Torque = 0, TurnSpeed = 0, HeadsUpDisplay = false })
 	solta(assento)
 	assento.CanTouch = true
 	soldar(casco, assento)
 	-- WILD-EXPERIENCIA: banco do passageiro (Seat comum, qualquer jogador) e prompts claros para subir a bordo
-	local pass = nova("Seat", m, "Passageiro", { Size = Vector3.new(1.8, 0.2, 1.2), CFrame = cf * CFrame.new(B.PASSAGEIRO - Vector3.new(0, 0.1, 0)),
-		Transparency = 1 })
-	solta(pass)
-	pass.CanTouch = true
-	soldar(casco, pass)
+	-- WILD-LOJAS: assentos do item = piloto + passageiros (Passageiro, Passageiro2...) ao longo do convés
+	local passageiros = {}
+	local nPass = math.max(1, (it.assentos or 2) - 1)
+	local pp = escalar(B.PASSAGEIRO)
+	for i = 1, nPass do
+		local z = pp.Z + (i - 1) * (P.CASCO.Z * 0.6) / math.max(1, nPass) -- da frente para trás, antes do piloto
+		local x = (nPass > 2 and i % 2 == 0) and P.CASCO.X * 0.22 or 0
+		local s2 = nova("Seat", m, i == 1 and "Passageiro" or ("Passageiro" .. i), { Size = Vector3.new(1.8, 0.2, 1.2),
+			CFrame = cf * CFrame.new(Vector3.new(x, pp.Y, z) - Vector3.new(0, 0.1, 0)), Transparency = 1 })
+		solta(s2)
+		s2.CanTouch = true
+		soldar(casco, s2)
+		table.insert(passageiros, s2)
+	end
 	local function prompt(seat, nome, acao, objeto)
 		local att = nova("Attachment", seat, "Prompt", { Position = Vector3.new(0, 1.6, 0) })
 		return nova("ProximityPrompt", att, nome, { ActionText = acao, ObjectText = objeto, HoldDuration = 0,
 			MaxActivationDistance = Config.SPAWNER.DIST_PROMPT, KeyboardKeyCode = Enum.KeyCode.E, RequiresLineOfSight = false })
 	end
-	prompt(assento, "Embarcar", "Embarcar", "Pilotar o Jon 14")
-	prompt(pass, "Sentar", "Sentar", "Passageiro")
+	prompt(assento, "Embarcar", "Embarcar", "Pilotar o " .. it.nome)
+	for _, s2 in ipairs(passageiros) do prompt(s2, "Sentar", "Sentar", "Passageiro") end
 	-- física
 	local centro = nova("Attachment", casco, "Centro")
 	nova("VectorForce", casco, "Forca", { Attachment0 = centro, RelativeTo = Enum.ActuatorRelativeTo.World, ApplyAtCenterOfMass = true,
@@ -1972,8 +2450,8 @@ function BarcoModelo.criar(cf)
 	nova("AlignOrientation", casco, "Alinhar", { Mode = Enum.OrientationAlignmentMode.OneAttachment, Attachment0 = centro,
 		MaxTorque = B.ALINHAR.TORQUE, Responsiveness = B.ALINHAR.RESPOSTA, CFrame = CFrame.new(-cf.Position) * cf })
 	-- rastro: espuma e ondulações na popa, borrifo na proa (o cliente liga pela velocidade)
-	local popa = nova("Attachment", casco, "Popa", { Position = loc(Vector3.new(0, 0.35, 7.6)) })
-	local proa = nova("Attachment", casco, "Proa", { Position = loc(Vector3.new(0, 0.6, -6.8)) })
+	local popa = nova("Attachment", casco, "Popa", { Position = loc(escalar(Vector3.new(0, 0.35, 7.6))) })
+	local proa = nova("Attachment", casco, "Proa", { Position = loc(escalar(Vector3.new(0, 0.6, -6.8))) })
 	emissor(popa, "Espuma", { Lifetime = NumberRange.new(2.5, 3.6), Speed = NumberRange.new(0.3, 1), Size = ns(1.4, 4.2),
 		Transparency = ns(0.25, 1), Color = ColorSequence.new(Color3.fromRGB(236, 244, 242)), EmissionDirection = Enum.NormalId.Top,
 		Orientation = Enum.ParticleOrientation.VelocityPerpendicular, SpreadAngle = Vector2.new(20, 20), Rotation = NumberRange.new(0, 360) })
@@ -1987,17 +2465,18 @@ function BarcoModelo.criar(cf)
 	local idSom = (Ids.sons or {}).motor or 0
 	nova("Sound", casco, "Motor", { SoundId = idSom ~= 0 and ("rbxassetid://" .. idSom) or "", Looped = true, Volume = som.VOLUME,
 		PlaybackSpeed = som.PITCH_MIN, RollOffMaxDistance = 160, RollOffMinDistance = 12 }) -- TODO som do motor: id 0 até escolhermos um livre
-	m:SetAttribute("Barco", B.NOME)
+	m:SetAttribute("Barco", it.id)
+	m:SetAttribute("VMax", P.VMAX)
 	m:SetAttribute("Origem", origem)
 	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	return m, origem
 end
 
 --- Só para testes: esquece a malha em cache.
-function BarcoModelo._reiniciar() cacheMalha = nil end
+function BarcoModelo._reiniciar() cacheMalha = {} end
 
 return BarcoModelo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Barcos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: spawner e serviço dos barcos (servidor autoritativo). Story: WILD-FATIA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Barcos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: spawner e serviço dos barcos (servidor autoritativo). Story: WILD-FATIA.
 -- - Prompt "Pegar barco" na doca -> um barco por jogador (pedir de novo troca o barco), espera entre pedidos, teto por
 --   servidor, vaga livre ao lado da doca; senta o jogador no assento. Sai do jogo -> barco some.
 -- - Dono de rede = piloto (o cliente roda Shared/ControleBarco); sem piloto = servidor roda a física (Heartbeat).
@@ -2042,7 +2521,14 @@ local function vagaLivre()
 	return nil
 end
 
-local function bancos(b) return { b:FindFirstChild("Assento"), b:FindFirstChild("Passageiro") } end
+-- WILD-LOJAS: o barco do catálogo pode ter mais passageiros (Passageiro, Passageiro2, ...)
+local function bancos(b)
+	local t = { b:FindFirstChild("Assento") }
+	for _, s in ipairs(b:GetChildren()) do
+		if s:IsA("Seat") and s.Name:sub(1, 10) == "Passageiro" then table.insert(t, s) end
+	end
+	return t
+end
 
 --- Põe o personagem do humanoid no lugar seguro de saída do barco b. -> CFrame, "doca" | "convés" | nil
 function Barcos.desembarcar(hum, b)
@@ -2075,13 +2561,14 @@ function Barcos.remover(plr)
 	end
 end
 
---- Prompt Embarcar/Sentar. papel = "piloto" (só o dono) | "passageiro". -> true | false, motivo
-function Barcos.embarcar(plr, b, papel)
+--- Prompt Embarcar/Sentar. papel = "piloto" (só o dono) | "passageiro"; banco = o Seat do prompt (padrão: Passageiro).
+--- -> true | false, motivo
+function Barcos.embarcar(plr, b, papel, banco)
 	local ch = plr and plr.Character
 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 	if not hum or (hum.Health or 100) <= 0 then return false, "invalido" end
 	if papel == "piloto" and b:GetAttribute("Dono") ~= plr.UserId then return false, "barco_de_outro" end
-	local seat = b:FindFirstChild(papel == "piloto" and "Assento" or "Passageiro")
+	local seat = papel == "piloto" and b:FindFirstChild("Assento") or banco or b:FindFirstChild("Passageiro")
 	if not seat then return false, "invalido" end
 	if seat.Occupant then return false, "ocupado_banco" end
 	seat:Sit(hum)
@@ -2119,7 +2606,7 @@ function Barcos.pedir(plr, agora)
 	local cf = vagaLivre()
 	if not cf then return false, "sem_vaga" end
 	ultimoPedido[plr] = agora
-	local b = criar(cf)
+	local b = criar(cf, ctx.barcoEscolhido and ctx.barcoEscolhido(plr) or nil) -- WILD-LOJAS: o barco escolhido na loja
 	b.Name = "Barco_" .. tostring(plr.UserId)
 	b:SetAttribute("Dono", plr.UserId)
 	b:SetAttribute("Piloto", 0)
@@ -2143,7 +2630,7 @@ function Barcos.pedir(plr, agora)
 		if pr then
 			local papel = s.Name == "Assento" and "piloto" or "passageiro"
 			pr.Triggered:Connect(function(quem)
-				local ok, mot = Barcos.embarcar(quem, b, papel)
+				local ok, mot = Barcos.embarcar(quem, b, papel, s)
 				if not ok and ctx.aviso and mot ~= "invalido" then ctx.aviso(quem, mot) end
 			end)
 		end
@@ -2179,15 +2666,16 @@ function Barcos.passo(dt, t)
 				ControleBarco.passo(b, dt, 0, 0, t)
 			else
 				local v = casco.AssemblyLinearVelocity
-				if v.Magnitude > B.VMAX * B.VELOCIDADE_SUSPEITA then
-					casco.AssemblyLinearVelocity = v.Unit * B.VMAX
+				local vmax = b:GetAttribute("VMax") or B.VMAX
+				if v.Magnitude > vmax * B.VELOCIDADE_SUSPEITA then
+					casco.AssemblyLinearVelocity = v.Unit * vmax
 				end
 			end
 		end
 	end
 end
 
---- iniciar(ctx): ctx.agora, ctx.vagas (CFrames), ctx.prompt (ProximityPrompt), ctx.aviso(plr, chave), ctx.criarBarco?,
+--- iniciar(ctx): ctx.barcoEscolhido(plr)? -> id do catálogo (WILD-LOJAS), ctx.agora, ctx.vagas (CFrames), ctx.prompt (ProximityPrompt), ctx.aviso(plr, chave), ctx.criarBarco?,
 --- ctx.areasDoca (Experiencia.areasDoca; saída no píer), ctx.adiar? (padrão task.defer)
 function Barcos.iniciar(c)
 	ctx = c
@@ -2206,7 +2694,7 @@ function Barcos.iniciar(c)
 end
 
 return Barcos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: boot do servidor (padrão do Roube um Carro: cada passo em xpcall com traceback; o boot nunca para no
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: boot do servidor (padrão do Roube um Carro: cada passo em xpcall com traceback; o boot nunca para no
 -- 1º erro; ServerStorage.Diagnostico para o smoke real). Story: WILD-FATIA.
 -- Ordem: serviços -> remotos -> jogadores -> doca (spawn) -> mundo (Terrain) -> barcos -> vegetação (task.spawn) ->
 -- Heartbeat -> Diagnostico + ServidorPronto. Nunca lê nem escreve Lighting.Technology (só o build.py, no arquivo).
@@ -2217,7 +2705,7 @@ Boot.AJUSTES = { VAZIO_Y = -60, VAZIO_INTERVALO = 1 }
 --- Formato do Diagnostico (contrato com tests/teste_no_roblox.luau).
 function Boot.diagnosticoVazio()
 	return { partes = 0, spawn = false, doca = false, terreno = nil, vegetacao = nil, remotos = 0, barcos = 0,
-		origemBarco = nil, pesca = nil, erros = {}, passos = {}, autoRun = false }
+		origemBarco = nil, pesca = nil, lojas = nil, erros = {}, passos = {}, autoRun = false }
 end
 
 local atual = nil
@@ -2285,6 +2773,8 @@ function Boot.iniciar(opts)
 		diag.terreno = H.mapa.mundo.terreno
 	end)
 	passo("barcos", function()
+		-- WILD-LOJAS: o spawner cria o barco escolhido na loja (ctx.loja nasce no passo da pesca)
+		function ctx.barcoEscolhido(plr) return ctx.loja and ctx.loja.barcoEscolhido(plr) or nil end
 		ctx.barcos = require(Modules.Barcos).iniciar(ctx)
 	end)
 	-- WILD-PESCA: save, malhas (peixe/vara), mercado de peixe, serviço de pesca e remotos da pesca
@@ -2318,6 +2808,8 @@ function Boot.iniciar(opts)
 		params.FilterType = Enum.RaycastFilterType.Exclude
 		ctx.pesca = require(Modules.ServidorPesca).iniciar({
 			PlayerData = PD, Vara = Vara, agora = ctx.agora, enviar = enviar, dados = ctx.dados, posicao = ctx.posicao,
+			equipamento = function(plr) return ctx.loja.equipamento(plr) end,
+			gastarIsca = function(plr) return ctx.loja.gastarIsca(plr) end,
 			agua = function(x, z)
 				local h, _, ag = Terreno.coluna(x, z)
 				if not ag then return nil end
@@ -2327,6 +2819,16 @@ function Boot.iniciar(opts)
 				local hit = workspace:Raycast(ponto + Vector3.new(0, 30, 0), Vector3.new(0, -30.5, 0), params)
 				return hit ~= nil and hit.Instance ~= nil and not hit.Instance:IsA("Terrain")
 			end,
+		})
+		-- WILD-LOJAS: loja autoritativa (moedas, equipar, Robux com recibo idempotente)
+		local okR, recibos = pcall(function() return game:GetService("DataStoreService"):GetDataStore(Config.LOJA.RECIBOS_LOJA) end)
+		ctx.loja = require(Modules.LojaServico).iniciar({
+			PlayerData = PD, Ids = require(RS.Shared.Ids), dados = ctx.dados, mps = game:GetService("MarketplaceService"),
+			recibos = okR and recibos or nil,
+			enviar = function(plr, ev) if pasta and typeof(plr) == "Instance" then pasta.Loja:FireClient(plr, ev) end end,
+			ocupado = function(plr) return ctx.pesca ~= nil and ctx.pesca.estado(plr).fase ~= "ocioso" end,
+			aplicar = function(plr, eq) if typeof(plr) == "Instance" then Vara.trocar(plr, ctx.modeloVara, eq) end end,
+			jogadorPorId = function(id) return Players:GetPlayerByUserId(id) end,
 		})
 		ctx.mercado = Mercado.iniciar({ PlayerData = PD, posicao = ctx.posicao, dados = ctx.dados, aviso = ctx.aviso, lugar = loja.posicao })
 		loja.prompt.Triggered:Connect(function(plr) enviar(plr, { tipo = "mercado" }) end)
@@ -2343,10 +2845,14 @@ function Boot.iniciar(opts)
 		local function entrou(plr)
 			local okC, errC = pcall(Experiencia.aplicarCamera, plr)
 			if not okC then warn("[Boot] câmera: " .. tostring(errC)) end
-			plr.CharacterAdded:Connect(function() task.wait(0.5) Vara.dar(plr, ctx.modeloVara) end)
-			if plr.Character then Vara.dar(plr, ctx.modeloVara) end
+			plr.CharacterAdded:Connect(function() task.wait(0.5) Vara.dar(plr, ctx.modeloVara, ctx.loja.equipamento(plr)) end)
+			if plr.Character then Vara.dar(plr, ctx.modeloVara, ctx.loja.equipamento(plr)) end
 			task.spawn(function()
-				if PD.carregar(plr) then ctx.dados(plr) end
+				if PD.carregar(plr) then
+					pcall(ctx.loja.conferirPasses, plr) -- passes comprados fora do jogo / em outra sessão
+					ctx.loja.aplicar(plr) -- vara/molinete do save na mão + atributos
+					ctx.dados(plr)
+				end
 			end)
 		end
 		Players.PlayerAdded:Connect(entrou)
@@ -2354,6 +2860,39 @@ function Boot.iniciar(opts)
 		game:BindToClose(function() PD.fecharTodos(25, task.spawn) end)
 		ctx.autosave = Config.SAVE.AUTO
 		diag.pesca.servico = true
+	end)
+	-- WILD-LOJAS: lojas no mundo, remoto Loja, Robux (ProcessReceipt e passes), vitrines dos barcos para a UI
+	passo("lojas", function()
+		local Loja = require(RS.Shared.Loja)
+		local mundo = require(Modules.LojasMundo).construir(workspace, H.mapa.doca.geometria)
+		H.mapa.lojas = mundo
+		mundo.barcos.prompt.Triggered:Connect(function(plr) pasta.Loja:FireClient(plr, { tipo = "abrir", aba = "barcos" }) end)
+		mundo.pesca.prompt.Triggered:Connect(function(plr) pasta.Loja:FireClient(plr, { tipo = "abrir", aba = "varas" }) end)
+		pasta.Loja.OnServerEvent:Connect(function(plr, acao, a, b)
+			local ok, err = pcall(ctx.loja.pedido, plr, acao, a, b)
+			if not ok then warn("[Boot] Loja: " .. tostring(err)) end
+		end)
+		local mps = game:GetService("MarketplaceService")
+		mps.ProcessReceipt = function(info) return ctx.loja.processarRecibo(info) end
+		mps.PromptGamePassPurchaseFinished:Connect(function(plr, id, comprou)
+			local ok, err = pcall(ctx.loja.passeTerminou, plr, id, comprou)
+			if not ok then warn("[Boot] passe: " .. tostring(err)) end
+		end)
+		diag.lojas = { barcos = true, pesca = true, vitrines = 0 }
+		local pastaM = RS:FindFirstChild("Modelos") or Instance.new("Folder")
+		pastaM.Name = "Modelos"
+		pastaM.Parent = RS
+		local vit = Instance.new("Folder")
+		vit.Name = "Barcos"
+		vit.Parent = pastaM
+		local BarcoModelo = require(Modules.BarcoModelo)
+		for _, it in ipairs(Loja.lista("barcos")) do
+			local okV, m = pcall(BarcoModelo.vitrine, it.id)
+			if okV and m then
+				m.Parent = vit
+				diag.lojas.vitrines += 1
+			end
+		end
 	end)
 	passo("jogadores", function()
 		Players.PlayerRemoving:Connect(function(plr)
@@ -2430,7 +2969,7 @@ end
 function Boot._reiniciar() atual = nil end
 
 return Boot
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Doca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: doca de madeira na margem norte do Rio Esmeralda (Parts WoodPlanks por enquanto; modelos depois).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Doca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: doca de madeira na margem norte do Rio Esmeralda (Parts WoodPlanks por enquanto; modelos depois).
 -- Deck do barranco até a cabeça em T (ponto de pesca), postes, banco, lampião, placa, SpawnLocation no começo do deck,
 -- poste do barco (ProximityPrompt do spawner) e as vagas de barco ao lado do deck. Story: WILD-FATIA.
 local RS = game:GetService("ReplicatedStorage")
@@ -2621,7 +3160,7 @@ function Doca.construir(pai)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "PegarBarco"
 	prompt.ActionText = "Pegar barco"
-	prompt.ObjectText = "Jon 14 (barco inicial)"
+	prompt.ObjectText = "Seu barco (troque na Loja de Barcos)"
 	prompt.HoldDuration = 0.3
 	prompt.MaxActivationDistance = Config.SPAWNER.DIST_PROMPT
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
@@ -2632,7 +3171,387 @@ function Doca.construir(pai)
 end
 
 return Doca
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Mercado</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: mercado de peixe na doca (NPC peixeiro de Parts + barraca + ProximityPrompt) e a venda. Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">LojaServico</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: loja AUTORITATIVA no servidor (Story: WILD-LOJAS). Regras puras em Shared/Loja, catálogo em Config.LOJA.
+-- O cliente só manda intenções pelo remoto "Loja": ("comprar", cat, id) | ("equipar", cat, id) | ("robux", cat, id) | ("estado").
+-- * Moedas: o servidor confere o preço do catálogo e o saldo do save, desconta (PlayerData.addDinheiro) e entrega.
+-- * Equipar: só o que o jogador tem; barco só com malha. Vara/molinete trocam a Tool (cor/escala do nível) e os
+--   atributos do Player (VaraAlcance etc., prévia do lance no cliente); recusado no meio de uma pesca.
+-- * Robux: o servidor abre o prompt (id do config/ids.json; 0 = "em_breve", nunca erra).
+--   Passes: PromptGamePassPurchaseFinished + UserOwnsGamePassAsync (conferido de novo a cada entrada no jogo).
+--   Produtos (isca dourada): ProcessReceipt IDEMPOTENTE: recibo já no save -> PurchaseGranted sem entregar de novo;
+--   entrega + d.recibos[PurchaseId] e SALVA na hora; se o save falhar, desfaz e devolve NotProcessedYet (o Roblox
+--   tenta de novo). Cada recibo entregue também vai para o DataStore Config.LOJA.RECIBOS_LOJA (auditoria).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Loja = require(RS.Shared.Loja)
+local L = Config.LOJA
+local LojaServico = {}
+
+--- ctx = { PlayerData, Ids, dados(plr), enviar(plr, ev), mps (MarketplaceService), recibos (DataStore)?, ocupado(plr)?,
+---   aplicar(plr, eq)? (troca a Tool), jogadorPorId(id)? } -> serviço
+function LojaServico.iniciar(ctx)
+	local S = {}
+	local PD, Ids = ctx.PlayerData, ctx.Ids
+
+	local function enviar(plr, ev) if ctx.enviar then ctx.enviar(plr, ev) end end
+	local function mudou(plr)
+		PD.sujar(plr)
+		if ctx.dados then ctx.dados(plr) end
+	end
+
+	--- Atributos do Player com os status equipados (o cliente usa VaraAlcance na prévia do lance).
+	function S.aplicar(plr)
+		local d = PD.get(plr)
+		if not d then return nil end
+		local eq = Loja.equipamento(d.loja)
+		if typeof(plr) == "Instance" then
+			plr:SetAttribute("VaraAlcance", eq.alcance)
+			plr:SetAttribute("VaraTensao", eq.tensao)
+			plr:SetAttribute("VaraRecolher", eq.recolher)
+			plr:SetAttribute("Sorte", eq.sorte + (eq.isca and eq.isca.sorte or 0))
+			plr:SetAttribute("Barco", d.loja.equip.barco)
+		end
+		if ctx.aplicar then ctx.aplicar(plr, eq) end
+		return eq
+	end
+
+	--- Status de pesca equipados (ServidorPesca). -> Loja.equipamento
+	function S.equipamento(plr)
+		local d = PD.get(plr)
+		return Loja.equipamento(d and d.loja)
+	end
+
+	--- Gasta 1 isca do anzol (a cada fisgada). Acabou -> tira do anzol.
+	function S.gastarIsca(plr)
+		local d = PD.get(plr)
+		local id = d and d.loja.equip.isca
+		if not id or id == "" then return false end
+		local n = (d.loja.iscas[id] or 0) - 1
+		d.loja.iscas[id] = n > 0 and n or nil
+		if n <= 0 then d.loja.equip.isca = "" end
+		mudou(plr)
+		if n <= 0 then S.aplicar(plr) end
+		return true
+	end
+
+	--- Barco selecionado (o spawner usa). Sem malha -> o inicial.
+	function S.barcoEscolhido(plr)
+		local d = PD.get(plr)
+		local id = d and d.loja.equip.barco
+		local it = id and Loja.item("barcos", id)
+		if it and Loja.disponivel("barcos", it, Ids) then return id end
+		return Loja.inicial("barcos").id
+	end
+
+	--- Compra com moedas. -> true | false, motivo
+	function S.comprar(plr, cat, id)
+		local d = PD.get(plr)
+		if not d then return false, "sem_dados" end
+		local ok, it, preco = Loja.validarCompra(d, cat, id, Ids)
+		if not ok then return false, it end
+		if preco > 0 and not PD.addDinheiro(plr, -preco) then return false, "sem_moedas" end
+		Loja.entregar(d, cat, id)
+		PD.contar(plr, "lojaGastos", preco)
+		if cat == "iscas" then S.aplicar(plr) end
+		mudou(plr)
+		return true
+	end
+
+	--- Equipa (iscas: id "" tira a isca). -> true | false, motivo
+	function S.equipar(plr, cat, id)
+		local d = PD.get(plr)
+		if not d then return false, "sem_dados" end
+		local ok, mot = Loja.validarEquipar(d, cat, id, Ids)
+		if not ok then return false, mot end
+		if (cat == "varas" or cat == "molinetes") and ctx.ocupado and ctx.ocupado(plr) then return false, "pescando" end
+		d.loja.equip[Loja.EQUIP[cat]] = id
+		S.aplicar(plr)
+		mudou(plr)
+		return true
+	end
+
+	-- ------------------------------------------------------------------------------------------------ Robux
+	local function itemDoRobux(tipo, idRoblox)
+		for _, cat in ipairs(Loja.CATEGORIAS) do
+			for _, it in ipairs(Loja.lista(cat)) do
+				local id, t = Loja.idRobux(it, Ids)
+				if t == tipo and id ~= 0 and id == idRoblox then return cat, it end
+			end
+		end
+		return nil
+	end
+
+	--- Abre o prompt de compra por Robux. -> true | false, motivo ("item" | "em_breve" | "ja_tem")
+	function S.robux(plr, cat, id)
+		local it = type(cat) == "string" and type(id) == "string" and Loja.item(cat, id)
+		if not (it and it.robux) then return false, "item" end
+		local ok, mot = Loja.disponivel(cat, it, Ids)
+		if not ok then return false, mot end
+		local d = PD.get(plr)
+		if not d then return false, "sem_dados" end
+		local idR, tipo = Loja.idRobux(it, Ids)
+		if tipo == "passe" then
+			if Loja.tem(d.loja, cat, id) then return false, "ja_tem" end
+			local okP, err = pcall(function() ctx.mps:PromptGamePassPurchase(plr, idR) end)
+			if not okP then warn("[Loja] prompt do passe: " .. tostring(err)) return false, "erro_robux" end
+		else
+			if (d.loja.iscas[id] or 0) + it.pacote > L.ISCA_MAX then return false, "cheio" end
+			local okP, err = pcall(function() ctx.mps:PromptProductPurchase(plr, idR) end)
+			if not okP then warn("[Loja] prompt do produto: " .. tostring(err)) return false, "erro_robux" end
+		end
+		return true
+	end
+
+	--- Entrega o item do passe (comprou agora ou já tinha). -> true se entregou algo novo
+	local function darPasse(plr, cat, it)
+		local d = PD.get(plr)
+		if not d or Loja.tem(d.loja, cat, it.id) then return false end
+		Loja.entregar(d, cat, it.id)
+		mudou(plr)
+		return true
+	end
+
+	--- PromptGamePassPurchaseFinished: confere com UserOwnsGamePassAsync antes de entregar.
+	function S.passeTerminou(plr, idPasse, comprou)
+		if not comprou then return false end
+		local cat, it = itemDoRobux("passe", idPasse)
+		if not cat then return false end
+		local ok, tem = pcall(function() return ctx.mps:UserOwnsGamePassAsync(plr.UserId, idPasse) end)
+		if not (ok and tem) then return false end
+		local novo = darPasse(plr, cat, it)
+		if novo then enviar(plr, { tipo = "resultado", acao = "robux", ok = true, cat = cat, id = it.id }) end
+		return novo
+	end
+
+	--- Na entrada (depois do save carregar): passes já comprados viram itens. -> n entregues
+	function S.conferirPasses(plr)
+		local n = 0
+		for _, cat in ipairs(Loja.CATEGORIAS) do
+			for _, it in ipairs(Loja.lista(cat)) do
+				local idR, tipo = Loja.idRobux(it, Ids)
+				if tipo == "passe" and idR ~= 0 then
+					local ok, tem = pcall(function() return ctx.mps:UserOwnsGamePassAsync(plr.UserId, idR) end)
+					if ok and tem and darPasse(plr, cat, it) then
+						n += 1
+					end
+				end
+			end
+		end
+		return n
+	end
+
+	local function podar(recibos)
+		local lista = {}
+		for k, t in pairs(recibos) do table.insert(lista, { k, t }) end
+		if #lista <= L.RECIBOS_GUARDADOS then return end
+		table.sort(lista, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] > b[1] end)
+		for i = L.RECIBOS_GUARDADOS + 1, #lista do recibos[lista[i][1]] = nil end
+	end
+
+	--- MarketplaceService.ProcessReceipt (idempotente; ver cabeçalho). -> Enum.ProductPurchaseDecision
+	function S.processarRecibo(info)
+		local NAO, SIM = Enum.ProductPurchaseDecision.NotProcessedYet, Enum.ProductPurchaseDecision.PurchaseGranted
+		if type(info) ~= "table" and typeof(info) ~= "table" then return NAO end
+		local plr = ctx.jogadorPorId and ctx.jogadorPorId(info.PlayerId)
+		local d = plr and PD.get(plr)
+		if not d then return NAO end -- saiu ou save ainda carregando: o Roblox tenta de novo
+		local rid = tostring(info.PurchaseId)
+		if d.recibos[rid] then return SIM end -- já entregue (idempotente)
+		local cat, it = itemDoRobux("produto", tonumber(info.ProductId))
+		if not cat then
+			warn("[Loja] produto desconhecido " .. tostring(info.ProductId))
+			return NAO
+		end
+		if not PD.podeSalvar(plr) then return NAO end -- sem save confiável não entrega
+		local antes = d.loja.iscas[it.id]
+		local equipAntes = d.loja.equip.isca
+		Loja.entregar(d, cat, it.id)
+		d.recibos[rid] = os.time()
+		podar(d.recibos)
+		if not PD.salvar(plr, false) then
+			d.loja.iscas[it.id] = antes
+			d.loja.equip.isca = equipAntes
+			d.recibos[rid] = nil
+			return NAO
+		end
+		if ctx.recibos then
+			pcall(function()
+				ctx.recibos:UpdateAsync("R_" .. rid, function(v)
+					return v or { usuario = info.PlayerId, produto = info.ProductId, item = it.id, t = os.time() }
+				end)
+			end)
+		end
+		S.aplicar(plr)
+		if ctx.dados then ctx.dados(plr) end
+		enviar(plr, { tipo = "resultado", acao = "robux", ok = true, cat = cat, id = it.id })
+		return SIM
+	end
+
+	--- Remoto Loja. -> ok, motivo
+	function S.pedido(plr, acao, cat, id)
+		local ok, mot
+		if acao == "comprar" then ok, mot = S.comprar(plr, cat, id)
+		elseif acao == "equipar" then ok, mot = S.equipar(plr, cat, id)
+		elseif acao == "robux" then ok, mot = S.robux(plr, cat, id)
+		elseif acao == "estado" then
+			if ctx.dados then ctx.dados(plr) end
+			return true
+		else return false, "argumento" end
+		if acao ~= "robux" or not ok then
+			enviar(plr, { tipo = "resultado", acao = acao, ok = ok == true, motivo = mot, cat = cat, id = id })
+		end
+		return ok, mot
+	end
+
+	return S
+end
+
+return LojaServico
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">LojasMundo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: as duas lojas na doca (Parts de madeira; Story: WILD-LOJAS). Nada flutua: tablado no chão do Terrain
+-- (Terreno.coluna) com pés até abaixo do relevo, postes, balcão, telhado de duas águas, placa com SurfaceGui, vendedor
+-- de Parts e ProximityPrompt que abre o painel da loja (o Boot manda { tipo = "abrir", aba } no remoto Loja).
+--   "LojaDeBarcos": em terra, a leste do píer, ao lado das vagas de barco; vitrine com um barquinho e remos.
+--   "LojaDePesca": em terra, ao norte da peixaria (mesma frente, para o píer); porta-varas com as 5 cores dos níveis.
+-- Os corredores pisáveis (tests/test_experiencia.lua) continuam livres: as lojas ficam fora do píer e da rampa.
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Terreno = require(RS.Shared.Terreno)
+local D = Config.DOCA
+local LojasMundo = {}
+
+local MAD, MADE, TELHA = Color3.fromRGB(132, 98, 66), Color3.fromRGB(84, 62, 44), Color3.fromRGB(96, 58, 44)
+
+local function nova(cls, pai, nome, props)
+	local i = Instance.new(cls)
+	i.Name = nome
+	for k, v in pairs(props or {}) do i[k] = v end
+	i.Parent = pai
+	return i
+end
+local function parte(pai, nome, tam, cf, cor, mat, extra)
+	local p = nova("Part", pai, nome, { Size = tam, CFrame = cf, Color = cor or MAD, Material = mat or Enum.Material.WoodPlanks,
+		Anchored = true, TopSurface = Enum.SurfaceType.Smooth, BottomSurface = Enum.SurfaceType.Smooth })
+	for k, v in pairs(extra or {}) do p[k] = v end
+	return p
+end
+
+--- Onde ficam as lojas (geometria da Doca). -> { barcos = CFrame, pesca = CFrame } (chão; frente = -Z local)
+function LojasMundo.lugares(g)
+	-- loja de barcos: a leste do píer, em terra firme (margem + 9 studs), frente para o oeste (o píer)
+	local xb = g.x0 + D.LARGURA / 2 + 12
+	local zb = Terreno.margemNorte(xb) + 9
+	-- loja de pesca: ao norte da peixaria (Mercado.lugar: x0 - LARGURA/2 - 9, zTerra - 4), frente para o leste (o píer)
+	local xp = g.x0 - D.LARGURA / 2 - 9
+	local zp = g.zTerra + 7.5
+	local function chao(x, z) return math.max(Terreno.coluna(x, z), g.topo - 0.3) end
+	return {
+		barcos = CFrame.new(xb, chao(xb, zb), zb) * CFrame.Angles(0, math.pi / 2, 0), -- frente (-Z local) para -X
+		pesca = CFrame.new(xp, chao(xp, zp), zp) * CFrame.Angles(0, -math.pi / 2, 0), -- frente para +X
+	}
+end
+
+--- Barraca: tablado, pés, postes, paredes do fundo e dos lados, balcão, telhado, placa. -> model, balcao
+local function barraca(pai, nome, cf, titulo, corPlaca)
+	local m = nova("Model", pai, nome)
+	local W, F = 10, 8 -- largura (X local) e fundo (Z local)
+	parte(m, "Tablado", Vector3.new(W, 0.5, F), cf * CFrame.new(0, 0.25, 0.5))
+	for _, x in ipairs({ -W / 2 + 0.4, W / 2 - 0.4 }) do
+		for _, z in ipairs({ -F / 2 + 0.9, F / 2 + 0.1 }) do
+			parte(m, "Pe", Vector3.new(0.6, 3, 0.6), cf * CFrame.new(x, -1.3, z), MADE, Enum.Material.Wood) -- entra no chão
+			parte(m, "Poste", Vector3.new(0.4, 6.6, 0.4), cf * CFrame.new(x, 3.8, z), MADE, Enum.Material.Wood)
+		end
+	end
+	parte(m, "Fundo", Vector3.new(W - 0.8, 6.6, 0.3), cf * CFrame.new(0, 3.8, F / 2 + 0.25), MAD)
+	for _, x in ipairs({ -W / 2 + 0.25, W / 2 - 0.25 }) do
+		parte(m, "Lado", Vector3.new(0.3, 3.2, F - 1.2), cf * CFrame.new(x, 2.1, 1), MAD)
+	end
+	local balcao = parte(m, "Balcao", Vector3.new(W - 2, 2.4, 1.4), cf * CFrame.new(0, 1.7, -2.2), MAD, Enum.Material.Wood)
+	parte(m, "Tampo", Vector3.new(W - 1.6, 0.2, 1.8), cf * CFrame.new(0, 3, -2.2), MADE, Enum.Material.Wood)
+	-- telhado de duas águas (cumeeira ao longo de X) + cumeeira
+	local inc = math.rad(24)
+	for _, lado in ipairs({ -1, 1 }) do
+		parte(m, "Telhado", Vector3.new(W + 1.2, 0.3, F / 2 / math.cos(inc) + 0.9),
+			cf * CFrame.new(0, 7.1 + math.tan(inc) * F / 4, 0.5 + lado * F / 4) * CFrame.Angles(-lado * inc, 0, 0), TELHA)
+	end
+	parte(m, "Cumeeira", Vector3.new(W + 1.4, 0.4, 0.5), cf * CFrame.new(0, 7.25 + math.tan(inc) * F / 2, 0.5), MADE, Enum.Material.Wood)
+	-- placa na frente, presa sob o beiral
+	local placa = parte(m, "Placa", Vector3.new(6.4, 1.4, 0.25), cf * CFrame.new(0, 6.35, -F / 2 - 0.1), corPlaca, Enum.Material.Wood)
+	for _, x in ipairs({ -2.6, 2.6 }) do
+		parte(m, "Corrente", Vector3.new(0.12, 0.5, 0.12), cf * CFrame.new(x, 7.2, -F / 2 - 0.1), MADE, Enum.Material.Metal)
+	end
+	local sg = nova("SurfaceGui", placa, "Texto", { Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+		PixelsPerStud = 50, LightInfluence = 1 })
+	nova("TextLabel", sg, "Rotulo", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = titulo, TextScaled = true,
+		Font = Enum.Font.Merriweather, TextColor3 = Color3.fromRGB(250, 238, 210) })
+	-- a placa olha para -Z local: a Front da Part aponta para -Z, igual à frente da barraca
+	return m, balcao
+end
+
+local function vendedor(pai, cf, cor, nome)
+	local npc = nova("Model", pai, "Vendedor")
+	local pele = Color3.fromRGB(196, 150, 112)
+	local base = cf * CFrame.new(0, 0.5, 0.6)
+	parte(npc, "PernaE", Vector3.new(0.9, 2, 0.9), base * CFrame.new(-0.5, 1, 0), Color3.fromRGB(52, 52, 60), Enum.Material.SmoothPlastic)
+	parte(npc, "PernaD", Vector3.new(0.9, 2, 0.9), base * CFrame.new(0.5, 1, 0), Color3.fromRGB(52, 52, 60), Enum.Material.SmoothPlastic)
+	local tronco = parte(npc, "Tronco", Vector3.new(2, 2, 1), base * CFrame.new(0, 3, 0), cor, Enum.Material.SmoothPlastic)
+	parte(npc, "BracoE", Vector3.new(0.9, 2, 0.9), base * CFrame.new(-1.45, 3, -0.3) * CFrame.Angles(math.rad(25), 0, 0), pele, Enum.Material.SmoothPlastic)
+	parte(npc, "BracoD", Vector3.new(0.9, 2, 0.9), base * CFrame.new(1.45, 3, -0.3) * CFrame.Angles(math.rad(25), 0, 0), pele, Enum.Material.SmoothPlastic)
+	local cabeca = parte(npc, "Cabeca", Vector3.new(1.2, 1.2, 1.2), base * CFrame.new(0, 4.6, 0), pele, Enum.Material.SmoothPlastic,
+		{ Shape = Enum.PartType.Ball })
+	parte(npc, "Bone", Vector3.new(1.3, 0.35, 1.5), base * CFrame.new(0, 5.15, -0.15), cor, Enum.Material.Fabric)
+	for _, x in ipairs({ -0.25, 0.25 }) do
+		parte(npc, "Olho", Vector3.new(0.14, 0.14, 0.06), base * CFrame.new(x, 4.75, -0.58), Color3.fromRGB(20, 20, 24), Enum.Material.SmoothPlastic)
+	end
+	for _, p in ipairs(npc:GetChildren()) do p.CanCollide = false end
+	npc.PrimaryPart = tronco
+	local bb = nova("BillboardGui", cabeca, "Nome", { Size = UDim2.fromOffset(160, 40), StudsOffset = Vector3.new(0, 2.2, 0),
+		AlwaysOnTop = false, MaxDistance = 60 })
+	nova("TextLabel", bb, "Rotulo", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = nome, TextScaled = true,
+		Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.4 })
+	return npc
+end
+
+local function prompt(balcao, nome, acao, objeto)
+	local att = nova("Attachment", balcao, "Prompt", { Position = Vector3.new(0, 1.8, 0) })
+	return nova("ProximityPrompt", att, nome, { ActionText = acao, ObjectText = objeto, HoldDuration = 0,
+		MaxActivationDistance = Config.LOJA.PROMPT_DIST, KeyboardKeyCode = Enum.KeyCode.E, RequiresLineOfSight = false })
+end
+
+--- Monta as duas lojas. g = Doca.geometria(). -> { barcos = { model, prompt, posicao }, pesca = { model, prompt, posicao } }
+function LojasMundo.construir(pai, g)
+	local lug = LojasMundo.lugares(g)
+	-- loja de barcos
+	local mb, bb = barraca(pai, "LojaDeBarcos", lug.barcos, "LOJA DE BARCOS", Color3.fromRGB(40, 92, 120))
+	vendedor(mb, lug.barcos, Color3.fromRGB(40, 92, 120), "Barqueiro")
+	local cf = lug.barcos
+	parte(mb, "VitrineCasco", Vector3.new(1.6, 0.6, 3.6), cf * CFrame.new(-3, 3.45, -2.2) * CFrame.Angles(0, math.pi / 2, 0),
+		Color3.fromRGB(64, 84, 62), Enum.Material.Metal)
+	parte(mb, "VitrineBanco", Vector3.new(1.4, 0.15, 0.4), cf * CFrame.new(-3, 3.8, -2.2) * CFrame.Angles(0, math.pi / 2, 0), MAD, Enum.Material.Wood)
+	for _, x in ipairs({ -2.2, -1.6 }) do
+		parte(mb, "Remo", Vector3.new(0.2, 4.2, 0.35), cf * CFrame.new(x * 2, 3.2, 3.9) * CFrame.Angles(0, 0, math.rad(12)), MADE, Enum.Material.Wood)
+	end
+	parte(mb, "Boia", Vector3.new(0.5, 1.8, 1.8), cf * CFrame.new(3.2, 4.4, 3.95) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, math.pi / 2),
+		Color3.fromRGB(230, 80, 50), Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
+	local pb = prompt(bb, "AbrirLojaBarcos", "Loja de barcos", "Barqueiro")
+	-- loja de pesca
+	local mp, bp = barraca(pai, "LojaDePesca", lug.pesca, "LOJA DE PESCA", Color3.fromRGB(46, 110, 70))
+	vendedor(mp, lug.pesca, Color3.fromRGB(46, 110, 70), "Vendedor de pesca")
+	cf = lug.pesca
+	parte(mp, "PortaVaras", Vector3.new(6, 0.3, 0.6), cf * CFrame.new(0, 1.2, 3.7), MADE, Enum.Material.Wood)
+	for i, v in ipairs(Config.LOJA.VARAS) do
+		local vara = parte(mp, "VaraExposta", Vector3.new(0.12, 5.4, 0.12), cf * CFrame.new(-2.4 + (i - 1) * 1.2, 3.9, 3.75) * CFrame.Angles(math.rad(-6), 0, 0),
+			v.cores.Seg, Enum.Material.SmoothPlastic)
+		vara.CanCollide = false
+	end
+	for i, c in ipairs({ Color3.fromRGB(200, 70, 60), Color3.fromRGB(240, 200, 60), Color3.fromRGB(70, 140, 220) }) do
+		parte(mp, "CaixaIsca", Vector3.new(0.9, 0.5, 0.7), cf * CFrame.new(1.6 + (i - 1) * 1.05, 3.35, -2.2), c, Enum.Material.SmoothPlastic)
+	end
+	local pp = prompt(bp, "AbrirLojaPesca", "Loja de pesca", "Varas, molinetes e iscas")
+	return { barcos = { model = mb, prompt = pb, posicao = bb.Position }, pesca = { model = mp, prompt = pp, posicao = bp.Position } }
+end
+
+return LojasMundo
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">Mercado</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: mercado de peixe na doca (NPC peixeiro de Parts + barraca + ProximityPrompt) e a venda. Story: WILD-PESCA.
 -- design/peixes-venda-raridade.md: vender um, selecionados ou tudo (protegendo favoritos e raros);
 -- preço = Pesca.preco (base × peso/médio × raridade × bônus), SEMPRE calculado aqui (o cliente só manda uids).
 -- Regras: favorito nunca é vendido (tirar a estrela antes); "Vender tudo" com proteger = true pula também raridade >=
@@ -2824,7 +3743,7 @@ function Mercado.iniciar(ctx)
 end
 
 return Mercado
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: malhas da pesca carregadas pelo servidor (InsertService, como o BarcoModelo) e publicadas em
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: malhas da pesca carregadas pelo servidor (InsertService, como o BarcoModelo) e publicadas em
 -- ReplicatedStorage.Modelos para os clientes clonarem (cardumes, peixe na mão, sombra) e para a Tool da vara.
 -- Story: WILD-PESCA.
 --   Modelos.Carpa: Model { Fish (MeshPart com SurfaceAppearance e os Bones Root>Head>Spine1..4>Tail) }.
@@ -2958,7 +3877,7 @@ function Modelos.varaReserva(m)
 end
 
 return Modelos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta a Região 1 "Rio Esmeralda" no Terrain em tempo de execução (Terrain:WriteVoxels a partir das
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta a Região 1 "Rio Esmeralda" no Terrain em tempo de execução (Terrain:WriteVoxels a partir das
 -- funções puras de Shared/Terreno), a água do Terrain (cor, transparência, reflexo, ondas), a cachoeira (cunha de água +
 -- névoa e espuma de partículas) e as paredes invisíveis que seguram o barco no trecho. Story: WILD-FATIA.
 -- Nunca toca em Lighting.Technology nem em Terrain.Decoration: o servidor ao vivo recusa os dois vindos de script (só o
@@ -3158,7 +4077,7 @@ function Mundo.construir(pai, opts)
 end
 
 return Mundo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: save do jogador (adaptado do PlayerData do Roube um Carro). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: save do jogador (adaptado do PlayerData do Roube um Carro). Story: WILD-PESCA.
 -- Esquema = Shared/Esquema (versionado). Dados só mudam por aqui.
 -- * Carregar: TENTATIVAS leituras com espera crescente; se todas falharem, o jogador joga com dados TEMPORÁRIOS e nada
 --   é salvo (não sobrescreve o save real).
@@ -3244,6 +4163,8 @@ local function sujar(plr)
 	sujos[plr] = true
 	if ctx and ctx.mudou then ctx.mudou(plr) end
 end
+--- Marca o save como mudado (autosave). WILD-LOJAS: a loja muda d.loja direto e chama isto.
+PlayerData.sujar = sujar
 
 --- Salva agora (bloqueia). soltar = save de saída (solta a trava). -> true só se o DataStore gravou.
 function PlayerData.salvar(plr, soltar: boolean?): boolean
@@ -3375,14 +4296,26 @@ function PlayerData.resumo(plr)
 	end
 	return { dinheiro = d.dinheiro, xp = d.xp, nivel = nivel, xpNivel = dentro, xpProx = prox, peixes = peixes,
 		max = Config.INVENTARIO.MAX, protegerRaros = d.prefs.protegerRaros, temporario = not podeSalvarT[plr],
-		lances = d.stats.lances or 0 }
+		lances = d.stats.lances or 0, loja = PlayerData.resumoLoja(d) }
+end
+
+--- WILD-LOJAS: posse e equipados para o cliente (cópia; nunca a tabela do save).
+function PlayerData.resumoLoja(d)
+	local lj = d.loja or {}
+	local out = { equip = {} }
+	for _, cat in ipairs({ "barcos", "varas", "molinetes", "iscas" }) do
+		out[cat] = {}
+		for k, v in pairs(lj[cat] or {}) do out[cat][k] = v end
+	end
+	for k, v in pairs(lj.equip or {}) do out.equip[k] = v end
+	return out
 end
 
 --- Só para testes.
 function PlayerData._reiniciar() sessoes, podeSalvarT, sujos, salvando, loja = {}, {}, {}, {}, nil end
 
 return PlayerData
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">ServidorPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: loop de pesca AUTORITATIVO no servidor (regras em Shared/Pesca, números em Config.PESCA). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">ServidorPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: loop de pesca AUTORITATIVO no servidor (regras em Shared/Pesca, números em Config.PESCA). Story: WILD-PESCA.
 -- Máquina de estados por jogador (tabela de transições TRANSICOES; nenhuma outra é possível):
 --   ocioso --lancar--> voo --(VOO_T)--> espera --(agenda: sombra, mordidas)--> fisgada --puxar--> briga
 --   fisgada --(JANELA sem puxar)--> espera (perdeu a isca; nova agenda)
@@ -3398,6 +4331,7 @@ return PlayerData
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local Pesca = require(RS.Shared.Pesca)
+local Loja = require(RS.Shared.Loja)
 local P = Config.PESCA
 local ServidorPesca = {}
 local AJUSTAVEL = { terra = true, raso = true, bloqueado = true, direcao = true } -- motivos que a mira automática corrige
@@ -3412,7 +4346,8 @@ ServidorPesca.TRANSICOES = {
 }
 
 --- ctx = { PlayerData, Vara (equipada), agora(), enviar(plr, evento), dados(plr), posicao(plr) -> Vector3?,
----   agua(x, z) -> nivel, prof, bloqueado(ponto) -> bool, rng?() } -> serviço
+---   agua(x, z) -> nivel, prof, bloqueado(ponto) -> bool, rng?(),
+---   equipamento(plr)? -> Loja.equipamento (WILD-LOJAS: alcance, tensão, recolher, sorte, isca), gastarIsca(plr)? } -> serviço
 function ServidorPesca.iniciar(ctx)
 	local S = {}
 	local estados = {}
@@ -3422,6 +4357,8 @@ function ServidorPesca.iniciar(ctx)
 	end)()
 	local forcado = {} -- [plr] = peixe (smoke/testes)
 
+	local function equip(plr) return ctx.equipamento and ctx.equipamento(plr) or Loja.equipamento(nil) end
+	S.equip = equip
 	local function attr(plr, k, v) if typeof(plr) == "Instance" then plr:SetAttribute(k, v) end end
 	local function enviar(plr, ev) if ctx.enviar then ctx.enviar(plr, ev) end end
 
@@ -3457,11 +4394,12 @@ function ServidorPesca.iniciar(ctx)
 		if require(RS.Shared.Esquema).contar(d) >= Config.INVENTARIO.MAX then return false, "inventario_cheio" end
 		local pos = ctx.posicao(plr)
 		if not pos then return false, "argumento" end
-		local ok, ponto, dist = Pesca.validarLance(pos, dir, forca, ctx.agua, ctx.bloqueado)
+		local alcance = equip(plr).alcance -- WILD-LOJAS: a vara equipada lança mais longe
+		local ok, ponto, dist = Pesca.validarLance(pos, dir, forca, ctx.agua, ctx.bloqueado, alcance)
 		local ajustado = false
 		if not ok and AJUSTAVEL[ponto] then
 			-- WILD-EXPERIENCIA: mirou em terra/raso/píer -> lança na água mais perto do ponto mirado (ao alcance)
-			local _, _, p2, d2 = Pesca.mirarAgua(pos, dir, forca, ctx.agua, ctx.bloqueado)
+			local _, _, p2, d2 = Pesca.mirarAgua(pos, dir, forca, ctx.agua, ctx.bloqueado, alcance)
 			if not p2 then return false, "longe_agua" end
 			ok, ponto, dist, ajustado = true, p2, d2, true
 		end
@@ -3486,7 +4424,9 @@ function ServidorPesca.iniciar(ctx)
 		if st.fase ~= "fisgada" then return false, "fora_da_janela" end
 		local pos = ctx.posicao(plr) or st.ponto
 		local dist = math.sqrt((pos.X - st.ponto.X) ^ 2 + (pos.Z - st.ponto.Z) ^ 2)
-		st.briga = Pesca.novaBriga(st.peixe, math.max(dist, P.POUSO + 4), Config.VARA)
+		local eq = equip(plr) -- WILD-LOJAS: vara x molinete = tensão suportada e velocidade de recolher
+		st.briga = Pesca.novaBriga(st.peixe, math.max(dist, P.POUSO + 4),
+			{ TENSAO = Config.VARA.TENSAO * eq.tensao, RECOLHER = Config.VARA.RECOLHER * eq.recolher })
 		st.envio = 0
 		mudar(plr, st, "briga")
 		enviar(plr, { tipo = "briga", T = st.briga.T, E = 1, D = st.briga.D, D0 = st.briga.D0, corrida = false, inicio = true })
@@ -3591,7 +4531,14 @@ function ServidorPesca.iniciar(ctx)
 				local ev = st.agenda[st.idx][2]
 				st.idx += 1
 				if ev == "fisgada" then
-					st.peixe = forcado[plr] or Pesca.rolarPeixe(Pesca.regiaoEm(st.ponto.X), rng)
+					if forcado[plr] then
+						st.peixe = forcado[plr]
+					else
+						local eq = equip(plr) -- WILD-LOJAS: sorte da vara/molinete/isca; a isca é gasta na fisgada
+						local regiao = Pesca.regiaoEm(st.ponto.X)
+						st.peixe = Pesca.rolarPeixe(regiao, rng, Loja.modsPeixe(eq, regiao))
+						if eq.isca and ctx.gastarIsca then ctx.gastarIsca(plr) end
+					end
 					forcado[plr] = nil
 					st.t = P.JANELA
 					mudar(plr, st, "fisgada")
@@ -3658,9 +4605,10 @@ function ServidorPesca.iniciar(ctx)
 end
 
 return ServidorPesca
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Vara</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: a vara de pesca (Tool) de cada jogador, montada do ReplicatedStorage.Modelos.Vara. Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Vara</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: a vara de pesca (Tool) de cada jogador, montada do ReplicatedStorage.Modelos.Vara. Story: WILD-PESCA.
 -- Tool { Handle (Part invisível: -Z = direção da vara, Y = cima), Cabo/Porta/Molinete soldados, Seg1..Seg4 em cadeia de
 -- Motor6D "Junta" (Seg_k.Junta: o cliente enverga a vara girando o Transform), Seg4.Ponta (Attachment da linha) }.
+-- WILD-LOJAS: a vara equipada (Config.LOJA.VARAS) tinge os Seg/Cabo/ponta e escala a vara; o molinete tinge o Molinete.
 -- Tool.Grip: mão no cabo, vara inclinada Config.VARA.INCLINACAO para cima. NÃO conferido no Studio (ajustar no Config).
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
@@ -3678,11 +4626,27 @@ local function nova(cls, pai, nome, props)
 	return i
 end
 
---- Monta a Tool a partir do modelo (Modelos.Vara). -> Tool
-function Vara.criarTool(modelo)
+--- Cor de cada peça para a vara e o molinete do catálogo (nil = cores do Config.VARA). -> { [peça] = Color3 }
+function Vara.cores(vara, molinete)
+	local c = {}
+	for k, v in pairs(V.CORES) do c[k] = v end
+	if vara and vara.cores then
+		c["Cabo"] = vara.cores.Cabo or c["Cabo"]
+		for k = 1, 3 do c["Seg" .. k] = vara.cores.Seg or c["Seg" .. k] end
+		c["Seg4"] = vara.cores.Ponta or c["Seg4"]
+	end
+	if molinete and molinete.cor then c["Molinete"] = molinete.cor end
+	return c
+end
+
+--- Monta a Tool a partir do modelo (Modelos.Vara). eq = Loja.equipamento (vara/molinete; nil = a inicial). -> Tool
+function Vara.criarTool(modelo, eq)
 	local t = Instance.new("Tool")
 	t.Name = V.NOME
-	t.ToolTip = "Vara de pesca"
+	local item = eq and eq.vara
+	local esc = item and item.escala or 1
+	local cores = Vara.cores(item, eq and eq.molinete)
+	t.ToolTip = item and item.nome or "Vara de pesca"
 	t.CanBeDropped = false
 	t.RequiresHandle = true
 	local cabo, ponta = modelo:FindFirstChild("Cabo"), modelo:FindFirstChild("Seg4")
@@ -3693,6 +4657,12 @@ function Vara.criarTool(modelo)
 	local partes = {}
 	for _, n in ipairs({ "Cabo", "Porta", "Molinete", "Seg1", "Seg2", "Seg3", "Seg4" }) do
 		local p = modelo:FindFirstChild(n):Clone()
+		if esc ~= 1 then -- escala em volta do centro do cabo (as juntas abaixo usam a mesma escala)
+			local rot = p.CFrame - p.CFrame.Position
+			p.Size = p.Size * esc
+			p.CFrame = CFrame.new(cabo.Position + (p.Position - cabo.Position) * esc) * rot
+		end
+		if cores[n] then p.Color = cores[n] end
 		p.Anchored = false
 		p.CanCollide = false
 		p.CanTouch = false
@@ -3706,16 +4676,18 @@ function Vara.criarTool(modelo)
 	local anterior = handle
 	for k = 1, 4 do
 		local seg = partes["Seg" .. k]
-		local junta = base * CFrame.new(0, 0, -(V.SEGMENTOS[k] + CABO_CENTRO))
+		local junta = base * CFrame.new(0, 0, -(V.SEGMENTOS[k] + CABO_CENTRO) * esc)
 		nova("Motor6D", seg, "Junta", { Part0 = anterior, Part1 = seg, C0 = anterior.CFrame:ToObjectSpace(junta),
 			C1 = seg.CFrame:ToObjectSpace(junta) })
 		anterior = seg
 	end
-	local tip = base * CFrame.new(0, 0, -(V.SEGMENTOS[5] + CABO_CENTRO))
+	local tip = base * CFrame.new(0, 0, -(V.SEGMENTOS[5] + CABO_CENTRO) * esc)
 	nova("Attachment", partes.Seg4, "Ponta", { CFrame = partes.Seg4.CFrame:ToObjectSpace(tip) })
 	-- mão a MAO à frente do centro do cabo; vara gira 180° (molinete para baixo) e sobe INCLINACAO (ver cabeçalho)
 	t.Grip = CFrame.new(0, 0, -MAO) * CFrame.Angles(0, 0, -math.pi) * CFrame.Angles(V.INCLINACAO, 0, 0)
 	t:SetAttribute("Vara", true)
+	t:SetAttribute("Item", item and item.id or "")
+	t:SetAttribute("Molinete", eq and eq.molinete and eq.molinete.id or "")
 	return t
 end
 
@@ -3727,18 +4699,35 @@ function Vara.equipada(plr): boolean
 	return t ~= nil and t:IsA("Tool")
 end
 
---- Dá a vara ao jogador (mochila), se ele ainda não tem. modelo = Modelos.Vara
-function Vara.dar(plr, modelo)
+--- Dá a vara ao jogador (mochila), se ele ainda não tem. modelo = Modelos.Vara; eq = Loja.equipamento (WILD-LOJAS)
+function Vara.dar(plr, modelo, eq)
 	local mochila = plr:FindFirstChildOfClass("Backpack")
 	if not mochila or not modelo then return nil end
 	if mochila:FindFirstChild(V.NOME) or (plr.Character and plr.Character:FindFirstChild(V.NOME)) then return nil end
-	local t = Vara.criarTool(modelo)
+	local t = Vara.criarTool(modelo, eq)
 	t.Parent = mochila
 	return t
 end
 
+--- WILD-LOJAS: troca a vara do jogador pela do equipamento eq (mesmo lugar: na mão continua na mão). -> Tool
+function Vara.trocar(plr, modelo, eq)
+	local ch = plr.Character
+	local mochila = plr:FindFirstChildOfClass("Backpack")
+	local naMao = ch and ch:FindFirstChild(V.NOME)
+	local velha = naMao or (mochila and mochila:FindFirstChild(V.NOME))
+	if velha and eq and eq.vara and velha:GetAttribute("Item") == eq.vara.id
+		and velha:GetAttribute("Molinete") == (eq.molinete and eq.molinete.id) then return velha end
+	if velha then velha:Destroy() end
+	local t = Vara.dar(plr, modelo, eq)
+	if t and naMao then
+		local hum = ch:FindFirstChildOfClass("Humanoid")
+		if hum then pcall(function() hum:EquipTool(t) end) end
+	end
+	return t
+end
+
 return Vara
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Vegetacao</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: vegetação e rochas da Região 1 (Rio Esmeralda). Story: WILD-AMBIENTE (antes WILD-FATIA, só Parts).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">Vegetacao</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: vegetação e rochas da Região 1 (Rio Esmeralda). Story: WILD-AMBIENTE (antes WILD-FATIA, só Parts).
 -- Malhas 3D (tools/modelagem/vegetacao_param.py) em 3 pacotes enviados pela Open Cloud (Ids.modelos.veg_arvores,
 -- veg_rochas, veg_margem; InsertService:LoadAsset). Cada MeshPart vira um molde com CollisionFidelity escolhida
 -- (AssetService:CreateMeshPartAsync: Box para plantas, Hull para pedras/tronco caído) e é clonado com escala, giro,
@@ -4296,7 +5285,7 @@ function Vegetacao.construir(pai, area, espera)
 end
 
 return Vegetacao
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">VegetacaoCatalogo</string><ProtectedString name="Source"><![CDATA[-- GERADO por tools/modelagem/vegetacao_param.py (Blender). NÃO EDITAR. Story: WILD-AMBIENTE.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">VegetacaoCatalogo</string><ProtectedString name="Source"><![CDATA[-- GERADO por tools/modelagem/vegetacao_param.py (Blender). NÃO EDITAR. Story: WILD-AMBIENTE.
 -- Por malha: pacote (Ids.modelos), tipo, tris, tamanho (studs, eixos do Roblox) e centro = centro da caixa
 -- relativo ao ponto de apoio (chão / superfície da água). Árvores: raio e altura do colisor do tronco.
 return {
@@ -4324,7 +5313,7 @@ return {
 	Samambaia2 = { pacote = "veg_margem", tipo = "samambaia", tris = 280, tamanho = Vector3.new(5.382, 1.375, 4.986), centro = Vector3.new(-0.104, 0.687, 0.256) },
 	Tronco1 = { pacote = "veg_margem", tipo = "tronco", tris = 296, tamanho = Vector3.new(16.331, 2.625, 3.496), centro = Vector3.new(-0.016, 1.17, 0.083) },
 }
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000037"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000036"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">Barco</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o barco no cliente (Story: WILD-FATIA; WILD-EXPERIENCIA). Sentado no Assento (piloto): roda
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000003E"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000003D"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">Barco</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o barco no cliente (Story: WILD-FATIA; WILD-EXPERIENCIA). Sentado no Assento (piloto): roda
 -- Shared/ControleBarco no Heartbeat (o servidor deu a posse de rede ao piloto) com o acelerador/leme do VehicleSeat ou,
 -- se zerados, o analógico do celular (PlayerModule:GetControls():GetMoveVector(), Experiencia.entradaBarco), e a
 -- câmera de perseguição (Experiencia.cameraBarco: nunca no casco nem na água). Piloto ou passageiro: painel com
@@ -4449,7 +5438,7 @@ local function personagem(ch)
 end
 if plr.Character then personagem(plr.Character) end
 plr.CharacterAdded:Connect(personagem)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">BarcoVisual</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o que todo cliente vê nos barcos (Story: WILD-FATIA): motor de popa gira com o leme, hélice gira com o
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">BarcoVisual</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o que todo cliente vê nos barcos (Story: WILD-FATIA): motor de popa gira com o leme, hélice gira com o
 -- acelerador, espuma e ondulações na popa e borrifo na proa pela velocidade, som do motor com pitch pela velocidade.
 -- Só apresentação (Motor6D.Transform e Rate locais); nada disso replica nem decide jogo.
 local RunService = game:GetService("RunService")
@@ -4495,7 +5484,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	for b in pairs(angHelice) do if not b.Parent then angHelice[b] = nil end end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">Cardumes</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cardumes visíveis no rio (SÓ no cliente, Story: WILD-PESCA). Config.CARDUMES: em cada zona (x ao longo
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">Cardumes</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cardumes visíveis no rio (SÓ no cliente, Story: WILD-PESCA). Config.CARDUMES: em cada zona (x ao longo
 -- do rio) de 6 a 12 peixes (semente fixa) nadam em volta de um líder que passeia pela zona; o z fica dentro da água
 -- com MARGEM das margens (Terreno.centro/largura) e a profundidade em PROF. Espécies sorteadas pela raridade (as 7 não
 -- carpa são a carpa tingida, TEMPORÁRIA). LOD: zona além de LOD_LONGE some (Parent = nil, sem atualizar); além de
@@ -4576,7 +5565,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">Clima</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: chuva no cliente (Story: WILD-REGIAO1-FIX). A intensidade é Shared/Ambiente.chuva(tempo do servidor):
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">Clima</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: chuva no cliente (Story: WILD-REGIAO1-FIX). A intensidade é Shared/Ambiente.chuva(tempo do servidor):
 -- todos os jogadores veem a mesma chuva sem remoto. Gotas numa caixa em volta da câmera, respingos e anéis na água
 -- perto do que a câmera olha, nuvens do Terrain mais fechadas na chuva (cópia local). NÃO mexe no Lighting
 -- (só o build.py grava a luz no arquivo). Orçamento: ~GOTAS*0.55 + RESPINGOS*0.3 + ANEIS*0.7 partículas vivas.
@@ -4665,7 +5654,495 @@ local function passo(dt)
 	if nivel then superficie.CFrame = CFrame.new(foco.X, nivel + 0.05, foco.Z) end
 end
 RunService.RenderStepped:Connect(passo)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">Pesca</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cliente da pesca (Story: WILD-PESCA). Liga a interface (PescaUI/Interface), o mundo (PescaUI/Visual) e
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">Loja</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cliente das lojas (Story: WILD-LOJAS). Liga o painel (LojaUI/Painel) aos remotos: só manda intenções
+-- (comprar, equipar, robux); posse, saldo e equipados chegam pelo remoto Dados; o prompt da loja no mundo manda
+-- { tipo = "abrir", aba } pelo remoto Loja. Preço real dos itens de Robux: MarketplaceService:GetProductInfo.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Config = require(RS.Shared.Config)
+local Loja = require(RS.Shared.Loja)
+local Ids = require(RS.Shared.Ids)
+local T = require(RS.Shared.TextosLoja)
+local Painel = require(script.Parent:WaitForChild("LojaUI"):WaitForChild("Painel"))
+
+local eu = Players.LocalPlayer
+local pg = eu:WaitForChild("PlayerGui")
+local remotos = RS:WaitForChild("Remotos")
+local modelos = RS:WaitForChild("Modelos", 20)
+local ui = Painel.criar(pg, Config, Loja, Ids, T, workspace.CurrentCamera, modelos)
+local avisoAte = 0
+
+local function aviso(chave)
+	ui:aviso(T.AVISOS[chave] or chave)
+	avisoAte = os.clock() + 2.6
+end
+
+function ui.on.comprar(cat, id) remotos.Loja:FireServer("comprar", cat, id) end
+function ui.on.equipar(cat, id) remotos.Loja:FireServer("equipar", cat, id) end
+function ui.on.robux(cat, id) remotos.Loja:FireServer("robux", cat, id) end
+
+remotos.Loja.OnClientEvent:Connect(function(ev)
+	if type(ev) ~= "table" then return end
+	if ev.tipo == "abrir" then
+		ui:abrir(ev.aba)
+	elseif ev.tipo == "resultado" then
+		if ev.ok then
+			aviso(ev.acao == "comprar" and (ev.cat == "iscas" and "ok_comprar_isca" or "ok_comprar") or ("ok_" .. tostring(ev.acao)))
+		else
+			aviso(ev.motivo or "argumento")
+		end
+	end
+end)
+remotos.Dados.OnClientEvent:Connect(function(d)
+	if type(d) == "table" and type(d.loja) == "table" then ui:dados(d) end
+end)
+remotos.Loja:FireServer("estado")
+
+-- preço real em Robux (o do Config é só a sugestão)
+task.spawn(function()
+	ui.precosRobux = {}
+	for _, cat in ipairs(Loja.CATEGORIAS) do
+		for _, it in ipairs(Loja.lista(cat)) do
+			local id, tipo = Loja.idRobux(it, Ids)
+			if id ~= 0 then
+				local ok, info = pcall(function()
+					return MarketplaceService:GetProductInfo(id, tipo == "passe" and Enum.InfoType.GamePass or Enum.InfoType.Product)
+				end)
+				if ok and type(info) == "table" and info.PriceInRobux then ui.precosRobux[it.id] = info.PriceInRobux end
+			end
+		end
+	end
+end)
+
+-- moeda do HUD da pesca com o ícone do pack (a PescaGui nasce no Pesca.client)
+task.spawn(function()
+	for _ = 1, 20 do
+		if Painel.decorarHud(pg, Ids) then break end
+		task.wait(0.5)
+	end
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	ui:passo(dt)
+	if avisoAte > 0 and os.clock() > avisoAte then
+		avisoAte = 0
+		ui:aviso(nil)
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000000000000000000000000000036"><Properties><string name="Name">LojaUI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000035"><Properties><string name="Name">Painel</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: painel das lojas e botões do HUD (Story: WILD-LOJAS). Só apresentação: quem decide é o servidor.
+-- Mobile primeiro: desenhado em "unidades de celular" (altura 360) e ampliado no PC (UIScale, como PescaUI/Interface).
+-- Ícones e botões do pack SKILLTEUS V8 dev-supply enviados como Image do dono (Ids.imagens: ui_loja, ui_vip, ui_comprar,
+-- ic_*). HUD: botões Loja e VIP embaixo do botão de peixes (canto de cima, longe do pulo, do analógico e da briga).
+-- Painel: abas Barcos / Varas / Molinetes / Iscas / VIP; cards com vista 3D (ViewportFrame: barco de
+-- ReplicatedStorage.Modelos.Barcos, vara de Modelos.Vara tingida), barras de status, preço com moeda (ou diamante =
+-- Robux), estados comprar / equipar / equipado / chegando em breve; diálogo de confirmação; aviso de moedas insuficientes.
+-- O cliente liga ui.on.comprar(cat, id), ui.on.equipar(cat, id), ui.on.robux(cat, id) e chama ui:dados / abrir / aviso.
+local Painel = {}
+
+local BRANCO = Color3.fromRGB(255, 255, 255)
+local ESCURO = Color3.fromRGB(16, 26, 30)
+local PAINEL = Color3.fromRGB(22, 36, 40)
+local CARD = Color3.fromRGB(32, 50, 56)
+local DESTAQUE = Color3.fromRGB(64, 196, 150)
+local OURO = Color3.fromRGB(250, 204, 72)
+local PERIGO = Color3.fromRGB(232, 84, 64)
+local AZUL = Color3.fromRGB(44, 96, 112)
+local ABAS = { "barcos", "varas", "molinetes", "iscas", "vip" }
+local CARD_L, CARD_A = 176, 196
+
+local function nova(cls, pai, nome, props)
+	local i = Instance.new(cls)
+	i.Name = nome
+	for k, v in pairs(props or {}) do i[k] = v end
+	i.Parent = pai
+	return i
+end
+local function canto(o, r) nova("UICorner", o, "Canto", { CornerRadius = UDim.new(0, r or 10) }) end
+local function borda(o, cor, esp, tr) nova("UIStroke", o, "Borda", { Color = cor or ESCURO, Thickness = esp or 2, Transparency = tr or 0.2 }) end
+local function caixa(pai, nome, tam, pos, cor, tr, props)
+	local f = nova("Frame", pai, nome, { Size = tam, Position = pos, BackgroundColor3 = cor or PAINEL, BackgroundTransparency = tr or 0.1,
+		BorderSizePixel = 0 })
+	for k, v in pairs(props or {}) do f[k] = v end
+	return f
+end
+local function texto(pai, nome, tam, pos, txt, ts, cor, props)
+	local t = nova("TextLabel", pai, nome, { Size = tam, Position = pos, BackgroundTransparency = 1, Text = txt or "", TextSize = ts or 14,
+		TextColor3 = cor or BRANCO, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left })
+	for k, v in pairs(props or {}) do t[k] = v end
+	return t
+end
+local function botao(pai, nome, tam, pos, txt, ts, cor, props)
+	local b = nova("TextButton", pai, nome, { Size = tam, Position = pos, BackgroundColor3 = cor or DESTAQUE, BorderSizePixel = 0,
+		Text = txt or "", TextSize = ts or 15, TextColor3 = BRANCO, Font = Enum.Font.GothamBold, AutoButtonColor = true })
+	for k, v in pairs(props or {}) do b[k] = v end
+	canto(b, 10)
+	borda(b, ESCURO, 2, 0.35)
+	return b
+end
+local function imagem(id) return (id and id ~= 0) and ("rbxassetid://" .. string.format("%.0f", id)) or "" end
+local function icone(pai, nome, tam, pos, id, props)
+	local i = nova("ImageLabel", pai, nome, { Size = tam, Position = pos, BackgroundTransparency = 1, Image = imagem(id),
+		ScaleType = Enum.ScaleType.Fit })
+	for k, v in pairs(props or {}) do i[k] = v end
+	return i
+end
+--- Botão de imagem do pack (ImageButton; sem a imagem aprovada, a cor de fundo e o texto de reserva aparecem).
+local function botaoImagem(pai, nome, tam, pos, id, reserva, cor, props)
+	local b = nova("ImageButton", pai, nome, { Size = tam, Position = pos, Image = imagem(id), ScaleType = Enum.ScaleType.Fit,
+		BackgroundColor3 = cor or DESTAQUE, BackgroundTransparency = (id and id ~= 0) and 1 or 0, BorderSizePixel = 0, AutoButtonColor = true })
+	for k, v in pairs(props or {}) do b[k] = v end
+	canto(b, 10)
+	if not (id and id ~= 0) then
+		texto(b, "Reserva", UDim2.fromScale(1, 1), UDim2.new(), reserva, 15, BRANCO, { TextXAlignment = Enum.TextXAlignment.Center })
+	end
+	return b
+end
+
+--- 12345 -> "12.345"
+function Painel.numero(n)
+	local s = tostring(math.floor(n or 0))
+	local out = s:reverse():gsub("(%d%d%d)", "%1."):reverse()
+	if out:sub(1, 1) == "." then out = out:sub(2) end
+	return out
+end
+
+-- cores de cada peça da vara para o item (mesma regra do servidor: Modules/Vara.cores)
+local function coresVara(Config, vara, mol)
+	local c = {}
+	for k, v in pairs(Config.VARA.CORES) do c[k] = v end
+	if vara and vara.cores then
+		c["Cabo"] = vara.cores.Cabo or c["Cabo"]
+		for k = 1, 3 do c["Seg" .. k] = vara.cores.Seg end
+		c["Seg4"] = vara.cores.Ponta or c["Seg4"]
+	end
+	if mol and mol.cor then c["Molinete"] = mol.cor end
+	return c
+end
+
+--- Põe o modelo m (Model) na vista vp com uma câmera que enquadra a caixa dele. -> passo(dt) que gira o modelo
+function Painel.vista(vp, m)
+	for _, c in ipairs(vp:GetChildren()) do
+		if c:IsA("Model") or c:IsA("Camera") or c:IsA("BasePart") then c:Destroy() end
+	end
+	if not m then return nil end
+	m.Parent = vp
+	local cf, tam = m:GetBoundingBox()
+	local centro = cf.Position
+	local r = math.max(tam.X, tam.Y, tam.Z)
+	local cam = nova("Camera", vp, "Camera", { FieldOfView = 30 })
+	cam.CFrame = CFrame.lookAt(centro + Vector3.new(r * 1.25, r * 0.7, r * 1.6), centro)
+	vp.CurrentCamera = cam
+	local rel = CFrame.new(centro):ToObjectSpace(m:GetPivot()) -- o modelo gira em volta do centro da caixa
+	local a = 0
+	return function(dt)
+		a += dt * 0.6
+		m:PivotTo(CFrame.new(centro) * CFrame.Angles(0, a, 0) * rel)
+	end
+end
+
+--- Cria o HUD da loja e o painel em playerGui. Ids = Shared/Ids; modelos = ReplicatedStorage.Modelos (ou nil). -> ui
+function Painel.criar(playerGui, Config, Loja, Ids, T, camera, modelos)
+	local img = Ids.imagens or {}
+	local ui = { on = {}, abaAtual = "barcos", dadosAtuais = nil, cards = {}, giros = {}, pendente = nil }
+	local function chamar(n, ...) if ui.on[n] then ui.on[n](...) end end
+	local sg = nova("ScreenGui", playerGui, "LojaGui", { ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 7,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+	local raiz = caixa(sg, "Raiz", UDim2.fromScale(1, 1), UDim2.new(), PAINEL, 1)
+	local escala = nova("UIScale", raiz, "Escala", { Scale = 1 })
+	ui.gui, ui.raiz = sg, raiz
+	local function ajustar()
+		local vp = camera and camera.ViewportSize
+		if not vp then return end
+		local s = math.clamp(vp.Y / 360, 1, 1.6)
+		escala.Scale = s
+		raiz.Size = UDim2.fromScale(1 / s, 1 / s)
+	end
+
+	-- HUD: Loja e VIP embaixo do botão de peixes (PescaUI: 132 x 44 em (direita 10, topo 8))
+	ui.botaoLoja = botaoImagem(raiz, "BotaoLoja", UDim2.fromOffset(52, 52), UDim2.new(1, -10, 0, 58), img.ui_loja, "Loja", AZUL,
+		{ AnchorPoint = Vector2.new(1, 0) })
+	ui.botaoVip = botaoImagem(raiz, "BotaoVip", UDim2.fromOffset(52, 52), UDim2.new(1, -68, 0, 58), img.ui_vip, "VIP", OURO,
+		{ AnchorPoint = Vector2.new(1, 0) })
+	ui.botaoLoja.Activated:Connect(function() ui:abrir(ui.abaAtual == "vip" and "barcos" or ui.abaAtual) end)
+	ui.botaoVip.Activated:Connect(function() ui:abrir("vip") end)
+
+	-- painel
+	local p = caixa(raiz, "Painel", UDim2.fromOffset(600, 304), UDim2.fromScale(0.5, 0.5), PAINEL, 0.04,
+		{ AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 10 })
+	canto(p, 14)
+	borda(p, ESCURO, 2, 0.1)
+	ui.painel = p
+	ui.titulo = texto(p, "Titulo", UDim2.fromOffset(250, 34), UDim2.fromOffset(14, 6), "", 20)
+	local saldo = caixa(p, "Saldo", UDim2.fromOffset(176, 36), UDim2.new(1, -236, 0, 6), ESCURO, 0.3)
+	canto(saldo, 10)
+	icone(saldo, "Moeda", UDim2.fromOffset(28, 28), UDim2.fromOffset(6, 4), img.ic_moeda)
+	ui.saldo = texto(saldo, "Valor", UDim2.fromOffset(136, 36), UDim2.fromOffset(38, 0), "0", 18, OURO)
+	ui.botaoFechar = botao(p, "Fechar", UDim2.fromOffset(44, 44), UDim2.new(1, -52, 0, 2), T.FECHAR, 20, PERIGO)
+	ui.botaoFechar.Activated:Connect(function() ui:fechar() end)
+	ui.abas = {}
+	for i, a in ipairs(ABAS) do
+		local b = botao(p, "Aba_" .. a, UDim2.fromOffset(110, 44), UDim2.fromOffset(13 + (i - 1) * 116, 48), T.ABAS[a], 15,
+			a == "vip" and Color3.fromRGB(176, 128, 30) or AZUL)
+		if a == "vip" then icone(b, "Icone", UDim2.fromOffset(30, 30), UDim2.fromOffset(6, 7), img.ui_vip) end
+		b.Activated:Connect(function() ui:aba(a) end)
+		ui.abas[a] = b
+	end
+	ui.lista = nova("ScrollingFrame", p, "Lista", { Size = UDim2.fromOffset(580, 204), Position = UDim2.fromOffset(10, 96),
+		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, ScrollingDirection = Enum.ScrollingDirection.X,
+		CanvasSize = UDim2.new() })
+	nova("UIListLayout", ui.lista, "Layout", { Padding = UDim.new(0, 8), FillDirection = Enum.FillDirection.Horizontal,
+		SortOrder = Enum.SortOrder.LayoutOrder })
+	ui.toast = texto(p, "Aviso", UDim2.fromOffset(380, 32), UDim2.new(0.5, 0, 1, -6), "", 15, BRANCO,
+		{ AnchorPoint = Vector2.new(0.5, 1), BackgroundTransparency = 0.15, BackgroundColor3 = ESCURO, Visible = false,
+			TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 5 })
+	canto(ui.toast, 10)
+
+	-- diálogo (confirmação / moedas insuficientes)
+	local dlg = caixa(raiz, "Dialogo", UDim2.fromOffset(360, 176), UDim2.fromScale(0.5, 0.5), ESCURO, 0.02,
+		{ AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 20 })
+	canto(dlg, 14)
+	borda(dlg, OURO, 2, 0.2)
+	ui.dialogo = dlg
+	ui.dlgTexto = texto(dlg, "Texto", UDim2.new(1, -28, 0, 96), UDim2.fromOffset(14, 10), "", 17, BRANCO,
+		{ TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Center })
+	ui.dlgSim = botaoImagem(dlg, "Sim", UDim2.fromOffset(140, 52), UDim2.fromOffset(28, 112), img.ui_comprar, T.SIM, DESTAQUE)
+	ui.dlgNao = botao(dlg, "Cancelar", UDim2.fromOffset(140, 48), UDim2.new(1, -168, 0, 114), T.CANCELAR, 16, Color3.fromRGB(96, 104, 110))
+	ui.dlgSim.Activated:Connect(function()
+		local pend = ui.pendente
+		ui:fecharDialogo()
+		if pend then chamar(pend.acao, pend.cat, pend.id) end
+	end)
+	ui.dlgNao.Activated:Connect(function() ui:fecharDialogo() end)
+
+	local function d() return ui.dadosAtuais or { dinheiro = 0, loja = { barcos = {}, varas = {}, molinetes = {}, iscas = {}, equip = {} } } end
+
+	local function itensDa(aba)
+		local t = {}
+		if aba == "vip" then
+			for _, cat in ipairs(Loja.CATEGORIAS) do
+				for _, it in ipairs(Loja.lista(cat)) do if it.robux then table.insert(t, { cat, it }) end end
+			end
+		else
+			for _, it in ipairs(Loja.lista(aba)) do table.insert(t, { aba, it }) end
+		end
+		return t
+	end
+
+	local STATUS = {
+		barcos = { { "vmax", "ic_velocidade" }, { "acel", "ic_relogio" }, { "giro", "ic_giro" }, { "estab", "ic_martelo" },
+			{ "assentos", nil }, { "carga", "ic_bau" } },
+		varas = { { "alcance", "ic_alvo" }, { "tensao", "ic_martelo" }, { "recolher", "ic_relogio" }, { "sorte", "ic_sorte" } },
+		molinetes = { { "tensao", "ic_martelo" }, { "recolher", "ic_relogio" }, { "sorte", "ic_sorte" } },
+		iscas = { { "sorte", "ic_sorte" } },
+	}
+
+	local function vistaDe(card, cat, it)
+		if not modelos then return end
+		local m
+		if cat == "barcos" then
+			local v = modelos:FindFirstChild("Barcos") and modelos.Barcos:FindFirstChild(it.id)
+			m = v and v:Clone()
+		elseif cat == "varas" or cat == "molinetes" then
+			local v = modelos:FindFirstChild("Vara")
+			if v then
+				m = v:Clone()
+				local cores = coresVara(Config, cat == "varas" and it or Loja.inicial("varas"), cat == "molinetes" and it or nil)
+				for _, pt in ipairs(m:GetChildren()) do
+					if pt:IsA("BasePart") and cores[pt.Name] then pt.Color = cores[pt.Name] end
+				end
+			end
+		end
+		if m then
+			local passo = Painel.vista(card.vista, m)
+			if passo then table.insert(ui.giros, passo) end
+		end
+	end
+
+	local function card(cat, it, ordem)
+		local dd = d()
+		local lj = dd.loja
+		local c = caixa(ui.lista, "Card_" .. it.id, UDim2.fromOffset(CARD_L, CARD_A), UDim2.new(), CARD, 0.05, { LayoutOrder = ordem })
+		canto(c, 12)
+		if it.vip then borda(c, OURO, 2, 0.1) end
+		local tem = Loja.tem(lj, cat, it.id)
+		local equipado = (lj.equip or {})[Loja.EQUIP[cat]] == it.id
+		local disp = Loja.disponivel(cat, it, Ids)
+		local nome = it.nome
+		if cat == "iscas" and (lj.iscas[it.id] or 0) > 0 then nome = nome .. " x" .. lj.iscas[it.id] end
+		texto(c, "Nome", UDim2.fromOffset(164, 20), UDim2.fromOffset(6, 3), nome, 14, it.vip and OURO or BRANCO, { TextScaled = true })
+		local reg = { frame = c }
+		if cat == "iscas" then
+			reg.vista = caixa(c, "Vista", UDim2.fromOffset(164, 58), UDim2.fromOffset(6, 24), Color3.fromRGB(34, 70, 76), 0.2)
+			icone(reg.vista, "Icone", UDim2.fromOffset(54, 54), UDim2.new(0.5, -27, 0, 2), img[it.icone or "ic_sorte"])
+		else
+			reg.vista = nova("ViewportFrame", c, "Vista", { Size = UDim2.fromOffset(164, 58), Position = UDim2.fromOffset(6, 24),
+				BackgroundColor3 = Color3.fromRGB(34, 70, 76), BackgroundTransparency = 0.2, BorderSizePixel = 0,
+				Ambient = Color3.fromRGB(150, 150, 150), LightColor = Color3.fromRGB(255, 244, 228), LightDirection = Vector3.new(-1, -1, -0.5) })
+		end
+		canto(reg.vista, 8)
+		if not disp then
+			reg.selo = texto(c, "Selo", UDim2.fromOffset(164, 20), UDim2.fromOffset(6, 62), T.EM_BREVE, 13, ESCURO,
+				{ BackgroundTransparency = 0.05, BackgroundColor3 = OURO, TextXAlignment = Enum.TextXAlignment.Center })
+		elseif equipado then
+			reg.selo = texto(c, "Selo", UDim2.fromOffset(84, 18), UDim2.fromOffset(6, 64), cat == "iscas" and T.NO_ANZOL or T.EQUIPADO, 12,
+				ESCURO, { BackgroundTransparency = 0.05, BackgroundColor3 = DESTAQUE, TextXAlignment = Enum.TextXAlignment.Center })
+		end
+		-- status: 2 colunas x 3 linhas (ícone + barra, ou ícone + número)
+		local lista = STATUS[cat] or {}
+		for i, s in ipairs(lista) do
+			local col, lin = (i - 1) % 2, math.floor((i - 1) / 2)
+			local x, y = 6 + col * 84, 86 + lin * 16
+			if s[1] == "assentos" then
+				texto(c, "Status_assentos", UDim2.fromOffset(80, 14), UDim2.fromOffset(x, y), string.format(T.LUGARES, it.assentos or 1), 11)
+			else
+				icone(c, "Icone_" .. s[1], UDim2.fromOffset(14, 14), UDim2.fromOffset(x, y), img[s[2]])
+				if s[1] == "carga" then
+					texto(c, "Status_carga", UDim2.fromOffset(62, 14), UDim2.fromOffset(x + 18, y), tostring(it.carga or 0), 12)
+				else
+					local fundo = caixa(c, "Status_" .. s[1], UDim2.fromOffset(62, 7), UDim2.fromOffset(x + 18, y + 4), ESCURO, 0.1)
+					canto(fundo, 3)
+					local cheio = caixa(fundo, "Barra", UDim2.fromScale(Loja.barra(s[1], it[s[1]]), 1), UDim2.new(), OURO, 0)
+					canto(cheio, 3)
+				end
+			end
+		end
+		if cat == "iscas" then
+			local nomes = {}
+			for _, e in ipairs(Config.ESPECIES) do if it.especies and it.especies[e.id] then table.insert(nomes, e.nome) end end
+			texto(c, "Bonus", UDim2.fromOffset(164, 28), UDim2.fromOffset(6, 102), #nomes > 0 and string.format(T.BONUS, table.concat(nomes, ", "))
+				or T.SEM_BONUS, 11, BRANCO, { TextWrapped = true })
+		end
+		-- preço
+		local preco
+		if it.robux then
+			icone(c, "IconePreco", UDim2.fromOffset(18, 18), UDim2.fromOffset(6, 132), img.ic_diamante)
+			preco = string.format(T.ROBUX, tostring(ui.precosRobux and ui.precosRobux[it.id] or it.robux.preco))
+		else
+			icone(c, "IconePreco", UDim2.fromOffset(18, 18), UDim2.fromOffset(6, 132), img.ic_moeda)
+			preco = (it.preco or 0) == 0 and T.GRATIS or Painel.numero(it.preco)
+		end
+		if cat == "iscas" then preco = preco .. " · " .. string.format(T.PACOTE, it.pacote) end
+		texto(c, "Preco", UDim2.fromOffset(140, 18), UDim2.fromOffset(28, 132), (tem and cat ~= "iscas") and T.SEU or preco, 14, OURO)
+		-- ação
+		local function confirmar()
+			if it.robux then
+				ui.pendente = { acao = "robux", cat = cat, id = it.id }
+				ui:dialogar(string.format(T.CONFIRMAR_ROBUX, it.nome), true)
+			elseif (d().dinheiro or 0) < (it.preco or 0) then
+				ui.pendente = nil
+				ui:dialogar(string.format(T.SEM_MOEDAS, Painel.numero((it.preco or 0) - (d().dinheiro or 0))), false)
+			else
+				ui.pendente = { acao = "comprar", cat = cat, id = it.id }
+				ui:dialogar(string.format(T.CONFIRMAR, it.nome, Painel.numero(it.preco or 0)), true)
+			end
+		end
+		local yb = CARD_A - 48
+		if not disp then
+			texto(c, "Estado", UDim2.fromOffset(164, 44), UDim2.fromOffset(6, yb), T.EM_BREVE_CURTO, 15, Color3.fromRGB(180, 190, 196),
+				{ TextXAlignment = Enum.TextXAlignment.Center })
+		elseif cat == "iscas" then
+			reg.comprar = botaoImagem(c, "Comprar", UDim2.fromOffset(96, 44), UDim2.fromOffset(6, yb), img.ui_comprar, T.SIM, DESTAQUE)
+			reg.comprar.Activated:Connect(confirmar)
+			if tem and not equipado then
+				reg.equipar = botao(c, "Equipar", UDim2.fromOffset(62, 44), UDim2.fromOffset(108, yb), T.USAR, 15, AZUL)
+				reg.equipar.Activated:Connect(function() chamar("equipar", cat, it.id) end)
+			end
+		elseif not tem then
+			reg.comprar = botaoImagem(c, "Comprar", UDim2.fromOffset(164, 44), UDim2.fromOffset(6, yb), img.ui_comprar, T.SIM, DESTAQUE)
+			reg.comprar.Activated:Connect(confirmar)
+		elseif not equipado then
+			reg.equipar = botao(c, "Equipar", UDim2.fromOffset(164, 44), UDim2.fromOffset(6, yb), cat == "barcos" and T.USAR or T.EQUIPAR, 16, AZUL)
+			reg.equipar.Activated:Connect(function() chamar("equipar", cat, it.id) end)
+		else
+			texto(c, "Estado", UDim2.fromOffset(164, 44), UDim2.fromOffset(6, yb), T.EQUIPADO, 16, DESTAQUE,
+				{ TextXAlignment = Enum.TextXAlignment.Center })
+		end
+		ui.cards[it.id] = reg
+		vistaDe(reg, cat, it)
+	end
+
+	local function montar()
+		ui.giros = {}
+		ui.cards = {}
+		for _, c in ipairs(ui.lista:GetChildren()) do
+			if c:IsA("Frame") then c:Destroy() end
+		end
+		local itens = itensDa(ui.abaAtual)
+		for i, x in ipairs(itens) do card(x[1], x[2], i) end
+		ui.lista.CanvasSize = UDim2.fromOffset(#itens * (CARD_L + 8), 0)
+		for a, b in pairs(ui.abas) do
+			b.BackgroundTransparency = a == ui.abaAtual and 0 or 0.45
+		end
+		ui.titulo.Text = T.TITULO[ui.abaAtual]
+	end
+	ui.montar = montar
+
+	--- Dados do servidor (remoto Dados: dinheiro e loja).
+	function ui:dados(dd)
+		self.dadosAtuais = dd
+		self.saldo.Text = Painel.numero(dd.dinheiro or 0)
+		if self.painel.Visible then montar() end
+	end
+	--- Abre o painel na aba.
+	function ui:abrir(aba)
+		self.abaAtual = table.find(ABAS, aba) and aba or "barcos"
+		self.painel.Visible = true
+		montar()
+	end
+	function ui:aba(aba)
+		self.abaAtual = aba
+		montar()
+	end
+	function ui:fechar()
+		self.painel.Visible = false
+		self:fecharDialogo()
+		self.giros = {}
+	end
+	--- Diálogo: comConfirmar = Comprar + Cancelar; senão só Entendi.
+	function ui:dialogar(txt, comConfirmar)
+		self.dlgTexto.Text = txt
+		self.dlgSim.Visible = comConfirmar == true
+		self.dlgNao.Text = comConfirmar and T.CANCELAR or T.OK
+		self.dlgNao.Position = comConfirmar and UDim2.new(1, -168, 0, 114) or UDim2.new(0.5, -70, 0, 114)
+		self.dialogo.Visible = true
+	end
+	function ui:fecharDialogo()
+		self.dialogo.Visible = false
+		self.pendente = nil
+	end
+	--- Aviso curto no rodapé do painel (o cliente esconde depois de uns segundos).
+	function ui:aviso(txt)
+		self.toast.Text = txt or ""
+		self.toast.Visible = txt ~= nil and txt ~= ""
+	end
+	--- Gira as vistas 3D da aba aberta.
+	function ui:passo(dt)
+		if not self.painel.Visible then return end
+		for _, f in ipairs(self.giros) do f(dt) end
+	end
+
+	if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajustar) end
+	ajustar()
+	return ui
+end
+
+--- Moeda do HUD da pesca (PescaGui.Raiz.HUD.Moeda) vira o ícone de moeda do pack.
+function Painel.decorarHud(playerGui, Ids)
+	local id = (Ids.imagens or {}).ic_moeda
+	local pg = playerGui:FindFirstChild("PescaGui")
+	local m = pg and pg:FindFirstChild("Raiz") and pg.Raiz:FindFirstChild("HUD") and pg.Raiz.HUD:FindFirstChild("Moeda")
+	if not (m and id and id ~= 0) or m:FindFirstChild("Icone") then return false end
+	m.BackgroundTransparency = 1
+	local b = m:FindFirstChildOfClass("UIStroke")
+	if b then b.Enabled = false end
+	icone(m, "Icone", UDim2.new(1, 4, 1, 4), UDim2.fromOffset(-2, -2), id)
+	return true
+end
+
+return Painel
+]]></ProtectedString></Properties></Item></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000037"><Properties><string name="Name">Pesca</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cliente da pesca (Story: WILD-PESCA). Liga a interface (PescaUI/Interface), o mundo (PescaUI/Visual) e
 -- os remotos. O cliente só manda intenções; a fase vem do atributo "Pesca" do Player (servidor).
 -- Controles: celular = botão grande (segurar = carregar/recolher; tocar = PUXAR); PC = botão, clique esquerdo ou Espaço.
 -- Mira = direção da câmera no plano XZ. WILD-EXPERIENCIA: dica da primeira vez (até o 1º lance), "PEGAR VARA" sem a
@@ -4724,7 +6201,8 @@ end
 local function pontoPrevia(f)
 	local hrp = eu.Character and eu.Character:FindFirstChild("HumanoidRootPart")
 	if not hrp then return nil end
-	local d = Pesca.distancia(math.max(f, Config.PESCA.FORCA_MIN))
+	local alcance = eu:GetAttribute("VaraAlcance") or 1 -- WILD-LOJAS: a vara equipada lança mais longe
+	local d = Pesca.distancia(math.max(f, Config.PESCA.FORCA_MIN), alcance)
 	local p = hrp.Position + mira() * d
 	local h, _, ag = Terreno.coluna(p.X, p.Z)
 	local ok = ag ~= nil and ag - h >= Config.PESCA.PROF_MIN
@@ -4735,7 +6213,7 @@ local function pontoPrevia(f)
 			local hh, _, a2 = Terreno.coluna(x, z)
 			if not a2 then return nil end
 			return a2, a2 - hh
-		end, nil)
+		end, nil, alcance)
 		if p2 then fim, ok = p2, true end
 	end
 	return hrp.Position + Vector3.new(0, Config.PESCA.ALTURA_PONTA - 1, 0), fim, ok
@@ -4880,7 +6358,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	vis.passo(dt)
 end)
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000000000000000000000000000035"><Properties><string name="Name">PescaUI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: interface da pesca (mobile primeiro; PC com UIScale). Story: WILD-PESCA. Só apresentação: nada de regra.
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000000000000000000000000000003C"><Properties><string name="Name">PescaUI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000038"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: interface da pesca (mobile primeiro; PC com UIScale). Story: WILD-PESCA. Só apresentação: nada de regra.
 -- Telas: HUD (moedas, nível, XP), botão de ação grande (LANÇAR segurando / PUXAR! / SEGURAR), arco de força em volta
 -- do botão, Recolher, aviso de fisgada com a janela, painel da briga (tensão com zona verde, fôlego do peixe, linha),
 -- cartão da captura, inventário com venda (um, selecionados, tudo, proteger favoritos/raros), avisos curtos.
@@ -5313,7 +6791,7 @@ function Interface.criar(playerGui, Config, T, camera)
 end
 
 return Interface
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">PainelBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: painel do barco (Story: WILD-EXPERIENCIA; antes dentro do Barco.client). Velocímetro (só piloto) e
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000039"><Properties><string name="Name">PainelBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: painel do barco (Story: WILD-EXPERIENCIA; antes dentro do Barco.client). Velocímetro (só piloto) e
 -- botão "Sair do barco" (piloto e passageiro), no canto de cima à direita, embaixo do botão Peixes: longe do pulo e
 -- do analógico do Roblox e acima do arco do LANÇAR. Mesmas "unidades de celular" da PescaUI (altura 360, UIScale).
 local PainelBarco = {}
@@ -5362,7 +6840,7 @@ function PainelBarco.criar(playerGui, camera)
 end
 
 return PainelBarco
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">Peixes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: peixes visuais no cliente (cardumes, peixe na mão). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003A"><Properties><string name="Name">Peixes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: peixes visuais no cliente (cardumes, peixe na mão). Story: WILD-PESCA.
 -- Clona ReplicatedStorage.Modelos.Carpa (malha com ossos) e aplica o visual da espécie (Config.ESPECIES[].visual):
 -- espécies com visual.temporario = true usam a carpa TINGIDA (SurfaceAppearance.Color) e ESCALADA (Model:ScaleTo) como
 -- substituta TEMPORÁRIA até ganharem malha própria. Nado: NadoPeixe (Bone.Transform); sem ossos (reserva) o peixe
@@ -5462,7 +6940,7 @@ function Peixes.vitrine(vp, especieId)
 end
 
 return Peixes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">Visual</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o mundo da pesca no cliente (de TODOS os jogadores, pelos atributos do Player que o ServidorPesca grava).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003B"><Properties><string name="Name">Visual</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o mundo da pesca no cliente (de TODOS os jogadores, pelos atributos do Player que o ServidorPesca grava).
 -- Story: WILD-PESCA. Boia (Part local) + linha (Beam da Ponta da vara até a boia), voo em arco, respingo e ondulações
 -- no pouso, boia balançando, mordiscadas (mergulhos curtos), fisgada (afunda com respingo), briga (linha treme, boia
 -- vem para perto, vara enverga girando o Transform das juntas Seg1..4), peixe na mão (pose segurando) e as poses
@@ -5773,4 +7251,4 @@ function Visual.iniciar(ctx)
 end
 
 return Visual
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000038"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000039"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000003F"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000040"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

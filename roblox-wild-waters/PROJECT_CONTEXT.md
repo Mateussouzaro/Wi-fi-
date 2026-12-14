@@ -121,5 +121,6 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
   Renders `production/qa/evidence/wild-loja-*.png` (vista 3D = imagem do jon14 no render).
 - **Robux:** produto `isca_dourada` 3745520157 criado pela Open Cloud; passes = 403 (chave sem escopo game-pass): passos em
   `design/robux-produtos.md`. Ferramenta idempotente `tools/criar_robux.py`.
+- Smoke real Saved 15: 70/70 (inclui compra salva no DataStore, equipar, barco escolhido) -> **Published v15**.
 - **Pendente:** ids das malhas dos barcos novos (outro agente), ids dos passes, `carga` do barco ainda só informativa,
   conferir no celular as vistas 3D e o toque nos cards.
