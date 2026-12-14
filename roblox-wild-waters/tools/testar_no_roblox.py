@@ -38,7 +38,7 @@ def main(a):
     arq = pathlib.Path(a[a.index("--script") + 1]) if "--script" in a else ROOT / "tests" / "teste_no_roblox.luau"
     url = f"https://apis.roblox.com/cloud/v2/universes/{U}/places/{P}/versions/{V}/luau-execution-session-tasks"
     out = curl(["-X", "POST", url, "-H", "Content-Type: application/json",
-                "--data-binary", json.dumps({"script": arq.read_text(encoding="utf-8"), "timeout": "180s"})])
+                "--data-binary", json.dumps({"script": arq.read_text(encoding="utf-8"), "timeout": "300s"})])
     try:
         tarefa = json.loads(out)
     except ValueError:

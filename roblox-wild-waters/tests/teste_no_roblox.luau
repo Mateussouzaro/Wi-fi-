@@ -8,7 +8,7 @@
 -- 4. malha do barco (InsertService) carrega com as 8 MeshParts;
 -- 5. spawner com jogador falso (tabela): cria o barco na vaga, recusa o 2º pedido (espera); após 3 s (sem solver na
 --    sessão: integrador vertical do harness com a força real do jogo) o fundo do casco está no calado (sem afundar nem voar, sem NaN, em pé); sair remove o barco; Diagnostico.erros vazio de novo.
-local AJ = { ESPERA_AUTO = 150, ESPERA_FISICA = 3, TOL_Y = 0.6, MESHPARTS = 8 }
+local AJ = { ESPERA_AUTO = 60, ESPERA_FISICA = 3, TOL_Y = 0.6, MESHPARTS = 8 }
 local HttpService = game:GetService("HttpService")
 local LogService = game:GetService("LogService")
 local SS = game:GetService("ServerStorage")
