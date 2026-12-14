@@ -134,4 +134,14 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
   SeatPassengerN, Esteira e Proa não viram Attachment (Motor/Propeller sobrevivem só como Model). Quem monta o barco cria os
   Attachments a partir de `assets/exportado/<k>_info.json` (`anexos.*.roblox`, `centro_caixa_roblox` por malha, `motores`,
   `pontos_casco_roblox`, `caixa_colisao_roblox`). Traineira: hélice fixa no casco (`helice_gira_com_motor: false`), leme = Motor_Metal.
-- `Modules/BarcoModelo` ainda monta só o jon14 (não alterado). Evidência: `wild-barco-<k>-*.png`, `wild-barcos-novos.png` (v1 = 1º passe).
+- Evidência: `wild-barco-<k>-*.png`, `wild-barcos-novos.png` (v1 = 1º passe).
+- **Dirigíveis (WILD-BARCOS):** `build.py` gera `Shared/BarcosDados` dos `<k>_info.json` (bancos, esteira/proa, centros das malhas,
+  motores, caixa de colisão, pontos de empuxo). `BarcoModelo`: malha no centro do info (giro do upload por encaixe; atributo
+  `EncaixeMalha`), malhas Massless/sem colisão + Casco = caixa do info, VehicleSeat/Seats nos bancos, `EixoMotor[n]/EixoHelice[n]`
+  por motor (traineira: hélice fixa no casco), Popa/Proa do info com rastro x boca/5,2 (atributo `Rastro`), `Conves` (saída em pé).
+  `Loja.paramsBarco`: pontos e calado do modelo (CALADO da física desconta a altura média dos pontos; `CALADO_ALVO` = calado).
+  `Loja.assentos` = bancos do modelo (canoa 3, cabine 4, lancha 5, traineira 4, VIP esportiva 4, VIP exploração 4 — o card
+  usa isto; `desc` da VIP exploração ainda diz "5 lugares"). Spawner: vaga pela pegada (borda esquerda + popa do jon14; recusa
+  píer/cabeça em T, outro barco, leito; desliza para o rio até 14). Câmera afasta x comprimento/14. jon14 intacto.
+  Testes `tests/test_barcos.lua`; smoke com checks por barco (compra, malha, escala, colisão, assentos, saída, calado).
+  VIP: passes com id 0 -> "em_breve" (o smoke entrega a posse direto).

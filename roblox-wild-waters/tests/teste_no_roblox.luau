@@ -536,9 +536,18 @@ seguro("barcosNovos", function()
 			okC = okC == true and d.dinheiro == 0
 		end
 		local okE, motE = S.equipar(fake, "barcos", id)
-		check("barco " .. id .. ": compra e escolha", Dd ~= nil and okC and okE == true and S.barcoEscolhido(fake) == id and d.loja.barcos[id] == true,
+		local escolhido = S.barcoEscolhido(fake)
+		local origEscolha = ctx.barcoEscolhido
+		if it.robux then
+			-- passe com id 0: o servidor ainda manda o jon14 (correto); o smoke força o VIP para provar o barco
+			check("barco " .. id .. ": VIP sem id do passe -> em_breve e spawner usa o jon14", r.robux == "em_breve" and escolhido == "jon14", escolhido)
+			ctx.barcoEscolhido = function(p) if p == fake then return id end return origEscolha(p) end
+			escolhido = id
+		end
+		check("barco " .. id .. ": compra e escolha", Dd ~= nil and okC and okE == true and escolhido == id and d.loja.barcos[id] == true,
 			tostring(motC) .. "/" .. tostring(motE) .. (r.robux and (" robux " .. r.robux) or ""))
 		local ok, b = Barcos.pedir(fake)
+		ctx.barcoEscolhido = origEscolha
 		check("barco " .. id .. ": nasce com a malha", ok == true and typeof(b) == "Instance" and b:GetAttribute("Barco") == id and b:GetAttribute("Origem") == "malha",
 			tostring(b) .. " " .. tostring(ok and b:GetAttribute("Origem")))
 		if not (ok and Dd) then ch:Destroy() continue end
@@ -604,7 +613,7 @@ seguro("barcosNovos", function()
 		local l = casco.CFrame:PointToObjectSpace(hrp.Position)
 		local okSaida = (onde == "doca" and dq < 0.05) or (onde == "convés" and math.abs(l.X) < casco.Size.X / 2 and math.abs(l.Z) < casco.Size.Z / 2
 			and hrp.Position.Y > Config.AGUA.NIVEL + 2.5)
-		r.saida = tostring(onde)
+		r.saida = string.format("%s dq %s l %.2f %.2f %.2f hrpY %.2f caixa %s", tostring(onde), tostring(dq), l.X, l.Y, l.Z, hrp.Position.Y, tostring(casco.Size))
 		local pas = b:FindFirstChild("Passageiro")
 		local okP = pas and Barcos.embarcar(fake, b, "passageiro", pas)
 		task.wait(0.3)
@@ -615,31 +624,34 @@ seguro("barcosNovos", function()
 		local nPass = 0
 		for _, x in ipairs(b:GetChildren()) do if x:IsA("Seat") and not x:IsA("VehicleSeat") then nPass += 1 end end
 		r.lugares = 1 + nPass
-		check("barco " .. id .. ": Embarcar/Sentar e sair (" .. r.saida .. ")", okE2 == true and sentou and okSaida and okP == true and sentouP
-			and r.lugares == Loja.assentos(it), "piloto " .. tostring(sentou) .. ", passageiro " .. tostring(sentouP) .. ", lugares " .. r.lugares)
-		-- flutuação (sem solver: integrador do harness com a força real)
+		check("barco " .. id .. ": Embarcar/Sentar e sair (píer ou convés)", okE2 == true and sentou and okSaida and okP == true and sentouP
+			and r.lugares == Loja.assentos(it), "piloto " .. tostring(sentou) .. ", passageiro " .. tostring(sentouP) .. ", lugares " .. r.lugares .. ", " .. r.saida)
+		-- flutuação: integrador do harness (passo fixo 1/240 s, síncrono) com a força REAL do jogo (ControleBarco.passo,
+		-- a mesma função do Barcos.passo) e a massa real; começa 0,6 acima do calado
 		task.wait(0.4)
-		local vy, conn = 0, nil
+		local Ctrl = require(RS.Shared.ControleBarco)
 		local g = workspace.Gravity
-		if not game:GetService("RunService"):IsRunning() then
-			conn = game:GetService("RunService").Heartbeat:Connect(function(dt)
-				local m = casco.AssemblyMass
-				for _ = 1, 4 do
-					vy += (casco.Forca.Force.Y / m - g) * dt / 4
-					b:PivotTo(b:GetPivot() + Vector3.new(0, vy * dt / 4, 0))
-				end
-				casco.AssemblyLinearVelocity = Vector3.new(0, vy, 0)
-			end)
+		local tOnda = workspace:GetServerTimeNow()
+		r.fundoAntes = casco.Position.Y - casco.Size.Y / 2
+		b:PivotTo(b:GetPivot() + Vector3.new(0, Config.AGUA.NIVEL - P.CALADO_ALVO + 0.6 - r.fundoAntes, 0))
+		local vy, dtI = 0, 1 / 240
+		for _ = 1, 240 * 4 do
+			casco.AssemblyLinearVelocity = Vector3.new(0, vy, 0)
+			Ctrl.passo(b, dtI, 0, 0, tOnda, g)
+			vy += (casco.Forca.Force.Y / casco.AssemblyMass - g) * dtI
+			b:PivotTo(b:GetPivot() + Vector3.new(0, vy * dtI, 0))
 		end
-		b:PivotTo(b:GetPivot() + Vector3.new(0, 0.6, 0))
-		local t1 = os.clock()
-		while os.clock() - t1 < 2.5 do task.wait(0.25) end
-		if conn then conn:Disconnect() end
+		local baseF = casco.CFrame * CFrame.new(0, -casco.Size.Y / 2, 0)
+		local somaA = 0
+		for _, o in ipairs(P.PONTOS) do
+			local w = baseF * o
+			somaA += Terreno.superficie(w.X, w.Z, tOnda) or Config.AGUA.NIVEL
+		end
 		local fundo = (casco.CFrame * CFrame.new(0, -casco.Size.Y / 2, 0)).Position.Y
-		local alvo = Config.AGUA.NIVEL - P.CALADO_ALVO
-		r.flutuacao = { fundoY = fundo, alvo = alvo, massa = casco.AssemblyMass, up = casco.CFrame.UpVector.Y }
-		check("barco " .. id .. ": flutua no calado do modelo", fundo == fundo and math.abs(fundo - alvo) < 0.4 and casco.CFrame.UpVector.Y > 0.9,
-			string.format("fundo %.2f, alvo %.2f", fundo, alvo))
+		local alvo = somaA / #P.PONTOS - P.CALADO_ALVO -- água média nos pontos (ondas) menos o calado do modelo
+		r.flutuacao = { fundoY = fundo, alvo = alvo, vy = vy, massa = casco.AssemblyMass, up = casco.CFrame.UpVector.Y }
+		check("barco " .. id .. ": flutua no calado do modelo", fundo == fundo and math.abs(fundo - alvo) < 0.15 and math.abs(vy) < 0.5
+			and casco.CFrame.UpVector.Y > 0.9, string.format("fundo %.2f, alvo %.2f, vy %.2f, massa %.1f", fundo, alvo, vy, casco.AssemblyMass))
 		Barcos.sair(fake)
 		check("barco " .. id .. ": sair remove", Barcos.de(fake) == nil and b.Parent == nil)
 		ch:Destroy()
