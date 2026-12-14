@@ -16,7 +16,7 @@ end
 MODS = Instance.new("Folder")
 MODS.Name = "Modules"
 MODS.Parent = game:GetService("ServerStorage")
-for _, f in ipairs({ "Boot", "Mundo", "Doca", "Vegetacao", "BarcoModelo", "Barcos", "PlayerData", "Modelos", "Vara", "Mercado", "ServidorPesca", "AguaEfeitos", "LojaServico", "LojasMundo", "Anuncios", "Tempo" }) do
+for _, f in ipairs({ "Boot", "Mundo", "Doca", "Vegetacao", "BarcoModelo", "Barcos", "PlayerData", "Modelos", "Vara", "Mercado", "ServidorPesca", "AguaEfeitos", "LojaServico", "LojasMundo", "Anuncios", "Lago", "Tempo" }) do
 	MODULE(MODS, f, L .. "ServerStorage/Modules/" .. f .. ".lua")
 end
 CHECKS, FAILS = 0, 0

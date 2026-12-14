@@ -49,6 +49,8 @@ return {
 		barco_vip_exploracao = 104017969622827,
 		carpa = 111158134211886,
 		jon14 = 139214793963959,
+		lago_cabana = 120230847070354,
+		lago_pousada = 125699759975561,
 		peixe_bagre = 117150337930168,
 		peixe_black_bass = 126266766025698,
 		peixe_carpa = 111158134211886,

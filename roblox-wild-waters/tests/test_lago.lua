@@ -125,4 +125,28 @@ local Mundo = require(MODS.Mundo)
 for k in pairs(VOXELS) do VOXELS[k] = nil end
 local r = Mundo.terreno(workspace.Terrain, { 576, 704, -64, 64 })
 check(r.agua > 1000, "Mundo.terreno escreve água no lago (" .. r.agua .. " voxels)")
+-- 10. conteúdo (mock sem rede: reserva de Parts), doca com vagas fundas para CADA barco pelo spawner real
+local Lago = require(MODS.Lago)
+Lago.carregar = function() error("sem rede") end
+local BarcoModelo = require(MODS.BarcoModelo)
+BarcoModelo.carregar = function() error("sem rede") end
+local rL = Lago.construir(workspace)
+check(rL.pousada and rL.cabana and rL.origem.pousada == "reserva" and rL.doca.prompt, "pousada, cabana e doca montadas (reserva no mock)")
+check(rL.nevoa == Lago.AJUSTES.NEVOA.N, "névoa: " .. tostring(rL.nevoa) .. " emissores sobre a água")
+local placaOk = false
+for _, d in ipairs(workspace:GetDescendants()) do if d.ClassName == "TextLabel" and d.Text == "Lago da Névoa" then placaOk = true end end
+check(placaOk, "placa Lago da Névoa")
+local Barcos = require(MODS.Barcos)
+local agoraB = 5000
+local escolha
+Barcos.iniciar({ agora = function() return agoraB end, vagas = {}, areasDoca = {}, barcoEscolhido = function() return escolha end })
+for i, it in ipairs(Loja.lista("barcos")) do
+	escolha = it.id
+	local fk = JOGADOR_FALSO(900 + i)
+	local ok, b = Barcos.pedirNaDoca(fk, rL.doca.vagas, rL.doca.areas)
+	local pos = ok and b.PrimaryPart.Position
+	check(ok and pos.X > LD.DOCA.X0 and Pesca.regiaoEm(pos.X, pos.Z) == "misty_lake",
+		"doca da pousada dá o barco " .. it.id .. " no lago (" .. tostring(ok and string.format("%.0f, %.0f", pos.X, pos.Z) or b) .. ")")
+	Barcos.sair(fk)
+end
 FIM()

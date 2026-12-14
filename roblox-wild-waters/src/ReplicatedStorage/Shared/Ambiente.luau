@@ -57,6 +57,15 @@ function Ambiente.chuva(t)
 	return a * a * (3 - 2 * a)
 end
 
+--- WILD-REGIAO2: clima por região (Regiao.client mistura SÓ Atmosphere Density/Haze/Color e a cor da água no cliente;
+--- ClockTime/Brightness/Ambient são do ciclo dia/noite). rio_esmeralda = os valores do build.py. Lago: névoa leve o dia
+--- todo (até o ciclo existir). Valores PROVISÓRIOS: o art-director decide. TEMPO = s da mistura; FAIXA = s do aviso.
+Ambiente.REGIOES_CLIMA = {
+	rio_esmeralda = { densidade = 0.27, haze = 1.3, cor = { 196, 211, 222 }, agua = { 20, 72, 60 } },
+	misty_lake = { densidade = 0.36, haze = 2.4, cor = { 206, 214, 218 }, agua = { 34, 70, 74 } },
+	TEMPO = 4, FAIXA = 3.5,
+}
+
 function Ambiente.cor(nome)
 	local c = Ambiente.CORES[nome]
 	return Color3.fromRGB(c[1], c[2], c[3])

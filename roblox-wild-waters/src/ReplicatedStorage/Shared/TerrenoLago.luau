@@ -29,6 +29,9 @@ TerrenoLago.DADOS = {
 		{ x = 800, z = -58, r = 14, h = 5, nome = "pedra" }, { x = 765, z = 128, r = 19, h = 7, nome = "ilhota" } },
 	-- clareira plana da pousada (chegada) na margem oeste, ao norte da boca do estreito
 	POUSADA = { X = 392, Z = 70, RAIO = 18, BORDA = 12, Y = 2.4 },
+	-- doca da pousada (píer ao longo de +X em Z) e o poço fundo das vagas ao norte dele (Modules/Lago)
+	DOCA = { X0 = 404, X1 = 436, Z = 70, LARGURA = 7, ALTURA = 2.2, POCO = { x0 = 414, x1 = 476, z0 = 58, z1 = 108, prof = 4.6 } },
+	CHALE = { RAIO = 10, BORDA = 6, Y = 6 }, -- plataforma plana da cabana no centro da ilha "chale"
 	X_FIM = 1050, MONTANHA = { E0 = 45, E1 = 210 },
 }
 local L = TerrenoLago.DADOS
@@ -116,6 +119,9 @@ function TerrenoLago.coluna(x, z, T)
 			end
 		end
 		d = d + (fbm(x / 9, z / 9) - 0.5) * 1.2
+		local PO = L.DOCA.POCO
+		local wp = suave(PO.x0 - 6, PO.x0, x) * (1 - suave(PO.x1, PO.x1 + 6, x)) * suave(PO.z0 - 6, PO.z0, z) * (1 - suave(PO.z1, PO.z1 + 6, z))
+		if wp > 0 then d = math.max(d, lerp(d, PO.prof, wp)) end
 		h = nivel - math.max(d, 0.6)
 		agua = nivel
 		d = nivel - h
@@ -131,6 +137,10 @@ function TerrenoLago.coluna(x, z, T)
 	if info.ilha then
 		local il = info.ilha
 		h = nivel - R.RASO + (R.RASO + il.h * (0.75 + 0.5 * fbm(x / 19, z / 19))) * suave(0, info.dentro * 0.6, e)
+		if il.nome == "chale" then
+			local C = L.CHALE
+			h = lerp(h, C.Y, 1 - suave(C.RAIO, C.RAIO + C.BORDA, sqrt((x - il.x) ^ 2 + (z - il.z) ^ 2)))
+		end
 		mat = e < 3 and (fbm(x / 5, z / 5) > 0.5 and "Pebble" or "Sand") or (fbm(x / 13, z / 13) > 0.55 and "LeafyGrass" or "Grass")
 		return h, mat, nil, { lago = true, e = e, ilha = il.nome }
 	end

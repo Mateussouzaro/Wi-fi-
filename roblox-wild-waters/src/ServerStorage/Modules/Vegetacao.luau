@@ -10,6 +10,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local Terreno = require(RS.Shared.Terreno)
+local TL = require(RS.Shared.TerrenoLago)
 local Ids = require(RS.Shared.Ids)
 local V, M, A = Config.VEGETACAO, Config.MUNDO, Config.AGUA
 local Vegetacao = {}
@@ -18,7 +19,7 @@ local Vegetacao = {}
 Vegetacao.AJUSTES = {
 	PACOTES = { "veg_arvores", "veg_rochas", "veg_margem" },
 	-- WILD-REGIAO1-FIX: floresta de abetos mais densa nas duas margens, bétulas na beira, mais juncos/ninféias/samambaias
-	ARVORES = 160, BOSQUES = 22, PEDRAS = 78, FALESIAS = 5, JUNCOS = 88, GRAMA = 240, SAMAMBAIAS = 110, NINFEIAS = 32,
+	ARVORES = 140, BOSQUES = 22, PEDRAS = 78, FALESIAS = 5, JUNCOS = 88, GRAMA = 240, SAMAMBAIAS = 110, NINFEIAS = 32,
 	TRONCOS = 6,
 	DIST_MIN = { abeto = 8, betula = 7, amieiro = 11 },
 	ESCALA = { abeto = { 0.5, 1.2 }, betula = { 0.7, 1.05 }, amieiro = { 0.7, 1.0 }, pedra = { 0.55, 1.45 },
@@ -32,7 +33,10 @@ Vegetacao.AJUSTES = {
 	MARGEM_DENSA = 95, -- studs da margem com mais árvores
 	BEIRA_BETULA = 16, -- até aqui da água: bétulas e amieiros; depois a floresta é de abetos
 	RAIO_CHAO = { cima = 24, desce = 70 }, -- raycast no Terrain: começa acima do relevo puro e desce até achar o chão
-	MAX_INSTANCIAS = 1600, MAX_TRIS = 600000,
+	-- WILD-REGIAO2: mapa inteiro (rio + lago) <= ~800k tris e ~2000 instâncias. O Rio Esmeralda perdeu 20 árvores (as
+	-- longe da água: LONGE studs da margem só passam com chance LONGE_CHANCE) para pagar o lago.
+	MAX_INSTANCIAS = 2000, MAX_TRIS = 800000, LONGE = 90, LONGE_CHANCE = 0.45, X_RIO = 300,
+	LAGO = { ARVORES = 66, ILHA_FRACAO = 0.4, JUNCOS = 46, NINFEIAS = 40, PEDRAS = 34, GRAMA = 90, MARGEM_MAX = 70, SEMENTE = 2207 },
 }
 local AJ = Vegetacao.AJUSTES
 local COLIDE = { pedra = true, falesia = true, tronco = true } -- a malha colide (Hull)
@@ -251,7 +255,8 @@ end
 --- -> { arvores, pinheiros, pedras, falesias, juncos, grama, samambaias, ninfeias, troncos, arbustos, malhas, reserva,
 ---      partes, instancias, tris, origem = { pacote = motivo }, especies = { abeto, betula, amieiro } }
 function Vegetacao.construir(pai, area, espera)
-	area = area or { -M.MOLDURA.X + 20, M.MOLDURA.X - 20, -M.MOLDURA.Z + 20, M.MOLDURA.Z - 20 }
+	local areaLago = area or { AJ.X_RIO, (M.MOLDURA.X1 or M.MOLDURA.X) - 20, -M.MOLDURA.Z + 20, M.MOLDURA.Z - 20 }
+	area = area or { -M.MOLDURA.X + 20, AJ.X_RIO, -M.MOLDURA.Z + 20, M.MOLDURA.Z - 20 }
 	local rng = Random.new(M.SEMENTE)
 	local cat = catalogo()
 	local moldes, origem = Vegetacao.moldes(cat)
@@ -359,6 +364,7 @@ function Vegetacao.construir(pai, area, espera)
 		local x, z = sorteio()
 		local h = Vegetacao.lugarSeco(x, z)
 		local d = h and Vegetacao.distMargem(x, z)
+		if h and d > AJ.LONGE and rng:NextNumber() > AJ.LONGE_CHANCE then h = nil end
 		if h and rng:NextNumber() < densidade(x, z, d) then
 			local b, w = bosqueEm(x, z)
 			local esp
@@ -543,6 +549,126 @@ function Vegetacao.construir(pai, area, espera)
 		end
 	end
 
+	-- 7. WILD-REGIAO2: Lago da Névoa (semente própria; o Rio Esmeralda fica igual): ilhas com floresta, árvores na
+	-- beira do lago, juncos e ninféias nas baías rasas, pedras na praia e no pé das falésias, touceiras de grama.
+	local LA = AJ.LAGO
+	local rngRio = rng
+	rng = Random.new(M.SEMENTE + LA.SEMENTE)
+	local function lagoLivre(x, z)
+		local P, D = TL.DADOS.POUSADA, TL.DADOS.DOCA
+		if TL.pousada(x, z) > 0 then return false end
+		if x > D.X0 - 4 and x < D.POCO.x1 and z > D.Z - 14 and z < D.POCO.z1 then return false end
+		local il = TL.DADOS.ILHAS[1]
+		if (x - il.x) ^ 2 + (z - il.z) ^ 2 < (TL.DADOS.CHALE.RAIO + 4) ^ 2 then return false end
+		return P ~= nil
+	end
+	local function sorteioLago() return rng:NextNumber(areaLago[1], areaLago[2]), rng:NextNumber(areaLago[3], areaLago[4]) end
+	local nArv, nJ, nN, nP, nG = 0, 0, 0, 0, 0
+	tent = 0
+	while nArv < LA.ARVORES and tent < LA.ARVORES * 60 do
+		tent += 1
+		local x, z
+		if rng:NextNumber() < LA.ILHA_FRACAO then
+			local il = TL.DADOS.ILHAS[rng:NextInteger(1, #TL.DADOS.ILHAS)]
+			local a, rr = rng:NextNumber(0, math.pi * 2), math.sqrt(rng:NextNumber()) * il.r * 0.8
+			x, z = il.x + math.cos(a) * rr, il.z + math.sin(a) * rr
+		else
+			x, z = sorteioLago()
+		end
+		local h = Vegetacao.lugarSeco(x, z, V.MAX_DECLIVE * 1.2)
+		local e = h and TL.distMargem(x, z, Terreno)
+		if h and e > 3 and e < LA.MARGEM_MAX and lagoLivre(x, z) and rng:NextNumber() < 1 - e / LA.MARGEM_MAX * 0.6 then
+			local u = rng:NextNumber()
+			local esp = e < 14 and (u < 0.45 and "betula" or (u < 0.7 and "amieiro" or "abeto")) or (u < 0.8 and "abeto" or "betula")
+			if livre(x, z, AJ.DIST_MIN[esp]) then
+				table.insert(troncos, { x, z, AJ.DIST_MIN[esp] * 0.6 })
+				local nome = escolher(AJ.VARIANTES[esp])
+				local s = escala(esp)
+				local p = malha(nome, Vector3.new(x, h, z), s, inclinacao(0.035), pastas.Arvores)
+				if p then
+					local info = cat[nome]
+					local alt = info.alturaTronco * s
+					local col = Instance.new("Part")
+					col.Name = "ColisorTronco"
+					col.Shape = Enum.PartType.Cylinder
+					col.Size = Vector3.new(alt, info.raioTronco * 2 * s, info.raioTronco * 2 * s)
+					col.CFrame = vertical(CFrame.new(x, p.Position.Y - info.centro.Y * s + alt / 2 - 0.5, z))
+					col.Anchored, col.Transparency, col.CanCollide, col.CanQuery, col.CanTouch, col.CastShadow = true, 1, true, false, false, false
+					col.Parent = pastas.Colisores
+					r.especies[esp] = r.especies[esp] + 1
+				else
+					r.reserva += 1
+					RESERVA.pinheiro(pastas.Reserva, rng, x, h, z)
+				end
+				if esp == "abeto" then r.pinheiros = r.pinheiros + 1 else r.arvores = r.arvores + 1 end
+				nArv += 1
+				pausa()
+			end
+		end
+	end
+	tent = 0
+	while (nJ < LA.JUNCOS or nN < LA.NINFEIAS) and tent < 6000 do
+		tent += 1
+		local b = TL.DADOS.BAIAS[rng:NextInteger(1, #TL.DADOS.BAIAS)]
+		local rb = TL.raio(b.ang)
+		local a = b.ang + rng:NextNumber(-0.3, 0.3)
+		local rr = TL.raio(a) + rng:NextNumber(-b.raio, 6)
+		local x, z = TL.DADOS.CENTRO.X + math.cos(a) * rr, TL.DADOS.CENTRO.Z + math.sin(a) * rr
+		local h, _, agua = Terreno.coluna(x, z)
+		local prof = agua and (agua - h) or -(h - A.NIVEL)
+		if rb and lagoLivre(x, z) then
+			if nJ < LA.JUNCOS and prof > -1 and prof < 1.2 then
+				if not malha("Junco1", Vector3.new(x, math.max(h, A.NIVEL - 1.2), z), escala("junco"), inclinacao(0.06), pastas.Margem) then
+					RESERVA.junco(pastas.Reserva, rng, x, h, z)
+					r.reserva += 1
+				end
+				nJ += 1
+				r.juncos += 1
+			elseif nN < LA.NINFEIAS and agua and prof > 1 and prof < 3.6 then
+				if not malha(escolher(AJ.VARIANTES.ninfeia), Vector3.new(x, agua, z), escala("ninfeia"), nil, pastas.Margem, true) then
+					RESERVA.ninfeia(pastas.Reserva, rng, x, agua, z)
+					r.reserva += 1
+				end
+				nN += 1
+				r.ninfeias += 1
+			end
+		end
+	end
+	tent = 0
+	while nP < LA.PEDRAS and tent < 3000 do
+		tent += 1
+		local x, z = sorteioLago()
+		local h, mat, agua = Terreno.coluna(x, z)
+		local e = TL.distMargem(x, z, Terreno)
+		if not agua and e > 0 and e < 30 and (mat == "Pebble" or mat == "Rock" or mat == "Slate") and lagoLivre(x, z) then
+			local s = escala("pedra")
+			local nomeP = escolher(AJ.VARIANTES.pedra)
+			local tam = cat[nomeP] and cat[nomeP].tamanho or Vector3.new(4, 2, 4)
+			local ph = Vegetacao.apoio(x, z, math.min(tam.X, tam.Z) * s * 0.5) - 0.15 * tam.Y * s
+			if not malha(nomeP, Vector3.new(x, ph, z), s, inclinacao(0.12), pastas.Rochas) then
+				RESERVA.pedra(pastas.Reserva, rng, x, ph, z, s)
+				r.reserva += 1
+			end
+			nP += 1
+			r.pedras += 1
+			pausa()
+		end
+	end
+	tent = 0
+	while nG < LA.GRAMA and tent < 3000 do
+		tent += 1
+		local x, z = sorteioLago()
+		local h = Vegetacao.lugarSeco(x, z, V.MAX_DECLIVE * 1.5)
+		local e = h and TL.distMargem(x, z, Terreno)
+		if h and e < 35 and lagoLivre(x, z) then
+			if not malha(escolher(AJ.VARIANTES.grama), Vector3.new(x, h, z), escala("grama"), inclinacao(0.12), pastas.Margem) then r.reserva = r.reserva + 1 end
+			nG += 1
+			r.grama += 1
+		end
+	end
+	r.lago = { arvores = nArv, juncos = nJ, ninfeias = nN, pedras = nP, grama = nG }
+	rng = rngRio
+
 	f.Parent = pai
 	for _, d in ipairs(f:GetDescendants()) do
 		r.instancias += 1
@@ -552,6 +678,8 @@ function Vegetacao.construir(pai, area, espera)
 	print(string.format("[Vegetacao] %d instâncias (%d malhas, %d partes), ~%d tris de malha, reserva %d; árvores %d (abeto %d, bétula %d, amieiro %d); chão raycast %d / puro %d",
 		r.instancias, r.malhas, r.partes, r.tris, r.reserva, r.arvores + r.pinheiros, r.especies.abeto, r.especies.betula, r.especies.amieiro,
 		r.chao.raycast, r.chao.puro))
+	print(string.format("[Vegetacao] lago: %d árvores, %d juncos, %d ninféias, %d pedras, %d grama", r.lago.arvores, r.lago.juncos,
+		r.lago.ninfeias, r.lago.pedras, r.lago.grama))
 	return r
 end
 

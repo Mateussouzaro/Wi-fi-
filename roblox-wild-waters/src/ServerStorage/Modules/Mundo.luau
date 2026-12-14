@@ -193,7 +193,12 @@ function Mundo.construir(pai, opts)
 	tenta("cachoeira", Mundo.cachoeira, terrain, f)
 	tenta("limites", Mundo.limites, f)
 	local ef = tenta("efeitos", function() return require(script.Parent.AguaEfeitos).construir(f, pai) end)
-	if type(r) == "table" then r.efeitos = ef end
+	-- WILD-REGIAO2: pousada, doca com spawner, cabana da ilha e névoa do Lago da Névoa (depois do terreno)
+	local lago = tenta("lago", function() return require(script.Parent.Lago).construir(f) end)
+	if type(r) == "table" then
+		r.efeitos = ef
+		r.lago = type(lago) == "table" and { origem = lago.origem, nevoa = lago.nevoa } or nil
+	end
 	-- o Boot registra o erro no Diagnostico, mas só depois de tudo o que deu para montar já estar no mundo
 	if #erros > 0 then error(table.concat(erros, " | "), 0) end
 	return { model = f, terreno = r }

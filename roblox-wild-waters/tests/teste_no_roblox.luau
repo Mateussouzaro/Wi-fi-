@@ -8,7 +8,7 @@
 -- 4. malha do barco (InsertService) carrega com as 8 MeshParts;
 -- 5. spawner com jogador falso (tabela): cria o barco na vaga, recusa o 2º pedido (espera); após 3 s (sem solver na
 --    sessão: integrador vertical do harness com a força real do jogo) o fundo do casco está no calado (sem afundar nem voar, sem NaN, em pé); sair remove o barco; Diagnostico.erros vazio de novo.
-local AJ = { ESPERA_AUTO = 90, ESPERA_FISICA = 3, TOL_Y = 0.6, MESHPARTS = 8 }
+local AJ = { ESPERA_AUTO = 150, ESPERA_FISICA = 3, TOL_Y = 0.6, MESHPARTS = 8 }
 local HttpService = game:GetService("HttpService")
 local LogService = game:GetService("LogService")
 local SS = game:GetService("ServerStorage")
@@ -791,6 +791,123 @@ seguro("tempo", function()
 	check("economia: carpa de 6,4 kg vende por 35-60", c64 >= 35 and c64 <= 60, tostring(c64))
 	check("economia: koi média (Lendário) 300-800", pk >= 300 and pk <= 800, tostring(pk))
 	print("tempo: " .. HttpService:JSONEncode(R.tempo))
+end)
+
+-- 10. WILD-REGIAO2: Lago da Névoa. Água real nos pontos e no histograma da bacia (igual ao relevo puro), pousada e cabana
+-- em malha, a doca da pousada dá um barco no lago, uma fisgada no lago dá espécie do lago, a rota rio -> lago livre
+-- (raycast no Terrain sob a boca da traineira + nada sólido na altura do casco) e Terrain.WaterColor gravável por script.
+seguro("lago", function()
+	local TL = require(RS.Shared.TerrenoLago)
+	local Pesca = require(RS.Shared.Pesca)
+	local Esquema = require(RS.Shared.Esquema)
+	R.lago = {}
+	local pts = TL.pontosAgua(Terreno)
+	local n = 0
+	for _, p in ipairs(pts) do
+		local m = voxel(p)
+		if m == Enum.Material.Water then n += 1 else print("lago sem água em " .. tostring(p) .. ": " .. tostring(m)) end
+	end
+	check("lago: água no estreito e na bacia (" .. #pts .. " pontos)", n == #pts, n)
+	local tr = workspace.Terrain
+	local agua, pura, div, cols = 0, 0, 0, 0
+	for bx = 400, 879, 64 do
+		for bz = -192, 191, 64 do
+			local reg = Region3.new(Vector3.new(bx, Config.MUNDO.FUNDO_Y, bz), Vector3.new(bx + 64, 40, bz + 64)):ExpandToGrid(4)
+			local mats = tr:ReadVoxels(reg, 4)
+			for i = 1, mats.Size.X, 2 do
+				for k = 1, mats.Size.Z, 2 do
+					local temAgua = false
+					for j = mats.Size.Y, 1, -1 do if mats[i][j][k] == Enum.Material.Water then temAgua = true break end end
+					local _, _, ag = Terreno.coluna(bx + (i - 0.5) * 4, bz + (k - 0.5) * 4)
+					cols += 1
+					if temAgua then agua += 1 end
+					if ag then pura += 1 end
+					if (ag ~= nil) ~= temAgua then div += 1 end
+				end
+			end
+		end
+	end
+	R.lago.histograma = { colunas = cols, agua = agua, aguaPura = pura, divergentes = div }
+	check("lago: histograma real da bacia = relevo puro", agua > cols * 0.4 and div <= cols * 0.02, HttpService:JSONEncode(R.lago.histograma))
+	local L = workspace:FindFirstChild("Mundo") and workspace.Mundo:FindFirstChild("Lago")
+	for _, nome in ipairs({ "Pousada", "Cabana" }) do
+		local m = L and L:FindFirstChild(nome)
+		local enc = m and m:GetAttribute("Encaixe")
+		R.lago[nome] = m and { origem = m:GetAttribute("Origem"), malhas = m:GetAttribute("Malhas"), encaixe = enc } or nil
+		check("lago: " .. nome .. " em malha (Open Cloud)", m ~= nil and m:GetAttribute("Origem") == "malha" and (m:GetAttribute("Malhas") or 0) >= 6
+			and enc ~= nil and enc < 0.5, m and (tostring(m:GetAttribute("Origem")) .. ", " .. tostring(m:GetAttribute("Malhas")) .. " malhas, encaixe " .. tostring(enc)) or "sem modelo")
+	end
+	local nev = 0
+	for _, d in ipairs(L and L:GetDescendants() or {}) do if d:IsA("ParticleEmitter") and d.Name == "Nevoa" then nev += 1 end end
+	check("lago: névoa baixa sobre a água", nev >= 4 and nev <= 12, nev)
+	check("lago: placa Lago da Névoa e prompt da doca", L and L:FindFirstChild("PlacaPousada") ~= nil and L:FindFirstChild("PegarBarco", true) ~= nil)
+	-- doca da pousada dá barco no lago
+	local Lago = require(SS.Modules.Lago)
+	local gD = Lago.geometriaDoca()
+	local fake = { Name = "SmokeLago", UserId = -7 }
+	local ok, b = H.ctx.barcos.pedirNaDoca(fake, gD.vagas, gD.areas)
+	local pos = ok and b.PrimaryPart and b.PrimaryPart.Position
+	check("lago: a doca da pousada dá um barco no lago", ok == true and pos ~= nil and Pesca.regiaoEm(pos.X, pos.Z) == "misty_lake",
+		pos and string.format("%.1f, %.1f, %.1f", pos.X, pos.Y, pos.Z) or tostring(b))
+	H.ctx.barcos.sair(fake)
+	-- fisgada no lago (sem forçar espécie): a região sai do ponto do lance
+	local ch = Instance.new("Model")
+	ch.Name = "SmokeLagoPesca"
+	local hrp = Instance.new("Part")
+	hrp.Name = "HumanoidRootPart"
+	hrp.Anchored = true
+	hrp.Size = Vector3.new(2, 2, 1)
+	local c = gD.cabeca
+	hrp.CFrame = CFrame.lookAt(Vector3.new(c.x1 - 1, TL.DADOS.DOCA.ALTURA + 3, (c.z0 + c.z1) / 2), Vector3.new(c.x1 + 10, TL.DADOS.DOCA.ALTURA + 3, (c.z0 + c.z1) / 2))
+	hrp.Parent = ch
+	local tool = require(SS.Modules.Vara).criarTool(RS.Modelos.Vara)
+	tool.Parent = ch
+	ch.Parent = workspace
+	local fk = { Name = "SmokeLagoPesca", UserId = -8, Character = ch }
+	local PD, S = H.ctx.pd, H.ctx.pesca
+	PD.setSessao(fk, Esquema.novo())
+	local okL, ponto = S.lancar(fk, Vector3.new(1, 0, 0), 0.5)
+	for _ = 1, 80 do if S.estado(fk).fase ~= "voo" then break end S.passo(0.05) end
+	S.fisgarJa(fk)
+	S.passo(0.05)
+	local px = S.estado(fk).peixe
+	local naLago = px and Pesca.pesoRegiao(Pesca.especie(px.especie), "misty_lake") > 0
+	R.lago.fisgada = { lancou = okL, ponto = ponto and tostring(ponto), especie = px and px.especie, fase = S.estado(fk).fase }
+	check("lago: fisgada no lago dá espécie do lago", naLago == true, HttpService:JSONEncode(R.lago.fisgada))
+	S.sair(fk)
+	ch:Destroy()
+	-- rota rio -> lago livre (traineira: calado 1,4, boca 9,75)
+	local P = require(RS.Shared.Loja).paramsBarco("traineira")
+	local meia = P.PEGADA.X
+	local pT = RaycastParams.new()
+	pT.FilterType = Enum.RaycastFilterType.Include
+	pT.FilterDescendantsInstances = { tr }
+	pT.IgnoreWater = true
+	local pO = RaycastParams.new()
+	pO.FilterType = Enum.RaycastFilterType.Exclude
+	pO.FilterDescendantsInstances = { tr, workspace:FindFirstChild("Barcos") }
+	local raso, obst, pior, ondeP, oQue = 0, 0, math.huge, nil, nil
+	for _, q in ipairs(TL.rota(Terreno, Config.DOCA.X + 10, 4)) do
+		for _, dz in ipairs({ -meia, -meia / 2, 0, meia / 2, meia }) do
+			local hit = workspace:Raycast(Vector3.new(q[1], 6, q[2] + dz), Vector3.new(0, -40, 0), pT)
+			local fundo = hit and hit.Position.Y or Config.MUNDO.FUNDO_Y
+			if -fundo < pior then pior, ondeP = -fundo, q[1] end
+			if fundo > -(P.CALADO_ALVO + 0.3) then raso += 1 end
+			local o = workspace:Raycast(Vector3.new(q[1], 6, q[2] + dz), Vector3.new(0, -7.5, 0), pO)
+			if o and o.Instance.CanCollide then obst += 1 oQue = o.Instance:GetFullName() end
+		end
+	end
+	R.lago.rota = { raso = raso, obstaculos = obst, pior = pior, x = ondeP, oque = oQue }
+	check("lago: rota rio -> lago funda para a traineira (raycast real)", raso == 0, string.format("%d pontos rasos, pior fundo %.2f em x=%s", raso, pior, tostring(ondeP)))
+	check("lago: rota rio -> lago sem obstáculo na altura do casco", obst == 0, obst .. " " .. tostring(oQue))
+	-- cor da água: gravável por script (o Regiao.client tinge no cliente; aqui só a propriedade)
+	local antes = tr.WaterColor
+	local okW = pcall(function() tr.WaterColor = Color3.fromRGB(34, 70, 74) end)
+	local mudou = okW and tr.WaterColor == Color3.fromRGB(34, 70, 74)
+	pcall(function() tr.WaterColor = antes end)
+	R.lago.corAgua = mudou
+	check("lago: Terrain.WaterColor gravável por script (tinge a água no cliente)", mudou == true and tr.WaterColor == antes)
+	print("lago: " .. HttpService:JSONEncode(R.lago))
 end)
 
 local okD2, D2 = seguro("Diagnostico2", function() return SS.Diagnostico:Invoke() end)

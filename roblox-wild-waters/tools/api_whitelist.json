@@ -275,6 +275,8 @@
   "Text",
   "TextColor3",
   "TextScaled",
+  "TextTransparency",
+  "TextStrokeTransparency",
   "TextSize",
   "TextWrapped",
   "TextXAlignment",

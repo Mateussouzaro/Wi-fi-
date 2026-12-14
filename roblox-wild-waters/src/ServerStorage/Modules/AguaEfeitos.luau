@@ -83,8 +83,14 @@ function AguaEfeitos.construir(pai, raiz)
 		for i = 1, ES.POR_CORREDEIRA do
 			local x = c.x0 + (c.x1 - c.x0) * (i - 0.5) / ES.POR_CORREDEIRA
 			local nivel = Terreno.nivel(x) or A.NIVEL
-			local p = ancora(f, "Corredeira" .. ci, Vector3.new(x, nivel + 0.08, Terreno.centro(x)),
-				Vector3.new((c.x1 - c.x0) / ES.POR_CORREDEIRA, 0.2, Terreno.largura(x) * 0.7))
+			local zc, larg = Terreno.centro(x), Terreno.largura(x) * 0.7
+			if c.canal then -- WILD-REGIAO2: canal fundo no meio; a espuma fica nas faixas rasas dos lados (alternadas)
+				local livre = c.canal.meia + c.canal.borda
+				larg = math.max(2, Terreno.largura(x) / 2 - livre)
+				zc = zc + (i % 2 == 1 and 1 or -1) * (livre + larg / 2)
+			end
+			local p = ancora(f, "Corredeira" .. ci, Vector3.new(x, nivel + 0.08, zc),
+				Vector3.new((c.x1 - c.x0) / ES.POR_CORREDEIRA, 0.2, larg))
 			deitado(p, "Espuma", ES.TAXA, ES.VIDA, ES.TAMANHO[1], ES.TAMANHO[2], 0.5)
 			r.espuma += 1
 			if i % 2 == 1 and r.borrifo < BO.POR_CORREDEIRA * ci then

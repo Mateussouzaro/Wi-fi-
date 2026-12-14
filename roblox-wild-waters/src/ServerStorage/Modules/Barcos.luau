@@ -80,8 +80,8 @@ local function cabe(cf, P)
 end
 
 --- Primeira vaga onde o barco P cabe (barco novo: desliza para o rio até DESLIZAR_MAX). -> CFrame | nil
-local function vagaLivre(P)
-	for _, cf0 in ipairs(ctx.vagas or {}) do
+local function vagaLivre(P, vagas)
+	for _, cf0 in ipairs(vagas or ctx.vagas or {}) do
 		local cf = vagaDoBarco(cf0, P)
 		local passos = P.DADOS and D.VAGA_DESLIZAR_MAX or 0
 		for i = 0, passos do
@@ -168,14 +168,15 @@ local function ocupanteMudou(b, dono)
 end
 
 --- Pedido de barco (prompt). agora = tempo do servidor. -> true, Model | false, motivo ("espera" | "limite" | "sem_vaga" | "invalido")
-function Barcos.pedir(plr, agora)
+--- WILD-REGIAO2: vagas = CFrames de outra doca (doca da pousada do lago); nil = as da doca do rio.
+function Barcos.pedir(plr, agora, vagas)
 	if not uid(plr) then return false, "invalido" end
 	agora = agora or ctx.agora()
 	if ultimoPedido[plr] and agora - ultimoPedido[plr] < S.ESPERA then return false, "espera" end
 	if not porJogador[plr] and Barcos.total() >= S.MAX_SERVIDOR then return false, "limite" end
 	Barcos.remover(plr) -- um por jogador: o antigo some antes de achar vaga
 	local escolhido = ctx.barcoEscolhido and ctx.barcoEscolhido(plr) or nil -- WILD-LOJAS: o barco escolhido na loja
-	local cf = vagaLivre(Loja.paramsBarco(escolhido)) -- WILD-BARCOS: vaga do tamanho do barco
+	local cf = vagaLivre(Loja.paramsBarco(escolhido), vagas) -- WILD-BARCOS: vaga do tamanho do barco
 	if not cf then return false, "sem_vaga" end
 	ultimoPedido[plr] = agora
 	local b = criar(cf, escolhido)
@@ -216,6 +217,20 @@ function Barcos.pedir(plr, agora)
 	return true, b
 end
 
+--- WILD-REGIAO2: outra doca com spawner (prompt dela): as áreas pisáveis entram na saída segura e o barco nasce nas
+--- vagas dela. -> true, Model | false, motivo (avisa o jogador como o prompt do rio)
+local areasExtra = {}
+function Barcos.pedirNaDoca(plr, vagas, areas)
+	if ctx and areas and not areasExtra[areas] then
+		areasExtra[areas] = true
+		ctx.areasDoca = ctx.areasDoca or {}
+		for _, a in ipairs(areas) do table.insert(ctx.areasDoca, a) end
+	end
+	local ok, r = Barcos.pedir(plr, nil, vagas)
+	if ctx and ctx.aviso and typeof(plr) == "Instance" then ctx.aviso(plr, ok and "barco_pronto" or r) end
+	return ok, r
+end
+
 --- Jogador saiu: barco e estado somem.
 function Barcos.sair(plr)
 	Barcos.remover(plr)
@@ -252,7 +267,7 @@ end
 function Barcos.iniciar(c)
 	ctx = c
 	criar = c.criarBarco or require(script.Parent.BarcoModelo).criar
-	porJogador, ultimoPedido = {}, {}
+	porJogador, ultimoPedido, areasExtra = {}, {}, {}
 	pasta = workspace:FindFirstChild("Barcos") or Instance.new("Folder")
 	pasta.Name = "Barcos"
 	pasta.Parent = workspace

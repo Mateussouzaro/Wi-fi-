@@ -91,6 +91,14 @@
   "peixe_esturjao_ancestral": {
    "assetId": 135847878117336,
    "arquivo": "esturjao_ancestral.glb"
+  },
+  "lago_pousada": {
+   "assetId": 125699759975561,
+   "arquivo": "lodge.glb"
+  },
+  "lago_cabana": {
+   "assetId": 120230847070354,
+   "arquivo": "cabana.glb"
   }
  }
 }
