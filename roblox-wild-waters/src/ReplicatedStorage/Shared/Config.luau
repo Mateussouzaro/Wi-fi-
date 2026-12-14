@@ -165,46 +165,46 @@ local function especie(id, modelo, t)
 end
 
 Config.ESPECIES = {
-	especie("carpa", "peixe_carpa", { nome = "Carpa", regioes = { rio_esmeralda = 1 }, base = 20,
+	especie("carpa", "peixe_carpa", { nome = "Carpa", regioes = { rio_esmeralda = 1 }, base = 55,
 		briga = { forca = 0.5, folego = 7, corrida = { chance = 0.12, forca = 0.35, duracao = 1.4, linha = 3 } },
 		visual = { corReserva = Color3.fromRGB(150, 120, 70) } }),
-	especie("bagre", "peixe_bagre", { nome = "Bagre", regioes = { rio_esmeralda = 1, deep_waters = 1 }, base = 18,
+	especie("bagre", "peixe_bagre", { nome = "Bagre", regioes = { rio_esmeralda = 1, deep_waters = 1 }, base = 50,
 		briga = { forca = 0.45, folego = 6, corrida = { chance = 0.1, forca = 0.3, duracao = 1.2, linha = 2.5 } },
 		visual = { corReserva = Color3.fromRGB(120, 112, 96) } }),
 	-- truta e lúcio são de Misty Lake / Wild Forest; até essas regiões existirem o rio também tem (peso 0,3: raros)
-	especie("truta", "peixe_truta", { nome = "Truta arco-íris", regioes = { misty_lake = 1, rio_esmeralda = 0.3 }, base = 30,
+	especie("truta", "peixe_truta", { nome = "Truta arco-íris", regioes = { misty_lake = 1, rio_esmeralda = 0.3 }, base = 48,
 		briga = { forca = 0.5, folego = 7, corrida = { chance = 0.22, forca = 0.38, duracao = 1.0, linha = 4 } },
 		visual = { corReserva = Color3.fromRGB(196, 170, 150) } }),
-	especie("black_bass", "peixe_black_bass", { nome = "Black bass", regioes = { rio_esmeralda = 1 }, base = 32,
+	especie("black_bass", "peixe_black_bass", { nome = "Black bass", regioes = { rio_esmeralda = 1 }, base = 52,
 		briga = { forca = 0.55, folego = 7.5, corrida = { chance = 0.2, forca = 0.4, duracao = 1.1, linha = 3.5 } },
 		visual = { corReserva = Color3.fromRGB(110, 150, 90) } }),
-	especie("salmao", "peixe_salmao", { nome = "Salmão", regioes = { misty_lake = 1 }, base = 45,
+	especie("salmao", "peixe_salmao", { nome = "Salmão", regioes = { misty_lake = 1 }, base = 55,
 		briga = { forca = 0.6, folego = 9, corrida = { chance = 0.25, forca = 0.45, duracao = 1.5, linha = 5 } },
 		visual = { corReserva = Color3.fromRGB(230, 150, 130) } }),
-	especie("lucio", "peixe_lucio", { nome = "Lúcio", regioes = { wild_forest = 1, rio_esmeralda = 0.3 }, base = 42,
+	especie("lucio", "peixe_lucio", { nome = "Lúcio", regioes = { wild_forest = 1, rio_esmeralda = 0.3 }, base = 56,
 		briga = { forca = 0.62, folego = 8.5, corrida = { chance = 0.28, forca = 0.5, duracao = 0.9, linha = 5 } },
 		visual = { corReserva = Color3.fromRGB(140, 160, 100) } }),
 	-- Esturjão comum (Épico, Deep Waters): ainda sem malha própria; usa a malha do Esturjão Ancestral (mesma família,
 	-- sem tingir) com as faixas antigas. Fica na lista porque há saves com esturjões (Esquema recusa espécie desconhecida).
 	especie("esturjao", "peixe_esturjao_ancestral", { nome = "Esturjão", raridade = 4, regioes = { deep_waters = 1 },
-		peso = { 8, 120 }, comp = { 100, 270 }, base = 60,
+		peso = { 8, 120 }, comp = { 100, 270 }, base = 30,
 		briga = { forca = 0.68, folego = 12, corrida = { chance = 0.2, forca = 0.5, duracao = 2.0, linha = 4 } },
 		visual = { compartilha = "esturjao_ancestral", corReserva = Color3.fromRGB(110, 110, 120) } }),
-	especie("koi_dourada", "peixe_koi_dourada", { nome = "Carpa koi dourada", regioes = { rio_esmeralda = 1 }, base = 55,
+	especie("koi_dourada", "peixe_koi_dourada", { nome = "Carpa koi dourada", regioes = { rio_esmeralda = 1 }, base = 20,
 		briga = { forca = 0.62, folego = 10, corrida = { chance = 0.25, forca = 0.5, duracao = 1.5, linha = 4.5 } },
 		visual = { corReserva = Color3.fromRGB(255, 196, 60) } }),
 	-- Míticos: um por região, PRESOS à região (não saem no rio)
-	especie("truta_espectral", "peixe_truta_espectral", { regioes = { misty_lake = 1 }, base = 85,
+	especie("truta_espectral", "peixe_truta_espectral", { regioes = { misty_lake = 1 }, base = 12,
 		briga = { forca = 0.66, folego = 10, corrida = { chance = 0.3, forca = 0.5, duracao = 1.2, linha = 5.5 } },
 		visual = { brilho = Color3.fromRGB(150, 230, 255), transparencia = 0.2, corReserva = Color3.fromRGB(170, 220, 240) } }),
-	especie("lucio_musgoso", "peixe_lucio_musgoso", { regioes = { wild_forest = 1 }, base = 80,
+	especie("lucio_musgoso", "peixe_lucio_musgoso", { regioes = { wild_forest = 1 }, base = 12,
 		briga = { forca = 0.7, folego = 11, corrida = { chance = 0.3, forca = 0.55, duracao = 1.0, linha = 5.5 } },
 		visual = { corReserva = Color3.fromRGB(80, 120, 60) } }),
-	especie("esturjao_ancestral", "peixe_esturjao_ancestral", { regioes = { deep_waters = 1 }, base = 90,
+	especie("esturjao_ancestral", "peixe_esturjao_ancestral", { regioes = { deep_waters = 1 }, base = 14,
 		briga = { forca = 0.72, folego = 14, corrida = { chance = 0.18, forca = 0.55, duracao = 2.2, linha = 4.5 } },
 		visual = { corReserva = Color3.fromRGB(90, 86, 80) } }),
 	-- Secreto: em qualquer região, só à noite ou na chuva
-	especie("peixe_aurora", "peixe_peixe_aurora", { regioes = { ["*"] = 1 }, condicao = "noite_ou_chuva", base = 70,
+	especie("peixe_aurora", "peixe_peixe_aurora", { regioes = { ["*"] = 1 }, condicao = "noite_ou_chuva", base = 6,
 		briga = { forca = 0.6, folego = 9, corrida = { chance = 0.3, forca = 0.45, duracao = 1.1, linha = 5 } },
 		visual = { brilho = Color3.fromRGB(120, 255, 200), corReserva = Color3.fromRGB(120, 255, 200) } }),
 }
@@ -261,6 +261,43 @@ Config.PESCA = {
 	CHUVA_MIN = 0.3,
 }
 
+--- Ciclo dia/noite (Story: WILD-TEMPO-ECONOMIA). O SERVIDOR manda a hora: s do ciclo = (tempo do servidor + DESLOCAMENTO)
+--- % CICLO, gravado em workspace "TempoDia" (s) e "Hora" (ClockTime) a cada ENVIO s; o cliente interpola o ClockTime.
+--- FASES em ordem: s = duração real, de = ClockTime no começo (a fase vai até o de da próxima; a última volta em 24 h).
+--- Dia longo, noite curta: 20 min = nascer 100 s + dia 660 s + pôr 100 s + noite 340 s.
+--- LUZ = quadros-chave por hora (interpolação linear com volta em 24 h) das propriedades que o ciclo controla:
+--- brilho = Lighting.Brightness, exposicao = ExposureCompensation, amb/ext = Ambient/OutdoorAmbient (RGB). O dia é a luz
+--- do build.py (2,4 / 0 / 61,64,66 / 120,125,128). Noite de lua clara: ambientes altos e azulados (jogável no celular).
+--- CHUVA (Ambiente.chuva 0..1): brilho x (1 - BRILHO x chuva), exposição + EXPOSICAO x chuva, ambientes CINZA x chuva para o cinza.
+--- LUZES = lampiões e luzes das lojas (atributo LuzNoturna) acesos de LUZES[1] até LUZES[2] ou com chuva >= LUZES_CHUVA.
+--- VAGALUMES = janela (cheio de [1]+RAMPA até [2]-RAMPA), TAXA partículas/s por ponto x (1 - chuva), XS = margens.
+Config.TEMPO = {
+	CICLO = 1200,
+	DESLOCAMENTO = 0,
+	FASES = {
+		{ id = "nascer", s = 100, de = 5.0 },
+		{ id = "dia", s = 660, de = 7.0 },
+		{ id = "por", s = 100, de = 17.0 },
+		{ id = "noite", s = 340, de = 19.0 },
+	},
+	ENVIO = 0.5,
+	LUZ = {
+		{ h = 4.6, brilho = 1.3, exposicao = 0.5, amb = { 66, 74, 100 }, ext = { 104, 116, 152 } },
+		{ h = 6.0, brilho = 1.8, exposicao = 0.25, amb = { 98, 80, 72 }, ext = { 172, 128, 104 } },
+		{ h = 7.6, brilho = 2.4, exposicao = 0, amb = { 61, 64, 66 }, ext = { 120, 125, 128 } },
+		{ h = 16.4, brilho = 2.4, exposicao = 0, amb = { 61, 64, 66 }, ext = { 120, 125, 128 } },
+		{ h = 17.9, brilho = 1.9, exposicao = 0.15, amb = { 100, 76, 66 }, ext = { 176, 120, 94 } },
+		{ h = 19.4, brilho = 1.3, exposicao = 0.5, amb = { 66, 74, 100 }, ext = { 104, 116, 152 } },
+	},
+	CHUVA = { BRILHO = 0.3, EXPOSICAO = -0.1, CINZA = 0.35 },
+	LUZES = { 18.0, 6.5 },
+	LUZES_CHUVA = 0.6,
+	VAGALUMES = { 19.0, 5.0 }, VAGALUMES_RAMPA = 0.75, VAGALUMES_TAXA = 4,
+	VAGALUMES_XS = { 40, 80, 100, 140, 160, 200 },
+	CLIENTE = { CORRECAO = 1.5, SALTO = 30 }, -- 1/s de correção para a hora do servidor; erro > SALTO s = pula
+	LUA = { TAMANHO = 14, ESTRELAS = 3000 }, -- Sky criado só se o lugar não tiver um (lua da textura padrão)
+}
+
 --- Peso: kg = mín + (máx - mín) * u^ASSIMETRIA (u uniforme): peixes pequenos são comuns, troféus raros.
 --- Peso médio da espécie = mín + (máx - mín) / (ASSIMETRIA + 1) (é o "peso médio" do preço).
 Config.PESO = { ASSIMETRIA = 2.2, CASAS = 2 }
@@ -271,6 +308,9 @@ Config.VENDA = {
 	EXIGE_PEIXEIRO = true, -- false = vender de qualquer lugar pelo inventário
 	PROTEGER_RARIDADE = 3, -- "Vender tudo" com proteção pula favoritos e raridade >= Raro
 	BONUS_EVENTO = 1, -- multiplicador de evento (1 = sem evento)
+	-- WILD-TEMPO-ECONOMIA (design/economia.md): preço = base × (peso / peso médio)^EXP_PESO × mult × bônus. EXP_PESO < 1
+	-- achata a faixa (carpa 1-30 kg: o peixe pequeno ainda vale algo, o troféu vale mais sem explodir).
+	EXP_PESO = 0.5,
 }
 
 --- Inventário e progresso.
@@ -357,16 +397,16 @@ Config.LOJA = {
 	BARCOS = {
 		{ id = "jon14", nome = "Jon 14", desc = "Bote de alumínio inicial", preco = 0, modelo = "jon14",
 			vmax = 36, acel = 14, giro = 0.9, estab = 0.5, assentos = 2, carga = 10, cor = Color3.fromRGB(64, 84, 62) },
-		{ id = "canoa", nome = "Canoa de madeira", desc = "Leve e ágil nas curvas", preco = 2500, modelo = "barco_canoa",
+		{ id = "canoa", nome = "Canoa de madeira", desc = "Leve e ágil nas curvas", preco = 2000, modelo = "barco_canoa",
 			vmax = 30, acel = 12, giro = 1.15, estab = 0.35, assentos = 2, carga = 8, cor = Color3.fromRGB(150, 96, 56),
 			casco = Vector3.new(3.6, 1.2, 14) },
-		{ id = "cabine", nome = "Barco com cabine", desc = "Cabine pequena e estável", preco = 12000, modelo = "barco_cabine",
+		{ id = "cabine", nome = "Barco com cabine", desc = "Cabine pequena e estável", preco = 8000, modelo = "barco_cabine",
 			vmax = 40, acel = 13, giro = 0.8, estab = 0.75, assentos = 4, carga = 25, cor = Color3.fromRGB(226, 226, 218),
 			casco = Vector3.new(6.4, 1.8, 18) },
 		{ id = "lancha", nome = "Lancha de pesca", desc = "Bass boat rápida", preco = 35000, modelo = "barco_lancha",
 			vmax = 54, acel = 22, giro = 1.0, estab = 0.65, assentos = 3, carga = 20, cor = Color3.fromRGB(176, 40, 44),
 			casco = Vector3.new(6, 1.5, 18) },
-		{ id = "traineira", nome = "Traineira", desc = "Barco profissional, muita carga", preco = 90000, modelo = "barco_traineira",
+		{ id = "traineira", nome = "Traineira", desc = "Barco profissional, muita carga", preco = 75000, modelo = "barco_traineira",
 			vmax = 42, acel = 12, giro = 0.65, estab = 0.95, assentos = 6, carga = 60, cor = Color3.fromRGB(40, 70, 120),
 			casco = Vector3.new(8, 2.4, 24) },
 		{ id = "vip_esportiva", nome = "Lancha esportiva VIP", desc = "A mais rápida do rio", vip = true, modelo = "barco_vip_esportiva",
@@ -382,20 +422,20 @@ Config.LOJA = {
 	VARAS = {
 		{ id = "vara_bambu", nome = "Vara de bambu", preco = 0, alcance = 1, tensao = 1, recolher = 1, sorte = 0, escala = 1,
 			cores = { Cabo = Color3.fromRGB(176, 132, 86), Seg = Color3.fromRGB(28, 52, 40), Ponta = Color3.fromRGB(220, 220, 214) } },
-		{ id = "vara_fibra", nome = "Vara de fibra", preco = 800, alcance = 1.12, tensao = 1.08, recolher = 1.05, sorte = 0.05, escala = 1.04,
+		{ id = "vara_fibra", nome = "Vara de fibra", preco = 800, alcance = 1.12, tensao = 1.08, recolher = 1.05, sorte = 0.08, escala = 1.04,
 			cores = { Cabo = Color3.fromRGB(60, 60, 64), Seg = Color3.fromRGB(40, 110, 200), Ponta = Color3.fromRGB(236, 236, 236) } },
-		{ id = "vara_carbono", nome = "Vara de carbono", preco = 4000, alcance = 1.25, tensao = 1.18, recolher = 1.12, sorte = 0.1, escala = 1.08,
+		{ id = "vara_carbono", nome = "Vara de carbono", preco = 3000, alcance = 1.25, tensao = 1.18, recolher = 1.12, sorte = 0.3, escala = 1.08,
 			cores = { Cabo = Color3.fromRGB(150, 30, 34), Seg = Color3.fromRGB(26, 26, 30), Ponta = Color3.fromRGB(220, 50, 50) } },
-		{ id = "vara_titanio", nome = "Vara de titânio", preco = 15000, alcance = 1.4, tensao = 1.3, recolher = 1.2, sorte = 0.16, escala = 1.12,
+		{ id = "vara_titanio", nome = "Vara de titânio", preco = 12000, alcance = 1.4, tensao = 1.3, recolher = 1.2, sorte = 0.5, escala = 1.12,
 			cores = { Cabo = Color3.fromRGB(40, 44, 50), Seg = Color3.fromRGB(178, 186, 196), Ponta = Color3.fromRGB(90, 200, 240) } },
-		{ id = "vara_mestre", nome = "Vara do mestre", preco = 50000, alcance = 1.55, tensao = 1.45, recolher = 1.3, sorte = 0.24, escala = 1.18,
+		{ id = "vara_mestre", nome = "Vara do mestre", preco = 45000, alcance = 1.55, tensao = 1.45, recolher = 1.3, sorte = 0.8, escala = 1.18,
 			cores = { Cabo = Color3.fromRGB(70, 40, 24), Seg = Color3.fromRGB(230, 176, 40), Ponta = Color3.fromRGB(255, 240, 180) } },
 	},
 	MOLINETES = {
 		{ id = "molinete_basico", nome = "Molinete básico", preco = 0, tensao = 1, recolher = 1, sorte = 0, cor = Color3.fromRGB(70, 76, 84) },
-		{ id = "molinete_rapido", nome = "Molinete rápido", preco = 1500, tensao = 1, recolher = 1.2, sorte = 0, cor = Color3.fromRGB(40, 120, 210) },
-		{ id = "molinete_forte", nome = "Molinete forte", preco = 6000, tensao = 1.2, recolher = 1.1, sorte = 0.02, cor = Color3.fromRGB(190, 60, 40) },
-		{ id = "molinete_pro", nome = "Molinete pro", preco = 20000, tensao = 1.3, recolher = 1.3, sorte = 0.05, cor = Color3.fromRGB(30, 30, 34) },
+		{ id = "molinete_rapido", nome = "Molinete rápido", preco = 1500, tensao = 1, recolher = 1.2, sorte = 0.02, cor = Color3.fromRGB(40, 120, 210) },
+		{ id = "molinete_forte", nome = "Molinete forte", preco = 4500, tensao = 1.2, recolher = 1.1, sorte = 0.08, cor = Color3.fromRGB(190, 60, 40) },
+		{ id = "molinete_pro", nome = "Molinete pro", preco = 18000, tensao = 1.3, recolher = 1.3, sorte = 0.15, cor = Color3.fromRGB(30, 30, 34) },
 		{ id = "molinete_lendario", nome = "Molinete lendário", vip = true, robux = { tipo = "passe", chave = "molinete_lendario", preco = 249 },
 			tensao = 1.4, recolher = 1.45, sorte = 0.08, cor = Color3.fromRGB(245, 192, 58) },
 	},
@@ -403,11 +443,11 @@ Config.LOJA = {
 	ISCAS = {
 		{ id = "isca_minhoca", nome = "Minhoca", preco = 50, pacote = 10, sorte = 0.05, icone = "ic_sorte" },
 		{ id = "isca_camarao", nome = "Camarão", preco = 150, pacote = 10, sorte = 0.1, especies = { bagre = 2, esturjao = 1.5 }, icone = "ic_sorte" },
-		{ id = "isca_artificial", nome = "Isca artificial", preco = 400, pacote = 10, sorte = 0.15,
+		{ id = "isca_artificial", nome = "Isca artificial", preco = 150, pacote = 10, sorte = 0.15,
 			especies = { black_bass = 2, lucio = 2, truta = 1.5 }, regioes = { "rio_esmeralda" }, icone = "ic_alvo" },
-		{ id = "isca_salmao", nome = "Ova de salmão", preco = 900, pacote = 10, sorte = 0.2, especies = { salmao = 2.5, truta = 1.5 }, icone = "ic_estrela" },
+		{ id = "isca_salmao", nome = "Ova de salmão", preco = 500, pacote = 10, sorte = 0.2, especies = { salmao = 2.5, truta = 1.5 }, icone = "ic_estrela" },
 		{ id = "isca_dourada", nome = "Isca dourada", vip = true, pacote = 10, robux = { tipo = "produto", chave = "isca_dourada", preco = 49 },
-			sorte = 0.4, especies = { koi_dourada = 2 }, icone = "ic_sorte_ouro" },
+			sorte = 0.25, especies = { koi_dourada = 2 }, icone = "ic_sorte_ouro" }, -- VIP = conveniência (design/economia.md)
 	},
 	-- máximo de cada barra de status no card (a barra cheia)
 	BARRAS = { vmax = 60, acel = 26, giro = 1.2, estab = 1, alcance = 1.6, tensao = 1.5, recolher = 1.5, sorte = 0.4 },

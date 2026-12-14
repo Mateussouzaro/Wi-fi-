@@ -72,11 +72,11 @@ local e3 = Pesca.especie(px.especie)
 check(e3 and e3.raridade == px.raridade and px.peso >= e3.peso[1] and px.comp > 0, "rolarPeixe: espécie da raridade, peso e comprimento")
 check(Pesca.rolarRaridade("lugar_nenhum", RNG(1)) == nil, "região sem espécies: nada")
 
--- 5. preço = base × (peso/médio) × mult
+-- 5. preço = base × (peso/médio)^EXP_PESO × mult (WILD-TEMPO-ECONOMIA)
 local carpa = Pesca.especie("carpa")
 local med = Pesca.pesoMedio(carpa)
 check(Pesca.preco({ especie = "carpa", raridade = 1, peso = med }) == carpa.base, "carpa no peso médio = preço base")
-check(Pesca.preco({ especie = "carpa", raridade = 1, peso = med * 2 }) == carpa.base * 2, "dobro do peso = dobro do preço")
+check(Pesca.preco({ especie = "carpa", raridade = 1, peso = med * 2 }) == math.floor(carpa.base * 2 ^ Config.VENDA.EXP_PESO + 0.5), "dobro do peso = base × 2^EXP_PESO")
 local koi = Pesca.especie("koi_dourada")
 check(Pesca.preco({ especie = "koi_dourada", raridade = 5, peso = Pesca.pesoMedio(koi) }) == koi.base * 25, "Lendário ×25")
 check(Pesca.preco({ especie = "nada", raridade = 1, peso = 1 }) == nil and Pesca.preco({ especie = "carpa", raridade = 1, peso = -1 }) == nil, "peixe inválido sem preço")

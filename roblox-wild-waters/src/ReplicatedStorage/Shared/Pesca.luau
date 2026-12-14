@@ -5,7 +5,7 @@
 --   espera: agenda (sombra, mordiscadas, fisgada)
 --   peixe: rolarRaridade (só classes com espécie na região, chances renormalizadas) -> espécie -> peso (assimétrico) -> comprimento
 --   briga: novaBriga/passoBriga (tensão x fôlego x linha; corridas; arrebenta/escapa/pego)
---   economia: preco = base × (peso / peso médio) × mult da raridade × bônus; xp; nivelDe
+--   economia: preco = base × (peso / peso médio)^EXP_PESO × mult da raridade × bônus (design/economia.md); xp; nivelDe
 local Config = require(script.Parent.Config)
 local P = Config.PESCA
 local Pesca = {}
@@ -258,12 +258,15 @@ function Pesca.peixeDe(e, rng)
 	return { especie = e.id, raridade = e.raridade, peso = kg, comp = Pesca.comprimento(e, kg) }
 end
 
---- Preço de venda (moedas, inteiro >= 1): base × (peso / peso médio) × mult × bônus. nil se o peixe for inválido.
+--- Fator do peso no preço (WILD-TEMPO-ECONOMIA): (peso / peso médio)^VENDA.EXP_PESO.
+function Pesca.fatorPeso(e, kg) return (kg / Pesca.pesoMedio(e)) ^ (Config.VENDA.EXP_PESO or 1) end
+
+--- Preço de venda (moedas, inteiro >= 1): base × fatorPeso × mult × bônus (design/economia.md). nil se o peixe for inválido.
 function Pesca.preco(p, bonus)
 	local e = p and porId[p.especie]
 	local r = p and Config.RARIDADES[p.raridade]
 	if not e or not r or not numero(p.peso) or p.peso <= 0 then return nil end
-	return math.max(1, math.floor(e.base * (p.peso / Pesca.pesoMedio(e)) * r.mult * (bonus or Config.VENDA.BONUS_EVENTO) + 0.5))
+	return math.max(1, math.floor(e.base * Pesca.fatorPeso(e, p.peso) * r.mult * (bonus or Config.VENDA.BONUS_EVENTO) + 0.5))
 end
 
 --- XP da captura: XP_BASE × raridade.xp × (peso / médio)^0.5 (inteiro >= 1).

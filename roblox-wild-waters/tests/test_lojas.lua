@@ -101,16 +101,17 @@ local fireOrig = Remotos.Loja.FireClient
 Remotos.Loja.FireClient = function(_, _p, ev) table.insert(enviados, ev) end
 check(select(2, S.pedido(plr, "comprar", "varas", "vara_fibra")) == "sem_moedas" and d.dinheiro == 0, "sem moedas: nada muda")
 check(enviados[#enviados] and enviados[#enviados].tipo == "resultado" and enviados[#enviados].motivo == "sem_moedas", "cliente recebe o motivo")
-d.dinheiro = 5000
-check(S.pedido(plr, "comprar", "varas", "vara_carbono") == true and d.dinheiro == 1000 and d.loja.varas.vara_carbono == true, "comprou vara de carbono: -4000")
-check(select(2, S.pedido(plr, "comprar", "varas", "vara_carbono")) == "ja_tem" and d.dinheiro == 1000, "não compra duas vezes")
+d.dinheiro = 4000
+local PC = Loja.item("varas", "vara_carbono").preco -- WILD-TEMPO-ECONOMIA: preços do Config (design/economia.md)
+check(S.pedido(plr, "comprar", "varas", "vara_carbono") == true and d.dinheiro == 4000 - PC and d.loja.varas.vara_carbono == true, "comprou vara de carbono: -preço")
+check(select(2, S.pedido(plr, "comprar", "varas", "vara_carbono")) == "ja_tem" and d.dinheiro == 4000 - PC, "não compra duas vezes")
 local idTraineira = Ids.modelos.barco_traineira
 Ids.modelos.barco_traineira = 0 -- WILD-BARCOS: a malha existe; simula o "sem malha"
 check(select(2, S.pedido(plr, "comprar", "barcos", "traineira")) == "em_breve", "barco sem malha não vende")
 Ids.modelos.barco_traineira = idTraineira
 check(select(2, S.pedido(plr, "comprar", "barcos", "canoa")) == "em_breve" or (Ids.modelos or {}).barco_canoa ~= nil, "canoa sem id: em breve")
 check(select(2, S.pedido(plr, "hackear", "varas", "vara_mestre")) == "argumento", "ação desconhecida recusada")
-check(PD.salvar(plr) == true and STORE.dados["J_301"].loja.varas.vara_carbono == true and STORE.dados["J_301"].dinheiro == 1000,
+check(PD.salvar(plr) == true and STORE.dados["J_301"].loja.varas.vara_carbono == true and STORE.dados["J_301"].dinheiro == 4000 - PC,
 	"posse e moedas salvas no DataStore")
 
 -- 6. equipar muda os status da pesca
@@ -216,7 +217,7 @@ check(log == 2, "registro de recibos no DataStore (" .. log .. ")")
 check(select(2, S.pedido(plr, "equipar", "barcos", "canoa")) == "nao_tem", "barco não comprado não é escolhido")
 Ids.modelos.barco_canoa = 4242 -- a malha da canoa "chegou"
 d.dinheiro = 3000
-check(S.pedido(plr, "comprar", "barcos", "canoa") == true and d.dinheiro == 500 and S.pedido(plr, "equipar", "barcos", "canoa") == true, "comprou e escolheu a canoa")
+check(S.pedido(plr, "comprar", "barcos", "canoa") == true and d.dinheiro == 3000 - Loja.item("barcos", "canoa").preco and S.pedido(plr, "equipar", "barcos", "canoa") == true, "comprou e escolheu a canoa")
 check(S.barcoEscolhido(plr) == "canoa", "spawner recebe a canoa")
 local okB, b = C.barcos.pedir(plr, 1000)
 check(okB and b:GetAttribute("Barco") == "canoa" and b:GetAttribute("VMax") == Loja.item("barcos", "canoa").vmax, "barco escolhido nasceu na vaga")
@@ -385,7 +386,7 @@ FOTO("confirmar")
 FIRE(ui.dlgSim.Activated)
 check(chamadas[#chamadas][1] == "comprar" and chamadas[#chamadas][3] == "vara_fibra" and not ui.dialogo.Visible, "Comprar manda o pedido ao servidor")
 FIRE(ui.cards.vara_mestre.comprar.Activated)
-check(ui.dialogo.Visible and not ui.dlgSim.Visible and ui.dlgTexto.Text == string.format(T.SEM_MOEDAS, "47.600"), "moedas insuficientes: aviso com quanto falta")
+check(ui.dialogo.Visible and not ui.dlgSim.Visible and ui.dlgTexto.Text == string.format(T.SEM_MOEDAS, (string.format("%d", Loja.item("varas", "vara_mestre").preco - 2400):reverse():gsub("(%d%d%d)", "%1."):reverse():gsub("^%.", ""))), "moedas insuficientes: aviso com quanto falta")
 FOTO("sem-moedas")
 FIRE(ui.dlgNao.Activated)
 check(not ui.dialogo.Visible and #chamadas == 1, "Entendi fecha sem pedir nada")
