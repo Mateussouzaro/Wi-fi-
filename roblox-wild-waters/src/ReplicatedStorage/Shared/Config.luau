@@ -68,6 +68,7 @@ Config.BARCO = {
 	CASCO = Vector3.new(5.2, 1.4, 14), -- caixa de colisão (o fundo fica em y local 0)
 	DENSIDADE = 0.32,
 	ASSENTO = Vector3.new(-1.2, 1.72, 6.3), -- topo do banco de trás (piloto na cana do leme)
+	PASSAGEIRO = Vector3.new(0, 1.72, -3.5), -- topo do banco da frente (Seat do passageiro, WILD-EXPERIENCIA)
 	PIVO_MOTOR = Vector3.new(0, 1.75, 7.36),
 	HUB_HELICE = Vector3.new(0, -0.44, 8.18),
 	PONTOS = {
@@ -100,7 +101,7 @@ Config.BARCO = {
 }
 
 --- Spawner (um barco por jogador).
-Config.SPAWNER = { MAX_SERVIDOR = 16, ESPERA = 4, SENTAR = true, DIST_PROMPT = 12 }
+Config.SPAWNER = { MAX_SERVIDOR = 16, ESPERA = 4, SENTAR = false, DIST_PROMPT = 12 } -- SENTAR: WILD-EXPERIENCIA usa o prompt Embarcar
 
 --- Câmera de perseguição do barco (cliente).
 Config.CAMERA = { ATRAS = 24, ALTURA = 8, OLHAR_FRENTE = 10, SUAVE = 5, FOV = 70, FOV_VEL = 10 }
@@ -230,15 +231,41 @@ Config.VARA = {
 
 --- Cardumes visíveis (só no cliente). ZONAS = x do centro de cada região de cardume ao longo do rio.
 Config.CARDUMES = {
-	ZONAS = { -180, -90, 20, 150, 250 },
+	ZONAS = { -180, -90, 20, 118, 150, 250 }, -- 118 = ao lado da doca (x = 120), visível do píer
 	POR_ZONA = { 6, 12 },
 	RAIO = 26, -- meia-extensão (x) da zona
 	MARGEM = 6, -- distância mínima das margens
-	PROF = { 1.2, 2.6 }, -- profundidade do nado (abaixo do nível)
+	PROF = { 0.7, 1.8 }, -- profundidade do nado (abaixo do nível; raso o bastante para ver da doca)
 	VEL = { 2.5, 4.5 },
 	LOD_LONGE = 170, -- além disto (da câmera) a zona some
 	LOD_MEIO = 80, -- além disto: atualiza a 10 Hz e sem nado dos ossos
 	SEMENTE = 913,
+}
+
+-- =====================================================================================================================
+-- WILD-EXPERIENCIA (Story: WILD-EXPERIENCIA): o que o jogador sente no celular. Spawn no píer, câmera que não atravessa
+-- a doca nem o casco, embarque/desembarque seguro, mira automática na água, dica da primeira vez, UI longe dos
+-- controles do Roblox. Shared/Experiencia usa estes números.
+-- =====================================================================================================================
+Config.EXPERIENCIA = {
+	SPAWN_Z = 3, -- o SpawnLocation fica no píer, SPAWN_Z studs além da borda da água (olhando para o rio, -Z)
+	CAMERA = {
+		MIN_ZOOM = 6, MAX_ZOOM = 42, -- sem primeira pessoa (entrava no casco) e sem câmera longe demais
+		OCLUSAO = "Zoom", -- Enum.DevCameraOcclusionMode.Zoom: a câmera encosta em vez de atravessar
+		ACIMA_AGUA = 1.2, -- a câmera nunca desce abaixo de NIVEL + isto (nada de câmera debaixo do píer)
+		FOLGA_CASCO = 0.6, -- folga em volta da caixa do casco: dentro dela a câmera sobe para fora
+	},
+	SAIDA = {
+		DIST_DOCA = 14, -- saiu do barco a até isto do píer: vai para o píer; senão fica em pé no convés
+		DECK = Vector3.new(0, 3.7, -1), -- HumanoidRootPart no convés (local ao centro do Casco), entre os bancos
+		ALTURA = 3.1, -- HumanoidRootPart acima do deck do píer
+		BORDA = 1.2, -- distância mínima da borda do píer
+	},
+	MIRA = { PASSO_ANGULO = 15, PASSO_FORCA = 0.1 }, -- busca da água mais perto quando o lance cai em terra
+	ENTRADA_MORTA = 0.08, -- zona morta do analógico ao dirigir
+	-- UI: botões do Roblox no celular (PlayerModule): pulo pequeno (tela com menor eixo <= 500 px) ou grande
+	PULO = { MENOR = 500, PEQUENO = { DIREITA = 95, ALTURA = 90, TAM = 70 }, GRANDE = { DIREITA = 170, ALTURA = 210, TAM = 120 } },
+	ANALOGICO = { LARGURA = 0.4, TOPO = 0.45 }, -- área do analógico dinâmico (fração da tela, canto inferior esquerdo)
 }
 
 return Config

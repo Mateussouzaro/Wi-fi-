@@ -3,10 +3,14 @@
 --   servidor, vaga livre ao lado da doca; senta o jogador no assento. Sai do jogo -> barco some.
 -- - Dono de rede = piloto (o cliente roda Shared/ControleBarco); sem piloto = servidor roda a física (Heartbeat).
 -- - Só o dono pilota (outro jogador é tirado do assento). Velocidade suspeita ou NaN -> servidor retoma/remove.
+-- - WILD-EXPERIENCIA: o barco aparece na vaga ao lado do píer; prompt "Embarcar" (dono -> assento do piloto) e "Sentar"
+--   (qualquer um -> Passageiro). Saiu do assento (botão Sair, pulo, intruso tirado, barco removido) -> o personagem vai
+--   para o ponto seguro (Shared/Experiencia.saidaBarco: píer se perto, senão em pé no convés; nunca na água).
 local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config = require(RS.Shared.Config)
 local ControleBarco = require(RS.Shared.ControleBarco)
+local Experiencia = require(RS.Shared.Experiencia)
 local S, B = Config.SPAWNER, Config.BARCO
 local Barcos = {}
 
@@ -14,6 +18,7 @@ local ctx, pasta
 local porJogador = {} -- plr -> Model
 local ultimoPedido = {} -- plr -> tempo
 local criar = nil -- function(cf) -> Model, origem
+local function adiar(f) if ctx.adiar then ctx.adiar(f) else task.defer(f) end end
 
 local function uid(plr) return (type(plr) == "table" or typeof(plr) == "Instance") and plr.UserId or nil end
 
@@ -38,14 +43,50 @@ local function vagaLivre()
 	return nil
 end
 
---- Remove o barco do jogador (se houver).
+local function bancos(b) return { b:FindFirstChild("Assento"), b:FindFirstChild("Passageiro") } end
+
+--- Põe o personagem do humanoid no lugar seguro de saída do barco b. -> CFrame, "doca" | "convés" | nil
+function Barcos.desembarcar(hum, b)
+	local ch = hum and hum.Parent
+	local casco = b and b.PrimaryPart
+	if not (ch and casco) or (hum.Health or 100) <= 0 then return nil end
+	local cf, onde = Experiencia.saidaBarco(casco.CFrame, ctx.areasDoca)
+	ch:PivotTo(cf)
+	local hrp = ch:FindFirstChild("HumanoidRootPart")
+	if hrp then hrp.AssemblyLinearVelocity = Vector3.new() end
+	return cf, onde
+end
+
+--- Remove o barco do jogador (se houver); quem estava sentado vai para o lugar seguro antes.
 function Barcos.remover(plr)
 	local b = porJogador[plr]
 	porJogador[plr] = nil
 	if b then
 		ControleBarco.esquecer(b)
+		for _, s in pairs(bancos(b)) do
+			local hum = s.Occupant
+			if hum then
+				local w = s:FindFirstChild("SeatWeld")
+				if w then w:Destroy() end
+				hum.Sit = false
+				Barcos.desembarcar(hum, b)
+			end
+		end
 		b:Destroy()
 	end
+end
+
+--- Prompt Embarcar/Sentar. papel = "piloto" (só o dono) | "passageiro". -> true | false, motivo
+function Barcos.embarcar(plr, b, papel)
+	local ch = plr and plr.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not hum or (hum.Health or 100) <= 0 then return false, "invalido" end
+	if papel == "piloto" and b:GetAttribute("Dono") ~= plr.UserId then return false, "barco_de_outro" end
+	local seat = b:FindFirstChild(papel == "piloto" and "Assento" or "Passageiro")
+	if not seat then return false, "invalido" end
+	if seat.Occupant then return false, "ocupado_banco" end
+	seat:Sit(hum)
+	return true
 end
 
 local function piloto(b)
@@ -87,6 +128,27 @@ function Barcos.pedir(plr, agora)
 	porJogador[plr] = b
 	local seat = b:FindFirstChild("Assento")
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function() ocupanteMudou(b, plr) end)
+	-- quem sai de um banco vai para o lugar seguro (depois que o Roblox solta a solda do assento)
+	for _, s in pairs(bancos(b)) do
+		local ultimo = nil
+		local pr = s:FindFirstChild(s.Name == "Assento" and "Embarcar" or "Sentar", true)
+		s:GetPropertyChangedSignal("Occupant"):Connect(function()
+			local hum = s.Occupant
+			if pr then pr.Enabled = hum == nil end
+			if hum == nil and ultimo then
+				local h = ultimo
+				adiar(function() if b.Parent and not h.SeatPart then Barcos.desembarcar(h, b) end end)
+			end
+			ultimo = hum
+		end)
+		if pr then
+			local papel = s.Name == "Assento" and "piloto" or "passageiro"
+			pr.Triggered:Connect(function(quem)
+				local ok, mot = Barcos.embarcar(quem, b, papel)
+				if not ok and ctx.aviso and mot ~= "invalido" then ctx.aviso(quem, mot) end
+			end)
+		end
+	end
 	pcall(function() b.PrimaryPart:SetNetworkOwner(nil) end)
 	local ch = plr.Character
 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
@@ -126,7 +188,8 @@ function Barcos.passo(dt, t)
 	end
 end
 
---- iniciar(ctx): ctx.agora, ctx.vagas (CFrames), ctx.prompt (ProximityPrompt), ctx.aviso(plr, chave), ctx.criarBarco?
+--- iniciar(ctx): ctx.agora, ctx.vagas (CFrames), ctx.prompt (ProximityPrompt), ctx.aviso(plr, chave), ctx.criarBarco?,
+--- ctx.areasDoca (Experiencia.areasDoca; saída no píer), ctx.adiar? (padrão task.defer)
 function Barcos.iniciar(c)
 	ctx = c
 	criar = c.criarBarco or require(script.Parent.BarcoModelo).criar

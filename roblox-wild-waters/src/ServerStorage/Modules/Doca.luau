@@ -39,8 +39,12 @@ function Doca.geometria()
 	return {
 		x0 = x0, borda = ze, zTerra = ze + D.TERRA, zAgua = ze - D.AGUA, topo = D.ALTURA,
 		zCabeca = ze - D.AGUA - D.CABECA.FUNDO,
+		zSpawn = ze - Config.EXPERIENCIA.SPAWN_Z, -- centro do SpawnLocation (no píer, sobre a água)
 	}
 end
+
+--- Áreas pisáveis do píer (Shared/Experiencia.areasDoca): saída do barco no ponto seguro mais perto.
+function Doca.areas() return require(RS.Shared.Experiencia).areasDoca(Doca.geometria()) end
 
 --- CFrames das vagas de barco (origem = fundo do casco, proa para o rio = -Z).
 function Doca.vagas()
@@ -60,12 +64,14 @@ function Doca.construir(pai)
 	m.Name = "Doca"
 	local x0, topo = g.x0, g.topo
 	local esp = 0.3
-	-- SpawnLocation = o começo do deck em terra
+	-- SpawnLocation no píer, já sobre a água, OLHANDO PARA O RIO (-Z): a cabeça em T (ponto de pesca) à frente
+	-- (WILD-EXPERIENCIA; antes ficava no começo do deck em terra). O personagem nasce com a frente do SpawnLocation.
+	local zs = g.zSpawn
 	local sp = Instance.new("SpawnLocation")
 	sp.Name = "SpawnDoca"
 	sp.Anchored = true
 	sp.Size = Vector3.new(D.LARGURA, esp, D.TERRA_SPAWN)
-	sp.CFrame = CFrame.new(x0, topo - esp / 2, g.zTerra - D.TERRA_SPAWN / 2)
+	sp.CFrame = CFrame.lookAt(Vector3.new(x0, topo - esp / 2, zs), Vector3.new(x0, topo - esp / 2, zs - 1))
 	sp.Material = Enum.Material.WoodPlanks
 	sp.Color = MADEIRA
 	sp.Neutral = true
@@ -76,14 +82,24 @@ function Doca.construir(pai)
 	local deck = Instance.new("Folder")
 	deck.Name = "Deck"
 	deck.Parent = m
-	local z = g.zTerra - D.TERRA_SPAWN - D.VAO
+	local z = g.zTerra
 	local n = 0
-	while z - D.TABUA > g.zAgua do
+	local s0, s1 = zs - D.TERRA_SPAWN / 2, zs + D.TERRA_SPAWN / 2
+	local function tabua(zTopo, comp)
 		n += 1
 		local tom = 0.92 + 0.08 * math.sin(n * 2.7)
-		parte(deck, "Tabua", Vector3.new(D.LARGURA, esp, D.TABUA), CFrame.new(x0, topo - esp / 2, z - D.TABUA / 2),
+		parte(deck, "Tabua", Vector3.new(D.LARGURA, esp, comp), CFrame.new(x0, topo - esp / 2, zTopo - comp / 2),
 			Color3.new(MADEIRA.R * tom, MADEIRA.G * tom, MADEIRA.B * tom))
-		z = z - D.TABUA - D.VAO
+	end
+	while z - D.TABUA > g.zAgua do
+		if z > s0 and z - D.TABUA < s1 then
+			local resto = z - s1 - D.VAO -- tábua cortada encostando no SpawnLocation (sem buraco no deck)
+			if resto > 0.15 then tabua(z, resto) end
+			z = s0 - D.VAO -- pula o trecho do SpawnLocation
+		else
+			tabua(z, D.TABUA)
+			z = z - D.TABUA - D.VAO
+		end
 	end
 	-- cabeça em T (tábuas ao longo de Z)
 	local CL = D.CABECA.LARGURA

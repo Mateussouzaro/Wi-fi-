@@ -83,6 +83,41 @@ function Pesca.validarLance(origem, dir, forca, agua, bloqueado)
 	return true, ponto, d
 end
 
+--- Mira automática (WILD-EXPERIENCIA): o lance caiu fora d'água. Procura, entre os lances possíveis (ângulos de
+--- EXPERIENCIA.MIRA.PASSO_ANGULO em volta, forças de PASSO_FORCA), o ponto VÁLIDO mais perto do ponto mirado.
+--- -> dir (Vector3 unitário), forca, ponto, distancia | nil (nenhuma água ao alcance)
+function Pesca.mirarAgua(origem, dir, forca, agua, bloqueado)
+	if typeof(origem) ~= "Vector3" and type(origem) ~= "table" then return nil end
+	local M = Config.EXPERIENCIA.MIRA
+	local dx, dz = 0, -1
+	if (typeof(dir) == "Vector3" or type(dir) == "table") and numero(dir.X) and numero(dir.Z) then
+		local m = math.sqrt(dir.X * dir.X + dir.Z * dir.Z)
+		if m >= 0.3 then dx, dz = dir.X / m, dir.Z / m end
+	end
+	local f0 = clamp(numero(forca) and forca or 0, P.FORCA_MIN, 1)
+	local d0 = Pesca.distancia(f0)
+	local ax, az = origem.X + dx * d0, origem.Z + dz * d0
+	local a0 = math.atan2(dz, dx)
+	local cands = {}
+	for k = 0, 359, M.PASSO_ANGULO do
+		local f = P.FORCA_MIN
+		while f <= 1 + 1e-9 do
+			local a = a0 + math.rad(k)
+			local d = Pesca.distancia(f)
+			local x, z = origem.X + math.cos(a) * d, origem.Z + math.sin(a) * d
+			table.insert(cands, { a = a, f = math.min(f, 1), e = (x - ax) ^ 2 + (z - az) ^ 2, i = #cands + 1 })
+			f += M.PASSO_FORCA
+		end
+	end
+	table.sort(cands, function(p, q) if p.e ~= q.e then return p.e < q.e end return p.i < q.i end)
+	for _, c in ipairs(cands) do
+		local v = Vector3.new(math.cos(c.a), 0, math.sin(c.a))
+		local ok, ponto, dist = Pesca.validarLance(origem, v, c.f, agua, bloqueado)
+		if ok then return v, c.f, ponto, dist end
+	end
+	return nil
+end
+
 -- ----------------------------------------------------------------------------------------------- espera
 --- Agenda da espera (tempos em s desde que a boia pousou), em ordem:
 --- { { t, "sombra" }, { t, "mordida" } x n, { t, "fisgada" } }

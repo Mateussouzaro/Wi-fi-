@@ -67,6 +67,7 @@ function Boot.iniciar(opts)
 		H.mapa.doca = Doca.construir(workspace)
 		ctx.vagas = H.mapa.doca.vagas
 		ctx.prompt = H.mapa.doca.prompt
+		ctx.areasDoca = Doca.areas()
 		H.spawnCF = H.mapa.doca.spawn.CFrame
 		diag.doca = true
 	end)
@@ -129,7 +130,11 @@ function Boot.iniciar(opts)
 			local ok, err = pcall(ctx.mercado.pedido, plr, acao, arg)
 			if not ok then warn("[Boot] Mercado: " .. tostring(err)) end
 		end)
+		local Experiencia = require(RS.Shared.Experiencia)
+		pcall(Experiencia.aplicarCamera, game:GetService("StarterPlayer")) -- WILD-EXPERIENCIA: zoom e oclusão Zoom
 		local function entrou(plr)
+			local okC, errC = pcall(Experiencia.aplicarCamera, plr)
+			if not okC then warn("[Boot] câmera: " .. tostring(errC)) end
 			plr.CharacterAdded:Connect(function() task.wait(0.5) Vara.dar(plr, ctx.modeloVara) end)
 			if plr.Character then Vara.dar(plr, ctx.modeloVara) end
 			task.spawn(function()

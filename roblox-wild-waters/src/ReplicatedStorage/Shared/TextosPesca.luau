@@ -2,6 +2,8 @@
 return {
 	LANCAR = "LANÇAR",
 	SEGURE = "Segure para carregar",
+	DICA_PRIMEIRA = "Segure LANÇAR para escolher a força e solte para lançar", -- WILD-EXPERIENCIA: até o 1º lance
+	EQUIPAR = "PEGAR VARA",
 	PUXAR = "PUXAR!",
 	RECOLHER = "Recolher",
 	REEL = "SEGURAR",
@@ -43,5 +45,13 @@ return {
 		nada_vender = "Nada para vender",
 		devagar = "Calma!",
 		sem_dados = "Carregando seus dados...",
+		mira_ajustada = "Mirei na água mais perto",
+		longe_agua = "Chegue mais perto da água para lançar",
+		barco_de_outro = "Este barco é de outro jogador: use Sentar",
+		ocupado_banco = "Lugar ocupado",
+		barco_pronto = "Seu barco está ao lado do píer: toque em Embarcar",
+		espera = "Espere um pouco para pedir outro barco",
+		limite = "Muitos barcos no rio agora, tente daqui a pouco",
+		sem_vaga = "Sem vaga no píer agora, tente daqui a pouco",
 	},
 }

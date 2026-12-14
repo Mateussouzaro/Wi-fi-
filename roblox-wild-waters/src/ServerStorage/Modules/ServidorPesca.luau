@@ -16,6 +16,7 @@ local Config = require(RS.Shared.Config)
 local Pesca = require(RS.Shared.Pesca)
 local P = Config.PESCA
 local ServidorPesca = {}
+local AJUSTAVEL = { terra = true, raso = true, bloqueado = true, direcao = true } -- motivos que a mira automática corrige
 
 ServidorPesca.TRANSICOES = {
 	ocioso = { voo = true },
@@ -62,7 +63,7 @@ function ServidorPesca.iniciar(ctx)
 	end
 	S.estado = function(plr) return estado(plr) end
 
-	--- Lança na direção dir com força 0..1. -> true, ponto | false, motivo
+	--- Lança na direção dir com força 0..1 (fora d'água: mira automática). -> true, ponto, ajustado | false, motivo
 	function S.lancar(plr, dir, forca)
 		local st = estado(plr)
 		if st.fase ~= "ocioso" then return false, "ocupado" end
@@ -73,14 +74,21 @@ function ServidorPesca.iniciar(ctx)
 		local pos = ctx.posicao(plr)
 		if not pos then return false, "argumento" end
 		local ok, ponto, dist = Pesca.validarLance(pos, dir, forca, ctx.agua, ctx.bloqueado)
+		local ajustado = false
+		if not ok and AJUSTAVEL[ponto] then
+			-- WILD-EXPERIENCIA: mirou em terra/raso/píer -> lança na água mais perto do ponto mirado (ao alcance)
+			local _, _, p2, d2 = Pesca.mirarAgua(pos, dir, forca, ctx.agua, ctx.bloqueado)
+			if not p2 then return false, "longe_agua" end
+			ok, ponto, dist, ajustado = true, p2, d2, true
+		end
 		if not ok then return false, ponto end
 		st.ponto, st.dist, st.t = ponto, dist, Pesca.vooT(dist)
 		mudar(plr, st, "voo")
 		attr(plr, "PescaAlvo", ponto)
 		attr(plr, "PescaVoo", st.t)
 		ctx.PlayerData.contar(plr, "lances")
-		enviar(plr, { tipo = "lancou", ponto = ponto, voo = st.t, dist = dist })
-		return true, ponto
+		enviar(plr, { tipo = "lancou", ponto = ponto, voo = st.t, dist = dist, ajustado = ajustado })
+		return true, ponto, ajustado
 	end
 
 	local function novaAgenda(st, extra)

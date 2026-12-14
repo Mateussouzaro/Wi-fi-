@@ -66,17 +66,16 @@ function Interface.criar(playerGui, Config, T, camera)
 	local raiz = caixa(sg, "Raiz", UDim2.fromScale(1, 1), UDim2.new(), PAINEL, 1)
 	local escala = nova("UIScale", raiz, "Escala", { Scale = 1 })
 	ui.gui, ui.raiz = sg, raiz
-	-- a raiz é desenhada em "unidades de celular" (altura 360) e ampliada no PC
+	-- a raiz é desenhada em "unidades de celular" (altura 360) e ampliada no PC. WILD-EXPERIENCIA: o tamanho é em
+	-- escala (1/s) da área REAL da ScreenGui (sem a barra do Roblox); antes era a tela inteira e o rodapé saía cortado.
+	local posicionar = nil
 	local function ajustar()
 		local vp = camera and camera.ViewportSize
 		if not vp then return end
 		local s = math.clamp(vp.Y / 360, 1, 1.6)
 		escala.Scale = s
-		raiz.Size = UDim2.fromOffset(vp.X / s, vp.Y / s)
-	end
-	if camera then
-		camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajustar)
-		ajustar()
+		raiz.Size = UDim2.fromScale(1 / s, 1 / s)
+		if posicionar then posicionar(vp, s) end
 	end
 
 	-- HUD: moedas, nível, XP
@@ -100,14 +99,14 @@ function Interface.criar(playerGui, Config, T, camera)
 	conectar(ui.botaoInv, function() chamar("inventario") end)
 
 	-- aviso curto
-	ui.toast = texto(raiz, "Aviso", UDim2.fromOffset(330, 34), UDim2.new(0.5, 0, 0, 72), "", 16, BRANCO,
+	ui.toast = texto(raiz, "Aviso", UDim2.fromOffset(330, 34), UDim2.new(0.5, 0, 0, 92), "", 16, BRANCO,
 		{ AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 0.25, BackgroundColor3 = ESCURO, Visible = false, TextWrapped = true })
 	canto(ui.toast, 10)
 
 	-- botão de ação + arco de força
 	local acao
 	local function modal()
-		if acao then acao.Visible = ui.faseAtual ~= "sem_vara" and not ui.inv.Visible and not ui.cartaoQuadro.Visible end
+		if acao then acao.Visible = not ui.inv.Visible and not ui.cartaoQuadro.Visible end
 	end
 	acao = caixa(raiz, "Acao", UDim2.fromOffset(176, 176), UDim2.new(1, -4, 1, -4), PAINEL, 1, { AnchorPoint = Vector2.new(1, 1) })
 	ui.arco = {}
@@ -133,9 +132,27 @@ function Interface.criar(playerGui, Config, T, camera)
 	end)
 	ui.dica = texto(raiz, "Dica", UDim2.fromOffset(170, 20), UDim2.new(1, -190, 1, -20), T.SEGURE, 13, BRANCO,
 		{ AnchorPoint = Vector2.new(1, 1), TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.5 })
-	ui.recolher = botao(raiz, "Recolher", UDim2.fromOffset(96, 40), UDim2.new(1, -14, 1, -122), T.RECOLHER, 15,
+	ui.recolher = botao(raiz, "Recolher", UDim2.fromOffset(96, 44), UDim2.new(1, -14, 1, -122), T.RECOLHER, 15,
 		Color3.fromRGB(96, 104, 110), { AnchorPoint = Vector2.new(1, 1), Visible = false })
 	conectar(ui.recolher, function() chamar("recolher") end)
+	-- WILD-EXPERIENCIA: dica da primeira vez (até o 1º lance), ao lado do botão
+	ui.dicaPrimeira = caixa(raiz, "DicaPrimeira", UDim2.fromOffset(200, 64), UDim2.new(1, -220, 1, -40), ESCURO, 0.15,
+		{ AnchorPoint = Vector2.new(1, 1), Visible = false })
+	canto(ui.dicaPrimeira, 12)
+	borda(ui.dicaPrimeira, OURO, 2, 0.2)
+	texto(ui.dicaPrimeira, "Texto", UDim2.new(1, -16, 1, -8), UDim2.fromOffset(8, 4), T.DICA_PRIMEIRA, 14, BRANCO, { TextWrapped = true })
+	ui.mostrarDica = false
+	-- o botão, a Recolher e as dicas ficam à esquerda do pulo do Roblox (Config.EXPERIENCIA.PULO), em unidades
+	posicionar = function(vp, s)
+		local J = Config.EXPERIENCIA.PULO
+		local j = math.min(vp.X, vp.Y) <= J.MENOR and J.PEQUENO or J.GRANDE
+		local livre = math.ceil(j.DIREITA / s) + 6 -- unidades livres na direita (o pulo + folga)
+		acao.Position = UDim2.new(1, -(livre - 10), 1, -6) -- o botão fica 10 dentro da caixa
+		local esq = livre + 108 + 8 -- borda esquerda do botão + folga
+		ui.recolher.Position = UDim2.new(1, -esq, 1, -16)
+		ui.dica.Position = UDim2.new(1, -esq, 1, -16)
+		ui.dicaPrimeira.Position = UDim2.new(1, -esq, 1, -16)
+	end
 
 	-- fisgada
 	ui.fisgou = caixa(raiz, "Fisgou", UDim2.fromOffset(220, 58), UDim2.new(0.5, 0, 0.38, 0), ESCURO, 0.25,
@@ -147,9 +164,9 @@ function Interface.criar(playerGui, Config, T, camera)
 	ui.janelaBarra = caixa(jf, "Barra", UDim2.fromScale(1, 1), UDim2.new(), OURO, 0)
 	canto(ui.janelaBarra, 4)
 
-	-- briga
-	local br = caixa(raiz, "Briga", UDim2.fromOffset(300, 78), UDim2.new(0.5, -40, 1, -10), PAINEL, 0.15,
-		{ AnchorPoint = Vector2.new(0.5, 1), Visible = false })
+	-- briga (no alto, no centro: longe do analógico e do pulo)
+	local br = caixa(raiz, "Briga", UDim2.fromOffset(260, 78), UDim2.new(0.5, 26, 0, 8), PAINEL, 0.15,
+		{ AnchorPoint = Vector2.new(0.5, 0), Visible = false })
 	canto(br, 12)
 	ui.brigaPainel = br
 	texto(br, "RotuloTensao", UDim2.fromOffset(80, 16), UDim2.fromOffset(10, 6), T.TENSAO, 13, BRANCO, { TextXAlignment = Enum.TextXAlignment.Left })
@@ -171,19 +188,24 @@ function Interface.criar(playerGui, Config, T, camera)
 	canto(ui.folego, 4)
 
 	-- cartão da captura
-	local cc = caixa(raiz, "Cartao", UDim2.fromOffset(290, 210), UDim2.fromScale(0.5, 0.5), PAINEL, 0.05,
+	local cc = caixa(raiz, "Cartao", UDim2.fromOffset(440, 236), UDim2.fromScale(0.5, 0.5), PAINEL, 0.05,
 		{ AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 5 })
 	canto(cc, 14)
 	ui.cartaoQuadro = cc
 	ui.cartaoFaixa = caixa(cc, "Faixa", UDim2.new(1, 0, 0, 34), UDim2.new(), Color3.new(0.6, 0.6, 0.6), 0)
 	canto(ui.cartaoFaixa, 14)
 	ui.cartaoRaridade = texto(ui.cartaoFaixa, "Raridade", UDim2.fromScale(1, 1), UDim2.new(), "", 18, BRANCO, { TextStrokeTransparency = 0.4 })
-	ui.cartaoNome = texto(cc, "Especie", UDim2.new(1, -20, 0, 32), UDim2.fromOffset(10, 40), "", 24, BRANCO)
-	ui.cartaoRecorde = texto(cc, "Recorde", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(10, 70), T.RECORDE, 14, OURO, { Visible = false })
-	ui.cartaoPeso = texto(cc, "Peso", UDim2.fromOffset(130, 26), UDim2.fromOffset(10, 92), "", 20, BRANCO)
-	ui.cartaoComp = texto(cc, "Comprimento", UDim2.fromOffset(130, 26), UDim2.new(1, -140, 0, 92), "", 20, BRANCO)
-	ui.cartaoValor = texto(cc, "Valor", UDim2.new(1, -20, 0, 26), UDim2.fromOffset(10, 122), "", 20, OURO)
-	local guardar = botao(cc, "Guardar", UDim2.fromOffset(150, 44), UDim2.new(0.5, -75, 1, -54), T.GUARDAR, 18, DESTAQUE)
+	-- WILD-EXPERIENCIA: o peixe em 3D (ViewportFrame; o cliente põe a carpa nadando com Peixes.vitrine)
+	ui.cartaoVista = nova("ViewportFrame", cc, "Peixe3D", { Size = UDim2.fromOffset(190, 132), Position = UDim2.fromOffset(10, 42),
+		BackgroundColor3 = Color3.fromRGB(34, 70, 76), BackgroundTransparency = 0.2, BorderSizePixel = 0,
+		Ambient = Color3.fromRGB(150, 150, 150), LightColor = Color3.fromRGB(255, 244, 228), LightDirection = Vector3.new(-1, -1, -0.5) })
+	canto(ui.cartaoVista, 10)
+	ui.cartaoNome = texto(cc, "Especie", UDim2.fromOffset(220, 32), UDim2.fromOffset(210, 42), "", 22, BRANCO, { TextWrapped = true })
+	ui.cartaoRecorde = texto(cc, "Recorde", UDim2.fromOffset(220, 18), UDim2.fromOffset(210, 74), T.RECORDE, 14, OURO, { Visible = false })
+	ui.cartaoPeso = texto(cc, "Peso", UDim2.fromOffset(105, 26), UDim2.fromOffset(210, 96), "", 19, BRANCO)
+	ui.cartaoComp = texto(cc, "Comprimento", UDim2.fromOffset(105, 26), UDim2.fromOffset(325, 96), "", 19, BRANCO)
+	ui.cartaoValor = texto(cc, "Valor", UDim2.fromOffset(220, 26), UDim2.fromOffset(210, 128), "", 19, OURO)
+	local guardar = botao(cc, "Guardar", UDim2.fromOffset(150, 44), UDim2.new(0.5, -75, 1, -52), T.GUARDAR, 18, DESTAQUE)
 	conectar(guardar, function()
 		cc.Visible = false
 		modal()
@@ -326,8 +348,10 @@ function Interface.criar(playerGui, Config, T, camera)
 	function ui:fase(f)
 		self.faseAtual = f
 		local b = self.botao
+		b.TextWrapped = false
 		modal()
-		self.dica.Visible = f == "ocioso"
+		self.dica.Visible = f == "ocioso" and not self.mostrarDica
+		self.dicaPrimeira.Visible = (f == "ocioso" or f == "carregando" or f == "sem_vara") and self.mostrarDica
 		self.recolher.Visible = f == "voo" or f == "espera" or f == "fisgada" or f == "briga"
 		self.fisgou.Visible = f == "fisgada"
 		self.brigaPainel.Visible = f == "briga"
@@ -338,6 +362,9 @@ function Interface.criar(playerGui, Config, T, camera)
 			b.Text, b.BackgroundColor3 = T.REEL, Color3.fromRGB(48, 132, 200)
 		elseif f == "espera" or f == "voo" or f == "segura" then
 			b.Text, b.BackgroundColor3 = "...", Color3.fromRGB(80, 92, 98)
+		elseif f == "sem_vara" then
+			b.Text, b.BackgroundColor3 = T.EQUIPAR, Color3.fromRGB(44, 96, 112)
+			b.TextWrapped = true
 		else
 			b.Text, b.BackgroundColor3 = T.LANCAR, DESTAQUE
 			self.dica.Text = T.SEGURE
@@ -354,6 +381,12 @@ function Interface.criar(playerGui, Config, T, camera)
 			s.BackgroundColor3 = aceso and (u < 0.5 and VERDE:Lerp(OURO, u * 2) or OURO:Lerp(PERIGO, (u - 0.5) * 2)) or ESCURO
 			s.BackgroundTransparency = aceso and 0 or 0.45
 		end
+	end
+
+	--- Dica da primeira vez (WILD-EXPERIENCIA): mostra até o 1º lance.
+	function ui:dicaInicial(sim)
+		self.mostrarDica = sim == true
+		self:fase(self.faseAtual)
 	end
 
 	--- Fração restante da janela da fisgada (1 -> 0).
@@ -388,6 +421,10 @@ function Interface.criar(playerGui, Config, T, camera)
 		self.toast.Visible = txt ~= nil and txt ~= ""
 	end
 
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajustar)
+	end
+	ajustar()
 	ui:fase("sem_vara")
 	return ui
 end

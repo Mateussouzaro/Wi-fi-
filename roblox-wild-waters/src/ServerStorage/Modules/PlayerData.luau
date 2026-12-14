@@ -214,7 +214,8 @@ function PlayerData.resumo(plr)
 			preco = Pesca.preco(PlayerData.peixeDe(x)) }
 	end
 	return { dinheiro = d.dinheiro, xp = d.xp, nivel = nivel, xpNivel = dentro, xpProx = prox, peixes = peixes,
-		max = Config.INVENTARIO.MAX, protegerRaros = d.prefs.protegerRaros, temporario = not podeSalvarT[plr] }
+		max = Config.INVENTARIO.MAX, protegerRaros = d.prefs.protegerRaros, temporario = not podeSalvarT[plr],
+		lances = d.stats.lances or 0 }
 end
 
 --- Só para testes.

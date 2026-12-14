@@ -1,7 +1,9 @@
 -- Wild Waters: cliente da pesca (Story: WILD-PESCA). Liga a interface (PescaUI/Interface), o mundo (PescaUI/Visual) e
 -- os remotos. O cliente só manda intenções; a fase vem do atributo "Pesca" do Player (servidor).
 -- Controles: celular = botão grande (segurar = carregar/recolher; tocar = PUXAR); PC = botão, clique esquerdo ou Espaço.
--- Mira = direção da câmera no plano XZ.
+-- Mira = direção da câmera no plano XZ. WILD-EXPERIENCIA: dica da primeira vez (até o 1º lance), "PEGAR VARA" sem a
+-- vara na mão, prévia na água mais perto quando a mira cai em terra (o servidor faz a mesma mira automática e avisa),
+-- carpa 3D nadando no cartão da captura (Peixes.vitrine).
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,6 +14,7 @@ local Terreno = require(RS.Shared.Terreno)
 local Textos = require(RS.Shared.TextosPesca)
 local Interface = require(script.Parent:WaitForChild("PescaUI"):WaitForChild("Interface"))
 local Visual = require(script.Parent.PescaUI:WaitForChild("Visual"))
+local Peixes = require(script.Parent.PescaUI:WaitForChild("Peixes"))
 
 local eu = Players.LocalPlayer
 local remotos = RS:WaitForChild("Remotos")
@@ -24,6 +27,9 @@ local carregandoDesde = nil
 local fisgadaAte = 0
 local avisoAte = 0
 local segurando = false
+local vitrine = nil -- passo(dt) da carpa 3D do cartão
+local jaLancou = false
+ui:dicaInicial(true)
 
 local function aviso(chave, valor)
 	local txt = Textos.AVISOS[chave] or chave
@@ -55,12 +61,31 @@ local function pontoPrevia(f)
 	local p = hrp.Position + mira() * d
 	local h, _, ag = Terreno.coluna(p.X, p.Z)
 	local ok = ag ~= nil and ag - h >= Config.PESCA.PROF_MIN
-	return hrp.Position + Vector3.new(0, Config.PESCA.ALTURA_PONTA - 1, 0), Vector3.new(p.X, ag or h, p.Z), ok
+	local fim = Vector3.new(p.X, ag or h, p.Z)
+	if not ok then
+		-- mesma mira automática do servidor (sem o raycast): mostra onde a boia vai cair de verdade
+		local _, _, p2 = Pesca.mirarAgua(hrp.Position, mira(), f, function(x, z)
+			local hh, _, a2 = Terreno.coluna(x, z)
+			if not a2 then return nil end
+			return a2, a2 - hh
+		end, nil)
+		if p2 then fim, ok = p2, true end
+	end
+	return hrp.Position + Vector3.new(0, Config.PESCA.ALTURA_PONTA - 1, 0), fim, ok
 end
 
+local function equipar()
+	local ch = eu.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local mochila = eu:FindFirstChild("Backpack")
+	local tool = mochila and mochila:FindFirstChild(Config.VARA.NOME)
+	if hum and tool then hum:EquipTool(tool) end
+end
 function ui.on.acaoInicio()
 	local f = faseCliente()
-	if f == "ocioso" then
+	if f == "sem_vara" then
+		equipar()
+	elseif f == "ocioso" then
 		carregandoDesde = os.clock()
 		vis.carregar(true)
 	elseif f == "fisgada" then
@@ -116,6 +141,12 @@ remotos.PescaEvento.OnClientEvent:Connect(function(ev)
 	local t = ev.tipo
 	if t == "invalido" then
 		aviso(ev.motivo)
+	elseif t == "lancou" then
+		if not jaLancou then
+			jaLancou = true
+			ui:dicaInicial(false)
+		end
+		if ev.ajustado then aviso("mira_ajustada") end
 	elseif t == "sombra" then
 		vis.sombra()
 	elseif t == "fisgada" then
@@ -130,6 +161,8 @@ remotos.PescaEvento.OnClientEvent:Connect(function(ev)
 		vis.dono(nil, nil)
 		if ev.resultado == "pego" and ev.peixe then
 			ui:cartao(ev.peixe)
+			local ok, passo = pcall(Peixes.vitrine, ui.cartaoVista, ev.peixe.especie)
+			vitrine = ok and passo or nil
 		elseif Textos.AVISOS[ev.resultado] then
 			aviso(ev.resultado)
 		end
@@ -137,7 +170,14 @@ remotos.PescaEvento.OnClientEvent:Connect(function(ev)
 		ui:abrirInventario(true, true)
 	end
 end)
-remotos.Dados.OnClientEvent:Connect(function(d) if type(d) == "table" then ui:dados(d) end end)
+remotos.Dados.OnClientEvent:Connect(function(d)
+	if type(d) ~= "table" then return end
+	ui:dados(d)
+	if not jaLancou and (d.lances or 0) > 0 then
+		jaLancou = true
+		ui:dicaInicial(false)
+	end
+end)
 remotos.Aviso.OnClientEvent:Connect(function(a)
 	if type(a) == "table" and Textos.AVISOS[a.chave] then aviso(a.chave, a.valor) end
 end)
@@ -167,6 +207,9 @@ RunService.RenderStepped:Connect(function(dt)
 	if acPerto > 0.5 then
 		acPerto = 0
 		ui:setPerto(perto())
+	end
+	if vitrine then
+		if ui.cartaoQuadro.Visible then vitrine(dt) else vitrine = nil end
 	end
 	vis.passo(dt)
 end)

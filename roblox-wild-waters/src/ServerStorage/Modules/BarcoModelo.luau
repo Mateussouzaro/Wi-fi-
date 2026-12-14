@@ -1,7 +1,8 @@
 -- Wild Waters: monta o barco inicial (jon14). Malha enviada pela Open Cloud (Ids.modelos.jon14, InsertService:LoadAsset,
 -- como os carros do Roube um Carro); se falhar ou o id for 0, um casco de Parts (reserva). Story: WILD-FATIA.
 -- Estrutura: Model "Barco" { Casco (PrimaryPart, colisão invisível) + malhas soldadas, EixoMotor (Motor6D MotorLeme)
--- com Motor_*, EixoHelice (Motor6D MotorHelice) com Propeller_Blades, VehicleSeat "Assento", Forca (VectorForce),
+-- com Motor_*, EixoHelice (Motor6D MotorHelice) com Propeller_Blades, VehicleSeat "Assento" (prompt Embarcar), Seat
+-- "Passageiro" (prompt Sentar), Forca (VectorForce),
 -- Alinhar (AlignOrientation), Popa/Proa (rastro, ondulação, borrifo), Som "Motor" }. Origem do CFrame = fundo do casco.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
@@ -169,6 +170,19 @@ function BarcoModelo.criar(cf)
 	solta(assento)
 	assento.CanTouch = true
 	soldar(casco, assento)
+	-- WILD-EXPERIENCIA: banco do passageiro (Seat comum, qualquer jogador) e prompts claros para subir a bordo
+	local pass = nova("Seat", m, "Passageiro", { Size = Vector3.new(1.8, 0.2, 1.2), CFrame = cf * CFrame.new(B.PASSAGEIRO - Vector3.new(0, 0.1, 0)),
+		Transparency = 1 })
+	solta(pass)
+	pass.CanTouch = true
+	soldar(casco, pass)
+	local function prompt(seat, nome, acao, objeto)
+		local att = nova("Attachment", seat, "Prompt", { Position = Vector3.new(0, 1.6, 0) })
+		return nova("ProximityPrompt", att, nome, { ActionText = acao, ObjectText = objeto, HoldDuration = 0,
+			MaxActivationDistance = Config.SPAWNER.DIST_PROMPT, KeyboardKeyCode = Enum.KeyCode.E, RequiresLineOfSight = false })
+	end
+	prompt(assento, "Embarcar", "Embarcar", "Pilotar o Jon 14")
+	prompt(pass, "Sentar", "Sentar", "Passageiro")
 	-- física
 	local centro = nova("Attachment", casco, "Centro")
 	nova("VectorForce", casco, "Forca", { Attachment0 = centro, RelativeTo = Enum.ActuatorRelativeTo.World, ApplyAtCenterOfMass = true,

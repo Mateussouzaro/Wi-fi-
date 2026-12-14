@@ -738,7 +738,7 @@ EVENTS.PromptProductPurchaseFinished = true
 EVENTS.PromptButtonHoldBegan = true
 EVENTS.PromptButtonHoldEnded = true
 EVENTS.PromptTriggered = true
-VALID.Player = set(COMMON .. "UserId DisplayName Character AccountAge Team RespawnLocation")
+VALID.Player = set(COMMON .. "UserId DisplayName Character AccountAge Team RespawnLocation CameraMinZoomDistance CameraMaxZoomDistance DevCameraOcclusionMode CameraMode DevTouchCameraMode DevComputerCameraMode")
 local jogadores = {}
 function Inst.GetPlayers(o)
 	if o.ClassName ~= "Players" then return {} end

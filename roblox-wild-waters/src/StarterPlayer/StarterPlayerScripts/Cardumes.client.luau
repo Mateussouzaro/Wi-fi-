@@ -2,7 +2,8 @@
 -- do rio) de 6 a 12 peixes (semente fixa) nadam em volta de um líder que passeia pela zona; o z fica dentro da água
 -- com MARGEM das margens (Terreno.centro/largura) e a profundidade em PROF. Espécies sorteadas pela raridade (as 7 não
 -- carpa são a carpa tingida, TEMPORÁRIA). LOD: zona além de LOD_LONGE some (Parent = nil, sem atualizar); além de
--- LOD_MEIO atualiza a 10 Hz e sem o nado dos ossos.
+-- LOD_MEIO atualiza a 10 Hz e sem o nado dos ossos. WILD-EXPERIENCIA: zona ao lado da doca (visível do píer),
+-- nado mais raso; a posição na água é Peixes.dentroDaAgua (testada).
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Config = require(RS.Shared.Config)
@@ -34,15 +35,7 @@ for zi, x0 in ipairs(C.ZONAS) do
 	table.insert(zonas, z)
 end
 
-local function dentroDaAgua(x, z, prof)
-	local zc, w = Terreno.centro(x), Terreno.largura(x)
-	local meia = math.max(1, w / 2 - C.MARGEM)
-	z = math.clamp(z, zc - meia, zc + meia)
-	local nivel = Terreno.nivel(x) or Config.AGUA.NIVEL
-	local h = Terreno.coluna(x, z)
-	local y = math.max(nivel - prof, h + 0.6)
-	return Vector3.new(x, math.min(y, nivel - 0.5), z)
-end
+local dentroDaAgua = Peixes.dentroDaAgua
 
 RunService.RenderStepped:Connect(function(dt)
 	local cam = workspace.CurrentCamera
