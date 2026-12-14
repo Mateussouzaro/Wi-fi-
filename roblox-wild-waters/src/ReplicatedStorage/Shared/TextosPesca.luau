@@ -1,6 +1,7 @@
 -- Wild Waters: textos da pesca (UI e avisos). Story: WILD-PESCA. Todo texto visível da pesca sai daqui.
 return {
 	LANCAR = "LANÇAR",
+	ANUNCIO = "%s pescou %s (%s) de %s kg!", -- WILD-PEIXES: nome, espécie, raridade, peso (Lendário+, chat + faixa)
 	SEGURE = "Segure para carregar",
 	DICA_PRIMEIRA = "Segure LANÇAR para escolher a força e solte para lançar", -- WILD-EXPERIENCIA: até o 1º lance
 	EQUIPAR = "PEGAR VARA",

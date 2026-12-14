@@ -1,9 +1,9 @@
--- Wild Waters: cardumes visíveis no rio (SÓ no cliente, Story: WILD-PESCA). Config.CARDUMES: em cada zona (x ao longo
--- do rio) de 6 a 12 peixes (semente fixa) nadam em volta de um líder que passeia pela zona; o z fica dentro da água
--- com MARGEM das margens (Terreno.centro/largura) e a profundidade em PROF. Espécies sorteadas pela raridade (as 7 não
--- carpa são a carpa tingida, TEMPORÁRIA). LOD: zona além de LOD_LONGE some (Parent = nil, sem atualizar); além de
--- LOD_MEIO atualiza a 10 Hz e sem o nado dos ossos. WILD-EXPERIENCIA: zona ao lado da doca (visível do píer),
--- nado mais raso; a posição na água é Peixes.dentroDaAgua (testada).
+-- Wild Waters: cardumes visíveis no rio (SÓ no cliente, Story: WILD-PESCA, WILD-PEIXES). Config.CARDUMES: em cada zona
+-- (x ao longo do rio) de 6 a 12 peixes (semente fixa) nadam em volta de um líder que passeia pela zona; o z fica dentro
+-- da água com MARGEM das margens e a profundidade em PROF. WILD-PEIXES: cada peixe é a malha da SUA espécie (molde do
+-- servidor, Peixes.criar), sorteada pelas chances da região da zona (sem os de condição: o Secreto não aparece em
+-- cardume); a zona PIER (ao lado da doca) tem POR_ESPECIE de cada espécie do rio. Tamanho = fração COMP da faixa real.
+-- LOD: zona além de LOD_LONGE some (Parent = nil, sem atualizar); além de LOD_MEIO atualiza a 10 Hz e sem nado dos ossos.
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Config = require(RS.Shared.Config)
@@ -11,23 +11,40 @@ local Terreno = require(RS.Shared.Terreno)
 local Pesca = require(RS.Shared.Pesca)
 local Peixes = require(script.Parent:WaitForChild("PescaUI"):WaitForChild("Peixes"))
 local C = Config.CARDUMES
-RS:WaitForChild("Modelos"):WaitForChild("Carpa")
+RS:WaitForChild("Modelos"):WaitForChild("Peixes")
 
 local pasta = Instance.new("Folder")
 pasta.Name = "Cardumes"
 pasta.Parent = workspace
 local rnd = Random.new(C.SEMENTE)
+local function u() return rnd:NextNumber() end
+
+--- Espécies da zona: no píer, POR_ESPECIE de cada espécie do rio (sem condição); nas outras, sorteio da região.
+local function especiesDaZona(zi, x0)
+	local regiao = Pesca.regiaoEm(x0)
+	local t = {}
+	if zi == C.PIER.ZONA then
+		for _, e in ipairs(Config.ESPECIES) do
+			if Pesca.pesoRegiao(e, regiao) > 0 and Pesca.condicaoOk(e, nil) then
+				for _ = 1, C.PIER.POR_ESPECIE do table.insert(t, e.id) end
+			end
+		end
+	else
+		for _ = 1, rnd:NextInteger(C.POR_ZONA[1], C.POR_ZONA[2]) do table.insert(t, Pesca.rolarPeixe(regiao, u).especie) end
+	end
+	return t
+end
+
 local zonas = {}
 for zi, x0 in ipairs(C.ZONAS) do
 	local z = { x0 = x0, peixes = {}, fase = rnd:NextNumber() * 100, pasta = Instance.new("Folder"), acum = 0 }
 	z.pasta.Name = "Zona" .. zi
-	local n = rnd:NextInteger(C.POR_ZONA[1], C.POR_ZONA[2])
-	for i = 1, n do
-		local px = Pesca.rolarPeixe(Pesca.regiaoEm(x0), function() return rnd:NextNumber() end)
-		local m, ossos = Peixes.criar(px.especie, rnd:NextNumber(0.75, 1.15))
+	for i, esp in ipairs(especiesDaZona(zi, x0)) do
+		local cm = Peixes.compNaFaixa(esp, rnd:NextNumber(C.COMP[1], C.COMP[2]))
+		local m, ossos = Peixes.criar(esp, Peixes.escalaComp(esp, cm))
 		if m then
 			m.Parent = z.pasta
-			table.insert(z.peixes, { m = m, ossos = ossos, off = Vector3.new(rnd:NextNumber(-5, 5), rnd:NextNumber(0, 1), rnd:NextNumber(-3, 3)),
+			table.insert(z.peixes, { m = m, ossos = ossos, esp = esp, off = Vector3.new(rnd:NextNumber(-5, 5), rnd:NextNumber(0, 1), rnd:NextNumber(-3, 3)),
 				fase = rnd:NextNumber() * 10, vel = rnd:NextNumber(C.VEL[1], C.VEL[2]), prof = rnd:NextNumber(C.PROF[1], C.PROF[2]),
 				pos = nil, i = i })
 		end
@@ -72,7 +89,7 @@ RunService.RenderStepped:Connect(function(dt)
 					end
 					f.pos = nv
 					local extra = nil
-					if not longe then extra = Peixes.nadar(f.ossos, t + f.fase, 1) end
+					if not longe then extra = Peixes.nadar(f.ossos, t + f.fase, 1, f.esp) end
 					f.m:PivotTo(extra and cf * extra or cf)
 				end
 			end

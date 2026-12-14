@@ -113,6 +113,12 @@ function Boot.iniciar(opts)
 		ctx.pesca = require(Modules.ServidorPesca).iniciar({
 			PlayerData = PD, Vara = Vara, agora = ctx.agora, enviar = enviar, dados = ctx.dados, posicao = ctx.posicao,
 			equipamento = function(plr) return ctx.loja.equipamento(plr) end,
+			-- WILD-PEIXES: noite (Lighting.ClockTime) ou chuva (Ambiente.chuva do tempo do servidor) liberam o Peixe Aurora
+			ambiente = function()
+				local Pesca = require(RS.Shared.Pesca)
+				return Pesca.ambiente(game:GetService("Lighting").ClockTime, require(RS.Shared.Ambiente).chuva(workspace:GetServerTimeNow()))
+			end,
+			capturou = function(plr, p) if ctx.anuncios then ctx.anuncios.captura(plr, p) end end,
 			gastarIsca = function(plr) return ctx.loja.gastarIsca(plr) end,
 			agua = function(x, z)
 				local h, _, ag = Terreno.coluna(x, z)
@@ -134,6 +140,7 @@ function Boot.iniciar(opts)
 			aplicar = function(plr, eq) if typeof(plr) == "Instance" then Vara.trocar(plr, ctx.modeloVara, eq) end end,
 			jogadorPorId = function(id) return Players:GetPlayerByUserId(id) end,
 		})
+		ctx.anuncios = require(Modules.Anuncios).iniciar({ remoto = pasta and pasta:FindFirstChild("Anuncio") or nil })
 		ctx.mercado = Mercado.iniciar({ PlayerData = PD, posicao = ctx.posicao, dados = ctx.dados, aviso = ctx.aviso, lugar = loja.posicao })
 		loja.prompt.Triggered:Connect(function(plr) enviar(plr, { tipo = "mercado" }) end)
 		pasta.Pesca.OnServerEvent:Connect(function(plr, acao, a, b)

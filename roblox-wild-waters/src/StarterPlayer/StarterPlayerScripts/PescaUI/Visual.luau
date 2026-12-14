@@ -161,7 +161,7 @@ function Visual.iniciar(ctx)
 		end
 		local hrp = ch:FindFirstChild("HumanoidRootPart")
 		if hrp then
-			local extra = Peixes.nadar(s.ossosPeixe, t, 1.8) or CFrame.new()
+			local extra = Peixes.nadar(s.ossosPeixe, t, 1.8, esp) or CFrame.new()
 			s.peixe:PivotTo(hrp.CFrame * CFrame.new(0, 2.6, -1.2) * CFrame.Angles(0, math.pi / 2, 0) * extra)
 		end
 	end

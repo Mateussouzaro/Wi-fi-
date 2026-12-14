@@ -57,6 +57,17 @@ local function botao(pai, nome, tam, pos, txt, ts, cor, props)
 end
 local function conectar(b, f) b.Activated:Connect(f) end
 
+--- Texto do anúncio de captura (WILD-PEIXES) a = { nome, especie, raridade, peso }. -> simples, rich (chat), cor
+function Interface.textoAnuncio(a, Config, T)
+	local r = Config.RARIDADES[a.raridade] or Config.RARIDADES[1]
+	local nomeE = a.especie
+	for _, e in ipairs(Config.ESPECIES) do if e.id == a.especie then nomeE = e.nome end end
+	local txt = string.format(T.ANUNCIO, tostring(a.nome or "?"), nomeE, r.nome, Interface.kg(tonumber(a.peso) or 0))
+	local hex = string.format("#%02X%02X%02X", math.floor(r.cor.R * 255 + 0.5), math.floor(r.cor.G * 255 + 0.5), math.floor(r.cor.B * 255 + 0.5))
+	local seguro = txt:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+	return txt, '<font color="' .. hex .. '"><b>' .. seguro .. "</b></font>", r.cor
+end
+
 --- Cria a interface em playerGui. -> ui
 function Interface.criar(playerGui, Config, T, camera)
 	local ui = { on = {}, faseAtual = "sem_vara", selecionados = {}, dadosAtuais = nil, perto = false, modoVenda = false }
@@ -193,6 +204,8 @@ function Interface.criar(playerGui, Config, T, camera)
 		{ AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 5 })
 	canto(cc, 14)
 	ui.cartaoQuadro = cc
+	-- WILD-PEIXES: contorno brilhante do cartão nas capturas Mítico+ (arco-íris no Secreto; animado em ui:passoCartao)
+	ui.cartaoBrilho = nova("UIStroke", cc, "Brilho", { Color = OURO, Thickness = 0, Transparency = 0 })
 	ui.cartaoFaixa = caixa(cc, "Faixa", UDim2.new(1, 0, 0, 34), UDim2.new(), Color3.new(0.6, 0.6, 0.6), 0)
 	canto(ui.cartaoFaixa, 14)
 	ui.cartaoRaridade = texto(ui.cartaoFaixa, "Raridade", UDim2.fromScale(1, 1), UDim2.new(), "", 18, BRANCO, { TextStrokeTransparency = 0.4 })
@@ -211,6 +224,12 @@ function Interface.criar(playerGui, Config, T, camera)
 		cc.Visible = false
 		modal()
 	end)
+
+	-- WILD-PEIXES: faixa do anúncio de captura Lendário+ de qualquer jogador (no alto, some sozinha)
+	ui.faixaAnuncio = texto(raiz, "Anuncio", UDim2.new(0.62, 0, 0, 30), UDim2.new(0.19, 0, 0, 8), "", 16, BRANCO,
+		{ BackgroundColor3 = ESCURO, BackgroundTransparency = 0.2, Visible = false, ZIndex = 6, TextWrapped = true, TextStrokeTransparency = 0.5 })
+	canto(ui.faixaAnuncio, 10)
+	ui.faixaBorda = nova("UIStroke", ui.faixaAnuncio, "Borda", { Color = OURO, Thickness = 2, Transparency = 0.1 })
 
 	-- inventário (painel)
 	local inv = caixa(raiz, "Inventario", UDim2.fromOffset(560, 282), UDim2.new(0.5, 0, 1, -4), PAINEL, 0.04,
@@ -412,8 +431,26 @@ function Interface.criar(playerGui, Config, T, camera)
 		self.cartaoComp.Text = string.format(T.COMPRIMENTO, p.comp)
 		self.cartaoValor.Text = string.format(T.VALOR, Interface.numero(p.preco or 0))
 		self.cartaoRecorde.Visible = p.recorde == true
+		self.cartaoEspecial = p.raridade >= Config.PEIXES.VFX_MIN and r or nil
+		self.cartaoBrilho.Thickness = self.cartaoEspecial and 4 or 0
+		self.cartaoBrilho.Color = r.cor
 		self.cartaoQuadro.Visible = true
 		modal()
+	end
+
+	--- Animação do contorno do cartão Mítico+ (t = os.clock()): pulsa; Secreto (arcoIris) gira a cor.
+	function ui:passoCartao(t)
+		local r = self.cartaoEspecial
+		if not r or not self.cartaoQuadro.Visible then return end
+		self.cartaoBrilho.Transparency = 0.15 + 0.35 * (0.5 + 0.5 * math.sin(t * 5))
+		if r.arcoIris then self.cartaoBrilho.Color = Color3.fromHSV((t * 0.35) % 1, 0.75, 1) end
+	end
+
+	--- Faixa do anúncio (nil = esconde).
+	function ui:anuncio(txt, cor)
+		self.faixaAnuncio.Text = txt or ""
+		self.faixaAnuncio.Visible = txt ~= nil and txt ~= ""
+		if cor then self.faixaBorda.Color = cor end
 	end
 
 	--- Aviso curto (o cliente esconde depois de uns segundos).

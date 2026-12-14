@@ -30,7 +30,8 @@ ServidorPesca.TRANSICOES = {
 
 --- ctx = { PlayerData, Vara (equipada), agora(), enviar(plr, evento), dados(plr), posicao(plr) -> Vector3?,
 ---   agua(x, z) -> nivel, prof, bloqueado(ponto) -> bool, rng?(),
----   equipamento(plr)? -> Loja.equipamento (WILD-LOJAS: alcance, tensão, recolher, sorte, isca), gastarIsca(plr)? } -> serviço
+---   equipamento(plr)? -> Loja.equipamento (WILD-LOJAS: alcance, tensão, recolher, sorte, isca), gastarIsca(plr)?,
+---   ambiente()? -> Pesca.ambiente (WILD-PEIXES: noite/chuva liberam o Secreto), capturou(plr, peixe)? (anúncio/VFX) } -> serviço
 function ServidorPesca.iniciar(ctx)
 	local S = {}
 	local estados = {}
@@ -187,6 +188,10 @@ function ServidorPesca.iniciar(ctx)
 		enviar(plr, { tipo = "fim", resultado = "pego", peixe = { uid = uid, especie = p.especie, raridade = p.raridade, peso = p.peso,
 			comp = p.comp, preco = Pesca.preco(p), xp = Pesca.xp(p), recorde = recorde } })
 		if ctx.dados then ctx.dados(plr) end
+		if ctx.capturou then
+			local okC, errC = pcall(ctx.capturou, plr, p) -- WILD-PEIXES: anúncio (Lendário+) e VFX (Mítico+)
+			if not okC then warn("[ServidorPesca] capturou: " .. tostring(errC)) end
+		end
 	end
 
 	local function passoJogador(plr, st, dt)
@@ -219,7 +224,7 @@ function ServidorPesca.iniciar(ctx)
 					else
 						local eq = equip(plr) -- WILD-LOJAS: sorte da vara/molinete/isca; a isca é gasta na fisgada
 						local regiao = Pesca.regiaoEm(st.ponto.X)
-						st.peixe = Pesca.rolarPeixe(regiao, rng, Loja.modsPeixe(eq, regiao))
+						st.peixe = Pesca.rolarPeixe(regiao, rng, Loja.modsPeixe(eq, regiao), ctx.ambiente and ctx.ambiente() or nil)
 						if eq.isca and ctx.gastarIsca then ctx.gastarIsca(plr) end
 					end
 					forcado[plr] = nil

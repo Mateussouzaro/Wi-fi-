@@ -162,7 +162,7 @@ remotos.PescaEvento.OnClientEvent:Connect(function(ev)
 		vis.dono(nil, nil)
 		if ev.resultado == "pego" and ev.peixe then
 			ui:cartao(ev.peixe)
-			local ok, passo = pcall(Peixes.vitrine, ui.cartaoVista, ev.peixe.especie)
+			local ok, passo = pcall(Peixes.vitrine, ui.cartaoVista, ev.peixe.especie, ev.peixe.comp) -- WILD-PEIXES: no tamanho pescado
 			vitrine = ok and passo or nil
 		elseif Textos.AVISOS[ev.resultado] then
 			aviso(ev.resultado)
@@ -183,6 +183,21 @@ remotos.Aviso.OnClientEvent:Connect(function(a)
 	if type(a) == "table" and Textos.AVISOS[a.chave] then aviso(a.chave, a.valor) end
 end)
 remotos.Mercado:FireServer("estado")
+
+-- WILD-PEIXES: anúncio de captura Lendário+ (de qualquer jogador): mensagem de sistema no chat + faixa no alto
+local anuncioAte = 0
+remotos:WaitForChild("Anuncio").OnClientEvent:Connect(function(a)
+	if type(a) ~= "table" then return end
+	local txt, rich, cor = Interface.textoAnuncio(a, Config, Textos)
+	ui:anuncio(txt, cor)
+	anuncioAte = os.clock() + 6
+	local ok, err = pcall(function()
+		local canais = game:GetService("TextChatService"):FindFirstChild("TextChannels")
+		local geral = canais and canais:FindFirstChild("RBXGeneral")
+		if geral then geral:DisplaySystemMessage(rich) end
+	end)
+	if not ok then warn("[Pesca] anúncio no chat: " .. tostring(err)) end
+end)
 
 local acPerto = 0
 RunService.RenderStepped:Connect(function(dt)
@@ -211,6 +226,11 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if vitrine then
 		if ui.cartaoQuadro.Visible then vitrine(dt) else vitrine = nil end
+	end
+	ui:passoCartao(os.clock())
+	if anuncioAte > 0 and os.clock() > anuncioAte then
+		anuncioAte = 0
+		ui:anuncio(nil)
 	end
 	vis.passo(dt)
 end)

@@ -14,6 +14,33 @@ NadoPeixe.CARPA = {
 	eixo = "Z", -- CONFERIDO num servidor Roblox (WILD-PESCA): a cadeia corre no Y local do osso; Z local = cima
 }
 
+--- WILD-PEIXES: swim config of a species (Config.ESPECIES id) from its model's info ("nado" in
+--- assets/exportado/<chave>_info.json, via Shared/PeixesDados). eixo: bone-local axis of the yaw; the info may give
+--- "eixo_roblox", otherwise "Z" (CONFERIDO no servidor real para as 11 malhas: rodar em Z local move a cauda de lado).
+--- Unknown species -> NadoPeixe.CARPA.
+local cache = {}
+function NadoPeixe.de(especieId: string?)
+	if not especieId then return NadoPeixe.CARPA end
+	if cache[especieId] then return cache[especieId] end
+	local Config = require(script.Parent.Config)
+	local PeixesDados = require(script.Parent.PeixesDados)
+	local cfg = NadoPeixe.CARPA
+	for _, e in ipairs(Config.ESPECIES) do
+		local d = e.id == especieId and PeixesDados[e.visual.modelo]
+		if d and d.nado then
+			local ossos = {}
+			for _, o in ipairs(d.ossos or {}) do
+				if d.nado.amp[o] then table.insert(ossos, o) end
+			end
+			cfg = { freq = d.nado.freq, fase = d.nado.fase, amp = d.nado.amp, eixo = d.nado.eixo or "Z",
+				ossos = #ossos > 0 and ossos or NadoPeixe.CARPA.ossos }
+			break
+		end
+	end
+	cache[especieId] = cfg
+	return cfg
+end
+
 --- Finds the chain bones under a model (MeshPart with Bones). Missing bones are skipped.
 function NadoPeixe.ossos(modelo: Instance, cfg): { Bone }
 	local lista = {}

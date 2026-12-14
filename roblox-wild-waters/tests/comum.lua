@@ -10,13 +10,13 @@ for _, n in ipairs({ "Ambiente" }) do -- módulos que podem ainda não existir (
 	local arq = L .. "ReplicatedStorage/Shared/" .. n .. ".lua"
 	if loadfile(arq) then MODULE(SHARED, n, arq) end
 end
-for _, n in ipairs({ "Ids", "Config", "BarcosDados", "Experiencia", "Terreno", "FisicaBarco", "ControleBarco", "Remotes", "Pesca", "Esquema", "TextosPesca", "NadoPeixe", "Ambiente", "Loja", "TextosLoja" }) do
+for _, n in ipairs({ "Ids", "PeixesDados", "Config", "BarcosDados", "Experiencia", "Terreno", "FisicaBarco", "ControleBarco", "Remotes", "Pesca", "Esquema", "TextosPesca", "NadoPeixe", "Ambiente", "Loja", "TextosLoja" }) do
 	MODULE(SHARED, n, L .. "ReplicatedStorage/Shared/" .. n .. ".lua")
 end
 MODS = Instance.new("Folder")
 MODS.Name = "Modules"
 MODS.Parent = game:GetService("ServerStorage")
-for _, f in ipairs({ "Boot", "Mundo", "Doca", "Vegetacao", "BarcoModelo", "Barcos", "PlayerData", "Modelos", "Vara", "Mercado", "ServidorPesca", "AguaEfeitos", "LojaServico", "LojasMundo" }) do
+for _, f in ipairs({ "Boot", "Mundo", "Doca", "Vegetacao", "BarcoModelo", "Barcos", "PlayerData", "Modelos", "Vara", "Mercado", "ServidorPesca", "AguaEfeitos", "LojaServico", "LojasMundo", "Anuncios" }) do
 	MODULE(MODS, f, L .. "ServerStorage/Modules/" .. f .. ".lua")
 end
 CHECKS, FAILS = 0, 0

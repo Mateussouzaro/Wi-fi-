@@ -23,11 +23,18 @@
    "Invisicam",
    "Zoom"
   ],
+  "FillDirection": [
+   "Horizontal"
+  ],
   "Font": [
    "GothamBlack",
    "GothamBold",
    "GothamMedium",
    "Merriweather"
+  ],
+  "InfoType": [
+   "GamePass",
+   "Product"
   ],
   "KeyCode": [
    "ButtonA",
@@ -80,6 +87,10 @@
    "VelocityParallel",
    "VelocityPerpendicular"
   ],
+  "ProductPurchaseDecision": [
+   "NotProcessedYet",
+   "PurchaseGranted"
+  ],
   "RaycastFilterType": [
    "Exclude",
    "Include"
@@ -90,6 +101,9 @@
   "ScaleType": [
    "Crop",
    "Fit"
+  ],
+  "ScrollingDirection": [
+   "X"
   ],
   "SortOrder": [
    "LayoutOrder"
@@ -114,20 +128,6 @@
   ],
   "ZIndexBehavior": [
    "Sibling"
-  ],
-  "ProductPurchaseDecision": [
-   "NotProcessedYet",
-   "PurchaseGranted"
-  ],
-  "InfoType": [
-   "GamePass",
-   "Product"
-  ],
-  "ScrollingDirection": [
-   "X"
-  ],
-  "FillDirection": [
-   "Horizontal"
   ]
  },
  "classes": [
@@ -143,6 +143,7 @@
   "GuiService",
   "HttpService",
   "InsertService",
+  "Lighting",
   "MarketplaceService",
   "MeshPart",
   "Model",
@@ -162,6 +163,7 @@
   "StarterPlayer",
   "SurfaceGui",
   "TextButton",
+  "TextChatService",
   "TextLabel",
   "Tool",
   "UICorner",
@@ -205,6 +207,8 @@
   "DevCameraOcclusionMode",
   "Duration",
   "EmissionDirection",
+  "EmissiveStrength",
+  "EmissiveTint",
   "Enabled",
   "Face",
   "FieldOfView",
@@ -223,6 +227,7 @@
   "Lifetime",
   "LightColor",
   "LightDirection",
+  "LightEmission",
   "LightInfluence",
   "Massless",
   "Material",
@@ -276,7 +281,8 @@
   "WaterReflectance",
   "WaterTransparency",
   "WaterWaveSize",
-  "WaterWaveSpeed"
+  "WaterWaveSpeed",
+  "WorldPivot"
  ],
  "restritos": [
   "AvatarUnificationMode",

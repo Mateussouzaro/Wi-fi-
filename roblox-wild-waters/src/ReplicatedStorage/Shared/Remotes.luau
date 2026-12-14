@@ -18,6 +18,8 @@ table.insert(Remotes.EVENTOS, "Mercado")
 --   (servidor -> cliente): { tipo = "abrir", aba = "barcos" | "varas" } (prompt da loja no mundo) |
 --   { tipo = "resultado", acao, ok, motivo?, cat, id }. A posse e o equipado vão no remoto Dados (campo loja).
 table.insert(Remotes.EVENTOS, "Loja")
+-- WILD-PEIXES: Anuncio (servidor -> todos): { nome, especie, raridade, peso, comp } numa captura Lendário+ (chat + faixa).
+table.insert(Remotes.EVENTOS, "Anuncio")
 
 --- Cria (ou reaproveita) a pasta de remotos.
 function Remotes.criar(pai)
