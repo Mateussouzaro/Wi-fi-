@@ -1,4 +1,5 @@
 {
+ "chave": "carpa",
  "nome": "Carpa comum",
  "tris": 2968,
  "textura_cor": [
@@ -11,6 +12,12 @@
   1024,
   "OpenGL tangente"
  ],
+ "textura_rugosidade": [
+  1024,
+  1024,
+  "G = rugosidade, B = metal"
+ ],
+ "emissivo": false,
  "ossos": [
   "Root",
   "Head",
@@ -35,9 +42,21 @@
    "Tail": 0.22
   }
  },
+ "especie": {
+  "cientifico": "Cyprinus carpio",
+  "comprimento_cm": [
+   30,
+   100
+  ],
+  "peso_kg": [
+   1,
+   30
+  ],
+  "raridade": "Comum"
+ },
  "dims_studs_xyz": [
-  0.462,
-  2.128,
-  0.973
+  0.458,
+  2.126,
+  0.967
  ]
 }

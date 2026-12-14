@@ -71,6 +71,14 @@
   "peixe_peixe_aurora": {
    "assetId": 74164807793126,
    "arquivo": "peixe_aurora.glb"
+  },
+  "peixe_truta_espectral": {
+   "assetId": 102491841544357,
+   "arquivo": "truta_espectral.glb"
+  },
+  "peixe_carpa": {
+   "assetId": 111158134211886,
+   "arquivo": "carpa.glb"
   }
  }
 }

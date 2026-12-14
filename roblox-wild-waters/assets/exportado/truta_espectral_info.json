@@ -1,0 +1,68 @@
+{
+ "chave": "truta_espectral",
+ "nome": "Truta Espectral",
+ "tris": 2756,
+ "textura_cor": [
+  1024,
+  1024,
+  "RGBA (alpha = membrana + corpo translucido)"
+ ],
+ "textura_normal": [
+  1024,
+  1024,
+  "OpenGL tangente"
+ ],
+ "textura_rugosidade": [
+  1024,
+  1024,
+  "G = rugosidade, B = metal"
+ ],
+ "emissivo": true,
+ "ossos": [
+  "Root",
+  "Head",
+  "Spine1",
+  "Spine2",
+  "Spine3",
+  "Spine4",
+  "Tail"
+ ],
+ "influencias_max": 2,
+ "comprimento_studs": 2.3,
+ "frente": "Blender +Y = Roblox -Z",
+ "nado": {
+  "freq_hz": 1.2,
+  "fase_rad": 0.9,
+  "amp_rad": {
+   "Head": -0.045,
+   "Spine1": 0.04,
+   "Spine2": 0.07,
+   "Spine3": 0.11,
+   "Spine4": 0.16,
+   "Tail": 0.24
+  }
+ },
+ "textura_emissiva": [
+  1024,
+  1024,
+  "texturas/truta_espectral_emissivo.png (ligar Neon/glow no jogo)"
+ ],
+ "especie": {
+  "cientifico": "fictício (forma de Oncorhynchus mykiss)",
+  "comprimento_cm": [
+   40,
+   90
+  ],
+  "peso_kg": [
+   1,
+   9
+  ],
+  "raridade": "Mítico",
+  "regiao": "Misty Lake"
+ },
+ "dims_studs_xyz": [
+  0.418,
+  2.314,
+  0.839
+ ]
+}
