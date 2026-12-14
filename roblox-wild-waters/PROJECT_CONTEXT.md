@@ -144,4 +144,6 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
   usa isto; `desc` da VIP exploração ainda diz "5 lugares"). Spawner: vaga pela pegada (borda esquerda + popa do jon14; recusa
   píer/cabeça em T, outro barco, leito; desliza para o rio até 14). Câmera afasta x comprimento/14. jon14 intacto.
   Testes `tests/test_barcos.lua`; smoke com checks por barco (compra, malha, escala, colisão, assentos, saída, calado).
-  VIP: passes com id 0 -> "em_breve" (o smoke entrega a posse direto).
+  VIP: passes com id 0 -> "em_breve": no jogo o VIP só nasce quando os ids dos passes existirem (o smoke força a escolha).
+  Smoke real Saved 16: 120/120 (escala medida = dims do info nos 6; flutua no calado; saída no píer) -> **Published v16**.
+  **Não conferido:** sem solver na Luau Execution (dirigir, leme/hélice e rastro só no Studio/celular); bancos todos de frente.
