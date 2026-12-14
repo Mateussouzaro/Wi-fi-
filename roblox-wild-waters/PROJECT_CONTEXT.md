@@ -185,3 +185,16 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
 - Falta: pousada/cabana no Blender + upload, doca da pousada com spawner, vegetação do lago (orçamento 800k tris/2000 inst.),
   `Regiao.client` (Atmosphere/cor da água, faixa e HUD), névoa de partículas, espuma só nos lados da corredeira 2, smoke e
   build/--saved/--published, renders.
+
+## Dia/noite e economia (2026-12-14) — Story: WILD-TEMPO-ECONOMIA -> **Published v20** (smoke real Saved 20: 177/177)
+- **Ciclo** `Shared/Tempo` (puro) + `Config.TEMPO`: 20 min = nascer 100 s (5-7 h) + dia 660 s + pôr 100 s (17-19 h) + noite 340 s.
+  `Modules/Tempo` (servidor): workspace `TempoDia` (s do ciclo), `Hora`, `Noite` a cada 0,5 s; acende/apaga o que tem o atributo
+  `LuzNoturna` (2 lampiões na cabeça do píer, lâmpada de cada loja e do peixeiro); Sky `WildCeu` com lua se o lugar não tiver Sky.
+  `Tempo.client`: segue o servidor (`Tempo.seguir`), grava SÓ ClockTime/Brightness/Ambient/OutdoorAmbient/ExposureCompensation
+  (quadros-chave `Config.TEMPO.LUZ`, chuva escurece), vaga-lumes nas margens à noite seca, relógio sol/lua abaixo das moedas.
+  Atmosphere = `Regiao.client` (Região 2). A noite da pesca (Aurora) vem da hora do servidor (Boot `ambiente`).
+- **Economia** (`design/economia.md`): preço = base × (peso/médio)^0,5 × mult (carpa 6,4 kg = 44, era 13); bases subiram, koi 20;
+  sorte das varas/molinetes maior; canoa 2.000, carbono 3.000, forte 4.500, cabine 8.000, titânio 12.000, pro 18.000,
+  mestre 45.000, traineira 75.000; isca artificial 150, ova 500, isca dourada sorte 0,25. ~150-215 moedas/min por tier.
+  Simulador `tests/economia_sim.lua` + `tests/test_economia.lua`; `tests/test_tempo.lua`.
+- **Não conferido:** visual da noite/nascer/pôr e dos vaga-lumes no celular; lua do Sky criado por script; Lago da Névoa fora das metas.
