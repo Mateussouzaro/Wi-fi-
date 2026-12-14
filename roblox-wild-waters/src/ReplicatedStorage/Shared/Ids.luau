@@ -10,6 +10,8 @@ return {
 		motor = 0,
 	},
 	imagens = {
+		capa_1 = 124584692262924,
+		capa_2 = 132167318015544,
 		carpa_cor = 125989879990327,
 		carpa_normal = 94666089152671,
 		carpa_rugosidade = 125915166360759,

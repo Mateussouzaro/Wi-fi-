@@ -18,8 +18,9 @@ root = pathlib.Path(__file__).parent
 src = root / "src"
 IDS_JSON = root / "config" / "ids.json"
 IDS_LUAU = src / "ReplicatedStorage" / "Shared" / "Ids.luau"
+IDS_CARREGAMENTO = src / "ReplicatedFirst" / "IdsCarregamento.luau"  # só as imagens (a tela de carregamento roda antes do ReplicatedStorage)
 MODELOS_JSON = root / "assets" / "modelos" / "ids.json"  # ids das malhas enviadas (chave "modelos")
-SERVICES = ("Workspace", "Lighting", "ReplicatedStorage", "ServerScriptService", "ServerStorage", "StarterPlayer", "StarterGui", "SoundService")
+SERVICES = ("Workspace", "Lighting", "ReplicatedFirst", "ReplicatedStorage", "ServerScriptService", "ServerStorage", "StarterPlayer", "StarterGui", "SoundService")
 CONTAINERS = {"StarterPlayerScripts": "StarterPlayerScripts", "StarterCharacterScripts": "StarterCharacterScripts"}
 GROUPS = ("produtos", "passes", "insignias", "sons", "imagens", "malhas")
 
@@ -69,6 +70,13 @@ def gen_ids(ids):
         lines.append(f"\t{g} = {luau_value(ids.get(g, {}))},")
     lines.append("}")
     return "\n".join(lines) + "\n"
+
+
+def gen_ids_carregamento(ids):
+    """Text of ReplicatedFirst/IdsCarregamento.luau: the image ids the loading screen shows and preloads (WILD-MARKETING)."""
+    return ("-- GERADO pelo build.py a partir de config/ids.json (só as imagens). NÃO EDITAR.\n"
+            "-- A tela de carregamento roda no ReplicatedFirst, antes do ReplicatedStorage.Shared.Ids chegar.\n"
+            f"return {{\n\timagens = {luau_value(ids.get('imagens', {}))},\n}}\n")
 
 
 # Lighting.Technology = Future (Enum.Technology.Future = 4): só o arquivo do lugar pode escolher (script não pode).
@@ -157,6 +165,7 @@ def build_xml():
 def main():
     ids = load_ids()
     IDS_LUAU.write_text(gen_ids(ids), encoding="utf-8")
+    IDS_CARREGAMENTO.write_text(gen_ids_carregamento(ids), encoding="utf-8")
     print("Ids.luau gerado de config/ids.json")
     xml = build_xml()
     (root / "place.rbxlx").write_text(xml, encoding="utf-8")

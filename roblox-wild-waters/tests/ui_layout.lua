@@ -115,6 +115,18 @@ local function grad(g)
 	end
 	return string.format('{"p":[%s],"r":%s}', table.concat(paradas, ","), tostring(g.Rotation or 0))
 end
+-- degradê de transparência (UIGradient.Transparency: NumberSequence) -> [[t, transparência], ...] (WILD-MARKETING)
+local function gradT(ns)
+	local a = ns and ns.args
+	if not a then return nil end
+	local p = {}
+	if type(a[1]) == "table" then
+		for _, kp in ipairs(a[1]) do table.insert(p, "[" .. kp.args[1] .. "," .. kp.args[2] .. "]") end
+	else
+		p = { "[0," .. a[1] .. "]", "[1," .. (a[2] or a[1]) .. "]" }
+	end
+	return "[" .. table.concat(p, ",") .. "]"
+end
 --- Caixas de uma tela já posicionada por LAYOUT.
 local function caixas(nos)
 	local t = {}
@@ -137,6 +149,12 @@ local function caixas(nos)
 		end
 		local g = o:FindFirstChildOfClass("UIGradient")
 		if g then add("g", grad(g)) end
+		if g and g.Transparency then add("gt", gradT(g.Transparency)) add("gr", tostring(g.Rotation or 0)) end
+		if o.ClassName == "ImageLabel" or o.ClassName == "ImageButton" then
+			add("im", js(o.Image or ""))
+			add("sc", js(tostring(o.ScaleType or "")))
+			add("it", tostring(o.ImageTransparency or 0))
+		end
 		if (o.ClassName == "TextLabel" or o.ClassName == "TextButton") and o.Text ~= "" then
 			add("tx", js(o.Text))
 			add("tc", js(cor(o.TextColor3) or "rgb(255,255,255)"))
@@ -147,6 +165,7 @@ local function caixas(nos)
 			add("fi", tostring(ff.Style) == "FontStyle.Italic" and "true" or "false")
 			add("xa", js(tostring(o.TextXAlignment or "")))
 			add("wr", o.TextWrapped and "true" or "false")
+			if o.TextYAlignment then add("ys", js(tostring(o.TextYAlignment))) end
 		end
 		table.insert(t, "{" .. table.concat(campos, ",") .. "}")
 	end

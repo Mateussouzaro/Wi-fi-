@@ -5,6 +5,12 @@
   "ActuatorRelativeTo": [
    "World"
   ],
+  "ApplyStrokeMode": [
+   "Border"
+  ],
+  "AssetFetchStatus": [
+   "Success"
+  ],
   "CameraType": [
    "Custom",
    "Scriptable"
@@ -14,11 +20,17 @@
    "Hull"
   ],
   "Font": [
+   "GothamBlack",
    "GothamBold",
+   "GothamMedium",
    "Merriweather"
   ],
   "KeyCode": [
+   "ButtonA",
+   "ButtonStart",
    "E",
+   "KeypadEnter",
+   "Return",
    "Space"
   ],
   "Material": [
@@ -62,6 +74,9 @@
   "RenderPriority": [
    "Camera"
   ],
+  "ScaleType": [
+   "Crop"
+  ],
   "SortOrder": [
    "LayoutOrder"
   ],
@@ -76,6 +91,9 @@
    "Left",
    "Right"
   ],
+  "TextYAlignment": [
+   "Top"
+  ],
   "UserInputType": [
    "MouseButton1",
    "Touch"
@@ -89,9 +107,11 @@
   "Attachment",
   "BindableFunction",
   "Clouds",
+  "ContentProvider",
   "DataStoreService",
   "Folder",
   "Frame",
+  "GuiService",
   "HttpService",
   "InsertService",
   "MeshPart",
@@ -102,6 +122,7 @@
   "PointLight",
   "ProximityPrompt",
   "RemoteEvent",
+  "ReplicatedFirst",
   "ReplicatedStorage",
   "RunService",
   "ScreenGui",
@@ -151,6 +172,7 @@
   "Force",
   "Grip",
   "HoldDuration",
+  "Image",
   "Jump",
   "KeyboardKeyCode",
   "LightInfluence",

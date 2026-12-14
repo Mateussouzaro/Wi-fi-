@@ -254,6 +254,33 @@ seguro("pesca", function()
 	ch:Destroy()
 end)
 
+-- WILD-MARKETING: tela de carregamento no ReplicatedFirst; a capa (Image da Open Cloud) carrega pelo id direto.
+-- Controle: a textura da carpa (usada no jogo). Se nem o controle carrega no servidor, a capa fica só registrada.
+seguro("carregamento", function()
+	local RF = game:GetService("ReplicatedFirst")
+	local ls, md, ids = RF:FindFirstChild("Carregamento"), RF:FindFirstChild("TelaCarregamento"), RF:FindFirstChild("IdsCarregamento")
+	check("carregamento: LocalScript, tela e ids no ReplicatedFirst", ls ~= nil and ls:IsA("LocalScript") and md ~= nil and ids ~= nil)
+	local Tela = require(md)
+	local capas = Tela.imagensDe(require(ids))
+	check("carregamento: capa 1 = 124584692262924", capas[1] == "rbxassetid://124584692262924", capas[1])
+	local controle = "rbxassetid://" .. string.format("%.0f", require(RS.Shared.Ids).imagens.carpa_cor)
+	local st = {}
+	local okP, errP = pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync({ capas[1], capas[2], controle }, function(id, s) st[id] = s end)
+	end)
+	R.capa = { preload = okP and "ok" or tostring(errP), capa1 = tostring(st[capas[1]]), capa2 = tostring(st[capas[2]]),
+		controle = tostring(st[controle]) }
+	print("capa: " .. HttpService:JSONEncode(R.capa))
+	if st[controle] == Enum.AssetFetchStatus.Success then
+		check("carregamento: capa 1 carrega (ContentProvider)", st[capas[1]] == Enum.AssetFetchStatus.Success, R.capa.capa1)
+	end
+	local f = Instance.new("Folder")
+	local t = Tela.criar(f, nil, { capas = capas })
+	check("carregamento: tela monta (Crop, sem JOGAR antes de pronto)", t.capa.ScaleType == Enum.ScaleType.Crop
+		and t.capa.Image == capas[1] and t.botao.Visible == false and t.estado == "carregando")
+	f:Destroy()
+end)
+
 local okD2, D2 = seguro("Diagnostico2", function() return SS.Diagnostico:Invoke() end)
 if okD2 and D2 then
 	for _, e in ipairs(D2.erros or {}) do if not table.find(R.erros, e) then table.insert(R.erros, e) print("ERRO DEPOIS: " .. e) end end

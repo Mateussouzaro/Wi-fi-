@@ -67,3 +67,12 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
 - **Não conferido no Studio**: Tool.Grip da vara (Config.VARA.INCLINACAO), sinal do envergar, pose do braço.
 - Smoke real: Saved v6 PASSOU (pesca inteira). Saved v8 (HEAD limpo) FALHOU só nos checks de vegetação do outro agente
   (ids das malhas de vegetação ainda não commitados): **não publicado**; Published continua v5.
+
+## Tela de carregamento (2026-12-14) — Story: WILD-MARKETING
+- `src/ReplicatedFirst/`: `TelaCarregamento` (UI + estados carregando -> pronto -> fechando -> fechado; fade manual, instantâneo
+  com ReducedMotion), `Carregamento.client` (RemoveDefaultLoadingScreen; JOGAR quando ServidorPronto + personagem + PreloadAsync,
+  máx. 12 s; Enter/A/toque; fecha sozinha em 25 s), `IdsCarregamento` (GERADO pelo build.py: só `imagens` do config/ids.json).
+- Capas: Image da Open Cloud usável direto por rbxassetid (smoke: capa_1 124584692262924 e capa_2 Success); capa 2 e depois
+  fundo+degradê são a reserva. Crop centralizado: em celular 19,5:9 corta ~9% em cima/embaixo (o logo encosta no topo).
+- Teste `tests/test_carregamento.lua`; renders `production/qa/evidence/wild-carregamento-{celular,pc,progresso-*}.png`
+  (gui_render.js ganhou FUNDO, IMAGENS e degradê de transparência). Smoke real Saved 10 PASSOU -> **Published v10**.
