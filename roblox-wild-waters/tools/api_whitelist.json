@@ -1,5 +1,5 @@
 {
- "_leia": "Lista branca do tools/lint_api.py, gerada do código (--gerar) e conferida contra o API-Dump.json público (MaximumADHD/Roblox-Client-Tracker). Nomes fora do dump NÃO entram: viram erro do lint. 'pendentes' = erros conhecidos só nos arquivos listados (de outra etapa: dono + correção), avisados sem quebrar; em qualquer outro arquivo são erro.",
+ "_leia": "Lista branca do tools/lint_api.py, gerada do código (--gerar) e conferida contra o API-Dump.json público (MaximumADHD/Roblox-Client-Tracker). Nomes fora do dump NÃO entram: viram erro do lint. 'pendentes' = erros conhecidos só nos arquivos listados (de outra etapa: dono + correção), avisados sem quebrar; em qualquer outro arquivo são erro. 'Decoration' (Terrain) entra à mão em 'restritos': o dump diz None, mas o servidor ao vivo recusa a gravação por script (WILD-REGIAO1-FIX).",
  "conferido": {},
  "enums": {
   "ActuatorRelativeTo": [
@@ -221,6 +221,7 @@
  ],
  "restritos": [
   "AvatarUnificationMode",
+  "Decoration",
   "EnableSLIMAvatars",
   "ExpandedTerrain",
   "ExtendLightRangeTo120",

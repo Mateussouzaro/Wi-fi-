@@ -334,6 +334,11 @@ VALID = {
 }
 meta.__newindex = function(o, k, v)
 	local raw = rawget(o, "_p")
+	-- WILD-REGIAO1-FIX: como o servidor ao vivo, um script não pode gravar Terrain.Decoration nem Lighting.Technology
+	-- (só o arquivo do lugar, build.py). Foi isso que deixou o Rio Esmeralda sem terreno no jogo publicado.
+	if (k == "Decoration" and raw.ClassName == "Terrain") or (k == "Technology" and raw.ClassName == "Lighting") then
+		error("The current thread cannot write '" .. k .. "' (só no arquivo do lugar)", 2)
+	end
 	local allowed = VALID[raw.ClassName]
 	if allowed and not allowed[k] then
 		-- (test files may stub methods like FireServer; game code may not invent members)

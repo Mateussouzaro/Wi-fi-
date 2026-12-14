@@ -150,6 +150,13 @@ def folder(path, cls="Folder"):
     return item(cls, path.name, body, children=kids)
 
 
+# WILD-REGIAO1-FIX: o Terrain vai no arquivo com a grama animada ligada. Terrain.Decoration NÃO pode ser gravado por script
+# no servidor ao vivo (a engine recusa; era isso que matava o terreno do Rio Esmeralda no jogo publicado).
+WORKSPACE_FILHOS = (
+    ("Terrain", "Terrain", '<bool name="Decoration">true</bool><float name="GrassLength">0.7</float>'),
+)
+
+
 def build_xml():
     xml = '<roblox version="4">'
     for s in SERVICES:
@@ -157,7 +164,8 @@ def build_xml():
         if d.is_dir():
             xml += folder(d, s)
         else:
-            kids = "".join(item(c, n, b) for c, n, b in LIGHTING_FILHOS) if s == "Lighting" else ""
+            filhos = {"Lighting": LIGHTING_FILHOS, "Workspace": WORKSPACE_FILHOS}.get(s, ())
+            kids = "".join(item(c, n, b) for c, n, b in filhos)
             xml += item(s, s, SERVICE_PROPS.get(s, ""), children=kids)
     return xml + "</roblox>"
 

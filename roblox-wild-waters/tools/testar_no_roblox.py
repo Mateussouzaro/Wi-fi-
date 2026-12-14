@@ -6,7 +6,8 @@ writes production/qa/smoke-wild-<version>.json (ok, autoRun, checks, errors). Ex
 Refuses any pair but this game's, and any version that tools/publicar.py --saved did not record as Saved
 (production/qa/wild-versoes-saved.json): the smoke never runs against a Published version.
 
-usage: python3 tools/testar_no_roblox.py <universe> <place> <version> [--script FILE]   (FILE: a diagnostic script)
+usage: python3 tools/testar_no_roblox.py <universe> <place> <version> [--script FILE [--saida NOME.json]]
+  FILE: a diagnostic script; with --saida its "PROBE_JSON {...}" line goes to production/qa/NOME.json (WILD-REGIAO1-FIX)
 Story: WILD-FATIA
 """
 import json, pathlib, subprocess, sys, time
@@ -60,6 +61,12 @@ def main(a):
         for m in entrada.get("messages", []):
             if m.startswith("SMOKE_JSON "):
                 resultado = json.loads(m[len("SMOKE_JSON "):])
+            elif m.startswith("PROBE_JSON ") and "--saida" in a:
+                sonda = {"universo": U, "lugar": P, "versao": int(V), "data": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                         "sonda": json.loads(m[len("PROBE_JSON "):])}
+                destino = QA / pathlib.Path(a[a.index("--saida") + 1]).name
+                destino.write_text(json.dumps(sonda, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                print("sonda ->", destino)
             else:
                 print(m)
     print("estado:", st.get("state"), "| retorno:", st.get("output"), "| erro:", st.get("error"))

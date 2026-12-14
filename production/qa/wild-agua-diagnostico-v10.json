@@ -1,0 +1,235 @@
+{
+ "universo": "10781751037",
+ "lugar": "116965007626839",
+ "versao": 10,
+ "data": "2026-12-14T02:47:04Z",
+ "sonda": {
+  "histDoca": {
+   "colunas": 1536,
+   "divergencias": {
+    "terraNoRio": 72,
+    "aguaEmTerra": 0,
+    "vazio": 0
+   },
+   "topo": {
+    "Grass": 385,
+    "Rock": 67,
+    "Ground": 52,
+    "Sand": 3,
+    "Mud": 90,
+    "LeafyGrass": 594,
+    "Slate": 12,
+    "Water": 333
+   }
+  },
+  "celulas": 671854,
+  "boot": {
+   "terreno": {
+    "agua": 5173,
+    "voxels": 887292,
+    "blocos": 154
+   },
+   "erros": [],
+   "s": 9.6,
+   "passos": [
+    "servicos: ok",
+    "remotos: ok",
+    "doca: ok",
+    "mundo: ok",
+    "barcos: ok",
+    "pesca: ok",
+    "jogadores: ok",
+    "laco: ok",
+    "diagnostico: ok"
+   ]
+  },
+  "erros": [],
+  "scripts": 8,
+  "histTudo": {
+   "colunas": 8925,
+   "divergencias": {
+    "terraNoRio": 96,
+    "aguaEmTerra": 0,
+    "vazio": 0
+   },
+   "topo": {
+    "LeafyGrass": 2865,
+    "Rock": 1523,
+    "Ground": 13,
+    "Sand": 11,
+    "Mud": 119,
+    "Water": 612,
+    "Slate": 1447,
+    "Grass": 2335
+   }
+  },
+  "identidade": "jogo",
+  "agua": {
+   "WaterTransparency": 0.44999998807907104,
+   "WaterReflectance": 0.550000011920929,
+   "WaterColor": [
+    26,
+    74,
+    64
+   ],
+   "WaterWaveSize": 0.30000001192092896,
+   "Decoration": true,
+   "WaterWaveSpeed": 9,
+   "GrassLength": 0.699999988079071
+  },
+  "coresMateriais": {
+   "LeafyGrass": [
+    115,
+    132,
+    74
+   ],
+   "Rock": [
+    102,
+    108,
+    111
+   ],
+   "Basalt": [
+    30,
+    30,
+    37
+   ],
+   "Sand": [
+    143,
+    126,
+    95
+   ],
+   "Limestone": [
+    206,
+    173,
+    148
+   ],
+   "Glacier": [
+    101,
+    176,
+    234
+   ],
+   "Slate": [
+    63,
+    127,
+    107
+   ],
+   "Grass": [
+    106,
+    127,
+    63
+   ],
+   "Mud": [
+    58,
+    46,
+    36
+   ],
+   "Pebble": "erro",
+   "Ground": [
+    102,
+    92,
+    59
+   ],
+   "Snow": [
+    195,
+    199,
+    218
+   ]
+  },
+  "antes": {
+   "servidorPronto": false,
+   "terrenos": 1,
+   "lighting": {
+    "ClockTime": 17.399999618530273,
+    "FogEnd": 100000,
+    "GeographicLatitude": 38,
+    "EnvironmentDiffuseScale": 1,
+    "EnvironmentSpecularScale": 1,
+    "ColorShift_Top": [
+     255,
+     219,
+     173
+    ],
+    "TimeOfDay": "17:24:00",
+    "Ambient": [
+     69,
+     64,
+     61
+    ],
+    "OutdoorAmbient": [
+     133,
+     120,
+     110
+    ],
+    "ExposureCompensation": 0.10000000149011612,
+    "Brightness": 2.5999999046325684,
+    "ShadowSoftness": 0.20000000298023224,
+    "GlobalShadows": true
+   },
+   "celulas": 0,
+   "workspace": {
+    "StreamingIntegrityMode": "Enum.StreamingIntegrityMode.Default",
+    "StreamingTargetRadius": 512,
+    "StreamingMinRadius": 192,
+    "ModelStreamingBehavior": "ilegível: ModelStreamingBehavior is not a valid member of Workspace \"Workspace\"",
+    "StreamOutBehavior": "Enum.StreamOutBehavior.Opportunistic",
+    "StreamingEnabled": true
+   },
+   "filhosLighting": {
+    "WildAtmosfera": {
+     "v": {
+      "Density": 0.33000001311302185,
+      "Decay": [
+       112,
+       120,
+       136
+      ],
+      "Color": [
+       206,
+       186,
+       160
+      ],
+      "Glare": 0.550000011920929,
+      "Offset": 0.2199999988079071,
+      "Haze": 1.899999976158142
+     },
+     "classe": "Atmosphere"
+    },
+    "WildCor": {
+     "v": {
+      "Enabled": true,
+      "Saturation": 0.05999999865889549,
+      "Contrast": 0.07000000029802322,
+      "TintColor": [
+       255,
+       244,
+       230
+      ],
+      "Brightness": 0.009999999776482582
+     },
+     "classe": "ColorCorrectionEffect"
+    },
+    "WildBloom": {
+     "v": {
+      "Enabled": true,
+      "Threshold": 1.600000023841858,
+      "Intensity": 0.3499999940395355,
+      "Size": 24
+     },
+     "classe": "BloomEffect"
+    },
+    "WildFoco": {
+     "classe": "DepthOfFieldEffect"
+    },
+    "WildRaios": {
+     "v": {
+      "Enabled": true,
+      "Intensity": 0.04500000178813934,
+      "Spread": 0.5
+     },
+     "classe": "SunRaysEffect"
+    }
+   }
+  },
+  "autoRun": false
+ }
+}

@@ -1,7 +1,10 @@
 -- Wild Waters: monta a Região 1 "Rio Esmeralda" no Terrain em tempo de execução (Terrain:WriteVoxels a partir das
 -- funções puras de Shared/Terreno), a água do Terrain (cor, transparência, reflexo, ondas), a cachoeira (cunha de água +
 -- névoa e espuma de partículas) e as paredes invisíveis que seguram o barco no trecho. Story: WILD-FATIA.
--- Nunca toca em Lighting.Technology (só o build.py grava no arquivo do lugar).
+-- Nunca toca em Lighting.Technology nem em Terrain.Decoration: o servidor ao vivo recusa os dois vindos de script (só o
+-- build.py grava no arquivo do lugar). WILD-REGIAO1-FIX: a linha `terrain.Decoration = true` em Mundo.agua quebrava o
+-- passo "mundo" ANTES do WriteVoxels no jogo publicado (a sessão de Luau Execution aceita e o smoke passava): o celular
+-- via o céu por baixo da doca. Agora o terreno é escrito primeiro e cada parte do mundo roda protegida.
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local Terreno = require(RS.Shared.Terreno)
@@ -73,14 +76,13 @@ function Mundo.terreno(terrain, area, espera)
 	return r
 end
 
---- Água do Terrain (Config.AGUA) e grama animada.
+--- Água do Terrain (Config.AGUA). A grama animada (Terrain.Decoration) vem do arquivo do lugar (build.py).
 function Mundo.agua(terrain)
 	terrain.WaterColor = A.COR
 	terrain.WaterTransparency = A.TRANSPARENCIA
 	terrain.WaterReflectance = A.REFLEXO
 	terrain.WaterWaveSize = A.ONDA_TAMANHO
 	terrain.WaterWaveSpeed = A.ONDA_VELOCIDADE
-	terrain.Decoration = true
 end
 
 local function parte(pai, nome, tam, cf, props)
@@ -166,11 +168,22 @@ function Mundo.construir(pai, opts)
 	local f = pai:FindFirstChild("Mundo") or Instance.new("Folder")
 	f.Name = "Mundo"
 	f.Parent = pai
-	Mundo.agua(terrain)
-	Mundo.ceu(terrain)
-	local r = Mundo.terreno(terrain, opts.area, opts.espera)
-	Mundo.cachoeira(terrain, f)
-	Mundo.limites(f)
+	local erros = {}
+	local function tenta(nome, fn, ...)
+		local ok, r = pcall(fn, ...)
+		if not ok then
+			table.insert(erros, nome .. ": " .. tostring(r))
+			warn("[Mundo] " .. nome .. ": " .. tostring(r))
+		end
+		return r
+	end
+	local r = tenta("terreno", Mundo.terreno, terrain, opts.area, opts.espera)
+	tenta("agua", Mundo.agua, terrain)
+	tenta("ceu", Mundo.ceu, terrain)
+	tenta("cachoeira", Mundo.cachoeira, terrain, f)
+	tenta("limites", Mundo.limites, f)
+	-- o Boot registra o erro no Diagnostico, mas só depois de tudo o que deu para montar já estar no mundo
+	if #erros > 0 then error(table.concat(erros, " | "), 0) end
 	return { model = f, terreno = r }
 end
 

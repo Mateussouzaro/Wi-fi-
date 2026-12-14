@@ -80,4 +80,12 @@ check(workspace.Terrain.WaterColor == A.COR and workspace.Terrain.WaterWaveSize 
 Mundo.cachoeira(workspace.Terrain, workspace)
 check(#TERRENO_LOG.cunhas == 1 and TERRENO_LOG.cunhas[1][3] == "Material.Water", "cunha de água da cachoeira")
 check(workspace.Cachoeira.Nevoa:FindFirstChild("Nevoa") ~= nil, "névoa de partículas na base")
+-- WILD-REGIAO1-FIX (regressão): Mundo.construir num servidor ao vivo não pode gravar Terrain.Decoration (a engine recusa
+-- e o resto do passo "mundo" morria antes do WriteVoxels: rio sem terreno no celular). Tem de escrever o terreno.
+for k in pairs(VOXELS) do VOXELS[k] = nil end
+local okC, errC = pcall(Mundo.construir, workspace, { area = { 96, 160, -64, 64 } })
+check(okC, "Mundo.construir não grava Terrain.Decoration nem quebra (" .. tostring(errC) .. ")")
+local nVox = 0
+for _ in pairs(VOXELS) do nVox = nVox + 1 end
+check(nVox > 500, "Mundo.construir escreveu o terreno da doca (" .. nVox .. " voxels)")
 FIM()
