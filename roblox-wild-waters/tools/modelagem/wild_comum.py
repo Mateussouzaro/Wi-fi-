@@ -88,13 +88,13 @@ class Geo:
             rings.append([p + r * (math.cos(2 * math.pi * j / sides) * n1 + math.sin(2 * math.pi * j / sides) * n2) for j in range(sides)])
         return s.loft(rings, col, mat, True, caps, caps)
 
-    def sheet(s, G, off, col=(1, 1, 1, 1), mat=0):
+    def sheet(s, G, off, col=(1, 1, 1, 1), mat=0, uv=None):
         """Thin closed solid from a point grid G[i][j]: faces at G +/- off(i, j) plus the rim.
-        'param' UV = (i/(n-1), j/(m-1)) on both sides (fins: i = base->edge, j = front->back)."""
+        'param' UV = (i/(n-1), j/(m-1)) on both sides (fins: i = base->edge, j = front->back); uv(i, j) overrides it."""
         n, m = len(G), len(G[0])
         A = [[s.vert(Vector(G[i][j]) + off(i, j), col) for j in range(m)] for i in range(n)]
         B = [[s.vert(Vector(G[i][j]) - off(i, j), col) for j in range(m)] for i in range(n)]
-        U = lambda i, j: (i / (n - 1), j / (m - 1))
+        U = uv or (lambda i, j: (i / (n - 1), j / (m - 1)))
         for i in range(n - 1):
             for j in range(m - 1):
                 uv = [U(i, j), U(i + 1, j), U(i + 1, j + 1), U(i, j + 1)]
