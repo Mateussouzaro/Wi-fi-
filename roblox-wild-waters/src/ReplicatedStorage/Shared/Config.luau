@@ -309,7 +309,7 @@ Config.LOJA = {
 			robux = { tipo = "passe", chave = "vip_esportiva", preco = 399 },
 			vmax = 60, acel = 26, giro = 1.15, estab = 0.75, assentos = 3, carga = 25, cor = Color3.fromRGB(250, 190, 40),
 			casco = Vector3.new(6, 1.5, 19) },
-		{ id = "vip_exploracao", nome = "Barco de exploração VIP", desc = "Estável, 5 lugares", vip = true, modelo = "barco_vip_exploracao",
+		{ id = "vip_exploracao", nome = "Barco de exploração VIP", desc = "Estável, 4 lugares", vip = true, modelo = "barco_vip_exploracao",
 			robux = { tipo = "passe", chave = "vip_exploracao", preco = 499 },
 			vmax = 48, acel = 18, giro = 0.9, estab = 1.0, assentos = 5, carga = 50, cor = Color3.fromRGB(32, 120, 110),
 			casco = Vector3.new(7.5, 2.2, 22) },
