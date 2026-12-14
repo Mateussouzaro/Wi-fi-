@@ -31,7 +31,13 @@ function NadoPeixe.aplicar(ossos: { Bone }, cfg, t: number, intensidade: number?
 	local k = intensidade or 1
 	for i, b in ossos do
 		local a = (cfg.amp[b.Name] or 0) * k * math.sin(2 * math.pi * cfg.freq * t - cfg.fase * (i - 1))
-		b.Transform = if cfg.eixo == "Z" then CFrame.Angles(0, 0, a) elseif cfg.eixo == "X" then CFrame.Angles(a, 0, 0) else CFrame.Angles(0, a, 0)
+		if cfg.eixo == "Z" then
+			b.Transform = CFrame.Angles(0, 0, a)
+		elseif cfg.eixo == "X" then
+			b.Transform = CFrame.Angles(a, 0, 0)
+		else
+			b.Transform = CFrame.Angles(0, a, 0)
+		end
 	end
 end
 

@@ -1,4 +1,4 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">512</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><float name="Brightness">2.6</float><float name="ExposureCompensation">0.1</float><float name="ShadowSoftness">0.2</float><float name="EnvironmentDiffuseScale">1</float><float name="EnvironmentSpecularScale">1</float><bool name="GlobalShadows">true</bool><float name="ClockTime">17.4</float><float name="GeographicLatitude">38</float><Color3 name="Ambient"><R>0.27</R><G>0.25</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.52</R><G>0.47</G><B>0.43</B></Color3><Color3 name="ColorShift_Top"><R>1</R><G>0.86</G><B>0.68</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">WildAtmosfera</string><float name="Density">0.33</float><float name="Offset">0.22</float><float name="Glare">0.45</float><float name="Haze">1.7</float><Color3 name="Color"><R>0.8078</R><G>0.7294</G><B>0.6275</B></Color3><Color3 name="Decay"><R>0.4392</R><G>0.4706</G><B>0.5333</B></Color3></Properties></Item><Item class="BloomEffect" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">WildBloom</string><bool name="Enabled">true</bool><float name="Intensity">0.35</float><float name="Size">24</float><float name="Threshold">1.6</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">WildRaios</string><bool name="Enabled">true</bool><float name="Intensity">0.045</float><float name="Spread">0.5</float></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">WildCor</string><bool name="Enabled">true</bool><float name="Brightness">0.01</float><float name="Contrast">0.07</float><float name="Saturation">0.06</float><Color3 name="TintColor"><R>1.0000</R><G>0.9569</G><B>0.9020</B></Color3></Properties></Item><Item class="DepthOfFieldEffect" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">WildFoco</string><bool name="Enabled">false</bool><float name="FarIntensity">0.1</float><float name="FocusDistance">150</float><float name="InFocusRadius">120</float><float name="NearIntensity">0</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: TODOS os valores de jogo ajustáveis (data-driven). Story: WILD-FATIA (fatia vertical: rio, doca, barco).
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">192</int><int name="StreamingTargetRadius">512</int><token name="StreamOutBehavior">2</token><token name="ModelStreamingBehavior">2</token></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Lighting</string><token name="Technology">4</token><float name="Brightness">2.6</float><float name="ExposureCompensation">0.1</float><float name="ShadowSoftness">0.2</float><float name="EnvironmentDiffuseScale">1</float><float name="EnvironmentSpecularScale">1</float><bool name="GlobalShadows">true</bool><float name="ClockTime">17.4</float><float name="GeographicLatitude">38</float><Color3 name="Ambient"><R>0.27</R><G>0.25</G><B>0.24</B></Color3><Color3 name="OutdoorAmbient"><R>0.52</R><G>0.47</G><B>0.43</B></Color3><Color3 name="ColorShift_Top"><R>1</R><G>0.86</G><B>0.68</B></Color3></Properties><Item class="Atmosphere" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">WildAtmosfera</string><float name="Density">0.33</float><float name="Offset">0.22</float><float name="Glare">0.55</float><float name="Haze">1.9</float><Color3 name="Color"><R>0.8078</R><G>0.7294</G><B>0.6275</B></Color3><Color3 name="Decay"><R>0.4392</R><G>0.4706</G><B>0.5333</B></Color3></Properties></Item><Item class="BloomEffect" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">WildBloom</string><bool name="Enabled">true</bool><float name="Intensity">0.35</float><float name="Size">24</float><float name="Threshold">1.6</float></Properties></Item><Item class="SunRaysEffect" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">WildRaios</string><bool name="Enabled">true</bool><float name="Intensity">0.045</float><float name="Spread">0.5</float></Properties></Item><Item class="ColorCorrectionEffect" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">WildCor</string><bool name="Enabled">true</bool><float name="Brightness">0.01</float><float name="Contrast">0.07</float><float name="Saturation">0.06</float><Color3 name="TintColor"><R>1.0000</R><G>0.9569</G><B>0.9020</B></Color3></Properties></Item><Item class="DepthOfFieldEffect" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">WildFoco</string><bool name="Enabled">false</bool><float name="FarIntensity">0.1</float><float name="FocusDistance">150</float><float name="InFocusRadius">120</float><float name="NearIntensity">0</float></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: TODOS os valores de jogo ajustáveis (data-driven). Story: WILD-FATIA (fatia vertical: rio, doca, barco).
 -- Unidades: studs, segundos, studs/s. 1 stud ≈ 0,28 m. Nenhum módulo deve ter números de jogo fora daqui.
 local Config = {}
 
@@ -535,7 +535,13 @@ function NadoPeixe.aplicar(ossos: { Bone }, cfg, t: number, intensidade: number?
 	local k = intensidade or 1
 	for i, b in ossos do
 		local a = (cfg.amp[b.Name] or 0) * k * math.sin(2 * math.pi * cfg.freq * t - cfg.fase * (i - 1))
-		b.Transform = if cfg.eixo == "Z" then CFrame.Angles(0, 0, a) elseif cfg.eixo == "X" then CFrame.Angles(a, 0, 0) else CFrame.Angles(0, a, 0)
+		if cfg.eixo == "Z" then
+			b.Transform = CFrame.Angles(0, 0, a)
+		elseif cfg.eixo == "X" then
+			b.Transform = CFrame.Angles(a, 0, 0)
+		else
+			b.Transform = CFrame.Angles(0, a, 0)
+		end
 	end
 end
 
@@ -2263,6 +2269,19 @@ function Mundo.limites(pai)
 end
 
 --- Monta tudo. -> { model = Folder "Mundo", terreno = resumo }
+--- Céu (WILD-AMBIENTE): céu padrão do Roblox (sem Sky: o rbxl.py não grava Content e um cubo de HDRI tem a orientação
+--- das faces sem como conferir aqui) + Atmosphere do build.py + nuvens dinâmicas do Terrain, fim de tarde nublado.
+Mundo.CEU = { COBERTURA = 0.64, DENSIDADE = 0.52, COR = Color3.fromRGB(255, 238, 220) }
+function Mundo.ceu(terrain)
+	local c = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+	c.Cover = Mundo.CEU.COBERTURA
+	c.Density = Mundo.CEU.DENSIDADE
+	c.Color = Mundo.CEU.COR
+	c.Enabled = true
+	c.Parent = terrain
+	return c
+end
+
 function Mundo.construir(pai, opts)
 	opts = opts or {}
 	local terrain = workspace.Terrain
@@ -2270,6 +2289,7 @@ function Mundo.construir(pai, opts)
 	f.Name = "Mundo"
 	f.Parent = pai
 	Mundo.agua(terrain)
+	Mundo.ceu(terrain)
 	local r = Mundo.terreno(terrain, opts.area, opts.espera)
 	Mundo.cachoeira(terrain, f)
 	Mundo.limites(f)
@@ -2848,15 +2868,103 @@ function Vara.dar(plr, modelo)
 end
 
 return Vara
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Vegetacao</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: vegetação e rochas da Região 1 (Parts ancoradas, posições determinísticas pela Config.MUNDO.SEMENTE):
--- árvores folhosas e pinheiros nos morros, arbustos, juncos na beira d'água, pedras nas margens rochosas e ninféias nos
--- rasos. Folhagem sem colisão e sem consulta (CanQuery) para não pesar na física. Modelos 3D vêm depois. Story: WILD-FATIA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Vegetacao</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: vegetação e rochas da Região 1 (Rio Esmeralda). Story: WILD-AMBIENTE (antes WILD-FATIA, só Parts).
+-- Malhas 3D (tools/modelagem/vegetacao_param.py) em 3 pacotes enviados pela Open Cloud (Ids.modelos.veg_arvores,
+-- veg_rochas, veg_margem; InsertService:LoadAsset). Cada MeshPart vira um molde com CollisionFidelity escolhida
+-- (AssetService:CreateMeshPartAsync: Box para plantas, Hull para pedras/tronco caído) e é clonado com escala, giro,
+-- inclinação e tinta (TextureID alternativo, Ids.imagens.veg_<espécie>_b) variados. Distribuição em bosques (aglomerados)
+-- com densidade maior perto das margens e menor nos morros; nada em grade. Árvores: malha sem colisão + cilindro
+-- invisível no tronco. Grama, juncos, samambaias e ninféias: CanCollide/CanQuery/CanTouch desligados, sem sombra.
+-- Se um pacote não carregar (id 0, erro, malha faltando), cada item daquele pacote usa a reserva de Parts (as árvores
+-- e pedras antigas). Posições determinísticas (Config.MUNDO.SEMENTE). Pastas planas de Parts ancoradas (streaming).
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local Terreno = require(RS.Shared.Terreno)
+local Ids = require(RS.Shared.Ids)
 local V, M, A = Config.VEGETACAO, Config.MUNDO, Config.AGUA
 local Vegetacao = {}
 
+--- Ajustes do ambiente (orçamento para celular: ver MAX_INSTANCIAS / MAX_TRIS e o log do servidor).
+Vegetacao.AJUSTES = {
+	PACOTES = { "veg_arvores", "veg_rochas", "veg_margem" },
+	ARVORES = 120, BOSQUES = 16, PEDRAS = 56, FALESIAS = 5, JUNCOS = 64, GRAMA = 220, SAMAMBAIAS = 70, NINFEIAS = 22,
+	TRONCOS = 6,
+	DIST_MIN = { abeto = 8, betula = 7, amieiro = 11 },
+	ESCALA = { abeto = { 0.62, 1.05 }, betula = { 0.7, 1.05 }, amieiro = { 0.7, 1.0 }, pedra = { 0.55, 1.45 },
+		falesia = { 0.8, 1.25 }, grama = { 0.8, 1.45 }, junco = { 0.8, 1.25 }, samambaia = { 0.7, 1.3 }, ninfeia = { 0.75, 1.2 },
+		tronco = { 0.75, 1.15 } },
+	VARIANTES = { abeto = { "Abeto1", "Abeto2", "Abeto3" }, betula = { "Betula1", "Betula2" },
+		amieiro = { "Amieiro1", "Amieiro2", "Amieiro3" }, pedra = { "Pedra1", "Pedra1", "Pedra4", "Pedra2", "Pedra5", "Pedra3" },
+		falesia = { "Falesia1", "Falesia2" }, grama = { "Grama1", "Grama1", "Grama2" }, junco = { "Junco1" },
+		samambaia = { "Samambaia1", "Samambaia2" }, ninfeia = { "Ninfeia1", "Ninfeia2", "Ninfeia2" }, tronco = { "Tronco1" } },
+	TINTA_ALT = 0.35, -- fração das árvores com o atlas tingido
+	MARGEM_DENSA = 70, -- studs da margem com mais árvores
+	MAX_INSTANCIAS = 1400, MAX_TRIS = 520000,
+}
+local AJ = Vegetacao.AJUSTES
+local COLIDE = { pedra = true, falesia = true, tronco = true } -- a malha colide (Hull)
+local SEM_SOMBRA = { grama = true, ninfeia = true, samambaia = true }
+
+--- Injetáveis (testes): id do pacote, LoadAsset, molde com fidelidade de colisão.
+Vegetacao.idDe = function(pacote) return (Ids.modelos or {})[pacote] or 0 end
+Vegetacao.carregar = function(id) return game:GetService("InsertService"):LoadAsset(id) end
+Vegetacao.criarMalha = function(mp, hull)
+	local fid = hull and Enum.CollisionFidelity.Hull or Enum.CollisionFidelity.Box
+	local novo = game:GetService("AssetService"):CreateMeshPartAsync(mp.MeshContent, { CollisionFidelity = fid })
+	novo.TextureID = mp.TextureID
+	return novo
+end
+
+local function catalogo()
+	local mods = script and script.Parent
+	local m = mods and mods:FindFirstChild("VegetacaoCatalogo")
+	if not m then return {} end
+	local ok, c = pcall(require, m)
+	return ok and c or {}
+end
+
+--- Moldes { nome = MeshPart } e origem por pacote ("malha" | "sem_id" | "erro: ..." | "faltam N").
+function Vegetacao.moldes(cat)
+	local moldes, origem = {}, {}
+	for _, pacote in ipairs(AJ.PACOTES) do
+		local id = Vegetacao.idDe(pacote)
+		if id == 0 then
+			origem[pacote] = "sem_id"
+		else
+			local ok, mod = pcall(Vegetacao.carregar, id)
+			if not ok or not mod then
+				origem[pacote] = "erro: " .. tostring(mod)
+				warn("[Vegetacao] LoadAsset(" .. tostring(id) .. ") falhou: " .. tostring(mod))
+			else
+				local faltam = 0
+				local achou = {}
+				for _, d in ipairs(mod:GetDescendants()) do
+					if d:IsA("MeshPart") then achou[d.Name] = d end
+				end
+				for nome, info in pairs(cat) do
+					if info.pacote == pacote then
+						local mp = achou[nome]
+						if mp then
+							local okM, t = pcall(Vegetacao.criarMalha, mp, COLIDE[info.tipo] == true)
+							if not okM or not t then
+								warn("[Vegetacao] CreateMeshPartAsync(" .. nome .. "): " .. tostring(t) .. " (usa o clone)")
+								t = mp:Clone()
+							end
+							t.Name = nome
+							moldes[nome] = t
+						else
+							faltam += 1
+						end
+					end
+				end
+				origem[pacote] = faltam == 0 and "malha" or ("faltam " .. faltam)
+			end
+		end
+	end
+	return moldes, origem
+end
+
+-- ------------------------------------------------------------------ reserva de Parts (WILD-FATIA) --------------
 local FOLHAS = { Color3.fromRGB(62, 88, 40), Color3.fromRGB(78, 104, 46), Color3.fromRGB(52, 76, 36), Color3.fromRGB(92, 110, 52) }
 local PINHO = { Color3.fromRGB(38, 64, 42), Color3.fromRGB(46, 72, 46), Color3.fromRGB(34, 56, 38) }
 local CASCA = { Color3.fromRGB(86, 66, 50), Color3.fromRGB(70, 56, 46), Color3.fromRGB(98, 80, 62) }
@@ -2880,6 +2988,69 @@ local function parte(pai, nome, tam, cf, cor, material, colide, forma)
 end
 local function vertical(cf) return cf * CFrame.Angles(0, 0, math.pi / 2) end -- Cylinder: eixo X -> Y
 
+local RESERVA = {}
+function RESERVA.arvore(pai, rng, x, h, z)
+	local m = Instance.new("Model")
+	m.Name = "Arvore"
+	local alt = rng:NextNumber(10, 17)
+	local r = rng:NextNumber(0.55, 0.95)
+	parte(m, "Tronco", Vector3.new(alt, r * 2, r * 2), vertical(CFrame.new(x, h + alt / 2 - 0.6, z)), CASCA[rng:NextInteger(1, #CASCA)],
+		Enum.Material.Wood, true, Enum.PartType.Cylinder)
+	local nb = rng:NextInteger(4, 6)
+	local cor = FOLHAS[rng:NextInteger(1, #FOLHAS)]
+	for i = 1, nb do
+		local a = i / nb * math.pi * 2 + rng:NextNumber(0, 1)
+		local d = i == 1 and 0 or rng:NextNumber(1.5, 3.4)
+		local s = rng:NextNumber(6.5, 10.5) * (i == 1 and 1.2 or 1)
+		parte(m, "Copa", Vector3.new(s, s, s), CFrame.new(x + math.cos(a) * d, h + alt + rng:NextNumber(-2, 1.5), z + math.sin(a) * d),
+			cor, Enum.Material.LeafyGrass, false, Enum.PartType.Ball)
+	end
+	m.Parent = pai
+end
+function RESERVA.pinheiro(pai, rng, x, h, z)
+	local m = Instance.new("Model")
+	m.Name = "Pinheiro"
+	local alt = rng:NextNumber(14, 24)
+	parte(m, "Tronco", Vector3.new(alt, 1.2, 1.2), vertical(CFrame.new(x, h + alt / 2 - 0.6, z)), CASCA[2], Enum.Material.Wood, true, Enum.PartType.Cylinder)
+	local cor = PINHO[rng:NextInteger(1, #PINHO)]
+	for i = 1, 5 do
+		local t = (i - 1) / 4
+		local raio = (1 - t) * rng:NextNumber(4.2, 5.4) + 1
+		parte(m, "Galhos", Vector3.new(2.6 - t, raio * 2, raio * 2), vertical(CFrame.new(x, h + 3.5 + t * (alt - 3.5), z) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)),
+			cor, Enum.Material.LeafyGrass, false, Enum.PartType.Cylinder)
+	end
+	m.Parent = pai
+end
+function RESERVA.pedra(pai, rng, x, h, z, s)
+	local cinza = rng:NextNumber(0.36, 0.5)
+	s = 2.4 * s
+	parte(pai, "Pedra", Vector3.new(s * rng:NextNumber(1, 1.6), s * 0.7, s), CFrame.new(x, h + s * 0.1, z) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6.28), rng:NextNumber(-0.4, 0.4)),
+		Color3.new(cinza, cinza * 0.98, cinza * 0.92), Enum.Material.Slate, true)
+end
+function RESERVA.junco(pai, rng, x, h, z)
+	local m = Instance.new("Model")
+	m.Name = "Juncos"
+	for i = 1, 5 do
+		local a = rng:NextNumber(3.2, 5.6)
+		local base = CFrame.new(x + rng:NextNumber(-1.3, 1.3), math.max(h, A.NIVEL - 1.2) + a / 2 - 0.3, z + rng:NextNumber(-1.3, 1.3))
+			* CFrame.Angles(rng:NextNumber(-0.15, 0.15), 0, rng:NextNumber(-0.15, 0.15))
+		parte(m, "Haste", Vector3.new(0.16, a, 0.16), base, Color3.fromRGB(118, 128, 66), Enum.Material.Grass, false)
+		if i <= 2 then
+			parte(m, "Taboa", Vector3.new(0.34, 0.9, 0.34), base * CFrame.new(0, a / 2 - 0.3, 0), Color3.fromRGB(92, 62, 40), Enum.Material.Fabric, false)
+		end
+	end
+	m.Parent = pai
+end
+function RESERVA.ninfeia(pai, rng, x, agua, z)
+	local d = rng:NextNumber(1.8, 3)
+	parte(pai, "Ninfeia", Vector3.new(0.08, d, d), vertical(CFrame.new(x, agua + 0.05, z)), Color3.fromRGB(70, 108, 50), Enum.Material.Grass, false, Enum.PartType.Cylinder)
+end
+function RESERVA.arbusto(pai, rng, x, h, z)
+	local s = rng:NextNumber(1.6, 2.8)
+	parte(pai, "Folhas", Vector3.new(s, s * 0.7, s), CFrame.new(x, h + s * 0.2, z), FOLHAS[rng:NextInteger(1, #FOLHAS)], Enum.Material.LeafyGrass, false, Enum.PartType.Ball)
+end
+
+-- ------------------------------------------------------------------ terreno ------------------------------------
 --- declive (studs/stud) do relevo em (x, z)
 function Vegetacao.declive(x, z)
 	local hx1 = Terreno.coluna(x + 2, z)
@@ -2904,154 +3075,305 @@ function Vegetacao.lugarSeco(x, z, maxDeclive)
 	return h
 end
 
-local function arvore(pai, rng, x, h, z)
-	local m = Instance.new("Model")
-	m.Name = "Arvore"
-	local alt = rng:NextNumber(10, 17)
-	local r = rng:NextNumber(0.55, 0.95)
-	parte(m, "Tronco", Vector3.new(alt, r * 2, r * 2), vertical(CFrame.new(x, h + alt / 2 - 0.6, z)), CASCA[rng:NextInteger(1, #CASCA)],
-		Enum.Material.Wood, true, Enum.PartType.Cylinder)
-	local nb = rng:NextInteger(4, 6)
-	local cor = FOLHAS[rng:NextInteger(1, #FOLHAS)]
-	for i = 1, nb do
-		local a = i / nb * math.pi * 2 + rng:NextNumber(0, 1)
-		local d = i == 1 and 0 or rng:NextNumber(1.5, 3.4)
-		local s = rng:NextNumber(6.5, 10.5) * (i == 1 and 1.2 or 1)
-		local k = rng:NextNumber(0.9, 1.08)
-		parte(m, "Copa", Vector3.new(s, s, s), CFrame.new(x + math.cos(a) * d, h + alt + rng:NextNumber(-2, 1.5) - (i == 1 and -1 or 0), z + math.sin(a) * d),
-			Color3.new(math.min(1, cor.R * k), math.min(1, cor.G * k), math.min(1, cor.B * k)), Enum.Material.LeafyGrass, false, Enum.PartType.Ball)
+--- altura de apoio de uma peça larga: o ponto mais baixo do chão sob a pegada (nada fica no ar na encosta)
+function Vegetacao.apoio(x, z, raio)
+	local h = Terreno.coluna(x, z)
+	for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 0.7, 0.7 }, { -0.7, -0.7 }, { 0.7, -0.7 }, { -0.7, 0.7 } }) do
+		h = math.min(h, (Terreno.coluna(x + d[1] * raio, z + d[2] * raio)))
 	end
-	m.Parent = pai
-	return m
+	return h
 end
 
-local function pinheiro(pai, rng, x, h, z)
-	local m = Instance.new("Model")
-	m.Name = "Pinheiro"
-	local alt = rng:NextNumber(14, 24)
-	parte(m, "Tronco", Vector3.new(alt, 1.2, 1.2), vertical(CFrame.new(x, h + alt / 2 - 0.6, z)), CASCA[2], Enum.Material.Wood, true, Enum.PartType.Cylinder)
-	local cor = PINHO[rng:NextInteger(1, #PINHO)]
-	local niveis = 5
-	for i = 1, niveis do
-		local t = (i - 1) / (niveis - 1)
-		local raio = (1 - t) * rng:NextNumber(4.2, 5.4) + 1
-		local y = h + 3.5 + t * (alt - 3.5)
-		parte(m, "Galhos", Vector3.new(2.6 - t, raio * 2, raio * 2), vertical(CFrame.new(x, y, z) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)),
-			cor, Enum.Material.LeafyGrass, false, Enum.PartType.Cylinder)
-	end
-	m.Parent = pai
-	return m
-end
+--- distância (studs) da margem do rio (negativa dentro d'água)
+function Vegetacao.distMargem(x, z) return math.abs(z - Terreno.centro(x)) - Terreno.largura(x) / 2 end
 
+-- ------------------------------------------------------------------ montagem -----------------------------------
 --- Monta tudo em pai (Folder "Vegetacao"). area = { x0, x1, z0, z1 } (padrão: moldura). espera entre lotes.
---- -> { arvores, pinheiros, arbustos, juncos, pedras, ninfeias, partes }
+--- -> { arvores, pinheiros, pedras, falesias, juncos, grama, samambaias, ninfeias, troncos, arbustos, malhas, reserva,
+---      partes, instancias, tris, origem = { pacote = motivo }, especies = { abeto, betula, amieiro } }
 function Vegetacao.construir(pai, area, espera)
 	area = area or { -M.MOLDURA.X + 20, M.MOLDURA.X - 20, -M.MOLDURA.Z + 20, M.MOLDURA.Z - 20 }
 	local rng = Random.new(M.SEMENTE)
+	local cat = catalogo()
+	local moldes, origem = Vegetacao.moldes(cat)
 	local f = Instance.new("Folder")
 	f.Name = "Vegetacao"
-	local r = { arvores = 0, pinheiros = 0, arbustos = 0, juncos = 0, pedras = 0, ninfeias = 0, partes = 0 }
+	local pastas = {}
+	for _, n in ipairs({ "Arvores", "Colisores", "Rochas", "Margem", "Reserva" }) do
+		local p = Instance.new("Folder")
+		p.Name = n
+		p.Parent = f
+		pastas[n] = p
+	end
+	local r = { arvores = 0, pinheiros = 0, pedras = 0, falesias = 0, juncos = 0, grama = 0, samambaias = 0, ninfeias = 0,
+		troncos = 0, arbustos = 0, malhas = 0, reserva = 0, partes = 0, instancias = 0, tris = 0, origem = origem,
+		especies = { abeto = 0, betula = 0, amieiro = 0 } }
+	local feitos = 0
+	local function pausa()
+		feitos += 1
+		if espera and feitos % 40 == 0 then espera() end
+	end
+	local function escolher(lista) return lista[rng:NextInteger(1, #lista)] end
+	local function escala(tipo) local e = AJ.ESCALA[tipo] return rng:NextNumber(e[1], e[2]) end
+
+	--- coloca a malha nome com o ponto de apoio em base. -> MeshPart ou nil (sem molde)
+	local function malha(nome, base, s, inclina, pasta)
+		local t, info = moldes[nome], cat[nome]
+		if not t or not info then return nil end
+		local p = t:Clone()
+		p.Size = info.tamanho * s
+		p.CFrame = CFrame.new(base) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0) * (inclina or CFrame.new()) * CFrame.new(info.centro * s)
+		p.Anchored = true
+		local colide = COLIDE[info.tipo] == true
+		p.CanCollide = colide
+		p.CanQuery = colide
+		p.CanTouch = false
+		p.CastShadow = not SEM_SOMBRA[info.tipo]
+		if info.especie and rng:NextNumber() < AJ.TINTA_ALT then
+			local alt = (Ids.imagens or {})["veg_" .. info.especie .. "_b"] or 0
+			if alt ~= 0 then p.TextureID = "rbxassetid://" .. alt end
+		end
+		p.Parent = pasta
+		r.malhas += 1
+		r.tris += info.tris
+		return p
+	end
+	local function inclinacao(a) return CFrame.Angles(rng:NextNumber(-a, a), 0, rng:NextNumber(-a, a)) end
+	local function sorteio() return rng:NextNumber(area[1], area[2]), rng:NextNumber(area[3], area[4]) end
+
+	-- 1. bosques: centros de aglomerados com espécie dominante (margem: amieiro/bétula; morro: abeto)
+	local bosques = {}
+	local tent = 0
+	while #bosques < AJ.BOSQUES and tent < AJ.BOSQUES * 30 do
+		tent += 1
+		local x, z = sorteio()
+		local h = Vegetacao.lugarSeco(x, z, V.MAX_DECLIVE * 1.3)
+		if h then
+			local d = Vegetacao.distMargem(x, z)
+			local esp = d < 35 and (rng:NextNumber() < 0.55 and "amieiro" or "betula") or (rng:NextNumber() < 0.75 and "abeto" or "betula")
+			table.insert(bosques, { x = x, z = z, raio = rng:NextNumber(30, 75), esp = esp })
+		end
+	end
+	local function bosqueEm(x, z)
+		local melhor, w = nil, 0
+		for _, b in ipairs(bosques) do
+			local k = math.exp(-(((x - b.x) ^ 2 + (z - b.z) ^ 2) / b.raio ^ 2))
+			if k > w then melhor, w = b, k end
+		end
+		return melhor, w
+	end
+	local function densidade(x, z, d)
+		local _, w = bosqueEm(x, z)
+		local margem = math.clamp(1 - d / AJ.MARGEM_DENSA, 0, 1)
+		return math.clamp(0.05 + margem * 0.7 + w * 0.8, 0, 1)
+	end
+
+	-- 2. árvores
 	local troncos = {}
-	local function livre(x, z)
+	local function livre(x, z, dmin)
 		for _, t in ipairs(troncos) do
-			if (t[1] - x) ^ 2 + (t[2] - z) ^ 2 < V.DIST_MIN_ARVORE ^ 2 then return false end
+			if (t[1] - x) ^ 2 + (t[2] - z) ^ 2 < math.max(dmin, t[3]) ^ 2 then return false end
 		end
 		return true
 	end
-	local function sorteio() return rng:NextNumber(area[1], area[2]), rng:NextNumber(area[3], area[4]) end
-	-- árvores (mais tentativas que árvores: muitas caem na água ou em encosta)
-	local tent = 0
-	while r.arvores + r.pinheiros < V.ARVORES and tent < V.ARVORES * 12 do
+	tent = 0
+	while r.arvores + r.pinheiros < AJ.ARVORES and tent < AJ.ARVORES * 40 do
 		tent += 1
 		local x, z = sorteio()
 		local h = Vegetacao.lugarSeco(x, z)
-		if h and livre(x, z) then
-			table.insert(troncos, { x, z })
-			if h > 22 or rng:NextNumber() < V.PINHEIROS_FRACAO then
-				pinheiro(f, rng, x, h, z)
-				r.pinheiros += 1
+		local d = h and Vegetacao.distMargem(x, z)
+		if h and rng:NextNumber() < densidade(x, z, d) then
+			local b, w = bosqueEm(x, z)
+			local esp
+			local u = rng:NextNumber()
+			if b and u < w * 0.75 then
+				esp = b.esp
+			elseif h > 22 then
+				esp = u < 0.85 and "abeto" or "betula"
+			elseif d < 30 then
+				esp = u < 0.45 and "amieiro" or (u < 0.8 and "betula" or "abeto")
 			else
-				arvore(f, rng, x, h, z)
-				r.arvores += 1
+				esp = u < 0.55 and "abeto" or (u < 0.8 and "betula" or "amieiro")
 			end
-			if espera and tent % 40 == 0 then espera() end
+			if livre(x, z, AJ.DIST_MIN[esp]) then
+				table.insert(troncos, { x, z, AJ.DIST_MIN[esp] * 0.6 })
+				local nome = escolher(AJ.VARIANTES[esp])
+				if esp == "abeto" and h > 24 and rng:NextNumber() < 0.5 then nome = "Abeto3" end
+				local s = escala(esp)
+				local p = malha(nome, Vector3.new(x, h, z), s, inclinacao(0.035), pastas.Arvores)
+				if p then
+					local info = cat[nome]
+					local alt = info.alturaTronco * s
+					local col = Instance.new("Part")
+					col.Name = "ColisorTronco"
+					col.Shape = Enum.PartType.Cylinder
+					col.Size = Vector3.new(alt, info.raioTronco * 2 * s, info.raioTronco * 2 * s)
+					col.CFrame = vertical(CFrame.new(x, h + alt / 2 - 0.5, z))
+					col.Anchored = true
+					col.Transparency = 1
+					col.CanCollide = true
+					col.CanQuery = false
+					col.CanTouch = false
+					col.CastShadow = false
+					col.Parent = pastas.Colisores
+					r.especies[esp] = r.especies[esp] + 1
+				else
+					r.reserva += 1
+					if esp == "abeto" then RESERVA.pinheiro(pastas.Reserva, rng, x, h, z) else RESERVA.arvore(pastas.Reserva, rng, x, h, z) end
+				end
+				if esp == "abeto" then r.pinheiros = r.pinheiros + 1 else r.arvores = r.arvores + 1 end
+				-- sub-bosque: samambaias na sombra da árvore
+				if r.samambaias < AJ.SAMAMBAIAS and rng:NextNumber() < 0.5 then
+					for _ = 1, rng:NextInteger(1, 3) do
+						local a, rr = rng:NextNumber(0, math.pi * 2), rng:NextNumber(2.5, 7)
+						local fx, fz = x + math.cos(a) * rr, z + math.sin(a) * rr
+						local fh = Vegetacao.lugarSeco(fx, fz, V.MAX_DECLIVE * 1.4)
+						if fh and r.samambaias < AJ.SAMAMBAIAS then
+							if not malha(escolher(AJ.VARIANTES.samambaia), Vector3.new(fx, fh, fz), escala("samambaia"), inclinacao(0.08), pastas.Margem) then
+								RESERVA.arbusto(pastas.Reserva, rng, fx, fh, fz)
+								r.reserva += 1
+							end
+							r.samambaias += 1
+						end
+					end
+				end
+				pausa()
+			end
 		end
 	end
-	-- arbustos
+
+	-- 3. tufos de grama em touceiras: muitas na beira, menos no aberto
 	tent = 0
-	while r.arbustos < V.ARBUSTOS and tent < V.ARBUSTOS * 10 do
+	while r.grama < AJ.GRAMA and tent < AJ.GRAMA * 12 do
 		tent += 1
 		local x, z = sorteio()
-		local h = Vegetacao.lugarSeco(x, z, V.MAX_DECLIVE * 1.4)
-		if h then
-			local m = Instance.new("Model")
-			m.Name = "Arbusto"
-			local cor = FOLHAS[rng:NextInteger(1, #FOLHAS)]
-			for i = 1, rng:NextInteger(2, 3) do
-				local s = rng:NextNumber(2.4, 4.6)
-				parte(m, "Folhas", Vector3.new(s, s, s), CFrame.new(x + rng:NextNumber(-1.4, 1.4), h + s * 0.25, z + rng:NextNumber(-1.4, 1.4)),
-					cor, Enum.Material.LeafyGrass, false, Enum.PartType.Ball)
+		local h = Vegetacao.lugarSeco(x, z, V.MAX_DECLIVE * 1.5)
+		if h and rng:NextNumber() < 0.15 + 0.85 * math.clamp(1 - Vegetacao.distMargem(x, z) / 45, 0, 1) then
+			local seca = rng:NextNumber() < 0.35
+			for _ = 1, rng:NextInteger(3, 7) do
+				local gx, gz = x + rng:NextNumber(-4.5, 4.5), z + rng:NextNumber(-4.5, 4.5)
+				local gh = r.grama < AJ.GRAMA and Vegetacao.lugarSeco(gx, gz, V.MAX_DECLIVE * 1.5)
+				if gh then
+					if not malha(seca and "Grama2" or escolher(AJ.VARIANTES.grama), Vector3.new(gx, gh, gz), escala("grama"), inclinacao(0.12), pastas.Margem) then
+						-- sem grama na reserva (as Parts antigas não tinham)
+						r.reserva += 1
+					end
+					r.grama += 1
+				end
 			end
-			m.Parent = f
-			r.arbustos += 1
+			pausa()
 		end
 	end
-	-- juncos e ninféias: na beira, perto do rio
+
+	-- 4. juncos (linha d'água) e ninféias (rasos calmos), em grupos
 	tent = 0
-	while (r.juncos < V.JUNCOS or r.ninfeias < V.NINFEIAS) and tent < (V.JUNCOS + V.NINFEIAS) * 40 do
+	while (r.juncos < AJ.JUNCOS or r.ninfeias < AJ.NINFEIAS) and tent < (AJ.JUNCOS + AJ.NINFEIAS) * 40 do
 		tent += 1
 		local x = rng:NextNumber(math.max(area[1], M.CACHOEIRA.X + 20), area[2])
 		local zc, w = Terreno.centro(x), Terreno.largura(x)
 		local lado = rng:NextNumber() < 0.5 and -1 or 1
 		local z = zc + lado * w / 2 * rng:NextNumber(0.72, 1.25)
 		if z >= area[3] and z <= area[4] and longeDaDoca(x, z) then
-			local h, mat, agua, info = Terreno.coluna(x, z)
+			local h, _, agua, info = Terreno.coluna(x, z)
 			local prof = agua and (agua - h) or -(h - A.NIVEL)
-			if r.juncos < V.JUNCOS and not info.ladoFora and prof > -1.2 and prof < 1.2 then
-				local m = Instance.new("Model")
-				m.Name = "Juncos"
-				for i = 1, 5 do
-					local a = rng:NextNumber(3.2, 5.6)
-					local px, pz = x + rng:NextNumber(-1.3, 1.3), z + rng:NextNumber(-1.3, 1.3)
-					local inc = CFrame.Angles(rng:NextNumber(-0.15, 0.15), 0, rng:NextNumber(-0.15, 0.15))
-					local base = CFrame.new(px, math.max(h, A.NIVEL - 1.2) + a / 2 - 0.3, pz) * inc
-					parte(m, "Haste", Vector3.new(0.16, a, 0.16), base, Color3.fromRGB(118, 128, 66), Enum.Material.Grass, false)
-					if i <= 2 then
-						parte(m, "Taboa", Vector3.new(0.34, 0.9, 0.34), base * CFrame.new(0, a / 2 - 0.3, 0), Color3.fromRGB(92, 62, 40), Enum.Material.Fabric, false)
+			if r.juncos < AJ.JUNCOS and not info.ladoFora and prof > -1.2 and prof < 1.2 then
+				for k = 1, rng:NextInteger(1, 3) do
+					local jx, jz = x + (k - 1) * rng:NextNumber(2.5, 4) * lado, z + rng:NextNumber(-1.5, 1.5)
+					local jh = Terreno.coluna(jx, jz)
+					local base = Vector3.new(jx, math.max(jh, A.NIVEL - 1.2), jz)
+					if r.juncos < AJ.JUNCOS then
+						if not malha("Junco1", base, escala("junco"), inclinacao(0.06), pastas.Margem) then
+							RESERVA.junco(pastas.Reserva, rng, jx, jh, jz)
+							r.reserva += 1
+						end
+						r.juncos += 1
 					end
 				end
-				m.Parent = f
-				r.juncos += 1
-			elseif r.ninfeias < V.NINFEIAS and agua and prof > 1 and prof < 4 and not info.ladoFora then
-				local d = rng:NextNumber(1.8, 3)
-				parte(f, "Ninfeia", Vector3.new(0.08, d, d), vertical(CFrame.new(x, agua + 0.05, z)), Color3.fromRGB(70, 108, 50), Enum.Material.Grass, false, Enum.PartType.Cylinder)
-				if rng:NextNumber() < 0.3 then
-					parte(f, "Flor", Vector3.new(0.6, 0.6, 0.6), CFrame.new(x + 0.3, agua + 0.25, z), Color3.fromRGB(246, 232, 236), Enum.Material.SmoothPlastic, false, Enum.PartType.Ball)
+				pausa()
+			elseif r.ninfeias < AJ.NINFEIAS and agua and prof > 1 and prof < 4 and not info.ladoFora then
+				if not malha(escolher(AJ.VARIANTES.ninfeia), Vector3.new(x, agua, z), escala("ninfeia"), nil, pastas.Margem) then
+					RESERVA.ninfeia(pastas.Reserva, rng, x, agua, z)
+					r.reserva += 1
 				end
 				r.ninfeias += 1
 			end
 		end
 	end
-	-- pedras: margens de fora e rasos
+
+	-- 5. pedras: margens de fora, rasos, cachoeira; matacões soltos nos morros
 	tent = 0
-	while r.pedras < V.PEDRAS and tent < V.PEDRAS * 30 do
+	while r.pedras < AJ.PEDRAS and tent < AJ.PEDRAS * 30 do
 		tent += 1
-		local x = rng:NextNumber(math.max(area[1], M.CACHOEIRA.X - 30), area[2])
-		local zc, w = Terreno.centro(x), Terreno.largura(x)
-		local z = zc + (rng:NextNumber() < 0.5 and -1 or 1) * w / 2 * rng:NextNumber(0.85, 1.6)
-		if z >= area[3] and z <= area[4] and longeDaDoca(x, z) then
-			local h, mat = Terreno.coluna(x, z)
-			if mat == "Rock" or mat == "Slate" or mat == "Pebble" or (math.abs(x - M.CACHOEIRA.X) < 40) then
-				local s = rng:NextNumber(1.6, 5)
-				local cinza = rng:NextNumber(0.36, 0.5)
-				parte(f, "Pedra", Vector3.new(s * rng:NextNumber(1, 1.6), s * 0.7, s), CFrame.new(x, h + s * 0.1, z) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6.28), rng:NextNumber(-0.4, 0.4)),
-					Color3.new(cinza, cinza * 0.98, cinza * 0.92), Enum.Material.Slate, true)
-				r.pedras += 1
+		local x, z, h, ok
+		if rng:NextNumber() < 0.75 then
+			x = rng:NextNumber(math.max(area[1], M.CACHOEIRA.X - 30), area[2])
+			local zc, w = Terreno.centro(x), Terreno.largura(x)
+			z = zc + (rng:NextNumber() < 0.5 and -1 or 1) * w / 2 * rng:NextNumber(0.85, 1.6)
+			local mat
+			h, mat = Terreno.coluna(x, z)
+			ok = mat == "Rock" or mat == "Slate" or mat == "Pebble" or math.abs(x - M.CACHOEIRA.X) < 40
+		else
+			x, z = sorteio()
+			h = Vegetacao.lugarSeco(x, z, 1.2)
+			ok = h ~= nil and h > 16
+		end
+		if ok and z >= area[3] and z <= area[4] and longeDaDoca(x, z) then
+			for k = 1, rng:NextInteger(1, 3) do
+				if r.pedras < AJ.PEDRAS then
+					local px, pz = x + (k - 1) * rng:NextNumber(-6, 6), z + (k - 1) * rng:NextNumber(-6, 6)
+					local s = escala("pedra") * (k == 1 and 1 or 0.6)
+					local nomeP = escolher(AJ.VARIANTES.pedra)
+					local tam = cat[nomeP] and cat[nomeP].tamanho or Vector3.new(4, 2, 4)
+					local ph = Vegetacao.apoio(px, pz, math.min(tam.X, tam.Z) * s * 0.4)
+					if not malha(nomeP, Vector3.new(px, ph, pz), s, inclinacao(0.12), pastas.Rochas) then
+						RESERVA.pedra(pastas.Reserva, rng, px, ph, pz, s)
+						r.reserva += 1
+					end
+					r.pedras += 1
+				end
+			end
+			pausa()
+		end
+	end
+
+	-- 6. falésias nas encostas íngremes e troncos caídos na beira
+	tent = 0
+	while r.falesias < AJ.FALESIAS and tent < 600 do
+		tent += 1
+		local x, z = sorteio()
+		local h, mat, agua = Terreno.coluna(x, z)
+		if not agua and h > A.NIVEL + 3 and longeDaDoca(x, z) and Vegetacao.declive(x, z) > 0.75 then
+			local sF = escala("falesia")
+			if malha(escolher(AJ.VARIANTES.falesia), Vector3.new(x, Vegetacao.apoio(x, z, 7 * sF) - 1, z), sF, inclinacao(0.06), pastas.Rochas) then
+				r.falesias += 1
+			else
+				tent = 600 -- sem malha: as falésias não têm reserva
 			end
 		end
 	end
+	tent = 0
+	while r.troncos < AJ.TRONCOS and tent < 400 do
+		tent += 1
+		local x, z = sorteio()
+		local h = Vegetacao.lugarSeco(x, z, 0.3)
+		local d = h and Vegetacao.distMargem(x, z)
+		if h and d > 3 and d < 30 then
+			if malha("Tronco1", Vector3.new(x, Vegetacao.apoio(x, z, 5) + 0.2, z), escala("tronco"), inclinacao(0.04), pastas.Margem) then
+				r.troncos += 1
+			else
+				tent = 400
+			end
+		end
+	end
+
 	f.Parent = pai
-	for _, d in ipairs(f:GetDescendants()) do if d:IsA("BasePart") then r.partes = r.partes + 1 end end
+	for _, d in ipairs(f:GetDescendants()) do
+		r.instancias += 1
+		if d:IsA("BasePart") then r.partes = r.partes + 1 end
+	end
+	r.arbustos = r.samambaias
+	print(string.format("[Vegetacao] %d instâncias (%d malhas, %d partes), ~%d tris de malha, reserva %d; árvores %d (abeto %d, bétula %d, amieiro %d)",
+		r.instancias, r.malhas, r.partes, r.tris, r.reserva, r.arvores + r.pinheiros, r.especies.abeto, r.especies.betula, r.especies.amieiro))
 	return r
 end
 
@@ -3084,7 +3406,7 @@ return {
 	Samambaia2 = { pacote = "veg_margem", tipo = "samambaia", tris = 280, tamanho = Vector3.new(5.382, 1.375, 4.986), centro = Vector3.new(-0.104, 0.687, 0.256) },
 	Tronco1 = { pacote = "veg_margem", tipo = "tronco", tris = 296, tamanho = Vector3.new(16.331, 2.625, 3.496), centro = Vector3.new(-0.016, 1.17, 0.083) },
 }
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Barco</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o piloto do barco (cliente). Story: WILD-FATIA.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Barco</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o piloto do barco (cliente). Story: WILD-FATIA.
 -- Sentado no Assento de um barco: roda Shared/ControleBarco no Heartbeat (o servidor deu a posse de rede ao piloto),
 -- câmera de perseguição em terceira pessoa, botão "Sair do barco" (celular e PC) e velocímetro.
 -- Controles: o VehicleSeat recebe WASD/setas, o analógico do celular e o gamepad pelo PlayerModule padrão.
@@ -3254,4 +3576,1026 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	for b in pairs(angHelice) do if not b.Parent then angHelice[b] = nil end end
 end)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">Cardumes</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cardumes visíveis no rio (SÓ no cliente, Story: WILD-PESCA). Config.CARDUMES: em cada zona (x ao longo
+-- do rio) de 6 a 12 peixes (semente fixa) nadam em volta de um líder que passeia pela zona; o z fica dentro da água
+-- com MARGEM das margens (Terreno.centro/largura) e a profundidade em PROF. Espécies sorteadas pela raridade (as 7 não
+-- carpa são a carpa tingida, TEMPORÁRIA). LOD: zona além de LOD_LONGE some (Parent = nil, sem atualizar); além de
+-- LOD_MEIO atualiza a 10 Hz e sem o nado dos ossos.
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Config = require(RS.Shared.Config)
+local Terreno = require(RS.Shared.Terreno)
+local Pesca = require(RS.Shared.Pesca)
+local Peixes = require(script.Parent:WaitForChild("PescaUI"):WaitForChild("Peixes"))
+local C = Config.CARDUMES
+RS:WaitForChild("Modelos"):WaitForChild("Carpa")
+
+local pasta = Instance.new("Folder")
+pasta.Name = "Cardumes"
+pasta.Parent = workspace
+local rnd = Random.new(C.SEMENTE)
+local zonas = {}
+for zi, x0 in ipairs(C.ZONAS) do
+	local z = { x0 = x0, peixes = {}, fase = rnd:NextNumber() * 100, pasta = Instance.new("Folder"), acum = 0 }
+	z.pasta.Name = "Zona" .. zi
+	local n = rnd:NextInteger(C.POR_ZONA[1], C.POR_ZONA[2])
+	for i = 1, n do
+		local px = Pesca.rolarPeixe(Pesca.regiaoEm(x0), function() return rnd:NextNumber() end)
+		local m, ossos = Peixes.criar(px.especie, rnd:NextNumber(0.75, 1.15))
+		if m then
+			m.Parent = z.pasta
+			table.insert(z.peixes, { m = m, ossos = ossos, off = Vector3.new(rnd:NextNumber(-5, 5), rnd:NextNumber(0, 1), rnd:NextNumber(-3, 3)),
+				fase = rnd:NextNumber() * 10, vel = rnd:NextNumber(C.VEL[1], C.VEL[2]), prof = rnd:NextNumber(C.PROF[1], C.PROF[2]),
+				pos = nil, i = i })
+		end
+	end
+	table.insert(zonas, z)
+end
+
+local function dentroDaAgua(x, z, prof)
+	local zc, w = Terreno.centro(x), Terreno.largura(x)
+	local meia = math.max(1, w / 2 - C.MARGEM)
+	z = math.clamp(z, zc - meia, zc + meia)
+	local nivel = Terreno.nivel(x) or Config.AGUA.NIVEL
+	local h = Terreno.coluna(x, z)
+	local y = math.max(nivel - prof, h + 0.6)
+	return Vector3.new(x, math.min(y, nivel - 0.5), z)
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local t = os.clock()
+	for _, z in ipairs(zonas) do
+		local dz = Vector3.new(z.x0, 0, Terreno.centro(z.x0))
+		local dist = (Vector3.new(cam.CFrame.Position.X, 0, cam.CFrame.Position.Z) - dz).Magnitude
+		if dist > C.LOD_LONGE then
+			z.pasta.Parent = nil
+		else
+			z.pasta.Parent = pasta
+			z.acum += dt
+			local longe = dist > C.LOD_MEIO
+			if not longe or z.acum >= 0.1 then
+				local passo = z.acum
+				z.acum = 0
+				local lx = z.x0 + math.sin((t + z.fase) * 0.11) * C.RAIO
+				local lz = Terreno.centro(lx) + math.sin((t + z.fase) * 0.23) * Terreno.largura(lx) * 0.22
+				for _, f in ipairs(z.peixes) do
+					local onda = Vector3.new(math.sin(t * 0.7 + f.fase) * 2, 0, math.cos(t * 0.5 + f.fase) * 1.5)
+					local alvo = dentroDaAgua(lx + f.off.X + onda.X, lz + f.off.Z + onda.Z, f.prof + f.off.Y)
+					local pos = f.pos or alvo
+					local d = alvo - pos
+					local nv = d.Magnitude > 0.05 and pos + d.Unit * math.min(d.Magnitude, f.vel * passo) or pos
+					nv = dentroDaAgua(nv.X, nv.Z, f.prof + f.off.Y)
+					local dir = nv - pos
+					local cf
+					if dir.Magnitude > 0.01 then
+						cf = CFrame.lookAt(nv, nv + Vector3.new(dir.X, 0, dir.Z))
+						f.cf = cf
+					else
+						cf = f.cf or CFrame.new(nv)
+					end
+					f.pos = nv
+					local extra = nil
+					if not longe then extra = Peixes.nadar(f.ossos, t + f.fase, 1) end
+					f.m:PivotTo(extra and cf * extra or cf)
+				end
+			end
+		end
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Pesca</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cliente da pesca (Story: WILD-PESCA). Liga a interface (PescaUI/Interface), o mundo (PescaUI/Visual) e
+-- os remotos. O cliente só manda intenções; a fase vem do atributo "Pesca" do Player (servidor).
+-- Controles: celular = botão grande (segurar = carregar/recolher; tocar = PUXAR); PC = botão, clique esquerdo ou Espaço.
+-- Mira = direção da câmera no plano XZ.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local Config = require(RS.Shared.Config)
+local Pesca = require(RS.Shared.Pesca)
+local Terreno = require(RS.Shared.Terreno)
+local Textos = require(RS.Shared.TextosPesca)
+local Interface = require(script.Parent:WaitForChild("PescaUI"):WaitForChild("Interface"))
+local Visual = require(script.Parent.PescaUI:WaitForChild("Visual"))
+
+local eu = Players.LocalPlayer
+local remotos = RS:WaitForChild("Remotos")
+local camera = workspace.CurrentCamera
+local ui = Interface.criar(eu:WaitForChild("PlayerGui"), Config, Textos, camera)
+local function agora() return workspace:GetServerTimeNow() end
+local vis = Visual.iniciar({ jogador = eu, agora = agora })
+
+local carregandoDesde = nil
+local fisgadaAte = 0
+local avisoAte = 0
+local segurando = false
+
+local function aviso(chave, valor)
+	local txt = Textos.AVISOS[chave] or chave
+	if valor ~= nil and txt:find("%%s") then txt = string.format(txt, Interface.numero(valor)) end
+	ui:aviso(txt)
+	avisoAte = os.clock() + 2.6
+end
+
+local function comVara()
+	local ch = eu.Character
+	return ch ~= nil and ch:FindFirstChild(Config.VARA.NOME) ~= nil
+end
+local function faseServidor() return eu:GetAttribute("Pesca") or "ocioso" end
+local function faseCliente()
+	if not comVara() and faseServidor() ~= "segura" then return "sem_vara" end
+	if carregandoDesde then return "carregando" end
+	return faseServidor()
+end
+
+local function mira()
+	local l = camera.CFrame.LookVector
+	local v = Vector3.new(l.X, 0, l.Z)
+	return v.Magnitude > 0.05 and v.Unit or Vector3.new(0, 0, -1)
+end
+local function pontoPrevia(f)
+	local hrp = eu.Character and eu.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then return nil end
+	local d = Pesca.distancia(math.max(f, Config.PESCA.FORCA_MIN))
+	local p = hrp.Position + mira() * d
+	local h, _, ag = Terreno.coluna(p.X, p.Z)
+	local ok = ag ~= nil and ag - h >= Config.PESCA.PROF_MIN
+	return hrp.Position + Vector3.new(0, Config.PESCA.ALTURA_PONTA - 1, 0), Vector3.new(p.X, ag or h, p.Z), ok
+end
+
+function ui.on.acaoInicio()
+	local f = faseCliente()
+	if f == "ocioso" then
+		carregandoDesde = os.clock()
+		vis.carregar(true)
+	elseif f == "fisgada" then
+		remotos.Pesca:FireServer("puxar")
+	elseif f == "briga" and not segurando then
+		segurando = true
+		remotos.Pesca:FireServer("segurar", true)
+	end
+end
+function ui.on.acaoFim()
+	if carregandoDesde then
+		local forca = Pesca.forcaCarga(os.clock() - carregandoDesde)
+		carregandoDesde = nil
+		vis.carregar(false)
+		vis.previa(nil)
+		remotos.Pesca:FireServer("lancar", mira(), forca)
+	elseif segurando then
+		segurando = false
+		remotos.Pesca:FireServer("segurar", false)
+	end
+end
+function ui.on.recolher() remotos.Pesca:FireServer("recolher") end
+local function perto()
+	local m = workspace:FindFirstChild("MercadoDePeixe")
+	local b = m and m:FindFirstChild("Balcao")
+	local hrp = eu.Character and eu.Character:FindFirstChild("HumanoidRootPart")
+	return b ~= nil and hrp ~= nil and (b.Position - hrp.Position).Magnitude <= Config.VENDA.DIST
+end
+function ui.on.inventario() ui:abrirInventario(not ui.inv.Visible, perto()) end
+function ui.on.vender(uid) remotos.Mercado:FireServer("vender", uid) end
+function ui.on.venderSel(l)
+	ui.selecionados = {}
+	remotos.Mercado:FireServer("vender_sel", l)
+end
+function ui.on.venderTudo(proteger) remotos.Mercado:FireServer("vender_tudo", proteger) end
+function ui.on.favorito(uid) remotos.Mercado:FireServer("favorito", uid) end
+function ui.on.proteger(sim)
+	if ui.dadosAtuais then ui.dadosAtuais.protegerRaros = sim end
+	ui:abrirInventario(true, perto())
+end
+
+-- PC: clique esquerdo / Espaço (fora da interface) com a vara na mão
+UIS.InputBegan:Connect(function(inp, processado)
+	if processado or not comVara() then return end
+	if inp.KeyCode == Enum.KeyCode.Space or inp.UserInputType == Enum.UserInputType.MouseButton1 then ui.on.acaoInicio() end
+end)
+UIS.InputEnded:Connect(function(inp)
+	if inp.KeyCode == Enum.KeyCode.Space or inp.UserInputType == Enum.UserInputType.MouseButton1 then ui.on.acaoFim() end
+end)
+
+remotos.PescaEvento.OnClientEvent:Connect(function(ev)
+	if type(ev) ~= "table" then return end
+	local t = ev.tipo
+	if t == "invalido" then
+		aviso(ev.motivo)
+	elseif t == "sombra" then
+		vis.sombra()
+	elseif t == "fisgada" then
+		fisgadaAte = os.clock() + (ev.janela or Config.PESCA.JANELA)
+	elseif t == "perdeu_isca" then
+		aviso("perdeu_isca")
+	elseif t == "briga" then
+		ui:briga(ev)
+		vis.dono(ev.D, ev.D0)
+	elseif t == "fim" then
+		segurando = false
+		vis.dono(nil, nil)
+		if ev.resultado == "pego" and ev.peixe then
+			ui:cartao(ev.peixe)
+		elseif Textos.AVISOS[ev.resultado] then
+			aviso(ev.resultado)
+		end
+	elseif t == "mercado" then
+		ui:abrirInventario(true, true)
+	end
+end)
+remotos.Dados.OnClientEvent:Connect(function(d) if type(d) == "table" then ui:dados(d) end end)
+remotos.Aviso.OnClientEvent:Connect(function(a)
+	if type(a) == "table" and Textos.AVISOS[a.chave] then aviso(a.chave, a.valor) end
+end)
+remotos.Mercado:FireServer("estado")
+
+local acPerto = 0
+RunService.RenderStepped:Connect(function(dt)
+	local f = faseCliente()
+	if f ~= ui.faseAtual then ui:fase(f) end
+	if carregandoDesde then
+		local forca = Pesca.forcaCarga(os.clock() - carregandoDesde)
+		ui:forca(forca)
+		local a, b, ok = pontoPrevia(forca)
+		vis.previa(a, b, ok)
+		if f ~= "carregando" then
+			carregandoDesde = nil
+			vis.carregar(false)
+			vis.previa(nil)
+		end
+	end
+	if f == "fisgada" then ui:janela((fisgadaAte - os.clock()) / Config.PESCA.JANELA) end
+	if avisoAte > 0 and os.clock() > avisoAte then
+		avisoAte = 0
+		ui:aviso(nil)
+	end
+	acPerto += dt
+	if acPerto > 0.5 then
+		acPerto = 0
+		ui:setPerto(perto())
+	end
+	vis.passo(dt)
+end)
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">PescaUI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: interface da pesca (mobile primeiro; PC com UIScale). Story: WILD-PESCA. Só apresentação: nada de regra.
+-- Telas: HUD (moedas, nível, XP), botão de ação grande (LANÇAR segurando / PUXAR! / SEGURAR), arco de força em volta
+-- do botão, Recolher, aviso de fisgada com a janela, painel da briga (tensão com zona verde, fôlego do peixe, linha),
+-- cartão da captura, inventário com venda (um, selecionados, tudo, proteger favoritos/raros), avisos curtos.
+-- O script do cliente liga os callbacks em ui.on (acaoInicio, acaoFim, recolher, inventario, vender, venderSel,
+-- venderTudo, favorito, proteger) e chama ui:dados/fase/forca/janela/briga/cartao/abrirInventario/aviso.
+local Interface = {}
+
+local BRANCO = Color3.fromRGB(255, 255, 255)
+local ESCURO = Color3.fromRGB(16, 26, 30)
+local PAINEL = Color3.fromRGB(22, 36, 40)
+local DESTAQUE = Color3.fromRGB(64, 196, 150)
+local OURO = Color3.fromRGB(250, 204, 72)
+local PERIGO = Color3.fromRGB(232, 84, 64)
+local VERDE = Color3.fromRGB(86, 206, 112)
+
+--- 12345 -> "12.345"
+function Interface.numero(n)
+	local s = tostring(math.floor(n or 0))
+	local neg = s:sub(1, 1) == "-"
+	if neg then s = s:sub(2) end
+	local out = s:reverse():gsub("(%d%d%d)", "%1."):reverse()
+	if out:sub(1, 1) == "." then out = out:sub(2) end
+	return (neg and "-" or "") .. out
+end
+--- 4.25 -> "4,25"
+function Interface.kg(p) return (string.format("%.2f", p):gsub("%.", ",")) end
+
+local function nova(cls, pai, nome, props)
+	local i = Instance.new(cls)
+	i.Name = nome
+	for k, v in pairs(props or {}) do i[k] = v end
+	i.Parent = pai
+	return i
+end
+local function canto(o, r) nova("UICorner", o, "Canto", { CornerRadius = UDim.new(0, r or 10) }) end
+local function borda(o, cor, esp, tr) nova("UIStroke", o, "Borda", { Color = cor or ESCURO, Thickness = esp or 2, Transparency = tr or 0.2 }) end
+local function caixa(pai, nome, tam, pos, cor, tr, props)
+	local f = nova("Frame", pai, nome, { Size = tam, Position = pos, BackgroundColor3 = cor or PAINEL, BackgroundTransparency = tr or 0.15,
+		BorderSizePixel = 0 })
+	for k, v in pairs(props or {}) do f[k] = v end
+	return f
+end
+local function texto(pai, nome, tam, pos, txt, ts, cor, props)
+	local t = nova("TextLabel", pai, nome, { Size = tam, Position = pos, BackgroundTransparency = 1, Text = txt or "", TextSize = ts or 16,
+		TextColor3 = cor or BRANCO, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Center })
+	for k, v in pairs(props or {}) do t[k] = v end
+	return t
+end
+local function botao(pai, nome, tam, pos, txt, ts, cor, props)
+	local b = nova("TextButton", pai, nome, { Size = tam, Position = pos, BackgroundColor3 = cor or DESTAQUE, BackgroundTransparency = 0,
+		BorderSizePixel = 0, Text = txt or "", TextSize = ts or 16, TextColor3 = BRANCO, Font = Enum.Font.GothamBold, AutoButtonColor = true })
+	for k, v in pairs(props or {}) do b[k] = v end
+	canto(b, 10)
+	borda(b, ESCURO, 2, 0.35)
+	return b
+end
+local function conectar(b, f) b.Activated:Connect(f) end
+
+--- Cria a interface em playerGui. -> ui
+function Interface.criar(playerGui, Config, T, camera)
+	local ui = { on = {}, faseAtual = "sem_vara", selecionados = {}, dadosAtuais = nil, perto = false, modoVenda = false }
+	local function chamar(nome, ...) if ui.on[nome] then ui.on[nome](...) end end
+	local sg = nova("ScreenGui", playerGui, "PescaGui", { ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 5,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+	local raiz = caixa(sg, "Raiz", UDim2.fromScale(1, 1), UDim2.new(), PAINEL, 1)
+	local escala = nova("UIScale", raiz, "Escala", { Scale = 1 })
+	ui.gui, ui.raiz = sg, raiz
+	-- a raiz é desenhada em "unidades de celular" (altura 360) e ampliada no PC
+	local function ajustar()
+		local vp = camera and camera.ViewportSize
+		if not vp then return end
+		local s = math.clamp(vp.Y / 360, 1, 1.6)
+		escala.Scale = s
+		raiz.Size = UDim2.fromOffset(vp.X / s, vp.Y / s)
+	end
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajustar)
+		ajustar()
+	end
+
+	-- HUD: moedas, nível, XP
+	local hud = caixa(raiz, "HUD", UDim2.fromOffset(196, 58), UDim2.fromOffset(10, 8))
+	canto(hud, 12)
+	local moeda = caixa(hud, "Moeda", UDim2.fromOffset(22, 22), UDim2.fromOffset(10, 7), OURO, 0)
+	canto(moeda, 11)
+	borda(moeda, Color3.fromRGB(150, 110, 20), 2, 0)
+	ui.dinheiro = texto(hud, "Dinheiro", UDim2.fromOffset(150, 26), UDim2.fromOffset(38, 5), "0", 20, OURO,
+		{ TextXAlignment = Enum.TextXAlignment.Left })
+	ui.nivel = texto(hud, "Nivel", UDim2.fromOffset(70, 18), UDim2.fromOffset(8, 34), string.format(T.NIVEL, 1), 14, BRANCO,
+		{ TextXAlignment = Enum.TextXAlignment.Left })
+	local xpFundo = caixa(hud, "XP", UDim2.fromOffset(104, 10), UDim2.fromOffset(82, 38), ESCURO, 0.2)
+	canto(xpFundo, 5)
+	ui.xp = caixa(xpFundo, "Barra", UDim2.fromScale(0, 1), UDim2.new(), DESTAQUE, 0)
+	canto(ui.xp, 5)
+
+	-- inventário (botão)
+	ui.botaoInv = botao(raiz, "BotaoInventario", UDim2.fromOffset(132, 44), UDim2.new(1, -10, 0, 8), string.format(T.INVENTARIO, 0, 60), 15,
+		Color3.fromRGB(44, 96, 112), { AnchorPoint = Vector2.new(1, 0) })
+	conectar(ui.botaoInv, function() chamar("inventario") end)
+
+	-- aviso curto
+	ui.toast = texto(raiz, "Aviso", UDim2.fromOffset(330, 34), UDim2.new(0.5, 0, 0, 72), "", 16, BRANCO,
+		{ AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 0.25, BackgroundColor3 = ESCURO, Visible = false, TextWrapped = true })
+	canto(ui.toast, 10)
+
+	-- botão de ação + arco de força
+	local acao
+	local function modal()
+		if acao then acao.Visible = ui.faseAtual ~= "sem_vara" and not ui.inv.Visible and not ui.cartaoQuadro.Visible end
+	end
+	acao = caixa(raiz, "Acao", UDim2.fromOffset(176, 176), UDim2.new(1, -4, 1, -4), PAINEL, 1, { AnchorPoint = Vector2.new(1, 1) })
+	ui.arco = {}
+	local N = 12
+	for i = 1, N do
+		local a = math.rad(180 + (i - 1) * 90 / (N - 1)) -- de 9 h a 12 h em volta do botão
+		local r = 76
+		local seg = caixa(acao, "Arco" .. i, UDim2.fromOffset(9, 18), UDim2.fromOffset(112 + math.cos(a) * r, 112 + math.sin(a) * r), ESCURO, 0.45,
+			{ AnchorPoint = Vector2.new(0.5, 0.5), Rotation = math.deg(a) + 90 })
+		canto(seg, 4)
+		ui.arco[i] = seg
+	end
+	ui.botao = botao(acao, "Botao", UDim2.fromOffset(108, 108), UDim2.fromOffset(58, 58), T.LANCAR, 20, DESTAQUE)
+	ui.botao.Canto.CornerRadius = UDim.new(0.5, 0)
+	ui.botao.Borda.Thickness = 3
+	ui.botao.InputBegan:Connect(function(inp)
+		local t = inp.UserInputType
+		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then chamar("acaoInicio") end
+	end)
+	ui.botao.InputEnded:Connect(function(inp)
+		local t = inp.UserInputType
+		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then chamar("acaoFim") end
+	end)
+	ui.dica = texto(raiz, "Dica", UDim2.fromOffset(170, 20), UDim2.new(1, -190, 1, -20), T.SEGURE, 13, BRANCO,
+		{ AnchorPoint = Vector2.new(1, 1), TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.5 })
+	ui.recolher = botao(raiz, "Recolher", UDim2.fromOffset(96, 40), UDim2.new(1, -14, 1, -122), T.RECOLHER, 15,
+		Color3.fromRGB(96, 104, 110), { AnchorPoint = Vector2.new(1, 1), Visible = false })
+	conectar(ui.recolher, function() chamar("recolher") end)
+
+	-- fisgada
+	ui.fisgou = caixa(raiz, "Fisgou", UDim2.fromOffset(220, 58), UDim2.new(0.5, 0, 0.38, 0), ESCURO, 0.25,
+		{ AnchorPoint = Vector2.new(0.5, 0.5), Visible = false })
+	canto(ui.fisgou, 12)
+	texto(ui.fisgou, "Texto", UDim2.new(1, 0, 0, 34), UDim2.fromOffset(0, 4), T.PUXAR, 28, OURO)
+	local jf = caixa(ui.fisgou, "Janela", UDim2.new(1, -24, 0, 8), UDim2.fromOffset(12, 42), BRANCO, 0.7)
+	canto(jf, 4)
+	ui.janelaBarra = caixa(jf, "Barra", UDim2.fromScale(1, 1), UDim2.new(), OURO, 0)
+	canto(ui.janelaBarra, 4)
+
+	-- briga
+	local br = caixa(raiz, "Briga", UDim2.fromOffset(300, 78), UDim2.new(0.5, -40, 1, -10), PAINEL, 0.15,
+		{ AnchorPoint = Vector2.new(0.5, 1), Visible = false })
+	canto(br, 12)
+	ui.brigaPainel = br
+	texto(br, "RotuloTensao", UDim2.fromOffset(80, 16), UDim2.fromOffset(10, 6), T.TENSAO, 13, BRANCO, { TextXAlignment = Enum.TextXAlignment.Left })
+	ui.linha = texto(br, "Linha", UDim2.fromOffset(80, 16), UDim2.new(1, -90, 0, 6), string.format(T.LINHA, 0), 13, BRANCO,
+		{ TextXAlignment = Enum.TextXAlignment.Right })
+	local tb = caixa(br, "Tensao", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(10, 24), ESCURO, 0.1)
+	canto(tb, 6)
+	local V = Config.PESCA.VERDE
+	local zona = caixa(tb, "ZonaVerde", UDim2.fromScale(V[2] - V[1], 1), UDim2.fromScale(V[1], 0), VERDE, 0.45)
+	canto(zona, 4)
+	local vermelho = caixa(tb, "ZonaVermelha", UDim2.fromScale(0.1, 1), UDim2.fromScale(0.9, 0), PERIGO, 0.5)
+	canto(vermelho, 4)
+	ui.tensao = caixa(tb, "Marcador", UDim2.fromOffset(6, 26), UDim2.fromScale(0.5, 0.5), BRANCO, 0, { AnchorPoint = Vector2.new(0.5, 0.5) })
+	canto(ui.tensao, 3)
+	texto(br, "RotuloFolego", UDim2.fromOffset(140, 14), UDim2.fromOffset(10, 46), T.FOLEGO, 12, BRANCO, { TextXAlignment = Enum.TextXAlignment.Left })
+	local fb = caixa(br, "Folego", UDim2.new(1, -20, 0, 8), UDim2.fromOffset(10, 62), ESCURO, 0.1)
+	canto(fb, 4)
+	ui.folego = caixa(fb, "Barra", UDim2.fromScale(1, 1), UDim2.new(), Color3.fromRGB(80, 170, 230), 0)
+	canto(ui.folego, 4)
+
+	-- cartão da captura
+	local cc = caixa(raiz, "Cartao", UDim2.fromOffset(290, 210), UDim2.fromScale(0.5, 0.5), PAINEL, 0.05,
+		{ AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 5 })
+	canto(cc, 14)
+	ui.cartaoQuadro = cc
+	ui.cartaoFaixa = caixa(cc, "Faixa", UDim2.new(1, 0, 0, 34), UDim2.new(), Color3.new(0.6, 0.6, 0.6), 0)
+	canto(ui.cartaoFaixa, 14)
+	ui.cartaoRaridade = texto(ui.cartaoFaixa, "Raridade", UDim2.fromScale(1, 1), UDim2.new(), "", 18, BRANCO, { TextStrokeTransparency = 0.4 })
+	ui.cartaoNome = texto(cc, "Especie", UDim2.new(1, -20, 0, 32), UDim2.fromOffset(10, 40), "", 24, BRANCO)
+	ui.cartaoRecorde = texto(cc, "Recorde", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(10, 70), T.RECORDE, 14, OURO, { Visible = false })
+	ui.cartaoPeso = texto(cc, "Peso", UDim2.fromOffset(130, 26), UDim2.fromOffset(10, 92), "", 20, BRANCO)
+	ui.cartaoComp = texto(cc, "Comprimento", UDim2.fromOffset(130, 26), UDim2.new(1, -140, 0, 92), "", 20, BRANCO)
+	ui.cartaoValor = texto(cc, "Valor", UDim2.new(1, -20, 0, 26), UDim2.fromOffset(10, 122), "", 20, OURO)
+	local guardar = botao(cc, "Guardar", UDim2.fromOffset(150, 44), UDim2.new(0.5, -75, 1, -54), T.GUARDAR, 18, DESTAQUE)
+	conectar(guardar, function()
+		cc.Visible = false
+		modal()
+	end)
+
+	-- inventário (painel)
+	local inv = caixa(raiz, "Inventario", UDim2.fromOffset(560, 282), UDim2.new(0.5, 0, 1, -4), PAINEL, 0.04,
+		{ AnchorPoint = Vector2.new(0.5, 1), Visible = false, ZIndex = 4 })
+	canto(inv, 14)
+	ui.inv = inv
+	ui.invTitulo = texto(inv, "Titulo", UDim2.new(1, -70, 0, 30), UDim2.fromOffset(14, 6), "", 20, BRANCO,
+		{ TextXAlignment = Enum.TextXAlignment.Left })
+	local fechar = botao(inv, "Fechar", UDim2.fromOffset(44, 44), UDim2.new(1, -50, 0, 4), "X", 20, PERIGO)
+	conectar(fechar, function()
+		inv.Visible = false
+		modal()
+	end)
+	ui.lista = nova("ScrollingFrame", inv, "Lista", { Size = UDim2.new(1, -20, 1, -110), Position = UDim2.fromOffset(10, 50),
+		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, CanvasSize = UDim2.new() })
+	nova("UIListLayout", ui.lista, "Layout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder })
+	ui.vazio = texto(inv, "Vazio", UDim2.new(1, -40, 0, 40), UDim2.fromOffset(20, 110), T.VAZIO, 16, BRANCO, { TextWrapped = true, Visible = false })
+	ui.dicaVenda = texto(inv, "DicaVenda", UDim2.new(1, -20, 0, 16), UDim2.new(0, 10, 1, -58), T.VA_AO_PEIXEIRO, 13, OURO)
+	ui.venderSel = botao(inv, "VenderSel", UDim2.fromOffset(190, 44), UDim2.new(0, 10, 1, -50), string.format(T.VENDER_SEL, 0), 14, DESTAQUE)
+	ui.venderTudo = botao(inv, "VenderTudo", UDim2.fromOffset(124, 44), UDim2.new(0, 208, 1, -50), T.VENDER_TUDO, 15, Color3.fromRGB(214, 140, 48))
+	ui.proteger = botao(inv, "Proteger", UDim2.fromOffset(200, 44), UDim2.new(1, -210, 1, -50), "", 13, Color3.fromRGB(60, 80, 90),
+		{ TextWrapped = true })
+	conectar(ui.venderSel, function()
+		local l = {}
+		for uid in pairs(ui.selecionados) do table.insert(l, uid) end
+		if #l > 0 then chamar("venderSel", l) end
+	end)
+	conectar(ui.venderTudo, function() chamar("venderTudo", ui.dadosAtuais and ui.dadosAtuais.protegerRaros) end)
+	conectar(ui.proteger, function() chamar("proteger", not (ui.dadosAtuais and ui.dadosAtuais.protegerRaros)) end)
+
+	local Rar = Config.RARIDADES
+	local nomeDe = {}
+	for _, e in ipairs(Config.ESPECIES) do nomeDe[e.id] = e.nome end
+	ui.nomeDe = nomeDe
+
+	local function atualizarRodape()
+		local n = 0
+		for _ in pairs(ui.selecionados) do
+			n += 1
+		end
+		ui.venderSel.Text = string.format(T.VENDER_SEL, n)
+		local d = ui.dadosAtuais
+		ui.proteger.Text = ((d and d.protegerRaros) and "[x] " or "[ ] ") .. T.PROTEGER
+		local pode = ui.perto or not Config.VENDA.EXIGE_PEIXEIRO
+		ui.dicaVenda.Visible = not pode
+		for _, b in ipairs({ ui.venderSel, ui.venderTudo }) do
+			b.Active = pode
+			b.AutoButtonColor = pode
+			b.BackgroundTransparency = pode and 0 or 0.6
+		end
+	end
+
+	local function linhaPeixe(uid, p, ordem)
+		local r = Rar[p.raridade] or Rar[1]
+		local l = caixa(ui.lista, "Peixe_" .. uid, UDim2.new(1, -10, 0, 44), UDim2.new(), ESCURO, 0.3, { LayoutOrder = ordem })
+		canto(l, 8)
+		local faixa = caixa(l, "Faixa", UDim2.new(0, 8, 1, 0), UDim2.new(), r.cor, 0)
+		canto(faixa, 4)
+		if r.arcoIris then
+			nova("UIGradient", faixa, "Arco", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80, 255, 120)), ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 120, 255)) }), Rotation = 90 })
+		end
+		texto(l, "Nome", UDim2.fromOffset(150, 22), UDim2.fromOffset(16, 2), nomeDe[p.especie] or p.especie, 15, BRANCO,
+			{ TextXAlignment = Enum.TextXAlignment.Left })
+		texto(l, "Raridade", UDim2.fromOffset(150, 16), UDim2.fromOffset(16, 24), r.nome, 12, r.cor, { TextXAlignment = Enum.TextXAlignment.Left })
+		texto(l, "Peso", UDim2.fromOffset(80, 40), UDim2.fromOffset(166, 2), string.format(T.PESO, Interface.kg(p.peso)), 14, BRANCO)
+		texto(l, "Valor", UDim2.fromOffset(84, 40), UDim2.fromOffset(246, 2), Interface.numero(p.preco or 0), 15, OURO)
+		local fav = botao(l, "Favorito", UDim2.fromOffset(44, 36), UDim2.new(1, -150, 0, 4), p.favorito and "★" or "☆", 20,
+			p.favorito and Color3.fromRGB(200, 150, 30) or Color3.fromRGB(70, 80, 86))
+		conectar(fav, function() chamar("favorito", uid) end)
+		local sel = ui.selecionados[uid]
+		local chk = botao(l, "Selecionar", UDim2.fromOffset(44, 36), UDim2.new(1, -102, 0, 4), sel and "✓" or "", 20,
+			sel and DESTAQUE or Color3.fromRGB(70, 80, 86))
+		conectar(chk, function()
+			if p.favorito then return end
+			ui.selecionados[uid] = (not ui.selecionados[uid]) or nil
+			chk.Text = ui.selecionados[uid] and "✓" or ""
+			chk.BackgroundColor3 = ui.selecionados[uid] and DESTAQUE or Color3.fromRGB(70, 80, 86)
+			atualizarRodape()
+		end)
+		local v = botao(l, "Vender", UDim2.fromOffset(50, 36), UDim2.new(1, -54, 0, 4), T.VENDER, 13, Color3.fromRGB(214, 140, 48))
+		conectar(v, function() chamar("vender", uid) end)
+	end
+
+	local function montarLista()
+		for _, c in ipairs(ui.lista:GetChildren()) do
+			if c:IsA("Frame") then c:Destroy() end
+		end
+		local d = ui.dadosAtuais
+		local itens = {}
+		for uid, p in pairs(d and d.peixes or {}) do table.insert(itens, { uid, p }) end
+		table.sort(itens, function(a, b)
+			if a[2].raridade ~= b[2].raridade then return a[2].raridade > b[2].raridade end
+			if (a[2].preco or 0) ~= (b[2].preco or 0) then return (a[2].preco or 0) > (b[2].preco or 0) end
+			return a[1] < b[1]
+		end)
+		for uid in pairs(ui.selecionados) do
+			if not (d and d.peixes[uid]) or d.peixes[uid].favorito then ui.selecionados[uid] = nil end
+		end
+		for i, it in ipairs(itens) do linhaPeixe(it[1], it[2], i) end
+		ui.lista.CanvasSize = UDim2.fromOffset(0, #itens * 50)
+		ui.vazio.Visible = #itens == 0
+		ui.invTitulo.Text = string.format(T.INVENTARIO, #itens, d and d.max or 60)
+		atualizarRodape()
+	end
+
+	--- Dados do servidor (remoto Dados).
+	function ui:dados(d)
+		self.dadosAtuais = d
+		self.dinheiro.Text = Interface.numero(d.dinheiro)
+		self.nivel.Text = string.format(T.NIVEL, d.nivel or 1)
+		self.xp.Size = UDim2.fromScale(math.clamp((d.xpNivel or 0) / math.max(1, d.xpProx or 1), 0, 1), 1)
+		local n = 0
+		for _ in pairs(d.peixes or {}) do
+			n += 1
+		end
+		self.botaoInv.Text = string.format(T.INVENTARIO, n, d.max or 60)
+		if self.inv.Visible then montarLista() end
+	end
+
+	--- Abre/fecha o inventário. perto = ao lado do peixeiro (vender liberado).
+	function ui:abrirInventario(abrir, perto)
+		self.perto = perto == true
+		self.inv.Visible = abrir
+		if abrir then montarLista() end
+		modal()
+	end
+	function ui:setPerto(perto)
+		if perto ~= self.perto then
+			self.perto = perto
+			if self.inv.Visible then atualizarRodape() end
+		end
+	end
+
+	--- Fase da pesca no cliente: sem_vara | ocioso | carregando | voo | espera | fisgada | briga | segura
+	function ui:fase(f)
+		self.faseAtual = f
+		local b = self.botao
+		modal()
+		self.dica.Visible = f == "ocioso"
+		self.recolher.Visible = f == "voo" or f == "espera" or f == "fisgada" or f == "briga"
+		self.fisgou.Visible = f == "fisgada"
+		self.brigaPainel.Visible = f == "briga"
+		for _, s in ipairs(self.arco) do s.Visible = f == "ocioso" or f == "carregando" end
+		if f == "fisgada" then
+			b.Text, b.BackgroundColor3 = T.PUXAR, PERIGO
+		elseif f == "briga" then
+			b.Text, b.BackgroundColor3 = T.REEL, Color3.fromRGB(48, 132, 200)
+		elseif f == "espera" or f == "voo" or f == "segura" then
+			b.Text, b.BackgroundColor3 = "...", Color3.fromRGB(80, 92, 98)
+		else
+			b.Text, b.BackgroundColor3 = T.LANCAR, DESTAQUE
+			self.dica.Text = T.SEGURE
+		end
+		if f ~= "carregando" then self:forca(0) end
+	end
+
+	--- Força da carga (0..1): acende o arco (verde -> amarelo -> vermelho).
+	function ui:forca(f)
+		local n = #self.arco
+		for i, s in ipairs(self.arco) do
+			local aceso = f > 0 and (i - 0.5) / n <= f
+			local u = (i - 1) / (n - 1)
+			s.BackgroundColor3 = aceso and (u < 0.5 and VERDE:Lerp(OURO, u * 2) or OURO:Lerp(PERIGO, (u - 0.5) * 2)) or ESCURO
+			s.BackgroundTransparency = aceso and 0 or 0.45
+		end
+	end
+
+	--- Fração restante da janela da fisgada (1 -> 0).
+	function ui:janela(frac) self.janelaBarra.Size = UDim2.fromScale(math.clamp(frac, 0, 1), 1) end
+
+	--- Estado da briga { T, E, D, D0, corrida }.
+	function ui:briga(ev)
+		self.tensao.Position = UDim2.fromScale(math.clamp(ev.T, 0, 1), 0.5)
+		local V2 = Config.PESCA.VERDE
+		self.tensao.BackgroundColor3 = ev.T > V2[2] and PERIGO or (ev.T < V2[1] and Color3.fromRGB(120, 180, 230) or BRANCO)
+		self.folego.Size = UDim2.fromScale(math.clamp(ev.E, 0, 1), 1)
+		self.linha.Text = string.format(T.LINHA, math.max(0, math.floor(ev.D * 0.28 + 0.5))) -- 1 stud ~ 0,28 m
+	end
+
+	--- Cartão da captura { especie, raridade, peso, comp, preco, recorde }.
+	function ui:cartao(p)
+		local r = Rar[p.raridade] or Rar[1]
+		self.cartaoFaixa.BackgroundColor3 = r.cor
+		self.cartaoRaridade.Text = r.nome
+		self.cartaoNome.Text = nomeDe[p.especie] or p.especie
+		self.cartaoPeso.Text = string.format(T.PESO, Interface.kg(p.peso))
+		self.cartaoComp.Text = string.format(T.COMPRIMENTO, p.comp)
+		self.cartaoValor.Text = string.format(T.VALOR, Interface.numero(p.preco or 0))
+		self.cartaoRecorde.Visible = p.recorde == true
+		self.cartaoQuadro.Visible = true
+		modal()
+	end
+
+	--- Aviso curto (o cliente esconde depois de uns segundos).
+	function ui:aviso(txt)
+		self.toast.Text = txt or ""
+		self.toast.Visible = txt ~= nil and txt ~= ""
+	end
+
+	ui:fase("sem_vara")
+	return ui
+end
+
+return Interface
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Peixes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: peixes visuais no cliente (cardumes, peixe na mão). Story: WILD-PESCA.
+-- Clona ReplicatedStorage.Modelos.Carpa (malha com ossos) e aplica o visual da espécie (Config.ESPECIES[].visual):
+-- espécies com visual.temporario = true usam a carpa TINGIDA (SurfaceAppearance.Color) e ESCALADA (Model:ScaleTo) como
+-- substituta TEMPORÁRIA até ganharem malha própria. Nado: NadoPeixe (Bone.Transform); sem ossos (reserva) o peixe
+-- inteiro balança (Peixes.balancar).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local NadoPeixe = require(RS.Shared.NadoPeixe)
+local Peixes = {}
+
+Peixes.COMP_MODELO = 2.13 -- studs da carpa no modelo (Fish.Size.Z)
+Peixes.STUD_M = 0.28
+
+local porId = {}
+for _, e in ipairs(Config.ESPECIES) do porId[e.id] = e end
+
+--- Clone do peixe da espécie. escala extra (1 = tamanho do visual). -> Model, ossos ({ Bone }), fish (Part)
+function Peixes.criar(especieId, escala)
+	local base = RS:FindFirstChild("Modelos") and RS.Modelos:FindFirstChild("Carpa")
+	if not base then return nil end
+	local e = porId[especieId] or Config.ESPECIES[1]
+	local m = base:Clone()
+	local fish = m.PrimaryPart
+	local s = (e.visual.escala or 1) * (escala or 1)
+	if math.abs(s - 1) > 0.01 then m:ScaleTo(s) end
+	if e.visual.cor then
+		local sa = fish:FindFirstChildOfClass("SurfaceAppearance")
+		if sa then sa.Color = e.visual.cor else fish.Color = e.visual.cor end
+	end
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+		end
+	end
+	return m, NadoPeixe.ossos(m, NadoPeixe.CARPA), fish
+end
+
+--- Escala para um peixe de comp cm (o visual.escala da espécie já entra no criar).
+function Peixes.escalaComp(especieId, comp)
+	local e = porId[especieId] or Config.ESPECIES[1]
+	return (comp / 100 / Peixes.STUD_M) / Peixes.COMP_MODELO / (e.visual.escala or 1)
+end
+
+--- Nado: ossos (se houver) ou o balanço do peixe inteiro. -> CFrame extra para o pivô (balanço) ou nil
+function Peixes.nadar(ossos, t, intensidade)
+	if #ossos > 0 then
+		NadoPeixe.aplicar(ossos, NadoPeixe.CARPA, t, intensidade)
+		return nil
+	end
+	return CFrame.Angles(0, math.sin(t * 2 * math.pi * NadoPeixe.CARPA.freq) * 0.18 * (intensidade or 1), 0)
+end
+
+return Peixes
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Visual</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o mundo da pesca no cliente (de TODOS os jogadores, pelos atributos do Player que o ServidorPesca grava).
+-- Story: WILD-PESCA. Boia (Part local) + linha (Beam da Ponta da vara até a boia), voo em arco, respingo e ondulações
+-- no pouso, boia balançando, mordiscadas (mergulhos curtos), fisgada (afunda com respingo), briga (linha treme, boia
+-- vem para perto, vara enverga girando o Transform das juntas Seg1..4), peixe na mão (pose segurando) e as poses
+-- procedurais do braço (Motor6D C0, como o Poses do Roube um Carro): carregar (braço armado), lançar (chicote),
+-- brigar (braços à frente tremendo), segurar (dois braços para cima). Do dono: prévia do arco e sombra do peixe.
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Config = require(RS.Shared.Config)
+local Pesca = require(RS.Shared.Pesca)
+local Peixes = require(script.Parent.Peixes)
+local P, V = Config.PESCA, Config.VARA
+local Visual = {}
+
+Visual.AJUSTES = { DISTANCIA = 220, ARMAR = -2.4, CHICOTE = 1.2, T_ARMAR = 0.12, T_CHICOTE = 0.16, T_VOLTA = 0.3, BRIGA = 1.1,
+	SEGURA = 2.7, BALANCO = 0.06, MERGULHO = 0.28, AFUNDA = 0.7, PONTOS_ARCO = 12 }
+local A = Visual.AJUSTES
+local FUMACA = "rbxasset://textures/particles/smoke_main.dds"
+
+--- Ângulo do braço direito t s depois do lance (armar -> chicote -> volta); nil = acabou.
+function Visual.anguloLance(t)
+	if t < 0 then return nil end
+	if t < A.T_ARMAR then return A.ARMAR * (t / A.T_ARMAR) end
+	t -= A.T_ARMAR
+	if t < A.T_CHICOTE then return A.ARMAR + (A.CHICOTE - A.ARMAR) * (t / A.T_CHICOTE) end
+	t -= A.T_CHICOTE
+	if t < A.T_VOLTA then return A.CHICOTE * (1 - t / A.T_VOLTA) end
+	return nil
+end
+
+local function nova(cls, pai, nome, props)
+	local i = Instance.new(cls)
+	i.Name = nome
+	for k, v in pairs(props or {}) do i[k] = v end
+	i.Parent = pai
+	return i
+end
+local function ns(a, b) return NumberSequence.new({ NumberSequenceKeypoint.new(0, a), NumberSequenceKeypoint.new(1, b) }) end
+local function solta(p)
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+end
+
+local base = setmetatable({}, { __mode = "k" }) -- [Motor6D] = C0 original
+local function girar(m, a)
+	if not m then return end
+	if not base[m] then base[m] = m.C0 end
+	m.C0 = a and (CFrame.new(base[m].Position) * CFrame.Angles(a, 0, 0) * base[m].Rotation) or base[m]
+end
+local function juntas(ch)
+	local j = {}
+	for _, d in ipairs(ch:GetDescendants()) do
+		if d:IsA("Motor6D") then
+			if d.Name == "RightShoulder" or d.Name == "Right Shoulder" then j.dir = d end
+			if d.Name == "LeftShoulder" or d.Name == "Left Shoulder" then j.esq = d end
+		end
+	end
+	return j
+end
+
+--- ctx = { jogador (local), agora() (hora do servidor) } -> api { passo(dt), carregar(bool), previa(pontos, ok),
+--- sombra(), dono(D, D0), splash(pos) }
+function Visual.iniciar(ctx)
+	local api = {}
+	local pasta = nova("Folder", workspace, "PescaVisual")
+	local por = {} -- [Player] = { boia, beam, fase, ... }
+	local carregando = false
+	local donoD, donoD0 = nil, nil
+
+	local function respingo(pos, forte)
+		local p = nova("Part", pasta, "Respingo", { Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.new(pos) })
+		solta(p)
+		local gotas = nova("ParticleEmitter", p, "Gotas", { Texture = FUMACA, Rate = 0, Lifetime = NumberRange.new(0.4, 0.7),
+			Speed = NumberRange.new(6, 11), SpreadAngle = Vector2.new(30, 30), Acceleration = Vector3.new(0, -60, 0), Size = ns(0.35, 0.9),
+			Transparency = ns(0.15, 1), Color = ColorSequence.new(Color3.fromRGB(236, 246, 246)), EmissionDirection = Enum.NormalId.Top })
+		local onda = nova("ParticleEmitter", p, "Ondas", { Texture = FUMACA, Rate = 0, Lifetime = NumberRange.new(1.2, 1.8),
+			Speed = NumberRange.new(0.05, 0.1), Size = ns(0.6, forte and 7 or 4.5), Transparency = ns(0.45, 1),
+			Color = ColorSequence.new(Color3.fromRGB(214, 232, 228)), Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+			EmissionDirection = Enum.NormalId.Top })
+		gotas:Emit(forte and 26 or 14)
+		onda:Emit(forte and 4 or 2)
+		task.delay(2.5, function() p:Destroy() end)
+	end
+	api.splash = respingo
+
+	local function boiaDe(plr)
+		local s = por[plr]
+		if s then return s end
+		local b = nova("Part", pasta, "Boia_" .. plr.Name, { Shape = Enum.PartType.Ball, Size = Vector3.new(0.45, 0.45, 0.45),
+			Color = Color3.fromRGB(226, 56, 44), Material = Enum.Material.SmoothPlastic })
+		solta(b)
+		local topo = nova("Part", b, "Topo", { Shape = Enum.PartType.Ball, Size = Vector3.new(0.3, 0.3, 0.3), Color = Color3.fromRGB(245, 245, 240),
+			Material = Enum.Material.SmoothPlastic })
+		solta(topo)
+		local att = nova("Attachment", b, "Linha", { Position = Vector3.new(0, 0.2, 0) })
+		local beam = nova("Beam", b, "Linha", { Attachment1 = att, Width0 = V.LINHA.LARGURA, Width1 = V.LINHA.LARGURA, Segments = 12,
+			Color = ColorSequence.new(V.LINHA.COR), Transparency = NumberSequence.new(0.15), FaceCamera = true, LightInfluence = 1 })
+		s = { boia = b, topo = topo, beam = beam, fase = "ocioso" }
+		por[plr] = s
+		return s
+	end
+	local function largar(plr)
+		local s = por[plr]
+		if not s then return end
+		s.boia:Destroy()
+		if s.peixe then s.peixe:Destroy() end
+		por[plr] = nil
+	end
+
+	local function ferramenta(ch) return ch and ch:FindFirstChild(V.NOME) end
+
+	local function poseJogador(plr, ch, fase, agora, t, s)
+		local j = s.juntas
+		if not j or not (j.dir and j.dir.Parent) then
+			j = juntas(ch)
+			s.juntas = j
+		end
+		local ini = plr:GetAttribute("PescaInicio") or 0
+		local tens = plr:GetAttribute("PescaTensao") or 0
+		if fase == "voo" then
+			local a = Visual.anguloLance(agora - ini)
+			girar(j.dir, a)
+		elseif fase == "briga" then
+			local tremor = math.sin(t * 38) * 0.05 * tens
+			girar(j.dir, A.BRIGA + tremor)
+			girar(j.esq, A.BRIGA * 0.8 - tremor)
+		elseif fase == "segura" then
+			girar(j.dir, A.SEGURA)
+			girar(j.esq, A.SEGURA)
+		elseif plr == ctx.jogador and carregando then
+			girar(j.dir, A.ARMAR)
+			girar(j.esq, nil)
+		else
+			girar(j.dir, nil)
+			girar(j.esq, nil)
+		end
+	end
+
+	local function envergar(tool, tens, t)
+		if not tool then return end
+		for k = 1, 4 do
+			local seg = tool:FindFirstChild("Seg" .. k)
+			local jt = seg and seg:FindFirstChild("Junta")
+			if jt then jt.Transform = CFrame.Angles(-V.ENVERGAR[k] * tens * (1 + math.sin(t * 9 + k) * 0.08), 0, 0) end
+		end
+	end
+
+	local function peixeNaMao(plr, ch, s, t)
+		local esp = plr:GetAttribute("PescaPeixe")
+		if not esp then
+			if s.peixe then s.peixe:Destroy() s.peixe = nil end
+			return
+		end
+		if not s.peixe then
+			local m, ossos = Peixes.criar(esp, Peixes.escalaComp(esp, plr:GetAttribute("PescaComp") or 50))
+			if not m then return end
+			m.Parent = pasta
+			s.peixe, s.ossosPeixe = m, ossos
+		end
+		local hrp = ch:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			local extra = Peixes.nadar(s.ossosPeixe, t, 1.8) or CFrame.new()
+			s.peixe:PivotTo(hrp.CFrame * CFrame.new(0, 2.6, -1.2) * CFrame.Angles(0, math.pi / 2, 0) * extra)
+		end
+	end
+
+	local function passoJogador(plr, agora, t, dt)
+		local ch = plr.Character
+		local fase = plr:GetAttribute("Pesca") or "ocioso"
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		local cam = workspace.CurrentCamera
+		if not hrp or (cam and (cam.CFrame.Position - hrp.Position).Magnitude > A.DISTANCIA) then
+			largar(plr)
+			return
+		end
+		local s = boiaDe(plr)
+		local anterior = s.fase
+		s.fase = fase
+		local tool = ferramenta(ch)
+		local ponta = tool and tool:FindFirstChild("Ponta", true)
+		poseJogador(plr, ch, fase, agora, t, s)
+		envergar(tool, fase == "briga" and (plr:GetAttribute("PescaTensao") or 0) or 0, t)
+		peixeNaMao(plr, ch, s, t)
+		local alvo = plr:GetAttribute("PescaAlvo")
+		local ativa = alvo ~= nil and (fase == "voo" or fase == "espera" or fase == "fisgada" or fase == "briga")
+		s.boia.Transparency = ativa and 0 or 1
+		s.topo.Transparency = ativa and 0 or 1
+		s.beam.Enabled = ativa and ponta ~= nil
+		s.beam.Attachment0 = ponta
+		if not ativa then return end
+		local ini = plr:GetAttribute("PescaInicio") or agora
+		local pos
+		if fase == "voo" then
+			local u = math.clamp((agora - ini) / math.max(0.1, plr:GetAttribute("PescaVoo") or 1), 0, 1)
+			pos = Pesca.arco(ponta and ponta.WorldPosition or hrp.Position + Vector3.new(0, P.ALTURA_PONTA, 0), alvo, u)
+			s.beam.CurveSize0, s.beam.CurveSize1 = 0, 0
+		else
+			if anterior == "voo" then respingo(alvo, false) end
+			local y = alvo.Y + 0.08 + math.sin(t * 2.2) * A.BALANCO
+			local mord = agora - (plr:GetAttribute("PescaMordida") or -100)
+			if fase == "espera" and mord < 0.35 then
+				y -= A.MERGULHO * (1 - mord / 0.35)
+			end
+			local xz = alvo
+			if fase == "fisgada" then
+				if anterior ~= "fisgada" then respingo(alvo, true) end
+				y = alvo.Y - A.AFUNDA
+				xz = alvo + Vector3.new(math.sin(t * 23) * 0.15, 0, math.cos(t * 19) * 0.15)
+			elseif fase == "briga" then
+				local tens = plr:GetAttribute("PescaTensao") or 0
+				if plr == ctx.jogador and donoD and donoD0 then
+					local d = Vector3.new(alvo.X - hrp.Position.X, 0, alvo.Z - hrp.Position.Z)
+					local frac = math.clamp(donoD / math.max(1, donoD0), 0, 1.6)
+					xz = Vector3.new(hrp.Position.X, alvo.Y, hrp.Position.Z) + d * frac
+				end
+				xz = xz + Vector3.new(math.sin(t * 7) * 0.6, 0, math.cos(t * 5) * 0.6)
+				y = alvo.Y - 0.35 - tens * 0.3
+				local tremor = V.LINHA.TREMOR * tens
+				s.beam.CurveSize0, s.beam.CurveSize1 = math.sin(t * 31) * tremor, math.cos(t * 27) * tremor
+			else
+				s.beam.CurveSize0, s.beam.CurveSize1 = -1.2, 0 -- linha frouxa
+			end
+			pos = Vector3.new(xz.X, y, xz.Z)
+		end
+		s.boia.CFrame = CFrame.new(pos)
+		s.topo.CFrame = CFrame.new(pos + Vector3.new(0, 0.18, 0))
+	end
+
+	-- prévia do arco (dono, carregando)
+	local pontos = {}
+	for i = 1, A.PONTOS_ARCO do
+		local p = nova("Part", pasta, "Previa" .. i, { Shape = Enum.PartType.Ball, Size = Vector3.new(0.28, 0.28, 0.28), Material = Enum.Material.Neon,
+			Transparency = 1 })
+		solta(p)
+		pontos[i] = p
+	end
+	local alvoPrevia = nova("Part", pasta, "AlvoPrevia", { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, 2.4, 2.4), Material = Enum.Material.Neon,
+		Transparency = 1 })
+	solta(alvoPrevia)
+	--- Mostra a prévia de a até b (nil = esconde); ok = cai na água (verde) ou não (vermelho).
+	function api.previa(a, b, ok)
+		local cor = ok and Color3.fromRGB(110, 240, 150) or Color3.fromRGB(240, 90, 80)
+		for i, p in ipairs(pontos) do
+			if a and b then
+				p.CFrame = CFrame.new(Pesca.arco(a, b, i / (#pontos + 1)))
+				p.Color = cor
+				p.Transparency = 0.25
+			else
+				p.Transparency = 1
+			end
+		end
+		if a and b then
+			alvoPrevia.CFrame = CFrame.new(b + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			alvoPrevia.Color = cor
+			alvoPrevia.Transparency = 0.45
+		else
+			alvoPrevia.Transparency = 1
+		end
+	end
+	function api.carregar(sim) carregando = sim == true end
+	function api.dono(D, D0) donoD, donoD0 = D, D0 end
+
+	--- Sombra do peixe chegando na boia do dono (SOMBRA_ANTES s).
+	function api.sombra()
+		local alvo = ctx.jogador:GetAttribute("PescaAlvo")
+		if not alvo then return end
+		local m = Peixes.criar("carpa", 1.3)
+		if not m then return end
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") then d.Color = Color3.fromRGB(10, 18, 16) end
+			if d:IsA("SurfaceAppearance") then d.Color = Color3.fromRGB(20, 26, 24) end
+		end
+		m.Parent = pasta
+		local ang = math.random() * 2 * math.pi
+		local de = alvo + Vector3.new(math.cos(ang) * 7, -1.6, math.sin(ang) * 7)
+		local para = alvo + Vector3.new(0, -1.1, 0)
+		local t0 = os.clock()
+		local ossos = require(RS.Shared.NadoPeixe).ossos(m, require(RS.Shared.NadoPeixe).CARPA)
+		local conn
+		conn = game:GetService("RunService").RenderStepped:Connect(function()
+			local u = math.clamp((os.clock() - t0) / P.SOMBRA_ANTES, 0, 1)
+			local pos = de:Lerp(para, u)
+			local extra = Peixes.nadar(ossos, os.clock(), 1.2) or CFrame.new()
+			m:PivotTo(CFrame.lookAt(pos, para + (para - de).Unit * 0.01) * extra)
+			if os.clock() - t0 > P.SOMBRA_ANTES + 2.5 or (ctx.jogador:GetAttribute("Pesca") or "ocioso") == "ocioso" then
+				conn:Disconnect()
+				m:Destroy()
+			end
+		end)
+	end
+
+	--- Um quadro (RenderStepped).
+	function api.passo(dt)
+		local agora, t = ctx.agora(), os.clock()
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local ok, err = pcall(passoJogador, plr, agora, t, dt)
+			if not ok and not api.erro then
+				api.erro = err
+				warn("[PescaVisual] " .. tostring(err))
+			end
+		end
+		for plr in pairs(por) do
+			if plr.Parent == nil then largar(plr) end
+		end
+	end
+	return api
+end
+
+return Visual
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
