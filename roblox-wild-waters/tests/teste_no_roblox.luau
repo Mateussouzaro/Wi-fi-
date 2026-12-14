@@ -665,6 +665,99 @@ seguro("barcosNovos", function()
 	print("barcos novos: " .. HttpService:JSONEncode(R.barcosNovos))
 end)
 
+-- 9. WILD-PEIXES: cada espécie com a SUA malha (ossos, frente -Z, nado move a cauda de lado no eixo do info), brilho dos
+-- emissivos, captura forçada de cada espécie pelo servidor (peso na faixa) e anúncio só para Lendário+.
+seguro("peixes", function()
+	local Pesca = require(RS.Shared.Pesca)
+	local NadoPeixe = require(RS.Shared.NadoPeixe)
+	local Esquema = require(RS.Shared.Esquema)
+	local okP, DP = pcall(function() return SS.Diagnostico:Invoke() end)
+	local inf = okP and DP.pesca and DP.pesca.modelos and DP.pesca.modelos.especies or {}
+	R.peixes = { moldes = inf, capturas = {} }
+	local pastaP = RS.Modelos:FindFirstChild("Peixes")
+	for _, e in ipairs(Config.ESPECIES) do
+		local molde = pastaP and pastaP:FindFirstChild(e.id)
+		local i = inf[e.id] or {}
+		check("peixe " .. e.id .. ": malha própria com 7 ossos", molde ~= nil and molde:GetAttribute("Origem") == "malha" and i.ossos == 7,
+			tostring(i.origem) .. ", " .. tostring(i.ossos) .. " ossos, " .. tostring(i.motivo))
+		if molde then
+			local m = molde:Clone()
+			m.Parent = workspace
+			m:PivotTo(CFrame.new(0, 300, 0))
+			local head, tail = m:FindFirstChild("Head", true), m:FindFirstChild("Tail", true)
+			local L = molde:GetAttribute("Comprimento") or 1
+			local frente = head and tail and head.WorldPosition.Z < tail.WorldPosition.Z
+			local ossos = NadoPeixe.ossos(m, NadoPeixe.de(e.id))
+			local antes = tail and tail.TransformedWorldCFrame.Position
+			local cfg = NadoPeixe.de(e.id)
+			NadoPeixe.aplicar(ossos, cfg, 0.25 / cfg.freq, 1.5)
+			task.wait()
+			local dlt = tail and (tail.TransformedWorldCFrame.Position - antes) or Vector3.zero
+			R.peixes.capturas[e.id] = { nado = { math.floor(dlt.X * 1000) / 1000, math.floor(dlt.Y * 1000) / 1000 }, L = L }
+			check("peixe " .. e.id .. ": de frente para -Z e o nado move a cauda de lado", frente == true and #ossos == 6
+				and math.abs(dlt.X) > 0.02 * L and math.abs(dlt.X) > 2 * math.abs(dlt.Y),
+				string.format("frente %s, %d ossos, cauda dx %.3f dy %.3f (L %.2f)", tostring(frente), #ossos, dlt.X, dlt.Y, L))
+			if e.visual.brilho then
+				check("peixe " .. e.id .. ": brilho emissivo", i.brilho == "textura" or (i.brilho == "neon" and molde.PrimaryPart:FindFirstChild("Brilho") ~= nil),
+					tostring(i.brilho))
+			end
+			if e.visual.transparencia then
+				check("peixe " .. e.id .. ": corpo translúcido", math.abs(molde.PrimaryPart.Transparency - e.visual.transparencia) < 1e-3, molde.PrimaryPart.Transparency)
+			end
+			m:Destroy()
+		end
+	end
+	-- captura forçada de cada espécie (jogador falso no píer, briga com a política boa)
+	local g = require(SS.Modules.Doca).geometria()
+	local ch = Instance.new("Model")
+	ch.Name = "SmokePeixes"
+	local hrp = Instance.new("Part")
+	hrp.Name = "HumanoidRootPart"
+	hrp.Anchored = true
+	hrp.Size = Vector3.new(2, 2, 1)
+	hrp.CFrame = CFrame.new(g.x0, g.topo + 3, g.zCabeca + 1)
+	hrp.Parent = ch
+	local tool = require(SS.Modules.Vara).criarTool(RS.Modelos.Vara)
+	tool.Parent = ch
+	ch.Parent = workspace
+	local fake = { Name = "SmokePeixes", UserId = -3, Character = ch }
+	local PD, S, P, A = H.ctx.pd, H.ctx.pesca, Config.PESCA, H.ctx.anuncios
+	PD.setSessao(fake, Esquema.novo())
+	local rr = Random.new(4)
+	for _, e in ipairs(Config.ESPECIES) do
+		local d = PD.get(fake)
+		d.peixes = {}
+		local an0, vfx0 = A.total, A.vfx
+		S.forcarPeixe(fake, Pesca.peixeDe(e, function() return rr:NextNumber() end))
+		S.lancar(fake, Vector3.new(0, 0, -1), 0.2)
+		for _ = 1, 60 do if S.estado(fake).fase ~= "voo" then break end S.passo(0.05) end
+		S.fisgarJa(fake)
+		S.passo(0.05)
+		S.puxar(fake)
+		local n = 0
+		while S.estado(fake).fase == "briga" and n < 4000 do
+			local b = S.estado(fake).briga
+			S.segurar(fake, b.T < (P.VERDE[1] + P.VERDE[2]) / 2)
+			S.passo(0.05)
+			n += 1
+		end
+		local _, x = next(d.peixes)
+		local cap = R.peixes.capturas[e.id] or {}
+		R.peixes.capturas[e.id] = cap
+		cap.peso, cap.comp, cap.passos = x and x.p, x and x.c, n
+		check("captura " .. e.id .. ": peso na faixa real", x ~= nil and x.e == e.id and x.p >= e.peso[1] and x.p <= e.peso[2] and x.r == e.raridade,
+			x and (x.p .. " kg, " .. x.c .. " cm, " .. n .. " passos") or S.estado(fake).fase)
+		local lend = e.raridade >= Config.PEIXES.ANUNCIO_MIN
+		check("captura " .. e.id .. ": anúncio " .. (lend and "disparou (Lendário+)" or "não disparou"), (A.total - an0 == 1) == lend
+			and (A.vfx - vfx0 == 1) == (e.raridade >= Config.PEIXES.VFX_MIN), (A.total - an0) .. " anúncio(s), " .. (A.vfx - vfx0) .. " VFX")
+		for _ = 1, math.ceil(P.SEGURA_T / 0.05) + 2 do S.passo(0.05) end
+	end
+	R.peixes.ultimoAnuncio = A.ultimo
+	S.sair(fake)
+	ch:Destroy()
+	print("peixes: " .. HttpService:JSONEncode(R.peixes.capturas))
+end)
+
 local okD2, D2 = seguro("Diagnostico2", function() return SS.Diagnostico:Invoke() end)
 if okD2 and D2 then
 	for _, e in ipairs(D2.erros or {}) do if not table.find(R.erros, e) then table.insert(R.erros, e) print("ERRO DEPOIS: " .. e) end end
