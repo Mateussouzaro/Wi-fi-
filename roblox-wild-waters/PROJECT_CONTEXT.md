@@ -50,3 +50,20 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
 - **Orçamento:** 688 instâncias (563 malhas), ~433k tris de malha (antes ~1.700 Parts). Smoke real Saved 7 PASSOU -> **Published v9**.
 - **Pendente:** ver no celular (tris altos: considerar menos árvores longe do rio ou LOD manual), confirmar no Studio a orientação/escala das malhas
   e o brilho das copas; renders `wild-fatia2-*.png` são aproximação three.js.
+
+## Pesca (2026-12-14) — Story: WILD-PESCA
+- **Regras puras** `Shared/Pesca` (lance validado em água, agenda sombra/mordidas/fisgada, briga tensão x fôlego x linha com
+  arrebenta/escapa/pega, peso assimétrico, raridade renormalizada por região, preço = base × peso/médio × mult, XP/nível).
+  Config anexado: RARIDADES, ESPECIES (8), PESCA, PESO, VENDA, INVENTARIO, NIVEL, SAVE, VARA, CARDUMES.
+- **Servidor**: `ServidorPesca` (tabela de transições, atributos Pesca* no Player), `PlayerData` + `Shared/Esquema` v1
+  (tentativas, trava de sessão, save futuro não sobrescreve, autosave), `Mercado` (peixeiro de Parts + prompt; vender
+  um/selecionados/tudo, favoritos e raros protegidos), `Modelos` (carpa e vara por InsertService), `Vara` (Tool, 4 Motor6D).
+- **Cliente**: `PescaUI/Interface` (mobile primeiro), `PescaUI/Visual` (boia/linha/poses/vara envergando), `PescaUI/Peixes`,
+  `Cardumes.client`. Renders: `node tests/gui_render.js` -> `production/qa/evidence/wild-pesca-*.png`.
+- **Malhas**: carpa Model 80116011915664 (ossos e SurfaceAppearance SOBREVIVEM ao upload Open Cloud; conferido), vara
+  72283186567914 (`tools/modelagem/vara_param.py`, 832 tris), texturas da carpa como Image (`enviar_imagem.py`, reserva).
+- **TEMPORÁRIO**: 7 espécies (bagre, truta, black bass, salmão, lúcio, esturjão, koi) usam a carpa tingida/escalada
+  (`visual.temporario = true` no Config). Mítico/Secreto sem espécie: não saem (chances renormalizadas).
+- **Não conferido no Studio**: Tool.Grip da vara (Config.VARA.INCLINACAO), sinal do envergar, pose do braço.
+- Smoke real: Saved v6 PASSOU (pesca inteira). Saved v8 (HEAD limpo) FALHOU só nos checks de vegetação do outro agente
+  (ids das malhas de vegetação ainda não commitados): **não publicado**; Published continua v5.
