@@ -490,6 +490,163 @@ seguro("lojas", function()
 	pcall(function() store:RemoveAsync("J_-77") end)
 end)
 
+-- WILD-BARCOS: os 6 barcos novos no servidor real. Para cada um: jogador falso com moedas compra (VIP: passe com id 0
+-- -> "em_breve"; a posse é entregue como se o passe existisse), escolhe, o spawner cria com a MALHA na vaga que cabe
+-- (fora do píer, sem encalhar), escala medida (extensão das malhas x dims do info), só o Casco colide, Embarcar/Sentar
+-- e sair (píer ou convés), e flutua no calado do modelo (integrador do harness com a força real).
+seguro("barcosNovos", function()
+	local ctx = H and H.ctx
+	local S, Barcos = ctx and ctx.loja, ctx and ctx.barcos
+	if not (S and Barcos) then check("barcos novos: serviços", false) return end
+	local Loja = require(RS.Shared.Loja)
+	local Esquema = require(RS.Shared.Esquema)
+	local Experiencia = require(RS.Shared.Experiencia)
+	local PD = H.ctx.pd
+	local areas = require(SS.Modules.Doca).areas()
+	R.barcosNovos = {}
+	for i, id in ipairs({ "canoa", "cabine", "lancha", "traineira", "vip_esportiva", "vip_exploracao" }) do
+		local it = Loja.item("barcos", id)
+		local P = Loja.paramsBarco(id)
+		local Dd = P.DADOS
+		local r = {}
+		R.barcosNovos[id] = r
+		local ch = Instance.new("Model")
+		ch.Name = "SmokeBarco" .. i
+		local hrp = Instance.new("Part")
+		hrp.Name = "HumanoidRootPart"
+		hrp.Anchored = true
+		hrp.Size = Vector3.new(2, 2, 1)
+		hrp.Parent = ch
+		ch.PrimaryPart = hrp
+		local hum = Instance.new("Humanoid")
+		hum.Parent = ch
+		ch.Parent = workspace
+		local fake = { Name = "SmokeBarco" .. i, UserId = -100 - i, Character = ch }
+		PD.setSessao(fake, Esquema.novo())
+		local d = PD.get(fake)
+		local okC, motC
+		if it.robux then
+			okC, motC = S.comprar(fake, "barcos", id)
+			r.robux = tostring(select(2, S.robux(fake, "barcos", id)))
+			Loja.entregar(d, "barcos", id) -- passe ainda com id 0: posse entregue como o ProcessReceipt/passe faria
+			okC = motC == "robux"
+		else
+			d.dinheiro = it.preco
+			okC, motC = S.comprar(fake, "barcos", id)
+			okC = okC == true and d.dinheiro == 0
+		end
+		local okE, motE = S.equipar(fake, "barcos", id)
+		check("barco " .. id .. ": compra e escolha", Dd ~= nil and okC and okE == true and S.barcoEscolhido(fake) == id and d.loja.barcos[id] == true,
+			tostring(motC) .. "/" .. tostring(motE) .. (r.robux and (" robux " .. r.robux) or ""))
+		local ok, b = Barcos.pedir(fake)
+		check("barco " .. id .. ": nasce com a malha", ok == true and typeof(b) == "Instance" and b:GetAttribute("Barco") == id and b:GetAttribute("Origem") == "malha",
+			tostring(b) .. " " .. tostring(ok and b:GetAttribute("Origem")))
+		if not (ok and Dd) then ch:Destroy() continue end
+		local casco = b.PrimaryPart
+		local base = casco.CFrame * CFrame.new(0, -casco.Size.Y / 2, 0)
+		-- escala: extensão das MeshParts no referencial do barco x dims do info
+		local lo, hi = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
+		local nMesh, colide, semMassa = 0, {}, true
+		for _, p in ipairs(b:GetDescendants()) do
+			if p:IsA("BasePart") then
+				if p.CanCollide then table.insert(colide, p.Name) end
+				if p:IsA("MeshPart") then
+					nMesh += 1
+					if not p.Massless then semMassa = false end
+					local h = p.Size / 2
+					for _, sx in ipairs({ -1, 1 }) do for _, sy in ipairs({ -1, 1 }) do for _, sz in ipairs({ -1, 1 }) do
+						local q = base:PointToObjectSpace(p.CFrame * Vector3.new(sx * h.X, sy * h.Y, sz * h.Z))
+						lo = lo:Min(q)
+						hi = hi:Max(q)
+					end end end
+				end
+			end
+		end
+		local ext = hi - lo
+		local dif = ext - Dd.dims
+		r.extensao = string.format("%.2f x %.2f x %.2f", ext.X, ext.Y, ext.Z)
+		r.dims = string.format("%.2f x %.2f x %.2f", Dd.dims.X, Dd.dims.Y, Dd.dims.Z)
+		r.comprimento, r.boca, r.encaixe, r.meshparts = Dd.comprimento, Dd.boca, b:GetAttribute("EncaixeMalha"), nMesh
+		check("barco " .. id .. ": escala certa (extensão = dims do info)", math.max(math.abs(dif.X), math.abs(dif.Y), math.abs(dif.Z)) < 0.15
+			and (b:GetAttribute("EncaixeMalha") or 9) < 0.05, r.extensao .. " vs " .. r.dims .. ", encaixe " .. tostring(r.encaixe))
+		check("barco " .. id .. ": só o Casco colide, malhas sem massa", semMassa and #colide == 1 and colide[1] == "Casco", table.concat(colide, ","))
+		-- vaga: fora do píer e com água sob os pontos do casco
+		local livre = true
+		local pg = P.PEGADA
+		local a1, a2 = base * Vector3.new(-pg.X, 0, pg.Z0), base * Vector3.new(pg.X, 0, pg.Z1)
+		for _, ar in ipairs(areas) do
+			if math.min(a1.X, a2.X) < ar.x1 and ar.x0 < math.max(a1.X, a2.X) and math.min(a1.Z, a2.Z) < ar.z1 and ar.z0 < math.max(a1.Z, a2.Z) then livre = false end
+		end
+		local encalhe = 0
+		for _, o in ipairs(P.PONTOS) do
+			local w = base * o
+			local hit = workspace:Raycast(w + Vector3.new(0, 30, 0), Vector3.new(0, -60, 0), (function()
+				local rp = RaycastParams.new()
+				rp.FilterType = Enum.RaycastFilterType.Include
+				rp.FilterDescendantsInstances = { workspace.Terrain }
+				rp.IgnoreWater = true
+				return rp
+			end)())
+			if hit and hit.Position.Y > w.Y then encalhe += 1 end
+		end
+		r.vaga = string.format("x %.1f z %.1f", casco.Position.X, casco.Position.Z)
+		check("barco " .. id .. ": vaga cabe (fora do píer, sem encalhar)", livre and encalhe == 0, r.vaga .. ", encalhe " .. encalhe)
+		-- embarcar e sair
+		local okE2 = Barcos.embarcar(fake, b, "piloto")
+		task.wait(0.3)
+		local sentou = b.Assento.Occupant == hum
+		local w = b.Assento:FindFirstChild("SeatWeld")
+		if w then w:Destroy() end
+		hum.Sit = false
+		task.wait(0.4)
+		local _, onde = Barcos.desembarcar(hum, b)
+		local _, dq = Experiencia.pontoNaDoca(areas, hrp.Position, 0)
+		local l = casco.CFrame:PointToObjectSpace(hrp.Position)
+		local okSaida = (onde == "doca" and dq < 0.05) or (onde == "convés" and math.abs(l.X) < casco.Size.X / 2 and math.abs(l.Z) < casco.Size.Z / 2
+			and hrp.Position.Y > Config.AGUA.NIVEL + 2.5)
+		r.saida = tostring(onde)
+		local pas = b:FindFirstChild("Passageiro")
+		local okP = pas and Barcos.embarcar(fake, b, "passageiro", pas)
+		task.wait(0.3)
+		local sentouP = pas and pas.Occupant == hum
+		local wp = pas and pas:FindFirstChild("SeatWeld")
+		if wp then wp:Destroy() end
+		hum.Sit = false
+		local nPass = 0
+		for _, x in ipairs(b:GetChildren()) do if x:IsA("Seat") and not x:IsA("VehicleSeat") then nPass += 1 end end
+		r.lugares = 1 + nPass
+		check("barco " .. id .. ": Embarcar/Sentar e sair (" .. r.saida .. ")", okE2 == true and sentou and okSaida and okP == true and sentouP
+			and r.lugares == Loja.assentos(it), "piloto " .. tostring(sentou) .. ", passageiro " .. tostring(sentouP) .. ", lugares " .. r.lugares)
+		-- flutuação (sem solver: integrador do harness com a força real)
+		task.wait(0.4)
+		local vy, conn = 0, nil
+		local g = workspace.Gravity
+		if not game:GetService("RunService"):IsRunning() then
+			conn = game:GetService("RunService").Heartbeat:Connect(function(dt)
+				local m = casco.AssemblyMass
+				for _ = 1, 4 do
+					vy += (casco.Forca.Force.Y / m - g) * dt / 4
+					b:PivotTo(b:GetPivot() + Vector3.new(0, vy * dt / 4, 0))
+				end
+				casco.AssemblyLinearVelocity = Vector3.new(0, vy, 0)
+			end)
+		end
+		b:PivotTo(b:GetPivot() + Vector3.new(0, 0.6, 0))
+		local t1 = os.clock()
+		while os.clock() - t1 < 2.5 do task.wait(0.25) end
+		if conn then conn:Disconnect() end
+		local fundo = (casco.CFrame * CFrame.new(0, -casco.Size.Y / 2, 0)).Position.Y
+		local alvo = Config.AGUA.NIVEL - P.CALADO_ALVO
+		r.flutuacao = { fundoY = fundo, alvo = alvo, massa = casco.AssemblyMass, up = casco.CFrame.UpVector.Y }
+		check("barco " .. id .. ": flutua no calado do modelo", fundo == fundo and math.abs(fundo - alvo) < 0.4 and casco.CFrame.UpVector.Y > 0.9,
+			string.format("fundo %.2f, alvo %.2f", fundo, alvo))
+		Barcos.sair(fake)
+		check("barco " .. id .. ": sair remove", Barcos.de(fake) == nil and b.Parent == nil)
+		ch:Destroy()
+	end
+	print("barcos novos: " .. HttpService:JSONEncode(R.barcosNovos))
+end)
+
 local okD2, D2 = seguro("Diagnostico2", function() return SS.Diagnostico:Invoke() end)
 if okD2 and D2 then
 	for _, e in ipairs(D2.erros or {}) do if not table.find(R.erros, e) then table.insert(R.erros, e) print("ERRO DEPOIS: " .. e) end end
