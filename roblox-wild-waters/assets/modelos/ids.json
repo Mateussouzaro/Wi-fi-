@@ -35,6 +35,10 @@
   "barco_traineira": {
    "assetId": 87292610353341,
    "arquivo": "traineira.glb"
+  },
+  "barco_vip_esportiva": {
+   "assetId": 81496284824494,
+   "arquivo": "vip_esportiva.glb"
   }
  }
 }
