@@ -31,6 +31,10 @@
   "barco_cabine": {
    "assetId": 124826528089161,
    "arquivo": "cabine.glb"
+  },
+  "barco_traineira": {
+   "assetId": 87292610353341,
+   "arquivo": "traineira.glb"
   }
  }
 }
