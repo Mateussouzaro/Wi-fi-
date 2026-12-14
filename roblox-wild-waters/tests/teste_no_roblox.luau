@@ -87,6 +87,59 @@ seguro("malha", function()
 	check("malha do barco carrega (InsertService)", m ~= nil and n >= AJ.MESHPARTS, tostring(motivo) .. ", " .. n .. " MeshParts")
 end)
 
+-- 4b. WILD-AMBIENTE: vegetação em malha (3 pacotes por InsertService) montada, sem reserva, no orçamento; colisão por
+-- tipo (Box nas plantas, Hull nas pedras), copas e grama sem colisão; nuvens do Terrain.
+seguro("vegetacao", function()
+	local t0v = os.clock()
+	local DV
+	repeat
+		local okV, d = pcall(function() return SS.Diagnostico:Invoke() end)
+		DV = okV and d and d.vegetacao
+		if not DV then task.wait(1) end
+	until DV or os.clock() - t0v > 150
+	local AJV = require(SS.Modules.Vegetacao).AJUSTES
+	R.vegetacao = DV and { origem = DV.origem, instancias = DV.instancias, malhas = DV.malhas, partes = DV.partes, tris = DV.tris,
+		reserva = DV.reserva, especies = DV.especies, arvores = (DV.arvores or 0) + (DV.pinheiros or 0), pedras = DV.pedras,
+		grama = DV.grama, juncos = DV.juncos, s = math.floor((os.clock() - t0v) * 10) / 10 } or { espera = os.clock() - t0v }
+	check("vegetação montada", DV ~= nil, DV and (DV.instancias .. " instâncias, " .. DV.malhas .. " malhas, ~" .. DV.tris .. " tris") or "sem diagnóstico")
+	if not DV then return end
+	local origens = {}
+	local tudoMalha = true
+	for _, p in ipairs(AJV.PACOTES) do
+		table.insert(origens, p .. "=" .. tostring(DV.origem[p]))
+		if DV.origem[p] ~= "malha" then tudoMalha = false end
+	end
+	check("vegetação: 3 pacotes de malha carregaram", tudoMalha, table.concat(origens, " "))
+	check("vegetação: sem reserva de Parts", DV.reserva == 0, DV.reserva)
+	check("vegetação: orçamento (instâncias, tris)", DV.instancias <= AJV.MAX_INSTANCIAS and DV.tris <= AJV.MAX_TRIS,
+		DV.instancias .. "/" .. AJV.MAX_INSTANCIAS .. ", " .. DV.tris .. "/" .. AJV.MAX_TRIS)
+	check("vegetação: três espécies de árvore", DV.especies.abeto > 0 and DV.especies.betula > 0 and DV.especies.amieiro > 0,
+		DV.especies.abeto .. "/" .. DV.especies.betula .. "/" .. DV.especies.amieiro)
+	local pasta = workspace:FindFirstChild("Vegetacao")
+	local n, okCol, okFid, semTex = 0, true, true, 0
+	local Cat = require(SS.Modules.VegetacaoCatalogo)
+	for _, d in ipairs(pasta and pasta:GetDescendants() or {}) do
+		if d:IsA("MeshPart") then
+			n += 1
+			local info = Cat[d.Name]
+			local tipo = info and info.tipo
+			if d.TextureID == "" then semTex += 1 end
+			if (tipo == "arvore" or tipo == "grama" or tipo == "junco" or tipo == "samambaia" or tipo == "ninfeia") then
+				if d.CanCollide then okCol = false end
+				if d.CollisionFidelity ~= Enum.CollisionFidelity.Box then okFid = false end
+			elseif d.CollisionFidelity ~= Enum.CollisionFidelity.Hull then
+				okFid = false
+			end
+		end
+	end
+	R.vegetacao.meshparts = n
+	check("vegetação: MeshParts no workspace = contagem", n == DV.malhas and n > 300, n .. " / " .. DV.malhas)
+	check("vegetação: plantas e copas sem colisão", okCol)
+	check("vegetação: CollisionFidelity Box nas plantas, Hull nas pedras", okFid)
+	check("vegetação: todas com textura", semTex == 0, semTex)
+	check("céu: nuvens do Terrain", workspace.Terrain:FindFirstChildOfClass("Clouds") ~= nil)
+end)
+
 -- 5. spawner + flutuação
 seguro("barco", function()
 	local Barcos = H.ctx.barcos
@@ -132,6 +185,73 @@ seguro("barco", function()
 	check("parado e em pé", not nan and v.Magnitude < 4 and casco.CFrame.UpVector.Y > 0.9, string.format("v %.2f, up %.3f", v.Magnitude, casco.CFrame.UpVector.Y))
 	Barcos.sair(fake)
 	check("sair remove o barco", Barcos.de(fake) == nil and b.Parent == nil)
+end)
+
+
+-- 6. WILD-PESCA: módulos da pesca, malhas (carpa com ossos e SurfaceAppearance, vara), e o loop com jogador falso pela
+-- API do servidor: lançar -> fisgada -> PUXAR -> briga (política boa) -> peixe no inventário com peso/raridade válidos
+-- -> vender no peixeiro soma o preço do servidor.
+seguro("pesca", function()
+	local Pesca = require(RS.Shared.Pesca)
+	local Esquema = require(RS.Shared.Esquema)
+	local okP, DP = pcall(function() return SS.Diagnostico:Invoke() end)
+	local mp = okP and DP.pesca and DP.pesca.modelos or {}
+	R.pesca = { modelos = mp }
+	check("pesca: serviço iniciado", okP and DP.pesca ~= nil and DP.pesca.servico == true and H.ctx.pesca ~= nil and H.ctx.mercado ~= nil)
+	check("pesca: carpa é a malha com ossos e SurfaceAppearance", mp.peixe == "malha" and (mp.ossos or 0) >= 6 and mp.surface == true,
+		tostring(mp.peixe) .. ", " .. tostring(mp.ossos) .. " ossos, SA " .. tostring(mp.surface))
+	check("pesca: vara é a malha", mp.vara == "malha", mp.vara)
+	check("pesca: peixeiro com prompt", workspace:FindFirstChild("MercadoDePeixe") ~= nil and workspace.MercadoDePeixe:FindFirstChild("VenderPeixes", true) ~= nil)
+	local g = require(SS.Modules.Doca).geometria()
+	local ch = Instance.new("Model")
+	ch.Name = "SmokePescador"
+	local hrp = Instance.new("Part")
+	hrp.Name = "HumanoidRootPart"
+	hrp.Anchored = true
+	hrp.Size = Vector3.new(2, 2, 1)
+	hrp.CFrame = CFrame.new(g.x0, g.topo + 3, g.zCabeca + 1)
+	hrp.Parent = ch
+	local tool = require(SS.Modules.Vara).criarTool(RS.Modelos.Vara)
+	tool.Parent = ch
+	ch.Parent = workspace
+	local fake = { Name = "SmokePesca", UserId = -2, Character = ch }
+	local PD = H.ctx.pd
+	PD.setSessao(fake, Esquema.novo())
+	local S = H.ctx.pesca
+	local ok, ponto = S.lancar(fake, Vector3.new(0, 0, -1), 0.2)
+	check("pesca: lance na água aceito", ok == true, tostring(ponto))
+	local P = Config.PESCA
+	for _ = 1, 60 do
+		if S.estado(fake).fase ~= "voo" then break end
+		S.passo(0.05)
+	end
+	check("pesca: boia pousou (espera)", S.estado(fake).fase == "espera", S.estado(fake).fase)
+	S.fisgarJa(fake)
+	S.passo(0.05)
+	check("pesca: fisgada", S.estado(fake).fase == "fisgada", S.estado(fake).fase)
+	S.puxar(fake)
+	local passos = 0
+	while S.estado(fake).fase == "briga" and passos < 4000 do
+		local b = S.estado(fake).briga
+		S.segurar(fake, b.T < (P.VERDE[1] + P.VERDE[2]) / 2)
+		S.passo(0.05)
+		passos += 1
+	end
+	local d = PD.get(fake)
+	local uid, x = next(d.peixes)
+	local e = x and Pesca.especie(x.e)
+	R.pesca.peixe = x and { especie = x.e, peso = x.p, raridade = x.r, comp = x.c, passos = passos } or { fase = S.estado(fake).fase }
+	check("pesca: peixe no inventário com peso/raridade válidos", e ~= nil and x.p >= e.peso[1] and x.p <= e.peso[2] and x.r == e.raridade,
+		x and (x.e .. " " .. x.p .. " kg, raridade " .. x.r .. ", " .. passos .. " passos") or S.estado(fake).fase)
+	if x then
+		hrp.CFrame = CFrame.new(H.mapa.mercado.posicao + Vector3.new(3, 0, 0))
+		local okV, total = H.ctx.mercado.vender(fake, uid)
+		local preco = Pesca.preco({ especie = x.e, raridade = x.r, peso = x.p })
+		check("pesca: vender no peixeiro soma o preço", okV == true and total == preco and d.dinheiro == preco and d.peixes[uid] == nil,
+			tostring(total) .. " / " .. tostring(preco))
+	end
+	S.sair(fake)
+	ch:Destroy()
 end)
 
 local okD2, D2 = seguro("Diagnostico2", function() return SS.Diagnostico:Invoke() end)
