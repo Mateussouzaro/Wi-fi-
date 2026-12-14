@@ -79,6 +79,18 @@
   "peixe_carpa": {
    "assetId": 111158134211886,
    "arquivo": "carpa.glb"
+  },
+  "peixe_black_bass": {
+   "assetId": 126266766025698,
+   "arquivo": "black_bass.glb"
+  },
+  "peixe_bagre": {
+   "assetId": 117150337930168,
+   "arquivo": "bagre.glb"
+  },
+  "peixe_esturjao_ancestral": {
+   "assetId": 135847878117336,
+   "arquivo": "esturjao_ancestral.glb"
   }
  }
 }

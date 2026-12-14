@@ -147,3 +147,17 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
   VIP: passes com id 0 -> "em_breve": no jogo o VIP só nasce quando os ids dos passes existirem (o smoke força a escolha).
   Smoke real Saved 16: 120/120 (escala medida = dims do info nos 6; flutua no calado; saída no píer) -> **Published v16**.
   **Não conferido:** sem solver na Luau Execution (dirigir, leme/hélice e rastro só no Studio/celular); bancos todos de frente.
+
+## Peixes novos (2026-12-14) — Story: WILD-PEIXES
+- `tools/modelagem/peixe_param.py` agora é multiespécie (dados em `peixes.json`, `herda` = espécie mãe): nadadeiras como dados
+  (dorsal espinhosa com entalhe, adiposa, caudal bifurcada/quadrada/heterocerca), barbilhões, fenda da boca, dentes, escudos,
+  musgo/algas, pintas 2D, mapa emissivo. Mesma cadeia Root->Head->Spine1-4->Tail, <= 2 influências, mapas 1024.
+- **Causa do brilho nas costas da carpa:** o mapa de rugosidade saía TODO ZERO (trocar o colorspace da imagem recém-assada apagava
+  o buffer) -> peixe espelhado. Corrigido (lido antes, convertido de sRGB). Nadadeiras sem AO de folha fina, raios suaves.
+- Models Approved (`assets/modelos/ids.json`, chaves `peixe_<key>`): black_bass, truta, salmao, bagre, lucio, koi_dourada,
+  esturjao_ancestral, truta_espectral, lucio_musgoso, peixe_aurora (chave `peixe_peixe_aurora`) e `peixe_carpa` (carpa v6;
+  `modelos.carpa` continua no v5 até a integração trocar). Faixas reais de comprimento/peso em `<key>_info.json` (`especie`).
+- Truta Espectral (alpha do corpo 0.8) e Peixe Aurora: `emissivo: true` + `texturas/<key>_emissivo.png` (Neon/glow no jogo).
+- Evidência: `production/qa/evidence/wild-peixe-<key>-{1-lado,2-topo,3-34,4-cabeca}.png`, folha `wild-peixes-novos.png`.
+- **Pendente:** boca frontal do bagre/black bass (disco plano com listras claras no close), cabeça do bass ainda estreita;
+  ligar NadoPeixe por espécie (`nado` no info) e trocar a carpa tingida no Config (integração, outro passo).

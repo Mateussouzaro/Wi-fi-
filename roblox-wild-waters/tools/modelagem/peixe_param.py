@@ -104,7 +104,7 @@ if BI:   # ventral protrusible mouth: fleshy lip tube + dark opening
 
 # eyes: domes facing +/-X, proud of the skin so they catch a wet highlight
 TE, RE, AE = P["olho_t"], P["olho_r"] * LB, P.get("olho_ang", 1.1)
-s0 = surf(TE, AE); EYE_C = (abs(s0.x) - 0.5 * RE, s0.y, s0.z)
+s0 = surf(TE, AE); EYE_C = (abs(s0.x) - P.get("olho_fundo", 0.5) * RE, s0.y, s0.z)   # how deep the dome sits
 for sgn in (1, -1):
     c = Vector((sgn * EYE_C[0], EYE_C[1], EYE_C[2])); rings_e = []
     for k in range(1, 6):
