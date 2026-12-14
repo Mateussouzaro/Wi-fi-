@@ -136,11 +136,11 @@ function Interface.criar(playerGui, Config, T, camera)
 		Color3.fromRGB(96, 104, 110), { AnchorPoint = Vector2.new(1, 1), Visible = false })
 	conectar(ui.recolher, function() chamar("recolher") end)
 	-- WILD-EXPERIENCIA: dica da primeira vez (até o 1º lance), ao lado do botão
-	ui.dicaPrimeira = caixa(raiz, "DicaPrimeira", UDim2.fromOffset(200, 64), UDim2.new(1, -220, 1, -40), ESCURO, 0.15,
+	ui.dicaPrimeira = caixa(raiz, "DicaPrimeira", UDim2.fromOffset(160, 76), UDim2.new(1, -220, 1, -40), ESCURO, 0.15,
 		{ AnchorPoint = Vector2.new(1, 1), Visible = false })
 	canto(ui.dicaPrimeira, 12)
 	borda(ui.dicaPrimeira, OURO, 2, 0.2)
-	texto(ui.dicaPrimeira, "Texto", UDim2.new(1, -16, 1, -8), UDim2.fromOffset(8, 4), T.DICA_PRIMEIRA, 14, BRANCO, { TextWrapped = true })
+	texto(ui.dicaPrimeira, "Texto", UDim2.new(1, -16, 1, -8), UDim2.fromOffset(8, 4), T.DICA_PRIMEIRA, 13, BRANCO, { TextWrapped = true })
 	ui.mostrarDica = false
 	-- o botão, a Recolher e as dicas ficam à esquerda do pulo do Roblox (Config.EXPERIENCIA.PULO), em unidades
 	posicionar = function(vp, s)

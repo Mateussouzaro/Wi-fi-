@@ -2,7 +2,7 @@
 -- (Story: WILD-PESCA). LAYOUT(gui, W, H) -> nós posicionados; FOTO(nome) guarda as caixas das telas de PG; FOTOS_IMPRIMIR().
 local function ud2(u) if type(u) == "table" and u.X then return u.X.Scale, u.X.Offset, u.Y.Scale, u.Y.Offset end return 0, 0, 0, 0 end
 local function udim(u) if type(u) == "table" and u.args then return u.args[1] or 0, u.args[2] or 0 end return 0, 0 end
-local GUIC = { Frame = 1, TextLabel = 1, TextButton = 1, ImageLabel = 1, ScrollingFrame = 1, TextBox = 1 }
+local GUIC = { Frame = 1, TextLabel = 1, TextButton = 1, ImageLabel = 1, ScrollingFrame = 1, TextBox = 1, ViewportFrame = 1 }
 local function escalaDe(o) local s = o:FindFirstChildOfClass("UIScale") return s and (s.Scale or 1) or 1 end
 local function filhosGui(o)
 	local t = {}
@@ -150,6 +150,10 @@ local function caixas(nos)
 		local g = o:FindFirstChildOfClass("UIGradient")
 		if g then add("g", grad(g)) end
 		if g and g.Transparency then add("gt", gradT(g.Transparency)) add("gr", tostring(g.Rotation or 0)) end
+		if o.ClassName == "ViewportFrame" then -- WILD-EXPERIENCIA: no render, a vista 3D vira a imagem IMAGENS "1=..."
+			add("im", js("rbxassetid://1"))
+			add("sc", js("ScaleType.Crop"))
+		end
 		if o.ClassName == "ImageLabel" or o.ClassName == "ImageButton" then
 			add("im", js(o.Image or ""))
 			add("sc", js(tostring(o.ScaleType or "")))
@@ -174,12 +178,15 @@ end
 local TAM = { celular = { 640, 360 }, pc = { 1280, 720 } }
 local TAM = { celular = { 640, 360 }, pc = { 1280, 720 } }
 function FOTO(nome)
+	local tams = FOTO_TAM or TAM -- FOTO_TAM = { celular = { W, H } } troca/limita os tamanhos (WILD-EXPERIENCIA: 780 x 360)
 	for _, k in ipairs({ "celular", "pc" }) do
-		local W, H = TAM[k][1], TAM[k][2]
-		TELA(W, H)
-		local partes = {}
-		for _, g in ipairs(TELAS()) do table.insert(partes, caixas(LAYOUT(g, W, H))) end
-		table.insert(FOTOS, { nome = nome .. "-" .. k, W = W, H = H, json = "[" .. table.concat(partes, ",") .. "]" })
+		local W, H = tams[k] and tams[k][1], tams[k] and tams[k][2]
+		if W then
+			TELA(W, H)
+			local partes = {}
+			for _, g in ipairs(TELAS()) do table.insert(partes, caixas(LAYOUT(g, W, H))) end
+			table.insert(FOTOS, { nome = nome .. "-" .. k, W = W, H = H, json = "[" .. table.concat(partes, ",") .. "]" })
+		end
 	end
 	TELA(640, 360)
 end
