@@ -1,0 +1,261 @@
+{
+ "nome": "VIP Exploração 23 (alumínio, casaria)",
+ "tipo": "vip_exploracao",
+ "tris": {
+  "Fittings_Metal": 1268,
+  "Glass": 144,
+  "Hull_Deck": 949,
+  "Hull_Paint": 741,
+  "Motor_Metal": 352,
+  "Motor_Plastic": 408,
+  "Propeller_Blades": 448,
+  "Seat_Driver": 256,
+  "Trim_Plastic": 2184
+ },
+ "texturas_px": {
+  "Seat_Driver": 256,
+  "Hull_Paint": 1024,
+  "Hull_Deck": 1024,
+  "Trim_Plastic": 512,
+  "Fittings_Metal": 512,
+  "Glass": 256,
+  "Motor_Metal": 512,
+  "Motor_Plastic": 512,
+  "Propeller_Blades": 128
+ },
+ "linha_dagua_z": 0.8,
+ "calado": 0.8,
+ "frente": "Blender +Y = Roblox -Z",
+ "eixo_motor": "vertical (Blender Z / Roblox Y)",
+ "eixo_helice": "Blender Y / Roblox Z",
+ "pivo_motor": [
+  0.0,
+  -12.05,
+  2.75
+ ],
+ "hub_helice": [
+  0.0,
+  -13.403,
+  -0.75
+ ],
+ "motores": [
+  {
+   "pivo_empty": "Motor",
+   "helice_empty": "Propeller",
+   "malhas": [
+    "Motor_Plastic",
+    "Motor_Metal",
+    "Propeller_Blades"
+   ],
+   "tipo": "popa",
+   "pivo": [
+    0.0,
+    -12.05,
+    2.75
+   ],
+   "hub": [
+    0.0,
+    -13.403,
+    -0.75
+   ],
+   "pivo_roblox": [
+    0.0,
+    2.75,
+    12.05
+   ],
+   "hub_roblox": [
+    0.0,
+    -0.75,
+    13.403
+   ],
+   "helice_gira_com_motor": true
+  }
+ ],
+ "anexos": {
+  "SeatDriver": {
+   "blender": [
+    1.1,
+    0.0,
+    2.46
+   ],
+   "roblox": [
+    1.1,
+    2.46,
+    -0.0
+   ]
+  },
+  "SeatPassenger1": {
+   "blender": [
+    -1.1,
+    0.0,
+    2.46
+   ],
+   "roblox": [
+    -1.1,
+    2.46,
+    -0.0
+   ]
+  },
+  "SeatPassenger2": {
+   "blender": [
+    -1.4,
+    -10.4,
+    1.96
+   ],
+   "roblox": [
+    -1.4,
+    1.96,
+    10.4
+   ]
+  },
+  "SeatPassenger3": {
+   "blender": [
+    1.4,
+    -10.4,
+    1.96
+   ],
+   "roblox": [
+    1.4,
+    1.96,
+    10.4
+   ]
+  },
+  "Esteira": {
+   "blender": [
+    0.0,
+    -14.203,
+    0.8
+   ],
+   "roblox": [
+    0.0,
+    0.8,
+    14.203
+   ]
+  },
+  "Proa": {
+   "blender": [
+    0.0,
+    8.15,
+    0.8
+   ],
+   "roblox": [
+    0.0,
+    0.8,
+    -8.15
+   ]
+  }
+ },
+ "assentos": {
+  "motorista": "SeatDriver",
+  "passageiros": [
+   "SeatPassenger1",
+   "SeatPassenger2",
+   "SeatPassenger3"
+  ]
+ },
+ "tris_total": 6750,
+ "dims_studs_xyz": [
+  9.18,
+  26.41,
+  10.68
+ ],
+ "comprimento": 26.41,
+ "comprimento_casco": 23.0,
+ "boca": 8.19,
+ "pontal": 2.9,
+ "altura_total": 10.68,
+ "caixa_colisao_roblox": [
+  7.67,
+  2.46,
+  22.31
+ ],
+ "pontos_casco_roblox": [
+  [
+   -2.788,
+   0.0,
+   8.74
+  ],
+  [
+   2.788,
+   0.0,
+   8.74
+  ],
+  [
+   -2.716,
+   0.039,
+   -0.0
+  ],
+  [
+   2.716,
+   0.039,
+   -0.0
+  ],
+  [
+   -1.923,
+   0.35,
+   -4.6
+  ],
+  [
+   1.923,
+   0.35,
+   -4.6
+  ],
+  [
+   0.0,
+   0.0,
+   10.58
+  ],
+  [
+   0.0,
+   0.896,
+   -8.74
+  ]
+ ],
+ "centro_caixa_roblox": {
+  "Fittings_Metal": [
+   0.0,
+   2.869,
+   0.09
+  ],
+  "Glass": [
+   0.0,
+   4.106,
+   -0.604
+  ],
+  "Hull_Deck": [
+   0.0,
+   2.54,
+   -0.0
+  ],
+  "Hull_Paint": [
+   0.0,
+   1.851,
+   -0.0
+  ],
+  "Motor_Metal": [
+   0.0,
+   0.959,
+   12.613
+  ],
+  "Motor_Plastic": [
+   0.0,
+   4.485,
+   12.539
+  ],
+  "Propeller_Blades": [
+   0.102,
+   -0.781,
+   13.496
+  ],
+  "Seat_Driver": [
+   1.1,
+   2.706,
+   0.031
+  ],
+  "Trim_Plastic": [
+   0.0,
+   5.201,
+   -0.155
+  ]
+ }
+}

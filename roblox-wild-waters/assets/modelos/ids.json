@@ -43,6 +43,10 @@
   "barco_lancha": {
    "assetId": 128612309363609,
    "arquivo": "lancha.glb"
+  },
+  "barco_vip_exploracao": {
+   "assetId": 104017969622827,
+   "arquivo": "vip_exploracao.glb"
   }
  }
 }
