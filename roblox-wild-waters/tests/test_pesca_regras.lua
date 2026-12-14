@@ -8,7 +8,7 @@ local P = Config.PESCA
 -- 1. lance: água funda ok; terra, raso, bloqueado, lixo recusados
 local function aguaFunda() return 0, 5 end
 local function semAgua() return nil end
-local function rasa() return 0, 0.5 end
+local function rasa() return 0, 0.2 end
 local o = Vector3.new(0, 3, 0)
 local ok, ponto, d = Pesca.validarLance(o, Vector3.new(0, 0, -1), 1, aguaFunda)
 check(ok and near(d, P.DIST_MAX) and near(ponto.Z, -P.DIST_MAX) and ponto.Y == 0, "lance na água: ponto na superfície, distância máxima")

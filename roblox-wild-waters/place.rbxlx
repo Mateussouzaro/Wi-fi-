@@ -167,11 +167,11 @@ Config.PESCA = {
 	-- lance
 	CARGA_T = 1.1, -- s para a força ir de 0 a 1 (depois volta: vai e vem enquanto segura)
 	FORCA_MIN = 0.12, -- soltar antes disto = lance fraco mínimo
-	DIST_MIN = 10, DIST_MAX = 46, -- alcance do lance (força 0 -> 1), na horizontal a partir do personagem
+	DIST_MIN = 6, DIST_MAX = 36, -- alcance do lance (força 0 -> 1), na horizontal a partir do personagem
 	ALTURA_PONTA = 6, -- altura da ponta da vara acima do HumanoidRootPart no lance (arco)
 	ARCO_ALTURA = 0.35, -- altura do arco = ARCO_ALTURA * distância
 	VOO_T = { 0.55, 1.25 }, -- tempo de voo da boia (dist mín -> máx)
-	PROF_MIN = 1.2, -- profundidade mínima de água no ponto (senão "raso")
+	PROF_MIN = 0.4, -- profundidade mínima de água no ponto (senão "raso")
 	-- espera e mordidas
 	ESPERA = { 4, 11 }, -- s até a fisgada (uniforme)
 	MORDIDAS = { 1, 3 }, -- mordiscadas antes da fisgada
@@ -1034,7 +1034,7 @@ return {
 }
 ]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: ponto de entrada do servidor (Story: WILD-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
 require(game:GetService("ServerStorage"):WaitForChild("Modules"):WaitForChild("Boot")).iniciar()
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">BarcoModelo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta o barco inicial (jon14). Malha enviada pela Open Cloud (Ids.modelos.jon14, InsertService:LoadAsset,
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">BarcoModelo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta o barco inicial (jon14). Malha enviada pela Open Cloud (Ids.modelos.jon14, InsertService:LoadAsset,
 -- como os carros do Roube um Carro); se falhar ou o id for 0, um casco de Parts (reserva). Story: WILD-FATIA.
 -- Estrutura: Model "Barco" { Casco (PrimaryPart, colisão invisível) + malhas soldadas, EixoMotor (Motor6D MotorLeme)
 -- com Motor_*, EixoHelice (Motor6D MotorHelice) com Propeller_Blades, VehicleSeat "Assento", Forca (VectorForce),
@@ -1394,7 +1394,7 @@ Boot.AJUSTES = { VAZIO_Y = -60, VAZIO_INTERVALO = 1 }
 --- Formato do Diagnostico (contrato com tests/teste_no_roblox.luau).
 function Boot.diagnosticoVazio()
 	return { partes = 0, spawn = false, doca = false, terreno = nil, vegetacao = nil, remotos = 0, barcos = 0,
-		origemBarco = nil, erros = {}, passos = {}, autoRun = false }
+		origemBarco = nil, pesca = nil, erros = {}, passos = {}, autoRun = false }
 end
 
 local atual = nil
@@ -1443,8 +1443,8 @@ function Boot.iniciar(opts)
 		pasta = Remotes.criar(RS)
 		diag.remotos = #pasta:GetChildren()
 	end)
-	function ctx.aviso(plr, chave)
-		if pasta and typeof(plr) == "Instance" then pasta.Aviso:FireClient(plr, { chave = chave }) end
+	function ctx.aviso(plr, chave, valor)
+		if pasta and typeof(plr) == "Instance" then pasta.Aviso:FireClient(plr, { chave = chave, valor = valor }) end
 	end
 
 	passo("doca", function()
@@ -1463,12 +1463,78 @@ function Boot.iniciar(opts)
 	passo("barcos", function()
 		ctx.barcos = require(Modules.Barcos).iniciar(ctx)
 	end)
+	-- WILD-PESCA: save, malhas (peixe/vara), mercado de peixe, serviço de pesca e remotos da pesca
+	passo("pesca", function()
+		local Config = require(RS.Shared.Config)
+		local Terreno = require(RS.Shared.Terreno)
+		local PD = require(Modules.PlayerData)
+		local Vara = require(Modules.Vara)
+		local Mercado = require(Modules.Mercado)
+		PD.iniciar({ esperar = opts.teste and function() end or nil })
+		ctx.pd = PD
+		local info = require(Modules.Modelos).preparar(RS)
+		diag.pesca = { modelos = info }
+		ctx.modeloVara = RS.Modelos.Vara
+		local cfM = Mercado.lugar(H.mapa.doca.geometria)
+		local loja = Mercado.construir(workspace, cfM)
+		H.mapa.mercado = loja
+		function ctx.posicao(plr)
+			local ch = plr and plr.Character
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+			return hrp and hrp.Position or nil
+		end
+		function ctx.dados(plr)
+			local r = PD.resumo(plr)
+			if r and pasta and typeof(plr) == "Instance" then pasta.Dados:FireClient(plr, r) end
+		end
+		local function enviar(plr, ev)
+			if pasta and typeof(plr) == "Instance" then pasta.PescaEvento:FireClient(plr, ev) end
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		ctx.pesca = require(Modules.ServidorPesca).iniciar({
+			PlayerData = PD, Vara = Vara, agora = ctx.agora, enviar = enviar, dados = ctx.dados, posicao = ctx.posicao,
+			agua = function(x, z)
+				local h, _, ag = Terreno.coluna(x, z)
+				if not ag then return nil end
+				return ag, ag - h
+			end,
+			bloqueado = function(ponto)
+				local hit = workspace:Raycast(ponto + Vector3.new(0, 30, 0), Vector3.new(0, -30.5, 0), params)
+				return hit ~= nil and hit.Instance ~= nil and not hit.Instance:IsA("Terrain")
+			end,
+		})
+		ctx.mercado = Mercado.iniciar({ PlayerData = PD, posicao = ctx.posicao, dados = ctx.dados, aviso = ctx.aviso, lugar = loja.posicao })
+		loja.prompt.Triggered:Connect(function(plr) enviar(plr, { tipo = "mercado" }) end)
+		pasta.Pesca.OnServerEvent:Connect(function(plr, acao, a, b)
+			local ok, err = pcall(ctx.pesca.pedido, plr, acao, a, b)
+			if not ok then warn("[Boot] Pesca: " .. tostring(err)) end
+		end)
+		pasta.Mercado.OnServerEvent:Connect(function(plr, acao, arg)
+			local ok, err = pcall(ctx.mercado.pedido, plr, acao, arg)
+			if not ok then warn("[Boot] Mercado: " .. tostring(err)) end
+		end)
+		local function entrou(plr)
+			plr.CharacterAdded:Connect(function() task.wait(0.5) Vara.dar(plr, ctx.modeloVara) end)
+			if plr.Character then Vara.dar(plr, ctx.modeloVara) end
+			task.spawn(function()
+				if PD.carregar(plr) then ctx.dados(plr) end
+			end)
+		end
+		Players.PlayerAdded:Connect(entrou)
+		for _, plr in ipairs(Players:GetPlayers()) do entrou(plr) end
+		game:BindToClose(function() PD.fecharTodos(25, task.spawn) end)
+		ctx.autosave = Config.SAVE.AUTO
+		diag.pesca.servico = true
+	end)
 	passo("jogadores", function()
 		Players.PlayerRemoving:Connect(function(plr)
 			if ctx.barcos then
 				local ok, err = pcall(ctx.barcos.sair, plr)
 				if not ok then warn("[Boot] sair: " .. tostring(err)) end
 			end
+			if ctx.pesca then ctx.pesca.sair(plr) end
+			if ctx.pd then task.spawn(ctx.pd.soltar, plr) end
 		end)
 	end)
 	local function vegetacao()
@@ -1484,9 +1550,17 @@ function Boot.iniciar(opts)
 		task.spawn(vegetacao)
 	end
 
-	local acVazio = 0
+	local acVazio, acSave = 0, 0
 	local function laco(dt)
 		if ctx.barcos then seguro("barcos", ctx.barcos.passo, dt, ctx.agora()) end
+		if ctx.pesca then seguro("pesca", ctx.pesca.passo, dt) end
+		if ctx.autosave then
+			acSave += dt
+			if acSave >= ctx.autosave then
+				acSave = 0
+				task.spawn(ctx.pd.salvarSujos)
+			end
+		end
 		acVazio += dt
 		if acVazio >= Boot.AJUSTES.VAZIO_INTERVALO and Players and H.spawnCF then
 			acVazio = 0
@@ -1714,7 +1788,333 @@ function Doca.construir(pai)
 end
 
 return Doca
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta a Região 1 "Rio Esmeralda" no Terrain em tempo de execução (Terrain:WriteVoxels a partir das
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Mercado</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: mercado de peixe na doca (NPC peixeiro de Parts + barraca + ProximityPrompt) e a venda. Story: WILD-PESCA.
+-- design/peixes-venda-raridade.md: vender um, selecionados ou tudo (protegendo favoritos e raros);
+-- preço = Pesca.preco (base × peso/médio × raridade × bônus), SEMPRE calculado aqui (o cliente só manda uids).
+-- Regras: favorito nunca é vendido (tirar a estrela antes); "Vender tudo" com proteger = true pula também raridade >=
+-- Config.VENDA.PROTEGER_RARIDADE; com EXIGE_PEIXEIRO o jogador precisa estar a VENDA.DIST do peixeiro.
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Pesca = require(RS.Shared.Pesca)
+local Terreno = require(RS.Shared.Terreno)
+local V = Config.VENDA
+local Mercado = {}
+
+local function nova(cls, pai, nome, props)
+	local i = Instance.new(cls)
+	i.Name = nome
+	for k, v in pairs(props or {}) do i[k] = v end
+	i.Parent = pai
+	return i
+end
+local function parte(pai, nome, tam, cf, cor, mat, forma)
+	local p = nova("Part", pai, nome, { Size = tam, CFrame = cf, Color = cor, Material = mat or Enum.Material.SmoothPlastic,
+		Anchored = true, TopSurface = Enum.SurfaceType.Smooth, BottomSurface = Enum.SurfaceType.Smooth })
+	if forma then p.Shape = forma end
+	return p
+end
+
+--- Onde fica a barraca: em terra, a oeste do começo do deck (geometria da Doca). -> CFrame (chão, frente para +X/doca)
+function Mercado.lugar(g)
+	local x = g.x0 - Config.DOCA.LARGURA / 2 - 9
+	local z = g.zTerra - 4
+	local h = Terreno.coluna(x, z)
+	return CFrame.new(x, math.max(h, g.topo - 0.3), z) * CFrame.Angles(0, -math.pi / 2, 0) -- frente (-Z local) para +X
+end
+
+--- Monta a barraca e o peixeiro em cf (chão). -> { model, prompt, posicao }
+function Mercado.construir(pai, cf)
+	local m = nova("Model", pai, "MercadoDePeixe")
+	local MAD, MADE = Color3.fromRGB(128, 94, 62), Color3.fromRGB(84, 62, 44)
+	-- barraca: tablado, balcão, gelo com peixes, postes, toldo listrado
+	parte(m, "Tablado", Vector3.new(9, 0.4, 7), cf * CFrame.new(0, 0.2, 0.5), MAD, Enum.Material.WoodPlanks)
+	local balcao = parte(m, "Balcao", Vector3.new(7, 2.4, 1.6), cf * CFrame.new(0, 1.6, -1.8), MAD, Enum.Material.Wood)
+	parte(m, "Gelo", Vector3.new(6.4, 0.25, 1.3), cf * CFrame.new(0, 2.92, -1.8), Color3.fromRGB(214, 236, 244), Enum.Material.Ice)
+	local cores = { Color3.fromRGB(150, 120, 70), Color3.fromRGB(196, 170, 150), Color3.fromRGB(110, 150, 90), Color3.fromRGB(230, 150, 130) }
+	for i = 1, 4 do
+		local p = parte(m, "PeixeGelo", Vector3.new(1.3, 0.3, 0.45), cf * CFrame.new(-2.4 + (i - 1) * 1.6, 3.15, -1.8) * CFrame.Angles(0, 0.25 * (i % 2 == 0 and 1 or -1), 0),
+			cores[i], Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		p.CanCollide = false
+	end
+	for _, x in ipairs({ -4.2, 4.2 }) do
+		for _, z in ipairs({ -2.8, 3.6 }) do
+			parte(m, "Poste", Vector3.new(0.3, 6.2, 0.3), cf * CFrame.new(x, 3.3, z), MADE, Enum.Material.Wood)
+		end
+	end
+	for i = 0, 7 do
+		local cor = i % 2 == 0 and Color3.fromRGB(196, 58, 52) or Color3.fromRGB(240, 232, 214)
+		parte(m, "Toldo", Vector3.new(1.1, 0.12, 7.4), cf * CFrame.new(-3.85 + i * 1.1, 6.5, 0.4) * CFrame.Angles(math.rad(-8), 0, 0), cor, Enum.Material.Fabric)
+	end
+	local placa = parte(m, "Placa", Vector3.new(5, 1.1, 0.2), cf * CFrame.new(0, 7.2, -3.05), MADE, Enum.Material.Wood)
+	local sg = nova("SurfaceGui", placa, "Texto", { Face = Enum.NormalId.Front, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+		PixelsPerStud = 50, LightInfluence = 1 })
+	nova("TextLabel", sg, "Rotulo", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "PEIXARIA",
+		TextScaled = true, Font = Enum.Font.Merriweather, TextColor3 = Color3.fromRGB(245, 230, 200) })
+	-- peixeiro (atrás do balcão, olhando para a frente)
+	local npc = nova("Model", m, "Peixeiro")
+	local pele, roupa, avental = Color3.fromRGB(214, 168, 130), Color3.fromRGB(52, 84, 112), Color3.fromRGB(236, 236, 230)
+	local base = cf * CFrame.new(0, 0.4, 0.4)
+	parte(npc, "PernaE", Vector3.new(0.9, 2, 0.9), base * CFrame.new(-0.5, 1, 0), Color3.fromRGB(46, 46, 52))
+	parte(npc, "PernaD", Vector3.new(0.9, 2, 0.9), base * CFrame.new(0.5, 1, 0), Color3.fromRGB(46, 46, 52))
+	local tronco = parte(npc, "Tronco", Vector3.new(2, 2, 1), base * CFrame.new(0, 3, 0), roupa)
+	parte(npc, "Avental", Vector3.new(1.7, 2.6, 0.12), base * CFrame.new(0, 2.6, -0.56), avental)
+	parte(npc, "BracoE", Vector3.new(0.9, 2, 0.9), base * CFrame.new(-1.45, 3, -0.3) * CFrame.Angles(math.rad(25), 0, 0), pele)
+	parte(npc, "BracoD", Vector3.new(0.9, 2, 0.9), base * CFrame.new(1.45, 3, -0.3) * CFrame.Angles(math.rad(25), 0, 0), pele)
+	local cabeca = parte(npc, "Cabeca", Vector3.new(1.2, 1.2, 1.2), base * CFrame.new(0, 4.6, 0), pele, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	parte(npc, "Chapeu", Vector3.new(0.5, 1.5, 1.5), base * CFrame.new(0, 5.25, 0) * CFrame.Angles(0, 0, math.pi / 2), avental,
+		Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	parte(npc, "Bigode", Vector3.new(0.7, 0.15, 0.12), base * CFrame.new(0, 4.45, -0.6), Color3.fromRGB(70, 50, 36))
+	for _, x in ipairs({ -0.25, 0.25 }) do
+		parte(npc, "Olho", Vector3.new(0.14, 0.14, 0.06), base * CFrame.new(x, 4.75, -0.58), Color3.fromRGB(20, 20, 24))
+	end
+	npc.PrimaryPart = tronco
+	local bb = nova("BillboardGui", cabeca, "Nome", { Size = UDim2.fromOffset(160, 40), StudsOffset = Vector3.new(0, 2.2, 0),
+		AlwaysOnTop = false, MaxDistance = 60 })
+	nova("TextLabel", bb, "Rotulo", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "Peixeiro",
+		TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.4 })
+	local att = nova("Attachment", balcao, "Prompt", { Position = Vector3.new(0, 1.6, 0) })
+	local prompt = nova("ProximityPrompt", att, "VenderPeixes", { ActionText = "Vender peixes", ObjectText = "Peixeiro",
+		HoldDuration = 0, MaxActivationDistance = V.DIST - 2, KeyboardKeyCode = Enum.KeyCode.E, RequiresLineOfSight = false })
+	return { model = m, prompt = prompt, posicao = balcao.Position }
+end
+
+--- ctx = { PlayerData, posicao(plr), dados(plr), aviso(plr, chave, valor), lugar = Vector3 (balcão) } -> serviço
+function Mercado.iniciar(ctx)
+	local S = {}
+	local PD = ctx.PlayerData
+
+	local function perto(plr)
+		if not V.EXIGE_PEIXEIRO then return true end
+		local p = ctx.posicao(plr)
+		return p ~= nil and ctx.lugar ~= nil and (p - ctx.lugar).Magnitude <= V.DIST
+	end
+	S.perto = perto
+
+	local function vendaDe(plr, uids)
+		local d = PD.get(plr)
+		if not d then return false, "sem_dados" end
+		if not perto(plr) then return false, "longe_peixeiro" end
+		local total, n = 0, 0
+		for _, uid in ipairs(uids) do
+			local x = d.peixes[uid]
+			if x and not x.f then
+				local preco = Pesca.preco(PD.peixeDe(x))
+				if preco and PD.tirarPeixe(plr, uid) then
+					total += preco
+					n += 1
+				end
+			end
+		end
+		if n == 0 then return false, "nada_vender" end
+		PD.addDinheiro(plr, total)
+		PD.contar(plr, "vendidos", n)
+		PD.contar(plr, "ganhos", total)
+		if ctx.dados then ctx.dados(plr) end
+		return true, total, n
+	end
+
+	--- Vende um peixe (favorito recusado). -> ok, total | motivo
+	function S.vender(plr, uid)
+		local d = PD.get(plr)
+		if type(uid) ~= "string" or not d or not d.peixes[uid] then return false, "nada_vender" end
+		if d.peixes[uid].f then return false, "favorito" end
+		return vendaDe(plr, { uid })
+	end
+
+	--- Vende os selecionados (favoritos pulados). uids = lista de strings (máx. INVENTARIO.MAX).
+	function S.venderSel(plr, uids)
+		if type(uids) ~= "table" then return false, "nada_vender" end
+		local lista, visto = {}, {}
+		for i, uid in ipairs(uids) do
+			if i > Config.INVENTARIO.MAX then break end
+			if type(uid) == "string" and not visto[uid] then
+				visto[uid] = true
+				table.insert(lista, uid)
+			end
+		end
+		return vendaDe(plr, lista)
+	end
+
+	--- Vende tudo; proteger = pula favoritos e raridade >= PROTEGER_RARIDADE (padrão: a preferência salva).
+	function S.venderTudo(plr, proteger)
+		local d = PD.get(plr)
+		if not d then return false, "sem_dados" end
+		if type(proteger) == "boolean" then d.prefs.protegerRaros = proteger end
+		proteger = d.prefs.protegerRaros
+		local lista = {}
+		for uid, x in pairs(d.peixes) do
+			if not x.f and not (proteger and x.r >= V.PROTEGER_RARIDADE) then table.insert(lista, uid) end
+		end
+		return vendaDe(plr, lista)
+	end
+
+	--- Liga/desliga a estrela de favorito.
+	function S.favorito(plr, uid)
+		local d = PD.get(plr)
+		local x = d and type(uid) == "string" and d.peixes[uid]
+		if not x then return false end
+		x.f = not x.f
+		PD.contar(plr, "lances", 0) -- marca o save como mudado
+		if ctx.dados then ctx.dados(plr) end
+		return true, x.f
+	end
+
+	--- Remoto Mercado.
+	function S.pedido(plr, acao, arg)
+		local ok, a
+		if acao == "vender" then ok, a = S.vender(plr, arg)
+		elseif acao == "vender_sel" then ok, a = S.venderSel(plr, arg)
+		elseif acao == "vender_tudo" then ok, a = S.venderTudo(plr, arg)
+		elseif acao == "favorito" then return S.favorito(plr, arg)
+		elseif acao == "estado" then
+			if ctx.dados then ctx.dados(plr) end
+			return true
+		else return false end
+		if ctx.aviso then
+			if ok then ctx.aviso(plr, "vendido", a) else ctx.aviso(plr, a) end
+		end
+		return ok, a
+	end
+
+	return S
+end
+
+return Mercado
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: malhas da pesca carregadas pelo servidor (InsertService, como o BarcoModelo) e publicadas em
+-- ReplicatedStorage.Modelos para os clientes clonarem (cardumes, peixe na mão, sombra) e para a Tool da vara.
+-- Story: WILD-PESCA.
+--   Modelos.Carpa: Model { Fish (MeshPart com SurfaceAppearance e os Bones Root>Head>Spine1..4>Tail) }.
+--     CONFERIDO num servidor Roblox: o upload do GLB pela Open Cloud mantém os ossos e o skinning
+--     (HasSkinnedMesh = true) e cria a SurfaceAppearance das texturas embutidas. Atributo Origem = "malha".
+--     Reserva (LoadAsset falhou): Fish de Parts sem ossos (Origem = "reserva"): o cliente balança o peixe inteiro.
+--   Modelos.Vara: Model { Cabo, Porta, Molinete, Seg1..4 } (malha Blender) ou Parts de reserva com os mesmos nomes.
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Ids = require(RS.Shared.Ids)
+local Modelos = {}
+
+--- InsertService injetável (testes).
+Modelos.carregar = function(id) return game:GetService("InsertService"):LoadAsset(id) end
+
+local function nova(cls, pai, nome, props)
+	local i = Instance.new(cls)
+	i.Name = nome
+	for k, v in pairs(props or {}) do i[k] = v end
+	i.Parent = pai
+	return i
+end
+local function visual(p)
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+end
+
+local function malha(nome)
+	local id = (Ids.modelos or {})[nome] or 0
+	if id == 0 then return nil, "sem_id" end
+	local ok, res = pcall(Modelos.carregar, id)
+	if not ok or not res then
+		warn("[Modelos] LoadAsset(" .. tostring(id) .. ") falhou: " .. tostring(res))
+		return nil, "erro: " .. tostring(res)
+	end
+	return res, "ok"
+end
+
+--- Peixe de Parts (reserva): corpo elipsoide + cauda + dorsal, comprido em Z (frente = -Z), 2,2 studs como a carpa.
+local function peixeReserva(m)
+	local corpo = nova("Part", m, "Fish", { Size = Vector3.new(0.46, 0.9, 2.1), Color = Color3.fromRGB(150, 120, 70),
+		Material = Enum.Material.SmoothPlastic, Shape = Enum.PartType.Ball })
+	local esf = nova("SpecialMesh", corpo, "Forma", { MeshType = Enum.MeshType.Sphere })
+	esf.Scale = Vector3.new(1, 1, 1)
+	visual(corpo)
+	local cauda = nova("WedgePart", m, "Cauda", { Size = Vector3.new(0.08, 0.8, 0.5), Color = Color3.fromRGB(120, 90, 50),
+		CFrame = CFrame.new(0, 0, 1.15) })
+	visual(cauda)
+	return corpo
+end
+
+--- Carrega as malhas e publica em pai (ReplicatedStorage). -> { peixe = origem, ossos = n, vara = origem }
+function Modelos.preparar(pai)
+	local pasta = pai:FindFirstChild("Modelos") or nova("Folder", pai, "Modelos")
+	local info = {}
+	-- peixe
+	local carpa = nova("Model", pasta, "Carpa")
+	local pacote, motivo = malha("carpa")
+	local fish = nil
+	if pacote then
+		for _, d in ipairs(pacote:GetDescendants()) do
+			if d:IsA("MeshPart") then fish = d break end
+		end
+	end
+	if fish then
+		fish.Parent = carpa
+		fish.Name = "Fish"
+		visual(fish)
+		fish.CFrame = CFrame.new()
+		info.peixe = "malha"
+	else
+		fish = peixeReserva(carpa)
+		info.peixe = "reserva"
+		info.motivoPeixe = motivo
+	end
+	carpa.PrimaryPart = fish
+	local ossos = 0
+	for _, d in ipairs(fish:GetDescendants()) do
+		if d:IsA("Bone") then
+			ossos += 1
+		end
+	end
+	info.ossos = ossos
+	info.surface = fish:FindFirstChildOfClass("SurfaceAppearance") ~= nil
+	carpa:SetAttribute("Origem", info.peixe)
+	carpa:SetAttribute("Ossos", ossos)
+	-- vara
+	local vara = nova("Model", pasta, "Vara")
+	local pv = malha("vara")
+	local n = 0
+	if pv then
+		for _, d in ipairs(pv:GetDescendants()) do
+			if d:IsA("MeshPart") and Config.VARA.CORES[d.Name] then
+				d.Parent = vara
+				d.Color = Config.VARA.CORES[d.Name]
+				d.Anchored = true
+				n += 1
+			end
+		end
+	end
+	if n >= 7 then
+		info.vara = "malha"
+	else
+		vara:ClearAllChildren()
+		Modelos.varaReserva(vara)
+		info.vara = "reserva"
+	end
+	vara:SetAttribute("Origem", info.vara)
+	return info
+end
+
+--- Vara de Parts (reserva) com os mesmos nomes e eixos da malha (vara ao longo de -Z; cabo em z 0,12..0,95).
+function Modelos.varaReserva(m)
+	local S = Config.VARA.SEGMENTOS
+	local function cil(nome, z0, z1, r, y)
+		local p = nova("Part", m, nome, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(z1 - z0, r * 2, r * 2),
+			CFrame = CFrame.new(0, y or 0, -(z0 + z1) / 2) * CFrame.Angles(0, math.pi / 2, 0), Color = Config.VARA.CORES[nome],
+			Material = Enum.Material.SmoothPlastic, Anchored = true })
+		return p
+	end
+	cil("Cabo", -0.95, 0.12, 0.09)
+	cil("Porta", 0.12, 0.5, 0.07)
+	local mol = nova("Part", m, "Molinete", { Size = Vector3.new(0.3, 0.3, 0.45), CFrame = CFrame.new(0, -0.33, -0.3),
+		Color = Config.VARA.CORES.Molinete, Material = Enum.Material.Metal, Anchored = true })
+	mol.Shape = Enum.PartType.Block
+	local raios = { 0.055, 0.042, 0.031, 0.021, 0.012 }
+	for k = 1, 4 do cil("Seg" .. k, S[k], S[k + 1], (raios[k] + raios[k + 1]) / 2) end
+end
+
+return Modelos
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta a Região 1 "Rio Esmeralda" no Terrain em tempo de execução (Terrain:WriteVoxels a partir das
 -- funções puras de Shared/Terreno), a água do Terrain (cor, transparência, reflexo, ondas), a cachoeira (cunha de água +
 -- névoa e espuma de partículas) e as paredes invisíveis que seguram o barco no trecho. Story: WILD-FATIA.
 -- Nunca toca em Lighting.Technology (só o build.py grava no arquivo do lugar).
@@ -1877,7 +2277,578 @@ function Mundo.construir(pai, opts)
 end
 
 return Mundo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Vegetacao</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: vegetação e rochas da Região 1 (Parts ancoradas, posições determinísticas pela Config.MUNDO.SEMENTE):
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: save do jogador (adaptado do PlayerData do Roube um Carro). Story: WILD-PESCA.
+-- Esquema = Shared/Esquema (versionado). Dados só mudam por aqui.
+-- * Carregar: TENTATIVAS leituras com espera crescente; se todas falharem, o jogador joga com dados TEMPORÁRIOS e nada
+--   é salvo (não sobrescreve o save real).
+-- * Trava de sessão: cada save grava lockServer/lockTime; ao carregar, se outro servidor segura a trava (recente),
+--   espera ele soltar (TRAVA.TENTATIVAS leituras) e depois carrega assim mesmo. O save de saída solta a trava.
+-- * Save de versão futura (Esquema.migrar -> "futuro"): joga, mas nunca salva por cima.
+-- * Salvar: UpdateAsync com TENTATIVAS e espera; autosave dos "sujos" a cada Config.SAVE.AUTO s (Boot); BindToClose.
+local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Esquema = require(RS.Shared.Esquema)
+local Pesca = require(RS.Shared.Pesca)
+
+local PlayerData = {}
+PlayerData.TENTATIVAS = 3
+PlayerData.TRAVA = { SEGUNDOS = 30, TENTATIVAS = 5, ESPERA = 2 }
+
+local ctx = nil
+local sessoes, podeSalvarT, sujos, salvando = {}, {}, {}, {}
+local loja = nil
+local contadorUid = 0
+
+local function store()
+	if not loja then loja = DataStoreService:GetDataStore(Config.SAVE.LOJA) end
+	return loja
+end
+local function chave(plr) return "J_" .. tostring(plr.UserId) end
+local function job()
+	local ok, j = pcall(function() return game.JobId end)
+	return (ok and type(j) == "string" and j ~= "") and j or "local"
+end
+local function esperar(s) if ctx and ctx.esperar then ctx.esperar(s) else task.wait(s) end end
+
+--- ctx opcional: { esperar(s), mudou(plr) }
+function PlayerData.iniciar(c) ctx = c end
+
+--- uid novo (GUID; sem HttpService, um contador).
+function PlayerData.novoUid(): string
+	local ok, g = pcall(function() return HttpService:GenerateGUID(false) end)
+	if ok and type(g) == "string" and g ~= "" then return g end
+	contadorUid += 1
+	return string.format("p-%s-%d", job(), contadorUid)
+end
+
+--- Carrega (bloqueia: tentativas e espera da trava). -> dados, ou nil se o jogador já saiu.
+function PlayerData.carregar(plr)
+	local ok, res
+	for i = 1, PlayerData.TENTATIVAS do
+		ok, res = pcall(function() return store():GetAsync(chave(plr)) end)
+		if ok then break end
+		esperar(i)
+	end
+	local T, leituras = PlayerData.TRAVA, 1
+	while ok and leituras < T.TENTATIVAS and type(res) == "table" and res.lockServer ~= nil and res.lockServer ~= job()
+		and type(res.lockTime) == "number" and os.time() - res.lockTime < T.SEGUNDOS do
+		esperar(T.ESPERA)
+		leituras += 1
+		local ok2, r2 = pcall(function() return store():GetAsync(chave(plr)) end)
+		if ok2 then res = r2 end
+	end
+	if typeof(plr) == "Instance" and plr.Parent == nil then return nil end
+	local d, estado
+	if ok then
+		d, estado = Esquema.migrar(res)
+		podeSalvarT[plr] = estado ~= "futuro"
+		if estado == "futuro" then warn("[PlayerData] save de versão futura; não será salvo", plr.Name) end
+	else
+		warn("[PlayerData] não consegui carregar", plr.Name, res)
+		d = Esquema.novo()
+		podeSalvarT[plr] = false
+	end
+	sessoes[plr] = d
+	return d
+end
+
+function PlayerData.get(plr) return sessoes[plr] end
+function PlayerData.podeSalvar(plr): boolean return sessoes[plr] ~= nil and podeSalvarT[plr] == true end
+--- Sessão sem DataStore (testes, smoke): nunca salva.
+function PlayerData.setSessao(plr, d) sessoes[plr] = d podeSalvarT[plr] = false end
+
+local function sujar(plr)
+	sujos[plr] = true
+	if ctx and ctx.mudou then ctx.mudou(plr) end
+end
+
+--- Salva agora (bloqueia). soltar = save de saída (solta a trava). -> true só se o DataStore gravou.
+function PlayerData.salvar(plr, soltar: boolean?): boolean
+	local d = sessoes[plr]
+	if not d or not podeSalvarT[plr] then return false end
+	local ok, err
+	for i = 1, PlayerData.TENTATIVAS do
+		ok, err = pcall(function()
+			store():UpdateAsync(chave(plr), function(salvo)
+				if type(salvo) == "table" and (tonumber(salvo.versao) or 0) > Esquema.VERSAO then return nil end -- nunca rebaixa
+				d.lockServer = (not soltar) and job() or nil
+				d.lockTime = os.time()
+				return d
+			end)
+		end)
+		if ok then break end
+		esperar(i)
+	end
+	if ok then sujos[plr] = nil else warn("[PlayerData] falha ao salvar", plr.Name, err) end
+	return ok
+end
+
+--- Autosave: salva quem mudou (Boot chama a cada Config.SAVE.AUTO s).
+function PlayerData.salvarSujos()
+	for plr in pairs(sujos) do
+		if sessoes[plr] and not salvando[plr] then PlayerData.salvar(plr, false) end
+	end
+end
+
+--- Saída: salva soltando a trava e apaga a sessão.
+function PlayerData.soltar(plr)
+	if not salvando[plr] then
+		salvando[plr] = true
+		PlayerData.salvar(plr, true)
+		salvando[plr] = nil
+	end
+	sessoes[plr], podeSalvarT[plr], sujos[plr] = nil, nil, nil
+end
+
+--- BindToClose: salva todos (rodar = task.spawn no jogo) e espera até o prazo.
+function PlayerData.fecharTodos(prazo: number?, rodar)
+	local pend = 0
+	rodar = rodar or function(f) f() end
+	for plr in pairs(sessoes) do
+		if not salvando[plr] then
+			salvando[plr] = true
+			pend += 1
+			rodar(function()
+				PlayerData.salvar(plr, true)
+				salvando[plr] = nil
+				pend -= 1
+			end)
+		end
+	end
+	local t0 = os.clock()
+	while pend > 0 and os.clock() - t0 < (prazo or 25) do task.wait(0.1) end
+end
+
+-- ---------------------------------------------------------------- dinheiro, xp, peixes
+
+--- Soma (ou tira, n < 0) dinheiro; recusa se ficaria negativo. -> true se mudou
+function PlayerData.addDinheiro(plr, n: number): boolean
+	local d = sessoes[plr]
+	if not d or not Pesca.numero(n) then return false end
+	n = math.floor(n)
+	if d.dinheiro + n < 0 then return false end
+	d.dinheiro += n
+	sujar(plr)
+	return true
+end
+
+--- Soma XP. -> nível antes, nível depois
+function PlayerData.addXp(plr, n: number)
+	local d = sessoes[plr]
+	if not d or not Pesca.numero(n) or n <= 0 then return nil, nil end
+	local antes = Pesca.nivelDe(d.xp)
+	d.xp += math.floor(n)
+	sujar(plr)
+	return antes, (Pesca.nivelDe(d.xp))
+end
+
+--- Põe o peixe (de Pesca.rolarPeixe) no inventário. -> uid, recorde (bool) | nil se cheio/inválido
+function PlayerData.addPeixe(plr, p)
+	local d = sessoes[plr]
+	if not d then return nil end
+	if Esquema.contar(d) >= Config.INVENTARIO.MAX then return nil end
+	local x = { e = p.especie, p = p.peso, c = p.comp, r = p.raridade, t = os.time(), f = false }
+	if not Esquema.peixeValido(x) then return nil end
+	local uid = PlayerData.novoUid()
+	d.peixes[uid] = x
+	local recorde = (d.recordes[x.e] or 0) < x.p
+	if recorde then d.recordes[x.e] = x.p end
+	d.stats.capturas += 1
+	sujar(plr)
+	return uid, recorde
+end
+
+--- Tira o peixe do inventário. -> registro ou nil
+function PlayerData.tirarPeixe(plr, uid)
+	local d = sessoes[plr]
+	local x = d and type(uid) == "string" and d.peixes[uid]
+	if not x then return nil end
+	d.peixes[uid] = nil
+	sujar(plr)
+	return x
+end
+
+--- Conta um evento em stats (capturas, vendidos, arrebentou, escapou, lances...).
+function PlayerData.contar(plr, campo, n)
+	local d = sessoes[plr]
+	if d and type(d.stats[campo]) == "number" then
+		d.stats[campo] += (n or 1)
+		sujar(plr)
+	end
+end
+
+--- Registro do save -> peixe das regras ({ especie, raridade, peso, comp }).
+function PlayerData.peixeDe(x) return { especie = x.e, raridade = x.r, peso = x.p, comp = x.c } end
+
+--- Resumo para o cliente (remoto Dados).
+function PlayerData.resumo(plr)
+	local d = sessoes[plr]
+	if not d then return nil end
+	local nivel, dentro, prox = Pesca.nivelDe(d.xp)
+	local peixes = {}
+	for uid, x in pairs(d.peixes) do
+		peixes[uid] = { especie = x.e, peso = x.p, comp = x.c, raridade = x.r, t = x.t, favorito = x.f,
+			preco = Pesca.preco(PlayerData.peixeDe(x)) }
+	end
+	return { dinheiro = d.dinheiro, xp = d.xp, nivel = nivel, xpNivel = dentro, xpProx = prox, peixes = peixes,
+		max = Config.INVENTARIO.MAX, protegerRaros = d.prefs.protegerRaros, temporario = not podeSalvarT[plr] }
+end
+
+--- Só para testes.
+function PlayerData._reiniciar() sessoes, podeSalvarT, sujos, salvando, loja = {}, {}, {}, {}, nil end
+
+return PlayerData
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">ServidorPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: loop de pesca AUTORITATIVO no servidor (regras em Shared/Pesca, números em Config.PESCA). Story: WILD-PESCA.
+-- Máquina de estados por jogador (tabela de transições TRANSICOES; nenhuma outra é possível):
+--   ocioso --lancar--> voo --(VOO_T)--> espera --(agenda: sombra, mordidas)--> fisgada --puxar--> briga
+--   fisgada --(JANELA sem puxar)--> espera (perdeu a isca; nova agenda)
+--   briga --pego--> segura --(SEGURA_T)--> ocioso;   briga --arrebentou|escapou--> ocioso
+--   voo|espera|fisgada|briga --recolher / vara guardada / longe demais--> ocioso
+-- O cliente só manda intenções (Remotes "Pesca"): direção + força do lance, puxar, segurar (bool), recolher. O servidor
+-- calcula o ponto, valida a água, sorteia o peixe, simula a briga e põe o peixe no save.
+-- Atributos no Player (todos os clientes desenham a boia, a linha e as poses): Pesca (fase), PescaAlvo (Vector3),
+-- PescaVoo (s), PescaInicio (hora do servidor), PescaMordida (hora da última mordida), PescaTensao (0..1, passo 0,05),
+-- PescaPeixe / PescaComp (espécie e cm do peixe na mão).
+-- Eventos ao dono (PescaEvento): lancou {ponto, voo, dist} | invalido {motivo} | pousou | sombra | mordida |
+--   fisgada {janela} | perdeu_isca | briga {T, E, D, D0, corrida} | fim {resultado, peixe?}
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Pesca = require(RS.Shared.Pesca)
+local P = Config.PESCA
+local ServidorPesca = {}
+
+ServidorPesca.TRANSICOES = {
+	ocioso = { voo = true },
+	voo = { espera = true, ocioso = true },
+	espera = { fisgada = true, ocioso = true },
+	fisgada = { briga = true, espera = true, ocioso = true },
+	briga = { segura = true, ocioso = true },
+	segura = { ocioso = true },
+}
+
+--- ctx = { PlayerData, Vara (equipada), agora(), enviar(plr, evento), dados(plr), posicao(plr) -> Vector3?,
+---   agua(x, z) -> nivel, prof, bloqueado(ponto) -> bool, rng?() } -> serviço
+function ServidorPesca.iniciar(ctx)
+	local S = {}
+	local estados = {}
+	local rng = ctx.rng or (function()
+		local r = Random.new()
+		return function() return r:NextNumber() end
+	end)()
+	local forcado = {} -- [plr] = peixe (smoke/testes)
+
+	local function attr(plr, k, v) if typeof(plr) == "Instance" then plr:SetAttribute(k, v) end end
+	local function enviar(plr, ev) if ctx.enviar then ctx.enviar(plr, ev) end end
+
+	local function mudar(plr, st, fase)
+		assert(ServidorPesca.TRANSICOES[st.fase][fase], "transição inválida " .. st.fase .. " -> " .. fase)
+		st.fase = fase
+		attr(plr, "Pesca", fase)
+		attr(plr, "PescaInicio", ctx.agora())
+		if fase == "ocioso" then
+			st.briga, st.peixe, st.segurando = nil, nil, false
+			attr(plr, "PescaTensao", 0)
+			attr(plr, "PescaAlvo", nil)
+		end
+	end
+
+	local function estado(plr)
+		local st = estados[plr]
+		if not st then
+			st = { fase = "ocioso", ultimo = -math.huge, segurando = false }
+			estados[plr] = st
+		end
+		return st
+	end
+	S.estado = function(plr) return estado(plr) end
+
+	--- Lança na direção dir com força 0..1. -> true, ponto | false, motivo
+	function S.lancar(plr, dir, forca)
+		local st = estado(plr)
+		if st.fase ~= "ocioso" then return false, "ocupado" end
+		if not ctx.Vara.equipada(plr) then return false, "sem_vara" end
+		local d = ctx.PlayerData.get(plr)
+		if not d then return false, "sem_dados" end
+		if require(RS.Shared.Esquema).contar(d) >= Config.INVENTARIO.MAX then return false, "inventario_cheio" end
+		local pos = ctx.posicao(plr)
+		if not pos then return false, "argumento" end
+		local ok, ponto, dist = Pesca.validarLance(pos, dir, forca, ctx.agua, ctx.bloqueado)
+		if not ok then return false, ponto end
+		st.ponto, st.dist, st.t = ponto, dist, Pesca.vooT(dist)
+		mudar(plr, st, "voo")
+		attr(plr, "PescaAlvo", ponto)
+		attr(plr, "PescaVoo", st.t)
+		ctx.PlayerData.contar(plr, "lances")
+		enviar(plr, { tipo = "lancou", ponto = ponto, voo = st.t, dist = dist })
+		return true, ponto
+	end
+
+	local function novaAgenda(st, extra)
+		st.agenda = Pesca.agenda(rng)
+		st.idx, st.te = 1, -(extra or 0)
+	end
+
+	--- Toca PUXAR (só vale na janela da fisgada). -> true | false, motivo
+	function S.puxar(plr)
+		local st = estado(plr)
+		if st.fase ~= "fisgada" then return false, "fora_da_janela" end
+		local pos = ctx.posicao(plr) or st.ponto
+		local dist = math.sqrt((pos.X - st.ponto.X) ^ 2 + (pos.Z - st.ponto.Z) ^ 2)
+		st.briga = Pesca.novaBriga(st.peixe, math.max(dist, P.POUSO + 4), Config.VARA)
+		st.envio = 0
+		mudar(plr, st, "briga")
+		enviar(plr, { tipo = "briga", T = st.briga.T, E = 1, D = st.briga.D, D0 = st.briga.D0, corrida = false, inicio = true })
+		return true
+	end
+
+	--- Botão REEL (segurar = true/false).
+	function S.segurar(plr, sim)
+		if type(sim) ~= "boolean" then return false end
+		estado(plr).segurando = sim
+		return true
+	end
+
+	--- Recolhe a linha (cancela). Na briga, o peixe escapa.
+	function S.recolher(plr, motivo)
+		local st = estado(plr)
+		if st.fase == "ocioso" or st.fase == "segura" then return false end
+		if st.fase == "briga" then
+			ctx.PlayerData.contar(plr, "escapou")
+			enviar(plr, { tipo = "fim", resultado = "escapou" })
+		else
+			enviar(plr, { tipo = "fim", resultado = motivo or "recolheu" })
+		end
+		mudar(plr, st, "ocioso")
+		return true
+	end
+
+	--- Pedido do remoto (valida tipo e ritmo). -> ok, motivo
+	function S.pedido(plr, acao, a, b)
+		local st = estado(plr)
+		local agora = ctx.agora()
+		if acao == "segurar" then return S.segurar(plr, a) end
+		if agora - st.ultimo < P.LIMITE_REQ then return false, "devagar" end
+		st.ultimo = agora
+		if acao == "lancar" then
+			if typeof(a) ~= "Vector3" or type(b) ~= "number" then
+				enviar(plr, { tipo = "invalido", motivo = "argumento" })
+				return false, "argumento"
+			end
+			local ok, mot = S.lancar(plr, a, b)
+			if not ok then enviar(plr, { tipo = "invalido", motivo = mot }) end
+			return ok, mot
+		elseif acao == "puxar" then
+			return S.puxar(plr)
+		elseif acao == "recolher" then
+			return S.recolher(plr)
+		end
+		return false, "argumento"
+	end
+
+	--- Só servidor (smoke/testes): o próximo peixe fisgado deste jogador.
+	function S.forcarPeixe(plr, peixe) forcado[plr] = peixe end
+	--- Só servidor (smoke/testes): a fisgada acontece já no próximo passo.
+	function S.fisgarJa(plr)
+		local st = estado(plr)
+		if st.fase == "espera" then
+			st.agenda = { { 0, "fisgada" } }
+			st.idx, st.te = 1, 0
+		end
+	end
+
+	local function pegou(plr, st)
+		local p = st.peixe
+		local uid, recorde = ctx.PlayerData.addPeixe(plr, p)
+		if not uid then
+			enviar(plr, { tipo = "fim", resultado = "inventario_cheio" })
+			mudar(plr, st, "ocioso")
+			return
+		end
+		ctx.PlayerData.addXp(plr, Pesca.xp(p))
+		mudar(plr, st, "segura")
+		st.t = P.SEGURA_T
+		attr(plr, "PescaPeixe", p.especie)
+		attr(plr, "PescaComp", p.comp)
+		enviar(plr, { tipo = "fim", resultado = "pego", peixe = { uid = uid, especie = p.especie, raridade = p.raridade, peso = p.peso,
+			comp = p.comp, preco = Pesca.preco(p), xp = Pesca.xp(p), recorde = recorde } })
+		if ctx.dados then ctx.dados(plr) end
+	end
+
+	local function passoJogador(plr, st, dt)
+		local f = st.fase
+		if f == "ocioso" then return end
+		if f ~= "segura" and not ctx.Vara.equipada(plr) then
+			S.recolher(plr, "sem_vara")
+			return
+		end
+		if f == "voo" then
+			st.t -= dt
+			if st.t <= 0 then
+				mudar(plr, st, "espera")
+				novaAgenda(st)
+				enviar(plr, { tipo = "pousou", ponto = st.ponto })
+			end
+		elseif f == "espera" then
+			local pos = ctx.posicao(plr)
+			if pos and math.sqrt((pos.X - st.ponto.X) ^ 2 + (pos.Z - st.ponto.Z) ^ 2) > P.LINHA_MAX then
+				S.recolher(plr, "longe")
+				return
+			end
+			st.te += dt
+			while st.agenda[st.idx] and st.agenda[st.idx][1] <= st.te do
+				local ev = st.agenda[st.idx][2]
+				st.idx += 1
+				if ev == "fisgada" then
+					st.peixe = forcado[plr] or Pesca.rolarPeixe(Pesca.regiaoEm(st.ponto.X), rng)
+					forcado[plr] = nil
+					st.t = P.JANELA
+					mudar(plr, st, "fisgada")
+					attr(plr, "PescaMordida", ctx.agora())
+					enviar(plr, { tipo = "fisgada", janela = P.JANELA })
+					break
+				end
+				if ev == "mordida" then attr(plr, "PescaMordida", ctx.agora()) end
+				enviar(plr, { tipo = ev })
+			end
+		elseif f == "fisgada" then
+			st.t -= dt
+			if st.t <= 0 then
+				mudar(plr, st, "espera")
+				novaAgenda(st, P.PERDEU_ISCA_ESPERA[1] + rng() * (P.PERDEU_ISCA_ESPERA[2] - P.PERDEU_ISCA_ESPERA[1]))
+				enviar(plr, { tipo = "perdeu_isca" })
+			end
+		elseif f == "briga" then
+			local b = Pesca.passoBriga(st.briga, st.segurando, dt, rng)
+			st.envio += dt
+			local tens = math.floor(b.T * 20 + 0.5) / 20
+			if tens ~= st.tensAttr then
+				st.tensAttr = tens
+				attr(plr, "PescaTensao", tens)
+			end
+			if b.resultado == "pego" then
+				pegou(plr, st)
+			elseif b.resultado then
+				ctx.PlayerData.contar(plr, b.resultado)
+				enviar(plr, { tipo = "fim", resultado = b.resultado })
+				mudar(plr, st, "ocioso")
+			elseif st.envio >= 1 / P.ENVIO_HZ then
+				st.envio = 0
+				enviar(plr, { tipo = "briga", T = b.T, E = b.E, D = b.D, D0 = b.D0, corrida = b.corrida > 0 })
+			end
+		elseif f == "segura" then
+			st.t -= dt
+			if st.t <= 0 then
+				attr(plr, "PescaPeixe", nil)
+				mudar(plr, st, "ocioso")
+			end
+		end
+	end
+
+	--- Heartbeat do servidor.
+	function S.passo(dt)
+		for plr, st in pairs(estados) do
+			local ok, err = pcall(passoJogador, plr, st, dt)
+			if not ok then
+				warn("[ServidorPesca] " .. tostring(err))
+				st.fase = "ocioso"
+				attr(plr, "Pesca", "ocioso")
+			end
+		end
+	end
+
+	--- Jogador saiu.
+	function S.sair(plr)
+		estados[plr] = nil
+		forcado[plr] = nil
+	end
+
+	return S
+end
+
+return ServidorPesca
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Vara</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: a vara de pesca (Tool) de cada jogador, montada do ReplicatedStorage.Modelos.Vara. Story: WILD-PESCA.
+-- Tool { Handle (Part invisível: -Z = direção da vara, Y = cima), Cabo/Porta/Molinete soldados, Seg1..Seg4 em cadeia de
+-- Motor6D "Junta" (Seg_k.Junta: o cliente enverga a vara girando o Transform), Seg4.Ponta (Attachment da linha) }.
+-- Tool.Grip: mão no cabo, vara inclinada Config.VARA.INCLINACAO para cima. NÃO conferido no Studio (ajustar no Config).
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local V = Config.VARA
+local Vara = {}
+
+local CABO_CENTRO = 0.415 -- distância (studs) do centro do cabo à base da vara (y = 0 do vara_param.py)
+local MAO = 0.2 -- a mão fica a isto do centro do cabo, para a frente
+
+local function nova(cls, pai, nome, props)
+	local i = Instance.new(cls)
+	i.Name = nome
+	for k, v in pairs(props or {}) do i[k] = v end
+	i.Parent = pai
+	return i
+end
+
+--- Monta a Tool a partir do modelo (Modelos.Vara). -> Tool
+function Vara.criarTool(modelo)
+	local t = Instance.new("Tool")
+	t.Name = V.NOME
+	t.ToolTip = "Vara de pesca"
+	t.CanBeDropped = false
+	t.RequiresHandle = true
+	local cabo, ponta = modelo:FindFirstChild("Cabo"), modelo:FindFirstChild("Seg4")
+	local dir = (ponta.Position - cabo.Position).Unit
+	local base = CFrame.lookAt(cabo.Position, cabo.Position + dir) -- -Z = direção da vara
+	local handle = nova("Part", t, "Handle", { Size = Vector3.new(0.25, 0.25, 0.6), Transparency = 1, CanCollide = false,
+		Massless = true, CFrame = base })
+	local partes = {}
+	for _, n in ipairs({ "Cabo", "Porta", "Molinete", "Seg1", "Seg2", "Seg3", "Seg4" }) do
+		local p = modelo:FindFirstChild(n):Clone()
+		p.Anchored = false
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.Massless = true
+		p.Parent = t
+		partes[n] = p
+	end
+	for _, n in ipairs({ "Cabo", "Porta", "Molinete" }) do nova("WeldConstraint", partes[n], "Solda", { Part0 = handle, Part1 = partes[n] }) end
+	-- cadeia de juntas na base de cada segmento
+	local anterior = handle
+	for k = 1, 4 do
+		local seg = partes["Seg" .. k]
+		local junta = base * CFrame.new(0, 0, -(V.SEGMENTOS[k] + CABO_CENTRO))
+		nova("Motor6D", seg, "Junta", { Part0 = anterior, Part1 = seg, C0 = anterior.CFrame:ToObjectSpace(junta),
+			C1 = seg.CFrame:ToObjectSpace(junta) })
+		anterior = seg
+	end
+	local tip = base * CFrame.new(0, 0, -(V.SEGMENTOS[5] + CABO_CENTRO))
+	nova("Attachment", partes.Seg4, "Ponta", { CFrame = partes.Seg4.CFrame:ToObjectSpace(tip) })
+	-- mão a MAO à frente do centro do cabo; vara gira 180° (molinete para baixo) e sobe INCLINACAO (ver cabeçalho)
+	t.Grip = CFrame.new(0, 0, -MAO) * CFrame.Angles(0, 0, -math.pi) * CFrame.Angles(V.INCLINACAO, 0, 0)
+	t:SetAttribute("Vara", true)
+	return t
+end
+
+--- A vara está na mão (equipada) do jogador?
+function Vara.equipada(plr): boolean
+	local ch = typeof(plr) == "Instance" and plr.Character or (type(plr) == "table" and plr.Character)
+	if not ch then return false end
+	local t = ch:FindFirstChild(V.NOME)
+	return t ~= nil and t:IsA("Tool")
+end
+
+--- Dá a vara ao jogador (mochila), se ele ainda não tem. modelo = Modelos.Vara
+function Vara.dar(plr, modelo)
+	local mochila = plr:FindFirstChildOfClass("Backpack")
+	if not mochila or not modelo then return nil end
+	if mochila:FindFirstChild(V.NOME) or (plr.Character and plr.Character:FindFirstChild(V.NOME)) then return nil end
+	local t = Vara.criarTool(modelo)
+	t.Parent = mochila
+	return t
+end
+
+return Vara
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Vegetacao</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: vegetação e rochas da Região 1 (Parts ancoradas, posições determinísticas pela Config.MUNDO.SEMENTE):
 -- árvores folhosas e pinheiros nos morros, arbustos, juncos na beira d'água, pedras nas margens rochosas e ninféias nos
 -- rasos. Folhagem sem colisão e sem consulta (CanQuery) para não pesar na física. Modelos 3D vêm depois. Story: WILD-FATIA.
 local RS = game:GetService("ReplicatedStorage")
@@ -2085,7 +3056,35 @@ function Vegetacao.construir(pai, area, espera)
 end
 
 return Vegetacao
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Barco</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o piloto do barco (cliente). Story: WILD-FATIA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">VegetacaoCatalogo</string><ProtectedString name="Source"><![CDATA[-- GERADO por tools/modelagem/vegetacao_param.py (Blender). NÃO EDITAR. Story: WILD-AMBIENTE.
+-- Por malha: pacote (Ids.modelos), tipo, tris, tamanho (studs, eixos do Roblox) e centro = centro da caixa
+-- relativo ao ponto de apoio (chão / superfície da água). Árvores: raio e altura do colisor do tronco.
+return {
+	Abeto1 = { pacote = "veg_arvores", tipo = "arvore", especie = "abeto", tris = 2620, tamanho = Vector3.new(22.827, 47.407, 22.401), centro = Vector3.new(0.136, 22.896, 0.28), raioTronco = 1.208, alturaTronco = 16.1 },
+	Abeto2 = { pacote = "veg_arvores", tipo = "arvore", especie = "abeto", tris = 2500, tamanho = Vector3.new(22.675, 40.039, 23.123), centro = Vector3.new(-0.232, 18.581, 0.028), raioTronco = 1.035, alturaTronco = 13.3 },
+	Abeto3 = { pacote = "veg_arvores", tipo = "arvore", especie = "abeto", tris = 2356, tamanho = Vector3.new(22.087, 57.407, 22.303), centro = Vector3.new(-0.095, 27.896, 0.064), raioTronco = 1.38, alturaTronco = 22.4 },
+	Amieiro1 = { pacote = "veg_arvores", tipo = "arvore", especie = "amieiro", tris = 2846, tamanho = Vector3.new(29.374, 34.496, 26.009), centro = Vector3.new(-0.403, 16.437, 1.213), raioTronco = 1.15, alturaTronco = 13.5 },
+	Amieiro2 = { pacote = "veg_arvores", tipo = "arvore", especie = "amieiro", tris = 2766, tamanho = Vector3.new(25.935, 27.053, 26.232), centro = Vector3.new(-0.125, 12.716, 0.197), raioTronco = 1.035, alturaTronco = 11.7 },
+	Amieiro3 = { pacote = "veg_arvores", tipo = "arvore", especie = "amieiro", tris = 2846, tamanho = Vector3.new(24.913, 37.192, 25.256), centro = Vector3.new(0.998, 17.782, 0.802), raioTronco = 1.208, alturaTronco = 15.3 },
+	Betula1 = { pacote = "veg_arvores", tipo = "arvore", especie = "betula", tris = 2768, tamanho = Vector3.new(19.204, 37.414, 17.791), centro = Vector3.new(-0.129, 17.902, 0.15), raioTronco = 0.713, alturaTronco = 16.2 },
+	Betula2 = { pacote = "veg_arvores", tipo = "arvore", especie = "betula", tris = 2796, tamanho = Vector3.new(21.053, 34.106, 21.412), centro = Vector3.new(1.566, 16.243, 0.06), raioTronco = 0.992, alturaTronco = 14.85 },
+	Falesia1 = { pacote = "veg_rochas", tipo = "falesia", tris = 1300, tamanho = Vector3.new(26.492, 15.449, 14.216), centro = Vector3.new(0.993, 5.889, 1.197) },
+	Falesia2 = { pacote = "veg_rochas", tipo = "falesia", tris = 1300, tamanho = Vector3.new(19.161, 16.872, 14.034), centro = Vector3.new(-0.247, 6.025, 1.359) },
+	Grama1 = { pacote = "veg_margem", tipo = "grama", tris = 96, tamanho = Vector3.new(2.283, 2.408, 2.782), centro = Vector3.new(-0.01, 1.054, -0.248) },
+	Grama2 = { pacote = "veg_margem", tipo = "grama", tris = 84, tamanho = Vector3.new(3.032, 3.795, 3.137), centro = Vector3.new(0.366, 1.748, 0.118) },
+	Junco1 = { pacote = "veg_margem", tipo = "junco", tris = 510, tamanho = Vector3.new(4.125, 7.145, 4.072), centro = Vector3.new(0.028, 3.156, 0.557) },
+	Ninfeia1 = { pacote = "veg_margem", tipo = "ninfeia", tris = 162, tamanho = Vector3.new(5.878, 0.522, 6.737), centro = Vector3.new(0.548, 0.301, -0.17) },
+	Ninfeia2 = { pacote = "veg_margem", tipo = "ninfeia", tris = 36, tamanho = Vector3.new(5.931, 0.059, 5.02), centro = Vector3.new(0.519, 0.069, -1.033) },
+	Pedra1 = { pacote = "veg_rochas", tipo = "pedra", tris = 420, tamanho = Vector3.new(5.213, 2.144, 3.866), centro = Vector3.new(0.216, 0.658, 0.055) },
+	Pedra2 = { pacote = "veg_rochas", tipo = "pedra", tris = 560, tamanho = Vector3.new(8.172, 4.833, 6.323), centro = Vector3.new(0.107, 1.436, -0.087) },
+	Pedra3 = { pacote = "veg_rochas", tipo = "pedra", tris = 760, tamanho = Vector3.new(14.144, 8.424, 11.082), centro = Vector3.new(-0.729, 2.638, 0.046) },
+	Pedra4 = { pacote = "veg_rochas", tipo = "pedra", tris = 480, tamanho = Vector3.new(6.056, 3.347, 4.339), centro = Vector3.new(-0.119, 0.891, -0.202) },
+	Pedra5 = { pacote = "veg_rochas", tipo = "pedra", tris = 600, tamanho = Vector3.new(8.612, 3.584, 6.073), centro = Vector3.new(0.331, 0.779, 0.301) },
+	Samambaia1 = { pacote = "veg_margem", tipo = "samambaia", tris = 360, tamanho = Vector3.new(6.463, 1.866, 7.436), centro = Vector3.new(0.22, 0.933, 0.256) },
+	Samambaia2 = { pacote = "veg_margem", tipo = "samambaia", tris = 280, tamanho = Vector3.new(5.382, 1.375, 4.986), centro = Vector3.new(-0.104, 0.687, 0.256) },
+	Tronco1 = { pacote = "veg_margem", tipo = "tronco", tris = 296, tamanho = Vector3.new(16.331, 2.625, 3.496), centro = Vector3.new(-0.016, 1.17, 0.083) },
+}
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Barco</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o piloto do barco (cliente). Story: WILD-FATIA.
 -- Sentado no Assento de um barco: roda Shared/ControleBarco no Heartbeat (o servidor deu a posse de rede ao piloto),
 -- câmera de perseguição em terceira pessoa, botão "Sair do barco" (celular e PC) e velocímetro.
 -- Controles: o VehicleSeat recebe WASD/setas, o analógico do celular e o gamepad pelo PlayerModule padrão.
@@ -2209,7 +3208,7 @@ local function personagem(ch)
 end
 if plr.Character then personagem(plr.Character) end
 plr.CharacterAdded:Connect(personagem)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">BarcoVisual</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o que todo cliente vê nos barcos (Story: WILD-FATIA): motor de popa gira com o leme, hélice gira com o
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">BarcoVisual</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o que todo cliente vê nos barcos (Story: WILD-FATIA): motor de popa gira com o leme, hélice gira com o
 -- acelerador, espuma e ondulações na popa e borrifo na proa pela velocidade, som do motor com pitch pela velocidade.
 -- Só apresentação (Motor6D.Transform e Rate locais); nada disso replica nem decide jogo.
 local RunService = game:GetService("RunService")
@@ -2255,4 +3254,4 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	for b in pairs(angHelice) do if not b.Parent then angHelice[b] = nil end end
 end)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

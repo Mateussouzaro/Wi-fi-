@@ -9,7 +9,7 @@ Boot.AJUSTES = { VAZIO_Y = -60, VAZIO_INTERVALO = 1 }
 --- Formato do Diagnostico (contrato com tests/teste_no_roblox.luau).
 function Boot.diagnosticoVazio()
 	return { partes = 0, spawn = false, doca = false, terreno = nil, vegetacao = nil, remotos = 0, barcos = 0,
-		origemBarco = nil, erros = {}, passos = {}, autoRun = false }
+		origemBarco = nil, pesca = nil, erros = {}, passos = {}, autoRun = false }
 end
 
 local atual = nil
@@ -58,8 +58,8 @@ function Boot.iniciar(opts)
 		pasta = Remotes.criar(RS)
 		diag.remotos = #pasta:GetChildren()
 	end)
-	function ctx.aviso(plr, chave)
-		if pasta and typeof(plr) == "Instance" then pasta.Aviso:FireClient(plr, { chave = chave }) end
+	function ctx.aviso(plr, chave, valor)
+		if pasta and typeof(plr) == "Instance" then pasta.Aviso:FireClient(plr, { chave = chave, valor = valor }) end
 	end
 
 	passo("doca", function()
@@ -78,12 +78,78 @@ function Boot.iniciar(opts)
 	passo("barcos", function()
 		ctx.barcos = require(Modules.Barcos).iniciar(ctx)
 	end)
+	-- WILD-PESCA: save, malhas (peixe/vara), mercado de peixe, serviço de pesca e remotos da pesca
+	passo("pesca", function()
+		local Config = require(RS.Shared.Config)
+		local Terreno = require(RS.Shared.Terreno)
+		local PD = require(Modules.PlayerData)
+		local Vara = require(Modules.Vara)
+		local Mercado = require(Modules.Mercado)
+		PD.iniciar({ esperar = opts.teste and function() end or nil })
+		ctx.pd = PD
+		local info = require(Modules.Modelos).preparar(RS)
+		diag.pesca = { modelos = info }
+		ctx.modeloVara = RS.Modelos.Vara
+		local cfM = Mercado.lugar(H.mapa.doca.geometria)
+		local loja = Mercado.construir(workspace, cfM)
+		H.mapa.mercado = loja
+		function ctx.posicao(plr)
+			local ch = plr and plr.Character
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+			return hrp and hrp.Position or nil
+		end
+		function ctx.dados(plr)
+			local r = PD.resumo(plr)
+			if r and pasta and typeof(plr) == "Instance" then pasta.Dados:FireClient(plr, r) end
+		end
+		local function enviar(plr, ev)
+			if pasta and typeof(plr) == "Instance" then pasta.PescaEvento:FireClient(plr, ev) end
+		end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		ctx.pesca = require(Modules.ServidorPesca).iniciar({
+			PlayerData = PD, Vara = Vara, agora = ctx.agora, enviar = enviar, dados = ctx.dados, posicao = ctx.posicao,
+			agua = function(x, z)
+				local h, _, ag = Terreno.coluna(x, z)
+				if not ag then return nil end
+				return ag, ag - h
+			end,
+			bloqueado = function(ponto)
+				local hit = workspace:Raycast(ponto + Vector3.new(0, 30, 0), Vector3.new(0, -30.5, 0), params)
+				return hit ~= nil and hit.Instance ~= nil and not hit.Instance:IsA("Terrain")
+			end,
+		})
+		ctx.mercado = Mercado.iniciar({ PlayerData = PD, posicao = ctx.posicao, dados = ctx.dados, aviso = ctx.aviso, lugar = loja.posicao })
+		loja.prompt.Triggered:Connect(function(plr) enviar(plr, { tipo = "mercado" }) end)
+		pasta.Pesca.OnServerEvent:Connect(function(plr, acao, a, b)
+			local ok, err = pcall(ctx.pesca.pedido, plr, acao, a, b)
+			if not ok then warn("[Boot] Pesca: " .. tostring(err)) end
+		end)
+		pasta.Mercado.OnServerEvent:Connect(function(plr, acao, arg)
+			local ok, err = pcall(ctx.mercado.pedido, plr, acao, arg)
+			if not ok then warn("[Boot] Mercado: " .. tostring(err)) end
+		end)
+		local function entrou(plr)
+			plr.CharacterAdded:Connect(function() task.wait(0.5) Vara.dar(plr, ctx.modeloVara) end)
+			if plr.Character then Vara.dar(plr, ctx.modeloVara) end
+			task.spawn(function()
+				if PD.carregar(plr) then ctx.dados(plr) end
+			end)
+		end
+		Players.PlayerAdded:Connect(entrou)
+		for _, plr in ipairs(Players:GetPlayers()) do entrou(plr) end
+		game:BindToClose(function() PD.fecharTodos(25, task.spawn) end)
+		ctx.autosave = Config.SAVE.AUTO
+		diag.pesca.servico = true
+	end)
 	passo("jogadores", function()
 		Players.PlayerRemoving:Connect(function(plr)
 			if ctx.barcos then
 				local ok, err = pcall(ctx.barcos.sair, plr)
 				if not ok then warn("[Boot] sair: " .. tostring(err)) end
 			end
+			if ctx.pesca then ctx.pesca.sair(plr) end
+			if ctx.pd then task.spawn(ctx.pd.soltar, plr) end
 		end)
 	end)
 	local function vegetacao()
@@ -99,9 +165,17 @@ function Boot.iniciar(opts)
 		task.spawn(vegetacao)
 	end
 
-	local acVazio = 0
+	local acVazio, acSave = 0, 0
 	local function laco(dt)
 		if ctx.barcos then seguro("barcos", ctx.barcos.passo, dt, ctx.agora()) end
+		if ctx.pesca then seguro("pesca", ctx.pesca.passo, dt) end
+		if ctx.autosave then
+			acSave += dt
+			if acSave >= ctx.autosave then
+				acSave = 0
+				task.spawn(ctx.pd.salvarSujos)
+			end
+		end
 		acVazio += dt
 		if acVazio >= Boot.AJUSTES.VAZIO_INTERVALO and Players and H.spawnCF then
 			acVazio = 0

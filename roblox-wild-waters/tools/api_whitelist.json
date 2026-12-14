@@ -19,6 +19,7 @@
   "Material": [
    "Fabric",
    "Grass",
+   "Ice",
    "LeafyGrass",
    "Metal",
    "Neon",
@@ -27,6 +28,9 @@
    "Water",
    "Wood",
    "WoodPlanks"
+  ],
+  "MeshType": [
+   "Sphere"
   ],
   "ModelStreamingMode": [
    "Atomic"
@@ -41,10 +45,14 @@
   ],
   "PartType": [
    "Ball",
+   "Block",
    "Cylinder"
   ],
   "ParticleOrientation": [
    "VelocityPerpendicular"
+  ],
+  "RaycastFilterType": [
+   "Exclude"
   ],
   "RenderPriority": [
    "Camera"
@@ -59,8 +67,10 @@
  "classes": [
   "Attachment",
   "BindableFunction",
+  "DataStoreService",
   "Folder",
   "Frame",
+  "HttpService",
   "InsertService",
   "Model",
   "Part",
@@ -77,6 +87,7 @@
   "SurfaceGui",
   "TextButton",
   "TextLabel",
+  "Tool",
   "UICorner",
   "UIPadding"
  ],
@@ -92,9 +103,11 @@
   "CFrame",
   "CameraSubject",
   "CameraType",
+  "CanBeDropped",
   "CanCollide",
   "CanQuery",
   "CanTouch",
+  "CastShadow",
   "Color",
   "CornerRadius",
   "Decoration",
@@ -102,8 +115,10 @@
   "Enabled",
   "Face",
   "FieldOfView",
+  "FilterType",
   "Font",
   "Force",
+  "Grip",
   "HoldDuration",
   "Jump",
   "KeyboardKeyCode",
@@ -125,8 +140,10 @@
   "PrimaryPart",
   "Range",
   "Rate",
+  "RequiresHandle",
   "RequiresLineOfSight",
   "ResetOnSpawn",
+  "Scale",
   "Shadows",
   "Shape",
   "Sit",
@@ -136,6 +153,7 @@
   "TextColor3",
   "TextScaled",
   "Texture",
+  "ToolTip",
   "TopSurface",
   "Transform",
   "WaterColor",

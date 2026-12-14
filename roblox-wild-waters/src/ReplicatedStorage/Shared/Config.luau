@@ -167,11 +167,11 @@ Config.PESCA = {
 	-- lance
 	CARGA_T = 1.1, -- s para a força ir de 0 a 1 (depois volta: vai e vem enquanto segura)
 	FORCA_MIN = 0.12, -- soltar antes disto = lance fraco mínimo
-	DIST_MIN = 10, DIST_MAX = 46, -- alcance do lance (força 0 -> 1), na horizontal a partir do personagem
+	DIST_MIN = 6, DIST_MAX = 36, -- alcance do lance (força 0 -> 1), na horizontal a partir do personagem
 	ALTURA_PONTA = 6, -- altura da ponta da vara acima do HumanoidRootPart no lance (arco)
 	ARCO_ALTURA = 0.35, -- altura do arco = ARCO_ALTURA * distância
 	VOO_T = { 0.55, 1.25 }, -- tempo de voo da boia (dist mín -> máx)
-	PROF_MIN = 1.2, -- profundidade mínima de água no ponto (senão "raso")
+	PROF_MIN = 0.4, -- profundidade mínima de água no ponto (senão "raso")
 	-- espera e mordidas
 	ESPERA = { 4, 11 }, -- s até a fisgada (uniforme)
 	MORDIDAS = { 1, 3 }, -- mordiscadas antes da fisgada
