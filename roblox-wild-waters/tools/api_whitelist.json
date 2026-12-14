@@ -62,16 +62,23 @@
   ],
   "SurfaceType": [
    "Smooth"
+  ],
+  "CollisionFidelity": [
+   "Box",
+   "Hull"
   ]
  },
  "classes": [
+  "AssetService",
   "Attachment",
   "BindableFunction",
+  "Clouds",
   "DataStoreService",
   "Folder",
   "Frame",
   "HttpService",
   "InsertService",
+  "MeshPart",
   "Model",
   "Part",
   "ParticleEmitter",
@@ -110,7 +117,9 @@
   "CastShadow",
   "Color",
   "CornerRadius",
+  "Cover",
   "Decoration",
+  "Density",
   "Duration",
   "Enabled",
   "Face",
@@ -153,9 +162,11 @@
   "TextColor3",
   "TextScaled",
   "Texture",
+  "TextureID",
   "ToolTip",
   "TopSurface",
   "Transform",
+  "Transparency",
   "WaterColor",
   "WaterReflectance",
   "WaterTransparency",

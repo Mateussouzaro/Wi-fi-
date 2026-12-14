@@ -5,8 +5,22 @@ local Config = require(SHARED.Config)
 local T = require(SHARED.Terreno)
 local Doca = require(MODS.Doca)
 local Veg = require(MODS.Vegetacao)
+dofile("tests/veg_falso.lua")
+VEG_FALSO(Veg)
 local d = Doca.construir(workspace)
 Veg.construir(workspace)
+-- WILD-AMBIENTE: malhas da vegetação saem numa lista à parte (tests/shoot.js desenha os GLBs) e não como caixas
+local malhas = {}
+for _, o in ipairs(workspace:GetDescendants()) do
+	if o.ClassName == "MeshPart" then
+		local c = o.CFrame
+		local m = c.m
+		table.insert(malhas, string.format('{"n":"%s","s":[%.3f,%.3f,%.3f],"p":[%.3f,%.3f,%.3f],"r":[%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f],"alt":%s}',
+			o.Name, o.Size.X, o.Size.Y, o.Size.Z, c.p.X, c.p.Y, c.p.Z, m[1][1], m[1][2], m[1][3], m[2][1], m[2][2], m[2][3], m[3][1], m[3][2], m[3][3],
+			o.TextureID:find("90") and "true" or "false"))
+	end
+end
+for _, o in ipairs(workspace:GetDescendants()) do if o.ClassName == "MeshPart" then o.Parent = nil end end
 local M = Config.MUNDO
 local passo = 4
 local hs, ms, ws = {}, {}, {}
@@ -27,7 +41,7 @@ local vagas = {}
 for _, cf in ipairs(d.vagas) do vagas[#vagas + 1] = string.format("[%.2f,%.2f,%.2f]", cf.Position.X, cf.Position.Y, cf.Position.Z) end
 local g = d.geometria
 print("@@JSON@@")
-print(string.format('{"partes":%s,"terreno":{"x0":%d,"z0":%d,"passo":%d,"nx":%d,"nz":%d,"h":[%s],"m":[%s],"w":[%s]},"doca":{"x":%.2f,"borda":%.2f,"zAgua":%.2f,"topo":%.2f},"vagas":[%s],"cachoeira":%.1f,"centro":[%s]}',
-	DUMP(), -M.MOLDURA.X, -M.MOLDURA.Z, passo, nx, nz, table.concat(hs, ","), table.concat(ms, ","), table.concat(ws, ","),
+print(string.format('{"malhas":[%s],"partes":%s,"terreno":{"x0":%d,"z0":%d,"passo":%d,"nx":%d,"nz":%d,"h":[%s],"m":[%s],"w":[%s]},"doca":{"x":%.2f,"borda":%.2f,"zAgua":%.2f,"topo":%.2f},"vagas":[%s],"cachoeira":%.1f,"centro":[%s]}',
+	table.concat(malhas, ","), DUMP(), -M.MOLDURA.X, -M.MOLDURA.Z, passo, nx, nz, table.concat(hs, ","), table.concat(ms, ","), table.concat(ws, ","),
 	g.x0, g.borda, g.zAgua, g.topo, table.concat(vagas, ","), M.CACHOEIRA.X,
 	(function() local t = {} for x = -420, 420, 10 do t[#t + 1] = string.format("[%d,%.2f]", x, T.centro(x)) end return table.concat(t, ",") end)()))

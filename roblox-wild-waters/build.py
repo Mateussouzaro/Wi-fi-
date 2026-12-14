@@ -99,7 +99,7 @@ def _cor(nome, r, g, b):
 # tingido pela Atmosphere. DepthOfField desligado (celular).
 LIGHTING_FILHOS = (
     ("Atmosphere", "WildAtmosfera", '<float name="Density">0.33</float><float name="Offset">0.22</float>'
-     '<float name="Glare">0.45</float><float name="Haze">1.7</float>' + _cor("Color", 206, 186, 160) + _cor("Decay", 112, 120, 136)),
+     '<float name="Glare">0.55</float><float name="Haze">1.9</float>' + _cor("Color", 206, 186, 160) + _cor("Decay", 112, 120, 136)),
     ("BloomEffect", "WildBloom", '<bool name="Enabled">true</bool><float name="Intensity">0.35</float>'
      '<float name="Size">24</float><float name="Threshold">1.6</float>'),
     ("SunRaysEffect", "WildRaios", '<bool name="Enabled">true</bool><float name="Intensity">0.045</float>'

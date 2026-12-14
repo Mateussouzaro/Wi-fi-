@@ -147,6 +147,19 @@ function Mundo.limites(pai)
 end
 
 --- Monta tudo. -> { model = Folder "Mundo", terreno = resumo }
+--- Céu (WILD-AMBIENTE): céu padrão do Roblox (sem Sky: o rbxl.py não grava Content e um cubo de HDRI tem a orientação
+--- das faces sem como conferir aqui) + Atmosphere do build.py + nuvens dinâmicas do Terrain, fim de tarde nublado.
+Mundo.CEU = { COBERTURA = 0.64, DENSIDADE = 0.52, COR = Color3.fromRGB(255, 238, 220) }
+function Mundo.ceu(terrain)
+	local c = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+	c.Cover = Mundo.CEU.COBERTURA
+	c.Density = Mundo.CEU.DENSIDADE
+	c.Color = Mundo.CEU.COR
+	c.Enabled = true
+	c.Parent = terrain
+	return c
+end
+
 function Mundo.construir(pai, opts)
 	opts = opts or {}
 	local terrain = workspace.Terrain
@@ -154,6 +167,7 @@ function Mundo.construir(pai, opts)
 	f.Name = "Mundo"
 	f.Parent = pai
 	Mundo.agua(terrain)
+	Mundo.ceu(terrain)
 	local r = Mundo.terreno(terrain, opts.area, opts.espera)
 	Mundo.cachoeira(terrain, f)
 	Mundo.limites(f)
