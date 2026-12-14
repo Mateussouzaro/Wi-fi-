@@ -17,7 +17,7 @@ local MAT = {} -- nome -> Enum.Material (resolvido uma vez)
 local function mat(n)
 	local m = MAT[n]
 	if not m then
-		m = Enum.Material[n]
+		m = Enum.Material[Amb.MATERIAL[n] or n]
 		MAT[n] = m
 	end
 	return m

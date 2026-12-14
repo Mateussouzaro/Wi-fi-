@@ -308,9 +308,13 @@ local Ambiente = {}
 
 --- Terrain:SetMaterialColor (RGB). Verdes frios de rio de montanha; cascalho cinza-quente; neve quase branca.
 Ambiente.CORES = {
-	Grass = { 92, 122, 56 }, LeafyGrass = { 70, 94, 48 }, Ground = { 92, 80, 60 }, Pebble = { 128, 122, 110 },
+	Grass = { 92, 122, 56 }, LeafyGrass = { 70, 94, 48 }, Ground = { 92, 80, 60 }, Limestone = { 132, 126, 114 },
 	Sand = { 150, 136, 106 }, Mud = { 56, 50, 40 }, Rock = { 104, 106, 104 }, Slate = { 82, 86, 88 }, Snow = { 236, 240, 246 },
 }
+
+--- Nome lógico -> material REAL do Terrain. "Pebble" não é material de Terrain (o WriteVoxels troca em silêncio e o
+--- SetMaterialColor dá "Invalid terrain material", visto no servidor real): o cascalho é Limestone tingido de cinza.
+Ambiente.MATERIAL = { Pebble = "Limestone" }
 
 --- Margem de dentro da curva, a partir da linha d'água (studs): cascalho/areia, depois campo de grama, depois floresta.
 Ambiente.MARGEM = { CASCALHO = 6, CAMPO = 30, CHAO_FLORESTA = 0.62 } -- CHAO_FLORESTA: fbm acima disto = Ground (folhiço)
@@ -2973,7 +2977,7 @@ local MAT = {} -- nome -> Enum.Material (resolvido uma vez)
 local function mat(n)
 	local m = MAT[n]
 	if not m then
-		m = Enum.Material[n]
+		m = Enum.Material[Amb.MATERIAL[n] or n]
 		MAT[n] = m
 	end
 	return m

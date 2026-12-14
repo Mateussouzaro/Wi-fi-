@@ -88,7 +88,7 @@ seguro("regiao1", function()
 	R.celulas = tr:CountCells()
 	check("terreno: um Terrain com células escritas", nTerr == 1 and R.celulas > 400000, nTerr .. " Terrain, " .. R.celulas .. " células")
 	local function hist(x0, x1, z0, z1, passo)
-		local h, div, n = {}, { aguaEmTerra = 0, terraNoRio = 0, vazio = 0, neveBaixa = 0 }, 0
+		local h, div, n = {}, { aguaEmTerra = 0, terraNoRio = 0, rasoSeco = 0, vazio = 0, neveBaixa = 0 }, 0
 		for bx = x0, x1 - 1, 64 do
 			for bz = z0, z1 - 1, 64 do
 				local reg = Region3.new(Vector3.new(bx, Config.MUNDO.FUNDO_Y, bz), Vector3.new(math.min(bx + 64, x1), 200, math.min(bz + 64, z1))):ExpandToGrid(4)
@@ -105,7 +105,8 @@ seguro("regiao1", function()
 						local x, z = cx + (i - 0.5) * 4, cz + (k - 0.5) * 4
 						local hp, _, ag = Terreno.coluna(x, z)
 						if top == Enum.Material.Air then div.vazio += 1
-						elseif ag and top ~= Enum.Material.Water and hp < ag - 0.5 then div.terraNoRio += 1
+						elseif ag and top ~= Enum.Material.Water and hp < ag - 2 then div.terraNoRio += 1
+						elseif ag and top ~= Enum.Material.Water and hp < ag - 0.5 then div.rasoSeco += 1 -- beira rasa: meio voxel de 4 studs
 						elseif not ag and top == Enum.Material.Water then div.aguaEmTerra += 1 end
 						if (top == Enum.Material.Snow or top == Enum.Material.Glacier) and ytop and ytop < Amb.NEVE.ALTURA - Amb.NEVE.RUIDO - 6 then div.neveBaixa += 1 end
 					end
@@ -126,7 +127,7 @@ seguro("regiao1", function()
 	local verde = q(hd, "Grass") + q(hd, "LeafyGrass") + q(hd, "Pebble") + q(hd, "Sand") + q(hd, "Ground")
 	check("terreno doca: água no rio e chão de grama/cascalho nas margens", q(hd, "Water") > 150 and verde > terraDoca * 0.7,
 		"água " .. q(hd, "Water") .. ", grama/cascalho " .. verde .. "/" .. terraDoca)
-	check("terreno: água só no canal (sem água em terra, sem terra no rio)", ht.divergencias.aguaEmTerra <= 3 and ht.divergencias.terraNoRio <= ht.colunas * 0.01
+	check("terreno: água só no canal (sem água em terra, sem terra no rio)", ht.divergencias.aguaEmTerra <= 3 and ht.divergencias.terraNoRio <= ht.colunas * 0.002
 		and ht.divergencias.vazio == 0, HttpService:JSONEncode(ht.divergencias))
 	check("terreno: sem Glacier; neve só nos picos", q(ht, "Glacier") == 0 and q(ht, "Snow") > 0 and ht.divergencias.neveBaixa == 0,
 		"Snow " .. q(ht, "Snow") .. ", abaixo da cota " .. ht.divergencias.neveBaixa)

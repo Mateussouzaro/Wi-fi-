@@ -1,7 +1,7 @@
 -- Wild Waters: sonda numérica do terreno, da água e da luz num servidor real (Luau Execution sobre uma versão Saved).
 -- Story: WILD-REGIAO1-FIX. Rodar: python3 tools/testar_no_roblox.py <u> <p> <versao> --script tests/sonda_agua.luau
 --   --saida wild-agua-diagnostico.json   (grava production/qa/wild-agua-diagnostico.json com a linha PROBE_JSON).
--- Só lê e mede; chama Boot.iniciar({ teste = true, semVegetacao = true }) se o servidor não subiu sozinho.
+-- Só lê e mede; chama Boot.iniciar({ teste = true, vegetacaoJa = true }) (contagens da vegetação e do chão por raycast).
 local HttpService = game:GetService("HttpService")
 local SS = game:GetService("ServerStorage")
 local RS = game:GetService("ReplicatedStorage")
@@ -56,7 +56,11 @@ while os.clock() - t0 < 8 and workspace:GetAttribute("ServidorPronto") ~= true d
 R.autoRun = workspace:GetAttribute("ServidorPronto") == true
 local H
 seguro("boot", function()
-	H = require(SS.Modules.Boot).iniciar({ teste = true, semVegetacao = true })
+	H = require(SS.Modules.Boot).iniciar({ teste = true, vegetacaoJa = true })
+	local veg = H.diagnostico.vegetacao
+	R.vegetacao = veg and { instancias = veg.instancias, malhas = veg.malhas, tris = veg.tris, arvores = veg.arvores + veg.pinheiros,
+		abetos = veg.especies.abeto, betulas = veg.especies.betula, juncos = veg.juncos, ninfeias = veg.ninfeias,
+		samambaias = veg.samambaias, pedras = veg.pedras, chao = veg.chao } or nil
 	local D = SS:WaitForChild("Diagnostico", 20):Invoke()
 	R.boot = { passos = D.passos, erros = D.erros, terreno = D.terreno, s = math.floor((os.clock() - t0) * 10) / 10 }
 end)
@@ -69,7 +73,7 @@ seguro("agua", function()
 	R.agua = props(tr, { "WaterColor", "WaterTransparency", "WaterReflectance", "WaterWaveSize", "WaterWaveSpeed", "Decoration", "GrassLength" })
 	R.celulas = tr:CountCells()
 	R.coresMateriais = {}
-	for _, n in ipairs({ "Grass", "LeafyGrass", "Ground", "Mud", "Sand", "Pebble", "Rock", "Slate", "Snow", "Glacier", "Basalt", "Limestone" }) do
+	for _, n in ipairs({ "Grass", "LeafyGrass", "Ground", "Mud", "Sand", "Limestone", "Rock", "Slate", "Snow", "Glacier", "Basalt", "Limestone" }) do
 		local ok, c = pcall(function() return tr:GetMaterialColor(Enum.Material[n]) end)
 		R.coresMateriais[n] = ok and v(c) or "erro"
 	end
@@ -77,7 +81,7 @@ end)
 
 local function histograma(x0, x1, z0, z1, passo)
 	local tr = workspace.Terrain
-	local h, n, errado = {}, 0, { aguaEmTerra = 0, terraNoRio = 0, vazio = 0 }
+	local h, n, errado = {}, 0, { aguaEmTerra = 0, terraNoRio = 0, rasoSeco = 0, vazio = 0 }
 	local y0, y1 = Config.MUNDO.FUNDO_Y, 200
 	for bx = x0, x1 - 1, 64 do
 		for bz = z0, z1 - 1, 64 do
@@ -97,7 +101,8 @@ local function histograma(x0, x1, z0, z1, passo)
 					local x, z = reg.CFrame.Position.X - reg.Size.X / 2 + (i - 0.5) * 4, reg.CFrame.Position.Z - reg.Size.Z / 2 + (k - 0.5) * 4
 					local _, _, ag = Terreno.coluna(x, z)
 					if top == Enum.Material.Air then errado.vazio += 1
-					elseif ag and top ~= Enum.Material.Water and Terreno.coluna(x, z) < ag - 0.5 then errado.terraNoRio += 1
+					elseif ag and top ~= Enum.Material.Water and Terreno.coluna(x, z) < ag - 2 then errado.terraNoRio += 1
+					elseif ag and top ~= Enum.Material.Water and Terreno.coluna(x, z) < ag - 0.5 then errado.rasoSeco += 1
 					elseif not ag and top == Enum.Material.Water then errado.aguaEmTerra += 1 end
 				end
 			end

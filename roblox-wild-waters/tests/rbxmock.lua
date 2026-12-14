@@ -474,7 +474,13 @@ function Inst.Sit(seat, hum) if hum then rawget(seat, "_p").Occupant = hum hum.S
 function Inst.Play() end
 function Inst.Stop() end
 function Inst.Clear() end
-local function terrMat(m, fn) if type(m) ~= "string" or not m:find("^Material%.") then error(fn .. ": material must be an Enum.Material, got " .. tostring(m), 3) end end
+-- WILD-REGIAO1-FIX: só materiais de Terrain (o servidor real recusa Pebble no SetMaterialColor e troca em silêncio no WriteVoxels)
+local TERRENO_OK = {}
+for n in ("Air Water Grass LeafyGrass Ground Mud Sand Sandstone Rock Slate Basalt Limestone Snow Glacier Ice Salt Asphalt Brick Cobblestone Concrete CrackedLava Pavement WoodPlanks"):gmatch("%S+") do TERRENO_OK["Material." .. n] = true end
+local function terrMat(m, fn)
+	if type(m) ~= "string" or not m:find("^Material%.") then error(fn .. ": material must be an Enum.Material, got " .. tostring(m), 3) end
+	if not TERRENO_OK[m] then error(fn .. ": Invalid terrain material " .. m, 3) end
+end
 function Inst.FillBlock(self, c, size, mat)
 	if type(c) ~= "table" or not c.__cf then error("FillBlock: CFrame expected", 2) end
 	if type(size) ~= "table" or not size.__v3 then error("FillBlock: Vector3 size expected", 2) end
