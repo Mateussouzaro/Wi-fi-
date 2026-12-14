@@ -2,7 +2,7 @@
 -- (Story: WILD-PESCA). LAYOUT(gui, W, H) -> nós posicionados; FOTO(nome) guarda as caixas das telas de PG; FOTOS_IMPRIMIR().
 local function ud2(u) if type(u) == "table" and u.X then return u.X.Scale, u.X.Offset, u.Y.Scale, u.Y.Offset end return 0, 0, 0, 0 end
 local function udim(u) if type(u) == "table" and u.args then return u.args[1] or 0, u.args[2] or 0 end return 0, 0 end
-local GUIC = { Frame = 1, TextLabel = 1, TextButton = 1, ImageLabel = 1, ScrollingFrame = 1, TextBox = 1, ViewportFrame = 1 }
+local GUIC = { Frame = 1, TextLabel = 1, TextButton = 1, ImageLabel = 1, ImageButton = 1, ScrollingFrame = 1, TextBox = 1, ViewportFrame = 1 }
 local function escalaDe(o) local s = o:FindFirstChildOfClass("UIScale") return s and (s.Scale or 1) or 1 end
 local function filhosGui(o)
 	local t = {}

@@ -50,7 +50,7 @@ local function aabb(p)
 	return lo, hi
 end
 local solidos = {}
-for _, m in ipairs({ doca, workspace.MercadoDePeixe }) do
+for _, m in ipairs({ doca, workspace.MercadoDePeixe, workspace.LojaDeBarcos, workspace.LojaDePesca }) do -- WILD-LOJAS: lojas também
 	for _, d in ipairs(m:GetDescendants()) do
 		if d:IsA("BasePart") and d.CanCollide ~= false then
 			local lo, hi = aabb(d)
@@ -81,6 +81,17 @@ livre(pe(g.x0, spos.Z), pe(g.x0, g.zTerra + 2, 1.85), "spawn -> margem (rampa do
 local balcao = workspace.MercadoDePeixe.Balcao.Position
 livre(pe(g.x0, g.zTerra - 4), pe(balcao.X + 1.8, balcao.Z, g.topo), "píer -> balcão do peixeiro")
 check((pe(balcao.X + 1.8, balcao.Z) - balcao).Magnitude <= Config.VENDA.DIST, "frente do balcão ao alcance da venda")
+-- WILD-LOJAS: do píer até a frente do balcão de cada loja (loja de pesca de frente para +X, de barcos para -X)
+local function frenteLoja(m, lado)
+	local b, t = m.Balcao.Position, m.Tablado
+	return pe(b.X + lado * 2.8, b.Z, t.Position.Y + t.Size.Y / 2), t.Position.Y + t.Size.Y / 2
+end
+local fP, yP = frenteLoja(workspace.LojaDePesca, 1)
+livre(pe(g.x0, g.zTerra + 2, math.max(g.topo, yP)), pe(fP.X, fP.Z, math.max(g.topo, yP)), "píer -> balcão da loja de pesca")
+local fB, yB = frenteLoja(workspace.LojaDeBarcos, -1)
+livre(pe(g.x0, g.zTerra + 2, math.max(g.topo, yB)), pe(fB.X, fB.Z, math.max(g.topo, yB)), "píer -> balcão da loja de barcos")
+check((fP - workspace.LojaDePesca.Balcao.Position).Magnitude <= Config.LOJA.PROMPT_DIST and (fB - workspace.LojaDeBarcos.Balcao.Position).Magnitude <= Config.LOJA.PROMPT_DIST,
+	"frente dos balcões ao alcance do prompt das lojas")
 
 -- 3. câmera: zoom e oclusão no jogador; guarda do casco e da água; perseguição do barco
 local plr = NOVO_JOGADOR(201, "Pescadora")
