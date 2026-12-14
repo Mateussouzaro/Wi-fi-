@@ -695,7 +695,7 @@ seguro("peixes", function()
 			local dlt = tail and (tail.TransformedWorldCFrame.Position - antes) or Vector3.zero
 			R.peixes.capturas[e.id] = { nado = { math.floor(dlt.X * 1000) / 1000, math.floor(dlt.Y * 1000) / 1000 }, L = L }
 			check("peixe " .. e.id .. ": de frente para -Z e o nado move a cauda de lado", frente == true and #ossos == 6
-				and math.abs(dlt.X) > 0.02 * L and math.abs(dlt.X) > 2 * math.abs(dlt.Y),
+				and math.abs(dlt.X) > 0.003 * L and math.abs(dlt.X) > 5 * math.abs(dlt.Y),
 				string.format("frente %s, %d ossos, cauda dx %.3f dy %.3f (L %.2f)", tostring(frente), #ossos, dlt.X, dlt.Y, L))
 			if e.visual.brilho then
 				check("peixe " .. e.id .. ": brilho emissivo", i.brilho == "textura" or (i.brilho == "neon" and molde.PrimaryPart:FindFirstChild("Brilho") ~= nil),

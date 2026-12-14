@@ -114,7 +114,7 @@ Modelos.carregar = function(id)
 	for i, n in ipairs({ "Root", "Head", "Spine1", "Spine2", "Spine3", "Spine4", "Tail" }) do
 		local b = Instance.new("Bone")
 		b.Name = n
-		b.WorldPosition = Vector3.new(0, 0, 1 - i * 0.3)
+		b.CFrame = CFrame.new(0, 0, i == 1 and 0 or (i == 2 and 0.6 or -0.3)) -- cadeia local: cabeça em +Z, como o upload
 		b.Parent = pai
 		pai = b
 	end

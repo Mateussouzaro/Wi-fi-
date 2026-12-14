@@ -92,8 +92,18 @@ function Modelos.moldePeixe(pasta, e, cache)
 		fish.CFrame = CFrame.new()
 		info.origem = "malha"
 		-- frente: a cadeia Head -> Tail aponta para a cauda. O upload sai com a cabeça em +Z (sonda real): vira 180°.
+		-- (posição no espaço da malha compondo os CFrame locais da cadeia: WorldPosition não vale fora do workspace)
 		local head, tail = fish:FindFirstChild("Head", true), fish:FindFirstChild("Tail", true)
-		local okP, dz = pcall(function() return head.WorldPosition.Z - tail.WorldPosition.Z end)
+		local function noPeixe(b)
+			local cf = b.CFrame
+			local pai = b.Parent
+			while pai and pai:IsA("Bone") do
+				cf = pai.CFrame * cf
+				pai = pai.Parent
+			end
+			return cf.Position
+		end
+		local okP, dz = pcall(function() return noPeixe(head).Z - noPeixe(tail).Z end)
 		if okP and type(dz) == "number" and dz > 0 then
 			fish.CFrame = CFrame.Angles(0, math.pi, 0)
 			info.virado = true

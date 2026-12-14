@@ -1941,7 +1941,9 @@ function Pesca.raridadesDe(regiao, amb)
 	local t, soma, fator = {}, 0, {}
 	for i, r in ipairs(Config.RARIDADES) do
 		local w = 0
-		for _, e in ipairs(Pesca.especiesDe(regiao, i, amb)) do w += Pesca.pesoRegiao(e, regiao) end
+		for _, e in ipairs(Pesca.especiesDe(regiao, i, amb)) do
+			w += Pesca.pesoRegiao(e, regiao)
+		end
 		if w > 0 then
 			table.insert(t, i)
 			fator[i] = math.min(1, w)
@@ -1988,7 +1990,9 @@ function Pesca.rolarPeixe(regiao, rng, mods, amb)
 	local u = clamp(rng(), 0, 0.999999)
 	local function w(x) return Pesca.pesoRegiao(x, regiao) * ((mods.especies and mods.especies[x.id]) or 1) end
 	local soma = 0
-	for _, x in ipairs(lista) do soma += w(x) end
+	for _, x in ipairs(lista) do
+		soma += w(x)
+	end
 	u *= soma
 	local e
 	for _, x in ipairs(lista) do
@@ -4459,8 +4463,18 @@ function Modelos.moldePeixe(pasta, e, cache)
 		fish.CFrame = CFrame.new()
 		info.origem = "malha"
 		-- frente: a cadeia Head -> Tail aponta para a cauda. O upload sai com a cabeça em +Z (sonda real): vira 180°.
+		-- (posição no espaço da malha compondo os CFrame locais da cadeia: WorldPosition não vale fora do workspace)
 		local head, tail = fish:FindFirstChild("Head", true), fish:FindFirstChild("Tail", true)
-		local okP, dz = pcall(function() return head.WorldPosition.Z - tail.WorldPosition.Z end)
+		local function noPeixe(b)
+			local cf = b.CFrame
+			local pai = b.Parent
+			while pai and pai:IsA("Bone") do
+				cf = pai.CFrame * cf
+				pai = pai.Parent
+			end
+			return cf.Position
+		end
+		local okP, dz = pcall(function() return noPeixe(head).Z - noPeixe(tail).Z end)
 		if okP and type(dz) == "number" and dz > 0 then
 			fish.CFrame = CFrame.Angles(0, math.pi, 0)
 			info.virado = true
@@ -4471,7 +4485,9 @@ function Modelos.moldePeixe(pasta, e, cache)
 	end
 	m.PrimaryPart = fish
 	for _, x in ipairs(fish:GetDescendants()) do
-		if x:IsA("Bone") then info.ossos += 1 end
+		if x:IsA("Bone") then
+			info.ossos += 1
+		end
 	end
 	local sa = fish:FindFirstChildOfClass("SurfaceAppearance")
 	info.surface = sa ~= nil
