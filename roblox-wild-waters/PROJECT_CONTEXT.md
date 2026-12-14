@@ -38,3 +38,15 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
 - Carpa v5: cabeça com poros, manchas, rugosidade fosca/úmida, dobra suave do opérculo e narinas; nadadeiras translúcidas com babado; barbilhões grossos e caídos. Ainda: dorsal escura e com aspecto de pente, pélvica/anal laranja saturado demais, barbilhões longos e rígidos.
 - Blender: rodar com `--factory-startup`. `wm.read_factory_settings` foi removido; o crash intermitente era um ponteiro de UV pendente em `smart_uv(fill=True)`, já corrigido.
 - Barco: pintura limpa demais em relação à referência, porta-varas finos. Depois: navegação, mais barcos (bass boat, traineira), espécies, ambiente.
+
+## Ambiente (2026-12-14) — Story: WILD-AMBIENTE
+- **Assets** (`tools/modelagem/vegetacao_param.py` + `vegetacao_texturas.py`, Blender 4.0): Abeto1-3, Betula1-2, Amieiro1-3 (≤3k tris,
+  copa de silhueta recortada na geometria + atlas OPACO, normais da copa para fora), Pedra1-5 + Falesia1-2 (alta -> baixa, cor+musgo+AO assados),
+  Grama1-2, Junco1, Samambaia1-2, Ninfeia1-2, Tronco1. CC0: bark_brown_02, bark_willow_02 (Poly Haven), Moss002 (ambientCG). Folha: `wild-vegetacao-assets.png`.
+- **Roblox:** Models veg_arvores 137098994480554, veg_rochas 74292368447879, veg_margem 73162184962065 + atlas tingidos (Ids.imagens.veg_*_b).
+  Upload GLB pela Open Cloud vira MeshPart só com TextureID (sem SurfaceAppearance/AlphaMode, DoubleSided off) -> folhagem opaca e faces duplas.
+  `Modules/Vegetacao`: moldes por AssetService:CreateMeshPartAsync (Box plantas, Hull pedras/tronco), bosques, margem densa, colisor invisível no tronco,
+  reserva de Parts por pacote. Catálogo gerado: `Modules/VegetacaoCatalogo`. Céu: padrão + Atmosphere + Clouds do Terrain (`Mundo.ceu`).
+- **Orçamento:** 688 instâncias (563 malhas), ~433k tris de malha (antes ~1.700 Parts). Smoke real Saved 7 PASSOU -> **Published v9**.
+- **Pendente:** ver no celular (tris altos: considerar menos árvores longe do rio ou LOD manual), confirmar no Studio a orientação/escala das malhas
+  e o brilho das copas; renders `wild-fatia2-*.png` são aproximação three.js.
