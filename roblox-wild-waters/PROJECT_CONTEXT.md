@@ -176,3 +176,12 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
   Renders `production/qa/evidence/wild-captura-*.png` (vista 3D = render Blender). Sondas `production/qa/wild-peixes-sonda{,2}.json`.
 - **Atenção economia:** pesos novos (carpa 1-30 kg) mudam o peso médio -> preço por kg menor que antes. **Não conferido:** brilho/translucidez
   e nado no cliente (Studio/celular), chat do TextChatService.
+
+## Região 2 "Lago da Névoa" (2026-12-14) — Story: WILD-REGIAO2 (EM ANDAMENTO, nada publicado; Published continua v19)
+- Feito: `Shared/TerrenoLago` (puro; `Terreno.coluna` chama para x >= 286 com costura de 20 studs): estreito ~70 (paredões,
+  beiral norte), bacia ~500x380 em (640, 0), baías rasas, praia de pedra, falésia NE, 4 ilhas, clareira da pousada (392, 70),
+  moldura até x 1050 (`MOLDURA.X1`), parede leste em x 1000. Canal 4,4 no meio da corredeira 2. `REGIOES` por zonas x/z,
+  `Pesca.regiaoEm(x, z)`, `CARDUMES.ZONAS_LAGO`. `tests/test_lago.lua` (rota funda para os 7 barcos, histograma, região).
+- Falta: pousada/cabana no Blender + upload, doca da pousada com spawner, vegetação do lago (orçamento 800k tris/2000 inst.),
+  `Regiao.client` (Atmosphere/cor da água, faixa e HUD), névoa de partículas, espuma só nos lados da corredeira 2, smoke e
+  build/--saved/--published, renders.
