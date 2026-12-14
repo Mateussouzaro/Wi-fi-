@@ -41,6 +41,12 @@ return {
 	},
 	malhas = {},
 	modelos = {
+		barco_cabine = 124826528089161,
+		barco_canoa = 121235075017506,
+		barco_lancha = 128612309363609,
+		barco_traineira = 87292610353341,
+		barco_vip_esportiva = 81496284824494,
+		barco_vip_exploracao = 104017969622827,
 		carpa = 80116011915664,
 		jon14 = 139214793963959,
 		vara = 72283186567914,

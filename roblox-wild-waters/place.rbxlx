@@ -314,7 +314,7 @@ function Tela:_destruir()
 end
 
 return Tela
-]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: a cara da Região 1 "Rio Esmeralda" em DADOS (Story: WILD-REGIAO1-FIX). Cores dos materiais do Terrain,
+]]></ProtectedString></Properties></Item></Item><Item class="ReplicatedStorage" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: a cara da Região 1 "Rio Esmeralda" em DADOS (Story: WILD-REGIAO1-FIX). Cores dos materiais do Terrain,
 -- faixas da margem (cascalho -> campo com grama -> chão de floresta), leito do rio por profundidade, corredeiras,
 -- neve dos picos, efeitos da água e o ciclo de chuva. Separado de Shared/Config para não mexer no arquivo compartilhado.
 -- Cores e tempos são PROVISÓRIOS (tirados das referências do dono); o art-director decide os finais.
@@ -377,7 +377,154 @@ function Ambiente.cor(nome)
 end
 
 return Ambiente
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: TODOS os valores de jogo ajustáveis (data-driven). Story: WILD-FATIA (fatia vertical: rio, doca, barco).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">BarcosDados</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/<barco>_info.json (WILD-BARCOS). NÃO EDITAR: rode python3 build.py.
+-- Eixos Roblox, origem = fundo do casco (y 0 = quilha no meio), frente = -Z. caixa = colisão (fundo em y 0);
+-- pontos = amostras de empuxo; centros = centro da caixa de cada malha; motores: pivo (leme), hub (hélice).
+return {
+	barco_cabine = {
+		nome = "Cabinada 19 (cabine + para-brisa)", tipo = "cabine",
+		comprimento = 21.1, comprimentoCasco = 19.0, boca = 7.1, pontal = 2.5, calado = 0.75,
+		dims = Vector3.new(7.18, 6.02, 21.1), caixa = Vector3.new(6.62, 2.12, 18.43),
+		pontos = { Vector3.new(-2.414, 0.0, 7.22), Vector3.new(2.414, 0.0, 7.22), Vector3.new(-2.405, 0.011, -0.0), Vector3.new(2.405, 0.011, -0.0), Vector3.new(-1.772, 0.269, -3.8), Vector3.new(1.772, 0.269, -3.8), Vector3.new(0.0, 0.0, 8.74), Vector3.new(0.0, 0.795, -7.22) },
+		motorista = Vector3.new(1.55, 2.26, 1.4),
+		passageiros = { Vector3.new(-1.55, 2.26, 1.4), Vector3.new(-1.3, 1.69, 8.5), Vector3.new(1.3, 1.69, 8.5) },
+		esteira = Vector3.new(0.0, 0.75, 11.445), proa = Vector3.new(0.0, 0.75, -7.0),
+		motores = {
+			{ pivo = Vector3.new(0.0, 2.45, 9.62), hub = Vector3.new(0.0, -0.7, 10.645), malhas = { "Motor_Plastic", "Motor_Metal", "Propeller_Blades" }, heliceGiraComMotor = true, tipo = "popa" },
+		},
+		centros = {
+			Fittings_Metal = Vector3.new(0.0, 2.078, 0.045),
+			Glass = Vector3.new(0.0, 2.998, -2.488),
+			Hull_Deck = Vector3.new(0.0, 1.794, -0.0),
+			Hull_Paint = Vector3.new(0.0, 1.601, -0.0),
+			Motor_Metal = Vector3.new(0.0, 0.844, 10.046),
+			Motor_Plastic = Vector3.new(0.0, 3.765, 9.99),
+			Propeller_Blades = Vector3.new(0.084, -0.726, 10.722),
+			Seat_Driver = Vector3.new(1.55, 2.506, 1.431),
+			Trim_Plastic = Vector3.new(0.0, 2.254, 0.03),
+		},
+	},
+	barco_canoa = {
+		nome = "Canoa de madeira (remo + elétrico)", tipo = "canoa",
+		comprimento = 13.98, comprimentoCasco = 13.0, boca = 4.8, pontal = 1.55, calado = 0.42,
+		dims = Vector3.new(4.74, 2.91, 13.98), caixa = Vector3.new(4.42, 1.34, 12.61),
+		pontos = { Vector3.new(-0.949, 0.0, 4.94), Vector3.new(0.949, 0.0, 4.94), Vector3.new(-1.662, 0.0, -0.0), Vector3.new(1.662, 0.0, -0.0), Vector3.new(-1.354, 0.094, -2.6), Vector3.new(1.354, 0.094, -2.6), Vector3.new(0.0, 0.0, 5.98), Vector3.new(0.0, 0.457, -4.94) },
+		motorista = Vector3.new(0.0, 1.384, 5.05),
+		passageiros = { Vector3.new(0.0, 1.34, 0.5), Vector3.new(0.0, 1.542, -3.4) },
+		esteira = Vector3.new(0.0, 0.42, 7.85), proa = Vector3.new(0.0, 0.42, -4.8),
+		motores = {
+			{ pivo = Vector3.new(0.0, 1.6, 6.55), hub = Vector3.new(0.0, -0.35, 7.05), malhas = { "Motor_Plastic", "Motor_Metal", "Propeller_Blades" }, heliceGiraComMotor = true, tipo = "eletrico" },
+		},
+		centros = {
+			Fittings_Metal = Vector3.new(0.0, 1.055, 0.025),
+			Hull_Paint = Vector3.new(0.0, 1.016, -0.0),
+			Motor_Metal = Vector3.new(0.0, 0.625, 6.6),
+			Motor_Plastic = Vector3.new(0.0, 2.057, 6.051),
+			Propeller_Blades = Vector3.new(0.0, -0.35, 7.087),
+			Seat_Driver = Vector3.new(0.0, 1.314, 5.05),
+			Trim_Plastic = Vector3.new(0.0, 1.209, 0.004),
+			Wood = Vector3.new(0.0, 1.104, -0.107),
+		},
+	},
+	barco_lancha = {
+		nome = "Bass 21 (lancha de pesca)", tipo = "lancha",
+		comprimento = 24.29, comprimentoCasco = 21.0, boca = 7.06, pontal = 2.05, calado = 0.6,
+		dims = Vector3.new(7.78, 6.56, 24.29), caixa = Vector3.new(6.59, 1.72, 20.37),
+		pontos = { Vector3.new(-2.778, 0.0, 7.98), Vector3.new(2.778, 0.0, 7.98), Vector3.new(-2.509, 0.019, -0.0), Vector3.new(2.509, 0.019, -0.0), Vector3.new(-1.692, 0.233, -4.2), Vector3.new(1.692, 0.233, -4.2), Vector3.new(0.0, 0.0, 9.66), Vector3.new(0.0, 0.629, -7.98) },
+		motorista = Vector3.new(2.0, 1.66, 0.85),
+		passageiros = { Vector3.new(-2.0, 1.66, 0.85), Vector3.new(0.0, 1.66, 0.85), Vector3.new(0.0, 3.052, -4.41), Vector3.new(0.0, 2.802, 8.9) },
+		esteira = Vector3.new(0.0, 0.6, 13.285), proa = Vector3.new(0.0, 0.6, -7.8),
+		motores = {
+			{ pivo = Vector3.new(0.0, 1.85, 11.05), hub = Vector3.new(0.0, -0.7, 12.485), malhas = { "Motor_Plastic", "Motor_Metal", "Propeller_Blades" }, heliceGiraComMotor = true, tipo = "popa" },
+		},
+		centros = {
+			Fittings_Metal = Vector3.new(0.0, 1.499, 0.225),
+			Glass = Vector3.new(0.0, 2.41, -0.811),
+			Hull_Deck = Vector3.new(0.0, 1.287, -0.0),
+			Hull_Paint = Vector3.new(0.0, 1.251, -0.0),
+			Motor_Metal = Vector3.new(0.0, 0.531, 11.647),
+			Motor_Plastic = Vector3.new(0.0, 3.691, 11.569),
+			Propeller_Blades = Vector3.new(0.106, -0.732, 12.582),
+			Rails_Chrome = Vector3.new(0.0, 2.261, 0.03),
+			Seat_Driver = Vector3.new(2.0, 2.005, 0.891),
+			Trim_Plastic = Vector3.new(0.0, 2.478, -0.431),
+		},
+	},
+	barco_traineira = {
+		nome = "Traineira 28 (pesca profissional)", tipo = "traineira",
+		comprimento = 28.53, comprimentoCasco = 28.0, boca = 9.75, pontal = 3.6, calado = 1.4,
+		dims = Vector3.new(10.87, 13.17, 28.53), caixa = Vector3.new(9.17, 3.11, 27.16),
+		pontos = { Vector3.new(-3.058, 0.0, 10.64), Vector3.new(3.058, 0.0, 10.64), Vector3.new(-3.571, 0.0, -0.0), Vector3.new(3.571, 0.0, -0.0), Vector3.new(-2.721, 0.256, -5.6), Vector3.new(2.721, 0.256, -5.6), Vector3.new(0.0, 0.0, 12.88), Vector3.new(0.0, 0.924, -10.64) },
+		motorista = Vector3.new(1.1, 3.51, -4.2),
+		passageiros = { Vector3.new(-1.2, 3.21, -4.0), Vector3.new(-4.024, 2.8, 7.9), Vector3.new(-4.024, 2.8, 6.7) },
+		esteira = Vector3.new(0.0, 1.4, 13.35), proa = Vector3.new(0.0, 1.4, -13.1),
+		motores = {
+			{ pivo = Vector3.new(0.0, 1.5, 13.45), hub = Vector3.new(0.0, -0.05, 12.55), malhas = { "Motor_Metal", "Propeller_Blades" }, heliceGiraComMotor = false, tipo = "interno" },
+		},
+		centros = {
+			Fittings_Metal = Vector3.new(0.0, 6.006, -0.255),
+			Glass = Vector3.new(0.0, 4.397, -3.451),
+			Hull_Deck = Vector3.new(0.0, 2.915, -0.0),
+			Hull_Paint = Vector3.new(0.0, 2.229, -0.0),
+			Motor_Metal = Vector3.new(0.0, 0.5, 13.9),
+			Propeller_Blades = Vector3.new(0.0, -0.05, 12.65),
+			Seat_Driver = Vector3.new(1.1, 3.756, -4.169),
+			Trim_Plastic = Vector3.new(0.0, 7.244, 0.03),
+		},
+	},
+	barco_vip_esportiva = {
+		nome = "VIP Esportiva 25 (T-top, dois motores)", tipo = "vip_esportiva",
+		comprimento = 27.88, comprimentoCasco = 25.0, boca = 8.59, pontal = 2.9, calado = 0.8,
+		dims = Vector3.new(8.78, 8.26, 27.88), caixa = Vector3.new(8.06, 2.49, 24.25),
+		pontos = { Vector3.new(-3.07, 0.0, 9.5), Vector3.new(3.07, 0.0, 9.5), Vector3.new(-2.996, 0.056, -0.0), Vector3.new(2.996, 0.056, -0.0), Vector3.new(-2.126, 0.4, -5.0), Vector3.new(2.126, 0.4, -5.0), Vector3.new(0.0, 0.0, 11.5), Vector3.new(0.0, 0.976, -9.5) },
+		motorista = Vector3.new(0.65, 2.51, 1.6),
+		passageiros = { Vector3.new(-0.65, 2.51, 1.6), Vector3.new(-2.075, 3.515, -7.9), Vector3.new(0.0, 2.22, -2.4) },
+		esteira = Vector3.new(0.0, 0.8, 15.021), proa = Vector3.new(0.0, 0.8, -8.35),
+		motores = {
+			{ pivo = Vector3.new(1.35, 2.8, 12.95), hub = Vector3.new(1.35, -0.75, 14.221), malhas = { "Motor_Plastic", "Motor_Metal", "Propeller_Blades" }, heliceGiraComMotor = true, tipo = "popa" },
+			{ pivo = Vector3.new(-1.35, 2.8, 12.95), hub = Vector3.new(-1.35, -0.75, 14.221), malhas = { "Motor_Plastic2", "Motor_Metal2", "Propeller_Blades2" }, heliceGiraComMotor = true, tipo = "popa" },
+		},
+		centros = {
+			Fittings_Metal = Vector3.new(0.0, 2.12, 0.195),
+			Glass = Vector3.new(0.0, 4.713, -0.596),
+			Hull_Deck = Vector3.new(0.0, 3.215, -0.0),
+			Hull_Paint = Vector3.new(0.0, 1.951, -0.0),
+			Motor_Metal = Vector3.new(1.35, 0.986, 13.479),
+			Motor_Metal2 = Vector3.new(-1.35, 0.986, 13.479),
+			Motor_Plastic = Vector3.new(1.35, 4.43, 13.41),
+			Motor_Plastic2 = Vector3.new(-1.35, 4.43, 13.41),
+			Propeller_Blades = Vector3.new(1.449, -0.78, 14.311),
+			Propeller_Blades2 = Vector3.new(-1.251, -0.78, 14.311),
+			Rails_Chrome = Vector3.new(0.0, 4.541, 0.08),
+			Seat_Driver = Vector3.new(0.65, 2.756, 1.631),
+			Trim_Plastic = Vector3.new(0.0, 2.491, 1.175),
+		},
+	},
+	barco_vip_exploracao = {
+		nome = "VIP Exploração 23 (alumínio, casaria)", tipo = "vip_exploracao",
+		comprimento = 26.41, comprimentoCasco = 23.0, boca = 8.19, pontal = 2.9, calado = 0.8,
+		dims = Vector3.new(9.18, 10.68, 26.41), caixa = Vector3.new(7.67, 2.46, 22.31),
+		pontos = { Vector3.new(-2.788, 0.0, 8.74), Vector3.new(2.788, 0.0, 8.74), Vector3.new(-2.716, 0.039, -0.0), Vector3.new(2.716, 0.039, -0.0), Vector3.new(-1.923, 0.35, -4.6), Vector3.new(1.923, 0.35, -4.6), Vector3.new(0.0, 0.0, 10.58), Vector3.new(0.0, 0.896, -8.74) },
+		motorista = Vector3.new(1.1, 2.46, -0.0),
+		passageiros = { Vector3.new(-1.1, 2.46, -0.0), Vector3.new(-1.4, 1.96, 10.4), Vector3.new(1.4, 1.96, 10.4) },
+		esteira = Vector3.new(0.0, 0.8, 14.203), proa = Vector3.new(0.0, 0.8, -8.15),
+		motores = {
+			{ pivo = Vector3.new(0.0, 2.75, 12.05), hub = Vector3.new(0.0, -0.75, 13.403), malhas = { "Motor_Plastic", "Motor_Metal", "Propeller_Blades" }, heliceGiraComMotor = true, tipo = "popa" },
+		},
+		centros = {
+			Fittings_Metal = Vector3.new(0.0, 2.869, 0.09),
+			Glass = Vector3.new(0.0, 4.106, -0.604),
+			Hull_Deck = Vector3.new(0.0, 2.54, -0.0),
+			Hull_Paint = Vector3.new(0.0, 1.851, -0.0),
+			Motor_Metal = Vector3.new(0.0, 0.959, 12.613),
+			Motor_Plastic = Vector3.new(0.0, 4.485, 12.539),
+			Propeller_Blades = Vector3.new(0.102, -0.781, 13.496),
+			Seat_Driver = Vector3.new(1.1, 2.706, 0.031),
+			Trim_Plastic = Vector3.new(0.0, 5.201, -0.155),
+		},
+	},
+}
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: TODOS os valores de jogo ajustáveis (data-driven). Story: WILD-FATIA (fatia vertical: rio, doca, barco).
 -- Unidades: studs, segundos, studs/s. 1 stud ≈ 0,28 m. Nenhum módulo deve ter números de jogo fora daqui.
 local Config = {}
 
@@ -725,7 +872,7 @@ Config.LOJA = {
 }
 
 return Config
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">ControleBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: aplica a FisicaBarco a um barco montado (Model com PrimaryPart "Casco", VectorForce "Forca" e
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">ControleBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: aplica a FisicaBarco a um barco montado (Model com PrimaryPart "Casco", VectorForce "Forca" e
 -- AlignOrientation "Alinhar"). Roda onde a física do barco roda: servidor quando não há piloto (dono de rede = servidor)
 -- e no cliente do piloto (dono de rede = piloto). Story: WILD-FATIA.
 local Config = require(script.Parent.Config)
@@ -794,7 +941,7 @@ end
 function ControleBarco.esquecer(barco) estados[barco] = nil end
 
 return ControleBarco
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">Esquema</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: esquema VERSIONADO do save do jogador (PlayerData guarda exatamente isto). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Esquema</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: esquema VERSIONADO do save do jogador (PlayerData guarda exatamente isto). Story: WILD-PESCA.
 -- Mudança de campo: subir VERSAO e escrever a migração em Esquema.migrar (nunca apagar dado do jogador).
 --   peixes[uid] = { e = especieId, p = peso kg, c = comprimento cm, r = raridade (índice), t = os.time(), f = favorito }
 --   recordes[especieId] = maior peso; stats = contadores; prefs.protegerRaros = "Vender tudo" pula favoritos e raros.
@@ -886,7 +1033,7 @@ function Esquema.contar(d)
 end
 
 return Esquema
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Experiencia</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: regras puras da experiência do jogador (Story: WILD-EXPERIENCIA). Sem Instances: testável no mock.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">Experiencia</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: regras puras da experiência do jogador (Story: WILD-EXPERIENCIA). Sem Instances: testável no mock.
 --   areasDoca/pontoNaDoca: retângulos pisáveis do píer e o ponto seguro mais perto;
 --   saidaBarco: onde o personagem fica ao sair do barco (píer se perto, senão em pé no convés; nunca na água);
 --   guardaCamera/cameraBarco: a câmera não entra no casco nem desce abaixo da água (nada de câmera debaixo do píer);
@@ -1008,7 +1155,7 @@ function Experiencia.zonasToque(W, H)
 end
 
 return Experiencia
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">FisicaBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: matemática PURA do barco (sem Instances): empuxo por pontos do casco, motor/arrasto, giro e orientação
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">FisicaBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: matemática PURA do barco (sem Instances): empuxo por pontos do casco, motor/arrasto, giro e orientação
 -- alvo. Usada por Shared/ControleBarco no servidor (barco sem piloto) e no cliente do piloto. Story: WILD-FATIA.
 -- Valores em Config.BARCO. Convenções Roblox: frente = -Z, yaw > 0 gira para a esquerda, pitch > 0 levanta a proa,
 -- roll > 0 levanta o boreste (+X).
@@ -1097,7 +1244,7 @@ function FisicaBarco.orientacao(yaw, pitch, roll)
 end
 
 return FisicaBarco
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json. NÃO EDITAR: mude o JSON e rode python3 build.py.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json. NÃO EDITAR: mude o JSON e rode python3 build.py.
 -- Id 0 = ainda não existe no Roblox (o jogo usa a reserva: carro de código, som/imagem ausente).
 return {
 	universo = 10781751037,
@@ -1140,6 +1287,12 @@ return {
 	},
 	malhas = {},
 	modelos = {
+		barco_cabine = 124826528089161,
+		barco_canoa = 121235075017506,
+		barco_lancha = 128612309363609,
+		barco_traineira = 87292610353341,
+		barco_vip_esportiva = 81496284824494,
+		barco_vip_exploracao = 104017969622827,
 		carpa = 80116011915664,
 		jon14 = 139214793963959,
 		vara = 72283186567914,
@@ -1148,7 +1301,7 @@ return {
 		veg_rochas = 74292368447879,
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Loja</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: REGRAS PURAS da loja (sem Instances; servidor decide, cliente só mostra). Story: WILD-LOJAS.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Loja</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: REGRAS PURAS da loja (sem Instances; servidor decide, cliente só mostra). Story: WILD-LOJAS.
 -- Catálogo em Config.LOJA (design/loja-pedido.md). Categorias: barcos | varas | molinetes | iscas.
 -- Save (Shared/Esquema v2): d.loja = { barcos = { [id] = true }, varas = {...}, molinetes = {...}, iscas = { [id] = n },
 --   equip = { barco, vara, molinete, isca ("" = sem isca) } } e d.recibos = { [PurchaseId] = os.time() }.
@@ -1339,7 +1492,7 @@ end
 function Loja.barra(k, v) return math.clamp((v or 0) / (L.BARRAS[k] or 1), 0, 1) end
 
 return Loja
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">NadoPeixe</string><ProtectedString name="Source"><![CDATA[--!strict
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">NadoPeixe</string><ProtectedString name="Source"><![CDATA[--!strict
 -- NadoPeixe: procedural swim for skinned fish (Bone.Transform yaw wave along Head -> Spine1..4 -> Tail).
 -- Same formula and numbers as the Blender preview (tools/modelagem/peixe_param.py, peixes.json "nado"):
 --   angle_k(t) = amp_k * sin(2*pi*freq*t - fase*k), k = bone index in the chain.
@@ -1383,7 +1536,7 @@ function NadoPeixe.aplicar(ossos: { Bone }, cfg, t: number, intensidade: number?
 end
 
 return NadoPeixe
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Pesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: REGRAS PURAS da pesca (sem Instances; servidor decide, cliente só desenha a prévia). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Pesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: REGRAS PURAS da pesca (sem Instances; servidor decide, cliente só desenha a prévia). Story: WILD-PESCA.
 -- Fonte: design/peixes-venda-raridade.md (raridades, preço) e Config.PESCA/ESPECIES/RARIDADES/PESO/NIVEL.
 -- Todo sorteio recebe rng: () -> [0, 1) (servidor: Random.new; testes: gerador com semente) => determinístico.
 --   lance: forcaCarga (vai e vem) -> distancia -> validarLance (água funda, nada por cima) -> arco/vooT
@@ -1697,7 +1850,7 @@ function Pesca.passoBriga(b, segurando, dt, rng)
 end
 
 return Pesca
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: remotos (ReplicatedStorage.Remotos). Story: WILD-FATIA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: remotos (ReplicatedStorage.Remotos). Story: WILD-FATIA.
 -- Aviso (servidor -> cliente): { chave = "barco_pronto" | "espera" | "limite" | "sem_vaga" }.
 local Remotes = {}
 Remotes.PASTA = "Remotos"
@@ -1734,7 +1887,7 @@ function Remotes.criar(pai)
 end
 
 return Remotes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o relevo da Região 1 "Rio Esmeralda" como FUNÇÕES PURAS (servidor monta os voxels; cliente e servidor
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o relevo da Região 1 "Rio Esmeralda" como FUNÇÕES PURAS (servidor monta os voxels; cliente e servidor
 -- usam a mesma superfície da água na flutuação). Story: WILD-FATIA. Valores em Shared/Config (MUNDO, AGUA, ONDAS).
 -- Rio sinuoso ao longo de X; profundidade com poços e corredeiras; margem de fora da curva rochosa e íngreme, de dentro
 -- lamacenta e suave; morros atrás e montanhas na moldura; degrau da cachoeira em CACHOEIRA.X (poço alto a montante).
@@ -1948,7 +2101,7 @@ end
 function Terreno.margemNorte(x) return Terreno.centro(x) + Terreno.largura(x) / 2 end
 
 return Terreno
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">TextosLoja</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: textos das lojas (Story: WILD-LOJAS). Todo texto visível da loja sai daqui.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">TextosLoja</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: textos das lojas (Story: WILD-LOJAS). Todo texto visível da loja sai daqui.
 return {
 	TITULO = { barcos = "Loja de Barcos", varas = "Loja de Pesca", molinetes = "Loja de Pesca", iscas = "Loja de Pesca", vip = "Loja VIP" },
 	ABAS = { barcos = "Barcos", varas = "Varas", molinetes = "Molinetes", iscas = "Iscas", vip = "VIP" },
@@ -1994,7 +2147,7 @@ return {
 	NOMES_STATUS = { vmax = "Velocidade", acel = "Aceleração", giro = "Curva", estab = "Estabilidade", alcance = "Alcance",
 		tensao = "Tensão", recolher = "Recolher", sorte = "Sorte", carga = "Carga" },
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">TextosPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: textos da pesca (UI e avisos). Story: WILD-PESCA. Todo texto visível da pesca sai daqui.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">TextosPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: textos da pesca (UI e avisos). Story: WILD-PESCA. Todo texto visível da pesca sai daqui.
 return {
 	LANCAR = "LANÇAR",
 	SEGURE = "Segure para carregar",
@@ -2051,9 +2204,9 @@ return {
 		sem_vaga = "Sem vaga no píer agora, tente daqui a pouco",
 	},
 }
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: ponto de entrada do servidor (Story: WILD-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: ponto de entrada do servidor (Story: WILD-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
 require(game:GetService("ServerStorage"):WaitForChild("Modules"):WaitForChild("Boot")).iniciar()
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">AguaEfeitos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: efeitos baratos da água da Região 1 (Story: WILD-REGIAO1-FIX). Partículas em Parts invisíveis ancoradas:
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">AguaEfeitos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: efeitos baratos da água da Região 1 (Story: WILD-REGIAO1-FIX). Partículas em Parts invisíveis ancoradas:
 -- espuma deitada na água e borrifo nas corredeiras, ondulação nas estacas do píer que estão na água, borrifo e espuma
 -- no poço da cachoeira. Números em Shared/Ambiente.EFEITOS (orçamento: ~40 emissores, < 600 partículas vivas).
 -- Textura: fumaça embutida do Roblox (rbxasset); sem imagem enviada. A chuva fica no cliente (Clima.client).
@@ -2179,7 +2332,7 @@ function AguaEfeitos.construir(pai, raiz)
 end
 
 return AguaEfeitos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">BarcoModelo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta o barco inicial (jon14). Malha enviada pela Open Cloud (Ids.modelos.jon14, InsertService:LoadAsset,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">BarcoModelo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta o barco inicial (jon14). Malha enviada pela Open Cloud (Ids.modelos.jon14, InsertService:LoadAsset,
 -- como os carros do Roube um Carro); se falhar ou o id for 0, um casco de Parts (reserva). Story: WILD-FATIA.
 -- Estrutura: Model "Barco" { Casco (PrimaryPart, colisão invisível) + malhas soldadas, EixoMotor (Motor6D MotorLeme)
 -- com Motor_*, EixoHelice (Motor6D MotorHelice) com Propeller_Blades, VehicleSeat "Assento" (prompt Embarcar), Seat
@@ -2476,7 +2629,7 @@ end
 function BarcoModelo._reiniciar() cacheMalha = {} end
 
 return BarcoModelo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Barcos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: spawner e serviço dos barcos (servidor autoritativo). Story: WILD-FATIA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Barcos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: spawner e serviço dos barcos (servidor autoritativo). Story: WILD-FATIA.
 -- - Prompt "Pegar barco" na doca -> um barco por jogador (pedir de novo troca o barco), espera entre pedidos, teto por
 --   servidor, vaga livre ao lado da doca; senta o jogador no assento. Sai do jogo -> barco some.
 -- - Dono de rede = piloto (o cliente roda Shared/ControleBarco); sem piloto = servidor roda a física (Heartbeat).
@@ -2694,7 +2847,7 @@ function Barcos.iniciar(c)
 end
 
 return Barcos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: boot do servidor (padrão do Roube um Carro: cada passo em xpcall com traceback; o boot nunca para no
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: boot do servidor (padrão do Roube um Carro: cada passo em xpcall com traceback; o boot nunca para no
 -- 1º erro; ServerStorage.Diagnostico para o smoke real). Story: WILD-FATIA.
 -- Ordem: serviços -> remotos -> jogadores -> doca (spawn) -> mundo (Terrain) -> barcos -> vegetação (task.spawn) ->
 -- Heartbeat -> Diagnostico + ServidorPronto. Nunca lê nem escreve Lighting.Technology (só o build.py, no arquivo).
@@ -2969,7 +3122,7 @@ end
 function Boot._reiniciar() atual = nil end
 
 return Boot
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Doca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: doca de madeira na margem norte do Rio Esmeralda (Parts WoodPlanks por enquanto; modelos depois).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Doca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: doca de madeira na margem norte do Rio Esmeralda (Parts WoodPlanks por enquanto; modelos depois).
 -- Deck do barranco até a cabeça em T (ponto de pesca), postes, banco, lampião, placa, SpawnLocation no começo do deck,
 -- poste do barco (ProximityPrompt do spawner) e as vagas de barco ao lado do deck. Story: WILD-FATIA.
 local RS = game:GetService("ReplicatedStorage")
@@ -3171,7 +3324,7 @@ function Doca.construir(pai)
 end
 
 return Doca
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">LojaServico</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: loja AUTORITATIVA no servidor (Story: WILD-LOJAS). Regras puras em Shared/Loja, catálogo em Config.LOJA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">LojaServico</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: loja AUTORITATIVA no servidor (Story: WILD-LOJAS). Regras puras em Shared/Loja, catálogo em Config.LOJA.
 -- O cliente só manda intenções pelo remoto "Loja": ("comprar", cat, id) | ("equipar", cat, id) | ("robux", cat, id) | ("estado").
 -- * Moedas: o servidor confere o preço do catálogo e o saldo do save, desconta (PlayerData.addDinheiro) e entrega.
 -- * Equipar: só o que o jogador tem; barco só com malha. Vara/molinete trocam a Tool (cor/escala do nível) e os
@@ -3407,7 +3560,7 @@ function LojaServico.iniciar(ctx)
 end
 
 return LojaServico
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">LojasMundo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: as duas lojas na doca (Parts de madeira; Story: WILD-LOJAS). Nada flutua: tablado no chão do Terrain
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">LojasMundo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: as duas lojas na doca (Parts de madeira; Story: WILD-LOJAS). Nada flutua: tablado no chão do Terrain
 -- (Terreno.coluna) com pés até abaixo do relevo, postes, balcão, telhado de duas águas, placa com SurfaceGui, vendedor
 -- de Parts e ProximityPrompt que abre o painel da loja (o Boot manda { tipo = "abrir", aba } no remoto Loja).
 --   "LojaDeBarcos": em terra, a leste do píer, ao lado das vagas de barco; vitrine com um barquinho e remos.
@@ -3551,7 +3704,7 @@ function LojasMundo.construir(pai, g)
 end
 
 return LojasMundo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">Mercado</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: mercado de peixe na doca (NPC peixeiro de Parts + barraca + ProximityPrompt) e a venda. Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Mercado</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: mercado de peixe na doca (NPC peixeiro de Parts + barraca + ProximityPrompt) e a venda. Story: WILD-PESCA.
 -- design/peixes-venda-raridade.md: vender um, selecionados ou tudo (protegendo favoritos e raros);
 -- preço = Pesca.preco (base × peso/médio × raridade × bônus), SEMPRE calculado aqui (o cliente só manda uids).
 -- Regras: favorito nunca é vendido (tirar a estrela antes); "Vender tudo" com proteger = true pula também raridade >=
@@ -3743,7 +3896,7 @@ function Mercado.iniciar(ctx)
 end
 
 return Mercado
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: malhas da pesca carregadas pelo servidor (InsertService, como o BarcoModelo) e publicadas em
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: malhas da pesca carregadas pelo servidor (InsertService, como o BarcoModelo) e publicadas em
 -- ReplicatedStorage.Modelos para os clientes clonarem (cardumes, peixe na mão, sombra) e para a Tool da vara.
 -- Story: WILD-PESCA.
 --   Modelos.Carpa: Model { Fish (MeshPart com SurfaceAppearance e os Bones Root>Head>Spine1..4>Tail) }.
@@ -3877,7 +4030,7 @@ function Modelos.varaReserva(m)
 end
 
 return Modelos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta a Região 1 "Rio Esmeralda" no Terrain em tempo de execução (Terrain:WriteVoxels a partir das
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: monta a Região 1 "Rio Esmeralda" no Terrain em tempo de execução (Terrain:WriteVoxels a partir das
 -- funções puras de Shared/Terreno), a água do Terrain (cor, transparência, reflexo, ondas), a cachoeira (cunha de água +
 -- névoa e espuma de partículas) e as paredes invisíveis que seguram o barco no trecho. Story: WILD-FATIA.
 -- Nunca toca em Lighting.Technology nem em Terrain.Decoration: o servidor ao vivo recusa os dois vindos de script (só o
@@ -4077,7 +4230,7 @@ function Mundo.construir(pai, opts)
 end
 
 return Mundo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: save do jogador (adaptado do PlayerData do Roube um Carro). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">PlayerData</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: save do jogador (adaptado do PlayerData do Roube um Carro). Story: WILD-PESCA.
 -- Esquema = Shared/Esquema (versionado). Dados só mudam por aqui.
 -- * Carregar: TENTATIVAS leituras com espera crescente; se todas falharem, o jogador joga com dados TEMPORÁRIOS e nada
 --   é salvo (não sobrescreve o save real).
@@ -4315,7 +4468,7 @@ end
 function PlayerData._reiniciar() sessoes, podeSalvarT, sujos, salvando, loja = {}, {}, {}, {}, nil end
 
 return PlayerData
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">ServidorPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: loop de pesca AUTORITATIVO no servidor (regras em Shared/Pesca, números em Config.PESCA). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">ServidorPesca</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: loop de pesca AUTORITATIVO no servidor (regras em Shared/Pesca, números em Config.PESCA). Story: WILD-PESCA.
 -- Máquina de estados por jogador (tabela de transições TRANSICOES; nenhuma outra é possível):
 --   ocioso --lancar--> voo --(VOO_T)--> espera --(agenda: sombra, mordidas)--> fisgada --puxar--> briga
 --   fisgada --(JANELA sem puxar)--> espera (perdeu a isca; nova agenda)
@@ -4605,7 +4758,7 @@ function ServidorPesca.iniciar(ctx)
 end
 
 return ServidorPesca
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Vara</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: a vara de pesca (Tool) de cada jogador, montada do ReplicatedStorage.Modelos.Vara. Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">Vara</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: a vara de pesca (Tool) de cada jogador, montada do ReplicatedStorage.Modelos.Vara. Story: WILD-PESCA.
 -- Tool { Handle (Part invisível: -Z = direção da vara, Y = cima), Cabo/Porta/Molinete soldados, Seg1..Seg4 em cadeia de
 -- Motor6D "Junta" (Seg_k.Junta: o cliente enverga a vara girando o Transform), Seg4.Ponta (Attachment da linha) }.
 -- WILD-LOJAS: a vara equipada (Config.LOJA.VARAS) tinge os Seg/Cabo/ponta e escala a vara; o molinete tinge o Molinete.
@@ -4727,7 +4880,7 @@ function Vara.trocar(plr, modelo, eq)
 end
 
 return Vara
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">Vegetacao</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: vegetação e rochas da Região 1 (Rio Esmeralda). Story: WILD-AMBIENTE (antes WILD-FATIA, só Parts).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">Vegetacao</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: vegetação e rochas da Região 1 (Rio Esmeralda). Story: WILD-AMBIENTE (antes WILD-FATIA, só Parts).
 -- Malhas 3D (tools/modelagem/vegetacao_param.py) em 3 pacotes enviados pela Open Cloud (Ids.modelos.veg_arvores,
 -- veg_rochas, veg_margem; InsertService:LoadAsset). Cada MeshPart vira um molde com CollisionFidelity escolhida
 -- (AssetService:CreateMeshPartAsync: Box para plantas, Hull para pedras/tronco caído) e é clonado com escala, giro,
@@ -5285,7 +5438,7 @@ function Vegetacao.construir(pai, area, espera)
 end
 
 return Vegetacao
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">VegetacaoCatalogo</string><ProtectedString name="Source"><![CDATA[-- GERADO por tools/modelagem/vegetacao_param.py (Blender). NÃO EDITAR. Story: WILD-AMBIENTE.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">VegetacaoCatalogo</string><ProtectedString name="Source"><![CDATA[-- GERADO por tools/modelagem/vegetacao_param.py (Blender). NÃO EDITAR. Story: WILD-AMBIENTE.
 -- Por malha: pacote (Ids.modelos), tipo, tris, tamanho (studs, eixos do Roblox) e centro = centro da caixa
 -- relativo ao ponto de apoio (chão / superfície da água). Árvores: raio e altura do colisor do tronco.
 return {
@@ -5313,7 +5466,7 @@ return {
 	Samambaia2 = { pacote = "veg_margem", tipo = "samambaia", tris = 280, tamanho = Vector3.new(5.382, 1.375, 4.986), centro = Vector3.new(-0.104, 0.687, 0.256) },
 	Tronco1 = { pacote = "veg_margem", tipo = "tronco", tris = 296, tamanho = Vector3.new(16.331, 2.625, 3.496), centro = Vector3.new(-0.016, 1.17, 0.083) },
 }
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000003E"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000003D"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">Barco</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o barco no cliente (Story: WILD-FATIA; WILD-EXPERIENCIA). Sentado no Assento (piloto): roda
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000003F"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000003E"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">Barco</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o barco no cliente (Story: WILD-FATIA; WILD-EXPERIENCIA). Sentado no Assento (piloto): roda
 -- Shared/ControleBarco no Heartbeat (o servidor deu a posse de rede ao piloto) com o acelerador/leme do VehicleSeat ou,
 -- se zerados, o analógico do celular (PlayerModule:GetControls():GetMoveVector(), Experiencia.entradaBarco), e a
 -- câmera de perseguição (Experiencia.cameraBarco: nunca no casco nem na água). Piloto ou passageiro: painel com
@@ -5438,7 +5591,7 @@ local function personagem(ch)
 end
 if plr.Character then personagem(plr.Character) end
 plr.CharacterAdded:Connect(personagem)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">BarcoVisual</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o que todo cliente vê nos barcos (Story: WILD-FATIA): motor de popa gira com o leme, hélice gira com o
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">BarcoVisual</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: o que todo cliente vê nos barcos (Story: WILD-FATIA): motor de popa gira com o leme, hélice gira com o
 -- acelerador, espuma e ondulações na popa e borrifo na proa pela velocidade, som do motor com pitch pela velocidade.
 -- Só apresentação (Motor6D.Transform e Rate locais); nada disso replica nem decide jogo.
 local RunService = game:GetService("RunService")
@@ -5484,7 +5637,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	for b in pairs(angHelice) do if not b.Parent then angHelice[b] = nil end end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">Cardumes</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cardumes visíveis no rio (SÓ no cliente, Story: WILD-PESCA). Config.CARDUMES: em cada zona (x ao longo
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">Cardumes</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cardumes visíveis no rio (SÓ no cliente, Story: WILD-PESCA). Config.CARDUMES: em cada zona (x ao longo
 -- do rio) de 6 a 12 peixes (semente fixa) nadam em volta de um líder que passeia pela zona; o z fica dentro da água
 -- com MARGEM das margens (Terreno.centro/largura) e a profundidade em PROF. Espécies sorteadas pela raridade (as 7 não
 -- carpa são a carpa tingida, TEMPORÁRIA). LOD: zona além de LOD_LONGE some (Parent = nil, sem atualizar); além de
@@ -5565,7 +5718,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">Clima</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: chuva no cliente (Story: WILD-REGIAO1-FIX). A intensidade é Shared/Ambiente.chuva(tempo do servidor):
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">Clima</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: chuva no cliente (Story: WILD-REGIAO1-FIX). A intensidade é Shared/Ambiente.chuva(tempo do servidor):
 -- todos os jogadores veem a mesma chuva sem remoto. Gotas numa caixa em volta da câmera, respingos e anéis na água
 -- perto do que a câmera olha, nuvens do Terrain mais fechadas na chuva (cópia local). NÃO mexe no Lighting
 -- (só o build.py grava a luz no arquivo). Orçamento: ~GOTAS*0.55 + RESPINGOS*0.3 + ANEIS*0.7 partículas vivas.
@@ -5654,7 +5807,7 @@ local function passo(dt)
 	if nivel then superficie.CFrame = CFrame.new(foco.X, nivel + 0.05, foco.Z) end
 end
 RunService.RenderStepped:Connect(passo)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">Loja</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cliente das lojas (Story: WILD-LOJAS). Liga o painel (LojaUI/Painel) aos remotos: só manda intenções
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000035"><Properties><string name="Name">Loja</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cliente das lojas (Story: WILD-LOJAS). Liga o painel (LojaUI/Painel) aos remotos: só manda intenções
 -- (comprar, equipar, robux); posse, saldo e equipados chegam pelo remoto Dados; o prompt da loja no mundo manda
 -- { tipo = "abrir", aba } pelo remoto Loja. Preço real dos itens de Robux: MarketplaceService:GetProductInfo.
 local Players = game:GetService("Players")
@@ -5731,7 +5884,7 @@ RunService.RenderStepped:Connect(function(dt)
 		ui:aviso(nil)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000000000000000000000000000036"><Properties><string name="Name">LojaUI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000035"><Properties><string name="Name">Painel</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: painel das lojas e botões do HUD (Story: WILD-LOJAS). Só apresentação: quem decide é o servidor.
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000000000000000000000000000037"><Properties><string name="Name">LojaUI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000036"><Properties><string name="Name">Painel</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: painel das lojas e botões do HUD (Story: WILD-LOJAS). Só apresentação: quem decide é o servidor.
 -- Mobile primeiro: desenhado em "unidades de celular" (altura 360) e ampliado no PC (UIScale, como PescaUI/Interface).
 -- Ícones e botões do pack SKILLTEUS V8 dev-supply enviados como Image do dono (Ids.imagens: ui_loja, ui_vip, ui_comprar,
 -- ic_*). HUD: botões Loja e VIP embaixo do botão de peixes (canto de cima, longe do pulo, do analógico e da briga).
@@ -6142,7 +6295,7 @@ function Painel.decorarHud(playerGui, Ids)
 end
 
 return Painel
-]]></ProtectedString></Properties></Item></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000037"><Properties><string name="Name">Pesca</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cliente da pesca (Story: WILD-PESCA). Liga a interface (PescaUI/Interface), o mundo (PescaUI/Visual) e
+]]></ProtectedString></Properties></Item></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000038"><Properties><string name="Name">Pesca</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Wild Waters: cliente da pesca (Story: WILD-PESCA). Liga a interface (PescaUI/Interface), o mundo (PescaUI/Visual) e
 -- os remotos. O cliente só manda intenções; a fase vem do atributo "Pesca" do Player (servidor).
 -- Controles: celular = botão grande (segurar = carregar/recolher; tocar = PUXAR); PC = botão, clique esquerdo ou Espaço.
 -- Mira = direção da câmera no plano XZ. WILD-EXPERIENCIA: dica da primeira vez (até o 1º lance), "PEGAR VARA" sem a
@@ -6358,7 +6511,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	vis.passo(dt)
 end)
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000000000000000000000000000003C"><Properties><string name="Name">PescaUI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000038"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: interface da pesca (mobile primeiro; PC com UIScale). Story: WILD-PESCA. Só apresentação: nada de regra.
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000000000000000000000000000003D"><Properties><string name="Name">PescaUI</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000039"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: interface da pesca (mobile primeiro; PC com UIScale). Story: WILD-PESCA. Só apresentação: nada de regra.
 -- Telas: HUD (moedas, nível, XP), botão de ação grande (LANÇAR segurando / PUXAR! / SEGURAR), arco de força em volta
 -- do botão, Recolher, aviso de fisgada com a janela, painel da briga (tensão com zona verde, fôlego do peixe, linha),
 -- cartão da captura, inventário com venda (um, selecionados, tudo, proteger favoritos/raros), avisos curtos.
@@ -6791,7 +6944,7 @@ function Interface.criar(playerGui, Config, T, camera)
 end
 
 return Interface
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000039"><Properties><string name="Name">PainelBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: painel do barco (Story: WILD-EXPERIENCIA; antes dentro do Barco.client). Velocímetro (só piloto) e
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003A"><Properties><string name="Name">PainelBarco</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: painel do barco (Story: WILD-EXPERIENCIA; antes dentro do Barco.client). Velocímetro (só piloto) e
 -- botão "Sair do barco" (piloto e passageiro), no canto de cima à direita, embaixo do botão Peixes: longe do pulo e
 -- do analógico do Roblox e acima do arco do LANÇAR. Mesmas "unidades de celular" da PescaUI (altura 360, UIScale).
 local PainelBarco = {}
@@ -6840,7 +6993,7 @@ function PainelBarco.criar(playerGui, camera)
 end
 
 return PainelBarco
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003A"><Properties><string name="Name">Peixes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: peixes visuais no cliente (cardumes, peixe na mão). Story: WILD-PESCA.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003B"><Properties><string name="Name">Peixes</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: peixes visuais no cliente (cardumes, peixe na mão). Story: WILD-PESCA.
 -- Clona ReplicatedStorage.Modelos.Carpa (malha com ossos) e aplica o visual da espécie (Config.ESPECIES[].visual):
 -- espécies com visual.temporario = true usam a carpa TINGIDA (SurfaceAppearance.Color) e ESCALADA (Model:ScaleTo) como
 -- substituta TEMPORÁRIA até ganharem malha própria. Nado: NadoPeixe (Bone.Transform); sem ossos (reserva) o peixe
@@ -6940,7 +7093,7 @@ function Peixes.vitrine(vp, especieId)
 end
 
 return Peixes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003B"><Properties><string name="Name">Visual</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o mundo da pesca no cliente (de TODOS os jogadores, pelos atributos do Player que o ServidorPesca grava).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000003C"><Properties><string name="Name">Visual</string><ProtectedString name="Source"><![CDATA[-- Wild Waters: o mundo da pesca no cliente (de TODOS os jogadores, pelos atributos do Player que o ServidorPesca grava).
 -- Story: WILD-PESCA. Boia (Part local) + linha (Beam da Ponta da vara até a boia), voo em arco, respingo e ondulações
 -- no pouso, boia balançando, mordiscadas (mergulhos curtos), fisgada (afunda com respingo), briga (linha treme, boia
 -- vem para perto, vara enverga girando o Transform das juntas Seg1..4), peixe na mão (pose segurando) e as poses
@@ -7251,4 +7404,4 @@ function Visual.iniciar(ctx)
 end
 
 return Visual
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000003F"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000040"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000040"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000041"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

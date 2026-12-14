@@ -60,6 +60,10 @@ Config.DOCA = {
 	POSTE_PASSO = 5, POSTE_FUNDO = -7,
 	TERRA_SPAWN = 6, -- comprimento do SpawnLocation (o começo do deck em terra)
 	VAGAS = 4, VAGA_PASSO = 7, VAGA_AFASTAR = 3.6, VAGA_Z = 16, -- vagas ao lado do deck (jusante), proa para o rio
+	-- WILD-BARCOS: barco maior que o jon14 entra na vaga pela borda esquerda e pela popa (a popa fica onde a do jon14
+	-- fica); a vaga serve se a pegada (FOLGA em volta) não bate no píer/cabeça em T nem em outro barco e o fundo tem
+	-- FUNDO_LIVRE de água embaixo; senão desliza para o rio de 1 em 1 stud até DESLIZAR_MAX.
+	VAGA_FOLGA = 0.6, VAGA_FUNDO_LIVRE = 0.3, VAGA_DESLIZAR_MAX = 14,
 }
 
 --- Barco inicial (jon14) e física. Pontos de amostragem no fundo do casco (local; frente = -Z).
@@ -101,7 +105,7 @@ Config.BARCO = {
 }
 
 --- Spawner (um barco por jogador).
-Config.SPAWNER = { MAX_SERVIDOR = 16, ESPERA = 4, SENTAR = false, DIST_PROMPT = 12 } -- SENTAR: WILD-EXPERIENCIA usa o prompt Embarcar
+Config.SPAWNER = { MAX_SERVIDOR = 16, ESPERA = 4, SENTAR = false, DIST_PROMPT = 12 } -- SENTAR: WILD-EXPERIENCIA usa o prompt Embarcar; WILD-BARCOS: DIST_PROMPT x comprimento/14 nos barcos maiores
 
 --- Câmera de perseguição do barco (cliente).
 Config.CAMERA = { ATRAS = 24, ALTURA = 8, OLHAR_FRENTE = 10, SUAVE = 5, FOV = 70, FOV_VEL = 10 }
@@ -259,6 +263,7 @@ Config.EXPERIENCIA = {
 		DIST_DOCA = 14, -- saiu do barco a até isto do píer: vai para o píer; senão fica em pé no convés
 		DECK = Vector3.new(0, 3.7, -1), -- HumanoidRootPart no convés (local ao centro do Casco), entre os bancos
 		ALTURA = 3.1, -- HumanoidRootPart acima do deck do píer
+		ACIMA_CONVES = 3.0, -- WILD-BARCOS: HumanoidRootPart acima do topo da caixa de colisão (o DECK do jon14 = 0,7 + 3,0)
 		BORDA = 1.2, -- distância mínima da borda do píer
 	},
 	MIRA = { PASSO_ANGULO = 15, PASSO_FORCA = 0.1 }, -- busca da água mais perto quando o lance cai em terra
@@ -274,8 +279,9 @@ Config.EXPERIENCIA = {
 -- preco = moedas (0 = item inicial, já é do jogador). robux = { tipo = "passe" | "produto", chave = id em config/ids.json
 -- (passes/produtos), preco = Robux SUGERIDO (o preço real vem do Roblox) }. Id 0 = "Em breve": não compra, nunca erra.
 -- Barcos: modelo = chave em assets/modelos/ids.json (Ids.modelos); sem id -> "Chegando em breve" (não compra nem nasce).
---   vmax studs/s, acel studs/s², giro rad/s, estab 0..1 (inclina menos), assentos (piloto + passageiros), carga (peixes
---   guardados no barco: mostrado no card; ainda sem regra), casco = caixa de colisão (nil = a do jon14), cor = reserva/prévia.
+--   vmax studs/s, acel studs/s², giro rad/s, estab 0..1 (inclina menos), assentos (piloto + passageiros; WILD-BARCOS: com
+--   malha, os bancos do modelo mandam — Loja.assentos), carga (peixes
+--   guardados no barco: mostrado no card; ainda sem regra), casco = caixa de colisão (nil = a do jon14; WILD-BARCOS: com Shared/BarcosDados, a caixa do modelo), cor = reserva/prévia.
 -- Varas e molinetes: alcance (x DIST_MAX do lance), tensao (x tensão suportada), recolher (x velocidade do molinete),
 --   sorte (+ peso das raridades altas: Pesca.pesosRaridade). Iscas: pacotes consumíveis (1 por fisgada), sorte e
 --   especies = { id = multiplicador da chance da espécie }, regioes = onde a sorte vale (nil = todas).

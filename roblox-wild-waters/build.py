@@ -20,6 +20,8 @@ IDS_JSON = root / "config" / "ids.json"
 IDS_LUAU = src / "ReplicatedStorage" / "Shared" / "Ids.luau"
 IDS_CARREGAMENTO = src / "ReplicatedFirst" / "IdsCarregamento.luau"  # só as imagens (a tela de carregamento roda antes do ReplicatedStorage)
 MODELOS_JSON = root / "assets" / "modelos" / "ids.json"  # ids das malhas enviadas (chave "modelos")
+EXPORTADO = root / "assets" / "exportado"  # <nome>_info.json de cada malha (eixos Roblox)
+BARCOS_DADOS = src / "ReplicatedStorage" / "Shared" / "BarcosDados.luau"  # WILD-BARCOS: números dos barcos novos
 SERVICES = ("Workspace", "Lighting", "ReplicatedFirst", "ReplicatedStorage", "ServerScriptService", "ServerStorage", "StarterPlayer", "StarterGui", "SoundService")
 CONTAINERS = {"StarterPlayerScripts": "StarterPlayerScripts", "StarterCharacterScripts": "StarterCharacterScripts"}
 GROUPS = ("produtos", "passes", "insignias", "sons", "imagens", "malhas")
@@ -70,6 +72,53 @@ def gen_ids(ids):
         lines.append(f"\t{g} = {luau_value(ids.get(g, {}))},")
     lines.append("}")
     return "\n".join(lines) + "\n"
+
+
+def _v3(v):
+    return "Vector3.new(" + ", ".join(repr(round(float(x), 4)) for x in v) + ")"
+
+
+def gen_barcos_dados(path=MODELOS_JSON, exportado=EXPORTADO):
+    """Text of Shared/BarcosDados.luau (WILD-BARCOS): for every uploaded boat whose <arquivo>_info.json has "tipo"
+    (barco_tipos.py), the Roblox-axis numbers BarcoModelo needs (the upload drops the seat/wake empties). jon14 has no
+    "tipo": it keeps Config.BARCO. Keyed by the Ids.modelos key (Config.LOJA.BARCOS[i].modelo)."""
+    cen = json.loads(path.read_text(encoding="utf-8")).get("modelos", {}) if path.exists() else {}
+    out = ["-- GERADO pelo build.py a partir de assets/exportado/<barco>_info.json (WILD-BARCOS). NÃO EDITAR: rode python3 build.py.",
+           "-- Eixos Roblox, origem = fundo do casco (y 0 = quilha no meio), frente = -Z. caixa = colisão (fundo em y 0);",
+           "-- pontos = amostras de empuxo; centros = centro da caixa de cada malha; motores: pivo (leme), hub (hélice).",
+           "return {"]
+    for chave in sorted(cen):
+        arq = (cen[chave] or {}).get("arquivo", "")
+        info_p = exportado / (pathlib.Path(arq).stem + "_info.json")
+        if not chave.startswith("barco_") or not info_p.exists():
+            continue
+        d = json.loads(info_p.read_text(encoding="utf-8"))
+        if "tipo" not in d:
+            continue
+        a = d["anexos"]
+        dx, dy, dz = d["dims_studs_xyz"]  # Blender x, y (comprimento), z (altura)
+        out.append(f"\t{chave} = {{")
+        out.append(f"\t\tnome = {json.dumps(d['nome'], ensure_ascii=False)}, tipo = {json.dumps(d['tipo'])},")
+        out.append(f"\t\tcomprimento = {d['comprimento']}, comprimentoCasco = {d['comprimento_casco']}, boca = {d['boca']}, "
+                   f"pontal = {d['pontal']}, calado = {d['calado']},")
+        out.append(f"\t\tdims = {_v3([dx, dz, dy])}, caixa = {_v3(d['caixa_colisao_roblox'])},")
+        out.append("\t\tpontos = { " + ", ".join(_v3(p) for p in d["pontos_casco_roblox"]) + " },")
+        out.append(f"\t\tmotorista = {_v3(a[d['assentos']['motorista']]['roblox'])},")
+        out.append("\t\tpassageiros = { " + ", ".join(_v3(a[n]["roblox"]) for n in d["assentos"]["passageiros"]) + " },")
+        out.append(f"\t\testeira = {_v3(a['Esteira']['roblox'])}, proa = {_v3(a['Proa']['roblox'])},")
+        out.append("\t\tmotores = {")
+        for m in d["motores"]:
+            mal = ", ".join(json.dumps(x) for x in m["malhas"])
+            out.append(f"\t\t\t{{ pivo = {_v3(m['pivo_roblox'])}, hub = {_v3(m['hub_roblox'])}, malhas = {{ {mal} }}, "
+                       f"heliceGiraComMotor = {'true' if m['helice_gira_com_motor'] else 'false'}, tipo = {json.dumps(m['tipo'])} }},")
+        out.append("\t\t},")
+        out.append("\t\tcentros = {")
+        for n, c in sorted(d["centro_caixa_roblox"].items()):
+            out.append(f"\t\t\t{n} = {_v3(c)},")
+        out.append("\t\t},")
+        out.append("\t},")
+    out.append("}")
+    return "\n".join(out) + "\n"
 
 
 def gen_ids_carregamento(ids):
@@ -176,6 +225,7 @@ def main():
     ids = load_ids()
     IDS_LUAU.write_text(gen_ids(ids), encoding="utf-8")
     IDS_CARREGAMENTO.write_text(gen_ids_carregamento(ids), encoding="utf-8")
+    BARCOS_DADOS.write_text(gen_barcos_dados(), encoding="utf-8")
     print("Ids.luau gerado de config/ids.json")
     xml = build_xml()
     (root / "place.rbxlx").write_text(xml, encoding="utf-8")

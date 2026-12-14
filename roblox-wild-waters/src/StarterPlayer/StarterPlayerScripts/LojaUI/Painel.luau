@@ -262,7 +262,7 @@ function Painel.criar(playerGui, Config, Loja, Ids, T, camera, modelos)
 			local col, lin = (i - 1) % 2, math.floor((i - 1) / 2)
 			local x, y = 6 + col * 84, 86 + lin * 16
 			if s[1] == "assentos" then
-				texto(c, "Status_assentos", UDim2.fromOffset(80, 14), UDim2.fromOffset(x, y), string.format(T.LUGARES, it.assentos or 1), 11)
+				texto(c, "Status_assentos", UDim2.fromOffset(80, 14), UDim2.fromOffset(x, y), string.format(T.LUGARES, Loja.assentos and Loja.assentos(it) or it.assentos or 1), 11)
 			else
 				icone(c, "Icone_" .. s[1], UDim2.fromOffset(14, 14), UDim2.fromOffset(x, y), img[s[2]])
 				if s[1] == "carga" then

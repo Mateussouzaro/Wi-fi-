@@ -11,7 +11,9 @@ local Players = game:GetService("Players")
 local Config = require(RS.Shared.Config)
 local ControleBarco = require(RS.Shared.ControleBarco)
 local Experiencia = require(RS.Shared.Experiencia)
-local S, B = Config.SPAWNER, Config.BARCO
+local Loja = require(RS.Shared.Loja)
+local Terreno = require(RS.Shared.Terreno)
+local S, B, D = Config.SPAWNER, Config.BARCO, Config.DOCA
 local Barcos = {}
 
 local ctx, pasta
@@ -31,14 +33,61 @@ end
 --- Barco do jogador (ou nil).
 function Barcos.de(plr) return porJogador[plr] end
 
-local function vagaLivre()
-	for _, cf in ipairs(ctx.vagas or {}) do
-		local ocupada = false
-		for _, b in pairs(porJogador) do
-			local c = b.PrimaryPart
-			if c and (c.Position - cf.Position).Magnitude < B.CASCO.X + 0.5 then ocupada = true end
+--- WILD-BARCOS: a vaga (CFrame do jon14) ajustada ao barco P: mesma borda esquerda, mesma popa, calado do barco.
+local function vagaDoBarco(cf, P)
+	local pg = P.PEGADA
+	return cf * CFrame.new(pg.X - B.CASCO.X / 2, B.CALADO - P.CALADO_ALVO, B.CASCO.Z / 2 - pg.Z1)
+end
+
+--- Retângulo XZ (x0, x1, z0, z1) da pegada P de um barco em cf (origem no fundo), com folga f.
+local function retangulo(cf, P, f)
+	local pg = P.PEGADA
+	local c = cf * Vector3.new(0, 0, (pg.Z0 + pg.Z1) / 2)
+	local hx, hz = pg.X, (pg.Z1 - pg.Z0) / 2
+	local r, l = cf.RightVector, cf.LookVector
+	local ex = math.abs(r.X) * hx + math.abs(l.X) * hz + f
+	local ez = math.abs(r.Z) * hx + math.abs(l.Z) * hz + f
+	return c.X - ex, c.X + ex, c.Z - ez, c.Z + ez
+end
+local function cruza(a0, a1, a2, a3, b0, b1, b2, b3) return a0 < b1 and b0 < a1 and a2 < b3 and b2 < a3 end
+
+--- A pegada do barco em cf está livre (píer, outros barcos) e com água embaixo do casco?
+local function cabe(cf, P)
+	local x0, x1, z0, z1 = retangulo(cf, P, D.VAGA_FOLGA)
+	for _, a in ipairs(ctx.areasDoca or {}) do
+		if cruza(x0, x1, z0, z1, a.x0, a.x1, a.z0, a.z1) then return false end
+	end
+	for _, b in pairs(porJogador) do
+		local c = b.PrimaryPart
+		if c then
+			local Pb = Loja.paramsBarco(b:GetAttribute("Barco"))
+			local cfb = c.CFrame * CFrame.new(0, -c.Size.Y / 2, 0)
+			if cruza(x0, x1, z0, z1, retangulo(cfb, Pb, 0)) then return false end
 		end
-		if not ocupada then return cf end
+	end
+	if P.DADOS then -- barco novo: o fundo não pode encostar no leito (os pontos de empuxo e os cantos da caixa)
+		local fundo = cf.Position.Y - D.VAGA_FUNDO_LIVRE
+		local h = P.CASCO / 2
+		local pts = { Vector3.new(-h.X, 0, -h.Z), Vector3.new(h.X, 0, -h.Z), Vector3.new(-h.X, 0, h.Z), Vector3.new(h.X, 0, h.Z) }
+		for _, p in ipairs(P.PONTOS) do table.insert(pts, p) end
+		for _, p in ipairs(pts) do
+			local w = cf * p
+			local chao = Terreno.coluna(w.X, w.Z)
+			if chao > fundo + p.Y then return false end
+		end
+	end
+	return true
+end
+
+--- Primeira vaga onde o barco P cabe (barco novo: desliza para o rio até DESLIZAR_MAX). -> CFrame | nil
+local function vagaLivre(P)
+	for _, cf0 in ipairs(ctx.vagas or {}) do
+		local cf = vagaDoBarco(cf0, P)
+		local passos = P.DADOS and D.VAGA_DESLIZAR_MAX or 0
+		for i = 0, passos do
+			local c = cf * CFrame.new(0, 0, -i)
+			if cabe(c, P) then return c end
+		end
 	end
 	return nil
 end
@@ -57,7 +106,7 @@ function Barcos.desembarcar(hum, b)
 	local ch = hum and hum.Parent
 	local casco = b and b.PrimaryPart
 	if not (ch and casco) or (hum.Health or 100) <= 0 then return nil end
-	local cf, onde = Experiencia.saidaBarco(casco.CFrame, ctx.areasDoca)
+	local cf, onde = Experiencia.saidaBarco(casco.CFrame, ctx.areasDoca, b:GetAttribute("Conves"))
 	ch:PivotTo(cf)
 	local hrp = ch:FindFirstChild("HumanoidRootPart")
 	if hrp then hrp.AssemblyLinearVelocity = Vector3.new() end
@@ -125,10 +174,11 @@ function Barcos.pedir(plr, agora)
 	if ultimoPedido[plr] and agora - ultimoPedido[plr] < S.ESPERA then return false, "espera" end
 	if not porJogador[plr] and Barcos.total() >= S.MAX_SERVIDOR then return false, "limite" end
 	Barcos.remover(plr) -- um por jogador: o antigo some antes de achar vaga
-	local cf = vagaLivre()
+	local escolhido = ctx.barcoEscolhido and ctx.barcoEscolhido(plr) or nil -- WILD-LOJAS: o barco escolhido na loja
+	local cf = vagaLivre(Loja.paramsBarco(escolhido)) -- WILD-BARCOS: vaga do tamanho do barco
 	if not cf then return false, "sem_vaga" end
 	ultimoPedido[plr] = agora
-	local b = criar(cf, ctx.barcoEscolhido and ctx.barcoEscolhido(plr) or nil) -- WILD-LOJAS: o barco escolhido na loja
+	local b = criar(cf, escolhido)
 	b.Name = "Barco_" .. tostring(plr.UserId)
 	b:SetAttribute("Dono", plr.UserId)
 	b:SetAttribute("Piloto", 0)

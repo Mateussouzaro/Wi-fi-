@@ -104,7 +104,10 @@ check(enviados[#enviados] and enviados[#enviados].tipo == "resultado" and enviad
 d.dinheiro = 5000
 check(S.pedido(plr, "comprar", "varas", "vara_carbono") == true and d.dinheiro == 1000 and d.loja.varas.vara_carbono == true, "comprou vara de carbono: -4000")
 check(select(2, S.pedido(plr, "comprar", "varas", "vara_carbono")) == "ja_tem" and d.dinheiro == 1000, "não compra duas vezes")
+local idTraineira = Ids.modelos.barco_traineira
+Ids.modelos.barco_traineira = 0 -- WILD-BARCOS: a malha existe; simula o "sem malha"
 check(select(2, S.pedido(plr, "comprar", "barcos", "traineira")) == "em_breve", "barco sem malha não vende")
+Ids.modelos.barco_traineira = idTraineira
 check(select(2, S.pedido(plr, "comprar", "barcos", "canoa")) == "em_breve" or (Ids.modelos or {}).barco_canoa ~= nil, "canoa sem id: em breve")
 check(select(2, S.pedido(plr, "hackear", "varas", "vara_mestre")) == "argumento", "ação desconhecida recusada")
 check(PD.salvar(plr) == true and STORE.dados["J_301"].loja.varas.vara_carbono == true and STORE.dados["J_301"].dinheiro == 1000,
@@ -216,9 +219,10 @@ check(S.pedido(plr, "comprar", "barcos", "canoa") == true and d.dinheiro == 500 
 check(S.barcoEscolhido(plr) == "canoa", "spawner recebe a canoa")
 local okB, b = C.barcos.pedir(plr, 1000)
 check(okB and b:GetAttribute("Barco") == "canoa" and b:GetAttribute("VMax") == Loja.item("barcos", "canoa").vmax, "barco escolhido nasceu na vaga")
-check(near(b.PrimaryPart.Size.X, Loja.item("barcos", "canoa").casco.X), "casco da canoa no tamanho do catálogo")
+local Dc = Loja.dadosBarco(Loja.item("barcos", "canoa"))
+check(Dc and near(b.PrimaryPart.Size.X, Dc.caixa.X) and near(b.PrimaryPart.Size.Z, Dc.caixa.Z), "casco da canoa = caixa de colisão do modelo")
 local P = Loja.paramsBarco("canoa")
-check(P.VMAX == 30 and P.GIRO_MAX == 1.15 and #P.PONTOS == #Config.BARCO.PONTOS and P.INCLINACAO_MAX > Config.BARCO.INCLINACAO_MAX, "física da canoa (menos estável)")
+check(P.VMAX == 30 and P.GIRO_MAX == 1.15 and #P.PONTOS == #Dc.pontos and P.INCLINACAO_MAX > Config.BARCO.INCLINACAO_MAX, "física da canoa (menos estável)")
 check(Loja.paramsBarco("jon14").VMAX == Config.BARCO.VMAX and near(Loja.paramsBarco("jon14").INCLINACAO_MAX, Config.BARCO.INCLINACAO_MAX), "jon14 igual ao Config.BARCO")
 Ids.modelos.barco_canoa = nil
 check(S.barcoEscolhido(plr) == "jon14", "malha sumiu: o spawner volta ao jon14")
@@ -227,7 +231,7 @@ check(okC and b2:GetAttribute("Barco") == "jon14", "pediu de novo: jon14")
 local tem3 = 0
 local mb = require(MODS.BarcoModelo).criar(CFrame.new(0, 0, 0), "traineira")
 for _, s in ipairs(mb:GetChildren()) do if s.ClassName == "Seat" then tem3 = tem3 + 1 end end
-check(tem3 == Loja.item("barcos", "traineira").assentos - 1, "assentos do catálogo (traineira: " .. tem3 .. " passageiros)")
+check(tem3 == Loja.assentos(Loja.item("barcos", "traineira")) - 1 and tem3 == 3, "assentos do catálogo (traineira: " .. tem3 .. " passageiros)")
 C.barcos.sair(plr)
 
 -- 11. lojas no mundo
@@ -361,7 +365,7 @@ FIRE(ui.botaoLoja.Activated)
 check(ui.painel.Visible and ui.abaAtual == "barcos" and ui.titulo.Text == T.TITULO.barcos, "botão Loja abre a loja de barcos")
 local cj = ui.cards.jon14
 check(cj and cj.frame:FindFirstChild("Estado") and cj.frame.Estado.Text == T.EQUIPADO and not cj.comprar, "jon14: equipado")
-check(ui.cards.traineira.selo and ui.cards.traineira.selo.Text == T.EM_BREVE and not ui.cards.traineira.comprar, "traineira: Chegando em breve, sem comprar")
+check(ui.cards.traineira.comprar and not (ui.cards.traineira.selo and ui.cards.traineira.selo.Text == T.EM_BREVE), "traineira: malha enviada, à venda (WILD-BARCOS)")
 check(cj.vista.ClassName == "ViewportFrame" and cj.vista.CurrentCamera ~= nil and cj.vista:FindFirstChildOfClass("Model") ~= nil, "card com o barco 3D")
 local n = 0
 for _, c in ipairs(ui.lista:GetChildren()) do if c.ClassName == "Frame" then n = n + 1 end end

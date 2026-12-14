@@ -4,6 +4,7 @@
 --   equip = { barco, vara, molinete, isca ("" = sem isca) } } e d.recibos = { [PurchaseId] = os.time() }.
 -- Disponível: barco precisa de malha (Ids.modelos[modelo] ~= 0); item de Robux precisa de id (Ids.passes/produtos ~= 0).
 local Config = require(script.Parent.Config)
+local Dados = require(script.Parent.BarcosDados) -- WILD-BARCOS: gerado pelo build.py dos <barco>_info.json
 local L = Config.LOJA
 local Loja = {}
 
@@ -173,16 +174,51 @@ function Loja.paramsBarco(id)
 	local it = Loja.item("barcos", id) or Loja.inicial("barcos")
 	if cacheParams[it.id] then return cacheParams[it.id] end
 	local B = Config.BARCO
-	local casco = it.casco or B.CASCO
+	local D = Loja.dadosBarco(it)
+	local casco = D and D.caixa or it.casco or B.CASCO
 	local sx, sz = casco.X / B.CASCO.X, casco.Z / B.CASCO.Z
 	local pontos = {}
-	for i, p in ipairs(B.PONTOS) do pontos[i] = Vector3.new(p.X * sx, p.Y, p.Z * sz) end
 	local k = 1.3 - 0.6 * (it.estab or 0.5) -- estab 0,5 (jon14) = 1
-	local P = setmetatable({ NOME = it.id, CASCO = casco, PONTOS = pontos, VMAX = it.vmax, ACEL = it.acel, GIRO_MAX = it.giro,
-		INCLINACAO_MAX = B.INCLINACAO_MAX * k, ONDA_GANHO = B.ONDA_GANHO * k, ESCALA = Vector3.new(sx, casco.Y / B.CASCO.Y, sz) },
-		{ __index = B })
+	local P = { NOME = it.id, CASCO = casco, PONTOS = pontos, VMAX = it.vmax, ACEL = it.acel, GIRO_MAX = it.giro,
+		INCLINACAO_MAX = B.INCLINACAO_MAX * k, ONDA_GANHO = B.ONDA_GANHO * k, ESCALA = Vector3.new(sx, casco.Y / B.CASCO.Y, sz),
+		CALADO_ALVO = B.CALADO, PEGADA = { X = casco.X / 2, Z0 = -casco.Z / 2, Z1 = casco.Z / 2 } }
+	if D then
+		-- WILD-BARCOS: pontos de empuxo do info; o equilíbrio põe a média dos pontos CALADO abaixo da água, então o
+		-- CALADO da física desconta a altura média dos pontos para a linha d'água ficar no calado do modelo.
+		local soma = 0
+		for i, p in ipairs(D.pontos) do
+			pontos[i] = p
+			soma = soma + p.Y
+		end
+		P.CALADO = D.calado - soma / #D.pontos
+		P.CALADO_ALVO = D.calado
+		P.DADOS = D
+		-- pegada na vaga: largura total, popa = a esteira (motores para fora do casco), proa = o comprimento total
+		local popa = math.max(casco.Z / 2, D.esteira.Z)
+		P.PEGADA = { X = math.max(D.dims.X, D.boca, casco.X) / 2, Z0 = popa - D.comprimento, Z1 = popa }
+		-- ponto em pé no convés (local ao centro do Casco): no meio entre o piloto e o banco mais longe dele no Z
+		local longe = D.motorista
+		for _, s in ipairs(D.passageiros) do
+			if math.abs(s.Z - D.motorista.Z) > math.abs(longe.Z - D.motorista.Z) then longe = s end
+		end
+		P.CONVES = Vector3.new(0, casco.Y / 2 + Config.EXPERIENCIA.SAIDA.ACIMA_CONVES, (D.motorista.Z + longe.Z) / 2)
+		P.RASTRO_ESCALA = D.boca / B.CASCO.X
+	else
+		for i, p in ipairs(B.PONTOS) do pontos[i] = Vector3.new(p.X * sx, p.Y, p.Z * sz) end
+	end
+	setmetatable(P, { __index = B })
 	cacheParams[it.id] = P
 	return P
+end
+
+--- Números do modelo do barco (Shared/BarcosDados, gerado) ou nil (jon14 e barcos sem info: Config.BARCO).
+function Loja.dadosBarco(it) return it and it.modelo and Dados[it.modelo] or nil end
+
+--- Lugares do barco (piloto + passageiros): os bancos do modelo; sem modelo, o número do catálogo.
+function Loja.assentos(it)
+	local D = Loja.dadosBarco(it)
+	if D then return 1 + #D.passageiros end
+	return it and it.assentos or 2
 end
 
 --- Barra do card (0..1) para o status k.

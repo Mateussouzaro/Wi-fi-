@@ -13,6 +13,11 @@ local B = Config.BARCO
 -- assentos e física (atributo "Barco" -> Loja.paramsBarco no ControleBarco) escalados pelo item. Malha sem as peças
 -- Hull_* do jon14 = todas as MeshParts soldadas ao casco, alinhadas pela caixa (sem rig de motor). vitrine(chave) =
 -- só as peças visuais (ViewportFrame da loja).
+-- WILD-BARCOS: barco com números em Shared/BarcosDados (gerado dos <barco>_info.json; o upload descarta os empties de
+-- assento/rastro): malhas no centro de caixa do info (rotação do upload corrigida pelo melhor encaixe), todas sem massa e
+-- sem colisão; Casco = caixa de colisão do info (uma Part invisível, nada enrosca); VehicleSeat/Seats nos bancos do info;
+-- EixoMotor[n]/EixoHelice[n] por motor (hélice fixa no casco quando heliceGiraComMotor = false: leme da traineira);
+-- Popa/Proa na esteira/proa do info, rastro escalado pela boca. jon14 (sem dados) segue exatamente o caminho antigo.
 local BarcoModelo = {}
 
 local FUMACA = "rbxasset://textures/particles/smoke_main.dds"
@@ -67,6 +72,45 @@ local function pecasGenericas(malha, cf)
 		out[p.Name .. "_" .. i] = c
 	end
 	return out
+end
+
+-- giros possíveis do upload (o GLB sai em Y para cima; só pode ter girado em torno de Y)
+local GIROS = { CFrame.new(), CFrame.Angles(0, math.pi, 0), CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, -math.pi / 2, 0) }
+--- WILD-BARCOS: malha de um barco com dados: cada MeshPart no centro de caixa do info (origem = fundo do casco em cf).
+--- O giro do upload sai do melhor encaixe entre o layout carregado e o do info; o resíduo (studs) prova o encaixe.
+--- -> { nome = MeshPart }, resíduo máximo | nil
+local function pecasComDados(malha, cf, D)
+	local partes = {}
+	for _, d in ipairs(malha:GetDescendants()) do
+		if d:IsA("MeshPart") then table.insert(partes, d) end
+	end
+	local ref
+	for _, p in ipairs(partes) do
+		if D.centros[p.Name] and (not ref or p.Name == "Hull_Paint") then ref = p end
+	end
+	if not ref then return nil end
+	local cRef = D.centros[ref.Name]
+	local giro, erroMin = GIROS[1], math.huge
+	for _, F in ipairs(GIROS) do
+		local e = 0
+		for _, p in ipairs(partes) do
+			local c = D.centros[p.Name]
+			if c then e = e + ((F * (p.Position - ref.Position)) - (c - cRef)).Magnitude ^ 2 end
+		end
+		if e < erroMin then giro, erroMin = F, e end
+	end
+	local out, residuo = {}, 0
+	for _, p in ipairs(partes) do
+		local rel = giro * (p.Position - ref.Position)
+		local c = D.centros[p.Name]
+		if c then residuo = math.max(residuo, (rel - (c - cRef)).Magnitude) end
+		local x = p:Clone()
+		x.CFrame = cf * CFrame.new(c or (cRef + rel)) * (giro * p.CFrame.Rotation)
+		local nome = p.Name
+		if out[nome] then nome = nome .. "_" .. #partes end
+		out[nome] = x
+	end
+	return out, residuo
 end
 
 local function nova(cls, pai, nome, props)
@@ -173,8 +217,10 @@ local function ns(a, b) return NumberSequence.new({ NumberSequenceKeypoint.new(0
 --- Peças visuais do barco do item em cf. -> { nome = BasePart }, origem ("malha" | "reserva")
 local function pecasDoItem(it, cf, P)
 	local malha = BarcoModelo.malha(it.modelo)
-	local pecas = malha and (pecasDaMalha(malha, cf) or pecasGenericas(malha, cf))
-	if pecas then return pecas, "malha" end
+	local pecas, residuo
+	if malha and P.DADOS then pecas, residuo = pecasComDados(malha, cf, P.DADOS) end
+	pecas = pecas or (malha and (pecasDaMalha(malha, cf) or pecasGenericas(malha, cf)))
+	if pecas then return pecas, "malha", residuo end
 	pecas = pecasDeReserva(cf)
 	local esc = P.ESCALA
 	if esc.X ~= 1 or esc.Y ~= 1 or esc.Z ~= 1 then -- reserva de outro barco: o casco de Parts escalado e na cor do item
@@ -210,6 +256,7 @@ end
 function BarcoModelo.criar(cf, chave)
 	local it = Loja.item("barcos", chave) or Loja.inicial("barcos")
 	local P = Loja.paramsBarco(it.id)
+	local D = P.DADOS -- WILD-BARCOS: nil no jon14 (caminho antigo, intacto)
 	local esc = P.ESCALA
 	local function escalar(v) return Vector3.new(v.X * esc.X, v.Y * esc.Y, v.Z * esc.Z) end
 	local m = Instance.new("Model")
@@ -220,45 +267,80 @@ function BarcoModelo.criar(cf, chave)
 		BottomSurface = Enum.SurfaceType.Smooth })
 	m.PrimaryPart = casco
 	local function loc(v) return v - Vector3.new(0, meio, 0) end
-	local pecas, origem = pecasDoItem(it, cf, P)
-	local pivoMotor, hubHelice = escalar(B.PIVO_MOTOR), escalar(B.HUB_HELICE)
-	local eixoM = nova("Part", m, "EixoMotor", { Size = Vector3.new(0.4, 0.4, 0.4), CFrame = cf * CFrame.new(pivoMotor), Transparency = 1 })
-	local eixoH = nova("Part", m, "EixoHelice", { Size = Vector3.new(0.4, 0.4, 0.4), CFrame = cf * CFrame.new(hubHelice), Transparency = 1 })
-	solta(eixoM)
-	solta(eixoH)
-	for nome, p in pairs(pecas) do
-		solta(p)
-		p.Parent = m
-		local raiz = nome:gsub("%d+$", "")
-		if MOTOR[raiz] then soldar(eixoM, p) elseif HELICE[raiz] then soldar(eixoH, p) else soldar(casco, p) end
+	local pecas, origem, residuo = pecasDoItem(it, cf, P)
+	if D then
+		-- um eixo de leme e um de hélice por motor; malha do motor no eixo do leme, pás no eixo da hélice
+		local dono = {}
+		for n, mo in ipairs(D.motores) do
+			local suf = n == 1 and "" or tostring(n)
+			local eixoM = nova("Part", m, "EixoMotor" .. suf, { Size = Vector3.new(0.4, 0.4, 0.4), CFrame = cf * CFrame.new(mo.pivo), Transparency = 1 })
+			local eixoH = nova("Part", m, "EixoHelice" .. suf, { Size = Vector3.new(0.4, 0.4, 0.4), CFrame = cf * CFrame.new(mo.hub), Transparency = 1 })
+			solta(eixoM)
+			solta(eixoH)
+			nova("Motor6D", eixoM, "MotorLeme", { Part0 = casco, Part1 = eixoM, C0 = CFrame.new(loc(mo.pivo)) })
+			if mo.heliceGiraComMotor then
+				nova("Motor6D", eixoH, "MotorHelice", { Part0 = eixoM, Part1 = eixoH, C0 = CFrame.new(mo.hub - mo.pivo) })
+			else -- hélice fixa no casco (traineira: só o leme gira)
+				nova("Motor6D", eixoH, "MotorHelice", { Part0 = casco, Part1 = eixoH, C0 = CFrame.new(loc(mo.hub)) })
+			end
+			for _, nome in ipairs(mo.malhas) do dono[nome] = HELICE[nome:gsub("%d+$", "")] and eixoH or eixoM end
+		end
+		for nome, p in pairs(pecas) do
+			solta(p)
+			p.Parent = m
+			soldar(dono[nome] or casco, p)
+		end
+	else
+		local pivoMotor, hubHelice = escalar(B.PIVO_MOTOR), escalar(B.HUB_HELICE)
+		local eixoM = nova("Part", m, "EixoMotor", { Size = Vector3.new(0.4, 0.4, 0.4), CFrame = cf * CFrame.new(pivoMotor), Transparency = 1 })
+		local eixoH = nova("Part", m, "EixoHelice", { Size = Vector3.new(0.4, 0.4, 0.4), CFrame = cf * CFrame.new(hubHelice), Transparency = 1 })
+		solta(eixoM)
+		solta(eixoH)
+		for nome, p in pairs(pecas) do
+			solta(p)
+			p.Parent = m
+			local raiz = nome:gsub("%d+$", "")
+			if MOTOR[raiz] then soldar(eixoM, p) elseif HELICE[raiz] then soldar(eixoH, p) else soldar(casco, p) end
+		end
+		nova("Motor6D", eixoM, "MotorLeme", { Part0 = casco, Part1 = eixoM, C0 = CFrame.new(loc(pivoMotor)) })
+		nova("Motor6D", eixoH, "MotorHelice", { Part0 = eixoM, Part1 = eixoH, C0 = CFrame.new(hubHelice - pivoMotor) })
 	end
-	nova("Motor6D", eixoM, "MotorLeme", { Part0 = casco, Part1 = eixoM, C0 = CFrame.new(loc(pivoMotor)) })
-	nova("Motor6D", eixoH, "MotorHelice", { Part0 = eixoM, Part1 = eixoH, C0 = CFrame.new(hubHelice - pivoMotor) })
 	-- assento do piloto (cana do leme)
-	local assento = nova("VehicleSeat", m, "Assento", { Size = Vector3.new(1.8, 0.2, 1.8), CFrame = cf * CFrame.new(escalar(B.ASSENTO) - Vector3.new(0, 0.1, 0)),
+	local posPiloto = D and D.motorista or escalar(B.ASSENTO)
+	local assento = nova("VehicleSeat", m, "Assento", { Size = Vector3.new(1.8, 0.2, 1.8), CFrame = cf * CFrame.new(posPiloto - Vector3.new(0, 0.1, 0)),
 		Transparency = 1, MaxSpeed = 0, Torque = 0, TurnSpeed = 0, HeadsUpDisplay = false })
 	solta(assento)
 	assento.CanTouch = true
 	soldar(casco, assento)
 	-- WILD-EXPERIENCIA: banco do passageiro (Seat comum, qualquer jogador) e prompts claros para subir a bordo
 	-- WILD-LOJAS: assentos do item = piloto + passageiros (Passageiro, Passageiro2...) ao longo do convés
+	-- WILD-BARCOS: com dados, um Seat em cada banco do modelo (a contagem sai dos bancos)
+	local posPass = {}
+	if D then
+		posPass = D.passageiros
+	else
+		local nPass = math.max(1, (it.assentos or 2) - 1)
+		local pp = escalar(B.PASSAGEIRO)
+		for i = 1, nPass do
+			local z = pp.Z + (i - 1) * (P.CASCO.Z * 0.6) / math.max(1, nPass) -- da frente para trás, antes do piloto
+			local x = (nPass > 2 and i % 2 == 0) and P.CASCO.X * 0.22 or 0
+			posPass[i] = Vector3.new(x, pp.Y, z)
+		end
+	end
 	local passageiros = {}
-	local nPass = math.max(1, (it.assentos or 2) - 1)
-	local pp = escalar(B.PASSAGEIRO)
-	for i = 1, nPass do
-		local z = pp.Z + (i - 1) * (P.CASCO.Z * 0.6) / math.max(1, nPass) -- da frente para trás, antes do piloto
-		local x = (nPass > 2 and i % 2 == 0) and P.CASCO.X * 0.22 or 0
+	for i, pos in ipairs(posPass) do
 		local s2 = nova("Seat", m, i == 1 and "Passageiro" or ("Passageiro" .. i), { Size = Vector3.new(1.8, 0.2, 1.2),
-			CFrame = cf * CFrame.new(Vector3.new(x, pp.Y, z) - Vector3.new(0, 0.1, 0)), Transparency = 1 })
+			CFrame = cf * CFrame.new(pos - Vector3.new(0, 0.1, 0)), Transparency = 1 })
 		solta(s2)
 		s2.CanTouch = true
 		soldar(casco, s2)
 		table.insert(passageiros, s2)
 	end
+	local distPrompt = Config.SPAWNER.DIST_PROMPT * (D and math.max(1, D.comprimento / B.CASCO.Z) or 1)
 	local function prompt(seat, nome, acao, objeto)
 		local att = nova("Attachment", seat, "Prompt", { Position = Vector3.new(0, 1.6, 0) })
 		return nova("ProximityPrompt", att, nome, { ActionText = acao, ObjectText = objeto, HoldDuration = 0,
-			MaxActivationDistance = Config.SPAWNER.DIST_PROMPT, KeyboardKeyCode = Enum.KeyCode.E, RequiresLineOfSight = false })
+			MaxActivationDistance = distPrompt, KeyboardKeyCode = Enum.KeyCode.E, RequiresLineOfSight = false })
 	end
 	prompt(assento, "Embarcar", "Embarcar", "Pilotar o " .. it.nome)
 	for _, s2 in ipairs(passageiros) do prompt(s2, "Sentar", "Sentar", "Passageiro") end
@@ -268,18 +350,20 @@ function BarcoModelo.criar(cf, chave)
 		Force = Vector3.new() })
 	nova("AlignOrientation", casco, "Alinhar", { Mode = Enum.OrientationAlignmentMode.OneAttachment, Attachment0 = centro,
 		MaxTorque = B.ALINHAR.TORQUE, Responsiveness = B.ALINHAR.RESPOSTA, CFrame = CFrame.new(-cf.Position) * cf })
-	-- rastro: espuma e ondulações na popa, borrifo na proa (o cliente liga pela velocidade)
-	local popa = nova("Attachment", casco, "Popa", { Position = loc(escalar(Vector3.new(0, 0.35, 7.6))) })
-	local proa = nova("Attachment", casco, "Proa", { Position = loc(escalar(Vector3.new(0, 0.6, -6.8))) })
-	emissor(popa, "Espuma", { Lifetime = NumberRange.new(2.5, 3.6), Speed = NumberRange.new(0.3, 1), Size = ns(1.4, 4.2),
+	-- rastro: espuma e ondulações na popa, borrifo na proa (o cliente liga pela velocidade); WILD-BARCOS: na esteira e
+	-- na proa do modelo, tamanhos escalados pela boca (k = 1 no jon14)
+	local k = P.RASTRO_ESCALA or 1
+	local popa = nova("Attachment", casco, "Popa", { Position = loc(D and D.esteira or escalar(Vector3.new(0, 0.35, 7.6))) })
+	local proa = nova("Attachment", casco, "Proa", { Position = loc(D and D.proa or escalar(Vector3.new(0, 0.6, -6.8))) })
+	emissor(popa, "Espuma", { Lifetime = NumberRange.new(2.5, 3.6), Speed = NumberRange.new(0.3, 1), Size = ns(1.4 * k, 4.2 * k),
 		Transparency = ns(0.25, 1), Color = ColorSequence.new(Color3.fromRGB(236, 244, 242)), EmissionDirection = Enum.NormalId.Top,
 		Orientation = Enum.ParticleOrientation.VelocityPerpendicular, SpreadAngle = Vector2.new(20, 20), Rotation = NumberRange.new(0, 360) })
-	emissor(popa, "Ondulacao", { Lifetime = NumberRange.new(2.2, 3), Speed = NumberRange.new(0.1, 0.2), Size = ns(2, 11),
+	emissor(popa, "Ondulacao", { Lifetime = NumberRange.new(2.2, 3), Speed = NumberRange.new(0.1, 0.2), Size = ns(2 * k, 11 * k),
 		Transparency = ns(0.55, 1), Color = ColorSequence.new(Color3.fromRGB(200, 222, 214)), EmissionDirection = Enum.NormalId.Top,
 		Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Rotation = NumberRange.new(0, 360) })
-	emissor(proa, "Borrifo", { Lifetime = NumberRange.new(0.45, 0.7), Speed = NumberRange.new(7, 12), Size = ns(0.5, 1.4),
-		Transparency = ns(0.2, 1), Color = ColorSequence.new(Color3.fromRGB(240, 248, 248)), EmissionDirection = Enum.NormalId.Top,
-		SpreadAngle = Vector2.new(35, 15), Acceleration = Vector3.new(0, -90, 0) })
+	emissor(proa, "Borrifo", { Lifetime = NumberRange.new(0.45, 0.7), Speed = NumberRange.new(7 * math.sqrt(k), 12 * math.sqrt(k)),
+		Size = ns(0.5 * k, 1.4 * k), Transparency = ns(0.2, 1), Color = ColorSequence.new(Color3.fromRGB(240, 248, 248)),
+		EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(35, 15), Acceleration = Vector3.new(0, -90, 0) })
 	local som = Config.BARCO.SOM
 	local idSom = (Ids.sons or {}).motor or 0
 	nova("Sound", casco, "Motor", { SoundId = idSom ~= 0 and ("rbxassetid://" .. idSom) or "", Looped = true, Volume = som.VOLUME,
@@ -287,6 +371,11 @@ function BarcoModelo.criar(cf, chave)
 	m:SetAttribute("Barco", it.id)
 	m:SetAttribute("VMax", P.VMAX)
 	m:SetAttribute("Origem", origem)
+	if D then
+		m:SetAttribute("Rastro", k) -- o cliente multiplica as partículas/s
+		m:SetAttribute("Conves", P.CONVES) -- em pé no convés (local ao Casco): Barcos.desembarcar
+		if residuo then m:SetAttribute("EncaixeMalha", residuo) end -- studs: layout carregado x info (smoke)
+	end
 	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	return m, origem
 end

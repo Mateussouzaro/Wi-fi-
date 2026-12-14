@@ -39,9 +39,10 @@ local function plano(v, padrao)
 	return f.Magnitude > 1e-3 and f.Unit or padrao
 end
 
---- Onde o HumanoidRootPart fica ao sair do barco (casco = CFrame do centro do Casco).
+--- Onde o HumanoidRootPart fica ao sair do barco (casco = CFrame do centro do Casco). deck = ponto em pé no convés
+--- (local ao Casco; nil = SAIDA.DECK do jon14; WILD-BARCOS: atributo "Conves" do barco).
 --- -> CFrame (em pé, olhando para o barco ou para a proa), "doca" | "convés"
-function Experiencia.saidaBarco(casco, areas)
+function Experiencia.saidaBarco(casco, areas, deck)
 	local S = E.SAIDA
 	local p = casco.Position
 	local q, d = Experiencia.pontoNaDoca(areas, p, S.BORDA)
@@ -49,7 +50,7 @@ function Experiencia.saidaBarco(casco, areas)
 		local pos = Vector3.new(q.X, q.Y + S.ALTURA, q.Z)
 		return CFrame.lookAt(pos, pos + plano(p - q, Vector3.new(0, 0, -1))), "doca"
 	end
-	local pos = casco:PointToWorldSpace(S.DECK)
+	local pos = casco:PointToWorldSpace(deck or S.DECK)
 	return CFrame.lookAt(pos, pos + plano(casco.LookVector, Vector3.new(0, 0, -1))), "convés"
 end
 
@@ -72,21 +73,23 @@ function Experiencia.guardaCamera(pos, foco, caixas, nivel)
 	return novo, (novo - pos).Magnitude > 1e-4
 end
 
---- Caixa da câmera de um casco (a caixa de colisão + a borda da malha acima dela).
-function Experiencia.caixaCasco(cfCasco)
+--- Caixa da câmera de um casco (a caixa de colisão + a borda da malha acima dela). tam = Casco.Size (nil = jon14).
+function Experiencia.caixaCasco(cfCasco, tam)
 	local B = Config.BARCO
 	local extra = 1.6 -- a amurada da malha passa ~0,7 do topo da caixa de colisão
-	return { cf = cfCasco * CFrame.new(0, extra / 2, 0), size = B.CASCO + Vector3.new(0, extra, 0) }
+	return { cf = cfCasco * CFrame.new(0, extra / 2, 0), size = (tam or B.CASCO) + Vector3.new(0, extra, 0) }
 end
 
 --- Câmera de perseguição do barco: atrás e acima, olhando à frente; nunca no casco nem na água. -> CFrame
-function Experiencia.cameraBarco(cfCasco, nivel)
+--- WILD-BARCOS: tam = Casco.Size; barco mais comprido que o jon14 afasta a câmera na mesma proporção.
+function Experiencia.cameraBarco(cfCasco, nivel, tam)
 	local C = Config.CAMERA
+	local k = tam and math.max(1, tam.Z / Config.BARCO.CASCO.Z) or 1
 	local look = plano(cfCasco.LookVector, Vector3.new(0, 0, -1))
 	local pos = cfCasco.Position
-	local alvo = pos + look * C.OLHAR_FRENTE + Vector3.new(0, 1.5, 0)
-	local olho = pos - look * C.ATRAS + Vector3.new(0, C.ALTURA, 0)
-	olho = Experiencia.guardaCamera(olho, alvo, { Experiencia.caixaCasco(cfCasco) }, nivel)
+	local alvo = pos + look * C.OLHAR_FRENTE * k + Vector3.new(0, 1.5, 0)
+	local olho = pos - look * C.ATRAS * k + Vector3.new(0, C.ALTURA * k, 0)
+	olho = Experiencia.guardaCamera(olho, alvo, { Experiencia.caixaCasco(cfCasco, tam) }, nivel)
 	return CFrame.lookAt(olho, alvo)
 end
 
