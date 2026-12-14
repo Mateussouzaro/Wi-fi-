@@ -6,6 +6,7 @@
 -- escuro no fundo; corredeiras rochosas; prateleira de cascalho sob o píer; neve só nos picos (Shared/Ambiente).
 local Config = require(script.Parent.Config)
 local Amb = require(script.Parent.Ambiente)
+local Lago = require(script.Parent.TerrenoLago) -- WILD-REGIAO2: Região 2 "Lago da Névoa" (x >= Lago.DADOS.X0)
 local M, A = Config.MUNDO, Config.AGUA
 local Terreno = {}
 
@@ -63,10 +64,10 @@ function Terreno.corredeira(x)
 	local ra = Amb.CORREDEIRA_RAMPA
 	for _, c in ipairs(Amb.CORREDEIRAS) do
 		if x > c.x0 - ra and x < c.x1 + ra then
-			return suave(c.x0 - ra, c.x0, x) * (1 - suave(c.x1, c.x1 + ra, x)), c.prof
+			return suave(c.x0 - ra, c.x0, x) * (1 - suave(c.x1, c.x1 + ra, x)), c.prof, c
 		end
 	end
-	return 0, nil
+	return 0, nil, nil
 end
 function Terreno.profundidade(x)
 	local p = R.PROF + R.PROF_VAR * sin(x / R.PROF_P + 0.4)
@@ -92,8 +93,8 @@ local function clareira(x, z, e, s)
 	return (1 - suave(D.LARGURA * 1.6, D.LARGURA * 3.2, abs(x - D.X))) * (1 - suave(18, 34, e))
 end
 
---- Coluna (x, z) -> h (altura da superfície sólida), material (nome do Enum.Material), agua (nível ou nil), info.
-function Terreno.coluna(x, z)
+--- Coluna do Rio Esmeralda (Região 1). Terreno.coluna escolhe entre ela e o lago (TerrenoLago).
+local function colunaRio(x, z)
 	local zc, w = Terreno.centro(x), Terreno.largura(x)
 	local meia = w / 2
 	local s = (z - zc) / meia
@@ -109,6 +110,12 @@ function Terreno.coluna(x, z)
 		local p = Terreno.profundidade(x)
 		local d = R.RASO + (p - R.RASO) * (1 - u * u) ^ 0.9
 		d = d + (fbm(x / 9, z / 9) - 0.5) * 1.4
+		-- WILD-REGIAO2: canal no meio da corredeira (Ambiente.CORREDEIRAS[i].canal): os barcos passam rio -> lago
+		local cr, _, cc = Terreno.corredeira(x)
+		if cc and cc.canal and cr > 0 then
+			local wc = cr * (1 - suave(cc.canal.meia, cc.canal.meia + cc.canal.borda, abs(z - zc)))
+			d = math.max(d, lerp(d, cc.canal.prof, wc))
+		end
 		if degrau then
 			local t = (x - (CX - CL)) / (2 * CL)
 			h = lerp(A.NIVEL_ALTO - 1.5, A.NIVEL - 3, t) - (1 - u * u) * 1.5
@@ -175,6 +182,24 @@ function Terreno.coluna(x, z)
 		end
 	end
 	return h, mat, agua, { s = s, curvatura = k, ladoFora = ladoFora, degrau = degrau }
+end
+
+--- Coluna (x, z) -> h (altura da superfície sólida), material (nome do Enum.Material), agua (nível ou nil), info.
+--- WILD-REGIAO2: x >= Lago.DADOS.X0 é o lago; na costura (BLEND studs) a altura mistura rio e lago (a forma da água é
+--- a mesma dos dois lados: o estreito segue o centro e a largura do rio até ESTREITO.XA).
+function Terreno.coluna(x, z)
+	local LD = Lago.DADOS
+	if x < LD.X0 then return colunaRio(x, z) end
+	local h, mat, agua, info = Lago.coluna(x, z, Terreno)
+	local t = suave(LD.X0, LD.X0 + LD.BLEND, x)
+	if t < 1 then
+		local h0, m0 = colunaRio(x, z)
+		h = lerp(h0, h, t)
+		if t < 0.5 then mat = m0 end
+		if agua and h > agua - 0.6 then h = agua - 0.6 end
+		if not agua and h < A.NIVEL + 0.4 then h = A.NIVEL + 0.6 end
+	end
+	return h, mat, agua, info
 end
 
 --- Nível da água parada em (x, z) ou nil (terra, degrau da cachoeira).

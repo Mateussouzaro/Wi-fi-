@@ -10,7 +10,7 @@ for _, n in ipairs({ "Ambiente" }) do -- módulos que podem ainda não existir (
 	local arq = L .. "ReplicatedStorage/Shared/" .. n .. ".lua"
 	if loadfile(arq) then MODULE(SHARED, n, arq) end
 end
-for _, n in ipairs({ "Ids", "PeixesDados", "Config", "BarcosDados", "Experiencia", "Terreno", "FisicaBarco", "ControleBarco", "Remotes", "Pesca", "Esquema", "TextosPesca", "NadoPeixe", "Ambiente", "Loja", "TextosLoja" }) do
+for _, n in ipairs({ "Ids", "PeixesDados", "Config", "BarcosDados", "Experiencia", "TerrenoLago", "Terreno", "FisicaBarco", "ControleBarco", "Remotes", "Pesca", "Esquema", "TextosPesca", "NadoPeixe", "Ambiente", "Loja", "TextosLoja", "Tempo" }) do
 	MODULE(SHARED, n, L .. "ReplicatedStorage/Shared/" .. n .. ".lua")
 end
 MODS = Instance.new("Folder")

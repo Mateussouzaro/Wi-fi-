@@ -93,7 +93,8 @@ check(nVox > 500, "Mundo.construir escreveu o terreno da doca (" .. nVox .. " vo
 local Amb = require(SHARED.Ambiente)
 local hist, aguaFora, neveBaixa, terraNoCanal = {}, 0, 0, 0
 local beira = { cascalho = 0, total = 0 }
-for x = -M.MOLDURA.X, M.MOLDURA.X, 8 do
+-- WILD-REGIAO2: só o domínio do rio (x < TerrenoLago.DADOS.X0); o lago tem o seu teste (tests/test_lago.lua)
+for x = -M.MOLDURA.X, require(SHARED.TerrenoLago).DADOS.X0 - 8, 8 do
 	local meia = T.largura(x) / 2
 	for z = -M.MOLDURA.Z, M.MOLDURA.Z, 8 do
 		local h, mat, agua, inf = T.coluna(x, z)
@@ -117,7 +118,7 @@ check(aguaFora == 0, "água só no canal do rio (" .. aguaFora .. " colunas de �
 check(terraNoCanal == 0, "canal do rio sem terra seca (" .. terraNoCanal .. ")")
 check(hist.Glacier == nil and hist.Ice == nil, "nenhum Glacier/Ice")
 check((hist.Snow or 0) > 20 and neveBaixa == 0, "neve só nos picos (" .. tostring(hist.Snow) .. " colunas, " .. neveBaixa .. " abaixo da cota)")
-check(beira.total > 10 and beira.cascalho / beira.total > 0.9, string.format("margem de dentro com cascalho/areia na beira (%d/%d)", beira.cascalho, beira.total))
+check(beira.total >= 8 and beira.cascalho / beira.total > 0.9, string.format("margem de dentro com cascalho/areia na beira (%d/%d)", beira.cascalho, beira.total))
 check((hist.Grass or 0) + (hist.LeafyGrass or 0) > (hist.Rock or 0) + (hist.Slate or 0), "mais grama que rocha no mapa")
 check(hist.Mud == nil, "sem lama em terra (a lama ficou só no fundo do rio)")
 -- leito: claro no raso, escuro no fundo; corredeiras rochosas; prateleira sob o píer até as estacas

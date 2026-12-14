@@ -27,7 +27,7 @@ Config.ONDAS = {
 Config.MUNDO = {
 	SEMENTE = 7417,
 	JOGAVEL = { X = 300, Z = 200 }, -- meia-largura da área jogável
-	MOLDURA = { X = 420, Z = 340 }, -- meia-largura do terreno total (montanhas ao fundo)
+	MOLDURA = { X = 420, Z = 340, X1 = 1050 }, -- meia-largura do terreno (X1 = borda leste: WILD-REGIAO2, o lago vai até lá)
 	VOXEL = 4,
 	FUNDO_Y = -28, -- nada de terreno abaixo disto
 	BLOCO = 16, -- colunas por bloco de WriteVoxels (16 x 16 colunas = 64 x 64 studs)
@@ -43,7 +43,7 @@ Config.MUNDO = {
 	MORROS = { ALTURA = 26, ESCALA = 150, INICIO = 30 },
 	MONTANHAS = { ALTURA = 135, Z0 = 165, Z1 = 330, X0 = 330, X1 = 420, ESCALA = 90 },
 	CACHOEIRA = { X = -252, LARGURA_X = 10, FIM_POCO_ALTO = -300, PAREDE = 30 }, -- degrau de NIVEL_ALTO para NIVEL
-	LIMITE_BARCO = { X0 = -236, X1 = 292 }, -- paredes invisíveis no rio
+	LIMITE_BARCO = { X0 = -236, X1 = 1000 }, -- paredes invisíveis (X1: além da margem leste do lago, WILD-REGIAO2)
 	PONTOS_AGUA = { -200, -120, -40, 60, 140, 220, 280 }, -- x dos pontos do smoke (centro do rio deve ter água)
 }
 
@@ -128,12 +128,13 @@ Config.RARIDADES = {
 }
 
 --- Regiões de pesca. A rolagem de raridade só considera as classes que têm espécie na região (chances renormalizadas).
---- Só o Rio Esmeralda existe no mapa; as outras ficam fora do mapa (x0 = x1 = 1e9) até serem construídas.
+--- WILD-REGIAO2: cada região tem zonas retangulares em x E z (x0, x1, z0, z1); sem zona = fora do mapa.
+--- misty_lake (id mantido: espécies e saves) aparece como "Lago da Névoa"; começa no meio do estreito.
 Config.REGIOES = {
-	rio_esmeralda = { nome = "Rio Esmeralda", x0 = -300, x1 = 300 },
-	misty_lake = { nome = "Misty Lake", x0 = 1e9, x1 = 1e9 }, -- ainda não existe no mapa
-	wild_forest = { nome = "Wild Forest", x0 = 1e9, x1 = 1e9 }, -- ainda não existe no mapa
-	deep_waters = { nome = "Deep Waters", x0 = 1e9, x1 = 1e9 }, -- ainda não existe no mapa
+	rio_esmeralda = { nome = "Rio Esmeralda", zonas = { { x0 = -460, x1 = 330, z0 = -400, z1 = 400 } } },
+	misty_lake = { nome = "Lago da Névoa", zonas = { { x0 = 330, x1 = 1100, z0 = -400, z1 = 400 } } },
+	wild_forest = { nome = "Wild Forest", zonas = {} }, -- ainda não existe no mapa
+	deep_waters = { nome = "Deep Waters", zonas = {} }, -- ainda não existe no mapa
 }
 Config.REGIAO_PADRAO = "rio_esmeralda"
 
@@ -293,6 +294,7 @@ Config.VARA = {
 --- Cardumes visíveis (só no cliente). ZONAS = x do centro de cada região de cardume ao longo do rio.
 Config.CARDUMES = {
 	ZONAS = { -180, -90, 20, 118, 150, 250 }, -- 118 = ao lado da doca (x = 120), visível do píer
+	ZONAS_LAGO = { { x = 520, z = 40 }, { x = 650, z = -40 }, { x = 760, z = 20 }, { x = 470, z = -30 } }, -- WILD-REGIAO2 (x, z)
 	POR_ZONA = { 6, 12 },
 	RAIO = 26, -- meia-extensão (x) da zona
 	MARGEM = 6, -- distância mínima das margens

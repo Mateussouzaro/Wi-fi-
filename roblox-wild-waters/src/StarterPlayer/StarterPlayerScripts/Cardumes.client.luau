@@ -20,8 +20,8 @@ local rnd = Random.new(C.SEMENTE)
 local function u() return rnd:NextNumber() end
 
 --- Espécies da zona: no píer, POR_ESPECIE de cada espécie do rio (sem condição); nas outras, sorteio da região.
-local function especiesDaZona(zi, x0)
-	local regiao = Pesca.regiaoEm(x0)
+local function especiesDaZona(zi, x0, z0)
+	local regiao = Pesca.regiaoEm(x0, z0)
 	local t = {}
 	if zi == C.PIER.ZONA then
 		for _, e in ipairs(Config.ESPECIES) do
@@ -36,10 +36,15 @@ local function especiesDaZona(zi, x0)
 end
 
 local zonas = {}
-for zi, x0 in ipairs(C.ZONAS) do
-	local z = { x0 = x0, peixes = {}, fase = rnd:NextNumber() * 100, pasta = Instance.new("Folder"), acum = 0 }
+-- WILD-REGIAO2: zonas do rio (x) + zonas do lago ({ x, z }: o líder passeia em volta do ponto, não pelo centro do rio)
+local listaZonas = {}
+for _, x0 in ipairs(C.ZONAS) do table.insert(listaZonas, { x0 }) end
+for _, q in ipairs(C.ZONAS_LAGO or {}) do table.insert(listaZonas, { q.x, q.z }) end
+for zi, zz in ipairs(listaZonas) do
+	local x0 = zz[1]
+	local z = { x0 = x0, z0 = zz[2], peixes = {}, fase = rnd:NextNumber() * 100, pasta = Instance.new("Folder"), acum = 0 }
 	z.pasta.Name = "Zona" .. zi
-	for i, esp in ipairs(especiesDaZona(zi, x0)) do
+	for i, esp in ipairs(especiesDaZona(zi, x0, zz[2])) do
 		local cm = Peixes.compNaFaixa(esp, rnd:NextNumber(C.COMP[1], C.COMP[2]))
 		local m, ossos = Peixes.criar(esp, Peixes.escalaComp(esp, cm))
 		if m then
@@ -59,7 +64,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if not cam then return end
 	local t = os.clock()
 	for _, z in ipairs(zonas) do
-		local dz = Vector3.new(z.x0, 0, Terreno.centro(z.x0))
+		local dz = Vector3.new(z.x0, 0, z.z0 or Terreno.centro(z.x0))
 		local dist = (Vector3.new(cam.CFrame.Position.X, 0, cam.CFrame.Position.Z) - dz).Magnitude
 		if dist > C.LOD_LONGE then
 			z.pasta.Parent = nil
@@ -71,10 +76,11 @@ RunService.RenderStepped:Connect(function(dt)
 				local passo = z.acum
 				z.acum = 0
 				local lx = z.x0 + math.sin((t + z.fase) * 0.11) * C.RAIO
-				local lz = Terreno.centro(lx) + math.sin((t + z.fase) * 0.23) * Terreno.largura(lx) * 0.22
+				local lz = z.z0 and z.z0 + math.sin((t + z.fase) * 0.23) * C.RAIO
+					or Terreno.centro(lx) + math.sin((t + z.fase) * 0.23) * Terreno.largura(lx) * 0.22
 				for _, f in ipairs(z.peixes) do
 					local onda = Vector3.new(math.sin(t * 0.7 + f.fase) * 2, 0, math.cos(t * 0.5 + f.fase) * 1.5)
-					local alvo = dentroDaAgua(lx + f.off.X + onda.X, lz + f.off.Z + onda.Z, f.prof + f.off.Y)
+					local alvo = dentroDaAgua(lx + f.off.X + onda.X, lz + f.off.Z + onda.Z, f.prof + f.off.Y, z.z0 and z.x0, z.z0)
 					local pos = f.pos or alvo
 					local d = alvo - pos
 					local nv = d.Magnitude > 0.05 and pos + d.Unit * math.min(d.Magnitude, f.vel * passo) or pos

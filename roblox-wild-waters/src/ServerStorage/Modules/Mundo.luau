@@ -33,7 +33,7 @@ end
 --- Escreve os voxels de uma área (studs, alinhada à grade de 4). area = { x0, x1, z0, z1 } (padrão: moldura inteira).
 --- espera: função chamada entre blocos (task.wait no jogo; nil nos testes). -> { blocos, voxels, agua }
 function Mundo.terreno(terrain, area, espera)
-	area = area or { -M.MOLDURA.X, M.MOLDURA.X, -M.MOLDURA.Z, M.MOLDURA.Z }
+	area = area or { -M.MOLDURA.X, M.MOLDURA.X1 or M.MOLDURA.X, -M.MOLDURA.Z, M.MOLDURA.Z }
 	local n = M.BLOCO
 	local r = { blocos = 0, voxels = 0, agua = 0 }
 	local AR, AGUA = mat("Air"), mat("Water")
@@ -146,10 +146,12 @@ end
 function Mundo.limites(pai)
 	local f = Instance.new("Folder")
 	f.Name = "Limites"
-	for _, x in ipairs({ M.LIMITE_BARCO.X0, M.LIMITE_BARCO.X1 }) do
-		parte(f, "Limite", Vector3.new(2, 40, Terreno.largura(x) + 40), CFrame.new(x, A.NIVEL + 10, Terreno.centro(x)),
-			{ Transparency = 1, CanQuery = false, CanTouch = false })
-	end
+	local X0 = M.LIMITE_BARCO.X0
+	parte(f, "Limite", Vector3.new(2, 40, Terreno.largura(X0) + 40), CFrame.new(X0, A.NIVEL + 10, Terreno.centro(X0)),
+		{ Transparency = 1, CanQuery = false, CanTouch = false })
+	-- WILD-REGIAO2: o leste agora é o fim do lago (a margem já fecha a água; a parede é a garantia)
+	parte(f, "Limite", Vector3.new(2, 60, 2 * M.MOLDURA.Z), CFrame.new(M.LIMITE_BARCO.X1, A.NIVEL + 20, 0),
+		{ Transparency = 1, CanQuery = false, CanTouch = false })
 	f.Parent = pai
 	return f
 end

@@ -54,10 +54,13 @@ function Pesca.especiesDe(regiao, raridade, amb)
 	return t
 end
 
---- Região de pesca do ponto x (Config.REGIOES; fora de todas = REGIAO_PADRAO).
-function Pesca.regiaoEm(x)
+--- Região de pesca do ponto (x, z) (Config.REGIOES[id].zonas; fora de todas = REGIAO_PADRAO). WILD-REGIAO2: x E z.
+function Pesca.regiaoEm(x, z)
+	z = z or 0
 	for id, r in pairs(Config.REGIOES) do
-		if x >= r.x0 and x <= r.x1 then return id end
+		for _, q in ipairs(r.zonas or {}) do
+			if x >= q.x0 and x <= q.x1 and z >= q.z0 and z <= q.z1 then return id end
+		end
 	end
 	return Config.REGIAO_PADRAO
 end

@@ -223,7 +223,7 @@ function ServidorPesca.iniciar(ctx)
 						st.peixe = forcado[plr]
 					else
 						local eq = equip(plr) -- WILD-LOJAS: sorte da vara/molinete/isca; a isca é gasta na fisgada
-						local regiao = Pesca.regiaoEm(st.ponto.X)
+						local regiao = Pesca.regiaoEm(st.ponto.X, st.ponto.Z)
 						st.peixe = Pesca.rolarPeixe(regiao, rng, Loja.modsPeixe(eq, regiao), ctx.ambiente and ctx.ambiente() or nil)
 						if eq.isca and ctx.gastarIsca then ctx.gastarIsca(plr) end
 					end

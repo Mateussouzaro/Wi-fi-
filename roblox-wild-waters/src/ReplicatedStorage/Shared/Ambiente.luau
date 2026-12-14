@@ -21,7 +21,9 @@ Ambiente.MARGEM = { CASCALHO = 6, CAMPO = 30, CHAO_FLORESTA = 0.62 } -- CHAO_FLO
 Ambiente.LEITO = { RASO = 1.8, MEIO = 4.2, FUNDO = 7, ROCHA_FUNDO = 0.64 }
 
 --- Corredeiras: trechos rasos e rochosos com espuma (x0..x1, profundidade no centro). Rampas de RAMPA studs.
-Ambiente.CORREDEIRAS = { { x0 = -208, x1 = -160, prof = 3.0 }, { x0 = 234, x1 = 272, prof = 2.4 } }
+Ambiente.CORREDEIRAS = { { x0 = -208, x1 = -160, prof = 3.0 }, { x0 = 234, x1 = 272, prof = 2.4,
+	-- WILD-REGIAO2: canal fundo no meio (meia-largura, borda de rampa, profundidade): a espuma fica nos lados
+	canal = { meia = 8, borda = 5, prof = 4.4 } } }
 Ambiente.CORREDEIRA_RAMPA = 10
 
 --- Neve só nos picos da moldura: acima de ALTURA ± RUIDO (studs); ROCHA = abaixo disto a encosta da montanha ainda é campo.

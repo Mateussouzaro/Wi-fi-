@@ -76,8 +76,19 @@ end
 
 --- Posição de nado DENTRO da água em (x, z) a prof studs (WILD-EXPERIENCIA: vinha do Cardumes): z preso no rio com
 --- CARDUMES.MARGEM das margens, nunca abaixo do fundo (+0,6) nem acima de nivel - 0,5. -> Vector3
-function Peixes.dentroDaAgua(x, z, prof)
+--- WILD-REGIAO2: no lago (TerrenoLago.dominio) o ponto fica onde há água; se cair em terra volta para (cx, cz).
+function Peixes.dentroDaAgua(x, z, prof, cx, cz)
 	local C = Config.CARDUMES
+	if cx and x >= require(RS.Shared.TerrenoLago).DADOS.X0 then
+		local h, _, ag = Terreno.coluna(x, z)
+		for _ = 1, 4 do
+			if ag and ag - h > 1.2 then break end
+			x, z = (x + cx) / 2, (z + cz) / 2
+			h, _, ag = Terreno.coluna(x, z)
+		end
+		local nivel = ag or Config.AGUA.NIVEL
+		return Vector3.new(x, math.min(math.max(nivel - prof, h + 0.6), nivel - 0.5), z)
+	end
 	local zc, w = Terreno.centro(x), Terreno.largura(x)
 	local meia = math.max(1, w / 2 - C.MARGEM)
 	z = math.clamp(z, zc - meia, zc + meia)
