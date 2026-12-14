@@ -758,6 +758,41 @@ seguro("peixes", function()
 	print("peixes: " .. HttpService:JSONEncode(R.peixes.capturas))
 end)
 
+-- WILD-TEMPO-ECONOMIA: hora do servidor replicada e avançando, luzes noturnas, lua; preço de venda nas metas
+seguro("tempo", function()
+	local Tempo = require(RS.Shared.Tempo)
+	local Pesca = require(RS.Shared.Pesca)
+	local Amb = require(RS.Shared.Ambiente)
+	local s0, t0 = workspace:GetAttribute("TempoDia"), workspace:GetServerTimeNow()
+	task.wait(2.2)
+	local s1, t1 = workspace:GetAttribute("TempoDia"), workspace:GetServerTimeNow()
+	local h = workspace:GetAttribute("Hora")
+	local anda = type(s0) == "number" and type(s1) == "number" and Tempo.diferenca(s0, s1) or -1
+	R.tempo = { s0 = s0, s1 = s1, avancou = anda, hora = h, fase = h and Tempo.fase(h), noite = workspace:GetAttribute("Noite") }
+	check("tempo: atributo TempoDia avança com o servidor", anda >= 1.2 and anda <= 3.5, tostring(anda))
+	check("tempo: Hora = Tempo.hora(tempo do servidor)", type(h) == "number" and math.abs(((h - Tempo.hora(t1)) + 12) % 24 - 12) < 0.2,
+		tostring(h) .. " / " .. Tempo.hora(t1))
+	local luzes, certas = 0, 0
+	local acesa = Tempo.luzesAcesas(Tempo.hora(t1), Amb.chuva(t1))
+	for _, d in ipairs(workspace:GetDescendants()) do
+		if d:GetAttribute("LuzNoturna") == true and d:IsA("Light") then
+			luzes += 1
+			if d.Enabled == acesa then certas += 1 end
+		end
+	end
+	R.tempo.luzes = luzes
+	check("tempo: lampiões e luzes das lojas seguem a hora", luzes >= 4 and certas == luzes, certas .. "/" .. luzes .. " acesas=" .. tostring(acesa))
+	local ceu = game:GetService("Lighting"):FindFirstChildOfClass("Sky")
+	check("tempo: céu com lua", ceu ~= nil and ceu.CelestialBodiesShown == true and ceu.MoonAngularSize > 0)
+	local c64 = Pesca.preco({ especie = "carpa", raridade = 1, peso = 6.4 })
+	local koi = Pesca.especie("koi_dourada")
+	local pk = Pesca.preco({ especie = "koi_dourada", raridade = 5, peso = Pesca.pesoMedio(koi) })
+	R.tempo.precos = { carpa64 = c64, koiMedia = pk }
+	check("economia: carpa de 6,4 kg vende por 35-60", c64 >= 35 and c64 <= 60, tostring(c64))
+	check("economia: koi média (Lendário) 300-800", pk >= 300 and pk <= 800, tostring(pk))
+	print("tempo: " .. HttpService:JSONEncode(R.tempo))
+end)
+
 local okD2, D2 = seguro("Diagnostico2", function() return SS.Diagnostico:Invoke() end)
 if okD2 and D2 then
 	for _, e in ipairs(D2.erros or {}) do if not table.find(R.erros, e) then table.insert(R.erros, e) print("ERRO DEPOIS: " .. e) end end
