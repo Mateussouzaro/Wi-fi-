@@ -57,7 +57,8 @@ end
 local function pontoPrevia(f)
 	local hrp = eu.Character and eu.Character:FindFirstChild("HumanoidRootPart")
 	if not hrp then return nil end
-	local d = Pesca.distancia(math.max(f, Config.PESCA.FORCA_MIN))
+	local alcance = eu:GetAttribute("VaraAlcance") or 1 -- WILD-LOJAS: a vara equipada lança mais longe
+	local d = Pesca.distancia(math.max(f, Config.PESCA.FORCA_MIN), alcance)
 	local p = hrp.Position + mira() * d
 	local h, _, ag = Terreno.coluna(p.X, p.Z)
 	local ok = ag ~= nil and ag - h >= Config.PESCA.PROF_MIN
@@ -68,7 +69,7 @@ local function pontoPrevia(f)
 			local hh, _, a2 = Terreno.coluna(x, z)
 			if not a2 then return nil end
 			return a2, a2 - hh
-		end, nil)
+		end, nil, alcance)
 		if p2 then fim, ok = p2, true end
 	end
 	return hrp.Position + Vector3.new(0, Config.PESCA.ALTURA_PONTA - 1, 0), fim, ok

@@ -47,8 +47,8 @@ function Pesca.forcaCarga(t)
 	return c <= 1 and c or 2 - c
 end
 
---- Distância horizontal do lance para a força f (0..1).
-function Pesca.distancia(f) return lerp(P.DIST_MIN, P.DIST_MAX, clamp(f, 0, 1)) end
+--- Distância horizontal do lance para a força f (0..1). alcance = multiplicador da vara (WILD-LOJAS; nil = 1).
+function Pesca.distancia(f, alcance) return lerp(P.DIST_MIN, P.DIST_MAX * (alcance or 1), clamp(f, 0, 1)) end
 
 --- Tempo de voo da boia para a distância d.
 function Pesca.vooT(d)
@@ -64,8 +64,9 @@ end
 
 --- Valida o lance. origem = posição do personagem (Vector3), dir = direção da mira (Vector3, só XZ conta),
 --- forca 0..1. agua(x, z) -> nivel, profundidade (nil = sem água). bloqueado(ponto) -> true se algo cobre a água ali.
+--- alcance = multiplicador da vara equipada (WILD-LOJAS; nil = 1).
 --- -> true, ponto (na superfície), distancia | false, motivo ("argumento" | "direcao" | "terra" | "raso" | "bloqueado")
-function Pesca.validarLance(origem, dir, forca, agua, bloqueado)
+function Pesca.validarLance(origem, dir, forca, agua, bloqueado, alcance)
 	if type(origem) ~= "table" and typeof(origem) ~= "Vector3" then return false, "argumento" end
 	if (type(dir) ~= "table" and typeof(dir) ~= "Vector3") or not numero(forca) then return false, "argumento" end
 	if not (numero(dir.X) and numero(dir.Z) and numero(origem.X) and numero(origem.Z)) then return false, "argumento" end
@@ -73,7 +74,7 @@ function Pesca.validarLance(origem, dir, forca, agua, bloqueado)
 	local m = math.sqrt(dir.X * dir.X + dir.Z * dir.Z)
 	if m < 0.3 then return false, "direcao" end
 	local f = math.max(forca, P.FORCA_MIN)
-	local d = Pesca.distancia(f)
+	local d = Pesca.distancia(f, alcance)
 	local x, z = origem.X + dir.X / m * d, origem.Z + dir.Z / m * d
 	local nivel, prof = agua(x, z)
 	if not nivel then return false, "terra" end
@@ -86,7 +87,7 @@ end
 --- Mira automática (WILD-EXPERIENCIA): o lance caiu fora d'água. Procura, entre os lances possíveis (ângulos de
 --- EXPERIENCIA.MIRA.PASSO_ANGULO em volta, forças de PASSO_FORCA), o ponto VÁLIDO mais perto do ponto mirado.
 --- -> dir (Vector3 unitário), forca, ponto, distancia | nil (nenhuma água ao alcance)
-function Pesca.mirarAgua(origem, dir, forca, agua, bloqueado)
+function Pesca.mirarAgua(origem, dir, forca, agua, bloqueado, alcance)
 	if typeof(origem) ~= "Vector3" and type(origem) ~= "table" then return nil end
 	local M = Config.EXPERIENCIA.MIRA
 	local dx, dz = 0, -1
@@ -95,7 +96,7 @@ function Pesca.mirarAgua(origem, dir, forca, agua, bloqueado)
 		if m >= 0.3 then dx, dz = dir.X / m, dir.Z / m end
 	end
 	local f0 = clamp(numero(forca) and forca or 0, P.FORCA_MIN, 1)
-	local d0 = Pesca.distancia(f0)
+	local d0 = Pesca.distancia(f0, alcance)
 	local ax, az = origem.X + dx * d0, origem.Z + dz * d0
 	local a0 = math.atan2(dz, dx)
 	local cands = {}
@@ -103,7 +104,7 @@ function Pesca.mirarAgua(origem, dir, forca, agua, bloqueado)
 		local f = P.FORCA_MIN
 		while f <= 1 + 1e-9 do
 			local a = a0 + math.rad(k)
-			local d = Pesca.distancia(f)
+			local d = Pesca.distancia(f, alcance)
 			local x, z = origem.X + math.cos(a) * d, origem.Z + math.sin(a) * d
 			table.insert(cands, { a = a, f = math.min(f, 1), e = (x - ax) ^ 2 + (z - az) ^ 2, i = #cands + 1 })
 			f += M.PASSO_FORCA
@@ -112,7 +113,7 @@ function Pesca.mirarAgua(origem, dir, forca, agua, bloqueado)
 	table.sort(cands, function(p, q) if p.e ~= q.e then return p.e < q.e end return p.i < q.i end)
 	for _, c in ipairs(cands) do
 		local v = Vector3.new(math.cos(c.a), 0, math.sin(c.a))
-		local ok, ponto, dist = Pesca.validarLance(origem, v, c.f, agua, bloqueado)
+		local ok, ponto, dist = Pesca.validarLance(origem, v, c.f, agua, bloqueado, alcance)
 		if ok then return v, c.f, ponto, dist end
 	end
 	return nil
@@ -164,23 +165,56 @@ function Pesca.raridadesDe(regiao)
 	return t, soma
 end
 
+--- Peso de cada raridade com a sorte (WILD-LOJAS: vara + molinete + isca): chance_i × (1 + sorte × (i - 1)).
+--- sorte 0 = as chances do design. -> { [i] = peso }
+function Pesca.pesosRaridade(lista, sorte)
+	local t = {}
+	sorte = numero(sorte) and math.max(0, sorte) or 0
+	for _, i in ipairs(lista) do t[i] = Config.RARIDADES[i].chance * (1 + sorte * (i - 1)) end
+	return t
+end
+
 --- Sorteia a raridade (índice em Config.RARIDADES) entre as classes da região (chances renormalizadas).
-function Pesca.rolarRaridade(regiao, rng)
-	local lista, soma = Pesca.raridadesDe(regiao)
+--- sorte (opcional) aumenta o peso das classes altas (Pesca.pesosRaridade).
+function Pesca.rolarRaridade(regiao, rng, sorte)
+	local lista = Pesca.raridadesDe(regiao)
 	if #lista == 0 then return nil end
+	local pesos = Pesca.pesosRaridade(lista, sorte)
+	local soma = 0
+	for _, i in ipairs(lista) do
+		soma += pesos[i]
+	end
 	local u = clamp(rng(), 0, 0.999999) * soma
 	for _, i in ipairs(lista) do
-		u -= Config.RARIDADES[i].chance
+		u -= pesos[i]
 		if u < 0 then return i end
 	end
 	return lista[#lista]
 end
 
 --- Peixe completo para a região: { especie, raridade, peso, comp }.
-function Pesca.rolarPeixe(regiao, rng)
-	local r = Pesca.rolarRaridade(regiao, rng) or 1
+--- mods (opcional, WILD-LOJAS: Loja.modsPeixe) = { sorte, especies = { [id] = multiplicador da chance da espécie } }.
+function Pesca.rolarPeixe(regiao, rng, mods)
+	mods = mods or {}
+	local r = Pesca.rolarRaridade(regiao, rng, mods.sorte) or 1
 	local lista = Pesca.especiesDe(regiao, r)
-	local e = lista[1 + math.floor(clamp(rng(), 0, 0.999999) * #lista)] or Config.ESPECIES[1]
+	local u = clamp(rng(), 0, 0.999999)
+	local e
+	if mods.especies then
+		local soma = 0
+		for _, x in ipairs(lista) do
+			soma += mods.especies[x.id] or 1
+		end
+		u *= soma
+		for _, x in ipairs(lista) do
+			u -= mods.especies[x.id] or 1
+			if u < 0 then e = x break end
+		end
+		e = e or lista[#lista]
+	else
+		e = lista[1 + math.floor(u * #lista)]
+	end
+	e = e or Config.ESPECIES[1]
 	local kg = Pesca.rolarPeso(e, rng)
 	return { especie = e.id, raridade = e.raridade, peso = kg, comp = Pesca.comprimento(e, kg) }
 end

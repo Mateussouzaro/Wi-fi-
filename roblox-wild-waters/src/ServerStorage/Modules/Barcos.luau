@@ -43,7 +43,14 @@ local function vagaLivre()
 	return nil
 end
 
-local function bancos(b) return { b:FindFirstChild("Assento"), b:FindFirstChild("Passageiro") } end
+-- WILD-LOJAS: o barco do catálogo pode ter mais passageiros (Passageiro, Passageiro2, ...)
+local function bancos(b)
+	local t = { b:FindFirstChild("Assento") }
+	for _, s in ipairs(b:GetChildren()) do
+		if s:IsA("Seat") and s.Name:sub(1, 10) == "Passageiro" then table.insert(t, s) end
+	end
+	return t
+end
 
 --- Põe o personagem do humanoid no lugar seguro de saída do barco b. -> CFrame, "doca" | "convés" | nil
 function Barcos.desembarcar(hum, b)
@@ -76,13 +83,14 @@ function Barcos.remover(plr)
 	end
 end
 
---- Prompt Embarcar/Sentar. papel = "piloto" (só o dono) | "passageiro". -> true | false, motivo
-function Barcos.embarcar(plr, b, papel)
+--- Prompt Embarcar/Sentar. papel = "piloto" (só o dono) | "passageiro"; banco = o Seat do prompt (padrão: Passageiro).
+--- -> true | false, motivo
+function Barcos.embarcar(plr, b, papel, banco)
 	local ch = plr and plr.Character
 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 	if not hum or (hum.Health or 100) <= 0 then return false, "invalido" end
 	if papel == "piloto" and b:GetAttribute("Dono") ~= plr.UserId then return false, "barco_de_outro" end
-	local seat = b:FindFirstChild(papel == "piloto" and "Assento" or "Passageiro")
+	local seat = papel == "piloto" and b:FindFirstChild("Assento") or banco or b:FindFirstChild("Passageiro")
 	if not seat then return false, "invalido" end
 	if seat.Occupant then return false, "ocupado_banco" end
 	seat:Sit(hum)
@@ -120,7 +128,7 @@ function Barcos.pedir(plr, agora)
 	local cf = vagaLivre()
 	if not cf then return false, "sem_vaga" end
 	ultimoPedido[plr] = agora
-	local b = criar(cf)
+	local b = criar(cf, ctx.barcoEscolhido and ctx.barcoEscolhido(plr) or nil) -- WILD-LOJAS: o barco escolhido na loja
 	b.Name = "Barco_" .. tostring(plr.UserId)
 	b:SetAttribute("Dono", plr.UserId)
 	b:SetAttribute("Piloto", 0)
@@ -144,7 +152,7 @@ function Barcos.pedir(plr, agora)
 		if pr then
 			local papel = s.Name == "Assento" and "piloto" or "passageiro"
 			pr.Triggered:Connect(function(quem)
-				local ok, mot = Barcos.embarcar(quem, b, papel)
+				local ok, mot = Barcos.embarcar(quem, b, papel, s)
 				if not ok and ctx.aviso and mot ~= "invalido" then ctx.aviso(quem, mot) end
 			end)
 		end
@@ -180,15 +188,16 @@ function Barcos.passo(dt, t)
 				ControleBarco.passo(b, dt, 0, 0, t)
 			else
 				local v = casco.AssemblyLinearVelocity
-				if v.Magnitude > B.VMAX * B.VELOCIDADE_SUSPEITA then
-					casco.AssemblyLinearVelocity = v.Unit * B.VMAX
+				local vmax = b:GetAttribute("VMax") or B.VMAX
+				if v.Magnitude > vmax * B.VELOCIDADE_SUSPEITA then
+					casco.AssemblyLinearVelocity = v.Unit * vmax
 				end
 			end
 		end
 	end
 end
 
---- iniciar(ctx): ctx.agora, ctx.vagas (CFrames), ctx.prompt (ProximityPrompt), ctx.aviso(plr, chave), ctx.criarBarco?,
+--- iniciar(ctx): ctx.barcoEscolhido(plr)? -> id do catálogo (WILD-LOJAS), ctx.agora, ctx.vagas (CFrames), ctx.prompt (ProximityPrompt), ctx.aviso(plr, chave), ctx.criarBarco?,
 --- ctx.areasDoca (Experiencia.areasDoca; saída no píer), ctx.adiar? (padrão task.defer)
 function Barcos.iniciar(c)
 	ctx = c

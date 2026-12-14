@@ -9,7 +9,7 @@ check(e0 == "novo" and novo.versao == Esquema.VERSAO and novo.dinheiro == 0 and 
 local v0 = { dinheiro = 150.7, xp = "x", peixes = { a = { e = "carpa", p = 3, c = 55, r = 1, t = 1 }, b = { e = "dragao", p = 1, c = 1, r = 1 },
 	c = { e = "carpa", p = -2, c = 1, r = 1 }, d = { e = "carpa", p = 2, c = 50, r = 99 } }, recordes = { carpa = 3, ruim = "x" } }
 local m, e1 = Esquema.migrar(v0)
-check(e1 == "ok" and m.versao == 1, "v0 (sem versão) -> v1")
+check(e1 == "ok" and m.versao == Esquema.VERSAO, "v0 (sem versão) -> versão atual")
 check(m.dinheiro == 150 and m.xp == 0, "dinheiro arredondado, xp inválido zerado")
 check(m.peixes.a and m.peixes.a.f == false and not m.peixes.b and not m.peixes.c and not m.peixes.d, "peixes inválidos removidos, válidos mantidos")
 check(m.recordes.carpa == 3 and m.recordes.ruim == nil and m.stats.capturas == 0 and m.prefs.protegerRaros == true, "campos novos completados")

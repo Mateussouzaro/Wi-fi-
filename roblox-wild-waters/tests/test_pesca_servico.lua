@@ -38,7 +38,7 @@ hrp.Parent = ch
 ch.Parent = workspace
 plr.Character = ch
 local d = PD.carregar(plr)
-check(d and d.versao == 1 and d.dinheiro == 0, "save novo carregado")
+check(d and d.versao == require(SHARED.Esquema).VERSAO and d.dinheiro == 0, "save novo carregado")
 local tool = Vara.dar(plr, C.modeloVara)
 check(tool and tool.Parent == mochila and tool:FindFirstChild("Handle") and tool:FindFirstChild("Ponta", true), "vara na mochila com Handle e Ponta")
 local juntas = 0
@@ -146,5 +146,5 @@ for i = 1, Config.INVENTARIO.MAX do d.peixes["x" .. i] = { e = "carpa", p = 2, c
 hrp.CFrame = CFrame.new(g.x0, g.topo + 3, g.zCabeca + 1)
 check(select(2, S.lancar(plr, frente, 0.2)) == "inventario_cheio", "inventário cheio: não lança")
 -- save
-check(PD.salvar(plr) == true and STORE.dados["J_101"].versao == 1, "save gravado no DataStore")
+check(PD.salvar(plr) == true and STORE.dados["J_101"].versao == require(SHARED.Esquema).VERSAO, "save gravado no DataStore")
 FIM()

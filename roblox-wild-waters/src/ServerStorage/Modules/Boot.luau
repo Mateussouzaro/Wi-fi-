@@ -9,7 +9,7 @@ Boot.AJUSTES = { VAZIO_Y = -60, VAZIO_INTERVALO = 1 }
 --- Formato do Diagnostico (contrato com tests/teste_no_roblox.luau).
 function Boot.diagnosticoVazio()
 	return { partes = 0, spawn = false, doca = false, terreno = nil, vegetacao = nil, remotos = 0, barcos = 0,
-		origemBarco = nil, pesca = nil, erros = {}, passos = {}, autoRun = false }
+		origemBarco = nil, pesca = nil, lojas = nil, erros = {}, passos = {}, autoRun = false }
 end
 
 local atual = nil
@@ -77,6 +77,8 @@ function Boot.iniciar(opts)
 		diag.terreno = H.mapa.mundo.terreno
 	end)
 	passo("barcos", function()
+		-- WILD-LOJAS: o spawner cria o barco escolhido na loja (ctx.loja nasce no passo da pesca)
+		function ctx.barcoEscolhido(plr) return ctx.loja and ctx.loja.barcoEscolhido(plr) or nil end
 		ctx.barcos = require(Modules.Barcos).iniciar(ctx)
 	end)
 	-- WILD-PESCA: save, malhas (peixe/vara), mercado de peixe, serviço de pesca e remotos da pesca
@@ -110,6 +112,8 @@ function Boot.iniciar(opts)
 		params.FilterType = Enum.RaycastFilterType.Exclude
 		ctx.pesca = require(Modules.ServidorPesca).iniciar({
 			PlayerData = PD, Vara = Vara, agora = ctx.agora, enviar = enviar, dados = ctx.dados, posicao = ctx.posicao,
+			equipamento = function(plr) return ctx.loja.equipamento(plr) end,
+			gastarIsca = function(plr) return ctx.loja.gastarIsca(plr) end,
 			agua = function(x, z)
 				local h, _, ag = Terreno.coluna(x, z)
 				if not ag then return nil end
@@ -119,6 +123,16 @@ function Boot.iniciar(opts)
 				local hit = workspace:Raycast(ponto + Vector3.new(0, 30, 0), Vector3.new(0, -30.5, 0), params)
 				return hit ~= nil and hit.Instance ~= nil and not hit.Instance:IsA("Terrain")
 			end,
+		})
+		-- WILD-LOJAS: loja autoritativa (moedas, equipar, Robux com recibo idempotente)
+		local okR, recibos = pcall(function() return game:GetService("DataStoreService"):GetDataStore(Config.LOJA.RECIBOS_LOJA) end)
+		ctx.loja = require(Modules.LojaServico).iniciar({
+			PlayerData = PD, Ids = require(RS.Shared.Ids), dados = ctx.dados, mps = game:GetService("MarketplaceService"),
+			recibos = okR and recibos or nil,
+			enviar = function(plr, ev) if pasta and typeof(plr) == "Instance" then pasta.Loja:FireClient(plr, ev) end end,
+			ocupado = function(plr) return ctx.pesca ~= nil and ctx.pesca.estado(plr).fase ~= "ocioso" end,
+			aplicar = function(plr, eq) if typeof(plr) == "Instance" then Vara.trocar(plr, ctx.modeloVara, eq) end end,
+			jogadorPorId = function(id) return Players:GetPlayerByUserId(id) end,
 		})
 		ctx.mercado = Mercado.iniciar({ PlayerData = PD, posicao = ctx.posicao, dados = ctx.dados, aviso = ctx.aviso, lugar = loja.posicao })
 		loja.prompt.Triggered:Connect(function(plr) enviar(plr, { tipo = "mercado" }) end)
@@ -135,10 +149,14 @@ function Boot.iniciar(opts)
 		local function entrou(plr)
 			local okC, errC = pcall(Experiencia.aplicarCamera, plr)
 			if not okC then warn("[Boot] câmera: " .. tostring(errC)) end
-			plr.CharacterAdded:Connect(function() task.wait(0.5) Vara.dar(plr, ctx.modeloVara) end)
-			if plr.Character then Vara.dar(plr, ctx.modeloVara) end
+			plr.CharacterAdded:Connect(function() task.wait(0.5) Vara.dar(plr, ctx.modeloVara, ctx.loja.equipamento(plr)) end)
+			if plr.Character then Vara.dar(plr, ctx.modeloVara, ctx.loja.equipamento(plr)) end
 			task.spawn(function()
-				if PD.carregar(plr) then ctx.dados(plr) end
+				if PD.carregar(plr) then
+					pcall(ctx.loja.conferirPasses, plr) -- passes comprados fora do jogo / em outra sessão
+					ctx.loja.aplicar(plr) -- vara/molinete do save na mão + atributos
+					ctx.dados(plr)
+				end
 			end)
 		end
 		Players.PlayerAdded:Connect(entrou)
@@ -146,6 +164,39 @@ function Boot.iniciar(opts)
 		game:BindToClose(function() PD.fecharTodos(25, task.spawn) end)
 		ctx.autosave = Config.SAVE.AUTO
 		diag.pesca.servico = true
+	end)
+	-- WILD-LOJAS: lojas no mundo, remoto Loja, Robux (ProcessReceipt e passes), vitrines dos barcos para a UI
+	passo("lojas", function()
+		local Loja = require(RS.Shared.Loja)
+		local mundo = require(Modules.LojasMundo).construir(workspace, H.mapa.doca.geometria)
+		H.mapa.lojas = mundo
+		mundo.barcos.prompt.Triggered:Connect(function(plr) pasta.Loja:FireClient(plr, { tipo = "abrir", aba = "barcos" }) end)
+		mundo.pesca.prompt.Triggered:Connect(function(plr) pasta.Loja:FireClient(plr, { tipo = "abrir", aba = "varas" }) end)
+		pasta.Loja.OnServerEvent:Connect(function(plr, acao, a, b)
+			local ok, err = pcall(ctx.loja.pedido, plr, acao, a, b)
+			if not ok then warn("[Boot] Loja: " .. tostring(err)) end
+		end)
+		local mps = game:GetService("MarketplaceService")
+		mps.ProcessReceipt = function(info) return ctx.loja.processarRecibo(info) end
+		mps.PromptGamePassPurchaseFinished:Connect(function(plr, id, comprou)
+			local ok, err = pcall(ctx.loja.passeTerminou, plr, id, comprou)
+			if not ok then warn("[Boot] passe: " .. tostring(err)) end
+		end)
+		diag.lojas = { barcos = true, pesca = true, vitrines = 0 }
+		local pastaM = RS:FindFirstChild("Modelos") or Instance.new("Folder")
+		pastaM.Name = "Modelos"
+		pastaM.Parent = RS
+		local vit = Instance.new("Folder")
+		vit.Name = "Barcos"
+		vit.Parent = pastaM
+		local BarcoModelo = require(Modules.BarcoModelo)
+		for _, it in ipairs(Loja.lista("barcos")) do
+			local okV, m = pcall(BarcoModelo.vitrine, it.id)
+			if okV and m then
+				m.Parent = vit
+				diag.lojas.vitrines += 1
+			end
+		end
 	end)
 	passo("jogadores", function()
 		Players.PlayerRemoving:Connect(function(plr)

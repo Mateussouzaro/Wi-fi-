@@ -14,6 +14,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS.Shared.Config)
 local Pesca = require(RS.Shared.Pesca)
+local Loja = require(RS.Shared.Loja)
 local P = Config.PESCA
 local ServidorPesca = {}
 local AJUSTAVEL = { terra = true, raso = true, bloqueado = true, direcao = true } -- motivos que a mira automática corrige
@@ -28,7 +29,8 @@ ServidorPesca.TRANSICOES = {
 }
 
 --- ctx = { PlayerData, Vara (equipada), agora(), enviar(plr, evento), dados(plr), posicao(plr) -> Vector3?,
----   agua(x, z) -> nivel, prof, bloqueado(ponto) -> bool, rng?() } -> serviço
+---   agua(x, z) -> nivel, prof, bloqueado(ponto) -> bool, rng?(),
+---   equipamento(plr)? -> Loja.equipamento (WILD-LOJAS: alcance, tensão, recolher, sorte, isca), gastarIsca(plr)? } -> serviço
 function ServidorPesca.iniciar(ctx)
 	local S = {}
 	local estados = {}
@@ -38,6 +40,8 @@ function ServidorPesca.iniciar(ctx)
 	end)()
 	local forcado = {} -- [plr] = peixe (smoke/testes)
 
+	local function equip(plr) return ctx.equipamento and ctx.equipamento(plr) or Loja.equipamento(nil) end
+	S.equip = equip
 	local function attr(plr, k, v) if typeof(plr) == "Instance" then plr:SetAttribute(k, v) end end
 	local function enviar(plr, ev) if ctx.enviar then ctx.enviar(plr, ev) end end
 
@@ -73,11 +77,12 @@ function ServidorPesca.iniciar(ctx)
 		if require(RS.Shared.Esquema).contar(d) >= Config.INVENTARIO.MAX then return false, "inventario_cheio" end
 		local pos = ctx.posicao(plr)
 		if not pos then return false, "argumento" end
-		local ok, ponto, dist = Pesca.validarLance(pos, dir, forca, ctx.agua, ctx.bloqueado)
+		local alcance = equip(plr).alcance -- WILD-LOJAS: a vara equipada lança mais longe
+		local ok, ponto, dist = Pesca.validarLance(pos, dir, forca, ctx.agua, ctx.bloqueado, alcance)
 		local ajustado = false
 		if not ok and AJUSTAVEL[ponto] then
 			-- WILD-EXPERIENCIA: mirou em terra/raso/píer -> lança na água mais perto do ponto mirado (ao alcance)
-			local _, _, p2, d2 = Pesca.mirarAgua(pos, dir, forca, ctx.agua, ctx.bloqueado)
+			local _, _, p2, d2 = Pesca.mirarAgua(pos, dir, forca, ctx.agua, ctx.bloqueado, alcance)
 			if not p2 then return false, "longe_agua" end
 			ok, ponto, dist, ajustado = true, p2, d2, true
 		end
@@ -102,7 +107,9 @@ function ServidorPesca.iniciar(ctx)
 		if st.fase ~= "fisgada" then return false, "fora_da_janela" end
 		local pos = ctx.posicao(plr) or st.ponto
 		local dist = math.sqrt((pos.X - st.ponto.X) ^ 2 + (pos.Z - st.ponto.Z) ^ 2)
-		st.briga = Pesca.novaBriga(st.peixe, math.max(dist, P.POUSO + 4), Config.VARA)
+		local eq = equip(plr) -- WILD-LOJAS: vara x molinete = tensão suportada e velocidade de recolher
+		st.briga = Pesca.novaBriga(st.peixe, math.max(dist, P.POUSO + 4),
+			{ TENSAO = Config.VARA.TENSAO * eq.tensao, RECOLHER = Config.VARA.RECOLHER * eq.recolher })
 		st.envio = 0
 		mudar(plr, st, "briga")
 		enviar(plr, { tipo = "briga", T = st.briga.T, E = 1, D = st.briga.D, D0 = st.briga.D0, corrida = false, inicio = true })
@@ -207,7 +214,14 @@ function ServidorPesca.iniciar(ctx)
 				local ev = st.agenda[st.idx][2]
 				st.idx += 1
 				if ev == "fisgada" then
-					st.peixe = forcado[plr] or Pesca.rolarPeixe(Pesca.regiaoEm(st.ponto.X), rng)
+					if forcado[plr] then
+						st.peixe = forcado[plr]
+					else
+						local eq = equip(plr) -- WILD-LOJAS: sorte da vara/molinete/isca; a isca é gasta na fisgada
+						local regiao = Pesca.regiaoEm(st.ponto.X)
+						st.peixe = Pesca.rolarPeixe(regiao, rng, Loja.modsPeixe(eq, regiao))
+						if eq.isca and ctx.gastarIsca then ctx.gastarIsca(plr) end
+					end
 					forcado[plr] = nil
 					st.t = P.JANELA
 					mudar(plr, st, "fisgada")

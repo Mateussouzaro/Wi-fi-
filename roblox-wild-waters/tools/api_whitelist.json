@@ -88,7 +88,8 @@
    "Camera"
   ],
   "ScaleType": [
-   "Crop"
+   "Crop",
+   "Fit"
   ],
   "SortOrder": [
    "LayoutOrder"
@@ -113,6 +114,20 @@
   ],
   "ZIndexBehavior": [
    "Sibling"
+  ],
+  "ProductPurchaseDecision": [
+   "NotProcessedYet",
+   "PurchaseGranted"
+  ],
+  "InfoType": [
+   "GamePass",
+   "Product"
+  ],
+  "ScrollingDirection": [
+   "X"
+  ],
+  "FillDirection": [
+   "Horizontal"
   ]
  },
  "classes": [
@@ -128,6 +143,7 @@
   "GuiService",
   "HttpService",
   "InsertService",
+  "MarketplaceService",
   "MeshPart",
   "Model",
   "Part",
@@ -192,6 +208,7 @@
   "Enabled",
   "Face",
   "FieldOfView",
+  "FillDirection",
   "FilterDescendantsInstances",
   "FilterType",
   "Focus",
@@ -223,6 +240,7 @@
   "PlaybackSpeed",
   "Position",
   "PrimaryPart",
+  "ProcessReceipt",
   "Range",
   "Rate",
   "RequiresHandle",
@@ -231,6 +249,8 @@
   "RotSpeed",
   "Rotation",
   "Scale",
+  "ScaleType",
+  "ScrollingDirection",
   "SeatPart",
   "Shadows",
   "Shape",

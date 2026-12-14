@@ -84,6 +84,8 @@ local function sujar(plr)
 	sujos[plr] = true
 	if ctx and ctx.mudou then ctx.mudou(plr) end
 end
+--- Marca o save como mudado (autosave). WILD-LOJAS: a loja muda d.loja direto e chama isto.
+PlayerData.sujar = sujar
 
 --- Salva agora (bloqueia). soltar = save de saída (solta a trava). -> true só se o DataStore gravou.
 function PlayerData.salvar(plr, soltar: boolean?): boolean
@@ -215,7 +217,19 @@ function PlayerData.resumo(plr)
 	end
 	return { dinheiro = d.dinheiro, xp = d.xp, nivel = nivel, xpNivel = dentro, xpProx = prox, peixes = peixes,
 		max = Config.INVENTARIO.MAX, protegerRaros = d.prefs.protegerRaros, temporario = not podeSalvarT[plr],
-		lances = d.stats.lances or 0 }
+		lances = d.stats.lances or 0, loja = PlayerData.resumoLoja(d) }
+end
+
+--- WILD-LOJAS: posse e equipados para o cliente (cópia; nunca a tabela do save).
+function PlayerData.resumoLoja(d)
+	local lj = d.loja or {}
+	local out = { equip = {} }
+	for _, cat in ipairs({ "barcos", "varas", "molinetes", "iscas" }) do
+		out[cat] = {}
+		for k, v in pairs(lj[cat] or {}) do out[cat][k] = v end
+	end
+	for k, v in pairs(lj.equip or {}) do out.equip[k] = v end
+	return out
 end
 
 --- Só para testes.

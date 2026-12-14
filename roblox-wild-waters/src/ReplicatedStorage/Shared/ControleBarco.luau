@@ -4,7 +4,7 @@
 local Config = require(script.Parent.Config)
 local Terreno = require(script.Parent.Terreno)
 local F = require(script.Parent.FisicaBarco)
-local B = Config.BARCO
+local Loja = require(script.Parent.Loja)
 local ControleBarco = {}
 
 local estados = setmetatable({}, { __mode = "k" })
@@ -20,6 +20,12 @@ function ControleBarco.passo(barco, dt, acel, leme, t, gravidade)
 	local forca = casco and casco:FindFirstChild("Forca")
 	local alinhar = casco and casco:FindFirstChild("Alinhar")
 	if not (forca and alinhar) then return nil end
+	local e = estados[barco]
+	if not e then
+		e = { params = Loja.paramsBarco(barco:GetAttribute("Barco")) } -- WILD-LOJAS: status do barco do catálogo
+		estados[barco] = e
+	end
+	local B = e.params
 	local cf = casco.CFrame
 	local base = cf * CFrame.new(0, -B.CASCO.Y / 2, 0) -- fundo do casco
 	local massa = casco.AssemblyMass or 0
@@ -42,12 +48,8 @@ function ControleBarco.passo(barco, dt, acel, leme, t, gravidade)
 	local aL = naAgua and F.acelLateral(vL, B) * math.min(1, frac * 2) or 0
 	forca.Force = Vector3.new(0, fy, 0) + fw * (massa * aF) + dir * (massa * aL)
 	-- rumo
-	local e = estados[barco]
 	local real = F.yawDe(cf)
-	if not e then
-		e = { yaw = real }
-		estados[barco] = e
-	end
+	e.yaw = e.yaw or real
 	if math.abs(F.difAngulo(e.yaw, real)) > B.RESSINCRONIZAR then e.yaw = real end
 	if naAgua then e.yaw = e.yaw + F.giro(leme, vF, acel, B) * dt end
 	local nivel = Terreno.aguaEm(cf.Position.X, cf.Position.Z) or Config.AGUA.NIVEL

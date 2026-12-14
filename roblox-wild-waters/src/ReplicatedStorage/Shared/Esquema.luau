@@ -2,21 +2,27 @@
 -- Mudança de campo: subir VERSAO e escrever a migração em Esquema.migrar (nunca apagar dado do jogador).
 --   peixes[uid] = { e = especieId, p = peso kg, c = comprimento cm, r = raridade (índice), t = os.time(), f = favorito }
 --   recordes[especieId] = maior peso; stats = contadores; prefs.protegerRaros = "Vender tudo" pula favoritos e raros.
+-- v2 (WILD-LOJAS): loja = Shared/Loja.padrao() (barcos/varas/molinetes possuídos, iscas = estoque, equip) e
+--   recibos[PurchaseId] = os.time() (Robux já entregues: ProcessReceipt idempotente). Migração v1 -> v2: dinheiro, peixes
+--   e o resto ficam; ganha os itens iniciais equipados (Loja.sanear).
 -- Save de versão MAIOR que a deste servidor (servidor velho depois de um update): carrega só para jogar e NÃO salva
 -- (Esquema.migrar devolve "futuro"), para não perder campos novos.
 local Config = require(script.Parent.Config)
+local Loja = require(script.Parent.Loja)
 local Esquema = {}
 
-Esquema.VERSAO = 1
+Esquema.VERSAO = 2
 
 local PADRAO = {
-	versao = 1,
+	versao = 2,
 	dinheiro = 0,
 	xp = 0,
 	peixes = {},
 	recordes = {},
-	stats = { capturas = 0, vendidos = 0, ganhos = 0, arrebentou = 0, escapou = 0, lances = 0 },
+	stats = { capturas = 0, vendidos = 0, ganhos = 0, arrebentou = 0, escapou = 0, lances = 0, lojaGastos = 0 },
 	prefs = { protegerRaros = true },
+	loja = Loja.padrao(),
+	recibos = {},
 }
 
 local function copia(v)
@@ -65,6 +71,11 @@ function Esquema.migrar(d)
 		if type(uid) ~= "string" or not Esquema.peixeValido(x) then d.peixes[uid] = nil else x.f = x.f == true end
 	end
 	for k, v in pairs(d.recordes) do if type(k) ~= "string" or not numero(v) then d.recordes[k] = nil end end
+	-- v1 -> v2 (WILD-LOJAS): completar já pôs a loja padrão; sanear conserta qualquer versão
+	d.loja = Loja.sanear(d.loja)
+	local recibos = {}
+	for k, t in pairs(d.recibos) do if type(k) == "string" and numero(t) then recibos[k] = t end end
+	d.recibos = recibos
 	d.versao = Esquema.VERSAO
 	return d, "ok"
 end

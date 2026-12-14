@@ -14,6 +14,10 @@ table.insert(Remotes.EVENTOS, "Pesca")
 table.insert(Remotes.EVENTOS, "PescaEvento")
 table.insert(Remotes.EVENTOS, "Dados")
 table.insert(Remotes.EVENTOS, "Mercado")
+-- WILD-LOJAS: Loja (cliente -> servidor): ("comprar", cat, id) | ("equipar", cat, id) | ("robux", cat, id) | ("estado")
+--   (servidor -> cliente): { tipo = "abrir", aba = "barcos" | "varas" } (prompt da loja no mundo) |
+--   { tipo = "resultado", acao, ok, motivo?, cat, id }. A posse e o equipado vão no remoto Dados (campo loja).
+table.insert(Remotes.EVENTOS, "Loja")
 
 --- Cria (ou reaproveita) a pasta de remotos.
 function Remotes.criar(pai)

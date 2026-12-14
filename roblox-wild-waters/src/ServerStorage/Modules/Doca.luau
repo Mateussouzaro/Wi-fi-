@@ -189,7 +189,7 @@ function Doca.construir(pai)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "PegarBarco"
 	prompt.ActionText = "Pegar barco"
-	prompt.ObjectText = "Jon 14 (barco inicial)"
+	prompt.ObjectText = "Seu barco (troque na Loja de Barcos)"
 	prompt.HoldDuration = 0.3
 	prompt.MaxActivationDistance = Config.SPAWNER.DIST_PROMPT
 	prompt.KeyboardKeyCode = Enum.KeyCode.E

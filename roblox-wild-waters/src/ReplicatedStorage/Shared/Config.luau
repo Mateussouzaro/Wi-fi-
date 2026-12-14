@@ -268,4 +268,81 @@ Config.EXPERIENCIA = {
 	ANALOGICO = { LARGURA = 0.4, TOPO = 0.45 }, -- área do analógico dinâmico (fração da tela, canto inferior esquerdo)
 }
 
+-- =====================================================================================================================
+-- WILD-LOJAS (Story: WILD-LOJAS): loja de barcos e loja de pesca (varas, molinetes, iscas) + itens VIP por Robux.
+-- Fonte: design/loja-pedido.md. Primeiro passe de balanceamento (ajustar no playtest). Regras em Shared/Loja.
+-- preco = moedas (0 = item inicial, já é do jogador). robux = { tipo = "passe" | "produto", chave = id em config/ids.json
+-- (passes/produtos), preco = Robux SUGERIDO (o preço real vem do Roblox) }. Id 0 = "Em breve": não compra, nunca erra.
+-- Barcos: modelo = chave em assets/modelos/ids.json (Ids.modelos); sem id -> "Chegando em breve" (não compra nem nasce).
+--   vmax studs/s, acel studs/s², giro rad/s, estab 0..1 (inclina menos), assentos (piloto + passageiros), carga (peixes
+--   guardados no barco: mostrado no card; ainda sem regra), casco = caixa de colisão (nil = a do jon14), cor = reserva/prévia.
+-- Varas e molinetes: alcance (x DIST_MAX do lance), tensao (x tensão suportada), recolher (x velocidade do molinete),
+--   sorte (+ peso das raridades altas: Pesca.pesosRaridade). Iscas: pacotes consumíveis (1 por fisgada), sorte e
+--   especies = { id = multiplicador da chance da espécie }, regioes = onde a sorte vale (nil = todas).
+-- =====================================================================================================================
+Config.LOJA = {
+	ISCA_MAX = 999, -- iscas de um tipo no estoque
+	RECIBOS_GUARDADOS = 60, -- recibos de Robux lembrados no save do jogador (idempotência)
+	RECIBOS_LOJA = "WildWaters_recibos", -- DataStore do registro de recibos (auditoria)
+	BARCOS = {
+		{ id = "jon14", nome = "Jon 14", desc = "Bote de alumínio inicial", preco = 0, modelo = "jon14",
+			vmax = 36, acel = 14, giro = 0.9, estab = 0.5, assentos = 2, carga = 10, cor = Color3.fromRGB(64, 84, 62) },
+		{ id = "canoa", nome = "Canoa de madeira", desc = "Leve e ágil nas curvas", preco = 2500, modelo = "barco_canoa",
+			vmax = 30, acel = 12, giro = 1.15, estab = 0.35, assentos = 2, carga = 8, cor = Color3.fromRGB(150, 96, 56),
+			casco = Vector3.new(3.6, 1.2, 14) },
+		{ id = "cabine", nome = "Barco com cabine", desc = "Cabine pequena e estável", preco = 12000, modelo = "barco_cabine",
+			vmax = 40, acel = 13, giro = 0.8, estab = 0.75, assentos = 4, carga = 25, cor = Color3.fromRGB(226, 226, 218),
+			casco = Vector3.new(6.4, 1.8, 18) },
+		{ id = "lancha", nome = "Lancha de pesca", desc = "Bass boat rápida", preco = 35000, modelo = "barco_lancha",
+			vmax = 54, acel = 22, giro = 1.0, estab = 0.65, assentos = 3, carga = 20, cor = Color3.fromRGB(176, 40, 44),
+			casco = Vector3.new(6, 1.5, 18) },
+		{ id = "traineira", nome = "Traineira", desc = "Barco profissional, muita carga", preco = 90000, modelo = "barco_traineira",
+			vmax = 42, acel = 12, giro = 0.65, estab = 0.95, assentos = 6, carga = 60, cor = Color3.fromRGB(40, 70, 120),
+			casco = Vector3.new(8, 2.4, 24) },
+		{ id = "vip_esportiva", nome = "Lancha esportiva VIP", desc = "A mais rápida do rio", vip = true, modelo = "barco_vip_esportiva",
+			robux = { tipo = "passe", chave = "vip_esportiva", preco = 399 },
+			vmax = 60, acel = 26, giro = 1.15, estab = 0.75, assentos = 3, carga = 25, cor = Color3.fromRGB(250, 190, 40),
+			casco = Vector3.new(6, 1.5, 19) },
+		{ id = "vip_exploracao", nome = "Barco de exploração VIP", desc = "Estável, 5 lugares", vip = true, modelo = "barco_vip_exploracao",
+			robux = { tipo = "passe", chave = "vip_exploracao", preco = 499 },
+			vmax = 48, acel = 18, giro = 0.9, estab = 1.0, assentos = 5, carga = 50, cor = Color3.fromRGB(32, 120, 110),
+			casco = Vector3.new(7.5, 2.2, 22) },
+	},
+	-- cores = tinta da malha da vara (Seg = Seg1..3, Ponta = Seg4); escala = tamanho da vara
+	VARAS = {
+		{ id = "vara_bambu", nome = "Vara de bambu", preco = 0, alcance = 1, tensao = 1, recolher = 1, sorte = 0, escala = 1,
+			cores = { Cabo = Color3.fromRGB(176, 132, 86), Seg = Color3.fromRGB(28, 52, 40), Ponta = Color3.fromRGB(220, 220, 214) } },
+		{ id = "vara_fibra", nome = "Vara de fibra", preco = 800, alcance = 1.12, tensao = 1.08, recolher = 1.05, sorte = 0.05, escala = 1.04,
+			cores = { Cabo = Color3.fromRGB(60, 60, 64), Seg = Color3.fromRGB(40, 110, 200), Ponta = Color3.fromRGB(236, 236, 236) } },
+		{ id = "vara_carbono", nome = "Vara de carbono", preco = 4000, alcance = 1.25, tensao = 1.18, recolher = 1.12, sorte = 0.1, escala = 1.08,
+			cores = { Cabo = Color3.fromRGB(150, 30, 34), Seg = Color3.fromRGB(26, 26, 30), Ponta = Color3.fromRGB(220, 50, 50) } },
+		{ id = "vara_titanio", nome = "Vara de titânio", preco = 15000, alcance = 1.4, tensao = 1.3, recolher = 1.2, sorte = 0.16, escala = 1.12,
+			cores = { Cabo = Color3.fromRGB(40, 44, 50), Seg = Color3.fromRGB(178, 186, 196), Ponta = Color3.fromRGB(90, 200, 240) } },
+		{ id = "vara_mestre", nome = "Vara do mestre", preco = 50000, alcance = 1.55, tensao = 1.45, recolher = 1.3, sorte = 0.24, escala = 1.18,
+			cores = { Cabo = Color3.fromRGB(70, 40, 24), Seg = Color3.fromRGB(230, 176, 40), Ponta = Color3.fromRGB(255, 240, 180) } },
+	},
+	MOLINETES = {
+		{ id = "molinete_basico", nome = "Molinete básico", preco = 0, tensao = 1, recolher = 1, sorte = 0, cor = Color3.fromRGB(70, 76, 84) },
+		{ id = "molinete_rapido", nome = "Molinete rápido", preco = 1500, tensao = 1, recolher = 1.2, sorte = 0, cor = Color3.fromRGB(40, 120, 210) },
+		{ id = "molinete_forte", nome = "Molinete forte", preco = 6000, tensao = 1.2, recolher = 1.1, sorte = 0.02, cor = Color3.fromRGB(190, 60, 40) },
+		{ id = "molinete_pro", nome = "Molinete pro", preco = 20000, tensao = 1.3, recolher = 1.3, sorte = 0.05, cor = Color3.fromRGB(30, 30, 34) },
+		{ id = "molinete_lendario", nome = "Molinete lendário", vip = true, robux = { tipo = "passe", chave = "molinete_lendario", preco = 249 },
+			tensao = 1.4, recolher = 1.45, sorte = 0.08, cor = Color3.fromRGB(245, 192, 58) },
+	},
+	-- preco = moedas pelo pacote de `pacote` iscas
+	ISCAS = {
+		{ id = "isca_minhoca", nome = "Minhoca", preco = 50, pacote = 10, sorte = 0.05, icone = "ic_sorte" },
+		{ id = "isca_camarao", nome = "Camarão", preco = 150, pacote = 10, sorte = 0.1, especies = { bagre = 2, esturjao = 1.5 }, icone = "ic_sorte" },
+		{ id = "isca_artificial", nome = "Isca artificial", preco = 400, pacote = 10, sorte = 0.15,
+			especies = { black_bass = 2, lucio = 2, truta = 1.5 }, regioes = { "rio_esmeralda" }, icone = "ic_alvo" },
+		{ id = "isca_salmao", nome = "Ova de salmão", preco = 900, pacote = 10, sorte = 0.2, especies = { salmao = 2.5, truta = 1.5 }, icone = "ic_estrela" },
+		{ id = "isca_dourada", nome = "Isca dourada", vip = true, pacote = 10, robux = { tipo = "produto", chave = "isca_dourada", preco = 49 },
+			sorte = 0.4, especies = { koi_dourada = 2 }, icone = "ic_sorte_ouro" },
+	},
+	-- máximo de cada barra de status no card (a barra cheia)
+	BARRAS = { vmax = 60, acel = 26, giro = 1.2, estab = 1, alcance = 1.6, tensao = 1.5, recolher = 1.5, sorte = 0.4 },
+	-- lojas no mundo (ao lado da doca): distância do prompt
+	PROMPT_DIST = 10,
+}
+
 return Config
