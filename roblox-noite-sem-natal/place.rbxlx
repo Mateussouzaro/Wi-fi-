@@ -80,6 +80,25 @@ function A.avancar(fase, vel, dt)
 	return (fase + vel * dt * (2 * math.pi / 6.5)) % (2 * math.pi * 100)
 end
 
+--- 0..1: quanto se curvar a `dist` studs (horizontal) do centro de uma porta; 1 no vão, 0 a partir de `raio`
+function A.agachamento(dist, raio)
+	if not dist or dist >= raio then return 0 end
+	return math.clamp(1 - dist / raio, 0, 1) ^ 0.6
+end
+
+--- curva o tronco, abaixa a cabeça e dobra os joelhos ao passar por uma porta (k 0..1, max = inclinação do tronco em rad)
+function A.agachar(pose, raiz, k, max)
+	if not k or k <= 0 then return end
+	table.insert(pose, { "LowerTorso", X, -0.35 * max * k })
+	table.insert(pose, { "UpperTorso", X, -max * k })
+	table.insert(pose, { "Head", X, 0.45 * max * k })
+	lados(function(_, nm)
+		table.insert(pose, { nm .. "UpperLeg", X, 0.5 * max * k })
+		table.insert(pose, { nm .. "LowerLeg", X, -0.8 * max * k })
+	end)
+	raiz.bob -= 0.9 * k
+end
+
 function A.pose(modo, ph, t)
 	local r = {}
 	local raiz = { bob = 0, giro = 0 }
@@ -199,7 +218,10 @@ Config.SOMBRA = {
 	PORTA_DIST = 7,
 	ENTRAR_CASA = 0.55, -- chance de a patrulha entrar numa casa
 	LIMITE_Z_SUL = 188, -- nunca passa disto para o sul (saguão)
-	PATH = { RAIO = 2.2, ALTURA = 7.2, ESPACO = 5 },
+	-- agente do PathfindingService: sonda real (production/qa/noite-portas-sonda.json) achou 20/20 portas com 1,5/5 e só
+	-- 6/20 com 2,2/7,2 (as portas têm 3,9-4,5 de vão; o navmesh é de 4 studs). O corpo passa agachado (AnimSombra).
+	PATH = { RAIO = 1.5, ALTURA = 5, ESPACO = 5 },
+	AGACHAR = { DIST = 3.2, MAX = 0.32 }, -- studs da porta onde ele se curva; inclinação máxima (rad) do tronco
 }
 
 Config.RESPIRAR = {
@@ -230,6 +252,7 @@ Config.MUNDO = {
 	BORDA_FLORESTA = 64, -- floresta além do limite
 	ALTURA_PAREDE = 80,
 	PINHEIROS = 118,
+	CHAO_SOB_PISO = -2, -- altura da coluna sob o piso térreo (superfície = h + 2 na sonda): a neve não cobre o assoalho
 	ORCAMENTO_PARTES = 4200, -- log no Diagnostico; o smoke falha acima disto
 }
 
@@ -242,8 +265,28 @@ return {
 	produtos = {},
 	passes = {},
 	insignias = {},
-	sons = {},
-	imagens = {},
+	sons = {
+		ambiente = 89694387298855,
+		chave = 139663539911429,
+		coracao = 122568365222391,
+		pagina = 138976906089741,
+		passos_jogador = 113836860851116,
+		passos_sombra = 140308964681058,
+		perseguicao = 72883634237500,
+		porta_bate = 84362056244391,
+		rangido = 98199722616326,
+		risada = 80551324845460,
+		sino = 74111986021543,
+		sino_b = 95397438518874,
+		sino_c = 100950283494739,
+		susto = 104525234127407,
+		tensao = 95452098302756,
+		vento = 109350875454642,
+	},
+	imagens = {
+		floco = 95049147400192,
+		pegadas = 89658284321450,
+	},
 	malhas = {
 		veg_arvores = 137098994480554,
 	},
@@ -1205,9 +1248,17 @@ local function cons()
 		for _, b in ipairs(Mapa.construcoes()) do
 			local info = require(script.Parent.VilaDados)[b.tipo]
 			local s = info.tamanho_studs_roblox
-			table.insert(construcoes, { cf = b.cf, sx = s[1] / 2 + 1.5, sz = s[3] / 2 + 1.5, portas = Mapa.portas(b) })
+			-- pisos do térreo (Collision_Floors abaixo de 4 studs: casa, varanda, degrau): a coluna fica abaixo deles, senão o
+			-- terreno (superfície = h + 2) cobre o assoalho (sonda real: chão a 2,0 dentro das casas, piso a 1,05-1,65)
+			local pisos = {}
+			for _, c in ipairs(Mapa.caixas(b.tipo)) do
+				if c.parte == "Collision_Floors" and c.cf.Y < 4 then
+					table.insert(pisos, { cf = b.cf * c.cf, x = math.max(0.5, c.tamanho.X / 2 - 0.5), z = math.max(0.5, c.tamanho.Z / 2 - 0.5) })
+				end
+			end
+			table.insert(construcoes, { cf = b.cf, sx = s[1] / 2 + 1.5, sz = s[3] / 2 + 1.5, portas = Mapa.portas(b), pisos = pisos })
 		end
-		local pf = { cf = CFrame.new(Mapa.IGREJA.x, 0, Mapa.IGREJA.z), sx = 20, sz = 34, portas = {} }
+		local pf = { cf = CFrame.new(Mapa.IGREJA.x, 0, Mapa.IGREJA.z), sx = 20, sz = 34, portas = {}, pisos = {} }
 		table.insert(construcoes, pf)
 	end
 	return construcoes
@@ -1222,7 +1273,13 @@ function Terreno.coluna(x, z)
 	end
 	for _, b in ipairs(cons()) do
 		local l = b.cf:PointToObjectSpace(Vector3.new(x, 0, z))
-		if math.abs(l.X) <= b.sx and math.abs(l.Z) <= b.sz then return 0, "Ground" end
+		if math.abs(l.X) <= b.sx and math.abs(l.Z) <= b.sz then
+			for _, pi in ipairs(b.pisos) do
+				local lp = pi.cf:PointToObjectSpace(Vector3.new(x, pi.cf.Y, z))
+				if math.abs(lp.X) <= pi.x and math.abs(lp.Z) <= pi.z then return Config.MUNDO.CHAO_SOB_PISO, "Ground" end
+			end
+			return 0, "Ground"
+		end
 		for _, p in ipairs(b.portas) do
 			-- calçada da porta até a rua
 			local d = Vector3.new(x - p.fora.X, 0, z - p.fora.Z)
@@ -5182,6 +5239,7 @@ local IA = require(RS.Shared.SombraIA)
 local Percepcao = require(RS.Shared.Percepcao)
 local Mapa = require(RS.Shared.Mapa)
 local Ids = require(RS.Shared.Ids)
+local AnimSombra = require(RS.Shared.AnimSombra)
 
 local function silhuetaReserva(m)
 	-- reserva de Parts se a malha não carregar: figura alta e curvada, casaco vinho, máscara de porcelana
@@ -5259,9 +5317,10 @@ function Sombra.montar(raiz, Modelos, cf)
 	if math.abs(S.ESCALA - 1) > 1e-3 then pcall(function() m:ScaleTo(S.ESCALA) end) end
 	local som = Instance.new("Sound")
 	som.Name = "Sino"
-	som.SoundId = (Ids.sons.sino or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.sino) or "" -- TODO: Ids.sons.sino (sino no cinto)
+	-- sino no cinto: 3D no corpo, em loop; o volume cai com a distância (InverseTapered), então fica mais alto perto dele
+	som.SoundId = (Ids.sons.sino or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.sino) or ""
 	som.Looped, som.Volume = true, 0.9
-	som.RollOffMinDistance, som.RollOffMaxDistance = 10, 140
+	som.RollOffMinDistance, som.RollOffMaxDistance = 8, 150
 	pcall(function() som.RollOffMode = Enum.RollOffMode.InverseTapered end)
 	som.Parent = root or m
 	if som.SoundId ~= "" then som.Playing = true end
@@ -5508,6 +5567,13 @@ function Sombra.criar(ctx)
 		S.modelo:PivotTo(CFrame.new(S.pos) * CFrame.Angles(0, S.yaw, 0))
 		local v = math.floor(S.vel * 10 + 0.5) / 10
 		if S.modelo:GetAttribute("Vel") ~= v then S.modelo:SetAttribute("Vel", v) end
+		-- curva-se ao passar por uma porta (o vão tem ~8 studs; ele tem ~8,5): 0..1 para a AnimSombra do cliente
+		local dmin = math.huge
+		for _, e in ipairs(ctx.Portas and ctx.Portas.lista or {}) do
+			if math.abs(e.centro.Y - S.pos.Y) < 8 then dmin = math.min(dmin, (Vector3.new(e.centro.X, 0, e.centro.Z) - Vector3.new(S.pos.X, 0, S.pos.Z)).Magnitude) end
+		end
+		local ag = math.floor(AnimSombra.agachamento(dmin, C.AGACHAR.DIST) * 10 + 0.5) / 10
+		if S.modelo:GetAttribute("Agachar") ~= ag then S.modelo:SetAttribute("Agachar", ag) end
 	end
 
 	function S.reiniciar(pos)
@@ -5654,6 +5720,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Mapa = require(RS.Shared.Mapa)
 local VilaDados = require(RS.Shared.VilaDados)
 local Ids = require(RS.Shared.Ids)
+local Terreno = require(RS.Shared.Terreno)
 
 Vila.APAGADAS = { casa3 = true, casa5 = true, casa7 = true } -- casas escuras (sem luz dentro)
 Vila.luzes = {} -- { luz = Light | nil, neon = BasePart | nil, cor = Color3 } (o apagão do fim e os eventos de medo)
@@ -5908,7 +5975,8 @@ function Vila.ruas(raiz)
 	for i, c in ipairs(Mapa.CAMINHONETES) do
 		prop("vila_caminhonete", CFrame.new(c[1], 0.2, c[2]) * CFrame.Angles(0, c[3], 0), pasta, "Caminhonete" .. i, 0.95)
 	end
-	-- pegadas na neve (Decal no chão; precisa de Ids.imagens.pegadas: id 0 = sem pegadas, TODO enviar a textura)
+	-- pegadas na neve (Decal no chão, textura de tools/gerar_sons.py; id 0 = sem pegadas). A superfície do terreno é a
+	-- altura da coluna + 2 (sonda real noite-terreno-sonda.json)
 	local tex = Ids.imagens and Ids.imagens.pegadas or 0
 	if tex and tex ~= 0 then
 		for _, pg in ipairs(Mapa.pegadas()) do
@@ -5916,7 +5984,7 @@ function Vila.ruas(raiz)
 			p.Name = "Pegadas"
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency = true, false, false, false, 1
 			p.Size = Vector3.new(2.4, 0.05, 4.6)
-			p.CFrame = CFrame.new(pg[1], 0.86, pg[2]) * CFrame.Angles(0, pg[3], 0)
+			p.CFrame = CFrame.new(pg[1], Terreno.coluna(pg[1], pg[2]) + 2.04, pg[2]) * CFrame.Angles(0, pg[3], 0)
 			local d = Instance.new("Decal")
 			d.Texture, d.Face, d.Transparency = "rbxassetid://" .. tex, Enum.NormalId.Top, 0.25
 			d.Parent = p
@@ -6280,7 +6348,7 @@ sopro.Parent = chao
 
 local vento = Instance.new("Sound")
 vento.Name = "Vento"
-vento.SoundId = (Ids.sons.vento or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.vento) or "" -- TODO: Ids.sons.vento
+vento.SoundId = (Ids.sons.vento or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.vento) or ""
 vento.Looped, vento.Volume = true, 0.25
 vento.SoundGroup = SoundService:FindFirstChild("Efeitos")
 vento.Parent = SoundService
@@ -6665,7 +6733,8 @@ end
 return I
 ]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Medo</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o lado do cliente do medo (Story: NOITE-FATIA): vinheta e batimento quando ele está perto, música em
 -- camadas pela tensão (estado da IA + distância), eventos do servidor (risada, sino, rangido, silhueta na janela),
--- pisca-pisca da árvore e do pisca-alerta do ônibus. Sons: Ids.sons.* (id 0 = TODO, silencioso).
+-- pisca-pisca da árvore e do pisca-alerta do ônibus. Sons: Ids.sons.* (originais, tools/gerar_sons.py; id 0 = silencioso):
+-- portas (rangido/batida), chave, página, coração mais forte ao prender a respiração, passos do jogador na neve.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -6679,7 +6748,7 @@ local function som(nome, grupo, volume, looped)
 	local s = Instance.new("Sound")
 	s.Name = nome
 	local id = Ids.sons[nome] or 0
-	s.SoundId = id ~= 0 and ("rbxassetid://" .. id) or "" -- TODO: Ids.sons.<nome> (sons gerados/enviados)
+	s.SoundId = id ~= 0 and ("rbxassetid://" .. id) or ""
 	s.Volume, s.Looped = volume, looped == true
 	s.SoundGroup = SoundService:FindFirstChild(grupo)
 	s.Parent = SoundService
@@ -6688,6 +6757,9 @@ local function som(nome, grupo, volume, looped)
 end
 local camadas = { ambiente = som("ambiente", "Musica", 0.5, true), tensao = som("tensao", "Musica", 0, true), perseguicao = som("perseguicao", "Musica", 0, true) }
 local coracao = som("coracao", "Efeitos", 0, true)
+local efeitos = { chave = som("chave", "Efeitos", 0.8), pagina = som("pagina", "Efeitos", 0.9) }
+local prendendo = false -- prendendo a respiração no esconderijo: o coração dispara
+local SINOS = { "sino", "sino_b", "sino_c" }
 
 local function som3D(nome, pos, volume)
 	local id = Ids.sons[nome] or 0
@@ -6738,12 +6810,16 @@ Evento.OnClientEvent:Connect(function(ev)
 	if type(ev) ~= "table" then return end
 	if ev.tipo == "medo" then
 		if ev.evento == "risada" and ev.pos then som3D("risada", ev.pos, 1.2)
-		elseif ev.evento == "sino" and ev.pos then som3D("sino", ev.pos, 0.9)
+		elseif ev.evento == "sino" and ev.pos then som3D(SINOS[math.random(#SINOS)], ev.pos, 0.9)
 		elseif ev.evento == "porta" and ev.pos then som3D("rangido", ev.pos, 1)
 		elseif ev.evento == "silhueta" and ev.pos and ev.olhar then silhueta(ev.pos, ev.olhar)
 		end
 	elseif ev.tipo == "porta" and ev.pos then
-		som3D("rangido", ev.pos, 0.6)
+		if ev.abriu == false then som3D("porta_bate", ev.pos, 0.8) else som3D("rangido", ev.pos, 0.6) end
+	elseif ev.tipo == "objetivo" and efeitos[ev.item] then
+		if efeitos[ev.item].SoundId ~= "" then efeitos[ev.item]:Play() end
+	elseif ev.tipo == "respirar" then prendendo = true
+	elseif ev.tipo == "respirar_fim" then prendendo = false
 	elseif ev.tipo == "pegou" and ev.id == eu.UserId then
 		local s = SoundService:FindFirstChild("susto")
 		if not s then s = som("susto", "Efeitos", 1) end
@@ -6762,6 +6838,7 @@ task.delay(8, coletar)
 workspace.DescendantAdded:Connect(function(d) if d:IsA("BasePart") and d:GetAttribute("Pisca") then table.insert(piscas, { d, d.Color, d:GetAttribute("Pisca") }) end end)
 
 local t, tensao = 0, 0
+local passoAcum, PASSO = 0, 4.2 -- studs entre passos
 RunService.Heartbeat:Connect(function(dt)
 	t += dt
 	-- distância ao Sombra
@@ -6782,8 +6859,34 @@ RunService.Heartbeat:Connect(function(dt)
 	camadas.ambiente.Volume = 0.5 * (1 - tensao * 0.6)
 	camadas.tensao.Volume = 0.6 * math.clamp(tensao * 2 - 0.2, 0, 1) * (est == "CHASE" and 0.4 or 1)
 	camadas.perseguicao.Volume = est == "CHASE" and math.clamp(1.4 - d / 120, 0.2, 0.9) or math.max(0, camadas.perseguicao.Volume - dt * 0.4)
-	coracao.Volume = perto * 0.9
-	coracao.PlaybackSpeed = 1 + perto * 0.6
+	coracao.Volume = prendendo and 1 or perto * 0.9
+	coracao.PlaybackSpeed = prendendo and 1.5 or 1 + perto * 0.6
+	-- passos do jogador na neve (o som padrão de corrida fica mudo)
+	local ch = eu.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if hrp and hum then
+		local rs = hrp:FindFirstChild("Running")
+		if rs and rs:IsA("Sound") then rs.Volume = 0 end
+		local v = Vector3.new(hrp.AssemblyLinearVelocity.X, 0, hrp.AssemblyLinearVelocity.Z).Magnitude
+		if hum.FloorMaterial ~= Enum.Material.Air and v > 1 then
+			passoAcum += v * dt
+			if passoAcum >= PASSO then
+				passoAcum = 0
+				local ps = hrp:FindFirstChild("PassoNeve")
+				if not ps then
+					ps = Instance.new("Sound")
+					ps.Name = "PassoNeve"
+					ps.SoundId = (Ids.sons.passos_jogador or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.passos_jogador) or ""
+					ps.Volume, ps.RollOffMaxDistance = 0.45, 60
+					ps.SoundGroup = SoundService:FindFirstChild("Efeitos")
+					ps.Parent = hrp
+				end
+				ps.PlaybackSpeed = 0.9 + math.random() * 0.25
+				if ps.SoundId ~= "" then ps:Play() end
+			end
+		end
+	end
 	if coracao.SoundId ~= "" and not coracao.IsPlaying then coracao:Play() end
 	-- pisca-pisca
 	for i, p in ipairs(piscas) do
@@ -6801,9 +6904,12 @@ end)
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local A = require(RS:WaitForChild("Shared"):WaitForChild("AnimSombra"))
+local AG = require(RS.Shared:WaitForChild("Config")).SOMBRA.AGACHAR
 local cam = workspace.CurrentCamera
 
+local Ids = require(RS.Shared:WaitForChild("Ids"))
 local m, ossos, eixosLocais, raizOsso, segue, fase, t, acum = nil, {}, {}, nil, {}, 0, 0, 0
+local passos = nil
 
 local function preparar(modelo)
 	m, ossos, segue, eixosLocais = modelo, {}, {}, {}
@@ -6815,6 +6921,18 @@ local function preparar(modelo)
 		end
 	end
 	raizOsso = ossos.HumanoidRootPart
+	-- passos pesados na neve: som 3D no corpo dele (cada cliente toca o seu; mais alto quanto mais perto)
+	local corpo = modelo:FindFirstChild("RootPart", true) or modelo:FindFirstChildWhichIsA("BasePart", true)
+	local id = Ids.sons.passos_sombra or 0
+	if corpo and id ~= 0 then
+		passos = Instance.new("Sound")
+		passos.Name = "PassosSombra"
+		passos.SoundId = "rbxassetid://" .. id
+		passos.Volume, passos.RollOffMinDistance, passos.RollOffMaxDistance = 1, 8, 150
+		pcall(function() passos.RollOffMode = Enum.RollOffMode.InverseTapered end)
+		passos.SoundGroup = game:GetService("SoundService"):FindFirstChild("Efeitos")
+		passos.Parent = corpo
+	end
 	for _, d in ipairs(modelo:GetDescendants()) do
 		local nome = d:IsA("BasePart") and d:GetAttribute("SegueOsso")
 		local o = nome and ossos[nome]
@@ -6853,9 +6971,16 @@ RunService.RenderStepped:Connect(function(dt)
 	acum = 0
 	t += d
 	local vel = m:GetAttribute("Vel") or 0
+	local antes = fase
 	fase = A.avancar(fase, vel, d)
+	-- um passo a cada meio ciclo do andar
+	if passos and vel > 0.5 and math.floor(fase / math.pi) ~= math.floor(antes / math.pi) then
+		passos.PlaybackSpeed = 0.85 + math.random() * 0.2
+		passos:Play()
+	end
 	local modo = A.modo(m:GetAttribute("Estado"), vel, m:GetAttribute("Acao"))
 	local pose, raiz = A.pose(modo, fase, t)
+	A.agachar(pose, raiz, m:GetAttribute("Agachar") or 0, AG.MAX)
 	aplicar(pose, raiz)
 	for _, s in ipairs(segue) do
 		if s.parte.Transparency < 1 or s.parte.Name:sub(1, 4) == "Saco" then s.parte.CFrame = s.osso.TransformedWorldCFrame * s.off end
