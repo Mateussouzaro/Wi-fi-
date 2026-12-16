@@ -40,3 +40,15 @@ mascara_mandibula 121479654498395 · saco 135588057145352 (5,5k tris: saco, corr
 - Animação procedural em Luau (Bone.Transform) com os mesmos eixos do preview do andar; conferir no Studio/celular
   (sombras dos tufos, brilho dos olhos, desempenho de 7 partes skinned). Pelo ainda lê como tufos pontudos de perto.
 - Outro agente: casa da vila e props (`tools/modelagem/casa*`, `props*`).
+
+## Vila: casas e props (2026-12-16) — Story: NOITE-VILA
+- Geradores Blender 4.0 (`tools/modelagem/`): `vila_texturas.py` (texturas procedurais numpy, sem terceiros: madeira, telhado,
+  neve, tijolo, vidro, gelo, atlas `vila_decor.png` com a placa "Brinquedos"), `vila_kit.py` (kit de geometria, colisão),
+  `casa_param.py` (casa_vila 10,6k tris, chale 4,0k, loja 5,8k), `props_param.py` (14 props, textura assada com neve + AO).
+  `vila_base.py` = cópia do `wild_comum.py`. Rodar da pasta do jogo: `blender -b --factory-startup --python tools/modelagem/<x>.py`.
+- Casas: partes Madeira/Telhado/Neve/Gelo/Tijolo/Vidro/Decor/Luzes_<cor>, Door + Door_Back (pivô na dobradiça),
+  HidingSpot_Wardrobe/HidingSpot_Bed, Collision_Walls/Floors/Furniture/Door/Door_Back (proxies). `assets/exportado/<k>_info.json`:
+  dobradiças, esconderijos (centro/entrada), cômodos, lâmpadas por cor + 8 PointLights sugeridas, caixas de colisão (CFrame), spawn.
+- 17 Models Approved em `assets/modelos/ids.json` (chaves `vila_*`). Evidência: `production/qa/evidence/noite-vila-*.png`, `noite-vila-kit.png`.
+- **Não conferido no Studio:** giro/escala do upload, se o TextureID com repetição (UV > 1) ladrilha nas casas, MeshParts das
+  colisões, Neon das luzes. Boneco de neve pouco assustador de longe; guirlanda e boneca simples.

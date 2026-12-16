@@ -555,7 +555,7 @@ def construir(nome, sem_render=False, rapido=False):
             l.data.energy = 40 if n == "Luz" else 25; l.data.color = X[n][1]; l.location = cc + (Vector((0, 0, 0)) if n == "Luz" else Vector((0, 2.0, 0)))
             if n == "Luz": l.data.energy = 120
     CP.camera((c.x + R * 1.25, c.y + R * 2.1, c.z + R * 0.55), (c.x, c.y, c.z - sz.z * 0.05), 40)
-    res, smp = ((480, 480), 24) if rapido else ((900, 900), 96)
+    res, smp = ((480, 480), 24) if rapido else ((720, 720), 64)
     CP.render(os.path.join(EVID, f"noite-vila-{nome}-1.png"), res, smp)
     return info
 

@@ -1,0 +1,31 @@
+{
+ "nome": "presente_rasgado",
+ "story": "NOITE-VILA",
+ "tris": 344,
+ "limite_tris": 2000,
+ "textura_px": 512,
+ "tamanho_studs_roblox": [
+  4.36,
+  1.8,
+  3.61
+ ],
+ "origem": "pivô no chão sob o centro do prop (y = 0). Roblox = (x, z, -y) do Blender; frente do prop = -Z Roblox.",
+ "aviso_upload": "O upload pode girar o Model e descarta attachments: encaixe pelas caixas e crie luzes/pontos pelas posições deste arquivo.",
+ "partes": {
+  "PresenteRasgado": {
+   "tris": 344,
+   "centro_caixa_roblox": [
+    1.18,
+    0.7,
+    -0.257
+   ],
+   "tamanho_roblox": [
+    4.36,
+    1.8,
+    3.61
+   ],
+   "textura": "vila_presente_rasgado.png"
+  }
+ },
+ "dica": "Caixa aberta e vazia (rasgada por dentro)."
+}
