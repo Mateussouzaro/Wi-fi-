@@ -25,6 +25,9 @@ function Partida.criar(ctx)
 	local function hrp(plr) return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") end
 	local function pos(plr) local h = hrp(plr) return h and h.Position end
 	function S.estado(plr) local j = S.r.jogadores[id(plr)] return j and j.estado or "saguao" end
+	-- S.pegada (Modules/Pegada, ligada pelo Boot): quem está na mão do Sombra não age, não é alvo, não vence
+	local function preso(plr) return S.pegada ~= nil and S.pegada.de(plr) ~= nil end
+	S.preso = preso
 	local function marcar(plr)
 		if real(plr) then plr:SetAttribute("Estado", S.estado(plr)) end
 		S.sujo = true
@@ -83,9 +86,11 @@ function Partida.criar(ctx)
 
 	function S.reanimar(plr, por)
 		local a, b = pos(plr), pos(por)
+		if preso(por) then return false end
 		local ok = Rodada.reviver(S.r, id(plr), id(por), ctx.agora(), CC, (a and b) and (a - b).Magnitude or nil)
 		if ok then
 			promptReanimar(plr, false)
+			if S.pegada then S.pegada.restaurar(plr) end
 			ctx.Jogadores.estamina(plr, CC.ESTAMINA_VOLTA)
 			marcar(plr)
 			aviso(por, "reviveu")
@@ -97,6 +102,7 @@ function Partida.criar(ctx)
 	function S.esconder(plr, spotId)
 		local e = ctx.Esconderijos.porId[spotId]
 		local p = pos(plr)
+		if preso(plr) then return false, "preso" end
 		if not e or not p or (e.entrada - p).Magnitude > 11 then return false, "longe" end
 		if e.ocupante then aviso(plr, "ocupado") return false, "ocupado" end
 		if not Rodada.esconder(S.r, id(plr), spotId) then return false, "estado" end
@@ -142,7 +148,15 @@ function Partida.criar(ctx)
 		if not st then return false end
 		S.respirando[plr] = nil
 		if resultado == "falhou" then
-			S.cair(plr)
+			-- tirado do esconderijo e agarrado (sequência "pegou"); sem a sequência, cai como antes
+			local e = ctx.Esconderijos.de(plr)
+			if e then ctx.Esconderijos.sair(e, plr) end
+			if Rodada.sairEsconderijo(S.r, id(plr)) then
+				marcar(plr)
+				enviar(plr, { tipo = "esconder", spot = nil })
+			end
+			local ok = S.pegada ~= nil and S.pegada.iniciar(plr)
+			if not ok then S.cair(plr) end
 			st.devolver("pegou")
 		else
 			st.devolver("escapou")
@@ -156,7 +170,7 @@ function Partida.criar(ctx)
 	end
 
 	function S.item(tipo, i, plr)
-		if not Rodada.ativo(S.r, id(plr)) or not S.o then return false, "estado" end
+		if not Rodada.ativo(S.r, id(plr)) or not S.o or preso(plr) then return false, "estado" end
 		local p = pos(plr)
 		local ok, x
 		if tipo == "chave" then
@@ -191,7 +205,7 @@ function Partida.criar(ctx)
 	end
 
 	function S.portao(plr)
-		if not Rodada.ativo(S.r, id(plr)) or not S.o then return false end
+		if not Rodada.ativo(S.r, id(plr)) or not S.o or preso(plr) then return false end
 		local p = pos(plr)
 		if p and (p - Vector3.new(Mapa.PORTAO.x, p.Y, Mapa.PORTAO.z)).Magnitude > 14 then return false end
 		local ok, motivo = Objetivos.abrirPortao(S.o)
@@ -209,6 +223,7 @@ function Partida.criar(ctx)
 
 	function S.iniciar(ids)
 		local agora = ctx.agora()
+		if S.pegada then S.pegada.cancelar() end
 		local sorteio = Mapa.sortear(ctx.rng, Config.OBJETIVOS.CHAVES, Config.OBJETIVOS.PAGINAS, Config.OBJETIVOS.PILHAS)
 		S.o = Objetivos.novo(sorteio, Config.OBJETIVOS)
 		if S.itens then S.itens.destruir() end
@@ -224,6 +239,7 @@ function Partida.criar(ctx)
 			local plr = ctx.porId(uid)
 			if plr then
 				ctx.Jogadores.reiniciar(plr)
+				if S.pegada then S.pegada.restaurar(plr) end
 				ctx.Jogadores.grupo(plr, "Rodada")
 				marcar(plr)
 			end
@@ -235,6 +251,7 @@ function Partida.criar(ctx)
 	end
 
 	function S.fim(resultado)
+		if S.pegada then S.pegada.cancelar() end
 		if ctx.Medo then ctx.Medo.parar() end
 		for plr in pairs(S.respirando) do S.respirando[plr] = nil end
 		if resultado == "vitoria" then
@@ -246,6 +263,7 @@ function Partida.criar(ctx)
 	end
 
 	function S.voltarSaguao()
+		if S.pegada then S.pegada.cancelar() end
 		ctx.Esconderijos.esvaziar()
 		if S.itens then S.itens.destruir() S.itens = nil end
 		S.o = nil
@@ -255,6 +273,7 @@ function Partida.criar(ctx)
 		for i, plr in ipairs(ctx.jogadores()) do
 			promptReanimar(plr, false)
 			ctx.Jogadores.reiniciar(plr)
+			if S.pegada then S.pegada.restaurar(plr) end
 			ctx.Jogadores.grupo(plr, "Saguao")
 			teleportar(plr, spawnSaguao(i))
 			marcar(plr)
@@ -270,6 +289,7 @@ function Partida.criar(ctx)
 		if S.estado(plr) == "espera" then aviso(plr, "espera") end
 	end
 	function S.sair(plr)
+		if preso(plr) then S.pegada.cancelar() end
 		local e = ctx.Esconderijos.de(plr)
 		if e then ctx.Esconderijos.sair(e, plr) end
 		S.respirando[plr] = nil
@@ -299,6 +319,7 @@ function Partida.criar(ctx)
 		l.n += 1
 		S.limite[plr] = l
 		if l.n > 25 then return false end
+		if preso(plr) and acao ~= "resumo" then return false end -- controles travados na mão do Sombra
 		if acao == "votar" then
 			local ok = Rodada.votar(S.r, id(plr), a == true)
 			S.sujo = true
@@ -351,7 +372,7 @@ function Partida.criar(ctx)
 			local f = Mapa.FIM
 			for _, plr in ipairs(ctx.jogadores()) do
 				local p = pos(plr)
-				if p and Rodada.ativo(S.r, id(plr)) and (Vector3.new(p.X, 0, p.Z) - Vector3.new(f[1], 0, f[2])).Magnitude <= f[3] then
+				if p and Rodada.ativo(S.r, id(plr)) and not preso(plr) and (Vector3.new(p.X, 0, p.Z) - Vector3.new(f[1], 0, f[2])).Magnitude <= f[3] then
 					Objetivos.chegarTorre(S.o)
 					Rodada.vitoria(S.r, agora)
 					S.fim("vitoria")
@@ -372,7 +393,7 @@ function Partida.criar(ctx)
 		for _, plr in ipairs(ctx.jogadores()) do
 			local j = S.r.jogadores[id(plr)]
 			local info = ctx.Jogadores.info(plr)
-			if j and info and (j.estado == "vivo" or j.estado == "escondido") then
+			if j and info and (j.estado == "vivo" or j.estado == "escondido") and not preso(plr) then
 				table.insert(t, { id = id(plr), pos = info.pos, lanterna = info.lanterna, correndo = info.correndo,
 					escondido = j.esconderijo, ignorar = (j.protegidoAte or 0) > agora })
 			end

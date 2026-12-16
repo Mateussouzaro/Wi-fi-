@@ -1,48 +1,7 @@
 -- NOITE-FATIA: Boot no mock com malhas falsas (montadas do VilaDados como o upload as entrega: girada 180°), terreno
 -- recortado, vila, construções, Sombra, partida de ponta a ponta com jogadores falsos, IA do Sombra no mundo,
 -- esconderijo + respirar, reanimar e o orçamento de partes.
-dofile("tests/comum.lua")
-local VD = require(SHARED.VilaDados)
-local Rig = require(SHARED.SombraRig)
-local Config = require(SHARED.Config)
-local Mapa = require(SHARED.Mapa)
-local Modelos = require(MODS.Modelos)
-local Ids = require(SHARED.Ids)
-local porId = {}
-for k, id in pairs(Ids.modelos) do porId[id] = k end
-porId[137098994480554] = "veg_arvores"
-Ids.modelos.veg_arvores = 137098994480554
-local function mp(pai, nome, centro, tam)
-	local p = Instance.new("MeshPart")
-	p.Name, p.Size = nome, Vector3.new(tam[1], tam[2], tam[3])
-	p.CFrame = CFrame.new(-centro[1], centro[2], -centro[3]) -- como o upload entrega (girado 180° em Y)
-	p.Parent = pai
-	return p
-end
-CARREGOU = {}
-Modelos.carregar = function(id)
-	local k = porId[id]
-	CARREGOU[k] = true
-	local m = Instance.new("Model")
-	local info = VD[(k or ""):gsub("^vila_", "")]
-	if info then
-		for nome, p in pairs(info.partes) do mp(m, nome, p.centro_caixa_roblox, p.tamanho_roblox) end
-	elseif k == "sombra_corpo" then
-		local raiz = Instance.new("Part")
-		raiz.Name, raiz.CFrame = "RootPart", CFrame.new(0, 3.9, 0)
-		raiz.Parent = m
-		for _, o in ipairs(Rig.ossos) do local b = Instance.new("Bone") b.Name = o.nome b.Parent = raiz end
-		for _, n in ipairs({ "Sombra_Mascara", "Sombra_Olhos", "Sombra_Pelo", "Sombra_Casaco", "Sombra_Gorro", "Sombra_Botas", "Sombra_Metal" }) do mp(m, n, { 0, 5, 0 }, { 1, 1, 1 }) end
-	elseif k == "veg_arvores" then
-		for _, n in ipairs({ "Abeto1", "Abeto2", "Abeto3" }) do mp(m, n, { 0, 20, 0 }, { 20, 44, 20 }) end
-	else
-		mp(m, k or "x", { 0, 1, 0 }, { 1, 1, 1 })
-	end
-	return m
-end
-local Boot = require(MODS.Boot)
-MOCK_TIME = 100
-local H = Boot.iniciar({ teste = true, semPrecarga = true, sincrono = true, areaTerreno = { -64, 64, -64, 64 }, florestaJa = true, esperar = function() end })
+dofile("tests/boot_mock.lua")
 local D = H.diagnosticar()
 for _, e in ipairs(D.erros) do print("ERRO", e) end
 check(#D.erros == 0, "boot sem erros (" .. #D.erros .. ")")
@@ -143,6 +102,10 @@ P.respirou(B, "ok")
 check(resultado == "escapou" and P.estado(B) == "escondido", "aguentou a respiração -> escapou")
 P.checar(spot.id, true, function(r) resultado = r end)
 P.respirou(B, "falhou")
+-- NOITE-PEGOU: tirado do esconderijo e agarrado (sequência "pegou"); cai no fim dela
+check(H.ctx.pegada.de(B) ~= nil and P.estado(B) == "vivo" and not require(MODS.Esconderijos).de(B), "falhou -> tirado do esconderijo e agarrado")
+MOCK_TIME = MOCK_TIME + Config.PEGOU.AGARRAR + Config.PEGOU.MORDER + Config.PEGOU.SOLTAR + 0.05
+H.ctx.pegada.passo()
 check(resultado == "pegou" and P.estado(B) == "caido" and not B.Character.HumanoidRootPart.Anchored, "falhou -> caído, fora do esconderijo")
 check(B.Character.HumanoidRootPart:FindFirstChild("PromptReanimar") ~= nil, "prompt de reanimar no caído")
 mover(A, B.Character.HumanoidRootPart.Position + Vector3.new(2, 0, 0))

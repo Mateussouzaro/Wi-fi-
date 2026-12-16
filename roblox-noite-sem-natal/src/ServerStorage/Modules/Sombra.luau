@@ -197,6 +197,10 @@ function Sombra.criar(ctx)
 	function S.tique()
 		if S.congelado then return S.cmd end
 		local agora = ctx.agora()
+		if S.pegando then
+			if agora <= S.pegando.ate then return S.cmd end
+			S.soltar() -- trava de segurança: a sequência "pegou" passou do limite
+		end
 		S.diag.ticks += 1
 		local olho = S.pos + Vector3.new(0, C.VISAO.ALTURA_OLHO * C.ESCALA, 0)
 		local look = Vector3.new(-math.sin(S.yaw), 0, -math.cos(S.yaw))
@@ -257,6 +261,7 @@ function Sombra.criar(ctx)
 			S.diag.pegou += 1
 			S.acao, S.pausaAte = "pegar", agora + C.PEGAR_PAUSA
 			ctx.aoPegar(c.pegar)
+			if S.pegando then return c end -- a sequência "pegou" (Modules/Pegada) assumiu o corpo
 		end
 		if c.checar then
 			S.diag.checou += 1
@@ -289,7 +294,7 @@ function Sombra.criar(ctx)
 
 	--- movimento cinemático (Heartbeat)
 	function S.passo(dt)
-		if S.congelado then return end
+		if S.congelado or S.pegando then return end
 		local agora = ctx.agora()
 		local c = S.cmd
 		local vel = (agora < S.pausaAte) and 0 or (c.vel or 0)
@@ -347,8 +352,46 @@ function Sombra.criar(ctx)
 		if S.modelo:GetAttribute("Agachar") ~= ag then S.modelo:SetAttribute("Agachar", ag) end
 	end
 
+	--- CFrame dos pés (olhando para -Z do modelo)
+	function S.cf() return CFrame.new(S.pos) * CFrame.Angles(0, S.yaw, 0) end
+
+	--- "pegou" (Story: NOITE-PEGOU): para, vira para a vítima, máscara da mandíbula; IA pausada até soltar() ou `ate`
+	function S.agarrar(alvoPos, ate)
+		if S.congelado or S.pegando then return false end
+		local d = alvoPos - S.pos
+		if Vector3.new(d.X, 0, d.Z).Magnitude > 0.1 then S.yaw = math.atan2(-d.X, -d.Z) end
+		S.pegando = { ate = ate }
+		S.token += 1
+		S.waypoints, S.wi, S.destino, S.rota, S.vel = {}, 1, nil, nil, 0
+		S.diag.pegadas = (S.diag.pegadas or 0) + 1
+		S.modelo:PivotTo(S.cf())
+		mascara("mandibula")
+		setAttr("Vel", 0)
+		setAttr("Agachar", 0)
+		S.fasePegada("agarrar")
+		workspace:SetAttribute("SombraEstado", "PEGANDO")
+		workspace:SetAttribute("SombraTensao", 3)
+		return true
+	end
+	--- fase da animação do cliente (AnimSombra): "agarrar" | "morder" | "soltar"; PegarFase = início no relógio do servidor
+	function S.fasePegada(nome)
+		setAttr("Acao", nome)
+		S.modelo:SetAttribute("PegarFase", ctx.agora())
+	end
+	--- devolve o corpo à IA (que já está em RETURN/SEARCH) depois de uma pausa curta
+	function S.soltar()
+		if not S.pegando then return false end
+		S.pegando = nil
+		local agora = ctx.agora()
+		S.acao, S.pausaAte = "", agora + Config.PEGOU.PAUSA
+		S.ia.pausaAte = math.max(S.ia.pausaAte or 0, S.pausaAte)
+		setAttr("Acao", "")
+		return true
+	end
+
 	function S.reiniciar(pos)
 		S.congelado = false
+		S.pegando = nil
 		S.pos, S.yaw = pos or inicio, 0
 		S.ia = IA.nova(C, ctx.agora(), ctx.rng)
 		S.token += 1
@@ -362,6 +405,7 @@ function Sombra.criar(ctx)
 	--- cena final: parado no telhado da igreja olhando para a praça
 	function S.cena(cf)
 		S.congelado = true
+		S.pegando = nil
 		S.modelo:PivotTo(cf)
 		setAttr("Estado", "IDLE")
 		setAttr("Acao", "olhar")

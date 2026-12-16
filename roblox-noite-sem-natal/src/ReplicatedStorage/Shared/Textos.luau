@@ -49,6 +49,7 @@ T.CREDITOS = {
 }
 
 T.FIM_VITORIA = { titulo = "FIM DO CAPÍTULO 1", sub = "O relógio bateu meia-noite... e as luzes morreram.", rodape = "Continua no Capítulo 2." }
+T.PEGOU = { titulo = "O SOMBRA TE PEGOU", sub = "Os amigos ainda podem te levantar..." }
 T.FIM_DERROTA = { titulo = "A VILA FICOU EM SILÊNCIO", sub = "O Sombra levou todos vocês.", rodape = "Voltando ao ônibus..." }
 
 T.AVISOS = {

@@ -159,7 +159,14 @@ function Boot.iniciar(opts)
 			alvos = function() filtro() return ctx.partida and ctx.partida.alvos() or {} end,
 			ruidos = function() return ctx.Jogadores and ctx.Jogadores.ruidos() or {} end,
 			alvoValido = function(uid) return ctx.partida ~= nil and ctx.partida.alvoValido(uid) end,
-			aoPegar = function(uid) local p = ctx.porId(uid) if p and ctx.partida then ctx.partida.cair(p) end end,
+			aoPegar = function(uid)
+				-- sequência "pegou" (Modules/Pegada); escondido/ocupado/fora da rodada = nada; sem sequência possível = cai como antes
+				local p = ctx.porId(uid)
+				if not p or not ctx.partida then return end
+				local ok, motivo = false, nil
+				if ctx.pegada then ok, motivo = ctx.pegada.iniciar(p) end
+				if not ok and motivo ~= "escondido" and motivo ~= "ocupado" and motivo ~= "estado" then ctx.partida.cair(p) end
+			end,
 			aoChecar = function(spot, viu, devolver) if ctx.partida then ctx.partida.checar(spot, viu, devolver) else devolver("vazio") end end,
 			portaoAberto = function() return ctx.cons ~= nil and ctx.cons.portao.aberto end })
 		filtro()
@@ -185,6 +192,9 @@ function Boot.iniciar(opts)
 			Itens = require(Mods.Itens), Modelos = ctx.Modelos, Vila = ctx.Vila, Portas = ctx.Portas, Esconderijos = ctx.Esconderijos, cons = ctx.cons,
 			Medo = ctx.Medo, raiz = workspace, jogadores = ctx.jogadores, porId = ctx.porId, agendar = ctx.agendar })
 		local P = ctx.partida
+		ctx.pegada = require(Mods.Pegada).criar({ agora = ctx.agora, rng = ctx.rng, Sombra = ctx.sombra, partida = P, raiz = workspace,
+			chao = ctx.chao, enviarTodos = P.enviarTodos })
+		P.pegada = ctx.pegada
 		ctx.Portas.aoMudar = function(e, quem)
 			if quem ~= "medo" then ctx.Jogadores.ruido(e.centro, Config.SOMBRA.AUDICAO.PORTA, "porta", 0.8) end
 			if pasta then pasta.Evento:FireAllClients({ tipo = "porta", pos = e.centro, abriu = e.alvo > 0 }) end
@@ -236,6 +246,7 @@ function Boot.iniciar(opts)
 	local function laco(dt)
 		seguro("portas", ctx.Portas.passo, dt)
 		if ctx.sombra then seguro("sombra", ctx.sombra.passo, dt) end
+		if ctx.pegada then seguro("pegada", ctx.pegada.passo) end
 		acum += dt
 		if acum >= Config.SOMBRA.TICK then
 			local d = acum

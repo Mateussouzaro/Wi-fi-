@@ -108,4 +108,24 @@ Config.MUNDO = {
 	ORCAMENTO_PARTES = 4200, -- log no Diagnostico; o smoke falha acima disto
 }
 
+-- "Pegou" (Story: NOITE-PEGOU): o Sombra agarra, levanta, morde (máscara da mandíbula) e o corpo se desfaz em pedaços
+-- (estilo clássico do Roblox, sem sangue nem gore). Depois a regra de sempre: CAÍDO (colegas reanimam) no lugar onde caiu.
+Config.PEGOU = {
+	AGARRAR = 0.7, -- s: estica o braço direito, agarra e levanta a vítima até o peito
+	MORDER = 1.1, -- s: vira a vítima para a máscara, troca para a mandíbula e morde
+	SOLTAR = 0.7, -- s: corte para preto, o corpo se desfaz e cai
+	TIMEOUT = 4.0, -- s: trava de segurança, a sequência nunca passa disto
+	MAO = { 0.7, 5.4, -3.0 }, -- ponto da mão direita no espaço do modelo (sem escala): peito, à frente
+	MASCARA = { 0, 7.0, -1.2 }, -- centro da máscara no espaço do modelo (sem escala): a vítima olha para ela
+	SOLTAR_DIST = 3.2, -- studs à frente dos pés do Sombra onde o corpo cai
+	RESTOS = 8, -- s até os pedaços sumirem
+	IMPULSO = 12, -- studs/s dos pedaços ao se desfazer
+	ESPIRITO = 0.6, -- transparência do corpo caído depois de devorado (volta ao normal ao levantar)
+	PAUSA = 0.6, -- s parado depois de soltar, antes de voltar à IA
+	TELA = 2.0, -- s da tela "O SOMBRA TE PEGOU"
+	ZOOM = { DIST = 2.4, TEMPO = 0.35 }, -- câmera da vítima: studs na frente da máscara; s do corte
+	TREMOR = { VITIMA = 0.06, PERTO = 0.03, RAIO = 80, DURACAO = 0.8 }, -- rad de tremor da câmera; colegas sentem até RAIO studs
+	CORACAO_PARADO = 4.5, -- s em que o coração da vítima fica em silêncio
+}
+
 return Config
