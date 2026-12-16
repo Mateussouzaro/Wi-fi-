@@ -1,0 +1,14 @@
+{
+ "universo": "10780913958",
+ "lugar": "134205211375844",
+ "versao": 9,
+ "ok": false,
+ "sha256": "f9b8fd61246b63067deeb5d58a32a10b396a05b2bdf85134f5d70c481c55fbb3",
+ "data": "2026-12-16T22:47:06Z",
+ "estado": "FAILED",
+ "erroTarefa": {
+  "code": "DEADLINE_EXCEEDED",
+  "message": "Script execution timed out. The script took longer than the configured timeout."
+ },
+ "smoke": null
+}

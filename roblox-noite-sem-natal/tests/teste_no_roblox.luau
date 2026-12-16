@@ -1,4 +1,4 @@
--- Smoke real do NOITE SEM NATAL (Story: NOITE-FATIA; só pelo gancho TesteNoite, nunca um 2º Boot), rodado por tools/testar_no_roblox.py numa sessão de Luau Execution
+-- Smoke real do NOITE SEM NATAL (Story: NOITE-FATIA; boot único + gancho TesteNoite), rodado por tools/testar_no_roblox.py numa sessão de Luau Execution
 -- (Open Cloud) sobre uma versão SAVED. Tudo em xpcall (falha do harness ≠ falha do jogo); imprime "SMOKE_JSON {...}".
 -- 1. o servidor sobe sozinho (ServidorPronto) e a floresta termina; Diagnostico sem erros, orçamento de partes;
 -- 2. malhas carregadas (Modelos.estado), Sombra com 50 ossos/7 MeshParts/máscaras/saco, de frente para -Z (giro desfeito),
@@ -27,10 +27,12 @@ seguro("log", function()
 	LogService.MessageOut:Connect(function(m, t) if t == Enum.MessageType.MessageError then table.insert(R.log, m) end end)
 end)
 local t0 = os.clock()
-while os.clock() - t0 < 200 and workspace:GetAttribute("ServidorPronto") ~= true do task.wait(0.5) end
+while os.clock() - t0 < 5 and workspace:GetAttribute("ServidorPronto") ~= true do task.wait(0.5) end
+-- a sessão de Luau Execution NÃO roda os Scripts do lugar (Wild Waters: autoRun sempre false): o harness sobe o boot
+-- uma vez (idempotente) e depois só conversa pelo gancho TesteNoite, como um servidor de verdade.
 R.autoRun = workspace:GetAttribute("ServidorPronto") == true
+if not R.autoRun then seguro("Boot", function() require(SS.Modules.Boot).iniciar({ teste = true }) end) end
 R.boot_s = math.floor((os.clock() - t0) * 10) / 10
--- NUNCA require(Boot) aqui: este script roda em outra VM e criaria um segundo servidor. Tudo pelo gancho TesteNoite.
 local T = SS:WaitForChild("TesteNoite", 30)
 local function cmd(...) return T:Invoke(...) end
 local D
@@ -43,7 +45,7 @@ end
 local Config = require(RS.Shared.Config)
 local Mapa = require(RS.Shared.Mapa)
 local Rig = require(RS.Shared.SombraRig)
-check("servidor subiu sozinho", R.autoRun, R.boot_s .. " s")
+check("servidor pronto", workspace:GetAttribute("ServidorPronto") == true, R.boot_s .. " s")
 if D then
 	for _, e in ipairs(D.erros or {}) do table.insert(R.erros, e) print("ERRO NO BOOT: " .. e) end
 	check("Diagnostico.erros vazio", #(D.erros or {}) == 0, #(D.erros or {}))

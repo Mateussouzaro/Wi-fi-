@@ -63,7 +63,7 @@ function Boot.iniciar(opts)
 		diag.remotos = #pasta:GetChildren()
 	end)
 	passo("malhas", function()
-		if opts.teste then return end
+		if opts.semPrecarga then return end
 		local chaves = {}
 		for k in pairs(require(RS.Shared.Ids).modelos) do if k:sub(1, 5) == "vila_" or k:sub(1, 7) == "mascara" or k == "saco" or k == "sombra_corpo" then table.insert(chaves, k) end end
 		table.insert(chaves, "veg_arvores")

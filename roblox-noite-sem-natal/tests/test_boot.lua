@@ -42,7 +42,7 @@ Modelos.carregar = function(id)
 end
 local Boot = require(MODS.Boot)
 MOCK_TIME = 100
-local H = Boot.iniciar({ teste = true, sincrono = true, areaTerreno = { -64, 64, -64, 64 }, florestaJa = true, esperar = function() end })
+local H = Boot.iniciar({ teste = true, semPrecarga = true, sincrono = true, areaTerreno = { -64, 64, -64, 64 }, florestaJa = true, esperar = function() end })
 local D = H.diagnosticar()
 for _, e in ipairs(D.erros) do print("ERRO", e) end
 check(#D.erros == 0, "boot sem erros (" .. #D.erros .. ")")
