@@ -2,7 +2,7 @@
 -- perseguição ou respiração falhada no esconderijo) roda Shared/Abocanhar (~2,5 s): AGARRAR (vira para a vítima, prende o
 -- HumanoidRootPart ancorado na mão direita, na altura do peito, e levanta) -> MORDER (vítima de frente para a máscara da
 -- mandíbula) -> SOLTAR (o corpo se desfaz em pedaços no estilo clássico do Roblox: uma CÓPIA sem juntas cai no chão,
--- sem sangue, sem partículas, sem gore) -> FIM.
+-- sem partículas, sem gore) -> FIM.
 -- Regra (documentada no PROJECT_CONTEXT): ser devorado = CAÍDO como antes. O corpo real fica invisível durante a queda e
 -- volta como "espírito" (semitransparente) onde caiu; os colegas reanimam dentro da janela de sempre (Config.CAIDO), e
 -- quem levanta volta ao normal. A IA e a vítima ficam travadas durante a sequência; trava de segurança Config.PEGOU.TIMEOUT.

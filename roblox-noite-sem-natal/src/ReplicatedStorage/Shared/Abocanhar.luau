@@ -2,7 +2,7 @@
 -- (Modules/Pegada) chama passo a cada quadro e executa a fase em que entrou; o cliente anima pelos atributos.
 -- Fases: INICIO -> AGARRAR -> MORDER -> SOLTAR -> FIM, com tabela de transições explícita. Qualquer fase pode ir direto
 -- a FIM (vítima saiu/rodada acabou = "abortou"; passou de cfg.TIMEOUT = "timeout"): nunca fica presa.
--- Estilo "mordida com corte": sem sangue nem gore (pedido do dono; mantém a classificação moderada).
+-- Estilo "mordida com corte": sem gore (pedido do dono; mantém a classificação moderada).
 local A = {}
 
 A.FASES = { "INICIO", "AGARRAR", "MORDER", "SOLTAR", "FIM" }
