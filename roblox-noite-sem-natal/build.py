@@ -12,7 +12,9 @@ src/<Service>/...  one folder per service (ServerScriptService, ServerStorage, R
   X.server.luau -> Script X      X.client.luau -> LocalScript X      X.luau -> ModuleScript X
   any other folder -> Folder (StarterPlayer/StarterPlayerScripts -> the StarterPlayerScripts container)
 
-usage: python3 build.py            Story: NOITE-SOMBRA
+  src/ReplicatedStorage/Shared/VilaDados.luau from assets/exportado/<k>_info.json (village kit metadata)
+
+usage: python3 build.py            Story: NOITE-SOMBRA, NOITE-FATIA
 """
 import json, pathlib, sys
 from xml.sax.saxutils import escape
@@ -24,6 +26,12 @@ IDS_LUAU = src / "ReplicatedStorage" / "Shared" / "Ids.luau"
 MODELOS_JSON = root / "assets" / "modelos" / "ids.json"  # ids das malhas enviadas (chave "modelos")
 RIG_JSON = root / "assets" / "exportado" / "sombra_rig.json"
 RIG_LUAU = src / "ReplicatedStorage" / "Shared" / "SombraRig.luau"
+INFO_DIR = root / "assets" / "exportado"
+VILA_LUAU = src / "ReplicatedStorage" / "Shared" / "VilaDados.luau"
+VILA_KIT = ("casa_vila", "chale", "loja", "poste", "cerca", "banco", "arvore", "boneco_neve", "caminhonete", "coreto",
+            "placa_vila", "guirlanda", "boneca", "chave", "presente_embrulhado", "presente_rasgado", "presente_amassado")
+VILA_FORA = {"story", "origem", "aviso_upload", "dica", "colisao_dica", "limite_tris", "textura_px", "tris_visiveis",
+             "tris_colisao", "tris", "textura", "nome"}
 SERVICES = ("Workspace", "Lighting", "ReplicatedFirst", "ReplicatedStorage", "ServerScriptService", "ServerStorage", "StarterPlayer", "StarterGui", "SoundService")
 CONTAINERS = {"StarterPlayerScripts": "StarterPlayerScripts", "StarterCharacterScripts": "StarterCharacterScripts"}
 GROUPS = ("produtos", "passes", "insignias", "sons", "imagens", "malhas")
@@ -92,14 +100,52 @@ def gen_rig(path=RIG_JSON):
     return "\n".join(out) + "\n"
 
 
+def lua_lit(v, ind="\t"):
+    """JSON value -> Luau literal (keys quoted when they are not identifiers)."""
+    import re as _re
+    if isinstance(v, dict):
+        if not v:
+            return "{}"
+        out = []
+        for k, x in v.items():
+            if k in VILA_FORA:
+                continue
+            key = k if _re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k) else "[" + json.dumps(k, ensure_ascii=False) + "]"
+            out.append(f"{ind}\t{key} = {lua_lit(x, ind + chr(9))},")
+        return "{\n" + "\n".join(out) + "\n" + ind + "}"
+    if isinstance(v, list):
+        if all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v):
+            return "{ " + ", ".join(repr(round(float(x), 4)) for x in v) + " }"
+        return "{\n" + "\n".join(f"{ind}\t{lua_lit(x, ind + chr(9))}," for x in v) + "\n" + ind + "}"
+    if v is None:
+        return "nil"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(round(float(v), 4))
+    return json.dumps(str(v), ensure_ascii=False)
+
+
+def gen_vila():
+    """Shared/VilaDados.luau: metadata of the village kit (<k>_info.json, ORIGINAL frame before the upload's 180° turn):
+    parts (centre/size/material/neon), doors (hinge), hiding spots, rooms, lights, collision boxes. Story: NOITE-FATIA."""
+    out = ["-- GERADO pelo build.py a partir de assets/exportado/<k>_info.json (Story: NOITE-FATIA). NÃO EDITAR.",
+           "-- Coordenadas no referencial ORIGINAL do Blender convertido (frente = -Z). O upload gira 180° em Y: Modules/Modelos",
+           "-- desfaz o giro, então mundo = cfAlvo * CFrame(info).", "return {"]
+    for k in VILA_KIT:
+        f = INFO_DIR / f"{k}_info.json"
+        if f.exists():
+            out.append(f"\t{k} = {lua_lit(json.loads(f.read_text(encoding='utf-8')))},")
+    out.append("}")
+    return "\n".join(out) + "\n"
+
+
 SERVICE_PROPS = {
     "Workspace": '<float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool>'
                  '<int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">384</int>',
-    # Noite de inverno provisória (art-director decide): Future, lua, ambiente frio e escuro.
-    "Lighting": '<token name="Technology">4</token><float name="Brightness">1.2</float><float name="ClockTime">0.5</float>'
-                '<bool name="GlobalShadows">true</bool>'
-                '<Color3 name="Ambient"><R>0.06</R><G>0.07</G><B>0.10</B></Color3>'
-                '<Color3 name="OutdoorAmbient"><R>0.16</R><G>0.18</G><B>0.24</B></Color3>',
+    # NOITE-FATIA: o arquivo do lugar só define Technology = Future; o resto da noite (lua, névoa, cores) é do
+    # Modules/Ambiente em tempo de execução (scripts não podem gravar Technology).
+    "Lighting": '<token name="Technology">4</token>',
 }
 
 ref = iter(f"RBX{i:032X}" for i in range(1, 1000000))
@@ -146,6 +192,7 @@ def main():
     ids = load_ids()
     IDS_LUAU.parent.mkdir(parents=True, exist_ok=True)
     IDS_LUAU.write_text(gen_ids(ids), encoding="utf-8")
+    VILA_LUAU.write_text(gen_vila(), encoding="utf-8")
     rig = gen_rig()
     if rig:
         RIG_LUAU.write_text(rig, encoding="utf-8")

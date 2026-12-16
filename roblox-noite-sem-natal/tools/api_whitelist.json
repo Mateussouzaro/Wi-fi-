@@ -1,0 +1,339 @@
+{
+ "_leia": "Lista branca do tools/lint_api.py, gerada do código (--gerar) e conferida contra o API-Dump.json público (MaximumADHD/Roblox-Client-Tracker). Nomes fora do dump NÃO entram: viram erro do lint. 'pendentes' = erros conhecidos só nos arquivos listados (de outra etapa: dono + correção), avisados sem quebrar; em qualquer outro arquivo são erro.",
+ "conferido": {},
+ "enums": {
+  "ActuatorRelativeTo": [
+   "World"
+  ],
+  "ApplyStrokeMode": [
+   "Border"
+  ],
+  "AssetFetchStatus": [
+   "Success"
+  ],
+  "CameraType": [
+   "Custom",
+   "Scriptable"
+  ],
+  "CollisionFidelity": [
+   "Box",
+   "Hull"
+  ],
+  "DevCameraOcclusionMode": [
+   "Invisicam",
+   "Zoom"
+  ],
+  "FillDirection": [
+   "Horizontal"
+  ],
+  "Font": [
+   "GothamBlack",
+   "GothamBold",
+   "GothamMedium",
+   "Merriweather"
+  ],
+  "InfoType": [
+   "GamePass",
+   "Product"
+  ],
+  "KeyCode": [
+   "ButtonA",
+   "ButtonStart",
+   "E",
+   "KeypadEnter",
+   "Return",
+   "Space"
+  ],
+  "Material": [
+   "Fabric",
+   "Glass",
+   "Grass",
+   "Ice",
+   "LeafyGrass",
+   "Metal",
+   "Neon",
+   "Slate",
+   "SmoothPlastic",
+   "Water",
+   "Wood",
+   "WoodPlanks"
+  ],
+  "MeshType": [
+   "Sphere"
+  ],
+  "ModelStreamingMode": [
+   "Atomic"
+  ],
+  "NormalId": [
+   "Bottom",
+   "Front",
+   "Right",
+   "Top"
+  ],
+  "OrientationAlignmentMode": [
+   "OneAttachment"
+  ],
+  "PartType": [
+   "Ball",
+   "Block",
+   "Cylinder"
+  ],
+  "ParticleEmitterShape": [
+   "Box"
+  ],
+  "ParticleEmitterShapeStyle": [
+   "Volume"
+  ],
+  "ParticleOrientation": [
+   "VelocityParallel",
+   "VelocityPerpendicular"
+  ],
+  "ProductPurchaseDecision": [
+   "NotProcessedYet",
+   "PurchaseGranted"
+  ],
+  "RaycastFilterType": [
+   "Exclude",
+   "Include"
+  ],
+  "RenderPriority": [
+   "Camera"
+  ],
+  "ScaleType": [
+   "Crop",
+   "Fit"
+  ],
+  "ScrollingDirection": [
+   "X"
+  ],
+  "SortOrder": [
+   "LayoutOrder"
+  ],
+  "SurfaceGuiSizingMode": [
+   "PixelsPerStud"
+  ],
+  "SurfaceType": [
+   "Smooth"
+  ],
+  "TextXAlignment": [
+   "Center",
+   "Left",
+   "Right"
+  ],
+  "TextYAlignment": [
+   "Top"
+  ],
+  "UserInputType": [
+   "MouseButton1",
+   "Touch"
+  ],
+  "ZIndexBehavior": [
+   "Sibling"
+  ]
+ },
+ "classes": [
+  "AssetService",
+  "Attachment",
+  "BindableFunction",
+  "Camera",
+  "Clouds",
+  "ContentProvider",
+  "DataStoreService",
+  "Folder",
+  "Frame",
+  "GuiService",
+  "HttpService",
+  "InsertService",
+  "Lighting",
+  "MarketplaceService",
+  "MeshPart",
+  "Model",
+  "Part",
+  "ParticleEmitter",
+  "Players",
+  "PointLight",
+  "ProximityPrompt",
+  "RemoteEvent",
+  "ReplicatedFirst",
+  "ReplicatedStorage",
+  "RunService",
+  "ScreenGui",
+  "Seat",
+  "ServerStorage",
+  "Sky",
+  "SpawnLocation",
+  "StarterPlayer",
+  "SurfaceGui",
+  "TextButton",
+  "TextChatService",
+  "TextLabel",
+  "Tool",
+  "UICorner",
+  "UIPadding",
+  "UserInputService",
+  "ViewportFrame",
+  "WorldModel"
+ ],
+ "propriedades": [
+  "Acceleration",
+  "ActionText",
+  "Active",
+  "Ambient",
+  "AnchorPoint",
+  "Anchored",
+  "AssemblyLinearVelocity",
+  "Attachment0",
+  "AutoButtonColor",
+  "BackgroundColor3",
+  "BackgroundTransparency",
+  "BottomSurface",
+  "Brightness",
+  "CFrame",
+  "CameraMaxZoomDistance",
+  "CameraMinZoomDistance",
+  "CameraSubject",
+  "CameraType",
+  "CanBeDropped",
+  "CanCollide",
+  "CanQuery",
+  "CanTouch",
+  "CanvasSize",
+  "CastShadow",
+  "CelestialBodiesShown",
+  "Color",
+  "CornerRadius",
+  "Cover",
+  "CurrentCamera",
+  "CurveSize1",
+  "Decoration",
+  "Density",
+  "DevCameraOcclusionMode",
+  "DisplayOrder",
+  "Duration",
+  "EmissionDirection",
+  "EmissiveStrength",
+  "EmissiveTint",
+  "Enabled",
+  "Face",
+  "FieldOfView",
+  "FillDirection",
+  "FilterDescendantsInstances",
+  "FilterType",
+  "Focus",
+  "Font",
+  "Force",
+  "Grip",
+  "HoldDuration",
+  "IgnoreGuiInset",
+  "IgnoreWater",
+  "Image",
+  "Jump",
+  "KeyboardKeyCode",
+  "Lifetime",
+  "LightColor",
+  "LightDirection",
+  "LightEmission",
+  "LightInfluence",
+  "Massless",
+  "Material",
+  "MaxActivationDistance",
+  "ModelStreamingMode",
+  "MoonAngularSize",
+  "Name",
+  "Neutral",
+  "ObjectText",
+  "OnInvoke",
+  "Orientation",
+  "PaddingBottom",
+  "PaddingTop",
+  "Parent",
+  "PixelsPerStud",
+  "PlaybackSpeed",
+  "Position",
+  "PrimaryPart",
+  "ProcessReceipt",
+  "Range",
+  "Rate",
+  "RequiresHandle",
+  "RequiresLineOfSight",
+  "ResetOnSpawn",
+  "RotSpeed",
+  "Rotation",
+  "Scale",
+  "ScaleType",
+  "ScrollingDirection",
+  "SeatPart",
+  "Shadows",
+  "Shape",
+  "ShapeStyle",
+  "Sit",
+  "Size",
+  "SizingMode",
+  "Speed",
+  "SpreadAngle",
+  "StarCount",
+  "Text",
+  "TextColor3",
+  "TextScaled",
+  "TextTransparency",
+  "TextStrokeTransparency",
+  "TextSize",
+  "TextWrapped",
+  "TextXAlignment",
+  "Texture",
+  "TextureID",
+  "Thickness",
+  "ToolTip",
+  "TopSurface",
+  "Transform",
+  "Transparency",
+  "Visible",
+  "WaterColor",
+  "WaterReflectance",
+  "WaterTransparency",
+  "WaterWaveSize",
+  "WaterWaveSpeed",
+  "WorldPivot"
+ ],
+ "restritos": [
+  "AvatarUnificationMode",
+  "Decoration",
+  "EnableSLIMAvatars",
+  "ExpandedTerrain",
+  "ExtendLightRangeTo120",
+  "FilteringEnabled",
+  "FluidForces",
+  "IKControlConstraintSupport",
+  "ImprovedPhysicsReplication",
+  "InputSinkEnabled",
+  "InterpolationThrottling",
+  "LayeredClothingCacheOptimizations",
+  "MapTVRemoteToGamepadKeycodes",
+  "MeshPartHeadsAndAccessories",
+  "MeshStreamingAndImprovedLods",
+  "ModelStreamingBehavior",
+  "NextGenerationReplication",
+  "NextGenerationReplicationAlias",
+  "ParticlesUseDynamicWind",
+  "PathfindingUseImprovedSearch",
+  "PhysicsSteppingMethod",
+  "PlayerCharacterDestroyBehavior",
+  "PlayerScriptsUseInputActionSystem",
+  "PlayerScriptsUseInputActionSystemAlias",
+  "RejectCharacterDeletions",
+  "RenderingCacheOptimizations",
+  "SandboxedInstanceMode",
+  "SignalBehavior",
+  "SignalBehaviorAlias",
+  "StreamingEnabled",
+  "StreamingEnabledAlias",
+  "Technology",
+  "TouchEventsUseCollisionGroups",
+  "TouchesUseCollisionGroups",
+  "UseFixedSimulation",
+  "UseFixedSimulationAlias",
+  "UseNewLuauTypeSolver",
+  "ValidateEnabledProximityPrompt"
+ ],
+ "pendentes": {}
+}
