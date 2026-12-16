@@ -38,7 +38,7 @@ Mapa.SAGUAO = {
 }
 Mapa.PORTAO = { x = 0, z = -122, largura = 22 }
 Mapa.PREFEITURA = { tipo = "loja", x = -46, z = -170, yaw = -PI / 2, tinta = { 170, 170, 182 } }
-Mapa.IGREJA = { x = 0, z = -212 } -- torre do relógio virada para o sul (+Z)
+Mapa.IGREJA = { x = 0, z = -214, frente = 25 } -- torre do relógio virada para o sul (+Z); fachada em z + frente
 Mapa.FIM = { 0, -184, 14 } -- x, z, raio: chegar aqui (escadaria da igreja) encerra o capítulo
 
 -- caminhonetes abandonadas: x, z, yaw
@@ -211,8 +211,8 @@ function Mapa.sortear(rng, nChaves, nPaginas, nPilhas)
 		usados[k] = true
 		table.insert(r.paginas, pp[k])
 	end
-	-- a última página fica no altar da igreja
-	table.insert(r.paginas, { pos = Vector3.new(Mapa.IGREJA.x, 2.2, Mapa.IGREJA.z + 6), comodo = "altar", casa = "igreja" })
+	-- a última página está pregada na porta da igreja
+	table.insert(r.paginas, { pos = Vector3.new(Mapa.IGREJA.x + 2.2, 4.2, Mapa.IGREJA.z + Mapa.IGREJA.frente + 0.5), comodo = "porta", casa = "igreja" })
 	return r
 end
 
