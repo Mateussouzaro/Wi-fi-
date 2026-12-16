@@ -1,4 +1,105 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">384</int></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedFirst" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">ReplicatedFirst</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">AnimSombra</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: animação procedural do Sombra (Story: NOITE-FATIA), PURA. Mesmos eixos e amplitudes do preview do
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">384</int></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedFirst" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">ReplicatedFirst</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">Abocanhar</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: a sequência "pegou" do Sombra, máquina de estados PURA (Story: NOITE-PEGOU). O servidor
+-- (Modules/Pegada) chama passo a cada quadro e executa a fase em que entrou; o cliente anima pelos atributos.
+-- Fases: INICIO -> AGARRAR -> MORDER -> SOLTAR -> FIM, com tabela de transições explícita. Qualquer fase pode ir direto
+-- a FIM (vítima saiu/rodada acabou = "abortou"; passou de cfg.TIMEOUT = "timeout"): nunca fica presa.
+-- Estilo "mordida com corte": sem gore (pedido do dono; mantém a classificação moderada).
+local A = {}
+
+A.FASES = { "INICIO", "AGARRAR", "MORDER", "SOLTAR", "FIM" }
+A.TRANSICOES = {
+	INICIO = { AGARRAR = true, FIM = true },
+	AGARRAR = { MORDER = true, FIM = true },
+	MORDER = { SOLTAR = true, FIM = true },
+	SOLTAR = { FIM = true },
+	FIM = {},
+}
+local PROXIMA = { INICIO = "AGARRAR", AGARRAR = "MORDER", MORDER = "SOLTAR", SOLTAR = "FIM" }
+
+--- duração normal (s) de uma fase
+function A.duracaoFase(fase, cfg)
+	if fase == "INICIO" then return 0 end
+	return cfg[fase] or 0
+end
+--- duração total (s) da sequência
+function A.duracao(cfg) return cfg.AGARRAR + cfg.MORDER + cfg.SOLTAR end
+
+function A.nova(id, agora)
+	return { id = id, fase = "INICIO", inicio = agora, desde = agora, log = {}, motivo = nil }
+end
+
+function A.mudar(s, nova, agora, motivo)
+	if not (A.TRANSICOES[s.fase] and A.TRANSICOES[s.fase][nova]) then
+		error("Abocanhar: transição inválida " .. tostring(s.fase) .. " -> " .. tostring(nova), 2)
+	end
+	table.insert(s.log, s.fase .. "->" .. nova)
+	s.fase, s.desde = nova, agora
+	if nova == "FIM" then s.motivo = motivo or "ok" end
+end
+
+--- avança a sequência; valido = false aborta. -> lista das fases em que entrou neste passo (em ordem)
+function A.passo(s, agora, cfg, valido)
+	local ev = {}
+	if s.fase == "FIM" then return ev end
+	if valido == false then
+		A.mudar(s, "FIM", agora, "abortou")
+		return { "FIM" }
+	end
+	if agora - s.inicio >= cfg.TIMEOUT then
+		A.mudar(s, "FIM", agora, "timeout")
+		return { "FIM" }
+	end
+	-- recupera fases inteiras num passo longo (desde = horário agendado, sem deriva)
+	while s.fase ~= "FIM" and agora - s.desde >= A.duracaoFase(s.fase, cfg) do
+		local fim = s.desde + A.duracaoFase(s.fase, cfg)
+		A.mudar(s, PROXIMA[s.fase], fim, "ok")
+		table.insert(ev, s.fase)
+	end
+	return ev
+end
+
+--- 0..1 dentro da fase atual
+function A.progresso(s, agora, cfg)
+	local d = A.duracaoFase(s.fase, cfg)
+	if d <= 0 then return 1 end
+	return math.clamp((agora - s.desde) / d, 0, 1)
+end
+
+local function v3(t, k) return Vector3.new(t[1] * k, t[2] * k, t[3] * k) end
+
+--- CFrame da vítima presa: raiz = CFrame dos pés do Sombra (olha para -Z), ini = CFrame inicial do HumanoidRootPart
+--- da vítima, k = 0..1 do levantar. Vai da posição inicial até a mão (peito), sempre de frente para a máscara.
+function A.segurar(raiz, ini, k, cfg, escala)
+	local e = 1 - (1 - math.clamp(k, 0, 1)) ^ 3 -- sai rápido (o bote) e assenta na mão
+	local mao = raiz * v3(cfg.MAO, escala)
+	local pos = ini.Position:Lerp(mao, e)
+	local mascara = raiz * v3(cfg.MASCARA, escala)
+	local alvo = Vector3.new(mascara.X, pos.Y + (mascara.Y - pos.Y) * e, mascara.Z)
+	if (alvo - pos).Magnitude < 0.05 then return CFrame.new(pos) end
+	return CFrame.lookAt(pos, alvo)
+end
+
+--- onde o corpo cai: no chão, SOLTAR_DIST à frente dos pés do Sombra
+function A.pontoQueda(raiz, cfg, escala)
+	return raiz * Vector3.new(0, 0, -cfg.SOLTAR_DIST * escala)
+end
+
+--- câmera da vítima: CFrame a cfg.ZOOM.DIST na frente da máscara, olhando para ela (enche a tela)
+function A.camera(raiz, cfg, escala)
+	local m = raiz * v3(cfg.MASCARA, escala)
+	local frente = raiz:VectorToWorldSpace(Vector3.new(0, 0, -1))
+	return CFrame.lookAt(m + frente * cfg.ZOOM.DIST, m)
+end
+
+--- tremor da câmera (rad) para quem está a `dist` studs; a vítima (dist = 0, vitima = true) treme mais
+function A.tremor(dist, cfg, vitima)
+	local T = cfg.TREMOR
+	if vitima then return T.VITIMA end
+	if not dist or dist >= T.RAIO then return 0 end
+	return T.PERTO * (1 - dist / T.RAIO)
+end
+
+return A
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">AnimSombra</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: animação procedural do Sombra (Story: NOITE-FATIA), PURA. Mesmos eixos e amplitudes do preview do
 -- andar no Blender (tools/modelagem/sombra_render.py): cada rotação é em torno de um eixo do ESPAÇO DO MODELO (Blender X
 -- = Roblox X, Blender Y = Roblox -Z, Blender Z = Roblox Y), aplicada em ordem. O cliente converte para Bone.Transform
 -- com a orientação de repouso de cada osso (Sombra.client).
@@ -64,10 +165,27 @@ local function ciclo(t, ph, amp, curva)
 	table.insert(t, { "HatTip2", X, 0.24 * math.sin(2 * ph - 1.8) })
 end
 
-A.MODOS = { "parado", "olhar", "andar", "correr", "porta", "pegar", "procurar" }
+A.MODOS = { "parado", "olhar", "andar", "correr", "porta", "pegar", "procurar", "agarrar", "morder", "soltar" }
+A.PEGOU = { agarrar = true, morder = true, soltar = true } -- sequência "pegou" (Story: NOITE-PEGOU), k = 0..1 da fase
+
+--- braço direito agarra e segura na altura do peito, cabeça inclinada para a vítima (e = 0..1), mordida (0..1)
+local function segurando(r, e, mordida, fecha)
+	table.insert(r, { "RightUpperArm", X, -1.9 * e })
+	table.insert(r, { "RightUpperArm", Yb, -0.2 * e })
+	table.insert(r, { "RightLowerArm", X, 0.5 * e })
+	table.insert(r, { "RightHand", X, -0.2 * e })
+	dedos(r, 1, "Right", 0.2 + 0.8 * fecha)
+	table.insert(r, { "LeftUpperArm", X, -0.5 * e })
+	table.insert(r, { "LeftLowerArm", X, 0.4 * e })
+	dedos(r, -1, "Left", 0.15 + 0.5 * e)
+	table.insert(r, { "UpperTorso", X, -0.2 * e - 0.18 * mordida })
+	table.insert(r, { "Head", X, 0.25 * e + 0.4 * mordida })
+	table.insert(r, { "Head", Yb, 0.3 * e })
+end
 
 --- modo a partir dos atributos do modelo
 function A.modo(estado, vel, acao)
+	if A.PEGOU[acao] then return acao end
 	if acao == "porta" or acao == "pegar" or acao == "procurar" then return acao end
 	if vel and vel > 12 then return "correr" end
 	if vel and vel > 0.5 then return "andar" end
@@ -99,10 +217,25 @@ function A.agachar(pose, raiz, k, max)
 	raiz.bob -= 0.9 * k
 end
 
-function A.pose(modo, ph, t)
+function A.pose(modo, ph, t, k)
 	local r = {}
 	local raiz = { bob = 0, giro = 0 }
-	if modo == "andar" then
+	if A.PEGOU[modo] then
+		k = math.clamp(k or 1, 0, 1)
+		base(r, 1)
+		local e = 1 - (1 - k) ^ 3
+		if modo == "agarrar" then
+			segurando(r, e, 0, k > 0.55 and (k - 0.55) / 0.45 or 0)
+			raiz.bob = -0.25 * math.sin(math.pi * k) -- o bote: abaixa e levanta
+		elseif modo == "morder" then
+			local mordida = math.max(0, math.sin(k * math.pi * 3)) ^ 2 -- três botes da mandíbula
+			segurando(r, 1, mordida, 1)
+			table.insert(r, { "RightUpperArm", X, -0.25 * math.min(1, k * 4) }) -- traz a vítima para a máscara
+		else
+			segurando(r, 1 - e, 0, 1 - k)
+		end
+		return r, raiz
+	elseif modo == "andar" then
 		ciclo(r, ph, 1, 0)
 		raiz.bob, raiz.giro = -0.10 * math.abs(math.cos(ph)) + 0.04, 0.06 * math.sin(ph)
 	elseif modo == "correr" then
@@ -146,7 +279,7 @@ function A.pose(modo, ph, t)
 end
 
 return A
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: todos os números de jogo (Story: NOITE-FATIA). Ajuste aqui, nunca no código.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: todos os números de jogo (Story: NOITE-FATIA). Ajuste aqui, nunca no código.
 -- Fonte do design: o pedido do dono (fatia vertical do Capítulo 1 "A Chegada", Região 1 "Vila do Natal").
 local Config = {}
 
@@ -256,8 +389,28 @@ Config.MUNDO = {
 	ORCAMENTO_PARTES = 4200, -- log no Diagnostico; o smoke falha acima disto
 }
 
+-- "Pegou" (Story: NOITE-PEGOU): o Sombra agarra, levanta, morde (máscara da mandíbula) e o corpo se desfaz em pedaços
+-- (estilo clássico do Roblox, sem sangue nem gore). Depois a regra de sempre: CAÍDO (colegas reanimam) no lugar onde caiu.
+Config.PEGOU = {
+	AGARRAR = 0.7, -- s: estica o braço direito, agarra e levanta a vítima até o peito
+	MORDER = 1.1, -- s: vira a vítima para a máscara, troca para a mandíbula e morde
+	SOLTAR = 0.7, -- s: corte para preto, o corpo se desfaz e cai
+	TIMEOUT = 4.0, -- s: trava de segurança, a sequência nunca passa disto
+	MAO = { 0.7, 5.4, -3.0 }, -- ponto da mão direita no espaço do modelo (sem escala): peito, à frente
+	MASCARA = { 0, 7.0, -1.2 }, -- centro da máscara no espaço do modelo (sem escala): a vítima olha para ela
+	SOLTAR_DIST = 3.2, -- studs à frente dos pés do Sombra onde o corpo cai
+	RESTOS = 8, -- s até os pedaços sumirem
+	IMPULSO = 12, -- studs/s dos pedaços ao se desfazer
+	ESPIRITO = 0.6, -- transparência do corpo caído depois de devorado (volta ao normal ao levantar)
+	PAUSA = 0.6, -- s parado depois de soltar, antes de voltar à IA
+	TELA = 2.0, -- s da tela "O SOMBRA TE PEGOU"
+	ZOOM = { DIST = 2.4, TEMPO = 0.35 }, -- câmera da vítima: studs na frente da máscara; s do corte
+	TREMOR = { VITIMA = 0.06, PERTO = 0.03, RAIO = 80, DURACAO = 0.8 }, -- rad de tremor da câmera; colegas sentem até RAIO studs
+	CORACAO_PARADO = 4.5, -- s em que o coração da vítima fica em silêncio
+}
+
 return Config
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json + assets/modelos/ids.json. NÃO EDITAR.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json + assets/modelos/ids.json. NÃO EDITAR.
 -- Id 0 = ainda não existe no Roblox.
 return {
 	universo = 10780913958,
@@ -269,6 +422,7 @@ return {
 		ambiente = 89694387298855,
 		chave = 139663539911429,
 		coracao = 122568365222391,
+		grito = 72622946892298,
 		pagina = 138976906089741,
 		passos_jogador = 113836860851116,
 		passos_sombra = 140308964681058,
@@ -316,7 +470,7 @@ return {
 		vila_presente_rasgado = 86346303283815,
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Mapa</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: planta da Região 1 "Vila do Natal" (Story: NOITE-FATIA). Dados + funções puras (sem Instances):
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Mapa</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: planta da Região 1 "Vila do Natal" (Story: NOITE-FATIA). Dados + funções puras (sem Instances):
 -- ruas, praça, casas, saguão, portão, prefeitura, igreja, postes, nós da patrulha, pontos das chaves/páginas/pilhas.
 -- Chão da vila em y = 0. Frente das casas = -Z local; yaw gira a frente para a rua (-pi/2 = leste, pi/2 = oeste,
 -- 0 = norte, pi = sul). Norte = -Z (igreja), sul = +Z (ônibus).
@@ -573,7 +727,7 @@ function Mapa.pegadas()
 end
 
 return Mapa
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Objetivos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: objetivos do Capítulo 1 "A Chegada" (Story: NOITE-FATIA), lógica PURA e autoritativa no servidor:
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Objetivos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: objetivos do Capítulo 1 "A Chegada" (Story: NOITE-FATIA), lógica PURA e autoritativa no servidor:
 -- 3 chaves de latão -> destrancar o portão da prefeitura -> 3 páginas do Diário do Prefeito -> chegar à torre do relógio.
 local O = {}
 O.ETAPAS = { "chaves", "portao", "paginas", "torre", "fim" }
@@ -665,7 +819,7 @@ function O.resumo(o)
 end
 
 return O
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Percepcao</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: percepção do Sombra, funções PURAS (Story: NOITE-FATIA). Cone de visão + linha de visão (injetada),
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Percepcao</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: percepção do Sombra, funções PURAS (Story: NOITE-FATIA). Cone de visão + linha de visão (injetada),
 -- lanterna deixa o jogador mais visível; audição por raio, abafada por paredes.
 local P = {}
 
@@ -713,7 +867,7 @@ function P.ouvir(sPos, ruidos, cfg, linha)
 end
 
 return P
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: remotos (Story: NOITE-FATIA). O cliente só PEDE (Acao); o servidor valida e decide.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: remotos (Story: NOITE-FATIA). O cliente só PEDE (Acao); o servidor valida e decide.
 --   Acao      cliente -> servidor: ("votar", bool) ("correr", bool) ("lanterna") ("sair") ("respirar", "ok"|"falhou") ("ler", i)
 --   Rodada    servidor -> todos:   resumo da rodada + objetivos
 --   Evento    servidor -> clientes: { tipo = "medo" | "aviso" | "respirar" | "pagina" | "pegou" | "fim" | "esconder" ... }
@@ -735,7 +889,7 @@ function Remotes.criar(RS)
 end
 
 return Remotes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Respirar</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: minijogo "prenda a respiração" (Story: NOITE-FATIA), lógica PURA usada pelo cliente (desenho) e pelos
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Respirar</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: minijogo "prenda a respiração" (Story: NOITE-FATIA), lógica PURA usada pelo cliente (desenho) e pelos
 -- testes. O medidor sobe sozinho (pânico); segurar o botão o empurra para baixo; sair da faixa segura por tempo demais
 -- = o Sombra escuta. Aguentar até o fim = ele vai embora.
 local R = {}
@@ -765,7 +919,7 @@ function R.passo(st, cfg, dt, segurando)
 end
 
 return R
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Rodada</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: saguão -> votação "Começar" -> contagem -> rodada -> fim, e o estado de cada jogador (vivo, escondido,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Rodada</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: saguão -> votação "Começar" -> contagem -> rodada -> fim, e o estado de cada jogador (vivo, escondido,
 -- caído, apagado). Máquina de estados PURA (Story: NOITE-FATIA); Modules/Partida executa os eventos que ela devolve.
 local R = {}
 R.FASES = { LOBBY = { CONTAGEM = true }, CONTAGEM = { LOBBY = true, JOGANDO = true }, JOGANDO = { FIM = true, LOBBY = true }, FIM = { LOBBY = true } }
@@ -945,7 +1099,7 @@ function R.resumo(r, agora, cfgR)
 end
 
 return R
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">SombraIA</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cérebro do Sombra, máquina de estados PURA (Story: NOITE-FATIA). O servidor (Modules/Sombra) mede o
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">SombraIA</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cérebro do Sombra, máquina de estados PURA (Story: NOITE-FATIA). O servidor (Modules/Sombra) mede o
 -- mundo (percepção, chegada, esconderijos) a 10 Hz, chama IA.passo e executa o comando (andar, abrir porta, pegar, checar).
 -- Estados: IDLE -> PATROL -> INVESTIGATE -> CHASE -> SEARCH -> RETURN, com tabela de transições explícita: qualquer
 -- transição fora dela é erro (nenhum estado inválido é alcançável).
@@ -1168,7 +1322,7 @@ function IA.passo(m, e, cfg, agora, rng)
 end
 
 return IA
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">SombraRig</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/sombra_rig.json (Story: NOITE-SOMBRA). NÃO EDITAR.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">SombraRig</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/sombra_rig.json (Story: NOITE-SOMBRA). NÃO EDITAR.
 -- ossos[i] = { nome, pai, cf = CFrame de repouso relativo ao pai (eixos Roblox, studs) }. Frente = -Z.
 local C = CFrame.new
 return {
@@ -1226,7 +1380,7 @@ return {
 		{ nome = "CoatFrontL2", pai = "CoatFrontL1", cf = C(0.0, 0.0, -1.32021, 0.99983, 0.01358, -0.01221, -0.01329, 0.99963, 0.02372, 0.01252, -0.02355, 0.99964) },
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Região 1 (Story: NOITE-FATIA), função PURA coluna(x, z) -> altura, material.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Região 1 (Story: NOITE-FATIA), função PURA coluna(x, z) -> altura, material.
 -- Neve fofa (+0,8) nos quintais, ruas limpas de asfalto com montes de neve nas bordas, praça de pedra, calçadas até as
 -- portas, chão plano sob as casas, e morros de neve na floresta além do limite.
 local Terreno = {}
@@ -1310,7 +1464,7 @@ Terreno.CORES = {
 function Terreno._reiniciar() construcoes, pegadas = nil, nil end
 
 return Terreno
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">Textos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: textos do jogo em português (Story: NOITE-FATIA). Diário do Prefeito: história ORIGINAL da vila
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Textos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: textos do jogo em português (Story: NOITE-FATIA). Diário do Prefeito: história ORIGINAL da vila
 -- e do Sombra.
 local T = {}
 
@@ -1361,6 +1515,7 @@ T.CREDITOS = {
 }
 
 T.FIM_VITORIA = { titulo = "FIM DO CAPÍTULO 1", sub = "O relógio bateu meia-noite... e as luzes morreram.", rodape = "Continua no Capítulo 2." }
+T.PEGOU = { titulo = "O SOMBRA TE PEGOU", sub = "Os amigos ainda podem te levantar..." }
 T.FIM_DERROTA = { titulo = "A VILA FICOU EM SILÊNCIO", sub = "O Sombra levou todos vocês.", rodape = "Voltando ao ônibus..." }
 
 T.AVISOS = {
@@ -1376,7 +1531,7 @@ T.AVISOS = {
 }
 
 return T
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">VilaDados</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/<k>_info.json (Story: NOITE-FATIA). NÃO EDITAR.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">VilaDados</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/<k>_info.json (Story: NOITE-FATIA). NÃO EDITAR.
 -- Coordenadas no referencial ORIGINAL do Blender convertido (frente = -Z). O upload gira 180° em Y: Modules/Modelos
 -- desfaz o giro, então mundo = cfAlvo * CFrame(info).
 return {
@@ -3303,9 +3458,9 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ponto de entrada do servidor (Story: NOITE-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ponto de entrada do servidor (Story: NOITE-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
 require(game:GetService("ServerStorage"):WaitForChild("Modules"):WaitForChild("Boot")).iniciar()
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: noite de lua, névoa fria azul, estrelas, correção de cor e brilho das lâmpadas (Story: NOITE-FATIA).
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: noite de lua, névoa fria azul, estrelas, correção de cor e brilho das lâmpadas (Story: NOITE-FATIA).
 -- O arquivo do lugar só define Technology = Future (build.py); TUDO o mais é escrito aqui. Barato no celular: sem
 -- SunRays, Bloom moderado, uma Atmosphere.
 local Ambiente = {}
@@ -3348,7 +3503,7 @@ function Ambiente.aplicar(L)
 end
 
 return Ambiente
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: boot do servidor (padrão do Wild Waters: cada passo em xpcall com traceback, o boot nunca para no 1º
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: boot do servidor (padrão do Wild Waters: cada passo em xpcall com traceback, o boot nunca para no 1º
 -- erro; ServerStorage.Diagnostico para o smoke real) (Story: NOITE-FATIA).
 -- Ordem: serviços -> remotos -> TERRENO PRIMEIRO -> ambiente -> limites/cerca -> vila -> construções -> jogadores ->
 -- Sombra -> medo -> partida -> floresta (task.spawn) -> Heartbeat (portas e Sombra a 60 Hz; IA/partida a 10 Hz) ->
@@ -3509,7 +3664,14 @@ function Boot.iniciar(opts)
 			alvos = function() filtro() return ctx.partida and ctx.partida.alvos() or {} end,
 			ruidos = function() return ctx.Jogadores and ctx.Jogadores.ruidos() or {} end,
 			alvoValido = function(uid) return ctx.partida ~= nil and ctx.partida.alvoValido(uid) end,
-			aoPegar = function(uid) local p = ctx.porId(uid) if p and ctx.partida then ctx.partida.cair(p) end end,
+			aoPegar = function(uid)
+				-- sequência "pegou" (Modules/Pegada); escondido/ocupado/fora da rodada = nada; sem sequência possível = cai como antes
+				local p = ctx.porId(uid)
+				if not p or not ctx.partida then return end
+				local ok, motivo = false, nil
+				if ctx.pegada then ok, motivo = ctx.pegada.iniciar(p) end
+				if not ok and motivo ~= "escondido" and motivo ~= "ocupado" and motivo ~= "estado" then ctx.partida.cair(p) end
+			end,
 			aoChecar = function(spot, viu, devolver) if ctx.partida then ctx.partida.checar(spot, viu, devolver) else devolver("vazio") end end,
 			portaoAberto = function() return ctx.cons ~= nil and ctx.cons.portao.aberto end })
 		filtro()
@@ -3535,6 +3697,9 @@ function Boot.iniciar(opts)
 			Itens = require(Mods.Itens), Modelos = ctx.Modelos, Vila = ctx.Vila, Portas = ctx.Portas, Esconderijos = ctx.Esconderijos, cons = ctx.cons,
 			Medo = ctx.Medo, raiz = workspace, jogadores = ctx.jogadores, porId = ctx.porId, agendar = ctx.agendar })
 		local P = ctx.partida
+		ctx.pegada = require(Mods.Pegada).criar({ agora = ctx.agora, rng = ctx.rng, Sombra = ctx.sombra, partida = P, raiz = workspace,
+			chao = ctx.chao, enviarTodos = P.enviarTodos })
+		P.pegada = ctx.pegada
 		ctx.Portas.aoMudar = function(e, quem)
 			if quem ~= "medo" then ctx.Jogadores.ruido(e.centro, Config.SOMBRA.AUDICAO.PORTA, "porta", 0.8) end
 			if pasta then pasta.Evento:FireAllClients({ tipo = "porta", pos = e.centro, abriu = e.alvo > 0 }) end
@@ -3586,6 +3751,7 @@ function Boot.iniciar(opts)
 	local function laco(dt)
 		seguro("portas", ctx.Portas.passo, dt)
 		if ctx.sombra then seguro("sombra", ctx.sombra.passo, dt) end
+		if ctx.pegada then seguro("pegada", ctx.pegada.passo) end
 		acum += dt
 		if acum >= Config.SOMBRA.TICK then
 			local d = acum
@@ -3632,7 +3798,7 @@ end
 function Boot._reiniciar() atual = nil end
 
 return Boot
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Construcoes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o que o kit não tem, construído em Parts com intenção (Story: NOITE-FATIA): o ônibus quebrado do
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Construcoes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o que o kit não tem, construído em Parts com intenção (Story: NOITE-FATIA): o ônibus quebrado do
 -- saguão (pisca-alerta, capô aberto soltando fumaça), o portão de ferro da prefeitura com muro de pedra e cadeado de 3
 -- fechaduras, a fachada da prefeitura e a igreja com a torre do relógio (fim do capítulo).
 local C = {}
@@ -3912,7 +4078,7 @@ function C.construir(raiz)
 end
 
 return C
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Esconderijos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: guarda-roupas e debaixo das camas (HidingSpot_* do kit) (Story: NOITE-FATIA). O servidor prende o
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Esconderijos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: guarda-roupas e debaixo das camas (HidingSpot_* do kit) (Story: NOITE-FATIA). O servidor prende o
 -- personagem dentro (HumanoidRootPart ancorado), marca o atributo Escondido no Player (o cliente põe a câmera lá dentro)
 -- e o Sombra nunca vê quem está escondido; ele só acha se checar o esconderijo e o jogador falhar no "prenda a respiração".
 local E = {}
@@ -4018,7 +4184,7 @@ end
 function E._reiniciar() E.lista, E.porId = {}, {} end
 
 return E
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Floresta</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: muralha de pinheiros escuros em volta da vila (Story: NOITE-FATIA). Abetos do Wild Waters
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Floresta</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: muralha de pinheiros escuros em volta da vila (Story: NOITE-FATIA). Abetos do Wild Waters
 -- (veg_arvores, malha NOSSA enviada pelo mesmo criador; a sonda real confirmou que carrega neste universo), em anel além
 -- da cerca e alguns dentro do limite, longe das ruas. Reserva: pinheiro de Parts (cunhas) se a malha não carregar.
 local Floresta = {}
@@ -4116,7 +4282,7 @@ function Floresta.construir(raiz, Modelos, esperar)
 end
 
 return Floresta
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Itens</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: itens da rodada (Story: NOITE-FATIA): chaves de latão (malha vila_chave com brilho âmbar), páginas
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Itens</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: itens da rodada (Story: NOITE-FATIA): chaves de latão (malha vila_chave com brilho âmbar), páginas
 -- do Diário do Prefeito (papel com texto) e pilhas da lanterna, nos pontos sorteados (Mapa.sortear). Cada um tem um
 -- ProximityPrompt; quem decide é a Partida (Objetivos valida etapa e distância).
 local Itens = {}
@@ -4225,7 +4391,7 @@ function Itens.criar(raiz, sorteio, Modelos, aoAcionar)
 end
 
 return Itens
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Jogadores</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: fôlego (correr), lanterna com bateria e barulho dos jogadores (Story: NOITE-FATIA). Autoritativo:
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Jogadores</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: fôlego (correr), lanterna com bateria e barulho dos jogadores (Story: NOITE-FATIA). Autoritativo:
 -- o cliente só pede "correr"/"lanterna"; o servidor decide WalkSpeed, gasta a estamina e a bateria e publica atributos
 -- (Estamina, Bateria, Lanterna, Correndo) que o HUD e os colegas leem. Barulhos alimentam a audição do Sombra.
 local J = {}
@@ -4397,7 +4563,7 @@ function J.criar(ctx)
 end
 
 return J
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Medo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ritmo do medo (Story: NOITE-FATIA). Eventos aleatórios que escalam devagar com o tempo de rodada e
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Medo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ritmo do medo (Story: NOITE-FATIA). Eventos aleatórios que escalam devagar com o tempo de rodada e
 -- o progresso dos objetivos: luzes piscando perto de alguém, risada distante, porta rangendo e abrindo sozinha,
 -- silhueta dele numa janela, sino ao longe. O servidor escolhe (justo para todos) e os clientes desenham (Medo.client).
 local Medo = {}
@@ -4510,7 +4676,7 @@ function Medo.criar(ctx)
 end
 
 return Medo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: malhas enviadas (Ids.modelos) por InsertService, com o giro do upload desfeito (Story: NOITE-FATIA).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: malhas enviadas (Ids.modelos) por InsertService, com o giro do upload desfeito (Story: NOITE-FATIA).
 -- Sonda real (production/qa/noite-vila-sonda.json): o upload gira TUDO 180° em Y em volta da origem (posição (-x, y, -z),
 -- CFrame das partes = identidade, malha assada girada). Desfaz: cada parte -> Ry(pi) * CFrame. Depois disso o molde está
 -- no referencial do *_info.json (VilaDados) com origem no chão, e colocar(chave, cf) = cf * CFrame(parte).
@@ -4600,7 +4766,7 @@ function Modelos._reiniciar()
 end
 
 return Modelos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Vila do Natal (Story: NOITE-FATIA). Escreve o Terrain PRIMEIRO (lição do Wild Waters: um erro
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Vila do Natal (Story: NOITE-FATIA). Escreve o Terrain PRIMEIRO (lição do Wild Waters: um erro
 -- depois não pode deixar o mapa sem chão), em blocos de 32x32 colunas a partir de Shared/Terreno, depois as cores dos
 -- materiais, as paredes invisíveis do limite e a cerca. Nunca grava Terrain.Decoration (só o arquivo do lugar pode).
 local Mundo = {}
@@ -4733,7 +4899,7 @@ function Mundo.cerca(raiz, Modelos)
 end
 
 return Mundo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Partida</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: a partida (Story: NOITE-FATIA). Liga Rodada (saguão/votação/rodada/fim) + Objetivos + Itens + Sombra +
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Partida</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: a partida (Story: NOITE-FATIA). Liga Rodada (saguão/votação/rodada/fim) + Objetivos + Itens + Sombra +
 -- Jogadores + Medo e é o ÚNICO lugar que aceita pedidos dos clientes (remoto Acao), com validação de estado, distância
 -- e limite de frequência. Jogadores falsos (tabelas com UserId/Character) funcionam igual: o smoke real usa isso.
 local Partida = {}
@@ -4760,6 +4926,9 @@ function Partida.criar(ctx)
 	local function hrp(plr) return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") end
 	local function pos(plr) local h = hrp(plr) return h and h.Position end
 	function S.estado(plr) local j = S.r.jogadores[id(plr)] return j and j.estado or "saguao" end
+	-- S.pegada (Modules/Pegada, ligada pelo Boot): quem está na mão do Sombra não age, não é alvo, não vence
+	local function preso(plr) return S.pegada ~= nil and S.pegada.de(plr) ~= nil end
+	S.preso = preso
 	local function marcar(plr)
 		if real(plr) then plr:SetAttribute("Estado", S.estado(plr)) end
 		S.sujo = true
@@ -4818,9 +4987,11 @@ function Partida.criar(ctx)
 
 	function S.reanimar(plr, por)
 		local a, b = pos(plr), pos(por)
+		if preso(por) then return false end
 		local ok = Rodada.reviver(S.r, id(plr), id(por), ctx.agora(), CC, (a and b) and (a - b).Magnitude or nil)
 		if ok then
 			promptReanimar(plr, false)
+			if S.pegada then S.pegada.restaurar(plr) end
 			ctx.Jogadores.estamina(plr, CC.ESTAMINA_VOLTA)
 			marcar(plr)
 			aviso(por, "reviveu")
@@ -4832,6 +5003,7 @@ function Partida.criar(ctx)
 	function S.esconder(plr, spotId)
 		local e = ctx.Esconderijos.porId[spotId]
 		local p = pos(plr)
+		if preso(plr) then return false, "preso" end
 		if not e or not p or (e.entrada - p).Magnitude > 11 then return false, "longe" end
 		if e.ocupante then aviso(plr, "ocupado") return false, "ocupado" end
 		if not Rodada.esconder(S.r, id(plr), spotId) then return false, "estado" end
@@ -4877,7 +5049,15 @@ function Partida.criar(ctx)
 		if not st then return false end
 		S.respirando[plr] = nil
 		if resultado == "falhou" then
-			S.cair(plr)
+			-- tirado do esconderijo e agarrado (sequência "pegou"); sem a sequência, cai como antes
+			local e = ctx.Esconderijos.de(plr)
+			if e then ctx.Esconderijos.sair(e, plr) end
+			if Rodada.sairEsconderijo(S.r, id(plr)) then
+				marcar(plr)
+				enviar(plr, { tipo = "esconder", spot = nil })
+			end
+			local ok = S.pegada ~= nil and S.pegada.iniciar(plr)
+			if not ok then S.cair(plr) end
 			st.devolver("pegou")
 		else
 			st.devolver("escapou")
@@ -4891,7 +5071,7 @@ function Partida.criar(ctx)
 	end
 
 	function S.item(tipo, i, plr)
-		if not Rodada.ativo(S.r, id(plr)) or not S.o then return false, "estado" end
+		if not Rodada.ativo(S.r, id(plr)) or not S.o or preso(plr) then return false, "estado" end
 		local p = pos(plr)
 		local ok, x
 		if tipo == "chave" then
@@ -4926,7 +5106,7 @@ function Partida.criar(ctx)
 	end
 
 	function S.portao(plr)
-		if not Rodada.ativo(S.r, id(plr)) or not S.o then return false end
+		if not Rodada.ativo(S.r, id(plr)) or not S.o or preso(plr) then return false end
 		local p = pos(plr)
 		if p and (p - Vector3.new(Mapa.PORTAO.x, p.Y, Mapa.PORTAO.z)).Magnitude > 14 then return false end
 		local ok, motivo = Objetivos.abrirPortao(S.o)
@@ -4944,6 +5124,7 @@ function Partida.criar(ctx)
 
 	function S.iniciar(ids)
 		local agora = ctx.agora()
+		if S.pegada then S.pegada.cancelar() end
 		local sorteio = Mapa.sortear(ctx.rng, Config.OBJETIVOS.CHAVES, Config.OBJETIVOS.PAGINAS, Config.OBJETIVOS.PILHAS)
 		S.o = Objetivos.novo(sorteio, Config.OBJETIVOS)
 		if S.itens then S.itens.destruir() end
@@ -4959,6 +5140,7 @@ function Partida.criar(ctx)
 			local plr = ctx.porId(uid)
 			if plr then
 				ctx.Jogadores.reiniciar(plr)
+				if S.pegada then S.pegada.restaurar(plr) end
 				ctx.Jogadores.grupo(plr, "Rodada")
 				marcar(plr)
 			end
@@ -4970,6 +5152,7 @@ function Partida.criar(ctx)
 	end
 
 	function S.fim(resultado)
+		if S.pegada then S.pegada.cancelar() end
 		if ctx.Medo then ctx.Medo.parar() end
 		for plr in pairs(S.respirando) do S.respirando[plr] = nil end
 		if resultado == "vitoria" then
@@ -4981,6 +5164,7 @@ function Partida.criar(ctx)
 	end
 
 	function S.voltarSaguao()
+		if S.pegada then S.pegada.cancelar() end
 		ctx.Esconderijos.esvaziar()
 		if S.itens then S.itens.destruir() S.itens = nil end
 		S.o = nil
@@ -4990,6 +5174,7 @@ function Partida.criar(ctx)
 		for i, plr in ipairs(ctx.jogadores()) do
 			promptReanimar(plr, false)
 			ctx.Jogadores.reiniciar(plr)
+			if S.pegada then S.pegada.restaurar(plr) end
 			ctx.Jogadores.grupo(plr, "Saguao")
 			teleportar(plr, spawnSaguao(i))
 			marcar(plr)
@@ -5005,6 +5190,7 @@ function Partida.criar(ctx)
 		if S.estado(plr) == "espera" then aviso(plr, "espera") end
 	end
 	function S.sair(plr)
+		if preso(plr) then S.pegada.cancelar() end
 		local e = ctx.Esconderijos.de(plr)
 		if e then ctx.Esconderijos.sair(e, plr) end
 		S.respirando[plr] = nil
@@ -5034,6 +5220,7 @@ function Partida.criar(ctx)
 		l.n += 1
 		S.limite[plr] = l
 		if l.n > 25 then return false end
+		if preso(plr) and acao ~= "resumo" then return false end -- controles travados na mão do Sombra
 		if acao == "votar" then
 			local ok = Rodada.votar(S.r, id(plr), a == true)
 			S.sujo = true
@@ -5086,7 +5273,7 @@ function Partida.criar(ctx)
 			local f = Mapa.FIM
 			for _, plr in ipairs(ctx.jogadores()) do
 				local p = pos(plr)
-				if p and Rodada.ativo(S.r, id(plr)) and (Vector3.new(p.X, 0, p.Z) - Vector3.new(f[1], 0, f[2])).Magnitude <= f[3] then
+				if p and Rodada.ativo(S.r, id(plr)) and not preso(plr) and (Vector3.new(p.X, 0, p.Z) - Vector3.new(f[1], 0, f[2])).Magnitude <= f[3] then
 					Objetivos.chegarTorre(S.o)
 					Rodada.vitoria(S.r, agora)
 					S.fim("vitoria")
@@ -5107,7 +5294,7 @@ function Partida.criar(ctx)
 		for _, plr in ipairs(ctx.jogadores()) do
 			local j = S.r.jogadores[id(plr)]
 			local info = ctx.Jogadores.info(plr)
-			if j and info and (j.estado == "vivo" or j.estado == "escondido") then
+			if j and info and (j.estado == "vivo" or j.estado == "escondido") and not preso(plr) then
 				table.insert(t, { id = id(plr), pos = info.pos, lanterna = info.lanterna, correndo = info.correndo,
 					escondido = j.esconderijo, ignorar = (j.protegidoAte or 0) > agora })
 			end
@@ -5120,7 +5307,209 @@ function Partida.criar(ctx)
 end
 
 return Partida
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Portas</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: portas articuladas das casas (Story: NOITE-FATIA). Giram na dobradiça do *_info.json (folha visível +
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Pegada</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: "pegou" no servidor (Story: NOITE-PEGOU), autoritativo. Quando o Sombra alcança alguém (bote da
+-- perseguição ou respiração falhada no esconderijo) roda Shared/Abocanhar (~2,5 s): AGARRAR (vira para a vítima, prende o
+-- HumanoidRootPart ancorado na mão direita, na altura do peito, e levanta) -> MORDER (vítima de frente para a máscara da
+-- mandíbula) -> SOLTAR (o corpo se desfaz em pedaços no estilo clássico do Roblox: uma CÓPIA sem juntas cai no chão,
+-- sem partículas, sem gore) -> FIM.
+-- Regra (documentada no PROJECT_CONTEXT): ser devorado = CAÍDO como antes. O corpo real fica invisível durante a queda e
+-- volta como "espírito" (semitransparente) onde caiu; os colegas reanimam dentro da janela de sempre (Config.CAIDO), e
+-- quem levanta volta ao normal. A IA e a vítima ficam travadas durante a sequência; trava de segurança Config.PEGOU.TIMEOUT.
+-- Uma sequência por vez (o Sombra tem uma mão): sem pegada dupla. Escondido nunca é agarrado.
+local Pegada = {}
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Abocanhar = require(RS.Shared.Abocanhar)
+
+-- o que não vai para os pedaços (scripts, sons, luzes, prompts, nomes flutuantes)
+local FORA = { Script = true, LocalScript = true, ModuleScript = true, Sound = true, ProximityPrompt = true, SpotLight = true,
+	PointLight = true, SurfaceLight = true, BillboardGui = true, ForceField = true }
+local JUNTAS = { WeldConstraint = true, RigidConstraint = true, AnimationConstraint = true, BallSocketConstraint = true, HingeConstraint = true }
+
+--- ctx = { agora, rng, Sombra, partida (estado, cair, r), raiz (workspace), enviarTodos(ev) }
+function Pegada.criar(ctx)
+	local CP = Config.PEGOU
+	local P = { ativa = nil, restos = {}, diag = { iniciadas = 0, terminadas = 0, timeouts = 0, abortadas = 0, recusadas = 0, ultima = nil } }
+
+	local function hrp(plr) return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") end
+	local function escala() return Config.SOMBRA.ESCALA end
+	local function enviar(ev) if ctx.enviarTodos then ctx.enviarTodos(ev) end end
+
+	--- esconde o corpo real (guarda a transparência original em atributo) ou o deixa como espírito (k = transparência mínima)
+	local function visual(plr, modo)
+		local ch = plr.Character
+		if not ch then return end
+		for _, d in ipairs(ch:GetDescendants()) do
+			if (d:IsA("BasePart") and d.Name ~= "HumanoidRootPart") or d:IsA("Decal") then
+				local orig = d:GetAttribute("PegouTransp")
+				if orig == nil then
+					orig = d.Transparency
+					if modo ~= "normal" then d:SetAttribute("PegouTransp", orig) end
+				end
+				if modo == "sumir" then d.Transparency = 1
+				elseif modo == "espirito" then d.Transparency = orig >= 1 and 1 or math.max(orig, CP.ESPIRITO)
+				else
+					d.Transparency = orig
+					d:SetAttribute("PegouTransp", nil)
+				end
+			end
+		end
+	end
+	--- devolve o corpo normal (levantou, rodada nova, saguão)
+	function P.restaurar(plr) visual(plr, "normal") end
+
+	--- pedaços: cópia do personagem sem juntas, sem scripts, caindo do ponto onde estava (BreakJoints clássico, sem gore)
+	local function desfazer(a)
+		local ch = a.plr.Character
+		if not ch then return nil end
+		local arq = ch.Archivable
+		ch.Archivable = true
+		local ok, c = pcall(function() return ch:Clone() end)
+		ch.Archivable = arq
+		if not ok or not c then return nil end
+		c.Name = "Restos_" .. tostring(a.plr.UserId)
+		for _, d in ipairs(c:GetDescendants()) do
+			if FORA[d.ClassName] or d:IsA("JointInstance") or JUNTAS[d.ClassName] then d:Destroy() end
+		end
+		local raizC = c:FindFirstChild("HumanoidRootPart")
+		if raizC then raizC:Destroy() end
+		local hum = c:FindFirstChildOfClass("Humanoid")
+		if hum then
+			pcall(function() hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end)
+			pcall(function() hum.BreakJointsOnDeath = true hum.Health = 0 end)
+		end
+		local centro = a.hrp.Position
+		for _, d in ipairs(c:GetDescendants()) do
+			if d:IsA("BasePart") then
+				local att = d:GetAttribute("PegouTransp")
+				if att ~= nil then d.Transparency = att d:SetAttribute("PegouTransp", nil) end
+				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.Massless = false, true, false, false, false
+				local fora = d.Position - centro
+				local dir = (fora.Magnitude > 0.05 and fora.Unit or Vector3.new(0, 1, 0)) + Vector3.new((ctx.rng() - 0.5) * 0.6, 0.4, (ctx.rng() - 0.5) * 0.6)
+				d.AssemblyLinearVelocity = dir.Unit * CP.IMPULSO * (0.6 + 0.4 * ctx.rng())
+			end
+		end
+		local pasta = ctx.raiz:FindFirstChild("Restos")
+		if not pasta then
+			pasta = Instance.new("Folder")
+			pasta.Name = "Restos"
+			pasta.Parent = ctx.raiz
+		end
+		c.Parent = pasta
+		table.insert(P.restos, { modelo = c, ate = ctx.agora() + CP.RESTOS })
+		return c
+	end
+
+	--- a sequência de `plr` (ou nil)
+	function P.de(plr) return P.ativa and P.ativa.plr == plr and P.ativa or nil end
+
+	--- começa a sequência. -> ok, motivo ("ocupado" | "estado" | "escondido" | "sem_corpo" | "sombra")
+	function P.iniciar(plr)
+		local function nao(m)
+			P.diag.recusadas += 1
+			return false, m
+		end
+		if P.ativa then return nao("ocupado") end
+		local est = ctx.partida.estado(plr)
+		if est == "escondido" then return nao("escondido") end
+		if est ~= "vivo" or ctx.partida.r.fase ~= "JOGANDO" then return nao("estado") end
+		local h = hrp(plr)
+		if not h then return nao("sem_corpo") end
+		local agora = ctx.agora()
+		if not ctx.Sombra.agarrar(h.Position, agora + CP.TIMEOUT + 0.5) then return nao("sombra") end
+		local seq = Abocanhar.nova(plr.UserId, agora)
+		P.ativa = { plr = plr, hrp = h, ini = h.CFrame, seq = seq, ancorado = h.Anchored, desfeito = false }
+		h.Anchored = true
+		P.diag.iniciadas += 1
+		enviar({ tipo = "abocanhar", id = plr.UserId, nome = plr.Name, pos = h.Position, inicio = agora,
+			agarrar = CP.AGARRAR, morder = CP.MORDER, soltar = CP.SOLTAR })
+		P.passo()
+		return true
+	end
+
+	local function terminar(a)
+		local motivo = a.seq.motivo
+		P.ativa = nil
+		P.diag.ultima = { motivo = motivo, log = table.clone(a.seq.log), dur = ctx.agora() - a.seq.inicio }
+		ctx.Sombra.soltar()
+		if motivo == "abortou" then
+			P.diag.abortadas += 1
+			if a.hrp.Parent then a.hrp.Anchored = a.ancorado end
+			visual(a.plr, "normal")
+			return
+		end
+		if motivo == "timeout" then
+			P.diag.timeouts += 1
+		end
+		P.diag.terminadas += 1
+		-- cai no chão à frente do Sombra (ou onde estava, se não houver chão) e vira CAÍDO pela regra de sempre
+		local queda = Abocanhar.pontoQueda(ctx.Sombra.cf(), CP, escala())
+		local y = ctx.chao and ctx.chao(queda + Vector3.new(0, 4, 0))
+		local alvo = Vector3.new(queda.X, (y or queda.Y) + 3, queda.Z)
+		if a.hrp.Parent then
+			a.hrp.Anchored = a.ancorado
+			local ch = a.plr.Character
+			if ch then ch:PivotTo(CFrame.new(alvo)) end
+		end
+		visual(a.plr, "espirito")
+		ctx.partida.cair(a.plr)
+	end
+
+	local function entrar(a, fase)
+		if fase == "AGARRAR" then ctx.Sombra.fasePegada("agarrar")
+		elseif fase == "MORDER" then ctx.Sombra.fasePegada("morder")
+		elseif fase == "SOLTAR" then
+			ctx.Sombra.fasePegada("soltar")
+			desfazer(a)
+			a.desfeito = true
+			visual(a.plr, "sumir")
+		elseif fase == "FIM" then
+			terminar(a)
+		end
+	end
+
+	--- cancela a sequência (rodada acabou, vítima saiu): sem cair, corpo e IA de volta
+	function P.cancelar()
+		local a = P.ativa
+		if not a then return false end
+		if a.seq.fase ~= "FIM" then Abocanhar.mudar(a.seq, "FIM", ctx.agora(), "abortou") end
+		terminar(a)
+		return true
+	end
+
+	--- a cada quadro (Heartbeat): avança as fases, segura a vítima na mão, limpa pedaços velhos
+	function P.passo()
+		local agora = ctx.agora()
+		for i = #P.restos, 1, -1 do
+			local r = P.restos[i]
+			if agora >= r.ate or not r.modelo.Parent then
+				r.modelo:Destroy()
+				table.remove(P.restos, i)
+			end
+		end
+		local a = P.ativa
+		if not a then return end
+		local valido = a.plr.Character ~= nil and a.hrp.Parent ~= nil and ctx.partida.r.fase == "JOGANDO"
+			and ctx.partida.estado(a.plr) == "vivo"
+		for _, fase in ipairs(Abocanhar.passo(a.seq, agora, CP, valido)) do
+			entrar(a, fase)
+			if P.ativa ~= a then return end
+		end
+		local fase = a.seq.fase
+		if fase == "AGARRAR" or fase == "MORDER" then
+			local k = fase == "AGARRAR" and Abocanhar.progresso(a.seq, agora, CP) or 1
+			local cf = Abocanhar.segurar(ctx.Sombra.cf(), a.ini, k, CP, escala())
+			if fase == "MORDER" then cf = cf * CFrame.Angles(0.1 * math.sin((agora - a.seq.desde) * 38), 0, 0) end -- a mordida sacode
+			local ch = a.plr.Character
+			if ch then ch:PivotTo(cf) end
+		end
+	end
+
+	return P
+end
+
+return Pegada
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Portas</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: portas articuladas das casas (Story: NOITE-FATIA). Giram na dobradiça do *_info.json (folha visível +
 -- caixa de colisão juntas), abrem para o lado de "abre_para". Jogadores usam o ProximityPrompt (faz barulho); o Sombra
 -- abre ao passar. PathfindingModifier PassThrough: o caminho atravessa portas fechadas (ele abre ao chegar).
 local Portas = {}
@@ -5227,7 +5616,7 @@ end
 function Portas._reiniciar() Portas.lista = {} Portas.aoMudar = nil end
 
 return Portas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Sombra</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: O Sombra no servidor (Story: NOITE-FATIA). Monta o rig enviado (giro desfeito, escala, olhos Neon +
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Sombra</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: O Sombra no servidor (Story: NOITE-FATIA). Monta o rig enviado (giro desfeito, escala, olhos Neon +
 -- luz vermelha, máscaras variantes, saco nas costas, sino no cinto), roda a IA a 10 Hz (Shared/SombraIA + Percepcao) e
 -- anda de forma cinemática no Heartbeat pelos waypoints do PathfindingService (recalcula na perseguição; preso ->
 -- recalcula, depois pula para o próximo ponto). Abre portas no caminho. A animação dos ossos é do cliente
@@ -5426,6 +5815,10 @@ function Sombra.criar(ctx)
 	function S.tique()
 		if S.congelado then return S.cmd end
 		local agora = ctx.agora()
+		if S.pegando then
+			if agora <= S.pegando.ate then return S.cmd end
+			S.soltar() -- trava de segurança: a sequência "pegou" passou do limite
+		end
 		S.diag.ticks += 1
 		local olho = S.pos + Vector3.new(0, C.VISAO.ALTURA_OLHO * C.ESCALA, 0)
 		local look = Vector3.new(-math.sin(S.yaw), 0, -math.cos(S.yaw))
@@ -5486,6 +5879,7 @@ function Sombra.criar(ctx)
 			S.diag.pegou += 1
 			S.acao, S.pausaAte = "pegar", agora + C.PEGAR_PAUSA
 			ctx.aoPegar(c.pegar)
+			if S.pegando then return c end -- a sequência "pegou" (Modules/Pegada) assumiu o corpo
 		end
 		if c.checar then
 			S.diag.checou += 1
@@ -5518,7 +5912,7 @@ function Sombra.criar(ctx)
 
 	--- movimento cinemático (Heartbeat)
 	function S.passo(dt)
-		if S.congelado then return end
+		if S.congelado or S.pegando then return end
 		local agora = ctx.agora()
 		local c = S.cmd
 		local vel = (agora < S.pausaAte) and 0 or (c.vel or 0)
@@ -5576,8 +5970,46 @@ function Sombra.criar(ctx)
 		if S.modelo:GetAttribute("Agachar") ~= ag then S.modelo:SetAttribute("Agachar", ag) end
 	end
 
+	--- CFrame dos pés (olhando para -Z do modelo)
+	function S.cf() return CFrame.new(S.pos) * CFrame.Angles(0, S.yaw, 0) end
+
+	--- "pegou" (Story: NOITE-PEGOU): para, vira para a vítima, máscara da mandíbula; IA pausada até soltar() ou `ate`
+	function S.agarrar(alvoPos, ate)
+		if S.congelado or S.pegando then return false end
+		local d = alvoPos - S.pos
+		if Vector3.new(d.X, 0, d.Z).Magnitude > 0.1 then S.yaw = math.atan2(-d.X, -d.Z) end
+		S.pegando = { ate = ate }
+		S.token += 1
+		S.waypoints, S.wi, S.destino, S.rota, S.vel = {}, 1, nil, nil, 0
+		S.diag.pegadas = (S.diag.pegadas or 0) + 1
+		S.modelo:PivotTo(S.cf())
+		mascara("mandibula")
+		setAttr("Vel", 0)
+		setAttr("Agachar", 0)
+		S.fasePegada("agarrar")
+		workspace:SetAttribute("SombraEstado", "PEGANDO")
+		workspace:SetAttribute("SombraTensao", 3)
+		return true
+	end
+	--- fase da animação do cliente (AnimSombra): "agarrar" | "morder" | "soltar"; PegarFase = início no relógio do servidor
+	function S.fasePegada(nome)
+		setAttr("Acao", nome)
+		S.modelo:SetAttribute("PegarFase", ctx.agora())
+	end
+	--- devolve o corpo à IA (que já está em RETURN/SEARCH) depois de uma pausa curta
+	function S.soltar()
+		if not S.pegando then return false end
+		S.pegando = nil
+		local agora = ctx.agora()
+		S.acao, S.pausaAte = "", agora + Config.PEGOU.PAUSA
+		S.ia.pausaAte = math.max(S.ia.pausaAte or 0, S.pausaAte)
+		setAttr("Acao", "")
+		return true
+	end
+
 	function S.reiniciar(pos)
 		S.congelado = false
+		S.pegando = nil
 		S.pos, S.yaw = pos or inicio, 0
 		S.ia = IA.nova(C, ctx.agora(), ctx.rng)
 		S.token += 1
@@ -5591,6 +6023,7 @@ function Sombra.criar(ctx)
 	--- cena final: parado no telhado da igreja olhando para a praça
 	function S.cena(cf)
 		S.congelado = true
+		S.pegando = nil
 		S.modelo:PivotTo(cf)
 		setAttr("Estado", "IDLE")
 		setAttr("Acao", "olhar")
@@ -5603,7 +6036,7 @@ function Sombra.criar(ctx)
 end
 
 return Sombra
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Teste</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: gancho do smoke real (Story: NOITE-FATIA). A sessão de Luau Execution roda o script do teste em
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">Teste</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: gancho do smoke real (Story: NOITE-FATIA). A sessão de Luau Execution roda o script do teste em
 -- outra VM: um require(Boot) lá criaria um SEGUNDO servidor. Então o smoke conversa com o servidor que subiu sozinho
 -- por esta BindableFunction (ServerStorage: clientes não alcançam). Comandos só criam/movem jogadores FALSOS e leem estado.
 local Teste = {}
@@ -5691,6 +6124,25 @@ function Teste.instalar(SS, H, Config)
 		for _, r in ipairs(ctx.Vila.luzes) do if r.luz and r.luz.Enabled then n = n + 1 end end
 		return n
 	end
+	-- NOITE-PEGOU: sequência "pegou" com jogador falso
+	function C.pegar(id) return ctx.pegada.iniciar(falso(id)) end
+	function C.pegada()
+		local g, n, particulas = ctx.pegada, 0, 0
+		local r = workspace:FindFirstChild("Restos")
+		for _, m in ipairs(r and r:GetChildren() or {}) do
+			n = n + 1
+			for _, d in ipairs(m:GetDescendants()) do
+				if d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") or d:IsA("JointInstance") then particulas = particulas + 1 end
+			end
+		end
+		return { ativa = g.ativa ~= nil, fase = g.ativa and g.ativa.seq.fase, ultima = g.diag.ultima, iniciadas = g.diag.iniciadas,
+			restos = n, ruins = particulas, pegando = ctx.sombra.pegando ~= nil, acao = ctx.sombra.modelo:GetAttribute("Acao") }
+	end
+	function C.reanimar(id, por)
+		local a, b = falso(id), falso(por)
+		b.Character:PivotTo(a.Character:GetPivot() * CFrame.new(2, 0, 0))
+		return P.reanimar(a, b)
+	end
 	function C.limpar()
 		for id, f in pairs(falsos) do
 			P.sair(f)
@@ -5711,7 +6163,7 @@ function Teste.instalar(SS, H, Config)
 end
 
 return Teste
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Vila</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: monta a Vila do Natal com o kit enviado (Story: NOITE-FATIA): 9 casas + prefeitura (malha, colisão em
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">Vila</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: monta a Vila do Natal com o kit enviado (Story: NOITE-FATIA): 9 casas + prefeitura (malha, colisão em
 -- Parts das caixas do info, portas, esconderijos, luzes), praça (árvore gigante, coreto, bancos, boneco de neve, presentes),
 -- postes com luz quente (alguns queimados), caminhonetes abandonadas, guirlandas, bonecas, pegadas e a placa da vila.
 -- Se uma malha não carregar, a casa vira as próprias caixas de colisão visíveis (nunca fica buraco no mapa).
@@ -6061,9 +6513,9 @@ function Vila.construir(raiz, Modelos, Portas, Esconderijos)
 end
 
 return Vila
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Cliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cliente principal (Story: NOITE-FATIA). Liga a Interface aos remotos, à entrada (teclado/toque),
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Cliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cliente principal (Story: NOITE-FATIA). Liga a Interface aos remotos, à entrada (teclado/toque),
 -- às câmeras (menu, esconderijo com fresta/espiar, espectador, cena final), aos prompts customizados e ao minijogo de
--- respirar. Nunca decide nada: só pede ao servidor (remoto Acao).
+-- respirar, e a câmera da vítima do "pegou" (NOITE-PEGOU: corte para a mandíbula, tremor, clarão, tela preta). Nunca decide nada: só pede ao servidor (remoto Acao).
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
@@ -6075,6 +6527,7 @@ local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Mapa = require(Shared.Mapa)
 local Respirar = require(Shared.Respirar)
+local Abocanhar = require(Shared.Abocanhar)
 local Interface = require(script.Parent:WaitForChild("Interface"))
 
 local eu = Players.LocalPlayer
@@ -6142,6 +6595,13 @@ RodadaR.OnClientEvent:Connect(function(res)
 end)
 
 local function avisar(t) ui.aviso(t) end
+-- controles travados na mão do Sombra (o servidor também ancora o corpo)
+local function controles(sim)
+	pcall(function()
+		local c = require(eu:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
+		if sim then c:Enable() else c:Disable() end
+	end)
+end
 Evento.OnClientEvent:Connect(function(ev)
 	if type(ev) ~= "table" then return end
 	if ev.tipo == "aviso" then avisar(ev.texto)
@@ -6155,6 +6615,11 @@ Evento.OnClientEvent:Connect(function(ev)
 	elseif ev.tipo == "respirar_fim" then
 		estado.resp = nil
 		ui.respirar(nil)
+	elseif ev.tipo == "abocanhar" and ev.id == eu.UserId then
+		estado.pegou = { t0 = os.clock(), ev = ev, camIni = cam.CFrame }
+		estado.resp = nil
+		ui.respirar(nil)
+		controles(false)
 	elseif ev.tipo == "pegou" then
 		avisar(ev.id == eu.UserId and "Ele te pegou!" or (ev.nome .. " caiu! Ajude a levantar."))
 	elseif ev.tipo == "levantou" then avisar(ev.nome .. " levantou!")
@@ -6171,6 +6636,7 @@ Evento.OnClientEvent:Connect(function(ev)
 			ui.final("derrota")
 		end
 	elseif ev.tipo == "saguao" then
+		if estado.pegou then estado.pegou = nil ui.pegou(nil) controles(true) end
 		ui.fim.Visible = false
 		if ui.telaAtual == "jogo" then ui.tela("saguao") end
 		cam.CameraType = Enum.CameraType.Custom
@@ -6240,7 +6706,29 @@ RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock() - t0
 	local esc = eu:GetAttribute("Escondido")
 	local st = eu:GetAttribute("Estado")
-	if estado.cena then
+	if estado.pegou then
+		-- vítima: corte para a mandíbula enchendo a tela, tremor forte e clarão na mordida, depois tela preta com o título
+		local p, CP = estado.pegou, Config.PEGOU
+		local d = os.clock() - p.t0
+		local a1, a2 = p.ev.agarrar or CP.AGARRAR, (p.ev.agarrar or CP.AGARRAR) + (p.ev.morder or CP.MORDER)
+		if d < a2 then
+			cam.CameraType = Enum.CameraType.Scriptable
+			local s = workspace:FindFirstChild("Sombra")
+			local alvo = s and Abocanhar.camera(s:GetPivot(), CP, Config.SOMBRA.ESCALA) or p.camIni
+			local k = math.clamp(d / CP.ZOOM.TEMPO, 0, 1)
+			local amp = Abocanhar.tremor(0, CP, true) * (d >= a1 and 1 or 0.35)
+			local r = function() return (math.random() * 2 - 1) * amp end
+			cam.CFrame = p.camIni:Lerp(alvo, 1 - (1 - k) ^ 3) * CFrame.Angles(r(), r(), r() * 0.5)
+			ui.pegou("flash", d >= a1 and 1 - (d - a1) / 0.6 or 0)
+		elseif d < a2 + CP.TELA then
+			ui.pegou("tela")
+		else
+			estado.pegou = nil
+			ui.pegou(nil)
+			cam.CameraType = Enum.CameraType.Custom
+			controles(true)
+		end
+	elseif estado.cena then
 		cam.CameraType = Enum.CameraType.Scriptable
 		local k = math.clamp((os.clock() - estado.cena) / 6, 0, 1)
 		local I = Mapa.IGREJA
@@ -6298,7 +6786,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if ui.avisoEm and os.clock() - ui.avisoEm > 3.5 then ui.aviso("") ui.avisoEm = nil end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Clima</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: neve caindo em volta da câmera, rajadas de vento (neve de lado + som), barato no celular
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Clima</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: neve caindo em volta da câmera, rajadas de vento (neve de lado + som), barato no celular
 -- (taxa pela configuração de gráficos) (Story: NOITE-FATIA). Não toca no Lighting.
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -6376,7 +6864,7 @@ RunService.Heartbeat:Connect(function(dt)
 	sopro.Acceleration = dirRajada * 20
 	vento.Volume = 0.22 + 0.5 * k
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: toda a interface (Story: NOITE-FATIA). Tema natalino escuro (vermelho/verde/branco, moldura de geada
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: toda a interface (Story: NOITE-FATIA). Tema natalino escuro (vermelho/verde/branco, moldura de geada
 -- rachada): menu (Jogar, Configurações, Créditos), saguão (votação Começar), HUD (objetivo, chaves, fôlego, bateria,
 -- colegas, vinheta de perigo), botões de toque, caído/reanimar, prenda a respiração, página do diário, fim do capítulo.
 -- Só desenha e chama callbacks; quem fala com o servidor é o Cliente.client.
@@ -6657,6 +7145,24 @@ function I.criar(PG, opts)
 		fim.Visible = true
 	end
 
+	-- PEGOU (NOITE-PEGOU): clarão vermelho na mordida, depois tela preta "O SOMBRA TE PEGOU" com moldura de geada rachada
+	local flash = novo("Frame", { Name = "PegouFlash", Size = UDim2.new(1, 24, 1, 16), Position = UDim2.fromOffset(-12, -8), BackgroundColor3 = Color3.fromRGB(170, 0, 12),
+		BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 20 }, raiz)
+	local preto = novo("Frame", { Name = "Pegou", Size = UDim2.new(1, 24, 1, 16), Position = UDim2.fromOffset(-12, -8), BackgroundColor3 = Color3.new(0, 0, 0),
+		BorderSizePixel = 0, Visible = false, ZIndex = 21 }, raiz)
+	local caixa = painel(preto, "Caixa", UDim2.fromScale(0.72, 0.42), UDim2.fromScale(0.5, 0.5))
+	caixa.BackgroundColor3, caixa.BackgroundTransparency = Color3.fromRGB(8, 10, 16), 0.05
+	novo("UISizeConstraint", { MaxSize = Vector2.new(760, 300) }, caixa)
+	ui.pegouTitulo = texto(caixa, "Titulo", Textos.PEGOU.titulo, UDim2.fromScale(0.9, 0.5), UDim2.fromScale(0.05, 0.1), F.titulo, C.vermelho)
+	ui.pegouTitulo.TextStrokeColor3, ui.pegouTitulo.TextStrokeTransparency = C.geada, 0.55
+	texto(caixa, "Sub", Textos.PEGOU.sub, UDim2.fromScale(0.8, 0.18), UDim2.fromScale(0.1, 0.68), F.texto, C.geada)
+	ui.pegouFlash, ui.pegouTela = flash, preto
+	--- "flash" (x = 0..1 de vermelho) | "tela" (preto com o título) | nil (some)
+	function ui.pegou(modo, x)
+		flash.BackgroundTransparency = modo == "flash" and 1 - 0.75 * math.clamp(x or 1, 0, 1) or 1
+		preto.Visible = modo == "tela"
+	end
+
 	-- AVISO
 	ui.avisoLbl = texto(raiz, "Aviso", "", UDim2.fromScale(0.6, 0.06), UDim2.fromScale(0.2, 0.2), F.forte, C.ouro)
 	ui.avisoLbl.TextStrokeTransparency = 0.4
@@ -6731,7 +7237,7 @@ function I.criar(PG, opts)
 end
 
 return I
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Medo</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o lado do cliente do medo (Story: NOITE-FATIA): vinheta e batimento quando ele está perto, música em
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">Medo</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o lado do cliente do medo (Story: NOITE-FATIA): vinheta e batimento quando ele está perto, música em
 -- camadas pela tensão (estado da IA + distância), eventos do servidor (risada, sino, rangido, silhueta na janela),
 -- pisca-pisca da árvore e do pisca-alerta do ônibus. Sons: Ids.sons.* (originais, tools/gerar_sons.py; id 0 = silencioso):
 -- portas (rangido/batida), chave, página, coração mais forte ao prender a respiração, passos do jogador na neve.
@@ -6740,6 +7246,8 @@ local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local Ids = require(RS:WaitForChild("Shared"):WaitForChild("Ids"))
+local Config = require(RS.Shared:WaitForChild("Config"))
+local Abocanhar = require(RS.Shared:WaitForChild("Abocanhar"))
 local Evento = RS:WaitForChild("Remotos"):WaitForChild("Evento")
 local eu = Players.LocalPlayer
 local cam = workspace.CurrentCamera
@@ -6759,6 +7267,8 @@ local camadas = { ambiente = som("ambiente", "Musica", 0.5, true), tensao = som(
 local coracao = som("coracao", "Efeitos", 0, true)
 local efeitos = { chave = som("chave", "Efeitos", 0.8), pagina = som("pagina", "Efeitos", 0.9) }
 local prendendo = false -- prendendo a respiração no esconderijo: o coração dispara
+local coracaoParadoAte = 0 -- NOITE-PEGOU: o coração da vítima para depois da mordida
+local grito = som("grito", "Efeitos", 1)
 local SINOS = { "sino", "sino_b", "sino_c" }
 
 local function som3D(nome, pos, volume)
@@ -6775,6 +7285,19 @@ local function som3D(nome, pos, volume)
 	s.Parent = a
 	s:Play()
 	task.delay(12, function() a:Destroy() end)
+end
+
+--- tremor curto da câmera de quem está perto (depois da câmera padrão, a cada quadro, sumindo em DURACAO)
+local function tremer(amp, dur)
+	if amp <= 0 then return end
+	local nome, t0 = "TremorPegou", os.clock()
+	pcall(function() RunService:UnbindFromRenderStep(nome) end)
+	RunService:BindToRenderStep(nome, Enum.RenderPriority.Camera.Value + 1, function()
+		local x = 1 - (os.clock() - t0) / dur
+		if x <= 0 then RunService:UnbindFromRenderStep(nome) return end
+		local a = amp * x
+		cam.CFrame = cam.CFrame * CFrame.Angles((math.random() * 2 - 1) * a, (math.random() * 2 - 1) * a, 0)
+	end)
 end
 
 local function silhueta(pos, olhar)
@@ -6820,7 +7343,21 @@ Evento.OnClientEvent:Connect(function(ev)
 		if efeitos[ev.item].SoundId ~= "" then efeitos[ev.item]:Play() end
 	elseif ev.tipo == "respirar" then prendendo = true
 	elseif ev.tipo == "respirar_fim" then prendendo = false
-	elseif ev.tipo == "pegou" and ev.id == eu.UserId then
+	elseif ev.tipo == "abocanhar" and ev.pos then
+		-- NOITE-PEGOU: sino no ponto; na mordida, grito (2D para a vítima, 3D para os outros) e tremor pela distância
+		local CP = Config.PEGOU
+		local vitima = ev.id == eu.UserId
+		som3D(SINOS[math.random(#SINOS)], ev.pos, 1)
+		task.delay(ev.agarrar or CP.AGARRAR, function()
+			if vitima then
+				coracaoParadoAte = os.clock() + CP.CORACAO_PARADO
+				if grito.SoundId ~= "" then grito:Play() end
+			else
+				som3D("grito", ev.pos, 1.4)
+				tremer(Abocanhar.tremor((cam.CFrame.Position - ev.pos).Magnitude, CP), CP.TREMOR.DURACAO)
+			end
+		end)
+	elseif ev.tipo == "pegou" and ev.id == eu.UserId and os.clock() > coracaoParadoAte then
 		local s = SoundService:FindFirstChild("susto")
 		if not s then s = som("susto", "Efeitos", 1) end
 		if s.SoundId ~= "" then s:Play() end
@@ -6861,6 +7398,7 @@ RunService.Heartbeat:Connect(function(dt)
 	camadas.perseguicao.Volume = est == "CHASE" and math.clamp(1.4 - d / 120, 0.2, 0.9) or math.max(0, camadas.perseguicao.Volume - dt * 0.4)
 	coracao.Volume = prendendo and 1 or perto * 0.9
 	coracao.PlaybackSpeed = prendendo and 1.5 or 1 + perto * 0.6
+	if os.clock() < coracaoParadoAte then coracao.Volume = 0 end -- devorado: o coração parou
 	-- passos do jogador na neve (o som padrão de corrida fica mudo)
 	local ch = eu.Character
 	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
@@ -6898,13 +7436,14 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Sombra</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o Sombra no cliente (Story: NOITE-FATIA): animação procedural dos 50 ossos (Bone.Transform, Shared/
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">Sombra</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o Sombra no cliente (Story: NOITE-FATIA): animação procedural dos 50 ossos (Bone.Transform, Shared/
 -- AnimSombra), máscaras e saco presos aos ossos Head/UpperTorso, olhos pulsando na perseguição, sino mais rápido quando
--- ele corre. Longe da câmera anima menos vezes; muito longe, não anima.
+-- ele corre. Sequência "pegou" (NOITE-PEGOU): agarrar/morder/soltar pelo atributo PegarFase. Longe da câmera anima menos vezes; muito longe, não anima.
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local A = require(RS:WaitForChild("Shared"):WaitForChild("AnimSombra"))
-local AG = require(RS.Shared:WaitForChild("Config")).SOMBRA.AGACHAR
+local Config = require(RS.Shared:WaitForChild("Config"))
+local AG = Config.SOMBRA.AGACHAR
 local cam = workspace.CurrentCamera
 
 local Ids = require(RS.Shared:WaitForChild("Ids"))
@@ -6979,7 +7518,13 @@ RunService.RenderStepped:Connect(function(dt)
 		passos:Play()
 	end
 	local modo = A.modo(m:GetAttribute("Estado"), vel, m:GetAttribute("Acao"))
-	local pose, raiz = A.pose(modo, fase, t)
+	local k = nil
+	if A.PEGOU[modo] then
+		local CP = Config.PEGOU
+		local dur = ({ agarrar = CP.AGARRAR, morder = CP.MORDER, soltar = CP.SOLTAR })[modo]
+		k = (workspace:GetServerTimeNow() - (m:GetAttribute("PegarFase") or 0)) / dur
+	end
+	local pose, raiz = A.pose(modo, fase, t, k)
 	A.agachar(pose, raiz, m:GetAttribute("Agachar") or 0, AG.MAX)
 	aplicar(pose, raiz)
 	for _, s in ipairs(segue) do
@@ -6990,4 +7535,4 @@ RunService.RenderStepped:Connect(function(dt)
 	local sino = m:FindFirstChild("Sino", true)
 	if sino then sino.PlaybackSpeed = 0.9 + math.min(vel, 18) / 40 end
 end)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

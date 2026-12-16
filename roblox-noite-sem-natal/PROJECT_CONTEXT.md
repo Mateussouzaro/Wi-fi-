@@ -71,3 +71,14 @@ mascara_mandibula 121479654498395 · saco 135588057145352 (5,5k tris: saco, corr
 - Renders da UI: `production/qa/evidence/noite-ui-*-{celular,pc}.png` (o render não interpreta RichText: a lista do time aparece com tags).
 - Pendente: ver no Studio/celular (animação dos ossos e o agachar, volumes/mixagem dos sons, cor das casas, luzes); test_boot
   "gancho mede o encaixe da porta" falhou 1 vez em ~5 execuções (intermitente, não investigado).
+
+## "Pegou" (2026-12-16) — Story: NOITE-PEGOU — PUBLICADA (Published 12, smoke real Saved 12 PASSOU 60/60)
+- Estilo "mordida com corte" (escolha do dono): sem sangue, sem partículas, sem gore. `Shared/Abocanhar` (máquina pura
+  INICIO->AGARRAR 0,7 s->MORDER 1,1 s->SOLTAR 0,7 s->FIM, timeout 4 s, aborto), `Modules/Pegada` (servidor), Config.PEGOU.
+- Regra: devorado = CAÍDO como antes. Pedaços = cópia do personagem sem juntas (some em 8 s); o corpo real volta como espírito
+  semitransparente onde caiu e os colegas reanimam na janela de sempre. Uma sequência por vez; escondido nunca é agarrado;
+  respiração falhada tira do esconderijo e agarra. IA pausada (Sombra.agarrar/soltar, trava própria) e volta em RETURN/SEARCH.
+- Cliente: vítima com câmera na mandíbula, tremor, clarão vermelho, coração para, tela "O SOMBRA TE PEGOU" 2 s; colegas: sino,
+  grito 3D e tremor pela distância. Som `grito` procedural (gerar_sons.py, último na lista: os outros ficam idênticos).
+- Testes: tests/test_pegou.lua (106) + tests/boot_mock.lua (Boot do mock compartilhado). Render: `noite-pegou-{celular,pc}.png`.
+- Não conferido no Studio/celular: ponto da mão (Config.PEGOU.MAO) vs. a pose do braço, leitura da câmera de perto, mixagem do grito.
