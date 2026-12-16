@@ -1,0 +1,107 @@
+-- NOITE SEM NATAL: todos os números de jogo (Story: NOITE-FATIA). Ajuste aqui, nunca no código.
+-- Fonte do design: o pedido do dono (fatia vertical do Capítulo 1 "A Chegada", Região 1 "Vila do Natal").
+local Config = {}
+
+Config.RODADA = {
+	MAX_JOGADORES = 4,
+	CONTAGEM = 10, -- s de contagem depois que a votação passa
+	CONTAGEM_TODOS = 4, -- s quando todos votaram
+	FRACAO_VOTOS = 0.5, -- fração mínima de votos "Começar" (arredonda para cima, mínimo 1)
+	ESPERA_FIM = 14, -- s na tela de fim antes de voltar ao saguão
+}
+
+Config.JOGADOR = {
+	ANDAR = 12, -- WalkSpeed
+	CORRER = 21,
+	ESTAMINA_MAX = 100,
+	ESTAMINA_GASTO = 20, -- por s correndo
+	ESTAMINA_VOLTA = 13, -- por s parado/andando
+	ESTAMINA_ESPERA = 1.2, -- s sem correr antes de recuperar
+	ESTAMINA_MIN = 12, -- precisa disto para voltar a correr depois de esgotar
+	VEL_MOVENDO = 3, -- studs/s: abaixo disto está parado (não faz barulho)
+}
+
+Config.LANTERNA = {
+	BATERIA_MAX = 100,
+	GASTO = 1.0, -- por s ligada (100 s de luz)
+	PILHA = 50, -- quanto uma pilha recarrega
+	ALCANCE = 48,
+	ANGULO = 58,
+	BRILHO = 2.4,
+	COR = { 255, 236, 200 },
+}
+
+Config.CAIDO = {
+	JANELA = 35, -- s para ser reanimado antes de "apagar" (vira espectador)
+	SEGURAR = 3, -- s segurando o prompt para reanimar
+	DIST = 9, -- distância máxima do reanimador
+	ESTAMINA_VOLTA = 40, -- estamina ao levantar
+	PROTECAO = 4, -- s em que o Sombra ignora quem acabou de levantar
+}
+
+Config.SOMBRA = {
+	TICK = 0.1, -- IA a 10 Hz
+	ESCALA = 0.86, -- o rig tem 9,8 studs com o gorro; as portas têm 8,1
+	VEL = { IDLE = 0, PATROL = 7.5, INVESTIGATE = 10.5, CHASE = 16, SEARCH = 8.5, RETURN = 9.5 },
+	GIRO = 6, -- rad/s
+	VISAO = {
+		ALCANCE = 62, -- studs
+		ALCANCE_LANTERNA = 105, -- lanterna ligada: visto de mais longe
+		ANGULO = 120, -- cone total (graus)
+		PERTO = 9, -- dentro disto, vê em 360° (com linha de visão)
+		LANTERNA_360 = 30, -- a luz da lanterna é notada em 360° até aqui
+		TAXA = 1.6, -- suspeita/s a curta distância
+		TAXA_LANTERNA = 2.0, -- multiplicador com a lanterna ligada
+		TAXA_CORRENDO = 1.4,
+		ESQUECER = 0.35, -- suspeita/s que cai sem ver ninguém
+		INVESTIGAR = 0.35, -- suspeita mínima que vira INVESTIGATE quando o alvo some
+		ALTURA_OLHO = 6.4,
+	},
+	AUDICAO = { CORRER = 46, PORTA = 38, ITEM = 42, ESCONDERIJO = 26, ANDAR = 10, PAREDE = 0.55 },
+	PERDER = 3.5, -- s sem ver o alvo na perseguição -> SEARCH
+	PEGAR = 4.6, -- studs: alcance do bote
+	PEGAR_PAUSA = 2.2, -- s parado depois de pegar alguém
+	IDLE = { 2.5, 5.5 },
+	INVESTIGAR_OLHAR = 3.5, -- s olhando em volta no ponto do barulho
+	BUSCA = { DURACAO = 16, RAIO = 34, CHANCE = 0.4, CHANCE_VIU = 1.0, OLHAR = 2.6, MAX_ESCONDERIJOS = 3 },
+	CHEGOU = 3.2, -- studs: chegou ao destino
+	REPATH = 0.6, -- s entre recálculos na perseguição
+	PRESO = { JANELA = 2.0, DIST = 1.2, TENTATIVAS = 3 },
+	PORTA_DIST = 7,
+	ENTRAR_CASA = 0.55, -- chance de a patrulha entrar numa casa
+	LIMITE_Z_SUL = 188, -- nunca passa disto para o sul (saguão)
+	PATH = { RAIO = 2.2, ALTURA = 7.2, ESPACO = 5 },
+}
+
+Config.RESPIRAR = {
+	DURACAO = 5.5, -- s que o jogador precisa aguentar
+	DURACAO_VIU = 7.5, -- se o Sombra viu o jogador se esconder
+	ZONA = { 0.34, 0.66 }, -- faixa segura do medidor
+	DERIVA = 0.55, -- quanto o medidor foge por s
+	DERIVA_VIU = 0.8,
+	SEGURAR = 0.9, -- quanto segurar o botão empurra por s
+	FORA_MAX = 1.1, -- s fora da faixa = falhou
+	FOLGA_REDE = 1.5,
+}
+
+Config.OBJETIVOS = { CHAVES = 3, PAGINAS = 3, DIST_PEGAR = 11, PILHAS = 4 }
+
+Config.MEDO = {
+	INTERVALO = { 38, 75 }, -- s entre eventos no começo
+	INTERVALO_FIM = { 18, 36 }, -- quando a tensão chega ao máximo
+	TENSAO_TEMPO = 720, -- s para a tensão subir só pelo tempo
+	PESOS = { piscar = 4, risada = 2, porta = 3, silhueta = 2, sino = 2 },
+	DIST_MIN = 35, -- eventos longe o bastante para não parecerem bugs
+	DIST_MAX = 110,
+}
+
+Config.MUNDO = {
+	X = { -200, 200 }, -- limites jogáveis
+	Z = { -252, 246 },
+	BORDA_FLORESTA = 64, -- floresta além do limite
+	ALTURA_PAREDE = 80,
+	PINHEIROS = 118,
+	ORCAMENTO_PARTES = 4200, -- log no Diagnostico; o smoke falha acima disto
+}
+
+return Config

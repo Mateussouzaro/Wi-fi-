@@ -1,4 +1,111 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">384</int></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedFirst" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">ReplicatedFirst</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json + assets/modelos/ids.json. NÃO EDITAR.
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">384</int></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedFirst" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">ReplicatedFirst</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: todos os números de jogo (Story: NOITE-FATIA). Ajuste aqui, nunca no código.
+-- Fonte do design: o pedido do dono (fatia vertical do Capítulo 1 "A Chegada", Região 1 "Vila do Natal").
+local Config = {}
+
+Config.RODADA = {
+	MAX_JOGADORES = 4,
+	CONTAGEM = 10, -- s de contagem depois que a votação passa
+	CONTAGEM_TODOS = 4, -- s quando todos votaram
+	FRACAO_VOTOS = 0.5, -- fração mínima de votos "Começar" (arredonda para cima, mínimo 1)
+	ESPERA_FIM = 14, -- s na tela de fim antes de voltar ao saguão
+}
+
+Config.JOGADOR = {
+	ANDAR = 12, -- WalkSpeed
+	CORRER = 21,
+	ESTAMINA_MAX = 100,
+	ESTAMINA_GASTO = 20, -- por s correndo
+	ESTAMINA_VOLTA = 13, -- por s parado/andando
+	ESTAMINA_ESPERA = 1.2, -- s sem correr antes de recuperar
+	ESTAMINA_MIN = 12, -- precisa disto para voltar a correr depois de esgotar
+	VEL_MOVENDO = 3, -- studs/s: abaixo disto está parado (não faz barulho)
+}
+
+Config.LANTERNA = {
+	BATERIA_MAX = 100,
+	GASTO = 1.0, -- por s ligada (100 s de luz)
+	PILHA = 50, -- quanto uma pilha recarrega
+	ALCANCE = 48,
+	ANGULO = 58,
+	BRILHO = 2.4,
+	COR = { 255, 236, 200 },
+}
+
+Config.CAIDO = {
+	JANELA = 35, -- s para ser reanimado antes de "apagar" (vira espectador)
+	SEGURAR = 3, -- s segurando o prompt para reanimar
+	DIST = 9, -- distância máxima do reanimador
+	ESTAMINA_VOLTA = 40, -- estamina ao levantar
+	PROTECAO = 4, -- s em que o Sombra ignora quem acabou de levantar
+}
+
+Config.SOMBRA = {
+	TICK = 0.1, -- IA a 10 Hz
+	ESCALA = 0.86, -- o rig tem 9,8 studs com o gorro; as portas têm 8,1
+	VEL = { IDLE = 0, PATROL = 7.5, INVESTIGATE = 10.5, CHASE = 16, SEARCH = 8.5, RETURN = 9.5 },
+	GIRO = 6, -- rad/s
+	VISAO = {
+		ALCANCE = 62, -- studs
+		ALCANCE_LANTERNA = 105, -- lanterna ligada: visto de mais longe
+		ANGULO = 120, -- cone total (graus)
+		PERTO = 9, -- dentro disto, vê em 360° (com linha de visão)
+		LANTERNA_360 = 30, -- a luz da lanterna é notada em 360° até aqui
+		TAXA = 1.6, -- suspeita/s a curta distância
+		TAXA_LANTERNA = 2.0, -- multiplicador com a lanterna ligada
+		TAXA_CORRENDO = 1.4,
+		ESQUECER = 0.35, -- suspeita/s que cai sem ver ninguém
+		INVESTIGAR = 0.35, -- suspeita mínima que vira INVESTIGATE quando o alvo some
+		ALTURA_OLHO = 6.4,
+	},
+	AUDICAO = { CORRER = 46, PORTA = 38, ITEM = 42, ESCONDERIJO = 26, ANDAR = 10, PAREDE = 0.55 },
+	PERDER = 3.5, -- s sem ver o alvo na perseguição -> SEARCH
+	PEGAR = 4.6, -- studs: alcance do bote
+	PEGAR_PAUSA = 2.2, -- s parado depois de pegar alguém
+	IDLE = { 2.5, 5.5 },
+	INVESTIGAR_OLHAR = 3.5, -- s olhando em volta no ponto do barulho
+	BUSCA = { DURACAO = 16, RAIO = 34, CHANCE = 0.4, CHANCE_VIU = 1.0, OLHAR = 2.6, MAX_ESCONDERIJOS = 3 },
+	CHEGOU = 3.2, -- studs: chegou ao destino
+	REPATH = 0.6, -- s entre recálculos na perseguição
+	PRESO = { JANELA = 2.0, DIST = 1.2, TENTATIVAS = 3 },
+	PORTA_DIST = 7,
+	ENTRAR_CASA = 0.55, -- chance de a patrulha entrar numa casa
+	LIMITE_Z_SUL = 188, -- nunca passa disto para o sul (saguão)
+	PATH = { RAIO = 2.2, ALTURA = 7.2, ESPACO = 5 },
+}
+
+Config.RESPIRAR = {
+	DURACAO = 5.5, -- s que o jogador precisa aguentar
+	DURACAO_VIU = 7.5, -- se o Sombra viu o jogador se esconder
+	ZONA = { 0.34, 0.66 }, -- faixa segura do medidor
+	DERIVA = 0.55, -- quanto o medidor foge por s
+	DERIVA_VIU = 0.8,
+	SEGURAR = 0.9, -- quanto segurar o botão empurra por s
+	FORA_MAX = 1.1, -- s fora da faixa = falhou
+	FOLGA_REDE = 1.5,
+}
+
+Config.OBJETIVOS = { CHAVES = 3, PAGINAS = 3, DIST_PEGAR = 11, PILHAS = 4 }
+
+Config.MEDO = {
+	INTERVALO = { 38, 75 }, -- s entre eventos no começo
+	INTERVALO_FIM = { 18, 36 }, -- quando a tensão chega ao máximo
+	TENSAO_TEMPO = 720, -- s para a tensão subir só pelo tempo
+	PESOS = { piscar = 4, risada = 2, porta = 3, silhueta = 2, sino = 2 },
+	DIST_MIN = 35, -- eventos longe o bastante para não parecerem bugs
+	DIST_MAX = 110,
+}
+
+Config.MUNDO = {
+	X = { -200, 200 }, -- limites jogáveis
+	Z = { -252, 246 },
+	BORDA_FLORESTA = 64, -- floresta além do limite
+	ALTURA_PAREDE = 80,
+	PINHEIROS = 118,
+	ORCAMENTO_PARTES = 4200, -- log no Diagnostico; o smoke falha acima disto
+}
+
+return Config
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json + assets/modelos/ids.json. NÃO EDITAR.
 -- Id 0 = ainda não existe no Roblox.
 return {
 	universo = 10780913958,
@@ -35,7 +142,859 @@ return {
 		vila_presente_rasgado = 86346303283815,
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">SombraRig</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/sombra_rig.json (Story: NOITE-SOMBRA). NÃO EDITAR.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">Mapa</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: planta da Região 1 "Vila do Natal" (Story: NOITE-FATIA). Dados + funções puras (sem Instances):
+-- ruas, praça, casas, saguão, portão, prefeitura, igreja, postes, nós da patrulha, pontos das chaves/páginas/pilhas.
+-- Chão da vila em y = 0. Frente das casas = -Z local; yaw gira a frente para a rua (-pi/2 = leste, pi/2 = oeste,
+-- 0 = norte, pi = sul). Norte = -Z (igreja), sul = +Z (ônibus).
+local Mapa = {}
+local VilaDados = require(script.Parent.VilaDados)
+local PI = math.pi
+
+Mapa.RUAS = { -- { x0, z0, x1, z1, largura }
+	{ 0, 236, 0, -246, 22 }, -- Rua Principal (ônibus -> igreja)
+	{ -176, 0, 176, 0, 20 }, -- Rua da Praça
+	{ -150, 110, 150, 110, 18 }, -- Rua de Baixo
+}
+Mapa.PRACA = { x = 0, z = 0, raio = 44 }
+Mapa.ARVORE = { 0, 0 }
+Mapa.CORETO = { 26, -24, PI * 0.25 }
+Mapa.BONECO = { -24, -26, PI * 0.8 }
+
+-- tinta = cor da madeira (multiplica a textura de base cinza do kit)
+Mapa.CASAS = {
+	{ id = "casa1", tipo = "casa_vila", x = -44, z = 74, yaw = -PI / 2, tinta = { 196, 120, 112 } },
+	{ id = "casa2", tipo = "chale", x = 37, z = 70, yaw = PI / 2, tinta = { 150, 170, 196 } },
+	{ id = "casa3", tipo = "loja", x = -40, z = 162, yaw = -PI / 2, tinta = { 210, 196, 160 } },
+	{ id = "casa4", tipo = "casa_vila", x = 44, z = 166, yaw = PI / 2, tinta = { 140, 178, 150 } },
+	{ id = "casa5", tipo = "chale", x = -104, z = 140, yaw = 0, tinta = { 200, 170, 140 } },
+	{ id = "casa6", tipo = "casa_vila", x = 104, z = 80, yaw = PI, tinta = { 172, 160, 205 } },
+	{ id = "casa7", tipo = "loja", x = -102, z = -38, yaw = PI, tinta = { 185, 140, 120 } },
+	{ id = "casa8", tipo = "casa_vila", x = 102, z = -42, yaw = PI, tinta = { 220, 210, 190 } },
+	{ id = "casa9", tipo = "chale", x = -104, z = 40, yaw = 0, tinta = { 160, 150, 140 } },
+}
+
+Mapa.SAGUAO = {
+	spawn = { 0, 3, 226 },
+	onibus = { 15, 214, 0.08 }, -- x, z, yaw (ônibus quebrado no acostamento)
+	placa = { -17, 192, PI }, -- "Vila do Natal", de frente para quem chega
+	barreira_z = 200, -- quem não está na rodada não passa daqui
+	area = { -40, 40, 200, 246 }, -- x0, x1, z0, z1
+}
+Mapa.PORTAO = { x = 0, z = -122, largura = 22 }
+Mapa.PREFEITURA = { tipo = "loja", x = -46, z = -170, yaw = -PI / 2, tinta = { 170, 170, 182 } }
+Mapa.IGREJA = { x = 0, z = -212 } -- torre do relógio virada para o sul (+Z)
+Mapa.FIM = { 0, -184, 14 } -- x, z, raio: chegar aqui (escadaria da igreja) encerra o capítulo
+
+-- caminhonetes abandonadas: x, z, yaw
+Mapa.CAMINHONETES = { { 14, 132, 0.12 }, { -14, -64, PI + 0.3 }, { 128, 12, PI / 2 + 0.15 }, { -150, 104, -PI / 2 + 0.2 } }
+Mapa.BANCOS = {}
+for i = 0, 5 do
+	local a = (i + 0.5) * PI / 3
+	table.insert(Mapa.BANCOS, { math.cos(a) * 33, math.sin(a) * 33, -a - PI / 2 })
+end
+Mapa.PRESENTES = { { 6, 14 }, { -8, 11 }, { 11, -6 }, { -12, -9 }, { 3, -15 }, { -40, 58 }, { 30, 125 }, { 92, -12 }, { -86, 16 }, { 8, 200 } }
+
+local function cfDe(x, z, yaw, y) return CFrame.new(x, y or 0, z) * CFrame.Angles(0, yaw or 0, 0) end
+Mapa.cfDe = cfDe
+
+--- CFrame da casa i (origem no chão, centro da planta)
+function Mapa.cfCasa(i)
+	local c = Mapa.CASAS[i]
+	return cfDe(c.x, c.z, c.yaw)
+end
+function Mapa.cfPrefeitura() return cfDe(Mapa.PREFEITURA.x, Mapa.PREFEITURA.z, Mapa.PREFEITURA.yaw) end
+
+local function v3(t) return Vector3.new(t[1], t[2], t[3]) end
+Mapa.v3 = v3
+
+--- todas as construções do kit com porta: casas + prefeitura -> { id, tipo, cf, norte }
+function Mapa.construcoes()
+	local t = {}
+	for i, c in ipairs(Mapa.CASAS) do table.insert(t, { id = c.id, tipo = c.tipo, cf = Mapa.cfCasa(i), tinta = c.tinta }) end
+	local p = Mapa.PREFEITURA
+	table.insert(t, { id = "prefeitura", tipo = p.tipo, cf = Mapa.cfPrefeitura(), tinta = p.tinta, norte = true })
+	return t
+end
+
+--- postes ao longo das ruas (fora da praça) e em volta dela -> { x, z, yaw, aceso }
+function Mapa.postes()
+	local t = {}
+	local n = 0
+	local function add(x, z, yaw)
+		n += 1
+		-- 1 em cada 4 queimado (só pisca nos eventos)
+		table.insert(t, { x, z, yaw, n % 4 ~= 2 })
+	end
+	for z = 182, -110, -38 do
+		if math.abs(z) > 52 then add((z // 38) % 2 == 0 and 14 or -14, z, 0) end
+	end
+	for x = -138, 138, 46 do
+		if math.abs(x) > 40 then add(x, 110 + ((x // 46) % 2 == 0 and 12 or -12), 0) end
+	end
+	for x = -168, 168, 42 do
+		if math.abs(x) > 52 then add(x, (x // 42) % 2 == 0 and 13 or -13, 0) end
+	end
+	for i = 0, 5 do
+		local a = i * PI / 3
+		add(math.cos(a) * 40, math.sin(a) * 40, -a)
+	end
+	for _, p in ipairs({ { -60, -140 }, { -20, -160 }, { 20, -170 }, { 18, -196 }, { -18, -196 } }) do add(p[1], p[2], 0) end
+	return t
+end
+
+--- pontos da patrulha nas ruas -> { pos = Vector3, norte = bool (só depois do portão) }
+function Mapa.nosRua()
+	local t = {}
+	local function add(x, z, norte) table.insert(t, { pos = Vector3.new(x, 0, z), norte = norte == true }) end
+	for _, p in ipairs({ { 0, 178 }, { 0, 140 }, { 0, 110 }, { 0, 58 }, { 52, 0 }, { -52, 0 }, { 0, -56 }, { 30, 30 }, { -30, -30 },
+		{ -70, 110 }, { -138, 110 }, { 70, 110 }, { 138, 110 }, { -92, 0 }, { -160, 0 }, { 92, 0 }, { 160, 0 }, { 0, -100 } }) do
+		add(p[1], p[2])
+	end
+	for _, p in ipairs({ { 0, -146 }, { -22, -168 }, { 22, -186 }, { 0, -196 } }) do add(p[1], p[2], true) end
+	return t
+end
+
+--- portas (mundo) da construção b -> { nome, dobradica, centro, fora, dentro, abre (Vector3), largura }
+function Mapa.portas(b)
+	local info = VilaDados[b.tipo]
+	local t = {}
+	for _, p in ipairs(info.portas or {}) do
+		local centro = b.cf * v3(p.centro_fechada_roblox)
+		local fora = b.cf * v3(p.fora_roblox)
+		local dentro = centro + (centro - fora) * Vector3.new(1, 0, 1) * 0.9
+		table.insert(t, { nome = p.nome, dobradica = b.cf * v3(p.dobradica_roblox), centro = centro, fora = Vector3.new(fora.X, 0, fora.Z),
+			dentro = Vector3.new(dentro.X, centro.Y - p.altura / 2, dentro.Z), largura = p.largura, abre = b.cf:VectorToWorldSpace(v3(p.abre_para_roblox)) })
+	end
+	return t
+end
+
+--- esconderijos (mundo) da construção b -> { id, tipo, centro, entrada, frente, tamanho }
+function Mapa.esconderijos(b)
+	local info = VilaDados[b.tipo]
+	local t = {}
+	for _, e in ipairs(info.esconderijos or {}) do
+		table.insert(t, { id = b.id .. "/" .. e.nome, casa = b.id, tipo = e.tipo, centro = b.cf * v3(e.centro_roblox), entrada = b.cf * v3(e.entrada_roblox),
+			frente = b.cf:VectorToWorldSpace(v3(e.frente_roblox)), tamanho = v3(e.tamanho_vao) })
+	end
+	return t
+end
+
+--- caixas de colisão da construção b no referencial local -> { cf, tamanho, parte, nome }
+function Mapa.caixas(tipo)
+	local t = {}
+	for _, c in ipairs(VilaDados[tipo].colisao or {}) do
+		local k = c.cframe_roblox
+		table.insert(t, { cf = CFrame.new(k[1], k[2], k[3], k[4], k[5], k[6], k[7], k[8], k[9], k[10], k[11], k[12]), tamanho = v3(c.tamanho_roblox), parte = c.parte, nome = c.nome })
+	end
+	return t
+end
+
+local function dentroDe(caixa, p, folga)
+	local l = caixa.cf:PointToObjectSpace(p)
+	local s = caixa.tamanho / 2 + Vector3.new(folga, folga, folga)
+	return math.abs(l.X) <= s.X and math.abs(l.Y) <= s.Y and math.abs(l.Z) <= s.Z
+end
+Mapa.dentroDe = dentroDe
+
+--- pontos livres no chão dos cômodos (local da construção): grade 3x2 por cômodo, fora de móveis/paredes/escada.
+function Mapa.pontosLocais(tipo)
+	local info = VilaDados[tipo]
+	local caixas = Mapa.caixas(tipo)
+	local t = {}
+	for _, c in ipairs(info.comodos or {}) do
+		local cx, cy, cz = c.centro_roblox[1], c.centro_roblox[2], c.centro_roblox[3]
+		local sx, sz = c.tamanho[1], c.tamanho[3]
+		for _, fx in ipairs({ -0.28, 0.28 }) do
+			for _, fz in ipairs({ -0.3, 0, 0.3 }) do
+				local p = Vector3.new(cx + fx * sx, cy + 0.6, cz + fz * sz)
+				local livre = true
+				for _, cx2 in ipairs(caixas) do
+					if cx2.parte ~= "Collision_Floors" and dentroDe(cx2, p, 1.2) then livre = false break end
+				end
+				if livre then table.insert(t, { pos = p, comodo = c.nome }) end
+			end
+		end
+	end
+	return t
+end
+
+--- pontos (mundo) dentro da construção b
+function Mapa.pontosCasa(b)
+	local t = {}
+	for _, p in ipairs(Mapa.pontosLocais(b.tipo)) do table.insert(t, { pos = b.cf * p.pos, comodo = p.comodo, casa = b.id }) end
+	return t
+end
+
+--- sorteio da rodada: 3 chaves em 3 casas diferentes, páginas (prefeitura + igreja) e pilhas. rng() -> [0, 1)
+function Mapa.sortear(rng, nChaves, nPaginas, nPilhas)
+	local cons = Mapa.construcoes()
+	local casas = {}
+	for _, b in ipairs(cons) do if not b.norte then table.insert(casas, b) end end
+	local ordem = {}
+	for i = 1, #casas do ordem[i] = i end
+	for i = #ordem, 2, -1 do
+		local j = math.floor(rng() * i) + 1
+		ordem[i], ordem[j] = ordem[j], ordem[i]
+	end
+	local function escolher(b)
+		local pts = Mapa.pontosCasa(b)
+		return pts[math.floor(rng() * #pts) + 1]
+	end
+	local r = { chaves = {}, paginas = {}, pilhas = {} }
+	for i = 1, nChaves do table.insert(r.chaves, escolher(casas[ordem[i]])) end
+	for i = 1, nPilhas do
+		local b = casas[ordem[((nChaves + i - 1) % #casas) + 1]]
+		table.insert(r.pilhas, escolher(b))
+	end
+	local pref = cons[#cons]
+	local pp = Mapa.pontosCasa(pref)
+	local usados = {}
+	for i = 1, math.min(nPaginas - 1, #pp) do
+		local k
+		repeat k = math.floor(rng() * #pp) + 1 until not usados[k]
+		usados[k] = true
+		table.insert(r.paginas, pp[k])
+	end
+	-- a última página fica no altar da igreja
+	table.insert(r.paginas, { pos = Vector3.new(Mapa.IGREJA.x, 2.2, Mapa.IGREJA.z + 6), comodo = "altar", casa = "igreja" })
+	return r
+end
+
+--- dentro do limite jogável?
+function Mapa.dentroDoMapa(x, z, folga)
+	local C = require(script.Parent.Config).MUNDO
+	folga = folga or 0
+	return x >= C.X[1] + folga and x <= C.X[2] - folga and z >= C.Z[1] + folga and z <= C.Z[2] - folga
+end
+
+--- distância (xz) do ponto até o eixo da rua mais próxima, e a largura dela
+function Mapa.distRua(x, z)
+	local best, larg = math.huge, 0
+	for _, r in ipairs(Mapa.RUAS) do
+		local ax, az, bx, bz = r[1], r[2], r[3], r[4]
+		local dx, dz = bx - ax, bz - az
+		local t = math.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1)
+		local px, pz = ax + dx * t - x, az + dz * t - z
+		local d = math.sqrt(px * px + pz * pz)
+		if d < best then best, larg = d, r[5] end
+	end
+	return best, larg
+end
+
+--- pegadas na neve (trilhas que saem das casas): lista { x, z, yaw }
+function Mapa.pegadas()
+	local t = {}
+	local function trilha(x0, z0, x1, z1)
+		local dx, dz = x1 - x0, z1 - z0
+		local d = math.sqrt(dx * dx + dz * dz)
+		local yaw = math.atan2(-dx, -dz)
+		for s = 0, d, 5 do table.insert(t, { x0 + dx * s / d, z0 + dz * s / d, yaw }) end
+	end
+	trilha(-30, 74, -8, 60)
+	trilha(-92, 128, -70, 112)
+	trilha(8, 150, 30, 166)
+	trilha(90, -26, 60, -8)
+	trilha(-12, -100, -8, -60)
+	return t
+end
+
+return Mapa
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Objetivos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: objetivos do Capítulo 1 "A Chegada" (Story: NOITE-FATIA), lógica PURA e autoritativa no servidor:
+-- 3 chaves de latão -> destrancar o portão da prefeitura -> 3 páginas do Diário do Prefeito -> chegar à torre do relógio.
+local O = {}
+O.ETAPAS = { "chaves", "portao", "paginas", "torre", "fim" }
+
+--- sorteio = Mapa.sortear(...) (posições da rodada)
+function O.novo(sorteio, cfg)
+	local o = { etapa = "chaves", chaves = {}, paginas = {}, pilhas = {}, nChaves = 0, nPaginas = 0, cfg = cfg, ordemPaginas = {} }
+	for i, p in ipairs(sorteio.chaves) do o.chaves[i] = { pos = p.pos, casa = p.casa, pego = false } end
+	for i, p in ipairs(sorteio.paginas) do o.paginas[i] = { pos = p.pos, casa = p.casa, pego = false } end
+	for i, p in ipairs(sorteio.pilhas or {}) do o.pilhas[i] = { pos = p.pos, casa = p.casa, pego = false } end
+	return o
+end
+
+local function perto(item, pos, cfg)
+	return pos == nil or (item.pos - pos).Magnitude <= cfg.DIST_PEGAR
+end
+
+--- pos = posição do jogador (validação de distância no servidor)
+function O.pegarChave(o, i, pos)
+	local c = o.chaves[i]
+	if o.etapa ~= "chaves" then return false, "etapa" end
+	if not c or c.pego then return false, "inexistente" end
+	if not perto(c, pos, o.cfg) then return false, "longe" end
+	c.pego = true
+	o.nChaves += 1
+	if o.nChaves >= #o.chaves then o.etapa = "portao" end
+	return true
+end
+
+function O.abrirPortao(o)
+	if o.etapa ~= "portao" then return false, o.etapa == "chaves" and "faltam_chaves" or "etapa" end
+	o.etapa = "paginas"
+	return true
+end
+
+--- devolve o número da página no diário (ordem em que foram achadas)
+function O.pegarPagina(o, i, pos)
+	local p = o.paginas[i]
+	if o.etapa ~= "paginas" then return false, "etapa" end
+	if not p or p.pego then return false, "inexistente" end
+	if not perto(p, pos, o.cfg) then return false, "longe" end
+	p.pego = true
+	o.nPaginas += 1
+	table.insert(o.ordemPaginas, i)
+	if o.nPaginas >= #o.paginas then o.etapa = "torre" end
+	return true, o.nPaginas
+end
+
+function O.pegarPilha(o, i, pos)
+	local p = o.pilhas[i]
+	if not p or p.pego then return false, "inexistente" end
+	if not perto(p, pos, o.cfg) then return false, "longe" end
+	p.pego = true
+	return true
+end
+
+function O.chegarTorre(o)
+	if o.etapa ~= "torre" then return false, "etapa" end
+	o.etapa = "fim"
+	return true
+end
+
+--- texto do objetivo atual (HUD)
+function O.texto(o)
+	if o.etapa == "chaves" then
+		return string.format("Encontre as chaves de latão nas casas (%d/%d)", o.nChaves, #o.chaves)
+	elseif o.etapa == "portao" then
+		return "Destranque o portão da prefeitura, ao norte da praça"
+	elseif o.etapa == "paginas" then
+		return string.format("Encontre as páginas do Diário do Prefeito (%d/%d)", o.nPaginas, #o.paginas)
+	elseif o.etapa == "torre" then
+		return "Chegue à torre do relógio da igreja"
+	end
+	return "Capítulo 1 concluído"
+end
+
+--- progresso 0..1 (sobe a tensão dos eventos de medo)
+function O.progresso(o)
+	local i = table.find(O.ETAPAS, o.etapa) or 1
+	local sub = 0
+	if o.etapa == "chaves" then sub = o.nChaves / math.max(1, #o.chaves) end
+	if o.etapa == "paginas" then sub = o.nPaginas / math.max(1, #o.paginas) end
+	return math.clamp((i - 1 + sub) / (#O.ETAPAS - 1), 0, 1)
+end
+
+function O.resumo(o)
+	return { etapa = o.etapa, texto = O.texto(o), chaves = o.nChaves, totalChaves = #o.chaves, paginas = o.nPaginas,
+		totalPaginas = #o.paginas, lidas = table.clone(o.ordemPaginas) }
+end
+
+return O
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Percepcao</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: percepção do Sombra, funções PURAS (Story: NOITE-FATIA). Cone de visão + linha de visão (injetada),
+-- lanterna deixa o jogador mais visível; audição por raio, abafada por paredes.
+local P = {}
+
+--- taxa de suspeita/s com que o Sombra nota o alvo (0 = não vê) e a distância.
+--- alvo = { pos, lanterna, correndo, escondido, ignorar }; linha(a, b) -> true se nada bloqueia.
+function P.taxaVisao(sPos, sLook, alvo, cfg, linha)
+	local V = cfg.VISAO
+	if alvo.escondido or alvo.ignorar then return 0, math.huge end
+	local d = alvo.pos - sPos
+	local dist = d.Magnitude
+	local alcance = alvo.lanterna and V.ALCANCE_LANTERNA or V.ALCANCE
+	if dist > alcance then return 0, dist end
+	local plano = Vector3.new(d.X, 0, d.Z)
+	local olhar = Vector3.new(sLook.X, 0, sLook.Z)
+	local noCone = false
+	if plano.Magnitude < 1e-3 then
+		noCone = true
+	elseif olhar.Magnitude > 1e-3 then
+		local cosA = plano.Unit:Dot(olhar.Unit)
+		noCone = cosA >= math.cos(math.rad(V.ANGULO / 2))
+	end
+	local perto = dist <= V.PERTO or (alvo.lanterna and dist <= V.LANTERNA_360)
+	if not noCone and not perto then return 0, dist end
+	if linha and not linha(sPos, alvo.pos) then return 0, dist end
+	local taxa = V.TAXA * (1 - dist / alcance) ^ 0.7 + 0.25
+	if alvo.lanterna then taxa = taxa * V.TAXA_LANTERNA end
+	if alvo.correndo then taxa = taxa * V.TAXA_CORRENDO end
+	if dist <= V.PERTO then taxa = math.max(taxa, 12) end
+	return taxa, dist
+end
+
+--- barulho mais forte ouvido: ruidos = { {pos, raio, tipo} } -> { pos, forca (0..1), tipo } | nil
+function P.ouvir(sPos, ruidos, cfg, linha)
+	local best = nil
+	for _, r in ipairs(ruidos or {}) do
+		local d = (r.pos - sPos).Magnitude
+		local raio = r.raio
+		if linha and not linha(sPos, r.pos) then raio = raio * cfg.AUDICAO.PAREDE end
+		if d <= raio then
+			local f = 1 - d / raio
+			if not best or f > best.forca then best = { pos = r.pos, forca = f, tipo = r.tipo } end
+		end
+	end
+	return best
+end
+
+return P
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: remotos (Story: NOITE-FATIA). O cliente só PEDE (Acao); o servidor valida e decide.
+--   Acao      cliente -> servidor: ("votar", bool) ("correr", bool) ("lanterna") ("sair") ("respirar", "ok"|"falhou") ("ler", i)
+--   Rodada    servidor -> todos:   resumo da rodada + objetivos
+--   Evento    servidor -> clientes: { tipo = "medo" | "aviso" | "respirar" | "pagina" | "pegou" | "fim" | "esconder" ... }
+local Remotes = {}
+Remotes.EVENTOS = { "Acao", "Rodada", "Evento" }
+
+function Remotes.criar(RS)
+	local pasta = RS:FindFirstChild("Remotos") or Instance.new("Folder")
+	pasta.Name = "Remotos"
+	for _, n in ipairs(Remotes.EVENTOS) do
+		if not pasta:FindFirstChild(n) then
+			local r = Instance.new("RemoteEvent")
+			r.Name = n
+			r.Parent = pasta
+		end
+	end
+	pasta.Parent = RS
+	return pasta
+end
+
+return Remotes
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Respirar</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: minijogo "prenda a respiração" (Story: NOITE-FATIA), lógica PURA usada pelo cliente (desenho) e pelos
+-- testes. O medidor sobe sozinho (pânico); segurar o botão o empurra para baixo; sair da faixa segura por tempo demais
+-- = o Sombra escuta. Aguentar até o fim = ele vai embora.
+local R = {}
+
+function R.novo(cfg, viu)
+	return { v = 0.5, t = 0, fora = 0, dur = viu and cfg.DURACAO_VIU or cfg.DURACAO, deriva = viu and cfg.DERIVA_VIU or cfg.DERIVA, fim = nil }
+end
+
+--- avança dt segundos; segurando = botão pressionado. -> "ok" | "falhou" | nil (continua)
+function R.passo(st, cfg, dt, segurando)
+	if st.fim then return st.fim end
+	st.t += dt
+	local onda = 1 + 0.6 * math.sin(st.t * 2.7) + 0.3 * math.sin(st.t * 6.1)
+	st.v += (st.deriva * onda - (segurando and cfg.SEGURAR or 0)) * dt
+	st.v = math.clamp(st.v, 0, 1)
+	if st.v < cfg.ZONA[1] or st.v > cfg.ZONA[2] then
+		st.fora += dt
+	else
+		st.fora = math.max(0, st.fora - dt * 0.5)
+	end
+	if st.fora >= cfg.FORA_MAX then
+		st.fim = "falhou"
+	elseif st.t >= st.dur then
+		st.fim = "ok"
+	end
+	return st.fim
+end
+
+return R
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Rodada</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: saguão -> votação "Começar" -> contagem -> rodada -> fim, e o estado de cada jogador (vivo, escondido,
+-- caído, apagado). Máquina de estados PURA (Story: NOITE-FATIA); Modules/Partida executa os eventos que ela devolve.
+local R = {}
+R.FASES = { LOBBY = { CONTAGEM = true }, CONTAGEM = { LOBBY = true, JOGANDO = true }, JOGANDO = { FIM = true, LOBBY = true }, FIM = { LOBBY = true } }
+
+function R.nova(agora)
+	return { fase = "LOBBY", desde = agora or 0, votos = {}, jogadores = {}, ordem = {}, contagemFim = nil, fimAte = nil, resultado = nil, inicio = nil }
+end
+
+local function mudar(r, fase, agora)
+	assert(R.FASES[r.fase][fase], "Rodada: fase inválida " .. r.fase .. " -> " .. fase)
+	r.fase, r.desde = fase, agora
+end
+
+function R.entrar(r, id)
+	if r.jogadores[id] then return end
+	r.jogadores[id] = { estado = "saguao" }
+	table.insert(r.ordem, id)
+end
+
+function R.sair(r, id)
+	r.jogadores[id] = nil
+	r.votos[id] = nil
+	local i = table.find(r.ordem, id)
+	if i then table.remove(r.ordem, i) end
+end
+
+local function presentes(r)
+	local n = 0
+	for _ in pairs(r.jogadores) do n = n + 1 end
+	return n
+end
+
+--- votos necessários para começar com n jogadores no servidor
+function R.necessarios(n, cfg) return math.max(1, math.ceil(n * cfg.FRACAO_VOTOS)) end
+
+function R.votar(r, id, sim)
+	if not r.jogadores[id] or (r.fase ~= "LOBBY" and r.fase ~= "CONTAGEM") then return false end
+	r.votos[id] = sim and true or nil
+	return true
+end
+
+function R.nVotos(r)
+	local n = 0
+	for id in pairs(r.votos) do if r.jogadores[id] then n = n + 1 end end
+	return n
+end
+
+--- participantes da rodada
+function R.participantes(r)
+	local t = {}
+	for _, id in ipairs(r.ordem) do
+		local j = r.jogadores[id]
+		if j and j.estado ~= "saguao" and j.estado ~= "espera" then table.insert(t, id) end
+	end
+	return t
+end
+
+function R.ativo(r, id)
+	local j = r.jogadores[id]
+	return r.fase == "JOGANDO" and j ~= nil and (j.estado == "vivo" or j.estado == "escondido")
+end
+
+function R.cair(r, id, agora, cfg)
+	local j = r.jogadores[id]
+	if r.fase ~= "JOGANDO" or not j or (j.estado ~= "vivo" and j.estado ~= "escondido") then return false end
+	j.estado, j.caiuEm, j.ate, j.esconderijo = "caido", agora, agora + cfg.JANELA, nil
+	return true
+end
+
+function R.reviver(r, id, por, agora, cfg, dist)
+	local j, k = r.jogadores[id], r.jogadores[por]
+	if r.fase ~= "JOGANDO" or id == por or not j or not k or j.estado ~= "caido" or k.estado ~= "vivo" then return false, "estado" end
+	if agora > j.ate then return false, "tarde" end
+	if dist and dist > cfg.DIST then return false, "longe" end
+	j.estado, j.protegidoAte, j.ate = "vivo", agora + cfg.PROTECAO, nil
+	return true
+end
+
+function R.esconder(r, id, spot)
+	local j = r.jogadores[id]
+	if r.fase ~= "JOGANDO" or not j or j.estado ~= "vivo" then return false end
+	j.estado, j.esconderijo = "escondido", spot
+	return true
+end
+
+function R.sairEsconderijo(r, id)
+	local j = r.jogadores[id]
+	if not j or j.estado ~= "escondido" then return false end
+	j.estado, j.esconderijo = "vivo", nil
+	return true
+end
+
+function R.vitoria(r, agora)
+	if r.fase ~= "JOGANDO" then return false end
+	r.resultado, r.fimAte = "vitoria", nil
+	mudar(r, "FIM", agora)
+	return true
+end
+
+--- avança o relógio -> lista de eventos { tipo = "contagem" | "comecar" | "cancelou" | "apagou" | "derrota" | "saguao" | "vazio" }
+function R.passo(r, agora, cfgR, cfgC)
+	local ev = {}
+	local n = presentes(r)
+	if r.fase == "LOBBY" then
+		if n > 0 and R.nVotos(r) >= R.necessarios(n, cfgR) then
+			mudar(r, "CONTAGEM", agora)
+			r.contagemFim = agora + (R.nVotos(r) >= n and cfgR.CONTAGEM_TODOS or cfgR.CONTAGEM)
+			table.insert(ev, { tipo = "contagem", fim = r.contagemFim })
+		end
+	elseif r.fase == "CONTAGEM" then
+		if n == 0 or R.nVotos(r) < R.necessarios(n, cfgR) then
+			mudar(r, "LOBBY", agora)
+			r.contagemFim = nil
+			table.insert(ev, { tipo = "cancelou" })
+		else
+			if R.nVotos(r) >= n then r.contagemFim = math.min(r.contagemFim, agora + cfgR.CONTAGEM_TODOS) end
+			if agora >= r.contagemFim then
+				mudar(r, "JOGANDO", agora)
+				r.inicio, r.votos, r.resultado = agora, {}, nil
+				local ids = {}
+				for _, id in ipairs(r.ordem) do
+					r.jogadores[id].estado = "vivo"
+					table.insert(ids, id)
+				end
+				table.insert(ev, { tipo = "comecar", ids = ids })
+			end
+		end
+	elseif r.fase == "JOGANDO" then
+		local vivos, part = 0, 0
+		for _, id in ipairs(r.ordem) do
+			local j = r.jogadores[id]
+			if j.estado == "caido" and agora > j.ate then
+				j.estado = "apagado"
+				table.insert(ev, { tipo = "apagou", id = id })
+			end
+			if j.estado == "vivo" or j.estado == "escondido" then vivos = vivos + 1 end
+			if j.estado ~= "saguao" and j.estado ~= "espera" then part = part + 1 end
+		end
+		if part == 0 then
+			mudar(r, "LOBBY", agora)
+			table.insert(ev, { tipo = "vazio" })
+		elseif vivos == 0 then
+			r.resultado = "derrota"
+			mudar(r, "FIM", agora)
+			table.insert(ev, { tipo = "derrota" })
+		end
+	elseif r.fase == "FIM" then
+		r.fimAte = r.fimAte or (agora + cfgR.ESPERA_FIM)
+		if agora >= r.fimAte then
+			mudar(r, "LOBBY", agora)
+			r.fimAte, r.votos = nil, {}
+			for _, j in pairs(r.jogadores) do j.estado, j.esconderijo, j.ate = "saguao", nil, nil end
+			table.insert(ev, { tipo = "saguao" })
+		end
+	end
+	if r.fase == "LOBBY" or r.fase == "CONTAGEM" then
+		for _, j in pairs(r.jogadores) do if j.estado == "espera" then j.estado = "saguao" end end
+	end
+	return ev
+end
+
+--- quem entra no meio da rodada espera no saguão
+function R.entrarDuranteRodada(r, id)
+	R.entrar(r, id)
+	if r.fase == "JOGANDO" or r.fase == "FIM" then r.jogadores[id].estado = "espera" end
+end
+
+--- resumo para os clientes
+function R.resumo(r, agora, cfgR)
+	local js = {}
+	for _, id in ipairs(r.ordem) do
+		local j = r.jogadores[id]
+		table.insert(js, { id = id, estado = j.estado, ate = j.ate, voto = r.votos[id] == true })
+	end
+	return { fase = r.fase, contagemFim = r.contagemFim, votos = R.nVotos(r), necessarios = R.necessarios(#r.ordem, cfgR),
+		jogadores = js, resultado = r.resultado, inicio = r.inicio, agora = agora }
+end
+
+return R
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">SombraIA</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cérebro do Sombra, máquina de estados PURA (Story: NOITE-FATIA). O servidor (Modules/Sombra) mede o
+-- mundo (percepção, chegada, esconderijos) a 10 Hz, chama IA.passo e executa o comando (andar, abrir porta, pegar, checar).
+-- Estados: IDLE -> PATROL -> INVESTIGATE -> CHASE -> SEARCH -> RETURN, com tabela de transições explícita: qualquer
+-- transição fora dela é erro (nenhum estado inválido é alcançável).
+local IA = {}
+
+IA.ESTADOS = { "IDLE", "PATROL", "INVESTIGATE", "CHASE", "SEARCH", "RETURN" }
+IA.TRANSICOES = {
+	IDLE = { PATROL = true, INVESTIGATE = true, CHASE = true },
+	PATROL = { IDLE = true, INVESTIGATE = true, CHASE = true },
+	INVESTIGATE = { CHASE = true, SEARCH = true, RETURN = true },
+	CHASE = { SEARCH = true, RETURN = true },
+	SEARCH = { CHASE = true, INVESTIGATE = true, RETURN = true },
+	RETURN = { PATROL = true, INVESTIGATE = true, CHASE = true },
+}
+-- máscara por estado: costurada (calmo) -> rasgando (notou) -> mandíbula (perseguição)
+IA.MASCARA = { IDLE = "costurada", PATROL = "costurada", RETURN = "costurada", INVESTIGATE = "rasgando", SEARCH = "rasgando", CHASE = "mandibula" }
+-- intensidade da música por estado (0..3)
+IA.TENSAO = { IDLE = 0, PATROL = 0, RETURN = 0, INVESTIGATE = 1, SEARCH = 2, CHASE = 3 }
+
+--- memória nova. cfg = Config.SOMBRA
+function IA.nova(cfg, agora, rng)
+	local m = { estado = "IDLE", desde = agora, ultimo = agora, suspeita = {}, alvo = nil, ultimoVisto = nil, ultimaVez = -math.huge,
+		ponto = nil, forca = 0, olharAte = nil, pausaAte = -math.huge, fila = {}, buscaFim = 0, checando = nil, log = {} }
+	m.esperaAte = agora + cfg.IDLE[1] + (cfg.IDLE[2] - cfg.IDLE[1]) * (rng and rng() or 0.5)
+	return m
+end
+
+--- troca de estado validada pela tabela
+function IA.mudar(m, novo, agora, motivo)
+	if novo == m.estado then return end
+	if not (IA.TRANSICOES[m.estado] and IA.TRANSICOES[m.estado][novo]) then
+		error("SombraIA: transição inválida " .. tostring(m.estado) .. " -> " .. tostring(novo), 2)
+	end
+	table.insert(m.log, m.estado .. "->" .. novo .. (motivo and (" (" .. motivo .. ")") or ""))
+	if #m.log > 40 then table.remove(m.log, 1) end
+	m.estado, m.desde = novo, agora
+	m.olharAte, m.checando = nil, nil
+end
+
+local function maisSuspeito(m, vistos)
+	local best, bs = nil, -1
+	for _, v in ipairs(vistos or {}) do
+		local s = m.suspeita[v.id] or 0
+		if s > bs then best, bs = v, s end
+	end
+	return best, bs
+end
+
+local function irBuscar(m, centro, e, cfg, agora, rng, forcado)
+	local B = cfg.BUSCA
+	m.fila = {}
+	m.centro = centro
+	m.buscaFim = agora + B.DURACAO
+	local spots = e.esconderijos and e.esconderijos(centro, B.RAIO) or {}
+	for _, s in ipairs(spots) do
+		if #m.fila >= B.MAX_ESCONDERIJOS then break end
+		local chance = (forcado == s.id) and B.CHANCE_VIU or B.CHANCE
+		if forcado == s.id or rng() < chance then
+			table.insert(m.fila, forcado == s.id and 1 or #m.fila + 1, { spot = s.id, pos = s.entrada, viu = forcado == s.id })
+		end
+	end
+	-- 2 pontos em volta do último lugar visto (ele "fareja" a área)
+	for i = 1, 2 do
+		local a = rng() * math.pi * 2
+		local r = B.RAIO * (0.35 + 0.4 * rng())
+		table.insert(m.fila, { pos = centro + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r) })
+	end
+	if forcado then
+		-- viu se esconder: vai direto ao esconderijo
+		local i0 = nil
+		for i, it in ipairs(m.fila) do if it.spot == forcado then i0 = i end end
+		if i0 and i0 > 1 then table.insert(m.fila, 1, table.remove(m.fila, i0)) end
+	end
+end
+
+--- Um tique da IA. e = {
+---   vistos = { {id, pos, dist, taxa} },        -- jogadores visíveis neste tique (Percepcao.taxaVisao > 0)
+---   ruido = {pos, forca} | nil,                 -- barulho mais forte ouvido (Percepcao.ouvir)
+---   chegou = bool,                              -- chegou ao destino atual
+---   alvoValido = bool,                          -- o alvo ainda pode ser caçado (vivo, na rodada)
+---   alvoEscondido = spotId | nil, viuEsconder = bool,
+---   esconderijos = function(centro, raio) -> { {id, entrada} },
+---   checou = { resultado = "pegou" | "escapou" | "vazio" } | nil }
+--- -> comando { estado, mascara, vel, destino, patrulhar, voltar, olhar, pegar, checar, tensao }
+function IA.passo(m, e, cfg, agora, rng)
+	local dt = math.max(0, agora - m.ultimo)
+	m.ultimo = agora
+	local V = cfg.VISAO
+	-- suspeita por jogador
+	local vistosPorId = {}
+	for _, v in ipairs(e.vistos or {}) do
+		vistosPorId[v.id] = v
+		m.suspeita[v.id] = math.min(1.5, (m.suspeita[v.id] or 0) + v.taxa * dt)
+	end
+	for id, s in pairs(m.suspeita) do
+		if not vistosPorId[id] then
+			local n = s - V.ESQUECER * dt
+			m.suspeita[id] = n > 0 and n or nil
+		end
+	end
+	local c = { pegar = nil, checar = nil }
+	local melhor, sMelhor = maisSuspeito(m, e.vistos)
+	local est = m.estado
+
+	if est ~= "CHASE" and melhor and sMelhor >= 1 then
+		m.alvo = melhor.id
+		m.ultimoVisto, m.ultimaVez = melhor.pos, agora
+		m.reacaoAte = agora + 0.35 -- tempo de reação: não pega no mesmo instante em que nota
+		IA.mudar(m, "CHASE", agora, "viu " .. tostring(melhor.id))
+	elseif (est == "IDLE" or est == "PATROL" or est == "RETURN" or est == "SEARCH") and melhor and sMelhor >= V.INVESTIGAR then
+		m.ponto, m.forca = melhor.pos, 0.8
+		IA.mudar(m, "INVESTIGATE", agora, "vulto")
+	elseif e.ruido and (est == "IDLE" or est == "PATROL" or est == "RETURN" or (est == "SEARCH" and e.ruido.forca > 0.4)) then
+		m.ponto, m.forca = e.ruido.pos, e.ruido.forca
+		IA.mudar(m, "INVESTIGATE", agora, "ruído")
+	elseif est == "INVESTIGATE" and e.ruido and e.ruido.forca >= m.forca * 0.8 then
+		m.ponto, m.forca = e.ruido.pos, e.ruido.forca
+		m.olharAte = nil
+	end
+	est = m.estado
+
+	if est == "IDLE" then
+		c.olhar = true
+		if agora >= m.esperaAte then IA.mudar(m, "PATROL", agora, "fim da pausa") end
+	elseif est == "PATROL" then
+		c.patrulhar = true
+		if e.chegou and rng() < 0.18 then
+			m.esperaAte = agora + cfg.IDLE[1] + (cfg.IDLE[2] - cfg.IDLE[1]) * rng()
+			IA.mudar(m, "IDLE", agora, "olha em volta")
+		end
+	elseif est == "INVESTIGATE" then
+		c.destino = m.ponto
+		if e.chegou and not m.olharAte then m.olharAte = agora + cfg.INVESTIGAR_OLHAR end
+		if m.olharAte then
+			c.olhar, c.destino = true, nil
+			if agora >= m.olharAte then
+				if m.forca >= 0.55 then
+					irBuscar(m, m.ponto, e, cfg, agora, rng)
+					IA.mudar(m, "SEARCH", agora, "barulho forte")
+				else
+					IA.mudar(m, "RETURN", agora, "nada")
+				end
+			end
+		elseif agora - m.desde > 25 then
+			IA.mudar(m, "RETURN", agora, "desistiu")
+		end
+	elseif est == "CHASE" then
+		local v = m.alvo and vistosPorId[m.alvo]
+		if not v and melhor and sMelhor >= 1 then -- trocou de alvo: outro jogador mais perto e visível
+			m.alvo, v = melhor.id, melhor
+		end
+		if e.alvoValido == false then
+			m.alvo = nil
+			IA.mudar(m, "RETURN", agora, "alvo caiu")
+		elseif v then
+			m.ultimoVisto, m.ultimaVez = v.pos, agora
+			c.destino = v.pos
+			if v.dist <= cfg.PEGAR and agora >= (m.reacaoAte or 0) then
+				c.pegar = m.alvo
+				m.suspeita[m.alvo] = nil
+				m.alvo = nil
+				m.pausaAte = agora + cfg.PEGAR_PAUSA
+				IA.mudar(m, "RETURN", agora, "pegou")
+			end
+		elseif e.alvoEscondido then
+			irBuscar(m, m.ultimoVisto or Vector3.new(), e, cfg, agora, rng, e.viuEsconder and e.alvoEscondido or nil)
+			IA.mudar(m, "SEARCH", agora, e.viuEsconder and "viu esconder" or "sumiu num esconderijo")
+		else
+			c.destino = m.ultimoVisto
+			if agora - m.ultimaVez > cfg.PERDER or (e.chegou and agora - m.ultimaVez > 0.5) then
+				irBuscar(m, m.ultimoVisto or Vector3.new(), e, cfg, agora, rng)
+				IA.mudar(m, "SEARCH", agora, "perdeu de vista")
+			end
+		end
+	elseif est == "SEARCH" then
+		local item = m.fila[1]
+		if e.checou then
+			m.checando = nil
+			table.remove(m.fila, 1)
+			if e.checou.resultado == "pegou" then
+				m.pausaAte = agora + cfg.PEGAR_PAUSA
+				IA.mudar(m, "RETURN", agora, "tirou do esconderijo")
+			end
+		elseif m.checando then
+			c.olhar = true
+		elseif not item or agora >= m.buscaFim then
+			IA.mudar(m, "RETURN", agora, "busca acabou")
+		else
+			c.destino = item.pos
+			if e.chegou then
+				if item.spot then
+					m.checando = item.spot
+					c.checar, c.viu = item.spot, item.viu
+					c.destino, c.olhar = nil, true
+				else
+					if not m.olharAte then m.olharAte = agora + cfg.BUSCA.OLHAR end
+					c.olhar, c.destino = true, nil
+					if agora >= m.olharAte then
+						m.olharAte = nil
+						table.remove(m.fila, 1)
+					end
+				end
+			end
+		end
+	elseif est == "RETURN" then
+		if agora < m.pausaAte then
+			c.olhar = true
+		else
+			c.voltar = true
+			if e.chegou then IA.mudar(m, "PATROL", agora, "de volta à ronda") end
+		end
+	end
+	est = m.estado
+	c.estado = est
+	c.mascara = IA.MASCARA[est]
+	c.tensao = IA.TENSAO[est]
+	c.vel = (c.olhar or agora < m.pausaAte) and 0 or cfg.VEL[est]
+	c.alvo = m.alvo
+	return c
+end
+
+return IA
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">SombraRig</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/sombra_rig.json (Story: NOITE-SOMBRA). NÃO EDITAR.
 -- ossos[i] = { nome, pai, cf = CFrame de repouso relativo ao pai (eixos Roblox, studs) }. Frente = -Z.
 local C = CFrame.new
 return {
@@ -93,11 +1052,148 @@ return {
 		{ nome = "CoatFrontL2", pai = "CoatFrontL1", cf = C(0.0, 0.0, -1.32021, 0.99983, 0.01358, -0.01221, -0.01329, 0.99963, 0.02372, 0.01252, -0.02355, 0.99964) },
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">VilaDados</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/<k>_info.json (Story: NOITE-FATIA). NÃO EDITAR.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Região 1 (Story: NOITE-FATIA), função PURA coluna(x, z) -> altura, material.
+-- Neve fofa (+0,8) nos quintais, ruas limpas de asfalto com montes de neve nas bordas, praça de pedra, calçadas até as
+-- portas, chão plano sob as casas, e morros de neve na floresta além do limite.
+local Terreno = {}
+local Mapa = require(script.Parent.Mapa)
+local Config = require(script.Parent.Config)
+
+Terreno.RES = 4
+Terreno.BASE = -8 -- fundo do terreno
+local function ruido(x, z)
+	return math.sin(x * 0.071 + z * 0.023) * 0.5 + math.sin(x * 0.019 - z * 0.057 + 1.7) * 0.6 + math.sin((x + z) * 0.13) * 0.18
+end
+Terreno.ruido = ruido
+
+local pegadas = nil
+local construcoes = nil
+local function cons()
+	if not construcoes then
+		construcoes = {}
+		for _, b in ipairs(Mapa.construcoes()) do
+			local info = require(script.Parent.VilaDados)[b.tipo]
+			local s = info.tamanho_studs_roblox
+			table.insert(construcoes, { cf = b.cf, sx = s[1] / 2 + 1.5, sz = s[3] / 2 + 1.5, portas = Mapa.portas(b) })
+		end
+		local pf = { cf = CFrame.new(Mapa.IGREJA.x, 0, Mapa.IGREJA.z), sx = 20, sz = 34, portas = {} }
+		table.insert(construcoes, pf)
+	end
+	return construcoes
+end
+
+--- altura da superfície e nome do material na coluna (x, z)
+function Terreno.coluna(x, z)
+	local C = Config.MUNDO
+	local fora = math.max(C.X[1] - x, x - C.X[2], C.Z[1] - z, z - C.Z[2], 0)
+	if fora > 0 then
+		return 0.8 + math.min(fora, 60) * 0.12 + math.max(0, ruido(x, z)) * math.min(fora, 30) * 0.18, "Snow"
+	end
+	for _, b in ipairs(cons()) do
+		local l = b.cf:PointToObjectSpace(Vector3.new(x, 0, z))
+		if math.abs(l.X) <= b.sx and math.abs(l.Z) <= b.sz then return 0, "Ground" end
+		for _, p in ipairs(b.portas) do
+			-- calçada da porta até a rua
+			local d = Vector3.new(x - p.fora.X, 0, z - p.fora.Z)
+			if d.Magnitude < 3.2 then return 0.1, "Pavement" end
+		end
+	end
+	local dp = math.sqrt((x - Mapa.PRACA.x) ^ 2 + (z - Mapa.PRACA.z) ^ 2)
+	if dp <= Mapa.PRACA.raio then
+		return (dp < 15 and 0.3 or 0.1), dp < 15 and "Snow" or "Cobblestone"
+	end
+	local d, larg = Mapa.distRua(x, z)
+	if d <= larg / 2 then return 0, "Asphalt" end
+	if d <= larg / 2 + 3.5 then
+		-- monte de neve empurrado pelo limpa-neve
+		local t = (d - larg / 2) / 3.5
+		return 0.8 + math.sin(t * math.pi) * (1.2 + 0.4 * ruido(x * 2, z * 2)), "Snow"
+	end
+	if dp <= Mapa.PRACA.raio + 4 then return 0.6, "Snow" end
+	return 0.8 + math.max(0, ruido(x, z)) * 0.9, "Snow"
+end
+
+--- cores dos materiais (SetMaterialColor): neve azulada da noite, asfalto molhado, pedra fria
+Terreno.CORES = {
+	Snow = { 214, 224, 238 }, Asphalt = { 58, 60, 66 }, Cobblestone = { 112, 116, 124 }, Pavement = { 120, 122, 128 }, Ground = { 80, 72, 64 },
+}
+
+--- reinicia o cache (testes)
+function Terreno._reiniciar() construcoes, pegadas = nil, nil end
+
+return Terreno
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Textos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: textos do jogo em português (Story: NOITE-FATIA). Diário do Prefeito: história ORIGINAL da vila
+-- e do Sombra.
+local T = {}
+
+T.TITULO = "NOITE SEM NATAL"
+T.CAPITULO = "Capítulo 1: A Chegada"
+T.REGIAO = "Vila do Natal"
+
+T.DIARIO = {
+	{
+		titulo = "Diário do Prefeito, 21 de dezembro",
+		texto = "A neve não parou o dia inteiro. À meia-noite os sinos da igreja tocaram sozinhos, e não havia ninguém na torre.\n\n"
+			.. "As crianças falam de um homem alto, de casaco cor de vinho, que deixa presentes rasgados nas portas. "
+			.. "Pedi ao delegado que vigiasse a praça e disse a todos que era brincadeira de algum forasteiro.\n\nEu queria acreditar nisso.",
+	},
+	{
+		titulo = "Diário do Prefeito, 23 de dezembro",
+		texto = "Hoje o presente estava na MINHA porta. Dentro, só uma máscara de porcelana rachada, com um sorriso costurado em linha vermelha.\n\n"
+			.. "Os mais velhos lembraram da lenda: no Natal em que a vila esquece de acender a árvore, O Sombra vem cobrar. "
+			.. "Ele não quer brinquedos. Quer quem fica acordado.\n\n"
+			.. "Tranquei o portão da prefeitura e escondi as três chaves de latão nas casas dos vizinhos, para que ninguém o deixasse entrar.",
+	},
+	{
+		titulo = "Diário do Prefeito, noite de Natal",
+		texto = "A árvore apagou às onze. Ouvi o sino no cinto dele descendo a rua principal, casa por casa.\n\n"
+			.. "Quem se escondeu e prendeu a respiração ainda está aqui. Quem correu, eu não vi mais.\n\n"
+			.. "Vou subir na torre do relógio. Se o relógio bater meia-noite com a vila acesa, talvez ele vá embora.\n\n"
+			.. "Se você está lendo isto: não deixe as luzes morrerem.",
+	},
+}
+
+T.DICAS = {
+	saguao = "Seu ônibus quebrou na entrada da vila. Vote em COMEÇAR quando o grupo estiver pronto.",
+	inicio = "Ouça o sino. Se ele tocar perto, esconda-se.",
+	lanterna = "A lanterna ajuda a enxergar, mas ele vê a luz de longe.",
+	correr = "Correr faz barulho e gasta fôlego.",
+	esconder = "Guarda-roupas e camas escondem você. Se ele procurar, prenda a respiração.",
+	caido = "Você caiu! Um amigo pode te levantar.",
+	espera = "Rodada em andamento. Você entra na próxima.",
+}
+
+T.CREDITOS = {
+	"NOITE SEM NATAL",
+	"Um jogo original de terror natalino.",
+	"Direção e ideia: o dono do projeto",
+	"Modelagem, programação e áudio procedural: equipe do estúdio",
+	"O Sombra é um personagem original.",
+	"Obrigado por jogar!",
+}
+
+T.FIM_VITORIA = { titulo = "FIM DO CAPÍTULO 1", sub = "O relógio bateu meia-noite... e as luzes morreram.", rodape = "Continua no Capítulo 2." }
+T.FIM_DERROTA = { titulo = "A VILA FICOU EM SILÊNCIO", sub = "O Sombra levou todos vocês.", rodape = "Voltando ao ônibus..." }
+
+T.AVISOS = {
+	faltam_chaves = "O portão está trancado. Faltam chaves.",
+	longe = "Chegue mais perto.",
+	ocupado = "Já tem alguém escondido aí.",
+	chave = "Chave de latão encontrada!",
+	pilha = "Pilhas! A lanterna recarregou.",
+	portao = "O portão da prefeitura se abriu.",
+	pagina = "Página do diário encontrada.",
+	reviveu = "Você levantou um amigo!",
+	sem_bateria = "A bateria acabou.",
+}
+
+return T
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">VilaDados</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/<k>_info.json (Story: NOITE-FATIA). NÃO EDITAR.
 -- Coordenadas no referencial ORIGINAL do Blender convertido (frente = -Z). O upload gira 180° em Y: Modules/Modelos
 -- desfaz o giro, então mundo = cfAlvo * CFrame(info).
 return {
 	casa_vila = {
+		nome = "casa_vila",
 		tamanho_studs_roblox = { 30.43, 34.2, 35.32 },
 		partes = {
 			Tijolo = {
@@ -267,6 +1363,7 @@ return {
 		},
 		portas = {
 			{
+				nome = "Door",
 				dobradica_roblox = { -2.24, 1.63, -10.8 },
 				eixo_roblox = { 0.0, 1.0, 0.0 },
 				largura = 4.48,
@@ -277,6 +1374,7 @@ return {
 				fora_roblox = { 0.0, 4.1, -13.75 },
 			},
 			{
+				nome = "Door_Back",
 				dobradica_roblox = { 5.96, 1.63, 10.8 },
 				eixo_roblox = { 0.0, 1.0, 0.0 },
 				largura = 4.08,
@@ -289,6 +1387,7 @@ return {
 		},
 		esconderijos = {
 			{
+				nome = "HidingSpot_Wardrobe",
 				tipo = "guarda_roupa",
 				centro_roblox = { -8.5, 15.3, 9.15 },
 				entrada_roblox = { -8.5, 12.1, 6.05 },
@@ -296,6 +1395,7 @@ return {
 				frente_roblox = { 0.0, 0.0, -1.0 },
 			},
 			{
+				nome = "HidingSpot_Bed",
 				tipo = "debaixo_da_cama",
 				centro_roblox = { 9.7, 13.0, 4.7 },
 				entrada_roblox = { 5.8, 12.1, 4.7 },
@@ -305,26 +1405,32 @@ return {
 		},
 		comodos = {
 			{
+				nome = "sala",
 				centro_roblox = { -8.5, 1.6, -0.0 },
 				tamanho = { 8.8, 9.9, 21.0 },
 			},
 			{
+				nome = "corredor_escada",
 				centro_roblox = { 0.0, 1.6, -0.0 },
 				tamanho = { 7.6, 9.9, 21.0 },
 			},
 			{
+				nome = "cozinha",
 				centro_roblox = { 8.5, 1.6, -0.0 },
 				tamanho = { 8.8, 9.9, 21.0 },
 			},
 			{
+				nome = "quarto_1",
 				centro_roblox = { -8.5, 12.1, -0.0 },
 				tamanho = { 8.8, 10.1, 21.0 },
 			},
 			{
+				nome = "corredor_cima",
 				centro_roblox = { 0.0, 12.1, -0.0 },
 				tamanho = { 7.6, 10.1, 21.0 },
 			},
 			{
+				nome = "quarto_2",
 				centro_roblox = { 8.5, 12.1, -0.0 },
 				tamanho = { 8.8, 10.1, 21.0 },
 			},
@@ -420,276 +1526,331 @@ return {
 		},
 		colisao = {
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 1.4, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 25.0, 0.4, 21.0 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { -6.25, 11.8, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 12.5, 0.6, 21.0 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 8.25, 11.8, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 8.5, 0.6, 21.0 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 2.0, 11.8, -7.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.0, 0.6, 5.5 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 2.0, 11.8, 8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.0, 0.6, 3.5 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 22.4, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 25.0, 0.4, 21.0 },
 			},
 			{
+				nome = "Collision_Door",
 				parte = "Collision_Door",
 				cframe_roblox = { 0.0, 5.7, -10.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.48, 8.1, 0.26 },
 			},
 			{
+				nome = "Collision_Door_Back",
 				parte = "Collision_Door_Back",
 				cframe_roblox = { 8.0, 5.6, 10.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.08, 7.9, 0.26 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { -7.65, 12.1, -10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 10.7, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { -2.15, 16.2, -10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.3, 12.8, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.0, 10.95, -10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.0, 2.3, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.0, 21.2, -10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.0, 2.8, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 2.15, 16.2, -10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.3, 12.8, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 7.65, 12.1, -10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 10.7, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { -3.55, 12.1, 10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 18.9, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { 8.0, 16.1, 10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.2, 13.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { 11.55, 12.1, 10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 2.9, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_esquerda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -12.75, 12.1, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.5, 21.0, 21.0 },
 			},
 			{
+				nome = "parede_direita",
 				parte = "Collision_Walls",
 				cframe_roblox = { 12.75, 12.1, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.5, 21.0, 21.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.0, 6.55, 2.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 9.9, 16.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.0, 10.65, -8.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 1.7, 4.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.0, 6.55, -10.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 9.9, 0.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 4.0, 6.55, 2.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 9.9, 16.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 4.0, 10.65, -8.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 1.7, 4.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 4.0, 6.55, -10.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 9.9, 0.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.0, 17.15, 6.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 10.1, 8.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.0, 21.15, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 2.1, 4.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.0, 17.15, -6.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 10.1, 8.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 4.0, 17.15, 2.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 10.1, 17.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 4.0, 21.15, -8.5, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 2.1, 4.0 },
 			},
 			{
+				nome = "escada",
 				parte = "Collision_Floors",
 				cframe_roblox = { 2.035, 6.524, 1.329, 1.0, 0.0, 0.0, 0.0, 0.7526, 0.6585, 0.0, -0.6585, 0.7526 },
 				tamanho_roblox = { 3.57, 1.0, 15.945 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.1, 13.6, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 12.0, 3.0, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 1.975, 13.6, -5.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.75, 3.0, 0.3 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -12.05, 3.8, 5.1, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.4, 4.4, 4.6 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -8.0, 3.0, 5.1, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 5.5, 2.8, 2.8 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -8.5, 2.6, -4.5, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.2, 2.0, 2.2 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 11.55, 3.2, 5.85, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.9, 3.2, 9.3 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 11.3, 3.3, -0.3, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 2.2, 3.4, 2.6 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 8.2, 3.05, -3.5, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.2, 2.9, 3.0 },
 			},
 			{
+				nome = "guarda_roupa",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -8.5, 16.3, 9.15, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 5.0, 8.4, 2.6 },
 			},
 			{
+				nome = "cama",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 9.7, 14.9, 5.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.6, 1.4, 8.0 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 6.0, 13.3, 9.4, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.8, 2.4, 1.6 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 8.0, 1.4, 12.6, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 6.4, 0.4, 3.2 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 1.4, -14.6, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 27.0, 0.4, 7.2 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -10.9, 3.05, -17.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.2, 2.9, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -5.9, 3.05, -17.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.6, 2.9, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 5.9, 3.05, -17.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.6, 2.9, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 10.9, 3.05, -17.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.2, 2.9, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -13.3, 3.05, -14.4, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 6.2, 2.9, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 13.3, 3.05, -14.4, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 6.2, 2.9, 0.3 },
 			},
 			{
+				nome = "degraus",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 0.35, -19.55, 1.0, 0.0, 0.0, 0.0, 0.8603, 0.5098, 0.0, -0.5098, 0.8603 },
 				tamanho_roblox = { 6.0, 0.9, 3.138 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 11.55, -13.4, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 11.0, 1.3, 4.8 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.0, 13.7, -15.6, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 10.8, 3.0, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -5.4, 13.7, -13.4, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 4.4, 3.0, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 5.4, 13.7, -13.4, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 4.4, 3.0, 0.3 },
@@ -697,6 +1858,7 @@ return {
 		},
 	},
 	chale = {
+		nome = "chale",
 		tamanho_studs_roblox = { 21.31, 21.3, 20.99 },
 		partes = {
 			Tijolo = {
@@ -866,6 +2028,7 @@ return {
 		},
 		portas = {
 			{
+				nome = "Door",
 				dobradica_roblox = { -5.14, 1.23, -6.8 },
 				eixo_roblox = { 0.0, 1.0, 0.0 },
 				largura = 4.28,
@@ -876,6 +2039,7 @@ return {
 				fora_roblox = { -3.0, 3.7, -9.75 },
 			},
 			{
+				nome = "Door_Back",
 				dobradica_roblox = { -7.44, 1.23, 6.8 },
 				eixo_roblox = { 0.0, 1.0, 0.0 },
 				largura = 3.88,
@@ -888,6 +2052,7 @@ return {
 		},
 		esconderijos = {
 			{
+				nome = "HidingSpot_Bed",
 				tipo = "debaixo_da_cama",
 				centro_roblox = { 6.4, 2.1, 2.3 },
 				entrada_roblox = { 2.7, 1.2, 2.3 },
@@ -895,6 +2060,7 @@ return {
 				frente_roblox = { -1.0, 0.0, -0.0 },
 			},
 			{
+				nome = "HidingSpot_Wardrobe",
 				tipo = "guarda_roupa",
 				centro_roblox = { 3.9, 4.4, -5.15 },
 				entrada_roblox = { 3.9, 1.2, -2.05 },
@@ -904,10 +2070,12 @@ return {
 		},
 		comodos = {
 			{
+				nome = "sala_cozinha",
 				centro_roblox = { -3.8, 1.2, -0.0 },
 				tamanho = { 10.0, 9.4, 13.0 },
 			},
 			{
+				nome = "quarto",
 				centro_roblox = { 5.3, 1.2, -0.0 },
 				tamanho = { 7.0, 9.4, 13.0 },
 			},
@@ -975,111 +2143,133 @@ return {
 		},
 		colisao = {
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 1.0, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 17.0, 0.4, 13.0 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 11.0, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 17.0, 0.4, 13.0 },
 			},
 			{
+				nome = "Collision_Door",
 				parte = "Collision_Door",
 				cframe_roblox = { -3.0, 5.2, -6.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.28, 7.9, 0.26 },
 			},
 			{
+				nome = "Collision_Door_Back",
 				parte = "Collision_Door_Back",
 				cframe_roblox = { -5.5, 5.1, 6.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.88, 7.7, 0.26 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { -7.1, 6.2, -6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.8, 10.0, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { -3.0, 10.2, -6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.4, 2.0, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 4.1, 6.2, -6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 9.8, 10.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { -8.25, 6.2, 6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.5, 10.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { -5.5, 10.1, 6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.0, 2.2, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { 2.75, 6.2, 6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 12.5, 10.0, 0.5 },
 			},
 			{
+				nome = "parede_esquerda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -8.75, 6.2, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.5, 10.0, 13.0 },
 			},
 			{
+				nome = "parede_direita",
 				parte = "Collision_Walls",
 				cframe_roblox = { 8.75, 6.2, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.5, 10.0, 13.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 1.5, 6.0, 3.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 9.6, 5.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 1.5, 10.0, -1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 1.6, 4.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 1.5, 6.0, -4.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 9.6, 3.5 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -8.05, 3.4, -3.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.4, 4.4, 4.0 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -0.55, 2.8, 5.55, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.7, 3.2, 1.9 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -3.5, 2.65, -1.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.4, 2.9, 2.4 },
 			},
 			{
+				nome = "cama",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 6.4, 4.0, 2.6, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.2, 1.4, 7.4 },
 			},
 			{
+				nome = "guarda_roupa",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 3.9, 5.2, -5.15, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -0.0, 0.0, -1.0 },
 				tamanho_roblox = { 4.4, 8.0, 2.6 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { -3.0, 1.0, -8.6, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 7.0, 0.4, 3.2 },
 			},
 			{
+				nome = "degraus",
 				parte = "Collision_Floors",
 				cframe_roblox = { -3.0, 0.3, -11.0, 1.0, 0.0, 0.0, 0.0, 0.8944, 0.4472, 0.0, -0.4472, 0.8944 },
 				tamanho_roblox = { 5.0, 0.8, 2.6 },
@@ -1087,6 +2277,7 @@ return {
 		},
 	},
 	loja = {
+		nome = "loja",
 		tamanho_studs_roblox = { 23.74, 35.78, 23.34 },
 		partes = {
 			Tijolo = {
@@ -1256,6 +2447,7 @@ return {
 		},
 		portas = {
 			{
+				nome = "Door",
 				dobradica_roblox = { 0.86, 1.03, -8.8 },
 				eixo_roblox = { 0.0, 1.0, 0.0 },
 				largura = 4.28,
@@ -1266,6 +2458,7 @@ return {
 				fora_roblox = { 3.0, 3.5, -11.75 },
 			},
 			{
+				nome = "Door_Back",
 				dobradica_roblox = { -7.94, 1.03, 8.8 },
 				eixo_roblox = { 0.0, 1.0, 0.0 },
 				largura = 3.88,
@@ -1278,6 +2471,7 @@ return {
 		},
 		esconderijos = {
 			{
+				nome = "HidingSpot_Bed",
 				tipo = "debaixo_da_cama",
 				centro_roblox = { -6.0, 12.4, -1.7 },
 				entrada_roblox = { -2.2, 11.5, -1.7 },
@@ -1285,6 +2479,7 @@ return {
 				frente_roblox = { 1.0, 0.0, 0.0 },
 			},
 			{
+				nome = "HidingSpot_Wardrobe",
 				tipo = "guarda_roupa",
 				centro_roblox = { -6.2, 14.7, 7.15 },
 				entrada_roblox = { -6.2, 11.5, 4.05 },
@@ -1294,14 +2489,17 @@ return {
 		},
 		comodos = {
 			{
+				nome = "loja",
 				centro_roblox = { 0.0, 1.0, -0.0 },
 				tamanho = { 19.0, 9.9, 17.0 },
 			},
 			{
+				nome = "quarto",
 				centro_roblox = { -5.0, 11.5, -0.0 },
 				tamanho = { 9.3, 10.1, 17.0 },
 			},
 			{
+				nome = "deposito_escada",
 				centro_roblox = { 5.0, 11.5, -0.0 },
 				tamanho = { 9.3, 10.1, 17.0 },
 			},
@@ -1389,141 +2587,169 @@ return {
 		},
 		colisao = {
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 0.8, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 19.0, 0.4, 17.0 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { -1.8, 11.2, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 15.4, 0.6, 17.0 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 7.7, 11.2, -7.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.6, 0.6, 2.5 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 7.7, 11.2, 6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.6, 0.6, 3.5 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 21.8, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 19.0, 0.4, 17.0 },
 			},
 			{
+				nome = "Collision_Door",
 				parte = "Collision_Door",
 				cframe_roblox = { 3.0, 5.1, -8.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.28, 8.1, 0.26 },
 			},
 			{
+				nome = "Collision_Door_Back",
 				parte = "Collision_Door_Back",
 				cframe_roblox = { -6.0, 4.9, 8.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.88, 7.7, 0.26 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.6, 11.5, -8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 10.8, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 3.0, 15.6, -8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.4, 12.8, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 7.6, 11.5, -8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.8, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { -9.0, 11.5, 8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 2.0, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { -6.0, 15.4, 8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.0, 13.2, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { 3.0, 11.5, 8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 14.0, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_esquerda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -9.75, 11.5, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.5, 21.0, 17.0 },
 			},
 			{
+				nome = "parede_direita",
 				parte = "Collision_Walls",
 				cframe_roblox = { 9.75, 11.5, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.5, 21.0, 17.0 },
 			},
 			{
+				nome = "escada",
 				parte = "Collision_Floors",
 				cframe_roblox = { 7.825, 5.938, -0.155, 1.0, 0.0, 0.0, 0.0, 0.7234, 0.6905, 0.0, -0.6905, 0.7234 },
 				tamanho_roblox = { 3.25, 1.0, 15.207 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 5.95, 13.0, -0.5, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 11.0, 3.0, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 7.725, 13.0, -6.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.55, 3.0, 0.3 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.0, 16.55, 8.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 10.1, 0.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.0, 20.55, 6.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 2.1, 4.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.0, 16.55, -2.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 10.1, 12.5 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 0.3, 2.6, 2.5, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 6.6, 3.2, 1.8 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -9.05, 4.5, -1.5, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.4, 7.0, 6.0 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -9.05, 4.5, 5.5, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.4, 7.0, 6.0 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 1.0, 4.5, 8.05, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 5.0, 7.0, 1.4 },
 			},
 			{
+				nome = "cama",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -6.0, 14.3, -2.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -0.0, 0.0, -1.0 },
 				tamanho_roblox = { 4.4, 1.4, 7.6 },
 			},
 			{
+				nome = "guarda_roupa",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -6.2, 15.6, 7.15, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.6, 8.2, 2.6 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 3.0, 12.8, -6.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 2.4, 2.6, 2.0 },
@@ -1531,6 +2757,7 @@ return {
 		},
 	},
 	poste = {
+		nome = "poste",
 		tamanho_studs_roblox = { 2.43, 13.82, 1.85 },
 		partes = {
 			Poste = {
@@ -1552,6 +2779,7 @@ return {
 		},
 	},
 	cerca = {
+		nome = "cerca",
 		tamanho_studs_roblox = { 8.51, 5.03, 0.71 },
 		partes = {
 			Cerca = {
@@ -1561,6 +2789,7 @@ return {
 		},
 	},
 	banco = {
+		nome = "banco",
 		tamanho_studs_roblox = { 6.03, 3.63, 2.4 },
 		partes = {
 			Banco = {
@@ -1575,6 +2804,7 @@ return {
 		},
 	},
 	arvore = {
+		nome = "arvore",
 		tamanho_studs_roblox = { 25.79, 39.8, 25.64 },
 		partes = {
 			Arvore = {
@@ -1702,6 +2932,7 @@ return {
 		},
 	},
 	boneco_neve = {
+		nome = "boneco_neve",
 		tamanho_studs_roblox = { 7.31, 9.15, 4.52 },
 		partes = {
 			BonecoNeve = {
@@ -1711,6 +2942,7 @@ return {
 		},
 	},
 	caminhonete = {
+		nome = "caminhonete",
 		tamanho_studs_roblox = { 7.19, 7.3, 15.26 },
 		partes = {
 			Caminhonete = {
@@ -1720,6 +2952,7 @@ return {
 		},
 	},
 	coreto = {
+		nome = "coreto",
 		tamanho_studs_roblox = { 16.04, 17.31, 17.49 },
 		partes = {
 			Coreto = {
@@ -1808,6 +3041,7 @@ return {
 		piso_roblox_y = 2.25,
 	},
 	placa_vila = {
+		nome = "placa_vila",
 		tamanho_studs_roblox = { 9.42, 7.55, 0.8 },
 		partes = {
 			PlacaVila = {
@@ -1820,6 +3054,7 @@ return {
 		placa_centro_roblox = { 0.0, 5.0, -0.22 },
 	},
 	guirlanda = {
+		nome = "guirlanda",
 		tamanho_studs_roblox = { 3.54, 3.68, 1.45 },
 		partes = {
 			Guirlanda = {
@@ -1829,6 +3064,7 @@ return {
 		},
 	},
 	boneca = {
+		nome = "boneca",
 		tamanho_studs_roblox = { 2.0, 2.37, 1.9 },
 		partes = {
 			Boneca = {
@@ -1838,6 +3074,7 @@ return {
 		},
 	},
 	chave = {
+		nome = "chave",
 		tamanho_studs_roblox = { 2.77, 1.08, 0.24 },
 		partes = {
 			Chave = {
@@ -1848,6 +3085,7 @@ return {
 		pegar_roblox = { 0.0, 0.5, -0.0 },
 	},
 	presente_embrulhado = {
+		nome = "presente_embrulhado",
 		tamanho_studs_roblox = { 2.04, 2.2, 2.04 },
 		partes = {
 			PresenteEmbrulhado = {
@@ -1857,6 +3095,7 @@ return {
 		},
 	},
 	presente_rasgado = {
+		nome = "presente_rasgado",
 		tamanho_studs_roblox = { 4.36, 1.8, 3.61 },
 		partes = {
 			PresenteRasgado = {
@@ -1866,6 +3105,7 @@ return {
 		},
 	},
 	presente_amassado = {
+		nome = "presente_amassado",
 		tamanho_studs_roblox = { 2.3, 1.62, 2.3 },
 		partes = {
 			PresenteAmassado = {
@@ -1875,8 +3115,8 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ponto de entrada do servidor (esqueleto). Story: NOITE-SOMBRA
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ponto de entrada do servidor (esqueleto). Story: NOITE-SOMBRA
 -- O Sombra é carregado por InsertService a partir de Ids.modelos.sombra_corpo (ver PROJECT_CONTEXT.md).
 local Ids = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Ids"))
 print("[NoiteSemNatal] servidor iniciado; universo", Ids.universo)
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Modules</string></Properties></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">StarterPlayerScripts</string></Properties></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Modules</string></Properties></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">StarterPlayerScripts</string></Properties></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

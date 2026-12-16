@@ -3,6 +3,7 @@
 -- desfaz o giro, então mundo = cfAlvo * CFrame(info).
 return {
 	casa_vila = {
+		nome = "casa_vila",
 		tamanho_studs_roblox = { 30.43, 34.2, 35.32 },
 		partes = {
 			Tijolo = {
@@ -172,6 +173,7 @@ return {
 		},
 		portas = {
 			{
+				nome = "Door",
 				dobradica_roblox = { -2.24, 1.63, -10.8 },
 				eixo_roblox = { 0.0, 1.0, 0.0 },
 				largura = 4.48,
@@ -182,6 +184,7 @@ return {
 				fora_roblox = { 0.0, 4.1, -13.75 },
 			},
 			{
+				nome = "Door_Back",
 				dobradica_roblox = { 5.96, 1.63, 10.8 },
 				eixo_roblox = { 0.0, 1.0, 0.0 },
 				largura = 4.08,
@@ -194,6 +197,7 @@ return {
 		},
 		esconderijos = {
 			{
+				nome = "HidingSpot_Wardrobe",
 				tipo = "guarda_roupa",
 				centro_roblox = { -8.5, 15.3, 9.15 },
 				entrada_roblox = { -8.5, 12.1, 6.05 },
@@ -201,6 +205,7 @@ return {
 				frente_roblox = { 0.0, 0.0, -1.0 },
 			},
 			{
+				nome = "HidingSpot_Bed",
 				tipo = "debaixo_da_cama",
 				centro_roblox = { 9.7, 13.0, 4.7 },
 				entrada_roblox = { 5.8, 12.1, 4.7 },
@@ -210,26 +215,32 @@ return {
 		},
 		comodos = {
 			{
+				nome = "sala",
 				centro_roblox = { -8.5, 1.6, -0.0 },
 				tamanho = { 8.8, 9.9, 21.0 },
 			},
 			{
+				nome = "corredor_escada",
 				centro_roblox = { 0.0, 1.6, -0.0 },
 				tamanho = { 7.6, 9.9, 21.0 },
 			},
 			{
+				nome = "cozinha",
 				centro_roblox = { 8.5, 1.6, -0.0 },
 				tamanho = { 8.8, 9.9, 21.0 },
 			},
 			{
+				nome = "quarto_1",
 				centro_roblox = { -8.5, 12.1, -0.0 },
 				tamanho = { 8.8, 10.1, 21.0 },
 			},
 			{
+				nome = "corredor_cima",
 				centro_roblox = { 0.0, 12.1, -0.0 },
 				tamanho = { 7.6, 10.1, 21.0 },
 			},
 			{
+				nome = "quarto_2",
 				centro_roblox = { 8.5, 12.1, -0.0 },
 				tamanho = { 8.8, 10.1, 21.0 },
 			},
@@ -325,276 +336,331 @@ return {
 		},
 		colisao = {
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 1.4, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 25.0, 0.4, 21.0 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { -6.25, 11.8, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 12.5, 0.6, 21.0 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 8.25, 11.8, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 8.5, 0.6, 21.0 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 2.0, 11.8, -7.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.0, 0.6, 5.5 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 2.0, 11.8, 8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.0, 0.6, 3.5 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 22.4, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 25.0, 0.4, 21.0 },
 			},
 			{
+				nome = "Collision_Door",
 				parte = "Collision_Door",
 				cframe_roblox = { 0.0, 5.7, -10.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.48, 8.1, 0.26 },
 			},
 			{
+				nome = "Collision_Door_Back",
 				parte = "Collision_Door_Back",
 				cframe_roblox = { 8.0, 5.6, 10.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.08, 7.9, 0.26 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { -7.65, 12.1, -10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 10.7, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { -2.15, 16.2, -10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.3, 12.8, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.0, 10.95, -10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.0, 2.3, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.0, 21.2, -10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.0, 2.8, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 2.15, 16.2, -10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.3, 12.8, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 7.65, 12.1, -10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 10.7, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { -3.55, 12.1, 10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 18.9, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { 8.0, 16.1, 10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.2, 13.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { 11.55, 12.1, 10.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 2.9, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_esquerda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -12.75, 12.1, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.5, 21.0, 21.0 },
 			},
 			{
+				nome = "parede_direita",
 				parte = "Collision_Walls",
 				cframe_roblox = { 12.75, 12.1, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.5, 21.0, 21.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.0, 6.55, 2.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 9.9, 16.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.0, 10.65, -8.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 1.7, 4.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.0, 6.55, -10.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 9.9, 0.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 4.0, 6.55, 2.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 9.9, 16.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 4.0, 10.65, -8.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 1.7, 4.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 4.0, 6.55, -10.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 9.9, 0.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.0, 17.15, 6.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 10.1, 8.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.0, 21.15, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 2.1, 4.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.0, 17.15, -6.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 10.1, 8.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 4.0, 17.15, 2.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 10.1, 17.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 4.0, 21.15, -8.5, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 2.1, 4.0 },
 			},
 			{
+				nome = "escada",
 				parte = "Collision_Floors",
 				cframe_roblox = { 2.035, 6.524, 1.329, 1.0, 0.0, 0.0, 0.0, 0.7526, 0.6585, 0.0, -0.6585, 0.7526 },
 				tamanho_roblox = { 3.57, 1.0, 15.945 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.1, 13.6, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 12.0, 3.0, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 1.975, 13.6, -5.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.75, 3.0, 0.3 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -12.05, 3.8, 5.1, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.4, 4.4, 4.6 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -8.0, 3.0, 5.1, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 5.5, 2.8, 2.8 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -8.5, 2.6, -4.5, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.2, 2.0, 2.2 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 11.55, 3.2, 5.85, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.9, 3.2, 9.3 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 11.3, 3.3, -0.3, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 2.2, 3.4, 2.6 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 8.2, 3.05, -3.5, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.2, 2.9, 3.0 },
 			},
 			{
+				nome = "guarda_roupa",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -8.5, 16.3, 9.15, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 5.0, 8.4, 2.6 },
 			},
 			{
+				nome = "cama",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 9.7, 14.9, 5.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.6, 1.4, 8.0 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 6.0, 13.3, 9.4, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.8, 2.4, 1.6 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 8.0, 1.4, 12.6, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 6.4, 0.4, 3.2 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 1.4, -14.6, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 27.0, 0.4, 7.2 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -10.9, 3.05, -17.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.2, 2.9, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -5.9, 3.05, -17.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.6, 2.9, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 5.9, 3.05, -17.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.6, 2.9, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 10.9, 3.05, -17.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.2, 2.9, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -13.3, 3.05, -14.4, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 6.2, 2.9, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 13.3, 3.05, -14.4, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 6.2, 2.9, 0.3 },
 			},
 			{
+				nome = "degraus",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 0.35, -19.55, 1.0, 0.0, 0.0, 0.0, 0.8603, 0.5098, 0.0, -0.5098, 0.8603 },
 				tamanho_roblox = { 6.0, 0.9, 3.138 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 11.55, -13.4, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 11.0, 1.3, 4.8 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.0, 13.7, -15.6, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 10.8, 3.0, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -5.4, 13.7, -13.4, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 4.4, 3.0, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 5.4, 13.7, -13.4, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 4.4, 3.0, 0.3 },
@@ -602,6 +668,7 @@ return {
 		},
 	},
 	chale = {
+		nome = "chale",
 		tamanho_studs_roblox = { 21.31, 21.3, 20.99 },
 		partes = {
 			Tijolo = {
@@ -771,6 +838,7 @@ return {
 		},
 		portas = {
 			{
+				nome = "Door",
 				dobradica_roblox = { -5.14, 1.23, -6.8 },
 				eixo_roblox = { 0.0, 1.0, 0.0 },
 				largura = 4.28,
@@ -781,6 +849,7 @@ return {
 				fora_roblox = { -3.0, 3.7, -9.75 },
 			},
 			{
+				nome = "Door_Back",
 				dobradica_roblox = { -7.44, 1.23, 6.8 },
 				eixo_roblox = { 0.0, 1.0, 0.0 },
 				largura = 3.88,
@@ -793,6 +862,7 @@ return {
 		},
 		esconderijos = {
 			{
+				nome = "HidingSpot_Bed",
 				tipo = "debaixo_da_cama",
 				centro_roblox = { 6.4, 2.1, 2.3 },
 				entrada_roblox = { 2.7, 1.2, 2.3 },
@@ -800,6 +870,7 @@ return {
 				frente_roblox = { -1.0, 0.0, -0.0 },
 			},
 			{
+				nome = "HidingSpot_Wardrobe",
 				tipo = "guarda_roupa",
 				centro_roblox = { 3.9, 4.4, -5.15 },
 				entrada_roblox = { 3.9, 1.2, -2.05 },
@@ -809,10 +880,12 @@ return {
 		},
 		comodos = {
 			{
+				nome = "sala_cozinha",
 				centro_roblox = { -3.8, 1.2, -0.0 },
 				tamanho = { 10.0, 9.4, 13.0 },
 			},
 			{
+				nome = "quarto",
 				centro_roblox = { 5.3, 1.2, -0.0 },
 				tamanho = { 7.0, 9.4, 13.0 },
 			},
@@ -880,111 +953,133 @@ return {
 		},
 		colisao = {
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 1.0, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 17.0, 0.4, 13.0 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 11.0, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 17.0, 0.4, 13.0 },
 			},
 			{
+				nome = "Collision_Door",
 				parte = "Collision_Door",
 				cframe_roblox = { -3.0, 5.2, -6.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.28, 7.9, 0.26 },
 			},
 			{
+				nome = "Collision_Door_Back",
 				parte = "Collision_Door_Back",
 				cframe_roblox = { -5.5, 5.1, 6.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.88, 7.7, 0.26 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { -7.1, 6.2, -6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.8, 10.0, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { -3.0, 10.2, -6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.4, 2.0, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 4.1, 6.2, -6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 9.8, 10.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { -8.25, 6.2, 6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.5, 10.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { -5.5, 10.1, 6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.0, 2.2, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { 2.75, 6.2, 6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 12.5, 10.0, 0.5 },
 			},
 			{
+				nome = "parede_esquerda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -8.75, 6.2, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.5, 10.0, 13.0 },
 			},
 			{
+				nome = "parede_direita",
 				parte = "Collision_Walls",
 				cframe_roblox = { 8.75, 6.2, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.5, 10.0, 13.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 1.5, 6.0, 3.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 9.6, 5.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 1.5, 10.0, -1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 1.6, 4.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 1.5, 6.0, -4.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 9.6, 3.5 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -8.05, 3.4, -3.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.4, 4.4, 4.0 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -0.55, 2.8, 5.55, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.7, 3.2, 1.9 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -3.5, 2.65, -1.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.4, 2.9, 2.4 },
 			},
 			{
+				nome = "cama",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 6.4, 4.0, 2.6, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.2, 1.4, 7.4 },
 			},
 			{
+				nome = "guarda_roupa",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 3.9, 5.2, -5.15, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -0.0, 0.0, -1.0 },
 				tamanho_roblox = { 4.4, 8.0, 2.6 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { -3.0, 1.0, -8.6, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 7.0, 0.4, 3.2 },
 			},
 			{
+				nome = "degraus",
 				parte = "Collision_Floors",
 				cframe_roblox = { -3.0, 0.3, -11.0, 1.0, 0.0, 0.0, 0.0, 0.8944, 0.4472, 0.0, -0.4472, 0.8944 },
 				tamanho_roblox = { 5.0, 0.8, 2.6 },
@@ -992,6 +1087,7 @@ return {
 		},
 	},
 	loja = {
+		nome = "loja",
 		tamanho_studs_roblox = { 23.74, 35.78, 23.34 },
 		partes = {
 			Tijolo = {
@@ -1161,6 +1257,7 @@ return {
 		},
 		portas = {
 			{
+				nome = "Door",
 				dobradica_roblox = { 0.86, 1.03, -8.8 },
 				eixo_roblox = { 0.0, 1.0, 0.0 },
 				largura = 4.28,
@@ -1171,6 +1268,7 @@ return {
 				fora_roblox = { 3.0, 3.5, -11.75 },
 			},
 			{
+				nome = "Door_Back",
 				dobradica_roblox = { -7.94, 1.03, 8.8 },
 				eixo_roblox = { 0.0, 1.0, 0.0 },
 				largura = 3.88,
@@ -1183,6 +1281,7 @@ return {
 		},
 		esconderijos = {
 			{
+				nome = "HidingSpot_Bed",
 				tipo = "debaixo_da_cama",
 				centro_roblox = { -6.0, 12.4, -1.7 },
 				entrada_roblox = { -2.2, 11.5, -1.7 },
@@ -1190,6 +1289,7 @@ return {
 				frente_roblox = { 1.0, 0.0, 0.0 },
 			},
 			{
+				nome = "HidingSpot_Wardrobe",
 				tipo = "guarda_roupa",
 				centro_roblox = { -6.2, 14.7, 7.15 },
 				entrada_roblox = { -6.2, 11.5, 4.05 },
@@ -1199,14 +1299,17 @@ return {
 		},
 		comodos = {
 			{
+				nome = "loja",
 				centro_roblox = { 0.0, 1.0, -0.0 },
 				tamanho = { 19.0, 9.9, 17.0 },
 			},
 			{
+				nome = "quarto",
 				centro_roblox = { -5.0, 11.5, -0.0 },
 				tamanho = { 9.3, 10.1, 17.0 },
 			},
 			{
+				nome = "deposito_escada",
 				centro_roblox = { 5.0, 11.5, -0.0 },
 				tamanho = { 9.3, 10.1, 17.0 },
 			},
@@ -1294,141 +1397,169 @@ return {
 		},
 		colisao = {
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 0.8, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 19.0, 0.4, 17.0 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { -1.8, 11.2, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 15.4, 0.6, 17.0 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 7.7, 11.2, -7.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.6, 0.6, 2.5 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 7.7, 11.2, 6.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.6, 0.6, 3.5 },
 			},
 			{
+				nome = "Collision_Floors",
 				parte = "Collision_Floors",
 				cframe_roblox = { 0.0, 21.8, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 19.0, 0.4, 17.0 },
 			},
 			{
+				nome = "Collision_Door",
 				parte = "Collision_Door",
 				cframe_roblox = { 3.0, 5.1, -8.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.28, 8.1, 0.26 },
 			},
 			{
+				nome = "Collision_Door_Back",
 				parte = "Collision_Door_Back",
 				cframe_roblox = { -6.0, 4.9, 8.8, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.88, 7.7, 0.26 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { -4.6, 11.5, -8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 10.8, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 3.0, 15.6, -8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.4, 12.8, 0.5 },
 			},
 			{
+				nome = "parede_frente",
 				parte = "Collision_Walls",
 				cframe_roblox = { 7.6, 11.5, -8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.8, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { -9.0, 11.5, 8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 2.0, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { -6.0, 15.4, 8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.0, 13.2, 0.5 },
 			},
 			{
+				nome = "parede_fundos",
 				parte = "Collision_Walls",
 				cframe_roblox = { 3.0, 11.5, 8.75, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 14.0, 21.0, 0.5 },
 			},
 			{
+				nome = "parede_esquerda",
 				parte = "Collision_Walls",
 				cframe_roblox = { -9.75, 11.5, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.5, 21.0, 17.0 },
 			},
 			{
+				nome = "parede_direita",
 				parte = "Collision_Walls",
 				cframe_roblox = { 9.75, 11.5, -0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.5, 21.0, 17.0 },
 			},
 			{
+				nome = "escada",
 				parte = "Collision_Floors",
 				cframe_roblox = { 7.825, 5.938, -0.155, 1.0, 0.0, 0.0, 0.0, 0.7234, 0.6905, 0.0, -0.6905, 0.7234 },
 				tamanho_roblox = { 3.25, 1.0, 15.207 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 5.95, 13.0, -0.5, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0 },
 				tamanho_roblox = { 11.0, 3.0, 0.3 },
 			},
 			{
+				nome = "guarda",
 				parte = "Collision_Walls",
 				cframe_roblox = { 7.725, 13.0, -6.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 3.55, 3.0, 0.3 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.0, 16.55, 8.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 10.1, 0.5 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.0, 20.55, 6.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 2.1, 4.0 },
 			},
 			{
+				nome = "parede_interna",
 				parte = "Collision_Walls",
 				cframe_roblox = { 0.0, 16.55, -2.25, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 0.35, 10.1, 12.5 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 0.3, 2.6, 2.5, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 6.6, 3.2, 1.8 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -9.05, 4.5, -1.5, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.4, 7.0, 6.0 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -9.05, 4.5, 5.5, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 1.4, 7.0, 6.0 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 1.0, 4.5, 8.05, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 5.0, 7.0, 1.4 },
 			},
 			{
+				nome = "cama",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -6.0, 14.3, -2.0, -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -0.0, 0.0, -1.0 },
 				tamanho_roblox = { 4.4, 1.4, 7.6 },
 			},
 			{
+				nome = "guarda_roupa",
 				parte = "Collision_Furniture",
 				cframe_roblox = { -6.2, 15.6, 7.15, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 4.6, 8.2, 2.6 },
 			},
 			{
+				nome = "Collision_Furniture",
 				parte = "Collision_Furniture",
 				cframe_roblox = { 3.0, 12.8, -6.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 },
 				tamanho_roblox = { 2.4, 2.6, 2.0 },
@@ -1436,6 +1567,7 @@ return {
 		},
 	},
 	poste = {
+		nome = "poste",
 		tamanho_studs_roblox = { 2.43, 13.82, 1.85 },
 		partes = {
 			Poste = {
@@ -1457,6 +1589,7 @@ return {
 		},
 	},
 	cerca = {
+		nome = "cerca",
 		tamanho_studs_roblox = { 8.51, 5.03, 0.71 },
 		partes = {
 			Cerca = {
@@ -1466,6 +1599,7 @@ return {
 		},
 	},
 	banco = {
+		nome = "banco",
 		tamanho_studs_roblox = { 6.03, 3.63, 2.4 },
 		partes = {
 			Banco = {
@@ -1480,6 +1614,7 @@ return {
 		},
 	},
 	arvore = {
+		nome = "arvore",
 		tamanho_studs_roblox = { 25.79, 39.8, 25.64 },
 		partes = {
 			Arvore = {
@@ -1607,6 +1742,7 @@ return {
 		},
 	},
 	boneco_neve = {
+		nome = "boneco_neve",
 		tamanho_studs_roblox = { 7.31, 9.15, 4.52 },
 		partes = {
 			BonecoNeve = {
@@ -1616,6 +1752,7 @@ return {
 		},
 	},
 	caminhonete = {
+		nome = "caminhonete",
 		tamanho_studs_roblox = { 7.19, 7.3, 15.26 },
 		partes = {
 			Caminhonete = {
@@ -1625,6 +1762,7 @@ return {
 		},
 	},
 	coreto = {
+		nome = "coreto",
 		tamanho_studs_roblox = { 16.04, 17.31, 17.49 },
 		partes = {
 			Coreto = {
@@ -1713,6 +1851,7 @@ return {
 		piso_roblox_y = 2.25,
 	},
 	placa_vila = {
+		nome = "placa_vila",
 		tamanho_studs_roblox = { 9.42, 7.55, 0.8 },
 		partes = {
 			PlacaVila = {
@@ -1725,6 +1864,7 @@ return {
 		placa_centro_roblox = { 0.0, 5.0, -0.22 },
 	},
 	guirlanda = {
+		nome = "guirlanda",
 		tamanho_studs_roblox = { 3.54, 3.68, 1.45 },
 		partes = {
 			Guirlanda = {
@@ -1734,6 +1874,7 @@ return {
 		},
 	},
 	boneca = {
+		nome = "boneca",
 		tamanho_studs_roblox = { 2.0, 2.37, 1.9 },
 		partes = {
 			Boneca = {
@@ -1743,6 +1884,7 @@ return {
 		},
 	},
 	chave = {
+		nome = "chave",
 		tamanho_studs_roblox = { 2.77, 1.08, 0.24 },
 		partes = {
 			Chave = {
@@ -1753,6 +1895,7 @@ return {
 		pegar_roblox = { 0.0, 0.5, -0.0 },
 	},
 	presente_embrulhado = {
+		nome = "presente_embrulhado",
 		tamanho_studs_roblox = { 2.04, 2.2, 2.04 },
 		partes = {
 			PresenteEmbrulhado = {
@@ -1762,6 +1905,7 @@ return {
 		},
 	},
 	presente_rasgado = {
+		nome = "presente_rasgado",
 		tamanho_studs_roblox = { 4.36, 1.8, 3.61 },
 		partes = {
 			PresenteRasgado = {
@@ -1771,6 +1915,7 @@ return {
 		},
 	},
 	presente_amassado = {
+		nome = "presente_amassado",
 		tamanho_studs_roblox = { 2.3, 1.62, 2.3 },
 		partes = {
 			PresenteAmassado = {

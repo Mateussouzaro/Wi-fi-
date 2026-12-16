@@ -31,7 +31,7 @@ VILA_LUAU = src / "ReplicatedStorage" / "Shared" / "VilaDados.luau"
 VILA_KIT = ("casa_vila", "chale", "loja", "poste", "cerca", "banco", "arvore", "boneco_neve", "caminhonete", "coreto",
             "placa_vila", "guirlanda", "boneca", "chave", "presente_embrulhado", "presente_rasgado", "presente_amassado")
 VILA_FORA = {"story", "origem", "aviso_upload", "dica", "colisao_dica", "limite_tris", "textura_px", "tris_visiveis",
-             "tris_colisao", "tris", "textura", "nome"}
+             "tris_colisao", "tris", "textura"}
 SERVICES = ("Workspace", "Lighting", "ReplicatedFirst", "ReplicatedStorage", "ServerScriptService", "ServerStorage", "StarterPlayer", "StarterGui", "SoundService")
 CONTAINERS = {"StarterPlayerScripts": "StarterPlayerScripts", "StarterCharacterScripts": "StarterCharacterScripts"}
 GROUPS = ("produtos", "passes", "insignias", "sons", "imagens", "malhas")
