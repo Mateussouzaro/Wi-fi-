@@ -25,6 +25,21 @@
    "assetId": 135588057145352,
    "arquivo": "saco.glb",
    "estado": "Approved"
+  },
+  "vila_casa_vila": {
+   "assetId": 92147921786219,
+   "arquivo": "casa_vila.glb",
+   "estado": "Approved"
+  },
+  "vila_chale": {
+   "assetId": 79602474617355,
+   "arquivo": "chale.glb",
+   "estado": "Approved"
+  },
+  "vila_loja": {
+   "assetId": 82497057708006,
+   "arquivo": "loja.glb",
+   "estado": "Approved"
   }
  }
 }
