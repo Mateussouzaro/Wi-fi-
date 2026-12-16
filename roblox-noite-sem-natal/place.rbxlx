@@ -1,4 +1,133 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">384</int></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedFirst" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">ReplicatedFirst</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: todos os números de jogo (Story: NOITE-FATIA). Ajuste aqui, nunca no código.
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">384</int></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedFirst" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">ReplicatedFirst</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">AnimSombra</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: animação procedural do Sombra (Story: NOITE-FATIA), PURA. Mesmos eixos e amplitudes do preview do
+-- andar no Blender (tools/modelagem/sombra_render.py): cada rotação é em torno de um eixo do ESPAÇO DO MODELO (Blender X
+-- = Roblox X, Blender Y = Roblox -Z, Blender Z = Roblox Y), aplicada em ordem. O cliente converte para Bone.Transform
+-- com a orientação de repouso de cada osso (Sombra.client).
+-- pose(modo, fase, t) -> { {osso, eixo (Vector3), ang}, ... }, raiz = { bob, giro }
+local A = {}
+local X, Yb, Zb = Vector3.new(1, 0, 0), Vector3.new(0, 0, -1), Vector3.new(0, 1, 0) -- eixos X, Y, Z do Blender em Roblox
+
+local function lados(f)
+	f(1, "Right", 0)
+	f(-1, "Left", math.pi)
+end
+
+--- postura base: curvado, ombros para a frente, cabeça projetada, braços longos com as garras perto dos joelhos
+local function base(t, k)
+	k = k or 1
+	table.insert(t, { "LowerTorso", X, -0.06 * k })
+	table.insert(t, { "UpperTorso", X, -0.30 * k })
+	table.insert(t, { "Head", X, 0.16 * k })
+	lados(function(s, nm)
+		table.insert(t, { nm .. "UpperArm", X, 0.30 * k })
+		table.insert(t, { nm .. "UpperArm", Yb, s * 0.30 * k })
+		table.insert(t, { nm .. "LowerArm", X, 0.22 * k })
+		table.insert(t, { nm .. "UpperLeg", X, 0.10 * k })
+		table.insert(t, { nm .. "LowerLeg", X, -0.2 * k })
+		table.insert(t, { nm .. "Foot", X, 0.1 * k })
+	end)
+	table.insert(t, { "HatTip1", X, 0.05 })
+	table.insert(t, { "HatTip2", X, 0.1 })
+end
+
+local function dedos(t, s, nm, ang)
+	for i = 1, 4 do
+		for j = 1, 3 do table.insert(t, { nm .. "Finger" .. i .. "_" .. j, Vector3.new(-s, 0, 0), ang + 0.03 * j }) end
+	end
+end
+
+--- ciclo do andar/correr: amp 1 = andar curvado do preview; corrida = amplitudes maiores e mais curvado
+local function ciclo(t, ph, amp, curva)
+	table.insert(t, { "LowerTorso", Yb, 0.05 * math.sin(ph) * amp })
+	table.insert(t, { "UpperTorso", X, -0.32 - curva + 0.05 * math.sin(2 * ph) * amp })
+	table.insert(t, { "UpperTorso", Zb, -0.10 * math.sin(ph) * amp })
+	table.insert(t, { "Head", X, 0.12 + curva * 0.6 - 0.06 * math.sin(2 * ph - 0.6) })
+	table.insert(t, { "Head", Zb, 0.08 * math.sin(ph + 0.5) })
+	lados(function(s, nm, off)
+		local p = ph + off
+		local th = 0.48 * amp * math.sin(p)
+		local knee = -(0.12 + 0.85 * amp * math.max(0, math.cos(p)) ^ 1.6)
+		table.insert(t, { nm .. "UpperLeg", X, th })
+		table.insert(t, { nm .. "LowerLeg", X, knee })
+		table.insert(t, { nm .. "Foot", X, -(th + knee) * 0.75 + 0.1 * math.sin(p) })
+		table.insert(t, { nm .. "UpperArm", X, -0.38 * amp * math.sin(p) + 0.15 + curva * 0.5 })
+		table.insert(t, { nm .. "UpperArm", Yb, s * 0.10 })
+		table.insert(t, { nm .. "LowerArm", X, 0.35 + 0.2 * amp * math.sin(p - 0.5) })
+		table.insert(t, { nm .. "Hand", X, 0.15 * math.sin(p - 1.0) })
+		dedos(t, s, nm, 0.08 + 0.06 * math.sin(p - 0.4))
+		local lado = s > 0 and "R" or "L"
+		table.insert(t, { "CoatFront" .. lado .. "1", X, 0.55 * 0.48 * amp * math.sin(p - 0.5) })
+		table.insert(t, { "CoatFront" .. lado .. "2", X, 0.25 * amp * math.sin(p - 1.1) })
+		table.insert(t, { "CoatBack" .. lado .. "1", X, 0.30 * 0.48 * amp * math.sin(p - 0.7) + 0.05 })
+		table.insert(t, { "CoatBack" .. lado .. "2", X, 0.18 * amp * math.sin(p - 1.3) })
+	end)
+	table.insert(t, { "HatTip1", X, 0.14 * math.sin(2 * ph - 1.0) })
+	table.insert(t, { "HatTip2", X, 0.24 * math.sin(2 * ph - 1.8) })
+end
+
+A.MODOS = { "parado", "olhar", "andar", "correr", "porta", "pegar", "procurar" }
+
+--- modo a partir dos atributos do modelo
+function A.modo(estado, vel, acao)
+	if acao == "porta" or acao == "pegar" or acao == "procurar" then return acao end
+	if vel and vel > 12 then return "correr" end
+	if vel and vel > 0.5 then return "andar" end
+	if acao == "olhar" or estado == "SEARCH" or estado == "INVESTIGATE" then return "olhar" end
+	return "parado"
+end
+
+--- fase avança com a distância percorrida (passo do preview: 1 ciclo a cada ~6,5 studs andando)
+function A.avancar(fase, vel, dt)
+	return (fase + vel * dt * (2 * math.pi / 6.5)) % (2 * math.pi * 100)
+end
+
+function A.pose(modo, ph, t)
+	local r = {}
+	local raiz = { bob = 0, giro = 0 }
+	if modo == "andar" then
+		ciclo(r, ph, 1, 0)
+		raiz.bob, raiz.giro = -0.10 * math.abs(math.cos(ph)) + 0.04, 0.06 * math.sin(ph)
+	elseif modo == "correr" then
+		ciclo(r, ph, 1.35, 0.22)
+		raiz.bob, raiz.giro = -0.18 * math.abs(math.cos(ph)) + 0.06, 0.09 * math.sin(ph)
+	else
+		base(r, 1)
+		-- respiração lenta + inclinações de cabeça (idle) / varredura (olhar)
+		table.insert(r, { "UpperTorso", X, 0.03 * math.sin(t * 1.3) })
+		if modo == "olhar" or modo == "procurar" then
+			table.insert(r, { "Head", Zb, 0.75 * math.sin(t * 0.9) })
+			table.insert(r, { "UpperTorso", Zb, 0.25 * math.sin(t * 0.9 - 0.4) })
+			table.insert(r, { "Head", Yb, 0.12 * math.sin(t * 1.7) })
+		else
+			table.insert(r, { "Head", Yb, 0.28 * math.sin(t * 0.55) ^ 3 }) -- inclina a cabeça de lado, devagar
+			table.insert(r, { "Head", Zb, 0.15 * math.sin(t * 0.37) })
+		end
+		if modo == "procurar" then
+			table.insert(r, { "UpperTorso", X, -0.35 })
+			table.insert(r, { "RightUpperArm", X, -0.9 })
+			table.insert(r, { "RightLowerArm", X, 0.4 + 0.2 * math.sin(t * 3) })
+		elseif modo == "porta" then
+			table.insert(r, { "RightUpperArm", X, -1.25 })
+			table.insert(r, { "RightUpperArm", Yb, 0.2 })
+			table.insert(r, { "RightLowerArm", X, 0.15 })
+			dedos(r, 1, "Right", 0.35)
+			table.insert(r, { "UpperTorso", X, -0.15 })
+		elseif modo == "pegar" then
+			lados(function(s, nm)
+				table.insert(r, { nm .. "UpperArm", X, -1.45 })
+				table.insert(r, { nm .. "UpperArm", Yb, -s * 0.25 })
+				table.insert(r, { nm .. "LowerArm", X, 0.25 })
+				dedos(r, s, nm, 0.55)
+			end)
+			table.insert(r, { "UpperTorso", X, -0.25 })
+			table.insert(r, { "Head", X, -0.2 })
+		end
+		lados(function(s, nm) dedos(r, s, nm, 0.12) end)
+	end
+	return r, raiz
+end
+
+return A
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: todos os números de jogo (Story: NOITE-FATIA). Ajuste aqui, nunca no código.
 -- Fonte do design: o pedido do dono (fatia vertical do Capítulo 1 "A Chegada", Região 1 "Vila do Natal").
 local Config = {}
 
@@ -105,7 +234,7 @@ Config.MUNDO = {
 }
 
 return Config
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json + assets/modelos/ids.json. NÃO EDITAR.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">Ids</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de config/ids.json + assets/modelos/ids.json. NÃO EDITAR.
 -- Id 0 = ainda não existe no Roblox.
 return {
 	universo = 10780913958,
@@ -142,7 +271,7 @@ return {
 		vila_presente_rasgado = 86346303283815,
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">Mapa</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: planta da Região 1 "Vila do Natal" (Story: NOITE-FATIA). Dados + funções puras (sem Instances):
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Mapa</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: planta da Região 1 "Vila do Natal" (Story: NOITE-FATIA). Dados + funções puras (sem Instances):
 -- ruas, praça, casas, saguão, portão, prefeitura, igreja, postes, nós da patrulha, pontos das chaves/páginas/pilhas.
 -- Chão da vila em y = 0. Frente das casas = -Z local; yaw gira a frente para a rua (-pi/2 = leste, pi/2 = oeste,
 -- 0 = norte, pi = sul). Norte = -Z (igreja), sul = +Z (ônibus).
@@ -399,7 +528,7 @@ function Mapa.pegadas()
 end
 
 return Mapa
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">Objetivos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: objetivos do Capítulo 1 "A Chegada" (Story: NOITE-FATIA), lógica PURA e autoritativa no servidor:
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Objetivos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: objetivos do Capítulo 1 "A Chegada" (Story: NOITE-FATIA), lógica PURA e autoritativa no servidor:
 -- 3 chaves de latão -> destrancar o portão da prefeitura -> 3 páginas do Diário do Prefeito -> chegar à torre do relógio.
 local O = {}
 O.ETAPAS = { "chaves", "portao", "paginas", "torre", "fim" }
@@ -491,7 +620,7 @@ function O.resumo(o)
 end
 
 return O
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">Percepcao</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: percepção do Sombra, funções PURAS (Story: NOITE-FATIA). Cone de visão + linha de visão (injetada),
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Percepcao</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: percepção do Sombra, funções PURAS (Story: NOITE-FATIA). Cone de visão + linha de visão (injetada),
 -- lanterna deixa o jogador mais visível; audição por raio, abafada por paredes.
 local P = {}
 
@@ -539,7 +668,7 @@ function P.ouvir(sPos, ruidos, cfg, linha)
 end
 
 return P
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: remotos (Story: NOITE-FATIA). O cliente só PEDE (Acao); o servidor valida e decide.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: remotos (Story: NOITE-FATIA). O cliente só PEDE (Acao); o servidor valida e decide.
 --   Acao      cliente -> servidor: ("votar", bool) ("correr", bool) ("lanterna") ("sair") ("respirar", "ok"|"falhou") ("ler", i)
 --   Rodada    servidor -> todos:   resumo da rodada + objetivos
 --   Evento    servidor -> clientes: { tipo = "medo" | "aviso" | "respirar" | "pagina" | "pegou" | "fim" | "esconder" ... }
@@ -561,7 +690,7 @@ function Remotes.criar(RS)
 end
 
 return Remotes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Respirar</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: minijogo "prenda a respiração" (Story: NOITE-FATIA), lógica PURA usada pelo cliente (desenho) e pelos
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Respirar</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: minijogo "prenda a respiração" (Story: NOITE-FATIA), lógica PURA usada pelo cliente (desenho) e pelos
 -- testes. O medidor sobe sozinho (pânico); segurar o botão o empurra para baixo; sair da faixa segura por tempo demais
 -- = o Sombra escuta. Aguentar até o fim = ele vai embora.
 local R = {}
@@ -591,7 +720,7 @@ function R.passo(st, cfg, dt, segurando)
 end
 
 return R
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Rodada</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: saguão -> votação "Começar" -> contagem -> rodada -> fim, e o estado de cada jogador (vivo, escondido,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Rodada</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: saguão -> votação "Começar" -> contagem -> rodada -> fim, e o estado de cada jogador (vivo, escondido,
 -- caído, apagado). Máquina de estados PURA (Story: NOITE-FATIA); Modules/Partida executa os eventos que ela devolve.
 local R = {}
 R.FASES = { LOBBY = { CONTAGEM = true }, CONTAGEM = { LOBBY = true, JOGANDO = true }, JOGANDO = { FIM = true, LOBBY = true }, FIM = { LOBBY = true } }
@@ -771,7 +900,7 @@ function R.resumo(r, agora, cfgR)
 end
 
 return R
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">SombraIA</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cérebro do Sombra, máquina de estados PURA (Story: NOITE-FATIA). O servidor (Modules/Sombra) mede o
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">SombraIA</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cérebro do Sombra, máquina de estados PURA (Story: NOITE-FATIA). O servidor (Modules/Sombra) mede o
 -- mundo (percepção, chegada, esconderijos) a 10 Hz, chama IA.passo e executa o comando (andar, abrir porta, pegar, checar).
 -- Estados: IDLE -> PATROL -> INVESTIGATE -> CHASE -> SEARCH -> RETURN, com tabela de transições explícita: qualquer
 -- transição fora dela é erro (nenhum estado inválido é alcançável).
@@ -994,7 +1123,7 @@ function IA.passo(m, e, cfg, agora, rng)
 end
 
 return IA
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">SombraRig</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/sombra_rig.json (Story: NOITE-SOMBRA). NÃO EDITAR.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">SombraRig</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/sombra_rig.json (Story: NOITE-SOMBRA). NÃO EDITAR.
 -- ossos[i] = { nome, pai, cf = CFrame de repouso relativo ao pai (eixos Roblox, studs) }. Frente = -Z.
 local C = CFrame.new
 return {
@@ -1052,7 +1181,7 @@ return {
 		{ nome = "CoatFrontL2", pai = "CoatFrontL1", cf = C(0.0, 0.0, -1.32021, 0.99983, 0.01358, -0.01221, -0.01329, 0.99963, 0.02372, 0.01252, -0.02355, 0.99964) },
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Região 1 (Story: NOITE-FATIA), função PURA coluna(x, z) -> altura, material.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Região 1 (Story: NOITE-FATIA), função PURA coluna(x, z) -> altura, material.
 -- Neve fofa (+0,8) nos quintais, ruas limpas de asfalto com montes de neve nas bordas, praça de pedra, calçadas até as
 -- portas, chão plano sob as casas, e morros de neve na floresta além do limite.
 local Terreno = {}
@@ -1122,7 +1251,7 @@ Terreno.CORES = {
 function Terreno._reiniciar() construcoes, pegadas = nil, nil end
 
 return Terreno
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Textos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: textos do jogo em português (Story: NOITE-FATIA). Diário do Prefeito: história ORIGINAL da vila
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">Textos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: textos do jogo em português (Story: NOITE-FATIA). Diário do Prefeito: história ORIGINAL da vila
 -- e do Sombra.
 local T = {}
 
@@ -1188,7 +1317,7 @@ T.AVISOS = {
 }
 
 return T
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">VilaDados</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/<k>_info.json (Story: NOITE-FATIA). NÃO EDITAR.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">VilaDados</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/<k>_info.json (Story: NOITE-FATIA). NÃO EDITAR.
 -- Coordenadas no referencial ORIGINAL do Blender convertido (frente = -Z). O upload gira 180° em Y: Modules/Modelos
 -- desfaz o giro, então mundo = cfAlvo * CFrame(info).
 return {
@@ -3115,9 +3244,9 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ponto de entrada do servidor (Story: NOITE-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ponto de entrada do servidor (Story: NOITE-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
 require(game:GetService("ServerStorage"):WaitForChild("Modules"):WaitForChild("Boot")).iniciar()
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: noite de lua, névoa fria azul, estrelas, correção de cor e brilho das lâmpadas (Story: NOITE-FATIA).
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: noite de lua, névoa fria azul, estrelas, correção de cor e brilho das lâmpadas (Story: NOITE-FATIA).
 -- O arquivo do lugar só define Technology = Future (build.py); TUDO o mais é escrito aqui. Barato no celular: sem
 -- SunRays, Bloom moderado, uma Atmosphere.
 local Ambiente = {}
@@ -3160,7 +3289,7 @@ function Ambiente.aplicar(L)
 end
 
 return Ambiente
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: boot do servidor (padrão do Wild Waters: cada passo em xpcall com traceback, o boot nunca para no 1º
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: boot do servidor (padrão do Wild Waters: cada passo em xpcall com traceback, o boot nunca para no 1º
 -- erro; ServerStorage.Diagnostico para o smoke real) (Story: NOITE-FATIA).
 -- Ordem: serviços -> remotos -> TERRENO PRIMEIRO -> ambiente -> limites/cerca -> vila -> construções -> jogadores ->
 -- Sombra -> medo -> partida -> floresta (task.spawn) -> Heartbeat (portas e Sombra a 60 Hz; IA/partida a 10 Hz) ->
@@ -3436,7 +3565,7 @@ end
 function Boot._reiniciar() atual = nil end
 
 return Boot
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Construcoes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o que o kit não tem, construído em Parts com intenção (Story: NOITE-FATIA): o ônibus quebrado do
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Construcoes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o que o kit não tem, construído em Parts com intenção (Story: NOITE-FATIA): o ônibus quebrado do
 -- saguão (pisca-alerta, capô aberto soltando fumaça), o portão de ferro da prefeitura com muro de pedra e cadeado de 3
 -- fechaduras, a fachada da prefeitura e a igreja com a torre do relógio (fim do capítulo).
 local C = {}
@@ -3716,7 +3845,7 @@ function C.construir(raiz)
 end
 
 return C
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Esconderijos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: guarda-roupas e debaixo das camas (HidingSpot_* do kit) (Story: NOITE-FATIA). O servidor prende o
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Esconderijos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: guarda-roupas e debaixo das camas (HidingSpot_* do kit) (Story: NOITE-FATIA). O servidor prende o
 -- personagem dentro (HumanoidRootPart ancorado), marca o atributo Escondido no Player (o cliente põe a câmera lá dentro)
 -- e o Sombra nunca vê quem está escondido; ele só acha se checar o esconderijo e o jogador falhar no "prenda a respiração".
 local E = {}
@@ -3822,7 +3951,7 @@ end
 function E._reiniciar() E.lista, E.porId = {}, {} end
 
 return E
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Floresta</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: muralha de pinheiros escuros em volta da vila (Story: NOITE-FATIA). Abetos do Wild Waters
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Floresta</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: muralha de pinheiros escuros em volta da vila (Story: NOITE-FATIA). Abetos do Wild Waters
 -- (veg_arvores, malha NOSSA enviada pelo mesmo criador; a sonda real confirmou que carrega neste universo), em anel além
 -- da cerca e alguns dentro do limite, longe das ruas. Reserva: pinheiro de Parts (cunhas) se a malha não carregar.
 local Floresta = {}
@@ -3920,7 +4049,7 @@ function Floresta.construir(raiz, Modelos, esperar)
 end
 
 return Floresta
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Itens</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: itens da rodada (Story: NOITE-FATIA): chaves de latão (malha vila_chave com brilho âmbar), páginas
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Itens</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: itens da rodada (Story: NOITE-FATIA): chaves de latão (malha vila_chave com brilho âmbar), páginas
 -- do Diário do Prefeito (papel com texto) e pilhas da lanterna, nos pontos sorteados (Mapa.sortear). Cada um tem um
 -- ProximityPrompt; quem decide é a Partida (Objetivos valida etapa e distância).
 local Itens = {}
@@ -4029,7 +4158,7 @@ function Itens.criar(raiz, sorteio, Modelos, aoAcionar)
 end
 
 return Itens
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Jogadores</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: fôlego (correr), lanterna com bateria e barulho dos jogadores (Story: NOITE-FATIA). Autoritativo:
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Jogadores</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: fôlego (correr), lanterna com bateria e barulho dos jogadores (Story: NOITE-FATIA). Autoritativo:
 -- o cliente só pede "correr"/"lanterna"; o servidor decide WalkSpeed, gasta a estamina e a bateria e publica atributos
 -- (Estamina, Bateria, Lanterna, Correndo) que o HUD e os colegas leem. Barulhos alimentam a audição do Sombra.
 local J = {}
@@ -4201,7 +4330,7 @@ function J.criar(ctx)
 end
 
 return J
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Medo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ritmo do medo (Story: NOITE-FATIA). Eventos aleatórios que escalam devagar com o tempo de rodada e
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Medo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ritmo do medo (Story: NOITE-FATIA). Eventos aleatórios que escalam devagar com o tempo de rodada e
 -- o progresso dos objetivos: luzes piscando perto de alguém, risada distante, porta rangendo e abrindo sozinha,
 -- silhueta dele numa janela, sino ao longe. O servidor escolhe (justo para todos) e os clientes desenham (Medo.client).
 local Medo = {}
@@ -4314,7 +4443,7 @@ function Medo.criar(ctx)
 end
 
 return Medo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: malhas enviadas (Ids.modelos) por InsertService, com o giro do upload desfeito (Story: NOITE-FATIA).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: malhas enviadas (Ids.modelos) por InsertService, com o giro do upload desfeito (Story: NOITE-FATIA).
 -- Sonda real (production/qa/noite-vila-sonda.json): o upload gira TUDO 180° em Y em volta da origem (posição (-x, y, -z),
 -- CFrame das partes = identidade, malha assada girada). Desfaz: cada parte -> Ry(pi) * CFrame. Depois disso o molde está
 -- no referencial do *_info.json (VilaDados) com origem no chão, e colocar(chave, cf) = cf * CFrame(parte).
@@ -4390,7 +4519,7 @@ function Modelos._reiniciar()
 end
 
 return Modelos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Vila do Natal (Story: NOITE-FATIA). Escreve o Terrain PRIMEIRO (lição do Wild Waters: um erro
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Vila do Natal (Story: NOITE-FATIA). Escreve o Terrain PRIMEIRO (lição do Wild Waters: um erro
 -- depois não pode deixar o mapa sem chão), em blocos de 32x32 colunas a partir de Shared/Terreno, depois as cores dos
 -- materiais, as paredes invisíveis do limite e a cerca. Nunca grava Terrain.Decoration (só o arquivo do lugar pode).
 local Mundo = {}
@@ -4523,7 +4652,7 @@ function Mundo.cerca(raiz, Modelos)
 end
 
 return Mundo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Partida</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: a partida (Story: NOITE-FATIA). Liga Rodada (saguão/votação/rodada/fim) + Objetivos + Itens + Sombra +
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Partida</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: a partida (Story: NOITE-FATIA). Liga Rodada (saguão/votação/rodada/fim) + Objetivos + Itens + Sombra +
 -- Jogadores + Medo e é o ÚNICO lugar que aceita pedidos dos clientes (remoto Acao), com validação de estado, distância
 -- e limite de frequência. Jogadores falsos (tabelas com UserId/Character) funcionam igual: o smoke real usa isso.
 local Partida = {}
@@ -4910,7 +5039,7 @@ function Partida.criar(ctx)
 end
 
 return Partida
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Portas</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: portas articuladas das casas (Story: NOITE-FATIA). Giram na dobradiça do *_info.json (folha visível +
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Portas</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: portas articuladas das casas (Story: NOITE-FATIA). Giram na dobradiça do *_info.json (folha visível +
 -- caixa de colisão juntas), abrem para o lado de "abre_para". Jogadores usam o ProximityPrompt (faz barulho); o Sombra
 -- abre ao passar. PathfindingModifier PassThrough: o caminho atravessa portas fechadas (ele abre ao chegar).
 local Portas = {}
@@ -5017,7 +5146,7 @@ end
 function Portas._reiniciar() Portas.lista = {} Portas.aoMudar = nil end
 
 return Portas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Sombra</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: O Sombra no servidor (Story: NOITE-FATIA). Monta o rig enviado (giro desfeito, escala, olhos Neon +
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Sombra</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: O Sombra no servidor (Story: NOITE-FATIA). Monta o rig enviado (giro desfeito, escala, olhos Neon +
 -- luz vermelha, máscaras variantes, saco nas costas, sino no cinto), roda a IA a 10 Hz (Shared/SombraIA + Percepcao) e
 -- anda de forma cinemática no Heartbeat pelos waypoints do PathfindingService (recalcula na perseguição; preso ->
 -- recalcula, depois pula para o próximo ponto). Abre portas no caminho. A animação dos ossos é do cliente
@@ -5384,7 +5513,7 @@ function Sombra.criar(ctx)
 end
 
 return Sombra
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Vila</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: monta a Vila do Natal com o kit enviado (Story: NOITE-FATIA): 9 casas + prefeitura (malha, colisão em
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Vila</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: monta a Vila do Natal com o kit enviado (Story: NOITE-FATIA): 9 casas + prefeitura (malha, colisão em
 -- Parts das caixas do info, portas, esconderijos, luzes), praça (árvore gigante, coreto, bancos, boneco de neve, presentes),
 -- postes com luz quente (alguns queimados), caminhonetes abandonadas, guirlandas, bonecas, pegadas e a placa da vila.
 -- Se uma malha não carregar, a casa vira as próprias caixas de colisão visíveis (nunca fica buraco no mapa).
@@ -5732,4 +5861,876 @@ function Vila.construir(raiz, Modelos, Portas, Esconderijos)
 end
 
 return Vila
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">StarterPlayerScripts</string></Properties></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">Cliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cliente principal (Story: NOITE-FATIA). Liga a Interface aos remotos, à entrada (teclado/toque),
+-- às câmeras (menu, esconderijo com fresta/espiar, espectador, cena final), aos prompts customizados e ao minijogo de
+-- respirar. Nunca decide nada: só pede ao servidor (remoto Acao).
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local PPS = game:GetService("ProximityPromptService")
+local SoundService = game:GetService("SoundService")
+local Lighting = game:GetService("Lighting")
+local Shared = RS:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Mapa = require(Shared.Mapa)
+local Respirar = require(Shared.Respirar)
+local Interface = require(script.Parent:WaitForChild("Interface"))
+
+local eu = Players.LocalPlayer
+local PG = eu:WaitForChild("PlayerGui")
+local cam = workspace.CurrentCamera
+local Remotos = RS:WaitForChild("Remotos")
+local Acao, RodadaR, Evento = Remotos:WaitForChild("Acao"), Remotos:WaitForChild("Rodada"), Remotos:WaitForChild("Evento")
+
+local estado = { tela = "menu", espiar = false, segurando = false, resp = nil, ultimo = nil, prompt = nil, cena = nil }
+local spots = {}
+for _, b in ipairs(Mapa.construcoes()) do for _, s in ipairs(Mapa.esconderijos(b)) do spots[s.id] = s end end
+
+local ui
+ui = Interface.criar(PG, {
+	jogar = function()
+		local st = eu:GetAttribute("Estado")
+		ui.tela((st == "vivo" or st == "escondido" or st == "caido") and "jogo" or "saguao")
+		cam.CameraType = Enum.CameraType.Custom
+		Acao:FireServer("resumo")
+	end,
+	votar = function(sim) Acao:FireServer("votar", sim) end,
+	lanterna = function() Acao:FireServer("lanterna") end,
+	correr = function(sim) Acao:FireServer("correr", sim) end,
+	sair = function() Acao:FireServer("sair") end,
+	espiar = function(sim) estado.espiar = sim end,
+	segurar = function(sim) estado.segurando = sim end,
+	interagir = function()
+		local p = estado.prompt
+		if p and p.Parent then
+			p:InputHoldBegin()
+			task.delay(p.HoldDuration + 0.05, function() p:InputHoldEnd() end)
+		end
+	end,
+	config = function(k, v)
+		if k == "volume" then
+			local g = SoundService:FindFirstChild("Efeitos")
+			if g then g.Volume = v end
+		elseif k == "musica" then
+			local g = SoundService:FindFirstChild("Musica")
+			if g then g.Volume = v end
+		elseif k == "graficos" then
+			eu:SetAttribute("CfgGraficos", v)
+			local b = Lighting:FindFirstChild("NoiteBrilho")
+			if b then b.Enabled = v ~= "baixo" end
+			Lighting.GlobalShadows = v ~= "baixo"
+		elseif k == "sensibilidade" then
+			UIS.MouseDeltaSensitivity = v
+		end
+	end,
+})
+ui.modoMovel(UIS.TouchEnabled and not UIS.KeyboardEnabled)
+UIS.LastInputTypeChanged:Connect(function(t) ui.modoMovel(t == Enum.UserInputType.Touch) end)
+eu:SetAttribute("CfgGraficos", "medio")
+
+-- resumo da rodada
+local ultimoResumo = nil
+RodadaR.OnClientEvent:Connect(function(res)
+	ultimoResumo = res
+	local nomes = {}
+	for _, p in ipairs(Players:GetPlayers()) do nomes[p.UserId] = p.DisplayName end
+	ui.rodada(res, eu.UserId, nomes)
+	local st = eu:GetAttribute("Estado")
+	if ui.telaAtual == "saguao" and (st == "vivo" or st == "escondido" or st == "caido") then ui.tela("jogo") end
+	if ui.telaAtual == "jogo" and (st == "saguao" or st == "espera") then ui.tela("saguao") end
+end)
+
+local function avisar(t) ui.aviso(t) end
+Evento.OnClientEvent:Connect(function(ev)
+	if type(ev) ~= "table" then return end
+	if ev.tipo == "aviso" then avisar(ev.texto)
+	elseif ev.tipo == "pagina" then ui.pagina(ev.titulo, ev.texto)
+	elseif ev.tipo == "objetivo" then
+		local o = { chave = "Chave de latão encontrada", pagina = "Página do diário encontrada", portao = "O portão se abriu" }
+		avisar((o[ev.item] or ev.texto) .. (ev.quem and (" por " .. ev.quem) or ""))
+	elseif ev.tipo == "respirar" then
+		estado.resp = Respirar.novo(Config.RESPIRAR, ev.viu)
+		estado.segurando = false
+	elseif ev.tipo == "respirar_fim" then
+		estado.resp = nil
+		ui.respirar(nil)
+	elseif ev.tipo == "pegou" then
+		avisar(ev.id == eu.UserId and "Ele te pegou!" or (ev.nome .. " caiu! Ajude a levantar."))
+	elseif ev.tipo == "levantou" then avisar(ev.nome .. " levantou!")
+	elseif ev.tipo == "inicio" then
+		avisar("A noite começou. Ouça o sino.")
+		if ui.telaAtual == "saguao" then ui.tela("jogo") end
+	elseif ev.tipo == "fim" then
+		estado.resp = nil
+		ui.respirar(nil)
+		if ev.resultado == "vitoria" then
+			estado.cena = os.clock()
+			task.delay(6, function() estado.cena = nil ui.final("vitoria") end)
+		else
+			ui.final("derrota")
+		end
+	elseif ev.tipo == "saguao" then
+		ui.fim.Visible = false
+		if ui.telaAtual == "jogo" then ui.tela("saguao") end
+		cam.CameraType = Enum.CameraType.Custom
+	end
+end)
+
+-- prompts customizados com o tema (e o botão USAR do toque)
+PPS.PromptShown:Connect(function(prompt, tipoEntrada)
+	if prompt.Style ~= Enum.ProximityPromptStyle.Custom then return end
+	estado.prompt = prompt
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "PromptNoite"
+	bb.AlwaysOnTop, bb.Size, bb.StudsOffset = true, UDim2.fromOffset(210, 58), Vector3.new(0, 1.6, 0)
+	bb.Adornee = prompt.Parent:IsA("BasePart") and prompt.Parent or nil
+	bb.Active = true
+	local f = Interface.painel(bb, "Caixa", UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5))
+	local tecla = Interface.novo("TextLabel", { Name = "Tecla", Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(9, 9), BackgroundColor3 = Interface.COR.vermelho,
+		Text = tipoEntrada == Enum.ProximityPromptInputType.Touch and "☝" or prompt.KeyboardKeyCode.Name, TextColor3 = Interface.COR.branco, Font = Enum.Font.GothamBold, TextScaled = true }, f)
+	Interface.novo("UICorner", { CornerRadius = UDim.new(0, 8) }, tecla)
+	Interface.novo("TextLabel", { Name = "Acao", Size = UDim2.new(1, -60, 0.5, 0), Position = UDim2.fromOffset(56, 6), BackgroundTransparency = 1, Text = prompt.ActionText,
+		TextColor3 = Interface.COR.branco, Font = Enum.Font.GothamBold, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left }, f)
+	Interface.novo("TextLabel", { Name = "Objeto", Size = UDim2.new(1, -60, 0.32, 0), Position = UDim2.new(0, 56, 0.58, 0), BackgroundTransparency = 1, Text = prompt.ObjectText,
+		TextColor3 = Interface.COR.geada, Font = Enum.Font.Gotham, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left }, f)
+	local prog = Interface.novo("Frame", { Name = "Progresso", Size = UDim2.new(0, 0, 0, 4), Position = UDim2.new(0, 0, 1, -4), BackgroundColor3 = Interface.COR.ouro, BorderSizePixel = 0 }, f)
+	local toque = Interface.novo("TextButton", { Name = "Toque", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }, bb)
+	toque.MouseButton1Down:Connect(function() prompt:InputHoldBegin() end)
+	toque.MouseButton1Up:Connect(function() prompt:InputHoldEnd() end)
+	local inicio = nil
+	local c1 = prompt.PromptButtonHoldBegan:Connect(function() inicio = os.clock() end)
+	local c2 = prompt.PromptButtonHoldEnded:Connect(function() inicio = nil prog.Size = UDim2.new(0, 0, 0, 4) end)
+	local c3 = RunService.RenderStepped:Connect(function()
+		if inicio and prompt.HoldDuration > 0 then prog.Size = UDim2.new(math.clamp((os.clock() - inicio) / prompt.HoldDuration, 0, 1), 0, 0, 4) end
+		local a = prompt:FindFirstAncestorOfClass("Workspace") and prompt.ActionText
+		if a then f.Acao.Text = a end
+	end)
+	bb.Parent = PG
+	prompt.PromptHidden:Once(function()
+		c1:Disconnect() c2:Disconnect() c3:Disconnect()
+		bb:Destroy()
+		if estado.prompt == prompt then estado.prompt = nil end
+	end)
+end)
+
+-- teclado
+UIS.InputBegan:Connect(function(inp, gp)
+	if gp then return end
+	local k = inp.KeyCode
+	if k == Enum.KeyCode.F then Acao:FireServer("lanterna")
+	elseif k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.RightShift or k == Enum.KeyCode.ButtonL3 then Acao:FireServer("correr", true)
+	elseif k == Enum.KeyCode.Space and estado.resp then estado.segurando = true
+	elseif (k == Enum.KeyCode.E or k == Enum.KeyCode.Space) and eu:GetAttribute("Escondido") then Acao:FireServer("sair")
+	elseif k == Enum.KeyCode.Q and eu:GetAttribute("Escondido") then estado.espiar = true
+	end
+	if inp.UserInputType == Enum.UserInputType.MouseButton2 and eu:GetAttribute("Escondido") then estado.espiar = true end
+end)
+UIS.InputEnded:Connect(function(inp)
+	local k = inp.KeyCode
+	if k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.RightShift or k == Enum.KeyCode.ButtonL3 then Acao:FireServer("correr", false)
+	elseif k == Enum.KeyCode.Space then estado.segurando = false
+	elseif k == Enum.KeyCode.Q or inp.UserInputType == Enum.UserInputType.MouseButton2 then estado.espiar = false
+	end
+end)
+
+-- câmera do menu, do esconderijo, do espectador e da cena final + HUD a cada quadro
+local t0 = os.clock()
+RunService.RenderStepped:Connect(function(dt)
+	local t = os.clock() - t0
+	local esc = eu:GetAttribute("Escondido")
+	local st = eu:GetAttribute("Estado")
+	if estado.cena then
+		cam.CameraType = Enum.CameraType.Scriptable
+		local k = math.clamp((os.clock() - estado.cena) / 6, 0, 1)
+		local I = Mapa.IGREJA
+		cam.CFrame = CFrame.lookAt(Vector3.new(6 - 4 * k, 14 + 6 * k, I.z + 70 - 20 * k), Vector3.new(I.x, 50, I.z + I.frente - 6))
+	elseif ui.telaAtual == "menu" or ui.telaAtual == "config" and ui.voltarPara ~= "saguao" or ui.telaAtual == "creditos" then
+		cam.CameraType = Enum.CameraType.Scriptable
+		local a = t * 0.03
+		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 26 + 10, 22, 96 + math.cos(a) * 8), Vector3.new(0, 18, 0))
+	elseif esc and spots[esc] then
+		local s = spots[esc]
+		cam.CameraType = Enum.CameraType.Scriptable
+		local f = Vector3.new(s.frente.X, 0, s.frente.Z).Unit
+		local olho
+		if s.tipo == "debaixo_da_cama" then olho = s.centro + f * (estado.espiar and 2.2 or 1.4) + Vector3.new(0, 0.1, 0)
+		else olho = s.centro + f * (estado.espiar and 1.4 or 0.7) + Vector3.new(0, 1.6, 0) end
+		local giro = estado.espiar and math.sin(t * 0.8) * 0.35 or 0
+		cam.CFrame = CFrame.lookAt(olho, olho + (CFrame.Angles(0, giro, 0) * f) + Vector3.new(0, -0.08, 0))
+		ui.escondido(s.tipo, estado.espiar)
+	else
+		if estado.ultimo and not esc then cam.CameraType = Enum.CameraType.Custom end
+		ui.escondido(nil)
+		if cam.CameraType == Enum.CameraType.Scriptable and ui.telaAtual ~= "menu" then cam.CameraType = Enum.CameraType.Custom end
+		if st == "apagado" then
+			for _, p in ipairs(Players:GetPlayers()) do
+				local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+				if p ~= eu and h and (p:GetAttribute("Estado") == "vivo" or p:GetAttribute("Estado") == "escondido") then cam.CameraSubject = h break end
+			end
+		elseif eu.Character and eu.Character:FindFirstChildOfClass("Humanoid") and cam.CameraSubject ~= eu.Character:FindFirstChildOfClass("Humanoid") then
+			cam.CameraSubject = eu.Character:FindFirstChildOfClass("Humanoid")
+		end
+	end
+	estado.ultimo = esc
+	ui.status(eu:GetAttribute("Estamina"), eu:GetAttribute("Bateria"), eu:GetAttribute("Lanterna"), eu:GetAttribute("Correndo"))
+	-- caído: tempo até apagar
+	if st == "caido" or st == "apagado" then
+		local frac = 0
+		if ultimoResumo then
+			for _, j in ipairs(ultimoResumo.rodada.jogadores) do
+				if j.id == eu.UserId and j.ate then frac = (j.ate - workspace:GetServerTimeNow()) / Config.CAIDO.JANELA end
+			end
+		end
+		ui.caidoTempo(frac, st == "apagado")
+	else
+		ui.caidoTempo(nil)
+	end
+	-- minijogo de respirar
+	if estado.resp then
+		local r = Respirar.passo(estado.resp, Config.RESPIRAR, dt, estado.segurando)
+		ui.respirar(estado.resp, Config.RESPIRAR)
+		if r then
+			Acao:FireServer("respirar", r)
+			estado.resp = nil
+			task.delay(0.6, function() if not estado.resp then ui.respirar(nil) end end)
+		end
+	end
+	if ui.avisoEm and os.clock() - ui.avisoEm > 3.5 then ui.aviso("") ui.avisoEm = nil end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Clima</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: neve caindo em volta da câmera, rajadas de vento (neve de lado + som), barato no celular
+-- (taxa pela configuração de gráficos) (Story: NOITE-FATIA). Não toca no Lighting.
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local Players = game:GetService("Players")
+local Ids = require(RS:WaitForChild("Shared"):WaitForChild("Ids"))
+local cam = workspace.CurrentCamera
+local eu = Players.LocalPlayer
+
+local TAXA = { baixo = 45, medio = 120, alto = 220 }
+local flocoTex = (Ids.imagens.floco or 0) ~= 0 and ("rbxassetid://" .. Ids.imagens.floco) or "rbxasset://textures/particles/smoke_main.dds"
+
+local caixa = Instance.new("Part")
+caixa.Name = "NeveLocal"
+caixa.Anchored, caixa.CanCollide, caixa.CanQuery, caixa.CanTouch, caixa.Transparency = true, false, false, false, 1
+caixa.Size = Vector3.new(110, 1, 110)
+caixa.Parent = workspace
+local neve = Instance.new("ParticleEmitter")
+neve.Texture = flocoTex
+neve.Rate = TAXA.medio
+neve.Lifetime = NumberRange.new(5, 8)
+neve.Speed = NumberRange.new(5, 9)
+neve.EmissionDirection = Enum.NormalId.Bottom
+neve.SpreadAngle = Vector2.new(18, 18)
+neve.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.22), NumberSequenceKeypoint.new(1, 0.16) })
+neve.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.1, 0.15), NumberSequenceKeypoint.new(0.85, 0.2), NumberSequenceKeypoint.new(1, 1) })
+neve.Color = ColorSequence.new(Color3.fromRGB(235, 242, 255))
+neve.LightInfluence = 0.7
+neve.RotSpeed = NumberRange.new(-60, 60)
+neve.Parent = caixa
+-- neve soprada rente ao chão nas rajadas
+local chao = Instance.new("Part")
+chao.Name = "NeveSoprada"
+chao.Anchored, chao.CanCollide, chao.CanQuery, chao.CanTouch, chao.Transparency = true, false, false, false, 1
+chao.Size = Vector3.new(70, 1, 70)
+chao.Parent = workspace
+local sopro = Instance.new("ParticleEmitter")
+sopro.Texture = "rbxasset://textures/particles/smoke_main.dds"
+sopro.Rate = 0
+sopro.Lifetime = NumberRange.new(1.5, 2.5)
+sopro.Speed = NumberRange.new(1, 2)
+sopro.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 4) })
+sopro.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.75), NumberSequenceKeypoint.new(1, 1) })
+sopro.Color = ColorSequence.new(Color3.fromRGB(220, 230, 245))
+sopro.LightInfluence = 1
+sopro.Parent = chao
+
+local vento = Instance.new("Sound")
+vento.Name = "Vento"
+vento.SoundId = (Ids.sons.vento or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.vento) or "" -- TODO: Ids.sons.vento
+vento.Looped, vento.Volume = true, 0.25
+vento.SoundGroup = SoundService:FindFirstChild("Efeitos")
+vento.Parent = SoundService
+if vento.SoundId ~= "" then vento:Play() end
+
+local rajada, proxima, t = 0, 10, 0
+local dirRajada = Vector3.new(1, 0, 0.3).Unit
+RunService.Heartbeat:Connect(function(dt)
+	t += dt
+	local p = cam.CFrame.Position
+	caixa.CFrame = CFrame.new(p.X, p.Y + 32, p.Z)
+	chao.CFrame = CFrame.new(p.X, p.Y - 4, p.Z)
+	if t >= proxima then
+		proxima = t + 9 + math.random() * 14
+		rajada = 4.5
+		local a = math.random() * math.pi * 2
+		dirRajada = Vector3.new(math.cos(a), 0, math.sin(a))
+	end
+	rajada = math.max(0, rajada - dt)
+	local k = math.sin(math.clamp(rajada / 4.5, 0, 1) * math.pi)
+	neve.Acceleration = dirRajada * (2 + 16 * k) + Vector3.new(0, -1, 0)
+	local cfg = eu:GetAttribute("CfgGraficos") or "medio"
+	neve.Rate = TAXA[cfg] or TAXA.medio
+	sopro.Rate = cfg == "baixo" and 0 or 14 * k
+	sopro.Acceleration = dirRajada * 20
+	vento.Volume = 0.22 + 0.5 * k
+end)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: toda a interface (Story: NOITE-FATIA). Tema natalino escuro (vermelho/verde/branco, moldura de geada
+-- rachada): menu (Jogar, Configurações, Créditos), saguão (votação Começar), HUD (objetivo, chaves, fôlego, bateria,
+-- colegas, vinheta de perigo), botões de toque, caído/reanimar, prenda a respiração, página do diário, fim do capítulo.
+-- Só desenha e chama callbacks; quem fala com o servidor é o Cliente.client.
+local I = {}
+local RS = game:GetService("ReplicatedStorage")
+local Textos = require(RS.Shared.Textos)
+
+I.COR = {
+	fundo = Color3.fromRGB(9, 11, 18), painel = Color3.fromRGB(16, 20, 30), vermelho = Color3.fromRGB(176, 30, 40),
+	verde = Color3.fromRGB(26, 96, 62), branco = Color3.fromRGB(240, 244, 250), geada = Color3.fromRGB(190, 220, 255),
+	ouro = Color3.fromRGB(236, 196, 110), cinza = Color3.fromRGB(120, 128, 140), papel = Color3.fromRGB(226, 214, 184),
+}
+local C = I.COR
+local F = { titulo = Enum.Font.Creepster, forte = Enum.Font.GothamBold, texto = Enum.Font.Gotham, mao = Enum.Font.IndieFlower }
+
+local function novo(classe, props, pai)
+	local o = Instance.new(classe)
+	for k, v in pairs(props or {}) do o[k] = v end
+	if pai then o.Parent = pai end
+	return o
+end
+I.novo = novo
+local function canto(o, r) novo("UICorner", { CornerRadius = UDim.new(0, r or 10) }, o) end
+
+--- painel com moldura de geada (contorno azul-gelo + rachaduras nos cantos)
+local function painel(pai, nome, tam, pos, ancora)
+	local p = novo("Frame", { Name = nome, Size = tam, Position = pos, AnchorPoint = ancora or Vector2.new(0.5, 0.5),
+		BackgroundColor3 = C.painel, BackgroundTransparency = 0.12, BorderSizePixel = 0 }, pai)
+	canto(p, 12)
+	local s = novo("UIStroke", { Color = C.geada, Thickness = 2, Transparency = 0.25 }, p)
+	novo("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.branco), ColorSequenceKeypoint.new(0.5, C.geada), ColorSequenceKeypoint.new(1, C.branco) }), Rotation = 35 }, s)
+	for i, c in ipairs({ { 0, 0, 35 }, { 1, 0, -35 }, { 0, 1, -35 }, { 1, 1, 35 } }) do
+		for k = 0, 1 do
+			novo("Frame", { Name = "Rachadura", Size = UDim2.fromOffset(18 - k * 7, 2), Position = UDim2.new(c[1], (c[1] == 0 and 6 or -22) + k * 5, c[2], (c[2] == 0 and 8 or -10) + k * 6),
+				Rotation = c[3] + k * 30 * (i % 2 == 0 and -1 or 1), BackgroundColor3 = C.geada, BackgroundTransparency = 0.35, BorderSizePixel = 0 }, p)
+		end
+	end
+	return p
+end
+I.painel = painel
+
+local function texto(pai, nome, txt, tam, pos, fonte, cor, alinh)
+	return novo("TextLabel", { Name = nome, Text = txt, Size = tam, Position = pos or UDim2.new(), BackgroundTransparency = 1, Font = fonte or F.texto,
+		TextColor3 = cor or C.branco, TextScaled = true, TextWrapped = true, TextXAlignment = alinh or Enum.TextXAlignment.Center }, pai)
+end
+
+local function botao(pai, nome, txt, tam, pos, cor, cb)
+	local b = novo("TextButton", { Name = nome, Text = txt, Size = tam, Position = pos, AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = cor or C.vermelho,
+		Font = F.forte, TextColor3 = C.branco, TextScaled = true, AutoButtonColor = true, BorderSizePixel = 0 }, pai)
+	canto(b, 10)
+	novo("UIStroke", { Color = C.branco, Thickness = 1.5, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	novo("UIPadding", { PaddingTop = UDim.new(0.18, 0), PaddingBottom = UDim.new(0.18, 0), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, b)
+	if cb then b.Activated:Connect(cb) end
+	return b
+end
+I.botao = botao
+
+local function barra(pai, nome, tam, pos, cor, rotulo)
+	local f = novo("Frame", { Name = nome, Size = tam, Position = pos, BackgroundColor3 = Color3.fromRGB(30, 34, 44), BorderSizePixel = 0 }, pai)
+	canto(f, 6)
+	local enc = novo("Frame", { Name = "Cheio", Size = UDim2.fromScale(1, 1), BackgroundColor3 = cor, BorderSizePixel = 0 }, f)
+	canto(enc, 6)
+	texto(f, "Rotulo", rotulo or "", UDim2.fromScale(1, 1), nil, F.forte, C.branco)
+	return f, enc
+end
+
+--- opts: callbacks { jogar, votar(bool), lanterna, correr(bool), interagir, sair, segurar(bool), fecharDiario, config(k, v), espiar(bool) }
+function I.criar(PG, opts)
+	opts = opts or {}
+	local ui = { config = { volume = 0.8, musica = 0.6, graficos = "medio", sensibilidade = 1.0 }, telaAtual = nil, movel = false }
+	local gui = novo("ScreenGui", { Name = "NoiteUI", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 5 }, PG)
+	ui.gui = gui
+	local raiz = novo("Frame", { Name = "Raiz", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
+	ui.raiz = raiz
+	novo("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, raiz)
+	local function cb(nome, ...) local f = opts[nome] if f then f(...) end end
+
+	-- vinheta de perigo (bordas vermelho-escuras)
+	local vin = novo("Frame", { Name = "Vinheta", Size = UDim2.new(1, 24, 1, 16), Position = UDim2.fromOffset(-12, -8), BackgroundTransparency = 1, ZIndex = 0 }, raiz)
+	ui.vinheta = {}
+	for _, l in ipairs({ { "Cima", UDim2.new(1, 0, 0.35, 0), UDim2.new(), 90 }, { "Baixo", UDim2.new(1, 0, 0.35, 0), UDim2.fromScale(0, 0.65), -90 },
+		{ "Esq", UDim2.new(0.3, 0, 1, 0), UDim2.new(), 0 }, { "Dir", UDim2.new(0.3, 0, 1, 0), UDim2.fromScale(0.7, 0), 180 } }) do
+		local f = novo("Frame", { Name = l[1], Size = l[2], Position = l[3], BackgroundColor3 = Color3.fromRGB(90, 0, 8), BorderSizePixel = 0, BackgroundTransparency = 1 }, vin)
+		novo("UIGradient", { Rotation = l[4], Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }) }, f)
+		table.insert(ui.vinheta, f)
+	end
+	function ui.perigo(x)
+		x = math.clamp(x or 0, 0, 1)
+		for _, f in ipairs(ui.vinheta) do f.BackgroundTransparency = 1 - 0.85 * x end
+	end
+
+	-- MENU
+	local menu = novo("Frame", { Name = "Menu", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.fundo, BackgroundTransparency = 0.35 }, raiz)
+	novo("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0) }) }, menu)
+	texto(menu, "Titulo", Textos.TITULO, UDim2.fromScale(0.8, 0.22), UDim2.fromScale(0.1, 0.08), F.titulo, C.vermelho)
+	texto(menu, "Capitulo", Textos.CAPITULO .. "  ·  " .. Textos.REGIAO, UDim2.fromScale(0.6, 0.07), UDim2.fromScale(0.2, 0.3), F.forte, C.geada)
+	local col = novo("Frame", { Name = "Botoes", Size = UDim2.fromScale(0.34, 0.42), Position = UDim2.fromScale(0.5, 0.66), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1 }, menu)
+	novo("UISizeConstraint", { MaxSize = Vector2.new(420, 300), MinSize = Vector2.new(200, 150) }, col)
+	ui.bJogar = botao(col, "Jogar", "JOGAR", UDim2.fromScale(1, 0.3), UDim2.fromScale(0.5, 0.15), C.vermelho, function() cb("jogar") end)
+	ui.bConfig = botao(col, "Configuracoes", "CONFIGURAÇÕES", UDim2.fromScale(1, 0.26), UDim2.fromScale(0.5, 0.52), C.verde, function() ui.tela("config") end)
+	ui.bCreditos = botao(col, "Creditos", "CRÉDITOS", UDim2.fromScale(1, 0.26), UDim2.fromScale(0.5, 0.86), C.verde, function() ui.tela("creditos") end)
+	ui.menu = menu
+
+	-- CONFIGURAÇÕES
+	local cfg = painel(raiz, "Configuracoes", UDim2.fromScale(0.62, 0.84), UDim2.fromScale(0.5, 0.5))
+	novo("UISizeConstraint", { MaxSize = Vector2.new(620, 520) }, cfg)
+	texto(cfg, "Titulo", "CONFIGURAÇÕES", UDim2.fromScale(0.9, 0.13), UDim2.fromScale(0.05, 0.03), F.forte, C.ouro)
+	ui.ajustes = {}
+	local function linhaAjuste(i, chave, nome, passo, min, max, fmt)
+		local y = 0.2 + (i - 1) * 0.16
+		texto(cfg, "Nome_" .. chave, nome, UDim2.fromScale(0.36, 0.1), UDim2.fromScale(0.05, y), F.forte, C.branco, Enum.TextXAlignment.Left)
+		local valor = texto(cfg, "Valor_" .. chave, "", UDim2.fromScale(0.2, 0.1), UDim2.fromScale(0.58, y), F.forte, C.geada)
+		local function mostrar()
+			local v = ui.config[chave]
+			valor.Text = fmt(v)
+		end
+		local function mudar(d)
+			if passo then
+				ui.config[chave] = math.clamp(math.floor((ui.config[chave] + d * passo) * 100 + 0.5) / 100, min, max)
+			else
+				local ordem = { "baixo", "medio", "alto" }
+				local k = table.find(ordem, ui.config[chave]) or 2
+				ui.config[chave] = ordem[(k - 1 + d) % 3 + 1]
+			end
+			mostrar()
+			cb("config", chave, ui.config[chave])
+		end
+		ui.ajustes[chave] = { menos = botao(cfg, "Menos_" .. chave, "−", UDim2.fromScale(0.1, 0.1), UDim2.fromScale(0.52, y + 0.05), C.verde, function() mudar(-1) end),
+			mais = botao(cfg, "Mais_" .. chave, "+", UDim2.fromScale(0.1, 0.1), UDim2.fromScale(0.86, y + 0.05), C.verde, function() mudar(1) end), mostrar = mostrar }
+		mostrar()
+	end
+	local pct = function(v) return math.floor(v * 100 + 0.5) .. "%" end
+	linhaAjuste(1, "volume", "Volume", 0.1, 0, 1, pct)
+	linhaAjuste(2, "musica", "Música", 0.1, 0, 1, pct)
+	linhaAjuste(3, "graficos", "Gráficos", nil, nil, nil, function(v) return ({ baixo = "Baixo", medio = "Médio", alto = "Alto" })[v] end)
+	linhaAjuste(4, "sensibilidade", "Sensibilidade", 0.1, 0.2, 2, function(v) return string.format("%.1fx", v) end)
+	ui.bVoltarCfg = botao(cfg, "Voltar", "VOLTAR", UDim2.fromScale(0.4, 0.12), UDim2.fromScale(0.5, 0.88), C.vermelho, function() ui.tela(ui.voltarPara or "menu") end)
+	ui.cfg = cfg
+
+	-- CRÉDITOS
+	local cred = painel(raiz, "Creditos", UDim2.fromScale(0.62, 0.84), UDim2.fromScale(0.5, 0.5))
+	novo("UISizeConstraint", { MaxSize = Vector2.new(620, 520) }, cred)
+	texto(cred, "Titulo", "CRÉDITOS", UDim2.fromScale(0.9, 0.13), UDim2.fromScale(0.05, 0.03), F.forte, C.ouro)
+	texto(cred, "Lista", table.concat(Textos.CREDITOS, "\n"), UDim2.fromScale(0.86, 0.6), UDim2.fromScale(0.07, 0.19), F.texto, C.branco)
+	ui.bVoltarCred = botao(cred, "Voltar", "VOLTAR", UDim2.fromScale(0.4, 0.12), UDim2.fromScale(0.5, 0.88), C.vermelho, function() ui.tela("menu") end)
+	ui.cred = cred
+
+	-- SAGUÃO
+	local sag = painel(raiz, "Saguao", UDim2.fromScale(0.42, 0.5), UDim2.fromScale(0.5, 0.02), Vector2.new(0.5, 0))
+	novo("UISizeConstraint", { MaxSize = Vector2.new(460, 300) }, sag)
+	texto(sag, "Titulo", "VILA DO NATAL  ·  SAGUÃO", UDim2.fromScale(0.9, 0.14), UDim2.fromScale(0.05, 0.04), F.forte, C.ouro)
+	ui.sagLista = texto(sag, "Jogadores", "", UDim2.fromScale(0.9, 0.34), UDim2.fromScale(0.05, 0.2), F.texto, C.branco)
+	ui.sagStatus = texto(sag, "Status", Textos.DICAS.saguao, UDim2.fromScale(0.9, 0.14), UDim2.fromScale(0.05, 0.55), F.texto, C.geada)
+	ui.bComecar = botao(sag, "Comecar", "COMEÇAR", UDim2.fromScale(0.6, 0.2), UDim2.fromScale(0.5, 0.84), C.vermelho, function()
+		ui.meuVoto = not ui.meuVoto
+		cb("votar", ui.meuVoto)
+	end)
+	ui.bCfgSag = botao(sag, "Opcoes", "⚙", UDim2.fromScale(0.14, 0.2), UDim2.fromScale(0.9, 0.84), C.verde, function() ui.voltarPara = "saguao" ui.tela("config") end)
+	ui.sag = sag
+
+	-- HUD
+	local hud = novo("Frame", { Name = "HUD", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, raiz)
+	local obj = painel(hud, "Objetivo", UDim2.fromScale(0.36, 0.16), UDim2.fromScale(0, 0), Vector2.new(0, 0))
+	novo("UISizeConstraint", { MaxSize = Vector2.new(420, 110), MinSize = Vector2.new(220, 60) }, obj)
+	texto(obj, "Rotulo", "OBJETIVO", UDim2.fromScale(0.5, 0.26), UDim2.fromScale(0.05, 0.06), F.forte, C.ouro, Enum.TextXAlignment.Left)
+	ui.objTexto = texto(obj, "Texto", "", UDim2.fromScale(0.9, 0.42), UDim2.fromScale(0.05, 0.34), F.texto, C.branco, Enum.TextXAlignment.Left)
+	ui.chaves = texto(obj, "Chaves", "", UDim2.fromScale(0.4, 0.24), UDim2.fromScale(0.55, 0.06), F.forte, C.ouro, Enum.TextXAlignment.Right)
+	local st = novo("Frame", { Name = "Status", Size = UDim2.fromScale(0.26, 0.13), Position = UDim2.fromScale(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundTransparency = 1 }, hud)
+	novo("UISizeConstraint", { MaxSize = Vector2.new(300, 70), MinSize = Vector2.new(160, 40) }, st)
+	ui.fFolego, ui.folego = barra(st, "Folego", UDim2.fromScale(1, 0.42), UDim2.fromScale(0, 0), C.verde, "FÔLEGO")
+	ui.fBateria, ui.bateria = barra(st, "Bateria", UDim2.fromScale(1, 0.42), UDim2.fromScale(0, 0.56), C.ouro, "LANTERNA")
+	local eq = painel(hud, "Equipe", UDim2.fromScale(0.2, 0.24), UDim2.fromScale(1, 0), Vector2.new(1, 0))
+	novo("UISizeConstraint", { MaxSize = Vector2.new(240, 150), MinSize = Vector2.new(130, 70) }, eq)
+	ui.equipe = texto(eq, "Lista", "", UDim2.fromScale(0.9, 0.86), UDim2.fromScale(0.05, 0.07), F.texto, C.branco, Enum.TextXAlignment.Left)
+	ui.equipe.RichText = true
+	ui.dicaPC = texto(hud, "DicaPC", "F lanterna  ·  Shift correr  ·  E interagir", UDim2.fromScale(0.4, 0.04), UDim2.fromScale(0.3, 0.955), F.texto, C.cinza)
+	-- botões de toque (canto inferior direito, longe do pulo do Roblox)
+	local mov = novo("Frame", { Name = "Toque", Size = UDim2.fromScale(0.3, 0.42), Position = UDim2.new(1, 0, 1, -96), AnchorPoint = Vector2.new(1, 1), BackgroundTransparency = 1, Visible = false }, hud)
+	novo("UISizeConstraint", { MaxSize = Vector2.new(260, 190) }, mov)
+	ui.bLanterna = botao(mov, "Lanterna", "LUZ", UDim2.fromScale(0.42, 0.42), UDim2.fromScale(0.25, 0.25), C.ouro, function() cb("lanterna") end)
+	ui.bInteragir = botao(mov, "Interagir", "USAR", UDim2.fromScale(0.42, 0.42), UDim2.fromScale(0.75, 0.25), C.verde, function() cb("interagir") end)
+	ui.bCorrer = botao(mov, "Correr", "CORRER", UDim2.fromScale(0.42, 0.42), UDim2.fromScale(0.25, 0.75), C.vermelho, nil)
+	ui.bCorrer.MouseButton1Down:Connect(function() cb("correr", true) end)
+	ui.bCorrer.MouseButton1Up:Connect(function() cb("correr", false) end)
+	ui.bCorrer.Activated:Connect(function() end)
+	ui.bSair = botao(mov, "Esconder", "ESCONDER", UDim2.fromScale(0.42, 0.42), UDim2.fromScale(0.75, 0.75), C.verde, function()
+		if ui.escondidoAgora then cb("sair") else cb("interagir") end
+	end)
+	ui.movelFrame = mov
+	ui.bSairEsc = botao(hud, "SairEsconderijo", "SAIR  (E)", UDim2.new(0.2, 0, 0, 44), UDim2.fromScale(0.5, 0.86), C.verde, function() cb("sair") end)
+	ui.bSairEsc.Visible = false
+	ui.bEspiar = botao(hud, "Espiar", "ESPIAR", UDim2.new(0.16, 0, 0, 44), UDim2.fromScale(0.5, 0.72), C.cinza, nil)
+	ui.bEspiar.MouseButton1Down:Connect(function() cb("espiar", true) end)
+	ui.bEspiar.MouseButton1Up:Connect(function() cb("espiar", false) end)
+	ui.bEspiar.Activated:Connect(function() end)
+	ui.bEspiar.Visible = false
+	ui.hud = hud
+
+	-- frestas do esconderijo (escuro com uma fresta)
+	local fresta = novo("Frame", { Name = "Fresta", Size = UDim2.new(1, 24, 1, 16), Position = UDim2.fromOffset(-12, -8), BackgroundTransparency = 1, Visible = false, ZIndex = 0 }, raiz)
+	ui.frestaA = novo("Frame", { Name = "A", Size = UDim2.fromScale(0.46, 1), BackgroundColor3 = Color3.fromRGB(8, 6, 5), BorderSizePixel = 0 }, fresta)
+	ui.frestaB = novo("Frame", { Name = "B", Size = UDim2.fromScale(0.46, 1), Position = UDim2.fromScale(0.54, 0), BackgroundColor3 = Color3.fromRGB(8, 6, 5), BorderSizePixel = 0 }, fresta)
+	ui.fresta = fresta
+	function ui.escondido(tipo, espiar)
+		ui.escondidoAgora = tipo ~= nil
+		fresta.Visible = tipo ~= nil
+		ui.bSairEsc.Visible = tipo ~= nil
+		ui.bEspiar.Visible = tipo ~= nil
+		ui.bSair.Text = tipo and "SAIR" or "ESCONDER"
+		local abre = espiar and 0.16 or 0.04
+		if tipo == "debaixo_da_cama" then
+			ui.frestaA.Size, ui.frestaA.Position = UDim2.fromScale(1, 0.5 - abre), UDim2.new()
+			ui.frestaB.Size, ui.frestaB.Position = UDim2.fromScale(1, 0.5 - abre), UDim2.fromScale(0, 0.5 + abre)
+		else
+			ui.frestaA.Size, ui.frestaA.Position = UDim2.fromScale(0.5 - abre, 1), UDim2.new()
+			ui.frestaB.Size, ui.frestaB.Position = UDim2.fromScale(0.5 - abre, 1), UDim2.fromScale(0.5 + abre, 0)
+		end
+	end
+
+	-- CAÍDO
+	local cai = novo("Frame", { Name = "Caido", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(60, 0, 6), BackgroundTransparency = 0.55 }, raiz)
+	texto(cai, "Titulo", "VOCÊ CAIU", UDim2.fromScale(0.7, 0.16), UDim2.fromScale(0.15, 0.24), F.titulo, C.branco)
+	ui.caidoTexto = texto(cai, "Texto", Textos.DICAS.caido, UDim2.fromScale(0.7, 0.08), UDim2.fromScale(0.15, 0.42), F.texto, C.geada)
+	ui.fCaido, ui.caidoBarra = barra(cai, "Tempo", UDim2.fromScale(0.4, 0.05), UDim2.fromScale(0.3, 0.54), C.vermelho, "")
+	ui.caido = cai
+
+	-- RESPIRAR
+	local resp = painel(raiz, "Respirar", UDim2.fromScale(0.34, 0.62), UDim2.fromScale(0.5, 0.48))
+	novo("UISizeConstraint", { MaxSize = Vector2.new(360, 330), MinSize = Vector2.new(220, 200) }, resp)
+	texto(resp, "Titulo", "PRENDA A RESPIRAÇÃO", UDim2.fromScale(0.9, 0.13), UDim2.fromScale(0.05, 0.04), F.forte, C.vermelho)
+	local med = novo("Frame", { Name = "Medidor", Size = UDim2.fromScale(0.16, 0.52), Position = UDim2.fromScale(0.42, 0.2), BackgroundColor3 = Color3.fromRGB(28, 30, 40), BorderSizePixel = 0 }, resp)
+	canto(med, 6)
+	ui.zona = novo("Frame", { Name = "Zona", Size = UDim2.fromScale(1, 0.32), Position = UDim2.fromScale(0, 0.34), BackgroundColor3 = C.verde, BorderSizePixel = 0 }, med)
+	ui.marcador = novo("Frame", { Name = "Marcador", Size = UDim2.new(1.4, 0, 0, 4), Position = UDim2.fromScale(-0.2, 0.5), BackgroundColor3 = C.branco, BorderSizePixel = 0 }, med)
+	ui.fResp, ui.respTempo = barra(resp, "Tempo", UDim2.fromScale(0.8, 0.05), UDim2.fromScale(0.1, 0.74), C.geada, "")
+	ui.bSegurar = botao(resp, "Segurar", "SEGURAR (Espaço)", UDim2.new(0.8, 0, 0, 40), UDim2.new(0.5, 0, 1, -26), C.vermelho, nil)
+	ui.bSegurar.MouseButton1Down:Connect(function() cb("segurar", true) end)
+	ui.bSegurar.MouseButton1Up:Connect(function() cb("segurar", false) end)
+	ui.bSegurar.Activated:Connect(function() end)
+	ui.resp = resp
+	function ui.respirar(st, cfg)
+		if not st then resp.Visible = false return end
+		resp.Visible = true
+		ui.zona.Position = UDim2.fromScale(0, 1 - cfg.ZONA[2])
+		ui.zona.Size = UDim2.fromScale(1, cfg.ZONA[2] - cfg.ZONA[1])
+		ui.marcador.Position = UDim2.fromScale(-0.2, 1 - st.v)
+		ui.marcador.BackgroundColor3 = (st.v < cfg.ZONA[1] or st.v > cfg.ZONA[2]) and C.vermelho or C.branco
+		ui.respTempo.Size = UDim2.fromScale(math.clamp(1 - st.t / st.dur, 0, 1), 1)
+	end
+
+	-- DIÁRIO
+	local dia = novo("Frame", { Name = "Diario", Size = UDim2.fromScale(0.56, 0.86), Position = UDim2.fromScale(0.5, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = C.papel, BorderSizePixel = 0 }, raiz)
+	novo("UISizeConstraint", { MaxSize = Vector2.new(560, 560) }, dia)
+	canto(dia, 4)
+	novo("UIStroke", { Color = Color3.fromRGB(120, 90, 60), Thickness = 3 }, dia)
+	ui.diaTitulo = texto(dia, "Titulo", "", UDim2.fromScale(0.9, 0.1), UDim2.fromScale(0.05, 0.04), F.mao, Color3.fromRGB(90, 30, 24))
+	ui.diaTexto = texto(dia, "Texto", "", UDim2.fromScale(0.88, 0.66), UDim2.fromScale(0.06, 0.15), F.mao, Color3.fromRGB(50, 34, 26), Enum.TextXAlignment.Left)
+	ui.bFecharDiario = botao(dia, "Fechar", "FECHAR", UDim2.fromScale(0.36, 0.1), UDim2.fromScale(0.5, 0.9), C.verde, function()
+		dia.Visible = false
+		cb("fecharDiario")
+	end)
+	ui.diario = dia
+	function ui.pagina(titulo, txt)
+		ui.diaTitulo.Text, ui.diaTexto.Text = titulo, txt
+		dia.Visible = true
+	end
+
+	-- FIM
+	local fim = novo("Frame", { Name = "Fim", Size = UDim2.new(1, 24, 1, 16), Position = UDim2.fromOffset(-12, -8), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.05 }, raiz)
+	ui.fimTitulo = texto(fim, "Titulo", "", UDim2.fromScale(0.8, 0.18), UDim2.fromScale(0.1, 0.22), F.titulo, C.vermelho)
+	ui.fimSub = texto(fim, "Sub", "", UDim2.fromScale(0.7, 0.08), UDim2.fromScale(0.15, 0.44), F.texto, C.branco)
+	ui.fimRodape = texto(fim, "Rodape", "", UDim2.fromScale(0.6, 0.06), UDim2.fromScale(0.2, 0.55), F.forte, C.geada)
+	ui.bFim = botao(fim, "Continuar", "VOLTAR AO ÔNIBUS", UDim2.fromScale(0.3, 0.1), UDim2.fromScale(0.5, 0.75), C.vermelho, function() fim.Visible = false end)
+	ui.fim = fim
+	function ui.final(resultado)
+		local t = resultado == "vitoria" and Textos.FIM_VITORIA or Textos.FIM_DERROTA
+		ui.fimTitulo.Text, ui.fimSub.Text, ui.fimRodape.Text = t.titulo, t.sub, t.rodape
+		fim.Visible = true
+	end
+
+	-- AVISO
+	ui.avisoLbl = texto(raiz, "Aviso", "", UDim2.fromScale(0.6, 0.06), UDim2.fromScale(0.2, 0.2), F.forte, C.ouro)
+	ui.avisoLbl.TextStrokeTransparency = 0.4
+	function ui.aviso(txt) ui.avisoLbl.Text = txt or "" ui.avisoEm = os.clock() end
+
+	--- tela principal: "menu" | "config" | "creditos" | "saguao" | "jogo"
+	function ui.tela(nome)
+		ui.telaAtual = nome
+		menu.Visible = nome == "menu"
+		cfg.Visible = nome == "config"
+		cred.Visible = nome == "creditos"
+		sag.Visible = nome == "saguao"
+		hud.Visible = nome == "jogo" or nome == "saguao"
+		obj.Visible = nome == "jogo"
+		eq.Visible = nome == "jogo"
+		st.Visible = nome == "jogo" or nome == "saguao"
+		mov.Visible = ui.movel and (nome == "jogo" or nome == "saguao")
+		ui.dicaPC.Visible = not ui.movel and nome == "jogo"
+	end
+	function ui.modoMovel(sim)
+		ui.movel = sim
+		ui.tela(ui.telaAtual or "menu")
+	end
+
+	--- resumo da rodada do servidor
+	function ui.rodada(res, meuId, nomes)
+		local r = res.rodada
+		local linhas, eqs = {}, {}
+		local cores = { vivo = "#58d68d", escondido = "#7fb3ff", caido = "#ff4b4b", apagado = "#7a7f88", saguao = "#e8e8e8", espera = "#e8e8e8" }
+		local rot = { vivo = "vivo", escondido = "escondido", caido = "CAÍDO", apagado = "apagou", saguao = "no ônibus", espera = "esperando" }
+		for _, j in ipairs(r.jogadores) do
+			local n = (nomes and nomes[j.id]) or ("Jogador " .. tostring(j.id))
+			table.insert(linhas, (j.voto and "✔ " or "· ") .. n)
+			table.insert(eqs, string.format('<font color="%s">●</font> %s <font color="#9aa3b0">%s</font>', cores[j.estado] or "#fff", n, rot[j.estado] or j.estado))
+			if j.id == meuId then ui.meuVoto = j.voto end
+		end
+		ui.sagLista.Text = table.concat(linhas, "\n")
+		ui.equipe.Text = table.concat(eqs, "\n")
+		ui.bComecar.Text = (ui.meuVoto and "CANCELAR" or "COMEÇAR") .. string.format("  (%d/%d)", r.votos, r.necessarios)
+		if r.fase == "CONTAGEM" and r.contagemFim then
+			ui.sagStatus.Text = string.format("Começando em %d...", math.max(0, math.ceil(r.contagemFim - (r.agora or 0))))
+		elseif r.fase == "JOGANDO" or r.fase == "FIM" then
+			ui.sagStatus.Text = Textos.DICAS.espera
+		else
+			ui.sagStatus.Text = Textos.DICAS.saguao
+		end
+		local o = res.objetivos
+		if o then
+			ui.objTexto.Text = o.texto
+			ui.chaves.Text = string.format("🔑 %d/%d   📜 %d/%d", o.chaves, o.totalChaves, o.paginas, o.totalPaginas)
+		end
+	end
+	function ui.status(estamina, bateria, lanterna, correndo)
+		ui.folego.Size = UDim2.fromScale(math.clamp((estamina or 100) / 100, 0, 1), 1)
+		ui.folego.BackgroundColor3 = (estamina or 100) < 15 and C.vermelho or C.verde
+		ui.bateria.Size = UDim2.fromScale(math.clamp((bateria or 100) / 100, 0, 1), 1)
+		ui.bLanterna.BackgroundColor3 = lanterna and C.ouro or C.cinza
+		ui.bCorrer.BackgroundColor3 = correndo and C.ouro or C.vermelho
+	end
+	function ui.caidoTempo(frac, apagado)
+		cai.Visible = frac ~= nil
+		if frac then
+			ui.caidoBarra.Size = UDim2.fromScale(math.clamp(frac, 0, 1), 1)
+			ui.caidoTexto.Text = apagado and "Você apagou. Assistindo os amigos..." or Textos.DICAS.caido
+			ui.fCaido.Visible = not apagado
+		end
+	end
+
+	cfg.Visible, cred.Visible, sag.Visible, cai.Visible, resp.Visible, dia.Visible, fim.Visible = false, false, false, false, false, false, false
+	ui.tela("menu")
+	return ui
+end
+
+return I
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Medo</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o lado do cliente do medo (Story: NOITE-FATIA): vinheta e batimento quando ele está perto, música em
+-- camadas pela tensão (estado da IA + distância), eventos do servidor (risada, sino, rangido, silhueta na janela),
+-- pisca-pisca da árvore e do pisca-alerta do ônibus. Sons: Ids.sons.* (id 0 = TODO, silencioso).
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local Ids = require(RS:WaitForChild("Shared"):WaitForChild("Ids"))
+local Evento = RS:WaitForChild("Remotos"):WaitForChild("Evento")
+local eu = Players.LocalPlayer
+local cam = workspace.CurrentCamera
+
+local function som(nome, grupo, volume, looped)
+	local s = Instance.new("Sound")
+	s.Name = nome
+	local id = Ids.sons[nome] or 0
+	s.SoundId = id ~= 0 and ("rbxassetid://" .. id) or "" -- TODO: Ids.sons.<nome> (sons gerados/enviados)
+	s.Volume, s.Looped = volume, looped == true
+	s.SoundGroup = SoundService:FindFirstChild(grupo)
+	s.Parent = SoundService
+	if looped and s.SoundId ~= "" then s:Play() end
+	return s
+end
+local camadas = { ambiente = som("ambiente", "Musica", 0.5, true), tensao = som("tensao", "Musica", 0, true), perseguicao = som("perseguicao", "Musica", 0, true) }
+local coracao = som("coracao", "Efeitos", 0, true)
+
+local function som3D(nome, pos, volume)
+	local id = Ids.sons[nome] or 0
+	if id == 0 then return end
+	local a = Instance.new("Part")
+	a.Anchored, a.CanCollide, a.CanQuery, a.Transparency, a.Size = true, false, false, 1, Vector3.new(1, 1, 1)
+	a.CFrame = CFrame.new(pos)
+	a.Parent = workspace
+	local s = Instance.new("Sound")
+	s.SoundId, s.Volume = "rbxassetid://" .. id, volume or 1
+	s.RollOffMinDistance, s.RollOffMaxDistance = 15, 220
+	s.SoundGroup = SoundService:FindFirstChild("Efeitos")
+	s.Parent = a
+	s:Play()
+	task.delay(12, function() a:Destroy() end)
+end
+
+local function silhueta(pos, olhar)
+	local m = Instance.new("Model")
+	m.Name = "SilhuetaJanela"
+	local f = Vector3.new(olhar.X, 0, olhar.Z).Unit
+	local base = CFrame.lookAt(pos, pos + f)
+	local function p(tam, off, cor, mat)
+		local x = Instance.new("Part")
+		x.Anchored, x.CanCollide, x.CanQuery, x.CastShadow = true, false, false, false
+		x.Size, x.CFrame, x.Color, x.Material = tam, base * CFrame.new(off), cor, mat or Enum.Material.SmoothPlastic
+		x.Parent = m
+		return x
+	end
+	p(Vector3.new(2.2, 4.4, 0.6), Vector3.new(0, -1.6, 0.4), Color3.fromRGB(6, 6, 8))
+	p(Vector3.new(1.3, 1.5, 0.4), Vector3.new(0, 1.2, 0.2), Color3.fromRGB(205, 198, 186))
+	for _, x in ipairs({ -0.28, 0.28 }) do p(Vector3.new(0.22, 0.12, 0.1), Vector3.new(x, 1.4, -0.02), Color3.fromRGB(255, 20, 20), Enum.Material.Neon) end
+	m.Parent = workspace
+	local inicio = os.clock()
+	local visto = nil
+	local c
+	c = RunService.Heartbeat:Connect(function()
+		local _, naTela = cam:WorldToViewportPoint(pos)
+		if naTela and not visto then visto = os.clock() end
+		if os.clock() - inicio > 6 or (visto and os.clock() - visto > 1.4) then
+			c:Disconnect()
+			m:Destroy()
+		end
+	end)
+end
+
+Evento.OnClientEvent:Connect(function(ev)
+	if type(ev) ~= "table" then return end
+	if ev.tipo == "medo" then
+		if ev.evento == "risada" and ev.pos then som3D("risada", ev.pos, 1.2)
+		elseif ev.evento == "sino" and ev.pos then som3D("sino", ev.pos, 0.9)
+		elseif ev.evento == "porta" and ev.pos then som3D("rangido", ev.pos, 1)
+		elseif ev.evento == "silhueta" and ev.pos and ev.olhar then silhueta(ev.pos, ev.olhar)
+		end
+	elseif ev.tipo == "porta" and ev.pos then
+		som3D("rangido", ev.pos, 0.6)
+	elseif ev.tipo == "pegou" and ev.id == eu.UserId then
+		local s = SoundService:FindFirstChild("susto")
+		if not s then s = som("susto", "Efeitos", 1) end
+		if s.SoundId ~= "" then s:Play() end
+	end
+end)
+
+local piscas = {}
+local function coletar()
+	piscas = {}
+	for _, d in ipairs(workspace:GetDescendants()) do
+		if d:IsA("BasePart") and d:GetAttribute("Pisca") then table.insert(piscas, { d, d.Color, d:GetAttribute("Pisca") }) end
+	end
+end
+task.delay(8, coletar)
+workspace.DescendantAdded:Connect(function(d) if d:IsA("BasePart") and d:GetAttribute("Pisca") then table.insert(piscas, { d, d.Color, d:GetAttribute("Pisca") }) end end)
+
+local t, tensao = 0, 0
+RunService.Heartbeat:Connect(function(dt)
+	t += dt
+	-- distância ao Sombra
+	local s = workspace:FindFirstChild("Sombra")
+	local d = math.huge
+	if s and s.Parent then d = (s:GetPivot().Position - cam.CFrame.Position).Magnitude end
+	local est = workspace:GetAttribute("SombraEstado") or "IDLE"
+	local perto = math.clamp(1 - (d - 12) / 60, 0, 1)
+	local alvo = math.max((workspace:GetAttribute("SombraTensao") or 0) / 3 * (d < 160 and 1 or 0.4), perto)
+	if est == "CENA" then alvo = 0.3 end
+	tensao += (alvo - tensao) * math.min(1, dt * 1.5)
+	local ui = eu.PlayerGui:FindFirstChild("NoiteUI")
+	local vin = ui and ui:FindFirstChild("Vinheta", true)
+	if vin then
+		local x = math.max(perto * 0.9, est == "CHASE" and d < 90 and 0.55 + 0.15 * math.sin(t * 7) or 0)
+		for _, f in ipairs(vin:GetChildren()) do f.BackgroundTransparency = 1 - 0.85 * x end
+	end
+	camadas.ambiente.Volume = 0.5 * (1 - tensao * 0.6)
+	camadas.tensao.Volume = 0.6 * math.clamp(tensao * 2 - 0.2, 0, 1) * (est == "CHASE" and 0.4 or 1)
+	camadas.perseguicao.Volume = est == "CHASE" and math.clamp(1.4 - d / 120, 0.2, 0.9) or math.max(0, camadas.perseguicao.Volume - dt * 0.4)
+	coracao.Volume = perto * 0.9
+	coracao.PlaybackSpeed = 1 + perto * 0.6
+	if coracao.SoundId ~= "" and not coracao.IsPlaying then coracao:Play() end
+	-- pisca-pisca
+	for i, p in ipairs(piscas) do
+		local parte, cor, tipo = p[1], p[2], p[3]
+		if parte.Parent and parte.Material == Enum.Material.Neon then
+			local liga
+			if tipo == "alerta" then liga = (t % 1.2) < 0.6 else liga = math.sin(t * 2.2 + i * 1.7) > -0.3 end
+			parte.Color = liga and cor or cor:Lerp(Color3.new(0, 0, 0), 0.75)
+		end
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Sombra</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o Sombra no cliente (Story: NOITE-FATIA): animação procedural dos 50 ossos (Bone.Transform, Shared/
+-- AnimSombra), máscaras e saco presos aos ossos Head/UpperTorso, olhos pulsando na perseguição, sino mais rápido quando
+-- ele corre. Longe da câmera anima menos vezes; muito longe, não anima.
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local A = require(RS:WaitForChild("Shared"):WaitForChild("AnimSombra"))
+local cam = workspace.CurrentCamera
+
+local m, ossos, eixosLocais, raizOsso, segue, fase, t, acum = nil, {}, {}, nil, {}, 0, 0, 0
+
+local function preparar(modelo)
+	m, ossos, segue, eixosLocais = modelo, {}, {}, {}
+	local piv = modelo:GetPivot()
+	for _, d in ipairs(modelo:GetDescendants()) do
+		if d:IsA("Bone") then
+			d.Transform = CFrame.new()
+			ossos[d.Name] = { osso = d, rest = piv:ToObjectSpace(d.WorldCFrame) }
+		end
+	end
+	raizOsso = ossos.HumanoidRootPart
+	for _, d in ipairs(modelo:GetDescendants()) do
+		local nome = d:IsA("BasePart") and d:GetAttribute("SegueOsso")
+		local o = nome and ossos[nome]
+		if o then table.insert(segue, { parte = d, osso = o.osso, off = o.osso.WorldCFrame:ToObjectSpace(d.CFrame) }) end
+	end
+end
+
+local function aplicar(pose, raiz)
+	local acc = {}
+	for _, r in ipairs(pose) do
+		local o = ossos[r[1]]
+		if o then
+			local eixo = o.rest:VectorToObjectSpace(r[2])
+			acc[r[1]] = (acc[r[1]] or CFrame.new()) * CFrame.fromAxisAngle(eixo, r[3])
+		end
+	end
+	for nome, o in pairs(ossos) do o.osso.Transform = acc[nome] or CFrame.new() end
+	if raizOsso then
+		local up = raizOsso.rest:VectorToObjectSpace(Vector3.new(0, raiz.bob, 0))
+		local giro = CFrame.fromAxisAngle(raizOsso.rest:VectorToObjectSpace(Vector3.new(0, 1, 0)), raiz.giro)
+		raizOsso.osso.Transform = CFrame.new(up) * giro * (acc.HumanoidRootPart or CFrame.new())
+	end
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	if not m or not m.Parent then
+		local s = workspace:FindFirstChild("Sombra")
+		if s and s:FindFirstChildWhichIsA("BasePart", true) then preparar(s) else return end
+	end
+	local dist = (m:GetPivot().Position - cam.CFrame.Position).Magnitude
+	if dist > 260 then return end
+	acum += dt
+	local passo = dist > 90 and 1 / 20 or 0
+	if acum < passo then return end
+	local d = acum
+	acum = 0
+	t += d
+	local vel = m:GetAttribute("Vel") or 0
+	fase = A.avancar(fase, vel, d)
+	local modo = A.modo(m:GetAttribute("Estado"), vel, m:GetAttribute("Acao"))
+	local pose, raiz = A.pose(modo, fase, t)
+	aplicar(pose, raiz)
+	for _, s in ipairs(segue) do
+		if s.parte.Transparency < 1 or s.parte.Name:sub(1, 4) == "Saco" then s.parte.CFrame = s.osso.TransformedWorldCFrame * s.off end
+	end
+	local olhos = m:FindFirstChild("LuzOlhos", true)
+	if olhos then olhos.Brightness = m:GetAttribute("Estado") == "CHASE" and 2.6 + math.sin(t * 9) * 1.2 or 1.8 end
+	local sino = m:FindFirstChild("Sino", true)
+	if sino then sino.PlaybackSpeed = 0.9 + math.min(vel, 18) / 40 end
+end)
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

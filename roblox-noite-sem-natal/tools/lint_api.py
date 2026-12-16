@@ -90,6 +90,7 @@ def conjuntos(wl):
 
 def lint_texto(texto, nome, wl):
     enums, classes, props, restr = conjuntos(wl)
+    props = props | set(wl.get("campos", []))  # NOITE-FATIA: campos de tabela do jogo (ctx.Modelos...) e de tipos de dados
     pend = wl.get("pendentes", {})
     erros, pendentes, vistos = [], [], set()
     for kind, val, ln in achados(texto):
@@ -173,6 +174,7 @@ def gerar(dump_path, src):
         "enums": enums, "classes": classes, "propriedades": props,
         "restritos": sorted(restr & (d_props | restr)),
         "pendentes": antigo.get("pendentes", {}),
+        "campos": antigo.get("campos", []),
     }
     WL.write_text(json.dumps(wl, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print("fora do dump (erros reais):", fora)

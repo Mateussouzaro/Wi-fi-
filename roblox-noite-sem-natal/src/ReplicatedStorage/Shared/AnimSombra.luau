@@ -1,0 +1,129 @@
+-- NOITE SEM NATAL: animação procedural do Sombra (Story: NOITE-FATIA), PURA. Mesmos eixos e amplitudes do preview do
+-- andar no Blender (tools/modelagem/sombra_render.py): cada rotação é em torno de um eixo do ESPAÇO DO MODELO (Blender X
+-- = Roblox X, Blender Y = Roblox -Z, Blender Z = Roblox Y), aplicada em ordem. O cliente converte para Bone.Transform
+-- com a orientação de repouso de cada osso (Sombra.client).
+-- pose(modo, fase, t) -> { {osso, eixo (Vector3), ang}, ... }, raiz = { bob, giro }
+local A = {}
+local X, Yb, Zb = Vector3.new(1, 0, 0), Vector3.new(0, 0, -1), Vector3.new(0, 1, 0) -- eixos X, Y, Z do Blender em Roblox
+
+local function lados(f)
+	f(1, "Right", 0)
+	f(-1, "Left", math.pi)
+end
+
+--- postura base: curvado, ombros para a frente, cabeça projetada, braços longos com as garras perto dos joelhos
+local function base(t, k)
+	k = k or 1
+	table.insert(t, { "LowerTorso", X, -0.06 * k })
+	table.insert(t, { "UpperTorso", X, -0.30 * k })
+	table.insert(t, { "Head", X, 0.16 * k })
+	lados(function(s, nm)
+		table.insert(t, { nm .. "UpperArm", X, 0.30 * k })
+		table.insert(t, { nm .. "UpperArm", Yb, s * 0.30 * k })
+		table.insert(t, { nm .. "LowerArm", X, 0.22 * k })
+		table.insert(t, { nm .. "UpperLeg", X, 0.10 * k })
+		table.insert(t, { nm .. "LowerLeg", X, -0.2 * k })
+		table.insert(t, { nm .. "Foot", X, 0.1 * k })
+	end)
+	table.insert(t, { "HatTip1", X, 0.05 })
+	table.insert(t, { "HatTip2", X, 0.1 })
+end
+
+local function dedos(t, s, nm, ang)
+	for i = 1, 4 do
+		for j = 1, 3 do table.insert(t, { nm .. "Finger" .. i .. "_" .. j, Vector3.new(-s, 0, 0), ang + 0.03 * j }) end
+	end
+end
+
+--- ciclo do andar/correr: amp 1 = andar curvado do preview; corrida = amplitudes maiores e mais curvado
+local function ciclo(t, ph, amp, curva)
+	table.insert(t, { "LowerTorso", Yb, 0.05 * math.sin(ph) * amp })
+	table.insert(t, { "UpperTorso", X, -0.32 - curva + 0.05 * math.sin(2 * ph) * amp })
+	table.insert(t, { "UpperTorso", Zb, -0.10 * math.sin(ph) * amp })
+	table.insert(t, { "Head", X, 0.12 + curva * 0.6 - 0.06 * math.sin(2 * ph - 0.6) })
+	table.insert(t, { "Head", Zb, 0.08 * math.sin(ph + 0.5) })
+	lados(function(s, nm, off)
+		local p = ph + off
+		local th = 0.48 * amp * math.sin(p)
+		local knee = -(0.12 + 0.85 * amp * math.max(0, math.cos(p)) ^ 1.6)
+		table.insert(t, { nm .. "UpperLeg", X, th })
+		table.insert(t, { nm .. "LowerLeg", X, knee })
+		table.insert(t, { nm .. "Foot", X, -(th + knee) * 0.75 + 0.1 * math.sin(p) })
+		table.insert(t, { nm .. "UpperArm", X, -0.38 * amp * math.sin(p) + 0.15 + curva * 0.5 })
+		table.insert(t, { nm .. "UpperArm", Yb, s * 0.10 })
+		table.insert(t, { nm .. "LowerArm", X, 0.35 + 0.2 * amp * math.sin(p - 0.5) })
+		table.insert(t, { nm .. "Hand", X, 0.15 * math.sin(p - 1.0) })
+		dedos(t, s, nm, 0.08 + 0.06 * math.sin(p - 0.4))
+		local lado = s > 0 and "R" or "L"
+		table.insert(t, { "CoatFront" .. lado .. "1", X, 0.55 * 0.48 * amp * math.sin(p - 0.5) })
+		table.insert(t, { "CoatFront" .. lado .. "2", X, 0.25 * amp * math.sin(p - 1.1) })
+		table.insert(t, { "CoatBack" .. lado .. "1", X, 0.30 * 0.48 * amp * math.sin(p - 0.7) + 0.05 })
+		table.insert(t, { "CoatBack" .. lado .. "2", X, 0.18 * amp * math.sin(p - 1.3) })
+	end)
+	table.insert(t, { "HatTip1", X, 0.14 * math.sin(2 * ph - 1.0) })
+	table.insert(t, { "HatTip2", X, 0.24 * math.sin(2 * ph - 1.8) })
+end
+
+A.MODOS = { "parado", "olhar", "andar", "correr", "porta", "pegar", "procurar" }
+
+--- modo a partir dos atributos do modelo
+function A.modo(estado, vel, acao)
+	if acao == "porta" or acao == "pegar" or acao == "procurar" then return acao end
+	if vel and vel > 12 then return "correr" end
+	if vel and vel > 0.5 then return "andar" end
+	if acao == "olhar" or estado == "SEARCH" or estado == "INVESTIGATE" then return "olhar" end
+	return "parado"
+end
+
+--- fase avança com a distância percorrida (passo do preview: 1 ciclo a cada ~6,5 studs andando)
+function A.avancar(fase, vel, dt)
+	return (fase + vel * dt * (2 * math.pi / 6.5)) % (2 * math.pi * 100)
+end
+
+function A.pose(modo, ph, t)
+	local r = {}
+	local raiz = { bob = 0, giro = 0 }
+	if modo == "andar" then
+		ciclo(r, ph, 1, 0)
+		raiz.bob, raiz.giro = -0.10 * math.abs(math.cos(ph)) + 0.04, 0.06 * math.sin(ph)
+	elseif modo == "correr" then
+		ciclo(r, ph, 1.35, 0.22)
+		raiz.bob, raiz.giro = -0.18 * math.abs(math.cos(ph)) + 0.06, 0.09 * math.sin(ph)
+	else
+		base(r, 1)
+		-- respiração lenta + inclinações de cabeça (idle) / varredura (olhar)
+		table.insert(r, { "UpperTorso", X, 0.03 * math.sin(t * 1.3) })
+		if modo == "olhar" or modo == "procurar" then
+			table.insert(r, { "Head", Zb, 0.75 * math.sin(t * 0.9) })
+			table.insert(r, { "UpperTorso", Zb, 0.25 * math.sin(t * 0.9 - 0.4) })
+			table.insert(r, { "Head", Yb, 0.12 * math.sin(t * 1.7) })
+		else
+			table.insert(r, { "Head", Yb, 0.28 * math.sin(t * 0.55) ^ 3 }) -- inclina a cabeça de lado, devagar
+			table.insert(r, { "Head", Zb, 0.15 * math.sin(t * 0.37) })
+		end
+		if modo == "procurar" then
+			table.insert(r, { "UpperTorso", X, -0.35 })
+			table.insert(r, { "RightUpperArm", X, -0.9 })
+			table.insert(r, { "RightLowerArm", X, 0.4 + 0.2 * math.sin(t * 3) })
+		elseif modo == "porta" then
+			table.insert(r, { "RightUpperArm", X, -1.25 })
+			table.insert(r, { "RightUpperArm", Yb, 0.2 })
+			table.insert(r, { "RightLowerArm", X, 0.15 })
+			dedos(r, 1, "Right", 0.35)
+			table.insert(r, { "UpperTorso", X, -0.15 })
+		elseif modo == "pegar" then
+			lados(function(s, nm)
+				table.insert(r, { nm .. "UpperArm", X, -1.45 })
+				table.insert(r, { nm .. "UpperArm", Yb, -s * 0.25 })
+				table.insert(r, { nm .. "LowerArm", X, 0.25 })
+				dedos(r, s, nm, 0.55)
+			end)
+			table.insert(r, { "UpperTorso", X, -0.25 })
+			table.insert(r, { "Head", X, -0.2 })
+		end
+		lados(function(s, nm) dedos(r, s, nm, 0.12) end)
+	end
+	return r, raiz
+end
+
+return A

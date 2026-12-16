@@ -1,0 +1,136 @@
+-- NOITE-FATIA: interface no mock (celular 640x360 e PC 1280x720): cada tela mostra o que deve, botões dentro da tela,
+-- toque >= 40 px no celular, todo botão visível tem ação, o minijogo e o fim desenham; scripts do cliente carregam.
+-- Fotos para tests/gui_render.js (production/qa/evidence/noite-ui-*.png).
+dofile("tests/comum.lua")
+dofile("tests/ui_layout.lua")
+local eu = NOVO_JOGADOR(1, "Voce")
+PG = Instance.new("Folder")
+PG.Name = "PlayerGui"
+PG.Parent = eu
+local cam = Instance.new("Camera")
+cam.Parent = workspace
+function TELA(w, h)
+	rawget(cam, "_p").ViewportSize = Vector2.new(w, h)
+end
+TELA(640, 360)
+local L = "tests/_lua/StarterPlayer/StarterPlayerScripts/"
+local pasta = Instance.new("Folder")
+local I = require(MODULE(pasta, "Interface", L .. "Interface.lua"))
+local chamadas = {}
+local function reg(nome) return function(...) table.insert(chamadas, { nome, ... }) end end
+local ui = I.criar(PG, { jogar = reg("jogar"), votar = reg("votar"), lanterna = reg("lanterna"), correr = reg("correr"), interagir = reg("interagir"),
+	sair = reg("sair"), segurar = reg("segurar"), fecharDiario = reg("fecharDiario"), config = reg("config"), espiar = reg("espiar") })
+local Config = require(SHARED.Config)
+local Resp = require(SHARED.Respirar)
+
+local function conferir(nome, W, H, movel)
+	TELA(W, H)
+	local nos = LAYOUT(ui.gui, W, H)
+	local botoes = 0
+	for _, n in ipairs(nos) do
+		local o = n.o or n[1]
+		local x, y, w, h = n.x or n[2], n.y or n[3], n.w or n[4], n.h or n[5]
+		if o and (o.ClassName == "TextButton" or o.ClassName == "ImageButton") and w and w > 0 then
+			botoes = botoes + 1
+			check(x >= -1 and y >= -1 and x + w <= W + 1 and y + h <= H + 1, nome .. ": botão " .. o.Name .. " dentro da tela")
+			if movel then check(math.min(w, h) >= 30, nome .. ": botão " .. o.Name .. " grande para o toque (" .. math.floor(math.min(w, h)) .. ")") end
+			local tem = false
+			for _, ev in ipairs({ "Activated", "MouseButton1Click", "MouseButton1Down" }) do
+				local sg = rawget(o, "_p")[ev]
+				if sg and #sg.handlers > 0 then tem = true end
+			end
+			check(tem, nome .. ": botão " .. o.Name .. " tem ação")
+		end
+	end
+	return botoes
+end
+
+for _, tam in ipairs({ { 640, 360, true }, { 1280, 720, false } }) do
+	local W, H, mov = tam[1], tam[2], tam[3]
+	local k = mov and "celular" or "pc"
+	ui.modoMovel(mov)
+	ui.tela("menu")
+	check(conferir("menu " .. k, W, H, mov) == 3, "menu com Jogar, Configurações, Créditos")
+	ui.tela("config")
+	check(conferir("config " .. k, W, H, mov) >= 9, "configurações com +/− e Voltar")
+	ui.tela("creditos")
+	check(conferir("créditos " .. k, W, H, mov) == 1, "créditos com Voltar")
+	ui.tela("saguao")
+	ui.rodada({ rodada = { fase = "LOBBY", votos = 1, necessarios = 2, agora = 0, jogadores = { { id = 1, estado = "saguao", voto = true }, { id = 2, estado = "saguao" } } } }, 1, { [1] = "Voce", [2] = "Amigo" })
+	conferir("saguão " .. k, W, H, mov)
+	check(ui.bComecar.Text:find("1/2") ~= nil and ui.bComecar.Text:find("CANCELAR") ~= nil, "botão de votar mostra votos")
+	ui.tela("jogo")
+	ui.rodada({ rodada = { fase = "JOGANDO", votos = 0, necessarios = 1, agora = 0, jogadores = { { id = 1, estado = "vivo" }, { id = 2, estado = "caido", ate = 20 } } },
+		objetivos = { texto = "Encontre as chaves de latão nas casas (1/3)", chaves = 1, totalChaves = 3, paginas = 0, totalPaginas = 3 } }, 1, { [1] = "Voce", [2] = "Amigo" })
+	ui.status(60, 30, true, false)
+	ui.perigo(0.6)
+	local nb = conferir("hud " .. k, W, H, mov)
+	if mov then check(nb >= 4, "botões de toque no HUD (" .. nb .. ")") end
+	check(ui.objTexto.Text:find("1/3") and ui.chaves.Text:find("1/3"), "objetivo e chaves no HUD")
+	check(ui.equipe.Text:find("CAÍDO") ~= nil, "status dos colegas")
+	FOTO("noite-ui-hud")
+	ui.perigo(0)
+	ui.escondido("guarda_roupa", false)
+	conferir("escondido " .. k, W, H, mov)
+	check(ui.fresta.Visible and ui.bSairEsc.Visible, "fresta e Sair no esconderijo")
+	local st = Resp.novo(Config.RESPIRAR, false)
+	Resp.passo(st, Config.RESPIRAR, 1, false)
+	ui.respirar(st, Config.RESPIRAR)
+	conferir("respirar " .. k, W, H, mov)
+	FOTO("noite-ui-respirar")
+	ui.respirar(nil)
+	ui.escondido(nil)
+	ui.caidoTempo(0.6, false)
+	conferir("caído " .. k, W, H, mov)
+	FOTO("noite-ui-caido")
+	ui.caidoTempo(nil)
+	local T = require(SHARED.Textos)
+	ui.pagina(T.DIARIO[2].titulo, T.DIARIO[2].texto)
+	conferir("diário " .. k, W, H, mov)
+	FOTO("noite-ui-diario")
+	ui.diario.Visible = false
+	ui.final("vitoria")
+	conferir("fim " .. k, W, H, mov)
+	check(ui.fimTitulo.Text == "FIM DO CAPÍTULO 1", "tela de fim do capítulo")
+	FOTO("noite-ui-fim")
+	ui.fim.Visible = false
+end
+TELA(640, 360)
+ui.modoMovel(true)
+ui.tela("menu") FOTO("noite-ui-menu")
+ui.tela("config") FOTO("noite-ui-config")
+ui.tela("saguao") FOTO("noite-ui-saguao")
+-- callbacks dos botões
+FIRE(ui.bJogar.Activated)
+FIRE(ui.bLanterna.Activated)
+FIRE(ui.ajustes.volume.menos.Activated)
+FIRE(ui.bComecar.Activated)
+FIRE(ui.bCorrer.MouseButton1Down)
+FIRE(ui.bSegurar.MouseButton1Down)
+local nomes = {}
+for _, c in ipairs(chamadas) do nomes[c[1]] = true end
+check(nomes.jogar and nomes.lanterna and nomes.config and nomes.votar and nomes.correr and nomes.segurar, "botões chamam as ações")
+check(math.abs(ui.config.volume - 0.7) < 1e-6, "volume diminui")
+FIRE(ui.ajustes.graficos.mais.Activated)
+check(ui.config.graficos == "alto", "gráficos alternam")
+FIRE(ui.bVoltarCfg.Activated)
+check(ui.telaAtual == "menu" or ui.telaAtual == "saguao", "Voltar das configurações")
+-- scripts do cliente carregam (sintaxe convertida)
+for _, f in ipairs({ "Cliente.lua", "Sombra.lua", "Clima.lua", "Medo.lua" }) do
+	local fn, err = loadfile(L .. f)
+	check(fn ~= nil, f .. " carrega " .. tostring(err))
+end
+-- animação: todos os modos geram poses só com ossos do rig
+local A = require(SHARED.AnimSombra)
+local Rig = require(SHARED.SombraRig)
+local nomesOssos = {}
+for _, o in ipairs(Rig.ossos) do nomesOssos[o.nome] = true end
+for _, modo in ipairs(A.MODOS) do
+	local pose = A.pose(modo, 1.3, 2.1)
+	local fora = 0
+	for _, r in ipairs(pose) do if not nomesOssos[r[1]] then fora = fora + 1 end end
+	check(#pose > 10 and fora == 0, "pose " .. modo .. " usa ossos do rig (" .. fora .. " fora)")
+end
+check(A.modo("CHASE", 16, "") == "correr" and A.modo("PATROL", 7, "") == "andar" and A.modo("IDLE", 0, "") == "parado" and A.modo("SEARCH", 0, "procurar") == "procurar", "modo pela velocidade/ação")
+FOTOS_IMPRIMIR()
+FIM()

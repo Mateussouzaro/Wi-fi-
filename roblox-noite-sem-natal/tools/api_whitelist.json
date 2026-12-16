@@ -27,9 +27,13 @@
    "Horizontal"
   ],
   "Font": [
+   "Creepster",
+   "Fantasy",
+   "Gotham",
    "GothamBlack",
    "GothamBold",
    "GothamMedium",
+   "IndieFlower",
    "Merriweather"
   ],
   "InfoType": [
@@ -38,22 +42,35 @@
   ],
   "KeyCode": [
    "ButtonA",
+   "ButtonL3",
    "ButtonStart",
    "E",
+   "F",
    "KeypadEnter",
+   "LeftShift",
+   "Q",
    "Return",
+   "RightShift",
    "Space"
   ],
   "Material": [
+   "Air",
+   "Brick",
+   "Cobblestone",
+   "DiamondPlate",
    "Fabric",
    "Glass",
    "Grass",
+   "Ground",
    "Ice",
    "LeafyGrass",
+   "Marble",
    "Metal",
    "Neon",
+   "Rubber",
    "Slate",
    "SmoothPlastic",
+   "Snow",
    "Water",
    "Wood",
    "WoodPlanks"
@@ -62,11 +79,14 @@
    "Sphere"
   ],
   "ModelStreamingMode": [
-   "Atomic"
+   "Atomic",
+   "Persistent"
   ],
   "NormalId": [
+   "Back",
    "Bottom",
    "Front",
+   "Left",
    "Right",
    "Top"
   ],
@@ -88,9 +108,18 @@
    "VelocityParallel",
    "VelocityPerpendicular"
   ],
+  "PathStatus": [
+   "Success"
+  ],
   "ProductPurchaseDecision": [
    "NotProcessedYet",
    "PurchaseGranted"
+  ],
+  "ProximityPromptInputType": [
+   "Touch"
+  ],
+  "ProximityPromptStyle": [
+   "Custom"
   ],
   "RaycastFilterType": [
    "Exclude",
@@ -98,6 +127,9 @@
   ],
   "RenderPriority": [
    "Camera"
+  ],
+  "RollOffMode": [
+   "InverseTapered"
   ],
   "ScaleType": [
    "Crop",
@@ -125,6 +157,7 @@
   ],
   "UserInputType": [
    "MouseButton1",
+   "MouseButton2",
    "Touch"
   ],
   "ZIndexBehavior": [
@@ -134,11 +167,13 @@
  "classes": [
   "AssetService",
   "Attachment",
+  "BillboardGui",
   "BindableFunction",
   "Camera",
   "Clouds",
   "ContentProvider",
   "DataStoreService",
+  "Decal",
   "Folder",
   "Frame",
   "GuiService",
@@ -150,9 +185,13 @@
   "Model",
   "Part",
   "ParticleEmitter",
+  "PathfindingModifier",
+  "PathfindingService",
+  "PhysicsService",
   "Players",
   "PointLight",
   "ProximityPrompt",
+  "ProximityPromptService",
   "RemoteEvent",
   "ReplicatedFirst",
   "ReplicatedStorage",
@@ -161,7 +200,11 @@
   "Seat",
   "ServerStorage",
   "Sky",
+  "Sound",
+  "SoundGroup",
+  "SoundService",
   "SpawnLocation",
+  "SpotLight",
   "StarterPlayer",
   "SurfaceGui",
   "TextButton",
@@ -172,12 +215,14 @@
   "UIPadding",
   "UserInputService",
   "ViewportFrame",
+  "WedgePart",
   "WorldModel"
  ],
  "propriedades": [
   "Acceleration",
   "ActionText",
   "Active",
+  "Adornee",
   "Ambient",
   "AnchorPoint",
   "Anchored",
@@ -187,6 +232,7 @@
   "BackgroundColor3",
   "BackgroundTransparency",
   "BottomSurface",
+  "BreakJointsOnDeath",
   "Brightness",
   "CFrame",
   "CameraMaxZoomDistance",
@@ -200,6 +246,7 @@
   "CanvasSize",
   "CastShadow",
   "CelestialBodiesShown",
+  "CollisionGroup",
   "Color",
   "CornerRadius",
   "Cover",
@@ -217,7 +264,6 @@
   "Face",
   "FieldOfView",
   "FillDirection",
-  "FilterDescendantsInstances",
   "FilterType",
   "Focus",
   "Font",
@@ -225,15 +271,16 @@
   "Grip",
   "HoldDuration",
   "IgnoreGuiInset",
-  "IgnoreWater",
   "Image",
   "Jump",
   "KeyboardKeyCode",
+  "Label",
   "Lifetime",
   "LightColor",
   "LightDirection",
   "LightEmission",
   "LightInfluence",
+  "Looped",
   "Massless",
   "Material",
   "MaxActivationDistance",
@@ -247,8 +294,10 @@
   "PaddingBottom",
   "PaddingTop",
   "Parent",
+  "PassThrough",
   "PixelsPerStud",
   "PlaybackSpeed",
+  "Playing",
   "Position",
   "PrimaryPart",
   "ProcessReceipt",
@@ -257,6 +306,9 @@
   "RequiresHandle",
   "RequiresLineOfSight",
   "ResetOnSpawn",
+  "RichText",
+  "RollOffMaxDistance",
+  "RollOffMode",
   "RotSpeed",
   "Rotation",
   "Scale",
@@ -269,15 +321,19 @@
   "Sit",
   "Size",
   "SizingMode",
+  "SoundGroup",
+  "SoundId",
   "Speed",
   "SpreadAngle",
   "StarCount",
+  "StudsOffset",
+  "Style",
   "Text",
   "TextColor3",
   "TextScaled",
-  "TextTransparency",
-  "TextStrokeTransparency",
   "TextSize",
+  "TextStrokeTransparency",
+  "TextTransparency",
   "TextWrapped",
   "TextXAlignment",
   "Texture",
@@ -288,6 +344,8 @@
   "Transform",
   "Transparency",
   "Visible",
+  "Volume",
+  "WalkSpeed",
   "WaterColor",
   "WaterReflectance",
   "WaterTransparency",
@@ -297,7 +355,6 @@
  ],
  "restritos": [
   "AvatarUnificationMode",
-  "Decoration",
   "EnableSLIMAvatars",
   "ExpandedTerrain",
   "ExtendLightRangeTo120",
@@ -335,5 +392,16 @@
   "UseNewLuauTypeSolver",
   "ValidateEnabledProximityPrompt"
  ],
- "pendentes": {}
+ "pendentes": {},
+ "campos": [
+  "Esconderijos",
+  "FilterDescendantsInstances",
+  "FilterType",
+  "IgnoreWater",
+  "Jogadores",
+  "Medo",
+  "Modelos",
+  "Portas",
+  "Vila"
+ ]
 }

@@ -1,0 +1,70 @@
+-- NOITE SEM NATAL: o Sombra no cliente (Story: NOITE-FATIA): animação procedural dos 50 ossos (Bone.Transform, Shared/
+-- AnimSombra), máscaras e saco presos aos ossos Head/UpperTorso, olhos pulsando na perseguição, sino mais rápido quando
+-- ele corre. Longe da câmera anima menos vezes; muito longe, não anima.
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local A = require(RS:WaitForChild("Shared"):WaitForChild("AnimSombra"))
+local cam = workspace.CurrentCamera
+
+local m, ossos, eixosLocais, raizOsso, segue, fase, t, acum = nil, {}, {}, nil, {}, 0, 0, 0
+
+local function preparar(modelo)
+	m, ossos, segue, eixosLocais = modelo, {}, {}, {}
+	local piv = modelo:GetPivot()
+	for _, d in ipairs(modelo:GetDescendants()) do
+		if d:IsA("Bone") then
+			d.Transform = CFrame.new()
+			ossos[d.Name] = { osso = d, rest = piv:ToObjectSpace(d.WorldCFrame) }
+		end
+	end
+	raizOsso = ossos.HumanoidRootPart
+	for _, d in ipairs(modelo:GetDescendants()) do
+		local nome = d:IsA("BasePart") and d:GetAttribute("SegueOsso")
+		local o = nome and ossos[nome]
+		if o then table.insert(segue, { parte = d, osso = o.osso, off = o.osso.WorldCFrame:ToObjectSpace(d.CFrame) }) end
+	end
+end
+
+local function aplicar(pose, raiz)
+	local acc = {}
+	for _, r in ipairs(pose) do
+		local o = ossos[r[1]]
+		if o then
+			local eixo = o.rest:VectorToObjectSpace(r[2])
+			acc[r[1]] = (acc[r[1]] or CFrame.new()) * CFrame.fromAxisAngle(eixo, r[3])
+		end
+	end
+	for nome, o in pairs(ossos) do o.osso.Transform = acc[nome] or CFrame.new() end
+	if raizOsso then
+		local up = raizOsso.rest:VectorToObjectSpace(Vector3.new(0, raiz.bob, 0))
+		local giro = CFrame.fromAxisAngle(raizOsso.rest:VectorToObjectSpace(Vector3.new(0, 1, 0)), raiz.giro)
+		raizOsso.osso.Transform = CFrame.new(up) * giro * (acc.HumanoidRootPart or CFrame.new())
+	end
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	if not m or not m.Parent then
+		local s = workspace:FindFirstChild("Sombra")
+		if s and s:FindFirstChildWhichIsA("BasePart", true) then preparar(s) else return end
+	end
+	local dist = (m:GetPivot().Position - cam.CFrame.Position).Magnitude
+	if dist > 260 then return end
+	acum += dt
+	local passo = dist > 90 and 1 / 20 or 0
+	if acum < passo then return end
+	local d = acum
+	acum = 0
+	t += d
+	local vel = m:GetAttribute("Vel") or 0
+	fase = A.avancar(fase, vel, d)
+	local modo = A.modo(m:GetAttribute("Estado"), vel, m:GetAttribute("Acao"))
+	local pose, raiz = A.pose(modo, fase, t)
+	aplicar(pose, raiz)
+	for _, s in ipairs(segue) do
+		if s.parte.Transparency < 1 or s.parte.Name:sub(1, 4) == "Saco" then s.parte.CFrame = s.osso.TransformedWorldCFrame * s.off end
+	end
+	local olhos = m:FindFirstChild("LuzOlhos", true)
+	if olhos then olhos.Brightness = m:GetAttribute("Estado") == "CHASE" and 2.6 + math.sin(t * 9) * 1.2 or 1.8 end
+	local sino = m:FindFirstChild("Sino", true)
+	if sino then sino.PlaybackSpeed = 0.9 + math.min(vel, 18) / 40 end
+end)
