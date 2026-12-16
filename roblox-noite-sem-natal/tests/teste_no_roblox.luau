@@ -168,6 +168,39 @@ seguro("escondido", function()
 	check("checar esconderijo -> respirar -> escapou", cmd("checado") == "escapou", cmd("checado"))
 	cmd("sairEsc", B)
 end)
+seguro("pegou", function()
+	-- NOITE-PEGOU: falso agarrado -> agarrar/morder/soltar -> cai dentro do timeout; a IA volta; sem pegada dupla, sem gore
+	local CP = Config.PEGOU
+	cmd("sombraReiniciar", Vector3.new(0, 0, 60), 0)
+	cmd("mover", A, Vector3.new(60, 3, 120))
+	cmd("mover", B, Vector3.new(0, 3, 57))
+	local t0 = os.clock()
+	local ok = cmd("pegar", B)
+	check("pegou: sequência começa", ok == true, ok)
+	local g = cmd("pegada")
+	check("pegou: Sombra agarra (IA pausada, braço)", g.ativa and g.pegando and g.acao == "agarrar", g.acao)
+	local ok2, motivo = cmd("pegar", A)
+	check("pegou: sem pegada dupla", ok2 == false and motivo == "ocupado", motivo)
+	local fases = {}
+	while os.clock() - t0 < CP.TIMEOUT + 1.5 do
+		g = cmd("pegada")
+		if g.fase then fases[g.fase] = true end
+		if not g.ativa then break end
+		task.wait(0.05)
+	end
+	local dur = g.ultima and g.ultima.dur or -1
+	check("pegou: termina dentro do timeout pelo caminho normal", not g.ativa and g.ultima and g.ultima.motivo == "ok" and dur <= CP.TIMEOUT,
+		g.ultima and (g.ultima.motivo .. " " .. math.floor(dur * 100) / 100 .. " s"))
+	check("pegou: fases morder e soltar vistas", fases.MORDER == true and (fases.SOLTAR == true or (g.ultima and table.find(g.ultima.log, "SOLTAR->FIM") ~= nil)))
+	check("pegou: corpo desfeito sem juntas nem partículas", g.restos >= 1 and g.ruins == 0, g.restos .. "/" .. g.ruins)
+	check("pegou: vítima caída (reanimável)", cmd("estado", B) == "caido", cmd("estado", B))
+	local a = cmd("sombra").ticks
+	task.wait(1.2)
+	local s = cmd("sombra")
+	check("pegou: IA volta (tiques, RETURN/PATROL/SEARCH)", not cmd("pegada").pegando and s.ticks - a >= 6 and (s.estado == "RETURN" or s.estado == "PATROL" or s.estado == "SEARCH" or s.estado == "IDLE"), s.estado .. " " .. (s.ticks - a))
+	check("pegou: amigo reanima", cmd("reanimar", B, A) == true and cmd("estado", B) == "vivo")
+	R.pegou = g
+end)
 seguro("objetivos", function()
 	cmd("sombraReiniciar", Vector3.new(170, 0, -30), 0)
 	local o = cmd("objetivo")

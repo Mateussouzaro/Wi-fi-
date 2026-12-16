@@ -86,6 +86,25 @@ function Teste.instalar(SS, H, Config)
 		for _, r in ipairs(ctx.Vila.luzes) do if r.luz and r.luz.Enabled then n = n + 1 end end
 		return n
 	end
+	-- NOITE-PEGOU: sequência "pegou" com jogador falso
+	function C.pegar(id) return ctx.pegada.iniciar(falso(id)) end
+	function C.pegada()
+		local g, n, particulas = ctx.pegada, 0, 0
+		local r = workspace:FindFirstChild("Restos")
+		for _, m in ipairs(r and r:GetChildren() or {}) do
+			n = n + 1
+			for _, d in ipairs(m:GetDescendants()) do
+				if d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") or d:IsA("JointInstance") then particulas = particulas + 1 end
+			end
+		end
+		return { ativa = g.ativa ~= nil, fase = g.ativa and g.ativa.seq.fase, ultima = g.diag.ultima, iniciadas = g.diag.iniciadas,
+			restos = n, ruins = particulas, pegando = ctx.sombra.pegando ~= nil, acao = ctx.sombra.modelo:GetAttribute("Acao") }
+	end
+	function C.reanimar(id, por)
+		local a, b = falso(id), falso(por)
+		b.Character:PivotTo(a.Character:GetPivot() * CFrame.new(2, 0, 0))
+		return P.reanimar(a, b)
+	end
 	function C.limpar()
 		for id, f in pairs(falsos) do
 			P.sair(f)
