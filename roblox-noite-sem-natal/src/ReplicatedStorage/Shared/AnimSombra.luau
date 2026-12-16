@@ -80,6 +80,25 @@ function A.avancar(fase, vel, dt)
 	return (fase + vel * dt * (2 * math.pi / 6.5)) % (2 * math.pi * 100)
 end
 
+--- 0..1: quanto se curvar a `dist` studs (horizontal) do centro de uma porta; 1 no vão, 0 a partir de `raio`
+function A.agachamento(dist, raio)
+	if not dist or dist >= raio then return 0 end
+	return math.clamp(1 - dist / raio, 0, 1) ^ 0.6
+end
+
+--- curva o tronco, abaixa a cabeça e dobra os joelhos ao passar por uma porta (k 0..1, max = inclinação do tronco em rad)
+function A.agachar(pose, raiz, k, max)
+	if not k or k <= 0 then return end
+	table.insert(pose, { "LowerTorso", X, -0.35 * max * k })
+	table.insert(pose, { "UpperTorso", X, -max * k })
+	table.insert(pose, { "Head", X, 0.45 * max * k })
+	lados(function(_, nm)
+		table.insert(pose, { nm .. "UpperLeg", X, 0.5 * max * k })
+		table.insert(pose, { nm .. "LowerLeg", X, -0.8 * max * k })
+	end)
+	raiz.bob -= 0.9 * k
+end
+
 function A.pose(modo, ph, t)
 	local r = {}
 	local raiz = { bob = 0, giro = 0 }

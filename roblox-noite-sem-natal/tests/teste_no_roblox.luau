@@ -101,6 +101,21 @@ seguro("ia", function()
 	check("PathfindingService calcula caminho na vila", n1 > 3, n1)
 	local n2 = cmd("caminho", Vector3.new(0, 0, 58), Mapa.portas(Mapa.construcoes()[1])[1].dentro)
 	check("caminho até dentro de uma casa (porta)", n2 > 3, n2)
+	-- toda porta de toda casa: caminho de 4 studs fora da soleira até dentro, e de volta (sonda: noite-portas-sonda.json)
+	local ruins, total = {}, 0
+	for _, b in ipairs(Mapa.construcoes()) do
+		for _, p in ipairs(Mapa.portas(b)) do
+			total += 1
+			local f = p.fora + (p.fora - Vector3.new(p.centro.X, 0, p.centro.Z)).Unit * 4
+			local ida, volta = cmd("caminho", f, p.dentro), cmd("caminho", p.dentro, f)
+			if ida < 2 or volta < 2 then
+				task.wait(1.5) -- o navmesh pode estar se refazendo (portas mexendo): uma segunda tentativa
+				ida, volta = cmd("caminho", f, p.dentro), cmd("caminho", p.dentro, f)
+			end
+			if ida < 2 or volta < 2 then table.insert(ruins, b.id .. "/" .. p.nome .. "=" .. ida .. "/" .. volta) end
+		end
+	end
+	check("caminho para dentro e para fora de TODAS as portas", total == 20 and #ruins == 0, (total - #ruins) .. "/" .. total .. " " .. table.concat(ruins, ","))
 	task.wait(4)
 	local s = cmd("sombra")
 	check("ronda calcula caminhos", s.caminhos > 0, s.caminhos .. " caminhos, " .. s.falhas .. " falhas")

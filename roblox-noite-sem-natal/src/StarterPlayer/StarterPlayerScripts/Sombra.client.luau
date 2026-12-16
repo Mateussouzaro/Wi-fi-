@@ -4,6 +4,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local A = require(RS:WaitForChild("Shared"):WaitForChild("AnimSombra"))
+local AG = require(RS.Shared:WaitForChild("Config")).SOMBRA.AGACHAR
 local cam = workspace.CurrentCamera
 
 local m, ossos, eixosLocais, raizOsso, segue, fase, t, acum = nil, {}, {}, nil, {}, 0, 0, 0
@@ -59,6 +60,7 @@ RunService.RenderStepped:Connect(function(dt)
 	fase = A.avancar(fase, vel, d)
 	local modo = A.modo(m:GetAttribute("Estado"), vel, m:GetAttribute("Acao"))
 	local pose, raiz = A.pose(modo, fase, t)
+	A.agachar(pose, raiz, m:GetAttribute("Agachar") or 0, AG.MAX)
 	aplicar(pose, raiz)
 	for _, s in ipairs(segue) do
 		if s.parte.Transparency < 1 or s.parte.Name:sub(1, 4) == "Saco" then s.parte.CFrame = s.osso.TransformedWorldCFrame * s.off end

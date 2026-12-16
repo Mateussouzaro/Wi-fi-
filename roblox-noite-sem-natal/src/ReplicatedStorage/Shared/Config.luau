@@ -70,7 +70,10 @@ Config.SOMBRA = {
 	PORTA_DIST = 7,
 	ENTRAR_CASA = 0.55, -- chance de a patrulha entrar numa casa
 	LIMITE_Z_SUL = 188, -- nunca passa disto para o sul (saguão)
-	PATH = { RAIO = 2.2, ALTURA = 7.2, ESPACO = 5 },
+	-- agente do PathfindingService: sonda real (production/qa/noite-portas-sonda.json) achou 20/20 portas com 1,5/5 e só
+	-- 6/20 com 2,2/7,2 (as portas têm 3,9-4,5 de vão; o navmesh é de 4 studs). O corpo passa agachado (AnimSombra).
+	PATH = { RAIO = 1.5, ALTURA = 5, ESPACO = 5 },
+	AGACHAR = { DIST = 3.2, MAX = 0.32 }, -- studs da porta onde ele se curva; inclinação máxima (rad) do tronco
 }
 
 Config.RESPIRAR = {
@@ -101,6 +104,7 @@ Config.MUNDO = {
 	BORDA_FLORESTA = 64, -- floresta além do limite
 	ALTURA_PAREDE = 80,
 	PINHEIROS = 118,
+	CHAO_SOB_PISO = -2, -- altura da coluna sob o piso térreo (superfície = h + 2 na sonda): a neve não cobre o assoalho
 	ORCAMENTO_PARTES = 4200, -- log no Diagnostico; o smoke falha acima disto
 }
 

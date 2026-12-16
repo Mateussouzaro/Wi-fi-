@@ -132,5 +132,19 @@ for _, modo in ipairs(A.MODOS) do
 	check(#pose > 10 and fora == 0, "pose " .. modo .. " usa ossos do rig (" .. fora .. " fora)")
 end
 check(A.modo("CHASE", 16, "") == "correr" and A.modo("PATROL", 7, "") == "andar" and A.modo("IDLE", 0, "") == "parado" and A.modo("SEARCH", 0, "procurar") == "procurar", "modo pela velocidade/ação")
+-- agachar na porta: 1 no vão, 0 fora do raio, só ossos do rig, abaixa a raiz
+local AGc = require(SHARED.Config).SOMBRA.AGACHAR
+check(A.agachamento(0, AGc.DIST) == 1 and A.agachamento(AGc.DIST, AGc.DIST) == 0 and A.agachamento(math.huge, AGc.DIST) == 0, "agachamento 1 no vão, 0 longe")
+check(A.agachamento(AGc.DIST / 2, AGc.DIST) > 0 and A.agachamento(AGc.DIST / 2, AGc.DIST) < 1, "agachamento parcial perto da porta")
+do
+	local pose, raiz = A.pose("andar", 1.3, 2.1)
+	local n0, b0 = #pose, raiz.bob
+	A.agachar(pose, raiz, 1, AGc.MAX)
+	local fora = 0
+	for i = n0 + 1, #pose do if not nomesOssos[pose[i][1]] then fora = fora + 1 end end
+	check(#pose > n0 and fora == 0 and raiz.bob < b0, "agachar curva o tronco com ossos do rig e abaixa a raiz")
+	A.agachar(pose, raiz, 0, AGc.MAX)
+	check(#pose == n0 + 7, "agachar com k = 0 não mexe")
+end
 FOTOS_IMPRIMIR()
 FIM()

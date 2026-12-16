@@ -10,6 +10,7 @@ local IA = require(RS.Shared.SombraIA)
 local Percepcao = require(RS.Shared.Percepcao)
 local Mapa = require(RS.Shared.Mapa)
 local Ids = require(RS.Shared.Ids)
+local AnimSombra = require(RS.Shared.AnimSombra)
 
 local function silhuetaReserva(m)
 	-- reserva de Parts se a malha não carregar: figura alta e curvada, casaco vinho, máscara de porcelana
@@ -336,6 +337,13 @@ function Sombra.criar(ctx)
 		S.modelo:PivotTo(CFrame.new(S.pos) * CFrame.Angles(0, S.yaw, 0))
 		local v = math.floor(S.vel * 10 + 0.5) / 10
 		if S.modelo:GetAttribute("Vel") ~= v then S.modelo:SetAttribute("Vel", v) end
+		-- curva-se ao passar por uma porta (o vão tem ~8 studs; ele tem ~8,5): 0..1 para a AnimSombra do cliente
+		local dmin = math.huge
+		for _, e in ipairs(ctx.Portas and ctx.Portas.lista or {}) do
+			if math.abs(e.centro.Y - S.pos.Y) < 8 then dmin = math.min(dmin, (Vector3.new(e.centro.X, 0, e.centro.Z) - Vector3.new(S.pos.X, 0, S.pos.Z)).Magnitude) end
+		end
+		local ag = math.floor(AnimSombra.agachamento(dmin, C.AGACHAR.DIST) * 10 + 0.5) / 10
+		if S.modelo:GetAttribute("Agachar") ~= ag then S.modelo:SetAttribute("Agachar", ag) end
 	end
 
 	function S.reiniciar(pos)

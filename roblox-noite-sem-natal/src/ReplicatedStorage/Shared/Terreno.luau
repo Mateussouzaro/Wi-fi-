@@ -20,9 +20,17 @@ local function cons()
 		for _, b in ipairs(Mapa.construcoes()) do
 			local info = require(script.Parent.VilaDados)[b.tipo]
 			local s = info.tamanho_studs_roblox
-			table.insert(construcoes, { cf = b.cf, sx = s[1] / 2 + 1.5, sz = s[3] / 2 + 1.5, portas = Mapa.portas(b) })
+			-- pisos do térreo (Collision_Floors abaixo de 4 studs: casa, varanda, degrau): a coluna fica abaixo deles, senão o
+			-- terreno (superfície = h + 2) cobre o assoalho (sonda real: chão a 2,0 dentro das casas, piso a 1,05-1,65)
+			local pisos = {}
+			for _, c in ipairs(Mapa.caixas(b.tipo)) do
+				if c.parte == "Collision_Floors" and c.cf.Y < 4 then
+					table.insert(pisos, { cf = b.cf * c.cf, x = math.max(0.5, c.tamanho.X / 2 - 0.5), z = math.max(0.5, c.tamanho.Z / 2 - 0.5) })
+				end
+			end
+			table.insert(construcoes, { cf = b.cf, sx = s[1] / 2 + 1.5, sz = s[3] / 2 + 1.5, portas = Mapa.portas(b), pisos = pisos })
 		end
-		local pf = { cf = CFrame.new(Mapa.IGREJA.x, 0, Mapa.IGREJA.z), sx = 20, sz = 34, portas = {} }
+		local pf = { cf = CFrame.new(Mapa.IGREJA.x, 0, Mapa.IGREJA.z), sx = 20, sz = 34, portas = {}, pisos = {} }
 		table.insert(construcoes, pf)
 	end
 	return construcoes
@@ -37,7 +45,13 @@ function Terreno.coluna(x, z)
 	end
 	for _, b in ipairs(cons()) do
 		local l = b.cf:PointToObjectSpace(Vector3.new(x, 0, z))
-		if math.abs(l.X) <= b.sx and math.abs(l.Z) <= b.sz then return 0, "Ground" end
+		if math.abs(l.X) <= b.sx and math.abs(l.Z) <= b.sz then
+			for _, pi in ipairs(b.pisos) do
+				local lp = pi.cf:PointToObjectSpace(Vector3.new(x, pi.cf.Y, z))
+				if math.abs(lp.X) <= pi.x and math.abs(lp.Z) <= pi.z then return Config.MUNDO.CHAO_SOB_PISO, "Ground" end
+			end
+			return 0, "Ground"
+		end
 		for _, p in ipairs(b.portas) do
 			-- calçada da porta até a rua
 			local d = Vector3.new(x - p.fora.X, 0, z - p.fora.Z)

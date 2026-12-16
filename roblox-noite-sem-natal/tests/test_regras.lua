@@ -143,7 +143,29 @@ check(mat == "Asphalt" and h == 0, "rua principal de asfalto")
 h, mat = Terreno.coluna(0, 30)
 check(mat == "Cobblestone", "praça de pedra")
 h, mat = Terreno.coluna(-44, 74)
-check(mat == "Ground" and h == 0, "chão plano sob a casa")
+check(mat == "Ground" and h == Config.MUNDO.CHAO_SOB_PISO, "chão rebaixado sob o piso da casa")
+-- a superfície do terreno (h + 2, sonda real noite-terreno-sonda.json) fica abaixo do piso térreo de toda construção
+do
+	local ruins = {}
+	for _, b in ipairs(Mapa.construcoes()) do
+		local piso
+		for _, c in ipairs(Mapa.caixas(b.tipo)) do
+			if c.parte == "Collision_Floors" and c.cf.Y < 4 and (not piso or c.tamanho.X * c.tamanho.Z > piso.tamanho.X * piso.tamanho.Z) then piso = c end
+		end
+		local topo = (b.cf * piso.cf).Y + piso.tamanho.Y / 2
+		local centro = b.cf * piso.cf.Position
+		local hh, mm = Terreno.coluna(centro.X, centro.Z)
+		if not (mm == "Ground" and hh + 2 < topo - 0.2) then table.insert(ruins, b.id) end
+	end
+	check(#ruins == 0, "terreno abaixo do piso térreo em todas as casas " .. table.concat(ruins, ","))
+end
+-- agente do Pathfinding cabe nos vãos de todas as portas (raio*2 < largura - folga) e é mais baixo que o vão
+do
+	local P = Config.SOMBRA.PATH
+	local menor = math.huge
+	for _, b in ipairs(Mapa.construcoes()) do for _, p in ipairs(Mapa.portas(b)) do menor = math.min(menor, p.largura) end end
+	check(P.RAIO * 2 <= menor - 0.8 and P.ALTURA <= 6, "agente do Pathfinding passa nas portas (raio " .. P.RAIO .. ", menor porta " .. menor .. ")")
+end
 h, mat = Terreno.coluna(150, 60)
 check(mat == "Snow" and h >= 0.8, "neve fofa nos quintais")
 h = Terreno.coluna(0, 360)
