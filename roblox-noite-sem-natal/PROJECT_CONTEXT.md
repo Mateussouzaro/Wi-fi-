@@ -1,0 +1,42 @@
+# NOITE SEM NATAL: contexto do projeto
+
+Survival horror de Natal original para Roblox. **Universo 10780913958 / lugar raiz 134205211375844**, criador usuário
+7901217110. Nunca tocar outro universo. Nunca publicar sem pedido do dono. Layout Rojo e ferramentas copiados de `roblox-wild-waters`
+(`build.py` gera `Shared/Ids.luau` + `Shared/SombraRig.luau`; `tools/rbxl.py`; `tools/modelagem/enviar_malha.py`; `tools/sonda_no_roblox.py`).
+
+## Regra de PI
+O monstro é **O Sombra**, personagem ORIGINAL: pelo PRETO com pontas cinza-geada, máscara de porcelana rachada com sorriso
+costurado em linha vermelha e olhos vermelhos, casaco vinho rasgado. **Não pode lembrar o Grinch**: nada de pelo verde,
+nariz achatado, rosto ou sorriso do Grinch.
+
+## O Sombra (2026-12-16) — Story: NOITE-SOMBRA
+- Gerador Blender 4.0.2 headless: `tools/modelagem/sombra_param.py` (+ `sombra_geo.py` geometria, `sombra_tex.py` UV/bake/
+  export, `sombra_render.py` previews + andar, `noite_comum.py` copiado do wild_comum). Saco: `saco_param.py`.
+- Corpo: UMA malha skinned (`assets/fonte/sombra.blend`, objeto `Sombra`, 7 slots Pelo/Casaco/Mascara/Olhos/Botas/Metal/Gorro),
+  **14.927 tris**, ≤ 4 influências (pesos por calor + cópia do vértice mais próximo para tufos/botas, casaco/gorro analíticos).
+  Pelo = tufos de seção triangular (opacos, sem alpha: o upload não garante AlphaMode) com UV num atlas de faixas pintadas
+  (fios, pontas de geada) + mapa normal de fios. Barra do casaco em geometria serrilhada, 6 furos queimados.
+- Rig R15: HumanoidRootPart, Lower/UpperTorso, Head, braços Upper/Lower/Hand + 4 dedos × 3 ossos (garras no 3º), pernas
+  Upper/Lower/Foot, CoatFront/Back L/R 1-2, HatTip1-2 (50 ossos). Pose de repouso: `assets/exportado/sombra_rig.json`.
+- Texturas 1024 (`assets/exportado/texturas/sombra_<mat>_{cor,normal,rugosidade}.png`, normal OpenGL, rugosidade R=G, B=metal,
+  `sombra_olhos_emissivo.png`). Máscaras: `mascara_<variante>_*`. Cores provisórias (art-director decide).
+- Export: o corpo sai DIVIDIDO por material (uma SurfaceAppearance por MeshPart no Roblox), todas as partes no mesmo esqueleto.
+
+## Ids (Approved, `assets/modelos/ids.json` -> `Ids.modelos`)
+sombra_corpo 73705084329864 · mascara_costurada 106259221587395 · mascara_rasgando 137390085606899 ·
+mascara_mandibula 121479654498395 · saco 135588057145352 (5,5k tris: saco, correntes, presentes).
+
+## Sonda real (`production/qa/noite-sombra-sonda.json`, Luau Execution somente leitura, nada publicado)
+- 50 ossos e 7 MeshParts skinned com SurfaceAppearance (cor/normal/rugosidade/metal) sobreviveram; 7 Motor6D + RootPart.
+- **O upload gira 180° em Y** (cabeça e máscara em +Z): aplicar `CFrame.Angles(0, math.pi, 0)` no pivô ao montar.
+- Trocar expressão: `Sombra_Mascara` Transparency = 1 e soldar a máscara variante (RigidConstraint) ao osso Head
+  (offset em `sombra_info.json` -> `mascaras.*.centro_caixa_relativo_osso_Head_roblox`, antes do giro).
+- Olhos: usar Material Neon vermelho + PointLight em `Sombra_Olhos` (o emissivo do glTF não é garantido).
+
+## Evidência
+`production/qa/evidence/noite-sombra-{frente,lado,costas,34,mascaras,garras,saco,andar}.png`, `noite-sombra-andar.mp4`, folha `noite-sombra.png`.
+
+## Pendente
+- Animação procedural em Luau (Bone.Transform) com os mesmos eixos do preview do andar; conferir no Studio/celular
+  (sombras dos tufos, brilho dos olhos, desempenho de 7 partes skinned). Pelo ainda lê como tufos pontudos de perto.
+- Outro agente: casa da vila e props (`tools/modelagem/casa*`, `props*`).

@@ -9,5 +9,11 @@ return {
 	sons = {},
 	imagens = {},
 	malhas = {},
-	modelos = {},
+	modelos = {
+		mascara_costurada = 106259221587395,
+		mascara_mandibula = 121479654498395,
+		mascara_rasgando = 137390085606899,
+		saco = 135588057145352,
+		sombra_corpo = 73705084329864,
+	},
 }

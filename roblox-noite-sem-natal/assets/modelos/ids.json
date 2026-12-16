@@ -20,6 +20,11 @@
    "assetId": 121479654498395,
    "arquivo": "mascara_mandibula.glb",
    "estado": "Approved"
+  },
+  "saco": {
+   "assetId": 135588057145352,
+   "arquivo": "saco.glb",
+   "estado": "Approved"
   }
  }
 }
