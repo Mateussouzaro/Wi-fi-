@@ -34,20 +34,20 @@ if "mascaras" in VIS:
     import sombra_geo as SG
     M = SG.mask_frame(); c = M @ Vector((0, 0, 0.0))
     body_mask_slot = SG.MI["Mascara"]
+    import bmesh
+    sem = corpo.copy(); sem.data = corpo.data.copy(); sc.collection.objects.link(sem)
+    bm = bmesh.new(); bm.from_mesh(sem.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index == body_mask_slot], context="FACES"); bm.to_mesh(sem.data); bm.free()
+    corpo.hide_render = True
     outs = []
     for var in ("costurada", "rasgando", "mandibula"):
         for o in sc.objects:
             if o.name.startswith("Mascara_"): o.hide_render = (o.name != "Mascara_" + var)
-        # hide the body's own mask (slot) by swapping its material for a holdout while a variant is shown
-        hold = bpy.data.materials.get("_holdout") or bpy.data.materials.new("_holdout")
-        hold.use_nodes = True; nt = hold.node_tree; nt.nodes.clear()
-        out = nt.nodes.new("ShaderNodeOutputMaterial"); tr = nt.nodes.new("ShaderNodeBsdfTransparent"); nt.links.new(tr.outputs[0], out.inputs[0])
-        keep = corpo.data.materials[body_mask_slot]; corpo.data.materials[body_mask_slot] = hold
         cam.location = c + Vector((0.9, 3.6, 0.35)); tgt.location = c + Vector((0, 0, -0.05)); cam.data.lens = 55
         p = f"{PRE}-mascara-{var}.png"; render(p, (720, 720) if not RAPIDO else (400, 400), SMP); outs.append(p)
-        corpo.data.materials[body_mask_slot] = keep
     for o in sc.objects:
         if o.name.startswith("Mascara_"): o.hide_render = True
+    bpy.data.objects.remove(sem); corpo.hide_render = False
     from PIL import Image
     ims = [Image.open(p) for p in outs]; W = sum(i.width for i in ims)
     sheet = Image.new("RGB", (W, ims[0].height)); x = 0
@@ -57,5 +57,51 @@ if "mascaras" in VIS:
 if "garras" in VIS:
     import sombra_geo as SG
     k = SG.side(SG.J["knuck"], -1)
-    cam.location = k + Vector((-1.6, 2.2, 0.5)); tgt.location = k + Vector((0.0, 0.1, -0.35)); cam.data.lens = 50
+    cam.location = k + Vector((-2.3, 1.9, 0.35)); tgt.location = k + Vector((0.0, 0.0, -0.45)); cam.data.lens = 58
     render(f"{PRE}-garras.png", (900, 900) if not RAPIDO else (450, 450), SMP)
+if "andar" in VIS:
+    # 3 s hunched, menacing walk in place (2 strides of 1.5 s); same bone axes the game uses (local rotations)
+    from mathutils import Quaternion, Matrix
+    FR, PER = 72, 36
+    for o in sc.objects:
+        if o.name.startswith("Mascara_"): o.hide_render = True
+    rig.data.pose_position = "POSE"
+    for pb in rig.pose.bones: pb.rotation_mode = "QUATERNION"
+
+    def rot(name, axis, ang):
+        pb = rig.pose.bones[name]; M = pb.bone.matrix_local.to_3x3()
+        pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(M.inverted() @ Vector(axis), ang)
+
+    X = (1, 0, 0); Y = (0, 1, 0); Z = (0, 0, 1)
+    frames = os.path.join(os.path.dirname(PRE), "_andar"); os.makedirs(frames, exist_ok=True)
+    az = math.radians(40)
+    cam.location = (math.sin(az) * 15, math.cos(az) * 15, 4.8); tgt.location = (0, 0.3, 4.0); cam.data.lens = 50
+    z0 = rig.location.z
+    for f in range(FR):
+        ph = 2 * math.pi * f / PER
+        for pb in rig.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)
+        rig.location.z = z0 - 0.10 * abs(math.cos(ph)) + 0.04
+        rig.rotation_euler = (0, 0, 0.06 * math.sin(ph))
+        rot("LowerTorso", Y, 0.05 * math.sin(ph))
+        rot("UpperTorso", X, -0.32 + 0.05 * math.sin(2 * ph)); rot("UpperTorso", Z, -0.10 * math.sin(ph))
+        rot("Head", X, 0.12 - 0.06 * math.sin(2 * ph - 0.6)); rot("Head", Z, 0.08 * math.sin(ph + 0.5))
+        for s, nm, off in ((1, "Right", 0.0), (-1, "Left", math.pi)):
+            p = ph + off
+            th = 0.48 * math.sin(p)
+            knee = -(0.12 + 0.85 * max(0.0, math.cos(p)) ** 1.6)
+            rot(nm + "UpperLeg", X, th)
+            rot(nm + "LowerLeg", X, knee)
+            rot(nm + "Foot", X, -(th + knee) * 0.75 + 0.1 * math.sin(p))
+            rot(nm + "UpperArm", X, -0.38 * math.sin(p) + 0.15); rot(nm + "UpperArm", Y, s * 0.10)
+            rot(nm + "LowerArm", X, 0.35 + 0.2 * math.sin(p - 0.5))
+            rot(nm + "Hand", X, 0.15 * math.sin(p - 1.0))
+            for i in range(1, 5):
+                for j in range(1, 4):
+                    rot(f"{nm}Finger{i}_{j}", (-s, 0, 0), 0.08 + 0.06 * math.sin(p - 0.4 * j))
+            rot(f"CoatFront{'R' if s > 0 else 'L'}1", X, 0.55 * 0.48 * math.sin(p - 0.5))
+            rot(f"CoatFront{'R' if s > 0 else 'L'}2", X, 0.25 * math.sin(p - 1.1))
+            rot(f"CoatBack{'R' if s > 0 else 'L'}1", X, 0.30 * 0.48 * math.sin(p - 0.7) + 0.05)
+            rot(f"CoatBack{'R' if s > 0 else 'L'}2", X, 0.18 * math.sin(p - 1.3))
+        rot("HatTip1", X, 0.14 * math.sin(2 * ph - 1.0)); rot("HatTip2", X, 0.24 * math.sin(2 * ph - 1.8))
+        bpy.context.view_layer.update()
+        render(os.path.join(frames, f"f{f:03d}.png"), (480, 640), 10 if RAPIDO else 20)

@@ -107,9 +107,9 @@ def coat_pts(th):
             V(math.sin(th) * 1.02, math.cos(th) * 0.78, 1.78))
 
 
-HAT_PATH = [V(0, 0.80, 7.62), V(0.0, 0.79, 7.98), V(-0.10, 0.70, 8.28), V(-0.38, 0.58, 8.40), V(-0.64, 0.50, 8.24),
-            V(-0.78, 0.46, 7.96), V(-0.83, 0.44, 7.66)]
-HAT_R = [0.37, 0.335, 0.28, 0.21, 0.15, 0.10, 0.06]
+HAT_PATH = [V(0, 0.80, 7.62), V(0.0, 0.78, 7.95), V(-0.12, 0.68, 8.22), V(-0.40, 0.56, 8.30), V(-0.64, 0.49, 8.08),
+            V(-0.76, 0.46, 7.76), V(-0.80, 0.45, 7.42)]
+HAT_R = [0.35, 0.31, 0.25, 0.19, 0.14, 0.095, 0.055]
 
 
 # ------------------------------------------------------------------ body (Skin modifier) -------------------------------
@@ -134,7 +134,7 @@ def body_skin(target_tris=3600):
     for s in (1, -1):
         sh, el, wr, kn = (side(J[n], s) for n in ("shoulder", "elbow", "wrist", "knuck"))
         arm = chain([side(J["clav"], s), sh, sh.lerp(el, 0.5), el, el.lerp(wr, 0.5), wr.lerp(el, 0.12), wr, kn],
-                    [0.19, 0.19, 0.17, 0.145, 0.15, 0.135, 0.085, (0.12, 0.06)], start=sp[4])
+                    [0.21, 0.215, 0.195, 0.17, 0.185, 0.2, 0.085, (0.12, 0.06)], start=sp[4])
         for pts, claw, _ in finger_chains(s):
             f0 = add(pts[0], 0.05)
             edges.append((arm[-1], f0))
@@ -325,7 +325,7 @@ def sphere(g, c, r, colr, mat, nu=10, nv=6, scale=(1, 1, 1), rot=None):
 def skirt(g, rng, ztop, rx0, ry0):
     """Open-front coat skirt from the belt to a jagged, burnt hem; double-sided sheet (velvet out, lining in),
     5 burnt holes, folds. Returns (front-edge points for the lapel fur, hem points for tufts)."""
-    NC, NR = 36, 10
+    NC, NR = 32, 9
     zhem = 2.02
     jag = []
     for j in range(NC):
@@ -412,10 +412,10 @@ def boot(g, s, rng):
         c = an.lerp(kn, t); c.z = z
         r = 0.205 + 0.02 * k / len(zs) + (0.03 if k == len(zs) - 1 else 0)
         wob = lambda j, k=k: 0.025 * math.sin(j * 1.7 + k * 2.1) if 1 <= k <= 4 else 0
-        ring = ring_xy(c, r * 1.0, r * 1.08, 14, p=2.1)
+        ring = ring_xy(c, r * 1.0, r * 1.08, 12, p=2.1)
         ring = [p + (p - c).normalized() * wob(j) for j, p in enumerate(ring)]
         shaft.append(ring)
-    inner_top = [c + (p - c) * 0.8 - V(0, 0, 0.12) for p, c in zip(shaft[-1], [sum(shaft[-1], Vector()) / 14] * 14)]
+    inner_top = [c + (p - c) * 0.8 - V(0, 0, 0.12) for p, c in zip(shaft[-1], [sum(shaft[-1], Vector()) / 12] * 12)]
     shaft.append(inner_top)
     for ring in shaft:
         for p in ring: pass
@@ -428,8 +428,8 @@ def boot(g, s, rng):
     for y, w, h in zip(ys, W, H):
         zc = 0.13 + h / 2 + (0.02 if y > 0.75 else 0)
         ring = []
-        for j in range(14):
-            t = 2 * math.pi * j / 14; ct, st = math.cos(t), math.sin(t)
+        for j in range(12):
+            t = 2 * math.pi * j / 12; ct, st = math.cos(t), math.sin(t)
             zz = st * (h / 2) * (abs(st) ** 0.3 if st < 0 else 1.0)
             ring.append(V(x0 + s * 0.0 + ct * w, y, zc + zz - (0.04 if st < 0 else 0) * abs(st)))
         rings.append(ring)
@@ -468,7 +468,7 @@ def boot(g, s, rng):
         rings.append(ring)
     loft_rings(g, rings, col("tira", 0.0, 0.5), MI["Botas"], ref_pts=[V(x0, 0.12, 0.3)] * 3, closed=False)
     box(g, V(x0 + s * 0.255, 0.12, 0.32), (0.035, 0.12, 0.11), col("latao", 0.0, 0.3), MI["Metal"])
-    return [sum(shaft[-2], Vector()) / 14]
+    return [sum(shaft[-2], Vector()) / 12]
 
 
 # ------------------------------------------------------------------ belt + bell -------------------------------------------
@@ -535,28 +535,28 @@ def hat(g, rng):
     band = []
     for k in range(5):
         a = 2 * math.pi * k / 5
-        band.append(ring_frame(base + ax * (math.sin(a) * 0.085), ax, 0.40 + math.cos(a) * 0.075, 18, ref=V(1, 0, 0)))
+        band.append(ring_frame(base + ax * (math.sin(a) * 0.075), ax, 0.38 + math.cos(a) * 0.06, 16, ref=V(1, 0, 0)))
     band.append(band[0])
     loft_rings(g, band, col("faixa", 0.0, 0.5), MI["Gorro"], ref_pts=[base] * 5, sign=1)
     trims = []
-    for row, (rr, dz, n) in enumerate(((0.47, 0.05, 22), (0.46, -0.06, 22))):
+    for row, (rr, dz, n) in enumerate(((0.47, 0.06, 22), (0.47, -0.04, 22), (0.45, -0.1, 14))):
         for k in range(n):
             t = 2 * math.pi * (k + 0.5 * row) / n + rng.uniform(-0.08, 0.08)
             ring_dir = V(math.cos(t), math.sin(t) * 0.95, 0)
             p = base + ring_dir * (rr - 0.07) + V(0, 0, dz)
             trims.append((p, ring_dir + V(0, 0, rng.uniform(-0.3, 0.5))))
     for p, nrm in trims:
-        clump(g, p, nrm, V(0, 0, -1), rng.uniform(0.14, 0.22), rng.uniform(0.10, 0.15), "faixa", "Gorro", "cinza", rng,
+        clump(g, p, nrm, V(0, 0, -1), rng.uniform(0.14, 0.24), rng.uniform(0.07, 0.11), "faixa", "Gorro", "cinza", rng,
               droop=0.3, out=0.8, embed=0.0, twist=rng.uniform(-0.6, 0.6))
     # pom-pom
     g.spec = ("fix", {"HatTip2": 1.0})
     pc = path[-1] + V(0.0, 0.0, -0.08)
-    sphere(g, pc, 0.12, col("pompom", 0.0, 0.5), MI["Gorro"], 10, 6)
-    for k in range(34):
+    sphere(g, pc, 0.15, col("pompom", 0.0, 0.5), MI["Gorro"], 10, 6)
+    for k in range(24):
         u = rng.uniform(-1, 1); a = rng.uniform(0, 2 * math.pi)
         d = V(math.sqrt(1 - u * u) * math.cos(a), math.sqrt(1 - u * u) * math.sin(a), u)
-        clump(g, pc + d * 0.10, d, -d, rng.uniform(0.10, 0.16), rng.uniform(0.07, 0.10), "pompom", "Gorro", "branco", rng,
-              droop=0.05, out=1.0, embed=0.0, twist=rng.uniform(-1, 1))
+        clump(g, pc + d * 0.13, d, V(0, 0, -1), rng.uniform(0.07, 0.11), rng.uniform(0.09, 0.12), "pompom", "Gorro", "branco", rng,
+              droop=0.25, out=0.85, embed=0.0, twist=rng.uniform(-1, 1))
     return path
 
 
@@ -597,7 +597,7 @@ def m_depth(x, z):
     ex, ez = ax - 0.155, z - 0.125
     ca, sa = math.cos(-0.38), math.sin(-0.38)
     rx_, rz_ = ex * ca - ez * sa, ex * sa + ez * ca
-    sock = -0.075 * math.exp(-((rx_ / 0.085) ** 2 + (rz_ / 0.042) ** 2) ** 1.4)
+    sock = -0.08 * math.exp(-((rx_ / 0.10) ** 2 + (rz_ / 0.054) ** 2) ** 1.4)
     cheek = 0.025 * math.exp(-(((ax - 0.22) / 0.09) ** 2 + ((z + 0.03) / 0.08) ** 2))
     return base + ridge + brow + sock + cheek
 
@@ -737,4 +737,4 @@ def eyes(g):
     for s in (1, -1):
         c = M @ eye_local(s)
         rot = (M.to_3x3() @ Matrix.Rotation(-0.38 * s, 3, "Y")) @ Matrix.Rotation(math.pi / 2, 3, "X")
-        sphere(g, c, 0.052, col("olho", 0.0, 0.5), MI["Olhos"], 10, 6, scale=(1.25, 0.62, 0.45), rot=rot)
+        sphere(g, c, 0.062, col("olho", 0.0, 0.5), MI["Olhos"], 10, 6, scale=(1.25, 0.66, 0.45), rot=rot)

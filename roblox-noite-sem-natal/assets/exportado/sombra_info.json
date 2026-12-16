@@ -1,0 +1,196 @@
+{
+ "modelo": "O Sombra",
+ "historia": "NOITE-SOMBRA",
+ "tris_corpo": 14927,
+ "influencias_max": 4,
+ "altura_studs": 8.5,
+ "frente": "Blender +Y = Roblox -Z (antes do upload)",
+ "partes_corpo": {
+  "Sombra_Olhos": {
+   "tris": 200,
+   "caixa_min_blender": [
+    -0.402,
+    0.151,
+    6.19
+   ],
+   "caixa_max_blender": [
+    0.38,
+    1.054,
+    7.447
+   ]
+  },
+  "Sombra_Pelo": {
+   "tris": 5169,
+   "caixa_min_blender": [
+    -2.1,
+    -0.251,
+    0.649
+   ],
+   "caixa_max_blender": [
+    2.125,
+    1.553,
+    7.766
+   ]
+  },
+  "Sombra_Casaco": {
+   "tris": 4350,
+   "caixa_min_blender": [
+    -2.148,
+    -0.635,
+    1.169
+   ],
+   "caixa_max_blender": [
+    2.155,
+    1.3,
+    6.659
+   ]
+  },
+  "Sombra_Metal": {
+   "tris": 528,
+   "caixa_min_blender": [
+    -0.745,
+    -0.257,
+    0.265
+   ],
+   "caixa_max_blender": [
+    0.745,
+    0.381,
+    4.715
+   ]
+  },
+  "Sombra_Botas": {
+   "tris": 1436,
+   "caixa_min_blender": [
+    -0.717,
+    -0.37,
+    0.0
+   ],
+   "caixa_max_blender": [
+    0.717,
+    0.95,
+    1.5
+   ]
+  },
+  "Sombra_Gorro": {
+   "tris": 1432,
+   "caixa_min_blender": [
+    -1.018,
+    0.208,
+    7.137
+   ],
+   "caixa_max_blender": [
+    0.616,
+    1.357,
+    8.503
+   ]
+  },
+  "Sombra_Mascara": {
+   "tris": 1812,
+   "caixa_min_blender": [
+    -0.369,
+    0.902,
+    6.612
+   ],
+   "caixa_max_blender": [
+    0.369,
+    1.163,
+    7.783
+   ]
+  }
+ },
+ "mascaras": {
+  "costurada": {
+   "tris": 1812,
+   "tamanho_roblox": [
+    0.739,
+    1.171,
+    0.261
+   ],
+   "centro_caixa_relativo_osso_Head_roblox": [
+    0.0,
+    -0.337,
+    -0.5648
+   ]
+  },
+  "rasgando": {
+   "tris": 1919,
+   "tamanho_roblox": [
+    0.739,
+    1.178,
+    0.289
+   ],
+   "centro_caixa_relativo_osso_Head_roblox": [
+    0.0,
+    -0.3244,
+    -0.5575
+   ]
+  },
+  "mandibula": {
+   "tris": 2084,
+   "tamanho_roblox": [
+    0.739,
+    1.192,
+    0.673
+   ],
+   "centro_caixa_relativo_osso_Head_roblox": [
+    0.0,
+    -0.1411,
+    -0.5011
+   ]
+  }
+ },
+ "ossos": [
+  "HumanoidRootPart",
+  "LowerTorso",
+  "UpperTorso",
+  "Head",
+  "HatTip1",
+  "HatTip2",
+  "RightUpperArm",
+  "RightLowerArm",
+  "RightHand",
+  "RightFinger1_1",
+  "RightFinger1_2",
+  "RightFinger1_3",
+  "RightFinger2_1",
+  "RightFinger2_2",
+  "RightFinger2_3",
+  "RightFinger3_1",
+  "RightFinger3_2",
+  "RightFinger3_3",
+  "RightFinger4_1",
+  "RightFinger4_2",
+  "RightFinger4_3",
+  "LeftUpperArm",
+  "LeftLowerArm",
+  "LeftHand",
+  "LeftFinger1_1",
+  "LeftFinger1_2",
+  "LeftFinger1_3",
+  "LeftFinger2_1",
+  "LeftFinger2_2",
+  "LeftFinger2_3",
+  "LeftFinger3_1",
+  "LeftFinger3_2",
+  "LeftFinger3_3",
+  "LeftFinger4_1",
+  "LeftFinger4_2",
+  "LeftFinger4_3",
+  "RightUpperLeg",
+  "RightLowerLeg",
+  "RightFoot",
+  "LeftUpperLeg",
+  "LeftLowerLeg",
+  "LeftFoot",
+  "CoatFrontR1",
+  "CoatFrontR2",
+  "CoatBackR1",
+  "CoatBackR2",
+  "CoatBackL1",
+  "CoatBackL2",
+  "CoatFrontL1",
+  "CoatFrontL2"
+ ],
+ "texturas": "assets/exportado/texturas/sombra_<material>_{cor,normal,rugosidade}.png 1024 (normal OpenGL; rugosidade R=G, B=metal) + sombra_olhos_emissivo.png",
+ "olhos": "a máscara emissiva pode não sobreviver ao upload: no jogo, Sombra_Olhos Material = Neon, cor vermelha (+ PointLight)"
+}

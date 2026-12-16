@@ -151,7 +151,7 @@ def sh_mascara(T, P, A, var):
     ex = x.abs() - 0.155; ez = z - 0.125
     ca, sa = math.cos(-0.38), math.sin(-0.38)
     rx_ = ex * ca - ez * sa; rz_ = ex * sa + ez * ca
-    e = (rx_ * (1 / 0.085)) * (rx_ * (1 / 0.085)) + (rz_ * (1 / 0.042)) * (rz_ * (1 / 0.042))
+    e = (rx_ * (1 / 0.10)) * (rx_ * (1 / 0.10)) + (rz_ * (1 / 0.054)) * (rz_ * (1 / 0.054))
     hole = 1.0 - e.ss(0.55, 0.95)
     halo = (1.0 - e.ss(0.9, 2.2)) * (1.0 - hole)
     c = T.mix(halo * 0.55, c, lin((96, 18, 16)))
@@ -364,12 +364,15 @@ def bake_object(o, slot_specs, S, prefix, TEX, paint=True):
     if kill:
         bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
         bmesh.ops.delete(bm, geom=[bm.faces[i] for i in kill], context="FACES"); bm.to_mesh(me); bm.free()
+    hidden = [ob for ob in bpy.context.scene.objects if ob is not tmp and ob.type == "MESH" and not ob.hide_render]
+    for ob in hidden: ob.hide_render = True   # AO must not see the original surfaces sitting on top of the copy
     imgs = {}
     for mname, var, key in slot_specs:
         imgs[mname] = (new_img(f"{key}_cor", S, False), new_img(f"{key}_normal", S, True), new_img(f"{key}_rugosidade", S, True))
     for kind, k in (("cor", 0), ("nrm", 1), ("rug", 2)):
         bake_set(tmp, [(mn, SH[mn], var, imgs[mn][k]) for mn, var, key in slot_specs], S, kind)
     bpy.data.objects.remove(tmp)
+    for ob in hidden: ob.hide_render = False
     out = {}
     for mname, var, key in slot_specs:
         cor, nrm, rug = imgs[mname]

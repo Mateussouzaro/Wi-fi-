@@ -1,4 +1,25 @@
 {
  "_leia": "Malhas enviadas pela Open Cloud (tools/modelagem/enviar_malha.py). So entram ids com moderacao Approved. build.py -> Shared/Ids.modelos.",
- "modelos": {}
+ "modelos": {
+  "sombra_corpo": {
+   "assetId": 73705084329864,
+   "arquivo": "sombra_corpo.glb",
+   "estado": "Approved"
+  },
+  "mascara_costurada": {
+   "assetId": 106259221587395,
+   "arquivo": "mascara_costurada.glb",
+   "estado": "Approved"
+  },
+  "mascara_rasgando": {
+   "assetId": 137390085606899,
+   "arquivo": "mascara_rasgando.glb",
+   "estado": "Approved"
+  },
+  "mascara_mandibula": {
+   "assetId": 121479654498395,
+   "arquivo": "mascara_mandibula.glb",
+   "estado": "Approved"
+  }
+ }
 }
