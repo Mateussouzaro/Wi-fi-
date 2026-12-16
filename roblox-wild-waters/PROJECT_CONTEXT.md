@@ -203,3 +203,10 @@ Simulador de pesca realista para Roblox (PC + Android). Prioridades do dono: (1)
   mestre 45.000, traineira 75.000; isca artificial 150, ova 500, isca dourada sorte 0,25. ~150-215 moedas/min por tier.
   Simulador `tests/economia_sim.lua` + `tests/test_economia.lua`; `tests/test_tempo.lua`.
 - **Não conferido:** visual da noite/nascer/pôr e dos vaga-lumes no celular; lua do Sky criado por script; Lago da Névoa fora das metas.
+
+## PAUSADO (2026-12-16) — o dono pediu outro jogo
+- **No ar:** versão 21 (Rio Esmeralda + Lago da Névoa, 7 barcos, 12 peixes, lojas, dia/noite, economia nova).
+- **Pendente:** vara de ponta-cabeça na mão (grip do Tool / rotação do upload da vara 72283186567914);
+  Floresta Selvagem e Águas Profundas (regiões 3-4); clareira apertada atrás da pousada do lago;
+  passes VIP (a chave não tem escopo de game pass; ver design/robux-produtos.md); teste real no celular
+  (física do barco, noite, névoa, brilho dos peixes).
