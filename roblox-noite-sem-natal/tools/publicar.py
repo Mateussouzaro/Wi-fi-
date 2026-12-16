@@ -37,8 +37,7 @@ def smoke_aprovado(sha):
             return v
     return None
 NOME = "Noite Sem Natal"
-DESCRICAO = ("Survival horror cooperativo de Natal para 1 a 4 jogadores. A Vila do Natal ficou às escuras e algo anda pelas
-"
+DESCRICAO = ("Survival horror cooperativo de Natal para 1 a 4 jogadores. A Vila do Natal ficou às escuras e algo anda pelas "
              "ruas tocando um sino. Encontre as chaves, leia o Diário do Prefeito e chegue à torre do relógio. Capítulo 1: A Chegada.")
 SERVIDOR = 4  # Players.MaxPlayers (serverSize do lugar)
 

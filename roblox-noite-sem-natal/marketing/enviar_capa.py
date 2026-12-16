@@ -18,18 +18,12 @@ IMAGENS = [
      "Vila de Natal coberta de neve à noite, com a árvore iluminada e uma figura sombria de máscara de porcelana"),
 ]
 DESCRICAO = (
-    "🎄 NOITE SEM NATAL 🎄 Survival horror cooperativo para 1 a 4 jogadores.
-"
-    "❄️ Seu ônibus quebrou na entrada da Vila do Natal. As luzes ainda piscam, mas não há ninguém nas ruas.
-"
-    "🔔 Ouça o sino: O Sombra está patrulhando as casas. Não deixe que ele veja a sua lanterna.
-"
-    "🔑 Encontre as 3 chaves de latão, abra o portão da prefeitura e leia o Diário do Prefeito.
-"
-    "🚪 Esconda-se em guarda-roupas e debaixo das camas, prenda a respiração e corra quando ele te vir.
-"
-    "🤝 Reanime seus amigos caídos antes que seja tarde.
-"
+    "🎄 NOITE SEM NATAL 🎄 Survival horror cooperativo para 1 a 4 jogadores.\n"
+    "❄️ Seu ônibus quebrou na entrada da Vila do Natal. As luzes ainda piscam, mas não há ninguém nas ruas.\n"
+    "🔔 Ouça o sino: O Sombra está patrulhando as casas. Não deixe que ele veja a sua lanterna.\n"
+    "🔑 Encontre as 3 chaves de latão, abra o portão da prefeitura e leia o Diário do Prefeito.\n"
+    "🚪 Esconda-se em guarda-roupas e debaixo das camas, prenda a respiração e corra quando ele te vir.\n"
+    "🤝 Reanime seus amigos caídos antes que seja tarde.\n"
     "📱 Feito para celular e computador. Capítulo 1: A Chegada."
 )
 
