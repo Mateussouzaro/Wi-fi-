@@ -4,7 +4,7 @@ question, plus the snowflake and footprint textures (PNG). Uploads them as Audio
 the proxy adds the API key, this script never reads or prints it) and records the ids in config/ids.json (sons / imagens).
 Resumable: a file whose bytes did not change is not uploaded again (hashes in assets/audio/enviados.json).
 
-usage: python3 tools/gerar_sons.py [--so-gerar]          Story: NOITE-FATIA
+usage: python3 tools/gerar_sons.py [--so-gerar]          Story: NOITE-FATIA, NOITE-PEGOU
 """
 import hashlib, json, pathlib, subprocess, sys, time, wave
 import numpy as np
@@ -164,11 +164,27 @@ def susto():
     return norm(reverb(x, 1.8, 0.35))
 
 
+def grito():
+    """NOITE-PEGOU: the Sombra's bite roar/screech sting. Distorted low growl with a pitch swell + rasp, breath noise and an
+    inharmonic metallic screech on top; no human voice (no formant speech, no words), no gore sounds."""
+    d = 2.0; tt = t_(d)  # even sample count (the FFT reverb needs it)
+    f0 = 95 * (1 + 0.6 * np.exp(-((tt - 0.25) / 0.25) ** 2)) * (1 - 0.25 * tt / d)
+    ph = 2 * np.pi * np.cumsum(f0 * (1 + 0.02 * np.sin(2 * np.pi * 7 * tt))) / SR
+    growl = np.tanh(3 * (np.sin(ph) + 0.5 * np.sin(2 * ph + 1) + 0.3 * np.sin(3.01 * ph))) * (1 + 0.6 * np.sin(2 * np.pi * 31 * tt))
+    noise = rng.standard_normal(len(tt))
+    screech = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + 0.08 * np.sin(2 * np.pi * 5.3 * tt + i))) / SR) for i, f in enumerate((1730, 2390, 3160))) * 0.25
+    e = np.minimum(1, tt / 0.06) * np.exp(-np.maximum(0, tt - 0.9) * 2.2)
+    x = (bpf(growl, 150, 1800) + bpf(noise, 600, 3000) * 0.6 + screech * np.exp(-((tt - 0.45) / 0.35) ** 2)) * e
+    x += lpf(noise, 120) * np.exp(-tt * 4) * 1.5
+    return norm(reverb(x, 1.5, 0.3))
+
+
 SONS = {
     "sino": lambda: pad(loopify(np.concatenate([sino(1480, 1), sino(1520, 2, 2)]), 0.3), 3.6), "sino_b": lambda: sino(1390, 3, 4, 0.1), "sino_c": lambda: sino(1600, 4, 2, 0.2),
     "passos_sombra": lambda: passo_neve(1.6, 5), "passos_jogador": lambda: passo_neve(0.8, 6), "rangido": rangido, "porta_bate": batida,
     "vento": vento, "risada": risada, "ambiente": caixinha, "tensao": drone, "perseguicao": perseguicao,
     "chave": chave, "pagina": pagina, "coracao": coracao, "susto": susto,
+    "grito": grito,  # NOITE-PEGOU: last on purpose (the shared rng keeps the older sounds byte-identical)
 }
 
 

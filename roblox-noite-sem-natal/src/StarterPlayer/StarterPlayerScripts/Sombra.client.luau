@@ -1,10 +1,11 @@
 -- NOITE SEM NATAL: o Sombra no cliente (Story: NOITE-FATIA): animação procedural dos 50 ossos (Bone.Transform, Shared/
 -- AnimSombra), máscaras e saco presos aos ossos Head/UpperTorso, olhos pulsando na perseguição, sino mais rápido quando
--- ele corre. Longe da câmera anima menos vezes; muito longe, não anima.
+-- ele corre. Sequência "pegou" (NOITE-PEGOU): agarrar/morder/soltar pelo atributo PegarFase. Longe da câmera anima menos vezes; muito longe, não anima.
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local A = require(RS:WaitForChild("Shared"):WaitForChild("AnimSombra"))
-local AG = require(RS.Shared:WaitForChild("Config")).SOMBRA.AGACHAR
+local Config = require(RS.Shared:WaitForChild("Config"))
+local AG = Config.SOMBRA.AGACHAR
 local cam = workspace.CurrentCamera
 
 local Ids = require(RS.Shared:WaitForChild("Ids"))
@@ -79,7 +80,13 @@ RunService.RenderStepped:Connect(function(dt)
 		passos:Play()
 	end
 	local modo = A.modo(m:GetAttribute("Estado"), vel, m:GetAttribute("Acao"))
-	local pose, raiz = A.pose(modo, fase, t)
+	local k = nil
+	if A.PEGOU[modo] then
+		local CP = Config.PEGOU
+		local dur = ({ agarrar = CP.AGARRAR, morder = CP.MORDER, soltar = CP.SOLTAR })[modo]
+		k = (workspace:GetServerTimeNow() - (m:GetAttribute("PegarFase") or 0)) / dur
+	end
+	local pose, raiz = A.pose(modo, fase, t, k)
 	A.agachar(pose, raiz, m:GetAttribute("Agachar") or 0, AG.MAX)
 	aplicar(pose, raiz)
 	for _, s in ipairs(segue) do

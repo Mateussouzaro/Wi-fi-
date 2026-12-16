@@ -71,7 +71,7 @@ function caixa(b) {
     html += '</body></html>';
     await page.setContent(html);
     await page.evaluate(() => document.fonts.ready);
-    const arq = path.join(saida, `${process.env.PREFIXO || 'wild-pesca-'}${nome}.png`);
+    const arq = path.join(saida, `${process.env.PREFIXO ?? 'wild-pesca-'}${nome}.png`);
     await page.screenshot({ path: arq });
     await page.close();
     n++;

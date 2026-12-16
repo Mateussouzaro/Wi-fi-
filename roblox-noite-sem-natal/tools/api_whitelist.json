@@ -36,6 +36,9 @@
    "IndieFlower",
    "Merriweather"
   ],
+  "HumanoidDisplayDistanceType": [
+   "None"
+  ],
   "InfoType": [
    "GamePass",
    "Product"
@@ -226,6 +229,7 @@
   "Ambient",
   "AnchorPoint",
   "Anchored",
+  "Archivable",
   "AssemblyLinearVelocity",
   "Attachment0",
   "AutoButtonColor",
@@ -255,6 +259,7 @@
   "Decoration",
   "Density",
   "DevCameraOcclusionMode",
+  "DisplayDistanceType",
   "DisplayOrder",
   "Duration",
   "EmissionDirection",
@@ -269,6 +274,7 @@
   "Font",
   "Force",
   "Grip",
+  "Health",
   "HoldDuration",
   "IgnoreGuiInset",
   "Image",

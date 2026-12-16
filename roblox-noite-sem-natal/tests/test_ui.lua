@@ -94,6 +94,15 @@ for _, tam in ipairs({ { 640, 360, true }, { 1280, 720, false } }) do
 	check(ui.fimTitulo.Text == "FIM DO CAPÍTULO 1", "tela de fim do capítulo")
 	FOTO("noite-ui-fim")
 	ui.fim.Visible = false
+	-- NOITE-PEGOU: clarão vermelho e tela preta "O SOMBRA TE PEGOU"
+	ui.pegou("flash", 1)
+	check(ui.pegouFlash.BackgroundTransparency < 0.5 and not ui.pegouTela.Visible, "pegou: clarão vermelho")
+	ui.pegou("tela")
+	check(ui.pegouTela.Visible and ui.pegouFlash.BackgroundTransparency == 1 and ui.pegouTitulo.Text == "O SOMBRA TE PEGOU", "pegou: tela preta com o título")
+	conferir("pegou " .. k, W, H, mov)
+	FOTO("noite-pegou")
+	ui.pegou(nil)
+	check(not ui.pegouTela.Visible, "pegou: some")
 end
 TELA(640, 360)
 ui.modoMovel(true)

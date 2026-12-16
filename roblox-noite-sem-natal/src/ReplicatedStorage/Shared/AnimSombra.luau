@@ -64,10 +64,27 @@ local function ciclo(t, ph, amp, curva)
 	table.insert(t, { "HatTip2", X, 0.24 * math.sin(2 * ph - 1.8) })
 end
 
-A.MODOS = { "parado", "olhar", "andar", "correr", "porta", "pegar", "procurar" }
+A.MODOS = { "parado", "olhar", "andar", "correr", "porta", "pegar", "procurar", "agarrar", "morder", "soltar" }
+A.PEGOU = { agarrar = true, morder = true, soltar = true } -- sequência "pegou" (Story: NOITE-PEGOU), k = 0..1 da fase
+
+--- braço direito agarra e segura na altura do peito, cabeça inclinada para a vítima (e = 0..1), mordida (0..1)
+local function segurando(r, e, mordida, fecha)
+	table.insert(r, { "RightUpperArm", X, -1.9 * e })
+	table.insert(r, { "RightUpperArm", Yb, -0.2 * e })
+	table.insert(r, { "RightLowerArm", X, 0.5 * e })
+	table.insert(r, { "RightHand", X, -0.2 * e })
+	dedos(r, 1, "Right", 0.2 + 0.8 * fecha)
+	table.insert(r, { "LeftUpperArm", X, -0.5 * e })
+	table.insert(r, { "LeftLowerArm", X, 0.4 * e })
+	dedos(r, -1, "Left", 0.15 + 0.5 * e)
+	table.insert(r, { "UpperTorso", X, -0.2 * e - 0.18 * mordida })
+	table.insert(r, { "Head", X, 0.25 * e + 0.4 * mordida })
+	table.insert(r, { "Head", Yb, 0.3 * e })
+end
 
 --- modo a partir dos atributos do modelo
 function A.modo(estado, vel, acao)
+	if A.PEGOU[acao] then return acao end
 	if acao == "porta" or acao == "pegar" or acao == "procurar" then return acao end
 	if vel and vel > 12 then return "correr" end
 	if vel and vel > 0.5 then return "andar" end
@@ -99,10 +116,25 @@ function A.agachar(pose, raiz, k, max)
 	raiz.bob -= 0.9 * k
 end
 
-function A.pose(modo, ph, t)
+function A.pose(modo, ph, t, k)
 	local r = {}
 	local raiz = { bob = 0, giro = 0 }
-	if modo == "andar" then
+	if A.PEGOU[modo] then
+		k = math.clamp(k or 1, 0, 1)
+		base(r, 1)
+		local e = 1 - (1 - k) ^ 3
+		if modo == "agarrar" then
+			segurando(r, e, 0, k > 0.55 and (k - 0.55) / 0.45 or 0)
+			raiz.bob = -0.25 * math.sin(math.pi * k) -- o bote: abaixa e levanta
+		elseif modo == "morder" then
+			local mordida = math.max(0, math.sin(k * math.pi * 3)) ^ 2 -- três botes da mandíbula
+			segurando(r, 1, mordida, 1)
+			table.insert(r, { "RightUpperArm", X, -0.25 * math.min(1, k * 4) }) -- traz a vítima para a máscara
+		else
+			segurando(r, 1 - e, 0, 1 - k)
+		end
+		return r, raiz
+	elseif modo == "andar" then
 		ciclo(r, ph, 1, 0)
 		raiz.bob, raiz.giro = -0.10 * math.abs(math.cos(ph)) + 0.04, 0.06 * math.sin(ph)
 	elseif modo == "correr" then

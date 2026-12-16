@@ -1,6 +1,6 @@
 -- NOITE SEM NATAL: cliente principal (Story: NOITE-FATIA). Liga a Interface aos remotos, à entrada (teclado/toque),
 -- às câmeras (menu, esconderijo com fresta/espiar, espectador, cena final), aos prompts customizados e ao minijogo de
--- respirar. Nunca decide nada: só pede ao servidor (remoto Acao).
+-- respirar, e a câmera da vítima do "pegou" (NOITE-PEGOU: corte para a mandíbula, tremor, clarão, tela preta). Nunca decide nada: só pede ao servidor (remoto Acao).
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
@@ -12,6 +12,7 @@ local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Mapa = require(Shared.Mapa)
 local Respirar = require(Shared.Respirar)
+local Abocanhar = require(Shared.Abocanhar)
 local Interface = require(script.Parent:WaitForChild("Interface"))
 
 local eu = Players.LocalPlayer
@@ -79,6 +80,13 @@ RodadaR.OnClientEvent:Connect(function(res)
 end)
 
 local function avisar(t) ui.aviso(t) end
+-- controles travados na mão do Sombra (o servidor também ancora o corpo)
+local function controles(sim)
+	pcall(function()
+		local c = require(eu:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
+		if sim then c:Enable() else c:Disable() end
+	end)
+end
 Evento.OnClientEvent:Connect(function(ev)
 	if type(ev) ~= "table" then return end
 	if ev.tipo == "aviso" then avisar(ev.texto)
@@ -92,6 +100,11 @@ Evento.OnClientEvent:Connect(function(ev)
 	elseif ev.tipo == "respirar_fim" then
 		estado.resp = nil
 		ui.respirar(nil)
+	elseif ev.tipo == "abocanhar" and ev.id == eu.UserId then
+		estado.pegou = { t0 = os.clock(), ev = ev, camIni = cam.CFrame }
+		estado.resp = nil
+		ui.respirar(nil)
+		controles(false)
 	elseif ev.tipo == "pegou" then
 		avisar(ev.id == eu.UserId and "Ele te pegou!" or (ev.nome .. " caiu! Ajude a levantar."))
 	elseif ev.tipo == "levantou" then avisar(ev.nome .. " levantou!")
@@ -108,6 +121,7 @@ Evento.OnClientEvent:Connect(function(ev)
 			ui.final("derrota")
 		end
 	elseif ev.tipo == "saguao" then
+		if estado.pegou then estado.pegou = nil ui.pegou(nil) controles(true) end
 		ui.fim.Visible = false
 		if ui.telaAtual == "jogo" then ui.tela("saguao") end
 		cam.CameraType = Enum.CameraType.Custom
@@ -177,7 +191,29 @@ RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock() - t0
 	local esc = eu:GetAttribute("Escondido")
 	local st = eu:GetAttribute("Estado")
-	if estado.cena then
+	if estado.pegou then
+		-- vítima: corte para a mandíbula enchendo a tela, tremor forte e clarão na mordida, depois tela preta com o título
+		local p, CP = estado.pegou, Config.PEGOU
+		local d = os.clock() - p.t0
+		local a1, a2 = p.ev.agarrar or CP.AGARRAR, (p.ev.agarrar or CP.AGARRAR) + (p.ev.morder or CP.MORDER)
+		if d < a2 then
+			cam.CameraType = Enum.CameraType.Scriptable
+			local s = workspace:FindFirstChild("Sombra")
+			local alvo = s and Abocanhar.camera(s:GetPivot(), CP, Config.SOMBRA.ESCALA) or p.camIni
+			local k = math.clamp(d / CP.ZOOM.TEMPO, 0, 1)
+			local amp = Abocanhar.tremor(0, CP, true) * (d >= a1 and 1 or 0.35)
+			local r = function() return (math.random() * 2 - 1) * amp end
+			cam.CFrame = p.camIni:Lerp(alvo, 1 - (1 - k) ^ 3) * CFrame.Angles(r(), r(), r() * 0.5)
+			ui.pegou("flash", d >= a1 and 1 - (d - a1) / 0.6 or 0)
+		elseif d < a2 + CP.TELA then
+			ui.pegou("tela")
+		else
+			estado.pegou = nil
+			ui.pegou(nil)
+			cam.CameraType = Enum.CameraType.Custom
+			controles(true)
+		end
+	elseif estado.cena then
 		cam.CameraType = Enum.CameraType.Scriptable
 		local k = math.clamp((os.clock() - estado.cena) / 6, 0, 1)
 		local I = Mapa.IGREJA

@@ -10,6 +10,7 @@ return {
 		ambiente = 89694387298855,
 		chave = 139663539911429,
 		coracao = 122568365222391,
+		grito = 72622946892298,
 		pagina = 138976906089741,
 		passos_jogador = 113836860851116,
 		passos_sombra = 140308964681058,

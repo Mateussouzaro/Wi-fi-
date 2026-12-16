@@ -279,6 +279,24 @@ function I.criar(PG, opts)
 		fim.Visible = true
 	end
 
+	-- PEGOU (NOITE-PEGOU): clarão vermelho na mordida, depois tela preta "O SOMBRA TE PEGOU" com moldura de geada rachada
+	local flash = novo("Frame", { Name = "PegouFlash", Size = UDim2.new(1, 24, 1, 16), Position = UDim2.fromOffset(-12, -8), BackgroundColor3 = Color3.fromRGB(170, 0, 12),
+		BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 20 }, raiz)
+	local preto = novo("Frame", { Name = "Pegou", Size = UDim2.new(1, 24, 1, 16), Position = UDim2.fromOffset(-12, -8), BackgroundColor3 = Color3.new(0, 0, 0),
+		BorderSizePixel = 0, Visible = false, ZIndex = 21 }, raiz)
+	local caixa = painel(preto, "Caixa", UDim2.fromScale(0.72, 0.42), UDim2.fromScale(0.5, 0.5))
+	caixa.BackgroundColor3, caixa.BackgroundTransparency = Color3.fromRGB(8, 10, 16), 0.05
+	novo("UISizeConstraint", { MaxSize = Vector2.new(760, 300) }, caixa)
+	ui.pegouTitulo = texto(caixa, "Titulo", Textos.PEGOU.titulo, UDim2.fromScale(0.9, 0.5), UDim2.fromScale(0.05, 0.1), F.titulo, C.vermelho)
+	ui.pegouTitulo.TextStrokeColor3, ui.pegouTitulo.TextStrokeTransparency = C.geada, 0.55
+	texto(caixa, "Sub", Textos.PEGOU.sub, UDim2.fromScale(0.8, 0.18), UDim2.fromScale(0.1, 0.68), F.texto, C.geada)
+	ui.pegouFlash, ui.pegouTela = flash, preto
+	--- "flash" (x = 0..1 de vermelho) | "tela" (preto com o título) | nil (some)
+	function ui.pegou(modo, x)
+		flash.BackgroundTransparency = modo == "flash" and 1 - 0.75 * math.clamp(x or 1, 0, 1) or 1
+		preto.Visible = modo == "tela"
+	end
+
 	-- AVISO
 	ui.avisoLbl = texto(raiz, "Aviso", "", UDim2.fromScale(0.6, 0.06), UDim2.fromScale(0.2, 0.2), F.forte, C.ouro)
 	ui.avisoLbl.TextStrokeTransparency = 0.4
