@@ -59,11 +59,15 @@ mascara_mandibula 121479654498395 · saco 135588057145352 (5,5k tris: saco, corr
   Sombra, Medo, Partida, Teste = gancho TesteNoite do smoke), cliente (Interface, Cliente, Sombra, Clima, Medo .client).
 - Testes `bash tests/run_all.sh`: 522 checks, 0 falhas; lint 0 erros. Ferramentas travadas em 10780913958/134205211375844.
 - **A sessão de Luau Execution não roda os Scripts do lugar** (Wild Waters também: autoRun false): o smoke sobe o Boot uma vez.
-- Smoke real Saved 10: 47/48. **Falha (2x, Saved 8 e 10): `PathfindingService` não acha caminho da rua até dentro de uma casa
-  (`ctx.caminho((0,0,58), porta.dentro)` = 0 pontos)**; rua -> rua funciona. Suspeitas: soleira/piso da casa (Collision_Floors y 1,4)
-  acima do degrau que o agente sobe, ou a PassThrough da porta. A ronda dentro das casas cai na reserva em linha reta (atravessa parede).
-- Pendente: corrigir o caminho para dentro das casas (sonda de Pathfinding com/sem a porta, rampa invisível na soleira), smoke
-  de novo, `--published`, `--renomear` (nome + serverSize 4) e `marketing/enviar_capa.py marketing/capa` (gerar icone_512.png
-  do icone_src.png). Sons: Ids.sons.* = 0 (TODO: sino, vento, coração, ambiente, tensão, perseguição, rangido, risada, susto);
-  Ids.imagens.pegadas/floco = 0 (sem pegadas; neve usa smoke_main.dds). Renders da UI (`tests/gui_render.js` com SHOTS=tests/test_ui.lua)
-  ainda não gerados; nada visto no Studio/celular (animação dos ossos, cor das casas tingidas, luzes).
+- **PUBLICADA 2026-12-16 (Published 11)** depois do smoke real Saved 11 PASSOU 51/51 (`production/qa/smoke-noite-11.json`).
+  Nome "Noite Sem Natal", serverSize 4, ícone 129662064207766 + miniatura 96217999834262 e descrição em português (`marketing/enviar_capa.py`).
+- Caminho nas casas (corrigido): sonda `tests/sonda_portas.luau` -> `production/qa/noite-portas-sonda.json`: agente 2,2/7,2 só 6/20 portas;
+  **1,5/5 = 20/20** (Config.SOMBRA.PATH). Causa = tamanho do agente (não a porta PassThrough nem o degrau). Sonda do terreno:
+  superfície = altura da coluna + 2; o terreno cobria o assoalho térreo -> colunas sob os pisos térreos em MUNDO.CHAO_SOB_PISO = -2.
+  O Sombra se curva no vão (atributo Agachar, AnimSombra.agachar). Smoke exige ida e volta em todas as 20 portas.
+- Sons: 16 sons originais procedurais + texturas floco/pegadas (`tools/gerar_sons.py`, `assets/audio`, `assets/imagens`), todos
+  Approved e ligados (sino e passos 3D no Sombra, portas, chave, página, coração ao prender a respiração, passos do jogador, caixinha
+  de música = camada calma, drone = tensão, perseguição). Smoke confere carga (ContentProvider + duração).
+- Renders da UI: `production/qa/evidence/noite-ui-*-{celular,pc}.png` (o render não interpreta RichText: a lista do time aparece com tags).
+- Pendente: ver no Studio/celular (animação dos ossos e o agachar, volumes/mixagem dos sons, cor das casas, luzes); test_boot
+  "gancho mede o encaixe da porta" falhou 1 vez em ~5 execuções (intermitente, não investigado).
