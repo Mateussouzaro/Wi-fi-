@@ -88,9 +88,10 @@ function Sombra.montar(raiz, Modelos, cf)
 	if math.abs(S.ESCALA - 1) > 1e-3 then pcall(function() m:ScaleTo(S.ESCALA) end) end
 	local som = Instance.new("Sound")
 	som.Name = "Sino"
-	som.SoundId = (Ids.sons.sino or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.sino) or "" -- TODO: Ids.sons.sino (sino no cinto)
+	-- sino no cinto: 3D no corpo, em loop; o volume cai com a distância (InverseTapered), então fica mais alto perto dele
+	som.SoundId = (Ids.sons.sino or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.sino) or ""
 	som.Looped, som.Volume = true, 0.9
-	som.RollOffMinDistance, som.RollOffMaxDistance = 10, 140
+	som.RollOffMinDistance, som.RollOffMaxDistance = 8, 150
 	pcall(function() som.RollOffMode = Enum.RollOffMode.InverseTapered end)
 	som.Parent = root or m
 	if som.SoundId ~= "" then som.Playing = true end

@@ -1,6 +1,7 @@
 -- NOITE SEM NATAL: o lado do cliente do medo (Story: NOITE-FATIA): vinheta e batimento quando ele está perto, música em
 -- camadas pela tensão (estado da IA + distância), eventos do servidor (risada, sino, rangido, silhueta na janela),
--- pisca-pisca da árvore e do pisca-alerta do ônibus. Sons: Ids.sons.* (id 0 = TODO, silencioso).
+-- pisca-pisca da árvore e do pisca-alerta do ônibus. Sons: Ids.sons.* (originais, tools/gerar_sons.py; id 0 = silencioso):
+-- portas (rangido/batida), chave, página, coração mais forte ao prender a respiração, passos do jogador na neve.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -14,7 +15,7 @@ local function som(nome, grupo, volume, looped)
 	local s = Instance.new("Sound")
 	s.Name = nome
 	local id = Ids.sons[nome] or 0
-	s.SoundId = id ~= 0 and ("rbxassetid://" .. id) or "" -- TODO: Ids.sons.<nome> (sons gerados/enviados)
+	s.SoundId = id ~= 0 and ("rbxassetid://" .. id) or ""
 	s.Volume, s.Looped = volume, looped == true
 	s.SoundGroup = SoundService:FindFirstChild(grupo)
 	s.Parent = SoundService
@@ -23,6 +24,9 @@ local function som(nome, grupo, volume, looped)
 end
 local camadas = { ambiente = som("ambiente", "Musica", 0.5, true), tensao = som("tensao", "Musica", 0, true), perseguicao = som("perseguicao", "Musica", 0, true) }
 local coracao = som("coracao", "Efeitos", 0, true)
+local efeitos = { chave = som("chave", "Efeitos", 0.8), pagina = som("pagina", "Efeitos", 0.9) }
+local prendendo = false -- prendendo a respiração no esconderijo: o coração dispara
+local SINOS = { "sino", "sino_b", "sino_c" }
 
 local function som3D(nome, pos, volume)
 	local id = Ids.sons[nome] or 0
@@ -73,12 +77,16 @@ Evento.OnClientEvent:Connect(function(ev)
 	if type(ev) ~= "table" then return end
 	if ev.tipo == "medo" then
 		if ev.evento == "risada" and ev.pos then som3D("risada", ev.pos, 1.2)
-		elseif ev.evento == "sino" and ev.pos then som3D("sino", ev.pos, 0.9)
+		elseif ev.evento == "sino" and ev.pos then som3D(SINOS[math.random(#SINOS)], ev.pos, 0.9)
 		elseif ev.evento == "porta" and ev.pos then som3D("rangido", ev.pos, 1)
 		elseif ev.evento == "silhueta" and ev.pos and ev.olhar then silhueta(ev.pos, ev.olhar)
 		end
 	elseif ev.tipo == "porta" and ev.pos then
-		som3D("rangido", ev.pos, 0.6)
+		if ev.abriu == false then som3D("porta_bate", ev.pos, 0.8) else som3D("rangido", ev.pos, 0.6) end
+	elseif ev.tipo == "objetivo" and efeitos[ev.item] then
+		if efeitos[ev.item].SoundId ~= "" then efeitos[ev.item]:Play() end
+	elseif ev.tipo == "respirar" then prendendo = true
+	elseif ev.tipo == "respirar_fim" then prendendo = false
 	elseif ev.tipo == "pegou" and ev.id == eu.UserId then
 		local s = SoundService:FindFirstChild("susto")
 		if not s then s = som("susto", "Efeitos", 1) end
@@ -97,6 +105,7 @@ task.delay(8, coletar)
 workspace.DescendantAdded:Connect(function(d) if d:IsA("BasePart") and d:GetAttribute("Pisca") then table.insert(piscas, { d, d.Color, d:GetAttribute("Pisca") }) end end)
 
 local t, tensao = 0, 0
+local passoAcum, PASSO = 0, 4.2 -- studs entre passos
 RunService.Heartbeat:Connect(function(dt)
 	t += dt
 	-- distância ao Sombra
@@ -117,8 +126,34 @@ RunService.Heartbeat:Connect(function(dt)
 	camadas.ambiente.Volume = 0.5 * (1 - tensao * 0.6)
 	camadas.tensao.Volume = 0.6 * math.clamp(tensao * 2 - 0.2, 0, 1) * (est == "CHASE" and 0.4 or 1)
 	camadas.perseguicao.Volume = est == "CHASE" and math.clamp(1.4 - d / 120, 0.2, 0.9) or math.max(0, camadas.perseguicao.Volume - dt * 0.4)
-	coracao.Volume = perto * 0.9
-	coracao.PlaybackSpeed = 1 + perto * 0.6
+	coracao.Volume = prendendo and 1 or perto * 0.9
+	coracao.PlaybackSpeed = prendendo and 1.5 or 1 + perto * 0.6
+	-- passos do jogador na neve (o som padrão de corrida fica mudo)
+	local ch = eu.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if hrp and hum then
+		local rs = hrp:FindFirstChild("Running")
+		if rs and rs:IsA("Sound") then rs.Volume = 0 end
+		local v = Vector3.new(hrp.AssemblyLinearVelocity.X, 0, hrp.AssemblyLinearVelocity.Z).Magnitude
+		if hum.FloorMaterial ~= Enum.Material.Air and v > 1 then
+			passoAcum += v * dt
+			if passoAcum >= PASSO then
+				passoAcum = 0
+				local ps = hrp:FindFirstChild("PassoNeve")
+				if not ps then
+					ps = Instance.new("Sound")
+					ps.Name = "PassoNeve"
+					ps.SoundId = (Ids.sons.passos_jogador or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.passos_jogador) or ""
+					ps.Volume, ps.RollOffMaxDistance = 0.45, 60
+					ps.SoundGroup = SoundService:FindFirstChild("Efeitos")
+					ps.Parent = hrp
+				end
+				ps.PlaybackSpeed = 0.9 + math.random() * 0.25
+				if ps.SoundId ~= "" then ps:Play() end
+			end
+		end
+	end
 	if coracao.SoundId ~= "" and not coracao.IsPlaying then coracao:Play() end
 	-- pisca-pisca
 	for i, p in ipairs(piscas) do

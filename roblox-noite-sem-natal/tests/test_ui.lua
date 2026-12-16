@@ -146,5 +146,16 @@ do
 	A.agachar(pose, raiz, 0, AGc.MAX)
 	check(#pose == n0 + 7, "agachar com k = 0 não mexe")
 end
+-- sons e texturas originais enviados (tools/gerar_sons.py): todo nome usado no código tem id
+do
+	local Ids = require(SHARED.Ids)
+	local faltam = {}
+	for _, k in ipairs({ "sino", "sino_b", "sino_c", "passos_sombra", "passos_jogador", "rangido", "porta_bate", "vento", "risada", "ambiente",
+		"tensao", "perseguicao", "chave", "pagina", "coracao", "susto" }) do
+		if (Ids.sons[k] or 0) == 0 then table.insert(faltam, k) end
+	end
+	for _, k in ipairs({ "floco", "pegadas" }) do if (Ids.imagens[k] or 0) == 0 then table.insert(faltam, k) end end
+	check(#faltam == 0, "ids de som/imagem presentes " .. table.concat(faltam, ","))
+end
 FOTOS_IMPRIMIR()
 FIM()

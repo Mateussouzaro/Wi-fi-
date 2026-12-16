@@ -7,7 +7,9 @@ local A = require(RS:WaitForChild("Shared"):WaitForChild("AnimSombra"))
 local AG = require(RS.Shared:WaitForChild("Config")).SOMBRA.AGACHAR
 local cam = workspace.CurrentCamera
 
+local Ids = require(RS.Shared:WaitForChild("Ids"))
 local m, ossos, eixosLocais, raizOsso, segue, fase, t, acum = nil, {}, {}, nil, {}, 0, 0, 0
+local passos = nil
 
 local function preparar(modelo)
 	m, ossos, segue, eixosLocais = modelo, {}, {}, {}
@@ -19,6 +21,18 @@ local function preparar(modelo)
 		end
 	end
 	raizOsso = ossos.HumanoidRootPart
+	-- passos pesados na neve: som 3D no corpo dele (cada cliente toca o seu; mais alto quanto mais perto)
+	local corpo = modelo:FindFirstChild("RootPart", true) or modelo:FindFirstChildWhichIsA("BasePart", true)
+	local id = Ids.sons.passos_sombra or 0
+	if corpo and id ~= 0 then
+		passos = Instance.new("Sound")
+		passos.Name = "PassosSombra"
+		passos.SoundId = "rbxassetid://" .. id
+		passos.Volume, passos.RollOffMinDistance, passos.RollOffMaxDistance = 1, 8, 150
+		pcall(function() passos.RollOffMode = Enum.RollOffMode.InverseTapered end)
+		passos.SoundGroup = game:GetService("SoundService"):FindFirstChild("Efeitos")
+		passos.Parent = corpo
+	end
 	for _, d in ipairs(modelo:GetDescendants()) do
 		local nome = d:IsA("BasePart") and d:GetAttribute("SegueOsso")
 		local o = nome and ossos[nome]
@@ -57,7 +71,13 @@ RunService.RenderStepped:Connect(function(dt)
 	acum = 0
 	t += d
 	local vel = m:GetAttribute("Vel") or 0
+	local antes = fase
 	fase = A.avancar(fase, vel, d)
+	-- um passo a cada meio ciclo do andar
+	if passos and vel > 0.5 and math.floor(fase / math.pi) ~= math.floor(antes / math.pi) then
+		passos.PlaybackSpeed = 0.85 + math.random() * 0.2
+		passos:Play()
+	end
 	local modo = A.modo(m:GetAttribute("Estado"), vel, m:GetAttribute("Acao"))
 	local pose, raiz = A.pose(modo, fase, t)
 	A.agachar(pose, raiz, m:GetAttribute("Agachar") or 0, AG.MAX)

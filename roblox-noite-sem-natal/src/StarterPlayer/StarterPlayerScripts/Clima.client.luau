@@ -48,7 +48,7 @@ sopro.Parent = chao
 
 local vento = Instance.new("Sound")
 vento.Name = "Vento"
-vento.SoundId = (Ids.sons.vento or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.vento) or "" -- TODO: Ids.sons.vento
+vento.SoundId = (Ids.sons.vento or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.vento) or ""
 vento.Looped, vento.Volume = true, 0.25
 vento.SoundGroup = SoundService:FindFirstChild("Efeitos")
 vento.Parent = SoundService

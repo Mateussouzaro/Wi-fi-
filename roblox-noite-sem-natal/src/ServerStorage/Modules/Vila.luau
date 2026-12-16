@@ -7,6 +7,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Mapa = require(RS.Shared.Mapa)
 local VilaDados = require(RS.Shared.VilaDados)
 local Ids = require(RS.Shared.Ids)
+local Terreno = require(RS.Shared.Terreno)
 
 Vila.APAGADAS = { casa3 = true, casa5 = true, casa7 = true } -- casas escuras (sem luz dentro)
 Vila.luzes = {} -- { luz = Light | nil, neon = BasePart | nil, cor = Color3 } (o apagão do fim e os eventos de medo)
@@ -261,7 +262,8 @@ function Vila.ruas(raiz)
 	for i, c in ipairs(Mapa.CAMINHONETES) do
 		prop("vila_caminhonete", CFrame.new(c[1], 0.2, c[2]) * CFrame.Angles(0, c[3], 0), pasta, "Caminhonete" .. i, 0.95)
 	end
-	-- pegadas na neve (Decal no chão; precisa de Ids.imagens.pegadas: id 0 = sem pegadas, TODO enviar a textura)
+	-- pegadas na neve (Decal no chão, textura de tools/gerar_sons.py; id 0 = sem pegadas). A superfície do terreno é a
+	-- altura da coluna + 2 (sonda real noite-terreno-sonda.json)
 	local tex = Ids.imagens and Ids.imagens.pegadas or 0
 	if tex and tex ~= 0 then
 		for _, pg in ipairs(Mapa.pegadas()) do
@@ -269,7 +271,7 @@ function Vila.ruas(raiz)
 			p.Name = "Pegadas"
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency = true, false, false, false, 1
 			p.Size = Vector3.new(2.4, 0.05, 4.6)
-			p.CFrame = CFrame.new(pg[1], 0.86, pg[2]) * CFrame.Angles(0, pg[3], 0)
+			p.CFrame = CFrame.new(pg[1], Terreno.coluna(pg[1], pg[2]) + 2.04, pg[2]) * CFrame.Angles(0, pg[3], 0)
 			local d = Instance.new("Decal")
 			d.Texture, d.Face, d.Transparency = "rbxassetid://" .. tex, Enum.NormalId.Top, 0.25
 			d.Parent = p

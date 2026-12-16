@@ -196,6 +196,33 @@ seguro("objetivos", function()
 	f = cmd("fase")
 	check("volta ao saguão e reinicia", f.fase == "LOBBY" and not f.portao and f.itens == 0 and cmd("luzesAcesas") > 10, f.fase)
 end)
+seguro("audio", function()
+	-- todos os sons e texturas carregam pelo ContentProvider (ids de config/ids.json)
+	local Ids = require(RS.Shared.Ids)
+	local CP = game:GetService("ContentProvider")
+	local inst, ruins, n = {}, {}, 0
+	for k, id in pairs(Ids.sons) do
+		local s = Instance.new("Sound")
+		s.Name, s.SoundId = k, "rbxassetid://" .. id
+		table.insert(inst, s)
+	end
+	for k, id in pairs(Ids.imagens) do
+		local d = Instance.new("Decal")
+		d.Name, d.Texture = k, "rbxassetid://" .. id
+		table.insert(inst, d)
+	end
+	CP:PreloadAsync(inst, function(id, st)
+		n += 1
+		if st ~= Enum.AssetFetchStatus.Success then table.insert(ruins, id .. "=" .. tostring(st)) end
+	end)
+	local curtos = {}
+	for _, s in ipairs(inst) do
+		if s:IsA("Sound") and not (s.IsLoaded and s.TimeLength > 0.2) then table.insert(curtos, s.Name) end
+	end
+	R.audio = { n = n, ruins = ruins, naoCarregados = curtos }
+	check("sons e texturas carregam (ContentProvider)", #inst >= 18 and #ruins == 0, n .. " assets; " .. table.concat(ruins, ", "))
+	check("sons com duração (IsLoaded)", #curtos == 0, table.concat(curtos, ","))
+end)
 seguro("limpar", function() cmd("limpar") end)
 seguro("final", function()
 	local d = SS.Diagnostico:Invoke()
