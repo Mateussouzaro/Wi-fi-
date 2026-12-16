@@ -1,10 +1,13 @@
 {
- "_leia": "UNICO arquivo de IDs do Roblox. Experiencia NOITE SEM NATAL: universo 10780913958 / lugar raiz 134205211375844 (criador usuario 7901217110). build.py gera src/ReplicatedStorage/Shared/Ids.luau. Malhas: assets/modelos/ids.json.",
+ "_leia": "UNICO arquivo de IDs do Roblox. Experiencia NOITE SEM NATAL: universo 10780913958 / lugar raiz 134205211375844 (criador usuario 7901217110). build.py gera src/ReplicatedStorage/Shared/Ids.luau. Malhas: assets/modelos/ids.json. malhas = Models nossos enviados por outro jogo do mesmo criador (veg_arvores: abetos do Wild Waters).",
  "universo": 10780913958,
  "lugar": 134205211375844,
  "produtos": {},
  "passes": {},
  "insignias": {},
  "sons": {},
- "imagens": {}
+ "imagens": {},
+ "malhas": {
+  "veg_arvores": 137098994480554
+ }
 }

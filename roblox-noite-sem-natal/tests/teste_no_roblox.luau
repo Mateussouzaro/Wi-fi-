@@ -1,4 +1,4 @@
--- Smoke real do NOITE SEM NATAL (Story: NOITE-FATIA), rodado por tools/testar_no_roblox.py numa sessão de Luau Execution
+-- Smoke real do NOITE SEM NATAL (Story: NOITE-FATIA; só pelo gancho TesteNoite, nunca um 2º Boot), rodado por tools/testar_no_roblox.py numa sessão de Luau Execution
 -- (Open Cloud) sobre uma versão SAVED. Tudo em xpcall (falha do harness ≠ falha do jogo); imprime "SMOKE_JSON {...}".
 -- 1. o servidor sobe sozinho (ServidorPronto) e a floresta termina; Diagnostico sem erros, orçamento de partes;
 -- 2. malhas carregadas (Modelos.estado), Sombra com 50 ossos/7 MeshParts/máscaras/saco, de frente para -Z (giro desfeito),
@@ -27,21 +27,21 @@ seguro("log", function()
 	LogService.MessageOut:Connect(function(m, t) if t == Enum.MessageType.MessageError then table.insert(R.log, m) end end)
 end)
 local t0 = os.clock()
-while os.clock() - t0 < 90 and workspace:GetAttribute("ServidorPronto") ~= true do task.wait(0.5) end
+while os.clock() - t0 < 200 and workspace:GetAttribute("ServidorPronto") ~= true do task.wait(0.5) end
 R.autoRun = workspace:GetAttribute("ServidorPronto") == true
 R.boot_s = math.floor((os.clock() - t0) * 10) / 10
-local H
-seguro("Boot", function() H = require(SS.Modules.Boot).iniciar({ teste = true }) end)
+-- NUNCA require(Boot) aqui: este script roda em outra VM e criaria um segundo servidor. Tudo pelo gancho TesteNoite.
+local T = SS:WaitForChild("TesteNoite", 30)
+local function cmd(...) return T:Invoke(...) end
 local D
 local t1 = os.clock()
-while os.clock() - t1 < 60 do
+while os.clock() - t1 < 90 do
 	local ok, d = pcall(function() return SS:WaitForChild("Diagnostico", 10):Invoke() end)
 	if ok and d and d.floresta ~= nil then D = d break end
 	task.wait(1)
 end
 local Config = require(RS.Shared.Config)
 local Mapa = require(RS.Shared.Mapa)
-local VD = require(RS.Shared.VilaDados)
 local Rig = require(RS.Shared.SombraRig)
 check("servidor subiu sozinho", R.autoRun, R.boot_s .. " s")
 if D then
@@ -58,35 +58,28 @@ if D then
 	local ruins = {}
 	for k, v in pairs(D.malhas or {}) do if v ~= "ok" then table.insert(ruins, k .. "=" .. v) end end
 	check("todas as malhas carregaram", #ruins == 0, table.concat(ruins, "; "))
+	local s = D.sombra
+	check("Sombra: ossos do rig", s and s.ossos == #Rig.ossos, s and s.ossos)
+	check("Sombra: malha, máscaras e saco", s and s.malha and s.mascaras.rasgando and s.mascaras.mandibula and s.saco)
 	R.diagnostico = { partes = D.partes, passos = D.passos, vila = D.vila and { casas = D.vila.casas, luzes = D.vila.luzes }, floresta = D.floresta, malhas = D.malhas }
 else
 	check("Diagnostico respondeu", false)
 end
-local ctx = H and H.ctx
 seguro("sombra", function()
-	local S = ctx.sombra
-	local m = S.modelo
-	local ossos, mesh = 0, 0
-	for _, d in ipairs(m:GetDescendants()) do
-		if d:IsA("Bone") then ossos += 1 end
-		if d:IsA("MeshPart") and d.Name:sub(1, 7) == "Sombra_" then mesh += 1 end
-	end
-	check("Sombra: ossos do rig", ossos == #Rig.ossos, ossos .. "/" .. #Rig.ossos)
+	local m = workspace:FindFirstChild("Sombra")
+	local mesh = 0
+	for _, d in ipairs(m:GetDescendants()) do if d:IsA("MeshPart") and d.Name:sub(1, 7) == "Sombra_" then mesh += 1 end end
 	check("Sombra: 7 MeshParts do corpo", mesh == 7, mesh)
-	check("Sombra: máscaras e saco", S.info.mascaras.rasgando and S.info.mascaras.mandibula and S.info.saco)
 	local mk = m:FindFirstChild("Sombra_Mascara", true)
 	local lz = mk and m:GetPivot():PointToObjectSpace(mk.Position).Z
 	check("Sombra de frente para -Z (giro do upload desfeito)", lz ~= nil and lz < -0.2, lz)
 	local _, ext = m:GetBoundingBox()
 	check("Sombra na escala", ext.Y > 6.5 and ext.Y < 9.5, math.floor(ext.Y * 100) / 100)
-	R.sombra = { ossos = ossos, mesh = mesh, extents = { ext.X, ext.Y, ext.Z }, mascaraZ = lz }
+	check("só um Sombra no mundo", #(function() local t = {} for _, x in ipairs(workspace:GetChildren()) do if x.Name == "Sombra" then table.insert(t, x) end end return t end)() == 1)
 end)
 seguro("encaixe", function()
-	local b1 = Mapa.construcoes()[1]
-	local porta = workspace.Mapa.Vila.casa1.Malha:FindFirstChild("Door")
-	local esperado = b1.cf * Mapa.v3(VD.casa_vila.partes.Door.centro_caixa_roblox)
-	local e = porta and (porta.Position - esperado).Magnitude
-	check("porta da casa1 onde o info diz", e ~= nil and e < 0.2, e)
+	local e = cmd("portaCasa1")
+	check("porta da casa1 onde o info diz", e >= 0 and e < 0.2, e)
 end)
 seguro("voxels", function()
 	local function voxel(x, z, y)
@@ -98,122 +91,100 @@ seguro("voxels", function()
 	check("quintal de neve", voxel(150, 60, -4) == Enum.Material.Snow, tostring(voxel(150, 60, -4)))
 end)
 seguro("ia", function()
-	local S = ctx.sombra
-	local a = S.diag.ticks
+	local a = cmd("sombra").ticks
 	task.wait(2)
-	local n = S.diag.ticks - a
+	local n = cmd("sombra").ticks - a
 	check("IA a ~10 Hz", n >= 12 and n <= 26, n .. " tiques em 2 s")
-	local pts = ctx.caminho(Vector3.new(0, 0, 140), Vector3.new(-138, 0, 110))
-	check("PathfindingService calcula caminho na vila", pts ~= nil and #pts > 3, pts and #pts)
-	local pts2 = ctx.caminho(Vector3.new(0, 0, 58), Mapa.portas(Mapa.construcoes()[1])[1].dentro)
-	check("caminho até dentro de uma casa (porta)", pts2 ~= nil and #pts2 > 3, pts2 and #pts2)
-	R.ia = { estado = S.ia.estado, caminhos = S.diag.caminhos, falhas = S.diag.falhas, log = S.ia.log }
+	local n1 = cmd("caminho", Vector3.new(0, 0, 140), Vector3.new(-138, 0, 110))
+	check("PathfindingService calcula caminho na vila", n1 > 3, n1)
+	local n2 = cmd("caminho", Vector3.new(0, 0, 58), Mapa.portas(Mapa.construcoes()[1])[1].dentro)
+	check("caminho até dentro de uma casa (porta)", n2 > 3, n2)
+	task.wait(4)
+	local s = cmd("sombra")
+	check("ronda calcula caminhos", s.caminhos > 0, s.caminhos .. " caminhos, " .. s.falhas .. " falhas")
+	R.ia = s
 end)
--- jogadores falsos + rodada
-local P = ctx and ctx.partida
-local function falso(id, pos)
-	local ch = Instance.new("Model")
-	ch.Name = "Falso" .. id
-	local hrp = Instance.new("Part")
-	hrp.Name, hrp.Anchored, hrp.CanCollide, hrp.Size, hrp.CFrame = "HumanoidRootPart", true, false, Vector3.new(2, 2, 1), CFrame.new(pos)
-	hrp.Parent = ch
-	local head = Instance.new("Part")
-	head.Name, head.Anchored, head.CanCollide, head.Size, head.CFrame = "Head", true, false, Vector3.new(1, 1, 1), CFrame.new(pos + Vector3.new(0, 1.5, 0))
-	head.Parent = ch
-	ch.PrimaryPart = hrp
-	ch.Parent = workspace
-	local f = { UserId = id, Name = "Falso" .. id, DisplayName = "Falso" .. id, Character = ch }
-	table.insert(ctx.falsos, f)
-	P.entrar(f)
-	P.personagem(f)
-	return f
-end
-local function mover(f, pos) f.Character:PivotTo(CFrame.new(pos)) end
-local A, B
+local A, B = -101, -102
 seguro("rodada", function()
-	A = falso(-101, Vector3.new(0, 3, 226))
-	B = falso(-102, Vector3.new(4, 3, 226))
-	P.acao(A, "votar", true)
-	P.acao(B, "votar", true)
+	cmd("falso", A, Vector3.new(0, 3, 226))
+	cmd("falso", B, Vector3.new(4, 3, 226))
+	cmd("votar", A)
+	cmd("votar", B)
 	local t = os.clock()
-	while os.clock() - t < 12 and P.r.fase ~= "JOGANDO" do task.wait(0.2) end
-	check("votação -> rodada começou", P.r.fase == "JOGANDO" and P.o ~= nil, P.r.fase)
-	check("itens sorteados no mundo", workspace:FindFirstChild("Itens") ~= nil and #workspace.Itens:GetChildren() == Config.OBJETIVOS.CHAVES + Config.OBJETIVOS.PAGINAS + Config.OBJETIVOS.PILHAS)
+	while os.clock() - t < 12 and cmd("fase").fase ~= "JOGANDO" do task.wait(0.2) end
+	local f = cmd("fase")
+	check("votação -> rodada começou", f.fase == "JOGANDO" and f.etapa == "chaves", f.fase)
+	check("itens sorteados no mundo", f.itens == Config.OBJETIVOS.CHAVES + Config.OBJETIVOS.PAGINAS + Config.OBJETIVOS.PILHAS, f.itens)
 end)
 seguro("perseguicao", function()
-	local S = ctx.sombra
-	mover(B, Vector3.new(160, 3, 200))
-	S.reiniciar(Vector3.new(0, 0, 70))
-	mover(A, Vector3.new(0, 3, 44)) -- 26 studs à frente na rua principal (frente = -Z)
+	cmd("mover", B, Vector3.new(160, 3, 200))
+	cmd("mover", A, Vector3.new(0, 3, 44))
+	cmd("sombraReiniciar", Vector3.new(0, 0, 70), 0)
 	local t = os.clock()
-	while os.clock() - t < 4 and S.ia.estado ~= "CHASE" do task.wait(0.1) end
-	check("jogador à vista -> CHASE", S.ia.estado == "CHASE", S.ia.estado)
-	check("máscara da mandíbula na perseguição", S.modelo:GetAttribute("Mascara") == "mandibula")
-	local z0 = S.pos.Z
+	local s = cmd("sombra")
+	while os.clock() - t < 4 and s.estado ~= "CHASE" do task.wait(0.1) s = cmd("sombra") end
+	check("jogador à vista -> CHASE", s.estado == "CHASE", s.estado)
+	check("máscara da mandíbula na perseguição", s.mascara == "mandibula", s.mascara)
+	local z0 = s.pos.Z
 	task.wait(1)
-	check("ele corre atrás (movimento cinemático)", z0 - S.pos.Z > 5, math.floor((z0 - S.pos.Z) * 10) / 10)
-	R.perseguicao = { log = S.ia.log, pos = { S.pos.X, S.pos.Y, S.pos.Z } }
-	mover(A, Vector3.new(-170, 3, 200))
+	local s2 = cmd("sombra")
+	check("ele corre atrás (movimento cinemático)", z0 - s2.pos.Z > 5, math.floor((z0 - s2.pos.Z) * 10) / 10)
+	R.perseguicao = s2
+	cmd("mover", A, Vector3.new(-170, 3, 200))
 end)
 seguro("escondido", function()
-	local S = ctx.sombra
-	local E = ctx.Esconderijos
-	local spot = E.lista[1]
-	mover(B, spot.entrada + Vector3.new(0, 3, 0))
-	local ok = P.esconder(B, spot.id)
-	check("falso se esconde", ok == true and P.estado(B) == "escondido")
-	S.reiniciar(spot.entrada + spot.frente * 6 - Vector3.new(0, spot.entrada.Y, 0) + Vector3.new(0, spot.entrada.Y, 0))
-	S.yaw = math.atan2(spot.frente.X, spot.frente.Z)
+	local e = cmd("esconderijo", 1)
+	cmd("mover", B, e.entrada + Vector3.new(0, 3, 0))
+	check("falso se esconde", cmd("esconder", B, 1) == true and cmd("estado", B) == "escondido")
+	local f = Vector3.new(e.frente.X, 0, e.frente.Z).Unit
+	cmd("sombraReiniciar", Vector3.new(e.entrada.X, e.entrada.Y, e.entrada.Z) + f * 5, math.atan2(f.X, f.Z))
 	local chase = false
 	local t = os.clock()
 	while os.clock() - t < 2.5 do
-		if S.ia.estado == "CHASE" and S.ia.alvo == B.UserId then chase = true end
+		local s = cmd("sombra")
+		if s.estado == "CHASE" and s.alvo == B then chase = true end
 		task.wait(0.1)
 	end
-	check("escondido não é visto", not chase, S.ia.estado)
-	-- ele checa o esconderijo: o falso aguenta a respiração
-	B.respirar = "ok"
-	local res
-	P.checar(spot.id, false, function(r) res = r end)
-	task.wait(0.6)
-	check("checar esconderijo -> respirar -> escapou", res == "escapou", res)
-	P.sairEsconderijo(B)
+	check("escondido não é visto", not chase)
+	cmd("checar", B, 1, "ok")
+	task.wait(0.8)
+	check("checar esconderijo -> respirar -> escapou", cmd("checado") == "escapou", cmd("checado"))
+	cmd("sairEsc", B)
 end)
 seguro("objetivos", function()
-	ctx.sombra.reiniciar(Vector3.new(170, 0, -30))
-	for i, c in ipairs(P.o.chaves) do
-		mover(A, c.pos)
-		check("chave " .. i, P.item("chave", i, A) == true)
+	cmd("sombraReiniciar", Vector3.new(170, 0, -30), 0)
+	local o = cmd("objetivo")
+	for i, p in ipairs(o.chaves) do
+		cmd("mover", A, p)
+		check("chave " .. i, cmd("item", A, "chave", i) == true)
 	end
-	mover(A, Vector3.new(0, 3, Mapa.PORTAO.z + 4))
-	check("portão destrancado", P.portao(A) == true and ctx.cons.portao.aberto)
-	for i, pg in ipairs(P.o.paginas) do
-		mover(A, pg.pos)
-		check("página " .. i, P.item("pagina", i, A) == true)
+	cmd("mover", A, Vector3.new(0, 3, Mapa.PORTAO.z + 4))
+	check("portão destrancado", cmd("portao", A) == true and cmd("fase").portao == true)
+	o = cmd("objetivo")
+	for i, p in ipairs(o.paginas) do
+		cmd("mover", B, p)
+		check("página " .. i, cmd("item", B, "pagina", i) == true)
 	end
-	check("etapa torre", P.o.etapa == "torre", P.o.etapa)
-	mover(A, Vector3.new(Mapa.FIM[1], 3, Mapa.FIM[2]))
+	check("etapa torre", cmd("fase").etapa == "torre", cmd("fase").etapa)
+	cmd("mover", A, Vector3.new(Mapa.FIM[1], 3, Mapa.FIM[2]))
 	local t = os.clock()
-	while os.clock() - t < 3 and P.r.fase ~= "FIM" do task.wait(0.1) end
-	check("igreja -> fim do Capítulo 1", P.r.fase == "FIM" and P.r.resultado == "vitoria", P.r.fase)
-	check("Sombra no telhado da igreja", ctx.sombra.congelado == true)
-	task.wait(3)
-	check("as luzes morreram", ctx.Vila.luzes[1] ~= nil and (ctx.Vila.luzes[#ctx.Vila.luzes].luz == nil or ctx.Vila.luzes[#ctx.Vila.luzes].luz.Enabled == false))
+	while os.clock() - t < 3 and cmd("fase").fase ~= "FIM" do task.wait(0.1) end
+	local f = cmd("fase")
+	check("igreja -> fim do Capítulo 1", f.fase == "FIM" and f.resultado == "vitoria", f.fase)
+	check("Sombra no telhado da igreja", cmd("sombra").congelado == true)
+	task.wait(3.5)
+	check("as luzes morreram", cmd("luzesAcesas") == 0, cmd("luzesAcesas"))
 	t = os.clock()
-	while os.clock() - t < Config.RODADA.ESPERA_FIM + 4 and P.r.fase ~= "LOBBY" do task.wait(0.25) end
-	check("volta ao saguão e reinicia", P.r.fase == "LOBBY" and not ctx.cons.portao.aberto and workspace:FindFirstChild("Itens") == nil, P.r.fase)
+	while os.clock() - t < Config.RODADA.ESPERA_FIM + 4 and cmd("fase").fase ~= "LOBBY" do task.wait(0.25) end
+	f = cmd("fase")
+	check("volta ao saguão e reinicia", f.fase == "LOBBY" and not f.portao and f.itens == 0 and cmd("luzesAcesas") > 10, f.fase)
 end)
-seguro("limpar", function()
-	for _, f in ipairs({ A, B }) do
-		P.sair(f)
-		f.Character:Destroy()
-	end
-	table.clear(ctx.falsos)
-end)
+seguro("limpar", function() cmd("limpar") end)
 seguro("final", function()
 	local d = SS.Diagnostico:Invoke()
 	for _, e in ipairs(d.erros or {}) do table.insert(R.erros, e) end
 	check("Diagnostico.erros vazio no fim", #(d.erros or {}) == 0, #(d.erros or {}))
+	check("sem erros no log do servidor", #R.log == 0, R.log[1])
 	R.sombraDiag = d.sombra
 end)
 check("harness sem erros", #R.harness == 0, #R.harness)

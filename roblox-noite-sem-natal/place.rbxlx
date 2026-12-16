@@ -244,7 +244,9 @@ return {
 	insignias = {},
 	sons = {},
 	imagens = {},
-	malhas = {},
+	malhas = {
+		veg_arvores = 137098994480554,
+	},
 	modelos = {
 		mascara_costurada = 106259221587395,
 		mascara_mandibula = 121479654498395,
@@ -3246,7 +3248,7 @@ return {
 }
 ]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ponto de entrada do servidor (Story: NOITE-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
 require(game:GetService("ServerStorage"):WaitForChild("Modules"):WaitForChild("Boot")).iniciar()
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: noite de lua, névoa fria azul, estrelas, correção de cor e brilho das lâmpadas (Story: NOITE-FATIA).
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: noite de lua, névoa fria azul, estrelas, correção de cor e brilho das lâmpadas (Story: NOITE-FATIA).
 -- O arquivo do lugar só define Technology = Future (build.py); TUDO o mais é escrito aqui. Barato no celular: sem
 -- SunRays, Bloom moderado, uma Atmosphere.
 local Ambiente = {}
@@ -3353,6 +3355,13 @@ function Boot.iniciar(opts)
 		ctx.remotos = pasta
 		diag.remotos = #pasta:GetChildren()
 	end)
+	passo("malhas", function()
+		if opts.teste then return end
+		local chaves = {}
+		for k in pairs(require(RS.Shared.Ids).modelos) do if k:sub(1, 5) == "vila_" or k:sub(1, 7) == "mascara" or k == "saco" or k == "sombra_corpo" then table.insert(chaves, k) end end
+		table.insert(chaves, "veg_arvores")
+		diag.malhasParalelo = ctx.Modelos.precarregar(chaves, 90)
+	end)
 	passo("terreno", function()
 		local Mundo = require(Mods.Mundo)
 		diag.terreno = Mundo.terreno(workspace.Terrain, opts.areaTerreno, esperar)
@@ -3430,7 +3439,7 @@ function Boot.iniciar(opts)
 		end
 		local PFS = game:GetService("PathfindingService")
 		ctx.caminho = function(a, b)
-			local path = PFS:CreatePath({ AgentRadius = C.PATH.RAIO, AgentHeight = C.PATH.ALTURA, AgentCanJump = false,
+			local path = PFS:CreatePath({ AgentRadius = C.PATH.RAIO, AgentHeight = C.PATH.ALTURA, AgentCanJump = true,
 				WaypointSpacing = C.PATH.ESPACO, Costs = { Porta = 1.5 } })
 			path:ComputeAsync(a + Vector3.new(0, 2.5, 0), b + Vector3.new(0, 2.5, 0))
 			if path.Status ~= Enum.PathStatus.Success then return nil end
@@ -3551,6 +3560,7 @@ function Boot.iniciar(opts)
 		diag.rodada = ctx.partida and ctx.partida.r.fase or nil
 		return diag
 	end
+	passo("teste", function() require(Mods.Teste).instalar(SS, H, Config) end)
 	passo("diagnostico", function()
 		local bf = SS:FindFirstChild("Diagnostico") or Instance.new("BindableFunction")
 		bf.Name = "Diagnostico"
@@ -4461,7 +4471,7 @@ function Modelos.carregar(id) return game:GetService("InsertService"):LoadAsset(
 --- molde corrigido (não parentado) ou nil
 function Modelos.molde(chave)
 	if cache[chave] ~= nil then return cache[chave] or nil end
-	local id = Ids.modelos[chave]
+	local id = Ids.modelos[chave] or (Ids.malhas and Ids.malhas[chave])
 	if not id or id == 0 then
 		Modelos.estado[chave] = "sem_id"
 		cache[chave] = false
@@ -4488,6 +4498,20 @@ function Modelos.molde(chave)
 	Modelos.estado[chave] = "ok"
 	cache[chave] = m
 	return m
+end
+
+--- carrega vários moldes em paralelo (o LoadAsset leva ~1-3 s cada; em série o boot passava de 90 s)
+function Modelos.precarregar(chaves, limite)
+	local faltam = #chaves
+	for _, k in ipairs(chaves) do
+		task.spawn(function()
+			pcall(Modelos.molde, k)
+			faltam -= 1
+		end)
+	end
+	local t0 = os.clock()
+	while faltam > 0 and os.clock() - t0 < (limite or 60) do task.wait(0.1) end
+	return faltam == 0
 end
 
 --- clona o molde e coloca em cf (origem do info) -> Model ou nil
@@ -5513,7 +5537,115 @@ function Sombra.criar(ctx)
 end
 
 return Sombra
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Vila</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: monta a Vila do Natal com o kit enviado (Story: NOITE-FATIA): 9 casas + prefeitura (malha, colisão em
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Teste</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: gancho do smoke real (Story: NOITE-FATIA). A sessão de Luau Execution roda o script do teste em
+-- outra VM: um require(Boot) lá criaria um SEGUNDO servidor. Então o smoke conversa com o servidor que subiu sozinho
+-- por esta BindableFunction (ServerStorage: clientes não alcançam). Comandos só criam/movem jogadores FALSOS e leem estado.
+local Teste = {}
+
+function Teste.instalar(SS, H, Config)
+	local ctx = H.ctx
+	local P = ctx.partida
+	local Mapa = require(game:GetService("ReplicatedStorage").Shared.Mapa)
+	local VD = require(game:GetService("ReplicatedStorage").Shared.VilaDados)
+	local falsos = {}
+	local checado = nil
+	local function falso(id) return falsos[id] end
+	local C = {}
+	function C.falso(id, pos)
+		local ch = Instance.new("Model")
+		ch.Name = "Falso" .. id
+		local hrp = Instance.new("Part")
+		hrp.Name, hrp.Anchored, hrp.CanCollide, hrp.Size, hrp.CFrame = "HumanoidRootPart", true, false, Vector3.new(2, 2, 1), CFrame.new(pos)
+		hrp.Parent = ch
+		local head = Instance.new("Part")
+		head.Name, head.Anchored, head.CanCollide, head.Size, head.CFrame = "Head", true, false, Vector3.new(1, 1, 1), CFrame.new(pos + Vector3.new(0, 1.5, 0))
+		head.Parent = ch
+		ch.PrimaryPart = hrp
+		ch.Parent = workspace
+		local f = { UserId = id, Name = "Falso" .. id, DisplayName = "Falso" .. id, Character = ch }
+		falsos[id] = f
+		table.insert(ctx.falsos, f)
+		P.entrar(f)
+		P.personagem(f)
+		return true
+	end
+	function C.mover(id, pos) falso(id).Character:PivotTo(CFrame.new(pos)) return true end
+	function C.votar(id) return P.acao(falso(id), "votar", true) end
+	function C.estado(id) return P.estado(falso(id)) end
+	function C.fase()
+		local n = 0
+		if P.itens then
+			for _, k in ipairs({ "chaves", "paginas", "pilhas" }) do for _, it in pairs(P.itens[k]) do if it.parte then n = n + 1 end end end
+		end
+		return { fase = P.r.fase, resultado = P.r.resultado, etapa = P.o and P.o.etapa, itens = n, portao = ctx.cons.portao.aberto }
+	end
+	function C.objetivo()
+		local r = { chaves = {}, paginas = {} }
+		for i, c in ipairs(P.o.chaves) do r.chaves[i] = c.pos end
+		for i, c in ipairs(P.o.paginas) do r.paginas[i] = c.pos end
+		return r
+	end
+	function C.item(id, tipo, i) return P.item(tipo, i, falso(id)) end
+	function C.portao(id) return P.portao(falso(id)) end
+	function C.esconderijo(i)
+		local e = ctx.Esconderijos.lista[i]
+		return { id = e.id, entrada = e.entrada, frente = e.frente, centro = e.centro }
+	end
+	function C.esconder(id, i) return P.esconder(falso(id), ctx.Esconderijos.lista[i].id) end
+	function C.sairEsc(id) return P.sairEsconderijo(falso(id)) end
+	function C.checar(id, i, resp)
+		falso(id).respirar = resp
+		checado = nil
+		P.checar(ctx.Esconderijos.lista[i].id, false, function(r) checado = r end)
+		return true
+	end
+	function C.checado() return checado end
+	function C.sombraReiniciar(pos, yaw)
+		ctx.sombra.reiniciar(pos)
+		ctx.sombra.yaw = yaw or 0
+		return true
+	end
+	function C.sombra()
+		local s = ctx.sombra
+		return { estado = s.ia.estado, alvo = s.ia.alvo, pos = s.pos, ticks = s.diag.ticks, caminhos = s.diag.caminhos, falhas = s.diag.falhas,
+			log = table.clone(s.ia.log), mascara = s.modelo:GetAttribute("Mascara"), congelado = s.congelado, portas = s.diag.portas, presos = s.diag.presos }
+	end
+	function C.caminho(a, b)
+		local pts = ctx.caminho(a, b)
+		return pts and #pts or 0
+	end
+	function C.portaCasa1()
+		local b1 = Mapa.construcoes()[1]
+		local porta = workspace.Mapa.Vila.casa1.Malha:FindFirstChild("Door", true)
+		local esperado = b1.cf * Mapa.v3(VD.casa_vila.partes.Door.centro_caixa_roblox)
+		return porta and (porta.Position - esperado).Magnitude or -1
+	end
+	function C.luzesAcesas()
+		local n = 0
+		for _, r in ipairs(ctx.Vila.luzes) do if r.luz and r.luz.Enabled then n = n + 1 end end
+		return n
+	end
+	function C.limpar()
+		for id, f in pairs(falsos) do
+			P.sair(f)
+			f.Character:Destroy()
+			falsos[id] = nil
+		end
+		table.clear(ctx.falsos)
+		return true
+	end
+	local bf = SS:FindFirstChild("TesteNoite") or Instance.new("BindableFunction")
+	bf.Name = "TesteNoite"
+	bf.OnInvoke = function(cmd, ...)
+		local f = C[cmd]
+		if not f then error("comando desconhecido: " .. tostring(cmd)) end
+		return f(...)
+	end
+	bf.Parent = SS
+end
+
+return Teste
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Vila</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: monta a Vila do Natal com o kit enviado (Story: NOITE-FATIA): 9 casas + prefeitura (malha, colisão em
 -- Parts das caixas do info, portas, esconderijos, luzes), praça (árvore gigante, coreto, bancos, boneco de neve, presentes),
 -- postes com luz quente (alguns queimados), caminhonetes abandonadas, guirlandas, bonecas, pegadas e a placa da vila.
 -- Se uma malha não carregar, a casa vira as próprias caixas de colisão visíveis (nunca fica buraco no mapa).
@@ -5861,7 +5993,7 @@ function Vila.construir(raiz, Modelos, Portas, Esconderijos)
 end
 
 return Vila
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">Cliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cliente principal (Story: NOITE-FATIA). Liga a Interface aos remotos, à entrada (teclado/toque),
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Cliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cliente principal (Story: NOITE-FATIA). Liga a Interface aos remotos, à entrada (teclado/toque),
 -- às câmeras (menu, esconderijo com fresta/espiar, espectador, cena final), aos prompts customizados e ao minijogo de
 -- respirar. Nunca decide nada: só pede ao servidor (remoto Acao).
 local Players = game:GetService("Players")
@@ -6098,7 +6230,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if ui.avisoEm and os.clock() - ui.avisoEm > 3.5 then ui.aviso("") ui.avisoEm = nil end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Clima</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: neve caindo em volta da câmera, rajadas de vento (neve de lado + som), barato no celular
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Clima</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: neve caindo em volta da câmera, rajadas de vento (neve de lado + som), barato no celular
 -- (taxa pela configuração de gráficos) (Story: NOITE-FATIA). Não toca no Lighting.
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -6176,7 +6308,7 @@ RunService.Heartbeat:Connect(function(dt)
 	sopro.Acceleration = dirRajada * 20
 	vento.Volume = 0.22 + 0.5 * k
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: toda a interface (Story: NOITE-FATIA). Tema natalino escuro (vermelho/verde/branco, moldura de geada
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: toda a interface (Story: NOITE-FATIA). Tema natalino escuro (vermelho/verde/branco, moldura de geada
 -- rachada): menu (Jogar, Configurações, Créditos), saguão (votação Começar), HUD (objetivo, chaves, fôlego, bateria,
 -- colegas, vinheta de perigo), botões de toque, caído/reanimar, prenda a respiração, página do diário, fim do capítulo.
 -- Só desenha e chama callbacks; quem fala com o servidor é o Cliente.client.
@@ -6531,7 +6663,7 @@ function I.criar(PG, opts)
 end
 
 return I
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Medo</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o lado do cliente do medo (Story: NOITE-FATIA): vinheta e batimento quando ele está perto, música em
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Medo</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o lado do cliente do medo (Story: NOITE-FATIA): vinheta e batimento quando ele está perto, música em
 -- camadas pela tensão (estado da IA + distância), eventos do servidor (risada, sino, rangido, silhueta na janela),
 -- pisca-pisca da árvore e do pisca-alerta do ônibus. Sons: Ids.sons.* (id 0 = TODO, silencioso).
 local Players = game:GetService("Players")
@@ -6663,7 +6795,7 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Sombra</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o Sombra no cliente (Story: NOITE-FATIA): animação procedural dos 50 ossos (Bone.Transform, Shared/
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Sombra</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o Sombra no cliente (Story: NOITE-FATIA): animação procedural dos 50 ossos (Bone.Transform, Shared/
 -- AnimSombra), máscaras e saco presos aos ossos Head/UpperTorso, olhos pulsando na perseguição, sino mais rápido quando
 -- ele corre. Longe da câmera anima menos vezes; muito longe, não anima.
 local RS = game:GetService("ReplicatedStorage")
@@ -6733,4 +6865,4 @@ RunService.RenderStepped:Connect(function(dt)
 	local sino = m:FindFirstChild("Sino", true)
 	if sino then sino.PlaybackSpeed = 0.9 + math.min(vel, 18) / 40 end
 end)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

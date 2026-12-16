@@ -8,7 +8,9 @@ return {
 	insignias = {},
 	sons = {},
 	imagens = {},
-	malhas = {},
+	malhas = {
+		veg_arvores = 137098994480554,
+	},
 	modelos = {
 		mascara_costurada = 106259221587395,
 		mascara_mandibula = 121479654498395,

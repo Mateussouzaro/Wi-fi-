@@ -19,7 +19,7 @@ MODS = Instance.new("Folder")
 MODS.Name = "Modules"
 MODS.Parent = game:GetService("ServerStorage")
 registrar(MODS, "ServerStorage/Modules", { "Boot", "Modelos", "Mundo", "Vila", "Construcoes", "Floresta", "Portas", "Esconderijos", "Sombra",
-	"Jogadores", "Partida", "Medo", "Ambiente", "Itens" })
+	"Jogadores", "Partida", "Medo", "Ambiente", "Itens", "Teste" })
 CHECKS, FAILS = 0, 0
 function check(cond, msg)
 	CHECKS = CHECKS + 1

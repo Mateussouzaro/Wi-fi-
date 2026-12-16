@@ -16,7 +16,7 @@ function Modelos.carregar(id) return game:GetService("InsertService"):LoadAsset(
 --- molde corrigido (não parentado) ou nil
 function Modelos.molde(chave)
 	if cache[chave] ~= nil then return cache[chave] or nil end
-	local id = Ids.modelos[chave]
+	local id = Ids.modelos[chave] or (Ids.malhas and Ids.malhas[chave])
 	if not id or id == 0 then
 		Modelos.estado[chave] = "sem_id"
 		cache[chave] = false
@@ -43,6 +43,20 @@ function Modelos.molde(chave)
 	Modelos.estado[chave] = "ok"
 	cache[chave] = m
 	return m
+end
+
+--- carrega vários moldes em paralelo (o LoadAsset leva ~1-3 s cada; em série o boot passava de 90 s)
+function Modelos.precarregar(chaves, limite)
+	local faltam = #chaves
+	for _, k in ipairs(chaves) do
+		task.spawn(function()
+			pcall(Modelos.molde, k)
+			faltam -= 1
+		end)
+	end
+	local t0 = os.clock()
+	while faltam > 0 and os.clock() - t0 < (limite or 60) do task.wait(0.1) end
+	return faltam == 0
 end
 
 --- clona o molde e coloca em cf (origem do info) -> Model ou nil

@@ -62,6 +62,13 @@ function Boot.iniciar(opts)
 		ctx.remotos = pasta
 		diag.remotos = #pasta:GetChildren()
 	end)
+	passo("malhas", function()
+		if opts.teste then return end
+		local chaves = {}
+		for k in pairs(require(RS.Shared.Ids).modelos) do if k:sub(1, 5) == "vila_" or k:sub(1, 7) == "mascara" or k == "saco" or k == "sombra_corpo" then table.insert(chaves, k) end end
+		table.insert(chaves, "veg_arvores")
+		diag.malhasParalelo = ctx.Modelos.precarregar(chaves, 90)
+	end)
 	passo("terreno", function()
 		local Mundo = require(Mods.Mundo)
 		diag.terreno = Mundo.terreno(workspace.Terrain, opts.areaTerreno, esperar)
@@ -139,7 +146,7 @@ function Boot.iniciar(opts)
 		end
 		local PFS = game:GetService("PathfindingService")
 		ctx.caminho = function(a, b)
-			local path = PFS:CreatePath({ AgentRadius = C.PATH.RAIO, AgentHeight = C.PATH.ALTURA, AgentCanJump = false,
+			local path = PFS:CreatePath({ AgentRadius = C.PATH.RAIO, AgentHeight = C.PATH.ALTURA, AgentCanJump = true,
 				WaypointSpacing = C.PATH.ESPACO, Costs = { Porta = 1.5 } })
 			path:ComputeAsync(a + Vector3.new(0, 2.5, 0), b + Vector3.new(0, 2.5, 0))
 			if path.Status ~= Enum.PathStatus.Success then return nil end
@@ -260,6 +267,7 @@ function Boot.iniciar(opts)
 		diag.rodada = ctx.partida and ctx.partida.r.fase or nil
 		return diag
 	end
+	passo("teste", function() require(Mods.Teste).instalar(SS, H, Config) end)
 	passo("diagnostico", function()
 		local bf = SS:FindFirstChild("Diagnostico") or Instance.new("BindableFunction")
 		bf.Name = "Diagnostico"
