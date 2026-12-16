@@ -23,7 +23,7 @@ nariz achatado, rosto ou sorriso do Grinch.
 - Export: o corpo sai DIVIDIDO por material (uma SurfaceAppearance por MeshPart no Roblox), todas as partes no mesmo esqueleto.
 
 ## Ids (Approved, `assets/modelos/ids.json` -> `Ids.modelos`)
-sombra_corpo 73705084329864 · mascara_costurada 106259221587395 · mascara_rasgando 137390085606899 ·
+sombra_corpo **95723610737348** (v2; v1 73705084329864 = sombra_corpo_v1) · mascara_costurada 106259221587395 · mascara_rasgando 137390085606899 ·
 mascara_mandibula 121479654498395 · saco 135588057145352 (5,5k tris: saco, correntes, presentes).
 
 ## Sonda real (`production/qa/noite-sombra-sonda.json`, Luau Execution somente leitura, nada publicado)

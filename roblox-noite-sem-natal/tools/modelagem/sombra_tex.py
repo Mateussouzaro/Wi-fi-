@@ -43,25 +43,32 @@ def sh_pelo(T, P, A, var):
 
 
 def sh_casaco(T, P, A, var):
+    """Dark-wine crushed velvet (v2): large tonal blotches, crushed-pile streaks, rubbed/worn pinkish-brown patches,
+    scattered burnt patches with charred cores (plus the burnt hem/holes from attribute G), grime in the folds."""
     x, y, z = P; code, G, B = A
     v = T.vec(x, y, z)
-    n = T.noise(v, 2.2, 5.0, 0.6)
-    c = T.mix(n.ss(0.35, 0.7), lin((56, 7, 15)), lin((116, 20, 32)))
-    wear = T.noise(v, 9.0, 3.0).ss(0.63, 0.76) * 0.55
-    c = T.mix(wear, c, lin((138, 50, 54)))
-    stain = T.noise(T.vec(x + 7.0, y, z), 3.5, 4.0).ss(0.62, 0.72) * 0.7
-    c = T.mix(stain, c, lin((36, 7, 10)))
-    b = (G * 1.15 + (T.noise(v, 7.0, 4.0) - 0.5) * 0.6).clamp()
-    c = T.mix(b.ss(0.22, 0.5), c, lin((74, 24, 14)))
-    c = T.mix(b.ss(0.5, 0.8), c, lin((15, 10, 9)))
-    forro = T.mul(lin((32, 9, 13)), n * 0.6 + 0.6)
+    n = T.noise(v, 1.6, 6.0, 0.62)
+    c = T.mix(n.ss(0.3, 0.72), lin((34, 4, 10)), lin((92, 12, 26)))
+    pile = T.noise(T.vec(x * 2.0, y * 2.0, z * 9.0), 5.0, 4.0)
+    c = T.mul(c, pile * 0.55 + 0.72)
+    wear = T.noise(T.vec(x + 3.0, y, z), 4.5, 4.0).ss(0.6, 0.72)
+    c = T.mix(wear * 0.7, c, lin((112, 48, 50)))
+    stain = T.noise(T.vec(x + 7.0, y, z), 3.0, 4.0).ss(0.6, 0.7) * 0.75
+    c = T.mix(stain, c, lin((24, 6, 8)))
+    patch = T.noise(T.vec(x - 5.0, y, z), 2.6, 5.0).ss(0.66, 0.74)
+    b = (G * 1.15 + patch * 0.9 + (T.noise(v, 7.0, 4.0) - 0.5) * 0.5).clamp()
+    c = T.mix(b.ss(0.2, 0.45), c, lin((66, 24, 14)))
+    c = T.mix(b.ss(0.45, 0.75), c, lin((14, 9, 8)))
+    ember = b.ss(0.38, 0.46) * (1.0 - b.ss(0.46, 0.55)) * 0.5
+    c = T.mix(ember, c, lin((120, 40, 18)))
+    forro = T.mul(lin((28, 8, 12)), n * 0.6 + 0.6)
     s2 = sel(code, 2)
     c = T.mix(s2, c, forro)
-    c = T.mul(c, T.ao(0.4, 12) * 0.6 + 0.4)
-    r = (0.86 + b * 0.1 - s2 * 0.12).clamp()
+    c = T.mul(c, T.ao(0.5, 12) * 0.75 + 0.25)
+    r = (0.72 + pile * 0.2 - wear * 0.12 + b * 0.15 - s2 * 0.1).clamp()
     weave = T.noise(T.vec(x * 3.0, y * 3.0, z * 3.0), 60.0, 2.0)
     fold = T.wave(T.vec(x, y, z * 0.15), 3.0, 4.0, 2.0, "X") * 0.4
-    h = weave * 0.25 + fold + b * -0.4
+    h = weave * 0.25 + pile * 0.3 + fold - b * 0.5
     return c, T.vec(r, r, 0.0), h
 
 
@@ -280,10 +287,10 @@ def paint_strips(cor, nrm, rug, mname, S, seed):
         xs = np.arange(w)[None, :]
         cov = np.zeros((H, w))
         for k in range(n_str):
-            cx = rs.uniform(0, w); sw = rs.uniform(1.2, 2.6) * (S / 1024) ** 0.5 + 0.6
+            cx = rs.uniform(0, w); sw = (rs.uniform(1.2, 2.6) * (1.5 if kind in ("cinza", "cinza2", "branco") else 1.0)) * (S / 1024) ** 0.5 + 0.6
             wav = rs.uniform(0.5, 2.0) * np.sin(v * rs.uniform(4, 12) + rs.uniform(0, 6))[:, None]
             prof = np.clip(1 - ((xs - cx - wav) / sw) ** 2, 0, 1)
-            end = rs.uniform(0.82, 1.0)
+            end = rs.uniform(0.62, 1.0)          # strands stop at different lengths: a broken, bundled tip
             prof = prof * (v[:, None] < end)
             b = rs.uniform(0.6, 1.25)
             if kind in ("geada", "geada2"):
@@ -300,7 +307,7 @@ def paint_strips(cor, nrm, rug, mname, S, seed):
                 cc = cc * (1 - tt) + tip * tt
             elif kind in ("cinza", "cinza2"):
                 dirty = rs.rand() < 0.25
-                root = np.array([70, 64, 60]); mid = np.array([168, 162, 154]) * b; tip = np.array([222, 218, 210])
+                root = np.array([62, 56, 52]); mid = np.array([150, 142, 132]) * b; tip = np.array([198, 192, 182])
                 if dirty: mid = np.array([128, 110, 92]) * b
                 if kind == "cinza2": mid = mid * 0.86
                 tt = np.clip((v - 0.55) / 0.45, 0, 1)[:, None]
@@ -317,8 +324,13 @@ def paint_strips(cor, nrm, rug, mname, S, seed):
             hgt = np.maximum(hgt, prof * b)
             cov = np.maximum(cov, prof)
         # background between strands: dark version of the strip tone
-        base = {"geada": [12, 12, 14], "geada2": [14, 14, 16], "cabelo": [8, 8, 10], "cinza": [92, 86, 80], "cinza2": [80, 74, 68], "branco": [160, 156, 150]}[kind]
-        cols = cols * cov[..., None] + np.array(base) * (1 - cov[..., None]) * (0.6 + 0.4 * v[:, None, None])
+        base = {"geada": [12, 12, 14], "geada2": [14, 14, 16], "cabelo": [8, 8, 10], "cinza": [150, 143, 134], "cinza2": [128, 120, 110], "branco": [192, 188, 182]}[kind]
+        # gaps between strands go dark (darker towards the tip and the card edges): reads like alpha on an opaque card
+        uu = (np.arange(w) + 0.5) / w; third = (uu * 3) % 1.0
+        edge = np.clip(np.minimum(third, 1 - third) / 0.18, 0, 1)[None, :]
+        light = kind in ("cinza", "cinza2", "branco")
+        bgf = (0.95 - 0.35 * v[:, None, None]) if light else (0.75 - 0.55 * v[:, None, None]) * 0.6
+        cols = cols * (cov * ((0.8 if light else 0.55) + (0.2 if light else 0.45) * edge))[..., None] + np.array(base) * (1 - cov[..., None]) * bgf
         cols = np.clip(cols, 0, 255) / 255.0
         gx = np.gradient(hgt, axis=1); gy = np.gradient(hgt, axis=0)
         k = 1.4

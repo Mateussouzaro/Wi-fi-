@@ -4,7 +4,7 @@
 -- LookVector/UpVector) e mede a orientação: para que lado fica a máscara em relação ao osso Head (frente esperada = -Z).
 local HttpService = game:GetService("HttpService")
 local IS = game:GetService("InsertService")
-local IDS = { sombra_corpo = 73705084329864, mascara_costurada = 106259221587395, mascara_rasgando = 137390085606899,
+local IDS = { sombra_corpo = 95723610737348, mascara_costurada = 106259221587395, mascara_rasgando = 137390085606899,
 	mascara_mandibula = 121479654498395, saco = 135588057145352 }
 local function r3(v) return { math.floor(v.X * 1000 + 0.5) / 1000, math.floor(v.Y * 1000 + 0.5) / 1000, math.floor(v.Z * 1000 + 0.5) / 1000 } end
 local R = {}

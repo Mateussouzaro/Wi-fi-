@@ -40,7 +40,7 @@ J = {"pelvis": V(0, 0, 3.92), "waist": V(0, 0.03, 4.6), "spine1": V(0, 0.09, 5.2
      "upchest": V(0, 0.38, 6.33), "neck": V(0, 0.56, 6.74), "neck2": V(0, 0.68, 7.0), "headc": V(0, 0.80, 7.34),
      "headtop": V(0, 0.84, 7.78),
      "clav": V(0.40, 0.36, 6.40), "shoulder": V(0.78, 0.34, 6.30), "elbow": V(1.38, 0.62, 4.76),
-     "wrist": V(1.88, 1.00, 3.36), "knuck": V(2.00, 1.12, 2.96),
+     "wrist": V(1.90, 1.02, 3.22), "knuck": V(2.02, 1.14, 2.80),
      "hip": V(0.36, 0.0, 3.86), "knee": V(0.43, 0.18, 2.24), "ankle": V(0.45, -0.02, 0.62), "toe": V(0.47, 0.80, 0.22)}
 
 
@@ -61,7 +61,7 @@ def finger_chains(s):
         p = k + spread * off + a * (0.02 if abs(off) < 0.1 else -0.03)
         d = (a + spread * fan).normalized()
         pts = [p]
-        for L, curl in ((0.30, 0.20), (0.25, 0.30), (0.19, 0.34)):
+        for L, curl in ((0.36, 0.18), (0.30, 0.26), (0.23, 0.30)):
             d = (d * math.cos(curl) + palm * math.sin(curl)).normalized()
             p = p + d * L * sc_
             pts.append(p)
@@ -69,7 +69,7 @@ def finger_chains(s):
         cd = d
         for k2 in range(5):
             cd = (cd * math.cos(0.22) + palm * math.sin(0.22)).normalized()
-            claw.append(claw[-1] + cd * 0.095 * sc_ * 1.1)
+            claw.append(claw[-1] + cd * 0.115 * sc_)
         out.append((pts, claw, palm))
     return out
 
@@ -107,9 +107,9 @@ def coat_pts(th):
             V(math.sin(th) * 1.02, math.cos(th) * 0.78, 1.78))
 
 
-HAT_PATH = [V(0, 0.80, 7.62), V(0.0, 0.78, 7.95), V(-0.12, 0.68, 8.22), V(-0.40, 0.56, 8.30), V(-0.64, 0.49, 8.08),
-            V(-0.76, 0.46, 7.76), V(-0.80, 0.45, 7.42)]
-HAT_R = [0.35, 0.31, 0.25, 0.19, 0.14, 0.095, 0.055]
+HAT_PATH = [V(0, 0.80, 7.60), V(0.04, 0.76, 8.02), V(-0.10, 0.64, 8.40), V(-0.48, 0.52, 8.52), V(-0.84, 0.44, 8.26),
+            V(-1.00, 0.40, 7.86), V(-1.04, 0.38, 7.40)]
+HAT_R = [0.44, 0.39, 0.31, 0.23, 0.16, 0.105, 0.06]
 
 
 # ------------------------------------------------------------------ body (Skin modifier) -------------------------------
@@ -136,9 +136,9 @@ def body_skin(target_tris=3600):
         arm = chain([side(J["clav"], s), sh, sh.lerp(el, 0.5), el, el.lerp(wr, 0.5), wr.lerp(el, 0.12), wr, kn],
                     [0.21, 0.215, 0.195, 0.17, 0.185, 0.2, 0.085, (0.12, 0.06)], start=sp[4])
         for pts, claw, _ in finger_chains(s):
-            f0 = add(pts[0], 0.05)
+            f0 = add(pts[0], 0.042)
             edges.append((arm[-1], f0))
-            chain(pts[1:], [0.043, 0.038, 0.03], start=f0)
+            chain(pts[1:], [0.034, 0.03, 0.024], start=f0)
         hp, kn_, an, to = (side(J[n], s) for n in ("hip", "knee", "ankle", "toe"))
         chain([hp, hp.lerp(kn_, 0.5), kn_, kn_.lerp(an, 0.45), an, to], [0.21, 0.175, 0.135, 0.145, 0.11, 0.09], start=sp[0])
     me = bpy.data.meshes.new("CorpoBase"); me.from_pydata([n[0] for n in nodes], edges, [])
@@ -198,9 +198,11 @@ def col(reg, g=0.0, b=None, rng=None):
 
 
 # ------------------------------------------------------------------ fur clump --------------------------------------------
-def clump(g, base, n, flow, L, W, reg, mat, strip, rng, droop=0.6, out=0.55, segs=2, embed=0.02, twist=None):
-    """Flattened triangular lock: 3-vertex rings (two wide edges + one raised ridge), bending from the surface
-    normal towards 'flow' (gravity/comb direction), tip jittered. UV: strip of the card atlas (u across, v root->tip).
+def clump(g, base, n, flow, L, W, reg, mat, strip, rng, droop=0.6, out=0.55, segs=2, embed=0.02, twist=None, ridge=0.16):
+    """Hair CARD (v2): a curved, slightly V-folded opaque ribbon (3 verts across: two edges + a low ridge), wide at the
+    root and tapering only to ~45 %, ending in a RAGGED bundle tip (the three tip points at different lengths), bending
+    from the surface normal towards 'flow'. UV: a strip of the card atlas (u across, v root->tip); the painted strands
+    darken towards the edges and break up at the tip, so the opaque card reads like a lock of hair.
     Colour attribute G = 0 (root) .. 1 (tip)."""
     n = Vector(n).normalized(); flow = Vector(flow).normalized()
     d0 = (n * out + flow * (1 - out)).normalized()
@@ -210,38 +212,37 @@ def clump(g, base, n, flow, L, W, reg, mat, strip, rng, droop=0.6, out=0.55, seg
     if twist: wv = (wv * math.cos(twist) + d0.cross(wv) * math.sin(twist)).normalized()
     b0 = Vector(base) - n * embed
     bb = rng.random()
-    rings, ts = [], [i / segs for i in range(segs)] + [1.0]
-    p = b0; d = d0
-    pts = [b0]
+    ts = [i / segs for i in range(segs + 1)]
+    pts = [b0]; d = d0; dirs = [d0]
     for k in range(1, segs + 1):
-        d = (d.lerp(flow, droop / segs)).normalized()
-        p = p + d * (L / segs); pts.append(p)
-    tip_j = (wv * (rng.random() - 0.5) * W * 0.6)
+        d = (d.lerp(flow, droop / segs)).normalized(); dirs.append(d)
+        pts.append(pts[-1] + d * (L / segs))
+    th = d0.cross(wv).normalized()
+    if th.dot(n) < 0: th = -th
     idx = []
     for k, (t, c) in enumerate(zip(ts, pts)):
-        if k == len(pts) - 1:
-            idx.append([g.vert(c + tip_j, col(reg, 1.0, bb))]); continue
-        w = W * (1.0 - 0.75 * t) * 0.5
-        th = d0.cross(wv).normalized() * W * 0.32 * (1 - t)
-        # ridge on the side facing away from the surface
-        if th.dot(n) < 0: th = -th
-        idx.append([g.vert(c + wv * w, col(reg, t, bb)), g.vert(c + th, col(reg, t, bb)), g.vert(c - wv * w, col(reg, t, bb))])
+        w = W * (1.0 - 0.55 * t) * 0.5
+        rid = th * W * ridge * (1 - 0.7 * t)
+        if k == segs:   # ragged tip: edges shorter than the centre, by random amounts
+            l1, l2 = rng.uniform(0.08, 0.3) * L / segs, rng.uniform(0.08, 0.3) * L / segs
+            P = [c + wv * w - dirs[k] * l1, c + rid + wv * (rng.random() - 0.5) * w * 0.6, c - wv * w - dirs[k] * l2]
+        else:
+            sway = wv * math.sin(k * 1.7 + bb * 6) * W * 0.15 * t
+            P = [c + wv * w + sway, c + rid + sway, c - wv * w + sway]
+        idx.append([g.vert(p, col(reg, t, bb)) for p in P])
     u0, u1 = STRIPS[mat][strip]
-    off = rng.random() * 0.25
-    for k in range(len(idx) - 1):
+    off = rng.random() * 0.4
+    us = [u0 + (u1 - u0) * (0.04 + 0.92 * f) for f in (0.0, 0.5, 1.0)]
+    for k in range(segs):
         A, Bv = idx[k], idx[k + 1]
         ta, tb = ts[k] * 0.97 + 0.015, ts[k + 1] * 0.97 + 0.015
-        axis_pt = pts[k].lerp(pts[k + 1], 0.5) - n * 0.03
-        for j in range(3):
-            j1 = (j + 1) % 3
-            ua = u0 + (u1 - u0) * ((j / 3 + off) % 1.0 * 0.92 + 0.04)
-            ub = u0 + (u1 - u0) * (min((j + 1) / 3 + off, 1.0 + off) % 1.0001 * 0.92 + 0.04)
-            if ub < ua: ub = min(u1 - 0.002, ua + (u1 - u0) * 0.3)
-            g.ref = (axis_pt, 1)
-            if len(Bv) == 1:
-                g.face((A[j], A[j1], Bv[0]), [(ua, ta), (ub, ta), ((ua + ub) / 2, tb)], MI[mat])
-            else:
-                g.face((A[j], A[j1], Bv[j1], Bv[j]), [(ua, ta), (ub, ta), (ub, tb), (ua, tb)], MI[mat])
+        axis_pt = pts[k].lerp(pts[k + 1], 0.5) - th * W * 0.4
+        # front faces: edge-ridge-edge (u 0 -> 0.5 -> 1); back face: edge to edge (u 1 -> 0)
+        g.ref = (axis_pt, 1)
+        g.face((A[0], A[1], Bv[1], Bv[0]), [(us[0], ta), (us[1], ta), (us[1], tb), (us[0], tb)], MI[mat])
+        g.face((A[1], A[2], Bv[2], Bv[1]), [(us[1], ta), (us[2], ta), (us[2], tb), (us[1], tb)], MI[mat])
+        g.ref = (pts[k].lerp(pts[k + 1], 0.5) + th * W, 1)
+        g.face((A[2], A[0], Bv[0], Bv[2]), [(us[2], ta), (us[0], ta), (us[0], tb), (us[2], tb)], MI[mat])
     g.ref = None
 
 
@@ -326,11 +327,11 @@ def skirt(g, rng, ztop, rx0, ry0):
     """Open-front coat skirt from the belt to a jagged, burnt hem; double-sided sheet (velvet out, lining in),
     5 burnt holes, folds. Returns (front-edge points for the lapel fur, hem points for tufts)."""
     NC, NR = 32, 9
-    zhem = 2.02
+    zhem = 1.78
     jag = []
     for j in range(NC):
         big = (j % 2 == 0)
-        jag.append(rng.uniform(0.28, 0.78) if big else rng.uniform(0.0, 0.14))
+        jag.append(rng.uniform(0.3, 0.72) if big else rng.uniform(0.0, 0.16))
     holes = set()
     for _ in range(6):
         holes.add((rng.randint(4, NR - 3), rng.randint(3, NC - 4)))
@@ -347,8 +348,8 @@ def skirt(g, rng, ztop, rx0, ry0):
             za = min(max((ztop - z0) / (ztop - 1.6), 0), 1)
             ha = 0.34 + 0.36 * za ** 1.2              # front opening half-angle widens to the hem
             th = ha + (2 * math.pi - 2 * ha) * u
-            fold = 1 + 0.07 * za * math.sin(th * 9 + 1.3) + 0.03 * za * math.sin(th * 23)
-            rx = (rx0 + 0.55 * za ** 0.9) * fold; ry = (ry0 + 0.36 * za ** 0.9) * fold
+            fold = 1 + 0.10 * za * math.sin(th * 9 + 1.3) + 0.04 * za * math.sin(th * 23)
+            rx = (rx0 + 0.78 * za ** 0.85) * fold; ry = (ry0 + 0.52 * za ** 0.85) * fold
             p = V(math.sin(th) * rx, math.cos(th) * ry, z0)
             if i == NR - 1: p += V(math.sin(th), math.cos(th), 0) * rng.uniform(-0.03, 0.05)
             nrm = V(math.sin(th) / rx, math.cos(th) / ry, 0.22).normalized()
@@ -535,27 +536,27 @@ def hat(g, rng):
     band = []
     for k in range(5):
         a = 2 * math.pi * k / 5
-        band.append(ring_frame(base + ax * (math.sin(a) * 0.075), ax, 0.38 + math.cos(a) * 0.06, 16, ref=V(1, 0, 0)))
+        band.append(ring_frame(base + ax * (math.sin(a) * 0.09), ax, 0.46 + math.cos(a) * 0.08, 16, ref=V(1, 0, 0)))
     band.append(band[0])
     loft_rings(g, band, col("faixa", 0.0, 0.5), MI["Gorro"], ref_pts=[base] * 5, sign=1)
     trims = []
-    for row, (rr, dz, n) in enumerate(((0.47, 0.06, 22), (0.47, -0.04, 22), (0.45, -0.1, 14))):
+    for row, (rr, dz, n) in enumerate(((0.58, 0.08, 18), (0.6, -0.02, 20), (0.57, -0.11, 16))):
         for k in range(n):
             t = 2 * math.pi * (k + 0.5 * row) / n + rng.uniform(-0.08, 0.08)
             ring_dir = V(math.cos(t), math.sin(t) * 0.95, 0)
             p = base + ring_dir * (rr - 0.07) + V(0, 0, dz)
             trims.append((p, ring_dir + V(0, 0, rng.uniform(-0.3, 0.5))))
     for p, nrm in trims:
-        clump(g, p, nrm, V(0, 0, -1), rng.uniform(0.14, 0.24), rng.uniform(0.07, 0.11), "faixa", "Gorro", "cinza", rng,
+        clump(g, p, nrm, V(0, 0, -1), rng.uniform(0.22, 0.32), rng.uniform(0.19, 0.25), "faixa", "Gorro", "cinza", rng,
               droop=0.3, out=0.8, embed=0.0, twist=rng.uniform(-0.6, 0.6))
     # pom-pom
     g.spec = ("fix", {"HatTip2": 1.0})
-    pc = path[-1] + V(0.0, 0.0, -0.08)
-    sphere(g, pc, 0.15, col("pompom", 0.0, 0.5), MI["Gorro"], 10, 6)
-    for k in range(24):
+    pc = path[-1] + V(0.0, 0.0, -0.14)
+    sphere(g, pc, 0.21, col("pompom", 0.0, 0.5), MI["Gorro"], 10, 6)
+    for k in range(20):
         u = rng.uniform(-1, 1); a = rng.uniform(0, 2 * math.pi)
         d = V(math.sqrt(1 - u * u) * math.cos(a), math.sqrt(1 - u * u) * math.sin(a), u)
-        clump(g, pc + d * 0.13, d, V(0, 0, -1), rng.uniform(0.07, 0.11), rng.uniform(0.09, 0.12), "pompom", "Gorro", "branco", rng,
+        clump(g, pc + d * 0.18, d, V(0, 0, -1), rng.uniform(0.1, 0.15), rng.uniform(0.13, 0.17), "pompom", "Gorro", "branco", rng,
               droop=0.25, out=0.85, embed=0.0, twist=rng.uniform(-1, 1))
     return path
 
@@ -738,3 +739,79 @@ def eyes(g):
         c = M @ eye_local(s)
         rot = (M.to_3x3() @ Matrix.Rotation(-0.38 * s, 3, "Y")) @ Matrix.Rotation(math.pi / 2, 3, "X")
         sphere(g, c, 0.062, col("olho", 0.0, 0.5), MI["Olhos"], 10, 6, scale=(1.25, 0.66, 0.45), rot=rot)
+
+
+# ------------------------------------------------------------------ v2: loose coat shell + baggy sleeves ----------------
+def spine_y(z):
+    P = [(3.92, 0.0), (4.6, 0.03), (5.25, 0.09), (5.85, 0.22), (6.33, 0.38), (6.74, 0.56)]
+    for (z0, y0), (z1, y1) in zip(P, P[1:]):
+        if z <= z1: return y0 + (y1 - y0) * max(0.0, (z - z0) / (z1 - z0))
+    return P[-1][1]
+
+
+def coat_upper(g, rng):
+    """Loose upper coat (double-sided: velvet out, lining in), open at the front, padded wide shoulders closing up to
+    a collar; folds. Vertices copy weights from the nearest torso/arm body vertex. Returns the collar ring points."""
+    rows = [(4.40, 0.56, 0.45, 0.30), (4.78, 0.58, 0.46, 0.32), (5.18, 0.63, 0.47, 0.36), (5.58, 0.70, 0.49, 0.40),
+            (5.92, 0.80, 0.50, 0.45), (6.16, 0.94, 0.50, 0.50), (6.36, 1.00, 0.48, 0.58), (6.53, 0.84, 0.43, 0.68),
+            (6.68, 0.46, 0.34, 0.86)]
+    NC, NR = 26, len(rows)
+    O, I = [], []
+    for i, (z, rx, ry, ha) in enumerate(rows):
+        ro, ri = [], []
+        for j in range(NC):
+            th = ha + (2 * math.pi - 2 * ha) * j / (NC - 1)
+            fold = 1 + 0.035 * math.sin(th * 7 + i * 0.9) + 0.02 * math.sin(th * 15 + i)
+            p = V(math.sin(th) * rx * fold, spine_y(z) + math.cos(th) * ry * fold, z)
+            nrm = V(math.sin(th) / rx, math.cos(th) / ry, 0.0).normalized()
+            g.spec = ("torso", p.copy())
+            ro.append(g.vert(p, col("veludo", 0.0, rng.random())))
+            ri.append(g.vert(p - nrm * 0.03, col("forro", 0.0, rng.random())))
+            O.append((i, j, p))
+        O_i = ro; I.append((ro, ri))
+    m = MI["Casaco"]
+    pts = {(i, j): p for i, j, p in O}
+    for i in range(NR - 1):
+        for j in range(NC - 1):
+            ax = V(0, spine_y(rows[i][0]), (rows[i][0] + rows[i + 1][0]) / 2)
+            A, B = I[i], I[i + 1]
+            g.ref = (ax, 1); g.face((A[0][j], B[0][j], B[0][j + 1], A[0][j + 1]), mat=m)
+            g.ref = (ax, -1); g.face((A[1][j], A[1][j + 1], B[1][j + 1], B[1][j]), mat=m)
+    for i in range(NR - 1):     # front edges (lapels) and the hem/top rims
+        for j, jn in ((0, 1), (NC - 1, NC - 2)):
+            g.ref = (pts[(i, jn)], 1)
+            g.face((I[i][0][j], I[i + 1][0][j], I[i + 1][1][j], I[i][1][j]), mat=m)
+    for i, dz in ((0, -0.3), (NR - 1, 0.3)):
+        for j in range(NC - 1):
+            g.ref = (pts[(i, j)] + V(0, 0, -dz), 1)
+            g.face((I[i][0][j], I[i][0][j + 1], I[i][1][j + 1], I[i][1][j]), mat=m)
+    g.ref = None
+    return [pts[(NR - 2, j)] for j in range(NC)] + [pts[(NR - 1, j)] for j in range(NC)], \
+           [(pts[(i, 0)], pts[(i, NC - 1)]) for i in range(NR)]
+
+
+def sleeve(g, s, nm, rng):
+    """Baggy sleeve from inside the padded shoulder to a flared bell cuff, with an inner lining lip."""
+    sh, el, wr = side(J["shoulder"], s), side(J["elbow"], s), side(J["wrist"], s)
+    path, sp = [], []
+    for k in range(5):
+        t = k / 4; path.append(sh.lerp(el, t) + V(0, 0, 0.12 * (1 - t))); sp.append(t)
+    for k in range(1, 6):
+        t = k / 5; path.append(el.lerp(wr, t * 0.94)); sp.append(1 + t)
+    radii = [0.25, 0.25, 0.235, 0.22, 0.215, 0.22, 0.235, 0.25, 0.28, 0.31]
+    rings = []
+    for k, (p, r) in enumerate(zip(path, radii)):
+        a = (path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)]).normalized()
+        rings.append(ring_frame(p, a, r, 10, ref=V(0, 1, 0), jitter=lambda j, k=k: 0.06 * math.sin(j * 2.1 + k * 1.3)))
+    a_end = (path[-1] - path[-2]).normalized()
+    rings.append([path[-1] + (q - path[-1]) * 0.8 - a_end * 0.16 for q in rings[-1]])   # lining lip into the sleeve
+    R = []
+    for k, ring in enumerate(rings):
+        g.spec = ("arm", nm, sp[min(k, len(sp) - 1)])
+        R.append([g.vert(q, col("veludo" if k < len(rings) - 1 else "forro", 0.0, rng.random())) for q in ring])
+    for k in range(len(R) - 1):
+        g.ref = (path[min(k, len(path) - 1)].lerp(path[min(k + 1, len(path) - 1)], 0.5) + (a_end * 0.6 + (rings[-1][0] - path[-1]) * 3 if k == len(R) - 2 else V(0, 0, 0)), 1)
+        for j in range(10):
+            j1 = (j + 1) % 10; g.face((R[k][j], R[k + 1][j], R[k + 1][j1], R[k][j1]), mat=MI["Casaco"])
+    g.ref = None
+    return path[-1], a_end, radii[-1]

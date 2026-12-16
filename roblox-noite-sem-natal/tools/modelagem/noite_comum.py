@@ -358,7 +358,7 @@ def final_mat(name, col_img, rough=0.6, metal=0.0, nrm_img=None, alpha=False, nr
 
 
 # ---------------------------------------------------------------- preview stage ----------------------------------
-def stage_noite(floor=True, moon=(38, -35, 3.0), rim=(330.0, 0.0), sky=(0.012, 0.014, 0.022)):
+def stage_noite(floor=True, moon=(34, -30, 5.5), rim=(330.0, 0.0), sky=(0.012, 0.014, 0.022)):
     """Dark night: world almost black-blue, cold moon (sun lamp), red rim (area lamp behind-left), faint cold fill,
     dark snowy floor at z=0. moon = (elevation deg, azimuth deg, energy); rim = (power W, unused)."""
     sc = bpy.context.scene
@@ -371,7 +371,7 @@ def stage_noite(floor=True, moon=(38, -35, 3.0), rim=(330.0, 0.0), sky=(0.012, 0
     made = [sun]
     for nm, loc, pw, col, sz in (("Aro", (-3.2, -4.2, 6.2), rim[0], (1.0, 0.07, 0.04), 2.2),
                                   ("Aro2", (3.6, -3.6, 3.0), rim[0] * 0.45, (1.0, 0.1, 0.05), 1.6),
-                                  ("Preenche", (5.0, 7.0, 4.0), 110.0, (0.45, 0.55, 0.85), 5.0)):
+                                  ("Preenche", (5.0, 7.0, 4.0), 320.0, (0.5, 0.6, 0.9), 6.0)):
         l = bpy.data.objects.new(nm, bpy.data.lights.new(nm, "AREA")); sc.collection.objects.link(l)
         l.data.energy = pw; l.data.color = col; l.data.size = sz; l.location = loc
         d = Vector((0, 0, 4.2)) - Vector(loc); l.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()

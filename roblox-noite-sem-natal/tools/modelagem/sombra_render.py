@@ -21,10 +21,39 @@ olh = bpy.data.materials["Olhos"].node_tree.nodes.get("Principled BSDF")
 if olh: olh.inputs["Emission Strength"].default_value = 9.0
 for o in sc.objects:
     if o.name.startswith("Mascara_"): o.hide_render = True
+from mathutils import Quaternion
+for pb in rig.pose.bones: pb.rotation_mode = "QUATERNION"
+
+
+def rot(name, axis, ang):
+    pb = rig.pose.bones[name]; M = pb.bone.matrix_local.to_3x3()
+    pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(M.inverted() @ Vector(axis), ang)
+
+
+def pose_idle():
+    """Idle stance used by every still (bind pose stays straight): hunched, shoulders forward, head jutting, arms
+    hanging long with the claws near the knees, knees slightly bent, hat tip and coat tails settled."""
+    for pb in rig.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0)
+    X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+    rot("LowerTorso", X, -0.06); rot("UpperTorso", X, -0.30); rot("Head", X, 0.16)
+    for s, nm in ((1, "Right"), (-1, "Left")):
+        rot(nm + "UpperArm", X, 0.30); rot(nm + "UpperArm", Y, s * 0.30); rot(nm + "LowerArm", X, 0.22)
+        rot(nm + "Hand", X, 0.1)
+        for i in range(1, 5):
+            for j in range(1, 4): rot(f"{nm}Finger{i}_{j}", (-s, 0, 0), 0.12)
+        rot(nm + "UpperLeg", X, 0.10); rot(nm + "LowerLeg", X, -0.2); rot(nm + "Foot", X, 0.1)
+    rot("HatTip1", X, 0.05); rot("HatTip2", X, 0.1)
+    bpy.context.view_layer.update()
+
+
+pose_idle()
 RES = (540, 720) if RAPIDO else (1080, 1440)
 SMP = 24 if RAPIDO else 128
 D = 15.5
 views = {"frente": (0, 1), "lado": (90, 1), "costas": (180, 1), "34": (35, 1)}
+if "heroi" in VIS:
+    cam.location = (5.6, 8.4, 2.4); tgt.location = (0.1, 0.5, 4.6); cam.data.lens = 42
+    render(f"{PRE}-heroi.png", RES, SMP)
 for v in VIS:
     if v in views:
         az = math.radians(views[v][0])
@@ -56,8 +85,8 @@ if "mascaras" in VIS:
     for p in outs: os.remove(p)
 if "garras" in VIS:
     import sombra_geo as SG
-    k = SG.side(SG.J["knuck"], -1)
-    cam.location = k + Vector((-2.3, 1.9, 0.35)); tgt.location = k + Vector((0.0, 0.0, -0.45)); cam.data.lens = 58
+    hb = rig.pose.bones["LeftHand"]; k = rig.matrix_world @ hb.tail
+    cam.location = k + Vector((-1.2, 2.2, 0.2)); tgt.location = k + Vector((0.0, 0.0, -0.4)); cam.data.lens = 55
     render(f"{PRE}-garras.png", (900, 900) if not RAPIDO else (450, 450), SMP)
 if "andar" in VIS:
     # 3 s hunched, menacing walk in place (2 strides of 1.5 s); same bone axes the game uses (local rotations)

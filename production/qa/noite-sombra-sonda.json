@@ -2,7 +2,7 @@
  "universo": "10780913958",
  "lugar": "134205211375844",
  "versao_do_lugar": "7",
- "data": "2026-12-16T17:12:49Z",
+ "data": "2026-12-16T17:29:01Z",
  "somente_leitura": true,
  "sonda": {
   "saco": {
@@ -162,9 +162,9 @@
     "Part": 1
    },
    "extents": [
-    4.302,
-    9.503,
-    2.188
+    4.769,
+    9.758,
+    2.669
    ],
    "nOssos": 50,
    "altura_head_menos_pe": 6.12,
@@ -176,11 +176,11 @@
    "partes": {
     "Sombra_Mascara": {
      "sa": {
-      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://116246106672194}",
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://77994893572705}",
       "AlphaMode": "Enum.AlphaMode.Overlay",
-      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://96593282875478}",
-      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://98490590077523}",
-      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://70374928480836}"
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://100551262424750}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://112764250598356}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://118732905723317}"
      },
      "skinned": true,
      "up": [
@@ -207,11 +207,11 @@
     },
     "Sombra_Metal": {
      "sa": {
-      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://130992220509936}",
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://113570355285898}",
       "AlphaMode": "Enum.AlphaMode.Overlay",
-      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://78292940029838}",
-      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://129996801255822}",
-      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://128340328368918}"
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://86255872003976}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://76978462950185}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://124494428470510}"
      },
      "skinned": true,
      "up": [
@@ -228,21 +228,21 @@
      "pos": [
       0,
       2.49,
-      0.062
+      0.053
      ],
      "size": [
       1.49,
       4.45,
-      0.638
+      1.145
      ]
     },
     "Sombra_Pelo": {
      "sa": {
-      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://139676181377456}",
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://83172163265387}",
       "AlphaMode": "Enum.AlphaMode.Overlay",
-      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://127497004632703}",
-      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://98991118978090}",
-      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://126761807704731}"
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://134712629645276}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://91907411750674}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://100624406763864}"
      },
      "skinned": true,
      "up": [
@@ -257,23 +257,23 @@
       -1
      ],
      "pos": [
-      -0.013,
+      -0.012,
       4.207,
-      0.651
+      0.667
      ],
      "size": [
-      4.226,
+      4.289,
       7.117,
-      1.804
+      1.922
      ]
     },
     "Sombra_Olhos": {
      "sa": {
-      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://116442331267647}",
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://140461052808217}",
       "AlphaMode": "Enum.AlphaMode.Overlay",
-      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://109693619147419}",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://91285013998184}",
       "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://135736803371900}",
-      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://70685463209811}"
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://101403584859584}"
      },
      "skinned": true,
      "up": [
@@ -300,11 +300,11 @@
     },
     "Sombra_Gorro": {
      "sa": {
-      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://82440338747183}",
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://104005315565046}",
       "AlphaMode": "Enum.AlphaMode.Overlay",
-      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://118308912961414}",
-      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://127858059133002}",
-      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://130384492267556}"
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://92366375710464}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://126387768386373}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://139591715257908}"
      },
      "skinned": true,
      "up": [
@@ -319,23 +319,23 @@
       -1
      ],
      "pos": [
-      0.201,
-      7.82,
-      0.782
+      0.271,
+      7.862,
+      0.793
      ],
      "size": [
-      1.634,
-      1.366,
-      1.148
+      2.14,
+      1.792,
+      1.507
      ]
     },
     "Sombra_Casaco": {
      "sa": {
-      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://128319359923194}",
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://86697666538999}",
       "AlphaMode": "Enum.AlphaMode.Overlay",
-      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://124627521649948}",
-      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://132840021654633}",
-      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://88078915094585}"
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://77042786258610}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://86587540107775}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://114807956591174}"
      },
      "skinned": true,
      "up": [
@@ -350,23 +350,23 @@
       -1
      ],
      "pos": [
-      -0.003,
-      3.914,
-      0.332
+      0.012,
+      3.876,
+      0.248
      ],
      "size": [
-      4.302,
-      5.49,
-      1.935
+      4.769,
+      5.809,
+      2.578
      ]
     },
     "Sombra_Botas": {
      "sa": {
-      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://106156796546164}",
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://134556713346132}",
       "AlphaMode": "Enum.AlphaMode.Overlay",
-      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://134783306832601}",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://102656298268773}",
       "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://113924157163945}",
-      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://82420948247019}"
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://94409569448589}"
      },
      "skinned": true,
      "up": [
@@ -413,55 +413,55 @@
     },
     "RightFinger3_1": {
      "up": [
-      -0.074,
-      -0.95,
-      0.304
+      -0.083,
+      -0.952,
+      0.295
      ],
      "look": [
-      0.054,
-      -0.309,
-      -0.95
+      0.061,
+      -0.3,
+      -0.952
      ],
      "wpos": [
-      -1.998,
-      2.955,
-      1.178
+      -2.017,
+      2.794,
+      1.198
      ],
      "pai": "RightHand"
     },
     "RightFinger3_3": {
      "up": [
-      0.651,
-      -0.749,
-      0.122
+      0.616,
+      -0.778,
+      0.127
      ],
      "look": [
-      -0.435,
-      -0.5,
-      -0.749
+      -0.425,
+      -0.464,
+      -0.778
      ],
      "wpos": [
-      -1.971,
-      2.444,
-      1.331
+      -2,
+      2.178,
+      1.377
      ],
      "pai": "RightFinger3_2"
     },
     "RightFinger4_3": {
      "up": [
-      0.661,
-      -0.731,
-      0.171
+      0.626,
+      -0.759,
+      0.182
      ],
      "look": [
-      -0.412,
-      -0.544,
-      -0.731
+      -0.402,
+      -0.513,
+      -0.759
      ],
      "wpos": [
-      -1.939,
-      2.613,
-      1.432
+      -1.966,
+      2.366,
+      1.483
      ],
      "pai": "RightFinger4_2"
     },
@@ -503,19 +503,19 @@
     },
     "RightFinger1_1": {
      "up": [
-      -0.101,
+      -0.109,
       -0.989,
-      0.106
+      0.095
      ],
      "look": [
-      0.09,
-      -0.115,
+      0.099,
+      -0.106,
       -0.989
      ],
      "wpos": [
-      -2.015,
-      2.948,
-      0.958
+      -2.035,
+      2.79,
+      0.978
      ],
      "pai": "RightHand"
     },
@@ -575,50 +575,50 @@
     },
     "LeftFinger2_1": {
      "up": [
-      0.074,
-      -0.95,
-      0.304
+      0.083,
+      -0.952,
+      0.295
      ],
      "look": [
-      -0.054,
-      -0.309,
-      -0.95
+      -0.061,
+      -0.3,
+      -0.952
      ],
      "wpos": [
-      1.998,
-      2.955,
-      1.178
+      2.017,
+      2.794,
+      1.198
      ],
      "pai": "LeftHand"
     },
     "LeftFinger1_2": {
      "up": [
-      -0.215,
-      -0.913,
+      -0.175,
+      -0.921,
       0.347
      ],
      "look": [
-      0.146,
-      -0.381,
-      -0.913
+      0.12,
+      -0.37,
+      -0.921
      ],
      "wpos": [
-      1.983,
-      2.791,
-      1.369
+      2.009,
+      2.581,
+      1.408
      ],
      "pai": "LeftFinger1_1"
     },
     "RightLowerArm": {
      "up": [
-      -0.326,
-      -0.912,
-      0.248
+      -0.311,
+      -0.92,
+      0.239
      ],
      "look": [
-      0.238,
-      -0.333,
-      -0.912
+      0.231,
+      -0.317,
+      -0.92
      ],
      "wpos": [
       -1.38,
@@ -629,55 +629,55 @@
     },
     "LeftHand": {
      "up": [
-      0.276,
-      -0.921,
-      0.276
+      0.265,
+      -0.927,
+      0.265
      ],
      "look": [
-      -0.199,
-      -0.336,
-      -0.921
+      -0.194,
+      -0.32,
+      -0.927
      ],
      "wpos": [
-      1.88,
-      3.36,
-      1
+      1.9,
+      3.22,
+      1.02
      ],
      "pai": "LeftLowerArm"
     },
     "LeftFinger1_1": {
      "up": [
-      0.056,
-      -0.914,
-      0.403
+      0.064,
+      -0.917,
+      0.394
      ],
      "look": [
-      -0.037,
-      -0.405,
-      -0.914
+      -0.042,
+      -0.397,
+      -0.917
      ],
      "wpos": [
-      1.969,
-      3.027,
-      1.265
+      1.989,
+      2.865,
+      1.286
      ],
      "pai": "LeftHand"
     },
     "RightFinger3_2": {
      "up": [
-      0.199,
-      -0.946,
-      0.258
+      0.158,
+      -0.954,
+      0.255
      ],
      "look": [
-      -0.149,
-      -0.289,
-      -0.946
+      -0.12,
+      -0.275,
+      -0.954
      ],
      "wpos": [
-      -2.02,
-      2.676,
-      1.268
+      -2.046,
+      2.458,
+      1.302
      ],
      "pai": "RightFinger3_1"
     },
@@ -719,32 +719,32 @@
     },
     "LeftFinger3_2": {
      "up": [
-      -0.186,
-      -0.967,
-      0.173
+      -0.145,
+      -0.975,
+      0.168
      ],
      "look": [
-      0.153,
-      -0.202,
-      -0.967
+      0.121,
+      -0.186,
+      -0.975
      ],
      "wpos": [
-      2.039,
-      2.642,
-      1.135
+      2.067,
+      2.425,
+      1.163
      ],
      "pai": "LeftFinger3_1"
     },
     "LeftLowerArm": {
      "up": [
-      0.326,
-      -0.912,
-      0.248
+      0.311,
+      -0.92,
+      0.239
      ],
      "look": [
-      -0.238,
-      -0.333,
-      -0.912
+      -0.231,
+      -0.317,
+      -0.92
      ],
      "wpos": [
       1.38,
@@ -791,37 +791,37 @@
     },
     "RightFinger1_3": {
      "up": [
-      0.637,
-      -0.771,
-      0.011
+      0.6,
+      -0.8,
+      0.007
      ],
      "look": [
-      -0.485,
-      -0.412,
-      -0.771
+      -0.476,
+      -0.364,
+      -0.8
      ],
      "wpos": [
-      -2.003,
-      2.482,
-      1.002
+      -2.034,
+      2.229,
+      1.026
      ],
      "pai": "RightFinger1_2"
     },
     "RightHand": {
      "up": [
-      -0.276,
-      -0.921,
-      0.276
+      -0.265,
+      -0.927,
+      0.265
      ],
      "look": [
-      0.199,
-      -0.336,
-      -0.921
+      0.194,
+      -0.32,
+      -0.927
      ],
      "wpos": [
-      -1.88,
-      3.36,
-      1
+      -1.9,
+      3.22,
+      1.02
      ],
      "pai": "RightLowerArm"
     },
@@ -881,19 +881,19 @@
     },
     "RightFinger2_3": {
      "up": [
-      0.644,
-      -0.762,
+      0.607,
+      -0.791,
       0.07
      ],
      "look": [
-      -0.459,
-      -0.457,
-      -0.762
+      -0.449,
+      -0.415,
+      -0.791
      ],
      "wpos": [
-      -1.993,
-      2.394,
-      1.179
+      -2.024,
+      2.125,
+      1.215
      ],
      "pai": "RightFinger2_2"
     },
@@ -917,37 +917,37 @@
     },
     "LeftFinger4_1": {
      "up": [
-      0.1,
-      -0.988,
-      0.115
+      0.108,
+      -0.989,
+      0.105
      ],
      "look": [
-      -0.088,
-      -0.124,
-      -0.988
+      -0.097,
+      -0.115,
+      -0.989
      ],
      "wpos": [
-      2.015,
-      2.948,
-      0.958
+      2.035,
+      2.79,
+      0.978
      ],
      "pai": "LeftHand"
     },
     "RightFinger1_2": {
      "up": [
-      0.175,
-      -0.981,
-      0.078
+      0.134,
+      -0.989,
+      0.07
      ],
      "look": [
-      -0.159,
-      -0.106,
-      -0.981
+      -0.124,
+      -0.087,
+      -0.989
      ],
      "wpos": [
-      -2.041,
-      2.693,
-      0.986
+      -2.069,
+      2.484,
+      1.008
      ],
      "pai": "RightFinger1_1"
     },
@@ -971,37 +971,37 @@
     },
     "LeftFinger4_3": {
      "up": [
-      -0.637,
-      -0.77,
-      0.017
+      -0.6,
+      -0.8,
+      0.013
      ],
      "look": [
-      0.483,
-      -0.416,
-      -0.77
+      0.474,
+      -0.369,
+      -0.8
      ],
      "wpos": [
-      2.003,
-      2.504,
-      1.004
+      2.034,
+      2.256,
+      1.029
      ],
      "pai": "LeftFinger4_2"
     },
     "LeftFinger4_2": {
      "up": [
-      -0.176,
-      -0.981,
-      0.086
+      -0.135,
+      -0.988,
+      0.079
      ],
      "look": [
-      0.159,
-      -0.115,
-      -0.981
+      0.123,
+      -0.096,
+      -0.988
      ],
      "wpos": [
-      2.039,
-      2.705,
-      0.987
+      2.067,
+      2.499,
+      1.009
      ],
      "pai": "LeftFinger4_1"
     },
@@ -1025,19 +1025,19 @@
     },
     "HatTip2": {
      "up": [
-      0.235,
-      -0.97,
-      -0.059
+      0.226,
+      -0.972,
+      -0.068
      ],
      "look": [
-      -0.242,
-      0,
-      -0.97
+      -0.236,
+      0.013,
+      -0.972
      ],
      "wpos": [
-      0.64,
-      8.08,
-      0.49
+      0.84,
+      8.26,
+      0.44
      ],
      "pai": "HatTip1"
     },
@@ -1079,73 +1079,73 @@
     },
     "LeftFinger3_1": {
      "up": [
-      0.089,
-      -0.974,
-      0.211
+      0.097,
+      -0.975,
+      0.2
      ],
      "look": [
-      -0.071,
-      -0.217,
-      -0.974
+      -0.079,
+      -0.208,
+      -0.975
      ],
      "wpos": [
-      2.013,
-      2.928,
-      1.073
+      2.033,
+      2.769,
+      1.092
      ],
      "pai": "LeftHand"
     },
     "LeftFinger3_3": {
      "up": [
-      -0.644,
-      -0.762,
+      -0.607,
+      -0.791,
       0.07
      ],
      "look": [
-      0.459,
-      -0.457,
-      -0.762
+      0.449,
+      -0.415,
+      -0.791
      ],
      "wpos": [
-      1.994,
-      2.405,
-      1.177
+      2.025,
+      2.138,
+      1.212
      ],
      "pai": "LeftFinger3_2"
     },
     "HatTip1": {
      "up": [
-      0.911,
-      -0.245,
-      -0.333
+      0.95,
+      -0.18,
+      -0.257
      ],
      "look": [
-      -0.335,
-      -0.91,
-      -0.245
+      -0.23,
+      -0.957,
+      -0.18
      ],
      "wpos": [
-      0.12,
-      8.22,
-      0.68
+      0.1,
+      8.4,
+      0.64
      ],
      "pai": "Head"
     },
     "LeftFinger2_2": {
      "up": [
-      -0.199,
-      -0.946,
-      0.258
+      -0.158,
+      -0.954,
+      0.255
      ],
      "look": [
-      0.149,
-      -0.289,
-      -0.946
+      0.12,
+      -0.275,
+      -0.954
      ],
      "wpos": [
-      2.02,
-      2.67,
-      1.27
+      2.047,
+      2.452,
+      1.304
      ],
      "pai": "LeftFinger2_1"
     },
@@ -1169,55 +1169,55 @@
     },
     "LeftFinger1_3": {
      "up": [
-      -0.662,
-      -0.729,
-      0.176
+      -0.627,
+      -0.757,
+      0.187
      ],
      "look": [
-      0.41,
-      -0.548,
-      -0.729
+      0.399,
+      -0.518,
+      -0.757
      ],
      "wpos": [
-      1.937,
-      2.595,
-      1.444
+      1.964,
+      2.344,
+      1.497
      ],
      "pai": "LeftFinger1_2"
     },
     "RightFinger4_2": {
      "up": [
-      0.214,
-      -0.916,
+      0.174,
+      -0.925,
       0.339
      ],
      "look": [
-      -0.146,
-      -0.373,
-      -0.916
+      -0.12,
+      -0.362,
+      -0.925
      ],
      "wpos": [
-      -1.983,
-      2.801,
-      1.362
+      -2.008,
+      2.593,
+      1.4
      ],
      "pai": "RightFinger4_1"
     },
     "RightFinger2_2": {
      "up": [
-      0.186,
-      -0.967,
-      0.173
+      0.145,
+      -0.975,
+      0.168
      ],
      "look": [
-      -0.153,
-      -0.202,
-      -0.967
+      -0.121,
+      -0.186,
+      -0.975
      ],
      "wpos": [
-      -2.04,
-      2.636,
-      1.136
+      -2.068,
+      2.418,
+      1.164
      ],
      "pai": "RightFinger2_1"
     },
@@ -1241,55 +1241,55 @@
     },
     "LeftFinger2_3": {
      "up": [
-      -0.651,
-      -0.749,
-      0.122
+      -0.616,
+      -0.778,
+      0.127
      ],
      "look": [
-      0.435,
-      -0.5,
-      -0.749
+      0.425,
+      -0.464,
+      -0.778
      ],
      "wpos": [
-      1.97,
-      2.434,
-      1.334
+      2,
+      2.165,
+      1.381
      ],
      "pai": "LeftFinger2_2"
     },
     "RightFinger2_1": {
      "up": [
-      -0.089,
-      -0.974,
-      0.211
+      -0.097,
+      -0.975,
+      0.2
      ],
      "look": [
-      0.071,
-      -0.217,
-      -0.974
+      0.079,
+      -0.208,
+      -0.975
      ],
      "wpos": [
-      -2.013,
-      2.928,
-      1.073
+      -2.033,
+      2.769,
+      1.092
      ],
      "pai": "RightHand"
     },
     "RightFinger4_1": {
      "up": [
-      -0.058,
-      -0.917,
-      0.394
+      -0.066,
+      -0.92,
+      0.385
      ],
      "look": [
-      0.038,
-      -0.397,
-      -0.917
+      0.044,
+      -0.388,
+      -0.92
      ],
      "wpos": [
-      -1.969,
-      3.027,
-      1.265
+      -1.989,
+      2.865,
+      1.286
      ],
      "pai": "RightHand"
     }
@@ -1379,10 +1379,10 @@
   }
  },
  "conclusao": {
-  "ossos": "50/50 sobreviveram (pai RootPart = Part criada pelo upload; 7 Motor6D + AnimationController)",
-  "malhas": "corpo = 7 MeshParts skinned (uma por material), cada uma com SurfaceAppearance Cor/Normal/Rugosidade/Metal; mascaras e saco rigidos",
-  "orientacao": "o upload girou 180 graus em Y: Head em z = +0.56 e LeftFoot em x = +0.45 (esperado z -0.56 e x -0.45); a mascara fica em +Z do Head. No jogo: CFrame.Angles(0, math.pi, 0) no pivo (mesma licao do Wild Waters)",
-  "escala": "altura Head - pe = 6.12 studs e caixa 4.30 x 9.50 x 2.19 (inclui a RootPart); tamanhos das MeshParts batem com o Blender",
+  "versao": "corpo v2 (95723610737348); v1 73705084329864 substituido",
+  "ossos": "50 ossos sobreviveram (pai RootPart criada pelo upload; Motor6D + AnimationController)",
+  "malhas": "corpo = 7 MeshParts skinned (uma por material) com SurfaceAppearance; mascaras e saco rigidos",
+  "orientacao": "upload girou 180 graus em Y (Head em +Z, LeftFoot em +X): no jogo CFrame.Angles(0, math.pi, 0) no pivo",
   "nada_publicado": true
  }
 }

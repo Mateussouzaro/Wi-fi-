@@ -124,10 +124,14 @@ for p in me.polygons:
 
 # ------------------------------------------------------------------ attached pieces ----------------------------------
 g = SG.GeoW()
-wx, yf, yb = extent(4.56, bones=("LowerTorso", "UpperTorso"))
-print("waist extent", round(wx, 3), round(yf, 3), round(yb, 3))
-BELT_RX, BELT_RY = wx + 0.05, (yf - yb) / 2 + 0.05
-skirt_edges, skirt_hem, holes = SG.skirt(g, rng, 4.50, BELT_RX - 0.03, BELT_RY - 0.03)
+TORSO = [i for i, d in enumerate(dom) if d in ("UpperTorso", "LowerTorso") or d.endswith("UpperArm")]
+kdt = kdtree.KDTree(len(TORSO))
+for i in TORSO: kdt.insert(me.vertices[i].co, i)
+kdt.balance()
+BELT_RX, BELT_RY = 0.61, 0.50
+collar_pts, lapels = SG.coat_upper(g, rng)
+cuffs = [SG.sleeve(g, s_, nm, rng) for s_, nm in ((1, "Right"), (-1, "Left"))]
+skirt_edges, skirt_hem, holes = SG.skirt(g, rng, 4.50, 0.56, 0.45)
 SG.belt(g, 4.56, BELT_RX, BELT_RY, rng)
 boot_tops = []
 for s in (1, -1):
@@ -160,104 +164,94 @@ def tri_samples(pred, n):
 
 
 DOWN = V(0, 0, -1)
-# legs: shaggy black fur with frost tips (shorter on the thighs, which sit under the coat)
-for p, nrm in tri_samples(lambda c, d, n: ("Leg" in d) and 1.42 < c.z < 3.75, 155):
+GE = lambda: rng.choice(("geada", "geada2")); CZ = lambda: rng.choice(("cinza", "cinza2"))
+# legs: shaggy black locks with frost tips (seen in the coat's front split and under the hem)
+for p, nrm in tri_samples(lambda c, d, n: ("Leg" in d) and 1.45 < c.z < 3.6, 90):
     g.spec = ("copy", p.copy())
-    thigh = p.z > 2.5
-    SG.clump(g, p, nrm, DOWN + nrm * 0.25, rng.uniform(0.14, 0.24) if thigh else rng.uniform(0.22, 0.4),
-             rng.uniform(0.05, 0.09), "tufo", "Pelo", rng.choice(("geada", "geada2")), rng, droop=0.55, out=0.6,
-             twist=rng.uniform(-0.5, 0.5))
+    SG.clump(g, p, nrm, DOWN + nrm * 0.25, rng.uniform(0.26, 0.42), rng.uniform(0.12, 0.18), "tufo", "Pelo", GE(), rng,
+             droop=0.6, out=0.55, twist=rng.uniform(-0.5, 0.5))
 # chest fur in the coat opening
-for p, nrm in tri_samples(lambda c, d, n: d in ("UpperTorso", "LowerTorso") and opening(c) and 4.65 < c.z < 6.5, 34):
+for p, nrm in tri_samples(lambda c, d, n: d in ("UpperTorso", "LowerTorso") and opening(c) and 4.65 < c.z < 6.4, 14):
     g.spec = ("copy", p.copy())
-    SG.clump(g, p, nrm, DOWN, rng.uniform(0.15, 0.26), rng.uniform(0.09, 0.13), "tufo", "Pelo", "geada2", rng, droop=0.5, out=0.5)
-# neck
-for p, nrm in tri_samples(lambda c, d, n: d in ("Head", "UpperTorso") and 6.45 < c.z < 7.0, 26):
+    SG.clump(g, p, nrm, DOWN, rng.uniform(0.24, 0.34), rng.uniform(0.13, 0.18), "tufo", "Pelo", "geada2", rng, droop=0.55, out=0.45)
+# long dark hair: behind the head + wisps framing the mask, falling over the collar
+for p, nrm in tri_samples(lambda c, d, n: d == "Head" and c.z > 6.95 and c.y < 0.80, 36):
     g.spec = ("copy", p.copy())
-    SG.clump(g, p, nrm, DOWN + V(0, 0.2, 0), rng.uniform(0.2, 0.32), rng.uniform(0.1, 0.14), "tufo", "Pelo", "geada", rng, droop=0.5, out=0.6)
-# long black hair from under the hat, around the mask, over the shoulders
-mf = SG.mask_frame()
-for p, nrm in tri_samples(lambda c, d, n: d == "Head" and c.z > 6.95 and c.y < 0.80, 62):
-    g.spec = ("copy", p.copy())
-    L = rng.uniform(0.45, 0.85) * (1.0 if p.y < 0.8 else 0.75)
-    SG.clump(g, p, nrm, DOWN + V(0, -0.15, 0) + V(p.x, 0, 0) * 0.6, L, rng.uniform(0.08, 0.13), "cabelo", "Pelo", "cabelo", rng,
-             droop=0.85, out=0.45, segs=3, twist=rng.uniform(-0.4, 0.4))
+    SG.clump(g, p, nrm, DOWN + V(0, -0.15, 0) + V(p.x, 0, 0) * 0.6, rng.uniform(0.6, 0.95), rng.uniform(0.15, 0.22), "cabelo", "Pelo",
+             "cabelo", rng, droop=0.85, out=0.4, segs=3, twist=rng.uniform(-0.4, 0.4))
+for k in range(22):
+    s_ = 1 if k % 2 else -1
+    z = rng.uniform(7.05, 7.6)
+    p = V(s_ * rng.uniform(0.36, 0.46), rng.uniform(0.74, 0.98), z)
+    g.spec = ("fix", {"Head": 1.0})
+    SG.clump(g, p, V(s_, 0.15, 0.25), DOWN + V(s_ * 0.18, 0.05, 0), rng.uniform(0.55, 0.95), rng.uniform(0.12, 0.18), "cabelo", "Pelo",
+             "cabelo", rng, droop=0.9, out=0.3, segs=3, embed=0.0, twist=rng.uniform(-0.5, 0.5))
 # backs of the hands / wrists
-for p, nrm in tri_samples(lambda c, d, n: d.endswith("Hand") and n.dot(V(c.x, 0, 0).normalized()) > -0.2, 24):
+for p, nrm in tri_samples(lambda c, d, n: d.endswith("Hand") and n.dot(V(c.x, 0, 0).normalized()) > -0.2, 8):
     g.spec = ("copy", p.copy())
     hand_dir = (side(J["knuck"], 1 if p.x > 0 else -1) - side(J["wrist"], 1 if p.x > 0 else -1)).normalized()
-    SG.clump(g, p, nrm, hand_dir, rng.uniform(0.1, 0.16), rng.uniform(0.06, 0.09), "tufo", "Pelo", "geada", rng, droop=0.5, out=0.4)
-# claws (Pelo, region garra): curved cones from the fingertips, weighted to the last finger bone
+    SG.clump(g, p, nrm, hand_dir, rng.uniform(0.14, 0.2), rng.uniform(0.08, 0.11), "tufo", "Pelo", "geada", rng, droop=0.5, out=0.4)
+# claws: long curved talons from the fingertips, weighted to the last finger bone
 for s, nm in ((1, "Right"), (-1, "Left")):
     for i, (pts, claw, palm) in enumerate(SG.finger_chains(s)):
         g.spec = ("fix", {f"{nm}Finger{i + 1}_3": 1.0})
         rings = []
         for k, c in enumerate(claw):
             a = (claw[min(k + 1, len(claw) - 1)] - claw[max(k - 1, 0)]).normalized()
-            r = 0.038 * (1 - k / (len(claw) - 1)) ** 0.9 + 0.002
+            r = 0.032 * (1 - k / (len(claw) - 1)) ** 0.9 + 0.002
             rings.append(SG.ring_frame(c, a, r, 6, ref=palm))
-        tipv = claw[-1] + (claw[-1] - claw[-2]).normalized() * 0.05
+        tipv = claw[-1] + (claw[-1] - claw[-2]).normalized() * 0.06
         R = SG.loft_rings(g, rings, lambda ii, jj: SG.col("garra", ii / (len(claw) - 1), 0.5), MI["Pelo"],
                           ref_pts=[claw[k].lerp(claw[k + 1], 0.5) for k in range(len(claw) - 1)], cap0=False)
         ti = g.vert(tipv, SG.col("garra", 1.0, 0.5)); g.ref = (claw[-1], 1)
         for jj in range(6): g.face((R[-1][jj], ti, R[-1][(jj + 1) % 6]), mat=MI["Pelo"])
         g.ref = None
-# collar: thick grey fur shawl around the neckline and down the lapels to the belt
-for row in range(4):
-    n = 34 - row * 4
-    for k in range(n):
-        t = 2 * math.pi * (k + 0.5 * row) / n
-        guess = V(math.sin(t) * (0.52 - row * 0.02), 0.40 + math.cos(t) * 0.36, 6.50 - row * 0.13 + 0.12 * math.cos(t))
-        p, nrm = surf(guess)
-        g.spec = ("copy", p.copy())
-        outw = (V(math.sin(t), math.cos(t) * 0.8, 0.0) + V(0, 0, 0.55 - row * 0.3)).normalized()
-        SG.clump(g, p + nrm * 0.03, outw, DOWN, rng.uniform(0.26, 0.42) - row * 0.03, rng.uniform(0.08, 0.13), "gola", "Casaco",
-                 rng.choice(("cinza", "cinza2")), rng, droop=0.35, out=0.75, embed=0.0, twist=rng.uniform(-0.7, 0.7))
-for s in (1, -1):
-    for k in range(16):
-        z = 4.72 + (6.32 - 4.72) * k / 15 + rng.uniform(-0.03, 0.03)
-        w = 0.11 + (z - 4.6) * 0.105
-        p, nrm = surf(V(s * w, 0.6, z))
-        g.spec = ("copy", p.copy())
-        outw = (nrm + V(s * 0.5, 0.3, 0)).normalized()
-        SG.clump(g, p, outw, DOWN, rng.uniform(0.2, 0.32), rng.uniform(0.08, 0.12), "gola", "Casaco", rng.choice(("cinza", "cinza2")),
-                 rng, droop=0.45, out=0.7, embed=0.0, twist=rng.uniform(-0.6, 0.6))
-# sleeve cuffs (grey fur rings near the wrists)
-for s, nm in ((1, "Right"), (-1, "Left")):
-    el, wr = side(J["elbow"], s), side(J["wrist"], s)
-    a = (wr - el).normalized()
-    for row, tt in enumerate((0.86, 0.93)):
-        c = el.lerp(wr, tt)
-        for k in range(15):
-            t = 2 * math.pi * (k + 0.5 * row) / 15
-            ref = V(0, 0, 1) if abs(a.z) < 0.9 else V(1, 0, 0)
-            u = a.cross(ref).normalized(); w2 = a.cross(u)
+# thick fur ruff on the coat's collar rows (dense) + down the lapels
+cen_c = V(0, 0.45, 6.55)
+for row, (rr, nmax) in enumerate(((0, 40), (1, 34))):
+    ring = collar_pts[rr * 26:(rr + 1) * 26]
+    for k in range(nmax):
+        f = k / nmax * 25; j = int(f); p = ring[j].lerp(ring[min(j + 1, 25)], f - j)
+        outw = (p - cen_c); outw.z = 0; outw = (outw.normalized() + V(0, 0, 0.7 - row * 0.4)).normalized()
+        g.spec = ("torso", p.copy())
+        SG.clump(g, p, outw, DOWN, rng.uniform(0.42, 0.6), rng.uniform(0.27, 0.35), "gola", "Casaco", CZ(), rng,
+                 droop=0.45, out=0.7, embed=0.0, twist=rng.uniform(-0.7, 0.7))
+for (pl, pr) in lapels[:-2]:
+    for p in (pl, pr):
+        sgn = 1 if p.x > 0 else -1
+        g.spec = ("torso", p.copy())
+        SG.clump(g, p, V(-sgn * 0.5, 1, 0.2), DOWN, rng.uniform(0.32, 0.44), rng.uniform(0.24, 0.3), "gola", "Casaco", CZ(), rng,
+                 droop=0.5, out=0.7, embed=0.0, twist=rng.uniform(-0.6, 0.6))
+# thick fur cuffs on the bell sleeves
+for (c, a, r), nm in zip(cuffs, ("Right", "Left")):
+    for row in range(2):
+        for k in range(14):
+            t = 2 * math.pi * (k + 0.5 * row) / 14
+            ref = V(0, 1, 0); u = a.cross(ref).normalized(); w2 = a.cross(u)
             d = u * math.cos(t) + w2 * math.sin(t)
-            p, nrm = surf(c + d * 0.3)
-            g.spec = ("copy", p.copy())
-            SG.clump(g, p, (d + a * 0.5).normalized(), a, rng.uniform(0.16, 0.25), rng.uniform(0.07, 0.1), "gola", "Casaco",
-                     rng.choice(("cinza", "cinza2")), rng, droop=0.4, out=0.75, embed=0.0, twist=rng.uniform(-0.6, 0.6))
+            p = c - a * (0.05 + 0.1 * row) + d * (r - 0.01)
+            g.spec = ("arm", nm, 1.92)
+            SG.clump(g, p, (d + a * 0.6).normalized(), a + DOWN * 0.3, rng.uniform(0.3, 0.4), rng.uniform(0.22, 0.28), "gola", "Casaco",
+                     CZ(), rng, droop=0.45, out=0.75, embed=0.0, twist=rng.uniform(-0.6, 0.6))
 # boot cuffs
 for c in boot_tops:
-    for k in range(20):
-        t = 2 * math.pi * k / 20
+    for k in range(18):
+        t = 2 * math.pi * k / 18
         d = V(math.cos(t), math.sin(t), 0)
-        p = c + d * 0.25 + V(0, 0, 0.05 + rng.uniform(-0.03, 0.03))
+        p = c + d * 0.25 + V(0, 0, 0.06 + rng.uniform(-0.03, 0.03))
         g.spec = ("copy", p.copy())
-        SG.clump(g, p, d + V(0, 0, 0.4), DOWN + d * 0.3, rng.uniform(0.16, 0.26), rng.uniform(0.07, 0.1), "gola", "Casaco",
-                 rng.choice(("cinza", "cinza2")), rng, droop=0.5, out=0.75, embed=0.0, twist=rng.uniform(-0.6, 0.6))
+        SG.clump(g, p, d + V(0, 0, 0.4), DOWN + d * 0.3, rng.uniform(0.24, 0.34), rng.uniform(0.2, 0.26), "gola", "Casaco", CZ(), rng,
+                 droop=0.5, out=0.75, embed=0.0, twist=rng.uniform(-0.6, 0.6))
 # lapel fur down the skirt's front edges + ragged tufts along the hem
 for k, (p, (th, z, burnt, u)) in enumerate(skirt_edges):
-    if z < 2.2: continue
+    if z < 2.0: continue
     g.spec = ("skirt", th, z)
-    nrm = SG.skirt_normal(th) + V(0, 0.5, 0)
     sgn = 1 if p.x > 0 else -1
-    for q in range(2):
-        SG.clump(g, p + V(0, 0, -0.12 * q), (nrm + V(-sgn * 0.6, 0, 0)).normalized(), DOWN, rng.uniform(0.2, 0.3), rng.uniform(0.08, 0.12),
-                 "gola", "Casaco", rng.choice(("cinza", "cinza2")), rng, droop=0.45, out=0.7, embed=0.0, twist=rng.uniform(-0.6, 0.6))
-for p, (th, z, burnt, u) in skirt_hem[::2]:
+    SG.clump(g, p, (SG.skirt_normal(th) + V(-sgn * 0.6, 0.5, 0)).normalized(), DOWN, rng.uniform(0.32, 0.44), rng.uniform(0.24, 0.3),
+             "gola", "Casaco", CZ(), rng, droop=0.5, out=0.7, embed=0.0, twist=rng.uniform(-0.6, 0.6))
+for p, (th, z, burnt, u) in skirt_hem[::3]:
     g.spec = ("skirt", th, z)
-    SG.clump(g, p + V(0, 0, 0.08), SG.skirt_normal(th), DOWN, rng.uniform(0.12, 0.2), rng.uniform(0.08, 0.12), "gola", "Casaco",
+    SG.clump(g, p + V(0, 0, 0.08), SG.skirt_normal(th), DOWN, rng.uniform(0.18, 0.26), rng.uniform(0.1, 0.14), "gola", "Casaco",
              "cinza2", rng, droop=0.7, out=0.4, embed=0.0)
 
 pieces = g.obj("Pecas", mats)
@@ -295,12 +289,28 @@ for vi, (spec, v) in enumerate(zip(g.ws, pieces.data.vertices)):
     elif k == "copy": w = BW[near(spec[1] if spec[1] is not None else v.co)]
     elif k == "skirt": w = skirt_w(spec[1], spec[2])
     elif k == "hat": w = hat_w(spec[1])
+    elif k == "torso": w = BW[kdt.find(spec[1])[1]]
+    elif k == "arm":
+        nm, sp = spec[1], spec[2]
+        f0 = sstep(0.0, 0.14, sp); f1 = sstep(0.9, 1.1, sp)
+        w = {"UpperTorso": 1 - f0, nm + "UpperArm": f0 * (1 - f1), nm + "LowerArm": f0 * f1}
     for n, x in w.items():
         if x > 1e-4: pieces.vertex_groups[n].add([vi], x, "REPLACE")
 
 # delete body faces hidden inside the boots, then join everything into ONE skinned mesh
 bm = bmesh.new(); bm.from_mesh(me)
-kill = [f for f in bm.faces if all(v.co.z < 1.30 for v in f.verts) and abs(f.calc_center_median().x) > 0.15]
+bm.verts.ensure_lookup_table()
+def _dom(f):
+    acc = {}
+    for v in f.verts:
+        for k, w in BW[v.index].items(): acc[k] = acc.get(k, 0) + w
+    return max(acc, key=acc.get)
+kill = []
+for f in bm.faces:
+    c = f.calc_center_median(); d = _dom(f)
+    if all(v.co.z < 1.30 for v in f.verts) and abs(c.x) > 0.15: kill.append(f)            # inside the boots
+    elif d.endswith("UpperArm") or d.endswith("LowerArm"): kill.append(f)               # inside the sleeves
+    elif d in ("UpperTorso", "LowerTorso") and c.z < 6.6 and not opening(c): kill.append(f)   # under the coat shell
 bmesh.ops.delete(bm, geom=kill, context="FACES"); bm.to_mesh(me); bm.free()
 pieces.parent = rig
 bpy.ops.object.select_all(action="DESELECT"); pieces.select_set(True); body.select_set(True)

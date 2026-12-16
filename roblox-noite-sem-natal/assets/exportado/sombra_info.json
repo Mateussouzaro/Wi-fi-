@@ -1,7 +1,7 @@
 {
  "modelo": "O Sombra",
  "historia": "NOITE-SOMBRA",
- "tris_corpo": 14927,
+ "tris_corpo": 14928,
  "influencias_max": 4,
  "altura_studs": 8.5,
  "frente": "Blender +Y = Roblox -Z (antes do upload)",
@@ -9,52 +9,52 @@
   "Sombra_Olhos": {
    "tris": 200,
    "caixa_min_blender": [
-    -0.402,
+    -2.059,
     0.151,
-    6.19
+    2.783
    ],
    "caixa_max_blender": [
-    0.38,
-    1.054,
+    2.084,
+    1.225,
     7.447
    ]
   },
   "Sombra_Pelo": {
-   "tris": 5169,
+   "tris": 4442,
    "caixa_min_blender": [
-    -2.1,
-    -0.251,
+    -2.132,
+    -0.294,
     0.649
    ],
    "caixa_max_blender": [
-    2.125,
-    1.553,
+    2.157,
+    1.628,
     7.766
    ]
   },
   "Sombra_Casaco": {
-   "tris": 4350,
+   "tris": 4928,
    "caixa_min_blender": [
-    -2.148,
-    -0.635,
-    1.169
+    -2.397,
+    -1.041,
+    0.971
    ],
    "caixa_max_blender": [
-    2.155,
-    1.3,
-    6.659
+    2.372,
+    1.537,
+    6.78
    ]
   },
   "Sombra_Metal": {
    "tris": 528,
    "caixa_min_blender": [
     -0.745,
-    -0.257,
+    -0.52,
     0.265
    ],
    "caixa_max_blender": [
     0.745,
-    0.381,
+    0.625,
     4.715
    ]
   },
@@ -72,16 +72,16 @@
    ]
   },
   "Sombra_Gorro": {
-   "tris": 1432,
+   "tris": 1582,
    "caixa_min_blender": [
-    -1.018,
-    0.208,
-    7.137
+    -1.341,
+    0.039,
+    6.966
    ],
    "caixa_max_blender": [
-    0.616,
-    1.357,
-    8.503
+    0.799,
+    1.547,
+    8.758
    ]
   },
   "Sombra_Mascara": {
