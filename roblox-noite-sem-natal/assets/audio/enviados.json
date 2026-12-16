@@ -1,0 +1,92 @@
+{
+ "ambiente": {
+  "hash": "32cc08be9e80",
+  "id": "89694387298855",
+  "mod": "Reviewing"
+ },
+ "chave": {
+  "hash": "5dc7fba8a277",
+  "id": "139663539911429",
+  "mod": "Reviewing"
+ },
+ "coracao": {
+  "hash": "a35fd69470a6",
+  "id": "122568365222391",
+  "mod": "Reviewing"
+ },
+ "floco": {
+  "hash": "cfe031679958",
+  "id": "95049147400192",
+  "mod": "Reviewing"
+ },
+ "pagina": {
+  "hash": "b2b0eaec101f",
+  "id": "138976906089741",
+  "mod": "Reviewing"
+ },
+ "passos_jogador": {
+  "hash": "63c69767857c",
+  "id": "113836860851116",
+  "mod": "Reviewing"
+ },
+ "passos_sombra": {
+  "hash": "a614d08f7518",
+  "id": "140308964681058",
+  "mod": "Reviewing"
+ },
+ "pegadas": {
+  "hash": "65d2c3b9f37d",
+  "id": "89658284321450",
+  "mod": "Reviewing"
+ },
+ "perseguicao": {
+  "hash": "5f01d30cc872",
+  "id": "72883634237500",
+  "mod": "Reviewing"
+ },
+ "porta_bate": {
+  "hash": "374367f66eb4",
+  "id": "84362056244391",
+  "mod": "Reviewing"
+ },
+ "rangido": {
+  "hash": "d51d54b31c33",
+  "id": "98199722616326",
+  "mod": "Reviewing"
+ },
+ "risada": {
+  "hash": "66948df523a1",
+  "id": "80551324845460",
+  "mod": "Reviewing"
+ },
+ "sino": {
+  "hash": "44aff0c313ef",
+  "id": "74111986021543",
+  "mod": "Reviewing"
+ },
+ "sino_b": {
+  "hash": "cc8123f856ec",
+  "id": "95397438518874",
+  "mod": "Reviewing"
+ },
+ "sino_c": {
+  "hash": "3450a62c3e57",
+  "id": "100950283494739",
+  "mod": "Reviewing"
+ },
+ "susto": {
+  "hash": "30a7ef4036dc",
+  "id": "104525234127407",
+  "mod": "Reviewing"
+ },
+ "tensao": {
+  "hash": "b23611344638",
+  "id": "95452098302756",
+  "mod": "Reviewing"
+ },
+ "vento": {
+  "hash": "f383713892d6",
+  "id": "109350875454642",
+  "mod": "Reviewing"
+ }
+}
