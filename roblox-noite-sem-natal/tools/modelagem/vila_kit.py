@@ -80,7 +80,8 @@ class Kit:
                     uvs = [(0.5, 0.5)] * 4
                 else:
                     u0, v0, u1, v1 = uv
-                    uvs = [(u0 + (l[U] / size[U] + 0.5) * (u1 - u0), v0 + (l[Vv] / size[Vv] + 0.5) * (v1 - v0)) for l in corners]
+                    fu = -1 if (k == 1 and sg > 0) or (k == 0 and sg < 0) else 1     # read left-to-right from outside
+                    uvs = [(u0 + (fu * l[U] / size[U] + 0.5) * (u1 - u0), v0 + (l[Vv] / size[Vv] + 0.5) * (v1 - v0)) for l in corners]
                 s.face(part, pts, uvs)
         if coll: s.colbox(coll, c, size, R)
 

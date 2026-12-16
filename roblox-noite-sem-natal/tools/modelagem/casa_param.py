@@ -454,7 +454,12 @@ def casa_vila(k):
         ("sala", (-8.5, 0, base), [8.8, 9.9, 21]), ("corredor_escada", (0, 0, base), [7.6, 9.9, 21]), ("cozinha", (8.5, 0, base), [8.8, 9.9, 21]),
         ("quarto_1", (-8.5, 0, z1), [8.8, 10.1, 21]), ("corredor_cima", (0, 0, z1), [7.6, 10.1, 21]), ("quarto_2", (8.5, 0, z1), [8.8, 10.1, 21]))]
     # chimney (exterior, left wall) — goes through the hip eave
-    chamine(k, x0 - 1.7, x0, -7.0, -3.2, 34.5, 0.0, larga=(x0 - 2.2, x0, 9.0))
+    chamine(k, x0 - 2.0, x0, -7.3, -3.0, 33.6, 0.0, larga=(x0 - 2.6, x0, 9.0))
+    # small shed canopy over the back door (as in the reference back view)
+    cb = [(4.6, y0 - 3.2, 9.4), (11.4, y0 - 3.2, 9.4), (11.4, y0, 10.6), (4.6, y0, 10.6)]
+    k.placa("Telhado", cb, 0.25, uaxis=Vector((1, 0, 0))); neve_sheet(k, *cb, 0.26, 0.4, 5, 2); fascia(k, cb[0], cb[1]); pingentes(k, cb[0], cb[1], -0.35)
+    for xx in (4.9, 11.1): k.box("Madeira", (xx, y0 - 3.0, (base + 9.4) / 2 - 0.4), (0.4, 0.4, 9.4 - base - 0.8)); k.box("Tijolo", (xx, y0 - 3.0, 0.4), (0.7, 0.7, 0.8))
+    k.box("Madeira", (8.0, y0 - 1.6, base - 0.2), (6.4, 3.2, 0.4), coll="Collision_Floors")
     # porch
     py1 = y1 + 7.2
     k.box("Madeira", (0, (y1 + py1) / 2, base - 0.2), (W + 1.0, py1 - y1, 0.4), coll="Collision_Floors")
@@ -683,7 +688,7 @@ def materiais():
 def cena_noite(lamp=None, lamp_w=2600, solo=300):
     sc = bpy.context.scene
     w = bpy.data.worlds.new("Noite"); sc.world = w; w.use_nodes = True
-    bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (0.012, 0.018, 0.04, 1); bg.inputs[1].default_value = 1.0
+    bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (0.02, 0.03, 0.065, 1); bg.inputs[1].default_value = 1.0
     moon = bpy.data.objects.new("Lua", bpy.data.lights.new("Lua", "SUN")); sc.collection.objects.link(moon)
     moon.data.energy = 0.55; moon.data.color = (0.6, 0.72, 1.0); moon.data.angle = math.radians(1.0)
     moon.rotation_euler = (math.radians(52), 0, math.radians(-150))
@@ -795,8 +800,17 @@ def construir(nome, sem_render=False, rapido=False):
         # hide everything above the cut that would shadow the plan: render with a cut light below and camera clip
         topz = 200.0
         camera((c.x, c.y, topz), (c.x, c.y, 0), 50, orto=max(sz.x, sz.y) * 1.08, clip=topz - zc)
-        for o in objs.values():   # roof parts shadow the plan from the sun: make them invisible to shadow rays
+        for o in objs.values():   # no shadows from the clipped upper geometry; cut walls drawn by the dark wall proxy
             o.visible_shadow = False
+        cw = objs["Collision_Walls"]; cw.hide_render = False; cw.data.materials.clear(); cw.location.z = 0.06   # lift off the coplanar floor
+        mcut = bpy.data.materials.get("Corte") or bpy.data.materials.new("Corte"); mcut.use_nodes = True; mcut["corte"] = 1
+        mcut.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.03, 0.025, 0.02, 1); cw.data.materials.append(mcut)
+        for m in bpy.data.materials:
+            if m.get("corte") or not m.use_nodes or m.name == "ChaoNeve": continue
+            nt = m.node_tree; out = nt.nodes["Material Output"]; src = out.inputs[0].links[0].from_socket
+            mx = nt.nodes.new("ShaderNodeMixShader"); em = nt.nodes.new("ShaderNodeEmission"); em.inputs[0].default_value = (0.02, 0.015, 0.012, 1)
+            gm = nt.nodes.new("ShaderNodeNewGeometry"); nt.links.new(gm.outputs["Backfacing"], mx.inputs[0])
+            nt.links.new(src, mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0]); m["corte"] = 1
         render(pre + f"-{tag}.png", (900, 900) if not rapido else (500, 500), smp // 2)
     return info
 
