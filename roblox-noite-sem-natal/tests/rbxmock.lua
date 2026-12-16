@@ -317,7 +317,7 @@ VALID = {
 	StringValue = set(COMMON .. "Value"), IntValue = set(COMMON .. "Value"), NumberValue = set(COMMON .. "Value"), BoolValue = set(COMMON .. "Value"), CFrameValue = set(COMMON .. "Value"), ObjectValue = set(COMMON .. "Value"), Vector3Value = set(COMMON .. "Value"),
 	Tool = set(COMMON .. "ToolTip CanBeDropped RequiresHandle Grip ManualActivationOnly Enabled TextureId"),
 	Beam = set(COMMON .. "Attachment0 Attachment1 FaceCamera Width0 Width1 LightEmission LightInfluence Segments Color Transparency Texture TextureSpeed TextureLength TextureMode CurveSize0 CurveSize1 Enabled ZOffset Brightness"),
-	Sound = set(COMMON .. "SoundId Looped Volume Playing PlaybackSpeed RollOffMaxDistance RollOffMinDistance TimePosition"),
+	Sound = set(COMMON .. "SoundId Looped Volume Playing PlaybackSpeed RollOffMaxDistance RollOffMinDistance TimePosition SoundGroup RollOffMode"),
 	Camera = set(COMMON .. "CFrame FieldOfView CameraType CameraSubject Focus"),
 	ColorCorrectionEffect = set(COMMON .. "Enabled TintColor Saturation Contrast Brightness"),
 	RemoteEvent = set(COMMON), RemoteFunction = set(COMMON .. "OnServerInvoke OnClientInvoke"), BindableEvent = set(COMMON), BindableFunction = set(COMMON .. "OnInvoke"),
@@ -516,6 +516,8 @@ function Inst.UnbindFromRenderStep(o, name)
 	if raw._rs and raw._rs[name] then raw._rs[name].Disconnect() raw._rs[name] = nil end
 end
 function Inst.Raycast(_, origin, dir, params)
+	-- NOITE-FATIA: filtro Exclude (linha de visão / chão do Sombra) = mundo vazio no mock
+	if params and params.FilterType == "RaycastFilterType.Exclude" then return nil end
 	-- hits the top of the highest part of the filtered model below the ray
 	local best = nil
 	for _, root in ipairs(params and params.FilterDescendantsInstances or {}) do

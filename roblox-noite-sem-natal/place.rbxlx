@@ -3115,11 +3115,9 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ponto de entrada do servidor (esqueleto). Story: NOITE-SOMBRA
--- O Sombra é carregado por InsertService a partir de Ids.modelos.sombra_corpo (ver PROJECT_CONTEXT.md).
-local Ids = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Ids"))
-print("[NoiteSemNatal] servidor iniciado; universo", Ids.universo)
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: noite de lua, névoa fria azul, estrelas, correção de cor e brilho das lâmpadas (Story: NOITE-FATIA).
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ponto de entrada do servidor (Story: NOITE-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
+require(game:GetService("ServerStorage"):WaitForChild("Modules"):WaitForChild("Boot")).iniciar()
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: noite de lua, névoa fria azul, estrelas, correção de cor e brilho das lâmpadas (Story: NOITE-FATIA).
 -- O arquivo do lugar só define Technology = Future (build.py); TUDO o mais é escrito aqui. Barato no celular: sem
 -- SunRays, Bloom moderado, uma Atmosphere.
 local Ambiente = {}
@@ -3162,7 +3160,563 @@ function Ambiente.aplicar(L)
 end
 
 return Ambiente
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Esconderijos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: guarda-roupas e debaixo das camas (HidingSpot_* do kit) (Story: NOITE-FATIA). O servidor prende o
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: boot do servidor (padrão do Wild Waters: cada passo em xpcall com traceback, o boot nunca para no 1º
+-- erro; ServerStorage.Diagnostico para o smoke real) (Story: NOITE-FATIA).
+-- Ordem: serviços -> remotos -> TERRENO PRIMEIRO -> ambiente -> limites/cerca -> vila -> construções -> jogadores ->
+-- Sombra -> medo -> partida -> floresta (task.spawn) -> Heartbeat (portas e Sombra a 60 Hz; IA/partida a 10 Hz) ->
+-- Diagnostico + ServidorPronto. Nunca lê nem escreve Lighting.Technology nem Terrain.Decoration.
+local Boot = {}
+local atual = nil
+
+function Boot.diagnosticoVazio()
+	return { partes = 0, orcamento = 0, spawn = false, terreno = nil, malhas = {}, vila = nil, construcoes = false, floresta = nil, cerca = 0,
+		sombra = nil, rodada = nil, remotos = 0, luzes = 0, erros = {}, passos = {}, autoRun = false }
+end
+
+--- opts = { teste, areaTerreno {x0,x1,z0,z1}, semFloresta, florestaJa, esperar }
+function Boot.iniciar(opts)
+	opts = opts or {}
+	if atual then return atual end
+	local diag = Boot.diagnosticoVazio()
+	diag.autoRun = not opts.teste
+	local H = { diagnostico = diag }
+	atual = H
+	local function passo(nome, fn, ...)
+		local ok, err = xpcall(fn, debug.traceback, ...)
+		table.insert(diag.passos, nome .. (ok and ": ok" or ": ERRO"))
+		if not ok then
+			table.insert(diag.erros, nome .. ": " .. tostring(err))
+			warn("[Boot] " .. nome .. ": " .. tostring(err))
+		end
+		return ok
+	end
+	local jaFalhou = {}
+	local function seguro(nome, fn, ...)
+		local ok, err = pcall(fn, ...)
+		if not ok and not jaFalhou[nome] then
+			jaFalhou[nome] = true
+			table.insert(diag.erros, "passo/" .. nome .. ": " .. tostring(err))
+			warn("[Boot] passo/" .. nome .. ": " .. tostring(err))
+		end
+	end
+	local esperar = opts.esperar or function() task.wait() end
+	local RS, Players, RunService, SS, Mods, Config, pasta
+	local ctx = { agora = function() return workspace:GetServerTimeNow() end }
+	H.ctx = ctx
+	local rnd = Random.new(os.time() % 100000)
+	ctx.rng = function() return rnd:NextNumber() end
+	ctx.agendar = function(s, fn) task.delay(s, fn) end
+
+	passo("servicos", function()
+		RS = game:GetService("ReplicatedStorage")
+		Players = game:GetService("Players")
+		RunService = game:GetService("RunService")
+		SS = game:GetService("ServerStorage")
+		Mods = SS:WaitForChild("Modules")
+		Config = require(RS.Shared.Config)
+		ctx.Modelos = require(Mods.Modelos)
+		ctx.Portas = require(Mods.Portas)
+		ctx.Esconderijos = require(Mods.Esconderijos)
+		pcall(function() Players.MaxPlayers = Config.RODADA.MAX_JOGADORES end) -- só funciona via configuração do lugar (publicar.py --renomear)
+	end)
+	passo("remotos", function()
+		pasta = require(RS.Shared.Remotes).criar(RS)
+		ctx.remotos = pasta
+		diag.remotos = #pasta:GetChildren()
+	end)
+	passo("terreno", function()
+		local Mundo = require(Mods.Mundo)
+		diag.terreno = Mundo.terreno(workspace.Terrain, opts.areaTerreno, esperar)
+	end)
+	passo("ambiente", function()
+		require(Mods.Ambiente).aplicar(game:GetService("Lighting"))
+		local SoundService = game:GetService("SoundService")
+		for _, n in ipairs({ "Efeitos", "Musica" }) do
+			if not SoundService:FindFirstChild(n) then
+				local g = Instance.new("SoundGroup")
+				g.Name = n
+				g.Parent = SoundService
+			end
+		end
+	end)
+	passo("colisao", function()
+		local PS = game:GetService("PhysicsService")
+		for _, g in ipairs({ "Barreira", "Saguao", "Rodada" }) do pcall(function() PS:RegisterCollisionGroup(g) end) end
+		PS:CollisionGroupSetCollidable("Rodada", "Barreira", false)
+		PS:CollisionGroupSetCollidable("Saguao", "Barreira", true)
+	end)
+	local mapa = Instance.new("Folder")
+	mapa.Name = "Mapa"
+	mapa.Parent = workspace
+	H.mapa = mapa
+	passo("limites", function()
+		local Mundo = require(Mods.Mundo)
+		H.limites = Mundo.limites(mapa)
+		diag.cerca = Mundo.cerca(mapa, ctx.Modelos)
+	end)
+	passo("vila", function()
+		ctx.Vila = require(Mods.Vila)
+		diag.vila = ctx.Vila.construir(mapa, ctx.Modelos, ctx.Portas, ctx.Esconderijos)
+		diag.luzes = diag.vila.luzes
+	end)
+	passo("construcoes", function()
+		ctx.cons = require(Mods.Construcoes).construir(mapa)
+		ctx.cons.portao.abrir(false)
+		diag.construcoes = true
+	end)
+	passo("jogadores", function()
+		ctx.Jogadores = require(Mods.Jogadores).criar({ agora = ctx.agora,
+			estado = function(plr) return ctx.partida and ctx.partida.estado(plr) or "saguao" end,
+			aviso = function(plr, k) if ctx.partida then ctx.partida.aviso(plr, k) end end })
+	end)
+	-- jogadores (reais + falsos do smoke)
+	ctx.falsos = {}
+	ctx.jogadores = function()
+		local t = Players and Players:GetPlayers() or {}
+		for _, f in ipairs(ctx.falsos) do table.insert(t, f) end
+		return t
+	end
+	ctx.porId = function(uid)
+		for _, p in ipairs(ctx.jogadores()) do if p.UserId == uid then return p end end
+		return nil
+	end
+	passo("sombra", function()
+		local C = Config.SOMBRA
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local function filtro()
+			local t = { ctx.sombra and ctx.sombra.modelo or nil }
+			for _, p in ipairs(ctx.jogadores()) do if p.Character then table.insert(t, p.Character) end end
+			local it = workspace:FindFirstChild("Itens")
+			if it then table.insert(t, it) end
+			params.FilterDescendantsInstances = t
+		end
+		ctx.linha = function(a, b)
+			local hit = workspace:Raycast(a, b - a, params)
+			return hit == nil
+		end
+		ctx.chao = function(p)
+			local hit = workspace:Raycast(p, Vector3.new(0, -14, 0), params)
+			return hit and hit.Position.Y or nil
+		end
+		local PFS = game:GetService("PathfindingService")
+		ctx.caminho = function(a, b)
+			local path = PFS:CreatePath({ AgentRadius = C.PATH.RAIO, AgentHeight = C.PATH.ALTURA, AgentCanJump = false,
+				WaypointSpacing = C.PATH.ESPACO, Costs = { Porta = 1.5 } })
+			path:ComputeAsync(a + Vector3.new(0, 2.5, 0), b + Vector3.new(0, 2.5, 0))
+			if path.Status ~= Enum.PathStatus.Success then return nil end
+			local t = {}
+			for _, w in ipairs(path:GetWaypoints()) do table.insert(t, w.Position) end
+			return t
+		end
+		ctx.sombra = require(Mods.Sombra).criar({ raiz = workspace, Modelos = ctx.Modelos, Portas = ctx.Portas, Esconderijos = ctx.Esconderijos,
+			agora = ctx.agora, rng = ctx.rng, linha = ctx.linha, chao = ctx.chao, caminho = ctx.caminho, sincrono = opts.teste == true and opts.sincrono == true,
+			alvos = function() filtro() return ctx.partida and ctx.partida.alvos() or {} end,
+			ruidos = function() return ctx.Jogadores and ctx.Jogadores.ruidos() or {} end,
+			alvoValido = function(uid) return ctx.partida ~= nil and ctx.partida.alvoValido(uid) end,
+			aoPegar = function(uid) local p = ctx.porId(uid) if p and ctx.partida then ctx.partida.cair(p) end end,
+			aoChecar = function(spot, viu, devolver) if ctx.partida then ctx.partida.checar(spot, viu, devolver) else devolver("vazio") end end,
+			portaoAberto = function() return ctx.cons ~= nil and ctx.cons.portao.aberto end })
+		filtro()
+		local som = ctx.sombra.modelo:FindFirstChild("Sino", true)
+		local g = game:GetService("SoundService"):FindFirstChild("Efeitos")
+		if som and g then som.SoundGroup = g end
+	end)
+	passo("medo", function()
+		ctx.Medo = require(Mods.Medo).criar({ agora = ctx.agora, rng = ctx.rng, Vila = ctx.Vila, Portas = ctx.Portas, agendar = ctx.agendar,
+			enviar = function(ev) if pasta then pasta.Evento:FireAllClients(ev) end end,
+			progresso = function()
+				local o = ctx.partida and ctx.partida.o
+				return o and require(RS.Shared.Objetivos).progresso(o) or 0
+			end,
+			posicoes = function()
+				local t = {}
+				for _, a in ipairs(ctx.partida and ctx.partida.alvos() or {}) do table.insert(t, a.pos) end
+				return t
+			end })
+	end)
+	passo("partida", function()
+		ctx.partida = require(Mods.Partida).criar({ remotos = pasta, agora = ctx.agora, rng = ctx.rng, Jogadores = ctx.Jogadores, Sombra = ctx.sombra,
+			Itens = require(Mods.Itens), Modelos = ctx.Modelos, Vila = ctx.Vila, Portas = ctx.Portas, Esconderijos = ctx.Esconderijos, cons = ctx.cons,
+			Medo = ctx.Medo, raiz = workspace, jogadores = ctx.jogadores, porId = ctx.porId, agendar = ctx.agendar })
+		local P = ctx.partida
+		ctx.Portas.aoMudar = function(e, quem)
+			if quem ~= "medo" then ctx.Jogadores.ruido(e.centro, Config.SOMBRA.AUDICAO.PORTA, "porta", 0.8) end
+			if pasta then pasta.Evento:FireAllClients({ tipo = "porta", pos = e.centro, abriu = e.alvo > 0 }) end
+		end
+		for _, e in ipairs(ctx.Portas.lista) do
+			if e.prompt then
+				e.prompt.Triggered:Connect(function(plr)
+					local st = P.estado(plr)
+					if st == "vivo" or st == "saguao" or st == "espera" then ctx.Portas.alternar(e, plr) end
+				end)
+			end
+		end
+		for _, e in ipairs(ctx.Esconderijos.lista) do
+			e.prompt.Triggered:Connect(function(plr)
+				local ok, err = pcall(P.esconder, plr, e.id)
+				if not ok then warn("[Boot] esconder: " .. tostring(err)) end
+			end)
+		end
+		ctx.cons.portao.prompt.Triggered:Connect(function(plr)
+			local ok, err = pcall(P.portao, plr)
+			if not ok then warn("[Boot] portão: " .. tostring(err)) end
+		end)
+		pasta.Acao.OnServerEvent:Connect(function(plr, acao, a)
+			local ok, err = pcall(P.acao, plr, acao, a)
+			if not ok then warn("[Boot] Acao: " .. tostring(err)) end
+		end)
+		local function entrou(plr)
+			P.entrar(plr)
+			plr.CharacterAdded:Connect(function()
+				task.wait(0.2)
+				local ok, err = pcall(P.personagem, plr)
+				if not ok then warn("[Boot] personagem: " .. tostring(err)) end
+			end)
+			if plr.Character then P.personagem(plr) end
+		end
+		Players.PlayerAdded:Connect(function(plr)
+			local ok, err = pcall(entrou, plr)
+			if not ok then warn("[Boot] entrou: " .. tostring(err)) end
+		end)
+		for _, plr in ipairs(Players:GetPlayers()) do entrou(plr) end
+		Players.PlayerRemoving:Connect(function(plr) pcall(P.sair, plr) end)
+	end)
+	local function floresta()
+		passo("floresta", function() diag.floresta = require(Mods.Floresta).construir(mapa, ctx.Modelos, esperar) end)
+	end
+	if opts.semFloresta then diag.floresta = false elseif opts.florestaJa then floresta() else task.spawn(floresta) end
+
+	local acum = 0
+	local function laco(dt)
+		seguro("portas", ctx.Portas.passo, dt)
+		if ctx.sombra then seguro("sombra", ctx.sombra.passo, dt) end
+		acum += dt
+		if acum >= Config.SOMBRA.TICK then
+			local d = acum
+			acum = 0
+			if ctx.sombra then seguro("ia", ctx.sombra.tique) end
+			if ctx.Jogadores then seguro("jogadores", ctx.Jogadores.passo, d) end
+			if ctx.partida then seguro("partida", ctx.partida.passo) end
+			if ctx.Medo then seguro("medo", ctx.Medo.passo) end
+		end
+	end
+	H.passo = laco
+	passo("laco", function() RunService.Heartbeat:Connect(laco) end)
+
+	function H.diagnosticar()
+		local n, spawn = 0, false
+		for _, d in ipairs(workspace:GetDescendants()) do
+			if d:IsA("BasePart") then n = n + 1 end
+			if d:IsA("SpawnLocation") then spawn = true end
+		end
+		diag.partes, diag.spawn = n, spawn
+		diag.orcamento = Config.MUNDO.ORCAMENTO_PARTES
+		diag.malhas = table.clone(ctx.Modelos.estado)
+		local s = ctx.sombra
+		if s then
+			diag.sombra = { estado = s.ia.estado, ticks = s.diag.ticks, caminhos = s.diag.caminhos, falhas = s.diag.falhas, presos = s.diag.presos,
+				portas = s.diag.portas, ossos = s.info.ossos, partes = s.info.partes, malha = s.info.malha, mascaras = s.info.mascaras, saco = s.info.saco,
+				pos = { math.floor(s.pos.X), math.floor(s.pos.Y), math.floor(s.pos.Z) }, transicoes = table.clone(s.ia.log) }
+		end
+		diag.rodada = ctx.partida and ctx.partida.r.fase or nil
+		return diag
+	end
+	passo("diagnostico", function()
+		local bf = SS:FindFirstChild("Diagnostico") or Instance.new("BindableFunction")
+		bf.Name = "Diagnostico"
+		bf.OnInvoke = function() return H.diagnosticar() end
+		bf.Parent = SS
+		workspace:SetAttribute("ServidorPronto", true)
+		print(string.format("[NoiteSemNatal] pronto: %d passos, %d erros", #diag.passos, #diag.erros))
+	end)
+	return H
+end
+
+function Boot._reiniciar() atual = nil end
+
+return Boot
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Construcoes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o que o kit não tem, construído em Parts com intenção (Story: NOITE-FATIA): o ônibus quebrado do
+-- saguão (pisca-alerta, capô aberto soltando fumaça), o portão de ferro da prefeitura com muro de pedra e cadeado de 3
+-- fechaduras, a fachada da prefeitura e a igreja com a torre do relógio (fim do capítulo).
+local C = {}
+local RS = game:GetService("ReplicatedStorage")
+local Mapa = require(RS.Shared.Mapa)
+local Config = require(RS.Shared.Config)
+
+local function P(pai, nome, tam, cf, cor, mat, props)
+	local p = Instance.new("Part")
+	p.Name = nome
+	p.Anchored = true
+	p.Size = tam
+	p.CFrame = cf
+	p.Color = cor
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	for k, v in pairs(props or {}) do p[k] = v end
+	p.Parent = pai
+	return p
+end
+local function W(pai, nome, tam, cf, cor, mat)
+	local p = Instance.new("WedgePart")
+	p.Name, p.Anchored, p.Size, p.CFrame, p.Color, p.Material = nome, true, tam, cf, cor, mat or Enum.Material.SmoothPlastic
+	p.Parent = pai
+	return p
+end
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+local NEVE, PEDRA, PEDRA2, FERRO, MADEIRA = rgb(226, 234, 244), rgb(92, 96, 108), rgb(70, 74, 86), rgb(26, 26, 30), rgb(74, 50, 38)
+local M = Enum.Material
+
+local function texto(parte, face, txt, cor, fundo)
+	local g = Instance.new("SurfaceGui")
+	g.Face = face
+	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	g.PixelsPerStud = 40
+	g.LightInfluence = 0.6
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = fundo and 0 or 1
+	t.BackgroundColor3 = fundo or rgb(0, 0, 0)
+	t.Text = txt
+	t.TextScaled = true
+	t.Font = Enum.Font.Fantasy
+	t.TextColor3 = cor
+	t.Parent = g
+	g.Parent = parte
+	return g
+end
+
+function C.onibus(raiz)
+	local o = Mapa.SAGUAO.onibus
+	local m = Instance.new("Model")
+	m.Name = "Onibus"
+	m.Parent = raiz
+	local base = CFrame.new(o[1], 0, o[2]) * CFrame.Angles(0, o[3], 0.03)
+	local amarelo, preto = rgb(178, 142, 58), rgb(22, 22, 24)
+	local corpo = P(m, "Carroceria", Vector3.new(8.6, 7.4, 32), base * CFrame.new(0, 5.2, 0), amarelo, M.Metal)
+	P(m, "Teto", Vector3.new(8.8, 0.9, 32.2), base * CFrame.new(0, 9.3, 0), NEVE, M.Snow)
+	P(m, "Saia", Vector3.new(8.7, 1.2, 32.1), base * CFrame.new(0, 2, 0), preto, M.Metal)
+	for _, s in ipairs({ -1, 1 }) do
+		P(m, "Janelas", Vector3.new(0.2, 2.6, 26), base * CFrame.new(s * 4.35, 6.6, 1.5), rgb(18, 24, 34), M.Glass, { Transparency = 0.1, Reflectance = 0.25 })
+		for _, z in ipairs({ -11, -8, 9, 12 }) do
+			P(m, "Roda", Vector3.new(1.3, 3.4, 3.4), base * CFrame.new(s * 4, 1.7, z) * CFrame.Angles(0, 0, math.pi / 2), preto, M.Rubber, { Shape = Enum.PartType.Cylinder })
+		end
+	end
+	P(m, "ParaBrisa", Vector3.new(7.6, 3.2, 0.2), base * CFrame.new(0, 6.6, -16.05), rgb(24, 30, 40), M.Glass, { Transparency = 0.15, Reflectance = 0.3 })
+	P(m, "ParaChoque", Vector3.new(9, 1, 0.8), base * CFrame.new(0, 1.6, -16.2), preto, M.Metal)
+	local capo = P(m, "CapoAberto", Vector3.new(7.4, 0.3, 4.2), base * CFrame.new(0, 6.4, -17.6) * CFrame.Angles(math.rad(55), 0, 0), amarelo, M.Metal)
+	local motor = P(m, "Motor", Vector3.new(6, 2, 3), base * CFrame.new(0, 3.8, -17.4), rgb(40, 38, 36), M.DiamondPlate)
+	local fumaca = Instance.new("ParticleEmitter")
+	fumaca.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	fumaca.Rate, fumaca.Lifetime, fumaca.Speed = 3, NumberRange.new(3, 5), NumberRange.new(2, 4)
+	fumaca.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 6) })
+	fumaca.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) })
+	fumaca.Color = ColorSequence.new(rgb(90, 90, 96))
+	fumaca.LightInfluence = 1
+	fumaca.Acceleration = Vector3.new(1.5, 1, 0)
+	fumaca.Parent = motor
+	-- faróis (um queimado) e pisca-alerta laranja (o cliente faz piscar: atributo Pisca)
+	local farol = P(m, "Farol", Vector3.new(1.2, 1, 0.3), base * CFrame.new(-3, 3.4, -16.25), rgb(255, 240, 200), M.Neon)
+	local sl = Instance.new("SpotLight")
+	sl.Face, sl.Range, sl.Angle, sl.Brightness, sl.Color = Enum.NormalId.Front, 40, 50, 2.5, rgb(255, 236, 200)
+	sl.Parent = farol
+	P(m, "FarolQuebrado", Vector3.new(1.2, 1, 0.3), base * CFrame.new(3, 3.4, -16.25), rgb(30, 30, 30), M.Glass)
+	for _, pos in ipairs({ Vector3.new(-4.3, 8.4, -15.8), Vector3.new(4.3, 8.4, -15.8), Vector3.new(-4.3, 8.4, 15.8), Vector3.new(4.3, 8.4, 15.8) }) do
+		local pa = P(m, "PiscaAlerta", Vector3.new(0.5, 0.5, 0.5), base * CFrame.new(pos), rgb(255, 140, 30), M.Neon)
+		pa:SetAttribute("Pisca", "alerta")
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = rgb(255, 130, 40), 9, 1.2
+		l.Parent = pa
+	end
+	local placa = P(m, "Letreiro", Vector3.new(0.1, 1.4, 14), base * CFrame.new(-4.42, 8.2, 2), rgb(30, 30, 34), M.SmoothPlastic)
+	texto(placa, Enum.NormalId.Left, "TURISMO SERRA NEVADA", rgb(240, 230, 200))
+	-- spawn ao lado da porta do ônibus
+	local sp = Instance.new("SpawnLocation")
+	sp.Name = "SpawnSaguao"
+	sp.Anchored, sp.Neutral, sp.Duration, sp.Transparency, sp.CanCollide = true, true, 0, 1, false
+	sp.Size = Vector3.new(8, 1, 8)
+	local s = Mapa.SAGUAO.spawn
+	sp.CFrame = CFrame.new(s[1], 0.4, s[2])
+	local dec = sp:FindFirstChildOfClass("Decal")
+	if dec then dec:Destroy() end
+	sp.Parent = m
+	-- fogueira de sinalização (luz quente no saguão)
+	local brasa = P(m, "Sinalizador", Vector3.new(0.6, 0.6, 0.6), CFrame.new(-6, 0.9, 222), rgb(255, 60, 40), M.Neon)
+	local lb = Instance.new("PointLight")
+	lb.Color, lb.Range, lb.Brightness = rgb(255, 80, 60), 18, 1.6
+	lb.Parent = brasa
+	local fogo = Instance.new("ParticleEmitter")
+	fogo.Texture = "rbxasset://textures/particles/fire_main.dds"
+	fogo.Rate, fogo.Lifetime, fogo.Speed = 18, NumberRange.new(0.4, 0.8), NumberRange.new(2, 4)
+	fogo.Size = NumberSequence.new(0.7, 0)
+	fogo.Color = ColorSequence.new(rgb(255, 90, 50))
+	fogo.LightEmission = 1
+	fogo.Parent = brasa
+	return { modelo = m, spawn = sp, corpo = corpo, capo = capo }
+end
+
+--- portão da prefeitura: muro de pedra de lado a lado, 2 folhas de ferro, cadeado com prompt -> { abrir(), cadeado, prompt }
+function C.portao(raiz)
+	local G = Mapa.PORTAO
+	local m = Instance.new("Model")
+	m.Name = "Portao"
+	m.Parent = raiz
+	local z = G.z
+	local meia = G.largura / 2
+	local X0, X1 = Config.MUNDO.X[1], Config.MUNDO.X[2]
+	for _, s in ipairs({ -1, 1 }) do
+		local x0, x1 = s * (meia + 2), s > 0 and X1 or X0
+		local lx = math.abs(x1 - x0)
+		local cx = (x0 + x1) / 2
+		P(m, "Muro", Vector3.new(lx, 10, 3), CFrame.new(cx, 5, z), PEDRA, M.Cobblestone)
+		P(m, "MuroNeve", Vector3.new(lx, 0.8, 3.6), CFrame.new(cx, 10.3, z), NEVE, M.Snow)
+		P(m, "Pilar", Vector3.new(4, 15, 4), CFrame.new(s * (meia + 2), 7.5, z), PEDRA2, M.Slate)
+		P(m, "PilarTopo", Vector3.new(5, 1, 5), CFrame.new(s * (meia + 2), 15.4, z), PEDRA, M.Slate)
+		P(m, "PilarNeve", Vector3.new(4.6, 0.7, 4.6), CFrame.new(s * (meia + 2), 16.2, z), NEVE, M.Snow)
+		local lamp = P(m, "Lampiao", Vector3.new(1, 1.4, 1), CFrame.new(s * (meia + 2), 13.2, z + 2.3), rgb(255, 170, 90), M.Neon)
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = rgb(255, 170, 90), 18, 1.4
+		l.Parent = lamp
+	end
+	local folhas = {}
+	for _, s in ipairs({ -1, 1 }) do
+		local f = Instance.new("Model")
+		f.Name = "Folha"
+		f.Parent = m
+		local h = Vector3.new(s * meia, 0, z)
+		local partes = {}
+		local larg = meia - 0.2
+		for i = 0, 7 do
+			local x = s * (meia - 0.5 - i * larg / 7.5)
+			table.insert(partes, P(f, "Barra", Vector3.new(0.35, 11, 0.35), CFrame.new(x, 5.8, z), FERRO, M.Metal))
+		end
+		for _, y in ipairs({ 1.4, 6, 10.8 }) do
+			table.insert(partes, P(f, "Travessa", Vector3.new(larg, 0.45, 0.45), CFrame.new(s * (meia - larg / 2), y, z), FERRO, M.Metal))
+		end
+		local rel = {}
+		for i, p in ipairs(partes) do rel[i] = CFrame.new(h):ToObjectSpace(p.CFrame) end
+		table.insert(folhas, { partes = partes, rel = rel, h = h, s = s })
+	end
+	local bloqueio = P(m, "Bloqueio", Vector3.new(G.largura, 14, 1.2), CFrame.new(0, 7, z), FERRO, M.Metal, { Transparency = 1 })
+	local cadeado = P(m, "Cadeado", Vector3.new(1.8, 2.2, 0.8), CFrame.new(0, 5.4, z + 0.6), rgb(176, 132, 52), M.Metal)
+	local furos = {}
+	for i = 1, 3 do
+		furos[i] = P(m, "Fechadura" .. i, Vector3.new(0.3, 0.3, 0.1), CFrame.new((i - 2) * 0.5, 5.2, z + 1.02), rgb(10, 10, 10), M.SmoothPlastic)
+	end
+	local pr = Instance.new("ProximityPrompt")
+	pr.Name = "PromptPortao"
+	pr.ActionText, pr.ObjectText = "Destrancar", "Portão da Prefeitura"
+	pr.HoldDuration, pr.MaxActivationDistance, pr.RequiresLineOfSight = 1.2, 10, false
+	pr.Style = Enum.ProximityPromptStyle.Custom
+	pr.Parent = cadeado
+	local placa = P(m, "PlacaPortao", Vector3.new(10, 1.6, 0.3), CFrame.new(0, 12.6, z + 0.4), rgb(28, 22, 20), M.Wood)
+	texto(placa, Enum.NormalId.Back, "PREFEITURA  ·  IGREJA", rgb(230, 200, 140))
+	local obj = { modelo = m, cadeado = cadeado, prompt = pr, aberto = false, furos = furos, bloqueio = bloqueio }
+	function obj.marcarChaves(n)
+		for i, f in ipairs(furos) do
+			f.Color = i <= n and rgb(255, 196, 90) or rgb(10, 10, 10)
+			f.Material = i <= n and M.Neon or M.SmoothPlastic
+		end
+	end
+	function obj.pose(a)
+		for _, f in ipairs(folhas) do
+			local base = CFrame.new(f.h) * CFrame.Angles(0, f.s * a, 0)
+			for i, p in ipairs(f.partes) do p.CFrame = base * f.rel[i] end
+		end
+	end
+	function obj.abrir(sim)
+		obj.aberto = sim
+		obj.pose(sim and math.rad(-100) or 0)
+		bloqueio.CanCollide = not sim
+		cadeado.Transparency = sim and 1 or 0
+		pr.Enabled = not sim
+		if not sim then obj.marcarChaves(0) end
+	end
+	return obj
+end
+
+function C.prefeitura(raiz)
+	local m = Instance.new("Model")
+	m.Name = "FachadaPrefeitura"
+	m.Parent = raiz
+	local cf = Mapa.cfPrefeitura()
+	local placa = P(m, "PlacaPrefeitura", Vector3.new(12, 2.2, 0.4), cf * CFrame.new(0, 10.4, -12.4), rgb(36, 28, 24), M.Wood)
+	texto(placa, Enum.NormalId.Front, "PREFEITURA", rgb(236, 206, 150))
+	for _, s in ipairs({ -1, 1 }) do
+		P(m, "Coluna", Vector3.new(1.4, 10, 1.4), cf * CFrame.new(s * 6.2, 5, -12.6), rgb(200, 200, 206), M.Marble, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(10, 1.4, 1.4), CFrame = cf * CFrame.new(s * 6.2, 5, -12.6) * CFrame.Angles(0, 0, math.pi / 2) })
+	end
+	P(m, "Degrau", Vector3.new(14, 0.6, 3), cf * CFrame.new(0, 0.3, -13.6), PEDRA, M.Slate)
+	return m
+end
+
+--- igreja com torre do relógio voltada para o sul -> { modelo, relogio, telhado (onde O Sombra aparece no fim) }
+function C.igreja(raiz)
+	local I = Mapa.IGREJA
+	local m = Instance.new("Model")
+	m.Name = "Igreja"
+	m.Parent = raiz
+	local o = CFrame.new(I.x, 0, I.z)
+	local frente = I.frente
+	local L, A, Cp = 26, 20, 40 -- largura, altura das paredes, comprimento da nave
+	local naveZ = frente - 10 - Cp / 2
+	P(m, "Nave", Vector3.new(L, A, Cp), o * CFrame.new(0, A / 2, naveZ), PEDRA, M.Slate)
+	for _, s in ipairs({ -1, 1 }) do
+		W(m, "Telhado", Vector3.new(Cp + 2, 11, L / 2 + 1), o * CFrame.new(s * (L / 4 + 0.5), A + 5.5, naveZ) * CFrame.Angles(0, s * math.pi / 2, 0), rgb(48, 40, 44), M.WoodPlanks)
+		W(m, "TelhadoNeve", Vector3.new(Cp + 2.2, 1.4, L / 2 + 1.4), o * CFrame.new(s * (L / 4 + 0.5), A + 11.2, naveZ) * CFrame.Angles(0, s * math.pi / 2, 0), NEVE, M.Snow)
+		for k = 0, 3 do
+			local vit = P(m, "Vitral", Vector3.new(0.3, 8, 3), o * CFrame.new(s * (L / 2 + 0.05), 9, naveZ - 14 + k * 9.3), ({ rgb(150, 40, 50), rgb(40, 110, 70), rgb(60, 70, 160), rgb(170, 130, 50) })[k + 1], M.Neon, { Transparency = 0.35 })
+			vit.CastShadow = false
+		end
+	end
+	-- torre do relógio na fachada
+	local T = 11
+	local tz = frente - T / 2
+	P(m, "Torre", Vector3.new(T, 46, T), o * CFrame.new(0, 23, tz), PEDRA2, M.Slate)
+	P(m, "Cornija", Vector3.new(T + 1.2, 1.2, T + 1.2), o * CFrame.new(0, 46.6, tz), PEDRA, M.Slate)
+	P(m, "Campanario", Vector3.new(T - 1, 8, T - 1), o * CFrame.new(0, 51, tz), rgb(36, 36, 44), M.Slate)
+	local sino = P(m, "Sino", Vector3.new(3, 3.4, 3), o * CFrame.new(0, 51, tz), rgb(170, 130, 60), M.Metal, { Shape = Enum.PartType.Ball })
+	for _, a in ipairs({ 0, math.pi / 2, math.pi, -math.pi / 2 }) do
+		local cfa = o * CFrame.new(0, 55, tz) * CFrame.Angles(0, a, 0)
+		W(m, "Pinaculo", Vector3.new(T, 16, T / 2), cfa * CFrame.new(0, 8, -T / 4), rgb(40, 36, 44), M.Slate)
+	end
+	local relogio = {}
+	for _, a in ipairs({ 0, math.pi / 2, -math.pi / 2 }) do
+		local cfa = o * CFrame.new(0, 38, tz) * CFrame.Angles(0, a + math.pi, 0) * CFrame.new(0, 0, -T / 2 - 0.25)
+		local face = P(m, "Relogio", Vector3.new(0.4, 7, 7), cfa * CFrame.Angles(0, math.pi / 2, 0), rgb(255, 232, 180), M.Neon, { Shape = Enum.PartType.Cylinder })
+		face.CastShadow = false
+		P(m, "Ponteiro", Vector3.new(0.4, 3, 0.2), cfa * CFrame.new(0, 1.3, -0.3), FERRO, M.Metal)
+		P(m, "Ponteiro", Vector3.new(0.3, 0.3, 2.4), cfa * CFrame.new(0.9, 0, -0.3) * CFrame.Angles(0, math.pi / 2, 0), FERRO, M.Metal)
+		table.insert(relogio, face)
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = rgb(255, 220, 160), 20, 1
+		l.Parent = face
+	end
+	-- portas da igreja (fechadas) e escadaria
+	P(m, "PortaIgreja", Vector3.new(6, 10, 0.6), o * CFrame.new(0, 5, frente + 0.1), MADEIRA, M.Wood)
+	P(m, "Arco", Vector3.new(7.2, 1.2, 0.9), o * CFrame.new(0, 10.6, frente + 0.2), PEDRA, M.Slate)
+	for k = 1, 3 do P(m, "Degrau", Vector3.new(14 - k, 0.6, 2), o * CFrame.new(0, 0.3 + (3 - k) * 0.6, frente + 1 + k * 1.8 - 1.8), PEDRA, M.Slate) end
+	local lanterna = P(m, "LanternaPorta", Vector3.new(0.8, 1.2, 0.8), o * CFrame.new(-4, 8, frente + 0.7), rgb(255, 170, 90), M.Neon)
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness = rgb(255, 170, 90), 16, 1.3
+	l.Parent = lanterna
+	local telhado = o * CFrame.new(0, 47.5, tz + T / 2 - 1)
+	return { modelo = m, relogio = relogio, sino = sino, telhado = telhado }
+end
+
+function C.construir(raiz)
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Construcoes"
+	pasta.Parent = raiz
+	local r = {}
+	r.onibus = C.onibus(pasta)
+	r.portao = C.portao(pasta)
+	r.prefeitura = C.prefeitura(pasta)
+	r.igreja = C.igreja(pasta)
+	return r
+end
+
+return C
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Esconderijos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: guarda-roupas e debaixo das camas (HidingSpot_* do kit) (Story: NOITE-FATIA). O servidor prende o
 -- personagem dentro (HumanoidRootPart ancorado), marca o atributo Escondido no Player (o cliente põe a câmera lá dentro)
 -- e o Sombra nunca vê quem está escondido; ele só acha se checar o esconderijo e o jogador falhar no "prenda a respiração".
 local E = {}
@@ -3268,7 +3822,7 @@ end
 function E._reiniciar() E.lista, E.porId = {}, {} end
 
 return E
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Floresta</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: muralha de pinheiros escuros em volta da vila (Story: NOITE-FATIA). Abetos do Wild Waters
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Floresta</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: muralha de pinheiros escuros em volta da vila (Story: NOITE-FATIA). Abetos do Wild Waters
 -- (veg_arvores, malha NOSSA enviada pelo mesmo criador; a sonda real confirmou que carrega neste universo), em anel além
 -- da cerca e alguns dentro do limite, longe das ruas. Reserva: pinheiro de Parts (cunhas) se a malha não carregar.
 local Floresta = {}
@@ -3366,7 +3920,401 @@ function Floresta.construir(raiz, Modelos, esperar)
 end
 
 return Floresta
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: malhas enviadas (Ids.modelos) por InsertService, com o giro do upload desfeito (Story: NOITE-FATIA).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Itens</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: itens da rodada (Story: NOITE-FATIA): chaves de latão (malha vila_chave com brilho âmbar), páginas
+-- do Diário do Prefeito (papel com texto) e pilhas da lanterna, nos pontos sorteados (Mapa.sortear). Cada um tem um
+-- ProximityPrompt; quem decide é a Partida (Objetivos valida etapa e distância).
+local Itens = {}
+
+function Itens.criar(raiz, sorteio, Modelos, aoAcionar)
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Itens"
+	pasta.Parent = raiz
+	local r = { pasta = pasta, chaves = {}, paginas = {}, pilhas = {} }
+	local function prompt(pai, acao, obj, tipo, i, segurar)
+		local pr = Instance.new("ProximityPrompt")
+		pr.Name = "PromptItem"
+		pr.ActionText, pr.ObjectText = acao, obj
+		pr.HoldDuration, pr.MaxActivationDistance, pr.RequiresLineOfSight = segurar or 0.4, 8, false
+		pr.Style = Enum.ProximityPromptStyle.Custom
+		pr:SetAttribute("Item", tipo)
+		pr:SetAttribute("Indice", i)
+		pr.Parent = pai
+		pr.Triggered:Connect(function(plr) aoAcionar(tipo, i, plr) end)
+		return pr
+	end
+	local function brilho(pai, cor, alcance)
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows = cor, alcance, 0.9, false
+		l.Parent = pai
+		local s = Instance.new("ParticleEmitter")
+		s.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		s.Rate, s.Lifetime, s.Speed = 2, NumberRange.new(0.8, 1.4), NumberRange.new(0.3, 0.6)
+		s.Size = NumberSequence.new(0.25, 0)
+		s.Color = ColorSequence.new(cor)
+		s.LightEmission = 1
+		s.Parent = pai
+	end
+	local function base(pos, nome)
+		local p = Instance.new("Part")
+		p.Name = nome
+		p.Anchored, p.CanCollide, p.CanTouch = true, false, false
+		p.Size = Vector3.new(1, 1, 1)
+		p.Transparency = 1
+		p.CFrame = CFrame.new(pos)
+		p.Parent = pasta
+		return p
+	end
+	for i, c in ipairs(sorteio.chaves) do
+		local b = base(c.pos, "Chave" .. i)
+		local m = Modelos and Modelos.colocar("vila_chave", CFrame.new(c.pos - Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, i * 1.9, 0) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, -0.3, 0), b, "Malha")
+		if m then
+			for _, d in ipairs(m:GetDescendants()) do if d:IsA("BasePart") then d.CanCollide, d.CanQuery = false, false end end
+		else
+			local p = Instance.new("Part")
+			p.Name = "ChaveReserva"
+			p.Anchored, p.CanCollide = true, false
+			p.Size, p.Color, p.Material = Vector3.new(2.4, 0.25, 0.7), Color3.fromRGB(200, 160, 70), Enum.Material.Metal
+			p.CFrame = CFrame.new(c.pos - Vector3.new(0, 0.45, 0))
+			p.Parent = b
+		end
+		brilho(b, Color3.fromRGB(255, 196, 100), 7)
+		r.chaves[i] = { parte = b, prompt = prompt(b, "Pegar", "Chave de latão", "chave", i) }
+	end
+	for i, p in ipairs(sorteio.paginas) do
+		local b = base(p.pos, "Pagina" .. i)
+		local papel = Instance.new("Part")
+		papel.Name = "Papel"
+		papel.Anchored, papel.CanCollide = true, false
+		papel.Size, papel.Color, papel.Material = Vector3.new(1.2, 0.05, 1.6), Color3.fromRGB(226, 214, 184), Enum.Material.SmoothPlastic
+		if p.comodo == "porta" then
+			papel.CFrame = CFrame.new(p.pos) * CFrame.Angles(math.pi / 2, 0, 0.08)
+		else
+			papel.CFrame = CFrame.new(p.pos - Vector3.new(0, 0.55, 0)) * CFrame.Angles(0, i * 2.3, 0)
+		end
+		papel.Parent = b
+		local g = Instance.new("SurfaceGui")
+		g.Face = Enum.NormalId.Top
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = 60
+		local t = Instance.new("TextLabel")
+		t.Size, t.BackgroundTransparency = UDim2.fromScale(1, 1), 1
+		t.Text = "Diário do Prefeito\n~~~~~~~~\n~~~~~~"
+		t.TextScaled, t.Font, t.TextColor3 = true, Enum.Font.IndieFlower, Color3.fromRGB(70, 40, 30)
+		t.Parent = g
+		g.Parent = papel
+		brilho(b, Color3.fromRGB(230, 220, 190), 6)
+		r.paginas[i] = { parte = b, prompt = prompt(b, "Ler", "Página do diário", "pagina", i) }
+	end
+	for i, p in ipairs(sorteio.pilhas or {}) do
+		local b = base(p.pos, "Pilha" .. i)
+		local pi = Instance.new("Part")
+		pi.Name = "PilhaCorpo"
+		pi.Anchored, pi.CanCollide, pi.Shape = true, false, Enum.PartType.Cylinder
+		pi.Size, pi.Color, pi.Material = Vector3.new(1.1, 0.5, 0.5), Color3.fromRGB(40, 120, 60), Enum.Material.SmoothPlastic
+		pi.CFrame = CFrame.new(p.pos - Vector3.new(0, 0.55, 0)) * CFrame.Angles(0, i, 0)
+		pi.Parent = b
+		brilho(b, Color3.fromRGB(140, 255, 160), 5)
+		r.pilhas[i] = { parte = b, prompt = prompt(b, "Pegar", "Pilhas", "pilha", i, 0.2) }
+	end
+	function r.remover(tipo, i)
+		local lista = r[tipo == "chave" and "chaves" or (tipo == "pagina" and "paginas" or "pilhas")]
+		local it = lista and lista[i]
+		if it and it.parte then
+			it.parte:Destroy()
+			it.parte = nil
+		end
+	end
+	function r.destruir() pasta:Destroy() end
+	return r
+end
+
+return Itens
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Jogadores</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: fôlego (correr), lanterna com bateria e barulho dos jogadores (Story: NOITE-FATIA). Autoritativo:
+-- o cliente só pede "correr"/"lanterna"; o servidor decide WalkSpeed, gasta a estamina e a bateria e publica atributos
+-- (Estamina, Bateria, Lanterna, Correndo) que o HUD e os colegas leem. Barulhos alimentam a audição do Sombra.
+local J = {}
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+
+function J.criar(ctx)
+	local JG, LT = Config.JOGADOR, Config.LANTERNA
+	local S = { dados = {}, ruidosAtivos = {} }
+
+	local function attr(plr, k, v)
+		if typeof(plr) == "Instance" and plr:GetAttribute(k) ~= v then plr:SetAttribute(k, v) end
+	end
+	local function partes(plr)
+		local ch = plr.Character
+		return ch, ch and ch:FindFirstChildOfClass("Humanoid"), ch and ch:FindFirstChild("HumanoidRootPart")
+	end
+
+	function S.entrar(plr)
+		S.dados[plr] = { estamina = JG.ESTAMINA_MAX, bateria = LT.BATERIA_MAX, lanterna = false, quer = false, correndo = false, esgotado = false, parou = 0, ultimaPos = nil }
+		attr(plr, "Estamina", JG.ESTAMINA_MAX)
+		attr(plr, "Bateria", LT.BATERIA_MAX)
+		attr(plr, "Lanterna", false)
+	end
+	function S.sair(plr) S.dados[plr] = nil end
+
+	--- personagem novo: lanterna (SpotLight na cabeça), grupo de colisão, velocidade
+	function S.prepararPersonagem(plr, grupo)
+		local ch, hum = partes(plr)
+		if not ch then return end
+		local cabeca = ch:FindFirstChild("Head")
+		if cabeca and not cabeca:FindFirstChild("Lanterna") then
+			local l = Instance.new("SpotLight")
+			l.Name = "Lanterna"
+			l.Face, l.Range, l.Angle, l.Brightness = Enum.NormalId.Front, LT.ALCANCE, LT.ANGULO, LT.BRILHO
+			l.Color, l.Shadows, l.Enabled = Color3.fromRGB(LT.COR[1], LT.COR[2], LT.COR[3]), true, false
+			l.Parent = cabeca
+		end
+		if hum then
+			hum.WalkSpeed = JG.ANDAR
+			hum.BreakJointsOnDeath = false
+		end
+		if grupo then S.grupo(plr, grupo) end
+		local d = S.dados[plr]
+		if d then S.ligar(plr, false) end
+	end
+
+	function S.grupo(plr, nome)
+		local ch = plr.Character
+		if not ch then return end
+		for _, p in ipairs(ch:GetDescendants()) do
+			if p:IsA("BasePart") then p.CollisionGroup = nome end
+		end
+	end
+
+	function S.ligar(plr, sim)
+		local d = S.dados[plr]
+		if not d then return false end
+		if sim and d.bateria <= 0 then
+			if ctx.aviso then ctx.aviso(plr, "sem_bateria") end
+			sim = false
+		end
+		d.lanterna = sim
+		local ch = plr.Character
+		local l = ch and ch:FindFirstChild("Head") and ch.Head:FindFirstChild("Lanterna")
+		if l then l.Enabled = sim end
+		attr(plr, "Lanterna", sim)
+		return sim
+	end
+	function S.alternarLanterna(plr)
+		local d = S.dados[plr]
+		return d and S.ligar(plr, not d.lanterna)
+	end
+	function S.querCorrer(plr, sim)
+		local d = S.dados[plr]
+		if d then d.quer = sim == true end
+	end
+	function S.recarregar(plr, n)
+		local d = S.dados[plr]
+		if not d then return end
+		d.bateria = math.min(LT.BATERIA_MAX, d.bateria + n)
+		attr(plr, "Bateria", math.floor(d.bateria + 0.5))
+	end
+	function S.reiniciar(plr)
+		local d = S.dados[plr]
+		if not d then return end
+		d.estamina, d.bateria, d.esgotado, d.quer = JG.ESTAMINA_MAX, LT.BATERIA_MAX, false, false
+		S.ligar(plr, false)
+		attr(plr, "Estamina", JG.ESTAMINA_MAX)
+		attr(plr, "Bateria", LT.BATERIA_MAX)
+	end
+	function S.estamina(plr, v)
+		local d = S.dados[plr]
+		if d and v then d.estamina = v end
+		return d and d.estamina
+	end
+
+	--- barulho no mundo (raio = alcance da audição do Sombra)
+	function S.ruido(pos, raio, tipo, dur)
+		table.insert(S.ruidosAtivos, { pos = pos, raio = raio, tipo = tipo, ate = ctx.agora() + (dur or 0.6) })
+	end
+	function S.ruidos()
+		local agora = ctx.agora()
+		local t = {}
+		for i = #S.ruidosAtivos, 1, -1 do
+			local r = S.ruidosAtivos[i]
+			if r.ate < agora then table.remove(S.ruidosAtivos, i) else table.insert(t, r) end
+		end
+		return t
+	end
+
+	--- estado de cada jogador para a percepção do Sombra
+	function S.info(plr)
+		local d = S.dados[plr]
+		local _, _, hrp = partes(plr)
+		if not d or not hrp then return nil end
+		return { pos = hrp.Position, lanterna = d.lanterna, correndo = d.correndo }
+	end
+
+	function S.passo(dt)
+		for plr, d in pairs(S.dados) do
+			local _, hum, hrp = partes(plr)
+			local estado = ctx.estado and ctx.estado(plr) or "vivo"
+			local podeAgir = estado == "vivo"
+			local vel = 0
+			if hrp then
+				local v = hrp.AssemblyLinearVelocity
+				vel = Vector3.new(v.X, 0, v.Z).Magnitude
+				if d.ultimaPos and dt > 0 then
+					local dp = hrp.Position - d.ultimaPos
+					vel = math.max(vel, Vector3.new(dp.X, 0, dp.Z).Magnitude / dt)
+				end
+				d.ultimaPos = hrp.Position
+			end
+			local movendo = vel > JG.VEL_MOVENDO or (hum and hum.MoveDirection.Magnitude > 0.1)
+			if d.esgotado and d.estamina >= JG.ESTAMINA_MIN then d.esgotado = false end
+			d.correndo = podeAgir and d.quer and movendo and d.estamina > 0 and not d.esgotado
+			if d.correndo then
+				d.estamina = math.max(0, d.estamina - JG.ESTAMINA_GASTO * dt)
+				d.parou = 0
+				if d.estamina <= 0 then d.esgotado = true end
+			else
+				d.parou += dt
+				if d.parou >= JG.ESTAMINA_ESPERA then d.estamina = math.min(JG.ESTAMINA_MAX, d.estamina + JG.ESTAMINA_VOLTA * dt) end
+			end
+			if hum then
+				if estado == "caido" or estado == "apagado" then
+					hum.WalkSpeed = estado == "caido" and 2 or 0
+				else
+					hum.WalkSpeed = d.correndo and JG.CORRER or JG.ANDAR
+				end
+			end
+			if d.lanterna then
+				d.bateria = math.max(0, d.bateria - LT.GASTO * dt)
+				if d.bateria <= 0 or not podeAgir then
+					if d.bateria <= 0 and ctx.aviso then ctx.aviso(plr, "sem_bateria") end
+					S.ligar(plr, false)
+				end
+			end
+			if hrp and podeAgir and movendo then
+				S.ruido(hrp.Position, d.correndo and Config.SOMBRA.AUDICAO.CORRER or Config.SOMBRA.AUDICAO.ANDAR, d.correndo and "correr" or "andar", 0.35)
+			end
+			attr(plr, "Estamina", math.floor(d.estamina + 0.5))
+			attr(plr, "Bateria", math.floor(d.bateria + 0.5))
+			attr(plr, "Correndo", d.correndo)
+		end
+	end
+	return S
+end
+
+return J
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Medo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ritmo do medo (Story: NOITE-FATIA). Eventos aleatórios que escalam devagar com o tempo de rodada e
+-- o progresso dos objetivos: luzes piscando perto de alguém, risada distante, porta rangendo e abrindo sozinha,
+-- silhueta dele numa janela, sino ao longe. O servidor escolhe (justo para todos) e os clientes desenham (Medo.client).
+local Medo = {}
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Mapa = require(RS.Shared.Mapa)
+
+--- escolhe um evento pelos pesos (rng em [0,1))
+function Medo.sortear(pesos, rng)
+	local total = 0
+	local nomes = {}
+	for k, w in pairs(pesos) do
+		total += w
+		table.insert(nomes, k)
+	end
+	table.sort(nomes)
+	local x = rng() * total
+	for _, k in ipairs(nomes) do
+		x -= pesos[k]
+		if x < 0 then return k end
+	end
+	return nomes[#nomes]
+end
+
+--- intervalo até o próximo evento para tensão t (0..1)
+function Medo.intervalo(t, rng)
+	local M = Config.MEDO
+	local a = M.INTERVALO[1] + (M.INTERVALO_FIM[1] - M.INTERVALO[1]) * t
+	local b = M.INTERVALO[2] + (M.INTERVALO_FIM[2] - M.INTERVALO[2]) * t
+	return a + (b - a) * rng()
+end
+
+--- ctx = { agora, rng, enviar(ev), posicoes() -> {Vector3}, Vila, Portas, progresso() -> 0..1, agendar(s, fn) }
+function Medo.criar(ctx)
+	local M = Config.MEDO
+	local S = { ativo = false, inicio = 0, proximo = math.huge, contagem = {}, ultimo = nil }
+	function S.tensao()
+		local t = (ctx.agora() - S.inicio) / M.TENSAO_TEMPO
+		return math.clamp(math.max(t, ctx.progresso and ctx.progresso() or 0), 0, 1)
+	end
+	function S.iniciar()
+		S.ativo, S.inicio = true, ctx.agora()
+		S.proximo = S.inicio + Medo.intervalo(0, ctx.rng) * 0.6
+	end
+	function S.parar() S.ativo, S.proximo = false, math.huge end
+
+	local function longe(base)
+		local a = ctx.rng() * math.pi * 2
+		local d = M.DIST_MIN + (M.DIST_MAX - M.DIST_MIN) * ctx.rng()
+		local p = base + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		return Vector3.new(math.clamp(p.X, -190, 190), 2, math.clamp(p.Z, -240, 185))
+	end
+
+	--- dispara um evento agora -> nome
+	function S.disparar(nome)
+		local pos = ctx.posicoes()
+		if #pos == 0 then return nil end
+		local alvo = pos[math.floor(ctx.rng() * #pos) + 1]
+		local ev = { tipo = "medo", evento = nome }
+		if nome == "piscar" then
+			ev.pos = alvo
+			ev.n = ctx.Vila and ctx.Vila.piscar(alvo, 70, 2.4, ctx.agendar) or 0
+		elseif nome == "porta" then
+			local escolha = nil
+			for _, e in ipairs(ctx.Portas.lista) do
+				local d = (e.centro - alvo).Magnitude
+				if e.alvo == 0 and d > 25 and d < 100 then escolha = e break end
+			end
+			if not escolha then nome, ev.evento = "risada", "risada" else
+				ctx.Portas.alternar(escolha, "medo")
+				ev.pos = escolha.centro
+			end
+		elseif nome == "silhueta" then
+			local melhor = nil
+			for i = 1, #Mapa.CASAS do
+				local b = Mapa.cfCasa(i)
+				local d = (b.Position - alvo).Magnitude
+				if d > 35 and d < 110 and (not melhor or d < melhor[2]) then melhor = { i, d } end
+			end
+			if melhor then
+				local b = Mapa.construcoes()[melhor[1]]
+				local frente = b.cf.LookVector
+				local info = require(RS.Shared.VilaDados)[b.tipo]
+				local meio = info.tamanho_studs_roblox[3] / 2
+				ev.pos = b.cf * Vector3.new(0, info.comodos[#info.comodos].centro_roblox[2] + 3.4, -meio + 3.2)
+				ev.olhar = frente
+			else
+				nome, ev.evento = "risada", "risada"
+			end
+		end
+		if nome == "risada" or nome == "sino" then ev.pos = longe(alvo) end
+		S.contagem[nome] = (S.contagem[nome] or 0) + 1
+		S.ultimo = nome
+		ctx.enviar(ev)
+		return nome
+	end
+
+	function S.passo()
+		if not S.ativo then return end
+		local agora = ctx.agora()
+		if agora >= S.proximo then
+			local t = S.tensao()
+			local nome = Medo.sortear(M.PESOS, ctx.rng)
+			if nome == S.ultimo then nome = Medo.sortear(M.PESOS, ctx.rng) end
+			S.disparar(nome)
+			S.proximo = agora + Medo.intervalo(t, ctx.rng)
+		end
+	end
+	return S
+end
+
+return Medo
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: malhas enviadas (Ids.modelos) por InsertService, com o giro do upload desfeito (Story: NOITE-FATIA).
 -- Sonda real (production/qa/noite-vila-sonda.json): o upload gira TUDO 180° em Y em volta da origem (posição (-x, y, -z),
 -- CFrame das partes = identidade, malha assada girada). Desfaz: cada parte -> Ry(pi) * CFrame. Depois disso o molde está
 -- no referencial do *_info.json (VilaDados) com origem no chão, e colocar(chave, cf) = cf * CFrame(parte).
@@ -3442,7 +4390,7 @@ function Modelos._reiniciar()
 end
 
 return Modelos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Vila do Natal (Story: NOITE-FATIA). Escreve o Terrain PRIMEIRO (lição do Wild Waters: um erro
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Vila do Natal (Story: NOITE-FATIA). Escreve o Terrain PRIMEIRO (lição do Wild Waters: um erro
 -- depois não pode deixar o mapa sem chão), em blocos de 32x32 colunas a partir de Shared/Terreno, depois as cores dos
 -- materiais, as paredes invisíveis do limite e a cerca. Nunca grava Terrain.Decoration (só o arquivo do lugar pode).
 local Mundo = {}
@@ -3575,7 +4523,394 @@ function Mundo.cerca(raiz, Modelos)
 end
 
 return Mundo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Portas</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: portas articuladas das casas (Story: NOITE-FATIA). Giram na dobradiça do *_info.json (folha visível +
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Partida</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: a partida (Story: NOITE-FATIA). Liga Rodada (saguão/votação/rodada/fim) + Objetivos + Itens + Sombra +
+-- Jogadores + Medo e é o ÚNICO lugar que aceita pedidos dos clientes (remoto Acao), com validação de estado, distância
+-- e limite de frequência. Jogadores falsos (tabelas com UserId/Character) funcionam igual: o smoke real usa isso.
+local Partida = {}
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Rodada = require(RS.Shared.Rodada)
+local Objetivos = require(RS.Shared.Objetivos)
+local Mapa = require(RS.Shared.Mapa)
+local Textos = require(RS.Shared.Textos)
+
+--- ctx = { remotos, agora, rng, Jogadores, Sombra, Itens, Modelos, Vila, Portas, Esconderijos, cons (Construcoes), Medo,
+---   raiz, jogadores() -> lista, porId(id) -> plr, agendar(s, fn) }
+function Partida.criar(ctx)
+	local S = { r = Rodada.nova(ctx.agora()), o = nil, itens = nil, respirando = {}, limite = {}, sujo = true, ultimoEnvio = 0, prompts = {} }
+	local CR, CC = Config.RODADA, Config.CAIDO
+
+	local function id(plr) return plr.UserId end
+	local function real(plr) return typeof(plr) == "Instance" end
+	local function enviar(plr, ev) if real(plr) and ctx.remotos then ctx.remotos.Evento:FireClient(plr, ev) end end
+	local function todos(ev) if ctx.remotos then ctx.remotos.Evento:FireAllClients(ev) end end
+	S.enviarTodos = todos
+	local function aviso(plr, chave) enviar(plr, { tipo = "aviso", chave = chave, texto = Textos.AVISOS[chave] or chave }) end
+	S.aviso = aviso
+	local function hrp(plr) return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") end
+	local function pos(plr) local h = hrp(plr) return h and h.Position end
+	function S.estado(plr) local j = S.r.jogadores[id(plr)] return j and j.estado or "saguao" end
+	local function marcar(plr)
+		if real(plr) then plr:SetAttribute("Estado", S.estado(plr)) end
+		S.sujo = true
+	end
+
+	--- resumo para todos os clientes
+	function S.resumo()
+		return { rodada = Rodada.resumo(S.r, ctx.agora(), CR), objetivos = S.o and Objetivos.resumo(S.o) or nil }
+	end
+	local function publicar()
+		S.sujo = false
+		S.ultimoEnvio = ctx.agora()
+		if ctx.remotos then ctx.remotos.Rodada:FireAllClients(S.resumo()) end
+	end
+
+	local function teleportar(plr, cf)
+		local ch = plr.Character
+		if ch then
+			local h = hrp(plr)
+			if h then h.Anchored = false end
+			ch:PivotTo(cf)
+		end
+	end
+	local function spawnSaguao(i)
+		local s = Mapa.SAGUAO.spawn
+		return CFrame.new(s[1] + ((i or 1) - 2.5) * 3, s[2] + 1, s[3]) * CFrame.Angles(0, 0, 0)
+	end
+
+	-- prompt de reanimar no jogador caído
+	local function promptReanimar(plr, sim)
+		local h = hrp(plr)
+		local velho = S.prompts[plr]
+		if velho then velho:Destroy() S.prompts[plr] = nil end
+		if sim and h then
+			local pr = Instance.new("ProximityPrompt")
+			pr.Name = "PromptReanimar"
+			pr.ActionText, pr.ObjectText = "Levantar", plr.Name
+			pr.HoldDuration, pr.MaxActivationDistance, pr.RequiresLineOfSight = CC.SEGURAR, CC.DIST, false
+			pr.Style = Enum.ProximityPromptStyle.Custom
+			pr.Parent = h
+			pr.Triggered:Connect(function(por) S.reanimar(plr, por) end)
+			S.prompts[plr] = pr
+		end
+	end
+
+	function S.cair(plr)
+		local e = ctx.Esconderijos.de(plr)
+		if e then ctx.Esconderijos.sair(e, plr) end
+		if not Rodada.cair(S.r, id(plr), ctx.agora(), CC) then return false end
+		ctx.Jogadores.ligar(plr, false)
+		promptReanimar(plr, true)
+		marcar(plr)
+		todos({ tipo = "pegou", id = id(plr), nome = plr.Name })
+		return true
+	end
+
+	function S.reanimar(plr, por)
+		local a, b = pos(plr), pos(por)
+		local ok = Rodada.reviver(S.r, id(plr), id(por), ctx.agora(), CC, (a and b) and (a - b).Magnitude or nil)
+		if ok then
+			promptReanimar(plr, false)
+			ctx.Jogadores.estamina(plr, CC.ESTAMINA_VOLTA)
+			marcar(plr)
+			aviso(por, "reviveu")
+			todos({ tipo = "levantou", id = id(plr), nome = plr.Name })
+		end
+		return ok
+	end
+
+	function S.esconder(plr, spotId)
+		local e = ctx.Esconderijos.porId[spotId]
+		local p = pos(plr)
+		if not e or not p or (e.entrada - p).Magnitude > 11 then return false, "longe" end
+		if e.ocupante then aviso(plr, "ocupado") return false, "ocupado" end
+		if not Rodada.esconder(S.r, id(plr), spotId) then return false, "estado" end
+		ctx.Esconderijos.entrar(e, plr)
+		ctx.Jogadores.ligar(plr, false)
+		ctx.Jogadores.ruido(e.entrada, Config.SOMBRA.AUDICAO.ESCONDERIJO, "esconderijo")
+		marcar(plr)
+		enviar(plr, { tipo = "esconder", spot = spotId })
+		return true
+	end
+
+	function S.sairEsconderijo(plr)
+		local e = ctx.Esconderijos.de(plr)
+		if not e or S.respirando[plr] then return false end
+		ctx.Esconderijos.sair(e, plr)
+		Rodada.sairEsconderijo(S.r, id(plr))
+		ctx.Jogadores.ruido(e.entrada, Config.SOMBRA.AUDICAO.ESCONDERIJO, "esconderijo")
+		marcar(plr)
+		enviar(plr, { tipo = "esconder", spot = nil })
+		return true
+	end
+
+	--- o Sombra checa um esconderijo: vazio, ou o minijogo de respirar do ocupante
+	function S.checar(spotId, viu, devolver)
+		local e = ctx.Esconderijos.porId[spotId]
+		local plr = e and e.ocupante
+		if not plr then
+			ctx.agendar(1.6, function() devolver("vazio") end)
+			return
+		end
+		local R = Config.RESPIRAR
+		local dur = viu and R.DURACAO_VIU or R.DURACAO
+		S.respirando[plr] = { spot = spotId, devolver = devolver, ate = ctx.agora() + dur + R.FOLGA_REDE, viu = viu }
+		enviar(plr, { tipo = "respirar", viu = viu == true, dur = dur })
+		if not real(plr) and plr.respirar then
+			-- jogador falso (smoke/testes): resposta programada
+			ctx.agendar(0.1, function() S.respirou(plr, plr.respirar) end)
+		end
+	end
+
+	function S.respirou(plr, resultado)
+		local st = S.respirando[plr]
+		if not st then return false end
+		S.respirando[plr] = nil
+		if resultado == "falhou" then
+			S.cair(plr)
+			st.devolver("pegou")
+		else
+			st.devolver("escapou")
+			enviar(plr, { tipo = "respirar_fim", ok = true })
+		end
+		return true
+	end
+
+	local function contarChaves()
+		if ctx.cons and ctx.cons.portao then ctx.cons.portao.marcarChaves(S.o and S.o.nChaves or 0) end
+	end
+
+	function S.item(tipo, i, plr)
+		if not Rodada.ativo(S.r, id(plr)) or not S.o then return false, "estado" end
+		local p = pos(plr)
+		local ok, x
+		if tipo == "chave" then
+			ok, x = Objetivos.pegarChave(S.o, i, p)
+			if ok then
+				aviso(plr, "chave")
+				contarChaves()
+				ctx.Jogadores.ruido(p, Config.SOMBRA.AUDICAO.ITEM, "item")
+				todos({ tipo = "objetivo", texto = Objetivos.texto(S.o), quem = plr.Name, item = "chave" })
+			end
+		elseif tipo == "pagina" then
+			ok, x = Objetivos.pegarPagina(S.o, i, p)
+			if ok then
+				local pg = Textos.DIARIO[x]
+				enviar(plr, { tipo = "pagina", n = x, titulo = pg.titulo, texto = pg.texto })
+				todos({ tipo = "objetivo", texto = Objetivos.texto(S.o), quem = plr.Name, item = "pagina", n = x })
+			end
+		elseif tipo == "pilha" then
+			ok, x = Objetivos.pegarPilha(S.o, i, p)
+			if ok then
+				ctx.Jogadores.recarregar(plr, Config.LANTERNA.PILHA)
+				aviso(plr, "pilha")
+			end
+		end
+		if ok then
+			if S.itens then S.itens.remover(tipo, i) end
+			S.sujo = true
+		elseif x == "longe" or x == "etapa" then
+			if tipo == "pagina" and x == "etapa" then aviso(plr, "faltam_chaves") end
+		end
+		return ok, x
+	end
+
+	function S.portao(plr)
+		if not Rodada.ativo(S.r, id(plr)) or not S.o then return false end
+		local p = pos(plr)
+		if p and (p - Vector3.new(Mapa.PORTAO.x, p.Y, Mapa.PORTAO.z)).Magnitude > 14 then return false end
+		local ok, motivo = Objetivos.abrirPortao(S.o)
+		if not ok then
+			aviso(plr, motivo == "faltam_chaves" and "faltam_chaves" or "longe")
+			return false
+		end
+		if ctx.cons and ctx.cons.portao then ctx.cons.portao.abrir(true) end
+		ctx.Jogadores.ruido(Vector3.new(Mapa.PORTAO.x, 2, Mapa.PORTAO.z), 120, "portao", 1.5)
+		todos({ tipo = "objetivo", texto = Objetivos.texto(S.o), quem = plr.Name, item = "portao" })
+		todos({ tipo = "aviso", chave = "portao", texto = Textos.AVISOS.portao })
+		S.sujo = true
+		return true
+	end
+
+	function S.iniciar(ids)
+		local agora = ctx.agora()
+		local sorteio = Mapa.sortear(ctx.rng, Config.OBJETIVOS.CHAVES, Config.OBJETIVOS.PAGINAS, Config.OBJETIVOS.PILHAS)
+		S.o = Objetivos.novo(sorteio, Config.OBJETIVOS)
+		if S.itens then S.itens.destruir() end
+		S.itens = ctx.Itens.criar(ctx.raiz, sorteio, ctx.Modelos, function(tipo, i, plr)
+			local ok, err = pcall(S.item, tipo, i, plr)
+			if not ok then warn("[Partida] item: " .. tostring(err)) end
+		end)
+		ctx.Portas.reiniciar(ctx.rng)
+		if ctx.cons and ctx.cons.portao then ctx.cons.portao.abrir(false) end
+		if ctx.Vila then ctx.Vila.apagar(false) end
+		ctx.Sombra.reiniciar(Vector3.new(0, 0, -60))
+		for _, uid in ipairs(ids) do
+			local plr = ctx.porId(uid)
+			if plr then
+				ctx.Jogadores.reiniciar(plr)
+				ctx.Jogadores.grupo(plr, "Rodada")
+				marcar(plr)
+			end
+		end
+		if ctx.Medo then ctx.Medo.iniciar() end
+		todos({ tipo = "inicio", texto = Objetivos.texto(S.o) })
+		S.sujo = true
+		S.inicioEm = agora
+	end
+
+	function S.fim(resultado)
+		if ctx.Medo then ctx.Medo.parar() end
+		for plr in pairs(S.respirando) do S.respirando[plr] = nil end
+		if resultado == "vitoria" then
+			if ctx.cons and ctx.cons.igreja then ctx.Sombra.cena(ctx.cons.igreja.telhado * CFrame.Angles(0, 0, 0)) end
+			ctx.agendar(2.5, function() if S.r.fase == "FIM" and ctx.Vila then ctx.Vila.apagar(true) end end)
+		end
+		todos({ tipo = "fim", resultado = resultado })
+		S.sujo = true
+	end
+
+	function S.voltarSaguao()
+		ctx.Esconderijos.esvaziar()
+		if S.itens then S.itens.destruir() S.itens = nil end
+		S.o = nil
+		if ctx.Vila then ctx.Vila.apagar(false) end
+		if ctx.cons and ctx.cons.portao then ctx.cons.portao.abrir(false) end
+		ctx.Sombra.reiniciar(Vector3.new(0, 0, -60))
+		for i, plr in ipairs(ctx.jogadores()) do
+			promptReanimar(plr, false)
+			ctx.Jogadores.reiniciar(plr)
+			ctx.Jogadores.grupo(plr, "Saguao")
+			teleportar(plr, spawnSaguao(i))
+			marcar(plr)
+		end
+		todos({ tipo = "saguao" })
+		S.sujo = true
+	end
+
+	function S.entrar(plr)
+		Rodada.entrarDuranteRodada(S.r, id(plr))
+		ctx.Jogadores.entrar(plr)
+		marcar(plr)
+		if S.estado(plr) == "espera" then aviso(plr, "espera") end
+	end
+	function S.sair(plr)
+		local e = ctx.Esconderijos.de(plr)
+		if e then ctx.Esconderijos.sair(e, plr) end
+		S.respirando[plr] = nil
+		promptReanimar(plr, false)
+		Rodada.sair(S.r, id(plr))
+		ctx.Jogadores.sair(plr)
+		S.limite[plr] = nil
+		S.sujo = true
+	end
+	--- personagem (re)nasceu
+	function S.personagem(plr)
+		local est = S.estado(plr)
+		local naRodada = est == "vivo" or est == "caido" or est == "escondido"
+		ctx.Jogadores.prepararPersonagem(plr, naRodada and "Rodada" or "Saguao")
+		if est == "escondido" then
+			Rodada.sairEsconderijo(S.r, id(plr))
+			marcar(plr)
+		end
+	end
+
+	--- pedido do cliente (remoto Acao): tipo, faixa e frequência validados
+	function S.acao(plr, acao, a)
+		if type(acao) ~= "string" then return false end
+		local agora = ctx.agora()
+		local l = S.limite[plr] or { t = agora, n = 0 }
+		if agora - l.t > 1 then l.t, l.n = agora, 0 end
+		l.n += 1
+		S.limite[plr] = l
+		if l.n > 25 then return false end
+		if acao == "votar" then
+			local ok = Rodada.votar(S.r, id(plr), a == true)
+			S.sujo = true
+			return ok
+		elseif acao == "correr" then
+			ctx.Jogadores.querCorrer(plr, a == true)
+			return true
+		elseif acao == "lanterna" then
+			if S.estado(plr) ~= "vivo" and S.estado(plr) ~= "saguao" and S.estado(plr) ~= "espera" then return false end
+			ctx.Jogadores.alternarLanterna(plr)
+			return true
+		elseif acao == "sair" then
+			return S.sairEsconderijo(plr)
+		elseif acao == "respirar" then
+			if a ~= "ok" and a ~= "falhou" then return false end
+			return S.respirou(plr, a)
+		elseif acao == "resumo" then
+			publicar()
+			return true
+		end
+		return false
+	end
+
+	--- 10 Hz
+	function S.passo()
+		local agora = ctx.agora()
+		for _, ev in ipairs(Rodada.passo(S.r, agora, CR, CC)) do
+			if ev.tipo == "comecar" then
+				S.iniciar(ev.ids)
+			elseif ev.tipo == "derrota" then
+				S.fim("derrota")
+			elseif ev.tipo == "saguao" or ev.tipo == "vazio" then
+				S.voltarSaguao()
+			elseif ev.tipo == "apagou" then
+				local plr = ctx.porId(ev.id)
+				if plr then
+					promptReanimar(plr, false)
+					marcar(plr)
+					enviar(plr, { tipo = "apagou" })
+				end
+			end
+			S.sujo = true
+		end
+		-- respirações sem resposta: o jogador aguentou (a rede não pune)
+		for plr, st in pairs(S.respirando) do
+			if agora > st.ate then S.respirou(plr, "ok") end
+		end
+		-- fim do capítulo: alguém vivo chegou à escadaria da igreja com as páginas
+		if S.r.fase == "JOGANDO" and S.o and S.o.etapa == "torre" then
+			local f = Mapa.FIM
+			for _, plr in ipairs(ctx.jogadores()) do
+				local p = pos(plr)
+				if p and Rodada.ativo(S.r, id(plr)) and (Vector3.new(p.X, 0, p.Z) - Vector3.new(f[1], 0, f[2])).Magnitude <= f[3] then
+					Objetivos.chegarTorre(S.o)
+					Rodada.vitoria(S.r, agora)
+					S.fim("vitoria")
+					break
+				end
+			end
+		end
+		for _, plr in ipairs(ctx.jogadores()) do
+			if real(plr) and plr:GetAttribute("Estado") ~= S.estado(plr) then marcar(plr) end
+		end
+		if S.sujo or agora - S.ultimoEnvio > 1 then publicar() end
+	end
+
+	--- alvos para a percepção do Sombra
+	function S.alvos()
+		local t = {}
+		local agora = ctx.agora()
+		for _, plr in ipairs(ctx.jogadores()) do
+			local j = S.r.jogadores[id(plr)]
+			local info = ctx.Jogadores.info(plr)
+			if j and info and (j.estado == "vivo" or j.estado == "escondido") then
+				table.insert(t, { id = id(plr), pos = info.pos, lanterna = info.lanterna, correndo = info.correndo,
+					escondido = j.esconderijo, ignorar = (j.protegidoAte or 0) > agora })
+			end
+		end
+		return t
+	end
+	function S.alvoValido(uid) return Rodada.ativo(S.r, uid) end
+
+	return S
+end
+
+return Partida
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Portas</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: portas articuladas das casas (Story: NOITE-FATIA). Giram na dobradiça do *_info.json (folha visível +
 -- caixa de colisão juntas), abrem para o lado de "abre_para". Jogadores usam o ProximityPrompt (faz barulho); o Sombra
 -- abre ao passar. PathfindingModifier PassThrough: o caminho atravessa portas fechadas (ele abre ao chegar).
 local Portas = {}
@@ -3682,4 +5017,719 @@ end
 function Portas._reiniciar() Portas.lista = {} Portas.aoMudar = nil end
 
 return Portas
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">StarterPlayerScripts</string></Properties></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Sombra</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: O Sombra no servidor (Story: NOITE-FATIA). Monta o rig enviado (giro desfeito, escala, olhos Neon +
+-- luz vermelha, máscaras variantes, saco nas costas, sino no cinto), roda a IA a 10 Hz (Shared/SombraIA + Percepcao) e
+-- anda de forma cinemática no Heartbeat pelos waypoints do PathfindingService (recalcula na perseguição; preso ->
+-- recalcula, depois pula para o próximo ponto). Abre portas no caminho. A animação dos ossos é do cliente
+-- (Sombra.client, Bone.Transform) a partir dos atributos Estado/Vel/Acao/Mascara do modelo.
+local Sombra = {}
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local IA = require(RS.Shared.SombraIA)
+local Percepcao = require(RS.Shared.Percepcao)
+local Mapa = require(RS.Shared.Mapa)
+local Ids = require(RS.Shared.Ids)
+
+local function silhuetaReserva(m)
+	-- reserva de Parts se a malha não carregar: figura alta e curvada, casaco vinho, máscara de porcelana
+	local function p(nome, tam, cf, cor, mat)
+		local x = Instance.new("Part")
+		x.Name, x.Size, x.CFrame, x.Color, x.Material, x.Anchored = nome, tam, cf, cor, mat or Enum.Material.SmoothPlastic, true
+		x.Parent = m
+		return x
+	end
+	local raiz = p("RootPart", Vector3.new(2, 2, 1), CFrame.new(0, 3.5, 0), Color3.new(), nil)
+	raiz.Transparency = 1
+	p("Casaco", Vector3.new(3, 5, 1.6), CFrame.new(0, 4.2, 0.2) * CFrame.Angles(-0.25, 0, 0), Color3.fromRGB(70, 18, 26), Enum.Material.Fabric)
+	p("Sombra_Pelo", Vector3.new(2.4, 2.6, 1.6), CFrame.new(0, 1.4, 0), Color3.fromRGB(14, 14, 16), Enum.Material.Fabric)
+	p("Sombra_Mascara", Vector3.new(1.2, 1.5, 0.4), CFrame.new(0, 7.1, -1.2), Color3.fromRGB(230, 222, 210), Enum.Material.SmoothPlastic)
+	p("Sombra_Olhos", Vector3.new(0.8, 0.15, 0.1), CFrame.new(0, 7.35, -1.42), Color3.fromRGB(255, 30, 30), Enum.Material.Neon)
+	return raiz
+end
+
+--- monta o modelo em cf -> Model, info
+function Sombra.montar(raiz, Modelos, cf)
+	local S = Config.SOMBRA
+	local m = Modelos and Modelos.colocar("sombra_corpo", cf, raiz, "Sombra")
+	local info = { malha = m ~= nil, ossos = 0, partes = 0, mascaras = {}, saco = false }
+	if not m then
+		m = Instance.new("Model")
+		m.Name = "Sombra"
+		m.Parent = raiz
+		silhuetaReserva(m)
+		pcall(function() m.WorldPivot = cf end)
+		for _, d in ipairs(m:GetDescendants()) do if d:IsA("BasePart") then d.CFrame = cf * d.CFrame end end
+	end
+	pcall(function() m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent end)
+	-- máscaras variantes (o corpo já tem a costurada em Sombra_Mascara) e o saco, no mesmo referencial do corpo
+	for _, k in ipairs({ "rasgando", "mandibula" }) do
+		local mm = Modelos and Modelos.colocar("mascara_" .. k, cf, m, "Mascara_" .. k)
+		if mm then
+			for _, d in ipairs(mm:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.Name = "MascaraVariante_" .. k
+					d.Transparency = 1
+					d:SetAttribute("SegueOsso", "Head")
+				end
+			end
+			info.mascaras[k] = true
+		end
+	end
+	local saco = Modelos and Modelos.colocar("saco", cf * CFrame.new(0, 3.3, 1.35) * CFrame.Angles(0.35, 0.2, 0), m, "Saco")
+	if saco then
+		info.saco = true
+		for _, d in ipairs(saco:GetDescendants()) do if d:IsA("BasePart") then d:SetAttribute("SegueOsso", "UpperTorso") end end
+	end
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false
+			info.partes += 1
+		elseif d:IsA("Bone") then
+			info.ossos = info.ossos + 1
+		end
+	end
+	local olhos = m:FindFirstChild("Sombra_Olhos", true)
+	if olhos then
+		olhos.Material, olhos.Color = Enum.Material.Neon, Color3.fromRGB(255, 26, 26)
+		local l = Instance.new("PointLight")
+		l.Name = "LuzOlhos"
+		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 30, 30), 9, 2.2, false
+		l.Parent = olhos
+	end
+	local root = m:FindFirstChild("RootPart", true)
+	if not root then
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("Part") then root = d break end
+		end
+	end
+	info.raiz = root and root.Name or nil
+	if math.abs(S.ESCALA - 1) > 1e-3 then pcall(function() m:ScaleTo(S.ESCALA) end) end
+	local som = Instance.new("Sound")
+	som.Name = "Sino"
+	som.SoundId = (Ids.sons.sino or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.sino) or "" -- TODO: Ids.sons.sino (sino no cinto)
+	som.Looped, som.Volume = true, 0.9
+	som.RollOffMinDistance, som.RollOffMaxDistance = 10, 140
+	pcall(function() som.RollOffMode = Enum.RollOffMode.InverseTapered end)
+	som.Parent = root or m
+	if som.SoundId ~= "" then som.Playing = true end
+	m:SetAttribute("Estado", "IDLE")
+	m:SetAttribute("Mascara", "costurada")
+	m:SetAttribute("Vel", 0)
+	m:SetAttribute("Acao", "")
+	return m, info
+end
+
+--- ctx = { raiz, Modelos, Portas, Esconderijos, agora, rng, alvos() -> { {id, pos, lanterna, correndo, escondido, ignorar} },
+---   ruidos() -> {...}, alvoValido(id), aoPegar(id), aoChecar(spot, viu, devolver), portaoAberto(), caminho(a, b) -> {Vector3}|nil,
+---   linha(a, b) -> bool, chao(pos) -> y|nil, sincrono = bool (testes) }
+function Sombra.criar(ctx)
+	local C = Config.SOMBRA
+	local S = { diag = { ticks = 0, caminhos = 0, falhas = 0, presos = 0, portas = 0, pegou = 0, checou = 0, estados = {} } }
+	local inicio = Vector3.new(0, 0, -56)
+	S.modelo, S.info = Sombra.montar(ctx.raiz, ctx.Modelos, CFrame.new(inicio))
+	S.pos, S.yaw = inicio, 0
+	S.ia = IA.nova(C, ctx.agora(), ctx.rng)
+	S.waypoints, S.wi, S.destino, S.rota = {}, 1, nil, nil
+	S.token, S.vel, S.acao, S.pausaAte, S.ultimoCalc = 0, 0, "", 0, -math.huge
+	S.checouPendente, S.cmd = nil, { estado = "IDLE", vel = 0 }
+	S.preso = { t = 0, pos = inicio, n = 0 }
+	S.congelado = false
+
+	local function setAttr(k, v) if S.modelo:GetAttribute(k) ~= v then S.modelo:SetAttribute(k, v) end end
+
+	local function mascara(k)
+		setAttr("Mascara", k)
+		local base = S.modelo:FindFirstChild("Sombra_Mascara", true)
+		if base then base.Transparency = (k == "costurada") and 0 or 1 end
+		for _, v in ipairs({ "rasgando", "mandibula" }) do
+			for _, d in ipairs(S.modelo:GetDescendants()) do
+				if d.Name == "MascaraVariante_" .. v then d.Transparency = (k == v) and 0 or 1 end
+			end
+		end
+	end
+
+	function S.irPara(dest)
+		S.token += 1
+		local tk = S.token
+		S.destino = dest
+		S.ultimoCalc = ctx.agora()
+		local origem = S.pos
+		local function calc()
+			local ok, pts = pcall(ctx.caminho, origem, dest)
+			if tk ~= S.token then return end
+			S.diag.caminhos += 1
+			if ok and pts and #pts > 0 then
+				S.waypoints, S.wi = pts, 1
+			else
+				S.diag.falhas += 1
+				S.waypoints, S.wi = { dest }, 1 -- reserva: linha reta (o recálculo de "preso" cuida do resto)
+			end
+		end
+		if ctx.sincrono then calc() else
+			S.waypoints, S.wi = { dest }, 1 -- anda em direção ao destino enquanto o caminho é calculado
+			task.spawn(calc)
+		end
+	end
+
+	local function noRua(pos)
+		local best, bd = nil, math.huge
+		local aberto = ctx.portaoAberto and ctx.portaoAberto()
+		for _, n in ipairs(Mapa.nosRua()) do
+			if aberto or not n.norte then
+				local d = (n.pos - pos).Magnitude
+				if d < bd then best, bd = n.pos, d end
+			end
+		end
+		return best or inicio
+	end
+	S.noRua = noRua
+
+	--- nova ronda: rua ou casa (porta de fora -> dentro -> cômodo -> dentro -> fora)
+	function S.novaRonda()
+		local rng = ctx.rng
+		local aberto = ctx.portaoAberto and ctx.portaoAberto()
+		if rng() < C.ENTRAR_CASA then
+			local cons = {}
+			for _, b in ipairs(Mapa.construcoes()) do if aberto or not b.norte then table.insert(cons, b) end end
+			local b = cons[math.floor(rng() * #cons) + 1]
+			local porta = Mapa.portas(b)[1]
+			local pts = Mapa.pontosCasa(b)
+			local alvo = pts[math.floor(rng() * #pts) + 1]
+			return { porta.fora, porta.dentro, alvo.pos, porta.dentro, porta.fora }, b.id
+		end
+		local nos = {}
+		for _, n in ipairs(Mapa.nosRua()) do
+			if (aberto or not n.norte) and (n.pos - S.pos).Magnitude > 25 then table.insert(nos, n.pos) end
+		end
+		return { nos[math.floor(rng() * #nos) + 1] or inicio }, "rua"
+	end
+
+	local function chegou(dest)
+		if not dest then return false end
+		local d = dest - S.pos
+		return Vector3.new(d.X, 0, d.Z).Magnitude <= C.CHEGOU and math.abs(d.Y) < 7
+	end
+
+	--- um tique da IA (10 Hz)
+	function S.tique()
+		if S.congelado then return S.cmd end
+		local agora = ctx.agora()
+		S.diag.ticks += 1
+		local olho = S.pos + Vector3.new(0, C.VISAO.ALTURA_OLHO * C.ESCALA, 0)
+		local look = Vector3.new(-math.sin(S.yaw), 0, -math.cos(S.yaw))
+		local vistos = {}
+		local alvos = ctx.alvos()
+		local porId = {}
+		for _, a in ipairs(alvos) do
+			porId[a.id] = a
+			local taxa, dist = Percepcao.taxaVisao(olho, look, a, C, ctx.linha)
+			if taxa > 0 then table.insert(vistos, { id = a.id, pos = a.pos, dist = dist, taxa = taxa }) end
+		end
+		local e = { vistos = vistos, ruido = Percepcao.ouvir(S.pos, ctx.ruidos(), C, ctx.linha),
+			esconderijos = function(c, r) return ctx.Esconderijos.perto(c, r) end, checou = S.checouPendente }
+		S.checouPendente = nil
+		local m = S.ia
+		if m.alvo then
+			local a = porId[m.alvo]
+			e.alvoValido = ctx.alvoValido(m.alvo)
+			if a and a.escondido then
+				e.alvoEscondido, e.viuEsconder = a.escondido, (agora - m.ultimaVez) < 1.2
+			end
+		end
+		-- chegada: ronda com várias pernas
+		local est = m.estado
+		if est == "PATROL" then
+			if S.rota and chegou(S.destino) then
+				table.remove(S.rota, 1)
+				if #S.rota > 0 then S.irPara(S.rota[1]) else S.rota = nil e.chegou = true end
+			end
+		else
+			e.chegou = chegou(S.destino) or (#S.waypoints > 0 and S.wi > #S.waypoints and S.destino ~= nil)
+		end
+		local antes = m.estado
+		local c = IA.passo(m, e, C, agora, ctx.rng)
+		S.cmd = c
+		if c.estado ~= antes then
+			table.insert(S.diag.estados, c.estado)
+			S.destino, S.rota, S.waypoints = nil, nil, {}
+		end
+		if c.patrulhar and not S.rota then
+			S.rota = S.novaRonda()
+			S.irPara(S.rota[1])
+		elseif c.voltar and not S.destino then
+			S.irPara(noRua(S.pos))
+		elseif c.destino then
+			local mudou = not S.destino or (c.destino - S.destino).Magnitude > 4
+			local repath = c.estado == "CHASE" and agora - S.ultimoCalc >= C.REPATH and S.destino and (c.destino - S.destino).Magnitude > 1.5
+			if mudou or repath then
+				if c.estado == "CHASE" and (c.destino - S.pos).Magnitude < 18 and ctx.linha(S.pos + Vector3.new(0, 3, 0), c.destino + Vector3.new(0, 1, 0)) then
+					S.token += 1
+					S.destino, S.waypoints, S.wi, S.ultimoCalc = c.destino, { c.destino }, 1, agora -- perto e à vista: direto
+				else
+					S.irPara(c.destino)
+				end
+			end
+		end
+		if c.pegar then
+			S.diag.pegou += 1
+			S.acao, S.pausaAte = "pegar", agora + C.PEGAR_PAUSA
+			ctx.aoPegar(c.pegar)
+		end
+		if c.checar then
+			S.diag.checou += 1
+			S.acao = "procurar"
+			ctx.aoChecar(c.checar, c.viu, function(resultado) S.checouPendente = { resultado = resultado } end)
+		end
+		-- portas fechadas no caminho
+		if c.vel > 0 then
+			for _, porta in ipairs(ctx.Portas.fechadasPerto(S.pos, C.PORTA_DIST)) do
+				local alvo = S.waypoints[S.wi] or S.destino
+				local paraPorta = porta.centro - S.pos
+				local dir = alvo and (alvo - S.pos) or look
+				if Vector3.new(paraPorta.X, 0, paraPorta.Z).Unit:Dot(Vector3.new(dir.X, 0, dir.Z).Unit) > 0.2 then
+					ctx.Portas.abrir(porta, "sombra")
+					S.diag.portas += 1
+					S.acao, S.pausaAte = "porta", agora + 0.7
+					break
+				end
+			end
+		end
+		if agora >= S.pausaAte and (S.acao == "porta" or S.acao == "pegar") then S.acao = "" end
+		if not c.checar and S.acao == "procurar" and not m.checando then S.acao = "" end
+		mascara(c.mascara)
+		setAttr("Estado", c.estado)
+		setAttr("Acao", (c.olhar and S.acao == "") and "olhar" or S.acao)
+		workspace:SetAttribute("SombraEstado", c.estado)
+		workspace:SetAttribute("SombraTensao", c.tensao)
+		return c
+	end
+
+	--- movimento cinemático (Heartbeat)
+	function S.passo(dt)
+		if S.congelado then return end
+		local agora = ctx.agora()
+		local c = S.cmd
+		local vel = (agora < S.pausaAte) and 0 or (c.vel or 0)
+		local alvo = S.waypoints[S.wi]
+		local andou = 0
+		if vel > 0 and alvo then
+			local d = alvo - S.pos
+			local plano = Vector3.new(d.X, 0, d.Z)
+			if plano.Magnitude < 1.0 then
+				S.wi += 1
+			else
+				local dir = plano.Unit
+				local passo = math.min(vel * dt, plano.Magnitude)
+				local novo = S.pos + dir * passo
+				if novo.Z > C.LIMITE_Z_SUL then novo = Vector3.new(novo.X, novo.Y, C.LIMITE_Z_SUL) end
+				local y = ctx.chao and ctx.chao(novo + Vector3.new(0, 4, 0)) or nil
+				if not y or math.abs(y - S.pos.Y) > 4.5 then y = S.pos.Y + math.clamp(alvo.Y - S.pos.Y, -passo, passo) end
+				andou = passo
+				S.pos = Vector3.new(novo.X, y, novo.Z)
+				local yawAlvo = math.atan2(-dir.X, -dir.Z)
+				local dy = (yawAlvo - S.yaw + math.pi) % (2 * math.pi) - math.pi
+				S.yaw += math.clamp(dy, -C.GIRO * dt, C.GIRO * dt)
+			end
+		end
+		S.vel = dt > 0 and andou / dt or 0
+		-- preso: andando sem sair do lugar
+		S.preso.t += dt
+		if S.preso.t >= C.PRESO.JANELA then
+			local moveu = (S.pos - S.preso.pos).Magnitude
+			if vel > 0 and alvo and moveu < C.PRESO.DIST then
+				S.preso.n += 1
+				S.diag.presos += 1
+				if S.preso.n >= C.PRESO.TENTATIVAS then
+					-- desencalha: pula para o waypoint seguinte
+					S.pos = Vector3.new(alvo.X, alvo.Y, alvo.Z)
+					S.wi += 1
+					S.preso.n = 0
+				elseif S.destino then
+					S.irPara(S.destino)
+				end
+			else
+				S.preso.n = 0
+			end
+			S.preso.t, S.preso.pos = 0, S.pos
+		end
+		S.modelo:PivotTo(CFrame.new(S.pos) * CFrame.Angles(0, S.yaw, 0))
+		local v = math.floor(S.vel * 10 + 0.5) / 10
+		if S.modelo:GetAttribute("Vel") ~= v then S.modelo:SetAttribute("Vel", v) end
+	end
+
+	function S.reiniciar(pos)
+		S.congelado = false
+		S.pos, S.yaw = pos or inicio, 0
+		S.ia = IA.nova(C, ctx.agora(), ctx.rng)
+		S.token += 1
+		S.waypoints, S.wi, S.destino, S.rota, S.acao, S.pausaAte = {}, 1, nil, nil, "", 0
+		S.cmd = { estado = "IDLE", vel = 0 }
+		S.modelo:PivotTo(CFrame.new(S.pos))
+		mascara("costurada")
+		setAttr("Estado", "IDLE")
+	end
+
+	--- cena final: parado no telhado da igreja olhando para a praça
+	function S.cena(cf)
+		S.congelado = true
+		S.modelo:PivotTo(cf)
+		setAttr("Estado", "IDLE")
+		setAttr("Acao", "olhar")
+		setAttr("Vel", 0)
+		mascara("mandibula")
+		workspace:SetAttribute("SombraEstado", "CENA")
+	end
+
+	return S
+end
+
+return Sombra
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Vila</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: monta a Vila do Natal com o kit enviado (Story: NOITE-FATIA): 9 casas + prefeitura (malha, colisão em
+-- Parts das caixas do info, portas, esconderijos, luzes), praça (árvore gigante, coreto, bancos, boneco de neve, presentes),
+-- postes com luz quente (alguns queimados), caminhonetes abandonadas, guirlandas, bonecas, pegadas e a placa da vila.
+-- Se uma malha não carregar, a casa vira as próprias caixas de colisão visíveis (nunca fica buraco no mapa).
+local Vila = {}
+local RS = game:GetService("ReplicatedStorage")
+local Mapa = require(RS.Shared.Mapa)
+local VilaDados = require(RS.Shared.VilaDados)
+local Ids = require(RS.Shared.Ids)
+
+Vila.APAGADAS = { casa3 = true, casa5 = true, casa7 = true } -- casas escuras (sem luz dentro)
+Vila.luzes = {} -- { luz = Light | nil, neon = BasePart | nil, cor = Color3 } (o apagão do fim e os eventos de medo)
+Vila.postes = {}
+
+local function c3(t) return Color3.fromRGB(t[1], t[2], t[3]) end
+local function v3(t) return Vector3.new(t[1], t[2], t[3]) end
+
+local function semColisao(m)
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then d.CanCollide, d.CanQuery, d.CanTouch = false, false, false end
+	end
+end
+
+local function luz(pai, cor, alcance, brilho, sombras)
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness, l.Shadows = cor, alcance, brilho, sombras == true
+	l.Parent = pai
+	return l
+end
+
+local function registrarLuz(l, neon)
+	table.insert(Vila.luzes, { luz = l, neon = neon, cor = neon and neon.Color or nil, mat = neon and neon.Material or nil })
+end
+
+local function ancora(pai, pos, nome)
+	local a = Instance.new("Part")
+	a.Name = nome or "Luz"
+	a.Anchored, a.CanCollide, a.CanQuery, a.CanTouch, a.Transparency, a.CastShadow = true, false, false, false, 1, false
+	a.Size = Vector3.new(0.4, 0.4, 0.4)
+	a.CFrame = CFrame.new(pos)
+	a.Parent = pai
+	return a
+end
+
+--- caixas de colisão (Parts invisíveis) -> { [nomeParte] = { Part } }
+local function caixas(b, pasta, visiveis)
+	local t = {}
+	for _, c in ipairs(Mapa.caixas(b.tipo)) do
+		local p = Instance.new("Part")
+		p.Name = c.parte
+		p.Anchored, p.Size, p.CFrame = true, c.tamanho, b.cf * c.cf
+		p.CanTouch, p.CastShadow = false, visiveis == true
+		p.Transparency = visiveis and 0 or 1
+		if visiveis then
+			p.Material = c.parte == "Collision_Floors" and Enum.Material.WoodPlanks or Enum.Material.Brick
+			p.Color = c.parte == "Collision_Floors" and Color3.fromRGB(110, 84, 64) or Color3.fromRGB(150, 120, 110)
+		end
+		p.Parent = pasta
+		t[c.parte] = t[c.parte] or {}
+		table.insert(t[c.parte], p)
+	end
+	return t
+end
+
+--- uma construção do kit (casa ou prefeitura) -> { modelo, portas, esconderijos, malha }
+function Vila.casa(b, raiz, Modelos, Portas, Esconderijos)
+	local info = VilaDados[b.tipo]
+	local pasta = Instance.new("Model")
+	pasta.Name = b.id
+	pasta.Parent = raiz
+	pcall(function() pasta.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)
+	local m = Modelos and Modelos.colocar("vila_" .. b.tipo, b.cf, pasta, "Malha")
+	local col = caixas(b, pasta, m == nil)
+	local acesa = not Vila.APAGADAS[b.id]
+	local partes = m and Modelos.partes(m) or {}
+	for nome, p in pairs(partes) do
+		local pi = info.partes[nome]
+		if nome:sub(1, 10) == "Collision_" then
+			p:Destroy()
+			partes[nome] = nil
+		else
+			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+			if pi and pi.material_sugerido and Enum.Material[pi.material_sugerido] then
+				pcall(function() p.Material = Enum.Material[pi.material_sugerido] end)
+			end
+			if nome:sub(1, 6) == "Luzes_" then
+				p.Material = Enum.Material.Neon
+				if pi and pi.cor_neon_rgb then p.Color = c3(pi.cor_neon_rgb) end
+				p.CastShadow = false
+				if not acesa then p.Material = Enum.Material.Glass p.Transparency = 0.3 end
+				registrarLuz(nil, acesa and p or nil)
+			elseif nome == "Vidro" then
+				pcall(function() p.TextureID = "" end)
+				p.CastShadow = false
+				if acesa then
+					p.Material, p.Color, p.Transparency = Enum.Material.Neon, Color3.fromRGB(255, 176, 102), 0.35
+					registrarLuz(nil, p)
+				else
+					p.Material, p.Color, p.Transparency = Enum.Material.Glass, Color3.fromRGB(30, 38, 58), 0.15
+				end
+			elseif nome == "Madeira" and b.tinta and b.id ~= "casa1" and b.id ~= "casa6" then
+				local ok = pcall(function() p.TextureID = "" end)
+				if ok then p.Material, p.Color = Enum.Material.WoodPlanks, c3(b.tinta) end
+			end
+		end
+	end
+	-- portas: folha visível + caixa de colisão giram juntas na dobradiça
+	local portas = {}
+	for _, pi in ipairs(Mapa.portas(b)) do
+		local cx = col["Collision_" .. pi.nome] and col["Collision_" .. pi.nome][1]
+		local vis = partes[pi.nome]
+		if vis then vis.CanQuery = false end
+		if cx then
+			if not vis then cx.Transparency, cx.Material, cx.Color = 0, Enum.Material.Wood, Color3.fromRGB(90, 52, 40) end
+			table.insert(portas, Portas.registrar(b, pi, vis, cx, pasta))
+		end
+		-- guirlanda na porta da frente
+		if pi.nome == "Door" and Modelos then
+			local f = (pi.fora - Vector3.new(pi.centro.X, 0, pi.centro.Z))
+			f = Vector3.new(f.X, 0, f.Z).Unit
+			local pos = pi.centro + f * 0.6 + Vector3.new(0, 1.2, 0)
+			local p0 = pos - Vector3.new(0, 1.6, 0)
+			local g = Modelos.colocar("vila_guirlanda", CFrame.lookAt(p0, p0 + f), pasta, "Guirlanda")
+			if g then semColisao(g) end
+		end
+	end
+	local escs = {}
+	for _, s in ipairs(Mapa.esconderijos(b)) do table.insert(escs, Esconderijos.registrar(s, pasta)) end
+	-- luzes: dentro (quente) nas casas acesas + 1 colorida no varal de lâmpadas
+	if acesa then
+		local n = 0
+		for _, c in ipairs(info.comodos or {}) do
+			if n < 2 then
+				n += 1
+				local a = ancora(pasta, b.cf * (v3(c.centro_roblox) + Vector3.new(0, 6.5, 0)))
+				registrarLuz(luz(a, Color3.fromRGB(255, 170, 96), 16, 0.9, n == 1), nil)
+			end
+		end
+		local sug = info.luzes and info.luzes.pointlight_sugeridas_roblox
+		if sug and sug[1] then
+			local a = ancora(pasta, b.cf * v3(sug[1]))
+			registrarLuz(luz(a, Color3.fromRGB(255, 120, 90), 12, 1.2), nil)
+		end
+	end
+	return { modelo = pasta, portas = portas, esconderijos = escs, malha = m ~= nil }
+end
+
+--- um prop do kit com caixa de colisão opcional
+local function prop(chave, cf, pasta, nome, colisao)
+	local m = Vila.Modelos and Vila.Modelos.colocar(chave, cf, pasta, nome)
+	local info = VilaDados[chave:gsub("^vila_", "")]
+	if m then semColisao(m) end
+	if colisao and info then
+		local s = v3(info.tamanho_studs_roblox)
+		local p = Instance.new("Part")
+		p.Name = nome .. "Colisao"
+		p.Anchored, p.Size, p.Transparency, p.CanTouch = true, s * colisao, m and 1 or 0, false
+		p.CFrame = cf * CFrame.new(0, s.Y * colisao / 2, 0)
+		if not m then p.Material, p.Color = Enum.Material.Wood, Color3.fromRGB(90, 70, 60) end
+		p.Parent = pasta
+	end
+	return m
+end
+
+function Vila.praca(raiz)
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Praca"
+	pasta.Parent = raiz
+	-- árvore gigante: lâmpadas Neon, estrela, poucas PointLights; o cliente faz piscar
+	local cfA = CFrame.new(Mapa.ARVORE[1], 0, Mapa.ARVORE[2])
+	local arv = Vila.Modelos and Vila.Modelos.colocar("vila_arvore", cfA, pasta, "Arvore")
+	local infoA = VilaDados.arvore
+	if arv then
+		semColisao(arv)
+		for nome, p in pairs(Vila.Modelos.partes(arv)) do
+			local pi = infoA.partes[nome]
+			if nome:sub(1, 6) == "Luzes_" or nome == "Estrela" then
+				p.Material, p.CastShadow = Enum.Material.Neon, false
+				if pi and pi.cor_neon_rgb then p.Color = c3(pi.cor_neon_rgb) end
+				if nome == "Estrela" then p.Color = Color3.fromRGB(255, 214, 120) end
+				p:SetAttribute("Pisca", nome)
+				registrarLuz(nil, p)
+			end
+		end
+	end
+	local tronco = Instance.new("Part")
+	tronco.Name = "TroncoArvore"
+	tronco.Anchored, tronco.Shape, tronco.Transparency = true, Enum.PartType.Cylinder, arv and 1 or 0
+	tronco.Size = Vector3.new(14, 7, 7)
+	tronco.CFrame = cfA * CFrame.new(0, 7, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	tronco.Parent = pasta
+	local sug = infoA.pointlight_sugeridas_roblox or {}
+	for i, p in ipairs(sug) do
+		if i <= 3 or i == #sug then
+			local a = ancora(pasta, cfA * v3(p))
+			local cores = { Color3.fromRGB(255, 90, 80), Color3.fromRGB(110, 255, 140), Color3.fromRGB(255, 220, 120) }
+			registrarLuz(luz(a, i == #sug and Color3.fromRGB(255, 214, 140) or cores[(i - 1) % 3 + 1], i == #sug and 22 or 13, 1.4, i == 1), nil)
+		end
+	end
+	local co = Mapa.CORETO
+	local cfC = CFrame.new(co[1], 0, co[2]) * CFrame.Angles(0, co[3], 0)
+	local cor = prop("vila_coreto", cfC, pasta, "Coreto")
+	if cor then
+		for nome, p in pairs(Vila.Modelos.partes(cor)) do
+			if nome:sub(1, 6) == "Luzes_" then
+				p.Material, p.CastShadow = Enum.Material.Neon, false
+				local pi = VilaDados.coreto.partes[nome]
+				if pi and pi.cor_neon_rgb then p.Color = c3(pi.cor_neon_rgb) end
+				registrarLuz(nil, p)
+			end
+		end
+	end
+	local piso = Instance.new("Part")
+	piso.Name = "PisoCoreto"
+	piso.Anchored, piso.Shape, piso.Transparency = true, Enum.PartType.Cylinder, cor and 1 or 0
+	piso.Size = Vector3.new(2.2, 15, 15)
+	piso.CFrame = cfC * CFrame.new(0, (VilaDados.coreto.piso_roblox_y or 2.2) - 1.1, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	piso.Parent = pasta
+	registrarLuz(luz(ancora(pasta, cfC * Vector3.new(0, 8.5, 0)), Color3.fromRGB(255, 190, 120), 16, 1), nil)
+	for i, bq in ipairs(Mapa.BANCOS) do prop("vila_banco", CFrame.new(bq[1], 0.3, bq[2]) * CFrame.Angles(0, bq[3], 0), pasta, "Banco" .. i, 0.7) end
+	local bo = Mapa.BONECO
+	prop("vila_boneco_neve", CFrame.new(bo[1], 0.4, bo[2]) * CFrame.Angles(0, bo[3], 0.05), pasta, "BonecoNeve", 0.6)
+	local tipos = { "vila_presente_embrulhado", "vila_presente_rasgado", "vila_presente_amassado" }
+	for i, pr in ipairs(Mapa.PRESENTES) do
+		local cf = CFrame.new(pr[1], 0.35, pr[2]) * CFrame.Angles(0, i * 1.3, (i % 3 == 1) and 0.25 or 0)
+		prop(tipos[(i - 1) % 3 + 1], cf, pasta, "Presente")
+	end
+	return pasta
+end
+
+function Vila.ruas(raiz)
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Ruas"
+	pasta.Parent = raiz
+	Vila.postes = {}
+	for i, q in ipairs(Mapa.postes()) do
+		local cf = CFrame.new(q[1], 0, q[2]) * CFrame.Angles(0, q[3], 0)
+		local m = prop("vila_poste", cf, pasta, "Poste" .. i, nil)
+		local info = VilaDados.poste
+		local cab = m and Vila.Modelos.partes(m).Luz
+		local colisao = Instance.new("Part")
+		colisao.Name = "PosteColisao"
+		colisao.Anchored, colisao.Size, colisao.Transparency = true, Vector3.new(0.9, 12, 0.9), m and 1 or 0
+		colisao.CFrame = cf * CFrame.new(0, 6, 0)
+		if not m then colisao.Material, colisao.Color = Enum.Material.Metal, Color3.fromRGB(30, 30, 34) end
+		colisao.Parent = pasta
+		local a = ancora(pasta, cf * v3(info.luz_roblox), "LuzPoste")
+		local l = nil
+		if q[4] then
+			local s = info.luz_sugerida
+			l = luz(a, c3(s.cor_rgb), s.range, s.brightness, i % 5 == 0)
+			if cab then cab.Material, cab.Color, cab.Transparency = Enum.Material.Neon, Color3.fromRGB(255, 184, 97), 0.15 end
+		elseif cab then
+			cab.Material, cab.Color = Enum.Material.Glass, Color3.fromRGB(40, 40, 44)
+		end
+		a:SetAttribute("Poste", true)
+		local reg = { luz = l, neon = q[4] and cab or nil, cor = cab and cab.Color or nil, mat = cab and cab.Material or nil, pos = cf.Position }
+		table.insert(Vila.luzes, reg)
+		table.insert(Vila.postes, reg)
+	end
+	for i, c in ipairs(Mapa.CAMINHONETES) do
+		prop("vila_caminhonete", CFrame.new(c[1], 0.2, c[2]) * CFrame.Angles(0, c[3], 0), pasta, "Caminhonete" .. i, 0.95)
+	end
+	-- pegadas na neve (Decal no chão; precisa de Ids.imagens.pegadas: id 0 = sem pegadas, TODO enviar a textura)
+	local tex = Ids.imagens and Ids.imagens.pegadas or 0
+	if tex and tex ~= 0 then
+		for _, pg in ipairs(Mapa.pegadas()) do
+			local p = Instance.new("Part")
+			p.Name = "Pegadas"
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency = true, false, false, false, 1
+			p.Size = Vector3.new(2.4, 0.05, 4.6)
+			p.CFrame = CFrame.new(pg[1], 0.86, pg[2]) * CFrame.Angles(0, pg[3], 0)
+			local d = Instance.new("Decal")
+			d.Texture, d.Face, d.Transparency = "rbxassetid://" .. tex, Enum.NormalId.Top, 0.25
+			d.Parent = p
+			p.Parent = pasta
+		end
+	end
+	return pasta
+end
+
+--- liga/desliga TODAS as luzes da vila (apagão do fim do capítulo; reinício da rodada)
+function Vila.apagar(sim)
+	for _, r in ipairs(Vila.luzes) do
+		if r.luz then r.luz.Enabled = not sim end
+		if r.neon then
+			r.neon.Material = sim and Enum.Material.SmoothPlastic or (r.mat or Enum.Material.Neon)
+			if sim then r.neon.Color = Color3.fromRGB(24, 24, 28) elseif r.cor then r.neon.Color = r.cor end
+		end
+	end
+end
+
+--- pisca as luzes perto de pos por dur s (evento de medo). Devolve o número de luzes afetadas.
+function Vila.piscar(pos, raio, dur, agendar)
+	local afetadas = {}
+	for _, r in ipairs(Vila.postes) do
+		if r.luz and r.pos and (r.pos - pos).Magnitude <= raio then table.insert(afetadas, r) end
+	end
+	local passos = math.floor(dur / 0.12)
+	for k = 1, passos do
+		agendar(k * 0.12, function()
+			for _, r in ipairs(afetadas) do
+				local liga = (k == passos) or (math.random() < 0.45)
+				r.luz.Enabled = liga
+				if r.neon then r.neon.Material = liga and Enum.Material.Neon or Enum.Material.Glass end
+			end
+		end)
+	end
+	return #afetadas
+end
+
+--- monta tudo -> resumo { casas, malhas, portas, esconderijos }
+function Vila.construir(raiz, Modelos, Portas, Esconderijos)
+	Vila.Modelos = Modelos
+	Vila.luzes = {}
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Vila"
+	pasta.Parent = raiz
+	local r = { casas = 0, malhas = 0, portas = 0, esconderijos = 0, construcoes = {} }
+	for _, b in ipairs(Mapa.construcoes()) do
+		local ok, c = pcall(Vila.casa, b, pasta, Modelos, Portas, Esconderijos)
+		if ok then
+			r.casas += 1
+			if c.malha then r.malhas = r.malhas + 1 end
+			r.portas += #c.portas
+			r.esconderijos += #c.esconderijos
+			r.construcoes[b.id] = c
+		else
+			warn("[Vila] " .. b.id .. ": " .. tostring(c))
+			r.erro = (r.erro or "") .. b.id .. ": " .. tostring(c) .. "; "
+		end
+	end
+	Vila.praca(pasta)
+	Vila.ruas(pasta)
+	-- bonecas quebradas em 3 casas
+	local cons = Mapa.construcoes()
+	for i, k in ipairs({ 2, 5, 8 }) do
+		local pts = Mapa.pontosCasa(cons[k])
+		local p = pts[(i * 3) % #pts + 1]
+		if p then prop("vila_boneca", CFrame.new(p.pos - Vector3.new(0, 0.55, 0)) * CFrame.Angles(0, i * 2.1, 0), pasta, "Boneca") end
+	end
+	local pl = Mapa.SAGUAO.placa
+	prop("vila_placa_vila", CFrame.new(pl[1], 0.3, pl[2]) * CFrame.Angles(0, pl[3], 0), pasta, "PlacaVila", 0.25)
+	r.luzes = #Vila.luzes
+	return r
+end
+
+return Vila
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">StarterPlayerScripts</string></Properties></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
