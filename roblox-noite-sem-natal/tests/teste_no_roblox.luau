@@ -216,11 +216,23 @@ seguro("audio", function()
 		if st ~= Enum.AssetFetchStatus.Success then table.insert(ruins, id .. "=" .. tostring(st)) end
 	end)
 	local curtos = {}
+	local t0 = os.clock()
+	for _, s in ipairs(inst) do
+		if s:IsA("Sound") then s.Parent = workspace end
+	end
+	while os.clock() - t0 < 10 do
+		local todos = true
+		for _, s in ipairs(inst) do if s:IsA("Sound") and not s.IsLoaded then todos = false end end
+		if todos then break end
+		task.wait(0.5)
+	end
 	for _, s in ipairs(inst) do
 		if s:IsA("Sound") and not (s.IsLoaded and s.TimeLength > 0.2) then table.insert(curtos, s.Name) end
 	end
 	R.audio = { n = n, ruins = ruins, naoCarregados = curtos }
 	check("sons e texturas carregam (ContentProvider)", #inst >= 18 and #ruins == 0, n .. " assets; " .. table.concat(ruins, ", "))
+	R.audio.duracoes = {}
+	for _, s in ipairs(inst) do if s:IsA("Sound") then R.audio.duracoes[s.Name] = math.floor(s.TimeLength * 10) / 10 s:Destroy() end end
 	check("sons com duração (IsLoaded)", #curtos == 0, table.concat(curtos, ","))
 end)
 seguro("limpar", function() cmd("limpar") end)
