@@ -13,8 +13,9 @@ VIS = next((a.split("=")[1].split(",") for a in argv if a.startswith("--vistas="
 sc = bpy.context.scene
 for o in list(sc.objects):
     if o.type in ("LIGHT", "CAMERA"): bpy.data.objects.remove(o)
-stage_noite()
-cam, tgt = camera(50, (0, 0, 4.3))
+import noite_comum; noite_comum.AIM_Z = 6.5
+stage_noite(moon=(30, -30, 4.0), rim=(520.0, 0.0))
+cam, tgt = camera(50, (0, 0, 6.0))
 sc.render.film_transparent = False
 corpo = bpy.data.objects["Sombra"]; rig = bpy.data.objects["SombraRig"]
 olh = bpy.data.materials["Olhos"].node_tree.nodes.get("Principled BSDF")
@@ -49,15 +50,15 @@ def pose_idle():
 pose_idle()
 RES = (540, 720) if RAPIDO else (1080, 1440)
 SMP = 24 if RAPIDO else 128
-D = 15.5
+D = 22.0
 views = {"frente": (0, 1), "lado": (90, 1), "costas": (180, 1), "34": (35, 1)}
 if "heroi" in VIS:
-    cam.location = (5.6, 8.4, 2.4); tgt.location = (0.1, 0.5, 4.6); cam.data.lens = 42
+    cam.location = (7.6, 11.6, 2.6); tgt.location = (0.1, 0.5, 6.4); cam.data.lens = 40
     render(f"{PRE}-heroi.png", RES, SMP)
 for v in VIS:
     if v in views:
         az = math.radians(views[v][0])
-        cam.location = (math.sin(az) * D, math.cos(az) * D, 4.6); tgt.location = (0, 0.3, 4.25); cam.data.lens = 50
+        cam.location = (math.sin(az) * D, math.cos(az) * D, 6.2); tgt.location = (0, 0.3, 5.75); cam.data.lens = 50
         render(f"{PRE}-{v}.png", RES, SMP)
 if "mascaras" in VIS:
     import sombra_geo as SG
@@ -69,7 +70,7 @@ if "mascaras" in VIS:
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index == body_mask_slot], context="FACES"); bm.to_mesh(sem.data); bm.free()
     corpo.hide_render = True
     outs = []
-    for var in ("costurada", "rasgando", "mandibula"):
+    for var in ("costurada", "rasgando", "mandibula", "quebrada"):
         for o in sc.objects:
             if o.name.startswith("Mascara_"): o.hide_render = (o.name != "Mascara_" + var)
         cam.location = c + Vector((0.9, 3.6, 0.35)); tgt.location = c + Vector((0, 0, -0.05)); cam.data.lens = 55
@@ -104,7 +105,7 @@ if "andar" in VIS:
     X = (1, 0, 0); Y = (0, 1, 0); Z = (0, 0, 1)
     frames = os.path.join(os.path.dirname(PRE), "_andar"); os.makedirs(frames, exist_ok=True)
     az = math.radians(40)
-    cam.location = (math.sin(az) * 15, math.cos(az) * 15, 4.8); tgt.location = (0, 0.3, 4.0); cam.data.lens = 50
+    cam.location = (math.sin(az) * 21, math.cos(az) * 21, 6.4); tgt.location = (0, 0.3, 5.6); cam.data.lens = 50
     z0 = rig.location.z
     for f in range(FR):
         ph = 2 * math.pi * f / PER

@@ -12,7 +12,7 @@ from noite_comum import Geo
 MATS = ["Pelo", "Casaco", "Mascara", "Olhos", "Botas", "Metal", "Gorro"]
 MI = {n: i for i, n in enumerate(MATS)}
 # region codes (base colour attribute R = code / 16): per material
-REG = {"pele": 1, "tufo": 2, "mao": 3, "garra": 4, "cabelo": 5,          # Pelo
+REG = {"pele": 1, "tufo": 2, "mao": 3, "garra": 4, "cabelo": 5, "costela": 6,   # Pelo
        "veludo": 1, "forro": 2, "gola": 3,                                # Casaco
        "porcelana": 1, "boca": 2, "dente": 3,                             # Mascara
        "olho": 1,                                                          # Olhos
@@ -36,14 +36,17 @@ def sstep(a, b, x):
 
 
 # ------------------------------------------------------------------ skeleton -------------------------------------------
-J = {"pelvis": V(0, 0, 3.92), "waist": V(0, 0.03, 4.6), "spine1": V(0, 0.09, 5.25), "chest": V(0, 0.22, 5.85),
-     "upchest": V(0, 0.38, 6.33), "neck": V(0, 0.56, 6.74), "neck2": V(0, 0.68, 7.0), "headc": V(0, 0.80, 7.34),
-     "headtop": V(0, 0.84, 7.78),
-     "clav": V(0.40, 0.36, 6.40), "shoulder": V(0.78, 0.34, 6.30), "elbow": V(1.38, 0.62, 4.76),
-     "wrist": V(1.90, 1.02, 3.22), "knuck": V(2.02, 1.14, 2.80),
-     "hip": V(0.36, 0.0, 3.86), "knee": V(0.43, 0.18, 2.24), "ankle": V(0.45, -0.02, 0.62), "toe": V(0.47, 0.80, 0.22)}
-
-
+# v3 (NOITE-SOMBRA-V3): ~12 units to the head top (x ESCALA 0.86 in game = ~10.5 studs), emaciated, arms to the knees,
+# long spindly fingers, narrow chest, slightly digitigrade legs (knee forward, shin sloping back, heel raised)
+J = {"pelvis": V(0, 0, 6.70), "waist": V(0, 0.05, 7.50), "spine1": V(0, 0.14, 8.30), "chest": V(0, 0.30, 9.05),
+     "upchest": V(0, 0.50, 9.70), "neck": V(0, 0.80, 10.22), "neck2": V(0, 1.00, 10.62), "headc": V(0, 1.14, 11.02),
+     "headtop": V(0, 1.18, 11.56),
+     "clav": V(0.30, 0.50, 9.84), "shoulder": V(0.64, 0.46, 9.74), "elbow": V(1.00, 0.86, 7.55),
+     "wrist": V(1.24, 1.20, 5.30), "knuck": V(1.31, 1.30, 4.86),
+     "hip": V(0.30, 0.0, 6.62), "knee": V(0.36, 0.40, 3.90), "ankle": V(0.40, -0.16, 0.92), "toe": V(0.42, 0.60, 0.10)}
+DZ_HEAD = J["headc"] - V(0, 0.80, 7.34)   # v2 head centre -> v3 (hat, mask, hair move with it)
+BOOT_TOP = 2.30
+SLEEVE_END = 0.36   # the sleeve ends this far down the forearm (elbow -> wrist): the bony forearm shows
 def side(p, s):
     """Mirror a right-side (+X) point to side s (+1 right, -1 left)."""
     return V(p.x * s, p.y, p.z)
@@ -61,22 +64,22 @@ def finger_chains(s):
         p = k + spread * off + a * (0.02 if abs(off) < 0.1 else -0.03)
         d = (a + spread * fan).normalized()
         pts = [p]
-        for L, curl in ((0.36, 0.18), (0.30, 0.26), (0.23, 0.30)):
+        for L, curl in ((0.50, 0.14), (0.44, 0.22), (0.34, 0.30)):
             d = (d * math.cos(curl) + palm * math.sin(curl)).normalized()
             p = p + d * L * sc_
             pts.append(p)
         claw = [p]
         cd = d
         for k2 in range(5):
-            cd = (cd * math.cos(0.22) + palm * math.sin(0.22)).normalized()
-            claw.append(claw[-1] + cd * 0.115 * sc_)
+            cd = (cd * math.cos(0.30) + palm * math.sin(0.30)).normalized()
+            claw.append(claw[-1] + cd * 0.13 * sc_)
         out.append((pts, claw, palm))
     return out
 
 
 def bone_specs():
     """[(name, head, tail, parent, deform_by_heat)] R15-like + fingers + coat tails + hat tip."""
-    B = [("HumanoidRootPart", V(0, 0, 3.92), V(0, 0, 4.32), None, False),
+    B = [("HumanoidRootPart", J["pelvis"], J["pelvis"] + V(0, 0, 0.4), None, False),
          ("LowerTorso", J["pelvis"], J["waist"], "HumanoidRootPart", True),
          ("UpperTorso", J["waist"], J["neck"], "LowerTorso", True),
          ("Head", J["neck"], J["headtop"], "UpperTorso", True)]
@@ -103,13 +106,13 @@ COAT = {"CoatFrontR": 0.62, "CoatBackR": 2.45, "CoatBackL": 2 * math.pi - 2.45, 
 
 
 def coat_pts(th):
-    return (V(math.sin(th) * 0.5, math.cos(th) * 0.42, 4.35), V(math.sin(th) * 0.78, math.cos(th) * 0.62, 3.05),
-            V(math.sin(th) * 1.02, math.cos(th) * 0.78, 1.78))
+    return (V(math.sin(th) * 0.46, math.cos(th) * 0.38, 7.20), V(math.sin(th) * 0.74, math.cos(th) * 0.58, 5.30),
+            V(math.sin(th) * 1.00, math.cos(th) * 0.76, 3.30))
 
 
-HAT_PATH = [V(0, 0.80, 7.60), V(0.04, 0.76, 8.02), V(-0.10, 0.64, 8.40), V(-0.48, 0.52, 8.52), V(-0.84, 0.44, 8.26),
-            V(-1.00, 0.40, 7.86), V(-1.04, 0.38, 7.40)]
-HAT_R = [0.44, 0.39, 0.31, 0.23, 0.16, 0.105, 0.06]
+HAT_PATH = [p + DZ_HEAD for p in (V(0, 0.80, 7.60), V(0.04, 0.76, 8.02), V(-0.10, 0.64, 8.40), V(-0.48, 0.52, 8.52),
+                                   V(-0.84, 0.44, 8.26), V(-1.00, 0.40, 7.86), V(-1.04, 0.38, 7.40), V(-1.02, 0.40, 6.90))]
+HAT_R = [0.44, 0.39, 0.31, 0.23, 0.16, 0.11, 0.075, 0.045]
 
 
 # ------------------------------------------------------------------ body (Skin modifier) -------------------------------
@@ -130,17 +133,17 @@ def body_skin(target_tris=3600):
 
     sp = chain([J["pelvis"], J["waist"], J["spine1"], J["chest"], J["upchest"], J["neck"], J["neck2"], J["headc"],
                 (J["headc"] + J["headtop"]) / 2, J["headtop"]],
-               [(0.40, 0.30), (0.44, 0.34), (0.42, 0.31), (0.50, 0.34), (0.47, 0.32), 0.17, 0.15, (0.33, 0.35), (0.30, 0.31), 0.16])
+               [(0.32, 0.25), (0.27, 0.20), (0.31, 0.23), (0.37, 0.27), (0.38, 0.26), 0.11, 0.10, (0.31, 0.34), (0.28, 0.30), 0.15])
     for s in (1, -1):
         sh, el, wr, kn = (side(J[n], s) for n in ("shoulder", "elbow", "wrist", "knuck"))
-        arm = chain([side(J["clav"], s), sh, sh.lerp(el, 0.5), el, el.lerp(wr, 0.5), wr.lerp(el, 0.12), wr, kn],
-                    [0.21, 0.215, 0.195, 0.17, 0.185, 0.2, 0.085, (0.12, 0.06)], start=sp[4])
+        arm = chain([side(J["clav"], s), sh, sh.lerp(el, 0.5), el.lerp(sh, 0.08), el, el.lerp(wr, 0.12), el.lerp(wr, 0.5), wr.lerp(el, 0.1), wr, kn],
+                    [0.13, 0.14, 0.10, 0.085, 0.105, 0.08, 0.075, 0.06, 0.065, (0.095, 0.04)], start=sp[4])
         for pts, claw, _ in finger_chains(s):
-            f0 = add(pts[0], 0.042)
+            f0 = add(pts[0], 0.034)
             edges.append((arm[-1], f0))
-            chain(pts[1:], [0.034, 0.03, 0.024], start=f0)
+            chain([pts[1].lerp(pts[0], 0.06), pts[1], pts[2].lerp(pts[1], 0.06), pts[2], pts[3]], [0.024, 0.03, 0.021, 0.026, 0.017], start=f0)
         hp, kn_, an, to = (side(J[n], s) for n in ("hip", "knee", "ankle", "toe"))
-        chain([hp, hp.lerp(kn_, 0.5), kn_, kn_.lerp(an, 0.45), an, to], [0.21, 0.175, 0.135, 0.145, 0.11, 0.09], start=sp[0])
+        chain([hp, hp.lerp(kn_, 0.5), kn_.lerp(hp, 0.1), kn_, kn_.lerp(an, 0.4), an, an.lerp(to, 0.5), to], [0.17, 0.12, 0.09, 0.105, 0.075, 0.08, 0.07, 0.05], start=sp[0])
     me = bpy.data.meshes.new("CorpoBase"); me.from_pydata([n[0] for n in nodes], edges, [])
     o = bpy.data.objects.new("Corpo", me); bpy.context.scene.collection.objects.link(o)
     sk = o.modifiers.new("Skin", "SKIN"); sk.branch_smoothing = 0.4; sk.use_smooth_shade = True
@@ -221,7 +224,7 @@ def clump(g, base, n, flow, L, W, reg, mat, strip, rng, droop=0.6, out=0.55, seg
     if th.dot(n) < 0: th = -th
     idx = []
     for k, (t, c) in enumerate(zip(ts, pts)):
-        w = W * (1.0 - 0.55 * t) * 0.5
+        w = W * (1.0 - 0.55 * t) * 0.5 * (0.8 + 0.4 * ((bb * 7.3 + k * 3.1) % 1.0))   # v3: irregular widths
         rid = th * W * ridge * (1 - 0.7 * t)
         if k == segs:   # ragged tip: edges shorter than the centre, by random amounts
             l1, l2 = rng.uniform(0.08, 0.3) * L / segs, rng.uniform(0.08, 0.3) * L / segs
@@ -327,11 +330,12 @@ def skirt(g, rng, ztop, rx0, ry0):
     """Open-front coat skirt from the belt to a jagged, burnt hem; double-sided sheet (velvet out, lining in),
     5 burnt holes, folds. Returns (front-edge points for the lapel fur, hem points for tufts)."""
     NC, NR = 32, 9
-    zhem = 1.78
+    zhem = ZHEM
     jag = []
     for j in range(NC):
         big = (j % 2 == 0)
-        jag.append(rng.uniform(0.3, 0.72) if big else rng.uniform(0.0, 0.16))
+        backf = 1 - abs(2 * j / (NC - 1) - 1)          # v3: longer rotten tatters at the back
+        jag.append((rng.uniform(0.45, 1.05) if big else rng.uniform(0.0, 0.22)) * (1 + 0.7 * backf))
     holes = set()
     for _ in range(6):
         holes.add((rng.randint(4, NR - 3), rng.randint(3, NC - 4)))
@@ -345,11 +349,11 @@ def skirt(g, rng, ztop, rx0, ry0):
             z0 = ztop + (zhem - ztop) * v
             if i == NR - 1: z0 = zhem - jag[j]
             elif i == NR - 2: z0 = z0 - jag[j] * 0.35
-            za = min(max((ztop - z0) / (ztop - 1.6), 0), 1)
+            za = min(max((ztop - z0) / (ztop - zhem + 0.2), 0), 1)
             ha = 0.34 + 0.36 * za ** 1.2              # front opening half-angle widens to the hem
             th = ha + (2 * math.pi - 2 * ha) * u
             fold = 1 + 0.10 * za * math.sin(th * 9 + 1.3) + 0.04 * za * math.sin(th * 23)
-            rx = (rx0 + 0.78 * za ** 0.85) * fold; ry = (ry0 + 0.52 * za ** 0.85) * fold
+            rx = (rx0 + 0.62 * za ** 0.85) * fold; ry = (ry0 + 0.44 * za ** 0.85) * fold
             p = V(math.sin(th) * rx, math.cos(th) * ry, z0)
             if i == NR - 1: p += V(math.sin(th), math.cos(th), 0) * rng.uniform(-0.03, 0.05)
             nrm = V(math.sin(th) / rx, math.cos(th) / ry, 0.22).normalized()
@@ -396,80 +400,99 @@ def skirt(g, rng, ztop, rx0, ry0):
     return edges, hem, hole_c
 
 
+ZHEM = 3.75
+
+
+def tatters(g, rng, hem, n=26):
+    """v3: long rotten strips hanging from the hem (double-sided ribbons, 3 segments, twisting, frayed narrow tips).
+    Colour G = 1 (burnt/rotten edge, frost at the tip). Weighted like the skirt below the hem."""
+    pts = rng.sample(hem, min(n, len(hem)))
+    for p, (th, z, burnt, u) in pts:
+        backf = 1 - abs(2 * u - 1)
+        L = rng.uniform(0.5, 1.0) * (1 + 0.9 * backf); W = rng.uniform(0.07, 0.15)
+        nrm = skirt_normal(th); tg = V(math.cos(th), -math.sin(th), 0)
+        tw = rng.uniform(-0.6, 0.6); rows = []
+        for k in range(4):
+            f = k / 3
+            c = p + V(0, 0, 0.12) - V(0, 0, L * f) + nrm * (0.05 * f + 0.03 * math.sin(f * 4 + th))
+            a = tw * f; w = W * (1 - 0.75 * f)
+            d = tg * math.cos(a) + nrm * math.sin(a)
+            g.spec = ("skirt", th, z - L * f)
+            rows.append([g.vert(c + d * w * 0.5, col("veludo", 0.65 + 0.35 * f, rng.random())),
+                         g.vert(c - d * w * 0.5, col("veludo", 0.65 + 0.35 * f, rng.random()))])
+        for k in range(3):
+            A, B = rows[k], rows[k + 1]
+            mid = (Vector(g.v[A[0]]) + Vector(g.v[B[1]])) / 2
+            g.ref = (mid - nrm, 1); g.face((A[0], B[0], B[1], A[1]), mat=MI["Casaco"])
+            g.ref = (mid + nrm, 1); g.face((A[1], B[1], B[0], A[0]), mat=MI["Casaco"])
+    g.ref = None
+
+
 def skirt_normal(th, rx=1.0, ry=0.8):
     return V(math.sin(th) / rx, math.cos(th) / ry, 0.0).normalized()
 
 
 # ------------------------------------------------------------------ boots ------------------------------------------------
 def boot(g, s, rng):
-    """Worn leather boot: shaft (follows the shin), foot loft with toe cap, sole slab, 3 buckle straps."""
-    an, kn = side(J["ankle"], s), side(J["knee"], s)
-    x0 = an.x
+    """v3 rotten boot on a slightly digitigrade foot: slim shaft along the backward-sloping shin with a torn rim, the foot
+    rising from the toe to a raised heel, a worn sole under the ball, 2 straps, and 3 black hooked claws bursting out of
+    the split toe cap. Returns [shaft top centre]."""
+    an, kn, to = side(J["ankle"], s), side(J["knee"], s), side(J["toe"], s)
     g.spec = ("copy", None)
+    ax = (kn - an).normalized()
+    tb = (BOOT_TOP - an.z) / (kn.z - an.z)
     shaft = []
-    zs = [0.42, 0.62, 0.82, 1.02, 1.22, 1.40, 1.50]
-    for k, z in enumerate(zs):
-        t = (z - an.z) / (kn.z - an.z)
-        c = an.lerp(kn, t); c.z = z
-        r = 0.205 + 0.02 * k / len(zs) + (0.03 if k == len(zs) - 1 else 0)
-        wob = lambda j, k=k: 0.025 * math.sin(j * 1.7 + k * 2.1) if 1 <= k <= 4 else 0
-        ring = ring_xy(c, r * 1.0, r * 1.08, 12, p=2.1)
-        ring = [p + (p - c).normalized() * wob(j) for j, p in enumerate(ring)]
-        shaft.append(ring)
-    inner_top = [c + (p - c) * 0.8 - V(0, 0, 0.12) for p, c in zip(shaft[-1], [sum(shaft[-1], Vector()) / 12] * 12)]
-    shaft.append(inner_top)
-    for ring in shaft:
-        for p in ring: pass
-    R = loft_rings(g, shaft, lambda i, j: col("couro", 0.0, rng.random()), MI["Botas"])
-    # foot: rings in the XZ plane along Y (heel -> toe)
-    ys = [-0.34, -0.26, -0.12, 0.05, 0.22, 0.40, 0.58, 0.72, 0.84, 0.92]
-    W = [0.17, 0.205, 0.215, 0.21, 0.215, 0.235, 0.24, 0.225, 0.19, 0.12]
-    H = [0.36, 0.48, 0.55, 0.50, 0.40, 0.30, 0.26, 0.23, 0.20, 0.13]
+    NS = 7
+    for k in range(NS):
+        t = -0.03 + (tb + 0.03) * k / (NS - 1)
+        c = an.lerp(kn, t)
+        r = 0.165 + 0.02 * k / NS + (0.025 if k == NS - 1 else 0)
+        last = k == NS - 1
+        shaft.append(ring_frame(c, ax, r, 12, ref=V(1, 0, 0),
+                                jitter=lambda j, k=k, last=last: 0.07 * math.sin(j * 1.7 + k * 2.1) * (0.6 if 1 <= k else 0)
+                                + (0.12 * math.sin(j * 3.9) if last else 0)))
+    top_c = an.lerp(kn, tb)
+    shaft.append([top_c + (p - top_c) * 0.78 - ax * 0.12 for p in shaft[-1]])
+    loft_rings(g, shaft, lambda i, j: col("couro", min(1.0, i / NS) * 0.6, rng.random()), MI["Botas"],
+               ref_pts=[an.lerp(kn, -0.03 + (tb + 0.03) * min(i, NS - 1) / (NS - 1)) for i in range(len(shaft) - 1)])
+    # foot: heel (raised, behind the ankle) -> toe on the ground
+    fd = (to - an); fd.z = 0; fd.normalize()
+    path = [an - fd * 0.22 + V(0, 0, 0.02), an + fd * 0.05 - V(0, 0, 0.05), an.lerp(to, 0.35) - V(0, 0, 0.12),
+            an.lerp(to, 0.62) + V(0, 0, -0.12), an.lerp(to, 0.82) + V(0, 0, -0.02), to + V(0, 0, 0.04), to + fd * 0.07 + V(0, 0, 0.05)]
+    W = [0.13, 0.18, 0.19, 0.21, 0.21, 0.18, 0.11]
+    H = [0.17, 0.25, 0.25, 0.21, 0.16, 0.13, 0.08]
     rings = []
-    for y, w, h in zip(ys, W, H):
-        zc = 0.13 + h / 2 + (0.02 if y > 0.75 else 0)
+    for k, (c, w, h) in enumerate(zip(path, W, H)):
+        a = (path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)]).normalized()
+        side_v = a.cross(V(0, 0, 1)).normalized(); up = side_v.cross(a).normalized()
         ring = []
         for j in range(12):
-            t = 2 * math.pi * j / 12; ct, st = math.cos(t), math.sin(t)
-            zz = st * (h / 2) * (abs(st) ** 0.3 if st < 0 else 1.0)
-            ring.append(V(x0 + s * 0.0 + ct * w, y, zc + zz - (0.04 if st < 0 else 0) * abs(st)))
+            t = 2 * math.pi * j / 12
+            ring.append(c + side_v * math.cos(t) * w + up * math.sin(t) * h * (1.0 if math.sin(t) > 0 else 0.7))
         rings.append(ring)
-    loft_rings(g, rings, lambda i, j: col("couro", 0.0, rng.random()), MI["Botas"], cap0=True, cap1=True)
-    # sole: footprint outline extruded 0..0.14 (heel block)
-    outline = []
-    for k in range(20):
-        t = 2 * math.pi * k / 20
-        y = 0.29 + 0.66 * math.sin(t)
-        w = 0.25 if math.sin(t) > -0.4 else 0.21
-        outline.append(V(x0 + math.cos(t) * w * (0.85 if math.sin(t) > 0.85 else 1.0), y, 0.0))
-    bot = [g.vert(p, col("sola", 0.0, 0.5)) for p in outline]
-    top = [g.vert(p + V(0, 0, 0.15), col("sola", 0.0, 0.5)) for p in outline]
-    cen = V(x0, 0.29, 0.07)
-    g.ref = (cen, 1)
-    for k in range(20):
-        k1 = (k + 1) % 20; g.face((bot[k], bot[k1], top[k1], top[k]), mat=MI["Botas"])
-    g.face(list(reversed(bot)), mat=MI["Botas"]); g.face(top, mat=MI["Botas"])
-    g.ref = None
-    # straps (+ brass buckles on the outer side)
-    for z in (0.78, 1.16):
-        t = (z - an.z) / (kn.z - an.z); c = an.lerp(kn, t); c.z = z
-        r = 0.232 + 0.012 * (z > 1)
-        rings = [ring_xy(c + V(0, 0, dz), r + dr, (r + dr) * 1.08, 14) for dz, dr in ((-0.05, 0.0), (-0.05, 0.03), (0.05, 0.03), (0.05, 0.0))]
-        loft_rings(g, rings, col("tira", 0.0, 0.5), MI["Botas"], ref_pts=[c] * 3)
-        bk = c + V(s * (r + 0.04), 0.02, 0)
-        g.spec = ("copy", None)
-        box(g, bk, (0.035, 0.13, 0.12), col("latao", 0.0, 0.3), MI["Metal"])
-    # instep strap over the foot
-    rings = []
-    for dy, dr in ((-0.045, 0.0), (-0.045, 0.03), (0.045, 0.03), (0.045, 0.0)):
-        y = 0.12 + dy; ring = []
+    for k in range(len(rings)):
         for j in range(12):
-            t = math.pi * j / 11
-            ring.append(V(x0 + math.cos(t) * (0.235 + dr), y, 0.13 + math.sin(t) * (0.52 + dr) * 0.95))
-        rings.append(ring)
-    loft_rings(g, rings, col("tira", 0.0, 0.5), MI["Botas"], ref_pts=[V(x0, 0.12, 0.3)] * 3, closed=False)
-    box(g, V(x0 + s * 0.255, 0.12, 0.32), (0.035, 0.12, 0.11), col("latao", 0.0, 0.3), MI["Metal"])
-    return [sum(shaft[-2], Vector()) / 12]
+            if rings[k][j].z < 0.0: rings[k][j].z = 0.0
+    loft_rings(g, rings, lambda i, j: col("sola" if math.sin(2 * math.pi * j / 12) < -0.5 else "couro", 0.2, rng.random()), MI["Botas"],
+               ref_pts=[path[i].lerp(path[i + 1], 0.5) for i in range(len(path) - 1)], cap0=True, cap1=True)
+    # straps + a brass buckle on the outer side
+    for t in (0.25, 0.62):
+        c = an.lerp(kn, t * tb); r = 0.2
+        rings = [ring_frame(c + ax * dz, ax, r + dr, 14, ref=V(1, 0, 0)) for dz, dr in ((-0.045, 0.0), (-0.045, 0.025), (0.045, 0.025), (0.045, 0.0))]
+        loft_rings(g, rings, col("tira", 0.0, 0.5), MI["Botas"], ref_pts=[c] * 3)
+        box(g, c + V(s * (r + 0.03), 0.0, 0), (0.03, 0.11, 0.1), col("latao", 0.0, 0.3), MI["Metal"])
+    # claws out of the split toe
+    for k in (-1, 0, 1):
+        base = to + fd * 0.06 + V(0, 0, 0.06) + V(k * 0.075 * s, 0, 0) * 1.0 + fd.cross(V(0, 0, 1)) * (k * 0.07)
+        d = (fd + V(0, 0, 0.25)).normalized(); pts = [base]
+        for q in range(3):
+            d = (d * math.cos(0.45) + V(0, 0, -1) * math.sin(0.45)).normalized(); pts.append(pts[-1] + d * 0.07)
+        rr = [ring_frame(p, (pts[min(q + 1, 3)] - pts[max(q - 1, 0)]).normalized(), 0.032 * (1 - q / 3) + 0.004, 5) for q, p in enumerate(pts)]
+        R = loft_rings(g, rr, lambda i, j: col("garra", i / 3, 0.5), MI["Pelo"], ref_pts=[pts[q].lerp(pts[q + 1], 0.5) for q in range(3)])
+        ti = g.vert(pts[-1] + d * 0.05, col("garra", 1.0, 0.5)); g.ref = (pts[-2], 1)
+        for j in range(5): g.face((R[-1][j], R[-1][(j + 1) % 5], ti), mat=MI["Pelo"])
+        g.ref = None
+    return [top_c]
 
 
 # ------------------------------------------------------------------ belt + bell -------------------------------------------
@@ -562,7 +585,7 @@ def hat(g, rng):
 
 
 # ------------------------------------------------------------------ mask ------------------------------------------------
-MASK_O = V(0, 0.83, 7.30)
+MASK_O = V(0, 0.83, 7.30) + DZ_HEAD
 MASK_TILT = math.radians(-7)
 PHI_S = math.radians(14)
 
@@ -598,14 +621,14 @@ def m_depth(x, z):
     ex, ez = ax - 0.155, z - 0.125
     ca, sa = math.cos(-0.38), math.sin(-0.38)
     rx_, rz_ = ex * ca - ez * sa, ex * sa + ez * ca
-    sock = -0.08 * math.exp(-((rx_ / 0.10) ** 2 + (rz_ / 0.054) ** 2) ** 1.4)
+    sock = -0.13 * math.exp(-((rx_ / 0.105) ** 2 + (rz_ / 0.06) ** 2) ** 1.4)   # v3: deep hollow sockets
     cheek = 0.025 * math.exp(-(((ax - 0.22) / 0.09) ** 2 + ((z + 0.03) / 0.08) ** 2))
     return base + ridge + brow + sock + cheek
 
 
 def eye_local(s):
     """Socket centre (mask-local) for side s (+1 = character right)."""
-    return V(0.155 * s, m_depth(0.155, 0.125) - 0.01, 0.125)
+    return V(0.155 * s, m_depth(0.155, 0.125) - 0.07, 0.125)   # v3: a tiny pupil deep inside the hollow
 
 
 def mask(g, variant, rng, spec=("fix", {"Head": 1.0})):
@@ -659,7 +682,7 @@ def mask(g, variant, rng, spec=("fix", {"Head": 1.0})):
                 u = j / NC
                 x, z = fn(u, v)
                 y = m_depth(x, z)
-                if variant == "costurada" or variant == "rasgando":
+                if variant in ("costurada", "rasgando", "quebrada"):
                     sz = m_split(x, xr) if abs(x) < xr else 9
                     y -= 0.010 * math.exp(-((z - sz) / 0.012) ** 2)
                 p_o, p_i = V(x, y, z), V(x, y - TH, z)
@@ -672,9 +695,11 @@ def mask(g, variant, rng, spec=("fix", {"Head": 1.0})):
         UV = lambda i, j: (XZ[i][j][0] + 0.5, XZ[i][j][1] + 0.65)
         far_back, far_front = M @ V(0, -6, 0), M @ V(0, 6, 0)
         mi = MI["Mascara"]
+        broken = lambda xs, zs: variant == "quebrada" and xs < brk(zs)
         for i in range(NR - 1):
             for j in range(NC):
                 q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+                if broken(sum(XZ[a][b][0] for a, b in q) / 4, sum(XZ[a][b][1] for a, b in q) / 4): continue
                 fb = M @ V(0, -6, (XZ[i][j][1] + XZ[i + 1][j][1]) / 2)
                 g.ref = (fb, 1); g.face([IA[a][b] for a, b in q], [UV(a, b) for a, b in q], mi)
                 g.ref = (M @ V(0, 6, XZ[i][j][1]), 1); g.face([IB[a][b] for a, b in reversed(q)], [UV(a, b) for a, b in reversed(q)], mi)
@@ -684,11 +709,14 @@ def mask(g, variant, rng, spec=("fix", {"Head": 1.0})):
         for k in range(len(loop)):
             (i0, j0), (i1, j1) = loop[k], loop[(k + 1) % len(loop)]
             mid = M @ ((Ao[i0][j0] + Ao[i1][j1]) / 2)
+            if broken((XZ[i0][j0][0] + XZ[i1][j1][0]) / 2, (XZ[i0][j0][1] + XZ[i1][j1][1]) / 2): continue
             g.ref = (cen, 1)
             g.face((IA[i0][j0], IA[i1][j1], IB[i1][j1], IB[i0][j0]), [UV(i0, j0), UV(i1, j1), UV(i1, j1), UV(i0, j0)], mi)
         seam[name] = (Ao[0] if name == "cima" else Ao[-1], Bi[0] if name == "cima" else Bi[-1], XZ[0] if name == "cima" else XZ[-1])
     g.ref = None
-    if variant != "costurada":
+    if variant == "quebrada":
+        quebrada_void(g, M, xr, rng)
+    if variant in ("rasgando", "mandibula"):
         # mouth cavity: dark curved wall behind the opening (faces the viewer)
         up_o, up_i, up_xz = seam["cima"]; lo_o, lo_i, lo_xz = seam["queixo"]
         rows = []
@@ -731,6 +759,53 @@ def mask(g, variant, rng, spec=("fix", {"Head": 1.0})):
     return xr
 
 
+def brk(z):
+    """'quebrada': jagged break line (mask-local x as a function of z): everything left of it has fallen off."""
+    return -0.02 + 0.055 * math.sin(z * 23.0 + 1.0) + 0.03 * math.sin(z * 57.0) + 0.05 * z
+
+
+def quebrada_void(g, M, xr, rng):
+    """Behind the broken-off half: a recessed pitch-dark surface (no flesh: just darkness) split by a wide mouth with two
+    rows of needle teeth on each jaw. 'boca' region (G = 1: darkest), teeth = 'dente'."""
+    NX, NZ = 12, 14
+    rows = []
+    for i in range(NZ + 1):
+        z = -0.60 + 1.02 * i / NZ
+        row = []
+        for j in range(NX + 1):
+            x = -0.47 + (brk(z) + 0.05 + 0.47) * j / NX
+            y = m_depth(x, z) * 0.8 - 0.045
+            row.append((x, y, z))
+        rows.append(row)
+    I = [[g.vert(M @ V(*p), col("boca", 1.0, 0.5)) for p in row] for row in rows]
+    for i in range(NZ):
+        for j in range(NX):
+            q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
+            x, z = rows[i][j][0], rows[i][j][2]
+            ox, oz = m_outline(math.atan2(z + 0.03, x)) if True else (0, 0)
+            if x * x + (z + 0.03) ** 2 > ox * ox + (oz + 0.03) ** 2 + 0.004: continue
+            g.ref = (M @ V(x, -6, z), 1)
+            g.face([I[a][b] for a, b in q], [(rows[a][b][0] + 0.5, rows[a][b][2] + 0.65) for a, b in q], MI["Mascara"])
+    g.ref = None
+    # needle teeth along the gash (the stitched smile line continued into the dark half), two rows per jaw
+    for jaw, sgn in (("cima", -1), ("baixo", 1)):
+        for row_k, (back, lmul, n) in enumerate(((0.0, 1.0, 13), (0.035, 0.7, 11))):
+            for k in range(n):
+                x = -0.40 + (0.36 + 0.02 * row_k) * (k + 0.5 * row_k + 0.3) / n
+                zs = m_split(x, xr) - sgn * 0.07
+                y = m_depth(x, zs) * 0.8 - 0.035 - back
+                base = V(x, y, zs)
+                L = rng.uniform(0.055, 0.105) * lmul
+                d = V(rng.uniform(-0.12, 0.12), 0.35, sgn * 1.0).normalized()
+                ring = ring_frame(base, d, rng.uniform(0.008, 0.012), 4, ref=V(1, 0, 0))
+                ri = [g.vert(M @ p, col("dente", 0.0, 0.5)) for p in ring]
+                ti = g.vert(M @ (base + d * L), col("dente", 1.0, 0.5))
+                g.ref = (M @ (base + d * L * 0.3), 1)
+                tu = (x + 0.5, zs + 0.65)
+                for q in range(4): g.face((ri[q], ri[(q + 1) % 4], ti), [tu, tu, tu], MI["Mascara"])
+    g.ref = None
+
+
 def eyes(g):
     """Two glowing almond eyes sitting in the mask sockets (Head bone, Olhos material)."""
     g.spec = ("fix", {"Head": 1.0})
@@ -738,12 +813,12 @@ def eyes(g):
     for s in (1, -1):
         c = M @ eye_local(s)
         rot = (M.to_3x3() @ Matrix.Rotation(-0.38 * s, 3, "Y")) @ Matrix.Rotation(math.pi / 2, 3, "X")
-        sphere(g, c, 0.062, col("olho", 0.0, 0.5), MI["Olhos"], 10, 6, scale=(1.25, 0.66, 0.45), rot=rot)
+        sphere(g, c, 0.026, col("olho", 0.0, 0.5), MI["Olhos"], 8, 5, scale=(1.0, 1.0, 0.8), rot=rot)
 
 
 # ------------------------------------------------------------------ v2: loose coat shell + baggy sleeves ----------------
 def spine_y(z):
-    P = [(3.92, 0.0), (4.6, 0.03), (5.25, 0.09), (5.85, 0.22), (6.33, 0.38), (6.74, 0.56)]
+    P = [(6.70, 0.0), (7.50, 0.05), (8.30, 0.14), (9.05, 0.30), (9.70, 0.50), (10.22, 0.80)]
     for (z0, y0), (z1, y1) in zip(P, P[1:]):
         if z <= z1: return y0 + (y1 - y0) * max(0.0, (z - z0) / (z1 - z0))
     return P[-1][1]
@@ -752,16 +827,17 @@ def spine_y(z):
 def coat_upper(g, rng):
     """Loose upper coat (double-sided: velvet out, lining in), open at the front, padded wide shoulders closing up to
     a collar; folds. Vertices copy weights from the nearest torso/arm body vertex. Returns the collar ring points."""
-    rows = [(4.40, 0.56, 0.45, 0.30), (4.78, 0.58, 0.46, 0.32), (5.18, 0.63, 0.47, 0.36), (5.58, 0.70, 0.49, 0.40),
-            (5.92, 0.80, 0.50, 0.45), (6.16, 0.94, 0.50, 0.50), (6.36, 1.00, 0.48, 0.58), (6.53, 0.84, 0.43, 0.68),
-            (6.68, 0.46, 0.34, 0.86)]
+    rows = [(7.25, 0.46, 0.38, 0.34), (7.75, 0.44, 0.37, 0.36), (8.25, 0.48, 0.39, 0.40), (8.75, 0.55, 0.42, 0.44),
+            (9.15, 0.66, 0.44, 0.48), (9.45, 0.78, 0.44, 0.54), (9.70, 0.84, 0.41, 0.62), (9.92, 0.66, 0.36, 0.72),
+            (10.10, 0.38, 0.30, 0.90)]
+    HOLES = {(2, 5), (3, 5), (3, 6), (3, 20), (4, 19), (2, 12), (4, 12), (4, 13), (5, 12), (1, 16), (5, 7)}   # v3: torn holes
     NC, NR = 26, len(rows)
     O, I = [], []
     for i, (z, rx, ry, ha) in enumerate(rows):
         ro, ri = [], []
         for j in range(NC):
             th = ha + (2 * math.pi - 2 * ha) * j / (NC - 1)
-            fold = 1 + 0.035 * math.sin(th * 7 + i * 0.9) + 0.02 * math.sin(th * 15 + i)
+            fold = 1 + 0.05 * math.sin(th * 7 + i * 0.9) + 0.03 * math.sin(th * 15 + i) + 0.02 * math.sin(th * 31 + i * 2.3)
             p = V(math.sin(th) * rx * fold, spine_y(z) + math.cos(th) * ry * fold, z)
             nrm = V(math.sin(th) / rx, math.cos(th) / ry, 0.0).normalized()
             g.spec = ("torso", p.copy())
@@ -775,6 +851,7 @@ def coat_upper(g, rng):
         for j in range(NC - 1):
             ax = V(0, spine_y(rows[i][0]), (rows[i][0] + rows[i + 1][0]) / 2)
             A, B = I[i], I[i + 1]
+            if (i, j) in HOLES: continue
             g.ref = (ax, 1); g.face((A[0][j], B[0][j], B[0][j + 1], A[0][j + 1]), mat=m)
             g.ref = (ax, -1); g.face((A[1][j], A[1][j + 1], B[1][j + 1], B[1][j]), mat=m)
     for i in range(NR - 1):     # front edges (lapels) and the hem/top rims
@@ -786,8 +863,13 @@ def coat_upper(g, rng):
             g.ref = (pts[(i, j)] + V(0, 0, -dz), 1)
             g.face((I[i][0][j], I[i][0][j + 1], I[i][1][j + 1], I[i][1][j]), mat=m)
     g.ref = None
+    global COAT_HOLES
+    COAT_HOLES = [pts[(i, j)].lerp(pts[(i + 1, j + 1)], 0.5) for (i, j) in HOLES]
     return [pts[(NR - 2, j)] for j in range(NC)] + [pts[(NR - 1, j)] for j in range(NC)], \
            [(pts[(i, 0)], pts[(i, NC - 1)]) for i in range(NR)]
+
+
+COAT_HOLES = []
 
 
 def sleeve(g, s, nm, rng):
@@ -795,14 +877,16 @@ def sleeve(g, s, nm, rng):
     sh, el, wr = side(J["shoulder"], s), side(J["elbow"], s), side(J["wrist"], s)
     path, sp = [], []
     for k in range(5):
-        t = k / 4; path.append(sh.lerp(el, t) + V(0, 0, 0.12 * (1 - t))); sp.append(t)
-    for k in range(1, 6):
-        t = k / 5; path.append(el.lerp(wr, t * 0.94)); sp.append(1 + t)
-    radii = [0.25, 0.25, 0.235, 0.22, 0.215, 0.22, 0.235, 0.25, 0.28, 0.31]
+        t = k / 4; path.append(sh.lerp(el, t) + V(0, 0, 0.10 * (1 - t))); sp.append(t)
+    for k in range(1, 4):
+        t = k / 3; path.append(el.lerp(wr, t * SLEEVE_END)); sp.append(1 + t * SLEEVE_END)
+    radii = [0.21, 0.19, 0.17, 0.16, 0.155, 0.16, 0.18, 0.21]
     rings = []
     for k, (p, r) in enumerate(zip(path, radii)):
         a = (path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)]).normalized()
-        rings.append(ring_frame(p, a, r, 10, ref=V(0, 1, 0), jitter=lambda j, k=k: 0.06 * math.sin(j * 2.1 + k * 1.3)))
+        last = k == len(path) - 1
+        rings.append(ring_frame(p, a, r, 10, ref=V(0, 1, 0),
+                                jitter=lambda j, k=k, last=last: 0.06 * math.sin(j * 2.1 + k * 1.3) + (0.1 * math.sin(j * 4.7) if last else 0)))
     a_end = (path[-1] - path[-2]).normalized()
     rings.append([path[-1] + (q - path[-1]) * 0.8 - a_end * 0.16 for q in rings[-1]])   # lining lip into the sleeve
     R = []

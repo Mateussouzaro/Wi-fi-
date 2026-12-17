@@ -358,6 +358,9 @@ def final_mat(name, col_img, rough=0.6, metal=0.0, nrm_img=None, alpha=False, nr
 
 
 # ---------------------------------------------------------------- preview stage ----------------------------------
+AIM_Z = 4.2
+
+
 def stage_noite(floor=True, moon=(34, -30, 5.5), rim=(330.0, 0.0), sky=(0.012, 0.014, 0.022)):
     """Dark night: world almost black-blue, cold moon (sun lamp), red rim (area lamp behind-left), faint cold fill,
     dark snowy floor at z=0. moon = (elevation deg, azimuth deg, energy); rim = (power W, unused)."""
@@ -374,7 +377,7 @@ def stage_noite(floor=True, moon=(34, -30, 5.5), rim=(330.0, 0.0), sky=(0.012, 0
                                   ("Preenche", (5.0, 7.0, 4.0), 320.0, (0.5, 0.6, 0.9), 6.0)):
         l = bpy.data.objects.new(nm, bpy.data.lights.new(nm, "AREA")); sc.collection.objects.link(l)
         l.data.energy = pw; l.data.color = col; l.data.size = sz; l.location = loc
-        d = Vector((0, 0, 4.2)) - Vector(loc); l.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+        d = Vector((0, 0, AIM_Z)) - Vector(loc); l.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
         made.append(l)
     if floor:
         bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0)); fl = bpy.context.object; fl.name = "Chao"
