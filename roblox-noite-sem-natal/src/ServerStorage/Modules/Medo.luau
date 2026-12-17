@@ -388,7 +388,8 @@ function Medo.criar(ctx)
 		local antes = S.st.fase
 		local porId = {}
 		for _, j in ipairs(js) do porId[j.id] = j end
-		for _, c in ipairs(Diretor.passo(S.st, ent, CD, agora, rng)) do
+		-- S.pausado (só o smoke): mede e cuida da espreita/aparições, mas o diretor não manda nada (checagens determinísticas)
+		for _, c in ipairs(S.pausado and {} or Diretor.passo(S.st, ent, CD, agora, rng)) do
 			local j = c.alvo and porId[c.alvo]
 			if c.tipo == "assombrar" and j then
 				S.disparar(c.evento, j)

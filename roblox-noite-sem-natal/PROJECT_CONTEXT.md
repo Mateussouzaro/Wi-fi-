@@ -94,3 +94,16 @@ mascara_mandibula 121479654498395 · saco 135588057145352 (5,5k tris: saco, corr
 - **Não provado:** o teleporte real (Studio e Luau Execution não teleportam): só jogando o jogo publicado com 1-3 contas.
 - Evidência: `noite-lobby-{sala,viagem,fim}-{celular,pc}.png`, preview Blender `noite-lobby-preview-{frente,alto}.png`
   (`tests/dump_lobby.lua` -> `tools/modelagem/lobby_preview.py`). Testes: test_lobby (63) + test_lobby_mundo (44).
+
+## Medo + primeira pessoa (2026-12-17) — Story: NOITE-MEDO
+- Diretor de tensão (`Shared/Diretor`, puro, servidor, por partida): tensão 0-100 (distância, visão, perseguição, sozinho,
+  progresso, tempo sem susto); CALMA->TENSAO->SILENCIO->PICO->ALIVIO com recargas (global, por evento), sustos <= 1 (Normal) /
+  2 (Alta) por partida, nunca em escondido nem com "Reduzir sustos". `Modules/Medo` executa (assombrações, espreita, ataque do
+  pico com arrancada avisada, sustos "atrás"/"janela" via `Sombra.aparecer/sumir`). Números: Config.DIRETOR/ESPREITA/ATMOSFERA.
+- SombraIA: estado STALK (para quando olhado: `Shared/Espreita` produto escalar), memória do último esconderijo, arrancada.
+- Cliente: `Assombro.client` (atmosfera, lua vermelha, drone, abafado, vinheta/grão/geada, bonecos/boneca/caixinha/rádio...),
+  `PrimeiraPessoa.client` (mão com a lanterna, balanço + passos, respiração, FOV), `Shared/Camera` (LockFirstPerson na partida,
+  livre caído/apagado e no lobby; StarterPlayer.CameraMode no build.py). Configurações: Intensidade do medo, Reduzir sustos.
+- 13 sons + 4 imagens novos (gerar_sons.py). Testes test_medo (95) + test_medo_boot (32). Renders `noite-medo-*.png`.
+- Não conferido no Studio/celular: posição das janelas (aproximada), mão/lanterna em primeira pessoa, mixagem, sensibilidade
+  do toque (só o mouse usa a configuração).

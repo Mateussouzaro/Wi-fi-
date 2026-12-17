@@ -130,6 +130,11 @@ function Teste.instalar(SS, H, Config)
 		return false
 	end
 	function C.sumir() return ctx.sombra.sumir() end
+	function C.pausarDiretor(sim) ctx.Medo.pausado = sim == true return true end
+	function C.camera(id)
+		local f = falso(id)
+		return { modo = f.CameraMode, max = f.CameraMaxZoomDistance, inicial = tostring(game:GetService("StarterPlayer").CameraMode) }
+	end
 	function C.limpar()
 		for id, f in pairs(falsos) do
 			P.sair(f)

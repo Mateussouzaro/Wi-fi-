@@ -211,6 +211,15 @@ seguro("rodada", function()
 	local f = cmd("fase")
 	check("votação -> rodada começou", f.fase == "JOGANDO" and f.etapa == "chaves", f.fase)
 	check("itens sorteados no mundo", f.itens == Config.OBJETIVOS.CHAVES + Config.OBJETIVOS.PAGINAS + Config.OBJETIVOS.PILHAS, f.itens)
+	-- NOITE-MEDO: diretor de tensão ligado na rodada; primeira pessoa travada; depois o diretor pausa (checagens determinísticas)
+	local m0 = cmd("medo")
+	task.wait(1.5)
+	local m1 = cmd("medo")
+	check("medo: diretor tiquetaqueia (~10 Hz) e publica a tensão", m1.ativo and m1.ticks - m0.ticks >= 8 and type(m1.tensaoAttr) == "number" and m1.faseAttr ~= nil,
+		(m1.ticks - m0.ticks) .. " tiques, fase " .. tostring(m1.faseAttr) .. ", tensão " .. tostring(m1.tensaoAttr))
+	local c = cmd("camera", A)
+	check("primeira pessoa: CameraMode LockFirstPerson na partida", c.modo == "LockFirstPerson" and c.max <= 0.5 and c.inicial == "Enum.CameraMode.LockFirstPerson", c.modo .. " " .. c.inicial)
+	cmd("pausarDiretor", true)
 end)
 seguro("perseguicao", function()
 	cmd("mover", B, Vector3.new(160, 3, 200))
@@ -280,6 +289,51 @@ seguro("pegou", function()
 	check("pegou: amigo reanima", cmd("reanimar", B, A) == true and cmd("estado", B) == "vivo")
 	R.pegou = g
 end)
+seguro("medo", function()
+	-- NOITE-MEDO: um episódio de espreita (anda escondido, PARA quando olhado), assombrações e o sino falso do lado errado
+	cmd("mover", B, Vector3.new(160, 3, 200))
+	cmd("mover", A, Vector3.new(0, 3, 70))
+	cmd("sombraReiniciar", Vector3.new(0, 0, 20), 0)
+	cmd("olhar", A, Vector3.new(0, 0, 1))
+	cmd("espreitar", A, 25)
+	local t = os.clock()
+	local m = cmd("medo")
+	while os.clock() - t < 4 and m.estado ~= "STALK" do task.wait(0.1) m = cmd("medo") end
+	check("espreita: o Sombra entra em STALK", m.estado == "STALK", m.estado)
+	task.wait(1.2)
+	m = cmd("medo")
+	check("espreita: anda até o ponto escuro sem ser olhado", m.estado == "STALK" and m.vel > 0, m.vel)
+	local parou = false
+	t = os.clock()
+	while os.clock() - t < 4 and not parou do
+		m = cmd("medo")
+		local h = m.pos + Vector3.new(0, Config.SOMBRA.VISAO.ALTURA_OLHO * Config.SOMBRA.ESCALA, 0)
+		cmd("olhar", A, (h - Vector3.new(0, 4.5, 70)).Unit)
+		task.wait(0.3)
+		m = cmd("medo")
+		parou = m.estado == "STALK" and m.vel == 0 and m.acao == "espiar"
+	end
+	check("espreita: PARA e espia quando é olhado", parou, m.estado .. " " .. tostring(m.vel) .. " " .. tostring(m.acao) .. " olhado=" .. tostring(m.olhado))
+	cmd("pararEspreita")
+	local e0 = cmd("medo").eventos
+	local nomes = {}
+	for _, n in ipairs({ "sino_falso", "luzes", "sussurro", "correntes", "porta" }) do table.insert(nomes, tostring(cmd("assombrar", n, A))) end
+	m = cmd("medo")
+	check("medo: assombrações disparam", m.eventos - e0 >= 4, table.concat(nomes, ","))
+	local dcy = m.decoy
+	check("medo: sino falso do lado oposto ao Sombra", dcy and (dcy.pos - dcy.jogador).Unit:Dot((dcy.sombra - dcy.jogador).Unit) < 0)
+	local e = cmd("esconderijo", 2)
+	cmd("mover", B, e.entrada + Vector3.new(0, 3, 0))
+	cmd("esconder", B, 2)
+	check("medo: nunca susto em quem está escondido", cmd("susto", "atras", B) == false and not cmd("medo").aparicao)
+	cmd("sairEsc", B)
+	cmd("pausarDiretor", false)
+	local a0 = cmd("medo").ticks
+	task.wait(1)
+	check("medo: diretor volta a tiquetaquear", cmd("medo").ticks - a0 >= 6)
+	cmd("pausarDiretor", true)
+	cmd("olhar", A, Vector3.new(0, 0, -1))
+end)
 seguro("objetivos", function()
 	cmd("sombraReiniciar", Vector3.new(170, 0, -30), 0)
 	local o = cmd("objetivo")
@@ -342,7 +396,7 @@ seguro("audio", function()
 		if s:IsA("Sound") and not (s.IsLoaded and s.TimeLength > 0.2) then table.insert(curtos, s.Name) end
 	end
 	R.audio = { n = n, ruins = ruins, naoCarregados = curtos }
-	check("sons e texturas carregam (ContentProvider)", #inst >= 18 and #ruins == 0, n .. " assets; " .. table.concat(ruins, ", "))
+	check("sons e texturas carregam (ContentProvider), com os do medo", #inst >= 37 and Ids.sons.presenca ~= nil and Ids.imagens.geada ~= nil and #ruins == 0, n .. " assets; " .. table.concat(ruins, ", "))
 	R.audio.duracoes = {}
 	for _, s in ipairs(inst) do if s:IsA("Sound") then R.audio.duracoes[s.Name] = math.floor(s.TimeLength * 10) / 10 s:Destroy() end end
 	check("sons com duração (IsLoaded)", #curtos == 0, table.concat(curtos, ","))
