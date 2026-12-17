@@ -69,7 +69,7 @@ end
 ---   sairSala, voltar }  (NOITE-LOBBY: Sair do ônibus; Voltar ao lobby no fim da partida reservada)
 function I.criar(PG, opts)
 	opts = opts or {}
-	local ui = { config = { volume = 0.8, musica = 0.6, graficos = "medio", sensibilidade = 1.0, medo = "normal", reduzir = "nao" }, telaAtual = nil, movel = false }
+	local ui = { config = { volume = 0.8, musica = 0.6, graficos = "medio", sensibilidade = 1.0, medo = "normal", reduzir = "nao", balanco = "baixo" }, telaAtual = nil, movel = false }
 	local gui = novo("ScreenGui", { Name = "NoiteUI", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 5 }, PG)
 	ui.gui = gui
 	local raiz = novo("Frame", { Name = "Raiz", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
@@ -125,7 +125,7 @@ function I.criar(PG, opts)
 	texto(cfg, "Titulo", "CONFIGURAÇÕES", UDim2.fromScale(0.9, 0.13), UDim2.fromScale(0.05, 0.03), F.forte, C.ouro)
 	ui.ajustes = {}
 	local function linhaAjuste(i, chave, nome, passo, min, max, fmt, ordem)
-		local y = 0.15 + (i - 1) * 0.115
+		local y = 0.14 + (i - 1) * 0.1
 		texto(cfg, "Nome_" .. chave, nome, UDim2.fromScale(0.36, 0.1), UDim2.fromScale(0.05, y), F.forte, C.branco, Enum.TextXAlignment.Left)
 		local valor = texto(cfg, "Valor_" .. chave, "", UDim2.fromScale(0.2, 0.1), UDim2.fromScale(0.58, y), F.forte, C.geada)
 		local function mostrar()
@@ -155,6 +155,9 @@ function I.criar(PG, opts)
 	-- NOITE-MEDO: intensidade do medo e acessibilidade (sem sustos nem flashes)
 	linhaAjuste(5, "medo", "Intensidade do medo", nil, nil, nil, function(v) return v == "alta" and "Alta" or "Normal" end, { "normal", "alta" })
 	linhaAjuste(6, "reduzir", "Reduzir sustos", nil, nil, nil, function(v) return v == "sim" and "Sim" or "Não" end, { "nao", "sim" })
+	-- NOITE-CAMERA: balanço da cabeça andando (Baixo por padrão; Desligado = câmera parada)
+	linhaAjuste(7, "balanco", "Balanço da câmera", nil, nil, nil, function(v) return ({ normal = "Normal", baixo = "Baixo", desligado = "Desligado" })[v] end,
+		{ "desligado", "baixo", "normal" })
 	ui.bVoltarCfg = botao(cfg, "Voltar", "VOLTAR", UDim2.fromScale(0.4, 0.1), UDim2.fromScale(0.5, 0.92), C.vermelho, function() ui.tela(ui.voltarPara or "menu") end)
 	ui.cfg = cfg
 

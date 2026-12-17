@@ -14,6 +14,7 @@ local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Ids = require(Shared:WaitForChild("Ids"))
 local Interface = require(script.Parent:WaitForChild("Interface"))
+local Controle = require(script.Parent:WaitForChild("CameraControle")) -- NOITE-CAMERA: tranco do susto pelo dono da câmera
 local Evento = RS:WaitForChild("Remotos"):WaitForChild("Evento")
 local eu = Players.LocalPlayer
 local PG = eu:WaitForChild("PlayerGui")
@@ -92,6 +93,7 @@ Evento.OnClientEvent:Connect(function(ev)
 	if ev.tipo == "susto" then
 		if reduzir then return end -- acessibilidade: nunca
 		susto = { t0 = os.clock(), modo = ev.modo }
+		Controle.tranco()
 		local s = SoundService:FindFirstChild("Stinger") or Instance.new("Sound")
 		s.Name, s.SoundId, s.Volume = "Stinger", id(ev.modo == "janela" and "susto_b" or (math.random() < 0.5 and "susto_a" or "susto_c")), 1.2
 		s.SoundGroup = grupo("Efeitos")
@@ -140,7 +142,7 @@ RunService:BindToRenderStep("Assombro", Enum.RenderPriority.Camera.Value + 3, fu
 	-- cor, névoa e lua
 	cc.Saturation = AT.DESSATURAR * tens
 	local frio = Color3.fromRGB(AT.FRIO[1], AT.FRIO[2], AT.FRIO[3])
-	cc.TintColor = Color3.new(1, 1, 1):Lerp(frio, tens):Lerp(Color3.fromRGB(255, 170, 165), pico and 0.35 or 0)
+	cc.TintColor = Color3.new(1, 1, 1):Lerp(frio, tens):Lerp(Color3.fromRGB(255, 170, 165), pico and 0.12 or 0) -- NOITE-CAMERA: só um toque (antes cobria a tela de vermelho)
 	cc.Contrast = 0.08 * tens
 	if atm then atm.Density = baseDens + AT.NEVOA[1] + (AT.NEVOA[2] - AT.NEVOA[1]) * tens end
 	if ceu then ceu.MoonTextureId = (pico and luaVermelha ~= "") and luaVermelha or luaBase end
@@ -153,11 +155,6 @@ RunService:BindToRenderStep("Assombro", Enum.RenderPriority.Camera.Value + 3, fu
 		local k = os.clock() - susto.t0
 		if k > 0.7 then susto = nil else
 			clarao, cor = (reduzir and 0 or 0.45) * (1 - k / 0.7), Color3.fromRGB(110, 0, 0)
-			if cam.CameraType == Enum.CameraType.Custom then
-				local a = (1 - k / 0.7) ^ 2
-				cam.CFrame = cam.CFrame * CFrame.Angles(0.16 * a, (math.random() - 0.5) * 0.06 * a, 0) -- o tranco
-				cam.FieldOfView = cam.FieldOfView - 12 * a
-			end
 		end
 	end
 	local geada = math.clamp(1 - (d - 6) / (AT.GEADA_DIST - 6), 0, 1)

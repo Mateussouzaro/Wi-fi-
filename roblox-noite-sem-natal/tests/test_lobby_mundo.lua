@@ -19,6 +19,8 @@ MOCK_TIME = 1000
 local pasta = Instance.new("Folder")
 pasta.Parent = workspace
 local L = Lobby.iniciar({ teste = true, semLaco = true, raiz = pasta, viagem = V, spawn = function(f) f() end, agora = function() return MOCK_TIME end })
+local Lt = game:GetService("Lighting")
+check(L.diagnostico.noite == true and Lt.ClockTime < 6 and Lt:FindFirstChild("NoiteCeu") and Lt:FindFirstChild("NoiteAtmosfera"), "NOITE-CAMERA: lobby à noite (lua, névoa), não de dia")
 local d = L.diagnosticar()
 check(#d.erros == 0, "lobby sobe sem erros " .. tostring(d.erros[1]))
 check(d.salas == 4 and #L.salas == 4, "4 ônibus (salas)")

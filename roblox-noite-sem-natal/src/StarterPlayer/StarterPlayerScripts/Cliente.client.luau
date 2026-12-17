@@ -76,6 +76,8 @@ ui = Interface.criar(PG, {
 		elseif k == "sensibilidade" then
 			UIS.MouseDeltaSensitivity = v
 			eu:SetAttribute("CfgSensibilidade", v) -- toque: PrimeiraPessoa.client escala o arrasto
+		elseif k == "balanco" then
+			eu:SetAttribute("CfgBalanco", v) -- NOITE-CAMERA: CameraControle lê
 		elseif k == "medo" or k == "reduzir" then
 			-- NOITE-MEDO: o servidor decide os sustos; o cliente também corta flashes com "Reduzir sustos"
 			eu:SetAttribute("CfgReduzir", ui.config.reduzir == "sim")
@@ -98,6 +100,7 @@ end)
 UIS.LastInputTypeChanged:Connect(function(t) ui.modoMovel(t == Enum.UserInputType.Touch) end)
 eu:SetAttribute("CfgGraficos", "medio")
 eu:SetAttribute("CfgReduzir", false)
+eu:SetAttribute("CfgBalanco", ui.config.balanco)
 task.delay(2, function() Acao:FireServer("medo_cfg", { intensidade = ui.config.medo, reduzir = ui.config.reduzir == "sim" }) end)
 
 -- resumo da rodada
@@ -235,6 +238,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local st = eu:GetAttribute("Estado")
 	local qual = Camera.decidir({ tela = ui.telaAtual, voltarPara = ui.voltarPara, pegou = estado.pegou ~= nil, cena = estado.cena ~= nil,
 		escondido = esc and spots[esc] and esc or nil, estado = st, modo = modo() })
+	if qual ~= estado.camera then estado.camDe, estado.camEm = cam.CFrame, os.clock() end -- NOITE-CAMERA: troca sem salto
 	estado.camera = qual
 	eu:SetAttribute("CameraAtual", qual) -- PrimeiraPessoa.client: braço/lanterna, balanço e FOV só em "primeira"
 	if qual == "pegou" then
@@ -282,7 +286,9 @@ RunService.RenderStepped:Connect(function(dt)
 		if s.tipo == "debaixo_da_cama" then olho = s.centro + f * (estado.espiar and 2.2 or 1.4) + Vector3.new(0, 0.1, 0)
 		else olho = s.centro + f * (estado.espiar and 1.4 or 0.7) + Vector3.new(0, 1.6, 0) end
 		local giro = estado.espiar and math.sin(t * 0.8) * 0.35 or 0
-		cam.CFrame = CFrame.lookAt(olho, olho + (CFrame.Angles(0, giro, 0) * f) + Vector3.new(0, -0.08, 0))
+		local alvo = CFrame.lookAt(olho, olho + (CFrame.Angles(0, giro, 0) * f) + Vector3.new(0, -0.08, 0))
+		local k = (os.clock() - (estado.camEm or 0)) / Config.CAMERA.TRANSICAO
+		cam.CFrame = (k < 1 and estado.camDe) and estado.camDe:Lerp(alvo, Camera.suave(k)) or alvo
 		ui.escondido(s.tipo, estado.espiar)
 	else
 		-- primeira/caído/espectador/livre: volta à câmera do jogo (Custom; o CameraMode do servidor trava a primeira pessoa)

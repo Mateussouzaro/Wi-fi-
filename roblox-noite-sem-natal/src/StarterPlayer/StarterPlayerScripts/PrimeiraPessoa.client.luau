@@ -1,7 +1,7 @@
 -- NOITE SEM NATAL: primeira pessoa no cliente (Story: NOITE-MEDO, pedido do dono). O servidor trava o CameraMode
 -- (Shared/Camera); aqui: a mão segurando a lanterna na frente da câmera (a luz sai da lanterna e segue o olhar, para
--- cima e para baixo), balanço da cabeça andando/correndo com os passos no ritmo, respiração, FOV que encolhe com ele
--- perto, falha da luz com pouca bateria. Só na câmera "primeira" (Cliente.client publica CameraAtual).
+-- cima e para baixo), os passos no ritmo do balanço, falha da luz com pouca bateria. Só na câmera "primeira" (Cliente.client
+-- publica CameraAtual). NOITE-CAMERA: NÃO escreve Camera.CFrame nem FieldOfView (o dono é CameraControle); roda depois dele.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,9 +10,10 @@ local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Camera = require(Shared:WaitForChild("Camera"))
 local Ids = require(Shared:WaitForChild("Ids"))
+local Controle = require(script.Parent:WaitForChild("CameraControle"))
 local eu = Players.LocalPlayer
 local cam = workspace.CurrentCamera
-local LT, AT = Config.LANTERNA, Config.ATMOSFERA
+local LT = Config.LANTERNA
 
 -- a mão com a lanterna (Parts locais dentro da câmera: só eu vejo)
 local vm = Instance.new("Model")
@@ -46,7 +47,7 @@ passo.Volume = 0.45
 passo.SoundGroup = SoundService:FindFirstChild("Efeitos")
 passo.Parent = SoundService
 
-local fase, t, fov = 0, 0, AT.FOV
+local t, faseAntes = 0, 0
 local function pisca(bateria, reduzir)
 	if not bateria or bateria >= LT.PISCA_BATERIA then return 1 end
 	local fraco = 1 - bateria / LT.PISCA_BATERIA
@@ -63,16 +64,13 @@ RunService:BindToRenderStep("PrimeiraPessoa", Enum.RenderPriority.Camera.Value +
 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 	local ligada = eu:GetAttribute("Lanterna") == true
 	local reduzir = eu:GetAttribute("CfgReduzir") == true
-	-- passos no ritmo do balanço (o som padrão de corrida fica mudo)
-	local vel, correndo = 0, eu:GetAttribute("Correndo") == true
+	-- passos no ritmo do balanço do CameraControle (o som padrão de corrida fica mudo)
+	local correndo = eu:GetAttribute("Correndo") == true
+	local fase = Controle.fase
 	if hrp and hum then
 		local rs = hrp:FindFirstChild("Running")
 		if rs and rs:IsA("Sound") then rs.Volume = 0 end
-		vel = Vector3.new(hrp.AssemblyLinearVelocity.X, 0, hrp.AssemblyLinearVelocity.Z).Magnitude
-		if hum.FloorMaterial == Enum.Material.Air then vel = 0 end
-		local antes = fase
-		fase = (fase + vel * dt * (2 * math.pi / 8.4)) % (math.pi * 200) -- um passo a cada 4,2 studs
-		if vel > 1 and math.floor(fase / math.pi) ~= math.floor(antes / math.pi) and passo.SoundId ~= "" then
+		if Controle.vel > 1 and math.floor(fase / math.pi) ~= math.floor(faseAntes / math.pi) and passo.SoundId ~= "" then
 			passo.PlaybackSpeed = (correndo and 1.05 or 0.9) + math.random() * 0.2
 			passo:Play()
 		end
@@ -94,22 +92,13 @@ RunService:BindToRenderStep("PrimeiraPessoa", Enum.RenderPriority.Camera.Value +
 			if l then l.Brightness = LT.BRILHO * pisca(p:GetAttribute("Bateria"), reduzir) end
 		end
 	end
-	-- FOV encolhe com ele perto
-	local s = workspace:FindFirstChild("Sombra")
-	local d = s and s.Parent and (s:GetPivot().Position - cam.CFrame.Position).Magnitude or math.huge
-	local alvoFov = AT.FOV
-	if primeira or qual == "caido" then alvoFov = AT.FOV - (AT.FOV - AT.FOV_PERTO) * math.clamp(1 - d / AT.FOV_DIST, 0, 1) end
-	fov += (alvoFov - fov) * math.min(1, dt * 3)
-	if not Camera.ROTEIRO[qual] then cam.FieldOfView = fov end
+	faseAntes = fase
 	if not primeira then
 		vm.Parent = nil
 		return
 	end
-	-- balanço da cabeça + respiração (mais forte com a tensão e correndo)
-	local tens = (workspace:GetAttribute("Tensao") or 0) / 100
-	local bob = Camera.balanco(fase, vel, correndo)
-	local resp = AT.RESPIRAR * (1 + tens * 1.5 + (correndo and 1.5 or 0))
-	cam.CFrame = cam.CFrame * CFrame.new(bob) * CFrame.Angles(math.sin(t * 1.4) * resp, math.sin(t * 0.7) * resp * 0.6, 0)
+	local e = Controle.efeitos
+	local bob = e and e.pos or Vector3.new()
 	-- a mão: canto de baixo à direita, atrasada no balanço
 	vm.Parent = cam
 	local base = cam.CFrame * CFrame.new(0.95 + bob.X * 2, -0.95 + bob.Y * 1.5, -1.7) * CFrame.Angles(0.05, 0.06, 0)

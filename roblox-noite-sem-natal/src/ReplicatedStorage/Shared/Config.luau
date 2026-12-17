@@ -218,5 +218,24 @@ Config.ATMOSFERA = {
 	ABAFAR = { ALTO = -24, MEIO = -10, BAIXO = 2 }, -- dB do EqualizerSoundEffect escondido
 	CAIXINHA_DIST = 60, -- studs: a caixinha desafina e desacelera com o Sombra a menos disto
 }
+-- câmera em primeira pessoa (NOITE-CAMERA, "a câmera fica desestabilizando"): efeitos calculados do zero a cada quadro,
+-- aplicados UMA vez depois da câmera do Roblox e removidos antes do próximo quadro (nunca acumulam). Shared/Camera.efeitos.
+Config.CAMERA = {
+	NIVEIS = { normal = 1, baixo = 0.5, desligado = 0 }, -- configuração "Balanço da câmera"
+	PADRAO = "baixo",
+	BOB = 0.07, BOB_LADO = 0.035, -- studs de balanço andando (vertical / lateral) no nível Normal
+	BOB_CORRER = 1.3, -- multiplicador correndo
+	BOB_VEL = 16, -- studs/s em que o balanço chega ao máximo
+	BOB_SUAVE = 6, -- 1/s: o balanço entra e sai suave (sem tranco ao parar/andar)
+	PASSO = 4.2, -- studs entre passos (o ritmo do balanço e o som dos passos)
+	RESPIRAR = 0.0012, -- rad (quase invisível); x(1 + tensão) e correndo x1,5
+	FOV = 70, FOV_APERTO = 6, FOV_DIST = 30, -- graus a menos (máx.) com ele a menos de FOV_DIST studs
+	FOV_SUAVE = 3, -- 1/s
+	TREMOR_MAX = 0.035, -- rad: teto do tremor de eventos (o "pegou" perto, susto)
+	TRANCO = 0.06, TRANCO_FOV = 5, TRANCO_DUR = 0.45, -- o susto: inclina e aperta e some depressa
+	TRANSICAO = 0.4, -- s: troca de câmera (esconderijo/pegou/caído -> primeira) sem salto
+	-- vinheta vermelha de perigo: só perto de verdade (invisível com ele longe)
+	VINHETA = { LONGE = 38, PERTO = 8, MAX = 0.75, CACA = 0.2, CACA_DIST = 45 },
+}
 
 return Config

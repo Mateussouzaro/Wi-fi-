@@ -9,6 +9,8 @@ local SoundService = game:GetService("SoundService")
 local Ids = require(RS:WaitForChild("Shared"):WaitForChild("Ids"))
 local Config = require(RS.Shared:WaitForChild("Config"))
 local Abocanhar = require(RS.Shared:WaitForChild("Abocanhar"))
+local Camera = require(RS.Shared:WaitForChild("Camera"))
+local Controle = require(script.Parent:WaitForChild("CameraControle")) -- NOITE-CAMERA: o único que mexe na câmera
 local Evento = RS:WaitForChild("Remotos"):WaitForChild("Evento")
 local eu = Players.LocalPlayer
 local cam = workspace.CurrentCamera
@@ -52,18 +54,8 @@ local function som3D(nome, pos, volume)
 	task.delay(12, function() a:Destroy() end)
 end
 
---- tremor curto da câmera de quem está perto (depois da câmera padrão, a cada quadro, sumindo em DURACAO)
-local function tremer(amp, dur)
-	if amp <= 0 then return end
-	local nome, t0 = "TremorPegou", os.clock()
-	pcall(function() RunService:UnbindFromRenderStep(nome) end)
-	RunService:BindToRenderStep(nome, Enum.RenderPriority.Camera.Value + 1, function()
-		local x = 1 - (os.clock() - t0) / dur
-		if x <= 0 then RunService:UnbindFromRenderStep(nome) return end
-		local a = amp * x
-		cam.CFrame = cam.CFrame * CFrame.Angles((math.random() * 2 - 1) * a, (math.random() * 2 - 1) * a, 0)
-	end)
-end
+--- tremor curto da câmera de quem está perto (NOITE-CAMERA: pedido ao CameraControle; some sozinho, nunca acumula)
+local function tremer(amp, dur) Controle.tremer(amp, dur) end
 
 local function silhueta(pos, olhar)
 	local m = Instance.new("Model")
@@ -157,7 +149,8 @@ RunService.Heartbeat:Connect(function(dt)
 	local ui = eu.PlayerGui:FindFirstChild("NoiteUI")
 	local vin = ui and ui:FindFirstChild("Vinheta", true)
 	if vin then
-		local x = math.max(perto * 0.9, est == "CHASE" and d < 90 and 0.55 + 0.15 * math.sin(t * 7) or 0)
+		-- NOITE-CAMERA: só com ele perto de verdade (Shared/Camera.vinheta); longe = invisível
+		local x = Camera.vinheta(d, est, Config.CAMERA)
 		for _, f in ipairs(vin:GetChildren()) do f.BackgroundTransparency = 1 - 0.85 * x end
 	end
 	camadas.ambiente.Volume = 0.5 * (1 - tensao * 0.6)

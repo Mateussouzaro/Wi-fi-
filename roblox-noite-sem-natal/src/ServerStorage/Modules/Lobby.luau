@@ -80,6 +80,11 @@ function Lobby.iniciar(opts)
 	end
 
 	-- ===================== mundo
+	-- NOITE-CAMERA: a mesma noite da partida (lua, névoa fria, estrelas); antes o lobby ficava com o céu azul de dia
+	passo("noite", function()
+		require(game:GetService("ServerStorage").Modules.Ambiente).aplicar(game:GetService("Lighting"))
+		diag.noite = true
+	end)
 	passo("chao", function()
 		local A = Lobby.AREA
 		local w, d = A.X[2] - A.X[1], A.Z[2] - A.Z[1]

@@ -235,7 +235,5 @@ end
 check(Cam.decidir(com("tela", "config")) == "menu" and Cam.decidir({ tela = "config", voltarPara = "saguao", estado = "saguao", modo = "PARTIDA" }) == "primeira", "configurações: menu do título / por cima do jogo")
 check(Cam.decidir({ tela = "lobby", modo = "LOBBY" }) == "livre", "lobby: livre")
 check(Cam.ROTEIRO.pegou and Cam.ROTEIRO.esconderijo and Cam.ROTEIRO.cena and Cam.ROTEIRO.menu and not Cam.ROTEIRO.caido, "câmeras roteirizadas x Custom")
-local b0, b1 = Cam.balanco(0.5, 0, false), Cam.balanco(math.pi / 2, 12, false)
-local b2 = Cam.balanco(math.pi / 2, 21, true)
-check(b0.Magnitude == 0 and b1.Y < 0 and b2.Y < b1.Y, "balanço da cabeça: parado 0, correndo mais forte")
+-- balanço da cabeça: tests/test_camera.lua (NOITE-CAMERA)
 FIM()
