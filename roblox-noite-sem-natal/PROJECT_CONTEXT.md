@@ -95,7 +95,7 @@ mascara_mandibula 121479654498395 · saco 135588057145352 (5,5k tris: saco, corr
 - Evidência: `noite-lobby-{sala,viagem,fim}-{celular,pc}.png`, preview Blender `noite-lobby-preview-{frente,alto}.png`
   (`tests/dump_lobby.lua` -> `tools/modelagem/lobby_preview.py`). Testes: test_lobby (63) + test_lobby_mundo (44).
 
-## Medo + primeira pessoa (2026-12-17) — Story: NOITE-MEDO
+## Medo + primeira pessoa (2026-12-17) — Story: NOITE-MEDO — PUBLICADA (Published 14, smoke real Saved 14 PASSOU 87/87)
 - Diretor de tensão (`Shared/Diretor`, puro, servidor, por partida): tensão 0-100 (distância, visão, perseguição, sozinho,
   progresso, tempo sem susto); CALMA->TENSAO->SILENCIO->PICO->ALIVIO com recargas (global, por evento), sustos <= 1 (Normal) /
   2 (Alta) por partida, nunca em escondido nem com "Reduzir sustos". `Modules/Medo` executa (assombrações, espreita, ataque do
