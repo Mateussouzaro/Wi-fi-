@@ -82,3 +82,15 @@ mascara_mandibula 121479654498395 · saco 135588057145352 (5,5k tris: saco, corr
   grito 3D e tremor pela distância. Som `grito` procedural (gerar_sons.py, último na lista: os outros ficam idênticos).
 - Testes: tests/test_pegou.lua (106) + tests/boot_mock.lua (Boot do mock compartilhado). Render: `noite-pegou-{celular,pc}.png`.
 - Não conferido no Studio/celular: ponto da mão (Config.PEGOU.MAO) vs. a pose do braço, leitura da câmera de perto, mixagem do grito.
+
+## Lobby e salas (2026-12-17) — Story: NOITE-LOBBY — PUBLICADA (Published 13, smoke real Saved 13 PASSOU 78/78)
+- Um lugar, dois modos (`Shared/Modo`): servidor público = LOBBY (`Modules/Lobby`: garagem à noite, 4 ônibus = salas de 1 a 3,
+  placa n/3 + contagem, Sair, capa no outdoor = Ids.imagens.capa 96217999834262); reservado (PrivateServerId sem dono) = PARTIDA
+  (sem votação: começa quando a sala chega ou em 20 s; fim -> volta ao lobby em 15 s ou botão; excesso > 3 volta). DEV (votação
+  antiga) = testes/smoke/Studio (`ServerStorage` atributo ModoDev força). `Shared/Salas` (máquina pura), `Modules/Viagem`
+  (ReserveServer + TeleportAsync injetáveis, 3 tentativas; TeleportInitFailed devolve à sala). Números em Config.SALAS/PARTIDA.
+- serverSize 12 (lobby); Players.MaxPlayers não muda por script: a partida é limitada pela sala + Partida.entrar.
+- Sessão de Luau Execution tem PrivateServerId e dono 0 (pareceria PARTIDA): o smoke força os modos.
+- **Não provado:** o teleporte real (Studio e Luau Execution não teleportam): só jogando o jogo publicado com 1-3 contas.
+- Evidência: `noite-lobby-{sala,viagem,fim}-{celular,pc}.png`, preview Blender `noite-lobby-preview-{frente,alto}.png`
+  (`tests/dump_lobby.lua` -> `tools/modelagem/lobby_preview.py`). Testes: test_lobby (63) + test_lobby_mundo (44).

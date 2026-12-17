@@ -40,7 +40,13 @@ seguro("lobby", function()
 	local antes = { CONTAGEM = CS.CONTAGEM, CHEIA = CS.CHEIA, REPETIR = CS.REPETIR, TRAVA = CS.TRAVA, REENTRAR = CS.REENTRAR }
 	CS.CONTAGEM, CS.CHEIA, CS.REPETIR, CS.TRAVA, CS.REENTRAR = 4, 2, 3, 8, 1 -- tempos curtos só no smoke (os de verdade: tests/test_lobby*.lua)
 	local Modo = require(RS.Shared.Modo)
-	check("lobby: este servidor (público) seria LOBBY", Modo.detectar({ privado = game.PrivateServerId, dono = game.PrivateServerOwnerId }) == "LOBBY", game.PrivateServerId)
+	-- a sessão de Luau Execution roda num servidor com PrivateServerId e sem dono (como um reservado): o detector tem de
+	-- seguir a regra (reservado = PARTIDA, público "" = LOBBY); por isso o smoke força os modos (Lobby direto, Boot DEV)
+	local priv, dono = game.PrivateServerId, game.PrivateServerOwnerId
+	local esperado = (priv ~= "" and dono == 0) and "PARTIDA" or (priv == "" and "LOBBY" or "LOBBY")
+	check("lobby: Modo.detectar segue a regra neste servidor", Modo.detectar({ privado = priv, dono = dono }) == esperado and Modo.detectar({ privado = "", dono = 0 }) == "LOBBY",
+		(priv ~= "" and "privado" or "público") .. "/" .. tostring(dono) .. " -> " .. Modo.detectar({ privado = priv, dono = dono }))
+	R.sessao = { privado = priv ~= "", dono = dono }
 	local chamadas, falhar = {}, false
 	local V = require(SS.Modules.Viagem).criar({ tentativas = 3, espera = 0.1, reservar = function() return "COD-SMOKE" end,
 		teleportar = function(pid, js, o)
@@ -65,7 +71,9 @@ seguro("lobby", function()
 		task.wait(0.6)
 		check("lobby: 2 entram andando no ônibus 1", L.salaDe[-201] == s1 and L.salaDe[-202] == s1 and s1.placa.contagem.Text == "2/3", s1.placa.contagem.Text)
 		check("lobby: contagem na placa", s1.s.estado == "CONTANDO" and s1.placa.status.Text:find("Partindo em") ~= nil, s1.placa.status.Text)
-		check("lobby: Sair pelo botão", L.acao(B, "sala_sair") == true and L.salaDe[-202] == nil and s1.placa.contagem.Text ~= "2/3")
+		local saiu = L.acao(B, "sala_sair")
+		task.wait(0.3) -- a placa é redesenhada no laço de 10 Hz
+		check("lobby: Sair pelo botão", saiu == true and L.salaDe[-202] == nil and #s1.s.ids == 1 and s1.placa.contagem.Text == "1/3", s1.placa.contagem.Text)
 		task.wait(1.2)
 		T.mover(B, T.dentroDo(1)) T.mover(C, T.dentroDo(1))
 		task.wait(0.5)
