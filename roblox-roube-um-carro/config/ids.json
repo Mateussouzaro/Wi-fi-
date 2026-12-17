@@ -1,0 +1,67 @@
+{
+  "_leia": "ÚNICO arquivo de IDs do Roblox. 0 = ainda não existe. build.py gera src/ReplicatedStorage/Shared/Ids.luau. A experiência no Open Cloud ainda se chama 'Roube o Ovo' (a chave existente cobre).",
+  "universo": 10781707792,
+  "lugar": 111847059153946,
+  "produtos": {
+    "escudo": 0,
+    "dinheiro_dobro": 0,
+    "vaga_vip": 0,
+    "pacote_dinheiro": 0
+  },
+  "passes": {
+    "vagas_vip": 0,
+    "ima_eterno": 0,
+    "chave_de_ouro": 0
+  },
+  "insignias": {
+    "concessionaria_especial": 0
+  },
+  "sons": {
+    "compra": 119525922373144,
+    "moedas": 75259543495469,
+    "sirene": 125310891822408,
+    "roubo_ok": 119232964074182,
+    "upgrade": 77072688927182,
+    "clique": 81705501040975,
+    "evento": 80764234556249,
+    "musica": 132246017282206,
+    "uau": 97341868649482,
+    "portao": 140633489238179,
+    "golpe": 87669156660479
+  },
+  "imagens": {
+    "ic_album": 105616104092035,
+    "ic_carro": 84583556569176,
+    "ic_chave": 105964197156678,
+    "ic_chave_inglesa": 136742132921307,
+    "ic_engrenagem": 108576647026788,
+    "ic_escudo": 116935336999673,
+    "ic_etiqueta": 95378780769852,
+    "ic_fusao": 82499912906614,
+    "ic_garagem": 87141790334180,
+    "ic_lanche": 98948671972348,
+    "ic_mira": 80449435095051,
+    "ic_moeda": 106849766871124,
+    "ic_raio": 109102089816077,
+    "ic_rastro": 76970778906090,
+    "ic_rs": 100701886350301,
+    "ic_sacola": 109327767695255,
+    "ic_tinta": 94432750482272,
+    "ic_trofeu": 74861650751219
+  },
+  "malhas": {
+    "dragao_do_asfalto": 0,
+    "fenix": 0,
+    "curupira": 0,
+    "coroa_de_ouro": 0,
+    "saci_turbo": 0,
+    "boitata": 0,
+    "iara": 0,
+    "fantasma": 0,
+    "disco_voador": 0,
+    "nave_neon": 0,
+    "cometa_arco_iris": 0,
+    "diamante_real": 0
+  },
+  "_sons": "Reuso de sons já enviados pelo mesmo dono: roblox-fazenda-amiga/data/audios.json (compra, moedas, sirene=sfx_alarme, roubo_ok=sfx_perfeito, upgrade=sfx_missao, evento=sfx_apito, musica=mus_estadio, uau=sfx_torcida, golpe=sfx_chute) e roblox-porto-solaris-novo/data/sons.json (clique=caneta, portao=abre). 'erro' fica sem som (0 = silêncio)."
+}

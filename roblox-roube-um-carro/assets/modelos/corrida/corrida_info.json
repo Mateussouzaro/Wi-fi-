@@ -1,0 +1,30 @@
+{
+ "categoria": "corrida",
+ "body_tris": 9631,
+ "body_parts": {
+  "Body_Acento": 1463,
+  "Body_Carroceria": 5145,
+  "Body_Cromado": 152,
+  "Body_Detalhe": 152,
+  "Body_Farol": 92,
+  "Body_Interior": 228,
+  "Body_Lanterna": 92,
+  "Body_Pinca": 432,
+  "Body_Vidro": 699,
+  "Opt_Asa": 540,
+  "Opt_Faixa": 636
+ },
+ "wheel_tris": {
+  "FL": 984,
+  "FR": 984,
+  "RL": 984,
+  "RR": 984
+ },
+ "rimB_tris": 504,
+ "dims_studs": {
+  "largura": 7.36,
+  "comprimento": 15.57,
+  "altura": 3.6
+ },
+ "ok_budget": true
+}

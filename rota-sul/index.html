@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#120a1e" />
+    <title>Brasil Rota Sul</title>
+    <style>
+      :root {
+        --sun1: #ffb347;
+        --sun2: #ff5e62;
+        --sun3: #7b2ff7;
+        --ink: #fff;
+        --panel: rgba(10, 8, 20, 0.55);
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #120a1e; color: var(--ink); font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; }
+      #app { position: fixed; inset: 0; }
+      canvas#gl { display: block; width: 100%; height: 100%; }
+
+      /* ---------------- title */
+      #title { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+        background: radial-gradient(ellipse at 50% 85%, rgba(255,179,71,.95), rgba(255,94,98,.85) 30%, rgba(123,47,247,.85) 62%, #120a1e 100%); text-align: center; padding: 16px; }
+      #title h1 { margin: 0; font-size: clamp(54px, 13vw, 140px); line-height: .9; font-weight: 900; letter-spacing: -2px; font-style: italic;
+        background: linear-gradient(180deg, #fff6c9 0%, #ffd36b 45%, #ff8a3d 70%, #ff3d77 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+        filter: drop-shadow(0 6px 0 #2b0b3f) drop-shadow(0 10px 24px rgba(0,0,0,.45)); }
+      #title .pre { font-weight: 900; font-style: italic; letter-spacing: clamp(8px, 3vw, 22px); font-size: clamp(22px, 5.5vw, 52px); margin-bottom: -14px;
+        background: linear-gradient(90deg, #009c3b 0%, #ffdf00 50%, #002776 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+        filter: drop-shadow(0 3px 0 #2b0b3f) drop-shadow(0 6px 14px rgba(0,0,0,.4)); padding-left: .3em; }
+      #title .sub { font-weight: 700; letter-spacing: 4px; font-size: clamp(11px, 2.6vw, 16px); text-transform: uppercase; opacity: .95; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+      #title .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+      .tbtn { border: 0; border-radius: 14px; padding: 14px 28px; font-weight: 900; font-size: 18px; letter-spacing: 1px; color: #1b0a26; background: #ffd36b; box-shadow: 0 6px 0 #b4570f; cursor: pointer; }
+      .tbtn:active { transform: translateY(4px); box-shadow: 0 2px 0 #b4570f; }
+      .tbtn.alt { background: rgba(255,255,255,.18); color: #fff; box-shadow: 0 6px 0 rgba(0,0,0,.3); }
+      #title .help { max-width: 560px; font-size: 13px; line-height: 1.5; opacity: .9; background: rgba(0,0,0,.25); padding: 10px 14px; border-radius: 12px; }
+      #loading { font-weight: 700; opacity: .9; }
+
+      /* ---------------- HUD */
+      #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; display: none; }
+      #hud.on { display: block; }
+      #minimap { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 12px; width: 150px; height: 150px; border-radius: 50%; border: 3px solid rgba(255,255,255,.85); box-shadow: 0 4px 16px rgba(0,0,0,.5); background: #233; }
+      #topright { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 10px; text-align: right; }
+      #clock { font-weight: 800; font-size: 16px; text-shadow: 0 2px 4px #000; opacity: .9; }
+      #money { font-weight: 900; font-size: 30px; color: #7CFC7C; text-shadow: 0 2px 0 #0b3d0b, 0 3px 8px rgba(0,0,0,.6); font-variant-numeric: tabular-nums; }
+      #stars { font-size: 26px; letter-spacing: 2px; color: rgba(255,255,255,.25); text-shadow: 0 2px 4px #000; }
+      #stars b { color: #ffd23f; font-weight: 400; }
+      #stars.flash b { animation: blink .5s steps(2) infinite; }
+      @keyframes blink { 50% { color: #fff; } }
+      #mission { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: var(--panel); padding: 8px 16px; border-radius: 12px; font-weight: 800; font-size: 15px; text-align: center; max-width: 52vw; display: none; backdrop-filter: blur(4px); }
+      #mission .t { color: #ffd36b; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+      #big { position: absolute; top: 34%; width: 100%; text-align: center; font-weight: 900; font-size: clamp(36px, 8vw, 84px); font-style: italic; letter-spacing: -1px; opacity: 0; transition: opacity .4s; text-shadow: 0 5px 0 #000, 0 8px 30px rgba(0,0,0,.6); }
+      #big small { display: block; font-size: .32em; letter-spacing: 2px; font-style: normal; }
+      #speed { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); font-weight: 900; font-size: 34px; text-shadow: 0 3px 6px #000; display: none; font-variant-numeric: tabular-nums; }
+      #speed small { font-size: 14px; opacity: .8; }
+      #hint { position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); background: var(--panel); padding: 8px 14px; border-radius: 10px; font-size: 14px; font-weight: 700; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+      #area { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: 120px; font-weight: 900; font-style: italic; font-size: clamp(22px, 4.2vw, 40px); color: #fff; text-shadow: 0 3px 0 #000, 0 6px 18px rgba(0,0,0,.6); letter-spacing: -0.5px; opacity: 0; transform: translateX(20px); transition: opacity .5s, transform .5s; }
+      #area.on { opacity: 1; transform: none; }
+      #weapon { font-weight: 800; font-size: 14px; text-shadow: 0 2px 4px #000; margin-top: 2px; opacity: .92; }
+      #hp { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 178px; width: 150px; height: 7px; border-radius: 4px; background: rgba(0,0,0,.5); overflow: hidden; }
+      #hp i { display: block; height: 100%; background: linear-gradient(90deg, #ef4444, #f87171); transition: width .2s; }
+      #health { top: 190px !important; }
+      #hurt { position: absolute; inset: 0; box-shadow: inset 0 0 120px 40px rgba(200,0,0,.55); opacity: 0; }
+      #hurt.on { animation: hurt .5s ease-out; }
+      @keyframes hurt { from { opacity: 1; } to { opacity: 0; } }
+      #wheel { position: fixed; inset: 0; z-index: 35; display: none; background: radial-gradient(circle, rgba(0,0,0,.25), rgba(0,0,0,.6)); }
+      #wheel.on { display: block; }
+      #wheel .slot { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; border: 3px solid rgba(255,255,255,.4); background: rgba(15,12,25,.82); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px; }
+      #wheel .slot svg { width: 44px; height: 44px; }
+      #wheel .slot .nm { font-size: 10px; font-weight: 900; letter-spacing: .3px; }
+      #wheel .slot .am { font-size: 10px; color: #ffd36b; font-weight: 800; }
+      #wheel .slot.sel { border-color: #ffd36b; background: rgba(255,211,107,.25); transform: scale(1.08); }
+      #wheel .slot.locked { opacity: .45; }
+      #wheel .center { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 120px; height: 120px; border-radius: 50%; background: rgba(0,0,0,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 15px; }
+      #wheel .center small { font-size: 10px; opacity: .7; }
+      #shop { position: fixed; inset: 0; z-index: 45; display: none; align-items: center; justify-content: center; background: rgba(8,6,16,.7); }
+      #shop.on { display: flex; }
+      #shop .panel { width: min(520px, 92vw); max-height: 88vh; overflow: auto; background: #1a1424; border: 2px solid #ff4d4d; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+      #shop h2 { margin: 0; font-style: italic; color: #ff6b6b; }
+      #shop .cash { color: #7CFC7C; font-weight: 900; font-size: 20px; }
+      #shop .row { display: grid; grid-template-columns: 44px 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 2px 10px; background: rgba(255,255,255,.06); border-radius: 12px; padding: 8px; }
+      #shop .row svg { width: 40px; height: 40px; grid-row: span 2; color: #fff; }
+      #shop .row span { font-size: 12px; opacity: .8; grid-column: 2; }
+      #shop .row .tbtn { grid-row: 1 / span 2; grid-column: 3; padding: 10px 12px; font-size: 13px; }
+      #toast { position: absolute; top: 175px; left: max(12px, env(safe-area-inset-left)); background: var(--panel); padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 800; opacity: 0; transition: opacity .4s; }
+      #health { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 168px; width: 150px; height: 6px; border-radius: 3px; background: rgba(0,0,0,.5); overflow: hidden; display: none; }
+      #health i { display: block; height: 100%; background: #4ade80; }
+      #pausebtn { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 108px; pointer-events: auto; width: 40px; height: 40px; border-radius: 10px; border: 0; background: var(--panel); color: #fff; font-size: 18px; }
+
+      /* ---------------- touch controls */
+      #touch { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+      #stick { position: absolute; left: 40px; bottom: 40px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35); }
+      #stick:not(.on) { left: max(28px, env(safe-area-inset-left)) !important; top: auto !important; bottom: 28px; }
+      #knob { position: absolute; left: 42px; top: 42px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.55); }
+      #touch .btns { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: 22px; display: grid; grid-template-columns: repeat(3, 64px); gap: 10px; pointer-events: auto; }
+      #touch .b { width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); background: rgba(0,0,0,.35); color: #fff; font-size: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; }
+      #touch .b span { font-size: 9px; font-weight: 800; letter-spacing: .5px; margin-top: 1px; }
+      #touch .b.big { background: rgba(255,179,71,.55); }
+      #touch .b.fire { background: rgba(220,40,40,.55); }
+      #touch.car .b.fire, #touch.car [data-a="wheel"] { opacity: .3; }
+      #touch .b.down { background: rgba(255,255,255,.4); }
+      #touch:not(.car) [data-h="handbrake"], #touch:not(.car) [data-h="horn"], #touch:not(.car) [data-a="radio"] { opacity: .35; }
+
+      #rotate { display: none; position: fixed; inset: 0; z-index: 60; background: #120a1e; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 20px; padding: 24px; }
+      @media (orientation: portrait) and (max-width: 700px) { body.playing #rotate { display: flex; } }
+
+      #pause { position: fixed; inset: 0; z-index: 40; background: rgba(10,6,20,.75); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; }
+      #pause.on { display: flex; }
+      #pause h2 { margin: 0; font-size: 40px; font-style: italic; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="title">
+      <div class="pre">BRASIL</div>
+      <h1>ROTA SUL</h1>
+      <div class="sub">Mundo aberto • Porto Sol • Brasil</div>
+      <div id="loading">Carregando cidade…</div>
+      <div class="row" id="menu" style="display:none">
+        <button class="tbtn" id="play">▶ JOGAR</button>
+        <button class="tbtn alt" id="quality">Gráficos: ALTA</button>
+      </div>
+      <div class="help">
+        <b>Celular:</b> joystick à esquerda, arraste à direita para girar a câmera, 🚗 entra/sai do carro.<br />
+        <b>PC:</b> WASD anda/dirige • Shift corre • Espaço freio de mão • E entra/sai • H buzina • R rádio • arraste o mouse para olhar.<br />
+        Pegue as <b style="color:#ffd36b">missões (M)</b> no mapa, junte <b style="color:#7CFC7C">R$</b> e cuidado com a polícia ⭐
+      </div>
+    </div>
+    <div id="hud">
+      <canvas id="minimap" width="300" height="300"></canvas>
+      <div id="health"><i></i></div>
+      <div id="toast"></div>
+      <div id="topright"><div id="clock">17:36</div><div id="money">R$ 0</div><div id="stars"></div><div id="weapon"></div></div>
+      <div id="hp"><i></i></div>
+      <div id="hurt"></div>
+      <button id="pausebtn">⏸</button>
+      <div id="mission"><div class="t"></div><div class="d"></div></div>
+      <div id="big"></div>
+      <div id="speed">0 <small>km/h</small></div>
+      <div id="hint"></div>
+      <div id="area"></div>
+    </div>
+    <div id="shop">
+      <div class="panel">
+        <h2>ARMARIA DO PORTO</h2>
+        <div class="cash">R$ 0</div>
+        <div class="list"></div>
+        <button class="tbtn alt" id="shopClose">Sair da loja</button>
+      </div>
+    </div>
+    <div id="pause">
+      <h2>PAUSA</h2>
+      <button class="tbtn" id="resume">▶ Continuar</button>
+      <button class="tbtn alt" id="quality2">Gráficos: ALTA</button>
+    </div>
+    <div id="rotate">📱↻<br />Gire o celular para jogar deitado</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

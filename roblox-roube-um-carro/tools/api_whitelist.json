@@ -1,0 +1,389 @@
+{
+ "_leia": "Lista branca do tools/lint_api.py, gerada do código (--gerar) e conferida contra o API-Dump.json público (MaximumADHD/Roblox-Client-Tracker). Nomes fora do dump NÃO entram: viram erro do lint. 'pendentes' = erros conhecidos só nos arquivos listados (de outra etapa: dono + correção), avisados sem quebrar; em qualquer outro arquivo são erro.",
+ "conferido": {
+  "fonte": "https://raw.githubusercontent.com/MaximumADHD/Roblox-Client-Tracker/roblox/API-Dump.json",
+  "data": "2026-12-08",
+  "sha256": "24c31b212c881c553e1ec0a7250d330a78860cd53d5520551e23ade3b5ac7474",
+  "nota": "setup.rbxcdn.com recusado pelo proxy; espelho público do dump"
+ },
+ "enums": {
+  "ApplyStrokeMode": [
+   "Border",
+   "Contextual"
+  ],
+  "CameraType": [
+   "Custom",
+   "Scriptable"
+  ],
+  "EasingDirection": [
+   "InOut",
+   "Out"
+  ],
+  "EasingStyle": [
+   "Quad",
+   "Sine"
+  ],
+  "Font": [
+   "FredokaOne",
+   "GothamBlack",
+   "GothamBold"
+  ],
+  "FontStyle": [
+   "Italic",
+   "Normal"
+  ],
+  "FontWeight": [
+   "Bold",
+   "Heavy",
+   "Medium"
+  ],
+  "HighlightDepthMode": [
+   "AlwaysOnTop",
+   "Occluded"
+  ],
+  "HorizontalAlignment": [
+   "Center"
+  ],
+  "HumanoidDisplayDistanceType": [
+   "None"
+  ],
+  "HumanoidHealthDisplayType": [
+   "AlwaysOff"
+  ],
+  "HumanoidRigType": [
+   "R6"
+  ],
+  "KeyCode": [
+   "ButtonR2",
+   "F"
+  ],
+  "Material": [
+   "Air",
+   "Asphalt",
+   "Basalt",
+   "Brick",
+   "Cobblestone",
+   "Concrete",
+   "CrackedLava",
+   "DiamondPlate",
+   "Fabric",
+   "Foil",
+   "ForceField",
+   "Glacier",
+   "Glass",
+   "Grass",
+   "Ice",
+   "Marble",
+   "Metal",
+   "Neon",
+   "Pavement",
+   "Sand",
+   "Sandstone",
+   "Slate",
+   "SmoothPlastic",
+   "Snow",
+   "Wood",
+   "WoodPlanks"
+  ],
+  "MeshType": [
+   "Head"
+  ],
+  "ModelStreamingMode": [
+   "Atomic",
+   "Persistent"
+  ],
+  "NormalId": [
+   "Bottom",
+   "Front",
+   "Right"
+  ],
+  "OrientationAlignmentMode": [
+   "OneAttachment"
+  ],
+  "PartType": [
+   "Ball",
+   "Cylinder"
+  ],
+  "ParticleEmitterShape": [
+   "Box"
+  ],
+  "ParticleEmitterShapeStyle": [
+   "Volume"
+  ],
+  "PositionAlignmentMode": [
+   "OneAttachment"
+  ],
+  "ProductPurchaseDecision": [
+   "NotProcessedYet",
+   "PurchaseGranted"
+  ],
+  "RaycastFilterType": [
+   "Exclude"
+  ],
+  "ScreenInsets": [
+   "DeviceSafeInsets"
+  ],
+  "ScrollingDirection": [
+   "Y"
+  ],
+  "SortOrder": [
+   "LayoutOrder"
+  ],
+  "SurfaceGuiSizingMode": [
+   "PixelsPerStud"
+  ],
+  "SurfaceType": [
+   "Smooth"
+  ],
+  "Technology": [
+   "Future"
+  ],
+  "TextTruncate": [
+   "AtEnd"
+  ],
+  "TextXAlignment": [
+   "Center",
+   "Left",
+   "Right"
+  ],
+  "TextYAlignment": [
+   "Center"
+  ],
+  "UserInputType": [
+   "MouseButton1",
+   "Touch"
+  ],
+  "ZIndexBehavior": [
+   "Sibling"
+  ]
+ },
+ "classes": [
+  "AlignOrientation",
+  "AlignPosition",
+  "Atmosphere",
+  "Attachment",
+  "BadgeService",
+  "Beam",
+  "BillboardGui",
+  "BindableFunction",
+  "BloomEffect",
+  "Clouds",
+  "CollectionService",
+  "ColorCorrectionEffect",
+  "DataStoreService",
+  "Debris",
+  "Decal",
+  "Folder",
+  "GuiService",
+  "Highlight",
+  "HttpService",
+  "Humanoid",
+  "InsertService",
+  "IntValue",
+  "Lighting",
+  "MarketplaceService",
+  "Model",
+  "Motor6D",
+  "Part",
+  "ParticleEmitter",
+  "PhysicsService",
+  "Players",
+  "PointLight",
+  "ProximityPrompt",
+  "ProximityPromptService",
+  "RemoteEvent",
+  "RemoteFunction",
+  "ReplicatedStorage",
+  "RunService",
+  "ServerStorage",
+  "Sky",
+  "SoundService",
+  "SpawnLocation",
+  "SpecialMesh",
+  "SpotLight",
+  "SurfaceGui",
+  "SurfaceLight",
+  "TextLabel",
+  "Trail",
+  "TweenService",
+  "UIScale",
+  "UserInputService",
+  "WedgePart",
+  "WeldConstraint"
+ ],
+ "propriedades": [
+  "Acceleration",
+  "ActionText",
+  "Adornee",
+  "AlwaysOnTop",
+  "Anchored",
+  "AssemblyAngularVelocity",
+  "AssemblyLinearVelocity",
+  "Attachment0",
+  "Attachment1",
+  "AutoRotate",
+  "BackgroundColor3",
+  "BackgroundTransparency",
+  "BorderSizePixel",
+  "BottomSurface",
+  "BreakJointsOnDeath",
+  "Brightness",
+  "CFrame",
+  "CameraOffset",
+  "CameraSubject",
+  "CameraType",
+  "CanCollide",
+  "CanQuery",
+  "CanTouch",
+  "CanvasSize",
+  "CastShadow",
+  "CollisionGroup",
+  "Color",
+  "Contrast",
+  "CurveSize0",
+  "Decay",
+  "Density",
+  "DepthMode",
+  "DisplayDistanceType",
+  "Drag",
+  "Duration",
+  "Enabled",
+  "ExposureCompensation",
+  "Face",
+  "FaceCamera",
+  "FieldOfView",
+  "FillColor",
+  "FillTransparency",
+  "FilterDescendantsInstances",
+  "FilterType",
+  "Font",
+  "Glare",
+  "Haze",
+  "HealthDisplayType",
+  "HoldDuration",
+  "Intensity",
+  "JumpHeight",
+  "JumpPower",
+  "Lifetime",
+  "LightEmission",
+  "LightInfluence",
+  "Massless",
+  "Material",
+  "MaxActivationDistance",
+  "MaxDistance",
+  "MaxForce",
+  "MaxTorque",
+  "MeshType",
+  "Mode",
+  "ModelStreamingMode",
+  "Name",
+  "NearIntensity",
+  "Neutral",
+  "ObjectText",
+  "OnInvoke",
+  "OnServerInvoke",
+  "OutlineColor",
+  "Parent",
+  "Part0",
+  "Part1",
+  "PixelsPerStud",
+  "PlatformStand",
+  "Position",
+  "PrimaryPart",
+  "Range",
+  "Rate",
+  "Reflectance",
+  "RequiresLineOfSight",
+  "Responsiveness",
+  "RigType",
+  "RigidityEnabled",
+  "RotSpeed",
+  "Rotation",
+  "Saturation",
+  "Scale",
+  "Segments",
+  "Shape",
+  "ShapeStyle",
+  "Size",
+  "SizingMode",
+  "Speed",
+  "Spread",
+  "SpreadAngle",
+  "StarCount",
+  "StudsOffset",
+  "StudsOffsetWorldSpace",
+  "Text",
+  "TextColor3",
+  "TextScaled",
+  "TextStrokeColor3",
+  "TextStrokeTransparency",
+  "TextTransparency",
+  "TextTruncate",
+  "Texture",
+  "TintColor",
+  "TopSurface",
+  "Transparency",
+  "Value",
+  "Visible",
+  "Volume",
+  "WalkSpeed",
+  "Width0",
+  "Width1",
+  "WidthScale",
+  "WorldPivot"
+ ],
+ "restritos": [
+  "AvatarUnificationMode",
+  "EnableSLIMAvatars",
+  "ExpandedTerrain",
+  "ExtendLightRangeTo120",
+  "FilteringEnabled",
+  "FluidForces",
+  "IKControlConstraintSupport",
+  "ImprovedPhysicsReplication",
+  "InputSinkEnabled",
+  "InterpolationThrottling",
+  "LayeredClothingCacheOptimizations",
+  "MapTVRemoteToGamepadKeycodes",
+  "MeshPartHeadsAndAccessories",
+  "MeshStreamingAndImprovedLods",
+  "ModelStreamingBehavior",
+  "NextGenerationReplication",
+  "NextGenerationReplicationAlias",
+  "ParticlesUseDynamicWind",
+  "PathfindingUseImprovedSearch",
+  "PhysicsSteppingMethod",
+  "PlayerCharacterDestroyBehavior",
+  "PlayerScriptsUseInputActionSystem",
+  "PlayerScriptsUseInputActionSystemAlias",
+  "RejectCharacterDeletions",
+  "RenderingCacheOptimizations",
+  "SandboxedInstanceMode",
+  "SignalBehavior",
+  "SignalBehaviorAlias",
+  "StreamingEnabled",
+  "StreamingEnabledAlias",
+  "Technology",
+  "TouchEventsUseCollisionGroups",
+  "TouchesUseCollisionGroups",
+  "UseFixedSimulation",
+  "UseFixedSimulationAlias",
+  "UseNewLuauTypeSolver",
+  "ValidateEnabledProximityPrompt"
+ ],
+ "pendentes": {
+  "Enum.Material.CorrugatedSteel": {
+   "arquivos": [
+    "Modules/MapBuilder.luau",
+    "Modules/GarageBuilder.luau"
+   ],
+   "correcao": "G1a: Enum.Material.CorrugatedSteel não existe (causa REAL do crash da v6, MapBuilder.luau:431 montarSecreta); trocar por Enum.Material.DiamondPlate"
+  },
+  "Technology": {
+   "arquivos": [
+    "Modules/MapBuilder.luau"
+   ],
+   "correcao": "G1a: apagar a escrita de Lighting.Technology (MapBuilder.luau:157); build.py já grava Technology=4"
+  }
+ }
+}

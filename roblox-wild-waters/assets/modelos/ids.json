@@ -1,0 +1,104 @@
+{
+ "modelos": {
+  "jon14": {
+   "assetId": 139214793963959,
+   "arquivo": "jon14.glb"
+  },
+  "carpa": {
+   "assetId": 111158134211886,
+   "arquivo": "carpa.glb"
+  },
+  "vara": {
+   "assetId": 72283186567914,
+   "arquivo": "vara.glb"
+  },
+  "veg_arvores": {
+   "assetId": 137098994480554,
+   "arquivo": "veg_arvores.glb"
+  },
+  "veg_rochas": {
+   "assetId": 74292368447879,
+   "arquivo": "veg_rochas.glb"
+  },
+  "veg_margem": {
+   "assetId": 73162184962065,
+   "arquivo": "veg_margem.glb"
+  },
+  "barco_canoa": {
+   "assetId": 121235075017506,
+   "arquivo": "canoa.glb"
+  },
+  "barco_cabine": {
+   "assetId": 124826528089161,
+   "arquivo": "cabine.glb"
+  },
+  "barco_traineira": {
+   "assetId": 87292610353341,
+   "arquivo": "traineira.glb"
+  },
+  "barco_vip_esportiva": {
+   "assetId": 81496284824494,
+   "arquivo": "vip_esportiva.glb"
+  },
+  "barco_lancha": {
+   "assetId": 128612309363609,
+   "arquivo": "lancha.glb"
+  },
+  "barco_vip_exploracao": {
+   "assetId": 104017969622827,
+   "arquivo": "vip_exploracao.glb"
+  },
+  "peixe_truta": {
+   "assetId": 123630440548878,
+   "arquivo": "truta.glb"
+  },
+  "peixe_salmao": {
+   "assetId": 138681105627660,
+   "arquivo": "salmao.glb"
+  },
+  "peixe_lucio": {
+   "assetId": 76465789132597,
+   "arquivo": "lucio.glb"
+  },
+  "peixe_koi_dourada": {
+   "assetId": 127601102307150,
+   "arquivo": "koi_dourada.glb"
+  },
+  "peixe_lucio_musgoso": {
+   "assetId": 86511118009116,
+   "arquivo": "lucio_musgoso.glb"
+  },
+  "peixe_peixe_aurora": {
+   "assetId": 74164807793126,
+   "arquivo": "peixe_aurora.glb"
+  },
+  "peixe_truta_espectral": {
+   "assetId": 102491841544357,
+   "arquivo": "truta_espectral.glb"
+  },
+  "peixe_carpa": {
+   "assetId": 111158134211886,
+   "arquivo": "carpa.glb"
+  },
+  "peixe_black_bass": {
+   "assetId": 126266766025698,
+   "arquivo": "black_bass.glb"
+  },
+  "peixe_bagre": {
+   "assetId": 117150337930168,
+   "arquivo": "bagre.glb"
+  },
+  "peixe_esturjao_ancestral": {
+   "assetId": 135847878117336,
+   "arquivo": "esturjao_ancestral.glb"
+  },
+  "lago_pousada": {
+   "assetId": 125699759975561,
+   "arquivo": "lodge.glb"
+  },
+  "lago_cabana": {
+   "assetId": 120230847070354,
+   "arquivo": "cabana.glb"
+  }
+ }
+}

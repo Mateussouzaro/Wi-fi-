@@ -1,0 +1,546 @@
+{
+ "universo": "10780913958",
+ "lugar": "134205211375844",
+ "versao": 13,
+ "ok": true,
+ "sha256": "6a29f153824b712ba7fc294077a6adfa3b0e33f2f9c29df62527bd145e0597e4",
+ "data": "2026-12-17T03:31:59Z",
+ "estado": "COMPLETE",
+ "erroTarefa": null,
+ "smoke": {
+  "sessao": {
+   "dono": 0,
+   "privado": true
+  },
+  "log": [],
+  "ia": {
+   "presos": 0,
+   "congelado": false,
+   "portas": 0,
+   "ticks": 103,
+   "falhas": 0,
+   "log": [
+    "IDLE->PATROL (fim da pausa)"
+   ],
+   "estado": "PATROL",
+   "caminhos": 1,
+   "mascara": "costurada",
+   "pos": null
+  },
+  "checks": [
+   {
+    "nome": "lobby: Modo.detectar segue a regra neste servidor",
+    "ok": true,
+    "detalhe": "privado/0 -> PARTIDA"
+   },
+   {
+    "nome": "lobby: monta sem erros",
+    "ok": true
+   },
+   {
+    "nome": "lobby: 4 ônibus",
+    "ok": true,
+    "detalhe": "4"
+   },
+   {
+    "nome": "lobby: partes",
+    "ok": true,
+    "detalhe": "253"
+   },
+   {
+    "nome": "lobby: spawn, árvore, quadro, outdoor com a capa",
+    "ok": true
+   },
+   {
+    "nome": "lobby: 2 entram andando no ônibus 1",
+    "ok": true,
+    "detalhe": "2/3"
+   },
+   {
+    "nome": "lobby: contagem na placa",
+    "ok": true,
+    "detalhe": "Partindo em 10 s"
+   },
+   {
+    "nome": "lobby: Sair pelo botão",
+    "ok": true,
+    "detalhe": "1/3"
+   },
+   {
+    "nome": "lobby: 3/3 cheia",
+    "ok": true,
+    "detalhe": "3"
+   },
+   {
+    "nome": "lobby: 4º empurrado para fora (cheia)",
+    "ok": true
+   },
+   {
+    "nome": "lobby: contagem -> teleporte da sala inteira (stub)",
+    "ok": true,
+    "detalhe": "3"
+   },
+   {
+    "nome": "lobby: sala travada na viagem",
+    "ok": true,
+    "detalhe": "TELEPORTANDO"
+   },
+   {
+    "nome": "lobby: foram -> ônibus livre",
+    "ok": true,
+    "detalhe": "ABERTA"
+   },
+   {
+    "nome": "lobby: viagem falha (3 tentativas) -> volta à sala com aviso",
+    "ok": true,
+    "detalhe": "1 4 CONTANDO"
+   },
+   {
+    "nome": "lobby: tenta de novo e parte",
+    "ok": true,
+    "detalhe": "5"
+   },
+   {
+    "nome": "lobby: sem erros no laço",
+    "ok": true
+   },
+   {
+    "nome": "lobby: destruído antes da partida",
+    "ok": true
+   },
+   {
+    "nome": "servidor pronto",
+    "ok": true,
+    "detalhe": "18.4 s"
+   },
+   {
+    "nome": "partida no modo DEV (votação no saguão)",
+    "ok": true,
+    "detalhe": "DEV"
+   },
+   {
+    "nome": "Diagnostico.erros vazio",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "terreno escrito",
+    "ok": true,
+    "detalhe": "67090"
+   },
+   {
+    "nome": "vila: 10 construções com malha",
+    "ok": true,
+    "detalhe": "10/10"
+   },
+   {
+    "nome": "20 portas e 20 esconderijos",
+    "ok": true
+   },
+   {
+    "nome": "construções em Parts",
+    "ok": true
+   },
+   {
+    "nome": "cerca no limite",
+    "ok": true,
+    "detalhe": "212"
+   },
+   {
+    "nome": "floresta de abetos (malha)",
+    "ok": true,
+    "detalhe": "118"
+   },
+   {
+    "nome": "SpawnLocation",
+    "ok": true
+   },
+   {
+    "nome": "orçamento de partes",
+    "ok": true,
+    "detalhe": "1249 / 4200"
+   },
+   {
+    "nome": "todas as malhas carregaram",
+    "ok": true,
+    "detalhe": ""
+   },
+   {
+    "nome": "Sombra: ossos do rig",
+    "ok": true,
+    "detalhe": "50"
+   },
+   {
+    "nome": "Sombra: malha, máscaras e saco",
+    "ok": true
+   },
+   {
+    "nome": "Sombra: 7 MeshParts do corpo",
+    "ok": true,
+    "detalhe": "7"
+   },
+   {
+    "nome": "Sombra de frente para -Z (giro do upload desfeito)",
+    "ok": true,
+    "detalhe": "-0.8877716064453125"
+   },
+   {
+    "nome": "Sombra na escala",
+    "ok": true,
+    "detalhe": "8.39"
+   },
+   {
+    "nome": "só um Sombra no mundo",
+    "ok": true
+   },
+   {
+    "nome": "porta da casa1 onde o info diz",
+    "ok": true,
+    "detalhe": "0.000499725341796875"
+   },
+   {
+    "nome": "rua de asfalto",
+    "ok": true,
+    "detalhe": "Enum.Material.Asphalt"
+   },
+   {
+    "nome": "praça de pedra",
+    "ok": true,
+    "detalhe": "Enum.Material.Cobblestone"
+   },
+   {
+    "nome": "quintal de neve",
+    "ok": true,
+    "detalhe": "Enum.Material.Snow"
+   },
+   {
+    "nome": "IA a ~10 Hz",
+    "ok": true,
+    "detalhe": "19 tiques em 2 s"
+   },
+   {
+    "nome": "PathfindingService calcula caminho na vila",
+    "ok": true,
+    "detalhe": "33"
+   },
+   {
+    "nome": "caminho até dentro de uma casa (porta)",
+    "ok": true,
+    "detalhe": "11"
+   },
+   {
+    "nome": "caminho para dentro e para fora de TODAS as portas",
+    "ok": true,
+    "detalhe": "20/20 "
+   },
+   {
+    "nome": "ronda calcula caminhos",
+    "ok": true,
+    "detalhe": "1 caminhos, 0 falhas"
+   },
+   {
+    "nome": "votação -> rodada começou",
+    "ok": true,
+    "detalhe": "JOGANDO"
+   },
+   {
+    "nome": "itens sorteados no mundo",
+    "ok": true,
+    "detalhe": "10"
+   },
+   {
+    "nome": "jogador à vista -> CHASE",
+    "ok": true,
+    "detalhe": "CHASE"
+   },
+   {
+    "nome": "máscara da mandíbula na perseguição",
+    "ok": true,
+    "detalhe": "mandibula"
+   },
+   {
+    "nome": "ele corre atrás (movimento cinemático)",
+    "ok": true,
+    "detalhe": "13.6"
+   },
+   {
+    "nome": "falso se esconde",
+    "ok": true
+   },
+   {
+    "nome": "escondido não é visto",
+    "ok": true
+   },
+   {
+    "nome": "checar esconderijo -> respirar -> escapou",
+    "ok": true,
+    "detalhe": "escapou"
+   },
+   {
+    "nome": "pegou: sequência começa",
+    "ok": true,
+    "detalhe": "true"
+   },
+   {
+    "nome": "pegou: Sombra agarra (IA pausada, braço)",
+    "ok": true,
+    "detalhe": "agarrar"
+   },
+   {
+    "nome": "pegou: sem pegada dupla",
+    "ok": true,
+    "detalhe": "ocupado"
+   },
+   {
+    "nome": "pegou: termina dentro do timeout pelo caminho normal",
+    "ok": true,
+    "detalhe": "ok 2.51 s"
+   },
+   {
+    "nome": "pegou: fases morder e soltar vistas",
+    "ok": true
+   },
+   {
+    "nome": "pegou: corpo desfeito sem juntas nem partículas",
+    "ok": true,
+    "detalhe": "1/0"
+   },
+   {
+    "nome": "pegou: vítima caída (reanimável)",
+    "ok": true,
+    "detalhe": "caido"
+   },
+   {
+    "nome": "pegou: IA volta (tiques, RETURN/PATROL/SEARCH)",
+    "ok": true,
+    "detalhe": "IDLE 11"
+   },
+   {
+    "nome": "pegou: amigo reanima",
+    "ok": true
+   },
+   {
+    "nome": "chave 1",
+    "ok": true
+   },
+   {
+    "nome": "chave 2",
+    "ok": true
+   },
+   {
+    "nome": "chave 3",
+    "ok": true
+   },
+   {
+    "nome": "portão destrancado",
+    "ok": true
+   },
+   {
+    "nome": "página 1",
+    "ok": true
+   },
+   {
+    "nome": "página 2",
+    "ok": true
+   },
+   {
+    "nome": "página 3",
+    "ok": true
+   },
+   {
+    "nome": "etapa torre",
+    "ok": true,
+    "detalhe": "torre"
+   },
+   {
+    "nome": "igreja -> fim do Capítulo 1",
+    "ok": true,
+    "detalhe": "FIM"
+   },
+   {
+    "nome": "Sombra no telhado da igreja",
+    "ok": true
+   },
+   {
+    "nome": "as luzes morreram",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "volta ao saguão e reinicia",
+    "ok": true,
+    "detalhe": "LOBBY"
+   },
+   {
+    "nome": "sons e texturas carregam (ContentProvider)",
+    "ok": true,
+    "detalhe": "20 assets; "
+   },
+   {
+    "nome": "sons com duração (IsLoaded)",
+    "ok": true,
+    "detalhe": ""
+   },
+   {
+    "nome": "Diagnostico.erros vazio no fim",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "sem erros no log do servidor",
+    "ok": true
+   },
+   {
+    "nome": "harness sem erros",
+    "ok": true,
+    "detalhe": "0"
+   }
+  ],
+  "autoRun": false,
+  "sombraDiag": {
+   "presos": 0,
+   "mascaras": {
+    "mandibula": true,
+    "rasgando": true
+   },
+   "transicoes": [],
+   "ticks": 210,
+   "partes": 13,
+   "estado": "IDLE",
+   "malha": true,
+   "falhas": 0,
+   "ossos": 50,
+   "portas": 0,
+   "caminhos": 4,
+   "saco": true,
+   "pos": [
+    0,
+    0,
+    -60
+   ]
+  },
+  "audio": {
+   "duracoes": {
+    "porta_bate": 2.2,
+    "passos_jogador": 0.3,
+    "pagina": 0.6,
+    "vento": 24,
+    "ambiente": 7.3,
+    "coracao": 3.3,
+    "rangido": 2.4,
+    "sino_b": 3.6,
+    "passos_sombra": 0.5,
+    "tensao": 20,
+    "susto": 4.2,
+    "grito": 3.5,
+    "chave": 2.6,
+    "sino": 3.6,
+    "sino_c": 3.6,
+    "perseguicao": 6.4,
+    "risada": 5.6
+   },
+   "ruins": [],
+   "naoCarregados": [],
+   "n": 20
+  },
+  "pegou": {
+   "pegando": false,
+   "acao": "",
+   "ruins": 0,
+   "ativa": false,
+   "restos": 1,
+   "iniciadas": 1,
+   "ultima": {
+    "log": [
+     "INICIO->AGARRAR",
+     "AGARRAR->MORDER",
+     "MORDER->SOLTAR",
+     "SOLTAR->FIM"
+    ],
+    "dur": 2.5157599449157715,
+    "motivo": "ok"
+   }
+  },
+  "perseguicao": {
+   "presos": 0,
+   "congelado": false,
+   "portas": 0,
+   "ticks": 160,
+   "falhas": 0,
+   "log": [
+    "IDLE->INVESTIGATE (vulto)",
+    "INVESTIGATE->CHASE (viu -101)"
+   ],
+   "estado": "CHASE",
+   "alvo": -101,
+   "caminhos": 3,
+   "mascara": "mandibula",
+   "pos": null
+  },
+  "harness": [],
+  "diagnostico": {
+   "malhas": {
+    "vila_presente_rasgado": "ok",
+    "vila_banco": "ok",
+    "vila_casa_vila": "ok",
+    "vila_loja": "ok",
+    "vila_coreto": "ok",
+    "vila_presente_embrulhado": "ok",
+    "mascara_rasgando": "ok",
+    "vila_presente_amassado": "ok",
+    "vila_poste": "ok",
+    "saco": "ok",
+    "vila_guirlanda": "ok",
+    "vila_placa_vila": "ok",
+    "vila_chave": "ok",
+    "vila_arvore": "ok",
+    "mascara_mandibula": "ok",
+    "vila_boneco_neve": "ok",
+    "vila_chale": "ok",
+    "vila_caminhonete": "ok",
+    "veg_arvores": "ok",
+    "sombra_corpo": "ok",
+    "vila_boneca": "ok",
+    "vila_cerca": "ok",
+    "mascara_costurada": "ok"
+   },
+   "vila": {
+    "casas": 10,
+    "luzes": 110
+   },
+   "floresta": {
+    "arvores": 118,
+    "malha": true,
+    "troncos": 22
+   },
+   "partes": 1249,
+   "passos": [
+    "servicos: ok",
+    "remotos: ok",
+    "malhas: ok",
+    "terreno: ok",
+    "ambiente: ok",
+    "colisao: ok",
+    "limites: ok",
+    "vila: ok",
+    "construcoes: ok",
+    "jogadores: ok",
+    "sombra: ok",
+    "medo: ok",
+    "partida: ok",
+    "laco: ok",
+    "teste: ok",
+    "diagnostico: ok",
+    "floresta: ok"
+   ]
+  },
+  "erros": [],
+  "ok": true,
+  "lobby": {
+   "falhas": 1,
+   "partes": 253,
+   "viagens": 3
+  },
+  "boot_s": 18.4
+ }
+}

@@ -1,0 +1,2418 @@
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">Idols</string><ProtectedString name="Source"><![CDATA[-- Idols (ModuleScript in ReplicatedStorage): the catalogue of the ORIGINAL idols of
+-- "Roube a Idol • Estrelas Neon" (K-pop stars who hunt neon demons), their rarities and
+-- mutations, money formatting, and the 3D model builder (used by the server for the
+-- runway and the bases, and by the client for the 3D pictures of the collection).
+
+local M = {}
+
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+
+M.RARIDADES = {
+	{ id = "Comum", cor = rgb(200, 205, 215), peso = 50 },
+	{ id = "Rara", cor = rgb(70, 160, 255), peso = 25 },
+	{ id = "Épica", cor = rgb(170, 80, 255), peso = 13 },
+	{ id = "Lendária", cor = rgb(255, 190, 40), peso = 7 },
+	{ id = "Mítica", cor = rgb(255, 60, 120), peso = 3.5 },
+	{ id = "Divina", cor = rgb(255, 240, 160), peso = 1.2 },
+	{ id = "Secreta", cor = rgb(20, 20, 24), texto = rgb(235, 235, 255), peso = 0.3 },
+}
+M.RARIDADE = {}
+for i, r in ipairs(M.RARIDADES) do r.ordem = i r.texto = r.texto or r.cor M.RARIDADE[r.id] = r end
+
+M.MUTACOES = {
+	{ id = "", nome = "", mult = 1, chance = 85 },
+	{ id = "Dourada", nome = "Dourada", mult = 1.5, chance = 9, cor = rgb(255, 200, 40) },
+	{ id = "Diamante", nome = "Diamante", mult = 2.5, chance = 4.5, cor = rgb(120, 230, 255) },
+	{ id = "ArcoIris", nome = "Arco-íris", mult = 5, chance = 1.5 },
+}
+M.MUTACAO = {}
+for _, m in ipairs(M.MUTACOES) do M.MUTACAO[m.id] = m end
+
+-- hair styles: bob, maria-chiquinha (twin tails), rabo, longo, coque, espetado
+-- weapons: mic, leque (fan), espada, fita (ribbon), baquetas, estrela, coracao, cajado, lanca, guitarra, escudo
+M.LISTA = {
+	{ id = "mina", nome = "Mina Pop", rar = "Comum", preco = 25, renda = 1, cabelo = "bob", cores = { rgb(255, 120, 180), rgb(255, 255, 255), rgb(255, 150, 200) }, arma = "mic" },
+	{ id = "jiwoo", nome = "Jiwoo Bolha", rar = "Comum", preco = 60, renda = 2, cabelo = "chiquinha", cores = { rgb(90, 170, 255), rgb(240, 248, 255), rgb(120, 200, 255) }, arma = "mic" },
+	{ id = "hana", nome = "Hana Brilho", rar = "Comum", preco = 120, renda = 3, cabelo = "rabo", cores = { rgb(255, 215, 80), rgb(255, 250, 235), rgb(255, 190, 60) }, arma = "leque" },
+	{ id = "yuri", nome = "Yuri Fofa", rar = "Comum", preco = 200, renda = 4, cabelo = "bob", cores = { rgb(120, 80, 50), rgb(250, 220, 230), rgb(255, 120, 160) }, arma = "coracao" },
+	{ id = "soojin", nome = "Soojin Beat", rar = "Comum", preco = 300, renda = 5, cabelo = "espetado", cores = { rgb(30, 30, 36), rgb(60, 60, 70), rgb(255, 90, 90) }, arma = "baquetas" },
+	{ id = "seoyeon", nome = "Seoyeon Estrela", rar = "Rara", preco = 500, renda = 8, cabelo = "longo", cores = { rgb(220, 225, 235), rgb(40, 50, 90), rgb(255, 230, 120) }, arma = "estrela" },
+	{ id = "demonio", nome = "Demônio Neon", rar = "Rara", preco = 1000, renda = 14, demonio = true, cores = { rgb(140, 60, 220), rgb(60, 20, 90), rgb(255, 80, 220) } },
+	{ id = "dahye", nome = "Dahye Ritmo", rar = "Rara", preco = 900, renda = 12, cabelo = "coque", cores = { rgb(170, 110, 255), rgb(255, 255, 255), rgb(200, 150, 255) }, arma = "leque" },
+	{ id = "nayeon", nome = "Nayeon Laço", rar = "Rara", preco = 1400, renda = 16, cabelo = "longo", cores = { rgb(220, 40, 60), rgb(250, 240, 240), rgb(255, 80, 100) }, arma = "fita" },
+	{ id = "bora", nome = "Bora Raio", rar = "Rara", preco = 2000, renda = 20, cabelo = "espetado", cores = { rgb(80, 220, 120), rgb(30, 40, 40), rgb(160, 255, 80) }, arma = "espada" },
+	{ id = "luna", nome = "Luna Lâmina", rar = "Épica", preco = 4000, renda = 40, cabelo = "longo", cores = { rgb(40, 50, 120), rgb(20, 20, 30), rgb(80, 220, 255) }, arma = "espada" },
+	{ id = "sora", nome = "Sora Fita", rar = "Épica", preco = 7000, renda = 60, cabelo = "chiquinha", cores = { rgb(200, 170, 255), rgb(255, 255, 255), rgb(255, 120, 220) }, arma = "fita" },
+	{ id = "chifrudo", nome = "Demônio Chifrudo", rar = "Épica", preco = 9000, renda = 70, demonio = true, cores = { rgb(220, 40, 60), rgb(40, 10, 20), rgb(255, 160, 40) } },
+	{ id = "eunbi", nome = "Eunbi Trovão", rar = "Épica", preco = 11000, renda = 80, cabelo = "espetado", cores = { rgb(255, 230, 60), rgb(40, 40, 50), rgb(255, 255, 120) }, arma = "guitarra" },
+	{ id = "ari", nome = "Ari Coração", rar = "Épica", preco = 15000, renda = 100, cabelo = "longo", cores = { rgb(255, 130, 190), rgb(255, 230, 240), rgb(255, 60, 140) }, arma = "escudo" },
+	{ id = "rin", nome = "Rin Tempestade", rar = "Lendária", preco = 40000, renda = 250, cabelo = "longo", cores = { rgb(245, 245, 250), rgb(60, 70, 110), rgb(140, 200, 255) }, arma = "espada", aura = true },
+	{ id = "aera", nome = "Aera Fênix", rar = "Lendária", preco = 75000, renda = 400, cabelo = "rabo", cores = { rgb(255, 110, 30), rgb(60, 20, 10), rgb(255, 200, 60) }, arma = "leque", aura = true },
+	{ id = "haneul", nome = "Haneul Céu", rar = "Lendária", preco = 150000, renda = 600, cabelo = "bob", cores = { rgb(130, 200, 255), rgb(255, 255, 255), rgb(200, 240, 255) }, arma = "cajado", aura = true, asas = true },
+	{ id = "kaia", nome = "Kaia Lua", rar = "Mítica", preco = 500000, renda = 1500, cabelo = "longo", cores = { rgb(190, 210, 255), rgb(30, 30, 70), rgb(200, 220, 255) }, arma = "cajado", aura = true, aureola = true },
+	{ id = "nari", nome = "Nari Dragão", rar = "Mítica", preco = 1200000, renda = 2800, cabelo = "rabo", cores = { rgb(200, 30, 40), rgb(25, 20, 25), rgb(255, 120, 40) }, arma = "lanca", aura = true },
+	{ id = "yeji", nome = "Yeji Galáxia", rar = "Mítica", preco = 2000000, renda = 4000, cabelo = "coque", cores = { rgb(110, 60, 200), rgb(20, 20, 60), rgb(255, 220, 255) }, arma = "estrela", aura = true, coroa = true },
+	{ id = "seraphina", nome = "Seraphina Neon", rar = "Divina", preco = 8000000, renda = 10000, cabelo = "longo", cores = { rgb(255, 225, 120), rgb(255, 255, 255), rgb(255, 245, 200) }, arma = "espada", aura = true, asas = true, aureola = true },
+	{ id = "aurora", nome = "Imperatriz Aurora", rar = "Divina", preco = 30000000, renda = 25000, cabelo = "longo", cores = { rgb(255, 140, 220), rgb(80, 40, 120), rgb(120, 255, 220) }, arma = "cajado", aura = true, coroa = true },
+	{ id = "rainha", nome = "Rainha do Palco", rar = "Secreta", preco = 250000000, renda = 100000, cabelo = "longo", cores = { rgb(20, 20, 24), rgb(200, 160, 40), rgb(255, 215, 80) }, arma = "mic", aura = true, coroa = true, asas = true },
+	{ id = "celestial", nome = "Ídolo Celestial", rar = "Secreta", preco = 1000000000, renda = 300000, cabelo = "coque", cores = { rgb(250, 250, 255), rgb(120, 200, 255), rgb(255, 255, 255) }, arma = "estrela", aura = true, aureola = true, asas = true },
+}
+-- look extras: wide pants, happy faces, two-tone hair tips
+local EXTRA = {
+	soojin = { calca = true }, bora = { calca = true }, eunbi = { calca = true }, luna = { calca = true },
+	nari = { calca = true }, mina = { expressao = "feliz" }, yuri = { expressao = "feliz" }, sora = { expressao = "feliz" },
+	ari = { expressao = "feliz", roupa = rgb(26, 22, 32) }, dahye = { roupa = rgb(26, 22, 32) }, nayeon = { roupa = rgb(26, 22, 32) }, jiwoo = { expressao = "feliz" }, aera = { pontas = rgb(255, 220, 80), roupa = rgb(26, 22, 32) },
+	rin = { pontas = rgb(120, 180, 255), roupa = rgb(26, 22, 32) }, kaia = { pontas = rgb(160, 120, 255), roupa = rgb(26, 22, 32) }, rainha = { pontas = rgb(255, 215, 80) },
+	seraphina = { pontas = rgb(255, 255, 255) }, aurora = { pontas = rgb(120, 255, 220) }, celestial = { pontas = rgb(140, 210, 255) },
+}
+for _, d in ipairs(M.LISTA) do
+	for k, v in pairs(EXTRA[d.id] or {}) do d[k] = v end
+end
+M.POR_ID = {}
+for i, d in ipairs(M.LISTA) do d.ordem = i M.POR_ID[d.id] = d end
+
+-- ---------------------------------------------------------------- money
+local SUFIXOS = { "", "K", "M", "B", "T", "Qa" }
+function M.formatar(n)
+	n = tonumber(n) or 0
+	local neg = n < 0
+	n = math.abs(n)
+	local i = 1
+	while n >= 1000 and i < #SUFIXOS do
+		n = n / 1000
+		i = i + 1
+	end
+	local s
+	if i == 1 then
+		s = tostring(math.floor(n))
+	elseif n < 10 then
+		s = string.format("%.2f", math.floor(n * 100) / 100) .. SUFIXOS[i]
+	elseif n < 100 then
+		s = string.format("%.1f", math.floor(n * 10) / 10) .. SUFIXOS[i]
+	else
+		s = tostring(math.floor(n)) .. SUFIXOS[i]
+	end
+	return (neg and "-$" or "$") .. s
+end
+
+-- income per second of one idol (type + mutation) with the player's rebirth multiplier
+function M.renda(id, mut, renasc)
+	local d = M.POR_ID[id]
+	if not d then return 0 end
+	local m = M.MUTACAO[mut or ""] or M.MUTACAO[""]
+	return d.renda * m.mult * (1 + 0.5 * (renasc or 0))
+end
+function M.precoVenda(id, mut)
+	local d = M.POR_ID[id]
+	if not d then return 0 end
+	local m = M.MUTACAO[mut or ""] or M.MUTACAO[""]
+	return math.floor(d.preco * m.mult * 0.5)
+end
+function M.custoRenascer(r) return 1000000 * (r + 1) ^ 2 end
+
+-- speed shop: walk speed 16 + 2 per level (carrying: 13 + 1 per level)
+M.VEL_MAX = 7
+function M.custoVelocidade(lvl) return math.floor(300 * 4 ^ lvl) end
+function M.velocidade(lvl) return 16 + 2 * (lvl or 0) end
+function M.velocidadeCarregando(lvl) return 13 + (lvl or 0) end
+
+-- a point on a path (list of Vector3) at a given distance from its start, and the direction there
+function M.pontoNoCaminho(pts, dist)
+	for i = 1, #pts - 1 do
+		local a, b = pts[i], pts[i + 1]
+		local len = (b - a).Magnitude
+		if dist <= len or i == #pts - 1 then
+			local t = len > 0 and math.clamp(dist / len, 0, 1) or 1
+			return a + (b - a) * t, (len > 0 and (b - a) / len or Vector3.new(0, 0, 1))
+		end
+		dist = dist - len
+	end
+	return pts[#pts], Vector3.new(0, 0, 1)
+end
+function M.comprimento(pts)
+	local n = 0
+	for i = 1, #pts - 1 do n = n + (pts[i + 1] - pts[i]).Magnitude end
+	return n
+end
+
+-- random draw for the runway (rng returns a number in [0,1)); "show" = light show event
+function M.sortear(rng, show)
+	local total = 0
+	for _, r in ipairs(M.RARIDADES) do total = total + r.peso * ((show and r.ordem >= 4) and 2 or 1) end
+	local x = rng() * total
+	local rar = M.RARIDADES[1].id
+	for _, r in ipairs(M.RARIDADES) do
+		x = x - r.peso * ((show and r.ordem >= 4) and 2 or 1)
+		if x <= 0 then rar = r.id break end
+	end
+	local pool = {}
+	for _, d in ipairs(M.LISTA) do if d.rar == rar then table.insert(pool, d) end end
+	local d = pool[math.floor(rng() * #pool) + 1] or pool[1]
+	local mtotal = 0
+	for _, m in ipairs(M.MUTACOES) do mtotal = mtotal + m.chance * ((show and m.id ~= "") and 3 or 1) end
+	local y = rng() * mtotal
+	local mut = ""
+	for _, m in ipairs(M.MUTACOES) do
+		y = y - m.chance * ((show and m.id ~= "") and 3 or 1)
+		if y <= 0 then mut = m.id break end
+	end
+	return d.id, mut
+end
+
+-- ---------------------------------------------------------------- 3D model
+-- A chibi idol about 6.5 studs tall, built of parts around an anchored, invisible root
+-- ("Raiz", the model's PrimaryPart, its bottom on the ground). Everything else is welded to
+-- the root, so moving the root moves the idol.
+function M.construir(id, mut, opts)
+	opts = opts or {}
+	local d = M.POR_ID[id]
+	if not d then return nil end
+	local mutacao = M.MUTACAO[mut or ""] or M.MUTACAO[""]
+	local hair, outfit, accent = d.cores[1], d.roupa or d.cores[2], d.cores[3]
+	if mutacao.cor then outfit = mutacao.cor end
+	local skin = ({ rgb(255, 226, 200), rgb(246, 208, 176), rgb(226, 182, 146) })[(d.ordem % 3) + 1]
+	local DARK = rgb(22, 20, 28)
+	local SILVER = rgb(210, 214, 226)
+	local m = Instance.new("Model")
+	m.Name = d.nome
+	local root = Instance.new("Part")
+	root.Name = "Raiz"
+	root.Size = Vector3.new(3, 8.4, 2)
+	root.CFrame = CFrame.new(0, 4.2, 0)
+	root.Transparency = 1
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanQuery = opts.consulta == true
+	root.CanTouch = false
+	root.Parent = m
+	m.PrimaryPart = root
+	local V = Vector3.new
+	local BALL = Enum.PartType.Ball
+	local CYL = Enum.PartType.Cylinder
+	local NEON = Enum.Material.Neon
+	local METAL = Enum.Material.Metal
+	local FABRIC = Enum.Material.Fabric
+	local GLOSS = Enum.Material.SmoothPlastic
+	-- add(size, position, colour, material, shape, cframe-or-nil, extra)
+	local function add(size, pos, col, mat, shape, cf, extra)
+		local p = Instance.new("Part")
+		p.Size = size
+		p.CFrame = cf or CFrame.new(pos)
+		p.Color = col
+		p.Material = mat or GLOSS
+		p.Anchored = false
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.CastShadow = false
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		if shape then p.Shape = shape end
+		if extra then for k, v in pairs(extra) do p[k] = v end end
+		p.Parent = m
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = root
+		w.Part1 = p
+		w.Parent = p
+		return p
+	end
+	-- a disc facing the front (-Z)
+	local function disc(dia, x, y, z, col, mat, extra)
+		return add(V(0.05, dia, dia), nil, col, mat, CYL, CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(90), 0), extra)
+	end
+	local function star(size, x, y, z, col)
+		add(V(size, size, 0.06), nil, col, NEON, nil, CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.rad(45)))
+		add(V(size * 0.45, size * 1.5, 0.07), V(x, y, z - 0.005), col, NEON)
+		add(V(size * 1.5, size * 0.45, 0.07), V(x, y, z - 0.005), col, NEON)
+	end
+
+	if d.demonio then
+		-- a round neon demon with horns, glowing eyes, fangs and little claws
+		add(V(3.6, 3.6, 3.6), V(0, 2.2, 0), outfit, NEON, BALL, nil, { Transparency = 0.1 })
+		add(V(4.1, 4.1, 4.1), V(0, 2.2, 0), hair, Enum.Material.Glass, BALL, nil, { Transparency = 0.55 })
+		for _, s in ipairs({ -1, 1 }) do
+			add(V(0.55, 1.8, 0.55), nil, accent, NEON, nil, CFrame.new(s * 1.15, 4.3, 0) * CFrame.Angles(0, 0, -s * 0.45))
+			add(V(0.35, 0.8, 0.35), nil, accent, NEON, nil, CFrame.new(s * 1.6, 5.05, 0) * CFrame.Angles(0, 0, -s * 1.0))
+			disc(0.85, s * 0.65, 2.65, -1.75, rgb(255, 255, 255), NEON)
+			disc(0.42, s * 0.6, 2.6, -1.8, accent, NEON)
+			disc(0.18, s * 0.6, 2.6, -1.83, DARK)
+			add(V(0.75, 0.12, 0.08), nil, DARK, nil, nil, CFrame.new(s * 0.65, 3.15, -1.72) * CFrame.Angles(0, 0, s * 0.35))
+			add(V(1.3, 0.55, 0.55), V(s * 2.05, 1.8, 0), hair)
+			for k = -1, 1 do add(V(0.15, 0.4, 0.15), V(s * 2.75, 1.7 + k * 0.18, -0.15 + k * 0.15), rgb(255, 255, 255), NEON) end
+			add(V(0.2, 0.35, 0.1), V(s * 0.3, 1.5, -1.85), rgb(255, 255, 255), NEON)
+		end
+		add(V(1.2, 0.3, 0.1), V(0, 1.7, -1.82), DARK)
+	else
+		local calca = d.calca == true
+		-- legs: platform boots (or wide pants), thighs, straps
+		for _, s in ipairs({ -0.47, 0.47 }) do
+			add(V(0.98, 0.42, 1.32), V(s, 0.21, -0.06), accent, NEON) -- glowing platform sole
+			if calca then
+				add(V(1.0, 0.55, 1.2), V(s, 0.68, -0.05), DARK, GLOSS, nil, nil, { Reflectance = 0.15 })
+				add(V(1.02, 3.1, 1.16), V(s, 2.5, 0), outfit, FABRIC)
+				add(V(1.04, 0.14, 1.18), V(s, 1.25, 0), accent, NEON)
+				add(V(0.12, 1.6, 0.06), V(s + s * 0.25, 2.3, -0.6), accent, NEON) -- side stripe
+				star(0.28, s, 1.8, -0.6, accent)
+			else
+				add(V(0.92, 2.3, 1.12), V(s, 1.57, -0.02), DARK, GLOSS, nil, nil, { Reflectance = 0.18 })
+				for _, y in ipairs({ 1.0, 1.75, 2.5 }) do add(V(0.96, 0.14, 1.16), V(s, y, -0.02), SILVER, METAL) end
+				add(V(0.3, 0.2, 0.06), V(s, 1.75, -0.62), SILVER, METAL) -- buckle
+				star(0.26, s, 2.15, -0.6, accent)
+				add(V(0.8, 0.95, 0.84), V(s, 3.18, 0), skin) -- thigh
+				add(V(0.84, 0.12, 0.88), V(s, 3.3, 0), DARK) -- garter strap
+			end
+		end
+		-- shorts, belts, chain, sash
+		add(V(2.0, 0.78, 1.16), V(0, 3.92, 0), outfit, FABRIC)
+		add(V(2.06, 0.2, 1.22), V(0, 4.22, 0), DARK)
+		add(V(2.0, 0.16, 1.2), nil, DARK, nil, nil, CFrame.new(0, 3.98, 0) * CFrame.Angles(0, 0, 0.12))
+		add(V(0.42, 0.3, 0.08), V(-0.35, 4.22, -0.64), SILVER, METAL)
+		add(V(0.3, 0.24, 0.08), V(0.45, 4.03, -0.63), SILVER, METAL)
+		for k = 0, 6 do
+			local t = k / 6
+			add(V(0.13, 0.13, 0.13), V(-0.95 + t * 1.5, 3.95 - math.sin(t * math.pi) * 0.35, -0.64), SILVER, METAL, BALL)
+		end
+		add(V(0.12, 1.4, 0.8), nil, accent, FABRIC, nil, CFrame.new(1.04, 3.55, 0.05) * CFrame.Angles(0, 0, -0.12))
+		-- midriff, crop top with the glowing emblem, straps, choker
+		add(V(1.7, 0.5, 0.92), V(0, 4.55, 0), skin)
+		add(V(1.95, 0.95, 1.12), V(0, 5.25, 0), outfit, FABRIC)
+		add(V(1.98, 0.12, 1.15), V(0, 4.8, 0), accent, NEON)
+		for _, s in ipairs({ -1, 1 }) do
+			add(V(0.09, 0.55, 0.06), nil, accent, NEON, nil, CFrame.new(s * 0.22, 5.3, -0.575) * CFrame.Angles(0, 0, s * 0.6))
+			add(V(0.12, 0.5, 0.12), V(s * 0.55, 5.95, 0), DARK)
+		end
+		add(V(0.09, 0.45, 0.06), V(0, 5.2, -0.575), accent, NEON)
+		add(V(0.55, 0.35, 0.55), V(0, 5.92, 0), skin) -- neck
+		add(V(0.64, 0.16, 0.64), V(0, 5.95, 0), DARK) -- choker
+		add(V(0.14, 0.14, 0.06), V(0, 5.9, -0.33), accent, NEON)
+		-- arms: bare shoulders, arm warmers, hands
+		for _, s in ipairs({ -1, 1 }) do
+			add(V(0.6, 0.9, 0.6), V(s * 1.28, 5.35, 0), skin)
+			add(V(0.74, 1.3, 0.74), V(s * 1.28, 4.3, 0), DARK, GLOSS, nil, nil, { Reflectance = 0.12 })
+			add(V(0.78, 0.12, 0.78), V(s * 1.28, 4.93, 0), accent, NEON)
+			add(V(0.55, 0.4, 0.55), V(s * 1.28, 3.47, 0), skin)
+		end
+		-- head and anime face (the face is made of parts so it shows in the 3D pictures too)
+		local HY, FZ = 6.95, -0.93
+		add(V(2.0, 1.9, 1.86), V(0, HY, 0), skin)
+		local eye = d.olhos or accent
+		local happy = d.expressao == "feliz"
+		for _, s in ipairs({ -1, 1 }) do
+			local ex = s * 0.43
+			if happy then
+				-- ^ ^ closed happy eyes
+				add(V(0.3, 0.09, 0.05), nil, DARK, nil, nil, CFrame.new(ex - 0.11, HY - 0.05, FZ - 0.01) * CFrame.Angles(0, 0, 0.55))
+				add(V(0.3, 0.09, 0.05), nil, DARK, nil, nil, CFrame.new(ex + 0.11, HY - 0.05, FZ - 0.01) * CFrame.Angles(0, 0, -0.55))
+			else
+				disc(0.5, ex, HY - 0.1, FZ - 0.005, DARK)
+				disc(0.42, ex, HY - 0.12, FZ - 0.02, eye:Lerp(DARK, 0.25))
+				disc(0.24, ex, HY - 0.16, FZ - 0.035, eye, NEON, { Transparency = 0.1 })
+				disc(0.13, ex + s * 0.08, HY - 0.01, FZ - 0.05, rgb(255, 255, 255), NEON)
+				disc(0.06, ex - s * 0.08, HY - 0.22, FZ - 0.05, rgb(255, 255, 255), NEON)
+				add(V(0.58, 0.11, 0.05), nil, DARK, nil, nil, CFrame.new(ex, HY + 0.14, FZ - 0.03) * CFrame.Angles(0, 0, -s * 0.12))
+				add(V(0.16, 0.08, 0.05), nil, DARK, nil, nil, CFrame.new(ex + s * 0.31, HY + 0.17, FZ - 0.03) * CFrame.Angles(0, 0, s * 0.6))
+			end
+			add(V(0.42, 0.07, 0.04), nil, hair:Lerp(DARK, 0.4), nil, nil, CFrame.new(ex, HY + 0.38, FZ - 0.02) * CFrame.Angles(0, 0, s * 0.14))
+			disc(0.26, s * 0.62, HY - 0.42, FZ - 0.01, rgb(255, 140, 170), nil, { Transparency = 0.35 })
+		end
+		if happy then
+			disc(0.22, 0, HY - 0.6, FZ - 0.01, rgb(200, 50, 80))
+		else
+			add(V(0.22, 0.06, 0.04), V(0, HY - 0.62, FZ - 0.01), rgb(200, 80, 100))
+		end
+		-- headset with microphone
+		add(V(0.26, 0.62, 0.62), V(-1.1, HY - 0.05, 0.05), DARK, nil, CYL)
+		add(V(0.08, 0.08, 0.8), nil, DARK, nil, nil, CFrame.new(-0.98, HY - 0.32, -0.45) * CFrame.Angles(0, -0.35, 0))
+		add(V(0.2, 0.2, 0.2), V(-0.78, HY - 0.42, -0.86), DARK, nil, BALL)
+		-- hair
+		local tip = d.pontas or accent
+		local top = HY + 0.95
+		add(V(2.2, 0.5, 2.06), V(0, top + 0.05, 0.04), hair)
+		add(V(2.2, 1.9, 0.55), V(0, HY + 0.15, 0.96), hair)
+		local bangs = { { -0.78, 0.8, -0.12 }, { -0.33, 0.6, 0.05 }, { 0.15, 0.7, 0.1 }, { 0.62, 0.9, 0.15 } }
+		for _, b in ipairs(bangs) do
+			add(V(0.5, b[2], 0.24), nil, hair, nil, nil, CFrame.new(b[1], top + 0.1 - b[2] / 2, -0.98) * CFrame.Angles(0, 0, b[3]))
+		end
+		for _, s in ipairs({ -1, 1 }) do
+			add(V(0.36, 2.5, 0.46), V(s * 1.1, top - 1.3, -0.5), hair)
+			add(V(0.34, 0.6, 0.44), V(s * 1.1, top - 2.85, -0.5), tip)
+		end
+		local style = d.cabelo or "longo"
+		if style == "longo" then
+			add(V(2.1, 4.1, 0.5), V(0, top - 2.0, 1.08), hair)
+			for k = -1, 1 do
+				add(V(0.68, 1.0, 0.48), nil, tip, nil, nil, CFrame.new(k * 0.7, top - 4.45, 1.1) * CFrame.Angles(0, 0, k * 0.08))
+			end
+			for _, s in ipairs({ -1, 1 }) do add(V(0.45, 3.2, 0.6), V(s * 1.12, top - 2.4, 0.55), hair) end
+		elseif style == "rabo" then
+			add(V(0.45, 0.45, 0.45), V(0, top + 0.25, 0.85), accent, NEON, BALL)
+			add(V(0.95, 0.95, 0.95), V(0, top + 0.3, 1.15), hair, nil, BALL)
+			add(V(0.9, 4.0, 0.72), nil, hair, nil, nil, CFrame.new(0, top - 1.75, 1.5) * CFrame.Angles(-0.1, 0, 0))
+			add(V(0.72, 1.0, 0.6), V(0, top - 4.15, 1.72), tip)
+		elseif style == "chiquinha" then
+			for _, s in ipairs({ -1, 1 }) do
+				add(V(0.42, 0.42, 0.42), V(s * 1.12, top - 0.15, 0.4), accent, NEON, BALL)
+				add(V(0.85, 0.85, 0.85), V(s * 1.35, top - 0.15, 0.45), hair, nil, BALL)
+				add(V(0.75, 3.6, 0.68), nil, hair, nil, nil, CFrame.new(s * 1.5, top - 2.15, 0.5) * CFrame.Angles(0, 0, s * 0.07))
+				add(V(0.6, 0.9, 0.56), V(s * 1.62, top - 4.3, 0.5), tip)
+			end
+		elseif style == "bob" then
+			for _, s in ipairs({ -1, 1 }) do add(V(0.4, 1.9, 1.95), V(s * 1.1, HY + 0.05, 0.05), hair) end
+			add(V(2.25, 1.9, 0.6), V(0, HY + 0.05, 0.95), hair)
+			add(V(2.25, 0.3, 0.62), V(0, HY - 0.85, 0.95), tip)
+		elseif style == "coque" then
+			for _, s in ipairs({ -1, 1 }) do
+				add(V(1.0, 1.0, 1.0), V(s * 0.72, top + 0.4, 0.3), hair, nil, BALL)
+				add(V(0.18, 1.1, 1.1), V(s * 0.72, top + 0.4, 0.3), accent, NEON, CYL, CFrame.new(s * 0.72, top + 0.4, 0.3) * CFrame.Angles(0, 0, math.rad(90)))
+			end
+			add(V(2.1, 2.6, 0.5), V(0, top - 1.3, 1.05), hair)
+		elseif style == "espetado" then
+			for k = -2, 2 do
+				add(V(0.5, 1.0, 0.5), nil, hair, nil, nil, CFrame.new(k * 0.42, top + 0.35, 0.1) * CFrame.Angles(0, 0, -k * 0.25))
+			end
+			add(V(2.1, 1.4, 0.5), V(0, HY + 0.3, 1.0), hair)
+		end
+		-- star hair clips with a little chain
+		star(0.3, 0.85, top - 0.25, -0.88, rgb(235, 240, 255))
+		star(0.22, 0.55, top + 0.05, -0.9, accent)
+		for k = 1, 3 do add(V(0.09, 0.09, 0.09), V(0.95 - k * 0.12, top - 0.35 - k * 0.12, -0.95), SILVER, METAL, BALL) end
+		-- the prop in the hand
+		local hx, hy, hz = -1.28, 3.25, -0.45
+		local a = d.arma
+		if a == "mic" then
+			add(V(1.1, 0.25, 0.25), nil, rgb(40, 40, 46), nil, CYL, CFrame.new(hx, hy + 0.5, hz) * CFrame.Angles(0, 0, math.rad(90)))
+			add(V(0.5, 0.5, 0.5), V(hx, hy + 1.1, hz), accent, NEON, BALL)
+		elseif a == "leque" then
+			add(V(0.1, 1.8, 1.8), V(hx - 0.1, hy + 0.9, hz), accent, NEON, CYL, nil, { Transparency = 0.15 })
+		elseif a == "espada" then
+			add(V(0.25, 0.8, 0.25), V(hx, hy, hz), rgb(40, 40, 46))
+			add(V(0.9, 0.2, 0.3), V(hx, hy + 0.45, hz), rgb(200, 180, 80), METAL)
+			add(V(0.2, 3.2, 0.45), V(hx, hy + 2.1, hz), accent, NEON)
+		elseif a == "fita" then
+			add(V(0.15, 1.2, 0.15), V(hx, hy + 0.4, hz), rgb(240, 240, 240))
+			for k = 0, 4 do add(V(0.15, 0.6, 0.9), V(hx - 0.2 - k * 0.15, hy + 1.2 + k * 0.4, hz + math.sin(k) * 0.6), accent, NEON) end
+		elseif a == "baquetas" then
+			for _, s in ipairs({ -0.15, 0.15 }) do add(V(0.15, 1.6, 0.15), V(hx + s, hy + 0.6, hz), rgb(230, 200, 150), Enum.Material.Wood) end
+		elseif a == "estrela" then
+			add(V(0.18, 1.6, 0.18), V(hx, hy + 0.6, hz), rgb(240, 240, 240))
+			star(0.8, hx, hy + 1.6, hz, accent)
+		elseif a == "coracao" then
+			add(V(0.18, 1.5, 0.18), V(hx, hy + 0.6, hz), rgb(255, 255, 255))
+			for _, s in ipairs({ -0.22, 0.22 }) do add(V(0.6, 0.6, 0.25), V(hx + s, hy + 1.6, hz), accent, NEON, BALL) end
+		elseif a == "cajado" then
+			add(V(0.22, 4, 0.22), V(hx, hy + 1, hz), rgb(240, 230, 210), METAL)
+			add(V(0.8, 0.8, 0.8), V(hx, hy + 3.2, hz), accent, NEON, BALL)
+		elseif a == "lanca" then
+			add(V(0.2, 4.4, 0.2), V(hx, hy + 1.2, hz), rgb(30, 30, 30), METAL)
+			add(V(0.35, 1.1, 0.35), nil, accent, NEON, nil, CFrame.new(hx, hy + 3.8, hz) * CFrame.Angles(0, math.rad(45), 0))
+		elseif a == "guitarra" then
+			add(V(0.4, 1.4, 1.1), V(-0.2, 4.3, -0.8), accent, NEON)
+			add(V(0.2, 1.6, 0.25), V(-0.2, 5.5, -0.8), rgb(40, 40, 46))
+		elseif a == "escudo" then
+			add(V(0.25, 1.6, 1.6), nil, accent, NEON, CYL, CFrame.new(hx - 0.1, hy + 0.6, hz) * CFrame.Angles(0, math.rad(90), 0))
+		end
+		-- crown, halo and wings of the higher rarities
+		if d.coroa then
+			for k = -2, 2 do add(V(0.3, 0.6, 0.3), V(k * 0.35, top + 0.55, -0.3), rgb(255, 210, 60), NEON) end
+			add(V(1.9, 0.25, 0.4), V(0, top + 0.3, -0.3), rgb(255, 210, 60), METAL)
+		end
+		if d.aureola then
+			add(V(0.2, 2.2, 2.2), nil, rgb(255, 245, 190), NEON, CYL, CFrame.new(0, top + 1.0, 0.2) * CFrame.Angles(0, 0, math.rad(90)), { Transparency = 0.2 })
+		end
+		if d.asas then
+			for _, s in ipairs({ -1, 1 }) do
+				add(V(0.2, 2.8, 1.8), nil, rgb(255, 255, 255), NEON, nil, CFrame.new(s * 1.35, 5.3, 1.2) * CFrame.Angles(0, s * 0.6, s * 0.3), { Transparency = 0.25 })
+			end
+		end
+	end
+	-- aura of the rare ones / mutations (sparkles), a light
+	if (d.aura or mutacao.id ~= "") and not opts.semEfeitos then
+		local att = Instance.new("Attachment")
+		att.Parent = root
+		local pe = Instance.new("ParticleEmitter")
+		pe.Name = "Aura"
+		local col = mutacao.cor or M.RARIDADE[d.rar].cor
+		pe.Color = ColorSequence.new(col)
+		pe.LightEmission = 1
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
+		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+		pe.Speed = NumberRange.new(1, 2.5)
+		pe.SpreadAngle = Vector2.new(180, 180)
+		pe.Lifetime = NumberRange.new(0.8, 1.4)
+		pe.Rate = mutacao.id == "ArcoIris" and 30 or 14
+		pe.Parent = att
+		local l = Instance.new("PointLight")
+		l.Color = col
+		l.Range = 10
+		l.Brightness = 1.2
+		l.Parent = root
+	end
+	if mutacao.id == "ArcoIris" then
+		m:SetAttribute("ArcoIris", true)
+		for _, p in ipairs(m:GetChildren()) do
+			if p:IsA("BasePart") and p ~= root and p.Color == outfit then p:SetAttribute("Roupa", true) end
+		end
+	end
+	root.PivotOffset = CFrame.new(0, -4.2, 0)
+	m:SetAttribute("Idol", id)
+	m:SetAttribute("Mutacao", mutacao.id)
+	return m
+end
+
+
+return M
+]]></ProtectedString></Properties></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000006"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000005"><Properties><string name="Name">RoubeAIdol</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Roube a Idol • Estrelas Neon — server (ServerScriptService).
+-- A neon K-pop city at night: original idols walk down the runway in the middle; buy them,
+-- they make money on the pedestals of your base; steal the idols of the other bases and run
+-- back to yours with them; lock your base with the laser; hit thieves with the lightstick;
+-- rebirth for a bigger income; the "Show de Luzes" event brings rarer idols. Progress is saved.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local DataStoreService = game:GetService("DataStoreService")
+local PhysicsService = game:GetService("PhysicsService")
+
+local Idols = require(ReplicatedStorage:WaitForChild("Idols"))
+local V = Vector3.new
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+local rng = Random.new()
+local function rand() return rng:NextNumber() end
+
+local store = nil
+pcall(function() store = DataStoreService:GetDataStore("RoubeAIdol_v1") end)
+
+-- ---------------------------------------------------------------- remotes
+local Remotes = Instance.new("Folder")
+Remotes.Name = "Remotes"
+Remotes.Parent = ReplicatedStorage
+local function remote(cls, name)
+	local r = Instance.new(cls)
+	r.Name = name
+	r.Parent = Remotes
+	return r
+end
+local Comprar = remote("RemoteEvent", "Comprar")
+local Renascer = remote("RemoteFunction", "Renascer")
+local IrBase = remote("RemoteEvent", "IrBase")
+local Aviso = remote("RemoteEvent", "Aviso")
+local Melhorar = remote("RemoteFunction", "Melhorar")
+
+-- ---------------------------------------------------------------- lighting: neon night
+Lighting.ClockTime = 21.5
+Lighting.Brightness = 1.6
+Lighting.Ambient = rgb(70, 50, 100)
+Lighting.OutdoorAmbient = rgb(90, 70, 130)
+Lighting.EnvironmentDiffuseScale = 0.5
+Lighting.EnvironmentSpecularScale = 0.8
+pcall(function() Lighting.Technology = Enum.Technology.Future end)
+local function fx(cls, props)
+	local e = Instance.new(cls)
+	for k, v in pairs(props) do e[k] = v end
+	e.Parent = Lighting
+	return e
+end
+fx("Atmosphere", { Density = 0.3, Offset = 0.1, Color = rgb(150, 110, 200), Decay = rgb(90, 60, 140), Glare = 0.2, Haze = 1.6 })
+fx("BloomEffect", { Intensity = 1, Size = 30, Threshold = 0.85 })
+fx("ColorCorrectionEffect", { Saturation = 0.15, Contrast = 0.08, TintColor = rgb(255, 240, 255) })
+fx("SunRaysEffect", { Intensity = 0.03, Spread = 0.6 })
+
+-- ---------------------------------------------------------------- helpers
+local map = Instance.new("Folder")
+map.Name = "Mapa"
+map.Parent = workspace
+local function part(p)
+	local o = Instance.new(p.Wedge and "WedgePart" or "Part")
+	o.Anchored = true
+	o.TopSurface = Enum.SurfaceType.Smooth
+	o.BottomSurface = Enum.SurfaceType.Smooth
+	if p.Shape then o.Shape = p.Shape end
+	for k, v in pairs(p) do
+		if k ~= "Parent" and k ~= "Shape" and k ~= "Wedge" then o[k] = v end
+	end
+	o.Parent = p.Parent or map
+	return o
+end
+local function span(x1, y1, z1, x2, y2, z2, col, mat, extra)
+	local t = { Size = V(math.abs(x2 - x1), math.abs(y2 - y1), math.abs(z2 - z1)), Position = V((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2), Color = col, Material = mat or Enum.Material.Concrete }
+	if extra then for k, v in pairs(extra) do t[k] = v end end
+	return part(t)
+end
+local NEON, SP, GLASS, METAL = Enum.Material.Neon, Enum.Material.SmoothPlastic, Enum.Material.Glass, Enum.Material.Metal
+local DECAL = { CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+local function textOn(p, face, text, col, ppS)
+	local g = Instance.new("SurfaceGui")
+	g.Face = face
+	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	g.PixelsPerStud = ppS or 25
+	g.LightInfluence = 0
+	g.Parent = p
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.new(1, 0, 1, 0)
+	t.BackgroundTransparency = 1
+	t.Text = text
+	t.TextScaled = true
+	t.RichText = true
+	t.Font = Enum.Font.GothamBlack
+	t.TextColor3 = col
+	t.Parent = g
+	return t
+end
+local function light(parentPart, col, range, bright)
+	local l = Instance.new("PointLight")
+	l.Color = col
+	l.Range = range
+	l.Brightness = bright
+	l.Parent = parentPart
+	return l
+end
+
+-- ---------------------------------------------------------------- the city
+span(-330, -2, -330, 330, 0, 330, rgb(34, 30, 44), Enum.Material.Concrete) -- plaza
+for k = -300, 300, 50 do
+	span(k - 0.15, 0, -300, k + 0.15, 0.03, 300, rgb(120, 60, 200), NEON, DECAL)
+	span(-300, 0, k - 0.15, 300, 0.03, k + 0.15, rgb(120, 60, 200), NEON, DECAL)
+end
+-- skyline with lit windows and billboards
+local BILL = { "IDOL LIVE", "스타 STAR", "NEON GIRLS", "DEMON HUNT", "K-POP NIGHT", "ESTRELAS", "LIGHTSTICK", "STAGE 7", "아이돌", "ENCORE!" }
+local bi = 0
+for a = 0, 359, 12 do
+	local r = 300 + (a % 24 == 0 and 20 or 0)
+	local x, z = math.cos(math.rad(a)) * r, math.sin(math.rad(a)) * r
+	local h = 60 + (a * 37 % 110)
+	local w = 28 + (a % 3) * 6
+	local b = part({ Size = V(w, h, w), CFrame = CFrame.lookAt(V(x, h / 2, z), V(0, h / 2, 0)), Color = Color3.fromHSV(0.72 + (a % 5) * 0.02, 0.4, 0.18), Material = GLASS, Reflectance = 0.2 })
+	for y = 10, h - 8, 9 do
+		local band = part({ Size = V(w + 0.2, 1.4, w + 0.2), CFrame = b.CFrame * CFrame.new(0, y - h / 2, 0), Color = Color3.fromHSV((a / 360 + y / 200) % 1, 0.6, 1), Material = NEON, Transparency = 0.35, CanCollide = false, CastShadow = false })
+		local _ = band
+	end
+	if a % 36 == 0 then
+		bi = bi % #BILL + 1
+		local bb = part({ Size = V(w * 0.9, 12, 0.6), CFrame = b.CFrame * CFrame.new(0, h / 2 - 12, -w / 2 - 0.4), Color = rgb(12, 10, 20), Material = SP, CanCollide = false })
+		textOn(bb, Enum.NormalId.Front, BILL[bi], Color3.fromHSV(a / 360, 0.7, 1), 12)
+	end
+end
+
+-- the runway (passarela) in the middle: pink carpet, LED edges, neon arches
+local RZ0, RZ1, RW = -200, 200, 14
+span(-RW / 2 - 2, 0, RZ0 - 6, RW / 2 + 2, 1, RZ1 + 6, rgb(30, 26, 40), METAL)
+span(-RW / 2, 1, RZ0, RW / 2, 1.2, RZ1, rgb(225, 40, 120), Enum.Material.Fabric)
+for _, s in ipairs({ -1, 1 }) do
+	span(s * (RW / 2 + 0.6) - 0.4, 1, RZ0 - 6, s * (RW / 2 + 0.6) + 0.4, 1.5, RZ1 + 6, rgb(255, 255, 255), NEON, DECAL)
+	span(s * (RW / 2 + 1.6) - 0.5, 1, RZ0 - 6, s * (RW / 2 + 1.6) + 0.5, 2.2, RZ1 + 6, rgb(40, 36, 52), METAL)
+end
+for z = RZ0 + 20, RZ1 - 20, 40 do
+	for _, s in ipairs({ -1, 1 }) do span(s * 11 - 0.8, 1, z - 0.8, s * 11 + 0.8, 18, z + 0.8, rgb(40, 36, 52), METAL) end
+	local top = span(-11.8, 18, z - 0.8, 11.8, 19.6, z + 0.8, rgb(255, 80, 200), NEON)
+	top.Name = "ArcoNeon"
+	local spot = span(-1, 17.4, z - 1, 1, 18, z + 1, rgb(255, 240, 255), NEON, DECAL)
+	local sl = Instance.new("SpotLight")
+	sl.Face = Enum.NormalId.Bottom
+	sl.Range = 24
+	sl.Angle = 70
+	sl.Brightness = 3
+	sl.Color = rgb(255, 210, 250)
+	sl.Parent = spot
+end
+-- the entrance tunnel (south) and the big stage (north)
+do
+	span(-14, 0, RZ0 - 18, -10, 24, RZ0 - 6, rgb(30, 26, 40), METAL)
+	span(10, 0, RZ0 - 18, 14, 24, RZ0 - 6, rgb(30, 26, 40), METAL)
+	span(-14, 24, RZ0 - 18, 14, 30, RZ0 - 6, rgb(30, 26, 40), METAL)
+	local scr = span(-12, 24.5, RZ0 - 5.8, 12, 29.5, RZ0 - 5.5, rgb(20, 10, 40), SP, DECAL)
+	textOn(scr, Enum.NormalId.Back, "⭐ IDOLS ENTRANDO ⭐", rgb(255, 120, 220), 20)
+	span(-10, 0, RZ0 - 18, 10, 24, RZ0 - 16, rgb(10, 8, 16), SP) -- dark inside
+	-- the concert stage (north): stairs up from the runway, a huge LED wall, side screens,
+	-- truss towers with moving lights, speakers, and three giant idols
+	local SZ = RZ1 + 14 -- front of the stage
+	span(-52, 0, SZ, 52, 5, SZ + 40, rgb(26, 22, 36), METAL)
+	span(-52.2, 4.6, SZ - 0.2, 52.2, 5, SZ + 0.2, rgb(160, 80, 255), NEON, DECAL)
+	for k = 0, 3 do
+		local z0 = RZ1 + 6 + k * 2
+		local y1 = 1.2 + (k + 1) * 0.95
+		span(-12, 0, z0, 12, y1, z0 + 2, rgb(30, 26, 42), METAL)
+		span(-12, y1 - 0.15, z0 - 0.05, 12, y1, z0 + 0.25, rgb(200, 120, 255), NEON, DECAL)
+	end
+	local function screen(x1, y1, z1, x2, y2, z2, face, title, sub, c0, c1, ppS)
+		local p = span(x1, y1, z1, x2, y2, z2, rgb(10, 8, 20), SP)
+		local g = Instance.new("SurfaceGui")
+		g.Face = face
+		g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		g.PixelsPerStud = ppS or 12
+		g.LightInfluence = 0
+		g.Brightness = 2
+		g.Parent = p
+		local f = Instance.new("Frame")
+		f.Size = UDim2.new(1, 0, 1, 0)
+		f.BackgroundColor3 = rgb(255, 255, 255)
+		f.BorderSizePixel = 0
+		f.Parent = g
+		local gr = Instance.new("UIGradient")
+		gr.Color = ColorSequence.new(c0, c1)
+		gr.Rotation = 90
+		gr.Parent = f
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.new(0.9, 0, sub and 0.55 or 0.8, 0)
+		t.Position = UDim2.new(0.05, 0, 0.1, 0)
+		t.BackgroundTransparency = 1
+		t.Text = title
+		t.TextScaled = true
+		t.RichText = true
+		t.Font = Enum.Font.GothamBlack
+		t.TextColor3 = rgb(255, 255, 255)
+		t.TextStrokeTransparency = 0.4
+		t.Parent = f
+		if sub then
+			local s2 = t:Clone()
+			s2.Size = UDim2.new(0.9, 0, 0.22, 0)
+			s2.Position = UDim2.new(0.05, 0, 0.7, 0)
+			s2.Text = sub
+			s2.Font = Enum.Font.GothamBold
+			s2.Parent = f
+		end
+		return p
+	end
+	-- the big LED wall (behind the giant idols) and its neon frame
+	screen(-40, 8, SZ + 37, 40, 46, SZ + 38, Enum.NormalId.Front, "⭐ ESTRELAS NEON ⭐", "ROUBE A IDOL", rgb(120, 40, 220), rgb(30, 10, 80), 8)
+	span(-41, 46, SZ + 36.6, 41, 47.2, SZ + 37, rgb(255, 80, 220), NEON, DECAL)
+	span(-41, 6.8, SZ + 36.6, 41, 8, SZ + 37, rgb(255, 80, 220), NEON, DECAL)
+	for _, s in ipairs({ -1, 1 }) do
+		span(s * 41 - 0.6, 6.8, SZ + 36.6, s * 41 + 0.6, 47.2, SZ + 37, rgb(80, 180, 255), NEON, DECAL)
+	end
+	-- the sign on top
+	screen(-24, 48, SZ + 36, 24, 60, SZ + 37, Enum.NormalId.Front, "ROUBE A IDOL", nil, rgb(255, 90, 220), rgb(120, 40, 255), 10)
+	-- side screens with slogans
+	for _, s in ipairs({ -1, 1 }) do
+		local p = screen(s * 50 - 7, 8, SZ + 18, s * 50 + 7, 40, SZ + 19, Enum.NormalId.Front,
+			s < 0 and "SEJA A\nESTRELA" or "ROUBE\n• DANCE •\nBRILHE", "⭐", rgb(90, 30, 200), rgb(255, 60, 190), 8)
+		local _ = p
+		-- truss towers with LED dots
+		for _, x in ipairs({ s * 58, s * 43 }) do
+			span(x - 1.2, 5, SZ + 30, x + 1.2, 58, SZ + 32.4, rgb(50, 46, 62), METAL)
+			for y = 9, 55, 4 do span(x - 1.3, y, SZ + 29.8, x + 1.3, y + 0.8, SZ + 30, Color3.fromHSV(0.75 + (y % 8) * 0.02, 0.6, 1), NEON, DECAL) end
+		end
+		-- speaker stacks
+		for k = 0, 2 do span(s * 32 - 4, 5 + k * 5, SZ + 2, s * 32 + 4, 9.8 + k * 5, SZ + 8, rgb(18, 18, 22), SP) end
+		for k = 0, 2 do span(s * 32 - 3, 6 + k * 5, SZ + 1.9, s * 32 + 3, 9 + k * 5, SZ + 2, rgb(40, 40, 50), METAL, DECAL) end
+	end
+	span(-60, 56, SZ + 30, 60, 58.4, SZ + 32.4, rgb(50, 46, 62), METAL) -- top truss
+	-- moving lights hanging from the truss (the clients sweep them around)
+	for k = -3, 3 do
+		local head = part({ Name = "Holofote", Size = V(2, 2, 2), Position = V(k * 15, 54.5, SZ + 30), Color = rgb(30, 30, 36), Material = METAL, CanCollide = false })
+		head:SetAttribute("Base", head.Position)
+		head:SetAttribute("Fase", k * 0.9)
+		head:SetAttribute("Cor", Color3.fromHSV(((k + 3) / 7 * 0.35 + 0.65) % 1, 0.7, 1))
+		local sl = Instance.new("SpotLight")
+		sl.Face = Enum.NormalId.Front
+		sl.Range = 60
+		sl.Angle = 25
+		sl.Brightness = 4
+		sl.Color = head:GetAttribute("Cor")
+		sl.Parent = head
+		local beam = part({ Name = "Feixe", Shape = Enum.PartType.Cylinder, Size = V(50, 5, 5), CFrame = CFrame.new(k * 15, 29.5, SZ + 30) * CFrame.Angles(0, 0, math.rad(90)), Color = head:GetAttribute("Cor"), Material = NEON, Transparency = 0.88, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
+		head:SetAttribute("Feixe", true)
+		beam.Parent = head
+	end
+	-- three giant idols on the stage
+	local giants = { { "luna", -22 }, { "aurora", 0 }, { "kaia", 22 } }
+	for _, g in ipairs(giants) do
+		local m = Idols.construir(g[1], "", { semEfeitos = true })
+		if m then
+			m.Name = "IdolGigante"
+			pcall(function() m:ScaleTo(3.2) end)
+			m:PivotTo(CFrame.new(g[2], 5, SZ + 30) * CFrame.Angles(0, 0, 0))
+			m.Parent = map
+			local lp = part({ Size = V(1, 1, 1), Position = V(g[2], 22, SZ + 16), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false })
+			local sl = Instance.new("SpotLight")
+			sl.Face = Enum.NormalId.Back
+			sl.Range = 30
+			sl.Angle = 60
+			sl.Brightness = 3
+			sl.Color = rgb(255, 225, 245)
+			sl.Parent = lp
+		end
+	end
+	-- a glowing star logo on the floor in front of the stage
+	for a = 0, 4 do
+		local ang = a * math.pi * 2 / 5
+		part({ Size = V(2.2, 0.06, 26), CFrame = CFrame.new(0, 5.04, SZ + 20) * CFrame.Angles(0, ang, 0) * CFrame.new(0, 0, -6), Color = rgb(180, 110, 255), Material = NEON, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
+	end
+end
+
+-- ---------------------------------------------------------------- the crowd (fans with lightsticks)
+do
+	local crowd = Instance.new("Folder")
+	crowd.Name = "Plateia"
+	crowd.Parent = map
+	local shirts = { rgb(30, 30, 40), rgb(240, 240, 245), rgb(120, 60, 200), rgb(255, 120, 190), rgb(60, 120, 230), rgb(40, 40, 50) }
+	local skins = { rgb(255, 224, 196), rgb(234, 192, 150), rgb(170, 120, 90), rgb(110, 75, 55) }
+	local n = 0
+	for _, s in ipairs({ -1, 1 }) do
+		for row = 0, 3 do
+			for z = 168, 204, 3.2 do
+				n = n + 1
+				local x = s * (13 + row * 3 + ((z * 7) % 1.3))
+				local base = CFrame.new(x, 0, z + (row % 2) * 1.6) * CFrame.Angles(0, math.rad(s > 0 and -60 or 60) + math.pi, 0)
+				local fan = Instance.new("Model")
+				fan.Name = "Fa"
+				local col = shirts[(n * 7) % #shirts + 1]
+				local sk = skins[(n * 3) % #skins + 1]
+				local function fp(size, off, c, mat)
+					return part({ Size = size, CFrame = base * off, Color = c, Material = mat or SP, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Parent = fan })
+				end
+				fp(V(1.6, 2, 1), CFrame.new(0, 1, 0), rgb(30, 30, 50))
+				fp(V(2, 2, 1), CFrame.new(0, 3, 0), col)
+				fp(V(1.2, 1.2, 1.2), CFrame.new(0, 4.6, 0), sk)
+				fp(V(0.9, 0.5, 1.25), CFrame.new(0, 5.3, 0.05), ({ rgb(30, 20, 20), rgb(90, 60, 40), rgb(240, 200, 120), rgb(20, 20, 30) })[n % 4 + 1])
+				fp(V(0.5, 2, 0.5), CFrame.new(-1.25, 3, 0), sk)
+				local arm = fp(V(0.5, 1.8, 0.5), CFrame.new(1.25, 4.4, 0) * CFrame.Angles(0, 0, 0.2), sk)
+				local stick = fp(V(0.35, 1.4, 0.35), CFrame.new(1.45, 5.9, 0) * CFrame.Angles(0, 0, 0.2), Color3.fromHSV((n * 0.13) % 1, 0.7, 1), NEON)
+				stick.Name = "Lightstick"
+				local _ = arm
+				fan.Parent = crowd
+			end
+		end
+	end
+	-- the barricades between the crowd and the runway
+	for _, s in ipairs({ -1, 1 }) do
+		span(s * 11.4 - 0.2, 0, 164, s * 11.4 + 0.2, 3.4, 206, rgb(170, 170, 185), METAL)
+		span(s * 11.4 - 0.25, 3.2, 164, s * 11.4 + 0.25, 3.5, 206, rgb(200, 120, 255), NEON, DECAL)
+	end
+end
+
+-- ---------------------------------------------------------------- cherry trees, street lamps, sky
+do
+	local function tree(x, z, sc)
+		sc = sc or 1
+		part({ Shape = Enum.PartType.Cylinder, Size = V(9 * sc, 1.4 * sc, 1.4 * sc), CFrame = CFrame.new(x, 4.5 * sc, z) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(70, 45, 40), Material = Enum.Material.Wood })
+		local pinks = { rgb(255, 160, 210), rgb(255, 130, 200), rgb(250, 190, 230), rgb(230, 120, 220) }
+		for k = 1, 6 do
+			local a = k * 1.05
+			local r = (k % 2 == 0) and 3 or 2.2
+			part({ Shape = Enum.PartType.Ball, Size = V(6, 6, 6) * sc * (0.8 + (k % 3) * 0.15), Position = V(x + math.cos(a) * r * sc, (9.5 + (k % 3) * 1.2) * sc, z + math.sin(a) * r * sc), Color = pinks[k % #pinks + 1], Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false })
+		end
+		part({ Shape = Enum.PartType.Ball, Size = V(7, 7, 7) * sc, Position = V(x, 12.5 * sc, z), Color = rgb(255, 175, 220), Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false })
+	end
+	for z = -210, 210, 42 do
+		for _, s in ipairs({ -1, 1 }) do tree(s * 135, z, 1.1) end
+	end
+	for x = -110, 110, 44 do
+		for _, z in ipairs({ -262, 270 }) do tree(x, z, 1.2) end
+	end
+	-- street lamps between the base entrances
+	for _, z in ipairs({ -100, 0, 100 }) do
+		for _, s in ipairs({ -1, 1 }) do
+			local x = s * 30
+			part({ Shape = Enum.PartType.Cylinder, Size = V(12, 0.6, 0.6), CFrame = CFrame.new(x, 6, z) * CFrame.Angles(0, 0, math.rad(90)), Color = rgb(30, 30, 40), Material = METAL })
+			local bulb = part({ Shape = Enum.PartType.Ball, Size = V(1.6, 1.6, 1.6), Position = V(x, 12.5, z), Color = rgb(255, 210, 250), Material = NEON, CanCollide = false })
+			light(bulb, rgb(255, 170, 240), 28, 2)
+			for k = 0, 2 do
+				part({ Size = V(0.15, 1.6, 1.2), CFrame = CFrame.new(x, 9 - k * 0.2, z) * CFrame.Angles(0, k * 2.1, 0) * CFrame.new(0, 0, 0.8), Color = Color3.fromHSV(0.8 + k * 0.06, 0.6, 1), Material = NEON, CanCollide = false, CastShadow = false })
+			end
+		end
+	end
+	local sky = Instance.new("Sky")
+	sky.StarCount = 3000
+	sky.CelestialBodiesShown = true
+	sky.MoonAngularSize = 14
+	sky.Parent = Lighting
+end
+
+-- ---------------------------------------------------------------- the 8 bases
+-- index 1..4 west of the runway, 5..8 east; local frame: origin at the middle of the entrance,
+-- +X of the frame points away from the runway (into the base), +Z along the runway.
+local BASE_COLORS = { rgb(255, 80, 200), rgb(80, 200, 255), rgb(255, 200, 60), rgb(140, 90, 255), rgb(60, 230, 140), rgb(255, 110, 70), rgb(120, 160, 255), rgb(255, 120, 160) }
+local SLOT_UV = {}
+for _, u in ipairs({ 30, 46 }) do
+	for _, v in ipairs({ -30, -18, -6, 6, 18, 30 }) do table.insert(SLOT_UV, { u, v }) end
+end
+local MAX_SLOTS = #SLOT_UV
+local bases = {}
+local function baseFrame(i)
+	local side = i <= 4 and -1 or 1
+	local z = ({ -150, -50, 50, 150 })[(i - 1) % 4 + 1]
+	local origin = V(side * 50, 1, z)
+	-- local +X points away from the runway: rotate so that X = side * world X
+	local cf = CFrame.fromMatrix(origin, V(side, 0, 0), V(0, 1, 0))
+	return cf, side
+end
+for i = 1, 8 do
+	local cf, side = baseFrame(i)
+	local col = BASE_COLORS[i]
+	local function at(u, y, v) return cf * CFrame.new(u, y, v) end
+	local function box(size, c, colr, mat, extra)
+		local t = { Size = size, CFrame = c, Color = colr, Material = mat or Enum.Material.Concrete }
+		if extra then for k, v in pairs(extra) do t[k] = v end end
+		return part(t)
+	end
+	local model = Instance.new("Model")
+	model.Name = "Base" .. i
+	model.Parent = map
+	local function bx(size, c, colr, mat, extra0)
+		local extra = {}
+		if extra0 then for k, v in pairs(extra0) do extra[k] = v end end
+		extra.Parent = model
+		return box(size, c, colr, mat, extra)
+	end
+	bx(V(60, 1, 80), at(30, -0.5, 0), rgb(46, 40, 60), Enum.Material.Marble) -- floor (top at y = 1)
+	bx(V(60.4, 0.2, 0.4), at(30, 0.1, -40), col, NEON, DECAL)
+	bx(V(60.4, 0.2, 0.4), at(30, 0.1, 40), col, NEON, DECAL)
+	-- walls: glass on the sides, back wall with the screen, front wall with the entrance
+	for _, v in ipairs({ -40, 40 }) do
+		bx(V(60, 10, 1), at(30, 5, v), rgb(170, 140, 220), GLASS, { Transparency = 0.6 })
+		bx(V(60, 0.6, 1.2), at(30, 10.2, v), col, NEON)
+	end
+	bx(V(1, 16, 80), at(60, 8, 0), rgb(30, 26, 40), METAL)
+	for _, v in ipairs({ -24, 24 }) do
+		bx(V(1, 10, 32), at(0, 5, v), rgb(170, 140, 220), GLASS, { Transparency = 0.6 })
+		bx(V(1.2, 0.6, 32), at(0, 10.2, v), col, NEON)
+	end
+	for _, v in ipairs({ -8.5, 8.5 }) do bx(V(1.4, 12, 1.4), at(0, 6, v), col, NEON) end
+	bx(V(1.4, 1.4, 18.4), at(0, 12.4, 0), col, NEON)
+	-- the laser door (only collides with the others; see the collision groups)
+	local laser = bx(V(0.6, 11, 16), at(0, 5.5, 0), rgb(255, 40, 60), Enum.Material.ForceField, { Transparency = 1, CanCollide = false, Name = "Laser" })
+	-- back screen: owner, money waiting, lock timer
+	local screen = bx(V(0.4, 9, 40), at(59.3, 9, 0), rgb(12, 10, 20), SP, DECAL)
+	local screenText = textOn(screen, Enum.NormalId.Left, "BASE LIVRE", col, 14)
+	if side == 1 then
+		screenText.Parent.Face = Enum.NormalId.Left
+	end
+	-- pedestals
+	local slots = {}
+	for k, uv in ipairs(SLOT_UV) do
+		local ped = bx(V(1.6, 7, 7), at(uv[1], 0.8, uv[2]) * CFrame.Angles(0, 0, math.rad(90)), rgb(60, 52, 78), Enum.Material.Marble, { Shape = Enum.PartType.Cylinder })
+		local rim = bx(V(0.4, 7.4, 7.4), at(uv[1], 1.4, uv[2]) * CFrame.Angles(0, 0, math.rad(90)), rgb(80, 76, 90), NEON, { Shape = Enum.PartType.Cylinder, CanCollide = false })
+		slots[k] = { cf = at(uv[1], 1.6, uv[2]) * CFrame.Angles(0, math.rad(90), 0), ped = ped, rim = rim }
+	end
+	-- dressing-room look: rug, vanity mirrors with bulbs, clothing racks, sofas, a neon crown
+	bx(V(26, 0.06, 74), at(38, 1.03, 0), col:Lerp(rgb(30, 20, 40), 0.75), Enum.Material.Fabric, DECAL)
+	for _, v in ipairs({ -30, 30 }) do
+		bx(V(4, 2.6, 14), at(57, 2.3, v), rgb(240, 240, 248), SP) -- table
+		bx(V(4.2, 0.2, 14.2), at(57, 3.65, v), col, NEON, DECAL)
+		bx(V(0.3, 6, 10), at(59.2, 8, v), rgb(200, 210, 230), GLASS, { Reflectance = 0.5, Transparency = 0.1 })
+		for k = 0, 9 do
+			local t = k / 9
+			local vv = v - 5.6 + t * 11.2
+			bx(V(0.7, 0.7, 0.7), at(58.9, 11.4, vv), rgb(255, 250, 230), NEON, { Shape = Enum.PartType.Ball, CanCollide = false })
+		end
+		for _, side in ipairs({ -1, 1 }) do
+			for k = 0, 3 do bx(V(0.7, 0.7, 0.7), at(58.9, 5.6 + k * 1.8, v + side * 5.6), rgb(255, 250, 230), NEON, { Shape = Enum.PartType.Ball, CanCollide = false }) end
+		end
+		local lamp = bx(V(0.4, 0.4, 0.4), at(58, 9, v), rgb(255, 250, 230), NEON, { Transparency = 1, CanCollide = false })
+		light(lamp, rgb(255, 240, 220), 18, 1.5)
+		-- sofa in the corner by the entrance
+		bx(V(4, 1.6, 9), at(20, 1.8, v * 1.17), rgb(28, 24, 34), Enum.Material.Fabric)
+		bx(V(1.2, 3.2, 9), at(18.6, 2.6, v * 1.17), rgb(28, 24, 34), Enum.Material.Fabric)
+		bx(V(1.6, 1.4, 1.6), at(20.5, 3.2, v * 1.17 - 2.5), col, Enum.Material.Fabric)
+		bx(V(1.6, 1.4, 1.6), at(20.5, 3.2, v * 1.17 + 2.5), rgb(255, 255, 255), Enum.Material.Fabric)
+		-- clothing rack along the side wall
+		local rv = v * 1.25
+		bx(V(10, 0.25, 0.25), at(30 + 8, 7.4, rv), rgb(200, 200, 210), METAL, { CanCollide = false })
+		for _, uu in ipairs({ 33, 43 }) do bx(V(0.25, 6.4, 0.25), at(uu, 4.2, rv), rgb(200, 200, 210), METAL) end
+		for k = 0, 6 do
+			local c = ({ rgb(25, 22, 30), col, rgb(25, 22, 30), rgb(240, 240, 245), col:Lerp(rgb(255, 255, 255), 0.4), rgb(25, 22, 30), col })[k + 1]
+			bx(V(1.1, 3, 0.25), at(33.8 + k * 1.35, 5.6, rv), c, Enum.Material.Fabric, { CanCollide = false })
+		end
+	end
+	-- neon crown over the screen
+	for k = -2, 2 do bx(V(0.4, 1.4 + (k % 2 == 0 and 1 or 0), 1.2), at(59.4, 14.6 + (k % 2 == 0 and 0.5 or 0), k * 1.6), rgb(255, 215, 80), NEON, DECAL) end
+	bx(V(0.4, 0.6, 7.6), at(59.4, 13.8, 0), rgb(255, 215, 80), NEON, DECAL)
+
+	-- pads: collect money (green), lock the base (red)
+	local collect = bx(V(0.6, 8, 8), at(10, 0.25, -26) * CFrame.Angles(0, 0, math.rad(90)), rgb(40, 220, 110), NEON, { Shape = Enum.PartType.Cylinder, Name = "Coletar" })
+	local lockPad = bx(V(0.6, 8, 8), at(10, 0.25, 26) * CFrame.Angles(0, 0, math.rad(90)), rgb(230, 50, 60), NEON, { Shape = Enum.PartType.Cylinder, Name = "Trancar" })
+	local function padLabel(p, text, colr)
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.new(0, 200, 0, 50)
+		bb.StudsOffsetWorldSpace = V(0, 5, 0)
+		bb.AlwaysOnTop = false
+		bb.MaxDistance = 80
+		bb.LightInfluence = 0
+		bb.Parent = p
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.new(1, 0, 1, 0)
+		t.BackgroundTransparency = 1
+		t.Text = text
+		t.TextScaled = true
+		t.Font = Enum.Font.GothamBlack
+		t.TextColor3 = colr
+		t.TextStrokeTransparency = 0.3
+		t.Parent = bb
+		return t
+	end
+	local collectText = padLabel(collect, "💵 $0", rgb(120, 255, 160))
+	local lockText = padLabel(lockPad, "🔒 TRANCAR", rgb(255, 140, 140))
+	local spawnCF = at(16, 3.5, 0) * CFrame.Angles(0, math.rad(90), 0)
+	bases[i] = {
+		i = i, cf = cf, side = side, col = col, model = model, laser = laser, screen = screenText,
+		slots = slots, collect = collect, lockPad = lockPad, collectText = collectText, lockText = lockText,
+		spawnCF = spawnCF, owner = nil, cash = 0, lockedUntil = 0, idols = {},
+	}
+end
+local function baseOfPlayer(plr)
+	for _, b in ipairs(bases) do if b.owner == plr then return b end end
+	return nil
+end
+local function insideBase(b, pos)
+	local p = b.cf:PointToObjectSpace(pos)
+	return p.X > 0.5 and p.X < 60 and math.abs(p.Z) < 40 and p.Y > -3 and p.Y < 20
+end
+
+-- collision groups: each laser lets its owner through
+local groupsOk = pcall(function()
+	for i = 1, 8 do
+		PhysicsService:RegisterCollisionGroup("Laser" .. i)
+		PhysicsService:RegisterCollisionGroup("Dono" .. i)
+		PhysicsService:CollisionGroupSetCollidable("Laser" .. i, "Dono" .. i, false)
+	end
+end)
+for i, b in ipairs(bases) do if groupsOk then b.laser.CollisionGroup = "Laser" .. i end end
+local function setCharGroup(char, group)
+	for _, d in ipairs(char:GetDescendants()) do
+		if d:IsA("BasePart") then pcall(function() d.CollisionGroup = group end) end
+	end
+end
+
+-- ---------------------------------------------------------------- player data
+local data = {}
+local function leaderstats(plr)
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	ls.Parent = plr
+	local money = Instance.new("NumberValue")
+	money.Name = "Dinheiro"
+	money.Parent = ls
+	local steals = Instance.new("IntValue")
+	steals.Name = "Roubos"
+	steals.Parent = ls
+	local reb = Instance.new("IntValue")
+	reb.Name = "Renascer"
+	reb.Parent = ls
+	return money, steals, reb
+end
+local function publish(plr)
+	local d = data[plr]
+	if not d then return end
+	d.vMoney.Value = math.floor(d.money)
+	d.vSteals.Value = d.steals
+	d.vReb.Value = d.reb
+	local col = {}
+	for id in pairs(d.colecao) do table.insert(col, id) end
+	table.sort(col)
+	plr:SetAttribute("Colecao", table.concat(col, ","))
+	plr:SetAttribute("Dinheiro", d.money)
+	plr:SetAttribute("Renascer", d.reb)
+	plr:SetAttribute("Velocidade", d.vel or 0)
+	local b = baseOfPlayer(plr)
+	local inc = 0
+	if b then for _, it in pairs(b.idols) do inc = inc + Idols.renda(it.id, it.mut, d.reb) end end
+	plr:SetAttribute("Renda", inc)
+end
+local function aviso(plr, msg, col, som) if plr and plr.Parent then Aviso:FireClient(plr, msg, col, som) end end
+local function speedOf(plr) local d = data[plr] return Idols.velocidade(d and d.vel or 0) end
+local function carrySpeedOf(plr) local d = data[plr] return Idols.velocidadeCarregando(d and d.vel or 0) end
+
+-- ---------------------------------------------------------------- idols on the pedestals
+local function idolLabel(m, text, col)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Etiqueta"
+	bb.Size = UDim2.new(0, 170, 0, 54)
+	bb.StudsOffsetWorldSpace = V(0, 5.6, 0)
+	bb.MaxDistance = 70
+	bb.LightInfluence = 0
+	bb.Adornee = m.PrimaryPart
+	bb.Parent = m.PrimaryPart
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.new(1, 0, 1, 0)
+	t.BackgroundTransparency = 1
+	t.RichText = true
+	t.Text = text
+	t.TextScaled = true
+	t.Font = Enum.Font.GothamBlack
+	t.TextColor3 = col
+	t.TextStrokeTransparency = 0.2
+	t.Parent = bb
+	return t
+end
+local function labelText(id, mut, line)
+	local d = Idols.POR_ID[id]
+	local m = Idols.MUTACAO[mut or ""]
+	local mutTxt = (m and m.nome ~= "") and ("✨ " .. m.nome .. "\n") or ""
+	return mutTxt .. d.nome .. "\n<font size=\"14\">" .. d.rar .. " • " .. line .. "</font>"
+end
+local stealPrompt -- forward
+local walkHome -- forward
+local indo = {} -- forward (filled further down)
+local function placeInSlot(b, k, id, mut, model)
+	local slot = b.slots[k]
+	model = model or Idols.construir(id, mut)
+	model.PrimaryPart.Anchored = true
+	model:PivotTo(slot.cf)
+	model.Parent = b.model
+	model:SetAttribute("Base", b.i)
+	model:SetAttribute("Slot", k)
+	model:SetAttribute("Pivo", slot.cf)
+	model.Name = "Idol"
+	local etiq = model.PrimaryPart:FindFirstChild("Etiqueta")
+	if etiq then etiq:Destroy() end
+	local d = b.owner and data[b.owner]
+	idolLabel(model, labelText(id, mut, Idols.formatar(Idols.renda(id, mut, d and d.reb or 0)) .. "/s"), Idols.RARIDADE[Idols.POR_ID[id].rar].texto)
+	slot.rim.Color = Idols.RARIDADE[Idols.POR_ID[id].rar].cor
+	b.idols[k] = { id = id, mut = mut, model = model }
+	stealPrompt(b, k)
+end
+local function freeSlot(b)
+	for k = 1, MAX_SLOTS do
+		if not b.idols[k] and not (b.reserved and b.reserved[k]) then return k end
+	end
+	return nil
+end
+local function clearSlot(b, k, keepModel)
+	local it = b.idols[k]
+	if it and it.model and not keepModel then it.model:Destroy() end
+	b.idols[k] = nil
+	b.slots[k].rim.Color = rgb(80, 76, 90)
+end
+local function saveList(b)
+	local list = {}
+	for k = 1, MAX_SLOTS do
+		local it = b.idols[k]
+		if it then table.insert(list, it.id .. ":" .. (it.mut or "")) end
+	end
+	return list
+end
+
+-- carrying a stolen idol: thief -> { from = base, slot, id, mut, model, t0 }
+local carrying = {}
+local returnCarried -- forward
+local Vender = {}
+
+function stealPrompt(b, k)
+	local it = b.idols[k]
+	local root = it.model.PrimaryPart
+	for _, p in ipairs(root:GetChildren()) do if p:IsA("ProximityPrompt") then p:Destroy() end end
+	-- "Vender" for the owner, "Roubar" for the others (each client shows only its own)
+	local sell = Instance.new("ProximityPrompt")
+	sell.Name = "Vender"
+	sell.ActionText = "Vender " .. Idols.formatar(Idols.precoVenda(it.id, it.mut))
+	sell.ObjectText = Idols.POR_ID[it.id].nome
+	sell.HoldDuration = 1
+	sell.MaxActivationDistance = 10
+	sell.RequiresLineOfSight = false
+	sell.KeyboardKeyCode = Enum.KeyCode.F
+	sell.Parent = root
+	local steal = Instance.new("ProximityPrompt")
+	steal.Name = "Roubar"
+	steal.ActionText = "Roubar"
+	steal.ObjectText = Idols.POR_ID[it.id].nome
+	steal.HoldDuration = 1.3
+	steal.MaxActivationDistance = 10
+	steal.RequiresLineOfSight = false
+	steal.KeyboardKeyCode = Enum.KeyCode.E
+	steal.Parent = root
+	sell.Triggered:Connect(function(plr)
+		if b.owner ~= plr or b.idols[k] ~= it then return end
+		local d = data[plr]
+		if not d then return end
+		d.money = d.money + Idols.precoVenda(it.id, it.mut)
+		clearSlot(b, k)
+		aviso(plr, "💸 Vendeu " .. Idols.POR_ID[it.id].nome .. " por " .. Idols.formatar(Idols.precoVenda(it.id, it.mut)), rgb(120, 255, 160))
+		publish(plr)
+	end)
+	steal.Triggered:Connect(function(plr)
+		if b.owner == plr or b.idols[k] ~= it or carrying[plr] then return end
+		local d = data[plr]
+		local myBase = baseOfPlayer(plr)
+		local char = plr.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not d or not myBase or not hrp or not hum or hum.Health <= 0 then return end
+		if (hrp.Position - root.Position).Magnitude > 14 then return end
+		-- take it: the slot is kept for it, the idol rides above the thief's head
+		b.reserved = b.reserved or {}
+		b.reserved[k] = true
+		b.idols[k] = nil
+		b.slots[k].rim.Color = rgb(80, 76, 90)
+		for _, p in ipairs(root:GetChildren()) do if p:IsA("ProximityPrompt") then p:Destroy() end end
+		local model = it.model
+		model.Parent = workspace
+		root.Anchored = false
+		root.Massless = true
+		model:PivotTo(hrp.CFrame * CFrame.new(0, 3.2, 0.6))
+		local w = Instance.new("WeldConstraint")
+		w.Name = "Carregando"
+		w.Part0 = hrp
+		w.Part1 = root
+		w.Parent = root
+		hum.WalkSpeed = carrySpeedOf(plr)
+		carrying[plr] = { from = b, slot = k, id = it.id, mut = it.mut, model = model, t0 = os.clock() }
+		plr:SetAttribute("Carregando", it.id)
+		aviso(plr, "🏃 Leve " .. Idols.POR_ID[it.id].nome .. " para a SUA base!", rgb(255, 220, 80))
+		aviso(b.owner, "🚨 " .. plr.DisplayName .. " está roubando " .. Idols.POR_ID[it.id].nome .. "! Use o bastão de luz!", rgb(255, 90, 90), "alarme")
+		publish(b.owner)
+	end)
+end
+
+-- give the stolen idol back to its base (hit, death, time out, thief left)
+function returnCarried(plr, why)
+	local c = carrying[plr]
+	if not c then return end
+	carrying[plr] = nil
+	if plr.Parent then plr:SetAttribute("Carregando", nil) end
+	local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+	if hum then hum.WalkSpeed = speedOf(plr) end
+	local w = c.model.PrimaryPart and c.model.PrimaryPart:FindFirstChild("Carregando")
+	if w then w:Destroy() end
+	local b = c.from
+	if b.reserved then b.reserved[c.slot] = nil end
+	if b.owner and not b.idols[c.slot] then
+		placeInSlot(b, c.slot, c.id, c.mut, c.model)
+		aviso(b.owner, "✅ " .. Idols.POR_ID[c.id].nome .. " voltou para a sua base!", rgb(120, 255, 160))
+		publish(b.owner)
+	else
+		c.model:Destroy()
+	end
+	if why then aviso(plr, why, rgb(255, 120, 120)) end
+end
+-- delivered to the thief's own base
+local function deliver(plr)
+	local c = carrying[plr]
+	local d = data[plr]
+	local mine = baseOfPlayer(plr)
+	if not c or not d or not mine then return end
+	local k = freeSlot(mine)
+	if not k then
+		returnCarried(plr, "😬 Sua base está cheia! A idol voltou para a dona.")
+		return
+	end
+	carrying[plr] = nil
+	plr:SetAttribute("Carregando", nil)
+	local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+	if hum then hum.WalkSpeed = speedOf(plr) end
+	local w = c.model.PrimaryPart and c.model.PrimaryPart:FindFirstChild("Carregando")
+	if w then w:Destroy() end
+	if c.from.reserved then c.from.reserved[c.slot] = nil end
+	placeInSlot(mine, k, c.id, c.mut, c.model)
+	d.steals = d.steals + 1
+	d.colecao[c.id] = true
+	aviso(plr, "😎 Roubou " .. Idols.POR_ID[c.id].nome .. "!", rgb(255, 220, 80), "compra")
+	if c.from.owner then aviso(c.from.owner, "💔 " .. plr.DisplayName .. " roubou " .. Idols.POR_ID[c.id].nome .. "!", rgb(255, 90, 90)) publish(c.from.owner) end
+	publish(plr)
+end
+
+-- ---------------------------------------------------------------- join / leave / save
+local function load(plr)
+	local saved = nil
+	local ok = true
+	if store then
+		ok = pcall(function() saved = store:GetAsync("p" .. plr.UserId) end)
+	end
+	local d = { money = 100, reb = 0, steals = 0, vel = 0, colecao = {}, lista = {}, noSave = not ok }
+	if type(saved) == "table" then
+		d.money = tonumber(saved.money) or 100
+		d.reb = tonumber(saved.reb) or 0
+		d.vel = math.clamp(math.floor(tonumber(saved.vel) or 0), 0, Idols.VEL_MAX)
+		d.steals = tonumber(saved.steals) or 0
+		if type(saved.colecao) == "table" then for _, id in ipairs(saved.colecao) do if Idols.POR_ID[id] then d.colecao[id] = true end end end
+		if type(saved.lista) == "table" then d.lista = saved.lista end
+	end
+	return d
+end
+local function save(plr)
+	local d = data[plr]
+	if not d or d.noSave or not store then return end
+	local b = baseOfPlayer(plr)
+	local lista = b and saveList(b) or d.lista
+	-- an idol being carried away still belongs to this player until it is delivered
+	for thief, c in pairs(carrying) do
+		if c.from == b then table.insert(lista, c.id .. ":" .. (c.mut or "")) end
+		local _ = thief
+	end
+	for _, it in pairs(indo) do
+		if it.b == b and it.owner == plr then table.insert(lista, it.id .. ":" .. (it.mut or "")) end
+	end
+	local col = {}
+	for id in pairs(d.colecao) do table.insert(col, id) end
+	pcall(function()
+		store:SetAsync("p" .. plr.UserId, { money = math.floor(d.money), reb = d.reb, vel = d.vel, steals = d.steals, colecao = col, lista = lista })
+	end)
+end
+local function spawnAtBase(plr)
+	local b = baseOfPlayer(plr)
+	local char = plr.Character
+	if not b or not char then return end
+	task.wait(0.1)
+	char:PivotTo(b.spawnCF)
+	if groupsOk then setCharGroup(char, "Dono" .. b.i) end
+end
+local function onPlayerAdded(plr)
+	if data[plr] then return end
+	local money, steals, reb = leaderstats(plr)
+	local d = load(plr)
+	d.vMoney, d.vSteals, d.vReb = money, steals, reb
+	data[plr] = d
+	-- a free base
+	local b = nil
+	for _, bb in ipairs(bases) do if not bb.owner then b = bb break end end
+	if b then
+		b.owner = plr
+		b.cash = 0
+		b.screen.Text = "BASE DE\n" .. string.upper(plr.DisplayName)
+		for _, entry in ipairs(d.lista) do
+			local id, mut = string.match(tostring(entry), "^([^:]+):?(.*)$")
+			local k = freeSlot(b)
+			if id and Idols.POR_ID[id] and k then placeInSlot(b, k, id, Idols.MUTACAO[mut] and mut or "") end
+		end
+		plr:SetAttribute("Base", b.i)
+	else
+		aviso(plr, "😢 Todas as bases estão ocupadas neste servidor. Entre em outro!", rgb(255, 120, 120))
+	end
+	-- the lightstick
+	local function giveTool()
+		local bp = plr:FindFirstChildOfClass("Backpack")
+		if bp and not bp:FindFirstChild("Bastao de Luz") and not (plr.Character and plr.Character:FindFirstChild("Bastao de Luz")) then
+			local tool = ReplicatedStorage:WaitForChild("Bastao de Luz", 5)
+			if tool then tool:Clone().Parent = bp end
+		end
+	end
+	plr.CharacterAdded:Connect(function(char)
+		task.wait(0.3)
+		giveTool()
+		spawnAtBase(plr)
+		local hum = char:WaitForChild("Humanoid", 10)
+		if hum then
+			hum.WalkSpeed = speedOf(plr)
+			hum.Died:Connect(function() returnCarried(plr, nil) end)
+		end
+		char.DescendantAdded:Connect(function(dd)
+			local mb = baseOfPlayer(plr)
+			if groupsOk and mb and dd:IsA("BasePart") then pcall(function() dd.CollisionGroup = "Dono" .. mb.i end) end
+		end)
+	end)
+	if plr.Character then giveTool() spawnAtBase(plr) end
+	publish(plr)
+end
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, plr in ipairs(Players:GetPlayers()) do onPlayerAdded(plr) end
+Players.PlayerRemoving:Connect(function(plr)
+	returnCarried(plr, nil)
+	save(plr)
+	local b = baseOfPlayer(plr)
+	if b then
+		-- idols carried away from this base go nowhere now
+		for thief, c in pairs(carrying) do
+			if c.from == b then
+				carrying[thief] = nil
+				thief:SetAttribute("Carregando", nil)
+				local hum = thief.Character and thief.Character:FindFirstChildOfClass("Humanoid")
+				if hum then hum.WalkSpeed = speedOf(thief) end
+				c.model:Destroy()
+			end
+		end
+		for k = 1, MAX_SLOTS do clearSlot(b, k) end
+		b.reserved = {}
+		b.owner = nil
+		b.cash = 0
+		b.lockedUntil = 0
+		b.screen.Text = "BASE LIVRE"
+	end
+	data[plr] = nil
+end)
+game:BindToClose(function()
+	for _, plr in ipairs(Players:GetPlayers()) do save(plr) end
+end)
+task.spawn(function()
+	while true do
+		task.wait(120)
+		for _, plr in ipairs(Players:GetPlayers()) do save(plr) end
+	end
+end)
+
+-- ---------------------------------------------------------------- the lightstick (bastão de luz)
+do
+	local tool = Instance.new("Tool")
+	tool.Name = "Bastao de Luz"
+	tool.ToolTip = "Bata nos ladrões!"
+	tool.CanBeDropped = false
+	tool.RequiresHandle = true
+	tool.Grip = CFrame.new(0, -1, 0)
+	local h = Instance.new("Part")
+	h.Name = "Handle"
+	h.Size = V(0.5, 3, 0.5)
+	h.Color = rgb(255, 255, 255)
+	h.Material = SP
+	h.CanCollide = false
+	h.Massless = true
+	h.Parent = tool
+	local glow = Instance.new("Part")
+	glow.Name = "Luz"
+	glow.Shape = Enum.PartType.Ball
+	glow.Size = V(1.4, 1.4, 1.4)
+	glow.Color = rgb(255, 80, 220)
+	glow.Material = NEON
+	glow.CanCollide = false
+	glow.Massless = true
+	glow.CFrame = h.CFrame * CFrame.new(0, 1.8, 0)
+	glow.Parent = tool
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = h
+	w.Part1 = glow
+	w.Parent = glow
+	local pl = Instance.new("PointLight")
+	pl.Color = rgb(255, 80, 220)
+	pl.Range = 10
+	pl.Brightness = 1.5
+	pl.Parent = glow
+	tool.Parent = ReplicatedStorage
+end
+local lastHit = {}
+local stunned = {}
+local function hit(attacker)
+	local now = os.clock()
+	if lastHit[attacker] and now - lastHit[attacker] < 0.8 then return end
+	lastHit[attacker] = now
+	local a = attacker.Character and attacker.Character:FindFirstChild("HumanoidRootPart")
+	if not a then return end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local hrp = plr ~= attacker and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		local hum = hrp and plr.Character:FindFirstChildOfClass("Humanoid")
+		if hrp and hum and hum.Health > 0 then
+			local rel = hrp.Position - a.Position
+			local flat = V(rel.X, 0, rel.Z)
+			if flat.Magnitude < 10 and (flat.Magnitude < 3 or flat.Unit:Dot(V(a.CFrame.LookVector.X, 0, a.CFrame.LookVector.Z).Unit) > 0.2) then
+				local wasCarrying = carrying[plr] ~= nil
+				if wasCarrying then
+					returnCarried(plr, "💥 " .. attacker.DisplayName .. " te acertou com o bastão de luz!")
+					aviso(attacker, "💥 Pegou o ladrão! A idol voltou.", rgb(120, 255, 160), "acerto")
+				end
+				if not stunned[plr] then
+					stunned[plr] = true
+					local before = hum.WalkSpeed
+					hum.WalkSpeed = 0
+					hum.JumpPower = 0
+					task.delay(wasCarrying and 1.6 or 0.7, function()
+						stunned[plr] = nil
+						if hum.Parent then
+							hum.WalkSpeed = carrying[plr] and carrySpeedOf(plr) or speedOf(plr)
+							hum.JumpPower = 50
+						end
+					end)
+				end
+				-- sparkles where it hit
+				local att = Instance.new("Attachment")
+				att.Parent = hrp
+				local pe = Instance.new("ParticleEmitter")
+				pe.Color = ColorSequence.new(rgb(255, 120, 230))
+				pe.LightEmission = 1
+				pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 0) })
+				pe.Speed = NumberRange.new(10, 18)
+				pe.SpreadAngle = Vector2.new(180, 180)
+				pe.Lifetime = NumberRange.new(0.4, 0.7)
+				pe.Rate = 0
+				pe.Parent = att
+				pe:Emit(30)
+				task.delay(1, function() att:Destroy() end)
+			end
+		end
+	end
+end
+-- the tool's Activated reaches the server: connect when a lightstick is equipped
+workspace.DescendantAdded:Connect(function(d)
+	if d:IsA("Tool") and d.Name == "Bastao de Luz" and not d:GetAttribute("Ligado") then
+		d:SetAttribute("Ligado", true)
+		d.Activated:Connect(function()
+			local plr = Players:GetPlayerFromCharacter(d.Parent)
+			if plr then hit(plr) end
+		end)
+	end
+end)
+Players.PlayerRemoving:Connect(function(plr) lastHit[plr] = nil stunned[plr] = nil end)
+
+-- ---------------------------------------------------------------- the runway: idols walk, players buy
+local runway = Instance.new("Folder")
+runway.Name = "Passarela"
+runway.Parent = workspace
+local VEL = 6
+local walking = {} -- id -> { model, id, mut, t0 }
+local nextId = 0
+local showUntil = 0
+local function runwayPos(w, now)
+	local z = RZ0 + VEL * (now - w.t0)
+	return V(0, 1.2, z)
+end
+local function spawnIdol()
+	local show = workspace:GetServerTimeNow() < showUntil
+	local id, mut = Idols.sortear(rand, show)
+	local m = Idols.construir(id, mut)
+	nextId = nextId + 1
+	local key = "i" .. nextId
+	local t0 = workspace:GetServerTimeNow()
+	m.Name = key
+	m:SetAttribute("T0", t0)
+	m:SetAttribute("Vel", VEL)
+	m:SetAttribute("Z0", RZ0)
+	m:SetAttribute("Z1", RZ1)
+	m:SetAttribute("Preco", math.floor(Idols.POR_ID[id].preco * Idols.MUTACAO[mut].mult))
+	m:PivotTo(CFrame.new(0, 1.2, RZ0) * CFrame.Angles(0, math.rad(180), 0))
+	idolLabel(m, labelText(id, mut, Idols.formatar(m:GetAttribute("Preco"))), Idols.RARIDADE[Idols.POR_ID[id].rar].texto)
+	m.Parent = runway
+	walking[key] = { model = m, id = id, mut = mut, t0 = t0 }
+	if Idols.RARIDADE[Idols.POR_ID[id].rar].ordem >= 5 then
+		for _, plr in ipairs(Players:GetPlayers()) do aviso(plr, "🌟 Uma idol " .. Idols.POR_ID[id].rar .. " entrou na passarela: " .. Idols.POR_ID[id].nome .. "!", Idols.RARIDADE[Idols.POR_ID[id].rar].texto) end
+	end
+	return key
+end
+-- a bought idol walks from the runway to its pedestal (the clients animate it from the
+-- attributes T0, Vel and the path P1..Pn; the server only waits for the arrival)
+local indoFolder = Instance.new("Folder")
+indoFolder.Name = "Indo"
+indoFolder.Parent = workspace
+-- indo: model -> { b, k, id, mut, owner, t0, dur }
+local VEL_INDO = 14
+function walkHome(plr, b, k, id, mut, model, from)
+	b.reserved = b.reserved or {}
+	b.reserved[k] = true
+	local slot = b.slots[k]
+	local entrada = b.cf * V(-4, 0, 0)
+	local dentro = b.cf * V(4, 0, 0)
+	local pts = {
+		V(0, 1.2, from.Z),
+		V(b.side * 13, 0, from.Z),
+		V(entrada.X, 0, entrada.Z),
+		V(dentro.X, 1, dentro.Z),
+		slot.cf.Position,
+	}
+	local t0 = workspace:GetServerTimeNow()
+	model:SetAttribute("T0", t0)
+	model:SetAttribute("Vel", VEL_INDO)
+	model:SetAttribute("NPontos", #pts)
+	for i, p in ipairs(pts) do model:SetAttribute("P" .. i, p) end
+	model.Parent = indoFolder
+	indo[model] = { b = b, k = k, id = id, mut = mut, owner = plr, t0 = t0, dur = Idols.comprimento(pts) / VEL_INDO }
+end
+Comprar.OnServerEvent:Connect(function(plr, key)
+	local w = type(key) == "string" and walking[key]
+	local d = data[plr]
+	local b = baseOfPlayer(plr)
+	local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not w or not d or not b or not hrp then return end
+	local pos = runwayPos(w, workspace:GetServerTimeNow())
+	if (V(hrp.Position.X, pos.Y, hrp.Position.Z) - pos).Magnitude > 20 then return end
+	local price = math.floor(Idols.POR_ID[w.id].preco * Idols.MUTACAO[w.mut].mult)
+	if d.money < price then aviso(plr, "💰 Falta dinheiro para " .. Idols.POR_ID[w.id].nome, rgb(255, 120, 120)) return end
+	local k = freeSlot(b)
+	if not k then aviso(plr, "😬 Sua base está cheia! Venda uma idol.", rgb(255, 120, 120)) return end
+	walking[key] = nil
+	d.money = d.money - price
+	d.colecao[w.id] = true
+	for _, a in ipairs({ "T0", "Vel", "Z0", "Z1", "Preco" }) do w.model:SetAttribute(a, nil) end
+	walkHome(plr, b, k, w.id, w.mut, w.model, pos)
+	aviso(plr, "⭐ " .. Idols.POR_ID[w.id].nome .. " é sua! Ela está indo para a sua base.", rgb(255, 220, 80), "compra")
+	publish(plr)
+end)
+
+-- ---------------------------------------------------------------- pads, income, lock, rebirth
+local LOCK_TIME, LOCK_COOLDOWN = 60, 20
+for _, b in ipairs(bases) do
+	b.collect.Touched:Connect(function(hitPart)
+		local plr = Players:GetPlayerFromCharacter(hitPart.Parent)
+		if not plr or plr ~= b.owner or b.cash < 1 then return end
+		local d = data[plr]
+		if not d then return end
+		d.money = d.money + b.cash
+		aviso(plr, "💵 +" .. Idols.formatar(b.cash), rgb(120, 255, 160), "moedas")
+		b.cash = 0
+		b.collectText.Text = "💵 $0"
+		publish(plr)
+	end)
+	b.lockPad.Touched:Connect(function(hitPart)
+		local plr = Players:GetPlayerFromCharacter(hitPart.Parent)
+		if not plr or plr ~= b.owner then return end
+		local now = workspace:GetServerTimeNow()
+		if now < b.lockedUntil + LOCK_COOLDOWN then return end
+		b.lockedUntil = now + LOCK_TIME
+		b.laser.Transparency = 0.35
+		b.laser.CanCollide = true
+		aviso(plr, "🔒 Base trancada por " .. LOCK_TIME .. " segundos!", rgb(255, 140, 140))
+	end)
+end
+Renascer.OnServerInvoke = function(plr)
+	local d = data[plr]
+	local b = baseOfPlayer(plr)
+	if not d or not b then return false, "erro" end
+	local cost = Idols.custoRenascer(d.reb)
+	if d.money < cost then return false, "dinheiro" end
+	d.money = 0
+	d.reb = d.reb + 1
+	for k = 1, MAX_SLOTS do clearSlot(b, k) end
+	for m, it in pairs(indo) do
+		if it.owner == plr then
+			indo[m] = nil
+			if b.reserved then b.reserved[it.k] = nil end
+			m:Destroy()
+		end
+	end
+	b.cash = 0
+	aviso(plr, "🔁 RENASCEU! Agora suas idols rendem " .. string.format("%.1f", 1 + 0.5 * d.reb) .. "x", rgb(255, 220, 80), "renascer")
+	publish(plr)
+	save(plr)
+	return true
+end
+Melhorar.OnServerInvoke = function(plr)
+	local d = data[plr]
+	if not d then return false, "erro" end
+	if d.vel >= Idols.VEL_MAX then return false, "max" end
+	local cost = Idols.custoVelocidade(d.vel)
+	if d.money < cost then return false, "dinheiro" end
+	d.money = d.money - cost
+	d.vel = d.vel + 1
+	local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+	if hum and not stunned[plr] then hum.WalkSpeed = carrying[plr] and carrySpeedOf(plr) or speedOf(plr) end
+	aviso(plr, "⚡ Velocidade nível " .. d.vel .. "!", rgb(120, 220, 255), "compra")
+	publish(plr)
+	return true
+end
+IrBase.OnServerEvent:Connect(function(plr)
+	if carrying[plr] then return end
+	local b = baseOfPlayer(plr)
+	if b and plr.Character then plr.Character:PivotTo(b.spawnCF) end
+end)
+
+-- ---------------------------------------------------------------- the loops
+local spawnEvery = 3.5
+local lastSpawn = 0
+local lastTick = os.clock()
+local lastShow = workspace:GetServerTimeNow()
+RunService.Heartbeat:Connect(function()
+	local now = workspace:GetServerTimeNow()
+	-- runway
+	local gap = now < showUntil and 2.4 or spawnEvery
+	if now - lastSpawn > gap then
+		lastSpawn = now
+		spawnIdol()
+	end
+	for key, w in pairs(walking) do
+		if runwayPos(w, now).Z > RZ1 then
+			walking[key] = nil
+			w.model:Destroy()
+		end
+	end
+	-- bought idols arriving at their pedestals
+	for m, it in pairs(indo) do
+		if now - it.t0 >= it.dur then
+			indo[m] = nil
+			if it.b.reserved then it.b.reserved[it.k] = nil end
+			if it.b.owner == it.owner and not it.b.idols[it.k] then
+				for _, a in ipairs({ "T0", "Vel", "NPontos", "P1", "P2", "P3", "P4", "P5" }) do m:SetAttribute(a, nil) end
+				placeInSlot(it.b, it.k, it.id, it.mut, m)
+				publish(it.owner)
+			else
+				m:Destroy()
+			end
+		end
+	end
+	-- light show event every 8 minutes, 90 seconds long
+	if now - lastShow > 480 then
+		lastShow = now
+		showUntil = now + 90
+		workspace:SetAttribute("ShowAte", showUntil)
+		for _, plr in ipairs(Players:GetPlayers()) do aviso(plr, "🎆 SHOW DE LUZES! Idols raras e brilhantes na passarela!", rgb(255, 120, 230)) end
+	end
+	-- carried idols: delivered when the thief reaches home; time out after 90 s
+	for plr, c in pairs(carrying) do
+		local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		local mine = baseOfPlayer(plr)
+		if not hrp or not mine then
+			returnCarried(plr, nil)
+		elseif insideBase(mine, hrp.Position) then
+			deliver(plr)
+		elseif os.clock() - c.t0 > 90 then
+			returnCarried(plr, "⌛ Demorou demais! A idol voltou para a dona.")
+		end
+	end
+	-- income once per second; locks; screens
+	local clock = os.clock()
+	if clock - lastTick >= 1 then
+		lastTick = clock
+		for _, b in ipairs(bases) do
+			local d = b.owner and data[b.owner]
+			if d then
+				local inc = 0
+				for _, it in pairs(b.idols) do inc = inc + Idols.renda(it.id, it.mut, d.reb) end
+				b.cash = b.cash + inc
+				b.collectText.Text = "💵 " .. Idols.formatar(b.cash) .. "\n<font size=\"14\">pise para coletar</font>"
+				b.collectText.RichText = true
+			end
+			if b.lockedUntil > 0 then
+				local left = math.ceil(b.lockedUntil - now)
+				if left <= 0 then
+					b.lockedUntil = 0
+					b.laser.Transparency = 1
+					b.laser.CanCollide = false
+					b.lockText.Text = "🔒 TRANCAR"
+					if b.owner then aviso(b.owner, "🔓 Sua base destrancou!", rgb(255, 200, 120)) end
+				else
+					b.lockText.Text = "🔒 " .. left .. "s"
+				end
+			end
+			if b.owner then
+				local left = b.lockedUntil > 0 and math.ceil(b.lockedUntil - now) or 0
+				b.screen.Text = "BASE DE\n" .. string.upper(b.owner.DisplayName) .. (left > 0 and ("\n🔒 " .. left .. "s") or "")
+			end
+		end
+	end
+end)
+
+-- a spawn point (players are moved to their base right away)
+do
+	local sp = Instance.new("SpawnLocation")
+	sp.Anchored = true
+	sp.Size = V(12, 1, 12)
+	sp.Position = V(0, 1.5, 0)
+	sp.Transparency = 1
+	sp.CanCollide = false
+	sp.Duration = 0
+	sp.Parent = workspace
+end
+
+-- exposed for the offline tests
+_G.RoubeTeste = { bases = bases, data = data, walking = walking, carrying = carrying, spawnIdol = spawnIdol, deliver = deliver, returnCarried = returnCarried, hit = hit, insideBase = insideBase, runwayPos = runwayPos, placeInSlot = placeInSlot, indo = indo, freeSlot = freeSlot, save = save }
+]]></ProtectedString></Properties></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000008"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000007"><Properties><string name="Name">RoubeAIdolCliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- Roube a Idol • Estrelas Neon — client (StarterPlayerScripts).
+-- HUD (money, income, collection book, rebirth, go home), toasts, the idols walking on the
+-- runway (animated here from the server time) with the "Comprar" prompts, the little dance of
+-- the idols on the pedestals, the steal / sell prompts of each base, the "carrying" banner with
+-- a beam to your base, the light show, the rainbow idols, the neon arches and the music.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+local Lighting = game:GetService("Lighting")
+
+local plr = Players.LocalPlayer
+local Idols = require(ReplicatedStorage:WaitForChild("Idols"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local Comprar = Remotes:WaitForChild("Comprar")
+local Renascer = Remotes:WaitForChild("Renascer")
+local IrBase = Remotes:WaitForChild("IrBase")
+local Aviso = Remotes:WaitForChild("Aviso")
+local Melhorar = Remotes:WaitForChild("Melhorar")
+
+local V = Vector3.new
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
+local PINK, CYAN, GOLD = rgb(255, 80, 200), rgb(90, 220, 255), rgb(255, 210, 80)
+local function now() return workspace:GetServerTimeNow() end
+
+-- ---------------------------------------------------------------- music
+local music = Instance.new("Sound")
+music.Name = "MusicaIdols"
+music.SoundId = "rbxassetid://1838028467"
+music.Looped = true
+music.Volume = 0.35
+music.Parent = SoundService
+pcall(function() music:Play() end)
+
+-- sound effects (sounds that ship with the Roblox client)
+local SONS = {
+	compra = { "rbxasset://sounds/electronicpingshort.wav", 1.2, 0.8 },
+	moedas = { "rbxasset://sounds/electronicpingshort.wav", 1.6, 0.6 },
+	alarme = { "rbxasset://sounds/electronicpingshort.wav", 0.55, 1 },
+	acerto = { "rbxasset://sounds/swordslash.wav", 1, 0.9 },
+	renascer = { "rbxasset://sounds/electronicpingshort.wav", 0.8, 1 },
+	clique = { "rbxasset://sounds/button.wav", 1, 0.6 },
+}
+local sfx = {}
+for k, v in pairs(SONS) do
+	local snd = Instance.new("Sound")
+	snd.Name = "Som_" .. k
+	snd.SoundId = v[1]
+	snd.PlaybackSpeed = v[2]
+	snd.Volume = v[3]
+	snd.Parent = SoundService
+	sfx[k] = snd
+end
+local function tocar(k)
+	local snd = sfx[k]
+	if not snd then return end
+	pcall(function() snd:Play() end)
+	if k == "alarme" then task.delay(0.35, function() pcall(function() snd:Play() end) end) end
+end
+
+-- ---------------------------------------------------------------- GUI helpers
+local gui = Instance.new("ScreenGui")
+gui.Name = "HUDIdols"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = plr:WaitForChild("PlayerGui")
+local scale = Instance.new("UIScale")
+scale.Parent = gui
+local function rescale()
+	local cam = workspace.CurrentCamera
+	local h = cam and cam.ViewportSize.Y or 600
+	scale.Scale = math.clamp(h / 520, 0.68, 1.5)
+end
+rescale()
+if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale) end
+
+local function corner(o, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r or 12)
+	c.Parent = o
+	return c
+end
+local function stroke(o, col, th)
+	local s = Instance.new("UIStroke")
+	s.Color = col
+	s.Thickness = th or 2
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = o
+	return s
+end
+local function frame(parent, size, pos, col, transp)
+	local f = Instance.new("Frame")
+	f.Size = size
+	f.Position = pos
+	f.BackgroundColor3 = col or rgb(20, 14, 34)
+	f.BackgroundTransparency = transp or 0.15
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+local function label(parent, text, size, pos, col, font)
+	local t = Instance.new("TextLabel")
+	t.Size = size
+	t.Position = pos
+	t.BackgroundTransparency = 1
+	t.Text = text
+	t.TextScaled = true
+	t.RichText = true
+	t.Font = font or Enum.Font.GothamBlack
+	t.TextColor3 = col or rgb(255, 255, 255)
+	t.TextStrokeTransparency = 0.5
+	t.Parent = parent
+	return t
+end
+local function button(parent, text, size, pos, col)
+	local b = Instance.new("TextButton")
+	b.Size = size
+	b.Position = pos
+	b.BackgroundColor3 = col
+	b.BorderSizePixel = 0
+	b.AutoButtonColor = true
+	b.Text = text
+	b.TextScaled = true
+	b.RichText = true
+	b.Font = Enum.Font.GothamBlack
+	b.TextColor3 = rgb(255, 255, 255)
+	b.TextStrokeTransparency = 0.4
+	b.Parent = parent
+	corner(b, 12)
+	b.MouseButton1Click:Connect(function() tocar("clique") end)
+	return b
+end
+local function gradient(o, c0, c1, rot)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(c0, c1)
+	g.Rotation = rot or 90
+	g.Parent = o
+	return g
+end
+
+-- ---------------------------------------------------------------- money panel (top left)
+local moneyPanel = frame(gui, UDim2.new(0, 230, 0, 70), UDim2.new(0, 10, 0, 6), rgb(26, 16, 44), 0.1)
+corner(moneyPanel, 16)
+stroke(moneyPanel, PINK, 2)
+gradient(moneyPanel, rgb(60, 20, 90), rgb(20, 12, 40))
+local moneyText = label(moneyPanel, "$0", UDim2.new(1, -16, 0, 38), UDim2.new(0, 8, 0, 4), rgb(120, 255, 160))
+moneyText.TextXAlignment = Enum.TextXAlignment.Left
+local incomeText = label(moneyPanel, "+$0/s", UDim2.new(1, -16, 0, 22), UDim2.new(0, 8, 0, 42), rgb(255, 220, 120), Enum.Font.GothamBold)
+incomeText.TextXAlignment = Enum.TextXAlignment.Left
+
+-- ---------------------------------------------------------------- side buttons (left, under the money)
+local side = frame(gui, UDim2.new(0, 64, 0, 270), UDim2.new(0, 10, 0, 84), rgb(0, 0, 0), 1)
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 6)
+layout.Parent = side
+local function sideButton(emoji, text, col)
+	local b = button(side, '<font size="28">' .. emoji .. '</font>\n<font size="12">' .. text .. "</font>", UDim2.new(0, 62, 0, 62), UDim2.new(), col)
+	b.TextScaled = false
+	b.TextSize = 13
+	b.TextWrapped = true
+	stroke(b, rgb(255, 255, 255), 1.5)
+	return b
+end
+local bookBtn = sideButton("📖", "Coleção", rgb(150, 60, 220))
+local rebirthBtn = sideButton("🔁", "Renascer", rgb(230, 70, 150))
+local speedBtn = sideButton("⚡", "Velocidade", rgb(240, 160, 30))
+local homeBtn = sideButton("🏠", "Base", rgb(40, 150, 220))
+
+-- ---------------------------------------------------------------- toasts (top centre)
+local toastBox = frame(gui, UDim2.new(0, 440, 0, 130), UDim2.new(0.5, -220, 0, 48), rgb(0, 0, 0), 1)
+local tl = Instance.new("UIListLayout")
+tl.Padding = UDim.new(0, 4)
+tl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+tl.SortOrder = Enum.SortOrder.LayoutOrder
+tl.Parent = toastBox
+local toastN = 0
+local function toast(msg, col)
+	toastN = toastN + 1
+	local kids = {}
+	for _, c in ipairs(toastBox:GetChildren()) do if c:IsA("Frame") then table.insert(kids, c) end end
+	if #kids >= 3 then
+		table.sort(kids, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
+		kids[1]:Destroy()
+	end
+	local f = frame(toastBox, UDim2.new(1, 0, 0, 38), UDim2.new(), rgb(20, 12, 36), 0.15)
+	f.LayoutOrder = toastN
+	corner(f, 10)
+	stroke(f, col or PINK, 2)
+	local t = label(f, msg, UDim2.new(1, -16, 1, -8), UDim2.new(0, 8, 0, 4), col or rgb(255, 255, 255), Enum.Font.GothamBold)
+	t.TextStrokeTransparency = 0.3
+	task.delay(4, function()
+		if f.Parent then
+			TweenService:Create(f, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+			TweenService:Create(t, TweenInfo.new(0.4), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			task.wait(0.45)
+			f:Destroy()
+		end
+	end)
+end
+Aviso.OnClientEvent:Connect(function(msg, col, som)
+	toast(tostring(msg), typeof(col) == "Color3" and col or nil)
+	if type(som) == "string" then tocar(som) end
+end)
+
+-- ---------------------------------------------------------------- banners: carrying (bottom), light show (top)
+local carryBanner = frame(gui, UDim2.new(0, 380, 0, 46), UDim2.new(0.5, -190, 1, -150), rgb(80, 10, 50), 0.05)
+corner(carryBanner, 14)
+stroke(carryBanner, GOLD, 3)
+local carryText = label(carryBanner, "", UDim2.new(1, -16, 1, -8), UDim2.new(0, 8, 0, 4), GOLD)
+carryBanner.Visible = false
+local showBanner = frame(gui, UDim2.new(0, 330, 0, 38), UDim2.new(0.5, -165, 0, 6), rgb(60, 10, 80), 0.05)
+corner(showBanner, 12)
+local showStroke = stroke(showBanner, PINK, 3)
+local showText = label(showBanner, "", UDim2.new(1, -16, 1, -8), UDim2.new(0, 8, 0, 4), rgb(255, 255, 255))
+showBanner.Visible = false
+
+-- ---------------------------------------------------------------- modal windows
+local function modal(title, w, h)
+	local m = frame(gui, UDim2.new(0, w, 0, h), UDim2.new(0.5, -w / 2, 0.5, -h / 2), rgb(22, 14, 40), 0.03)
+	m.Visible = false
+	m.ZIndex = 5
+	corner(m, 18)
+	stroke(m, PINK, 3)
+	gradient(m, rgb(50, 20, 80), rgb(16, 10, 30))
+	local t = label(m, title, UDim2.new(1, -80, 0, 38), UDim2.new(0, 16, 0, 8), rgb(255, 255, 255))
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	local x = button(m, "✖", UDim2.new(0, 40, 0, 40), UDim2.new(1, -50, 0, 8), rgb(220, 50, 80))
+	x.MouseButton1Click:Connect(function() m.Visible = false end)
+	return m, t
+end
+
+-- the collection book: one card per idol with a 3D picture
+local book, bookTitle = modal("📖 Coleção de Idols", 640, 330)
+local scroll = Instance.new("ScrollingFrame")
+scroll.Size = UDim2.new(1, -20, 1, -60)
+scroll.Position = UDim2.new(0, 10, 0, 52)
+scroll.BackgroundTransparency = 1
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 8
+scroll.ScrollBarImageColor3 = PINK
+scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+scroll.CanvasSize = UDim2.new()
+scroll.Parent = book
+local grid = Instance.new("UIGridLayout")
+grid.CellSize = UDim2.new(0, 112, 0, 150)
+grid.CellPadding = UDim2.new(0, 8, 0, 8)
+grid.SortOrder = Enum.SortOrder.LayoutOrder
+grid.Parent = scroll
+local cards = {}
+local function buildBook()
+	if next(cards) then return end
+	for i, d in ipairs(Idols.LISTA) do
+		local r = Idols.RARIDADE[d.rar]
+		local c = frame(scroll, UDim2.new(), UDim2.new(), rgb(30, 22, 50), 0)
+		c.LayoutOrder = i
+		corner(c, 12)
+		local st = stroke(c, r.texto, 2)
+		local vp = Instance.new("ViewportFrame")
+		vp.Size = UDim2.new(1, -8, 0, 92)
+		vp.Position = UDim2.new(0, 4, 0, 4)
+		vp.BackgroundColor3 = r.cor:Lerp(rgb(10, 6, 20), 0.75)
+		vp.BorderSizePixel = 0
+		vp.Ambient = rgb(170, 160, 190)
+		vp.LightColor = rgb(255, 255, 255)
+		vp.LightDirection = V(-0.6, -1, 0.8)
+		vp.Parent = c
+		corner(vp, 10)
+		local model = Idols.construir(d.id, "", { semEfeitos = true })
+		if model then model.Parent = vp end
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 40
+		cam.CFrame = CFrame.lookAt(V(2.8, 6.2, -13), V(0, 4.6, 0))
+		cam.Parent = vp
+		vp.CurrentCamera = cam
+		local name = label(c, d.nome, UDim2.new(1, -8, 0, 20), UDim2.new(0, 4, 0, 98), rgb(255, 255, 255), Enum.Font.GothamBold)
+		local info = label(c, d.rar .. " • " .. Idols.formatar(d.renda) .. "/s", UDim2.new(1, -8, 0, 16), UDim2.new(0, 4, 0, 120), r.texto, Enum.Font.GothamBold)
+		cards[d.id] = { vp = vp, name = name, info = info, stroke = st, d = d }
+	end
+end
+local function refreshBook()
+	buildBook()
+	local have = {}
+	for id in string.gmatch(plr:GetAttribute("Colecao") or "", "[^,]+") do have[id] = true end
+	local n = 0
+	for id, c in pairs(cards) do
+		if have[id] then
+			n = n + 1
+			c.vp.ImageColor3 = rgb(255, 255, 255)
+			c.name.Text = c.d.nome
+		else
+			c.vp.ImageColor3 = rgb(0, 0, 0)
+			c.name.Text = "???"
+		end
+	end
+	bookTitle.Text = "📖 Coleção de Idols  " .. n .. "/" .. #Idols.LISTA
+end
+
+-- rebirth window
+local reb, _ = modal("🔁 Renascer", 420, 250)
+local rebInfo = label(reb, "", UDim2.new(1, -32, 0, 70), UDim2.new(0, 16, 0, 50), rgb(255, 255, 255), Enum.Font.GothamBold)
+local barBack = frame(reb, UDim2.new(1, -32, 0, 22), UDim2.new(0, 16, 0, 128), rgb(10, 6, 20), 0)
+corner(barBack, 11)
+local bar = frame(barBack, UDim2.new(0, 0, 1, 0), UDim2.new(), rgb(120, 255, 160), 0)
+corner(bar, 11)
+local barText = label(barBack, "", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255), Enum.Font.GothamBold)
+local rebGo = button(reb, "🔁 RENASCER", UDim2.new(0, 220, 0, 52), UDim2.new(0.5, -110, 1, -66), rgb(230, 70, 150))
+local function refreshRebirth()
+	local r = plr:GetAttribute("Renascer") or 0
+	local cost = Idols.custoRenascer(r)
+	local money = plr:GetAttribute("Dinheiro") or 0
+	rebInfo.Text = "Renda atual: <font color=\"#ffd84f\">" .. string.format("%.1f", 1 + 0.5 * r) .. "x</font>  →  depois: <font color=\"#78ffa0\">" .. string.format("%.1f", 1 + 0.5 * (r + 1)) .. "x</font>\nVocê perde o dinheiro e as idols da base, mas a coleção fica!"
+	bar.Size = UDim2.new(math.clamp(money / cost, 0, 1), 0, 1, 0)
+	barText.Text = Idols.formatar(money) .. " / " .. Idols.formatar(cost)
+	rebGo.BackgroundColor3 = money >= cost and rgb(230, 70, 150) or rgb(90, 80, 100)
+end
+rebGo.MouseButton1Click:Connect(function()
+	local ok, why = Renascer:InvokeServer()
+	if ok then reb.Visible = false
+	elseif why == "dinheiro" then toast("💰 Ainda falta dinheiro para renascer", rgb(255, 120, 120)) end
+	refreshRebirth()
+end)
+
+-- speed shop window
+local shop, _ = modal("⚡ Velocidade", 420, 230)
+local shopInfo = label(shop, "", UDim2.new(1, -32, 0, 80), UDim2.new(0, 16, 0, 50), rgb(255, 255, 255), Enum.Font.GothamBold)
+local shopGo = button(shop, "", UDim2.new(0, 260, 0, 52), UDim2.new(0.5, -130, 1, -66), rgb(240, 160, 30))
+local function refreshShop()
+	local lvl = plr:GetAttribute("Velocidade") or 0
+	local money = plr:GetAttribute("Dinheiro") or 0
+	if lvl >= Idols.VEL_MAX then
+		shopInfo.Text = "Velocidade MÁXIMA! 🏃💨\nAndando: " .. Idols.velocidade(lvl) .. "  •  Carregando idol: " .. Idols.velocidadeCarregando(lvl)
+		shopGo.Text = "✅ NO MÁXIMO"
+		shopGo.BackgroundColor3 = rgb(90, 80, 100)
+		return
+	end
+	local cost = Idols.custoVelocidade(lvl)
+	shopInfo.Text = "Nível " .. lvl .. "/" .. Idols.VEL_MAX .. "\nAndando: " .. Idols.velocidade(lvl) .. " → <font color=\"#78ffa0\">" .. Idols.velocidade(lvl + 1) .. "</font>   Carregando: " .. Idols.velocidadeCarregando(lvl) .. " → <font color=\"#78ffa0\">" .. Idols.velocidadeCarregando(lvl + 1) .. "</font>"
+	shopGo.Text = "⚡ COMPRAR " .. Idols.formatar(cost)
+	shopGo.BackgroundColor3 = money >= cost and rgb(240, 160, 30) or rgb(90, 80, 100)
+end
+shopGo.MouseButton1Click:Connect(function()
+	local ok, why = Melhorar:InvokeServer()
+	if not ok and why == "dinheiro" then toast("💰 Ainda falta dinheiro para a velocidade", rgb(255, 120, 120)) end
+	refreshShop()
+end)
+speedBtn.MouseButton1Click:Connect(function()
+	book.Visible = false
+	reb.Visible = false
+	shop.Visible = not shop.Visible
+	if shop.Visible then refreshShop() end
+end)
+plr:GetAttributeChangedSignal("Velocidade"):Connect(function() if shop.Visible then refreshShop() end end)
+
+bookBtn.MouseButton1Click:Connect(function()
+	shop.Visible = false
+	reb.Visible = false
+	book.Visible = not book.Visible
+	if book.Visible then refreshBook() end
+end)
+rebirthBtn.MouseButton1Click:Connect(function()
+	book.Visible = false
+	shop.Visible = false
+	reb.Visible = not reb.Visible
+	if reb.Visible then refreshRebirth() end
+end)
+homeBtn.MouseButton1Click:Connect(function()
+	if plr:GetAttribute("Carregando") then toast("🏃 Corra! Não dá para teleportar carregando uma idol", rgb(255, 200, 120)) return end
+	IrBase:FireServer()
+end)
+
+-- money / income text
+local shownMoney = 0
+local function refreshMoney()
+	incomeText.Text = "+" .. Idols.formatar(plr:GetAttribute("Renda") or 0) .. "/s   🔁 " .. string.format("%.1f", 1 + 0.5 * (plr:GetAttribute("Renascer") or 0)) .. "x"
+	if reb.Visible then refreshRebirth() end
+	if book.Visible then refreshBook() end
+end
+plr:GetAttributeChangedSignal("Renda"):Connect(refreshMoney)
+plr:GetAttributeChangedSignal("Renascer"):Connect(refreshMoney)
+plr:GetAttributeChangedSignal("Colecao"):Connect(refreshMoney)
+plr:GetAttributeChangedSignal("Dinheiro"):Connect(function()
+	if reb.Visible then refreshRebirth() end
+	if shop.Visible then refreshShop() end
+end)
+refreshMoney()
+
+-- ---------------------------------------------------------------- my base: marker + beam when carrying
+local function myBase()
+	local i = plr:GetAttribute("Base")
+	local mapa = workspace:FindFirstChild("Mapa")
+	return i and mapa and mapa:FindFirstChild("Base" .. i)
+end
+local marker = Instance.new("BillboardGui")
+marker.Name = "MinhaBase"
+marker.Size = UDim2.new(0, 150, 0, 46)
+marker.StudsOffset = V(0, 16, 0)
+marker.AlwaysOnTop = true
+marker.LightInfluence = 0
+marker.Parent = gui
+local markerText = label(marker, "🏠 SUA BASE", UDim2.new(1, 0, 1, 0), UDim2.new(), rgb(255, 255, 255))
+markerText.TextStrokeTransparency = 0
+local beamAtt1 = nil
+local beam = nil
+local function setupMarker()
+	local b = myBase()
+	local laser = b and b:FindFirstChild("Laser")
+	marker.Adornee = laser
+	marker.Enabled = laser ~= nil
+	if laser and not beamAtt1 then
+		beamAtt1 = Instance.new("Attachment")
+		beamAtt1.Name = "DestinoBase"
+		beamAtt1.Parent = workspace.Terrain
+	end
+	if laser and beamAtt1 then beamAtt1.WorldPosition = (laser.CFrame * CFrame.new(-6, -3, 0)).Position end
+end
+plr:GetAttributeChangedSignal("Base"):Connect(setupMarker)
+task.spawn(function()
+	for _ = 1, 40 do
+		if myBase() then break end
+		task.wait(0.5)
+	end
+	setupMarker()
+end)
+
+local carryStart = 0
+local function refreshCarry()
+	local id = plr:GetAttribute("Carregando")
+	carryBanner.Visible = id ~= nil
+	if id then
+		carryStart = os.clock()
+		local char = plr.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		if hrp and beamAtt1 then
+			local a0 = hrp:FindFirstChild("BeamOrigem") or Instance.new("Attachment")
+			a0.Name = "BeamOrigem"
+			a0.Parent = hrp
+			if beam then beam:Destroy() end
+			beam = Instance.new("Beam")
+			beam.Attachment0 = a0
+			beam.Attachment1 = beamAtt1
+			beam.FaceCamera = true
+			beam.Width0 = 1.4
+			beam.Width1 = 1.4
+			beam.LightEmission = 1
+			beam.Segments = 12
+			beam.Color = ColorSequence.new(GOLD, PINK)
+			beam.Transparency = NumberSequence.new(0.25)
+			beam.Parent = hrp
+		end
+	elseif beam then
+		beam:Destroy()
+		beam = nil
+	end
+end
+plr:GetAttributeChangedSignal("Carregando"):Connect(refreshCarry)
+
+-- ---------------------------------------------------------------- prompts of the bases (sell for the owner, steal for the others)
+local basePrompts = {}
+local function updatePrompt(p)
+	local m = p.Parent and p.Parent.Parent
+	local baseIdx = m and m:GetAttribute("Base")
+	local mine = baseIdx ~= nil and baseIdx == plr:GetAttribute("Base")
+	if p.Name == "Vender" then
+		p.Enabled = mine
+	elseif p.Name == "Roubar" then
+		p.Enabled = (not mine) and plr:GetAttribute("Carregando") == nil
+	end
+end
+local function trackPrompt(p)
+	if p:IsA("ProximityPrompt") and (p.Name == "Vender" or p.Name == "Roubar") then
+		basePrompts[p] = true
+		updatePrompt(p)
+		p.AncestryChanged:Connect(function() if not p:IsDescendantOf(workspace) then basePrompts[p] = nil end end)
+	end
+end
+local mapa = workspace:WaitForChild("Mapa")
+for _, d in ipairs(mapa:GetDescendants()) do trackPrompt(d) end
+mapa.DescendantAdded:Connect(trackPrompt)
+local function updateAllPrompts() for p in pairs(basePrompts) do updatePrompt(p) end end
+plr:GetAttributeChangedSignal("Base"):Connect(updateAllPrompts)
+plr:GetAttributeChangedSignal("Carregando"):Connect(updateAllPrompts)
+
+-- ---------------------------------------------------------------- the runway: walking idols + "Comprar"
+local passarela = workspace:WaitForChild("Passarela")
+local walkers = {}
+local function addWalker(m)
+	if not m:IsA("Model") then return end
+	local root = m.PrimaryPart or m:WaitForChild("Raiz", 5)
+	if not root or not m:GetAttribute("T0") then return end
+	local id = m:GetAttribute("Idol")
+	local d = id and Idols.POR_ID[id]
+	local p = Instance.new("ProximityPrompt")
+	p.Name = "Comprar"
+	p.ActionText = "Comprar " .. Idols.formatar(m:GetAttribute("Preco") or 0)
+	p.ObjectText = d and d.nome or "Idol"
+	p.HoldDuration = 0.4
+	p.MaxActivationDistance = 13
+	p.RequiresLineOfSight = false
+	p.KeyboardKeyCode = Enum.KeyCode.E
+	p.Parent = root
+	p.Triggered:Connect(function()
+		if (plr:GetAttribute("Dinheiro") or 0) < (m:GetAttribute("Preco") or 0) then
+			toast("💰 Falta dinheiro para " .. (d and d.nome or "essa idol"), rgb(255, 120, 120))
+			return
+		end
+		Comprar:FireServer(m.Name)
+	end)
+	walkers[m] = { prompt = p, phase = math.random() * 6 }
+end
+for _, m in ipairs(passarela:GetChildren()) do task.spawn(addWalker, m) end
+passarela.ChildAdded:Connect(addWalker)
+passarela.ChildRemoved:Connect(function(m)
+	local w = walkers[m]
+	if w then
+		walkers[m] = nil
+		if w.prompt then w.prompt:Destroy() end
+	end
+end)
+
+-- bought idols walking from the runway to their base
+local indoFolder = workspace:WaitForChild("Indo", 10)
+local function caminho(m)
+	local n = m:GetAttribute("NPontos")
+	if not n then return nil end
+	local pts = {}
+	for i = 1, n do
+		local p = m:GetAttribute("P" .. i)
+		if typeof(p) ~= "Vector3" then return nil end
+		pts[i] = p
+	end
+	return pts
+end
+
+-- idols on the pedestals: a little dance
+local dancers = {}
+local function addDancer(m)
+	if m:IsA("Model") and m.Name == "Idol" and m:GetAttribute("Idol") then dancers[m] = math.random() * 6 end
+end
+for _, d in ipairs(mapa:GetDescendants()) do addDancer(d) end
+mapa.DescendantAdded:Connect(addDancer)
+mapa.DescendantRemoving:Connect(function(d) dancers[d] = nil end)
+
+-- neon arches
+local arches = {}
+for _, d in ipairs(mapa:GetDescendants()) do if d:IsA("BasePart") and d.Name == "ArcoNeon" then table.insert(arches, d) end end
+
+-- moving stage lights and the crowd's lightsticks
+local holofotes, sticks = {}, {}
+for _, d in ipairs(mapa:GetDescendants()) do
+	if d:IsA("BasePart") and d.Name == "Holofote" then table.insert(holofotes, { head = d, beam = d:FindFirstChild("Feixe"), base = d:GetAttribute("Base"), fase = d:GetAttribute("Fase") or 0 }) end
+	if d:IsA("BasePart") and d.Name == "Lightstick" then table.insert(sticks, d) end
+end
+
+-- light show: local colour correction + fireworks above the stage
+local showCC = Instance.new("ColorCorrectionEffect")
+showCC.Name = "ShowLocal"
+showCC.Enabled = false
+showCC.Parent = Lighting
+local lastFirework = 0
+local function firework()
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = V(1, 1, 1)
+	p.Position = V(math.random(-60, 60), math.random(50, 80), math.random(150, 240))
+	p.Parent = workspace
+	local att = Instance.new("Attachment")
+	att.Parent = p
+	local pe = Instance.new("ParticleEmitter")
+	pe.Color = ColorSequence.new(Color3.fromHSV(math.random(), 0.7, 1))
+	pe.LightEmission = 1
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 0) })
+	pe.Speed = NumberRange.new(25, 40)
+	pe.SpreadAngle = Vector2.new(180, 180)
+	pe.Lifetime = NumberRange.new(1, 1.6)
+	pe.Drag = 2
+	pe.Acceleration = V(0, -12, 0)
+	pe.Rate = 0
+	pe.Parent = att
+	pe:Emit(80)
+	task.delay(2.5, function() p:Destroy() end)
+end
+
+-- the lightstick: a flash ring when you swing it
+local function swingFx()
+	local char = plr.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	local ring = Instance.new("Part")
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.Material = Enum.Material.Neon
+	ring.Color = PINK
+	ring.Transparency = 0.3
+	ring.Size = V(0.2, 2, 2)
+	ring.CFrame = hrp.CFrame * CFrame.new(0, 0, -3) * CFrame.Angles(0, math.rad(90), 0)
+	ring.Parent = workspace
+	TweenService:Create(ring, TweenInfo.new(0.3), { Size = V(0.2, 12, 12), Transparency = 1 }):Play()
+	task.delay(0.35, function() ring:Destroy() end)
+end
+local function hookTool(t)
+	if t:IsA("Tool") and t.Name == "Bastao de Luz" and not t:GetAttribute("FxLocal") then
+		t:SetAttribute("FxLocal", true)
+		t.Activated:Connect(swingFx)
+	end
+end
+local function hookChar(char)
+	for _, c in ipairs(char:GetChildren()) do hookTool(c) end
+	char.ChildAdded:Connect(hookTool)
+	task.defer(refreshCarry)
+end
+if plr.Character then hookChar(plr.Character) end
+plr.CharacterAdded:Connect(hookChar)
+
+-- ---------------------------------------------------------------- the frame loop
+local PI = math.pi
+local lastSlow = 0
+RunService.RenderStepped:Connect(function(dt)
+	local t = now()
+	local cam = workspace.CurrentCamera
+	local camPos = cam and cam.CFrame.Position or V()
+	-- money counts up smoothly
+	local target = plr:GetAttribute("Dinheiro") or 0
+	shownMoney = shownMoney + (target - shownMoney) * math.min(1, dt * 8)
+	if math.abs(target - shownMoney) < 1 then shownMoney = target end
+	moneyText.Text = "💰 " .. Idols.formatar(shownMoney)
+	-- runway walkers (position from the server clock, a little hop and sway)
+	for m, w in pairs(walkers) do
+		local t0, vel, z0 = m:GetAttribute("T0"), m:GetAttribute("Vel"), m:GetAttribute("Z0")
+		if m.Parent == passarela and t0 and vel and z0 and m.PrimaryPart then
+			local z = z0 + vel * (t - t0)
+			local ph = t * 7 + w.phase
+			local hop = math.abs(math.sin(ph)) * 0.35
+			m:PivotTo(CFrame.new(0, 1.2 + hop, z) * CFrame.Angles(0, PI, math.sin(ph) * 0.06))
+		end
+	end
+	-- idols walking home
+	if indoFolder then
+		for _, m in ipairs(indoFolder:GetChildren()) do
+			local pts = m:IsA("Model") and m.PrimaryPart and caminho(m)
+			local t0, vel = m:GetAttribute("T0"), m:GetAttribute("Vel")
+			if pts and t0 and vel then
+				local pos, dir = Idols.pontoNoCaminho(pts, vel * (t - t0))
+				local flat = Vector3.new(dir.X, 0, dir.Z)
+				local hop = math.abs(math.sin(t * 9)) * 0.4
+				local look = flat.Magnitude > 0.01 and CFrame.lookAt(pos, pos + flat) or CFrame.new(pos)
+				m:PivotTo(look + Vector3.new(0, hop, 0))
+			end
+		end
+	end
+	-- stage lights sweep over the runway and the crowd
+	for _, h in ipairs(holofotes) do
+		local b = h.base
+		if typeof(b) == "Vector3" then
+			local target = Vector3.new(b.X * 0.6 + math.sin(t * 0.7 + h.fase) * 22, 0, b.Z - 45 + math.cos(t * 0.55 + h.fase * 1.3) * 25)
+			local dir = (target - b).Unit
+			h.head.CFrame = CFrame.lookAt(b, target)
+			if h.beam then h.beam.CFrame = CFrame.lookAt(b + dir * 25, b + dir * 26) * CFrame.Angles(0, math.rad(90), 0) end
+		end
+	end
+	-- dancers near the camera
+	for m, ph in pairs(dancers) do
+		local pivo = m:GetAttribute("Pivo")
+		local root = m.PrimaryPart
+		if typeof(pivo) == "CFrame" and root and root.Anchored and m.Parent and m.Parent.Name:sub(1, 4) == "Base" then
+			if (pivo.Position - camPos).Magnitude < 140 then
+				local a = t * 3 + ph
+				m:PivotTo(pivo * CFrame.new(0, math.abs(math.sin(a)) * 0.3, 0) * CFrame.Angles(0, math.sin(a * 0.5) * 0.35, 0))
+			end
+		end
+	end
+	-- show / arches / rainbow, a few times per second is enough for colours
+	if t - lastSlow > 0.05 then
+		lastSlow = t
+		local showAte = workspace:GetAttribute("ShowAte") or 0
+		local show = t < showAte
+		showBanner.Visible = show
+		showCC.Enabled = show
+		if show then
+			local left = math.max(0, math.floor(showAte - t))
+			showText.Text = string.format("🎆 SHOW DE LUZES  %d:%02d", left // 60, left % 60)
+			local hue = (t * 0.3) % 1
+			showStroke.Color = Color3.fromHSV(hue, 0.8, 1)
+			showCC.TintColor = Color3.fromHSV(hue, 0.12, 1)
+			showCC.Saturation = 0.25
+			if t - lastFirework > 0.5 then
+				lastFirework = t
+				firework()
+			end
+		end
+		local speed = show and 0.6 or 0.12
+		for i, st in ipairs(sticks) do
+			st.Color = Color3.fromHSV((t * (show and 0.5 or 0.15) + i * 0.013) % 1, 0.75, 1)
+		end
+		for _, a in ipairs(arches) do a.Color = Color3.fromHSV((t * speed + a.Position.Z / 400) % 1, 0.7, 1) end
+		for m in pairs(dancers) do
+			if m:GetAttribute("ArcoIris") then
+				local col = Color3.fromHSV((t * 0.25) % 1, 0.75, 1)
+				for _, p in ipairs(m:GetChildren()) do if p:IsA("BasePart") and p:GetAttribute("Roupa") then p.Color = col end end
+			end
+		end
+		for m in pairs(walkers) do
+			if m:GetAttribute("ArcoIris") then
+				local col = Color3.fromHSV((t * 0.25) % 1, 0.75, 1)
+				for _, p in ipairs(m:GetChildren()) do if p:IsA("BasePart") and p:GetAttribute("Roupa") then p.Color = col end end
+			end
+		end
+		if carryBanner.Visible then
+			local left = math.max(0, 90 - math.floor(os.clock() - carryStart))
+			carryText.Text = "🏃 CORRA PARA A SUA BASE!  " .. left .. "s"
+		end
+	end
+end)
+
+-- ---------------------------------------------------------------- first-time tips
+task.delay(3, function()
+	local tips = {
+		{ "⭐ Bem-vinda(o) ao ROUBE A IDOL • ESTRELAS NEON!", PINK },
+		{ "🛍️ Compre idols na passarela rosa (segure E / toque no botão)", CYAN },
+		{ "💵 Elas rendem dinheiro na sua base — pise no círculo verde para coletar", rgb(120, 255, 160) },
+		{ "😈 Roube idols das outras bases e corra para a sua!", GOLD },
+		{ "🔒 Pise no círculo vermelho para trancar a base com o laser", rgb(255, 140, 140) },
+	}
+	for _, tip in ipairs(tips) do
+		toast(tip[1], tip[2])
+		task.wait(4.2)
+	end
+end)
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

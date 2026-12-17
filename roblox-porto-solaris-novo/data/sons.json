@@ -1,0 +1,44 @@
+{
+ "abre": {
+  "dur": 1.41,
+  "hash": "ba2062f339f7",
+  "id": "140633489238179",
+  "mod": "Reviewing",
+  "norm": true
+ },
+ "cai": {
+  "dur": 0.84,
+  "hash": "798aeab9795f",
+  "id": "81119952690512",
+  "mod": "Reviewing",
+  "norm": true
+ },
+ "caneta": {
+  "dur": 0.52,
+  "hash": "2e405ac79fe6",
+  "id": "81705501040975",
+  "mod": "Reviewing",
+  "norm": true
+ },
+ "carimbo": {
+  "dur": 0.52,
+  "hash": "31921e12f850",
+  "id": "134670113964227",
+  "mod": "Reviewing",
+  "norm": true
+ },
+ "folha": {
+  "dur": 0.73,
+  "hash": "6382a791c3bf",
+  "id": "113054440689784",
+  "mod": "Reviewing",
+  "norm": true
+ },
+ "vidro": {
+  "dur": 1.65,
+  "hash": "128010c0e133",
+  "id": "103585194315027",
+  "mod": "Reviewing",
+  "norm": true
+ }
+}

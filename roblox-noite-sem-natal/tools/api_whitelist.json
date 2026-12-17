@@ -1,0 +1,440 @@
+{
+ "_leia": "Lista branca do tools/lint_api.py, gerada do código (--gerar) e conferida contra o API-Dump.json público (MaximumADHD/Roblox-Client-Tracker). Nomes fora do dump NÃO entram: viram erro do lint. 'pendentes' = erros conhecidos só nos arquivos listados (de outra etapa: dono + correção), avisados sem quebrar; em qualquer outro arquivo são erro.",
+ "conferido": {},
+ "enums": {
+  "ActuatorRelativeTo": [
+   "World"
+  ],
+  "ApplyStrokeMode": [
+   "Border"
+  ],
+  "AssetFetchStatus": [
+   "Success"
+  ],
+  "CameraType": [
+   "Custom",
+   "Scriptable"
+  ],
+  "CollisionFidelity": [
+   "Box",
+   "Hull"
+  ],
+  "DevCameraOcclusionMode": [
+   "Invisicam",
+   "Zoom"
+  ],
+  "DevTouchCameraMovementMode": [
+   "Classic"
+  ],
+  "FillDirection": [
+   "Horizontal"
+  ],
+  "Font": [
+   "Creepster",
+   "Fantasy",
+   "Gotham",
+   "GothamBlack",
+   "GothamBold",
+   "GothamMedium",
+   "IndieFlower",
+   "Merriweather"
+  ],
+  "HumanoidDisplayDistanceType": [
+   "None"
+  ],
+  "InfoType": [
+   "GamePass",
+   "Product"
+  ],
+  "KeyCode": [
+   "ButtonA",
+   "ButtonL3",
+   "ButtonStart",
+   "E",
+   "F",
+   "KeypadEnter",
+   "LeftShift",
+   "Q",
+   "Return",
+   "RightShift",
+   "Space"
+  ],
+  "Material": [
+   "Air",
+   "Asphalt",
+   "Brick",
+   "Cobblestone",
+   "Concrete",
+   "CorrodedMetal",
+   "DiamondPlate",
+   "Fabric",
+   "Glass",
+   "Grass",
+   "Ground",
+   "Ice",
+   "LeafyGrass",
+   "Marble",
+   "Metal",
+   "Neon",
+   "Rubber",
+   "Slate",
+   "SmoothPlastic",
+   "Snow",
+   "Water",
+   "Wood",
+   "WoodPlanks"
+  ],
+  "MeshType": [
+   "Sphere"
+  ],
+  "ModelStreamingMode": [
+   "Atomic",
+   "Persistent"
+  ],
+  "NormalId": [
+   "Back",
+   "Bottom",
+   "Front",
+   "Left",
+   "Right",
+   "Top"
+  ],
+  "OrientationAlignmentMode": [
+   "OneAttachment"
+  ],
+  "PartType": [
+   "Ball",
+   "Block",
+   "Cylinder"
+  ],
+  "ParticleEmitterShape": [
+   "Box"
+  ],
+  "ParticleEmitterShapeStyle": [
+   "Volume"
+  ],
+  "ParticleOrientation": [
+   "VelocityParallel",
+   "VelocityPerpendicular"
+  ],
+  "PathStatus": [
+   "Success"
+  ],
+  "ProductPurchaseDecision": [
+   "NotProcessedYet",
+   "PurchaseGranted"
+  ],
+  "ProximityPromptInputType": [
+   "Touch"
+  ],
+  "ProximityPromptStyle": [
+   "Custom"
+  ],
+  "RaycastFilterType": [
+   "Exclude",
+   "Include"
+  ],
+  "RenderPriority": [
+   "Camera"
+  ],
+  "RollOffMode": [
+   "InverseTapered"
+  ],
+  "ScaleType": [
+   "Crop",
+   "Fit",
+   "Stretch",
+   "Tile"
+  ],
+  "ScrollingDirection": [
+   "X"
+  ],
+  "SortOrder": [
+   "LayoutOrder"
+  ],
+  "SurfaceGuiSizingMode": [
+   "PixelsPerStud"
+  ],
+  "SurfaceType": [
+   "Smooth"
+  ],
+  "TextXAlignment": [
+   "Center",
+   "Left",
+   "Right"
+  ],
+  "TextYAlignment": [
+   "Top"
+  ],
+  "UserInputType": [
+   "MouseButton1",
+   "MouseButton2",
+   "Touch"
+  ],
+  "ZIndexBehavior": [
+   "Sibling"
+  ]
+ },
+ "classes": [
+  "AssetService",
+  "Attachment",
+  "BillboardGui",
+  "BindableFunction",
+  "Camera",
+  "Clouds",
+  "ColorCorrectionEffect",
+  "ContentProvider",
+  "DataStoreService",
+  "Decal",
+  "EqualizerSoundEffect",
+  "Folder",
+  "Frame",
+  "GuiService",
+  "HttpService",
+  "ImageLabel",
+  "InsertService",
+  "Lighting",
+  "MarketplaceService",
+  "MeshPart",
+  "Model",
+  "Part",
+  "ParticleEmitter",
+  "PathfindingModifier",
+  "PathfindingService",
+  "PhysicsService",
+  "PitchShiftSoundEffect",
+  "Players",
+  "PointLight",
+  "ProximityPrompt",
+  "ProximityPromptService",
+  "RemoteEvent",
+  "ReplicatedFirst",
+  "ReplicatedStorage",
+  "RunService",
+  "ScreenGui",
+  "Seat",
+  "ServerStorage",
+  "Sky",
+  "Sound",
+  "SoundGroup",
+  "SoundService",
+  "SpawnLocation",
+  "SpotLight",
+  "StarterPlayer",
+  "SurfaceGui",
+  "TeleportOptions",
+  "TeleportService",
+  "TextButton",
+  "TextChatService",
+  "TextLabel",
+  "Tool",
+  "UICorner",
+  "UIPadding",
+  "UserInputService",
+  "ViewportFrame",
+  "WedgePart",
+  "WorldModel"
+ ],
+ "propriedades": [
+  "Acceleration",
+  "ActionText",
+  "Active",
+  "Adornee",
+  "Ambient",
+  "AnchorPoint",
+  "Anchored",
+  "Archivable",
+  "AssemblyLinearVelocity",
+  "Attachment0",
+  "AutoButtonColor",
+  "BackgroundColor3",
+  "BackgroundTransparency",
+  "BorderSizePixel",
+  "BottomSurface",
+  "BreakJointsOnDeath",
+  "Brightness",
+  "CFrame",
+  "CameraMaxZoomDistance",
+  "CameraMinZoomDistance",
+  "CameraMode",
+  "CameraSubject",
+  "CameraType",
+  "CanBeDropped",
+  "CanCollide",
+  "CanQuery",
+  "CanTouch",
+  "CanvasSize",
+  "CastShadow",
+  "CelestialBodiesShown",
+  "CollisionGroup",
+  "Color",
+  "Contrast",
+  "CornerRadius",
+  "Cover",
+  "CurrentCamera",
+  "CurveSize1",
+  "Decoration",
+  "Density",
+  "DevCameraOcclusionMode",
+  "DevTouchCameraMode",
+  "DisplayDistanceType",
+  "DisplayOrder",
+  "Duration",
+  "EmissionDirection",
+  "EmissiveStrength",
+  "EmissiveTint",
+  "Enabled",
+  "Face",
+  "FieldOfView",
+  "FillDirection",
+  "FilterType",
+  "Focus",
+  "Font",
+  "Force",
+  "Grip",
+  "Health",
+  "HoldDuration",
+  "IgnoreGuiInset",
+  "Image",
+  "ImageTransparency",
+  "Jump",
+  "KeyboardKeyCode",
+  "Label",
+  "Lifetime",
+  "LightColor",
+  "LightDirection",
+  "LightEmission",
+  "LightInfluence",
+  "Looped",
+  "LowGain",
+  "Massless",
+  "Material",
+  "MaxActivationDistance",
+  "ModelStreamingMode",
+  "MoonAngularSize",
+  "MoonTextureId",
+  "Name",
+  "Neutral",
+  "ObjectText",
+  "Octave",
+  "OnInvoke",
+  "Orientation",
+  "PaddingBottom",
+  "PaddingTop",
+  "Parent",
+  "PassThrough",
+  "PixelsPerStud",
+  "PlaybackSpeed",
+  "Playing",
+  "Position",
+  "PrimaryPart",
+  "ProcessReceipt",
+  "Range",
+  "Rate",
+  "RequiresHandle",
+  "RequiresLineOfSight",
+  "ReservedServerAccessCode",
+  "ResetOnSpawn",
+  "RichText",
+  "RollOffMaxDistance",
+  "RollOffMode",
+  "RotSpeed",
+  "Rotation",
+  "Saturation",
+  "Scale",
+  "ScaleType",
+  "ScrollingDirection",
+  "SeatPart",
+  "Shadows",
+  "Shape",
+  "ShapeStyle",
+  "Sit",
+  "Size",
+  "SizingMode",
+  "SoundGroup",
+  "SoundId",
+  "Speed",
+  "SpreadAngle",
+  "StarCount",
+  "StudsOffset",
+  "Style",
+  "Text",
+  "TextColor3",
+  "TextScaled",
+  "TextSize",
+  "TextStrokeTransparency",
+  "TextTransparency",
+  "TextWrapped",
+  "TextXAlignment",
+  "TextYAlignment",
+  "Texture",
+  "TextureID",
+  "Thickness",
+  "TileSize",
+  "TintColor",
+  "ToolTip",
+  "TopSurface",
+  "Transform",
+  "Transparency",
+  "Visible",
+  "Volume",
+  "WalkSpeed",
+  "WaterColor",
+  "WaterReflectance",
+  "WaterTransparency",
+  "WaterWaveSize",
+  "WaterWaveSpeed",
+  "WorldPivot"
+ ],
+ "restritos": [
+  "AvatarUnificationMode",
+  "EnableSLIMAvatars",
+  "ExpandedTerrain",
+  "ExtendLightRangeTo120",
+  "FilteringEnabled",
+  "FluidForces",
+  "IKControlConstraintSupport",
+  "ImprovedPhysicsReplication",
+  "InputSinkEnabled",
+  "InterpolationThrottling",
+  "LayeredClothingCacheOptimizations",
+  "MapTVRemoteToGamepadKeycodes",
+  "MeshPartHeadsAndAccessories",
+  "MeshStreamingAndImprovedLods",
+  "ModelStreamingBehavior",
+  "NextGenerationReplication",
+  "NextGenerationReplicationAlias",
+  "ParticlesUseDynamicWind",
+  "PathfindingUseImprovedSearch",
+  "PhysicsSteppingMethod",
+  "PlayerCharacterDestroyBehavior",
+  "PlayerScriptsUseInputActionSystem",
+  "PlayerScriptsUseInputActionSystemAlias",
+  "RejectCharacterDeletions",
+  "RenderingCacheOptimizations",
+  "SandboxedInstanceMode",
+  "SignalBehavior",
+  "SignalBehaviorAlias",
+  "StreamingEnabled",
+  "StreamingEnabledAlias",
+  "Technology",
+  "TouchEventsUseCollisionGroups",
+  "TouchesUseCollisionGroups",
+  "UseFixedSimulation",
+  "UseFixedSimulationAlias",
+  "UseNewLuauTypeSolver",
+  "ValidateEnabledProximityPrompt"
+ ],
+ "pendentes": {},
+ "campos": [
+  "Esconderijos",
+  "FilterDescendantsInstances",
+  "FilterType",
+  "IgnoreWater",
+  "Jogadores",
+  "Medo",
+  "Modelos",
+  "Portas",
+  "Vila"
+ ]
+}

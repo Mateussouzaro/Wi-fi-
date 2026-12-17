@@ -1,0 +1,194 @@
+{
+ "universo": "10781751037",
+ "lugar": "116965007626839",
+ "versao": 6,
+ "ok": true,
+ "sha256": "ab04d9cb9cbae8b5b630ed86bcc5a1fa81608e59ed3019a63f485ca058f50881",
+ "data": "2026-12-14T02:10:16Z",
+ "estado": "COMPLETE",
+ "erroTarefa": null,
+ "smoke": {
+  "ok": true,
+  "log": [],
+  "checks": [
+   {
+    "nome": "doca montada",
+    "ok": true
+   },
+   {
+    "nome": "SpawnLocation presente",
+    "ok": true
+   },
+   {
+    "nome": "terreno com água",
+    "ok": true,
+    "detalhe": "154 blocos, 887292 voxels"
+   },
+   {
+    "nome": "Diagnostico.erros vazio",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "água no centro do rio nos 7 pontos",
+    "ok": true,
+    "detalhe": "7"
+   },
+   {
+    "nome": "terra firme na margem",
+    "ok": true,
+    "detalhe": "Enum.Material.LeafyGrass"
+   },
+   {
+    "nome": "água do Terrain configurada",
+    "ok": true
+   },
+   {
+    "nome": "doca com deck e spawn",
+    "ok": true,
+    "detalhe": "46"
+   },
+   {
+    "nome": "prompt Pegar barco",
+    "ok": true
+   },
+   {
+    "nome": "malha do barco carrega (InsertService)",
+    "ok": true,
+    "detalhe": "ok, 8 MeshParts"
+   },
+   {
+    "nome": "spawner cria o barco do jogador falso",
+    "ok": true,
+    "detalhe": "Barco_-1"
+   },
+   {
+    "nome": "barco com a malha (não a reserva)",
+    "ok": true,
+    "detalhe": "malha"
+   },
+   {
+    "nome": "segundo pedido recusado (espera)",
+    "ok": true,
+    "detalhe": "espera"
+   },
+   {
+    "nome": "flutua no calado após 3 s",
+    "ok": true,
+    "detalhe": "fundo -0.51, alvo -0.50"
+   },
+   {
+    "nome": "parado e em pé",
+    "ok": true,
+    "detalhe": "v 0.04, up 1.000"
+   },
+   {
+    "nome": "sair remove o barco",
+    "ok": true
+   },
+   {
+    "nome": "pesca: serviço iniciado",
+    "ok": true
+   },
+   {
+    "nome": "pesca: carpa é a malha com ossos e SurfaceAppearance",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, SA true"
+   },
+   {
+    "nome": "pesca: vara é a malha",
+    "ok": true,
+    "detalhe": "malha"
+   },
+   {
+    "nome": "pesca: peixeiro com prompt",
+    "ok": true
+   },
+   {
+    "nome": "pesca: lance na água aceito",
+    "ok": true,
+    "detalhe": "120, 0, 11.367914199829102"
+   },
+   {
+    "nome": "pesca: boia pousou (espera)",
+    "ok": true,
+    "detalhe": "espera"
+   },
+   {
+    "nome": "pesca: fisgada",
+    "ok": true,
+    "detalhe": "fisgada"
+   },
+   {
+    "nome": "pesca: peixe no inventário com peso/raridade válidos",
+    "ok": true,
+    "detalhe": "truta 2.99 kg, raridade 2, 164 passos"
+   },
+   {
+    "nome": "pesca: vender no peixeiro soma o preço",
+    "ok": true,
+    "detalhe": "92 / 92"
+   },
+   {
+    "nome": "Diagnostico.erros vazio no fim",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "nenhum MessageError no log",
+    "ok": true
+   }
+  ],
+  "autoRun": false,
+  "diagnostico": {
+   "terreno": {
+    "agua": 5173,
+    "voxels": 887292,
+    "blocos": 154
+   },
+   "partes": 120,
+   "passos": [
+    "servicos: ok",
+    "remotos: ok",
+    "doca: ok",
+    "mundo: ok",
+    "barcos: ok",
+    "pesca: ok",
+    "jogadores: ok",
+    "laco: ok",
+    "diagnostico: ok"
+   ]
+  },
+  "malha": {
+   "motivo": "ok",
+   "meshparts": 8
+  },
+  "harness": [],
+  "flutuacao": {
+   "massa": 32.61439895629883,
+   "up": 1,
+   "serie": "-0.50 -0.51 -0.52 -0.53 -0.53 -0.54 -0.54 -0.54 -0.53 -0.53 -0.52 -0.51",
+   "alvo": -0.5,
+   "fundoY": -0.5129175186157227,
+   "v": 0.03512101247906685
+  },
+  "erros": [],
+  "pesca": {
+   "peixe": {
+    "comp": 61,
+    "raridade": 2,
+    "especie": "truta",
+    "peso": 2.99,
+    "passos": 164
+   },
+   "modelos": {
+    "surface": true,
+    "peixe": "malha",
+    "vara": "malha",
+    "ossos": 7
+   }
+  },
+  "solverFisica": false,
+  "boot_s": 90.3
+ }
+}

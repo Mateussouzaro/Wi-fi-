@@ -1,0 +1,1368 @@
+{
+ "nome": "chale",
+ "story": "NOITE-VILA",
+ "tris_visiveis": 4032,
+ "tris_colisao": 264,
+ "tamanho_studs_roblox": [
+  21.31,
+  21.3,
+  20.99
+ ],
+ "origem": "chão (y = 0) no centro da planta das paredes. Roblox = (x, z, -y) do Blender. Frente da casa (porta principal) = -Z Roblox (LookVector).",
+ "aviso_upload": "O upload Open Cloud pode girar o Model e descarta attachments: encaixe cada MeshPart pelo centro_caixa_roblox/tamanho_roblox deste arquivo e crie portas/esconderijos/luzes pelas posições abaixo.",
+ "partes": {
+  "Tijolo": {
+   "tris": 108,
+   "centro_caixa_roblox": [
+    0.925,
+    10.55,
+    -0.0
+   ],
+   "tamanho_roblox": [
+    20.15,
+    21.1,
+    14.3
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": "vila_tijolo.png",
+   "material_sugerido": "Brick",
+   "colisao": false,
+   "visivel": true
+  },
+  "Madeira": {
+   "tris": 1080,
+   "centro_caixa_roblox": [
+    0.0,
+    9.297,
+    -1.678
+   ],
+   "tamanho_roblox": [
+    20.2,
+    18.594,
+    20.544
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": "vila_madeira.png",
+   "material_sugerido": "Wood",
+   "colisao": false,
+   "visivel": true
+  },
+  "Collision_Floors": {
+   "tris": 48,
+   "centro_caixa_roblox": [
+    0.0,
+    5.28,
+    -2.921
+   ],
+   "tamanho_roblox": [
+    17.0,
+    11.839,
+    18.842
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": null,
+   "material_sugerido": "SmoothPlastic",
+   "colisao": true,
+   "visivel": false
+  },
+  "Neve": {
+   "tris": 604,
+   "centro_caixa_roblox": [
+    0.226,
+    12.475,
+    -0.719
+   ],
+   "tamanho_roblox": [
+    20.248,
+    17.65,
+    19.521
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": "vila_neve.png",
+   "material_sugerido": "Snow",
+   "colisao": false,
+   "visivel": true
+  },
+  "Door": {
+   "tris": 264,
+   "centro_caixa_roblox": [
+    -3.0,
+    5.2,
+    -6.972
+   ],
+   "tamanho_roblox": [
+    4.28,
+    7.9,
+    0.905
+   ],
+   "pivo_roblox": [
+    -5.14,
+    1.23,
+    -6.8
+   ],
+   "textura": "vila_decor.png",
+   "material_sugerido": "Fabric",
+   "colisao": false,
+   "visivel": true
+  },
+  "Collision_Door": {
+   "tris": 12,
+   "centro_caixa_roblox": [
+    -3.0,
+    5.2,
+    -6.8
+   ],
+   "tamanho_roblox": [
+    4.28,
+    7.9,
+    0.26
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": null,
+   "material_sugerido": "SmoothPlastic",
+   "colisao": true,
+   "visivel": false
+  },
+  "Door_Back": {
+   "tris": 36,
+   "centro_caixa_roblox": [
+    -5.5,
+    5.1,
+    6.8
+   ],
+   "tamanho_roblox": [
+    3.88,
+    7.7,
+    0.56
+   ],
+   "pivo_roblox": [
+    -7.44,
+    1.23,
+    6.8
+   ],
+   "textura": "vila_decor.png",
+   "material_sugerido": "Fabric",
+   "colisao": false,
+   "visivel": true
+  },
+  "Collision_Door_Back": {
+   "tris": 12,
+   "centro_caixa_roblox": [
+    -5.5,
+    5.1,
+    6.8
+   ],
+   "tamanho_roblox": [
+    3.88,
+    7.7,
+    0.26
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": null,
+   "material_sugerido": "SmoothPlastic",
+   "colisao": true,
+   "visivel": false
+  },
+  "Vidro": {
+   "tris": 112,
+   "centro_caixa_roblox": [
+    0.0,
+    6.0,
+    -0.0
+   ],
+   "tamanho_roblox": [
+    17.5,
+    4.6,
+    13.5
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": "vila_vidro.png",
+   "material_sugerido": "Glass",
+   "colisao": false,
+   "visivel": true
+  },
+  "Collision_Walls": {
+   "tris": 132,
+   "centro_caixa_roblox": [
+    0.0,
+    6.2,
+    -0.0
+   ],
+   "tamanho_roblox": [
+    18.0,
+    10.0,
+    14.0
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": null,
+   "material_sugerido": "SmoothPlastic",
+   "colisao": true,
+   "visivel": false
+  },
+  "Decor": {
+   "tris": 848,
+   "centro_caixa_roblox": [
+    0.019,
+    11.1,
+    -1.241
+   ],
+   "tamanho_roblox": [
+    20.662,
+    20.1,
+    19.521
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": "vila_decor.png",
+   "material_sugerido": "Fabric",
+   "colisao": false,
+   "visivel": true
+  },
+  "Collision_Furniture": {
+   "tris": 60,
+   "centro_caixa_roblox": [
+    -0.125,
+    5.2,
+    0.025
+   ],
+   "tamanho_roblox": [
+    17.25,
+    8.0,
+    12.95
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": null,
+   "material_sugerido": "SmoothPlastic",
+   "colisao": true,
+   "visivel": false
+  },
+  "HidingSpot_Bed": {
+   "tris": 168,
+   "centro_caixa_roblox": [
+    6.4,
+    3.8,
+    2.6
+   ],
+   "tamanho_roblox": [
+    4.54,
+    5.2,
+    7.5
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": "vila_decor.png",
+   "material_sugerido": "Fabric",
+   "colisao": false,
+   "visivel": true
+  },
+  "HidingSpot_Wardrobe": {
+   "tris": 168,
+   "centro_caixa_roblox": [
+    3.9,
+    5.35,
+    -5.1
+   ],
+   "tamanho_roblox": [
+    4.8,
+    8.3,
+    2.9
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": "vila_decor.png",
+   "material_sugerido": "Fabric",
+   "colisao": false,
+   "visivel": true
+  },
+  "Telhado": {
+   "tris": 72,
+   "centro_caixa_roblox": [
+    0.0,
+    13.9,
+    -0.926
+   ],
+   "tamanho_roblox": [
+    20.0,
+    9.8,
+    19.147
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": "vila_telhado.png",
+   "material_sugerido": "WoodPlanks",
+   "colisao": false,
+   "visivel": true
+  },
+  "Gelo": {
+   "tris": 316,
+   "centro_caixa_roblox": [
+    0.029,
+    8.219,
+    -0.839
+   ],
+   "tamanho_roblox": [
+    19.9,
+    2.388,
+    18.769
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": "vila_gelo.png",
+   "material_sugerido": "Ice",
+   "colisao": false,
+   "visivel": true
+  },
+  "Luzes_Verde": {
+   "tris": 64,
+   "centro_caixa_roblox": [
+    0.193,
+    13.066,
+    -1.238
+   ],
+   "tamanho_roblox": [
+    20.034,
+    8.992,
+    14.738
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": null,
+   "material_sugerido": "Neon",
+   "colisao": false,
+   "visivel": true,
+   "cor_neon_rgb": [
+    20,
+    191,
+    46
+   ]
+  },
+  "Luzes_Amarelo": {
+   "tris": 72,
+   "centro_caixa_roblox": [
+    0.775,
+    12.676,
+    -0.886
+   ],
+   "tamanho_roblox": [
+    18.869,
+    8.212,
+    15.447
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": null,
+   "material_sugerido": "Neon",
+   "colisao": false,
+   "visivel": true,
+   "cor_neon_rgb": [
+    255,
+    158,
+    38
+   ]
+  },
+  "Luzes_Azul": {
+   "tris": 56,
+   "centro_caixa_roblox": [
+    1.363,
+    12.732,
+    -1.949
+   ],
+   "tamanho_roblox": [
+    17.694,
+    8.099,
+    13.321
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": null,
+   "material_sugerido": "Neon",
+   "colisao": false,
+   "visivel": true,
+   "cor_neon_rgb": [
+    38,
+    76,
+    255
+   ]
+  },
+  "Luzes_Vermelho": {
+   "tris": 64,
+   "centro_caixa_roblox": [
+    5.758,
+    13.122,
+    -0.176
+   ],
+   "tamanho_roblox": [
+    8.9,
+    8.88,
+    16.864
+   ],
+   "pivo_roblox": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "textura": null,
+   "material_sugerido": "Neon",
+   "colisao": false,
+   "visivel": true,
+   "cor_neon_rgb": [
+    255,
+    23,
+    13
+   ]
+  }
+ },
+ "portas": [
+  {
+   "nome": "Door",
+   "dobradica_roblox": [
+    -5.14,
+    1.23,
+    -6.8
+   ],
+   "eixo_roblox": [
+    0,
+    1,
+    0
+   ],
+   "largura": 4.28,
+   "altura": 7.9,
+   "espessura": 0.26,
+   "abre_para_roblox": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "centro_fechada_roblox": [
+    -3.0,
+    5.2,
+    -6.8
+   ],
+   "fora_roblox": [
+    -3.0,
+    3.7,
+    -9.75
+   ]
+  },
+  {
+   "nome": "Door_Back",
+   "dobradica_roblox": [
+    -7.44,
+    1.23,
+    6.8
+   ],
+   "eixo_roblox": [
+    0,
+    1,
+    0
+   ],
+   "largura": 3.88,
+   "altura": 7.7,
+   "espessura": 0.26,
+   "abre_para_roblox": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "centro_fechada_roblox": [
+    -5.5,
+    5.1,
+    6.8
+   ],
+   "fora_roblox": [
+    -5.5,
+    3.7,
+    9.75
+   ]
+  }
+ ],
+ "esconderijos": [
+  {
+   "nome": "HidingSpot_Bed",
+   "tipo": "debaixo_da_cama",
+   "centro_roblox": [
+    6.4,
+    2.1,
+    2.3
+   ],
+   "entrada_roblox": [
+    2.7,
+    1.2,
+    2.3
+   ],
+   "tamanho_vao": [
+    3.6,
+    1.8,
+    6.6
+   ],
+   "frente_roblox": [
+    -1.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "nome": "HidingSpot_Wardrobe",
+   "tipo": "guarda_roupa",
+   "centro_roblox": [
+    3.9,
+    4.4,
+    -5.15
+   ],
+   "entrada_roblox": [
+    3.9,
+    1.2,
+    -2.05
+   ],
+   "tamanho_vao": [
+    4.0,
+    6.8,
+    2.2
+   ],
+   "frente_roblox": [
+    -0.0,
+    0.0,
+    1.0
+   ]
+  }
+ ],
+ "comodos": [
+  {
+   "nome": "sala_cozinha",
+   "centro_roblox": [
+    -3.8,
+    1.2,
+    -0.0
+   ],
+   "tamanho": [
+    10.0,
+    9.4,
+    13
+   ]
+  },
+  {
+   "nome": "quarto",
+   "centro_roblox": [
+    5.3,
+    1.2,
+    -0.0
+   ],
+   "tamanho": [
+    7.0,
+    9.4,
+    13
+   ]
+  }
+ ],
+ "spawn_frente_roblox": [
+  -3.0,
+  0.0,
+  -16.0
+ ],
+ "luzes": {
+  "lampadas_por_cor_roblox": {
+   "Verde": [
+    [
+     -9.717,
+     8.97,
+     -8.5
+    ],
+    [
+     2.65,
+     8.77,
+     -8.5
+    ],
+    [
+     6.917,
+     8.782,
+     -8.5
+    ],
+    [
+     10.1,
+     9.806,
+     -8.146
+    ],
+    [
+     10.1,
+     15.039,
+     -2.479
+    ],
+    [
+     10.1,
+     17.322,
+     0.354
+    ],
+    [
+     10.1,
+     14.317,
+     3.188
+    ],
+    [
+     10.1,
+     11.622,
+     6.021
+    ]
+   ],
+   "Amarelo": [
+    [
+     -8.55,
+     8.77,
+     -8.5
+    ],
+    [
+     3.883,
+     8.97,
+     -8.5
+    ],
+    [
+     7.883,
+     8.782,
+     -8.5
+    ],
+    [
+     10.1,
+     10.392,
+     -7.438
+    ],
+    [
+     10.1,
+     12.931,
+     -4.604
+    ],
+    [
+     10.1,
+     15.781,
+     -1.771
+    ],
+    [
+     10.1,
+     16.542,
+     1.062
+    ],
+    [
+     10.1,
+     13.614,
+     3.896
+    ],
+    [
+     10.1,
+     10.997,
+     6.729
+    ]
+   ],
+   "Azul": [
+    [
+     -7.383,
+     8.97,
+     -8.5
+    ],
+    [
+     8.85,
+     8.882,
+     -8.5
+    ],
+    [
+     10.1,
+     10.997,
+     -6.729
+    ],
+    [
+     10.1,
+     13.614,
+     -3.896
+    ],
+    [
+     10.1,
+     16.542,
+     -1.062
+    ],
+    [
+     10.1,
+     15.781,
+     1.771
+    ],
+    [
+     10.1,
+     12.931,
+     4.604
+    ]
+   ],
+   "Vermelho": [
+    [
+     1.417,
+     8.97,
+     -8.5
+    ],
+    [
+     5.95,
+     8.882,
+     -8.5
+    ],
+    [
+     9.817,
+     9.082,
+     -8.5
+    ],
+    [
+     10.1,
+     11.622,
+     -6.021
+    ],
+    [
+     10.1,
+     14.317,
+     -3.188
+    ],
+    [
+     10.1,
+     17.322,
+     -0.354
+    ],
+    [
+     10.1,
+     12.267,
+     5.312
+    ],
+    [
+     10.1,
+     9.806,
+     8.146
+    ]
+   ]
+  },
+  "pointlight_sugeridas_roblox": [
+   [
+    -9.717,
+    8.97,
+    -8.5
+   ],
+   [
+    10.1,
+    15.039,
+    -2.479
+   ],
+   [
+    -8.55,
+    8.77,
+    -8.5
+   ],
+   [
+    10.1,
+    12.931,
+    -4.604
+   ],
+   [
+    10.1,
+    10.997,
+    6.729
+   ],
+   [
+    10.1,
+    13.614,
+    -3.896
+   ],
+   [
+    1.417,
+    8.97,
+    -8.5
+   ],
+   [
+    10.1,
+    14.317,
+    -3.188
+   ]
+  ],
+  "cores_neon_rgb": {
+   "Vermelho": [
+    255,
+    23,
+    13
+   ],
+   "Verde": [
+    20,
+    191,
+    46
+   ],
+   "Amarelo": [
+    255,
+    158,
+    38
+   ],
+   "Azul": [
+    38,
+    76,
+    255
+   ]
+  },
+  "dica": "Luzes_<cor> = Material Neon; no máximo ~8 PointLights (Range 8, Brightness 1.5) nas posições sugeridas."
+ },
+ "colisao": [
+  {
+   "nome": "Collision_Floors",
+   "parte": "Collision_Floors",
+   "cframe_roblox": [
+    0.0,
+    1.0,
+    -0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    17.0,
+    0.4,
+    13.0
+   ]
+  },
+  {
+   "nome": "Collision_Floors",
+   "parte": "Collision_Floors",
+   "cframe_roblox": [
+    0.0,
+    11.0,
+    -0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    17.0,
+    0.4,
+    13.0
+   ]
+  },
+  {
+   "nome": "Collision_Door",
+   "parte": "Collision_Door",
+   "cframe_roblox": [
+    -3.0,
+    5.2,
+    -6.8,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    4.28,
+    7.9,
+    0.26
+   ]
+  },
+  {
+   "nome": "Collision_Door_Back",
+   "parte": "Collision_Door_Back",
+   "cframe_roblox": [
+    -5.5,
+    5.1,
+    6.8,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    3.88,
+    7.7,
+    0.26
+   ]
+  },
+  {
+   "nome": "parede_frente",
+   "parte": "Collision_Walls",
+   "cframe_roblox": [
+    -7.1,
+    6.2,
+    -6.75,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    3.8,
+    10.0,
+    0.5
+   ]
+  },
+  {
+   "nome": "parede_frente",
+   "parte": "Collision_Walls",
+   "cframe_roblox": [
+    -3.0,
+    10.2,
+    -6.75,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    4.4,
+    2.0,
+    0.5
+   ]
+  },
+  {
+   "nome": "parede_frente",
+   "parte": "Collision_Walls",
+   "cframe_roblox": [
+    4.1,
+    6.2,
+    -6.75,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    9.8,
+    10.0,
+    0.5
+   ]
+  },
+  {
+   "nome": "parede_fundos",
+   "parte": "Collision_Walls",
+   "cframe_roblox": [
+    -8.25,
+    6.2,
+    6.75,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    1.5,
+    10.0,
+    0.5
+   ]
+  },
+  {
+   "nome": "parede_fundos",
+   "parte": "Collision_Walls",
+   "cframe_roblox": [
+    -5.5,
+    10.1,
+    6.75,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    4.0,
+    2.2,
+    0.5
+   ]
+  },
+  {
+   "nome": "parede_fundos",
+   "parte": "Collision_Walls",
+   "cframe_roblox": [
+    2.75,
+    6.2,
+    6.75,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    12.5,
+    10.0,
+    0.5
+   ]
+  },
+  {
+   "nome": "parede_esquerda",
+   "parte": "Collision_Walls",
+   "cframe_roblox": [
+    -8.75,
+    6.2,
+    -0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    0.5,
+    10.0,
+    13.0
+   ]
+  },
+  {
+   "nome": "parede_direita",
+   "parte": "Collision_Walls",
+   "cframe_roblox": [
+    8.75,
+    6.2,
+    -0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    0.5,
+    10.0,
+    13.0
+   ]
+  },
+  {
+   "nome": "parede_interna",
+   "parte": "Collision_Walls",
+   "cframe_roblox": [
+    1.5,
+    6.0,
+    3.75,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    0.35,
+    9.6,
+    5.5
+   ]
+  },
+  {
+   "nome": "parede_interna",
+   "parte": "Collision_Walls",
+   "cframe_roblox": [
+    1.5,
+    10.0,
+    -1.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    0.35,
+    1.6,
+    4.0
+   ]
+  },
+  {
+   "nome": "parede_interna",
+   "parte": "Collision_Walls",
+   "cframe_roblox": [
+    1.5,
+    6.0,
+    -4.75,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    0.35,
+    9.6,
+    3.5
+   ]
+  },
+  {
+   "nome": "Collision_Furniture",
+   "parte": "Collision_Furniture",
+   "cframe_roblox": [
+    -8.05,
+    3.4,
+    -3.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    1.4,
+    4.4,
+    4.0
+   ]
+  },
+  {
+   "nome": "Collision_Furniture",
+   "parte": "Collision_Furniture",
+   "cframe_roblox": [
+    -0.55,
+    2.8,
+    5.55,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    3.7,
+    3.2,
+    1.9
+   ]
+  },
+  {
+   "nome": "Collision_Furniture",
+   "parte": "Collision_Furniture",
+   "cframe_roblox": [
+    -3.5,
+    2.65,
+    -1.8,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    3.4,
+    2.9,
+    2.4
+   ]
+  },
+  {
+   "nome": "cama",
+   "parte": "Collision_Furniture",
+   "cframe_roblox": [
+    6.4,
+    4.0,
+    2.6,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    4.2,
+    1.4,
+    7.4
+   ]
+  },
+  {
+   "nome": "guarda_roupa",
+   "parte": "Collision_Furniture",
+   "cframe_roblox": [
+    3.9,
+    5.2,
+    -5.15,
+    -1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "tamanho_roblox": [
+    4.4,
+    8.0,
+    2.6
+   ]
+  },
+  {
+   "nome": "Collision_Floors",
+   "parte": "Collision_Floors",
+   "cframe_roblox": [
+    -3.0,
+    1.0,
+    -8.6,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tamanho_roblox": [
+    7.0,
+    0.4,
+    3.2
+   ]
+  },
+  {
+   "nome": "degraus",
+   "parte": "Collision_Floors",
+   "cframe_roblox": [
+    -3.0,
+    0.3,
+    -11.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.89443,
+    0.44721,
+    0.0,
+    -0.44721,
+    0.89443
+   ],
+   "tamanho_roblox": [
+    5.0,
+    0.8,
+    2.6
+   ]
+  }
+ ],
+ "colisao_dica": "Collision_* = proxies (Transparency 1, CanCollide true); todas as outras MeshParts CanCollide false. A lista 'colisao' tem as mesmas caixas como CFrame/Size para montar Parts se preferir."
+}

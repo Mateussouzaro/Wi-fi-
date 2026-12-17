@@ -1,0 +1,63 @@
+{
+ "chave": "esturjao_ancestral",
+ "nome": "Esturjão Ancestral",
+ "tris": 3620,
+ "textura_cor": [
+  1024,
+  1024,
+  "RGBA (alpha = membrana)"
+ ],
+ "textura_normal": [
+  1024,
+  1024,
+  "OpenGL tangente"
+ ],
+ "textura_rugosidade": [
+  1024,
+  1024,
+  "G = rugosidade, B = metal"
+ ],
+ "emissivo": false,
+ "ossos": [
+  "Root",
+  "Head",
+  "Spine1",
+  "Spine2",
+  "Spine3",
+  "Spine4",
+  "Tail"
+ ],
+ "influencias_max": 2,
+ "comprimento_studs": 7.8,
+ "frente": "Blender +Y = Roblox -Z",
+ "nado": {
+  "freq_hz": 0.6,
+  "fase_rad": 0.95,
+  "amp_rad": {
+   "Head": -0.03,
+   "Spine1": 0.035,
+   "Spine2": 0.06,
+   "Spine3": 0.09,
+   "Spine4": 0.13,
+   "Tail": 0.2
+  }
+ },
+ "especie": {
+  "cientifico": "fictício (inspirado em Huso huso / Acipenser sturio)",
+  "comprimento_cm": [
+   150,
+   400
+  ],
+  "peso_kg": [
+   40,
+   400
+  ],
+  "raridade": "Mítico",
+  "regiao": "Deep Waters"
+ },
+ "dims_studs_xyz": [
+  1.134,
+  7.669,
+  2.03
+ ]
+}

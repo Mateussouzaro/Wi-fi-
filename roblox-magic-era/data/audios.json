@@ -1,0 +1,152 @@
+{
+ "cap1": {
+  "dur": 10.95,
+  "hash": "a3459832f7e4",
+  "id": "99945559231779",
+  "mod": "Reviewing"
+ },
+ "cap2": {
+  "dur": 12.72,
+  "hash": "c52f69822d57",
+  "id": "101529859054915",
+  "mod": "Reviewing"
+ },
+ "cap3": {
+  "dur": 9.8,
+  "hash": "357dabebe72a",
+  "id": "110872242480628",
+  "mod": "Reviewing"
+ },
+ "cap4": {
+  "dur": 12.49,
+  "hash": "12a983961774",
+  "id": "140350976243521",
+  "mod": "Reviewing"
+ },
+ "epilogo": {
+  "dur": 10.63,
+  "hash": "eab3dbc677e9",
+  "id": "83695020059367",
+  "mod": "Reviewing"
+ },
+ "mus_aurelia": {
+  "dur": 120.03,
+  "hash": "ee33e9dd8a91",
+  "id": "126945706194964",
+  "mod": "Reviewing"
+ },
+ "mus_chefe": {
+  "dur": 90.1,
+  "hash": "b57316dc012d",
+  "id": "81722892891283",
+  "mod": "Reviewing"
+ },
+ "mus_menu": {
+  "dur": 80.09,
+  "hash": "b5c2258f06ac",
+  "id": "131717797427166",
+  "mod": "Reviewing"
+ },
+ "mus_noite": {
+  "dur": 100.02,
+  "hash": "109d48661785",
+  "id": "90986385992057",
+  "mod": "Reviewing"
+ },
+ "mus_vale": {
+  "dur": 120.03,
+  "hash": "7485c585ab10",
+  "id": "119947181690099",
+  "mod": "Reviewing"
+ },
+ "prologo1": {
+  "dur": 10.76,
+  "hash": "060336cc5cbc",
+  "id": "130080004117303",
+  "mod": "Reviewing"
+ },
+ "prologo2": {
+  "dur": 8.18,
+  "hash": "910210b8d30d",
+  "id": "131978037897697",
+  "mod": "Reviewing"
+ },
+ "prologo3": {
+  "dur": 10.03,
+  "hash": "8b56c7cb736e",
+  "id": "97983560017891",
+  "mod": "Reviewing"
+ },
+ "prologo4": {
+  "dur": 9.8,
+  "hash": "320213fc8708",
+  "id": "118308654427549",
+  "mod": "Reviewing"
+ },
+ "prologo5": {
+  "dur": 7.71,
+  "hash": "8be433bfb379",
+  "id": "109622021079300",
+  "mod": "Reviewing"
+ },
+ "sfx_armadura": {
+  "dur": 3.53,
+  "hash": "f0fcf165a9e8",
+  "id": "116416138912658",
+  "mod": "Reviewing"
+ },
+ "sfx_colapso": {
+  "dur": 4.05,
+  "hash": "210093f56fe5",
+  "id": "76070035506333",
+  "mod": "Reviewing"
+ },
+ "sfx_cranio": {
+  "dur": 3.03,
+  "hash": "2b67f4071d30",
+  "id": "107020589992852",
+  "mod": "Reviewing"
+ },
+ "sfx_eclipse": {
+  "dur": 3.03,
+  "hash": "83481ac4db32",
+  "id": "125745896737153",
+  "mod": "Reviewing"
+ },
+ "sfx_finalizar": {
+  "dur": 2.51,
+  "hash": "509971f3958a",
+  "id": "92491166643357",
+  "mod": "Reviewing"
+ },
+ "sfx_livro": {
+  "dur": 3.03,
+  "hash": "18b33f9195af",
+  "id": "101380769393798",
+  "mod": "Reviewing"
+ },
+ "sfx_ossos": {
+  "dur": 3.03,
+  "hash": "a7c44f634fe0",
+  "id": "77649868153339",
+  "mod": "Reviewing"
+ },
+ "sfx_pedra": {
+  "dur": 3.03,
+  "hash": "b90b7fbb9a86",
+  "id": "118262529540073",
+  "mod": "Reviewing"
+ },
+ "sfx_uivo": {
+  "dur": 3.03,
+  "hash": "b5421a1f7ebe",
+  "id": "130214981688864",
+  "mod": "Reviewing"
+ },
+ "voz_finalizacao": {
+  "dur": 1.1,
+  "hash": "11aaa09ee869",
+  "id": "112260772653202",
+  "mod": "Reviewing"
+ }
+}

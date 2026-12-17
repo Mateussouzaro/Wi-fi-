@@ -1,0 +1,261 @@
+{
+ "universo": "10781751037",
+ "lugar": "116965007626839",
+ "versao": 14,
+ "data": "2026-12-14T03:09:19Z",
+ "sonda": {
+  "agua": {
+   "WaterTransparency": 0.6200000047683716,
+   "WaterReflectance": 0.30000001192092896,
+   "WaterColor": [
+    20,
+    72,
+    60
+   ],
+   "WaterWaveSize": 0.30000001192092896,
+   "Decoration": true,
+   "WaterWaveSpeed": 9,
+   "GrassLength": 0.699999988079071
+  },
+  "vegetacao": {
+   "malhas": 719,
+   "tris": 562884,
+   "betulas": 35,
+   "abetos": 104,
+   "pedras": 78,
+   "chao": {
+    "raycast": 686,
+    "puro": 1
+   },
+   "instancias": 884,
+   "arvores": 160,
+   "juncos": 88,
+   "ninfeias": 32,
+   "samambaias": 110
+  },
+  "celulas": 673832,
+  "boot": {
+   "terreno": {
+    "agua": 4917,
+    "efeitos": {
+     "borrifo": 6,
+     "ondulacao": 14,
+     "cachoeira": 2,
+     "espuma": 10,
+     "emissores": 32
+    },
+    "blocos": 154,
+    "voxels": 887292
+   },
+   "erros": [],
+   "s": 15.2,
+   "passos": [
+    "servicos: ok",
+    "remotos: ok",
+    "doca: ok",
+    "mundo: ok",
+    "barcos: ok",
+    "pesca: ok",
+    "jogadores: ok",
+    "vegetacao: ok",
+    "laco: ok",
+    "diagnostico: ok"
+   ]
+  },
+  "autoRun": false,
+  "scripts": 9,
+  "histTudo": {
+   "colunas": 8925,
+   "divergencias": {
+    "terraNoRio": 0,
+    "vazio": 0,
+    "aguaEmTerra": 0,
+    "rasoSeco": 108
+   },
+   "topo": {
+    "Grass": 1870,
+    "Rock": 1067,
+    "Sand": 38,
+    "Limestone": 79,
+    "Water": 600,
+    "LeafyGrass": 2408,
+    "Ground": 1018,
+    "Slate": 953,
+    "Snow": 892
+   }
+  },
+  "identidade": "jogo",
+  "histDoca": {
+   "colunas": 1536,
+   "divergencias": {
+    "terraNoRio": 0,
+    "vazio": 0,
+    "aguaEmTerra": 0,
+    "rasoSeco": 72
+   },
+   "topo": {
+    "LeafyGrass": 405,
+    "Rock": 67,
+    "Slate": 12,
+    "Sand": 18,
+    "Water": 333,
+    "Grass": 497,
+    "Ground": 145,
+    "Limestone": 59
+   }
+  },
+  "coresMateriais": {
+   "LeafyGrass": [
+    70,
+    94,
+    48
+   ],
+   "Rock": [
+    104,
+    106,
+    104
+   ],
+   "Basalt": [
+    30,
+    30,
+    37
+   ],
+   "Sand": [
+    150,
+    136,
+    106
+   ],
+   "Limestone": [
+    132,
+    126,
+    114
+   ],
+   "Glacier": [
+    101,
+    176,
+    234
+   ],
+   "Slate": [
+    82,
+    86,
+    88
+   ],
+   "Mud": [
+    56,
+    50,
+    40
+   ],
+   "Grass": [
+    92,
+    122,
+    56
+   ],
+   "Ground": [
+    92,
+    80,
+    60
+   ],
+   "Snow": [
+    236,
+    240,
+    246
+   ]
+  },
+  "antes": {
+   "servidorPronto": false,
+   "terrenos": 1,
+   "lighting": {
+    "ClockTime": 10.199999809265137,
+    "FogEnd": 100000,
+    "GeographicLatitude": 38,
+    "EnvironmentDiffuseScale": 0.8500000238418579,
+    "EnvironmentSpecularScale": 0.8999999761581421,
+    "ColorShift_Top": [
+     255,
+     242,
+     219
+    ],
+    "TimeOfDay": "10:12:00",
+    "Ambient": [
+     61,
+     64,
+     66
+    ],
+    "OutdoorAmbient": [
+     120,
+     125,
+     128
+    ],
+    "ExposureCompensation": 0,
+    "Brightness": 2.4000000953674316,
+    "ShadowSoftness": 0.25,
+    "GlobalShadows": true
+   },
+   "celulas": 0,
+   "workspace": {
+    "StreamingIntegrityMode": "Enum.StreamingIntegrityMode.Default",
+    "StreamingTargetRadius": 512,
+    "StreamingMinRadius": 192,
+    "ModelStreamingBehavior": "ilegível: ModelStreamingBehavior is not a valid member of Workspace \"Workspace\"",
+    "StreamOutBehavior": "Enum.StreamOutBehavior.Opportunistic",
+    "StreamingEnabled": true
+   },
+   "filhosLighting": {
+    "WildAtmosfera": {
+     "v": {
+      "Density": 0.27000001072883606,
+      "Decay": [
+       108,
+       128,
+       150
+      ],
+      "Color": [
+       196,
+       211,
+       222
+      ],
+      "Glare": 0.18000000715255737,
+      "Offset": 0.10000000149011612,
+      "Haze": 1.2999999523162842
+     },
+     "classe": "Atmosphere"
+    },
+    "WildCor": {
+     "v": {
+      "Enabled": true,
+      "Saturation": 0.07999999821186066,
+      "Contrast": 0.05999999865889549,
+      "TintColor": [
+       255,
+       250,
+       244
+      ],
+      "Brightness": 0
+     },
+     "classe": "ColorCorrectionEffect"
+    },
+    "WildBloom": {
+     "v": {
+      "Enabled": true,
+      "Threshold": 1.7000000476837158,
+      "Intensity": 0.25,
+      "Size": 24
+     },
+     "classe": "BloomEffect"
+    },
+    "WildFoco": {
+     "classe": "DepthOfFieldEffect"
+    },
+    "WildRaios": {
+     "v": {
+      "Enabled": true,
+      "Intensity": 0.03999999910593033,
+      "Spread": 0.6000000238418579
+     },
+     "classe": "SunRaysEffect"
+    }
+   }
+  },
+  "erros": []
+ }
+}

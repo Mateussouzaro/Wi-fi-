@@ -1,0 +1,251 @@
+{
+ "universo": "10781707792",
+ "lugar": "111847059153946",
+ "versao": 9,
+ "ok": true,
+ "sha256": "db761a3b34870cc07942eac260880dfd7157abf33f5c830fb770986d7732c2da",
+ "data": "2026-12-08T09:02:18Z",
+ "estado": "COMPLETE",
+ "erroTarefa": null,
+ "smoke": {
+  "ok": true,
+  "log": [],
+  "harness": [],
+  "checks": [
+   {
+    "nome": "partes > 2000",
+    "ok": true,
+    "detalhe": "3367"
+   },
+   {
+    "nome": "bases = 10",
+    "ok": true,
+    "detalhe": "10"
+   },
+   {
+    "nome": "SpawnLocation presente",
+    "ok": true
+   },
+   {
+    "nome": "remotos criados",
+    "ok": true,
+    "detalhe": "30"
+   },
+   {
+    "nome": "remotos ligados",
+    "ok": true,
+    "detalhe": "13"
+   },
+   {
+    "nome": "ida e volta do PedirEstado (servidor)",
+    "ok": true,
+    "detalhe": "false/nil"
+   },
+   {
+    "nome": "Diagnostico.erros vazio",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "módulo Carregar iniciou",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "módulo Lona iniciou",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "módulo Arremesso iniciou",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "módulo DonoNPC iniciou",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "módulo Sniper iniciou",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "módulo Barracas iniciou",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "módulo Fusao iniciou",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "remoto Barraca ligado ao handler real",
+    "ok": true,
+    "detalhe": "false/invalido/nil"
+   },
+   {
+    "nome": "remoto Arremesso ligado ao handler real",
+    "ok": true,
+    "detalhe": "false/invalido/nil"
+   },
+   {
+    "nome": "remoto Fusao ligado ao handler real",
+    "ok": true,
+    "detalhe": "false/invalido/nil"
+   },
+   {
+    "nome": "remoto Pegar ligado ao handler real",
+    "ok": true,
+    "detalhe": "false/invalido/nil"
+   },
+   {
+    "nome": "remoto Colecao ligado ao handler real",
+    "ok": true,
+    "detalhe": "false/invalido/nil"
+   },
+   {
+    "nome": "pontos = 50",
+    "ok": true,
+    "detalhe": "50"
+   },
+   {
+    "nome": "poleiros de sniper = 3",
+    "ok": true,
+    "detalhe": "3"
+   },
+   {
+    "nome": "tapetes de barraca = 7",
+    "ok": true,
+    "detalhe": "7"
+   },
+   {
+    "nome": "dono criado no ponto 1",
+    "ok": true
+   },
+   {
+    "nome": "dono nasce no chão",
+    "ok": true,
+    "detalhe": "2.949999988079071"
+   },
+   {
+    "nome": "dono em pé no piso após 3 s de física",
+    "ok": true,
+    "detalhe": "2.949999988079071 / upY 1"
+   },
+   {
+    "nome": "medidor abre na linha (jogador injetado)",
+    "ok": true,
+    "detalhe": "1.8"
+   },
+   {
+    "nome": "soltar reserva um ponto",
+    "ok": true,
+    "detalhe": "ponto 40 faixa 8"
+   },
+   {
+    "nome": "pegar revela a lona com um carroId do catálogo",
+    "ok": true,
+    "detalhe": "dragao_do_asfalto"
+   },
+   {
+    "nome": "carro erguido no personagem",
+    "ok": true
+   },
+   {
+    "nome": "Diagnostico.erros vazio depois do loop",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "nenhum MessageError no log",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "harness sem falha própria",
+    "ok": true,
+    "detalhe": "0"
+   }
+  ],
+  "v2": {
+   "pontos": 50,
+   "poleiros": 3,
+   "dono": {
+    "y": 3,
+    "piso": "Workspace.Mapa.Corredor.Faixa1.Chao",
+    "upY": 1,
+    "altura": 2.949999988079071,
+    "alturaInicial": 2.949999988079071,
+    "deslocou": 0,
+    "estado": "Running"
+   },
+   "tapetes": 7,
+   "pegar": {
+    "carroId": "dragao_do_asfalto",
+    "lona": "dragao_do_asfalto",
+    "raridade": 5
+   },
+   "arremesso": {
+    "pontoId": 40,
+    "p": 80.00000847710504,
+    "faixa": 8,
+    "d": 301.7975559166291
+   }
+  },
+  "erros": [],
+  "diagnostico": {
+   "passos": [
+    "servicos: ok",
+    "remotos: ok",
+    "handlers: ok",
+    "jogadores: ok",
+    "mapa: ok",
+    "reserva: ok",
+    "require/PlayerData: ok",
+    "require/AntiAbuso: ok",
+    "require/Robux: ok",
+    "require/GarageService: ok",
+    "require/Progresso: ok",
+    "require/Renda: ok",
+    "require/Eventos: ok",
+    "require/Upgrades: ok",
+    "require/Carregar: ok",
+    "require/Lona: ok",
+    "require/Arremesso: ok",
+    "require/DonoNPC: ok",
+    "require/Sniper: ok",
+    "require/Barracas: ok",
+    "require/Fusao: ok",
+    "iniciar/PlayerData: ok",
+    "iniciar/AntiAbuso: ok",
+    "iniciar/Robux: ok",
+    "iniciar/GarageService: ok",
+    "iniciar/Progresso: ok",
+    "iniciar/Renda: ok",
+    "iniciar/Eventos: ok",
+    "iniciar/Upgrades: ok",
+    "iniciar/Carregar: ok",
+    "iniciar/Lona: ok",
+    "iniciar/Arremesso: ok",
+    "iniciar/DonoNPC: ok",
+    "iniciar/Sniper: ok",
+    "iniciar/Barracas: ok",
+    "iniciar/Fusao: ok",
+    "modulos: ok",
+    "fila: ok",
+    "decor: ok",
+    "laco: ok",
+    "diagnostico: ok"
+   ],
+   "ligados": 13,
+   "remotos": 30,
+   "bases": 10,
+   "partes": 3367,
+   "spawn": true
+  },
+  "autoRun": false
+ }
+}
