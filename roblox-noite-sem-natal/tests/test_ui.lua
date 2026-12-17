@@ -198,5 +198,39 @@ do
 	for _, k in ipairs({ "floco", "pegadas" }) do if (Ids.imagens[k] or 0) == 0 then table.insert(faltam, k) end end
 	check(#faltam == 0, "ids de som/imagem presentes " .. table.concat(faltam, ","))
 end
+-- NOITE-MEDO: "Intensidade do medo" e "Reduzir sustos" nas configurações; camada do pavor (vinheta, grão, geada, clarão)
+TELA(640, 360)
+ui.modoMovel(true)
+ui.tela("config")
+check(conferir("config medo celular", 640, 360, true) >= 13, "configurações com as 6 linhas e Voltar")
+local n0 = #chamadas
+FIRE(ui.ajustes.medo.mais.Activated)
+FIRE(ui.ajustes.reduzir.mais.Activated)
+check(ui.config.medo == "alta" and ui.config.reduzir == "sim" and #chamadas == n0 + 2 and chamadas[#chamadas][2] == "reduzir", "Intensidade Alta e Reduzir sustos alternam e avisam o cliente")
+FIRE(ui.ajustes.medo.mais.Activated)
+check(ui.config.medo == "normal", "volta para Normal")
+FOTO("noite-medo-config")
+ui.tela("jogo")
+ui.rodada({ rodada = { fase = "JOGANDO", votos = 0, necessarios = 1, agora = 0, jogadores = { { id = 1, estado = "vivo" } } },
+	objetivos = { texto = "Encontre as páginas do diário (1/3)", chaves = 3, totalChaves = 3, paginas = 1, totalPaginas = 3 } }, 1, { [1] = "Voce" })
+local pav = ui.pavorGui
+ui.pavor({ escuro = 0.7, grao = 1, geada = 0 })
+check(pav.Vinheta.ImageTransparency < 0.5 and pav.Geada.ImageTransparency == 1 and pav.Grao.ImageTransparency < 1, "pavor: vinheta escura e grão, sem geada")
+check(pav.Geada.Image:find("rbxassetid://") ~= nil and pav.Vinheta.Image:find("rbxassetid://") ~= nil, "imagens procedurais com id")
+FOTO("noite-medo-vinheta")
+ui.pavor({ escuro = 0.9, grao = 1, geada = 1 })
+check(pav.Geada.ImageTransparency < 0.2, "pavor: geada nas bordas quando ele está muito perto")
+ui.perigo(0.8)
+FOTO("noite-medo-geada")
+ui.perigo(0)
+ui.pavor({ escuro = 0.5, grao = 1, clarao = 0.55, cor = Color3.fromRGB(120, 0, 0) })
+check(pav.Clarao.BackgroundTransparency < 0.5, "pavor: clarão do susto")
+FOTO("noite-medo-susto")
+ui.pavor({})
+check(pav.Vinheta.ImageTransparency == 1 and pav.Geada.ImageTransparency == 1 and pav.Clarao.BackgroundTransparency == 1, "pavor: limpa")
+for _, f in ipairs({ "Assombro.lua", "PrimeiraPessoa.lua" }) do
+	local fn, err = loadfile(L .. f)
+	check(fn ~= nil, f .. " carrega " .. tostring(err))
+end
 FOTOS_IMPRIMIR()
 FIM()

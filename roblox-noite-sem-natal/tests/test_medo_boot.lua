@@ -25,6 +25,7 @@ check(A.Character.Head:FindFirstChild("Lanterna") and A.Character.Head:FindFirst
 P.acao(A, "votar", true) P.acao(B, "votar", true)
 MOCK_TIME = 101 P.passo()
 MOCK_TIME = 101 + Config.RODADA.CONTAGEM_TODOS + 0.1 P.passo()
+check(A.CameraMode == "LockFirstPerson" and A.CameraMaxZoomDistance <= 0.5, "partida: jogador em primeira pessoa travada")
 check(P.r.fase == "JOGANDO" and M.ativo and M.st and M.st.fase == "CALMA", "rodada começou e o diretor está ativo")
 local V = H.ctx.Vila
 check(#V.caixinhas >= 3 and #V.radios >= 2 and #V.bonecos == #Mapa.BONECOS, "caixinhas, rádios e bonecos de neve na vila")
@@ -108,6 +109,9 @@ check(M.diag.sustos == s0 + 1, "virou: susto")
 rodar(math.ceil(ES.SUSTO_MOSTRA * 10) + 3)
 check(not S.aparicao and S.modelo:GetAttribute("Silencioso") == false, "ele some depois do susto (sem dano)")
 check(P.estado(A) == "vivo", "susto não fere")
+check(P.cair(A) and A.CameraMode == "Classic", "caído: câmera livre")
+H.ctx.partida.r.jogadores[-1].estado = "vivo" P.camera(A)
+check(A.CameraMode == "LockFirstPerson", "de pé de novo: primeira pessoa")
 -- pico com perseguição e arrancada avisada
 P.sairEsconderijo(B)
 M.forcar = { alvo = -1, arranque = true, ate = t + 1.5 }

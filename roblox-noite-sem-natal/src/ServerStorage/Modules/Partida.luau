@@ -34,7 +34,11 @@ function Partida.criar(ctx)
 	-- S.pegada (Modules/Pegada, ligada pelo Boot): quem está na mão do Sombra não age, não é alvo, não vence
 	local function preso(plr) return S.pegada ~= nil and S.pegada.de(plr) ~= nil end
 	S.preso = preso
+	local Camera = require(RS.Shared.Camera)
+	--- NOITE-MEDO: primeira pessoa na partida; caído/apagado = câmera livre (aplicado a cada mudança de estado)
+	function S.camera(plr) return Camera.aplicar(plr, ctx.modo, S.estado(plr)) end
 	local function marcar(plr)
+		S.camera(plr)
 		if real(plr) then plr:SetAttribute("Estado", S.estado(plr)) end
 		S.sujo = true
 	end

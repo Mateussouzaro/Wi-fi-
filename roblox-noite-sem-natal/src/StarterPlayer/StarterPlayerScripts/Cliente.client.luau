@@ -13,6 +13,7 @@ local Config = require(Shared.Config)
 local Mapa = require(Shared.Mapa)
 local Respirar = require(Shared.Respirar)
 local Abocanhar = require(Shared.Abocanhar)
+local Camera = require(Shared:WaitForChild("Camera")) -- NOITE-MEDO: primeira pessoa (qual câmera em cada quadro)
 local Interface = require(script.Parent:WaitForChild("Interface"))
 
 local eu = Players.LocalPlayer
@@ -74,6 +75,11 @@ ui = Interface.criar(PG, {
 			Lighting.GlobalShadows = v ~= "baixo"
 		elseif k == "sensibilidade" then
 			UIS.MouseDeltaSensitivity = v
+			eu:SetAttribute("CfgSensibilidade", v) -- toque: PrimeiraPessoa.client escala o arrasto
+		elseif k == "medo" or k == "reduzir" then
+			-- NOITE-MEDO: o servidor decide os sustos; o cliente também corta flashes com "Reduzir sustos"
+			eu:SetAttribute("CfgReduzir", ui.config.reduzir == "sim")
+			Acao:FireServer("medo_cfg", { intensidade = ui.config.medo, reduzir = ui.config.reduzir == "sim" })
 		end
 	end,
 })
@@ -91,6 +97,8 @@ task.spawn(function()
 end)
 UIS.LastInputTypeChanged:Connect(function(t) ui.modoMovel(t == Enum.UserInputType.Touch) end)
 eu:SetAttribute("CfgGraficos", "medio")
+eu:SetAttribute("CfgReduzir", false)
+task.delay(2, function() Acao:FireServer("medo_cfg", { intensidade = ui.config.medo, reduzir = ui.config.reduzir == "sim" }) end)
 
 -- resumo da rodada
 local ultimoResumo = nil
@@ -225,7 +233,11 @@ RunService.RenderStepped:Connect(function(dt)
 	local t = os.clock() - t0
 	local esc = eu:GetAttribute("Escondido")
 	local st = eu:GetAttribute("Estado")
-	if estado.pegou then
+	local qual = Camera.decidir({ tela = ui.telaAtual, voltarPara = ui.voltarPara, pegou = estado.pegou ~= nil, cena = estado.cena ~= nil,
+		escondido = esc and spots[esc] and esc or nil, estado = st, modo = modo() })
+	estado.camera = qual
+	eu:SetAttribute("CameraAtual", qual) -- PrimeiraPessoa.client: braço/lanterna, balanço e FOV só em "primeira"
+	if qual == "pegou" then
 		-- vítima: corte para a mandíbula enchendo a tela, tremor forte e clarão na mordida, depois tela preta com o título
 		local p, CP = estado.pegou, Config.PEGOU
 		local d = os.clock() - p.t0
@@ -237,7 +249,9 @@ RunService.RenderStepped:Connect(function(dt)
 			local k = math.clamp(d / CP.ZOOM.TEMPO, 0, 1)
 			local amp = Abocanhar.tremor(0, CP, true) * (d >= a1 and 1 or 0.35)
 			local r = function() return (math.random() * 2 - 1) * amp end
-			cam.CFrame = p.camIni:Lerp(alvo, 1 - (1 - k) ^ 3) * CFrame.Angles(r(), r(), r() * 0.5)
+			-- primeira pessoa: ele te levanta até a cara (sobe e inclina) antes de fechar na mandíbula
+			local sobe = CFrame.new(0, 1.6 * math.min(1, d / a1), 0) * CFrame.Angles(0, 0, 0.12 * math.sin(math.min(1, d / a1) * math.pi))
+			cam.CFrame = (p.camIni * sobe):Lerp(alvo, 1 - (1 - k) ^ 3) * CFrame.Angles(r(), r(), r() * 0.5)
 			ui.pegou("flash", d >= a1 and 1 - (d - a1) / 0.6 or 0)
 		elseif d < a2 + CP.TELA then
 			ui.pegou("tela")
@@ -247,12 +261,12 @@ RunService.RenderStepped:Connect(function(dt)
 			cam.CameraType = Enum.CameraType.Custom
 			controles(true)
 		end
-	elseif estado.cena then
+	elseif qual == "cena" then
 		cam.CameraType = Enum.CameraType.Scriptable
 		local k = math.clamp((os.clock() - estado.cena) / 6, 0, 1)
 		local I = Mapa.IGREJA
 		cam.CFrame = CFrame.lookAt(Vector3.new(6 - 4 * k, 14 + 6 * k, I.z + 70 - 20 * k), Vector3.new(I.x, 50, I.z + I.frente - 6))
-	elseif ui.telaAtual == "menu" or ui.telaAtual == "config" and ui.voltarPara ~= "saguao" or ui.telaAtual == "creditos" then
+	elseif qual == "menu" then
 		cam.CameraType = Enum.CameraType.Scriptable
 		local a = t * 0.03
 		if modo() == "LOBBY" then
@@ -260,7 +274,7 @@ RunService.RenderStepped:Connect(function(dt)
 		else
 			cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 26 + 10, 22, 96 + math.cos(a) * 8), Vector3.new(0, 18, 0))
 		end
-	elseif esc and spots[esc] then
+	elseif qual == "esconderijo" then
 		local s = spots[esc]
 		cam.CameraType = Enum.CameraType.Scriptable
 		local f = Vector3.new(s.frente.X, 0, s.frente.Z).Unit
@@ -271,6 +285,7 @@ RunService.RenderStepped:Connect(function(dt)
 		cam.CFrame = CFrame.lookAt(olho, olho + (CFrame.Angles(0, giro, 0) * f) + Vector3.new(0, -0.08, 0))
 		ui.escondido(s.tipo, estado.espiar)
 	else
+		-- primeira/caído/espectador/livre: volta à câmera do jogo (Custom; o CameraMode do servidor trava a primeira pessoa)
 		if estado.ultimo and not esc then cam.CameraType = Enum.CameraType.Custom end
 		ui.escondido(nil)
 		if cam.CameraType == Enum.CameraType.Scriptable and ui.telaAtual ~= "menu" then cam.CameraType = Enum.CameraType.Custom end
@@ -284,6 +299,12 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 	estado.ultimo = esc
+	-- NOITE-MEDO: direção da câmera para o servidor (quem olha para o Sombra), ~6 Hz e só quando muda
+	local lv = cam.CFrame.LookVector
+	if os.clock() - (estado.olharEm or 0) > 0.16 and (not estado.olhar or (lv - estado.olhar).Magnitude > 0.04) then
+		estado.olharEm, estado.olhar = os.clock(), lv
+		Acao:FireServer("olhar", lv)
+	end
 	ui.status(eu:GetAttribute("Estamina"), eu:GetAttribute("Bateria"), eu:GetAttribute("Lanterna"), eu:GetAttribute("Correndo"))
 	-- caído: tempo até apagar
 	if st == "caido" or st == "apagado" then

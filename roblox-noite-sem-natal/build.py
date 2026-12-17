@@ -146,6 +146,8 @@ SERVICE_PROPS = {
     # NOITE-FATIA: o arquivo do lugar só define Technology = Future; o resto da noite (lua, névoa, cores) é do
     # Modules/Ambiente em tempo de execução (scripts não podem gravar Technology).
     "Lighting": '<token name="Technology">4</token>',
+    # NOITE-MEDO: primeira pessoa travada (CameraMode 1 = LockFirstPerson); o lobby devolve a câmera livre por jogador
+    "StarterPlayer": '<token name="CameraMode">1</token><float name="CameraMaxZoomDistance">0.5</float>',
 }
 
 ref = iter(f"RBX{i:032X}" for i in range(1, 1000000))

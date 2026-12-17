@@ -210,4 +210,32 @@ for i, bo in ipairs(Mapa.BONECOS) do
 	local p = V3(bo[1], 2, bo[2])
 	check(Mapa.casaEm(p) == nil and Mapa.distRua(bo[1], bo[2]) > 2, "boneco de neve " .. i .. " fora das casas e da rua")
 end
+-- primeira pessoa (pedido do dono): modo de câmera por modo do servidor e estado; volta à primeira pessoa depois de cada sobreposição
+local Cam = require(SHARED.Camera)
+check(Cam.modo("PARTIDA", "vivo").modo == "LockFirstPerson" and Cam.modo("DEV", "escondido").modo == "LockFirstPerson", "partida: primeira pessoa travada")
+check(Cam.modo("PARTIDA", "saguao").modo == "LockFirstPerson", "saguão da partida: primeira pessoa")
+check(Cam.modo("LOBBY").modo == "Classic" and Cam.modo("LOBBY").max > 5, "lobby: câmera livre (vê os outros nos ônibus)")
+check(Cam.modo("PARTIDA", "caido").modo == "Classic" and Cam.modo("PARTIDA", "apagado").modo == "Classic", "caído/apagado: câmera livre para olhar/assistir")
+check(Cam.modo("PARTIDA", "vivo").max <= 0.5, "zoom máximo 0,5 na primeira pessoa")
+local f = {}
+check(Cam.aplicar(f, "PARTIDA", "vivo") and f.CameraMode == "LockFirstPerson", "aplicar no jogador falso")
+Cam.aplicar(f, "PARTIDA", "caido")
+check(f.CameraMode == "Classic", "caiu: livre")
+Cam.aplicar(f, "PARTIDA", "vivo")
+check(f.CameraMode == "LockFirstPerson", "levantou: primeira pessoa de volta")
+local base = { tela = "jogo", estado = "vivo", modo = "PARTIDA" }
+local function com(k, v) local c = table.clone(base) c[k] = v return c end
+check(Cam.decidir(base) == "primeira", "jogando: primeira")
+for _, caso in ipairs({ { "pegou", true, "pegou" }, { "cena", true, "cena" }, { "escondido", "casa1/HidingSpot_Bed", "esconderijo" }, { "tela", "menu", "menu" },
+	{ "tela", "creditos", "menu" }, { "estado", "caido", "caido" }, { "estado", "apagado", "espectador" } }) do
+	local c = com(caso[1], caso[2])
+	check(Cam.decidir(c) == caso[3], "sobreposição " .. caso[3])
+	check(Cam.decidir(base) == "primeira" and not Cam.ROTEIRO[Cam.decidir(base)], "depois de " .. caso[3] .. ": volta à primeira pessoa (Custom)")
+end
+check(Cam.decidir(com("tela", "config")) == "menu" and Cam.decidir({ tela = "config", voltarPara = "saguao", estado = "saguao", modo = "PARTIDA" }) == "primeira", "configurações: menu do título / por cima do jogo")
+check(Cam.decidir({ tela = "lobby", modo = "LOBBY" }) == "livre", "lobby: livre")
+check(Cam.ROTEIRO.pegou and Cam.ROTEIRO.esconderijo and Cam.ROTEIRO.cena and Cam.ROTEIRO.menu and not Cam.ROTEIRO.caido, "câmeras roteirizadas x Custom")
+local b0, b1 = Cam.balanco(0.5, 0, false), Cam.balanco(math.pi / 2, 12, false)
+local b2 = Cam.balanco(math.pi / 2, 21, true)
+check(b0.Magnitude == 0 and b1.Y < 0 and b2.Y < b1.Y, "balanço da cabeça: parado 0, correndo mais forte")
 FIM()

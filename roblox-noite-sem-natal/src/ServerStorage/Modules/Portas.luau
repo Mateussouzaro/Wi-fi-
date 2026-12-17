@@ -32,7 +32,7 @@ function Portas.registrar(b, info, visual, colisao, pasta)
 		pr.ObjectText = "Porta"
 		pr.HoldDuration = 0
 		pr.MaxActivationDistance = 8
-		pr.RequiresLineOfSight = false
+		pr.RequiresLineOfSight = true -- primeira pessoa: só a porta que se vê
 		pr.Style = Enum.ProximityPromptStyle.Custom
 		pr.Parent = colisao
 		e.prompt = pr

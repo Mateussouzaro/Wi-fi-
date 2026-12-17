@@ -31,6 +31,10 @@ local prendendo = false -- prendendo a respiração no esconderijo: o coração 
 local coracaoParadoAte = 0 -- NOITE-PEGOU: o coração da vítima para depois da mordida
 local grito = som("grito", "Efeitos", 1)
 local SINOS = { "sino", "sino_b", "sino_c" }
+-- NOITE-MEDO: silêncio antes do pico (a música some), luzes que ficam vermelhas e morrem, estrela apagada
+local silencioAte = 0
+local assombro = nil -- { pos, raio, t0, dur, morrer }
+local VERMELHO, MORTA = Color3.fromRGB(255, 26, 20), Color3.fromRGB(14, 10, 10)
 
 local function som3D(nome, pos, volume)
 	local id = Ids.sons[nome] or 0
@@ -95,7 +99,9 @@ Evento.OnClientEvent:Connect(function(ev)
 	if ev.tipo == "medo" then
 		if ev.evento == "risada" and ev.pos then som3D("risada", ev.pos, 1.2)
 		elseif ev.evento == "sino" and ev.pos then som3D(SINOS[math.random(#SINOS)], ev.pos, 0.9)
-		elseif ev.evento == "porta" and ev.pos then som3D("rangido", ev.pos, 1)
+		elseif ev.evento == "porta" and ev.pos then som3D(ev.lento and "rangido_lento" or "rangido", ev.pos, 1)
+		elseif ev.evento == "silencio" then silencioAte = os.clock() + (ev.dur or 3)
+		elseif ev.evento == "luzes" and ev.pos then assombro = { pos = ev.pos, raio = ev.raio or 60, t0 = os.clock(), dur = ev.dur or 2.4, morrer = ev.morrer or 10 }
 		elseif ev.evento == "silhueta" and ev.pos and ev.olhar then silhueta(ev.pos, ev.olhar)
 		end
 	elseif ev.tipo == "porta" and ev.pos then
@@ -157,43 +163,41 @@ RunService.Heartbeat:Connect(function(dt)
 	camadas.ambiente.Volume = 0.5 * (1 - tensao * 0.6)
 	camadas.tensao.Volume = 0.6 * math.clamp(tensao * 2 - 0.2, 0, 1) * (est == "CHASE" and 0.4 or 1)
 	camadas.perseguicao.Volume = est == "CHASE" and math.clamp(1.4 - d / 120, 0.2, 0.9) or math.max(0, camadas.perseguicao.Volume - dt * 0.4)
+	if os.clock() < silencioAte then -- silêncio antes do pico: só o vento e o coração
+		for _, c in pairs(camadas) do c.Volume = 0 end
+	end
 	coracao.Volume = prendendo and 1 or perto * 0.9
 	coracao.PlaybackSpeed = prendendo and 1.5 or 1 + perto * 0.6
 	if os.clock() < coracaoParadoAte then coracao.Volume = 0 end -- devorado: o coração parou
-	-- passos do jogador na neve (o som padrão de corrida fica mudo)
-	local ch = eu.Character
-	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
-	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-	if hrp and hum then
-		local rs = hrp:FindFirstChild("Running")
-		if rs and rs:IsA("Sound") then rs.Volume = 0 end
-		local v = Vector3.new(hrp.AssemblyLinearVelocity.X, 0, hrp.AssemblyLinearVelocity.Z).Magnitude
-		if hum.FloorMaterial ~= Enum.Material.Air and v > 1 then
-			passoAcum += v * dt
-			if passoAcum >= PASSO then
-				passoAcum = 0
-				local ps = hrp:FindFirstChild("PassoNeve")
-				if not ps then
-					ps = Instance.new("Sound")
-					ps.Name = "PassoNeve"
-					ps.SoundId = (Ids.sons.passos_jogador or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.passos_jogador) or ""
-					ps.Volume, ps.RollOffMaxDistance = 0.45, 60
-					ps.SoundGroup = SoundService:FindFirstChild("Efeitos")
-					ps.Parent = hrp
-				end
-				ps.PlaybackSpeed = 0.9 + math.random() * 0.25
-				if ps.SoundId ~= "" then ps:Play() end
-			end
-		end
-	end
+	-- (NOITE-MEDO: os passos do jogador agora são do PrimeiraPessoa.client, no ritmo do balanço da cabeça)
 	if coracao.SoundId ~= "" and not coracao.IsPlaying then coracao:Play() end
-	-- pisca-pisca
+	-- pisca-pisca (NOITE-MEDO: avermelha perto dele; assombração: pisca vermelho e morre; estrela apagada)
+	local sPos = s and s.Parent and s:GetPivot().Position
+	local reduzir = eu:GetAttribute("CfgReduzir") == true
+	local estrelaOff = (workspace:GetAttribute("EstrelaApagada") or 0) > workspace:GetServerTimeNow()
+	local as = assombro
+	if as and os.clock() - as.t0 > as.dur + as.morrer then assombro, as = nil, nil end
 	for i, p in ipairs(piscas) do
 		local parte, cor, tipo = p[1], p[2], p[3]
 		if parte.Parent and parte.Material == Enum.Material.Neon then
 			local liga
 			if tipo == "alerta" then liga = (t % 1.2) < 0.6 else liga = math.sin(t * 2.2 + i * 1.7) > -0.3 end
-			parte.Color = liga and cor or cor:Lerp(Color3.new(0, 0, 0), 0.75)
+			local c = liga and cor or cor:Lerp(Color3.new(0, 0, 0), 0.75)
+			p[4] = p[4] or parte.Position
+			if sPos then
+				local k = math.clamp(1 - ((p[4] - sPos).Magnitude - 10) / 30, 0, 1)
+				if k > 0 then c = c:Lerp(VERMELHO, k) end
+			end
+			if as and (p[4] - as.pos).Magnitude <= as.raio then
+				local e = os.clock() - as.t0
+				if e < as.dur then
+					c = (reduzir or math.random() < 0.55) and VERMELHO or MORTA -- "Reduzir sustos": vermelho fixo, sem piscar
+				else
+					c = MORTA
+				end
+			end
+			if tipo == "Estrela" and estrelaOff then c = MORTA end
+			parte.Color = c
 		end
 	end
 end)

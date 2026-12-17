@@ -443,8 +443,11 @@ function Lobby.iniciar(opts)
 			local ok, err = pcall(H.acao, plr, acao)
 			if not ok then warn("[Lobby] Acao: " .. tostring(err)) end
 		end))
-		table.insert(H.conexoes, Players.PlayerAdded:Connect(function(plr) plr:SetAttribute("Estado", "lobby") end))
-		for _, plr in ipairs(Players:GetPlayers()) do plr:SetAttribute("Estado", "lobby") end
+		-- NOITE-MEDO: o lugar abre em primeira pessoa (StarterPlayer); no lobby a câmera é livre (ver os outros nos ônibus)
+		local Camera = require(game:GetService("ReplicatedStorage").Shared.Camera)
+		local function chegou(plr) plr:SetAttribute("Estado", "lobby") Camera.aplicar(plr, "LOBBY") end
+		table.insert(H.conexoes, Players.PlayerAdded:Connect(chegou))
+		for _, plr in ipairs(Players:GetPlayers()) do chegou(plr) end
 		table.insert(H.conexoes, Players.PlayerRemoving:Connect(function(plr)
 			pcall(H.sair, plr, true, false)
 			limite[plr.UserId], saiuEm[plr.UserId] = nil, nil

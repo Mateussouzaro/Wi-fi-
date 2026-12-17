@@ -12,7 +12,7 @@ function Itens.criar(raiz, sorteio, Modelos, aoAcionar)
 		local pr = Instance.new("ProximityPrompt")
 		pr.Name = "PromptItem"
 		pr.ActionText, pr.ObjectText = acao, obj
-		pr.HoldDuration, pr.MaxActivationDistance, pr.RequiresLineOfSight = segurar or 0.4, 8, false
+		pr.HoldDuration, pr.MaxActivationDistance, pr.RequiresLineOfSight = segurar or 0.4, 9, true -- primeira pessoa: mira com linha de visão
 		pr.Style = Enum.ProximityPromptStyle.Custom
 		pr:SetAttribute("Item", tipo)
 		pr:SetAttribute("Indice", i)

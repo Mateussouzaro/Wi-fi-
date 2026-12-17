@@ -69,13 +69,29 @@ end
 ---   sairSala, voltar }  (NOITE-LOBBY: Sair do ônibus; Voltar ao lobby no fim da partida reservada)
 function I.criar(PG, opts)
 	opts = opts or {}
-	local ui = { config = { volume = 0.8, musica = 0.6, graficos = "medio", sensibilidade = 1.0 }, telaAtual = nil, movel = false }
+	local ui = { config = { volume = 0.8, musica = 0.6, graficos = "medio", sensibilidade = 1.0, medo = "normal", reduzir = "nao" }, telaAtual = nil, movel = false }
 	local gui = novo("ScreenGui", { Name = "NoiteUI", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 5 }, PG)
 	ui.gui = gui
 	local raiz = novo("Frame", { Name = "Raiz", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
 	ui.raiz = raiz
 	novo("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, raiz)
 	local function cb(nome, ...) local f = opts[nome] if f then f(...) end end
+
+	-- NOITE-MEDO: camada do pavor (atrás da interface): vinheta escura, grão de filme, geada nas bordas, clarão do susto
+	local pav = novo("ScreenGui", { Name = "PavorUI", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 4 }, PG)
+	local function img(nome, id, z)
+		return novo("ImageLabel", { Name = nome, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ImageTransparency = 1, ZIndex = z,
+			Image = (id or 0) ~= 0 and string.format("rbxassetid://%.0f", id) or "", ScaleType = Enum.ScaleType.Stretch }, pav)
+	end
+	local Ids = require(RS.Shared.Ids)
+	ui.pavorGui = pav
+	img("Vinheta", Ids.imagens.vinheta_escura, 1)
+	local grao = img("Grao", Ids.imagens.grao, 2)
+	grao.ScaleType, grao.TileSize = Enum.ScaleType.Tile, UDim2.fromOffset(256, 256)
+	img("Geada", Ids.imagens.geada, 3)
+	novo("Frame", { Name = "Clarao", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 4 }, pav)
+	--- estado = { escuro 0..1, grao 0..1, geada 0..1, clarao 0..1, cor (Color3 do clarão) }
+	function ui.pavor(estado) I.pavor(pav, estado) end
 
 	-- vinheta de perigo (bordas vermelho-escuras)
 	local vin = novo("Frame", { Name = "Vinheta", Size = UDim2.new(1, 24, 1, 16), Position = UDim2.fromOffset(-12, -8), BackgroundTransparency = 1, ZIndex = 0 }, raiz)
@@ -108,8 +124,8 @@ function I.criar(PG, opts)
 	novo("UISizeConstraint", { MaxSize = Vector2.new(620, 520) }, cfg)
 	texto(cfg, "Titulo", "CONFIGURAÇÕES", UDim2.fromScale(0.9, 0.13), UDim2.fromScale(0.05, 0.03), F.forte, C.ouro)
 	ui.ajustes = {}
-	local function linhaAjuste(i, chave, nome, passo, min, max, fmt)
-		local y = 0.2 + (i - 1) * 0.16
+	local function linhaAjuste(i, chave, nome, passo, min, max, fmt, ordem)
+		local y = 0.15 + (i - 1) * 0.115
 		texto(cfg, "Nome_" .. chave, nome, UDim2.fromScale(0.36, 0.1), UDim2.fromScale(0.05, y), F.forte, C.branco, Enum.TextXAlignment.Left)
 		local valor = texto(cfg, "Valor_" .. chave, "", UDim2.fromScale(0.2, 0.1), UDim2.fromScale(0.58, y), F.forte, C.geada)
 		local function mostrar()
@@ -120,9 +136,9 @@ function I.criar(PG, opts)
 			if passo then
 				ui.config[chave] = math.clamp(math.floor((ui.config[chave] + d * passo) * 100 + 0.5) / 100, min, max)
 			else
-				local ordem = { "baixo", "medio", "alto" }
-				local k = table.find(ordem, ui.config[chave]) or 2
-				ui.config[chave] = ordem[(k - 1 + d) % 3 + 1]
+				local o = ordem or { "baixo", "medio", "alto" }
+				local k = table.find(o, ui.config[chave]) or 1
+				ui.config[chave] = o[(k - 1 + d) % #o + 1]
 			end
 			mostrar()
 			cb("config", chave, ui.config[chave])
@@ -136,7 +152,10 @@ function I.criar(PG, opts)
 	linhaAjuste(2, "musica", "Música", 0.1, 0, 1, pct)
 	linhaAjuste(3, "graficos", "Gráficos", nil, nil, nil, function(v) return ({ baixo = "Baixo", medio = "Médio", alto = "Alto" })[v] end)
 	linhaAjuste(4, "sensibilidade", "Sensibilidade", 0.1, 0.2, 2, function(v) return string.format("%.1fx", v) end)
-	ui.bVoltarCfg = botao(cfg, "Voltar", "VOLTAR", UDim2.fromScale(0.4, 0.12), UDim2.fromScale(0.5, 0.88), C.vermelho, function() ui.tela(ui.voltarPara or "menu") end)
+	-- NOITE-MEDO: intensidade do medo e acessibilidade (sem sustos nem flashes)
+	linhaAjuste(5, "medo", "Intensidade do medo", nil, nil, nil, function(v) return v == "alta" and "Alta" or "Normal" end, { "normal", "alta" })
+	linhaAjuste(6, "reduzir", "Reduzir sustos", nil, nil, nil, function(v) return v == "sim" and "Sim" or "Não" end, { "nao", "sim" })
+	ui.bVoltarCfg = botao(cfg, "Voltar", "VOLTAR", UDim2.fromScale(0.4, 0.1), UDim2.fromScale(0.5, 0.92), C.vermelho, function() ui.tela(ui.voltarPara or "menu") end)
 	ui.cfg = cfg
 
 	-- CRÉDITOS
@@ -448,6 +467,20 @@ function I.criar(PG, opts)
 	cfg.Visible, cred.Visible, sag.Visible, cai.Visible, resp.Visible, dia.Visible, fim.Visible, sala.Visible = false, false, false, false, false, false, false, false
 	ui.tela("menu")
 	return ui
+end
+
+--- NOITE-MEDO: aplica o estado do pavor na ScreenGui PavorUI (cliente: Assombro.client; testes: renders)
+function I.pavor(pav, e)
+	if not pav then return end
+	e = e or {}
+	local v, g, q, c = pav:FindFirstChild("Vinheta"), pav:FindFirstChild("Grao"), pav:FindFirstChild("Geada"), pav:FindFirstChild("Clarao")
+	if v then v.ImageTransparency = 1 - math.clamp(e.escuro or 0, 0, 1) end
+	if g then g.ImageTransparency = 1 - 0.35 * math.clamp(e.grao or 0, 0, 1) end
+	if q then q.ImageTransparency = 1 - 0.9 * math.clamp(e.geada or 0, 0, 1) end
+	if c then
+		c.BackgroundTransparency = 1 - math.clamp(e.clarao or 0, 0, 1)
+		if e.cor then c.BackgroundColor3 = e.cor end
+	end
 end
 
 return I

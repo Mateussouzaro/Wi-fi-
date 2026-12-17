@@ -45,6 +45,18 @@ sopro.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), Numb
 sopro.Color = ColorSequence.new(Color3.fromRGB(220, 230, 245))
 sopro.LightInfluence = 1
 sopro.Parent = chao
+-- NOITE-MEDO: névoa rente ao chão que engrossa com a tensão
+local nevoa = Instance.new("ParticleEmitter")
+nevoa.Name = "NevoaChao"
+nevoa.Texture = "rbxasset://textures/particles/smoke_main.dds"
+nevoa.Rate = 0
+nevoa.Lifetime = NumberRange.new(6, 9)
+nevoa.Speed = NumberRange.new(0.3, 0.8)
+nevoa.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 7), NumberSequenceKeypoint.new(1, 11) })
+nevoa.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 0.82), NumberSequenceKeypoint.new(1, 1) })
+nevoa.Color = ColorSequence.new(Color3.fromRGB(150, 165, 190))
+nevoa.LightInfluence = 0.8
+nevoa.Parent = chao
 
 local vento = Instance.new("Sound")
 vento.Name = "Vento"
@@ -61,18 +73,20 @@ RunService.Heartbeat:Connect(function(dt)
 	local p = cam.CFrame.Position
 	caixa.CFrame = CFrame.new(p.X, p.Y + 32, p.Z)
 	chao.CFrame = CFrame.new(p.X, p.Y - 4, p.Z)
+	local tens = (workspace:GetAttribute("Tensao") or 0) / 100 -- NOITE-MEDO: rajadas mais fortes e frequentes com a tensão
 	if t >= proxima then
-		proxima = t + 9 + math.random() * 14
+		proxima = t + (9 + math.random() * 14) * (1 - 0.5 * tens)
 		rajada = 4.5
 		local a = math.random() * math.pi * 2
 		dirRajada = Vector3.new(math.cos(a), 0, math.sin(a))
 	end
 	rajada = math.max(0, rajada - dt)
 	local k = math.sin(math.clamp(rajada / 4.5, 0, 1) * math.pi)
-	neve.Acceleration = dirRajada * (2 + 16 * k) + Vector3.new(0, -1, 0)
+	neve.Acceleration = dirRajada * (2 + 16 * k * (1 + tens)) + Vector3.new(0, -1, 0)
 	local cfg = eu:GetAttribute("CfgGraficos") or "medio"
 	neve.Rate = TAXA[cfg] or TAXA.medio
-	sopro.Rate = cfg == "baixo" and 0 or 14 * k
+	sopro.Rate = cfg == "baixo" and 0 or 14 * k * (1 + 2 * tens)
+	nevoa.Rate = cfg == "baixo" and 0 or (2 + 8 * tens)
 	sopro.Acceleration = dirRajada * 20
 	vento.Volume = 0.22 + 0.5 * k
 end)

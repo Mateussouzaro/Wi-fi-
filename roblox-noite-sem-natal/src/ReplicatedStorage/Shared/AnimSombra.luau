@@ -64,7 +64,10 @@ local function ciclo(t, ph, amp, curva)
 	table.insert(t, { "HatTip2", X, 0.24 * math.sin(2 * ph - 1.8) })
 end
 
-A.MODOS = { "parado", "olhar", "andar", "correr", "porta", "pegar", "procurar", "agarrar", "morder", "soltar" }
+A.MODOS = { "parado", "olhar", "andar", "correr", "porta", "pegar", "procurar", "agarrar", "morder", "soltar", "espiar", "rasgar", "vigiar", "susto", "bater" }
+-- NOITE-MEDO: espiar (olhado na espreita: inclina de lado, de quina), rasgar (aviso da arrancada: cabeça treme, garras abrem),
+-- vigiar (na janela, mãos no vidro), susto (atrás do jogador, braços abertos), bater (contra a janela)
+A.MEDO = { espiar = true, rasgar = true, vigiar = true, susto = true, bater = true }
 A.PEGOU = { agarrar = true, morder = true, soltar = true } -- sequência "pegou" (Story: NOITE-PEGOU), k = 0..1 da fase
 
 --- braço direito agarra e segura na altura do peito, cabeça inclinada para a vítima (e = 0..1), mordida (0..1)
@@ -85,7 +88,7 @@ end
 --- modo a partir dos atributos do modelo
 function A.modo(estado, vel, acao)
 	if A.PEGOU[acao] then return acao end
-	if acao == "porta" or acao == "pegar" or acao == "procurar" then return acao end
+	if acao == "porta" or acao == "pegar" or acao == "procurar" or A.MEDO[acao] then return acao end
 	if vel and vel > 12 then return "correr" end
 	if vel and vel > 0.5 then return "andar" end
 	if acao == "olhar" or estado == "SEARCH" or estado == "INVESTIGATE" then return "olhar" end
@@ -162,6 +165,40 @@ function A.pose(modo, ph, t, k)
 			table.insert(r, { "RightLowerArm", X, 0.15 })
 			dedos(r, 1, "Right", 0.35)
 			table.insert(r, { "UpperTorso", X, -0.15 })
+		elseif modo == "espiar" then
+			table.insert(r, { "LowerTorso", Yb, 0.28 })
+			table.insert(r, { "UpperTorso", Yb, 0.42 })
+			table.insert(r, { "Head", Yb, -0.5 + 0.04 * math.sin(t * 0.7) })
+			table.insert(r, { "RightUpperArm", X, -0.6 })
+			dedos(r, 1, "Right", 0.5)
+		elseif modo == "rasgar" then
+			table.insert(r, { "Head", Zb, 0.18 * math.sin(t * 38) })
+			table.insert(r, { "Head", X, -0.25 })
+			lados(function(s, nm)
+				table.insert(r, { nm .. "UpperArm", X, -0.7 })
+				table.insert(r, { nm .. "UpperArm", Yb, -s * 0.55 })
+				dedos(r, s, nm, -0.2)
+			end)
+			table.insert(r, { "UpperTorso", X, -0.4 })
+		elseif modo == "vigiar" or modo == "bater" then
+			local k2 = modo == "bater" and math.min(1, math.abs(math.sin(t * 6))) or 1
+			lados(function(s, nm)
+				table.insert(r, { nm .. "UpperArm", X, -1.9 * k2 })
+				table.insert(r, { nm .. "UpperArm", Yb, -s * 0.15 })
+				table.insert(r, { nm .. "LowerArm", X, 0.35 })
+				dedos(r, s, nm, 0.15)
+			end)
+			table.insert(r, { "UpperTorso", X, -0.1 })
+			table.insert(r, { "Head", Yb, 0.35 })
+		elseif modo == "susto" then
+			lados(function(s, nm)
+				table.insert(r, { nm .. "UpperArm", X, -1.2 })
+				table.insert(r, { nm .. "UpperArm", Yb, -s * 0.9 })
+				table.insert(r, { nm .. "LowerArm", X, 0.5 })
+				dedos(r, s, nm, 0.6)
+			end)
+			table.insert(r, { "UpperTorso", X, -0.45 })
+			table.insert(r, { "Head", X, -0.3 })
 		elseif modo == "pegar" then
 			lados(function(s, nm)
 				table.insert(r, { nm .. "UpperArm", X, -1.45 })

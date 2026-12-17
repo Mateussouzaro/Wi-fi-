@@ -95,5 +95,9 @@ RunService.RenderStepped:Connect(function(dt)
 	local olhos = m:FindFirstChild("LuzOlhos", true)
 	if olhos then olhos.Brightness = m:GetAttribute("Estado") == "CHASE" and 2.6 + math.sin(t * 9) * 1.2 or 1.8 end
 	local sino = m:FindFirstChild("Sino", true)
-	if sino then sino.PlaybackSpeed = 0.9 + math.min(vel, 18) / 40 end
+	if sino then
+		-- NOITE-MEDO: o sino acelera no aviso da arrancada (atributo Sino) e fica mudo nas aparições (Silencioso)
+		sino.PlaybackSpeed = (0.9 + math.min(vel, 18) / 40) * (m:GetAttribute("Sino") or 1)
+		sino.Volume = m:GetAttribute("Silencioso") and 0 or 0.9
+	end
 end)
