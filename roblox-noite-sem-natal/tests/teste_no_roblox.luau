@@ -63,6 +63,13 @@ seguro("lobby", function()
 		local lp = workspace:FindFirstChild("Lobby")
 		check("lobby: spawn, árvore, quadro, outdoor com a capa", lp and lp:FindFirstChild("SpawnLobby") and lp:FindFirstChild("Arvore") and lp:FindFirstChild("Quadro")
 			and lp.Outdoor.Painel.Letreiro:FindFirstChild("Capa") ~= nil)
+		-- NOITE-CAMERA: lobby à noite (não o céu azul de dia) e câmera livre de terceira pessoa, sem efeitos
+		local Lt, CamM = game:GetService("Lighting"), require(game:GetService("ReplicatedStorage").Shared.Camera)
+		local CC = require(game:GetService("ReplicatedStorage").Shared.Config).CAMERA
+		local el = CamM.efeitos({ qual = "livre", modo = "LOBBY", t = 1, agora = 1, peso = 1, fase = 1, tremores = { { 1, 1, 1 } } }, CC)
+		check("lobby: noite (lua, névoa) e câmera livre em terceira pessoa sem efeitos", d.noite == true and Lt.ClockTime < 6 and Lt:FindFirstChild("NoiteCeu") ~= nil
+			and CamM.modo("LOBBY").modo == "Classic" and CamM.modo("LOBBY").min >= 4 and el.pos.Magnitude == 0 and el.pitch == 0 and el.fov == CC.FOV,
+			string.format("relógio %.1f, zoom mín %s", Lt.ClockTime, tostring(CamM.modo("LOBBY").min)))
 		local T = L.teste
 		local fora = Vector3.new(0, 3, 40)
 		local A, B, C, D = T.falso(-201, fora), T.falso(-202, fora), T.falso(-203, fora), T.falso(-204, fora)
