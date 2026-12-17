@@ -1,5 +1,7 @@
 -- NOITE SEM NATAL: saguão -> votação "Começar" -> contagem -> rodada -> fim, e o estado de cada jogador (vivo, escondido,
 -- caído, apagado). Máquina de estados PURA (Story: NOITE-FATIA); Modules/Partida executa os eventos que ela devolve.
+-- Modo automático (NOITE-LOBBY, servidor reservado da partida): sem votação; começa quando os esperados (dados da
+-- viagem) chegaram ou depois de Config.PARTIDA.ESPERA_CHEGADA s com quem chegou; no FIM pede "voltar_lobby".
 local R = {}
 R.FASES = { LOBBY = { CONTAGEM = true }, CONTAGEM = { LOBBY = true, JOGANDO = true }, JOGANDO = { FIM = true, LOBBY = true }, FIM = { LOBBY = true } }
 
@@ -10,6 +12,25 @@ end
 local function mudar(r, fase, agora)
 	assert(R.FASES[r.fase][fase], "Rodada: fase inválida " .. r.fase .. " -> " .. fase)
 	r.fase, r.desde = fase, agora
+end
+
+--- liga o modo automático (servidor reservado): cfgP = Config.PARTIDA
+function R.configurarAuto(r, agora, cfgP)
+	r.auto, r.cfgP, r.esperados, r.prazo = true, cfgP, {}, agora + cfgP.ESPERA_CHEGADA
+end
+
+--- quem a sala do lobby mandou (lista de UserIds já validada por Salas.lerDados); só a primeira lista vale
+function R.esperar(r, ids)
+	if not r.auto or #r.esperados > 0 then return false end
+	r.esperados = table.clone(ids)
+	return true
+end
+
+--- todos os esperados estão no servidor
+function R.chegaram(r)
+	if not r.auto or #r.esperados == 0 then return false end
+	for _, id in ipairs(r.esperados) do if not r.jogadores[id] then return false end end
+	return true
 end
 
 function R.entrar(r, id)
@@ -102,19 +123,25 @@ end
 function R.passo(r, agora, cfgR, cfgC)
 	local ev = {}
 	local n = presentes(r)
-	if r.fase == "LOBBY" then
+	if r.fase == "LOBBY" and r.auto then
+		if n > 0 and (R.chegaram(r) or agora >= r.prazo) then
+			mudar(r, "CONTAGEM", agora)
+			r.contagemFim = agora + r.cfgP.CONTAGEM
+			table.insert(ev, { tipo = "contagem", fim = r.contagemFim })
+		end
+	elseif r.fase == "LOBBY" then
 		if n > 0 and R.nVotos(r) >= R.necessarios(n, cfgR) then
 			mudar(r, "CONTAGEM", agora)
 			r.contagemFim = agora + (R.nVotos(r) >= n and cfgR.CONTAGEM_TODOS or cfgR.CONTAGEM)
 			table.insert(ev, { tipo = "contagem", fim = r.contagemFim })
 		end
 	elseif r.fase == "CONTAGEM" then
-		if n == 0 or R.nVotos(r) < R.necessarios(n, cfgR) then
+		if n == 0 or (not r.auto and R.nVotos(r) < R.necessarios(n, cfgR)) then
 			mudar(r, "LOBBY", agora)
 			r.contagemFim = nil
 			table.insert(ev, { tipo = "cancelou" })
 		else
-			if R.nVotos(r) >= n then r.contagemFim = math.min(r.contagemFim, agora + cfgR.CONTAGEM_TODOS) end
+			if not r.auto and R.nVotos(r) >= n then r.contagemFim = math.min(r.contagemFim, agora + cfgR.CONTAGEM_TODOS) end
 			if agora >= r.contagemFim then
 				mudar(r, "JOGANDO", agora)
 				r.inicio, r.votos, r.resultado = agora, {}, nil
@@ -145,6 +172,13 @@ function R.passo(r, agora, cfgR, cfgC)
 			mudar(r, "FIM", agora)
 			table.insert(ev, { tipo = "derrota" })
 		end
+	elseif r.fase == "FIM" and r.auto then
+		-- partida reservada: ninguém volta ao saguão da vila; todos voltam ao lobby (repete enquanto houver gente aqui)
+		r.fimAte = r.fimAte or (agora + r.cfgP.VOLTA_AUTO)
+		if agora >= r.fimAte and #r.ordem > 0 then
+			r.fimAte = agora + r.cfgP.VOLTA_REPETIR
+			table.insert(ev, { tipo = "voltar_lobby", ids = table.clone(r.ordem) })
+		end
 	elseif r.fase == "FIM" then
 		r.fimAte = r.fimAte or (agora + cfgR.ESPERA_FIM)
 		if agora >= r.fimAte then
@@ -161,9 +195,15 @@ function R.passo(r, agora, cfgR, cfgC)
 end
 
 --- quem entra no meio da rodada espera no saguão
+--- (modo automático: um esperado que carregou devagar entra direto na rodada como vivo -> devolve "vivo")
 function R.entrarDuranteRodada(r, id)
 	R.entrar(r, id)
+	if r.fase == "JOGANDO" and r.auto and table.find(r.esperados, id) then
+		r.jogadores[id].estado = "vivo"
+		return "vivo"
+	end
 	if r.fase == "JOGANDO" or r.fase == "FIM" then r.jogadores[id].estado = "espera" end
+	return r.jogadores[id].estado
 end
 
 --- resumo para os clientes
@@ -174,7 +214,8 @@ function R.resumo(r, agora, cfgR)
 		table.insert(js, { id = id, estado = j.estado, ate = j.ate, voto = r.votos[id] == true })
 	end
 	return { fase = r.fase, contagemFim = r.contagemFim, votos = R.nVotos(r), necessarios = R.necessarios(#r.ordem, cfgR),
-		jogadores = js, resultado = r.resultado, inicio = r.inicio, agora = agora }
+		jogadores = js, resultado = r.resultado, inicio = r.inicio, agora = agora,
+		auto = r.auto == true, esperados = r.esperados and #r.esperados or 0, prazo = r.prazo, fimAte = r.fimAte }
 end
 
 return R

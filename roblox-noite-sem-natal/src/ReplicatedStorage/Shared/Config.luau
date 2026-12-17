@@ -3,7 +3,7 @@
 local Config = {}
 
 Config.RODADA = {
-	MAX_JOGADORES = 4,
+	MAX_JOGADORES = 3, -- a partida é de 1 a 3 (pedido do dono, NOITE-LOBBY); garantido pela sala do lobby + Partida.extras
 	CONTAGEM = 10, -- s de contagem depois que a votação passa
 	CONTAGEM_TODOS = 4, -- s quando todos votaram
 	FRACAO_VOTOS = 0.5, -- fração mínima de votos "Começar" (arredonda para cima, mínimo 1)
@@ -106,6 +106,32 @@ Config.MUNDO = {
 	PINHEIROS = 118,
 	CHAO_SOB_PISO = -2, -- altura da coluna sob o piso térreo (superfície = h + 2 na sonda): a neve não cobre o assoalho
 	ORCAMENTO_PARTES = 4200, -- log no Diagnostico; o smoke falha acima disto
+}
+
+-- Lobby e salas (Story: NOITE-LOBBY). Um lugar, dois modos (Shared/Modo): servidor público = lobby com 4 ônibus;
+-- cada ônibus é uma sala de 1 a 3 que viaja junta para um servidor reservado (a partida). Números de rede/tempo:
+-- a sala muda de estado no servidor a 10 Hz; o HUD recebe um evento só quando a sala muda (a contagem corre no
+-- cliente a partir de `fim` no relógio do servidor), ~150 B por mudança por membro; a placa é texto replicado.
+Config.SALAS = {
+	N = 4, -- ônibus no lobby
+	MAX = 3, -- jogadores por sala (e por partida)
+	MIN = 1, -- sozinho também viaja
+	CONTAGEM = 20, -- s de contagem quando o 1º entra
+	ENTROU = 10, -- s: quem entra garante pelo menos isto de contagem (estende, não reinicia: ninguém prende a sala entrando e saindo)
+	CHEIA = 5, -- s: sala cheia (3/3) parte em no máximo isto
+	TRAVA = 20, -- s travada esperando o Roblox levar os jogadores; vencida com gente aqui = falhou
+	REPETIR = 8, -- s de contagem depois de uma viagem que falhou
+	TENTATIVAS = 3, -- chamadas de TeleportAsync/ReserveServer antes de desistir
+	ESPERA_TENTATIVA = 1.5, -- s entre tentativas (dobra a cada uma)
+	REENTRAR = 2, -- s depois de sair antes de poder entrar de novo (anti-spam da placa)
+	TICK = 0.1, -- s: verificação das zonas dos ônibus
+	LIMITE_ACOES = 8, -- pedidos/s por jogador no lobby
+}
+Config.PARTIDA = {
+	ESPERA_CHEGADA = 20, -- s esperando a sala inteira chegar; depois começa com quem chegou
+	CONTAGEM = 3, -- s de "Começando em..." quando a sala chegou
+	VOLTA_AUTO = 15, -- s na tela de resultado antes de voltar ao lobby sozinho
+	VOLTA_REPETIR = 10, -- s entre novas tentativas de voltar ao lobby
 }
 
 -- "Pegou" (Story: NOITE-PEGOU): o Sombra agarra, levanta, morde (máscara da mandíbula) e o corpo se desfaz em pedaços

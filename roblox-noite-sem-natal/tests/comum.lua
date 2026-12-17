@@ -14,12 +14,12 @@ local function registrar(pasta, dir, nomes)
 	end
 end
 registrar(SHARED, "ReplicatedStorage/Shared", { "Ids", "SombraRig", "VilaDados", "Config", "Mapa", "Terreno", "SombraIA", "Percepcao", "Respirar",
-	"Rodada", "Objetivos", "Textos", "Remotes", "AnimSombra", "Ambiente", "Abocanhar" })
+	"Rodada", "Objetivos", "Textos", "Remotes", "AnimSombra", "Ambiente", "Abocanhar", "Salas", "Modo" })
 MODS = Instance.new("Folder")
 MODS.Name = "Modules"
 MODS.Parent = game:GetService("ServerStorage")
 registrar(MODS, "ServerStorage/Modules", { "Boot", "Modelos", "Mundo", "Vila", "Construcoes", "Floresta", "Portas", "Esconderijos", "Sombra",
-	"Jogadores", "Partida", "Medo", "Ambiente", "Itens", "Teste", "Pegada" })
+	"Jogadores", "Partida", "Medo", "Ambiente", "Itens", "Teste", "Pegada", "Viagem", "Lobby" })
 CHECKS, FAILS = 0, 0
 function check(cond, msg)
 	CHECKS = CHECKS + 1
