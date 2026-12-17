@@ -4896,10 +4896,10 @@ function Lobby.iniciar(opts)
 	passo("abrigo", function()
 		-- cobertura da plataforma: pilares, telhado com neve e uma placa da estação
 		local m = modelo(pasta, "Abrigo")
-		for _, x in ipairs({ -60, -30, 0, 30, 60 }) do parte(m, "Pilar", Vector3.new(1, 11, 1), CFrame.new(x, 5.5, 10.5), COR.poste, Enum.Material.Metal) end
-		parte(m, "Telhado", Vector3.new(126, 0.8, 9), CFrame.new(0, 11.2, 7) * CFrame.Angles(math.rad(-6), 0, 0), COR.ferrugem, Enum.Material.CorrodedMetal)
-		parte(m, "NeveTelhado", Vector3.new(126, 0.5, 9), CFrame.new(0, 11.8, 7) * CFrame.Angles(math.rad(-6), 0, 0), COR.neve, Enum.Material.Snow)
-		local placa = parte(m, "PlacaEstacao", Vector3.new(30, 3.2, 0.4), CFrame.new(0, 9.2, 11.2), COR.quadro, Enum.Material.Wood)
+		for _, x in ipairs({ -60, -30, 0, 30, 60 }) do parte(m, "Pilar", Vector3.new(1, 9, 1), CFrame.new(x, 4.5, 10.5), COR.poste, Enum.Material.Metal) end
+		parte(m, "Telhado", Vector3.new(126, 0.8, 9), CFrame.new(0, 9.3, 7) * CFrame.Angles(math.rad(-6), 0, 0), COR.ferrugem, Enum.Material.CorrodedMetal)
+		parte(m, "NeveTelhado", Vector3.new(126, 0.5, 9), CFrame.new(0, 9.9, 7) * CFrame.Angles(math.rad(-6), 0, 0), COR.neve, Enum.Material.Snow)
+		local placa = parte(m, "PlacaEstacao", Vector3.new(30, 2.4, 0.4), CFrame.new(0, 7.6, 11.2), COR.quadro, Enum.Material.Wood)
 		local g = letreiro(placa, Enum.NormalId.Back, 30)
 		rotulo(g, "Nome", Textos.LOBBY.estacao, UDim2.fromScale(0.96, 0.8), UDim2.fromScale(0.02, 0.1), Enum.Font.Creepster, COR.lampada)
 	end)
@@ -4920,19 +4920,19 @@ function Lobby.iniciar(opts)
 		local m = modelo(pasta, "Arvore")
 		local x, z = -64, 46
 		parte(m, "Tronco", Vector3.new(2.4, 5, 2.4), CFrame.new(x, 2.5, z), COR.madeira, Enum.Material.Wood)
-		for k = 0, 4 do
-			local r, y = 13 - k * 2.4, 5 + k * 3.6
-			parte(m, "Galhos" .. k, Vector3.new(4.2, r, r), CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.pi / 2), COR.pinheiro, Enum.Material.Grass, { Shape = Enum.PartType.Cylinder })
-			parte(m, "NeveGalhos" .. k, Vector3.new(0.4, r * 0.82, r * 0.82), CFrame.new(x, y + 2.2, z) * CFrame.Angles(0, 0, math.pi / 2), COR.neve, Enum.Material.Snow, { Shape = Enum.PartType.Cylinder, CanCollide = false })
-			for j = 0, 5 do
+		for k = 0, 7 do
+			local r, y = 14 - k * 1.65, 4.6 + k * 2.3
+			parte(m, "Galhos" .. k, Vector3.new(2.6, r, r), CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.pi / 2), COR.pinheiro, Enum.Material.Grass, { Shape = Enum.PartType.Cylinder })
+			parte(m, "NeveGalhos" .. k, Vector3.new(0.4, r * 0.8, r * 0.8), CFrame.new(x, y + 1.3, z) * CFrame.Angles(0, 0, math.pi / 2), COR.neve, Enum.Material.Snow, { Shape = Enum.PartType.Cylinder, CanCollide = false })
+			for j = 0, (k % 2 == 0 and 5 or -1) do
 				local a = j / 6 * math.pi * 2 + k * 0.5
-				local acesa = k == 2 and j == 1
-				local b = parte(m, "Bola", Vector3.new(0.9, 0.9, 0.9), CFrame.new(x + math.cos(a) * r * 0.5, y - 1, z + math.sin(a) * r * 0.5), acesa and COR.vermelho or COR.apagada,
+				local acesa = k == 2 and j == 1 -- só uma lâmpada vermelha ainda acesa
+				local b = parte(m, "Bola", Vector3.new(0.9, 0.9, 0.9), CFrame.new(x + math.cos(a) * r * 0.5, y - 0.6, z + math.sin(a) * r * 0.5), acesa and COR.vermelho or COR.apagada,
 					acesa and Enum.Material.Neon or Enum.Material.Glass, { Shape = Enum.PartType.Ball, CanCollide = false })
 				if acesa then luz(b, COR.vermelho, 0.8, 9) end
 			end
 		end
-		parte(m, "Estrela", Vector3.new(2.2, 2.2, 0.5), CFrame.new(x + 0.8, 23.6, z) * CFrame.Angles(0, 0, math.rad(38)), COR.apagada, Enum.Material.Metal, { CanCollide = false })
+		parte(m, "Estrela", Vector3.new(2.2, 2.2, 0.5), CFrame.new(x + 0.8, 22.4, z) * CFrame.Angles(0, 0, math.rad(38)), COR.apagada, Enum.Material.Metal, { CanCollide = false })
 		-- presentes rasgados no pé da árvore
 		for j, q in ipairs({ { 3, 2, c(120, 20, 26) }, { -3, 3, c(20, 70, 50) }, { 1, -4, c(200, 190, 170) } }) do
 			parte(m, "Presente" .. j, Vector3.new(2, 1.6, 2), CFrame.new(x + q[1], 0.8, z + q[2]) * CFrame.Angles(0, j, math.rad(j * 6)), q[3], Enum.Material.Fabric)
@@ -4969,18 +4969,18 @@ function Lobby.iniciar(opts)
 	passo("outdoor", function()
 		-- outdoor atrás dos ônibus com a capa (imagem enviada: Ids.imagens.capa); sem a imagem, um letreiro estilizado
 		local m = modelo(pasta, "Outdoor")
-		for _, x in ipairs({ -12, 12 }) do parte(m, "Poste", Vector3.new(1, 26, 1), CFrame.new(x, 13, -46), COR.poste, Enum.Material.Metal) end
-		local p = parte(m, "Painel", Vector3.new(34, 19.5, 0.6), CFrame.new(0, 24, -46), COR.quadro, Enum.Material.Metal)
+		for _, x in ipairs({ -12, 12 }) do parte(m, "Poste", Vector3.new(1, 29, 1), CFrame.new(x, 14.5, -46), COR.poste, Enum.Material.Metal) end
+		local p = parte(m, "Painel", Vector3.new(34, 19.5, 0.6), CFrame.new(0, 28, -46), COR.quadro, Enum.Material.Metal)
 		local g = letreiro(p, Enum.NormalId.Back, 20)
 		local capa = Ids.imagens and Ids.imagens.capa
 		if capa and capa > 0 then
 			local im = Instance.new("ImageLabel")
-			im.Name, im.Size, im.Position, im.BackgroundTransparency, im.Image, im.ScaleType = "Capa", UDim2.fromScale(0.96, 0.94), UDim2.fromScale(0.02, 0.03), 1, "rbxassetid://" .. capa, Enum.ScaleType.Crop
+			im.Name, im.Size, im.Position, im.BackgroundTransparency, im.Image, im.ScaleType = "Capa", UDim2.fromScale(0.96, 0.94), UDim2.fromScale(0.02, 0.03), 1, string.format("rbxassetid://%.0f", capa), Enum.ScaleType.Crop
 			im.Parent = g
 		else
 			rotulo(g, "Titulo", Textos.TITULO, UDim2.fromScale(0.9, 0.5), UDim2.fromScale(0.05, 0.2), Enum.Font.Creepster, COR.vermelho)
 		end
-		local hol = parte(m, "Holofote", Vector3.new(1.4, 0.8, 1.4), CFrame.new(0, 13.6, -44.6), COR.lampada, Enum.Material.Neon, { CanCollide = false })
+		local hol = parte(m, "Holofote", Vector3.new(1.4, 0.8, 1.4), CFrame.new(0, 17.6, -44.6), COR.lampada, Enum.Material.Neon, { CanCollide = false })
 		local s = Instance.new("SpotLight")
 		s.Face, s.Angle, s.Range, s.Brightness, s.Color = Enum.NormalId.Top, 70, 22, 2.2, COR.lampada
 		s.Parent = hol
@@ -5028,9 +5028,9 @@ function Lobby.iniciar(opts)
 		-- zona interna (invisível, sem colisão): quem está aqui está na sala
 		local zona = p("Zona", Vector3.new(T.X - 1.4, 6, T.Z - 2), Vector3.new(0, 5, -0.5), COR.neve, Enum.Material.SmoothPlastic,
 			{ Transparency = 1, CanCollide = false, CanTouch = false, CanQuery = false })
-		-- placa em cima: ÔNIBUS i, n/3 e a contagem
-		local placa = parte(m, "Placa", Vector3.new(10, 4, 0.4), CFrame.new(x, 12.4, z + hz - 0.5), COR.quadro, Enum.Material.Metal)
-		for _, dx in ipairs({ -3.5, 3.5 }) do parte(m, "HasteP", Vector3.new(0.3, 3, 0.3), CFrame.new(x + dx, 9.6, z + hz - 0.5), COR.poste, Enum.Material.Metal) end
+		-- placa em cima (alta: a linha de visão do spawn passa por cima do telhado da plataforma): ÔNIBUS i, n/3 e a contagem
+		local placa = parte(m, "Placa", Vector3.new(10, 4, 0.4), CFrame.new(x, 15, z + hz - 0.5), COR.quadro, Enum.Material.Metal)
+		for _, dx in ipairs({ -3.5, 3.5 }) do parte(m, "HasteP", Vector3.new(0.3, 6, 0.3), CFrame.new(x + dx, 12, z + hz - 0.5), COR.poste, Enum.Material.Metal) end
 		local g = letreiro(placa, Enum.NormalId.Back, 40)
 		local fundo = Instance.new("Frame")
 		fundo.Name, fundo.Size, fundo.BackgroundColor3, fundo.BorderSizePixel = "Fundo", UDim2.fromScale(1, 1), c(12, 14, 22), 0
@@ -7430,6 +7430,9 @@ local cam = workspace.CurrentCamera
 local Remotos = RS:WaitForChild("Remotos")
 local Acao, RodadaR, Evento = Remotos:WaitForChild("Acao"), Remotos:WaitForChild("Rodada"), Remotos:WaitForChild("Evento")
 
+-- NOITE-LOBBY: o servidor diz o modo (workspace.Modo): LOBBY = garagem com os ônibus; PARTIDA = servidor reservado
+local function modo() return workspace:GetAttribute("Modo") end
+local TeleportService = game:GetService("TeleportService")
 local estado = { tela = "menu", espiar = false, segurando = false, resp = nil, ultimo = nil, prompt = nil, cena = nil }
 local spots = {}
 for _, b in ipairs(Mapa.construcoes()) do for _, s in ipairs(Mapa.esconderijos(b)) do spots[s.id] = s end end
@@ -7437,12 +7440,23 @@ for _, b in ipairs(Mapa.construcoes()) do for _, s in ipairs(Mapa.esconderijos(b
 local ui
 ui = Interface.criar(PG, {
 	jogar = function()
+		if modo() == "LOBBY" then
+			ui.tela("lobby")
+			cam.CameraType = Enum.CameraType.Custom
+			Acao:FireServer("resumo")
+			return
+		end
 		local st = eu:GetAttribute("Estado")
 		ui.tela((st == "vivo" or st == "escondido" or st == "caido") and "jogo" or "saguao")
 		cam.CameraType = Enum.CameraType.Custom
 		Acao:FireServer("resumo")
 	end,
 	votar = function(sim) Acao:FireServer("votar", sim) end,
+	sairSala = function() Acao:FireServer("sala_sair") end,
+	voltar = function()
+		ui.viagem(true, "Voltando à garagem...")
+		Acao:FireServer("voltar")
+	end,
 	lanterna = function() Acao:FireServer("lanterna") end,
 	correr = function(sim) Acao:FireServer("correr", sim) end,
 	sair = function() Acao:FireServer("sair") end,
@@ -7473,6 +7487,17 @@ ui = Interface.criar(PG, {
 	end,
 })
 ui.modoMovel(UIS.TouchEnabled and not UIS.KeyboardEnabled)
+pcall(function() TeleportService:SetTeleportGui(ui.viagemGui) end) -- a tela da viagem continua durante o teleporte
+task.spawn(function()
+	-- chegou numa partida reservada: o grupo já escolheu jogar, pula o menu
+	local t = os.clock()
+	while not modo() and os.clock() - t < 5 do task.wait(0.2) end
+	if modo() == "PARTIDA" and ui.telaAtual == "menu" then
+		ui.tela("saguao")
+		cam.CameraType = Enum.CameraType.Custom
+		Acao:FireServer("resumo")
+	end
+end)
 UIS.LastInputTypeChanged:Connect(function(t) ui.modoMovel(t == Enum.UserInputType.Touch) end)
 eu:SetAttribute("CfgGraficos", "medio")
 
@@ -7499,6 +7524,15 @@ end
 Evento.OnClientEvent:Connect(function(ev)
 	if type(ev) ~= "table" then return end
 	if ev.tipo == "aviso" then avisar(ev.texto)
+	elseif ev.tipo == "sala" then
+		if ui.telaAtual ~= "lobby" and ev.sala then ui.tela("lobby") end
+		ui.sala(ev, workspace:GetServerTimeNow())
+		if ev.estado == "TELEPORTANDO" then ui.viagem(true) elseif ev.sala == nil or ev.estado == "CONTANDO" then ui.viagem(false) end
+	elseif ev.tipo == "viagem" then
+		ui.viagem(true, ev.lobby and "Voltando à garagem..." or nil)
+	elseif ev.tipo == "viagem_falhou" then
+		ui.viagem(false)
+		avisar(ev.texto)
 	elseif ev.tipo == "pagina" then ui.pagina(ev.titulo, ev.texto)
 	elseif ev.tipo == "objetivo" then
 		local o = { chave = "Chave de latão encontrada", pagina = "Página do diário encontrada", portao = "O portão se abriu" }
@@ -7525,9 +7559,9 @@ Evento.OnClientEvent:Connect(function(ev)
 		ui.respirar(nil)
 		if ev.resultado == "vitoria" then
 			estado.cena = os.clock()
-			task.delay(6, function() estado.cena = nil ui.final("vitoria") end)
+			task.delay(6, function() estado.cena = nil ui.final("vitoria", modo() == "PARTIDA") end)
 		else
-			ui.final("derrota")
+			ui.final("derrota", modo() == "PARTIDA")
 		end
 	elseif ev.tipo == "saguao" then
 		if estado.pegou then estado.pegou = nil ui.pegou(nil) controles(true) end
@@ -7630,7 +7664,11 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif ui.telaAtual == "menu" or ui.telaAtual == "config" and ui.voltarPara ~= "saguao" or ui.telaAtual == "creditos" then
 		cam.CameraType = Enum.CameraType.Scriptable
 		local a = t * 0.03
-		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 26 + 10, 22, 96 + math.cos(a) * 8), Vector3.new(0, 18, 0))
+		if modo() == "LOBBY" then
+			cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 30, 16, 74 + math.cos(a) * 6), Vector3.new(0, 7, -20)) -- os ônibus
+		else
+			cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 26 + 10, 22, 96 + math.cos(a) * 8), Vector3.new(0, 18, 0))
+		end
 	elseif esc and spots[esc] then
 		local s = spots[esc]
 		cam.CameraType = Enum.CameraType.Scriptable
@@ -7678,6 +7716,9 @@ RunService.RenderStepped:Connect(function(dt)
 			task.delay(0.6, function() if not estado.resp then ui.respirar(nil) end end)
 		end
 	end
+	-- NOITE-LOBBY: contagem da sala e da volta ao lobby correm aqui (relógio do servidor)
+	if ui.salaInfo then ui.salaTempo(workspace:GetServerTimeNow()) end
+	if ui.fimAuto and ui.fim.Visible and ultimoResumo and ultimoResumo.rodada.fimAte then ui.voltaEm(ultimoResumo.rodada.fimAte - workspace:GetServerTimeNow()) end
 	if ui.avisoEm and os.clock() - ui.avisoEm > 3.5 then ui.aviso("") ui.avisoEm = nil end
 end)
 ]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">Clima</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: neve caindo em volta da câmera, rajadas de vento (neve de lado + som), barato no celular
@@ -7825,7 +7866,8 @@ local function barra(pai, nome, tam, pos, cor, rotulo)
 	return f, enc
 end
 
---- opts: callbacks { jogar, votar(bool), lanterna, correr(bool), interagir, sair, segurar(bool), fecharDiario, config(k, v), espiar(bool) }
+--- opts: callbacks { jogar, votar(bool), lanterna, correr(bool), interagir, sair, segurar(bool), fecharDiario, config(k, v), espiar(bool),
+---   sairSala, voltar }  (NOITE-LOBBY: Sair do ônibus; Voltar ao lobby no fim da partida reservada)
 function I.criar(PG, opts)
 	opts = opts or {}
 	local ui = { config = { volume = 0.8, musica = 0.6, graficos = "medio", sensibilidade = 1.0 }, telaAtual = nil, movel = false }
@@ -8031,12 +8073,21 @@ function I.criar(PG, opts)
 	ui.fimTitulo = texto(fim, "Titulo", "", UDim2.fromScale(0.8, 0.18), UDim2.fromScale(0.1, 0.22), F.titulo, C.vermelho)
 	ui.fimSub = texto(fim, "Sub", "", UDim2.fromScale(0.7, 0.08), UDim2.fromScale(0.15, 0.44), F.texto, C.branco)
 	ui.fimRodape = texto(fim, "Rodape", "", UDim2.fromScale(0.6, 0.06), UDim2.fromScale(0.2, 0.55), F.forte, C.geada)
-	ui.bFim = botao(fim, "Continuar", "VOLTAR AO ÔNIBUS", UDim2.fromScale(0.3, 0.1), UDim2.fromScale(0.5, 0.75), C.vermelho, function() fim.Visible = false end)
+	ui.bFim = botao(fim, "Continuar", "VOLTAR AO ÔNIBUS", UDim2.fromScale(0.3, 0.1), UDim2.fromScale(0.5, 0.75), C.vermelho, function()
+		if ui.fimAuto then cb("voltar") else fim.Visible = false end
+	end)
+	novo("UISizeConstraint", { MinSize = Vector2.new(170, 44) }, ui.bFim)
 	ui.fim = fim
-	function ui.final(resultado)
+	--- auto = partida reservada (NOITE-LOBBY): o botão vira "VOLTAR AO LOBBY" e o rodapé conta a volta automática
+	function ui.final(resultado, auto)
 		local t = resultado == "vitoria" and Textos.FIM_VITORIA or Textos.FIM_DERROTA
 		ui.fimTitulo.Text, ui.fimSub.Text, ui.fimRodape.Text = t.titulo, t.sub, t.rodape
+		ui.fimAuto = auto == true
+		ui.bFim.Text = auto and "VOLTAR AO LOBBY" or "VOLTAR AO ÔNIBUS"
 		fim.Visible = true
+	end
+	function ui.voltaEm(seg)
+		if ui.fimAuto and seg then ui.fimRodape.Text = string.format(Textos.LOBBY.voltando, math.max(0, math.ceil(seg))) end
 	end
 
 	-- PEGOU (NOITE-PEGOU): clarão vermelho na mordida, depois tela preta "O SOMBRA TE PEGOU" com moldura de geada rachada
@@ -8057,14 +8108,81 @@ function I.criar(PG, opts)
 		preto.Visible = modo == "tela"
 	end
 
+	-- SALA DO LOBBY (NOITE-LOBBY): quem está no ônibus, a contagem e Sair (topo, fora do caminho do analógico)
+	local sala = painel(raiz, "Sala", UDim2.fromScale(0.36, 0.46), UDim2.fromScale(0.5, 0.02), Vector2.new(0.5, 0))
+	novo("UISizeConstraint", { MaxSize = Vector2.new(400, 270), MinSize = Vector2.new(240, 165) }, sala)
+	ui.salaTitulo = texto(sala, "Titulo", "ÔNIBUS 1", UDim2.fromScale(0.62, 0.17), UDim2.fromScale(0.05, 0.05), F.titulo, C.ouro, Enum.TextXAlignment.Left)
+	ui.salaN = texto(sala, "Vagas", "1/3", UDim2.fromScale(0.28, 0.17), UDim2.fromScale(0.67, 0.05), F.forte, C.branco, Enum.TextXAlignment.Right)
+	ui.salaVagas = {}
+	for i = 1, 3 do
+		local v = novo("Frame", { Name = "Vaga" .. i, Size = UDim2.fromScale(0.9, 0.115), Position = UDim2.fromScale(0.05, 0.23 + (i - 1) * 0.13), BackgroundColor3 = Color3.fromRGB(28, 32, 44), BorderSizePixel = 0 }, sala)
+		canto(v, 6)
+		ui.salaVagas[i] = texto(v, "Nome", "", UDim2.fromScale(0.92, 0.8), UDim2.fromScale(0.04, 0.1), F.texto, C.branco, Enum.TextXAlignment.Left)
+	end
+	ui.salaStatus = texto(sala, "Status", "", UDim2.fromScale(0.56, 0.15), UDim2.fromScale(0.05, 0.74), F.forte, C.geada, Enum.TextXAlignment.Left)
+	ui.bSairSala = botao(sala, "SairSala", "SAIR", UDim2.fromScale(0.3, 0.23), UDim2.fromScale(0.8, 0.82), C.vermelho, function() cb("sairSala") end)
+	novo("UISizeConstraint", { MinSize = Vector2.new(90, 40) }, ui.bSairSala)
+	ui.salaPainel = sala
+	ui.lobbyDica = texto(raiz, "DicaLobby", Textos.LOBBY.dica, UDim2.fromScale(0.6, 0.05), UDim2.fromScale(0.2, 0.03), F.forte, C.geada)
+	ui.lobbyDica.TextStrokeTransparency = 0.4
+	--- info = evento "sala" do servidor (nil = fora de sala); agora = relógio do servidor (a contagem corre aqui)
+	function ui.sala(info, agora)
+		ui.salaInfo = info and info.sala and info or nil
+		local i = ui.salaInfo
+		sala.Visible = i ~= nil
+		ui.lobbyDica.Visible = i == nil and ui.telaAtual == "lobby"
+		if not i then return end
+		ui.salaTitulo.Text = string.format(Textos.LOBBY.onibus, i.sala)
+		ui.salaN.Text = string.format("%d/%d", i.n or #(i.nomes or {}), i.max or 3)
+		for k = 1, 3 do
+			local nome = i.nomes and i.nomes[k]
+			ui.salaVagas[k].Text = nome and ("● " .. nome) or "○ vaga livre"
+			ui.salaVagas[k].TextColor3 = nome and C.branco or C.cinza
+		end
+		ui.salaTempo(agora)
+	end
+	function ui.salaTempo(agora)
+		local i = ui.salaInfo
+		if not i then return end
+		if i.estado == "TELEPORTANDO" then
+			ui.salaStatus.Text = Textos.LOBBY.viajando
+		elseif i.estado == "CONTANDO" and i.fim then
+			ui.salaStatus.Text = string.format(Textos.LOBBY.partindo, math.max(0, math.ceil(i.fim - (agora or 0))))
+		else
+			ui.salaStatus.Text = Textos.LOBBY.aguardando
+		end
+		ui.bSairSala.Visible = i.estado ~= "TELEPORTANDO"
+	end
+
+	-- TELA DE VIAGEM (NOITE-LOBBY): ScreenGui própria (vai para TeleportService:SetTeleportGui): a capa + "Entrando na Vila do Natal..."
+	local vg = novo("ScreenGui", { Name = "NoiteViagem", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50, Enabled = false }, PG)
+	local vf = novo("Frame", { Name = "Fundo", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, vg)
+	local Ids = require(RS.Shared.Ids)
+	local capa = Ids.imagens and Ids.imagens.capa
+	ui.viagemCapa = novo("ImageLabel", { Name = "Capa", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Crop,
+		Image = capa and string.format("rbxassetid://%.0f", capa) or "", ImageTransparency = 0.15 }, vf)
+	local sombra = novo("Frame", { Name = "Escuro", Size = UDim2.fromScale(1, 0.45), Position = UDim2.fromScale(0, 0.55), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, vf)
+	novo("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.15), NumberSequenceKeypoint.new(1, 0) }) }, sombra)
+	ui.viagemTexto = texto(vf, "Texto", Textos.LOBBY.viagem, UDim2.fromScale(0.8, 0.09), UDim2.fromScale(0.1, 0.8), F.titulo, C.branco)
+	ui.viagemTexto.TextStrokeColor3, ui.viagemTexto.TextStrokeTransparency = C.vermelho, 0.4
+	ui.viagemSub = texto(vf, "Sub", "", UDim2.fromScale(0.6, 0.045), UDim2.fromScale(0.2, 0.9), F.texto, C.geada)
+	ui.viagemGui = vg
+	function ui.viagem(sim, txt, sub)
+		vg.Enabled = sim == true
+		ui.viagemTexto.Text = txt or Textos.LOBBY.viagem
+		ui.viagemSub.Text = sub or ""
+	end
+
 	-- AVISO
 	ui.avisoLbl = texto(raiz, "Aviso", "", UDim2.fromScale(0.6, 0.06), UDim2.fromScale(0.2, 0.2), F.forte, C.ouro)
 	ui.avisoLbl.TextStrokeTransparency = 0.4
 	function ui.aviso(txt) ui.avisoLbl.Text = txt or "" ui.avisoEm = os.clock() end
 
-	--- tela principal: "menu" | "config" | "creditos" | "saguao" | "jogo"
+	--- tela principal: "menu" | "config" | "creditos" | "saguao" | "jogo" | "lobby"
 	function ui.tela(nome)
 		ui.telaAtual = nome
+		sala.Visible = nome == "lobby" and ui.salaInfo ~= nil
+		ui.lobbyDica.Visible = nome == "lobby" and ui.salaInfo == nil
 		menu.Visible = nome == "menu"
 		cfg.Visible = nome == "config"
 		cred.Visible = nome == "creditos"
@@ -8096,7 +8214,10 @@ function I.criar(PG, opts)
 		ui.sagLista.Text = table.concat(linhas, "\n")
 		ui.equipe.Text = table.concat(eqs, "\n")
 		ui.bComecar.Text = (ui.meuVoto and "CANCELAR" or "COMEÇAR") .. string.format("  (%d/%d)", r.votos, r.necessarios)
-		if r.fase == "CONTAGEM" and r.contagemFim then
+		ui.bComecar.Visible = not r.auto -- partida reservada: sem votação, começa quando a sala chega
+		if r.auto and r.fase == "LOBBY" then
+			ui.sagStatus.Text = string.format(Textos.LOBBY.esperando, #r.jogadores, math.max(r.esperados or 0, #r.jogadores))
+		elseif r.fase == "CONTAGEM" and r.contagemFim then
 			ui.sagStatus.Text = string.format("Começando em %d...", math.max(0, math.ceil(r.contagemFim - (r.agora or 0))))
 		elseif r.fase == "JOGANDO" or r.fase == "FIM" then
 			ui.sagStatus.Text = Textos.DICAS.espera
@@ -8125,7 +8246,7 @@ function I.criar(PG, opts)
 		end
 	end
 
-	cfg.Visible, cred.Visible, sag.Visible, cai.Visible, resp.Visible, dia.Visible, fim.Visible = false, false, false, false, false, false, false
+	cfg.Visible, cred.Visible, sag.Visible, cai.Visible, resp.Visible, dia.Visible, fim.Visible, sala.Visible = false, false, false, false, false, false, false, false
 	ui.tela("menu")
 	return ui
 end

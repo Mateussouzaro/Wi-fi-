@@ -5,6 +5,7 @@
 --    porta da casa1 onde o info diz, terreno real (asfalto/pedra/neve);
 -- 3. IA: tiques a 10 Hz, PathfindingService calcula caminho entre nós da ronda, jogador falso à vista -> CHASE e ele anda
 --    (cinemático, sem solver), escondido -> não visto;
+-- 0. (NOITE-LOBBY) o lobby: 4 ônibus, falsos entram/saem, contagem -> teleporte por stub, falha -> volta à sala;
 -- 4. objetivos de ponta a ponta com jogador falso: votação -> rodada -> 3 chaves -> portão -> 3 páginas -> igreja -> fim.
 local HttpService = game:GetService("HttpService")
 local LogService = game:GetService("LogService")
@@ -31,7 +32,76 @@ while os.clock() - t0 < 5 and workspace:GetAttribute("ServidorPronto") ~= true d
 -- a sessão de Luau Execution NÃO roda os Scripts do lugar (Wild Waters: autoRun sempre false): o harness sobe o boot
 -- uma vez (idempotente) e depois só conversa pelo gancho TesteNoite, como um servidor de verdade.
 R.autoRun = workspace:GetAttribute("ServidorPronto") == true
-if not R.autoRun then seguro("Boot", function() require(SS.Modules.Boot).iniciar({ teste = true }) end) end
+-- NOITE-LOBBY: o LOBBY primeiro (montado aqui, na mesma VM; viagem por stub injetado: sessões de Luau Execution e o
+-- Studio não teleportam, a viagem real só se prova jogando o jogo publicado), depois destruído; a PARTIDA vem no modo DEV.
+seguro("lobby", function()
+	local Config0 = require(RS.Shared.Config)
+	local CS = Config0.SALAS
+	local antes = { CONTAGEM = CS.CONTAGEM, CHEIA = CS.CHEIA, REPETIR = CS.REPETIR, TRAVA = CS.TRAVA, REENTRAR = CS.REENTRAR }
+	CS.CONTAGEM, CS.CHEIA, CS.REPETIR, CS.TRAVA, CS.REENTRAR = 4, 2, 3, 8, 1 -- tempos curtos só no smoke (os de verdade: tests/test_lobby*.lua)
+	local Modo = require(RS.Shared.Modo)
+	check("lobby: este servidor (público) seria LOBBY", Modo.detectar({ privado = game.PrivateServerId, dono = game.PrivateServerOwnerId }) == "LOBBY", game.PrivateServerId)
+	local chamadas, falhar = {}, false
+	local V = require(SS.Modules.Viagem).criar({ tentativas = 3, espera = 0.1, reservar = function() return "COD-SMOKE" end,
+		teleportar = function(pid, js, o)
+			table.insert(chamadas, { pid = pid, n = #js, o = o })
+			if falhar then error("smoke: teleporte recusado") end
+			return true
+		end })
+	local L = require(SS.Modules.Lobby).iniciar({ teste = true, viagem = V })
+	local ok, err = pcall(function()
+		local d = L.diagnosticar()
+		check("lobby: monta sem erros", #d.erros == 0, d.erros[1])
+		check("lobby: 4 ônibus", d.salas == 4 and #L.salas == 4, d.salas)
+		check("lobby: partes", d.partes > 120 and d.partes < 900, d.partes)
+		local lp = workspace:FindFirstChild("Lobby")
+		check("lobby: spawn, árvore, quadro, outdoor com a capa", lp and lp:FindFirstChild("SpawnLobby") and lp:FindFirstChild("Arvore") and lp:FindFirstChild("Quadro")
+			and lp.Outdoor.Painel.Letreiro:FindFirstChild("Capa") ~= nil)
+		local T = L.teste
+		local fora = Vector3.new(0, 3, 40)
+		local A, B, C, D = T.falso(-201, fora), T.falso(-202, fora), T.falso(-203, fora), T.falso(-204, fora)
+		local s1 = L.salas[1]
+		T.mover(A, T.dentroDo(1)) T.mover(B, T.dentroDo(1))
+		task.wait(0.6)
+		check("lobby: 2 entram andando no ônibus 1", L.salaDe[-201] == s1 and L.salaDe[-202] == s1 and s1.placa.contagem.Text == "2/3", s1.placa.contagem.Text)
+		check("lobby: contagem na placa", s1.s.estado == "CONTANDO" and s1.placa.status.Text:find("Partindo em") ~= nil, s1.placa.status.Text)
+		check("lobby: Sair pelo botão", L.acao(B, "sala_sair") == true and L.salaDe[-202] == nil and s1.placa.contagem.Text ~= "2/3")
+		task.wait(1.2)
+		T.mover(B, T.dentroDo(1)) T.mover(C, T.dentroDo(1))
+		task.wait(0.5)
+		check("lobby: 3/3 cheia", #s1.s.ids == 3, #s1.s.ids)
+		T.mover(D, T.dentroDo(1))
+		task.wait(0.5)
+		check("lobby: 4º empurrado para fora (cheia)", L.salaDe[-204] == nil and (D.Character:GetPivot().Position - s1.saida.Position).Magnitude < 1)
+		local t = os.clock()
+		while os.clock() - t < 6 and #chamadas == 0 do task.wait(0.1) end
+		local c = chamadas[1]
+		check("lobby: contagem -> teleporte da sala inteira (stub)", c and c.n == 3 and c.o.codigo == "COD-SMOKE" and c.o.dados.sala == 1 and #c.o.dados.jogadores == 3, c and c.n)
+		check("lobby: sala travada na viagem", s1.s.estado == "TELEPORTANDO" and L.acao(C, "sala_sair") == false and s1.placa.status.Text == "Partindo...", s1.s.estado)
+		for _, f in ipairs({ A, B, C }) do T.removerFalso(f) end
+		task.wait(0.5)
+		check("lobby: foram -> ônibus livre", s1.s.estado == "ABERTA" and s1.placa.contagem.Text == "0/3", s1.s.estado)
+		falhar = true
+		T.mover(D, T.dentroDo(2))
+		t = os.clock()
+		while os.clock() - t < 9 and L.diagnosticar().falhas == 0 do task.wait(0.1) end
+		local s2 = L.salas[2]
+		check("lobby: viagem falha (3 tentativas) -> volta à sala com aviso", L.diagnosticar().falhas == 1 and #chamadas == 4 and L.salaDe[-204] == s2 and s2.s.estado == "CONTANDO",
+			L.diagnosticar().falhas .. " " .. #chamadas .. " " .. s2.s.estado)
+		falhar = false
+		t = os.clock()
+		while os.clock() - t < 6 and #chamadas < 5 do task.wait(0.1) end
+		check("lobby: tenta de novo e parte", #chamadas == 5 and s2.s.estado == "TELEPORTANDO", #chamadas)
+		T.removerFalso(D)
+		check("lobby: sem erros no laço", #L.diagnosticar().erros == 0, L.diagnosticar().erros[1])
+		R.lobby = { partes = d.partes, viagens = L.diagnosticar().viagens, falhas = L.diagnosticar().falhas }
+	end)
+	if not ok then table.insert(R.harness, "lobby: " .. tostring(err)) print("HARNESS lobby: " .. tostring(err)) end
+	L.destruir()
+	for k, v in pairs(antes) do CS[k] = v end
+	check("lobby: destruído antes da partida", workspace:FindFirstChild("Lobby") == nil)
+end)
+if not R.autoRun then seguro("Boot", function() require(SS.Modules.Boot).iniciar({ teste = true, modo = "DEV" }) end) end
 R.boot_s = math.floor((os.clock() - t0) * 10) / 10
 local T = SS:WaitForChild("TesteNoite", 30)
 local function cmd(...) return T:Invoke(...) end
@@ -46,6 +116,7 @@ local Config = require(RS.Shared.Config)
 local Mapa = require(RS.Shared.Mapa)
 local Rig = require(RS.Shared.SombraRig)
 check("servidor pronto", workspace:GetAttribute("ServidorPronto") == true, R.boot_s .. " s")
+check("partida no modo DEV (votação no saguão)", workspace:GetAttribute("Modo") == "DEV", workspace:GetAttribute("Modo"))
 if D then
 	for _, e in ipairs(D.erros or {}) do table.insert(R.erros, e) print("ERRO NO BOOT: " .. e) end
 	check("Diagnostico.erros vazio", #(D.erros or {}) == 0, #(D.erros or {}))

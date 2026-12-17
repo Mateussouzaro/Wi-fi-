@@ -21,6 +21,9 @@ local cam = workspace.CurrentCamera
 local Remotos = RS:WaitForChild("Remotos")
 local Acao, RodadaR, Evento = Remotos:WaitForChild("Acao"), Remotos:WaitForChild("Rodada"), Remotos:WaitForChild("Evento")
 
+-- NOITE-LOBBY: o servidor diz o modo (workspace.Modo): LOBBY = garagem com os ônibus; PARTIDA = servidor reservado
+local function modo() return workspace:GetAttribute("Modo") end
+local TeleportService = game:GetService("TeleportService")
 local estado = { tela = "menu", espiar = false, segurando = false, resp = nil, ultimo = nil, prompt = nil, cena = nil }
 local spots = {}
 for _, b in ipairs(Mapa.construcoes()) do for _, s in ipairs(Mapa.esconderijos(b)) do spots[s.id] = s end end
@@ -28,12 +31,23 @@ for _, b in ipairs(Mapa.construcoes()) do for _, s in ipairs(Mapa.esconderijos(b
 local ui
 ui = Interface.criar(PG, {
 	jogar = function()
+		if modo() == "LOBBY" then
+			ui.tela("lobby")
+			cam.CameraType = Enum.CameraType.Custom
+			Acao:FireServer("resumo")
+			return
+		end
 		local st = eu:GetAttribute("Estado")
 		ui.tela((st == "vivo" or st == "escondido" or st == "caido") and "jogo" or "saguao")
 		cam.CameraType = Enum.CameraType.Custom
 		Acao:FireServer("resumo")
 	end,
 	votar = function(sim) Acao:FireServer("votar", sim) end,
+	sairSala = function() Acao:FireServer("sala_sair") end,
+	voltar = function()
+		ui.viagem(true, "Voltando à garagem...")
+		Acao:FireServer("voltar")
+	end,
 	lanterna = function() Acao:FireServer("lanterna") end,
 	correr = function(sim) Acao:FireServer("correr", sim) end,
 	sair = function() Acao:FireServer("sair") end,
@@ -64,6 +78,17 @@ ui = Interface.criar(PG, {
 	end,
 })
 ui.modoMovel(UIS.TouchEnabled and not UIS.KeyboardEnabled)
+pcall(function() TeleportService:SetTeleportGui(ui.viagemGui) end) -- a tela da viagem continua durante o teleporte
+task.spawn(function()
+	-- chegou numa partida reservada: o grupo já escolheu jogar, pula o menu
+	local t = os.clock()
+	while not modo() and os.clock() - t < 5 do task.wait(0.2) end
+	if modo() == "PARTIDA" and ui.telaAtual == "menu" then
+		ui.tela("saguao")
+		cam.CameraType = Enum.CameraType.Custom
+		Acao:FireServer("resumo")
+	end
+end)
 UIS.LastInputTypeChanged:Connect(function(t) ui.modoMovel(t == Enum.UserInputType.Touch) end)
 eu:SetAttribute("CfgGraficos", "medio")
 
@@ -90,6 +115,15 @@ end
 Evento.OnClientEvent:Connect(function(ev)
 	if type(ev) ~= "table" then return end
 	if ev.tipo == "aviso" then avisar(ev.texto)
+	elseif ev.tipo == "sala" then
+		if ui.telaAtual ~= "lobby" and ev.sala then ui.tela("lobby") end
+		ui.sala(ev, workspace:GetServerTimeNow())
+		if ev.estado == "TELEPORTANDO" then ui.viagem(true) elseif ev.sala == nil or ev.estado == "CONTANDO" then ui.viagem(false) end
+	elseif ev.tipo == "viagem" then
+		ui.viagem(true, ev.lobby and "Voltando à garagem..." or nil)
+	elseif ev.tipo == "viagem_falhou" then
+		ui.viagem(false)
+		avisar(ev.texto)
 	elseif ev.tipo == "pagina" then ui.pagina(ev.titulo, ev.texto)
 	elseif ev.tipo == "objetivo" then
 		local o = { chave = "Chave de latão encontrada", pagina = "Página do diário encontrada", portao = "O portão se abriu" }
@@ -116,9 +150,9 @@ Evento.OnClientEvent:Connect(function(ev)
 		ui.respirar(nil)
 		if ev.resultado == "vitoria" then
 			estado.cena = os.clock()
-			task.delay(6, function() estado.cena = nil ui.final("vitoria") end)
+			task.delay(6, function() estado.cena = nil ui.final("vitoria", modo() == "PARTIDA") end)
 		else
-			ui.final("derrota")
+			ui.final("derrota", modo() == "PARTIDA")
 		end
 	elseif ev.tipo == "saguao" then
 		if estado.pegou then estado.pegou = nil ui.pegou(nil) controles(true) end
@@ -221,7 +255,11 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif ui.telaAtual == "menu" or ui.telaAtual == "config" and ui.voltarPara ~= "saguao" or ui.telaAtual == "creditos" then
 		cam.CameraType = Enum.CameraType.Scriptable
 		local a = t * 0.03
-		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 26 + 10, 22, 96 + math.cos(a) * 8), Vector3.new(0, 18, 0))
+		if modo() == "LOBBY" then
+			cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 30, 16, 74 + math.cos(a) * 6), Vector3.new(0, 7, -20)) -- os ônibus
+		else
+			cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 26 + 10, 22, 96 + math.cos(a) * 8), Vector3.new(0, 18, 0))
+		end
 	elseif esc and spots[esc] then
 		local s = spots[esc]
 		cam.CameraType = Enum.CameraType.Scriptable
@@ -269,5 +307,8 @@ RunService.RenderStepped:Connect(function(dt)
 			task.delay(0.6, function() if not estado.resp then ui.respirar(nil) end end)
 		end
 	end
+	-- NOITE-LOBBY: contagem da sala e da volta ao lobby correm aqui (relógio do servidor)
+	if ui.salaInfo then ui.salaTempo(workspace:GetServerTimeNow()) end
+	if ui.fimAuto and ui.fim.Visible and ultimoResumo and ultimoResumo.rodada.fimAte then ui.voltaEm(ultimoResumo.rodada.fimAte - workspace:GetServerTimeNow()) end
 	if ui.avisoEm and os.clock() - ui.avisoEm > 3.5 then ui.aviso("") ui.avisoEm = nil end
 end)

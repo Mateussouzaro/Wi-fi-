@@ -19,7 +19,7 @@ local I = require(MODULE(pasta, "Interface", L .. "Interface.lua"))
 local chamadas = {}
 local function reg(nome) return function(...) table.insert(chamadas, { nome, ... }) end end
 local ui = I.criar(PG, { jogar = reg("jogar"), votar = reg("votar"), lanterna = reg("lanterna"), correr = reg("correr"), interagir = reg("interagir"),
-	sair = reg("sair"), segurar = reg("segurar"), fecharDiario = reg("fecharDiario"), config = reg("config"), espiar = reg("espiar") })
+	sair = reg("sair"), segurar = reg("segurar"), fecharDiario = reg("fecharDiario"), config = reg("config"), espiar = reg("espiar"), sairSala = reg("sairSala"), voltar = reg("voltar") })
 local Config = require(SHARED.Config)
 local Resp = require(SHARED.Respirar)
 
@@ -103,6 +103,35 @@ for _, tam in ipairs({ { 640, 360, true }, { 1280, 720, false } }) do
 	FOTO("noite-pegou")
 	ui.pegou(nil)
 	check(not ui.pegouTela.Visible, "pegou: some")
+	-- NOITE-LOBBY: HUD da sala (ônibus), dica do lobby, tela de viagem, saguão da partida reservada e Voltar ao lobby
+	ui.tela("lobby")
+	check(ui.lobbyDica.Visible and not ui.salaPainel.Visible and not ui.hud.Visible, "lobby: dica, sem HUD da rodada")
+	ui.sala({ tipo = "sala", sala = 2, estado = "CONTANDO", n = 2, max = 3, fim = 112.2, nomes = { "Voce", "Amigo" } }, 100)
+	check(ui.salaPainel.Visible and not ui.lobbyDica.Visible and ui.salaTitulo.Text == "ÔNIBUS 2" and ui.salaN.Text == "2/3", "sala: título e vagas")
+	check(ui.salaStatus.Text == "Partindo em 13 s" and ui.salaVagas[3].Text:find("vaga") ~= nil and ui.bSairSala.Visible, "sala: contagem, vaga livre e Sair")
+	conferir("sala " .. k, W, H, mov)
+	FOTO("noite-lobby-sala")
+	ui.sala({ tipo = "sala", sala = 2, estado = "TELEPORTANDO", n = 3, max = 3, nomes = { "Voce", "Amigo", "Outro" } }, 113)
+	check(ui.salaStatus.Text == "Partindo..." and not ui.bSairSala.Visible, "sala travada: sem Sair")
+	ui.viagem(true)
+	check(ui.viagemGui.Enabled and ui.viagemTexto.Text == "Entrando na Vila do Natal..." and ui.viagemCapa.Image:find("96217999834262") ~= nil, "tela de viagem com a capa")
+	FOTO("noite-lobby-viagem")
+	ui.viagem(false)
+	ui.sala({ tipo = "sala", sala = nil }, 0)
+	check(not ui.salaPainel.Visible and ui.lobbyDica.Visible, "saiu da sala")
+	ui.tela("saguao")
+	ui.rodada({ rodada = { fase = "LOBBY", auto = true, esperados = 3, votos = 0, necessarios = 1, agora = 0, jogadores = { { id = 1, estado = "saguao" } } } }, 1, { [1] = "Voce" })
+	check(not ui.bComecar.Visible and ui.sagStatus.Text:find("1/3") ~= nil, "partida reservada: sem votação, esperando o grupo")
+	conferir("saguão reservado " .. k, W, H, mov)
+	ui.final("derrota", true)
+	ui.voltaEm(14.2)
+	check(ui.bFim.Text == "VOLTAR AO LOBBY" and ui.fimRodape.Text:find("15") ~= nil, "fim: Voltar ao lobby e contagem")
+	conferir("fim reservado " .. k, W, H, mov)
+	FOTO("noite-lobby-fim")
+	ui.fim.Visible = false
+	ui.final("derrota", false)
+	ui.fim.Visible = false
+	ui.bComecar.Visible = true
 end
 TELA(640, 360)
 ui.modoMovel(true)
@@ -116,8 +145,11 @@ FIRE(ui.ajustes.volume.menos.Activated)
 FIRE(ui.bComecar.Activated)
 FIRE(ui.bCorrer.MouseButton1Down)
 FIRE(ui.bSegurar.MouseButton1Down)
+ui.final("derrota", true) FIRE(ui.bFim.Activated) ui.fim.Visible = false
+ui.sala({ sala = 1, estado = "CONTANDO", n = 1, max = 3, fim = 5, nomes = { "Voce" } }, 0) FIRE(ui.bSairSala.Activated) ui.sala(nil)
 local nomes = {}
 for _, c in ipairs(chamadas) do nomes[c[1]] = true end
+check(nomes.voltar and nomes.sairSala, "Voltar ao lobby e Sair do ônibus chamam as ações")
 check(nomes.jogar and nomes.lanterna and nomes.config and nomes.votar and nomes.correr and nomes.segurar, "botões chamam as ações")
 check(math.abs(ui.config.volume - 0.7) < 1e-6, "volume diminui")
 FIRE(ui.ajustes.graficos.mais.Activated)

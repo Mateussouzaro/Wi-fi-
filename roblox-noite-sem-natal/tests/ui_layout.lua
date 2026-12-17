@@ -97,7 +97,7 @@ function LAYOUT(gui, W, H)
 end
 function TELAS()
 	local t = {}
-	for _, g in ipairs(PG:GetChildren()) do if g.ClassName == "ScreenGui" then table.insert(t, g) end end
+	for _, g in ipairs(PG:GetChildren()) do if g.ClassName == "ScreenGui" and g.Enabled ~= false then table.insert(t, g) end end
 	table.sort(t, function(a, b) return (a.DisplayOrder or 0) < (b.DisplayOrder or 0) end)
 	return t
 end

@@ -104,10 +104,10 @@ function Lobby.iniciar(opts)
 	passo("abrigo", function()
 		-- cobertura da plataforma: pilares, telhado com neve e uma placa da estação
 		local m = modelo(pasta, "Abrigo")
-		for _, x in ipairs({ -60, -30, 0, 30, 60 }) do parte(m, "Pilar", Vector3.new(1, 11, 1), CFrame.new(x, 5.5, 10.5), COR.poste, Enum.Material.Metal) end
-		parte(m, "Telhado", Vector3.new(126, 0.8, 9), CFrame.new(0, 11.2, 7) * CFrame.Angles(math.rad(-6), 0, 0), COR.ferrugem, Enum.Material.CorrodedMetal)
-		parte(m, "NeveTelhado", Vector3.new(126, 0.5, 9), CFrame.new(0, 11.8, 7) * CFrame.Angles(math.rad(-6), 0, 0), COR.neve, Enum.Material.Snow)
-		local placa = parte(m, "PlacaEstacao", Vector3.new(30, 3.2, 0.4), CFrame.new(0, 9.2, 11.2), COR.quadro, Enum.Material.Wood)
+		for _, x in ipairs({ -60, -30, 0, 30, 60 }) do parte(m, "Pilar", Vector3.new(1, 9, 1), CFrame.new(x, 4.5, 10.5), COR.poste, Enum.Material.Metal) end
+		parte(m, "Telhado", Vector3.new(126, 0.8, 9), CFrame.new(0, 9.3, 7) * CFrame.Angles(math.rad(-6), 0, 0), COR.ferrugem, Enum.Material.CorrodedMetal)
+		parte(m, "NeveTelhado", Vector3.new(126, 0.5, 9), CFrame.new(0, 9.9, 7) * CFrame.Angles(math.rad(-6), 0, 0), COR.neve, Enum.Material.Snow)
+		local placa = parte(m, "PlacaEstacao", Vector3.new(30, 2.4, 0.4), CFrame.new(0, 7.6, 11.2), COR.quadro, Enum.Material.Wood)
 		local g = letreiro(placa, Enum.NormalId.Back, 30)
 		rotulo(g, "Nome", Textos.LOBBY.estacao, UDim2.fromScale(0.96, 0.8), UDim2.fromScale(0.02, 0.1), Enum.Font.Creepster, COR.lampada)
 	end)
@@ -128,19 +128,19 @@ function Lobby.iniciar(opts)
 		local m = modelo(pasta, "Arvore")
 		local x, z = -64, 46
 		parte(m, "Tronco", Vector3.new(2.4, 5, 2.4), CFrame.new(x, 2.5, z), COR.madeira, Enum.Material.Wood)
-		for k = 0, 4 do
-			local r, y = 13 - k * 2.4, 5 + k * 3.6
-			parte(m, "Galhos" .. k, Vector3.new(4.2, r, r), CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.pi / 2), COR.pinheiro, Enum.Material.Grass, { Shape = Enum.PartType.Cylinder })
-			parte(m, "NeveGalhos" .. k, Vector3.new(0.4, r * 0.82, r * 0.82), CFrame.new(x, y + 2.2, z) * CFrame.Angles(0, 0, math.pi / 2), COR.neve, Enum.Material.Snow, { Shape = Enum.PartType.Cylinder, CanCollide = false })
-			for j = 0, 5 do
+		for k = 0, 7 do
+			local r, y = 14 - k * 1.65, 4.6 + k * 2.3
+			parte(m, "Galhos" .. k, Vector3.new(2.6, r, r), CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.pi / 2), COR.pinheiro, Enum.Material.Grass, { Shape = Enum.PartType.Cylinder })
+			parte(m, "NeveGalhos" .. k, Vector3.new(0.4, r * 0.8, r * 0.8), CFrame.new(x, y + 1.3, z) * CFrame.Angles(0, 0, math.pi / 2), COR.neve, Enum.Material.Snow, { Shape = Enum.PartType.Cylinder, CanCollide = false })
+			for j = 0, (k % 2 == 0 and 5 or -1) do
 				local a = j / 6 * math.pi * 2 + k * 0.5
-				local acesa = k == 2 and j == 1
-				local b = parte(m, "Bola", Vector3.new(0.9, 0.9, 0.9), CFrame.new(x + math.cos(a) * r * 0.5, y - 1, z + math.sin(a) * r * 0.5), acesa and COR.vermelho or COR.apagada,
+				local acesa = k == 2 and j == 1 -- só uma lâmpada vermelha ainda acesa
+				local b = parte(m, "Bola", Vector3.new(0.9, 0.9, 0.9), CFrame.new(x + math.cos(a) * r * 0.5, y - 0.6, z + math.sin(a) * r * 0.5), acesa and COR.vermelho or COR.apagada,
 					acesa and Enum.Material.Neon or Enum.Material.Glass, { Shape = Enum.PartType.Ball, CanCollide = false })
 				if acesa then luz(b, COR.vermelho, 0.8, 9) end
 			end
 		end
-		parte(m, "Estrela", Vector3.new(2.2, 2.2, 0.5), CFrame.new(x + 0.8, 23.6, z) * CFrame.Angles(0, 0, math.rad(38)), COR.apagada, Enum.Material.Metal, { CanCollide = false })
+		parte(m, "Estrela", Vector3.new(2.2, 2.2, 0.5), CFrame.new(x + 0.8, 22.4, z) * CFrame.Angles(0, 0, math.rad(38)), COR.apagada, Enum.Material.Metal, { CanCollide = false })
 		-- presentes rasgados no pé da árvore
 		for j, q in ipairs({ { 3, 2, c(120, 20, 26) }, { -3, 3, c(20, 70, 50) }, { 1, -4, c(200, 190, 170) } }) do
 			parte(m, "Presente" .. j, Vector3.new(2, 1.6, 2), CFrame.new(x + q[1], 0.8, z + q[2]) * CFrame.Angles(0, j, math.rad(j * 6)), q[3], Enum.Material.Fabric)
@@ -177,18 +177,18 @@ function Lobby.iniciar(opts)
 	passo("outdoor", function()
 		-- outdoor atrás dos ônibus com a capa (imagem enviada: Ids.imagens.capa); sem a imagem, um letreiro estilizado
 		local m = modelo(pasta, "Outdoor")
-		for _, x in ipairs({ -12, 12 }) do parte(m, "Poste", Vector3.new(1, 26, 1), CFrame.new(x, 13, -46), COR.poste, Enum.Material.Metal) end
-		local p = parte(m, "Painel", Vector3.new(34, 19.5, 0.6), CFrame.new(0, 24, -46), COR.quadro, Enum.Material.Metal)
+		for _, x in ipairs({ -12, 12 }) do parte(m, "Poste", Vector3.new(1, 29, 1), CFrame.new(x, 14.5, -46), COR.poste, Enum.Material.Metal) end
+		local p = parte(m, "Painel", Vector3.new(34, 19.5, 0.6), CFrame.new(0, 28, -46), COR.quadro, Enum.Material.Metal)
 		local g = letreiro(p, Enum.NormalId.Back, 20)
 		local capa = Ids.imagens and Ids.imagens.capa
 		if capa and capa > 0 then
 			local im = Instance.new("ImageLabel")
-			im.Name, im.Size, im.Position, im.BackgroundTransparency, im.Image, im.ScaleType = "Capa", UDim2.fromScale(0.96, 0.94), UDim2.fromScale(0.02, 0.03), 1, "rbxassetid://" .. capa, Enum.ScaleType.Crop
+			im.Name, im.Size, im.Position, im.BackgroundTransparency, im.Image, im.ScaleType = "Capa", UDim2.fromScale(0.96, 0.94), UDim2.fromScale(0.02, 0.03), 1, string.format("rbxassetid://%.0f", capa), Enum.ScaleType.Crop
 			im.Parent = g
 		else
 			rotulo(g, "Titulo", Textos.TITULO, UDim2.fromScale(0.9, 0.5), UDim2.fromScale(0.05, 0.2), Enum.Font.Creepster, COR.vermelho)
 		end
-		local hol = parte(m, "Holofote", Vector3.new(1.4, 0.8, 1.4), CFrame.new(0, 13.6, -44.6), COR.lampada, Enum.Material.Neon, { CanCollide = false })
+		local hol = parte(m, "Holofote", Vector3.new(1.4, 0.8, 1.4), CFrame.new(0, 17.6, -44.6), COR.lampada, Enum.Material.Neon, { CanCollide = false })
 		local s = Instance.new("SpotLight")
 		s.Face, s.Angle, s.Range, s.Brightness, s.Color = Enum.NormalId.Top, 70, 22, 2.2, COR.lampada
 		s.Parent = hol
@@ -236,9 +236,9 @@ function Lobby.iniciar(opts)
 		-- zona interna (invisível, sem colisão): quem está aqui está na sala
 		local zona = p("Zona", Vector3.new(T.X - 1.4, 6, T.Z - 2), Vector3.new(0, 5, -0.5), COR.neve, Enum.Material.SmoothPlastic,
 			{ Transparency = 1, CanCollide = false, CanTouch = false, CanQuery = false })
-		-- placa em cima: ÔNIBUS i, n/3 e a contagem
-		local placa = parte(m, "Placa", Vector3.new(10, 4, 0.4), CFrame.new(x, 12.4, z + hz - 0.5), COR.quadro, Enum.Material.Metal)
-		for _, dx in ipairs({ -3.5, 3.5 }) do parte(m, "HasteP", Vector3.new(0.3, 3, 0.3), CFrame.new(x + dx, 9.6, z + hz - 0.5), COR.poste, Enum.Material.Metal) end
+		-- placa em cima (alta: a linha de visão do spawn passa por cima do telhado da plataforma): ÔNIBUS i, n/3 e a contagem
+		local placa = parte(m, "Placa", Vector3.new(10, 4, 0.4), CFrame.new(x, 15, z + hz - 0.5), COR.quadro, Enum.Material.Metal)
+		for _, dx in ipairs({ -3.5, 3.5 }) do parte(m, "HasteP", Vector3.new(0.3, 6, 0.3), CFrame.new(x + dx, 12, z + hz - 0.5), COR.poste, Enum.Material.Metal) end
 		local g = letreiro(placa, Enum.NormalId.Back, 40)
 		local fundo = Instance.new("Frame")
 		fundo.Name, fundo.Size, fundo.BackgroundColor3, fundo.BorderSizePixel = "Fundo", UDim2.fromScale(1, 1), c(12, 14, 22), 0

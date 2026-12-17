@@ -65,7 +65,8 @@ local function barra(pai, nome, tam, pos, cor, rotulo)
 	return f, enc
 end
 
---- opts: callbacks { jogar, votar(bool), lanterna, correr(bool), interagir, sair, segurar(bool), fecharDiario, config(k, v), espiar(bool) }
+--- opts: callbacks { jogar, votar(bool), lanterna, correr(bool), interagir, sair, segurar(bool), fecharDiario, config(k, v), espiar(bool),
+---   sairSala, voltar }  (NOITE-LOBBY: Sair do ônibus; Voltar ao lobby no fim da partida reservada)
 function I.criar(PG, opts)
 	opts = opts or {}
 	local ui = { config = { volume = 0.8, musica = 0.6, graficos = "medio", sensibilidade = 1.0 }, telaAtual = nil, movel = false }
@@ -271,12 +272,21 @@ function I.criar(PG, opts)
 	ui.fimTitulo = texto(fim, "Titulo", "", UDim2.fromScale(0.8, 0.18), UDim2.fromScale(0.1, 0.22), F.titulo, C.vermelho)
 	ui.fimSub = texto(fim, "Sub", "", UDim2.fromScale(0.7, 0.08), UDim2.fromScale(0.15, 0.44), F.texto, C.branco)
 	ui.fimRodape = texto(fim, "Rodape", "", UDim2.fromScale(0.6, 0.06), UDim2.fromScale(0.2, 0.55), F.forte, C.geada)
-	ui.bFim = botao(fim, "Continuar", "VOLTAR AO ÔNIBUS", UDim2.fromScale(0.3, 0.1), UDim2.fromScale(0.5, 0.75), C.vermelho, function() fim.Visible = false end)
+	ui.bFim = botao(fim, "Continuar", "VOLTAR AO ÔNIBUS", UDim2.fromScale(0.3, 0.1), UDim2.fromScale(0.5, 0.75), C.vermelho, function()
+		if ui.fimAuto then cb("voltar") else fim.Visible = false end
+	end)
+	novo("UISizeConstraint", { MinSize = Vector2.new(170, 44) }, ui.bFim)
 	ui.fim = fim
-	function ui.final(resultado)
+	--- auto = partida reservada (NOITE-LOBBY): o botão vira "VOLTAR AO LOBBY" e o rodapé conta a volta automática
+	function ui.final(resultado, auto)
 		local t = resultado == "vitoria" and Textos.FIM_VITORIA or Textos.FIM_DERROTA
 		ui.fimTitulo.Text, ui.fimSub.Text, ui.fimRodape.Text = t.titulo, t.sub, t.rodape
+		ui.fimAuto = auto == true
+		ui.bFim.Text = auto and "VOLTAR AO LOBBY" or "VOLTAR AO ÔNIBUS"
 		fim.Visible = true
+	end
+	function ui.voltaEm(seg)
+		if ui.fimAuto and seg then ui.fimRodape.Text = string.format(Textos.LOBBY.voltando, math.max(0, math.ceil(seg))) end
 	end
 
 	-- PEGOU (NOITE-PEGOU): clarão vermelho na mordida, depois tela preta "O SOMBRA TE PEGOU" com moldura de geada rachada
@@ -297,14 +307,81 @@ function I.criar(PG, opts)
 		preto.Visible = modo == "tela"
 	end
 
+	-- SALA DO LOBBY (NOITE-LOBBY): quem está no ônibus, a contagem e Sair (topo, fora do caminho do analógico)
+	local sala = painel(raiz, "Sala", UDim2.fromScale(0.36, 0.46), UDim2.fromScale(0.5, 0.02), Vector2.new(0.5, 0))
+	novo("UISizeConstraint", { MaxSize = Vector2.new(400, 270), MinSize = Vector2.new(240, 165) }, sala)
+	ui.salaTitulo = texto(sala, "Titulo", "ÔNIBUS 1", UDim2.fromScale(0.62, 0.17), UDim2.fromScale(0.05, 0.05), F.titulo, C.ouro, Enum.TextXAlignment.Left)
+	ui.salaN = texto(sala, "Vagas", "1/3", UDim2.fromScale(0.28, 0.17), UDim2.fromScale(0.67, 0.05), F.forte, C.branco, Enum.TextXAlignment.Right)
+	ui.salaVagas = {}
+	for i = 1, 3 do
+		local v = novo("Frame", { Name = "Vaga" .. i, Size = UDim2.fromScale(0.9, 0.115), Position = UDim2.fromScale(0.05, 0.23 + (i - 1) * 0.13), BackgroundColor3 = Color3.fromRGB(28, 32, 44), BorderSizePixel = 0 }, sala)
+		canto(v, 6)
+		ui.salaVagas[i] = texto(v, "Nome", "", UDim2.fromScale(0.92, 0.8), UDim2.fromScale(0.04, 0.1), F.texto, C.branco, Enum.TextXAlignment.Left)
+	end
+	ui.salaStatus = texto(sala, "Status", "", UDim2.fromScale(0.56, 0.15), UDim2.fromScale(0.05, 0.74), F.forte, C.geada, Enum.TextXAlignment.Left)
+	ui.bSairSala = botao(sala, "SairSala", "SAIR", UDim2.fromScale(0.3, 0.23), UDim2.fromScale(0.8, 0.82), C.vermelho, function() cb("sairSala") end)
+	novo("UISizeConstraint", { MinSize = Vector2.new(90, 40) }, ui.bSairSala)
+	ui.salaPainel = sala
+	ui.lobbyDica = texto(raiz, "DicaLobby", Textos.LOBBY.dica, UDim2.fromScale(0.6, 0.05), UDim2.fromScale(0.2, 0.03), F.forte, C.geada)
+	ui.lobbyDica.TextStrokeTransparency = 0.4
+	--- info = evento "sala" do servidor (nil = fora de sala); agora = relógio do servidor (a contagem corre aqui)
+	function ui.sala(info, agora)
+		ui.salaInfo = info and info.sala and info or nil
+		local i = ui.salaInfo
+		sala.Visible = i ~= nil
+		ui.lobbyDica.Visible = i == nil and ui.telaAtual == "lobby"
+		if not i then return end
+		ui.salaTitulo.Text = string.format(Textos.LOBBY.onibus, i.sala)
+		ui.salaN.Text = string.format("%d/%d", i.n or #(i.nomes or {}), i.max or 3)
+		for k = 1, 3 do
+			local nome = i.nomes and i.nomes[k]
+			ui.salaVagas[k].Text = nome and ("● " .. nome) or "○ vaga livre"
+			ui.salaVagas[k].TextColor3 = nome and C.branco or C.cinza
+		end
+		ui.salaTempo(agora)
+	end
+	function ui.salaTempo(agora)
+		local i = ui.salaInfo
+		if not i then return end
+		if i.estado == "TELEPORTANDO" then
+			ui.salaStatus.Text = Textos.LOBBY.viajando
+		elseif i.estado == "CONTANDO" and i.fim then
+			ui.salaStatus.Text = string.format(Textos.LOBBY.partindo, math.max(0, math.ceil(i.fim - (agora or 0))))
+		else
+			ui.salaStatus.Text = Textos.LOBBY.aguardando
+		end
+		ui.bSairSala.Visible = i.estado ~= "TELEPORTANDO"
+	end
+
+	-- TELA DE VIAGEM (NOITE-LOBBY): ScreenGui própria (vai para TeleportService:SetTeleportGui): a capa + "Entrando na Vila do Natal..."
+	local vg = novo("ScreenGui", { Name = "NoiteViagem", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50, Enabled = false }, PG)
+	local vf = novo("Frame", { Name = "Fundo", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, vg)
+	local Ids = require(RS.Shared.Ids)
+	local capa = Ids.imagens and Ids.imagens.capa
+	ui.viagemCapa = novo("ImageLabel", { Name = "Capa", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Crop,
+		Image = capa and string.format("rbxassetid://%.0f", capa) or "", ImageTransparency = 0.15 }, vf)
+	local sombra = novo("Frame", { Name = "Escuro", Size = UDim2.fromScale(1, 0.45), Position = UDim2.fromScale(0, 0.55), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0 }, vf)
+	novo("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.15), NumberSequenceKeypoint.new(1, 0) }) }, sombra)
+	ui.viagemTexto = texto(vf, "Texto", Textos.LOBBY.viagem, UDim2.fromScale(0.8, 0.09), UDim2.fromScale(0.1, 0.8), F.titulo, C.branco)
+	ui.viagemTexto.TextStrokeColor3, ui.viagemTexto.TextStrokeTransparency = C.vermelho, 0.4
+	ui.viagemSub = texto(vf, "Sub", "", UDim2.fromScale(0.6, 0.045), UDim2.fromScale(0.2, 0.9), F.texto, C.geada)
+	ui.viagemGui = vg
+	function ui.viagem(sim, txt, sub)
+		vg.Enabled = sim == true
+		ui.viagemTexto.Text = txt or Textos.LOBBY.viagem
+		ui.viagemSub.Text = sub or ""
+	end
+
 	-- AVISO
 	ui.avisoLbl = texto(raiz, "Aviso", "", UDim2.fromScale(0.6, 0.06), UDim2.fromScale(0.2, 0.2), F.forte, C.ouro)
 	ui.avisoLbl.TextStrokeTransparency = 0.4
 	function ui.aviso(txt) ui.avisoLbl.Text = txt or "" ui.avisoEm = os.clock() end
 
-	--- tela principal: "menu" | "config" | "creditos" | "saguao" | "jogo"
+	--- tela principal: "menu" | "config" | "creditos" | "saguao" | "jogo" | "lobby"
 	function ui.tela(nome)
 		ui.telaAtual = nome
+		sala.Visible = nome == "lobby" and ui.salaInfo ~= nil
+		ui.lobbyDica.Visible = nome == "lobby" and ui.salaInfo == nil
 		menu.Visible = nome == "menu"
 		cfg.Visible = nome == "config"
 		cred.Visible = nome == "creditos"
@@ -336,7 +413,10 @@ function I.criar(PG, opts)
 		ui.sagLista.Text = table.concat(linhas, "\n")
 		ui.equipe.Text = table.concat(eqs, "\n")
 		ui.bComecar.Text = (ui.meuVoto and "CANCELAR" or "COMEÇAR") .. string.format("  (%d/%d)", r.votos, r.necessarios)
-		if r.fase == "CONTAGEM" and r.contagemFim then
+		ui.bComecar.Visible = not r.auto -- partida reservada: sem votação, começa quando a sala chega
+		if r.auto and r.fase == "LOBBY" then
+			ui.sagStatus.Text = string.format(Textos.LOBBY.esperando, #r.jogadores, math.max(r.esperados or 0, #r.jogadores))
+		elseif r.fase == "CONTAGEM" and r.contagemFim then
 			ui.sagStatus.Text = string.format("Começando em %d...", math.max(0, math.ceil(r.contagemFim - (r.agora or 0))))
 		elseif r.fase == "JOGANDO" or r.fase == "FIM" then
 			ui.sagStatus.Text = Textos.DICAS.espera
@@ -365,7 +445,7 @@ function I.criar(PG, opts)
 		end
 	end
 
-	cfg.Visible, cred.Visible, sag.Visible, cai.Visible, resp.Visible, dia.Visible, fim.Visible = false, false, false, false, false, false, false
+	cfg.Visible, cred.Visible, sag.Visible, cai.Visible, resp.Visible, dia.Visible, fim.Visible, sala.Visible = false, false, false, false, false, false, false, false
 	ui.tela("menu")
 	return ui
 end
