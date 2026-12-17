@@ -107,3 +107,15 @@ mascara_mandibula 121479654498395 · saco 135588057145352 (5,5k tris: saco, corr
 - 13 sons + 4 imagens novos (gerar_sons.py). Testes test_medo (95) + test_medo_boot (32). Renders `noite-medo-*.png`.
 - Não conferido no Studio/celular: posição das janelas (aproximada), mão/lanterna em primeira pessoa, mixagem, sensibilidade
   do toque (só o mouse usa a configuração).
+
+## Câmera estável (2026-12-17) — Story: NOITE-CAMERA — PUBLICADA (Published 15, smoke real Saved 15 PASSOU 88/88)
+- Causa: a câmera do Roblox lê Camera.CFrame.LookVector a cada quadro; respiração (PrimeiraPessoa) e tremores (Medo/Assombro)
+  eram multiplicados por cima e nunca tirados = deriva/chicote. Lobby em primeira pessoa: Cam.LOBBY min 0,5 herdava o zoom 0,5
+  do StarterPlayer (LockFirstPerson) e o toque no modo Follow girava com o boneco. Lobby de dia: Boot saía antes do Ambiente.
+- Agora: `StarterPlayerScripts/CameraControle` (ModuleScript) é o ÚNICO escritor de Camera.CFrame (Custom) e FieldOfView:
+  "NoiteCamLimpar" (Camera-1) tira os efeitos do quadro anterior, "NoiteCamEfeitos" (Camera+1) aplica `Shared/Camera.efeitos`
+  (puro, limitado) uma vez; tremer/tranco por API. Lobby: Classic zoom 6-22, DevTouchCameraMode Classic, sem efeitos, Ambiente
+  noturno (Lobby passo "noite"). Vinheta vermelha = Camera.vinheta (só < 38 studs). Config.CAMERA; configuração "Balanço da
+  câmera" (Desligado/Baixo/Normal, padrão Baixo); Reduzir sustos limita. Trocas de câmera misturam em 0,4 s.
+- Testes: tests/test_camera.lua (39: idempotência sem deriva, prova do bug antigo, limites, lobby, configurações, vinheta).
+- Não conferido no celular: sensação do balanço Baixo, leitura da noite no lobby.
