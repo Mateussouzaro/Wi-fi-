@@ -4,7 +4,7 @@ question, plus the snowflake and footprint textures (PNG). Uploads them as Audio
 the proxy adds the API key, this script never reads or prints it) and records the ids in config/ids.json (sons / imagens).
 Resumable: a file whose bytes did not change is not uploaded again (hashes in assets/audio/enviados.json).
 
-usage: python3 tools/gerar_sons.py [--so-gerar]          Story: NOITE-FATIA, NOITE-PEGOU
+usage: python3 tools/gerar_sons.py [--so-gerar]          Story: NOITE-FATIA, NOITE-PEGOU, NOITE-MEDO
 """
 import hashlib, json, pathlib, subprocess, sys, time, wave
 import numpy as np
@@ -28,7 +28,7 @@ def bpf(x, lo, hi):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); X *= np.exp(-((np.log(f + 1) - np.log((lo * hi) ** 0.5)) / np.log(hi / lo + 1)) ** 2 * 2); return np.fft.irfft(X, len(x))
 def reverb(x, dec=1.6, mix=0.35):
     n = int(dec * SR); ir = rng.standard_normal(n) * np.exp(-np.arange(n) / SR * 6.9 / dec); ir = lpf(ir, 5000); ir[0] = 0
-    y = np.fft.irfft(np.fft.rfft(x, len(x) + n) * np.fft.rfft(ir, len(x) + n))[: len(x) + n]
+    y = np.fft.irfft(np.fft.rfft(x, len(x) + n) * np.fft.rfft(ir, len(x) + n), len(x) + n)  # explicit length: odd sizes too (same bytes for even)
     out = np.zeros(len(x) + n); out[: len(x)] += x * (1 - mix); return out + norm(y, np.max(np.abs(x)) + 1e-9) * mix
 def loopify(x, fade=0.5):  # crossfade tail into head -> seamless loop
     k = int(fade * SR); w = np.linspace(0, 1, k); y = x[:-k].copy(); y[:k] = y[:k] * w + x[-k:] * (1 - w); return y
@@ -188,6 +188,182 @@ SONS = {
 }
 
 
+# ---- NOITE-MEDO: camadas do medo (cada som com o próprio gerador: os anteriores continuam byte a byte iguais) ----
+def _r(seed): return np.random.default_rng(9000 + seed)
+
+
+def sussurro():
+    """synthetic whisper: noise through gliding formant bands in syllable bursts; unintelligible, no recorded voice"""
+    r = _r(1); d = 3.6; tt = t_(d); n = r.standard_normal(len(tt)); out = np.zeros(len(tt))
+    pos = 0.1
+    while pos < d - 0.4:
+        L = r.uniform(0.12, 0.32); st = int(pos * SR); k = int(L * SR); seg = n[st: st + k]
+        f1, f2 = r.uniform(500, 900), r.uniform(1300, 2600)
+        s = bpf(seg, f1 * 0.7, f1 * 1.4) * 0.7 + bpf(seg, f2 * 0.8, f2 * 1.3) + bpf(seg, 4000, 9000) * 0.5 * (r.random() < 0.4)
+        s *= np.sin(np.pi * np.linspace(0, 1, len(s))) ** 1.5 * r.uniform(0.4, 1)
+        out[st: st + len(s)] += s; pos += L + r.uniform(0.03, 0.18)
+    out *= 0.6 + 0.4 * np.sin(2 * np.pi * 0.4 * tt)
+    return norm(reverb(out, 1.4, 0.4), 0.7)
+
+
+def caixinha_desafinada():
+    """the music-box lullaby (MELODIA) running down: detuned notes, slowing tempo, a wobbling spring"""
+    r = _r(2); beat = 0.5; pos = 0.0; total = sum(b for _, b in MELODIA[:12]) * 0.75 + 4; out = np.zeros(int(total * SR) + SR * 3)
+    for i, (nm, b) in enumerate(MELODIA[:12]):
+        f = NOTAS[nm] * 2 * (1 - 0.012 * i) * (1 + r.uniform(-0.025, 0.025)); tt = t_(2.2)
+        s = (np.sin(2 * np.pi * f * tt) + 0.35 * np.sin(2 * np.pi * f * 3.93 * tt) * np.exp(-tt * 8) + 0.2 * np.sin(2 * np.pi * f * 5.07 * tt) * np.exp(-tt * 12)) * np.exp(-tt * 2.2)
+        s *= 1 + 0.03 * np.sin(2 * np.pi * 3.2 * tt)
+        st = int(pos * SR); out[st: st + len(s)] += s[: len(out) - st] * 0.6; pos += b * beat * (1 + 0.06 * i)
+    out = out[: int((pos + 1.6) * SR)]
+    return norm(reverb(out, 2.2, 0.35), 0.6)
+
+
+def correntes():
+    """distant chains dragging: irregular metal clinks + a scrape, low-passed by distance"""
+    r = _r(3); d = 4.2; tt = t_(d); out = np.zeros(len(tt)); pos = 0.05
+    while pos < d - 0.4:
+        f = r.uniform(1800, 3400); k = t_(0.25)
+        s = sum(a * np.sin(2 * np.pi * f * m * k + r.uniform(0, 6)) * np.exp(-k * dd) for m, a, dd in ((1, 1, 18), (2.7, 0.5, 26), (4.1, 0.3, 35)))
+        st = int(pos * SR); out[st: st + len(s)] += s[: len(out) - st] * r.uniform(0.3, 1); pos += r.uniform(0.04, 0.22)
+    out += bpf(r.standard_normal(len(tt)), 400, 2500) * (0.3 + 0.2 * np.sin(2 * np.pi * 0.6 * tt)) * 0.5
+    return norm(reverb(lpf(out, 2200), 2.0, 0.5), 0.7)
+
+
+def treno():
+    """sleigh bells far away: a jingle pattern of tiny bells, muffled by distance and snow"""
+    r = _r(4); d = 4.5; tt = t_(d); out = np.zeros(len(tt)); b = 0.27
+    for i in range(int(d / b) - 1):
+        for _ in range(3):
+            f = r.uniform(3200, 5200); k = t_(0.3)
+            s = (np.sin(2 * np.pi * f * k) + 0.5 * np.sin(2 * np.pi * f * 1.48 * k)) * np.exp(-k * 22)
+            st = int((i * b + r.uniform(0, 0.05)) * SR); out[st: st + len(s)] += s[: len(out) - st] * (0.5 + 0.5 * (i % 2 == 0))
+    out *= np.sin(np.pi * tt / d) ** 0.7
+    return norm(reverb(lpf(out, 3000), 2.6, 0.6), 0.55)
+
+
+def brinquedo():
+    """synthetic squeaky toy laugh: rubber-squeak chirps with vibrato, 'hee-hee' rhythm, no human voice"""
+    r = _r(5); out = np.zeros(int(2.4 * SR))
+    for k in range(5):
+        dd = 0.17; tt = t_(dd); f = (1250 - k * 60) * (1 + 0.25 * np.sin(np.pi * tt / dd)) * (1 + 0.04 * np.sin(2 * np.pi * 28 * tt))
+        s = np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.35 * np.sign(np.sin(2 * np.pi * np.cumsum(f * 2) / SR)) * 0.3
+        s += bpf(r.standard_normal(len(tt)), 2000, 6000) * 0.15
+        s *= np.sin(np.pi * tt / dd) ** 2; st = int((0.1 + k * 0.23) * SR); out[st: st + len(s)] += s * (1 - k * 0.12)
+    return norm(reverb(out, 1.6, 0.45), 0.7)
+
+
+def passos_telhado():
+    """heavy footsteps on the roof above: wood thuds, a creak each step, muffled through the ceiling"""
+    r = _r(6); d = 3.6; tt = t_(d); out = np.zeros(len(tt))
+    for i in range(4):
+        k = t_(0.6); s = np.sin(2 * np.pi * (58 - 10 * k) * k) * np.exp(-k * 14) * 1.2 + lpf(r.standard_normal(len(k)), 500) * np.exp(-k * 30)
+        cf = 300 + 90 * np.sin(2 * np.pi * 1.5 * k); ph = np.cumsum(cf / SR)
+        s += bpf((np.mod(ph, 1) < 0.07).astype(float), 300, 1500) * np.clip(k - 0.08, 0, 0.3) * 1.5
+        st = int((0.15 + i * 0.82 + r.uniform(-0.05, 0.05)) * SR); out[st: st + len(s)] += s[: len(out) - st]
+    return norm(reverb(lpf(out, 900), 0.9, 0.25), 0.85)
+
+
+def rangido_lento():
+    """a door creaking SLOWLY open: stick-slip at a crawling rate, long pitch glide, resonant wood"""
+    r = _r(7); d = 4.4; tt = t_(d); f = 70 + 90 * (tt / d) + 25 * np.sin(2 * np.pi * 0.35 * tt)
+    ph = np.cumsum(f / SR); puls = (np.mod(ph, 1) < 0.06).astype(float) * (1 + 0.5 * r.standard_normal(len(tt)))
+    x = bpf(puls, 250, 2200) * np.sin(np.pi * np.clip(tt / d, 0, 1)) ** 0.4
+    return norm(reverb(x, 1.2, 0.3), 0.8)
+
+
+def radio_estatica():
+    """old radio: band-limited static, crackles, mains hum and a tuning whistle that drifts; loops"""
+    r = _r(8); d = 6.0; tt = t_(d + 0.5); n = r.standard_normal(len(tt))
+    x = bpf(n, 500, 4000) * (0.6 + 0.3 * np.sin(2 * np.pi * 0.23 * tt))
+    for _ in range(60):
+        p = int(r.uniform(0, len(tt) - 300)); x[p: p + 200] += r.standard_normal(200) * r.uniform(1, 3)
+    x += np.sin(2 * np.pi * 60 * tt) * 0.08 + np.sin(2 * np.pi * np.cumsum(1800 + 400 * np.sin(2 * np.pi * 0.11 * tt)) / SR) * 0.05
+    return norm(loopify(x, 0.4), 0.6)
+
+
+def radio_voz():
+    """garbled voice-like noise from the radio: a formant buzz hopping between random vowels and pitches through a
+    telephone band + static. Synthetic: no words, no identifiable human voice."""
+    r = _r(9); d = 5.0; tt = t_(d); out = np.zeros(len(tt)); pos = 0.2
+    while pos < d - 0.5:
+        L = r.uniform(0.1, 0.35); k = t_(L); f0 = r.uniform(90, 160) * (1 + 0.2 * np.sin(2 * np.pi * r.uniform(2, 7) * k))
+        buzz = np.sign(np.sin(2 * np.pi * np.cumsum(f0) / SR)) + 0.3 * r.standard_normal(len(k))
+        s = sum(bpf(buzz, fm * 0.85, fm * 1.2) * g for fm, g in ((r.uniform(400, 850), 1), (r.uniform(1000, 2300), 0.6), (2700, 0.2)))
+        s *= np.sin(np.pi * k / L) ** 2; st = int(pos * SR); out[st: st + len(s)] += s[: len(out) - st]; pos += L + r.uniform(0.02, 0.25)
+    out = bpf(out, 350, 2800) * (1 + 0.5 * np.sign(np.sin(2 * np.pi * 7 * tt)))  # radio band + dropouts
+    out += bpf(r.standard_normal(len(tt)), 600, 4000) * 0.35
+    return norm(np.tanh(out * 1.5), 0.6)
+
+
+def presenca(d=16.0):
+    """sub-bass 'presence' drone: two close low sines beating + a slow swell; felt more than heard; loops"""
+    tt = t_(d + 1); x = np.sin(2 * np.pi * 33 * tt) + 0.8 * np.sin(2 * np.pi * 34.3 * tt) + 0.3 * np.sin(2 * np.pi * 49.5 * tt)
+    x += lpf(_r(10).standard_normal(len(tt)), 90) * 0.5; x *= 0.7 + 0.3 * np.sin(2 * np.pi * tt / 8)
+    return norm(loopify(x, 1.0), 0.85)
+
+
+def stinger(seed, tipo):
+    """jump-scare stingers: a (dissonant hit + rising screech), b (window slam: thud + glass rattle + brass cluster),
+    c (reverse swell into a hit). Original, synthetic."""
+    r = _r(20 + seed); d = 2.0; tt = t_(d)
+    if tipo == "a":
+        x = sum(np.sign(np.sin(2 * np.pi * f * tt)) for f in (277, 293, 415, 440, 622)) * np.exp(-tt * 2.2) * 0.5
+        x += np.sin(2 * np.pi * np.cumsum(1400 + 1600 * tt / d) / SR) * np.exp(-tt * 1.5) * 0.6
+        x += np.sin(2 * np.pi * 38 * tt) * np.exp(-tt * 4) * 2 + lpf(r.standard_normal(len(tt)), 4000) * np.exp(-tt * 12) * 1.5
+    elif tipo == "b":
+        x = np.sin(2 * np.pi * (75 * tt - 25 * tt ** 2)) * np.exp(-tt * 6) * 2.2 + lpf(r.standard_normal(len(tt)), 1200) * np.exp(-tt * 20) * 2
+        g = np.zeros(len(tt))
+        for _ in range(40):
+            f = r.uniform(3000, 7000); st = int(r.uniform(0.02, 0.5) * SR); k = t_(0.15); s = np.sin(2 * np.pi * f * k) * np.exp(-k * 40)
+            g[st: st + len(s)] += s[: len(g) - st] * r.uniform(0.2, 0.6)
+        x += g + lpf(sum(np.sign(np.sin(2 * np.pi * f * tt)) for f in (156, 165, 233)), 2000) * np.exp(-tt * 2.5) * 0.6
+    else:
+        sw = np.flip(reverb(lpf(r.standard_normal(int(0.4 * SR)), 5000) * np.exp(-t_(0.4) * 8), 1.2, 0.9))
+        x = np.zeros(len(tt)); x[: len(sw)] += sw[: len(tt)] * 0.8; h = int(len(sw) * 0.98)
+        k = t_(d - h / SR); hit = sum(np.sign(np.sin(2 * np.pi * f * k)) for f in (311, 330, 494)) * np.exp(-k * 3) + np.sin(2 * np.pi * 45 * k) * np.exp(-k * 5) * 2
+        x[h: h + len(hit)] += hit[: len(x) - h]
+    return norm(reverb(x, 1.4, 0.3)[: int(2.6 * SR)], 0.95)
+
+
+SONS.update({
+    "sussurro": sussurro, "caixinha_desafinada": caixinha_desafinada, "correntes": correntes, "treno": treno, "brinquedo": brinquedo,
+    "passos_telhado": passos_telhado, "rangido_lento": rangido_lento, "radio_estatica": radio_estatica, "radio_voz": radio_voz,
+    "presenca": presenca, "susto_a": lambda: stinger(1, "a"), "susto_b": lambda: stinger(2, "b"), "susto_c": lambda: stinger(3, "c"),
+})
+
+
+def imagens_medo():
+    """NOITE-MEDO: frost on the screen edges, tileable film grain, dark vignette and the red moon (procedural)"""
+    from PIL import Image, ImageDraw, ImageFilter
+    r = _r(40); S2 = 512
+    y, x = np.mgrid[0:S2, 0:S2] / (S2 - 1) * 2 - 1
+    borda = np.clip((np.maximum(np.abs(x), np.abs(y)) ** 3 * 0.7 + np.hypot(x, y) ** 4 * 0.25), 0, 1)
+    ruido = np.array(Image.fromarray((r.random((64, 64)) * 255).astype("uint8")).resize((S2, S2), Image.BICUBIC)) / 255
+    a = np.clip(borda * 1.3 * (0.55 + 0.6 * ruido) - 0.12, 0, 1)
+    geada = Image.new("RGBA", (S2, S2), (0, 0, 0, 0)); d = ImageDraw.Draw(geada)
+    for _ in range(260):  # dendrites growing in from the edges
+        lado = r.integers(4); t = r.uniform(0, S2)
+        px, py = [(t, 0), (t, S2), (0, t), (S2, t)][lado]; ang = [np.pi / 2, -np.pi / 2, 0, np.pi][lado] + r.uniform(-0.8, 0.8)
+        for _ in range(int(r.uniform(4, 14))):
+            nx, ny = px + np.cos(ang) * r.uniform(6, 16), py + np.sin(ang) * r.uniform(6, 16)
+            d.line([(px, py), (nx, ny)], fill=(235, 245, 255, int(r.uniform(90, 200))), width=1); px, py = nx, ny; ang += r.uniform(-0.6, 0.6)
+    geada = geada.filter(ImageFilter.GaussianBlur(0.6))
+    base = np.zeros((S2, S2, 4), dtype=np.uint8); base[..., 0] = 220; base[..., 1] = 236; base[..., 2] = 255; base[..., 3] = (a * 200).astype("uint8")
+    im = Image.alpha_composite(Image.fromarray(base, "RGBA"), geada); im.save(IMG / "geada.png")
+    g = (r.random((256, 256)) * 255).astype("uint8")
+    grao = np.zeros((256, 256, 4), dtype=np.uint8); grao[..., 0] = grao[..., 1] = grao[..., 2] = g; grao[..., 3] = (np.abs(g.astype(int) - 128) * 0.45).astype("uint8")
+    Image.fromarray(grao, "RGBA").save(IMG / "grao.png")
+    vin = np.zeros((S2, S2, 4), dtype=np.uint8); vin[..., 3] = (np.clip((np.hypot(x, y) - 0.45) / 0.95, 0, 1) ** 1.6 * 235).astype("uint8")
+    Image.fromarray(vin, "RGBA").save(IMG / "vinheta_escura.png")
+    L = 256; yy, xx = np.mgrid[0:L, 0:L] / (L - 1) * 2 - 1; rr = np.hypot(xx, yy)
+    crat = np.array(Image.fromarray((r.random((24, 24)) * 255).astype("uint8")).resize((L, L), Image.BICUBIC)) / 255
+    disco = (rr < 0.92).astype(float); lum = (0.65 + 0.35 * crat) * (1 - 0.35 * rr ** 2) * disco
+    lua = np.zeros((L, L, 4), dtype=np.uint8); lua[..., 0] = (lum * 235).astype("uint8"); lua[..., 1] = (lum * 52).astype("uint8"); lua[..., 2] = (lum * 38).astype("uint8")
+    lua[..., 3] = (np.clip((0.95 - rr) / 0.05, 0, 1) * 255).astype("uint8")
+    Image.fromarray(lua, "RGBA").filter(ImageFilter.GaussianBlur(0.8)).save(IMG / "lua_vermelha.png")
+    return {k: IMG / f"{k}.png" for k in ("geada", "grao", "vinheta_escura", "lua_vermelha")}
+
+
 def salvar(k, x):
     AUD.mkdir(parents=True, exist_ok=True)
     w = AUD / f"{k}.wav"
@@ -250,6 +426,7 @@ def main(a):
     feitos = json.loads(ENV.read_text()) if ENV.exists() else {}
     arqs = {k: (salvar(k, f()), "Audio", "audio/mpeg", "sons") for k, f in SONS.items()}
     arqs.update({k: (p, "Image", "image/png", "imagens") for k, p in imagens().items()})
+    arqs.update({k: (p, "Image", "image/png", "imagens") for k, p in imagens_medo().items()})
     print("gerados:", len(arqs), "em", AUD, IMG)
     if "--so-gerar" in a: return 0
     ids = json.loads(IDS.read_text(encoding="utf-8")); falhas = 0

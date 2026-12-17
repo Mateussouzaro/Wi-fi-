@@ -4,6 +4,16 @@
   "id": "89694387298855",
   "mod": "Reviewing"
  },
+ "brinquedo": {
+  "hash": "b1ece3520383",
+  "id": "119801520393966",
+  "mod": "Reviewing"
+ },
+ "caixinha_desafinada": {
+  "hash": "04731848f618",
+  "id": "83293983625163",
+  "mod": "Reviewing"
+ },
  "chave": {
   "hash": "5dc7fba8a277",
   "id": "139663539911429",
@@ -14,14 +24,34 @@
   "id": "122568365222391",
   "mod": "Reviewing"
  },
+ "correntes": {
+  "hash": "b2e65545ed90",
+  "id": "70471707403625",
+  "mod": "Reviewing"
+ },
  "floco": {
   "hash": "cfe031679958",
   "id": "95049147400192",
   "mod": "Reviewing"
  },
+ "geada": {
+  "hash": "35698ebde0df",
+  "id": "80129476867476",
+  "mod": "Reviewing"
+ },
+ "grao": {
+  "hash": "69b3a80f0f6c",
+  "id": "86082758139912",
+  "mod": "Reviewing"
+ },
  "grito": {
   "hash": "cf0570035d44",
   "id": "72622946892298",
+  "mod": "Reviewing"
+ },
+ "lua_vermelha": {
+  "hash": "8290347b260b",
+  "id": "92845452323801",
   "mod": "Reviewing"
  },
  "pagina": {
@@ -39,6 +69,11 @@
   "id": "140308964681058",
   "mod": "Reviewing"
  },
+ "passos_telhado": {
+  "hash": "2af40b01a665",
+  "id": "91780024175814",
+  "mod": "Reviewing"
+ },
  "pegadas": {
   "hash": "65d2c3b9f37d",
   "id": "89658284321450",
@@ -54,9 +89,29 @@
   "id": "84362056244391",
   "mod": "Reviewing"
  },
+ "presenca": {
+  "hash": "f8465ca06ac8",
+  "id": "107048919713917",
+  "mod": "Reviewing"
+ },
+ "radio_estatica": {
+  "hash": "c0ab66425a66",
+  "id": "137194764449017",
+  "mod": "Reviewing"
+ },
+ "radio_voz": {
+  "hash": "d85e580f2f1e",
+  "id": "95629378193964",
+  "mod": "Reviewing"
+ },
  "rangido": {
   "hash": "d51d54b31c33",
   "id": "98199722616326",
+  "mod": "Reviewing"
+ },
+ "rangido_lento": {
+  "hash": "47239e3e6a4a",
+  "id": "93859333492486",
   "mod": "Reviewing"
  },
  "risada": {
@@ -79,9 +134,29 @@
   "id": "100950283494739",
   "mod": "Reviewing"
  },
+ "sussurro": {
+  "hash": "69748708d8e0",
+  "id": "131743136193808",
+  "mod": "Reviewing"
+ },
  "susto": {
   "hash": "30a7ef4036dc",
   "id": "104525234127407",
+  "mod": "Reviewing"
+ },
+ "susto_a": {
+  "hash": "e8acaef4dd00",
+  "id": "139113213421579",
+  "mod": "Reviewing"
+ },
+ "susto_b": {
+  "hash": "1df70956c78e",
+  "id": "100871199288725",
+  "mod": "Reviewing"
+ },
+ "susto_c": {
+  "hash": "3f3d36527434",
+  "id": "99199955903427",
   "mod": "Reviewing"
  },
  "tensao": {
@@ -89,9 +164,19 @@
   "id": "95452098302756",
   "mod": "Reviewing"
  },
+ "treno": {
+  "hash": "d09a4af92d62",
+  "id": "105891020716382",
+  "mod": "Reviewing"
+ },
  "vento": {
   "hash": "f383713892d6",
   "id": "109350875454642",
+  "mod": "Reviewing"
+ },
+ "vinheta_escura": {
+  "hash": "4648c4ff1cd3",
+  "id": "137647077466699",
   "mod": "Reviewing"
  }
 }
