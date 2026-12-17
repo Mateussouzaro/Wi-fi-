@@ -4,6 +4,11 @@
   "id": "89694387298855",
   "mod": "Reviewing"
  },
+ "aviso_rastejar": {
+  "hash": "7a6640402806",
+  "id": "122901452795667",
+  "mod": "Reviewing"
+ },
  "brinquedo": {
   "hash": "b1ece3520383",
   "id": "119801520393966",
@@ -27,6 +32,16 @@
  "correntes": {
   "hash": "b2e65545ed90",
   "id": "70471707403625",
+  "mod": "Reviewing"
+ },
+ "dedos": {
+  "hash": "028793a380cf",
+  "id": "139406709276961",
+  "mod": "Reviewing"
+ },
+ "estalo": {
+  "hash": "132342a79316",
+  "id": "131440044005722",
   "mod": "Reviewing"
  },
  "floco": {
@@ -112,6 +127,11 @@
  "rangido_lento": {
   "hash": "47239e3e6a4a",
   "id": "93859333492486",
+  "mod": "Reviewing"
+ },
+ "respiracao_sombra": {
+  "hash": "c22d4ad113c7",
+  "id": "96617828342785",
   "mod": "Reviewing"
  },
  "risada": {

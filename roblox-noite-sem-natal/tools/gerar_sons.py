@@ -332,6 +332,59 @@ SONS.update({
 })
 
 
+# ---- NOITE-SOMBRA-V3: sons NO corpo do Sombra (geradores próprios: os anteriores continuam byte a byte iguais) ----
+def respiracao_sombra():
+    """wet, rattling breath on him: slow inhale (filtered noise rising) + a long wet rasp exhale (noise through a
+    shifting low formant, amplitude-modulated bubbling), 2 breaths, seamless loop. Synthetic, not a human voice."""
+    r = _r(50); d = 6.4; tt = t_(d); out = np.zeros(len(tt))
+    for k, st in enumerate((0.0, 3.2)):
+        n = r.standard_normal(int(3.2 * SR)); k_ = t_(3.2)
+        inh = bpf(n, 500, 2200) * np.clip(np.sin(np.pi * k_ / 1.1), 0, None) ** 2 * (k_ < 1.1) * 0.5
+        exh_env = np.clip(np.sin(np.pi * (k_ - 1.25) / 1.8), 0, None) ** 1.5 * (k_ > 1.25) * (k_ < 3.05)
+        bub = 1 + 0.8 * np.sign(np.sin(2 * np.pi * (11 + 4 * np.sin(2 * np.pi * 0.7 * k_)) * k_)) * (r.random(len(k_)) < 0.6)
+        exh = (bpf(n, 120, 700) * 1.2 + bpf(n, 900, 1600) * 0.4) * exh_env * bub
+        rattle = np.sin(2 * np.pi * np.cumsum(38 + 9 * np.sin(2 * np.pi * 3 * k_)) / SR) * exh_env * 0.5
+        seg = inh + exh + rattle; i0 = int(st * SR); out[i0: i0 + len(seg)] += seg[: len(out) - i0]
+    return norm(loopify(reverb(lpf(out, 3500), 0.6, 0.2)[: len(tt)], 0.3), 0.75)
+
+
+def estalo():
+    """bone crack tick for his twitches: a dry snap (short broadband burst) + two little cracks after it"""
+    r = _r(51); d = 0.5; out = np.zeros(int(d * SR))
+    for st, g in ((0.0, 1.0), (0.045, 0.5), (0.11, 0.35)):
+        k = t_(0.06); s = bpf(r.standard_normal(len(k)), 900, 6000) * np.exp(-k * 120) * g
+        s += np.sin(2 * np.pi * 180 * k) * np.exp(-k * 90) * 0.6 * g
+        i0 = int(st * SR); out[i0: i0 + len(s)] += s
+    return norm(reverb(out, 0.4, 0.15)[: int(0.6 * SR)], 0.9)
+
+
+def dedos():
+    """claw tips clicking/drumming on wood: 4 hard taps, glassy tick + small body thump"""
+    r = _r(52); d = 0.9; out = np.zeros(int(d * SR))
+    for i in range(4):
+        k = t_(0.08); f = r.uniform(2600, 3600)
+        s = (np.sin(2 * np.pi * f * k) * np.exp(-k * 160) + bpf(r.standard_normal(len(k)), 2000, 7000) * np.exp(-k * 220) * 0.7
+             + np.sin(2 * np.pi * 220 * k) * np.exp(-k * 60) * 0.3)
+        i0 = int((0.02 + i * 0.13 + r.uniform(-0.01, 0.01)) * SR); out[i0: i0 + len(s)] += s * r.uniform(0.6, 1.0)
+    return norm(reverb(out, 0.5, 0.2)[: int(1.0 * SR)], 0.8)
+
+
+def aviso_rastejar():
+    """telegraph of the crawl: a cascade of bone cracks while he drops, then a low wet screech rising (dissonant)"""
+    r = _r(53); d = 2.2; tt = t_(d); out = np.zeros(len(tt))
+    for i in range(9):
+        k = t_(0.05); s = bpf(r.standard_normal(len(k)), 800, 6000) * np.exp(-k * 140)
+        i0 = int((0.02 + i * 0.055 + r.uniform(0, 0.02)) * SR); out[i0: i0 + len(s)] += s * r.uniform(0.5, 1.0)
+    k = t_(1.5); f = 140 + 520 * (k / 1.5) ** 1.6
+    scr = (np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) + np.sign(np.sin(2 * np.pi * np.cumsum(f * 1.06) / SR))) * 0.5
+    scr = bpf(scr + r.standard_normal(len(k)) * 0.4, 300, 3000) * np.sin(np.pi * k / 1.5) ** 0.7
+    i0 = int(0.5 * SR); out[i0: i0 + len(scr)] += scr * 0.9
+    return norm(reverb(out, 1.2, 0.3)[: int(2.6 * SR)], 0.95)
+
+
+SONS.update({"respiracao_sombra": respiracao_sombra, "estalo": estalo, "dedos": dedos, "aviso_rastejar": aviso_rastejar})
+
+
 def imagens_medo():
     """NOITE-MEDO: frost on the screen edges, tileable film grain, dark vignette and the red moon (procedural)"""
     from PIL import Image, ImageDraw, ImageFilter
