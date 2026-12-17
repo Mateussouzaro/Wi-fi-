@@ -8,12 +8,18 @@ local Rodada = require(RS.Shared.Rodada)
 local Objetivos = require(RS.Shared.Objetivos)
 local Mapa = require(RS.Shared.Mapa)
 local Textos = require(RS.Shared.Textos)
+local Salas = require(RS.Shared.Salas)
 
 --- ctx = { remotos, agora, rng, Jogadores, Sombra, Itens, Modelos, Vila, Portas, Esconderijos, cons (Construcoes), Medo,
----   raiz, jogadores() -> lista, porId(id) -> plr, agendar(s, fn) }
+---   raiz, jogadores() -> lista, porId(id) -> plr, agendar(s, fn), modo ("PARTIDA" = servidor reservado), viagem, spawn(fn) }
 function Partida.criar(ctx)
-	local S = { r = Rodada.nova(ctx.agora()), o = nil, itens = nil, respirando = {}, limite = {}, sujo = true, ultimoEnvio = 0, prompts = {} }
+	local S = { r = Rodada.nova(ctx.agora()), o = nil, itens = nil, respirando = {}, limite = {}, sujo = true, ultimoEnvio = 0, prompts = {}, voltando = {} }
 	local CR, CC = Config.RODADA, Config.CAIDO
+	S.diagVolta = { pedidos = 0, ok = 0, falhas = 0, extras = 0 }
+	S.spawn = ctx.spawn or task.spawn -- injetável (o mock não roda task.spawn)
+	--- NOITE-LOBBY: modo automático (servidor reservado): sem votação, começa quando a sala chega, volta ao lobby no fim
+	function S.configurarAuto() Rodada.configurarAuto(S.r, ctx.agora(), Config.PARTIDA) end
+	if ctx.modo == "PARTIDA" then S.configurarAuto() end
 
 	local function id(plr) return plr.UserId end
 	local function real(plr) return typeof(plr) == "Instance" end
@@ -282,11 +288,59 @@ function Partida.criar(ctx)
 		S.sujo = true
 	end
 
+	--- volta ao lobby (servidor público); falhou = aviso e o Rodada tenta de novo em VOLTA_REPETIR s
+	function S.voltarLobby(plrs)
+		local lista = {}
+		for _, p in ipairs(plrs) do
+			if p and not S.voltando[p] then
+				S.voltando[p] = true
+				table.insert(lista, p)
+				enviar(p, { tipo = "viagem", lobby = true })
+			end
+		end
+		if #lista == 0 or not ctx.viagem then return false end
+		S.diagVolta.pedidos += 1
+		local function ir()
+			local ok = ctx.viagem.paraLobby(lista, { de = "partida", v = 1 })
+			for _, p in ipairs(lista) do
+				S.voltando[p] = nil
+				if not ok then
+					enviar(p, { tipo = "viagem_falhou", texto = Textos.LOBBY.avisos.volta_falhou })
+				end
+			end
+			if ok then S.diagVolta.ok = S.diagVolta.ok + 1 else S.diagVolta.falhas = S.diagVolta.falhas + 1 end
+		end
+		S.spawn(ir)
+		return true
+	end
+
 	function S.entrar(plr)
-		Rodada.entrarDuranteRodada(S.r, id(plr))
+		if S.r.auto then
+			-- quem a sala mandou (dados da viagem, validados); mais de MAX = excesso volta ao lobby
+			if real(plr) then
+				local ok, jd = pcall(function() return plr:GetJoinData() end)
+				local d = ok and jd and Salas.lerDados(jd.TeleportData, Config.SALAS.MAX)
+				if d then Rodada.esperar(S.r, d.jogadores) end
+			elseif plr.dados then
+				local d = Salas.lerDados(plr.dados, Config.SALAS.MAX)
+				if d then Rodada.esperar(S.r, d.jogadores) end
+			end
+			if #S.r.ordem >= Config.SALAS.MAX and not table.find(S.r.esperados, id(plr)) then
+				S.diagVolta.extras += 1
+				S.voltarLobby({ plr })
+				return false
+			end
+		end
+		local st = Rodada.entrarDuranteRodada(S.r, id(plr))
 		ctx.Jogadores.entrar(plr)
+		if st == "vivo" then
+			-- esperado que carregou devagar: entra direto na rodada
+			ctx.Jogadores.reiniciar(plr)
+			ctx.Jogadores.grupo(plr, "Rodada")
+		end
 		marcar(plr)
 		if S.estado(plr) == "espera" then aviso(plr, "espera") end
+		return true
 	end
 	function S.sair(plr)
 		if preso(plr) then S.pegada.cancelar() end
@@ -297,6 +351,7 @@ function Partida.criar(ctx)
 		Rodada.sair(S.r, id(plr))
 		ctx.Jogadores.sair(plr)
 		S.limite[plr] = nil
+		S.voltando[plr] = nil
 		S.sujo = true
 	end
 	--- personagem (re)nasceu
@@ -339,6 +394,11 @@ function Partida.criar(ctx)
 		elseif acao == "resumo" then
 			publicar()
 			return true
+		elseif acao == "voltar" then
+			-- botão "Voltar ao lobby": só na partida reservada, no fim ou para quem já apagou/espera
+			local st = S.estado(plr)
+			if not S.r.auto or not (S.r.fase == "FIM" or st == "apagado" or st == "espera") then return false end
+			return S.voltarLobby({ plr })
 		end
 		return false
 	end
@@ -351,6 +411,13 @@ function Partida.criar(ctx)
 				S.iniciar(ev.ids)
 			elseif ev.tipo == "derrota" then
 				S.fim("derrota")
+			elseif ev.tipo == "voltar_lobby" then
+				local plrs = {}
+				for _, uid in ipairs(ev.ids) do
+					local p = ctx.porId(uid)
+					if p then table.insert(plrs, p) end
+				end
+				S.voltarLobby(plrs)
 			elseif ev.tipo == "saguao" or ev.tipo == "vazio" then
 				S.voltarSaguao()
 			elseif ev.tipo == "apagou" then

@@ -1,4 +1,4 @@
-<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">384</int></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedFirst" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">ReplicatedFirst</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">Abocanhar</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: a sequência "pegou" do Sombra, máquina de estados PURA (Story: NOITE-PEGOU). O servidor
+<roblox version="4"><Item class="Workspace" referent="RBX00000000000000000000000000000001"><Properties><string name="Name">Workspace</string><float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">384</int></Properties></Item><Item class="Lighting" referent="RBX00000000000000000000000000000002"><Properties><string name="Name">Lighting</string><token name="Technology">4</token></Properties></Item><Item class="ReplicatedFirst" referent="RBX00000000000000000000000000000003"><Properties><string name="Name">ReplicatedFirst</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000004"><Properties><string name="Name">Abocanhar</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: a sequência "pegou" do Sombra, máquina de estados PURA (Story: NOITE-PEGOU). O servidor
 -- (Modules/Pegada) chama passo a cada quadro e executa a fase em que entrou; o cliente anima pelos atributos.
 -- Fases: INICIO -> AGARRAR -> MORDER -> SOLTAR -> FIM, com tabela de transições explícita. Qualquer fase pode ir direto
 -- a FIM (vítima saiu/rodada acabou = "abortou"; passou de cfg.TIMEOUT = "timeout"): nunca fica presa.
@@ -284,7 +284,7 @@ return A
 local Config = {}
 
 Config.RODADA = {
-	MAX_JOGADORES = 4,
+	MAX_JOGADORES = 3, -- a partida é de 1 a 3 (pedido do dono, NOITE-LOBBY); garantido pela sala do lobby + Partida.extras
 	CONTAGEM = 10, -- s de contagem depois que a votação passa
 	CONTAGEM_TODOS = 4, -- s quando todos votaram
 	FRACAO_VOTOS = 0.5, -- fração mínima de votos "Começar" (arredonda para cima, mínimo 1)
@@ -389,6 +389,32 @@ Config.MUNDO = {
 	ORCAMENTO_PARTES = 4200, -- log no Diagnostico; o smoke falha acima disto
 }
 
+-- Lobby e salas (Story: NOITE-LOBBY). Um lugar, dois modos (Shared/Modo): servidor público = lobby com 4 ônibus;
+-- cada ônibus é uma sala de 1 a 3 que viaja junta para um servidor reservado (a partida). Números de rede/tempo:
+-- a sala muda de estado no servidor a 10 Hz; o HUD recebe um evento só quando a sala muda (a contagem corre no
+-- cliente a partir de `fim` no relógio do servidor), ~150 B por mudança por membro; a placa é texto replicado.
+Config.SALAS = {
+	N = 4, -- ônibus no lobby
+	MAX = 3, -- jogadores por sala (e por partida)
+	MIN = 1, -- sozinho também viaja
+	CONTAGEM = 20, -- s de contagem quando o 1º entra
+	ENTROU = 10, -- s: quem entra garante pelo menos isto de contagem (estende, não reinicia: ninguém prende a sala entrando e saindo)
+	CHEIA = 5, -- s: sala cheia (3/3) parte em no máximo isto
+	TRAVA = 20, -- s travada esperando o Roblox levar os jogadores; vencida com gente aqui = falhou
+	REPETIR = 8, -- s de contagem depois de uma viagem que falhou
+	TENTATIVAS = 3, -- chamadas de TeleportAsync/ReserveServer antes de desistir
+	ESPERA_TENTATIVA = 1.5, -- s entre tentativas (dobra a cada uma)
+	REENTRAR = 2, -- s depois de sair antes de poder entrar de novo (anti-spam da placa)
+	TICK = 0.1, -- s: verificação das zonas dos ônibus
+	LIMITE_ACOES = 8, -- pedidos/s por jogador no lobby
+}
+Config.PARTIDA = {
+	ESPERA_CHEGADA = 20, -- s esperando a sala inteira chegar; depois começa com quem chegou
+	CONTAGEM = 3, -- s de "Começando em..." quando a sala chegou
+	VOLTA_AUTO = 15, -- s na tela de resultado antes de voltar ao lobby sozinho
+	VOLTA_REPETIR = 10, -- s entre novas tentativas de voltar ao lobby
+}
+
 -- "Pegou" (Story: NOITE-PEGOU): o Sombra agarra, levanta, morde (máscara da mandíbula) e o corpo se desfaz em pedaços
 -- (estilo clássico do Roblox, sem sangue nem gore). Depois a regra de sempre: CAÍDO (colegas reanimam) no lugar onde caiu.
 Config.PEGOU = {
@@ -438,6 +464,7 @@ return {
 		vento = 109350875454642,
 	},
 	imagens = {
+		capa = 96217999834262,
 		floco = 95049147400192,
 		pegadas = 89658284321450,
 	},
@@ -727,7 +754,23 @@ function Mapa.pegadas()
 end
 
 return Mapa
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Objetivos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: objetivos do Capítulo 1 "A Chegada" (Story: NOITE-FATIA), lógica PURA e autoritativa no servidor:
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000009"><Properties><string name="Name">Modo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: em que modo este servidor roda (Story: NOITE-LOBBY). Um lugar só, dois modos (técnica padrão do
+-- Roblox): servidor público = LOBBY (ônibus/salas); servidor reservado (TeleportService:ReserveServer) = PARTIDA (a vila,
+-- começa quando a sala chega). DEV = a partida antiga com votação no saguão da vila (Studio, testes e o smoke real):
+-- ServerStorage atributo ModoDev = "DEV" | "LOBBY" | "PARTIDA" força o modo.
+local Modo = {}
+Modo.VALIDOS = { LOBBY = true, PARTIDA = true, DEV = true }
+
+--- info = { privado = game.PrivateServerId, dono = game.PrivateServerOwnerId, forcado = atributo ModoDev }
+function Modo.detectar(info)
+	info = info or {}
+	if type(info.forcado) == "string" and Modo.VALIDOS[info.forcado] then return info.forcado end
+	if type(info.privado) == "string" and info.privado ~= "" and (info.dono == 0 or info.dono == nil) then return "PARTIDA" end
+	return "LOBBY" -- público (e servidor VIP com dono: também lobby, os ônibus funcionam igual)
+end
+
+return Modo
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Objetivos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: objetivos do Capítulo 1 "A Chegada" (Story: NOITE-FATIA), lógica PURA e autoritativa no servidor:
 -- 3 chaves de latão -> destrancar o portão da prefeitura -> 3 páginas do Diário do Prefeito -> chegar à torre do relógio.
 local O = {}
 O.ETAPAS = { "chaves", "portao", "paginas", "torre", "fim" }
@@ -819,7 +862,7 @@ function O.resumo(o)
 end
 
 return O
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000A"><Properties><string name="Name">Percepcao</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: percepção do Sombra, funções PURAS (Story: NOITE-FATIA). Cone de visão + linha de visão (injetada),
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Percepcao</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: percepção do Sombra, funções PURAS (Story: NOITE-FATIA). Cone de visão + linha de visão (injetada),
 -- lanterna deixa o jogador mais visível; audição por raio, abafada por paredes.
 local P = {}
 
@@ -867,7 +910,7 @@ function P.ouvir(sPos, ruidos, cfg, linha)
 end
 
 return P
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000B"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: remotos (Story: NOITE-FATIA). O cliente só PEDE (Acao); o servidor valida e decide.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Remotes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: remotos (Story: NOITE-FATIA). O cliente só PEDE (Acao); o servidor valida e decide.
 --   Acao      cliente -> servidor: ("votar", bool) ("correr", bool) ("lanterna") ("sair") ("respirar", "ok"|"falhou") ("ler", i)
 --   Rodada    servidor -> todos:   resumo da rodada + objetivos
 --   Evento    servidor -> clientes: { tipo = "medo" | "aviso" | "respirar" | "pagina" | "pegou" | "fim" | "esconder" ... }
@@ -889,7 +932,7 @@ function Remotes.criar(RS)
 end
 
 return Remotes
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000C"><Properties><string name="Name">Respirar</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: minijogo "prenda a respiração" (Story: NOITE-FATIA), lógica PURA usada pelo cliente (desenho) e pelos
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Respirar</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: minijogo "prenda a respiração" (Story: NOITE-FATIA), lógica PURA usada pelo cliente (desenho) e pelos
 -- testes. O medidor sobe sozinho (pânico); segurar o botão o empurra para baixo; sair da faixa segura por tempo demais
 -- = o Sombra escuta. Aguentar até o fim = ele vai embora.
 local R = {}
@@ -919,8 +962,10 @@ function R.passo(st, cfg, dt, segurando)
 end
 
 return R
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000D"><Properties><string name="Name">Rodada</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: saguão -> votação "Começar" -> contagem -> rodada -> fim, e o estado de cada jogador (vivo, escondido,
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">Rodada</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: saguão -> votação "Começar" -> contagem -> rodada -> fim, e o estado de cada jogador (vivo, escondido,
 -- caído, apagado). Máquina de estados PURA (Story: NOITE-FATIA); Modules/Partida executa os eventos que ela devolve.
+-- Modo automático (NOITE-LOBBY, servidor reservado da partida): sem votação; começa quando os esperados (dados da
+-- viagem) chegaram ou depois de Config.PARTIDA.ESPERA_CHEGADA s com quem chegou; no FIM pede "voltar_lobby".
 local R = {}
 R.FASES = { LOBBY = { CONTAGEM = true }, CONTAGEM = { LOBBY = true, JOGANDO = true }, JOGANDO = { FIM = true, LOBBY = true }, FIM = { LOBBY = true } }
 
@@ -931,6 +976,25 @@ end
 local function mudar(r, fase, agora)
 	assert(R.FASES[r.fase][fase], "Rodada: fase inválida " .. r.fase .. " -> " .. fase)
 	r.fase, r.desde = fase, agora
+end
+
+--- liga o modo automático (servidor reservado): cfgP = Config.PARTIDA
+function R.configurarAuto(r, agora, cfgP)
+	r.auto, r.cfgP, r.esperados, r.prazo = true, cfgP, {}, agora + cfgP.ESPERA_CHEGADA
+end
+
+--- quem a sala do lobby mandou (lista de UserIds já validada por Salas.lerDados); só a primeira lista vale
+function R.esperar(r, ids)
+	if not r.auto or #r.esperados > 0 then return false end
+	r.esperados = table.clone(ids)
+	return true
+end
+
+--- todos os esperados estão no servidor
+function R.chegaram(r)
+	if not r.auto or #r.esperados == 0 then return false end
+	for _, id in ipairs(r.esperados) do if not r.jogadores[id] then return false end end
+	return true
 end
 
 function R.entrar(r, id)
@@ -1023,19 +1087,25 @@ end
 function R.passo(r, agora, cfgR, cfgC)
 	local ev = {}
 	local n = presentes(r)
-	if r.fase == "LOBBY" then
+	if r.fase == "LOBBY" and r.auto then
+		if n > 0 and (R.chegaram(r) or agora >= r.prazo) then
+			mudar(r, "CONTAGEM", agora)
+			r.contagemFim = agora + r.cfgP.CONTAGEM
+			table.insert(ev, { tipo = "contagem", fim = r.contagemFim })
+		end
+	elseif r.fase == "LOBBY" then
 		if n > 0 and R.nVotos(r) >= R.necessarios(n, cfgR) then
 			mudar(r, "CONTAGEM", agora)
 			r.contagemFim = agora + (R.nVotos(r) >= n and cfgR.CONTAGEM_TODOS or cfgR.CONTAGEM)
 			table.insert(ev, { tipo = "contagem", fim = r.contagemFim })
 		end
 	elseif r.fase == "CONTAGEM" then
-		if n == 0 or R.nVotos(r) < R.necessarios(n, cfgR) then
+		if n == 0 or (not r.auto and R.nVotos(r) < R.necessarios(n, cfgR)) then
 			mudar(r, "LOBBY", agora)
 			r.contagemFim = nil
 			table.insert(ev, { tipo = "cancelou" })
 		else
-			if R.nVotos(r) >= n then r.contagemFim = math.min(r.contagemFim, agora + cfgR.CONTAGEM_TODOS) end
+			if not r.auto and R.nVotos(r) >= n then r.contagemFim = math.min(r.contagemFim, agora + cfgR.CONTAGEM_TODOS) end
 			if agora >= r.contagemFim then
 				mudar(r, "JOGANDO", agora)
 				r.inicio, r.votos, r.resultado = agora, {}, nil
@@ -1066,6 +1136,13 @@ function R.passo(r, agora, cfgR, cfgC)
 			mudar(r, "FIM", agora)
 			table.insert(ev, { tipo = "derrota" })
 		end
+	elseif r.fase == "FIM" and r.auto then
+		-- partida reservada: ninguém volta ao saguão da vila; todos voltam ao lobby (repete enquanto houver gente aqui)
+		r.fimAte = r.fimAte or (agora + r.cfgP.VOLTA_AUTO)
+		if agora >= r.fimAte and #r.ordem > 0 then
+			r.fimAte = agora + r.cfgP.VOLTA_REPETIR
+			table.insert(ev, { tipo = "voltar_lobby", ids = table.clone(r.ordem) })
+		end
 	elseif r.fase == "FIM" then
 		r.fimAte = r.fimAte or (agora + cfgR.ESPERA_FIM)
 		if agora >= r.fimAte then
@@ -1082,9 +1159,15 @@ function R.passo(r, agora, cfgR, cfgC)
 end
 
 --- quem entra no meio da rodada espera no saguão
+--- (modo automático: um esperado que carregou devagar entra direto na rodada como vivo -> devolve "vivo")
 function R.entrarDuranteRodada(r, id)
 	R.entrar(r, id)
+	if r.fase == "JOGANDO" and r.auto and table.find(r.esperados, id) then
+		r.jogadores[id].estado = "vivo"
+		return "vivo"
+	end
 	if r.fase == "JOGANDO" or r.fase == "FIM" then r.jogadores[id].estado = "espera" end
+	return r.jogadores[id].estado
 end
 
 --- resumo para os clientes
@@ -1095,11 +1178,108 @@ function R.resumo(r, agora, cfgR)
 		table.insert(js, { id = id, estado = j.estado, ate = j.ate, voto = r.votos[id] == true })
 	end
 	return { fase = r.fase, contagemFim = r.contagemFim, votos = R.nVotos(r), necessarios = R.necessarios(#r.ordem, cfgR),
-		jogadores = js, resultado = r.resultado, inicio = r.inicio, agora = agora }
+		jogadores = js, resultado = r.resultado, inicio = r.inicio, agora = agora,
+		auto = r.auto == true, esperados = r.esperados and #r.esperados or 0, prazo = r.prazo, fimAte = r.fimAte }
 end
 
 return R
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000E"><Properties><string name="Name">SombraIA</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cérebro do Sombra, máquina de estados PURA (Story: NOITE-FATIA). O servidor (Modules/Sombra) mede o
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">Salas</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: salas do lobby (os ônibus), máquina de estados PURA (Story: NOITE-LOBBY). Modules/Lobby executa os
+-- eventos que ela devolve (teleportar) e devolve o resultado (falhou / saiu do servidor).
+--   ABERTA (vazia) -> CONTANDO (>= 1 jogador; Config.SALAS.CONTAGEM s; quem entra estende para pelo menos ENTROU s;
+--   cheia = no máximo CHEIA s) -> TELEPORTANDO (travada: ninguém entra nem sai pelo botão) -> ABERTA quando todos saíram
+--   do servidor, ou CONTANDO de novo (REPETIR s) se a viagem falhou ou a trava venceu (TRAVA s) com gente ainda aqui.
+local Salas = {}
+
+function Salas.nova(id) return { id = id, ids = {}, estado = "ABERTA", fim = nil, trava = nil, falhas = 0, viagens = 0 } end
+
+function Salas.n(s) return #s.ids end
+function Salas.tem(s, uid) return table.find(s.ids, uid) ~= nil end
+function Salas.cheia(s, cfg) return #s.ids >= cfg.MAX end
+
+--- entra na sala -> ok, motivo ("ja" | "cheia" | "travada")
+function Salas.entrar(s, uid, agora, cfg)
+	if Salas.tem(s, uid) then return false, "ja" end
+	if s.estado == "TELEPORTANDO" then return false, "travada" end
+	if #s.ids >= cfg.MAX then return false, "cheia" end
+	table.insert(s.ids, uid)
+	if s.estado == "ABERTA" then
+		s.estado, s.fim = "CONTANDO", agora + cfg.CONTAGEM
+	else
+		s.fim = math.max(s.fim, agora + cfg.ENTROU)
+	end
+	if #s.ids >= cfg.MAX then s.fim = math.min(s.fim, agora + cfg.CHEIA) end
+	return true
+end
+
+--- sai da sala. forcado = o servidor tira (saiu do jogo / foi teleportado); o botão Sair não tira de sala travada
+function Salas.sair(s, uid, forcado)
+	local i = table.find(s.ids, uid)
+	if not i then return false, "fora" end
+	if s.estado == "TELEPORTANDO" and not forcado then return false, "travada" end
+	table.remove(s.ids, i)
+	if #s.ids == 0 and s.estado == "CONTANDO" then s.estado, s.fim = "ABERTA", nil end
+	return true
+end
+
+--- a viagem falhou: os que ainda estão no servidor voltam à sala e a contagem recomeça curta
+function Salas.falhou(s, agora, cfg)
+	if s.estado ~= "TELEPORTANDO" then return false end
+	s.falhas += 1
+	s.trava = nil
+	if #s.ids == 0 then
+		s.estado, s.fim = "ABERTA", nil
+	else
+		s.estado, s.fim = "CONTANDO", agora + cfg.REPETIR
+	end
+	return true
+end
+
+--- avança o relógio -> eventos { tipo = "teleportar", ids, sala } | { tipo = "liberou" } | { tipo = "falhou", ids }
+function Salas.passo(s, agora, cfg)
+	local ev = {}
+	if s.estado == "CONTANDO" then
+		if #s.ids == 0 then
+			s.estado, s.fim = "ABERTA", nil
+		elseif #s.ids >= cfg.MIN and agora >= s.fim then
+			s.estado, s.trava, s.fim = "TELEPORTANDO", agora + cfg.TRAVA, nil
+			s.viagens += 1
+			table.insert(ev, { tipo = "teleportar", ids = table.clone(s.ids), sala = s.id })
+		end
+	elseif s.estado == "TELEPORTANDO" then
+		if #s.ids == 0 then
+			s.estado, s.trava = "ABERTA", nil
+			table.insert(ev, { tipo = "liberou" })
+		elseif agora >= s.trava then
+			local ids = table.clone(s.ids)
+			Salas.falhou(s, agora, cfg)
+			table.insert(ev, { tipo = "falhou", ids = ids })
+		end
+	end
+	return ev
+end
+
+--- resumo para a placa e para o HUD dos membros
+function Salas.resumo(s, cfg)
+	return { sala = s.id, estado = s.estado, ids = table.clone(s.ids), n = #s.ids, max = cfg.MAX, fim = s.fim }
+end
+
+--- dados da viagem (vão no TeleportOptions:SetTeleportData e o servidor da partida lê em GetJoinData)
+function Salas.dados(s, ids) return { sala = s.id, jogadores = table.clone(ids or s.ids), v = 1 } end
+
+--- valida o que chegou na partida (GetJoinData().TeleportData): lista de até max UserIds inteiros, ou nil
+function Salas.lerDados(d, max)
+	if type(d) ~= "table" or type(d.jogadores) ~= "table" then return nil end
+	local ids = {}
+	for i, v in ipairs(d.jogadores) do
+		if i > max or type(v) ~= "number" or v ~= math.floor(v) then return nil end
+		table.insert(ids, v)
+	end
+	if #ids == 0 then return nil end
+	return { sala = type(d.sala) == "number" and d.sala or 0, jogadores = ids }
+end
+
+return Salas
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">SombraIA</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cérebro do Sombra, máquina de estados PURA (Story: NOITE-FATIA). O servidor (Modules/Sombra) mede o
 -- mundo (percepção, chegada, esconderijos) a 10 Hz, chama IA.passo e executa o comando (andar, abrir porta, pegar, checar).
 -- Estados: IDLE -> PATROL -> INVESTIGATE -> CHASE -> SEARCH -> RETURN, com tabela de transições explícita: qualquer
 -- transição fora dela é erro (nenhum estado inválido é alcançável).
@@ -1322,7 +1502,7 @@ function IA.passo(m, e, cfg, agora, rng)
 end
 
 return IA
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000000F"><Properties><string name="Name">SombraRig</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/sombra_rig.json (Story: NOITE-SOMBRA). NÃO EDITAR.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">SombraRig</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/sombra_rig.json (Story: NOITE-SOMBRA). NÃO EDITAR.
 -- ossos[i] = { nome, pai, cf = CFrame de repouso relativo ao pai (eixos Roblox, studs) }. Frente = -Z.
 local C = CFrame.new
 return {
@@ -1380,7 +1560,7 @@ return {
 		{ nome = "CoatFrontL2", pai = "CoatFrontL1", cf = C(0.0, 0.0, -1.32021, 0.99983, 0.01358, -0.01221, -0.01329, 0.99963, 0.02372, 0.01252, -0.02355, 0.99964) },
 	},
 }
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000010"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Região 1 (Story: NOITE-FATIA), função PURA coluna(x, z) -> altura, material.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">Terreno</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Região 1 (Story: NOITE-FATIA), função PURA coluna(x, z) -> altura, material.
 -- Neve fofa (+0,8) nos quintais, ruas limpas de asfalto com montes de neve nas bordas, praça de pedra, calçadas até as
 -- portas, chão plano sob as casas, e morros de neve na floresta além do limite.
 local Terreno = {}
@@ -1464,7 +1644,7 @@ Terreno.CORES = {
 function Terreno._reiniciar() construcoes, pegadas = nil, nil end
 
 return Terreno
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000011"><Properties><string name="Name">Textos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: textos do jogo em português (Story: NOITE-FATIA). Diário do Prefeito: história ORIGINAL da vila
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000013"><Properties><string name="Name">Textos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: textos do jogo em português (Story: NOITE-FATIA). Diário do Prefeito: história ORIGINAL da vila
 -- e do Sombra.
 local T = {}
 
@@ -1530,8 +1710,34 @@ T.AVISOS = {
 	sem_bateria = "A bateria acabou.",
 }
 
+-- NOITE-LOBBY: garagem de ônibus (lobby), salas, viagem e a volta
+T.LOBBY = {
+	estacao = "GARAGEM DA VILA  ·  ÚLTIMA PARADA",
+	onibus = "ÔNIBUS %d",
+	aguardando = "Entre para jogar (1 a 3)",
+	partindo = "Partindo em %d s",
+	viajando = "Partindo...",
+	quadroTitulo = "AVISOS",
+	historia = "NINGUÉM VOLTOU DA VILA DO NATAL.\n\nO último ônibus quebrou na estrada da vila e as luzes da árvore morreram. "
+		.. "Dizem que, na noite em que a vila esquece de acender a árvore, O Sombra vem cobrar.\n\n"
+		.. "Entre num ônibus com até 2 amigos. Achem as 3 chaves, leiam o diário e cheguem à igreja antes que ele ache vocês.",
+	controles = "CONTROLES\n\nAndar: WASD / analógico\nCorrer: Shift / CORRER\nLanterna: F / LUZ\nUsar e esconder: E / USAR\n"
+		.. "Prender a respiração: Espaço / SEGURAR\nEspiar: Q",
+	dica = "Ande até um ÔNIBUS para entrar numa sala (1 a 3 jogadores).",
+	viagem = "Entrando na Vila do Natal...",
+	esperando = "Esperando o grupo chegar... (%d/%d)",
+	voltando = "Voltando à garagem em %d s",
+	avisos = {
+		cheia = "Este ônibus está cheio. Tente outro.",
+		travada = "Este ônibus já está partindo.",
+		travada_sair = "Partindo! Não dá mais para descer.",
+		falhou = "A viagem falhou. Tentando de novo...",
+		volta_falhou = "Não deu para voltar agora. Tentando de novo...",
+	},
+}
+
 return T
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000012"><Properties><string name="Name">VilaDados</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/<k>_info.json (Story: NOITE-FATIA). NÃO EDITAR.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000014"><Properties><string name="Name">VilaDados</string><ProtectedString name="Source"><![CDATA[-- GERADO pelo build.py a partir de assets/exportado/<k>_info.json (Story: NOITE-FATIA). NÃO EDITAR.
 -- Coordenadas no referencial ORIGINAL do Blender convertido (frente = -Z). O upload gira 180° em Y: Modules/Modelos
 -- desfaz o giro, então mundo = cfAlvo * CFrame(info).
 return {
@@ -3458,9 +3664,9 @@ return {
 		},
 	},
 }
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000016"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000015"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ponto de entrada do servidor (Story: NOITE-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Main</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ponto de entrada do servidor (Story: NOITE-FATIA). Tudo acontece no ServerStorage.Modules.Boot.
 require(game:GetService("ServerStorage"):WaitForChild("Modules"):WaitForChild("Boot")).iniciar()
-]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000017"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: noite de lua, névoa fria azul, estrelas, correção de cor e brilho das lâmpadas (Story: NOITE-FATIA).
+]]></ProtectedString></Properties></Item></Item><Item class="ServerStorage" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Modules</string></Properties><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Ambiente</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: noite de lua, névoa fria azul, estrelas, correção de cor e brilho das lâmpadas (Story: NOITE-FATIA).
 -- O arquivo do lugar só define Technology = Future (build.py); TUDO o mais é escrito aqui. Barato no celular: sem
 -- SunRays, Bloom moderado, uma Atmosphere.
 local Ambiente = {}
@@ -3503,7 +3709,7 @@ function Ambiente.aplicar(L)
 end
 
 return Ambiente
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000018"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: boot do servidor (padrão do Wild Waters: cada passo em xpcall com traceback, o boot nunca para no 1º
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Boot</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: boot do servidor (padrão do Wild Waters: cada passo em xpcall com traceback, o boot nunca para no 1º
 -- erro; ServerStorage.Diagnostico para o smoke real) (Story: NOITE-FATIA).
 -- Ordem: serviços -> remotos -> TERRENO PRIMEIRO -> ambiente -> limites/cerca -> vila -> construções -> jogadores ->
 -- Sombra -> medo -> partida -> floresta (task.spawn) -> Heartbeat (portas e Sombra a 60 Hz; IA/partida a 10 Hz) ->
@@ -3516,10 +3722,27 @@ function Boot.diagnosticoVazio()
 		sombra = nil, rodada = nil, remotos = 0, luzes = 0, erros = {}, passos = {}, autoRun = false }
 end
 
---- opts = { teste, areaTerreno {x0,x1,z0,z1}, semFloresta, florestaJa, esperar }
+--- opts = { teste, modo ("LOBBY" | "PARTIDA" | "DEV"), viagem, spawn, areaTerreno {x0,x1,z0,z1}, semFloresta, florestaJa, esperar }
+--- Modo (NOITE-LOBBY): servidor público = LOBBY (Modules/Lobby; a vila nem é construída); reservado = PARTIDA (sem
+--- votação, começa quando a sala chega, volta ao lobby no fim); DEV = a partida com votação (testes, smoke, Studio).
 function Boot.iniciar(opts)
 	opts = opts or {}
 	if atual then return atual end
+	local SS0 = game:GetService("ServerStorage")
+	local modo = opts.modo or (opts.teste and "DEV") or require(game:GetService("ReplicatedStorage").Shared.Modo).detectar({
+		privado = game.PrivateServerId, dono = game.PrivateServerOwnerId, forcado = SS0:GetAttribute("ModoDev") })
+	workspace:SetAttribute("Modo", modo)
+	if modo == "LOBBY" then
+		local HL = require(SS0.Modules.Lobby).iniciar(opts)
+		atual = HL
+		local bf = SS0:FindFirstChild("Diagnostico") or Instance.new("BindableFunction")
+		bf.Name = "Diagnostico"
+		bf.OnInvoke = function() return HL.diagnosticar() end
+		bf.Parent = SS0
+		workspace:SetAttribute("ServidorPronto", true)
+		print(string.format("[NoiteSemNatal] lobby pronto: %d salas, %d erros", HL.diagnostico.salas, #HL.diagnostico.erros))
+		return HL
+	end
 	local diag = Boot.diagnosticoVazio()
 	diag.autoRun = not opts.teste
 	local H = { diagnostico = diag }
@@ -3544,8 +3767,10 @@ function Boot.iniciar(opts)
 	end
 	local esperar = opts.esperar or function() task.wait() end
 	local RS, Players, RunService, SS, Mods, Config, pasta
-	local ctx = { agora = function() return workspace:GetServerTimeNow() end }
+	local ctx = { agora = function() return workspace:GetServerTimeNow() end, modo = modo, spawn = opts.spawn or task.spawn }
 	H.ctx = ctx
+	H.modo = modo
+	diag.modo = modo
 	local rnd = Random.new(os.time() % 100000)
 	ctx.rng = function() return rnd:NextNumber() end
 	ctx.agendar = function(s, fn) task.delay(s, fn) end
@@ -3561,6 +3786,7 @@ function Boot.iniciar(opts)
 		ctx.Portas = require(Mods.Portas)
 		ctx.Esconderijos = require(Mods.Esconderijos)
 		pcall(function() Players.MaxPlayers = Config.RODADA.MAX_JOGADORES end) -- só funciona via configuração do lugar (publicar.py --renomear)
+		ctx.viagem = opts.viagem or require(Mods.Viagem).criar({ tentativas = Config.SALAS.TENTATIVAS, espera = Config.SALAS.ESPERA_TENTATIVA })
 	end)
 	passo("remotos", function()
 		pasta = require(RS.Shared.Remotes).criar(RS)
@@ -3695,7 +3921,8 @@ function Boot.iniciar(opts)
 	passo("partida", function()
 		ctx.partida = require(Mods.Partida).criar({ remotos = pasta, agora = ctx.agora, rng = ctx.rng, Jogadores = ctx.Jogadores, Sombra = ctx.sombra,
 			Itens = require(Mods.Itens), Modelos = ctx.Modelos, Vila = ctx.Vila, Portas = ctx.Portas, Esconderijos = ctx.Esconderijos, cons = ctx.cons,
-			Medo = ctx.Medo, raiz = workspace, jogadores = ctx.jogadores, porId = ctx.porId, agendar = ctx.agendar })
+			Medo = ctx.Medo, raiz = workspace, jogadores = ctx.jogadores, porId = ctx.porId, agendar = ctx.agendar,
+			modo = ctx.modo, viagem = ctx.viagem, spawn = ctx.spawn })
 		local P = ctx.partida
 		ctx.pegada = require(Mods.Pegada).criar({ agora = ctx.agora, rng = ctx.rng, Sombra = ctx.sombra, partida = P, raiz = workspace,
 			chao = ctx.chao, enviarTodos = P.enviarTodos })
@@ -3798,7 +4025,7 @@ end
 function Boot._reiniciar() atual = nil end
 
 return Boot
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000019"><Properties><string name="Name">Construcoes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o que o kit não tem, construído em Parts com intenção (Story: NOITE-FATIA): o ônibus quebrado do
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Construcoes</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o que o kit não tem, construído em Parts com intenção (Story: NOITE-FATIA): o ônibus quebrado do
 -- saguão (pisca-alerta, capô aberto soltando fumaça), o portão de ferro da prefeitura com muro de pedra e cadeado de 3
 -- fechaduras, a fachada da prefeitura e a igreja com a torre do relógio (fim do capítulo).
 local C = {}
@@ -4078,7 +4305,7 @@ function C.construir(raiz)
 end
 
 return C
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001A"><Properties><string name="Name">Esconderijos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: guarda-roupas e debaixo das camas (HidingSpot_* do kit) (Story: NOITE-FATIA). O servidor prende o
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Esconderijos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: guarda-roupas e debaixo das camas (HidingSpot_* do kit) (Story: NOITE-FATIA). O servidor prende o
 -- personagem dentro (HumanoidRootPart ancorado), marca o atributo Escondido no Player (o cliente põe a câmera lá dentro)
 -- e o Sombra nunca vê quem está escondido; ele só acha se checar o esconderijo e o jogador falhar no "prenda a respiração".
 local E = {}
@@ -4184,7 +4411,7 @@ end
 function E._reiniciar() E.lista, E.porId = {}, {} end
 
 return E
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001B"><Properties><string name="Name">Floresta</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: muralha de pinheiros escuros em volta da vila (Story: NOITE-FATIA). Abetos do Wild Waters
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Floresta</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: muralha de pinheiros escuros em volta da vila (Story: NOITE-FATIA). Abetos do Wild Waters
 -- (veg_arvores, malha NOSSA enviada pelo mesmo criador; a sonda real confirmou que carrega neste universo), em anel além
 -- da cerca e alguns dentro do limite, longe das ruas. Reserva: pinheiro de Parts (cunhas) se a malha não carregar.
 local Floresta = {}
@@ -4282,7 +4509,7 @@ function Floresta.construir(raiz, Modelos, esperar)
 end
 
 return Floresta
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001C"><Properties><string name="Name">Itens</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: itens da rodada (Story: NOITE-FATIA): chaves de latão (malha vila_chave com brilho âmbar), páginas
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Itens</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: itens da rodada (Story: NOITE-FATIA): chaves de latão (malha vila_chave com brilho âmbar), páginas
 -- do Diário do Prefeito (papel com texto) e pilhas da lanterna, nos pontos sorteados (Mapa.sortear). Cada um tem um
 -- ProximityPrompt; quem decide é a Partida (Objetivos valida etapa e distância).
 local Itens = {}
@@ -4391,7 +4618,7 @@ function Itens.criar(raiz, sorteio, Modelos, aoAcionar)
 end
 
 return Itens
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001D"><Properties><string name="Name">Jogadores</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: fôlego (correr), lanterna com bateria e barulho dos jogadores (Story: NOITE-FATIA). Autoritativo:
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Jogadores</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: fôlego (correr), lanterna com bateria e barulho dos jogadores (Story: NOITE-FATIA). Autoritativo:
 -- o cliente só pede "correr"/"lanterna"; o servidor decide WalkSpeed, gasta a estamina e a bateria e publica atributos
 -- (Estamina, Bateria, Lanterna, Correndo) que o HUD e os colegas leem. Barulhos alimentam a audição do Sombra.
 local J = {}
@@ -4563,7 +4790,515 @@ function J.criar(ctx)
 end
 
 return J
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001E"><Properties><string name="Name">Medo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ritmo do medo (Story: NOITE-FATIA). Eventos aleatórios que escalam devagar com o tempo de rodada e
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Lobby</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o LOBBY (Story: NOITE-LOBBY). Roda só no servidor público (Shared/Modo): garagem de ônibus velha
+-- à noite, separada da vila (que nem é construída aqui): neve, postes, árvore de Natal apagada, bancos, quadro de
+-- avisos com a história e os controles, a capa num outdoor, e 4 ônibus quebrados = 4 SALAS de 1 a 3 jogadores.
+-- Entrar = andar para dentro do ônibus (zona interna, verificada a 10 Hz no servidor); sair = andar para fora ou o
+-- botão Sair (remoto Acao "sala_sair"). Quem decide sala, contagem e viagem é só o servidor (Shared/Salas + Viagem).
+local Lobby = {}
+local RS = game:GetService("ReplicatedStorage")
+
+--- layout (não é número de jogo): ônibus ao longo de X, porta virada para +Z (para o spawn)
+Lobby.ONIBUS_X = { -42, -14, 14, 42 }
+Lobby.ONIBUS_Z = -20
+Lobby.ONIBUS = Vector3.new(9, 10, 24)
+Lobby.SPAWN = Vector3.new(0, 0.5, 52)
+Lobby.AREA = { X = { -95, 95 }, Z = { -60, 80 } }
+
+local function c(r, g, b) return Color3.fromRGB(r, g, b) end
+local COR = { neve = c(232, 238, 248), asfalto = c(38, 40, 46), concreto = c(96, 98, 104), ferrugem = c(122, 62, 34), amarelo = c(176, 132, 46),
+	vidro = c(20, 30, 44), pneu = c(22, 22, 24), madeira = c(78, 52, 34), poste = c(44, 46, 52), lampada = c(255, 214, 150), vermelho = c(150, 22, 30),
+	pinheiro = c(22, 44, 34), apagada = c(52, 50, 56), quadro = c(40, 28, 20), papel = c(226, 214, 184) }
+
+--- opts = { teste, raiz, agora, spawn(fn), viagem (Modules/Viagem ou stub), semLaco, remotos }
+function Lobby.iniciar(opts)
+	opts = opts or {}
+	local Players = game:GetService("Players")
+	local Config = require(RS.Shared.Config)
+	local Salas = require(RS.Shared.Salas)
+	local Textos = require(RS.Shared.Textos)
+	local Ids = require(RS.Shared.Ids)
+	local CS = Config.SALAS
+	local raiz = opts.raiz or workspace
+	local diag = { modo = "LOBBY", partes = 0, salas = 0, erros = {}, passos = {}, viagens = 0, falhas = 0 }
+	local H = { diagnostico = diag, conexoes = {} }
+	local ctx = { agora = opts.agora or function() return workspace:GetServerTimeNow() end, spawn = opts.spawn or task.spawn, falsos = {} }
+	H.ctx = ctx
+	local function passo(nome, fn)
+		local ok, err = xpcall(fn, debug.traceback)
+		table.insert(diag.passos, nome .. (ok and ": ok" or ": ERRO"))
+		if not ok then
+			table.insert(diag.erros, nome .. ": " .. tostring(err))
+			warn("[Lobby] " .. nome .. ": " .. tostring(err))
+		end
+	end
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Lobby"
+	H.pasta = pasta
+
+	local function parte(pai, nome, tam, cf, cor, mat, extra)
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.CFrame, p.Color, p.Material = nome, tam, cf, cor, mat or Enum.Material.SmoothPlastic
+		p.Anchored, p.TopSurface, p.BottomSurface = true, Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		for k, v in pairs(extra or {}) do p[k] = v end
+		p.Parent = pai
+		return p
+	end
+	local function modelo(pai, nome)
+		local m = Instance.new("Model")
+		m.Name = nome
+		m.Parent = pai
+		return m
+	end
+	--- SurfaceGui de texto numa face (Back = virada para +Z)
+	local function letreiro(p, face, ppm)
+		local g = Instance.new("SurfaceGui")
+		g.Name, g.Face, g.SizingMode, g.PixelsPerStud, g.LightInfluence = "Letreiro", face or Enum.NormalId.Back, Enum.SurfaceGuiSizingMode.PixelsPerStud, ppm or 40, 0
+		g.Parent = p
+		return g
+	end
+	local function rotulo(g, nome, txt, tam, pos, fonte, cor)
+		local l = Instance.new("TextLabel")
+		l.Name, l.Text, l.Size, l.Position, l.BackgroundTransparency = nome, txt, tam, pos, 1
+		l.Font, l.TextColor3, l.TextScaled, l.TextWrapped = fonte or Enum.Font.GothamBold, cor or COR.neve, true, true
+		l.Parent = g
+		return l
+	end
+	local function luz(p, cor, brilho, alcance)
+		local l = Instance.new("PointLight")
+		l.Color, l.Brightness, l.Range, l.Shadows = cor, brilho, alcance, false
+		l.Parent = p
+		return l
+	end
+
+	-- ===================== mundo
+	passo("chao", function()
+		local A = Lobby.AREA
+		local w, d = A.X[2] - A.X[1], A.Z[2] - A.Z[1]
+		local cx, cz = (A.X[1] + A.X[2]) / 2, (A.Z[1] + A.Z[2]) / 2
+		parte(pasta, "Neve", Vector3.new(w + 40, 2, d + 40), CFrame.new(cx, -1, cz), COR.neve, Enum.Material.Snow)
+		parte(pasta, "Patio", Vector3.new(130, 0.2, 40), CFrame.new(0, 0.1, Lobby.ONIBUS_Z), COR.asfalto, Enum.Material.Asphalt)
+		parte(pasta, "Plataforma", Vector3.new(130, 0.6, 12), CFrame.new(0, 0.3, 6), COR.concreto, Enum.Material.Concrete)
+		-- faixas da garagem (vagas)
+		for i = 0, 4 do
+			parte(pasta, "Faixa", Vector3.new(0.4, 0.05, 26), CFrame.new(-56 + i * 28, 0.22, Lobby.ONIBUS_Z), COR.amarelo, Enum.Material.SmoothPlastic, { CanCollide = false })
+		end
+		-- bancos de neve no limite + paredes invisíveis
+		for _, b in ipairs({ { cx, A.Z[1], w, 3 }, { cx, A.Z[2], w, 3 }, { A.X[1], cz, 3, d }, { A.X[2], cz, 3, d } }) do
+			parte(pasta, "Banco_Neve", Vector3.new(b[3] + 3, 4, b[4] + 3), CFrame.new(b[1], 1, b[2]), COR.neve, Enum.Material.Snow)
+			parte(pasta, "Barreira", Vector3.new(b[3] + 3, 40, b[4] + 3), CFrame.new(b[1], 20, b[2]), COR.neve, Enum.Material.SmoothPlastic, { Transparency = 1 })
+		end
+		local sp = Instance.new("SpawnLocation")
+		sp.Name, sp.Size, sp.CFrame, sp.Anchored, sp.Neutral = "SpawnLobby", Vector3.new(10, 1, 10), CFrame.new(Lobby.SPAWN) * CFrame.Angles(0, math.pi, 0), true, true
+		sp.Transparency, sp.CanCollide, sp.Duration, sp.Color, sp.Material = 1, true, 0, COR.neve, Enum.Material.Snow
+		sp.Parent = pasta
+	end)
+	passo("abrigo", function()
+		-- cobertura da plataforma: pilares, telhado com neve e uma placa da estação
+		local m = modelo(pasta, "Abrigo")
+		for _, x in ipairs({ -60, -30, 0, 30, 60 }) do parte(m, "Pilar", Vector3.new(1, 11, 1), CFrame.new(x, 5.5, 10.5), COR.poste, Enum.Material.Metal) end
+		parte(m, "Telhado", Vector3.new(126, 0.8, 9), CFrame.new(0, 11.2, 7) * CFrame.Angles(math.rad(-6), 0, 0), COR.ferrugem, Enum.Material.CorrodedMetal)
+		parte(m, "NeveTelhado", Vector3.new(126, 0.5, 9), CFrame.new(0, 11.8, 7) * CFrame.Angles(math.rad(-6), 0, 0), COR.neve, Enum.Material.Snow)
+		local placa = parte(m, "PlacaEstacao", Vector3.new(30, 3.2, 0.4), CFrame.new(0, 9.2, 11.2), COR.quadro, Enum.Material.Wood)
+		local g = letreiro(placa, Enum.NormalId.Back, 30)
+		rotulo(g, "Nome", Textos.LOBBY.estacao, UDim2.fromScale(0.96, 0.8), UDim2.fromScale(0.02, 0.1), Enum.Font.Creepster, COR.lampada)
+	end)
+	passo("postes", function()
+		local m = modelo(pasta, "Postes")
+		local pts = { { -75, 30 }, { -30, 30 }, { 30, 30 }, { 75, 30 }, { -70, -2 }, { 70, -2 }, { -25, 64 }, { 25, 64 } }
+		for i, q in ipairs(pts) do
+			parte(m, "Poste", Vector3.new(0.6, 14, 0.6), CFrame.new(q[1], 7, q[2]), COR.poste, Enum.Material.Metal)
+			parte(m, "Braco", Vector3.new(3, 0.4, 0.4), CFrame.new(q[1] + 1.4, 13.8, q[2]), COR.poste, Enum.Material.Metal)
+			local apagado = i == 3 or i == 6 -- dois postes queimados
+			local l = parte(m, "Lampada", Vector3.new(1.2, 0.6, 1.2), CFrame.new(q[1] + 2.6, 13.4, q[2]), apagado and COR.apagada or COR.lampada,
+				apagado and Enum.Material.Glass or Enum.Material.Neon, { CanCollide = false })
+			if not apagado then luz(l, COR.lampada, 1.6, 28) end
+		end
+	end)
+	passo("arvore", function()
+		-- árvore de Natal grande, APAGADA: lâmpadas escuras, uma só ainda vermelha, estrela quebrada caída para o lado
+		local m = modelo(pasta, "Arvore")
+		local x, z = -64, 46
+		parte(m, "Tronco", Vector3.new(2.4, 5, 2.4), CFrame.new(x, 2.5, z), COR.madeira, Enum.Material.Wood)
+		for k = 0, 4 do
+			local r, y = 13 - k * 2.4, 5 + k * 3.6
+			parte(m, "Galhos" .. k, Vector3.new(4.2, r, r), CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.pi / 2), COR.pinheiro, Enum.Material.Grass, { Shape = Enum.PartType.Cylinder })
+			parte(m, "NeveGalhos" .. k, Vector3.new(0.4, r * 0.82, r * 0.82), CFrame.new(x, y + 2.2, z) * CFrame.Angles(0, 0, math.pi / 2), COR.neve, Enum.Material.Snow, { Shape = Enum.PartType.Cylinder, CanCollide = false })
+			for j = 0, 5 do
+				local a = j / 6 * math.pi * 2 + k * 0.5
+				local acesa = k == 2 and j == 1
+				local b = parte(m, "Bola", Vector3.new(0.9, 0.9, 0.9), CFrame.new(x + math.cos(a) * r * 0.5, y - 1, z + math.sin(a) * r * 0.5), acesa and COR.vermelho or COR.apagada,
+					acesa and Enum.Material.Neon or Enum.Material.Glass, { Shape = Enum.PartType.Ball, CanCollide = false })
+				if acesa then luz(b, COR.vermelho, 0.8, 9) end
+			end
+		end
+		parte(m, "Estrela", Vector3.new(2.2, 2.2, 0.5), CFrame.new(x + 0.8, 23.6, z) * CFrame.Angles(0, 0, math.rad(38)), COR.apagada, Enum.Material.Metal, { CanCollide = false })
+		-- presentes rasgados no pé da árvore
+		for j, q in ipairs({ { 3, 2, c(120, 20, 26) }, { -3, 3, c(20, 70, 50) }, { 1, -4, c(200, 190, 170) } }) do
+			parte(m, "Presente" .. j, Vector3.new(2, 1.6, 2), CFrame.new(x + q[1], 0.8, z + q[2]) * CFrame.Angles(0, j, math.rad(j * 6)), q[3], Enum.Material.Fabric)
+		end
+	end)
+	passo("bancos", function()
+		local m = modelo(pasta, "Bancos")
+		for _, x in ipairs({ -45, -15, 15, 45 }) do
+			parte(m, "Assento", Vector3.new(7, 0.4, 1.8), CFrame.new(x, 2, 8), COR.madeira, Enum.Material.Wood)
+			parte(m, "Encosto", Vector3.new(7, 1.6, 0.3), CFrame.new(x, 3, 8.9), COR.madeira, Enum.Material.Wood)
+			for _, dx in ipairs({ -3, 3 }) do parte(m, "Pe", Vector3.new(0.3, 1.8, 1.6), CFrame.new(x + dx, 1, 8), COR.poste, Enum.Material.Metal) end
+			parte(m, "NeveBanco", Vector3.new(6, 0.2, 1.6), CFrame.new(x, 2.3, 8), COR.neve, Enum.Material.Snow, { CanCollide = false })
+		end
+	end)
+	passo("quadro", function()
+		-- quadro de avisos: o gancho da história e os controles (papéis pregados)
+		local m = modelo(pasta, "Quadro")
+		local x, z = 40, 44
+		local rot = CFrame.Angles(0, math.rad(-20), 0)
+		for _, dx in ipairs({ -5, 5 }) do parte(m, "Poste", Vector3.new(0.6, 9, 0.6), CFrame.new(x, 0, z) * rot * CFrame.new(dx, 4.5, 0), COR.madeira, Enum.Material.Wood) end
+		local q = parte(m, "Quadro", Vector3.new(11, 6.5, 0.4), CFrame.new(x, 0, z) * rot * CFrame.new(0, 5.4, 0), COR.quadro, Enum.Material.Wood)
+		local g = letreiro(q, Enum.NormalId.Back, 36)
+		rotulo(g, "Titulo", Textos.LOBBY.quadroTitulo, UDim2.fromScale(0.9, 0.14), UDim2.fromScale(0.05, 0.03), Enum.Font.Creepster, COR.lampada)
+		local function papel(nome, txt, px, w)
+			local f = Instance.new("Frame")
+			f.Name, f.Size, f.Position, f.BackgroundColor3, f.BorderSizePixel, f.Rotation = nome, UDim2.fromScale(w, 0.76), UDim2.fromScale(px, 0.2), COR.papel, 0, px > 0.3 and 1.5 or -1.5
+			f.Parent = g
+			local l = rotulo(f, "Texto", txt, UDim2.fromScale(0.9, 0.92), UDim2.fromScale(0.05, 0.04), Enum.Font.Gotham, c(40, 30, 24))
+			l.TextXAlignment, l.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
+		end
+		papel("Historia", Textos.LOBBY.historia, 0.04, 0.5)
+		papel("Controles", Textos.LOBBY.controles, 0.58, 0.38)
+	end)
+	passo("outdoor", function()
+		-- outdoor atrás dos ônibus com a capa (imagem enviada: Ids.imagens.capa); sem a imagem, um letreiro estilizado
+		local m = modelo(pasta, "Outdoor")
+		for _, x in ipairs({ -12, 12 }) do parte(m, "Poste", Vector3.new(1, 26, 1), CFrame.new(x, 13, -46), COR.poste, Enum.Material.Metal) end
+		local p = parte(m, "Painel", Vector3.new(34, 19.5, 0.6), CFrame.new(0, 24, -46), COR.quadro, Enum.Material.Metal)
+		local g = letreiro(p, Enum.NormalId.Back, 20)
+		local capa = Ids.imagens and Ids.imagens.capa
+		if capa and capa > 0 then
+			local im = Instance.new("ImageLabel")
+			im.Name, im.Size, im.Position, im.BackgroundTransparency, im.Image, im.ScaleType = "Capa", UDim2.fromScale(0.96, 0.94), UDim2.fromScale(0.02, 0.03), 1, "rbxassetid://" .. capa, Enum.ScaleType.Crop
+			im.Parent = g
+		else
+			rotulo(g, "Titulo", Textos.TITULO, UDim2.fromScale(0.9, 0.5), UDim2.fromScale(0.05, 0.2), Enum.Font.Creepster, COR.vermelho)
+		end
+		local hol = parte(m, "Holofote", Vector3.new(1.4, 0.8, 1.4), CFrame.new(0, 13.6, -44.6), COR.lampada, Enum.Material.Neon, { CanCollide = false })
+		local s = Instance.new("SpotLight")
+		s.Face, s.Angle, s.Range, s.Brightness, s.Color = Enum.NormalId.Top, 70, 22, 2.2, COR.lampada
+		s.Parent = hol
+	end)
+
+	-- ===================== ônibus = salas
+	H.salas = {}
+	local function onibus(i, x)
+		local z, T = Lobby.ONIBUS_Z, Lobby.ONIBUS
+		local m = modelo(pasta, "Onibus" .. i)
+		local base = CFrame.new(x, 0, z) * CFrame.Angles(0, 0, math.rad(i % 2 == 0 and 2.5 or -1.5)) -- tombado de leve: quebrado
+		local function p(nome, tam, ofs, cor, mat, extra) return parte(m, nome, tam, base * CFrame.new(ofs), cor, mat or Enum.Material.Metal, extra) end
+		local hz = T.Z / 2
+		local tinta = i % 2 == 0 and COR.ferrugem or COR.amarelo
+		p("Piso", Vector3.new(T.X, 0.8, T.Z), Vector3.new(0, 1.6, 0), COR.concreto, Enum.Material.DiamondPlate)
+		for _, sx in ipairs({ -1, 1 }) do
+			p("Lateral", Vector3.new(0.5, 3.4, T.Z), Vector3.new(sx * (T.X / 2 - 0.25), 3.7, 0), tinta, Enum.Material.CorrodedMetal)
+			p("Janelas", Vector3.new(0.3, 2.6, T.Z - 1), Vector3.new(sx * (T.X / 2 - 0.25), 6.7, 0), COR.vidro, Enum.Material.Glass, { Transparency = 0.45 })
+			p("Faixa", Vector3.new(0.55, 0.5, T.Z), Vector3.new(sx * (T.X / 2 - 0.25), 5.4, 0), COR.vermelho, Enum.Material.Metal)
+		end
+		p("Teto", Vector3.new(T.X, 0.6, T.Z), Vector3.new(0, 8.3, 0), tinta, Enum.Material.CorrodedMetal)
+		p("NeveTeto", Vector3.new(T.X - 0.6, 0.5, T.Z - 0.6), Vector3.new(0, 8.85, 0), COR.neve, Enum.Material.Snow)
+		p("Frente", Vector3.new(T.X, 3.4, 0.5), Vector3.new(0, 3.7, -hz + 0.25), tinta, Enum.Material.CorrodedMetal)
+		p("Parabrisa", Vector3.new(T.X - 0.6, 2.6, 0.3), Vector3.new(0, 6.7, -hz + 0.25), COR.vidro, Enum.Material.Glass, { Transparency = 0.45 })
+		-- traseira com a porta aberta (vão de 4 x 6)
+		p("TraseiraE", Vector3.new(2.5, 6.6, 0.5), Vector3.new(-T.X / 2 + 1.25, 5.3, hz - 0.25), tinta, Enum.Material.CorrodedMetal)
+		p("TraseiraD", Vector3.new(2.5, 6.6, 0.5), Vector3.new(T.X / 2 - 1.25, 5.3, hz - 0.25), tinta, Enum.Material.CorrodedMetal)
+		p("TraseiraCima", Vector3.new(4, 0.9, 0.5), Vector3.new(0, 8.15, hz - 0.25), tinta, Enum.Material.CorrodedMetal)
+		p("Degrau", Vector3.new(4, 0.6, 2), Vector3.new(0, 0.9, hz + 1), COR.concreto, Enum.Material.DiamondPlate)
+		p("Porta", Vector3.new(0.3, 6, 2), Vector3.new(2.2, 5, hz + 1), COR.vidro, Enum.Material.Glass, { Transparency = 0.3 }) -- folha da porta aberta
+		for k = -1, 1 do
+			for _, sx in ipairs({ -1, 1 }) do p("Banco", Vector3.new(2.6, 1.2, 2), Vector3.new(sx * 2.6, 2.6, k * 6 - 2), COR.vermelho, Enum.Material.Fabric) end
+		end
+		for _, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+			local furado = q[1] == 1 and q[2] == -1
+			local w = parte(m, "Roda", Vector3.new(1.2, furado and 2.6 or 3.2, furado and 2.6 or 3.2),
+				base * CFrame.new(q[1] * (T.X / 2 - 0.3), furado and 1.2 or 1.6, q[2] * (hz - 4)), COR.pneu, Enum.Material.Rubber, { Shape = Enum.PartType.Cylinder })
+			w.CanCollide = false
+		end
+		p("Farol", Vector3.new(1.4, 0.8, 0.2), Vector3.new(-2.8, 3.4, -hz - 0.05), COR.apagada, Enum.Material.Glass)
+		local farol = p("FarolAceso", Vector3.new(1.4, 0.8, 0.2), Vector3.new(2.8, 3.4, -hz - 0.05), COR.lampada, Enum.Material.Neon)
+		luz(farol, COR.lampada, 0.6, 10)
+		local teto = p("LuzInterna", Vector3.new(0.6, 0.2, 6), Vector3.new(0, 7.9, 0), c(200, 60, 50), Enum.Material.Neon, { CanCollide = false })
+		luz(teto, c(220, 80, 60), 0.9, 14)
+		-- zona interna (invisível, sem colisão): quem está aqui está na sala
+		local zona = p("Zona", Vector3.new(T.X - 1.4, 6, T.Z - 2), Vector3.new(0, 5, -0.5), COR.neve, Enum.Material.SmoothPlastic,
+			{ Transparency = 1, CanCollide = false, CanTouch = false, CanQuery = false })
+		-- placa em cima: ÔNIBUS i, n/3 e a contagem
+		local placa = parte(m, "Placa", Vector3.new(10, 4, 0.4), CFrame.new(x, 12.4, z + hz - 0.5), COR.quadro, Enum.Material.Metal)
+		for _, dx in ipairs({ -3.5, 3.5 }) do parte(m, "HasteP", Vector3.new(0.3, 3, 0.3), CFrame.new(x + dx, 9.6, z + hz - 0.5), COR.poste, Enum.Material.Metal) end
+		local g = letreiro(placa, Enum.NormalId.Back, 40)
+		local fundo = Instance.new("Frame")
+		fundo.Name, fundo.Size, fundo.BackgroundColor3, fundo.BorderSizePixel = "Fundo", UDim2.fromScale(1, 1), c(12, 14, 22), 0
+		fundo.Parent = g
+		local nome = rotulo(fundo, "Nome", string.format(Textos.LOBBY.onibus, i), UDim2.fromScale(0.94, 0.34), UDim2.fromScale(0.03, 0.04), Enum.Font.Creepster, COR.lampada)
+		local cont = rotulo(fundo, "Contagem", "0/" .. CS.MAX, UDim2.fromScale(0.5, 0.34), UDim2.fromScale(0.25, 0.38), Enum.Font.GothamBold, COR.neve)
+		local st = rotulo(fundo, "Status", Textos.LOBBY.aguardando, UDim2.fromScale(0.94, 0.22), UDim2.fromScale(0.03, 0.74), Enum.Font.Gotham, c(190, 220, 255))
+		local saida = CFrame.new(x, 3, z + hz + 6) -- onde o botão Sair (e a sala cheia) deixa o jogador
+		return { id = i, modelo = m, zona = zona, saida = saida, placa = { nome = nome, contagem = cont, status = st }, s = Salas.nova(i), ultimo = nil }
+	end
+	passo("onibus", function()
+		for i, x in ipairs(Lobby.ONIBUS_X) do
+			if i > CS.N then break end
+			H.salas[i] = onibus(i, x)
+		end
+		diag.salas = #H.salas
+	end)
+	pasta.Parent = raiz
+
+	-- ===================== jogadores e salas
+	ctx.jogadores = function()
+		local t = Players:GetPlayers()
+		for _, f in ipairs(ctx.falsos) do table.insert(t, f) end
+		return t
+	end
+	ctx.porId = function(uid)
+		for _, p in ipairs(ctx.jogadores()) do if p.UserId == uid then return p end end
+		return nil
+	end
+	local remotos = opts.remotos
+	passo("remotos", function() remotos = remotos or require(RS.Shared.Remotes).criar(RS) end)
+	H.remotos = remotos
+	local function real(plr) return typeof(plr) == "Instance" end
+	local function enviar(plr, ev) if real(plr) and remotos then remotos.Evento:FireClient(plr, ev) end end
+	H.enviados = {} -- últimos eventos por UserId (testes e smoke leem daqui)
+	local function mandar(plr, ev)
+		H.enviados[plr.UserId] = ev
+		enviar(plr, ev)
+	end
+	local function aviso(plr, chave) mandar(plr, { tipo = "aviso", chave = chave, texto = Textos.LOBBY.avisos[chave] or chave }) end
+	H.salaDe = {} -- UserId -> sala
+	local saiuEm = {}
+	local function hrp(plr) return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") end
+	local function dentro(sala, pos)
+		local o = sala.zona.CFrame:PointToObjectSpace(pos)
+		local h = sala.zona.Size / 2
+		return math.abs(o.X) <= h.X and math.abs(o.Y) <= h.Y and math.abs(o.Z) <= h.Z
+	end
+	local function porFora(plr, sala)
+		local ch = plr.Character
+		if ch then ch:PivotTo(sala.saida) end
+	end
+
+	--- placa e HUD de quem está na sala (só quando algo mudou; a contagem corre no cliente a partir de `fim`)
+	local function publicar(sala, forcar)
+		local s = sala.s
+		local chave = s.estado .. "|" .. table.concat(s.ids, ",") .. "|" .. tostring(s.fim)
+		if chave == sala.ultimo and not forcar then return end
+		sala.ultimo = chave
+		local nomes = {}
+		for _, uid in ipairs(s.ids) do
+			local p = ctx.porId(uid)
+			table.insert(nomes, p and p.DisplayName or tostring(uid))
+		end
+		local res = Salas.resumo(s, CS)
+		res.tipo, res.nomes = "sala", nomes
+		for _, uid in ipairs(s.ids) do
+			local p = ctx.porId(uid)
+			if p then mandar(p, res) end
+		end
+	end
+	local function placa(sala, agora)
+		local s, L = sala.s, Textos.LOBBY
+		sala.placa.contagem.Text = string.format("%d/%d", #s.ids, CS.MAX)
+		if s.estado == "CONTANDO" then
+			sala.placa.status.Text = string.format(L.partindo, math.max(0, math.ceil(s.fim - agora)))
+		elseif s.estado == "TELEPORTANDO" then
+			sala.placa.status.Text = L.viajando
+		else
+			sala.placa.status.Text = L.aguardando
+		end
+	end
+
+	function H.entrar(plr, sala)
+		local agora = ctx.agora()
+		if H.salaDe[plr.UserId] then return false, "ja" end
+		if (saiuEm[plr.UserId] or -1e9) + CS.REENTRAR > agora then return false, "espera" end
+		local ok, motivo = Salas.entrar(sala.s, plr.UserId, agora, CS)
+		if ok then
+			H.salaDe[plr.UserId] = sala
+			publicar(sala)
+		end
+		return ok, motivo
+	end
+	--- forcado = o servidor tirou (saiu do jogo); porBotao = levar para fora da porta
+	function H.sair(plr, forcado, porBotao)
+		local sala = H.salaDe[plr.UserId]
+		if not sala then return false, "fora" end
+		local ok, motivo = Salas.sair(sala.s, plr.UserId, forcado)
+		if not ok then return false, motivo end
+		H.salaDe[plr.UserId] = nil
+		saiuEm[plr.UserId] = ctx.agora()
+		if porBotao then porFora(plr, sala) end
+		if not forcado then mandar(plr, { tipo = "sala", sala = nil }) end
+		publicar(sala)
+		return true
+	end
+
+	local function falhou(sala, motivo)
+		diag.falhas += 1
+		warn("[Lobby] viagem do ônibus " .. sala.id .. " falhou: " .. tostring(motivo))
+		for _, uid in ipairs(sala.s.ids) do
+			local p = ctx.porId(uid)
+			if p then mandar(p, { tipo = "viagem_falhou", texto = Textos.LOBBY.avisos.falhou }) end
+		end
+		publicar(sala, true)
+	end
+	local function teleportar(sala, ids)
+		local plrs = {}
+		for _, uid in ipairs(ids) do
+			local p = ctx.porId(uid)
+			if p then table.insert(plrs, p) mandar(p, { tipo = "viagem", sala = sala.id }) end
+		end
+		diag.viagens += 1
+		ctx.spawn(function()
+			local ok, err = false, "sem viagem"
+			if ctx.viagem then ok, err = ctx.viagem.paraPartida(plrs, Salas.dados(sala.s, ids)) end
+			if not ok and Salas.falhou(sala.s, ctx.agora(), CS) then falhou(sala, err) end
+		end)
+	end
+
+	--- 10 Hz: zonas dos ônibus, contagens, viagens
+	function H.passo()
+		local agora = ctx.agora()
+		for _, plr in ipairs(ctx.jogadores()) do
+			local h = hrp(plr)
+			local atual = H.salaDe[plr.UserId]
+			if h then
+				local aqui = nil
+				for _, sala in ipairs(H.salas) do if dentro(sala, h.Position) then aqui = sala break end end
+				if atual and aqui ~= atual and atual.s.estado ~= "TELEPORTANDO" then
+					H.sair(plr, false, false) -- saiu andando
+				elseif aqui and not atual then
+					local ok, motivo = H.entrar(plr, aqui)
+					if not ok and (motivo == "cheia" or motivo == "travada") then
+						porFora(plr, aqui)
+						aviso(plr, motivo)
+					end
+				end
+			end
+		end
+		for _, sala in ipairs(H.salas) do
+			for _, ev in ipairs(Salas.passo(sala.s, agora, CS)) do
+				if ev.tipo == "teleportar" then
+					teleportar(sala, ev.ids)
+				elseif ev.tipo == "falhou" then
+					falhou(sala, "trava vencida")
+				end
+			end
+			publicar(sala)
+			placa(sala, agora)
+		end
+	end
+
+	--- pedido do cliente (remoto Acao): só "sala_sair" no lobby; tipo e frequência validados
+	local limite = {}
+	function H.acao(plr, acao)
+		if type(acao) ~= "string" then return false end
+		local agora = ctx.agora()
+		local l = limite[plr.UserId] or { t = agora, n = 0 }
+		if agora - l.t > 1 then l.t, l.n = agora, 0 end
+		l.n += 1
+		limite[plr.UserId] = l
+		if l.n > CS.LIMITE_ACOES then return false end
+		if acao == "sala_sair" then
+			local ok, motivo = H.sair(plr, false, true)
+			if not ok and motivo == "travada" then aviso(plr, "travada_sair") end
+			return ok
+		elseif acao == "resumo" then
+			local sala = H.salaDe[plr.UserId]
+			if sala then publicar(sala, true) end
+			return true
+		end
+		return false
+	end
+
+	ctx.viagem = opts.viagem
+	passo("viagem", function()
+		if not ctx.viagem then
+			ctx.viagem = require(game:GetService("ServerStorage").Modules.Viagem).criar({ tentativas = CS.TENTATIVAS, espera = CS.ESPERA_TENTATIVA })
+		end
+		-- TeleportInitFailed: o Roblox desistiu depois de aceitar -> a sala volta com aviso
+		local cx = ctx.viagem.aoFalhar and ctx.viagem.aoFalhar(function(plr, resultado)
+			local sala = H.salaDe[plr.UserId]
+			if sala and Salas.falhou(sala.s, ctx.agora(), CS) then falhou(sala, resultado) end
+		end)
+		if cx then table.insert(H.conexoes, cx) end
+	end)
+	passo("conexoes", function()
+		if opts.teste then return end
+		table.insert(H.conexoes, remotos.Acao.OnServerEvent:Connect(function(plr, acao)
+			local ok, err = pcall(H.acao, plr, acao)
+			if not ok then warn("[Lobby] Acao: " .. tostring(err)) end
+		end))
+		table.insert(H.conexoes, Players.PlayerAdded:Connect(function(plr) plr:SetAttribute("Estado", "lobby") end))
+		for _, plr in ipairs(Players:GetPlayers()) do plr:SetAttribute("Estado", "lobby") end
+		table.insert(H.conexoes, Players.PlayerRemoving:Connect(function(plr)
+			pcall(H.sair, plr, true, false)
+			limite[plr.UserId], saiuEm[plr.UserId] = nil, nil
+		end))
+	end)
+	passo("laco", function()
+		if opts.semLaco then return end
+		local acum = 0
+		table.insert(H.conexoes, game:GetService("RunService").Heartbeat:Connect(function(dt)
+			acum += dt
+			if acum < CS.TICK then return end
+			acum = 0
+			local ok, err = pcall(H.passo)
+			if not ok and not H.erroLaco then
+				H.erroLaco = true
+				table.insert(diag.erros, "passo: " .. tostring(err))
+				warn("[Lobby] passo: " .. tostring(err))
+			end
+		end))
+	end)
+
+	-- ===================== gancho de teste (jogadores FALSOS; o smoke real chama direto, na mesma VM)
+	H.teste = {}
+	function H.teste.falso(id, pos)
+		local ch = Instance.new("Model")
+		ch.Name = "FalsoLobby" .. id
+		local h = Instance.new("Part")
+		h.Name, h.Anchored, h.CanCollide, h.Size, h.CFrame = "HumanoidRootPart", true, false, Vector3.new(2, 2, 1), CFrame.new(pos)
+		h.Parent = ch
+		ch.PrimaryPart = h
+		ch.Parent = pasta
+		local f = { UserId = id, Name = "Falso" .. id, DisplayName = "Falso" .. id, Character = ch }
+		table.insert(ctx.falsos, f)
+		return f
+	end
+	function H.teste.porId(id) return ctx.porId(id) end
+	function H.teste.dentroDo(i) return H.salas[i].zona.Position end
+	function H.teste.mover(f, pos) f.Character:PivotTo(CFrame.new(pos)) end
+	function H.teste.removerFalso(f)
+		pcall(H.sair, f, true, false)
+		local i = table.find(ctx.falsos, f)
+		if i then table.remove(ctx.falsos, i) end
+		f.Character:Destroy()
+	end
+
+	function H.diagnosticar()
+		local n = 0
+		for _, d in ipairs(pasta:GetDescendants()) do if d:IsA("BasePart") then n = n + 1 end end
+		diag.partes = n
+		return diag
+	end
+	function H.destruir()
+		for _, cx in ipairs(H.conexoes) do cx:Disconnect() end
+		table.clear(H.conexoes)
+		pasta:Destroy()
+	end
+	H.diagnosticar()
+	return H
+end
+
+return Lobby
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Medo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: ritmo do medo (Story: NOITE-FATIA). Eventos aleatórios que escalam devagar com o tempo de rodada e
 -- o progresso dos objetivos: luzes piscando perto de alguém, risada distante, porta rangendo e abrindo sozinha,
 -- silhueta dele numa janela, sino ao longe. O servidor escolhe (justo para todos) e os clientes desenham (Medo.client).
 local Medo = {}
@@ -4676,7 +5411,7 @@ function Medo.criar(ctx)
 end
 
 return Medo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000001F"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: malhas enviadas (Ids.modelos) por InsertService, com o giro do upload desfeito (Story: NOITE-FATIA).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Modelos</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: malhas enviadas (Ids.modelos) por InsertService, com o giro do upload desfeito (Story: NOITE-FATIA).
 -- Sonda real (production/qa/noite-vila-sonda.json): o upload gira TUDO 180° em Y em volta da origem (posição (-x, y, -z),
 -- CFrame das partes = identidade, malha assada girada). Desfaz: cada parte -> Ry(pi) * CFrame. Depois disso o molde está
 -- no referencial do *_info.json (VilaDados) com origem no chão, e colocar(chave, cf) = cf * CFrame(parte).
@@ -4766,7 +5501,7 @@ function Modelos._reiniciar()
 end
 
 return Modelos
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000020"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Vila do Natal (Story: NOITE-FATIA). Escreve o Terrain PRIMEIRO (lição do Wild Waters: um erro
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Mundo</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: chão da Vila do Natal (Story: NOITE-FATIA). Escreve o Terrain PRIMEIRO (lição do Wild Waters: um erro
 -- depois não pode deixar o mapa sem chão), em blocos de 32x32 colunas a partir de Shared/Terreno, depois as cores dos
 -- materiais, as paredes invisíveis do limite e a cerca. Nunca grava Terrain.Decoration (só o arquivo do lugar pode).
 local Mundo = {}
@@ -4899,7 +5634,7 @@ function Mundo.cerca(raiz, Modelos)
 end
 
 return Mundo
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000021"><Properties><string name="Name">Partida</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: a partida (Story: NOITE-FATIA). Liga Rodada (saguão/votação/rodada/fim) + Objetivos + Itens + Sombra +
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Partida</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: a partida (Story: NOITE-FATIA). Liga Rodada (saguão/votação/rodada/fim) + Objetivos + Itens + Sombra +
 -- Jogadores + Medo e é o ÚNICO lugar que aceita pedidos dos clientes (remoto Acao), com validação de estado, distância
 -- e limite de frequência. Jogadores falsos (tabelas com UserId/Character) funcionam igual: o smoke real usa isso.
 local Partida = {}
@@ -4909,12 +5644,18 @@ local Rodada = require(RS.Shared.Rodada)
 local Objetivos = require(RS.Shared.Objetivos)
 local Mapa = require(RS.Shared.Mapa)
 local Textos = require(RS.Shared.Textos)
+local Salas = require(RS.Shared.Salas)
 
 --- ctx = { remotos, agora, rng, Jogadores, Sombra, Itens, Modelos, Vila, Portas, Esconderijos, cons (Construcoes), Medo,
----   raiz, jogadores() -> lista, porId(id) -> plr, agendar(s, fn) }
+---   raiz, jogadores() -> lista, porId(id) -> plr, agendar(s, fn), modo ("PARTIDA" = servidor reservado), viagem, spawn(fn) }
 function Partida.criar(ctx)
-	local S = { r = Rodada.nova(ctx.agora()), o = nil, itens = nil, respirando = {}, limite = {}, sujo = true, ultimoEnvio = 0, prompts = {} }
+	local S = { r = Rodada.nova(ctx.agora()), o = nil, itens = nil, respirando = {}, limite = {}, sujo = true, ultimoEnvio = 0, prompts = {}, voltando = {} }
 	local CR, CC = Config.RODADA, Config.CAIDO
+	S.diagVolta = { pedidos = 0, ok = 0, falhas = 0, extras = 0 }
+	S.spawn = ctx.spawn or task.spawn -- injetável (o mock não roda task.spawn)
+	--- NOITE-LOBBY: modo automático (servidor reservado): sem votação, começa quando a sala chega, volta ao lobby no fim
+	function S.configurarAuto() Rodada.configurarAuto(S.r, ctx.agora(), Config.PARTIDA) end
+	if ctx.modo == "PARTIDA" then S.configurarAuto() end
 
 	local function id(plr) return plr.UserId end
 	local function real(plr) return typeof(plr) == "Instance" end
@@ -5183,11 +5924,59 @@ function Partida.criar(ctx)
 		S.sujo = true
 	end
 
+	--- volta ao lobby (servidor público); falhou = aviso e o Rodada tenta de novo em VOLTA_REPETIR s
+	function S.voltarLobby(plrs)
+		local lista = {}
+		for _, p in ipairs(plrs) do
+			if p and not S.voltando[p] then
+				S.voltando[p] = true
+				table.insert(lista, p)
+				enviar(p, { tipo = "viagem", lobby = true })
+			end
+		end
+		if #lista == 0 or not ctx.viagem then return false end
+		S.diagVolta.pedidos += 1
+		local function ir()
+			local ok = ctx.viagem.paraLobby(lista, { de = "partida", v = 1 })
+			for _, p in ipairs(lista) do
+				S.voltando[p] = nil
+				if not ok then
+					enviar(p, { tipo = "viagem_falhou", texto = Textos.LOBBY.avisos.volta_falhou })
+				end
+			end
+			if ok then S.diagVolta.ok = S.diagVolta.ok + 1 else S.diagVolta.falhas = S.diagVolta.falhas + 1 end
+		end
+		S.spawn(ir)
+		return true
+	end
+
 	function S.entrar(plr)
-		Rodada.entrarDuranteRodada(S.r, id(plr))
+		if S.r.auto then
+			-- quem a sala mandou (dados da viagem, validados); mais de MAX = excesso volta ao lobby
+			if real(plr) then
+				local ok, jd = pcall(function() return plr:GetJoinData() end)
+				local d = ok and jd and Salas.lerDados(jd.TeleportData, Config.SALAS.MAX)
+				if d then Rodada.esperar(S.r, d.jogadores) end
+			elseif plr.dados then
+				local d = Salas.lerDados(plr.dados, Config.SALAS.MAX)
+				if d then Rodada.esperar(S.r, d.jogadores) end
+			end
+			if #S.r.ordem >= Config.SALAS.MAX and not table.find(S.r.esperados, id(plr)) then
+				S.diagVolta.extras += 1
+				S.voltarLobby({ plr })
+				return false
+			end
+		end
+		local st = Rodada.entrarDuranteRodada(S.r, id(plr))
 		ctx.Jogadores.entrar(plr)
+		if st == "vivo" then
+			-- esperado que carregou devagar: entra direto na rodada
+			ctx.Jogadores.reiniciar(plr)
+			ctx.Jogadores.grupo(plr, "Rodada")
+		end
 		marcar(plr)
 		if S.estado(plr) == "espera" then aviso(plr, "espera") end
+		return true
 	end
 	function S.sair(plr)
 		if preso(plr) then S.pegada.cancelar() end
@@ -5198,6 +5987,7 @@ function Partida.criar(ctx)
 		Rodada.sair(S.r, id(plr))
 		ctx.Jogadores.sair(plr)
 		S.limite[plr] = nil
+		S.voltando[plr] = nil
 		S.sujo = true
 	end
 	--- personagem (re)nasceu
@@ -5240,6 +6030,11 @@ function Partida.criar(ctx)
 		elseif acao == "resumo" then
 			publicar()
 			return true
+		elseif acao == "voltar" then
+			-- botão "Voltar ao lobby": só na partida reservada, no fim ou para quem já apagou/espera
+			local st = S.estado(plr)
+			if not S.r.auto or not (S.r.fase == "FIM" or st == "apagado" or st == "espera") then return false end
+			return S.voltarLobby({ plr })
 		end
 		return false
 	end
@@ -5252,6 +6047,13 @@ function Partida.criar(ctx)
 				S.iniciar(ev.ids)
 			elseif ev.tipo == "derrota" then
 				S.fim("derrota")
+			elseif ev.tipo == "voltar_lobby" then
+				local plrs = {}
+				for _, uid in ipairs(ev.ids) do
+					local p = ctx.porId(uid)
+					if p then table.insert(plrs, p) end
+				end
+				S.voltarLobby(plrs)
 			elseif ev.tipo == "saguao" or ev.tipo == "vazio" then
 				S.voltarSaguao()
 			elseif ev.tipo == "apagou" then
@@ -5307,7 +6109,7 @@ function Partida.criar(ctx)
 end
 
 return Partida
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000022"><Properties><string name="Name">Pegada</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: "pegou" no servidor (Story: NOITE-PEGOU), autoritativo. Quando o Sombra alcança alguém (bote da
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">Pegada</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: "pegou" no servidor (Story: NOITE-PEGOU), autoritativo. Quando o Sombra alcança alguém (bote da
 -- perseguição ou respiração falhada no esconderijo) roda Shared/Abocanhar (~2,5 s): AGARRAR (vira para a vítima, prende o
 -- HumanoidRootPart ancorado na mão direita, na altura do peito, e levanta) -> MORDER (vítima de frente para a máscara da
 -- mandíbula) -> SOLTAR (o corpo se desfaz em pedaços no estilo clássico do Roblox: uma CÓPIA sem juntas cai no chão,
@@ -5509,7 +6311,7 @@ function Pegada.criar(ctx)
 end
 
 return Pegada
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000023"><Properties><string name="Name">Portas</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: portas articuladas das casas (Story: NOITE-FATIA). Giram na dobradiça do *_info.json (folha visível +
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">Portas</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: portas articuladas das casas (Story: NOITE-FATIA). Giram na dobradiça do *_info.json (folha visível +
 -- caixa de colisão juntas), abrem para o lado de "abre_para". Jogadores usam o ProximityPrompt (faz barulho); o Sombra
 -- abre ao passar. PathfindingModifier PassThrough: o caminho atravessa portas fechadas (ele abre ao chegar).
 local Portas = {}
@@ -5616,7 +6418,7 @@ end
 function Portas._reiniciar() Portas.lista = {} Portas.aoMudar = nil end
 
 return Portas
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000024"><Properties><string name="Name">Sombra</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: O Sombra no servidor (Story: NOITE-FATIA). Monta o rig enviado (giro desfeito, escala, olhos Neon +
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000027"><Properties><string name="Name">Sombra</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: O Sombra no servidor (Story: NOITE-FATIA). Monta o rig enviado (giro desfeito, escala, olhos Neon +
 -- luz vermelha, máscaras variantes, saco nas costas, sino no cinto), roda a IA a 10 Hz (Shared/SombraIA + Percepcao) e
 -- anda de forma cinemática no Heartbeat pelos waypoints do PathfindingService (recalcula na perseguição; preso ->
 -- recalcula, depois pula para o próximo ponto). Abre portas no caminho. A animação dos ossos é do cliente
@@ -6036,7 +6838,7 @@ function Sombra.criar(ctx)
 end
 
 return Sombra
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000025"><Properties><string name="Name">Teste</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: gancho do smoke real (Story: NOITE-FATIA). A sessão de Luau Execution roda o script do teste em
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000028"><Properties><string name="Name">Teste</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: gancho do smoke real (Story: NOITE-FATIA). A sessão de Luau Execution roda o script do teste em
 -- outra VM: um require(Boot) lá criaria um SEGUNDO servidor. Então o smoke conversa com o servidor que subiu sozinho
 -- por esta BindableFunction (ServerStorage: clientes não alcançam). Comandos só criam/movem jogadores FALSOS e leem estado.
 local Teste = {}
@@ -6163,7 +6965,99 @@ function Teste.instalar(SS, H, Config)
 end
 
 return Teste
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000026"><Properties><string name="Name">Vila</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: monta a Vila do Natal com o kit enviado (Story: NOITE-FATIA): 9 casas + prefeitura (malha, colisão em
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Viagem</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: viagens entre o lobby e a partida (Story: NOITE-LOBBY). Envolve o TeleportService com tentativas e
+-- espera crescente. As funções reservar/teleportar são INJETÁVEIS: os testes e o smoke real trocam por stubs (a sessão
+-- de Luau Execution e o Studio não teleportam; a viagem de verdade só se prova jogando o jogo publicado).
+local Viagem = {}
+
+--- ctx = { placeId, tentativas, espera (s, dobra), esperar(s), reservar(placeId) -> codigo, teleportar(placeId, jogadores, opcoes) }
+---   opcoes = { codigo = accessCode | nil, dados = tabela | nil }
+function Viagem.criar(ctx)
+	local V = { diag = { chamadas = 0, falhas = 0, ultima = nil } }
+	local TS = nil
+	local function servico()
+		TS = TS or game:GetService("TeleportService")
+		return TS
+	end
+	V.placeId = ctx.placeId or game.PlaceId
+	V.tentativas = ctx.tentativas or 3
+	V.espera = ctx.espera or 1.5
+	V.esperar = ctx.esperar or function(s) task.wait(s) end
+	V.reservar = ctx.reservar or function(placeId)
+		local codigo = servico():ReserveServer(placeId)
+		return codigo
+	end
+	V.teleportar = ctx.teleportar or function(placeId, jogadores, opcoes)
+		local o = Instance.new("TeleportOptions")
+		if opcoes.codigo then o.ReservedServerAccessCode = opcoes.codigo end
+		if opcoes.dados then o:SetTeleportData(opcoes.dados) end
+		servico():TeleportAsync(placeId, jogadores, o)
+		return true
+	end
+
+	--- chama fn com tentativas -> ok, valor | erro
+	local function tentar(nome, fn)
+		local err
+		local espera = V.espera
+		for i = 1, V.tentativas do
+			local ok, r = pcall(fn)
+			if ok and r ~= nil and r ~= false then return true, r end
+			err = ok and (nome .. " devolveu " .. tostring(r)) or tostring(r)
+			V.diag.falhas += 1
+			if i < V.tentativas then
+				V.esperar(espera)
+				espera *= 2
+			end
+		end
+		return false, err
+	end
+
+	local function reais(jogadores)
+		local t = {}
+		for _, p in ipairs(jogadores) do if p and (typeof(p) ~= "Instance" or p.Parent ~= nil) then table.insert(t, p) end end -- falsos do smoke passam
+		return t
+	end
+
+	--- reserva um servidor novo e leva a sala inteira junta -> ok, erro
+	function V.paraPartida(jogadores, dados)
+		V.diag.chamadas += 1
+		local ok, codigo = tentar("ReserveServer", function() return V.reservar(V.placeId) end)
+		if not ok then V.diag.ultima = { ok = false, erro = codigo } return false, codigo end
+		local ok2, err = tentar("TeleportAsync", function()
+			local js = reais(jogadores)
+			if #js == 0 then return "ninguem" end
+			return V.teleportar(V.placeId, js, { codigo = codigo, dados = dados })
+		end)
+		V.diag.ultima = { ok = ok2, erro = not ok2 and err or nil, n = #jogadores, dados = dados }
+		return ok2, not ok2 and err or nil
+	end
+
+	--- volta para um servidor público do lobby (o mesmo lugar, sem código) -> ok, erro
+	function V.paraLobby(jogadores, dados)
+		V.diag.chamadas += 1
+		local ok, err = tentar("TeleportAsync", function()
+			local js = reais(jogadores)
+			if #js == 0 then return "ninguem" end
+			return V.teleportar(V.placeId, js, { dados = dados })
+		end)
+		V.diag.ultima = { ok = ok, erro = not ok and err or nil, n = #jogadores, lobby = true }
+		return ok, not ok and err or nil
+	end
+
+	--- TeleportInitFailed (o Roblox desistiu depois de TeleportAsync ter aceitado): fn(plr, resultado, mensagem)
+	function V.aoFalhar(fn)
+		local ok, sinal = pcall(function() return servico().TeleportInitFailed end)
+		if ok and sinal then
+			return sinal:Connect(function(plr, resultado, msg) fn(plr, tostring(resultado), msg) end)
+		end
+		return nil
+	end
+
+	return V
+end
+
+return Viagem
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Vila</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: monta a Vila do Natal com o kit enviado (Story: NOITE-FATIA): 9 casas + prefeitura (malha, colisão em
 -- Parts das caixas do info, portas, esconderijos, luzes), praça (árvore gigante, coreto, bancos, boneco de neve, presentes),
 -- postes com luz quente (alguns queimados), caminhonetes abandonadas, guirlandas, bonecas, pegadas e a placa da vila.
 -- Se uma malha não carregar, a casa vira as próprias caixas de colisão visíveis (nunca fica buraco no mapa).
@@ -6513,7 +7407,7 @@ function Vila.construir(raiz, Modelos, Portas, Esconderijos)
 end
 
 return Vila
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX00000000000000000000000000000029"><Properties><string name="Name">Cliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cliente principal (Story: NOITE-FATIA). Liga a Interface aos remotos, à entrada (teclado/toque),
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000000000000000000000000000033"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000000000000000000000000000032"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">Cliente</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: cliente principal (Story: NOITE-FATIA). Liga a Interface aos remotos, à entrada (teclado/toque),
 -- às câmeras (menu, esconderijo com fresta/espiar, espectador, cena final), aos prompts customizados e ao minijogo de
 -- respirar, e a câmera da vítima do "pegou" (NOITE-PEGOU: corte para a mandíbula, tremor, clarão, tela preta). Nunca decide nada: só pede ao servidor (remoto Acao).
 local Players = game:GetService("Players")
@@ -6786,7 +7680,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if ui.avisoEm and os.clock() - ui.avisoEm > 3.5 then ui.aviso("") ui.avisoEm = nil end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002A"><Properties><string name="Name">Clima</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: neve caindo em volta da câmera, rajadas de vento (neve de lado + som), barato no celular
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002E"><Properties><string name="Name">Clima</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: neve caindo em volta da câmera, rajadas de vento (neve de lado + som), barato no celular
 -- (taxa pela configuração de gráficos) (Story: NOITE-FATIA). Não toca no Lighting.
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -6864,7 +7758,7 @@ RunService.Heartbeat:Connect(function(dt)
 	sopro.Acceleration = dirRajada * 20
 	vento.Volume = 0.22 + 0.5 * k
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002B"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: toda a interface (Story: NOITE-FATIA). Tema natalino escuro (vermelho/verde/branco, moldura de geada
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000000000000000000000000002F"><Properties><string name="Name">Interface</string><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: toda a interface (Story: NOITE-FATIA). Tema natalino escuro (vermelho/verde/branco, moldura de geada
 -- rachada): menu (Jogar, Configurações, Créditos), saguão (votação Começar), HUD (objetivo, chaves, fôlego, bateria,
 -- colegas, vinheta de perigo), botões de toque, caído/reanimar, prenda a respiração, página do diário, fim do capítulo.
 -- Só desenha e chama callbacks; quem fala com o servidor é o Cliente.client.
@@ -7237,7 +8131,7 @@ function I.criar(PG, opts)
 end
 
 return I
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002C"><Properties><string name="Name">Medo</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o lado do cliente do medo (Story: NOITE-FATIA): vinheta e batimento quando ele está perto, música em
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">Medo</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o lado do cliente do medo (Story: NOITE-FATIA): vinheta e batimento quando ele está perto, música em
 -- camadas pela tensão (estado da IA + distância), eventos do servidor (risada, sino, rangido, silhueta na janela),
 -- pisca-pisca da árvore e do pisca-alerta do ônibus. Sons: Ids.sons.* (originais, tools/gerar_sons.py; id 0 = silencioso):
 -- portas (rangido/batida), chave, página, coração mais forte ao prender a respiração, passos do jogador na neve.
@@ -7436,7 +8330,7 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000000000000000000000000000002D"><Properties><string name="Name">Sombra</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o Sombra no cliente (Story: NOITE-FATIA): animação procedural dos 50 ossos (Bone.Transform, Shared/
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">Sombra</string><bool name="Disabled">false</bool><ProtectedString name="Source"><![CDATA[-- NOITE SEM NATAL: o Sombra no cliente (Story: NOITE-FATIA): animação procedural dos 50 ossos (Bone.Transform, Shared/
 -- AnimSombra), máscaras e saco presos aos ossos Head/UpperTorso, olhos pulsando na perseguição, sino mais rápido quando
 -- ele corre. Sequência "pegou" (NOITE-PEGOU): agarrar/morder/soltar pelo atributo PegarFase. Longe da câmera anima menos vezes; muito longe, não anima.
 local RS = game:GetService("ReplicatedStorage")
@@ -7535,4 +8429,4 @@ RunService.RenderStepped:Connect(function(dt)
 	local sino = m:FindFirstChild("Sino", true)
 	if sino then sino.PlaybackSpeed = 0.9 + math.min(vel, 18) / 40 end
 end)
-]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000030"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000031"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="StarterGui" referent="RBX00000000000000000000000000000034"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="SoundService" referent="RBX00000000000000000000000000000035"><Properties><string name="Name">SoundService</string></Properties></Item></roblox>

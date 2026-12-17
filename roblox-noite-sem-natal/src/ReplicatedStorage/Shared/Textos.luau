@@ -64,4 +64,30 @@ T.AVISOS = {
 	sem_bateria = "A bateria acabou.",
 }
 
+-- NOITE-LOBBY: garagem de ônibus (lobby), salas, viagem e a volta
+T.LOBBY = {
+	estacao = "GARAGEM DA VILA  ·  ÚLTIMA PARADA",
+	onibus = "ÔNIBUS %d",
+	aguardando = "Entre para jogar (1 a 3)",
+	partindo = "Partindo em %d s",
+	viajando = "Partindo...",
+	quadroTitulo = "AVISOS",
+	historia = "NINGUÉM VOLTOU DA VILA DO NATAL.\n\nO último ônibus quebrou na estrada da vila e as luzes da árvore morreram. "
+		.. "Dizem que, na noite em que a vila esquece de acender a árvore, O Sombra vem cobrar.\n\n"
+		.. "Entre num ônibus com até 2 amigos. Achem as 3 chaves, leiam o diário e cheguem à igreja antes que ele ache vocês.",
+	controles = "CONTROLES\n\nAndar: WASD / analógico\nCorrer: Shift / CORRER\nLanterna: F / LUZ\nUsar e esconder: E / USAR\n"
+		.. "Prender a respiração: Espaço / SEGURAR\nEspiar: Q",
+	dica = "Ande até um ÔNIBUS para entrar numa sala (1 a 3 jogadores).",
+	viagem = "Entrando na Vila do Natal...",
+	esperando = "Esperando o grupo chegar... (%d/%d)",
+	voltando = "Voltando à garagem em %d s",
+	avisos = {
+		cheia = "Este ônibus está cheio. Tente outro.",
+		travada = "Este ônibus já está partindo.",
+		travada_sair = "Partindo! Não dá mais para descer.",
+		falhou = "A viagem falhou. Tentando de novo...",
+		volta_falhou = "Não deu para voltar agora. Tentando de novo...",
+	},
+}
+
 return T

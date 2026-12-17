@@ -11,10 +11,27 @@ function Boot.diagnosticoVazio()
 		sombra = nil, rodada = nil, remotos = 0, luzes = 0, erros = {}, passos = {}, autoRun = false }
 end
 
---- opts = { teste, areaTerreno {x0,x1,z0,z1}, semFloresta, florestaJa, esperar }
+--- opts = { teste, modo ("LOBBY" | "PARTIDA" | "DEV"), viagem, spawn, areaTerreno {x0,x1,z0,z1}, semFloresta, florestaJa, esperar }
+--- Modo (NOITE-LOBBY): servidor público = LOBBY (Modules/Lobby; a vila nem é construída); reservado = PARTIDA (sem
+--- votação, começa quando a sala chega, volta ao lobby no fim); DEV = a partida com votação (testes, smoke, Studio).
 function Boot.iniciar(opts)
 	opts = opts or {}
 	if atual then return atual end
+	local SS0 = game:GetService("ServerStorage")
+	local modo = opts.modo or (opts.teste and "DEV") or require(game:GetService("ReplicatedStorage").Shared.Modo).detectar({
+		privado = game.PrivateServerId, dono = game.PrivateServerOwnerId, forcado = SS0:GetAttribute("ModoDev") })
+	workspace:SetAttribute("Modo", modo)
+	if modo == "LOBBY" then
+		local HL = require(SS0.Modules.Lobby).iniciar(opts)
+		atual = HL
+		local bf = SS0:FindFirstChild("Diagnostico") or Instance.new("BindableFunction")
+		bf.Name = "Diagnostico"
+		bf.OnInvoke = function() return HL.diagnosticar() end
+		bf.Parent = SS0
+		workspace:SetAttribute("ServidorPronto", true)
+		print(string.format("[NoiteSemNatal] lobby pronto: %d salas, %d erros", HL.diagnostico.salas, #HL.diagnostico.erros))
+		return HL
+	end
 	local diag = Boot.diagnosticoVazio()
 	diag.autoRun = not opts.teste
 	local H = { diagnostico = diag }
@@ -39,8 +56,10 @@ function Boot.iniciar(opts)
 	end
 	local esperar = opts.esperar or function() task.wait() end
 	local RS, Players, RunService, SS, Mods, Config, pasta
-	local ctx = { agora = function() return workspace:GetServerTimeNow() end }
+	local ctx = { agora = function() return workspace:GetServerTimeNow() end, modo = modo, spawn = opts.spawn or task.spawn }
 	H.ctx = ctx
+	H.modo = modo
+	diag.modo = modo
 	local rnd = Random.new(os.time() % 100000)
 	ctx.rng = function() return rnd:NextNumber() end
 	ctx.agendar = function(s, fn) task.delay(s, fn) end
@@ -56,6 +75,7 @@ function Boot.iniciar(opts)
 		ctx.Portas = require(Mods.Portas)
 		ctx.Esconderijos = require(Mods.Esconderijos)
 		pcall(function() Players.MaxPlayers = Config.RODADA.MAX_JOGADORES end) -- só funciona via configuração do lugar (publicar.py --renomear)
+		ctx.viagem = opts.viagem or require(Mods.Viagem).criar({ tentativas = Config.SALAS.TENTATIVAS, espera = Config.SALAS.ESPERA_TENTATIVA })
 	end)
 	passo("remotos", function()
 		pasta = require(RS.Shared.Remotes).criar(RS)
@@ -190,7 +210,8 @@ function Boot.iniciar(opts)
 	passo("partida", function()
 		ctx.partida = require(Mods.Partida).criar({ remotos = pasta, agora = ctx.agora, rng = ctx.rng, Jogadores = ctx.Jogadores, Sombra = ctx.sombra,
 			Itens = require(Mods.Itens), Modelos = ctx.Modelos, Vila = ctx.Vila, Portas = ctx.Portas, Esconderijos = ctx.Esconderijos, cons = ctx.cons,
-			Medo = ctx.Medo, raiz = workspace, jogadores = ctx.jogadores, porId = ctx.porId, agendar = ctx.agendar })
+			Medo = ctx.Medo, raiz = workspace, jogadores = ctx.jogadores, porId = ctx.porId, agendar = ctx.agendar,
+			modo = ctx.modo, viagem = ctx.viagem, spawn = ctx.spawn })
 		local P = ctx.partida
 		ctx.pegada = require(Mods.Pegada).criar({ agora = ctx.agora, rng = ctx.rng, Sombra = ctx.sombra, partida = P, raiz = workspace,
 			chao = ctx.chao, enviarTodos = P.enviarTodos })
