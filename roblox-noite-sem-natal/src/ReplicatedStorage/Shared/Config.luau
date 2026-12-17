@@ -25,10 +25,12 @@ Config.LANTERNA = {
 	BATERIA_MAX = 100,
 	GASTO = 1.0, -- por s ligada (100 s de luz)
 	PILHA = 50, -- quanto uma pilha recarrega
-	ALCANCE = 48,
-	ANGULO = 58,
-	BRILHO = 2.4,
+	ALCANCE = 62, -- NOITE-MEDO: noite mais escura, cone mais longo e fechado (a lanterna importa mais)
+	ANGULO = 46,
+	BRILHO = 3.4,
 	COR = { 255, 236, 200 },
+	HALO = { ALCANCE = 20, ANGULO = 100, BRILHO = 0.45 }, -- segunda SpotLight larga e fraca (luz que vaza em volta do cone)
+	PISCA_BATERIA = 20, -- abaixo disto (%) a luz falha de leve (cliente)
 }
 
 Config.CAIDO = {
@@ -42,7 +44,7 @@ Config.CAIDO = {
 Config.SOMBRA = {
 	TICK = 0.1, -- IA a 10 Hz
 	ESCALA = 0.86, -- o rig tem 9,8 studs com o gorro; as portas têm 8,1
-	VEL = { IDLE = 0, PATROL = 7.5, INVESTIGATE = 10.5, CHASE = 16, SEARCH = 8.5, RETURN = 9.5 },
+	VEL = { IDLE = 0, PATROL = 7.5, INVESTIGATE = 10.5, CHASE = 16, SEARCH = 8.5, RETURN = 9.5, STALK = 8, ARRANQUE = 23 },
 	GIRO = 6, -- rad/s
 	VISAO = {
 		ALCANCE = 62, -- studs
@@ -152,6 +154,69 @@ Config.PEGOU = {
 	ZOOM = { DIST = 2.4, TEMPO = 0.35 }, -- câmera da vítima: studs na frente da máscara; s do corte
 	TREMOR = { VITIMA = 0.06, PERTO = 0.03, RAIO = 80, DURACAO = 0.8 }, -- rad de tremor da câmera; colegas sentem até RAIO studs
 	CORACAO_PARADO = 4.5, -- s em que o coração da vítima fica em silêncio
+}
+
+-- NOITE-MEDO: diretor de tensão (Shared/Diretor, servidor, por partida). Tensão 0..100 pelos pesos abaixo; ciclo
+-- CALMA -> TENSAO -> SILENCIO -> PICO -> ALIVIO com recargas: nunca há sustos em sequência. Escala com o progresso
+-- (chaves/páginas): calma mais curta, assombrações mais frequentes, limiar do pico mais baixo.
+Config.DIRETOR = {
+	PESOS = { DIST = 38, VISTO = 14, PERSEGUICAO = 30, SOZINHO = 10, PROGRESSO = 14, SEM_SUSTO = 12 }, -- soma > 100 (satura)
+	PERTO = 12, LONGE = 95, -- studs: proximidade do Sombra (1 em PERTO, 0 em LONGE)
+	SEM_SUSTO_MAX = 100, -- s sem nenhum evento para o peso SEM_SUSTO encher
+	SUBIR = 0.8, DESCER = 0.12, -- fração/s com que o valor segue o alvo (sobe rápido, desce devagar)
+	CALMA = { 28, 46 }, CALMA_FIM = { 12, 22 }, -- s de calma (começo / progresso 1)
+	TENSAO_MAX = { 75, 45 }, -- s máximos de construção antes do pico (começo / fim)
+	LIMIAR_PICO = { 70, 52 }, -- tensão que dispara o pico (começo / fim)
+	LIMIAR_SUSTO = 40, -- tensão mínima para um susto oportuno (página pega, janela)
+	SILENCIO = { 2.5, 4 }, -- s de silêncio antes do pico
+	PICO = 9, -- s de pico (lua vermelha); dura enquanto houver perseguição
+	ALIVIO = { 16, 26 }, -- s de alívio (sem eventos, tensão cai)
+	EVENTO = { 10, 17 }, EVENTO_FIM = { 5, 9 }, -- s entre assombrações na TENSAO (começo / fim)
+	RECARGA_GLOBAL = 4, -- s mínimos entre quaisquer dois eventos
+	RECARGA = { luzes = 26, bonecos = 40, boneca = 34, caixinha = 45, porta = 22, radio = 50, telhado = 28, estrela = 120, sino_falso = 26,
+		risada = 32, silhueta = 40, sussurro = 18, correntes = 36, treno = 60, brinquedo = 38, vigiar = 55 },
+	PESOS_EVENTO = { luzes = 3, bonecos = 2, boneca = 2, caixinha = 2, porta = 3, radio = 2, telhado = 3, estrela = 1, sino_falso = 3,
+		risada = 1, silhueta = 1, sussurro = 3, correntes = 2, treno = 1, brinquedo = 2, vigiar = 2 },
+	SUSTOS = { normal = 1, alta = 2 }, -- sustos (jumpscares) por partida
+	SUSTO_INTERVALO = 150, -- s mínimos entre dois sustos
+	SUSTO_INICIO = 75, -- s de partida antes do 1º susto possível
+	OPORTUNIDADE = 8, -- s: janela do susto depois de pegar uma página
+	ESPREITA_CHANCE = 0.6, -- chance de o Sombra espreitar alguém em cada fase de TENSAO
+	ARRANQUE = { CHANCE = 0.5, MAX = 2 }, -- arrancada no começo de uma perseguição do pico (rara, com aviso)
+	ALTA = { RITMO = 0.75, LIMIAR = 8 }, -- "Intensidade do medo: Alta": intervalos x0,75 e limiar do pico -8
+}
+-- espreitar (STALK), aparições e sustos (NOITE-MEDO)
+Config.ESPREITA = {
+	MIN = 20, MAX = 46, -- studs do jogador onde ele fica espreitando
+	OLHAR_COS = 0.8, -- cos do ângulo entre a câmera do jogador e o Sombra para contar como "olhando" (~37°)
+	DURACAO = { 18, 32 }, -- s de uma espreita
+	PERTO = 9, -- studs: o jogador chegou perto demais -> perseguição
+	LUZ = 14, -- studs: evita pontos iluminados (postes/luzes acesas)
+	RECALC = 1.0, -- s entre escolhas do ponto
+	TELEGRAFO = 0.9, -- s parado rasgando a máscara com o sino acelerado antes da arrancada
+	ARRANQUE = 1.3, -- s da arrancada (VEL.ARRANQUE)
+	LEMBRAR = 0.9, -- chance de checar o último esconderijo usado numa busca
+	RONDA_LEMBRA = 0.35, -- chance de a ronda passar pela casa do último esconderijo
+	VIGIAR = 4.0, -- s máximos na janela
+	SOME_VISTO = 0.4, -- s depois de visto até sumir
+	SUSTO_ATRAS = 3.0, -- studs atrás do jogador
+	SUSTO_ESPERA = 7, -- s esperando o jogador se virar
+	SUSTO_MOSTRA = 0.7, -- s visível depois do susto
+	JANELA_DIST = 9, -- studs de uma janela para a oportunidade de susto "bate na janela"
+	DECOY = { MIN = 34, MAX = 56, ABERTURA = 0.7 }, -- sino falso: do lado oposto ao Sombra (abertura em rad)
+}
+Config.SOMBRA.ESPREITA = Config.ESPREITA -- a IA (SombraIA) recebe Config.SOMBRA
+Config.SOMBRA.LEMBRAR = Config.ESPREITA.LEMBRAR
+-- atmosfera no cliente (NOITE-MEDO)
+Config.ATMOSFERA = {
+	FOV = 70, FOV_PERTO = 61, FOV_DIST = 40, -- FOV encolhe quando ele está a menos de FOV_DIST
+	GEADA_DIST = 24, -- geada nas bordas da tela abaixo disto
+	CORACAO_DIST = 55,
+	NEVOA = { 0.04, 0.22 }, -- densidade extra da Atmosphere (tensão 0 / 100)
+	DESSATURAR = -0.45, FRIO = { 190, 210, 255 }, -- ColorCorrection extra com tensão 100
+	RESPIRAR = 0.0035, -- rad da oscilação da câmera (respiração)
+	ABAFAR = { ALTO = -24, MEIO = -10, BAIXO = 2 }, -- dB do EqualizerSoundEffect escondido
+	CAIXINHA_DIST = 60, -- studs: a caixinha desafina e desacelera com o Sombra a menos disto
 }
 
 return Config

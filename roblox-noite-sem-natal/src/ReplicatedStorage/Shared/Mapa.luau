@@ -15,6 +15,8 @@ Mapa.PRACA = { x = 0, z = 0, raio = 44 }
 Mapa.ARVORE = { 0, 0 }
 Mapa.CORETO = { 26, -24, PI * 0.25 }
 Mapa.BONECO = { -24, -26, PI * 0.8 }
+-- NOITE-MEDO: mais bonecos de neve nos quintais (viram a cabeça para quem não olha); x, z, yaw
+Mapa.BONECOS = { { -22, 52, PI * 0.5 }, { 24, 146, -PI * 0.5 }, { -78, 124, PI }, { 76, 40, 0 } }
 
 -- tinta = cor da madeira (multiplica a textura de base cinza do kit)
 Mapa.CASAS = {
@@ -252,6 +254,43 @@ function Mapa.pegadas()
 	trilha(90, -26, 60, -8)
 	trilha(-12, -100, -8, -60)
 	return t
+end
+
+--- NOITE-MEDO: janelas do térreo da construção b (aproximadas: parede da frente, na altura do centro dos cômodos
+--- térreos) -> { {fora, dentro, normal (para fora)} }
+function Mapa.janelas(b)
+	local info = VilaDados[b.tipo]
+	local meio = info.tamanho_studs_roblox[3] / 2
+	local t = {}
+	for _, c in ipairs(info.comodos or {}) do
+		local x, y = c.centro_roblox[1], c.centro_roblox[2]
+		if y < 5 and math.abs(x) > 3 then
+			local fora = b.cf * Vector3.new(x, 4.5, -meio - 1.4)
+			local dentro = b.cf * Vector3.new(x, y - 1.6, -meio + 1.6)
+			table.insert(t, { fora = fora, dentro = dentro, normal = b.cf:VectorToWorldSpace(Vector3.new(0, 0, -1)), casa = b.id })
+		end
+	end
+	return t
+end
+
+--- cantos da construção b (mundo, no chão, 1,5 stud fora das paredes): esconderijos para espiar
+function Mapa.cantos(b)
+	local tam = VilaDados[b.tipo].tamanho_studs_roblox
+	local t = {}
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do table.insert(t, b.cf * Vector3.new(sx * (tam[1] / 2 + 1.5), 0, sz * (tam[3] / 2 + 1.5))) end
+	end
+	return t
+end
+
+--- construção em que pos está (dentro da caixa da planta) -> b | nil
+function Mapa.casaEm(pos)
+	for _, b in ipairs(Mapa.construcoes()) do
+		local tam = VilaDados[b.tipo].tamanho_studs_roblox
+		local l = b.cf:PointToObjectSpace(pos)
+		if math.abs(l.X) <= tam[1] / 2 and math.abs(l.Z) <= tam[3] / 2 and l.Y > -3 and l.Y < tam[2] then return b end
+	end
+	return nil
 end
 
 return Mapa
