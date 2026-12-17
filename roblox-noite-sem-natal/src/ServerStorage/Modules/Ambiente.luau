@@ -4,11 +4,12 @@
 local Ambiente = {}
 
 Ambiente.LUZ = {
-	ClockTime = 0.2, Brightness = 1.3, ExposureCompensation = 0.15, GlobalShadows = true,
-	Ambient = { 26, 30, 44 }, OutdoorAmbient = { 58, 68, 98 },
+	-- NOITE-MEDO: noite mais escura (a lanterna importa mais)
+	ClockTime = 0.2, Brightness = 0.85, ExposureCompensation = -0.1, GlobalShadows = true,
+	Ambient = { 16, 18, 28 }, OutdoorAmbient = { 38, 44, 66 },
 	EnvironmentDiffuseScale = 0.35, EnvironmentSpecularScale = 0.5, ShadowSoftness = 0.25,
 }
-Ambiente.ATMOSFERA = { Density = 0.44, Offset = 0.12, Haze = 1.9, Glare = 0, Color = { 104, 122, 160 }, Decay = { 36, 44, 72 } }
+Ambiente.ATMOSFERA = { Density = 0.48, Offset = 0.04, Haze = 1.9, Glare = 0, Color = { 104, 122, 160 }, Decay = { 36, 44, 72 } }
 Ambiente.COR = { TintColor = { 212, 224, 255 }, Saturation = -0.22, Contrast = 0.16, Brightness = -0.02 }
 Ambiente.BRILHO = { Intensity = 0.7, Size = 22, Threshold = 1.35 }
 

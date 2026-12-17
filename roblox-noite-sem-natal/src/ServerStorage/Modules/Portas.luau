@@ -48,6 +48,7 @@ local function aplicar(e)
 end
 
 function Portas.alternar(e, quem)
+	e.vel = nil
 	e.alvo = e.alvo > 0 and 0 or Portas.ABERTA
 	if e.prompt then e.prompt.ActionText = e.alvo > 0 and "Fechar" or "Abrir" end
 	if Portas.aoMudar then Portas.aoMudar(e, quem) end
@@ -60,12 +61,20 @@ end
 
 function Portas.aberta(e) return e.alvo > 0 end
 
+--- NOITE-MEDO: a porta fechada abre DEVAGAR sozinha (rangido lento no cliente); vel em rad/s
+function Portas.abrirDevagar(e, quem, vel)
+	if e.alvo ~= 0 then return false end
+	Portas.alternar(e, quem)
+	e.vel = vel or 0.35
+	return true
+end
+
 --- anima as portas (Heartbeat)
 function Portas.passo(dt)
 	for _, e in ipairs(Portas.lista) do
 		if e.ang ~= e.alvo then
 			local d = e.alvo - e.ang
-			local s = Portas.VEL * dt
+			local s = (e.vel or Portas.VEL) * dt
 			e.ang = math.abs(d) <= s and e.alvo or e.ang + (d > 0 and s or -s)
 			aplicar(e)
 		end

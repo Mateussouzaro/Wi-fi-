@@ -283,6 +283,7 @@ end
 
 --- liga/desliga TODAS as luzes da vila (apagão do fim do capítulo; reinício da rodada)
 function Vila.apagar(sim)
+	Vila.apagado = sim
 	for _, r in ipairs(Vila.luzes) do
 		if r.luz then r.luz.Enabled = not sim end
 		if r.neon then
@@ -293,7 +294,9 @@ function Vila.apagar(sim)
 end
 
 --- pisca as luzes perto de pos por dur s (evento de medo). Devolve o número de luzes afetadas.
-function Vila.piscar(pos, raio, dur, agendar)
+--- NOITE-MEDO: op = { vermelho = bool (ficam vermelhas), morrer = s apagadas no fim, depois voltam }
+function Vila.piscar(pos, raio, dur, agendar, op)
+	op = op or {}
 	local afetadas = {}
 	for _, r in ipairs(Vila.postes) do
 		if r.luz and r.pos and (r.pos - pos).Magnitude <= raio then table.insert(afetadas, r) end
@@ -302,13 +305,56 @@ function Vila.piscar(pos, raio, dur, agendar)
 	for k = 1, passos do
 		agendar(k * 0.12, function()
 			for _, r in ipairs(afetadas) do
-				local liga = (k == passos) or (math.random() < 0.45)
+				local liga = (k == passos and not op.morrer) or (k < passos and math.random() < 0.45)
 				r.luz.Enabled = liga
+				if op.vermelho then
+					r.corLuz = r.corLuz or r.luz.Color
+					r.luz.Color = Color3.fromRGB(255, 30, 24)
+					if r.neon then r.neon.Color = Color3.fromRGB(255, 30, 24) end
+				end
 				if r.neon then r.neon.Material = liga and Enum.Material.Neon or Enum.Material.Glass end
 			end
 		end)
 	end
+	if op.morrer then
+		agendar(dur + op.morrer, function()
+			if Vila.apagado then return end
+			for _, r in ipairs(afetadas) do
+				r.luz.Enabled = true
+				if r.corLuz then r.luz.Color = r.corLuz end
+				if r.neon then r.neon.Material, r.neon.Color = r.mat or Enum.Material.Neon, r.cor or r.neon.Color end
+			end
+		end)
+	end
 	return #afetadas
+end
+
+--- NOITE-MEDO: caixinha de música (caixa, tampa aberta, bailarina) ou rádio velho (caixa, dial, antena) em Parts, no chão
+function Vila.objeto(tipo, pos, pasta, i)
+	local m = Instance.new("Model")
+	m.Name = tipo .. i
+	local base = CFrame.new(pos - Vector3.new(0, 0.55, 0)) * CFrame.Angles(0, i * 1.7, 0)
+	local function p(tam, off, cor, mat, forma)
+		local x = Instance.new("Part")
+		x.Anchored, x.CanCollide, x.CanQuery, x.CanTouch, x.CastShadow = true, false, false, false, false
+		x.Size, x.CFrame, x.Color, x.Material = tam, base * off, cor, mat or Enum.Material.Wood
+		if forma then x.Shape = forma end
+		x.Parent = m
+		return x
+	end
+	if tipo == "CaixinhaMusica" then
+		p(Vector3.new(1.2, 0.6, 0.9), CFrame.new(0, 0.3, 0), Color3.fromRGB(110, 30, 40))
+		p(Vector3.new(1.2, 0.08, 0.9), CFrame.new(0, 0.95, 0.42) * CFrame.Angles(math.rad(-70), 0, 0), Color3.fromRGB(110, 30, 40))
+		p(Vector3.new(0.12, 0.5, 0.12), CFrame.new(0, 0.85, 0), Color3.fromRGB(235, 225, 215), Enum.Material.SmoothPlastic)
+		p(Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, 1.15, 0), Color3.fromRGB(235, 225, 215), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	else
+		p(Vector3.new(1.6, 1.0, 0.8), CFrame.new(0, 0.5, 0), Color3.fromRGB(70, 46, 32))
+		p(Vector3.new(0.5, 0.5, 0.05), CFrame.new(-0.35, 0.55, -0.41), Color3.fromRGB(200, 170, 110), Enum.Material.SmoothPlastic)
+		p(Vector3.new(0.06, 1.4, 0.06), CFrame.new(0.6, 1.6, 0) * CFrame.Angles(0, 0, 0.3), Color3.fromRGB(150, 150, 155), Enum.Material.Metal)
+	end
+	m:SetAttribute("Objeto", tipo)
+	m.Parent = pasta
+	return { modelo = m, pos = base.Position + Vector3.new(0, 0.6, 0) }
 end
 
 --- monta tudo -> resumo { casas, malhas, portas, esconderijos }
@@ -340,6 +386,22 @@ function Vila.construir(raiz, Modelos, Portas, Esconderijos)
 		local pts = Mapa.pontosCasa(cons[k])
 		local p = pts[(i * 3) % #pts + 1]
 		if p then prop("vila_boneca", CFrame.new(p.pos - Vector3.new(0, 0.55, 0)) * CFrame.Angles(0, i * 2.1, 0), pasta, "Boneca") end
+	end
+	-- NOITE-MEDO: bonecos de neve nos quintais, caixinhas de música e rádios velhos nas casas
+	Vila.bonecos, Vila.caixinhas, Vila.radios = {}, {}, {}
+	for i, bo in ipairs(Mapa.BONECOS) do
+		local m = prop("vila_boneco_neve", CFrame.new(bo[1], 0.4, bo[2]) * CFrame.Angles(0, bo[3], 0), pasta, "BonecoNeve" .. i, 0.6)
+		if m then m:SetAttribute("Boneco", true) table.insert(Vila.bonecos, m) end
+	end
+	for i, k in ipairs({ 1, 4, 6, 9 }) do
+		local pts = Mapa.pontosCasa(cons[k])
+		local p = pts[(i * 5) % #pts + 1]
+		if p then table.insert(Vila.caixinhas, Vila.objeto("CaixinhaMusica", p.pos, pasta, i)) end
+	end
+	for i, k in ipairs({ 2, 3, 7 }) do
+		local pts = Mapa.pontosCasa(cons[k])
+		local p = pts[(i * 7 + 2) % #pts + 1]
+		if p then table.insert(Vila.radios, Vila.objeto("Radio", p.pos, pasta, i)) end
 	end
 	local pl = Mapa.SAGUAO.placa
 	prop("vila_placa_vila", CFrame.new(pl[1], 0.3, pl[2]) * CFrame.Angles(0, pl[3], 0), pasta, "PlacaVila", 0.25)

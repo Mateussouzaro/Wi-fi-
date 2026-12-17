@@ -171,6 +171,18 @@ function Sombra.criar(ctx)
 	function S.novaRonda()
 		local rng = ctx.rng
 		local aberto = ctx.portaoAberto and ctx.portaoAberto()
+		-- NOITE-MEDO: às vezes a ronda passa pela casa do último esconderijo usado
+		local lembra = S.ia and S.ia.lembrar
+		if lembra and rng() < Config.ESPREITA.RONDA_LEMBRA then
+			for _, b in ipairs(Mapa.construcoes()) do
+				if b.id == lembra:match("^[^/]+") and (aberto or not b.norte) then
+					local porta = Mapa.portas(b)[1]
+					for _, sp in ipairs(Mapa.esconderijos(b)) do
+						if sp.id == lembra then return { porta.fora, porta.dentro, sp.entrada, porta.dentro, porta.fora }, b.id end
+					end
+				end
+			end
+		end
 		if rng() < C.ENTRAR_CASA then
 			local cons = {}
 			for _, b in ipairs(Mapa.construcoes()) do if aberto or not b.norte then table.insert(cons, b) end end
@@ -193,10 +205,43 @@ function Sombra.criar(ctx)
 		return Vector3.new(d.X, 0, d.Z).Magnitude <= C.CHEGOU and math.abs(d.Y) < 7
 	end
 
+	--- NOITE-MEDO: aparição (vigiar numa janela / susto atrás do jogador / bater na janela): a IA pausa, o corpo vai
+	--- para cf com o sino mudo e volta para onde estava em sumir() ou no fim de `ate` (some = volta, sem ninguém ver)
+	function S.aparecer(cf, modo, ate)
+		if S.congelado or S.pegando or S.aparicao then return false end
+		S.aparicao = { modo = modo, ate = ate, pos = S.pos, yaw = S.yaw, inicio = ctx.agora() }
+		S.token += 1
+		S.waypoints, S.wi, S.destino, S.rota, S.vel = {}, 1, nil, nil, 0
+		S.modelo:PivotTo(cf)
+		setAttr("Vel", 0)
+		setAttr("Agachar", 0)
+		setAttr("Acao", modo)
+		setAttr("Silencioso", true)
+		mascara(modo == "vigiar" and "costurada" or "mandibula")
+		S.diag.aparicoes = (S.diag.aparicoes or 0) + 1
+		return true
+	end
+	function S.sumir()
+		local a = S.aparicao
+		if not a then return false end
+		S.aparicao = nil
+		S.pos, S.yaw = a.pos, a.yaw
+		S.modelo:PivotTo(S.cf())
+		setAttr("Acao", "")
+		setAttr("Silencioso", false)
+		return true
+	end
+	--- cabeça do Sombra no mundo (para "alguém está olhando?")
+	function S.cabeca() return S.modelo:GetPivot() * Vector3.new(0, C.VISAO.ALTURA_OLHO * C.ESCALA, 0) end
+
 	--- um tique da IA (10 Hz)
 	function S.tique()
 		if S.congelado then return S.cmd end
 		local agora = ctx.agora()
+		if S.aparicao then
+			if agora <= S.aparicao.ate then return S.cmd end
+			S.sumir()
+		end
 		if S.pegando then
 			if agora <= S.pegando.ate then return S.cmd end
 			S.soltar() -- trava de segurança: a sequência "pegou" passou do limite
@@ -213,7 +258,7 @@ function Sombra.criar(ctx)
 			if taxa > 0 then table.insert(vistos, { id = a.id, pos = a.pos, dist = dist, taxa = taxa }) end
 		end
 		local e = { vistos = vistos, ruido = Percepcao.ouvir(S.pos, ctx.ruidos(), C, ctx.linha),
-			esconderijos = function(c, r) return ctx.Esconderijos.perto(c, r) end, checou = S.checouPendente }
+			esconderijos = function(c, r) return ctx.Esconderijos.perto(c, r) end, checou = S.checouPendente, espreitar = S.espreita }
 		S.checouPendente = nil
 		local m = S.ia
 		if m.alvo then
@@ -286,7 +331,10 @@ function Sombra.criar(ctx)
 		if not c.checar and S.acao == "procurar" and not m.checando then S.acao = "" end
 		mascara(c.mascara)
 		setAttr("Estado", c.estado)
-		setAttr("Acao", (c.olhar and S.acao == "") and "olhar" or S.acao)
+		local ac = (c.olhar and S.acao == "") and "olhar" or S.acao
+		if c.telegrafo then ac = "rasgar" elseif c.congelar then ac = "espiar" end -- NOITE-MEDO: aviso da arrancada; olhado na espreita
+		setAttr("Acao", ac)
+		setAttr("Sino", c.telegrafo and 2.2 or (c.arranque and 1.6 or 1)) -- sino acelerado no aviso (cliente: PlaybackSpeed)
 		workspace:SetAttribute("SombraEstado", c.estado)
 		workspace:SetAttribute("SombraTensao", c.tensao)
 		return c
@@ -294,7 +342,7 @@ function Sombra.criar(ctx)
 
 	--- movimento cinemático (Heartbeat)
 	function S.passo(dt)
-		if S.congelado or S.pegando then return end
+		if S.congelado or S.pegando or S.aparicao then return end
 		local agora = ctx.agora()
 		local c = S.cmd
 		local vel = (agora < S.pausaAte) and 0 or (c.vel or 0)
@@ -357,6 +405,7 @@ function Sombra.criar(ctx)
 
 	--- "pegou" (Story: NOITE-PEGOU): para, vira para a vítima, máscara da mandíbula; IA pausada até soltar() ou `ate`
 	function S.agarrar(alvoPos, ate)
+		if S.aparicao then S.sumir() end
 		if S.congelado or S.pegando then return false end
 		local d = alvoPos - S.pos
 		if Vector3.new(d.X, 0, d.Z).Magnitude > 0.1 then S.yaw = math.atan2(-d.X, -d.Z) end
@@ -392,6 +441,8 @@ function Sombra.criar(ctx)
 	function S.reiniciar(pos)
 		S.congelado = false
 		S.pegando = nil
+		S.aparicao, S.espreita = nil, nil
+		setAttr("Silencioso", false)
 		S.pos, S.yaw = pos or inicio, 0
 		S.ia = IA.nova(C, ctx.agora(), ctx.rng)
 		S.token += 1
@@ -406,6 +457,8 @@ function Sombra.criar(ctx)
 	function S.cena(cf)
 		S.congelado = true
 		S.pegando = nil
+		S.aparicao, S.espreita = nil, nil
+		setAttr("Silencioso", false)
 		S.modelo:PivotTo(cf)
 		setAttr("Estado", "IDLE")
 		setAttr("Acao", "olhar")

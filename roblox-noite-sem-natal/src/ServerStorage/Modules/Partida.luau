@@ -113,6 +113,7 @@ function Partida.criar(ctx)
 		if e.ocupante then aviso(plr, "ocupado") return false, "ocupado" end
 		if not Rodada.esconder(S.r, id(plr), spotId) then return false, "estado" end
 		ctx.Esconderijos.entrar(e, plr)
+		if ctx.Sombra and ctx.Sombra.ia then require(RS.Shared.SombraIA).lembrar(ctx.Sombra.ia, spotId) end -- NOITE-MEDO: ele lembra
 		ctx.Jogadores.ligar(plr, false)
 		ctx.Jogadores.ruido(e.entrada, Config.SOMBRA.AUDICAO.ESCONDERIJO, "esconderijo")
 		marcar(plr)
@@ -192,6 +193,7 @@ function Partida.criar(ctx)
 			if ok then
 				local pg = Textos.DIARIO[x]
 				enviar(plr, { tipo = "pagina", n = x, titulo = pg.titulo, texto = pg.texto })
+				if ctx.Medo and ctx.Medo.pagina then ctx.Medo.pagina(plr) end -- NOITE-MEDO: oportunidade de susto (ele atrás de você)
 				todos({ tipo = "objetivo", texto = Objetivos.texto(S.o), quem = plr.Name, item = "pagina", n = x })
 			end
 		elseif tipo == "pilha" then
@@ -374,6 +376,18 @@ function Partida.criar(ctx)
 		l.n += 1
 		S.limite[plr] = l
 		if l.n > 25 then return false end
+		if acao == "olhar" then return ctx.Jogadores.olhar and ctx.Jogadores.olhar(plr, a) or false end -- NOITE-MEDO: câmera
+		if acao == "medo_cfg" then
+			-- NOITE-MEDO: "Intensidade do medo" (normal/alta) e "Reduzir sustos" (sem sustos nem flashes)
+			if type(a) ~= "table" then return false end
+			if real(plr) then
+				plr:SetAttribute("MedoAlta", a.intensidade == "alta")
+				plr:SetAttribute("ReduzirSustos", a.reduzir == true)
+			else
+				plr.alta, plr.reduzir = a.intensidade == "alta", a.reduzir == true
+			end
+			return true
+		end
 		if preso(plr) and acao ~= "resumo" then return false end -- controles travados na mão do Sombra
 		if acao == "votar" then
 			local ok = Rodada.votar(S.r, id(plr), a == true)
@@ -461,7 +475,7 @@ function Partida.criar(ctx)
 			local j = S.r.jogadores[id(plr)]
 			local info = ctx.Jogadores.info(plr)
 			if j and info and (j.estado == "vivo" or j.estado == "escondido") and not preso(plr) then
-				table.insert(t, { id = id(plr), pos = info.pos, lanterna = info.lanterna, correndo = info.correndo,
+				table.insert(t, { id = id(plr), plr = plr, olhar = info.olhar, pos = info.pos, lanterna = info.lanterna, correndo = info.correndo,
 					escondido = j.esconderijo, ignorar = (j.protegidoAte or 0) > agora })
 			end
 		end

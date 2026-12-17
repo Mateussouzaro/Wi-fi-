@@ -36,6 +36,12 @@ function J.criar(ctx)
 			l.Face, l.Range, l.Angle, l.Brightness = Enum.NormalId.Front, LT.ALCANCE, LT.ANGULO, LT.BRILHO
 			l.Color, l.Shadows, l.Enabled = Color3.fromRGB(LT.COR[1], LT.COR[2], LT.COR[3]), true, false
 			l.Parent = cabeca
+			-- NOITE-MEDO: halo largo e fraco em volta do cone (a luz que vaza)
+			local h = Instance.new("SpotLight")
+			h.Name = "LanternaHalo"
+			h.Face, h.Range, h.Angle, h.Brightness = Enum.NormalId.Front, LT.HALO.ALCANCE, LT.HALO.ANGULO, LT.HALO.BRILHO
+			h.Color, h.Shadows, h.Enabled = l.Color, false, false
+			h.Parent = cabeca
 		end
 		if hum then
 			hum.WalkSpeed = JG.ANDAR
@@ -65,6 +71,8 @@ function J.criar(ctx)
 		local ch = plr.Character
 		local l = ch and ch:FindFirstChild("Head") and ch.Head:FindFirstChild("Lanterna")
 		if l then l.Enabled = sim end
+		local h = ch and ch:FindFirstChild("Head") and ch.Head:FindFirstChild("LanternaHalo")
+		if h then h.Enabled = sim end
 		attr(plr, "Lanterna", sim)
 		return sim
 	end
@@ -115,7 +123,15 @@ function J.criar(ctx)
 		local d = S.dados[plr]
 		local _, _, hrp = partes(plr)
 		if not d or not hrp then return nil end
-		return { pos = hrp.Position, lanterna = d.lanterna, correndo = d.correndo }
+		return { pos = hrp.Position, lanterna = d.lanterna, correndo = d.correndo, olhar = d.olhar or plr.olhar }
+	end
+
+	--- NOITE-MEDO: direção da câmera do jogador (remoto Acao "olhar", ~6 Hz; validada: vetor finito e não nulo)
+	function S.olhar(plr, v)
+		local d = S.dados[plr]
+		if not d or typeof(v) ~= "Vector3" or v.Magnitude < 0.5 or v.Magnitude > 2 or v.X ~= v.X then return false end
+		d.olhar = v.Unit
+		return true
 	end
 
 	function S.passo(dt)

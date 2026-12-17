@@ -105,6 +105,31 @@ function Teste.instalar(SS, H, Config)
 		b.Character:PivotTo(a.Character:GetPivot() * CFrame.new(2, 0, 0))
 		return P.reanimar(a, b)
 	end
+	-- NOITE-MEDO: diretor, espreita, assombrações
+	function C.olhar(id, v) falso(id).olhar = v return true end
+	function C.medo()
+		local M, s = ctx.Medo, ctx.sombra
+		return { ativo = M.ativo, ticks = M.diag.ticks, eventos = M.diag.eventos, espreitas = M.diag.espreitas, olhado = M.diag.olhado,
+			sustos = M.diag.sustos, decoys = M.diag.decoys, fase = M.st and M.st.fase, valor = M.st and M.st.valor, contagem = table.clone(M.contagem),
+			tensaoAttr = workspace:GetAttribute("Tensao"), faseAttr = workspace:GetAttribute("TensaoFase"), estado = s.ia.estado, vel = s.cmd.vel,
+			acao = s.modelo:GetAttribute("Acao"), aparicao = s.aparicao ~= nil, ultimo = M.diag.ultimoEvento and M.diag.ultimoEvento.evento,
+			decoy = M.ultimoDecoy, pos = s.pos, espreitando = M.espreitaAlvo ~= nil }
+	end
+	function C.espreitar(id, dur) return ctx.Medo.espreitar(id, dur) end
+	function C.pararEspreita()
+		ctx.Medo.espreitaAlvo = nil
+		ctx.sombra.espreita = nil
+		return true
+	end
+	function C.assombrar(nome, id)
+		for _, j in ipairs(ctx.Medo.medir()) do if j.id == id then return ctx.Medo.disparar(nome, j) end end
+		return nil
+	end
+	function C.susto(modo, id)
+		for _, j in ipairs(ctx.Medo.medir()) do if j.id == id then return ctx.Medo.susto(modo, j) end end
+		return false
+	end
+	function C.sumir() return ctx.sombra.sumir() end
 	function C.limpar()
 		for id, f in pairs(falsos) do
 			P.sair(f)

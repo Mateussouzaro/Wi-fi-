@@ -195,7 +195,11 @@ function Boot.iniciar(opts)
 		if som and g then som.SoundGroup = g end
 	end)
 	passo("medo", function()
+		-- NOITE-MEDO: diretor de tensão + assombrações + espreita + sustos (Modules/Medo, Shared/Diretor)
 		ctx.Medo = require(Mods.Medo).criar({ agora = ctx.agora, rng = ctx.rng, Vila = ctx.Vila, Portas = ctx.Portas, agendar = ctx.agendar,
+			Esconderijos = ctx.Esconderijos, Sombra = ctx.sombra, linha = ctx.linha,
+			alvos = function() return ctx.partida and ctx.partida.alvos() or {} end,
+			enviarPara = function(plr, ev) if pasta and typeof(plr) == "Instance" then pasta.Evento:FireClient(plr, ev) end end,
 			enviar = function(ev) if pasta then pasta.Evento:FireAllClients(ev) end end,
 			progresso = function()
 				local o = ctx.partida and ctx.partida.o
@@ -218,7 +222,7 @@ function Boot.iniciar(opts)
 		P.pegada = ctx.pegada
 		ctx.Portas.aoMudar = function(e, quem)
 			if quem ~= "medo" then ctx.Jogadores.ruido(e.centro, Config.SOMBRA.AUDICAO.PORTA, "porta", 0.8) end
-			if pasta then pasta.Evento:FireAllClients({ tipo = "porta", pos = e.centro, abriu = e.alvo > 0 }) end
+			if pasta and quem ~= "medo" then pasta.Evento:FireAllClients({ tipo = "porta", pos = e.centro, abriu = e.alvo > 0 }) end -- medo: som próprio
 		end
 		for _, e in ipairs(ctx.Portas.lista) do
 			if e.prompt then
