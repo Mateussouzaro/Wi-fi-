@@ -100,6 +100,7 @@ Config.CAMERA = {
 	FOV_LOBBY = 70, ZOOM_LOBBY = { 6, 16 }, ZOOM_CAIDO = { 4, 9 }, ZOOM_ASSISTIR = { 5, 12 },
 	ESCONDERIJO = { armario = { YAW = 30, PITCH = 16 }, cama = { YAW = 55, PITCH = 13 } }, -- até onde dá para olhar lá de dentro (graus)
 	OLHAR = { MOUSE = 0.0042, TOQUE = 0.0075, CONTROLE = 1.9, HZ = 6 }, -- rad por px, rad por px, rad/s; envios por s da direção do olhar
+	PAREDE = 0.45, -- terceira pessoa: distância que a câmera guarda da parede
 }
 
 -- qualidade gráfica: luzes acesas, quantas com sombra, distância das luzes, nível dos decalques, efeitos de tela

@@ -97,9 +97,9 @@ function Cam.limpar(ctl, cf, custom)
 	if w and off and custom and igual(cf, w) then return w * off:Inverse() end
 	return cf
 end
---- DEPOIS dela: base = o que ela calculou; de, k = mistura de uma troca de câmera
-function Cam.compor(ctl, base, e, de, k)
-	local final = base * CFrame.new(e.pos) * Cam.rotacao(e)
+--- DEPOIS dela: base = o que ela calculou; de, k = mistura de uma troca de câmera; perto = a base trazida para dentro da parede
+function Cam.compor(ctl, base, e, de, k, perto)
+	local final = (perto or base) * CFrame.new(e.pos) * Cam.rotacao(e)
 	if de and k and k < 1 then final = de:Lerp(final, Cam.suave(k)) end
 	ctl.escrito, ctl.off = final, base:Inverse() * final
 	return final
