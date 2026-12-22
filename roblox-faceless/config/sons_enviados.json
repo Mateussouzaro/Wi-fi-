@@ -1,0 +1,282 @@
+{
+ "alavanca": {
+  "hash": "59d9b84f23be",
+  "id": 134701780765398,
+  "moderacao": "Reviewing"
+ },
+ "ambiente_hotel": {
+  "hash": "f595829c455d",
+  "id": 123763870440143,
+  "moderacao": "Reviewing"
+ },
+ "ambiente_subsolo": {
+  "hash": "0b757af2899c",
+  "id": 85771112132140,
+  "moderacao": "Reviewing"
+ },
+ "apagao": {
+  "hash": "66e94af1988a",
+  "id": 77250308022757,
+  "moderacao": "Reviewing"
+ },
+ "armario": {
+  "hash": "64db9fa0a6e7",
+  "id": 79283051432018,
+  "moderacao": "Reviewing"
+ },
+ "batidas": {
+  "hash": "f0d3d41a95bc",
+  "id": 71614245158726,
+  "moderacao": "Reviewing"
+ },
+ "carrilhao": {
+  "hash": "a5cbe49da54f",
+  "id": 125787688538970,
+  "moderacao": "Reviewing"
+ },
+ "certo": {
+  "hash": "ac3cb823d78b",
+  "id": 78461998004303,
+  "moderacao": "Reviewing"
+ },
+ "clique": {
+  "hash": "c57519c20ece",
+  "id": 80684839266930,
+  "moderacao": "Reviewing"
+ },
+ "coracao": {
+  "hash": "26ff70ef75c6",
+  "id": 70666766808549,
+  "moderacao": "Reviewing"
+ },
+ "derrota": {
+  "hash": "f0617d4ced72",
+  "id": 86794667107806,
+  "moderacao": "Reviewing"
+ },
+ "ele_abre": {
+  "hash": "1e9b78d36315",
+  "id": 115419902091362,
+  "moderacao": "Reviewing"
+ },
+ "ele_estalo": {
+  "hash": "2fd0c571e4a6",
+  "id": 125053101612479,
+  "moderacao": "Reviewing"
+ },
+ "ele_grito": {
+  "hash": "146cc3017755",
+  "id": 76096014798513,
+  "moderacao": "Reviewing"
+ },
+ "ele_pega": {
+  "hash": "24c6c3b0260a",
+  "id": 76123293763451,
+  "moderacao": "Reviewing"
+ },
+ "ele_respira": {
+  "hash": "007d868be0b1",
+  "id": 82489002595832,
+  "moderacao": "Reviewing"
+ },
+ "elevador": {
+  "hash": "cb858ecf581f",
+  "id": 114313941962788,
+  "moderacao": "Reviewing"
+ },
+ "elevador_ding": {
+  "hash": "ae050c757026",
+  "id": 93366348258784,
+  "moderacao": "Reviewing"
+ },
+ "energia": {
+  "hash": "9c1f73ed525a",
+  "id": 96052088981187,
+  "moderacao": "Reviewing"
+ },
+ "erro": {
+  "hash": "70efb3e5c205",
+  "id": 125774727001167,
+  "moderacao": "Reviewing"
+ },
+ "estalo_luz": {
+  "hash": "6d6f81464428",
+  "id": 102506218343501,
+  "moderacao": "Reviewing"
+ },
+ "estatica": {
+  "hash": "d6771146a98c",
+  "id": 117444361916461,
+  "moderacao": "Reviewing"
+ },
+ "fita": {
+  "hash": "7e63520d5fff",
+  "id": 122729980162171,
+  "moderacao": "Reviewing"
+ },
+ "fusivel": {
+  "hash": "0ffe8a6da300",
+  "id": 80451297713408,
+  "moderacao": "Reviewing"
+ },
+ "gerador": {
+  "hash": "a22cf5baa7a4",
+  "id": 71111866485590,
+  "moderacao": "Reviewing"
+ },
+ "gerador_liga": {
+  "hash": "a46d505392a3",
+  "id": 132593876426452,
+  "moderacao": "Reviewing"
+ },
+ "gota": {
+  "hash": "f4abe813208e",
+  "id": 81056246994735,
+  "moderacao": "Reviewing"
+ },
+ "grade": {
+  "hash": "7c0f23839f79",
+  "id": 119662081864735,
+  "moderacao": "Reviewing"
+ },
+ "lanterna": {
+  "hash": "5f9d8be80ef7",
+  "id": 108447457214455,
+  "moderacao": "Reviewing"
+ },
+ "menu": {
+  "hash": "c8f19d0c591e",
+  "id": 97191778485533,
+  "moderacao": "Reviewing"
+ },
+ "pano": {
+  "hash": "1703df0bec43",
+  "id": 139680095172838,
+  "moderacao": "Reviewing"
+ },
+ "papel": {
+  "hash": "eab17d03e216",
+  "id": 122364087243052,
+  "moderacao": "Reviewing"
+ },
+ "passo_azulejo": {
+  "hash": "12f277034a8b",
+  "id": 124511812051582,
+  "moderacao": "Reviewing"
+ },
+ "passo_carpete": {
+  "hash": "be7149f4e63b",
+  "id": 103640276173440,
+  "moderacao": "Reviewing"
+ },
+ "passo_concreto": {
+  "hash": "9e3e0992e62d",
+  "id": 78954269951761,
+  "moderacao": "Reviewing"
+ },
+ "passo_ele": {
+  "hash": "88ec9ecfacd0",
+  "id": 116536719132029,
+  "moderacao": "Reviewing"
+ },
+ "passo_madeira": {
+  "hash": "1655a1161baa",
+  "id": 73510911026221,
+  "moderacao": "Reviewing"
+ },
+ "passo_metal": {
+  "hash": "8e84a85fc235",
+  "id": 91639954476616,
+  "moderacao": "Reviewing"
+ },
+ "passo_molhado": {
+  "hash": "ab15b693022b",
+  "id": 91053941372593,
+  "moderacao": "Reviewing"
+ },
+ "passos_atras": {
+  "hash": "b8e57b61f45c",
+  "id": 119885385845175,
+  "moderacao": "Reviewing"
+ },
+ "pegar": {
+  "hash": "999930a875a4",
+  "id": 72832529729721,
+  "moderacao": "Reviewing"
+ },
+ "perseguicao": {
+  "hash": "f12913ed2a5b",
+  "id": 93852885651020,
+  "moderacao": "Reviewing"
+ },
+ "porta_abre": {
+  "hash": "332f35018bc6",
+  "id": 101716389187602,
+  "moderacao": "Reviewing"
+ },
+ "porta_devagar": {
+  "hash": "62bac7dbe795",
+  "id": 92704741559727,
+  "moderacao": "Reviewing"
+ },
+ "porta_fecha": {
+  "hash": "20153294b393",
+  "id": 124998773351042,
+  "moderacao": "Reviewing"
+ },
+ "portao": {
+  "hash": "7d93121481e0",
+  "id": 114606419267914,
+  "moderacao": "Reviewing"
+ },
+ "respiracao": {
+  "hash": "b4dd213631e3",
+  "id": 84568274752601,
+  "moderacao": "Reviewing"
+ },
+ "sussurro": {
+  "hash": "c20237875104",
+  "id": 113579672088027,
+  "moderacao": "Reviewing"
+ },
+ "tecla": {
+  "hash": "3f076cd8ddd0",
+  "id": 125485671467788,
+  "moderacao": "Reviewing"
+ },
+ "telefone": {
+  "hash": "d34ed4981525",
+  "id": 111849283260409,
+  "moderacao": "Reviewing"
+ },
+ "telefone_fora": {
+  "hash": "96db66a12487",
+  "id": 74168715141672,
+  "moderacao": "Reviewing"
+ },
+ "tensao": {
+  "hash": "aea199d66dfa",
+  "id": 127549448560875,
+  "moderacao": "Reviewing"
+ },
+ "tique": {
+  "hash": "f6844161fbba",
+  "id": 130276492313036,
+  "moderacao": "Reviewing"
+ },
+ "trancada": {
+  "hash": "b4678529415d",
+  "id": 77204100235350,
+  "moderacao": "Reviewing"
+ },
+ "vitoria": {
+  "hash": "cdc71b7307b1",
+  "id": 106309112630719,
+  "moderacao": "Reviewing"
+ },
+ "zumbido": {
+  "hash": "43227ca014e3",
+  "id": 125570493110280,
+  "moderacao": "Reviewing"
+ }
+}
