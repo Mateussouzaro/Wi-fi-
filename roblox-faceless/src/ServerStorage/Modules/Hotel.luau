@@ -55,14 +55,15 @@ local function escrever(texto, cf, L, A, pai, nome, cor, fundo)
 end
 Hotel.escrever = escrever
 
--- estrago determinístico do módulo i
-local function estrago(chave, i)
+-- estrago determinístico do módulo i; vizinhos = os estragos já postos ao lado (nunca dois iguais encostados)
+local function estrago(chave, i, vizinhos)
 	local e = Kit[chave].estrago
 	if #e == 0 then return nil end
 	local h = (i * 7919 + 13) % 1000 / 1000
-	if e[2] and h < Config.ESTRAGO.C then return e[2] end
-	if h < Config.ESTRAGO.B then return e[1] end
-	return nil
+	local r = nil
+	if e[2] and h < Config.ESTRAGO.C then r = e[2] elseif h < Config.ESTRAGO.B then r = e[1] end
+	for _, v in pairs(vizinhos or {}) do if v == r then return nil end end
+	return r
 end
 
 local function tingirSala(a) -- papel de cada quarto
@@ -81,6 +82,7 @@ end
 ------------------------------------------------------------------------------------------------------------ paredes
 local function paredes(P, H)
 	local i, n = 1, #P.paredes
+	local antes, linha = nil, nil
 	while i <= n do
 		local w = P.paredes[i]
 		local a = P.porId[w.amb]
@@ -89,7 +91,10 @@ local function paredes(P, H)
 		local chave = base .. "_" .. w.tipo
 		local tingir = tingirSala(a)
 		if Modelos.molde(chave) then
-			Modelos.criar(chave, cfDe(w.x, w.y, w.z, w.rot), dir, { e = estrago(chave, i), tingir = tingir })
+			local esta = w.amb .. w.lado .. w.y
+			if esta ~= linha then antes, linha = nil, esta end
+			antes = estrago(chave, i, { antes })
+			Modelos.criar(chave, cfDe(w.x, w.y, w.z, w.rot), dir, { e = antes, tingir = tingir })
 			H.contagem.modulos = H.contagem.modulos + 1
 			i = i + 1
 		elseif w.tipo == "10" or w.tipo == "5" then
@@ -118,9 +123,15 @@ local function quinas(P, H)
 end
 
 ------------------------------------------------------------------------------------------------------------ pisos e tetos
---- cobre um retângulo com módulos de 10 e 5: fn(x, z, lado, i)
+--- cobre um retângulo com módulos de 10 e 5: fn(x, z, lado, i, vizinhos) devolve o estrago posto
 local function quadros(r, fn)
-	local i, z = 0, r.z0
+	local i, z, postos = 0, r.z0, {}
+	local function por(x, zc, n)
+		i = i + 1
+		local viz = {}
+		for _, q in ipairs(postos) do if q[3] and math.abs(q[1] - x) < 10.1 and math.abs(q[2] - zc) < 10.1 then table.insert(viz, q[3]) end end
+		table.insert(postos, { x, zc, fn(x, zc, n, i, viz) })
+	end
 	while r.z1 - z > 0.01 do
 		local dz = r.z1 - z >= 10 and 10 or 5
 		local x = r.x0
@@ -129,8 +140,7 @@ local function quadros(r, fn)
 			local n = math.min(dx, dz)
 			for kz = 0, dz / n - 1 do
 				for kx = 0, dx / n - 1 do
-					i = i + 1
-					fn(x + (kx + 0.5) * n, z + (kz + 0.5) * n, n, i)
+					por(x + (kx + 0.5) * n, z + (kz + 0.5) * n, n)
 				end
 			end
 			x = x + dx
@@ -138,30 +148,33 @@ local function quadros(r, fn)
 		z = z + dz
 	end
 end
---- piso gasto por cima da laje: só nos quadros sorteados e onde a malha _b existe
-local function pisoGasto(r, dir, semente)
+--- piso em módulos enviados (gasto nos quadros sorteados); a laje por baixo fica só de colisão. Sem malha: false
+local function pisoMalha(r, dir, semente)
 	local base = Acab.MODULO_PISO[r.mat]
-	if not base then return end
-	quadros(r, function(x, z, n, i)
+	if not base or not Modelos.molde(base .. "_10") or not Modelos.molde(base .. "_5") then return false end
+	quadros(r, function(x, z, n, i, viz)
 		local chave = base .. "_" .. n
-		if Kit[chave] and estrago(chave, i * 3 + semente) and Modelos.molde(chave .. "_b") then
-			local tinge = r.mat == "carpete_quarto" and { carpete_vinho = Acab.NATIVOS.carpete_quarto[2] } or nil
-			Modelos.criar(chave, cfDe(x, r.y + 0.02, z, (i % 4) * 90), dir, { e = "b", nome = "PisoGasto", tingir = tinge })
-		end
+		local e = estrago(chave, i * 3 + semente, viz)
+		Modelos.criar(chave, cfDe(x, r.y, z, e and (i % 2) * 180 or 0), dir, { e = e, nome = "PisoVisto", revest = Acab.REVESTIR_PISO[r.mat] })
+		return e
 	end)
+	return true
 end
 --- forro: módulos enviados; a laje lisa sobe meio stud para dar fundo ao relevo
 local function forro(r, dir, semente)
 	local base = Acab.MODULO_TETO[r.mat]
 	if not base or not Modelos.molde(base .. "_10") then return false end
-	quadros(r, function(x, z, n, i)
+	quadros(r, function(x, z, n, i, viz)
 		local chave = base .. "_" .. n
 		if Modelos.molde(chave) then
-			Modelos.criar(chave, cfDe(x, r.y, z, 0), dir, { e = r.e or estrago(chave, i * 5 + semente), nome = "Forro" })
-		else -- sem o módulo de 5: fecha o quadro liso
-			local p = parte("Forro", Vector3.new(n, 0.5, n), CFrame.new(x, r.y + 0.25, z), dir, false)
-			Acab.vestir(p, r.mat)
+			local e = estrago(chave, i * 5 + semente, viz)
+			if r.e and (math.floor(x / 10) + math.floor(z / 10)) % 2 == 0 and Modelos.molde(chave .. "_" .. r.e) then e = r.e end -- quarto alagado: teto caído em xadrez
+			Modelos.criar(chave, cfDe(x, r.y, z, 0), dir, { e = e, nome = "Forro" })
+			return e
 		end
+		local p = parte("Forro", Vector3.new(n, 0.5, n), CFrame.new(x, r.y + 0.25, z), dir, false) -- sem o módulo de 5: fecha o quadro liso
+		Acab.vestir(p, r.mat)
+		return nil
 	end)
 	return true
 end
@@ -177,13 +190,17 @@ local function pisos(P, H)
 	for _, r in ipairs(P.pisos) do
 		local daPlataforma = false
 		for _, pl in ipairs(P.plataformas) do if pl.amb == r.amb and pl.x0 == r.x0 and pl.z0 == r.z0 and pl.y == r.y then daPlataforma = true end end
-		if not daPlataforma then laje(r, r.y, 1, r.mat, H.salas[r.amb], "Piso") end
-		if r.mat then pisoGasto(r, H.salas[r.amb], r.x0 + r.z0 + r.y) end
+		local coberto = r.mat ~= nil and pisoMalha(r, H.salas[r.amb], r.x0 + r.z0 + r.y)
+		if not daPlataforma then
+			local p = laje(r, r.y, 1, r.mat, H.salas[r.amb], "Piso")
+			if coberto then invisivel(p) end
+		end
 	end
 	for _, r in ipairs(P.plataformas) do
 		local dir = H.salas[r.amb]
 		if r.mat then
-			laje(r, r.y, 0.3, r.mat, dir, "Piso")
+			local coberto = Acab.MODULO_PISO[r.mat] and Modelos.molde(Acab.MODULO_PISO[r.mat] .. "_10")
+			laje(r, r.y - (coberto and 0.03 or 0), 0.3 - (coberto and 0.03 or 0), r.mat, dir, "Piso") -- com o módulo por cima, desce um fio para não brigar com ele
 			laje(r, r.y - 0.3, r.esp - 0.3, r.lado or "mogno", dir, "Plataforma")
 		else
 			laje(r, r.y - 0.05, r.esp - 0.05, r.lado or "mogno", dir, "Plataforma")
@@ -278,8 +295,8 @@ local function objetos(P, H)
 	local temMarca = next(require(Shared.Materiais).decalques) ~= nil
 	for i, o in ipairs(P.itens) do
 		local a = P.porId[o.amb]
-		-- poça e papéis: o decalque da biblioteca substitui a peça; sem biblioteca fica a peça
-		if not (temMarca and (o.chave == "poca" or o.chave == "jornais")) then
+		-- poça: o decalque molhado da biblioteca (reflete a lanterna) substitui a peça; sem biblioteca fica a peça
+		if not (temMarca and o.chave == "poca") then
 			local m = Modelos.criar(o.chave, cfDe(o.x, o.y, o.z, o.rot), H.salas[o.amb], { e = o.e, esc = o.esc, nome = o.id })
 			if m then
 				local d = require(Shared.LuzDados)[o.chave]
@@ -309,12 +326,19 @@ local function exterior(H)
 	local l = Instance.new("SpotLight")
 	l.Name, l.Face, l.Range, l.Angle, l.Brightness, l.Color, l.Shadows = "Luz", Enum.NormalId.Bottom, 46, 110, 2.4, Color3.fromRGB(255, 200, 130), true
 	l.Parent = lamp
+	local casca, deitar = Color3.fromRGB(46, 38, 34), CFrame.Angles(0, 0, math.pi / 2) -- cilindro do Roblox corre em X
+	local function tora(nome, comp, grossura, cf, solida)
+		local p = parte(nome, Vector3.new(comp, grossura, grossura), cf * deitar, dir, solida)
+		p.Shape = Enum.PartType.Cylinder
+		Acab.vestir(p, "madeira_velha", casca)
+	end
 	for i, t in ipairs({ { 176, -4, 15 }, { 182, 41, 19 }, { 171, 47, 13 }, { 190, 14, 22 } }) do
 		local g = i * 1.7
-		Acab.vestir(parte("Tronco", Vector3.new(1.1, t[3], 1.1), CFrame.new(t[1], t[3] / 2, t[2]) * CFrame.Angles(0.05, g, 0.06), dir, true), "madeira_velha", Color3.fromRGB(46, 38, 34))
-		for k = 1, 5 do
-			local b = parte("Galho", Vector3.new(0.35, t[3] * 0.42, 0.35), CFrame.new(t[1], t[3] * (0.5 + k * 0.09), t[2]) * CFrame.Angles(0, g + k * 1.3, 0.9) * CFrame.new(0, t[3] * 0.2, 0), dir, false)
-			Acab.vestir(b, "madeira_velha", Color3.fromRGB(46, 38, 34))
+		tora("Tronco", t[3], 1.2, CFrame.new(t[1], t[3] / 2, t[2]) * CFrame.Angles(0.05, g, 0.06), true)
+		for k = 1, 7 do
+			local cf = CFrame.new(t[1], t[3] * (0.45 + k * 0.075), t[2]) * CFrame.Angles(0, g + k * 2.4, 0.7 + k * 0.05)
+			tora("Galho", t[3] * 0.4, 0.34, cf * CFrame.new(0, t[3] * 0.18, 0), false)
+			tora("Galho", t[3] * 0.2, 0.18, cf * CFrame.new(0, t[3] * 0.3, 0) * CFrame.Angles(0.5, 0, 0.6) * CFrame.new(0, t[3] * 0.09, 0), false)
 		end
 	end
 end

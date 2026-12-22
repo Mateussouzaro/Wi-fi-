@@ -83,7 +83,7 @@ function Itens.criar(H, aoUsar)
 		local c = I.fixos.caixa
 		for i = 1, 3 do
 			if i <= n and not I.encaixes[i] and c then
-				I.encaixes[i] = Modelos.criar("fusivel", c.modelo:GetPivot() * CFrame.new(-1.6 + 0.8 * i, 0, -0.45) * CFrame.Angles(math.pi / 2, 0, 0), pasta, { nome = "Encaixe" .. i })
+				I.encaixes[i] = Modelos.criar("fusivel", c.modelo:GetPivot() * CFrame.new(-1.6 + 0.8 * i, -0.75, -0.5), pasta, { nome = "Encaixe" .. i })
 			elseif i > n and I.encaixes[i] then
 				I.encaixes[i]:Destroy()
 				I.encaixes[i] = nil

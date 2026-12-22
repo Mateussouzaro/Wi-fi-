@@ -253,11 +253,29 @@ def ler_kit_enviado(path=KIT_JSON):
     return d
 
 
+# a mesma malha com outro material da biblioteca: chave_<e>__<sufixo> (o carpete dos quartos não é o vinho do corredor)
+REVESTIR = {"piso_carpete": ("quarto", "carpete_vinho", "carpete_quarto")}
+
+
+def pecas_do_lugar():
+    """Tudo o que vai para ServerStorage/Kit: as peças enviadas e as revestidas."""
+    kit = ler_kit_enviado()
+    for base, (sufixo, de, para) in REVESTIR.items():
+        for chave in [k for k in kit if k.startswith(base) and "__" not in k]:
+            kit[f"{chave}__{sufixo}"] = [{**q, "nome": q["nome"].replace(f"__{de}", f"__{para}")} for q in kit[chave]]
+    return kit
+
+
+def kit_em_lua():
+    """Tabela Lua do kit para os testes: { chave = { { nome, tam, pos }, ... } } (tests/converter.sh)."""
+    return "return " + lua_lit({k: [{"nome": q["nome"], "tam": q["tam"], "pos": q["pos"]} for q in v] for k, v in sorted(pecas_do_lugar().items())}, "") + "\n"
+
+
 def itens_kit():
     """ServerStorage/Kit: um Model por peça, pivô na origem, um MeshPart por material, pronto para :Clone() + :PivotTo()."""
     mats = ler_materiais()["materiais"]
     out = ""
-    for chave, partes in sorted(ler_kit_enviado().items()):
+    for chave, partes in sorted(pecas_do_lugar().items()):
         filhos = ""
         for q in partes:
             _, material, tom = (q["nome"].split("__") + ["", ""])[:3]
@@ -296,6 +314,9 @@ def build_xml():
 
 
 def main():
+    if "--kit-lua" in sys.argv:
+        print(kit_em_lua())
+        return
     ids = load_ids()
     SHARED.mkdir(parents=True, exist_ok=True)
     for nome, texto in (("Ids", gen_ids(ids)), ("Kit", gen_kit()), ("Materiais", gen_materiais()), ("RigMonstro", gen_rig())):

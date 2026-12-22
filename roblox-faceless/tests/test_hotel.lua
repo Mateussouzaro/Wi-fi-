@@ -58,7 +58,16 @@ check(near((Art.cf(Art.DEFS.portao_garagem.Folha, 0.5) * Vector3.new(0, 0, 0)).Y
 check(near(Art.sanfona(Art.DEFS.elevador_cabine.GradeFrente, -3.4, 0), -3.4, 1e-4) and Art.sanfona(Art.DEFS.elevador_cabine.GradeFrente, -3.4, 1) > 2.4, "grade recolhe para +X")
 check(Art.grupo("Folha__mogno") == "Folha" and Art.grupo("LuzTeto") == "LuzTeto", "grupo pelo prefixo")
 
--- 4. o hotel inteiro
+-- 4. o hotel inteiro, com o kit enviado (tests/kit_falso.lua = o mesmo que o build.py grava no lugar)
+local MALHAS = dofile("tests/kit_falso.lua")
+local Modelos = require(MODS.Modelos)
+for k, i in pairs(Kit) do
+	check(MALHAS[k] ~= nil, "peça enviada: " .. k)
+	for _, e in ipairs(i.estrago) do check(MALHAS[k .. "_" .. e] ~= nil, "variante enviada: " .. k .. "_" .. e) end
+	local tem = {}
+	for _, q in ipairs(MALHAS[k] or {}) do tem[Art.grupo(q.nome)] = true end
+	for _, g in ipairs(i.partes) do check(tem[g], k .. " enviada tem a parte " .. g) end
+end
 local Hotel = require(MODS.Hotel)
 local Portas = require(MODS.Portas)
 local Luzes = require(MODS.Luzes)
@@ -70,6 +79,32 @@ local H = Hotel.construir(workspace, { exterior = true, passo = function(nome, f
 end })
 check(#erros == 0, "construção sem erro: " .. table.concat(erros, " | "))
 check(#H.semPeca == 0, "nenhum objeto sem peça: " .. table.concat(H.semPeca, ","))
+local falsas = {}
+for k in pairs(Modelos.estado.provisoria) do table.insert(falsas, k) end
+check(#falsas == 0 and H.contagem.trechos == 0, "nenhuma peça provisória: " .. table.concat(falsas, ",") .. " trechos " .. H.contagem.trechos)
+local gastos = {}
+for _, m in ipairs(H.pasta:GetDescendants()) do
+	if m:IsA("Model") and m:GetAttribute("Peca") then
+		if m:GetAttribute("Estrago") then table.insert(gastos, m) end
+		for _, p in ipairs(m:GetChildren()) do
+			local g = p:IsA("BasePart") and p.Name:sub(1, 4) or ""
+			if g == "Tela" then check(p:GetAttribute("Vestida") or p:GetAttribute("Circuito"), "tela com imagem: " .. m.Name) end
+			if g:sub(1, 3) == "Luz" then check(p:GetAttribute("Circuito") ~= nil, "luz com circuito: " .. m.Name .. "/" .. p.Name) end
+		end
+	end
+end
+for i, a in ipairs(gastos) do
+	local pa = a:GetPivot().Position
+	for j = i + 1, #gastos do
+		local b = gastos[j]
+		if b.Parent == a.Parent and b:GetAttribute("Peca") == a:GetAttribute("Peca") and b:GetAttribute("Estrago") == a:GetAttribute("Estrago") then
+			local d = b:GetPivot().Position - pa
+			local lado = math.abs(d.Y) < 1 and ((math.abs(d.X) < 10.1 and math.abs(d.Z) < 0.6) or (math.abs(d.Z) < 10.1 and math.abs(d.X) < 0.6))
+			if a:GetPivot().LookVector:Dot(b:GetPivot().LookVector) < -0.9 then lado = false end -- paredes frente a frente
+			check(not lado, "estrago repetido lado a lado: " .. a:GetAttribute("Peca") .. "_" .. a:GetAttribute("Estrago") .. " em " .. a.Parent.Name .. string.format(" (%.1f, %.1f) (%.1f, %.1f)", pa.X, pa.Z, pa.X + d.X, pa.Z + d.Z))
+		end
+	end
+end
 local partes, visiveisSolidas, sombra = 0, 0, 0
 for _, d in ipairs(H.pasta:GetDescendants()) do
 	if d:IsA("BasePart") then

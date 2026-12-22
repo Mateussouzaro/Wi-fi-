@@ -10,14 +10,16 @@ local Kit = require(Shared.Kit)
 local Acab = require(Shared.Acabamentos)
 local Art = require(Shared.Articulacoes)
 local Provisorio = require(script.Parent.Provisorio)
+local Telas = require(script.Parent.Telas)
 
 Modelos.estado = { malha = {}, provisoria = {} } -- chave -> quantas peças de cada tipo foram colocadas
 
---- molde enviado da chave (com o estrago pedido ou a base) ou nil
-function Modelos.molde(chave, e)
+--- molde enviado da chave (com o estrago pedido ou a base; revest = mesmo molde com outro material, build.py REVESTIR) ou nil
+function Modelos.molde(chave, e, revest)
 	local kit = SS:FindFirstChild("Kit")
 	if not kit then return nil end
-	return (e and kit:FindFirstChild(chave .. "_" .. e)) or kit:FindFirstChild(chave)
+	local r = revest and ("__" .. revest) or ""
+	return (e and kit:FindFirstChild(chave .. "_" .. e .. r)) or kit:FindFirstChild(chave .. r)
 end
 
 local function parte(p, esc, cf, m, sombra)
@@ -47,10 +49,10 @@ function Modelos.blocos(lista, cf, nome, esc)
 	return m
 end
 
---- coloca uma peça do kit: opts = { e = estrago, esc = escala, nome =, tingir = { [material] = Color3 } } -> Model
+--- coloca uma peça do kit: opts = { e = estrago, esc = escala, nome =, revest =, tingir = { [material] = Color3 } } -> Model
 function Modelos.criar(chave, cf, pai, opts)
 	opts = opts or {}
-	local molde = Modelos.molde(chave, opts.e)
+	local molde = Modelos.molde(chave, opts.e, opts.revest)
 	local m
 	if molde then
 		m = molde:Clone()
@@ -65,12 +67,14 @@ function Modelos.criar(chave, cf, pai, opts)
 	end
 	m.Name = opts.nome or chave
 	m:SetAttribute("Peca", chave)
+	if opts.e then m:SetAttribute("Estrago", opts.e) end
 	if opts.tingir then
 		for _, p in ipairs(m:GetChildren()) do
 			local mat = Art.material(p.Name)
 			if mat and opts.tingir[mat] then Acab.tingirMalha(p, mat, opts.tingir[mat]) end
 		end
 	end
+	Telas.vestir(m, chave, cf)
 	if Art.DEFS[chave] then
 		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		CollectionService:AddTag(m, "Articulado")

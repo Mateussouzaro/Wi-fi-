@@ -119,6 +119,7 @@ function PALCO.subir(opts)
 	local Portas = require(MODS.Portas)
 	ligarRaios(P)
 	local rng = RNG(opts.semente or 11)
+	if not game:GetService("ServerStorage"):FindFirstChild("Kit") then dofile("tests/kit_falso.lua") end
 	local o = { teste = true, semVida = true, sincrono = true, semMarcas = true, esperar = function() end, spawn = function(fn, ...) fn(...) end, rng = rng,
 		agendar = function(s, fn) table.insert(PALCO.agenda, { t = MOCK_TIME + s, fn = fn }) end, caminho = caminho(P, Portas) }
 	for k, v in pairs(opts) do o[k] = v end

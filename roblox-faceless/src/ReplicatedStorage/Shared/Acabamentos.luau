@@ -36,6 +36,7 @@ A.PAREDES = {
 
 -- piso/teto -> módulos do kit (malha enviada) quando existirem
 A.MODULO_PISO = { ladrilho_saguao = "piso_saguao", taco = "piso_madeira", carpete_vinho = "piso_carpete", carpete_quarto = "piso_carpete", ladrilho_banheiro = "piso_banheiro", lajota = "piso_tecnico", cimento = "piso_concreto" }
+A.REVESTIR_PISO = { carpete_quarto = "quarto" } -- mesma malha, outro material (build.py REVESTIR)
 A.MODULO_TETO = { teto_madeira = "teto_saguao", teto_gesso = "teto_gesso", concreto = "teto_concreto", teto_ondulado = "teto_concreto" }
 
 --- a biblioteca de texturas tem esta chave?
