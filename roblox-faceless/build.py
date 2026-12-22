@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""FACELESS [HORROR] (copiado de roblox-noite-sem-natal/build.py, adaptado): empacota a árvore src/ (estilo Rojo) em place.rbxlx
+(XML) e place.rbxl (binário, fora do git; é o arquivo que vai para o Roblox).
+
+Antes de empacotar, gera (nunca editar à mão):
+  Shared/Ids.luau         de config/ids.json + assets/modelos/ids.json (malhas Approved)
+  Shared/Kit.luau         das tabelas de design/kit.md (caixas, pivôs, partes móveis, colisão, estragos)
+  Shared/Materiais.luau   de assets/materiais/materiais.json (vazio enquanto não existir)
+  Shared/RigMonstro.luau  de assets/exportado/faceless_rig.json + faceless_poses.json (esqueleto provisório enquanto não existir)
+E grava no lugar, porque scripts não podem: MaterialService/<nome> (MaterialVariant), ReplicatedStorage/Materiais/<chave>
+(SurfaceAppearance), Lighting (Technology, LightingStyle, PrioritizeLightingQuality) e o StreamingEnabled.
+
+src/<Serviço>/...  X.server.luau -> Script, X.client.luau -> LocalScript, X.luau -> ModuleScript, pasta -> Folder
+
+uso: python3 build.py            Story: FACELESS-SISTEMAS
+"""
+import json, pathlib, re, sys
+from xml.sax.saxutils import escape
+
+root = pathlib.Path(__file__).parent
+src = root / "src"
+SHARED = src / "ReplicatedStorage" / "Shared"
+IDS_JSON = root / "config" / "ids.json"
+MODELOS_JSON = root / "assets" / "modelos" / "ids.json"  # ids das malhas enviadas (chave "modelos")
+MATERIAIS_JSON = root / "assets" / "materiais" / "materiais.json"
+KIT_MD = root / "design" / "kit.md"
+RIG_JSON = root / "assets" / "exportado" / "faceless_rig.json"
+POSES_JSON = root / "assets" / "exportado" / "faceless_poses.json"
+SERVICES = ("Workspace", "Lighting", "MaterialService", "ReplicatedFirst", "ReplicatedStorage", "ServerScriptService", "ServerStorage",
+            "StarterPlayer", "StarterGui", "SoundService", "VoiceChatService")
+CONTAINERS = {"StarterPlayerScripts": "StarterPlayerScripts", "StarterCharacterScripts": "StarterCharacterScripts"}
+GROUPS = ("produtos", "passes", "insignias", "sons", "imagens")
+MATERIAL = {"Plastic": 256, "SmoothPlastic": 272, "Neon": 288, "Wood": 512, "WoodPlanks": 528, "Marble": 784, "Basalt": 788, "Slate": 800,
+            "CrackedLava": 804, "Concrete": 816, "Limestone": 820, "Granite": 832, "Pavement": 836, "Brick": 848, "Pebble": 864,
+            "Cobblestone": 880, "Rock": 896, "Sandstone": 912, "CorrodedMetal": 1040, "DiamondPlate": 1056, "Foil": 1072, "Metal": 1088,
+            "Grass": 1280, "LeafyGrass": 1284, "Sand": 1296, "Fabric": 1312, "Snow": 1328, "Mud": 1344, "Ground": 1360, "Asphalt": 1376,
+            "Salt": 1392, "Ice": 1536, "Glacier": 1552, "Glass": 1568, "Cardboard": 2304, "Carpet": 2305, "CeramicTiles": 2306,
+            "ClayRoofTiles": 2307, "RoofShingles": 2308, "Leather": 2309, "Plaster": 2310, "Rubber": 2311}
+
+
+def load_modelos(path=MODELOS_JSON):
+    """{nome: assetId} of the uploaded meshes (only entries whose moderation is Approved count)."""
+    if not path.exists():
+        return {}
+    cen = json.loads(path.read_text(encoding="utf-8")).get("modelos", {})
+    return {k: int(v.get("assetId") or 0) for k, v in cen.items() if isinstance(v, dict) and v.get("estado", "Approved") == "Approved"}
+
+
+def load_ids(path=IDS_JSON):
+    ids = json.loads(path.read_text(encoding="utf-8"))
+    for g in GROUPS:
+        ids.setdefault(g, {})
+    ids["modelos"] = load_modelos()
+    return ids
+
+
+def publish_blockers(ids):
+    return [k for k in ("universo", "lugar") if int(ids.get(k, 0)) == 0]
+
+
+def luau_value(v, indent="\t"):
+    if isinstance(v, dict):
+        if not v:
+            return "{}"
+        body = "".join(f"{indent}\t{k} = {luau_value(x, indent + chr(9))},\n" for k, x in sorted(v.items()))
+        return "{\n" + body + indent + "}"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, float):
+        return repr(round(v, 5))
+    if isinstance(v, list):
+        return "{ " + ", ".join(luau_value(x, indent) for x in v) + " }"
+    return json.dumps(str(v), ensure_ascii=False)
+
+
+def gen_ids(ids):
+    lines = ["-- GERADO pelo build.py a partir de config/ids.json + assets/modelos/ids.json. NÃO EDITAR.",
+             "-- Id 0 = ainda não existe no Roblox.", "return {"]
+    for k in ("universo", "lugar"):
+        lines.append(f"\t{k} = {int(ids.get(k, 0))},")
+    for g in GROUPS + ("modelos",):
+        lines.append(f"\t{g} = {luau_value(ids.get(g, {}))},")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def lua_lit(v, ind="\t"):
+    """JSON value -> Luau literal (keys quoted when they are not identifiers)."""
+    if isinstance(v, dict):
+        if not v:
+            return "{}"
+        out = []
+        for k, x in v.items():
+            key = k if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k) and k not in LUA_RESERVADAS else "[" + json.dumps(k, ensure_ascii=False) + "]"
+            out.append(f"{ind}\t{key} = {lua_lit(x, ind + chr(9))},")
+        return "{\n" + "\n".join(out) + "\n" + ind + "}"
+    if isinstance(v, list):
+        if all(isinstance(x, (int, float, str)) and not isinstance(x, bool) for x in v):
+            return "{ " + ", ".join(lua_lit(x) for x in v) + " }" if v else "{}"
+        return "{\n" + "\n".join(f"{ind}\t{lua_lit(x, ind + chr(9))}," for x in v) + "\n" + ind + "}"
+    if v is None:
+        return "nil"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, float):
+        return repr(round(v, 5))
+    return json.dumps(str(v), ensure_ascii=False)
+
+
+LUA_RESERVADAS = {"and", "break", "do", "else", "elseif", "end", "false", "for", "function", "if", "in", "local", "nil", "not", "or",
+                  "repeat", "return", "then", "true", "until", "while"}
+
+
+def ler_kit(path=KIT_MD):
+    """Linhas das tabelas de design/kit.md entre KIT:INICIO e KIT:FIM -> {chave: {caixa, pivo, partes, colisao, estrago}}."""
+    t = path.read_text(encoding="utf-8")
+    t = t[t.index("<!-- KIT:INICIO -->"): t.index("<!-- KIT:FIM -->")]
+    kit = {}
+    for ln in t.splitlines():
+        if not ln.startswith("| `"):
+            continue
+        c = [x.strip() for x in ln.strip().strip("|").split("|")]
+        chave = c[0].strip("`")
+        caixa = [float(x) for x in c[1].split("×")]
+        assert len(caixa) == 3 and chave not in kit, f"kit.md: linha inválida ou repetida: {chave}"
+        lista = lambda x: [] if x in ("—", "") else [y.strip() for y in x.split(",")]
+        kit[chave] = {"caixa": caixa, "pivo": c[2], "partes": lista(c[3]), "colisao": c[4],
+                      "estrago": [] if c[5] in ("—", "") else c[5].split()}
+    return kit
+
+
+def gen_kit():
+    kit = ler_kit()
+    out = ["-- GERADO pelo build.py a partir das tabelas de design/kit.md (Story: FACELESS-SISTEMAS). NÃO EDITAR.",
+           "-- chave = { caixa = { largura, altura, profundidade }, pivo, partes, colisao, estrago }. Regras: design/kit.md.", "return {"]
+    for k, v in kit.items():
+        out.append(f"\t{k} = {{ caixa = {lua_lit(v['caixa'])}, pivo = \"{v['pivo']}\", partes = {lua_lit(v['partes'])}, "
+                   f"colisao = \"{v['colisao']}\", estrago = {lua_lit(v['estrago'])} }},")
+    return "\n".join(out + ["}"]) + "\n"
+
+
+def ler_materiais(path=MATERIAIS_JSON):
+    """assets/materiais/materiais.json (dono: sessão principal) ou tabelas vazias enquanto não existir."""
+    d = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return {"materiais": d.get("materiais") or {}, "decalques": d.get("decalques") or {}}
+
+
+def gen_materiais():
+    d = ler_materiais()
+    for m in d["materiais"].values():
+        assert m.get("base") in MATERIAL, f"material base desconhecido: {m}"
+    return ("-- GERADO pelo build.py a partir de assets/materiais/materiais.json (contrato: design/materiais.md). NÃO EDITAR.\n"
+            "-- Vazio = a biblioteca ainda não existe: o código usa o material e a cor nativos de Shared/Acabamentos.\n"
+            "return " + lua_lit(d, "") + "\n")
+
+
+def gen_rig():
+    """Shared/RigMonstro.luau: ossos (nome, pai, CFrame local de repouso, eixos Roblox, studs) e poses exportados pela arte."""
+    cab = ["-- GERADO pelo build.py a partir de assets/exportado/faceless_rig.json + faceless_poses.json. NÃO EDITAR.",
+           "-- existe = false: a arte ainda não exportou; o cliente usa o esqueleto provisório de Shared/AnimMonstro."]
+    if not RIG_JSON.exists():
+        return "\n".join(cab + ["return { existe = false }"]) + "\n"
+    d = json.loads(RIG_JSON.read_text(encoding="utf-8"))
+    out = cab + ["local C = CFrame.new", "return {", "\texiste = true,", f"\taltura = {d.get('altura_studs', 10)},", "\tossos = {"]
+    for b in d["ossos"]:
+        cf = ", ".join(repr(round(x, 5)) for x in b["cframe_local_roblox"])
+        out.append(f"\t\t{{ nome = {json.dumps(b['nome'])}, pai = {json.dumps(b['pai']) if b.get('pai') else 'nil'}, cf = C({cf}) }},")
+    out.append("\t},")
+    if POSES_JSON.exists():
+        out.append("\tposes = " + lua_lit(json.loads(POSES_JSON.read_text(encoding="utf-8")), "\t") + ",")
+    return "\n".join(out + ["}"]) + "\n"
+
+
+SERVICE_PROPS = {
+    "Workspace": '<float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool>'
+                 '<int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">320</int>',
+    # luz: o arquivo do lugar define a tecnologia; a noite (lua, névoa, cores) é do Modules/Ambiente em tempo de execução
+    "Lighting": '<token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool>',
+    # primeira pessoa travada (CameraMode 1); o lobby devolve a câmera livre por jogador
+    "StarterPlayer": '<token name="CameraMode">1</token><float name="CameraMaxZoomDistance">0.5</float>',
+    # voz pela API de áudio nova: cria o AudioDeviceInput de cada jogador com voz (só intensidade é lida, no cliente)
+    "VoiceChatService": '<token name="UseAudioApi">2</token>',
+}
+
+ref = iter(f"RBX{i:032X}" for i in range(1, 1000000))
+
+
+def item(cls, name, body="", children=""):
+    return f'<Item class="{cls}" referent="{next(ref)}"><Properties><string name="Name">{escape(name)}</string>{body}</Properties>{children}</Item>'
+
+
+def script(path):
+    n = path.name
+    if n.endswith(".server.luau"):
+        cls, name = "Script", n[: -len(".server.luau")]
+    elif n.endswith(".client.luau"):
+        cls, name = "LocalScript", n[: -len(".client.luau")]
+    else:
+        cls, name = "ModuleScript", n[: -len(".luau")]
+    code = path.read_text(encoding="utf-8")
+    assert "]]>" not in code, path
+    dis = "" if cls == "ModuleScript" else '<bool name="Disabled">false</bool>'
+    return item(cls, name, f'{dis}<ProtectedString name="Source"><![CDATA[{code}]]></ProtectedString>')
+
+
+def folder(path, cls="Folder", extra=""):
+    kids = extra
+    body = SERVICE_PROPS.get(cls, "") if cls == path.name else ""
+    for p in sorted(path.iterdir()):
+        if p.is_dir():
+            kids += folder(p, CONTAINERS.get(p.name, "Folder"))
+        elif p.suffix == ".luau":
+            kids += script(p)
+    return item(cls, path.name, body, children=kids)
+
+
+def conteudo(nome, aid):
+    """Propriedade de textura; vazia quando não há mapa (nunca omitida: rbxl.fill_missing copiaria a de outra peça)."""
+    return f'<Content name="{nome}"><url>{"rbxassetid://" + str(int(aid)) if aid else ""}</url></Content>'
+
+
+def mapas(m):
+    return conteudo("ColorMap", m.get("cor")) + conteudo("NormalMap", m.get("normal")) + conteudo("RoughnessMap", m.get("rugosidade")) \
+        + conteudo("MetalnessMap", m.get("metal"))
+
+
+def itens_materiais():
+    """(filhos do MaterialService, filhos extras do ReplicatedStorage)"""
+    mats = ler_materiais()["materiais"]
+    var = "".join(item("MaterialVariant", m["nome"], f'<token name="BaseMaterial">{MATERIAL[m["base"]]}</token>'
+                       f'<float name="StudsPerTile">{float(m.get("studs") or 5)}</float>'
+                       f'<token name="MaterialPattern">{1 if m.get("padrao") == "Organic" else 0}</token>' + mapas(m)) for m in mats.values())
+    sup = "".join(item("SurfaceAppearance", k, '<token name="AlphaMode">0</token>' + mapas(m)) for k, m in mats.items())
+    return var, (item("Folder", "Materiais", children=sup) if sup else "")
+
+
+def build_xml():
+    var, sup = itens_materiais()
+    extra = {"MaterialService": var, "ReplicatedStorage": sup}
+    xml = '<roblox version="4">'
+    for s in SERVICES:
+        d = src / s
+        xml += folder(d, s, extra.get(s, "")) if d.is_dir() else item(s, s, SERVICE_PROPS.get(s, ""), extra.get(s, ""))
+    return xml + "</roblox>"
+
+
+def main():
+    ids = load_ids()
+    SHARED.mkdir(parents=True, exist_ok=True)
+    for nome, texto in (("Ids", gen_ids(ids)), ("Kit", gen_kit()), ("Materiais", gen_materiais()), ("RigMonstro", gen_rig())):
+        (SHARED / f"{nome}.luau").write_text(texto, encoding="utf-8")
+    print("gerados: Ids, Kit, Materiais, RigMonstro")
+    xml = build_xml()
+    (root / "place.rbxlx").write_text(xml, encoding="utf-8")
+    print("place.rbxlx", len(xml), "bytes")
+    sys.path.insert(0, str(root / "tools"))
+    import rbxl
+
+    roots = rbxl.read_xml(xml)
+    rbxl.fill_missing(roots)
+    data = rbxl.write(roots, str(root / "place.rbxl"))
+    print("place.rbxl", len(data), "bytes,", sum(1 for _ in rbxl.walk_all(roots)), "instâncias")
+    bloq = publish_blockers(ids)
+    print("enviar:", "BLOQUEADO (id 0: " + ", ".join(bloq) + ")" if bloq else "liberado (universo e lugar definidos)")
+
+
+if __name__ == "__main__":
+    main()

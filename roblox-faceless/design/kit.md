@@ -1,6 +1,6 @@
 # Kit de peças do Hotel Blackwood — contrato entre arte e código
-Story: FACELESS-SISTEMAS. O código lê as mesmas tabelas em `src/ReplicatedStorage/Shared/Kit.luau`; `tests/test_kit.lua` confere
-este arquivo contra ele, linha por linha. Mudou uma caixa aqui, mude lá (e o contrário). Peça sem id usa uma provisória do mesmo tamanho.
+Story: FACELESS-SISTEMAS. O `build.py` lê as tabelas entre KIT:INICIO e KIT:FIM e gera `src/ReplicatedStorage/Shared/Kit.luau`:
+este arquivo é a única fonte das medidas. Peça sem id usa uma provisória do mesmo tamanho. Materiais: `design/materiais.md`.
 
 ## 1. Regras que valem para todas as peças
 - **Unidade:** 1 unidade do Blender = 1 stud (0,28 m). Personagem: 5 studs de altura. Monstro: 10.
@@ -241,6 +241,7 @@ A cabine é igual no térreo e no subsolo: no térreo abre a frente (−Z), no s
 | `documento` | 1.3 × 0.06 × 1.7 | chao | — | nenhuma | — | folha timbrada com o emblema |
 | `extintor` | 1 × 2.8 × 1 | parede | — | nenhuma | — | |
 | `carrinho_malas` | 3.6 × 7 × 5.6 | chao | — | caixa | — | arco de latão com malas |
+| `caixa_musica` | 1.4 × 1 × 1 | chao | Tampa | nenhuma | — | caixinha de música com manivela; Tampa abre em X |
 | `vela` | 0.6 × 1.2 × 0.6 | chao | LuzChama | nenhuma | — | |
 | `entulho` | 6 × 1.6 × 5 | chao | — | nenhuma | — | reboco, ripas e papel |
 | `jornais` | 3 × 0.1 × 3 | chao | — | nenhuma | — | folhas espalhadas |
