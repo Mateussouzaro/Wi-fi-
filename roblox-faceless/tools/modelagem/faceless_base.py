@@ -1,5 +1,5 @@
 """faceless_base.py — undetailed body pieces (straight space) that become the low-poly: right arm, right leg, head, trunk.
-Usage: python3 faceless_base.py --out=dir            Story: FACELESS-MONSTRO"""
+Usage: python3 faceless_base.py --out=dir [--so=tronco,cabeca]            Story: FACELESS-MONSTRO"""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np
@@ -25,5 +25,6 @@ def pecas():
 
 if __name__ == "__main__":
     for nome, (lo, hi, h), corte in pecas():
+        if nome not in E.opt.get("so", nome).split(","): continue
         vol, lo = E.forma(lo, hi, h, borrar=.9); v, f = S.malha(vol, lo, h); q = S.torcer(v, E.TORCAO); v2, f = cortar(q, f, corte(q)); v2, f, _ = limpar(v2, f, .2); c = comprimir(v2, nome)
         np.savez(os.path.join(E.OUT, "base_" + nome + ".npz"), v=c, f=f, q=v2); E.diz("base", nome, len(v2), len(f))

@@ -39,7 +39,7 @@ def comum(v, f, q):
     """Fields shared by both garments: border distance, crumpling, damp, mildew."""
     n = S.normais(v, f); bd = borda(f, len(v)); db = cKDTree(v[bd]).query(v, distance_upper_bound=.4)[0]; db = np.where(np.isfinite(db), db, .4).astype(F); P = q
     wp = P + F(.05) * np.column_stack([perlin(P * F(3), 300 + i) for i in range(3)]); amassa = crista(wp * np.array([4.2, 4.2, 5.2], F), 303, 3, .55, 2.6); amassa2 = crista(wp * np.array([10, 10, 13], F), 304, 2, .5, 2.2)
-    grao = perlin(P * F(95), 305) + .6 * perlin(P * F(55), 306); d = (amassa - .4) * .0105 + (amassa2 - .4) * .0036 + grao * .0011; desf = sstep(.085, .0, db)
+    grao = perlin(P * F(95), 305) + .6 * perlin(P * F(55), 306); mole = fbm(wp * np.array([5.5, 5.5, 3.2], F), 309, 3); d = (amassa - .4) * .0034 + (amassa2 - .4) * .0010 + mole * .0100 + grao * .0011; desf = sstep(.085, .0, db)
     d += desf * (.0085 * perlin(P * np.array([46, 46, 12], F), 307) + .004 * perlin(P * F(70), 308)); return n, bd, db, amassa, amassa2, grao, d, desf
 
 
@@ -62,11 +62,11 @@ def casaco(pasta):
     roto = sstep(-.30, -.18, perlin(P * F(2.6), 322) + .25 * perlin(P * F(11), 323)); galao = galao * roto; d += galao * (.0085 + .0034 * tr)
     # --- colour: faded wool, damp, mildew, soot, frayed yarn, brass thread
     n1, n2, n3 = fbm(P * F(1.1), 330, 4), fbm(P * F(3.4), 331, 4), fbm(P * F(12), 332, 3); cor = np.broadcast_to(VINHO, (N, 3)) * (1 + .30 * n2 + .22 * n3 + .10 * grao)[:, None]
-    alto = sstep(.45, .85, am) * .55 + .35 * sstep(.5, .9, am2); cor = mix(cor, VINHO_CLARO, np.clip(.46 * alto + .34 * sstep(.15, .9, n[:, 2]) + .40 * n1 + .05, 0, .85)); agua = np.clip(sstep(.02, .26, fbm(P * np.array([2.2, 2.2, .75], F), 333, 4) + .30 * sstep(7.3, 6.5, z) - .06), 0, 1)
-    cor = mix(cor, VINHO_MOLHADO, .74 * agua); marca = gs(fbm(P * np.array([2.2, 2.2, .75], F), 333, 4) + .30 * sstep(7.3, 6.5, z) - .06 - .03, .014); cor = mix(cor, col(116, 88, 74), .22 * marca)
+    alto = .16 * sstep(.45, .85, am) + .10 * sstep(.5, .9, am2) + .45 * sstep(.02, .30, fbm(P * F(6.0), 338, 3)); cor = mix(cor, VINHO_CLARO, np.clip(.46 * alto + .34 * sstep(.15, .9, n[:, 2]) + .40 * n1 + .05, 0, .85)); agua = np.clip(sstep(.02, .26, fbm(P * np.array([2.2, 2.2, .75], F), 333, 4) + .30 * sstep(7.3, 6.5, z) - .06), 0, 1)
+    cor = mix(cor, VINHO_MOLHADO, .74 * agua); marca = gs(fbm(P * np.array([2.2, 2.2, .75], F), 333, 4) + .30 * sstep(7.3, 6.5, z) - .06 - .03, .014); cor = mix(cor, col(116, 88, 74), .13 * marca)
     ck = celular(P * F(16) + F(.8) * np.column_stack([perlin(P * F(7), 334 + i) for i in range(3)]), 337); mofo = sstep(.30, .10, ck[0]) * sstep(.05, .30, n2 + .5 * n1) * .8; cor = mix(cor, MOFO, .55 * mofo)
     cor = mix(cor, VINHO_MOLHADO * F(.7), .75 * sulco); cor = mix(cor, FIO * (1 + .4 * grao)[:, None], .45 * lado_); cor = mix(cor, VINHO_MOLHADO * F(.6), .55 * bordo); cor = mix(cor, FIO * (.75 + .5 * n3 + .25 * grao)[:, None], .50 * desf ** 2 * sstep(-.1, .25, n3 + .1)); suj = np.maximum(manga * sstep(-.1, .45, tf + .5 * n2), (1 - manga) * sstep(6.95, 6.45, z + .5 * n2)); cor = mix(cor, FULIGEM, .62 * suj)
-    ouro = mix(np.broadcast_to(LATAO * F(.66), (N, 3)), LATAO_ESC, np.clip(.50 + 1.3 * n2 + .6 * n3 - .26 * tr, 0, 1)); ouro = mix(ouro, ZINABRE, .35 * sstep(.1, .3, n3)); cor = mix(cor, ouro, galao); rug = .92 + .05 * n3; rug = mix(rug[:, None], np.full((N, 1), .56), (.75 * agua)[:, None])[:, 0]; rug = rug * (1 - galao) + (.48 + .2 * n2) * galao; metal = .35 * galao
+    ouro = mix(np.broadcast_to(LATAO * F(.66), (N, 3)), LATAO_ESC, np.clip(.50 + 1.3 * n2 + .6 * n3 - .26 * tr, 0, 1)); ouro = mix(ouro, ZINABRE, .35 * sstep(.1, .3, n3)); cor = mix(cor, ouro, galao); rug = .95 + .05 * n3; rug = mix(rug[:, None], np.full((N, 1), .76), (.75 * agua)[:, None])[:, 0]; rug = rug * (1 - galao) + (.48 + .2 * n2) * galao; metal = .35 * galao
     v2 = acabar(v, n, d, bd, q, f); return dict(v=v2, f=f, q=q, cor=np.clip(cor, .0015, .9).astype(F), rug=np.clip(rug, .2, .97).astype(F), metal=metal.astype(F))
 
 
@@ -77,11 +77,11 @@ def calca(pasta):
     faixa = lat * sstep(.060, .054, np.abs(xl)); filete = lat * linha(np.abs(np.abs(xl) - .066), .0085); cos_ = sstep(5.40, 5.42, z + .02 * np.cos(np.arctan2(x, y))); s_cos = np.abs(z - 5.405); interna = np.where(z < 4.85, np.abs((np.abs(ang) - np.pi) * raio), 9.0); vinco = np.where((z < 4.9) & (y > 0), np.abs(ang - np.pi / 2) * raio, 9.0)
     cost = np.minimum(s_cos, interna); along = np.where(cost == s_cos, np.arctan2(x, y) * .5, z); velho = sstep(-.35, .1, perlin(P * F(2.3), 341)); sulco = linha(cost, .0085); lado_ = linha(np.abs(cost - .026), .0065) * pontos_costura(along, .034) * velho
     d += -.0095 * sulco + .0060 * linha(np.abs(cost - .018), .012) + .003 * lado_ + .0055 * faixa + .0050 * filete + .0040 * linha(vinco, .012) * velho
-    n1, n2, n3 = fbm(P * F(1.1), 350, 4), fbm(P * F(3.4), 351, 4), fbm(P * F(12), 352, 3); cor = np.broadcast_to(CARVAO, (N, 3)) * (1 + .30 * n2 + .25 * n3 + .12 * grao)[:, None]; joelho = np.exp(-((z - 2.95) / .45) ** 2) * sstep(-.05, .12, y); alto = sstep(.45, .85, am) * .55 + .35 * sstep(.5, .9, am2)
+    n1, n2, n3 = fbm(P * F(1.1), 350, 4), fbm(P * F(3.4), 351, 4), fbm(P * F(12), 352, 3); cor = np.broadcast_to(CARVAO, (N, 3)) * (1 + .30 * n2 + .25 * n3 + .12 * grao)[:, None]; joelho = np.exp(-((z - 2.95) / .45) ** 2) * sstep(-.05, .12, y); alto = .16 * sstep(.45, .85, am) + .10 * sstep(.5, .9, am2) + .45 * sstep(.02, .30, fbm(P * F(6.0), 338, 3))
     cor = mix(cor, CARVAO_CLARO, np.clip(.55 * alto + .45 * joelho + .30 * n1 + .10 * linha(vinco, .03), 0, .85)); vf = mix(np.broadcast_to(VINHO, (N, 3)) * (1 + .5 * n2 + .2 * n3)[:, None], VINHO_CLARO, .35 * alto); cor = mix(cor, vf, faixa * .92); roto = sstep(-.10, .06, perlin(P * F(3.1), 342)); fl = filete * roto; cor = mix(cor, mix(np.broadcast_to(LATAO * F(.6), (N, 3)), LATAO_ESC, np.clip(.5 + n2, 0, 1)), .9 * fl)
     agua = np.clip(sstep(.02, .26, fbm(P * np.array([2.2, 2.2, .7], F), 353, 4) + .35 * sstep(2.9, 1.9, z) - .05), 0, 1); cor = mix(cor, cor * F(.42), .8 * agua); ck = celular(P * F(16) + F(.8) * np.column_stack([perlin(P * F(7), 354 + i) for i in range(3)]), 357); cor = mix(cor, MOFO * F(.8), .45 * sstep(.28, .10, ck[0]) * sstep(.05, .3, n2 + .5 * n1))
     lama = np.clip(sstep(3.4, 1.7, z + 1.2 * n2 + .5 * n3) * (.45 + .7 * crista(P * F(4), 358, 3, .5, 1.5)), 0, 1); cor = mix(cor, LAMA * (1 + .3 * n3)[:, None], .62 * lama); cor = mix(cor, FULIGEM * F(.7), .7 * sulco); cor = mix(cor, CARVAO_CLARO, .4 * lado_); cor = mix(cor, col(108, 100, 92) * (.8 + .4 * n3 + .2 * grao)[:, None], .42 * desf ** 2 * sstep(-.1, .25, n3 + .1))
-    rug = .92 + .04 * n3; rug = mix(rug[:, None], np.full((N, 1), .44), (.78 * agua)[:, None])[:, 0] * (1 - .2 * fl); v2 = acabar(v, n, d, bd, q, f); return dict(v=v2, f=f, q=q, cor=np.clip(cor, .0015, .9).astype(F), rug=np.clip(rug, .2, .97).astype(F), metal=(.3 * fl).astype(F))
+    rug = .95 + .04 * n3; rug = mix(rug[:, None], np.full((N, 1), .72), (.78 * agua)[:, None])[:, 0] * (1 - .2 * fl); v2 = acabar(v, n, d, bd, q, f); return dict(v=v2, f=f, q=q, cor=np.clip(cor, .0015, .9).astype(F), rug=np.clip(rug, .2, .97).astype(F), metal=(.3 * fl).astype(F))
 
 
 if __name__ == "__main__":

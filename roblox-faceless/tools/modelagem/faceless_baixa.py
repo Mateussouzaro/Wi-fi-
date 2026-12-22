@@ -1,11 +1,11 @@
 """faceless_baixa.py — stage 1 of the game mesh (Blender): triangle budgets per piece and the cut of the face.
-Usage: blender -b --factory-startup -P faceless_baixa.py -- pasta            Story: FACELESS-MONSTRO"""
+Usage: blender -b --factory-startup -P faceless_baixa.py -- pasta [tronco,mao,...]            Story: FACELESS-MONSTRO"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, bpy, bmesh
 import faceless_malha as M
 
-B = sys.argv[sys.argv.index("--") + 1]; HCZ = 9.22; FENDA = (HCZ - .600, HCZ + .515)      # opening of the face, chin to forehead
+ARGS = sys.argv[sys.argv.index("--") + 1:]; B = ARGS[0]; SO = ARGS[1].split(",") if len(ARGS) > 1 else None; HCZ = 9.22; FENDA = (HCZ - .600, HCZ + .515)      # opening of the face, chin to forehead
 ALVO = {"mao": 2300, "pe": 1000, "tronco": 1500, "casaco_sim": 3300, "calca_sim": 1900}; QUADS_CABECA = 860
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -14,8 +14,10 @@ def salvar(nome, v, f, **k): np.savez(os.path.join(B, "red_%s.npz" % nome), v=v,
 
 
 for nome, alvo in ALVO.items():
+    if SO and nome.replace("_sim", "") not in SO: continue
     d = np.load(os.path.join(B, (nome if nome.endswith("sim") else "base_" + nome) + ".npz")); o = M.criar(nome, d["v"], d["f"]); M.reduzir(o, alvo); salvar(nome.replace("_sim", ""), *M.ler(o))
 
+if SO and "cabeca" not in SO: sys.exit(0)
 # head: quads, a clean middle line, open edges along the slit
 d = np.load(os.path.join(B, "base_cabeca.npz")); o = M.criar("cabeca", d["v"], d["f"]); M.quadri(o, QUADS_CABECA); bm = bmesh.new(); bm.from_mesh(o.data)
 for v in bm.verts:

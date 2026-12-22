@@ -20,23 +20,25 @@ def norma(x, p=97):
 
 def pele(c, m, d, v, f):
     """-> linear RGB (N,3), roughness (N)"""
-    n = S.normais(v, f); q, r = c.q, c.r; P = q + c.lado[:, None] * F(3.1) * np.array([0, 1, 0], F); N = len(v)
+    n = S.normais(v, f); q, r = c.q, c.r; P = c.P; N = len(v)
     fina, media = norma(curvatura(v, f, n, 3)), norma(curvatura(v, f, n, 26)); crista_, cava = np.clip(media, 0, 1), np.clip(-media, 0, 1); poro = np.clip(-fina, 0, 1)
-    n1, n2, n3, n4 = fbm(P * F(1.3), 201, 4), fbm(P * F(3.6), 202, 4), fbm(P * F(9.0), 203, 3), fbm(P * F(30), 204, 2); cab = c.em("cabeca"); pes = c.em("pescoco"); dedo = c.em(*A.DEDOS); mao = c.em("palma") | dedo; pe = c.em("pe", "calcanhar", "artelhos")
+    n1, n2, n3, n4 = fbm(P * F(1.3), 201, 4), fbm(P * F(3.6), 202, 4), fbm(P * F(9.0), 203, 3), fbm(P * F(30), 204, 2); cab = c.em("cabeca"); pes = sstep(-.22, .14, c.mpesc + F(.10) * n2); dedo = c.em(*A.DEDOS); mao = c.em("palma") | dedo; pe = c.em("pe", "calcanhar", "artelhos")
     # base: bloodless grey with livid (purple) and sallow (yellow green) fields
-    cor = np.broadcast_to(col(114, 113, 110), (N, 3)).copy(); cor = mix(cor, col(90, 84, 93), .62 * sstep(.02, .30, n1)); cor = mix(cor, col(112, 110, 92), .50 * sstep(.04, .30, -n1 + .25 * n2)); cor = mix(cor, col(134, 132, 128), .55 * sstep(.05, .28, n2))
+    cor = np.broadcast_to(col(108, 110, 111), (N, 3)).copy(); cor = mix(cor, col(88, 82, 95), .66 * sstep(.02, .30, n1)); cor = mix(cor, col(112, 110, 92), .50 * sstep(.04, .30, -n1 + .25 * n2)); cor = mix(cor, col(134, 132, 128), .55 * sstep(.05, .28, n2))
     cor = mix(cor, col(84, 74, 76), .55 * sstep(.13, .34, n3 + .3 * n2)); cor *= (1 + .16 * n4 + .10 * n3)[:, None].astype(F)
     # skin stretched over bone is paler and yellower
-    cor = mix(cor, col(150, 145, 134), .62 * crista_ ** 1.1); cor = mix(cor, col(66, 52, 53), .60 * cava ** 1.2)
+    cor = mix(cor, col(150, 145, 134), .62 * crista_ ** 1.1); cor = mix(cor, col(70, 57, 60), .42 * cava ** 1.2)
     if cab.any():     # the head is the palest thing in the corridor
-        z = q[:, 2] - F(A.HC[2]); y = q[:, 1] - F(A.HC[1]); ax = np.abs(q[:, 0]); g = cab * sstep(-.72, -.45, z); cor = mix(cor, col(157, 154, 149) * (1 + .22 * n2 + .12 * n3)[:, None], .70 * g)
-        cor = mix(cor, col(112, 98, 101), .55 * g * np.exp(-(((ax - .150) / .115) ** 2 + ((z - .035) / .105) ** 2)) * (y > 0)); cor = mix(cor, col(108, 92, 90), .50 * g * np.exp(-(((ax - .205) / .10) ** 2 + ((z + .30) / .15) ** 2)) * (y > 0))
-        cor = mix(cor, col(106, 88, 88), .45 * g * np.exp(-(q[:, 0] / .055) ** 2) * (y > .25) * sstep(-.66, -.45, z) * sstep(.60, .40, z) * (.6 + .4 * n3 / .3)); cor = mix(cor, col(116, 106, 92), .5 * cab * sstep(.10, -.25, y) * sstep(-.1, .35, n1 + n2 + .1))
+        z = q[:, 2] - F(A.HC[2]); y = q[:, 1] - F(A.HC[1]); ax = np.abs(q[:, 0]); g = cab * sstep(-.72, -.45, z); cor = mix(cor, col(141, 139, 135) * (1 + .26 * n2 + .14 * n3)[:, None], .70 * g)
+        cor = mix(cor, col(112, 98, 101), .36 * g * np.exp(-(((ax - .150) / .115) ** 2 + ((z - .035) / .105) ** 2)) * (y > 0)); cor = mix(cor, col(108, 92, 90), .32 * g * np.exp(-(((ax - .205) / .10) ** 2 + ((z + .30) / .15) ** 2)) * (y > 0))
+        cor = mix(cor, col(106, 88, 88), .32 * g * np.exp(-(q[:, 0] / .055) ** 2) * (y > .25) * sstep(-.66, -.45, z) * sstep(.60, .40, z) * (.6 + .4 * n3 / .3)); cor = mix(cor, col(116, 106, 92), .5 * cab * sstep(.10, -.25, y) * sstep(-.1, .35, n1 + n2 + .1))
     if pes.any(): cor = mix(cor, col(96, 86, 84), .45 * pes)
     # veins, crepe lines, creases
-    cor = mix(cor, col(60, 66, 80), .62 * m["veia"] ** .8); cor = mix(cor, col(88, 77, 72), .22 * m["rede"] * (1 - .5 * cab)); cor = mix(cor, col(47, 35, 34), .78 * np.clip(m["vale"], 0, 1) ** 1.1); cor = mix(cor, col(52, 40, 38), .45 * poro ** 1.5)
+    cor = mix(cor, col(60, 66, 80), .62 * m["veia"] ** .8); cor = mix(cor, col(88, 77, 72), .22 * m["rede"] * (1 - .5 * cab)); cor = mix(cor, col(47, 35, 34), .50 * (1 - .55 * cab) * (np.clip(m["vale"], 0, 1) * np.clip(.75 + 1.1 * n3, .25, 1)) ** 1.1); cor = mix(cor, col(56, 45, 45), .32 * poro ** 1.5)
+    cap = np.exp(-((1 - crista(P * F(5.2) + F(.35) * np.column_stack([n2, n3, n1]), 209, 1, .5, 1.0)) / .045) ** 2) * sstep(.04, .22, fbm(P * F(1.7), 210, 3)); cor = mix(cor, col(98, 62, 68), .34 * cap)      # broken capillaries under the skin
+    baixo = np.clip(sstep(2.6, .4, q[:, 2]) + mao * .8, 0, 1) * (.55 + .8 * n1); cor = mix(cor, col(84, 70, 82), np.clip(.42 * baixo, 0, 1))      # blood settled in hands and feet
     if "fenda" in m: cor = mix(cor, col(56, 40, 40), .50 * np.clip(m["fenda"], 0, 1))
-    rug = .50 + .10 * n3 + .07 * n4 - .06 * crista_; agua = sstep(.06, .30, fbm(P * np.array([2.6, 2.6, 1.1], F), 205, 3) + .15 * n3); rug = mix(rug[:, None], np.full((N, 1), .24), (.75 * agua)[:, None])[:, 0]; rug -= .10 * m["vale"]; rug -= .06 * cab
+    rug = .56 + .10 * n3 + .07 * n4 - .06 * crista_; agua = sstep(.06, .30, fbm(P * np.array([2.6, 2.6, 1.1], F), 205, 3) + .15 * n3); rug = mix(rug[:, None], np.full((N, 1), .31), (.72 * agua)[:, None])[:, 0]; rug -= .10 * m["vale"]; rug -= .06 * cab * sstep(.10, -.16, c.mpesc)
     # grime: climbs from the fingertips and from the soles
     suj = np.zeros(N, F)
     if mao.any():

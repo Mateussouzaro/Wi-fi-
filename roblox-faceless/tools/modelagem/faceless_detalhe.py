@@ -24,13 +24,17 @@ class Corpo:
     """Per vertex anatomical coordinates in the straight (unwarped) space."""
     def __init__(s, v, n, torcao):
         s.v, s.n = v, n; s.q = S.torcer(v, torcao); s.segs = A.segmentos(); s.nomes = list(s.segs); s.torcao = torcao
-        best = np.full(len(v), 1e9, F); s.seg = np.zeros(len(v), np.int16)
+        best = np.full(len(v), 1e9, F); s.seg = np.zeros(len(v), np.int16); dp, df = best.copy(), best.copy()
         cresce = {"cabeca": .33, "pescoco": .10, "coluna": .24, "ombro": .10, "coxa": .08, "bacia": .15}
         for i, nm in enumerate(s.nomes):     # nearest segment, thick regions get a head start
             a, b = s.segs[nm]; d = s.dist(a, b)[0] - next((r for k, r in cresce.items() if nm.startswith(k)), .0)
             m = d < best; best[m] = d[m]; s.seg[m] = i
+            if nm.startswith("pescoco"): dp = np.minimum(dp, d)
+            else: df = np.minimum(df, d)
+        s.mpesc = (df - dp).astype(F)        # signed margin of the neck: > 0 inside, fades its pattern into head and trunk
         s.lado = np.where(s.q[:, 0] >= 0, 1, -1).astype(F)
         s.r = s.q * np.column_stack([s.lado, np.ones(len(v)), np.ones(len(v))]).astype(F)       # mirrored to the right side
+        membro = s.em("ombro", "braco", "antebraco", "palma", *A.DEDOS, "coxa", "canela", "pe", "calcanhar", "artelhos") & ~s.em("pescoco"); s.P = s.q + (s.lado * membro)[:, None] * F(3.1) * np.array([0, 1, 0], F)      # noise space: limbs differ per side, head and trunk are continuous across x = 0
 
     def dist(s, a, b, P=None):
         P = s.q if P is None else P
@@ -99,7 +103,7 @@ def veias(c, rng):
 # ------------------------------------------------------------------ displacement --------------------------------------
 def deslocar(c, rng):
     """-> displacement (studs along the normal), dict of masks 0..1."""
-    q, r, n, N = c.q, c.r, c.n, len(c.q); d = np.zeros(N, F); vale = np.zeros(N, F); Pn = q + c.lado[:, None] * F(3.1) * np.array([0, 1, 0], F)
+    q, r, n, N = c.q, c.r, c.n, len(c.q); d = np.zeros(N, F); vale = np.zeros(N, F); Pn = c.P
     mask = {}
 
     def soma(m, val, w=1.0):
@@ -142,17 +146,17 @@ def deslocar(c, rng):
         w = .020 * perlin(Pn[m] * F(6), 71) + .006 * perlin(Pn[m] * F(23), 72); l1 = np.abs(np.hypot(u - .21, dd - .27) - .155 + w); l2 = np.abs(dd - .50 - .35 * (u - .02) ** 2 + .10 * u + w); l3 = np.abs(dd - .40 + .22 * u + w)
         ln = gs(np.minimum(np.minimum(l1, l2), l3), .0070) * (.55 + .55 * perlin(Pn[m] * F(7), 73)); soma(m, -.0078 * ln * pal); vale[m] = np.maximum(vale[m], ln * pal)
     # --- neck: loose rings and long strings
-    m = c.em("pescoco")
+    m = c.mpesc > -.20
     if m.any():
-        w = unit(V(0, .29, .64)); x = (q[m] - V(0, -.05, 8.3).astype(F)) @ w.astype(F); ang = np.arctan2(q[m, 0], q[m, 1] + .06)
+        pp = sstep(-.20, .12, c.mpesc[m] + .10 * perlin(Pn[m] * F(5), 84)); w = unit(V(0, .29, .64)); x = (q[m] - V(0, -.05, 8.3).astype(F)) @ w.astype(F); ang = np.arctan2(q[m, 0], q[m, 1] + .06)
         fo = dobras(x + .03 * np.cos(ang * 2), .105, 81, Pn[m], .60); st = crista(np.column_stack([np.cos(ang) * 6, np.sin(ang) * 6, x * 1.6]), 82, 2, .5, 2.0)
-        kf = sstep(-.25, .3, perlin(Pn[m] * F(4.5), 83)); soma(m, (fo - .8) * .0075 * kf + (st - .5) * .0125); vale[m] = np.maximum(vale[m], (1 - fo) * .6 * kf)
+        kf = sstep(-.25, .3, perlin(Pn[m] * F(4.5), 83)); soma(m, ((fo - .8) * .0075 * kf + (st - .5) * .0125) * pp); vale[m] = np.maximum(vale[m], (1 - fo) * .6 * kf * pp)
     # --- trunk: slack belly folds, drapes from the ribs to the hip, skin pulled between the vertebrae
     m = c.em("coluna", "bacia", "ombro")
     if m.any():
         x, y, z = q[m].T; fr = sstep(-.05, .10, y); ba = np.asarray(sstep(6.75, 6.25, z) * sstep(5.05, 5.40, z)); ang = np.arctan2(x, y + .12)
         fo = dobras(z + .10 * np.cos(ang * 2.0) + .05 * np.abs(x), .115, 91, Pn[m], .75); fo2 = dobras(z + .10 * np.cos(ang * 2.0), .043, 92, Pn[m], .8)
-        soma(m, (fo - .8) * .0165 * ba * (.45 + .55 * fr) + (fo2 - .8) * .0050 * ba); vale[m] = np.maximum(vale[m], (1 - fo) * ba)
+        pm = .22 + .78 * np.asarray(sstep(-.22, .24, perlin(Pn[m] * F(2.6), 95) + .5 * perlin(Pn[m] * F(6.5), 96))); ba = ba * pm; soma(m, (fo - .8) * .0135 * ba * (.45 + .55 * fr) + (fo2 - .8) * .0042 * ba); vale[m] = np.maximum(vale[m], (1 - fo) * ba * .7)
         fl = np.asarray(sstep(.16, .34, np.abs(x)) * sstep(5.4, 5.8, z) * sstep(7.4, 6.8, z)); st = crista(np.column_stack([ang * 5.0 + z * 1.1, z * .75, c.lado[m] * 4]), 93, 2, .5, 2.2)
         soma(m, (st - .5) * .0170 * fl); vale[m] = np.maximum(vale[m], (1 - st) ** 2 * fl * .7)
         co = np.asarray(sstep(-.10, -.28, y) * sstep(.42, .10, np.abs(x))); fv = dobras(z + .22 * np.abs(x), .076, 94, Pn[m], .45); soma(m, (fv - .8) * .0125 * co * sstep(.03, .10, np.abs(x)))
