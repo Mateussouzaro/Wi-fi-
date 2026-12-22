@@ -38,7 +38,7 @@ def imagem(p, cor):
 
 
 def material(k, tom=None, dec=False, luz=(1, .62, .30), forca=9.0):
-    ch = (k, tom, dec)
+    ch = (k, tom, dec) if k != "luz" else (k, luz, forca)
     if ch in MATS:
         return MATS[ch]
     m = bpy.data.materials.new(str(ch))

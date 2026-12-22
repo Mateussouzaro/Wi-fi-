@@ -46,6 +46,22 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 <= 8 luzes com sombra visíveis; StreamingEnabled; colisão em caixas próprias; <= 4 influências por vértice.
 
 ## Donos de pasta
-- **Arte:** `assets/`, `tools/modelagem/`, `docs/LICENCAS.md`. **Código:** `src/`, `tests/`, `tools/*.py`, `build.py`, `config/`.
-- Contrato dos modelos: `design/kit.md` (nome, caixa em studs, pivô, partes móveis). O código usa peça provisória quando falta o id.
-- Ids enviados: `assets/modelos/ids.json`.
+- **Arte:** `assets/`, `tools/modelagem/`, `tools/materiais/`, `docs/LICENCAS.md`. **Código:** `src/`, `tests/`, `tools/*.py`, `build.py`, `config/`.
+- Contrato dos modelos: `design/kit.md`; contrato dos materiais: `design/materiais.md`.
+
+## O que já existe (22/12/2026)
+- **Materiais:** 43 PBR + 30 decalques, `assets/materiais/materiais.json` (enviados). `tools/materiais/`.
+- **Kit do hotel:** 214 peças / 940 malhas / 283 mil triângulos, `assets/modelos/kit.json` (enviado e aprovado). Módulos
+  `tools/modelagem/kit_*.py`; `kit_previa.py` renderiza folha ou cena; `kit_enviar.py confere|envia [regex]`.
+- **Quadros e câmeras:** `quadros.py` (pinturas), `cameras.py` (imagens dos monitores e das fitas), ids em `assets/modelos/imagens.json`.
+- **Som:** `assets/audio/profissionais.json` (89 nomes, 226 gravações oficiais da Creator Store: Pro Sound Effects e APM) +
+  sintetizados do código (`tools/gerar_sons.py`, ids em `config/ids.json`). Não reenviar o que o catálogo já cobre.
+- **Fotógrafo do lugar:** `foto_lugar.lua` despeja o hotel como o servidor monta e `foto_lugar.py` renderiza qualquer ambiente
+  (`todas`, `planta:<y>`, `--luz nao` = apagão com lanterna). Rodar depois de mexer na planta: mostra buraco, peça virada, móvel flutuando.
+- **Código:** planta, hotel, portas, IA, capítulo 1, partidas (servidor) com testes locais e smoke real na versão Saved 10. Falta o cliente.
+- **Monstro:** modelo e texturas em acabamento (`tools/modelagem/faceless_*.py`).
+
+## Limites conhecidos
+- Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.
+- Os sons foram escolhidos pela ficha da gravação (ninguém ouviu ainda): o dono precisa avaliar volume e gosto no celular.
+- Universe PATCH e gamepasses davam 403 com a chave antiga: descrição pública e os 6 passes dependem do painel do dono.
