@@ -203,8 +203,8 @@ for k in range(24):
     SG.clump(g, p, V(s_, 0.2, 0.2), DOWN + V(s_ * 0.08, 0.06, 0), rng.uniform(0.9, 1.5), rng.uniform(0.07, 0.12), "cabelo", "Pelo",
              "cabelo", rng, droop=0.95, out=0.2, segs=3, embed=0.0, twist=rng.uniform(-0.6, 0.6))
 mo = SG.MASK_O
-for k in range(9):
-    x = rng.choice((-1, 1)) * rng.uniform(0.06, 0.34)
+for k in range(7):
+    x = (1 if k % 2 else -1) * rng.uniform(0.2, 0.36)
     p = V(x, mo.y + SG.m_depth(x, 0.3) + 0.03, mo.z + 0.40 + rng.uniform(-0.02, 0.05))
     g.spec = ("fix", {"Head": 1.0})
     SG.clump(g, p, V(0, 1, 0.3), DOWN + V(0, 0.12, 0), rng.uniform(0.45, 0.95), rng.uniform(0.05, 0.09), "cabelo", "Pelo",

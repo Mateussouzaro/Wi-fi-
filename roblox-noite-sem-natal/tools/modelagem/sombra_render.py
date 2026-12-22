@@ -69,15 +69,16 @@ if "mascaras" in VIS:
     bm = bmesh.new(); bm.from_mesh(sem.data)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index == body_mask_slot], context="FACES"); bm.to_mesh(sem.data); bm.free()
     corpo.hide_render = True
+    rig.data.pose_position = "REST"   # the masks sit at the rest head
     outs = []
     for var in ("costurada", "rasgando", "mandibula", "quebrada"):
         for o in sc.objects:
             if o.name.startswith("Mascara_"): o.hide_render = (o.name != "Mascara_" + var)
-        cam.location = c + Vector((0.9, 3.6, 0.35)); tgt.location = c + Vector((0, 0, -0.05)); cam.data.lens = 55
+        cam.location = c + Vector((0.8, 3.4, -0.1)); tgt.location = c + Vector((0, 0, -0.12)); cam.data.lens = 60
         p = f"{PRE}-mascara-{var}.png"; render(p, (720, 720) if not RAPIDO else (400, 400), SMP); outs.append(p)
     for o in sc.objects:
         if o.name.startswith("Mascara_"): o.hide_render = True
-    bpy.data.objects.remove(sem); corpo.hide_render = False
+    bpy.data.objects.remove(sem); corpo.hide_render = False; rig.data.pose_position = "POSE"
     from PIL import Image
     ims = [Image.open(p) for p in outs]; W = sum(i.width for i in ims)
     sheet = Image.new("RGB", (W, ims[0].height)); x = 0
@@ -87,7 +88,8 @@ if "mascaras" in VIS:
 if "garras" in VIS:
     import sombra_geo as SG
     hb = rig.pose.bones["LeftHand"]; k = rig.matrix_world @ hb.tail
-    cam.location = k + Vector((-1.2, 2.2, 0.2)); tgt.location = k + Vector((0.0, 0.0, -0.4)); cam.data.lens = 55
+    k = rig.matrix_world @ rig.pose.bones["LeftHand"].tail
+    cam.location = k + Vector((-2.2, 2.6, 0.3)); tgt.location = k + Vector((0.0, 0.2, -0.6)); cam.data.lens = 55
     render(f"{PRE}-garras.png", (900, 900) if not RAPIDO else (450, 450), SMP)
 if "andar" in VIS:
     # 3 s hunched, menacing walk in place (2 strides of 1.5 s); same bone axes the game uses (local rotations)

@@ -7,6 +7,16 @@ local A = require(RS:WaitForChild("Shared"):WaitForChild("AnimSombra"))
 local Config = require(RS.Shared:WaitForChild("Config"))
 local AG = Config.SOMBRA.AGACHAR
 local cam = workspace.CurrentCamera
+-- NOITE-SOMBRA-V3: presença (espasmos, estátua, cabeça que inclina, garras, rastejar, sons no corpo, sussurro, lanterna)
+local P = require(RS.Shared:WaitForChild("Presenca"))
+local PC = Config.PRESENCA
+A.TORTO, A.RASTEJO_BOB = PC.TORTO, PC.RASTEJAR.BOB
+local Players = game:GetService("Players")
+local rnd = Random.new()
+local function rng() return rnd:NextNumber() end
+local sons, tq, proxTique, est, eraImovel, tObs, inclSinal, proxDedos = {}, nil, 0, nil, false, 0, 1, 0
+local lanterna, brilhoBase, raioVisto = nil, nil, RaycastParams.new()
+raioVisto.FilterType = Enum.RaycastFilterType.Exclude
 
 local Ids = require(RS.Shared:WaitForChild("Ids"))
 local m, ossos, eixosLocais, raizOsso, segue, fase, t, acum = nil, {}, {}, nil, {}, 0, 0, 0
@@ -34,6 +44,18 @@ local function preparar(modelo)
 		passos.SoundGroup = game:GetService("SoundService"):FindFirstChild("Efeitos")
 		passos.Parent = corpo
 	end
+	if corpo then
+		sons = P.montarSons(corpo, PC, Ids.sons)
+		for _, k in ipairs({ "Respirar", "Correntes" }) do
+			local x = sons[k]
+			if x then
+				x.SoundGroup = game:GetService("SoundService"):FindFirstChild("Efeitos")
+				x.TimePosition = math.random() * 3
+				x:Play()
+			end
+		end
+	end
+	tq, est, tObs = nil, nil, 0
 	for _, d in ipairs(modelo:GetDescendants()) do
 		local nome = d:IsA("BasePart") and d:GetAttribute("SegueOsso")
 		local o = nome and ossos[nome]
@@ -79,21 +101,95 @@ RunService.RenderStepped:Connect(function(dt)
 		passos.PlaybackSpeed = 0.85 + math.random() * 0.2
 		passos:Play()
 	end
-	local modo = A.modo(m:GetAttribute("Estado"), vel, m:GetAttribute("Acao"))
+	local estado = m:GetAttribute("Estado")
+	local modo = A.modo(estado, vel, m:GetAttribute("Acao"), m:GetAttribute("Rastejar") == true)
+	local agora = os.clock()
+	local cabecaOsso = ossos.Head and ossos.Head.osso
+	local hpos = cabecaOsso and cabecaOsso.TransformedWorldCFrame.Position or m:GetPivot().Position + Vector3.new(0, 8, 0)
+	-- sussurro: perto e sem ser visto (fora do cone da câmera ou atrás de parede)
+	local camPos = cam.CFrame.Position
+	local distCam = (hpos - camPos).Magnitude
+	local visto = P.naVista(camPos, cam.CFrame.LookVector, hpos, PC.SUSSURRO.COS_VISTO)
+	if visto and distCam < PC.SUSSURRO.RAIO then
+		raioVisto.FilterDescendantsInstances = { m, Players.LocalPlayer.Character }
+		local hit = workspace:Raycast(camPos, hpos - camPos, raioVisto)
+		if hit then visto = false end
+	end
+	P.atualizarSussurro(sons.Sussurro, distCam, visto, PC)
+	if sons.Respirar then sons.Respirar.Volume = m:GetAttribute("Silencioso") and 0.2 or PC.SONS.RESPIRAR * (estado == "CHASE" and 1.4 or 1) end
+	-- lanterna: piscando quando ele está no cone; as rachaduras da máscara "acendem"
+	local ch = Players.LocalPlayer.Character
+	local cab = ch and ch:FindFirstChild("Head")
+	local l = cab and cab:FindFirstChild("Lanterna")
+	if l ~= lanterna then
+		if lanterna and brilhoBase then lanterna.Brightness = brilhoBase end
+		lanterna, brilhoBase = l, l and l.Brightness or nil
+	end
+	local luzM = m:FindFirstChild("LuzMascara", true)
+	local naLuz = l and l.Enabled and P.naLanterna(cab.Position, cam.CFrame.LookVector, hpos, l.Angle, l.Range * PC.LUZ.LANTERNA.ALCANCE)
+	if l and brilhoBase then l.Brightness = naLuz and brilhoBase * P.piscar(t, PC) or brilhoBase end
+	if luzM then luzM.Brightness = naLuz and PC.LUZ.MASCARA.BRILHO * (0.6 + 0.4 * math.sin(t * 5)) or 0 end
+	local hl = m:FindFirstChild("Contorno")
+	if hl then hl.OutlineTransparency = distCam < 22 and 1 or PC.LUZ.CONTORNO.TRANSP end
+	-- estátua: parado, às vezes fica PERFEITAMENTE imóvel e volta de uma vez com um estalo
+	local quieto = A.QUIETO[modo] and vel < 0.5
+	if quieto then
+		if not est or agora >= est.fim then est = P.novaEstatua(rng, PC, agora) end
+	else
+		est = nil
+	end
+	local imovel = quieto and P.imovel(est, agora)
+	if imovel then
+		eraImovel = true
+		return -- nenhum osso se mexe (nem a respiração)
+	end
+	if eraImovel then
+		eraImovel = false
+		proxTique = agora -- volta de estalo
+	end
+	-- espasmos stop-motion
+	if agora >= proxTique then
+		tq = P.novoTique(rng, PC, agora)
+		proxTique = agora + P.proximoTique(rng, PC, estado == "CHASE")
+		local som = tq.alvo == "dedos" and sons.Dedos or sons.Estalo
+		if som then
+			som.PlaybackSpeed = 0.85 + rng() * 0.4
+			som:Play()
+		end
+	end
+	-- cabeça que inclina devagar enquanto te observa
+	local frente = m:GetPivot().LookVector
+	if (quieto or modo == "andar") and P.observando(hpos, frente, camPos, PC) then
+		if tObs <= 0 then inclSinal = rng() < 0.5 and -1 or 1 end
+		tObs += d
+	else
+		tObs = math.max(0, tObs - 2 * d)
+	end
+	local tambor = nil
+	if quieto then
+		tambor = { P.tamborilar(t, 1, PC), P.tamborilar(t, 2, PC), P.tamborilar(t, 3, PC), P.tamborilar(t, 4, PC) }
+		if agora >= proxDedos and sons.Dedos then
+			proxDedos = agora + 4 / PC.TAMBORILAR.VEL
+			sons.Dedos.PlaybackSpeed = 1.1 + rng() * 0.2
+			sons.Dedos:Play()
+		end
+	end
 	local k = nil
+	if modo == "rastejar" then k = vel > 0.5 and 1 or 0 end
 	if A.PEGOU[modo] then
 		local CP = Config.PEGOU
 		local dur = ({ agarrar = CP.AGARRAR, morder = CP.MORDER, soltar = CP.SOLTAR })[modo]
 		k = (workspace:GetServerTimeNow() - (m:GetAttribute("PegarFase") or 0)) / dur
 	end
 	local pose, raiz = A.pose(modo, fase, t, k)
+	A.presenca(pose, tq, P.tiqueK(tq, agora), P.inclinacao(tObs, PC) * inclSinal, tambor)
 	A.agachar(pose, raiz, m:GetAttribute("Agachar") or 0, AG.MAX)
 	aplicar(pose, raiz)
 	for _, s in ipairs(segue) do
 		if s.parte.Transparency < 1 or s.parte.Name:sub(1, 4) == "Saco" then s.parte.CFrame = s.osso.TransformedWorldCFrame * s.off end
 	end
 	local olhos = m:FindFirstChild("LuzOlhos", true)
-	if olhos then olhos.Brightness = m:GetAttribute("Estado") == "CHASE" and 2.6 + math.sin(t * 9) * 1.2 or 1.8 end
+	if olhos then olhos.Brightness = estado == "CHASE" and PC.LUZ.OLHOS.CACA + math.sin(t * 9) * 1.0 or PC.LUZ.OLHOS.BRILHO end
 	local sino = m:FindFirstChild("Sino", true)
 	if sino then
 		-- NOITE-MEDO: o sino acelera no aviso da arrancada (atributo Sino) e fica mudo nas aparições (Silencioso)

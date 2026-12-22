@@ -14,7 +14,7 @@ local function registrar(pasta, dir, nomes)
 	end
 end
 registrar(SHARED, "ReplicatedStorage/Shared", { "Ids", "SombraRig", "VilaDados", "Config", "Mapa", "Terreno", "SombraIA", "Percepcao", "Respirar",
-	"Rodada", "Objetivos", "Textos", "Remotes", "AnimSombra", "Ambiente", "Abocanhar", "Salas", "Modo", "Diretor", "Espreita", "Camera" })
+	"Rodada", "Objetivos", "Textos", "Remotes", "AnimSombra", "Ambiente", "Abocanhar", "Salas", "Modo", "Diretor", "Espreita", "Camera", "Presenca" })
 MODS = Instance.new("Folder")
 MODS.Name = "Modules"
 MODS.Parent = game:GetService("ServerStorage")

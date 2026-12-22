@@ -10,6 +10,7 @@ local Config = require(RS.Shared.Config)
 local Mapa = require(RS.Shared.Mapa)
 local Diretor = require(RS.Shared.Diretor)
 local Espreita = require(RS.Shared.Espreita)
+local Presenca = require(RS.Shared.Presenca)
 
 --- escolhe um evento pelos pesos (rng em [0,1))
 function Medo.sortear(pesos, rng)
@@ -74,6 +75,7 @@ function Medo.criar(ctx)
 		S.ativo = true
 		S.st = Diretor.novo(CD, ctx.agora(), rng)
 		S.oport, S.espreitaAlvo, S.forcar, S.aparicao = {}, nil, nil, nil
+		S.obs, S.corrida = { n = 0 }, {}
 		attr("Tensao", 0)
 		attr("TensaoFase", "CALMA")
 		attr("EstrelaApagada", 0)
@@ -282,6 +284,15 @@ function Medo.criar(ctx)
 					j.reduzir, j.alta = plr.reduzir == true, plr.alta == true
 				end
 			end
+			-- NOITE-SOMBRA-V3: quanto tempo correu e quando parou (para "ele está olhando")
+			local cr = S.corrida and S.corrida[a.id]
+			if S.corrida then
+				if a.correndo then
+					if not cr or agora - cr.ate > 0.6 then cr = { ini = agora, ate = agora } else cr.ate = agora end
+					S.corrida[a.id] = cr
+				end
+				if cr then j.correuAte, j.correuDur = cr.ate, cr.ate - cr.ini end
+			end
 			j.visto = not a.escondido and h ~= nil and j.dist < Config.SOMBRA.VISAO.ALCANCE and (not ctx.linha or ctx.linha(h, a.pos))
 			local o = S.oport[a.id]
 			if o and o.ate > agora then j.oportunidade = o.modo else S.oport[a.id] = nil end
@@ -320,6 +331,18 @@ function Medo.criar(ctx)
 					S.diag.olhado = S.diag.olhado + 1
 				end
 				if a.visto and agora - a.visto >= ES.SOME_VISTO then s.sumir() S.aparicao = nil end
+			elseif a.tipo == "observar" then
+				local j = porId[a.alvo]
+				local olhando = j and j.olhar and not j.escondido and Espreita.olhando(j.olho, j.olhar, h, ES.OLHAR_COS)
+					and (not ctx.linha or ctx.linha(j.olho, h))
+				if not j or j.escondido then s.sumir() S.aparicao = nil
+				elseif olhando then
+					if not a.visto then a.visto = agora S.diag.olhado = S.diag.olhado + 1 end
+					a.desvio = nil
+				elseif a.visto then
+					a.desvio = a.desvio or agora
+					if agora - a.desvio >= Config.PRESENCA.OLHAR.SOME then s.sumir() S.aparicao = nil end
+				end
 			elseif a.tipo == "susto" and not a.visto then
 				local j = porId[a.alvo]
 				if not j or j.escondido then s.sumir() S.aparicao = nil -- nunca com o alvo escondido
@@ -369,6 +392,28 @@ function Medo.criar(ctx)
 		s.espreita = { id = j.id, ponto = ea.ponto, alvoPos = j.pos, olhando = olhando, dist = j.dist, dur = ea.fim - agora }
 	end
 
+	--- NOITE-SOMBRA-V3 "ele está olhando": parado sob o poste ATRÁS de quem correu (o poste morre); some quando a pessoa
+	--- desvia o olhar depois de vê-lo (na próxima olhada ele não está mais lá) ou no fim de OLHAR.DUR -> true
+	function S.observar(j)
+		local O = Config.PRESENCA.OLHAR
+		local s = sombra()
+		if not (s and s.aparecer and j and j.olhar) or j.escondido then return false end
+		local postes = {}
+		for _, r in ipairs(ctx.Vila and ctx.Vila.postes or {}) do if r.pos then table.insert(postes, r) end end
+		local poste = Presenca.posteAtras(postes, j.pos, j.olhar, Config.PRESENCA)
+		if not poste then return false end
+		local agora = ctx.agora()
+		local para = Vector3.new(j.pos.X - poste.pos.X, 0, j.pos.Z - poste.pos.Z).Unit
+		local p = Vector3.new(poste.pos.X, 0, poste.pos.Z) + para * 1.5
+		if not s.aparecer(CFrame.lookAt(p, Vector3.new(j.pos.X, 0, j.pos.Z)), "observar", agora + O.DUR) then return false end
+		if poste.luz then poste.luz.Enabled = false end -- o poste morre
+		S.aparicao = { tipo = "observar", alvo = j.id, poste = poste }
+		S.obs = S.obs or { n = 0 }
+		S.obs.n, S.obs.ultimo = (S.obs.n or 0) + 1, agora
+		S.diag.observar = (S.diag.observar or 0) + 1
+		return true
+	end
+
 	--- força uma espreita em j (diretor ou smoke)
 	function S.espreitar(id, dur)
 		local agora = ctx.agora()
@@ -409,6 +454,12 @@ function Medo.criar(ctx)
 				todos({ evento = "pico", dur = CD.PICO })
 			elseif c.tipo == "alivio" then
 				todos({ evento = "alivio" })
+			end
+		end
+		-- NOITE-SOMBRA-V3: "ele está olhando" (fora do diretor: raro, com recarga e teto por partida; nunca no smoke pausado)
+		if not S.pausado and not S.aparicao and not S.espreitaAlvo and not S.forcar and S.livre() then
+			for _, j in ipairs(js) do
+				if Presenca.podeObservar(j, S.obs or { n = 0 }, agora, Config.PRESENCA, rng) and S.observar(j) then break end
 			end
 		end
 		if S.st.fase ~= antes then table.insert(S.diag.fases, S.st.fase) if #S.diag.fases > 30 then table.remove(S.diag.fases, 1) end end

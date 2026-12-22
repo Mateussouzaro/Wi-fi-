@@ -117,7 +117,7 @@ local frente = S.pos + Vector3.new(0, 3, -30)
 mover(A, frente)
 mover(B, Vector3.new(150, 3, 150))
 for k = 1, 16 do MOCK_TIME = 200 + k * 0.1 S.tique() end
-check(S.ia.estado == "CHASE" and S.modelo:GetAttribute("Mascara") == "mandibula", "jogador à vista -> CHASE (" .. S.ia.estado .. ")")
+check(S.ia.estado == "CHASE" and S.modelo:GetAttribute("Mascara") == (S.modelo:GetAttribute("Rastejar") and "quebrada" or "mandibula"), "jogador à vista -> CHASE (" .. S.ia.estado .. ")")
 check(D.sombra and S.diag.caminhos > 0, "caminho calculado (" .. S.diag.caminhos .. ")")
 for _ = 1, 30 do S.passo(1 / 30) end
 check((S.pos - Vector3.new(0, 0, -60)).Magnitude > 1, "o Sombra se move na perseguição")

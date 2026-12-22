@@ -317,7 +317,7 @@ VALID = {
 	StringValue = set(COMMON .. "Value"), IntValue = set(COMMON .. "Value"), NumberValue = set(COMMON .. "Value"), BoolValue = set(COMMON .. "Value"), CFrameValue = set(COMMON .. "Value"), ObjectValue = set(COMMON .. "Value"), Vector3Value = set(COMMON .. "Value"),
 	Tool = set(COMMON .. "ToolTip CanBeDropped RequiresHandle Grip ManualActivationOnly Enabled TextureId"),
 	Beam = set(COMMON .. "Attachment0 Attachment1 FaceCamera Width0 Width1 LightEmission LightInfluence Segments Color Transparency Texture TextureSpeed TextureLength TextureMode CurveSize0 CurveSize1 Enabled ZOffset Brightness"),
-	Sound = set(COMMON .. "SoundId Looped Volume Playing PlaybackSpeed RollOffMaxDistance RollOffMinDistance TimePosition SoundGroup RollOffMode"),
+	Sound = set(COMMON .. "SoundId Looped Volume Playing IsPlaying PlaybackSpeed RollOffMaxDistance RollOffMinDistance TimePosition SoundGroup RollOffMode"),
 	Camera = set(COMMON .. "CFrame FieldOfView CameraType CameraSubject Focus"),
 	ColorCorrectionEffect = set(COMMON .. "Enabled TintColor Saturation Contrast Brightness"),
 	RemoteEvent = set(COMMON), RemoteFunction = set(COMMON .. "OnServerInvoke OnClientInvoke"), BindableEvent = set(COMMON), BindableFunction = set(COMMON .. "OnInvoke"),
@@ -473,8 +473,8 @@ function Inst.GetExtentsSize(o) local _, s = o:GetBoundingBox() return s end
 function Inst.SetNetworkOwner() end
 -- like Roblox: the humanoid sits on the seat (seat.Occupant, humanoid.SeatPart)
 function Inst.Sit(seat, hum) if hum then rawget(seat, "_p").Occupant = hum hum.SeatPart = seat end end
-function Inst.Play() end
-function Inst.Stop() end
+function Inst.Play(o) local p = rawget(o, "_p") if p then p.IsPlaying = true end end
+function Inst.Stop(o) local p = rawget(o, "_p") if p then p.IsPlaying = false end end
 function Inst.Clear() end
 -- WILD-REGIAO1-FIX: só materiais de Terrain (o servidor real recusa Pebble no SetMaterialColor e troca em silêncio no WriteVoxels)
 local TERRENO_OK = {}

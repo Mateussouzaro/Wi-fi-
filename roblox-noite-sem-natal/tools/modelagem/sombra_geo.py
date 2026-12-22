@@ -110,7 +110,7 @@ def coat_pts(th):
             V(math.sin(th) * 1.00, math.cos(th) * 0.76, 3.30))
 
 
-HAT_PATH = [p + DZ_HEAD for p in (V(0, 0.80, 7.60), V(0.04, 0.76, 8.02), V(-0.10, 0.64, 8.40), V(-0.48, 0.52, 8.52),
+HAT_PATH = [p + DZ_HEAD + V(0, -0.03, 0.13) for p in (V(0, 0.80, 7.60), V(0.04, 0.76, 8.02), V(-0.10, 0.64, 8.40), V(-0.48, 0.52, 8.52),
                                    V(-0.84, 0.44, 8.26), V(-1.00, 0.40, 7.86), V(-1.04, 0.38, 7.40), V(-1.02, 0.40, 6.90))]
 HAT_R = [0.44, 0.39, 0.31, 0.23, 0.16, 0.11, 0.075, 0.045]
 
@@ -563,15 +563,15 @@ def hat(g, rng):
     band.append(band[0])
     loft_rings(g, band, col("faixa", 0.0, 0.5), MI["Gorro"], ref_pts=[base] * 5, sign=1)
     trims = []
-    for row, (rr, dz, n) in enumerate(((0.58, 0.08, 18), (0.6, -0.02, 20), (0.57, -0.11, 16))):
+    for row, (rr, dz, n) in enumerate(((0.58, 0.08, 18), (0.6, -0.01, 20))):
         for k in range(n):
             t = 2 * math.pi * (k + 0.5 * row) / n + rng.uniform(-0.08, 0.08)
             ring_dir = V(math.cos(t), math.sin(t) * 0.95, 0)
             p = base + ring_dir * (rr - 0.07) + V(0, 0, dz)
             trims.append((p, ring_dir + V(0, 0, rng.uniform(-0.3, 0.5))))
     for p, nrm in trims:
-        clump(g, p, nrm, V(0, 0, -1), rng.uniform(0.22, 0.32), rng.uniform(0.19, 0.25), "faixa", "Gorro", "cinza", rng,
-              droop=0.3, out=0.8, embed=0.0, twist=rng.uniform(-0.6, 0.6))
+        clump(g, p, nrm, V(0, 0, -1), rng.uniform(0.15, 0.22), rng.uniform(0.16, 0.22), "faixa", "Gorro", "cinza", rng,
+              droop=0.25, out=0.85, embed=0.0, twist=rng.uniform(-0.6, 0.6))
     # pom-pom
     g.spec = ("fix", {"HatTip2": 1.0})
     pc = path[-1] + V(0.0, 0.0, -0.14)

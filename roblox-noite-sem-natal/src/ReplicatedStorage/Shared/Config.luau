@@ -43,7 +43,7 @@ Config.CAIDO = {
 
 Config.SOMBRA = {
 	TICK = 0.1, -- IA a 10 Hz
-	ESCALA = 0.86, -- o rig tem 9,8 studs com o gorro; as portas têm 8,1
+	ESCALA = 0.86, -- v3: o rig tem ~12 unidades (~10,4 studs em pé; ~11 com o gorro); as portas têm 8,1
 	VEL = { IDLE = 0, PATROL = 7.5, INVESTIGATE = 10.5, CHASE = 16, SEARCH = 8.5, RETURN = 9.5, STALK = 8, ARRANQUE = 23 },
 	GIRO = 6, -- rad/s
 	VISAO = {
@@ -75,7 +75,7 @@ Config.SOMBRA = {
 	-- agente do PathfindingService: sonda real (production/qa/noite-portas-sonda.json) achou 20/20 portas com 1,5/5 e só
 	-- 6/20 com 2,2/7,2 (as portas têm 3,9-4,5 de vão; o navmesh é de 4 studs). O corpo passa agachado (AnimSombra).
 	PATH = { RAIO = 1.5, ALTURA = 5, ESPACO = 5 },
-	AGACHAR = { DIST = 3.2, MAX = 0.32 }, -- studs da porta onde ele se curva; inclinação máxima (rad) do tronco
+	AGACHAR = { DIST = 4.2, MAX = 0.75 }, -- v3 (10,5 studs): dobra-se inteiro para passar nas portas de 8,1; -- studs da porta onde ele se curva; inclinação máxima (rad) do tronco
 }
 
 Config.RESPIRAR = {
@@ -143,8 +143,8 @@ Config.PEGOU = {
 	MORDER = 1.1, -- s: vira a vítima para a máscara, troca para a mandíbula e morde
 	SOLTAR = 0.7, -- s: corte para preto, o corpo se desfaz e cai
 	TIMEOUT = 4.0, -- s: trava de segurança, a sequência nunca passa disto
-	MAO = { 0.7, 5.4, -3.0 }, -- ponto da mão direita no espaço do modelo (sem escala): peito, à frente
-	MASCARA = { 0, 7.0, -1.2 }, -- centro da máscara no espaço do modelo (sem escala): a vítima olha para ela
+	MAO = { 0.7, 9.9, -5.4 }, -- ponto da mão direita no espaço do modelo (sem escala; v3 medido no rig: sombra_pose.py)
+	MASCARA = { 0.3, 9.55, -2.6 }, -- centro da máscara no espaço do modelo (sem escala): a vítima olha para ela
 	SOLTAR_DIST = 3.2, -- studs à frente dos pés do Sombra onde o corpo cai
 	RESTOS = 8, -- s até os pedaços sumirem
 	IMPULSO = 12, -- studs/s dos pedaços ao se desfazer
@@ -236,6 +236,30 @@ Config.CAMERA = {
 	TRANSICAO = 0.4, -- s: troca de câmera (esconderijo/pegou/caído -> primeira) sem salto
 	-- vinheta vermelha de perigo: só perto de verdade (invisível com ele longe)
 	VINHETA = { LONGE = 38, PERTO = 8, MAX = 0.75, CACA = 0.2, CACA_DIST = 45 },
+}
+
+-- NOITE-SOMBRA-V3: a presença do Sombra (Shared/Presenca + AnimSombra + Sombra.client). Só corpo, luz e som: a IA, a
+-- detecção e as velocidades NÃO mudam (o rastejar é troca de postura na mesma velocidade da perseguição).
+Config.PRESENCA = {
+	-- espasmos "stop-motion": a cabeça/dedos pulam para um ângulo, seguram e voltam de estalo (s entre eles; rad)
+	TIQUE = { MIN = 1.2, MAX = 5.0, MIN_CACA = 0.7, MAX_CACA = 2.4, DUR = { 0.08, 0.24 }, CABECA = 0.38, DEDOS = 0.55, OMBRO = 0.18 },
+	ESTATUA = { CHANCE = 0.55, DUR = { 3.0, 7.5 }, INTERVALO = { 4.0, 10.0 } }, -- parado: perfeitamente imóvel e volta de uma vez
+	INCLINAR = { MAX = 1.5, TEMPO = 2.4, DIST = 45, COS = 0.5 }, -- rad (~86°) ao te observar; s para chegar; studs; cone dele
+	TORTO = 0.2, -- rad: o pescoço quebrado de sempre
+	TAMBORILAR = { VEL = 6.5, AMP = 0.4 }, -- toques/s e rad das garras tamborilando parado
+	-- perseguição de quatro: decide uma vez por perseguição (depois do aviso), levanta perto ou depois de MAX s
+	RASTEJAR = { CHANCE = 0.45, MIN_DIST = 24, LEVANTAR = 13, MAX = 9, BOB = -3.6 },
+	SUSSURRO = { RAIO = 20, VOL = 0.5, COS_VISTO = 0.6 }, -- studs; volume máx; cone da câmera em que ele conta como visto
+	-- "ele está olhando": depois de correr, ao olhar para trás ele está parado sob um poste apagado; na próxima olhada sumiu
+	OLHAR = { CORRIDA = 2.0, JANELA = 4.0, DIST = { 38, 90 }, ATRAS_COS = 0.3, CHANCE = 0.3, RECARGA = 70, MAX = 2, DUR = 16,
+		SOME = 0.4, DIST_SOMBRA = 45 },
+	LUZ = {
+		OLHOS = { COR = { 255, 22, 16 }, ALCANCE = 6, BRILHO = 2.0, CACA = 3.2 }, -- Neon + PointLight pequena (não ilumina o corpo)
+		MASCARA = { COR = { 255, 70, 40 }, ALCANCE = 3.5, BRILHO = 0.8 }, -- rachaduras "acendem" na luz da lanterna
+		CONTORNO = { COR = { 150, 176, 224 }, TRANSP = 0.88 }, -- aro frio da lua: silhueta contra a névoa (Highlight)
+		LANTERNA = { PISCAR = 0.3, ALCANCE = 1.0 }, -- brilho mínimo (fração) ao piscar; fração do Range da lanterna
+	},
+	SONS = { RESPIRAR = 0.6, CORRENTES = 0.3, ESTALO = 0.9, DEDOS = 0.4, AVISO = 1.2, ROLL = { 6, 70 } },
 }
 
 return Config

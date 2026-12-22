@@ -119,3 +119,13 @@ mascara_mandibula 121479654498395 · saco 135588057145352 (5,5k tris: saco, corr
   câmera" (Desligado/Baixo/Normal, padrão Baixo); Reduzir sustos limita. Trocas de câmera misturam em 0,4 s.
 - Testes: tests/test_camera.lua (39: idempotência sem deriva, prova do bug antigo, limites, lobby, configurações, vinheta).
 - Não conferido no celular: sensação do balanço Baixo, leitura da noite no lobby.
+
+## PAUSADO (2026-12-22) — o dono pediu outro jogo
+- **No ar:** versão 15 (capítulo 1, lobby com ônibus 1-3, primeira pessoa, passe de medo, câmera estável). Usa o Sombra v2.
+- **Salvo e NÃO publicado: Sombra v3.** Modelo, máscara quebrada, sons do corpo e apresentação (`Shared/Presenca.luau`,
+  `AnimSombra`, rastejar, trancos). Testes offline: 1696 checks, 0 falhas.
+- **ATENÇÃO antes de publicar este HEAD:** o v3 ainda não foi enviado ao Roblox. `assets/modelos/ids.json` aponta para o v2,
+  mas `SombraRig.luau` já tem a pose de repouso do v3. Enviar corpo + máscaras do v3 e atualizar os ids primeiro.
+- **Falta no v3:** envio e sonda no servidor, passes de ajuste nas fotos, checagens novas no smoke real, publicar.
+- **Depois:** Floresta, Fábrica, Mansão, Subsolo; capítulos 2-5; 4 finais; sensibilidade do toque na primeira pessoa;
+  `test_boot` ("gancho mede o encaixe da porta") falha às vezes (~1 em 5).

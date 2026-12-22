@@ -173,6 +173,10 @@
   ],
   "ZIndexBehavior": [
    "Sibling"
+  ],
+  "HighlightDepthMode": [
+   "AlwaysOnTop",
+   "Occluded"
   ]
  },
  "classes": [
@@ -190,6 +194,7 @@
   "Folder",
   "Frame",
   "GuiService",
+  "Highlight",
   "HttpService",
   "ImageLabel",
   "InsertService",
@@ -275,6 +280,7 @@
   "CurveSize1",
   "Decoration",
   "Density",
+  "DepthMode",
   "DevCameraOcclusionMode",
   "DevTouchCameraMode",
   "DisplayDistanceType",
@@ -286,7 +292,9 @@
   "Enabled",
   "Face",
   "FieldOfView",
+  "FillColor",
   "FillDirection",
+  "FillTransparency",
   "FilterType",
   "Focus",
   "Font",
@@ -319,6 +327,8 @@
   "Octave",
   "OnInvoke",
   "Orientation",
+  "OutlineColor",
+  "OutlineTransparency",
   "PaddingBottom",
   "PaddingTop",
   "Parent",
@@ -371,6 +381,7 @@
   "TextureID",
   "Thickness",
   "TileSize",
+  "TimePosition",
   "TintColor",
   "ToolTip",
   "TopSurface",

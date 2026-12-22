@@ -1,100 +1,100 @@
 {
  "modelo": "O Sombra",
  "historia": "NOITE-SOMBRA",
- "tris_corpo": 14928,
+ "tris_corpo": 13627,
  "influencias_max": 4,
- "altura_studs": 8.5,
+ "altura_studs": 10.81,
  "frente": "Blender +Y = Roblox -Z (antes do upload)",
  "partes_corpo": {
   "Sombra_Olhos": {
-   "tris": 200,
+   "tris": 128,
    "caixa_min_blender": [
-    -2.059,
-    0.151,
-    2.783
+    -1.337,
+    0.372,
+    4.844
    ],
    "caixa_max_blender": [
-    2.084,
-    1.225,
-    7.447
+    1.361,
+    1.383,
+    11.119
    ]
   },
   "Sombra_Pelo": {
-   "tris": 4442,
+   "tris": 4461,
    "caixa_min_blender": [
-    -2.132,
-    -0.294,
-    0.649
+    -1.369,
+    -0.211,
+    0.005
    ],
    "caixa_max_blender": [
-    2.157,
-    1.628,
-    7.766
+    1.406,
+    1.837,
+    11.537
    ]
   },
   "Sombra_Casaco": {
-   "tris": 4928,
+   "tris": 4324,
    "caixa_min_blender": [
-    -2.397,
-    -1.041,
-    0.971
+    -1.492,
+    -0.91,
+    1.506
    ],
    "caixa_max_blender": [
-    2.372,
-    1.537,
-    6.78
+    1.495,
+    1.421,
+    10.18
    ]
   },
   "Sombra_Metal": {
-   "tris": 528,
+   "tris": 504,
    "caixa_min_blender": [
-    -0.745,
-    -0.52,
-    0.265
+    -0.64,
+    -0.42,
+    1.215
    ],
    "caixa_max_blender": [
-    0.745,
-    0.625,
-    4.715
+    0.64,
+    0.525,
+    7.575
    ]
   },
   "Sombra_Botas": {
-   "tris": 1436,
+   "tris": 1008,
    "caixa_min_blender": [
-    -0.717,
-    -0.37,
-    0.0
+    -0.626,
+    -0.41,
+    0.055
    ],
    "caixa_max_blender": [
-    0.717,
-    0.95,
-    1.5
+    0.626,
+    0.678,
+    2.338
    ]
   },
   "Sombra_Gorro": {
-   "tris": 1582,
+   "tris": 1390,
    "caixa_min_blender": [
-    -1.341,
-    0.039,
-    6.966
+    -1.257,
+    0.441,
+    10.307
    ],
    "caixa_max_blender": [
-    0.799,
-    1.547,
-    8.758
+    0.693,
+    1.798,
+    12.574
    ]
   },
   "Sombra_Mascara": {
    "tris": 1812,
    "caixa_min_blender": [
     -0.369,
-    0.902,
-    6.612
+    1.242,
+    10.292
    ],
    "caixa_max_blender": [
     0.369,
-    1.163,
-    7.783
+    1.501,
+    11.463
    ]
   }
  },
@@ -104,12 +104,12 @@
    "tamanho_roblox": [
     0.739,
     1.171,
-    0.261
+    0.259
    ],
    "centro_caixa_relativo_osso_Head_roblox": [
     0.0,
-    -0.337,
-    -0.5648
+    -0.3701,
+    -0.7886
    ]
   },
   "rasgando": {
@@ -117,12 +117,12 @@
    "tamanho_roblox": [
     0.739,
     1.178,
-    0.289
+    0.287
    ],
    "centro_caixa_relativo_osso_Head_roblox": [
     0.0,
-    -0.3244,
-    -0.5575
+    -0.3575,
+    -0.7812
    ]
   },
   "mandibula": {
@@ -130,12 +130,25 @@
    "tamanho_roblox": [
     0.739,
     1.192,
-    0.673
+    0.671
    ],
    "centro_caixa_relativo_osso_Head_roblox": [
     0.0,
-    -0.1411,
-    -0.5011
+    -0.175,
+    -0.7223
+   ]
+  },
+  "quebrada": {
+   "tris": 1356,
+   "tamanho_roblox": [
+    0.839,
+    1.171,
+    0.414
+   ],
+   "centro_caixa_relativo_osso_Head_roblox": [
+    -0.0503,
+    -0.2954,
+    -0.7675
    ]
   }
  },

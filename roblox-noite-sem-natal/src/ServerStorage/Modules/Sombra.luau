@@ -11,6 +11,7 @@ local Percepcao = require(RS.Shared.Percepcao)
 local Mapa = require(RS.Shared.Mapa)
 local Ids = require(RS.Shared.Ids)
 local AnimSombra = require(RS.Shared.AnimSombra)
+local Presenca = require(RS.Shared.Presenca)
 
 local function silhuetaReserva(m)
 	-- reserva de Parts se a malha não carregar: figura alta e curvada, casaco vinho, máscara de porcelana
@@ -44,7 +45,7 @@ function Sombra.montar(raiz, Modelos, cf)
 	end
 	pcall(function() m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent end)
 	-- máscaras variantes (o corpo já tem a costurada em Sombra_Mascara) e o saco, no mesmo referencial do corpo
-	for _, k in ipairs({ "rasgando", "mandibula" }) do
+	for _, k in ipairs({ "rasgando", "mandibula", "quebrada" }) do
 		local mm = Modelos and Modelos.colocar("mascara_" .. k, cf, m, "Mascara_" .. k)
 		if mm then
 			for _, d in ipairs(mm:GetDescendants()) do
@@ -70,13 +71,23 @@ function Sombra.montar(raiz, Modelos, cf)
 			info.ossos = info.ossos + 1
 		end
 	end
+	-- NOITE-SOMBRA-V3: luz só nos olhos (Neon + PointLight pequena), brilho das rachaduras desligado (a lanterna acende no
+	-- cliente), aro frio da lua como contorno; o corpo nunca é iluminado por ele mesmo
+	local LZ = Presenca.luzes(Config.PRESENCA)
+	local function aplicar(inst, props) for k, v in pairs(props) do inst[k] = v end return inst end
 	local olhos = m:FindFirstChild("Sombra_Olhos", true)
 	if olhos then
-		olhos.Material, olhos.Color = Enum.Material.Neon, Color3.fromRGB(255, 26, 26)
-		local l = Instance.new("PointLight")
-		l.Name = "LuzOlhos"
-		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 30, 30), 9, 2.2, false
-		l.Parent = olhos
+		olhos.Material, olhos.Color = Enum.Material.Neon, LZ.olhos.Color
+		olhos.CastShadow = false
+		aplicar(Instance.new("PointLight"), LZ.olhos).Parent = olhos
+	end
+	local masc = m:FindFirstChild("Sombra_Mascara", true)
+	if masc then aplicar(Instance.new("PointLight"), LZ.mascara).Parent = masc end
+	local hl = aplicar(Instance.new("Highlight"), LZ.contorno)
+	pcall(function() hl.DepthMode = Enum.HighlightDepthMode.Occluded end)
+	hl.Adornee, hl.Parent = m, m
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("MeshPart") and d.Name:sub(1, 7) == "Sombra_" and d ~= olhos then d.CastShadow = true end
 	end
 	local root = m:FindFirstChild("RootPart", true)
 	if not root then
@@ -95,10 +106,18 @@ function Sombra.montar(raiz, Modelos, cf)
 	pcall(function() som.RollOffMode = Enum.RollOffMode.InverseTapered end)
 	som.Parent = root or m
 	if som.SoundId ~= "" then som.Playing = true end
+	-- aviso do rastejar (servidor toca ao cair de quatro: todos ouvem de onde ele está)
+	local av = Instance.new("Sound")
+	av.Name = "AvisoRastejar"
+	av.SoundId = (Ids.sons.aviso_rastejar or 0) ~= 0 and ("rbxassetid://" .. Ids.sons.aviso_rastejar) or ""
+	av.Volume, av.RollOffMinDistance, av.RollOffMaxDistance = Config.PRESENCA.SONS.AVISO, 10, 160
+	pcall(function() av.RollOffMode = Enum.RollOffMode.InverseTapered end)
+	av.Parent = root or m
 	m:SetAttribute("Estado", "IDLE")
 	m:SetAttribute("Mascara", "costurada")
 	m:SetAttribute("Vel", 0)
 	m:SetAttribute("Acao", "")
+	m:SetAttribute("Rastejar", false)
 	return m, info
 end
 
@@ -117,6 +136,7 @@ function Sombra.criar(ctx)
 	S.checouPendente, S.cmd = nil, { estado = "IDLE", vel = 0 }
 	S.preso = { t = 0, pos = inicio, n = 0 }
 	S.congelado = false
+	S.rastejo = Presenca.novoRastejo()
 
 	local function setAttr(k, v) if S.modelo:GetAttribute(k) ~= v then S.modelo:SetAttribute(k, v) end end
 
@@ -124,7 +144,7 @@ function Sombra.criar(ctx)
 		setAttr("Mascara", k)
 		local base = S.modelo:FindFirstChild("Sombra_Mascara", true)
 		if base then base.Transparency = (k == "costurada") and 0 or 1 end
-		for _, v in ipairs({ "rasgando", "mandibula" }) do
+		for _, v in ipairs({ "rasgando", "mandibula", "quebrada" }) do
 			for _, d in ipairs(S.modelo:GetDescendants()) do
 				if d.Name == "MascaraVariante_" .. v then d.Transparency = (k == v) and 0 or 1 end
 			end
@@ -213,6 +233,8 @@ function Sombra.criar(ctx)
 		S.token += 1
 		S.waypoints, S.wi, S.destino, S.rota, S.vel = {}, 1, nil, nil, 0
 		S.modelo:PivotTo(cf)
+		S.rastejo.ativo = false
+		setAttr("Rastejar", false)
 		setAttr("Vel", 0)
 		setAttr("Agachar", 0)
 		setAttr("Acao", modo)
@@ -329,7 +351,18 @@ function Sombra.criar(ctx)
 		end
 		if agora >= S.pausaAte and (S.acao == "porta" or S.acao == "pegar") then S.acao = "" end
 		if not c.checar and S.acao == "procurar" and not m.checando then S.acao = "" end
-		mascara(c.mascara)
+		-- NOITE-SOMBRA-V3: perseguição de quatro (só postura: a velocidade é a mesma do comando da IA)
+		local alvoP = m.alvo and porId[m.alvo]
+		local _, ev = Presenca.rastejar(S.rastejo, { estado = c.estado, dist = alvoP and (alvoP.pos - S.pos).Magnitude or nil,
+			telegrafo = c.telegrafo, agachar = S.modelo:GetAttribute("Agachar") or 0, pegando = S.pegando ~= nil, aparicao = S.aparicao ~= nil },
+			Config.PRESENCA, agora, ctx.rng)
+		if ev == "entrar" then
+			S.diag.rastejos = (S.diag.rastejos or 0) + 1
+			local av = S.modelo:FindFirstChild("AvisoRastejar", true)
+			if av and av.SoundId ~= "" then av:Play() end
+		end
+		setAttr("Rastejar", S.rastejo.ativo)
+		mascara(S.rastejo.ativo and "quebrada" or c.mascara)
 		setAttr("Estado", c.estado)
 		local ac = (c.olhar and S.acao == "") and "olhar" or S.acao
 		if c.telegrafo then ac = "rasgar" elseif c.congelar then ac = "espiar" end -- NOITE-MEDO: aviso da arrancada; olhado na espreita
@@ -414,6 +447,8 @@ function Sombra.criar(ctx)
 		S.waypoints, S.wi, S.destino, S.rota, S.vel = {}, 1, nil, nil, 0
 		S.diag.pegadas = (S.diag.pegadas or 0) + 1
 		S.modelo:PivotTo(S.cf())
+		S.rastejo.ativo = false
+		setAttr("Rastejar", false)
 		mascara("mandibula")
 		setAttr("Vel", 0)
 		setAttr("Agachar", 0)
@@ -442,6 +477,8 @@ function Sombra.criar(ctx)
 		S.congelado = false
 		S.pegando = nil
 		S.aparicao, S.espreita = nil, nil
+		S.rastejo = Presenca.novoRastejo()
+		setAttr("Rastejar", false)
 		setAttr("Silencioso", false)
 		S.pos, S.yaw = pos or inicio, 0
 		S.ia = IA.nova(C, ctx.agora(), ctx.rng)
