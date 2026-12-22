@@ -1,0 +1,105 @@
+-- Modelos: devolve qualquer peça do kit pronta para usar (Story: FACELESS-SISTEMAS). Primeiro o molde enviado, que já vem no arquivo do
+-- lugar em ServerStorage/Kit (build.py, sem InsertService); sem molde, a peça provisória de blocos do mesmo tamanho (Provisorio).
+-- As malhas não têm colisão: quem segura o jogador são as caixas de Shared/Planta. O monstro (malha com ossos) vem por Ids.modelos.
+local Modelos = {}
+local RS = game:GetService("ReplicatedStorage")
+local SS = game:GetService("ServerStorage")
+local CollectionService = game:GetService("CollectionService")
+local Shared = RS:WaitForChild("Shared")
+local Kit = require(Shared.Kit)
+local Acab = require(Shared.Acabamentos)
+local Art = require(Shared.Articulacoes)
+local Provisorio = require(script.Parent.Provisorio)
+
+Modelos.estado = { malha = {}, provisoria = {} } -- chave -> quantas peças de cada tipo foram colocadas
+
+--- molde enviado da chave (com o estrago pedido ou a base) ou nil
+function Modelos.molde(chave, e)
+	local kit = SS:FindFirstChild("Kit")
+	if not kit then return nil end
+	return (e and kit:FindFirstChild(chave .. "_" .. e)) or kit:FindFirstChild(chave)
+end
+
+local function parte(p, esc, cf, m, sombra)
+	local x = Instance.new("Part")
+	x.Name = p.nome .. "__" .. p.material
+	x.Anchored, x.CanCollide, x.CanTouch, x.CanQuery = true, false, false, false
+	x.CastShadow = sombra
+	if p.forma ~= "Block" then x.Shape = Enum.PartType[p.forma] end
+	x.Size = p.tam * esc
+	x.CFrame = cf * CFrame.new(p.cf.Position * esc) * p.cf.Rotation
+	x.TopSurface, x.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	Acab.vestir(x, p.material, p.cor)
+	x.Parent = m
+	return x
+end
+
+--- monta uma lista de blocos (Provisorio.resolver) num Model com o pivô em cf
+function Modelos.blocos(lista, cf, nome, esc)
+	local m = Instance.new("Model")
+	m.Name = nome
+	esc = esc or 1
+	for _, p in ipairs(lista) do
+		local vol = p.tam.X * p.tam.Y * p.tam.Z * esc ^ 3
+		parte(p, esc, cf, m, vol > 0.4 and p.nome:sub(1, 3) ~= "Luz")
+	end
+	m.WorldPivot = cf
+	return m
+end
+
+--- coloca uma peça do kit: opts = { e = estrago, esc = escala, nome =, tingir = { [material] = Color3 } } -> Model
+function Modelos.criar(chave, cf, pai, opts)
+	opts = opts or {}
+	local molde = Modelos.molde(chave, opts.e)
+	local m
+	if molde then
+		m = molde:Clone()
+		if opts.esc and opts.esc ~= 1 then m:ScaleTo(opts.esc) end
+		m:PivotTo(cf)
+		Modelos.estado.malha[chave] = (Modelos.estado.malha[chave] or 0) + 1
+	else
+		local l = Provisorio.pecas(chave, opts.e)
+		if not l then return nil end
+		m = Modelos.blocos(l, cf, chave, opts.esc)
+		Modelos.estado.provisoria[chave] = (Modelos.estado.provisoria[chave] or 0) + 1
+	end
+	m.Name = opts.nome or chave
+	m:SetAttribute("Peca", chave)
+	if opts.tingir then
+		for _, p in ipairs(m:GetChildren()) do
+			local mat = p.Name:match("__(.+)$")
+			if mat and opts.tingir[mat] then Acab.tingirMalha(p, mat, opts.tingir[mat]) end
+		end
+	end
+	if Art.DEFS[chave] then
+		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		CollectionService:AddTag(m, "Articulado")
+	end
+	m.Parent = pai
+	return m
+end
+
+--- a peça existe no kit (enviada ou provisória)?
+function Modelos.existe(chave) return Kit[chave] ~= nil and (Modelos.molde(chave) ~= nil or Provisorio.tem(chave)) end
+
+--- partes de um grupo ("Folha", "LuzCupula", ...)
+function Modelos.grupo(m, nome)
+	local t = {}
+	for _, p in ipairs(m:GetChildren()) do
+		if p:IsA("BasePart") and Art.grupo(p.Name) == nome then table.insert(t, p) end
+	end
+	return t
+end
+
+--- pede ao cliente que leve um grupo para t (0 a 1) em s segundos
+function Modelos.mover(m, grupo, t, s)
+	m:SetAttribute(grupo .. "_s", s or 0.5)
+	m:SetAttribute(grupo, t)
+end
+
+--- malha avulsa por id (monstro); trocável nos testes
+function Modelos.carregar(id) return game:GetService("InsertService"):LoadAsset(id) end
+
+function Modelos._reiniciar() Modelos.estado = { malha = {}, provisoria = {} } end
+
+return Modelos

@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/.." || exit 1
 bash tests/converter.sh || exit 1
 saida=$(mktemp -d); trap 'rm -rf "$saida"' EXIT
-ls tests/test_*.lua | { [[ -n "$1" ]] && grep -- "$1" || cat; } | xargs -P "${JOBS:-2}" -I{} bash -c 'node tests/run_t.js "$1" >"$2/$(basename "$1").txt" 2>&1' _ {} "$saida"
+ls tests/test_*.lua tests/test_*.py | { [[ -n "$1" ]] && grep -- "$1" || cat; } | xargs -P "${JOBS:-2}" -I{} bash -c 'case "$1" in *.py) python3 "$1";; *) node tests/run_t.js "$1";; esac >"$2/$(basename "$1").txt" 2>&1' _ {} "$saida"
 total=0; falhas=0; ruins=()
 for f in "$saida"/*.txt; do
   t=$(basename "$f" .txt); linha=$(grep -E '^[0-9]+ checks, [0-9]+ falhas' "$f" | tail -1)

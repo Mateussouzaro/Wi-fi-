@@ -860,3 +860,37 @@ function Inst.FillWedge(_, c, size, m)
 	terrMat(m, "FillWedge")
 	table.insert(TERRENO_LOG.cunhas, { c, size, m })
 end
+
+-- ---------------------------------------------------------------- FACELESS (acréscimos)
+-- Content.fromUri; CollectionService de verdade (AddTag/RemoveTag/HasTag/GetTagged e sinais por etiqueta); classes novas com nomes conferidos.
+Content = { fromUri = function(u) return { __type = "Content", Uri = u } end, none = { __type = "Content" } }
+VALID.Decal = set(COMMON .. "Texture Face Color3 Transparency ZIndex NormalMapContent RoughnessMapContent MetalnessMapContent")
+VALID.PathfindingModifier = set(COMMON .. "Label PassThrough")
+VALID.EqualizerSoundEffect = set(COMMON .. "HighGain MidGain LowGain Enabled Priority")
+VALID.ReverbSoundEffect = set(COMMON .. "DecayTime Density Diffusion DryLevel WetLevel Enabled Priority")
+VALID.SoundGroup = set(COMMON .. "Volume")
+VALID.BloomEffect = set(COMMON .. "Intensity Size Threshold Enabled")
+VALID.Atmosphere = set(COMMON .. "Density Offset Color Decay Glare Haze")
+VALID.AudioAnalyzer = set(COMMON .. "SpectrumEnabled WindowSize")
+VALID.Wire = set(COMMON .. "SourceInstance TargetInstance SourceName TargetName")
+VALID.CanvasGroup = set(GUI .. "GroupColor3 GroupTransparency")
+local TAG_ADD, TAG_DEL = {}, {}
+local function sinalTag(t, k) t[k] = t[k] or signal() return t[k] end
+local function noJogo(o) while o do if o == game then return true end o = o.Parent end return false end
+local addI, remI, hasI = Inst.AddTag, Inst.RemoveTag, Inst.HasTag
+function Inst.AddTag(o, a, b)
+	if o.ClassName ~= "CollectionService" then addI(o, a) b, a = a, o else addI(a, b) end
+	if TAG_ADD[b] and noJogo(a) then FIRE(TAG_ADD[b], a) end
+end
+function Inst.RemoveTag(o, a, b)
+	if o.ClassName ~= "CollectionService" then remI(o, a) b, a = a, o else remI(a, b) end
+	if TAG_DEL[b] then FIRE(TAG_DEL[b], a) end
+end
+function Inst.HasTag(o, a, b) if o.ClassName ~= "CollectionService" then return hasI(o, a) end return hasI(a, b) end
+function Inst.GetTagged(_, t)
+	local r = {}
+	for _, o in ipairs(game:GetDescendants()) do if rawget(o, "_p")._tags and rawget(o, "_p")._tags[t] then table.insert(r, o) end end
+	return r
+end
+function Inst.GetInstanceAddedSignal(_, t) return sinalTag(TAG_ADD, t) end
+function Inst.GetInstanceRemovedSignal(_, t) return sinalTag(TAG_DEL, t) end

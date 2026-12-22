@@ -619,6 +619,9 @@ def _xml_value(e):
         return "Color3uint8", ((v >> 16) & 255, (v >> 8) & 255, v & 255)
     if tag == "CoordinateFrame":
         return "CFrame", tuple(_f(e, k) for k in ("X", "Y", "Z", "R00", "R01", "R02", "R10", "R11", "R12", "R20", "R21", "R22"))
+    if tag == "OptionalCoordinateFrame":  # WorldPivotData dos modelos do kit
+        c = e.find("CFrame")
+        return "OptionalCFrame", None if c is None else tuple(_f(c, k) for k in ("X", "Y", "Z", "R00", "R01", "R02", "R10", "R11", "R12", "R20", "R21", "R22"))
     if tag == "PhysicalProperties":
         if (e.find("CustomPhysics").text or "").strip() != "true":
             return "PhysicalProperties", None

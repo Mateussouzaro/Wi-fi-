@@ -30,6 +30,7 @@
    "Horizontal"
   ],
   "Font": [
+   "Bodoni",
    "Creepster",
    "Fantasy",
    "Gotham",
@@ -38,6 +39,10 @@
    "GothamMedium",
    "IndieFlower",
    "Merriweather"
+  ],
+  "HighlightDepthMode": [
+   "AlwaysOnTop",
+   "Occluded"
   ],
   "HumanoidDisplayDistanceType": [
    "None"
@@ -173,10 +178,6 @@
   ],
   "ZIndexBehavior": [
    "Sibling"
-  ],
-  "HighlightDepthMode": [
-   "AlwaysOnTop",
-   "Occluded"
   ]
  },
  "classes": [
@@ -186,6 +187,7 @@
   "BindableFunction",
   "Camera",
   "Clouds",
+  "CollectionService",
   "ColorCorrectionEffect",
   "ContentProvider",
   "DataStoreService",
@@ -248,6 +250,7 @@
   "Ambient",
   "AnchorPoint",
   "Anchored",
+  "Angle",
   "Archivable",
   "AssemblyLinearVelocity",
   "Attachment0",
@@ -317,12 +320,14 @@
   "LowGain",
   "Massless",
   "Material",
+  "MaterialVariant",
   "MaxActivationDistance",
   "ModelStreamingMode",
   "MoonAngularSize",
   "MoonTextureId",
   "Name",
   "Neutral",
+  "NormalMapContent",
   "ObjectText",
   "Octave",
   "OnInvoke",
@@ -341,6 +346,7 @@
   "ProcessReceipt",
   "Range",
   "Rate",
+  "Reflectance",
   "RequiresHandle",
   "RequiresLineOfSight",
   "ReservedServerAccessCode",
@@ -350,6 +356,7 @@
   "RollOffMode",
   "RotSpeed",
   "Rotation",
+  "RoughnessMapContent",
   "Saturation",
   "Scale",
   "ScaleType",
@@ -395,7 +402,9 @@
   "WaterTransparency",
   "WaterWaveSize",
   "WaterWaveSpeed",
-  "WorldPivot"
+  "WorldCFrame",
+  "WorldPivot",
+  "ZIndex"
  ],
  "restritos": [
   "AvatarUnificationMode",

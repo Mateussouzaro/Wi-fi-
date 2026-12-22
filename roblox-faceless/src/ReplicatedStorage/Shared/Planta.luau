@@ -1,8 +1,9 @@
 -- Planta: transforma Shared/HotelDados em geometria pura (Story: FACELESS-SISTEMAS). Sem Roblox: roda igual nos testes.
--- Planta.montar() -> { ambientes, porId, vaos, paredes, pisos, tetos, lances, itens, itemPorId, caixas, rampas } (com cache).
+-- Planta.montar(dados) -> { ambientes, porId, vaos, paredes, pisos, tetos, lances, itens, itemPorId, caixas, rampas } (com cache; sem
+-- dados = o hotel). As consultas (sala, ponto, livre...) usam a última planta montada.
 -- Ângulos em graus, como CFrame.Angles(0, rad, 0): 0 = frente para o norte (-Z), 90 = oeste, 180 = sul, 270 = leste.
 local Planta = {}
-local D = require(script.Parent.HotelDados)
+local HotelDados = require(script.Parent.HotelDados)
 local Kit = require(script.Parent.Kit)
 
 local ROT = { N = 0, O = 90, S = 180, L = 270 }
@@ -75,15 +76,15 @@ local function expandirQuarto(q, ambs, vaos, itens)
 	local f = Planta.referencial(q)
 	local function amb(id, nome, en, u0, p0, u1, p1, parede, piso)
 		local x0, z0, x1, z1 = f.retangulo(u0, p0, u1, p1)
-		table.insert(ambs, { id = id, nome = nome, en = en, x0 = x0, z0 = z0, x1 = x1, z1 = z1, y = D.P, alt = 12, parede = parede, piso = piso, teto = "teto_gesso", luz = "andar",
+		table.insert(ambs, { id = id, nome = nome, en = en, x0 = x0, z0 = z0, x1 = x1, z1 = z1, y = q.y or 14, alt = 12, parede = parede, piso = piso, teto = "teto_gesso", luz = "andar",
 			som = parede == "banheiro" and "azulejo" or q.som, quarto = q.id, tinta = parede == "quarto" and q.tinta or nil, tetoE = q.tetoE, molhado = q.molhado })
 	end
 	amb(q.id, "Quarto " .. q.numero, "Room " .. q.numero, 0, 10, q.larg, 25, "quarto", q.piso)
 	amb(q.id .. "h", "Quarto " .. q.numero, "Room " .. q.numero, 0, 0, 10, 10, "quarto", q.piso)
 	amb(q.id .. "b", "Banheiro " .. q.numero, "Bathroom " .. q.numero, 10, 0, q.larg, 10, "banheiro", "ladrilho_banheiro")
-	table.insert(vaos, vaoLocal(f, q.id, "p", 0, 5, { y = D.P, tipo = "porta", porta = "porta_quarto", frente = f.lado("P"), numero = q.numero }))
-	table.insert(vaos, vaoLocal(f, q.id .. "b", "u", 10, 5, { y = D.P, tipo = "porta", porta = "porta_banheiro", semFolha = true, frente = f.lado("E") }))
-	table.insert(vaos, vaoLocal(f, q.id .. "j", "p", 10, 5, { y = D.P, tipo = "vazio", larg = 10 }))
+	table.insert(vaos, vaoLocal(f, q.id, "p", 0, 5, { y = q.y or 14, tipo = "porta", porta = "porta_quarto", frente = f.lado("P"), numero = q.numero }))
+	table.insert(vaos, vaoLocal(f, q.id .. "b", "u", 10, 5, { y = q.y or 14, tipo = "porta", porta = "porta_banheiro", semFolha = true, frente = f.lado("E") }))
+	table.insert(vaos, vaoLocal(f, q.id .. "j", "p", 10, 5, { y = q.y or 14, tipo = "vazio", larg = 10 }))
 	local function converter(lista, destino)
 		itens[destino] = itens[destino] or {}
 		for _, it in ipairs(lista) do
@@ -91,7 +92,7 @@ local function expandirQuarto(q, ambs, vaos, itens)
 			for k, v in pairs(it) do n[k] = v end
 			if it.lado then
 				n.lado, n.c = f.lado(it.lado), f.ao_longo(it.lado, it.c)
-				if it[1] == "cortina" then table.insert(vaos, vaoLocal(f, "j_" .. q.id, "p", 25, it.c, { y = D.P, tipo = "janela" })) end
+				if it[1] == "cortina" then table.insert(vaos, vaoLocal(f, "j_" .. q.id, "p", 25, it.c, { y = q.y or 14, tipo = "janela" })) end
 			else
 				n.x, n.z = f.mundo(it.u, it.p)
 				n.r = type(it.r) == "string" and ROT[f.lado(it.r)] or f.base + (it.r or 0)
@@ -305,17 +306,31 @@ local function colisoesDosItens(P)
 end
 
 --------------------------------------------------------------------------------------------------------------- montar
-local cache
---- planta completa (tabela única, não alterar)
-function Planta.montar()
-	if cache then return cache end
-	local P = { ambientes = {}, porId = {}, vaos = {}, vaoPorId = {}, paredes = {}, pisos = {}, plataformas = {}, tetos = {}, lances = {}, itens = {}, itemPorId = {}, caixas = {}, rampas = {} }
+local cache, atual = {}, nil
+--- planta completa (tabela única por conjunto de dados, não alterar)
+function Planta.montar(dados)
+	local D = dados or HotelDados
+	if cache[D] then
+		if dados or not atual then atual = cache[D] end
+		return dados and cache[D] or atual
+	end
+	if not dados and atual then return atual end
+	local P = { dados = D, ambientes = {}, porId = {}, vaos = {}, vaoPorId = {}, paredes = {}, pisos = {}, plataformas = {}, tetos = {}, lances = {}, itens = {}, itemPorId = {}, caixas = {}, rampas = {} }
 	local itens = {}
 	for k, l in pairs(D.ITENS) do itens[k] = l end
 	for _, a in ipairs(D.AMBIENTES) do table.insert(P.ambientes, a) end
 	for _, v in ipairs(D.VAOS) do table.insert(P.vaos, v) end
-	for _, q in ipairs(D.QUARTOS) do expandirQuarto(q, P.ambientes, P.vaos, itens) end
-	for _, v in ipairs(P.vaos) do P.vaoPorId[v.id] = v end
+	for _, q in ipairs(D.QUARTOS or {}) do expandirQuarto(q, P.ambientes, P.vaos, itens) end
+	for _, v in ipairs(P.vaos) do
+		P.vaoPorId[v.id] = v
+		if v.moldura then -- a moldura do elevador estreita o arco de 8 para 6
+			for s = -1, 1, 2 do
+				local x, z = v.pos, v.c + s * 3.5
+				if v.eixo == "z" then x, z = v.c + s * 3.5, v.pos end
+				table.insert(P.caixas, { x = x, y = v.y + 5.25, z = z, sx = v.eixo == "x" and 1.5 or 1, sy = 10.5, sz = v.eixo == "x" and 1 or 1.5, tipo = "parede", amb = "moldura" })
+			end
+		end
+	end
 	for _, a in ipairs(P.ambientes) do
 		P.porId[a.id] = a
 		paredesDe(a, P.vaos, P)
@@ -325,7 +340,7 @@ function Planta.montar()
 		for _, it in ipairs(itens[a.id] or {}) do resolver(a, it, P) end
 	end
 	colisoesDosItens(P)
-	cache = P
+	cache[D], atual = P, P
 	return P
 end
 
@@ -371,6 +386,34 @@ function Planta.salasDoVao(v)
 		end
 	end
 	return t[1], t[2], #t
+end
+
+--- o corpo (raio, altura) cabe em pé neste ponto? (contra as caixas de colisão, sem rampas)
+function Planta.livre(x, y, z, raio, alto)
+	for _, c in ipairs(Planta.montar().caixas) do
+		if c.tipo ~= "piso" and c.y + c.sy / 2 > y + 0.6 and c.y - c.sy / 2 < y + alto then
+			local dx, dz = Planta.girar(x - c.x, z - c.z, -(c.rot or 0))
+			if math.max(math.abs(dx) - c.sx / 2, 0) ^ 2 + math.max(math.abs(dz) - c.sz / 2, 0) ^ 2 < raio * raio then return false end
+		end
+	end
+	return true
+end
+
+--- esconderijo de um móvel: { tipo, x, y, z (corpo), ex, ey, ez (entrada no piso), fx, fz (para onde olha) }
+function Planta.esconderijo(o)
+	local arm = o.colisao == "armario"
+	local lados = arm and { { 0, -o.F / 2 - 2.2, 0, -1 } } or { { -o.L / 2 - 2.1, -0.6, -1, 0 }, { o.L / 2 + 2.1, -0.6, 1, 0 }, { 0, -o.F / 2 - 2.1, 0, -1 } }
+	local a = Planta.montar().porId[o.amb]
+	for _, l in ipairs(lados) do
+		local dx, dz = Planta.girar(l[1], l[2], o.rot)
+		local x, z = o.x + dx, o.z + dz
+		local s = Planta.sala(x, o.y + 1, z)
+		if s and (s.id == a.id or s.quarto == a.quarto and s.quarto ~= nil) and Planta.livre(x, o.y, z, 1.3, 5) then
+			local fx, fz = Planta.girar(l[3], l[4], o.rot)
+			return { tipo = arm and "armario" or "cama", x = o.x, y = o.y + (arm and 3.2 or 1.15), z = o.z, ex = x, ey = o.y, ez = z, fx = fx, fz = fz }
+		end
+	end
+	return nil
 end
 
 return Planta

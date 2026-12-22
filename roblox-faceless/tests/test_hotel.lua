@@ -1,0 +1,165 @@
+-- FACELESS-SISTEMAS: construtor. Toda peça do kit tem forma, cabe na caixa e tem as partes móveis; o hotel inteiro sobe no mundo de
+-- mentira; portas, luzes, esconderijos e decalques obedecem às regras.
+dofile("tests/comum.lua")
+local Kit = require(SHARED.Kit)
+local Acab = require(SHARED.Acabamentos)
+local Materiais = require(SHARED.Materiais)
+local Art = require(SHARED.Articulacoes)
+local LuzDados = require(SHARED.LuzDados)
+local Planta = require(SHARED.Planta)
+local Marcas = require(SHARED.Marcas)
+local Config = require(SHARED.Config)
+local V = require(MODS.Provisorio)
+local P = Planta.montar()
+
+-- 1. provisórias: dentro da caixa do kit, com os grupos do kit
+local CAIXA = { chao = { -0.5, 0, -0.5 }, modulo = { -0.5, 0, -1 }, vao = { -0.5, 0, -0.5 }, parede = { -0.5, -0.5, -1 }, teto = { -0.5, -1, -0.5 }, lance = { -0.5, 0, -1 } }
+for k, i in pairs(Kit) do
+	if CAIXA[i.pivo] then
+		local l = V.pecas(k)
+		check(l and #l > 0, k .. " tem peça provisória")
+		local tem, b, L, A, F = {}, CAIXA[i.pivo], i.caixa[1], i.caixa[2], i.caixa[3]
+		local folga = 0.13
+		for _, p in ipairs(l or {}) do
+			tem[p.nome] = true
+			check(Acab.NATIVOS[p.material] ~= nil, k .. ": material conhecido " .. tostring(p.material))
+			local h = p.tam / 2
+			local r, u, f = p.cf.RightVector, p.cf.UpVector, p.cf.LookVector
+			local ex = math.abs(r.X) * h.X + math.abs(u.X) * h.Y + math.abs(f.X) * h.Z
+			local ey = math.abs(r.Y) * h.X + math.abs(u.Y) * h.Y + math.abs(f.Y) * h.Z
+			local ez = math.abs(r.Z) * h.X + math.abs(u.Z) * h.Y + math.abs(f.Z) * h.Z
+			local q = p.cf.Position
+			local ok = q.X - ex >= L * b[1] - folga and q.X + ex <= L * (b[1] + 1) + folga and q.Y - ey >= A * b[2] - folga and q.Y + ey <= A * (b[2] + 1) + folga and q.Z - ez >= F * b[3] - folga and q.Z + ez <= F * (b[3] + 1) + folga
+			check(ok, string.format("%s/%s cabe na caixa (x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f)", k, p.nome, q.X - ex, q.X + ex, q.Y - ey, q.Y + ey, q.Z - ez, q.Z + ez))
+		end
+		for _, g in ipairs(i.partes) do check(tem[g], k .. " tem a parte " .. g) end
+	end
+end
+-- 2. tabelas que se referem a peças: tudo existe no kit
+for k, d in pairs(Art.DEFS) do
+	check(Kit[k] ~= nil, "articulação de peça do kit: " .. k)
+	for g in pairs(d) do
+		local ok = false
+		for _, x in ipairs(Kit[k] and Kit[k].partes or {}) do if x == g then ok = true end end
+		check(ok, k .. ": articulação " .. g .. " está no kit")
+	end
+end
+for k, d in pairs(LuzDados) do
+	local ok = false
+	for _, x in ipairs(Kit[k] and Kit[k].partes or {}) do if x == d.parte or (d.parte == "Tela" and x:sub(1, 4) == "Tela") then ok = true end end
+	check(ok, "luz de peça do kit: " .. k .. "/" .. d.parte)
+end
+for k in pairs(Materiais.materiais) do check(Acab.NATIVOS[k] ~= nil, "material da biblioteca tem reserva nativa: " .. k) end
+-- 3. articulações: porta abre para +Z (para dentro), guarda-roupa abre para -Z (para fora), gaveta desliza
+local f = Art.cf(Art.DEFS.porta_quarto.Folha, 1) * Vector3.new(-2.35, 4, 0)
+check(f.Z > 4 and near(Art.cf(Art.DEFS.porta_quarto.Folha, 0).Position.Magnitude, 0, 1e-4), "folha da porta abre para dentro (z " .. string.format("%.1f", f.Z) .. ")")
+check((Art.cf(Art.DEFS.guarda_roupa.PortaE, 1) * Vector3.new(0.2, 4, -1.4)).Z < -3 and (Art.cf(Art.DEFS.guarda_roupa.PortaD, 1) * Vector3.new(-0.2, 4, -1.4)).Z < -3, "portas do guarda-roupa abrem para fora")
+check(near((Art.cf(Art.DEFS.portao_garagem.Folha, 0.5) * Vector3.new(0, 0, 0)).Y, 5), "portão sobe")
+check(near(Art.sanfona(Art.DEFS.elevador_cabine.GradeFrente, -3.4, 0), -3.4, 1e-4) and Art.sanfona(Art.DEFS.elevador_cabine.GradeFrente, -3.4, 1) > 2.4, "grade recolhe para +X")
+check(Art.grupo("Folha__mogno") == "Folha" and Art.grupo("LuzTeto") == "LuzTeto", "grupo pelo prefixo")
+
+-- 4. o hotel inteiro
+local Hotel = require(MODS.Hotel)
+local Portas = require(MODS.Portas)
+local Luzes = require(MODS.Luzes)
+local erros = {}
+local H = Hotel.construir(workspace, { exterior = true, passo = function(nome, fn)
+	local ok, e = pcall(fn)
+	if not ok then table.insert(erros, nome .. ": " .. tostring(e)) end
+	return ok
+end })
+check(#erros == 0, "construção sem erro: " .. table.concat(erros, " | "))
+check(#H.semPeca == 0, "nenhum objeto sem peça: " .. table.concat(H.semPeca, ","))
+local partes, visiveisSolidas, sombra = 0, 0, 0
+for _, d in ipairs(H.pasta:GetDescendants()) do
+	if d:IsA("BasePart") then
+		partes = partes + 1
+		check(d.Anchored, d.Name .. " ancorada")
+	end
+end
+print("partes", partes, "módulos", H.contagem.modulos, "trechos", H.contagem.trechos, "luzes", H.contagem.luzes, "marcas", H.contagem.marcas)
+check(partes < Config.LIMITES.PARTES, "orçamento de partes: " .. partes)
+local n = 0
+for _, v in ipairs(P.vaos) do if v.porta and not v.semFolha and v.porta ~= "porta_principal" then n = n + 1 check(Portas.porId[v.id] ~= nil, "porta registrada: " .. v.id) end end
+check(#Portas.lista == n, "todas as portas (" .. n .. ")")
+-- portas: tranca, abrir, colisão some e volta
+local s = Portas.porId.servico
+check(s.trancada and Portas.alternar(s) == "trancada" and s.colisao.CanCollide and not s.modificador.PassThrough, "serviço trancada bloqueia o caminho")
+check(Portas.destrancar("chave") == 1 and not s.trancada and s.modificador.PassThrough, "a chave destranca")
+check(Portas.alternar(s) == "abriu" and not s.colisao.CanCollide and s.modelo:GetAttribute("Folha") == 1, "abre: colisão some e o cliente recebe o alvo")
+Portas.ocupado = function() return true end
+Portas.alternar(s)
+Portas.passo(2)
+check(not s.colisao.CanCollide, "fechando com alguém no vão: não prende o corpo")
+Portas.ocupado = function() return false end
+Portas.passo(0.1)
+check(s.colisao.CanCollide and s.modelo:GetAttribute("Folha") == 0, "vão livre: fecha de verdade")
+Portas.abrir(s, "monstro", 2.4)
+check(s.colisao.CanCollide, "abrindo devagar: ainda fechada no começo")
+Portas.passo(1.2)
+check(not s.colisao.CanCollide, "abrindo devagar: libera no meio")
+local q = Portas.porId.q102
+check(q.trancada and q.fixa and Portas.destrancar("fechada") == 0, "quarto 102 nunca abre")
+Portas.reiniciar()
+check(s.trancada and s.colisao.CanCollide and s.modelo:GetAttribute("Folha") == 0, "reinício tranca de novo")
+check(#Portas.fechadasPerto(Vector3.new(-25, 14, 0), 12) >= 1, "portas perto no andar")
+for _, e in ipairs(Portas.fechadasPerto(Vector3.new(-25, 14, 0), 60)) do check(math.abs(e.centro.Y - 14) < 5, "só portas do mesmo andar: " .. e.id) end
+-- luzes: toda luz tem circuito e sala; apagar perto
+check(#Luzes.lista == H.contagem.luzes + 11 or #Luzes.lista >= H.contagem.luzes, "luzes registradas: " .. #Luzes.lista)
+for _, l in ipairs(Luzes.lista) do check(l.circuito ~= nil and P.porId[l.sala] ~= nil and not l.luz.Shadows, "luz com circuito e sala") end
+Luzes.ligar("andar", true)
+check(H.pasta:GetAttribute("Luz_andar") == true and H.pasta:GetAttribute("Luz_terreo") == false, "circuito vira atributo")
+check(Luzes.apagarPerto(Vector3.new(0, 20, -5), 26, 99) > 0, "apaga as luzes por perto")
+-- 5. esconderijos: entrada em pé, livre e na mesma sala
+for _, e in ipairs(H.esconde) do
+	local x = Planta.esconderijo(e.dado)
+	check(x ~= nil, "esconderijo com entrada: " .. e.dado.chave .. " em " .. e.dado.amb)
+end
+-- 6. decalques: dentro da sala, sem cobrir vão nem peça de parede, sem repetir ao lado, e sempre iguais
+local plano = Marcas.planejar(P, Config.DECALQUES)
+if next(Materiais.decalques) then
+	local nivel = {}
+	for _, m in ipairs(plano) do
+		local a = P.porId[m.sala]
+		nivel[m.nivel] = (nivel[m.nivel] or 0) + 1
+		check(m.x >= a.x0 - 0.01 and m.x <= a.x1 + 0.01 and m.z >= a.z0 - 0.01 and m.z <= a.z1 + 0.01, m.chave .. " dentro de " .. m.sala)
+		if m.onde == "parede" then
+			local s1 = Planta.lado(a, m.lado)
+			local c = s1.eixo == "z" and m.x or m.z
+			check(c - m.larg / 2 >= s1.de and c + m.larg / 2 <= s1.ate, m.chave .. " cabe na parede de " .. m.sala)
+			for _, cam in ipairs(Planta.camadas(a)) do
+				if m.y >= cam.y and m.y < cam.y + cam.alt then
+					for _, v in ipairs(Planta.vaosDoLado(P.vaos, s1, cam.y)) do check(math.abs(v.c - c) >= Planta.meiaCelula(v) + m.larg / 2 - 0.05, m.chave .. " não cobre o vão " .. v.id) end
+				end
+			end
+			for _, o in ipairs(P.itens) do
+				if o.amb == m.sala and o.lado == m.lado and o.pivo == "parede" then
+					check(math.abs(o.c - c) >= (o.L + m.larg) / 2 - 0.05 or math.abs(o.y - m.y) >= (o.A + m.alt) / 2 - 0.05, m.chave .. " não cobre " .. o.chave .. " em " .. m.sala)
+				end
+			end
+			for _, w in ipairs(plano) do
+				if w ~= m and w.onde == "parede" and w.sala == m.sala and w.lado == m.lado and w.chave == m.chave and math.abs(w.y - m.y) < 9 then
+					check(math.abs((s1.eixo == "z" and w.x or w.z) - c) >= 13.9, m.chave .. " não se repete lado a lado em " .. m.sala)
+				end
+			end
+		end
+	end
+	print("marcas por nível", nivel[1], nivel[2], nivel[3])
+	local outra = Marcas.planejar(P, Config.DECALQUES)
+	local igual = #outra == #plano
+	for i, m in ipairs(plano) do if not outra[i] or outra[i].x ~= m.x or outra[i].chave ~= m.chave then igual = false end end
+	check(igual, "mesmo sorteio sempre")
+	for sala, l in pairs(Config.DECALQUES.HISTORIA) do
+		for _, k in ipairs(l) do
+			local ok = false
+			for _, m in ipairs(plano) do if m.sala == sala and m.chave == k then ok = true end end
+			check(ok, "pista " .. k .. " em " .. sala)
+		end
+	end
+	for _, a in ipairs(P.ambientes) do
+		local s1 = false
+		for _, m in ipairs(plano) do if m.sala == a.id and m.chave == "sombra_canto" then s1 = true end end
+		check(s1 or a.id == "rampa", "sombra de quina em " .. a.id)
+	end
+end
+FIM()

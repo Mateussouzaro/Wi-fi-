@@ -1,0 +1,148 @@
+-- Portas (copiado e adaptado do jogo anterior): estado das portas no servidor (Story: FACELESS-SISTEMAS). A folha que se vê é animada no
+-- cliente (Shared/Articulacoes); aqui fica uma caixa invisível no vão que bloqueia corpo e visão enquanto fechada e some ao abrir.
+-- PathfindingModifier: porta fechada destrancada deixa o caminho passar (ele abre ao chegar); trancada bloqueia o caminho.
+local Portas = {}
+Portas.ABRIR_S, Portas.FECHAR_S = 0.55, 0.5
+Portas.lista = {}
+Portas.porId = {}
+Portas.aoMudar = nil -- function(porta, quem, devagar)
+Portas.ocupado = nil -- function(pos, raio) -> bool: alguém no vão? (injetado pelo Boot)
+
+local function texto(e)
+	if not e.prompt then return end
+	e.prompt.ActionText = e.trancada and "Trancada" or (e.aberta and "Fechar" or "Abrir")
+end
+
+local function solidez(e, sim)
+	e.colisao.CanCollide, e.colisao.CanQuery = sim, sim
+	e.solida = sim
+end
+
+--- info = { id, cf (centro do vão no piso, frente = -Z), modelo, tranca, nome, fixa }
+function Portas.registrar(info, pasta)
+	local c = Instance.new("Part")
+	c.Name = "PortaColisao"
+	c.Anchored, c.CanTouch, c.CastShadow, c.Transparency = true, false, false, 1
+	c.Size = Vector3.new(4.9, 8.5, 0.7)
+	c.CFrame = info.cf * CFrame.new(0, 4.25, 0)
+	c:SetAttribute("Porta", info.id)
+	local mod = Instance.new("PathfindingModifier")
+	mod.Label = "Porta"
+	mod.Parent = c
+	local pr = Instance.new("ProximityPrompt")
+	pr.Name = "PromptPorta"
+	pr.ObjectText = info.nome or "Porta"
+	pr.HoldDuration, pr.MaxActivationDistance, pr.RequiresLineOfSight = 0, 7, true
+	pr.Style = Enum.ProximityPromptStyle.Custom
+	pr:SetAttribute("Tipo", "porta")
+	pr.Parent = c
+	c.Parent = pasta
+	local e = { id = info.id, cf = info.cf, centro = info.cf.Position, modelo = info.modelo, tranca = info.tranca, trancada = info.tranca ~= nil, fixa = info.fixa, aberta = false,
+		colisao = c, modificador = mod, prompt = pr, info = info }
+	mod.PassThrough = not e.trancada
+	solidez(e, true)
+	texto(e)
+	table.insert(Portas.lista, e)
+	Portas.porId[e.id] = e
+	return e
+end
+
+local function mudar(e, aberta, quem, s, devagar)
+	e.aberta = aberta
+	e.fechando = not aberta and s or nil
+	e.modelo:SetAttribute("Folha_s", s)
+	e.modelo:SetAttribute("Folha", aberta and 1 or 0)
+	if aberta then
+		if s <= 1 then solidez(e, false) else e.abrindo = s * 0.45 end -- devagar: só libera quando a fresta dá passagem
+	end
+	texto(e)
+	if Portas.aoMudar then Portas.aoMudar(e, quem, devagar) end
+end
+
+--- abre (false se já aberta ou trancada)
+function Portas.abrir(e, quem, s)
+	if e.trancada or e.aberta then return false end
+	mudar(e, true, quem, s or Portas.ABRIR_S, s ~= nil and s > 1)
+	return true
+end
+
+function Portas.fechar(e, quem, s)
+	if not e.aberta then return false end
+	e.abrindo = nil
+	mudar(e, false, quem, s or Portas.FECHAR_S)
+	return true
+end
+
+--- jogador usou a porta -> "abriu" | "fechou" | "trancada"
+function Portas.alternar(e, quem)
+	if e.trancada then return "trancada" end
+	if e.aberta then Portas.fechar(e, quem) return "fechou" end
+	Portas.abrir(e, quem)
+	return "abriu"
+end
+
+--- solta todas as portas de uma tranca do capítulo ("chave", "energia", "fusiveis", "final")
+function Portas.destrancar(tranca)
+	local n = 0
+	for _, e in ipairs(Portas.lista) do
+		if e.tranca == tranca and e.trancada and not e.fixa then
+			e.trancada = false
+			e.modificador.PassThrough = true
+			e.modelo:SetAttribute("Estado", 1)
+			texto(e)
+			n = n + 1
+		end
+	end
+	return n
+end
+
+--- fecha a colisão quando o vão está livre (chamado no laço do servidor)
+function Portas.passo(dt)
+	for _, e in ipairs(Portas.lista) do
+		if e.fechando then
+			e.fechando = e.fechando - dt
+			if e.fechando <= 0.15 and not (Portas.ocupado and Portas.ocupado(e.centro + Vector3.new(0, 3, 0), 2.6)) then
+				e.fechando = nil
+				solidez(e, true)
+			end
+		elseif e.abrindo then
+			e.abrindo = e.abrindo - dt
+			if e.abrindo <= 0 then
+				e.abrindo = nil
+				solidez(e, false)
+			end
+		end
+	end
+end
+
+--- portas fechadas e destrancadas perto de pos, no mesmo andar, por distância
+function Portas.fechadasPerto(pos, raio)
+	local t = {}
+	for _, e in ipairs(Portas.lista) do
+		if not e.aberta and not e.trancada and math.abs(e.centro.Y - pos.Y) < 5 then
+			local d = (Vector3.new(e.centro.X, pos.Y, e.centro.Z) - pos).Magnitude
+			if d <= raio then table.insert(t, { e, d }) end
+		end
+	end
+	table.sort(t, function(a, b) return a[2] < b[2] end)
+	local r = {}
+	for i, x in ipairs(t) do r[i] = x[1] end
+	return r
+end
+
+--- volta ao começo do capítulo: tudo fechado e trancado como na planta
+function Portas.reiniciar()
+	for _, e in ipairs(Portas.lista) do
+		e.aberta, e.fechando, e.abrindo = false, nil, nil
+		e.trancada = e.tranca ~= nil
+		e.modificador.PassThrough = not e.trancada
+		e.modelo:SetAttribute("Folha", 0)
+		e.modelo:SetAttribute("Estado", e.trancada and 0 or 1)
+		solidez(e, true)
+		texto(e)
+	end
+end
+
+function Portas._reiniciar() Portas.lista, Portas.porId, Portas.aoMudar, Portas.ocupado = {}, {}, nil, nil end
+
+return Portas

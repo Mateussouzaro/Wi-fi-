@@ -7,8 +7,9 @@ Antes de empacotar, gera (nunca editar à mão):
   Shared/Kit.luau         das tabelas de design/kit.md (caixas, pivôs, partes móveis, colisão, estragos)
   Shared/Materiais.luau   de assets/materiais/materiais.json (vazio enquanto não existir)
   Shared/RigMonstro.luau  de assets/exportado/faceless_rig.json + faceless_poses.json (esqueleto provisório enquanto não existir)
-E grava no lugar, porque scripts não podem: MaterialService/<nome> (MaterialVariant), ReplicatedStorage/Materiais/<chave>
-(SurfaceAppearance), Lighting (Technology, LightingStyle, PrioritizeLightingQuality) e o StreamingEnabled.
+E grava no lugar, porque scripts não podem: MaterialService/<nome> (MaterialVariant), ServerStorage/Kit/<chave> (peças do hotel de
+assets/modelos/kit.json, já com SurfaceAppearance dentro), Lighting (Technology, LightingStyle, PrioritizeLightingQuality) e o
+StreamingEnabled.
 
 src/<Serviço>/...  X.server.luau -> Script, X.client.luau -> LocalScript, X.luau -> ModuleScript, pasta -> Folder
 
@@ -23,6 +24,7 @@ SHARED = src / "ReplicatedStorage" / "Shared"
 IDS_JSON = root / "config" / "ids.json"
 MODELOS_JSON = root / "assets" / "modelos" / "ids.json"  # ids das malhas enviadas (chave "modelos")
 MATERIAIS_JSON = root / "assets" / "materiais" / "materiais.json"
+KIT_JSON = root / "assets" / "modelos" / "kit.json"  # peças do hotel já enviadas: {chave: [{nome, malha, tam, pos}]} (dono: sessão principal)
 KIT_MD = root / "design" / "kit.md"
 RIG_JSON = root / "assets" / "exportado" / "faceless_rig.json"
 POSES_JSON = root / "assets" / "exportado" / "faceless_poses.json"
@@ -228,19 +230,62 @@ def mapas(m):
         + conteudo("MetalnessMap", m.get("metal"))
 
 
+def aparencia(m, nome="SurfaceAppearance"):
+    """SurfaceAppearance com os mapas de um material (alfa = recorte por transparência)."""
+    return item("SurfaceAppearance", nome, f'<token name="AlphaMode">{1 if m.get("alfa") else 0}</token>'
+                '<Color3 name="Color"><R>1</R><G>1</G><B>1</B></Color3>' + mapas(m))
+
+
+def v3(nome, v):
+    return f'<Vector3 name="{nome}"><X>{v[0]}</X><Y>{v[1]}</Y><Z>{v[2]}</Z></Vector3>'
+
+
+ROT0 = "<R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22>"
+
+
+def ler_kit_enviado(path=KIT_JSON):
+    """Peças enviadas; toda chave tem de existir em design/kit.md (com ou sem _b/_c)."""
+    d = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    kit = ler_kit()
+    for k in d:
+        assert k in kit or (k[-2:] in ("_b", "_c") and k[:-2] in kit), f"kit.json: {k} não está em design/kit.md"
+    return d
+
+
+def itens_kit():
+    """ServerStorage/Kit: um Model por peça, pivô na origem, um MeshPart por material, pronto para :Clone() + :PivotTo()."""
+    mats = ler_materiais()["materiais"]
+    out = ""
+    for chave, partes in sorted(ler_kit_enviado().items()):
+        filhos = ""
+        for q in partes:
+            sufixo = q["nome"].partition("__")[2]
+            m = mats.get(sufixo)
+            base, var, cor = (MATERIAL[m["base"]], m["nome"], 0xFFFFFF) if m else (MATERIAL["SmoothPlastic"], "", 0xC8BEAA)
+            x, y, z = q["pos"]
+            filhos += item("MeshPart", q["nome"],
+                           '<bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanTouch">false</bool>'
+                           '<bool name="CanQuery">false</bool><bool name="CastShadow">true</bool><token name="CollisionFidelity">2</token>'
+                           f'<token name="RenderFidelity">0</token><Content name="MeshId"><url>rbxassetid://{int(q["malha"])}</url></Content>'
+                           + v3("size", q["tam"]) + v3("InitialSize", q["tam"]) +
+                           f'<CoordinateFrame name="CFrame"><X>{x}</X><Y>{y}</Y><Z>{z}</Z>{ROT0}</CoordinateFrame>'
+                           f'<Color3uint8 name="Color3uint8">{0xFF000000 | cor}</Color3uint8><token name="Material">{base}</token>'
+                           f'<string name="MaterialVariantSerialized">{escape(var)}</string>', aparencia(m) if m else "")
+        out += item("Model", chave, f'<OptionalCoordinateFrame name="WorldPivotData"><CFrame><X>0</X><Y>0</Y><Z>0</Z>{ROT0}</CFrame></OptionalCoordinateFrame>', filhos)
+    return item("Folder", "Kit", children=out)
+
+
 def itens_materiais():
-    """(filhos do MaterialService, filhos extras do ReplicatedStorage)"""
+    """Filhos do MaterialService."""
     mats = ler_materiais()["materiais"]
     var = "".join(item("MaterialVariant", m["nome"], f'<token name="BaseMaterial">{MATERIAL[m["base"]]}</token>'
                        f'<float name="StudsPerTile">{float(m.get("studs") or 5)}</float>'
                        f'<token name="MaterialPattern">{1 if m.get("padrao") == "Organic" else 0}</token>' + mapas(m)) for m in mats.values())
-    sup = "".join(item("SurfaceAppearance", k, '<token name="AlphaMode">0</token>' + mapas(m)) for k, m in mats.items())
-    return var, (item("Folder", "Materiais", children=sup) if sup else "")
+    return var
 
 
 def build_xml():
-    var, sup = itens_materiais()
-    extra = {"MaterialService": var, "ReplicatedStorage": sup}
+    extra = {"MaterialService": itens_materiais(), "ServerStorage": itens_kit()}
     xml = '<roblox version="4">'
     for s in SERVICES:
         d = src / s

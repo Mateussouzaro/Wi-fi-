@@ -177,7 +177,7 @@ D.ITENS = {
 		{ "extintor", lado = "L", c = -23.8, y = 4 }, { "poca", x = 13, z = -28, r = 0, livre = true }, { "jornais", x = 24, z = -16, r = 0, livre = true },
 	},
 	porao = {
-		{ "caldeira", x = 54.6, z = -34.6, r = "S", id = "caldeira" }, { "prateleira_metal", x = 46, z = -27, r = "L" }, { "prateleira_metal", x = 38.6, z = -20.4, r = "S", e = "b" }, { "prateleira_metal", lado = "L", c = -17.8 }, { "caixas", x = 41.6, z = -37, r = 5 }, { "caixas", x = 46.2, z = -36.8, r = 80, e = "b" }, { "guarda_roupa", lado = "N", c = 35, esconde = true },
+		{ "caldeira", x = 54.6, z = -34.6, r = "S", id = "caldeira" }, { "prateleira_metal", x = 46, z = -27, r = "L" }, { "prateleira_metal", x = 40.4, z = -21.4, r = "S", e = "b" }, { "prateleira_metal", lado = "L", c = -17.8 }, { "caixas", x = 41.6, z = -37, r = 5 }, { "caixas", x = 46.2, z = -36.8, r = 80, e = "b" }, { "guarda_roupa", lado = "N", c = 35, esconde = true },
 		{ "malas", x = 32.6, z = -13, r = 0 }, { "malas", x = 36, z = -12.6, r = 90 }, { "carrinho_malas", x = 53, z = -13.6, r = 80 }, { "carrinho_lavanderia", x = 56.6, z = -24.4, r = "O" }, { "barril", x = 57.8, z = -11.9, r = 0 }, { "armario_metal", lado = "O", c = -18, esconde = true },
 		{ "lampada_tubular", x = 40, z = -28, r = "N", teto = true, e = "b" }, { "lampada_tubular", x = 51, z = -20, r = "N", teto = true }, { "luz_emergencia", lado = "S", c = 38, y = 9.4 }, { "tubos_10", x = 40, z = -38.4, r = "N", teto = true }, { "tubos_10", x = 50, z = -38.4, r = "N", teto = true }, { "espelho", lado = "S", c = 51.4, y = 5, e = "b" },
 		{ "documento", x = 32.6, z = -13, y = 2.7, r = 30, id = "doc_malas", livre = true }, { "entulho", x = 52, z = -28, r = 0, livre = true },
@@ -232,12 +232,12 @@ D.CHAVE = { -- onde a chave de serviço pode estar
 	{ em = "balcao", dx = 5, dz = 1.2, sobre = "gaveta" }, { em = "painel_chaves", dx = -2, dy = -3.6, dz = -0.9 }, { em = "mesa_gerente", dx = 1.6, dz = 1 }, { em = "carrinho", dx = 0, dy = -5.2, dz = 0 },
 }
 D.FUSIVEIS = { -- por quarto: três quartos sorteados, um lugar em cada
-	q101 = { { em = "criado_101", dx = 0.1, dz = -0.6 }, { em = "comoda_101", dx = 2, dz = 0 }, { em = "pia_101", dx = 0, dy = -0.2, dz = 0 } },
-	q103 = { { em = "brinquedos", dx = 0.4, dy = -0.5, dz = 0.2 }, { em = "criado_103", dx = -0.8, dz = -0.5 }, { em = "pia_103", dx = 0, dy = -0.2, dz = 0 } },
-	q104 = { { em = "criado_104", dx = 0, dz = 0 }, { em = "comoda_104", dx = -1.2, dz = 0 }, { em = "pia_104", dx = 0, dy = -0.2, dz = 0 } },
-	q106 = { { em = "mesa_106", dx = -2.8, dz = -0.6 }, { em = "criado_106", dx = -0.8, dz = -0.4 }, { em = "pia_106", dx = 0, dy = -0.2, dz = 0 } },
-	q107 = { { em = "criado_107", dx = 0, dz = 0 }, { em = "comoda_107", dx = 1, dz = 0 }, { em = "pia_107", dx = 0, dy = -0.2, dz = 0 } },
-	q108 = { { em = "criado_108", dx = -0.7, dz = -0.4 }, { em = "comoda_108", dx = -1.4, dz = 0 }, { em = "pia_108", dx = 0, dy = -0.2, dz = 0 } },
+	q101 = { { em = "criado_101", dx = 0.1, dz = -0.6 }, { em = "comoda_101", dx = 2, dz = 0 }, { em = "pia_101", dx = 0, dy = 0, dz = 0 } },
+	q103 = { { em = "brinquedos", dx = 0.4, dy = -0.5, dz = 0.2 }, { em = "criado_103", dx = -0.8, dz = -0.5 }, { em = "pia_103", dx = 0, dy = 0, dz = 0 } },
+	q104 = { { em = "criado_104", dx = 0, dz = 0 }, { em = "comoda_104", dx = -1.2, dz = 0 }, { em = "pia_104", dx = 0, dy = 0, dz = 0 } },
+	q106 = { { em = "mesa_106", dx = -2.8, dz = -0.6 }, { em = "criado_106", dx = -0.8, dz = -0.4 }, { em = "pia_106", dx = 0, dy = 0, dz = 0 } },
+	q107 = { { em = "criado_107", dx = 0, dz = 0 }, { em = "comoda_107", dx = 1, dz = 0 }, { em = "pia_107", dx = 0, dy = 0, dz = 0 } },
+	q108 = { { em = "criado_108", dx = -0.7, dz = -0.4 }, { em = "comoda_108", dx = -1.4, dz = 0 }, { em = "pia_108", dx = 0, dy = 0, dz = 0 } },
 }
 D.BATERIAS = { { em = "balcao", dx = -7, dz = 0.8 }, { em = "mesa_gerente", dx = -2.8, dz = 0.9 }, { em = "comoda_corredor", dx = -0.2, dz = 0 }, { em = "criado_101", dx = -0.6, dz = -0.6 }, { em = "comoda_103", dx = -2.1, dz = 0 }, { em = "mesa_106", dx = 0.9, dz = 0.9 },
 	{ em = "comoda_107", dx = -1.4, dz = 0 }, { em = "comoda_108", dx = 0, dz = 0.4 }, { em = "mesa_seguranca", dx = 2, dz = 0.6 }, { sala = "geradores", x = 12, z = -14 }, { sala = "porao", x = 50, z = -26 }, { sala = "tecnico_b", x = 66, z = -47 } }

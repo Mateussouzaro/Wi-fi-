@@ -1,4 +1,4 @@
--- NOITE-FATIA: lint de API Roblox (tools/lint_api.py) e Technology só no arquivo do lugar.
+-- FACELESS-SISTEMAS: lint de API Roblox (tools/lint_api.py); luz e streaming só no arquivo do lugar.
 dofile("tests/comum.lua")
 local function lint(args)
 	local ok, _, code = os.execute("python3 -I tools/lint_api.py " .. args .. " > /dev/null 2>&1")
@@ -11,5 +11,5 @@ check(not trecho('local p = Instance.new("Part") p.Anchord = true'), "pega part.
 check(not trecho('local x = Instance.new("Parte")'), "pega classe desconhecida")
 check(not trecho('local L = game:GetService("Lighting") print(L.Technology)'), "pega leitura de Lighting.Technology")
 check(trecho('local p = Instance.new("Part") p.Anchored = true p.Material = Enum.Material.Neon'), "código válido passa")
-check(lint("--lugar place.rbxlx"), "place.rbxlx tem Lighting Technology=4")
+check(lint("--lugar place.rbxlx"), "place.rbxlx com luz realista e streaming")
 FIM()

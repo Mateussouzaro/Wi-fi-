@@ -1,0 +1,113 @@
+-- FACELESS: todos os números do jogo (Story: FACELESS-SISTEMAS). Ajuste aqui, nunca no código. Medidas em studs e segundos.
+-- Os do monstro e das salas partem dos valores já provados em jogo no projeto anterior (agente 1,5/5 atravessou 20 de 20 portas).
+local Config = {}
+
+Config.RODADA = { MAX = 4, MIN = 1, ESPERA_CHEGADA = 25, INTRO = 9, VOLTA_AUTO = 25, VOLTA_REPETIR = 10 }
+
+Config.JOGADOR = {
+	ANDAR = 10, CORRER = 18, AGACHADO = 5.5, CAIDO = 2.4, -- WalkSpeed
+	PULO = 5, -- JumpHeight
+	ALTURA_AGACHADO = -1.7, -- CameraOffset ao agachar
+	FOLEGO_MAX = 100, FOLEGO_GASTO = 16, FOLEGO_VOLTA = 13, FOLEGO_ESPERA = 1.1, FOLEGO_MIN = 18, FOLEGO_PULO = 8,
+	VEL_MOVENDO = 2, -- abaixo disto está parado (não faz barulho)
+	VIDA_MAX = 100, VIDA_VOLTA = 1.4, VIDA_ESPERA = 18, -- recupera por s depois de tantos s sem apanhar
+	VEL_MAX = 34, -- studs/s: acima disto por vários tiques o servidor devolve o jogador (anti-teleporte)
+}
+
+Config.LANTERNA = {
+	BATERIA_MAX = 100, GASTO = 0.62, RECARGA = 40, ALCANCE = 58, ANGULO = 48, BRILHO = 3.2, COR = { 255, 238, 206 },
+	HALO = { ALCANCE = 18, ANGULO = 100, BRILHO = 0.4 }, PISCA = 18,
+}
+
+Config.CAIDO = { JANELA = 45, SEGURAR = 4, DIST = 8, VIDA_VOLTA = 50, PROTECAO = 5, SEGUNDO_FOLEGO = 1, SEGUNDO_S = 6 } -- sozinho levanta uma vez
+
+Config.INVENTARIO = { BATERIAS = 3, FUSIVEIS = 3 } -- quanto cabe
+
+Config.INTERAGIR = { DIST = 11, CHAVE = 0.3, GERADOR = 3.2, FUSIVEL = 0.35, COLOCAR = 0.8, GRAVACAO = 0.4, ALAVANCA = 0.2, DOC = 0.2, LIMITE = 25 } -- s segurando; ações/s aceitas
+
+Config.CAPITULO = {
+	GERADORES = 2, FUSIVEIS = 3, GRAVACOES = 3, CODIGO = 3,
+	GRAVACAO_S = 9, -- duração de cada fita na tela
+	ELEVADOR_ESPERA = 12, -- s depois do código até a cabine descer (ou logo que todos os vivos entrarem)
+	ELEVADOR_DESCE = 7, PORTAO_S = 14, PORTAO_VOLTA = 0.35, -- s segurando para abrir; fração/s que fecha solto
+	FUGA_S = 60, -- s para os outros saírem depois do primeiro
+	SAIDA_X = 141,
+	FALA_S = 6.5,
+}
+
+-- dificuldade: multiplicadores sobre os números daqui
+Config.DIFICULDADES = {
+	hospede = { ordem = 1, vel = 0.92, audicao = 0.85, visao = 0.85, dano = 50, bateria = 0.8, baterias = 9, busca = 0.75, recompensa = 1 },
+	insone = { ordem = 2, vel = 1, audicao = 1, visao = 1, dano = 60, bateria = 1, baterias = 7, busca = 1, recompensa = 1.5 },
+	pesadelo = { ordem = 3, vel = 1.08, audicao = 1.2, visao = 1.15, dano = 100, bateria = 1.25, baterias = 4, busca = 1.25, recompensa = 2.2 },
+}
+Config.DIFICULDADE_PADRAO = "hospede"
+
+Config.MONSTRO = {
+	TICK = 0.1, ALTURA = 10, GIRO = 5.5,
+	VEL = { OCULTO = 0, IDLE = 0, PATROL = 7, INVESTIGATE = 9.5, CHASE = 15.6, SEARCH = 8, RETURN = 8.5, FINGIR = 7, FUNDO = 0, ARRANQUE = 20 },
+	VISAO = { ALCANCE = 52, ALCANCE_LANTERNA = 86, AGACHADO = 0.6, ANGULO = 116, PERTO = 6.5, LANTERNA_360 = 20, TAXA = 1.5, TAXA_LANTERNA = 1.7, TAXA_CORRENDO = 1.35, ESQUECER = 0.35, INVESTIGAR = 0.35, ALTURA_OLHO = 7.4 },
+	AUDICAO = { ANDAR = 11, CORRER = 40, AGACHADO = 0, PULO = 20, PORTA = 24, ITEM = 14, GERADOR = 120, TECLADO = 80, ELEVADOR = 200, PORTAO = 200, ESCONDERIJO = 18, REVIVER = 16, PAREDE = 0.6, ANDAR_DIFERENTE = 0.55, SALA_ALTURA = 8 },
+	PERDER = 3.4, PEGAR = 4.4, PEGAR_PAUSA = 2.6, REACAO = 0.35, IDLE = { 2, 4.5 }, INVESTIGAR_OLHAR = 3.2,
+	BUSCA = { DURACAO = 15, RAIO = 30, CHANCE = 0.3, CHANCE_VIU = 1, POR_USO = 0.22, CHANCE_MAX = 0.9, OLHAR = 2.4, MAX_ESCONDERIJOS = 3 },
+	FINGIR = { CHANCE = 0.45, DURACAO = { 7, 13 }, DIST = { 12, 26 } }, -- finge que foi embora: passos que se afastam e espera calado
+	CHEGOU = 3, REPATH = 0.5, PRESO = { JANELA = 1.6, DIST = 1.1, TENTATIVAS = 3 },
+	PORTA_DIST = 6.5, PORTA_PAUSA = 0.85, PORTA_PAUSA_CACA = 0.4,
+	LUZES = { RAIO = 26, SEGUNDOS = { 5, 9 }, RECARGA = 22, CHANCE_RONDA = 0.12 }, -- apaga as luzes por onde passa
+	FUNDO = { MIN = 26, MAX = 70, SEGUNDOS = 6, VISTO = 1.1, PERTO = 18 }, -- aparição no fundo do corredor
+	PATH = { RAIO = 1.5, ALTURA = 5, ESPACO = 5, CUSTO_PORTA = 1.5 },
+	AGACHAR = { DIST = 4.6 }, -- perto de uma porta ele se dobra para caber no vão
+	MOLA = 14, -- quão rápido o corpo do cliente segue o do servidor
+}
+
+-- diretor de tensão: calma -> tensão -> pico -> alívio; nunca dois sustos colados
+Config.DIRETOR = {
+	PESOS = { DIST = 38, PERSEGUICAO = 34, VISTO = 12, SOZINHO = 10, PROGRESSO = 16, SEM_EVENTO = 12 }, PERTO = 12, LONGE = 90, SEM_EVENTO_MAX = 90,
+	SUBIR = 0.8, DESCER = 0.12, CALMA = { 24, 40 }, CALMA_FIM = { 10, 18 }, TENSAO_MAX = { 70, 40 }, LIMIAR_PICO = { 68, 50 }, PICO = 10, ALIVIO = { 14, 22 },
+	EVENTO = { 11, 18 }, EVENTO_FIM = { 6, 10 }, RECARGA_GLOBAL = 4,
+	RECARGA = { luzes = 24, fundo = 55, telefone = 80, porta = 26, passos = 24, elevador = 60, batidas = 34, tv = 45, sussurro = 22, gerador = 70 },
+	PESOS_EVENTO = { luzes = 3, fundo = 3, telefone = 2, porta = 3, passos = 3, elevador = 1, batidas = 2, tv = 1, sussurro = 3 },
+	MIN_JOGADOR = 30, -- s de partida antes da primeira aparição
+}
+
+Config.VOZ = { HZ = 5, PISO = 0.012, NIVEIS = { 0.03, 0.09, 0.2 }, RAIO = { 12, 26, 42 } } -- só um nível 0-3 sai do aparelho, nunca áudio
+
+Config.SALAS = { N = 4, MAX = 4, MIN = 1, CONTAGEM = 20, ENTROU = 10, CHEIA = 5, TRAVA = 20, REPETIR = 8, TENTATIVAS = 3, ESPERA_TENTATIVA = 1.5, REENTRAR = 2, TICK = 0.1, LIMITE_ACOES = 8 }
+Config.LOBBY = { MAX = 10, ANDAR = 14, ZOOM = { 6, 16 } }
+
+Config.RECOMPENSA = { FUGA = 25, OBJETIVO = 3, DOC = 2, DERROTA = 4, TEMPO = { ATE = 900, BONUS = 10 }, SEM_CAIR = 8 }
+Config.DADOS = { LOJA = "FacelessJogador_v1", TENTATIVAS = 4, ESPERA = 1.5, AUTO = 120 }
+
+-- decalques e detalhes: marcas por 10 studs de parede, por 100 studs² de piso e de teto; HISTORIA = pistas com lugar garantido
+Config.DECALQUES = {
+	DENSIDADE = 0.55, PISO = 0.35, TETO = 0.45,
+	HISTORIA = { q107 = { "arranhoes_1", "arranhoes_2" }, q107h = { "maos_arrastadas" }, corredor_b = { "mao_1", "arranhoes_2", "pegadas" }, tecnico_b = { "maos_arrastadas", "pegadas" }, escada_servico = { "mao_1" }, q103 = { "mao_1" },
+		emerg_patamar = { "maos_arrastadas" }, porao = { "arranhoes_1" }, estacionamento = { "pegadas" }, q108 = { "arranhoes_1" } },
+}
+Config.ESTRAGO = { B = 0.16, C = 0.04 } -- fração dos módulos de parede danificados (quando a malha existe)
+
+-- câmera em primeira pessoa: efeitos calculados do zero a cada quadro (Shared/Camera), nunca acumulam
+Config.CAMERA = {
+	NIVEIS = { normal = 1, baixo = 0.5, desligado = 0 }, PADRAO = "baixo", BOB = 0.075, BOB_LADO = 0.035, BOB_CORRER = 1.3, BOB_VEL = 14, BOB_SUAVE = 6, PASSO = 4.4, RESPIRAR = 0.0012,
+	FOV = 72, FOV_APERTO = 7, FOV_CORRER = 3, FOV_DIST = 28, FOV_SUAVE = 3, TREMOR_MAX = 0.035, TRANCO = 0.06, TRANCO_FOV = 5, TRANCO_DUR = 0.45, TRANSICAO = 0.4,
+	VINHETA = { LONGE = 36, PERTO = 8, MAX = 0.75, CACA = 0.2, CACA_DIST = 45 },
+}
+
+-- qualidade gráfica: luzes acesas, quantas com sombra, distância das luzes, nível dos decalques, efeitos de tela
+Config.QUALIDADE = {
+	baixa = { luzes = 10, sombras = 1, dist = 60, marcas = 1, efeitos = 0, neblina = 1.15 },
+	media = { luzes = 18, sombras = 3, dist = 80, marcas = 2, efeitos = 1, neblina = 1 },
+	alta = { luzes = 30, sombras = 6, dist = 110, marcas = 3, efeitos = 2, neblina = 1 },
+	ultra = { luzes = 48, sombras = 10, dist = 150, marcas = 3, efeitos = 3, neblina = 1 },
+}
+Config.QUALIDADE_PADRAO = { toque = "media", mesa = "alta" }
+
+Config.AMBIENTE = {
+	Ambient = { 9, 10, 14 }, OutdoorAmbient = { 16, 20, 30 }, Brightness = 0.6, ClockTime = 0.4, Exposicao = -0.1, Difusa = 0.12, Especular = 0.9,
+	Atmosfera = { Density = 0.36, Offset = 0.1, Color = { 62, 62, 74 }, Decay = { 26, 24, 32 }, Haze = 2.1, Glare = 0 },
+	Cor = { Contrast = 0.12, Saturation = -0.12, Brightness = -0.01, Tint = { 255, 240, 224 } }, Bloom = { Intensity = 0.55, Size = 26, Threshold = 1.35 },
+}
+
+Config.LIMITES = { PARTES = 14000 } -- o smoke falha acima disto
+
+return Config

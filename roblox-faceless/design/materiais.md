@@ -3,15 +3,18 @@ Story: FACELESS-SISTEMAS. Definido pela sessão principal em 2026-12-22; complet
 
 - **Biblioteca:** `assets/materiais/materiais.json` (dono: sessão principal; ausente = o código usa material e cor nativos).
   `materiais.<chave>` = `{nome, base, studs, padrao, cor, normal, rugosidade, metal|null, tom}`;
-  `decalques.<chave>` = `{onde, largura, altura, cor, normal|null, rugosidade|null}`, `onde` = `parede_alto|parede_meio|parede_baixo|piso|teto|sombra`.
+  (`alfa` = recorte, só `vidro_sujo` e `folha_seca`); `decalques.<chave>` = `{onde, largura, altura, cor, normal|null, rugosidade|null}`, `onde` = `parede_alto|parede_meio|parede_baixo|piso|teto|sombra`.
 - **`build.py`** grava no arquivo do lugar (script não pode escrever estas texturas): `MaterialService/<nome>` (MaterialVariant, para
-  Parts simples e peças provisórias) e `ReplicatedStorage/Materiais/<chave>` (SurfaceAppearance modelo, para as malhas do kit), e gera
-  `Shared/Materiais.luau`. O código só clona o SurfaceAppearance; no clone pode mudar `Color` (é assim que cada quarto ganha o seu tom).
+  Parts simples e peças provisórias) e `ServerStorage/Kit/<chave>` (uma peça pronta por chave de `assets/modelos/kit.json`: Model com
+  pivô na origem, um MeshPart por material com o SurfaceAppearance já dentro; `alfa` = AlphaMode Transparency). Gera também
+  `Shared/Materiais.luau`. Montar o hotel é só `:Clone()` + `:PivotTo()`; tingir é mudar `Color` do SurfaceAppearance do clone.
+  `kit.json`: `{"<chave|chave_b|chave_c>": [{"nome", "malha", "tam", "pos"}]}`; chave ausente = peça provisória (`Modules/Provisorio`).
+  Partes `Luz*` sem sufixo da biblioteca ficam sem textura (Neon com cor do código). Só o monstro vem por `ids.json`.
 - **Malhas do kit:** um objeto por material, `<parte>__<chave do material>`. Parte fixa: `Fixo__mogno`, `Fixo__latao`. Parte móvel com
   vários materiais: `Folha__mogno` + `Folha__latao` (o código agrupa pelo prefixo antes de `__`). `Luz*` e `Tela*` seguem a mesma regra.
   Sem textura embutida; UV na escala certa, repetindo.
-- **Decalques:** espalhados por sala de forma determinística (semente = id da sala), densidade em `Config.DECALQUES` por qualidade
-  gráfica, sem cobrir portas, telas e interativos, sem repetir lado a lado. `sombra` = faixa suave nos encontros parede-piso e parede-teto.
+- **Decalques:** espalhados por sala de forma determinística (semente = id da sala), densidade e pistas em `Config.DECALQUES`, atributo
+  `Nivel` 1 a 3 para a qualidade gráfica (`Shared/Marcas` planeja, `Modules/Decalques` aplica), sem cobrir portas, telas e interativos, sem repetir lado a lado. `sombra` = faixa suave nos encontros parede-piso e parede-teto.
 - **Luz no arquivo do lugar:** `LightingStyle = Realistic (0)`, `PrioritizeLightingQuality = true`, `Technology = Future (4)`.
 
 ## Chaves de material

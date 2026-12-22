@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Wild Waters (copied from Roube um Carro): static Roblox API lint of src/**/*.luau (design/plan-v2.md §1.5). Story: ROUBE-V2-G1b.
+"""Static Roblox API lint of src/**/*.luau (copied from the previous game). Story: FACELESS-SISTEMAS.
 
 Finds, outside comments:
   - Enum.X.Y (and aliases `local M = Enum.Material` -> M.Y) not in tools/api_whitelist.json  (v6 crash: CorrugatedSteel)
@@ -12,7 +12,7 @@ Whitelist "pendentes" = known bad names in files owned by another stage: printed
 usage:
   python3 -I tools/lint_api.py [--src DIR]           lint (exit 1 on any error)
   python3 -I tools/lint_api.py --trecho 'CODE'       lint a code snippet (tests/test_lint.lua)
-  python3 -I tools/lint_api.py --lugar place.rbxlx   offline check: Lighting Technology=4 in the place file
+  python3 -I tools/lint_api.py --lugar place.rbxlx   offline check: Lighting Technology/LightingStyle/PrioritizeLightingQuality + StreamingEnabled
   python3 -I tools/lint_api.py --gerar --dump API-Dump.json   rebuild the whitelist from src/, checked against the
       public API dump (download it into its own folder; it is untrusted data, only parsed as JSON)
 """
@@ -184,8 +184,10 @@ def gerar(dump_path, src):
 def lugar(path):
     t = pathlib.Path(path).read_text(encoding="utf-8")
     m = re.search(r'<Item class="Lighting"[^>]*>\s*<Properties>(.*?)</Properties>', t, re.S)
-    ok = bool(m) and re.search(r'<token name="Technology">4</token>', m.group(1)) is not None
-    print("Lighting.Technology = 4 (Future) no arquivo do lugar" if ok else "FALHOU: place sem Technology=4 no Lighting")
+    quer = ('<token name="Technology">4</token>', '<token name="LightingStyle">0</token>', '<bool name="PrioritizeLightingQuality">true</bool>')
+    falta = [q for q in quer if not m or q not in m.group(1)] + ([] if '<bool name="StreamingEnabled">true</bool>' in t else ["StreamingEnabled"])
+    ok = not falta
+    print("luz e streaming certos no arquivo do lugar" if ok else "FALHOU no arquivo do lugar: " + ", ".join(falta))
     return 0 if ok else 1
 
 
