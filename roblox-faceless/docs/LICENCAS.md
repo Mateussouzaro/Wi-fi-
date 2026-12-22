@@ -15,3 +15,14 @@ As imagens de `design/referencias/` são só para clima e nunca entram no jogo n
 
 ## Monstro FACELESS
 Malha, esqueleto, roupa e pintura: originais (`tools/modelagem/faceless_*.py`).
+
+## Pinturas e imagens das câmeras
+Originais, renderizadas do próprio kit (`tools/modelagem/quadros.py`, `cameras.py`). Nenhuma foto de terceiros.
+
+## Som
+- **Gravações profissionais** (`assets/audio/profissionais.json`, conferidas por `tools/modelagem/sons_pro.py`): efeitos da
+  Pro Sound Effects (criador 7462895450) e músicas da APM Music (criador 7462718749), do acervo oficial da Creator Store,
+  "free-to-use audio assets ... for creators to use within their games" (https://create.roblox.com/docs/audio/assets).
+  O jogo só referencia os ids; nenhum arquivo é baixado, editado ou reenviado, e eles não podem sair da Roblox.
+  Em 22/12/2026, 226 de 226 carregaram num servidor real desta experiência.
+- **Sons sintetizados** (`tools/gerar_sons.py`): originais, inclusive a valsa.
