@@ -230,10 +230,11 @@ def mapas(m):
         + conteudo("MetalnessMap", m.get("metal"))
 
 
-def aparencia(m, nome="SurfaceAppearance"):
-    """SurfaceAppearance com os mapas de um material (alfa = recorte por transparência)."""
+def aparencia(m, nome="SurfaceAppearance", cor=0xFFFFFF):
+    """SurfaceAppearance com os mapas de um material (alfa = recorte por transparência; cor multiplica a textura)."""
+    r, g, b = (round((cor >> s & 255) / 255, 5) for s in (16, 8, 0))
     return item("SurfaceAppearance", nome, f'<token name="AlphaMode">{1 if m.get("alfa") else 0}</token>'
-                '<Color3 name="Color"><R>1</R><G>1</G><B>1</B></Color3>' + mapas(m))
+                f'<Color3 name="Color"><R>{r}</R><G>{g}</G><B>{b}</B></Color3>' + mapas(m))
 
 
 def v3(nome, v):
@@ -259,9 +260,10 @@ def itens_kit():
     for chave, partes in sorted(ler_kit_enviado().items()):
         filhos = ""
         for q in partes:
-            sufixo = q["nome"].partition("__")[2]
-            m = mats.get(sufixo)
-            base, var, cor = (MATERIAL[m["base"]], m["nome"], 0xFFFFFF) if m else (MATERIAL["SmoothPlastic"], "", 0xC8BEAA)
+            _, material, tom = (q["nome"].split("__") + ["", ""])[:3]
+            m = mats.get(material)
+            tom = int(tom, 16) if tom else 0xFFFFFF
+            base, var, cor = (MATERIAL[m["base"]], m["nome"], tom) if m else (MATERIAL["SmoothPlastic"], "", 0xC8BEAA)
             x, y, z = q["pos"]
             filhos += item("MeshPart", q["nome"],
                            '<bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanTouch">false</bool>'
@@ -270,7 +272,7 @@ def itens_kit():
                            + v3("size", q["tam"]) + v3("InitialSize", q["tam"]) +
                            f'<CoordinateFrame name="CFrame"><X>{x}</X><Y>{y}</Y><Z>{z}</Z>{ROT0}</CoordinateFrame>'
                            f'<Color3uint8 name="Color3uint8">{0xFF000000 | cor}</Color3uint8><token name="Material">{base}</token>'
-                           f'<string name="MaterialVariantSerialized">{escape(var)}</string>', aparencia(m) if m else "")
+                           f'<string name="MaterialVariantSerialized">{escape(var)}</string>', aparencia(m, cor=tom) if m else "")
         out += item("Model", chave, f'<OptionalCoordinateFrame name="WorldPivotData"><CFrame><X>0</X><Y>0</Y><Z>0</Z>{ROT0}</CFrame></OptionalCoordinateFrame>', filhos)
     return item("Folder", "Kit", children=out)
 

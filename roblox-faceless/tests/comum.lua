@@ -31,4 +31,8 @@ function FIM()
 	print(FAILS == 0 and "ALL OK" or "FALHOU")
 end
 --- gerador determinístico [0, 1)
-function RNG(semente) local r = Random.new(semente or 7) return function() return r:NextNumber() end end
+function RNG(semente)
+	local r = Random.new((semente or 7) * 7919 % 1000003)
+	for _ = 1, 5 do r:NextNumber() end -- sementes vizinhas começam parecidas no gerador de mentira
+	return function() return r:NextNumber() end
+end

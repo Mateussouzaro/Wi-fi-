@@ -21,6 +21,9 @@ Config.LANTERNA = {
 
 Config.CAIDO = { JANELA = 45, SEGURAR = 4, DIST = 8, VIDA_VOLTA = 50, PROTECAO = 5, SEGUNDO_FOLEGO = 1, SEGUNDO_S = 6 } -- sozinho levanta uma vez
 
+-- prender a respiração enquanto ele revista: ar dura AR_S segundos, volta em VOLTA_S; soltar mais que FOLGA segundos entrega
+Config.RESPIRAR = { AR_S = 7, VOLTA_S = 8, MIN = 0.3, AVISO = 1.1, DURACAO = { 2.4, 4.2 }, FOLGA = 0.6, VAZIO = 1.6 }
+
 Config.INVENTARIO = { BATERIAS = 3, FUSIVEIS = 3 } -- quanto cabe
 
 Config.INTERAGIR = { DIST = 11, CHAVE = 0.3, GERADOR = 3.2, FUSIVEL = 0.35, COLOCAR = 0.8, GRAVACAO = 0.4, ALAVANCA = 0.2, DOC = 0.2, LIMITE = 25 } -- s segurando; ações/s aceitas
@@ -29,7 +32,9 @@ Config.CAPITULO = {
 	GERADORES = 2, FUSIVEIS = 3, GRAVACOES = 3, CODIGO = 3,
 	GRAVACAO_S = 9, -- duração de cada fita na tela
 	ELEVADOR_ESPERA = 12, -- s depois do código até a cabine descer (ou logo que todos os vivos entrarem)
-	ELEVADOR_DESCE = 7, PORTAO_S = 14, PORTAO_VOLTA = 0.35, -- s segurando para abrir; fração/s que fecha solto
+	ELEVADOR_FECHA = 1.6, ELEVADOR_DESCE = 7, ELEVADOR_VOLTA = 9, -- s: grade fechando, descida, até a cabine voltar para quem ficou
+	PORTAO_S = 14, PORTAO_SOLO = 9, PORTAO_VOLTA = 0.35, PORTAO_PROVOCA = 0.35, -- s segurando para abrir (sozinho é mais curto); fração/s que fecha solto; a partir daqui ele vem
+	APAGA_DEPOIS = 2.4, -- s entre pegar a chave e a luz cair
 	FUGA_S = 60, -- s para os outros saírem depois do primeiro
 	SAIDA_X = 141,
 	FALA_S = 6.5,

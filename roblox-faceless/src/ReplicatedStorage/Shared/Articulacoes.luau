@@ -44,5 +44,10 @@ end
 
 --- "Folha__mogno" -> "Folha"
 function A.grupo(nome) return nome:match("^(.-)__") or nome end
+--- "Folha__metal_pintado__5B2220" -> "metal_pintado" (nil quando a parte não tem material da biblioteca)
+function A.material(nome)
+	local resto = nome:match("^.-__(.+)$")
+	return resto and (resto:match("^(.-)__%x%x%x%x%x%x$") or resto) or nil
+end
 
 return A

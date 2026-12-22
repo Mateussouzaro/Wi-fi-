@@ -82,7 +82,7 @@ local function expandirQuarto(q, ambs, vaos, itens)
 	amb(q.id, "Quarto " .. q.numero, "Room " .. q.numero, 0, 10, q.larg, 25, "quarto", q.piso)
 	amb(q.id .. "h", "Quarto " .. q.numero, "Room " .. q.numero, 0, 0, 10, 10, "quarto", q.piso)
 	amb(q.id .. "b", "Banheiro " .. q.numero, "Bathroom " .. q.numero, 10, 0, q.larg, 10, "banheiro", "ladrilho_banheiro")
-	table.insert(vaos, vaoLocal(f, q.id, "p", 0, 5, { y = q.y or 14, tipo = "porta", porta = "porta_quarto", frente = f.lado("P"), numero = q.numero }))
+	table.insert(vaos, vaoLocal(f, q.id, "p", 0, 5, { y = q.y or 14, tipo = "porta", porta = "porta_quarto", frente = f.lado("P"), numero = q.numero, e = q.arranhado and "b" or nil }))
 	table.insert(vaos, vaoLocal(f, q.id .. "b", "u", 10, 5, { y = q.y or 14, tipo = "porta", porta = "porta_banheiro", semFolha = true, frente = f.lado("E") }))
 	table.insert(vaos, vaoLocal(f, q.id .. "j", "p", 10, 5, { y = q.y or 14, tipo = "vazio", larg = 10 }))
 	local function converter(lista, destino)
@@ -305,6 +305,46 @@ local function colisoesDosItens(P)
 	end
 end
 
+-- canto vivo: no fim de um vão sem parede sobra um entalhe de 0,5 x 0,5 onde as metades das duas paredes não se encontram
+local GIRO = { ["1,-1"] = 0, ["-1,-1"] = 90, ["-1,1"] = 180, ["1,1"] = 270 }
+local function quinasDe(P)
+	P.quinas = {}
+	local function faixa(x, z, y) -- o ponto está dentro de uma metade de parede desta fileira?
+		for _, w in ipairs(P.paredes) do
+			if w.y == y and not w.friso then
+				local s = Planta.lado(P.porId[w.amb], w.lado)
+				local ao, fundo = x, (z - s.pos) * s.nz
+				if s.eixo == "x" then ao, fundo = z, (x - s.pos) * s.nx end
+				if math.abs(ao - w.c) < w.larg / 2 and fundo > 0 and fundo < 0.5 then return true end
+			end
+		end
+		return false
+	end
+	local function sala(x, z, y)
+		for _, a in ipairs(P.ambientes) do
+			if x > a.x0 and x < a.x1 and z > a.z0 and z < a.z1 and y >= a.y and y < a.y + a.alt then return a end
+		end
+		return nil
+	end
+	local feitas = {}
+	for _, v in ipairs(P.vaos) do
+		for _, d in ipairs(v.tipo == "vazio" and { -v.larg / 2, v.larg / 2 } or {}) do
+			local x, z = v.pos, v.c + d
+			if v.eixo == "z" then x, z = v.c + d, v.pos end
+			for sx = -1, 1, 2 do
+				for sz = -1, 1, 2 do
+					local a, k = sala(x + sx, z + sz, v.y), table.concat({ x, z, v.y, sx, sz }, "/")
+					local aberto = a and not faixa(x + sx, z + sz * 0.25, v.y) and not faixa(x + sx * 0.25, z + sz, v.y)
+					if aberto and not feitas[k] and (faixa(x - sx, z + sz * 0.25, v.y) or faixa(x + sx * 0.25, z - sz, v.y)) then
+						feitas[k] = true
+						table.insert(P.quinas, { amb = a.id, acab = a.parede, x = x, y = v.y, z = z, rot = GIRO[sx .. "," .. sz], sx = sx, sz = sz })
+					end
+				end
+			end
+		end
+	end
+end
+
 --------------------------------------------------------------------------------------------------------------- montar
 local cache, atual = {}, nil
 --- planta completa (tabela única por conjunto de dados, não alterar)
@@ -340,6 +380,7 @@ function Planta.montar(dados)
 		for _, it in ipairs(itens[a.id] or {}) do resolver(a, it, P) end
 	end
 	colisoesDosItens(P)
+	quinasDe(P)
 	cache[D], atual = P, P
 	return P
 end
@@ -386,6 +427,32 @@ function Planta.salasDoVao(v)
 		end
 	end
 	return t[1], t[2], #t
+end
+
+--- salas que se alcançam andando a partir de uma, passando só pelos vãos que passa(v) aceita -> { [id] = true }
+function Planta.alcance(de, passa)
+	local P = Planta.montar()
+	if not P.grafo then
+		P.grafo = {}
+		for _, a in ipairs(P.ambientes) do P.grafo[a.id] = {} end
+		for _, v in ipairs(P.vaos) do
+			local a, b = Planta.salasDoVao(v)
+			if a and b then
+				table.insert(P.grafo[a.id], { b.id, v })
+				table.insert(P.grafo[b.id], { a.id, v })
+			end
+		end
+	end
+	local vistos, fila = { [de] = true }, { de }
+	while #fila > 0 do
+		for _, e in ipairs(P.grafo[table.remove(fila)] or {}) do
+			if not vistos[e[1]] and passa(e[2]) then
+				vistos[e[1]] = true
+				table.insert(fila, e[1])
+			end
+		end
+	end
+	return vistos
 end
 
 --- o corpo (raio, altura) cabe em pé neste ponto? (contra as caixas de colisão, sem rampas)

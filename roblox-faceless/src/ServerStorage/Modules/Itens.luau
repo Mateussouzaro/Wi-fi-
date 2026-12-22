@@ -1,0 +1,101 @@
+-- Itens: o que se pega e o que se usa no Capítulo 1 (Story: FACELESS-SISTEMAS): chave, fusíveis, baterias, documentos, geradores, caixa de
+-- fusíveis, gravador, teclado, alavanca, telefones. Só cria peças e botões; quem decide se vale é Modules/Roteiro, por aoUsar(plr, tipo, i).
+local Itens = {}
+local CollectionService = game:GetService("CollectionService")
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Config = require(Shared.Config)
+local Planta = require(Shared.Planta)
+local Modelos = require(script.Parent.Modelos)
+local Prompts = require(script.Parent.Prompts)
+
+--- lugar de um ponto dos dados -> Vector3 (base do objeto)
+function Itens.lugar(p)
+	local x, y, z = Planta.ponto(p)
+	return Vector3.new(x, y, z)
+end
+
+--- H = alça de Hotel.construir
+function Itens.criar(H, aoUsar)
+	local CI, D = Config.INTERAGIR, H.planta.dados
+	local pasta = Instance.new("Folder")
+	pasta.Name = "Itens"
+	pasta.Parent = H.pasta
+	local I = { pasta = pasta, soltos = {}, fixos = {}, encaixes = {} }
+
+	local function pegavel(id, peca, pos, giro, objeto, tipo, i, segurar)
+		local m = Modelos.criar(peca, CFrame.new(pos) * CFrame.Angles(0, giro, 0), pasta, { nome = id })
+		local a = Prompts.ancora(CFrame.new(pos + Vector3.new(0, 0.4, 0)), m, "Ponto")
+		a:SetAttribute("Coletavel", tipo)
+		CollectionService:AddTag(a, "Coletavel") -- brilho discreto no cliente
+		Prompts.criar(a, { acao = "pegar", objeto = objeto, segurar = segurar, dist = 7, fn = function(plr) aoUsar(plr, tipo, i) end })
+		if I.soltos[id] then I.soltos[id].modelo:Destroy() end
+		I.soltos[id] = { modelo = m, pos = pos }
+		return m
+	end
+	--- a chave de serviço no ponto sorteado
+	function I.chave(ponto) pegavel("Chave", "chave", Itens.lugar(D.CHAVE[ponto]), 0.6, "chave", "chave", 1, CI.CHAVE) end
+	--- fusível i em pos (ou no ponto do quarto)
+	function I.fusivel(i, f) pegavel("Fusivel" .. i, "fusivel", f.pos or Itens.lugar(D.FUSIVEIS[f.quarto][f.ponto]), i * 1.7, "fusivel", "fusivel", i, CI.FUSIVEL) end
+	--- n baterias em lugares sorteados
+	function I.baterias(n, rng)
+		local l = table.clone(D.BATERIAS)
+		for i = 1, math.min(n, #l) do pegavel("Bateria" .. i, "bateria", Itens.lugar(table.remove(l, math.floor(rng() * #l) + 1)), i * 2.3, "bateria", "bateria", i, CI.FUSIVEL) end
+	end
+	function I.onde(id) return I.soltos[id] and I.soltos[id].pos end
+	function I.remover(id)
+		if not I.soltos[id] then return false end
+		I.soltos[id].modelo:Destroy()
+		I.soltos[id] = nil
+		return true
+	end
+
+	-- coisas fixas do hotel: desloc = posição do botão no referencial da peça
+	local function fixo(nome, id, desloc, o)
+		local it = H.itens[id]
+		if not it then return nil end
+		local a = Prompts.ancora(it.modelo:GetPivot() * CFrame.new(desloc), pasta, "Uso_" .. nome)
+		local p = Prompts.criar(a, o)
+		p.Enabled = o.ligado == true
+		I.fixos[nome] = { modelo = it.modelo, ancora = a, prompt = p, pos = a.Position, dado = it.dado }
+		return I.fixos[nome]
+	end
+	for i = 1, Config.CAPITULO.GERADORES do
+		fixo("gerador" .. i, "gerador" .. i, Vector3.new(3.4, 3.4, -2.6), { acao = "ligar", objeto = "gerador", segurar = CI.GERADOR, dist = 8, fn = function(plr) aoUsar(plr, "gerador", i) end })
+	end
+	fixo("caixa", "caixa_fusiveis", Vector3.new(0, 0, -1), { acao = "colocar", objeto = "caixa_fusiveis", segurar = CI.COLOCAR, dist = 8, fn = function(plr) aoUsar(plr, "caixa", 1) end })
+	fixo("gravador", "gravador", Vector3.new(0, 0.6, -0.9), { acao = "assistir", objeto = "fita", segurar = CI.GRAVACAO, dist = 8, fn = function(plr) aoUsar(plr, "gravador", 1) end })
+	fixo("teclado", "teclado", Vector3.new(0, 0.2, -0.5), { acao = "digitar", objeto = "teclado", segurar = 0, dist = 7.5, fn = function(plr) aoUsar(plr, "teclado", 1) end })
+	fixo("alavanca", "alavanca", Vector3.new(0, 3.4, -0.9), { acao = "segurar", objeto = "alavanca", segurar = CI.ALAVANCA, dist = 7.5, fn = function(plr) aoUsar(plr, "alavanca", 1) end })
+	fixo("telefone", "telefone_corredor", Vector3.new(0, 1, -0.5), { acao = "atender", objeto = "telefone", segurar = 0, dist = 7, ligado = true, fn = function(plr) aoUsar(plr, "telefone", 1) end })
+	fixo("relogio", "relogio", Vector3.new(0, 6, -1.4), { acao = "examinar", objeto = "relogio", segurar = 0, dist = 7, ligado = true, fn = function(plr) aoUsar(plr, "relogio", 1) end })
+	I.docs = {}
+	for id in pairs(H.itens) do
+		if id:sub(1, 4) == "doc_" then
+			table.insert(I.docs, id)
+			fixo(id, id, Vector3.new(0, 0.4, 0), { acao = "ler", objeto = "documento", segurar = CI.DOC, dist = 7, ligado = true, fn = function(plr) aoUsar(plr, "documento", id) end })
+		end
+	end
+	table.sort(I.docs)
+
+	function I.ligar(nome, sim) if I.fixos[nome] then I.fixos[nome].prompt.Enabled = sim == true end end
+	--- quantos fusíveis aparecem na caixa
+	function I.encaixar(n)
+		local c = I.fixos.caixa
+		for i = 1, 3 do
+			if i <= n and not I.encaixes[i] and c then
+				I.encaixes[i] = Modelos.criar("fusivel", c.modelo:GetPivot() * CFrame.new(-1.6 + 0.8 * i, 0, -0.45) * CFrame.Angles(math.pi / 2, 0, 0), pasta, { nome = "Encaixe" .. i })
+			elseif i > n and I.encaixes[i] then
+				I.encaixes[i]:Destroy()
+				I.encaixes[i] = nil
+			end
+		end
+	end
+	--- recolhe tudo que é da partida (as coisas fixas ficam)
+	function I.limpar()
+		for id in pairs(table.clone(I.soltos)) do I.remover(id) end
+		I.encaixar(0)
+	end
+	return I
+end
+
+return Itens

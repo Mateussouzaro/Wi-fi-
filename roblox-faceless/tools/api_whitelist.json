@@ -55,6 +55,7 @@
    "ButtonA",
    "ButtonL3",
    "ButtonStart",
+   "ButtonX",
    "E",
    "F",
    "KeypadEnter",
@@ -128,6 +129,9 @@
   "ProductPurchaseDecision": [
    "NotProcessedYet",
    "PurchaseGranted"
+  ],
+  "ProximityPromptExclusivity": [
+   "OnePerButton"
   ],
   "ProximityPromptInputType": [
    "Touch"
@@ -237,6 +241,7 @@
   "Tool",
   "UICorner",
   "UIPadding",
+  "UnreliableRemoteEvent",
   "UserInputService",
   "ViewportFrame",
   "WedgePart",
@@ -293,6 +298,7 @@
   "EmissiveStrength",
   "EmissiveTint",
   "Enabled",
+  "Exclusivity",
   "Face",
   "FieldOfView",
   "FillColor",
@@ -302,6 +308,7 @@
   "Focus",
   "Font",
   "Force",
+  "GamepadKeyCode",
   "Grip",
   "Health",
   "HoldDuration",
@@ -309,6 +316,7 @@
   "Image",
   "ImageTransparency",
   "Jump",
+  "JumpHeight",
   "KeyboardKeyCode",
   "Label",
   "Lifetime",
@@ -347,8 +355,10 @@
   "Range",
   "Rate",
   "Reflectance",
+  "ReplicationFocus",
   "RequiresHandle",
   "RequiresLineOfSight",
+  "RequiresNeck",
   "ReservedServerAccessCode",
   "ResetOnSpawn",
   "RichText",

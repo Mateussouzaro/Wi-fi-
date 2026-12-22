@@ -1,0 +1,458 @@
+-- Monstro: o corpo dele no servidor (Story: FACELESS-SISTEMAS). Percebe o mundo a 10 Hz (Shared/Percepcao), decide (Shared/MonstroIA) e
+-- anda no Heartbeat de forma cinemática pelos pontos do PathfindingService. No mundo há só uma raiz invisível com atributos (Estado, Vel,
+-- Acao, Agachar, Tensao, Silencio, Oculto); o corpo que se vê e a animação dos ossos são de cada cliente (MonstroVisual).
+local Monstro = {}
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Config = require(Shared.Config)
+local IA = require(Shared.MonstroIA)
+local Percepcao = require(Shared.Percepcao)
+local Planta = require(Shared.Planta)
+
+local CALMO = { IDLE = true, PATROL = true, RETURN = true }
+local function plano(v) return Vector3.new(v.X, 0, v.Z) end
+local function ponto(p)
+	local x, y, z = Planta.ponto(p)
+	return Vector3.new(x, y, z)
+end
+
+--- ctx = { raiz, Portas, Luzes, Esconderijos, agora, rng, alvos() -> lista, ruidos(), alvoValido(id), aoPegar(id), aoChecar(spot, viu, devolver),
+---   evento(ev), caminho(a, b) -> { Vector3 } | nil, linha(a, b) -> bool, chao(pos) -> y | nil, spawn(fn), sincrono }
+function Monstro.criar(ctx)
+	local C = table.clone(Config.MONSTRO)
+	local D = Planta.montar().dados
+	local S = { cfg = C, kAud = 1, kVis = 1, aliviar = false, diag = { ticks = 0, caminhos = 0, falhas = 0, portas = 0, pegou = 0, checou = 0, aparicoes = 0, apagou = 0, estados = {} } }
+	local inicio = ponto(D.MONSTRO.inicio)
+	S.nos, S.fundos = {}, {}
+	for _, n in ipairs(D.NOS) do table.insert(S.nos, { id = n.id, sala = n.sala, pos = ponto(n) }) end
+	for _, f in ipairs(D.FUNDOS) do table.insert(S.fundos, { id = f.id, sala = f.sala, pos = ponto(f), yaw = math.rad(Planta.rot(f.r)) }) end
+
+	local m = Instance.new("Model")
+	m.Name = "Monstro"
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	local raiz = Instance.new("Part")
+	raiz.Name = "Raiz"
+	raiz.Size, raiz.Transparency = Vector3.new(2, 2, 1), 1
+	raiz.Anchored, raiz.CanCollide, raiz.CanQuery, raiz.CanTouch, raiz.CastShadow = true, false, false, false, false
+	raiz.Parent = m
+	m.PrimaryPart = raiz
+	m.Parent = ctx.raiz
+	S.modelo, S.raiz = m, raiz
+
+	local function attr(k, v) if m:GetAttribute(k) ~= v then m:SetAttribute(k, v) end end
+	local function colocar() raiz.CFrame = CFrame.new(S.pos) * CFrame.Angles(0, S.yaw, 0) end
+	local function virar(p)
+		local d = plano(p - S.pos)
+		if d.Magnitude > 0.1 then S.yaw = math.atan2(-d.X, -d.Z) end
+	end
+	local function limpar()
+		S.token = (S.token or 0) + 1
+		S.waypoints, S.wi, S.destino, S.calculando, S.semCaminho = {}, 1, nil, false, false
+	end
+	--- volta ao começo: escondido até a chave ser encontrada
+	function S.reiniciar()
+		S.pos, S.yaw, S.vel, S.acao, S.pausaAte, S.ultimoCalc = inicio, 0, 0, "", 0, -math.huge
+		S.ia, S.cmd = IA.nova(ctx.agora()), { estado = "OCULTO", vel = 0 }
+		S.checou, S.recentes, S.fundo, S.fecharDepois, S.gritoAte, S.arranque, S.proxArranque, S.proxLuz = nil, {}, nil, nil, 0, 0, 0, 0
+		limpar()
+		colocar()
+		for k, v in pairs({ Estado = "OCULTO", Vel = 0, Acao = "", Agachar = 0, Tensao = 0, Silencio = true, Oculto = true, Alvo = 0 }) do attr(k, v) end
+	end
+	--- multiplicadores da dificuldade (Config.DIFICULDADES)
+	function S.dificuldade(d) C.vel, C.busca, S.kAud, S.kVis = d.vel, d.busca, d.audicao, d.visao end
+
+	-- mundo -------------------------------------------------------------------------------------------------------------------
+	local function passa(v)
+		if v.moldura then return false end
+		if not v.porta then return not v.portao end
+		local e = ctx.Portas.porId[v.id]
+		return v.semFolha == true or (e ~= nil and not e.trancada)
+	end
+	local function sala(p) return Planta.sala(p.X, p.Y + 1, p.Z) end
+	--- salas a que ele chega andando agora (portas trancadas bloqueiam)
+	function S.alcance()
+		local a = sala(S.pos)
+		return a and Planta.alcance(a.id, passa) or {}
+	end
+	--- algum jogador vê este ponto agora?
+	local function visivel(p, alvos)
+		for _, a in ipairs(alvos) do
+			local d = p - a.olho
+			if d.Magnitude < 90 and ctx.linha(a.olho, p) then return true end
+		end
+		return false
+	end
+	local function distMin(p, alvos)
+		local dm = math.huge
+		for _, a in ipairs(alvos) do dm = math.min(dm, (a.pos - p).Magnitude) end
+		return dm
+	end
+
+	-- caminho -----------------------------------------------------------------------------------------------------------------
+	--- calcula o caminho; enquanto calcula continua pelo antigo. Sem caminho = "chegou" (a IA decide outra coisa), nunca atravessa parede
+	function S.irPara(dest)
+		S.token += 1
+		local tk = S.token
+		S.destino, S.ultimoCalc, S.calculando, S.semCaminho = dest, ctx.agora(), true, false
+		local origem = S.pos
+		local function calc()
+			local ok, pts = pcall(ctx.caminho, origem, dest)
+			if tk ~= S.token then return end
+			S.calculando = false
+			S.diag.caminhos += 1
+			if ok and pts and #pts > 0 then
+				local melhor, bd = 1, math.huge
+				for i = 1, math.min(#pts, 6) do -- ele andou durante o cálculo: começa pelo ponto mais perto
+					local d = (plano(pts[i]) - plano(S.pos)).Magnitude
+					if d < bd then melhor, bd = i, d end
+				end
+				S.waypoints, S.wi = pts, math.min(melhor + (bd < 2 and 1 or 0), #pts)
+			else
+				S.diag.falhas += 1
+				S.ultimaFalha = { de = origem, para = dest, erro = not ok and tostring(pts) or nil }
+				S.waypoints, S.wi, S.semCaminho = {}, 1, true
+			end
+		end
+		if ctx.sincrono then calc() else ctx.spawn(calc) end
+	end
+	local function direto(dest) -- à vista, mesmo piso e chão contínuo no meio: vai reto
+		if math.abs(dest.Y - S.pos.Y) > 3 or (dest - S.pos).Magnitude > 20 or not ctx.linha(S.pos + Vector3.new(0, 1.6, 0), dest + Vector3.new(0, 0.6, 0)) then return false end
+		for i = 1, 3 do
+			local p = S.pos:Lerp(Vector3.new(dest.X, S.pos.Y, dest.Z), i / 4)
+			local y = ctx.chao(p + Vector3.new(0, 3, 0))
+			if not y or math.abs(y - S.pos.Y) > 1.2 then return false end
+		end
+		return true
+	end
+	local function chegou()
+		if not S.destino then return false end
+		if S.semCaminho then return true end
+		local d = S.destino - S.pos
+		if plano(d).Magnitude <= C.CHEGOU and math.abs(d.Y) < 5 then return true end
+		return not S.calculando and #S.waypoints > 0 and S.wi > #S.waypoints
+	end
+
+	--- próximo lugar da ronda: nós da planta e, às vezes, um esconderijo já usado ou um quarto. No alívio prefere longe dos jogadores
+	function S.proximoNo()
+		local rng, alc, alvos = ctx.rng, S.alcance(), ctx.alvos()
+		local cand, total = {}, 0
+		local function por(id, pos, w)
+			table.insert(cand, { id = id, pos = pos, w = w })
+			total = total + w
+		end
+		for _, n in ipairs(S.nos) do
+			if alc[n.sala] and not table.find(S.recentes, n.id) and (n.pos - S.pos).Magnitude > 10 then
+				local perto = math.clamp(1 - distMin(n.pos, alvos) / 90, 0, 1)
+				por(n.id, n.pos, S.aliviar and 0.1 + (1 - perto) ^ 2 or 0.35 + 2 * perto)
+			end
+		end
+		for _, e in ipairs(ctx.Esconderijos.lista) do
+			if alc[e.sala] and not table.find(S.recentes, e.id) then por(e.id, e.entrada, (S.aliviar and 0.02 or 0.06) + 0.5 * (S.ia.usos[e.id] or 0)) end
+		end
+		if total <= 0 then
+			S.recentes = {}
+			return nil
+		end
+		local x = rng() * total
+		for _, c in ipairs(cand) do
+			x = x - c.w
+			if x <= 0 then
+				table.insert(S.recentes, c.id)
+				if #S.recentes > 6 then table.remove(S.recentes, 1) end
+				return c.pos, c.id
+			end
+		end
+		return cand[#cand].pos, cand[#cand].id
+	end
+
+	-- portas ------------------------------------------------------------------------------------------------------------------
+	local function cruza(e, a, b) -- o trecho a-b passa pelo vão desta porta?
+		local p, q = e.cf:PointToObjectSpace(a), e.cf:PointToObjectSpace(b)
+		if p.Z * q.Z > 0 then return false end
+		local t = math.abs(p.Z) / math.max(math.abs(p.Z) + math.abs(q.Z), 1e-6)
+		return math.abs(p.X + (q.X - p.X) * t) < 3.2
+	end
+	local function abrirPortas(c, agora)
+		if c.vel <= 0 or #S.waypoints == 0 then return end
+		for _, e in ipairs(ctx.Portas.fechadasPerto(S.pos, C.PORTA_DIST)) do
+			local a = S.pos
+			for i = S.wi, math.min(S.wi + 3, #S.waypoints) do
+				local b = S.waypoints[i]
+				if cruza(e, a, b) then
+					local caca = c.estado == "CHASE"
+					ctx.Portas.abrir(e, "monstro", caca and 0.22 or 1.7)
+					S.diag.portas += 1
+					S.acao, S.pausaAte = "porta", agora + (caca and C.PORTA_PAUSA_CACA or C.PORTA_PAUSA)
+					if not caca and ctx.rng() < 0.5 then S.fecharDepois = { porta = e, ate = agora + 9 } end
+					return
+				end
+				a = b
+			end
+		end
+	end
+	local function fecharAtras(agora)
+		local f = S.fecharDepois
+		if not f then return end
+		local d = plano(f.porta.centro - S.pos).Magnitude
+		if agora > f.ate or not f.porta.aberta then S.fecharDepois = nil elseif d > 6 and d < 14 then
+			S.fecharDepois = nil
+			ctx.Portas.fechar(f.porta, "monstro", 0.9)
+		end
+	end
+
+	-- aparições ---------------------------------------------------------------------------------------------------------------
+	--- o diretor quer que ele apareça no fundo do corredor para o jogador id; vale por s segundos, até ninguém estar olhando
+	function S.pedirFundo(id, s)
+		if S.fundo or not CALMO[S.ia.estado] then return false end
+		S.fundo = { id = id, ate = ctx.agora() + (s or 9) }
+		return true
+	end
+	local function tentarFundo(alvos, agora)
+		local f, alvo = S.fundo, nil
+		if not f then return false end
+		if agora > f.ate then
+			S.fundo = nil
+			return false
+		end
+		for _, a in ipairs(alvos) do if a.id == f.id and not a.escondido then alvo = a end end
+		if not alvo or visivel(S.pos + Vector3.new(0, 6, 0), alvos) then return false end
+		local alc = S.alcance()
+		for _, p in ipairs(S.fundos) do
+			local cab = p.pos + Vector3.new(0, 7, 0)
+			local d = (p.pos - alvo.pos).Magnitude
+			if alc[p.sala] and d >= C.FUNDO.MIN and d <= C.FUNDO.MAX and distMin(p.pos, alvos) >= C.FUNDO.MIN and math.abs(p.pos.Y - alvo.pos.Y) < 9 and ctx.linha(alvo.olho, cab)
+				and not Percepcao.olhando(alvos, cab, 0.5, ctx.linha) then
+				S.fundo = nil
+				limpar()
+				S.pos, S.yaw = p.pos, p.yaw
+				virar(alvo.pos)
+				colocar()
+				S.diag.aparicoes += 1
+				return true
+			end
+		end
+		return false
+	end
+	--- some de vista: luzes por perto apagam e ele volta a um lugar aonde ninguém olha
+	function S.sumir()
+		local alvos, agora = ctx.alvos(), ctx.agora()
+		ctx.Luzes.apagarPerto(S.pos, 34, agora + 1.8)
+		ctx.evento({ tipo = "sumiu", pos = S.pos })
+		local alc, melhor, bd = S.alcance(), nil, -1
+		for _, n in ipairs(S.nos) do
+			local d = distMin(n.pos, alvos)
+			if alc[n.sala] and d > bd and d < 160 and not visivel(n.pos + Vector3.new(0, 6, 0), alvos) then melhor, bd = n, d end
+		end
+		limpar()
+		if melhor then S.pos = melhor.pos else S.pos = inicio end
+		colocar()
+	end
+	--- perseguição final: surge no corredor técnico (se ninguém estiver vendo) e vai atrás de quem estiver mais perto
+	function S.final()
+		local alvos = ctx.alvos()
+		local p = ponto(D.MONSTRO.final)
+		if S.ia.estado == "OCULTO" then S.acordar() end
+		if distMin(S.pos, alvos) > 45 and not visivel(p + Vector3.new(0, 6, 0), alvos) then
+			limpar()
+			S.pos = p
+			colocar()
+		end
+		return S.provocar()
+	end
+	--- vai direto atrás do jogador em pé mais próximo
+	function S.provocar()
+		local melhor, bd = nil, math.huge
+		for _, a in ipairs(ctx.alvos()) do
+			local d = (a.pos - S.pos).Magnitude
+			if not a.escondido and not a.ignorar and d < bd then melhor, bd = a, d end
+		end
+		if not melhor or S.ia.estado == "OCULTO" then return false end
+		S.ia.suspeita[melhor.id] = 1.5
+		S.ia.pausaAte = 0
+		if S.ia.estado == "CHASE" then
+			S.ia.alvo, S.ia.ultimoVisto, S.ia.ultimaVez = melhor.id, melhor.pos, ctx.agora()
+		else
+			IA.perseguir(S.ia, melhor.id, melhor.pos, ctx.agora(), C, "provocado")
+		end
+		return true
+	end
+	function S.acordar()
+		IA.acordar(S.ia, ctx.agora())
+		attr("Oculto", false)
+	end
+	function S.ocultar()
+		if S.ia.estado ~= "OCULTO" then IA.ocultar(S.ia, ctx.agora()) end
+		limpar()
+		S.cmd = { estado = "OCULTO", vel = 0 }
+		for k, v in pairs({ Estado = "OCULTO", Vel = 0, Acao = "", Tensao = 0, Silencio = true, Oculto = true, Alvo = 0 }) do attr(k, v) end
+	end
+
+	-- IA ----------------------------------------------------------------------------------------------------------------------
+	local function pontosBusca(centro, raio)
+		local t, alc = {}, S.alcance()
+		for _, n in ipairs(S.nos) do if alc[n.sala] and math.abs(n.pos.Y - centro.Y) < 6 and (n.pos - centro).Magnitude <= raio then table.insert(t, n.pos) end end
+		return t
+	end
+	local function pontoFingir(centro)
+		local alc, c, t = S.alcance(), sala(centro), {}
+		for _, n in ipairs(S.nos) do
+			local d = (n.pos - centro).Magnitude
+			if alc[n.sala] and d >= C.FINGIR.DIST[1] and d <= C.FINGIR.DIST[2] + 10 and math.abs(n.pos.Y - centro.Y) < 6 then
+				table.insert(t, n.pos)
+				if not c or n.sala ~= c.id then table.insert(t, n.pos) end -- fora da sala é melhor
+			end
+		end
+		return t[math.floor(ctx.rng() * #t) + 1]
+	end
+	local function esconderijos(centro, raio)
+		local t, alc = {}, S.alcance()
+		for _, e in ipairs(ctx.Esconderijos.perto(centro, raio)) do if alc[ctx.Esconderijos.porId[e.id].sala] then table.insert(t, e) end end
+		return t
+	end
+
+	--- um tique (10 Hz)
+	function S.tique()
+		local ia, agora = S.ia, ctx.agora()
+		S.diag.ticks += 1
+		if ia.estado == "OCULTO" then return S.cmd end
+		local alvos = ctx.alvos()
+		local olho = S.pos + Vector3.new(0, C.VISAO.ALTURA_OLHO, 0)
+		local look = Vector3.new(-math.sin(S.yaw), 0, -math.cos(S.yaw))
+		local vistos, porId, perto = {}, {}, nil
+		for _, a in ipairs(alvos) do
+			porId[a.id] = a
+			local taxa, dist = Percepcao.taxaVisao(olho, look, a, C, ctx.linha, S.kVis)
+			if taxa > 0 then table.insert(vistos, { id = a.id, pos = a.pos, dist = dist, taxa = taxa }) end
+			local d = (a.pos - S.pos).Magnitude
+			if not a.escondido and not a.ignorar and (not perto or d < perto.dist) then perto = { id = a.id, pos = a.pos, dist = d } end
+		end
+		local e = { vistos = vistos, ruido = Percepcao.ouvir(S.pos, ctx.ruidos(), C, ctx.linha, S.kAud), chegou = chegou(), checou = S.checou, perto = perto,
+			esconderijos = esconderijos, pontos = pontosBusca, pontoFingir = pontoFingir }
+		S.checou = nil
+		if ia.estado == "FUNDO" then e.encarado = Percepcao.olhando(alvos, olho, 0.88, ctx.linha) elseif CALMO[ia.estado] then e.aparecer = tentarFundo(alvos, agora) end
+		if ia.alvo then
+			local a = porId[ia.alvo]
+			e.alvoValido = ctx.alvoValido(ia.alvo)
+			if a and a.escondido then e.alvoEscondido, e.viuEsconder = a.escondido, agora - ia.ultimaVez < 1.2 end
+		end
+		local antes = ia.estado
+		local c = IA.passo(ia, e, C, agora, ctx.rng)
+		S.cmd = c
+		if c.estado ~= antes then
+			table.insert(S.diag.estados, c.estado)
+			if #S.diag.estados > 80 then table.remove(S.diag.estados, 1) end
+			if c.estado ~= "CHASE" or antes == "FUNDO" then limpar() end
+			S.destino = nil
+			if c.estado == "CHASE" then -- encara, o rosto se abre, grita e só então corre
+				S.gritoAte, S.proxArranque = agora + 0.75, agora + 5
+				S.acao, S.pausaAte = "grito", S.gritoAte
+				virar(ia.ultimoVisto)
+				ctx.evento({ tipo = "grito", pos = S.pos, alvo = ia.alvo })
+			end
+		end
+		if c.patrulhar then
+			if not S.destino or e.chegou then
+				local p = S.proximoNo()
+				if p then S.irPara(p) end
+			end
+			if agora >= S.proxLuz and ctx.rng() < C.LUZES.CHANCE_RONDA * C.TICK and not S.aliviar then
+				S.proxLuz = agora + C.LUZES.RECARGA
+				local f = C.LUZES.SEGUNDOS
+				if ctx.Luzes.apagarPerto(S.pos, C.LUZES.RAIO, agora + f[1] + (f[2] - f[1]) * ctx.rng()) > 0 then
+					S.diag.apagou += 1
+					ctx.evento({ tipo = "apagou", pos = S.pos })
+				end
+			end
+		elseif c.voltar then
+			if not S.destino then
+				local melhor, bd, alc = nil, math.huge, S.alcance()
+				for _, n in ipairs(S.nos) do
+					local d = (n.pos - S.pos).Magnitude
+					if alc[n.sala] and d < bd and d > 6 then melhor, bd = n, d end
+				end
+				if melhor then S.irPara(melhor.pos) end
+			end
+		elseif c.destino then
+			local mudou = not S.destino or (c.destino - S.destino).Magnitude > 4
+			if c.estado == "CHASE" then
+				mudou = not S.destino or (agora - S.ultimoCalc >= C.REPATH and not S.calculando and (c.destino - S.destino).Magnitude > 1.2)
+				if direto(c.destino) then
+					S.token += 1
+					S.destino, S.waypoints, S.wi, S.calculando, S.semCaminho = c.destino, { c.destino }, 1, false, false
+					mudou = false
+				end
+			end
+			if mudou then S.irPara(c.destino) end
+		end
+		if c.sumir then S.sumir() end
+		if c.pegar then
+			S.diag.pegou += 1
+			S.acao, S.pausaAte = "pegar", agora + C.PEGAR_PAUSA
+			if porId[c.pegar] then virar(porId[c.pegar].pos) end
+			limpar()
+			ctx.aoPegar(c.pegar)
+		end
+		if c.checar then
+			S.diag.checou += 1
+			S.acao = "procurar"
+			local esc = ctx.Esconderijos.porId[c.checar]
+			if esc then virar(esc.corpo) end
+			ctx.aoChecar(c.checar, c.viu, function(resultado) S.checou = { resultado = resultado } end)
+		end
+		abrirPortas(c, agora)
+		fecharAtras(agora)
+		-- arrancada: de vez em quando, à vista e a meia distância
+		if c.estado == "CHASE" and agora >= S.proxArranque and perto and perto.dist > 13 and perto.dist < 42 and #vistos > 0 then
+			S.arranque, S.proxArranque = agora + 1.3, agora + 8 + 4 * ctx.rng()
+		end
+		if S.acao ~= "" and S.acao ~= "procurar" and agora >= S.pausaAte then S.acao = "" end
+		if S.acao == "procurar" and not c.checar and not ia.checando then S.acao = "" end
+		local ac = S.acao
+		if ac == "" then ac = (c.encarar and "encarar") or (c.olhar and "olhar") or (agora < S.arranque and "arranque") or "" end
+		attr("Estado", c.estado)
+		attr("Tensao", c.tensao)
+		attr("Acao", ac)
+		attr("Silencio", c.silencio == true)
+		attr("Alvo", c.alvo or 0)
+		return c
+	end
+
+	--- movimento (Heartbeat)
+	function S.passo(dt)
+		if S.ia.estado == "OCULTO" then return end
+		local agora, c = ctx.agora(), S.cmd
+		local vel = agora < S.pausaAte and 0 or (agora < S.arranque and c.estado == "CHASE" and C.VEL.ARRANQUE * (C.vel or 1) or c.vel or 0)
+		local resta, andou = vel * dt, 0
+		while resta > 1e-4 do
+			local alvo = S.waypoints[S.wi]
+			if not alvo then break end
+			local d = plano(alvo - S.pos)
+			if d.Magnitude < 0.6 then
+				S.wi += 1
+			else
+				local dir = d.Unit
+				local passo = math.min(resta, d.Magnitude)
+				local novo = S.pos + dir * passo
+				local y = ctx.chao(novo + Vector3.new(0, 3.2, 0))
+				if not y or math.abs(y - S.pos.Y) > 2.6 then y = S.pos.Y + math.clamp(alvo.Y - S.pos.Y, -passo, passo) end
+				S.pos = Vector3.new(novo.X, y, novo.Z)
+				andou, resta = andou + passo, resta - passo
+				local dy = (math.atan2(-dir.X, -dir.Z) - S.yaw + math.pi) % (2 * math.pi) - math.pi
+				S.yaw = S.yaw + math.clamp(dy, -C.GIRO * dt, C.GIRO * dt)
+			end
+		end
+		S.vel = dt > 0 and andou / dt or 0
+		if c.olhar and c.estado ~= "FUNDO" and S.acao == "" then S.yaw = S.yaw + math.sin(agora * 1.1) * 0.9 * dt end
+		colocar()
+		attr("Vel", math.floor(S.vel * 10 + 0.5) / 10)
+		local dmin = math.huge -- 10 studs de altura não passam em pé num vão de 8,5: dobra-se perto das portas
+		for _, e in ipairs(ctx.Portas.lista) do
+			if math.abs(e.centro.Y - S.pos.Y) < 5 then dmin = math.min(dmin, plano(e.centro - S.pos).Magnitude) end
+		end
+		attr("Agachar", math.floor(math.clamp(1 - (dmin - 1.6) / (C.AGACHAR.DIST - 1.6), 0, 1) * 10 + 0.5) / 10)
+	end
+
+	S.reiniciar()
+	return S
+end
+
+return Monstro

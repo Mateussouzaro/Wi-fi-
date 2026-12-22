@@ -13,7 +13,7 @@ local V = require(MODS.Provisorio)
 local P = Planta.montar()
 
 -- 1. provisórias: dentro da caixa do kit, com os grupos do kit
-local CAIXA = { chao = { -0.5, 0, -0.5 }, modulo = { -0.5, 0, -1 }, vao = { -0.5, 0, -0.5 }, parede = { -0.5, -0.5, -1 }, teto = { -0.5, -1, -0.5 }, lance = { -0.5, 0, -1 } }
+local CAIXA = { chao = { -0.5, 0, -0.5 }, modulo = { -0.5, 0, -1 }, vao = { -0.5, 0, -0.5 }, parede = { -0.5, -0.5, -1 }, teto = { -0.5, -1, -0.5 }, lance = { -0.5, 0, -1 }, quina = { 0, 0, -1 } }
 for k, i in pairs(Kit) do
 	if CAIXA[i.pivo] then
 		local l = V.pecas(k)

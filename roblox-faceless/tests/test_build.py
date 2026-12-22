@@ -28,7 +28,8 @@ def prop(i, nome):
 
 MAT = {"materiais": {"mogno": {"nome": "FL_Mogno", "base": "Wood", "studs": 5, "padrao": "Regular", "cor": 11, "normal": 12, "rugosidade": 13, "metal": None, "tom": [90, 50, 30]},
                      "vidro_sujo": {"nome": "FL_Vidro", "base": "Glass", "studs": 5, "padrao": "Organic", "cor": 21, "normal": 22, "rugosidade": 23, "metal": None, "alfa": True, "tom": [90, 90, 90]}}, "decalques": {}}
-KIT = {"porta_quarto": [{"nome": "Fixo__mogno", "malha": 101, "tam": [6, 9, 1.4], "pos": [0, 4.5, 0]}, {"nome": "Folha__mogno", "malha": 102, "tam": [4.7, 8.35, 0.3], "pos": [0, 4.2, 0.1]}],
+KIT = {"porta_quarto": [{"nome": "Fixo__mogno", "malha": 101, "tam": [6, 9, 1.4], "pos": [0, 4.5, 0]}, {"nome": "Folha__mogno", "malha": 102, "tam": [4.7, 8.35, 0.3], "pos": [0, 4.2, 0.1]},
+                         {"nome": "Batente__mogno__FF8000", "malha": 105, "tam": [6, 9, 1], "pos": [0, 4.5, 0]}],
        "guarda_roupa_b": [{"nome": "Corpo__vidro_sujo", "malha": 103, "tam": [5, 9, 3], "pos": [0, 4.5, 0]}],
        "abajur": [{"nome": "LuzCupula", "malha": 104, "tam": [1.2, 1, 1.2], "pos": [0, 1.7, 0]}]}
 with tempfile.TemporaryDirectory() as d:
@@ -53,6 +54,8 @@ with tempfile.TemporaryDirectory() as d:
     check(prop(f, "MaterialVariantSerialized").text == "FL_Mogno" and prop(f, "Material").text == "512", "material de reserva")
     s = f.findall("Item")
     check(len(s) == 1 and s[0].get("class") == "SurfaceAppearance" and prop(s[0], "NormalMap")[0].text == "rbxassetid://12" and prop(s[0], "AlphaMode").text == "0", "SurfaceAppearance dentro")
+    cor = lambda i: [float(x.text) for x in prop(i.findall("Item")[0], "Color")]
+    check(cor(f) == [1, 1, 1] and cor(partes["Batente__mogno__FF8000"]) == [1, 0.50196, 0], "terceiro pedaço do nome tinge a textura")
     v = pecas["guarda_roupa_b"].findall("Item")[0].findall("Item")[0]
     check(prop(v, "AlphaMode").text == "1", "vidro recorta pela transparência")
     check(not pecas["abajur"].findall("Item")[0].findall("Item"), "parte que acende não leva textura")

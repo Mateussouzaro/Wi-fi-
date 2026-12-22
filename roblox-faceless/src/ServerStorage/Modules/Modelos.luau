@@ -67,7 +67,7 @@ function Modelos.criar(chave, cf, pai, opts)
 	m:SetAttribute("Peca", chave)
 	if opts.tingir then
 		for _, p in ipairs(m:GetChildren()) do
-			local mat = p.Name:match("__(.+)$")
+			local mat = Art.material(p.Name)
 			if mat and opts.tingir[mat] then Acab.tingirMalha(p, mat, opts.tingir[mat]) end
 		end
 	end

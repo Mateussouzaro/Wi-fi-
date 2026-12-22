@@ -17,7 +17,9 @@ este arquivo é a única fonte das medidas. Peça sem id usa uma provisória do 
   | `piso` | centro da face de CIMA (a que se pisa) | x ±L/2, y −A..0, z ±P/2 |
   | `forro` | centro da face de BAIXO (a que se vê) | x ±L/2, y 0..A, z ±P/2 |
   | `lance` | centro da borda de baixo do lance; sobe para −Z | x ±L/2, y 0..A, z −P..0 |
+  | `quina` | cruzamento dos eixos das duas paredes, no piso | x 0..L, y 0..A, z −P..0 (o código gira para o quadrante vazio) |
 - **Partes móveis = objetos separados**, com o nome da tabela. A malha fica na posição FECHADA; o eixo está na coluna "partes".
+- **Cor na malha:** `<parte>__<material>__RRGGBB` tinge a textura do material com essa cor (multiplica); sem o terceiro pedaço, branca.
 - **Tudo que acende é objeto separado com nome começando em `Luz`** (o código troca material e cor). **Telas** começam em `Tela`.
 - **Colisão:** não modelar. O código cria caixas invisíveis pela coluna "colisão" (`caixa` = a caixa da tabela, `rampa`, `nenhuma`).
 - **Estrago:** `_b` = danificada, `_c` = muito danificada, com a MESMA caixa, pivô e nomes. Sem o arquivo `_b`, o código usa a base.
@@ -29,7 +31,9 @@ este arquivo é a única fonte das medidas. Peça sem id usa uma provisória do 
 ## 2. Grade única
 - Malha de **5 studs**; toda parede fica centrada numa linha da malha. Módulos de 10 (padrão) e 5 (acerto).
 - Parede = **duas metades de 0,5** costas com costas, uma de cada ambiente: cada sala tem o próprio acabamento e nada aparece atrás.
-  O pano fica em z = −0,5; lambri, moldura, rodapé e roda-teto (já embutidos) avançam no máximo até z = −0,75.
+  O pano fica em z = −0,5; lambri, moldura e rodapé (já embutidos) avançam no máximo até z = −0,75. A cornija de `saguao`,
+  `corredor` e `escritorio` vai até z = −1,06, só acima de y = 11 (a colisão não muda).
+- **Canto vivo** (convexo) leva uma `quina_*` no quadrante vazio, onde as metades deixam um entalhe de 0,5 × 0,5; canto interno não precisa.
 - **Níveis (piso pronto):** subsolo y = −14, térreo y = 0, 1º andar y = 14. Pé-direito 12 (saguão 26 = 12 + faixa de 2 + 12).
 - **Vãos**, sempre no centro de um módulo de 10: `porta` 5 × 8,5; `arco` 8 × 10,5; `janela` 5 × 7 com peitoril em y = 2,5.
 - Corredor: 10 de eixo a eixo (9 livres). Escadas: 7 de subida em 10 de comprimento por lance.
@@ -97,6 +101,13 @@ manchado, cano fino no alto), `concreto` (bloco pintado e descascado).
 | `parede_concreto_arco` | 10 × 12 × 0.75 | modulo | — | parede | — | |
 | `friso_concreto_10` | 10 × 2 × 0.75 | modulo | — | parede | — | emenda entre andares nas escadas |
 | `friso_concreto_5` | 5 × 2 × 0.75 | modulo | — | parede | — | |
+| `quina_saguao` | 1.1 × 12 × 1.1 | quina | — | nenhuma | — | canto vivo: junta de duas metades de parede |
+| `quina_corredor` | 1.1 × 12 × 1.1 | quina | — | nenhuma | — |  |
+| `quina_quarto` | 1.1 × 12 × 1.1 | quina | — | nenhuma | — |  |
+| `quina_banheiro` | 1.1 × 12 × 1.1 | quina | — | nenhuma | — |  |
+| `quina_escritorio` | 1.1 × 12 × 1.1 | quina | — | nenhuma | — |  |
+| `quina_tecnico` | 1.1 × 12 × 1.1 | quina | — | nenhuma | — |  |
+| `quina_concreto` | 1.1 × 12 × 1.1 | quina | — | nenhuma | — |  |
 | `rodape_solto_10` | 10 × 0.8 × 0.3 | modulo | — | nenhuma | b | rodapé avulso para fechar cantos e entulho |
 
 ### 4.2 Pisos e tetos

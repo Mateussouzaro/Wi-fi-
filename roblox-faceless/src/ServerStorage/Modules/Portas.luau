@@ -10,7 +10,9 @@ Portas.ocupado = nil -- function(pos, raio) -> bool: alguém no vão? (injetado 
 
 local function texto(e)
 	if not e.prompt then return end
-	e.prompt.ActionText = e.trancada and "Trancada" or (e.aberta and "Fechar" or "Abrir")
+	local k = e.trancada and "trancada" or (e.aberta and "fechar" or "abrir")
+	e.prompt.ActionText = k
+	e.prompt:SetAttribute("Acao", k)
 end
 
 local function solidez(e, sim)
@@ -35,6 +37,8 @@ function Portas.registrar(info, pasta)
 	pr.HoldDuration, pr.MaxActivationDistance, pr.RequiresLineOfSight = 0, 7, true
 	pr.Style = Enum.ProximityPromptStyle.Custom
 	pr:SetAttribute("Tipo", "porta")
+	pr:SetAttribute("Objeto", info.numero and "quarto" or "porta")
+	if info.numero or info.nome then pr:SetAttribute("Nome", tostring(info.numero or info.nome)) end
 	pr.Parent = c
 	c.Parent = pasta
 	local e = { id = info.id, cf = info.cf, centro = info.cf.Position, modelo = info.modelo, tranca = info.tranca, trancada = info.tranca ~= nil, fixa = info.fixa, aberta = false,
@@ -69,15 +73,15 @@ end
 function Portas.fechar(e, quem, s)
 	if not e.aberta then return false end
 	e.abrindo = nil
-	mudar(e, false, quem, s or Portas.FECHAR_S)
+	mudar(e, false, quem, s or Portas.FECHAR_S, s ~= nil and s > 1)
 	return true
 end
 
---- jogador usou a porta -> "abriu" | "fechou" | "trancada"
-function Portas.alternar(e, quem)
+--- jogador usou a porta (s = duração; mais de 1 = devagar e sem barulho) -> "abriu" | "fechou" | "trancada"
+function Portas.alternar(e, quem, s)
 	if e.trancada then return "trancada" end
-	if e.aberta then Portas.fechar(e, quem) return "fechou" end
-	Portas.abrir(e, quem)
+	if e.aberta then Portas.fechar(e, quem, s) return "fechou" end
+	Portas.abrir(e, quem, s)
 	return "abriu"
 end
 

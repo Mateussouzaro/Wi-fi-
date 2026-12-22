@@ -277,4 +277,39 @@ for _, o in ipairs(P.itens) do
 	end
 end
 check(esc >= 16, "esconderijos no hotel: " .. esc)
+-- canto vivo: dentro das salas, todo entalhe de 0,5 x 0,5 e toda ponta de parede têm a sua quina, virada para o quadrante vazio
+local function naParede(x, y, z)
+	for _, w in ipairs(P.paredes) do
+		if not w.friso and y > w.y and y < w.y + 12 then
+			local s = Planta.lado(P.porId[w.amb], w.lado)
+			local ao, fundo = x, (z - s.pos) * s.nz
+			if s.eixo == "x" then ao, fundo = z, (x - s.pos) * s.nx end
+			if math.abs(ao - w.c) < w.larg / 2 and fundo > 0 and fundo < 0.5 then return true end
+		end
+	end
+	return false
+end
+local tem, entalhes = {}, 0
+for _, q in ipairs(P.quinas) do
+	local dx, dz = Planta.girar(0.25, -0.25, q.rot)
+	tem[string.format("%.2f/%.2f/%.2f", q.x + dx, q.y, q.z + dz)] = q
+end
+for _, y in ipairs({ -14, 0, 14 }) do
+	for x = -60, 150, 5 do
+		for z = -100, 60, 5 do
+			for sx = -1, 1, 2 do
+				for sz = -1, 1, 2 do
+					local px, pz, h = x + sx * 0.25, z + sz * 0.25, y + 5
+					local a, b, c = naParede(x - sx * 0.25, h, pz), naParede(px, h, z - sz * 0.25), naParede(x - sx * 0.25, h, z - sz * 0.25)
+					-- entalhe (os dois vizinhos cobertos) ou ponta solta de parede dupla (só um vizinho e o oposto)
+					if Planta.sala(px, h, pz) and not naParede(px, h, pz) and ((a and b) or (c and (a or b))) then
+						entalhes = entalhes + 1
+						check(tem[string.format("%.2f/%.2f/%.2f", px, y, pz)], string.format("quina no canto vivo %g,%g,%g (%d,%d)", x, y, z, sx, sz))
+					end
+				end
+			end
+		end
+	end
+end
+check(entalhes == #P.quinas and entalhes >= 10, "cada quina cobre um entalhe: " .. entalhes .. " de " .. #P.quinas)
 FIM()

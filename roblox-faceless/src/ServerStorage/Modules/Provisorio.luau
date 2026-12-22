@@ -445,6 +445,18 @@ for _, k in ipairs({ "saguao", "concreto" }) do
 	end
 end
 
+--- canto vivo: pilarete que cobre o entalhe entre duas metades de parede (x 0..1.1, z -1.1..0), nas alturas do acabamento
+function V.quina(acab)
+	local a, t = Acab.PAREDES[acab], {}
+	local function por(m, w, y0, y1, cor) table.insert(t, { "Fixo", m, w, y1 - y0, w, w / 2, (y0 + y1) / 2, -w / 2, nil, nil, nil, nil, cor }) end
+	if a.ate < 12 then por(a.alto, 0.5, a.ate, 12) end
+	por(a.baixo, 0.52, 0, a.ate, a.faixa)
+	por(a.guarnicao, 0.66, 0, 0.7)
+	if a.ate > 2 and a.ate < 12 then por(a.guarnicao, 0.74, a.ate - 0.14, a.ate + 0.14, a.faixa) end
+	return t
+end
+for _, k in ipairs({ "saguao", "corredor", "quarto", "banheiro", "escritorio", "tecnico", "concreto" }) do P["quina_" .. k] = function() return V.quina(k) end end
+
 --- faixa de 2 studs entre as duas fileiras de parede, de qualquer largura
 function V.friso(acab, L)
 	if acab ~= "saguao" then return { { "Fixo", "bloco_pintado", L, 2, 0.5, 0, 1, -0.25 } } end
