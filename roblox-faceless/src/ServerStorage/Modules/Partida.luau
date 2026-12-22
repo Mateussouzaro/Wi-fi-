@@ -271,6 +271,24 @@ function Partida.criar(ctx)
 		return true
 	end
 
+	--- partida nova com quem está no servidor (só no modo DEV: na partida de verdade todos voltam ao lobby)
+	function S.recomecar()
+		ctx.Monstro.ocultar()
+		S.roteiro.encerrar()
+		for _, plr in ipairs(ctx.jogadores()) do
+			local e = ctx.Esconderijos.de(plr)
+			if e then ctx.Esconderijos.sair(e, plr) end
+			promptReviver(plr, false)
+		end
+		S.r, S.respirando = Rodada.nova(ctx.agora(), Config.RODADA), {}
+		S.r.prazo = ctx.agora() + 3
+		for _, plr in ipairs(ctx.jogadores()) do
+			Rodada.entrar(S.r, id(plr), Config.JOGADOR)
+			if real(plr) then ctx.spawn(function() plr:LoadCharacter() end) end
+			marcar(plr)
+		end
+	end
+
 	-- entrada e saída ---------------------------------------------------------------------------------------------------------
 	function S.entrar(plr)
 		if ctx.modo == "PARTIDA" then
@@ -416,7 +434,10 @@ function Partida.criar(ctx)
 			elseif ev.tipo == "fim" then
 				if ctx.aoAcabar then ctx.aoAcabar() end
 				fim(ev.resultado)
-			elseif ev.tipo == "voltar_lobby" and ctx.modo == "PARTIDA" then
+			elseif ev.tipo == "voltar_lobby" and ctx.modo == "DEV" then
+				S.recomecar()
+				break
+			elseif ev.tipo == "voltar_lobby" then
 				local plrs = {}
 				for _, uid in ipairs(ev.ids) do table.insert(plrs, ctx.porId(uid)) end
 				S.voltarLobby(plrs)

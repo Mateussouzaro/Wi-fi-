@@ -59,7 +59,7 @@ function Boot.iniciar(opts)
 			loja = ok and l or nil
 			if not ok then warn("[Boot] DataStore indisponível: " .. tostring(l)) end
 		end
-		ctx.Dados = require(Mods.Dados).criar({ loja = loja, spawn = ctx.spawn, esperar = opts.esperar and function(s) opts.esperar(s) return s end or nil })
+		ctx["Dados"] = require(Mods.Dados).criar({ loja = loja, spawn = ctx.spawn, esperar = opts.esperar and function(s) opts.esperar(s) return s end or nil })
 		if not opts.teste then game:BindToClose(function() ctx.Dados.fechar() end) end
 	end)
 	passo("viagem", function() ctx.viagem = opts.viagem or require(Mods.Viagem).criar({ tentativas = ctx.Config.SALAS.TENTATIVAS, espera = ctx.Config.SALAS.ESPERA_TENTATIVA }) end)
@@ -135,7 +135,7 @@ function Boot._partida(H, ctx, Mods)
 		H.hotel = ctx.Hotel.construir(workspace, { exterior = true, passo = passo, esperar = ctx.esperar, semMarcas = opts.semMarcas })
 	end)
 	passo("jogadores", function()
-		ctx.Jogadores = require(Mods.Jogadores).criar({ agora = ctx.agora, estado = function(plr) -- na abertura ninguém anda
+		ctx["Jogadores"] = require(Mods.Jogadores).criar({ agora = ctx.agora, estado = function(plr) -- na abertura ninguém anda
 				return ctx.partida and ctx.partida.r.fase ~= "INTRO" and ctx.partida.estado(plr) or "espera"
 			end,
 			aviso = function(plr, k) if ctx.partida then ctx.partida.aviso(plr, k) end end })
@@ -182,8 +182,8 @@ function Boot._partida(H, ctx, Mods)
 		ctx.partida = ctx.Partida.criar({ remotos = ctx.remotos, agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, agendar = ctx.agendar, modo = ctx.modo, viagem = ctx.viagem,
 			Jogadores = ctx.Jogadores, Monstro = ctx.monstro, Esconderijos = ctx.Esconderijos, Dados = ctx.Dados, jogadores = ctx.jogadores, porId = ctx.porId,
 			roteiro = function(r)
-				r.H, r.Portas, r.Luzes, r.Jogadores, r.Monstro = H.hotel, ctx.Portas, ctx.Luzes, ctx.Jogadores, ctx.monstro
-				r.agora, r.rng, r.agendar, r.jogadores, r.chao = ctx.agora, ctx.rng, ctx.agendar, ctx.jogadores, ctx.chao
+				for k, v in pairs({ H = H.hotel, Portas = ctx.Portas, Luzes = ctx.Luzes, Jogadores = ctx.Jogadores, Monstro = ctx.monstro,
+					agora = ctx.agora, rng = ctx.rng, agendar = ctx.agendar, jogadores = ctx.jogadores, chao = ctx.chao }) do r[k] = v end
 				ctx.roteiro = ctx.Roteiro.criar(r)
 				return ctx.roteiro
 			end,

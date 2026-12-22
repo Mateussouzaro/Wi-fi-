@@ -52,6 +52,7 @@ function Monstro.criar(ctx)
 	function S.reiniciar()
 		S.pos, S.yaw, S.vel, S.acao, S.pausaAte, S.ultimoCalc = inicio, 0, 0, "", 0, -math.huge
 		S.ia, S.cmd = IA.nova(ctx.agora()), { estado = "OCULTO", vel = 0 }
+		S.marcha = nil
 		S.checou, S.recentes, S.fundo, S.fecharDepois, S.gritoAte, S.arranque, S.proxArranque, S.proxLuz = nil, {}, nil, nil, 0, 0, 0, 0
 		limpar()
 		colocar()
@@ -309,11 +310,34 @@ function Monstro.criar(ctx)
 		return t
 	end
 
+	--- anda até um ponto sem a IA decidir nada (cenas e testes); vale por no máximo s segundos
+	function S.marchar(dest, vel, s)
+		S.marcha = { vel = vel or C.VEL.PATROL, ate = ctx.agora() + (s or 30) }
+		S.irPara(dest)
+	end
+	local function marchar(agora)
+		if chegou() or agora > S.marcha.ate then
+			S.marcha, S.cmd = nil, { estado = S.ia.estado, vel = 0 }
+			limpar()
+			return
+		end
+		S.cmd = { estado = "PATROL", vel = S.marcha.vel }
+		if S.acao == "porta" and agora >= S.pausaAte then S.acao = "" end
+		abrirPortas(S.cmd, agora)
+		fecharAtras(agora)
+		attr("Estado", "PATROL")
+		attr("Acao", S.acao)
+	end
+
 	--- um tique (10 Hz)
 	function S.tique()
 		local ia, agora = S.ia, ctx.agora()
 		S.diag.ticks += 1
 		if ia.estado == "OCULTO" then return S.cmd end
+		if S.marcha then
+			marchar(agora)
+			return S.cmd
+		end
 		local alvos = ctx.alvos()
 		local olho = S.pos + Vector3.new(0, C.VISAO.ALTURA_OLHO, 0)
 		local look = Vector3.new(-math.sin(S.yaw), 0, -math.cos(S.yaw))

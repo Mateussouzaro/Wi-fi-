@@ -67,7 +67,8 @@ function Teste.instalar(SS, H)
 		return true
 	end
 	function C.monstroOcultar() ctx.monstro.ocultar() return true end
-	function C.monstroPara(pos) ctx.monstro.irPara(pos) return true end
+	function C.monstroMarchar(pos, vel, s) ctx.monstro.marchar(pos, vel, s) return true end
+	function C.recomecar() ctx.partida.recomecar() return true end
 	function C.assombro(nome, id)
 		for _, a in ipairs(ctx.partida.alvos()) do if a.id == id then
 			a.sala = require(game:GetService("ReplicatedStorage").Shared.Planta).sala(a.pos.X, a.pos.Y, a.pos.Z)
