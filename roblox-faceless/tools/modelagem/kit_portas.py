@@ -349,7 +349,8 @@ def janela(p):
                 for j, (c, d) in enumerate(((z0 + .2, (z0 + z1) / 2 - .03), ((z0 + z1) / 2 + .03, z1 - .2))):
                     if dano and r.random() < .45:  # caco preso no caixilho
                         q = [(b, c), (a, c), (a, c + (d - c) * r.uniform(.2, .8)), (a + (b - a) * r.uniform(.3, .5), c + (d - c) * r.uniform(.1, .4)), (b, c + (d - c) * r.uniform(.3, .9))]
-                        p.poly("luz", [(x, y, z) for x, z in q[:3]] + [(x, y, z) for x, z in q[3:]])
+                        for t in ((1, 2, 3), (1, 3, 0), (0, 3, 4)):
+                            p.poly("luz", [(q[k][0], y, q[k][1]) for k in t])
                     else:
                         p.placa("luz", a, b, c, d, y)
     if dano:
