@@ -32,13 +32,14 @@ KIT = {"porta_quarto": [{"nome": "Fixo__mogno", "malha": 101, "tam": [6, 9, 1.4]
                          {"nome": "Batente__mogno__FF8000", "malha": 105, "tam": [6, 9, 1], "pos": [0, 4.5, 0]}],
        "guarda_roupa_b": [{"nome": "Corpo__vidro_sujo", "malha": 103, "tam": [5, 9, 3], "pos": [0, 4.5, 0]}],
        "quadro_a": [{"nome": "Tela", "malha": 106, "tam": [2, 3, 0.1], "pos": [0, 0, -0.1]}],
+       "quadro_b": [{"nome": "Tela", "malha": 107, "tam": [3, 2, 0.1], "pos": [0, 0, -0.1]}],
        "abajur": [{"nome": "LuzCupula", "malha": 104, "tam": [1.2, 1, 1.2], "pos": [0, 1.7, 0]}]}
 with tempfile.TemporaryDirectory() as d:
     d = pathlib.Path(d)
     (d / "kit.json").write_text(json.dumps(KIT)); (d / "materiais.json").write_text(json.dumps(MAT))
     build.ler_kit_enviado.__defaults__ = (d / "kit.json",)
     build.ler_materiais.__defaults__ = (d / "materiais.json",)
-    (d / "imagens.json").write_text(json.dumps({"quadro_a": 77}))
+    (d / "imagens.json").write_text(json.dumps({"quadro_a": 77, "quadro_b": 78}))
     build.ler_imagens.__defaults__ = (d / "imagens.json",)
     xml = build.build_xml()
     t = ET.fromstring(xml)
@@ -63,7 +64,8 @@ with tempfile.TemporaryDirectory() as d:
     check(prop(v, "AlphaMode").text == "1", "vidro recorta pela transparência")
     check(not pecas["abajur"].findall("Item")[0].findall("Item"), "parte que acende não leva textura")
     tela = pecas["quadro_a"].findall("Item")[0].findall("Item")
-    check(len(tela) == 1 and prop(tela[0], "ColorMap")[0].text == "rbxassetid://77" and prop(tela[0], "NormalMap") is None, "a pintura do quadro vem na textura da peça")
+    check(len(tela) == 1 and prop(tela[0], "ColorMap")[0].text == "rbxassetid://77" and not prop(tela[0], "NormalMap")[0].text, "a pintura do quadro vem na textura da peça")
+    check(prop(pecas["quadro_b"].findall("Item")[0].findall("Item")[0], "ColorMap")[0].text == "rbxassetid://78", "quadro_b é outra pintura, não o estrago de quadro")
     # esqueleto dele: eixos do Blender (frente +Y) viram os do Roblox (frente -Z); giros das poses ficam no referencial do osso
     ossos = [{"nome": "HumanoidRootPart", "pai": None, "cabeca": [0, 0, 5], "matriz": [[1, 0, 0], [0, 0, -1], [0, 1, 0]]},
              {"nome": "Head", "pai": "HumanoidRootPart", "cabeca": [1, 2, 8], "matriz": [[1, 0, 0], [0, 0, -1], [0, 1, 0]]}]

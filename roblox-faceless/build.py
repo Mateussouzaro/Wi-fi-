@@ -319,7 +319,7 @@ def itens_kit():
             tom = int(tom, 16) if tom else 0xFFFFFF
             base, var, cor = (MATERIAL[m["base"]], m["nome"], tom) if m else (MATERIAL["SmoothPlastic"], "", 0xC8BEAA)
             x, y, z = q["pos"]
-            tela = imagens.get(chave[:-2] if chave[-2:] in ("_b", "_c") else chave) if q["nome"] == "Tela" else None  # a pintura do quadro
+            tela = (imagens.get(chave) or imagens.get(chave[:-2])) if q["nome"] == "Tela" else None  # a pintura do quadro
             filhos += item("MeshPart", q["nome"],
                            '<bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanTouch">false</bool>'
                            '<bool name="CanQuery">false</bool><bool name="CastShadow">true</bool><token name="CollisionFidelity">2</token>'
