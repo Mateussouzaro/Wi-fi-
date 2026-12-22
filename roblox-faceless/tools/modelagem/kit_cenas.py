@@ -117,4 +117,153 @@ def banheiro(w, h, am):
     luz("SPOT", (1.8, -4.4, 4.6), 900, (1, .95, .84), (2.6, 4, 4), raio=.12, ang=52)
 
 
+def caixa_sala(par, x0, x1, y0, y1, piso, teto, furos=(), z=12):
+    """Piso, teto e paredes em módulos de 10. furos = {(lado, índice): chave de parede}; lado em 'EDFT' (esquerda, direita, fundo, trás)."""
+    furos = dict(furos)
+    nx, ny = round((x1 - x0) / 10), round((y1 - y0) / 10)
+    for i in range(nx):
+        for j in range(ny):
+            poe(piso, x0 + 5 + 10 * i, y0 + 5 + 10 * j)
+            poe(teto, x0 + 5 + 10 * i, y0 + 5 + 10 * j, z)
+    for j in range(ny):
+        for lado, x, g in (("E", x0, E), ("D", x1, D)):
+            k = furos.get((lado, j), par)
+            if k:
+                poe(k, x, y0 + 5 + 10 * j, 0, g)
+    for i in range(nx):
+        for lado, y, g in (("F", y1, 180), ("T", y0, 0)):
+            k = furos.get((lado, i), par)
+            if k:
+                poe(k, x0 + 5 + 10 * i, y, 0, g)
+
+
+def saguao(w, h, am):
+    """Saguão visto da porta principal: balcão à esquerda, elevadores ao fundo, estar à direita."""
+    V.inicia(w, h, am, (.02, .03, .05), .10, .9, threads=2)
+    caixa_sala("parede_saguao_10", -20, 20, -10, 30, "piso_saguao_10", "teto_saguao_10",
+               {("F", 1): None, ("F", 2): None, ("E", 0): "parede_saguao_janela", ("D", 1): "parede_saguao_10_b", ("D", 0): "parede_saguao_janela_b", ("D", 3): "parede_saguao_10_c", ("T", 0): None, ("T", 1): None, ("T", 2): None, ("T", 3): None})
+    for x in (-5, 5):
+        poe("elevador_moldura", x, 30, 0, 180)
+        poe("elevador_cabine" if x > 0 else "elevador_cabine_b", x, 35.2, 0, 180, esconde=("GradeTras",))
+    luz("POINT", (5, 35, 9.6), 420, (1, .66, .34), raio=.4)
+    poe("balcao_recepcao", -11.5, 11, 0, E)
+    poe("painel_chaves", -19.4, 11, 6.4, E)
+    poe("sino_recepcao", -10.8, 9.2, 4.2, E)
+    poe("telefone", -11.6, 13.4, 4.2, E + 14)
+    poe("tapete_saguao", 1.5, 11)
+    for x in (-8, 11):
+        for y in (1, 21):
+            poe("coluna_saguao", x, y)
+    poe("lustre", 1.5, 11, 12)
+    luz("POINT", (1.5, 11, 6.6), 1500, (1, .62, .30), raio=1.2)
+    poe("poltrona", 15.2, 6.6, 0, D + 16)
+    poe("poltrona_b", 15.0, 13.8, 0, D - 22)
+    poe("mesa_redonda", 15.9, 10.2)
+    poe("jornais", 13.0, 10.6)
+    poe("relogio_carrilhao", 18.9, 18.2, 0, D)
+    poe("planta_morta", 17.6, 27.6)
+    poe("planta_morta", -17.6, 27.0)
+    poe("carrinho_malas", 5.6, 3.2, 0, 28)
+    poe("malas", 9.4, 5.6, 0, 215)
+    poe("cadeira_b", -4.6, 20.2, 0, 130)
+    luz("AREA", (-19, -5, 6.4), 900, (.45, .62, 1), (0, 8, 1), tam=4.5)
+    luz("AREA", (19, -5, 6.4), 700, (.45, .62, 1), (0, 8, 1), tam=4.5)
+    for k, y in (("arandela", 18), ("arandela", 4)):
+        poe(k, -19.5, y, 7, E)
+        luz("POINT", (-18.2, y, 7.6), 220, (1, .58, .27), raio=.3)
+    decal("pegadas", 1.0, 1.6, .13, "z", 1)
+    decal("agua_teto_1", -9, 16, 11.9, "-z", 1)
+    decal("escorrido_2", 19.4, 12, 8.6, "-x", 1)
+    decal("papeis", -6.4, 7.0, .02, "z", 1, 40)
+    V.camera((1.2, -13.4, 5.3), (.4, 14, 4.7), 20)
+    luz("SPOT", (1.6, -13.4, 4.6), 5200, (1, .95, .84), (-1.5, 14, 4.0), raio=.12, ang=44)
+
+
+def seguranca(w, h, am):
+    """Sala de segurança: seis monitores, gravador, vestiário e quadro de força."""
+    V.inicia(w, h, am, (.02, .03, .05), .06, .95, threads=2)
+    caixa_sala("parede_escritorio_10", -10, 10, -10, 10, "piso_concreto_10", "teto_concreto_10", {("T", 0): None, ("T", 1): None})
+    poe("mesa_seguranca", 0, 7.4, 0, 180)
+    poe("monitores", 0, 9.55, 6.6, 180)
+    poe("gravador_fita", 2.9, 7.2, 2.82, 196)
+    poe("fita_video", 1.0, 6.5, 2.82, 160)
+    poe("cadeira_escritorio", -.8, 2.9, 0, 24)
+    poe("armario_metal", -8.7, 3.4, 0, E)
+    poe("armario_metal_b", -8.7, -.4, 0, E)
+    poe("arquivo_b", 8.7, 4.6, 0, D)
+    poe("caixa_fusiveis", 9.8, .4, 5.4, D)
+    poe("mural_jornais", -9.75, -5.6, 6.2, E)
+    poe("lampada_tubular", 0, 0, 12)
+    poe("extintor", 9.8, 7.8, 4.6, D)
+    poe("documento", -2.3, 6.4, 2.83, 170)
+    for i, c in enumerate(((.42, .62, .75), (.40, .60, .72), (.38, .58, .7))):
+        luz("AREA", (3.3 - 3.3 * i, 7.3, 6.7), 60, c, (3.3 - 3.3 * i, 0, 4.6), tam=2.4)
+    luz("POINT", (0, 0, 10.8), 120, (.75, .95, .85), raio=.6)
+    decal("poca", 3.6, -1.6, .02, "z", .7)
+    decal("mofo_canto_1", -9.5, 8.0, 9.8, "x", 1)
+    decal("arranhoes_2", 5.4, 9.5, 5.4, "-y", 1)
+    V.camera((1.2, -9.2, 5.2), (-.1, 6, 4.9), 20)
+    luz("SPOT", (1.6, -9.2, 4.6), 1500, (1, .95, .84), (-2.4, 7, 4.2), raio=.12, ang=46)
+
+
+def geradores(w, h, am):
+    """Casa de máquinas: gerador, tanque, canos e quadro elétrico sob luz de emergência."""
+    V.inicia(w, h, am, (.02, .03, .05), .05, 1.0, threads=2)
+    caixa_sala("parede_tecnico_10", -15, 15, -10, 20, "piso_tecnico_10", "teto_concreto_10", {("T", 0): None, ("T", 1): None, ("T", 2): None, ("E", 2): "parede_tecnico_10_b"})
+    poe("gerador", 1.0, 10.5, 0, 180 - 12)
+    poe("tanque_b", -10.6, 12.6, 0, E + 90)
+    poe("quadro_eletrico", 14.6, 8.4, 5.2, D)
+    poe("caldeira", 10.4, 15.8, 0, 196)
+    for i in range(3):
+        poe("tubos_10_b" if i == 1 else "tubos_10", -10 + 10 * i, 4.6, 12)
+    poe("tubo_vertical", -13.9, 4.6, 0, E)
+    poe("barril", -9.6, 3.0)
+    poe("barril", -12.1, 1.4)
+    poe("caixas_b", 9.8, .2, 0, 150)
+    poe("prateleira_metal_b", -14.0, -3.6, 0, E)
+    poe("luz_emergencia", -3.6, 19.6, 9.4, 180)
+    luz("POINT", (-3.6, 18.6, 9.2), 520, (1, .10, .05), raio=.3)
+    luz("POINT", (10.0, 11.6, 3.9), 420, (1, .42, .12), raio=.5)
+    poe("lampada_tubular_b", -2, 2, 12)
+    decal("oleo", 1.6, 5.6, .02, "z", 1)
+    decal("poca", -5.0, 2.0, .02, "z", 1)
+    decal("escorrido_ferrugem", 14.5, 12.8, 8.4, "-x", 1)
+    V.camera((-1.4, -9.0, 5.2), (1.2, 10, 4.3), 20)
+    luz("SPOT", (-1.0, -9.0, 4.6), 4600, (1, .95, .84), (1.4, 10, 3.4), raio=.12, ang=46)
+
+
+def garagem(w, h, am):
+    """Garagem subterrânea: furgão do hotel, sedãs, guarita, cancela e o portão ao fundo."""
+    V.inicia(w, h, am, (.02, .03, .05), .05, 1.05, threads=2)
+    caixa_sala("parede_concreto_10", -25, 25, -10, 50, "piso_concreto_10", "teto_concreto_10", {("T", i): None for i in range(5)} | {("F", 2): None, ("F", 1): None})
+    poe("portao_garagem", -5, 50, 0, 180)
+    for x in (-10, 10):
+        for y in (0, 20, 40):
+            poe("coluna_concreto_b" if (x, y) == (10, 20) else "coluna_concreto", x, y)
+    poe("carro_b", 16.4, 15.0, 0, 96)
+    poe("carro_a", -16.6, 6.0, 0, -98)
+    poe("carro_a_b", -16.2, 25.0, 0, -84)
+    poe("carro_a", 17.0, 33.0, 0, 88)
+    poe("guarita", 6.6, 42.6, 0, 180)
+    poe("cancela_b", -1.5, 38.2, 0, 90)
+    poe("alavanca_portao", 7.8, 36.2, 0, 180)
+    poe("cone", 3.4, 24.0)
+    poe("cone", -5.4, 31.4)
+    poe("entulho", -6.6, 14.6, 0, 40)
+    poe("barril", 11.6, 23.0)
+    for i in range(5):
+        poe("tubos_10", -20 + 10 * i, 9, 12)
+    for x, y, liga in ((0, 6, 1), (0, 26, 0), (0, 43, 1)):
+        poe("lampada_tubular" if liga else "lampada_tubular_b", x, y, 12)
+        if liga:
+            luz("POINT", (x, y, 10.6), 620, (.78, .95, .84), raio=.7)
+    luz("POINT", (6.6, 42.6, 7.4), 160, (1, .62, .30), raio=.3)
+    decal("oleo", -4.0, 4.4, .02, "z", 1)
+    decal("poca", 3.6, 14.6, .02, "z", 1.3)
+    decal("pegadas", 1.2, 6.0, .02, "z", 1)
+    decal("rachadura_1", -9.0, 48, 6, "-y", 1)
+    V.camera((1.8, -9.6, 5.2), (-.4, 24, 4.5), 21)
+    luz("SPOT", (2.2, -9.6, 4.6), 11000, (1, .95, .84), (-.8, 24, 3.4), raio=.12, ang=46)
+
+
 CENAS = {k: v for k, v in globals().items() if callable(v) and k in ("corredor", "saguao", "quarto", "banheiro", "seguranca", "geradores", "garagem", "escritorio")}
