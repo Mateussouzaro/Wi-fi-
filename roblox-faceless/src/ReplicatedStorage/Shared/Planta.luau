@@ -466,7 +466,7 @@ function Planta.livre(x, y, z, raio, alto)
 	return true
 end
 
---- esconderijo de um móvel: { tipo, x, y, z (corpo), ex, ey, ez (entrada no piso), fx, fz (para onde olha) }
+--- esconderijo de um móvel: { tipo, x, y, z (corpo), ex, ey, ez (entrada no piso), fx, fz (para onde olha), ox, oy, oz (olho atrás da fresta) }
 function Planta.esconderijo(o)
 	local arm = o.colisao == "armario"
 	local lados = arm and { { 0, -o.F / 2 - 2.2, 0, -1 } } or { { -o.L / 2 - 2.1, -0.6, -1, 0 }, { o.L / 2 + 2.1, -0.6, 1, 0 }, { 0, -o.F / 2 - 2.1, 0, -1 } }
@@ -477,7 +477,12 @@ function Planta.esconderijo(o)
 		local s = Planta.sala(x, o.y + 1, z)
 		if s and (s.id == a.id or s.quarto == a.quarto and s.quarto ~= nil) and Planta.livre(x, o.y, z, 1.3, 5) then
 			local fx, fz = Planta.girar(l[3], l[4], o.rot)
-			return { tipo = arm and "armario" or "cama", x = o.x, y = o.y + (arm and 3.2 or 1.15), z = o.z, ex = x, ey = o.y, ez = z, fx = fx, fz = fz }
+			local ox, oy, oz = o.x + dx - fx * 2.8, o.y + 1.05, o.z + dz - fz * 2.8 -- cama: 0,7 para dentro da beirada
+			if arm then -- atrás da fresta: no meio do guarda-roupa, do lado oposto à dobradiça no armário de metal
+				local lx, lz = Planta.girar(o.chave == "armario_metal" and -1.2 or 0, -0.65, o.rot)
+				ox, oy, oz = o.x + lx, o.y + 5, o.z + lz
+			end
+			return { tipo = arm and "armario" or "cama", x = o.x, y = o.y + (arm and 3.2 or 1.15), z = o.z, ex = x, ey = o.y, ez = z, fx = fx, fz = fz, ox = ox, oy = oy, oz = oz }
 		end
 	end
 	return nil

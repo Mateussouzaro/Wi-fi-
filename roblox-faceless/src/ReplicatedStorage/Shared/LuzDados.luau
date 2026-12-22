@@ -1,6 +1,6 @@
 -- LuzDados: que luz cada peça do kit tem (Story: FACELESS-SISTEMAS). parte = grupo que acende; circuito = nil usa o do ambiente.
 -- Circuitos: terreo, andar, subsolo, seguranca, garagem, elevador (ligados pelo capítulo); emergencia (só acesa com a energia do lugar
--- desligada); sempre (vela, luar, fornalha); farol (perseguição final). O cliente (Luzes.client) acende, faz piscar e escolhe as sombras.
+-- desligada); sempre (vela, luar, fornalha); carro (só com o alarme daquele carro disparado, atributo Alarme do modelo). O cliente (LuzesCliente) acende, faz piscar e escolhe as sombras.
 local C = Color3.fromRGB
 local AMBAR, QUENTE, FRIA, LUA, VELA = C(255, 180, 94), C(255, 206, 150), C(206, 230, 214), C(124, 156, 196), C(255, 160, 74)
 local L = {
@@ -18,8 +18,8 @@ local L = {
 	monitores = { parte = "Tela", alcance = 15, brilho = 0.9, cor = C(150, 180, 200), unica = true, circuito = "seguranca", pisca = "tv", dz = -2.4 },
 	tv_antiga = { parte = "Tela", alcance = 11, brilho = 0.9, cor = C(150, 170, 200), pisca = "tv" },
 	caldeira = { parte = "LuzBoca", alcance = 17, brilho = 1.3, cor = C(255, 110, 44), circuito = "sempre", pisca = "vela" },
-	carro_b = { parte = "LuzFarol", tipo = "SpotLight", alcance = 50, brilho = 3, angulo = 60, cor = QUENTE, circuito = "farol" },
-	carro_a = { parte = "LuzFarol", semLuz = true, cor = QUENTE, circuito = "farol" },
+	carro_b = { parte = "LuzFarol", tipo = "SpotLight", alcance = 50, brilho = 3, angulo = 60, cor = QUENTE, circuito = "carro", pisca = "alarme" },
+	carro_a = { parte = "LuzFarol", semLuz = true, cor = QUENTE, circuito = "carro", pisca = "alarme" },
 	-- só a peça acesa, sem luz de verdade (estado do capítulo): cor conforme o atributo Estado do modelo (0 = cor, 1 = cor2)
 	gerador = { parte = "LuzPainel", semLuz = true, cor = C(200, 40, 30), cor2 = C(90, 230, 110), circuito = "estado" },
 	caixa_fusiveis = { parte = "LuzEstado", semLuz = true, cor = C(200, 40, 30), cor2 = C(90, 230, 110), circuito = "estado" },

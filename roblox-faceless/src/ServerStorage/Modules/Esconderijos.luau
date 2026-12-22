@@ -13,7 +13,7 @@ function E.registrar(item, pasta, aoUsar)
 	local g = Planta.esconderijo(o)
 	if not g then return nil end
 	local e = { id = o.amb .. "/" .. (o.id or o.chave .. #E.lista), sala = o.amb, tipo = g.tipo, modelo = item.modelo, portas = PORTAS[o.chave] or {}, ocupante = nil,
-		corpo = Vector3.new(g.x, g.y, g.z), entrada = Vector3.new(g.ex, g.ey, g.ez), frente = Vector3.new(g.fx, 0, g.fz).Unit }
+		corpo = Vector3.new(g.x, g.y, g.z), entrada = Vector3.new(g.ex, g.ey, g.ez), frente = Vector3.new(g.fx, 0, g.fz).Unit, olho = Vector3.new(g.ox, g.oy, g.oz) }
 	e.ancora = Prompts.ancora(CFrame.new(e.entrada + Vector3.new(0, g.tipo == "cama" and 1.2 or 3, 0) - e.frente * 1.4), pasta, "Esconderijo")
 	e.prompt = Prompts.criar(e.ancora, { acao = "esconder", objeto = g.tipo, segurar = 0.2, dist = 6.5, fn = function(plr) if aoUsar then aoUsar(plr, e.id) end end })
 	table.insert(E.lista, e)
@@ -36,7 +36,7 @@ local function publicar(plr, e)
 	if typeof(plr) ~= "Instance" then return end
 	plr:SetAttribute("EscTipo", e and e.tipo or nil)
 	plr:SetAttribute("EscFrente", e and e.frente or nil)
-	plr:SetAttribute("EscCorpo", e and e.corpo or nil)
+	plr:SetAttribute("EscOlho", e and e.olho or nil)
 	plr:SetAttribute("Escondido", e and e.id or nil)
 end
 --- abre e fecha as portas do móvel (cliente anima)

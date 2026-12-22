@@ -127,7 +127,7 @@ function Roteiro.criar(ctx)
 		grade("elev2", "cabine_t", "GradeFrente", false, 0.2)
 		grade("elev2s", "cabine_s", "GradeTras", false, 0.2)
 		portao(0)
-		for _, c in ipairs({ "andar", "subsolo", "seguranca", "garagem", "farol" }) do luz(c, false) end
+		for _, c in ipairs({ "andar", "subsolo", "seguranca", "garagem" }) do luz(c, false) end
 		luz("terreo", true)
 		luz("elevador", true)
 		ctx.mudou()
@@ -230,7 +230,6 @@ function Roteiro.criar(ctx)
 			S.alav = plr
 			S.itens.ligar("alavanca", false)
 			Modelos.mover(f.modelo, "Haste", 1, 0.4)
-			luz("farol", true)
 			ctx.evento({ tipo = "alavanca", id = plr.UserId, pos = f.pos })
 			ctx.mudou()
 			return true

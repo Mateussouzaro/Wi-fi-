@@ -304,6 +304,7 @@ local function objetos(P, H)
 				if o.chave == "placa_latao" and o.texto then escrever(o.texto, m:GetPivot() * CFrame.new(0, 0, -0.18 * o.esc), 5.4 * o.esc, 0.9 * o.esc, m) end
 				if d and d.texto then escrever(d.texto, m:GetPivot() * CFrame.new(0, 0, -0.29 * o.esc), 2.7 * o.esc, 0.95 * o.esc, m, "Texto", Color3.fromRGB(12, 46, 26), true) end
 				if o.id then H.itens[o.id] = { modelo = m, dado = o } end
+				if o.chave:sub(1, 6) == "carro_" then table.insert(H.carros, m) end
 				if o.esconde then table.insert(H.esconde, { modelo = m, dado = o }) end
 			else
 				table.insert(H.semPeca, o.chave)
@@ -349,7 +350,7 @@ function Hotel.construir(raiz, opts)
 	opts = opts or {}
 	local P = opts.planta or Planta.montar()
 	local pastaH = pasta(opts.nome or "Hotel", raiz)
-	local H = { planta = P, pasta = pastaH, salas = {}, itens = {}, molduras = {}, grades = {}, esconde = {}, semPeca = {}, contagem = { modulos = 0, trechos = 0, luzes = 0, marcas = 0 } }
+	local H = { planta = P, pasta = pastaH, salas = {}, itens = {}, carros = {}, molduras = {}, grades = {}, esconde = {}, semPeca = {}, contagem = { modulos = 0, trechos = 0, luzes = 0, marcas = 0 } }
 	H.colisoes = pasta("Colisoes", pastaH)
 	H.portas = pasta("Portas", pastaH)
 	H.marcas = pasta("Marcas", pastaH)

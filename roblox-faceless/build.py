@@ -6,7 +6,8 @@ Antes de empacotar, gera (nunca editar à mão):
   Shared/Ids.luau         de config/ids.json + assets/modelos/ids.json (malhas Approved)
   Shared/Kit.luau         das tabelas de design/kit.md (caixas, pivôs, partes móveis, colisão, estragos)
   Shared/Materiais.luau   de assets/materiais/materiais.json (vazio enquanto não existir)
-  Shared/RigMonstro.luau  de assets/exportado/faceless_rig.json + faceless_poses.json (esqueleto provisório enquanto não existir)
+  Shared/RigMonstro.luau  de faceless_rig.json + faceless_poses.json em assets/exportado (ou assets/modelos); esqueleto simples enquanto não existir
+  Shared/Sons.luau        de assets/audio/profissionais.json (gravações liberadas) + config/sons.json (os sons próprios que faltam lá)
 E grava no lugar, porque scripts não podem: MaterialService/<nome> (MaterialVariant), ServerStorage/Kit/<chave> (peças do hotel de
 assets/modelos/kit.json, já com SurfaceAppearance dentro), Lighting (Technology, LightingStyle, PrioritizeLightingQuality) e o
 StreamingEnabled.
@@ -26,8 +27,11 @@ MODELOS_JSON = root / "assets" / "modelos" / "ids.json"  # ids das malhas enviad
 MATERIAIS_JSON = root / "assets" / "materiais" / "materiais.json"
 KIT_JSON = root / "assets" / "modelos" / "kit.json"  # peças do hotel já enviadas: {chave: [{nome, malha, tam, pos}]} (dono: sessão principal)
 KIT_MD = root / "design" / "kit.md"
-RIG_JSON = root / "assets" / "exportado" / "faceless_rig.json"
-POSES_JSON = root / "assets" / "exportado" / "faceless_poses.json"
+RIG_JSON, POSES_JSON = (next((d / f for d in (root / "assets" / "exportado", root / "assets" / "modelos") if (d / f).exists()), root / "assets" / "exportado" / f)
+                        for f in ("faceless_rig.json", "faceless_poses.json"))
+SONS_PRO = root / "assets" / "audio" / "profissionais.json"  # {nome: {ids, vol, alcance, laco, uso}} (dono: sessão principal)
+SONS_PROPRIOS = root / "config" / "sons.json"  # {nome: {vol, alcance, laco}} dos sons de tools/gerar_sons.py
+IMAGENS_JSON = root / "assets" / "modelos" / "imagens.json"  # {nome: id} quadros, câmeras de segurança e fitas (dono: sessão principal)
 SERVICES = ("Workspace", "Lighting", "MaterialService", "ReplicatedFirst", "ReplicatedStorage", "ServerScriptService", "ServerStorage",
             "StarterPlayer", "StarterGui", "SoundService", "VoiceChatService")
 CONTAINERS = {"StarterPlayerScripts": "StarterPlayerScripts", "StarterCharacterScripts": "StarterCharacterScripts"}
@@ -53,7 +57,13 @@ def load_ids(path=IDS_JSON):
     for g in GROUPS:
         ids.setdefault(g, {})
     ids["modelos"] = load_modelos()
+    ids["imagens"] = {**ids["imagens"], **ler_imagens()}
     return ids
+
+
+def ler_imagens(path=IMAGENS_JSON):
+    d = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return {k: int(v) for k, v in d.items() if v}
 
 
 def publish_blockers(ids):
@@ -82,10 +92,22 @@ def gen_ids(ids):
              "-- Id 0 = ainda não existe no Roblox.", "return {"]
     for k in ("universo", "lugar"):
         lines.append(f"\t{k} = {int(ids.get(k, 0))},")
-    for g in GROUPS + ("modelos",):
+    for g in [g for g in GROUPS if g != "sons"] + ["modelos"]:  # os sons estão em Shared/Sons
         lines.append(f"\t{g} = {luau_value(ids.get(g, {}))},")
     lines.append("}")
     return "\n".join(lines) + "\n"
+
+
+def gen_sons(ids):
+    """Shared/Sons.luau: { nome = { ids, vol, alcance, laco } }. A gravação profissional vale mais que o som próprio de mesmo nome."""
+    pro = json.loads(SONS_PRO.read_text(encoding="utf-8")) if SONS_PRO.exists() else {}
+    t = {k: {"ids": [int(x["id"] if isinstance(x, dict) else x) for x in v["ids"]], "vol": v["vol"], "alcance": v["alcance"], "laco": bool(v.get("laco"))} for k, v in pro.items() if v.get("ids")}
+    for k, v in json.loads(SONS_PROPRIOS.read_text(encoding="utf-8")).items():
+        if k not in t:
+            t[k] = {"ids": [int(ids["sons"][k])], **v} if ids["sons"].get(k) else {"ids": [], **v}
+    return ("-- GERADO pelo build.py a partir de assets/audio/profissionais.json + config/sons.json. NÃO EDITAR.\n"
+            "-- alcance em studs (0 = na cabeça do jogador); vários ids = sorteia sem repetir o anterior (StarterPlayerScripts/Som).\n"
+            "return {\n" + "".join(f"\t{k} = {{ ids = {lua_lit(v['ids'])}, vol = {v['vol']}, alcance = {v['alcance']}, laco = {'true' if v.get('laco') else 'false'} }},\n" for k, v in sorted(t.items())) + "}\n")
 
 
 def lua_lit(v, ind="\t"):
@@ -161,20 +183,34 @@ def gen_materiais():
 
 
 def gen_rig():
-    """Shared/RigMonstro.luau: ossos (nome, pai, CFrame local de repouso, eixos Roblox, studs) e poses exportados pela arte."""
-    cab = ["-- GERADO pelo build.py a partir de assets/exportado/faceless_rig.json + faceless_poses.json. NÃO EDITAR.",
-           "-- existe = false: a arte ainda não exportou; o cliente usa o esqueleto provisório de Shared/AnimMonstro."]
-    if not RIG_JSON.exists():
+    """Shared/RigMonstro.luau: ossos (nome, pai, CFrame local de repouso em studs) e poses exportados pela arte.
+    No JSON tudo está nos eixos do Blender (frente +Y, cima +Z): mundo Roblox = C . mundo Blender, C = (x, z, -y); o referencial local de cada
+    osso (Y ao longo dele) não muda, então as rotações das poses valem como estão (R = Rz Ry Rx, graus)."""
+    import numpy as np
+    cab = ["-- GERADO pelo build.py a partir de faceless_rig.json + faceless_poses.json (arte). NÃO EDITAR.",
+           "-- existe = false: a arte ainda não exportou; o cliente usa o esqueleto simples de Shared/AnimMonstro.",
+           "-- poses: osso = { rx, ry, rz (graus), tx, ty, tz } no referencial local do osso, aplicado como Rz . Ry . Rx."]
+    if not RIG_JSON.exists() or not POSES_JSON.exists():
         return "\n".join(cab + ["return { existe = false }"]) + "\n"
-    d = json.loads(RIG_JSON.read_text(encoding="utf-8"))
-    out = cab + ["local C = CFrame.new", "return {", "\texiste = true,", f"\taltura = {d.get('altura_studs', 10)},", "\tossos = {"]
-    for b in d["ossos"]:
-        cf = ", ".join(repr(round(x, 5)) for x in b["cframe_local_roblox"])
-        out.append(f"\t\t{{ nome = {json.dumps(b['nome'])}, pai = {json.dumps(b['pai']) if b.get('pai') else 'nil'}, cf = C({cf}) }},")
-    out.append("\t},")
-    if POSES_JSON.exists():
-        out.append("\tposes = " + lua_lit(json.loads(POSES_JSON.read_text(encoding="utf-8")), "\t") + ",")
-    return "\n".join(out + ["}"]) + "\n"
+    C = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)
+    mundo, linhas = {}, []
+    for b in json.loads(RIG_JSON.read_text(encoding="utf-8"))["ossos"]:
+        m = np.eye(4)
+        m[:3, :3], m[:3, 3] = C @ np.array(b["matriz"], float), C @ np.array(b["cabeca"], float)
+        mundo[b["nome"]] = m
+        loc = np.linalg.inv(mundo[b["pai"]]) @ m if b.get("pai") else m
+        nums = [*loc[:3, 3], *loc[:3, :3].reshape(-1)]
+        linhas.append(f"\t\t{{ nome = {json.dumps(b['nome'])}, pai = {json.dumps(b['pai']) if b.get('pai') else 'nil'}, cf = C({', '.join(num(x) for x in nums)}) }},")
+    out = cab + ["local C = CFrame.new", "return {", "\texiste = true,", "\tossos = {", *linhas, "\t},", "\tposes = {"]
+    for nome, pose in json.loads(POSES_JSON.read_text(encoding="utf-8")).items():
+        itens = [f"{o} = {{ {', '.join(num(x) for x in [*v['r'], *v.get('t', [0, 0, 0])])} }}" for o, v in pose.items() if any(v["r"]) or any(v.get("t", []))]
+        out.append(f"\t\t{nome} = {{ {', '.join(itens)} }},")
+    return "\n".join(out + ["\t},", "}"]) + "\n"
+
+
+def num(x):
+    x = round(float(x), 4)
+    return str(int(x)) if x == int(x) else repr(x)
 
 
 SERVICE_PROPS = {
@@ -273,7 +309,7 @@ def kit_em_lua():
 
 def itens_kit():
     """ServerStorage/Kit: um Model por peça, pivô na origem, um MeshPart por material, pronto para :Clone() + :PivotTo()."""
-    mats = ler_materiais()["materiais"]
+    mats, imagens = ler_materiais()["materiais"], ler_imagens()
     out = ""
     for chave, partes in sorted(pecas_do_lugar().items()):
         filhos = ""
@@ -283,6 +319,7 @@ def itens_kit():
             tom = int(tom, 16) if tom else 0xFFFFFF
             base, var, cor = (MATERIAL[m["base"]], m["nome"], tom) if m else (MATERIAL["SmoothPlastic"], "", 0xC8BEAA)
             x, y, z = q["pos"]
+            tela = imagens.get(chave[:-2] if chave[-2:] in ("_b", "_c") else chave) if q["nome"] == "Tela" else None  # a pintura do quadro
             filhos += item("MeshPart", q["nome"],
                            '<bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanTouch">false</bool>'
                            '<bool name="CanQuery">false</bool><bool name="CastShadow">true</bool><token name="CollisionFidelity">2</token>'
@@ -290,7 +327,7 @@ def itens_kit():
                            + v3("size", q["tam"]) + v3("InitialSize", q["tam"]) +
                            f'<CoordinateFrame name="CFrame"><X>{x}</X><Y>{y}</Y><Z>{z}</Z>{ROT0}</CoordinateFrame>'
                            f'<Color3uint8 name="Color3uint8">{0xFF000000 | cor}</Color3uint8><token name="Material">{base}</token>'
-                           f'<string name="MaterialVariantSerialized">{escape(var)}</string>', aparencia(m, cor=tom) if m else "")
+                           f'<string name="MaterialVariantSerialized">{escape(var)}</string>', aparencia(m, cor=tom) if m else aparencia({"cor": tela}) if tela else "")
         out += item("Model", chave, f'<OptionalCoordinateFrame name="WorldPivotData"><CFrame><X>0</X><Y>0</Y><Z>0</Z>{ROT0}</CFrame></OptionalCoordinateFrame>', filhos)
     return item("Folder", "Kit", children=out)
 
@@ -319,9 +356,9 @@ def main():
         return
     ids = load_ids()
     SHARED.mkdir(parents=True, exist_ok=True)
-    for nome, texto in (("Ids", gen_ids(ids)), ("Kit", gen_kit()), ("Materiais", gen_materiais()), ("RigMonstro", gen_rig())):
+    for nome, texto in (("Ids", gen_ids(ids)), ("Kit", gen_kit()), ("Materiais", gen_materiais()), ("RigMonstro", gen_rig()), ("Sons", gen_sons(ids))):
         (SHARED / f"{nome}.luau").write_text(texto, encoding="utf-8")
-    print("gerados: Ids, Kit, Materiais, RigMonstro")
+    print("gerados: Ids, Kit, Materiais, RigMonstro, Sons")
     xml = build_xml()
     (root / "place.rbxlx").write_text(xml, encoding="utf-8")
     print("place.rbxlx", len(xml), "bytes")

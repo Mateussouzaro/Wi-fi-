@@ -1,0 +1,37 @@
+-- Pose: como o corpo de cada pessoa se dobra ao agachar, cair, se esconder ou segurar a lanterna, PURO (Story: FACELESS-SISTEMAS).
+-- São giros somados por cima da animação do Roblox nas juntas R15 (Motor6D.Transform), só no cliente. X positivo leva o braço ou a coxa
+-- para a frente; joelho dobra com X negativo. d = altura que o corpo desce (em alturas de quadril).
+local P = {}
+local function g(x, y, z) return CFrame.Angles(math.rad(x or 0), math.rad(y or 0), math.rad(z or 0)) end
+
+--- nome -> { juntas = { [junta] = CFrame }, desce, absoluta (true = substitui a animação) }; t = tempo, vel = studs/s
+function P.pose(nome, t, vel)
+	local passo = math.sin((t or 0) * 6) * math.clamp((vel or 0) / 3, 0, 1)
+	if nome == "agachado" then
+		return { desce = 0.46, juntas = { Root = g(-14), Waist = g(-16), Neck = g(24), LeftHip = g(82), RightHip = g(58), LeftKnee = g(-112), RightKnee = g(-104), LeftAnkle = g(30), RightAnkle = g(42), LeftShoulder = g(22), LeftElbow = g(30) } }
+	end
+	if nome == "caido" then -- de bruços, arrastando-se
+		return { desce = 0.86, absoluta = true, juntas = { Root = g(-82, 0, 4 * passo), Waist = g(16), Neck = g(48), LeftHip = g(6 + 14 * passo, 0, -10), RightHip = g(6 - 14 * passo, 0, 10), LeftKnee = g(-14 - 20 * math.max(0, passo)), RightKnee = g(-14 - 20 * math.max(0, -passo)),
+			LeftShoulder = g(136 - 26 * passo, 0, -14), RightShoulder = g(136 + 26 * passo, 0, 14), LeftElbow = g(48 + 20 * passo), RightElbow = g(48 - 20 * passo) } }
+	end
+	if nome == "deitado" then -- debaixo da cama: o servidor já virou o corpo de bruços
+		return { desce = 0, absoluta = true, juntas = { Neck = g(36), LeftShoulder = g(150, 0, -12), RightShoulder = g(150, 0, 12), LeftElbow = g(80), RightElbow = g(80), LeftHip = g(2, 0, -6), RightHip = g(2, 0, 6) } }
+	end
+	if nome == "lanterna" then return { desce = 0, juntas = { RightShoulder = g(70), RightElbow = g(16) } } end
+	return nil
+end
+
+--- juntas R15 de um personagem -> { nome = Motor6D } (vazio em R6)
+function P.juntas(ch)
+	local r = {}
+	for _, m in ipairs(ch:GetDescendants()) do if m:IsA("Motor6D") then r[m.Name] = m end end
+	return r
+end
+
+--- transformação final de uma junta: base = o que a animação pôs; extra = da pose; w = 0..1
+function P.compor(base, extra, w, absoluta)
+	if absoluta then return base:Lerp(extra, w) end
+	return base * CFrame.new():Lerp(extra, w)
+end
+
+return P

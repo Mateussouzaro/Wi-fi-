@@ -6,7 +6,9 @@ return {
 	produtos = {},
 	passes = {},
 	insignias = {},
-	sons = {},
-	imagens = {},
+	imagens = {
+		quadro_a = 112250820413732,
+		quadro_b = 99108524332556,
+	},
 	modelos = {},
 }

@@ -6,7 +6,7 @@ local CollectionService = game:GetService("CollectionService")
 local Dados = require(game:GetService("ReplicatedStorage").Shared.LuzDados)
 local Art = require(game:GetService("ReplicatedStorage").Shared.Articulacoes)
 
-Luzes.CIRCUITOS = { "terreo", "andar", "subsolo", "seguranca", "garagem", "elevador", "farol" }
+Luzes.CIRCUITOS = { "terreo", "andar", "subsolo", "seguranca", "garagem", "elevador" }
 Luzes.lista = {}
 Luzes.ligados = {}
 local raiz = nil

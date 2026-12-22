@@ -52,7 +52,7 @@ Config.MONSTRO = {
 	TICK = 0.1, ALTURA = 10, GIRO = 5.5,
 	VEL = { OCULTO = 0, IDLE = 0, PATROL = 7, INVESTIGATE = 9.5, CHASE = 15.6, SEARCH = 8, RETURN = 8.5, FINGIR = 7, FUNDO = 0, ARRANQUE = 20 },
 	VISAO = { ALCANCE = 52, ALCANCE_LANTERNA = 86, AGACHADO = 0.6, ANGULO = 116, PERTO = 6.5, LANTERNA_360 = 20, TAXA = 1.5, TAXA_LANTERNA = 1.7, TAXA_CORRENDO = 1.35, ESQUECER = 0.35, INVESTIGAR = 0.35, ALTURA_OLHO = 7.4 },
-	AUDICAO = { ANDAR = 11, CORRER = 40, AGACHADO = 0, PULO = 20, PORTA = 24, PORTA_QUIETA = 8, ITEM = 14, GERADOR = 120, TECLADO = 80, ELEVADOR = 200, PORTAO = 200, ESCONDERIJO = 18, REVIVER = 16, PAREDE = 0.6, ANDAR_DIFERENTE = 0.55, SALA_ALTURA = 8 },
+	AUDICAO = { ANDAR = 11, CORRER = 40, AGACHADO = 0, PULO = 20, PORTA = 24, PORTA_QUIETA = 8, ITEM = 14, GERADOR = 120, TECLADO = 80, ELEVADOR = 200, PORTAO = 200, ALARME = 160, ESCONDERIJO = 18, REVIVER = 16, PAREDE = 0.6, ANDAR_DIFERENTE = 0.55, SALA_ALTURA = 8 },
 	PERDER = 3.4, PEGAR = 4.4, PEGAR_PAUSA = 2.6, REACAO = 0.35, IDLE = { 2, 4.5 }, INVESTIGAR_OLHAR = 3.2,
 	BUSCA = { DURACAO = 15, RAIO = 30, CHANCE = 0.3, CHANCE_VIU = 1, POR_USO = 0.22, CHANCE_MAX = 0.9, OLHAR = 2.4, MAX_ESCONDERIJOS = 3 },
 	FINGIR = { CHANCE = 0.45, DURACAO = { 7, 13 }, DIST = { 12, 26 } }, -- finge que foi embora: passos que se afastam e espera calado
@@ -70,15 +70,16 @@ Config.DIRETOR = {
 	PESOS = { DIST = 38, PERSEGUICAO = 34, VISTO = 12, SOZINHO = 10, PROGRESSO = 16, SEM_EVENTO = 12 }, PERTO = 12, LONGE = 90, SEM_EVENTO_MAX = 90,
 	SUBIR = 0.8, DESCER = 0.12, CALMA = { 24, 40 }, CALMA_FIM = { 10, 18 }, TENSAO_MAX = { 70, 40 }, LIMIAR_PICO = { 68, 50 }, PICO = 10, ALIVIO = { 14, 22 },
 	EVENTO = { 11, 18 }, EVENTO_FIM = { 6, 10 }, RECARGA_GLOBAL = 4,
-	RECARGA = { luzes = 24, fundo = 55, telefone = 80, porta = 26, passos = 24, elevador = 60, batidas = 34, tv = 45, sussurro = 22, gerador = 70 },
-	PESOS_EVENTO = { luzes = 3, fundo = 3, telefone = 2, porta = 3, passos = 3, elevador = 1, batidas = 2, tv = 1, sussurro = 3, gerador = 1 },
+	RECARGA = { luzes = 24, fundo = 55, telefone = 80, porta = 26, passos = 24, elevador = 60, batidas = 34, tv = 45, sussurro = 22, gerador = 70, carro = 600 },
+	PESOS_EVENTO = { luzes = 3, fundo = 3, telefone = 2, porta = 3, passos = 3, elevador = 1, batidas = 2, tv = 1, sussurro = 3, gerador = 1, carro = 6 },
+	ALARME_S = 7, -- quanto o alarme do carro toca
 	MIN_JOGADOR = 30, -- s de partida antes da primeira aparição
 }
 
 Config.VOZ = { HZ = 5, PISO = 0.012, NIVEIS = { 0.03, 0.09, 0.2 }, RAIO = { 12, 26, 42 } } -- só um nível 0-3 sai do aparelho, nunca áudio
 
 Config.SALAS = { N = 4, MAX = 4, MIN = 1, CONTAGEM = 20, ENTROU = 10, CHEIA = 5, TRAVA = 20, REPETIR = 8, TENTATIVAS = 3, ESPERA_TENTATIVA = 1.5, REENTRAR = 2, TICK = 0.1, LIMITE_ACOES = 8 }
-Config.LOBBY = { MAX = 10, ANDAR = 14, ZOOM = { 6, 16 } }
+Config.LOBBY = { MAX = 10, ANDAR = 14 }
 
 Config.RECOMPENSA = { FUGA = 25, OBJETIVO = 3, DOC = 2, DERROTA = 4, TEMPO = { ATE = 900, BONUS = 10 }, SEM_CAIR = 8 }
 Config.DADOS = { LOJA = "FacelessJogador_v1", TENTATIVAS = 4, ESPERA = 1.5, AUTO = 120 }
@@ -96,6 +97,9 @@ Config.CAMERA = {
 	NIVEIS = { normal = 1, baixo = 0.5, desligado = 0 }, PADRAO = "baixo", BOB = 0.075, BOB_LADO = 0.035, BOB_CORRER = 1.3, BOB_VEL = 14, BOB_SUAVE = 6, PASSO = 4.4, RESPIRAR = 0.0012,
 	FOV = 72, FOV_APERTO = 7, FOV_CORRER = 3, FOV_DIST = 28, FOV_SUAVE = 3, TREMOR_MAX = 0.035, TRANCO = 0.06, TRANCO_FOV = 5, TRANCO_DUR = 0.45, TRANSICAO = 0.4,
 	VINHETA = { LONGE = 36, PERTO = 8, MAX = 0.75, CACA = 0.2, CACA_DIST = 45 },
+	FOV_LOBBY = 70, ZOOM_LOBBY = { 6, 16 }, ZOOM_CAIDO = { 4, 9 }, ZOOM_ASSISTIR = { 5, 12 },
+	ESCONDERIJO = { armario = { YAW = 30, PITCH = 16 }, cama = { YAW = 55, PITCH = 13 } }, -- até onde dá para olhar lá de dentro (graus)
+	OLHAR = { MOUSE = 0.0042, TOQUE = 0.0075, CONTROLE = 1.9, HZ = 6 }, -- rad por px, rad por px, rad/s; envios por s da direção do olhar
 }
 
 -- qualidade gráfica: luzes acesas, quantas com sombra, distância das luzes, nível dos decalques, efeitos de tela

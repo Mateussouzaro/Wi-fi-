@@ -48,11 +48,14 @@ function J.criar(ctx)
 		local ch, hum = partes(plr)
 		if not ch then return end
 		local cab = ch:FindFirstChild("Head")
-		if cab and not cab:FindFirstChild("Lanterna") then
+		if cab and not cab:FindFirstChild("Feixe") then
+			local a = Instance.new("Attachment") -- cada cliente vira este ponto para onde a pessoa olha (atributo Olhar)
+			a.Name, a.Position = "Feixe", Vector3.new(0.5, -0.3, -0.8)
+			a.Parent = cab
 			local l = Instance.new("SpotLight")
 			l.Name, l.Face, l.Range, l.Angle, l.Brightness = "Lanterna", Enum.NormalId.Front, LT.ALCANCE, LT.ANGULO, LT.BRILHO
 			l.Color, l.Shadows, l.Enabled = Color3.fromRGB(LT.COR[1], LT.COR[2], LT.COR[3]), true, false
-			l.Parent = cab
+			l.Parent = a
 		end
 		if hum then
 			hum.WalkSpeed, hum.UseJumpPower, hum.JumpHeight = CJ.ANDAR, false, CJ.PULO
@@ -70,8 +73,7 @@ function J.criar(ctx)
 			sim = false
 		end
 		d.lanterna = sim == true
-		local cab = plr.Character and plr.Character:FindFirstChild("Head")
-		local l = cab and cab:FindFirstChild("Lanterna")
+		local l = plr.Character and plr.Character:FindFirstChild("Lanterna", true)
 		if l then l.Enabled = d.lanterna end
 		attr(plr, "Lanterna", d.lanterna)
 		return d.lanterna
@@ -202,6 +204,10 @@ function J.criar(ctx)
 			end
 			if movendo then S.ruido(hrp.Position, d.correndo and AU.CORRER or (d.agachado and AU.AGACHADO or AU.ANDAR), d.correndo and "correr" or "andar", 0.3) end
 			if d.voz > 0 and agora <= d.vozAte and hrp and (pode or estado == "escondido") then S.ruido(hrp.Position, Config.VOZ.RAIO[d.voz], "voz", 0.3) end
+			if d.olhar and d.lanterna and agora >= (d.proxOlhar or 0) and (not d.olharDito or d.olhar:Dot(d.olharDito) < 0.9995) then -- os colegas veem o feixe virar
+				d.proxOlhar, d.olharDito = agora + 0.2, d.olhar
+				attr(plr, "Olhar", d.olhar)
+			end
 			S.publicar(plr, d)
 		end
 	end

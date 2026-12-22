@@ -1,0 +1,22 @@
+{
+ "passo_carpete": {"vol": 0.3, "alcance": 34, "laco": false},
+ "passo_madeira": {"vol": 0.4, "alcance": 44, "laco": false},
+ "passo_azulejo": {"vol": 0.4, "alcance": 48, "laco": false},
+ "passo_concreto": {"vol": 0.38, "alcance": 46, "laco": false},
+ "passo_metal": {"vol": 0.4, "alcance": 56, "laco": false},
+ "passo_molhado": {"vol": 0.42, "alcance": 46, "laco": false},
+ "passo_ele": {"vol": 0.8, "alcance": 74, "laco": false},
+ "energia": {"vol": 0.7, "alcance": 0, "laco": false},
+ "estatica": {"vol": 0.4, "alcance": 46, "laco": true},
+ "tique": {"vol": 0.5, "alcance": 34, "laco": true},
+ "telefone_fora": {"vol": 0.6, "alcance": 0, "laco": false},
+ "certo": {"vol": 0.5, "alcance": 60, "laco": false},
+ "clique": {"vol": 0.35, "alcance": 0, "laco": false},
+ "pegar": {"vol": 0.4, "alcance": 24, "laco": false},
+ "respiracao": {"vol": 0.4, "alcance": 0, "laco": true},
+ "gerador_liga": {"vol": 0.8, "alcance": 130, "laco": false},
+ "fusivel": {"vol": 0.6, "alcance": 45, "laco": false},
+ "elevador_ding": {"vol": 0.6, "alcance": 110, "laco": false},
+ "carrilhao": {"vol": 0.6, "alcance": 180, "laco": false},
+ "fita": {"vol": 0.5, "alcance": 30, "laco": false}
+}

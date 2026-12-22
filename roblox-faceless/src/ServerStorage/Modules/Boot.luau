@@ -134,6 +134,19 @@ function Boot._partida(H, ctx, Mods)
 	passo("hotel", function()
 		H.hotel = ctx.Hotel.construir(workspace, { exterior = true, passo = passo, esperar = ctx.esperar, semMarcas = opts.semMarcas })
 	end)
+	passo("moldes", function() -- o que cada cliente copia para si: a lanterna da mão e o corpo dele (malha com ossos, quando existir)
+		local pasta = Instance.new("Folder")
+		pasta.Name = "Moldes"
+		local Modelos = require(Mods.Modelos)
+		Modelos.criar("lanterna", CFrame.new(), pasta, { nome = "Lanterna" })
+		local id = require(game:GetService("ReplicatedStorage").Shared.Ids).modelos.monstro or 0
+		if id ~= 0 then
+			local m = Modelos.carregar(id)
+			m.Name = "Monstro"
+			m.Parent = pasta
+		end
+		pasta.Parent = game:GetService("ReplicatedStorage")
+	end)
 	passo("jogadores", function()
 		ctx["Jogadores"] = require(Mods.Jogadores).criar({ agora = ctx.agora, estado = function(plr) -- na abertura ninguém anda
 				return ctx.partida and ctx.partida.r.fase ~= "INTRO" and ctx.partida.estado(plr) or "espera"
@@ -191,7 +204,7 @@ function Boot._partida(H, ctx, Mods)
 	end)
 	passo("assombro", function()
 		local P = ctx.partida
-		ctx.assombro = ctx.Assombro.criar({ H = H.hotel, Portas = ctx.Portas, Luzes = ctx.Luzes, Monstro = ctx.monstro, Roteiro = ctx.roteiro, agora = ctx.agora, rng = ctx.rng, agendar = ctx.agendar,
+		ctx.assombro = ctx.Assombro.criar({ H = H.hotel, Portas = ctx.Portas, Luzes = ctx.Luzes, Monstro = ctx.monstro, Roteiro = ctx.roteiro, ruido = ctx.Jogadores.ruido, agora = ctx.agora, rng = ctx.rng, agendar = ctx.agendar,
 			alvos = P.alvos, evento = P.todos, progresso = P.progresso, enviar = function(id, ev)
 				local p = ctx.porId(id)
 				if p then P.enviar(p, ev) end

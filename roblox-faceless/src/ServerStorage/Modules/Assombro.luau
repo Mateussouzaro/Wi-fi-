@@ -1,5 +1,5 @@
 -- Assombro: executa no hotel o que o diretor de tensão pede (Story: FACELESS-SISTEMAS): luz que falha, porta que se abre sozinha, passos
--- atrás, telefone, batidas numa porta trancada, TV, elevador que se mexe, energia que cai, ele parado no fundo do corredor. Nada aqui
+-- atrás, telefone, batidas numa porta trancada, TV, elevador que se mexe, energia que cai, alarme de carro, ele parado no fundo do corredor. Nada aqui
 -- fere ninguém. Sons e efeitos de tela são do cliente, que respeita "reduzir sustos".
 local Assombro = {}
 local Shared = game:GetService("ReplicatedStorage").Shared
@@ -8,7 +8,7 @@ local Diretor = require(Shared.Diretor)
 local Planta = require(Shared.Planta)
 local Modelos = require(script.Parent.Modelos)
 
---- ctx = { H, Portas, Luzes, Monstro, Roteiro, agora, rng, agendar(s, fn), alvos(), evento(ev), enviar(id, ev), progresso() }
+--- ctx = { H, Portas, Luzes, Monstro, Roteiro, ruido(pos, raio, tipo, s), agora, rng, agendar(s, fn), alvos(), evento(ev), enviar(id, ev), progresso() }
 function Assombro.criar(ctx)
 	local C = Config.DIRETOR
 	local S = { st = nil, inicio = 0, diag = { eventos = {}, falhas = 0 } }
@@ -22,6 +22,15 @@ function Assombro.criar(ctx)
 			if e.trancada == trancada and not e.aberta and math.abs(e.centro.Y + 3 - pos.Y) < 5 and d <= r and d > 9 then table.insert(t, e) end
 		end
 		return t
+	end
+	--- carro da garagem mais perto (o alarme toca uma vez por partida e chama a criatura)
+	local function carro(pos)
+		local m, bd = nil, 46
+		for _, it in ipairs(H.carros or {}) do
+			local d = (it:GetPivot().Position - pos).Magnitude
+			if d < bd then m, bd = it, d end
+		end
+		return m
 	end
 	local function um(t) return t[math.floor(ctx.rng() * #t) + 1] end
 	local function atras(a, d) -- ponto atrás de quem está olhando
@@ -37,6 +46,7 @@ function Assombro.criar(ctx)
 		telefone = function(a) return a.sala ~= nil and (a.sala.id == "corredor_a" or a.sala.id == "corredor_b" or a.sala.id == "saguao") end,
 		tv = function(a) return H.itens.tv_103 ~= nil and (H.itens.tv_103.modelo:GetPivot().Position - a.pos).Magnitude < 60 end,
 		elevador = function(a) return a.sala ~= nil and a.sala.id == "saguao" end,
+		carro = function(a) return not S.alarmou and not S.perseguindo and a.sala ~= nil and a.sala.id == "estacionamento" and carro(a.pos) ~= nil end,
 		gerador = function() return ctx.Luzes.ligados.andar == true and ctx.progresso() < 0.8 end,
 	}
 	local FAZER = {
@@ -72,6 +82,16 @@ function Assombro.criar(ctx)
 			Modelos.mover(mo, "Ponteiro", ctx.rng(), 3)
 			ctx.evento({ tipo = "som3d", som = "elevador_ding", pos = mo:GetPivot().Position + Vector3.new(0, 5, 0), alcance = 80 })
 		end,
+		carro = function(a)
+			local m = carro(a.pos)
+			if not m then return false end
+			S.alarmou = true
+			local p = m:GetPivot().Position + Vector3.new(0, 2.5, 0)
+			m:SetAttribute("Alarme", true)
+			ctx.evento({ tipo = "som3d", som = "alarme_carro", pos = p, alcance = 260, dur = C.ALARME_S })
+			ctx.ruido(p, Config.MONSTRO.AUDICAO.ALARME, "alarme", C.ALARME_S * 0.5)
+			ctx.agendar(C.ALARME_S, function() m:SetAttribute("Alarme", false) end)
+		end,
 		gerador = function()
 			-- só quem está no andar de alguém percebe: todos os circuitos principais caem por alguns segundos
 			local ate = ctx.agora() + 3.5 + 2 * ctx.rng()
@@ -83,7 +103,7 @@ function Assombro.criar(ctx)
 
 	--- começa a partida (nada acontece antes disso)
 	function S.iniciar()
-		S.inicio = ctx.agora()
+		S.inicio, S.alarmou = ctx.agora(), false
 		S.st = Diretor.novo(C, S.inicio, ctx.rng)
 	end
 	function S.parar() S.st = nil end
