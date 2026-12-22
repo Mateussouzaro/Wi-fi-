@@ -131,3 +131,22 @@ void pontos(int np, int ns, const int *pi, const float *pf, const float *sg, con
 void torcao_pontos(float *P, long n, float amp, int th) {
 #pragma omp parallel for num_threads(th) schedule(static)
     for (long i = 0; i < n; i++) torcer(P + 3*i, P + 3*i + 1, P + 3*i + 2, amp); }
+
+/* Fraction of the hemisphere around each normal that leaves the scene without touching any triangle (brute force). */
+void visivel(const float *o, const float *n, int m, const float *t, int nt, const float *dirs, int nd, float *out) {
+  float *S = malloc(sizeof(float) * 9 * nt);
+  for (int i = 0; i < nt; i++) { const float *a = t + 9 * i; for (int c = 0; c < 3; c++) { S[c * nt + i] = a[c]; S[(3 + c) * nt + i] = a[3 + c] - a[c]; S[(6 + c) * nt + i] = a[6 + c] - a[c]; } }
+  const float *ax = S, *ay = S + nt, *az = S + 2 * nt, *ux = S + 3 * nt, *uy = S + 4 * nt, *uz = S + 5 * nt, *vx = S + 6 * nt, *vy = S + 7 * nt, *vz = S + 8 * nt;
+  #pragma omp parallel for schedule(dynamic, 32)
+  for (int i = 0; i < m; i++) { int tot = 0, livre = 0; const float ox = o[3 * i], oy = o[3 * i + 1], oz = o[3 * i + 2];
+    for (int k = 0; k < nd; k++) { const float dx = dirs[3 * k], dy = dirs[3 * k + 1], dz = dirs[3 * k + 2]; if (dx * n[3 * i] + dy * n[3 * i + 1] + dz * n[3 * i + 2] < .15f) continue; tot++; int bate = 0;
+      for (int b = 0; b < nt && !bate; b += 512) { int e = b + 512 < nt ? b + 512 : nt, h = 0;
+        #pragma omp simd reduction(+:h)
+        for (int j = b; j < e; j++) { float px = dy * vz[j] - dz * vy[j], py = dz * vx[j] - dx * vz[j], pz = dx * vy[j] - dy * vx[j], det = ux[j] * px + uy[j] * py + uz[j] * pz, inv = 1.f / (det + (det >= 0 ? 1e-12f : -1e-12f));
+          float sx = ox - ax[j], sy = oy - ay[j], sz = oz - az[j], u = (sx * px + sy * py + sz * pz) * inv, qx = sy * uz[j] - sz * uy[j], qy = sz * ux[j] - sx * uz[j], qz = sx * uy[j] - sy * ux[j];
+          float v = (dx * qx + dy * qy + dz * qz) * inv, d = (vx[j] * qx + vy[j] * qy + vz[j] * qz) * inv; h += (u >= 0) & (v >= 0) & (u + v <= 1) & (d > .004f); }
+        bate = h > 0; }
+      livre += !bate; }
+    out[i] = tot ? (float)livre / tot : 0; }
+  free(S);
+}

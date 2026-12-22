@@ -55,7 +55,8 @@ def esculpir(nome, escala=1.0, lados=(1, -1)):
         vol, lo = forma(lo, hi, h, borrar=.0050 / h); v, f = S.malha(vol, lo, h); v, f = S.maior_componente(v, f, .03); n = S.normais(v, f); diz(nome, s, "base", len(v))
         c = D.Corpo(v, n, TORCAO); d, mask = D.deslocar(c, np.random.default_rng(100 + s)); unha = S.distancia([p for p in UNHAS()], v, TORCAO); mask["unha"] = 1 - sstep(.001, .0045, unha)
         d = d * (1 - mask["unha"]); v2 = v + n * d[:, None]; diz(nome, s, "detail", round(float(np.abs(d).max()), 4))
-        out.append(dict(v=v2.astype(F), f=f, d=d.astype(F), q=c.q, seg=c.seg, **{"m_" + k: x.astype(F) for k, x in mask.items()}))
+        import faceless_pintura as P
+        cor, rug = P.pele(c, mask, d, v2.astype(F), f); out.append(dict(v=v2.astype(F), f=f, d=d.astype(F), q=c.q, seg=c.seg, cor=cor, rug=rug, **{"m_" + k: x.astype(F) for k, x in mask.items()}))
     return out
 
 

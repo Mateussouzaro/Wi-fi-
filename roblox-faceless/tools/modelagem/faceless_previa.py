@@ -29,6 +29,8 @@ for p in MESH:
     if "cor" in z and "--cor" in argv:
         ca = me.color_attributes.new("cor", "FLOAT_COLOR", "POINT"); c = np.ones((len(v), 4), np.float32); c[:, :3] = z["cor"]; ca.data.foreach_set("color", c.ravel())
         mm = m.copy(); a = mm.node_tree.nodes.new("ShaderNodeAttribute"); a.attribute_name = "cor"; mm.node_tree.links.new(a.outputs[0], mm.node_tree.nodes["Principled BSDF"].inputs[0]); me.materials.append(mm)
+        if "rug" in z:
+            ra = me.attributes.new("rug", "FLOAT", "POINT"); ra.data.foreach_set("value", z["rug"].astype(np.float32)); b = mm.node_tree.nodes.new("ShaderNodeAttribute"); b.attribute_name = "rug"; mm.node_tree.links.new(b.outputs["Fac"], mm.node_tree.nodes["Principled BSDF"].inputs["Roughness"])
     else: me.materials.append(m)
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.045, .05, .06, 1)
 cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_end = 500

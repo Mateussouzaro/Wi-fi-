@@ -64,11 +64,13 @@ def veias(c, rng):
     arv = cKDTree(c.v); pts, rr = [], []
 
     def anda(p, d, comp, r, prof=0, eixo=None, giro=.55):
-        L, passo, curva = 0, .020, 0.0
+        L, passo, curva, ant = 0, .020, 0.0, None
         while L < comp:
             _, i = arv.query(p); q, n = c.v[i], c.n[i]; alvo = eixo(q) if eixo else d
             curva = curva * .86 + rng.normal(0, giro * .30); d = unit(d * .82 + unit(alvo) * .18); d = unit(d - n * (d @ n)); d = unit(d + np.cross(n, d) * curva * .30)
-            pts.append(q); rr.append(r * (1 - .5 * L / comp)); p = q + d * passo; L += passo
+            
+            for k in ((.2, .4, .6, .8, 1.0) if ant is not None else (1.0,)): pts.append(q if ant is None else ant + (q - ant) * k); rr.append(r * (1 - .5 * L / comp))
+            ant = q; p = q + d * passo; L += passo
             if prof < 2 and rng.random() < .045:
                 lat = np.cross(n, d) * rng.choice((-1, 1)); anda(q, unit(d + lat * .7), comp * rng.uniform(.3, .55), r * .72, prof + 1, eixo, giro)
     x = c.v; esc = lambda m: x[rng.choice(np.nonzero(m)[0])]
@@ -128,23 +130,23 @@ def deslocar(c, rng):
             dr, up = fr[min(i, len(fr) - 1)]; dm = unit(dr + (fr[i - 1][0] if i else dr)); q_ = R - P[i].astype(F); x = q_ @ dm.astype(F)
             perto = np.linalg.norm(q_, axis=1) < .15; co = nl @ up.astype(F); k = gs(x, .040 if i else .060) * perto
             if i < len(P) - 1:
-                lat = q_ @ np.cross(dr, up).astype(F); oval = np.sign(x) * np.sqrt(x * x + (.75 * lat) ** 2 + 1e-8)
-                fo = dobras(oval, .0165, 50 + i, Pn[m], .75); kd = k * sstep(.25, .95, co) * (.55 + .45 * perlin(Pn[m] * F(14), 63)); acc += (fo - .7) * .0062 * kd; va = np.maximum(va, (1 - fo) * kd * .8)
-                cr = np.minimum(np.abs(x + .006), np.abs(x - .012)) + .002 * perlin(Pn[m] * F(40), 61); kp = sstep(.15, .7, -co) * perto
-                ln = gs(cr, .0042); acc -= ln * .0068 * kp; va = np.maximum(va, ln * kp)
+                lat = q_ @ np.cross(dr, up).astype(F); oval = x + np.tanh(x / F(.012)) * 5.0 * lat * lat
+                fo = dobras(oval, .0185, 50 + i, Pn[m], .42); kd = k * sstep(.25, .95, co) * (.55 + .45 * perlin(Pn[m] * F(14), 63)); acc += (fo - .7) * .0062 * kd; va = np.maximum(va, (1 - fo) * kd * .8)
+                xc = x + .55 * lat * lat * (1 if i % 2 else -1) + .0055 * perlin(Pn[m] * F(17), 61) + .0022 * perlin(Pn[m] * F(50), 62); cr = np.minimum(np.abs(xc + .005), np.abs(xc - .013) + .0045 * sstep(-.2, .35, perlin(Pn[m] * F(21) + F(i * 7.3), 64))); kp = sstep(.15, .7, -co) * perto * (.55 + .45 * perlin(Pn[m] * F(12) + F(i * 3.1), 65))
+                ln = gs(cr, .0048); acc -= ln * .0058 * kp; va = np.maximum(va, ln * kp)
         soma(m, acc); vale[m] = np.maximum(vale[m], va)
     # --- palm: life lines and fine skin
     m = c.em("palma")
     if m.any():
         R = r[m] - A.WRI.astype(F); u, dd = R @ A.HU.astype(F), R @ A.HDIR.astype(F); nl = n[m] * np.column_stack([c.lado[m]] + [np.ones(m.sum())] * 2); pal = sstep(.2, .6, -(nl @ A.HN.astype(F)))
-        w = .012 * perlin(Pn[m] * F(9), 71); l1 = np.abs(np.hypot(u - .21, dd - .27) - .155 + w); l2 = np.abs(dd - .50 - .35 * (u - .02) ** 2 + .10 * u + w); l3 = np.abs(dd - .40 + .22 * u + w)
-        ln = gs(np.minimum(np.minimum(l1, l2), l3), .0065); soma(m, -.0095 * ln * pal); vale[m] = np.maximum(vale[m], ln * pal)
+        w = .020 * perlin(Pn[m] * F(6), 71) + .006 * perlin(Pn[m] * F(23), 72); l1 = np.abs(np.hypot(u - .21, dd - .27) - .155 + w); l2 = np.abs(dd - .50 - .35 * (u - .02) ** 2 + .10 * u + w); l3 = np.abs(dd - .40 + .22 * u + w)
+        ln = gs(np.minimum(np.minimum(l1, l2), l3), .0070) * (.55 + .55 * perlin(Pn[m] * F(7), 73)); soma(m, -.0078 * ln * pal); vale[m] = np.maximum(vale[m], ln * pal)
     # --- neck: loose rings and long strings
     m = c.em("pescoco")
     if m.any():
         w = unit(V(0, .29, .64)); x = (q[m] - V(0, -.05, 8.3).astype(F)) @ w.astype(F); ang = np.arctan2(q[m, 0], q[m, 1] + .06)
-        fo = dobras(x + .03 * np.cos(ang * 2), .062, 81, Pn[m], .55); st = crista(np.column_stack([np.cos(ang) * 6, np.sin(ang) * 6, x * 1.6]), 82, 2, .5, 2.0)
-        soma(m, (fo - .8) * .0090 + (st - .5) * .0125); vale[m] = np.maximum(vale[m], (1 - fo) * .8)
+        fo = dobras(x + .03 * np.cos(ang * 2), .105, 81, Pn[m], .60); st = crista(np.column_stack([np.cos(ang) * 6, np.sin(ang) * 6, x * 1.6]), 82, 2, .5, 2.0)
+        kf = sstep(-.25, .3, perlin(Pn[m] * F(4.5), 83)); soma(m, (fo - .8) * .0075 * kf + (st - .5) * .0125); vale[m] = np.maximum(vale[m], (1 - fo) * .6 * kf)
     # --- trunk: slack belly folds, drapes from the ribs to the hip, skin pulled between the vertebrae
     m = c.em("coluna", "bacia", "ombro")
     if m.any():
@@ -200,5 +202,5 @@ def rosto(p, n, Pn):
     # tension lines over the cranium and long cracks on the back
     wp = p + .06 * np.column_stack([perlin(p * F(3.1), 135), perlin(p * F(3.1), 136), perlin(p * F(3.1), 137)]); t = crista(wp * np.array([3.4, 2.4, 3.0], F), 133, 2, .45, 5.0)
     kt = (1 - fr * .80) * sstep(-.40, .0, z); d += (t - .4) * .0070 * kt
-    baixo = sstep(-.30, -.60, z); fo = dobras(z * .5 + y * .55, .050, 134, Pn, .6); d += (fo - .8) * .0085 * baixo
+    baixo = sstep(-.30, -.60, z); kb = .25 + .75 * sstep(-.25, .3, perlin(Pn * F(3.2), 139)); fo = dobras(z * .5 + y * .55, .062, 134, Pn, .32); d += (fo - .8) * .0085 * baixo * kb; fo = 1 - (1 - fo) * kb
     return d, np.clip((1 - pux) ** 2 * k * .8 + (1 - fo) * baixo * .7 + (1 - t) ** 4 * kt * .3, 0, 1), fenda

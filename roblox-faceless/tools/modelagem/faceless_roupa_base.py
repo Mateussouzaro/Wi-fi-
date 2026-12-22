@@ -81,6 +81,7 @@ def casaco(h=.022):
     ang = np.arctan2(x, y + .12); phi = np.full(len(v), 9.0)
     # collar: plane tilted with the neck, higher at the nape
     pesc = (ax < .42) & (z > 7.85); topo = 8.285 - .28 * (y + .10) + .020 * ruido1(ang * .6, z * 0, 5, 3.0) - z; phi = np.where(pesc, np.minimum(phi, topo), phi)
+    vao = np.abs(x - .02) - (.012 + .42 * np.clip(z - 8.00, 0, 1)) * (1 + .3 * ruido1(z, z * 0, 6, 9.0)); phi = np.where(pesc & (y > 0) & (z > 8.0), np.minimum(phi, vao), phi)      # collar open at the throat
     # sleeves: torn at different heights, the left one shorter
     for s, corte, seed in ((1, .34, 11), (-1, .20, 21)):
         tf, d, r = membro(q, s, A.FORE); m = (x * s > .75); a = np.arctan2(*(r - A.FORE.A.astype(F)) @ np.array([np.cross(A.FORE.w, A.FORE.fa), A.FORE.fa]).T.astype(F)[:, [0, 1]].T if False else ((r - A.FORE.A.astype(F)) @ A.FORE.fa.astype(F), (r - A.FORE.A.astype(F)) @ np.cross(A.FORE.w, A.FORE.fa).astype(F)))
