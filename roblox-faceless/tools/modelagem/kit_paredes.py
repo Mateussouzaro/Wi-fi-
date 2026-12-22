@@ -546,9 +546,6 @@ def _quina(acab):
     def f(p):
         """Canto vivo: ocupa o quadrante +x, +y (frente) a partir do cruzamento dos eixos; duas faces visíveis."""
         mad, pan, z = QUINAS[acab]
-        volta = lambda y, h: [(y, 0, h), (y, y, h), (0, y, h)]  # contorna o canto por fora: da face +x para a face +y
-        def moldura(mat, h, sec):
-            p.perfil(mat, volta(P0, h), sec, Z) if False else None
         def faixa(mat, z0, z1, o, veio=None, ch=.05):
             p.caixa(mat, 0, P0 + o, 0, P0 + o, z0, z1, ch, "x- y-" + (" z-" if z0 == 0 else ""), veio=veio)
         if acab in ("corredor", "saguao", "escritorio"):

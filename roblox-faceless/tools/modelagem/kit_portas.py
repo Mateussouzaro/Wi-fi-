@@ -444,7 +444,7 @@ def coluna_concreto(p):
             quadrado(p, m, 2.44, a, b, .14, sem="z- z+", veio=None)
     if p.chave.endswith("_b"):
         from kit_paredes import fura
-        for x, z, lx, lz in ((.9, 5.2, 1.0, 1.7), (-.8, 2.2, .7, .9)):
+        for x, z, lx, lz in ((.30, 5.2, .76, 1.7), (-.40, 2.2, .66, .9)):
             p.placa("concreto", x - lx, x + lx, z - lz, z + lz, 1.02)
             fura(p, [(x - lx * .7, z - lz * .8), (x + lx * .5, z - lz), (x + lx * .6, z + lz * .5), (x - lx * .2, z + lz * .9), (x - lx * .75, z + lz * .3)], 1.1)
             for k in range(3):
@@ -457,7 +457,6 @@ def escada_nobre(p):
     n, e, h = 14, 10 / 14, .5
     for i in range(n):
         y, z = i * e, i * h
-        p.placa("mogno", -5, 5, z, z + h - .10, 0, veio=X, desl=p.acaso()) if False else None
         p.poly("mogno", [(-5, y, z), (5, y, z), (5, y, z + h - .1), (-5, y, z + h - .1)], veio=X, desl=p.acaso())  # espelho olha para −y
         p.perfil("mogno", [(-5, y, z + h - .10), (5, y, z + h - .10)], [(0, 0), (0, .06), (.03, .09), (.07, .09), (.10, .06)], -Y)
         p.chao("mogno", -5, 5, y - .06, y + e, z + h, veio=X, desl=p.acaso())

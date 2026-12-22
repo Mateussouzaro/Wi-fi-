@@ -50,6 +50,11 @@ def material(k, tom=None, dec=False, luz=(1, .62, .30), forca=9.0):
         b.inputs["Base Color"].default_value = (.9, .8, .65, 1)
         b.inputs["Emission Color"].default_value = (*luz, 1)
         b.inputs["Emission Strength"].default_value = forca
+        m.cycles.emission_sampling = "NONE"  # quem ilumina é a luz pontual ao lado; sem chuvisco
+        return m
+    if k == "tela":  # imagem posta pelo jogo
+        b.inputs["Base Color"].default_value = (.030, .026, .022, 1)
+        b.inputs["Roughness"].default_value = .25
         return m
     pre = TEX + ("d_" if dec else "") + k
     e = DEC[k] if dec else dict(normal=True, rugosidade=True, metal=REC[k]["metal"], alfa=REC[k]["alfa"])
@@ -109,6 +114,8 @@ def poe(chave, x=0, y=0, z=0, giro=0, abre=0, esconde=(), tintas=None):
         o = bpy.data.objects.new(me.name, me)
         S.collection.objects.link(o)
         o.parent = raiz
+        if m == "luz":
+            o.visible_diffuse = o.visible_shadow = False
         if p == "Folha" and abre and chave.startswith("porta_"):
             a = math.radians(abre)  # dobradiça em x = 2.35
             o.location = (2.35 - 2.35 * math.cos(a), -2.35 * math.sin(a), 0)
