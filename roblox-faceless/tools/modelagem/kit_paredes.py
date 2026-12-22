@@ -716,6 +716,10 @@ def teto_concreto(p):
     p.chao("concreto", -h, h, -h, h, .5, baixo=True)
     for x in np.arange(-h + 1.25, h, 2.5):
         p.caixa("concreto", x - .30, x + .30, -h, h, 0, .5, .05, "z+ y- y+")
+    # viga de borda: encosta no topo da parede e, entre dois módulos, vira a viga mestra
+    for s in (-1, 1):
+        p.caixa("concreto", *sorted((s * h, s * (h - .62))), -h, h, 0, .5, .05, "z+ y- y+ " + ("x+" if s > 0 else "x-"))
+        p.caixa("concreto", -h, h, *sorted((s * h, s * (h - .62))), 0, .5, .05, "z+ x- x+ " + ("y+" if s > 0 else "y-"))
     if p.chave.endswith("_b"):
         for y in (-1.2, -.7, -.2):
             p.tubo("ferrugem", [(-3.6, y, .34), (-2.6, y + .05, .30), (-1.9, y, .06), (-1.3, y - .05, .30)], .04, 5)
