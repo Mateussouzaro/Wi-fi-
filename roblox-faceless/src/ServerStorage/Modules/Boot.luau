@@ -135,7 +135,9 @@ function Boot._partida(H, ctx, Mods)
 		H.hotel = ctx.Hotel.construir(workspace, { exterior = true, passo = passo, esperar = ctx.esperar, semMarcas = opts.semMarcas })
 	end)
 	passo("jogadores", function()
-		ctx.Jogadores = require(Mods.Jogadores).criar({ agora = ctx.agora, estado = function(plr) return ctx.partida and ctx.partida.estado(plr) or "espera" end,
+		ctx.Jogadores = require(Mods.Jogadores).criar({ agora = ctx.agora, estado = function(plr) -- na abertura ninguém anda
+				return ctx.partida and ctx.partida.r.fase ~= "INTRO" and ctx.partida.estado(plr) or "espera"
+			end,
 			aviso = function(plr, k) if ctx.partida then ctx.partida.aviso(plr, k) end end })
 	end)
 	passo("esconderijos", function()
