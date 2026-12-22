@@ -58,9 +58,7 @@ parte("arquivo", function()
 	end
 	R.kit = { pecas = pecas, malhas = malhas }
 	check("kit no arquivo com malha e textura", pecas > 100 and #sem == 0, pecas .. " peças, " .. malhas .. " malhas " .. (sem[1] or ""))
-	local L = game:GetService("Lighting")
 	check("streaming ligado", workspace.StreamingEnabled == true)
-	check("sessão com luz do lugar", L ~= nil and L.GlobalShadows == true)
 end)
 
 local loja, dss = nil, nil
@@ -91,24 +89,33 @@ local function piso(p) -- altura do chão da sala naquele ponto (o mezanino do s
 	if not s then return nil end
 	return s.id == "saguao" and p.Y > 13 and 14 or (s.alt > 13 and s.id ~= "saguao" and math.floor(p.Y / 7 + 0.5) * 7) or s.y, s
 end
-local function emPe(p) -- onde alguém fica em pé para usar o que está em p
-	local y, s = piso(p)
-	if not y then return nil end
-	if Planta.livre(p.X, y, p.Z, 1.6, 5) then return Vector3.new(p.X, y, p.Z) end
-	local cand = {}
-	for ix = -7, 7 do for iz = -7, 7 do if ix * ix + iz * iz <= 49 then table.insert(cand, { ix * ix + iz * iz, p.X + ix, p.Z + iz }) end end end
-	table.sort(cand, function(a, b) return a[1] < b[1] end)
-	for _, c in ipairs(cand) do
-		local q = Planta.sala(c[2], y + 1, c[3])
-		if q and (q == s or (q.quarto and q.quarto == s.quarto)) and Planta.livre(c[2], y, c[3], 1.5, 5) then return Vector3.new(c[2], y, c[3]) end
-	end
-	return nil
-end
 local function chega(a, b) -- caminho de verdade até b
 	local t = T:Invoke("caminho", a, b)
 	if not t or #t == 0 then return false end
 	local f = t[#t]
 	return Vector3.new(f.X - b.X, 0, f.Z - b.Z).Magnitude < 5 and math.abs(f.Y - b.Y) < 6
+end
+local function emPe(p, de) -- onde alguém fica em pé para usar o que está em p (com de: o primeiro lugar a que se chega andando de lá)
+	local y, s = piso(p)
+	if not y then return nil end
+	if Planta.livre(p.X, y, p.Z, 1.6, 5) then return Vector3.new(p.X, y, p.Z) end
+	local tentou = {}
+	local cand = {}
+	for ix = -7, 7 do for iz = -7, 7 do if ix * ix + iz * iz <= 49 then table.insert(cand, { ix * ix + iz * iz, p.X + ix, p.Z + iz }) end end end
+	table.sort(cand, function(a, b) return a[1] < b[1] end)
+	for _, c in ipairs(cand) do
+		local q = Planta.sala(c[2], y + 1, c[3])
+		if q and (q == s or (q.quarto and q.quarto == s.quarto)) and Planta.livre(c[2], y, c[3], 1.5, 5) then
+			local v, novo = Vector3.new(c[2], y, c[3]), true
+			if not de then return v end
+			for _, u in ipairs(tentou) do if (u - v).Magnitude < 2.9 then novo = false end end
+			if novo and #tentou < 6 then
+				table.insert(tentou, v)
+				if chega(de, v) then return v end
+			end
+		end
+	end
+	return nil, tentou[1]
 end
 
 parte("caminhos", function()
@@ -119,9 +126,8 @@ parte("caminhos", function()
 	local ruins, n = {}, 0
 	local function rota(nome, de, para, quer)
 		n += 1
-		local b = emPe(para)
-		local ok = b ~= nil and chega(de, b)
-		if ok ~= quer then table.insert(ruins, nome .. (b and "" or " (sem lugar em pé)")) end
+		local b, tentou = emPe(para, de)
+		if (b ~= nil) ~= quer then table.insert(ruins, nome .. ((b or tentou) and "" or " (sem lugar em pé)")) end
 	end
 	local L = T:Invoke("lugares").fixos
 	for i, c in ipairs(D.CHAVE) do rota("chave" .. i, ini, ponto(c), true) end

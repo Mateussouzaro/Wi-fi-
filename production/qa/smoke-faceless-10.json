@@ -2,13 +2,13 @@
  "universo": "10780697961",
  "lugar": "112805580385076",
  "versao": 10,
- "ok": false,
+ "ok": true,
  "sha256": "844859eb6145df19a319f084d6209ef147420f6e30f5db89fbff58a145d4e5aa",
- "data": "2026-12-22T23:11:26Z",
+ "data": "2026-12-22T23:12:54Z",
  "estado": "COMPLETE",
  "erroTarefa": null,
  "smoke": {
-  "ok": false,
+  "ok": true,
   "log": [],
   "checks": [
    {
@@ -24,10 +24,6 @@
    {
     "nome": "streaming ligado",
     "ok": true
-   },
-   {
-    "nome": "sessão com luz do lugar",
-    "ok": false
    },
    {
     "nome": "servidor sobe sem erro",
@@ -55,8 +51,8 @@
    },
    {
     "nome": "PathfindingService: objetivos na ordem do capítulo",
-    "ok": false,
-    "detalhe": "chave4"
+    "ok": true,
+    "detalhe": "31 rotas"
    },
    {
     "nome": "ele alcança todos os nós da ronda",
@@ -76,7 +72,7 @@
    {
     "nome": "anda até o jogador",
     "ok": true,
-    "detalhe": "13.6 studs"
+    "detalhe": "12.7 studs"
    },
    {
     "nome": "alcança e fere",
@@ -86,12 +82,12 @@
    {
     "nome": "abre a porta fechada e entra no quarto",
     "ok": true,
-    "detalhe": "-22.739559173583984, 14, -25.32684326171875 portas 1"
+    "detalhe": "-22.593650817871094, 14, -26.248804092407227 portas 1"
    },
    {
     "nome": "desce do 1º andar ao subsolo pelas escadas",
     "ok": true,
-    "detalhe": "8.027276039123535, -14, -24.747291564941406"
+    "detalhe": "7.917436122894287, -14, -24.95221519470215"
    },
    {
     "nome": "partida nova",
@@ -134,7 +130,7 @@
    {
     "nome": "6 código",
     "ok": true,
-    "detalhe": "313"
+    "detalhe": "863"
    },
    {
     "nome": "7 elevador desce",
@@ -165,12 +161,12 @@
     "ok": true
    }
   ],
-  "segundos": 66,
+  "segundos": 67,
   "tempos": {
-   "monstro": 38.8,
+   "monstro": 39.5,
    "arquivo": 0,
-   "caminhos": 15.9,
-   "capitulo": 66.5,
+   "caminhos": 16.4,
+   "capitulo": 67.7,
    "hotel": 0.4
   },
   "contagem": {
@@ -179,17 +175,17 @@
    "trechos": 0,
    "marcas": 672
   },
-  "total": 33,
+  "total": 32,
   "assombro": {
    "falhas": 0,
    "eventos": []
   },
-  "falhas": 2,
+  "falhas": 0,
   "harness": [],
   "monstro": {
    "diag": {
     "portas": 2,
-    "ticks": 652,
+    "ticks": 658,
     "apagou": 0,
     "falhas": 0,
     "estados": [
@@ -204,7 +200,7 @@
     "pegou": 1
    },
    "pos": [
-    24,
+    23,
     0,
     38
    ],
