@@ -331,6 +331,31 @@ EV.imitacao = function(ev)
 	local p = Players:GetPlayerByUserId(ev.id)
 	if p then Hud.legenda(L("imita_rotulo") .. " · " .. p.DisplayName .. ": " .. L("imita_" .. ev.i), 5) end
 end
+--- a etapa do saguão: chegam, dica, fala (dele, sempre a mesma), certo, errado, ultimo
+local REFLEXO = {
+	chegam = function(ev)
+		Som.susto(false)
+		if ev.roda == 1 then Hud.titulo(L("reflexo_tit"), L("reflexo_sub"), 5) end
+	end,
+	dica = function() Hud.legenda(L("reflexo_dica"), 6) end,
+	fala = function(ev)
+		Som.tocar("sussurro", { pos = ev.pos, alcance = 46, sempre = true })
+		EV.imitacao({ id = ev.id, i = "r" .. ev.i })
+	end,
+	certo = function(ev)
+		Som.tocar("revelacao", { sempre = true })
+		Som.tocar("ele_abre", { pos = ev.pos, sempre = true })
+		Camera.tremer(0.012, 1.4)
+		Hud.titulo(L("reflexo_certo"), L("reflexo_certo_sub", { quem = ev.quem or "" }), 5, S.C.visor)
+	end,
+	errado = function(ev)
+		Som.tocar("lampada_quebra", { pos = ev.pos, sempre = true, vel = 0.7 })
+		Camera.tremer(0.03, 1)
+		Hud.titulo(L(ev.quem and "reflexo_errado" or "reflexo_tempo"), ev.fase == "ultimo" and L("reflexo_fim_sub") or L("reflexo_errado_sub", { n = ev.chances }), 4.5, S.C.perigo)
+	end,
+}
+REFLEXO.ultimo = REFLEXO.errado
+EV.reflexo = function(ev) if REFLEXO[ev.fase] then REFLEXO[ev.fase](ev) end end
 EV.apagou = function(ev) Som.tocar("lampada_quebra", { pos = ev.pos + V3(0, 9, 0), vol = 0.8 }) end
 EV.porta = function(ev) Som.porta(ev) end
 E.EV = EV

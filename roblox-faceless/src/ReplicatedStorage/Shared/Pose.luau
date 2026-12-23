@@ -18,6 +18,17 @@ function P.pose(nome, t, vel)
 		return { desce = 0, absoluta = true, juntas = { Neck = g(36), LeftShoulder = g(150, 0, -12), RightShoulder = g(150, 0, 12), LeftElbow = g(80), RightElbow = g(80), LeftHip = g(2, 0, -6), RightHip = g(2, 0, 6) } }
 	end
 	if nome == "lanterna" then return { desce = 0, juntas = { RightShoulder = g(70), RightElbow = g(16) } } end
+	if nome == "lanterna_e" then return { desce = 0, juntas = { LeftShoulder = g(70), LeftElbow = g(16) } } end -- o reflexo segura na outra mão
+	-- figuras de pé (reflexos e a imitação) não têm a animação do Roblox: respiram por aqui
+	if nome == "parado" then
+		local r = math.sin((t or 0) * 1.7)
+		return { desce = 0, juntas = { Waist = g(-1.5 + 1.2 * r), Neck = g(1.5 - 0.8 * r), LeftShoulder = g(2 + r, 0, -5), RightShoulder = g(2 - r, 0, 5), LeftElbow = g(9), RightElbow = g(9) } }
+	end
+	if nome == "torto" then return { desce = 0, juntas = { Neck = g(4, 0, 38), Waist = g(0, 0, -5) } } end -- a cabeça vai caindo para o lado
+	if nome == "revelado" then -- achado: a cabeça quebra para o lado e o corpo treme inteiro
+		local s = math.sin((t or 0) * 41)
+		return { desce = 0.04, juntas = { Neck = g(14 + 5 * s, 24 * math.sin((t or 0) * 23), 64 + 6 * s), Waist = g(-16 + 3 * s, 0, 4 * s), LeftShoulder = g(-14 + 4 * s, 0, -16), RightShoulder = g(-14 - 4 * s, 0, 16), LeftElbow = g(34), RightElbow = g(34) } }
+	end
 	return nil
 end
 

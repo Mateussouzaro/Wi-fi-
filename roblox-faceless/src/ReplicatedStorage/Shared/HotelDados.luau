@@ -256,6 +256,11 @@ D.FUNDOS = { -- onde ele pode "aparecer no fundo do corredor": posição e para 
 	{ id = "oeste", sala = "corredor_a", x = -26, z = -5, r = "L" }, { id = "leste", sala = "corredor_a", x = 76, z = -4.6, r = "O" }, { id = "norte", sala = "corredor_b", x = 75, z = -56, r = "S" }, { id = "mezanino", sala = "saguao", x = 22.8, z = 17.6, y = 14, r = "S" },
 	{ id = "tecnico", sala = "tecnico_a", x = 4, z = -5, r = "L" }, { id = "tecnico_norte", sala = "tecnico_b", x = 65, z = -56, r = "S" }, { id = "mezanino_o", sala = "saguao", x = -25, z = 17.4, y = 14, r = "S" },
 }
+-- onde os reflexos ficam de pé na etapa do saguão: piso livre, à vista de quem está na frente do elevador 2, a 6 studs ou mais um do outro
+D.REFLEXOS = {
+	{ sala = "saguao", x = 11, z = 36 }, { sala = "saguao", x = 18, z = 33 }, { sala = "saguao", x = 24.5, z = 31.5 }, { sala = "saguao", x = 12.5, z = 29.5 }, { sala = "saguao", x = 5, z = 30 },
+	{ sala = "saguao", x = 21, z = 26 }, { sala = "saguao", x = 20, z = 20 }, { sala = "saguao", x = 7, z = 23 }, { sala = "saguao", x = 19.5, z = 39.8 },
+}
 -- passagens de manutenção: só ele cabe. Entra de quatro por uma boca (vão com boca = true, sempre trancado) e sai pela outra
 D.PASSAGENS = { { id = "poco", bocas = { "manutencao", "manutencao_s" } } }
 D.MONSTRO = { inicio = { sala = "corredor_b", x = 75, z = -50 }, final = { sala = "tecnico_a", x = 55, z = -5 } }

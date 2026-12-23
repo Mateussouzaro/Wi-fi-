@@ -46,7 +46,7 @@ function Partida.criar(ctx)
 		S.sujo = true
 	end
 
-	S.roteiro = ctx.roteiro({ evento = S.todos, enviar = S.enviar, aviso = S.aviso, vivo = vivo, emJogo = emJogo, pos = pos, mudou = function() S.sujo = true end,
+	S.roteiro = ctx.roteiro({ evento = S.todos, enviar = S.enviar, aviso = S.aviso, estado = S.estado, vivo = vivo, emJogo = emJogo, pos = pos, mudou = function() S.sujo = true end,
 		aoFugir = function(plr) S.fugiu(plr) end,
 		aoDocumento = function(plr, doc)
 			S.docs[id(plr)] = S.docs[id(plr)] or {}
@@ -232,7 +232,7 @@ function Partida.criar(ctx)
 				local docs = 0
 				for _ in pairs(S.docs[id(plr)] or {}) do docs = docs + 1 end
 				local fugiu = j.estado == "fugiu"
-				local total, linhas = Progresso.recompensa({ fugiu = fugiu, objetivos = objetivos, docs = docs, tempo = tempo, quedas = j.quedas, mult = Config.DIFICULDADES[S.dif].recompensa }, Config.RECOMPENSA)
+				local total, linhas = Progresso.recompensa({ fugiu = fugiu, objetivos = objetivos, docs = docs, imitacao = cap ~= nil and cap.descobriu == true, tempo = tempo, quedas = j.quedas, mult = Config.DIFICULDADES[S.dif].recompensa }, Config.RECOMPENSA)
 				ctx.Dados.mudar(plr, function(x)
 					x.fichas, x.partidas = x.fichas + total, x.partidas + 1
 					if fugiu then

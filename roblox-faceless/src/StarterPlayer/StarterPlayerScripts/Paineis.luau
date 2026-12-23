@@ -295,9 +295,10 @@ function Pn.resultado(ev)
 		S.conta(p, L("conta_dif"), L("dif_" .. (Estado.resumo and Estado.resumo.dif or Config.DIFICULDADE_PADRAO)), 282, { Position = OFF(20, y) })
 		S.conta(p, L("conta_tempo"), Textos.tempo(ev.tempo), 282, { Position = OFF(20, y + 22) })
 		y = y + 50
+		local passo = math.min(22, 120 / math.max(1, #ev.linhas)) -- até o risco do total
 		for _, l in ipairs(ev.linhas) do
 			S.conta(p, L(l.chave), "+" .. l.valor, 282, { Position = OFF(20, y) })
-			y = y + 22
+			y = y + passo
 		end
 		novo("Frame", p, { Position = OFF(20, 236), Size = OFF(282, 2), BackgroundColor3 = C.tinta })
 		S.texto(p, L("premio_total"), { Position = OFF(20, 246), Size = OFF(150, 34), Font = F.placa, TextSize = 20, TextColor3 = C.tinta, TextXAlignment = ESQ })

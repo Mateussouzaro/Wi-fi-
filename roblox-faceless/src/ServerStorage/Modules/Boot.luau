@@ -223,7 +223,8 @@ function Boot._partida(H, ctx, Mods)
 			Jogadores = ctx.Jogadores, Monstro = ctx.monstro, Esconderijos = ctx.Esconderijos, Dados = ctx.Dados, jogadores = ctx.jogadores, porId = ctx.porId,
 			roteiro = function(r)
 				for k, v in pairs({ H = H.hotel, Portas = ctx.Portas, Luzes = ctx.Luzes, Jogadores = ctx.Jogadores, Monstro = ctx.monstro,
-					agora = ctx.agora, rng = ctx.rng, agendar = ctx.agendar, jogadores = ctx.jogadores, chao = ctx.chao }) do r[k] = v end
+					agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, agendar = ctx.agendar, jogadores = ctx.jogadores, chao = ctx.chao, linha = ctx.linha, corpo = opts.corpo,
+					falhou = function(nome, erro) seguro(nome, error, erro) end }) do r[k] = v end
 				ctx.roteiro = ctx.Roteiro.criar(r)
 				return ctx.roteiro
 			end,
@@ -241,7 +242,7 @@ function Boot._partida(H, ctx, Mods)
 		local Planta, pontos = require(game:GetService("ReplicatedStorage").Shared.Planta), {}
 		for _, n in ipairs(Planta.montar().dados.NOS) do table.insert(pontos, Vector3.new(Planta.ponto(n))) end
 		ctx.imitacao = require(Mods.Imitacao).criar({ agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, alvos = ctx.partida.alvos, porId = ctx.porId, pontos = pontos, pasta = H.hotel.pasta,
-			linha = ctx.linha, provocar = ctx.monstro.provocar, enviar = function(id, ev)
+			linha = ctx.linha, provocar = ctx.monstro.provocar, quieto = ctx.roteiro.quieto, corpo = opts.corpo, enviar = function(id, ev)
 				local p = ctx.porId(id)
 				if p then ctx.partida.enviar(p, ev) end
 			end })
@@ -298,6 +299,7 @@ function Boot._partida(H, ctx, Mods)
 		d.fase, d.etapa = P.r.fase, ctx.roteiro.cap and ctx.roteiro.cap.etapa or nil
 		d.monstro = { estado = m.ia.estado, pos = { math.floor(m.pos.X), math.floor(m.pos.Y), math.floor(m.pos.Z) }, diag = m.diag, falha = m.ultimaFalha and tostring(m.ultimaFalha.de) .. " -> " .. tostring(m.ultimaFalha.para) or nil }
 		d.hotel, d.semPeca, d.assombro, d.partida = H.hotel.contagem, H.hotel.semPeca, ctx.assombro.diag, P.diag
+		d.reflexos, d.imitacao = ctx.roteiro.reflexos.diag, ctx.imitacao and ctx.imitacao.diag or nil
 		d.portas, d.esconderijos, d.luzes = #ctx.Portas.lista, #ctx.Esconderijos.lista, #ctx.Luzes.lista
 	end
 end

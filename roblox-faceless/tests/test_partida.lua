@@ -95,7 +95,18 @@ check(ACHAR("teclado", A) ~= nil, "o teclado abre")
 local c = R.cap.codigo
 check(P.acao(A, "codigo", { (c[1] + 1) % 10, c[2], c[3] }) == false and ACHAR("teclado_erro", A).motivo == "errado", "código errado não abre")
 check(P.acao(A, "codigo", { 1, 2 }) == false and P.acao(A, "codigo", "123") == false and P.acao(A, "codigo", { 1.5, 2, 3 }) == false, "pedido malformado é recusado")
-check(P.acao(A, "codigo", { c[1], c[2], c[3] }) == true and R.cap.etapa == "elevador", "código certo chama o elevador")
+check(P.acao(A, "codigo", { c[1], c[2], c[3] }) == true and R.cap.etapa == "imitacao", "código certo: antes do elevador, a imitação")
+check(H.hotel.grades.elev2.CanCollide == true, "a grade do elevador continua fechada")
+local RC = Config.IMITACAO.RODA
+ANDAR(RC.APAGA + RC.ESPERA + 0.3)
+for _, f in ipairs(R.reflexos.st.figuras) do
+	if f.falso then
+		IR(B, f.pos + Vector3.new(0, 3, 4))
+		USAR(f.prompt, B)
+	end
+end
+ANDAR(RC.REVELA + 0.2)
+check(R.cap.etapa == "elevador" and R.cap.descobriu, "acharam a imitação: o elevador abre")
 check(H.hotel.grades.elev2.CanCollide == false, "a grade do elevador abre")
 
 -- 6. elevador

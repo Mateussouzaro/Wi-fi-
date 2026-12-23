@@ -23,6 +23,7 @@ T.TEXTOS = {
 	obj_titulo = { "O QUE FAZER", "WHAT TO DO" }, obj_chave = { "Ache a chave de serviço no térreo", "Find the service key on the ground floor" }, obj_energia = { "Desça pela escada de serviço e ligue os geradores  {a}/{b}", "Take the service stairs down and start the generators  {a}/{b}" },
 	obj_fusiveis = { "Procure os fusíveis nos quartos do 1º andar  {a}/{b}", "Search the 1st-floor rooms for fuses  {a}/{b}" }, obj_caixa = { "Leve os fusíveis à caixa do saguão  {a}/{b}", "Take the fuses to the lobby fuse box  {a}/{b}" },
 	obj_gravacoes = { "Assista às fitas na sala de segurança  {a}/{b}", "Watch the tapes in the security room  {a}/{b}" }, obj_codigo = { "Digite o código no elevador 2", "Enter the code at elevator 2" }, obj_elevador = { "Entre no elevador", "Get into the elevator" },
+	obj_imitacao = { "Um dos reflexos não obedece. Aponte qual", "One reflection does not obey. Point it out" }, obj_castigo = { "Ele está solto. Fuja ou se esconda", "It is loose. Run or hide" },
 	obj_fuga = { "Segure a alavanca do portão da garagem", "Hold the garage gate lever" }, obj_corra = { "CORRA! Suba a rampa", "RUN! Up the ramp" }, obj_espera = { "Esperando a equipe chegar…", "Waiting for the team…" },
 	achou_chave = { "{quem} achou a chave de serviço", "{quem} found the service key" }, achou_fusivel = { "{quem} achou um fusível", "{quem} found a fuse" }, ligou_gerador = { "{quem} ligou um gerador", "{quem} started a generator" },
 	pos_fusivel = { "{quem} colocou os fusíveis", "{quem} placed the fuses" }, codigo_certo = { "O elevador 2 está subindo", "Elevator 2 is coming up" },
@@ -30,7 +31,7 @@ T.TEXTOS = {
 
 	-- botões do mundo
 	ac_abrir = { "Abrir", "Open" }, ac_fechar = { "Fechar", "Close" }, ac_trancada = { "Trancada", "Locked" }, ac_pegar = { "Pegar", "Take" }, ac_ler = { "Ler", "Read" }, ac_ligar = { "Ligar", "Start" }, ac_colocar = { "Colocar fusíveis", "Place fuses" },
-	ac_assistir = { "Assistir", "Watch" }, ac_digitar = { "Digitar código", "Enter code" }, ac_segurar = { "Segurar", "Hold" }, ac_atender = { "Atender", "Answer" }, ac_examinar = { "Examinar", "Look" }, ac_reviver = { "Levantar", "Help up" }, ac_esconder = { "Esconder-se", "Hide" }, ac_tocar = { "Tocar", "Ring" },
+	ac_assistir = { "Assistir", "Watch" }, ac_digitar = { "Digitar código", "Enter code" }, ac_segurar = { "Segurar", "Hold" }, ac_atender = { "Atender", "Answer" }, ac_examinar = { "Examinar", "Look" }, ac_reviver = { "Levantar", "Help up" }, ac_esconder = { "Esconder-se", "Hide" }, ac_tocar = { "Tocar", "Ring" }, ac_apontar = { "Apontar", "Accuse" }, ob_reflexo = { "{nome}", "{nome}" },
 	ob_porta = { "Porta", "Door" }, ob_quarto = { "Quarto {nome}", "Room {nome}" }, ob_chave = { "Chave de serviço", "Service key" }, ob_fusivel = { "Fusível", "Fuse" }, ob_bateria = { "Bateria", "Battery" }, ob_documento = { "Papel", "Paper" }, ob_gerador = { "Gerador", "Generator" },
 	ob_caixa_fusiveis = { "Caixa de fusíveis", "Fuse box" }, ob_fita = { "Fita de segurança", "Security tape" }, ob_teclado = { "Painel do elevador", "Elevator panel" }, ob_alavanca = { "Alavanca do portão", "Gate lever" }, ob_telefone = { "Telefone", "Telephone" },
 	ob_relogio = { "Relógio parado", "Stopped clock" }, ob_colega = { "{nome}", "{nome}" }, ob_cama = { "Debaixo da cama", "Under the bed" }, ob_armario = { "Armário", "Wardrobe" }, ob_sino = { "Campainha da recepção", "Reception bell" }, ob_livro_hospedes = { "Livro de hóspedes", "Guest book" },
@@ -61,7 +62,7 @@ T.TEXTOS = {
 
 	-- resultado
 	vitoria = { "CHECK-OUT", "CHECK-OUT" }, derrota = { "ESTADIA PRORROGADA", "STAY EXTENDED" }, vitoria_frase = { "Alguém saiu junto. Olhe bem para quem está do seu lado.", "Someone left with you. Look closely at whoever is next to you." }, derrota_frase = { "O livro da recepção tem uma assinatura nova. É a sua letra.", "There is a new signature in the register. It's your handwriting." },
-	premio_fuga = { "Saiu do hotel", "Left the hotel" }, premio_tempo = { "Antes do amanhecer", "Before dawn" }, premio_sem_cair = { "Sem cair nenhuma vez", "Never went down" }, premio_tentativa = { "Tentativa", "Attempt" }, premio_objetivos = { "Objetivos", "Objectives" }, premio_docs = { "Papéis lidos", "Papers read" },
+	premio_fuga = { "Saiu do hotel", "Left the hotel" }, premio_tempo = { "Antes do amanhecer", "Before dawn" }, premio_sem_cair = { "Sem cair nenhuma vez", "Never went down" }, premio_tentativa = { "Tentativa", "Attempt" }, premio_objetivos = { "Objetivos", "Objectives" }, premio_docs = { "Papéis lidos", "Papers read" }, premio_imitacao = { "Achou a imitação", "Found the imitation" },
 	premio_total = { "FICHAS", "TOKENS" }, tempo = { "Tempo {a}", "Time {a}" }, volta_em = { "Volta ao lobby em {a}s", "Back to the lobby in {a}s" }, fichas = { "{a} fichas", "{a} tokens" },
 
 	-- HUD e botões de toque
@@ -103,7 +104,11 @@ T.TEXTOS = {
 	doc_espelhos = { "Pedido à camareira", "Note to housekeeping" }, doc_espelhos_t = { "Por favor, cubram todos os espelhos do 108. Um dos reflexos chega atrasado. Ontem ele nem veio: ficou do lado de cá.", "Please cover every mirror in 108. One of the reflections arrives late. Yesterday it didn't come at all: it stayed on this side." },
 	arq_escolha = { "Escolha um papel da lista.", "Pick a paper from the list." }, arq_falta = { "Ainda não encontrado", "Not found yet" }, arq_conta = { "{a} de {b} papéis", "{a} of {b} papers" },
 
-	-- loja e imitação (desligadas)
+	-- a etapa do saguão (reflexo_*), as frases dele com a cara de um colega (imita_*) e a loja (desligada)
+	reflexo_tit = { "UM A MAIS", "ONE TOO MANY" }, reflexo_sub = { "Reflexo obedece. Ele, não.", "Reflections obey. It does not." }, reflexo_dica = { "Pisque a lanterna ou agache: reflexo faz igual.", "Blink your flashlight or crouch: a reflection does the same." },
+	reflexo_certo = { "ERA ELE", "IT WAS THIS ONE" }, reflexo_certo_sub = { "{quem} achou a imitação. O elevador abriu.", "{quem} found the imitation. The elevator is open." }, reflexo_errado = { "ERA SÓ UM REFLEXO", "IT WAS ONLY A REFLECTION" },
+	reflexo_errado_sub = { "Agora ele vem. Chances: {n}", "Now it is coming. Tries left: {n}" }, reflexo_tempo = { "ELE CANSOU DE ESPERAR", "IT GOT TIRED OF WAITING" }, reflexo_fim_sub = { "O elevador abriu, mas ele vem junto. CORRA", "The elevator opened, but it is coming too. RUN" },
+	imita_r1 = { "sou eu. pode abrir.", "it's me. you can open." }, imita_r2 = { "o falso é o outro.", "the fake is the other one." }, imita_r3 = { "não me aponte. por favor.", "don't point at me. please." },
 	loja_seu = { "Já é seu", "Owned" }, loja_preco = { "{n} Robux", "{n} Robux" }, loja_fora = { "Indisponível", "Unavailable" }, imita_rotulo = { "MENSAGEM DO JOGO", "GAME MESSAGE" }, imita_1 = { "aqui, achei um fusível", "over here, I found a fuse" }, imita_2 = { "pode vir, ele já foi", "come on, it's gone" }, imita_3 = { "fica perto de mim", "stay close to me" },
 }
 -- letreiros do mundo: o servidor escreve em português; cada aparelho em inglês troca o seu
