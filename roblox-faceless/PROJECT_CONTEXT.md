@@ -36,11 +36,17 @@ jogadores: N entraram, N+1 vão sair).
 ## IMITAÇÃO
 Usa HumanoidDescription do colega (nunca voz real). Sinais para descobrir: não pisca a lanterna, passo sem som, não responde ao gesto,
 mensagem repetida, reflexo errado no espelho. Falas falsas rotuladas como mensagem do jogo, nunca como chat real do jogador.
+- **Como ficou (etapa 2a, `Config.IMITACAO`):** digitado o código, o saguão apaga e quatro reflexos dos vivos (sozinho: quatro de você) ficam de pé no
+  escuro. Cada um obedece ao dono (lanterna, agachar, cair, virar); um não: é ele. Apontar o certo abre o elevador (+10 fichas, 14 s de folga); errar
+  quebra o reflexo e ele surge e caça; três erros (150 s por roda contam como erro) abrem o elevador com ele atrás. Nunca tranca o capítulo.
+- Em grupo, durante a ronda, quem está a mais de 45 studs de todos pode ver um "colega" que não é ninguém (`Modules/Imitacao`), sempre rotulado.
 
 ## Etapas
 1. **Fatia publicada para o dono testar no celular:** lobby + elevador-sala, saguão, corredor, 4+ quartos, segurança, geradores,
    estacionamento, monstro com IA completa de caça e esconderijos, objetivos do começo ao fim.
-2. Imitação, espiar, memória, dutos, restaurante, cozinha, lavanderia, laboratório, passagens secretas.
+2. **2a, só código (pronta em Saved):** imitação, espiar, memória, fingir que foi embora, apagar o trecho, rastejar. **2b:** restaurante, cozinha, lavanderia,
+   laboratório, passagem secreta 106–107 e dutos: lugares, portas e móveis que saem da frente já medidos em `HotelDados.RESERVAS` (desligado).
+   Falta à 2b a colisão agachada: hoje agachar só desce a câmera, e o duto tem 4,5 livres.
 3. Cinemáticas, loja (gamepasses), capítulos/dificuldade, legendas PT/EN, qualidade gráfica baixa-ultra, capa.
 
 ## Orçamentos (celular intermediário)
@@ -62,7 +68,7 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   (`todas`, `planta:<y>`, `--luz nao` = apagão com lanterna). Rodar depois de mexer na planta: mostra buraco, peça virada, móvel flutuando.
 - **Código (etapa 1 PUBLICADA em 23/12/2026, versão 12):** lobby com 4 elevadores, partidas de 1 a 4, capítulo 1 do começo ao fim, IA, cliente
   completo. Provas: `tests/run_all.sh` 101.537 verificações; no Roblox: partida 40/40 e lobby 18/18 (`production/qa/smoke-faceless-12.json`) e
-  cliente 27/27 (`tools/testar_no_roblox.py ... --so cliente`). Prontos e desligados: gamepasses (faltam os ids), imitação, capítulos 2 a 5.
+  cliente 27/27 (`tools/testar_no_roblox.py ... --so cliente`). Prontos e desligados: gamepasses (faltam os ids), capítulos 2 a 5.
 - **Página:** capa (desde 23/12, a flor no corredor: `capa.py icone_flor`, escolhida pelo dono) e miniaturas `marketing/enviar_capa.py`; nome e descrição `marketing/pagina.py texto`; o tamanho do servidor (hoje 200, o certo é 10)
   e a classificação de conteúdo só o dono muda no painel (a chave responde 403).
 - **Monstro:** pronto, enviado e conferido no servidor (seção "Monstro").
@@ -96,7 +102,22 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   Números em `Config.AR`, `LuzDados.halo` e `Marcas`. Provas: 114.476 verificações e `production/qa/smoke-faceless-21.json`.
 - **No ar: versão 34 (23/12) = versão 23 + o rosto em flor.** Saiu de 41fedf5 sem a etapa "achar a imitação", que ainda esperava o smoke real.
   Provas: 114.483 verificações e `production/qa/smoke-faceless-32.json`.
+- **Em Saved, esperando revisão para publicar: versão 35 (23/12) = versão 34 + etapa 2a** (imitação, IA completa, nenhum canto seguro).
+  Provas: 131.243 verificações e `production/qa/smoke-faceless-35.json` (175 no Roblox, 0 falhas).
 - A qualidade automática espera 20 s depois de carregar e sobe de volta quando sobra desempenho (`Config.QUADROS`).
+
+## Sistemas (código)
+- **Onde:** regra pura em `Shared` (testada sem motor), quem executa em `ServerStorage/Modules`, o aparelho em `StarterPlayerScripts`, números em
+  `Shared/Config`, planta em `HotelDados` → `Planta.montar`. `Boot` liga tudo por `ctx`; `Modo` decide lobby, partida ou teste.
+- **Ele, no servidor:** `MonstroIA` decide 10 vezes por segundo, `Monstro` anda e percebe, `Espreita` cuida de porta entreaberta e passagem, `Diretor` e
+  `Assombro` escolhem a hora. Cada truque conta em `Monstro.diag`: lembrou, checou, fingiu, voltou, espiou, aparicoes, apagou, rastejou, aoLado.
+- **Nenhum canto é seguro:** sem rota até a pessoa (canto apertado, tampo de móvel, carro), ele vai ao lugar vizinho em que cabe (`Planta.aoLado`) e estica
+  o braço (`PEGAR_LADO`); quem some a menos de 9 studs na mesma sala não o engana (`RENTE`). Quem ele não viu entrar continua escondido.
+- **Só o motor mostra:** a raiz do corpo R15 fica de 2,8 a 4,1 do piso (3,19 no normal); as juntas são `AnimationConstraint`; o Humanoid religa a colisão do
+  tronco ao entrar no mundo; não existe rota de tamanho zero nem com destino dentro de uma caixa. Nas sessões de teste não há física nem Animator: as
+  poses se medem pelas juntas (`production/qa/evidence/faceless-poses.png`).
+- **Smoke real, quatro sessões juntas (~2,5 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 56, lobby 23,
+  cliente 57, ia 39. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
 
 ## Limites conhecidos
 - Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.
