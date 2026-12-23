@@ -18,3 +18,7 @@ for _, p in ipairs(D.CHAVE) do pt("chave", p) end
 for _, l in pairs(D.FUSIVEIS) do for _, p in ipairs(l) do pt("fusivel", p) end end
 for _, p in ipairs(D.BATERIAS) do pt("bateria", p) end
 for _, p in ipairs(D.NOS) do pt("no", p) end
+for _, p in ipairs(D.REFLEXOS) do pt("reflexo", p) end
+for _, a in ipairs(D.RESERVAS.AMBIENTES) do L("reserva", a.nome, a.x0, a.z0, a.x1, a.z1, a.y) end
+for _, v in ipairs(D.RESERVAS.VAOS) do L("rvao", v.id, v.eixo, v.pos, v.c, v.y, v.secreta and "secreta" or "porta") end
+for _, t in ipairs(D.RESERVAS.DUTOS.TRECHOS) do for i = 1, #t - 1 do L("rduto", t[i][1], t[i][2], t[i][3], t[i + 1][1], t[i + 1][2], t[i + 1][3]) end end
