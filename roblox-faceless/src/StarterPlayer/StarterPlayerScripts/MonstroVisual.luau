@@ -8,6 +8,8 @@ local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Rig = require(Shared:WaitForChild("RigMonstro"))
 local Anim = require(Shared:WaitForChild("AnimMonstro"))
+local Art = require(Shared:WaitForChild("Articulacoes"))
+local Fresta = require(Shared:WaitForChild("Fresta"))
 local Estado = require(script.Parent:WaitForChild("Estado"))
 local Camera = require(script.Parent:WaitForChild("CameraControle"))
 local Mundo = require(script.Parent:WaitForChild("Mundo"))
@@ -16,6 +18,7 @@ local C = Config.CORPO_MONSTRO
 
 local modelo, ossos, casa, atual, alvo = nil, {}, nil, nil, nil
 local pos, yaw, fase, passo, t = nil, 0, 0, 0, 0
+local salto, portaEspia = nil, nil
 local tique, proxTique, sobra, proxVestir, avistado = 0, 6, 0, 0, false
 local rng = Random.new()
 
@@ -62,14 +65,29 @@ local function presa(m)
 	return hrp and hrp.Position
 end
 
---- ele está no meio do olhar, sem parede no caminho?
-local function naMira()
+--- a caixa invisível da porta por onde ele espia (o vão continua fechado para o corpo; a cabeça se vê pela fresta)
+local function colisaoDa(id)
+	if portaEspia and portaEspia.Parent and portaEspia:GetAttribute("Porta") == id then return portaEspia end
+	portaEspia = nil
+	local h = workspace:FindFirstChild("Hotel")
+	local pasta = h and h:FindFirstChild("Portas")
+	for _, p in ipairs(pasta and pasta:GetChildren() or {}) do if p.Name == "PortaColisao" and p:GetAttribute("Porta") == id then portaEspia = p end end
+	return portaEspia
+end
+--- ele está no meio do olhar, sem parede no caminho? espia = id da porta entreaberta
+local function naMira(espia)
 	local c = workspace.CurrentCamera.CFrame
 	local d = MV.olho - c.Position
 	if d.Magnitude < 1 or c.LookVector:Dot(d.Unit) < C.MIRA then return false end
+	local fora = { Players.LocalPlayer.Character }
+	local porta = espia and colisaoDa(espia)
+	if porta then
+		if not Fresta.ve(porta.CFrame * CFrame.new(0, -porta.Size.Y / 2, 0), c.Position, MV.olho, Config.MONSTRO.ESPIAR.FRENTE.ABRE, Art.DEFS.porta_quarto.Folha.max) then return false end
+		table.insert(fora, porta)
+	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { Players.LocalPlayer.Character }
+	params.FilterDescendantsInstances = fora
 	return workspace:Raycast(c.Position, d, params) == nil
 end
 
@@ -86,7 +104,10 @@ function MV.passo(dt)
 	local oculto = m:GetAttribute("Oculto") == true
 	local cf = raiz.CFrame
 	local _, y = cf:ToEulerAnglesYXZ()
-	if not pos or oculto or (cf.Position - pos).Magnitude > 24 then pos, yaw = cf.Position, y end -- mudou de lugar escondido: não desliza pelo hotel
+	local novo = m:GetAttribute("Salto")
+	if not pos or oculto or novo ~= salto or (cf.Position - pos).Magnitude > 24 then pos, yaw = cf.Position, y end -- mudou de lugar escondido: não desliza pelo hotel
+	salto = novo
+	local quatro, espiando = acao == "rastejar", acao == "espiar"
 	local k = 1 - math.exp(-Config.MONSTRO.MOLA * dt)
 	local antes = pos
 	pos = pos:Lerp(cf.Position, k)
@@ -95,9 +116,9 @@ function MV.passo(dt)
 	local andou = Vector3.new(pos.X - antes.X, 0, pos.Z - antes.Z).Magnitude
 	local vel = dt > 0 and andou / dt or 0
 	MV.vel = (MV.vel or 0) + (math.min(vel, 26) - (MV.vel or 0)) * math.min(1, dt * 8)
-	local e = { estado = estado, acao = acao, vel = MV.vel, agachar = m:GetAttribute("Agachar") or 0, t = t }
+	local e = { estado = estado, acao = acao, vel = MV.vel, agachar = m:GetAttribute("Agachar") or 0, t = t, espelho = m:GetAttribute("Espelho") == true }
 	local corre = Anim.corrida(e, C)
-	fase = (fase + Anim.avanco(andou, corre, C)) % (2 * math.pi)
+	fase = (fase + Anim.avanco(andou, corre, C, quatro)) % (2 * math.pi)
 	e.fase = fase
 	MV.pos = pos
 	local cam = workspace.CurrentCamera.CFrame.Position
@@ -109,18 +130,19 @@ function MV.passo(dt)
 	if n ~= passo then
 		passo = n
 		if not oculto and m:GetAttribute("Silencio") ~= true and MV.vel > 1.5 then
-			Som.tocar("passo_ele", { pos = pos + Vector3.new(0, 0.5, 0), vol = 0.65 + 0.35 * corre, sempre = true })
+			Som.tocar("passo_ele", { pos = pos + Vector3.new(0, 0.5, 0), vol = quatro and 0.34 or 0.65 + 0.35 * corre, vel = quatro and 1.5 or nil, sempre = true })
 			if corre > 0.5 and MV.dist < 26 then Camera.tremer(0.012 * (1 - MV.dist / 26), 0.25) end
 		end
 	end
 	local corpoCF = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
-	MV.olho = (corpoCF * CFrame.new(0, Config.MONSTRO.VISAO.ALTURA_OLHO + 1.1 - e.agachar * 1.6, -0.6)).Position
+	local cab = Fresta.CABECA
+	MV.olho = corpoCF * (espiando and Vector3.new(e.espelho and -cab.X or cab.X, cab.Y, cab.Z) or quatro and Vector3.new(0, C.RASTEJO.OLHO, -2.8) or Vector3.new(0, Config.MONSTRO.VISAO.ALTURA_OLHO + 1.1 - e.agachar * 1.6, -0.6))
 	local a = Mundo.salaEm(pos + Vector3.new(0, 2, 0))
-	local mostra = not oculto and (a == nil or Mundo.ve(a))
-	-- parado no fundo do corredor: um arrepio na primeira vez que entra no olhar
-	if estado ~= "FUNDO" then
+	local mostra = not oculto and m:GetAttribute("Dentro") ~= true and (a == nil or Mundo.ve(a))
+	-- parado no fundo do corredor ou espiando por uma porta: um arrepio na primeira vez que entra no olhar
+	if estado ~= "FUNDO" and estado ~= "ESPIAR" then
 		avistado = false
-	elseif mostra and not avistado and naMira() then
+	elseif mostra and not avistado and naMira(espiando and m:GetAttribute("Espia") or nil) then
 		avistado = true
 		Som.susto(false)
 	end
@@ -150,7 +172,7 @@ function MV.passo(dt)
 	e.tique = tique
 	if not atual then atual, alvo = Anim.nova(Rig), Anim.nova(Rig) end
 	Anim.alvo(alvo, Rig.poses, e, C)
-	Anim.seguir(atual, alvo, (acao == "pegar" or acao == "grito" or estado == "CHASE") and C.SEGUE_RAPIDO or C.SEGUE, passoDt)
+	Anim.seguir(atual, alvo, (acao == "pegar" or acao == "grito" or quatro or estado == "CHASE") and C.SEGUE_RAPIDO or C.SEGUE, passoDt)
 	local solto = Anim.assentar(Rig, atual) -- pé de apoio sempre no chão; correndo sobra o salto da passada
 	corpoCF = corpoCF * CFrame.new(0, -math.min(solto, C.VOO + 3 * (1 - corre)), 0)
 	modelo:PivotTo(corpoCF * casa.giro:Inverse() * CFrame.new(-casa.desvio))

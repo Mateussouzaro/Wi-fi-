@@ -62,7 +62,7 @@ local function escolher()
 	for _, e in ipairs(lista) do
 		local acesa
 		if e.peca == "tv_antiga" then acesa = e.parte.Parent ~= nil and e.parte.Parent:GetAttribute("Ligada") == true else
-			acesa = Regra.acesa({ circuito = e.circuito, sala = e.sala, ate = e.parte:GetAttribute("ApagadaAte"), alarme = e.parte.Parent ~= nil and e.parte.Parent:GetAttribute("Alarme") == true }, energia, agora, circuitoDaSala) == true
+			acesa = Regra.acesa({ circuito = e.circuito, sala = e.sala, de = e.parte:GetAttribute("ApagadaDe"), ate = e.parte:GetAttribute("ApagadaAte"), alarme = e.parte.Parent ~= nil and e.parte.Parent:GetAttribute("Alarme") == true }, energia, agora, circuitoDaSala) == true
 		end
 		if acesa and not e.acesa then e.desde = t end
 		e.acesa = acesa

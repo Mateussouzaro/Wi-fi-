@@ -95,6 +95,88 @@ for s = 1, 60 do
 	end
 end
 check(fingiu > 10 and saiu > 10, "às vezes finge, às vezes vai mesmo (" .. fingiu .. "/" .. saiu .. ")")
+-- e volta: calado, devagar, até onde procurava; revista mais do que na primeira busca e não finge duas vezes
+local function fingindo(r)
+	m = novo()
+	IA.mudar(m, "CHASE", 0) IA.mudar(m, "SEARCH", 0) IA.mudar(m, "FINGIR", 0)
+	m.centro, m.ponto, m.esperaAte, m.volta = V3(3, 0, 3), V3(15, 0, 0), nil, nil
+	IA.passo(m, { chegou = true }, C, 1, r)
+	return m.esperaAte
+end
+local ate = fingindo(rng)
+check(ate >= 1 + C.FINGIR.DURACAO[1] and ate <= 1 + C.FINGIR.DURACAO[2], "espera o bastante para a pessoa achar que acabou")
+c = IA.passo(m, {}, C, ate + 0.1, rng)
+check(c.estado == "FINGIR" and c.destino.X == 3 and c.silencio and near(c.vel, C.FINGIR.VOLTA), "volta calado e devagar para onde procurava")
+c = IA.passo(m, { chegou = true, esconderijos = spots }, C, ate + 5, rng)
+check(c.estado == "SEARCH" and m.log[#m.log]:find("surpresa"), "e procura outra vez")
+c = IA.passo(m, {}, C, ate + 5.1, rng)
+check(c.silencio, "a segunda busca também é calada")
+local revistou, primeira = 0, 0
+for s = 1, 300 do
+	local r = RNG(s * 7)
+	local fim = fingindo(r)
+	IA.passo(m, {}, C, fim + 0.1, r)
+	IA.passo(m, { chegou = true, esconderijos = spots }, C, fim + 5, r)
+	for _, x in ipairs(m.fila) do if x.spot then revistou = revistou + 1 end end
+	m.fila, m.buscaFim = {}, 0
+	check(IA.passo(m, { pontoFingir = function() return V3(15, 0, 0) end }, C, fim + 6, r).estado == "RETURN", "não finge duas vezes seguidas")
+	m = novo()
+	IA.passo(m, { ruido = { pos = V3(), forca = 0.6, tipo = "x" } }, C, 0.1, r)
+	IA.passo(m, { chegou = true }, C, 0.2, r)
+	IA.passo(m, { esconderijos = spots }, C, 0.3 + C.INVESTIGAR_OLHAR, r)
+	for _, x in ipairs(m.fila) do if x.spot then primeira = primeira + 1 end end
+end
+check(revistou > primeira * 1.4 and primeira > 0, "quem saiu cedo do esconderijo corre mais risco na volta (" .. primeira .. " -> " .. revistou .. ")")
+-- a ronda o leva a um esconderijo de que ele se lembra: revista só aquele e segue
+m = novo()
+c = IA.passo(m, { chegou = true, lembrado = { id = "a", entrada = V3(1, 0, 0) } }, C, 0.1, rng)
+check(c.estado == "SEARCH" and #m.fila == 1 and m.fila[1].spot == "a", "lembra do esconderijo na ronda")
+c = IA.passo(m, { chegou = true }, C, 0.2, rng)
+check(c.checar == "a" and not c.viu, "abre para conferir")
+c = IA.passo(m, { checou = { resultado = "vazio" } }, C, 0.3, rng)
+c = IA.passo(m, {}, C, 0.4, rng)
+check(c.estado == "RETURN", "vazio: volta à ronda")
+-- espia por uma porta entreaberta: calado e parado; barulho e vulto não o tiram dali, só quem encara ou chega perto
+m = novo()
+c = IA.passo(m, { espiar = true }, C, 0.1, rng)
+check(c.estado == "ESPIAR" and c.espiar and c.vel == 0 and c.silencio and c.tensao == 1, "espia parado e calado")
+c = IA.passo(m, { ruido = { pos = V3(9, 0, 0), forca = 1, tipo = "x" }, vistos = { { id = 2, pos = V3(0, 0, -15), dist = 15, taxa = 30 } } }, C, 0.2, rng)
+check(c.estado == "ESPIAR", "só olha: ver alguém não vira ataque")
+some = nil
+for i = 1, 40 do c = IA.passo(m, { encarado = true }, C, 0.2 + i * 0.1, rng) if c.estado ~= "ESPIAR" then some = i * 0.1 break end end
+check(c.estado == "RETURN" and some and math.abs(some - C.ESPIAR.VISTO) < 0.25, "encarado, encosta a porta (" .. tostring(some) .. " s)")
+m = novo()
+IA.passo(m, { espiar = true }, C, 0.1, rng)
+c = IA.passo(m, { perto = { id = 4, pos = V3(0, 0, 8), dist = C.ESPIAR.PERTO - 0.1 } }, C, 0.2, rng)
+check(c.estado == "CHASE" and m.alvo == 4, "chegou perto da porta: ataca")
+m = novo()
+IA.passo(m, { espiar = true }, C, 0.1, rng)
+c = IA.passo(m, {}, C, 0.2 + C.ESPIAR.SEGUNDOS[2], rng)
+check(c.estado == "RETURN", "ninguém reparou: vai embora sozinho")
+-- passagem de manutenção: entra de quatro, some lá dentro (sem ver nem ouvir) e sai pela outra boca
+local function visto(taxa) return { { id = 2, pos = V3(0, 0, -15), dist = 15, taxa = taxa } } end
+m = novo()
+c = IA.passo(m, { chegou = true, passagem = "entra" }, C, 0.1, rng)
+check(c.estado == "RASTEJAR" and c.rastejar == "entra" and near(c.vel, C.VEL.RASTEJAR) and not c.silencio, "chegou à boca: entra de quatro")
+c = IA.passo(m, { vistos = visto(99), ruido = { pos = V3(9, 0, 0), forca = 1, tipo = "x" } }, C, 0.2, rng)
+check(c.estado == "RASTEJAR", "com o corpo na passagem não vê nem ouve")
+c = IA.passo(m, { chegou = true }, C, 2, rng)
+check(c.rastejar == "dentro" and c.vel == 0 and c.silencio, "lá dentro")
+c = IA.passo(m, {}, C, 2 + C.RASTEJAR.DENTRO[2], rng)
+check(c.rastejar == "sai" and near(c.vel, C.VEL.RASTEJAR), "sai pela outra boca")
+c = IA.passo(m, { vistos = visto(99) }, C, 2.1 + C.RASTEJAR.DENTRO[2], rng)
+check(c.estado == "RASTEJAR", "ainda no buraco: não vê")
+c = IA.passo(m, { chegou = true }, C, 3 + C.RASTEJAR.DENTRO[2], rng)
+check(c.estado == "RETURN", "saiu: volta à ronda")
+m = novo()
+c = IA.passo(m, { passagem = "dentro" }, C, 0.1, rng)
+check(c.rastejar == "dentro", "o diretor já o põe lá dentro")
+c = IA.passo(m, { bocaOcupada = true }, C, 0.2 + C.RASTEJAR.PREPARO, rng)
+check(c.rastejar == "dentro", "alguém encostado na saída: espera")
+c = IA.passo(m, {}, C, 0.3 + C.RASTEJAR.PREPARO, rng)
+check(c.rastejar == "sai", "livre: sai")
+c = IA.passo(m, { fora = true, vistos = visto(99) }, C, 0.6 + C.RASTEJAR.PREPARO, rng)
+check(c.estado == "CHASE" and m.alvo == 2, "do lado de fora volta a ver e ataca")
 -- aparição no fundo do corredor
 m = novo()
 c = IA.passo(m, { aparecer = true }, C, 0.1, rng)
@@ -117,7 +199,8 @@ for s = 1, 40 do
 	for _ = 1, 900 do
 		t = t + 0.1
 		local e = { chegou = r() < 0.15, alvoValido = r() < 0.95, esconderijos = spots, pontos = function() return { V3(5, 0, 5) } end, pontoFingir = function() return r() < 0.7 and V3(20, 0, 0) or nil end,
-			aparecer = r() < 0.01, encarado = r() < 0.5 }
+			aparecer = r() < 0.01, espiar = r() < 0.01, passagem = r() < 0.01 and (r() < 0.5 and "entra" or "dentro") or nil, encarado = r() < 0.5, fora = r() < 0.5, bocaOcupada = r() < 0.5,
+			lembrado = r() < 0.2 and { id = "a", entrada = V3(1, 0, 0) } or nil }
 		if r() < 0.25 then local d = r() * 40 e.vistos = { { id = 1 + math.floor(r() * 3), pos = V3(d, 0, 0), dist = d, taxa = r() * 3 } } end
 		if r() < 0.05 then e.ruido = { pos = V3(r() * 60, 0, 0), forca = r(), tipo = "x" } end
 		if m.checando and r() < 0.2 then e.checou = { resultado = r() < 0.5 and "vazio" or "escapou" } end

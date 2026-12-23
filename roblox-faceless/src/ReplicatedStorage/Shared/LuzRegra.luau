@@ -5,11 +5,11 @@ local R = {}
 --- ruído suave e determinístico entre -1 e 1
 function R.ruido(t, s) return (math.sin(t * 1.7 + s * 12.9) + math.sin(t * 2.93 + s * 7.1) + math.sin(t * 5.31 + s * 3.3)) / 3 end
 
---- a luz tem energia agora? l = { circuito, sala, ate, alarme }; energia = { [circuito] = bool }; circuitoDaSala(sala) -> nome
+--- a luz tem energia agora? l = { circuito, sala, de, ate, alarme }; apagada de `de` (nil = já) até `ate`; energia = { [circuito] = bool }; circuitoDaSala(sala) -> nome
 function R.acesa(l, energia, agora, circuitoDaSala)
 	local c, sim = l.circuito, nil
 	if c == "sempre" or c == "estado" then sim = true elseif c == "carro" then sim = l.alarme == true elseif c == "emergencia" then sim = energia[circuitoDaSala(l.sala) or ""] ~= true else sim = energia[c] == true end
-	if sim and l.ate and agora < l.ate and c ~= "estado" and c ~= "carro" then return false end
+	if sim and l.ate and agora < l.ate and agora >= (l.de or -math.huge) and c ~= "estado" and c ~= "carro" then return false end
 	return sim
 end
 

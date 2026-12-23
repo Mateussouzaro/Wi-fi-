@@ -146,9 +146,9 @@ local antes = M.pos
 check(M.pedirFundo(1, 20), "o diretor pede a aparição")
 check(ate(6, "FUNDO") and (M.pos - antes).Magnitude > 5, "surge no fundo sem ninguém ver")
 check(ctx.linha(Vector3.new(12, 19, -5), M.pos + Vector3.new(0, 7, 0)) and (M.pos - A.Character.PrimaryPart.Position).Magnitude > Config.MONSTRO.FUNDO.MIN, "à vista e longe (" .. string.format("%.0f", (M.pos - A.Character.PrimaryPart.Position).Magnitude) .. " studs)")
-J.olhar(A, M.pos + Vector3.new(0, 7, 0) - Vector3.new(12, 19, -5))
+check(J.olhar(A, (M.pos + Vector3.new(0, 7, 0) - Vector3.new(12, 19, -5)).Unit), "a pessoa olha para ele")
 local onde = M.pos
-ANDAR(Config.MONSTRO.FUNDO.SEGUNDOS + 1, function() return ACHAR("sumiu") ~= nil end)
+ANDAR(Config.MONSTRO.FUNDO.VISTO + 0.5, function() return ACHAR("sumiu") ~= nil end)
 check(ACHAR("sumiu") ~= nil and (M.pos - onde).Magnitude > 10, "encarado, some")
 
 -- 7. trapaça: teleporte do cliente volta; pedidos demais são recusados

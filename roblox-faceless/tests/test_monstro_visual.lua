@@ -98,6 +98,55 @@ check(baixo < 7.6, "agachado passa pela porta")
 por("IDLE")
 JOGAR(2)
 check(math.abs(MV.pose.FaceL1[1]) + math.abs(MV.pose.FaceL1[2]) + math.abs(MV.pose.FaceL1[3]) < 1, "fora da caçada o rosto volta a ser liso")
+-- espiando: cabeça e mão onde Shared/Fresta supõe, tombado para um lado ou para o outro; os pés não saem do chão
+local Fresta = require(SHARED.Fresta)
+local function osso(nome, dy) return MV.cf:PointToObjectSpace((MV.cf * Anim.posar(Rig, MV.pose)[nome]) * Vector3.new(0, dy or 0, 0)) end
+for _, esp in ipairs({ false, true }) do
+	m:SetAttribute("Espelho", esp)
+	por("ESPIAR", "espiar")
+	JOGAR(1.5)
+	local p = conferir(esp and "espiando espelhado" or "espiando")
+	local quer = Vector3.new(esp and -Fresta.CABECA.X or Fresta.CABECA.X, Fresta.CABECA.Y, Fresta.CABECA.Z)
+	check((osso("Head", 0.7) - quer).Magnitude < 0.45 and (MV.olho - MV.cf * quer).Magnitude < 0.3 and math.abs(p) < 0.1, "a cabeça cai no vão" .. (esp and " (espelhado)" or ""))
+	guardar(esp and "espiando_e" or "espiando")
+end
+m:SetAttribute("Espelho", false)
+-- de quatro: sempre uma mão e um pé no chão, a outra mão sobe para o passo seguinte, a cabeça baixa e torta
+por("RASTEJAR", "rastejar")
+JOGAR(1)
+local G = { apoio = 0, sobe = 0, cab0 = math.huge, cab1 = -math.huge, patina = 0, n = 0 }
+local maoAntes
+JOGAR(3, function()
+	raiz.CFrame = raiz.CFrame * CFrame.new(0, 0, -Config.MONSTRO.VEL.RASTEJAR * 0.1)
+	if raiz.CFrame.Z < 4 then raiz.CFrame = CFrame.new(ONDE) maoAntes = nil end
+	conferir("rastejando")
+	local e, d = osso("LeftMiddle4"), osso("RightMiddle4")
+	G.apoio, G.sobe = math.max(G.apoio, math.min(e.Y, d.Y)), math.max(G.sobe, e.Y, d.Y)
+	local c = osso("Head", 0.7)
+	G.cab0, G.cab1 = math.min(G.cab0, c.Y), math.max(G.cab1, c.Y)
+	-- quanto a mão apoiada escorrega em relação ao mundo, por stud andado
+	local qual = e.Y < d.Y and "LeftHand" or "RightHand"
+	local mao = MV.cf * osso(qual)
+	if maoAntes and maoAntes[1] == qual then G.patina, G.n = G.patina + math.abs(mao.Z - maoAntes[2].Z), G.n + 1 end
+	maoAntes = { qual, mao }
+	if G.n % 3 == 0 then guardar("rastejando" .. G.n) end
+end)
+print(string.format("rastejando: mão de apoio até %.2f, mão que avança até %.2f, cabeça %.2f a %.2f, escorrega %.2f por stud", G.apoio, G.sobe, G.cab0, G.cab1, G.patina / G.n / (Config.MONSTRO.VEL.RASTEJAR * 0.1)))
+check(G.apoio < 0.75 and G.sobe > G.apoio + 0.15, "uma mão no chão enquanto a outra avança")
+check(G.cab0 > 3.6 and G.cab1 < 5.6, "a cabeça vem baixa: cabe no buraco")
+check(G.patina / G.n < Config.MONSTRO.VEL.RASTEJAR * 0.1 * 0.6, "a mão apoiada quase não escorrega")
+m:SetAttribute("Dentro", true)
+JOGAR(0.3)
+check(MV.modelo.Parent == nil and MV.dist < math.huge, "dentro da passagem não se vê, mas o coração ainda sente")
+m:SetAttribute("Dentro", false)
+-- troca de lugar: com a marca de salto o corpo aparece lá; sem ela, anda até lá
+raiz.CFrame = raiz.CFrame * CFrame.new(0, 0, -9)
+JOGAR(0.1)
+check((MV.pos - raiz.Position).Magnitude > 0.5, "andar é suave")
+m:SetAttribute("Salto", (m:GetAttribute("Salto") or 0) + 1)
+raiz.CFrame = CFrame.new(ONDE)
+JOGAR(0.1)
+check((MV.pos - raiz.Position).Magnitude < 0.05, "mudar de lugar escondido não desliza pelo hotel")
 por("OCULTO", "", 0, true)
 JOGAR(0.3)
 check(MV.modelo.Parent == nil and MV.dist == math.huge, "escondido: some deste aparelho")
@@ -123,6 +172,33 @@ check(TOCOU("susto_leve") == s0 + 1, "olhou: um arrepio só (" .. TOCOU("susto_l
 por("PATROL")
 JOGAR(0.3)
 
+-- espiando pela porta da gerência: o arrepio vem quando a cabeça no vão entra no olhar, embora a porta continue fechada para o corpo
+local Art = require(SHARED.Articulacoes)
+local porta = ctx.Portas.porId.escritorio
+local volto = eu.CFrame
+eu.CFrame = CFrame.new(-13, 3, 21)
+JOGAR(0.5)
+local G2 = Fresta.lugar(porta.cf, CAM.CFrame.Position, Config.MONSTRO.ESPIAR, Art.DEFS.porta_quarto.Folha.max)
+check(G2 ~= nil, "da portaria dá para ver a cabeça pelo vão")
+raiz.CFrame = G2.cf
+m:SetAttribute("Espia", "escritorio")
+m:SetAttribute("Espelho", G2.espelho)
+ctx.Portas.fresta(porta, G2.abre, 1)
+CAM.CFrame = CFrame.lookAt(CAM.CFrame.Position, CAM.CFrame.Position + (CAM.CFrame.Position - G2.fresta))
+por("ESPIAR", "espiar")
+local s1 = TOCOU("susto_leve")
+JOGAR(1)
+check(TOCOU("susto_leve") == s1, "de costas para a porta não há arrepio")
+CAM.CFrame = CFrame.lookAt(CAM.CFrame.Position, G2.cabeca)
+JOGAR(1)
+check(TOCOU("susto_leve") == s1 + 1, "viu a cabeça no vão: um arrepio só")
+check(MV.modelo.Parent ~= nil, "a sala de trás aparece pela porta entreaberta")
+ctx.Portas.fresta(porta, 0, 1)
+m:SetAttribute("Espia", "")
+por("PATROL")
+eu.CFrame = volto
+JOGAR(0.6)
+
 -- susto: a câmera vai ao rosto dele e volta
 raiz.CFrame = CFrame.new(eu.Position.X, 0, eu.Position.Z - 7)
 por("CHASE", "pegar")
@@ -133,7 +209,7 @@ MV.susto()
 JOGAR(0.4)
 check(C.emCena(), "o susto toma a câmera")
 check((CAM.CFrame.Position - MV.olho).Magnitude < Config.CORPO_MONSTRO.SUSTO.DIST + 0.6, "cara a cara")
-check(CAM.CFrame.LookVector:Dot((MV.olho - CAM.CFrame.Position).Unit) > 0.98, "olhando para o rosto")
+check(CAM.CFrame.LookVector.Unit:Dot((MV.olho - CAM.CFrame.Position).Unit) > 0.98, "olhando para o rosto")
 JOGAR(Config.CORPO_MONSTRO.SUSTO.S + 0.5)
 check(not C.emCena() and (CAM.CFrame.Position - antes).Magnitude < 3, "e devolve a câmera")
 check(#DIAG.falhas == 0, "cliente sem falha" .. (DIAG.falhas[1] and ": " .. tostring(DIAG.falhas[1]) or ""))

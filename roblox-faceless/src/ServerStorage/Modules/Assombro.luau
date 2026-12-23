@@ -1,5 +1,6 @@
 -- Assombro: executa no hotel o que o diretor de tensão pede (Story: FACELESS-SISTEMAS): luz que falha, porta que se abre sozinha, passos
--- atrás, telefone, batidas numa porta trancada, TV, elevador que se mexe, energia que cai, alarme de carro, ele parado no fundo do corredor. Nada aqui
+-- atrás, telefone, batidas numa porta trancada, TV, elevador que se mexe, energia que cai, alarme de carro, ele parado no fundo do corredor,
+-- espiando por uma porta ou saindo de quatro da parede. Nada aqui
 -- fere ninguém. Sons e efeitos de tela são do cliente, que respeita "reduzir sustos".
 local Assombro = {}
 local Shared = game:GetService("ReplicatedStorage").Shared
@@ -39,8 +40,11 @@ function Assombro.criar(ctx)
 		return a.pos - o.Unit * d
 	end
 
+	local function apareceu() return ctx.agora() - S.inicio > C.MIN_JOGADOR and ctx.Monstro.ia.estado ~= "OCULTO" and not S.perseguindo end
 	local POSSIVEL = {
-		fundo = function() return ctx.agora() - S.inicio > C.MIN_JOGADOR and ctx.Monstro.ia.estado ~= "OCULTO" and not S.perseguindo end,
+		fundo = apareceu,
+		espiar = function(a) return apareceu() and #portas(a.pos, Config.MONSTRO.ESPIAR.DIST[2], false) > 0 end,
+		passagem = function(a) return apareceu() and ctx.Monstro.espreita.perto(a.pos, ctx.agora()) end,
 		porta = function(a) return #portas(a.pos, 40, false) > 0 end,
 		batidas = function(a) return #portas(a.pos, 34, true) > 0 end,
 		telefone = function(a) return a.sala ~= nil and (a.sala.id == "corredor_a" or a.sala.id == "corredor_b" or a.sala.id == "saguao") end,
@@ -55,6 +59,8 @@ function Assombro.criar(ctx)
 			ctx.evento({ tipo = "apagou", pos = a.pos })
 		end,
 		fundo = function(a) return ctx.Monstro.pedirFundo(a.id, 14) end,
+		espiar = function(a) return ctx.Monstro.pedirEspreita("espiar", a.id, 14) end,
+		passagem = function(a) return ctx.Monstro.pedirEspreita("passagem", a.id, 14) end,
 		porta = function(a)
 			local e = um(portas(a.pos, 40, false))
 			return e ~= nil and ctx.Portas.abrir(e, "assombro", 2.6)

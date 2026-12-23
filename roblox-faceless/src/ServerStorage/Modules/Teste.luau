@@ -68,6 +68,9 @@ function Teste.instalar(SS, H)
 	end
 	function C.monstroOcultar() ctx.monstro.ocultar() return true end
 	function C.monstroMarchar(pos, vel, s) ctx.monstro.marchar(pos, vel, s) return true end
+	function C.monstroRondar(id) ctx.monstro.rondar(id) return true end
+	function C.monstroApagar() return ctx.monstro.apagar() end
+	function C.monstroEspreita(tipo, id, s) return ctx.monstro.pedirEspreita(tipo, id, s) end
 	function C.recomecar() ctx.partida.recomecar() return true end
 	function C.assombro(nome, id)
 		for _, a in ipairs(ctx.partida.alvos()) do if a.id == id then

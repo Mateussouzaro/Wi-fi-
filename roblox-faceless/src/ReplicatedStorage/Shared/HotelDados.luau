@@ -66,7 +66,7 @@ D.VAOS = {
 	{ id = "l_andar", eixo = "z", pos = -10, c = 75, y = 14, tipo = "vazio", larg = 10 },
 	{ id = "q102", eixo = "z", pos = -10, c = -5, y = 14, tipo = "porta", porta = "porta_quarto", frente = "S", tranca = "fechada", numero = 102, fora = true },
 	{ id = "q105", eixo = "z", pos = -10, c = 55, y = 14, tipo = "porta", porta = "porta_quarto", frente = "S", tranca = "fechada", numero = 105, fora = true, e = "b" },
-	{ id = "manutencao", eixo = "x", pos = 70, c = -45, y = 14, tipo = "porta", porta = "porta_servico", frente = "L", tranca = "fechada", placa = "MANUTENÇÃO", fora = true },
+	{ id = "manutencao", eixo = "x", pos = 70, c = -45, y = 14, tipo = "porta", porta = "porta_servico", frente = "L", tranca = "fechada", placa = "MANUTENÇÃO", fora = true, boca = true },
 	{ id = "rouparia", eixo = "x", pos = 80, c = -50, y = 14, tipo = "porta", porta = "porta_servico", frente = "O", tranca = "fechada", placa = "ROUPARIA", fora = true, e = "b" },
 	{ id = "emergencia", eixo = "z", pos = -60, c = 75, y = 14, tipo = "porta", porta = "porta_corta_fogo", frente = "S", tranca = "energia", placa = "SAÍDA", e = "c" },
 	{ id = "emerg_n1", eixo = "z", pos = -90, c = 75, y = 0, tipo = "vazio", larg = 10 },
@@ -77,7 +77,8 @@ D.VAOS = {
 	{ id = "geradores", eixo = "z", pos = -10, c = 15, y = -14, tipo = "arco" },
 	{ id = "porao", eixo = "z", pos = -10, c = 45, y = -14, tipo = "porta", porta = "porta_servico", frente = "S", placa = "DEPÓSITO" },
 	{ id = "ger_porao", eixo = "x", pos = 30, c = -30, y = -14, tipo = "porta", porta = "porta_servico", frente = "O", e = "b" },
-	{ id = "laboratorio", eixo = "x", pos = 70, c = -40, y = -14, tipo = "porta", porta = "porta_seguranca", frente = "O", tranca = "fechada", placa = "ACESSO RESTRITO", fora = true },
+	{ id = "manutencao_s", eixo = "x", pos = 70, c = -40, y = -14, tipo = "porta", porta = "porta_servico", frente = "O", tranca = "fechada", placa = "MANUTENÇÃO", fora = true, boca = true, e = "b" },
+	{ id = "laboratorio", eixo = "x", pos = 60, c = -50, y = -14, tipo = "porta", porta = "porta_seguranca", frente = "L", tranca = "fechada", placa = "ACESSO RESTRITO", fora = true },
 	{ id = "corta_fogo", eixo = "z", pos = 0, c = 55, y = -14, tipo = "porta", porta = "porta_corta_fogo", frente = "N", tranca = "final", placa = "GARAGEM" },
 	{ id = "portao", eixo = "x", pos = 120, c = 20, y = -14, tipo = "vazio", larg = 20, portao = true },
 	-- janelas (sempre para fora)
@@ -167,7 +168,7 @@ D.ITENS = {
 	},
 	tecnico_b = {
 		{ "tubos_10", x = 61.6, z = -20, r = "O", teto = true }, { "tubos_10", x = 61.6, z = -30, r = "O", teto = true }, { "tubos_10", x = 61.6, z = -40, r = "O", teto = true }, { "tubos_10", x = 61.6, z = -50, r = "O", teto = true, e = "b" }, { "lampada_tubular", x = 65, z = -22, r = "O", teto = true }, { "lampada_tubular", x = 65, z = -44, r = "O", teto = true, e = "b" },
-		{ "luz_emergencia", lado = "O", c = -33, y = 9.4 }, { "luz_emergencia", lado = "L", c = -56, y = 9.4 }, { "armario_metal", lado = "O", c = -38, esconde = true }, { "barril", x = 68, z = -24, r = 0 }, { "barril", x = 67.9, z = -27.4, r = 0 }, { "caixas", x = 62.6, z = -52, r = 0, e = "b" }, { "quadro_eletrico", lado = "L", c = -17, y = 5.4 }, { "tubo_vertical", x = 68.6, z = -58.4, r = "N" },
+		{ "luz_emergencia", lado = "O", c = -33, y = 9.4 }, { "luz_emergencia", lado = "L", c = -56, y = 9.4 }, { "armario_metal", lado = "O", c = -38, esconde = true }, { "barril", x = 68, z = -24, r = 0 }, { "barril", x = 67.9, z = -27.4, r = 0 }, { "caixas", x = 62.6, z = -43.6, r = 0, e = "b" }, { "quadro_eletrico", lado = "L", c = -17, y = 5.4 }, { "tubo_vertical", x = 68.6, z = -58.4, r = "N" },
 		{ "poca", x = 65.5, z = -35, r = 20, livre = true }, { "carrinho_lavanderia", lado = "L", c = -50, d = 0.2 },
 	},
 	geradores = {
@@ -255,6 +256,8 @@ D.FUNDOS = { -- onde ele pode "aparecer no fundo do corredor": posição e para 
 	{ id = "oeste", sala = "corredor_a", x = -26, z = -5, r = "L" }, { id = "leste", sala = "corredor_a", x = 76, z = -4.6, r = "O" }, { id = "norte", sala = "corredor_b", x = 75, z = -56, r = "S" }, { id = "mezanino", sala = "saguao", x = 22.8, z = 17.6, y = 14, r = "S" },
 	{ id = "tecnico", sala = "tecnico_a", x = 4, z = -5, r = "L" }, { id = "tecnico_norte", sala = "tecnico_b", x = 65, z = -56, r = "S" }, { id = "mezanino_o", sala = "saguao", x = -25, z = 17.4, y = 14, r = "S" },
 }
+-- passagens de manutenção: só ele cabe. Entra de quatro por uma boca (vão com boca = true, sempre trancado) e sai pela outra
+D.PASSAGENS = { { id = "poco", bocas = { "manutencao", "manutencao_s" } } }
 D.MONSTRO = { inicio = { sala = "corredor_b", x = 75, z = -50 }, final = { sala = "tecnico_a", x = 55, z = -5 } }
 D.SAIDA = { x = 141, z0 = 10, z1 = 30 } -- cruzar x = 141 na rampa = escapou
 

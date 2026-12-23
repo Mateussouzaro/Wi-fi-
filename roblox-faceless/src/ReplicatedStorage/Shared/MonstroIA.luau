@@ -1,28 +1,32 @@
 -- MonstroIA: o cérebro, máquina de estados PURA (Story: FACELESS-SISTEMAS; parte da IA já provada no projeto anterior). O servidor
 -- (Modules/Monstro) mede o mundo a 10 Hz, chama IA.passo e executa o comando (andar, abrir porta, pegar, revistar, sumir).
 --   OCULTO      ainda não apareceu (ou o capítulo acabou)
---   IDLE/PATROL parado olhando / ronda pelos nós do hotel, com desvio para esconderijos que já foram usados
+--   IDLE/PATROL parado olhando / ronda pelos nós do hotel; de um esconderijo que já foi usado ele se lembra, passa lá e revista
 --   INVESTIGATE vai ver um barulho ou um vulto        CHASE  persegue        SEARCH  procura em volta e revista esconderijos
---   FINGIR      finge que foi embora: passos que se afastam, depois espera calado por perto
+--   FINGIR      finge que foi embora: passos que se afastam, espera calado e volta pé ante pé para revistar de novo
 --   FUNDO       aparição parada no fundo do corredor; some quando encarada, ataca se chegarem perto
+--   ESPIAR      entreabre uma porta e olha; encarado, encosta a porta e vai embora; ataca se chegarem perto
+--   RASTEJAR    entra de quatro numa passagem de manutenção e sai pela outra boca (lá dentro não vê nem ouve)
 --   RETURN      volta à ronda
 -- Transições só pela tabela: qualquer outra é erro (nenhum estado impossível é alcançável).
 local IA = {}
 
-IA.ESTADOS = { "OCULTO", "IDLE", "PATROL", "INVESTIGATE", "CHASE", "SEARCH", "RETURN", "FINGIR", "FUNDO" }
+IA.ESTADOS = { "OCULTO", "IDLE", "PATROL", "INVESTIGATE", "CHASE", "SEARCH", "RETURN", "FINGIR", "FUNDO", "ESPIAR", "RASTEJAR" }
 IA.TRANSICOES = {
 	OCULTO = { PATROL = true, CHASE = true, INVESTIGATE = true },
-	IDLE = { PATROL = true, INVESTIGATE = true, CHASE = true, FUNDO = true, OCULTO = true },
-	PATROL = { IDLE = true, INVESTIGATE = true, CHASE = true, FUNDO = true, OCULTO = true },
+	IDLE = { PATROL = true, INVESTIGATE = true, CHASE = true, FUNDO = true, ESPIAR = true, RASTEJAR = true, OCULTO = true },
+	PATROL = { IDLE = true, INVESTIGATE = true, CHASE = true, SEARCH = true, FUNDO = true, ESPIAR = true, RASTEJAR = true, OCULTO = true },
 	INVESTIGATE = { CHASE = true, SEARCH = true, RETURN = true, OCULTO = true },
 	CHASE = { SEARCH = true, RETURN = true, OCULTO = true },
 	SEARCH = { CHASE = true, INVESTIGATE = true, RETURN = true, FINGIR = true, OCULTO = true },
-	FINGIR = { CHASE = true, INVESTIGATE = true, RETURN = true, OCULTO = true },
-	RETURN = { PATROL = true, INVESTIGATE = true, CHASE = true, FUNDO = true, OCULTO = true },
+	FINGIR = { CHASE = true, INVESTIGATE = true, SEARCH = true, OCULTO = true },
+	RETURN = { PATROL = true, INVESTIGATE = true, CHASE = true, FUNDO = true, ESPIAR = true, RASTEJAR = true, OCULTO = true },
 	FUNDO = { CHASE = true, RETURN = true, OCULTO = true },
+	ESPIAR = { CHASE = true, RETURN = true, OCULTO = true },
+	RASTEJAR = { CHASE = true, RETURN = true, OCULTO = true },
 }
 -- 0 calmo, 1 atento, 2 procurando, 3 perseguindo (música, batimento e abertura do rosto no cliente)
-IA.TENSAO = { OCULTO = 0, IDLE = 0, PATROL = 0, RETURN = 0, INVESTIGATE = 1, SEARCH = 2, FINGIR = 1, FUNDO = 1, CHASE = 3 }
+IA.TENSAO = { OCULTO = 0, IDLE = 0, PATROL = 0, RETURN = 0, INVESTIGATE = 1, SEARCH = 2, FINGIR = 1, FUNDO = 1, ESPIAR = 1, RASTEJAR = 1, CHASE = 3 }
 local CALMO = { IDLE = true, PATROL = true, RETURN = true }
 
 local function faixa(t, rng) return t[1] + (t[2] - t[1]) * rng() end
@@ -69,12 +73,13 @@ local function maisSuspeito(m, vistos)
 	return best, bs
 end
 
-local function irBuscar(m, centro, e, cfg, agora, rng, forcado)
+-- forcado = esconderijo onde ele viu alguém entrar; volta = está voltando depois de fingir que foi embora (revista mais, e não finge outra vez)
+local function irBuscar(m, centro, e, cfg, agora, rng, forcado, volta)
 	local B = cfg.BUSCA
-	m.fila, m.centro, m.buscaFim = {}, centro, agora + B.DURACAO
+	m.fila, m.centro, m.buscaFim, m.voltou = {}, centro, agora + B.DURACAO, volta == true
 	for _, s in ipairs(e.esconderijos and e.esconderijos(centro, B.RAIO) or {}) do
 		if #m.fila >= B.MAX_ESCONDERIJOS and s.id ~= forcado then break end
-		if s.id == forcado or rng() < IA.chance(m, s.id, cfg) then
+		if s.id == forcado or rng() < IA.chance(m, s.id, cfg) + (volta and cfg.FINGIR.CERTEZA or 0) then
 			-- o que ele viu ou já conhece vem primeiro
 			local primeiro = s.id == forcado or (m.usos[s.id] or 0) >= 2 and m.fila[1] == nil
 			table.insert(m.fila, primeiro and 1 or #m.fila + 1, { spot = s.id, pos = s.entrada, viu = s.id == forcado })
@@ -97,8 +102,10 @@ end
 ---   vistos = { { id, pos, dist, taxa } }, ruido = { pos, forca, tipo } | nil, chegou = bool, alvoValido = bool,
 ---   alvoEscondido = spot | nil, viuEsconder = bool, checou = { resultado = "pegou"|"escapou"|"vazio" } | nil,
 ---   esconderijos(centro, raio) -> { { id, entrada } }, pontos(centro, raio) -> { Vector3 }, pontoFingir(centro) -> Vector3 | nil,
----   aparecer = bool (o diretor pediu e o corpo já está no lugar), encarado = bool, perto = { id, pos, dist } | nil }
---- -> comando { estado, vel, destino, patrulhar, voltar, olhar, pegar, checar, viu, silencio, sumir, tensao, alvo }
+---   aparecer, espiar = bool (o diretor pediu e o corpo já está no lugar), encarado = bool, perto = { id, pos, dist } | nil,
+---   lembrado = { id, entrada } (a ronda o trouxe a um esconderijo já usado), passagem = "entra" | "dentro" | nil (está na boca da
+---   passagem ou já lá dentro), fora = bool (saiu da passagem o bastante para ver), bocaOcupada = bool }
+--- -> comando { estado, vel, destino, patrulhar, voltar, olhar, pegar, checar, viu, silencio, sumir, encarar, espiar, rastejar (fase), tensao, alvo }
 function IA.passo(m, e, cfg, agora, rng)
 	local dt = math.max(0, agora - m.ultimo)
 	m.ultimo = agora
@@ -119,9 +126,11 @@ function IA.passo(m, e, cfg, agora, rng)
 	local est = m.estado
 
 	-- o que interrompe qualquer coisa
-	if est == "FUNDO" then
+	if est == "FUNDO" or est == "ESPIAR" then
 		local p = e.perto
-		if p and p.dist <= cfg.FUNDO.PERTO then IA.perseguir(m, p.id, p.pos, agora, cfg, "chegou perto da aparição") end
+		if p and p.dist <= cfg[est].PERTO then IA.perseguir(m, p.id, p.pos, agora, cfg, est == "FUNDO" and "chegou perto da aparição" or "chegou perto da porta") end
+	elseif est == "RASTEJAR" and not e.fora then
+		m.suspeita = {} -- dentro da passagem não vê nem ouve
 	elseif est ~= "CHASE" and melhor and sm >= 1 then
 		IA.perseguir(m, melhor.id, melhor.pos, agora, cfg, "viu " .. tostring(melhor.id))
 	elseif (CALMO[est] or est == "SEARCH" or est == "FINGIR") and melhor and sm >= V.INVESTIGAR then
@@ -132,6 +141,13 @@ function IA.passo(m, e, cfg, agora, rng)
 		IA.mudar(m, "INVESTIGATE", agora, "ruído " .. tostring(e.ruido.tipo))
 	elseif est == "INVESTIGATE" and e.ruido and e.ruido.forca >= m.forca * 0.8 then
 		m.ponto, m.forca, m.olharAte = e.ruido.pos, e.ruido.forca, nil
+	elseif e.passagem and CALMO[est] then
+		m.passa = { fase = e.passagem, desde = agora, ate = agora + (e.passagem == "dentro" and cfg.RASTEJAR.PREPARO or 0) }
+		IA.mudar(m, "RASTEJAR", agora, "passagem de manutenção")
+		e.chegou = false -- o que ele alcançou foi a boca, não o fundo
+	elseif e.espiar and CALMO[est] then
+		m.encarado, m.fundoAte = 0, agora + faixa(cfg.ESPIAR.SEGUNDOS, rng)
+		IA.mudar(m, "ESPIAR", agora, "porta entreaberta")
 	elseif e.aparecer and CALMO[est] then
 		m.encarado, m.fundoAte = 0, agora + cfg.FUNDO.SEGUNDOS
 		IA.mudar(m, "FUNDO", agora, "aparição")
@@ -143,7 +159,11 @@ function IA.passo(m, e, cfg, agora, rng)
 		if agora >= m.esperaAte then IA.mudar(m, "PATROL", agora, "fim da pausa") end
 	elseif est == "PATROL" then
 		c.patrulhar = true
-		if e.chegou and rng() < 0.3 then
+		if e.chegou and e.lembrado then
+			m.fila, m.centro, m.buscaFim, m.voltou = { { spot = e.lembrado.id, pos = e.lembrado.entrada } }, e.lembrado.entrada, agora + cfg.BUSCA.DURACAO, false
+			c.patrulhar = nil
+			IA.mudar(m, "SEARCH", agora, "lembrou do esconderijo")
+		elseif e.chegou and rng() < 0.3 then
 			m.esperaAte = agora + faixa(cfg.IDLE, rng)
 			IA.mudar(m, "IDLE", agora, "olha em volta")
 		end
@@ -191,6 +211,7 @@ function IA.passo(m, e, cfg, agora, rng)
 		end
 	elseif est == "SEARCH" then
 		local item = m.fila[1]
+		c.silencio = m.voltou or nil -- voltou de surpresa: ninguém o ouve chegar
 		if e.checou then
 			m.checando = nil
 			table.remove(m.fila, 1)
@@ -201,9 +222,9 @@ function IA.passo(m, e, cfg, agora, rng)
 		elseif m.checando then
 			c.olhar = true
 		elseif not item or agora >= m.buscaFim then
-			local p = rng() < cfg.FINGIR.CHANCE and e.pontoFingir and e.pontoFingir(m.centro) or nil
+			local p = not m.voltou and rng() < cfg.FINGIR.CHANCE and e.pontoFingir and e.pontoFingir(m.centro) or nil
 			if p then
-				m.ponto, m.esperaAte = p, nil
+				m.ponto, m.esperaAte, m.volta = p, nil, nil
 				IA.mudar(m, "FINGIR", agora, "finge que foi embora")
 			else
 				IA.mudar(m, "RETURN", agora, "busca acabou")
@@ -226,11 +247,17 @@ function IA.passo(m, e, cfg, agora, rng)
 		end
 	elseif est == "FINGIR" then
 		if not m.esperaAte and (e.chegou or agora - m.desde > 14) then m.esperaAte = agora + faixa(cfg.FINGIR.DURACAO, rng) end
-		if m.esperaAte then
+		if not m.esperaAte then
+			c.destino = m.ponto -- passos que se afastam, para serem ouvidos
+		elseif agora < m.esperaAte then
 			c.olhar, c.silencio = true, true
-			if agora >= m.esperaAte then IA.mudar(m, "RETURN", agora, "foi embora de verdade") end
-		else
-			c.destino = m.ponto
+		elseif m.volta and (e.chegou or agora - m.volta > 16) then
+			irBuscar(m, m.centro, e, cfg, agora, rng, nil, true)
+			c.silencio = true
+			IA.mudar(m, "SEARCH", agora, "voltou de surpresa")
+		else -- pé ante pé, calado, até onde procurava
+			m.volta = m.volta or agora
+			c.destino, c.silencio, c.passada = m.centro, true, cfg.FINGIR.VOLTA
 		end
 	elseif est == "FUNDO" then
 		c.olhar, c.silencio, c.encarar = true, true, true
@@ -239,6 +266,22 @@ function IA.passo(m, e, cfg, agora, rng)
 			c.sumir = true
 			IA.mudar(m, "RETURN", agora, m.encarado >= cfg.FUNDO.VISTO and "encarado" or "ninguém viu")
 		end
+	elseif est == "ESPIAR" then
+		c.olhar, c.silencio, c.espiar = true, true, true
+		m.encarado = e.encarado and m.encarado + dt or m.encarado
+		local visto = m.encarado >= cfg.ESPIAR.VISTO
+		if visto or agora >= m.fundoAte then IA.mudar(m, "RETURN", agora, visto and "encarado na porta" or "ninguém viu") end
+	elseif est == "RASTEJAR" then
+		local p, R = m.passa, cfg.RASTEJAR
+		if p.fase == "entra" and (e.chegou or agora - p.desde > R.MAX) then
+			p.fase, p.desde, p.ate = "dentro", agora, agora + faixa(R.DENTRO, rng)
+		elseif p.fase == "dentro" and agora >= p.ate and (not e.bocaOcupada or agora >= p.ate + R.ESPERA) then
+			p.fase, p.desde = "sai", agora
+		elseif p.fase == "sai" and (e.chegou or agora - p.desde > R.MAX) and agora - p.desde > 0.5 then
+			p.fase = "saiu"
+			IA.mudar(m, "RETURN", agora, "saiu da passagem")
+		end
+		if p.fase ~= "saiu" then c.rastejar, c.silencio = p.fase, p.fase == "dentro" end
 	elseif est == "RETURN" then
 		if agora < m.pausaAte then
 			c.olhar = true
@@ -249,7 +292,7 @@ function IA.passo(m, e, cfg, agora, rng)
 	end
 	est = m.estado
 	c.estado, c.tensao, c.alvo = est, IA.TENSAO[est], m.alvo
-	c.vel = (c.olhar or agora < m.pausaAte) and 0 or cfg.VEL[est] * (cfg.vel or 1)
+	c.vel = (c.olhar or c.rastejar == "dentro" or agora < m.pausaAte) and 0 or (c.passada or cfg.VEL[est]) * (cfg.vel or 1)
 	return c
 end
 

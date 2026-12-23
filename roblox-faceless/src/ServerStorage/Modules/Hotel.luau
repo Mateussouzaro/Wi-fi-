@@ -247,6 +247,21 @@ local function colisoes(P, H)
 end
 
 ------------------------------------------------------------------------------------------------------------ vãos
+-- armário de serviço atrás de uma boca de passagem, com o buraco por onde ele rasteja, no referencial da porta: { x0, x1, y0, y1, z0, z1 }
+-- (a folha abre 100 graus para dentro: ocupa até x 3,2 e z 4,65)
+local BOCA = {
+	{ -3.6, 4.1, -0.5, 0, 0.4, 10.5 }, { -3.6, 4.1, 9, 9.5, 0.6, 5.7 }, { -3.6, -3, 0, 9, 0.6, 5.7 }, { 3.5, 4.1, 0, 9, 0.6, 5.7 },
+	{ -3, -2.1, 0, 9, 5.2, 5.7 }, { 2.1, 3.5, 0, 9, 5.2, 5.7 }, { -2.1, 2.1, 5.3, 9, 5.2, 5.7 },
+	{ -2.6, -2.1, 0, 5.3, 5.7, 10 }, { 2.1, 2.6, 0, 5.3, 5.7, 10 }, { -2.6, 2.6, 5.3, 5.8, 5.7, 10 }, { -2.6, 2.6, 0, 5.8, 10, 10.5 },
+}
+local function boca(cf, dir)
+	for _, b in ipairs(BOCA) do
+		local p = parte("Boca", Vector3.new(b[2] - b[1], b[4] - b[3], b[6] - b[5]), cf * CFrame.new((b[1] + b[2]) / 2, (b[3] + b[4]) / 2, (b[5] + b[6]) / 2), dir, false)
+		p.CanQuery = false
+		Acab.vestir(p, "concreto")
+	end
+end
+
 local function vaos(P, H)
 	for _, v in ipairs(P.vaos) do
 		local x, z = v.c, v.pos
@@ -267,6 +282,7 @@ local function vaos(P, H)
 				m:SetAttribute("Folha", 0)
 				m:SetAttribute("Estado", v.tranca and 0 or 1)
 				Luzes.registrar(m, v.porta, a.id, a.luz)
+				if v.boca then boca(cf, dir) end
 			end
 			if v.numero then
 				local t = escrever(tostring(v.numero), cf * CFrame.new(0, 6.2, -0.27), 1.5, 0.8, m, "Folha__texto", Color3.fromRGB(60, 34, 20))

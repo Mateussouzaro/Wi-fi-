@@ -46,8 +46,10 @@ local function ligarRaios(P)
 		if t0 then t0, t1 = fatia(o.Y - y, d.Y, sy / 2, t0, t1) end
 		return t0
 	end
-	rawset(workspace, "Raycast", function(_, o, d)
+	rawset(workspace, "Raycast", function(_, o, d, params)
 		local melhor
+		local fora = {} -- portas que o filtro manda ignorar
+		if params and params.FilterType == Enum.RaycastFilterType.Exclude then for _, x in ipairs(params.FilterDescendantsInstances or {}) do fora[x] = true end end
 		local function bate(t) if t and (not melhor or t < melhor) then melhor = t end end
 		local comp = math.sqrt(d.X * d.X + d.Z * d.Z)
 		local visto = {}
@@ -60,7 +62,7 @@ local function ligarRaios(P)
 			end
 		end
 		for _, e in ipairs(Portas.lista) do
-			if e.solida and math.abs(e.centro.Y - o.Y) < 14 then
+			if e.solida and not fora[e.colisao] and math.abs(e.centro.Y - o.Y) < 14 then
 				local deitada = math.abs(e.cf.LookVector.X) > 0.5
 				bate(caixa(o, d, e.centro.X, e.centro.Y + 4.25, e.centro.Z, deitada and 0.7 or 4.9, 8.5, deitada and 4.9 or 0.7))
 			end

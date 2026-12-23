@@ -1,12 +1,13 @@
 -- Monstro: o corpo dele no servidor (Story: FACELESS-SISTEMAS). Percebe o mundo a 10 Hz (Shared/Percepcao), decide (Shared/MonstroIA) e
 -- anda no Heartbeat de forma cinemática pelos pontos do PathfindingService. No mundo há só uma raiz invisível com atributos (Estado, Vel,
--- Acao, Agachar, Tensao, Silencio, Oculto); o corpo que se vê e a animação dos ossos são de cada cliente (MonstroVisual).
+-- Acao, Agachar, Tensao, Silencio, Oculto, Dentro, Espia, Espelho, Salto); o corpo que se vê e a animação dos ossos são de cada cliente (MonstroVisual).
 local Monstro = {}
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Config = require(Shared.Config)
 local IA = require(Shared.MonstroIA)
 local Percepcao = require(Shared.Percepcao)
 local Planta = require(Shared.Planta)
+local Espreita = require(script.Parent.Espreita)
 
 local CALMO = { IDLE = true, PATROL = true, RETURN = true }
 local function plano(v) return Vector3.new(v.X, 0, v.Z) end
@@ -20,8 +21,9 @@ end
 function Monstro.criar(ctx)
 	local C = table.clone(Config.MONSTRO)
 	local D = Planta.montar().dados
-	local S = { cfg = C, kAud = 1, kVis = 1, aliviar = false, diag = { ticks = 0, caminhos = 0, falhas = 0, portas = 0, pegou = 0, checou = 0, aparicoes = 0, apagou = 0, estados = {} } }
-	local inicio = ponto(D.MONSTRO.inicio)
+	local S = { cfg = C, kAud = 1, kVis = 1, aliviar = false, diag = { ticks = 0, caminhos = 0, falhas = 0, portas = 0, pegou = 0, checou = 0, aparicoes = 0, apagou = 0,
+		lembrou = 0, fingiu = 0, voltou = 0, espiou = 0, rastejou = 0, estados = {} } }
+	local inicio, espreita = ponto(D.MONSTRO.inicio), nil
 	S.nos, S.fundos = {}, {}
 	for _, n in ipairs(D.NOS) do table.insert(S.nos, { id = n.id, sala = n.sala, pos = ponto(n) }) end
 	for _, f in ipairs(D.FUNDOS) do table.insert(S.fundos, { id = f.id, sala = f.sala, pos = ponto(f), yaw = math.rad(Planta.rot(f.r)) }) end
@@ -40,23 +42,33 @@ function Monstro.criar(ctx)
 
 	local function attr(k, v) if m:GetAttribute(k) ~= v then m:SetAttribute(k, v) end end
 	local function colocar() raiz.CFrame = CFrame.new(S.pos) * CFrame.Angles(0, S.yaw, 0) end
+	local function saltar(pos, yaw) -- troca de lugar sem andar: o aparelho não desliza o corpo pelo hotel
+		S.pos, S.yaw = pos, yaw or S.yaw
+		colocar()
+		attr("Salto", (m:GetAttribute("Salto") or 0) + 1)
+	end
 	local function virar(p)
 		local d = plano(p - S.pos)
 		if d.Magnitude > 0.1 then S.yaw = math.atan2(-d.X, -d.Z) end
 	end
 	local function limpar()
 		S.token = (S.token or 0) + 1
-		S.waypoints, S.wi, S.destino, S.calculando, S.semCaminho = {}, 1, nil, false, false
+		S.waypoints, S.wi, S.destino, S.calculando, S.semCaminho, S.ronda = {}, 1, nil, false, false, nil
 	end
 	--- volta ao começo: escondido até a chave ser encontrada
 	function S.reiniciar()
 		S.pos, S.yaw, S.vel, S.acao, S.pausaAte, S.ultimoCalc = inicio, 0, 0, "", 0, -math.huge
 		S.ia, S.cmd = IA.nova(ctx.agora()), { estado = "OCULTO", vel = 0 }
-		S.marcha = nil
+		S.marcha, S.proximo = nil, nil
+		if espreita then
+			espreita.largar()
+			espreita.proxPassagem = 0
+			S.pos = inicio
+		end
 		S.checou, S.recentes, S.fundo, S.fecharDepois, S.gritoAte, S.arranque, S.proxArranque, S.proxLuz = nil, {}, nil, nil, 0, 0, 0, 0
 		limpar()
 		colocar()
-		for k, v in pairs({ Estado = "OCULTO", Vel = 0, Acao = "", Agachar = 0, Tensao = 0, Silencio = true, Oculto = true, Alvo = 0 }) do attr(k, v) end
+		for k, v in pairs({ Estado = "OCULTO", Vel = 0, Acao = "", Agachar = 0, Tensao = 0, Silencio = true, Oculto = true, Alvo = 0, Dentro = false, Espia = "", Espelho = false }) do attr(k, v) end
 	end
 	--- multiplicadores da dificuldade (Config.DIFICULDADES)
 	function S.dificuldade(d) C.vel, C.busca, S.kAud, S.kVis = d.vel, d.busca, d.audicao, d.visao end
@@ -132,12 +144,21 @@ function Monstro.criar(ctx)
 		return not S.calculando and #S.waypoints > 0 and S.wi > #S.waypoints
 	end
 
-	--- próximo lugar da ronda: nós da planta e, às vezes, um esconderijo já usado ou um quarto. No alívio prefere longe dos jogadores
+	--- a ronda vai a este lugar em seguida: id de esconderijo (para revistar) ou de boca de passagem ("boca_<vão>")
+	function S.rondar(id)
+		local i = table.find(S.recentes, id)
+		if i then table.remove(S.recentes, i) end
+		S.proximo, S.destino = id, nil
+	end
+	--- próximo lugar da ronda: nós da planta e, às vezes, um esconderijo já usado (S.ronda.esc: ele revista), um quarto ou uma passagem
+	--- (S.ronda.boca: ele atravessa). No alívio prefere longe dos jogadores
 	function S.proximoNo()
 		local rng, alc, alvos = ctx.rng, S.alcance(), ctx.alvos()
-		local cand, total = {}, 0
-		local function por(id, pos, w)
-			table.insert(cand, { id = id, pos = pos, w = w })
+		local cand, total, mandado = {}, 0, S.proximo
+		S.proximo, S.ronda = nil, nil
+		local function por(id, pos, w, ronda)
+			if id == mandado then w = 1e6 end
+			table.insert(cand, { id = id, pos = pos, w = w, ronda = ronda })
 			total = total + w
 		end
 		for _, n in ipairs(S.nos) do
@@ -147,8 +168,10 @@ function Monstro.criar(ctx)
 			end
 		end
 		for _, e in ipairs(ctx.Esconderijos.lista) do
-			if alc[e.sala] and not table.find(S.recentes, e.id) then por(e.id, e.entrada, (S.aliviar and 0.02 or 0.06) + 0.5 * (S.ia.usos[e.id] or 0)) end
+			local usos = S.ia.usos[e.id] or 0
+			if alc[e.sala] and not table.find(S.recentes, e.id) then por(e.id, e.entrada, (S.aliviar and 0.02 or 0.06) + C.LEMBRAR * usos, usos > 0 and { esc = e } or nil) end
 		end
+		for _, b in ipairs(espreita.abertas(alc, ctx.agora())) do if not table.find(S.recentes, b.id) then por(b.id, b.frente, C.RASTEJAR.PESO, { boca = b }) end end
 		if total <= 0 then
 			S.recentes = {}
 			return nil
@@ -159,6 +182,7 @@ function Monstro.criar(ctx)
 			if x <= 0 then
 				table.insert(S.recentes, c.id)
 				if #S.recentes > 6 then table.remove(S.recentes, 1) end
+				S.ronda = c.ronda
 				return c.pos, c.id
 			end
 		end
@@ -224,14 +248,31 @@ function Monstro.criar(ctx)
 				and not Percepcao.olhando(alvos, cab, 0.5, ctx.linha) then
 				S.fundo = nil
 				limpar()
-				S.pos, S.yaw = p.pos, p.yaw
-				virar(alvo.pos)
-				colocar()
+				local d2 = plano(alvo.pos - p.pos)
+				saltar(p.pos, d2.Magnitude > 0.1 and math.atan2(-d2.X, -d2.Z) or p.yaw)
 				S.diag.aparicoes += 1
 				return true
 			end
 		end
 		return false
+	end
+	espreita = Espreita.criar(S, ctx, C, { visivel = visivel, distMin = distMin, limpar = limpar, saltar = saltar, attr = attr })
+	S.espreita = espreita
+	--- o diretor quer que ele espie o jogador id por uma porta entreaberta, ou saia de quatro da passagem de manutenção à vista dele
+	function S.pedirEspreita(tipo, id, s)
+		if S.fundo or not CALMO[S.ia.estado] then return false end
+		return espreita.pedir(tipo, id, s or 9)
+	end
+	--- apaga as luzes do trecho onde está, uma depois da outra -> quantas
+	function S.apagar()
+		local a, agora, f = sala(S.pos), ctx.agora(), C.LUZES.SEGUNDOS
+		local n = a and ctx.Luzes.apagarTrecho(a.id, S.pos, C.LUZES.ALCANCE, agora, f[1] + (f[2] - f[1]) * ctx.rng(), C.LUZES.PASSO) or 0
+		if n > 0 then
+			S.proxLuz = agora + C.LUZES.RECARGA
+			S.diag.apagou += 1
+			ctx.evento({ tipo = "apagou", pos = S.pos })
+		end
+		return n
 	end
 	--- some de vista: luzes por perto apagam e ele volta a um lugar aonde ninguém olha
 	function S.sumir()
@@ -244,18 +285,17 @@ function Monstro.criar(ctx)
 			if alc[n.sala] and d > bd and d < 160 and not visivel(n.pos + Vector3.new(0, 6, 0), alvos) then melhor, bd = n, d end
 		end
 		limpar()
-		if melhor then S.pos = melhor.pos else S.pos = inicio end
-		colocar()
+		saltar(melhor and melhor.pos or inicio)
 	end
 	--- perseguição final: surge no corredor técnico (se ninguém estiver vendo) e vai atrás de quem estiver mais perto
 	function S.final()
 		local alvos = ctx.alvos()
+		espreita.largar()
 		local p = ponto(D.MONSTRO.final)
 		if S.ia.estado == "OCULTO" then S.acordar() end
 		if distMin(S.pos, alvos) > 45 and not visivel(p + Vector3.new(0, 6, 0), alvos) then
 			limpar()
-			S.pos = p
-			colocar()
+			saltar(p)
 		end
 		return S.provocar()
 	end
@@ -267,6 +307,7 @@ function Monstro.criar(ctx)
 			if not a.escondido and not a.ignorar and d < bd then melhor, bd = a, d end
 		end
 		if not melhor or S.ia.estado == "OCULTO" then return false end
+		espreita.largar()
 		S.ia.suspeita[melhor.id] = 1.5
 		S.ia.pausaAte = 0
 		if S.ia.estado == "CHASE" then
@@ -282,6 +323,7 @@ function Monstro.criar(ctx)
 	end
 	function S.ocultar()
 		if S.ia.estado ~= "OCULTO" then IA.ocultar(S.ia, ctx.agora()) end
+		espreita.largar()
 		limpar()
 		S.cmd = { estado = "OCULTO", vel = 0 }
 		for k, v in pairs({ Estado = "OCULTO", Vel = 0, Acao = "", Tensao = 0, Silencio = true, Oculto = true, Alvo = 0 }) do attr(k, v) end
@@ -352,7 +394,15 @@ function Monstro.criar(ctx)
 		local e = { vistos = vistos, ruido = Percepcao.ouvir(S.pos, ctx.ruidos(), C, ctx.linha, S.kAud), chegou = chegou(), checou = S.checou, perto = perto,
 			esconderijos = esconderijos, pontos = pontosBusca, pontoFingir = pontoFingir }
 		S.checou = nil
-		if ia.estado == "FUNDO" then e.encarado = Percepcao.olhando(alvos, olho, 0.88, ctx.linha) elseif CALMO[ia.estado] then e.aparecer = tentarFundo(alvos, agora) end
+		if ia.estado == "FUNDO" then e.encarado = Percepcao.olhando(alvos, olho, 0.88, ctx.linha)
+		elseif ia.estado == "ESPIAR" then e.encarado = espreita.encarado(alvos)
+		elseif ia.estado == "RASTEJAR" then e.fora, e.bocaOcupada = espreita.fora(), espreita.bocaOcupada()
+		elseif CALMO[ia.estado] then
+			e.aparecer = tentarFundo(alvos, agora)
+			if not e.aparecer then e.espiar, e.passagem = espreita.tentar(alvos, agora, e.chegou) end
+			local x = S.ronda and S.ronda.esc
+			if x and e.chegou and (S.pos - x.entrada).Magnitude < 5 then e.lembrado = x end
+		end
 		if ia.alvo then
 			local a = porId[ia.alvo]
 			e.alvoValido = ctx.alvoValido(ia.alvo)
@@ -364,8 +414,9 @@ function Monstro.criar(ctx)
 		if c.estado ~= antes then
 			table.insert(S.diag.estados, c.estado)
 			if #S.diag.estados > 80 then table.remove(S.diag.estados, 1) end
-			if c.estado ~= "CHASE" or antes == "FUNDO" then limpar() end
+			if c.estado ~= "CHASE" or antes == "FUNDO" or antes == "ESPIAR" or antes == "RASTEJAR" then limpar() end
 			S.destino = nil
+			if c.estado == "FINGIR" then S.diag.fingiu = S.diag.fingiu + 1 elseif antes == "FINGIR" and c.estado == "SEARCH" then S.diag.voltou = S.diag.voltou + 1 end
 			if c.estado == "CHASE" then -- encara, o rosto se abre, grita e só então corre
 				S.gritoAte, S.proxArranque = agora + 0.75, agora + 5
 				S.acao, S.pausaAte = "grito", S.gritoAte
@@ -373,19 +424,13 @@ function Monstro.criar(ctx)
 				ctx.evento({ tipo = "grito", pos = S.pos, alvo = ia.alvo })
 			end
 		end
+		espreita.executar(c, agora)
 		if c.patrulhar then
 			if not S.destino or e.chegou then
 				local p = S.proximoNo()
 				if p then S.irPara(p) end
 			end
-			if agora >= S.proxLuz and ctx.rng() < C.LUZES.CHANCE_RONDA * C.TICK and not S.aliviar then
-				S.proxLuz = agora + C.LUZES.RECARGA
-				local f = C.LUZES.SEGUNDOS
-				if ctx.Luzes.apagarPerto(S.pos, C.LUZES.RAIO, agora + f[1] + (f[2] - f[1]) * ctx.rng()) > 0 then
-					S.diag.apagou += 1
-					ctx.evento({ tipo = "apagou", pos = S.pos })
-				end
-			end
+			if agora >= S.proxLuz and ctx.rng() < C.LUZES.CHANCE_RONDA * C.TICK and not S.aliviar then S.apagar() end
 		elseif c.voltar then
 			if not S.destino then
 				local melhor, bd, alc = nil, math.huge, S.alcance()
@@ -417,6 +462,7 @@ function Monstro.criar(ctx)
 		end
 		if c.checar then
 			S.diag.checou += 1
+			if not c.viu and (ia.usos[c.checar] or 0) > 0 then S.diag.lembrou = S.diag.lembrou + 1 end
 			S.acao = "procurar"
 			local esc = ctx.Esconderijos.porId[c.checar]
 			if esc then virar(esc.corpo) end
@@ -431,7 +477,7 @@ function Monstro.criar(ctx)
 		if S.acao ~= "" and S.acao ~= "procurar" and agora >= S.pausaAte then S.acao = "" end
 		if S.acao == "procurar" and not c.checar and not ia.checando then S.acao = "" end
 		local ac = S.acao
-		if ac == "" then ac = (c.encarar and "encarar") or (c.olhar and "olhar") or (agora < S.arranque and "arranque") or "" end
+		if ac == "" then ac = (c.espiar and "espiar") or (c.rastejar and "rastejar") or (c.encarar and "encarar") or (c.olhar and "olhar") or (agora < S.arranque and "arranque") or "" end
 		attr("Estado", c.estado)
 		attr("Tensao", c.tensao)
 		attr("Acao", ac)
@@ -465,14 +511,15 @@ function Monstro.criar(ctx)
 			end
 		end
 		S.vel = dt > 0 and andou / dt or 0
-		if c.olhar and c.estado ~= "FUNDO" and S.acao == "" then S.yaw = S.yaw + math.sin(agora * 1.1) * 0.9 * dt end
+		if c.olhar and c.estado ~= "FUNDO" and c.estado ~= "ESPIAR" and S.acao == "" then S.yaw = S.yaw + math.sin(agora * 1.1) * 0.9 * dt end
 		colocar()
 		attr("Vel", math.floor(S.vel * 10 + 0.5) / 10)
 		local dmin = math.huge -- 10 studs de altura não passam em pé num vão de 8,5: dobra-se perto das portas
 		for _, e in ipairs(ctx.Portas.lista) do
 			if math.abs(e.centro.Y - S.pos.Y) < 5 then dmin = math.min(dmin, plano(e.centro - S.pos).Magnitude) end
 		end
-		attr("Agachar", math.floor(math.clamp(1 - (dmin - 1.6) / (C.AGACHAR.DIST - 1.6), 0, 1) * 10 + 0.5) / 10)
+		local pose = c.estado == "ESPIAR" or c.estado == "RASTEJAR" -- já estão dobradas
+		attr("Agachar", pose and 0 or math.floor(math.clamp(1 - (dmin - 1.6) / (C.AGACHAR.DIST - 1.6), 0, 1) * 10 + 0.5) / 10)
 	end
 
 	S.reiniciar()

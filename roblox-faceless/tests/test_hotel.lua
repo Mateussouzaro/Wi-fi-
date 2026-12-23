@@ -144,6 +144,26 @@ check(#Luzes.lista == H.contagem.luzes + 11 or #Luzes.lista >= H.contagem.luzes,
 for _, l in ipairs(Luzes.lista) do check(l.circuito ~= nil and P.porId[l.sala] ~= nil and not l.luz.Shadows, "luz com circuito e sala") end
 Luzes.ligar("andar", true)
 check(H.pasta:GetAttribute("Luz_andar") == true and H.pasta:GetAttribute("Luz_terreo") == false, "circuito vira atributo")
+-- armário atrás das bocas de passagem: fora de todas as salas, com o buraco livre para ele e espaço para a folha
+local bocas = 0
+for _, d in ipairs(H.pasta:GetDescendants()) do
+	if d.Name == "Boca" then
+		bocas = bocas + 1
+		local p, s = d.CFrame.Position, d.Size
+		local ex, ez = math.abs(d.CFrame.LookVector.X) > 0.5 and s.Z or s.X, math.abs(d.CFrame.LookVector.X) > 0.5 and s.X or s.Z
+		check(not d.CanCollide and not d.CanQuery, "peça da passagem não segura corpo nem visão")
+		for _, a in ipairs(P.ambientes) do
+			check(not (p.X - ex / 2 < a.x1 - 0.01 and p.X + ex / 2 > a.x0 + 0.01 and p.Z - ez / 2 < a.z1 - 0.01 and p.Z + ez / 2 > a.z0 + 0.01 and p.Y - s.Y / 2 < a.y + a.alt and p.Y + s.Y / 2 > a.y), "armário da passagem fora de " .. a.id)
+		end
+		for _, b in ipairs(P.dados.PASSAGENS[1].bocas) do -- o corredor de 3,6 x 5 por onde ele rasteja
+			local l = Portas.porId[b].cf:PointToObjectSpace(p)
+			if (p - Portas.porId[b].centro).Magnitude < 16 then
+				check(not (math.abs(l.X) - s.X / 2 < 1.5 and l.Z < 9.9 and l.Y > 0.2 and l.Y - s.Y / 2 < 5), "o caminho dele fica livre")
+			end
+		end
+	end
+end
+check(bocas == 22, "duas bocas de passagem montadas (" .. bocas .. " peças)")
 check(Luzes.apagarPerto(Vector3.new(0, 20, -5), 26, 99) > 0, "apaga as luzes por perto")
 -- 5. esconderijos: entrada em pé, livre e na mesma sala
 for _, e in ipairs(H.esconde) do

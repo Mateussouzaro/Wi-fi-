@@ -244,13 +244,13 @@ local function criatura(agora)
 	if raiz and estado ~= bicho.estado then
 		if estado == "INVESTIGATE" and not calado then Som.tocar("ele_rosna", { pai = raiz, vel = 0.8 }) end
 		if estado == "SEARCH" and not calado then Som.tocar("ele_estalo", { pai = raiz }) end
-		bicho.estado, bicho.prox = estado, agora + rng:NextNumber(4, 9)
+		bicho.estado, bicho.prox = estado, agora + (estado == "RASTEJAR" and 0 or rng:NextNumber(4, 9))
 	end
 	if not calado and agora >= bicho.prox then
 		local perto = Estado.meu("EscTipo") ~= nil and dist < 13
-		local nome = perto and "ele_respira_perto" or estado == "SEARCH" and "ele_unhas" or (estado == "PATROL" or estado == "RETURN" or estado == "INVESTIGATE") and "ele_murmura" or nil
-		bicho.prox = agora + (perto and rng:NextNumber(3, 5) or estado == "SEARCH" and rng:NextNumber(4, 8) or rng:NextNumber(13, 28))
-		if nome then Som.tocar(nome, { pai = raiz, legenda = perto and "som_perto" or nil }) end
+		local nome = perto and "ele_respira_perto" or estado == "SEARCH" and "ele_unhas" or estado == "RASTEJAR" and "ele_arrasta" or (estado == "PATROL" or estado == "RETURN" or estado == "INVESTIGATE") and "ele_murmura" or nil
+		bicho.prox = agora + (perto and rng:NextNumber(3, 5) or estado == "SEARCH" and rng:NextNumber(4, 8) or estado == "RASTEJAR" and rng:NextNumber(1.8, 2.8) or rng:NextNumber(13, 28))
+		if nome then Som.tocar(nome, { pai = raiz, legenda = perto and "som_perto" or estado == "RASTEJAR" and dist < 45 and "som_ele_duto" or nil }) end
 	end
 	-- música e coração
 	local vivo = Estado.vida() == "vivo" or Estado.vida() == "escondido" or Estado.vida() == "caido"

@@ -48,10 +48,24 @@ end
 local direito = braco("Right")
 local function deCima(n) return not (n:find("Leg") or n:find("Foot") or n:find("Toes") or n == "HumanoidRootPart" or n == "LowerTorso") and not rosto(n) end
 
+local espelhos = setmetatable({}, { __mode = "k" })
+--- a mesma pose virada para o outro lado (esquerda e direita trocadas)
+function A.espelhar(pose)
+	local r = espelhos[pose]
+	if r then return r end
+	r = {}
+	for osso, v in pairs(pose) do
+		local n = osso:gsub("^Left", "#"):gsub("^Right", "Left"):gsub("^#", "Right"):gsub("^FaceL", "#"):gsub("^FaceR", "FaceL"):gsub("^#", "FaceR")
+		r[n] = { v[1] or 0, -(v[2] or 0), -(v[3] or 0), -(v[4] or 0), v[5] or 0, v[6] or 0 }
+	end
+	espelhos[pose] = r
+	return r
+end
+
 --- quanto do corpo está correndo (0..1)
 function A.corrida(e, C) return suave((e.vel - C.CORRE[1]) / (C.CORRE[2] - C.CORRE[1])) end
---- avanço da fase do passo (rad) para uma distância andada; uma volta = dois passos
-function A.avanco(dist, corre, C) return math.pi * dist / (C.PASSO + (C.PASSO_CORRENDO - C.PASSO) * corre) end
+--- avanço da fase do passo (rad) para uma distância andada; uma volta = dois passos (quatro = rastejando)
+function A.avanco(dist, corre, C, quatro) return math.pi * dist / (quatro and C.RASTEJO.PASSO or C.PASSO + (C.PASSO_CORRENDO - C.PASSO) * corre) end
 
 --- peso da pose A ao longo do passo: quase um triângulo, para o pé apoiado recuar em velocidade constante (não patina); as pontas são suaves
 function A.peso(fase)
@@ -60,7 +74,20 @@ function A.peso(fase)
 	return 0.8 * tri + 0.2 * (0.5 + 0.5 * math.cos(fase))
 end
 
---- monta em `saida` a pose-alvo. e = { estado, acao, vel, agachar, fase, t, cabeca (graus, + = esquerda), tique (graus) }
+-- de quatro: a pose da arte e o espelho dela se alternam a cada passo; a mão e o pé que avançam saem do chão e a cabeça continua torta para o mesmo lado
+local function rastejar(p, pose, e, C)
+	local w, R, s = A.peso(e.fase), C.RASTEJO, math.sin(e.fase) * suave(e.vel / 1.5)
+	zerar(p)
+	somar(p, pose, w)
+	somar(p, A.espelhar(pose), 1 - w)
+	for _, o in ipairs({ "Neck1", "Neck2", "Head" }) do if pose[o] and p[o] then for k = 1, 6 do p[o][k] = pose[o][k] or 0 end end end
+	for lado, k in pairs({ Left = math.max(0, s), Right = math.max(0, -s) }) do
+		mais(p, lado .. "LowerArm", 1, R.BRACO * k)
+		mais(p, lado .. "LowerLeg", 1, R.PERNA * k)
+	end
+end
+
+--- monta em `saida` a pose-alvo. e = { estado, acao, vel, agachar, fase, t, cabeca (graus, + = esquerda), tique (graus), espelho (espia para a esquerda) }
 function A.alvo(saida, poses, e, C)
 	zerar(saida)
 	local anda = suave(e.vel / 3.5)
@@ -82,7 +109,9 @@ function A.alvo(saida, poses, e, C)
 	local a = e.acao
 	if a == "pegar" then cobrir(saida, poses.atacar_b, 1) elseif a == "grito" then cobrir(saida, poses.atacar_a, 0.9) elseif a == "arranque" then cobrir(saida, poses.atacar_a, 0.45, deCima)
 	elseif a == "procurar" then cobrir(saida, poses.espiar, 0.85) elseif a == "porta" then cobrir(saida, poses.atacar_a, 0.5, direito)
-	elseif a == "olhar" then cobrir(saida, poses.espiar, 0.35, deCima) elseif a == "encarar" then cobrir(saida, poses.parado, 0.8, deCima) end
+	elseif a == "olhar" then cobrir(saida, poses.espiar, 0.35, deCima) elseif a == "encarar" then cobrir(saida, poses.parado, 0.8, deCima)
+	elseif a == "espiar" and poses.espiar then cobrir(saida, e.espelho and A.espelhar(poses.espiar) or poses.espiar, 1)
+	elseif a == "rastejar" and poses.rastejar then rastejar(saida, poses.rastejar, e, C) end
 	-- rosto: liso até a caçada
 	local abre = (a == "pegar" or a == "grito") and 1 or e.estado == "CHASE" and 0.85 or 0
 	cobrir(saida, poses.rosto_aberto, abre, rosto)

@@ -52,7 +52,7 @@ function Portas.registrar(info, pasta)
 end
 
 local function mudar(e, aberta, quem, s, devagar)
-	e.aberta = aberta
+	e.aberta, e.fresta = aberta, nil
 	e.fechando = not aberta and s or nil
 	e.modelo:SetAttribute("Folha_s", s)
 	e.modelo:SetAttribute("Folha", aberta and 1 or 0)
@@ -74,6 +74,16 @@ function Portas.fechar(e, quem, s)
 	if not e.aberta then return false end
 	e.abrindo = nil
 	mudar(e, false, quem, s or Portas.FECHAR_S, s ~= nil and s > 1)
+	return true
+end
+
+--- só o que se vê: entreabre uma porta fechada até a fração t (0 encosta de novo) em s segundos. O vão continua fechado para corpo e
+--- visão: é o monstro que espia por ela ou sai de trás de uma porta trancada
+function Portas.fresta(e, t, s)
+	if e.aberta then return false end
+	e.fresta = t > 0 and t or nil
+	e.modelo:SetAttribute("Folha_s", s)
+	e.modelo:SetAttribute("Folha", t)
 	return true
 end
 
@@ -137,7 +147,7 @@ end
 --- volta ao começo do capítulo: tudo fechado e trancado como na planta
 function Portas.reiniciar()
 	for _, e in ipairs(Portas.lista) do
-		e.aberta, e.fechando, e.abrindo = false, nil, nil
+		e.aberta, e.fechando, e.abrindo, e.fresta = false, nil, nil, nil
 		e.trancada = e.tranca ~= nil
 		e.modificador.PassThrough = not e.trancada
 		e.modelo:SetAttribute("Folha", 0)

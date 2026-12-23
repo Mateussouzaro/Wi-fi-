@@ -68,11 +68,29 @@ function Luzes.apagarPerto(pos, raio, ate)
 	local n = 0
 	for _, e in ipairs(Luzes.lista) do
 		if Luzes.ligados[e.circuito] and (e.parte.Position - pos).Magnitude <= raio then
+			e.parte:SetAttribute("ApagadaDe", nil)
 			e.parte:SetAttribute("ApagadaAte", ate)
 			n = n + 1
 		end
 	end
 	return n
+end
+
+--- apaga as luzes do trecho: as lâmpadas do ambiente até `alcance` studs de pos, uma depois da outra (a cada `passo` s) a partir da mais
+--- perto; cada uma volta `s` segundos depois de apagar -> quantas
+function Luzes.apagarTrecho(sala, pos, alcance, agora, s, passo)
+	local t = {}
+	for _, e in ipairs(Luzes.lista) do
+		local d = (e.parte.Position - pos).Magnitude
+		if e.sala == sala and Luzes.ligados[e.circuito] and d <= alcance then table.insert(t, { e.parte, d }) end
+	end
+	table.sort(t, function(a, b) return a[2] < b[2] end)
+	for i, x in ipairs(t) do
+		local de = agora + (i - 1) * passo
+		x[1]:SetAttribute("ApagadaDe", de)
+		x[1]:SetAttribute("ApagadaAte", de + s)
+	end
+	return #t
 end
 
 function Luzes._reiniciar() Luzes.lista, Luzes.ligados, raiz = {}, {}, nil end
