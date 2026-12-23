@@ -298,7 +298,7 @@ def mesa_seguranca(p):
             for g in (0, 2):
                 for i in range(8):
                     p.torno("luz", [(.035, .035), (.03, .065), (0, .075)], (3.2 - 3.2 * g + 1.12 - .32 * i, 0, .41), Y, 6)
-    # objetos: cinzeiro, caneca e prancheta
+    # objetos: caneca e prancheta (nada de cigarro nem bebida: o Roblox proíbe tabaco)
     # as pontas (|x| > 1,3) ficam livres para telefone, gravador e fita que o jogo põe
     p.torno("porcelana", [(.16, 2.82), (.17, 3.18), (.15, 3.18), (.14, 2.88), (0, 2.88)], (.75, 1.05, 0), Z, 12)
     p.tubo("porcelana", [(.92, 1.05, 3.10), (1.03, 1.05, 3.06), (1.03, 1.05, 2.94), (.92, 1.05, 2.90)], .025, 5)
