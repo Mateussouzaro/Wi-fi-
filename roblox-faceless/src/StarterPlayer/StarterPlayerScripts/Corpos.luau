@@ -1,9 +1,11 @@
 -- Corpos: o corpo de cada pessoa neste aparelho (Story: FACELESS-SISTEMAS): agachar, cair, deitar debaixo da cama e segurar a lanterna são
 -- giros somados à animação do Roblox (Shared/Pose), a lanterna aparece na mão dos colegas, o feixe deles segue o olhar e os passos soam no
--- piso certo. O servidor só publica atributos.
+-- piso certo. O servidor só publica atributos. As figuras (modelos com a etiqueta Reflexo: os reflexos do saguão e ele com a cara de um colega)
+-- são tratadas igual a uma pessoa, com os atributos no próprio modelo: poses, lanterna na mão, feixe; e daqui viram o corpo, surgem e se desfazem.
 local C = {}
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -13,18 +15,24 @@ local Estado = require(script.Parent:WaitForChild("Estado"))
 local Camera = require(script.Parent:WaitForChild("CameraControle"))
 local Som = require(script.Parent:WaitForChild("Som"))
 local PP = require(script.Parent:WaitForChild("PrimeiraPessoa"))
-local P, LT, eu = Config.PASSOS, Config.LANTERNA, Estado.eu
-local ORDEM = { "agachado", "lanterna", "deitado", "caido" }
+local P, LT, FG, eu = Config.PASSOS, Config.LANTERNA, Config.IMITACAO.RODA, Estado.eu
+local ORDEM = { "parado", "agachado", "lanterna", "lanterna_e", "torto", "revelado", "deitado", "caido" }
 
-local corpos, t = {}, 0
-C._corpos = corpos
+local corpos, figuras, t = {}, {}, 0 -- figuras: modelo -> o que as funções abaixo leem de uma pessoa
+C._corpos, C._figuras = corpos, figuras
+local function eFigura(plr) return typeof(plr) ~= "Instance" end
+local function todos()
+	local l = Players:GetPlayers()
+	for _, f in pairs(figuras) do table.insert(l, f) end
+	return l
+end
 
 local function novo(plr, ch)
 	local hum = ch:FindFirstChildOfClass("Humanoid")
 	local hrp = ch:FindFirstChild("HumanoidRootPart")
 	if not hum or not hrp then return nil end
 	local juntas = Pose.juntas(ch)
-	return { ch = ch, hum = hum, hrp = hrp, juntas = juntas, r15 = juntas.Waist ~= nil, pesos = {}, escrito = {}, base = {}, anda = 0, fase = 0, olhar = nil }
+	return { ch = ch, hum = hum, hrp = hrp, juntas = juntas, r15 = juntas.Waist ~= nil, pesos = {}, escrito = {}, base = {}, anda = 0, fase = 0, olhar = nil, rever = 0, desde = t }
 end
 local function largar(plr)
 	local c = corpos[plr]
@@ -41,6 +49,9 @@ local function pegar(plr)
 	if not c and ch and ch.Parent then
 		c = novo(plr, ch)
 		corpos[plr] = c
+	elseif c and not c.r15 and c.rever < 20 and t > c.rever * 0.5 + c.desde then -- as juntas podem chegar depois do corpo
+		c.rever, c.juntas = c.rever + 1, Pose.juntas(ch)
+		c.r15 = c.juntas.Waist ~= nil
 	end
 	return c
 end
@@ -48,9 +59,17 @@ end
 --- que poses valem para esta pessoa agora
 function C.poses(plr)
 	local e, r = plr:GetAttribute("Estado"), {}
+	if eFigura(plr) and e ~= "caido" then
+		r.parado = true
+		if plr:GetAttribute("Revelado") then
+			r.revelado = true
+			return r
+		end
+		r.torto = plr:GetAttribute("Inclina") or 0
+	end
 	if e == "caido" then r.caido = true elseif plr:GetAttribute("EscTipo") == "cama" then r.deitado = true else
 		if plr:GetAttribute("Agachado") then r.agachado = true end
-		if plr:GetAttribute("Lanterna") then r.lanterna = true end
+		if plr:GetAttribute("Lanterna") then r[plr:GetAttribute("Canhoto") and "lanterna_e" or "lanterna"] = true end
 	end
 	return r
 end
@@ -58,19 +77,20 @@ end
 --- depois da animação do Roblox (RunService.Stepped): soma as poses nas juntas
 function C.dobrar(dt)
 	t = t + dt
-	for _, plr in ipairs(Players:GetPlayers()) do
+	for _, plr in ipairs(todos()) do
 		local c = pegar(plr)
 		if c and c.r15 then
 			local quer, ativo = C.poses(plr), false
 			for _, n in ipairs(ORDEM) do
-				local w = c.pesos[n] or 0
-				w = w + ((quer[n] and 1 or 0) - w) * math.min(1, dt * P.POSE)
-				if w < 0.005 and not quer[n] then w = 0 end
+				local w, q = c.pesos[n] or 0, quer[n] or 0 -- peso pedido: true ou de 0 a 1
+				if q == true then q = 1 end
+				w = w + (q - w) * math.min(1, dt * P.POSE)
+				if w < 0.005 and q == 0 then w = 0 end
 				c.pesos[n] = w
 				ativo = ativo or w > 0
 			end
 			if ativo then
-				local v = c.hrp.AssemblyLinearVelocity
+				local v = eFigura(plr) and Vector3.new() or c.hrp.AssemblyLinearVelocity
 				local vel = Vector3.new(v.X, 0, v.Z).Magnitude
 				local finais, desce = {}, 0
 				for _, n in ipairs(ORDEM) do
@@ -141,7 +161,7 @@ local function iluminar(plr, c, dt)
 	local cab = c.ch:FindFirstChild("Head")
 	local f = cab and cab:FindFirstChild("Feixe")
 	local l = f and f:FindFirstChildWhichIsA("SpotLight")
-	local mao = c.ch:FindFirstChild("RightHand") or c.ch:FindFirstChild("Right Arm")
+	local mao = c.ch:FindFirstChild(plr:GetAttribute("Canhoto") and "LeftHand" or "RightHand") or c.ch:FindFirstChild("Right Arm")
 	local forca = PP.falha(plr:GetAttribute("Bateria"), t + plr.UserId % 7, Estado.config.reduzir)
 	if ligada and mao and not eFora and not meuEmPrimeira then
 		if not c.lanterna then
@@ -168,8 +188,8 @@ local function iluminar(plr, c, dt)
 		local liga = ligada and not meuEmPrimeira and not eFora
 		if l.Enabled ~= liga then l.Enabled = liga end
 		if liga then
-			l.Brightness = LT.BRILHO * forca
-			l.Shadows = Estado.qualidade().sombras >= 6
+			l.Brightness = LT.BRILHO * forca * (eFigura(plr) and FG.BRILHO or 1)
+			l.Shadows = not eFigura(plr) and Estado.qualidade().sombras >= 6
 			local quer = plr:GetAttribute("Olhar")
 			if typeof(quer) ~= "Vector3" or quer.Magnitude < 0.5 then quer = c.hrp.CFrame.LookVector end
 			c.olhar = c.olhar and c.olhar:Lerp(quer, math.min(1, dt * 9)) or quer
@@ -178,12 +198,36 @@ local function iluminar(plr, c, dt)
 	end
 end
 
+--- figura: vira o corpo para onde olha, surge do escuro aos poucos e se desfaz quando quebra
+local function figurar(plr, c, dt)
+	local o = plr:GetAttribute("Olhar")
+	if typeof(o) == "Vector3" and math.abs(o.X) + math.abs(o.Z) > 0.05 then
+		local cf = c.hrp.CFrame
+		local d = (math.atan2(-o.X, -o.Z) - math.atan2(-cf.LookVector.X, -cf.LookVector.Z) + math.pi) % (2 * math.pi) - math.pi
+		if math.abs(d) > 0.004 then c.hrp.CFrame = cf * CFrame.Angles(0, math.clamp(d, -FG.GIRO * dt, FG.GIRO * dt), 0) end
+	end
+	local quer = plr:GetAttribute("Quebrou") and 1 or 0
+	c.some = c.some or 1
+	if c.some ~= quer or not c.vestida then
+		c.some = quer > c.some and math.min(1, c.some + dt * 2) or math.max(quer, c.some - dt / FG.SURGE_S)
+		c.vestida = c.some == quer
+		for _, p in ipairs(c.ch:GetDescendants()) do if p:IsA("BasePart") or p:IsA("Decal") then p.LocalTransparencyModifier = c.some end end
+	end
+	if not c.halo then -- contorno frio e fraco, igual em todas: ninguém precisa adivinhar no breu
+		local h, H = Instance.new("PointLight"), FG.HALO
+		h.Name, h.Range, h.Brightness, h.Color, h.Shadows = "Halo", H.ALCANCE, 0, Color3.fromRGB(H.COR[1], H.COR[2], H.COR[3]), false
+		h.Parent = c.hrp
+		c.halo = h
+	end
+	c.halo.Brightness = FG.HALO.BRILHO * (1 - c.some)
+end
+
 --- cada quadro, depois da câmera
 function C.passo(dt)
-	for _, plr in ipairs(Players:GetPlayers()) do
+	for _, plr in ipairs(todos()) do
 		local c = pegar(plr)
 		if c then
-			andar(plr, c, dt)
+			if eFigura(plr) then figurar(plr, c, dt) else andar(plr, c, dt) end
 			iluminar(plr, c, dt)
 		end
 	end
@@ -201,6 +245,17 @@ end
 function C.iniciar()
 	RunService.Stepped:Connect(function(_, dt) C.dobrar(dt) end)
 	Players.PlayerRemoving:Connect(largar)
+	local function chegou(m)
+		if figuras[m] then return end
+		figuras[m] = { Character = m, UserId = 0, GetAttribute = function(_, k) return m:GetAttribute(k) end }
+	end
+	CollectionService:GetInstanceAddedSignal("Reflexo"):Connect(chegou)
+	CollectionService:GetInstanceRemovedSignal("Reflexo"):Connect(function(m)
+		if not figuras[m] then return end
+		largar(figuras[m])
+		figuras[m] = nil
+	end)
+	for _, m in ipairs(CollectionService:GetTagged("Reflexo")) do chegou(m) end
 end
 
 return C

@@ -1,9 +1,9 @@
 -- Capitulo: as regras do Capítulo 1, "Entraram quatro", PURAS (Story: FACELESS-SISTEMAS). O servidor (Modules/Partida) valida distância e
 -- estado do jogador, chama estas funções e muda o mundo conforme o que elas devolvem. Tudo é sorteado no começo e fica só no servidor.
 --   chave -> energia (2 geradores) -> fusiveis (3 de quartos sorteados, na caixa do saguão) -> gravacoes (3 fitas dão o código)
---   -> codigo (teclado do elevador) -> elevador (desce) -> fuga (segurar a alavanca, abrir o portão, cruzar a rampa) -> fim
+--   -> codigo (teclado do elevador) -> imitacao (apontar o reflexo falso no saguão) -> elevador (desce) -> fuga (segurar a alavanca, abrir o portão, cruzar a rampa) -> fim
 local C = {}
-C.ETAPAS = { "chave", "energia", "fusiveis", "gravacoes", "codigo", "elevador", "fuga", "fim" }
+C.ETAPAS = { "chave", "energia", "fusiveis", "gravacoes", "codigo", "imitacao", "elevador", "fuga", "fim" }
 C.INDICE = {}
 for i, e in ipairs(C.ETAPAS) do C.INDICE[e] = i end
 
@@ -108,7 +108,7 @@ function C.viuFita(cap, i, cfg)
 	return cap.codigo[i], i == cfg.GRAVACOES and avancar(cap, "codigo") or nil
 end
 
---- teclado do elevador: lista de dígitos -> "elevador" | nil, motivo ("errado" conta e faz barulho)
+--- teclado do elevador: lista de dígitos -> "imitacao" | nil, motivo ("errado" conta e faz barulho)
 function C.digitar(cap, digitos)
 	if cap.etapa ~= "codigo" then return nil, "etapa" end
 	if type(digitos) ~= "table" or #digitos ~= #cap.codigo then return nil, "invalido" end
@@ -118,6 +118,13 @@ function C.digitar(cap, digitos)
 			return nil, "errado"
 		end
 	end
+	return avancar(cap, "imitacao")
+end
+
+--- a etapa do saguão acabou: certo = alguém apontou a imitação (vale prêmio); senão o elevador abre assim mesmo -> "elevador" | nil
+function C.identificar(cap, certo)
+	if cap.etapa ~= "imitacao" then return nil end
+	cap.descobriu = certo == true
 	return avancar(cap, "elevador")
 end
 

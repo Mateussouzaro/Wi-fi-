@@ -1,5 +1,6 @@
--- FACELESS-SISTEMAS: o que está pronto e DESLIGADO na etapa 1: gamepasses (sem id não existem), a imitação e os capítulos 2 a 5. O teste prova
--- as duas coisas: que hoje nada disso aparece e que, ligado, funciona sem confiar no cliente.
+-- FACELESS-SISTEMAS: o que está pronto e DESLIGADO: gamepasses (sem id não existem) e os capítulos 2 a 5. O teste prova as duas coisas: que hoje
+-- nada disso aparece e que, ligado, funciona sem confiar no cliente. No fim, a imitação que aparece para quem se afastou do grupo (ligada; a etapa
+-- do saguão está em test_reflexos).
 dofile("tests/dupla.lua")
 local RS = game:GetService("ReplicatedStorage")
 local Config, Ids, Textos = require(RS.Shared.Config), require(RS.Shared.Ids), require(RS.Shared.Textos)
@@ -8,7 +9,7 @@ local Modulos = game:GetService("ServerStorage").Modules
 
 -- 1. hoje: nada ligado
 check(#Regra.ativos(Ids.passes) == 0, "nenhum gamepass configurado")
-check(Config.IMITACAO.LIGADA == false, "imitação desligada")
+check(Config.IMITACAO.LIGADA == true, "imitação ligada")
 for n = 1, 5 do check(Capitulos.aberto(n) == (n == 1), "capítulo " .. n .. (n == 1 and " aberto" or " fechado")) end
 
 -- 2. passes: só id de verdade conta, e só o Roblox concede
@@ -53,7 +54,7 @@ check(not P.tem(leo, "vip") and P.diag.falhas == 4, "Roblox fora do ar: desiste 
 
 -- 3. o jogo de hoje não mostra loja; com um id de verdade o botão aparece e quem cobra é a janela do Roblox
 DUPLA.subir({ outros = 1 })
-check(ctx.passes ~= nil and #ctx.passes.ativos == 0 and ctx.imitacao == nil, "servidor sobe com tudo desligado")
+check(ctx.passes ~= nil and #ctx.passes.ativos == 0 and ctx.imitacao ~= nil, "servidor sobe sem passes e com a imitação")
 local Menus, Paineis, Estado = CLI("Menus"), CLI("Paineis"), CLI("Estado")
 JOGAR(12.5)
 Menus.loja()
@@ -92,7 +93,8 @@ check(Imitacao.lugar(a, pontos, C, function(_, p) return p.X < 40 end) == pontos
 check(Imitacao.lugar(a, pontos, C, function() return false end) == nil, "sem visão não aparece")
 local agora, enviados, provocou, alvos = 1000, {}, 0, { a, b }
 local pasta = Instance.new("Folder")
-local I = Imitacao.criar({ agora = function() return agora end, rng = function() return 0.5 end, spawn = function(f) f() end, alvos = function() return alvos end, porId = function(id) return { UserId = id } end,
+local quieto = false
+local I = Imitacao.criar({ quieto = function() return quieto end, agora = function() return agora end, rng = function() return 0.5 end, spawn = function(f) f() end, alvos = function() return alvos end, porId = function(id) return { UserId = id } end,
 	pontos = pontos, pasta = pasta, linha = function() return true end, enviar = function(id, ev) table.insert(enviados, { id, ev }) end, provocar = function() provocou = provocou + 1 end,
 	corpo = function()
 		local m = Instance.new("Model")
@@ -102,11 +104,13 @@ local I = Imitacao.criar({ agora = function() return agora end, rng = function()
 		return m
 	end })
 agora = agora + C.PAUSA + 1
+C.LIGADA = false
 I.passo()
 check(I.ativa == nil, "desligada: nada acontece mesmo na hora certa")
 C.LIGADA = true
 I.passo()
-check(I.ativa ~= nil and #pasta:GetChildren() == 1 and #enviados == 1 and enviados[1][1] == 1 and enviados[1][2].id == 2, "ligada: a cópia do colega aparece só para a vítima ouvir")
+check(I.ativa ~= nil and I.ativa.modelo:HasTag("Reflexo") and I.ativa.modelo:GetAttribute("Lanterna") == false and I.ativa.modelo.HumanoidRootPart.Anchored, "de pé, sem lanterna, animada pelo cliente")
+check(#pasta:GetChildren() == 1 and #enviados == 1 and enviados[1][1] == 1 and enviados[1][2].id == 2, "ligada: a cópia do colega aparece só para a vítima ouvir")
 local frase = enviados[1][2].i
 agora = agora + C.REPETE + 0.1
 I.passo()
@@ -121,7 +125,12 @@ check(I.ativa ~= nil, "volta depois da pausa")
 b.pos = pontos[3] + Vector3.new(5, 0, 0)
 I.passo()
 check(I.ativa == nil and provocou == 1, "o colega de verdade chega: some sem castigo")
-C.LIGADA = false
+b.pos = Vector3.new(90, 14, 0)
+agora = agora + C.PAUSA + 6
+I.passo()
+quieto = true
+I.passo()
+check(I.ativa == nil and #pasta:GetChildren() == 0 and provocou == 1, "durante a etapa do saguão ela não aparece")
 -- no aparelho: a fala é rotulada como do jogo
 FIRE(ctx.remotos.Evento.OnClientEvent, { tipo = "imitacao", id = COLEGAS[1].UserId, i = 1 })
 check(VEJO("MENSAGEM DO JOGO") ~= nil and VEJO("Colega1") ~= nil, "a fala aparece rotulada como mensagem do jogo")

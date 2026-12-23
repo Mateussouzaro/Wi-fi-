@@ -256,9 +256,52 @@ D.FUNDOS = { -- onde ele pode "aparecer no fundo do corredor": posição e para 
 	{ id = "oeste", sala = "corredor_a", x = -26, z = -5, r = "L" }, { id = "leste", sala = "corredor_a", x = 76, z = -4.6, r = "O" }, { id = "norte", sala = "corredor_b", x = 75, z = -56, r = "S" }, { id = "mezanino", sala = "saguao", x = 22.8, z = 17.6, y = 14, r = "S" },
 	{ id = "tecnico", sala = "tecnico_a", x = 4, z = -5, r = "L" }, { id = "tecnico_norte", sala = "tecnico_b", x = 65, z = -56, r = "S" }, { id = "mezanino_o", sala = "saguao", x = -25, z = 17.4, y = 14, r = "S" },
 }
+-- onde os reflexos ficam de pé na etapa do saguão: piso livre, à vista de quem está na frente do elevador 2, a 6 studs ou mais um do outro
+D.REFLEXOS = {
+	{ sala = "saguao", x = 11, z = 36 }, { sala = "saguao", x = 18, z = 33 }, { sala = "saguao", x = 24.5, z = 31.5 }, { sala = "saguao", x = 12.5, z = 29.5 }, { sala = "saguao", x = 5, z = 30 },
+	{ sala = "saguao", x = 21, z = 26 }, { sala = "saguao", x = 20, z = 20 }, { sala = "saguao", x = 7, z = 23 }, { sala = "saguao", x = 19.5, z = 39.8 },
+}
 -- passagens de manutenção: só ele cabe. Entra de quatro por uma boca (vão com boca = true, sempre trancado) e sai pela outra
 D.PASSAGENS = { { id = "poco", bocas = { "manutencao", "manutencao_s" } } }
 D.MONSTRO = { inicio = { sala = "corredor_b", x = 75, z = -50 }, final = { sala = "tecnico_a", x = 55, z = -5 } }
 D.SAIDA = { x = 141, z0 = 10, z1 = 30 } -- cruzar x = 141 na rampa = escapou
+
+---------------------------------------------------------------------------------------------- reservas da etapa 2b
+-- Lugar guardado para o que ainda não existe. NADA aqui é montado: tests/test_reservas.lua soma isto à planta de hoje, prova que tudo cabe e que
+-- nenhuma peça do hotel invade. Na 2b: juntar AMBIENTES e VAOS às listas de cima, tirar o "fora" dos vãos de ABRIR e aplicar MOVER.
+-- Os acabamentos são provisórios (os do kit de hoje).
+D.RESERVAS = {
+	AMBIENTES = {
+		{ id = "restaurante", nome = "Restaurante", en = "Restaurant", x0 = -80, z0 = -20, x1 = -30, z1 = 20, y = 0, alt = 12, parede = "saguao", piso = "taco", teto = "teto_madeira", luz = "terreo", som = "madeira" },
+		{ id = "cozinha", nome = "Cozinha", en = "Kitchen", x0 = -70, z0 = -50, x1 = -30, z1 = -20, y = 0, alt = 12, parede = "tecnico", piso = "lajota", teto = "concreto", luz = "terreo", som = "azulejo" },
+		{ id = "lavanderia", nome = "Lavanderia", en = "Laundry", x0 = -35, z0 = -50, x1 = 0, z1 = -20, y = -14, alt = 12, parede = "tecnico", piso = "lajota", teto = "concreto", luz = "subsolo", som = "azulejo" },
+		{ id = "laboratorio", nome = "Laboratório", en = "Laboratory", x0 = 25, z0 = -75, x1 = 60, z1 = -40, y = -14, alt = 12, parede = "tecnico", piso = "lajota", teto = "concreto", luz = "subsolo", som = "azulejo" },
+	},
+	ABRIR = { "restaurante", "laboratorio" }, -- portas que já existem e hoje dão para fora
+	VAOS = {
+		{ id = "cozinha_o", eixo = "z", pos = -20, c = -60, y = 0, tipo = "porta", porta = "porta_servico", frente = "S", placa = "COZINHA" },
+		{ id = "cozinha_l", eixo = "z", pos = -20, c = -40, y = 0, tipo = "porta", porta = "porta_servico", frente = "S", placa = "COZINHA" },
+		{ id = "rest_servico", eixo = "x", pos = -30, c = -5, y = 0, tipo = "porta", porta = "porta_servico", frente = "O", tranca = "chave", placa = "SÓ FUNCIONÁRIOS" }, -- patamar da escada de serviço
+		{ id = "lavanderia", eixo = "x", pos = 0, c = -30, y = -14, tipo = "porta", porta = "porta_servico", frente = "L", placa = "LAVANDERIA" },
+		{ id = "lab_secreta", eixo = "z", pos = -40, c = 35, y = -14, tipo = "porta", semFolha = true, secreta = "guarda_roupa" }, -- fundo falso do guarda-roupa do porão
+		{ id = "q106_107", eixo = "x", pos = 55, c = 15, y = 14, tipo = "porta", semFolha = true, secreta = "mural_jornais" }, -- atrás do mural do jornalista; papel de parede rasgado no 107
+	},
+	-- caixa de 5 x 5 (vão livre de 4,5); y = piso; pontos no eixo do duto. Só se anda agachado: a colisão agachada precisa cair para menos de 4,4
+	DUTOS = {
+		LADO = 5,
+		BOCAS = { { id = "duto_cozinha", amb = "cozinha", eixo = "x", pos = -30, c = -25, y = 0 }, { id = "duto_seguranca", amb = "seguranca", eixo = "z", pos = 0, c = 50, y = 0 },
+			{ id = "duto_lavanderia", amb = "lavanderia", eixo = "z", pos = -20, c = -30, y = -14 } },
+		TRECHOS = {
+			{ id = "duto_cozinha", { -30, 0, -25 }, { 5, 0, -25 }, { 5, 0, -15 } },
+			{ id = "duto_seguranca", { 5, 0, -15 }, { 5, 0, -5 }, { 50, 0, -5 }, { 50, 0, 0 } },
+			{ id = "duto_lavanderia", { 5, 0, -15 }, { -2.5, 0, -15 }, { -27.5, -14, -15 }, { -30, -14, -15 }, { -30, -14, -20 } },
+		},
+	},
+	-- móveis de hoje que saem da frente: { ambiente, chave, mudança } (false = vira o disfarce da passagem)
+	MOVER = {
+		{ "escada_servico", "extintor", { lado = "N", c = -26.2 } }, { "porao", "guarda_roupa", false }, { "q106", "mural_jornais", false }, { "q106", "caixas", { u = 7.6 } },
+		{ "q107", "cama_casal", { c = 20.2 } }, { "q107", "quadro_a", { c = 20.2, y = 8.4 } }, { "q107", "malas", { u = 2.3, p = 14.4, r = 90, y = 9 } }, -- em cima do guarda-roupa
+	},
+}
 
 return D

@@ -317,6 +317,20 @@ function Monstro.criar(ctx)
 		end
 		return true
 	end
+	--- surge neste ponto, encara quem estiver mais perto, grita parado por s segundos e só então corre (a imitação que ninguém achou)
+	function S.surgir(pos, s)
+		if S.ia.estado == "OCULTO" then S.acordar() end
+		espreita.largar()
+		limpar()
+		saltar(pos)
+		if not S.provocar() then return false end
+		local ate = ctx.agora() + s
+		S.acao, S.pausaAte, S.gritoAte, S.proxArranque = "grito", ate, ate, ate + 4
+		virar(S.ia.ultimoVisto)
+		colocar()
+		ctx.evento({ tipo = "grito", pos = S.pos, alvo = S.ia.alvo })
+		return true
+	end
 	function S.acordar()
 		IA.acordar(S.ia, ctx.agora())
 		attr("Oculto", false)

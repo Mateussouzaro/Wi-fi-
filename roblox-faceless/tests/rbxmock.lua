@@ -933,6 +933,28 @@ function Inst.GetTagged(_, t)
 	for _, o in ipairs(game:GetDescendants()) do if rawget(o, "_p")._tags and rawget(o, "_p")._tags[t] then table.insert(r, o) end end
 	return r
 end
+-- como no Roblox: os sinais disparam quando o objeto etiquetado entra no jogo ou sai dele, com toda a árvore dele
+local gravar = meta.__newindex
+local function percorrer(o, sinais)
+	for t in pairs(rawget(o, "_p")._tags or {}) do if sinais[t] then FIRE(sinais[t], o) end end
+	for _, c in ipairs(rawget(o, "_c")) do percorrer(c, sinais) end
+end
+meta.__newindex = function(o, k, v)
+	if k ~= "Parent" or (next(TAG_ADD) == nil and next(TAG_DEL) == nil) then return gravar(o, k, v) end
+	local antes = noJogo(o)
+	gravar(o, k, v)
+	local agora = noJogo(o)
+	if antes ~= agora then percorrer(o, agora and TAG_ADD or TAG_DEL) end
+end
+-- a cópia tem etiquetas próprias e nenhuma conexão do original
+local clonar = Inst.Clone
+function Inst.Clone(o, mapa)
+	local c = clonar(o, mapa)
+	local p = rawget(c, "_p")
+	if p._tags then p._tags = table.clone and table.clone(p._tags) or copia(p._tags) end
+	for k in pairs(EVENTS) do p[k] = nil end
+	return c
+end
 function Inst.GetInstanceAddedSignal(_, t) return sinalTag(TAG_ADD, t) end
 function Inst.GetInstanceRemovedSignal(_, t) return sinalTag(TAG_DEL, t) end
 -- cliente: propriedades conferidas no API-Dump e sinais que só o aparelho tem (tests/cliente_mock.lua usa)

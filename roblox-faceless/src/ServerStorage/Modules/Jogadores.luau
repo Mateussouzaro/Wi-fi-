@@ -5,6 +5,19 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local Config = require(Shared.Config)
 local Inventario = require(Shared.Inventario)
 
+--- a luz da lanterna na cabeça de um corpo (a que os colegas veem); cada cliente vira este ponto para onde a pessoa olha (atributo Olhar)
+function J.feixe(ch, sombra)
+	local cab, LT = ch:FindFirstChild("Head"), Config.LANTERNA
+	if not cab or cab:FindFirstChild("Feixe") then return end
+	local a = Instance.new("Attachment")
+	a.Name, a.Position = "Feixe", Vector3.new(0.5, -0.3, -0.8)
+	a.Parent = cab
+	local l = Instance.new("SpotLight")
+	l.Name, l.Face, l.Range, l.Angle, l.Brightness = "Lanterna", Enum.NormalId.Front, LT.ALCANCE, LT.ANGULO, LT.BRILHO
+	l.Color, l.Shadows, l.Enabled = Color3.fromRGB(LT.COR[1], LT.COR[2], LT.COR[3]), sombra, false
+	l.Parent = a
+end
+
 --- ctx = { agora(), estado(plr) -> string, aviso(plr, chave) }
 function J.criar(ctx)
 	local CJ, LT, CR, AU = Config.JOGADOR, Config.LANTERNA, Config.RESPIRAR, Config.MONSTRO.AUDICAO
@@ -47,16 +60,7 @@ function J.criar(ctx)
 	function S.preparar(plr)
 		local ch, hum = partes(plr)
 		if not ch then return end
-		local cab = ch:FindFirstChild("Head")
-		if cab and not cab:FindFirstChild("Feixe") then
-			local a = Instance.new("Attachment") -- cada cliente vira este ponto para onde a pessoa olha (atributo Olhar)
-			a.Name, a.Position = "Feixe", Vector3.new(0.5, -0.3, -0.8)
-			a.Parent = cab
-			local l = Instance.new("SpotLight")
-			l.Name, l.Face, l.Range, l.Angle, l.Brightness = "Lanterna", Enum.NormalId.Front, LT.ALCANCE, LT.ANGULO, LT.BRILHO
-			l.Color, l.Shadows, l.Enabled = Color3.fromRGB(LT.COR[1], LT.COR[2], LT.COR[3]), true, false
-			l.Parent = a
-		end
+		J.feixe(ch, true)
 		if hum then
 			hum.WalkSpeed, hum.UseJumpPower, hum.JumpHeight = CJ.ANDAR, false, CJ.PULO
 			hum.BreakJointsOnDeath, hum.RequiresNeck = false, false

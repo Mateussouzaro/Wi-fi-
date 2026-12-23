@@ -1,10 +1,81 @@
--- Imitacao: ele com a aparência de um colega (Story: FACELESS-SISTEMAS). DESLIGADA em Config.IMITACAO.LIGADA: é da etapa 2; aqui fica a
--- estrutura pronta e testada. Usa a HumanoidDescription do corpo do colega; nunca a voz nem o chat de ninguém: as falas são textos do jogo e o
--- aparelho mostra com o rótulo MENSAGEM DO JOGO. Sinais para descobrir: parado, sem lanterna, sem som de passo, repetindo a mesma frase.
+-- Imitacao: ele com a aparência de um colega (Story: FACELESS-SISTEMAS; liga em Config.IMITACAO.LIGADA). Aqui ficam o corpo copiado, usado também
+-- pela etapa do saguão (Modules/Reflexos), e a aparição para quem se afastou do grupo. Usa a HumanoidDescription do colega; nunca a voz nem o chat
+-- de ninguém: as falas são textos do jogo e o aparelho mostra com o rótulo MENSAGEM DO JOGO. Sinais: parado, sem lanterna, sem som de passo,
+-- repetindo a mesma frase.
 local Imitacao = {}
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local FRASES = 3 -- imita_1..3 em Shared/Textos
+
+local function pedir(descricao) return Players:CreateHumanoidModelFromDescriptionAsync(descricao, Enum.HumanoidRigType.R15, Enum.AssetTypeVerification.Default) end
+--- o personagem como está agora, sem esperar o Roblox -> Model | nil
+function Imitacao.copia(plr)
+	local ok, m = pcall(function()
+		local ch = plr.Character
+		local antes = ch.Archivable
+		ch.Archivable = true
+		local c = ch:Clone()
+		ch.Archivable = antes
+		return c
+	end)
+	return ok and m or nil
+end
+--- corpo com a aparência da pessoa: pela HumanoidDescription; se o Roblox recusar, cópia do personagem; por último um hóspede sem nada -> Model | nil, como
+function Imitacao.corpo(plr)
+	local ok, m = pcall(function() return pedir(plr.Character:FindFirstChildOfClass("Humanoid"):GetAppliedDescription()) end)
+	if ok and m then return m, "descricao" end
+	m = Imitacao.copia(plr)
+	if m then return m, "copia" end
+	ok, m = pcall(function() return pedir(Instance.new("HumanoidDescription")) end)
+	return ok and m or nil, "neutro"
+end
+
+--- põe os pés no ponto (piso), de frente para alguém
+function Imitacao.por(m, ponto, para)
+	local hum, raiz = m:FindFirstChildOfClass("Humanoid"), m:FindFirstChild("HumanoidRootPart")
+	local alt = hum and hum.RigType == Enum.HumanoidRigType.R15 and hum.HipHeight + raiz.Size.Y / 2 or 3
+	local cf = CFrame.lookAt(ponto + Vector3.new(0, alt, 0), Vector3.new(para.X, ponto.Y + alt, para.Z))
+	m:PivotTo(cf * raiz.CFrame:ToObjectSpace(m:GetPivot()))
+	return raiz
+end
+--- deixa o corpo de pé no mundo: raiz presa, sem colisão, sem nome em cima, sem scripts; a etiqueta Reflexo faz cada cliente animar e iluminar -> raiz
+function Imitacao.figura(m, ponto, para)
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") then p.CanCollide, p.CanTouch, p.CanQuery, p.Anchored = false, false, false, p.Name == "HumanoidRootPart"
+		elseif p:IsA("LuaSourceContainer") or p:IsA("Sound") or p:IsA("ForceField") or p:IsA("ProximityPrompt") then p:Destroy() end
+	end
+	local hum = m:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType, hum.HealthDisplayType = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff -- sem nome: é um dos sinais
+		hum.EvaluateStateMachine = false -- não anda, não cai e não religa a colisão
+	end
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	require(script.Parent.Jogadores).feixe(m, false)
+	for k, v in pairs({ Estado = "vivo", Bateria = 100, Lanterna = false, Agachado = false }) do m:SetAttribute(k, v) end
+	CollectionService:AddTag(m, "Reflexo")
+	return Imitacao.por(m, ponto, para)
+end
+--- o rosto some: uma casca lisa por cima da cabeça (o cabelo fica)
+function Imitacao.alisar(m)
+	local cab = m:FindFirstChild("Head")
+	if not cab then return nil end
+	for _, d in ipairs(cab:GetChildren()) do if d:IsA("Decal") then d:Destroy() end end
+	local c = Instance.new("Part")
+	c.Name, c.Shape, c.Material, c.Color = "RostoLiso", Enum.PartType.Ball, Enum.Material.SmoothPlastic, Color3.fromRGB(198, 186, 170)
+	c.CanCollide, c.CanQuery, c.CanTouch, c.Massless = false, false, false, true
+	local s = cab.Size
+	c.Size = Vector3.new(1, 1, 1) * math.max(s.X, s.Y, s.Z)
+	local forma = Instance.new("SpecialMesh") -- oval, um pouco maior que a cabeça
+	forma.MeshType, forma.Scale = Enum.MeshType.Sphere, Vector3.new(s.X, s.Y, s.Z) / c.Size.X * 1.09
+	forma.Parent = c
+	c.CFrame = cab.CFrame
+	local w = Instance.new("WeldConstraint")
+	w.Part0, w.Part1 = cab, c
+	w.Parent = c
+	c.Parent = m
+	return c
+end
 
 --- quem está mais isolado e o colega mais distante dessa pessoa -> vítima, copiado (nil = ninguém está sozinho o bastante)
 function Imitacao.escolher(alvos, C)
@@ -33,15 +104,12 @@ function Imitacao.lugar(vitima, pontos, C, linha)
 	return melhor
 end
 
---- ctx = { agora, rng, spawn, alvos(), porId(id), pontos = { Vector3 }, pasta, linha(a, b), enviar(id, ev), provocar(), corpo(plr) (testes) }
+--- ctx = { agora, rng, spawn, alvos(), porId(id), pontos = { Vector3 }, pasta, linha(a, b), enviar(id, ev), provocar(), quieto() (a etapa do saguão está no ar),
+---   corpo(plr) (testes) }
 function Imitacao.criar(ctx)
 	local C = Config.IMITACAO
 	local S = { ativa = nil, proxima = ctx.agora() + C.PAUSA, diag = { vezes = 0, descobertas = 0, falhas = 0 } }
-	local corpo = ctx.corpo or function(plr)
-		local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-		local d = hum and hum:GetAppliedDescription()
-		return d and Players:CreateHumanoidModelFromDescriptionAsync(d, Enum.HumanoidRigType.R15, Enum.AssetTypeVerification.Default)
-	end
+	local corpo = ctx.corpo or Imitacao.corpo
 	local function falar() ctx.enviar(S.ativa.vitima, { tipo = "imitacao", id = S.ativa.copia, i = S.ativa.frase }) end
 	function S.sumir(motivo)
 		local a = S.ativa
@@ -61,14 +129,9 @@ function Imitacao.criar(ctx)
 			S.diag.falhas = S.diag.falhas + 1
 			return false
 		end
-		for _, p in ipairs(m:GetDescendants()) do
-			if p:IsA("BasePart") then p.CanCollide, p.CanTouch, p.CanQuery, p.Anchored = false, false, false, p.Name == "HumanoidRootPart" end
-		end
-		local hum = m:FindFirstChildOfClass("Humanoid")
-		if hum then hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end -- sem nome em cima: é um dos sinais
+		Imitacao.figura(m, ponto, vitima.pos)
 		m.Name = "Imitacao"
 		S.ativa = { modelo = m, vitima = vitima.id, copia = copia.id, ponto = ponto, ate = ctx.agora() + C.DUR, fala = ctx.agora() + C.REPETE, frase = math.floor(ctx.rng() * FRASES) + 1 }
-		m:PivotTo(CFrame.lookAt(ponto + Vector3.new(0, 3, 0), Vector3.new(vitima.pos.X, ponto.Y + 3, vitima.pos.Z)))
 		m.Parent = ctx.pasta
 		S.diag.vezes = S.diag.vezes + 1
 		falar()
@@ -79,6 +142,7 @@ function Imitacao.criar(ctx)
 		if not C.LIGADA then return end
 		local agora, alvos = ctx.agora(), ctx.alvos()
 		local a = S.ativa
+		if ctx.quieto and ctx.quieto() then return S.sumir("etapa") end
 		if a then
 			local v = nil
 			for _, x in ipairs(alvos) do
@@ -86,6 +150,7 @@ function Imitacao.criar(ctx)
 			end
 			if not v or agora > a.ate then return S.sumir("tempo") end
 			if (v.pos - a.ponto).Magnitude < C.PERTO then return S.sumir("perto") end
+			a.modelo:SetAttribute("Olhar", (v.pos - a.ponto - Vector3.new(0, 3, 0)).Unit) -- vira o corpo inteiro, sem dar um passo
 			if agora > a.fala then
 				a.fala = agora + C.REPETE
 				falar() -- a mesma frase, igualzinha

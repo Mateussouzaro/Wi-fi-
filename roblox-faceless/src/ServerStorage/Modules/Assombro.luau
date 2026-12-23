@@ -128,7 +128,7 @@ function Assombro.criar(ctx)
 
 	--- 10 Hz
 	function S.passo()
-		if not S.st then return end
+		if not S.st or ctx.Roteiro.quieto() then return end
 		local alvos, js, porId = ctx.alvos(), {}, {}
 		local mo = ctx.Monstro
 		S.perseguindo = mo.ia.estado == "CHASE"

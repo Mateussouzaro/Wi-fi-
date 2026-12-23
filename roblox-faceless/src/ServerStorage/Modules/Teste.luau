@@ -71,6 +71,13 @@ function Teste.instalar(SS, H)
 	function C.monstroRondar(id) ctx.monstro.rondar(id) return true end
 	function C.monstroApagar() return ctx.monstro.apagar() end
 	function C.monstroEspreita(tipo, id, s) return ctx.monstro.pedirEspreita(tipo, id, s) end
+	--- a etapa do saguão: { fase, diag, figuras = { { dono, falso, pos, modelo, lanterna, agachado } } } e apontar uma delas
+	function C.reflexos()
+		local x, t = ctx.roteiro.reflexos, {}
+		for i, f in ipairs(x.st and x.st.figuras or {}) do t[i] = { dono = f.dono, falso = f.falso, pos = f.pos, modelo = f.modelo, lanterna = f.lanterna, agachado = f.agachado } end
+		return { fase = x.fase(), diag = x.diag, erros = x.st and x.st.erros, figuras = t }
+	end
+	function C.reflexoApontar(id, i) return ctx.roteiro.usar(falsos[id], "reflexo", i) end
 	function C.recomecar() ctx.partida.recomecar() return true end
 	function C.assombro(nome, id)
 		for _, a in ipairs(ctx.partida.alvos()) do if a.id == id then

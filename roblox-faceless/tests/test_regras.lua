@@ -42,7 +42,9 @@ for s = 1, 200 do
 	end
 	local errado = { c.codigo[1] % 9 + 1, c.codigo[2], c.codigo[3] }
 	check(select(2, Cap.digitar(c, errado)) == "errado" and c.erros == 1 and select(2, Cap.digitar(c, "379")) == "invalido", "código errado conta")
-	check(Cap.digitar(c, { c.codigo[1], c.codigo[2], c.codigo[3] }) == "elevador", "código certo")
+	check(Cap.identificar(c, true) == nil and Cap.digitar(c, { c.codigo[1], c.codigo[2], c.codigo[3] }) == "imitacao", "código certo")
+	check(Cap.desceu(c) == nil and Cap.resumo(c, CC).texto == "obj_imitacao", "o elevador não desce antes de acharem a imitação")
+	check(Cap.identificar(c, n % 2 == 0) == "elevador" and c.descobriu == (n % 2 == 0) and Cap.identificar(c, true) == nil, "achando ou não, o elevador abre uma vez")
 	check(Cap.desceu(c) == "fuga", "desceu")
 	local p, ab = Cap.alavanca(c, true, (n == 1 and CC.PORTAO_SOLO or CC.PORTAO_S) / 2, CC)
 	check(near(p, 0.5, 1e-6) and not ab, "portão pela metade")

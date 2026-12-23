@@ -19,6 +19,7 @@ return function(N)
 		H.diagnostico.erros = {}
 	end
 	local function botao(id)
+		if typeof(id) == "Instance" then return id end -- o próprio botão
 		local s = R.itens.soltos[id]
 		return s and s.modelo:FindFirstChild("Ponto").Prompt or R.itens.fixos[id].prompt
 	end
@@ -31,7 +32,7 @@ return function(N)
 		b.Style = Enum.ProximityPromptStyle.Custom
 		FIRE(PPS.PromptShown, b)
 		QUADRO()
-		if verbo then check(VEJO(require(game:GetService("ReplicatedStorage").Shared.Textos).alto(L("ac_" .. verbo))) ~= nil, "placa de usar diz '" .. L("ac_" .. verbo) .. "' em " .. id) end
+		if verbo then check(VEJO(require(game:GetService("ReplicatedStorage").Shared.Textos).alto(L("ac_" .. verbo))) ~= nil, "placa de usar diz '" .. L("ac_" .. verbo) .. "' em " .. tostring(id)) end
 		USAR(b, EU)
 		FIRE(PPS.PromptHidden, b)
 	end
@@ -165,10 +166,60 @@ return function(N)
 	JOGAR(2)
 	digitar(c[1], c[2], c[3])
 	JOGAR(0.4)
-	check(R.cap.etapa == "elevador" and TOCOU("elevador_ding") > 0, "código certo chama o elevador")
+	check(R.cap.etapa == "imitacao" and TOCOU("elevador_ding") > 0, "código certo chama o elevador, que não abre ainda")
 	JOGAR(1.2)
 	check(Paineis.qual() == nil, "o teclado fecha sozinho")
 	limpo("no teclado")
+
+	-- 5b. a imitação: quatro reflexos no escuro, um não obedece. EU erra uma vez (só na partida de um) e depois acha
+	local X, RC, Corpos = R.reflexos, Config.IMITACAO.RODA, CLI("Corpos")
+	local function figura(falso) for _, f in ipairs(X.st.figuras) do if f.falso == falso then return f end end end
+	local function noAparelho(f) return Corpos._corpos[Corpos._figuras[f.modelo]] end
+	local function acender(sim) -- EU pela tecla, os colegas pelo pedido deles
+		if (EU:GetAttribute("Lanterna") == true) ~= sim then ENTRADA(true, "F") ENTRADA(false, "F") end
+		for _, p in ipairs(COLEGAS) do ctx.Jogadores.ligar(p, sim) end
+		JOGAR(1)
+	end
+	local function acesa(f) return f.modelo.Head.Feixe:FindFirstChildWhichIsA("SpotLight").Enabled end
+	for i, p in ipairs(todos) do IR(p, Vector3.new(29 - i, 3, 45)) end
+	JOGAR(RC.APAGA + 1)
+	check(X.fase() == "roda" and VEJO(L("reflexo_tit")) ~= nil and VEJO(L("obj_imitacao")) ~= nil, "título e objetivo da etapa")
+	acender(true)
+	for i, f in ipairs(X.st.figuras) do
+		local a = noAparelho(f)
+		check(a ~= nil and a.some == 0 and a.halo ~= nil, "figura " .. i .. " surgiu do escuro neste aparelho")
+		check(f.falso or (acesa(f) and a.lanterna ~= nil), "reflexo " .. i .. " acende com o dono, com a lanterna na mão")
+		check(a.pesos.parado > 0.9, "figura " .. i .. " respira")
+		local o, lv = f.modelo:GetAttribute("Olhar"), f.modelo.HumanoidRootPart.CFrame.LookVector
+		check(Vector3.new(o.X, 0, o.Z).Unit:Dot(Vector3.new(lv.X, 0, lv.Z).Unit) > 0.98, "figura " .. i .. " vira o corpo para quem ela olha")
+	end
+	local antes = acesa(figura(true))
+	acender(false)
+	for _, f in ipairs(X.st.figuras) do check(acesa(f) == (f.falso and antes), "apagou: " .. (f.falso and "o falso fica como estava" or "o reflexo apaga junto")) end
+	acender(true)
+	for _, f in ipairs(X.st.figuras) do check((noAparelho(f).pesos.lanterna_e or 0) > 0.9 == not f.falso, "o reflexo segura a lanterna na mão esquerda, o falso não") end
+	JOGAR(RC.DICA, function() return VEJO(L("reflexo_dica")) ~= nil end)
+	check(VEJO(L("reflexo_dica")) ~= nil, "a dica chega se ninguém apontar")
+	JOGAR(RC.FALA, function() return VEJO(L("imita_rotulo")) ~= nil end)
+	check(VEJO(L("imita_rotulo")) ~= nil and VEJO(ctx.porId(figura(true).dono).DisplayName) ~= nil and TOCOU("sussurro") > 0, "ele fala com o nome do colega, e o texto diz que é mensagem do jogo")
+	limpo("na roda")
+	if N == 1 then
+		local ruim = figura(false)
+		usarEu(ruim.prompt, "apontar")
+		check(ruim.modelo == nil and X.fase() == "castigo", "apontar um reflexo quebra a roda")
+		JOGAR(0.5)
+		check(VEJO(L("reflexo_errado")) ~= nil and VEJO(L("obj_castigo")) ~= nil and TOCOU("lampada_quebra") > 0, "a tela diz que errou e o que fazer")
+		P.r.jogadores[EU.UserId].protegidoAte = MOCK_TIME + 60
+		JOGAR(RC.CASTIGO[1] + RC.VOLTA + RC.APAGA + RC.ESPERA + 2, function() return X.fase() == "roda" and MOCK_TIME > X.st.livre end)
+	end
+	local f = figura(true)
+	usarEu(f.prompt, "apontar")
+	JOGAR(0.4)
+	check(X.fase() == "certo" and VEJO(L("reflexo_certo")) ~= nil and f.modelo:FindFirstChild("RostoLiso") ~= nil, "achou: o rosto some e a tela diz")
+	check((noAparelho(f).pesos.revelado or 0) > 0.5, "o corpo dele se contorce")
+	JOGAR(RC.REVELA + 0.3)
+	check(R.cap.etapa == "elevador" and next(Corpos._figuras) == nil and VEJO(L("obj_elevador")) ~= nil, "o elevador abre e as figuras somem do aparelho")
+	limpo("na imitação")
 
 	-- 6. elevador
 	for i, p in ipairs(todos) do IR(p, Vector3.new(33 + i, 3, 39.5)) end
@@ -218,6 +269,7 @@ return function(N)
 	check(P.r.fase == "FIM" and P.r.resultado == "vitoria", "vitória com todos fora")
 	check(Paineis.qual() == "resultado" and TOCOU("vitoria") > 0, "a conta do hotel aparece com a música")
 	check(VEJO(tostring(ACHAR("fim", EU).total)) ~= nil, "total de fichas na conta")
+	check(VEJO(L("premio_imitacao")) ~= nil, "a conta paga quem achou a imitação")
 	check(loja.dados.j_501 and loja.dados.j_501.fichas > 0, "progresso gravado")
 	limpo("no fim")
 	return { R = R, P = P, M = M }

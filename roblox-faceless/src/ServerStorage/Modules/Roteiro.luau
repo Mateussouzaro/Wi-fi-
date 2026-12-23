@@ -8,9 +8,10 @@ local Cap = require(Shared.Capitulo)
 local Planta = require(Shared.Planta)
 local Modelos = require(script.Parent.Modelos)
 local Itens = require(script.Parent.Itens)
+local Reflexos = require(script.Parent.Reflexos)
 
---- ctx = { H, Portas, Luzes, Jogadores, Monstro, agora, rng, agendar(s, fn), evento(ev), enviar(plr, ev), aviso(plr, chave), jogadores(),
----   vivo(plr) -> bool, emJogo(plr) -> bool, pos(plr), mudou(), aoFugir(plr), aoDocumento(plr, id, novo) }
+--- ctx = { H, Portas, Luzes, Jogadores, Monstro, agora, rng, spawn, agendar(s, fn), linha(a, b), falhou(nome, erro), evento(ev), enviar(plr, ev),
+---   aviso(plr, chave), jogadores(), estado(plr), vivo(plr) -> bool, emJogo(plr) -> bool, pos(plr), mudou(), aoFugir(plr), aoDocumento(plr, id, novo) }
 function Roteiro.criar(ctx)
 	local CC, AU = Config.CAPITULO, Config.MONSTRO.AUDICAO
 	local H, D = ctx.H, ctx.H.planta.dados
@@ -52,6 +53,19 @@ function Roteiro.criar(ctx)
 		ctx.mudou()
 	end
 
+	-- identificar a imitação: entre o código e o elevador
+	local mudarEtapa
+	S.reflexos = Reflexos.criar({ H = H, Luzes = ctx.Luzes, Jogadores = ctx.Jogadores, Monstro = ctx.Monstro, agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, depois = depois,
+		evento = ctx.evento, jogadores = ctx.jogadores, estado = ctx.estado, pos = ctx.pos, linha = ctx.linha, mudou = ctx.mudou, corpo = ctx.corpo,
+		aoApontar = function(plr, i) return usar(plr, "reflexo", i) end,
+		aoFim = function(certo)
+			mudarEtapa(Cap.identificar(S.cap, certo))
+			if certo == false then return end -- ele já está solto
+			depois(Config.IMITACAO.RODA.RESPIRO, function() if ctx.Monstro.ia.estado == "OCULTO" and S.cap.etapa ~= "fim" then ctx.Monstro.acordar() end end)
+		end })
+	--- a etapa do saguão está no ar? (o diretor de sustos espera)
+	function S.quieto() return S.reflexos.fase() ~= nil end
+
 	-- o que muda no mundo quando a etapa muda
 	local ENTRAR = {
 		energia = function()
@@ -80,9 +94,13 @@ function Roteiro.criar(ctx)
 		codigo = function()
 			S.itens.ligar("gravador", false)
 			S.itens.ligar("teclado", true)
+			if Config.IMITACAO.LIGADA then S.reflexos.preparar() end
+		end,
+		imitacao = function()
+			S.itens.ligar("teclado", false)
+			if Config.IMITACAO.LIGADA then S.reflexos.comecar() else mudarEtapa(Cap.identificar(S.cap, nil)) end
 		end,
 		elevador = function()
-			S.itens.ligar("teclado", false)
 			S.elev = { fase = "aberto", desde = ctx.agora() }
 			grade("elev2", "cabine_t", "GradeFrente", true)
 			if H.molduras.elev2 then Modelos.mover(H.molduras.elev2, "Ponteiro", 0, 0.5) end
@@ -95,9 +113,9 @@ function Roteiro.criar(ctx)
 			S.itens.ligar("alavanca", true)
 		end,
 	}
-	local function mudarEtapa(e)
-		if e and ENTRAR[e] then ENTRAR[e]() end
+	function mudarEtapa(e)
 		if e then ctx.evento({ tipo = "etapa", etapa = e }) end
+		if e and ENTRAR[e] then ENTRAR[e]() end
 		ctx.mudou()
 	end
 
@@ -105,6 +123,8 @@ function Roteiro.criar(ctx)
 	function S.montar(n, dif)
 		S.geracao = S.geracao + 1
 		S.cap = Cap.novo(D, CC, n, ctx.rng)
+		S.reflexos.parar()
+		S.reflexos.imita = dif.imita == true
 		S.fita, S.alav, S.elev, S.tocando = nil, nil, { fase = "parado" }, 0
 		S.provocou = nil
 		S.itens.limpar()
@@ -218,6 +238,7 @@ function Roteiro.criar(ctx)
 			ctx.enviar(plr, { tipo = "teclado" })
 			return true
 		end,
+		reflexo = function(plr, i) return S.reflexos.apontar(plr, i) end,
 		alavanca = function(plr)
 			local f = S.itens.fixos.alavanca
 			if not f or not alcanca(plr, f.pos) then return false, "longe" end
@@ -417,6 +438,13 @@ function Roteiro.criar(ctx)
 		gravacao(dt)
 		if S.elev.fase ~= "parado" then elevador(agora) end
 		if S.cap.etapa == "fuga" then fuga(dt, agora) end
+		if S.quieto() then
+			local ok, err = pcall(S.reflexos.passo, dt)
+			if not ok then
+				ctx.falhou("reflexos", err)
+				S.reflexos.desistir()
+			end
+		end
 		if S.tocando > 0 and agora >= S.tocando then
 			S.tocando = 0
 			if S.itens.fixos.telefone then S.itens.fixos.telefone.modelo:SetAttribute("Tocando", false) end
@@ -436,6 +464,7 @@ function Roteiro.criar(ctx)
 		local r = Cap.resumo(S.cap, CC)
 		r.alavanca = S.alav and S.alav.UserId or nil
 		r.elevador = S.elev.fase
+		if S.reflexos.fase() == "castigo" then r.texto = "obj_castigo" end
 		r.docs = 0
 		for _ in pairs(S.cap.docs) do r.docs = r.docs + 1 end
 		return r
@@ -444,6 +473,7 @@ function Roteiro.criar(ctx)
 		S.geracao = S.geracao + 1
 		S.fita, S.alav, S.provocou = nil, nil, nil
 		S.elev = { fase = "parado" }
+		S.reflexos.parar()
 		if S.cap then Cap.fim(S.cap) end
 	end
 	return S

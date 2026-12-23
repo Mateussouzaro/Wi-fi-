@@ -41,10 +41,11 @@ Config.CAPITULO = {
 }
 
 -- dificuldade: multiplicadores sobre os números daqui
+-- imita = no saguão o reflexo falso também pisca a lanterna, só que tarde demais
 Config.DIFICULDADES = {
 	hospede = { ordem = 1, vel = 0.92, audicao = 0.85, visao = 0.85, dano = 50, bateria = 0.8, baterias = 9, busca = 0.75, recompensa = 1 },
 	insone = { ordem = 2, vel = 1, audicao = 1, visao = 1, dano = 60, bateria = 1, baterias = 7, busca = 1, recompensa = 1.5 },
-	pesadelo = { ordem = 3, vel = 1.08, audicao = 1.2, visao = 1.15, dano = 100, bateria = 1.25, baterias = 4, busca = 1.25, recompensa = 2.2 },
+	pesadelo = { ordem = 3, vel = 1.08, audicao = 1.2, visao = 1.15, dano = 100, bateria = 1.25, baterias = 4, busca = 1.25, recompensa = 2.2, imita = true },
 }
 Config.DIFICULDADE_PADRAO = "hospede"
 
@@ -96,7 +97,7 @@ Config.SALAS = { MAX = 4, MIN = 1, CONTAGEM = 30, ENTROU = 10, CHEIA = 5, JA = 3
 -- CABINE = meia largura e profundidade (a partir do centro da cabine) que contam como estar dentro; FOLGA = quanto além disso para contar que saiu
 Config.LOBBY = { MAX = 10, ANDAR = 14, CABINE = { 3.8, 3.4 }, FOLGA = 0.7, GRADE_S = 1.1, AMIZADE_S = 60, DECALQUES = { DENSIDADE = 0.16, PISO = 0.1, TETO = 0.12, HISTORIA = { hall = { "mao_1" } } } }
 
-Config.RECOMPENSA = { FUGA = 25, OBJETIVO = 3, DOC = 2, DERROTA = 4, TEMPO = { ATE = 900, BONUS = 10 }, SEM_CAIR = 8 }
+Config.RECOMPENSA = { FUGA = 25, OBJETIVO = 3, DOC = 2, DERROTA = 4, TEMPO = { ATE = 900, BONUS = 10 }, SEM_CAIR = 8, IMITACAO = 10 }
 Config.DADOS = { LOJA = "FacelessJogador_v1", TENTATIVAS = 4, ESPERA = 1.5, AUTO = 120 }
 
 -- decalques e detalhes: marcas por 10 studs de parede, por 100 studs² de piso e de teto; HISTORIA = pistas com lugar garantido
@@ -190,8 +191,17 @@ Config.AR = {
 -- o que cada aparelho mostra do hotel: ambientes fora de vista somem depois de ESPERA s, no máximo POR_QUADRO partes por quadro
 Config.VISTA = { ESPERA = 1.5, POR_QUADRO = 400, HZ = 8, BRILHO_ITEM = 28, LUZ_SOBE = 9, ACENDE_ATE = 0.9 }
 
--- ele com a aparência de um colega (etapa 2): DESLIGADA. Studs longe de todos, alcance de onde aparece, perto = descobriu; segundos no ar, entre uma e outra, da frase repetida
-Config.IMITACAO = { LIGADA = false, ISOLADO = 45, DIST = { 24, 60 }, PERTO = 10, DUR = 18, PAUSA = 150, REPETE = 6 }
+-- ele com a aparência de um colega, para quem se afastou do grupo: studs longe de todos, alcance de onde aparece, perto = descobriu; segundos no ar, entre
+-- uma e outra, da frase repetida. RODA = a etapa do saguão, entre o código e o elevador (Shared/ReflexoRegra)
+Config.IMITACAO = { LIGADA = true, ISOLADO = 45, DIST = { 24, 60 }, PERTO = 10, DUR = 18, PAUSA = 150, REPETE = 6, RODA = {
+	QUANTOS = 4, LONGE = 5, APAGA = 1.4, ESPERA = 2.5, -- figuras; studs livres em volta de cada pessoa; s no escuro antes delas; s até poder apontar
+	SEGURAR = 1.2, DIST = 9, CHANCES = 3, LIMITE = 150, -- botão de apontar (s segurando, studs); erros até o elevador abrir sozinho; s por roda
+	ATRASO = { 0.15, 0.45 }, TARDE = { 1.1, 1.6 }, -- s que o reflexo leva para obedecer; o falso, no pesadelo
+	DICA = 16, FALA = 26, REPETE = 9, ANDA = 45, INCLINA = 70, INCLINA_S = 20, ADIANTA = 25, -- s de roda até cada sinal do falso; cada erro adianta todos
+	ANDA_PASSO = 3.5, ANDA_PERTO = 8, ANDA_CADA = 5, -- chega mais perto enquanto ninguém olha: studs, até onde, a cada s
+	SURGE = { 14, 22 }, GRITO = 2.4, CASTIGO = { 14, 45 }, VOLTA = 12, -- erraram: distância mínima e ideal de onde ele surge, s de grito parado, s de caçada
+	REVELA = 2.6, RESPIRO = 14, -- acertaram: s com o rosto liso à mostra; s de folga até ele voltar a rondar
+	GIRO = 3.6, BRILHO = 0.65, HALO = { ALCANCE = 8, BRILHO = 0.35, COR = { 168, 186, 214 } }, SURGE_S = 0.8 } } -- no aparelho: rad/s, feixe delas, contorno frio no escuro, s aparecendo
 
 Config.LIMITES = { PARTES = 14000 } -- o smoke falha acima disto
 
