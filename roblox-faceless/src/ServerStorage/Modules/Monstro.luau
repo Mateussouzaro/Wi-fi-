@@ -21,7 +21,7 @@ end
 function Monstro.criar(ctx)
 	local C = table.clone(Config.MONSTRO)
 	local D = Planta.montar().dados
-	local S = { cfg = C, kAud = 1, kVis = 1, aliviar = false, diag = { ticks = 0, caminhos = 0, falhas = 0, portas = 0, pegou = 0, checou = 0, aparicoes = 0, apagou = 0,
+	local S = { cfg = C, kAud = 1, kVis = 1, aliviar = false, diag = { ticks = 0, caminhos = 0, falhas = 0, aoLado = 0, portas = 0, pegou = 0, checou = 0, aparicoes = 0, apagou = 0,
 		lembrou = 0, fingiu = 0, voltou = 0, espiou = 0, rastejou = 0, estados = {} } }
 	local inicio, espreita = ponto(D.MONSTRO.inicio), nil
 	S.nos, S.fundos = {}, {}
@@ -53,7 +53,7 @@ function Monstro.criar(ctx)
 	end
 	local function limpar()
 		S.token = (S.token or 0) + 1
-		S.waypoints, S.wi, S.destino, S.calculando, S.semCaminho, S.ronda = {}, 1, nil, false, false, nil
+		S.waypoints, S.wi, S.destino, S.calculando, S.semCaminho, S.lado, S.ronda = {}, 1, nil, false, false, false, nil
 	end
 	--- volta ao começo: escondido até a chave ser encontrada
 	function S.reiniciar()
@@ -105,13 +105,28 @@ function Monstro.criar(ctx)
 	function S.irPara(dest)
 		S.token += 1
 		local tk = S.token
-		S.destino, S.ultimoCalc, S.calculando, S.semCaminho = dest, ctx.agora(), true, false
+		S.destino, S.ultimoCalc, S.calculando, S.semCaminho, S.lado = dest, ctx.agora(), true, false, false
 		local origem = S.pos
+		if (dest - origem).Magnitude < 0.5 then -- já está lá: o Roblox responde "sem caminho" para uma rota sem comprimento
+			S.waypoints, S.wi, S.calculando = {}, 1, false
+			return
+		end
 		local function calc()
-			local ok, pts = pcall(ctx.caminho, origem, dest)
+			local lado, ok, pts = false, pcall(ctx.caminho, origem, dest)
+			if ok and not (pts and #pts > 0) then -- não cabe lá (o alarme soa dentro do carro, alguém se espreme atrás de uma cama): vai até o lado
+				local y = ctx.chao(dest + Vector3.new(0, 0.5, 0))
+				local lados = y and Planta.aoLado(dest.X, y, dest.Z, C.PATH.RAIO, C.PATH.ALTURA, C.PATH.LADOS, function(a, b, c) return ctx.chao(Vector3.new(a, b, c)) end) or {}
+				for _, q in ipairs(lados) do
+					if tk ~= S.token then return end
+					ok, pts = pcall(ctx.caminho, origem, Vector3.new(q[1], q[2], q[3]))
+					lado = ok and pts ~= nil and #pts > 0
+					if lado then break end
+				end
+			end
 			if tk ~= S.token then return end
-			S.calculando = false
+			S.calculando, S.lado = false, lado
 			S.diag.caminhos += 1
+			if lado then S.diag.aoLado = S.diag.aoLado + 1 end
 			if ok and pts and #pts > 0 then
 				local melhor, bd = 1, math.huge
 				for i = 1, math.min(#pts, 6) do -- ele andou durante o cálculo: começa pelo ponto mais perto
@@ -127,8 +142,9 @@ function Monstro.criar(ctx)
 		end
 		if ctx.sincrono then calc() else ctx.spawn(calc) end
 	end
-	local function direto(dest) -- à vista, mesmo piso e chão contínuo no meio: vai reto
-		if math.abs(dest.Y - S.pos.Y) > 3 or (dest - S.pos).Magnitude > 20 or not ctx.linha(S.pos + Vector3.new(0, 1.6, 0), dest + Vector3.new(0, 0.6, 0)) then return false end
+	local function direto(dest) -- à vista, mesmo piso e chão contínuo no meio: vai reto. dest é o meio do corpo: 2,8 a 4,1 do piso, conforme o avatar
+		local piso = ctx.chao(dest)
+		if not piso or math.abs(piso - S.pos.Y) > 1.2 or (dest - S.pos).Magnitude > 20 or not ctx.linha(S.pos + Vector3.new(0, 1.6, 0), dest + Vector3.new(0, 0.6, 0)) then return false end
 		for i = 1, 3 do
 			local p = S.pos:Lerp(Vector3.new(dest.X, S.pos.Y, dest.Z), i / 4)
 			local y = ctx.chao(p + Vector3.new(0, 3, 0))
@@ -405,7 +421,8 @@ function Monstro.criar(ctx)
 			local d = (a.pos - S.pos).Magnitude
 			if not a.escondido and not a.ignorar and (not perto or d < perto.dist) then perto = { id = a.id, pos = a.pos, dist = d } end
 		end
-		local e = { vistos = vistos, ruido = Percepcao.ouvir(S.pos, ctx.ruidos(), C, ctx.linha, S.kAud), chegou = chegou(), checou = S.checou, perto = perto,
+		if perto then perto.junto = Planta.sala(perto.pos.X, perto.pos.Y, perto.pos.Z) == Planta.sala(S.pos.X, S.pos.Y + 1, S.pos.Z) end
+		local e = { vistos = vistos, ruido = Percepcao.ouvir(S.pos, ctx.ruidos(), C, ctx.linha, S.kAud), chegou = chegou(), checou = S.checou, perto = perto, encostado = S.lado and chegou(),
 			esconderijos = esconderijos, pontos = pontosBusca, pontoFingir = pontoFingir }
 		S.checou = nil
 		if ia.estado == "FUNDO" then e.encarado = Percepcao.olhando(alvos, olho, 0.88, ctx.linha)
@@ -460,7 +477,7 @@ function Monstro.criar(ctx)
 				mudou = not S.destino or (agora - S.ultimoCalc >= C.REPATH and not S.calculando and (c.destino - S.destino).Magnitude > 1.2)
 				if direto(c.destino) then
 					S.token += 1
-					S.destino, S.waypoints, S.wi, S.calculando, S.semCaminho = c.destino, { c.destino }, 1, false, false
+					S.destino, S.waypoints, S.wi, S.calculando, S.semCaminho, S.lado = c.destino, { c.destino }, 1, false, false, false
 					mudou = false
 				end
 			end

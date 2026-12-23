@@ -101,4 +101,4 @@ parte("salas", function()
 	quieto("nenhum erro nem aviso além da descida que o teste recusa", "teleporte recusado (de mentira)")
 end)
 
-return concluir(22)
+return concluir(23)

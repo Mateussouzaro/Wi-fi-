@@ -284,7 +284,9 @@ parte("monstro", function()
 		local z = parte:FindFirstChild("Luz", true)
 		return z ~= nil and z.Enabled
 	end
-	jogar(Config.MONSTRO.LUZES.SEGUNDOS[2] + 1) -- se ele já tinha apagado algo na ronda, espera voltar
+	T:Invoke("monstroOcultar") -- se ele já tinha apagado algo na ronda, espera voltar; depois, sempre do mesmo lugar
+	jogar(Config.MONSTRO.LUZES.SEGUNDOS[2] + 1)
+	T:Invoke("monstroEm", Vector3.new(0, 0, 20), 0)
 	local davam = {}
 	for _, x in ipairs(H.ctx.Luzes.lista) do davam[x.parte] = da(x.parte) end
 	local n, antes, durante, depois, alvos = T:Invoke("monstroApagar"), 0, 0, 0, {}
@@ -477,6 +479,35 @@ parte("capitulo", function() -- o capítulo inteiro com os recados de verdade do
 	end
 	check("até as gravações", etapa() == "codigo", etapa())
 	limpo("chave, energia, fusíveis e fitas no aparelho")
+	-- as telas da segurança: a câmera do saguão mostra ele quando ele está lá, e só ela
+	local Ids = require(Shared.Ids)
+	T:Invoke("monstroEm", Vector3.new(0, 0, 20), 0)
+	T:Invoke("mover", 1, Vector3.new(42, 3, 10))
+	sincronizar()
+	jogar(1)
+	local com, sem, apagadas = {}, 0, 0
+	for _, g in ipairs(workspace.Hotel:GetDescendants()) do
+		local img = g.Name == "TelaLocal" and g:FindFirstChildWhichIsA("ImageLabel", true)
+		if img then
+			local nome
+			for k, id in pairs(Ids.imagens) do if img.Image == "rbxassetid://" .. string.format("%.0f", id) then nome = k end end
+			if not g.Enabled or not nome then apagadas += 1 elseif nome:sub(-2) == "_m" then table.insert(com, nome) else sem += 1 end
+		end
+	end
+	check("a câmera do saguão mostra ele, as outras o hotel vazio", #com == 1 and com[1] == "cam_saguao_m" and sem == 5 and apagadas == 0, table.concat(com, " ") .. " / " .. sem .. " / apagadas " .. apagadas)
+	T:Invoke("monstroOcultar")
+	local fotos, baixou, ruins = {}, false, {}
+	for k, id in pairs(Ids.imagens) do
+		local i = Instance.new("ImageLabel")
+		i.Name, i.Image = k, "rbxassetid://" .. string.format("%.0f", id)
+		table.insert(fotos, i)
+	end
+	task.spawn(function()
+		game:GetService("ContentProvider"):PreloadAsync(fotos, function(c, s) if s ~= Enum.AssetFetchStatus.Success then table.insert(ruins, tostring(c) .. " " .. s.Name) end end)
+		baixou = true
+	end)
+	check("todas as imagens do jogo baixam", ate(20, function() task.wait(0.2) return baixou end) and #ruins == 0 and #fotos >= 24, #fotos .. " " .. table.concat(ruins, ", "))
+	limpo("telas da segurança")
 	usar(1, "teclado", 1, L.fixos.teclado.pos)
 	local c = T:Invoke("lugares").codigo
 	T:Invoke("acao", 1, "codigo", { c[1], c[2], c[3] })
@@ -604,4 +635,4 @@ parte("fuga", function()
 	check("servidor sem erro", #d.erros == 0, d.erros[1])
 end)
 
-return concluir(41)
+return concluir(57)

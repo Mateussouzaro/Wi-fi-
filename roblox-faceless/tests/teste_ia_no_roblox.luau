@@ -38,6 +38,7 @@ parte("servidor", function()
 	M, J, P, L, A = H.ctx.monstro, H.ctx.Jogadores, H.ctx.partida, H.ctx.Luzes, H.ctx.falsos[1]
 	check("a partida começa", #H.diagnosticar().erros == 0 and ate(14, function() return T:Invoke("resumo").rodada.fase == "JOGANDO" end), T:Invoke("resumo").rodada.fase)
 	H.ctx.assombro.inicio = math.huge -- o diretor não pede aparições por conta própria no meio do teste
+	corpoR15(A) -- corpo de verdade: a altura do avatar conta na visão e na perseguição
 	T:Invoke("protegido", 2, 900)
 	T:Invoke("mover", 2, Vector3.new(-45, 3, 25))
 	for _, t in ipairs({ "chave", "energia", "fusiveis" }) do T:Invoke("destrancar", t) end
@@ -167,13 +168,116 @@ parte("imitar", function() -- ele com a cara de um colega, para quem se afastou 
 	check("de perto se desfaz e chama a criatura", ate(3, function() return Im.ativa == nil end) and Im.diag.descobertas == 1 and m.Parent == nil, Im.diag.descobertas)
 end)
 
+parte("cantos", function() -- ninguém tem lugar seguro: linha reta na altura do avatar, alarme dentro do carro, canto apertado, tampo de móvel
+	local Planta = require(Shared.Planta)
+	local PL = Planta.montar()
+	local function chao(x, y, z) return H.ctx.chao(Vector3.new(x, y, z)) end
+	local function vigia(s) -- parado, olhando para lá, até ver (solto, a ronda às vezes o leva embora antes)
+		local yaw = M.yaw
+		return ate(s, function()
+			if M.ia.estado == "CHASE" then return true end
+			M.yaw, M.pausaAte = yaw, agora() + 0.4
+			return false
+		end)
+	end
+	pessoa(Vector3.new(0, 17, -5))
+	local alto = A.Character.PrimaryPart.Position.Y - 14
+	por(Vector3.new(19, 14, -5), Vector3.new(0, 14, -5))
+	local viu = vigia(5)
+	task.wait(0.8)
+	local rotas, x = M.diag.caminhos, 0
+	for _ = 1, 12 do
+		x -= 1.2
+		T:Invoke("mover", 1, Vector3.new(x, 17, -5))
+		task.wait(0.1)
+	end
+	check("persegue em linha reta quem tem a altura de um avatar", viu and alto > 3.1 and M.ia.estado == "CHASE" and M.diag.caminhos == rotas, esta("altura %.2f, rotas %d -> %d", alto, rotas, M.diag.caminhos))
+	pessoa(LONGE)
+	for _, o in ipairs(PL.itens) do
+		if o.chave == "carro_b" then
+			local de
+			for _, n in ipairs(M.nos) do if n.sala == "estacionamento" and (not de or dist(n.pos, Vector3.new(o.x, o.y, o.z)) > dist(de, Vector3.new(o.x, o.y, o.z))) then de = n.pos end end
+			por(de, Vector3.new(o.x, o.y, o.z))
+			J.ruido(Vector3.new(o.x, o.y + 2.5, o.z), C.AUDICAO.ALARME, "alarme", 3)
+			local function d() return dist(Vector3.new(M.pos.X, 0, M.pos.Z), Vector3.new(o.x, 0, o.z)) end
+			check("o alarme toca dentro do carro: ele vai até o lado", ate(14, function() return d() < 8 end) and M.lado, esta("a %.1f studs", d()))
+			break
+		end
+	end
+	-- todo canto em que uma pessoa cabe e ele não, e todo tampo a que se sobe: rota até lá, ou até um lugar vizinho de onde o braço alcança
+	local n, semRota, ruins, piores, t0 = { 0, 0 }, 0, {}, 0, os.clock()
+	local function conferir(tipo, a, de, p, y)
+		n[tipo] += 1
+		local pts = H.ctx.caminho(de, p)
+		if pts and #pts > 0 then return end
+		semRota += 1
+		for _, q in ipairs(Planta.aoLado(p.X, y, p.Z, C.PATH.RAIO, C.PATH.ALTURA, C.PATH.LADOS, chao)) do
+			local v = Vector3.new(q[1], q[2], q[3])
+			local r = dist(v, de) < 0.5 and { v } or H.ctx.caminho(de, v)
+			if r and #r > 0 then
+				local d = dist(Vector3.new(v.X, 0, v.Z), Vector3.new(p.X, 0, p.Z))
+				piores = math.max(piores, d)
+				if d <= C.PEGAR_LADO then return end
+			end
+		end
+		table.insert(ruins, string.format("%s %.1f,%.1f,%.1f", a.id, p.X, p.Y, p.Z))
+	end
+	local feitos = {}
+	for _, a in ipairs(PL.ambientes) do
+		if a.id ~= "exterior" and not a.id:find("elevador") and a.id ~= "rampa" then
+			local de
+			for x = a.x0 + 2, a.x1 - 2, 1 do for z = a.z0 + 2, a.z1 - 2, 1 do
+				if not de and Planta.sala(x, a.y + 1, z) == a and Planta.livre(x, a.y, z, 2, 9) and math.abs((chao(x, a.y + 1, z) or -99) - a.y) < 0.3 then de = Vector3.new(x, a.y, z) end
+			end end
+			if de then
+				for x = a.x0 + 1.5, a.x1 - 1.5, 2.2 do for z = a.z0 + 1.5, a.z1 - 1.5, 2.2 do -- com 1,5 são 885 cantos em 106 s: feito uma vez, 0 ruins
+					if Planta.sala(x, a.y + 1, z) == a and Planta.livre(x, a.y, z, 0.9, 5) and not Planta.livre(x, a.y, z, 1.5, 5) and math.abs((chao(x, a.y + 3, z) or -99) - a.y) < 0.4 then
+						conferir(1, a, de, Vector3.new(x, a.y + 3, z), a.y)
+					end
+				end end
+				for _, o in ipairs(PL.itens) do
+					local topo = o.y + (o.A or 0)
+					if (o.A or 0) > 0.8 and o.A <= 5.4 and o.pivo ~= "parede" and Planta.sala(o.x, o.y + 1, o.z) == a and not feitos[o.chave .. a.id] and Planta.livre(o.x, topo, o.z, 0.9, 5) and math.abs((chao(o.x, topo + 2, o.z) or -99) - topo) < 1 then
+						feitos[o.chave .. a.id] = true
+						conferir(2, a, de, Vector3.new(o.x, topo + 3, o.z), topo)
+					end
+				end
+			end
+		end
+	end
+	check("nenhum canto nem tampo de móvel é lugar seguro", n[1] > 250 and n[2] > 50 and #ruins == 0, string.format("%d cantos, %d tampos, %d sem rota direta, o mais longe a %.1f, em %.0f s %s", n[1], n[2], semRota, piores, os.clock() - t0, table.concat(ruins, "; ")))
+	-- e pega de verdade quem corre para um deles à vista dele
+	for _, c in ipairs({ { "q104", 48, -32, 14 }, { "q106", 52.5, 20.5, 14 } }) do
+		local canto, s, de = Vector3.new(c[2], c[4] + 3, c[3]), PL.porId[c[1]], nil
+		local q = Planta.aoLado(c[2], c[4], c[3], 1.5, 5, 6, chao)[1]
+		local boca = Vector3.new(q[1], c[4] + 3, q[3])
+		for x = s.x0 + 2, s.x1 - 2 do for z = s.z0 + 2, s.z1 - 2 do
+			local p = Vector3.new(x, c[4], z)
+			if not de and dist(p, boca) > 8 and dist(p, boca) < 14 and Planta.livre(x, c[4], z, 1.5, 5) and H.ctx.linha(p + Vector3.new(0, 7.4, 0), boca) then de = p end
+		end end
+		pessoa(boca)
+		por(de, boca)
+		local viu = vigia(4)
+		for k = 1, 4 do
+			T:Invoke("mover", 1, boca:Lerp(canto, k / 4))
+			task.wait(0.1)
+		end
+		local pegou = M.diag.pegou
+		check("pega quem se espreme no canto do " .. c[1], viu and ate(6, function() return M.diag.pegou > pegou end), esta("vida %d", P.r.jogadores[1].vida))
+	end
+	pessoa(LONGE)
+	T:Invoke("protegido", 1, 60)
+end)
+
 parte("fim", function()
 	R.diagMonstro = M and M.diag
 	if R.diagMonstro then R.diagMonstro.estados = nil end
 	local d = H.diagnosticar()
 	for _, e in ipairs(d.erros) do table.insert(R.erros, e) end
 	check("nenhum erro nos laços", #d.erros == 0 and (M.diag.erros or 0) == 0, d.erros[1])
+	local u = M.ultimaFalha
+	check("toda rota que ele pediu existe", M.diag.falhas == 0 and M.diag.caminhos >= 4, M.diag.caminhos .. " rotas" .. (u and " falhou de " .. tostring(u.de) .. " para " .. tostring(u.para) or ""))
 	quieto("nenhum erro nem aviso do motor")
 end)
 
-return concluir(30)
+return concluir(39)

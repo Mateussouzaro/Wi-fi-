@@ -206,7 +206,7 @@ parte("monstro", function()
 	T:Invoke("monstroEm", Vector3.new(40, 14, -5), math.rad(90))
 	check("vê no corredor e persegue", ate(6, function()
 		if T:Invoke("monstro").estado == "CHASE" then return true end
-		H.ctx.monstro.yaw = math.rad(90) -- de frente para o jogador: a ronda é sorteada e às vezes ele saía de costas antes de ver
+		H.ctx.monstro.yaw, H.ctx.monstro.pausaAte = math.rad(90), H.ctx.agora() + 0.4 -- parado, de frente: a ronda é sorteada e 1 em 14 ele saía do corredor antes de ver
 		return false
 	end), T:Invoke("monstro").estado)
 	local a = T:Invoke("monstro").pos
@@ -352,6 +352,9 @@ parte("capitulo", function()
 	check("nenhum erro nos laços", #d.erros == 0, d.erros[1])
 	quieto("nenhum erro nem aviso do motor")
 	R.monstro, R.assombro = d.monstro, d.assombro
+	local M = H.ctx.monstro
+	local u = M.ultimaFalha
+	check("toda rota que ele pediu existe", M.diag.falhas == 0 and M.diag.caminhos >= 6, M.diag.caminhos .. " rotas" .. (u and " falhou de " .. tostring(u.de) .. " para " .. tostring(u.para) or ""))
 end)
 
-return concluir(52)
+return concluir(56)
