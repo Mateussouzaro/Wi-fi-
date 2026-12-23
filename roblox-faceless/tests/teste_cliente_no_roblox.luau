@@ -87,7 +87,7 @@ end
 local function CLI(nome) return exigir({ modulo = nome }) end
 
 ------------------------------------------------------------------------------------------------------------------------------ laço
-local quadros, gasto, pior, lentos, cada, modulos = 0, 0, 0, {}, {}, {} -- lentos: quadros acima de 8 ms, com a parte do teste e o módulo que mais pesou
+local quadros, gasto, tempos, cada, modulos, lentos = 0, 0, {}, {}, {}, {} -- lentos: quadros acima de 8 ms, com a parte do teste e o módulo que mais pesou
 local olho = CFrame.new(0, 4.6, 44)
 local function quadro(dt)
 	local l = {}
@@ -120,7 +120,7 @@ local function quadro(dt)
 	end
 	quadros += 1
 	gasto += d
-	pior = math.max(pior, d)
+	table.insert(tempos, d)
 end
 local function jogar(s)
 	local fim = os.clock() + s
@@ -654,8 +654,10 @@ parte("fuga", function()
 	local n = 0
 	for _, o in ipairs(PG:GetDescendants()) do if o:IsA("GuiObject") then n += 1 end end
 	check("a interface não acumula peças", n < 900, n)
-	R.quadros, R.msPorQuadro, R.msPior = quadros, math.floor(gasto / quadros * 100000) / 100, math.floor(pior * 10000) / 10
-	print(string.format("%d quadros, %.2f ms por quadro no processador do servidor, pior %.1f ms", quadros, R.msPorQuadro, R.msPior))
+	table.sort(tempos) -- o pior quadro muda de lugar a cada corrida (a máquina do teste é dividida): o que compara versões é o ms99
+	local function ms(s) return math.floor(s * 100000) / 100 end
+	R.quadros, R.msPorQuadro, R.ms99, R.msPior = quadros, ms(gasto / quadros), ms(tempos[math.ceil(quadros * 0.99)]), ms(tempos[quadros])
+	print(string.format("%d quadros, %.2f ms por quadro no processador do servidor, 99%% abaixo de %.2f, pior %.1f", quadros, R.msPorQuadro, R.ms99, R.msPior))
 	table.sort(lentos, function(a, b) return a.ms > b.ms end)
 	R.lentos, R.modulos = {}, {}
 	for k, m in pairs(modulos) do R.modulos[k] = string.format("%.2f ms, pior %.1f, %d acima de 3", m.soma / quadros * 1000, m.pior * 1000, m.picos) print("módulo " .. k .. ": " .. R.modulos[k]) end
