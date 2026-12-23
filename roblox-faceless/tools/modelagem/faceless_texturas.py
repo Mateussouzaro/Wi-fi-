@@ -1,7 +1,7 @@
 """faceless_texturas.py — finishes the maps: looks colour, roughness and metal up on the sculpt at the baked hit positions, merges the
 partial bakes, fills the gutters, halves the size, puts the occlusion in the colour (Roblox has no occlusion slot), weaves the wool and
 draws the loose-thread sheet. Output: 1024 PNGs in assets/exportado/texturas.
-Usage: python3 faceless_texturas.py --out=pasta_alta [--so=Cabeca,Casaco]            Story: FACELESS-MONSTRO"""
+Usage: python3 faceless_texturas.py --out=pasta_alta [--so=Cabeca,Casaco] [--sai=other_folder]            Story: FACELESS-MONSTRO"""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np
@@ -12,7 +12,7 @@ import faceless_escultura as E
 from faceless_atlas import CENA, TEXTURA
 from faceless_sdf import perlin
 
-B = E.OUT; SAI = os.path.normpath(os.path.join(HERE, "../../assets/exportado/texturas")); os.makedirs(SAI, exist_ok=True)
+B = E.OUT; SAI = os.path.normpath(E.opt.get("sai", os.path.join(HERE, "../../assets/exportado/texturas"))); os.makedirs(SAI, exist_ok=True)
 PROCS = int(os.environ.get("FACELESS_PROCS", "2"))
 
 

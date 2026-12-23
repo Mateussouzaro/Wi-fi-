@@ -3,6 +3,7 @@
 # Usage: tools/modelagem/faceless_refazer.sh <folder> [stage ...]        no stage = all of them, in this order
 #   changed a mesh   -> its stages, montagem, then uv + assar + texturas (pass one atlas: uv:Casaco assar:Casaco,Metal texturas:Casaco)
 #   changed a colour -> escultura, roupa_alta or montagem, then texturas only (colour is looked up at the baked positions)
+# CAREFUL: texturas overwrites the delivered maps in assets/exportado/texturas. To try things out: SAI=other_folder (TAM=1024 bakes faster)
 # Not run here on purpose: faceless_exportar.py, faceless_furos.py (test), faceless_enviar.py, faceless_sonda.py, faceless_dados.py
 set -euo pipefail
 cd "$(dirname "$0")"; A=$(realpath -m "$1"); shift; mkdir -p "$A"
@@ -19,8 +20,8 @@ etapa() {
     metal) python3 faceless_metal.py --out="$A" ;;
     montagem) python3 faceless_montagem.py --out="$A"; python3 faceless_poses.py --out="$A" ;;      # twice in a full run: the 2nd sees the poses
     uv) bl faceless_uv.py -- "$A" ${v:+$v} ;;
-    assar) for a in ${v//,/ }; do bl faceless_assar.py -- "$A" "$a" 2048; done ;;
-    texturas) python3 faceless_texturas.py ${v:+--so=$v} --out="$A" ;;
+    assar) for a in ${v//,/ }; do bl faceless_assar.py -- "$A" "$a" "${TAM:-2048}"; done ;;
+    texturas) python3 faceless_texturas.py ${v:+--so=$v} ${SAI:+--sai="$SAI"} --out="$A" ;;
     *) echo "unknown stage $e"; exit 2 ;;
   esac
   echo "OK $1 $(date +%T)"
