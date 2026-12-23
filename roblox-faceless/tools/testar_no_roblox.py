@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """FACELESS [HORROR] (copiado de roblox-noite-sem-natal): smoke real num servidor Roblox (Luau Execution da Open Cloud; o proxy
-injeta a chave) contra uma versão SAVED do lugar. Roda tests/teste_no_roblox.luau (a partida) e tests/teste_lobby_no_roblox.luau (o hall)
-em duas sessões, imprime a saída do servidor e grava production/qa/smoke-faceless-<versão>.json. Sai com 0 só quando os dois passam.
+injeta a chave) contra uma versão SAVED do lugar. Roda três sessões: a partida (tests/teste_no_roblox.luau), o hall (teste_lobby_...) e o
+cliente dentro do motor (teste_cliente_...); imprime a saída e grava production/qa/smoke-faceless-<versão>.json. Sai com 0 só quando todas passam.
 
 Recusa outro par e qualquer versão que tools/publicar.py --saved não registrou como Saved.
 
-uso: python3 tools/testar_no_roblox.py <universo> <lugar> <versão> [--script ARQ [--saida NOME.json]]
+uso: python3 tools/testar_no_roblox.py <universo> <lugar> <versão> [--so partida|lobby|cliente | --script ARQ [--saida NOME.json]]
   ARQ: script de diagnóstico; com --saida a linha "PROBE_JSON {...}" vai para production/qa/NOME.json
 Story: FACELESS-SISTEMAS
 """
@@ -16,11 +16,31 @@ PROIBIDOS = {"10780913958", "134205211375844", "10781751037", "116965007626839",
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 QA = ROOT.parent / "production" / "qa"
 SAVED = QA / "faceless-versoes-saved.json"
-SMOKES = {"partida": "teste_no_roblox.luau", "lobby": "teste_lobby_no_roblox.luau"}
+SMOKES = {"partida": "teste_no_roblox.luau", "lobby": "teste_lobby_no_roblox.luau", "cliente": "teste_cliente_no_roblox.luau"}
+CLIENTE = ROOT / "src" / "StarterPlayer" / "StarterPlayerScripts"
 
 
-def curl(args):
-    return subprocess.run(["curl", "-sS", "-m", "60"] + args, capture_output=True, text=True).stdout
+def montar(arq):
+    """The script as sent: shared harness + the test; --@CLIENTE becomes the real client modules, each one a function that takes its
+    stand-ins (game, script, require). Only the screen size is swapped in the text, because a server has no screen."""
+    txt = arq.read_text(encoding="utf-8")
+    if "-- @SEM_HARNESS" not in txt:
+        txt = (ROOT / "tests" / "harness_no_roblox.luau").read_text(encoding="utf-8") + txt
+    if "--@CLIENTE\n" in txt:
+        mods = []
+        for p in sorted(CLIENTE.glob("*.luau")):
+            nome = p.name.split(".")[0]
+            if nome != "RbxCharacterSounds":
+                fonte = p.read_text(encoding="utf-8").replace("gui.AbsoluteSize", "TELA(gui)").replace("workspace.CurrentCamera.ViewportSize", "TELA()")
+                mods.append(f"FONTES.{nome} = function(game, script, require)\n{fonte}\nend\n")
+        txt = txt.replace("--@CLIENTE\n", "".join(mods))
+    return txt
+
+
+def curl(args, corpo=None):
+    """corpo goes through stdin: the client smoke is larger than one command-line argument may be."""
+    return subprocess.run(["curl", "-sS", "-m", "60"] + args + (["--data-binary", "@-"] if corpo else []),
+                          input=corpo, capture_output=True, text=True).stdout
 
 
 def versoes_saved():
@@ -30,8 +50,7 @@ def versoes_saved():
 def rodar(U, P, V, arq, saida=None):
     """Runs one script in a new session of that place version -> (task state, SMOKE_JSON or None)."""
     url = f"https://apis.roblox.com/cloud/v2/universes/{U}/places/{P}/versions/{V}/luau-execution-session-tasks"
-    out = curl(["-X", "POST", url, "-H", "Content-Type: application/json",
-                "--data-binary", json.dumps({"script": arq.read_text(encoding="utf-8"), "timeout": "300s"})])
+    out = curl(["-X", "POST", url, "-H", "Content-Type: application/json"], json.dumps({"script": montar(arq), "timeout": "300s"}))
     try:
         tarefa = json.loads(out)
     except ValueError:
@@ -79,6 +98,10 @@ def main(a):
         return 0 if st.get("state") == "COMPLETE" else 1
     registro = {"universo": U, "lugar": P, "versao": int(V), "ok": True, "sha256": versoes_saved()[V].get("sha256"),
                 "data": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    so = a[a.index("--so") + 1] if "--so" in a else None  # uma sessão só, para acertar um teste: não grava registro
+    if so:
+        st, resultado = rodar(U, P, V, ROOT / "tests" / SMOKES[so])
+        return 0 if resultado and resultado.get("ok") else 1
     for chave, arq in SMOKES.items():
         print(f"== {chave}")
         st, resultado = rodar(U, P, V, ROOT / "tests" / arq)

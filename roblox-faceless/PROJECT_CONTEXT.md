@@ -58,7 +58,11 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   sintetizados do código (`tools/gerar_sons.py`, ids em `config/ids.json`). Não reenviar o que o catálogo já cobre.
 - **Fotógrafo do lugar:** `foto_lugar.lua` despeja o hotel como o servidor monta e `foto_lugar.py` renderiza qualquer ambiente
   (`todas`, `planta:<y>`, `--luz nao` = apagão com lanterna). Rodar depois de mexer na planta: mostra buraco, peça virada, móvel flutuando.
-- **Código:** planta, hotel, portas, IA, capítulo 1, partidas (servidor) com testes locais e smoke real na versão Saved 10. Falta o cliente.
+- **Código (etapa 1 PUBLICADA em 23/12/2026, versão 12):** lobby com 4 elevadores, partidas de 1 a 4, capítulo 1 do começo ao fim, IA, cliente
+  completo. Provas: `tests/run_all.sh` 101.537 verificações; no Roblox: partida 40/40 e lobby 18/18 (`production/qa/smoke-faceless-12.json`) e
+  cliente 27/27 (`tools/testar_no_roblox.py ... --so cliente`). Prontos e desligados: gamepasses (faltam os ids), imitação, capítulos 2 a 5.
+- **Página:** capa e miniaturas `marketing/enviar_capa.py`; nome e descrição `marketing/pagina.py texto`; o tamanho do servidor (hoje 200, o certo é 10)
+  e a classificação de conteúdo só o dono muda no painel (a chave responde 403).
 - **Monstro:** pronto, enviado e conferido no servidor (seção "Monstro").
 
 ## Monstro
@@ -78,4 +82,4 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 ## Limites conhecidos
 - Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.
 - Os sons foram escolhidos pela ficha da gravação (ninguém ouviu ainda): o dono precisa avaliar volume e gosto no celular.
-- Universe PATCH e gamepasses davam 403 com a chave antiga: descrição pública e os 6 passes dependem do painel do dono.
+- Universe PATCH, tamanho do servidor e gamepasses dão 403 com a chave atual: dependem do painel do dono.
