@@ -175,7 +175,13 @@ local function noCodigo(n, opts)
 	opts.semente = 20 + n
 	PALCO.subir(opts)
 	local ps = {}
-	for i = 1, n do ps[i] = JOGADOR(700 + i, V(20 + i * 2, 3, 45)) ps[i].Character.Humanoid.HipHeight = 2 end
+	for i = 1, n do
+		ps[i] = JOGADOR(700 + i, V(20 + i * 2, 3, 45))
+		ps[i].Character.Humanoid.HipHeight = 2
+		local tronco = Instance.new("Part")
+		tronco.Name, tronco.CFrame = "UpperTorso", ps[i].Character.HumanoidRootPart.CFrame
+		tronco.Parent = ps[i].Character
+	end
 	ANDAR(30, function() return ctx.partida.r.fase == "JOGANDO" end)
 	check(ctx.partida.r.fase == "JOGANDO", "partida de " .. n .. " começa")
 	ctx.monstro.acordar()
@@ -201,7 +207,15 @@ for _, n in ipairs({ 1, 4 }) do
 	for _, f in ipairs(figuras()) do
 		local raiz = f.modelo.HumanoidRootPart
 		check(math.abs(raiz.Position.Y - 3) < 0.01 and plano(raiz.Position, f.pos) < 0.01, "pés no piso")
-		check(raiz.Anchored and not raiz.CanCollide and not f.modelo.Head.Anchored, "só a raiz fica presa")
+		check(raiz.Anchored and not f.modelo.Head.Anchored, "só a raiz fica presa")
+		local solto, partes = true, 0
+		for _, p in ipairs(f.modelo:GetDescendants()) do
+			if p:IsA("BasePart") then
+				partes = partes + 1
+				solto = solto and not p.CanCollide and not p.CanQuery and not p.CanTouch and p.CollisionGroup == "Figura"
+			end
+		end
+		check(solto and partes >= 3 and f.modelo:FindFirstChild("UpperTorso") ~= nil, "ninguém esbarra nela nem ela tapa a visão dele, mesmo com o Humanoid religando a colisão do tronco")
 		check(f.modelo:GetAttribute("Canhoto") == not f.falso, "reflexo segura a lanterna na mão trocada")
 		check(f.modelo.Head:FindFirstChild("Feixe") ~= nil and f.modelo:HasTag("Reflexo"), "o cliente sabe iluminar")
 		check(f.modelo.Humanoid.DisplayDistanceType == Enum.HumanoidDisplayDistanceType.None, "sem nome em cima")

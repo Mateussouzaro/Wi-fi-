@@ -7,6 +7,15 @@ local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local FRASES = 3 -- imita_1..3 em Shared/Textos
+local GRUPO = "Figura" -- grupo de colisão que não encosta em ninguém
+
+local function criarGrupo()
+	local PS = game:GetService("PhysicsService")
+	if PS:IsCollisionGroupRegistered(GRUPO) then return end
+	PS:RegisterCollisionGroup(GRUPO)
+	PS:CollisionGroupSetCollidable(GRUPO, "Default", false)
+	PS:CollisionGroupSetCollidable(GRUPO, GRUPO, false)
+end
 
 local function pedir(descricao) return Players:CreateHumanoidModelFromDescriptionAsync(descricao, Enum.HumanoidRigType.R15, Enum.AssetTypeVerification.Default) end
 --- o personagem como está agora, sem esperar o Roblox -> Model | nil
@@ -41,20 +50,28 @@ function Imitacao.por(m, ponto, para)
 end
 --- deixa o corpo de pé no mundo: raiz presa, sem colisão, sem nome em cima, sem scripts; a etiqueta Reflexo faz cada cliente animar e iluminar -> raiz
 function Imitacao.figura(m, ponto, para)
+	criarGrupo()
 	for _, p in ipairs(m:GetDescendants()) do
-		if p:IsA("BasePart") then p.CanCollide, p.CanTouch, p.CanQuery, p.Anchored = false, false, false, p.Name == "HumanoidRootPart"
+		if p:IsA("BasePart") then
+			p.CanCollide, p.CanTouch, p.CanQuery, p.CollisionGroup = false, false, false, GRUPO
+			p.Anchored = p.Name == "HumanoidRootPart"
 		elseif p:IsA("LuaSourceContainer") or p:IsA("Sound") or p:IsA("ForceField") or p:IsA("ProximityPrompt") then p:Destroy() end
 	end
 	local hum = m:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.DisplayDistanceType, hum.HealthDisplayType = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff -- sem nome: é um dos sinais
-		hum.EvaluateStateMachine = false -- não anda, não cai e não religa a colisão
+		hum.EvaluateStateMachine = false -- não anda nem cai
 	end
 	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	require(script.Parent.Jogadores).feixe(m, false)
 	for k, v in pairs({ Estado = "vivo", Bateria = 100, Lanterna = false, Agachado = false }) do m:SetAttribute(k, v) end
 	CollectionService:AddTag(m, "Reflexo")
 	return Imitacao.por(m, ponto, para)
+end
+--- põe a figura pronta no mundo. O Humanoid religa a colisão do tronco bem nessa hora (medido no Roblox): desliga de novo
+function Imitacao.mostrar(m, pasta)
+	m.Parent = pasta
+	for _, p in ipairs(m:GetDescendants()) do if p:IsA("BasePart") then p.CanCollide, p.CanQuery = false, false end end
 end
 --- o rosto some: uma casca lisa por cima da cabeça (o cabelo fica)
 function Imitacao.alisar(m)
@@ -132,7 +149,7 @@ function Imitacao.criar(ctx)
 		Imitacao.figura(m, ponto, vitima.pos)
 		m.Name = "Imitacao"
 		S.ativa = { modelo = m, vitima = vitima.id, copia = copia.id, ponto = ponto, ate = ctx.agora() + C.DUR, fala = ctx.agora() + C.REPETE, frase = math.floor(ctx.rng() * FRASES) + 1 }
-		m.Parent = ctx.pasta
+		Imitacao.mostrar(m, ctx.pasta)
 		S.diag.vezes = S.diag.vezes + 1
 		falar()
 		return true

@@ -695,8 +695,15 @@ function DUMP(path)
 end
 
 
-function Inst.RegisterCollisionGroup() end
-function Inst.CollisionGroupSetCollidable() end
+local grupos = {}
+function Inst.RegisterCollisionGroup(_, n)
+	if grupos[n] then error("Collision group already registered: " .. tostring(n)) end
+	grupos[n] = true
+end
+function Inst.IsCollisionGroupRegistered(_, n) return grupos[n] == true end
+function Inst.CollisionGroupSetCollidable(_, a, b)
+	for _, n in ipairs({ a, b }) do if n ~= "Default" and not grupos[n] then error("Collision group not found: " .. tostring(n)) end end
+end
 function Inst.GetAttributeChangedSignal(o, k) local raw = rawget(o, "_p") raw["_ac_" .. k] = raw["_ac_" .. k] or (function() local sg = { handlers = {} } function sg:Connect(f) return conectar(self, f) end return sg end)() return raw["_ac_" .. k] end
 function Inst.Emit() end
 function Inst.ScaleTo() end
@@ -919,8 +926,18 @@ local TAG_ADD, TAG_DEL = {}, {}
 local function sinalTag(t, k) t[k] = t[k] or signal() return t[k] end
 local function noJogo(o) while o do if o == game then return true end o = o.Parent end return false end
 local addI, remI, hasI = Inst.AddTag, Inst.RemoveTag, Inst.HasTag
+local ETIQUETADOS = {} -- etiqueta -> objetos na ordem em que a receberam (percorrer o jogo inteiro a cada consulta deixava os testes lentos)
+local function anotar(o, t)
+	local l = ETIQUETADOS[t] or { tem = {} }
+	ETIQUETADOS[t] = l
+	if not l.tem[o] then
+		l.tem[o] = true
+		table.insert(l, o)
+	end
+end
 function Inst.AddTag(o, a, b)
 	if o.ClassName ~= "CollectionService" then addI(o, a) b, a = a, o else addI(a, b) end
+	anotar(a, b)
 	if TAG_ADD[b] and noJogo(a) then FIRE(TAG_ADD[b], a) end
 end
 function Inst.RemoveTag(o, a, b)
@@ -930,7 +947,7 @@ end
 function Inst.HasTag(o, a, b) if o.ClassName ~= "CollectionService" then return hasI(o, a) end return hasI(a, b) end
 function Inst.GetTagged(_, t)
 	local r = {}
-	for _, o in ipairs(game:GetDescendants()) do if rawget(o, "_p")._tags and rawget(o, "_p")._tags[t] then table.insert(r, o) end end
+	for _, o in ipairs(ETIQUETADOS[t] or {}) do if (rawget(o, "_p")._tags or {})[t] and noJogo(o) then table.insert(r, o) end end
 	return r
 end
 -- como no Roblox: os sinais disparam quando o objeto etiquetado entra no jogo ou sai dele, com toda a árvore dele
@@ -940,10 +957,13 @@ local function percorrer(o, sinais)
 	for _, c in ipairs(rawget(o, "_c")) do percorrer(c, sinais) end
 end
 meta.__newindex = function(o, k, v)
-	if k ~= "Parent" or (next(TAG_ADD) == nil and next(TAG_DEL) == nil) then return gravar(o, k, v) end
+	if k ~= "Parent" then return gravar(o, k, v) end
 	local antes = noJogo(o)
 	gravar(o, k, v)
 	local agora = noJogo(o)
+	if agora and not antes and rawget(o, "_p").ClassName == "Model" and o:FindFirstChildOfClass("Humanoid") then -- medido no Roblox: o Humanoid religa a colisão do tronco
+		for _, n in ipairs({ "UpperTorso", "LowerTorso" }) do local p = o:FindFirstChild(n) if p then p.CanCollide = true end end
+	end
 	if antes ~= agora then percorrer(o, agora and TAG_ADD or TAG_DEL) end
 end
 -- a cópia tem etiquetas próprias e nenhuma conexão do original
@@ -951,7 +971,10 @@ local clonar = Inst.Clone
 function Inst.Clone(o, mapa)
 	local c = clonar(o, mapa)
 	local p = rawget(c, "_p")
-	if p._tags then p._tags = table.clone and table.clone(p._tags) or copia(p._tags) end
+	if p._tags then
+		p._tags = table.clone and table.clone(p._tags) or copia(p._tags)
+		for t in pairs(p._tags) do anotar(c, t) end
+	end
 	for k in pairs(EVENTS) do p[k] = nil end
 	return c
 end

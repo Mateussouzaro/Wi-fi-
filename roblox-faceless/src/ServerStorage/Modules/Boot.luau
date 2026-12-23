@@ -190,6 +190,7 @@ function Boot._partida(H, ctx, Mods)
 			local t = {}
 			for _, p in ipairs(ctx.jogadores()) do if p.Character then table.insert(t, p.Character) end end
 			if ctx.monstro then table.insert(t, ctx.monstro.modelo) end
+			for _, m in ipairs(game:GetService("CollectionService"):GetTagged("Reflexo")) do table.insert(t, m) end
 			params.FilterDescendantsInstances = t
 		end
 		ctx.filtrar()

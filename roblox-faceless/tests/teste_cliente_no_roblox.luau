@@ -1,8 +1,8 @@
 -- Smoke do CLIENTE dentro do motor de verdade (Story: FACELESS-SISTEMAS), rodado por tools/testar_no_roblox.py. Luau Execution só tem servidor;
 -- aqui os módulos reais do aparelho (colados por --@CLIENTE, cada um como função) rodam contra o hotel montado pelo servidor, com dublês só
 -- para o que um servidor não tem: LocalPlayer, toque, laço de desenho, remotos e tamanho de tela (800x360). O que se prova: toda peça de
--- interface, luz, som, osso e câmera que o cliente cria é aceita pelo Roblox, e um capítulo inteiro passa por ele sem erro. O que NÃO se prova:
--- a imagem final, o toque do dedo e o som.
+-- interface, luz, som, osso e câmera que o cliente cria é aceita pelo Roblox, as poses das pessoas e dos reflexos encostam no piso com o corpo
+-- R15 de verdade, e um capítulo inteiro passa por ele sem erro. O que NÃO se prova: a imagem final, o toque do dedo e o som.
 local FONTES = {}
 --@CLIENTE
 
@@ -119,16 +119,18 @@ local function falhasDoCliente()
 	for k, e in pairs(CLI("Estado").diag.falhas) do table.insert(t, k .. ": " .. tostring(e):sub(1, 220)) end
 	return t
 end
-local function limpo(nome) -- nenhuma falha nova desde a última conferência
+local function limpo(nome) -- nenhuma falha, erro ou aviso novo desde a última conferência
 	local t = falhasDoCliente()
 	CLI("Estado").diag.falhas = {}
-	return check(nome, #t == 0, t[1])
+	if #t > 0 then return check(nome, false, t[1]) end
+	return quieto(nome)
 end
 
 ------------------------------------------------------------------------------------------------------------------------------ servidor
 local H, T, f1
 parte("servidor", function()
 	Config.RODADA.INTRO, Config.CAPITULO.GRAVACAO_S, Config.CAPITULO.ELEVADOR_DESCE, Config.CAPITULO.PORTAO_S = 4, 2, 3, 6
+	Config.IMITACAO.RODA.CASTIGO, Config.IMITACAO.RODA.VOLTA = { 4, 20 }, 2
 	H = require(Mods.Boot).iniciar({ teste = true, modo = "DEV" })
 	T = SS:WaitForChild("TesteFaceless", 5)
 	T:Invoke("falso", 1, Vector3.new(0, 3, 44))
@@ -170,6 +172,17 @@ local function sincronizar() -- os atributos que o servidor publica só para jog
 	end
 	local h = EU.Character and EU.Character:FindFirstChild("Head")
 	if h then olho = CFrame.new(h.Position) end
+end
+local PES = { "LeftFoot", "RightFoot" }
+local function etapa() return T:Invoke("lugares").etapa end
+local function usar(id, tipo, i, onde)
+	T:Invoke("mover", id, onde + Vector3.new(0, 2, 1.5))
+	sincronizar()
+	jogar(0.5)
+	local r = T:Invoke("usar", id, tipo, i)
+	sincronizar()
+	jogar(0.6)
+	return r
 end
 
 parte("carregar", function()
@@ -242,10 +255,140 @@ parte("monstro", function()
 	check("e aparece animado", MV.modelo.Parent ~= nil and bones == 72 and mexidos > 30 and pele == 6, mexidos .. " de " .. bones .. " ossos mexidos")
 	local p = MV.modelo:GetPivot().Position
 	check("no lugar em que o servidor o põe", (Vector3.new(p.X, 0, p.Z) - Vector3.new(T:Invoke("monstro").pos.X, 0, T:Invoke("monstro").pos.Z)).Magnitude < 4, p)
+	-- apaga as luzes do trecho: neste aparelho elas se apagam e voltam
+	local function da(parte) -- esta lâmpada dá luz neste aparelho?
+		local z = parte:FindFirstChild("Luz", true)
+		return z ~= nil and z.Enabled
+	end
+	jogar(Config.MONSTRO.LUZES.SEGUNDOS[2] + 1) -- se ele já tinha apagado algo na ronda, espera voltar
+	local davam = {}
+	for _, x in ipairs(H.ctx.Luzes.lista) do davam[x.parte] = da(x.parte) end
+	local n, antes, durante, depois, alvos = T:Invoke("monstroApagar"), 0, 0, 0, {}
+	for _, x in ipairs(H.ctx.Luzes.lista) do
+		if (x.parte:GetAttribute("ApagadaAte") or 0) > H.ctx.agora() then
+			table.insert(alvos, x.parte)
+			if davam[x.parte] then antes += 1 end
+		end
+	end
+	jogar(#alvos * Config.MONSTRO.LUZES.PASSO + 0.8)
+	for _, p in ipairs(alvos) do if da(p) then durante += 1 end end
+	jogar(Config.MONSTRO.LUZES.SEGUNDOS[2] + 1.5)
+	for _, p in ipairs(alvos) do if da(p) then depois += 1 end end
+	check("as luzes que ele apaga se apagam neste aparelho, e voltam", n >= 3 and #alvos >= n and antes > 0 and durante == 0 and depois > 0, n .. " lâmpadas; davam luz " .. antes .. " -> " .. durante .. " -> " .. depois)
 	MV.susto()
 	jogar(2.2)
 	limpo("monstro e susto")
 	T:Invoke("monstroOcultar")
+end)
+
+parte("espreita", function() -- espiar pela porta e rastejar, com a folha da porta e os ossos onde este aparelho os põe
+	local MV, Portas, M = CLI("MonstroVisual"), H.ctx.Portas, H.ctx.monstro
+	local function osso(n) return MV.modelo:FindFirstChild(n, true).TransformedWorldCFrame.Position end
+	for _, t in ipairs({ "chave", "energia", "fusiveis" }) do T:Invoke("destrancar", t) end
+	H.ctx.Luzes.ligar("andar", true)
+	T:Invoke("mover", 1, Vector3.new(20, 17, -26)) -- dentro do 103, de costas para a porta
+	T:Invoke("mover", 2, Vector3.new(-45, 3, 25))
+	H.ctx.Jogadores.olhar(f1, Vector3.new(0, 0, -1))
+	M.reiniciar()
+	M.dificuldade(Config.DIFICULDADES.insone)
+	M.pos, M.yaw = Vector3.new(75, 14, -50), 0
+	M.acordar()
+	sincronizar()
+	jogar(0.5)
+	M.pedirEspreita("espiar", 1, 20)
+	check("ele espia pela porta do quarto", ate(8, function() jogar(0.1) return M.ia.estado == "ESPIAR" end), M.ia.estado)
+	cam.CFrame = CFrame.lookAt(olho.Position, M.espreita.lugar.fresta)
+	jogar(Config.MONSTRO.ESPIAR.ENTREABRE_S + 0.6)
+	local e, folha, corpos = Portas.porId.q103, {}, { f1.Character, M.modelo, MV.modelo }
+	local vao = e.colisao.CFrame * CFrame.new(0, -e.colisao.Size.Y / 2, 0)
+	for _, p in ipairs(e.modelo:GetChildren()) do if p:IsA("BasePart") and p.Name:sub(1, 5) == "Folha" then table.insert(folha, p) end end
+	local giro = folha[1] and math.deg(math.acos(math.clamp(folha[1].CFrame.LookVector:Dot(e.modelo:GetAttribute("Pivo") and e.modelo:GetAttribute("Pivo").LookVector or vao.LookVector), -1, 1))) or -1
+	check("a folha fica entreaberta neste aparelho", #folha > 0 and giro > 20 and giro < 80, string.format("%.0f graus", giro))
+	local o = RaycastParams.new()
+	table.insert(corpos, e.colisao)
+	o.FilterType, o.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, corpos
+	for _, p in ipairs(folha) do p.CanQuery = true end
+	local function ve(alvo) return workspace:Raycast(olho.Position, alvo - olho.Position, o) == nil end
+	local cabeca, quadril = osso("Head"), osso("LowerTorso")
+	check("a cabeça dele está no vão e o corpo atrás da porta", ve(MV.olho) and (cabeca - MV.olho).Magnitude < 1.6 and not ve(quadril), string.format("cabeça a %.2f do ponto, à vista %s, quadril %s", (cabeca - MV.olho).Magnitude, tostring(ve(MV.olho)), tostring(ve(quadril))))
+	for _, p in ipairs(folha) do p.CanQuery = false end
+	limpo("espiar no aparelho")
+	-- rastejar para dentro da parede
+	T:Invoke("mover", 1, Vector3.new(75, 17, -20))
+	sincronizar()
+	cam.CFrame = CFrame.lookAt(olho.Position, Vector3.new(75, 16, -45))
+	M.reiniciar()
+	M.dificuldade(Config.DIFICULDADES.insone)
+	M.pos, M.yaw = Vector3.new(75, 14, -36), 0
+	M.acordar()
+	M.rondar("boca_manutencao")
+	check("chega à passagem", ate(15, function() jogar(0.1) return M.ia.estado == "RASTEJAR" end), M.ia.estado)
+	local alto, baixo, n = -math.huge, math.huge, 0
+	ate(6, function()
+		jogar(0.05)
+		if M.modelo:GetAttribute("Dentro") then return true end
+		if M.pos.Z < -43.5 then -- já passando pelo vão de 8,5
+			n += 1
+			for _, b in ipairs(MV.modelo:GetDescendants()) do
+				if b:IsA("Bone") then
+					local y = b.TransformedWorldCFrame.Y - 14
+					alto, baixo = math.max(alto, y), math.min(baixo, y)
+				end
+			end
+		end
+		return false
+	end)
+	check("passa de quatro pelo vão, com as mãos no piso", n > 3 and alto < 8 and baixo > -0.6 and baixo < 0.6, string.format("%d medidas, ossos de %.1f a %.1f do piso", n, baixo, alto))
+	limpo("rastejar no aparelho")
+	T:Invoke("monstroOcultar")
+	M.reiniciar()
+end)
+
+parte("corpos", function() -- as poses de quem joga, somadas às juntas de verdade
+	local Corpos = CLI("Corpos")
+	local caio = pessoas[2]
+	T:Invoke("mover", 1, Vector3.new(0, 3, 40))
+	T:Invoke("mover", 2, Vector3.new(6, 3, 32))
+	sincronizar()
+	local function pose(nome, atributos, conferir)
+		for k, v in pairs(atributos) do caio:SetAttribute(k, v) end
+		jogar(1.2)
+		local m = caio.Character
+		local q = dobrado(m)
+		local certo, detalhe = conferir(m, q, m.HumanoidRootPart.Position.Y - m:FindFirstChildOfClass("Humanoid").HipHeight - 1)
+		check("corpo do colega: " .. nome, certo, detalhe)
+	end
+	local function altura(m, q, piso, nomes) return pontoBaixo(m, q, nomes) - piso end
+	pose("de pé com a lanterna", { Lanterna = true, Agachado = false }, function(m, q, piso)
+		local mao = m.HumanoidRootPart.CFrame:PointToObjectSpace(q.RightHand.Position)
+		return math.abs(altura(m, q, piso, PES)) < 0.05 and mao.Z < -1, string.format("pés a %.2f, mão %.1f à frente", altura(m, q, piso, PES), -mao.Z)
+	end)
+	pose("agachado com a lanterna", { Agachado = true }, function(m, q, piso)
+		local a, b = altura(m, q, piso, { "LeftFoot" }), altura(m, q, piso, { "RightFoot" })
+		local desceu = m.Head.Position.Y - q.Head.Position.Y
+		return math.abs(a) < 0.13 and math.abs(b) < 0.13 and desceu > 1 and Corpos._corpos[caio].pesos.agachado > 0.98, string.format("pés a %.2f e %.2f do piso, cabeça desce %.1f", a, b, desceu)
+	end)
+	caio:SetAttribute("Agachado", false)
+	T:Invoke("protegido", 2, -1)
+	pose("caído", { Estado = "caido" }, function(m, q, piso)
+		local pernas, maos = altura(m, q, piso, { "LeftLowerLeg", "RightLowerLeg" }), altura(m, q, piso, { "LeftLowerArm", "RightLowerArm" })
+		return math.abs(pernas) < 0.2 and maos > -0.15 and maos < 0.4 and q.Head.Position.Y - piso < 2.8, string.format("pernas a %.2f, braços a %.2f do piso", pernas, maos)
+	end)
+	T:Invoke("protegido", 2, 400)
+	caio:SetAttribute("Estado", "vivo")
+	local cama
+	for _, e in ipairs(H.ctx.Esconderijos.lista) do if e.tipo == "cama" then cama = cama or e end end
+	caio.Character:PivotTo(H.ctx.Esconderijos.cfDentro(cama))
+	pose("debaixo da cama", { EscTipo = "cama", Lanterna = false }, function(m, q)
+		local y0, y1, baixo = cama.entrada.Y, -math.huge, pontoBaixo(m, q, { "UpperTorso", "LowerTorso", "LeftUpperLeg", "RightUpperLeg", "LeftHand", "RightHand" })
+		for _, cf in pairs(q) do y1 = math.max(y1, cf.Y) end
+		return math.abs(baixo - y0) < 0.15 and y1 - y0 < 1.8, string.format("a %.2f do piso, cabeça a %.2f", baixo - y0, y1 - y0)
+	end)
+	caio:SetAttribute("EscTipo", nil)
+	T:Invoke("mover", 2, Vector3.new(4, 3, 36))
+	caio.Character:PivotTo(CFrame.new(4, 3, 36))
+	jogar(1)
+	limpo("poses das pessoas")
 end)
 
 parte("telas", function()
@@ -296,16 +439,6 @@ parte("capitulo", function() -- o capítulo inteiro com os recados de verdade do
 	end))
 	T:Invoke("protegido", 1, 400)
 	T:Invoke("protegido", 2, 400)
-	local function etapa() return T:Invoke("lugares").etapa end
-	local function usar(id, tipo, i, onde)
-		T:Invoke("mover", id, onde + Vector3.new(0, 2, 1.5))
-		sincronizar()
-		jogar(0.5)
-		local r = T:Invoke("usar", id, tipo, i)
-		sincronizar()
-		jogar(0.6)
-		return r
-	end
 	local L = T:Invoke("lugares")
 	usar(1, "chave", 1, L.chave)
 	usar(1, "gerador", 1, L.fixos.gerador1.pos)
@@ -324,10 +457,110 @@ parte("capitulo", function() -- o capítulo inteiro com os recados de verdade do
 	local c = T:Invoke("lugares").codigo
 	T:Invoke("acao", 1, "codigo", { c[1], c[2], c[3] })
 	jogar(0.5)
+	check("código certo", etapa() == "imitacao", etapa())
+end)
+
+parte("reflexos", function() -- um a mais: quatro figuras neste aparelho, com as juntas, a lanterna e o feixe de verdade
+	local Corpos, Hud, RC = CLI("Corpos"), CLI("Hud"), Config.IMITACAO.RODA
+	T:Invoke("mover", 1, Vector3.new(26, 3, 44))
+	T:Invoke("mover", 2, Vector3.new(27, 3, 41))
+	local x
+	local function roda(n)
+		return ate(30, function()
+			jogar(0.1)
+			x = T:Invoke("reflexos")
+			return x.fase == "roda" and #x.figuras == 4 and x.diag.rodas == n
+		end)
+	end
+	local function corpoDe(f) return Corpos._corpos[Corpos._figuras[f.modelo]] end
+	check("quatro figuras chegam ao aparelho", roda(1) and ate(3, function()
+		jogar(0.1)
+		local n = 0
+		for _, f in ipairs(x.figuras) do local c = corpoDe(f) if c and c.r15 then n += 1 end end
+		return n == 4
+	end), x.fase)
+	sincronizar()
+	for _, f in ipairs(H.ctx.falsos) do H.ctx.Jogadores.ligar(f, true) end
+	jogar(RC.SURGE_S + 1.5)
+	local falso, certo
+	for i, f in ipairs(x.figuras) do if f.falso then falso = i elseif f.dono == 1 then certo = i end end
+	certo = certo or (falso == 1 and 2 or 1)
+	local ruins, luzes = {}, 0
+	for i, f in ipairs(x.figuras) do
+		local c, m = corpoDe(f), f.modelo
+		local q = dobrado(m)
+		local pe = pontoBaixo(m, q, PES) - f.pos.Y
+		if math.abs(pe) > 0.05 then table.insert(ruins, string.format("%d pés a %.2f", i, pe)) end
+		if c.some > 0.01 or m.Head.LocalTransparencyModifier > 0.01 or not c.halo or c.halo.Brightness <= 0 then table.insert(ruins, i .. " não surgiu") end
+		if (c.pesos.parado or 0) < 0.98 then table.insert(ruins, i .. " sem pose") end
+		if not f.falso and m:GetAttribute("Lanterna") then
+			luzes += 1
+			local mao = m.HumanoidRootPart.CFrame:PointToObjectSpace(q.LeftHand.Position)
+			if mao.Z > -1 then table.insert(ruins, i .. " lanterna baixa") end
+			local p = c.lanterna and c.lanterna:GetPivot().Position
+			if not p or (p - m.LeftHand.Position).Magnitude > 1.3 or (p - m.LeftHand.Position).Magnitude > (p - m.RightHand.Position).Magnitude then table.insert(ruins, i .. " lanterna fora da mão esquerda") end
+			local feixe = m.Head:FindFirstChild("Feixe")
+			local l = feixe and feixe:FindFirstChildWhichIsA("SpotLight")
+			local quer = m:GetAttribute("Olhar")
+			if not l or not l.Enabled or typeof(quer) ~= "Vector3" or feixe.WorldCFrame.LookVector:Dot(quer.Unit) < 0.97 then table.insert(ruins, i .. " feixe") end
+		end
+		local quer = m:GetAttribute("Olhar")
+		if typeof(quer) == "Vector3" and Vector3.new(quer.X, 0, quer.Z).Unit:Dot(m.HumanoidRootPart.CFrame.LookVector) < 0.995 then table.insert(ruins, i .. " não virou") end
+	end
+	check("de pé no piso, à vista, com lanterna e feixe na mão do espelho", #ruins == 0 and luzes >= 2, luzes .. " acesas " .. table.concat(ruins, "; "))
+	-- agacham com o dono; o falso não
+	for _, f in ipairs(H.ctx.falsos) do H.ctx.Jogadores.agachar(f, true) end
+	jogar(2)
+	local tortos = {}
+	for i, f in ipairs(x.figuras) do
+		local m = f.modelo
+		local q = dobrado(m)
+		local a, b, desceu = pontoBaixo(m, q, { "LeftFoot" }) - f.pos.Y, pontoBaixo(m, q, { "RightFoot" }) - f.pos.Y, m.Head.Position.Y - q.Head.Position.Y
+		if f.falso then
+			if desceu > 0.5 then table.insert(tortos, "o falso agachou") end
+		elseif math.abs(a) > 0.13 or math.abs(b) > 0.13 or desceu < 1 then table.insert(tortos, string.format("%d pés %.2f %.2f desce %.1f", i, a, b, desceu)) end
+	end
+	check("o reflexo agacha com o dono, com os pés no piso; o falso não", #tortos == 0, table.concat(tortos, "; "))
+	for _, f in ipairs(H.ctx.falsos) do H.ctx.Jogadores.agachar(f, false) end
+	-- o botão, no idioma da pessoa
+	local PPS = SERVICOS.ProximityPromptService
+	local botao = x.figuras[certo].modelo.HumanoidRootPart:FindFirstChild("Prompt")
+	PPS.PromptShown:Fire(botao, Enum.ProximityPromptInputType.Touch)
+	jogar(0.4)
+	check("o botão de apontar aparece", Hud.prompt ~= nil and Hud.prompt.acao == "Apontar" and #tostring(Hud.prompt.objeto) > 0, Hud.prompt and Hud.prompt.acao .. " / " .. tostring(Hud.prompt.objeto))
+	PPS.PromptHidden:Fire(botao)
+	-- quanto custam quatro figuras
+	local q0, g0 = quadros, gasto
+	jogar(2)
+	R.msReflexos = math.floor((gasto - g0) / (quadros - q0) * 100000) / 100
+	limpo("um a mais no aparelho")
+	-- erra: o reflexo se desfaz e ele vem
+	local alvo = x.figuras[certo]
+	local corpo, proxy = corpoDe(alvo), Corpos._figuras[alvo.modelo]
+	T:Invoke("mover", 1, alvo.pos + Vector3.new(4, 3, 0))
+	ate(5, function() jogar(0.1) return T:Invoke("reflexoApontar", 1, certo) == true end)
+	sincronizar()
+	jogar(1)
+	check("apontar um reflexo: ele se desfaz neste aparelho", corpo.some > 0.98 and T:Invoke("reflexos").fase == "castigo", string.format("%.2f %s", corpo.some, T:Invoke("reflexos").fase))
+	check("a roda recomeça e as figuras antigas somem da lista", roda(2) and Corpos._figuras[alvo.modelo] == nil and Corpos._corpos[proxy] == nil, x.fase .. " " .. x.diag.rodas)
+	jogar(RC.SURGE_S + 0.5)
+	for i, f in ipairs(x.figuras) do if f.falso then falso = i end end
+	alvo = x.figuras[falso]
+	corpo = corpoDe(alvo)
+	T:Invoke("mover", 2, alvo.pos + Vector3.new(0, 3, 4))
+	ate(5, function() jogar(0.1) return T:Invoke("reflexoApontar", 2, falso) == true end)
+	jogar(1)
+	local liso = alvo.modelo:FindFirstChild("RostoLiso")
+	check("achado: o rosto fica liso e o corpo se torce", liso ~= nil and (corpo.pesos.revelado or 0) > 0.95 and math.abs(pontoBaixo(alvo.modelo, dobrado(alvo.modelo), PES) - alvo.pos.Y) < 0.05, tostring(liso) .. " " .. string.format("%.2f", corpo.pesos.revelado or 0))
+	check("o elevador abre", ate(8, function() jogar(0.1) return etapa() == "elevador" end), etapa())
+	limpo("acerto, erro e castigo no aparelho")
+end)
+
+parte("fuga", function()
 	T:Invoke("mover", 1, Vector3.new(35, 3, 40))
 	T:Invoke("mover", 2, Vector3.new(36, 3, 39))
 	check("elevador desce", ate(14, function() jogar(0.1) return etapa() == "fuga" end), etapa())
-	usar(1, "alavanca", 1, L.fixos.alavanca.pos)
+	usar(1, "alavanca", 1, T:Invoke("lugares").fixos.alavanca.pos)
 	check("portão", ate(16, function() sincronizar() jogar(0.1) return H.ctx.roteiro.cap.portao >= 1 end))
 	limpo("elevador, alavanca e perseguição no aparelho")
 	T:Invoke("mover", 2, Vector3.new(143, -4, 20))
@@ -347,4 +580,4 @@ parte("capitulo", function() -- o capítulo inteiro com os recados de verdade do
 	check("servidor sem erro", #d.erros == 0, d.erros[1])
 end)
 
-return concluir(22)
+return concluir(41)

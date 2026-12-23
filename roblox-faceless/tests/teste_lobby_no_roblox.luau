@@ -98,6 +98,7 @@ parte("salas", function()
 	local d = H.diagnosticar()
 	for _, e in ipairs(d.erros) do table.insert(R.erros, e) end
 	check("nenhum erro nos laços", #d.erros == 0, d.erros[1])
+	quieto("nenhum erro nem aviso além da descida que o teste recusa", "teleporte recusado (de mentira)")
 end)
 
 return concluir(22)
