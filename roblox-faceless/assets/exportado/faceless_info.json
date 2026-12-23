@@ -1,0 +1,93 @@
+{
+ "asset": {
+  "assetId": 123043074336298,
+  "arquivo": "faceless.glb",
+  "estado": "Approved"
+ },
+ "unidade": "1 unidade = 1 stud",
+ "altura_repouso_studs": 10.0,
+ "raiz": {
+  "osso": "HumanoidRootPart",
+  "altura_do_chao": 5.254
+ },
+ "no_servidor": {
+  "tamanho_com_a_RootPart": [
+   5.32,
+   10.95,
+   2.18
+  ],
+  "RootPart": "Part invisivel 2x2x1 com CanCollide ligado, centrada na origem do modelo: no chao, entre os pes. Os ossos sao filhos dela e cada malha esta presa a ela por Motor6D. Para apoiar o monstro, RootPart vai para o ponto do chao; desligar CanCollide das pecas e usar uma caixa propria",
+  "doubleSided": "desligado nas malhas (o importador ignora o pedido do glTF); o verso do tecido ja vem modelado"
+ },
+ "frente_do_asset": {
+  "vetor_no_modelo": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "nota": "o envio pelo Open Cloud gira o modelo 180 graus em Y: o codigo desfaz com CFrame.Angles(0, math.pi, 0) para a frente virar -Z"
+ },
+ "total_triangulos": 17979,
+ "malhas": {
+  "Faceless_Cabeca": {
+   "tris": 3006,
+   "vertices": 4156,
+   "material": "Faceless_Cabeca",
+   "alfa": "OPAQUE"
+  },
+  "Faceless_Calca": {
+   "tris": 2309,
+   "vertices": 1666,
+   "material": "Faceless_Calca",
+   "alfa": "OPAQUE"
+  },
+  "Faceless_Casaco": {
+   "tris": 5425,
+   "vertices": 3879,
+   "material": "Faceless_Casaco",
+   "alfa": "OPAQUE"
+  },
+  "Faceless_Corpo": {
+   "tris": 2985,
+   "vertices": 2053,
+   "material": "Faceless_Corpo",
+   "alfa": "OPAQUE"
+  },
+  "Faceless_Fiapos": {
+   "tris": 352,
+   "vertices": 704,
+   "material": "Faceless_Fiapos",
+   "alfa": "BLEND"
+  },
+  "Faceless_Maos": {
+   "tris": 3902,
+   "vertices": 2596,
+   "material": "Faceless_Maos",
+   "alfa": "OPAQUE"
+  }
+ },
+ "ossos": 72,
+ "influencias_por_vertice": 4,
+ "texturas": "1024: cor, normal OpenGL, metal/rugosidade; Faceless_Fiapos usa transparencia",
+ "abrir_rosto": "o rosto fecha com FaceR1-3 e FaceL1-3 em zero; para abrir, levar os seis ate os valores da pose rosto_aberto (os dois lados juntos)",
+ "espelhar_pose": "trocar Right/Left e inverter o sinal de ry e rz (e de tx)",
+ "palma": "eixo +Z do osso Hand",
+ "poses": [
+  "andar_a",
+  "andar_b",
+  "atacar_a",
+  "atacar_b",
+  "correr_a",
+  "correr_b",
+  "espiar",
+  "maos",
+  "parado",
+  "rastejar",
+  "rosto_aberto",
+  "rosto_liso"
+ ],
+ "conferencia_no_servidor": {
+  "erro_max_posicao_dos_ossos_studs": 1e-05,
+  "desvio_max_dos_eixos": 1e-05
+ }
+}

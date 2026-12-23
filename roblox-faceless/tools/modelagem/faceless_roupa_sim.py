@@ -1,5 +1,5 @@
 """faceless_roupa_sim.py — drapes the garment shells over the body with the XPBD kernel (faceless_pano.c).
-Usage: python3 faceless_roupa_sim.py --out=dir [--so=casaco|calca] [--passos=1500]      Story: FACELESS-MONSTRO"""
+Usage: python3 faceless_roupa_sim.py --out=dir [--so=casaco|calca] [--passos=900]      Story: FACELESS-MONSTRO"""
 import os, sys, ctypes as C, hashlib, subprocess, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np

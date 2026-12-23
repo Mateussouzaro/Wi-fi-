@@ -1,0 +1,15 @@
+{
+ "operation": "operations/7b9b0cbb-0421-4ab4-a889-fd728ceef0fa",
+ "status": "done",
+ "arquivo": "faceless.glb",
+ "assetId": "123043074336298",
+ "moderation": "Approved",
+ "error": null,
+ "sha256": "fb70407afac51d27",
+ "substituidos": [
+  {
+   "assetId": "80273149155063",
+   "motivo": "interior do rosto rosado e fiapos sem SurfaceAppearance; nao usar"
+  }
+ ]
+}

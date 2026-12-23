@@ -59,7 +59,21 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Fotógrafo do lugar:** `foto_lugar.lua` despeja o hotel como o servidor monta e `foto_lugar.py` renderiza qualquer ambiente
   (`todas`, `planta:<y>`, `--luz nao` = apagão com lanterna). Rodar depois de mexer na planta: mostra buraco, peça virada, móvel flutuando.
 - **Código:** planta, hotel, portas, IA, capítulo 1, partidas (servidor) com testes locais e smoke real na versão Saved 10. Falta o cliente.
-- **Monstro:** modelo e texturas em acabamento (`tools/modelagem/faceless_*.py`).
+- **Monstro:** pronto, enviado e conferido no servidor (seção "Monstro").
+
+## Monstro
+- **Asset 123043074336298** (aprovado; `assets/modelos/ids.json` → `modelos.faceless`): 17.979 triângulos, 6 malhas `Faceless_{Cabeca,Maos,Corpo,Casaco,
+  Calca,Fiapos}`, 72 ossos, SurfaceAppearance nas seis. O 80273149155063 é a versão anterior: não usar.
+- **No servidor:** a `RootPart` invisível (2×2×1, `CanCollide` ligado) fica no chão, entre os pés; os ossos são filhos dela. O modelo chega virado para
+  +Z: desfazer com `CFrame.Angles(0, math.pi, 0)`. Os eixos dos ossos são os do Blender (erro 0,00001).
+- **Poses:** `assets/exportado/faceless_poses.json`, 12 poses-chave, vão direto em `Bone.Transform` (R = Rz·Ry·Rx, graus). O rosto abre com
+  `FaceR1-3` + `FaceL1-3` juntos; em zero está fechado. Medidas e convenções: `faceless_info.json`. Repouso: `faceless_rig.json`.
+- **Pôr em cena no Blender:** `faceless_jogo.montar("assets/fonte/faceless_montagem")` → (arm, obs, rig); `posar(arm, pose)`. Fonte: `assets/fonte/faceless.blend`.
+- **Interior do rosto:** cinza-frio quase preto, sem rosado (moderação). Não voltar atrás.
+- **O Roblox não desenha o verso das faces** e ignora `doubleSided`; o Cycles desenha e esconde o defeito. Depois de mexer na malha: `faceless_furos.py`
+  (limite 0,6%), e refazer `uv` + `assar` + `texturas` do atlas cujo número de faces mudou.
+- **Ordem para refazer:** escultura, base, baixa, roupa_base, roupa_alta, metal, montagem, poses, montagem (2ª vez, para os versos vistos nas poses), uv,
+  assar, texturas, exportar, enviar, sonda, dados.
 
 ## Limites conhecidos
 - Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.
