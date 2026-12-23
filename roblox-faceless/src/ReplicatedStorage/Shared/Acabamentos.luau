@@ -9,7 +9,7 @@ local BRANCO = C(255, 255, 255)
 -- chave = { material nativo, cor, transparência?, refletância? }
 A.NATIVOS = {
 	papel_vinho = { "Plaster", C(88, 34, 42) }, papel_saguao = { "Plaster", C(116, 74, 56) }, papel_quarto = { "Plaster", C(176, 160, 138) }, papel_escritorio = { "Plaster", C(74, 84, 58) },
-	reboco = { "Plaster", C(168, 156, 134) }, reboco_podre = { "Plaster", C(118, 108, 84) }, azulejo_branco = { "CeramicTiles", C(196, 192, 176) }, azulejo_verde = { "CeramicTiles", C(94, 122, 108) },
+	reboco = { "Plaster", C(168, 156, 134) }, reboco_podre = { "Plaster", C(118, 108, 84) }, rosto_gesso = { "Plaster", C(206, 200, 184) }, azulejo_branco = { "CeramicTiles", C(196, 192, 176) }, azulejo_verde = { "CeramicTiles", C(94, 122, 108) },
 	bloco_pintado = { "Concrete", C(118, 122, 110) }, tijolo = { "Brick", C(96, 60, 48) }, concreto = { "Concrete", C(112, 109, 103) },
 	linho = { "Fabric", C(196, 186, 162) }, inox = { "Metal", C(146, 146, 140) },
 	carpete_vinho = { "Carpet", C(88, 28, 38) }, carpete_quarto = { "Carpet", C(108, 88, 72) }, taco = { "WoodPlanks", C(94, 62, 40) }, ladrilho_saguao = { "Marble", C(132, 122, 106) },

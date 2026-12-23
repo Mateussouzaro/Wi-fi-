@@ -434,6 +434,18 @@ return {
 			alfa = false,
 			tom = { 204, 196, 179 },
 		},
+		rosto_gesso = {
+			nome = "FL_RostoGesso",
+			base = "Plaster",
+			studs = 1,
+			padrao = "Organic",
+			cor = 132151599746064,
+			normal = 136039135544955,
+			rugosidade = 115701765734031,
+			metal = nil,
+			alfa = false,
+			tom = { 163, 160, 149 },
+		},
 		papel_velho = {
 			nome = "FL_PapelVelho",
 			base = "Cardboard",

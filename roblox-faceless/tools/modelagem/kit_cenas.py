@@ -405,4 +405,19 @@ def passagem(w, h, am):
     luz("SPOT", (-2.0, -9.2, 4.6), 2600, (1, .95, .84), (1.0, 10, 4.4), raio=.12, ang=52)
 
 
+def boca(w, h, am):
+    """A porta de MANUTENÇÃO entreaberta no corredor, o armário arrombado e os sapatos em fila."""
+    V.inicia(w, h, am, (.02, .03, .05), .02, 1.0, threads=2)
+    for x, k in ((-10, "parede_corredor_10"), (0, "parede_corredor_porta"), (10, "parede_corredor_10")):
+        poe(k, x, 10, 0, 180)
+    for x in (-10, 0, 10):
+        poe("piso_carpete_10", x, 5, 0)
+        poe("piso_carpete_10", x, -5, 0)
+        poe("teto_gesso_10", x, 5, 12)
+    poe("porta_servico", 0, 10.25, 0, 180, 0, ("Folha",))
+    poe("armario_boca", 0, 10.25 + 5.4, 0, 180)
+    V.camera((1.7, -1.5, 5.2), (-.5, 14.5, 3.0), 30)
+    luz("SPOT", (2.2, -1.5, 4.4), 1500, (1, .95, .84), (-.5, 14, 2.6), raio=.1, ang=40)
+
+
 CENAS = {k: v for k, v in globals().items() if callable(v) and getattr(v, "__code__", None) and v.__code__.co_varnames[:3] == ("w", "h", "am")}

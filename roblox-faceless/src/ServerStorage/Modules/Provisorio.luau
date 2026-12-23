@@ -7,6 +7,7 @@ local Acab = require(game:GetService("ReplicatedStorage").Shared.Acabamentos)
 local Kit = require(game:GetService("ReplicatedStorage").Shared.Kit)
 local C = Color3.fromRGB
 local P = {}
+local SOZINHAS = { chao = true, vao = true, parede = true, teto = true } -- pivôs das peças que ganham um volume genérico quando não têm desenho
 
 ------------------------------------------------------------------------------------------------------- utilidades
 local function rep(t, n, fn) for i = 1, n do fn(i, function(...) table.insert(t, { ... }) end) end return t end
@@ -17,7 +18,7 @@ local function junta(...)
 end
 
 ------------------------------------------------------------------------------------------------------- paredes
---- parede provisória de qualquer largura: tipo "10"/"5" (cheia), "porta", "arco", "janela"
+--- parede provisória de qualquer largura: tipo "10"/"5" (cheia), "porta", "arco", "janela", "duto"; "passagem" (106) e "rasgada" (107) são a passagem secreta entre os quartos
 function V.parede(acab, tipo, L, alt)
 	local a = Acab.PAREDES[acab]
 	alt = alt or 12
@@ -40,7 +41,7 @@ function V.parede(acab, tipo, L, alt)
 	if tipo == "10" or tipo == "5" then
 		pano(-L / 2, L / 2, 0, alt)
 	else
-		local v = ({ porta = { 2.5, 0, 8.5 }, arco = { 4, 0, 10.5 }, janela = { 2.5, 2.5, 9.5 } })[tipo]
+		local v = ({ porta = { 2.5, 0, 8.5 }, arco = { 4, 0, 10.5 }, janela = { 2.5, 2.5, 9.5 }, duto = { 2.5, 0, 5 }, passagem = { 2.2, 0, 7.5 }, rasgada = { 2.2, 0, 7.5 } })[tipo]
 		pano(-L / 2, -v[1], 0, alt)
 		pano(v[1], L / 2, 0, alt)
 		pano(-v[1], v[1], v[3], alt)
@@ -490,16 +491,55 @@ function V.resolver(linhas)
 	return r
 end
 
+------------------------------------------------------------------------------------------------------- etapa 2b
+-- dutos: { piso, teto, lado -X, lado +X, fundo +Z }; o que não existe é abertura
+local function duto(px, mx, fundo, z0, z1)
+	local m, z, f = "metal_pintado", ((z0 or -2.5) + (z1 or 2.5)) / 2, (z1 or 2.5) - (z0 or -2.5)
+	local t = { { "Fixo", m, 5, 0.25, f, 0, 0.125, z }, { "Fixo", m, 5, 0.25, f, 0, 4.875, z } }
+	if mx then table.insert(t, { "Fixo", m, 0.25, 4.5, f, -2.375, 2.5, z }) end
+	if px then table.insert(t, { "Fixo", m, 0.25, 4.5, f, 2.375, 2.5, z }) end
+	if fundo then table.insert(t, { "Fixo", m, 4.5, 4.5, 0.25, 0, 2.5, 2.375 }) end
+	return t
+end
+P.duto_reto = function() return duto(true, true) end
+P.duto_fresta = function() return junta(duto(true, true), { { "LuzFresta", "luz", 0.1, 1, 0.3, 2.2, 2.6, 0 } }) end
+P.duto_curva = function() return duto(false, true, true) end
+P.duto_t = function() return duto(false, true) end
+P.duto_rampa = function()
+	local m = "metal_pintado"
+	return { { "Fixo", m, 5, 0.25, 5.7, 0, 1.53, 0, -29.25 }, { "Fixo", m, 5, 0.25, 5.7, 0, 6.27, 0, -29.25 }, { "Fixo", m, 0.25, 7.6, 5, -2.375, 3.85, 0 }, { "Fixo", m, 0.25, 7.6, 5, 2.375, 3.85, 0 } }
+end
+P.duto_grade = function() return junta(duto(true, true, false, 0, 2.5), rep({}, 5, function(i, por) por("Grade", "ferro", 4.4, 0.12, 0.1, 0, i * 0.8, -0.58) end)) end
+P.porta_cozinha = P.porta_servico
+P.parede_quarto_passagem = function() return junta(V.parede("quarto", "passagem", 10), { { "Painel", "madeira_velha", 4.4, 7.5, 0.4, 0, 3.75, -0.25 } }) end
+P.guarda_roupa_fundo = function()
+	local m = "madeira_velha"
+	return { { "Corpo", m, 0.2, 9, 3, -2.4, 4.5, 0 }, { "Corpo", m, 0.2, 9, 3, 2.4, 4.5, 0 }, { "Corpo", m, 4.6, 0.3, 3, 0, 8.8, 0 }, { "PortaE", m, 2.25, 8, 0.2, -1.15, 4.4, -1.4 }, { "PortaD", m, 2.25, 8, 0.2, 1.15, 4.4, -1.4 },
+		{ "Fundo", m, 4.4, 7.3, 0.15, 0, 3.9, 1.4 } }
+end
+--- peça sem desenho próprio: um volume no tamanho da caixa do kit, com cada parte móvel e luz no lugar (só se vê se a malha não vier)
+local function generica(chave)
+	local i = Kit[chave]
+	local L, A, F = i.caixa[1], i.caixa[2], i.caixa[3]
+	local y, z = ({ teto = -A / 2, parede = 0 })[i.pivo] or A / 2, i.pivo == "parede" and -F / 2 or 0
+	local t = { { "Fixo", "madeira_velha", L * 0.94, A * 0.9, F * 0.9, 0, y, z } }
+	for _, g in ipairs(i.partes) do
+		local luz = g:sub(1, 3) == "Luz"
+		table.insert(t, { g, luz and "luz" or "madeira_velha", luz and 0.6 or L * 0.4, luz and 0.6 or A * 0.4, 0.1, 0, y, z - F * 0.47 })
+	end
+	return t
+end
+
 --- blocos de uma chave do kit (estrago = nil | "b" | "c")
 function V.pecas(chave, estrago)
 	local fn = P[chave]
 	if fn then return V.resolver(fn(estrago)) end
 	local acab, tipo = chave:match("^parede_(%a+)_(%w+)$")
 	if acab then return V.resolver(V.parede(acab, tipo, Kit[chave].caixa[1])) end
-	return nil
+	return SOZINHAS[Kit[chave] and Kit[chave].pivo] and V.resolver(generica(chave)) or nil
 end
 
 --- chaves do kit que ainda dependem de malha para existir (pisos e tetos são lajes lisas do Hotel)
-function V.tem(chave) return P[chave] ~= nil or chave:match("^parede_") ~= nil end
+function V.tem(chave) return P[chave] ~= nil or chave:match("^parede_") ~= nil or (Kit[chave] ~= nil and SOZINHAS[Kit[chave].pivo] == true) end
 
 return V

@@ -324,6 +324,7 @@ Dutos: 5 × 5 por fora, 4,5 livres, piso de dentro em y = 0,25; só as faces de 
 | `duto_t` | 5 × 5 × 5 | chao | — | nenhuma | — | reto em Z com ramal em +X |
 | `duto_rampa` | 5 × 7.8 × 5 | chao | — | nenhuma | — | desce 2,8 em 5 (29°): piso em y 2,8 em +Z e em y 0 em −Z |
 | `duto_grade` | 6 × 5.4 × 5 | vao | Grade | nenhuma | — | boca no vão `duto`: flange na parede e 2,5 de duto para +Z; Grade com dobradiça x = +2.2, z = −0.58 |
+| `armario_boca` | 7 × 9.4 × 9.8 | chao | — | nenhuma | — | armário atrás das portas de MANUTENÇÃO, com a parede arrombada e o túnel dele; em relação ao vão da porta: `CFrame.new(0, 0, 5.4)`; livre para a folha até x 3,2 e z 4,65 |
 | `parede_quarto_passagem` | 10 × 12 × 0.75 | modulo | Painel | parede | — | lado do 106: vão 4,4 × 7,5 no centro; Painel (papel, rodapé e mural) recua 0,36 em +Z e corre 4,5 em X por dentro da parede |
 | `parede_quarto_rasgada` | 10 × 12 × 0.75 | modulo | — | parede | — | lado do 107: o mesmo vão, papel rasgado e ripas quebradas |
 | `guarda_roupa_fundo` | 5 × 9 × 3.5 | chao | Corpo, PortaE, PortaD, Fundo | armario | — | guarda-roupa do porão; costas do Corpo em z = +1.5; Fundo (4,4 × 7,3) abre para o laboratório, dobradiça x = −2.2, z = +1.45 |

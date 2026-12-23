@@ -226,5 +226,9 @@ if __name__ == "__main__":
         import kit_cenas
         kit_cenas.CENAS[pos[2]](w, h, am)
     S = bpy.context.scene
-    S.render.filepath = os.path.abspath(pos[0])
-    bpy.ops.render.render(write_still=True)
+    if pos[0].endswith(".npz"):  # foto para limpar e revelar depois: revela.py
+        import revela
+        revela.passes(S, os.path.abspath(pos[0]))
+    else:
+        S.render.filepath = os.path.abspath(pos[0])
+        bpy.ops.render.render(write_still=True)

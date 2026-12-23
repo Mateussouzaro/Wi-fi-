@@ -314,3 +314,119 @@ def guarda_roupa_fundo(p):
             p.caixa("ferro", -2.20, -1.0, -1.64, -1.60, z - .09, z + .09, .01, "y+")
             p.torno("ferro", [(0, -.18), (.06, -.18), (.06, .18), (0, .18)], (-2.20, -1.58, z), Z, 7)
         cano(p, "ferro", [(1.75, -1.60, 3.9), (1.75, -1.84, 3.9), (1.75, -1.84, 4.7), (1.75, -1.60, 4.7)], .055, 6, .10, 2)
+
+
+# ---------------------------------------------------------------------------------------- por onde ele rasteja
+def sapato(p, x, y, giro, tom, e=1.0, pe=1, deitado=0):
+    """Sapato social gasto (.9 de comprido): sola, salto e cabedal com a boca escura. pe = -1 esquerdo, 1 direito."""
+    n = 7
+    # comprimento, meia largura, altura do peito, desvio da curva do pé
+    E_ = [(-.40, .115, .30, 0), (-.30, .135, .33, 0), (-.12, .125, .30, .01), (.05, .135, .235, .025), (.20, .160, .175, .035), (.35, .140, .135, .025), (.455, .060, .085, .01)]
+    G = np.zeros((len(E_), n, 3))
+    for i, (l, w, h, d) in enumerate(E_):
+        for j in range(n):
+            a = math.pi * j / (n - 1)
+            G[i, j] = (pe * d + w * math.cos(a) * (1.0 if j in (0, n - 1) else 1.06), l, .07 + (h - .07) * math.sin(a) ** .72)
+    with p.em(mov(x, y, 0), rot(Z, giro), rot(Y, deitado), mov(0, 0, .13 if deitado else 0), np.diag([e, e, e, 1.0])):
+        with p.cor(tom):
+            p.malha("couro", G)
+            p.poly("couro", G[0][::-1])
+            p.poly("couro", G[-1])
+        borda = [(pe * d + s * w * 1.10, l) for s, ordem in ((1, E_), (-1, E_[::-1])) for l, w, _, d in ordem]
+        m = len(E_)
+        for i in range(m - 1):  # tampo da sola, estação por estação (o contorno é côncavo)
+            p.poly("borracha", [(*borda[i], .072), (*borda[i + 1], .072), (*borda[2 * m - 2 - i], .072), (*borda[2 * m - 1 - i], .072)])
+        for (a, b), (c, d) in zip(borda, borda[1:] + borda[:1]):
+            z = 0 if b < -.12 and d < -.05 else .03
+            p.poly("borracha", [(a, b, z), (c, d, z), (c, d, .072), (a, b, .072)])
+        with p.cor("#15110F"):  # a boca, por dentro
+            p.poly("couro", [(.075, -.10, .318), (.075, -.33, .345), (-.075, -.33, .345), (-.075, -.10, .318)])
+
+
+@peca("armario_boca")
+def armario_boca(p):
+    """Armário de serviço atrás de uma porta de MANUTENÇÃO: tijolo arrombado por dentro, o túnel e os sapatos dos hóspedes em fila."""
+    r, W, F, B, T, D = p.r, 3.35, 4.8, .2, -4.6, 9.0  # meia largura, frente, parede do fundo, fim do túnel, altura
+    HX, HZ = 2.1, 5.2
+    p.chao("cimento", -W, W, B, F, 0, p.acaso())
+    with p.cor("#8C887E"):
+        p.chao("concreto", -W, W, B, F, D, p.acaso(), True)
+    for s in (-1, 1):  # paredes do lado: tijolo embaixo, reboco podre que caiu em cima
+        q = lambda y, z, k=0.0: (s * (W - k), y, z)
+        face = lambda mat, P: p.poly(mat, P if normal_pol(np.array(P, float)) @ (X * -s) > 0 else P[::-1], desl=p.acaso())
+        with p.cor("#B59E92"):
+            face("tijolo", [q(B, 0), q(F, 0), q(F, D), q(B, D)])
+        ys = np.linspace(B, F, 8)
+        zs = [r.uniform(2.6, 5.2) for _ in ys]
+        d = p.acaso()
+        for a, b, za, zb in zip(ys, ys[1:], zs, zs[1:]):
+            P = [q(a, za, .05), q(b, zb, .05), q(b, D, .05), q(a, D, .05)]
+            p.poly("reboco_podre", P if normal_pol(np.array(P, float)) @ (X * -s) > 0 else P[::-1], desl=d)
+            L = [q(a, za, .05), q(b, zb, .05), q(b, zb, 0), q(a, za, 0)]
+            p.poly("reboco_podre", L if normal_pol(np.array(L, float)) @ -Z > 0 else L[::-1], desl=d)
+    with p.cor("#B59E92"):
+        p.placa("tijolo", -W, W, 0, D, B, [(-HX, HX, 0, HZ)], p.acaso())
+    # beira do rombo: tijolo por tijolo, uns para dentro, outros soltos
+    with p.cor("#A98F82"):
+        def tijolo(x, y, z, gz=0, gy=0, gx=0):
+            with p.em(mov(x, y, z), rot(Z, gz), rot(Y, gy), rot(X, gx)):
+                p.caixa("tijolo", -.40, .40, -.20, .20, -.14, .14, 0)
+        for s in (-1, 1):
+            z, k = .16, 0
+            while z < HZ + .1:
+                tijolo(s * (HX + r.uniform(-.30, .22) + (.12 if k % 2 else -.10)), B - r.uniform(.02, .20), z, r.uniform(-9, 9), r.uniform(-4, 4))
+                z, k = z + .315, k + 1
+        x = -HX + .2
+        while x < HX:
+            tijolo(x, B - r.uniform(.0, .2), HZ + r.uniform(-.34, .10), r.uniform(-8, 8), r.uniform(-16, 16))
+            x += .72
+        for x, y, z, gz, gy, gx in ((-2.5, .95, .15, 24, 0, 0), (-1.75, 1.25, .15, -38, 0, 0), (-2.2, .80, .42, 70, 9, 0), (2.45, .90, .15, -20, 0, 0), (1.85, 1.50, .22, 55, 0, 90), (2.6, 1.75, .15, 8, 0, 0), (2.35, 1.05, .44, -62, -8, 0),
+                                    (-1.35, 2.15, .15, 12, 0, 0), (1.2, .75, .15, 80, 0, 0), (2.75, 2.6, .15, 41, 0, 0)):
+            tijolo(x, y, z, gz, gy, gx)
+    # monte de entulho dos dois lados da boca
+    for s in (-1, 1):
+        cx, n = s * 2.55, 9
+        C, Q = (cx, B + .30, .46), []
+        for j in range(n):
+            a = math.pi * j / (n - 1)
+            Q.append((cx + .95 * math.cos(a) * r.uniform(.8, 1.1), B + .02 + 1.25 * math.sin(a) * r.uniform(.8, 1.1), .012))
+        for a, b in zip(Q, Q[1:]):
+            P = [a, b, C]
+            p.poly("reboco_podre", P if normal_pol(np.array(P, float)) @ Z > 0 else P[::-1], desl=p.acaso())
+    # túnel: cavado à mão, apertando até o escuro
+    nv, nu = 7, 9
+    G = np.zeros((nv, nu, 3))
+    for i in range(nv):
+        v = i / (nv - 1)
+        hx, hz = (HX + .1) * (1 - .26 * v), (HZ + .1) * (1 - .24 * v)
+        for j in range(nu):
+            u = j / (nu - 1)
+            if u < .34:
+                x, z = -hx, hz * u / .34 * .86
+            elif u > .66:
+                x, z = hx, hz * (1 - u) / .34 * .86
+            else:
+                a = math.pi * (1 - (u - .34) / .32)
+                x, z = hx * math.cos(a), hz * (.86 + .14 * math.sin(a))
+            k = 0 if i == 0 else 1
+            G[i, j] = (x + k * r.uniform(-.17, .17), B + .02 + (T - B) * v, max(0, z + (k * r.uniform(-.17, .17) if 0 < j < nu - 1 else 0)))
+    with p.cor("#7C6A5E"):
+        p.malha("tijolo", G)
+    with p.cor("#5B5046"):
+        for i in range(nv - 1):
+            a, b = G[i], G[i + 1]
+            p.poly("reboco_podre", [(b[0][0], b[0][1], 0), (b[-1][0], b[-1][1], 0), (a[-1][0], a[-1][1], 0), (a[0][0], a[0][1], 0)], desl=(.3 * i, .7))
+    with p.cor("#050505"):
+        p.placa("borracha", -HX, HX, 0, HZ, T + .02)
+    # canos na parede da esquerda
+    cano(p, "ferro", [(-W + .28, 4.1, 0), (-W + .28, 4.1, 6.4), (-W + .28, B + .3, 6.4), (-W + .28, B + .3, D)], .11, 7)
+    cano(p, "ferrugem", [(-W + .24, 3.6, 0), (-W + .24, 3.6, D)], .08, 6)
+    # os sapatos: seis pares virados para o buraco; o último é de criança; um pé caiu na boca do túnel
+    y = 4.15
+    for tom, e, g in (("#5A4A40", 1.0, 3), ("#3A2A26", .98, -4), ("#7A5A44", .94, 2), ("#2E2C2E", 1.02, -2), ("#8A4038", .90, 5)):
+        for pe, dx in ((-1, -.17), (1, .17)):
+            sapato(p, -2.35 + .02 * g, y + dx * 1.0, 90 + g + r.uniform(-3, 3), tom, e, pe)
+        y -= .74
+    for pe, dx in ((-1, -.12), (1, .12)):
+        sapato(p, -1.55, 3.75 + dx, 90 + r.uniform(-4, 4), "#A8483C", .60, pe)
+    sapato(p, -.75, -.55, 28, "#4A3A34", .98, 1, 78)
