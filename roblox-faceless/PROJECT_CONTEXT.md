@@ -72,8 +72,8 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Interior do rosto:** cinza-frio quase preto, sem rosado (moderação). Não voltar atrás.
 - **O Roblox não desenha o verso das faces** e ignora `doubleSided`; o Cycles desenha e esconde o defeito. Depois de mexer na malha: `faceless_furos.py`
   (limite 0,6%), e refazer `uv` + `assar` + `texturas` do atlas cujo número de faces mudou.
-- **Ordem para refazer:** escultura, base, baixa, roupa_base, roupa_alta, metal, montagem, poses, montagem (2ª vez, para os versos vistos nas poses), uv,
-  assar, texturas, exportar, enviar, sonda, dados.
+- **Refazer do zero:** `tools/modelagem/faceless_refazer.sh <pasta>` (testado de uma pasta vazia: 17.972 triângulos, casaco com caimento quase igual, não
+  idêntico). A etapa `texturas` grava por cima das entregues; para testar, `SAI=outra_pasta`. Depois: exportar, furos, enviar, sonda, dados.
 
 ## Limites conhecidos
 - Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.
