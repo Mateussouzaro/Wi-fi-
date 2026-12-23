@@ -1,0 +1,550 @@
+{
+ "universo": "10780697961",
+ "lugar": "112805580385076",
+ "versao": 14,
+ "ok": true,
+ "sha256": "d7ca8561815f9f339e57dcc78b3d342d8a889c582e3a9157735766c7085d9472",
+ "data": "2026-12-23T16:57:17Z",
+ "partida": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "segundos": 67,
+   "checks": [
+    {
+     "nome": "materiais PBR no lugar",
+     "ok": true,
+     "detalhe": "43 de 43"
+    },
+    {
+     "nome": "kit no arquivo com malha e textura",
+     "ok": true,
+     "detalhe": "222 peças, 965 malhas "
+    },
+    {
+     "nome": "streaming ligado",
+     "ok": true
+    },
+    {
+     "nome": "mapas PBR nas malhas do kit",
+     "ok": true,
+     "detalhe": "925 "
+    },
+    {
+     "nome": "moldes dos decalques",
+     "ok": true,
+     "detalhe": "30, com relevo 14"
+    },
+    {
+     "nome": "servidor sobe sem erro",
+     "ok": true,
+     "detalhe": "25 passos"
+    },
+    {
+     "nome": "partes dentro do limite",
+     "ok": true,
+     "detalhe": "5370 de 14000"
+    },
+    {
+     "nome": "nenhum objeto sem peça",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "peças: malhas enviadas em uso",
+     "ok": true,
+     "detalhe": "1409 com malha, 0 provisórias"
+    },
+    {
+     "nome": "nenhuma peça provisória",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "decalques no hotel com relevo",
+     "ok": true,
+     "detalhe": "674 decalques, 91 com relevo"
+    },
+    {
+     "nome": "cada malha no lugar certo da peça",
+     "ok": true,
+     "detalhe": "3912 malhas, pior erro 0.000 letreiro_rua/Fixo__porcelana"
+    },
+    {
+     "nome": "peças de chão e paredes começam no piso",
+     "ok": true,
+     "detalhe": "732 peças, 0 fora: "
+    },
+    {
+     "nome": "nenhuma fresta para fora nos ambientes",
+     "ok": true,
+     "detalhe": "3960 raios; "
+    },
+    {
+     "nome": "o corpo dele carrega",
+     "ok": true
+    },
+    {
+     "nome": "ossos no lugar que as poses esperam",
+     "ok": true,
+     "detalhe": "72 ossos, 6 malhas, erro 0.0007704373565502465"
+    },
+    {
+     "nome": "pele do corpo",
+     "ok": true
+    },
+    {
+     "nome": "a pose de corrida sai certa nos ossos de verdade",
+     "ok": true,
+     "detalhe": "72 ossos, erro 0.002361911116167903"
+    },
+    {
+     "nome": "a partida começa",
+     "ok": true
+    },
+    {
+     "nome": "PathfindingService: objetivos na ordem do capítulo",
+     "ok": true,
+     "detalhe": "31 rotas"
+    },
+    {
+     "nome": "ele alcança todos os nós da ronda",
+     "ok": true,
+     "detalhe": "36"
+    },
+    {
+     "nome": "ele alcança a entrada de todo esconderijo",
+     "ok": true,
+     "detalhe": "21"
+    },
+    {
+     "nome": "vê no corredor e persegue",
+     "ok": true,
+     "detalhe": "CHASE"
+    },
+    {
+     "nome": "anda até o jogador",
+     "ok": true,
+     "detalhe": "12.7 studs"
+    },
+    {
+     "nome": "alcança e fere",
+     "ok": true,
+     "detalhe": "50"
+    },
+    {
+     "nome": "abre a porta fechada e entra no quarto",
+     "ok": true,
+     "detalhe": "-22.12140464782715, 14, -26.638532638549805 portas 1"
+    },
+    {
+     "nome": "desce do 1º andar ao subsolo pelas escadas",
+     "ok": true,
+     "detalhe": "7.825289249420166, -14, -25.42872428894043"
+    },
+    {
+     "nome": "partida nova",
+     "ok": true
+    },
+    {
+     "nome": "1 chave",
+     "ok": true
+    },
+    {
+     "nome": "ele acorda",
+     "ok": true
+    },
+    {
+     "nome": "2 geradores",
+     "ok": true,
+     "detalhe": "fusiveis"
+    },
+    {
+     "nome": "3 fusíveis",
+     "ok": true
+    },
+    {
+     "nome": "4 caixa",
+     "ok": true,
+     "detalhe": "gravacoes"
+    },
+    {
+     "nome": "5 fita 1",
+     "ok": true
+    },
+    {
+     "nome": "5 fita 2",
+     "ok": true
+    },
+    {
+     "nome": "5 fita 3",
+     "ok": true
+    },
+    {
+     "nome": "6 código",
+     "ok": true,
+     "detalhe": "733"
+    },
+    {
+     "nome": "7 elevador desce",
+     "ok": true,
+     "detalhe": "35, -11, 40"
+    },
+    {
+     "nome": "8 portão",
+     "ok": true,
+     "detalhe": "1"
+    },
+    {
+     "nome": "perseguição final",
+     "ok": true,
+     "detalhe": "INVESTIGATE"
+    },
+    {
+     "nome": "9 fuga: vitória",
+     "ok": true,
+     "detalhe": "vitoria"
+    },
+    {
+     "nome": "progresso gravado no DataStore",
+     "ok": true
+    },
+    {
+     "nome": "nenhum erro nos laços",
+     "ok": true
+    }
+   ],
+   "total": 43,
+   "tempos": {
+    "monstro": 40,
+    "capitulo": 67.6,
+    "texturas": 0,
+    "arquivo": 0,
+    "caminhos": 16.8,
+    "corpo": 0.9,
+    "hotel": 0.8
+   },
+   "contagem": {
+    "luzes": 141,
+    "modulos": 416,
+    "trechos": 0,
+    "marcas": 674
+   },
+   "monstro": {
+    "diag": {
+     "portas": 2,
+     "ticks": 658,
+     "apagou": 0,
+     "falhas": 0,
+     "estados": [
+      "INVESTIGATE",
+      "CHASE",
+      "RETURN",
+      "INVESTIGATE"
+     ],
+     "aparicoes": 0,
+     "caminhos": 7,
+     "checou": 0,
+     "pegou": 1
+    },
+    "pos": [
+     23,
+     0,
+     38
+    ],
+    "estado": "OCULTO"
+   },
+   "assombro": {
+    "falhas": 0,
+    "eventos": []
+   },
+   "falhas": 0,
+   "harness": [],
+   "marcasComRelevo": 14,
+   "kit": {
+    "malhas": 965,
+    "pecas": 222
+   },
+   "pecas": {
+    "provisoria": 0,
+    "malha": 1409,
+    "faltam": []
+   },
+   "erros": [],
+   "autoRun": false
+  }
+ },
+ "lobby": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "checks": [
+    {
+     "nome": "o Roblox aceita o servidor reservado por id e os dados da viagem",
+     "ok": true
+    },
+    {
+     "nome": "lobby sobe sem erro",
+     "ok": true,
+     "detalhe": "18 passos"
+    },
+    {
+     "nome": "partes dentro do limite",
+     "ok": true,
+     "detalhe": "847 de 14000"
+    },
+    {
+     "nome": "nenhum objeto sem peça",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "nenhuma peça provisória",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "cada malha no lugar certo da peça",
+     "ok": true,
+     "detalhe": "616 malhas, pior erro 0.000 cortina/PanoD__latao"
+    },
+    {
+     "nome": "peças de chão e paredes começam no piso",
+     "ok": true,
+     "detalhe": "140 peças, 0 fora: "
+    },
+    {
+     "nome": "nenhuma fresta para fora nos ambientes",
+     "ok": true,
+     "detalhe": "720 raios; "
+    },
+    {
+     "nome": "quatro elevadores abertos",
+     "ok": true,
+     "detalhe": "4"
+    },
+    {
+     "nome": "pontos de nascer de todos",
+     "ok": true
+    },
+    {
+     "nome": "parado no hall ninguém entra em sala",
+     "ok": true
+    },
+    {
+     "nome": "pisar na cabine chama o elevador",
+     "ok": true,
+     "detalhe": "CONTANDO"
+    },
+    {
+     "nome": "quem lidera escolhe a dificuldade",
+     "ok": true
+    },
+    {
+     "nome": "capítulo fechado é recusado",
+     "ok": true
+    },
+    {
+     "nome": "cabem quatro",
+     "ok": true,
+     "detalhe": "4"
+    },
+    {
+     "nome": "o quinto volta para o hall",
+     "ok": true
+    },
+    {
+     "nome": "a descida que falha abre a grade e conta de novo",
+     "ok": true,
+     "detalhe": "CONTANDO"
+    },
+    {
+     "nome": "a segunda leva os quatro para um servidor só deles",
+     "ok": true,
+     "detalhe": "36"
+    },
+    {
+     "nome": "com a dificuldade escolhida",
+     "ok": true
+    },
+    {
+     "nome": "o outro elevador funciona ao mesmo tempo",
+     "ok": true
+    },
+    {
+     "nome": "nenhum erro nos laços",
+     "ok": true
+    }
+   ],
+   "tempos": {
+    "teleporte": 0,
+    "salas": 8.5,
+    "hall": 0
+   },
+   "partes": 847,
+   "falhas": 0,
+   "harness": [],
+   "segundos": 8,
+   "total": 21,
+   "erros": []
+  }
+ },
+ "cliente": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "desenhadas": {
+    "saguao": 917,
+    "total": 3846
+   },
+   "quadros": 3974,
+   "tempos": {
+    "monstro": 17.6,
+    "telas": 31.7,
+    "mundo": 13.7,
+    "carregar": 9.4,
+    "capitulo": 80.1,
+    "servidor": 0.2
+   },
+   "segundos": 80,
+   "total": 27,
+   "hud": 152,
+   "harness": [],
+   "falhas": 0,
+   "erros": [],
+   "msPorQuadro": 0.74,
+   "checks": [
+    {
+     "nome": "servidor e personagens R15 no lugar",
+     "ok": true
+    },
+    {
+     "nome": "todos os módulos do aparelho ligam no motor de verdade",
+     "ok": true,
+     "detalhe": "23 passos "
+    },
+    {
+     "nome": "nada falhou ao ligar",
+     "ok": true
+    },
+    {
+     "nome": "a partida começa",
+     "ok": true
+    },
+    {
+     "nome": "abertura e primeiros segundos",
+     "ok": true
+    },
+    {
+     "nome": "o HUD existe",
+     "ok": true,
+     "detalhe": "152 peças"
+    },
+    {
+     "nome": "só o que se pode ver é desenhado",
+     "ok": true,
+     "detalhe": "917 de 3846 em saguao"
+    },
+    {
+     "nome": "luzes dentro do orçamento da qualidade",
+     "ok": true,
+     "detalhe": "18 acesas de 18"
+    },
+    {
+     "nome": "a porta abre no aparelho",
+     "ok": true,
+     "detalhe": "3.6004083156585693"
+    },
+    {
+     "nome": "mundo",
+     "ok": true
+    },
+    {
+     "nome": "o corpo dele chega ao aparelho",
+     "ok": true
+    },
+    {
+     "nome": "e aparece animado",
+     "ok": true,
+     "detalhe": "72 de 72 ossos mexidos"
+    },
+    {
+     "nome": "no lugar em que o servidor o põe",
+     "ok": true,
+     "detalhe": "5.95849609375, 0.016771094873547554, 9.092402458190918"
+    },
+    {
+     "nome": "monstro e susto",
+     "ok": true
+    },
+    {
+     "nome": "todas as telas abrem no motor de verdade, em PT e EN",
+     "ok": true,
+     "detalhe": "42"
+    },
+    {
+     "nome": "telas, idiomas e qualidades",
+     "ok": true
+    },
+    {
+     "nome": "partida nova",
+     "ok": true
+    },
+    {
+     "nome": "até as gravações",
+     "ok": true,
+     "detalhe": "codigo"
+    },
+    {
+     "nome": "chave, energia, fusíveis e fitas no aparelho",
+     "ok": true
+    },
+    {
+     "nome": "elevador desce",
+     "ok": true,
+     "detalhe": "fuga"
+    },
+    {
+     "nome": "portão",
+     "ok": true
+    },
+    {
+     "nome": "elevador, alavanca e perseguição no aparelho",
+     "ok": true
+    },
+    {
+     "nome": "vitória",
+     "ok": true
+    },
+    {
+     "nome": "a tela de resultado abre sozinha",
+     "ok": true,
+     "detalhe": "resultado"
+    },
+    {
+     "nome": "fim no aparelho",
+     "ok": true
+    },
+    {
+     "nome": "a interface não acumula peças",
+     "ok": true,
+     "detalhe": "196"
+    },
+    {
+     "nome": "servidor sem erro",
+     "ok": true
+    }
+   ],
+   "msPior": 8.6
+  }
+ }
+}

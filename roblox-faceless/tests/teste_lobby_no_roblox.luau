@@ -33,6 +33,7 @@ parte("hall", function()
 	local p, faltam = 0, {}
 	for k, n in pairs(d.pecas.provisoria) do p += n table.insert(faltam, k) end
 	check("nenhuma peça provisória", p == 0, table.concat(faltam, ","))
+	hotelNoLugar(H.hotel, H.hotel.planta)
 	R.partes = d.partes
 	check("quatro elevadores abertos", EL ~= nil and #EL:GetChildren() == #Dados.ELEVADORES and EL["1"]:GetAttribute("Estado") == "ABERTA", EL and #EL:GetChildren())
 	check("pontos de nascer de todos", #workspace:GetDescendants() > 0 and (function()
@@ -86,4 +87,4 @@ parte("salas", function()
 	check("nenhum erro nos laços", #d.erros == 0, d.erros[1])
 end)
 
-return concluir(18)
+return concluir(21)

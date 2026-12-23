@@ -83,6 +83,8 @@ parte("hotel", function()
 		end
 	end
 	check("decalques no hotel com relevo", n > 100 and relevo > 50, n .. " decalques, " .. relevo .. " com relevo")
+	-- fora da conta: a rampa dá para a rua e as escadas têm vão morto embaixo dos lances (quem anda ali é medido por tools/modelagem/furos.py)
+	hotelNoLugar(H.hotel, H.hotel.planta, { rampa = true, escada_servico = true, emerg_alta = true, emerg_baixa = true })
 end)
 
 parte("corpo", function() -- a malha com ossos que cada cliente veste
@@ -280,4 +282,4 @@ parte("capitulo", function()
 	R.monstro, R.assombro = d.monstro, d.assombro
 end)
 
-return concluir(38)
+return concluir(41)

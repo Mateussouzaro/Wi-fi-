@@ -14,12 +14,20 @@ local Telas = require(script.Parent.Telas)
 
 Modelos.estado = { malha = {}, provisoria = {} } -- chave -> quantas peças de cada tipo foram colocadas
 
---- molde enviado da chave (com o estrago pedido ou a base; revest = mesmo molde com outro material, build.py REVESTIR) ou nil
+--- molde enviado da chave (com o estrago pedido ou a base; revest = mesmo molde com outro material, build.py REVESTIR) ou nil.
+--- O pivô do molde é a origem dele (design/kit.md) e é escrito aqui de novo: na versão 12 o motor o trocou pelo meio da caixa ao abrir o
+--- arquivo, e todas as peças desceram metade da própria altura.
+local certos = setmetatable({}, { __mode = "k" })
 function Modelos.molde(chave, e, revest)
 	local kit = SS:FindFirstChild("Kit")
 	if not kit then return nil end
 	local r = revest and ("__" .. revest) or ""
-	return (e and kit:FindFirstChild(chave .. "_" .. e .. r)) or kit:FindFirstChild(chave .. r)
+	local m = (e and kit:FindFirstChild(chave .. "_" .. e .. r)) or kit:FindFirstChild(chave .. r)
+	if m and not certos[m] then
+		m.WorldPivot = CFrame.new()
+		certos[m] = true
+	end
+	return m
 end
 
 local function parte(p, esc, cf, m, sombra)
@@ -76,6 +84,7 @@ function Modelos.criar(chave, cf, pai, opts)
 	end
 	Telas.vestir(m, chave, cf)
 	if Art.DEFS[chave] then
+		m:SetAttribute("Pivo", cf) -- o cliente gira e desliza as partes em volta deste ponto, sem depender do pivô que o motor dele calcular
 		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		CollectionService:AddTag(m, "Articulado")
 	end

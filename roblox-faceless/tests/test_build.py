@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as d:
     pecas = {prop(i, "Name").text: i for i in pasta.findall("Item")}
     check(set(pecas) == set(KIT), "uma peça por chave")
     m = pecas["porta_quarto"]
-    check(m.get("class") == "Model" and prop(m, "WorldPivotData") is not None, "Model com pivô gravado")
+    check(m.get("class") == "Model" and prop(m, "WorldPivotData") is not None and prop(m, "NeedsPivotMigration").text == "false", "Model com pivô gravado, sem migração do motor")
     partes = {prop(i, "Name").text: i for i in m.findall("Item")}
     f = partes["Folha__mogno"]
     check(f.get("class") == "MeshPart" and prop(f, "MeshId")[0].text == "rbxassetid://102", "malha certa")

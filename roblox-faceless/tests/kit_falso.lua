@@ -1,4 +1,5 @@
 -- O kit enviado no mundo de mentira: ServerStorage/Kit com os mesmos modelos, partes, tamanhos e posições que o build.py grava no lugar.
+-- O pivô começa no MEIO da caixa de propósito: foi assim que o motor abriu a versão 12, e Modules/Modelos tem de devolvê-lo à origem.
 local malhas = dofile("tests/_lua/kit_malhas.lua")
 local pasta = Instance.new("Folder")
 pasta.Name = "Kit"
@@ -12,7 +13,7 @@ for chave, partes in pairs(malhas) do
 		if q.nome:find("__") then Instance.new("SurfaceAppearance").Parent = p end
 		p.Parent = m
 	end
-	m.WorldPivot = CFrame.new()
+	m.WorldPivot = m:GetBoundingBox()
 	m.Parent = pasta
 end
 pasta.Parent = game:GetService("ServerStorage")

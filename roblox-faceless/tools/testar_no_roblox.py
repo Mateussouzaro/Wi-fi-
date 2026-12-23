@@ -9,6 +9,7 @@ uso: python3 tools/testar_no_roblox.py <universo> <lugar> <versão> [--so partid
   ARQ: script de diagnóstico; com --saida a linha "PROBE_JSON {...}" vai para production/qa/NOME.json
 Story: FACELESS-SISTEMAS
 """
+import concurrent.futures as cf
 import json, pathlib, subprocess, sys, time
 
 PAR = ("10780697961", "112805580385076")
@@ -47,8 +48,8 @@ def versoes_saved():
     return json.loads(SAVED.read_text(encoding="utf-8")) if SAVED.exists() else {}
 
 
-def rodar(U, P, V, arq, saida=None):
-    """Runs one script in a new session of that place version -> (task state, SMOKE_JSON or None)."""
+def rodar(U, P, V, arq, saida=None, diz=print):
+    """Runs one script in a new session of that place version -> (task state, SMOKE_JSON or None). diz receives the session's lines."""
     url = f"https://apis.roblox.com/cloud/v2/universes/{U}/places/{P}/versions/{V}/luau-execution-session-tasks"
     out = curl(["-X", "POST", url, "-H", "Content-Type: application/json"], json.dumps({"script": montar(arq), "timeout": "300s"}))
     try:
@@ -56,7 +57,7 @@ def rodar(U, P, V, arq, saida=None):
     except ValueError:
         tarefa = {}
     if "path" not in tarefa:
-        print("não consegui criar a tarefa:", out[:500])
+        diz("não consegui criar a tarefa: " + out[:500])
         return {}, None
     st = {}
     for _ in range(110):
@@ -78,10 +79,10 @@ def rodar(U, P, V, arq, saida=None):
                          "sonda": json.loads(m[len("PROBE_JSON "):])}
                 destino = QA / pathlib.Path(saida).name
                 destino.write_text(json.dumps(sonda, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-                print("sonda ->", destino)
+                diz(f"sonda -> {destino}")
             else:
-                print(m)
-    print("estado:", st.get("state"), "| retorno:", st.get("output"), "| erro:", st.get("error"))
+                diz(m)
+    diz(f"estado: {st.get('state')} | retorno: {st.get('output')} | erro: {st.get('error')}")
     return st, resultado
 
 
@@ -102,9 +103,12 @@ def main(a):
     if so:
         st, resultado = rodar(U, P, V, ROOT / "tests" / SMOKES[so])
         return 0 if resultado and resultado.get("ok") else 1
-    for chave, arq in SMOKES.items():
-        print(f"== {chave}")
-        st, resultado = rodar(U, P, V, ROOT / "tests" / arq)
+    linhas = {k: [] for k in SMOKES}
+    with cf.ThreadPoolExecutor(len(SMOKES)) as ex:  # sessões separadas: uma não vê a outra, então rodam ao mesmo tempo
+        feitos = {k: ex.submit(rodar, U, P, V, ROOT / "tests" / arq, None, linhas[k].append) for k, arq in SMOKES.items()}
+    for chave, f in feitos.items():
+        print(f"== {chave}", *linhas[chave], sep="\n")
+        st, resultado = f.result()
         ok = st.get("state") == "COMPLETE" and (st.get("output") or {}).get("results") == [0] and bool(resultado and resultado.get("ok"))
         registro["ok"] = registro["ok"] and ok
         registro[chave] = {"ok": ok, "estado": st.get("state"), "erroTarefa": st.get("error"), "smoke": resultado}

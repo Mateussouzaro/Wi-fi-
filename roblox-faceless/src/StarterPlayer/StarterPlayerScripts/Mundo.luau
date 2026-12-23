@@ -131,6 +131,8 @@ end
 
 ------------------------------------------------------------------------------------------------------------------- partes móveis
 local arts, movendo = {}, {}
+--- origem da peça como o servidor a colocou (Modules/Modelos grava o atributo)
+local function pivoDe(m) return m:GetAttribute("Pivo") or m:GetPivot() end
 local function colocar(a, g, t)
 	for _, x in ipairs(g.partes) do
 		if g.def.tipo == "sanfona" then
@@ -165,7 +167,7 @@ end
 local function artNova(m)
 	local defs = Art.DEFS[m:GetAttribute("Peca") or ""]
 	if not defs or arts[m] then return end
-	local a = { m = m, pivo = m:GetPivot(), grupos = {} }
+	local a = { m = m, pivo = pivoDe(m), grupos = {} }
 	arts[m] = a
 	for nome, def in pairs(defs) do a.grupos[nome] = { def = def, partes = {}, t = (def.tipo ~= "roda" and def.tipo ~= "pendulo") and (m:GetAttribute(nome) or 0) or 0, vel = 0 } end
 	for _, p in ipairs(m:GetChildren()) do parteNova(a, p) end
@@ -223,7 +225,7 @@ local function ponteiros(m)
 	if fixo then fixo.Transparency = 1 end
 	local g = Instance.new("Model")
 	g.Name = "PonteirosLocais"
-	local centro = m:GetPivot() * CFrame.new(0, 7.53, -0.62)
+	local centro = pivoDe(m) * CFrame.new(0, 7.53, -0.62)
 	for _, x in ipairs({ { h * 30, 0.4, 0.085 }, { 0, 0.6, 0.055 } }) do
 		parteLocal(g, { Name = "Ponteiro", Size = Vector3.new(x[3], x[2], 0.03), Color = Color3.fromRGB(20, 18, 16), Material = Enum.Material.Metal, CFrame = centro * CFrame.Angles(0, 0, math.rad(x[1])) * CFrame.new(0, x[2] / 2 - 0.05, 0) })
 	end
@@ -347,7 +349,7 @@ function M.iniciar(dados)
 				local m = o
 				while m and m.Parent ~= portas do m = m.Parent end
 				if not m or not m:IsA("PVInstance") then return nil end
-				local cf = m:GetPivot()
+				local cf = pivoDe(m)
 				local a, b = salaEm((cf * CFrame.new(0, 3, -2)).Position), salaEm((cf * CFrame.new(0, 3, 2)).Position)
 				return a and b and grupoDe({ a, b }) or nil
 			end)

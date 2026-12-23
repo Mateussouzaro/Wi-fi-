@@ -337,7 +337,8 @@ def itens_kit():
                            f'<CoordinateFrame name="CFrame"><X>{x}</X><Y>{y}</Y><Z>{z}</Z>{ROT0}</CoordinateFrame>'
                            f'<Color3uint8 name="Color3uint8">{0xFF000000 | cor}</Color3uint8><token name="Material">{base}</token>'
                            f'<string name="MaterialVariantSerialized">{escape(var)}</string>', aparencia(m, cor=tom) if m else aparencia({"cor": tela}) if tela else "")
-        out += item("Model", chave, f'<OptionalCoordinateFrame name="WorldPivotData"><CFrame><X>0</X><Y>0</Y><Z>0</Z>{ROT0}</CFrame></OptionalCoordinateFrame>', filhos)
+        # NeedsPivotMigration=false: sem ele o motor troca o pivô gravado pelo meio da caixa e a peça desce metade da altura (versão 12)
+        out += item("Model", chave, f'<bool name="NeedsPivotMigration">false</bool><OptionalCoordinateFrame name="WorldPivotData"><CFrame><X>0</X><Y>0</Y><Z>0</Z>{ROT0}</CFrame></OptionalCoordinateFrame>', filhos)
     return item("Folder", "Kit", children=out)
 
 
