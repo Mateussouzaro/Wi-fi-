@@ -104,11 +104,15 @@ parte("corpo", function() -- a malha com ossos que cada cliente veste
 		end
 	end
 	local casa = Anim.casar(Rig, ossos)
-	check("ossos no lugar que as poses esperam", casa ~= nil and casa.erro < 0.1 and n == 72, n .. " ossos, " .. tri .. " malhas, erro " .. tostring(casa and casa.erro))
-	check("pele do corpo", R.corpoSemPele == nil and tri == 6, R.corpoSemPele)
+	check("ossos no lugar que as poses esperam", casa ~= nil and casa.erro < 0.1 and n == 98, n .. " ossos, " .. tri .. " malhas, erro " .. tostring(casa and casa.erro))
+	check("pele do corpo", R.corpoSemPele == nil and tri == 7, R.corpoSemPele)
 	-- a pose posta no osso de verdade sai onde o rig espera (o mesmo que o cliente faz a cada quadro)
 	local pose = Anim.nova(Rig)
 	Anim.alvo(pose, Rig.poses, { estado = "CHASE", acao = "", vel = 20, agachar = 0, fase = 1.2, t = 3 }, Config.CORPO_MONSTRO)
+	local flor = Anim.flor()
+	Anim.florir(flor, 1, 0.5, Config.CORPO_MONSTRO)
+	Anim.florir(flor, 1, 0.5, Config.CORPO_MONSTRO)
+	Anim.rosto(pose, Rig.poses.rosto_aberto, flor, 3, Config.CORPO_MONSTRO)
 	local c, quer, pior, medidos = m:Clone(), Anim.posar(Rig, pose), 0, 0
 	c.Parent = workspace
 	for _, d in ipairs(c:GetDescendants()) do if d:IsA("Bone") and casa.K[d.Name] then d.Transform = Anim.transform(casa.K[d.Name], Anim.cf(pose[d.Name])) end end
@@ -119,7 +123,7 @@ parte("corpo", function() -- a malha com ossos que cada cliente veste
 			pior = math.max(pior, (espaco:ToObjectSpace(d.TransformedWorldCFrame).Position - quer[d.Name].Position).Magnitude)
 		end
 	end
-	check("a pose de corrida sai certa nos ossos de verdade", medidos == 72 and pior < 0.1, medidos .. " ossos, erro " .. pior)
+	check("a pose de corrida, com o rosto em flor, sai certa nos ossos de verdade", medidos == 98 and pior < 0.1 and flor.maior > 0.9, medidos .. " ossos, erro " .. pior)
 	c:Destroy()
 end)
 

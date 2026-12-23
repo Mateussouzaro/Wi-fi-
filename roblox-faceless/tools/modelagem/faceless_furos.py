@@ -9,7 +9,7 @@ import numpy as np, bpy
 from mathutils import Vector
 import faceless_fotos as Fo
 
-W, H = 230, 360; COR = {"Cabeca": (0, 1, 0), "Maos": (0, 1, 0), "Corpo": (0, 1, 0), "Casaco": (1, 0, 0), "Calca": (0, 0, 1)}
+W, H = 230, 360; COR = {"Cabeca": (0, 1, 0), "Flor": (0, 1, 1), "Maos": (0, 1, 0), "Corpo": (0, 1, 0), "Casaco": (1, 0, 0), "Calca": (0, 0, 1)}
 
 
 def chapado(m, oculta):

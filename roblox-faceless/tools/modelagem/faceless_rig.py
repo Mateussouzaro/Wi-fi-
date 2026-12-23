@@ -63,3 +63,20 @@ def construir(amp):
 
 
 ABERTO = {"Face%s%d" % (c, i + 1): dict(r=(a, 0, 0)) for c in "RL" for i, a in enumerate((58, 70, 66))}      # reference pose of the opened face
+
+
+def euler(L):
+    """Rotation matrix -> XYZ degrees (R = Rz Ry Rx)."""
+    L = np.asarray(L)[:3, :3]; return [float(np.degrees(x)) for x in (np.arctan2(L[2, 1], L[2, 2]), np.arcsin(np.clip(-L[2, 0], -1, 1)), np.arctan2(L[1, 0], L[0, 0]))]
+
+
+def petalas(rig, alvo, lado, puxa, abas=None):
+    """Local angles that put the petals of the face where asked. alvo: petal -> angle of its four bones in the plane that holds the petal and the way
+    the face looks (0 = straight out, 90 = towards the prey, 180 = closed over the face). lado: petal -> bend of the four bones in the plane of the
+    opened petal; puxa: petal -> studs that each bone slides along the petal (the skin stretches); abas: petal -> way out and way up of the side bones A and B."""
+    o = {}
+    for k in alvo:
+        Y = [rig.rep[rig.i["Face%s%d" % (k, i)]][:3, 1] for i in (1, 2, 3, 4)]; P = [rig.rep[rig.i["Face%s%d" % (k, i)]][:3, 3] for i in (1, 4)]; fora = unit((P[0] - P[1]) * [1, 0, 1]); ant = 0
+        for i in range(4): g = np.degrees(np.arctan2(Y[i][1], Y[i] @ fora)) - alvo[k][i]; o["Face%s%d" % (k, i + 1)] = dict(r=euler(giro([g - ant, 0, 0]) @ giro([0, 0, lado[k][i]])), t=[0, float(puxa[k][i]), 0]); ant = g
+        if abas is not None: q = abas[k]; o["Face%sA" % k] = dict(r=[0, 0, 0], t=[-float(q[0]), float(q[1]), 0]); o["Face%sB" % k] = dict(r=[0, 0, 0], t=[float(q[2]), float(q[3]), 0])
+    return o

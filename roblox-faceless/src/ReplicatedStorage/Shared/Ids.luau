@@ -42,6 +42,6 @@ return {
 		},
 	},
 	modelos = {
-		faceless = 123043074336298,
+		faceless = 75973891841569,
 	},
 }

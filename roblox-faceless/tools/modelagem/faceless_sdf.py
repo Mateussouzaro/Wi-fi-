@@ -325,6 +325,12 @@ def perlin(P, seed=0):
     P = np.ascontiguousarray(P, F); o = np.empty(len(P), F); nucleo().perlin(_p(P), ct.c_long(len(P)), ct.c_uint32(seed & 0xffffffff), _p(o), PROCS); return o
 
 
+def visivel(o, n, tri, nd=140, faixa=None):
+    """Open sky seen from points o with normals n past the triangles tri (N,3,3): 0 closed .. 1 open. faixa: only directions between two heights (degrees)."""
+    import ctypes as ct
+    i = np.arange(nd) + .5; ph = np.arccos(1 - 2 * i / nd); th = np.pi * (1 + 5 ** .5) * i; d = np.ascontiguousarray(np.column_stack([np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)]), F); d = d if faixa is None else np.ascontiguousarray(d[(d[:, 2] > np.sin(np.radians(faixa[0]))) & (d[:, 2] < np.sin(np.radians(faixa[1])))]); nd = len(d); o, n, tri = [np.ascontiguousarray(a, F) for a in (o, n, tri)]; out = np.zeros(len(o), F); p = lambda a: a.ctypes.data_as(ct.POINTER(ct.c_float)); nucleo().visivel(p(o), p(n), len(o), p(tri), len(tri), p(d), nd, p(out)); return out
+
+
 def fbm(P, seed=0, octs=4, gain=0.5, lac=2.03):
     P = np.asarray(P, F); s = np.zeros(len(P), F); amp, tot = 1.0, 0.0
     for o in range(octs):

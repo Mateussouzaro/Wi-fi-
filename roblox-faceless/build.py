@@ -205,6 +205,8 @@ def gen_rig():
         linhas.append(f"\t\t{{ nome = {json.dumps(b['nome'])}, pai = {json.dumps(b['pai']) if b.get('pai') else 'nil'}, cf = C({', '.join(num(x) for x in nums)}), l = {num(float(np.linalg.norm(np.array(b['cauda']) - np.array(b['cabeca']))))} }},")
     out = cab + ["local C = CFrame.new", "return {", "\texiste = true,", "\tossos = {", *linhas, "\t},", "\tposes = {"]
     for nome, pose in json.loads(POSES_JSON.read_text(encoding="utf-8")).items():
+        if nome != "rosto_aberto":  # o rosto abre à parte, por cima de qualquer pose (AnimMonstro.rosto)
+            pose = {o: v for o, v in pose.items() if not o.startswith("Face")}
         itens = [f"{o} = {{ {', '.join(num(x) for x in [*v['r'], *v.get('t', [0, 0, 0])])} }}" for o, v in pose.items() if any(v["r"]) or any(v.get("t", []))]
         out.append(f"\t\t{nome} = {{ {', '.join(itens)} }},")
     return "\n".join(out + ["\t},", "}"]) + "\n"

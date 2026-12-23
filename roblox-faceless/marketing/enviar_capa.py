@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 USER, LUGAR = "7901217110", "112805580385076"
 AQUI = pathlib.Path(__file__).resolve().parent / "capa.json"
 IMAGENS = [
-    ("icone_512.png", "FACELESS - icone", None),
+    ("icone_flor_512.png", "FACELESS - icone (rosto aberto)", None),  # escolhida pelo dono em 23/12; a de antes era icone_512.png
     ("miniatura_1.png", "FACELESS - miniatura 1", "Quatro jogadores olham o letreiro do Hotel Blackwood sob a lua; uma criatura alta e sem rosto olha para você"),
     ("miniatura_2.png", "FACELESS - miniatura 2", "Criatura alta e sem rosto, de uniforme rasgado, parada no corredor dos quartos do hotel"),
     ("miniatura_3.png", "FACELESS - miniatura 3", "A rua do Hotel Blackwood à noite, com o letreiro em néon e a criatura entre os jogadores"),
@@ -69,8 +69,10 @@ if __name__ == "__main__":
         sys.exit(0 if troca(J["anterior"]["icon"], J["anterior"]["previews"]) else 1)
     P = pathlib.Path(sys.argv[1])
     d = le("icon,previews")
-    J.setdefault("anterior", {"icon": d["icon"], "previews": d["previews"]})
     ids = J.setdefault("enviadas", {})
+    if d["icon"] != "assets/%s" % ids.get(IMAGENS[0][0]):  # guarda como a página estava antes desta troca
+        J.setdefault("primeira", J.get("anterior"))
+        J["anterior"] = {"icon": d["icon"], "previews": d["previews"]}
     faltam = [(a, n) for a, n, _ in IMAGENS if a not in ids]
     with ThreadPoolExecutor(2) as ex:
         for (a, _), i in zip(faltam, ex.map(lambda t: enviar(P / t[0], t[1]), faltam)):
@@ -88,5 +90,5 @@ if __name__ == "__main__":
     print("moderação:", est, flush=True)
     if any(e != "Approved" for e in est.values()):
         sys.exit("alguma imagem não foi aprovada; a página não foi mexida")
-    ok = troca("assets/" + ids["icone_512.png"], [{"asset": "assets/" + ids[a], "altText": alt} for a, _, alt in IMAGENS if alt])
+    ok = troca("assets/" + ids[IMAGENS[0][0]], [{"asset": "assets/" + ids[a], "altText": alt} for a, _, alt in IMAGENS if alt])
     sys.exit(0 if ok else "a página não confirmou a capa nova")

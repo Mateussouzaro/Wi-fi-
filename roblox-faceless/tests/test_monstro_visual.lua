@@ -2,7 +2,7 @@
 -- recebe as poses da arte e cada osso tem de cair onde a pose manda; pés no chão, rosto que só abre na caçada, susto que devolve a câmera.
 dofile("tests/dupla.lua")
 local Rig, Anim, Config = require(SHARED.RigMonstro), require(SHARED.AnimMonstro), require(SHARED.Config)
-check(Rig.existe and #Rig.ossos == 72 and Rig.poses.parado and Rig.poses.rosto_aberto, "rig e poses exportados pela arte")
+check(Rig.existe and #Rig.ossos == 98 and Rig.poses.parado and Rig.poses.rosto_aberto, "rig e poses exportados pela arte")
 
 FALHAS_DE_REDE = 1 -- a primeira tentativa de carregar falha: tem de insistir
 DUPLA.subir({})
@@ -82,9 +82,32 @@ local function andar(estado, vel, s, nome)
 end
 local a1, b1 = andar("PATROL", 5, 3, "andando")
 check(a1 > -0.05 and b1 < 0.25, "andando: o pé de apoio fica no chão")
+local carne = MV.modelo:FindFirstChild("Faceless_Flor", true)
+local function somaRosto() -- quanto os ossos do rosto estão fora do repouso
+	local s = 0
+	for o, v in pairs(MV.pose) do if o:sub(1, 4) == "Face" then for k = 1, 6 do s = s + math.abs(v[k]) end end end
+	return s
+end
+check(somaRosto() == 0 and MV.flor.maior == 0 and carne and carne.Transparency == 1, "patrulhando o rosto é liso e a carne nem se desenha")
+local rasga = TOCOU("ele_abre")
+por("CHASE")
+JOGAR(0.15)
+check(MV.flor.LD[1] > 0.2 and MV.flor.LD[1] > MV.flor.L[1] and MV.flor.U[1] < 0.02, "rasga por baixo primeiro: a pétala de cima ainda não saiu do lugar")
+check(TOCOU("ele_abre") == rasga + 1 and carne.Transparency == 0, "com o som da pele e a carne à vista")
 local a2, b2 = andar("CHASE", 17, 1.6, "correndo")
 check(a2 > -0.05 and b2 < 0.8, "correndo: não afunda nem voa")
-check(math.abs(MV.pose.FaceL1[1]) + math.abs(MV.pose.FaceL1[2]) + math.abs(MV.pose.FaceL1[3]) > 5, "na caçada o rosto abre")
+local menosAberta = 1
+for _, p in ipairs({ "U", "R", "RD", "LD", "L", "G" }) do menosAberta = math.min(menosAberta, MV.flor[p][1]) end
+check(menosAberta > 0.85 and MV.flor.maior < 1.15 and TOCOU("ele_abre") == rasga + 1, "na caçada as cinco pétalas abrem e ficam (" .. menosAberta .. ")")
+do -- aberta, a ponta de cada pétala fica longe da garganta, e para lados diferentes
+	local w, g = Anim.posar(Rig, MV.pose), nil
+	g = w.Head
+	local perto = math.huge
+	local pontas = {}
+	for _, p in ipairs({ "U", "R", "RD", "LD", "L" }) do table.insert(pontas, g:PointToObjectSpace(w["Face" .. p .. "4"].Position)) end
+	for i = 1, 5 do for j = i + 1, 5 do perto = math.min(perto, (pontas[i] - pontas[j]).Magnitude) end end
+	check(perto > 0.8, "pétalas separadas: as duas pontas mais próximas a " .. perto)
+end
 raiz.CFrame = CFrame.new(ONDE)
 for _, c in ipairs({ { "SEARCH", "procurar" }, { "PATROL", "porta" }, { "CHASE", "grito" }, { "CHASE", "pegar" }, { "PATROL", "", 1 } }) do
 	por(c[1], c[2], c[3])
@@ -97,7 +120,7 @@ local _, baixo = conferir("agachado")
 check(baixo < 7.6, "agachado passa pela porta")
 por("IDLE")
 JOGAR(2)
-check(math.abs(MV.pose.FaceL1[1]) + math.abs(MV.pose.FaceL1[2]) + math.abs(MV.pose.FaceL1[3]) < 1, "fora da caçada o rosto volta a ser liso")
+check(somaRosto() == 0 and carne.Transparency == 1, "fora da caçada o rosto volta a ser liso")
 -- espiando: cabeça e mão onde Shared/Fresta supõe, tombado para um lado ou para o outro; os pés não saem do chão
 local Fresta = require(SHARED.Fresta)
 local function osso(nome, dy) return MV.cf:PointToObjectSpace((MV.cf * Anim.posar(Rig, MV.pose)[nome]) * Vector3.new(0, dy or 0, 0)) end
@@ -208,10 +231,15 @@ local antes = CAM.CFrame.Position
 MV.susto()
 JOGAR(0.4)
 check(C.emCena(), "o susto toma a câmera")
-check((CAM.CFrame.Position - MV.olho).Magnitude < Config.CORPO_MONSTRO.SUSTO.DIST + 0.6, "cara a cara")
-check(CAM.CFrame.LookVector.Unit:Dot((MV.olho - CAM.CFrame.Position).Unit) > 0.98, "olhando para o rosto")
+local ate = CAM.CFrame.Position - MV.boca
+check(ate.Magnitude < Config.CORPO_MONSTRO.SUSTO.DIST + 0.6 and ate.Magnitude > 1, "cara a cara, a " .. ate.Magnitude)
+check(CAM.CFrame.LookVector.Unit:Dot(-ate.Unit) > 0.98, "olhando para a garganta")
+check(MV.olhar:Dot(ate.Unit) > 0.95, "e o rosto olha para a câmera: ela não está dentro da cabeça")
+check(MV.flor.maior > 0.9, "com a flor aberta")
+local lampada = CAM:FindFirstChild("LuzDoSusto")
+check(lampada and lampada:FindFirstChildWhichIsA("PointLight").Brightness > 1 and (lampada.CFrame.Position - MV.boca).Magnitude < 5, "com luz própria: no breu a flor aparece")
 JOGAR(Config.CORPO_MONSTRO.SUSTO.S + 0.5)
-check(not C.emCena() and (CAM.CFrame.Position - antes).Magnitude < 3, "e devolve a câmera")
+check(not C.emCena() and (CAM.CFrame.Position - antes).Magnitude < 3 and not MV.emSusto() and not CAM:FindFirstChild("LuzDoSusto"), "devolve a câmera e apaga a luz")
 check(#DIAG.falhas == 0, "cliente sem falha" .. (DIAG.falhas[1] and ": " .. tostring(DIAG.falhas[1]) or ""))
 check(#H.diagnostico.erros == 0, "servidor sem erro" .. (H.diagnostico.erros[1] and ": " .. tostring(H.diagnostico.erros[1]) or ""))
 if os.getenv("POSES") then -- para a foto no Blender

@@ -33,7 +33,6 @@ def espelho(p):
 
 
 CENTRO = ("HumanoidRootPart", "LowerTorso", "Spine1", "Spine2", "UpperTorso", "Neck1", "Neck2", "Head")
-ROSTO = lambda r, l: {**{"FaceR%d" % (i + 1): [a, 0, 0] for i, a in enumerate(r)}, **{"FaceL%d" % (i + 1): [a, 0, 0] for i, a in enumerate(l)}}
 
 
 def poses():
@@ -56,21 +55,21 @@ def poses():
     P["rastejar"] = dict(r={"HumanoidRootPart": [66, 0, 0], "LowerTorso": [4, 6, 5], "Spine1": [-6, 3, -5], "Spine2": [-6, 4, -5], "UpperTorso": [-4, 6, 4], "Neck1": [-14, 0, -4], "Neck2": [-26, 0, -6], "Head": [-30, 4, -22], **par("Shoulder", [16, 0, -12], [10, 0, -16]), **par("UpperArm", [78, 0, -30], [70, 0, -34]), **par("LowerArm", [52, 0, 0], [66, 0, 0]), **par("Hand", [-52, 0, 0], [-56, 0, 0]),
         **garra("Right", (4, 16, 20, 14), 9, 6, [-8, 10, 12]), **garra("Left", (2, 20, 22, 14), 9, 6, [-8, 10, 12], seed=1), **par("UpperLeg", [104, 0, -34], [82, 0, -30]), **par("LowerLeg", [118, 0, 0], [96, 0, 0]), **par("Foot", [10, 0, 0], [-10, 0, 0]), "CoatBR": [-6, 0, 0], "CoatBL": [-4, 0, 0], "CoatFR": [30, 0, 0], "CoatFL": [34, 0, 0]}, raiz=(0, 0, 2.35), pes={"Right": (1.05, -.35, .42), "Left": (-1.05, -1.15, .42)}, maos={"Right": (1.35, 3.10, .42), "Left": (-1.45, 2.10, .42)}, palma=("Right", "Left"))
     # attack: arms open above the prey, claws spread, face open
-    P["atacar_a"] = dict(r={"LowerTorso": [-6, 0, 0], "Spine1": [-6, 0, 0], "Spine2": [-4, 0, 2], "UpperTorso": [-2, 4, 2], "Neck1": [16, 0, 0], "Neck2": [8, 0, 0], "Head": [6, 0, -8], **par("Shoulder", [-4, 0, -22], [-2, 0, -26]), **par("UpperArm", [30, -30, -74], [44, -34, -62]), **par("LowerArm", [52, 0, 0], [40, 0, 0]), **par("Hand", [16, 0, 0], [22, 0, 0]),
-        **garra("Right", (-10, 34, 38, 26), 10, 6, [-14, 24, 26]), **garra("Left", (-8, 36, 36, 28), 10, 6, [-14, 24, 26], seed=1), **par("UpperLeg", [30, 0, -8], [-8, 0, -6]), **par("LowerLeg", [34, 0, 0], [22, 0, 0]), **par("Foot", [4, 0, 0], [-8, 0, 0]), **ROSTO((48, 62, 56), (52, 58, 60))}, pes={"Right": (.62, .85, .40), "Left": (-.52, -.55, .40)}, baixa=.30)
-    P["atacar_b"] = dict(r={"LowerTorso": [26, 0, 0], "Spine1": [16, 0, 0], "Spine2": [18, 0, 0], "UpperTorso": [16, 0, 0], "Neck1": [-6, 0, 0], "Neck2": [-16, 0, 0], "Head": [-18, 0, 10], **par("Shoulder", [36, 0, -4], [34, 0, -8]), **par("UpperArm", [104, 0, -6], [84, 0, -2]), **par("LowerArm", [20, 0, 0], [38, 0, 0]), **par("Hand", [-8, 0, 0], [0, 0, 0]),
-        **garra("Right", (20, 44, 42, 26), 5, 6, [20, 30, 26]), **garra("Left", (24, 40, 40, 28), 5, 6, [20, 30, 26], seed=1), **par("UpperLeg", [56, 0, -4], [-12, 0, -2]), **par("LowerLeg", [52, 0, 0], [30, 0, 0]), **par("Foot", [0, 0, 0], [-24, 0, 0]), **par("Toes", [0, 0, 0], [30, 0, 0]), "CoatBR": [36, 0, 0], "CoatBL": [32, 0, 0], **ROSTO((60, 74, 70), (56, 72, 74))})
+    P["atacar_a"] = dict(flor=.90, r={"LowerTorso": [-6, 0, 0], "Spine1": [-6, 0, 0], "Spine2": [-4, 0, 2], "UpperTorso": [-2, 4, 2], "Neck1": [16, 0, 0], "Neck2": [8, 0, 0], "Head": [6, 0, -8], **par("Shoulder", [-4, 0, -22], [-2, 0, -26]), **par("UpperArm", [30, -30, -74], [44, -34, -62]), **par("LowerArm", [52, 0, 0], [40, 0, 0]), **par("Hand", [16, 0, 0], [22, 0, 0]),
+        **garra("Right", (-10, 34, 38, 26), 10, 6, [-14, 24, 26]), **garra("Left", (-8, 36, 36, 28), 10, 6, [-14, 24, 26], seed=1), **par("UpperLeg", [30, 0, -8], [-8, 0, -6]), **par("LowerLeg", [34, 0, 0], [22, 0, 0]), **par("Foot", [4, 0, 0], [-8, 0, 0])}, pes={"Right": (.62, .85, .40), "Left": (-.52, -.55, .40)}, baixa=.30)
+    P["atacar_b"] = dict(flor=1.0, r={"LowerTorso": [26, 0, 0], "Spine1": [16, 0, 0], "Spine2": [18, 0, 0], "UpperTorso": [16, 0, 0], "Neck1": [-6, 0, 0], "Neck2": [-16, 0, 0], "Head": [-18, 0, 10], **par("Shoulder", [36, 0, -4], [34, 0, -8]), **par("UpperArm", [104, 0, -6], [84, 0, -2]), **par("LowerArm", [20, 0, 0], [38, 0, 0]), **par("Hand", [-8, 0, 0], [0, 0, 0]),
+        **garra("Right", (20, 44, 42, 26), 5, 6, [20, 30, 26]), **garra("Left", (24, 40, 40, 28), 5, 6, [20, 30, 26], seed=1), **par("UpperLeg", [56, 0, -4], [-12, 0, -2]), **par("LowerLeg", [52, 0, 0], [30, 0, 0]), **par("Foot", [0, 0, 0], [-24, 0, 0]), **par("Toes", [0, 0, 0], [30, 0, 0]), "CoatBR": [36, 0, 0], "CoatBL": [32, 0, 0]})
     # photo poses: the sealed face looking down at the camera, and both hands held up to the light (back and palm)
     P["rosto_liso"] = dict(r={"Spine2": [10, 0, 0], "UpperTorso": [12, 0, 0], "Neck1": [14, 0, 4], "Neck2": [-10, 0, 5], "Head": [-6, 0, 15], **par("UpperArm", [30, 0, 14]), **par("LowerArm", [16, 0, 0]), **par("Hand", [14, 0, 0]), **garra("Right", (14, 18, 16, 10)), **garra("Left", (14, 18, 16, 10), seed=1)})
     P["maos"] = dict(r={"Spine2": [6, 0, 0], **par("UpperArm", [50, 0, 10], [40, 0, 10]), **par("LowerArm", [70, 0, 0], [40, 0, 0]), **garra("Right", (4, 14, 16, 14), 7, 7, [-6, 12, 14]), **garra("Left", (8, 24, 26, 18), 7, 7, [-4, 16, 18], seed=1)}, maos={"Right": (1.02, 1.75, 6.75), "Left": (-1.30, 2.30, 6.55)}, orienta={"RightHand": (V(-.06, .18, 1), V(-.30, -1, .25)), "LeftHand": (V(.34, .62, -.60), V(.10, .70, .72))}, pes={"Right": (.50, .10, .40), "Left": (-.50, -.10, .40)})
-    # opened face: neck stretched towards the camera, layers fully open
-    P["rosto_aberto"] = dict(r={"Spine2": [10, 0, 0], "UpperTorso": [12, 0, 0], "Neck1": [14, 0, 4], "Neck2": [-10, 0, 4], "Head": [-8, 0, 12], **par("UpperArm", [30, 0, 14]), **par("LowerArm", [16, 0, 0]), **par("Hand", [14, 0, 0]), **garra("Right", (14, 18, 16, 10)), **garra("Left", (14, 18, 16, 10), seed=1), **ROSTO((60, 74, 68), (54, 70, 72))})
+    # opened face: neck stretched towards the camera, the five petals fully open (flor = share of the open flower fitted by faceless_flor.py)
+    P["rosto_aberto"] = dict(flor=1.0, r={"Spine2": [10, 0, 0], "UpperTorso": [12, 0, 0], "Neck1": [14, 0, 2], "Neck2": [-10, 0, 1], "Head": [-8, 0, 3], **par("UpperArm", [30, 0, 14]), **par("LowerArm", [16, 0, 0]), **par("Hand", [14, 0, 0]), **garra("Right", (14, 18, 16, 10)), **garra("Left", (14, 18, 16, 10), seed=1)})
     return P
 
 
 def resolver(rig, p, pontos):
     """IK + floor contact -> name -> (r, t)."""
-    q = {k: dict(r=list(v)) for k, v in p["r"].items()}; q.setdefault("HumanoidRootPart", dict(r=[0, 0, 0])); i = rig.i; rp = q["HumanoidRootPart"]; rp["t"] = [0, 0, 0]
+    q = {k: dict(r=list(v)) for k, v in p["r"].items()}; [q[k].update(t=t) for k, t in p.get("t", {}).items()]; q.setdefault("HumanoidRootPart", dict(r=[0, 0, 0])); i = rig.i; rp = q["HumanoidRootPart"]; rp["t"] = [0, 0, 0]
     if "raiz" in p: M = np.linalg.inv(rig.loc[0]) @ np.array([*p["raiz"], 1.0]); rp["t"] = M[:3].tolist()
     chao = "raiz" not in p and "pes" not in p
     if "pes" in p and "raiz" not in p: rp["t"] = (rig.loc[0][:3, :3].T @ V(0, 0, -p.get("baixa", .10))).tolist()
@@ -90,8 +89,8 @@ def resolver(rig, p, pontos):
         for b, M in D.items():
             local = lambda: (rig.ult[i[rig.pais[i[b]]]][:3, :3] @ rig.loc[i[b]][:3, :3]).T @ M
             if b.endswith("Hand"):                       # most of the twist belongs to the forearm, not to the wrist
-                a = b.replace("Hand", "LowerArm"); L = local(); tw = np.degrees(np.arctan2(L[0, 2] - L[2, 0], L[0, 0] + L[2, 2])); q[a]["r"] = euler(R.giro(q[a]["r"]) @ R.giro([0, float(np.clip(.8 * tw, -100, 100)), 0])); rig.mundo(q)
-            q[b] = dict(r=euler(local())); rig.mundo(q)
+                a = b.replace("Hand", "LowerArm"); L = local(); tw = np.degrees(np.arctan2(L[0, 2] - L[2, 0], L[0, 0] + L[2, 2])); q[a]["r"] = R.euler(R.giro(q[a]["r"]) @ R.giro([0, float(np.clip(.8 * tw, -100, 100)), 0])); rig.mundo(q)
+            q[b] = dict(r=R.euler(local())); rig.mundo(q)
         Mx = rig.mundo(q)
         for k in chaves: v, wi, wv = malha[k]; sobra[k] = sobra.get(k, 0) - rig.pele(v, wi, wv, Mx)[:, 2].min()
     if chao or "raiz" in p or "pes" in p:
@@ -103,14 +102,13 @@ V = lambda *a: np.array(a, float)
 LADOS = (("Right", 1), ("Left", -1))
 
 
-def euler(L):
-    """Rotation matrix -> XYZ degrees (R = Rz Ry Rx)."""
-    L = np.asarray(L)[:3, :3]; return [float(np.degrees(x)) for x in (np.arctan2(L[2, 1], L[2, 2]), np.arcsin(np.clip(-L[2, 0], -1, 1)), np.arctan2(L[1, 0], L[0, 0]))]
-
-
 def tudo(pasta):
     rig = R.Rig.ler(os.path.join(pasta, "rig.json")); z = np.load(os.path.join(pasta, "montagem.npz")); pts = [(z[n + "|v"].astype(float), z[n + "|wi"], z[n + "|wv"]) for n in ("pe", "pe_L", "mao", "mao_L")]; out = {}
-    for n, p in poses().items(): print(n); out[n] = espelho(out[p["espelho"]]) if "espelho" in p else resolver(rig, p, pts)
+    arq = os.path.join(pasta, "flor_aberta.json"); aberta = {b: q for b, q in json.load(open(arq)).items() if b in rig.i} if os.path.exists(arq) else {}      # before faceless_flor.py runs there are no petals yet
+    for n, p in poses().items():
+        print(n)
+        if "flor" in p: p["r"].update({b: [x * p["flor"] for x in q["r"]] for b, q in aberta.items()}); p["t"] = {b: [x * p["flor"] for x in q["t"]] for b, q in aberta.items()}
+        out[n] = espelho(out[p["espelho"]]) if "espelho" in p else resolver(rig, p, pts)
     d = {n: {k: dict(r=r, t=t) for k, (r, t) in p.items()} for n, p in out.items()}; json.dump(d, open(os.path.join(pasta, "poses.json"), "w")); return rig, d
 
 
