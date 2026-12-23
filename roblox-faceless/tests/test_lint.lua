@@ -11,5 +11,6 @@ check(not trecho('local p = Instance.new("Part") p.Anchord = true'), "pega part.
 check(not trecho('local x = Instance.new("Parte")'), "pega classe desconhecida")
 check(not trecho('local L = game:GetService("Lighting") print(L.Technology)'), "pega leitura de Lighting.Technology")
 check(trecho('local p = Instance.new("Part") p.Anchored = true p.Material = Enum.Material.Neon'), "código válido passa")
+check(not trecho('local d = Instance.new("Decal") d.NormalMapContent = Content.none'), "pega mapa de decalque gravado por script (servidor de verdade recusa)")
 check(lint("--lugar place.rbxlx"), "place.rbxlx com luz realista e streaming")
 FIM()

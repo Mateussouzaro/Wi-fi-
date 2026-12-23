@@ -157,13 +157,17 @@ function Boot._partida(H, ctx, Mods)
 		pasta.Name = "Moldes"
 		local Modelos = require(Mods.Modelos)
 		Modelos.criar("lanterna", CFrame.new(), pasta, { nome = "Lanterna" })
-		local id = require(game:GetService("ReplicatedStorage").Shared.Ids).modelos.monstro or 0
-		if id ~= 0 then
-			local m = Modelos.carregar(id)
-			m.Name = "Monstro"
-			m.Parent = pasta
-		end
+		local id = require(game:GetService("ReplicatedStorage").Shared.Ids).modelos.faceless or 0
 		pasta.Parent = game:GetService("ReplicatedStorage")
+		if id ~= 0 then -- vem da rede: não segura a montagem da partida
+			ctx.spawn(function()
+				passo("corpo dele", function()
+					local m = Modelos.corpo(id, ctx.esperar)
+					m:SetAttribute("Pecas", #m:GetDescendants()) -- o cliente só veste quando recebeu tudo
+					m.Parent = pasta
+				end)
+			end)
+		end
 	end)
 	passo("jogadores", function()
 		ctx["Jogadores"] = require(Mods.Jogadores).criar({ agora = ctx.agora, estado = function(plr) -- na abertura ninguém anda

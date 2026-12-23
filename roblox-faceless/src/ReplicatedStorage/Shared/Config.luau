@@ -67,8 +67,8 @@ Config.MONSTRO = {
 
 -- corpo dele no aparelho (Shared/AnimMonstro, MonstroVisual): passada em studs, quão rápido cada pose assenta, joelho no meio do passo (graus)
 Config.CORPO_MONSTRO = {
-	PASSO = 3.7, PASSO_CORRENDO = 6.6, CORRE = { 9.5, 13 }, SEGUE = 9, SEGUE_RAPIDO = 20, JOELHO = 24, JOELHO_CORRENDO = 44, SOBE = 0.14,
-	AGACHAR = { DESCE = -1.5, TRONCO = 15, PESCOCO = -10, JOELHO = 34 }, OLHAR_MAX = 62, TIQUE = { 5, 14 }, LONGE = 70, SUSTO = { S = 1.05, DIST = 3.1, FOV = 48 },
+	PASSO = 4.1, PASSO_CORRENDO = 6.2, CORRE = { 9.5, 13 }, SEGUE = 9, SEGUE_RAPIDO = 20, JOELHO = 24, JOELHO_CORRENDO = 44, SOBE = 0.14, VOO = 0.35, -- VOO = quanto do pé no ar é descontado correndo (o resto é o salto da passada)
+	AGACHAR = { TRONCO = 13, PESCOCO = -8, JOELHO = 22 }, OLHAR_MAX = 62, TIQUE = { 5, 14 }, LONGE = 70, MIRA = 0.86, SUSTO = { S = 1.05, DIST = 3.1, FOV = 48 },
 }
 
 -- diretor de tensão: calma -> tensão -> pico -> alívio; nunca dois sustos colados

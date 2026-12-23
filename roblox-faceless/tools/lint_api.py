@@ -7,6 +7,8 @@ Finds, outside comments:
   - property writes `obj.Prop = ...` (obj starts lowercase or is workspace/game) with an unknown property name
   - ANY access to a restricted member (whitelist "restritos": security != None or NotScriptable in the API dump,
     e.g. Lighting.Technology): such properties are set only in the place file (build.py)
+  - property writes and calls that need a capability game scripts never have (whitelist "sem_permissao", e.g. Decal.NormalMapContent):
+    they work in Luau Execution (Open Cloud) and in Studio plugins but THROW in a live server, so the smoke cannot catch them
 Whitelist "pendentes" = known bad names in files owned by another stage: printed as PENDENTE, not counted as errors.
 
 usage:
@@ -25,6 +27,7 @@ ALIAS = re.compile(r"\blocal\s+([A-Za-z_]\w*)\s*=\s*Enum\.([A-Za-z_]\w*)\s*$", r
 NEW = re.compile(r"\bInstance\.new\(\s*\"(\w+)\"")
 SERV = re.compile(r"GetService\(\s*\"(\w+)\"")
 WRITE = re.compile(r"\b([a-z_]\w*|workspace|game)((?:\.\w+|\[[^\]\n]*\])*)\.([A-Z]\w*)\s*=(?!=)")
+ESPECIAIS = {"PluginOrOpenCloud", "InternalTest", "Assistant", "RemoteCommand", "AssetCreateUpdate", "PlatformAvatarEditing"}  # nunca de um script de jogo
 RESTR = re.compile(r"[.:]\s*(\w+)\b")
 
 
@@ -91,7 +94,7 @@ def conjuntos(wl):
 def lint_texto(texto, nome, wl):
     enums, classes, props, restr = conjuntos(wl)
     props = props | set(wl.get("campos", []))  # NOITE-FATIA: campos de tabela do jogo (ctx.Modelos...) e de tipos de dados
-    pend = wl.get("pendentes", {})
+    pend, sem_perm = wl.get("pendentes", {}), wl.get("sem_permissao", {"escrita": [], "chamada": []})
     erros, pendentes, vistos = [], [], set()
     for kind, val, ln in achados(texto):
         msg = None
@@ -100,8 +103,10 @@ def lint_texto(texto, nome, wl):
             chave = f"Enum.{val}"
         elif kind == "classe" and val not in classes:
             msg, chave = f'classe "{val}" desconhecida', val
-        elif kind == "prop" and val not in props and val not in restr:
+        elif kind == "prop" and val not in props and val not in restr and val not in sem_perm["escrita"]:
             msg, chave = f"propriedade .{val} desconhecida", val
+        elif kind == "prop" and val in sem_perm["escrita"] or kind == "acesso" and val in sem_perm["chamada"]:
+            msg, chave = f".{val} exige permissão que script de jogo não tem (só no place.rbxlx, via build.py)", val
         elif kind in ("acesso", "prop") and val in restr:
             msg, chave = f".{val} é restrita (só no place.rbxlx, via build.py)", val
         if msg:
@@ -130,10 +135,20 @@ def gerar(dump_path, src):
     d_enums = {e["Name"]: {i["Name"] for i in e["Items"]} for e in d["Enums"]}
     d_classes = {c["Name"] for c in d["Classes"]}
     d_props, restr = set(), set()
+    livre, presa = {"escrita": set(), "chamada": set()}, {"escrita": set(), "chamada": set()}  # nomes com e sem permissão especial
     for c in d["Classes"]:
         for m in c["Members"]:
             if m["MemberType"] == "Callback":
                 d_props.add(m["Name"])
+            cap = m.get("Capabilities") or {}
+            tipo = "escrita" if m["MemberType"] == "Property" else "chamada"
+            cap = cap.get("Write", []) if isinstance(cap, dict) else cap
+            seg = m.get("Security", {})
+            seg = seg.get("Write") if isinstance(seg, dict) else seg
+            if ESPECIAIS & set(cap):
+                presa[tipo].add(m["Name"])
+            elif seg == "None":
+                livre[tipo].add(m["Name"])
             if m["MemberType"] != "Property":
                 continue
             sec = m.get("Security", {})
@@ -173,6 +188,7 @@ def gerar(dump_path, src):
         "conferido": antigo.get("conferido", {}),
         "enums": enums, "classes": classes, "propriedades": props,
         "restritos": sorted(restr & (d_props | restr)),
+        "sem_permissao": {k: sorted(presa[k] - livre[k] - {"Disconnect", "Connect", "Once", "Wait"}) for k in presa},  # sinais não estão no dump
         "pendentes": antigo.get("pendentes", {}),
         "campos": antigo.get("campos", []),
     }

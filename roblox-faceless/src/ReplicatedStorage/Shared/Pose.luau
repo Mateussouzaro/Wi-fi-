@@ -21,10 +21,10 @@ function P.pose(nome, t, vel)
 	return nil
 end
 
---- juntas R15 de um personagem -> { nome = Motor6D } (vazio em R6)
+--- juntas R15 de um personagem -> { nome = Motor6D ou, nos avatares novos, AnimationConstraint } (vazio em R6)
 function P.juntas(ch)
 	local r = {}
-	for _, m in ipairs(ch:GetDescendants()) do if m:IsA("Motor6D") then r[m.Name] = m end end
+	for _, m in ipairs(ch:GetDescendants()) do if m:IsA("Motor6D") or m:IsA("AnimationConstraint") then r[m.Name] = m end end
 	return r
 end
 

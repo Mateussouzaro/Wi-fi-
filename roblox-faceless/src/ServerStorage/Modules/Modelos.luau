@@ -103,7 +103,30 @@ function Modelos.mover(m, grupo, t, s)
 end
 
 --- malha avulsa por id (monstro); trocável nos testes
-function Modelos.carregar(id) return game:GetService("InsertService"):LoadAsset(id) end
+local TENTAR = 4
+--- o corpo dele (malhas com ossos, enviado pela arte): uma cópia limpa para os clientes, parada e sem colisão. Tenta de novo se a rede falhar
+function Modelos.corpo(id, esperar)
+	local ok, caixa
+	for i = 1, TENTAR do
+		ok, caixa = pcall(function() return game:GetService("InsertService"):LoadAsset(id) end)
+		if ok then break end
+		if i < TENTAR then (esperar or task.wait)(i) end
+	end
+	if not ok then error("o corpo dele não carregou: " .. tostring(caixa)) end
+	local m = caixa:FindFirstChildWhichIsA("Model", true) or caixa
+	m.Parent = nil
+	m.Name = "Monstro"
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery = true, false, false, false
+			d.CastShadow = d.Transparency < 1
+		elseif d:IsA("CFrameValue") or d:IsA("AnimationController") or d:IsA("LuaSourceContainer") then
+			d:Destroy() -- sobras da importação
+		end
+	end
+	if caixa ~= m then caixa:Destroy() end
+	return m
+end
 
 function Modelos._reiniciar() Modelos.estado = { malha = {}, provisoria = {} } end
 

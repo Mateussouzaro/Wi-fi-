@@ -191,7 +191,7 @@ def gen_rig():
     import numpy as np
     cab = ["-- GERADO pelo build.py a partir de faceless_rig.json + faceless_poses.json (arte). NÃO EDITAR.",
            "-- existe = false: a arte ainda não exportou; o cliente usa o esqueleto simples de Shared/AnimMonstro.",
-           "-- poses: osso = { rx, ry, rz (graus), tx, ty, tz } no referencial local do osso, aplicado como Rz . Ry . Rx."]
+           "-- poses: osso = { rx, ry, rz (graus), tx, ty, tz } no referencial local do osso, aplicado como Rz . Ry . Rx. l = comprimento do osso (eixo Y)."]
     if not RIG_JSON.exists() or not POSES_JSON.exists():
         return "\n".join(cab + ["return { existe = false }"]) + "\n"
     C = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)
@@ -202,7 +202,7 @@ def gen_rig():
         mundo[b["nome"]] = m
         loc = np.linalg.inv(mundo[b["pai"]]) @ m if b.get("pai") else m
         nums = [*loc[:3, 3], *loc[:3, :3].reshape(-1)]
-        linhas.append(f"\t\t{{ nome = {json.dumps(b['nome'])}, pai = {json.dumps(b['pai']) if b.get('pai') else 'nil'}, cf = C({', '.join(num(x) for x in nums)}) }},")
+        linhas.append(f"\t\t{{ nome = {json.dumps(b['nome'])}, pai = {json.dumps(b['pai']) if b.get('pai') else 'nil'}, cf = C({', '.join(num(x) for x in nums)}), l = {num(float(np.linalg.norm(np.array(b['cauda']) - np.array(b['cabeca']))))} }},")
     out = cab + ["local C = CFrame.new", "return {", "\texiste = true,", "\tossos = {", *linhas, "\t},", "\tposes = {"]
     for nome, pose in json.loads(POSES_JSON.read_text(encoding="utf-8")).items():
         itens = [f"{o} = {{ {', '.join(num(x) for x in [*v['r'], *v.get('t', [0, 0, 0])])} }}" for o, v in pose.items() if any(v["r"]) or any(v.get("t", []))]
@@ -309,6 +309,13 @@ def kit_em_lua():
     return "return " + lua_lit({k: [{"nome": q["nome"], "tam": q["tam"], "pos": q["pos"]} for q in v] for k, v in sorted(pecas_do_lugar().items())}, "") + "\n"
 
 
+def sonda_em_lua():
+    """Tabela Lua do corpo dele como o Roblox o monta (faceless_sonda.json, lido pela arte num servidor real) para os testes."""
+    f = root / "assets" / "exportado" / "faceless_sonda.json"
+    d = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    return "return " + lua_lit({"ossos": d.get("ossos", {}), "pais": d.get("pais", {}), "partes": {k: {"tam": v["size"], "cf": v["cf"]} for k, v in d.get("partes", {}).items()}}, "") + "\n"
+
+
 def itens_kit():
     """ServerStorage/Kit: um Model por peça, pivô na origem, um MeshPart por material, pronto para :Clone() + :PivotTo()."""
     mats, imagens = ler_materiais()["materiais"], ler_imagens()
@@ -334,6 +341,14 @@ def itens_kit():
     return item("Folder", "Kit", children=out)
 
 
+def itens_marcas():
+    """ServerStorage/Marcas: um Decal por decalque, já com cor, normal e rugosidade. Os mapas só entram pelo arquivo do lugar: num servidor
+    de verdade o script não tem permissão para gravá-los (capacidade PluginOrOpenCloud); quem monta o hotel só clona (Modules/Decalques)."""
+    return item("Folder", "Marcas", children="".join(
+        item("Decal", k, '<token name="Face">5</token>' + conteudo("Texture", d["cor"]) + conteudo("NormalMap", d.get("normal"))
+             + conteudo("RoughnessMap", d.get("rugosidade"))) for k, d in sorted(ler_materiais()["decalques"].items())))
+
+
 def itens_materiais():
     """Filhos do MaterialService."""
     mats = ler_materiais()["materiais"]
@@ -344,7 +359,7 @@ def itens_materiais():
 
 
 def build_xml():
-    extra = {"MaterialService": itens_materiais(), "ServerStorage": itens_kit()}
+    extra = {"MaterialService": itens_materiais(), "ServerStorage": itens_kit() + itens_marcas()}
     xml = '<roblox version="4">'
     for s in SERVICES:
         d = src / s
@@ -355,6 +370,9 @@ def build_xml():
 def main():
     if "--kit-lua" in sys.argv:
         print(kit_em_lua())
+        return
+    if "--sonda-lua" in sys.argv:
+        print(sonda_em_lua())
         return
     ids = load_ids()
     SHARED.mkdir(parents=True, exist_ok=True)

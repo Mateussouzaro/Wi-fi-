@@ -27,7 +27,8 @@ def prop(i, nome):
 
 
 MAT = {"materiais": {"mogno": {"nome": "FL_Mogno", "base": "Wood", "studs": 5, "padrao": "Regular", "cor": 11, "normal": 12, "rugosidade": 13, "metal": None, "tom": [90, 50, 30]},
-                     "vidro_sujo": {"nome": "FL_Vidro", "base": "Glass", "studs": 5, "padrao": "Organic", "cor": 21, "normal": 22, "rugosidade": 23, "metal": None, "alfa": True, "tom": [90, 90, 90]}}, "decalques": {}}
+                     "vidro_sujo": {"nome": "FL_Vidro", "base": "Glass", "studs": 5, "padrao": "Organic", "cor": 21, "normal": 22, "rugosidade": 23, "metal": None, "alfa": True, "tom": [90, 90, 90]}},
+       "decalques": {"mofo_canto_1": {"onde": "parede_alto", "largura": 4, "altura": 3, "cor": 31, "normal": 32, "rugosidade": 33}, "sombra_canto": {"onde": "sombra", "largura": 8, "altura": 1, "cor": 41, "normal": None, "rugosidade": None}}}
 KIT = {"porta_quarto": [{"nome": "Fixo__mogno", "malha": 101, "tam": [6, 9, 1.4], "pos": [0, 4.5, 0]}, {"nome": "Folha__mogno", "malha": 102, "tam": [4.7, 8.35, 0.3], "pos": [0, 4.2, 0.1]},
                          {"nome": "Batente__mogno__FF8000", "malha": 105, "tam": [6, 9, 1], "pos": [0, 4.5, 0]}],
        "guarda_roupa_b": [{"nome": "Corpo__vidro_sujo", "malha": 103, "tam": [5, 9, 3], "pos": [0, 4.5, 0]}],
@@ -66,14 +67,18 @@ with tempfile.TemporaryDirectory() as d:
     tela = pecas["quadro_a"].findall("Item")[0].findall("Item")
     check(len(tela) == 1 and prop(tela[0], "ColorMap")[0].text == "rbxassetid://77" and not prop(tela[0], "NormalMap")[0].text, "a pintura do quadro vem na textura da peça")
     check(prop(pecas["quadro_b"].findall("Item")[0].findall("Item")[0], "ColorMap")[0].text == "rbxassetid://78", "quadro_b é outra pintura, não o estrago de quadro")
+    # decalques: servidor de verdade não deixa script gravar relevo, então o molde já vem pronto no arquivo
+    marcas = {prop(i, "Name").text: i for i in next(i for i in serv["ServerStorage"].findall("Item") if prop(i, "Name").text == "Marcas").findall("Item")}
+    check(set(marcas) == {"mofo_canto_1", "sombra_canto"} and prop(marcas["mofo_canto_1"], "NormalMap")[0].text == "rbxassetid://32" and prop(marcas["mofo_canto_1"], "RoughnessMap")[0].text == "rbxassetid://33", "molde de decalque com relevo")
     # esqueleto dele: eixos do Blender (frente +Y) viram os do Roblox (frente -Z); giros das poses ficam no referencial do osso
-    ossos = [{"nome": "HumanoidRootPart", "pai": None, "cabeca": [0, 0, 5], "matriz": [[1, 0, 0], [0, 0, -1], [0, 1, 0]]},
-             {"nome": "Head", "pai": "HumanoidRootPart", "cabeca": [1, 2, 8], "matriz": [[1, 0, 0], [0, 0, -1], [0, 1, 0]]}]
+    ossos = [{"nome": "HumanoidRootPart", "pai": None, "cabeca": [0, 0, 5], "cauda": [0, 0, 6], "matriz": [[1, 0, 0], [0, 0, -1], [0, 1, 0]]},
+             {"nome": "Head", "pai": "HumanoidRootPart", "cabeca": [1, 2, 8], "cauda": [1, 2, 9.5], "matriz": [[1, 0, 0], [0, 0, -1], [0, 1, 0]]}]
     (d / "rig.json").write_text(json.dumps({"ossos": ossos})); (d / "poses.json").write_text(json.dumps({"parado": {"Head": {"r": [10, 0, 0], "t": [0, 0, 0]}, "HumanoidRootPart": {"r": [0, 0, 0], "t": [0, 0, 0]}}}))
     build.RIG_JSON, build.POSES_JSON = d / "rig.json", d / "poses.json"
     rig = build.gen_rig()
     check('nome = "HumanoidRootPart", pai = nil, cf = C(0, 5, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1)' in rig, "raiz em pé nos eixos do Roblox")
     check('nome = "Head", pai = "HumanoidRootPart", cf = C(1, 3, -2,' in rig, "osso filho no referencial do pai (2 à frente = -Z)")
+    check("0, 0, 1), l = 1.5 }" in rig, "comprimento do osso (ponta do pé)")
     check("existe = true" in rig and "parado = { Head = { 10, 0, 0, 0, 0, 0 } }" in rig, "pose só com os ossos que se mexem")
     # sons: a gravação vale mais que o som próprio de mesmo nome
     (d / "pro.json").write_text(json.dumps({"porta": {"ids": [1, 2], "vol": 0.5, "alcance": 40, "laco": False, "uso": "x"}})); (d / "meus.json").write_text(json.dumps({"porta": {"vol": 1, "alcance": 1, "laco": False}, "passo": {"vol": 0.3, "alcance": 34, "laco": False}, "mudo": {"vol": 1, "alcance": 1, "laco": False}}))

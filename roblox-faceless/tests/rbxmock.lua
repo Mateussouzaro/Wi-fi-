@@ -251,6 +251,12 @@ local meta = {}
 meta.__index = function(o, k)
 	local raw = rawget(o, "_p")
 	if k == "Position" and raw.CFrame then return raw.CFrame.p end
+	if raw.ClassName == "Bone" and (k == "WorldCFrame" or k == "WorldPosition") then -- osso: cadeia até a malha, sem o Transform (como no Roblox)
+		local pai = raw.Parent and rawget(raw.Parent, "_p")
+		local w = pai and (pai.ClassName == "Bone" and raw.Parent.WorldCFrame or pai.CFrame) or cf(v3())
+		w = w * (raw.CFrame or cf(v3()))
+		return k == "WorldCFrame" and w or w.p
+	end
 	if raw[k] ~= nil then return raw[k] end
 	if Inst[k] then return Inst[k] end
 	if EVENTS[k] then local s = signal() raw[k] = s return s end
@@ -432,13 +438,23 @@ function Inst.GetPropertyChangedSignal(o, k) local raw = rawget(o, "_p") raw["_p
 function Inst.GetAttributeChangedSignal(o, k) local raw = rawget(o, "_p") raw["_ac_" .. k] = raw["_ac_" .. k] or signal() return raw["_ac_" .. k] end
 function Inst.Destroy(o) o.Parent = nil end
 function Inst.ClearAllChildren(o) for _, c in ipairs(o:GetChildren()) do c.Parent = nil end end
-function Inst.Clone(o)
+local REFS = { "PrimaryPart", "Part0", "Part1", "Adornee", "Attachment0", "Attachment1" }
+function Inst.Clone(o, mapa)
 	local c = new(o.ClassName)
+	local topo = mapa == nil
+	mapa = mapa or {}
+	mapa[o] = c
 	for k, v in pairs(rawget(o, "_p")) do
 		if k ~= "Parent" and k ~= "_attrs" then rawget(c, "_p")[k] = v end
 	end
 	for k, v in pairs(rawget(o, "_p")._attrs) do rawget(c, "_p")._attrs[k] = v end
-	for _, ch in ipairs(rawget(o, "_c")) do ch:Clone().Parent = c end
+	for _, ch in ipairs(rawget(o, "_c")) do Inst.Clone(ch, mapa).Parent = c end
+	if topo then -- como no Roblox: referência para dentro da própria árvore passa a apontar para a cópia
+		for _, n in pairs(mapa) do
+			local p = rawget(n, "_p")
+			for _, k in ipairs(REFS) do if p[k] ~= nil and mapa[p[k]] then p[k] = mapa[p[k]] end end
+		end
+	end
 	return c
 end
 function Inst.GetPivot(o)

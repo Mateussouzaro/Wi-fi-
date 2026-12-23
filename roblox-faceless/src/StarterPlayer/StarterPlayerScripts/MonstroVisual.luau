@@ -16,15 +16,16 @@ local C = Config.CORPO_MONSTRO
 
 local modelo, ossos, casa, atual, alvo = nil, {}, nil, nil, nil
 local pos, yaw, fase, passo, t = nil, 0, 0, 0, 0
-local tique, proxTique, sobra = 0, 6, 0
+local tique, proxTique, sobra, proxVestir, avistado = 0, 6, 0, 0, false
 local rng = Random.new()
 
 --- monta a malha enviada (uma vez) e mede como os ossos reais diferem do rig da arte
 local function vestir()
-	if modelo or not Rig.existe then return end
+	if modelo or not Rig.existe or t < proxVestir then return end
+	proxVestir = t + 0.5
 	local moldes = RS:FindFirstChild("Moldes")
 	local molde = moldes and moldes:FindFirstChild("Monstro")
-	if not molde then return end
+	if not molde or #molde:GetDescendants() < (molde:GetAttribute("Pecas") or 1) then return end
 	modelo = molde:Clone()
 	modelo.Name = "CorpoLocal"
 	local base, reais = modelo:GetPivot(), {}
@@ -46,6 +47,7 @@ local function vestir()
 	end
 	if casa.erro > 0.6 then warn(string.format("[MonstroVisual] ossos fora do lugar: %.2f studs", casa.erro)) end
 	MV.modelo, MV.casa = modelo, casa
+	task.spawn(function() pcall(function() game:GetService("ContentProvider"):PreloadAsync({ modelo }) end) end) -- a primeira aparição já vem com a pele
 end
 
 local function raizDoServidor()
@@ -58,6 +60,17 @@ local function presa(m)
 	local p = id and id ~= 0 and Players:GetPlayerByUserId(id) or nil
 	local hrp = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 	return hrp and hrp.Position
+end
+
+--- ele está no meio do olhar, sem parede no caminho?
+local function naMira()
+	local c = workspace.CurrentCamera.CFrame
+	local d = MV.olho - c.Position
+	if d.Magnitude < 1 or c.LookVector:Dot(d.Unit) < C.MIRA then return false end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { Players.LocalPlayer.Character }
+	return workspace:Raycast(c.Position, d, params) == nil
 end
 
 --- cada quadro
@@ -102,9 +115,16 @@ function MV.passo(dt)
 	end
 	local corpoCF = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
 	MV.olho = (corpoCF * CFrame.new(0, Config.MONSTRO.VISAO.ALTURA_OLHO + 1.1 - e.agachar * 1.6, -0.6)).Position
-	if not modelo then return end
 	local a = Mundo.salaEm(pos + Vector3.new(0, 2, 0))
 	local mostra = not oculto and (a == nil or Mundo.ve(a))
+	-- parado no fundo do corredor: um arrepio na primeira vez que entra no olhar
+	if estado ~= "FUNDO" then
+		avistado = false
+	elseif mostra and not avistado and naMira() then
+		avistado = true
+		Som.susto(false)
+	end
+	if not modelo then return end
 	if (modelo.Parent ~= nil) ~= mostra then modelo.Parent = mostra and workspace.CurrentCamera or nil end
 	if not mostra then return end
 	-- longe, anima a meia velocidade
@@ -131,7 +151,10 @@ function MV.passo(dt)
 	if not atual then atual, alvo = Anim.nova(Rig), Anim.nova(Rig) end
 	Anim.alvo(alvo, Rig.poses, e, C)
 	Anim.seguir(atual, alvo, (acao == "pegar" or acao == "grito" or estado == "CHASE") and C.SEGUE_RAPIDO or C.SEGUE, passoDt)
+	local solto = Anim.assentar(Rig, atual) -- pé de apoio sempre no chão; correndo sobra o salto da passada
+	corpoCF = corpoCF * CFrame.new(0, -math.min(solto, C.VOO + 3 * (1 - corre)), 0)
 	modelo:PivotTo(corpoCF * casa.giro:Inverse() * CFrame.new(-casa.desvio))
+	MV.cf, MV.pose = corpoCF, atual
 	for nome, lista in pairs(ossos) do
 		local K = casa.K[nome]
 		if K then

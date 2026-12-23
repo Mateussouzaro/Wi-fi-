@@ -53,12 +53,19 @@ function A.corrida(e, C) return suave((e.vel - C.CORRE[1]) / (C.CORRE[2] - C.COR
 --- avanço da fase do passo (rad) para uma distância andada; uma volta = dois passos
 function A.avanco(dist, corre, C) return math.pi * dist / (C.PASSO + (C.PASSO_CORRENDO - C.PASSO) * corre) end
 
+--- peso da pose A ao longo do passo: quase um triângulo, para o pé apoiado recuar em velocidade constante (não patina); as pontas são suaves
+function A.peso(fase)
+	local x = (fase / math.pi) % 2
+	local tri = x <= 1 and 1 - x or x - 1
+	return 0.8 * tri + 0.2 * (0.5 + 0.5 * math.cos(fase))
+end
+
 --- monta em `saida` a pose-alvo. e = { estado, acao, vel, agachar, fase, t, cabeca (graus, + = esquerda), tique (graus) }
 function A.alvo(saida, poses, e, C)
 	zerar(saida)
 	local anda = suave(e.vel / 3.5)
 	local corre = A.corrida(e, C)
-	local w = 0.5 + 0.5 * math.cos(e.fase)
+	local w = A.peso(e.fase)
 	somar(saida, poses.parado, 1 - anda)
 	somar(saida, poses.andar_a, anda * (1 - corre) * w)
 	somar(saida, poses.andar_b, anda * (1 - corre) * (1 - w))
@@ -79,17 +86,15 @@ function A.alvo(saida, poses, e, C)
 	-- rosto: liso até a caçada
 	local abre = (a == "pegar" or a == "grito") and 1 or e.estado == "CHASE" and 0.85 or 0
 	cobrir(saida, poses.rosto_aberto, abre, rosto)
-	if abre == 0 then cobrir(saida, nil, 0, rosto) end
 	-- dobra-se para caber no vão da porta
 	local g, G = e.agachar or 0, C.AGACHAR
 	if g > 0 then
-		mais(saida, "HumanoidRootPart", 5, G.DESCE * g)
 		for _, o in ipairs({ "Spine1", "Spine2", "UpperTorso" }) do mais(saida, o, 1, G.TRONCO * g) end
 		for _, o in ipairs({ "Neck1", "Neck2", "Head" }) do mais(saida, o, 1, G.PESCOCO * g) end
 		for _, l in ipairs({ "Left", "Right" }) do
 			mais(saida, l .. "UpperLeg", 1, G.JOELHO * g)
 			mais(saida, l .. "LowerLeg", 1, G.JOELHO * 1.7 * g)
-			mais(saida, l .. "Foot", 1, -G.JOELHO * 0.7 * g)
+			mais(saida, l .. "Foot", 1, G.JOELHO * 0.7 * g)
 		end
 	end
 	-- respiração curta e errada; cabeça na presa; tique do pescoço
@@ -148,6 +153,36 @@ function A.casar(rig, reais)
 end
 --- Bone.Transform do osso real para a pose esperada T
 function A.transform(K, T) return K:Inverse() * T * K end
+
+local APOIO = { LeftFoot = true, RightFoot = true, LeftToes = true, RightToes = true }
+local CADEIA = { HumanoidRootPart = true, LowerTorso = true, LeftUpperLeg = true, LeftLowerLeg = true, RightUpperLeg = true, RightLowerLeg = true }
+for k in pairs(APOIO) do CADEIA[k] = true end
+local solas = setmetatable({}, { __mode = "k" }) -- rig -> altura de repouso de cada ponto da sola
+local function pontos(rig, pose, fn)
+	local w = {}
+	for _, o in ipairs(rig.ossos) do
+		if CADEIA[o.nome] then
+			local loc = pose and o.cf * A.cf(pose[o.nome]) or o.cf
+			w[o.nome] = o.pai and w[o.pai] * loc or loc
+			if APOIO[o.nome] then
+				fn(o.nome, w[o.nome].Position.Y)
+				if o.nome:sub(-4) == "Toes" then fn(o.nome .. "Ponta", (w[o.nome] * Vector3.new(0, o.l or 0, 0)).Y) end
+			end
+		end
+	end
+end
+--- quanto o ponto mais baixo dos pés está acima (+) ou abaixo (-) do chão nesta pose, em studs: quem desenha o corpo desconta
+function A.assentar(rig, pose)
+	local r = solas[rig]
+	if not r then
+		r = {}
+		pontos(rig, nil, function(n, y) r[n] = y end)
+		solas[rig] = r
+	end
+	local menor = math.huge
+	pontos(rig, pose, function(n, y) menor = math.min(menor, y - r[n]) end)
+	return menor
+end
 
 --- onde fica um osso posado, no espaço do modelo esperado (sem a malha: testes, câmera do susto)
 function A.posar(rig, pose)
