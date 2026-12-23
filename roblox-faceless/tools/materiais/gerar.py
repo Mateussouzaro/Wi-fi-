@@ -13,6 +13,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import padroes as pd
+from PIL import Image, ImageDraw
+from scipy import ndimage as nd
 from base import *
 
 MATERIAIS = {}
@@ -552,6 +554,99 @@ def porcelana():
     enc = 0.8 * nivel(ruido(363, 1.7, 4, 160, ay=4.0), 0.66, 1.0)
     cor = cor * (1 - 0.55 * enc[..., None] * np.array([0.35, 0.8, 1.25])) * (1 - 0.30 * craq * nivel(ruido(364, 2.0, 1, 10), 0.4, 0.8))[..., None]
     return res(cor, normal_altura(0.4 * ruido(365, 2.2, 2, 30) - 0.5 * craq, 0.5), 0.14 + 0.44 * enc)
+
+
+def relevo_rosto(r, u, v, k):
+    """Relevo (em meias larguras do rosto) de um molde de olhos fechados. r = sorteio da pessoa; k = 1 inteiro, 0 = apagado."""
+    g = lambda x, s: np.exp(-(x / s) ** 2)
+    U, idade = np.abs(u), r.uniform(0, 1)
+    olho, larg, cheio, fino = r.uniform(.34, .39), r.uniform(.9, 1.3), r.uniform(.75, 1.25), r.uniform(-.02, .04)
+    h = .050 * g(v - (.29 + .06 * np.cos((U - .40) * 4.2) + fino), .065) * nivel(U, .02, .22) * nivel(U, .76, .42)  # sobrancelha
+    h -= .070 * g(U - olho, .20) * g(v - .13, .12)
+    e = ((U - olho) / .175) ** 2 + ((v - .10) / .10) ** 2
+    h += .050 * np.clip(1 - e, 0, 1) ** .75
+    x = np.clip((U - olho) / .175, -1.1, 1.1)
+    corte = g(v - (.045 + .045 * x * x), .008) * nivel(np.abs(x), 1.05, .85)
+    dobra = g(v - (.170 - .050 * x * x), .011) * nivel(np.abs(x), 1.05, .7)
+    h -= .014 * corte + .010 * dobra + .010 * idade * g(v - (-.035 + .06 * x * x), .016) * nivel(np.abs(x), 1.0, .6)
+    t = np.clip((.30 - v) / .46, 0, 1)  # nariz
+    h += (.022 + .125 * t ** 1.2) * np.exp(-np.abs(u / ((.080 + .030 * t) * larg)) ** 2.4) * nivel(v, .36, .20) * nivel(v, -.255, -.185)
+    h += .060 * np.exp(-((u / (.085 * larg)) ** 2 + ((v + .165) / .070) ** 2))
+    h += .055 * g(U - .115 * larg, .042) * g(v + .175, .050)
+    nar = g(U - .062 * larg, .030) * g(v + .232, .017)
+    h -= .060 * nar + .012 * g(u, .032) * nivel(v, -.36, -.33) * nivel(v, -.24, -.28)
+    ml = v - (-.440 + .010 * np.cos(u * 26) * g(u, .13) - .22 * u * u)
+    lab = lambda m: np.clip(1 - (u / m) ** 2, 0, 1) ** .8
+    h += .036 * cheio * g(ml - .040, .030) * lab(.27) + .046 * cheio * g(ml + .052, .038) * lab(.23)
+    fenda = g(ml, .010) * nivel(U, .29, .20)
+    h -= .026 * fenda + .018 * g(U - .27, .04) * g(ml, .04)
+    h += -.020 * g(v + .605, .045) * g(u, .22) + .050 * g(u, .20) * g(v + .77, .10)
+    h += .040 * g(U - .54, .18) * g(v + .02, .15) - .040 * idade * g(U - .50, .15) * g(v + .38, .17)
+    q = np.clip(((U - .17) * .17 + (-.19 - v) * .27) / (.17 ** 2 + .27 ** 2), 0, 1)
+    h -= .014 * (.25 + idade) * g(np.hypot(U - .17 - .17 * q, v + .19 + .27 * q), .040)
+    for j in range(4):
+        h -= .006 * idade * g(v - (.47 + .085 * j + .02 * np.cos(3 * u + j)), .013) * nivel(U, .62, .25)
+    px = u.shape[1] / 2
+    h = nd.gaussian_filter(h, .006 * px)
+    if k < 1:  # apagado com a mão: some, borra e fica o rastro dos dedos no gesso molhado
+        h = nd.gaussian_filter(h, (1 - k) * .085 * px) * k ** .7
+        a, f, c = r.uniform(.22, .40), r.uniform(0, 6), r.choice((-1, 1))
+        for i in range(4):
+            d = v - (.40 - .165 * i) - a * c * u - .09 * np.sin(2.0 * u + f)
+            fim = nivel(c * u, .62 - .10 * abs(i - 1.3), .40 - .10 * abs(i - 1.3)) * nivel(c * u, -.86, -.62)
+            h -= (.017 * g(d, .034) - .008 * g(np.abs(d) - .062, .022)) * fim * nivel(k, 0, .35) * nivel(k, 1, .75)
+    return h, (.8 * corte + .25 * dobra + nar + .9 * fenda) * k ** 2.2
+
+
+def trinca_gesso(n):
+    """Máscara N x N com uma trinca descendo de alguns moldes do atlas."""
+    r, im = np.random.default_rng(940 + n), Image.new("L", (N, N))
+    d = ImageDraw.Draw(im)
+    for c, l in ((0, 0), (3, 0), (2, 1), (1, 2)):
+        for ramo in range(3):
+            x, y = (c + r.uniform(.3, .7)) * N / 4, (l + r.uniform(.02, .10) + .16 * ramo) * N / 3
+            dx = r.uniform(-1, 1)
+            for i in range(int(16 - 4 * ramo)):
+                dx = .6 * dx + r.uniform(-.7, .7)
+                nx, ny = min(max(x + dx * N / 90, (c + .06) * N / 4), (c + .94) * N / 4), y + r.uniform(.4, 1) * N / 80
+                if ny < (l + .92) * N / 3:
+                    d.line([x, y, nx, ny], fill=255, width=2)
+                x, y = nx, ny
+    return desfoca(np.asarray(im, float) / 255, .8)
+
+
+@material("Plaster", 1, "Organic")
+def rosto_gesso():
+    """Atlas 4 x 3 dos moldes dos hóspedes: o primeiro tem o rosto inteiro, o último é liso. Sombra dos traços pintada na cor (o celular não mostra relevo)."""
+    cor, alt, rug = np.zeros((N, N, 3)), np.zeros((N, N)), np.zeros((N, N))
+    lx, ly = [N * i // 4 for i in range(5)], [N * i // 3 for i in range(4)]
+    manchas, poros, trinca = ruido(901, 1.9, 2, 60), ruido(902, 1.0, 60, 700), trinca_gesso(0)
+    escorre = nivel(ruido(904, 1.8, 6, 200, ay=5.0), .60, .95)
+    for n in range(12):
+        c, l = n % 4, n // 4
+        fatia = np.s_[ly[l]:ly[l + 1], lx[c]:lx[c + 1]]
+        a, w = ly[l + 1] - ly[l], lx[c + 1] - lx[c]
+        v, u = np.mgrid[0:a, 0:w].astype(float)
+        u, v = ((u + .5) / w * 2 - 1) / .96, (1 - (v + .5) / a * 2) / .96
+        k = max(0.0, 1 - n / 10.5) ** 1.1
+        h, risco = relevo_rosto(np.random.default_rng(910 + n), u, v, k)
+        px = w / 2 * .96
+        H = h * px
+        gy, gx = np.gradient(H)
+        nz = 1 / np.sqrt(gx ** 2 + gy ** 2 + 1)
+        luz = np.clip((gy * .50 + .86 + gx * -.12) * nz / .86, .42, 1.22)  # luz de cima
+        cava = sum(np.clip(1 + f * (H - nd.gaussian_filter(H, s)) / s, .5, 1.12) for s, f in ((5, .9), (16, 1.0), (40, .9))) / 3
+        forma = .50 + .50 * np.sqrt(np.clip(1 - (u * u + v * v) ** 1.4, 0, 1))  # volume da cabeça
+        gesso = hexa("#D8D1C0") * k + hexa("#E6E3DA") * (1 - k)
+        som = luz * cava ** 1.5 * forma * (1 - .74 * np.clip(risco, 0, 1))
+        suja = (.20 + .80 * k) * (.40 * nivel(manchas[fatia], .55, .95) + .34 * escorre[fatia]) + .9 * k * np.clip(1 - cava, 0, .4)
+        x = gesso[None, None] * som[..., None]
+        x = x * (1 - np.clip(suja, 0, .8)[..., None] * np.array([.42, .46, .62]))
+        x = x * (1 - .52 * trinca[fatia])[..., None]
+        cor[fatia] = x * (.97 + .06 * poros[fatia])[..., None]
+        alt[fatia] = H * .75 + .8 * (poros[fatia] - .5) * k - 1.8 * trinca[fatia]
+        rug[fatia] = .30 + .34 * k + .15 * np.clip(suja, 0, 1)
+    return res(cor, normal_altura(alt, 1.0), rug)
 
 
 @material("Cardboard", 4, "Organic", 512)

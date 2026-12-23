@@ -7,6 +7,10 @@
 "assinatura": "89fe35d0cbe33395",
 "modelo": 91981191624645
 },
+"aparador": {
+"assinatura": "48c93803d8dd4083",
+"modelo": 96384755080612
+},
 "arandela": {
 "assinatura": "2e940032d2e6c9c6",
 "modelo": 121432751583983
@@ -55,6 +59,18 @@
 "assinatura": "80da75dbc7d41484",
 "modelo": 91981191624645
 },
+"bancada_inox": {
+"assinatura": "b20c08bd3cf575d0",
+"modelo": 96384755080612
+},
+"bancada_lab": {
+"assinatura": "691726a61da4d5a2",
+"modelo": 96384755080612
+},
+"banco_piano": {
+"assinatura": "fd8789ca6be09324",
+"modelo": 96384755080612
+},
 "banheira": {
 "assinatura": "9f074cf53feee3b9",
 "modelo": 112664495210291
@@ -87,6 +103,18 @@
 "assinatura": "fecec9b7dc9af370",
 "modelo": 112664495210291
 },
+"cadeira_jantar": {
+"assinatura": "77562509a01db083",
+"modelo": 96384755080612
+},
+"cadeira_jantar_b": {
+"assinatura": "7b1c5d67dd16c288",
+"modelo": 96384755080612
+},
+"cadeira_retrato": {
+"assinatura": "adea13a815e8c69c",
+"modelo": 96384755080612
+},
 "caixa_fusiveis": {
 "assinatura": "68a6aac4f4c7db8e",
 "modelo": 91981191624645
@@ -103,9 +131,21 @@
 "assinatura": "9a6cfe5a5320aded",
 "modelo": 120542541596393
 },
+"calandra": {
+"assinatura": "afb9950f8e752bd9",
+"modelo": 75235932473965
+},
 "caldeira": {
 "assinatura": "eac3e48dbd5e6f93",
 "modelo": 120542541596393
+},
+"calha_porta": {
+"assinatura": "0d7c7653368b41ef",
+"modelo": 75235932473965
+},
+"calha_saida": {
+"assinatura": "aec9fdb11004b687",
+"modelo": 75235932473965
 },
 "cama_casal": {
 "assinatura": "850bc9cccb4c9b25",
@@ -123,6 +163,10 @@
 "assinatura": "2a71faa1ead12889",
 "modelo": 112664495210291
 },
+"camera_retrato": {
+"assinatura": "557642f06bcb6aac",
+"modelo": 96384755080612
+},
 "cancela": {
 "assinatura": "cc05cc7d024e2b4d",
 "modelo": 91981191624645
@@ -138,6 +182,10 @@
 "carrinho_malas": {
 "assinatura": "d6ace7b4a5cbc5fd",
 "modelo": 91981191624645
+},
+"carrinho_servico": {
+"assinatura": "342f8f129b9184e4",
+"modelo": 96384755080612
 },
 "carro_a": {
 "assinatura": "1f15c99ad7650a8e",
@@ -158,6 +206,10 @@
 "cofre": {
 "assinatura": "9a342fd442a20885",
 "modelo": 112664495210291
+},
+"coifa": {
+"assinatura": "2c347a4aeb5df360",
+"modelo": 96384755080612
 },
 "coluna_concreto": {
 "assinatura": "3efe070e44a6817b",
@@ -206,6 +258,30 @@
 "documento": {
 "assinatura": "f962cd31590c57f8",
 "modelo": 91981191624645
+},
+"duto_curva": {
+"assinatura": "d8d6015094c58165",
+"modelo": 96384755080612
+},
+"duto_fresta": {
+"assinatura": "5cb913710b6d788d",
+"modelo": 96384755080612
+},
+"duto_grade": {
+"assinatura": "ac8e049482d0f2cd",
+"modelo": 96384755080612
+},
+"duto_rampa": {
+"assinatura": "605615103a0d1904",
+"modelo": 96384755080612
+},
+"duto_reto": {
+"assinatura": "219efe438e24ffe1",
+"modelo": 96384755080612
+},
+"duto_t": {
+"assinatura": "90abac9dedde5622",
+"modelo": 96384755080612
 },
 "elevador_cabine": {
 "assinatura": "45feb74e99ea32af",
@@ -259,6 +335,10 @@
 "assinatura": "d916dc663f7ba094",
 "modelo": 91981191624645
 },
+"fogao_industrial": {
+"assinatura": "91bbd1cba0b2c94e",
+"modelo": 96384755080612
+},
 "friso_concreto_10": {
 "assinatura": "1dd969589dcacd4b",
 "modelo": 129551761753418
@@ -279,6 +359,10 @@
 "assinatura": "4269ce3289e4eb59",
 "modelo": 91981191624645
 },
+"geladeira_industrial": {
+"assinatura": "dc08e149914296ec",
+"modelo": 96384755080612
+},
 "gerador": {
 "assinatura": "753c53b9f5a44a4a",
 "modelo": 91981191624645
@@ -294,6 +378,10 @@
 "guarda_roupa_b": {
 "assinatura": "44c982cf7aadf7a0",
 "modelo": 112664495210291
+},
+"guarda_roupa_fundo": {
+"assinatura": "4048463468dff34c",
+"modelo": 96384755080612
 },
 "guarita": {
 "assinatura": "26313fcf7b5dd33a",
@@ -323,6 +411,14 @@
 "assinatura": "2cacd5c347b8bc05",
 "modelo": 91981191624645
 },
+"lavadora_industrial": {
+"assinatura": "e74cc7def95feea7",
+"modelo": 75235932473965
+},
+"lavadora_industrial_b": {
+"assinatura": "e59ca6a3362209ee",
+"modelo": 75235932473965
+},
 "lencol_espelho": {
 "assinatura": "65bdb15eed964483",
 "modelo": 112664495210291
@@ -343,6 +439,14 @@
 "assinatura": "53b7daa08d9e9004",
 "modelo": 121432751583983
 },
+"lustre_jantar": {
+"assinatura": "a54d9b55ed67fb34",
+"modelo": 96384755080612
+},
+"luz_cirurgica": {
+"assinatura": "d15fd6ca73c1f4bc",
+"modelo": 96384755080612
+},
 "luz_emergencia": {
 "assinatura": "fdb4438d710c9b28",
 "modelo": 121432751583983
@@ -355,9 +459,29 @@
 "assinatura": "87019e2dbe727aa7",
 "modelo": 112664495210291
 },
+"mascara_gesso": {
+"assinatura": "9abdc488398a0485",
+"modelo": 96384755080612
+},
+"mesa_banquete": {
+"assinatura": "da7b1b2a8475bcb0",
+"modelo": 96384755080612
+},
 "mesa_escritorio": {
 "assinatura": "856dcafa57a43528",
 "modelo": 112664495210291
+},
+"mesa_exame": {
+"assinatura": "670a41fe5ba450e4",
+"modelo": 96384755080612
+},
+"mesa_jantar": {
+"assinatura": "ac9e8532d46e3248",
+"modelo": 96384755080612
+},
+"mesa_jantar_b": {
+"assinatura": "e225cfc7a9e7e028",
+"modelo": 96384755080612
 },
 "mesa_redonda": {
 "assinatura": "bed094075a691633",
@@ -371,6 +495,10 @@
 "assinatura": "54b7ac6fc6d9d587",
 "modelo": 91981191624645
 },
+"monta_carga": {
+"assinatura": "ebeae14d33748fda",
+"modelo": 96384755080612
+},
 "mural_jornais": {
 "assinatura": "9f6b43d8c1df96b6",
 "modelo": 112664495210291
@@ -382,6 +510,10 @@
 "painel_chaves": {
 "assinatura": "b156778d40c27d4c",
 "modelo": 91981191624645
+},
+"panelas_teto": {
+"assinatura": "8f4d4650f0d502e5",
+"modelo": 96384755080612
 },
 "parede_banheiro_10": {
 "assinatura": "b85cdfdfcc393edb",
@@ -422,6 +554,10 @@
 "parede_concreto_arco": {
 "assinatura": "f1366d9ce73db868",
 "modelo": 121432751583983
+},
+"parede_concreto_duto": {
+"assinatura": "2ec8709207a56d0e",
+"modelo": 96384755080612
 },
 "parede_concreto_porta": {
 "assinatura": "6628b4d3532aa8ae",
@@ -507,9 +643,17 @@
 "assinatura": "93ff2b346a7e35c0",
 "modelo": 129551761753418
 },
+"parede_quarto_passagem": {
+"assinatura": "bca49ed584a298dd",
+"modelo": 96384755080612
+},
 "parede_quarto_porta": {
 "assinatura": "77793a2e30198668",
 "modelo": 121432751583983
+},
+"parede_quarto_rasgada": {
+"assinatura": "427874ba538b30d3",
+"modelo": 96384755080612
 },
 "parede_saguao_10": {
 "assinatura": "8841531e1e6e7571",
@@ -563,9 +707,17 @@
 "assinatura": "a5e4c24675962210",
 "modelo": 121432751583983
 },
+"parede_tecnico_duto": {
+"assinatura": "c7d3f91c9e556a9d",
+"modelo": 96384755080612
+},
 "parede_tecnico_porta": {
 "assinatura": "c4583a97cdf9d710",
 "modelo": 121432751583983
+},
+"passa_prato": {
+"assinatura": "bd5d1d17f8ab9072",
+"modelo": 96384755080612
 },
 "pia": {
 "assinatura": "4f9d0146dc664f1e",
@@ -575,9 +727,21 @@
 "assinatura": "b2d60707075938fa",
 "modelo": 112664495210291
 },
+"pia_industrial": {
+"assinatura": "e7efe18135131e1a",
+"modelo": 96384755080612
+},
+"piano": {
+"assinatura": "74547fe227cc74cc",
+"modelo": 96384755080612
+},
 "pilar_balaustrada": {
 "assinatura": "fb65d6cba38a98d9",
 "modelo": 87196738732006
+},
+"pilha_lencois": {
+"assinatura": "16ebc1c8861f6937",
+"modelo": 75235932473965
 },
 "piso_banheiro_10": {
 "assinatura": "5ed218a1ffab094e",
@@ -691,6 +855,10 @@
 "assinatura": "a7b6a0a2fe935826",
 "modelo": 111583764811845
 },
+"porta_cozinha": {
+"assinatura": "a788a9a9ae20a7fe",
+"modelo": 96384755080612
+},
 "porta_principal": {
 "assinatura": "c74e901428ff81e9",
 "modelo": 111583764811845
@@ -723,6 +891,10 @@
 "assinatura": "8eaa9f6a6bc28bd0",
 "modelo": 83248175101732
 },
+"prateleira_louca": {
+"assinatura": "4d15ad07bd2dcef5",
+"modelo": 96384755080612
+},
 "prateleira_metal": {
 "assinatura": "230c8afcc6ccb059",
 "modelo": 120542541596393
@@ -730,6 +902,10 @@
 "prateleira_metal_b": {
 "assinatura": "04470ed066d15b08",
 "modelo": 120542541596393
+},
+"prateleira_rostos": {
+"assinatura": "2ace73a7f2a279e3",
+"modelo": 96384755080612
 },
 "quadro_a": {
 "assinatura": "ca942b6bcc4f7d0f",
@@ -783,6 +959,10 @@
 "assinatura": "adf0b1137e30d732",
 "modelo": 129551761753418
 },
+"secadora": {
+"assinatura": "5ec7fd5e0c4ad482",
+"modelo": 75235932473965
+},
 "sino_recepcao": {
 "assinatura": "90b6d93b5f344067",
 "modelo": 91981191624645
@@ -794,6 +974,18 @@
 "tanque_b": {
 "assinatura": "d2f0a2b5cbf511bf",
 "modelo": 91981191624645
+},
+"tanque_lavar": {
+"assinatura": "4d570e5c6dbe37bd",
+"modelo": 75235932473965
+},
+"tanque_vidro": {
+"assinatura": "9c6ff958dcd335ae",
+"modelo": 96384755080612
+},
+"tanque_vidro_b": {
+"assinatura": "44ec8e5e2728cd5d",
+"modelo": 96384755080612
 },
 "tapete_corredor_10": {
 "assinatura": "f6782593bdc196c6",
@@ -866,6 +1058,14 @@
 "tv_antiga": {
 "assinatura": "688a3ab1df31fdde",
 "modelo": 112664495210291
+},
+"varal_lencois": {
+"assinatura": "2a1157bc83b23f69",
+"modelo": 75235932473965
+},
+"varal_lencois_b": {
+"assinatura": "73ccb8368dffac4a",
+"modelo": 75235932473965
 },
 "vaso_sanitario": {
 "assinatura": "4b92502b7418f1e6",

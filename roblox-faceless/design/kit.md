@@ -35,7 +35,7 @@ este arquivo é a única fonte das medidas. Peça sem id usa uma provisória do 
   `corredor` e `escritorio` vai até z = −1,06, só acima de y = 11 (a colisão não muda).
 - **Canto vivo** (convexo) leva uma `quina_*` no quadrante vazio, onde as metades deixam um entalhe de 0,5 × 0,5; canto interno não precisa.
 - **Níveis (piso pronto):** subsolo y = −14, térreo y = 0, 1º andar y = 14. Pé-direito 12 (saguão 26 = 12 + faixa de 2 + 12).
-- **Vãos**, sempre no centro de um módulo de 10: `porta` 5 × 8,5; `arco` 8 × 10,5; `janela` 5 × 7 com peitoril em y = 2,5.
+- **Vãos**, sempre no centro de um módulo de 10: `porta` 5 × 8,5; `arco` 8 × 10,5; `janela` 5 × 7 com peitoril em y = 2,5; `duto` 5 × 5 no piso.
 - Corredor: 10 de eixo a eixo (9 livres). Escadas: 7 de subida em 10 de comprimento por lance.
 
 ## 3. Planta (x para leste, z para sul, em studs; medidas de eixo a eixo)
@@ -95,10 +95,12 @@ manchado, cano fino no alto), `concreto` (bloco pintado e descascado).
 | `parede_tecnico_5` | 5 × 12 × 0.75 | modulo | — | parede | — | |
 | `parede_tecnico_porta` | 10 × 12 × 0.75 | modulo | — | parede | — | |
 | `parede_tecnico_arco` | 10 × 12 × 0.75 | modulo | — | parede | — | |
+| `parede_tecnico_duto` | 10 × 12 × 0.75 | modulo | — | parede | — | vão 5 × 5 no piso para `duto_grade` |
 | `parede_concreto_10` | 10 × 12 × 0.75 | modulo | — | parede | b c | |
 | `parede_concreto_5` | 5 × 12 × 0.75 | modulo | — | parede | — | |
 | `parede_concreto_porta` | 10 × 12 × 0.75 | modulo | — | parede | — | |
 | `parede_concreto_arco` | 10 × 12 × 0.75 | modulo | — | parede | — | |
+| `parede_concreto_duto` | 10 × 12 × 0.75 | modulo | — | parede | — | vão 5 × 5 no piso para `duto_grade` |
 | `friso_concreto_10` | 10 × 2 × 0.75 | modulo | — | parede | — | emenda entre andares nas escadas |
 | `friso_concreto_5` | 5 × 2 × 0.75 | modulo | — | parede | — | |
 | `quina_saguao` | 1.1 × 12 × 1.1 | quina | — | nenhuma | — | canto vivo: junta de duas metades de parede |
@@ -261,6 +263,70 @@ A cabine é igual no térreo e no subsolo: no térreo abre a frente (−Z), no s
 | `entulho` | 6 × 1.6 × 5 | chao | — | nenhuma | — | reboco, ripas e papel |
 | `jornais` | 3 × 0.1 × 3 | chao | — | nenhuma | — | folhas espalhadas |
 | `poca` | 6 × 0.05 × 6 | chao | — | nenhuma | — | poça d'água |
+
+### 4.10 Restaurante (parede `saguao`, piso `piso_madeira_10`, teto `teto_saguao_10`)
+| chave | caixa (x × y × z) | pivô | partes móveis | colisão | estrago | nota |
+|---|---|---|---|---|---|---|
+| `mesa_jantar` | 5.8 × 4 × 5.8 | chao | — | caixa | b | redonda, toalha comprida, louça posta; `_b` = remexida |
+| `cadeira_jantar` | 2 × 4.7 × 2.6 | chao | — | caixa | b | senta virada para −Z; a 3,5 do centro da mesa |
+| `mesa_banquete` | 15.8 × 5.5 × 5 | chao | Tampa | caixa | — | bufê com a refeição de doze pessoas intacta; Tampa = cloche do meio, sobe 1,2 |
+| `aparador` | 8 × 4.6 × 2.5 | chao | — | caixa | — | encosta na parede (+Z) |
+| `piano` | 6 × 6.5 × 7.8 | chao | — | caixa | — | cauda aberta; teclado em −Z |
+| `banco_piano` | 3.3 × 2.1 × 1.5 | chao | — | caixa | — |  |
+| `carrinho_servico` | 3.5 × 3.9 × 1.8 | chao | — | caixa | — | prata, xícaras e guardanapos |
+| `porta_cozinha` | 6 × 9 × 1.4 | vao | Batente, Folha | porta | — | vaivém de restaurante com visor redondo; dobradiça x = +2.37, z = 0; abre para os dois lados |
+| `passa_prato` | 6.2 × 7.6 × 2.1 | vao | — | caixa | — | balcão de passar pratos no vão `janela`; origem no peitoril (y = 2,5); pode ficar aberto para ver a cozinha |
+| `lustre_jantar` | 7.3 × 3.3 × 7.2 | teto | LuzVelas | nenhuma | — | lustre baixo para pé-direito 12: oito tulipas de vidro |
+
+### 4.11 Cozinha (parede `tecnico`, piso `piso_tecnico_10`, teto `teto_concreto_10`)
+| chave | caixa (x × y × z) | pivô | partes móveis | colisão | estrago | nota |
+|---|---|---|---|---|---|---|
+| `fogao_industrial` | 8.2 × 5 × 4.2 | chao | — | caixa | — | seis bocas e dois fornos |
+| `coifa` | 9.2 × 3.5 × 4.8 | teto | — | nenhuma | — | sobre o fogão |
+| `bancada_inox` | 8 × 4 × 3 | chao | — | caixa | — | tem espelho em +Z: para ilha, duas de costas |
+| `pia_industrial` | 8 × 5.9 × 3.2 | chao | — | caixa | — | duas cubas |
+| `panelas_teto` | 7.8 × 3.7 × 3 | teto | — | nenhuma | — | varal de panelas; balançam e batem (som) |
+| `geladeira_industrial` | 5 × 8.6 × 4.2 | chao | Corpo, Porta | armario | — | esconderijo oco (4,4 × 6,9 × 2,9); fresta de 0,25 do lado do trinco; dobradiça x = +2.36, z = −1.6 |
+| `prateleira_louca` | 6 × 7.7 × 1.8 | chao | — | caixa | — | pratos, xícaras e copos |
+| `monta_carga` | 4.6 × 8.4 × 3.9 | chao | Folha, LuzEstado | caixa | — | elevador de pratos; Folha sobe 3,4 |
+
+### 4.12 Lavanderia (parede `tecnico`, piso `piso_tecnico_10`, teto `teto_concreto_10`)
+| chave | caixa (x × y × z) | pivô | partes móveis | colisão | estrago | nota |
+|---|---|---|---|---|---|---|
+| `lavadora_industrial` | 5.4 × 7.8 × 5 | chao | Porta, LuzPainel | caixa | b | Porta com dobradiça x = +1.75, z = −2.06; `_b` = lençol preso na porta |
+| `secadora` | 4.8 × 12 × 4.8 | chao | PortaA, PortaB, LuzPainel | caixa | — | duas em torre; duto até o teto; dobradiças x = +1.57, z = −1.96 |
+| `calandra` | 10.2 × 5.1 × 4.3 | chao | LuzPainel | caixa | — | rolos de passar lençol; entrada em −Z |
+| `varal_lencois` | 10 × 9.8 × 0.9 | teto | Pano1, Pano2, Pano3 | nenhuma | b | tapa a visão, não segura ninguém; os panos balançam em X em torno de y = −0.62 |
+| `tanque_lavar` | 7 × 5 × 3.2 | chao | — | caixa | — | dois tanques de cimento |
+| `pilha_lencois` | 3.9 × 3.1 × 2.9 | chao | — | caixa | — |  |
+| `calha_saida` | 3.8 × 12 × 4 | chao | — | caixa | — | fim da calha da roupa suja; costas em +Z |
+| `calha_porta` | 2.9 × 3.1 × 0.5 | parede | Folha | nenhuma | — | portinhola da calha nos corredores; Folha bascula em X, dobradiça y = −1.16; chapa lisa para o texto |
+
+### 4.13 Laboratório (parede `banheiro`, piso `piso_tecnico_10`, teto `teto_concreto_10`)
+| chave | caixa (x × y × z) | pivô | partes móveis | colisão | estrago | nota |
+|---|---|---|---|---|---|---|
+| `prateleira_rostos` | 8 × 9 × 1.8 | chao | — | caixa | — | moldes de gesso dos doze hóspedes, o rosto vai sumindo do 1º ao 12º; o 13º suporte está vazio; plaquinhas lisas |
+| `mascara_gesso` | 1.1 × 1.8 × 0.9 | chao | — | nenhuma | — | molde solto (o do 1º hóspede), dá para pegar |
+| `mesa_exame` | 4.5 × 5 × 8.2 | chao | — | cama | — | vão livre de 2,3 embaixo; aro de prender a cabeça em +Z; lençol caído em −X |
+| `luz_cirurgica` | 6.3 × 4.7 × 5 | teto | LuzVidro | nenhuma | — | foco de sete lentes |
+| `bancada_lab` | 9.3 × 6.1 × 3.4 | chao | Gaveta | caixa | — | microscópio, frascos, caderno; Gaveta desliza 1,2 em −Z |
+| `tanque_vidro` | 5 × 11.2 × 5 | chao | LuzAgua | caixa | b | uniforme de mensageiro boiando vazio; `_b` = vidro quebrado, vazio, a lâmpada pisca |
+| `camera_retrato` | 2.6 × 6.3 × 4.1 | chao | — | caixa | — | máquina de fole apontada para −Z |
+| `cadeira_retrato` | 3.1 × 6 × 4.4 | chao | — | caixa | — | apoio de ferro que segurava a cabeça |
+
+### 4.14 Dutos e passagens secretas
+Dutos: 5 × 5 por fora, 4,5 livres, piso de dentro em y = 0,25; só as faces de dentro existem. O código põe a colisão pelo traçado de `RESERVAS.DUTOS`.
+| chave | caixa (x × y × z) | pivô | partes móveis | colisão | estrago | nota |
+|---|---|---|---|---|---|---|
+| `duto_reto` | 5 × 5 × 5 | chao | — | nenhuma | — | ao longo de Z |
+| `duto_fresta` | 5 × 5 × 5 | chao | LuzFresta | nenhuma | — | reto com a chapa de +X rasgada e luz vazando |
+| `duto_curva` | 5 × 5 × 5 | chao | — | nenhuma | — | aberta em −Z e +X |
+| `duto_t` | 5 × 5 × 5 | chao | — | nenhuma | — | reto em Z com ramal em +X |
+| `duto_rampa` | 5 × 7.8 × 5 | chao | — | nenhuma | — | desce 2,8 em 5 (29°): piso em y 2,8 em +Z e em y 0 em −Z |
+| `duto_grade` | 6 × 5.4 × 5 | vao | Grade | nenhuma | — | boca no vão `duto`: flange na parede e 2,5 de duto para +Z; Grade com dobradiça x = +2.2, z = −0.58 |
+| `parede_quarto_passagem` | 10 × 12 × 0.75 | modulo | Painel | parede | — | lado do 106: vão 4,4 × 7,5 no centro; Painel (papel, rodapé e mural) recua 0,36 em +Z e corre 4,5 em X por dentro da parede |
+| `parede_quarto_rasgada` | 10 × 12 × 0.75 | modulo | — | parede | — | lado do 107: o mesmo vão, papel rasgado e ripas quebradas |
+| `guarda_roupa_fundo` | 5 × 9 × 3.5 | chao | Corpo, PortaE, PortaD, Fundo | armario | — | guarda-roupa do porão; costas do Corpo em z = +1.5; Fundo (4,4 × 7,3) abre para o laboratório, dobradiça x = −2.2, z = +1.45 |
 <!-- KIT:FIM -->
 
 ## 5. Ordem de modelagem sugerida (o que mais aparece primeiro)

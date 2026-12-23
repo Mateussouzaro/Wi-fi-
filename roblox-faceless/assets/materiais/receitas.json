@@ -503,6 +503,20 @@
   ],
   "rug": 0.16
  },
+ "rosto_gesso": {
+  "nome": "FL_RostoGesso",
+  "base": "Plaster",
+  "studs": 1,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   163,
+   160,
+   149
+  ],
+  "rug": 0.47
+ },
  "papel_velho": {
   "nome": "FL_PapelVelho",
   "base": "Cardboard",

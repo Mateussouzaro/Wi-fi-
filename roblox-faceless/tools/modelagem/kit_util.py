@@ -285,6 +285,12 @@ def cano(p, mat, pts, r, seg=9, curva=.3, n=4):
     p.tubo(mat, out, r, seg, False)
 
 
+def trilho_ret(p, mat, x0, x1, y0, y1, z, r, seg=6, c=.10):
+    """Cano fechado em retângulo horizontal com cantos chanfrados (canto vivo torce o cano)."""
+    P = [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)]
+    p.tubo(mat, [(x, y, z) for x, y in P], r, seg, fechado=True)
+
+
 def volante(p, mat, c, eixo, R, raios=4, seg=16):
     """Volante de registro: aro, raios curvos e cubo."""
     w = uni(eixo)

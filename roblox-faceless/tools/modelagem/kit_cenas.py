@@ -266,4 +266,143 @@ def garagem(w, h, am):
     luz("SPOT", (2.2, -9.6, 4.6), 11000, (1, .95, .84), (-.8, 24, 3.4), raio=.12, ang=46)
 
 
-CENAS = {k: v for k, v in globals().items() if callable(v) and k in ("corredor", "saguao", "quarto", "banheiro", "seguranca", "geradores", "garagem", "escritorio")}
+def mesa_posta(x, y, chave="mesa_jantar", giros=(20, 118, 205, 292), raio=3.5, tortas=()):
+    """Mesa redonda com as cadeiras em volta, viradas para o centro; tortas = índices afastados da mesa."""
+    poe(chave, x, y, 0, 13 * x)
+    for i, g in enumerate(giros):
+        a, r = math.radians(g), raio + (1.5 if i in tortas else 0)
+        poe("cadeira_jantar_b" if i in tortas else "cadeira_jantar", x + r * math.sin(a), y - r * math.cos(a), 0, g + (34 if i in tortas else 3 * i - 4))
+
+
+def restaurante(w, h, am):
+    """Salão do restaurante posto para doze: mesas, banquete encostado, piano e a cozinha acesa atrás da porta de vaivém."""
+    V.inicia(w, h, am, (.02, .03, .05), .07, .95, threads=2)
+    caixa_sala("parede_saguao_10", -20, 20, -10, 30, "piso_madeira_10", "teto_saguao_10",
+               {("F", 1): "parede_saguao_porta", ("F", 2): "parede_saguao_janela", ("E", 1): "parede_saguao_10_b", ("T", 0): None, ("T", 1): None, ("T", 2): None, ("T", 3): None})
+    poe("porta_cozinha", -5, 30.5, 0, 180)
+    poe("passa_prato", 5, 30.5, 2.5, 180)
+    luz("AREA", (5, 33.4, 7), 420, (.72, .95, .82), (5, 20, 3), tam=4)
+    luz("AREA", (-5, 33.0, 6.4), 160, (.72, .95, .82), (-5, 20, 4), tam=2)
+    mesa_posta(-9.5, 5.0, tortas=(1,))
+    mesa_posta(8.6, 4.2, "mesa_jantar_b", tortas=(0, 3))
+    mesa_posta(-3.0, 16.0)
+    mesa_posta(8.4, 17.2, giros=(40, 140, 230, 320))
+    poe("mesa_banquete", 17.0, 12.0, 0, D)
+    poe("piano", -15.4, 24.4, 0, 180 - 38)
+    poe("banco_piano", -12.6, 20.9, 0, 180 - 30)
+    poe("aparador", -18.6, 9.4, 0, E)
+    poe("carrinho_servico", 1.6, 24.6, 0, 200)
+    poe("lustre_jantar", 0, 10, 12)
+    luz("POINT", (0, 10, 8.4), 700, (1, .60, .28), raio=1.2)
+    for y in (2, 18):
+        poe("arandela", -19.5, y, 7, E)
+        luz("POINT", (-18.2, y, 7.6), 200, (1, .58, .27), raio=.3)
+    decal("agua_teto_1", -9, 20, 11.9, "-z", 1)
+    decal("poca", 2.6, 8.4, .02, "z", 1)
+    decal("pegadas", 1.2, .6, .13, "z", 1)
+    V.camera((1.6, -9.0, 5.3), (-1.6, 16, 3.9), 20)
+    luz("SPOT", (2.0, -9.0, 4.6), 5200, (1, .95, .84), (-2.4, 14, 3.0), raio=.12, ang=46)
+
+
+def cozinha(w, h, am):
+    """Cozinha do restaurante: ilha de inox sob o varal de panelas, fogão com coifa ao fundo, geladeira aberta em fresta."""
+    V.inicia(w, h, am, (.02, .03, .05), .06, 1.0, threads=2)
+    caixa_sala("parede_tecnico_10", -15, 15, -10, 20, "piso_tecnico_10", "teto_concreto_10", {("T", 0): None, ("T", 1): None, ("T", 2): None, ("D", 1): "parede_tecnico_10_b"})
+    poe("fogao_industrial", 1.0, 17.6, 0, 180)
+    poe("coifa", 1.0, 17.0, 12, 180)
+    poe("bancada_inox", 0, 6.4, 0, 8)
+    poe("panelas_teto", 0, 6.4, 12, 8)
+    poe("pia_industrial", -13.0, 6.0, 0, E)
+    poe("prateleira_louca", -13.6, 14.6, 0, E)
+    poe("monta_carga", -8.0, 17.9, 0, 180)
+    poe("geladeira_industrial", 12.8, 13.6, 0, D)
+    poe("bancada_inox", 13.0, 4.0, 0, D)
+    poe("lampada_tubular", -5, 9, 12)
+    poe("lampada_tubular_b", 6, 2, 12)
+    luz("POINT", (-5, 9, 10.8), 420, (.75, .95, .85), raio=.7)
+    luz("POINT", (1, 16.6, 7.6), 70, (1, .42, .16), raio=.4)
+    decal("poca", 3.2, 1.0, .02, "z", 1)
+    decal("escorrido_2", 14.5, 9.4, 8.6, "-x", 1)
+    decal("maos_arrastadas", -14.5, 10.4, 5.0, "x", .8)
+    V.camera((2.4, -9.0, 5.3), (-.6, 12, 4.7), 20)
+    luz("SPOT", (2.8, -9.0, 4.6), 3600, (1, .95, .84), (-1.2, 12, 3.8), raio=.12, ang=46)
+
+
+def lavanderia(w, h, am):
+    """Lavanderia do subsolo: varais de lençol no caminho, lavadoras ao fundo, a calha despejando roupa."""
+    V.inicia(w, h, am, (.02, .03, .05), .05, 1.0, threads=2)
+    caixa_sala("parede_tecnico_10", -15, 15, -10, 20, "piso_tecnico_10", "teto_concreto_10", {("T", 0): None, ("T", 1): None, ("T", 2): None, ("E", 1): "parede_tecnico_10_c"})
+    for x, k in ((-9.6, "lavadora_industrial"), (-3.8, "lavadora_industrial_b"), (2.0, "lavadora_industrial")):
+        poe(k, x, 17.2, 0, 180)
+    poe("secadora", 7.6, 17.4, 0, 180)
+    poe("tanque_lavar", -13.0, 9.0, 0, E)
+    poe("pilha_lencois", -12.6, 1.4, 0, E)
+    poe("calha_saida", 12.6, 12.6, 0, D)
+    poe("calandra", 12.2, 2.4, 0, D)
+    poe("varal_lencois", -3.6, 4.6, 12, 4)
+    poe("varal_lencois_b", 3.4, 9.4, 12, -5)
+    poe("lampada_tubular", -5, 12, 12)
+    poe("lampada_tubular_b", 5, 0, 12)
+    luz("POINT", (-5, 12.6, 10.6), 460, (.75, .95, .85), raio=.7)
+    luz("POINT", (9, 13, 9.5), 110, (1, .42, .16), raio=.4)
+    decal("poca", 2.6, 1.6, .02, "z", 1)
+    decal("pegadas", .6, 3.0, .02, "z", 1)
+    decal("escorrido_1", -14.5, 14.0, 8.4, "x", 1)
+    V.camera((2.0, -9.0, 5.3), (-.4, 12, 4.9), 20)
+    luz("SPOT", (2.4, -9.0, 4.6), 3600, (1, .95, .84), (-.8, 12, 4.2), raio=.12, ang=46)
+
+
+def laboratorio(w, h, am):
+    """Laboratório escondido: a estante dos doze rostos, a mesa sob o foco, o tanque com o uniforme e a máquina de retrato."""
+    V.inicia(w, h, am, (.02, .03, .05), .04, 1.0, threads=2)
+    caixa_sala("parede_banheiro_10", -15, 15, -10, 20, "piso_tecnico_10", "teto_concreto_10", {("T", 0): None, ("T", 1): None, ("T", 2): None, ("D", 1): "parede_banheiro_10_b"})
+    poe("prateleira_rostos", 0, 18.6, 0, 180)
+    poe("tanque_vidro", -10.6, 15.2, 0, 160)
+    poe("tanque_vidro_b", 10.6, 15.2, 0, 200)
+    poe("mesa_exame", .6, 6.4, 0, 180 - 14)
+    poe("luz_cirurgica", .6, 6.6, 12, 20)
+    luz("SPOT", (.4, 6.6, 7.6), 1500, (.90, .97, 1), (.4, 6.6, 0), raio=.8, ang=92)
+    luz("POINT", (-10.6, 15.2, 7.6), 120, (.45, .85, .60), raio=1.0)
+    poe("bancada_lab", 13.0, 4.0, 0, D)
+    poe("mascara_gesso", 12.2, 6.4, 3.3, D - 20)
+    poe("camera_retrato", -6.4, 2.0, 0, 52)
+    poe("cadeira_retrato", -12.0, 6.6, 0, E - 34)
+    decal("poca", 9.0, 11.6, .02, "z", 1)
+    decal("pegadas", 2.6, .4, .02, "z", 1)
+    decal("escorrido_2", -14.5, 11.0, 8.6, "x", 1)
+    V.camera((2.2, -9.0, 5.3), (-.8, 12, 4.6), 20)
+    luz("SPOT", (2.6, -9.0, 4.6), 2600, (1, .95, .84), (-1.0, 12, 4.4), raio=.12, ang=46)
+
+
+def duto(w, h, am):
+    """Dentro do duto, de quatro: dois trechos, a luz vazando na chapa rasgada, o encontro dos três e a rampa descendo."""
+    V.inicia(w, h, am, (.02, .03, .05), .015, 1.0, threads=2)
+    for y, k, g in ((-10, "duto_reto", 0), (-5, "duto_reto", 180), (0, "duto_fresta", 0), (5, "duto_reto", 0), (10, "duto_t", 0), (15, "duto_reto", 0), (20, "duto_curva", 180)):
+        poe(k, 0, y, 0, g)
+    poe("duto_reto", 5, 10, 0, 90)
+    for i in range(3):
+        poe("duto_rampa", 10 + 5 * i, 10, -2.8 * (i + 1), E)
+    luz("AREA", (3.6, -.9, 2.4), 60, (.72, .95, .82), (0, -.9, 1.6), tam=1.2)
+    luz("POINT", (12, 10, .2), 26, (1, .10, .05), raio=.4)
+    decal("arranhoes_2", 0, 3.4, .29, "z", .8)
+    V.camera((.35, -9.6, 2.75), (-.10, 8, 2.15), 18)
+    luz("SPOT", (.75, -9.6, 2.2), 620, (1, .95, .84), (.1, 6, 1.9), raio=.08, ang=52)
+
+
+def passagem(w, h, am):
+    """Quarto do jornalista com o painel do mural aberto pela metade e a boca do duto na parede do lado (só para conferir as peças)."""
+    V.inicia(w, h, am, (.02, .03, .05), .05, 1.0, threads=2)
+    caixa_sala("parede_quarto_10", -10, 10, -10, 10, "piso_madeira_10", "teto_gesso_10", {("T", 0): None, ("T", 1): None, ("F", 0): "parede_quarto_passagem", ("F", 1): "parede_quarto_rasgada", ("D", 1): "parede_concreto_duto"})
+    for o in V.bpy.data.objects:
+        if o.name.startswith("Painel") and o.parent is None or o.name.startswith("Painel"):
+            o.location = o.location + V.Vector((2.6, -.36, 0))
+    poe("duto_grade", 10, 5, 0, D, 0)
+    luz("POINT", (-5, 14, 6), 160, (.72, .95, .82), raio=1)
+    luz("POINT", (5, 14, 6), 160, (.72, .95, .82), raio=1)
+    poe("lampada_tubular", 0, 0, 12)
+    luz("POINT", (0, 0, 10.6), 200, (1, .62, .30), raio=.6)
+    V.camera((-2.4, -9.2, 5.3), (1.2, 10, 4.8), 18)
+    luz("SPOT", (-2.0, -9.2, 4.6), 2600, (1, .95, .84), (1.0, 10, 4.4), raio=.12, ang=52)
+
+
+CENAS = {k: v for k, v in globals().items() if callable(v) and getattr(v, "__code__", None) and v.__code__.co_varnames[:3] == ("w", "h", "am")}

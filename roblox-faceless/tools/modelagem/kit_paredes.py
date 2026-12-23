@@ -46,7 +46,7 @@ def eixos(xa, xb, passo):
     return list(np.linspace(xa, xb, n + 1))
 
 
-VAO = {"porta": (-2.5, 2.5, 0, 8.5), "janela": (-2.5, 2.5, 2.5, 9.5)}
+VAO = {"porta": (-2.5, 2.5, 0, 8.5), "janela": (-2.5, 2.5, 2.5, 9.5), "duto": (-2.5, 2.5, 0, 5)}  # duto: a flange de duto_grade cobre a borda
 
 
 def pontos_arco(meia=4.0, nasce=8.4, topo=10.5, n=14):
@@ -192,13 +192,20 @@ def acab_banheiro(p, W, tipo):
     pano(p, "reboco", topo, W, tipo)
 
 
+CAPA_AZ = [(0, .06), (.02, .10), (.10, .12), (.16, .08), (.18, 0)]
+
+
 def acab_tecnico(p, W, tipo):
-    corte = {None: 0, "porta": 3.0, "arco": 4.05}[tipo]
+    corte = {None: 0, "porta": 3.0, "arco": 4.05, "duto": 2.95}[tipo]
     y, topo = P0 + .06, 19 * AZ
     for xa, xb, pa, pb in lados(W, corte):
         corre(p, "concreto", xa, xb, 0, [(0, .16), (.30, .16), (.38, .06)], (pa, pb))
-        p.placa("azulejo_verde", xa, xb, .38, topo, y)
-        corre(p, "azulejo_verde", xa, xb, topo, [(0, .06), (.02, .10), (.10, .12), (.16, .08), (.18, 0)], (pa, pb))
+        if tipo != "duto":
+            p.placa("azulejo_verde", xa, xb, .38, topo, y)
+            corre(p, "azulejo_verde", xa, xb, topo, CAPA_AZ, (pa, pb))
+    if tipo == "duto":
+        p.placa("azulejo_verde", -W / 2, W / 2, .38, topo, y, [VAO[tipo]])
+        corre(p, "azulejo_verde", -W / 2, W / 2, topo, CAPA_AZ)
     pano(p, "reboco_podre", topo, W, tipo)
     if tipo == "arco":
         for s in (-1, 1):
@@ -216,7 +223,7 @@ def acab_tecnico(p, W, tipo):
 
 
 def acab_concreto(p, W, tipo):
-    corte = {None: 0, "porta": 3.0, "arco": 4.0}[tipo]
+    corte = {None: 0, "porta": 3.0, "arco": 4.0, "duto": 2.95}[tipo]
     pano(p, "bloco_pintado", 0, W, tipo)
     for xa, xb, pa, pb in lados(W, corte):
         corre(p, "concreto", xa, xb, 0, [(0, .10), (.36, .10), (.42, .03), (.42, 0)], (pa, pb))
@@ -227,7 +234,7 @@ def acab_concreto(p, W, tipo):
 
 ACAB = {k[5:]: v for k, v in list(globals().items()) if k.startswith("acab_")}
 TIPOS = {"saguao": ("10", "5", "porta", "arco", "janela"), "corredor": ("10", "5", "porta", "arco", "janela"), "quarto": ("10", "5", "porta", "janela"),
-         "banheiro": ("10", "5", "porta"), "escritorio": ("10", "5", "porta", "janela"), "tecnico": ("10", "5", "porta", "arco"), "concreto": ("10", "5", "porta", "arco")}
+         "banheiro": ("10", "5", "porta"), "escritorio": ("10", "5", "porta", "janela"), "tecnico": ("10", "5", "porta", "arco", "duto"), "concreto": ("10", "5", "porta", "arco", "duto")}
 
 
 # ------------------------------------------------------------------------------------------------ estrago

@@ -28,6 +28,10 @@ CENAS = {
     "icone_flor": dict(olho=(-10.9, 21.25, -7.75), alvo=(-4.0, 22.47, -4.72), lente=78, salas={"corredor_a"}, luz=2.2, amb=.16, nevoa=(6, 60, (.05, .010, .010), .85), tira=[(14, 21.5, -.6, 2.6, False)],
                        monstro=((-3.0, 14, -4.6), -94, "rosto_aberto"), luzes=[("SPOT", (-10.0, 23.8, -5.2), 620, (1, .86, .78), (-4.2, 22.2, -4.9), .12, 46), ("SPOT", (-9.0, 20.2, -10.4), 150, (1, .42, .34), (-4.2, 22.0, -4.9), .30, 46),
                                                                               ("SPOT", (1.6, 23.2, -9.4), 17000, (1, .09, .05), (-3.4, 22.2, -4.8), .3, 60), ("SPOT", (1.8, 24.4, -1.2), 6500, (1, .12, .07), (-3.4, 22.2, -4.8), .3, 60)]),
+    # a mesma flor contra a luz: só o contorno e os dentes, sem carne à vista (regra do Roblox para ícone: público amplo)
+    "icone_silhueta": dict(olho=(-10.9, 21.25, -7.75), alvo=(-4.0, 22.47, -4.72), lente=78, salas={"corredor_a"}, luz=2.2, amb=.10, nevoa=(6, 60, (.09, .012, .010), .95), tira=[(14, 21.5, -.6, 2.6, False)],
+                           monstro=((-3.0, 14, -4.6), -94, "rosto_aberto"), luzes=[("SPOT", (-9.4, 26.4, -4.9), 60, (.80, .88, 1), (-4.6, 22.2, -4.9), .10, 30),
+                                                                                  ("SPOT", (1.6, 23.2, -9.4), 26000, (1, .09, .05), (-3.4, 22.2, -4.8), .3, 60), ("SPOT", (1.8, 24.4, -1.2), 15000, (1, .12, .07), (-3.4, 22.2, -4.8), .3, 60)]),
     "icone_b": dict(olho=(-10.6, 21.2, -7.6), alvo=(-4.0, 22.35, -4.75), lente=74, salas={"corredor_a"}, luz=2.2, amb=.14, nevoa=(6, 60, (.05, .010, .010), .85), tira=[(14, 21.5, -.6, 2.6, False)],
                     monstro=((-3.0, 14, -4.6), -94, "rosto_aberto"), luzes=[("SPOT", (-10.2, 22.9, -6.4), 900, QUENTE, (-4.2, 22.6, -4.9), .08, 34), ("SPOT", (2.4, 22.5, -8.6), 8000, VERM, (-3.2, 21.8, -4.8), .3, 60), ("SPOT", (2.5, 24, -1.0), 1500, FRIA, (-3.2, 21.6, -4.8), .3, 60)]),
 }
@@ -82,7 +86,7 @@ def fotografa(d_arq, B, saida, nome, tam, am, fios):
 
 
 # onde vai o nome: largura, centro x, topo y (frações da imagem)
-NOME = {"rua": (.45, .5, .766), "corredor": (.40, .235, .70), "icone": (.80, .5, .80), "icone_b": (.80, .5, .80), "icone_flor": (.80, .5, .80)}
+NOME = {"rua": (.45, .5, .766), "corredor": (.40, .235, .70), "icone": (.80, .5, .80), "icone_b": (.80, .5, .80), "icone_flor": (.80, .5, .80), "icone_silhueta": (.80, .5, .80)}
 
 
 def com_nome(s, logo, nome):
