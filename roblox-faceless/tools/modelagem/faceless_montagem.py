@@ -150,8 +150,7 @@ def repouso(P, W, pele_, folga):
 
 
 # ------------------------------------------------------------------ visibility ------------------------------------------
-def visivel(o, n, tri, nd=140, faixa=None):
-    i = np.arange(nd) + .5; ph = np.arccos(1 - 2 * i / nd); th = np.pi * (1 + 5 ** .5) * i; d = np.ascontiguousarray(np.column_stack([np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)]), F); d = d if faixa is None else np.ascontiguousarray(d[(d[:, 2] > np.sin(np.radians(faixa[0]))) & (d[:, 2] < np.sin(np.radians(faixa[1])))]); nd = len(d); o, n, tri = [np.ascontiguousarray(a, F) for a in (o, n, tri)]; out = np.zeros(len(o), F); p = lambda a: a.ctypes.data_as(C.POINTER(C.c_float)); S.nucleo().visivel(p(o), p(n), len(o), p(tri), len(tri), p(d), nd, p(out)); return out
+visivel = S.visivel
 
 
 def nface(v, f): n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)

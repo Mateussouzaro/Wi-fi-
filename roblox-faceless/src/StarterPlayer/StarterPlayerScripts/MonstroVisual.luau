@@ -17,6 +17,7 @@ local Som = require(script.Parent:WaitForChild("Som"))
 local C = Config.CORPO_MONSTRO
 
 local modelo, ossos, casa, atual, alvo = nil, {}, nil, nil, nil
+local flor, carne, rasgou = Anim.flor(), nil, false -- as pétalas do rosto, a malha de dentro (some com o rosto fechado) e se o som de rasgar já tocou
 local pos, yaw, fase, passo, t = nil, 0, 0, 0, 0
 local salto, portaEspia = nil, nil
 local tique, proxTique, sobra, proxVestir, avistado = 0, 6, 0, 0, false
@@ -49,7 +50,9 @@ local function vestir()
 		return
 	end
 	if casa.erro > 0.6 then warn(string.format("[MonstroVisual] ossos fora do lugar: %.2f studs", casa.erro)) end
-	MV.modelo, MV.casa = modelo, casa
+	carne = modelo:FindFirstChild("Faceless_Flor", true)
+	if carne then carne.Transparency = 1 end
+	MV.modelo, MV.casa, MV.flor = modelo, casa, flor
 	task.spawn(function() pcall(function() game:GetService("ContentProvider"):PreloadAsync({ modelo }) end) end) -- a primeira aparição já vem com a pele
 end
 
@@ -173,17 +176,53 @@ function MV.passo(dt)
 	if not atual then atual, alvo = Anim.nova(Rig), Anim.nova(Rig) end
 	Anim.alvo(alvo, Rig.poses, e, C)
 	Anim.seguir(atual, alvo, (acao == "pegar" or acao == "grito" or quatro or estado == "CHASE") and C.SEGUE_RAPIDO or C.SEGUE, passoDt)
+	-- o rosto: liso; na caçada rasga em pétalas
+	local quer, quieto = Anim.abertura(e, C), flor.maior == 0
+	if quer > 0.5 and not rasgou then
+		Som.tocar("ele_abre", { pos = MV.olho, sempre = true })
+		Som.tocar("ele_estalo", { pos = MV.olho, vol = 0.8 })
+	end
+	rasgou = quer > 0.5
+	Anim.florir(flor, quer, passoDt, C)
+	quieto = quieto and flor.maior == 0
+	if not quieto then
+		Anim.rosto(atual, Rig.poses.rosto_aberto, flor, t, C)
+		if carne then carne.Transparency = flor.maior > 0 and 0 or 1 end
+	end
 	local solto = Anim.assentar(Rig, atual) -- pé de apoio sempre no chão; correndo sobra o salto da passada
 	corpoCF = corpoCF * CFrame.new(0, -math.min(solto, C.VOO + 3 * (1 - corre)), 0)
 	modelo:PivotTo(corpoCF * casa.giro:Inverse() * CFrame.new(-casa.desvio))
 	MV.cf, MV.pose = corpoCF, atual
+	-- onde a garganta está de verdade e para onde o rosto olha: a câmera do susto vai para lá
+	if MV.emSusto() or acao == "pegar" then
+		local cabeca = corpoCF * Anim.posar(Rig, atual).Head
+		MV.boca, MV.olhar = cabeca * Vector3.new(0, 0.62, 0.25), cabeca:VectorToWorldSpace(Vector3.new(0, 0, 1))
+	else
+		MV.boca, MV.olhar = nil, nil
+	end
 	for nome, lista in pairs(ossos) do
 		local K = casa.K[nome]
-		if K then
+		if K and not (quieto and Anim.ehRosto(nome)) then
 			local tr = Anim.transform(K, Anim.cf(atual[nome]))
 			for _, b in ipairs(lista) do b.Transform = tr end
 		end
 	end
+end
+
+local sustoAte = 0
+--- a câmera está presa ao rosto dele?
+function MV.emSusto() return os.clock() < sustoAte end
+
+--- luz do susto, junto da câmera: sobe sem clarão e se apaga sozinha, mesmo que outra cena tome a câmera antes do fim
+local function acender(S)
+	local p, l = Instance.new("Part"), Instance.new("PointLight")
+	p.Name, p.Size, p.Transparency = "LuzDoSusto", Vector3.new(0.1, 0.1, 0.1), 1
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+	l.Range, l.Brightness, l.Color, l.Shadows = S.LUZ.ALCANCE, 0, Color3.fromRGB(S.LUZ.COR[1], S.LUZ.COR[2], S.LUZ.COR[3]), false
+	l.Parent = p
+	p.Parent = workspace.CurrentCamera
+	task.delay(S.S + 0.1, function() p:Destroy() end)
+	return p, l
 end
 
 --- fui pego: a câmera é puxada para o rosto dele; com "reduzir sustos" fica só a tela escurecendo
@@ -194,15 +233,31 @@ function MV.susto()
 	Camera.tranco()
 	local S = C.SUSTO
 	local de = workspace.CurrentCamera.CFrame
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local fora = {}
+	for _, p in ipairs(Players:GetPlayers()) do if p.Character then table.insert(fora, p.Character) end end
+	params.FilterDescendantsInstances = fora
+	sustoAte = os.clock() + S.S
+	local lampada, luz = acender(S)
 	Camera.cena(function(s)
 		if s > S.S or not MV.olho then return nil end
 		local d = de.Position - MV.olho
 		d = Vector3.new(d.X, 0, d.Z)
 		d = d.Magnitude > 0.2 and d.Unit or Vector3.new(0, 0, 1)
 		local k = Anim.suave(s / 0.14)
-		local perto = S.DIST - 1.1 * Anim.suave(s / S.S)
+		local perto = S.DIST - S.ENGOLE * Anim.suave(s / S.S)
 		local treme = 0.05 * (1 - s / S.S)
-		local alvoCF = CFrame.lookAt(MV.olho + d * perto - Vector3.new(0, 0.55, 0), MV.olho) * CFrame.Angles(math.sin(s * 91) * treme, math.sin(s * 77 + 1) * treme, math.sin(s * 63) * treme)
+		local alvo3, onde = MV.boca or MV.olho, MV.olho + d * perto - Vector3.new(0, 0.55, 0)
+		if MV.boca then -- de frente para a flor, sem atravessar a parede atrás de quem foi pego
+			local vai = MV.olhar * perto
+			local bate = workspace:Raycast(MV.boca, vai, params)
+			if bate then vai = MV.olhar * math.max(S.PERTO, bate.Distance - 0.35) end
+			onde = MV.boca + vai
+		end
+		local alvoCF = CFrame.lookAt(onde, alvo3) * CFrame.Angles(math.sin(s * 91) * treme, math.sin(s * 77 + 1) * treme, math.sin(s * 63) * treme)
+		lampada.CFrame = alvoCF * CFrame.new(0.7, -0.8, 0.2)
+		luz.Brightness = S.LUZ.BRILHO * Anim.suave(s / 0.25) * (1 - Anim.suave((s - S.S + 0.2) / 0.2))
 		return de:Lerp(alvoCF, k), S.FOV
 	end)
 	return true

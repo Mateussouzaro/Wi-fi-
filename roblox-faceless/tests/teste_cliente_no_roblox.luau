@@ -263,7 +263,7 @@ parte("monstro", function()
 			if b.Transform ~= CFrame.identity then mexidos += 1 end
 		elseif b:IsA("SurfaceAppearance") then pele += 1 end
 	end
-	check("e aparece animado", MV.modelo.Parent ~= nil and bones == 72 and mexidos > 30 and pele == 6, mexidos .. " de " .. bones .. " ossos mexidos")
+	check("e aparece animado", MV.modelo.Parent ~= nil and bones == 98 and mexidos > 30 and pele == 7, mexidos .. " de " .. bones .. " ossos mexidos")
 	local p = MV.modelo:GetPivot().Position
 	check("no lugar em que o servidor o põe", (Vector3.new(p.X, 0, p.Z) - Vector3.new(T:Invoke("monstro").pos.X, 0, T:Invoke("monstro").pos.Z)).Magnitude < 4, p)
 	MV.susto()

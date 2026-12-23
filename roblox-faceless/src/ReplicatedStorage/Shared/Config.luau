@@ -76,7 +76,9 @@ Config.MONSTRO = {
 -- corpo dele no aparelho (Shared/AnimMonstro, MonstroVisual): passada em studs, quão rápido cada pose assenta, joelho no meio do passo (graus)
 Config.CORPO_MONSTRO = {
 	PASSO = 4.1, PASSO_CORRENDO = 6.2, CORRE = { 9.5, 13 }, SEGUE = 9, SEGUE_RAPIDO = 20, JOELHO = 24, JOELHO_CORRENDO = 44, SOBE = 0.14, VOO = 0.35, -- VOO = quanto do pé no ar é descontado correndo (o resto é o salto da passada)
-	AGACHAR = { TRONCO = 13, PESCOCO = -8, JOELHO = 22 }, RASTEJO = { PASSO = 1.25, BRACO = 20, PERNA = 14, OLHO = 5 }, OLHAR_MAX = 62, TIQUE = { 5, 14 }, LONGE = 70, MIRA = 0.86, SUSTO = { S = 1.05, DIST = 3.1, FOV = 48 },
+	AGACHAR = { TRONCO = 13, PESCOCO = -8, JOELHO = 22 }, RASTEJO = { PASSO = 1.25, BRACO = 20, PERNA = 14, OLHO = 5 }, OLHAR_MAX = 62, TIQUE = { 5, 14 }, LONGE = 70, MIRA = 0.86, SUSTO = { S = 1.05, DIST = 3.5, ENGOLE = 1.9, PERTO = 1.15, FOV = 48, LUZ = { BRILHO = 1.7, ALCANCE = 9, COR = { 255, 226, 208 } } }, -- a câmera começa a DIST da garganta, avança ENGOLE e nunca passa de PERTO; LUZ = sem ela, no breu, só os dentes apareceriam
+	-- rosto: mola de abrir e de fechar, quanto abre na caçada, fenda enquanto procura, tremor e ondulação (graus) das pétalas abertas, atraso (s) de cada uma
+	FLOR = { MOLA = 190, FREIO = 15, MOLA_FECHA = 46, FREIO_FECHA = 14, CACA = 0.94, FENDA = 0.09, TREMOR = 0.022, ONDA = 5, ATRASO = { LD = 0, RD = 0.05, G = 0.06, L = 0.11, R = 0.16, U = 0.22 } },
 }
 
 -- diretor de tensão: calma -> tensão -> pico -> alívio; nunca dois sustos colados

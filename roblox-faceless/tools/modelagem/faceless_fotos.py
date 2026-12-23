@@ -38,9 +38,9 @@ def fundo():
     mt = bpy.data.materials.new("fundo"); mt.use_nodes = True; nt = mt.node_tree; b = nt.nodes["Principled BSDF"]; t = nt.nodes.new("ShaderNodeTexNoise"); t.inputs["Scale"].default_value = .55; t.inputs["Detail"].default_value = 8; g = nt.nodes.new("ShaderNodeNewGeometry"); nt.links.new(g.outputs["Position"], t.inputs["Vector"]); r = nt.nodes.new("ShaderNodeValToRGB"); r.color_ramp.elements[0].position = .35; r.color_ramp.elements[1].position = .75; r.color_ramp.elements[0].color = (.030, .032, .036, 1); r.color_ramp.elements[1].color = (.062, .062, .064, 1); nt.links.new(t.outputs["Fac"], r.inputs[0]); nt.links.new(r.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .55; m.materials.append(mt); return o
 
 
-def parede(P, c, e=260):
+def parede(P, c, e=260, cor=(.62, .72, .95)):
     """Backdrop turned to the camera at P, with a dim cold wash so that the outline separates from it."""
-    v = P - c; o = fundo(); o.rotation_euler = (0, 0, -math.atan2(v.x, v.y)); b = Vector((v.x, v.y, 0)).normalized(); luz("AREA", c - b * 4.5 + Vector((0, 0, 3.5)), c - b * 9.5 + Vector((0, 0, .5)), e, (.62, .72, .95), 3.0)
+    v = P - c; o = fundo(); o.rotation_euler = (0, 0, -math.atan2(v.x, v.y)); b = Vector((v.x, v.y, 0)).normalized(); luz("AREA", c - b * 4.5 + Vector((0, 0, 3.5)), c - b * 9.5 + Vector((0, 0, .5)), e, cor, 3.0)
 
 
 def sombra_macia(obs):
@@ -67,9 +67,12 @@ def foto(nome):
         arm, obs = novo("parado"); ang = {"frente": 0, "lado": 90, "costas": 180, "34": 38}[nome]; R = estudio(ang); cena(900, 1400, .55); camera(R(0, 21.5, 4.6), R(.0, 0, 4.72), 68)
     elif nome in ("rosto", "rosto-aberto"):
         ab = nome != "rosto"; arm, obs = novo("rosto_aberto" if ab else "rosto_liso"); h = osso(arm, "Head"); q = arm.pose.bones["Head"].matrix.to_3x3(); fr, up = q @ Vector((0, 0, 1)), q @ Vector((0, 1, 0)); c = h + up * .62 + fr * .25; lado = fr.cross(Vector((0, 0, 1))).normalized(); base = Vector((fr.x, fr.y, 0)).normalized()
-        cena(1100, 1300, .55); P = c + base * 5.6 + lado * (-1.9 if not ab else -1.35) + Vector((0, 0, -.55)); camera(P, c - Vector((0, 0, .18)), 82, 0, c + fr * .45, 5.6); parede(P, c)
-        luz("AREA", c + base * 3.6 - lado * -3.4 + Vector((0, 0, 2.6)), c, 210, (1, .93, .84), 1.0); luz("AREA", c - base * 3.0 - lado * 2.6 + Vector((0, 0, 2.2)), c, 230, (1, .66, .40), .9); luz("AREA", c + base * 2.5 - lado * 4.0 + Vector((0, 0, -1.0)), c, 30, (.60, .72, 1), 2.4)
-        if ab: luz("SPOT", P + Vector((.2, 0, -.3)), c + fr * .2, 130, (1, .96, .88), .08, 26)
+        if ab:                                           # the way he looks at the prey: red light from behind, a weak lamp in front
+            cena(1200, 1200, .45); P = c + fr * 6.4 + lado * -.55 + Vector((0, 0, -.15)); camera(P, c - up * .40, 54, 0, c + fr * .30, 5.6); parede(P, c, 330, (1, .20, .12)); luz("AREA", c - base * 2.4 - lado * 3.6 + Vector((0, 0, 1.2)), c, 620, (1, .10, .06), 1.0); luz("AREA", c - base * 2.8 + lado * 3.4 + Vector((0, 0, 1.6)), c, 300, (1, .16, .09), 1.0)
+            luz("AREA", c + base * 4.2 - lado * 1.6 + Vector((0, 0, 3.0)), c, 200, (1, .84, .76), 1.1); luz("AREA", c + base * 3.4 + lado * 3.0 + Vector((0, 0, -.6)), c, 60, (1, .55, .45), 2.0)
+        else:
+            cena(1100, 1300, .55); P = c + base * 5.6 + lado * -1.9 + Vector((0, 0, -.55)); camera(P, c - Vector((0, 0, .18)), 82, 0, c + fr * .45, 5.6); parede(P, c)
+            luz("AREA", c + base * 3.6 - lado * -3.4 + Vector((0, 0, 2.6)), c, 210, (1, .93, .84), 1.0); luz("AREA", c - base * 3.0 - lado * 2.6 + Vector((0, 0, 2.2)), c, 230, (1, .66, .40), .9); luz("AREA", c + base * 2.5 - lado * 4.0 + Vector((0, 0, -1.0)), c, 30, (.60, .72, 1), 2.4)
     elif nome == "maos":
         arm, obs = novo("maos"); cena(1500, 1000, .55); r, l = osso(arm, "RightMiddle1"), osso(arm, "LeftMiddle1"); c = (r + l) / 2 + Vector((0, 0, .30)); P = c + Vector((.35, 7.4, .10)); camera(P, c, 59, 0, (r + l) / 2, 2.8); parede(P, Vector((0, 0, c.z)), 200)
         luz("AREA", c + Vector((-3.4, 4.2, 3.2)), c, 300, (1, .93, .84), 1.0); luz("AREA", c + Vector((3.4, -1.6, 2.4)), c, 330, (1, .68, .42), .9); luz("AREA", c + Vector((-3.6, -1.4, .6)), c, 170, (.6, .74, 1), 1.1)

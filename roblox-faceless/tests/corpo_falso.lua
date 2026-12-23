@@ -1,4 +1,4 @@
--- O corpo dele no mundo de mentira: InsertService:LoadAsset devolve as malhas e os 72 ossos como o Roblox os montou de verdade
+-- O corpo dele no mundo de mentira: InsertService:LoadAsset devolve as malhas e os 98 ossos como o Roblox os montou de verdade
 -- (assets/exportado/faceless_sonda.json). FALHAS_DE_REDE = quantos pedidos falham antes. Story: FACELESS-SISTEMAS
 local SONDA = dofile("tests/_lua/sonda.lua")
 local function cf12(v) return CFrame.new(v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12]) end

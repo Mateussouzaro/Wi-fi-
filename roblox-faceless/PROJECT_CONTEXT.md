@@ -16,7 +16,9 @@ Recursos de terceiros só CC0 (Poly Haven, ambientCG), anotados em `docs/LICENCA
 - Cabeça ovalada totalmente LISA: sem olhos, nariz, boca, orelhas; só relevo de pele esticada sobre o crânio.
 - Roupa original: **uniforme de mensageiro do Hotel Blackwood de 1997** (casaco curto vinho com duas fileiras de botões de latão,
   dragonas desfiadas, calça escura com friso), podre, rasgado, pequeno demais para o corpo; descalço.
-- Perseguição: o rosto se abre numa **fenda vertical** da testa ao queixo, com dobras de pele em camadas e fundo escuro. Sem sangue, sem gore.
+- Perseguição: o rosto rasga em **cinco pétalas de carne** (pedido do dono em 23/12, com imagem), garganta preta com uma coroa de dentes longos de marfim.
+  Fechado continua liso. Carne vinho-escura molhada, sem sangue escorrendo e sem gore. Para ser nosso e não o Demogorgon: pétalas irregulares da pele
+  cinza dele, poucos dentes soltos nelas, uniforme de mensageiro.
 - Animações: parado (inclina a cabeça devagar), andar, correr, perseguir, espiar na porta, rastejar, atacar, abrir o rosto.
 
 ## Hotel Blackwood (1997) — planta alvo
@@ -61,22 +63,25 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Código (etapa 1 PUBLICADA em 23/12/2026, versão 12):** lobby com 4 elevadores, partidas de 1 a 4, capítulo 1 do começo ao fim, IA, cliente
   completo. Provas: `tests/run_all.sh` 101.537 verificações; no Roblox: partida 40/40 e lobby 18/18 (`production/qa/smoke-faceless-12.json`) e
   cliente 27/27 (`tools/testar_no_roblox.py ... --so cliente`). Prontos e desligados: gamepasses (faltam os ids), imitação, capítulos 2 a 5.
-- **Página:** capa e miniaturas `marketing/enviar_capa.py`; nome e descrição `marketing/pagina.py texto`; o tamanho do servidor (hoje 200, o certo é 10)
+- **Página:** capa (desde 23/12, a flor no corredor: `capa.py icone_flor`, escolhida pelo dono) e miniaturas `marketing/enviar_capa.py`; nome e descrição `marketing/pagina.py texto`; o tamanho do servidor (hoje 200, o certo é 10)
   e a classificação de conteúdo só o dono muda no painel (a chave responde 403).
 - **Monstro:** pronto, enviado e conferido no servidor (seção "Monstro").
 
 ## Monstro
-- **Asset 123043074336298** (aprovado; `assets/modelos/ids.json` → `modelos.faceless`): 17.979 triângulos, 6 malhas `Faceless_{Cabeca,Maos,Corpo,Casaco,
-  Calca,Fiapos}`, 72 ossos, SurfaceAppearance nas seis. O 80273149155063 é a versão anterior: não usar.
+- **Asset 75973891841569** (aprovado; `assets/modelos/ids.json` → `modelos.faceless`): 21.567 triângulos, 7 malhas `Faceless_{Cabeca,Flor,Maos,Corpo,Casaco,
+  Calca,Fiapos}`, 98 ossos (66 do corpo, 32 do rosto), SurfaceAppearance nas sete. O 123043074336298 é o do rosto em fenda (serve de volta atrás).
 - **No servidor:** a `RootPart` invisível (2×2×1, `CanCollide` ligado) fica no chão, entre os pés; os ossos são filhos dela. O modelo chega virado para
   +Z: desfazer com `CFrame.Angles(0, math.pi, 0)`. Os eixos dos ossos são os do Blender (erro 0,00001).
-- **Poses:** `assets/exportado/faceless_poses.json`, 12 poses-chave, vão direto em `Bone.Transform` (R = Rz·Ry·Rx, graus). O rosto abre com
-  `FaceR1-3` + `FaceL1-3` juntos; em zero está fechado. Medidas e convenções: `faceless_info.json`. Repouso: `faceless_rig.json`.
+- **Poses:** `assets/exportado/faceless_poses.json`, 12 poses-chave, vão direto em `Bone.Transform` (R = Rz·Ry·Rx, graus). O rosto abre à
+  parte, por cima de qualquer pose. Medidas e convenções: `faceless_info.json`. Repouso: `faceless_rig.json`.
 - **Pôr em cena no Blender:** `faceless_jogo.montar("assets/fonte/faceless_montagem")` → (arm, obs, rig); `posar(arm, pose)`. Fonte: `assets/fonte/faceless.blend`.
-- **Interior do rosto:** cinza-frio quase preto, sem rosado (moderação). Não voltar atrás.
+- **Rosto:** cada pétala (U, R, RD, LD, L) tem os ossos `Face?1-4` + laterais A e B; `FaceG` = garganta, `FaceC` = topo do crânio. `AnimMonstro.florir` dá a
+  cada uma a sua mola (rasga por baixo, a de cima por último, passa do ponto e assenta), `AnimMonstro.rosto` põe nos ossos com tremor; números em
+  `Config.CORPO_MONSTRO.FLOR`. `Faceless_Flor` fica transparente com o rosto fechado. O susto entra pela garganta, com luz própria (`SUSTO.LUZ`).
+  Pintura do celular: luz, brilho e sombra estão na cor (`faceless_carne.py`). O Roblox aprovou modelo, texturas e capa.
 - **O Roblox não desenha o verso das faces** e ignora `doubleSided`; o Cycles desenha e esconde o defeito. Depois de mexer na malha: `faceless_furos.py`
   (limite 0,6%), e refazer `uv` + `assar` + `texturas` do atlas cujo número de faces mudou.
-- **Refazer do zero:** `tools/modelagem/faceless_refazer.sh <pasta>` (testado de uma pasta vazia: 17.972 triângulos, casaco com caimento quase igual, não
+- **Refazer do zero:** `tools/modelagem/faceless_refazer.sh <pasta>` (só o rosto: etapas `flor uv:Flor carne`, ensaio idêntico ao entregue; o corpo foi testado de uma pasta vazia, casaco com caimento quase igual, não
   idêntico). A etapa `texturas` grava por cima das entregues; para testar, `SAI=outra_pasta`. Depois: exportar, furos, enviar, sonda, dados.
 
 ## Como o celular do dono mostra (medido no print da versão 12)
@@ -89,6 +94,8 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Luz no ar (versão 23, 23/12):** em celular fraco não há Bloom nem névoa, então `LuzNoAr` põe um halo em cada lâmpada acesa, um feixe de luar em cada
   janela e o clarão do relâmpago (`CeuRegra`, igual para todos pelo relógio do servidor) com o trovão atrasado; a sombra das quinas são véus `sombra_quina`.
   Números em `Config.AR`, `LuzDados.halo` e `Marcas`. Provas: 114.476 verificações e `production/qa/smoke-faceless-21.json`.
+- **No ar: versão 34 (23/12) = versão 23 + o rosto em flor.** Saiu de 41fedf5 sem a etapa "achar a imitação", que ainda esperava o smoke real.
+  Provas: 114.483 verificações e `production/qa/smoke-faceless-32.json`.
 - A qualidade automática espera 20 s depois de carregar e sobe de volta quando sobra desempenho (`Config.QUADROS`).
 
 ## Limites conhecidos

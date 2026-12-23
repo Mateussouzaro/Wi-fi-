@@ -1,5 +1,6 @@
 -- AnimMonstro: que pose o corpo dele tem a cada instante, PURO (Story: FACELESS-SISTEMAS). Mistura as poses-chave da arte (RigMonstro) pelo
--- que o servidor publica (Estado, Acao, Vel, Agachar), dobra o joelho no meio do passo, abre o rosto na caçada e vira a cabeça para a presa.
+-- que o servidor publica (Estado, Acao, Vel, Agachar), dobra o joelho no meio do passo e vira a cabeça para a presa.
+-- O rosto é à parte: liso, e na caçada rasga em cinco pétalas de carne (A.flor), cada uma com a sua mola.
 -- pose = { [osso] = { rx, ry, rz (graus), tx, ty, tz } } no referencial local do osso; o CFrame é T(t) . Rz . Ry . Rx.
 local A = {}
 local rad = math.rad
@@ -36,7 +37,8 @@ local function cobrir(p, q, w, filtro)
 end
 local function mais(p, osso, k, x) if p[osso] then p[osso][k] = p[osso][k] + x end end
 
-local function rosto(n) return n:sub(1, 5) == "FaceR" or n:sub(1, 5) == "FaceL" end
+local function rosto(n) return n:sub(1, 4) == "Face" end
+A.ehRosto = rosto
 local BRACO = { "Shoulder", "UpperArm", "LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Pinky" }
 local function braco(lado)
 	return function(n)
@@ -55,7 +57,7 @@ function A.espelhar(pose)
 	if r then return r end
 	r = {}
 	for osso, v in pairs(pose) do
-		local n = osso:gsub("^Left", "#"):gsub("^Right", "Left"):gsub("^#", "Right"):gsub("^FaceL", "#"):gsub("^FaceR", "FaceL"):gsub("^#", "FaceR")
+		local n = osso:gsub("^Left", "#"):gsub("^Right", "Left"):gsub("^#", "Right")
 		r[n] = { v[1] or 0, -(v[2] or 0), -(v[3] or 0), -(v[4] or 0), v[5] or 0, v[6] or 0 }
 	end
 	espelhos[pose] = r
@@ -112,9 +114,6 @@ function A.alvo(saida, poses, e, C)
 	elseif a == "olhar" then cobrir(saida, poses.espiar, 0.35, deCima) elseif a == "encarar" then cobrir(saida, poses.parado, 0.8, deCima)
 	elseif a == "espiar" and poses.espiar then cobrir(saida, e.espelho and A.espelhar(poses.espiar) or poses.espiar, 1)
 	elseif a == "rastejar" and poses.rastejar then rastejar(saida, poses.rastejar, e, C) end
-	-- rosto: liso até a caçada
-	local abre = (a == "pegar" or a == "grito") and 1 or e.estado == "CHASE" and 0.85 or 0
-	cobrir(saida, poses.rosto_aberto, abre, rosto)
 	-- dobra-se para caber no vão da porta
 	local g, G = e.agachar or 0, C.AGACHAR
 	if g > 0 then
@@ -138,12 +137,62 @@ function A.alvo(saida, poses, e, C)
 	return saida
 end
 
+local PETALAS = { "LD", "RD", "G", "L", "R", "U" } -- na ordem em que rasgam; G = garganta e topo do crânio
+--- o rosto fechado: { [pétala] = { abertura 0..1, velocidade } }
+function A.flor()
+	local f = { alvo = 0, antes = 0, desde = 1e9, maior = 0 }
+	for _, p in ipairs(PETALAS) do f[p] = { 0, 0 } end
+	return f
+end
+--- quanto o rosto quer estar aberto (0 liso, 1 flor inteira): só na caçada, no grito e no bote; quando procura alguém, uma fenda que pulsa e some
+function A.abertura(e, C)
+	if e.acao == "pegar" or e.acao == "grito" then return 1 end
+	if e.estado == "CHASE" then return C.FLOR.CACA end
+	if e.acao == "procurar" then return C.FLOR.FENDA * math.max(0, math.sin(e.t * 1.3)) ^ 6 end
+	return 0
+end
+--- anda dt segundos com as pétalas: rasgam uma depois da outra, passam um pouco do ponto e assentam; fecham mais devagar, sem balançar
+function A.florir(f, alvo, dt, C)
+	local F = C.FLOR
+	if math.abs(alvo - f.alvo) > 0.3 then f.antes, f.desde = f.alvo, 0 end
+	f.alvo, f.desde, f.maior = alvo, f.desde + dt, 0
+	local n = math.clamp(math.ceil(dt * 60), 1, 30)
+	local h, mola, freio = dt / n, alvo > 0.3 and F.MOLA or F.MOLA_FECHA, alvo > 0.3 and F.FREIO or F.FREIO_FECHA
+	for _, p in ipairs(PETALAS) do
+		local s, quer = f[p], f.desde >= F.ATRASO[p] and alvo or f.antes
+		for _ = 1, n do
+			s[2] = s[2] + ((quer - s[1]) * mola - s[2] * freio) * h
+			s[1] = s[1] + s[2] * h
+		end
+		if s[1] < 0 or (quer == 0 and s[1] < 0.004) then s[1], s[2] = 0, 0 end -- nunca entra para dentro do crânio; fechado é fechado
+		f.maior = math.max(f.maior, s[1])
+	end
+	return f
+end
+--- põe a abertura nos ossos do rosto; aberta = pose rosto_aberto. Abertas, as pétalas tremem e ondulam como se respirassem
+function A.rosto(pose, aberta, f, t, C)
+	local F = C.FLOR
+	for i, p in ipairs(PETALAS) do
+		local x = f[p][1]
+		f[p].x = x + F.TREMOR * x * x * math.sin(t * (17 + 2.6 * i) + i * 2.1)
+		f[p].onda = F.ONDA * x * math.sin(t * 2.4 + i * 1.7)
+	end
+	for osso, v in pairs(aberta) do
+		if rosto(osso) and pose[osso] then
+			local a, q = pose[osso], f[osso:sub(5, -2)] or f.G
+			for k = 1, 6 do a[k] = (v[k] or 0) * q.x end
+			local fim = osso:sub(-1)
+			if fim == "3" or fim == "4" then a[1] = a[1] + q.onda end
+		end
+	end
+end
+
 --- leva a pose atual até a alvo; vel = 1/s
 function A.seguir(atual, alvo, vel, dt)
 	local k = 1 - math.exp(-vel * dt)
 	for osso, a in pairs(atual) do
-		local b = alvo[osso]
-		for i = 1, 6 do a[i] = a[i] + (b[i] - a[i]) * k end
+		local b = not rosto(osso) and alvo[osso] -- o rosto tem molas próprias (A.florir)
+		if b then for i = 1, 6 do a[i] = a[i] + (b[i] - a[i]) * k end end
 	end
 end
 

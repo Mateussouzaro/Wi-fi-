@@ -1,6 +1,6 @@
 {
  "asset": {
-  "assetId": 123043074336298,
+  "assetId": 75973891841569,
   "arquivo": "faceless.glb",
   "estado": "Approved"
  },
@@ -27,11 +27,11 @@
   ],
   "nota": "o envio pelo Open Cloud gira o modelo 180 graus em Y: o codigo desfaz com CFrame.Angles(0, math.pi, 0) para a frente virar -Z"
  },
- "total_triangulos": 17979,
+ "total_triangulos": 21567,
  "malhas": {
   "Faceless_Cabeca": {
-   "tris": 3006,
-   "vertices": 4156,
+   "tris": 3532,
+   "vertices": 2399,
    "material": "Faceless_Cabeca",
    "alfa": "OPAQUE"
   },
@@ -59,6 +59,12 @@
    "material": "Faceless_Fiapos",
    "alfa": "BLEND"
   },
+  "Faceless_Flor": {
+   "tris": 3062,
+   "vertices": 2159,
+   "material": "Faceless_Flor",
+   "alfa": "OPAQUE"
+  },
   "Faceless_Maos": {
    "tris": 3902,
    "vertices": 2596,
@@ -66,10 +72,10 @@
    "alfa": "OPAQUE"
   }
  },
- "ossos": 72,
+ "ossos": 98,
  "influencias_por_vertice": 4,
  "texturas": "1024: cor, normal OpenGL, metal/rugosidade; Faceless_Fiapos usa transparencia",
- "abrir_rosto": "o rosto fecha com FaceR1-3 e FaceL1-3 em zero; para abrir, levar os seis ate os valores da pose rosto_aberto (os dois lados juntos)",
+ "abrir_rosto": "fechado = todos os ossos Face* em zero; aberto = pose rosto_aberto (r e t). Petalas FaceU, FaceR, FaceRD, FaceLD, FaceL: 1-4 do pe a ponta, A e B alargam os lados; FaceG traz a garganta, FaceC recolhe o topo do cranio. Fechado, a malha Faceless_Flor pode sumir",
  "espelhar_pose": "trocar Right/Left e inverter o sinal de ry e rz (e de tx)",
  "palma": "eixo +Z do osso Hand",
  "poses": [

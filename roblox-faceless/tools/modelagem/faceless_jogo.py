@@ -7,8 +7,8 @@ import numpy as np, bpy
 from mathutils import Matrix, Vector
 import faceless_malha as M, faceless_rig as R
 
-TEX = os.path.normpath(os.path.join(AQUI, "../../assets/exportado/texturas")); FONTE = os.path.normpath(os.path.join(AQUI, "../../assets/fonte"))
-MALHAS = {"Cabeca": ["cabeca", "dobrasR", "dobrasL"], "Maos": ["mao", "mao_L"], "Corpo": ["tronco", "pe", "pe_L"], "Casaco": ["casaco", "metal", "casaco_dentro"], "Calca": ["calca", "calca_dentro"], "Fiapos": ["fiapos"]}
+TEX = os.environ.get("FACELESS_TEX") or os.path.normpath(os.path.join(AQUI, "../../assets/exportado/texturas")); FONTE = os.path.normpath(os.path.join(AQUI, "../../assets/fonte"))
+MALHAS = {"Cabeca": ["cabeca"], "Flor": ["flor"], "Maos": ["mao", "mao_L"], "Corpo": ["tronco", "pe", "pe_L"], "Casaco": ["casaco", "metal", "casaco_dentro"], "Calca": ["calca", "calca_dentro"], "Fiapos": ["fiapos"]}
 
 
 def material(nome):
@@ -31,7 +31,9 @@ def uv_de(Z, U, p):
         proprias = len(f) - (int(Z[p + "|copia"].sum()) if p + "|copia" in Z.files else 0); assert len(U[p + "|dono"]) == proprias, "uv.npz is older than montagem.npz for %s: run faceless_uv.py again" % p
         uv = np.zeros((len(f), 3, 2), np.float32); uv[U[p + "|dono"]] = U[p + "|uvf"]
         if p + "|copia" in Z.files:
-            cop = Z[p + "|copia"]; pc = np.round(Z[p + "|rot"]).astype(int); og = Z[p + "|origem"] + 20 if p + "|origem" in Z.files else np.full(len(pc), pc[~cop].min())
+            cop = Z[p + "|copia"]
+            if p + "|uvx" in U.files: uv[cop] = U[p + "|uvx"]; return uv
+            pc = np.round(Z[p + "|rot"]).astype(int); og = Z[p + "|origem"] + 20 if p + "|origem" in Z.files else np.full(len(pc), pc[~cop].min())
             for i in np.unique(pc[cop]): uv[pc == i] = uv[pc == og[pc == i][0]]
         return uv
     fonte = {"mao_L": "mao", "pe_L": "pe", "casaco_dentro": "casaco", "calca_dentro": "calca"}[p]; return uv_de(Z, U, fonte)[Z[p + "|fonte"]][:, ::-1]
