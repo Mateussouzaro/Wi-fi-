@@ -28,6 +28,7 @@ function Decalques.aplicar(lista, pasta)
 			dc.Name = "Decal"
 			dc.Face = Enum.NormalId.Front
 			dc.ZIndex = m.sombra and 0 or 1 + i % 3
+			dc.Transparency = 1 - (m.forca or 1)
 			dc.Parent = p
 			p:SetAttribute("Nivel", m.nivel)
 			p.Parent = pasta

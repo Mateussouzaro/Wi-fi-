@@ -776,6 +776,14 @@ return {
 			normal = nil,
 			rugosidade = nil,
 		},
+		sombra_quina = {
+			onde = "sombra",
+			largura = 5,
+			altura = 5,
+			cor = 139886116740825,
+			normal = nil,
+			rugosidade = nil,
+		},
 		sombra_movel = {
 			onde = "sombra",
 			largura = 4,

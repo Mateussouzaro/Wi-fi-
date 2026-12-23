@@ -190,6 +190,11 @@ function Som.zona(id)
 end
 local zonaAtual, proxLonge, ultimoLonge = nil, nil, nil
 local prende = false
+--- trovão do raio que acabou de cair (LuzNoAr): tão alto quanto a chuva se ouve neste ambiente; no subsolo nada
+function Som.trovejar(forca)
+	local chuva = math.min(K.ZONAS[Som.zona(Mundo.sala)].chuva, 1)
+	return chuva > 0 and Som.tocar("trovao", { vol = (0.45 + 0.55 * forca) * (0.4 + 0.6 * chuva) * (prende and 0.4 or 1) }) or nil
+end
 --- segurando a respiração: o mundo cala, sobra o coração
 function Som.prender(sim) prende = sim end
 
@@ -222,7 +227,6 @@ local function ambiente(agora)
 			local a, d = rng:NextNumber() * 2 * math.pi, rng:NextNumber(K.LONGE.DIST[1], K.LONGE.DIST[2])
 			if Sons[n].alcance > 0 then d = math.min(d, Sons[n].alcance * 0.6) end
 			Som.tocar(n, { pos = workspace.CurrentCamera.CFrame.Position + V3(math.cos(a) * d, rng:NextNumber(-2, 5), math.sin(a) * d) })
-			if n == "trovao" and Som.aoTrovejar then Som.aoTrovejar() end
 			return n
 		end
 	end

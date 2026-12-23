@@ -144,23 +144,23 @@ Config.SOM = {
 	REDUZIDO = { MESTRE = 0.6, SUSTO = 0.5 }, COMPRESSOR = { LIMIAR = -14, RAZAO = 6, ATAQUE = 0.005, SOLTA = 0.15 }, SUSTOS_FORTES = 2, ZUMBIDOS = 4,
 	LONGE = { ESPERA = { 18, 50 }, DIST = { 24, 60 } }, TENSAO = { LONGE = 62, PERTO = 14 }, CORACAO = { DIST = 42, VEL = { 0.75, 1.35 } }, CACA_DIST = 90, FOLEGO = 22,
 	ZONAS = {
-		saguao = { reverb = "Hallway", fundo = "ambiente_hotel", chuva = 1, vento = 0, longe = { predio = 5, janela = 2, trovao = 2, tubo_geme = 1 } },
+		saguao = { reverb = "Hallway", fundo = "ambiente_hotel", chuva = 1, vento = 0, longe = { predio = 5, janela = 2, tubo_geme = 1 } },
 		corredor = { reverb = "CarpettedHallway", fundo = "ambiente_hotel", chuva = 0.4, vento = 0, longe = { predio = 6, carrinho = 1.5, tubo_geme = 1.5, socos_porta = 1 } },
-		quarto = { reverb = "LivingRoom", fundo = "ambiente_quarto", chuva = 0.6, vento = 0, longe = { predio = 5, janela = 3, trovao = 2, tabua = 1 } },
+		quarto = { reverb = "LivingRoom", fundo = "ambiente_quarto", chuva = 0.6, vento = 0, longe = { predio = 5, janela = 3, tabua = 1 } },
 		banheiro = { reverb = "Bathroom", fundo = "ambiente_quarto", chuva = 0.25, vento = 0, longe = { gota = 6, tubo_geme = 3, predio = 1 } },
 		escada = { reverb = "StoneCorridor", fundo = "ambiente_subsolo", chuva = 0.1, vento = 0.7, longe = { metal_longe = 3, predio = 2, tubo_geme = 2 } },
 		subsolo = { reverb = "StoneCorridor", fundo = "ambiente_subsolo", chuva = 0, vento = 0.2, longe = { metal_longe = 4, tubo_geme = 4, gota = 3 } },
 		garagem = { reverb = "ParkingLot", fundo = "ambiente_subsolo", chuva = 0.25, vento = 1, longe = { metal_longe = 5, gota = 2, tubo_geme = 1 } },
-		fora = { reverb = "Alley", fundo = "ambiente_subsolo", chuva = 1.6, vento = 1.2, longe = { trovao = 3, metal_longe = 1 } },
+		fora = { reverb = "Alley", fundo = "ambiente_subsolo", chuva = 1.6, vento = 1.2, longe = { metal_longe = 1 } },
 	},
 }
 
 -- qualidade gráfica: luzes acesas, quantas com sombra, distância das luzes, nível dos decalques, efeitos de tela
 Config.QUALIDADE = {
-	baixa = { luzes = 14, sombras = 1, dist = 60, marcas = 1, efeitos = 0, neblina = 1.15 },
-	media = { luzes = 18, sombras = 3, dist = 80, marcas = 2, efeitos = 1, neblina = 1 },
-	alta = { luzes = 30, sombras = 6, dist = 110, marcas = 3, efeitos = 2, neblina = 1 },
-	ultra = { luzes = 48, sombras = 10, dist = 150, marcas = 3, efeitos = 3, neblina = 1 },
+	baixa = { luzes = 14, halos = 14, halo = 1, sombras = 1, dist = 60, marcas = 1, efeitos = 0, neblina = 1.15 },
+	media = { luzes = 18, halos = 22, halo = 0.8, sombras = 3, dist = 80, marcas = 2, efeitos = 1, neblina = 1 },
+	alta = { luzes = 30, halos = 36, halo = 0.6, sombras = 6, dist = 110, marcas = 3, efeitos = 2, neblina = 1 },
+	ultra = { luzes = 48, halos = 56, halo = 0.5, sombras = 10, dist = 150, marcas = 3, efeitos = 3, neblina = 1 },
 }
 Config.QUADROS_MIN = 27 -- por segundo: abaixo disto por 6 s a qualidade automática desce um nível
 -- ESPERA = segundos, depois de o lugar carregar, que não contam (todo celular engasga enquanto baixa o hotel); acima de BOM por SUBIR s volta um nível, VOLTAS vezes no máximo
@@ -178,6 +178,13 @@ Config.AMBIENTE = {
 Config.AMBIENTE_LOBBY = {
 	Ambient = { 44, 46, 58 }, Exposicao = -0.1, Difusa = 0.2, Atmosfera = { Density = 0.22, Offset = 0.1, Color = { 72, 67, 64 }, Decay = { 38, 35, 34 }, Haze = 1.4, Glare = 0 },
 	Cor = { Contrast = 0.02, Saturation = -0.22, Brightness = 0, Tint = { 255, 246, 236 } },
+}
+
+-- luz no ar (LuzNoAr). HALO: até onde aparece e quantos studs à frente da lâmpada; FEIXE de luar: queda em graus, largura na janela e no piso, comprimento
+-- máximo, quanto se vê; RAIO: um por JANELA s com esta CHANCE, ATRASO do trovão (perto, longe), LUZ que entra e ALCANCE dela, VISTA = brilho do céu
+Config.AR = {
+	HALO = { DIST = 85, FRENTE = 0.8 }, FEIXE = { ANGULO = 40, LARG = { 4.6, 7.5 }, MAX = 34, VISTO = 0.16 },
+	RAIO = { JANELA = 34, CHANCE = 0.72, ATRASO = { 0.5, 2.6 }, LUZ = 5, ALCANCE = 44, VISTA = 5 },
 }
 
 -- o que cada aparelho mostra do hotel: ambientes fora de vista somem depois de ESPERA s, no máximo POR_QUADRO partes por quadro

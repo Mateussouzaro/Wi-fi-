@@ -9,6 +9,7 @@ local Vis = require(game:GetService("ReplicatedStorage").Shared.Visibilidade)
 local Mundo, Luzes, Estado, Camera, Corpos, Voz = CLI("Mundo"), CLI("LuzesCliente"), CLI("Estado"), CLI("CameraControle"), CLI("Corpos"), CLI("Voz")
 local PLANTA = Planta.montar()
 local hotel = workspace.Hotel
+Config.AR.RAIO.CHANCE = -1 -- sem relâmpago enquanto se contam as luzes (a parte dele: tests/test_luz_no_ar.lua)
 JOGAR(13)
 check(Estado.fase() == "JOGANDO", "em jogo: " .. tostring(Estado.fase()))
 local colega = COLEGAS[1]
@@ -88,7 +89,7 @@ local function contarLuzes()
 end
 local pior = 0
 for _, energia in ipairs({ false, true }) do
-	if energia then for _, c in ipairs({ "tecnico", "andar1", "terreo", "elevador", "seguranca", "subsolo", "garagem" }) do ctx.Luzes.ligar(c, true) end end
+	if energia then for _, c in ipairs(ctx.Luzes.CIRCUITOS) do ctx.Luzes.ligar(c, true) end end
 	for _, q in ipairs({ "baixa", "media", "alta", "ultra" }) do
 		Estado.config.qualidade = q
 		Estado.avisar("config")

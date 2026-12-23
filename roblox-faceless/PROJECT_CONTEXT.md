@@ -86,6 +86,9 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   um disco chapado: por isso `LuzDados` usa `aneis` (duas ou três luzes, uma dentro da outra). Volume vem da textura e da marca de sombra.
 - A tela satura: luz quase branca, vidro mais escuro do que se quer ver. Conferir com `tools/modelagem/celular.py` (segundos, sem Blender) nas
   hipóteses A e B: a força do `Ambient` ainda não foi medida (falta um print de lugar escuro). O jogador tem a barra "Brilho" (`Config.BRILHO`).
+- **Luz no ar (versão 23, 23/12):** em celular fraco não há Bloom nem névoa, então `LuzNoAr` põe um halo em cada lâmpada acesa, um feixe de luar em cada
+  janela e o clarão do relâmpago (`CeuRegra`, igual para todos pelo relógio do servidor) com o trovão atrasado; a sombra das quinas são véus `sombra_quina`.
+  Números em `Config.AR`, `LuzDados.halo` e `Marcas`. Provas: 114.476 verificações e `production/qa/smoke-faceless-21.json`.
 - A qualidade automática espera 20 s depois de carregar e sobe de volta quando sobra desempenho (`Config.QUADROS`).
 
 ## Limites conhecidos

@@ -97,7 +97,7 @@ local function naParede(P, a, l, cam, chave, rng, lista, ocup, nivel, tentativas
 	return false
 end
 
--- sombra suave na quina: borda escura (topo da imagem) encostada na parede, no piso e no teto
+-- sombra nas quinas: no piso, a de contato (borda escura encostada na parede)
 local function sombras(P, a, l, lista)
 	if not tem("sombra_canto") then return end
 	local s = Planta.lado(a, l)
@@ -112,12 +112,12 @@ local function sombras(P, a, l, lista)
 		end
 	end
 	table.insert(cortes, s.ate - 0.5)
-	local function faixa(de, ate, y, cima)
+	local function faixa(de, ate, y)
 		if ate - de < 1 then return end
 		local c, af = (de + ate) / 2, 0.5 + 1.1
 		local x, z = c, s.pos + s.nz * af
 		if s.eixo == "x" then x, z = s.pos + s.nx * af, c end
-		table.insert(lista, { chave = "sombra_canto", x = x, y = y, z = z, n = { 0, cima and -1 or 1, 0 }, u = { -s.nx, 0, -s.nz }, larg = ate - de, alt = 2.2, nivel = 1, sala = a.id, onde = cima and "teto" or "piso", sombra = true })
+		table.insert(lista, { chave = "sombra_canto", x = x, y = y, z = z, n = { 0, 1, 0 }, u = { -s.nx, 0, -s.nz }, larg = ate - de, alt = 2.2, nivel = 1, sala = a.id, onde = "piso", sombra = true })
 	end
 	local temPiso = not a.pisos and #(a.lances or {}) == 0 or a.id == "saguao"
 	if temPiso then
@@ -126,10 +126,36 @@ local function sombras(P, a, l, lista)
 			for _, pl in ipairs(a.plataformas or {}) do
 				if pl.y <= piso + 7.5 and ((s.eixo == "z" and pl.z0 <= s.pos and pl.z1 >= s.pos and cortes[i] < pl.x1 and cortes[i + 1] > pl.x0)) then bloqueio = true end
 			end
-			if not bloqueio then faixa(cortes[i], cortes[i + 1], piso + 0.03, false) end
+			if not bloqueio then faixa(cortes[i], cortes[i + 1], piso + 0.03) end
 		end
 	end
-	if a.teto then faixa(s.de + 0.5, s.ate - 0.5, teto - 0.03, true) end
+	if not tem("sombra_quina") then return end
+	-- véu largo no teto, no alto das paredes e nas quinas: em aparelho fraco a luz clareia tudo por igual e é isto que dá volume. A ponta escura
+	-- nasce escondida: dentro da cornija, na parede vizinha
+	local function veu(c, y, af, larg, alt, n, u, forca)
+		local x, z = c, s.pos + s.nz * af
+		if s.eixo == "x" then x, z = s.pos + s.nx * af, c end
+		table.insert(lista, { chave = "sombra_quina", x = x, y = y, z = z, n = n, u = u, larg = larg, alt = alt, nivel = 1, sala = a.id, onde = "quina", lado = l, sombra = true, forca = forca })
+	end
+	local dentro, meio, comp = { s.nx, 0, s.nz }, (s.de + s.ate) / 2, s.ate - s.de - 1
+	if a.teto then
+		local alt = math.min(5, ((s.eixo == "z" and a.z1 - a.z0 or a.x1 - a.x0) - 1) / 2)
+		veu(meio, teto - 0.03, 0.5 + alt / 2, comp, alt, { 0, -1, 0 }, { -s.nx, 0, -s.nz }, 0.55)
+		veu(meio, teto - 2.5, 0.54, comp, 5, dentro, { 0, 1, 0 }, 0.6)
+	end
+	for _, cam in ipairs(cams) do
+		if not cam.friso then
+			local af = 0.53 + Planta.relevo(a, cam.y - a.y + 2, cam.y - a.y + 9.8)
+			for _, p in ipairs({ { s.de + 0.5, 1 }, { s.ate - 0.5, -1 } }) do
+				local larg = math.min(4, comp / 2)
+				for _, v in ipairs(Planta.vaosDoLado(P.vaos, s, cam.y)) do -- porta ou janela perto da quina: só até a moldura
+					local m = v.tipo == "vazio" and v.larg / 2 or Planta.VAO[v.tipo][1]
+					larg = math.min(larg, math.max((v.c - p[1]) * p[2] - m - 0.6, 0))
+				end
+				if larg >= 1 then veu(p[1] + p[2] * larg / 2, cam.y + cam.alt / 2, af, cam.alt, larg, dentro, { s.eixo == "z" and -p[2] or 0, 0, s.eixo == "x" and -p[2] or 0 }, 0.52) end
+			end
+		end
+	end
 end
 
 local function noPiso(P, a, chave, rng, lista, ocup, nivel, alvo)

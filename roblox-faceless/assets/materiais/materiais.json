@@ -954,6 +954,14 @@
    "normal": null,
    "rugosidade": null
   },
+  "sombra_quina": {
+   "onde": "sombra",
+   "largura": 5,
+   "altura": 5,
+   "cor": 139886116740825,
+   "normal": null,
+   "rugosidade": null
+  },
   "sombra_movel": {
    "onde": "sombra",
    "largura": 4,
