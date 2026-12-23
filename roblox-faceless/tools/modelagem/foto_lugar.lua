@@ -34,6 +34,13 @@ local function salaDe(o)
 	return "-"
 end
 local Art, Dados = require(SHARED.Articulacoes), require(SHARED.LuzDados)
+local function ponto(lista, i, q)
+	local x, y, z = Planta.ponto(q)
+	print("I", lista, i, x, y, z)
+end
+for i, q in ipairs(P.dados.CHAVE) do ponto("CHAVE", i, q) end
+for i, q in ipairs(P.dados.BATERIAS) do ponto("BATERIAS", i, q) end
+for quarto, l in pairs(P.dados.FUSIVEIS) do for i, q in ipairs(l) do ponto("FUSIVEIS." .. quarto, i, q) end end
 for _, a in ipairs(P.ambientes) do print("A", a.id, a.x0, a.z0, a.x1, a.z1, a.y, a.alt) end
 for m, r in pairs(reg) do
 	if m:IsDescendantOf(workspace) then

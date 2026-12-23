@@ -93,6 +93,10 @@ def lampada_tubular(p):
         for y in ((-.17, .17) if not dano else (-.17,)):
             with p.como("LuzTubo"):
                 p.torno("luz", [(0, -2.30), (.10, -2.30), (.10, 2.30), (0, 2.30)], (0, y, -.38), X, 8)
+    for x in (-1.9, 1.9):  # hastes: nos tetos de viga a laje fica meio stud acima; sem elas a calha flutua
+        z = .15 if dano and x > 0 else 0
+        p.tubo("ferro", [(x, 0, -.06 - z), (x, 0, .64)], .035, 6)
+        p.torno("metal_pintado", [(.12, -.02 - z), (.12, .03 - z), (.04, .07 - z)], (x, 0, 0), Z, 8)
     if dano:
         p.tubo("borracha", [(2.2, 0, 0), (2.3, .05, -.3), (2.1, .0, -.55)], .025, 4)
 

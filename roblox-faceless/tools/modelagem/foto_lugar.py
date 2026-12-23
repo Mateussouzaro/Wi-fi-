@@ -36,7 +36,7 @@ def bl(p):
 
 
 def le(arq):
-    d = {k: [] for k in "AKPDL"}
+    d = {k: [] for k in "AKPDLI"}
     for ln in open(arq, encoding="utf-8"):
         f = ln.rstrip("\n").split("\t")
         if f[0] in d:
@@ -100,15 +100,14 @@ def bloco(forma, tam, chave, cor):
     return me
 
 
-def monta(d, acesa, sem_teto=False):
+def monta(d, acesa):
     nomes = {}
     for k, m in MATJ.items():
         nomes["FL_" + "".join(p.capitalize() for p in k.split("_"))] = k
     S = V.S
     n = 0
     for chave, revest, esc, mt, falta, tinta, sala, nome, circ, falha, vidro in d["K"]:
-        if sem_teto and (nome == "Forro" or chave.startswith("lustre")):
-            continue
+        teto = nome == "Forro" or chave.startswith(("lustre", "teto_", "forro_"))
         M = matriz(mt) @ Matrix.Scale(float(esc), 4)
         for p, m, me in pecas(chave, revest, tinta):
             if p in falta.split(","):
@@ -117,6 +116,8 @@ def monta(d, acesa, sem_teto=False):
             o.matrix_world = M
             S.collection.objects.link(o)
             n += 1
+            if teto:
+                o["teto"] = 1
             if m == "luz":
                 viva = falha == "-" and circ != "-" and (circ == "sempre" or (circ == "emergencia") != acesa) and circ != "farol"
                 o.material_slots[0].link = "OBJECT"
@@ -124,14 +125,14 @@ def monta(d, acesa, sem_teto=False):
                 o.visible_diffuse = o.visible_shadow = False
     sem = set()
     for forma, tam, mt, variante, material, cor, transp, nome, sala in d["P"]:
-        if sem_teto and nome in ("Teto", "Forro"):
-            continue
         chave = nomes.get(variante)
         if not chave:
             sem.add((variante, material, nome))
             chave = "cimento" if material != "Neon" else "luz"
         o = bpy.data.objects.new("bloco:" + nome, bloco(forma, tam, chave, cor))
         o.matrix_world = matriz(mt)
+        if nome in ("Teto", "Forro"):
+            o["teto"] = 1
         S.collection.objects.link(o)
     for chave, w, h, mt, nivel in d["D"]:
         w, h = float(w) / 2, float(h) / 2
@@ -146,6 +147,23 @@ def monta(d, acesa, sem_teto=False):
         o.visible_shadow = False
         S.collection.objects.link(o)
     print("montado:", n, "malhas;", len(d["P"]), "blocos;", len(d["D"]), "marcas; sem material:", sem or "nenhum", flush=True)
+
+
+def cena(arq, d, acesa, w=640, h=360, am=16, expo=None, fios=2):
+    """Abre o hotel já montado (arquivo .blend ao lado do despejo) ou monta e guarda."""
+    cache = os.path.abspath(arq) + (".aceso" if acesa else ".apagado") + ".blend"
+    if os.path.exists(cache) and os.path.getmtime(cache) > os.path.getmtime(arq):
+        bpy.ops.wm.open_mainfile(filepath=cache)
+        V.S = bpy.context.scene
+        V.MATS.clear(), V.MALHAS.clear()
+    else:
+        V.inicia(64, 64, 1, (.012, .014, .02), .5 if acesa else .25, 1)
+        monta(d, acesa)
+        bpy.ops.wm.save_as_mainfile(filepath=cache, compress=False)
+    r, c = V.S.render, V.S.cycles
+    r.resolution_x, r.resolution_y, c.samples = w, h, am
+    r.threads_mode, r.threads, r.use_persistent_data = "FIXED", fios, True
+    V.S.view_settings.exposure = expo if expo is not None else (.9 if acesa else 1.2)
 
 
 def luzes(d, acesa, olho, raio=75, salas=None):
@@ -163,6 +181,7 @@ def luzes(d, acesa, olho, raio=75, salas=None):
             continue
         q = bl(list(map(float, dir_.split())))
         o = V.luz("SPOT" if tipo == "SpotLight" else "POINT", p + q * .3, .9 * brilho * alc * alc, V.linear(cor), p + q * 10 if q.length else None, .35, float(ang) or 60)
+        o.visible_camera = False  # senão a lâmpada aparece como uma bola branca
         n += 1
     return n
 
@@ -207,10 +226,12 @@ if __name__ == "__main__":
     i, n = map(int, op("--parte", "1/1").split("/"))
     quais = quais[i - 1::n]
     os.makedirs(pos[1], exist_ok=True)
-    V.inicia(w, h, int(op("--am", 12)), (.012, .014, .02), .5 if acesa else .25, float(op("--expo", ".9" if acesa else "1.2")), threads=int(op("--fios", 2)))
-    monta(d, acesa, any(q.startswith("planta") for q in quais))
+    cena(pos[0], d, acesa, w, h, int(op("--am", 12)), float(op("--expo", ".9" if acesa else "1.2")), int(op("--fios", 2)))
     for q in quais:
         nome, orto = q.replace(":", "_"), None
+        for o in bpy.data.objects:
+            if o.get("teto"):
+                o.hide_render = q.startswith("planta")
         if "=" in q:
             nome, r = q.split("=")
             p, t = (tuple(map(float, x.split(","))) for x in r.split(">"))

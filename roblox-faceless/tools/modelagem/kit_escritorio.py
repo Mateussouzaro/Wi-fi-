@@ -255,6 +255,7 @@ def mesa_seguranca(p):
     with p.cor(CINZA):
         for s in (-1, 1):
             p.caixa(m, *sorted((s * 3.0, s * 4.85)), -1.70, 1.35, .10, 2.62, .04, "z+")
+            p.caixa("ferro", *sorted((s * 3.12, s * 4.73)), -1.60, 1.22, 0, .10, .01, "z+")  # base recuada: sem ela a mesa flutua
             for i, (a, b) in enumerate(((.25, .98), (1.06, 1.78), (1.86, 2.52))):
                 q = sorted((s * 3.10, s * 4.75))
                 p.aneis(m, *q, a, b, [(0, 0), (0, .05), (.03, .07), (.08, .07), (.10, .06)], X, 1.35)
@@ -298,9 +299,10 @@ def mesa_seguranca(p):
                 for i in range(8):
                     p.torno("luz", [(.035, .035), (.03, .065), (0, .075)], (3.2 - 3.2 * g + 1.12 - .32 * i, 0, .41), Y, 6)
     # objetos: cinzeiro, caneca e prancheta
-    p.torno("porcelana", [(.16, 2.82), (.17, 3.18), (.15, 3.18), (.14, 2.88), (0, 2.88)], (3.6, .7, 0), Z, 12)
-    p.tubo("porcelana", [(3.77, .7, 3.10), (3.88, .7, 3.06), (3.88, .7, 2.94), (3.77, .7, 2.90)], .025, 5)
-    with p.em(mov(-2.0, .7, 2.83), rot(Z, 16)):
+    # as pontas (|x| > 1,3) ficam livres para telefone, gravador e fita que o jogo põe
+    p.torno("porcelana", [(.16, 2.82), (.17, 3.18), (.15, 3.18), (.14, 2.88), (0, 2.88)], (.75, 1.05, 0), Z, 12)
+    p.tubo("porcelana", [(.92, 1.05, 3.10), (1.03, 1.05, 3.06), (1.03, 1.05, 2.94), (.92, 1.05, 2.90)], .025, 5)
+    with p.em(mov(-.45, .75, 2.83), rot(Z, 16)):
         p.caixa("madeira_velha", -.48, .48, -.62, .62, 0, .04, .01)
         p.chao("papel_velho", -.42, .42, -.55, .50, .046)
         p.caixa("cromado", -.16, .16, .48, .62, .03, .10, .01)
