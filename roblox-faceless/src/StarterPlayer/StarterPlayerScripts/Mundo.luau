@@ -246,6 +246,15 @@ local CAMERAS = { "saguao", "corredor", "quarto", "geradores", "garagem", "segur
 local ONDE = { saguao = "saguao", corredor_a = "corredor", corredor_b = "corredor", q104 = "quarto", q104h = "quarto", geradores = "geradores", estacionamento = "garagem", seguranca = "seguranca" }
 local telas = {}
 local function imagem(id) return id and "rbxassetid://" .. string.format("%.0f", id) or "" end
+local guardadas = false
+--- a foto com ele dentro tem de estar pronta no instante em que ele entra em quadro: baixa todas na primeira vez que uma tela aparece
+local function guardarCameras()
+	if guardadas or not Ids.imagens then return end
+	guardadas = true
+	local l = {}
+	for nome, id in pairs(Ids.imagens) do if string.sub(nome, 1, 4) == "cam_" then table.insert(l, novo("ImageLabel", nil, { Image = imagem(id) })) end end
+	task.spawn(function() pcall(function() game:GetService("ContentProvider"):PreloadAsync(l) end) end)
+end
 local function tela(p)
 	local peca = p:GetAttribute("Peca")
 	if telas[p] or (peca ~= "monitores" and peca ~= "tv_antiga") then return end
@@ -254,6 +263,7 @@ local function tela(p)
 	local fundo = novo("Frame", g, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(26, 34, 36) })
 	local t = { gui = g, parte = p, cam = CAMERAS[n], fundo = fundo, faixas = {} }
 	if t.cam then
+		guardarCameras()
 		t.img = novo("ImageLabel", fundo, { Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, ImageColor3 = Color3.fromRGB(214, 232, 224) })
 		t.nome = S.texto(fundo, "", { Position = UDim2.fromOffset(8, 5), Size = UDim2.new(1, -16, 0, 16), Font = S.F.visor, TextSize = 14, TextColor3 = S.C.branco, TextXAlignment = Enum.TextXAlignment.Left })
 		t.hora = S.texto(fundo, "", { Position = UDim2.new(0, 8, 1, -21), Size = UDim2.new(1, -16, 0, 16), Font = S.F.visor, TextSize = 13, TextColor3 = S.C.branco, TextXAlignment = Enum.TextXAlignment.Right })

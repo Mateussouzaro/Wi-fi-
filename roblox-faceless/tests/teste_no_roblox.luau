@@ -210,7 +210,7 @@ parte("monstro", function()
 	T:Invoke("monstroEm", Vector3.new(40, 14, -5), math.rad(90))
 	check("vê no corredor e persegue", ate(6, function()
 		if T:Invoke("monstro").estado == "CHASE" then return true end
-		H.ctx.monstro.yaw = math.rad(90) -- de frente para o jogador: a ronda é sorteada e às vezes ele saía de costas antes de ver
+		H.ctx.monstro.yaw, H.ctx.monstro.pausaAte = math.rad(90), H.ctx.agora() + 0.4 -- parado, de frente: a ronda é sorteada e 1 em 14 ele saía do corredor antes de ver
 		return false
 	end), T:Invoke("monstro").estado)
 	local a = T:Invoke("monstro").pos
@@ -242,6 +242,12 @@ parte("capitulo", function()
 	T:Invoke("recomecar")
 	T:Invoke("falso", 1, Vector3.new(0, 3, 44))
 	T:Invoke("falso", 2, Vector3.new(3, 3, 44))
+	local alto = Instance.new("HumanoidDescription") -- corpos R15 do Roblox, de alturas diferentes: a etapa dos reflexos copia estes
+	alto.HeightScale, alto.HeadColor = 1.05, Color3.fromRGB(120, 80, 60)
+	for i, f in ipairs(H.ctx.falsos) do
+		corpoR15(f, i == 1 and alto or nil)
+		H.ctx.partida.personagem(f)
+	end
 	check("partida nova", ate(10, function() return T:Invoke("resumo").rodada.fase == "JOGANDO" end))
 	T:Invoke("protegido", 1, 400)
 	T:Invoke("protegido", 2, 400)
@@ -265,7 +271,68 @@ parte("capitulo", function()
 	end
 	local c = T:Invoke("lugares").codigo
 	usar(1, "teclado", 1, L.fixos.teclado.pos)
-	check("6 código", T:Invoke("acao", 1, "codigo", { c[1], c[2], c[3] }) == true and etapa() == "elevador", table.concat(c, ""))
+	check("6 código", T:Invoke("acao", 1, "codigo", { c[1], c[2], c[3] }) == true and etapa() == "imitacao", table.concat(c, ""))
+	-- 6b. um a mais: quatro reflexos no saguão escuro; um não obedece
+	local RC, f1, f2 = Config.IMITACAO.RODA, H.ctx.falsos[1], H.ctx.falsos[2]
+	RC.CASTIGO, RC.VOLTA = { 6, 45 }, 3
+	T:Invoke("mover", 1, Vector3.new(26, 3, 44))
+	T:Invoke("mover", 2, Vector3.new(27, 3, 41))
+	local x
+	check("quatro reflexos de pé no escuro", ate(10, function()
+		x = T:Invoke("reflexos")
+		return x.fase == "roda" and #x.figuras == 4
+	end) and H.ctx.Luzes.ligados.terreo == false and T:Invoke("monstro").oculto == true, x.fase .. " " .. #x.figuras)
+	R.corpos = x.diag.corpos
+	check("feitos com a aparência do Roblox", x.diag.corpos.descricao == 2, HttpService:JSONEncode(x.diag.corpos))
+	local antes, tortos, falso, certo = {}, {}, nil, nil
+	for i, f in ipairs(x.figuras) do
+		antes[i] = f.modelo:GetPivot().Position
+		if f.falso then falso = i else certo = i end
+	end
+	T:Invoke("acao", 1, "lanterna")
+	T:Invoke("acao", 2, "lanterna")
+	local quer = { H.ctx.Jogadores.info(f1).lanterna, H.ctx.Jogadores.info(f2).lanterna }
+	task.wait(1.2)
+	x = T:Invoke("reflexos")
+	local obedece, partes, soFiguras, modelos = true, 0, RaycastParams.new(), {}
+	for _, f in ipairs(x.figuras) do table.insert(modelos, f.modelo) end
+	soFiguras.FilterType, soFiguras.FilterDescendantsInstances = Enum.RaycastFilterType.Include, modelos
+	check("ninguém esbarra nas figuras", not game:GetService("PhysicsService"):CollisionGroupsAreCollidable("Figura", "Default") and not game:GetService("PhysicsService"):CollisionGroupsAreCollidable("Figura", "Figura"))
+	for i, f in ipairs(x.figuras) do
+		local m, raiz = f.modelo, f.modelo:FindFirstChild("HumanoidRootPart")
+		local pe = sola(m)
+		for _, d in ipairs(m:GetDescendants()) do if d:IsA("BasePart") then partes += 1 if d.CanCollide or d.CanQuery or d.CollisionGroup ~= "Figura" then table.insert(tortos, i .. " " .. d.Name .. " colide") end end end
+		if workspace:Raycast(raiz.Position + Vector3.new(0, 0.5, 3), Vector3.new(0, 0, -6), soFiguras) then table.insert(tortos, i .. " tapa a visão") end
+		if math.abs(pe - f.pos.Y) > 0.25 then table.insert(tortos, string.format("%d pés a %.2f do piso", i, pe - f.pos.Y)) end
+		if (Vector3.new(raiz.Position.X, 0, raiz.Position.Z) - Vector3.new(f.pos.X, 0, f.pos.Z)).Magnitude > 0.05 or (m:GetPivot().Position - antes[i]).Magnitude > 0.05 and not f.falso then table.insert(tortos, i .. " saiu do lugar") end
+		if not f.falso and m:GetAttribute("Lanterna") ~= quer[f.dono] then obedece = false end
+		if raiz:FindFirstChild("Prompt") == nil then table.insert(tortos, i .. " sem botão") end
+	end
+	check("de pé no piso, sem cair nem andar", #tortos == 0, #tortos == 0 and partes .. " partes" or table.concat(tortos, "; "))
+	check("o reflexo acende e apaga com o dono", obedece)
+	T:Invoke("mover", 1, x.figuras[certo].pos + Vector3.new(4, 3, 0))
+	T:Invoke("protegido", 1, -1)
+	ate(4, function() return T:Invoke("reflexoApontar", 1, certo) == true end)
+	local m0 = T:Invoke("monstro")
+	local longe = (m0.pos - T:Invoke("pos", 1)).Magnitude
+	check("apontar um reflexo: ele surge e grita", T:Invoke("reflexos").fase == "castigo" and m0.estado == "CHASE" and m0.oculto == false and longe > RC.SURGE[1] - 1, string.format("%s a %.0f studs", m0.estado, longe))
+	task.wait(RC.GRITO + 1)
+	local m1 = T:Invoke("monstro")
+	check("e corre atrás de quem errou", (m1.pos - m0.pos).Magnitude > 5, string.format("%.1f studs", (m1.pos - m0.pos).Magnitude))
+	T:Invoke("protegido", 1, 400)
+	check("a roda recomeça", ate(30, function()
+		x = T:Invoke("reflexos")
+		return x.fase == "roda" and x.diag.rodas == 2 and T:Invoke("monstro").oculto == true
+	end), x.fase)
+	for i, f in ipairs(x.figuras) do if f.falso then falso = i end end
+	local alvo = x.figuras[falso]
+	T:Invoke("mover", 2, alvo.pos + Vector3.new(0, 3, 4))
+	check("apontar o falso", ate(5, function() return T:Invoke("reflexoApontar", 2, falso) == true end) and T:Invoke("reflexos").fase == "certo", T:Invoke("reflexos").fase)
+	task.wait(0.3)
+	local liso, cab = alvo.modelo:FindFirstChild("RostoLiso"), alvo.modelo:FindFirstChild("Head")
+	check("o rosto liso cobre a cabeça", liso ~= nil and (liso.Position - cab.Position).Magnitude < 0.1, liso and (liso.Position - cab.Position).Magnitude)
+	check("o elevador abre", ate(6, function() return etapa() == "elevador" end) and H.ctx.roteiro.cap.descobriu == true and H.ctx.Luzes.ligados.terreo == true, etapa())
+	R.reflexos = T:Invoke("reflexos").diag
 	T:Invoke("mover", 1, Vector3.new(35, 3, 40))
 	T:Invoke("mover", 2, Vector3.new(36, 3, 39))
 	check("7 elevador desce", ate(12, function() return etapa() == "fuga" end) and T:Invoke("pos", 1).Y < -9, T:Invoke("pos", 1))
@@ -287,7 +354,11 @@ parte("capitulo", function()
 	local d = H.diagnosticar()
 	for _, e in ipairs(d.erros) do table.insert(R.erros, e) end
 	check("nenhum erro nos laços", #d.erros == 0, d.erros[1])
+	quieto("nenhum erro nem aviso do motor")
 	R.monstro, R.assombro = d.monstro, d.assombro
+	local M = H.ctx.monstro
+	local u = M.ultimaFalha
+	check("toda rota que ele pediu existe", M.diag.falhas == 0 and M.diag.caminhos >= 6, M.diag.caminhos .. " rotas" .. (u and " falhou de " .. tostring(u.de) .. " para " .. tostring(u.para) or ""))
 end)
 
-return concluir(41)
+return concluir(56)

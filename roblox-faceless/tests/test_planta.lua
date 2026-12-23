@@ -124,5 +124,25 @@ for _, y in ipairs({ -14, 0, 14 }) do
 		end
 	end
 end
+-- lugares vizinhos: no mesmo cômodo (nunca atrás da parede), no piso (nunca em cima do móvel), onde ele cabe
+local function semMovel(x, y, z) -- o piso da sala, ou o tampo do móvel que estiver ali
+	local s = Planta.sala(x, y, z)
+	local h = s and (s.id == "saguao" and y > 14 and 14 or s.y)
+	for _, c in ipairs(P.caixas) do
+		local dx, dz = Planta.girar(x - c.x, z - c.z, -(c.rot or 0))
+		if c.tipo == "movel" and h and math.abs(dx) < c.sx / 2 and math.abs(dz) < c.sz / 2 and math.abs(c.y - c.sy / 2 - h) < 1 then h = c.y + c.sy / 2 end
+	end
+	return h
+end
+for _, c in ipairs({ { "q107", 67, 14, 11.5 }, { "q104", 48, 14, -32 }, { "saguao", -28, 18, 14 }, { "estacionamento", 72, -8.6, 10 }, { "estacionamento", 79, -14, 50 }, { "escritorio", -53.5, 0, 42.5 } }) do
+	local l = Planta.aoLado(c[2], c[3], c[4], 1.5, 5, 6, semMovel)
+	local certo, longe = #l >= 2, 0
+	for _, q in ipairs(l) do
+		certo = certo and Planta.sala(q[1], q[2] + 1, q[3]).id == c[1] and Planta.livre(q[1], q[2], q[3], 1.5, 5) and (q[2] == P.porId[c[1]].y or q[2] == 14)
+		longe = math.max(longe, math.sqrt((q[1] - c[2]) ^ 2 + (q[3] - c[4]) ^ 2))
+	end
+	check(certo and longe < 9.1, "vizinhos de " .. c[1] .. " " .. c[2] .. "," .. c[4] .. ": " .. #l .. ", até " .. math.floor(longe * 10) / 10)
+end
+check(#Planta.aoLado(48, 14, -32, 1.5, 5, 6, function() return nil end) == 0 and #Planta.aoLado(9999, 0, 0, 1.5, 5, 6, semMovel) == 0, "sem piso em volta ou fora do hotel: nenhum")
 check(entalhes == #P.quinas and entalhes >= 10, "cada quina cobre um entalhe: " .. entalhes .. " de " .. #P.quinas)
 FIM()

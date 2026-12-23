@@ -55,6 +55,28 @@ c = IA.passo(m, { vistos = { alvo }, alvoValido = true }, C, t + 0.1, rng)
 check(not c.pegar, "tempo de reação: não pega no mesmo instante")
 c = IA.passo(m, { vistos = { alvo }, alvoValido = true }, C, t + 0.6, rng)
 check(c.pegar == 7 and c.estado == "RETURN" and c.vel == 0, "pega e para um pouco")
+-- não cabe onde a pessoa está: encostado no móvel, o braço alcança mais; longe do móvel, não
+for _, x in ipairs({ { 6.5, true, true }, { 6.5, false, false }, { 8, true, false }, { 4, false, true } }) do
+	m = novo()
+	t = 0
+	alvo = { id = 7, pos = V3(0, 0, -12), dist = 12, taxa = 12 }
+	for _ = 1, 8 do t = t + 0.1 c = IA.passo(m, { vistos = { alvo }, alvoValido = true }, C, t, rng) end
+	alvo.dist = x[1]
+	c = IA.passo(m, { vistos = { alvo }, alvoValido = true, encostado = x[2] }, C, t + 0.1, rng)
+	check((c.pegar == 7) == x[3], "à vista a " .. x[1] .. (x[2] and ", encostado" or "") .. ": " .. (x[3] and "pega" or "não alcança"))
+end
+-- sumiu atrás de um móvel: na mesma sala e perto ele sabe onde está; em outra sala ou longe, perde de vista e procura
+for _, x in ipairs({ { 8, true, true, 7 }, { 8, true, false, nil }, { 5, true, false, 7 }, { 8, false, true, nil }, { 12, true, true, nil } }) do
+	m = novo()
+	t = 0
+	alvo = { id = 7, pos = V3(0, 0, -12), dist = 12, taxa = 12 }
+	for _ = 1, 8 do t = t + 0.1 c = IA.passo(m, { vistos = { alvo }, alvoValido = true }, C, t, rng) end
+	local perto = { id = 7, pos = V3(5, 0, -12), dist = x[1], junto = x[2] }
+	c = IA.passo(m, { alvoValido = true, perto = perto, encostado = x[3], chegou = true }, C, t + 1.2, rng)
+	local nome = "sumiu a " .. x[1] .. (x[2] and " na mesma sala" or " em outra sala") .. (x[3] and ", encostado" or "")
+	check(c.pegar == x[4], nome .. ": " .. (x[4] and "pega" or "não pega"))
+	if not x[4] then check((c.estado == "SEARCH") == not (x[2] and x[1] <= C.RENTE.DIST), nome .. ": " .. c.estado) end
+end
 -- viu entrar no armário: vai direto nele
 m = novo()
 t = 0

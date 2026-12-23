@@ -54,7 +54,9 @@ Config.MONSTRO = {
 	VEL = { OCULTO = 0, IDLE = 0, PATROL = 7, INVESTIGATE = 9.5, CHASE = 15.6, SEARCH = 8, RETURN = 8.5, FINGIR = 7, FUNDO = 0, ESPIAR = 0, RASTEJAR = 3.2, ARRANQUE = 20 },
 	VISAO = { ALCANCE = 52, ALCANCE_LANTERNA = 86, AGACHADO = 0.6, ANGULO = 116, PERTO = 6.5, LANTERNA_360 = 20, TAXA = 1.5, TAXA_LANTERNA = 1.7, TAXA_CORRENDO = 1.35, ESQUECER = 0.35, INVESTIGAR = 0.35, ALTURA_OLHO = 7.4 },
 	AUDICAO = { ANDAR = 11, CORRER = 40, AGACHADO = 0, PULO = 20, PORTA = 24, PORTA_QUIETA = 8, ITEM = 14, GERADOR = 120, TECLADO = 80, ELEVADOR = 200, PORTAO = 200, ALARME = 160, ESCONDERIJO = 18, REVIVER = 16, PAREDE = 0.6, ANDAR_DIFERENTE = 0.55, SALA_ALTURA = 8 },
-	PERDER = 3.4, PEGAR = 4.4, PEGAR_PAUSA = 2.6, REACAO = 0.35, IDLE = { 2, 4.5 }, INVESTIGAR_OLHAR = 3.2,
+	-- PEGAR_LADO: braço esticado por cima do móvel, só quando não cabe onde a pessoa está. RENTE: quem some de vista a menos de DIST dele não o
+	-- engana: na mesma sala ele ouve onde está (até PERDER), em outra só por S segundos
+	PERDER = 3.4, PEGAR = 4.4, PEGAR_LADO = 7.6, RENTE = { DIST = 9, S = 1 }, PEGAR_PAUSA = 2.6, REACAO = 0.35, IDLE = { 2, 4.5 }, INVESTIGAR_OLHAR = 3.2,
 	BUSCA = { DURACAO = 15, RAIO = 30, CHANCE = 0.3, CHANCE_VIU = 1, POR_USO = 0.22, CHANCE_MAX = 0.9, OLHAR = 2.4, MAX_ESCONDERIJOS = 3 },
 	LEMBRAR = 0.9, -- peso, na ronda, de cada vez que um esconderijo foi usado: ele passa lá e revista
 	FINGIR = { CHANCE = 0.45, DURACAO = { 7, 13 }, DIST = { 12, 26 }, VOLTA = 5, CERTEZA = 0.35 }, -- finge que foi embora: passos que se afastam, espera calado, volta a VOLTA studs/s e revista com CERTEZA a mais
@@ -68,7 +70,7 @@ Config.MONSTRO = {
 	-- passagem de manutenção: s de preparo quando já começa lá dentro, s lá dentro, espera pela boca livre; peso na ronda e recarga; DIST do jogador à boca
 	-- quando é o diretor que pede; LIVRE = ninguém mais perto da saída que isto; FRENTE e FUNDO = pontos na frente da porta e dentro do buraco
 	RASTEJAR = { PREPARO = 2.4, DENTRO = { 4, 8 }, ESPERA = 6, MAX = 9, PESO = 1.2, RECARGA = 70, DIST = { 16, 48 }, LIVRE = 11, FRENTE = 5, FUNDO = 8, PORTA_S = 0.9 },
-	PATH = { RAIO = 1.5, ALTURA = 5, ESPACO = 5, CUSTO_PORTA = 1.5 },
+	PATH = { RAIO = 1.5, ALTURA = 5, ESPACO = 5, CUSTO_PORTA = 1.5, LADOS = 6 }, -- LADOS: quantos lugares vizinhos ele tenta quando não cabe no ponto
 	AGACHAR = { DIST = 4.6 }, -- perto de uma porta ele se dobra para caber no vão
 	MOLA = 14, -- quão rápido o corpo do cliente segue o do servidor
 }

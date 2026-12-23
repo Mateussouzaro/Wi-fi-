@@ -102,9 +102,10 @@ end
 ---   vistos = { { id, pos, dist, taxa } }, ruido = { pos, forca, tipo } | nil, chegou = bool, alvoValido = bool,
 ---   alvoEscondido = spot | nil, viuEsconder = bool, checou = { resultado = "pegou"|"escapou"|"vazio" } | nil,
 ---   esconderijos(centro, raio) -> { { id, entrada } }, pontos(centro, raio) -> { Vector3 }, pontoFingir(centro) -> Vector3 | nil,
----   aparecer, espiar = bool (o diretor pediu e o corpo já está no lugar), encarado = bool, perto = { id, pos, dist } | nil,
+---   aparecer, espiar = bool (o diretor pediu e o corpo já está no lugar), encarado = bool, perto = { id, pos, dist, junto = na mesma sala } | nil,
 ---   lembrado = { id, entrada } (a ronda o trouxe a um esconderijo já usado), passagem = "entra" | "dentro" | nil (está na boca da
----   passagem ou já lá dentro), fora = bool (saiu da passagem o bastante para ver), bocaOcupada = bool }
+---   passagem ou já lá dentro), fora = bool (saiu da passagem o bastante para ver), bocaOcupada = bool,
+---   encostado = bool (não cabe onde o alvo está e já parou ao lado: estica o braço por cima do móvel, até cfg.PEGAR_LADO) }
 --- -> comando { estado, vel, destino, patrulhar, voltar, olhar, pegar, checar, viu, silencio, sumir, encarar, espiar, rastejar (fase), tensao, alvo }
 function IA.passo(m, e, cfg, agora, rng)
 	local dt = math.max(0, agora - m.ultimo)
@@ -185,6 +186,13 @@ function IA.passo(m, e, cfg, agora, rng)
 		end
 	elseif est == "CHASE" then
 		local v = m.alvo and vistos[m.alvo]
+		local function agarrar()
+			c.pegar = m.alvo
+			m.suspeita[m.alvo] = nil
+			m.alvo = nil
+			m.pausaAte = agora + cfg.PEGAR_PAUSA
+			IA.mudar(m, "RETURN", agora, "pegou")
+		end
 		if melhor and sm >= 1 and (not v or melhor.dist < v.dist * 0.6) then m.alvo, v = melhor.id, melhor end -- outro mais perto
 		if e.alvoValido == false and not v then
 			m.alvo = nil
@@ -192,19 +200,18 @@ function IA.passo(m, e, cfg, agora, rng)
 		elseif v then
 			m.ultimoVisto, m.ultimaVez = v.pos, agora
 			c.destino = v.pos
-			if v.dist <= cfg.PEGAR and agora >= m.reacaoAte then
-				c.pegar = m.alvo
-				m.suspeita[m.alvo] = nil
-				m.alvo = nil
-				m.pausaAte = agora + cfg.PEGAR_PAUSA
-				IA.mudar(m, "RETURN", agora, "pegou")
-			end
+			if v.dist <= (e.encostado and cfg.PEGAR_LADO or cfg.PEGAR) and agora >= m.reacaoAte then agarrar() end
 		elseif e.alvoEscondido then
 			irBuscar(m, m.ultimoVisto, e, cfg, agora, rng, e.viuEsconder and e.alvoEscondido or nil)
 			IA.mudar(m, "SEARCH", agora, e.viuEsconder and "viu esconder" or "sumiu num esconderijo")
 		else
+			local p = e.perto and e.perto.id == m.alvo and e.perto.dist <= cfg.RENTE.DIST and e.perto or nil
+			local junto = p and p.junto -- atrás de um móvel, a um braço dele: ele ouve onde está
+			if junto or (p and agora - m.ultimaVez <= cfg.RENTE.S) then m.ultimoVisto = p.pos end
 			c.destino = m.ultimoVisto
-			if agora - m.ultimaVez > cfg.PERDER or (e.chegou and agora - m.ultimaVez > 0.5) then
+			if junto and (e.encostado or p.dist <= cfg.PEGAR + 1) and agora >= m.reacaoAte then
+				agarrar() -- p.dist vai do pé dele ao meio do corpo: 1 a mais que no plano
+			elseif agora - m.ultimaVez > cfg.PERDER or (e.chegou and not junto and agora - m.ultimaVez > 0.5) then
 				irBuscar(m, m.ultimoVisto, e, cfg, agora, rng)
 				IA.mudar(m, "SEARCH", agora, "perdeu de vista")
 			end

@@ -116,7 +116,7 @@ function Reflexos.criar(ctx)
 			m:SetAttribute("Canhoto", not f.falso)
 			vestir(f)
 			f.prompt = Prompts.criar(raiz, { acao = "apontar", objeto = "reflexo", nome = g.plr.DisplayName or g.plr.Name, segurar = C.SEGURAR, dist = C.DIST, fn = function(plr) ctx.aoApontar(plr, f.i) end })
-			m.Parent = ctx.H.pasta
+			Imitacao.mostrar(m, ctx.H.pasta)
 		end
 		S.diag.rodas = S.diag.rodas + 1
 		S.dica, S.proxFala, S.proxPasso = false, 0, 0

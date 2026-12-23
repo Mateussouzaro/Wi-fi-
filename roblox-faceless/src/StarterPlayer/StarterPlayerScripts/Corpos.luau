@@ -16,11 +16,10 @@ local Camera = require(script.Parent:WaitForChild("CameraControle"))
 local Som = require(script.Parent:WaitForChild("Som"))
 local PP = require(script.Parent:WaitForChild("PrimeiraPessoa"))
 local P, LT, FG, eu = Config.PASSOS, Config.LANTERNA, Config.IMITACAO.RODA, Estado.eu
-local ORDEM = { "parado", "agachado", "lanterna", "lanterna_e", "torto", "revelado", "deitado", "caido" }
 
-local corpos, figuras, t = {}, {}, 0 -- figuras: modelo -> o que as funções abaixo leem de uma pessoa
+local corpos, figuras, daFigura, t = {}, {}, {}, 0 -- figuras: modelo -> o que as funções abaixo leem de uma pessoa; daFigura: o caminho de volta
 C._corpos, C._figuras = corpos, figuras
-local function eFigura(plr) return typeof(plr) ~= "Instance" end
+local function eFigura(plr) return daFigura[plr] ~= nil end
 local function todos()
 	local l = Players:GetPlayers()
 	for _, f in pairs(figuras) do table.insert(l, f) end
@@ -81,7 +80,7 @@ function C.dobrar(dt)
 		local c = pegar(plr)
 		if c and c.r15 then
 			local quer, ativo = C.poses(plr), false
-			for _, n in ipairs(ORDEM) do
+			for _, n in ipairs(Pose.ORDEM) do
 				local w, q = c.pesos[n] or 0, quer[n] or 0 -- peso pedido: true ou de 0 a 1
 				if q == true then q = 1 end
 				w = w + (q - w) * math.min(1, dt * P.POSE)
@@ -92,27 +91,14 @@ function C.dobrar(dt)
 			if ativo then
 				local v = eFigura(plr) and Vector3.new() or c.hrp.AssemblyLinearVelocity
 				local vel = Vector3.new(v.X, 0, v.Z).Magnitude
-				local finais, desce = {}, 0
-				for _, n in ipairs(ORDEM) do
-					local w = c.pesos[n]
-					if w > 0 then
-						local p = Pose.pose(n, t, vel)
-						desce = desce + (p.desce - desce) * w
-						for nome, extra in pairs(p.juntas) do
-							local j = c.juntas[nome]
-							if j then
-								if not finais[nome] then
-									local atual = j.Transform
-									if c.escrito[nome] and atual == c.escrito[nome] then atual = c.base[nome] end -- o Animator pulou este quadro: não somar duas vezes
-									c.base[nome] = atual
-									finais[nome] = atual
-								end
-								finais[nome] = Pose.compor(finais[nome], extra, w, p.absoluta)
-							end
-						end
-					end
-				end
-				if finais.Root and desce > 0 then finais.Root = CFrame.new(0, -desce * math.max(1.2, c.hum.HipHeight), 0) * finais.Root end
+				local finais = Pose.somar(c.pesos, function(nome)
+					local j = c.juntas[nome]
+					if not j then return nil end
+					local atual = j.Transform
+					if c.escrito[nome] and atual == c.escrito[nome] then atual = c.base[nome] end -- o Animator pulou este quadro: não somar duas vezes
+					c.base[nome] = atual
+					return atual
+				end, t, vel, c.hum.HipHeight)
 				for nome, cf in pairs(finais) do
 					c.juntas[nome].Transform = cf
 					c.escrito[nome] = c.juntas[nome].Transform
@@ -248,12 +234,13 @@ function C.iniciar()
 	local function chegou(m)
 		if figuras[m] then return end
 		figuras[m] = { Character = m, UserId = 0, GetAttribute = function(_, k) return m:GetAttribute(k) end }
+		daFigura[figuras[m]] = m
 	end
 	CollectionService:GetInstanceAddedSignal("Reflexo"):Connect(chegou)
 	CollectionService:GetInstanceRemovedSignal("Reflexo"):Connect(function(m)
 		if not figuras[m] then return end
 		largar(figuras[m])
-		figuras[m] = nil
+		daFigura[figuras[m]], figuras[m] = nil, nil
 	end)
 	for _, m in ipairs(CollectionService:GetTagged("Reflexo")) do chegou(m) end
 end

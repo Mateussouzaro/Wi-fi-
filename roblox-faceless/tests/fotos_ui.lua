@@ -192,7 +192,7 @@ local vidros = Instance.new("Model")
 vidros.Parent = workspace
 local function hall(ids, o)
 	limpar()
-	Estado.modo = "LOBBY"
+	Estado.modo, Estado.resumo = "LOBBY", {} -- o que sobrou da foto da partida não aparece no hall
 	EU:SetAttribute("Estado", "lobby")
 	EU:SetAttribute("Voltou", true)
 	EU:SetAttribute("Elevador", nil)

@@ -83,6 +83,8 @@ end
 -- caminho pela rede de salas: centros dos vãos (com folga dos dois lados) e o destino -----------------------------------------
 local function caminho(P, Portas)
 	return function(a, b)
+		-- medido no Roblox: rota de comprimento zero volta "sem caminho"; para dentro de um carro e para certos cantos (PALCO.semRota) também
+		if (a - b).Magnitude < 0.1 or not Planta.livre(b.X, b.Y - 0.5, b.Z, 0.4, 2) or (PALCO.semRota and PALCO.semRota(b)) then return nil end
 		local sa, sb = Planta.sala(a.X, a.Y + 1, a.Z), Planta.sala(b.X, b.Y + 1, b.Z)
 		if not sa or not sb then return nil end
 		Planta.alcance(sa.id, function() return true end) -- garante a rede montada

@@ -160,6 +160,8 @@ local function telasCheias()
 	S.contorno(P.mira, C.noite, 1, 0.5)
 	P.faixas = {}
 	for i = 0, 1 do P.faixas[i + 1] = novo("Frame", cheia, { Name = "Faixa", AnchorPoint = V2(0, i), Position = ESC(0, i), Size = ESC(1, 0), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 4 }) end -- abertura: tarjas de cinema
+	P.tituloFundo = novo("Frame", cheia, { Name = "TituloFundo", AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 0.33, -12 * k), BackgroundColor3 = C.noite, BackgroundTransparency = 1 }) -- véu: lê-se também sobre um lustre aceso
+	novo("UIGradient", P.tituloFundo, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0), NumberSequenceKeypoint.new(0.75, 0), NumberSequenceKeypoint.new(1, 1) }) })
 	P.titulo = S.texto(cheia, "", { Name = "Titulo", AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 0.33, 0), Size = UDim2.new(0.8, 0, 0, 44 * k), Font = F.titulo, TextSize = 34 * k, TextColor3 = C.papel, TextTransparency = 1, TextWrapped = true })
 	P.subtitulo = S.texto(cheia, "", { Name = "Subtitulo", AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 0.33, 46 * k), Size = UDim2.new(0.7, 0, 0, 40 * k), Font = F.maquina, TextSize = 15 * k, TextColor3 = C.papelVelho, TextTransparency = 1, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 	P.escuro = novo("Frame", cheia, { Name = "Escuro", Size = ESC(1, 1), BackgroundColor3 = C.noite, BackgroundTransparency = 1, ZIndex = 20 })
@@ -268,6 +270,9 @@ function Hud.titulo(texto, sub, dur, cor)
 	P.titulo.TextTransparency, P.subtitulo.TextTransparency = 1, 1
 	S.animar(P.titulo, { TextTransparency = 0 }, 0.5)
 	S.animar(P.subtitulo, { TextTransparency = 0 }, 0.9)
+	local w = math.max(S.largura(texto, P.titulo.TextSize, F.titulo), S.largura(P.subtitulo.Text, P.subtitulo.TextSize, F.maquina))
+	P.tituloFundo.Size = UDim2.new(0, w * 1.5 + 60 * k, 0, (P.subtitulo.Text == "" and 68 or 92) * k)
+	S.animar(P.tituloFundo, { BackgroundTransparency = 0.35 }, 0.5)
 end
 
 --- tela preta: alvo 0 (vê o jogo) a 1 (preto) em s segundos; texto opcional no meio
@@ -428,6 +433,7 @@ function Hud.passo(dt, o)
 		tituloAte = 0
 		S.animar(P.titulo, { TextTransparency = 1 }, 0.7)
 		S.animar(P.subtitulo, { TextTransparency = 1 }, 0.5)
+		S.animar(P.tituloFundo, { BackgroundTransparency = 1 }, 0.7)
 	end
 	ultimo.dano = math.max(0, (ultimo.dano or 0) - dt * 0.8)
 	P.perigo.forca(math.max(o.perigo or 0, ultimo.dano, ocupado == "caido" and 0.7 or 0))

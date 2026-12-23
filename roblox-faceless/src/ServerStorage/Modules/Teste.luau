@@ -25,9 +25,13 @@ function Teste.instalar(SS, H)
 		ctx.partida.personagem(f)
 		return true
 	end
+	--- pos fica 3 acima do piso; um corpo R15 de verdade fica na altura dele (quadril + meia raiz: 2,8 a 4,1)
 	function C.mover(id, pos)
+		local ch = falsos[id].Character
+		local hum = ch:FindFirstChildOfClass("Humanoid")
+		if hum and hum.HipHeight > 1 then pos = pos + Vector3.new(0, hum.HipHeight + ch.PrimaryPart.Size.Y / 2 - 3, 0) end
 		ctx.Jogadores.liberar(falsos[id], 1)
-		falsos[id].Character:PivotTo(CFrame.new(pos))
+		ch:PivotTo(CFrame.new(pos))
 		return true
 	end
 	function C.pos(id) return falsos[id].Character:GetPivot().Position end

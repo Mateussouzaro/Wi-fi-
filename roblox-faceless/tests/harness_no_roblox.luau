@@ -2,14 +2,16 @@
 -- check anota, parte isola a falha do próprio teste, ate espera, concluir imprime a linha SMOKE_JSON.
 local HttpService, LogService = game:GetService("HttpService"), game:GetService("LogService")
 local SS, RS = game:GetService("ServerStorage"), game:GetService("ReplicatedStorage")
-local R = { ok = false, checks = {}, erros = {}, harness = {}, log = {}, tempos = {} }
+local R = { ok = false, checks = {}, erros = {}, harness = {}, log = {}, recados = 0, tempos = {} }
 local t0 = os.clock()
 local function check(nome, cond, detalhe)
 	table.insert(R.checks, { nome = nome, ok = cond == true, detalhe = detalhe ~= nil and tostring(detalhe) or nil })
 	print((cond and "ok     " or "FALHOU ") .. nome .. (detalhe ~= nil and (" (" .. tostring(detalhe) .. ")") or ""))
 	return cond
 end
+local emParte = "" -- a parte do teste em curso
 local function parte(nome, f) -- falha do harness não esconde o resto
+	emParte = nome
 	local ok, e = xpcall(f, debug.traceback)
 	R.tempos[nome] = math.floor((os.clock() - t0) * 10) / 10
 	if not ok then
@@ -17,7 +19,22 @@ local function parte(nome, f) -- falha do harness não esconde o resto
 		print("HARNESS " .. nome .. ": " .. tostring(e))
 	end
 end
-LogService.MessageOut:Connect(function(m, t) if t == Enum.MessageType.MessageError and #R.log < 30 then table.insert(R.log, m) end end)
+LogService.MessageOut:Connect(function(m, t)
+	if t ~= Enum.MessageType.MessageError and t ~= Enum.MessageType.MessageWarning then return end
+	R.recados += 1
+	if #R.log < 40 then table.insert(R.log, (t == Enum.MessageType.MessageError and "erro: " or "aviso: ") .. m) end
+end)
+local ouvidos = 0
+--- nenhum erro nem aviso novo, do Roblox ou do jogo, desde a última conferência; esperado = trecho do aviso que o próprio teste provoca
+local function quieto(nome, esperado)
+	task.wait(0.1) -- o recado chega um passo depois
+	local n, primeiro = R.recados - ouvidos, nil
+	for i = ouvidos + 1, #R.log do
+		if esperado and R.log[i]:find(esperado, 1, true) then n -= 1 else primeiro = primeiro or R.log[i] end
+	end
+	ouvidos = R.recados
+	return check(nome, n == 0, n > 0 and n .. " recados: " .. tostring(primeiro):sub(1, 260) or nil)
+end
 local function ate(s, fn)
 	local fim = os.clock() + s
 	repeat
@@ -36,6 +53,54 @@ local function concluir(minimo)
 	return R.ok and 0 or 1
 end
 local Shared, Mods = RS:WaitForChild("Shared"), SS:WaitForChild("Modules")
+--- posição de cada parte de um corpo R15 com as juntas como estão: nesta sessão a física não corre, então a conta usa os anexos reais do
+--- Roblox (em repouso dá o mesmo que o motor) -> { nome = CFrame }
+local function dobrado(m)
+	local filhos, r = {}, {}
+	for _, j in ipairs(m:GetDescendants()) do
+		if j:IsA("AnimationConstraint") and j.Attachment0 and j.Attachment1 then
+			local a = j.Attachment0.Parent
+			filhos[a] = filhos[a] or {}
+			table.insert(filhos[a], { p = j.Attachment1.Parent, cf = j.Attachment0.CFrame * j.Transform * j.Attachment1.CFrame:Inverse() })
+		end
+	end
+	local function anda(p, cf)
+		r[p.Name] = cf
+		for _, f in ipairs(filhos[p] or {}) do anda(f.p, cf * f.cf) end
+	end
+	anda(m.HumanoidRootPart, m.HumanoidRootPart.CFrame)
+	return r
+end
+--- ponto mais baixo de algumas partes de um corpo dobrado -> altura no mundo
+local function pontoBaixo(m, r, nomes)
+	local y = math.huge
+	for _, n in ipairs(nomes) do
+		local cf, p = r[n], m:FindFirstChild(n)
+		if cf and p then y = math.min(y, cf.Y - (math.abs(cf.RightVector.Y) * p.Size.X + math.abs(cf.UpVector.Y) * p.Size.Y + math.abs(cf.LookVector.Y) * p.Size.Z) / 2) end
+	end
+	return y
+end
+--- troca o corpo simples de um jogador falso por um personagem R15 do Roblox, com a raiz presa (quem move é o teste) -> Model
+local function corpoR15(f, descricao)
+	local rig = game:GetService("Players"):CreateHumanoidModelFromDescriptionAsync(descricao or Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15, Enum.AssetTypeVerification.Default)
+	rig.Name = f.Name
+	rig.PrimaryPart = rig:FindFirstChild("HumanoidRootPart")
+	rig.PrimaryPart.Anchored = true
+	rig:PivotTo(f.Character:GetPivot())
+	rig.Parent = workspace
+	f.Character:Destroy()
+	f.Character = rig
+	return rig
+end
+--- altura da sola mais baixa de um personagem R15
+local function sola(m)
+	local y = math.huge
+	for _, n in ipairs({ "LeftFoot", "RightFoot" }) do
+		local p = m:FindFirstChild(n)
+		if p then y = math.min(y, p.Position.Y - (math.abs(p.CFrame.RightVector.Y) * p.Size.X + math.abs(p.CFrame.UpVector.Y) * p.Size.Y + math.abs(p.CFrame.LookVector.Y) * p.Size.Z) / 2) end
+	end
+	return y
+end
 --- O que o motor desenha está onde a planta pensa? Medido nas partes de verdade, porque o mock não erra como o motor (na versão 12 o hotel
 --- inteiro subiu afundado e nenhum teste viu). hotel = o que Modules/Hotel devolve; planta = Planta.montar() dele.
 local function hotelNoLugar(hotel, planta, livres)

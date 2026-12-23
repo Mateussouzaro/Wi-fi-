@@ -497,7 +497,40 @@ function Planta.livre(x, y, z, raio, alto)
 	return true
 end
 
---- esconderijo de um móvel: { tipo, x, y, z (corpo), ex, ey, ez (entrada no piso), fx, fz (para onde olha), ox, oy, oz (olho atrás da fresta) }
+local function sobreMovel(x, y, z) -- y é o tampo de um móvel, e não o piso?
+	for _, c in ipairs(Planta.montar().caixas) do
+		if c.tipo == "movel" and math.abs(c.y + c.sy / 2 - y) < 0.6 then
+			local dx, dz = Planta.girar(x - c.x, z - c.z, -(c.rot or 0))
+			if math.abs(dx) < c.sx / 2 and math.abs(dz) < c.sz / 2 then return true end
+		end
+	end
+	return false
+end
+--- lugares em volta de (x, z) em que um corpo (raio, altura) cabe em pé: na mesma sala (sem parede no meio: cada sala é um retângulo), do mais
+--- perto ao mais longe, separados entre si e no máximo n. y é o piso ali: o ponto pode estar dentro de um móvel, em cima dele ou num canto apertado. chao(x, y, z) -> altura do piso ou nil
+function Planta.aoLado(x, y, z, raio, alto, n, chao)
+	local s, l = Planta.sala(x, y + 1, z), {}
+	if not s then return l end
+	for k = 1, 6 do
+		local r = k * 1.5
+		local voltas = 4 + k * 4
+		for i = 1, voltas do
+			local a = 2 * math.pi * (i + k * 0.5) / voltas
+			local px, pz = x + math.cos(a) * r, z + math.sin(a) * r
+			local novo = Planta.sala(px, y + 1, pz) == s
+			for _, o in ipairs(l) do if (o[1] - px) ^ 2 + (o[3] - pz) ^ 2 < 2.8 ^ 2 then novo = false end end
+			local h = novo and chao(px, y + 1.5, pz)
+			if h and h < y + 1 and h > y - 6 and Planta.livre(px, h, pz, raio, alto) and not sobreMovel(px, h, pz) then
+				table.insert(l, { px, h, pz })
+				if #l >= n then return l end
+			end
+		end
+	end
+	return l
+end
+
+--- esconderijo de um móvel: { tipo, x, y, z (corpo), ex, ey, ez (entrada no piso), fx, fz (para onde olha), ox, oy, oz (olho atrás da fresta),
+---   dx, dz (cama: para onde fica a cabeça de quem deita, ao longo dela) }
 function Planta.esconderijo(o)
 	local arm = o.colisao == "armario"
 	local lados = arm and { { 0, -o.F / 2 - 2.2, 0, -1 } } or { { -o.L / 2 - 2.1, -0.6, -1, 0 }, { o.L / 2 + 2.1, -0.6, 1, 0 }, { 0, -o.F / 2 - 2.1, 0, -1 } }
@@ -513,7 +546,8 @@ function Planta.esconderijo(o)
 				local lx, lz = Planta.girar(o.chave == "armario_metal" and -1.2 or 0, -0.65, o.rot)
 				ox, oy, oz = o.x + lx, o.y + 5, o.z + lz
 			end
-			return { tipo = arm and "armario" or "cama", x = o.x, y = o.y + (arm and 3.2 or 1.15), z = o.z, ex = x, ey = o.y, ez = z, fx = fx, fz = fz, ox = ox, oy = oy, oz = oz }
+			local cx, cz = Planta.girar(0, 1, o.rot)
+			return { tipo = arm and "armario" or "cama", x = o.x, y = o.y + (arm and 3.2 or 1.15), z = o.z, ex = x, ey = o.y, ez = z, fx = fx, fz = fz, ox = ox, oy = oy, oz = oz, dx = cx, dz = cz }
 		end
 	end
 	return nil

@@ -195,5 +195,76 @@ M.acordar()
 local dentro = Vector3.new(-20, 14, -30)
 M.marchar(dentro, 14, 20)
 check(ANDAR(14, function() return (M.pos - dentro).Magnitude < 4 end), "marcha até dentro do quarto fechado")
+-- 10. mandado para onde já está: não pede rota (o Roblox responde "sem caminho" para distância zero) e não conta falha
+local caminhos, falhas = M.diag.caminhos, M.diag.falhas
+M.irPara(M.pos)
+check(M.diag.caminhos == caminhos and M.diag.falhas == falhas and not M.semCaminho and M.destino == M.pos, "já está lá: chegou, sem rota nova nem falha")
+-- 11. altura de avatar de verdade (HumanoidRootPart a 2,8, 3,19 e 4,1 do piso, medido no Roblox): à vista ele corre em linha reta
+local Planta = require(SHARED.Planta)
+local PL = Planta.montar()
+--- parado, olhando para lá, até ver (a ronda é sorteada: solto, às vezes ele vai embora antes)
+local function vigia(s, yaw)
+	return ANDAR(s, function()
+		if M.ia.estado == "CHASE" then return true end
+		M.yaw, M.pausaAte = yaw, ctx.agora() + 0.3
+		return false
+	end)
+end
+for _, alt in ipairs({ 2.8, 3.19, 4.1 }) do
+	IR(A, Vector3.new(0, 14 + alt, -5))
+	por(Vector3.new(19, 14, -5), Vector3.new(0, 14, -5))
+	check(vigia(4, math.rad(90)), "vê quem tem " .. alt .. " de altura")
+	ANDAR(0.8)
+	local rotas, x = M.diag.caminhos, 0
+	for _ = 1, 12 do -- a pessoa corre: em linha reta ele a segue a cada instante, sem esperar rota nova
+		x = x - 1.4
+		IR(A, Vector3.new(x, 14 + alt, -5))
+		ANDAR(0.1)
+	end
+	check(M.ia.estado == "CHASE" and M.pos.X < 10 and M.diag.caminhos == rotas and math.abs(M.destino.X - x) < 1.5, "e persegue em linha reta, sem pedir rota (altura " .. alt .. ")")
+end
+-- 12. o alarme soa dentro do carro: ele não cabe lá, vai até o lado dele
+longe(A)
+for _, c in ipairs(PL.itens) do
+	if string.find(c.chave, "carro") then
+		local dentroDoCarro = Vector3.new(c.x, c.y + 2.5, c.z)
+		por(Vector3.new(112, -14, 20), dentroDoCarro)
+		local antes = M.diag.aoLado
+		J.ruido(dentroDoCarro, Config.MONSTRO.AUDICAO.ALARME, "alarme", 3)
+		local d = function() return (Vector3.new(M.pos.X, 0, M.pos.Z) - Vector3.new(c.x, 0, c.z)).Magnitude end
+		check(ANDAR(14, function() return d() < 8 end) and M.diag.aoLado > antes, c.chave .. " com alarme: ele vai ver (" .. math.floor(d() * 10) / 10 .. " studs)")
+		local fim = M.waypoints[#M.waypoints]
+		check(fim and Planta.livre(fim.X, -14, fim.Z, Config.MONSTRO.PATH.RAIO, 5), "e para onde cabe, ao lado")
+	end
+end
+-- 13. cantos em que o Roblox não dá rota a ele (medidos): quem ele viu correr para lá é alcançado por cima do móvel; em quem não viu, não toca
+for _, c in ipairs({ { "q104", 48, -32, 14 }, { "q107", 67, 11.5, 14 }, { "q106", 52.5, 20.5, 14 }, { "escritorio", -53.5, 42.5, 0 } }) do
+	local canto = Vector3.new(c[2], c[4] + 3.19, c[3])
+	PALCO.semRota = function(b) return (Vector3.new(b.X, 0, b.Z) - Vector3.new(c[2], 0, c[3])).Magnitude < 1.4 end
+	local q = Planta.aoLado(c[2], c[4], c[3], 1.5, 5, 6, function(x, y, z) return ctx.chao(Vector3.new(x, y, z)) end)[1]
+	local boca = Vector3.new(q[1], c[4] + 3.19, q[3]) -- a pessoa está à vista ao lado do canto; ele, no mesmo quarto
+	local s, de = PL.porId[c[1]], nil
+	for x = s.x0 + 2, s.x1 - 2 do
+		for z = s.z0 + 2, s.z1 - 2 do
+			local p = Vector3.new(x, c[4], z)
+			local d = (p + Vector3.new(0, 3.19, 0) - boca).Magnitude
+			if not de and d > 7 and d < 14 and Planta.livre(x, c[4], z, 1.5, 5) and ctx.linha(p + Vector3.new(0, 7.4, 0), boca) then de = p end
+		end
+	end
+	IR(A, boca)
+	por(de, boca)
+	check(vigia(4, M.yaw), c[1] .. ": vê a pessoa ao lado do canto")
+	for k = 1, 4 do
+		IR(A, boca:Lerp(canto, k / 4))
+		ANDAR(0.1)
+	end
+	local pegou = M.diag.pegou
+	check(ANDAR(5, function() return M.diag.pegou > pegou end), c[1] .. ": o canto apertado não é lugar seguro (" .. M.ia.estado .. ")")
+	-- já estava lá quando ele chegou, sem ser visto nem ouvido
+	IR(A, canto)
+	por(de, boca)
+	if not ctx.linha(de + Vector3.new(0, 7.4, 0), canto) then check(not vigia(3, M.yaw), c[1] .. ": quem ele não viu entrar continua escondido") end
+end
+PALCO.semRota = nil
 check(#H.diagnostico.erros == 0, "nenhum erro nos laços: " .. table.concat(H.diagnostico.erros, " | "))
 FIM()
