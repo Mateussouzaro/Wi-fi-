@@ -26,6 +26,14 @@
   "DevTouchCameraMovementMode": [
    "Classic"
   ],
+  "EasingDirection": [
+   "Out"
+  ],
+  "EasingStyle": [
+   "Back",
+   "Elastic",
+   "Quad"
+  ],
   "FillDirection": [
    "Horizontal"
   ],
@@ -38,7 +46,10 @@
    "GothamBold",
    "GothamMedium",
    "IndieFlower",
-   "Merriweather"
+   "JosefinSans",
+   "Merriweather",
+   "RobotoMono",
+   "SpecialElite"
   ],
   "HighlightDepthMode": [
    "AlwaysOnTop",
@@ -53,17 +64,31 @@
   ],
   "KeyCode": [
    "ButtonA",
+   "ButtonB",
    "ButtonL3",
+   "ButtonR2",
+   "ButtonSelect",
    "ButtonStart",
    "ButtonX",
+   "ButtonY",
+   "C",
+   "DPadLeft",
+   "DPadRight",
+   "DPadUp",
    "E",
    "F",
    "KeypadEnter",
+   "Left",
+   "LeftControl",
    "LeftShift",
+   "M",
    "Q",
+   "R",
    "Return",
+   "Right",
    "RightShift",
-   "Space"
+   "Space",
+   "Thumbstick2"
   ],
   "Material": [
    "Air",
@@ -96,6 +121,10 @@
   "ModelStreamingMode": [
    "Atomic",
    "Persistent"
+  ],
+  "MouseBehavior": [
+   "Default",
+   "LockCenter"
   ],
   "NormalId": [
    "Back",
@@ -155,6 +184,10 @@
    "Stretch",
    "Tile"
   ],
+  "ScreenInsets": [
+   "CoreUISafeInsets",
+   "None"
+  ],
   "ScrollingDirection": [
    "X"
   ],
@@ -167,12 +200,16 @@
   "SurfaceType": [
    "Smooth"
   ],
+  "TextTruncate": [
+   "AtEnd"
+  ],
   "TextXAlignment": [
    "Center",
    "Left",
    "Right"
   ],
   "TextYAlignment": [
+   "Center",
    "Top"
   ],
   "UserInputType": [
@@ -238,7 +275,9 @@
   "TextButton",
   "TextChatService",
   "TextLabel",
+  "TextService",
   "Tool",
+  "TweenService",
   "UICorner",
   "UIGradient",
   "UIPadding",
@@ -271,6 +310,7 @@
   "CameraMaxZoomDistance",
   "CameraMinZoomDistance",
   "CameraMode",
+  "CameraOffset",
   "CameraSubject",
   "CameraType",
   "CanBeDropped",
@@ -340,6 +380,7 @@
   "NormalMapContent",
   "ObjectText",
   "Octave",
+  "Offset",
   "OnInvoke",
   "Orientation",
   "OutlineColor",
@@ -374,6 +415,7 @@
   "ScaleType",
   "ScrollingDirection",
   "SeatPart",
+  "SelectionImageObject",
   "Shadows",
   "Shape",
   "ShapeStyle",

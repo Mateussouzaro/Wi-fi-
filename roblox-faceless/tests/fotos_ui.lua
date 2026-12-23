@@ -1,0 +1,143 @@
+-- Telas da interface para as fotos (Story: FACELESS-SISTEMAS): monta a interface de verdade no aparelho de mentira e fotografa cada tela em
+-- 4 celulares e no PC. FILTRO=trecho do nome limita. Desenho: tests/gui_render.js.
+dofile("tests/comum.lua")
+dofile("tests/cliente_mock.lua")
+dofile("tests/ui_layout.lua")
+local FILTRO = os.getenv("FILTRO") or ""
+local TAMANHOS = { { "568x320", 568, 320 }, { "667x375", 667, 375 }, { "800x360", 800, 360 }, { "915x412", 915, 412 }, { "pc", 1280, 720, "teclado" } }
+local Estado, Hud = CLI("Estado"), CLI("Hud")
+
+-- botão de pular do Roblox
+local tg = Instance.new("ScreenGui")
+tg.Name = "TouchGui"
+tg.Parent = PG
+local function pulo(W, H, sim)
+	for _, o in ipairs(tg:GetChildren()) do o:Destroy() end
+	if not sim then return end
+	local s = math.min(W, H) <= 500 and 70 or 120
+	local b = Instance.new("ImageButton")
+	b.Name, b.BackgroundTransparency, b.Image, b.Size = "JumpButton", 1, "", UDim2.fromOffset(s, s)
+	b.Position = s == 70 and UDim2.new(1, -95, 1, -90) or UDim2.new(1, -170, 1, -210)
+	b.Parent = tg
+end
+
+--- fotografa em todos os tamanhos: preparar(W, H) monta a tela depois do HUD
+local function tela(nome, preparar, o)
+	o = o or {}
+	for _, t in ipairs(TAMANHOS) do
+		local n = nome .. "-" .. t[1]
+		if n:find(FILTRO, 1, true) and not (o.so and not o.so[t[1]]) then
+			local toque = t[4] == nil
+			APARELHO(t[4] or "toque", t[2], t[3], 58)
+			Estado.toque = toque
+			pulo(t[2], t[3] - 58, toque)
+			preparar(t[2], t[3])
+			FOTO(n .. (o.fundo and "|" .. o.fundo or ""), { t[2], t[3], topo = 58 })
+		end
+	end
+end
+
+for i, n in ipairs({ "Caio", "Marina", "Leo_2009" }) do NOVO_JOGADOR(600 + i, n) end
+local function resumo(texto, a, b)
+	return { rodada = { fase = "JOGANDO", n = 4, faltam = 0, jogadores = { { id = 501, estado = "vivo", vida = 100 }, { id = 601, estado = "vivo", vida = 100 }, { id = 602, estado = "caido", vida = 0, ate = 31 }, { id = 603, estado = "escondido", vida = 60 } } },
+		capitulo = { etapa = "ENERGIA", texto = texto, a = a, b = b, codigo = { -1, -1, -1 }, portao = 0 }, dif = "insone", agora = 0 }
+end
+local function jogando(o)
+	o = o or {}
+	Estado.modo, Estado.painel = "PARTIDA", nil
+	Estado.resumo = resumo(o.texto or "obj_energia", o.a or 1, o.b or 2)
+	for k, v in pairs({ Estado = "vivo", Vida = o.vida or 100, Folego = o.folego or 64, Bateria = o.bateria or 78, Baterias = o.baterias or 2, Lanterna = o.lanterna ~= false, Agachado = o.agachado == true, Correndo = false, Ar = o.ar or 100 }) do EU:SetAttribute(k, v) end
+	Hud.ocupar(o.ocupado)
+	Hud.respirar(nil)
+	Hud.montar()
+	Hud.mostrarPrompt(o.prompt)
+end
+MOCK_TIME = 0
+tela("hud", function()
+	jogando({ bateria = 55, prompt = { acao = Estado.L("ac_ligar"), objeto = Estado.L("ob_gerador"), tecla = "E", segurar = 3.2 } })
+	Hud.legenda(Estado.L("som_passos_atras"), 5, true)
+	Hud.aviso(Estado.L("achou_fusivel", { quem = "Marina" }))
+	Hud.passo(1 / 60, { perigo = 0 })
+end)
+tela("hud-ferido", function()
+	jogando({ texto = "obj_fuga", vida = 40, folego = 12, bateria = 14, baterias = 0 })
+	Hud.titulo(Estado.L("final"), nil, 5)
+	Hud.passo(1 / 60, { perigo = 0.6 })
+end)
+-- painéis e menus --------------------------------------------------------------------------------------------------------------
+local Paineis, Menus = CLI("Paineis"), CLI("Menus")
+local function limpar()
+	Paineis.fechar()
+	Menus.fecharPrincipal()
+	Hud.visivel(true)
+end
+local function comHud(fn, o)
+	return function(W, H)
+		limpar()
+		jogando(o)
+		fn(W, H)
+	end
+end
+tela("teclado", comHud(function()
+	Estado.resumo.capitulo.codigo = { 3, 7, -1 }
+	Paineis.teclado()
+	local b = PG.Paineis.teclado
+	for _, n in ipairs({ "Tecla_3", "Tecla_7" }) do FIRE(b:FindFirstChild(n, true).Activated) end
+end, { texto = "obj_codigo" }))
+for i = 1, 3 do tela("fita" .. i, comHud(function()
+	RELOGIO = RELOGIO + 1
+	Paineis.fita({ i = i, dur = 9, valor = ({ 3, 7, 5 })[i], n = 4 })
+	RELOGIO = RELOGIO + 4
+	Paineis.passo(0.1)
+end, { texto = "obj_gravacoes", b = 3 })) end
+tela("documento", comHud(function() Paineis.documento("doc_livro") end))
+local Textos = require(SHARED.Textos)
+local SO = { ["800x360"] = true }
+local function emIngles(fn) return function(W, H) Estado.idioma = "en" fn(W, H) Estado.idioma = "pt" end end
+for _, id in ipairs(Textos.DOCS) do
+	tela("papel-" .. id, comHud(function() Paineis.documento(id) end), { so = SO })
+	tela("papel-en-" .. id, emIngles(comHud(function() Paineis.documento(id) end)), { so = SO })
+end
+tela("documento-maquina", comHud(function() Paineis.documento("doc_gerente") end))
+tela("vitoria", function()
+	limpar()
+	jogando({ ocupado = "fora" })
+	Estado.resumo.rodada.fimAte = 18
+	Hud.visivel(false)
+	Paineis.resultado({ resultado = "vitoria", fugiu = true, total = 63, linhas = { { chave = "premio_fuga", valor = 25 }, { chave = "premio_tempo", valor = 10 }, { chave = "premio_sem_cair", valor = 8 }, { chave = "premio_objetivos", valor = 18 }, { chave = "premio_docs", valor = 2 } }, tempo = 743, n = 4, fugiram = 4 })
+end)
+tela("derrota", function()
+	limpar()
+	jogando({ ocupado = "fora" })
+	Estado.resumo.rodada.fimAte = 18
+	Hud.visivel(false)
+	Paineis.resultado({ resultado = "derrota", fugiu = false, total = 13, linhas = { { chave = "premio_tentativa", valor = 4 }, { chave = "premio_objetivos", valor = 9 } }, tempo = 512, n = 2, fugiram = 0 })
+end)
+local function noLobby()
+	limpar()
+	Estado.modo = "LOBBY"
+	Hud.visivel(false)
+	EU:SetAttribute("Docs", "doc_livro,doc_noivos,doc_desenho,doc_espelhos")
+end
+tela("menu", function() noLobby() Menus.principal() end)
+tela("config", function() noLobby() Menus.principal() Menus.config(true) end)
+tela("ajuda", function() noLobby() Menus.principal() Menus.ajuda(true) end)
+tela("arquivo", function() noLobby() Menus.principal() Menus.arquivo(true, "doc_noivos") end)
+tela("pausa", comHud(function() Menus.pausa() end))
+for _, id in ipairs({ "principal", "config", "ajuda", "pausa" }) do
+	tela("en-" .. id, emIngles(function() noLobby() if id ~= "pausa" then Menus.principal() else Estado.modo = "PARTIDA" end if id ~= "principal" then Menus[id](true) end end), { so = SO })
+end
+tela("en-hud", emIngles(function()
+	limpar()
+	jogando({ bateria = 55, prompt = { acao = "Place fuses", objeto = "Fuse box", tecla = "E", segurar = 3.2 } })
+	Hud.legenda(Estado.L("som_sussurro"), 5, true)
+end), { so = SO })
+tela("en-teclado", emIngles(comHud(function() Paineis.teclado() PG.Paineis.teclado:FindFirstChild("Tecla_3", true) end)), { so = SO })
+for i = 1, 3 do tela("en-fita" .. i, emIngles(comHud(function() Paineis.fita({ i = i, dur = 9, valor = 5, n = 4 }) end)), { so = SO }) end
+tela("en-derrota", emIngles(function()
+	limpar()
+	jogando({ ocupado = "fora" })
+	Hud.visivel(false)
+	Paineis.resultado({ resultado = "derrota", fugiu = false, total = 13, linhas = { { chave = "premio_tentativa", valor = 4 }, { chave = "premio_objetivos", valor = 9 } }, tempo = 512, n = 2, fugiram = 1 })
+end), { so = SO })
+FOTOS_IMPRIMIR()

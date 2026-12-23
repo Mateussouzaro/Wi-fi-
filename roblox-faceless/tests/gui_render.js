@@ -1,82 +1,88 @@
-// Capturas da interface da pesca (Story: WILD-PESCA): node tests/gui_render.js [filtro]   (da pasta do projeto)
-// Roda tests/test_pesca_ui.lua no mock (layout igual ao do Roblox: Size/Position/AnchorPoint, UIScale, listas, grades, rolagem),
-// desenha as caixas no Chromium (cantos, contornos, degradês multiplicados, fonte itálica pesada, emoji, recorte) sobre
-// a foto da rua (roube-mapa-rua.png) e grava production/qa/evidence/roube-ui-<tela>-<celular|pc>.png.
-// G3: SHOTS=tests/shots_g3.lua PREFIXO=roube-v2-g3- node tests/gui_render.js  (painéis das barracas e álbum).
-// Pipeline adaptado de roblox-fazenda-amiga/tests/gui_render.js. Aproximação: a fonte é Inter (a do jogo é GothamSSm).
-const { chromium } = require('playwright');
+// Fotos aproximadas da interface do FACELESS (Story: FACELESS-SISTEMAS): node tests/gui_render.js [filtro]
+// Roda tests/fotos_ui.lua no mock (a interface de verdade, montada pelos módulos do cliente), desenha as caixas no Chromium e grava
+// production/qa/evidence/faceless-ui-<tela>-<tamanho>.png. Acusa todo texto que não cabe na própria caixa ("ESTOURO") e termina com erro.
+// Aproximação: fontes do pacote npm @fontsource (FONTES=pasta) no lugar das do Roblox; altura da linha = TextSize, como no Roblox.
+const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright');
 const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
-const raiz = path.join(__dirname, '..');
-const saida = path.join(raiz, '../production/qa/evidence');
-const filtro = process.argv[2] || '';
-execSync('python3 -I tests/luau2lua.py src tests/_lua', { cwd: raiz });
-const txt = execSync('node tests/run_t.js ' + (process.env.SHOTS || 'tests/test_pesca_ui.lua'), { cwd: raiz, maxBuffer: 1 << 30 }).toString();
-// FUNDO=arquivo.png troca a foto de fundo; IMAGENS="id=arquivo.png,..." desenha ImageLabels com rbxassetid://id
-// (ScaleType Crop = cover, Fit = contain, senão esticada). Tela de carregamento (WILD-MARKETING):
-// SHOTS=tests/test_carregamento.lua PREFIXO=wild-carregamento IMAGENS=124584692262924=marketing/capa/miniatura_1.png node tests/gui_render.js
-const fundoPng = process.env.FUNDO ? path.resolve(raiz, process.env.FUNDO) : path.join(saida, 'wild-fatia-doca.png');
-const dataUrl = f => `data:image/png;base64,${fs.readFileSync(f).toString('base64')}`;
-const IMAGENS = {};
-for (const par of (process.env.IMAGENS || '').split(',').filter(Boolean)) { const [id, arq] = par.split('='); IMAGENS[id] = dataUrl(path.resolve(raiz, arq)); }
-const fundo = fs.existsSync(fundoPng) ? `url(data:image/png;base64,${fs.readFileSync(fundoPng).toString('base64')}) center/cover` : 'linear-gradient(#7fb0e0,#4a7a40)';
+const raiz = path.join(__dirname, '..'), saida = process.env.SAIDA || path.join(raiz, '../production/qa/evidence');
+const filtro = process.argv[2] || '', FONTES = process.env.FONTES || '/tmp/faceless-fontes';
+const b64 = (f, t) => `data:${t};base64,${fs.readFileSync(f).toString('base64')}`;
+if (!process.env.SEM_CONVERTER) execSync('bash tests/converter.sh', { cwd: raiz });
+let txt;
+try { txt = execSync(`node tests/run_t.js ${process.env.SHOTS || 'tests/fotos_ui.lua'}`, { cwd: raiz, maxBuffer: 1 << 30, env: { ...process.env, FILTRO: filtro } }).toString(); }
+catch (e) { console.log(String(e.stdout).replace(/@@FOTO@@.*?@@FIM@@/gs, '').slice(0, 3000)); process.exit(1); }
+// fonte do Roblox -> [família, pasta, soma das medidas verticais (altura da linha / tamanho do em), pesos]
+const FAM = { Bodoni: ['Bodoni Moda', 'bodoni-moda', 1.525], JosefinSans: ['Josefin Sans', 'josefin-sans', 1.0], SpecialElite: ['Special Elite', 'special-elite', 1.0], IndieFlower: ['Indie Flower', 'indie-flower', 1.459], RobotoMono: ['Roboto Mono', 'roboto-mono', 1.319] };
+let css = '*{box-sizing:border-box}';
+for (const [, [nome, pasta]] of Object.entries(FAM)) {
+  const f = path.join(FONTES, 'node_modules/@fontsource', pasta, 'files', `${pasta}-latin-400-normal.woff2`);
+  if (fs.existsSync(f)) css += `@font-face{font-family:'${nome}';src:url(${b64(f, 'font/woff2')})}`; else console.log('sem a fonte', f);
+}
+// imagens: ids -> arquivos locais (texturas do hotel e quadros)
+const IMG = {};
+const mat = JSON.parse(fs.readFileSync(path.join(raiz, 'assets/materiais/materiais.json')));
+for (const [k, m] of Object.entries(mat.materiais)) { const f = path.join(raiz, 'assets/materiais/tex', `${k}_cor.png`); if (m.cor && fs.existsSync(f)) IMG[m.cor] = f; }
+const arqImagens = path.join(raiz, 'assets/modelos/imagens.json');
+if (fs.existsSync(arqImagens)) for (const [k, id] of Object.entries(JSON.parse(fs.readFileSync(arqImagens)))) for (const e of ['png', 'jpg']) { const f = path.join(raiz, 'assets/modelos/imagens', `${k}.${e}`); if (fs.existsSync(f)) IMG[id] = f; }
+const cache = {};
+const url = id => { if (!IMG[id]) return null; return cache[id] ||= b64(IMG[id], IMG[id].endsWith('png') ? 'image/png' : 'image/jpeg'); };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const rgba = (c, a) => c.replace('rgb(', 'rgba(').replace(')', `,${a.toFixed(3)})`);
-const PESO = { 'FontWeight.Heavy': 900, 'FontWeight.Bold': 700, 'FontWeight.Medium': 500 };
+const grau = b => `${90 + (b.gr || 0)}deg`;
+const desvio = (b, t) => t * 100 + (b.go ? (Math.abs(b.gr || 0) % 180 === 90 ? b.go[1] : b.go[0]) * 100 : 0);
 function caixa(b) {
-  const a = 1 - (b.bt ?? 0);
-  let st = `position:absolute;left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;box-sizing:border-box;`;
-  if (b.rot) st += `transform:rotate(${b.rot}deg);`;
-  if (b.cr) st += `border-radius:${b.cr}px;`;
-  const texto = b.tx !== undefined;
-  const gradTexto = texto && b.g && a < 0.01;
-  if (b.gt && b.bg) {
-    st += `background-image:linear-gradient(${90 + (b.gr ?? 0)}deg,${b.gt.map(([t, v]) => `${rgba(b.bg, a * (1 - v))} ${t * 100}%`).join(',')});`;
-  } else if (a > 0.001 && b.bg) {
-    st += `background-color:${rgba(b.bg, a)};`;
-    if (b.g) st += `background-image:linear-gradient(${90 + b.g.r}deg,${b.g.p.map(([t, c]) => `${c} ${t * 100}%`).join(',')});background-blend-mode:multiply;`;
+  const a = 1 - b.bt, estilo = [`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`];
+  if (b.rot) estilo.push(`transform:rotate(${b.rot}deg)`);
+  if (b.cr) estilo.push(`border-radius:${b.cr}px`);
+  if (b.clip) estilo.push('overflow:hidden');
+  if (b.op !== undefined) estilo.push(`opacity:${b.op}`);
+  const gc = b.gc && `linear-gradient(${grau(b)},${b.gc.map(([t, c]) => `${c} ${desvio(b, t)}%`).join(',')})`;
+  if (a > 0.001 && b.bg) {
+    if (b.gt) estilo.push(`background-image:linear-gradient(${grau(b)},${b.gt.map(([t, v]) => `${rgba(b.bg, a * (1 - v))} ${desvio(b, t)}%`).join(',')})`);
+    else estilo.push(`background-color:${rgba(b.bg, a)}`);
+    if (gc && !b.gt && a > 0.99) estilo.push(`background-image:${gc};background-blend-mode:multiply`);
   }
-  if (b.st && !b.st.txt && b.st.a > 0.01) st += `box-shadow:0 0 0 ${b.st.t}px ${rgba(b.st.c, b.st.a)};`;
-  let inner = '';
-  const id = b.im && (b.im.match(/(\d+)$/) || [])[1];
-  if (id && IMAGENS[id]) {
-    const tam = b.sc === 'ScaleType.Crop' ? 'cover' : b.sc === 'ScaleType.Fit' ? 'contain' : '100% 100%';
-    inner = `<div style="position:absolute;inset:0;background:url(${IMAGENS[id]}) center/${tam} no-repeat;opacity:${1 - (b.it || 0)};border-radius:inherit"></div>`;
+  if (b.st && !b.st.txt && b.st.a > 0.01) estilo.push(`box-shadow:0 0 0 ${b.st.t}px ${rgba(b.st.c, b.st.a)}`);
+  let dentro = '';
+  const id = b.im && (b.im.match(/(\d+)$/) || [])[1], u = id && url(id);
+  if (u) {
+    const tile = b.sc.includes('Tile') && b.ti, tam = tile ? `${b.ti[0]}px ${b.ti[1]}px` : b.sc.includes('Crop') ? 'cover' : b.sc.includes('Fit') ? 'contain' : '100% 100%';
+    dentro += `<div style="inset:0;opacity:${1 - b.it};border-radius:inherit;background-color:${b.ic};background-image:${gc ? gc + ',' : ''}url(${u});background-size:${gc ? 'auto,' : ''}${tam};background-position:${tile ? '0 0' : 'center'};background-repeat:${tile ? 'repeat' : 'no-repeat'};background-blend-mode:multiply"></div>`;
+  } else if (id) console.log('imagem sem arquivo local:', id, b.n);
+  if (b.tx !== undefined) {
+    const fam = FAM[(b.tf || '').replace('Font.', '')] || FAM.JosefinSans;
+    const al = b.xa.includes('Left') ? 'flex-start' : b.xa.includes('Right') ? 'flex-end' : 'center', va = b.ya.includes('Top') ? 'flex-start' : b.ya.includes('Bottom') ? 'flex-end' : 'center';
+    const nome = `font-family:'${fam[0]}';font-size:${b.ts / fam[2]}px;line-height:${b.ts * b.lh}px;color:${rgba(b.tc, 1 - b.tt)};text-align:${al === 'center' ? 'center' : al === 'flex-end' ? 'right' : 'left'};white-space:${b.wr ? 'pre-wrap' : 'pre'}`;
+    let extra = b.tk ? `;text-shadow:0 0 2px ${rgba(b.tk[0], b.tk[1])},0 0 3px ${rgba(b.tk[0], b.tk[1])}` : '';
+    if (b.st && b.st.txt) extra += `;-webkit-text-stroke:${b.st.t * 2}px ${rgba(b.st.c, b.st.a)};paint-order:stroke fill`;
+    if (b.gt) extra += `;-webkit-mask-image:linear-gradient(${grau(b)},${b.gt.map(([t, v]) => `rgba(0,0,0,${1 - v}) ${desvio(b, t)}%`).join(',')})`;
+    if (b.tr) extra += ';overflow:hidden;text-overflow:ellipsis;max-width:100%';
+    dentro += `<div style="inset:0;display:flex;align-items:${va};justify-content:${al}"><span class="${b.tr || b.tt > 0.95 ? '' : 't'}" data-n="${esc(b.n)}" style="${nome}${extra}">${esc(b.tx)}</span></div>`;
   }
-  if (texto) {
-    const ja = b.xa === 'TextXAlignment.Left' ? 'flex-start' : b.xa === 'TextXAlignment.Right' ? 'flex-end' : 'center';
-    let ts = `display:flex;align-items:center;justify-content:${ja};text-align:${ja === 'center' ? 'center' : ja === 'flex-end' ? 'right' : 'left'};`;
-    ts += `font-family:Inter,'Noto Color Emoji',sans-serif;font-size:${b.ts}px;font-weight:${PESO[b.fw] || 700};font-style:${b.fi ? 'italic' : 'normal'};`;
-    ts += `color:${rgba(b.tc, 1 - (b.tt || 0))};line-height:1.12;white-space:${b.wr ? 'normal' : 'nowrap'};width:100%;height:100%;`;
-    if (b.ys === 'TextYAlignment.Top') ts += 'align-items:flex-start;';
-    if (b.st && b.st.txt) ts += `-webkit-text-stroke:${b.st.t * 2}px ${rgba(b.st.c, b.st.a)};paint-order:stroke fill;`;
-    let span = esc(b.tx);
-    if (gradTexto) span = `<span style="background-image:linear-gradient(${90 + b.g.r}deg,${b.g.p.map(([t, c]) => `${c} ${t * 100}%`).join(',')});-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding:0 .08em">${span}</span>`;
-    inner = `<div style="${ts}">${span}</div>`;
-  }
-  let html = `<div style="${st}">${inner}</div>`;
-  if (b.clip) html = `<div style="position:absolute;left:${b.clip[0]}px;top:${b.clip[1]}px;width:${b.clip[2]}px;height:${b.clip[3]}px;overflow:hidden"><div style="position:absolute;left:${-b.clip[0]}px;top:${-b.clip[1]}px">${html}</div></div>`;
-  return html;
+  return `<div style="${estilo.join(';')}">${dentro}${b.c.map(caixa).join('')}${b.rola ? '<div style="right:0;top:0;width:5px;height:40%;background:#5c4020;border-radius:3px"></div>' : ''}</div>`;
 }
+const fundoArq = f => { const p = path.isAbsolute(f) ? f : path.join(raiz, '../production/qa/evidence', f); return fs.existsSync(p) ? `linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url(${b64(p, p.endsWith('png') ? 'image/png' : 'image/jpeg')}) center/cover` : '#0c090b'; };
 (async () => {
   const br = await chromium.launch();
-  const re = /@@FOTO@@([^@]+)@@(\d+)@@(\d+)@@(.*?)@@FIM@@/gs;
-  let m, n = 0;
-  while ((m = re.exec(txt))) {
-    const [, nome, W, H, json] = m;
+  const page = await br.newPage({ deviceScaleFactor: 2 });
+  let n = 0, estouros = 0;
+  for (const m of txt.matchAll(/@@FOTO@@([^@]+)@@(.*?)@@FIM@@/gs)) {
+    const [nome, fundo] = m[1].split('|');
     if (filtro && !nome.includes(filtro)) continue;
-    const telas = JSON.parse(json);
-    const page = await br.newPage({ viewport: { width: +W, height: +H }, deviceScaleFactor: +W < 1000 ? 2 : 1 });
-    let html = `<html><body style="margin:0;width:${W}px;height:${H}px;position:relative;overflow:hidden;background:${nome === 'placar' ? '#0a1030' : fundo}">`;
-    for (const t of telas) for (const b of t) html += caixa(b);
-    html += '</body></html>';
-    await page.setContent(html);
+    const f = JSON.parse(m[2]);
+    await page.setViewportSize({ width: f.W, height: f.H });
+    const barra = `<div style="left:16px;top:7px;width:44px;height:44px;border-radius:50%;background:rgba(18,18,21,.7);border:1px solid rgba(255,255,255,.18)"></div><div style="left:72px;top:7px;width:44px;height:44px;border-radius:50%;background:rgba(18,18,21,.7);border:1px solid rgba(255,255,255,.18)"></div>`;
+    await page.setContent(`<style>${css} div{position:absolute}</style><body style="margin:0;width:${f.W}px;height:${f.H}px;overflow:hidden;position:relative;background:${fundoArq(fundo || 'faceless-kit-saguao.jpg')}">${f.telas.map(t => `<div style="left:${t.x}px;top:${t.y}px;right:${t.x}px;bottom:0">${t.c.map(caixa).join('')}</div>`).join('')}${barra}</body>`);
     await page.evaluate(() => document.fonts.ready);
-    const arq = path.join(saida, `${process.env.PREFIXO ?? 'wild-pesca-'}${nome}.png`);
+    const ruins = await page.evaluate(() => [...document.querySelectorAll('span.t')].filter(s => { const c = s.parentElement; return s.offsetWidth > c.offsetWidth + 1.5 || s.offsetHeight > c.offsetHeight + Math.max(3, parseFloat(getComputedStyle(s).lineHeight) * 0.3); }).map(s => `${s.dataset.n}: "${s.textContent.slice(0, 50)}" ${s.offsetWidth}x${s.offsetHeight} em ${s.parentElement.offsetWidth}x${s.parentElement.offsetHeight}`));
+    for (const r of ruins) { estouros++; console.log('ESTOURO', nome, r); }
+    const arq = path.join(saida, `faceless-ui-${nome}.png`);
     await page.screenshot({ path: arq });
-    await page.close();
     n++;
-    console.log('gravou', path.relative(raiz, arq));
+    console.log('gravou', path.basename(arq));
   }
   await br.close();
-  if (!n) { console.log(txt.slice(-3000)); process.exit(1); }
+  if (!n) { console.log(txt.slice(-4000)); process.exit(1); }
+  console.log(`${n} fotos, ${estouros} textos que não cabem`);
+  process.exit(estouros ? 2 : 0);
 })();

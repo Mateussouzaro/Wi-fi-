@@ -15,6 +15,8 @@ T.TEXTOS = {
 	intro_2 = { "Vocês entraram em {n}…", "{n} of you walked in…" }, intro_2_so = { "Você entrou só…", "You walked in alone…" },
 	intro_3 = { "…mas {m} vão sair.", "…but {m} will walk out." },
 	fim_conta = { "Entraram: {a}.   Saíram: {b}.", "Walked in: {a}.   Walked out: {b}." },
+	conta_titulo = { "CONTA DO HÓSPEDE", "GUEST BILL" }, conta_tempo = { "Tempo no hotel", "Time in the hotel" }, conta_dif = { "Diária", "Room rate" }, continuar = { "Voltar ao jogo", "Back to the game" },
+	sair_certeza = { "Sair agora? A partida continua sem você.", "Leave now? The match goes on without you." },
 	n_1 = { "um", "One" }, n_2 = { "dois", "Two" }, n_3 = { "três", "Three" }, n_4 = { "quatro", "Four" }, n_5 = { "cinco", "Five" },
 
 	-- objetivos
@@ -43,7 +45,7 @@ T.TEXTOS = {
 
 	-- legendas de som (para quem joga sem som)
 	som_batidas = { "[batidas numa porta trancada]", "[knocking on a locked door]" }, som_passos_atras = { "[passos atrás de você]", "[footsteps behind you]" }, som_sussurro = { "[alguém sussurra o seu nome]", "[someone whispers your name]" }, som_estatica = { "[estática de TV]", "[TV static]" },
-	som_elevador_ding = { "[sino do elevador]", "[elevator bell]" }, som_grito = { "[ele viu alguém]", "[it saw someone]" }, som_porta = { "[uma porta range]", "[a door creaks]" }, som_telefone = { "[telefone tocando]", "[telephone ringing]" }, som_perto = { "[respiração pesada, perto]", "[heavy breathing, close]" }, som_gerador = { "[gerador ligando]", "[generator starting]" },
+	som_elevador_ding = { "[sino do elevador]", "[elevator bell]" }, som_grito = { "[ele viu alguém]", "[it saw someone]" }, som_porta = { "[uma porta range]", "[a door creaks]" }, som_telefone = { "[telefone tocando]", "[telephone ringing]" }, som_perto = { "[respiração pesada, perto]", "[heavy breathing, close]" }, som_alarme_carro = { "[alarme de carro]", "[car alarm]" }, som_armario = { "[um armário se abre]", "[a wardrobe opens]" }, som_perseguicao = { "[passos descalços, correndo]", "[bare feet, running]" }, som_gerador = { "[gerador ligando]", "[generator starting]" },
 
 	-- telefone e relógio
 	tel_mudo = { "Mudo. Mas alguém respira do outro lado.", "Dead line. But someone is breathing on the other end." }, tel_1 = { "“Recepção? Tem alguém no meu quarto usando a minha voz.”", "“Front desk? Someone in my room is using my voice.”" }, tel_2 = { "“Conte de novo. Conte de novo. Conte de novo.”", "“Count again. Count again. Count again.”" },
@@ -67,6 +69,7 @@ T.TEXTOS = {
 
 	-- teclado do elevador e fitas
 	tec_titulo = { "ELEVADOR 2", "ELEVATOR 2" }, tec_dica = { "Três fitas. Três números.", "Three tapes. Three numbers." }, tec_errado = { "CÓDIGO ERRADO", "WRONG CODE" }, tec_limpar = { "Limpar", "Clear" }, tec_ok = { "OK", "OK" }, tec_faltam = { "Você ainda não tem os três números", "You don't have all three numbers yet" },
+	tec_numeros = { "ANOTADO", "WRITTEN DOWN" }, cam_sinal = { "SEM SINAL", "NO SIGNAL" }, cam_saguao = { "SAGUÃO", "LOBBY" }, cam_corredor = { "1º ANDAR", "1ST FLOOR" }, cam_quarto = { "QUARTO 104", "ROOM 104" }, cam_geradores = { "GERADORES", "GENERATORS" }, cam_garagem = { "GARAGEM", "GARAGE" }, cam_seguranca = { "SEGURANÇA", "SECURITY" },
 	fita_n = { "FITA {i}", "TAPE {i}" }, fita_1_a = { "SAGUÃO · 14/11/1997", "LOBBY · 11/14/1997" }, fita_1_b = { "O relógio do saguão parou às {v}. Foi quando ele assinou o livro.", "The lobby clock stopped at {v}. That is when it signed the register." },
 	fita_2_a = { "1º ANDAR · 14/11/1997", "1ST FLOOR · 11/14/1997" }, fita_2_b = { "Quarto 10{v}. A porta abriu por dentro. Não havia hóspede.", "Room 10{v}. The door opened from the inside. There was no guest." },
 	fita_3_a = { "SAGUÃO · HOJE", "LOBBY · TODAY" }, fita_3_b = { "Esta é desta noite. Conte quem entrou… conte de novo: {v}.", "This one is from tonight. Count who came in… count again: {v}." }, fita_anotou = { "Número {i} anotado: {v}", "Number {i} written down: {v}" }, fita_perdeu = { "A fita parou. Ninguém estava olhando.", "The tape stopped. No one was watching." },
@@ -78,7 +81,7 @@ T.TEXTOS = {
 	cap_1 = { "Check-in", "Check-in" }, cap_2 = { "Serviço de quarto", "Room service" }, cap_3 = { "O décimo terceiro hóspede", "The thirteenth guest" }, cap_4 = { "Abaixo do subsolo", "Below the basement" }, cap_5 = { "Check-out", "Check-out" },
 
 	-- configurações
-	cf_titulo = { "CONFIGURAÇÕES", "SETTINGS" }, cf_idioma = { "Idioma", "Language" }, cf_qualidade = { "Gráficos", "Graphics" }, cf_balanco = { "Balanço da câmera", "Camera sway" }, cf_reduzir = { "Reduzir clarões e sustos", "Reduce flashes and scares" }, cf_legendas = { "Legendas", "Subtitles" }, cf_volume = { "Volume", "Volume" }, cf_musica = { "Música", "Music" }, cf_sensibilidade = { "Sensibilidade", "Sensitivity" },
+	cf_titulo = { "CONFIGURAÇÕES", "SETTINGS" }, cf_idioma = { "Idioma", "Language" }, cf_qualidade = { "Gráficos", "Graphics" }, cf_balanco = { "Balanço da câmera", "Camera sway" }, cf_reduzir = { "Reduzir clarões e sustos", "Reduce flashes and scares" }, cf_sons = { "Reduzir sons altos", "Reduce loud sounds" }, cf_legendas = { "Legendas", "Subtitles" }, cf_volume = { "Volume", "Volume" }, cf_musica = { "Música", "Music" }, cf_sensibilidade = { "Sensibilidade", "Sensitivity" },
 	cf_voz = { "Microfone: ele ouve você", "Microphone: it hears you" }, cf_voz_d = { "Opcional. Só o volume, de 0 a 3, sai do aparelho. Nada é gravado.", "Optional. Only a loudness level from 0 to 3 leaves your device. Nothing is recorded." }, cf_voz_nao = { "Voz indisponível nesta conta ou aparelho.", "Voice is not available on this account or device." },
 	op_auto = { "Automático", "Automatic" }, op_pt = { "Português", "Português" }, op_en = { "English", "English" }, op_baixa = { "Baixa", "Low" }, op_media = { "Média", "Medium" }, op_alta = { "Alta", "High" }, op_ultra = { "Ultra", "Ultra" }, op_baixo = { "Suave", "Subtle" }, op_normal = { "Normal", "Normal" }, op_desligado = { "Desligado", "Off" },
 
@@ -97,7 +100,7 @@ T.TEXTOS = {
 	doc_jornalista = { "Bloco de anotações", "Notebook" }, doc_jornalista_t = { "Terceira noite. Ele desiste rápido demais. Ouvi os passos indo embora e saí. Os passos tinham ido. Ele não.", "Third night. It gives up too quickly. I heard the footsteps leave and came out. The footsteps had left. It hadn't." },
 	doc_ultima_noite = { "Papel de parede arranhado", "Scratched wallpaper" }, doc_ultima_noite_t = { "A luz não assusta ele. A luz mostra onde a gente está. Apaguei a lanterna e ele passou a um palmo de mim. Tinha cheiro de mala fechada.", "Light doesn't scare it. Light shows it where we are. I turned off my flashlight and it passed a hand's width from me. It smelled like a closed suitcase." },
 	doc_espelhos = { "Pedido à camareira", "Note to housekeeping" }, doc_espelhos_t = { "Por favor, cubram todos os espelhos do 108. Um dos reflexos chega atrasado. Ontem ele nem veio: ficou do lado de cá.", "Please cover every mirror in 108. One of the reflections arrives late. Yesterday it didn't come at all: it stayed on this side." },
-	arq_falta = { "Ainda não encontrado", "Not found yet" }, arq_conta = { "{a} de {b} papéis", "{a} of {b} papers" },
+	arq_escolha = { "Escolha um papel da lista.", "Pick a paper from the list." }, arq_falta = { "Ainda não encontrado", "Not found yet" }, arq_conta = { "{a} de {b} papéis", "{a} of {b} papers" },
 
 	-- loja e imitação (desligadas)
 	loja_vazia = { "A loja do hotel ainda está fechada.", "The hotel shop is still closed." }, imita_rotulo = { "MENSAGEM DO JOGO", "GAME MESSAGE" }, imita_1 = { "aqui, achei um fusível", "over here, I found a fuse" }, imita_2 = { "pode vir, ele já foi", "come on, it's gone" }, imita_3 = { "fica perto de mim", "stay close to me" },

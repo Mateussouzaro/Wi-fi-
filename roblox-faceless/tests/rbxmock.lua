@@ -894,3 +894,17 @@ function Inst.GetTagged(_, t)
 end
 function Inst.GetInstanceAddedSignal(_, t) return sinalTag(TAG_ADD, t) end
 function Inst.GetInstanceRemovedSignal(_, t) return sinalTag(TAG_DEL, t) end
+-- cliente: propriedades conferidas no API-Dump e sinais que só o aparelho tem (tests/cliente_mock.lua usa)
+for _, k in ipairs({ "TouchTap", "MenuClosed", "CharacterRemoving", "SelectionGained", "Loaded", "Idled", "PlaybackLoudnessChanged" }) do EVENTS[k] = true end
+for w in string.gmatch("LocaleId MembershipType ReplicationFocus DevComputerMovementMode DevTouchMovementMode", "%S+") do VALID.Player[w] = true end
+VALID.Camera.Focus = true
+for w in string.gmatch("Volume Playing EmitterSize PlaybackRegionsEnabled PlayOnRemove TimeLength IsLoaded PlaybackLoudness AudioContent", "%S+") do VALID.Sound[w] = true end
+VALID.CompressorSoundEffect = set(COMMON .. "Attack GainMakeup Ratio Release SideChain Threshold Enabled Priority")
+VALID.PitchShiftSoundEffect = set(COMMON .. "Octave Enabled Priority")
+VALID.TextButton.Modal, VALID.UIStroke.ZIndex, VALID.UIStroke.StrokeSizingMode, VALID.UIStroke.BorderStrokePosition = true, true, true, true
+-- UDim2 soma, subtrai e interpola
+local U2 = {}
+U2.__add = function(a, b) return UDim2.new(a.X.Scale + b.X.Scale, a.X.Offset + b.X.Offset, a.Y.Scale + b.Y.Scale, a.Y.Offset + b.Y.Offset) end
+U2.__sub = function(a, b) return UDim2.new(a.X.Scale - b.X.Scale, a.X.Offset - b.X.Offset, a.Y.Scale - b.Y.Scale, a.Y.Offset - b.Y.Offset) end
+local novoU2 = UDim2.new
+UDim2.new = function(...) return setmetatable(novoU2(...), U2) end

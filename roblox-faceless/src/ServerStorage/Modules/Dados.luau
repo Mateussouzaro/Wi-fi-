@@ -31,6 +31,10 @@ function Dados.criar(ctx)
 		plr:SetAttribute("Fichas", d.fichas)
 		plr:SetAttribute("Fugas", d.fugas)
 		plr:SetAttribute("Salvo", s.lido)
+		local docs = {}
+		for k in pairs(d.docs) do table.insert(docs, k) end
+		table.sort(docs)
+		plr:SetAttribute("Docs", table.concat(docs, ",")) -- o arquivo do hotel no menu
 	end
 
 	--- carrega (nunca trava o jogo: sem resposta, começa do padrão e tenta somar depois)
