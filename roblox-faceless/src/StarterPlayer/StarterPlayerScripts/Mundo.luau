@@ -9,6 +9,7 @@ local Planta = require(Shared:WaitForChild("Planta"))
 local Visibilidade = require(Shared:WaitForChild("Visibilidade"))
 local Art = require(Shared:WaitForChild("Articulacoes"))
 local Ids = require(Shared:WaitForChild("Ids"))
+local Textos = require(Shared:WaitForChild("Textos"))
 local Estado = require(script.Parent:WaitForChild("Estado"))
 local S = require(script.Parent:WaitForChild("Estilo"))
 local V, novo = Config.VISTA, S.novo
@@ -285,6 +286,14 @@ local function atualizarTelas(agora)
 	end
 end
 
+local placas = {}
+local function placa(p)
+	placas[p] = true
+	local t = p:FindFirstChildWhichIsA("TextLabel", true)
+	local pt = p:GetAttribute("Placa")
+	if t and pt then t.Text = Estado.idioma == "pt" and pt or Textos.PLACAS[pt] or pt end
+end
+
 local contagem = 0
 --- cada quadro
 function M.passo(dt)
@@ -339,6 +348,8 @@ function M.iniciar(dados)
 			end)
 		end
 	end)
+	aoMarcar("Placa", placa, function(p) placas[p] = nil end)
+	Estado.ouvir("config", function() for p in pairs(placas) do placa(p) end end)
 	aoMarcar("Articulado", artNova, artSaiu)
 	aoMarcar("Coletavel", item, function(a) brilhos[a] = nil end)
 	aoMarcar("Acende", tela, function(p) telas[p] = nil end)

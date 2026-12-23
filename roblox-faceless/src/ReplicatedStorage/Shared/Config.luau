@@ -121,6 +121,12 @@ Config.ABERTURA = {
 		{ de = 6.2, ate = 9, olhos = true },
 	},
 	FALAS = { 0.7, 3.7, 6.5 },
+	-- fim: uma tomada parada por trás da conta (de fora do hotel para quem fugiu; do saguão para quem ficou) e quando a conta aparece
+	FIM = {
+		fugiu = { p0 = { 134, 1.5, 20 }, p1 = { 137.5, 1.7, 20 }, m0 = { 174, 8, 21 }, m1 = { 174, 8.4, 21 }, fov = 62, s = 26 },
+		ficou = { p0 = { -8.5, 4.4, 44 }, p1 = { -7.5, 4.6, 40 }, m0 = { 0, 10, 8 }, m1 = { 0, 10.5, 8 }, fov = 62, s = 26 },
+	},
+	CONTA_S = 3.6,
 }
 
 -- som: quantos tocam ao mesmo tempo, abafado atrás de parede, camadas de fundo por zona (multiplicam o volume da tabela Sons) e sons ao longe

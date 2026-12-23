@@ -931,7 +931,7 @@ vale("Attachment", "WorldPosition WorldCFrame CFrame Position")
 vale("ImageLabel", "IsLoaded")
 local FABRICA = {
 	Humanoid = { CameraOffset = Vector3.new(), HipHeight = 2 }, Motor6D = { Transform = CFrame.new() }, Bone = { Transform = CFrame.new() },
-	Sound = { TimeLength = 1.5, PlaybackSpeed = 1, Volume = 0.5 }, Decal = { Transparency = 0 }, SpotLight = { Shadows = false }, PointLight = { Shadows = false },
+	Sound = { TimeLength = 1.5, PlaybackSpeed = 1, Volume = 0.5 }, Decal = { Transparency = 0 }, ImageLabel = { IsLoaded = true }, SpotLight = { Shadows = false }, PointLight = { Shadows = false },
 }
 for _, c in ipairs({ "Part", "MeshPart", "WedgePart" }) do FABRICA[c] = { Transparency = 0, LocalTransparencyModifier = 0 } end
 local novoAntes = Instance.new

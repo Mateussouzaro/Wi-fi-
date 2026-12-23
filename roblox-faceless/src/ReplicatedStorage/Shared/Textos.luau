@@ -105,6 +105,9 @@ T.TEXTOS = {
 	-- loja e imitação (desligadas)
 	loja_vazia = { "A loja do hotel ainda está fechada.", "The hotel shop is still closed." }, imita_rotulo = { "MENSAGEM DO JOGO", "GAME MESSAGE" }, imita_1 = { "aqui, achei um fusível", "over here, I found a fuse" }, imita_2 = { "pode vir, ele já foi", "come on, it's gone" }, imita_3 = { "fica perto de mim", "stay close to me" },
 }
+-- letreiros do mundo: o servidor escreve em português; cada aparelho em inglês troca o seu
+T.PLACAS = { ["ACESSO RESTRITO"] = "RESTRICTED ACCESS", ["DEPÓSITO"] = "STORAGE", ["ELEVADORES"] = "ELEVATORS", ["GARAGEM"] = "GARAGE", ["GERÊNCIA"] = "MANAGEMENT", ["HÁ VAGAS"] = "VACANCY",
+	["MANUTENÇÃO"] = "MAINTENANCE", ["RECEPÇÃO"] = "RECEPTION", ["RESTAURANTE"] = "RESTAURANT", ["ROUPARIA"] = "LINEN ROOM", ["SAÍDA"] = "EXIT", ["SEGURANÇA"] = "SECURITY", ["SÓ FUNCIONÁRIOS"] = "STAFF ONLY" }
 T.DOCS = { "doc_livro", "doc_gerente", "doc_hospedes", "doc_noivos", "doc_desenho", "doc_jornalista", "doc_ultima_noite", "doc_espelhos", "doc_malas" }
 
 --- idioma a usar: a escolha do jogador ou o do aparelho ("pt-br" -> pt; qualquer outro -> en)

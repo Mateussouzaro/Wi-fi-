@@ -46,8 +46,9 @@ function caixa(b) {
   let dentro = '';
   const id = b.im && (b.im.match(/(\d+)$/) || [])[1], u = id && url(id);
   if (u) {
+    const branco = /^rgb\(255, ?255, ?255\)$/.test(b.ic); // sem tinta: o transparente da imagem continua transparente
     const tile = b.sc.includes('Tile') && b.ti, tam = tile ? `${b.ti[0]}px ${b.ti[1]}px` : b.sc.includes('Crop') ? 'cover' : b.sc.includes('Fit') ? 'contain' : '100% 100%';
-    dentro += `<div style="inset:0;opacity:${1 - b.it};border-radius:inherit;background-color:${b.ic};background-image:${gc ? gc + ',' : ''}url(${u});background-size:${gc ? 'auto,' : ''}${tam};background-position:${tile ? '0 0' : 'center'};background-repeat:${tile ? 'repeat' : 'no-repeat'};background-blend-mode:multiply"></div>`;
+    dentro += `<div style="inset:0;opacity:${1 - b.it};border-radius:inherit;${branco ? '' : `background-color:${b.ic};-webkit-mask-image:url(${u});-webkit-mask-size:${tam};-webkit-mask-position:${tile ? '0 0' : 'center'};-webkit-mask-repeat:${tile ? 'repeat' : 'no-repeat'};`}background-image:${gc ? gc + ',' : ''}url(${u});background-size:${gc ? 'auto,' : ''}${tam};background-position:${tile ? '0 0' : 'center'};background-repeat:${tile ? 'repeat' : 'no-repeat'};background-blend-mode:multiply"></div>`;
   } else if (id) console.log('imagem sem arquivo local:', id, b.n);
   if (b.tx !== undefined) {
     const fam = FAM[(b.tf || '').replace('Font.', '')] || FAM.JosefinSans;

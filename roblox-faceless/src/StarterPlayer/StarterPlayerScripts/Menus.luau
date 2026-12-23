@@ -23,15 +23,26 @@ local function temLoja()
 end
 
 ------------------------------------------------------------------------------------------------------------------- entrada
---- título com o FACE que se apaga -> passo(t)
+--- o logo (Shared/Ids.imagens.logo, 1024x320; as letras vão de 8 % a 92 % da largura); o texto com o FACE que se apaga fica até ele carregar
+--- -> passo(t)
 local function titulo(pai, x, y, tam)
 	local w1 = S.largura("FACE", tam, F.titulo)
 	local face = S.texto(pai, "FACE", { Position = OFF(x, y), Size = OFF(w1 + 4, tam), Font = F.titulo, TextSize = tam, TextColor3 = C.papel, TextXAlignment = ESQ })
-	S.texto(pai, "LESS", { Position = OFF(x + w1, y), Size = OFF(w1 + 40, tam), Font = F.titulo, TextSize = tam, TextColor3 = C.papel, TextXAlignment = ESQ })
+	local less = S.texto(pai, "LESS", { Position = OFF(x + w1, y), Size = OFF(w1 + 40, tam), Font = F.titulo, TextSize = tam, TextColor3 = C.papel, TextXAlignment = ESQ })
 	local g = novo("UIGradient", face, { Rotation = 8, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.36, 0.05), NumberSequenceKeypoint.new(0.5, 0.94), NumberSequenceKeypoint.new(0.64, 0.05), NumberSequenceKeypoint.new(1, 0) }) })
-	return function(t) -- uma mão passa pelo nome a cada 8 s
-		local k = (t % 8) / 8
-		g.Offset = V2(Estado.config.reduzir and 0.12 or -0.9 + 1.8 * k, 0)
+	local id, logo = Ids.imagens and Ids.imagens.logo, nil
+	if id then
+		local w = tam * 4.05
+		logo = novo("ImageLabel", pai, { Name = "Logo", BackgroundTransparency = 1, Position = OFF(x - w * 0.08, y - w * 0.045), Size = OFF(w, w * 0.3125), Image = "rbxassetid://" .. string.format("%.0f", id), Visible = false })
+	end
+	return function(t) -- uma mão passa pelo nome a cada 8 s; o logo falha como uma lâmpada velha
+		local reduzir = Estado.config.reduzir
+		if logo and not logo.Visible and logo.IsLoaded then
+			logo.Visible = true
+			for _, o in ipairs({ face, less }) do o.Visible = false end
+		end
+		if logo and logo.Visible then logo.ImageTransparency = not reduzir and math.sin(t * 1.7) * math.sin(t * 7.3) > 0.94 and 0.45 or 0 end
+		g.Offset = V2(reduzir and 0.12 or -0.9 + 1.8 * (t % 8) / 8, 0)
 	end
 end
 
@@ -54,21 +65,21 @@ function Menus.principal()
 	local k = math.min(a.X / 760, a.Y / 300, 2.1)
 	local q, _ = S.escalado(gui, k, { Name = "Conteudo" })
 	local W, H = a.X / k, a.Y / k
-	local y0 = math.max(0, (H - 296) / 2)
-	local passoTitulo = titulo(q, 26, y0 - 4, 84)
-	S.texto(q, L("subtitulo"), { Position = OFF(30, y0 + 76), Size = OFF(360, 16), Font = F.placa, TextSize = 14, TextColor3 = C.latao, TextXAlignment = ESQ })
+	local y0 = math.max(0, (H - 288) / 2) -- o último botão termina 22 px acima do fim: a barra de gestos do Android fica livre
+	local passoTitulo = titulo(q, 28, y0, 80)
+	S.texto(q, L("subtitulo"), { Position = OFF(30, y0 + 78), Size = OFF(360, 16), Font = F.placa, TextSize = 14, TextColor3 = C.latao, TextXAlignment = ESQ })
 	-- botões do elevador
-	local relogio = S.mostrador(q, { Position = OFF(W - 262, y0 + 70) }, { marcas = (function()
+	local relogio = S.mostrador(q, { Position = OFF(W - 262, y0 + 58) }, { marcas = (function()
 		local t = {}
 		for i, it in ipairs(itens) do t[i] = it[1] end
 		return t
 	end)(), tam = 214 })
-	S.texto(q, L("menu_frase"), { Position = OFF(W - 295, y0 + 196), Size = OFF(280, 40), Font = F.mao, TextSize = 24, TextColor3 = C.papel, TextWrapped = true })
-	S.texto(q, L("fones") .. "\n" .. L("conta_aviso"), { Position = OFF(W - 325, y0 + 246), Size = OFF(310, 48), Font = F.maquina, TextSize = 12, TextColor3 = C.papelVelho, TextTransparency = 0.15, TextWrapped = true })
-	local passo = math.min(48, 196 / #itens)
+	S.texto(q, L("menu_frase"), { Position = OFF(W - 295, y0 + 184), Size = OFF(280, 40), Font = F.mao, TextSize = 24, TextColor3 = C.papel, TextWrapped = true })
+	S.texto(q, L("fones") .. "\n" .. L("conta_aviso"), { Position = OFF(W - 325, y0 + 228), Size = OFF(310, 48), Font = F.maquina, TextSize = 12, TextColor3 = C.papelVelho, TextTransparency = 0.15, TextWrapped = true })
+	local passo = math.min(46, 184 / #itens)
 	local botoes = {}
 	for i, it in ipairs(itens) do
-		local y = y0 + 102 + (i - 1) * passo
+		local y = y0 + 98 + (i - 1) * passo
 		local linha = novo("Frame", q, { Position = OFF(26, y), Size = OFF(300, passo - 6), BackgroundTransparency = 1 })
 		local d = passo - 6
 		local _, alca = S.redondo(linha, { Size = OFF(d, d), Active = false, Interactable = false, Selectable = false }, { texto = it[1], tamTexto = d * 0.5, fonte = F.titulo })

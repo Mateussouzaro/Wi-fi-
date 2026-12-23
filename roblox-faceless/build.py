@@ -32,6 +32,7 @@ RIG_JSON, POSES_JSON = (next((d / f for d in (root / "assets" / "exportado", roo
 SONS_PRO = root / "assets" / "audio" / "profissionais.json"  # {nome: {ids, vol, alcance, laco, uso}} (dono: sessão principal)
 SONS_PROPRIOS = root / "config" / "sons.json"  # {nome: {vol, alcance, laco}} dos sons de tools/gerar_sons.py
 IMAGENS_JSON = root / "assets" / "modelos" / "imagens.json"  # {nome: id} quadros, câmeras de segurança e fitas (dono: sessão principal)
+FITAS_JSON = IMAGENS_JSON.with_name("fitas.json")  # pontos das filmagens: centro do relógio, placa do quarto
 SERVICES = ("Workspace", "Lighting", "MaterialService", "ReplicatedFirst", "ReplicatedStorage", "ServerScriptService", "ServerStorage",
             "StarterPlayer", "StarterGui", "SoundService", "VoiceChatService")
 CONTAINERS = {"StarterPlayerScripts": "StarterPlayerScripts", "StarterCharacterScripts": "StarterCharacterScripts"}
@@ -58,6 +59,7 @@ def load_ids(path=IDS_JSON):
         ids.setdefault(g, {})
     ids["modelos"] = load_modelos()
     ids["imagens"] = {**ids["imagens"], **ler_imagens()}
+    ids["fitas"] = json.loads(FITAS_JSON.read_text(encoding="utf-8")) if FITAS_JSON.exists() else {}
     return ids
 
 
@@ -92,7 +94,7 @@ def gen_ids(ids):
              "-- Id 0 = ainda não existe no Roblox.", "return {"]
     for k in ("universo", "lugar"):
         lines.append(f"\t{k} = {int(ids.get(k, 0))},")
-    for g in [g for g in GROUPS if g != "sons"] + ["modelos"]:  # os sons estão em Shared/Sons
+    for g in [g for g in GROUPS if g != "sons"] + ["fitas", "modelos"]:  # os sons estão em Shared/Sons
         lines.append(f"\t{g} = {luau_value(ids.get(g, {}))},")
     lines.append("}")
     return "\n".join(lines) + "\n"

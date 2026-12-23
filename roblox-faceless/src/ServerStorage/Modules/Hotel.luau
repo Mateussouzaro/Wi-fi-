@@ -3,12 +3,14 @@
 -- Visual sem colisão; quem segura o jogador e bloqueia visão são caixas e rampas invisíveis calculadas pela mesma planta.
 local Hotel = {}
 local RS = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
 local Shared = RS:WaitForChild("Shared")
 local Planta = require(Shared.Planta)
 local Kit = require(Shared.Kit)
 local Acab = require(Shared.Acabamentos)
 local Marcas = require(Shared.Marcas)
 local Config = require(Shared.Config)
+local Textos = require(Shared.Textos)
 local Modelos = require(script.Parent.Modelos)
 local Provisorio = require(script.Parent.Provisorio)
 local Decalques = require(script.Parent.Decalques)
@@ -51,6 +53,10 @@ local function escrever(texto, cf, L, A, pai, nome, cor, fundo)
 	t.Text, t.TextScaled, t.Font, t.TextColor3 = texto, true, Enum.Font.Bodoni, cor or Color3.fromRGB(236, 206, 132)
 	t.Parent = g
 	g.Parent = p
+	if Textos.PLACAS[texto] then -- o cliente em inglês troca (Mundo)
+		p:SetAttribute("Placa", texto)
+		CollectionService:AddTag(p, "Placa")
+	end
 	return p, t
 end
 Hotel.escrever = escrever

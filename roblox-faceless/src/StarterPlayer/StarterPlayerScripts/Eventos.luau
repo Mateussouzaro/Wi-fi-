@@ -20,7 +20,7 @@ local Mao = require(script.Parent:WaitForChild("PrimeiraPessoa"))
 local L, eu = Estado.L, Estado.eu
 local V3 = Vector3.new
 
-local abrindo = false -- câmera de abertura no ar
+local cinema = false -- câmera de abertura ou de fim no ar: só legenda e tarjas
 local partida = 0 -- muda a cada abertura e a cada fim: atrasos de uma partida não caem na outra
 local function depois(s, fn)
 	local p = partida
@@ -58,7 +58,7 @@ end
 function E.situacao()
 	local v = Estado.vida()
 	local fora = v == "morto" or v == "fugiu"
-	Hud.ocupar(abrindo and "cinema" or fora and "fora" or v == "caido" and "caido" or eu:GetAttribute("EscTipo") and "escondido" or nil)
+	Hud.ocupar(cinema and "cinema" or fora and "fora" or v == "caido" and "caido" or eu:GetAttribute("EscTipo") and "escondido" or nil)
 	if fora then E.assistir(0) else
 		assistido = nil
 		Camera.assistir(nil)
@@ -73,7 +73,7 @@ local function v3(t) return V3(t[1], t[2], t[3]) end
 function E.abertura(n, s)
 	partida = partida + 1
 	local ultima = TOMADAS[#TOMADAS]
-	abrindo = true
+	cinema = true
 	Hud.escurecer(1, 0)
 	Hud.visivel(true)
 	E.situacao()
@@ -245,7 +245,7 @@ EV.intro = function(ev)
 	E.abertura(ev.n, ev.s)
 end
 EV.comecou = function()
-	abrindo = false
+	cinema = false
 	Camera.cena(nil)
 	E.situacao()
 	Hud.escurecer(0, 0.4)
@@ -264,16 +264,25 @@ end
 EV.acabou = function() -- chega depois do "fim" de cada pessoa: só solta o que estava preso
 	Entrada.respirar(nil)
 	Som.prender(false)
-	Camera.cena(nil)
-	abrindo = false
 	Som.parar(E.portao, 0.5)
 	E.portao = nil
 end
 EV.fim = function(ev)
 	partida = partida + 1
-	Hud.escurecer(0.6, 0.8)
-	depois(1.1, function()
+	Hud.escurecer(1, 0.5)
+	depois(0.6, function() -- uma tomada parada: a rua com o letreiro para quem saiu, o saguão para quem ficou
+		local T = Config.ABERTURA.FIM[ev.fugiu and "fugiu" or "ficou"]
+		cinema = true
+		E.situacao()
+		Camera.cena(function(t)
+			local k = Cam.suave(math.min(1, t / T.s))
+			return CFrame.lookAt(v3(T.p0):Lerp(v3(T.p1), k), v3(T.m0):Lerp(v3(T.m1), k)), T.fov
+		end)
 		Som.tocar(ev.fugiu and "vitoria" or "derrota", { sempre = true })
+		Hud.titulo(L(ev.fugiu and "vitoria" or "derrota"), nil, 2.6, ev.fugiu and S.C.visor or S.C.perigo)
+		Hud.escurecer(0, 1.1)
+	end)
+	depois(Config.ABERTURA.CONTA_S, function()
 		Hud.visivel(false)
 		Paineis.resultado(ev)
 	end)
@@ -323,6 +332,11 @@ function E.resumo(r)
 	if f ~= faseAntes then
 		if f == "ESPERA" or f == "INTRO" then
 			Paineis.fechar("resultado")
+			if f == "ESPERA" and cinema then
+				cinema = false
+				Camera.cena(nil)
+				E.situacao()
+			end
 			if Estado.modo ~= "LOBBY" then Hud.visivel(true) end
 			Hud.escurecer(f == "ESPERA" and 0 or 1, 0.4)
 		end

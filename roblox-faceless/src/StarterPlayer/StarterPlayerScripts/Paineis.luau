@@ -208,13 +208,30 @@ local CENAS = {
 		for i = 1, v do boneco(q, 184 + (i - (v + 1) / 2) * passo, 188 + (i % 2) * 8, i == v and 132 or 104, i == v and Color3.fromRGB(8, 11, 12) or Color3.fromRGB(140, 154, 150)) end
 	end,
 }
---- fita de segurança: ev = { i, dur, valor, n }
+-- por cima da filmagem (Ids.fitas: pontos em fração da imagem): os ponteiros na hora sorteada e o número do quarto
+local SOBRE = {
+	function(q, v, f, w, h)
+		local r = (f.raio or 0.14) * w
+		for _, p in ipairs({ { v * 30, 0.56, 0.085 }, { 0, 0.82, 0.055 } }) do
+			local e = novo("Frame", q, { Name = "Ponteiro", AnchorPoint = V2(0.5, 0.5), Position = ESC(f.centro[1], f.centro[2]), Size = OFF(math.max(2, r * p[3]), r * p[2] * 2), BackgroundTransparency = 1, Rotation = p[1] })
+			S.canto(novo("Frame", e, { Size = ESC(1, 0.56), BackgroundColor3 = Color3.fromRGB(14, 17, 18) }), 2)
+		end
+		S.canto(novo("Frame", q, { AnchorPoint = V2(0.5, 0.5), Position = ESC(f.centro[1], f.centro[2]), Size = OFF(r * 0.17, r * 0.17), BackgroundColor3 = Color3.fromRGB(14, 17, 18) }), 0, 0.5)
+	end,
+	function(q, v, f, w, h)
+		S.texto(q, "10" .. v, { Name = "Numero", AnchorPoint = V2(0.5, 0.5), Position = ESC(f.placa[1], f.placa[2]), Size = OFF(w * 0.16, h * 0.1), Font = F.titulo, TextSize = math.floor(w * (f.tam or 0.05)), TextColor3 = Color3.fromRGB(20, 24, 26) })
+	end,
+}
+--- fita de segurança: ev = { i, dur, valor, n }. Imagem filmada no hotel (fita_1, fita_2, fita_3_<vultos>); sem ela, o desenho de CENAS
 function Pn.fita(ev)
 	local ini = os.clock()
 	Pn.abrir("fita", 540, 292, function(q, alca)
-		local img = Ids.imagens and Ids.imagens["fita_" .. ev.i]
-		local tv = Pn.tubo(q, { Size = OFF(400, 292) }, img)
-		if not img then CENAS[ev.i](tv.cena, ev.valor) end
+		local img = Ids.imagens and (Ids.imagens["fita_" .. ev.i .. "_" .. ev.valor] or Ids.imagens["fita_" .. ev.i])
+		local pontos = Ids.fitas and Ids.fitas["fita_" .. ev.i]
+		if img and SOBRE[ev.i] and not pontos then img = nil end -- filmagem sem os pontos não mostraria o número
+		local w, h = 372, 372 * 338 / 512 -- a tela guarda a proporção da filmagem
+		local tv = Pn.tubo(q, { Position = OFF(0, 10), Size = OFF(w + 28, h + 24) }, img)
+		if not img then CENAS[ev.i](tv.cena, ev.valor) elseif SOBRE[ev.i] then SOBRE[ev.i](tv.cena, ev.valor, pontos, w, h) end
 		S.texto(tv.cena, L("fita_" .. ev.i .. "_a"), { Position = OFF(12, 8), Size = OFF(250, 18), Font = F.visor, TextSize = 14, TextColor3 = C.branco, TextXAlignment = ESQ, ZIndex = 3 })
 		local hora = S.texto(tv.cena, "", { Position = UDim2.new(1, -96, 0, 8), Size = OFF(84, 18), Font = F.visor, TextSize = 14, TextColor3 = C.branco, TextXAlignment = DIR, ZIndex = 3 })
 		local leg = novo("Frame", tv.cena, { AnchorPoint = V2(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = OFF(350, 48), BackgroundColor3 = C.noite, BackgroundTransparency = 0.25, ZIndex = 3 })
@@ -232,7 +249,7 @@ function Pn.fita(ev)
 		S.canto(trilho, 0, 0.5)
 		local cheio = novo("Frame", trilho, { Size = ESC(0, 1), BackgroundColor3 = C.lampada })
 		S.canto(cheio, 0, 0.5)
-		S.botao(q, { Position = OFF(416, 250), Size = OFF(120, 40) }, L("fechar"), function() Pn.fechar("fita") end, { tam = 16 })
+		S.botao(q, { Position = OFF(416, 240), Size = OFF(120, 40) }, L("fechar"), function() Pn.fechar("fita") end, { tam = 16 })
 		function alca.quadro()
 			local t = os.clock() - ini
 			tv.passo(t)

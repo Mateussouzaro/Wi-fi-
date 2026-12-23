@@ -213,6 +213,8 @@ return function(N)
 		for _, p in ipairs(COLEGAS) do IR(p, Vector3.new(143, -4, 18)) end
 	end
 	JOGAR(2)
+	check(Camera.qual == "cena" and CAM.CFrame.Position.X > 130 and CAM.CFrame.LookVector.X > 0.9, "vitória: a última tomada olha a rua e o letreiro")
+	JOGAR(Config.ABERTURA.CONTA_S - 1.4)
 	check(P.r.fase == "FIM" and P.r.resultado == "vitoria", "vitória com todos fora")
 	check(Paineis.qual() == "resultado" and TOCOU("vitoria") > 0, "a conta do hotel aparece com a música")
 	check(VEJO(tostring(ACHAR("fim", EU).total)) ~= nil, "total de fichas na conta")
