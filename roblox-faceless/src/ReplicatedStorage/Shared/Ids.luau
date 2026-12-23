@@ -7,6 +7,7 @@ return {
 	passes = {},
 	insignias = {},
 	imagens = {
+		logo = 89801222351228,
 		quadro_a = 112250820413732,
 		quadro_b = 99108524332556,
 	},

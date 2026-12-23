@@ -1,0 +1,166 @@
+-- MonstroVisual: o corpo dele neste aparelho (Story: FACELESS-SISTEMAS). O servidor move só uma raiz invisível com atributos; aqui a malha
+-- com ossos segue essa raiz com uma mola e recebe as poses de Shared/AnimMonstro. Enquanto a arte não chega (Moldes.Monstro) nada é
+-- desenhado, mas os passos, a distância e o susto funcionam igual.
+local MV = { pos = nil, olho = nil, dist = math.huge, modelo = nil }
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Shared = RS:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Rig = require(Shared:WaitForChild("RigMonstro"))
+local Anim = require(Shared:WaitForChild("AnimMonstro"))
+local Estado = require(script.Parent:WaitForChild("Estado"))
+local Camera = require(script.Parent:WaitForChild("CameraControle"))
+local Mundo = require(script.Parent:WaitForChild("Mundo"))
+local Som = require(script.Parent:WaitForChild("Som"))
+local C = Config.CORPO_MONSTRO
+
+local modelo, ossos, casa, atual, alvo = nil, {}, nil, nil, nil
+local pos, yaw, fase, passo, t = nil, 0, 0, 0, 0
+local tique, proxTique, sobra = 0, 6, 0
+local rng = Random.new()
+
+--- monta a malha enviada (uma vez) e mede como os ossos reais diferem do rig da arte
+local function vestir()
+	if modelo or not Rig.existe then return end
+	local moldes = RS:FindFirstChild("Moldes")
+	local molde = moldes and moldes:FindFirstChild("Monstro")
+	if not molde then return end
+	modelo = molde:Clone()
+	modelo.Name = "CorpoLocal"
+	local base, reais = modelo:GetPivot(), {}
+	for _, d in ipairs(modelo:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery = true, false, false, false
+		elseif d:IsA("Bone") then
+			ossos[d.Name] = ossos[d.Name] or {}
+			table.insert(ossos[d.Name], d)
+			reais[d.Name] = reais[d.Name] or base:ToObjectSpace(d.WorldCFrame)
+		end
+	end
+	casa = Anim.casar(Rig, reais)
+	if not casa then
+		warn("[MonstroVisual] a malha veio sem os ossos esperados")
+		modelo:Destroy()
+		modelo, ossos = nil, {}
+		return
+	end
+	if casa.erro > 0.6 then warn(string.format("[MonstroVisual] ossos fora do lugar: %.2f studs", casa.erro)) end
+	MV.modelo, MV.casa = modelo, casa
+end
+
+local function raizDoServidor()
+	local h = workspace:FindFirstChild("Hotel")
+	local m = h and h:FindFirstChild("Monstro")
+	return m, m and m.PrimaryPart
+end
+local function presa(m)
+	local id = m:GetAttribute("Alvo")
+	local p = id and id ~= 0 and Players:GetPlayerByUserId(id) or nil
+	local hrp = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+	return hrp and hrp.Position
+end
+
+--- cada quadro
+function MV.passo(dt)
+	local m, raiz = raizDoServidor()
+	if not raiz then
+		MV.dist, Camera.dist, Camera.estadoDele = math.huge, math.huge, nil
+		return
+	end
+	t = t + dt
+	vestir()
+	local estado, acao = m:GetAttribute("Estado") or "OCULTO", m:GetAttribute("Acao") or ""
+	local oculto = m:GetAttribute("Oculto") == true
+	local cf = raiz.CFrame
+	local _, y = cf:ToEulerAnglesYXZ()
+	if not pos or oculto or (cf.Position - pos).Magnitude > 24 then pos, yaw = cf.Position, y end -- mudou de lugar escondido: não desliza pelo hotel
+	local k = 1 - math.exp(-Config.MONSTRO.MOLA * dt)
+	local antes = pos
+	pos = pos:Lerp(cf.Position, k)
+	local d = (y - yaw + math.pi) % (2 * math.pi) - math.pi
+	yaw = yaw + d * k
+	local andou = Vector3.new(pos.X - antes.X, 0, pos.Z - antes.Z).Magnitude
+	local vel = dt > 0 and andou / dt or 0
+	MV.vel = (MV.vel or 0) + (math.min(vel, 26) - (MV.vel or 0)) * math.min(1, dt * 8)
+	local e = { estado = estado, acao = acao, vel = MV.vel, agachar = m:GetAttribute("Agachar") or 0, t = t }
+	local corre = Anim.corrida(e, C)
+	fase = (fase + Anim.avanco(andou, corre, C)) % (2 * math.pi)
+	e.fase = fase
+	MV.pos = pos
+	local cam = workspace.CurrentCamera.CFrame.Position
+	MV.dist = oculto and math.huge or (pos + Vector3.new(0, 6, 0) - cam).Magnitude
+	Camera.dist, Camera.estadoDele = MV.dist, estado
+	Camera.tensao = math.clamp((m:GetAttribute("Tensao") or 0) / 100, 0, 1)
+	-- pé no chão: som do passo no lugar dele
+	local n = math.floor(fase / math.pi)
+	if n ~= passo then
+		passo = n
+		if not oculto and m:GetAttribute("Silencio") ~= true and MV.vel > 1.5 then
+			Som.tocar("passo_ele", { pos = pos + Vector3.new(0, 0.5, 0), vol = 0.65 + 0.35 * corre, sempre = true })
+			if corre > 0.5 and MV.dist < 26 then Camera.tremer(0.012 * (1 - MV.dist / 26), 0.25) end
+		end
+	end
+	local corpoCF = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
+	MV.olho = (corpoCF * CFrame.new(0, Config.MONSTRO.VISAO.ALTURA_OLHO + 1.1 - e.agachar * 1.6, -0.6)).Position
+	if not modelo then return end
+	local a = Mundo.salaEm(pos + Vector3.new(0, 2, 0))
+	local mostra = not oculto and (a == nil or Mundo.ve(a))
+	if (modelo.Parent ~= nil) ~= mostra then modelo.Parent = mostra and workspace.CurrentCamera or nil end
+	if not mostra then return end
+	-- longe, anima a meia velocidade
+	sobra = sobra + dt
+	if MV.dist > C.LONGE and sobra < 1 / 20 then return end
+	local passoDt = sobra
+	sobra = 0
+	-- cabeça na presa
+	local p = presa(m)
+	if p then
+		local l = corpoCF:PointToObjectSpace(p)
+		e.cabeca = math.deg(math.atan2(-l.X, -l.Z))
+	end
+	-- pescoço que estala fora de hora
+	tique = tique * math.exp(-passoDt * 3)
+	if t > proxTique then
+		proxTique = t + rng:NextNumber(C.TIQUE[1], C.TIQUE[2])
+		if estado ~= "CHASE" then
+			tique = (rng:NextNumber() < 0.5 and -1 or 1) * rng:NextNumber(18, 34)
+			if MV.dist < 40 and m:GetAttribute("Silencio") ~= true then Som.tocar("ele_estalo", { pos = MV.olho, vol = 0.7 }) end
+		end
+	end
+	e.tique = tique
+	if not atual then atual, alvo = Anim.nova(Rig), Anim.nova(Rig) end
+	Anim.alvo(alvo, Rig.poses, e, C)
+	Anim.seguir(atual, alvo, (acao == "pegar" or acao == "grito" or estado == "CHASE") and C.SEGUE_RAPIDO or C.SEGUE, passoDt)
+	modelo:PivotTo(corpoCF * casa.giro:Inverse() * CFrame.new(-casa.desvio))
+	for nome, lista in pairs(ossos) do
+		local K = casa.K[nome]
+		if K then
+			local tr = Anim.transform(K, Anim.cf(atual[nome]))
+			for _, b in ipairs(lista) do b.Transform = tr end
+		end
+	end
+end
+
+--- fui pego: a câmera é puxada para o rosto dele; com "reduzir sustos" fica só a tela escurecendo
+function MV.susto()
+	Som.tocar("ele_pega", { sempre = true })
+	if Estado.config.reduzir or not MV.olho then return false end
+	Som.susto(true)
+	Camera.tranco()
+	local S = C.SUSTO
+	local de = workspace.CurrentCamera.CFrame
+	Camera.cena(function(s)
+		if s > S.S or not MV.olho then return nil end
+		local d = de.Position - MV.olho
+		d = Vector3.new(d.X, 0, d.Z)
+		d = d.Magnitude > 0.2 and d.Unit or Vector3.new(0, 0, 1)
+		local k = Anim.suave(s / 0.14)
+		local perto = S.DIST - 1.1 * Anim.suave(s / S.S)
+		local treme = 0.05 * (1 - s / S.S)
+		local alvoCF = CFrame.lookAt(MV.olho + d * perto - Vector3.new(0, 0.55, 0), MV.olho) * CFrame.Angles(math.sin(s * 91) * treme, math.sin(s * 77 + 1) * treme, math.sin(s * 63) * treme)
+		return de:Lerp(alvoCF, k), S.FOV
+	end)
+	return true
+end
+
+return MV

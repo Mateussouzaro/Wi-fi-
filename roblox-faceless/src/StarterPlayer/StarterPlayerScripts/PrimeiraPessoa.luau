@@ -1,0 +1,182 @@
+-- PrimeiraPessoa: a minha mão com a lanterna e o feixe de luz (Story: FACELESS-SISTEMAS). O braço é cópia do avatar da pessoa (com a manga da
+-- roupa); a lanterna é a do kit. A luz sai da lente e mira onde a câmera olha, com um atraso curto que dá peso; pouca bateria faz falhar.
+-- Não escreve na câmera (o dono é CameraControle): roda depois dela e só lê.
+local PP = { forca = 1, sobe = 0 }
+local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+local Shared = RS:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Estado = require(script.Parent:WaitForChild("Estado"))
+local Camera = require(script.Parent:WaitForChild("CameraControle"))
+local M, LT, eu = Config.MAO, Config.LANTERNA, Estado.eu
+local V3 = Vector3.new
+
+local vm, braco, lanterna, lente -- modelos locais (só este aparelho vê)
+local feixe, luz, halo, poeira
+local rec, giro, t = 0, nil, 0
+local raio = RaycastParams.new()
+raio.FilterType = Enum.RaycastFilterType.Exclude
+
+local function limpo(p)
+	for _, c in ipairs(p:GetDescendants()) do if c:IsA("JointInstance") or c:IsA("Constraint") or c:IsA("WeldConstraint") or c:IsA("Sound") or c:IsA("LuaSourceContainer") then c:Destroy() end end
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow, p.LocalTransparencyModifier = true, false, false, false, false, 0
+	return p
+end
+--- copia a mão e o antebraço do avatar (R15) ou o braço (R6), com a camisa
+local function copiarBraco(ch)
+	local mao = ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm")
+	if not mao then return nil end
+	local m = Instance.new("Model")
+	m.Name = "Braco"
+	local hum = Instance.new("Humanoid") -- existe só para a camisa aparecer na cópia
+	hum.DisplayDistanceType, hum.HealthDisplayType = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff
+	hum.RequiresNeck, hum.BreakJointsOnDeath, hum.EvaluateStateMachine, hum.PlatformStand = false, false, false, true
+	hum.Parent = m
+	for _, c in ipairs(ch:GetChildren()) do if c:IsA("Shirt") or c:IsA("BodyColors") then c:Clone().Parent = m end end
+	local h = mao:Clone()
+	local ante = ch:FindFirstChild("RightLowerArm")
+	if ante then
+		local a = ante:Clone()
+		local j, k = h:FindFirstChild("RightWristRigAttachment"), a:FindFirstChild("RightWristRigAttachment")
+		h.CFrame = CFrame.new()
+		a.CFrame = j and k and j.CFrame * k.CFrame:Inverse() or CFrame.new(0, (h.Size.Y + a.Size.Y) / 2, 0)
+		limpo(a).Parent = m
+	else
+		h.CFrame = CFrame.new()
+	end
+	limpo(h).Parent = m
+	m.PrimaryPart = h
+	h.PivotOffset = CFrame.new(0, -h.Size.Y / 2, 0) -- gira pela ponta dos dedos
+	m:ScaleTo(math.clamp(M.LARGURA / math.max(0.2, h.Size.X), 0.2, 1.6))
+	return m
+end
+
+local function montar()
+	vm = Instance.new("Model")
+	vm.Name = "MaoLocal"
+	local moldes = RS:FindFirstChild("Moldes")
+	local molde = moldes and moldes:FindFirstChild("Lanterna")
+	if molde then
+		lanterna = molde:Clone()
+		lanterna:ScaleTo(M.LANTERNA)
+		for _, p in ipairs(lanterna:GetDescendants()) do
+			if p:IsA("BasePart") then
+				p.CastShadow = false
+				if p.Name:sub(1, 8) == "LuzLente" then lente = p end
+			end
+		end
+		lanterna.Parent = vm
+	end
+	feixe = Instance.new("Part")
+	feixe.Name, feixe.Size, feixe.Transparency = "FeixeLocal", V3(0.1, 0.1, 0.1), 1
+	feixe.Anchored, feixe.CanCollide, feixe.CanTouch, feixe.CanQuery, feixe.CastShadow = true, false, false, false, false
+	local cor = Color3.fromRGB(LT.COR[1], LT.COR[2], LT.COR[3])
+	local function spot(nome, a)
+		local l = Instance.new("SpotLight")
+		l.Name, l.Face, l.Range, l.Angle, l.Brightness, l.Color, l.Enabled = nome, Enum.NormalId.Front, a.ALCANCE, a.ANGULO, a.BRILHO, cor, false
+		l.Parent = feixe
+		return l
+	end
+	luz, halo = spot("LuzMao", LT), spot("HaloMao", LT.HALO)
+	feixe.Parent = vm
+	local ar = Instance.new("Part") -- poeira que o feixe revela
+	ar.Name, ar.Size, ar.Transparency = "Poeira", V3(9, 6, 12), 1
+	ar.Anchored, ar.CanCollide, ar.CanTouch, ar.CanQuery, ar.CastShadow = true, false, false, false, false
+	poeira = Instance.new("ParticleEmitter")
+	poeira.Texture, poeira.LightInfluence, poeira.LightEmission, poeira.Rate, poeira.Enabled = "rbxasset://textures/particles/smoke_main.dds", 1, 0, 16, false
+	poeira.Size, poeira.Lifetime, poeira.Speed = NumberSequence.new(0.035), NumberRange.new(4, 7), NumberRange.new(0.05, 0.3)
+	poeira.SpreadAngle = Vector2.new(180, 180)
+	poeira.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(0.7, 0.55), NumberSequenceKeypoint.new(1, 1) })
+	poeira.Parent = ar
+	ar.Parent = vm
+end
+
+--- o avatar chegou ou trocou de roupa: refaz o braço
+function PP.vestir()
+	local ch = eu.Character
+	if braco then
+		braco:Destroy()
+		braco = nil
+	end
+	if ch then
+		braco = copiarBraco(ch)
+		if braco then braco.Parent = vm end
+	end
+end
+
+--- falha da luz com pouca bateria (0..1); com "reduzir clarões" só enfraquece, sem estrobo
+function PP.falha(bateria, tempo, reduzir)
+	if not bateria or bateria >= LT.PISCA then return 1 end
+	local fraco = 1 - bateria / LT.PISCA
+	if reduzir then return 1 - 0.45 * fraco end
+	local r = (math.sin(tempo * 13.1) + math.sin(tempo * 7.7 + 1.3) + math.sin(tempo * 29.3)) / 3
+	if r > 0.95 - 0.75 * fraco then return 0.12 end
+	return 1 - 0.35 * fraco
+end
+
+local ultimaLigada = false
+--- depois da câmera (RenderStep Camera + 2)
+function PP.passo(dt)
+	if not vm then return end
+	t = t + dt
+	local cam = workspace.CurrentCamera
+	local mostra = Camera.qual == "primeira" and Estado.modo ~= "LOBBY"
+	local ligada = Estado.meu("Lanterna", false) == true
+	if ligada ~= ultimaLigada then
+		ultimaLigada = ligada
+		if PP.aoTrocar then PP.aoTrocar(ligada) end
+	end
+	PP.sobe = PP.sobe + ((mostra and ligada and 1 or 0) - PP.sobe) * math.min(1, dt * M.SOBE)
+	if not mostra and PP.sobe < 0.02 then
+		if vm.Parent then vm.Parent = nil end
+		luz.Enabled, halo.Enabled, poeira.Enabled = false, false, false
+		return
+	end
+	if vm.Parent ~= cam then vm.Parent = cam end
+	local q = Estado.qualidade()
+	local cf = cam.CFrame
+	raio.FilterDescendantsInstances = { eu.Character, cam }
+	local r = workspace:Raycast(cf.Position, cf.LookVector * M.MIRA, raio)
+	local d = r and (r.Position - cf.Position).Magnitude or M.MIRA
+	rec = rec + (math.clamp(1 - (d - 0.9) / (M.RECOLHE - 0.9), 0, 1) - rec) * math.min(1, dt * 12) -- parede na cara: traz a mão para perto do corpo
+	-- a mão atrasa um pouco no giro da cabeça e balança com o passo
+	giro = giro and giro:Lerp(cf.Rotation, 1 - math.exp(-dt * M.ATRASO)) or cf.Rotation
+	local atraso = cf.Rotation:ToObjectSpace(giro)
+	local e = Camera.efeitos
+	local bob = e and e.pos or V3()
+	local s = 1 - PP.sobe
+	local corre = Estado.meu("Correndo", false) and Camera.peso or 0
+	local pos = V3(M.POS[1] + bob.X * 1.6 + M.GUARDADA[1] * s, M.POS[2] + bob.Y * 1.3 + M.GUARDADA[2] * s - rec * 0.14 - corre * 0.06, M.POS[3] + M.GUARDADA[3] * s + rec * 0.75)
+	local base = cf * atraso * CFrame.new(pos) * CFrame.Angles(rec * 0.55 - s * 0.7 - corre * 0.12, 0.05 + rec * 0.15, corre * 0.12)
+	if lanterna then lanterna:PivotTo(base * CFrame.new(0, -0.08, -0.15)) end
+	if braco then braco:PivotTo(base * CFrame.new(0.02, -0.02, 0.1) * CFrame.Angles(math.rad(90), 0, 0)) end
+	-- a luz mira no ponto que a câmera olha
+	local origem = (base * CFrame.new(-0.1, 0.12, -0.7)).Position
+	local alvo = cf.Position + cf.LookVector * math.max(3, d)
+	local quer = CFrame.lookAt(origem, alvo)
+	local antes = feixe.CFrame
+	feixe.CFrame = CFrame.new(origem) * antes.Rotation:Lerp(quer.Rotation, 1 - math.exp(-dt * M.SEGUE))
+	PP.forca = PP.falha(Estado.meu("Bateria", 100), t, Estado.config.reduzir)
+	local acende = ligada and PP.sobe > 0.35
+	luz.Enabled, halo.Enabled = acende, acende
+	luz.Brightness, halo.Brightness = LT.BRILHO * PP.forca, LT.HALO.BRILHO * PP.forca
+	local sombra = q.sombras > 1
+	if luz.Shadows ~= sombra then luz.Shadows = sombra end
+	if lente then
+		lente.Material = acende and PP.forca > 0.3 and Enum.Material.Neon or Enum.Material.Glass
+		lente.Color = Color3.fromRGB(LT.COR[1], LT.COR[2], LT.COR[3])
+	end
+	poeira.Enabled = acende and q.efeitos >= 2
+	poeira.Parent.CFrame = cf * CFrame.new(0, 0, -8)
+end
+
+function PP.iniciar()
+	montar()
+	PP.vestir()
+	eu.CharacterAdded:Connect(function() task.delay(1, PP.vestir) end)
+	eu.CharacterAppearanceLoaded:Connect(function() task.delay(0.2, PP.vestir) end)
+	RunService:BindToRenderStep("FacelessMao", Enum.RenderPriority.Camera.Value + 2, PP.passo)
+end
+PP._partes = function() return { vm = vm, braco = braco, lanterna = lanterna, luz = luz, feixe = feixe } end
+
+return PP

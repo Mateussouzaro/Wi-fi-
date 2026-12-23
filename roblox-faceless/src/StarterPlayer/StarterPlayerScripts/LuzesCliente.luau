@@ -1,0 +1,140 @@
+-- LuzesCliente: acende o hotel neste aparelho (Story: FACELESS-SISTEMAS). O servidor diz que circuito tem energia; aqui se escolhe quais
+-- lâmpadas perto da câmera têm luz de verdade e sombra (Shared/LuzRegra, conforme a qualidade), o pisca de cada uma e o vidro aceso.
+-- Uma luz sem sombra atravessa a parede: por isso só valem as de ambientes à vista (Mundo.ve).
+local LC = { acesas = 0, sombras = 0 }
+local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Dados = require(Shared:WaitForChild("LuzDados"))
+local Regra = require(Shared:WaitForChild("LuzRegra"))
+local Planta = require(Shared:WaitForChild("Planta"))
+local Estado = require(script.Parent:WaitForChild("Estado"))
+local Mundo = require(script.Parent:WaitForChild("Mundo"))
+local V = Config.VISTA
+
+local lista, porParte = {}, {}
+local energia, t, proxima = {}, 0, 0
+
+local function entrou(p)
+	local d = Dados[p:GetAttribute("Peca") or ""]
+	if porParte[p] or not d then return end
+	local x = p.Position
+	local e = { parte = p, d = d, peca = p:GetAttribute("Peca"), sala = p:GetAttribute("Sala"), circuito = p:GetAttribute("Circuito"), pos = x, alcance = d.alcance or 0, sombra = d.sombra == true,
+		s = math.abs(x.X * 0.137 + x.Z * 0.731 + x.Y * 0.31) % 7, b = 0, desde = -math.huge, visivel = false, acesa = false, vidro = nil }
+	e.modo = d.pisca or (p:GetAttribute("Falha") and "falha") or nil
+	porParte[p] = e
+	table.insert(lista, e)
+end
+local function saiu(p)
+	local e = porParte[p]
+	if not e then return end
+	porParte[p] = nil
+	local i = table.find(lista, e)
+	if i then table.remove(lista, i) end
+end
+
+local function circuitoDaSala(id)
+	local a = Planta.montar().porId[id]
+	return a and a.luz
+end
+--- vidro da lâmpada: neon na cor dela, ou vidro apagado
+local function vidro(e, k)
+	local d, cor = e.d, nil
+	if d.circuito == "estado" then cor = e.parte.Parent and e.parte.Parent:GetAttribute("Estado") == 1 and d.cor2 or d.cor else cor = d.vidro or d.cor end
+	local passo = math.floor(k * 6 + 0.5)
+	local chave = passo * 10 + (cor == d.cor2 and 1 or 0)
+	if e.vidro == chave then return end
+	e.vidro = chave
+	if passo == 0 then
+		e.parte.Material, e.parte.Color = Enum.Material.Glass, cor:Lerp(Color3.fromRGB(28, 26, 24), 0.82)
+	else
+		e.parte.Material, e.parte.Color = Enum.Material.Neon, Color3.new():Lerp(cor, 0.25 + 0.75 * passo / 6)
+	end
+end
+
+--- refaz a escolha (Config.VISTA.HZ vezes por segundo)
+local function escolher()
+	local h = workspace:FindFirstChild("Hotel")
+	if not h then return end
+	for k, v in pairs(h:GetAttributes()) do if k:sub(1, 4) == "Luz_" then energia[k:sub(5)] = v == true end end
+	local agora = Estado.agora()
+	for _, e in ipairs(lista) do
+		local acesa
+		if e.peca == "tv_antiga" then acesa = e.parte.Parent ~= nil and e.parte.Parent:GetAttribute("Ligada") == true else
+			acesa = Regra.acesa({ circuito = e.circuito, sala = e.sala, ate = e.parte:GetAttribute("ApagadaAte"), alarme = e.parte.Parent ~= nil and e.parte.Parent:GetAttribute("Alarme") == true }, energia, agora, circuitoDaSala) == true
+		end
+		if acesa and not e.acesa then e.desde = t end
+		e.acesa = acesa
+		e.ve = Mundo.ve(e.sala)
+		e.visivel = acesa and e.ve and not e.d.semLuz
+	end
+	local q = Estado.qualidade()
+	local r = Regra.escolher(lista, workspace.CurrentCamera.CFrame.Position, q)
+	LC.acesas, LC.sombras = 0, 0
+	for i, e in ipairs(lista) do
+		e.papel = r[i]
+		if r[i] then LC.acesas = LC.acesas + 1 end
+		if r[i] == "sombra" then LC.sombras = LC.sombras + 1 end
+	end
+end
+LC.escolher = escolher
+
+--- cada quadro: brilho, pisca e a volta da energia lâmpada por lâmpada
+function LC.passo(dt)
+	t = t + dt
+	if t >= proxima then
+		proxima = t + 1 / V.HZ
+		escolher()
+	end
+	local reduzir = Estado.config.reduzir
+	for _, e in ipairs(lista) do
+		if e.ve or e.b > 0 then
+			local k = 0
+			if e.acesa then
+				k = Regra.brilho(e.modo, t, e.s, reduzir)
+				local n = t - e.desde - (e.s % 1) * V.ACENDE_ATE -- cada lâmpada volta no seu tempo
+				if n < 0 then k = 0 elseif n < 0.35 and not reduzir and e.circuito ~= "sempre" and e.circuito ~= "carro" then k = k * ((n * 9) % 1 < 0.5 and 0.25 or 1) end
+			end
+			vidro(e, k)
+			local alvo = e.papel and k or 0
+			e.b = e.b + (alvo - e.b) * math.min(1, dt * (e.modo and 24 or V.LUZ_SOBE))
+			if e.b < 0.01 and alvo == 0 then e.b = 0 end
+			local l = e.luz
+			if not l and not e.d.semLuz then
+				l = e.parte:FindFirstChildWhichIsA("Light", true)
+				e.luz = l
+			end
+			if l then
+				local liga = e.b > 0.01
+				if l.Enabled ~= liga then l.Enabled = liga end
+				if liga then
+					l.Brightness = e.d.brilho * e.b
+					local s = e.papel == "sombra"
+					if l.Shadows ~= s then l.Shadows = s end
+				end
+			end
+		end
+	end
+end
+
+--- névoa e efeitos de tela conforme a qualidade
+function LC.efeitos()
+	local q = Estado.qualidade()
+	local at = Lighting:FindFirstChild("Atmosfera")
+	if at then at.Density = math.min(1, Config.AMBIENTE.Atmosfera.Density * q.neblina) end
+	local br = Lighting:FindFirstChild("Brilho")
+	if br then br.Enabled = q.efeitos >= 1 end
+	proxima = 0
+end
+
+function LC.iniciar()
+	CollectionService:GetInstanceAddedSignal("Acende"):Connect(entrou)
+	CollectionService:GetInstanceRemovedSignal("Acende"):Connect(saiu)
+	for _, p in ipairs(CollectionService:GetTagged("Acende")) do entrou(p) end
+	Estado.ouvir("config", LC.efeitos)
+	LC.efeitos()
+end
+LC._lista = lista
+
+return LC

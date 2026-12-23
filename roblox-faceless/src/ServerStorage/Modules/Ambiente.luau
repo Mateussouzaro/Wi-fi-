@@ -20,8 +20,6 @@ function Ambiente.aplicar(L)
 	filho(L, "Atmosphere", "Atmosfera", { Density = t.Density, Offset = t.Offset, Color = cor(t.Color), Decay = cor(t.Decay), Haze = t.Haze, Glare = t.Glare })
 	filho(L, "ColorCorrectionEffect", "Cor", { Contrast = A.Cor.Contrast, Saturation = A.Cor.Saturation, Brightness = A.Cor.Brightness, TintColor = cor(A.Cor.Tint) })
 	filho(L, "BloomEffect", "Brilho", { Intensity = A.Bloom.Intensity, Size = A.Bloom.Size, Threshold = A.Bloom.Threshold })
-	local SS = game:GetService("SoundService")
-	for _, n in ipairs({ "Efeitos", "Musica", "Voz" }) do filho(SS, "SoundGroup", n, { Volume = 1 }) end
 end
 
 return Ambiente

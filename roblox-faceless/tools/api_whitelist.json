@@ -58,6 +58,9 @@
   "HumanoidDisplayDistanceType": [
    "None"
   ],
+  "HumanoidHealthDisplayType": [
+   "AlwaysOff"
+  ],
   "InfoType": [
    "GamePass",
    "Product"
@@ -230,6 +233,7 @@
   "Clouds",
   "CollectionService",
   "ColorCorrectionEffect",
+  "CompressorSoundEffect",
   "ContentProvider",
   "DataStoreService",
   "Decal",
@@ -239,6 +243,7 @@
   "GuiService",
   "Highlight",
   "HttpService",
+  "Humanoid",
   "ImageLabel",
   "InsertService",
   "Lighting",
@@ -350,9 +355,12 @@
   "Focus",
   "Font",
   "Force",
+  "GainMakeup",
   "GamepadKeyCode",
   "Grip",
   "Health",
+  "HealthDisplayType",
+  "HighGain",
   "HoldDuration",
   "IgnoreGuiInset",
   "Image",
@@ -366,6 +374,7 @@
   "LightDirection",
   "LightEmission",
   "LightInfluence",
+  "LocalTransparencyModifier",
   "Looped",
   "LowGain",
   "Massless",
@@ -389,7 +398,9 @@
   "PaddingTop",
   "Parent",
   "PassThrough",
+  "PivotOffset",
   "PixelsPerStud",
+  "PlatformStand",
   "PlaybackSpeed",
   "Playing",
   "Position",
@@ -407,6 +418,7 @@
   "RichText",
   "RollOffMaxDistance",
   "RollOffMode",
+  "Root",
   "RotSpeed",
   "Rotation",
   "RoughnessMapContent",
@@ -458,6 +470,7 @@
   "WaterWaveSpeed",
   "WorldCFrame",
   "WorldPivot",
+  "WorldPosition",
   "ZIndex"
  ],
  "restritos": [

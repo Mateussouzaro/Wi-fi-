@@ -6,6 +6,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Textos = require(Shared:WaitForChild("Textos"))
 local Progresso = require(Shared:WaitForChild("Progresso"))
+local Config = require(Shared:WaitForChild("Config"))
 
 E.eu = Players.LocalPlayer
 E.modo = "DEV"
@@ -63,6 +64,28 @@ function E.passo()
 	if salvarEm and os.clock() >= salvarEm then
 		salvarEm = nil
 		E.pedir("config", E.config)
+	end
+end
+
+local NIVEIS = { "baixa", "media", "alta", "ultra" }
+local rebaixo, lento, folga = 0, 0, 0 -- o automático desce um nível quando o aparelho engasga
+--- números da qualidade gráfica em uso -> Config.QUALIDADE[nome], nome
+function E.qualidade()
+	local n = E.config.qualidade
+	if not Config.QUALIDADE[n] then
+		local i = table.find(NIVEIS, Config.QUALIDADE_PADRAO[E.toque and "toque" or "mesa"])
+		n = NIVEIS[math.max(1, i - rebaixo)]
+	end
+	return Config.QUALIDADE[n], n
+end
+--- mede a fluidez (só no automático): 6 s seguidos abaixo de QUADROS_MIN baixam um nível; nunca sobe sozinho no meio da partida
+function E.medir(dt)
+	if E.config.qualidade ~= "auto" or dt > 0.5 then return end
+	folga = folga + (dt - folga) * math.min(1, dt)
+	lento = folga > 1 / Config.QUADROS_MIN and lento + dt or 0
+	if lento > 6 and rebaixo < 2 then
+		rebaixo, lento, folga = rebaixo + 1, 0, 0
+		E.avisar("config")
 	end
 end
 

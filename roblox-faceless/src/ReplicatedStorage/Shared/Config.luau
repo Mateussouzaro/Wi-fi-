@@ -65,6 +65,12 @@ Config.MONSTRO = {
 	MOLA = 14, -- quão rápido o corpo do cliente segue o do servidor
 }
 
+-- corpo dele no aparelho (Shared/AnimMonstro, MonstroVisual): passada em studs, quão rápido cada pose assenta, joelho no meio do passo (graus)
+Config.CORPO_MONSTRO = {
+	PASSO = 3.7, PASSO_CORRENDO = 6.6, CORRE = { 9.5, 13 }, SEGUE = 9, SEGUE_RAPIDO = 20, JOELHO = 24, JOELHO_CORRENDO = 44, SOBE = 0.14,
+	AGACHAR = { DESCE = -1.5, TRONCO = 15, PESCOCO = -10, JOELHO = 34 }, OLHAR_MAX = 62, TIQUE = { 5, 14 }, LONGE = 70, SUSTO = { S = 1.05, DIST = 3.1, FOV = 48 },
+}
+
 -- diretor de tensão: calma -> tensão -> pico -> alívio; nunca dois sustos colados
 Config.DIRETOR = {
 	PESOS = { DIST = 38, PERSEGUICAO = 34, VISTO = 12, SOZINHO = 10, PROGRESSO = 16, SEM_EVENTO = 12 }, PERTO = 12, LONGE = 90, SEM_EVENTO_MAX = 90,
@@ -103,6 +109,27 @@ Config.CAMERA = {
 	PAREDE = 0.45, -- terceira pessoa: distância que a câmera guarda da parede
 }
 
+-- mão com a lanterna em primeira pessoa (studs, a partir da câmera) e passos; recolhe quando a parede está a menos de RECOLHE
+Config.MAO = { POS = { 0.62, -0.62, -1.15 }, GUARDADA = { 0.2, -1.1, 0.35 }, LARGURA = 0.5, LANTERNA = 0.6, RECOLHE = 2.5, SOBE = 7, ATRASO = 16, MIRA = 26, SEGUE = 20 }
+Config.PASSOS = { CORRENDO = 5.8, AGACHADO = 3, ALCANCE = 70, VOLUME = { andar = 0.8, correr = 1.25, agachado = 0.28 }, MEU = 0.7, POSE = 8 } -- passada em studs; fatores de volume; POSE = rapidez das poses
+
+-- som: quantos tocam ao mesmo tempo, abafado atrás de parede, camadas de fundo por zona (multiplicam o volume da tabela Sons) e sons ao longe
+Config.SOM = {
+	MAX = { toque = 24, mesa = 40 }, MIN_DIST = 7, VARIA = 0.04, PAREDE = { GRAVE = 0, MEDIO = -5, AGUDO = -14, VOLUME = 0.7, CADA = 0.25 },
+	REDUZIDO = { MESTRE = 0.6, SUSTO = 0.5 }, COMPRESSOR = { LIMIAR = -14, RAZAO = 6, ATAQUE = 0.005, SOLTA = 0.15 }, SUSTOS_FORTES = 2, ZUMBIDOS = 4,
+	LONGE = { ESPERA = { 18, 50 }, DIST = { 24, 60 } }, TENSAO = { LONGE = 62, PERTO = 14 }, CORACAO = { DIST = 42, VEL = { 0.75, 1.35 } }, CACA_DIST = 90, FOLEGO = 22,
+	ZONAS = {
+		saguao = { reverb = "Hallway", fundo = "ambiente_hotel", chuva = 1, vento = 0, longe = { predio = 5, janela = 2, trovao = 2, tubo_geme = 1 } },
+		corredor = { reverb = "CarpettedHallway", fundo = "ambiente_hotel", chuva = 0.4, vento = 0, longe = { predio = 6, carrinho = 1.5, tubo_geme = 1.5, socos_porta = 1 } },
+		quarto = { reverb = "LivingRoom", fundo = "ambiente_quarto", chuva = 0.6, vento = 0, longe = { predio = 5, janela = 3, trovao = 2, tabua = 1 } },
+		banheiro = { reverb = "Bathroom", fundo = "ambiente_quarto", chuva = 0.25, vento = 0, longe = { gota = 6, tubo_geme = 3, predio = 1 } },
+		escada = { reverb = "StoneCorridor", fundo = "ambiente_subsolo", chuva = 0.1, vento = 0.7, longe = { metal_longe = 3, predio = 2, tubo_geme = 2 } },
+		subsolo = { reverb = "StoneCorridor", fundo = "ambiente_subsolo", chuva = 0, vento = 0.2, longe = { metal_longe = 4, tubo_geme = 4, gota = 3 } },
+		garagem = { reverb = "ParkingLot", fundo = "ambiente_subsolo", chuva = 0.25, vento = 1, longe = { metal_longe = 5, gota = 2, tubo_geme = 1 } },
+		fora = { reverb = "Alley", fundo = "ambiente_subsolo", chuva = 1.6, vento = 1.2, longe = { trovao = 3, metal_longe = 1 } },
+	},
+}
+
 -- qualidade gráfica: luzes acesas, quantas com sombra, distância das luzes, nível dos decalques, efeitos de tela
 Config.QUALIDADE = {
 	baixa = { luzes = 10, sombras = 1, dist = 60, marcas = 1, efeitos = 0, neblina = 1.15 },
@@ -110,6 +137,7 @@ Config.QUALIDADE = {
 	alta = { luzes = 30, sombras = 6, dist = 110, marcas = 3, efeitos = 2, neblina = 1 },
 	ultra = { luzes = 48, sombras = 10, dist = 150, marcas = 3, efeitos = 3, neblina = 1 },
 }
+Config.QUADROS_MIN = 27 -- por segundo: abaixo disto por 6 s a qualidade automática desce um nível
 Config.QUALIDADE_PADRAO = { toque = "media", mesa = "alta" }
 
 Config.AMBIENTE = {
@@ -117,6 +145,9 @@ Config.AMBIENTE = {
 	Atmosfera = { Density = 0.36, Offset = 0.1, Color = { 62, 62, 74 }, Decay = { 26, 24, 32 }, Haze = 2.1, Glare = 0 },
 	Cor = { Contrast = 0.12, Saturation = -0.12, Brightness = -0.01, Tint = { 255, 240, 224 } }, Bloom = { Intensity = 0.55, Size = 26, Threshold = 1.35 },
 }
+
+-- o que cada aparelho mostra do hotel: ambientes fora de vista somem depois de ESPERA s, no máximo POR_QUADRO partes por quadro
+Config.VISTA = { ESPERA = 1.5, POR_QUADRO = 400, HZ = 8, BRILHO_ITEM = 28, LUZ_SOBE = 9, ACENDE_ATE = 0.9 }
 
 Config.LIMITES = { PARTES = 14000 } -- o smoke falha acima disto
 

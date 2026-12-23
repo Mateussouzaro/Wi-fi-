@@ -79,6 +79,7 @@ function Modelos.criar(chave, cf, pai, opts)
 		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		CollectionService:AddTag(m, "Articulado")
 	end
+	if chave == "telefone" then CollectionService:AddTag(m, "Soa") end -- Som (cliente) vigia o atributo Tocando
 	m.Parent = pai
 	return m
 end

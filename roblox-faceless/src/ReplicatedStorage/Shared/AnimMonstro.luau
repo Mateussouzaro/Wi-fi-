@@ -1,0 +1,162 @@
+-- AnimMonstro: que pose o corpo dele tem a cada instante, PURO (Story: FACELESS-SISTEMAS). Mistura as poses-chave da arte (RigMonstro) pelo
+-- que o servidor publica (Estado, Acao, Vel, Agachar), dobra o joelho no meio do passo, abre o rosto na caçada e vira a cabeça para a presa.
+-- pose = { [osso] = { rx, ry, rz (graus), tx, ty, tz } } no referencial local do osso; o CFrame é T(t) . Rz . Ry . Rx.
+local A = {}
+local rad = math.rad
+
+local function suave(x)
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+A.suave = suave
+
+--- pose vazia com todos os ossos do rig
+function A.nova(rig)
+	local p = {}
+	for _, o in ipairs(rig.ossos) do p[o.nome] = { 0, 0, 0, 0, 0, 0 } end
+	return p
+end
+local function zerar(p) for _, v in pairs(p) do for k = 1, 6 do v[k] = 0 end end end
+local function somar(p, q, w)
+	if w <= 0 or not q then return end
+	for osso, v in pairs(q) do
+		local a = p[osso]
+		if a then for k = 1, 6 do a[k] = a[k] + (v[k] or 0) * w end end
+	end
+end
+--- cobre só os ossos aceitos por filtro(nome) com outra pose, na medida w
+local function cobrir(p, q, w, filtro)
+	if w <= 0 or not q then return end
+	for osso, a in pairs(p) do
+		if not filtro or filtro(osso) then
+			local v = q[osso]
+			for k = 1, 6 do a[k] = a[k] * (1 - w) + (v and v[k] or 0) * w end
+		end
+	end
+end
+local function mais(p, osso, k, x) if p[osso] then p[osso][k] = p[osso][k] + x end end
+
+local function rosto(n) return n:sub(1, 5) == "FaceR" or n:sub(1, 5) == "FaceL" end
+local BRACO = { "Shoulder", "UpperArm", "LowerArm", "Hand", "Thumb", "Index", "Middle", "Ring", "Pinky" }
+local function braco(lado)
+	return function(n)
+		if n:sub(1, #lado) ~= lado then return false end
+		for _, b in ipairs(BRACO) do if n:find(b, 1, true) then return true end end
+		return false
+	end
+end
+local direito = braco("Right")
+local function deCima(n) return not (n:find("Leg") or n:find("Foot") or n:find("Toes") or n == "HumanoidRootPart" or n == "LowerTorso") and not rosto(n) end
+
+--- quanto do corpo está correndo (0..1)
+function A.corrida(e, C) return suave((e.vel - C.CORRE[1]) / (C.CORRE[2] - C.CORRE[1])) end
+--- avanço da fase do passo (rad) para uma distância andada; uma volta = dois passos
+function A.avanco(dist, corre, C) return math.pi * dist / (C.PASSO + (C.PASSO_CORRENDO - C.PASSO) * corre) end
+
+--- monta em `saida` a pose-alvo. e = { estado, acao, vel, agachar, fase, t, cabeca (graus, + = esquerda), tique (graus) }
+function A.alvo(saida, poses, e, C)
+	zerar(saida)
+	local anda = suave(e.vel / 3.5)
+	local corre = A.corrida(e, C)
+	local w = 0.5 + 0.5 * math.cos(e.fase)
+	somar(saida, poses.parado, 1 - anda)
+	somar(saida, poses.andar_a, anda * (1 - corre) * w)
+	somar(saida, poses.andar_b, anda * (1 - corre) * (1 - w))
+	somar(saida, poses.correr_a, anda * corre * w)
+	somar(saida, poses.correr_b, anda * corre * (1 - w))
+	-- a perna que vem para a frente dobra: sem isto o pé arrastaria no meio do passo
+	local s, j = math.sin(e.fase), (C.JOELHO + (C.JOELHO_CORRENDO - C.JOELHO) * corre) * anda
+	for lado, k in pairs({ Left = math.max(0, s), Right = math.max(0, -s) }) do
+		mais(saida, lado .. "LowerLeg", 1, j * k)
+		mais(saida, lado .. "UpperLeg", 1, j * 0.55 * k)
+	end
+	mais(saida, "HumanoidRootPart", 5, C.SOBE * anda * math.abs(s) * (1 + corre))
+	-- ações por cima
+	local a = e.acao
+	if a == "pegar" then cobrir(saida, poses.atacar_b, 1) elseif a == "grito" then cobrir(saida, poses.atacar_a, 0.9) elseif a == "arranque" then cobrir(saida, poses.atacar_a, 0.45, deCima)
+	elseif a == "procurar" then cobrir(saida, poses.espiar, 0.85) elseif a == "porta" then cobrir(saida, poses.atacar_a, 0.5, direito)
+	elseif a == "olhar" then cobrir(saida, poses.espiar, 0.35, deCima) elseif a == "encarar" then cobrir(saida, poses.parado, 0.8, deCima) end
+	-- rosto: liso até a caçada
+	local abre = (a == "pegar" or a == "grito") and 1 or e.estado == "CHASE" and 0.85 or 0
+	cobrir(saida, poses.rosto_aberto, abre, rosto)
+	if abre == 0 then cobrir(saida, nil, 0, rosto) end
+	-- dobra-se para caber no vão da porta
+	local g, G = e.agachar or 0, C.AGACHAR
+	if g > 0 then
+		mais(saida, "HumanoidRootPart", 5, G.DESCE * g)
+		for _, o in ipairs({ "Spine1", "Spine2", "UpperTorso" }) do mais(saida, o, 1, G.TRONCO * g) end
+		for _, o in ipairs({ "Neck1", "Neck2", "Head" }) do mais(saida, o, 1, G.PESCOCO * g) end
+		for _, l in ipairs({ "Left", "Right" }) do
+			mais(saida, l .. "UpperLeg", 1, G.JOELHO * g)
+			mais(saida, l .. "LowerLeg", 1, G.JOELHO * 1.7 * g)
+			mais(saida, l .. "Foot", 1, -G.JOELHO * 0.7 * g)
+		end
+	end
+	-- respiração curta e errada; cabeça na presa; tique do pescoço
+	local r = math.sin(e.t * 1.9) * (1 - 0.6 * anda)
+	mais(saida, "UpperTorso", 1, r * 2)
+	mais(saida, "RightShoulder", 3, r * 1.6)
+	mais(saida, "LeftShoulder", 3, r * 1.6)
+	local c = math.clamp(e.cabeca or 0, -C.OLHAR_MAX, C.OLHAR_MAX)
+	for _, o in ipairs({ "Neck1", "Neck2", "Head" }) do mais(saida, o, 2, c / 3) end
+	mais(saida, "Head", 3, e.tique or 0)
+	mais(saida, "Neck2", 3, (e.tique or 0) * 0.5)
+	return saida
+end
+
+--- leva a pose atual até a alvo; vel = 1/s
+function A.seguir(atual, alvo, vel, dt)
+	local k = 1 - math.exp(-vel * dt)
+	for osso, a in pairs(atual) do
+		local b = alvo[osso]
+		for i = 1, 6 do a[i] = a[i] + (b[i] - a[i]) * k end
+	end
+end
+
+--- valores de um osso -> CFrame
+function A.cf(v) return CFrame.new(v[4], v[5], v[6]) * CFrame.Angles(0, 0, rad(v[3])) * CFrame.Angles(0, rad(v[2]), 0) * CFrame.Angles(rad(v[1]), 0, 0) end
+
+--- CFrame de repouso de cada osso no espaço do modelo esperado (pés na origem, frente -Z)
+function A.repouso(rig)
+	local w = {}
+	for _, o in ipairs(rig.ossos) do w[o.nome] = o.pai and w[o.pai] * o.cf or o.cf end
+	return w
+end
+--- como os eixos dos ossos enviados diferem dos esperados. reais = { [nome] = CFrame em relação ao modelo }
+--- -> { giro (CFrame que leva o esperado ao real: 0 ou 180 graus), desvio (Vector3), K = { [nome] = CFrame }, erro (studs) }
+function A.casar(rig, reais)
+	local w = A.repouso(rig)
+	local melhor
+	for _, graus in ipairs({ 0, 180 }) do
+		local G = CFrame.Angles(0, rad(graus), 0)
+		local soma, n = Vector3.new(), 0
+		for nome, a in pairs(reais) do
+			if w[nome] then
+				soma = soma + (a.Position - G * w[nome].Position)
+				n = n + 1
+			end
+		end
+		if n > 0 then
+			local desvio, erro = soma / n, 0
+			for nome, a in pairs(reais) do if w[nome] then erro = math.max(erro, (a.Position - G * w[nome].Position - desvio).Magnitude) end end
+			if not melhor or erro < melhor.erro then melhor = { giro = G, desvio = desvio, erro = erro, K = {} } end
+		end
+	end
+	if not melhor then return nil end
+	for nome, a in pairs(reais) do if w[nome] then melhor.K[nome] = (melhor.giro * w[nome].Rotation):Inverse() * a.Rotation end end
+	return melhor
+end
+--- Bone.Transform do osso real para a pose esperada T
+function A.transform(K, T) return K:Inverse() * T * K end
+
+--- onde fica um osso posado, no espaço do modelo esperado (sem a malha: testes, câmera do susto)
+function A.posar(rig, pose)
+	local w = {}
+	for _, o in ipairs(rig.ossos) do
+		local loc = o.cf * A.cf(pose[o.nome])
+		w[o.nome] = o.pai and w[o.pai] * loc or loc
+	end
+	return w
+end
+
+return A
