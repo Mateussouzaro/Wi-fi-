@@ -313,33 +313,40 @@ local function objetos(P, H)
 	end
 end
 
--- rua atrás do portão: asfalto, muro, poste e árvores secas; só o bastante para a última corrida ter para onde ir
+-- rua atrás do portão: a última coisa que se vê. Poste, árvores mortas, muro com grade e o letreiro do hotel (o W queimou) de frente para a rampa.
+local RUA = {
+	{ "poste_rua", 157, 7.5, -90 }, { "poste_rua", 187, 45, 180 }, { "letreiro_rua", 175, 21, 90 },
+	{ "arvore_morta", 176, -3, 20 }, { "arvore_morta", 163, 39, 0, "b" }, { "arvore_morta", 189, 8, 200 }, { "arvore_morta", 187, 34, 80, "b" }, { "arvore_morta", 172, 48, 140 },
+}
+for z = -10, 50, 10 do table.insert(RUA, { "muro_rua_10", 194, z, 90 }) end
+for x = 155, 185, 10 do
+	table.insert(RUA, { "muro_rua_10", x, -14, 180 })
+	table.insert(RUA, { "muro_rua_10", x, 54, 0 })
+end
+
 local function exterior(H)
 	local dir = H.salas.rampa
-	local rua = parte("Rua", Vector3.new(60, 1, 90), CFrame.new(180, -0.5, 20), dir, true)
-	Acab.vestir(rua, "cimento", Color3.fromRGB(44, 46, 50))
-	for _, z in ipairs({ -12, 52 }) do Acab.vestir(parte("Muro", Vector3.new(58, 7, 1), CFrame.new(180, 3.5, z), dir, true), "tijolo") end
+	Acab.vestir(parte("Rua", Vector3.new(60, 1, 90), CFrame.new(180, -0.5, 20), dir, true), "cimento", Color3.fromRGB(44, 46, 50))
+	for _, z in ipairs({ -12, 52 }) do invisivel(parte("LimiteRua", Vector3.new(58, 30, 1), CFrame.new(180, 14, z), H.colisoes, true)) end
 	invisivel(parte("LimiteRua", Vector3.new(1, 30, 90), CFrame.new(168, 14, 20), H.colisoes, true))
-	local poste = parte("Poste", Vector3.new(0.5, 15, 0.5), CFrame.new(163, 7.5, 5), dir, true)
-	Acab.vestir(poste, "ferro")
-	local lamp = parte("LuzPoste__luz", Vector3.new(1.6, 0.5, 0.9), CFrame.new(162, 15, 5.2), dir, false)
-	lamp.Material, lamp.Color = Enum.Material.Neon, Color3.fromRGB(255, 200, 130)
-	local l = Instance.new("SpotLight")
-	l.Name, l.Face, l.Range, l.Angle, l.Brightness, l.Color, l.Shadows = "Luz", Enum.NormalId.Bottom, 46, 110, 2.4, Color3.fromRGB(255, 200, 130), true
-	l.Parent = lamp
-	local casca, deitar = Color3.fromRGB(46, 38, 34), CFrame.Angles(0, 0, math.pi / 2) -- cilindro do Roblox corre em X
-	local function tora(nome, comp, grossura, cf, solida)
-		local p = parte(nome, Vector3.new(comp, grossura, grossura), cf * deitar, dir, solida)
-		p.Shape = Enum.PartType.Cylinder
-		Acab.vestir(p, "madeira_velha", casca)
-	end
-	for i, t in ipairs({ { 176, -4, 15 }, { 182, 41, 19 }, { 171, 47, 13 }, { 190, 14, 22 } }) do
-		local g = i * 1.7
-		tora("Tronco", t[3], 1.2, CFrame.new(t[1], t[3] / 2, t[2]) * CFrame.Angles(0.05, g, 0.06), true)
-		for k = 1, 7 do
-			local cf = CFrame.new(t[1], t[3] * (0.45 + k * 0.075), t[2]) * CFrame.Angles(0, g + k * 2.4, 0.7 + k * 0.05)
-			tora("Galho", t[3] * 0.4, 0.34, cf * CFrame.new(0, t[3] * 0.18, 0), false)
-			tora("Galho", t[3] * 0.2, 0.18, cf * CFrame.new(0, t[3] * 0.3, 0) * CFrame.Angles(0.5, 0, 0.6) * CFrame.new(0, t[3] * 0.09, 0), false)
+	for _, r in ipairs(RUA) do
+		local chave = r[1]
+		local m = Modelos.criar(chave, CFrame.new(r[2], 0, r[3]) * CFrame.Angles(0, math.rad(r[4]), 0), dir, { e = r[5] })
+		if m then
+			H.contagem.luzes = H.contagem.luzes + Luzes.registrar(m, chave, "rampa", "sempre", chave == "letreiro_rua")
+			if chave == "letreiro_rua" then
+				escrever("HÁ VAGAS", m:GetPivot() * CFrame.new(0, 5.45, -0.37), 4.3, 1.1, m, "Vagas", Color3.fromRGB(110, 14, 12), true)
+				for _, p in ipairs(m:GetChildren()) do
+					if p:IsA("BasePart") and p.Name:sub(1, 8) == "LuzVagas" then
+						local s = p:FindFirstChildOfClass("SurfaceAppearance")
+						if s then s:Destroy() end
+						p.Material, p.Color = Enum.Material.Neon, Color3.fromRGB(176, 138, 88)
+						p:SetAttribute("Circuito", "sempre")
+					end
+				end
+			end
+		else
+			table.insert(H.semPeca, chave)
 		end
 	end
 end

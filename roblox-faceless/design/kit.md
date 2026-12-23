@@ -236,6 +236,10 @@ A cabine é igual no térreo e no subsolo: no térreo abre a frente (−Z), no s
 | `carro_b` | 7.4 × 7.6 × 17 | chao | LuzFarol | caixa | — | furgão do hotel com o emblema |
 | `guarita` | 8 × 9 × 8 | chao | — | guarita | — | cabine de vigia; porta aberta (3,6 × 8) na frente |
 | `alavanca_portao` | 2 × 4.6 × 1.4 | chao | Haste, LuzEstado | caixa | — | Haste gira em X com centro (0, 2.6, 0) |
+| `poste_rua` | 8.7 × 15.8 × 2.2 | chao | LuzVidro | nenhuma | — | poste antigo da rua; lanterna em x +3,24 e z 11,8 (colisão à parte) |
+| `arvore_morta` | 12 × 18 × 12 | chao | — | nenhuma | b | árvore seca (só o lado de fora) |
+| `muro_rua_10` | 10 × 8.2 × 3.2 | chao | — | nenhuma | — | muro com pilar em −x e grade de lanças |
+| `letreiro_rua` | 13.4 × 13.8 × 1.8 | chao | LuzNeon, LuzVagas | nenhuma | — | BLACKWOOD em néon; LuzVagas recebe o texto HÁ VAGAS |
 | `portao_garagem` | 20 × 11 × 1 | vao | Folha | porta | — | Folha de enrolar sobe 10; trilhos fixos |
 | `cancela` | 1.4 × 4 × 12 | chao | — | nenhuma | b | cancela quebrada |
 | `barril` | 2.4 × 3.4 × 2.4 | chao | — | caixa | — | |

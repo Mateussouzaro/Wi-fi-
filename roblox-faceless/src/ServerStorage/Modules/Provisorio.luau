@@ -298,6 +298,10 @@ P.lustre = function()
 end
 P.luminaria_teto = function(e) return { { "Fixo", "latao", 1.4, 0.3, 1.4, 0, -0.15, 0, nil, nil, nil, "c" }, { "LuzVidro", "luz", 1.9, 1.2, 1.9, 0, -0.95, 0, e and 10 or 0, 0, 0, "b" }, { "Fixo", "latao", 2, 0.12, 2, 0, -0.5, 0, nil, nil, nil, "c" } } end
 P.lampada_tubular = function(e) return { { "Fixo", "metal_pintado", 5, 0.26, 1, 0, -0.13, 0, nil, nil, nil, nil, C(170, 174, 164) }, { "LuzTubo", "luz", 0.24, 4.5, 0.24, 0, -0.4, -0.22, nil, nil, nil, "x" }, { "LuzTubo", "luz", 0.24, 4.5, 0.24, 0, -0.4, 0.22, nil, nil, nil, "x" }, { "Fixo", "ferro", 0.2, 0.3, 0.9, -2.35, -0.4, 0 }, { "Fixo", "ferro", 0.2, 0.3, 0.9, 2.35, -0.4, 0 } } end
+P.poste_rua = function() return { { "Fixo", "ferro", 0.6, 15, 0.6, 0, 7.5, 0 }, { "Fixo", "ferro", 3.3, 0.25, 0.25, 1.6, 14, 0 }, { "LuzVidro", "luz", 1, 1.1, 1, 3.24, 12.2, 0 } } end
+P.arvore_morta = function() return { { "Fixo", "madeira_velha", 1.1, 11, 1.1, 0, 5.5, 0 }, { "Fixo", "madeira_velha", 7, 0.4, 0.4, 0, 9, 0 }, { "Fixo", "madeira_velha", 0.4, 0.4, 6, 0, 11, 0 } } end
+P.muro_rua_10 = function() return { { "Fixo", "tijolo", 10, 2.7, 0.9, 0, 1.35, 0 }, { "Fixo", "tijolo", 1.3, 6.8, 1.3, -4.3, 3.4, 0 }, { "Fixo", "ferro", 8.6, 0.2, 0.2, 0.7, 5.8, 0 } } end
+P.letreiro_rua = function() return { { "Fixo", "ferro", 0.5, 13.5, 0.5, -4.6, 6.75, 0 }, { "Fixo", "ferro", 0.5, 13.5, 0.5, 4.6, 6.75, 0 }, { "Fixo", "metal_pintado", 13, 5.5, 0.6, 0, 9.35, 0 }, { "LuzNeon", "luz", 10.6, 2, 0.1, 0, 8.7, -0.6 }, { "LuzVagas", "luz", 4.6, 1.3, 0.1, 0, 5.45, -0.3 } } end
 P.luz_emergencia = function() return { { "Fixo", "plastico_bege", 1.4, 0.55, 0.36, 0, -0.15, -0.18 }, { "LuzVidro", "luz", 0.44, 0.44, 0.3, -0.4, 0.2, -0.42, nil, nil, nil, "z" }, { "LuzVidro", "luz", 0.44, 0.44, 0.3, 0.4, 0.2, -0.42, nil, nil, nil, "z" } } end
 P.placa_saida = function() return { { "Fixo", "ferro", 3, 1.2, 0.2, 0, 0, -0.1 }, { "LuzVidro", "luz", 2.8, 1, 0.08, 0, 0, -0.24 } } end
 

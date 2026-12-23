@@ -31,6 +31,14 @@
 "assinatura": "608aac05960b1027",
 "modelo": 112664495210291
 },
+"arvore_morta": {
+"assinatura": "46cea4ff14514ff7",
+"modelo": 83248175101732
+},
+"arvore_morta_b": {
+"assinatura": "b5164e73db96b7fe",
+"modelo": 83248175101732
+},
 "balaustrada_10": {
 "assinatura": "eb3f9dbd13cf2e98",
 "modelo": 111583764811845
@@ -319,6 +327,10 @@
 "assinatura": "65bdb15eed964483",
 "modelo": 112664495210291
 },
+"letreiro_rua": {
+"assinatura": "e59f1de672dbfaf3",
+"modelo": 83248175101732
+},
 "luminaria_teto": {
 "assinatura": "9987e142657eec04",
 "modelo": 121432751583983
@@ -362,6 +374,10 @@
 "mural_jornais": {
 "assinatura": "9f6b43d8c1df96b6",
 "modelo": 112664495210291
+},
+"muro_rua_10": {
+"assinatura": "578b6ce9c32c56a4",
+"modelo": 83248175101732
 },
 "painel_chaves": {
 "assinatura": "b156778d40c27d4c",
@@ -702,6 +718,10 @@
 "portao_garagem": {
 "assinatura": "7bd730bd34643a1e",
 "modelo": 91981191624645
+},
+"poste_rua": {
+"assinatura": "8eaa9f6a6bc28bd0",
+"modelo": 83248175101732
 },
 "prateleira_metal": {
 "assinatura": "230c8afcc6ccb059",
