@@ -46,7 +46,7 @@ im = bpy.data.images.new("assado", TAM, TAM, alpha=True, float_buffer=True); im.
 bpy.ops.object.select_all(action="DESELECT")
 for o in obs: o.select_set(bool(o["usa"]))
 lo.select_set(True); bpy.context.view_layer.objects.active = lo
-for passe, am in (("normal", 2), ("pos", 1), ("ao", 10)):
+for passe, am in (("normal", 1 if TAM > 1024 else 2), ("pos", 1), ("ao", 4 if TAM > 1024 else 10)):      # halving the size later averages 4 texels
     sc.cycles.samples = am
     if passe == "normal": LK.new(BSDF.outputs[0], OUT.inputs["Surface"]); bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT", normal_g="POS_Y")
     else: LK.new(FONTES[passe], EM.inputs["Color"]); LK.new(EM.outputs[0], OUT.inputs["Surface"]); bpy.ops.object.bake(type="EMIT")

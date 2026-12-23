@@ -77,12 +77,16 @@ def quatro(W):
 
 
 # ------------------------------------------------------------------ the face -------------------------------------------
+def pontas(v, lado):
+    """Heights of the two ends of the slit = just beyond the lowest and highest split vertex pair."""
+    q = S.torcer(v.astype(F), T); m = np.nonzero((np.abs(q[:, 0]) < 2.5e-3) & (q[:, 1] > .2) & (q[:, 2] > 8.55) & (q[:, 2] < 9.80))[0]; dd, _ = cKDTree(v[m]).query(v[m], k=2); par = dd[:, 1] < 1e-4; z = np.sort(q[m][:, 2]); a, b = q[m][par][:, 2].min(), q[m][par][:, 2].max(); return z[z < a - 1e-3].max(), z[z > b + 1e-3].min()
+
+
 def abas(v, lado):
-    """Face flap weights on the outer skin."""
-    q = S.torcer(v.astype(F), T); x, y, z = q.T; z0, z1 = 9.22 - .600, 9.22 + .515; s = np.where(lado != 0, lado, np.sign(x)); g = (1 - sstep(.015, .44, np.abs(x))) * sstep(z0 - .015, z0 + .16, z) * (1 - sstep(z1 - .16, z1 + .015, z)) * sstep(.30, .50, y); c = np.array([9.58, 9.20, 8.86]); W = np.zeros((len(v), NB), F)
-    h = [np.clip((z - c[1]) / (c[0] - c[1]), 0, 1), None, np.clip((c[1] - z) / (c[1] - c[2]), 0, 1)]; h[1] = 1 - h[0] - h[2]
-    for i in range(3):
-        for sg, L in ((1, "R"), (-1, "L")): W[:, I["Face%s%d" % (L, i + 1)]] = np.where(s == sg, h[i] * g, 0)
+    """Face flap weights on the outer skin: almond profile along the slit, quadratic Bezier split between the 3 bones (no corners)."""
+    q = S.torcer(v.astype(F), T); x, y, z = q.T; z0, z1 = pontas(v, lado); s = np.where(lado != 0, lado, np.sign(x)); t = np.clip((z - z0) / (z1 - z0), 0, 1); g = np.clip(np.sin(np.pi * t), 0, 1) ** .72 * (1 - sstep(.015, .44, np.abs(x))) * sstep(.30, .50, y); W = np.zeros((len(v), NB), F)
+    for i, h in enumerate((t ** 2, 2 * t * (1 - t), (1 - t) ** 2)):
+        for sg, L in ((1, "R"), (-1, "L")): W[:, I["Face%s%d" % (L, i + 1)]] = np.where(s == sg, h * g, 0)
     return W
 
 

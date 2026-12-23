@@ -36,4 +36,6 @@ if __name__ == "__main__":
     T = {n: transformar(p, A) for n, p in P.items()}
     if S.get("posado") and opt.get("pose"): print("posed joints max error %.5f studs" % conferir(rig, W, A, P[opt["pose"]], S["posado"]))
     if "so_pose" in opt: print(json.dumps(T[opt["so_pose"]], separators=(",", ":"))); sys.exit()
-    json.dump({"uso": "bone.Transform = CFrame.new(table.unpack(poses[pose][osso].cf)); osso ausente = CFrame.identity. Interpolar com Lerp. r = graus XYZ no Blender, t = studs (so para referencia).", "poses": {n: {k: dict(cf=T[n][k], r=P[n][k]["r"], t=P[n][k]["t"]) for k in T[n]} for n in P}}, open(os.path.join(EXP, "faceless_poses.json"), "w"), separators=(",", ":"), ensure_ascii=False); print("poses", len(T), "->", os.path.join(EXP, "faceless_poses.json"))
+    # build.py reads {pose: {bone: {r, t}}}: local frame of the bone, R = Rz Ry Rx, degrees, studs
+    json.dump({n: {k: dict(r=v["r"], t=v.get("t", [0, 0, 0])) for k, v in p.items() if any(v["r"]) or any(v.get("t", []))} for n, p in P.items()}, open(os.path.join(EXP, "faceless_poses.json"), "w"), separators=(",", ":")); print("poses", len(P))
+    print(json.dumps({"giro_max_entre_eixos": round(float(giro), 5), "W": np.round(W, 5).tolist(), "erro_repouso": round(float(erro), 5)}))
