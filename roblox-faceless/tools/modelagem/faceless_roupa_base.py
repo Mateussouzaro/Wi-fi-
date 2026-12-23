@@ -129,7 +129,9 @@ def calca(h=.022):
     r = q.copy(); r[:, 0] = ax; t, ts = membro(r, 1, A.THIGH)[0], membro(r, 1, A.SHIN)[0]; pe = sstep(4.95, 4.55, z); no = sstep(0, .06, ts)[:, None]; eixo = A.THIGH.w * (1 - no) + A.SHIN.w * no; eixo[:, 0] *= sg
     eixo = eixo * pe[:, None] + np.array([0, 0, -1.0]) * (1 - pe)[:, None]; eixo /= np.linalg.norm(eixo, axis=1, keepdims=True); jo = np.exp(-((z - 2.70) / .32) ** 2)
     vir = np.exp(-((z - 4.72) / .26) ** 2); gu = pe * (.120 + .24 * jo + .17 * sstep(2.7, 2.1, z) + .10 * vir) + (1 - pe) * .05; gc = pe * (.030 + .05 * jo + .03 * vir) + (1 - pe) * .0; tau = pe * (.34 * np.sin(z * 2.6 + sg * 1.3) + .18 * np.sin(z * 6.1 + sg)) + (1 - pe) * .12 * sg
-    return dict(v=v, f=f, q=q, furo=furo, pino=(z - corda_z(np.arctan2(x, y + .05)) > -.045).astype(F), eixo=eixo.astype(F), gu=gu.astype(F), gc=gc.astype(F), tau=tau.astype(F))
+    # wet cloth clings to the skin in patches: the slack between them bunches into folds instead of sliding down the leg
+    m1 = perlin(q * np.array([4.0, 4.0, 5.0], F) + F(3.1) * sg[:, None], 106); m2 = perlin(q * np.array([2.6, 2.6, 2.2], F) + F(1.7) * sg[:, None], 107); gruda = ((z < 2.46) & (z > 1.6) & (m1 > .10)) | ((np.abs(z - 2.80) < .10) & (y > .10) & (m1 > -.12)) | ((z > 3.3) & (z < 4.5) & (m2 > .34))
+    return dict(v=v, f=f, q=q, furo=furo, pino=np.maximum(z - corda_z(np.arctan2(x, y + .05)) > -.045, gruda).astype(F), eixo=eixo.astype(F), gu=gu.astype(F), gc=gc.astype(F), tau=tau.astype(F))
 
 
 def colisor(h=.030):

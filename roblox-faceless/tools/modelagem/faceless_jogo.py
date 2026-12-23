@@ -28,9 +28,10 @@ def uv_de(Z, U, p):
     f = Z[p + "|f"]
     if p == "fiapos": return Z["fiapos|uv"][f]
     if p + "|uvf" in U.files:
+        proprias = len(f) - (int(Z[p + "|copia"].sum()) if p + "|copia" in Z.files else 0); assert len(U[p + "|dono"]) == proprias, "uv.npz is older than montagem.npz for %s: run faceless_uv.py again" % p
         uv = np.zeros((len(f), 3, 2), np.float32); uv[U[p + "|dono"]] = U[p + "|uvf"]
         if p + "|copia" in Z.files:
-            cop = Z[p + "|copia"]; pc = np.round(Z[p + "|rot"]).astype(int); og = Z[p + "|origem"] + 20
+            cop = Z[p + "|copia"]; pc = np.round(Z[p + "|rot"]).astype(int); og = Z[p + "|origem"] + 20 if p + "|origem" in Z.files else np.full(len(pc), pc[~cop].min())
             for i in np.unique(pc[cop]): uv[pc == i] = uv[pc == og[pc == i][0]]
         return uv
     fonte = {"mao_L": "mao", "pe_L": "pe", "casaco_dentro": "casaco", "calca_dentro": "calca"}[p]; return uv_de(Z, U, fonte)[Z[p + "|fonte"]][:, ::-1]

@@ -49,7 +49,7 @@ def pele(c, m, d, v, f):
         cor = mix(cor, col(40, 33, 31) * (1 + .25 * n3)[:, None], .82 * ponta)
     tr = c.em("coluna", "bacia", "ombro") & (q[:, 2] < 7.6)
     if tr.any():      # trunk: the livid grey of the hands, damp stains that ran down from the jacket and up from the waist
-        z = q[:, 2]; fio = fbm(P * np.array([4.2, 4.2, .8], F), 211, 3); cor = mix(cor, col(84, 72, 82), .40 * tr); suj = np.maximum(suj, tr * np.clip(.34 + 1.5 * fio + .30 * np.asarray(sstep(6.25, 6.6, z)) + .40 * np.asarray(sstep(5.95, 5.50, z)), 0, .95))
+        z = q[:, 2]; fio = fbm(P * np.array([4.2, 4.2, .8], F), 211, 3); cor = mix(cor, col(80, 68, 78), .45 * tr) * (1 - .26 * tr)[:, None].astype(F); esco = np.asarray(sstep(-.02, .26, fbm(P * np.array([6.5, 6.5, .85], F), 212, 3) + .25 * n3)); cor = mix(cor, col(48, 39, 33), .58 * esco * tr); suj = np.maximum(suj, tr * np.clip(.34 + 1.5 * fio + .30 * np.asarray(sstep(6.25, 6.6, z)) + .40 * np.asarray(sstep(5.95, 5.50, z)), 0, .95))
     fa = c.em("antebraco"); t = c.limb(A.FORE)[0]; suj = np.maximum(suj, fa * .55 * sstep(.35, 1.1, t + .8 * n2))
     if pe.any() or c.em("canela").any():
         z = q[:, 2]; k = pe | c.em("canela"); suj = np.maximum(suj, k * np.asarray(sstep(1.25, .10, z + .9 * n2 + .3 * n3)) * .95); cor = mix(cor, col(34, 28, 25), .80 * k * np.asarray(sstep(.13, .03, z + .06 * n3)))

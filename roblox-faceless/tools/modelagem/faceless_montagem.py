@@ -83,8 +83,8 @@ def pontas(v, lado):
 
 
 def abas(v, lado):
-    """Face flap weights on the outer skin: almond profile along the slit, quadratic Bezier split between the 3 bones (no corners)."""
-    q = S.torcer(v.astype(F), T); x, y, z = q.T; z0, z1 = pontas(v, lado); s = np.where(lado != 0, lado, np.sign(x)); t = np.clip((z - z0) / (z1 - z0), 0, 1); g = np.clip(np.sin(np.pi * t), 0, 1) ** .72 * (1 - sstep(.015, .44, np.abs(x))) * sstep(.30, .50, y); W = np.zeros((len(v), NB), F)
+    """Face flap weights on the outer skin: almond profile along the slit (round at the top), quadratic Bezier split between the 3 bones (no corners)."""
+    q = S.torcer(v.astype(F), T); x, y, z = q.T; z0, z1 = pontas(v, lado); s = np.where(lado != 0, lado, np.sign(x)); t = np.clip((z - z0) / (z1 - z0), 0, 1); g = np.clip(np.sin(np.pi * t), 0, 1) ** (.72 - .20 * np.asarray(sstep(.55, 1.0, t))) * (1 - sstep(.015, .44, np.abs(x))) * sstep(.30, .50, y); W = np.zeros((len(v), NB), F)
     for i, h in enumerate((t ** 2, 2 * t * (1 - t), (1 - t) ** 2)):
         for sg, L in ((1, "R"), (-1, "L")): W[:, I["Face%s%d" % (L, i + 1)]] = np.where(s == sg, h * g, 0)
     return W
@@ -94,11 +94,11 @@ def abas(v, lado):
 PERFIL = np.array([(1.00, .000, 1.00), (.978, -.022, 1.00), (.935, -.006, 1.00), (.955, .240, .90), (.735, .110, .76), (.750, .410, .60), (.505, .270, .46), (.490, .620, .32), (.255, .470, .20), (.20, .800, .07), (.0, .960, .0)])
 
 
-def refinar_labio(v, f, lado):
-    """Splits every edge of the slit once; the new points lie on a smooth curve through the old ones, equal on both sides, so the
+def refinar_labio(v, f, lado, acima=0):
+    """Splits every edge of the slit (above the height `acima`) once; the new points lie on a smooth curve through the old ones, equal on both sides, so the
     opened rim is round and the closed face stays watertight."""
     from scipy.interpolate import CubicSpline
-    q = S.torcer(v.astype(F), T); lab = (np.abs(q[:, 0]) < 2.5e-3) & (q[:, 1] > .2) & (q[:, 2] > 8.58) & (q[:, 2] < 9.78); e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); quem = np.tile(np.arange(len(f)), 3); s = np.sort(e, 1); _, inv, ct = np.unique(s, axis=0, return_inverse=True, return_counts=True); m = (ct[inv.ravel()] == 1) & lab[e].all(1)
+    q = S.torcer(v.astype(F), T); lab = (np.abs(q[:, 0]) < 2.5e-3) & (q[:, 1] > .2) & (q[:, 2] > 8.58) & (q[:, 2] < 9.78); e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]); quem = np.tile(np.arange(len(f)), 3); s = np.sort(e, 1); _, inv, ct = np.unique(s, axis=0, return_inverse=True, return_counts=True); m = (ct[inv.ravel()] == 1) & lab[e].all(1) & (q[e, 2].min(1) > acima)
     z, i = np.unique(np.round(q[lab, 2], 4), return_index=True); y = CubicSpline(z, q[lab, 1][i]); nv, nl, nf = [v], [lado], [f.copy()]; n = len(v); sf = nf[0]
     for (a, b), t in zip(e[m], quem[m]):
         zm = (q[a, 2] + q[b, 2]) / 2; p = S.destorcer(np.array([[0, float(y(zm)), zm]], F), T); nv.append(p); l = np.sign(q[sf[t]].mean(0)[0]); nl.append(np.array([l], lado.dtype)); c = [x for x in f[t] if x != a and x != b][0]; sf[t] = [a, n, c]; nf.append(np.array([[n, b, c]], f.dtype)); n += 1
@@ -129,9 +129,9 @@ def pintar_dobras(P, f, uu, vv, prof, lado):
     """High-poly folds: wrinkles across the layers, strings along them, wet dark mauve skin that dies into black."""
     from faceless_detalhe import col, mix, dobras, gs
     n = S.normais(P.astype(F), f); Q = P.astype(F) + F(lado * 5.0); cr = .5 - .5 * np.cos((vv - 1) * np.pi); cr = np.where(vv < 2, 1, cr).astype(F); z = P[:, 2].astype(F); en = dobras(z + .05 * np.sin(vv * 2.0) + .018 * perlin(Q * F(9), 501), .040, 502, Q, .55); en2 = dobras(z, .0145, 503, Q, .8); lo = S.crista(np.column_stack([vv * 1.6, z * 1.4, np.full(len(z), lado * 3.0)]), 504, 3, .5, 2.2); k = sstep(.4, 2.6, vv) * (1 - .6 * sstep(7.5, 10, vv))
-    d = ((en - .75) * .0120 + (en2 - .75) * .0030 + (lo - .45) * .0100) * k + .0024 * S.fbm(Q * F(14), 505, 3); c = np.zeros((len(P), 3), F); st = [(0, (126, 119, 114)), (.08, (140, 116, 112)), (.20, (142, 104, 103)), (.30, (112, 78, 80)), (.40, (136, 96, 97)), (.50, (88, 57, 61)), (.60, (100, 65, 69)), (.70, (46, 27, 31)), (.80, (42, 24, 28)), (.90, (11, 6, 8)), (1, (4, 2, 3))]; x = np.clip(prof + .05 * S.fbm(Q * F(5), 506, 3), 0, 1); T_ = np.array([s[0] for s in st]); C_ = np.array([col(*s[1]) for s in st])
+    solto = np.clip(.35 + 1.1 * perlin(Q * F(6), 509), .05, 1); d = ((en - .75) * .0050 * solto + (en2 - .75) * .0016 * solto + (lo - .45) * .0135) * k + .0024 * S.fbm(Q * F(14), 505, 3); c = np.zeros((len(P), 3), F); st = [(0, (126, 119, 114)), (.08, (140, 116, 112)), (.20, (142, 104, 103)), (.30, (112, 78, 80)), (.40, (136, 96, 97)), (.50, (88, 57, 61)), (.60, (100, 65, 69)), (.70, (46, 27, 31)), (.80, (42, 24, 28)), (.90, (11, 6, 8)), (1, (4, 2, 3))]; x = np.clip(prof + .05 * S.fbm(Q * F(5), 506, 3), 0, 1); T_ = np.array([s[0] for s in st]); C_ = np.array([col(*s[1]) for s in st])
     for i in range(3): c[:, i] = np.interp(x, T_, C_[:, i])
-    c = c * (.62 + .62 * cr)[:, None]; c = mix(c, c * F(.45), .60 * (1 - en) * k); c = mix(c, c * F(.6), .4 * (1 - lo) ** 2 * k); c = mix(c, col(150, 124, 120), .30 * sstep(.75, 1, cr) * sstep(.75, 1, en) * (1 - prof)); ve = gs(S.crista(Q * np.array([3, 3, 5], F), 507, 2, .5, 1.0) - 1, .10); c = mix(c, col(44, 40, 52), .5 * ve * (1 - prof)); r = .42 + .12 * S.fbm(Q * F(8), 508, 3) - .07 * cr + .20 * sstep(.75, 1, prof)
+    c = c * (.62 + .62 * cr)[:, None]; c = mix(c, c * F(.55), .35 * (1 - en) * k * solto); c = mix(c, c * F(.5), .6 * (1 - lo) ** 1.5 * k); c = mix(c, col(150, 124, 120), .30 * sstep(.75, 1, cr) * sstep(.45, .9, lo) * (1 - prof)); ve = gs(S.crista(Q * np.array([3, 3, 5], F), 507, 2, .5, 1.0) - 1, .10); c = mix(c, col(44, 40, 52), .5 * ve * (1 - prof)); r = .42 + .12 * S.fbm(Q * F(8), 508, 3) - .07 * cr + .20 * sstep(.75, 1, prof)
     return (P + n * d[:, None]).astype(F), np.clip(c, .0008, .9).astype(F), np.clip(r, .13, .7).astype(F)
 
 
@@ -221,7 +221,7 @@ if __name__ == "__main__":
         v, f = Q(n), ler("red_" + n)["f"]; wi, wv = finalizar(pesos(v, None, S.normais(v, f)), f, len(v), 1); P[n] = dict(v=v, f=f, wi=wi, wv=wv, rot=rot(v, f))
     v, f = Q("tronco"), ler("red_tronco")["f"]; wi, wv = finalizar(pesos(v, None, S.normais(v, f)), f, len(v), 1); c = S.torcer(v[f].mean(1).astype(F), T); P["tronco"] = dict(v=v, f=f, wi=wi, wv=wv, rot=maioria(f, np.where(c[:, 1] > -.10 - .10 * sstep(6.4, 7.2, c[:, 2]), 1.0, -1.0), 3))
     # head + folds
-    d = ler("red_cabeca"); v, f, lado = refinar_labio(Q("cabeca"), d["f"], d["lado"]); W = tronco(S.torcer(v, T))[0]; ab = abas(v, lado); ga = ab.sum(1, keepdims=True); W = W * (1 - ga) + ab; wi, wv = quatro(W); cx = S.torcer(v[f].mean(1).astype(F), T)[:, 0]; P["cabeca"] = dict(v=v, f=f, wi=wi, wv=wv, rot=np.where(cx >= 0, 1.0, -1.0)); cab = dict(v=v, lado=lado); folga = lambda vv: np.interp(vv, [0, 1, 2, 3], [0, .007, .020, .045]) - 1e-3 * (vv <= 0)
+    d = ler("red_cabeca"); v, f, lado = refinar_labio(Q("cabeca"), d["f"], d["lado"]); v, f, lado = refinar_labio(v, f, lado, pontas(v, lado)[1] - .115); W = tronco(S.torcer(v, T))[0]; ab = abas(v, lado); ga = ab.sum(1, keepdims=True); W = W * (1 - ga) + ab; wi, wv = quatro(W); cx = S.torcer(v[f].mean(1).astype(F), T)[:, 0]; P["cabeca"] = dict(v=v, f=f, wi=wi, wv=wv, rot=np.where(cx >= 0, 1.0, -1.0)); cab = dict(v=v, lado=lado); folga = lambda vv: np.interp(vv, [0, 1, 2, 3], [0, .007, .020, .045]) - 1e-3 * (vv <= 0)
     for k, x in enumerate(dobras_rosto(cab, W)): ab_, r, wi, wv = repouso(x["aberto"], x["W"], P["cabeca"], folga(x["v_"])); P["dobras" + "RL"[k]] = dict(v=r.astype(F), f=x["f"], wi=wi, wv=wv, rot=np.full(len(x["f"]), 5.0 + k), uv=x["uv"], aberto=ab_.astype(F))
     for k, x in enumerate(dobras_rosto(cab, W, True)): ab_ = repouso(x["aberto"], x["W"], P["cabeca"], folga(x["v_"]))[0]; vv_ = x["uv"][:, 1] * (len(PERFIL) - 1); pv, pc, pr = pintar_dobras(ab_, x["f"], x["uv"][:, 0], vv_.astype(F), x["uv"][:, 1].astype(F), x["lado"]); np.savez(os.path.join(B, "dobras_alta_%s.npz" % "RL"[k]), v=pv, f=x["f"], cor=pc, rug=pr)
     # cloth

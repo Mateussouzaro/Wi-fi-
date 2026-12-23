@@ -56,7 +56,7 @@ def fechar_atlas(nome):
         for k, x in (("cor", a), ("rug", b[:, None]), ("metal", e[:, None])): c[k] = np.zeros((T, T, x.shape[1]), np.float32); c[k][m] = x
         soma = c if masc is None else {k: np.where(m[..., None], c[k], soma[k]) for k in soma}; masc = m if masc is None else masc | m
     i = nd.distance_transform_edt(~masc, return_distances=False, return_indices=True); soma = {k: v[i[0], i[1]] for k, v in soma.items()}      # nearest covered texel everywhere
-    ao = np.clip(nd.gaussian_filter(soma["ao"][..., 0], 1.2), 0, 1); lat = soma["metal"] > .55; cor = soma["cor"] * ganho * np.where(lat, 2.4, 1) * ao[..., None] * np.power(np.array([1, .94, .92], np.float32), (1 - ao)[..., None] * 1.4)
+    ao = np.clip(nd.gaussian_filter(soma["ao"][..., 0], 1.2), 0, 1); lat = soma["metal"] > .55; cor = soma["cor"] * ganho * np.where(lat, 2.9, 1) * ao[..., None] * np.power(np.array([1, .94, .92], np.float32), (1 - ao)[..., None] * 1.4)
     n = metade(soma["normal"][::-1]) * 2 - 1; n[..., 2] = np.maximum(n[..., 2], .05); n /= np.linalg.norm(n, axis=-1, keepdims=True); cor, r, me, ao = [metade(x[::-1]) for x in (cor, soma["rug"], soma["metal"], ao[..., None])]; g = np.random.default_rng(1)      # Blender rows start at the bottom
     if nome in ("Casaco", "Calca"):
         pano = 1 - np.clip((cor[..., 1] - (.040 if nome == "Casaco" else .10)) / .03, 0, 1); pano *= 1 - np.clip(me[..., 0] / .15, 0, 1); gx, gy, al = sarja(len(cor), .42); n[..., 0] += gx * pano; n[..., 1] += gy * pano; n /= np.linalg.norm(n, axis=-1, keepdims=True); cor *= (1 + .55 * al * pano)[..., None]

@@ -8,7 +8,7 @@ from scipy.spatial import cKDTree
 import faceless_sdf as S, faceless_anatomia as A, faceless_escultura as E
 from faceless_sdf import F, V, sstep, perlin, fbm, crista, celular
 from faceless_detalhe import col, mix, gs
-from faceless_roupa_base import membro, cortar, limpar
+from faceless_roupa_base import membro, cortar, limpar, corda_z
 
 VINHO, VINHO_CLARO, VINHO_MOLHADO, FIO = col(59, 23, 27), col(88, 52, 50), col(29, 13, 16), col(112, 80, 70)
 LATAO, LATAO_ESC, ZINABRE = col(134, 108, 66), col(48, 38, 27), col(70, 88, 74); MOFO, FULIGEM, LAMA, CARVAO, CARVAO_CLARO = col(96, 97, 80), col(22, 17, 16), col(60, 48, 37), col(35, 33, 35), col(70, 65, 62)
@@ -16,7 +16,7 @@ LATAO, LATAO_ESC, ZINABRE = col(134, 108, 66), col(48, 38, 27), col(70, 88, 74);
 
 def dividir(d, vezes):
     """Midpoint subdivision with a light smoothing that keeps the borders."""
-    v, f, extra = d["v"], d["f"], {k: d[k] for k in ("q", "furo")}
+    v, f, extra = d["v"], d["f"], {k: d[k] for k in ("q", "furo", "dobra") if k in d}
     for _ in range(vezes):
         e = np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, inv = np.unique(e[:, 0].astype(np.int64) * len(v) + e[:, 1], return_inverse=True); a, b = (u // len(v)).astype(int), (u % len(v)).astype(int); n = len(v); m = len(f)
         ab, bc, ca = inv[:m] + n, inv[m:2 * m] + n, inv[2 * m:] + n; v = np.vstack([v, (v[a] + v[b]) * F(.5)]); extra = {k: np.concatenate([x, (x[a] + x[b]) * F(.5)]) for k, x in extra.items()}
@@ -71,16 +71,19 @@ def casaco(pasta):
 
 
 def calca(pasta):
-    d0 = dividir(dict(np.load(os.path.join(pasta, "calca_sim.npz"))), 2); v, f = cortar(np.column_stack([d0["v"], d0["q"], d0["furo"]]).astype(F), d0["f"], d0["furo"]); v, f, _ = limpar(v, f, .002); q = v[:, 3:6]; v = v[:, :3]
+    ds = dict(np.load(os.path.join(pasta, "calca_sim.npz"))); A_ = S.adjacencia(ds["f"], len(ds["v"])); w = ds["v"].copy()
+    for _ in range(9): w += F(.6) * (A_ @ w - w)
+    k = ((ds["v"] - w) * S.normais(w, ds["f"])).sum(1); ds["dobra"] = np.clip(k / (np.percentile(np.abs(k), 92) + 1e-9), -1, 1).astype(F)          # +1 on the crest of a fold, -1 in the valley
+    d0 = dividir(ds, 2); v, f = cortar(np.column_stack([d0["v"], d0["q"], d0["furo"], d0["dobra"]]).astype(F), d0["f"], d0["furo"]); v, f, _ = limpar(v, f, .002); q = v[:, 3:6]; dob = v[:, 7]; v = v[:, :3]; crest, fundo_ = np.clip(dob, 0, 1), np.clip(-dob, 0, 1)
     n, bd, db, am, am2, grao, d, desf = comum(v, f, q); x, y, z = q.T; ax = np.abs(x); sg = np.where(x >= 0, 1, -1).astype(F); r = q.copy(); r[:, 0] = ax; N = len(v); P = q
     ang = np.where(z > 4.95, np.arctan2(y + .03, ax - .30), np.arctan2(y - np.interp(z, [2.76, 5.1], [.09, -.02]), ax - np.interp(z, [.4, 2.76, 5.1], [.47, .43, .36]))); raio = np.hypot(y - .02, ax - .40); xl = ang * np.clip(raio, .08, .4) + .010 * perlin(P * F(3), 340); lat = np.abs(ang) < 1.5
-    faixa = lat * sstep(.060, .054, np.abs(xl)); filete = lat * linha(np.abs(np.abs(xl) - .066), .0085); cos_ = sstep(5.40, 5.42, z + .02 * np.cos(np.arctan2(x, y))); s_cos = np.abs(z - 5.405); interna = np.where(z < 4.85, np.abs((np.abs(ang) - np.pi) * raio), 9.0); vinco = np.where((z < 4.9) & (y > 0), np.abs(ang - np.pi / 2) * raio, 9.0)
-    cost = np.minimum(s_cos, interna); along = np.where(cost == s_cos, np.arctan2(x, y) * .5, z); velho = sstep(-.35, .1, perlin(P * F(2.3), 341)); sulco = linha(cost, .0085); lado_ = linha(np.abs(cost - .026), .0065) * pontos_costura(along, .034) * velho
-    d += -.0095 * sulco + .0060 * linha(np.abs(cost - .018), .012) + .003 * lado_ + .0055 * faixa + .0050 * filete + .0040 * linha(vinco, .012) * velho
+    gasta = np.clip(sstep(-.30, .10, perlin(P * np.array([2.4, 2.4, 3.6], F), 343) + .55 * perlin(P * np.array([10, 10, 24], F), 344)) - .45 * crest, .06, 1); faixa = lat * sstep(.060, .054, np.abs(xl) + .006 * perlin(P * np.array([20, 20, 60], F), 345)); filete = lat * linha(np.abs(np.abs(xl) - .066), .0085); an_ = np.arctan2(x, y + .05); hc = z - corda_z(an_); s_cos = np.abs(hc + .115 + .008 * np.sin(an_ * 9)); s_fly = np.where((y > 0) & (z < 5.28) & (z > 4.78), np.abs(x - .055 + .02 * np.sin(z * 14) - .16 * np.clip(4.98 - z, 0, 1) ** 1.3), 9.0); pb = np.column_stack([ax - .265, z - 5.20]); ub = np.array([.13, -.36]) / np.hypot(.13, .36); tb = np.clip(pb @ ub, 0, .383); s_bol = np.where((y > -.10) & (z > 4.7), np.linalg.norm(pb - tb[:, None] * ub, axis=1), 9.0); interna = np.where(z < 4.85, np.abs((np.abs(ang) - np.pi) * raio), 9.0); vinco = np.where((z < 4.9) & (y > 0), np.abs(ang - np.pi / 2) * raio, 9.0)
+    cost = np.minimum(np.minimum(s_cos, interna), np.minimum(s_fly, s_bol)); along = np.where(cost == s_cos, np.arctan2(x, y) * .5, z); velho = sstep(-.35, .1, perlin(P * F(2.3), 341)); sulco = linha(cost, .0085); lado_ = linha(np.abs(cost - .026), .0065) * pontos_costura(along, .034) * velho
+    d += -.0095 * sulco + .0060 * linha(np.abs(cost - .018), .012) + .003 * lado_ + .0045 * faixa * gasta + .0050 * filete - .0080 * linha(s_bol, .007) + .0060 * linha(s_bol - .020, .012) * (ax > .265 + .13 * np.clip((5.20 - z) / .36, 0, 1)) + .0040 * linha(vinco, .012) * velho
     n1, n2, n3 = fbm(P * F(1.1), 350, 4), fbm(P * F(3.4), 351, 4), fbm(P * F(12), 352, 3); cor = np.broadcast_to(CARVAO, (N, 3)) * (1 + .30 * n2 + .25 * n3 + .12 * grao)[:, None]; joelho = np.exp(-((z - 2.95) / .45) ** 2) * sstep(-.05, .12, y); alto = .16 * sstep(.45, .85, am) + .10 * sstep(.5, .9, am2) + .45 * sstep(.02, .30, fbm(P * F(6.0), 338, 3))
-    cor = mix(cor, CARVAO_CLARO, np.clip(.55 * alto + .45 * joelho + .30 * n1 + .10 * linha(vinco, .03), 0, .85)); vf = mix(np.broadcast_to(VINHO, (N, 3)) * (1 + .5 * n2 + .2 * n3)[:, None], VINHO_CLARO, .35 * alto); cor = mix(cor, vf, faixa * .92); roto = sstep(-.10, .06, perlin(P * F(3.1), 342)); fl = filete * roto; cor = mix(cor, mix(np.broadcast_to(LATAO * F(.6), (N, 3)), LATAO_ESC, np.clip(.5 + n2, 0, 1)), .9 * fl)
+    cor = mix(cor, CARVAO_CLARO, np.clip(.45 * alto + .35 * joelho + .30 * n1 + .75 * crest ** 1.3 * (.75 + .9 * n2), 0, .92)); cor = mix(cor, cor * F(.42), .80 * fundo_ ** 1.2); vf = mix(np.broadcast_to(VINHO, (N, 3)) * (1 + .5 * n2 + .2 * n3)[:, None], VINHO_CLARO, .35 * alto); cor = mix(cor, mix(vf, VINHO_CLARO * F(1.15), .55 * crest), faixa * .94 * gasta); roto = sstep(-.10, .06, perlin(P * F(3.1), 342)); fl = filete * roto; cor = mix(cor, mix(np.broadcast_to(LATAO * F(.6), (N, 3)), LATAO_ESC, np.clip(.5 + n2, 0, 1)), .9 * fl)
     agua = np.clip(sstep(.02, .26, fbm(P * np.array([2.2, 2.2, .7], F), 353, 4) + .35 * sstep(2.9, 1.9, z) - .05), 0, 1); cor = mix(cor, cor * F(.42), .8 * agua); ck = celular(P * F(16) + F(.8) * np.column_stack([perlin(P * F(7), 354 + i) for i in range(3)]), 357); cor = mix(cor, MOFO * F(.8), .45 * sstep(.28, .10, ck[0]) * sstep(.05, .3, n2 + .5 * n1))
-    lama = np.clip(sstep(3.4, 1.7, z + 1.2 * n2 + .5 * n3) * (.45 + .7 * crista(P * F(4), 358, 3, .5, 1.5)), 0, 1); cor = mix(cor, LAMA * (1 + .3 * n3)[:, None], .62 * lama); cor = mix(cor, FULIGEM * F(.7), .7 * sulco); cor = mix(cor, CARVAO_CLARO, .4 * lado_); cor = mix(cor, col(108, 100, 92) * (.8 + .4 * n3 + .2 * grao)[:, None], .42 * desf ** 2 * sstep(-.1, .25, n3 + .1))
+    lama = np.clip(sstep(3.15, 1.85, z + 1.1 * n2 + .45 * n3) * (.60 + .7 * crista(P * F(4), 358, 3, .5, 1.5)), 0, 1); seco = np.clip(.35 + 1.6 * n3 + .5 * crest, 0, 1); pingo = celular(P * F(10.5), 359); pingo = sstep(.30, .16, pingo[0] + .10 * n3) * (pingo[2] > .72) * sstep(3.9, 2.4, z); lama = np.maximum(lama, .75 * pingo); cor = mix(cor, mix(np.broadcast_to(LAMA * F(.62), (N, 3)), np.broadcast_to(col(98, 82, 62), (N, 3)), seco) * (1 + .3 * n3)[:, None], .84 * lama); cor = mix(cor, FULIGEM, .45 * linha(hc, .06)); cor = mix(cor, FULIGEM * F(.7), .7 * sulco); cor = mix(cor, CARVAO_CLARO, .4 * lado_); cor = mix(cor, col(108, 100, 92) * (.8 + .4 * n3 + .2 * grao)[:, None], .42 * desf ** 2 * sstep(-.1, .25, n3 + .1))
     rug = .95 + .04 * n3; rug = mix(rug[:, None], np.full((N, 1), .72), (.78 * agua)[:, None])[:, 0] * (1 - .2 * fl); v2 = acabar(v, n, d, bd, q, f); return dict(v=v2, f=f, q=q, cor=np.clip(cor, .0015, .9).astype(F), rug=np.clip(rug, .2, .97).astype(F), metal=(.3 * fl).astype(F))
 
 

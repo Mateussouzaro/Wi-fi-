@@ -1,5 +1,5 @@
 """faceless_fotos.py — evidence photos of the game model (low mesh + 1024 textures, nothing from the sculpt).
-Usage: blender -b --factory-startup -P faceless_fotos.py -- pasta_alta frente,lado,... [--am=64] [--esc=1.0] [--dir=pasta]
+Usage: blender -b --factory-startup -P faceless_fotos.py -- pasta_alta frente,lado,... [--am=64] [--esc=1.0] [--dir=pasta] [--borda=x0,x1,y0,y1]
 Views: frente lado costas 34 rosto rosto-aberto maos cena poses            Story: FACELESS-MONSTRO"""
 import sys, os, json, math, time
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI)
@@ -43,8 +43,13 @@ def parede(P, c, e=260):
     v = P - c; o = fundo(); o.rotation_euler = (0, 0, -math.atan2(v.x, v.y)); b = Vector((v.x, v.y, 0)).normalized(); luz("AREA", c - b * 4.5 + Vector((0, 0, 3.5)), c - b * 9.5 + Vector((0, 0, .5)), e, (.62, .72, .95), 3.0)
 
 
+def sombra_macia(obs):
+    """Cycles draws saw-toothed shadow edges on low-poly meshes under grazing light; this ray offset hides them (the game does not have the problem)."""
+    for o in obs: o.cycles.shadow_terminator_geometry_offset = 1.0 if "Cabeca" in o.name else .25; o.cycles.shadow_terminator_offset = 0
+
+
 def novo(pose):
-    bpy.ops.wm.read_factory_settings(use_empty=True); arm, obs, rig = J.montar(B); J.posar(arm, POSES.get(pose, {})); return arm, obs
+    bpy.ops.wm.read_factory_settings(use_empty=True); arm, obs, rig = J.montar(B); J.posar(arm, POSES.get(pose, {})); sombra_macia(obs); return arm, obs
 
 
 def osso(arm, n, cauda=False): b = arm.pose.bones[n]; return arm.matrix_world @ (b.tail if cauda else b.head)
@@ -53,7 +58,7 @@ def osso(arm, n, cauda=False): b = arm.pose.bones[n]; return arm.matrix_world @ 
 def estudio(vista):
     """vista: angle of the camera around the monster (0 = front). The lights turn with the camera."""
     g = math.radians(vista); R = lambda x, y, z: Vector((x * math.cos(g) + y * math.sin(g), -x * math.sin(g) + y * math.cos(g), z)); o = fundo(); o.rotation_euler = (0, 0, -g)
-    luz("AREA", R(-10.5, 13.0, 10.5), R(0, .5, 5.2), 2900, (1, .93, .84), 3.2); luz("AREA", R(8.5, 5.0, 5.0), R(0, 0, 5), 230, (.62, .74, 1), 5.0); luz("AREA", R(5.5, -6.0, 11.0), R(0, 0, 6.5), 1500, (1, .72, .48), 1.6); luz("AREA", R(-6.5, -5.5, 8.5), R(0, 0, 5.5), 620, (.60, .74, 1), 1.8); return R
+    luz("AREA", R(-10.5, 13.0, 10.5), R(0, .5, 5.2), 2900, (1, .93, .84), 3.2); luz("AREA", R(8.5, 5.0, 5.0), R(0, 0, 5), 230, (.62, .74, 1), 5.0); luz("AREA", R(5.5, -6.0, 11.0), R(0, 0, 6.5), 1500, (1, .72, .48), 1.6); luz("AREA", R(-6.5, -5.5, 8.5), R(0, 0, 5.5), 400, (.60, .74, 1), 2.6); return R
 
 
 def foto(nome):
@@ -66,10 +71,12 @@ def foto(nome):
         luz("AREA", c + base * 3.6 - lado * -3.4 + Vector((0, 0, 2.6)), c, 210, (1, .93, .84), 1.0); luz("AREA", c - base * 3.0 - lado * 2.6 + Vector((0, 0, 2.2)), c, 230, (1, .66, .40), .9); luz("AREA", c + base * 2.5 - lado * 4.0 + Vector((0, 0, -1.0)), c, 30, (.60, .72, 1), 2.4)
         if ab: luz("SPOT", P + Vector((.2, 0, -.3)), c + fr * .2, 130, (1, .96, .88), .08, 26)
     elif nome == "maos":
-        arm, obs = novo("maos"); cena(1500, 1000, .55); r, l = osso(arm, "RightMiddle1"), osso(arm, "LeftMiddle1"); c = (r + l) / 2 + Vector((0, 0, .05)); P = c + Vector((.35, 7.4, .10)); camera(P, c, 66, 0, (r + l) / 2, 2.8); parede(P, Vector((0, 0, c.z)), 200)
+        arm, obs = novo("maos"); cena(1500, 1000, .55); r, l = osso(arm, "RightMiddle1"), osso(arm, "LeftMiddle1"); c = (r + l) / 2 + Vector((0, 0, .30)); P = c + Vector((.35, 7.4, .10)); camera(P, c, 59, 0, (r + l) / 2, 2.8); parede(P, Vector((0, 0, c.z)), 200)
         luz("AREA", c + Vector((-3.4, 4.2, 3.2)), c, 300, (1, .93, .84), 1.0); luz("AREA", c + Vector((3.4, -1.6, 2.4)), c, 330, (1, .68, .42), .9); luz("AREA", c + Vector((-3.6, -1.4, .6)), c, 170, (.6, .74, 1), 1.1)
     elif nome == "cena": corredor()
-    s = bpy.context.scene; s.render.filepath = os.path.join(DIR, "faceless-monstro-%s.png" % nome); s.render.image_settings.file_format = "PNG"; s.render.image_settings.color_mode = "RGB"; bpy.ops.render.render(write_still=True); print("FOTO", nome, "%.0fs" % (time.time() - t), s.render.filepath, flush=True)
+    s = bpy.context.scene
+    if "borda" in opt: s.render.use_border = s.render.use_crop_to_border = True; s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = [float(x) for x in opt["borda"].split(",")]
+    s.render.filepath = os.path.join(DIR, "faceless-monstro-%s.png" % nome); s.render.image_settings.file_format = "PNG"; s.render.image_settings.color_mode = "RGB"; bpy.ops.render.render(write_still=True); print("FOTO", nome, "%.0fs" % (time.time() - t), s.render.filepath, flush=True)
 
 
 def corredor(pose="parado", y=6.5):
@@ -77,7 +84,7 @@ def corredor(pose="parado", y=6.5):
     import kit_previa as K, kit_cenas as C
     C.corredor(1600, 1000, AM); s = bpy.context.scene
     for o in [o for o in s.objects if o.type == "LIGHT"]: bpy.data.objects.remove(o)
-    arm, obs, rig = J.montar(B); J.posar(arm, POSES[pose]); arm.location = (.35, y, 0); arm.rotation_euler = (0, 0, math.pi + .10); cena(1600, 1000, .55, None)
+    arm, obs, rig = J.montar(B); J.posar(arm, POSES[pose]); sombra_macia(obs); arm.location = (.35, y, 0); arm.rotation_euler = (0, 0, math.pi + .10); cena(1600, 1000, .55, None)
     for m in bpy.data.materials:
         if m.name.startswith("('luz'"): m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 3.2
     luz("POINT", (-3.3, 10, 7.6), (0, 0, 0), 170, (1, .50, .20), .35); luz("POINT", (3.3, 30, 7.6), (0, 0, 0), 620, (1, .55, .24), .35); luz("AREA", (0, 25, 9.5), (0, 8, 5.5), 1500, (1, .58, .27), 2.6); luz("AREA", (0, 44, 6.4), (0, 20, 1), 700, (.45, .62, 1), 4.0)
