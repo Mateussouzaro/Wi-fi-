@@ -7,10 +7,12 @@ local Lighting = game:GetService("Lighting")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Dados = require(Shared:WaitForChild("LuzDados"))
+local Kit = require(Shared:WaitForChild("Kit"))
 local Regra = require(Shared:WaitForChild("LuzRegra"))
 local Planta = require(Shared:WaitForChild("Planta"))
 local Estado = require(script.Parent:WaitForChild("Estado"))
 local Mundo = require(script.Parent:WaitForChild("Mundo"))
+local Ar = require(script.Parent:WaitForChild("LuzNoAr"))
 local V = Config.VISTA
 
 local lista, porParte = {}, {}
@@ -23,6 +25,7 @@ local function entrou(p)
 	local e = { parte = p, d = d, peca = p:GetAttribute("Peca"), sala = p:GetAttribute("Sala"), circuito = p:GetAttribute("Circuito"), pos = x, alcance = d.alcance or 0, pri = d.pri, sombra = d.sombra == true,
 		s = math.abs(x.X * 0.137 + x.Z * 0.731 + x.Y * 0.31) % 7, b = 0, desde = -math.huge, visivel = false, acesa = false, vidro = nil }
 	e.modo = d.pisca or (p:GetAttribute("Falha") and "falha") or nil
+	if Kit[e.peca] and Kit[e.peca].pivo == "parede" and p.Parent and p.Parent:IsA("Model") then e.frente = p.Parent:GetPivot().LookVector end
 	porParte[p] = e
 	table.insert(lista, e)
 end
@@ -30,6 +33,7 @@ local function saiu(p)
 	local e = porParte[p]
 	if not e then return end
 	porParte[p] = nil
+	Ar.saiu(e)
 	local i = table.find(lista, e)
 	if i then table.remove(lista, i) end
 end
@@ -76,7 +80,11 @@ local function escolher()
 		e.papel = r[i]
 		if r[i] then LC.acesas = LC.acesas + 1 end
 		if r[i] == "sombra" then LC.sombras = LC.sombras + 1 end
+		e.halo = false
 	end
+	local h2 = {}
+	for _, e in ipairs(lista) do if e.visivel and e.d.halo and e.luz then table.insert(h2, e) end end
+	for i in pairs(Regra.escolher(h2, workspace.CurrentCamera.CFrame.Position, { luzes = q.halos, sombras = 0, dist = Config.AR.HALO.DIST })) do h2[i].halo = true end
 end
 LC.escolher = escolher
 
@@ -88,6 +96,7 @@ function LC.passo(dt)
 		escolher()
 	end
 	local reduzir = Estado.config.reduzir
+	local raio = Ar.passo(lista, Estado.agora(), reduzir, Estado.qualidade())
 	for _, e in ipairs(lista) do
 		if e.ve or e.b > 0 then
 			local k = 0
@@ -97,6 +106,7 @@ function LC.passo(dt)
 				if n < 0 then k = 0 elseif n < 0.35 and not reduzir and e.circuito ~= "sempre" and e.circuito ~= "carro" then k = k * ((n * 9) % 1 < 0.5 and 0.25 or 1) end
 			end
 			vidro(e, k)
+			e.k = k
 			local alvo = e.papel and k or 0
 			e.b = e.b + (alvo - e.b) * math.min(1, dt * (e.modo and 24 or V.LUZ_SOBE))
 			if e.b < 0.01 and alvo == 0 then e.b = 0 end
@@ -107,10 +117,12 @@ function LC.passo(dt)
 				for i, a in ipairs(l and e.d.aneis or {}) do e.aneis[i] = { luz = l.Parent:FindFirstChild("Anel" .. i), brilho = a.brilho } end
 			end
 			if l then
-				local liga = e.b > 0.01
+				local claro = e.d.ceu and e.ve and raio or 0 -- o relâmpago entra por toda janela à vista
+				local liga = e.b > 0.01 or claro > 0.02
 				if l.Enabled ~= liga then l.Enabled = liga end
+				if e.d.ceu then l.Range = claro > 0.02 and Config.AR.RAIO.ALCANCE or e.d.alcance end
 				if liga then
-					l.Brightness = e.d.brilho * e.b
+					l.Brightness = e.d.brilho * e.b + claro * Config.AR.RAIO.LUZ
 					local s = e.papel == "sombra"
 					if l.Shadows ~= s then l.Shadows = s end
 				end
@@ -149,5 +161,6 @@ function LC.iniciar()
 	LC.efeitos()
 end
 LC._lista = lista
+LC.Ar = Ar
 
 return LC

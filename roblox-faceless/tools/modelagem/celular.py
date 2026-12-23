@@ -18,6 +18,9 @@ import sys
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from brilhos import perfil  # noqa: E402
+
 AJUSTE = {"exposicao": .577, "ambiente": 2.9, "queda": (6.87, .768), "blocos": True, "brilho": 0.0, "neon": 1.0}
 HIPOTESES = {"A": {"exposicao": .684, "ambiente": 1, "queda": (6.93, .83)}, "B": {"exposicao": .573, "ambiente": 2.9, "queda": (6.4, .89)}}
 CAMADAS = ("Pos", "Nor", "Cor", "Mat", "Neon")
@@ -158,13 +161,50 @@ def ilumina(g, olho, luzes, aj=AJUSTE):
     return r
 
 
+def no_ar(v, g, olho, halos, feixes):
+    """Halo (BillboardGui) e feixe de luar (Beam) por cima da luz `v`, cortados pelo que está na frente. halos = [(pos, cor, tam, forca)],
+    feixes = [(de, ate, cor, larg0, larg1, visto)]. Supõe que os dois entram antes da curva da tela, como o vidro aceso (sem print que confirme)."""
+    r = g["Pos"] - olho
+    longe = np.linalg.norm(r, axis=-1)
+    r = r / np.maximum(longe, 1e-6)[..., None]
+    h, w = longe.shape
+    f = r[h // 2 - 1:h // 2 + 1, w // 2 - 1:w // 2 + 1].reshape(-1, 3).mean(0)
+    f /= np.linalg.norm(f)
+    c = r @ f
+    s = lambda t, m: np.clip((1 - t) / m, 0, 1) ** 2 * (3 - 2 * np.clip((1 - t) / m, 0, 1))
+    for p, cor, tam, forca in sorted(halos, key=lambda x: -np.linalg.norm(x[0] - olho)):
+        d = (p - olho) @ f
+        if d < 1:
+            continue
+        t = d / np.maximum(c, 1e-3)
+        q = np.linalg.norm(olho + r * t[..., None] - p, axis=-1) / (tam / 2)
+        a = perfil(q)
+        a = a * forca * np.clip((np.linalg.norm(p - olho) - 2) / 6, .3, 1) * (longe > t - .8)
+        v = v * (1 - a[..., None]) + a[..., None] * np.array(cor)
+    for a0, a1, cor, l0, l1, visto in feixes:
+        e = a1 - a0
+        comp = np.linalg.norm(e)
+        e = e / comp
+        n = np.cross(e, np.cross(a0 - olho, e))  # plano do feixe: contém o eixo e olha para a câmera
+        n /= max(np.linalg.norm(n), 1e-6)
+        t = ((a0 - olho) @ n) / np.where(np.abs(r @ n) < 1e-4, 1e-4, r @ n)
+        q = olho + r * t[..., None] - a0
+        y = (q @ e) / comp
+        x = np.abs(q @ np.cross(e, n)) / ((l0 + (l1 - l0) * np.clip(y, 0, 1)) / 2)
+        k = s(x, .6) * s(np.abs(y * 2 - 1), .6) * np.interp(y, [0, .45, 1], [visto, visto * .55, 0]) * ((y > 0) & (y < 1) & (t > 0) & (longe > t))
+        v = v + k[..., None] * np.array(cor)
+    return v
+
+
 def aces(x):
     return np.clip(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0, 1)
 
 
-def tela(g, olho, luzes, ar, aj=AJUSTE):
+def tela(g, olho, luzes, ar, aj=AJUSTE, halos=(), feixes=()):
     """ar = { ambiente (0-255), tinta (0-255), saturacao, exposicao, contraste } do Config. Devolve a imagem em 0 a 255."""
     v = ilumina(g, olho, luzes, aj) + g["Cor"] * np.array(ar["ambiente"]) / 255 * aj["ambiente"] + g["Neon"] * aj["neon"]
+    if halos or feixes:
+        v = no_ar(v, g, olho, halos, feixes)
     s = aces(v * 2 ** ar["exposicao"] * aj["exposicao"]) ** (1 / 2.2) * np.array(ar["tinta"]) / 255
     s = .5 + (s - .5) * (1 + ar["contraste"])
     c = (s @ np.array([.299, .587, .114]))[..., None]
@@ -228,6 +268,7 @@ def previa(a):
     dados = _fonte("LuzDados.luau")
     vis = re.search(r"(?m)^\s*%s = \{(.*)\}" % re.escape(sala), _fonte("Visibilidade.luau"))
     vis = set(re.findall(r"(\w+) = true", vis.group(1))) | {sala} if vis and modo == "jogo" else None
+    raio, halos, feixes = float(os.environ.get("CLARAO", 0)), [], []
     for gr in lampadas(despejo):
         l = gr[0]
         c = l["circuito"]
@@ -235,11 +276,22 @@ def previa(a):
             continue
         pri = re.search(r"(?m)^\t%s = .*\bpri = (-?\d+)" % re.escape(l["peca"]), dados)
         t.append((np.linalg.norm(l["pos"] - olho) - l["alcance"] * .6 - (int(pri.group(1)) if pri else 0), len(t), gr))
+        ln = re.search(r"(?m)^\t%s = .*" % re.escape(l["peca"]), dados)
+        ha = ln and re.search(r"halo = \{ tam = ([\d.]+), forca = ([\d.]+)", ln.group(0))
+        if ha and (l["peca"] not in ("arandela", "luz_emergencia", "placa_saida") or l["sala"] == sala or modo == "lobby"):  # as de parede não vazam para o outro lado
+            halos.append((l["pos"], l["cor"], float(ha.group(1)), float(ha.group(2))))
+        if ln and "ceu = true" in ln.group(0):
+            queda, ang = min(max(l["pos"][2] - (0 if l["pos"][2] < 14 or modo == "lobby" or l["sala"] == "saguao" else 14), 4), 24), math.radians(40)
+            comp = min(queda / math.sin(ang), 34)
+            feixes.append((l["pos"] + l["dir"] * .4, l["pos"] + l["dir"] * math.cos(ang) * comp - np.array([0, 0, math.sin(ang) * comp]), l["cor"], 4.6, 7.5, min(.16 * (1 + 3 * raio), .9)))
+            if raio:
+                gr[0] = dict(l, alcance=44, brilho=l["brilho"] + raio * 5)
     ls = [(l["spot"], l["pos"], l["dir"], l["cor"], l["brilho"], l["alcance"], l["angulo"]) for d, _, gr in sorted(t)[:n] if d <= 60 for l in gr]
     ar, aj = ar_do_jogo(modo), dict(AJUSTE, **HIPOTESES[hip])
     if hip == "A":
         ar["ambiente"] = [255 * (x / 255) ** 2.2 for x in ar["ambiente"]]
-    img = tela(g, olho, ls + ([] if aceso else lanterna(g, olho)), ar, aj)
+    halos = sorted(halos, key=lambda x: np.linalg.norm(x[0] - olho))[:n]
+    img = tela(g, olho, ls + ([] if aceso else lanterna(g, olho)), ar, aj, halos, feixes)
     h, w = img.shape[0] // 2 * 2, img.shape[1] // 2 * 2
     return img[:h, :w].reshape(h // 2, 2, w // 2, 2, 3).mean((1, 3)).astype("u1")
 

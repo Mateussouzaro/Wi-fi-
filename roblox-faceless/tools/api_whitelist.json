@@ -224,6 +224,9 @@
    "Center",
    "Top"
   ],
+  "TextureMode": [
+   "Stretch"
+  ],
   "UserInputType": [
    "MouseButton1",
    "MouseButton2",
@@ -237,6 +240,7 @@
   "AssetService",
   "Attachment",
   "AudioAnalyzer",
+  "Beam",
   "BillboardGui",
   "BindableFunction",
   "Camera",
@@ -477,6 +481,7 @@
   "TextYAlignment",
   "Texture",
   "TextureID",
+  "TextureSpeed",
   "Thickness",
   "TileSize",
   "TimePosition",

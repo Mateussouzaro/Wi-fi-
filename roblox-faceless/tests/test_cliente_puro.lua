@@ -90,4 +90,31 @@ for _, modo in ipairs({ "falha", "vela", "tv", "alarme" }) do
 	end
 	check(forte < 0.2, "com reduzir ligado a luz não estoura: " .. modo .. " " .. forte)
 end
+-- relâmpago e trovão (CeuRegra): iguais em todos os aparelhos, raros, e nunca mais de três clarões por segundo
+do
+	local Ceu, C = require(SHARED.CeuRegra), Config.AR.RAIO
+	local caiu, N, menor = 0, 4000, math.huge
+	for n = 50000000, 50000000 + N - 1 do
+		local a, f, d = Ceu.raio((n + 0.02) * C.JANELA, C)
+		local b = Ceu.raio((n + 0.97) * C.JANELA, C)
+		check(a == b, "o mesmo raio para quem pergunta antes ou depois")
+		if a then
+			caiu = caiu + 1
+			check(a > n * C.JANELA and a + d + 3 < (n + 1) * C.JANELA + 3 and f >= 0.5 and f <= 1 and d >= C.ATRASO[1] and d <= C.ATRASO[2], "raio dentro da janela dele")
+			menor = math.min(menor, (n + 1) * C.JANELA - a - d)
+		end
+	end
+	check(math.abs(caiu / N - C.CHANCE) < 0.04 and menor > 0, "cai em " .. string.format("%.2f", caiu / N) .. " das janelas; o trovão sempre antes da próxima")
+	for _, reduzir in ipairs({ false, true }) do
+		local picos, antes, sobe, pulo, topo = 0, 0, false, 0, 0
+		for i = -10, 240 do
+			local c = Ceu.clarao(i / 60, reduzir)
+			check(c >= 0 and c <= 1, "claridade no limite")
+			if c > antes + 0.2 and not sobe then picos, sobe = picos + 1, true elseif c < antes then sobe = false end
+			pulo, topo, antes = math.max(pulo, math.abs(c - antes)), math.max(topo, c), c
+		end
+		check(antes == 0, "o clarão termina")
+		if reduzir then check(picos == 0 and pulo < 0.02 and topo <= 0.3 + 1e-9, "reduzir clarões: sobe e desce devagar (" .. pulo .. ")") else check(picos == 2, "dois picos por raio: " .. picos) end
+	end
+end
 FIM()

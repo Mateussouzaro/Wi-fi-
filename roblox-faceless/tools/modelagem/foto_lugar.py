@@ -102,6 +102,22 @@ def bloco(forma, tam, chave, cor):
     return me
 
 
+def fraca(mat, k):
+    """O mesmo decalque com Decal.Transparency = 1 - k."""
+    if k > .995:
+        return mat
+    nome = "%s_%.2f" % (mat.name, k)
+    if nome not in bpy.data.materials:
+        m = mat.copy()
+        m.name = nome
+        t = m.node_tree
+        e, x = t.nodes["Principled BSDF"].inputs["Alpha"], t.nodes.new("ShaderNodeMath")
+        x.operation, x.inputs[1].default_value = "MULTIPLY", k
+        t.links.new(e.links[0].from_socket, x.inputs[0])
+        t.links.new(x.outputs[0], e)
+    return bpy.data.materials[nome]
+
+
 def monta(d, acesa):
     nomes = {}
     for k, m in MATJ.items():
@@ -136,14 +152,14 @@ def monta(d, acesa):
         if nome in ("Teto", "Forro"):
             o["teto"] = 1
         S.collection.objects.link(o)
-    for chave, w, h, mt, nivel in d["D"]:
+    for chave, w, h, mt, nivel, *transp in d["D"]:
         w, h = float(w) / 2, float(h) / 2
         me = bpy.data.meshes.new(chave)
         me.from_pydata([bl(p) for p in ((w, -h, -.025), (-w, -h, -.025), (-w, h, -.025), (w, h, -.025))], [], [(0, 1, 2, 3)])
         u = me.uv_layers.new().data
         for i, q in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
             u[i].uv = q
-        me.materials.append(V.material(chave, None, True))
+        me.materials.append(fraca(V.material(chave, None, True), 1 - float(transp[0]) if transp else 1))
         o = bpy.data.objects.new("marca:" + chave, me)
         o.matrix_world = matriz(mt)
         o.visible_shadow = False

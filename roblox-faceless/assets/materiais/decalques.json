@@ -202,6 +202,13 @@
   "normal": false,
   "rugosidade": false
  },
+ "sombra_quina": {
+  "onde": "sombra",
+  "largura": 5,
+  "altura": 5,
+  "normal": false,
+  "rugosidade": false
+ },
  "sombra_movel": {
   "onde": "sombra",
   "largura": 4,

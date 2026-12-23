@@ -65,7 +65,7 @@ for _, p in ipairs(H.pasta:GetDescendants()) do
 	if p:IsA("BasePart") then
 		local d = p:FindFirstChildOfClass("Decal")
 		if d and p.Name:sub(1, 6) == "Marca_" then
-			print("D", p.Name:sub(7), p.Size.X, p.Size.Y, matriz(p.CFrame), p:GetAttribute("Nivel"))
+			print("D", p.Name:sub(7), p.Size.X, p.Size.Y, matriz(p.CFrame), p:GetAttribute("Nivel"), d.Transparency or 0)
 		elseif p.Transparency < 1 and not reg[p.Parent] then
 			print("P", p.ClassName == "WedgePart" and "Wedge" or (p.Shape and tostring(p.Shape):match("[^.]+$")) or "Block", string.format("%.4f %.4f %.4f", p.Size.X, p.Size.Y, p.Size.Z), matriz(p.CFrame), p.MaterialVariant or "", tostring(p.Material):match("[^.]+$"), hex(p.Color), p.Transparency, p.Name, salaDe(p))
 		end

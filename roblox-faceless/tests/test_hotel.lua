@@ -213,9 +213,28 @@ if next(Materiais.decalques) then
 	end
 	for _, a in ipairs(P.ambientes) do
 		local s1 = false
-		for _, m in ipairs(plano) do if m.sala == a.id and m.chave == "sombra_canto" then s1 = true end end
+		for _, m in ipairs(plano) do if m.sala == a.id and (m.chave == "sombra_canto" or m.chave == "sombra_quina") then s1 = true end end
 		check(s1 or a.id == "rampa", "sombra de quina em " .. a.id)
 	end
+	-- véu das quinas: nunca em cima de porta ou janela, preso à parede e ao teto do próprio ambiente
+	local veus = 0
+	for _, m in ipairs(plano) do
+		if m.chave == "sombra_quina" then
+			veus = veus + 1
+			local a = P.porId[m.sala]
+			check(m.nivel == 1 and m.sombra and m.forca > 0 and m.forca <= 1, "véu em toda qualidade e atrás das outras marcas")
+			check(m.x >= a.x0 and m.x <= a.x1 and m.z >= a.z0 and m.z <= a.z1 and m.y >= a.y - 0.01 and m.y <= a.y + a.alt, "véu dentro de " .. m.sala)
+			if m.u[2] == 0 and m.n[2] == 0 then -- faixa em pé
+				local s = Planta.lado(a, m.lado)
+				local c = s.eixo == "z" and m.x or m.z
+				for _, v in ipairs(Planta.vaosDoLado(P.vaos, s, m.y - m.larg / 2)) do
+					local meia = v.tipo == "vazio" and v.larg / 2 or Planta.VAO[v.tipo][1]
+					check(math.abs(v.c - c) >= meia + m.alt / 2 + 0.5, "véu fora do vão em " .. m.sala)
+				end
+			end
+		end
+	end
+	check(veus > 200, "véus nas quinas: " .. veus)
 	-- a sombra embaixo do móvel vale em qualquer qualidade: no celular as luzes não fazem sombra e ele parecia solto no chão
 	local n = 0
 	for _, m in ipairs(plano) do

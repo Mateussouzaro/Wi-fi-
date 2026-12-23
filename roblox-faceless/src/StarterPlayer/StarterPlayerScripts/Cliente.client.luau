@@ -42,6 +42,7 @@ passo("som", M.Som and M.Som.iniciar)
 passo("hud", M.Hud.montar)
 passo("mundo", function() M.Mundo.iniciar(Estado.modo == "LOBBY" and require(Shared:WaitForChild("LobbyDados")) or nil) end)
 passo("luzes", M.LuzesCliente and M.LuzesCliente.iniciar)
+if M.LuzesCliente and M.Som then M.LuzesCliente.Ar.aoTrovejar = M.Som.trovejar end
 passo("camera", M.CameraControle.iniciar)
 passo("mao", M.PrimeiraPessoa and M.PrimeiraPessoa.iniciar)
 passo("corpos", M.Corpos and M.Corpos.iniciar)

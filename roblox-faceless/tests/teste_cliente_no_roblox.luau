@@ -7,6 +7,7 @@ local FONTES = {}
 --@CLIENTE
 
 local Config = require(Shared.Config)
+Config.AR.RAIO.CHANCE = -1 -- relâmpago só na parte dele: a contagem das luzes não pode depender da hora
 local TELA_X, TELA_Y, TOPO = 800, 360, 58
 function TELA(gui) return Vector2.new(TELA_X, gui and gui.ScreenInsets ~= Enum.ScreenInsets.None and TELA_Y - TOPO or TELA_Y) end
 
@@ -226,6 +227,29 @@ parte("mundo", function()
 	local acesas = 0
 	for _, l in ipairs(workspace.Hotel:GetDescendants()) do if l:IsA("Light") and l.Enabled and l.Name:sub(1, 4) ~= "Anel" then acesas += 1 end end
 	check("luzes dentro do orçamento da qualidade", Luzes.acesas > 0 and acesas <= q.luzes + 2, acesas .. " acesas de " .. q.luzes)
+	-- a luz no ar: halo nas lâmpadas acesas, feixe de luar das janelas até o piso, clarão do relâmpago
+	local halos, feixes, torto = 0, 0, nil
+	for _, e in ipairs(Luzes._lista) do
+		local h, b = e.parte:FindFirstChild("Halo"), e.parte:FindFirstChild("Feixe")
+		if h and h.Enabled then halos += 1 end
+		if b and b.Enabled then
+			feixes += 1
+			local v = b.Attachment1.WorldPosition - b.Attachment0.WorldPosition
+			if v.Y > -3 or v.Magnitude > 36 or v:Dot(e.parte.CFrame.LookVector) < 2 or (b.Attachment1.WorldPosition.Y + 0.5) % 14 > 9.5 then torto = tostring(v) .. " em " .. tostring(b.Attachment1.WorldPosition) end
+		end
+	end
+	check("halo nas lâmpadas acesas", halos > 0 and halos <= q.halos, halos .. " de " .. q.halos)
+	check("luar das janelas até o piso", feixes >= 4 and torto == nil, feixes .. " feixes; " .. tostring(torto))
+	local AR = require(game:GetService("ReplicatedStorage").Shared.Config).AR.RAIO
+	local Ceu = require(game:GetService("ReplicatedStorage").Shared.CeuRegra)
+	AR.CHANCE = 2
+	local ini, forca = Ceu.raio(workspace:GetServerTimeNow(), AR)
+	local claro = Luzes.Ar.passo(Luzes._lista, ini + 0.03, false, q)
+	local vista
+	for _, e in ipairs(Luzes._lista) do if e.d.ceu and e.parte:FindFirstChild("Noite") then vista = math.max(vista or 0, e.parte.Noite.Brightness) end end
+	check("o relâmpago clareia a vista", math.abs(claro - forca) < 1e-6 and vista ~= nil and vista > 1.5, claro .. " " .. tostring(vista))
+	AR.CHANCE = -1
+	Luzes.Ar.passo(Luzes._lista, ini + 0.03, false, q)
 	-- porta: a folha gira no aparelho
 	local e = H.ctx.Portas.porId.escritorio
 	local folha = e.modelo:FindFirstChild("Folha__mogno") or e.modelo:FindFirstChildWhichIsA("MeshPart")

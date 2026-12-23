@@ -548,6 +548,14 @@ def sombra_canto():
     return dict(cor=ONES * hexa("#050403"), alfa=a * nivel(Y, 1.0, 0.55), so_cor=True)
 
 
+@decalque("sombra", 5, 5, 256)
+def sombra_quina():
+    """Véu largo para a quina de paredes e o alto delas (a sombra que a luz por blocos dos celulares não faz): escuro em cima, some sem borda.
+    O topo da imagem fica escondido dentro da cornija ou da parede vizinha."""
+    grao = (np.random.default_rng(3).random(Y.shape) - 0.5) / 255  # desfaz as faixas do degradê
+    return dict(cor=ONES * hexa("#050403"), alfa=0.80 * (1 - Y) ** 1.8 + grao, so_cor=True)
+
+
 @decalque("sombra", 4, 4, 256)
 def sombra_movel():
     """Embaixo de móvel: quadrado macio."""
