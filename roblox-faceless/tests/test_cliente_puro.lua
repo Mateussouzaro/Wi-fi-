@@ -69,6 +69,17 @@ for _, q in pairs(Config.QUALIDADE) do
 	end
 	check(n <= q.luzes and s <= q.sombras and r[3] == nil and r[1] ~= nil and longe <= n + 1, "as mais próximas, dentro do limite da qualidade")
 end
+local perto = LuzRegra.escolher({ { pos = Vector3.new(10, 0, 0), alcance = 10, visivel = true }, { pos = Vector3.new(30, 0, 0), alcance = 10, visivel = true, pri = 30 },
+	{ pos = Vector3.new(8, 0, 0), alcance = 10, visivel = true, pri = -12 } }, Vector3.new(), { luzes = 2, sombras = 0, dist = 60 })
+check(perto[1] and perto[2] and not perto[3], "luz com vantagem passa na frente; com desvantagem, espera")
+local LuzDados = require(SHARED.LuzDados)
+for chave, d in pairs(LuzDados) do -- anéis: do maior para o menor, cada um dentro do anterior
+	local fora = d.alcance
+	for _, a in ipairs(type(d) == "table" and d.aneis or {}) do
+		check(a.alcance < fora * 0.8 and a.brilho > 0, "anel de luz menor que o de fora: " .. chave)
+		fora = a.alcance
+	end
+end
 for _, modo in ipairs({ "falha", "vela", "tv", "alarme" }) do
 	local mudou, antes, forte = 0, nil, 0
 	for i = 0, 600 do

@@ -7,7 +7,7 @@ P.CONFIG = { -- configurações do jogador: valores aceitos (o primeiro é o pad
 	idioma = { "auto", "pt", "en" }, qualidade = { "auto", "baixa", "media", "alta", "ultra" }, balanco = { "baixo", "normal", "desligado" },
 	reduzir = { false, true }, sons = { false, true }, legendas = { true, false }, voz = { false, true },
 }
-P.CONFIG_NUM = { volume = { 0, 1, 0.8 }, musica = { 0, 1, 0.6 }, sensibilidade = { 0.2, 3, 1 } } -- mínimo, máximo, padrão
+P.CONFIG_NUM = { brilho = { 0, 1, 0.5 }, volume = { 0, 1, 0.8 }, musica = { 0, 1, 0.6 }, sensibilidade = { 0.2, 3, 1 } } -- mínimo, máximo, padrão
 
 local function inteiro(v, max) return type(v) == "number" and v == v and math.clamp(math.floor(v), 0, max or 1e9) or 0 end
 

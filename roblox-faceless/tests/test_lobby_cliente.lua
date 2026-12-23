@@ -137,4 +137,27 @@ limpo("no fim")
 
 -- livro de hóspedes
 SAIR(COLEGAS[1])
+
+-- qualidade automática: o engasgo da chegada não conta; depois conta; sobrando desempenho, volta (duas vezes no máximo)
+do
+	local Q = Config.QUADROS
+	local function roda(seg, fps) for _ = 1, math.ceil(seg * fps) do Estado.medir(1 / fps) end end
+	local function nivel() local _, n = Estado.qualidade() return n end
+	Estado.definir("qualidade", "auto")
+	Estado._reiniciarMedida()
+	local inicio = nivel()
+	roda(Q.ESPERA - 1, 12)
+	check(nivel() == inicio, "carregando a 12 quadros: continua em " .. inicio)
+	roda(12, 12)
+	local baixo = nivel()
+	check(baixo ~= inicio, "engasgo de verdade: desce de " .. inicio .. " para " .. baixo)
+	roda(Q.SUBIR + 6, 60)
+	check(nivel() == inicio, "sobrou desempenho: volta para " .. inicio)
+	roda(12, 12) roda(Q.SUBIR + 6, 60) roda(12, 12)
+	local fim = nivel()
+	roda(Q.SUBIR * 3, 60)
+	check(nivel() == fim and fim ~= inicio, "depois de duas voltas fica onde está, sem piscar de nível")
+	roda(30, 30)
+	check(nivel() == fim, "30 quadros firmes não mexem na qualidade")
+end
 FIM()

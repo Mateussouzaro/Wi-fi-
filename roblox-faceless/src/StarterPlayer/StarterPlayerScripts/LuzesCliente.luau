@@ -20,7 +20,7 @@ local function entrou(p)
 	local d = Dados[p:GetAttribute("Peca") or ""]
 	if porParte[p] or not d then return end
 	local x = p.Position
-	local e = { parte = p, d = d, peca = p:GetAttribute("Peca"), sala = p:GetAttribute("Sala"), circuito = p:GetAttribute("Circuito"), pos = x, alcance = d.alcance or 0, sombra = d.sombra == true,
+	local e = { parte = p, d = d, peca = p:GetAttribute("Peca"), sala = p:GetAttribute("Sala"), circuito = p:GetAttribute("Circuito"), pos = x, alcance = d.alcance or 0, pri = d.pri, sombra = d.sombra == true,
 		s = math.abs(x.X * 0.137 + x.Z * 0.731 + x.Y * 0.31) % 7, b = 0, desde = -math.huge, visivel = false, acesa = false, vidro = nil }
 	e.modo = d.pisca or (p:GetAttribute("Falha") and "falha") or nil
 	porParte[p] = e
@@ -102,8 +102,9 @@ function LC.passo(dt)
 			if e.b < 0.01 and alvo == 0 then e.b = 0 end
 			local l = e.luz
 			if not l and not e.d.semLuz then
-				l = e.parte:FindFirstChildWhichIsA("Light", true)
-				e.luz = l
+				l = e.parte:FindFirstChild("Luz", true)
+				e.luz, e.aneis = l, {}
+				for i, a in ipairs(l and e.d.aneis or {}) do e.aneis[i] = { luz = l.Parent:FindFirstChild("Anel" .. i), brilho = a.brilho } end
 			end
 			if l then
 				local liga = e.b > 0.01
@@ -113,15 +114,23 @@ function LC.passo(dt)
 					local s = e.papel == "sombra"
 					if l.Shadows ~= s then l.Shadows = s end
 				end
+				for _, a in ipairs(e.aneis) do
+					if a.luz then
+						if a.luz.Enabled ~= liga then a.luz.Enabled = liga end
+						if liga then a.luz.Brightness = a.brilho * e.b end
+					end
+				end
 			end
 		end
 	end
 end
 
-local nevoa = nil
---- névoa e efeitos de tela conforme a qualidade
+local nevoa, exposicao = nil, nil
+--- névoa e efeitos de tela conforme a qualidade; brilho escolhido pelo jogador
 function LC.efeitos()
 	local q = Estado.qualidade()
+	exposicao = exposicao or Lighting.ExposureCompensation -- a do servidor
+	Lighting.ExposureCompensation = exposicao + (Estado.config.brilho - 0.5) * Config.BRILHO
 	local at = Lighting:FindFirstChild("Atmosfera")
 	if at then
 		nevoa = nevoa or at.Density -- a do servidor (o lobby tem menos)

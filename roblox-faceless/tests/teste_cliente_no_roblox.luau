@@ -211,7 +211,7 @@ parte("mundo", function()
 	check("só o que se pode ver é desenhado", Mundo.sala == "saguao" and n < total * 0.45, n .. " de " .. total .. " em " .. tostring(Mundo.sala))
 	local q = CLI("Estado").qualidade()
 	local acesas = 0
-	for _, l in ipairs(workspace.Hotel:GetDescendants()) do if l:IsA("Light") and l.Enabled then acesas += 1 end end
+	for _, l in ipairs(workspace.Hotel:GetDescendants()) do if l:IsA("Light") and l.Enabled and l.Name:sub(1, 4) ~= "Anel" then acesas += 1 end end
 	check("luzes dentro do orçamento da qualidade", Luzes.acesas > 0 and acesas <= q.luzes + 2, acesas .. " acesas de " .. q.luzes)
 	-- porta: a folha gira no aparelho
 	local e = H.ctx.Portas.porId.escritorio

@@ -1,7 +1,7 @@
 # FACELESS [HORROR] — contexto do projeto
 Terror cooperativo original para Roblox, 1-4 jogadores, primeira pessoa, celular primeiro. Pedido do dono: 2026-12-22.
-**Universo 10780697961 / lugar 112805580385076** (dono 7901217110). Nunca tocar outro universo. Hoje o Linha 13 está no ar ali
-(cópia em `roblox-linha-13/backup-v9`); o dono autorizou substituir. Só trocar quando o smoke real do FACELESS passar.
+**Universo 10780697961 / lugar 112805580385076** (dono 7901217110). Nunca tocar outro universo. O FACELESS está no ar ali desde a versão 12
+(o Linha 13, que ele substituiu com autorização do dono, está em `roblox-linha-13/backup-v9`). Só publicar o que passou no smoke real.
 Base de código e ferramentas: copiar de `roblox-noite-sem-natal` (não alterar aquele jogo). Ler as lições no PROJECT_CONTEXT dele.
 
 ## Regra de originalidade (vale para todos)
@@ -50,7 +50,7 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - Contrato dos modelos: `design/kit.md`; contrato dos materiais: `design/materiais.md`.
 
 ## O que já existe (22/12/2026)
-- **Materiais:** 43 PBR + 30 decalques, `assets/materiais/materiais.json` (enviados). `tools/materiais/`.
+- **Materiais:** 45 PBR + 30 decalques, `assets/materiais/materiais.json` (enviados). `tools/materiais/`.
 - **Kit do hotel:** 214 peças / 940 malhas / 283 mil triângulos, `assets/modelos/kit.json` (enviado e aprovado). Módulos
   `tools/modelagem/kit_*.py`; `kit_previa.py` renderiza folha ou cena; `kit_enviar.py confere|envia [regex]`.
 - **Quadros e câmeras:** `quadros.py` (pinturas), `cameras.py` (imagens dos monitores e das fitas), ids em `assets/modelos/imagens.json`.
@@ -78,6 +78,15 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   (limite 0,6%), e refazer `uv` + `assar` + `texturas` do atlas cujo número de faces mudou.
 - **Refazer do zero:** `tools/modelagem/faceless_refazer.sh <pasta>` (testado de uma pasta vazia: 17.972 triângulos, casaco com caimento quase igual, não
   idêntico). A etapa `texturas` grava por cima das entregues; para testar, `SAI=outra_pasta`. Depois: exportar, furos, enviar, sonda, dados.
+
+## Como o celular do dono mostra (medido no print da versão 12)
+- O motor abre os moldes do kit com o pivô no meio da caixa: quem corrige é `Modelos.molde` (`WorldPivot`), não o arquivo. Sem isso o hotel afunda
+  metade da altura de cada peça (versão 12; corrigido na 14). O que depende do motor (pivô, tamanho, posição) se mede no smoke real.
+- Lá a luz é por blocos: clareia todos os lados da peça por igual, sem relevo, sem reflexo, e quase não cai até o fim do alcance. Uma lâmpada só vira
+  um disco chapado: por isso `LuzDados` usa `aneis` (duas ou três luzes, uma dentro da outra). Volume vem da textura e da marca de sombra.
+- A tela satura: luz quase branca, vidro mais escuro do que se quer ver. Conferir com `tools/modelagem/celular.py` (segundos, sem Blender) nas
+  hipóteses A e B: a força do `Ambient` ainda não foi medida (falta um print de lugar escuro). O jogador tem a barra "Brilho" (`Config.BRILHO`).
+- A qualidade automática espera 20 s depois de carregar e sobe de volta quando sobra desempenho (`Config.QUADROS`).
 
 ## Limites conhecidos
 - Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.

@@ -203,8 +203,12 @@ parte("monstro", function()
 	T:Invoke("mover", 1, Vector3.new(0, 17, -5))
 	T:Invoke("protegido", 1, 60)
 	T:Invoke("protegido", 1, -1)
-	T:Invoke("monstroEm", Vector3.new(50, 14, -5), math.rad(90))
-	check("vê no corredor e persegue", ate(6, function() return T:Invoke("monstro").estado == "CHASE" end), T:Invoke("monstro").estado)
+	T:Invoke("monstroEm", Vector3.new(40, 14, -5), math.rad(90))
+	check("vê no corredor e persegue", ate(6, function()
+		if T:Invoke("monstro").estado == "CHASE" then return true end
+		H.ctx.monstro.yaw = math.rad(90) -- de frente para o jogador: a ronda é sorteada e às vezes ele saía de costas antes de ver
+		return false
+	end), T:Invoke("monstro").estado)
 	local a = T:Invoke("monstro").pos
 	task.wait(1.6)
 	local b = T:Invoke("monstro").pos

@@ -79,6 +79,10 @@ local function contarLuzes()
 			if not Mundo.ve(e.sala) then table.insert(ruins, e.peca .. "@" .. e.sala) end
 			if not e.acesa then table.insert(ruins, e.peca .. " sem energia") end
 		end
+		for i, a in ipairs(e.aneis or {}) do -- os anéis seguem a lâmpada: acendem, apagam e enfraquecem junto, sem sombra própria
+			if not a.luz or a.luz.Enabled ~= e.luz.Enabled or a.luz.Shadows then table.insert(ruins, e.peca .. " anel " .. i) end
+			if a.luz and a.luz.Enabled and math.abs(a.luz.Brightness / a.brilho - e.luz.Brightness / e.d.brilho) > 1e-3 then table.insert(ruins, e.peca .. " anel com outra força") end
+		end
 	end
 	return n, sombras, ruins
 end
@@ -102,6 +106,15 @@ end
 print("mais luzes acesas ao mesmo tempo", pior)
 Estado.config.qualidade = "media"
 Estado.avisar("config")
+do -- barra "Brilho": no meio é a luz desenhada; nas pontas clareia e escurece; volta sem somar
+	local L = game:GetService("Lighting")
+	local base = Config.AMBIENTE.Exposicao
+	for _, t in ipairs({ { 0.5, 0 }, { 1, 0.5 }, { 0, -0.5 }, { 1, 0.5 }, { 0.5, 0 } }) do
+		Estado.config.brilho = t[1]
+		Estado.avisar("config")
+		check(math.abs(L.ExposureCompensation - base - t[2] * Config.BRILHO) < 1e-6, "brilho " .. t[1] .. ": exposição " .. tostring(L.ExposureCompensation))
+	end
+end
 
 -- 3. corpo do colega: agacha, volta, e as poses não se somam quando o Animator pula um quadro -----------------------------------------------
 estar("saguao", 0, 12)

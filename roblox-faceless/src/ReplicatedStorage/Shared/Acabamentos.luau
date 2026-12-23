@@ -11,6 +11,7 @@ A.NATIVOS = {
 	papel_vinho = { "Plaster", C(88, 34, 42) }, papel_saguao = { "Plaster", C(116, 74, 56) }, papel_quarto = { "Plaster", C(176, 160, 138) }, papel_escritorio = { "Plaster", C(74, 84, 58) },
 	reboco = { "Plaster", C(168, 156, 134) }, reboco_podre = { "Plaster", C(118, 108, 84) }, azulejo_branco = { "CeramicTiles", C(196, 192, 176) }, azulejo_verde = { "CeramicTiles", C(94, 122, 108) },
 	bloco_pintado = { "Concrete", C(118, 122, 110) }, tijolo = { "Brick", C(96, 60, 48) }, concreto = { "Concrete", C(112, 109, 103) },
+	linho = { "Fabric", C(196, 186, 162) }, inox = { "Metal", C(146, 146, 140) },
 	carpete_vinho = { "Carpet", C(88, 28, 38) }, carpete_quarto = { "Carpet", C(108, 88, 72) }, taco = { "WoodPlanks", C(94, 62, 40) }, ladrilho_saguao = { "Marble", C(132, 122, 106) },
 	ladrilho_banheiro = { "CeramicTiles", C(164, 166, 154) }, lajota = { "CeramicTiles", C(118, 98, 80) }, cimento = { "Concrete", C(94, 92, 88) }, chapa_xadrez = { "DiamondPlate", C(98, 98, 102) },
 	passadeira = { "Carpet", C(108, 24, 36) }, tapete_saguao = { "Carpet", C(112, 32, 42) },

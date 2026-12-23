@@ -146,7 +146,7 @@ function Menus.confirmarSaida()
 end
 
 ------------------------------------------------------------------------------------------------------------------- configurações
-local LINHAS = { "idioma", "qualidade", "balanco", "reduzir", "sons", "legendas", "volume", "musica", "sensibilidade", "voz" }
+local LINHAS = { "idioma", "qualidade", "brilho", "balanco", "reduzir", "sons", "legendas", "volume", "musica", "sensibilidade", "voz" }
 local function rotulo(chave, v)
 	if type(v) == "boolean" then return L(v and "sim" or "nao") end
 	return L("op_" .. v)
@@ -161,20 +161,20 @@ function Menus.config(volta)
 		novo("Frame", p, { Position = OFF(20, 38), Size = OFF(624, 1), BackgroundColor3 = C.tintaFraca })
 		local _ = S.botao(q, { Position = OFF(520, 5), Size = OFF(126, 30) }, L("fechar"), function() Paineis.fechar("config") end, { tam = 15 })
 		for i, chave in ipairs(LINHAS) do
-			local col, lin = math.floor((i - 1) / 5), (i - 1) % 5
-			local x, y = 20 + col * 322, 44 + lin * 41
-			local f = novo("Frame", p, { Name = "Linha_" .. chave, Position = OFF(x, y), Size = OFF(302, 38), BackgroundTransparency = 1 })
-			S.texto(f, L("cf_" .. chave), { Size = OFF(138, 38), Font = F.maquina, TextSize = 14, TextColor3 = C.tinta, TextWrapped = true, TextXAlignment = ESQ, LineHeight = 0.95 })
+			local col, lin = math.floor((i - 1) / 6), (i - 1) % 6
+			local x, y = 20 + col * 322, 41 + lin * 36
+			local f = novo("Frame", p, { Name = "Linha_" .. chave, Position = OFF(x, y), Size = OFF(302, 36), BackgroundTransparency = 1 })
+			S.texto(f, L("cf_" .. chave), { Size = OFF(138, 36), Font = F.maquina, TextSize = 14, TextColor3 = C.tinta, TextWrapped = true, TextXAlignment = ESQ, LineHeight = 0.95 })
 			local num = Progresso.CONFIG_NUM[chave]
 			local valor, enche
 			if num then
-				local trilho = novo("Frame", f, { AnchorPoint = V2(0, 0.5), Position = OFF(182, 19), Size = OFF(78, 8), BackgroundColor3 = C.papelVelho })
+				local trilho = novo("Frame", f, { AnchorPoint = V2(0, 0.5), Position = OFF(182, 18), Size = OFF(78, 8), BackgroundColor3 = C.papelVelho })
 				S.canto(trilho, 0, 0.5)
 				S.contorno(trilho, C.tinta, 1, 0.3)
 				enche = novo("Frame", trilho, { Size = ESC(0, 1), BackgroundColor3 = C.vinho })
 				S.canto(enche, 0, 0.5)
 			else
-				valor = S.texto(f, "", { Position = OFF(176, 0), Size = OFF(90, 38), Font = F.maquina, TextSize = 14, TextColor3 = C.vinho, TextWrapped = true, LineHeight = 0.95 })
+				valor = S.texto(f, "", { Position = OFF(176, 0), Size = OFF(90, 36), Font = F.maquina, TextSize = 14, TextColor3 = C.vinho, TextWrapped = true, LineHeight = 0.95 })
 			end
 			local function mostrar()
 				local v = Estado.config[chave]
@@ -194,13 +194,13 @@ function Menus.config(volta)
 				if chave ~= "idioma" then mostrar() end -- trocar o idioma redesenha tudo
 			end
 			for _, d in ipairs({ { "antes", 140, -1 }, { "depois", 267, 1 } }) do
-				local b = S.redondo(f, { Name = d[1], Position = OFF(d[2], 2), Size = OFF(35, 35) }, { simbolo = d[1] })
+				local b = S.redondo(f, { Name = d[1], Position = OFF(d[2] + 2, 2), Size = OFF(32, 32) }, { simbolo = d[1] })
 				S.ligar(b, function() mudar(d[3]) end)
 				if i == 1 and d[3] == 1 then alca.foco = b end
 			end
 			mostrar()
 		end
-		S.texto(p, L(Estado.vozNegada and "cf_voz_nao" or "cf_voz_d"), { Position = OFF(20, 254), Size = OFF(624, 32), Font = F.maquina, TextSize = 13, TextColor3 = C.tintaFraca, TextWrapped = true })
+		S.texto(p, L(Estado.vozNegada and "cf_voz_nao" or "cf_voz_d"), { Position = OFF(20, 259), Size = OFF(624, 30), Font = F.maquina, TextSize = 13, TextColor3 = C.tintaFraca, TextWrapped = true })
 	end, sombra(volta))
 end
 

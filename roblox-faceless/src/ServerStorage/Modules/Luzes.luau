@@ -35,13 +35,18 @@ function Luzes.registrar(m, chave, sala, circuito, estragada)
 					l.Angle = d.angulo
 					l.Face = Enum.NormalId.Front
 				end
+				local onde = p
 				if d.unica and (d.dy or d.dz) then -- luz no centro da peça, não numa das velas
-					local a = Instance.new("Attachment")
-					a.Parent = p
-					a.WorldCFrame = m:GetPivot() * CFrame.new(0, d.dy or 0, d.dz or 0)
-					l.Parent = a
-				else
-					l.Parent = p
+					onde = Instance.new("Attachment")
+					onde.Parent = p
+					onde.WorldCFrame = m:GetPivot() * CFrame.new(0, d.dy or 0, d.dz or 0)
+				end
+				l.Parent = onde
+				for i, a in ipairs(d.aneis or {}) do -- luzes menores no mesmo lugar: a claridade cai aos poucos (LuzDados)
+					local x = l:Clone()
+					x.Name, x.Brightness, x.Range = "Anel" .. i, a.brilho, a.alcance
+					x.Color = a.cor or d.cor
+					x.Parent = onde
 				end
 				table.insert(Luzes.lista, { luz = l, parte = p, circuito = d.circuito or circuito, sala = sala })
 				n = n + 1

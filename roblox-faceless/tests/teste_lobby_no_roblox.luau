@@ -35,6 +35,19 @@ parte("hall", function()
 	check("nenhuma peça provisória", p == 0, table.concat(faltam, ","))
 	hotelNoLugar(H.hotel, H.hotel.planta)
 	R.partes = d.partes
+	do
+		local n, vistas = 0, 0
+		for _, m in ipairs(H.hotel.pasta:GetDescendants()) do
+			if m:IsA("Model") and m:GetAttribute("Peca") == "janela" then
+				n += 1
+				for _, p in ipairs(m:GetChildren()) do
+					local g = p:FindFirstChild("Noite")
+					if g and g:IsA("SurfaceGui") and g.Face == Enum.NormalId.Front and g.Vista.Image ~= "" then vistas += 1 end
+				end
+			end
+		end
+		check("a noite aparece em cada janela", n >= 7 and vistas == n, vistas .. " de " .. n)
+	end
 	check("quatro elevadores abertos", EL ~= nil and #EL:GetChildren() == #Dados.ELEVADORES and EL["1"]:GetAttribute("Estado") == "ABERTA", EL and #EL:GetChildren())
 	check("pontos de nascer de todos", #workspace:GetDescendants() > 0 and (function()
 		local n = 0
@@ -87,4 +100,4 @@ parte("salas", function()
 	check("nenhum erro nos laços", #d.erros == 0, d.erros[1])
 end)
 
-return concluir(21)
+return concluir(22)

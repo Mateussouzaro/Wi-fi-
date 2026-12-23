@@ -23,7 +23,7 @@ Story: FACELESS-SISTEMAS. Definido pela sessão principal em 2026-12-22; complet
 | paredes | `papel_vinho` `papel_saguao` `papel_quarto` `papel_escritorio` `reboco` `reboco_podre` `azulejo_branco` `azulejo_verde` `bloco_pintado` `tijolo` `concreto` |
 | pisos | `carpete_vinho` `carpete_quarto` `taco` `ladrilho_saguao` `ladrilho_banheiro` `lajota` `cimento` `chapa_xadrez` `passadeira` `tapete_saguao` |
 | tetos | `teto_gesso` `teto_madeira` `teto_ondulado` |
-| peças | `mogno` `madeira_velha` `madeira_pintada` `latao` `ferro` `metal_pintado` `ferrugem` `cromado` `tecido_cortina` `tecido_cama` `couro` `marmore` `porcelana` `vidro_sujo` `papel_velho` `borracha` `plastico_bege` `lona` `folha_seca` |
+| peças | `mogno` `madeira_velha` `madeira_pintada` `latao` `ferro` `metal_pintado` `ferrugem` `cromado` `tecido_cortina` `tecido_cama` `couro` `marmore` `porcelana` `vidro_sujo` `papel_velho` `borracha` `plastico_bege` `lona` `folha_seca` `linho` `inox` |
 
 Acabamento → material (parede de cima / lambri / piso / teto):
 | acabamento | em cima | lambri | piso | teto |

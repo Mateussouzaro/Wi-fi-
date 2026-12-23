@@ -217,9 +217,9 @@
   "metal": false,
   "alfa": false,
   "tom": [
-   100,
-   90,
-   72
+   99,
+   93,
+   80
   ],
   "rug": 0.35
  },
@@ -301,9 +301,9 @@
   "metal": false,
   "alfa": false,
   "tom": [
-   68,
-   40,
-   26
+   66,
+   47,
+   36
   ],
   "rug": 0.66
  },
@@ -329,9 +329,9 @@
   "metal": false,
   "alfa": false,
   "tom": [
-   71,
-   40,
-   26
+   73,
+   52,
+   40
   ],
   "rug": 0.57
  },
@@ -371,9 +371,9 @@
   "metal": true,
   "alfa": false,
   "tom": [
-   177,
-   127,
-   53
+   167,
+   128,
+   70
   ],
   "rug": 0.37
  },
@@ -483,9 +483,9 @@
   "metal": false,
   "alfa": false,
   "tom": [
-   177,
-   158,
-   122
+   179,
+   164,
+   138
   ],
   "rug": 0.29
  },
@@ -558,6 +558,34 @@
    101
   ],
   "rug": 0.94
+ },
+ "linho": {
+  "nome": "FL_Linho",
+  "base": "Fabric",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   201,
+   188,
+   161
+  ],
+  "rug": 0.9
+ },
+ "inox": {
+  "nome": "FL_Inox",
+  "base": "Metal",
+  "studs": 5,
+  "padrao": "Organic",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   158,
+   159,
+   155
+  ],
+  "rug": 0.38
  },
  "tapete_saguao": {
   "nome": "FL_TapeteSaguao",
