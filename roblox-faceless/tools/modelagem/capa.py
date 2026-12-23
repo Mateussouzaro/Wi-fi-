@@ -16,8 +16,8 @@ VERM, QUENTE, FRIA = (1, .20, .11), (1, .74, .42), (.62, .78, 1)
 CENAS = {
     # "Vocês entraram em quatro... mas cinco vão sair": a saída, contra o letreiro
     "rua": dict(olho=(134.5, 1.3, 19.0), alvo=(170, 5.6, 21.0), lente=27, salas={"rampa"}, luz=2.6, amb=.8, nevoa=(18, 95, (.010, .016, .024), .85),
-                monstro=((152.6, 0, 24.6), -100, "parado"), hospedes=[((158.6, 0, 9.0), 84, "5B6B74", True), ((160.4, 0, 13.1), 90, "7A4A3C", False), ((159.4, 0, 17.3), 88, "8A8574", False), ((159.0, 0, 31.6), 94, "39423A", False)],
-                luzes=[("SPOT", (173, 9.0, 21), 7000, VERM, (158, 1, 21), 1.8, 110), ("SPOT", (136, 9, 4), 260, FRIA, (160, 3, 21), .8, 60), ("SPOT", (163, 15, 21), 200, QUENTE, (175, 9.6, 21), .5, 60),
+                monstro=((152.6, 0, 24.6), -100, "parado"), hospedes=[((158.6, 0, 8.5), 84, "5B6B74", True), ((160.4, 0, 12.0), 90, "7A4A3C", False), ((159.4, 0, 15.6), 88, "8A8574", False), ((159.0, 0, 31.6), 94, "39423A", False)],
+                luzes=[("SPOT", (171.5, 9.0, 21), 7000, VERM, (158, 1, 21), 1.0, 110), ("SPOT", (136, 9, 4), 260, FRIA, (160, 3, 21), .8, 60), ("SPOT", (163, 15, 21), 200, QUENTE, (175, 9.6, 21), .5, 60),
                        ("SPOT", (137, 7.5, 27.5), 1500, (.86, .92, 1), (152.6, 7.9, 24.6), .25, 36), ("SPOT", (161, 13, 32), 4200, FRIA, (152.6, 7, 24.6), .5, 50)], tira=[(173.6, 9.5, 21, 3.2, True)]),
     "corredor": dict(olho=(-23.4, 18.0, -6.4), alvo=(-7, 19.1, -6.1), lente=25, salas={"corredor_a"}, luz=1.5, amb=.16, nevoa=(10, 48, (.016, .007, .007), .8),
                      monstro=((-10.6, 14, -4.6), -98, "andar_a"), luzes=[("SPOT", (-22.8, 17.2, -5.6), 1500, (1, .93, .80), (-10, 19.4, -5.0), .05, 46), ("SPOT", (-19, 20.5, -8.2), 900, (1, .95, .86), (-10.8, 22.2, -4.8), .12, 24), ("SPOT", (1, 21.5, -5), 1300, VERM, (-10, 20, -5), .4, 60)]),
@@ -25,7 +25,7 @@ CENAS = {
                   monstro=((17.0, 14, -12.6), 8, "espiar"), luzes=[("SPOT", (11.2, 18.8, -1.4), 1100, (1, .93, .80), (15.0, 20.4, -10.5), .05, 40), ("POINT", (17, 20, -16), 300, FRIA, None, .3, 0)]),
     "icone": dict(olho=(-10.6, 21.2, -7.6), alvo=(-3.2, 22.28, -4.07), lente=98, salas={"corredor_a"}, luz=2.2, amb=.14, nevoa=(6, 60, (.05, .010, .010), .85), tira=[(14, 21.5, -.6, 2.6, False)],
                   monstro=((-3.0, 14, -4.6), -108, "parado"), luzes=[("SPOT", (-7.8, 25.4, -2.2), 1150, QUENTE, (-3.2, 21.6, -4.8), .10, 40), ("SPOT", (2.4, 22.5, -8.6), 8000, VERM, (-3.2, 21.8, -4.8), .3, 60), ("SPOT", (2.5, 24, -1.0), 1500, FRIA, (-3.2, 21.6, -4.8), .3, 60)]),
-    "icone_b": dict(olho=(-10.6, 21.2, -7.6), alvo=(-4.0, 22.62, -4.85), lente=106, salas={"corredor_a"}, luz=2.2, amb=.14, nevoa=(6, 60, (.05, .010, .010), .85), tira=[(14, 21.5, -.6, 2.6, False)],
+    "icone_b": dict(olho=(-10.6, 21.2, -7.6), alvo=(-4.0, 22.35, -4.75), lente=74, salas={"corredor_a"}, luz=2.2, amb=.14, nevoa=(6, 60, (.05, .010, .010), .85), tira=[(14, 21.5, -.6, 2.6, False)],
                     monstro=((-3.0, 14, -4.6), -94, "rosto_aberto"), luzes=[("SPOT", (-10.2, 22.9, -6.4), 900, QUENTE, (-4.2, 22.6, -4.9), .08, 34), ("SPOT", (2.4, 22.5, -8.6), 8000, VERM, (-3.2, 21.8, -4.8), .3, 60), ("SPOT", (2.5, 24, -1.0), 1500, FRIA, (-3.2, 21.6, -4.8), .3, 60)]),
 }
 
@@ -42,6 +42,7 @@ def fotografa(d_arq, B, saida, nome, tam, am, fios):
     F.luzes(d, True, P, 60, c["salas"])
     for o in [o for o in bpy.data.objects if o.type == "LIGHT"]:
         o.data.energy *= c["amb"]
+    bpy.context.view_layer.update()  # luz recém-criada ainda está na origem sem isto
     for alvo in c.get("tira", ()):  # abajur ou lâmpada que rouba a cena: some a peça e a luz dela
         a = F.bl(alvo[:3])
         for o in bpy.data.objects:
@@ -77,9 +78,33 @@ def fotografa(d_arq, B, saida, nome, tam, am, fios):
     print("CAPA", nome, flush=True)
 
 
-def final(ent, sai, nome, logo=None):
+# onde vai o nome: largura, centro x, topo y (frações da imagem)
+NOME = {"rua": (.45, .5, .766), "corredor": (.40, .235, .70), "icone": (.80, .5, .80), "icone_b": (.80, .5, .80)}
+
+
+def com_nome(s, logo, nome):
+    """Cola o logo com uma sombra macia por baixo."""
     from PIL import Image
     from scipy.ndimage import gaussian_filter as g
+    w, h = s.size
+    lar, cx, top = NOME.get(nome, (.46, .5, .74))
+    lg = Image.open(logo).convert("RGBA")
+    lg = lg.crop(lg.getchannel("A").point(lambda v: 255 * (v > 12)).getbbox())
+    lw = int(w * lar)
+    lg = lg.resize((lw, int(lg.height * lw / lg.width)), Image.LANCZOS)
+    px, py = int(w * cx - lw / 2), int(h * top)
+    a = np.zeros((h, w), np.float32)
+    b = np.asarray(lg.getchannel("A"), np.float32) / 255
+    b = b[:h - py]
+    a[py:py + b.shape[0], px:px + lw] = b
+    a = np.clip(g(a, h / 60) * 1.25 + g(a, h / 260) * .6, 0, .88)[..., None]
+    s = Image.fromarray((np.asarray(s, np.float32) * (1 - a)).astype("uint8")).convert("RGBA")
+    s.alpha_composite(lg, (px, py))
+    return s.convert("RGB")
+
+
+def final(ent, sai, nome, logo=None):
+    from PIL import Image
     import revela
     c = CENAS[nome]
     im = revela.revela(ent, c["nevoa"][2:], c["luz"])
@@ -89,21 +114,15 @@ def final(ent, sai, nome, logo=None):
     im += np.random.default_rng(7).normal(0, .012, (h, w, 1))
     s = Image.fromarray((np.clip(im, 0, 1) * 255).astype("uint8"))
     if logo:
-        lg = Image.open(logo).convert("RGBA")
-        lw = int(w * {"corredor": .40, "rua": .40}.get(nome, .46))
-        lg = lg.resize((lw, int(lg.height * lw / lg.width)), Image.LANCZOS)
-        px, py = {"rua": (int(w * .045), int(h * .765)), "corredor": (int(w * .035), int(h * .70))}.get(nome, (int(w * .27), int(h * .74)))
-        sombra = Image.new("RGBA", s.size)
-        sombra.paste((0, 0, 0, 215), (px, py), lg.getchannel("A"))
-        sombra = Image.fromarray(g(np.asarray(sombra, float), (h / 90, h / 90, 0)).clip(0, 255).astype("uint8"), "RGBA")
-        s = Image.alpha_composite(Image.alpha_composite(s.convert("RGBA"), sombra), Image.new("RGBA", s.size))
-        s.alpha_composite(lg, (px, py))
-        s = s.convert("RGB")
+        s = com_nome(s, logo, nome)
     s.save(sai, quality=93)
 
 
 if __name__ == "__main__":
-    if "--" in sys.argv:
+    if sys.argv[1:2] == ["nome"]:  # nome pronta.png saida.png <cena> logo.png
+        from PIL import Image
+        com_nome(Image.open(sys.argv[2]).convert("RGB"), sys.argv[5], sys.argv[4]).save(sys.argv[3], quality=93)
+    elif "--" in sys.argv:
         a = sys.argv[sys.argv.index("--") + 1:]
         op = lambda n, v: a[a.index(n) + 1] if n in a else v
         for nome in a[3].split(","):
