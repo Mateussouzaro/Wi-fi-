@@ -326,6 +326,11 @@ EV.grito = function(ev)
 		Som.tocar("susto_folego", {})
 	end
 end
+--- ele fingindo ser um colega: a frase é do jogo e diz isso (nunca passa por chat de verdade)
+EV.imitacao = function(ev)
+	local p = Players:GetPlayerByUserId(ev.id)
+	if p then Hud.legenda(L("imita_rotulo") .. " · " .. p.DisplayName .. ": " .. L("imita_" .. ev.i), 5) end
+end
 EV.apagou = function(ev) Som.tocar("lampada_quebra", { pos = ev.pos + V3(0, 9, 0), vol = 0.8 }) end
 EV.porta = function(ev) Som.porta(ev) end
 E.EV = EV

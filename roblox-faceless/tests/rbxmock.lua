@@ -251,10 +251,10 @@ local meta = {}
 meta.__index = function(o, k)
 	local raw = rawget(o, "_p")
 	if k == "Position" and raw.CFrame then return raw.CFrame.p end
-	if raw.ClassName == "Bone" and (k == "WorldCFrame" or k == "WorldPosition") then -- osso: cadeia até a malha, sem o Transform (como no Roblox)
+	if (raw.ClassName == "Bone" or raw.ClassName == "Attachment") and (k == "WorldCFrame" or k == "WorldPosition") then -- osso: cadeia até a malha, sem o Transform (como no Roblox)
 		local pai = raw.Parent and rawget(raw.Parent, "_p")
-		local w = pai and (pai.ClassName == "Bone" and raw.Parent.WorldCFrame or pai.CFrame) or cf(v3())
-		w = w * (raw.CFrame or cf(v3()))
+		local w = pai and (pai.ClassName == "Bone" and raw.Parent.WorldCFrame or pai.CFrame) or cf(v3(), I)
+		w = w * (raw.CFrame or cf(v3(), I))
 		return k == "WorldCFrame" and w or w.p
 	end
 	if raw[k] ~= nil then return raw[k] end
@@ -340,6 +340,20 @@ VALID = {
 		.. "BodyTypeScale DepthScale HeadScale HeightScale ProportionScale WidthScale "
 		.. "ClimbAnimation FallAnimation IdleAnimation JumpAnimation MoodAnimation RunAnimation SwimAnimation WalkAnimation"),
 }
+--- avisa cada ancestral que escuta (só quem ligou o sinal paga por isso)
+local function descendente(pai, o, sinal)
+	while pai do
+		local r = rawget(pai, "_p")
+		if r[sinal] then
+			local function desce(x)
+				FIRE(r[sinal], x)
+				for _, c in ipairs({ table.unpack(rawget(x, "_c")) }) do desce(c) end
+			end
+			desce(o)
+		end
+		pai = r.Parent
+	end
+end
 meta.__newindex = function(o, k, v)
 	local raw = rawget(o, "_p")
 	-- WILD-REGIAO1-FIX: como o servidor ao vivo, um script não pode gravar Terrain.Decoration nem Lighting.Technology
@@ -357,12 +371,17 @@ meta.__newindex = function(o, k, v)
 	end
 	if k == "Parent" then
 		local old = raw.Parent
+		if old == v then return end
 		if old then
+			descendente(old, o, "DescendantRemoving")
 			local ch = rawget(old, "_c")
 			for i, c in ipairs(ch) do if c == o then table.remove(ch, i) break end end
 		end
 		raw.Parent = v
-		if v then table.insert(rawget(v, "_c"), o) end
+		if v then
+			table.insert(rawget(v, "_c"), o)
+			descendente(v, o, "DescendantAdded")
+		end
 		return
 	end
 	-- the real engine rejects wrong types: catch them here too
@@ -380,6 +399,11 @@ meta.__newindex = function(o, k, v)
 		return
 	end
 	if k == "CFrame" and (type(v) ~= "table" or not v.__cf) then error("CFrame must be a CFrame, got " .. tostring(v), 2) end
+	if raw.ClassName == "Attachment" and (k == "WorldCFrame" or k == "WorldPosition") then -- guarda no espaço da peça, como o Roblox
+		local pai = raw.Parent and rawget(raw.Parent, "_p").CFrame or cf(v3(), I)
+		raw.CFrame = pai:ToObjectSpace(k == "WorldCFrame" and v or cf(v, o.WorldCFrame.m))
+		return
+	end
 	if k == "Size" and BASEPART[raw.ClassName] and (type(v) ~= "table" or not v.__v3) then error(k .. " must be a Vector3", 2) end
 	if ((k == "Color" and BASEPART[raw.ClassName]) or k == "BackgroundColor3" or k == "TextColor3") and (type(v) ~= "table" or v.R == nil) then error(k .. " must be a Color3", 2) end
 	local antes = raw[k]
@@ -945,9 +969,10 @@ vale("Humanoid", "RequiresNeck BreakJointsOnDeath EvaluateStateMachine PlatformS
 vale("Sound", "RollOffMode RollOffMinDistance RollOffMaxDistance SoundGroup PlaybackSpeed")
 vale("Attachment", "WorldPosition WorldCFrame CFrame Position")
 vale("ImageLabel", "IsLoaded")
+vale("AudioAnalyzer", "RmsLevel PeakLevel")
 local FABRICA = {
 	Humanoid = { CameraOffset = Vector3.new(), HipHeight = 2 }, Motor6D = { Transform = CFrame.new() }, Bone = { Transform = CFrame.new() },
-	Sound = { TimeLength = 1.5, PlaybackSpeed = 1, Volume = 0.5 }, Decal = { Transparency = 0 }, ImageLabel = { IsLoaded = true }, SpotLight = { Shadows = false }, PointLight = { Shadows = false },
+	Sound = { TimeLength = 1.5, PlaybackSpeed = 1, Volume = 0.5 }, Decal = { Transparency = 0 }, ImageLabel = { IsLoaded = true }, AudioAnalyzer = { RmsLevel = 0, PeakLevel = 0 }, SpotLight = { Shadows = false }, PointLight = { Shadows = false },
 }
 for _, c in ipairs({ "Part", "MeshPart", "WedgePart" }) do FABRICA[c] = { Transparency = 0, LocalTransparencyModifier = 0 } end
 local novoAntes = Instance.new

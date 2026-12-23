@@ -103,7 +103,7 @@ T.TEXTOS = {
 	arq_escolha = { "Escolha um papel da lista.", "Pick a paper from the list." }, arq_falta = { "Ainda não encontrado", "Not found yet" }, arq_conta = { "{a} de {b} papéis", "{a} of {b} papers" },
 
 	-- loja e imitação (desligadas)
-	loja_vazia = { "A loja do hotel ainda está fechada.", "The hotel shop is still closed." }, imita_rotulo = { "MENSAGEM DO JOGO", "GAME MESSAGE" }, imita_1 = { "aqui, achei um fusível", "over here, I found a fuse" }, imita_2 = { "pode vir, ele já foi", "come on, it's gone" }, imita_3 = { "fica perto de mim", "stay close to me" },
+	loja_seu = { "Já é seu", "Owned" }, loja_preco = { "{n} Robux", "{n} Robux" }, loja_fora = { "Indisponível", "Unavailable" }, imita_rotulo = { "MENSAGEM DO JOGO", "GAME MESSAGE" }, imita_1 = { "aqui, achei um fusível", "over here, I found a fuse" }, imita_2 = { "pode vir, ele já foi", "come on, it's gone" }, imita_3 = { "fica perto de mim", "stay close to me" },
 }
 -- letreiros do mundo: o servidor escreve em português; cada aparelho em inglês troca o seu
 T.PLACAS = { ["ACESSO RESTRITO"] = "RESTRICTED ACCESS", ["DEPÓSITO"] = "STORAGE", ["ELEVADORES"] = "ELEVATORS", ["GARAGEM"] = "GARAGE", ["GERÊNCIA"] = "MANAGEMENT", ["BAR"] = "BAR", ["HOTEL BLACKWOOD"] = "HOTEL BLACKWOOD", ["ELEVADOR 1"] = "ELEVATOR 1", ["ELEVADOR 2"] = "ELEVATOR 2", ["ELEVADOR 3"] = "ELEVATOR 3", ["ELEVADOR 4"] = "ELEVATOR 4", ["HÁ VAGAS"] = "VACANCY",

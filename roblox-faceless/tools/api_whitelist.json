@@ -11,6 +11,9 @@
   "AssetFetchStatus": [
    "Success"
   ],
+  "AssetTypeVerification": [
+   "Default"
+  ],
   "CameraType": [
    "Custom",
    "Scriptable"
@@ -62,6 +65,9 @@
   ],
   "HumanoidHealthDisplayType": [
    "AlwaysOff"
+  ],
+  "HumanoidRigType": [
+   "R15"
   ],
   "InfoType": [
    "GamePass",

@@ -6,6 +6,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Progresso = require(Shared:WaitForChild("Progresso"))
 local Textos = require(Shared:WaitForChild("Textos"))
 local Ids = require(Shared:WaitForChild("Ids"))
+local Passes = require(Shared:WaitForChild("PassesRegra"))
 local Estado = require(script.Parent:WaitForChild("Estado"))
 local Paineis = require(script.Parent:WaitForChild("Paineis"))
 local S = require(script.Parent:WaitForChild("Estilo"))
@@ -17,10 +18,7 @@ Menus.aoEntrar = nil -- function(): a pessoa desceu ao saguão
 local principal = nil -- { cheia, gui, passo }
 
 --- a loja só aparece quando houver algum passe com id de verdade (nunca uma compra de mentira)
-local function temLoja()
-	for _, id in pairs(Ids.passes or {}) do if type(id) == "number" and id > 0 then return true end end
-	return false
-end
+local function temLoja() return #Passes.ativos(Ids.passes) > 0 end
 
 ------------------------------------------------------------------------------------------------------------------- entrada
 --- o logo (Shared/Ids.imagens.logo, 1024x320; as letras vão de 8 % a 92 % da largura); o texto com o FACE que se apaga fica até ele carregar
@@ -52,7 +50,7 @@ function Menus.principal()
 		Menus.fecharPrincipal()
 		if Menus.aoEntrar then Menus.aoEntrar() end
 	end }, { "1", "menu_diario", function() Menus.arquivo(true) end }, { "2", "menu_ajuda", function() Menus.ajuda(true) end }, { "3", "menu_config", function() Menus.config(true) end } }
-	if temLoja() then table.insert(itens, 2, { "L", "menu_loja", function() if Menus.loja then Menus.loja(true) end end }) end
+	if temLoja() then table.insert(itens, 2, { "L", "menu_loja", function() Menus.loja(true) end }) end
 	local cheia, gui = S.tela("MenuCheio", 24, { cheia = true }), S.tela("Menu", 25)
 	principal = { cheia = cheia, gui = gui }
 	Estado.abrir("menu")
@@ -256,6 +254,34 @@ function Menus.arquivo(volta, escolhido)
 		mostrar(escolhido)
 		local b = S.botao(q, { Position = OFF(410, 254), Size = OFF(130, 38) }, L("fechar"), function() Paineis.fechar("arquivo") end)
 		alca.foco = alca.foco or b
+	end, sombra(volta))
+end
+
+------------------------------------------------------------------------------------------------------------------- loja
+--- nome e preço vêm do Roblox; quem cobra é a janela do Roblox e quem concede é o servidor (Modules/Passes)
+function Menus.loja(volta)
+	if not temLoja() then return end
+	local Mercado = game:GetService("MarketplaceService")
+	Paineis.abrir("loja", 560, 292, function(q, alca)
+		alca.refazer = function() Menus.loja(volta) end
+		porCima(volta)(alca)
+		local p = S.papel(q, { Size = OFF(560, 292) }, 0.4)
+		S.texto(p, L("menu_loja"), { Position = OFF(24, 10), Size = OFF(380, 32), Font = F.titulo, TextSize = 30, TextColor3 = C.vinho, TextXAlignment = ESQ })
+		for i, x in ipairs(Passes.ativos(Ids.passes)) do
+			local y = 50 + (i - 1) * 34
+			local nome = S.texto(p, "…", { Position = OFF(26, y), Size = OFF(350, 30), Font = F.maquina, TextSize = 16, TextColor3 = C.tinta, TextXAlignment = ESQ, TextTruncate = Enum.TextTruncate.AtEnd })
+			local tenho = Estado.eu:GetAttribute("Passe_" .. x.chave) == true
+			local _, _, t = S.botao(q, { Position = OFF(400, y - 1), Size = OFF(136, 30) }, tenho and L("loja_seu") or "…", function()
+				if not Estado.eu:GetAttribute("Passe_" .. x.chave) then Mercado:PromptGamePassPurchase(Estado.eu, x.id) end
+			end, { tam = 14 })
+			task.spawn(function()
+				local ok, info = pcall(function() return Mercado:GetProductInfoAsync(x.id, Enum.InfoType.GamePass) end)
+				if not ok or not p.Parent then return end
+				nome.Text = info.Name
+				if not tenho then t.Text = info.PriceInRobux and L("loja_preco", { n = info.PriceInRobux }) or L("loja_fora") end
+			end)
+		end
+		alca.foco = S.botao(q, { Position = OFF(420, 246), Size = OFF(124, 38) }, L("fechar"), function() Paineis.fechar("loja") end)
 	end, sombra(volta))
 end
 

@@ -78,15 +78,20 @@ function Boot.iniciar(opts)
 		end
 		local function entrou(plr)
 			chamar("entrar", S.entrar, plr)
+			chamar("passes", ctx.passes.entrar, plr)
 			plr.CharacterAdded:Connect(function()
 				task.wait(0.2) -- as partes do corpo chegam logo depois do sinal
 				chamar("personagem", S.personagem, plr)
 			end)
 			if plr.Character then chamar("personagem", S.personagem, plr) end
 		end
+		ctx.passes = require(Mods.Passes).criar({ ids = require(Shared.Ids).passes, spawn = ctx.spawn, esperar = opts.esperar or task.wait })
 		Players.PlayerAdded:Connect(entrou)
 		for _, plr in ipairs(Players:GetPlayers()) do entrou(plr) end
-		Players.PlayerRemoving:Connect(function(plr) chamar("sair", S.sair, plr) end)
+		Players.PlayerRemoving:Connect(function(plr)
+			chamar("sair", S.sair, plr)
+			ctx.passes.sair(plr)
+		end)
 		ctx.remotos.Acao.OnServerEvent:Connect(function(plr, nome, v) chamar("acao", S.acao, plr, nome, v) end)
 	end
 
@@ -232,6 +237,15 @@ function Boot._partida(H, ctx, Mods)
 				if p then P.enviar(p, ev) end
 			end })
 	end)
+	if Config.IMITACAO.LIGADA then passo("imitacao", function()
+		local Planta, pontos = require(game:GetService("ReplicatedStorage").Shared.Planta), {}
+		for _, n in ipairs(Planta.montar().dados.NOS) do table.insert(pontos, Vector3.new(Planta.ponto(n))) end
+		ctx.imitacao = require(Mods.Imitacao).criar({ agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, alvos = ctx.partida.alvos, porId = ctx.porId, pontos = pontos, pasta = H.hotel.pasta,
+			linha = ctx.linha, provocar = ctx.monstro.provocar, enviar = function(id, ev)
+				local p = ctx.porId(id)
+				if p then ctx.partida.enviar(p, ev) end
+			end })
+	end) end
 	passo("portas", function()
 		local P, AU = ctx.partida, C.AUDICAO
 		--- jogador na maçaneta: agachado abre devagar e quase sem barulho; trancada só avisa
@@ -277,6 +291,7 @@ function Boot._partida(H, ctx, Mods)
 		seguro("jogadores", ctx.Jogadores.passo, dt)
 		seguro("partida", ctx.partida.passo, dt)
 		seguro("assombro", ctx.assombro.passo)
+		if ctx.imitacao then seguro("imitacao", ctx.imitacao.passo) end
 	end
 	function H.detalhar(d)
 		local m, P = ctx.monstro, ctx.partida

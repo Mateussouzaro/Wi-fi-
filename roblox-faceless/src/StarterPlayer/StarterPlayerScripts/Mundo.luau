@@ -41,11 +41,19 @@ local function serve(o)
 	if o:IsA("BasePart") then return o.Transparency < 1 end
 	return o:IsA("Decal") or o:IsA("SurfaceGui")
 end
+local RUA = "rampa" -- aparece pelas janelas, com qualquer porta fechada
+local ligados, folhas = nil, nil -- ambientes ligados ao meu por vãos livres; Hotel.Portas
+--- vão sem porta, ou com ela aberta nem que seja uma fresta
+local function deixaVer(v)
+	if not v.porta or v.porta:sub(1, 6) ~= "porta_" then return true end
+	local m = folhas:FindFirstChild("Porta_" .. v.id)
+	return m == nil or (m:GetAttribute("Folha") or 0) > 0 -- ainda não chegou: na dúvida, desenha
+end
 --- este ambiente pode ser visto de onde a câmera está?
 function M.ve(id)
 	if not M.sala or not id or id == M.sala then return true end
 	local v = Visibilidade[M.sala]
-	return v == nil or v[id] == true
+	return v == nil or v[id] == true and (id == RUA or not ligados or ligados[id] == true)
 end
 local function grupoDe(salas)
 	table.sort(salas)
@@ -97,6 +105,7 @@ local function ambientes(agora)
 		proximo = agora + 1 / V.HZ
 		local id = salaEm(workspace.CurrentCamera.CFrame.Position)
 		if id then M.sala = id end -- fora de qualquer ambiente (câmera na parede): vale o último
+		ligados = folhas and M.sala and Visibilidade[M.sala] and Planta.alcance(M.sala, deixaVer) or nil
 		for _, g in pairs(grupos) do
 			local ve = false
 			for _, s in ipairs(g.salas) do ve = ve or M.ve(s) end
@@ -112,9 +121,10 @@ local function ambientes(agora)
 	local resta = V.POR_QUADRO
 	while resta > 0 and fila[1] do
 		local f = fila[1]
-		for i = f.i, math.min(#f.lista, f.i + resta - 1) do if donos[f.lista[i]] == f.g then aplicar(f.lista[i], true) end end
-		resta = resta - (#f.lista - f.i + 1)
-		f.i = f.i + V.POR_QUADRO
+		local fim = math.min(#f.lista, f.i + resta - 1)
+		for i = f.i, fim do if donos[f.lista[i]] == f.g then aplicar(f.lista[i], true) end end
+		resta = resta - (fim - f.i + 1)
+		f.i = fim + 1
 		if f.i > #f.lista then table.remove(fila, 1) end
 	end
 end
@@ -135,6 +145,7 @@ end
 local function mudou(a, nome)
 	local g = a.grupos[nome]
 	if not g then return end
+	if nome == "Folha" then proximo = 0 end -- porta mexeu: o que está atrás aparece já neste quadro
 	if g.def.tipo == "roda" then
 		g.ligada = a.m:GetAttribute(nome) == true
 	elseif g.def.tipo ~= "pendulo" then
@@ -323,6 +334,7 @@ function M.iniciar(dados)
 		local h = workspace:WaitForChild("Hotel", 60)
 		if not h then return end
 		local salas, portas, marcas = h:WaitForChild("Salas", 30), h:WaitForChild("Portas", 30), h:WaitForChild("Marcas", 30)
+		folhas = portas
 		if salas then
 			vigiar(salas, function(o)
 				local p = o

@@ -61,6 +61,26 @@ parte("arquivo", function()
 	check("streaming ligado", workspace.StreamingEnabled == true)
 end)
 
+--- a imagem está gravada no arquivo? (lê o Content; escrever só o build.py pode)
+local function temMapa(o, campo) return o ~= nil and o[campo].SourceType == Enum.ContentSourceType.Uri and #o[campo].Uri > 13 end
+parte("texturas", function()
+	local n, sem = 0, {}
+	for _, s in ipairs(SS.Kit:GetDescendants()) do
+		if s:IsA("SurfaceAppearance") then
+			n += 1
+			if not (temMapa(s, "ColorMapContent") and (temMapa(s, "NormalMapContent") or s.Parent.Name:match("^Tela"))) then table.insert(sem, s:GetFullName()) end
+		end
+	end
+	check("mapas PBR nas malhas do kit", n > 500 and #sem == 0, n .. " " .. (sem[1] or ""))
+	local moldes, m, semMarca = SS:FindFirstChild("Marcas"), 0, {}
+	for _, d in ipairs(moldes and moldes:GetChildren() or {}) do
+		m += 1
+		if d.Texture == "" then table.insert(semMarca, d.Name) end
+		if temMapa(d, "NormalMapContent") then R.marcasComRelevo = (R.marcasComRelevo or 0) + 1 end
+	end
+	check("moldes dos decalques", m >= 30 and #semMarca == 0 and (R.marcasComRelevo or 0) > 10, m .. ", com relevo " .. tostring(R.marcasComRelevo))
+end)
+
 local loja, dss = nil, nil
 parte("hotel", function()
 	pcall(function() dss = game:GetService("DataStoreService"):GetDataStore("FacelessSmoke_v1") end)
@@ -81,6 +101,52 @@ parte("hotel", function()
 	R.pecas = { malha = m, provisoria = p, faltam = faltam }
 	R.contagem = d.hotel
 	check("peças: malhas enviadas em uso", m > 300, m .. " com malha, " .. p .. " provisórias")
+	check("nenhuma peça provisória", p == 0, table.concat(faltam, ","))
+	local marcas = H.hotel.pasta:FindFirstChild("Marcas")
+	local n, relevo = 0, 0
+	for _, x in ipairs(marcas and marcas:GetDescendants() or {}) do
+		if x:IsA("Decal") then
+			n += 1
+			if temMapa(x, "NormalMapContent") then relevo += 1 end
+		end
+	end
+	check("decalques no hotel com relevo", n > 100 and relevo > 50, n .. " decalques, " .. relevo .. " com relevo")
+end)
+
+parte("corpo", function() -- a malha com ossos que cada cliente veste
+	local Rig, Anim = require(Shared.RigMonstro), require(Shared.AnimMonstro)
+	local pasta = RS:FindFirstChild("Moldes")
+	check("o corpo dele carrega", ate(20, function() return pasta ~= nil and pasta:FindFirstChild("Monstro") ~= nil end))
+	local m = pasta.Monstro
+	local ossos, n, tri, base = {}, 0, 0, m:GetPivot()
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("Bone") then
+			n += 1
+			ossos[d.Name] = base:ToObjectSpace(d.WorldCFrame)
+		elseif d:IsA("MeshPart") then
+			tri += 1
+			local s = d:FindFirstChildOfClass("SurfaceAppearance")
+			if not temMapa(s, "ColorMapContent") then R.corpoSemPele = d.Name end
+		end
+	end
+	local casa = Anim.casar(Rig, ossos)
+	check("ossos no lugar que as poses esperam", casa ~= nil and casa.erro < 0.1 and n == 72, n .. " ossos, " .. tri .. " malhas, erro " .. tostring(casa and casa.erro))
+	check("pele do corpo", R.corpoSemPele == nil and tri == 6, R.corpoSemPele)
+	-- a pose posta no osso de verdade sai onde o rig espera (o mesmo que o cliente faz a cada quadro)
+	local pose = Anim.nova(Rig)
+	Anim.alvo(pose, Rig.poses, { estado = "CHASE", acao = "", vel = 20, agachar = 0, fase = 1.2, t = 3 }, Config.CORPO_MONSTRO)
+	local c, quer, pior, medidos = m:Clone(), Anim.posar(Rig, pose), 0, 0
+	c.Parent = workspace
+	for _, d in ipairs(c:GetDescendants()) do if d:IsA("Bone") and casa.K[d.Name] then d.Transform = Anim.transform(casa.K[d.Name], Anim.cf(pose[d.Name])) end end
+	local espaco = c:GetPivot() * CFrame.new(casa.desvio) * casa.giro
+	for _, d in ipairs(c:GetDescendants()) do
+		if d:IsA("Bone") and quer[d.Name] then
+			medidos += 1
+			pior = math.max(pior, (espaco:ToObjectSpace(d.TransformedWorldCFrame).Position - quer[d.Name].Position).Magnitude)
+		end
+	end
+	check("a pose de corrida sai certa nos ossos de verdade", medidos == 72 and pior < 0.1, medidos .. " ossos, erro " .. pior)
+	c:Destroy()
 end)
 
 local function ponto(p) local x, y, z = Planta.ponto(p) return Vector3.new(x, y, z) end
@@ -101,7 +167,7 @@ local function emPe(p, de) -- onde alguém fica em pé para usar o que está em 
 	if Planta.livre(p.X, y, p.Z, 1.6, 5) then return Vector3.new(p.X, y, p.Z) end
 	local tentou = {}
 	local cand = {}
-	for ix = -7, 7 do for iz = -7, 7 do if ix * ix + iz * iz <= 49 then table.insert(cand, { ix * ix + iz * iz, p.X + ix, p.Z + iz }) end end end
+	for ix = -7, 7, 0.5 do for iz = -7, 7, 0.5 do if ix * ix + iz * iz <= 49 then table.insert(cand, { ix * ix + iz * iz, p.X + ix, p.Z + iz }) end end end
 	table.sort(cand, function(a, b) return a[1] < b[1] end)
 	for _, c in ipairs(cand) do
 		local q = Planta.sala(c[2], y + 1, c[3])

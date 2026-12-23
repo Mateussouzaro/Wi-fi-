@@ -173,6 +173,9 @@ Config.AMBIENTE_LOBBY = {
 -- o que cada aparelho mostra do hotel: ambientes fora de vista somem depois de ESPERA s, no máximo POR_QUADRO partes por quadro
 Config.VISTA = { ESPERA = 1.5, POR_QUADRO = 400, HZ = 8, BRILHO_ITEM = 28, LUZ_SOBE = 9, ACENDE_ATE = 0.9 }
 
+-- ele com a aparência de um colega (etapa 2): DESLIGADA. Studs longe de todos, alcance de onde aparece, perto = descobriu; segundos no ar, entre uma e outra, da frase repetida
+Config.IMITACAO = { LIGADA = false, ISOLADO = 45, DIST = { 24, 60 }, PERTO = 10, DUR = 18, PAUSA = 150, REPETE = 6 }
+
 Config.LIMITES = { PARTES = 14000 } -- o smoke falha acima disto
 
 return Config
