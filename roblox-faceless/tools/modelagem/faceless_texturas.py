@@ -76,7 +76,9 @@ def fiapos():
                 xs = x + am * np.sin(fase + t * fr * 6.3) * t + des * t ** 1.5; ys = topo + comp * t + (h * .05 * np.sin(t * 9 + fase) if g.random() < .3 else 0); a, b = tons[linha]; m = g.random(); cor = tuple(int(p * (1 - m) + q * m) for p, q in zip(a, b)); gro = g.uniform(1.5, 3.4) * S * (1 if linha < 2 else 1.25)
                 for i in range(59): e = gro * (1 - .55 * t[i]); xx = min(max(xs[i], x0 + e), x0 + w - e), min(max(xs[i + 1], x0 + e), x0 + w - e); d.line([(xx[0], min(ys[i], y0 + h - 2)), (xx[1], min(ys[i + 1], y0 + h - 2))], fill=(*cor, 255), width=max(1, int(e)))
             for k in range(9 if linha < 2 else 0): x = x0 + w * g.uniform(.05, .95); d.polygon([(x - w * .07, topo - 2), (x + w * .07, topo - 2), (x + w * g.uniform(-.04, .04), topo + h * g.uniform(.05, .20))], fill=(*tons[linha][1], 255))
-    im = im.resize((W, H), Image.LANCZOS); x = np.asarray(im).astype(np.float32); al = x[..., 3]; i = nd.distance_transform_edt(al < 40, return_distances=False, return_indices=True); rgb = x[..., :3][i[0], i[1]]; Image.fromarray(np.dstack([rgb, np.clip(al * 1.15, 0, 255)]).astype(np.uint8)).save(os.path.join(SAI, "faceless_Fiapos_cor.png")); print("TEX Fiapos")
+    im = im.resize((W, H), Image.LANCZOS); x = np.asarray(im).astype(np.float32); al = x[..., 3]; i = nd.distance_transform_edt(al < 40, return_distances=False, return_indices=True); rgb = x[..., :3][i[0], i[1]]; Image.fromarray(np.dstack([rgb, np.clip(al * 1.15, 0, 255)]).astype(np.uint8)).save(os.path.join(SAI, "faceless_Fiapos_cor.png"))
+    for suf, c in (("normal", (128, 128, 255)), ("orm", (255, 235, 0))): Image.new("RGB", (64, 64), c).save(os.path.join(SAI, "faceless_Fiapos_%s.png" % suf))      # flat maps: with colour only, Roblox makes a TextureID instead of a SurfaceAppearance
+    print("TEX Fiapos")
 
 
 if __name__ == "__main__":

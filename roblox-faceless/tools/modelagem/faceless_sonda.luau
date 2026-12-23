@@ -25,6 +25,11 @@ else
 		classes[d.ClassName] = (classes[d.ClassName] or 0) + 1
 		if d:IsA("MeshPart") then
 			local p = { size = { d.Size.X, d.Size.Y, d.Size.Z }, cf = comp(d.CFrame), pele = d.HasSkinnedMesh, doisLados = d.DoubleSided, pai = d.Parent.Name }
+			pcall(function()
+				p.textura = d.TextureID
+				p.transparencia = d.Transparency
+				p.malha = d.MeshId
+			end)
 			local sa = d:FindFirstChildOfClass("SurfaceAppearance")
 			if sa then
 				p.sa = {}
