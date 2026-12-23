@@ -4,22 +4,22 @@
  "versao": 35,
  "ok": true,
  "sha256": "a18a1783b143c6dcfd08ce624572dcf1ccf0909a3fc7668aec8863ce87feb81f",
- "data": "2026-12-23T23:01:08Z",
+ "data": "2026-12-23T23:14:18Z",
  "partida": {
   "ok": true,
   "estado": "COMPLETE",
   "erroTarefa": null,
   "smoke": {
-   "segundos": 85,
+   "segundos": 84,
    "log": [],
    "tempos": {
-    "monstro": 40.7,
-    "capitulo": 85.3,
+    "monstro": 39.9,
+    "capitulo": 84.7,
     "texturas": 0,
     "arquivo": 0,
-    "caminhos": 17.1,
-    "corpo": 1.7,
-    "hotel": 1.6
+    "caminhos": 17.2,
+    "corpo": 1.8,
+    "hotel": 1.7
    },
    "falhas": 0,
    "harness": [],
@@ -146,7 +146,7 @@
     {
      "nome": "anda até o jogador",
      "ok": true,
-     "detalhe": "13.4 studs"
+     "detalhe": "13.9 studs"
     },
     {
      "nome": "alcança e fere",
@@ -156,12 +156,12 @@
     {
      "nome": "abre a porta fechada e entra no quarto",
      "ok": true,
-     "detalhe": "-22.11965560913086, 14, -26.647737503051758 portas 1"
+     "detalhe": "-22.288908004760742, 14, -25.732126235961914 portas 1"
     },
     {
      "nome": "desce do 1º andar ao subsolo pelas escadas",
      "ok": true,
-     "detalhe": "7.932116508483887, -14, -25.221437454223633"
+     "detalhe": "7.932279109954834, -14, -25.221113204956055"
     },
     {
      "nome": "partida nova",
@@ -204,7 +204,7 @@
     {
      "nome": "6 código",
      "ok": true,
-     "detalhe": "483"
+     "detalhe": "663"
     },
     {
      "nome": "quatro reflexos de pé no escuro",
@@ -232,12 +232,12 @@
     {
      "nome": "apontar um reflexo: ele surge e grita",
      "ok": true,
-     "detalhe": "CHASE a 22 studs"
+     "detalhe": "CHASE a 23 studs"
     },
     {
      "nome": "e corre atrás de quem errou",
      "ok": true,
-     "detalhe": "13.7 studs"
+     "detalhe": "13.8 studs"
     },
     {
      "nome": "a roda recomeça",
@@ -306,10 +306,8 @@
    },
    "ok": true,
    "assombro": {
-    "falhas": 0,
-    "eventos": {
-     "luzes": 1
-    }
+    "falhas": 1,
+    "eventos": []
    },
    "monstro": {
     "diag": {
@@ -321,9 +319,9 @@
       "INVESTIGATE"
      ],
      "aoLado": 0,
-     "portas": 4,
+     "portas": 3,
      "lembrou": 0,
-     "ticks": 824,
+     "ticks": 812,
      "apagou": 0,
      "rastejou": 0,
      "espiou": 0,
@@ -332,13 +330,13 @@
      "fingiu": 0,
      "aparicoes": 0,
      "caminhos": 9,
-     "checou": 1,
+     "checou": 0,
      "pegou": 1
     },
     "pos": [
-     67,
+     68,
      -14,
-     21
+     23
     ],
     "estado": "OCULTO"
    },
@@ -370,7 +368,7 @@
   "smoke": {
    "ok": true,
    "log": [
-    "aviso: [Lobby] a descida do elevador 1 falhou: TaskScript:173: teleporte recusado (de mentira)"
+    "aviso: [Lobby] a descida do elevador 1 falhou: TaskScript:175: teleporte recusado (de mentira)"
    ],
    "recados": 1,
    "checks": [
@@ -488,8 +486,8 @@
    "total": 23,
    "tempos": {
     "teleporte": 0,
-    "salas": 8.9,
-    "hall": 0.2
+    "salas": 8.7,
+    "hall": 0.1
    }
   }
  },
@@ -498,9 +496,46 @@
   "estado": "COMPLETE",
   "erroTarefa": null,
   "smoke": {
-   "ok": true,
+   "segundos": 140,
    "log": [],
+   "tempos": {
+    "monstro": 41.7,
+    "mundo": 14.5,
+    "espreita": 50.2,
+    "fuga": 140.4,
+    "telas": 70.4,
+    "reflexos": 117.5,
+    "carregar": 10.1,
+    "corpos": 56.2,
+    "capitulo": 98.7,
+    "servidor": 0.6
+   },
+   "modulos": {
+    "MonstroVisual": "0.17 ms, pior 11.7, 4 acima de 3",
+    "Voz": "0.00 ms, pior 0.5, 0 acima de 3",
+    "Hud10": "0.01 ms, pior 0.3, 0 acima de 3",
+    "Mundo": "0.10 ms, pior 7.9, 5 acima de 3",
+    "Entrada": "0.00 ms, pior 0.4, 0 acima de 3",
+    "Hud": "0.02 ms, pior 1.2, 0 acima de 3",
+    "Paineis": "0.00 ms, pior 0.4, 0 acima de 3",
+    "Som": "0.06 ms, pior 3.7, 1 acima de 3",
+    "Corpos": "0.13 ms, pior 6.3, 5 acima de 3",
+    "Menus": "0.00 ms, pior 0.1, 0 acima de 3",
+    "LuzesCliente": "0.67 ms, pior 21.5, 21 acima de 3"
+   },
+   "msPorQuadro": 1.61,
+   "msPior": 22.1,
+   "msReflexos": 1.89,
+   "total": 57,
    "recados": 0,
+   "desenhadas": {
+    "saguao": 928,
+    "total": 3857
+   },
+   "quadros": 6937,
+   "erros": [],
+   "hud": 153,
+   "ok": true,
    "checks": [
     {
      "nome": "servidor e personagens R15 no lugar",
@@ -551,7 +586,7 @@
     {
      "nome": "o relâmpago clareia a vista",
      "ok": true,
-     "detalhe": "0.8537241417470796 5.268620491027832"
+     "detalhe": "0.6410490686976118 4.205245494842529"
     },
     {
      "nome": "a porta abre no aparelho",
@@ -574,7 +609,7 @@
     {
      "nome": "no lugar em que o servidor o põe",
      "ok": true,
-     "detalhe": "6.234643459320068, -0.03207690641283989, 8.76852798461914"
+     "detalhe": "5.1928911209106445, -0.0013866996159777045, 20.389320373535156"
     },
     {
      "nome": "as luzes que ele apaga se apagam neste aparelho, e voltam",
@@ -598,7 +633,7 @@
     {
      "nome": "a cabeça dele está no vão e o corpo atrás da porta",
      "ok": true,
-     "detalhe": "cabeça a 0.73 do ponto, à vista true, quadril false"
+     "detalhe": "cabeça a 0.72 do ponto, à vista true, quadril false"
     },
     {
      "nome": "espiar no aparelho",
@@ -612,7 +647,7 @@
     {
      "nome": "passa de quatro pelo vão, com as mãos no piso",
      "ok": true,
-     "detalhe": "8 medidas, ossos de 0.1 a 5.5 do piso"
+     "detalhe": "9 medidas, ossos de 0.1 a 5.5 do piso"
     },
     {
      "nome": "rastejar no aparelho",
@@ -767,32 +802,18 @@
      "ok": true
     }
    ],
-   "quadros": 6930,
-   "tempos": {
-    "monstro": 41.6,
-    "mundo": 14.3,
-    "espreita": 50,
-    "fuga": 139.6,
-    "telas": 70.3,
-    "reflexos": 117,
-    "carregar": 10,
-    "corpos": 56,
-    "capitulo": 98,
-    "servidor": 0.5
-   },
-   "segundos": 139,
-   "total": 57,
+   "lentos": [
+    "22.2 ms em telas (LuzesCliente 21.5, quadro 3299)",
+    "17.6 ms em fuga (LuzesCliente 16.6, quadro 6013)",
+    "14.2 ms em carregar (Mundo 5.6, quadro 0)",
+    "12.9 ms em capitulo (MonstroVisual 11.7, quadro 4458)",
+    "12.6 ms em capitulo (Mundo 7.9, quadro 4454)",
+    "12.1 ms em telas (LuzesCliente 11.5, quadro 3711)",
+    "11.9 ms em fuga (LuzesCliente 0.8, quadro 6012)",
+    "9.2 ms em monstro (LuzesCliente 0.7, quadro 1245)"
+   ],
    "falhas": 0,
-   "hud": 153,
-   "harness": [],
-   "erros": [],
-   "msPorQuadro": 1.48,
-   "msReflexos": 1.65,
-   "desenhadas": {
-    "saguao": 928,
-    "total": 3857
-   },
-   "msPior": 26
+   "harness": []
   }
  },
  "ia": {
@@ -805,9 +826,9 @@
    "recados": 0,
    "diagMonstro": {
     "aoLado": 4,
-    "portas": 1,
+    "portas": 2,
     "lembrou": 1,
-    "ticks": 1382,
+    "ticks": 1404,
     "apagou": 2,
     "rastejou": 1,
     "espiou": 1,
@@ -820,20 +841,20 @@
     "pegou": 2
    },
    "tempos": {
-    "cantos": 140.9,
-    "imitar": 56.5,
-    "fundo": 37.4,
-    "fim": 141,
-    "rastejar": 56.3,
-    "espiar": 40.5,
-    "fingir": 35.6,
-    "luzes": 35.6,
-    "lembrar": 18.9,
-    "servidor": 5.7
+    "cantos": 143.8,
+    "imitar": 59.3,
+    "fundo": 38.7,
+    "fim": 143.9,
+    "rastejar": 59.1,
+    "espiar": 41.7,
+    "fingir": 36.8,
+    "luzes": 36.8,
+    "lembrar": 19.1,
+    "servidor": 5.6
    },
    "falhas": 0,
    "harness": [],
-   "segundos": 141,
+   "segundos": 143,
    "total": 39,
    "checks": [
     {
@@ -849,12 +870,12 @@
     {
      "nome": "lembra dos esconderijos usados: entram na ronda",
      "ok": true,
-     "detalhe": "20 de 300 sorteios"
+     "detalhe": "18 de 300 sorteios"
     },
     {
      "nome": "vai até o esconderijo lembrado e revista",
      "ok": true,
-     "detalhe": "a 2.9 studs | SEARCH -24,14,-28"
+     "detalhe": "a 2.4 studs | SEARCH -24,14,-28"
     },
     {
      "nome": "contador: lembrou",
@@ -957,7 +978,7 @@
     {
      "nome": "e sai de quatro no corredor técnico, dois andares abaixo",
      "ok": true,
-     "detalhe": "em 16 s | RETURN 68,-14,-40"
+     "detalhe": "em 17 s | RETURN 68,-14,-40"
     },
     {
      "nome": "contador: rastejou",
@@ -992,12 +1013,12 @@
     {
      "nome": "persegue em linha reta quem tem a altura de um avatar",
      "ok": true,
-     "detalhe": "altura 3.19, rotas 7 -> 7 | CHASE -4,14,-5"
+     "detalhe": "altura 3.19, rotas 7 -> 7 | CHASE -5,14,-5"
     },
     {
      "nome": "o alarme toca dentro do carro: ele vai até o lado",
      "ok": true,
-     "detalhe": "a 7.8 studs | INVESTIGATE 83,-14,10"
+     "detalhe": "a 7.7 studs | INVESTIGATE 83,-14,10"
     },
     {
      "nome": "nenhum canto nem tampo de móvel é lugar seguro",
@@ -1012,7 +1033,7 @@
     {
      "nome": "pega quem se espreme no canto do q106",
      "ok": true,
-     "detalhe": "vida 50 | RETURN 49,14,20"
+     "detalhe": "vida 50 | RETURN 48,14,20"
     },
     {
      "nome": "nenhum erro nos laços",

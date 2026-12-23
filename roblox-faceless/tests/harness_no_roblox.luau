@@ -9,7 +9,9 @@ local function check(nome, cond, detalhe)
 	print((cond and "ok     " or "FALHOU ") .. nome .. (detalhe ~= nil and (" (" .. tostring(detalhe) .. ")") or ""))
 	return cond
 end
+local emParte = "" -- a parte do teste em curso
 local function parte(nome, f) -- falha do harness não esconde o resto
+	emParte = nome
 	local ok, e = xpcall(f, debug.traceback)
 	R.tempos[nome] = math.floor((os.clock() - t0) * 10) / 10
 	if not ok then

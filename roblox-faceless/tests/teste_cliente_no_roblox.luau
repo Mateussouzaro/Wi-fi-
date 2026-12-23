@@ -87,7 +87,7 @@ end
 local function CLI(nome) return exigir({ modulo = nome }) end
 
 ------------------------------------------------------------------------------------------------------------------------------ laço
-local quadros, gasto, pior = 0, 0, 0
+local quadros, gasto, pior, lentos, cada, modulos = 0, 0, 0, {}, {}, {} -- lentos: quadros acima de 8 ms, com a parte do teste e o módulo que mais pesou
 local olho = CFrame.new(0, 4.6, 44)
 local function quadro(dt)
 	local l = {}
@@ -95,6 +95,7 @@ local function quadro(dt)
 	table.sort(l, function(a, b) return a.p < b.p end)
 	local a = os.clock()
 	Stepped:Fire(a, dt)
+	table.clear(cada)
 	local feito = false
 	for _, x in ipairs(l) do
 		if x.p > Enum.RenderPriority.Camera.Value and not feito then -- a câmera do Roblox: na cabeça, olhando para onde já olhava
@@ -107,6 +108,16 @@ local function quadro(dt)
 		x.fn(dt)
 	end
 	local d = os.clock() - a
+	local maior, qual = 0, "?"
+	for k, s in pairs(cada) do
+		local m = modulos[k] or { soma = 0, pior = 0, picos = 0 }
+		m.soma, m.pior, m.picos = m.soma + s, math.max(m.pior, s), m.picos + (s > 0.003 and 1 or 0)
+		modulos[k] = m
+		if s > maior then maior, qual = s, k end
+	end
+	if d > 0.008 then
+		table.insert(lentos, { ms = d * 1000, em = emParte, passo = string.format("%s %.1f, quadro %d", qual, maior * 1000, quadros) })
+	end
 	quadros += 1
 	gasto += d
 	pior = math.max(pior, d)
@@ -193,6 +204,20 @@ parte("carregar", function()
 	for k, ok in pairs(CLI("Estado").diag.passos) do
 		n += 1
 		if not ok then table.insert(ruins, k) end
+	end
+	for m, f in pairs({ Entrada = "quadro", Mundo = "passo", LuzesCliente = "passo", MonstroVisual = "passo", Voz = "passo", Corpos = "passo", Som = "passo", Hud = "passo", Paineis = "passo", Menus = "passo" }) do
+		local M, fn = CLI(m), CLI(m)[f]
+		M[f] = function(...)
+			local a = os.clock()
+			fn(...)
+			cada[m] = os.clock() - a
+		end
+	end
+	local atualizar = CLI("Hud").atualizar
+	CLI("Hud").atualizar = function(...)
+		local a = os.clock()
+		atualizar(...)
+		cada["Hud10"] = os.clock() - a
 	end
 	check("todos os módulos do aparelho ligam no motor de verdade", n >= 22 and #ruins == 0, n .. " passos " .. table.concat(ruins, ", "))
 	limpo("nada falhou ao ligar")
@@ -631,6 +656,13 @@ parte("fuga", function()
 	check("a interface não acumula peças", n < 900, n)
 	R.quadros, R.msPorQuadro, R.msPior = quadros, math.floor(gasto / quadros * 100000) / 100, math.floor(pior * 10000) / 10
 	print(string.format("%d quadros, %.2f ms por quadro no processador do servidor, pior %.1f ms", quadros, R.msPorQuadro, R.msPior))
+	table.sort(lentos, function(a, b) return a.ms > b.ms end)
+	R.lentos, R.modulos = {}, {}
+	for k, m in pairs(modulos) do R.modulos[k] = string.format("%.2f ms, pior %.1f, %d acima de 3", m.soma / quadros * 1000, m.pior * 1000, m.picos) print("módulo " .. k .. ": " .. R.modulos[k]) end
+	for i = 1, math.min(8, #lentos) do
+		R.lentos[i] = string.format("%.1f ms em %s (%s)", lentos[i].ms, lentos[i].em, lentos[i].passo)
+		print("lento: " .. R.lentos[i])
+	end
 	local d = H.diagnosticar()
 	check("servidor sem erro", #d.erros == 0, d.erros[1])
 end)
