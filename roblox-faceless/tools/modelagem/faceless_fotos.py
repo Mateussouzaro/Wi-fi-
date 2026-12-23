@@ -92,4 +92,5 @@ def poses():
     x = np.concatenate([np.concatenate(ims[4:], 1), np.concatenate(ims[:4], 1)], 0); im = bpy.data.images.new("folha", x.shape[1], x.shape[0]); im.pixels.foreach_set(x.ravel()); im.filepath_raw = os.path.join(DIR, "faceless-monstro-poses.png"); im.file_format = "PNG"; im.save(); print("FOTO poses", im.filepath_raw)
 
 
-for q in QUAIS: poses() if q == "poses" else foto(q)
+for q in QUAIS:
+    if q != "nada": poses() if q == "poses" else foto(q)

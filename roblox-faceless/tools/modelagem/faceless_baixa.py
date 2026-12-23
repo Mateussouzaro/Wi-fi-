@@ -6,7 +6,7 @@ import numpy as np, bpy, bmesh
 import faceless_malha as M
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]; B = ARGS[0]; SO = ARGS[1].split(",") if len(ARGS) > 1 else None; HCZ = 9.22; FENDA = (HCZ - .600, HCZ + .515)      # opening of the face, chin to forehead
-ALVO = {"mao": 2300, "pe": 1000, "tronco": 1500, "casaco_sim": 3300, "calca_sim": 1900}; QUADS_CABECA = 860
+ALVO = {"mao": 2300, "pe": 1000, "tronco": 1500, "casaco_sim": 3300, "calca_sim": 1900}; QUADS_CABECA = 1000
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 

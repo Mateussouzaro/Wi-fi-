@@ -9,7 +9,7 @@ ARGS = sys.argv[sys.argv.index("--") + 1:]; B = ARGS[0]; SO = ARGS[1].split(",")
 # atlas -> pieces that own texture space ; copies (mirrored limbs, inner cloth) reuse the UVs of their source face
 ATLAS = {"Cabeca": ["cabeca", "dobrasR", "dobrasL"], "Maos": ["mao"], "Corpo": ["tronco", "pe"], "Casaco": ["casaco", "metal"], "Calca": ["calca"]}
 ESCALA = {"dobrasR": .62, "dobrasL": .62, "metal": 1.5, "tronco": .90, "pe": 1.0}      # texel density relative to the rest of the atlas
-NOMES = [str(x) for x in np.load(os.path.join(B, "metal_baixa.npz"))["nomes"]]; peca = lambda i: 1.25 if NOMES[i].startswith("dragona") else 3.0      # small brass needs many more texels
+NOMES = [str(x) for x in np.load(os.path.join(B, "metal_baixa.npz"))["nomes"]]; peca = lambda i: 1.25 if NOMES[i].startswith("dragona") else 1.9 if NOMES[i].startswith("corda") else 3.0      # small brass needs many more texels
 bpy.ops.wm.read_factory_settings(use_empty=True); out = dict(np.load(os.path.join(B, "uv.npz"))) if SO else {}
 
 

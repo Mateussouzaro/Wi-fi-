@@ -107,21 +107,29 @@ def casaco(h=.022):
 
 
 # ------------------------------------------------------------------ trousers -----------------------------------------
+def corda_z(ang):
+    """Height of the cord that holds the trousers up, around the waist (ang: 0 front, + right): it hangs from the hip bones."""
+    return 5.415 - .120 * np.cos(ang) + .020 * np.sin(ang * 2 + .8) + .010 * np.sin(ang * 5 + 1)
+
+
 def desloc_calca(q):
-    x, y, z = q.T; return .034 + .016 * sstep(5.3, 4.7, z) + .030 * sstep(4.4, 2.9, z) + .014 * sstep(2.6, 1.6, z)
+    """Clearance of the cloth: pinched under the cord, flaring in gathers above it, blousing below, baggy at the knees."""
+    x, y, z = q.T; ang = np.arctan2(x, y + .05); h = z - corda_z(ang); on = ruido1(np.cos(ang), np.sin(ang), 72, 1.6); prega = .5 + .5 * np.sin(ang * 23 + 5.0 * on); aperto = np.exp(-(h / .030) ** 2)
+    boca = np.asarray(sstep(.015, .12, h)); blusa = np.asarray(sstep(-.02, -.16, h) * sstep(-.75, -.30, h)); return .034 + .020 * sstep(5.3, 4.7, z) + .042 * sstep(4.4, 2.9, z) + .018 * sstep(2.6, 1.6, z) - .021 * aperto + boca * (.020 + .052 * prega * np.clip(.7 + 1.2 * on, .2, 1.3)) + blusa * .026 + .020 * prega * np.exp(-((h + .05) / .11) ** 2) * (1 - aperto) * (h < .015)
 
 
 def calca(h=.022):
     v, f = casca((-1.05, -.75, .85), (1.05, .75, 6.0), h, desloc_calca, .12); q = S.torcer(v, E.TORCAO); x, y, z = q.T; ax = np.abs(x); ang = np.arctan2(x, y + .05)
-    cos_ = 5.565 - .115 * np.cos(ang) + .012 * ruido1(ang, z * 0, 71, 2.0) - z; phi = cos_                              # waistband: hangs on the hip bones
+    ca, sa = np.cos(ang), np.sin(ang); hc = z - corda_z(ang); cos_ = .128 + .040 * ruido1(ca, sa, 71, 1.7) + .022 * ruido1(ca, sa, 73, 5.5) - .16 * np.maximum(ruido1(ca, sa, 74, 2.6) - .22, 0) - hc; phi = cos_      # frayed waistband, above the cord
+    braguilha = np.abs(x - .055 + .02 * np.sin(z * 14)) - .040 * sstep(5.12, 5.42, z) * (1 + .3 * ruido1(z, z * 0, 75, 9.0)); phi = np.where((y > 0) & (ax < .25) & (z > 5.10) & (np.abs(hc) > .030), np.minimum(phi, braguilha), phi)      # the fly lost its buttons
     for s, alt, seed in ((1, 1.86, 81), (-1, 2.12, 91)):
         m = x * s > 0; a = np.arctan2(ax - .46, y); phi = np.where(m & (z < 3.0), np.minimum(phi, z - alt - 1.35 * rasgo(a * .32 + s, z, seed)), phi)
     phi = buraco(phi, q, ((A.KNEE + V(.01, .17, .05), .150, 101),)); furo = buraco(np.full(len(v), 9.0), q, ((A.KNEE * V(-1, 1, 1) + V(-.05, .16, .62), .110, 102), (V(.56, .02, 3.75), .085, 103), (V(-.50, -.16, 2.15), .10, 104), (V(.30, -.22, 4.9), .09, 105)))
     v, f = cortar(np.column_stack([v, np.clip(furo, -9, 9)]).astype(F), f, phi); v, f, _ = limpar(v, f, .05); furo = v[:, 3]; v = v[:, :3]; q = S.torcer(v, E.TORCAO); x, y, z = q.T; ax = np.abs(x); sg = np.sign(x)
     r = q.copy(); r[:, 0] = ax; t, ts = membro(r, 1, A.THIGH)[0], membro(r, 1, A.SHIN)[0]; pe = sstep(4.95, 4.55, z); no = sstep(0, .06, ts)[:, None]; eixo = A.THIGH.w * (1 - no) + A.SHIN.w * no; eixo[:, 0] *= sg
     eixo = eixo * pe[:, None] + np.array([0, 0, -1.0]) * (1 - pe)[:, None]; eixo /= np.linalg.norm(eixo, axis=1, keepdims=True); jo = np.exp(-((z - 2.70) / .32) ** 2)
-    gu = pe * (.075 + .16 * jo + .10 * sstep(2.7, 2.1, z)) + (1 - pe) * .04; gc = pe * (.012 + .04 * jo) + (1 - pe) * -.008; tau = pe * (.26 * np.sin(z * 2.6 + sg * 1.3) + .12 * np.sin(z * 6.1)) + (1 - pe) * .12 * sg
-    return dict(v=v, f=f, q=q, furo=furo, pino=(z > 5.36).astype(F), eixo=eixo.astype(F), gu=gu.astype(F), gc=gc.astype(F), tau=tau.astype(F))
+    vir = np.exp(-((z - 4.72) / .26) ** 2); gu = pe * (.120 + .24 * jo + .17 * sstep(2.7, 2.1, z) + .10 * vir) + (1 - pe) * .05; gc = pe * (.030 + .05 * jo + .03 * vir) + (1 - pe) * .0; tau = pe * (.34 * np.sin(z * 2.6 + sg * 1.3) + .18 * np.sin(z * 6.1 + sg)) + (1 - pe) * .12 * sg
+    return dict(v=v, f=f, q=q, furo=furo, pino=(z - corda_z(np.arctan2(x, y + .05)) > -.045).astype(F), eixo=eixo.astype(F), gu=gu.astype(F), gc=gc.astype(F), tau=tau.astype(F))
 
 
 def colisor(h=.030):

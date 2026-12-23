@@ -42,14 +42,21 @@ def sarja(T, forca):
     h = np.abs(np.sin(np.pi * ((x + y) / 1.4142 / k + .5 * onda))) ** .7; h = h * (.80 + .20 * np.sin(2 * np.pi * (x - y) / 1.4142 / 6.3 + 5 * onda)) + .25 * np.random.default_rng(5).normal(0, .35, (T, T)).astype(np.float32); h = nd.gaussian_filter(h, .45) * gasto; gy, gx = np.gradient(h); return -gx * forca, gy * forca, (h - h.mean()) * .9
 
 
+def encosto(nome, parte, pos, cor, rug):
+    """Skin next to a hem, a cuff, the collar or the waistband: contact shade and the grime that wet cloth leaves there."""
+    if parte not in ("Cabeca", "Maos", "Corpo"): return cor, rug
+    d = cKDTree(np.vstack([np.load(os.path.join(B, n + "_sim.npz"))["v"] for n in ("casaco", "calca")])).query(pos, distance_upper_bound=.5, workers=PROCS)[0]; d = np.where(np.isfinite(d), d, .5).astype(np.float32); P = pos.astype(np.float32); n = perlin(P * np.float32(5), 610) + .5 * perlin(P * np.float32(16), 611)
+    s = np.exp(-(d / .085) ** 2); g = np.exp(-(np.maximum(d - .02, 0) / (.17 * np.clip(1 + 1.2 * n, .3, 2))) ** 2) * (.30 if parte == "Cabeca" else .62); sujo = np.array([.034, .024, .018], np.float32); cor = cor * (1 - g[:, None]) + (sujo + .28 * cor) * g[:, None]; return cor * (1 - .50 * s)[:, None], rug * (1 - .5 * g) + .72 * .5 * g
+
+
 def fechar_atlas(nome):
     partes, fao, ganho = TEXTURA[nome]; soma, masc = {}, None
     for p in partes:
-        pos = np.load(os.path.join(B, "assado_%s_pos.npy" % p)); T = len(pos); m = np.abs(pos).sum(-1) > 1e-6; c = {k: np.load(os.path.join(B, "assado_%s_%s.npy" % (p, k))).astype(np.float32) for k in ("ao", "normal")}; c["ao"] = c["ao"][..., :1]; a, b, e = buscar(p, pos[m])
+        pos = np.load(os.path.join(B, "assado_%s_pos.npy" % p)); T = len(pos); m = np.abs(pos).sum(-1) > 1e-6; c = {k: np.load(os.path.join(B, "assado_%s_%s.npy" % (p, k))).astype(np.float32) for k in ("ao", "normal")}; c["ao"] = 1 - (1 - np.clip(c["ao"][..., :1], 0, 1)) * (fao[partes.index(p)] if isinstance(fao, tuple) else fao); a, b, e = buscar(p, pos[m]); a, b = encosto(nome, p, pos[m], a, b)
         for k, x in (("cor", a), ("rug", b[:, None]), ("metal", e[:, None])): c[k] = np.zeros((T, T, x.shape[1]), np.float32); c[k][m] = x
         soma = c if masc is None else {k: np.where(m[..., None], c[k], soma[k]) for k in soma}; masc = m if masc is None else masc | m
     i = nd.distance_transform_edt(~masc, return_distances=False, return_indices=True); soma = {k: v[i[0], i[1]] for k, v in soma.items()}      # nearest covered texel everywhere
-    ao = np.clip(nd.gaussian_filter(soma["ao"][..., 0], 1.2), 0, 1); f = 1 - fao * (1 - ao); lat = soma["metal"] > .55; cor = soma["cor"] * ganho * np.where(lat, 1.6, 1) * f[..., None] * np.power(np.array([1, .94, .92], np.float32), (1 - ao)[..., None] * 1.4)
+    ao = np.clip(nd.gaussian_filter(soma["ao"][..., 0], 1.2), 0, 1); lat = soma["metal"] > .55; cor = soma["cor"] * ganho * np.where(lat, 2.4, 1) * ao[..., None] * np.power(np.array([1, .94, .92], np.float32), (1 - ao)[..., None] * 1.4)
     n = metade(soma["normal"][::-1]) * 2 - 1; n[..., 2] = np.maximum(n[..., 2], .05); n /= np.linalg.norm(n, axis=-1, keepdims=True); cor, r, me, ao = [metade(x[::-1]) for x in (cor, soma["rug"], soma["metal"], ao[..., None])]; g = np.random.default_rng(1)      # Blender rows start at the bottom
     if nome in ("Casaco", "Calca"):
         pano = 1 - np.clip((cor[..., 1] - (.040 if nome == "Casaco" else .10)) / .03, 0, 1); pano *= 1 - np.clip(me[..., 0] / .15, 0, 1); gx, gy, al = sarja(len(cor), .42); n[..., 0] += gx * pano; n[..., 1] += gy * pano; n /= np.linalg.norm(n, axis=-1, keepdims=True); cor *= (1 + .55 * al * pano)[..., None]

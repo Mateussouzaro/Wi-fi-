@@ -31,14 +31,14 @@ def pele(c, m, d, v, f):
     if cab.any():     # the head is the palest thing in the corridor
         z = q[:, 2] - F(A.HC[2]); y = q[:, 1] - F(A.HC[1]); ax = np.abs(q[:, 0]); g = cab * sstep(-.72, -.45, z); cor = mix(cor, col(136, 133, 128) * (1 + .30 * n2 + .16 * n3)[:, None], np.clip(.62 - .9 * np.clip(n1, 0, .3), .3, 1) * g)
         cor = mix(cor, col(112, 98, 101), .22 * g * np.exp(-(((ax - .150) / .115) ** 2 + ((z - .035) / .105) ** 2)) * (y > 0)); cor = mix(cor, col(108, 92, 90), .20 * g * np.exp(-(((ax - .205) / .10) ** 2 + ((z + .30) / .15) ** 2)) * (y > 0))
-        cor = mix(cor, col(106, 88, 88), .32 * g * np.exp(-(q[:, 0] / .055) ** 2) * (y > .25) * sstep(-.66, -.45, z) * sstep(.60, .40, z) * (.6 + .4 * n3 / .3)); cor = mix(cor, col(116, 106, 92), .5 * cab * sstep(.10, -.25, y) * sstep(-.1, .35, n1 + n2 + .1))
+        cor = mix(cor, col(112, 96, 94), .24 * g * np.exp(-(q[:, 0] / .085) ** 2) * sstep(.20, .40, y) * sstep(-.68, -.40, z) * sstep(.62, .34, z) * np.clip(.7 + 1.0 * n3, 0, 1)); cor = mix(cor, col(116, 106, 92), .5 * cab * sstep(.10, -.25, y) * sstep(-.1, .35, n1 + n2 + .1))
     if pes.any(): cor = mix(cor, col(96, 86, 84), .45 * pes)
     # veins, crepe lines, creases
     cor = mix(cor, col(60, 66, 80), .62 * m["veia"] ** .8); cor = mix(cor, col(88, 77, 72), .22 * m["rede"] * (1 - .5 * cab)); cor = mix(cor, col(47, 35, 34), .50 * (1 - .78 * cab) * (np.clip(m["vale"], 0, 1) * np.clip(.75 + 1.1 * n3, .25, 1)) ** 1.1); cor = mix(cor, col(56, 45, 45), .32 * poro ** 1.5)
     cap = np.exp(-((1 - crista(P * F(5.2) + F(.35) * np.column_stack([n2, n3, n1]), 209, 1, .5, 1.0)) / .045) ** 2) * sstep(.04, .22, fbm(P * F(1.7), 210, 3)); cor = mix(cor, col(98, 62, 68), .34 * cap)      # broken capillaries under the skin
     baixo = np.clip(sstep(2.6, .4, q[:, 2]) + mao * .8, 0, 1) * (.55 + .8 * n1); cor = mix(cor, col(84, 70, 82), np.clip(.42 * baixo, 0, 1))      # blood settled in hands and feet
-    if "fenda" in m: cor = mix(cor, col(56, 40, 40), .50 * np.clip(m["fenda"], 0, 1))
-    rug = .56 + .10 * n3 + .07 * n4 - .06 * crista_; agua = sstep(.06, .30, fbm(P * np.array([2.6, 2.6, 1.1], F), 205, 3) + .15 * n3); rug = mix(rug[:, None], np.full((N, 1), .31), (.72 * agua)[:, None])[:, 0]; rug -= .10 * m["vale"]; rug -= .06 * cab * sstep(.10, -.16, c.mpesc)
+    if "fenda" in m: cor = mix(cor, col(70, 54, 53), .20 * np.clip(m["fenda"], 0, 1))
+    rug = .56 + .10 * n3 + .07 * n4 - .06 * crista_; agua = sstep(.06, .30, fbm(P * np.array([2.6, 2.6, 1.1], F), 205, 3) + .15 * n3); rug = mix(rug[:, None], np.full((N, 1), .31), (.72 * agua)[:, None])[:, 0]; rug -= .10 * m["vale"]; rug -= .06 * cab * sstep(.10, -.16, c.mpesc); rug += .07 * cab * np.exp(-(q[:, 0] / .10) ** 2) * sstep(.10, .35, q[:, 1] - F(A.HC[1]))
     # grime: climbs from the fingertips and from the soles
     suj = np.zeros(N, F)
     if mao.any():
@@ -47,6 +47,9 @@ def pele(c, m, d, v, f):
         for nome in A.DEDOS:
             Pd, fr = A.eixo_dedo(nome); k = c.em(nome); L = sum(np.linalg.norm(Pd[i + 1] - Pd[i]) for i in range(len(Pd) - 1)); ponta = np.maximum(ponta, k * sstep(.42, 1.0, np.linalg.norm(r - Pd[0].astype(F), axis=1) / F(L) + .22 * n2))
         cor = mix(cor, col(40, 33, 31) * (1 + .25 * n3)[:, None], .82 * ponta)
+    tr = c.em("coluna", "bacia", "ombro") & (q[:, 2] < 7.6)
+    if tr.any():      # trunk: the livid grey of the hands, damp stains that ran down from the jacket and up from the waist
+        z = q[:, 2]; fio = fbm(P * np.array([4.2, 4.2, .8], F), 211, 3); cor = mix(cor, col(84, 72, 82), .40 * tr); suj = np.maximum(suj, tr * np.clip(.34 + 1.5 * fio + .30 * np.asarray(sstep(6.25, 6.6, z)) + .40 * np.asarray(sstep(5.95, 5.50, z)), 0, .95))
     fa = c.em("antebraco"); t = c.limb(A.FORE)[0]; suj = np.maximum(suj, fa * .55 * sstep(.35, 1.1, t + .8 * n2))
     if pe.any() or c.em("canela").any():
         z = q[:, 2]; k = pe | c.em("canela"); suj = np.maximum(suj, k * np.asarray(sstep(1.25, .10, z + .9 * n2 + .3 * n3)) * .95); cor = mix(cor, col(34, 28, 25), .80 * k * np.asarray(sstep(.13, .03, z + .06 * n3)))

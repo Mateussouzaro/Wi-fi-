@@ -1,4 +1,5 @@
-"""faceless_metal.py — brass pieces of the uniform (buttons, badge, epaulettes) as parametric surfaces laid on the simulated jacket.
+"""faceless_metal.py — brass pieces of the uniform (buttons, badge, epaulettes) and the cord that holds the trousers up, as parametric
+surfaces laid on the simulated cloth.
 Each piece is written twice: high (relief + colour) and low (same surface, few triangles, UVs of its own island).
 Usage: python3 faceless_metal.py --out=dir            Story: FACELESS-MONSTRO"""
 import os, sys
@@ -7,8 +8,11 @@ import numpy as np
 from scipy.spatial import cKDTree
 import faceless_sdf as S, faceless_escultura as E
 from faceless_sdf import F, V, unit, sstep, perlin, fbm
-from faceless_detalhe import mix, gs
+from faceless_detalhe import col, mix, gs
 from faceless_roupa_alta import VINHO, VINHO_MOLHADO, LATAO, LATAO_ESC, ZINABRE
+from faceless_roupa_base import corda_z
+
+CORDA, CORDA_ESC, R_CORDA = col(118, 103, 80), col(46, 38, 30), .025
 
 
 class Casaco:
@@ -69,6 +73,49 @@ def dragona(cas, lado, alto):
     q = p + n * al[:, None].astype(F); return q.astype(F), grade(nu, nv), np.column_stack([.01 + .98 * u, .5 + .49 * v]), rel, gal
 
 
+class Cintura:
+    """Line of the cord on the pinched waistband of the simulated trousers, and the front of the cloth below it."""
+    def __init__(s, pasta):
+        d = np.load(os.path.join(pasta, "calca_sim.npz")); s.v, q = d["v"].astype(float), d["q"]; nn = S.normais(d["v"].astype(F), d["f"]).astype(float); an = np.arctan2(q[:, 0], q[:, 1] + .05); k = np.abs(q[:, 2] - corda_z(an)) < .026; a = np.linspace(-np.pi, np.pi, 720, endpoint=False)
+        W = np.exp(-(((a[:, None] - an[k][None] + np.pi) % (2 * np.pi) - np.pi) / .05) ** 2); W /= W.sum(1, keepdims=True); p = W @ s.v[k]; n = W @ nn[k]; n /= np.linalg.norm(n, axis=1, keepdims=True); p = p + n * R_CORDA * .80; L = np.r_[0, np.cumsum(np.linalg.norm(np.roll(p, -1, 0) - p, axis=1))]; s.L, s.u = L[-1], L / L[-1]; s.p, s.n = np.vstack([p, p[:1]]), np.vstack([n, n[:1]]); s.frente = s.v[nn[:, 1] > .25]
+
+    def em(s, u): u = np.asarray(u) % 1.0; return np.column_stack([np.interp(u, s.u, s.p[:, i]) for i in range(3)]), np.column_stack([np.interp(u, s.u, s.n[:, i]) for i in range(3)])
+
+    def pano(s, x, z): d = np.hypot(s.frente[:, 0] - x, s.frente[:, 2] - z); j = np.argsort(d)[:8]; return s.frente[j, 1].max()
+
+
+def tubo(c, n, r0, voltas, alto, lados, seed):
+    """Cord along the line c with outward normals n: three twisted strands with fibres (high) or a plain prism (low). Seam on the inside."""
+    t = np.gradient(c, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); n = n - t * (n * t).sum(1, keepdims=True); n /= np.linalg.norm(n, axis=1, keepdims=True); b = np.cross(t, n); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; na = 60 if alto else lados; th = np.linspace(-np.pi, np.pi, na + 1); S_, T = np.meshgrid(s, th, indexing="ij"); rel = np.zeros(S_.shape); r = np.full(S_.shape, r0 * (1 if alto else 1.04))
+    if alto: fa = 1.5 * (T - 2 * np.pi * voltas * S_ / s[-1]); rel = np.abs(np.cos(fa)) ** .75; fib = perlin(np.column_stack([np.sin(2 * fa / 1.5).ravel() * 5, np.cos(2 * fa / 1.5).ravel() * 5, S_.ravel() * 26]).astype(F), seed).reshape(S_.shape); r = r0 * (.80 + .24 * rel + .055 * fib * rel); rel = np.clip(rel * .8 + .45 * fib, 0, 1)
+    P = c[:, None] + (np.cos(T) * r)[..., None] * n[:, None] + (np.sin(T) * r)[..., None] * b[:, None]; return P.reshape(-1, 3), grade(len(c), na + 1)[:, ::-1], np.column_stack([S_.ravel(), (T.ravel() + np.pi) * r0]), rel.ravel()
+
+
+def no(alto, seed):
+    """Knot, unit size: a trefoil of cord (high) / a flattened ball (low)."""
+    if alto:
+        t = np.linspace(0, 2 * np.pi, 420); c = np.column_stack([np.sin(t) + 2 * np.sin(2 * t), np.cos(t) - 2 * np.cos(2 * t), -np.sin(3 * t) * .9]) / 3.0; v, f, uv, rel = tubo(c, c / np.linalg.norm(c, axis=1, keepdims=True), .36, 14, True, 0, seed); return v * np.array([.80, .92, .72]), f, uv, rel
+    a, b = np.meshgrid(np.linspace(-np.pi, np.pi, 9), np.linspace(-1.25, 1.35, 5), indexing="ij"); a, b = a.ravel(), b.ravel(); v = np.column_stack([np.sin(a) * np.cos(b), np.sin(b), np.cos(a) * np.cos(b)]) * np.array([.98, 1.08, .74]); return v, grade(9, 5), np.column_stack([a, b * 1.1]), np.zeros(len(a))
+
+
+def cordao(pasta, junta, hi, lo):
+    """Waist cord in four equal arcs (one owns the texture), a knot off centre and two uneven ends."""
+    k = Cintura(pasta); u0 = k.u[np.argmin(np.abs(k.p[:, 0] - .045) + 9 * (k.p[:, 1] < 0))]; voltas = max(1, round(k.L / 4 / .165)); suja = lambda v, rel: mix(mix(np.broadcast_to(CORDA_ESC, (len(v), 3)), CORDA, np.clip(.10 + .85 * rel + .9 * fbm(v.astype(F) * F(7), 451, 3), 0, 1)), VINHO_MOLHADO, .30 * sstep(.0, .3, fbm(v.astype(F) * F(4), 452, 3)))
+    def poe(lst, v, f, uv, rel, **o): junta(lst, v, f, uv, cor=suja(v, rel), rug=np.full(len(v), .90, F), metal=np.zeros(len(v), F), **o)
+    for i in range(4):
+        for alto, lst in ((True, hi), (False, lo)): c, n = k.em(u0 + (i + np.linspace(0, 1, 300 if alto else 10)) / 4); poe(lst, *tubo(c, n, R_CORDA, voltas, alto, 5, 460), ilha="corda", copia=i > 0)
+    p, n = k.em([u0]); p, n = p[0] + n[0] * .020, n[0]; B_ = base(n).T; B_ = S.rot(n, .5) @ B_
+    for alto, lst in ((True, hi), (False, lo)): v, f, uv, rel = no(alto, 461); poe(lst, (B_ @ (v * .060).T).T + p, f, uv * .060, rel, ilha="corda_no", copia=False)
+    for i, (dx, comp) in enumerate(((.075, .52), (-.085, .36))):
+        t = np.linspace(0, 1, 40); x = p[0] + dx * np.sin(t * 1.7) + .018 * np.sin(t * 6 + i); z = p[2] - .02 - comp * t; y = np.empty(40); ant = p[1] - .004
+        for j in range(40): y[j] = ant = max(k.pano(x[j], z[j]) + R_CORDA * 1.05, ant - .10 * comp / 39)
+        c = np.column_stack([x, nd1(y, 2.0), z]); nn = np.broadcast_to(V(0, 1, .05), c.shape).astype(float)
+        for alto, lst in ((True, hi), (False, lo)): m = np.linspace(0, 39, 200 if alto else 7); cc = np.column_stack([np.interp(m, np.arange(40), c[:, a]) for a in range(3)]); poe(lst, *tubo(cc, nn[:len(cc)] if len(cc) <= 40 else np.broadcast_to(V(0, 1, .05), cc.shape).astype(float), R_CORDA * .92, round(comp / .165), alto, 4, 462), ilha="corda_ponta", copia=i > 0)
+
+
+def nd1(x, s): from scipy.ndimage import gaussian_filter1d; return gaussian_filter1d(x, s, mode="nearest")
+
+
 def montar(pasta):
     cas = Casaco(pasta); hi, lo = [], []; ilha = 0
     def junta(lst, v, f, uv, **k): lst.append(dict(v=np.asarray(v, F), f=f, uv=np.asarray(uv, F), **k))
@@ -83,6 +130,7 @@ def montar(pasta):
     for lado in (1, -1):
         for alto, lst in ((True, hi), (False, lo)):
             v, f, uv, rel, gal = dragona(cas, lado, alto); f = f if lado > 0 else f[:, ::-1]; c, r = latao(v, rel, 440, .8); n2 = fbm(v * F(14), 441, 3); pano = VINHO * (.95 + .9 * n2)[:, None]; c = mix(pano, c, gal); junta(lst, v, f, uv, ilha="dragona" + ("D" if lado > 0 else "E"), copia=False, cor=c, rug=(.86 * (1 - gal) + r * gal).astype(F), metal=(.4 * gal).astype(F))
+    cordao(pasta, junta, hi, lo)
     # high: a single mesh; low: list of pieces
     nv = np.cumsum([0] + [len(x["v"]) for x in hi]); np.savez(os.path.join(pasta, "metal_alta.npz"), v=np.vstack([x["v"] for x in hi]), f=np.vstack([x["f"] + k for x, k in zip(hi, nv)]), **{k: np.concatenate([np.asarray(x[k], F) for x in hi]) for k in ("cor", "rug", "metal")})
     nv = np.cumsum([0] + [len(x["v"]) for x in lo]); np.savez(os.path.join(pasta, "metal_baixa.npz"), v=np.vstack([x["v"] for x in lo]), f=np.vstack([x["f"] + k for x, k in zip(lo, nv)]), uv=np.vstack([x["uv"] for x in lo]), peca=np.concatenate([np.full(len(x["v"]), i) for i, x in enumerate(lo)]), nomes=np.array([x["ilha"] for x in lo]), copia=np.array([x["copia"] for x in lo]))

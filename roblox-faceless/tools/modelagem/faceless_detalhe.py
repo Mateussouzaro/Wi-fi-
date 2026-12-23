@@ -154,9 +154,16 @@ def deslocar(c, rng):
     # --- trunk: slack belly folds, drapes from the ribs to the hip, skin pulled between the vertebrae
     m = c.em("coluna", "bacia", "ombro")
     if m.any():
-        x, y, z = q[m].T; fr = sstep(-.05, .10, y); ba = np.asarray(sstep(6.75, 6.25, z) * sstep(5.05, 5.40, z)); ang = np.arctan2(x, y + .12)
-        fo = dobras(z + .10 * np.cos(ang * 2.0) + .05 * np.abs(x), .115, 91, Pn[m], .75); fo2 = dobras(z + .10 * np.cos(ang * 2.0), .043, 92, Pn[m], .8)
-        pm = .22 + .78 * np.asarray(sstep(-.22, .24, perlin(Pn[m] * F(2.6), 95) + .5 * perlin(Pn[m] * F(6.5), 96))); ba = ba * pm; soma(m, (fo - .8) * .0135 * ba * (.45 + .55 * fr) + (fo2 - .8) * .0042 * ba); vale[m] = np.maximum(vale[m], (1 - fo) * ba * .7)
+        x, y, z = q[m].T; ax = np.abs(x); fr = np.asarray(sstep(-.05, .10, y)); fl_ = np.asarray(sstep(-.16, .02, y)); ang = np.arctan2(x, y + .12); e2 = lambda a, b: np.exp(-(a * a + b * b)); wb = F(.018) * perlin(Pn[m] * F(3.2), 91); faixa = np.asarray(sstep(5.10, 5.30, z) * sstep(6.85, 6.60, z))
+        alba = gs(x - .012 * np.sin(z * 6) + wb * .6, .024) * fr * faixa; umb = e2((x - .006) / .017, (z - 5.975) / .034) * fr; capuz = e2((x - .006) / .036, (z - 6.024) / .013) * fr      # middle furrow, navel and its hood
+        semi = gs(ax - (.150 + .115 * np.asarray(sstep(5.95, 6.65, z))) + wb, .030) * fr * faixa                                                       # outer edge of the straight muscle
+        pq = np.column_stack([ax - .43, z - 5.90]); u_ = np.array([-.33, -.62]) / np.hypot(.33, .62); ao_ = pq @ u_; quadril = gs(pq @ np.array([u_[1], -u_[0]]) + wb, .036) * np.asarray(sstep(-.05, .12, ao_) * sstep(.95, .60, ao_)) * fl_      # furrow from the hip bone to the groin
+        oco = e2(ax / .20, (z - 6.06) / .30) * fr
+        rugas = np.zeros(len(z)); inch = np.zeros(len(z))                                                                                              # a few slack creases, each from one side only
+        for z0, incl, s0, xa, xb, f_ in ((6.235, .16, 1, .02, .11, 1.0), (6.090, -.10, -1, -.06, .06, .8), (5.835, .22, 1, .06, .17, .9), (5.745, .30, -1, .03, .13, 1.0), (6.360, -.05, -1, .08, .18, .6)):
+            dz = z - (z0 + incl * (ax - .15) + .9 * wb); w_ = np.asarray(sstep(xa, xb, x * s0)) * fl_ * f_; rugas = np.maximum(rugas, gs(dz, .0085) * w_); inch = np.maximum(inch, gs(dz - .032, .024) * w_)
+        fo2 = dobras(z * .55 + ax * .8, .040, 92, Pn[m], .9); pm = np.asarray(sstep(-.05, .30, perlin(Pn[m] * F(2.6), 95) + .5 * perlin(Pn[m] * F(6.5), 96))) * faixa
+        soma(m, -.0100 * alba - .0260 * umb + .0065 * capuz - .0095 * semi - .0170 * quadril - .0160 * oco - .0085 * rugas + .0050 * inch + (fo2 - .8) * .0020 * pm); vale[m] = np.maximum(vale[m], np.clip(.35 * alba + 1.0 * umb + .30 * semi + .55 * quadril + .75 * rugas + (1 - fo2) * pm * .25, 0, 1))
         fl = np.asarray(sstep(.16, .34, np.abs(x)) * sstep(5.4, 5.8, z) * sstep(7.4, 6.8, z)); st = crista(np.column_stack([ang * 5.0 + z * 1.1, z * .75, c.lado[m] * 4]), 93, 2, .5, 2.2)
         soma(m, (st - .5) * .0170 * fl); vale[m] = np.maximum(vale[m], (1 - st) ** 2 * fl * .7)
         co = np.asarray(sstep(-.10, -.28, y) * sstep(.42, .10, np.abs(x))); fv = dobras(z + .22 * np.abs(x), .076, 94, Pn[m], .45); soma(m, (fv - .8) * .0125 * co * sstep(.03, .10, np.abs(x)))
@@ -189,22 +196,21 @@ class Sub:
 
 
 def rosto(p, n, Pn):
-    """Blank face: the skin is stretched over a skull, so there is a ghost of a face without any feature on it, and a hair-thin
-    vertical line where it will open. -> displacement, creases, line mask."""
+    """Blank face: one skin stretched over a skull, the ghost of a face without any feature on it, and a soft vertical dip where it will
+    open. Only broad forms cross the middle line, so a rim light runs over it without a break. -> displacement, creases, line mask."""
     x, y, z = p.T; ax = np.abs(x); fr = sstep(.05, .30, y); d = np.zeros(len(p), F); e2 = lambda a, b: np.exp(-(a * a + b * b))
-    d += -.030 * e2((ax - .150) / .088, (z - .035) / .078) * fr                 # shallow hollows where eyes would be
-    d += .013 * e2((ax - .10) / .16, (z - .135) / .046) * fr                    # brow
-    d += .011 * e2(x / .034, (z + .070) / .125) * fr                            # ghost of a nose bridge
-    d += .017 * e2((ax - .225) / .070, (z + .125) / .050) * fr                  # cheekbones
-    d += -.022 * e2((ax - .205) / .070, (z + .300) / .110) * fr                 # hollow cheeks
-    d += -.010 * e2(x / .130, (z + .345) / .060) * fr + .010 * e2(x / .10, (z + .56) / .07) * fr
-    d += -.024 * e2((y - .20) / .13, (z - .13) / .15) * sstep(.24, .36, ax)     # temples
-    # the skin is drawn towards the middle line: fine folds that start there and fade sideways
-    lin = x + .006 * np.sin(z * 9) + .004 * perlin(Pn * F(5), 131); vz = sstep(-.66, -.50, z) * sstep(.60, .42, z) * fr
-    pux = crista(np.column_stack([np.abs(lin) * 2.2, z * 15.0 + 2.0 * np.abs(lin) * np.sign(z), np.sign(lin) * 3.0]), 132, 2, .5, 2.4); k = np.exp(-ax / .13) * vz
-    d += (pux - .5) * .0085 * k; fenda = gs(lin, .0060) * vz * (.55 + .45 * perlin(np.column_stack([z * 6, z * 0, z * 0 + 3]), 138)); d -= .0036 * fenda
+    d += -.024 * e2((ax - .160) / .100, (z - .035) / .090) * fr                 # shallow hollows where eyes would be
+    d += .009 * e2((ax - .12) / .17, (z - .150) / .065) * fr                    # brow
+    d += .012 * e2((ax - .235) / .095, (z + .125) / .075) * fr                  # cheekbones
+    d += -.017 * e2((ax - .210) / .090, (z + .300) / .130) * fr                 # hollow cheeks
+    d += .007 * e2(x / .13, (z + .56) / .085) * fr                              # chin
+    d += -.007 * e2((y - .16) / .24, (z - .13) / .23) * sstep(.08, .46, ax)     # temples: broad and shallow, the skull goes on without a step
+    lin = x + .007 * np.sin(z * 7) + .004 * perlin(Pn * F(4), 131); vz = sstep(-.68, -.44, z) * sstep(.62, .34, z) * fr
+    d -= .0125 * gs(lin, .058) * vz                                             # the dip
+    pux = crista(np.column_stack([np.abs(lin) * 2.0, z * 9.0 + 1.6 * np.abs(lin) * np.sign(z), np.sign(lin) * 3.0]), 132, 1, .5, 1.6); k = np.exp(-((ax - .075) / .060) ** 2) * vz
+    d += (pux - .5) * .0022 * k; fenda = gs(lin, .0070) * vz * (.45 + .55 * perlin(np.column_stack([z * 6, z * 0, z * 0 + 3]), 138)); d -= .0007 * fenda
     # tension lines over the cranium and long cracks on the back
     wp = p + .06 * np.column_stack([perlin(p * F(3.1), 135), perlin(p * F(3.1), 136), perlin(p * F(3.1), 137)]); t = crista(wp * np.array([3.4, 2.4, 3.0], F), 133, 2, .45, 5.0)
-    kt = (1 - fr * .80) * sstep(-.40, .0, z); d += (t - .4) * .0070 * kt
-    baixo = sstep(-.30, -.60, z); kb = .25 + .75 * sstep(-.25, .3, perlin(Pn * F(3.2), 139)); fo = dobras(z * .5 + y * .55, .062, 134, Pn, .32); d += (fo - .8) * .0085 * baixo * kb; fo = 1 - (1 - fo) * kb
-    return d, np.clip((1 - pux) ** 2 * k * .8 + (1 - fo) * baixo * .7 + (1 - t) ** 4 * kt * .3, 0, 1), fenda
+    kt = (1 - fr * .92) * sstep(-.40, .0, z) * sstep(.02, .20, ax + sstep(.10, -.10, y)); d += (t - .4) * .0036 * kt
+    baixo = sstep(-.38, -.62, z) * sstep(.045, .20, ax + sstep(.42, .20, y)); kb = .25 + .75 * sstep(-.25, .3, perlin(Pn * F(3.2), 139)); fo = dobras(z * .5 + y * .55, .062, 134, Pn, .32); d += (fo - .8) * .0070 * baixo * kb; fo = 1 - (1 - fo) * kb
+    return d, np.clip((1 - pux) ** 2 * k * .22 + (1 - fo) * baixo * .55 + (1 - t) ** 4 * kt * .2, 0, 1), fenda

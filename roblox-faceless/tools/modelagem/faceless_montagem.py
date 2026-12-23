@@ -91,7 +91,7 @@ def abas(v, lado):
 
 
 # profile of the opened face from the lip to the throat: x (1 = lip), depth (0 lip .. 1 throat), follows the flap (1 lip .. 0 skull)
-PERFIL = np.array([(1.00, .000, 1.00), (.955, .045, 1.00), (.99, .270, .88), (.74, .150, .74), (.745, .430, .60), (.50, .300, .46), (.49, .620, .32), (.255, .470, .20), (.20, .800, .07), (.0, .960, .0)])
+PERFIL = np.array([(1.00, .000, 1.00), (.978, -.022, 1.00), (.935, -.006, 1.00), (.955, .240, .90), (.735, .110, .76), (.750, .410, .60), (.505, .270, .46), (.490, .620, .32), (.255, .470, .20), (.20, .800, .07), (.0, .960, .0)])
 
 
 def refinar_labio(v, f, lado):
@@ -128,10 +128,10 @@ def dobras_rosto(cab, Wc, fino=False):
 def pintar_dobras(P, f, uu, vv, prof, lado):
     """High-poly folds: wrinkles across the layers, strings along them, wet dark mauve skin that dies into black."""
     from faceless_detalhe import col, mix, dobras, gs
-    n = S.normais(P.astype(F), f); Q = P.astype(F) + F(lado * 5.0); cr = .5 - .5 * np.cos((vv - 1) * np.pi); cr = np.where(vv < 1, 1 - vv * .5, cr).astype(F); z = P[:, 2].astype(F); en = dobras(z + .05 * np.sin(vv * 2.0) + .018 * perlin(Q * F(9), 501), .040, 502, Q, .55); en2 = dobras(z, .0145, 503, Q, .8); lo = S.crista(np.column_stack([vv * 1.6, z * 1.4, np.full(len(z), lado * 3.0)]), 504, 3, .5, 2.2); k = sstep(.25, 1.0, vv) * (1 - .6 * sstep(6.5, 9, vv))
-    d = ((en - .75) * .0150 + (en2 - .75) * .0045 + (lo - .45) * .0130) * k + .0030 * S.fbm(Q * F(14), 505, 3); c = np.zeros((len(P), 3), F); st = [(0, (118, 104, 101)), (.05, (112, 88, 86)), (.16, (106, 72, 73)), (.36, (86, 53, 56)), (.58, (56, 33, 36)), (.80, (22, 13, 15)), (1, (5, 3, 4))]; x = np.clip(prof + .05 * S.fbm(Q * F(5), 506, 3), 0, 1); T_ = np.array([s[0] for s in st]); C_ = np.array([col(*s[1]) for s in st])
+    n = S.normais(P.astype(F), f); Q = P.astype(F) + F(lado * 5.0); cr = .5 - .5 * np.cos((vv - 1) * np.pi); cr = np.where(vv < 2, 1, cr).astype(F); z = P[:, 2].astype(F); en = dobras(z + .05 * np.sin(vv * 2.0) + .018 * perlin(Q * F(9), 501), .040, 502, Q, .55); en2 = dobras(z, .0145, 503, Q, .8); lo = S.crista(np.column_stack([vv * 1.6, z * 1.4, np.full(len(z), lado * 3.0)]), 504, 3, .5, 2.2); k = sstep(.4, 2.6, vv) * (1 - .6 * sstep(7.5, 10, vv))
+    d = ((en - .75) * .0120 + (en2 - .75) * .0030 + (lo - .45) * .0100) * k + .0024 * S.fbm(Q * F(14), 505, 3); c = np.zeros((len(P), 3), F); st = [(0, (126, 119, 114)), (.08, (140, 116, 112)), (.20, (142, 104, 103)), (.30, (112, 78, 80)), (.40, (136, 96, 97)), (.50, (88, 57, 61)), (.60, (100, 65, 69)), (.70, (46, 27, 31)), (.80, (42, 24, 28)), (.90, (11, 6, 8)), (1, (4, 2, 3))]; x = np.clip(prof + .05 * S.fbm(Q * F(5), 506, 3), 0, 1); T_ = np.array([s[0] for s in st]); C_ = np.array([col(*s[1]) for s in st])
     for i in range(3): c[:, i] = np.interp(x, T_, C_[:, i])
-    c = c * (.62 + .62 * cr)[:, None]; c = mix(c, c * F(.35), .75 * (1 - en) * k); c = mix(c, c * F(.5), .5 * (1 - lo) ** 2 * k); c = mix(c, col(134, 112, 108) * F(.8), .28 * sstep(.75, 1, cr) * sstep(.75, 1, en) * (1 - prof)); ve = gs(S.crista(Q * np.array([3, 3, 5], F), 507, 2, .5, 1.0) - 1, .10); c = mix(c, col(44, 40, 52), .5 * ve * (1 - prof)); r = .30 + .10 * S.fbm(Q * F(8), 508, 3) - .08 * cr + .20 * sstep(.75, 1, prof)
+    c = c * (.62 + .62 * cr)[:, None]; c = mix(c, c * F(.45), .60 * (1 - en) * k); c = mix(c, c * F(.6), .4 * (1 - lo) ** 2 * k); c = mix(c, col(150, 124, 120), .30 * sstep(.75, 1, cr) * sstep(.75, 1, en) * (1 - prof)); ve = gs(S.crista(Q * np.array([3, 3, 5], F), 507, 2, .5, 1.0) - 1, .10); c = mix(c, col(44, 40, 52), .5 * ve * (1 - prof)); r = .42 + .12 * S.fbm(Q * F(8), 508, 3) - .07 * cr + .20 * sstep(.75, 1, prof)
     return (P + n * d[:, None]).astype(F), np.clip(c, .0008, .9).astype(F), np.clip(r, .13, .7).astype(F)
 
 
@@ -221,7 +221,7 @@ if __name__ == "__main__":
         v, f = Q(n), ler("red_" + n)["f"]; wi, wv = finalizar(pesos(v, None, S.normais(v, f)), f, len(v), 1); P[n] = dict(v=v, f=f, wi=wi, wv=wv, rot=rot(v, f))
     v, f = Q("tronco"), ler("red_tronco")["f"]; wi, wv = finalizar(pesos(v, None, S.normais(v, f)), f, len(v), 1); c = S.torcer(v[f].mean(1).astype(F), T); P["tronco"] = dict(v=v, f=f, wi=wi, wv=wv, rot=maioria(f, np.where(c[:, 1] > -.10 - .10 * sstep(6.4, 7.2, c[:, 2]), 1.0, -1.0), 3))
     # head + folds
-    d = ler("red_cabeca"); v, f, lado = refinar_labio(Q("cabeca"), d["f"], d["lado"]); W = tronco(S.torcer(v, T))[0]; ab = abas(v, lado); ga = ab.sum(1, keepdims=True); W = W * (1 - ga) + ab; wi, wv = quatro(W); cx = S.torcer(v[f].mean(1).astype(F), T)[:, 0]; P["cabeca"] = dict(v=v, f=f, wi=wi, wv=wv, rot=np.where(cx >= 0, 1.0, -1.0)); cab = dict(v=v, lado=lado); folga = lambda vv: np.clip(vv, 0, 1) * .045 - 1e-3 * (vv <= 0)
+    d = ler("red_cabeca"); v, f, lado = refinar_labio(Q("cabeca"), d["f"], d["lado"]); W = tronco(S.torcer(v, T))[0]; ab = abas(v, lado); ga = ab.sum(1, keepdims=True); W = W * (1 - ga) + ab; wi, wv = quatro(W); cx = S.torcer(v[f].mean(1).astype(F), T)[:, 0]; P["cabeca"] = dict(v=v, f=f, wi=wi, wv=wv, rot=np.where(cx >= 0, 1.0, -1.0)); cab = dict(v=v, lado=lado); folga = lambda vv: np.interp(vv, [0, 1, 2, 3], [0, .007, .020, .045]) - 1e-3 * (vv <= 0)
     for k, x in enumerate(dobras_rosto(cab, W)): ab_, r, wi, wv = repouso(x["aberto"], x["W"], P["cabeca"], folga(x["v_"])); P["dobras" + "RL"[k]] = dict(v=r.astype(F), f=x["f"], wi=wi, wv=wv, rot=np.full(len(x["f"]), 5.0 + k), uv=x["uv"], aberto=ab_.astype(F))
     for k, x in enumerate(dobras_rosto(cab, W, True)): ab_ = repouso(x["aberto"], x["W"], P["cabeca"], folga(x["v_"]))[0]; vv_ = x["uv"][:, 1] * (len(PERFIL) - 1); pv, pc, pr = pintar_dobras(ab_, x["f"], x["uv"][:, 0], vv_.astype(F), x["uv"][:, 1].astype(F), x["lado"]); np.savez(os.path.join(B, "dobras_alta_%s.npz" % "RL"[k]), v=pv, f=x["f"], cor=pc, rug=pr)
     # cloth
@@ -233,8 +233,8 @@ if __name__ == "__main__":
         P[n] = dict(v=v, f=f, wi=wi, wv=wv, rot=rot)
     d = ler("metal_baixa"); cas = P["casaco"]; arv = cKDTree(cas["v"]); v = d["v"]; wi = np.empty((len(v), 4), np.int16); wv = np.empty((len(v), 4), F)
     for i in range(len(d["nomes"])):
-        m = d["peca"] == i; _, j = arv.query(v[m].mean(0)) if not str(d["nomes"][i]).startswith("dragona") else arv.query(v[m]); wi[m], wv[m] = cas["wi"][j], cas["wv"][j]
-    P["metal"] = dict(v=v, f=d["f"], wi=wi, wv=wv, uv=d["uv"], rot=20.0 + d["peca"][d["f"][:, 0]], copia=d["copia"][d["peca"][d["f"][:, 0]]])
+        m = d["peca"] == i; nm = str(d["nomes"][i]); pn, ar = (P["calca"], cKDTree(P["calca"]["v"])) if nm.startswith("corda") else (cas, arv); _, j = ar.query(v[m]) if nm.startswith(("dragona", "corda")) and nm != "corda_no" else ar.query(v[m].mean(0)); wi[m], wv[m] = pn["wi"][j], pn["wv"][j]
+    P["metal"] = dict(v=v, f=d["f"], wi=wi, wv=wv, uv=d["uv"], rot=20.0 + d["peca"][d["f"][:, 0]], copia=d["copia"][d["peca"][d["f"][:, 0]]], origem=np.array([i if not d["copia"][i] else min(j for j in range(len(d["nomes"])) if d["nomes"][j] == d["nomes"][i] and not d["copia"][j]) for i in range(len(d["nomes"]))])[d["peca"][d["f"][:, 0]]])
     # what the cloth hides disappears; the inner side of the cloth appears where it can be seen
     tri = lambda *n: np.vstack([P[k]["v"][P[k]["f"]].reshape(-1, 9) for k in n]); panos = tri("casaco", "calca")
     for n, minimo in (("tronco", .070), ("mao", .055), ("pe", .055), ("cabeca", .010)):
@@ -245,7 +245,7 @@ if __name__ == "__main__":
         p = P[n]; nf = nface(p["v"], p["f"]); vis = visivel(p["v"][p["f"]].mean(1) - nf * .006, -nf, corpo); k = vizinhas(p["f"], vis > .035, 0); src = np.nonzero(k)[0]; vn = S.normais(p["v"].astype(F), p["f"]); f2 = p["f"][src]; us = np.unique(f2); mp = np.full(len(p["v"]), -1); mp[us] = np.arange(len(us)); P[n + "_dentro"] = dict(v=p["v"][us] - vn[us] * F(.010), f=mp[f2][:, ::-1].copy(), wi=p["wi"][us], wv=p["wv"][us], rot=np.full(len(src), -1.0), fonte=src, orig=us); E.diz(n, "inner faces", len(src), "of", len(k))
     rng = np.random.default_rng(3); hem = lambda q: ((q[:, 2] < 7.02) & (np.abs(q[:, 0]) < .8)) * 1.0 + (np.abs(q[:, 0]) > 1.3) * 1.5 + ((q[:, 1] < -.2) & (np.abs(q[:, 0]) < .4)) * .6 + .02; cards = [fiapos(P["casaco"], hem, rng, 44, (.10, .34), (.07, .15), 0), fiapos(P["calca"], lambda q: (q[:, 2] < 3.2) * 1.0 + .01, rng, 24, (.12, .40), (.07, .15), 1)]
     m = P["metal"]; dr = np.isin(np.round(m["rot"]).astype(int) - 20, [i for i, x in enumerate(ler("metal_baixa")["nomes"]) if str(x).startswith("dragona")]); q0 = dict(v=m["v"], f=m["f"][dr], wi=m["wi"], wv=m["wv"]); cards.append(fiapos(q0, lambda q: (np.abs(q[:, 0]) > .93) * 1.0 + 1e-4, rng, 14, (.13, .20), (.08, .12), 2))
-    k = np.cumsum([0] + [len(x["v"]) for x in cards]); P["fiapos"] = {**{a: np.vstack([x[a] for x in cards]) for a in ("v", "uv", "wi", "wv", "n")}, "f": np.vstack([x["f"] + a for x, a in zip(cards, k)])}; P["fiapos"]["rot"] = np.zeros(len(P["fiapos"]["f"]))
+    pt = np.isin(np.round(m["rot"]).astype(int) - 20, [i for i, x in enumerate(ler("metal_baixa")["nomes"]) if str(x) == "corda_ponta"]); q1 = dict(v=m["v"], f=m["f"][pt], wi=m["wi"], wv=m["wv"]); fim = [m["v"][m["f"][np.round(m["rot"]).astype(int) - 20 == i]].reshape(-1, 3)[:, 2].min() for i, x in enumerate(ler("metal_baixa")["nomes"]) if str(x) == "corda_ponta"]; cards.append(fiapos(q1, lambda q: np.max([np.abs(q[:, 2] - z) < .03 for z in fim], 0) * 1.0 + 1e-5, rng, 6, (.07, .13), (.05, .08), 2)); k = np.cumsum([0] + [len(x["v"]) for x in cards]); P["fiapos"] = {**{a: np.vstack([x[a] for x in cards]) for a in ("v", "uv", "wi", "wv", "n")}, "f": np.vstack([x["f"] + a for x, a in zip(cards, k)])}; P["fiapos"]["rot"] = np.zeros(len(P["fiapos"]["f"]))
     for n, p in P.items():
         if n in ("casaco_dentro", "calca_dentro", "fiapos"): continue
         base = p["aberto"] if "aberto" in p else p["v"]; g = np.unique(np.round(p["v"] / 2e-4).astype(np.int64), axis=0, return_inverse=True)[1].ravel() if n == "cabeca" else np.arange(len(base)); fc = np.cross(base[p["f"][:, 1]] - base[p["f"][:, 0]], base[p["f"][:, 2]] - base[p["f"][:, 0]]); N_ = np.zeros((g.max() + 1, 3))

@@ -28,6 +28,7 @@ def material(grao):
     def ruido(tipo, esc, det=2): x = n.new("ShaderNodeTexNoise" if tipo == "n" else "ShaderNodeTexVoronoi"); x.inputs["Scale"].default_value = esc; l.new(tc.outputs["Position"], x.inputs["Vector"]); return x.outputs["Fac" if tipo == "n" else "Distance"]
     def mat(op, a_, b_): x = n.new("ShaderNodeMath"); x.operation = op; [l.new(q, x.inputs[i]) if hasattr(q, "node") else setattr(x.inputs[i], "default_value", q) for i, q in enumerate((a_, b_))]; return x.outputs[0]
     if grao == "pele": h = mat("ADD", mat("MULTIPLY", ruido("v", 62), .55), mat("ADD", mat("MULTIPLY", ruido("n", 38, 3), .8), mat("MULTIPLY", ruido("v", 120), .30))); d = .0022
+    elif grao == "rosto": h = mat("ADD", mat("MULTIPLY", ruido("v", 62), .45), mat("ADD", mat("MULTIPLY", ruido("n", 38, 3), .8), mat("MULTIPLY", ruido("v", 120), .35))); d = .0010
     elif grao == "la": h = mat("ADD", mat("MULTIPLY", ruido("n", 95, 3), 1.0), mat("MULTIPLY", ruido("n", 34, 3), .22)); d = .0036
     else: h = ruido("n", 60, 3); d = .0012
     bp = n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 1.0; bp.inputs["Distance"].default_value = d; l.new(h, bp.inputs["Height"]); l.new(bp.outputs[0], b.inputs["Normal"])

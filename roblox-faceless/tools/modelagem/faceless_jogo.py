@@ -30,8 +30,8 @@ def uv_de(Z, U, p):
     if p + "|uvf" in U.files:
         uv = np.zeros((len(f), 3, 2), np.float32); uv[U[p + "|dono"]] = U[p + "|uvf"]
         if p + "|copia" in Z.files:
-            cop = Z[p + "|copia"]; pc = np.round(Z[p + "|rot"]).astype(int); a = np.nonzero(pc == pc[~cop].min())[0]
-            for i in np.unique(pc[cop]): uv[pc == i] = uv[a]
+            cop = Z[p + "|copia"]; pc = np.round(Z[p + "|rot"]).astype(int); og = Z[p + "|origem"] + 20
+            for i in np.unique(pc[cop]): uv[pc == i] = uv[pc == og[pc == i][0]]
         return uv
     fonte = {"mao_L": "mao", "pe_L": "pe", "casaco_dentro": "casaco", "calca_dentro": "calca"}[p]; return uv_de(Z, U, fonte)[Z[p + "|fonte"]][:, ::-1]
 
