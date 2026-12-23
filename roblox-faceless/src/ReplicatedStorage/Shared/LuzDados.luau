@@ -12,6 +12,7 @@ local L = {
 	placa_saida = { parte = "LuzVidro", alcance = 9, brilho = 0.7, cor = C(96, 220, 140), circuito = "sempre", texto = "SAÍDA" },
 	abajur = { parte = "LuzCupula", alcance = 14, brilho = 1, cor = AMBAR },
 	vela = { parte = "LuzChama", alcance = 12, brilho = 1, cor = VELA, circuito = "sempre", pisca = "vela" },
+	luz_quadro = { parte = "LuzTubo", tipo = "SpotLight", alcance = 15, brilho = 1.5, angulo = 110, cor = AMBAR, circuito = "sempre", montada = true }, -- haste de latão em cima da pintura (montada em Hotel, não é peça do kit)
 	janela = { parte = "LuzVidro", tipo = "SpotLight", alcance = 34, brilho = 1.7, angulo = 78, cor = LUA, circuito = "sempre", vidro = C(70, 92, 124), sombra = true },
 	elevador_cabine = { parte = "LuzTeto", alcance = 13, brilho = 1, cor = AMBAR, circuito = "elevador" },
 	elevador_teclado = { parte = "LuzVisor", alcance = 6, brilho = 0.6, cor = C(120, 240, 150), circuito = "elevador" },

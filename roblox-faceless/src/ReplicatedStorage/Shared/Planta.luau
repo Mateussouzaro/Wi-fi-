@@ -124,6 +124,37 @@ function Planta.lado(a, l)
 	return { eixo = "x", pos = a.x1, de = a.z0, ate = a.z1, nx = n[1], nz = n[2] }
 end
 
+-- quanto o desenho da parede avança além do plano (rodapé, lambri, cornija), por altura a partir do pé de cada fileira: { de, até, studs }
+local RELEVO = {
+	saguao = { { 0, 5.6, 0.25 }, { 9.9, 12, 0.56 } }, corredor = { { 0, 3.8, 0.25 }, { 10.9, 12, 0.56 } }, escritorio = { { 0, 3.8, 0.25 }, { 10.9, 12, 0.56 } },
+	quarto = { { 0, 1.3, 0.22 }, { 8.4, 9.2, 0.14 }, { 11.4, 12, 0.34 } }, banheiro = { { 0, 0.9, 0.12 }, { 5.9, 7.2, 0.13 } },
+	tecnico = { { 0, 0.8, 0.16 }, { 7.9, 8.2, 0.12 }, { 10.9, 11.8, 0.29 } }, concreto = { { 0, 0.8, 0.1 } },
+}
+local FRISO = 0.4
+local POSTE = { saguao = { 0.5, 0.25 } } -- pilastra nas duas pontas de cada módulo: { largura, avanço }
+local SOLTAS = { cortina = true } -- pende do varão, longe da parede: não recua
+--- maior relevo da parede do ambiente entre as alturas y0 e y1 (a partir do piso dele): o recuo de tudo que é pendurado nela.
+--- trecho = { P, lado, c0, c1 } também conta as pilastras do lado que a peça cobre
+function Planta.relevo(a, y0, y1, trecho)
+	local r = 0
+	local poste = trecho and POSTE[a.parede]
+	if poste then
+		for _, p in ipairs(trecho[1].paredes) do
+			if p.amb == a.id and p.lado == trecho[2] and not p.friso and y0 < p.y - a.y + p.alt and y1 > p.y - a.y then
+				local de, ate = p.c - p.larg / 2, p.c + p.larg / 2
+				if (trecho[3] < de + poste[1] and trecho[4] > de) or (trecho[4] > ate - poste[1] and trecho[3] < ate) then r = poste[2] end
+			end
+		end
+	end
+	for _, cam in ipairs(Planta.camadas(a)) do
+		local pe = cam.y - a.y
+		for _, f in ipairs(cam.friso and { { 0, 2, a.parede == "saguao" and FRISO or 0 } } or RELEVO[a.parede] or {}) do
+			if y0 < pe + f[2] and y1 > pe + f[1] then r = math.max(r, f[3]) end
+		end
+	end
+	return r
+end
+
 local function meia(v) return v.tipo == "vazio" and v.larg / 2 or 5 end
 Planta.meiaCelula = meia
 
@@ -226,7 +257,7 @@ local function resolver(a, it, P, pai)
 	assert(k, "peça fora do kit: " .. tostring(it[1]) .. " em " .. a.id)
 	local esc = it.esc or 1
 	local L, A, F = k.caixa[1] * esc, k.caixa[2] * esc, k.caixa[3] * esc
-	local o = { chave = it[1], amb = a.id, esc = esc, e = it.e, id = it.id, livre = it.livre or k.colisao == "nenhuma", estrutura = it.estrutura, esconde = it.esconde, texto = it.texto,
+	local o = { chave = it[1], amb = a.id, esc = esc, e = it.e, id = it.id, livre = it.livre or k.colisao == "nenhuma", estrutura = it.estrutura, esconde = it.esconde, texto = it.texto, luz = it.luz,
 		cheia = it.cheia, L = L, A = A, F = F, pivo = k.pivo, colisao = k.colisao, lado = it.lado, c = it.c }
 	if pai then
 		local dx, dz = Planta.girar(it.dx or 0, it.dz or 0, pai.rot)
@@ -236,7 +267,7 @@ local function resolver(a, it, P, pai)
 		local s = Planta.lado(a, it.lado)
 		o.rot = ROT[DENTRO[it.lado]]
 		if k.pivo == "parede" then
-			o.x, o.z = ponto2d(s, it.c, 0.52 + (it.d or 0))
+			o.x, o.z = ponto2d(s, it.c, 0.52 + (SOLTAS[it[1]] and 0 or Planta.relevo(a, (it.y or 0) - A / 2, (it.y or 0) + A / 2, { P, it.lado, it.c - L / 2, it.c + L / 2 })) + (it.d or 0))
 		else
 			o.x, o.z = ponto2d(s, it.c, 0.8 + F / 2 + (it.d or 0))
 		end

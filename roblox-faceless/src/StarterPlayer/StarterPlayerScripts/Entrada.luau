@@ -132,7 +132,8 @@ local function comecou(i, usado)
 		if Hud.alavanca or escondido() then En.usar(true) end -- botão do mundo: quem aciona é o ProximityPrompt
 		return
 	end
-	if TECLAS[i.KeyCode] then TECLAS[i.KeyCode]() end
+	local fn = TECLAS[i.KeyCode]
+	if fn and (Estado.modo ~= "LOBBY" or fn == menu) then fn() end -- no lobby não há corrida, lanterna nem agachar
 end
 local function terminou(i)
 	local c = chave(i)

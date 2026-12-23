@@ -59,6 +59,13 @@ function Dados.criar(ctx)
 		publicar(plr, s)
 		return true
 	end
+	--- configurações vindas do cliente: qualquer coisa estranha vira o padrão -> aceito?
+	function D.configurar(plr, v)
+		if type(v) ~= "table" then return false end
+		local c = Progresso.config(v)
+		if typeof(plr) == "Instance" then plr:SetAttribute("ReduzirSustos", c.reduzir) end
+		return D.mudar(plr, function(x) x.config = c end)
+	end
 	--- soma a diferença no armazenamento -> salvou?
 	function D.salvar(plr)
 		local s = D.sessoes[plr]

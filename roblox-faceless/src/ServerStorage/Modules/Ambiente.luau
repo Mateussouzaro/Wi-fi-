@@ -12,8 +12,10 @@ local function filho(pai, classe, nome, props)
 	return o
 end
 
-function Ambiente.aplicar(L)
-	local A = Config.AMBIENTE
+--- modo "LOBBY" = a mesma noite com a luz acesa (Config.AMBIENTE_LOBBY por cima de Config.AMBIENTE)
+function Ambiente.aplicar(L, modo)
+	local A = table.clone(Config.AMBIENTE)
+	if modo == "LOBBY" then for k, v in pairs(Config.AMBIENTE_LOBBY) do A[k] = v end end
 	L.Ambient, L.OutdoorAmbient, L.Brightness, L.ClockTime = cor(A.Ambient), cor(A.OutdoorAmbient), A.Brightness, A.ClockTime
 	L.ExposureCompensation, L.EnvironmentDiffuseScale, L.EnvironmentSpecularScale, L.GlobalShadows = A.Exposicao, A.Difusa, A.Especular, true
 	local t = A.Atmosfera

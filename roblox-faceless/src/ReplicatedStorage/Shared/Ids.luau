@@ -12,5 +12,7 @@ return {
 		quadro_b = 99108524332556,
 	},
 	fitas = {},
-	modelos = {},
+	modelos = {
+		faceless = 123043074336298,
+	},
 }

@@ -180,7 +180,7 @@ end
 function Som.recomecar() fortes = 0 end
 
 ------------------------------------------------------------------------------------------------------------------- lugar e criatura
-local ZONA = { saguao = "saguao", corredor_a = "corredor", corredor_b = "corredor", escritorio = "quarto", seguranca = "quarto", estacionamento = "garagem", rampa = "fora", escada_servico = "escada", emerg_alta = "escada", emerg_patamar = "escada", emerg_baixa = "escada", elevador1 = "escada", elevador2 = "escada", elevador2s = "escada" }
+local ZONA = { saguao = "saguao", hall = "saguao", cab1 = "saguao", cab2 = "saguao", cab3 = "saguao", cab4 = "saguao", corredor_a = "corredor", corredor_b = "corredor", escritorio = "quarto", seguranca = "quarto", estacionamento = "garagem", rampa = "fora", escada_servico = "escada", emerg_alta = "escada", emerg_patamar = "escada", emerg_baixa = "escada", elevador1 = "escada", elevador2 = "escada", elevador2s = "escada" }
 --- zona sonora de um ambiente
 function Som.zona(id)
 	if not id then return "corredor" end
@@ -255,7 +255,7 @@ local function criatura(agora)
 	-- música e coração
 	local vivo = Estado.vida() == "vivo" or Estado.vida() == "escondido" or Estado.vida() == "caido"
 	local caca = estado == "CHASE" and dist < K.CACA_DIST and vivo
-	local final = Estado.resumo and Estado.resumo.capitulo and Estado.resumo.capitulo.etapa == "FUGA"
+	local final = Estado.resumo and Estado.resumo.capitulo and Estado.resumo.capitulo.etapa == "fuga"
 	Som.camada("perseguicao_final", caca and final and 1 or 0, 0.3, 3)
 	Som.camada("perseguicao", caca and not final and 1 or 0, 0.3, 3)
 	local T = K.TENSAO

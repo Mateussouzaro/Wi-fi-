@@ -8,6 +8,7 @@ local Rodada = require(Shared.Rodada)
 local Capitulo = require(Shared.Capitulo)
 local Progresso = require(Shared.Progresso)
 local Salas = require(Shared.Salas)
+local REGRAS = Salas.regras(Config, require(Shared.Capitulos))
 local IA = require(Shared.MonstroIA)
 local Prompts = require(script.Parent.Prompts)
 
@@ -271,6 +272,13 @@ function Partida.criar(ctx)
 		return true
 	end
 
+	--- o Roblox desistiu de levar este jogador de volta ao lobby: ele tenta de novo pelo botão ou no próximo prazo
+	function S.viagemFalhou(plr)
+		S.voltando[plr] = nil
+		S.diag.voltaFalhou = S.diag.voltaFalhou + 1
+		S.enviar(plr, { tipo = "viagem_falhou" })
+	end
+
 	--- partida nova com quem está no servidor (só no modo DEV: na partida de verdade todos voltam ao lobby)
 	function S.recomecar()
 		ctx.Monstro.ocultar()
@@ -299,7 +307,7 @@ function Partida.criar(ctx)
 			else
 				dados = plr.dados
 			end
-			local d = Salas.lerDados(dados, Config.SALAS.MAX)
+			local d = Salas.lerDados(dados, Config.SALAS.MAX, REGRAS)
 			if d and #S.r.esperados == 0 then
 				Rodada.esperar(S.r, d.jogadores)
 				S.definirDificuldade(d.dif)
@@ -371,12 +379,7 @@ function Partida.criar(ctx)
 			return S.roteiro.digitar(plr, t)
 		end,
 		soltar = function(plr) return S.roteiro.soltar(plr) end,
-		config = function(plr, v)
-			if type(v) ~= "table" then return false end
-			local c = Progresso.config(v)
-			if real(plr) then plr:SetAttribute("ReduzirSustos", c.reduzir) end
-			return ctx.Dados.mudar(plr, function(x) x.config = c end)
-		end,
+		config = function(plr, v) return ctx.Dados.configurar(plr, v) end,
 		espectar = function(plr, v) -- quem assiste recebe o mapa em volta de quem é assistido
 			local st, alvo = S.estado(plr), type(v) == "number" and ctx.porId(v) or nil
 			if (st ~= "morto" and st ~= "fugiu") or not alvo or not hrp(alvo) or not real(plr) then return false end

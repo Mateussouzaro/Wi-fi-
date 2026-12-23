@@ -168,12 +168,13 @@ end
 function JOGADOR(id, pos)
 	local p = NOVO_JOGADOR(id, "Teste" .. id)
 	CORPO(p, pos or Vector3.new(0, 3, 46))
-	ctx.partida.personagem(p)
+	local dono = ctx.partida or ctx.lobby
+	dono.personagem(p)
 	return p
 end
 --- põe o jogador num lugar (o servidor é avisado, como quando o próprio jogo move alguém)
 function IR(plr, pos)
-	ctx.Jogadores.liberar(plr, 0.5)
+	if ctx.Jogadores then ctx.Jogadores.liberar(plr, 0.5) end
 	plr.Character:PivotTo(CFrame.new(pos))
 end
 --- perto de um botão do mundo, no chão da sala dele

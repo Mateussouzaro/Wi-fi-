@@ -84,8 +84,10 @@ Config.DIRETOR = {
 
 Config.VOZ = { HZ = 5, PISO = 0.012, NIVEIS = { 0.03, 0.09, 0.2 }, RAIO = { 12, 26, 42 } } -- só um nível 0-3 sai do aparelho, nunca áudio
 
-Config.SALAS = { N = 4, MAX = 4, MIN = 1, CONTAGEM = 20, ENTROU = 10, CHEIA = 5, TRAVA = 20, REPETIR = 8, TENTATIVAS = 3, ESPERA_TENTATIVA = 1.5, REENTRAR = 2, TICK = 0.1, LIMITE_ACOES = 8 }
-Config.LOBBY = { MAX = 10, ANDAR = 14 }
+-- elevadores do lobby (Shared/Salas): segundos da contagem, da entrada de mais alguém, de sala cheia, do "descer já", da trava e da nova tentativa
+Config.SALAS = { MAX = 4, MIN = 1, CONTAGEM = 30, ENTROU = 10, CHEIA = 5, JA = 3, TRAVA = 25, REPETIR = 8, TENTATIVAS = 3, ESPERA_TENTATIVA = 1.5, REENTRAR = 2, LIMITE_ACOES = 8 }
+-- CABINE = meia largura e profundidade (a partir do centro da cabine) que contam como estar dentro; FOLGA = quanto além disso para contar que saiu
+Config.LOBBY = { MAX = 10, ANDAR = 14, CABINE = { 3.8, 3.4 }, FOLGA = 0.7, GRADE_S = 1.1, AMIZADE_S = 60, DECALQUES = { DENSIDADE = 0.16, PISO = 0.1, TETO = 0.12, HISTORIA = { hall = { "mao_1" } } } }
 
 Config.RECOMPENSA = { FUGA = 25, OBJETIVO = 3, DOC = 2, DERROTA = 4, TEMPO = { ATE = 900, BONUS = 10 }, SEM_CAIR = 8 }
 Config.DADOS = { LOJA = "FacelessJogador_v1", TENTATIVAS = 4, ESPERA = 1.5, AUTO = 120 }
@@ -160,6 +162,12 @@ Config.AMBIENTE = {
 	Ambient = { 9, 10, 14 }, OutdoorAmbient = { 16, 20, 30 }, Brightness = 0.6, ClockTime = 0.4, Exposicao = -0.1, Difusa = 0.12, Especular = 0.9,
 	Atmosfera = { Density = 0.36, Offset = 0.1, Color = { 62, 62, 74 }, Decay = { 26, 24, 32 }, Haze = 2.1, Glare = 0 },
 	Cor = { Contrast = 0.12, Saturation = -0.12, Brightness = -0.01, Tint = { 255, 240, 224 } }, Bloom = { Intensity = 0.55, Size = 26, Threshold = 1.35 },
+}
+
+-- o lobby ainda tem luz: só o que muda em relação à noite do hotel
+Config.AMBIENTE_LOBBY = {
+	Ambient = { 26, 21, 17 }, Exposicao = 0.1, Difusa = 0.2, Atmosfera = { Density = 0.22, Offset = 0.1, Color = { 78, 66, 54 }, Decay = { 40, 32, 26 }, Haze = 1.4, Glare = 0 },
+	Cor = { Contrast = 0.1, Saturation = -0.04, Brightness = 0, Tint = { 255, 238, 214 } },
 }
 
 -- o que cada aparelho mostra do hotel: ambientes fora de vista somem depois de ESPERA s, no máximo POR_QUADRO partes por quadro

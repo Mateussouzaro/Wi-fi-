@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Toque = require(Shared:WaitForChild("Toque"))
+local Textos = require(Shared:WaitForChild("Textos"))
 local Estado = require(script.Parent:WaitForChild("Estado"))
 local S = require(script.Parent:WaitForChild("Estilo"))
 local novo, C, F, L = S.novo, S.C, S.F, Estado.L
@@ -129,7 +130,7 @@ local function botoes()
 	if Estado.toque then
 		for _, d in ipairs({ { "correr", "bt_correr" }, { "agachar", "bt_agachar" }, { "lanterna", "bt_lanterna" }, { "bateria", "bt_bateria" } }) do
 			local q = r[d[1]]
-			local b, alca = S.redondo(gui, { Name = "Botao_" .. d[1], Position = OFF(q.x, q.y), Size = OFF(q.w, q.h), Selectable = false }, { simbolo = d[1], texto = L(d[2]):upper(), tamTexto = q.w * 0.135 })
+			local b, alca = S.redondo(gui, { Name = "Botao_" .. d[1], Position = OFF(q.x, q.y), Size = OFF(q.w, q.h), Selectable = false }, { simbolo = d[1], texto = Textos.alto(L(d[2])), tamTexto = q.w * 0.135 })
 			b.Activated:Connect(function() if Hud.acoes[d[1]] then Hud.acoes[d[1]]() end end)
 			P.botoes[d[1]] = { botao = b, alca = alca }
 		end
@@ -146,7 +147,7 @@ local function vestirPulo()
 	local j = tg and tg:FindFirstChild("JumpButton", true)
 	if not j or j:FindFirstChild("Vestido") then return end
 	j.ImageTransparency = 1
-	local v = S.redondo(j, { Name = "Vestido", Size = ESC(1, 1), Active = false, Selectable = false, Interactable = false }, { simbolo = "pular", texto = L("bt_pular"):upper(), tamTexto = r.pulo.w * 0.14 })
+	local v = S.redondo(j, { Name = "Vestido", Size = ESC(1, 1), Active = false, Selectable = false, Interactable = false }, { simbolo = "pular", texto = Textos.alto(L("bt_pular")), tamTexto = r.pulo.w * 0.14 })
 	P.pulo = v
 end
 
@@ -293,7 +294,7 @@ function Hud.mostrarPrompt(info)
 	local toque = Estado.toque
 	P.usarTecla.Visible, P.usarSimbolo.Visible = not toque, toque
 	P.usarTecla.Text = info.tecla or "E"
-	P.usarAcao.Text = info.acao:upper()
+	P.usarAcao.Text = Textos.alto(info.acao)
 	P.usarObjeto.Text = info.objeto .. ((info.segurar or 0) > 0.6 and "  ·  " .. L("tecla_segurar") or "")
 	P.usarCheio.Size = ESC(0, 1)
 	progresso = 0
@@ -301,7 +302,8 @@ end
 --- começou ou parou de segurar
 function Hud.segurar(sim) segurando = sim end
 
---- troca os botões conforme o estado: nil (jogando) | "escondido" | "caido" | "fora" | "cinema" (abertura: só legenda e tarjas)
+--- troca os botões conforme o estado: nil (jogando) | "escondido" | "caido" | "fora" | "cinema" (abertura: só legenda e tarjas) | "lobby" (hall
+--- dos elevadores: só etiqueta, menu e pulo) | "cabine" (dentro do elevador do lobby: o painel dele ocupa a tela)
 function Hud.ocupar(qual)
 	ocupado = qual
 	if not P.botoes then return end
@@ -310,10 +312,11 @@ function Hud.ocupar(qual)
 	P.sinais.Visible = qual == nil or qual == "escondido"
 	P.caido.Visible = qual == "caido"
 	P.assistir.Visible, P.voltar.Visible = qual == "fora", qual == "fora" and Estado.modo == "PARTIDA"
-	P.etiqueta.Visible = qual ~= "fora" and qual ~= "cinema"
-	P.andar.base.Visible = qual ~= "cinema"
+	P.etiqueta.Visible = qual ~= "fora" and qual ~= "cinema" and qual ~= "cabine"
+	P.andar.base.Visible = qual ~= "cinema" and qual ~= "lobby" and qual ~= "cabine"
+	P.menu.Visible = qual ~= "cabine"
 	for _, f in ipairs(P.faixas) do S.animar(f, { Size = ESC(1, qual == "cinema" and 0.11 or 0) }, 0.7) end
-	if P.pulo then P.pulo.Parent.Visible = qual == nil end
+	if P.pulo then P.pulo.Parent.Visible = qual == nil or qual == "lobby" end
 end
 function Hud.assistir(nome) if P.assistNome then P.assistNome.Text = nome and L("assistindo", { quem = nome }) or L("fugiu_dica") end end
 
@@ -336,7 +339,7 @@ function Hud.atualizar()
 	local res, eu = Estado.resumo, Estado.eu
 	local cap, rod = res and res.capitulo, res and res.rodada
 	local fase = rod and rod.fase
-	local texto = L("obj_espera")
+	local texto = L(Estado.modo == "LOBBY" and "lb_boasvindas" or "obj_espera")
 	if cap and (fase == "JOGANDO" or fase == "INTRO") then texto = L(cap.texto, { a = cap.a, b = cap.b }) end
 	if mudou("objetivo", texto) then
 		P.objTitulo.Text, P.objetivo.Text = L("obj_titulo"), texto

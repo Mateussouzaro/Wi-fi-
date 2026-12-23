@@ -30,10 +30,10 @@ T.TEXTOS = {
 
 	-- botões do mundo
 	ac_abrir = { "Abrir", "Open" }, ac_fechar = { "Fechar", "Close" }, ac_trancada = { "Trancada", "Locked" }, ac_pegar = { "Pegar", "Take" }, ac_ler = { "Ler", "Read" }, ac_ligar = { "Ligar", "Start" }, ac_colocar = { "Colocar fusíveis", "Place fuses" },
-	ac_assistir = { "Assistir", "Watch" }, ac_digitar = { "Digitar código", "Enter code" }, ac_segurar = { "Segurar", "Hold" }, ac_atender = { "Atender", "Answer" }, ac_examinar = { "Examinar", "Look" }, ac_reviver = { "Levantar", "Help up" }, ac_esconder = { "Esconder-se", "Hide" },
+	ac_assistir = { "Assistir", "Watch" }, ac_digitar = { "Digitar código", "Enter code" }, ac_segurar = { "Segurar", "Hold" }, ac_atender = { "Atender", "Answer" }, ac_examinar = { "Examinar", "Look" }, ac_reviver = { "Levantar", "Help up" }, ac_esconder = { "Esconder-se", "Hide" }, ac_tocar = { "Tocar", "Ring" },
 	ob_porta = { "Porta", "Door" }, ob_quarto = { "Quarto {nome}", "Room {nome}" }, ob_chave = { "Chave de serviço", "Service key" }, ob_fusivel = { "Fusível", "Fuse" }, ob_bateria = { "Bateria", "Battery" }, ob_documento = { "Papel", "Paper" }, ob_gerador = { "Gerador", "Generator" },
 	ob_caixa_fusiveis = { "Caixa de fusíveis", "Fuse box" }, ob_fita = { "Fita de segurança", "Security tape" }, ob_teclado = { "Painel do elevador", "Elevator panel" }, ob_alavanca = { "Alavanca do portão", "Gate lever" }, ob_telefone = { "Telefone", "Telephone" },
-	ob_relogio = { "Relógio parado", "Stopped clock" }, ob_colega = { "{nome}", "{nome}" }, ob_cama = { "Debaixo da cama", "Under the bed" }, ob_armario = { "Armário", "Wardrobe" },
+	ob_relogio = { "Relógio parado", "Stopped clock" }, ob_colega = { "{nome}", "{nome}" }, ob_cama = { "Debaixo da cama", "Under the bed" }, ob_armario = { "Armário", "Wardrobe" }, ob_sino = { "Campainha da recepção", "Reception bell" }, ob_livro_hospedes = { "Livro de hóspedes", "Guest book" },
 
 	-- avisos
 	av_ocupado = { "Já tem alguém aí", "Someone is already in there" }, av_bolso_cheio = { "Bolso cheio", "Pockets full" }, av_bateria = { "Bateria guardada", "Battery stored" }, av_sem_fusivel = { "Você não tem fusível", "You have no fuse" }, av_ja_segura = { "Alguém já está segurando", "Someone is already holding it" },
@@ -75,7 +75,7 @@ T.TEXTOS = {
 	fita_3_a = { "SAGUÃO · HOJE", "LOBBY · TODAY" }, fita_3_b = { "Esta é desta noite. Conte quem entrou… conte de novo: {v}.", "This one is from tonight. Count who came in… count again: {v}." }, fita_anotou = { "Número {i} anotado: {v}", "Number {i} written down: {v}" }, fita_perdeu = { "A fita parou. Ninguém estava olhando.", "The tape stopped. No one was watching." },
 
 	-- lobby
-	lb_boasvindas = { "Entre num elevador para descer", "Step into an elevator to go down" }, lb_vazio = { "LIVRE", "FREE" }, lb_descendo = { "DESCENDO", "GOING DOWN" }, lb_comeca = { "Desce em {a}s", "Leaves in {a}s" }, lb_sair = { "Sair do elevador", "Leave the elevator" }, lb_ja = { "Descer já", "Leave now" }, lb_lider = { "Você chamou o elevador: escolha", "You called the elevator: choose" }, lb_esperando = { "{quem} escolhe", "{quem} is choosing" },
+	lb_boasvindas = { "Entre num elevador para descer", "Step into an elevator to go down" }, lb_vazio = { "LIVRE", "FREE" }, lb_descendo = { "DESCENDO", "GOING DOWN" }, lb_comeca = { "Desce em {a}s", "Leaves in {a}s" }, lb_hall = { "Hall dos elevadores", "Elevator hall" }, lb_quadro = { "DESCE EM {a}", "LEAVES IN {a}" }, lb_vaga = { "vaga", "open" }, lb_convidar = { "Convidar amigos", "Invite friends" }, lb_sair = { "Sair do elevador", "Leave the elevator" }, lb_ja = { "Descer já", "Leave now" }, lb_lider = { "Você chamou o elevador: escolha", "You called the elevator: choose" }, lb_esperando = { "{quem} escolhe", "{quem} is choosing" },
 	lb_capitulo = { "Capítulo", "Chapter" }, lb_dif = { "Dificuldade", "Difficulty" }, lb_amigos = { "Só amigos", "Friends only" }, lb_todos = { "Aberto", "Open" }, lb_em_breve = { "EM BREVE", "COMING SOON" }, lb_sala = { "ELEVADOR {a}", "ELEVATOR {a}" }, lb_viajando = { "As portas se fecharam", "The doors have closed" },
 	dif_hospede = { "Hóspede", "Guest" }, dif_insone = { "Insone", "Sleepless" }, dif_pesadelo = { "Pesadelo", "Nightmare" }, dif_hospede_d = { "Ele demora a perceber.", "It is slow to notice." }, dif_insone_d = { "Ele ouve melhor. Menos baterias.", "It hears better. Fewer batteries." }, dif_pesadelo_d = { "Um golpe derruba. Quase sem luz.", "One hit takes you down. Barely any light." },
 	cap_1 = { "Check-in", "Check-in" }, cap_2 = { "Serviço de quarto", "Room service" }, cap_3 = { "O décimo terceiro hóspede", "The thirteenth guest" }, cap_4 = { "Abaixo do subsolo", "Below the basement" }, cap_5 = { "Check-out", "Check-out" },
@@ -106,7 +106,7 @@ T.TEXTOS = {
 	loja_vazia = { "A loja do hotel ainda está fechada.", "The hotel shop is still closed." }, imita_rotulo = { "MENSAGEM DO JOGO", "GAME MESSAGE" }, imita_1 = { "aqui, achei um fusível", "over here, I found a fuse" }, imita_2 = { "pode vir, ele já foi", "come on, it's gone" }, imita_3 = { "fica perto de mim", "stay close to me" },
 }
 -- letreiros do mundo: o servidor escreve em português; cada aparelho em inglês troca o seu
-T.PLACAS = { ["ACESSO RESTRITO"] = "RESTRICTED ACCESS", ["DEPÓSITO"] = "STORAGE", ["ELEVADORES"] = "ELEVATORS", ["GARAGEM"] = "GARAGE", ["GERÊNCIA"] = "MANAGEMENT", ["HÁ VAGAS"] = "VACANCY",
+T.PLACAS = { ["ACESSO RESTRITO"] = "RESTRICTED ACCESS", ["DEPÓSITO"] = "STORAGE", ["ELEVADORES"] = "ELEVATORS", ["GARAGEM"] = "GARAGE", ["GERÊNCIA"] = "MANAGEMENT", ["BAR"] = "BAR", ["HOTEL BLACKWOOD"] = "HOTEL BLACKWOOD", ["ELEVADOR 1"] = "ELEVATOR 1", ["ELEVADOR 2"] = "ELEVATOR 2", ["ELEVADOR 3"] = "ELEVATOR 3", ["ELEVADOR 4"] = "ELEVATOR 4", ["HÁ VAGAS"] = "VACANCY",
 	["MANUTENÇÃO"] = "MAINTENANCE", ["RECEPÇÃO"] = "RECEPTION", ["RESTAURANTE"] = "RESTAURANT", ["ROUPARIA"] = "LINEN ROOM", ["SAÍDA"] = "EXIT", ["SEGURANÇA"] = "SECURITY", ["SÓ FUNCIONÁRIOS"] = "STAFF ONLY" }
 T.DOCS = { "doc_livro", "doc_gerente", "doc_hospedes", "doc_noivos", "doc_desenho", "doc_jornalista", "doc_ultima_noite", "doc_espelhos", "doc_malas" }
 
@@ -132,6 +132,10 @@ end
 
 --- número por extenso (1 a 5) para a fala de abertura
 function T.numero(idioma, n) return T.TEXTOS["n_" .. n] and T.t(idioma, "n_" .. n) or tostring(n) end
+
+--- maiúsculas com acento (string.upper só conhece o alfabeto sem acento)
+local ALTAS = { ["á"] = "Á", ["à"] = "À", ["â"] = "Â", ["ã"] = "Ã", ["é"] = "É", ["ê"] = "Ê", ["í"] = "Í", ["ó"] = "Ó", ["ô"] = "Ô", ["õ"] = "Õ", ["ú"] = "Ú", ["ç"] = "Ç" }
+function T.alto(s) return (s:upper():gsub("\195[\128-\191]", ALTAS)) end
 
 --- m:ss
 function T.tempo(s) return string.format("%d:%02d", math.floor(s / 60), math.floor(s % 60)) end

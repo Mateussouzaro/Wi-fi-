@@ -142,6 +142,7 @@ for _, e in ipairs(EVENTOS) do
 	if ev.tipo == "aviso" then check(Textos.TEXTOS["av_" .. ev.chave] ~= nil, "aviso com texto: " .. ev.chave) end
 	if ev.tipo == "objetivo" then check(Textos.TEXTOS[ev.chave] ~= nil, "objetivo com texto: " .. ev.chave) end
 end
+check(Textos.alto("Capítulo 1: fusível, ação, você") == "CAPÍTULO 1: FUSÍVEL, AÇÃO, VOCÊ", "maiúsculas com acento")
 for k, l in pairs(Textos.TEXTOS) do
 	check(#l == 2 and #l[1] > 0 and #l[2] > 0, "texto nos dois idiomas: " .. k)
 	local function vars(s) local t = {} for v in s:gmatch("{(%w+)}") do t[#t + 1] = v end table.sort(t) return table.concat(t, ",") end

@@ -51,7 +51,7 @@ function Boot.iniciar(opts)
 	end
 
 	passo("remotos", function() ctx.remotos = require(Shared.Remotes).criar(RS) end)
-	passo("ambiente", function() require(Mods.Ambiente).aplicar(game:GetService("Lighting")) end)
+	passo("ambiente", function() require(Mods.Ambiente).aplicar(game:GetService("Lighting"), modo) end)
 	passo("dados", function()
 		local loja = opts.loja
 		if not loja and not opts.teste then
@@ -90,11 +90,11 @@ function Boot.iniciar(opts)
 		ctx.remotos.Acao.OnServerEvent:Connect(function(plr, nome, v) chamar("acao", S.acao, plr, nome, v) end)
 	end
 
-	if modo == "LOBBY" then
-		passo("lobby", function() H.lobby = require(Mods.Lobby).iniciar(ctx) end)
-	else
-		Boot._partida(H, ctx, Mods)
-	end
+	if modo == "LOBBY" then Boot._lobby(H, ctx, Mods) else Boot._partida(H, ctx, Mods) end
+	passo("viagem/falha", function() -- o Roblox desistiu de alguém depois de ter aceitado: quem manda no modo decide o que fazer
+		local dono = ctx.lobby or ctx.partida
+		if ctx.viagem and ctx.viagem.aoFalhar and dono then ctx.viagem.aoFalhar(function(plr, r) dono.viagemFalhou(plr, r) end) end
+	end)
 
 	passo("laco", function()
 		local acum = 0
@@ -122,6 +122,24 @@ function Boot.iniciar(opts)
 	workspace:SetAttribute("ServidorPronto", true)
 	print(string.format("[FACELESS] %s pronto: %d passos, %d erros", modo, #diag.passos, #diag.erros))
 	return H
+end
+
+--- o hall dos elevadores
+function Boot._lobby(H, ctx, Mods)
+	local Shared = game:GetService("ReplicatedStorage").Shared
+	ctx.passo("modulos", function() for _, n in ipairs({ "Hotel", "Portas", "Luzes", "Lobby" }) do ctx[n] = require(Mods[n]) end end)
+	ctx.passo("hotel", function()
+		H.hotel = ctx.Hotel.construir(workspace, { planta = require(Shared.Planta).montar(require(Shared.LobbyDados)), passo = ctx.passo, esperar = ctx.esperar,
+			semMarcas = ctx.opts.semMarcas, decalques = ctx.Config.LOBBY.DECALQUES })
+		ctx.H = H.hotel
+	end)
+	ctx.passo("lobby", function()
+		ctx.lobby = ctx.Lobby.criar(ctx)
+		H.lobby = ctx.lobby
+	end)
+	ctx.passo("entradas", function() ctx.ligarJogadores(ctx.lobby) end)
+	function H.decimo() ctx.seguro("lobby", ctx.lobby.passo) end
+	function H.detalhar(d) d.lobby = ctx.lobby.diag end
 end
 
 --- o hotel e a partida

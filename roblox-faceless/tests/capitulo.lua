@@ -31,7 +31,7 @@ return function(N)
 		b.Style = Enum.ProximityPromptStyle.Custom
 		FIRE(PPS.PromptShown, b)
 		QUADRO()
-		if verbo then check(VEJO(L("ac_" .. verbo):upper()) ~= nil, "placa de usar diz '" .. L("ac_" .. verbo) .. "' em " .. id) end
+		if verbo then check(VEJO(require(game:GetService("ReplicatedStorage").Shared.Textos).alto(L("ac_" .. verbo))) ~= nil, "placa de usar diz '" .. L("ac_" .. verbo) .. "' em " .. id) end
 		USAR(b, EU)
 		FIRE(PPS.PromptHidden, b)
 	end

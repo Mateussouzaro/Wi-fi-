@@ -94,19 +94,19 @@ D.ITENS = {
 		{ "coluna_saguao", x = -15, z = 25, r = "N" }, { "coluna_saguao", x = 15, z = 25, r = "N" }, { "coluna_saguao", x = -15, z = 42.5, r = "N" }, { "coluna_saguao", x = 15, z = 42.5, r = "N" },
 		{ "balcao_recepcao", x = -21.5, z = 33.5, r = "L", id = "balcao", cima = { { "sino_recepcao", dx = 2, dz = -0.6 }, { "telefone", dx = -5, dz = 0.2, r = 180 }, { "abajur", dx = 7.5, dz = 0 }, { "vela", dx = -8.2, dz = -0.4 },
 			{ "documento", dx = -1.5, dz = 0.3, r = 12, id = "doc_livro" } } },
-		{ "painel_chaves", lado = "O", c = 36, y = 6.4, id = "painel_chaves" }, { "placa_latao", lado = "O", c = 36, y = 10.6, texto = "RECEPÇÃO" },
+		{ "painel_chaves", lado = "O", c = 36, y = 6.4, id = "painel_chaves" }, { "placa_latao", lado = "O", c = 36, y = 9.15, texto = "RECEPÇÃO" },
 		{ "cadeira_escritorio", x = -26.4, z = 38, r = 110 }, { "arquivo", lado = "O", c = 41.5 }, { "arquivo", lado = "O", c = 43.7, e = "b" },
 		{ "tapete_saguao", x = 0, z = 35, r = "N", livre = true }, { "mesa_redonda", x = 0, z = 35.5, r = "N", cima = { { "vela", dx = 0.4, dz = 0.3 }, { "jornais", dx = -0.3, dz = 0, r = 30, esc = 0.6 } } },
 		{ "poltrona", x = -5.2, z = 35.5, r = "L" }, { "poltrona", x = 5.2, z = 35.8, r = 80, e = "b" }, { "poltrona", x = 0.3, z = 41, r = 8 },
 		{ "lustre", x = 0, z = 34, teto = true }, { "carrinho_malas", x = 9.5, z = 45.6, r = 65, id = "carrinho" }, { "malas", x = 15.4, z = 47.8, r = 20 }, { "malas", x = -7.5, z = 47.4, r = 160 },
 		{ "relogio_carrilhao", lado = "L", c = 22.2, id = "relogio" }, { "planta_morta", x = -27, z = 47.6, r = 40 }, { "planta_morta", x = 26.6, z = 47.4, r = 200 },
-		{ "quadro_b", lado = "N", c = 0, y = 13.5, esc = 1.6 }, { "placa_saida", lado = "S", c = 0, y = 11.4, esc = 0.8 },
+		{ "quadro_b", lado = "N", c = 0, y = 21.8, esc = 1.4, luz = true }, { "vela", x = -8.2, z = 1.8, y = 7, r = 30, livre = true }, { "vela", x = -7.4, z = 1.4, y = 7, r = 0, livre = true, esc = 0.8 }, { "vela", x = 8.3, z = 1.7, y = 7, r = 70, livre = true }, { "placa_saida", lado = "S", c = 0, y = 11.4, esc = 0.8 },
 		{ "arandela", lado = "S", c = -9, y = 7.5 }, { "arandela", lado = "S", c = 9, y = 7.5 }, { "arandela", lado = "O", c = 18.4, y = 7.5 }, { "arandela", lado = "O", c = 48, y = 7.5 },
 		{ "arandela", lado = "L", c = 48.2, y = 7.5 }, { "arandela", lado = "L", c = 17.6, y = 7.5 }, { "arandela", lado = "N", c = -8, y = 13 }, { "arandela", lado = "N", c = 8, y = 13 },
 		{ "luz_emergencia", lado = "S", c = -13.5, y = 9.4 }, { "luz_emergencia", lado = "O", c = 3, y = 9.4 }, { "luz_emergencia", lado = "L", c = 3.4, y = 9.4 },
 		-- alcova oeste (porta de serviço e restaurante) e alcova leste (fusíveis e segurança)
 		{ "extintor", lado = "O", c = 2.4, y = 4 }, { "malas", lado = "O", c = 16.8 }, { "caixa_fusiveis", lado = "N", c = 25, y = 5, id = "caixa_fusiveis" }, { "tubo_vertical", x = 28.4, z = 1.6, r = "N" },
-		{ "cadeira", x = 21.6, z = 2.4, r = 215 }, { "elevador_teclado", lado = "L", c = 46.2, y = 4.6, id = "teclado" }, { "placa_latao", lado = "L", c = 35, y = 11.36, texto = "ELEVADORES", esc = 0.7 },
+		{ "cadeira", x = 21.6, z = 2.4, r = 215 }, { "elevador_teclado", lado = "L", c = 46.2, y = 6.9, id = "teclado" }, { "placa_latao", lado = "L", c = 35, y = 9.3, d = 0.31, texto = "ELEVADORES", esc = 0.5 },
 		{ "entulho", x = -14.5, z = 15.4, r = 30, livre = true }, { "jornais", x = 12, z = 31, r = 70, livre = true }, { "jornais", x = -9, z = 28, r = 15, livre = true }, { "poca", x = 22, z = 38, r = 0, livre = true },
 		-- balaustradas da escadaria e do mezanino
 		{ "balaustrada_lance", x = -10, z = 20, y = 0, r = "N", estrutura = true }, { "balaustrada_lance", x = 10, z = 20, y = 0, r = "N", estrutura = true },
@@ -118,8 +118,8 @@ D.ITENS = {
 		{ "pilar_balaustrada", x = -20, z = 10, y = 14, r = "N", estrutura = true }, { "pilar_balaustrada", x = -20, z = 20, y = 14, r = "N", estrutura = true },
 		{ "pilar_balaustrada", x = 20, z = 10, y = 14, r = "N", estrutura = true }, { "pilar_balaustrada", x = 20, z = 20, y = 14, r = "N", estrutura = true },
 		-- mezanino
-		{ "comoda", lado = "O", c = 14.5, y = 14, cima = { { "abajur", dx = 1.4 }, { "documento", dx = -1.2, r = 20, id = "doc_hospedes" } } }, { "quadro_a", lado = "O", c = 6, y = 20 },
-		{ "poltrona", x = 27.5, z = 17.2, y = 14, r = "O" }, { "quadro_a", lado = "L", c = 8, y = 20 }, { "planta_morta", x = 28, z = 11.5, y = 14, r = 10 },
+		{ "comoda", lado = "O", c = 14.5, y = 14, cima = { { "abajur", dx = 1.4 }, { "documento", dx = -1.2, r = 20, id = "doc_hospedes" } } }, { "quadro_a", lado = "O", c = 6, y = 21.7 },
+		{ "poltrona", x = 27.5, z = 17.2, y = 14, r = "O" }, { "quadro_a", lado = "L", c = 8, y = 21.7 }, { "planta_morta", x = 28, z = 11.5, y = 14, r = 10 },
 		{ "luz_emergencia", lado = "N", c = -18, y = 23 }, { "luz_emergencia", lado = "N", c = 18, y = 23 },
 	},
 	escritorio = {
@@ -130,7 +130,7 @@ D.ITENS = {
 		{ "jornais", x = -38, z = 27, r = 60, livre = true }, { "vela", x = -53.6, z = 21.6, r = 0, livre = true },
 	},
 	seguranca = {
-		{ "monitores", lado = "L", c = 10, y = 7.6, id = "monitores" }, { "mesa_seguranca", lado = "L", c = 10, d = 0.3, id = "mesa_seguranca", cima = { { "gravador_fita", dx = -3.4, dz = 0.4, id = "gravador" }, { "telefone", dx = 3.8, dz = 0.2 }, { "fita_video", dx = -1.2, dz = -0.4, r = 20 } } },
+		{ "monitores", lado = "L", c = 10, y = 7.6, id = "monitores" }, { "mesa_seguranca", lado = "L", c = 10, d = 0.3, id = "mesa_seguranca", cima = { { "gravador_fita", dx = 3.5, dz = -0.6, y = -0.78, id = "gravador" }, { "telefone", dx = -3.9, dz = -0.6, y = -0.78 }, { "fita_video", dx = -2.2, dz = -0.6, y = -0.78, r = 20 } } },
 		{ "cadeira_escritorio", x = 47.4, z = 12.4, r = 250 }, { "armario_metal", lado = "N", c = 34, esconde = true }, { "armario_metal", lado = "N", c = 38, e = "b" }, { "arquivo", lado = "S", c = 34.5 }, { "arquivo", lado = "S", c = 37, e = "b" },
 		{ "prateleira_metal", lado = "S", c = 45 }, { "quadro_eletrico", lado = "N", c = 45, y = 5.4 }, { "extintor", lado = "O", c = 3.4, y = 4 }, { "lampada_tubular", x = 37, z = 10, r = "O", teto = true }, { "lampada_tubular", x = 48, z = 10, r = "O", teto = true },
 		{ "luz_emergencia", lado = "O", c = 16.6, y = 9.4 }, { "mural_jornais", lado = "S", c = 38.2, y = 8.6, esc = 0.7 }, { "caixas", x = 52, z = 17.2, r = "N", e = "b" }, { "jornais", x = 41, z = 8, r = 100, livre = true },
@@ -149,21 +149,21 @@ D.ITENS = {
 		{ "comoda", lado = "S", c = -4, id = "comoda_corredor", cima = { { "telefone", dx = 1.2, id = "telefone_corredor" }, { "planta_morta", dx = -1.4, esc = 0.45 } } }, { "poltrona", lado = "S", c = 4.6, e = "b" }, { "quadro_b", lado = "S", c = -4, y = 7.4 }, { "quadro_a", lado = "N", c = -11.6, y = 6.6 },
 		{ "quadro_a", lado = "N", c = 41.4, y = 6.6 }, { "quadro_b", lado = "S", c = 8.4, y = 6.8 }, { "carrinho_lavanderia", lado = "N", c = 45.8 }, { "malas", lado = "N", c = 25 }, { "extintor", lado = "S", c = 42.6, y = 4 }, { "comoda", lado = "S", c = 62.8, e = "b", cima = { { "abajur", dx = 0.8 } } },
 		{ "espelho", lado = "L", c = -5, y = 6.2, id = "espelho_corredor" }, { "cortina", lado = "O", c = -5, y = 5.6 }, { "luz_emergencia", lado = "S", c = 33, y = 9.6 }, { "luz_emergencia", lado = "N", c = -19, y = 9.6 }, { "luz_emergencia", lado = "L", c = -8, y = 9.6 },
-		{ "placa_latao", lado = "N", c = 65, y = 10.6, texto = "101 – 108", esc = 0.6 }, { "entulho", x = 1.5, z = -6.2, r = 10, livre = true, e = "b" }, { "jornais", x = 29, z = -3, r = 45, livre = true }, { "jornais", x = 66, z = -6, r = 130, livre = true },
+		{ "placa_latao", lado = "N", c = 65, y = 10.4, texto = "101 – 108", esc = 0.6 }, { "entulho", x = 1.5, z = -6.2, r = 10, livre = true, e = "b" }, { "jornais", x = 29, z = -3, r = 45, livre = true }, { "jornais", x = 66, z = -6, r = 130, livre = true },
 	},
 	corredor_b = {
 		{ "arandela", lado = "O", c = -18, y = 7.5 }, { "arandela", lado = "L", c = -20, y = 7.5 }, { "arandela", lado = "O", c = -34, y = 7.5, e = "b" }, { "arandela", lado = "L", c = -40, y = 7.5 }, { "arandela", lado = "O", c = -55, y = 7.5 }, { "luminaria_teto", x = 75, z = -32, teto = true },
 		{ "carrinho_malas", x = 72.8, z = -26, r = "N" }, { "cadeira", lado = "O", c = -53 }, { "quadro_a", lado = "O", c = -30, y = 6.6 }, { "quadro_b", lado = "L", c = -15, y = 6.6 }, { "comoda", lado = "L", c = -40.6, cima = { { "vela", dx = 1 } } }, { "extintor", lado = "L", c = -57, y = 4 },
-		{ "placa_saida", lado = "N", c = 75, y = 10.4 }, { "luz_emergencia", lado = "L", c = -36.6, y = 9.6 }, { "luz_emergencia", lado = "O", c = -57.6, y = 9.6 }, { "jornais", x = 76, z = -46, r = 20, livre = true }, { "entulho", x = 73.4, z = -38, r = 95, livre = true },
+		{ "placa_saida", lado = "N", c = 75, y = 10.5 }, { "luz_emergencia", lado = "L", c = -36.6, y = 9.6 }, { "luz_emergencia", lado = "O", c = -57.6, y = 9.6 }, { "jornais", x = 76, z = -46, r = 20, livre = true }, { "entulho", x = 73.4, z = -38, r = 95, livre = true },
 	},
 	emerg_alta = { { "corrimao_lance", x = 79.2, z = -90, y = 0, r = "S", estrutura = true }, { "corrimao_lance", x = 79.2, z = -80, y = 7, r = "S", estrutura = true }, { "luz_emergencia", lado = "L", c = -64, y = 23 }, { "lampada_tubular", x = 75, z = -74, r = "L", teto = true }, { "extintor", lado = "L", c = -67, y = 18 } },
-	emerg_patamar = { { "luz_emergencia", lado = "S", c = 70, y = 9.6 }, { "placa_saida", lado = "N", c = 70, y = 10.4 }, { "entulho", x = 70, z = -96.4, r = 0, livre = true }, { "caixas", x = 62.6, z = -97.4, r = "N" }, { "barril", x = 78, z = -98, r = 0 }, { "lampada_tubular", x = 70, z = -94, r = "O", teto = true, e = "b" } },
+	emerg_patamar = { { "luz_emergencia", lado = "S", c = 70, y = 9.6 }, { "placa_saida", lado = "N", c = 70, y = 10.5 }, { "entulho", x = 70, z = -96.4, r = 0, livre = true }, { "caixas", x = 62.6, z = -97.4, r = "N" }, { "barril", x = 78, z = -98, r = 0 }, { "lampada_tubular", x = 70, z = -94, r = "O", teto = true, e = "b" } },
 	emerg_baixa = { { "corrimao_lance", x = 60.8, z = -70, y = 0, r = "N", estrutura = true }, { "corrimao_lance", x = 60.8, z = -80, y = 7, r = "N", estrutura = true }, { "luz_emergencia", lado = "O", c = -64, y = 9 }, { "lampada_tubular", x = 65, z = -70, r = "L", teto = true } },
 	tecnico_a = {
 		{ "tubos_10", x = 5, z = -8.4, r = "N", teto = true }, { "tubos_10", x = 15, z = -8.4, r = "N", teto = true }, { "tubos_10", x = 25, z = -8.4, r = "N", teto = true, e = "b" }, { "tubos_10", x = 35, z = -8.4, r = "N", teto = true }, { "tubos_10", x = 45, z = -8.4, r = "N", teto = true }, { "tubos_10", x = 55, z = -8.4, r = "N", teto = true },
 		{ "lampada_tubular", x = 8, z = -5, r = "N", teto = true }, { "lampada_tubular", x = 24, z = -5, r = "N", teto = true, e = "b" }, { "lampada_tubular", x = 40, z = -5, r = "N", teto = true }, { "lampada_tubular", x = 56, z = -5, r = "N", teto = true }, { "luz_emergencia", lado = "S", c = 16, y = 9.4 }, { "luz_emergencia", lado = "N", c = 34, y = 9.4 }, { "luz_emergencia", lado = "L", c = -5, y = 9.4 },
 		{ "quadro_eletrico", lado = "S", c = 10, y = 5.4 }, { "prateleira_metal", lado = "S", c = 31 }, { "carrinho_lavanderia", lado = "S", c = 41 }, { "barril", x = 36.6, z = -2.1, r = 0 }, { "armario_metal", lado = "N", c = 23, esconde = true }, { "caixas", x = 66.8, z = -3.2, r = 10 }, { "extintor", lado = "N", c = 38.4, y = 4 },
-		{ "placa_saida", lado = "S", c = 55, y = 10.4 }, { "poca", x = 31, z = -5.5, r = 0, livre = true }, { "poca", x = 12, z = -4, r = 40, livre = true, esc = 0.7 }, { "jornais", x = 49, z = -6, r = 10, livre = true },
+		{ "placa_saida", lado = "S", c = 55, y = 10.5 }, { "poca", x = 31, z = -5.5, r = 0, livre = true }, { "poca", x = 12, z = -4, r = 40, livre = true, esc = 0.7 }, { "jornais", x = 49, z = -6, r = 10, livre = true },
 	},
 	tecnico_b = {
 		{ "tubos_10", x = 61.6, z = -20, r = "O", teto = true }, { "tubos_10", x = 61.6, z = -30, r = "O", teto = true }, { "tubos_10", x = 61.6, z = -40, r = "O", teto = true }, { "tubos_10", x = 61.6, z = -50, r = "O", teto = true, e = "b" }, { "lampada_tubular", x = 65, z = -22, r = "O", teto = true }, { "lampada_tubular", x = 65, z = -44, r = "O", teto = true, e = "b" },
@@ -180,7 +180,7 @@ D.ITENS = {
 		{ "caldeira", x = 54.6, z = -34.6, r = "S", id = "caldeira" }, { "prateleira_metal", x = 46, z = -27, r = "L" }, { "prateleira_metal", x = 40.4, z = -21.4, r = "S", e = "b" }, { "prateleira_metal", lado = "L", c = -17.8 }, { "caixas", x = 41.6, z = -37, r = 5 }, { "caixas", x = 46.2, z = -36.8, r = 80, e = "b" }, { "guarda_roupa", lado = "N", c = 35, esconde = true },
 		{ "malas", x = 32.6, z = -13, r = 0 }, { "malas", x = 36, z = -12.6, r = 90 }, { "carrinho_malas", x = 53, z = -13.6, r = 80 }, { "carrinho_lavanderia", x = 56.6, z = -24.4, r = "O" }, { "barril", x = 57.8, z = -11.9, r = 0 }, { "armario_metal", lado = "O", c = -18, esconde = true },
 		{ "lampada_tubular", x = 40, z = -28, r = "N", teto = true, e = "b" }, { "lampada_tubular", x = 51, z = -20, r = "N", teto = true }, { "luz_emergencia", lado = "S", c = 38, y = 9.4 }, { "tubos_10", x = 40, z = -38.4, r = "N", teto = true }, { "tubos_10", x = 50, z = -38.4, r = "N", teto = true }, { "espelho", lado = "S", c = 51.4, y = 5, e = "b" },
-		{ "documento", x = 32.6, z = -13, y = 2.7, r = 30, id = "doc_malas", livre = true }, { "entulho", x = 52, z = -28, r = 0, livre = true },
+		{ "documento", x = 32.6, z = -13, y = 2.38, r = 30, id = "doc_malas", livre = true }, { "entulho", x = 52, z = -28, r = 0, livre = true },
 	},
 	estacionamento = {
 		{ "coluna_concreto", x = 60, z = 20, r = "N" }, { "coluna_concreto", x = 80, z = 20, r = "N", e = "b" }, { "coluna_concreto", x = 100, z = 20, r = "N" }, { "coluna_concreto", x = 60, z = 40, r = "N" }, { "coluna_concreto", x = 80, z = 40, r = "N" }, { "coluna_concreto", x = 100, z = 40, r = "N" },
@@ -206,7 +206,7 @@ D.QUARTOS = {
 	{ id = "q103", numero = 103, x = 10, z = -10, entra = "N", larg = 20, tema = "crianças", tinta = { 150, 168, 178 }, piso = "taco", som = "madeira",
 		itens = { { "cama_solteiro", lado = "D", c = 13.1, esconde = true, id = "cama_103a" }, { "cama_solteiro", lado = "D", c = 21.3, id = "cama_103b", esconde = true, e = "b" }, { "criado_mudo", lado = "D", c = 17.2, id = "criado_103", cima = { { "abajur" } } }, { "guarda_roupa", lado = "E", c = 20.6, esconde = true }, { "brinquedos", u = 6.4, p = 14.5, r = 30, livre = true, id = "brinquedos" },
 			{ "comoda", lado = "E", c = 14.1, id = "comoda_103", cima = { { "tv_antiga", id = "tv_103" } } }, { "cortina", lado = "F", c = 10, y = 5.6, e = "b" }, { "quadro_a", lado = "E", c = 7.4, y = 6 }, { "quadro_a", lado = "D", c = 17.5, y = 7.4 }, { "luminaria_teto", u = 10, p = 17.5, teto = true }, { "luminaria_teto", u = 5, p = 5, teto = true, e = "b" }, { "documento", u = 7.8, p = 17, r = 40, livre = true, id = "doc_desenho" } },
-		banho = { { "banheira", u = 17.2, p = 5, r = "P" }, { "cortina_box", u = 14.9, p = 5, r = "P", livre = true }, { "pia", lado = "P", c = 12.4, id = "pia_103" }, { "espelho", lado = "P", c = 12.4, y = 6, e = "b" }, { "vaso_sanitario", lado = "F", c = 14.2 }, { "luminaria_teto", u = 14, p = 5, teto = true, e = "b" } } },
+		banho = { { "banheira", u = 17.35, p = 5, r = "P" }, { "cortina_box", u = 15.1, p = 5, r = "P", livre = true }, { "pia", lado = "P", c = 12.4, id = "pia_103" }, { "espelho", lado = "P", c = 12.4, y = 6, e = "b" }, { "vaso_sanitario", lado = "F", c = 13.85 }, { "luminaria_teto", u = 14, p = 5, teto = true, e = "b" } } },
 	{ id = "q104", numero = 104, x = 30, z = -10, entra = "N", larg = 20, tema = "alagado", tinta = { 128, 142, 122 }, piso = "carpete_quarto", som = "molhado", molhado = true, tetoE = "c",
 		itens = { { "cama_casal", lado = "E", c = 18.6, esconde = true, e = "b", id = "cama_104" }, { "criado_mudo", lado = "E", c = 13.4, id = "criado_104" }, { "guarda_roupa", lado = "D", c = 21, esconde = true, e = "b" }, { "comoda", lado = "D", c = 14.4, e = "b", id = "comoda_104" }, { "cadeira", u = 14.2, p = 11.9, r = 200, e = "b" },
 			{ "cortina", lado = "F", c = 10, y = 5.6, e = "b" }, { "arandela", lado = "E", c = 13, y = 7.5, e = "b" }, { "entulho", u = 12.6, p = 20.6, r = 0, livre = true }, { "poca", u = 12, p = 17, livre = true }, { "poca", u = 5, p = 7, livre = true, esc = 0.8 }, { "luminaria_teto", u = 5, p = 5, teto = true, e = "b" }, { "quadro_b", lado = "D", c = 14.4, y = 7 } },
@@ -229,18 +229,18 @@ D.QUARTOS = {
 -- em = id do móvel (dx, dy, dz no referencial dele; dy a partir do topo da caixa) ou x, z e y absolutos do nível.
 D.NASCER = { { x = -4, z = 46 }, { x = 0, z = 46 }, { x = 4, z = 46 }, { x = 0, z = 43.8 } }
 D.CHAVE = { -- onde a chave de serviço pode estar
-	{ em = "balcao", dx = 5, dz = 1.2, sobre = "gaveta" }, { em = "painel_chaves", dx = -2, dy = -3.6, dz = -0.9 }, { em = "mesa_gerente", dx = 1.6, dz = 1 }, { em = "carrinho", dx = 0, dy = -5.2, dz = 0 },
+	{ em = "balcao", dx = 5, dy = -1.18, dz = 1.2 }, { em = "painel_chaves", dx = -2, dy = -5.55, dz = -0.6 }, { em = "mesa_gerente", dx = 1.6, dz = 1 }, { em = "carrinho", dx = 0.95, dy = -4.99, dz = -0.1 },
 }
 D.FUSIVEIS = { -- por quarto: três quartos sorteados, um lugar em cada
-	q101 = { { em = "criado_101", dx = 0.1, dz = -0.6 }, { em = "comoda_101", dx = 2, dz = 0 }, { em = "pia_101", dx = 0, dy = 0, dz = 0 } },
-	q103 = { { em = "brinquedos", dx = 0.4, dy = -0.5, dz = 0.2 }, { em = "criado_103", dx = -0.8, dz = -0.5 }, { em = "pia_103", dx = 0, dy = 0, dz = 0 } },
-	q104 = { { em = "criado_104", dx = 0, dz = 0 }, { em = "comoda_104", dx = -1.2, dz = 0 }, { em = "pia_104", dx = 0, dy = 0, dz = 0 } },
-	q106 = { { em = "mesa_106", dx = -2.8, dz = -0.6 }, { em = "criado_106", dx = -0.8, dz = -0.4 }, { em = "pia_106", dx = 0, dy = 0, dz = 0 } },
-	q107 = { { em = "criado_107", dx = 0, dz = 0 }, { em = "comoda_107", dx = 1, dz = 0 }, { em = "pia_107", dx = 0, dy = 0, dz = 0 } },
-	q108 = { { em = "criado_108", dx = -0.7, dz = -0.4 }, { em = "comoda_108", dx = -1.4, dz = 0 }, { em = "pia_108", dx = 0, dy = 0, dz = 0 } },
+	q101 = { { em = "criado_101", dx = 0.1, dz = -0.6 }, { em = "comoda_101", dx = 2, dz = 0 }, { em = "pia_101", dx = 0, dy = -0.65, dz = 0 } },
+	q103 = { { em = "brinquedos", dx = 1.1, dy = -1.2, dz = 0.2 }, { em = "criado_103", dx = -0.6, dz = -0.62 }, { em = "pia_103", dx = 0, dy = -0.65, dz = 0 } },
+	q104 = { { em = "criado_104", dx = 0, dz = 0 }, { em = "comoda_104", dx = -1.2, dz = 0 }, { em = "pia_104", dx = 0, dy = -0.65, dz = 0 } },
+	q106 = { { em = "mesa_106", dx = -2.8, dz = -0.6 }, { em = "criado_106", dx = -0.8, dz = -0.4 }, { em = "pia_106", dx = 0, dy = -0.65, dz = 0 } },
+	q107 = { { em = "criado_107", dx = 0, dz = 0 }, { em = "comoda_107", dx = 1, dz = 0 }, { em = "pia_107", dx = 0, dy = -0.65, dz = 0 } },
+	q108 = { { em = "criado_108", dx = -0.7, dz = -0.4 }, { em = "comoda_108", dx = -1.4, dz = 0 }, { em = "pia_108", dx = 0, dy = -0.65, dz = 0 } },
 }
-D.BATERIAS = { { em = "balcao", dx = -7, dz = 0.8 }, { em = "mesa_gerente", dx = -2.8, dz = 0.9 }, { em = "comoda_corredor", dx = -0.2, dz = 0 }, { em = "criado_101", dx = -0.6, dz = -0.6 }, { em = "comoda_103", dx = -2.1, dz = 0 }, { em = "mesa_106", dx = 0.9, dz = 0.9 },
-	{ em = "comoda_107", dx = -1.4, dz = 0 }, { em = "comoda_108", dx = 0, dz = 0.4 }, { em = "mesa_seguranca", dx = 2, dz = 0.6 }, { sala = "geradores", x = 12, z = -14 }, { sala = "porao", x = 50, z = -26 }, { sala = "tecnico_b", x = 66, z = -47 } }
+D.BATERIAS = { { em = "balcao", dx = -7, dy = -1.18, dz = 0.9 }, { em = "mesa_gerente", dx = -1.1, dz = 1 }, { em = "comoda_corredor", dx = -0.2, dz = 0 }, { em = "criado_101", dx = -0.6, dz = -0.6 }, { em = "comoda_103", dx = -2.1, dz = 0 }, { em = "mesa_106", dx = 1.4, dz = -0.6 },
+	{ em = "comoda_107", dx = -1.4, dz = 0 }, { em = "comoda_108", dx = 0, dz = 0.4 }, { em = "mesa_seguranca", dx = 1.5, dy = -0.71, dz = -0.7 }, { sala = "geradores", x = 12, z = -14 }, { sala = "porao", x = 50, z = -26 }, { sala = "tecnico_b", x = 66, z = -47 } }
 
 -- nós de patrulha (o caminho entre eles é do PathfindingService) e fundos de corredor para aparições
 D.NOS = {

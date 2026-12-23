@@ -41,13 +41,14 @@ function DUPLA.subir(opts)
 	PALCO.subir(opts)
 	local a = opts.aparelho or { "toque", 800, 360 }
 	APARELHO(a[1], a[2], a[3])
-	CORPO_R15(EU, Vector3.new(-2, 3, 46))
-	ctx.partida.personagem(EU)
+	local dono, z = ctx.partida or ctx.lobby, opts.z or 46
+	CORPO_R15(EU, Vector3.new(-2, 3, z))
+	dono.personagem(EU)
 	COLEGAS = {}
 	for i = 1, opts.outros or 0 do
 		local p = NOVO_JOGADOR(10 + i, "Colega" .. i)
-		CORPO_R15(p, Vector3.new(i * 2.5, 3, 46))
-		ctx.partida.personagem(p)
+		CORPO_R15(p, Vector3.new(i * 2.5, 3, z))
+		dono.personagem(p)
 		table.insert(COLEGAS, p)
 	end
 	LIGAR_REMOTOS(ctx.remotos, function(plr, ev) table.insert(EVENTOS, { plr, ev, MOCK_TIME }) end)
@@ -68,7 +69,7 @@ end
 function VEJO(texto)
 	for _, g in ipairs(PG:GetDescendants()) do
 		if (g:IsA("TextLabel") or g:IsA("TextButton")) and g.Text:find(texto, 1, true) then
-			local o, some = g, false
+			local o, some = g, (g.TextTransparency or 0) >= 1
 			while o and o ~= PG do
 				if o:IsA("GuiObject") and o.Visible == false or o:IsA("ScreenGui") and o.Enabled == false then some = true end
 				o = o.Parent

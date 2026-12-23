@@ -140,4 +140,70 @@ tela("en-derrota", emIngles(function()
 	Hud.visivel(false)
 	Paineis.resultado({ resultado = "derrota", fugiu = false, total = 13, linhas = { { chave = "premio_tentativa", valor = 4 }, { chave = "premio_objetivos", valor = 9 } }, tempo = 512, n = 2, fugiram = 1 })
 end), { so = SO })
+-- lobby: hall, painel da cabine (quem manda e quem acompanha) e os quadros luminosos em cima das portas ------------------------
+local EL = Instance.new("Folder")
+EL.Name = "Elevadores"
+for i = 1, 4 do
+	local c = Instance.new("Configuration")
+	c.Name, c.Parent = tostring(i), EL
+end
+EL.Parent = game:GetService("ReplicatedStorage")
+local function elevador(i, o)
+	for k, v in pairs({ Estado = o.estado or "CONTANDO", N = o.n or 0, Max = 4, Fim = MOCK_TIME + (o.s or 0), Cap = 1, Dif = o.dif or "insone", Amigos = o.amigos == true, Lider = o.lider or 0, Ids = o.ids or "" }) do EL[tostring(i)]:SetAttribute(k, v) end
+end
+MOCK_TIME = 1000
+rawset(game:GetService("SocialService"), "CanSendGameInviteAsync", function() return true end)
+local LC, Eventos, pronto = nil, CLI("Eventos"), false
+local vidros = Instance.new("Model")
+vidros.Parent = workspace
+local function hall(ids, o)
+	limpar()
+	Estado.modo = "LOBBY"
+	EU:SetAttribute("Estado", "lobby")
+	EU:SetAttribute("Voltou", true)
+	EU:SetAttribute("Elevador", nil)
+	elevador(1, { n = 0, estado = "ABERTA" })
+	elevador(2, { n = #ids, s = 23, ids = table.concat(ids, ","), lider = ids[1], dif = o and o.dif, amigos = o and o.amigos })
+	elevador(3, { n = 4, s = 4, dif = "pesadelo", ids = "1,2,3,4", lider = 1 })
+	elevador(4, { n = 2, estado = "TELEPORTANDO", ids = "1,2", lider = 1 })
+	if not pronto then
+		pronto = true
+		for i = 1, 4 do
+			local v = Instance.new("Part")
+			v.Name, v.Parent = "Vidro", vidros
+			v:SetAttribute("Elevador", i)
+			game:GetService("CollectionService"):AddTag(v, "Indicador")
+		end
+		LC = CLI("LobbyCliente")
+		LC.iniciar()
+	end
+	Hud.montar()
+	Eventos.situacao()
+	LC.passo()
+	if #ids > 0 then EU:SetAttribute("Elevador", 2) end
+	RELOGIO = RELOGIO + 1
+	LC.passo()
+	if o and o.folhear then LC.folhear(1) LC.passo() end
+	Hud.passo(1 / 60, { perigo = 0 })
+end
+tela("lobby-hall", function() hall({}) Hud.titulo("HOTEL BLACKWOOD", Estado.L("lb_hall"), 4) end)
+tela("lobby-cabine", function() hall({ 501, 602, 603 }) end)
+tela("lobby-convidado", function() hall({ 602, 501 }, { dif = "pesadelo", amigos = true }) end, { so = SO })
+tela("lobby-breve", function() hall({ 501 }, { folhear = true }) end, { so = SO })
+tela("lobby-en", emIngles(function() hall({ 501, 602, 603, 601 }, { dif = "hospede" }) end), { so = SO })
+tela("lobby-quadros", function(W, H)
+	hall({ 501, 602, 603 })
+	EU:SetAttribute("Elevador", nil)
+	LC.passo()
+	Hud.visivel(false)
+	local g = PG:FindFirstChild("Quadros") or Instance.new("ScreenGui")
+	g.Name, g.Parent = "Quadros", PG
+	for _, o in ipairs(g:GetChildren()) do o:Destroy() end
+	for i, v in ipairs(vidros:GetChildren()) do
+		local f = Instance.new("Frame")
+		f.Size, f.Position, f.BackgroundColor3 = UDim2.fromOffset(320, 115), UDim2.fromOffset(30 + ((i - 1) % 2) * 350, 30 + math.floor((i - 1) / 2) * 140), Color3.fromRGB(16, 13, 11)
+		f.Parent = g
+		for _, o in ipairs(v.Quadro:GetChildren()) do o:Clone().Parent = f end
+	end
+end, { so = SO })
 FOTOS_IMPRIMIR()

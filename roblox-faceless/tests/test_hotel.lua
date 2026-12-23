@@ -47,7 +47,7 @@ end
 for k, d in pairs(LuzDados) do
 	local ok = false
 	for _, x in ipairs(Kit[k] and Kit[k].partes or {}) do if x == d.parte or (d.parte == "Tela" and x:sub(1, 4) == "Tela") then ok = true end end
-	check(ok, "luz de peça do kit: " .. k .. "/" .. d.parte)
+	check(ok or d.montada, "luz de peça do kit: " .. k .. "/" .. d.parte)
 end
 for k in pairs(Materiais.materiais) do check(Acab.NATIVOS[k] ~= nil, "material da biblioteca tem reserva nativa: " .. k) end
 -- 3. articulações: porta abre para +Z (para dentro), guarda-roupa abre para -Z (para fora), gaveta desliza

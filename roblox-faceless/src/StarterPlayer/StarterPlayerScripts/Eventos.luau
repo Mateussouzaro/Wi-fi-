@@ -56,6 +56,11 @@ end
 
 --- o HUD acompanha o meu estado
 function E.situacao()
+	if Estado.modo == "LOBBY" then
+		Hud.ocupar(eu:GetAttribute("Elevador") and "cabine" or "lobby")
+		Entrada.placa()
+		return
+	end
 	local v = Estado.vida()
 	local fora = v == "morto" or v == "fugiu"
 	Hud.ocupar(cinema and "cinema" or fora and "fora" or v == "caido" and "caido" or eu:GetAttribute("EscTipo") and "escondido" or nil)
@@ -287,15 +292,22 @@ EV.fim = function(ev)
 		Paineis.resultado(ev)
 	end)
 end
-EV.viagem = function()
+E.aoViajar, E.aoFalharViagem = nil, nil -- no lobby quem mostra a descida é LobbyCliente
+EV.viagem = function(ev)
 	partida = partida + 1
+	if E.aoViajar then E.aoViajar(ev) return end
 	Paineis.fechar()
 	Hud.visivel(true)
 	Hud.escurecer(1, 0.8, L("av_viagem"))
 end
 EV.viagem_falhou = function()
+	if E.aoFalharViagem then E.aoFalharViagem() return end
 	Hud.escurecer(0, 0.8)
 	Hud.aviso(L("av_viagem_falhou"), 6)
+end
+EV.arquivo = function()
+	Som.tocar("papel", {})
+	Menus.arquivo()
 end
 EV.config = function(ev) Estado.aplicarConfig(ev.config) end
 EV.som3d = function(ev)

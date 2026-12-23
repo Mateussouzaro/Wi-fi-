@@ -277,7 +277,7 @@ local TXT = GUI .. "Text TextScaled RichText Font FontFace TextColor3 TextSize T
 VALID = {
 	Part = set(BP), WedgePart = set(BP), CornerWedgePart = set(BP), TrussPart = set(BP),
 	SpawnLocation = set(BP .. "Duration Neutral TeamColor AllowTeamChangeOnTouch Enabled"),
-	SurfaceGui = set(COMMON .. "Face SizingMode PixelsPerStud LightInfluence CanvasSize AlwaysOnTop Adornee Brightness Enabled ZIndexBehavior ResetOnSpawn ClipsDescendants MaxDistance Active ZOffset ToolPunchThroughDistance"),
+	SurfaceGui = set(COMMON .. "AutoLocalize Face SizingMode PixelsPerStud LightInfluence CanvasSize AlwaysOnTop Adornee Brightness Enabled ZIndexBehavior ResetOnSpawn ClipsDescendants MaxDistance Active ZOffset ToolPunchThroughDistance"),
 	BillboardGui = set(COMMON .. "Size StudsOffset StudsOffsetWorldSpace ExtentsOffset AlwaysOnTop MaxDistance LightInfluence Adornee Enabled ClipsDescendants SizeOffset Brightness ResetOnSpawn ZIndexBehavior Active DistanceLowerLimit DistanceUpperLimit"),
 	TextLabel = set(TXT), TextButton = set(TXT .. "AutoButtonColor Modal Selected Style"),
 	ProximityPrompt = set(COMMON .. "ObjectText ActionText HoldDuration MaxActivationDistance RequiresLineOfSight KeyboardKeyCode GamepadKeyCode Enabled Exclusivity ClickablePrompt Style UIOffset AutoLocalize"),

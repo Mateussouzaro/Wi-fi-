@@ -272,7 +272,7 @@ local function vaos(P, H)
 				local t = escrever(tostring(v.numero), cf * CFrame.new(0, 6.2, -0.27), 1.5, 0.8, m, "Folha__texto", Color3.fromRGB(60, 34, 20))
 				t.CastShadow = false
 			elseif v.placa then
-				local pl = Modelos.criar("placa_latao", cf * CFrame.new(0, 9.7, -0.76), dir, { esc = 0.55 })
+				local pl = Modelos.criar("placa_latao", cf * CFrame.new(0, 9.5, -0.52), dir, { esc = 0.55 })
 				escrever(v.placa, pl:GetPivot() * CFrame.new(0, 0, -0.14), 3, 0.5, pl)
 			end
 		elseif v.tipo == "janela" then
@@ -297,6 +297,19 @@ local function vaos(P, H)
 end
 
 ------------------------------------------------------------------------------------------------------------ objetos
+--- lâmpada de quadro: haste de latão com o tubo aceso por baixo, acima da pintura e inclinada para ela (nunca apaga)
+local function luzDeQuadro(o, dir)
+	local m = Instance.new("Model")
+	m.Name = "LuzQuadro"
+	local cf = cfDe(o.x, o.y + o.A / 2 + 0.35, o.z, o.rot) * CFrame.new(0, 0, -0.95)
+	local L = o.L * 0.5
+	Acab.vestir(parte("Haste", Vector3.new(L + 0.3, 0.26, 0.26), cf, m, false), "latao")
+	for _, x in ipairs({ -L * 0.3, L * 0.3 }) do Acab.vestir(parte("Braco", Vector3.new(0.12, 0.12, 0.95), cf * CFrame.new(x, 0.04, 0.5), m, false), "latao") end
+	parte("LuzTubo", Vector3.new(L, 0.1, 0.16), cf * CFrame.new(0, -0.16, 0) * CFrame.Angles(math.rad(62), math.pi, 0), m, false).Material = Enum.Material.Neon
+	m.Parent = dir
+	return Luzes.registrar(m, "luz_quadro", o.amb, "sempre")
+end
+
 local function objetos(P, H)
 	local temMarca = next(require(Shared.Materiais).decalques) ~= nil
 	for i, o in ipairs(P.itens) do
@@ -309,6 +322,7 @@ local function objetos(P, H)
 				H.contagem.luzes = H.contagem.luzes + Luzes.registrar(m, o.chave, o.amb, a.luz, o.e ~= nil)
 				if o.chave == "placa_latao" and o.texto then escrever(o.texto, m:GetPivot() * CFrame.new(0, 0, -0.18 * o.esc), 5.4 * o.esc, 0.9 * o.esc, m) end
 				if d and d.texto then escrever(d.texto, m:GetPivot() * CFrame.new(0, 0, -0.29 * o.esc), 2.7 * o.esc, 0.95 * o.esc, m, "Texto", Color3.fromRGB(12, 46, 26), true) end
+				if o.luz then H.contagem.luzes = H.contagem.luzes + luzDeQuadro(o, H.salas[o.amb]) end
 				if o.id then H.itens[o.id] = { modelo = m, dado = o } end
 				if o.chave:sub(1, 6) == "carro_" then table.insert(H.carros, m) end
 				if o.esconde then table.insert(H.esconde, { modelo = m, dado = o }) end
@@ -358,7 +372,7 @@ local function exterior(H)
 end
 
 ------------------------------------------------------------------------------------------------------------ montar
---- opts = { planta, nome, esperar (cede entre etapas), passo(nome, fn) (xpcall do Boot), semMarcas, exterior } -> alça H
+--- opts = { planta, nome, esperar (cede entre etapas), passo(nome, fn) (xpcall do Boot), semMarcas, decalques (densidades), exterior } -> alça H
 function Hotel.construir(raiz, opts)
 	opts = opts or {}
 	local P = opts.planta or Planta.montar()
@@ -395,7 +409,7 @@ function Hotel.construir(raiz, opts)
 	end)
 	if opts.exterior and H.salas.rampa then passo("hotel/exterior", function() exterior(H) end) end
 	esperar()
-	if not opts.semMarcas then passo("hotel/marcas", function() H.contagem.marcas = Decalques.aplicar(Marcas.planejar(P, Config.DECALQUES), H.marcas) end) end
+	if not opts.semMarcas then passo("hotel/marcas", function() H.contagem.marcas = Decalques.aplicar(Marcas.planejar(P, opts.decalques or Config.DECALQUES), H.marcas) end) end
 	return H
 end
 

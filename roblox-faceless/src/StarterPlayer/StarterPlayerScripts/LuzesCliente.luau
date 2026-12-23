@@ -118,11 +118,15 @@ function LC.passo(dt)
 	end
 end
 
+local nevoa = nil
 --- névoa e efeitos de tela conforme a qualidade
 function LC.efeitos()
 	local q = Estado.qualidade()
 	local at = Lighting:FindFirstChild("Atmosfera")
-	if at then at.Density = math.min(1, Config.AMBIENTE.Atmosfera.Density * q.neblina) end
+	if at then
+		nevoa = nevoa or at.Density -- a do servidor (o lobby tem menos)
+		at.Density = math.min(1, nevoa * q.neblina)
+	end
 	local br = Lighting:FindFirstChild("Brilho")
 	if br then br.Enabled = q.efeitos >= 1 end
 	proxima = 0
