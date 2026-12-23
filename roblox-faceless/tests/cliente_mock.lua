@@ -119,9 +119,16 @@ PASTA_CLIENTE = Instance.new("Folder")
 PASTA_CLIENTE.Name = "StarterPlayerScripts"
 PASTA_CLIENTE.Parent = PS
 for _, n in ipairs(LISTA["StarterPlayer/StarterPlayerScripts"] or {}) do
-	if not n:find("%.client$") then MODULE(PASTA_CLIENTE, n, "tests/_lua/StarterPlayer/StarterPlayerScripts/" .. n .. ".lua") end
+	if n ~= "Cliente" and n ~= "RbxCharacterSounds" then MODULE(PASTA_CLIENTE, n, "tests/_lua/StarterPlayer/StarterPlayerScripts/" .. n .. ".lua") end
 end
 function CLI(nome) return require(PASTA_CLIENTE[nome]) end
+--- roda o ponto de entrada (Cliente.client.luau)
+function RODAR_CLIENTE()
+	local s = Instance.new("LocalScript")
+	s.Name = "Cliente"
+	s.Parent = PASTA_CLIENTE
+	coroutine.wrap(function() RUNSCRIPT("tests/_lua/StarterPlayer/StarterPlayerScripts/Cliente.lua", s) end)()
+end
 
 --- aparelho: "toque" | "teclado" | "controle", com o tamanho da tela
 function APARELHO(qual, W, H, topo)

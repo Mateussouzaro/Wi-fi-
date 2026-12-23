@@ -53,7 +53,7 @@ function R.ferir(r, id, dano, agora, cfg)
 	if not R.ativo(r, id) or agora < (j.protegidoAte or 0) then return nil end
 	j.vida, j.apanhou, j.esconderijo = math.max(0, j.vida - dano), agora, nil
 	if j.vida > 0 then
-		j.estado, j.protegidoAte = "vivo", agora + 1.2
+		j.estado, j.protegidoAte = "vivo", agora + cfg.PROTEGIDO
 		return "ferido"
 	end
 	j.estado, j.ate, j.caiuEm, j.quedas = "caido", agora + cfg.JANELA, agora, j.quedas + 1

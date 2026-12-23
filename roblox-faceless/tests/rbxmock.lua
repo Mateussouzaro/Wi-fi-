@@ -908,3 +908,55 @@ U2.__add = function(a, b) return UDim2.new(a.X.Scale + b.X.Scale, a.X.Offset + b
 U2.__sub = function(a, b) return UDim2.new(a.X.Scale - b.X.Scale, a.X.Offset - b.X.Offset, a.Y.Scale - b.Y.Scale, a.Y.Offset - b.Y.Offset) end
 local novoU2 = UDim2.new
 UDim2.new = function(...) return setmetatable(novoU2(...), U2) end
+-- cliente 3D: sinais, propriedades (conferidas no API-Dump pelo lint) e valores de fábrica
+for _, k in ipairs({ "AttributeChanged", "CharacterAppearanceLoaded", "PromptShown", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded" }) do EVENTS[k] = true end
+local setAttr = Inst.SetAttribute
+function Inst.SetAttribute(o, k, v)
+	local antes = rawget(o, "_p")._attrs[k]
+	setAttr(o, k, v)
+	if antes ~= v and rawget(o, "_p").AttributeChanged then FIRE(rawget(o, "_p").AttributeChanged, k) end
+end
+getmetatable(CFrame.new()).__eq = function(a, b)
+	if (a.p - b.p).Magnitude > 0 then return false end
+	for i = 1, 3 do for j = 1, 3 do if a.m[i][j] ~= b.m[i][j] then return false end end end
+	return true
+end
+local function vale(classes, nomes) for c in classes:gmatch("%S+") do if VALID[c] then for w in nomes:gmatch("%S+") do VALID[c][w] = true end end end end
+vale("Decal Texture Part MeshPart WedgePart CornerWedgePart", "LocalTransparencyModifier")
+vale("Part MeshPart", "PivotOffset AssemblyLinearVelocity Shape Reflectance")
+vale("SurfaceGui BillboardGui", "Brightness LightInfluence PixelsPerStud SizingMode ClipsDescendants MaxDistance AlwaysOnTop Enabled Adornee Face Size StudsOffset ZIndexBehavior ResetOnSpawn")
+vale("Humanoid", "RequiresNeck BreakJointsOnDeath EvaluateStateMachine PlatformStand DisplayDistanceType HealthDisplayType CameraOffset HipHeight FloorMaterial MoveDirection")
+vale("Sound", "RollOffMode RollOffMinDistance RollOffMaxDistance SoundGroup PlaybackSpeed")
+vale("Attachment", "WorldPosition WorldCFrame CFrame Position")
+vale("ImageLabel", "IsLoaded")
+local FABRICA = {
+	Humanoid = { CameraOffset = Vector3.new(), HipHeight = 2 }, Motor6D = { Transform = CFrame.new() }, Bone = { Transform = CFrame.new() },
+	Sound = { TimeLength = 1.5, PlaybackSpeed = 1, Volume = 0.5 }, Decal = { Transparency = 0 }, SpotLight = { Shadows = false }, PointLight = { Shadows = false },
+}
+for _, c in ipairs({ "Part", "MeshPart", "WedgePart" }) do FABRICA[c] = { Transparency = 0, LocalTransparencyModifier = 0 } end
+local novoAntes = Instance.new
+Instance.new = function(c, pai)
+	local o = novoAntes(c, pai)
+	for k, v in pairs(FABRICA[c] or {}) do if rawget(o, "_p")[k] == nil then rawget(o, "_p")[k] = v end end
+	return o
+end
+function Inst.GetAttributes(o) local t = {} for k, v in pairs(rawget(o, "_p")._attrs) do t[k] = v end return t end
+do -- Vector2 com conta e tamanho; LayerCollector
+	local W = {}
+	local function v2(x, y) return setmetatable({ X = x or 0, Y = y or 0 }, W) end
+	W.__index = function(v, k)
+		if k == "Magnitude" then return math.sqrt(v.X * v.X + v.Y * v.Y) end
+		if k == "Unit" then local m = math.sqrt(v.X * v.X + v.Y * v.Y) return v2(v.X / m, v.Y / m) end
+	end
+	W.__add = function(a, b) return v2(a.X + b.X, a.Y + b.Y) end
+	W.__sub = function(a, b) return v2(a.X - b.X, a.Y - b.Y) end
+	W.__mul = function(a, b) if type(a) == "number" then a, b = b, a end return type(b) == "number" and v2(a.X * b, a.Y * b) or v2(a.X * b.X, a.Y * b.Y) end
+	W.__div = function(a, b) return type(b) == "number" and v2(a.X / b, a.Y / b) or v2(a.X / b.X, a.Y / b.Y) end
+	W.__eq = function(a, b) return a.X == b.X and a.Y == b.Y end
+	Vector2 = { new = v2, zero = v2(0, 0), one = v2(1, 1) }
+	local isaAntes = Inst.IsA
+	function Inst.IsA(o, c)
+		if c == "LayerCollector" then return ({ ScreenGui = 1, SurfaceGui = 1, BillboardGui = 1 })[o.ClassName] ~= nil end
+		return isaAntes(o, c)
+	end
+end

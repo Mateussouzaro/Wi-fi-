@@ -19,7 +19,7 @@ Config.LANTERNA = {
 	HALO = { ALCANCE = 18, ANGULO = 100, BRILHO = 0.4 }, PISCA = 18,
 }
 
-Config.CAIDO = { JANELA = 45, SEGURAR = 4, DIST = 8, VIDA_VOLTA = 50, PROTECAO = 5, SEGUNDO_FOLEGO = 1, SEGUNDO_S = 6 } -- sozinho levanta uma vez
+Config.CAIDO = { PROTEGIDO = 1.2, JANELA = 45, SEGURAR = 4, DIST = 8, VIDA_VOLTA = 50, PROTECAO = 5, SEGUNDO_FOLEGO = 1, SEGUNDO_S = 6 } -- sozinho levanta uma vez
 
 -- prender a respiração enquanto ele revista: ar dura AR_S segundos, volta em VOLTA_S; soltar mais que FOLGA segundos entrega
 Config.RESPIRAR = { AR_S = 7, VOLTA_S = 8, MIN = 0.3, AVISO = 1.1, DURACAO = { 2.4, 4.2 }, FOLGA = 0.6, VAZIO = 1.6 }
@@ -112,6 +112,16 @@ Config.CAMERA = {
 -- mão com a lanterna em primeira pessoa (studs, a partir da câmera) e passos; recolhe quando a parede está a menos de RECOLHE
 Config.MAO = { POS = { 0.62, -0.62, -1.15 }, GUARDADA = { 0.2, -1.1, 0.35 }, LARGURA = 0.5, LANTERNA = 0.6, RECOLHE = 2.5, SOBE = 7, ATRASO = 16, MIRA = 26, SEGUE = 20 }
 Config.PASSOS = { CORRENDO = 5.8, AGACHADO = 3, ALCANCE = 70, VOLUME = { andar = 0.8, correr = 1.25, agachado = 0.28 }, MEU = 0.7, POSE = 8 } -- passada em studs; fatores de volume; POSE = rapidez das poses
+
+-- abertura: tomadas da câmera no saguão (p = posição, m = mira, começo e fim) e a hora de cada fala; a última volta aos olhos do jogador
+Config.ABERTURA = {
+	TOMADAS = {
+		{ de = 0, ate = 3.4, p0 = { -14, 17.5, 46 }, p1 = { -7, 14, 45 }, m0 = { 3, 11, 20 }, m1 = { 0, 8.5, 6 }, fov = 66 },
+		{ de = 3.4, ate = 6.2, p0 = { -9, 5.6, 43.5 }, p1 = { -11, 5.1, 41 }, m0 = { -22, 4.4, 34.5 }, m1 = { -22, 4.2, 33 }, fov = 52 },
+		{ de = 6.2, ate = 9, olhos = true },
+	},
+	FALAS = { 0.7, 3.7, 6.5 },
+}
 
 -- som: quantos tocam ao mesmo tempo, abafado atrás de parede, camadas de fundo por zona (multiplicam o volume da tabela Sons) e sons ao longe
 Config.SOM = {

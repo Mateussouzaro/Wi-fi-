@@ -157,6 +157,8 @@ local function telasCheias()
 	P.mira = novo("Frame", cheia, { Name = "Mira", AnchorPoint = MEIO, Position = ESC(0.5, 0.5), Size = OFF(5, 5), BackgroundColor3 = C.claro, BackgroundTransparency = 0.45 })
 	S.canto(P.mira, 0, 0.5)
 	S.contorno(P.mira, C.noite, 1, 0.5)
+	P.faixas = {}
+	for i = 0, 1 do P.faixas[i + 1] = novo("Frame", cheia, { Name = "Faixa", AnchorPoint = V2(0, i), Position = ESC(0, i), Size = ESC(1, 0), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 4 }) end -- abertura: tarjas de cinema
 	P.titulo = S.texto(cheia, "", { Name = "Titulo", AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 0.33, 0), Size = UDim2.new(0.8, 0, 0, 44 * k), Font = F.titulo, TextSize = 34 * k, TextColor3 = C.papel, TextTransparency = 1, TextWrapped = true })
 	P.subtitulo = S.texto(cheia, "", { Name = "Subtitulo", AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 0.33, 46 * k), Size = UDim2.new(0.7, 0, 0, 40 * k), Font = F.maquina, TextSize = 15 * k, TextColor3 = C.papelVelho, TextTransparency = 1, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 	P.escuro = novo("Frame", cheia, { Name = "Escuro", Size = ESC(1, 1), BackgroundColor3 = C.noite, BackgroundTransparency = 1, ZIndex = 20 })
@@ -299,7 +301,7 @@ end
 --- começou ou parou de segurar
 function Hud.segurar(sim) segurando = sim end
 
---- troca os botões conforme o estado: nil (jogando) | "escondido" | "caido" | "fora"
+--- troca os botões conforme o estado: nil (jogando) | "escondido" | "caido" | "fora" | "cinema" (abertura: só legenda e tarjas)
 function Hud.ocupar(qual)
 	ocupado = qual
 	if not P.botoes then return end
@@ -308,7 +310,9 @@ function Hud.ocupar(qual)
 	P.sinais.Visible = qual == nil or qual == "escondido"
 	P.caido.Visible = qual == "caido"
 	P.assistir.Visible, P.voltar.Visible = qual == "fora", qual == "fora" and Estado.modo == "PARTIDA"
-	P.etiqueta.Visible = qual ~= "fora"
+	P.etiqueta.Visible = qual ~= "fora" and qual ~= "cinema"
+	P.andar.base.Visible = qual ~= "cinema"
+	for _, f in ipairs(P.faixas) do S.animar(f, { Size = ESC(1, qual == "cinema" and 0.11 or 0) }, 0.7) end
 	if P.pulo then P.pulo.Parent.Visible = qual == nil end
 end
 function Hud.assistir(nome) if P.assistNome then P.assistNome.Text = nome and L("assistindo", { quem = nome }) or L("fugiu_dica") end end
@@ -366,7 +370,7 @@ function Hud.atualizar()
 		if j.id ~= eu.UserId and p and i < 3 then
 			i = i + 1
 			local l = P.linhas[i]
-			l.base.Visible = i * Toque.LINHA_EQUIPE * k <= r.equipe.h + 1
+			l.base.Visible = ocupado ~= "cinema" and i * Toque.LINHA_EQUIPE * k <= r.equipe.h + 1
 			l.nome.Text = p.DisplayName .. (j.estado == "caido" and j.ate and "  " .. math.max(0, math.ceil(j.ate - Estado.agora())) .. "s" or "")
 			l.nome.TextTransparency = (j.estado == "morto" or j.estado == "escondido") and 0.5 or 0
 			l.nome.TextColor3 = j.estado == "caido" and Color3.fromRGB(240, 130, 110) or C.papel

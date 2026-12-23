@@ -353,7 +353,7 @@ function Som.passo(dt, luzes)
 		if abafa and h.em3d and (h.criatura or h.laco or h.dur) then abafar(h) end
 		local v = h.vol * h.ganho * (h.atras and K.PAREDE.VOLUME or 1)
 		if math.abs(s.Volume - v) > 1e-3 then s.Volume = v end
-		if (h.morre and h.ganho <= 0) or s.Parent == nil or (not h.laco and agora - h.desde > 0.6 and (s.TimeLength > 0 and agora - h.desde > s.TimeLength / math.max(0.1, s.PlaybackSpeed) + 0.3 or agora - h.desde > 60)) then acabar(h) end
+		if (h.morre and h.ganho <= 0) or s.Parent == nil or (not h.laco and agora - h.desde > 0.6 and (s.TimeLength > 0 and agora - h.desde > s.TimeLength / math.max(0.1, s.PlaybackSpeed) + 0.3 or agora - h.desde > 12)) then acabar(h) end
 	end
 	quantos = n
 	if agora >= proxLento then

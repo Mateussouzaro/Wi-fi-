@@ -27,12 +27,14 @@
    "Classic"
   ],
   "EasingDirection": [
+   "InOut",
    "Out"
   ],
   "EasingStyle": [
    "Back",
    "Elastic",
-   "Quad"
+   "Quad",
+   "Sine"
   ],
   "FillDirection": [
    "Horizontal"
@@ -227,6 +229,7 @@
  "classes": [
   "AssetService",
   "Attachment",
+  "AudioAnalyzer",
   "BillboardGui",
   "BindableFunction",
   "Camera",
@@ -290,6 +293,7 @@
   "UserInputService",
   "ViewportFrame",
   "WedgePart",
+  "Wire",
   "WorldModel"
  ],
  "propriedades": [
@@ -436,11 +440,13 @@
   "SizingMode",
   "SoundGroup",
   "SoundId",
+  "SpectrumEnabled",
   "Speed",
   "SpreadAngle",
   "StarCount",
   "StudsOffset",
   "Style",
+  "TargetInstance",
   "Text",
   "TextColor3",
   "TextScaled",
