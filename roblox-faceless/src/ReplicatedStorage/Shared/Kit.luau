@@ -201,6 +201,7 @@ return {
 	duto_t = { caixa = { 5.0, 5.0, 5.0 }, pivo = "chao", partes = {}, colisao = "nenhuma", estrago = {} },
 	duto_rampa = { caixa = { 5.0, 7.8, 5.0 }, pivo = "chao", partes = {}, colisao = "nenhuma", estrago = {} },
 	duto_grade = { caixa = { 6.0, 5.4, 5.0 }, pivo = "vao", partes = { "Grade" }, colisao = "nenhuma", estrago = {} },
+	armario_boca = { caixa = { 7.0, 9.4, 9.8 }, pivo = "chao", partes = {}, colisao = "nenhuma", estrago = {} },
 	parede_quarto_passagem = { caixa = { 10.0, 12.0, 0.75 }, pivo = "modulo", partes = { "Painel" }, colisao = "parede", estrago = {} },
 	parede_quarto_rasgada = { caixa = { 10.0, 12.0, 0.75 }, pivo = "modulo", partes = {}, colisao = "parede", estrago = {} },
 	guarda_roupa_fundo = { caixa = { 5.0, 9.0, 3.5 }, pivo = "chao", partes = { "Corpo", "PortaE", "PortaD", "Fundo" }, colisao = "armario", estrago = {} },

@@ -85,15 +85,15 @@
    "base": "Plaster",
    "studs": 5,
    "padrao": "Organic",
-   "cor": 112454398936324,
-   "normal": 116654528821729,
+   "cor": 116109014309700,
+   "normal": 119522175803151,
    "rugosidade": 84180795557786,
    "metal": null,
    "alfa": false,
    "tom": [
-    118,
-    103,
-    80
+    140,
+    125,
+    101
    ]
   },
   "azulejo_branco": {

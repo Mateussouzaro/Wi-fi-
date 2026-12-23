@@ -101,7 +101,8 @@ def revela(arq, nevoa=None, expo=1.0, brilho=1.0, voltas=5):
         im = im * (1 - m) + np.array(nevoa[0], np.float32) * m
     im = im * expo
     h = im.shape[0]
-    b = np.minimum(np.maximum(im - .9, 0), 6)
+    mx = im.max(-1, keepdims=True)
+    b = im * np.clip(mx - .9, 0, 6) / np.maximum(mx, 1e-6)  # o brilho guarda a cor da lâmpada
     im = im + brilho * (.30 * g(b, (h / 200, h / 200, 0)) + .28 * g(b, (h / 45, h / 45, 0)) + .22 * g(b, (h / 13, h / 13, 0)))
     x = np.maximum(im, 0)
     x = (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14)  # curva de filme (ACES aproximada)

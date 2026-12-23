@@ -107,9 +107,15 @@ def reboco_podre():
     k = carrega("PaintedPlaster016")
     s = carrega("cracked_concrete_wall")
     caiado = nivel(np.abs(k[..., 0] - k[..., 2]), 0.16, 0.07) * nivel(lum(k), 0.42, 0.58)
-    cor = mist(k * np.array([0.62, 0.55, 0.50]), tinge(s, hexa("#A99878"), 0.9), caiado)
-    cor = cor * (1 - 0.40 * nivel(ruido(61, 1.8, 3, 60), 0.5, 1.0))[..., None]
-    n = soma_normal(forca_normal(vetor(carrega("PaintedPlaster016", "NormalGL")), 1.15), vetor(carrega("cracked_concrete_wall", "NormalGL")), 0.35)
+    inteiro = nivel(ruido(63, 1.5, 2, 9) + 0.16 * (ruido(64, 1.6, 12, 90) - 0.5), 0.46, 0.50)  # onde o reboco resiste: poucas falhas grandes, sem virar camuflagem
+    caiado = np.maximum(caiado, inteiro)
+    tij = mist(k, lum(k)[..., None] * np.ones(3), 0.30) * np.array([1.00, 0.84, 0.74]) + 0.045
+    cor = mist(tij, tinge(s, hexa("#9C8E74"), 0.9), caiado)
+    beira = np.clip(desfoca(caiado, 5) - caiado, 0, 1)  # sombra do degrau sobre o tijolo
+    cor = cor * (1 - 0.55 * beira - 0.34 * nivel(ruido(61, 1.8, 3, 60), 0.5, 1.0))[..., None]
+    nt, nr = forca_normal(vetor(carrega("PaintedPlaster016", "NormalGL")), 1.15), vetor(carrega("cracked_concrete_wall", "NormalGL"))
+    n = mist(soma_normal(nt, nr, 0.35), nr, inteiro)
+    n = soma_normal(n / np.linalg.norm(n, axis=-1, keepdims=True), normal_altura(1.6 * desfoca(caiado, 1.5), 0.6), 0.8)
     return res(cor, n, 0.90 + 0.08 * (ruido(62) - 0.5))
 
 
