@@ -296,13 +296,13 @@ def ladrilho_saguao():
     oy, ox = r.integers(0, N, 80)[t], r.integers(0, N, 80)[t]
     iy, ix = (y.astype(int) + oy) % N, (x.astype(int) + ox) % N
     cp = M["Marble016"][iy, ix] * 0.62 + 0.012
-    cm = tinge(M["Marble014"], hexa("#B9AB8C"), 1.2, 0.4)[iy, ix]
+    cm = tinge(M["Marble014"], hexa("#BBB2A0"), 1.2, 0.4)[iy, ix]
     cor = np.where(preto[..., None], cp, cm) * r.uniform(0.86, 1.08, 80)[t][..., None]
     junta = 1 - nivel(d + 1.6 * (ruido(162, 1.0, 20, 300) - 0.5), 1.6, 3.4)
     lasca = nivel(ruido(163, 1.5, 6, 140), 0.72, 0.80) * (1 - nivel(d, 5, 17))
     craq = (1 - nivel(np.abs(ruido(164, 1.35, 3, 80) - 0.5), 0.0015, 0.008)) * nivel(ruido(165, 2.3, 1, 9), 0.62, 0.78)
     suj = nivel(ruido(166, 1.9, 1, 120), 0.35, 0.95)
-    cor = cor * (1 - 0.5 * suj[..., None] * np.array([0.72, 0.88, 1.05]))
+    cor = cor * (1 - 0.5 * suj[..., None] * np.array([0.80, 0.88, 0.98]))
     cor = mist(cor, np.array([0.085, 0.07, 0.055]), np.clip(junta + 0.75 * craq, 0, 1))
     cor = mist(cor, np.array([0.34, 0.30, 0.25]), lasca * 0.8)
     inc = r.normal(0, 0.012, (80, 2))[t]  # cada pedra assentada um pouco torta: o reflexo quebra
@@ -387,7 +387,7 @@ def teto_gesso():
 @material("Wood", 10)
 def teto_madeira():
     c = carrega("dark_paneled_wood")
-    cor = tinge(c, hexa("#4A2D1E"), 0.85, 0.15) * (0.75 + 0.45 * ruido(221, 1.8, 1, 200))[..., None]
+    cor = tinge(c, hexa("#47352A"), 0.85, 0.15) * (0.75 + 0.45 * ruido(221, 1.8, 1, 200))[..., None]
     ao = carrega("dark_paneled_wood", "AmbientOcclusion")
     return res(cor * (0.35 + 0.65 * ao)[..., None], vetor(carrega("dark_paneled_wood", "NormalGL")), np.clip(carrega("dark_paneled_wood", "Roughness") * 0.8 + 0.18, 0.25, 0.95))
 
@@ -409,7 +409,7 @@ def polir(cor, seed, forca=0.3):
 def mogno():
     c = carrega("wood_table_worn")
     f = carrega("Wood067")
-    cor = tinge(c, hexa("#46291C"), 1.05, 0.06) * (0.62 + 0.38 * np.clip(lum(f) / lum(f).mean(), 0.3, 2.0))[..., None]
+    cor = tinge(c, hexa("#48352A"), 1.05, 0.06) * (0.62 + 0.38 * np.clip(lum(f) / lum(f).mean(), 0.3, 2.0))[..., None]
     fosco = nivel(ruido(241, 1.6, 4, 200), 0.45, 1.0)
     cor = mist(cor, cor * 0.60 + np.array([0.165, 0.130, 0.105]) * 0.40, fosco * 0.35)
     rug = np.clip(carrega("wood_table_worn", "Roughness") * 0.55 + 0.12 + 0.28 * fosco, 0.2, 0.9)
@@ -441,7 +441,7 @@ def madeira_pintada():
 @material("Metal", 4, "Organic")
 def latao():
     c = carrega("Metal007")
-    cor = tinge(c, hexa("#BC8C48"), 0.8, 0.2)
+    cor = tinge(c, hexa("#B08E5C"), 0.8, 0.2)
     az = nivel(ruido(271, 1.5, 4, 220), 0.48, 1.0)
     cor = mist(cor, np.array([0.21, 0.165, 0.095]), az * 0.78)
     verde = nivel(ruido(272, 1.6, 4, 200), 0.84, 0.95)
@@ -541,7 +541,7 @@ def couro():
 @material("Marble", 5, "Organic")
 def marmore():
     c = carrega("Marble014")
-    cor = polir(tinge(c, hexa("#B4A486"), 1.3, 0.35), 351, 0.20)
+    cor = polir(tinge(c, hexa("#B6AB96"), 1.3, 0.35), 351, 0.20)
     return res(cor, normal_altura(0.25 * ruido(352, 1.5, 4, 200), 0.6), 0.22 + 0.32 * nivel(ruido(353, 1.8, 1, 120), 0.4, 0.95))
 
 
@@ -588,6 +588,49 @@ def lona():
     c = carrega("Fabric066")
     cor = polir(tinge(c, hexa("#8D826B"), 1.3), 401, 0.35)
     return res(cor, forca_normal(vetor(carrega("Fabric066", "NormalGL")), 1.2), 0.94 + 0 * lum(c))
+
+
+@material("Fabric", 4)
+def linho():
+    """Linho adamascado do hotel (toalhas, lençóis, guardanapos): branco velho, desenho tom sobre tom, vinco de ferro e mancha de umidade."""
+    trama = lum(carrega("Fabric066"))
+    trama = trama / trama.mean()
+    fig = desfoca(pd.damasco(), 1.0)
+    cor = hexa("#D3C8AF")[None, None] * (0.72 + 0.28 * trama)[..., None]
+    gasto = nivel(ruido(701, 1.9, 2, 120), 0.25, 0.95)
+    cor = mist(cor, cor * np.array([1.10, 1.10, 1.09]), fig * (1 - 0.6 * gasto))
+    u = ruido(702, 2.0, 1, 34)  # lavado muitas vezes: amarelo em nuvem, auréola na borda da mancha
+    cor = cor * (1 - 0.15 * nivel(u, 0.45, 0.98)[..., None] * np.array([0.55, 0.85, 1.30]))
+    m = ruido(703, 2.1, 3, 46)
+    anel = 0.60 * np.exp(-((m - 0.84) / 0.012) ** 2) + 0.30 * nivel(m, 0.83, 0.98)
+    cor = cor * (1 - 0.26 * np.clip(anel, 0, 1)[..., None] * np.array([0.65, 0.90, 1.20]))
+    y, x = np.mgrid[0:N, 0:N] + 0.5
+    h = 0
+    for d, k in ((np.abs((x + 9 * (ruido(704, 2.2, 1, 12) - 0.5)) % N - N / 2), 1.0), (np.abs((y + 9 * (ruido(705, 2.2, 1, 12) - 0.5)) % N - N / 2), 0.8)):
+        v = np.exp(-(d / 5.0) ** 2) * k
+        h = h + 9 * v
+        cor = cor * (1 - 0.10 * np.exp(-((d - 7) / 4.0) ** 2) * k)[..., None]
+    n = soma_normal(normal_altura(h + 26 * ruido(706, 2.6, 2, 22) + 0.9 * fig, 0.42), forca_normal(vetor(carrega("Fabric066", "NormalGL")), 0.7), 1.0)
+    return res(cor * (0.90 + 0.14 * ruido(707, 1.6, 2, 160))[..., None], n, 0.93 - 0.20 * fig * (1 - 0.5 * gasto))
+
+
+@material("Metal", 5, "Organic")
+def inox():
+    """Aço inox de cozinha: escovado na horizontal, riscado de uso, com escorridos secos e filme de gordura."""
+    fio = 0.6 * ruido(711, 0.2, 4, 512, ax=60) + 0.4 * ruido(712, 0.6, 2, 400, ax=22)
+    risco = nivel(ruido(713, 0.3, 30, 512, ax=9, ay=1), 0.965, 1.0) * nivel(ruido(714, 1.8, 2, 30), 0.35, 0.8)
+    cor = hexa("#A6A8A5")[None, None] * (0.86 + 0.24 * fio)[..., None]
+    gord = nivel(ruido(715, 1.9, 1, 90), 0.42, 0.98)
+    esc = nivel(ruido(716, 1.2, 3, 400, ay=9), 0.62, 1.0) * nivel(ruido(717, 2.0, 1, 14), 0.40, 0.85)  # escorrido vertical
+    g = np.clip(0.50 * gord + 0.85 * esc, 0, 1)
+    cor = mist(cor, hexa("#5B4C36")[None, None] * (0.75 + 0.5 * fio)[..., None], 0.50 * g)
+    p = ruido(718, 1.0, 26, 90)
+    pinta = nivel(p, 0.90, 0.95) * (1 - 0.8 * nivel(p, 0.955, 0.985)) * nivel(ruido(719, 1.8, 1, 16), 0.45, 0.8)  # gota seca: só a borda
+    cor = mist(cor, hexa("#C9C3B4"), 0.45 * pinta)
+    cor = mist(cor, hexa("#D5D6D2"), 0.55 * risco)
+    h = 1.1 * fio - 1.8 * risco + 34 * ruido(720, 2.8, 1, 9)
+    rug = 0.27 + 0.13 * fio + 0.34 * g + 0.18 * pinta - 0.05 * risco
+    return res(cor, normal_altura(h, 0.34), rug, 1 - 0.55 * g - 0.3 * pinta)
 
 
 @material("Carpet", 14)

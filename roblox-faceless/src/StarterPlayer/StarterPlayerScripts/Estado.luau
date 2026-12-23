@@ -68,7 +68,7 @@ function E.passo()
 end
 
 local NIVEIS = { "baixa", "media", "alta", "ultra" }
-local rebaixo, lento, folga = 0, 0, 0 -- o automático desce um nível quando o aparelho engasga
+local rebaixo, lento, folga, solto, espera, voltas = 0, 0, 0, 0, 0, 0 -- o automático desce um nível quando o aparelho engasga
 --- números da qualidade gráfica em uso -> Config.QUALIDADE[nome], nome
 function E.qualidade()
 	local n = E.config.qualidade
@@ -78,16 +78,26 @@ function E.qualidade()
 	end
 	return Config.QUALIDADE[n], n
 end
---- mede a fluidez (só no automático): 6 s seguidos abaixo de QUADROS_MIN baixam um nível; nunca sobe sozinho no meio da partida
+--- mede a fluidez (só no automático): 6 s seguidos abaixo de QUADROS_MIN baixam um nível. O começo, com o hotel ainda baixando, não conta;
+--- se depois o aparelho sobra por um bom tempo, volta um nível (Config.QUADROS)
 function E.medir(dt)
-	if E.config.qualidade ~= "auto" or dt > 0.5 then return end
+	if E.config.qualidade ~= "auto" or dt > 0.5 or not game:IsLoaded() then return end
+	espera = espera + dt
+	if espera < Config.QUADROS.ESPERA then return end
 	folga = folga + (dt - folga) * math.min(1, dt)
 	lento = folga > 1 / Config.QUADROS_MIN and lento + dt or 0
 	if lento > 6 and rebaixo < 2 then
-		rebaixo, lento, folga = rebaixo + 1, 0, 0
+		rebaixo, lento, folga, solto = rebaixo + 1, 0, 0, 0
+		E.avisar("config")
+	end
+	solto = rebaixo > 0 and voltas < Config.QUADROS.VOLTAS and folga > 0 and folga < 1 / Config.QUADROS.BOM and solto + dt or 0
+	if solto > Config.QUADROS.SUBIR then
+		rebaixo, voltas, lento, folga, solto = rebaixo - 1, voltas + 1, 0, 0, 0
 		E.avisar("config")
 	end
 end
+--- zera a medida de fluidez (testes)
+function E._reiniciarMedida() rebaixo, lento, folga, solto, espera, voltas = 0, 0, 0, 0, 0, 0 end
 
 function E.receberResumo(r)
 	E.resumo = r

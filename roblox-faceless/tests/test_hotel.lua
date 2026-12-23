@@ -216,5 +216,36 @@ if next(Materiais.decalques) then
 		for _, m in ipairs(plano) do if m.sala == a.id and m.chave == "sombra_canto" then s1 = true end end
 		check(s1 or a.id == "rampa", "sombra de quina em " .. a.id)
 	end
+	-- a sombra embaixo do móvel vale em qualquer qualidade: no celular as luzes não fazem sombra e ele parecia solto no chão
+	local n = 0
+	for _, m in ipairs(plano) do
+		if m.chave == "sombra_movel" then
+			n = n + 1
+			check(m.nivel == 1, "sombra do móvel sempre à vista em " .. m.sala)
+		end
+	end
+	check(n >= 30, "móveis com sombra no chão: " .. n)
+end
+-- cada janela mostra a noite lá fora, e vizinhas não mostram o mesmo pedaço
+do
+	local n, vistas, tipos = 0, 0, {}
+	for _, m in ipairs(H.pasta:GetDescendants()) do
+		if m:IsA("Model") and m:GetAttribute("Peca") == "janela" then
+			n = n + 1
+			for _, p in ipairs(m:GetChildren()) do
+				local g = p:FindFirstChild("Noite")
+				if g then
+					vistas = vistas + 1
+					check(g.LightInfluence == 0 and g.Vista.Image ~= "", "a vista acende sozinha")
+					local x0, x1 = g.Vista.ImageRectOffset.X, g.Vista.ImageRectOffset.X + g.Vista.ImageRectSize.X
+					check(math.min(x0, x1) >= 0 and math.max(x0, x1) <= 1024, "recorte dentro do panorama")
+					tipos[x0 .. "/" .. x1] = true
+				end
+			end
+		end
+	end
+	local t = 0
+	for _ in pairs(tipos) do t = t + 1 end
+	check(n > 3 and vistas == n and t >= 3, "janelas " .. n .. ", vistas " .. vistas .. ", recortes " .. t)
 end
 FIM()

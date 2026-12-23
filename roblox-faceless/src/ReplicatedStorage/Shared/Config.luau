@@ -157,24 +157,27 @@ Config.SOM = {
 
 -- qualidade gráfica: luzes acesas, quantas com sombra, distância das luzes, nível dos decalques, efeitos de tela
 Config.QUALIDADE = {
-	baixa = { luzes = 10, sombras = 1, dist = 60, marcas = 1, efeitos = 0, neblina = 1.15 },
+	baixa = { luzes = 14, sombras = 1, dist = 60, marcas = 1, efeitos = 0, neblina = 1.15 },
 	media = { luzes = 18, sombras = 3, dist = 80, marcas = 2, efeitos = 1, neblina = 1 },
 	alta = { luzes = 30, sombras = 6, dist = 110, marcas = 3, efeitos = 2, neblina = 1 },
 	ultra = { luzes = 48, sombras = 10, dist = 150, marcas = 3, efeitos = 3, neblina = 1 },
 }
 Config.QUADROS_MIN = 27 -- por segundo: abaixo disto por 6 s a qualidade automática desce um nível
+-- ESPERA = segundos, depois de o lugar carregar, que não contam (todo celular engasga enquanto baixa o hotel); acima de BOM por SUBIR s volta um nível, VOLTAS vezes no máximo
+Config.QUADROS = { ESPERA = 20, BOM = 48, SUBIR = 20, VOLTAS = 2 }
 Config.QUALIDADE_PADRAO = { toque = "media", mesa = "alta" }
+Config.BRILHO = 1.6 -- exposição entre o mínimo e o máximo da barra "Brilho" (o meio é a luz como foi desenhada)
 
 Config.AMBIENTE = {
-	Ambient = { 9, 10, 14 }, OutdoorAmbient = { 16, 20, 30 }, Brightness = 0.6, ClockTime = 0.4, Exposicao = -0.1, Difusa = 0.12, Especular = 0.9,
+	Ambient = { 18, 20, 27 }, OutdoorAmbient = { 22, 27, 38 }, Brightness = 0.6, ClockTime = 0.4, Exposicao = 0, Difusa = 0.16, Especular = 0.9,
 	Atmosfera = { Density = 0.36, Offset = 0.1, Color = { 62, 62, 74 }, Decay = { 26, 24, 32 }, Haze = 2.1, Glare = 0 },
-	Cor = { Contrast = 0.12, Saturation = -0.12, Brightness = -0.01, Tint = { 255, 240, 224 } }, Bloom = { Intensity = 0.55, Size = 26, Threshold = 1.35 },
+	Cor = { Contrast = 0.04, Saturation = -0.2, Brightness = 0, Tint = { 252, 248, 244 } }, Bloom = { Intensity = 0.55, Size = 26, Threshold = 1.35 },
 }
 
 -- o lobby ainda tem luz: só o que muda em relação à noite do hotel
 Config.AMBIENTE_LOBBY = {
-	Ambient = { 26, 21, 17 }, Exposicao = 0.1, Difusa = 0.2, Atmosfera = { Density = 0.22, Offset = 0.1, Color = { 78, 66, 54 }, Decay = { 40, 32, 26 }, Haze = 1.4, Glare = 0 },
-	Cor = { Contrast = 0.1, Saturation = -0.04, Brightness = 0, Tint = { 255, 238, 214 } },
+	Ambient = { 44, 46, 58 }, Exposicao = -0.1, Difusa = 0.2, Atmosfera = { Density = 0.22, Offset = 0.1, Color = { 72, 67, 64 }, Decay = { 38, 35, 34 }, Haze = 1.4, Glare = 0 },
+	Cor = { Contrast = 0.02, Saturation = -0.22, Brightness = 0, Tint = { 255, 246, 236 } },
 }
 
 -- o que cada aparelho mostra do hotel: ambientes fora de vista somem depois de ESPERA s, no máximo POR_QUADRO partes por quadro

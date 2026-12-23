@@ -1,5 +1,6 @@
 -- Despeja o hotel como o servidor monta (peças do kit, blocos, marcas, luzes, ambientes), uma coisa por linha, para foto_lugar.py.
 --   node tests/run_t.js tools/modelagem/foto_lugar.lua > saida.txt        (na pasta do jogo, depois de tests/converter.sh)
+--   o lobby: node tests/run_t.js tools/modelagem/foto_lobby.lua > saida.txt
 -- Story: FACELESS-KIT
 dofile("tests/comum.lua")
 dofile("tests/kit_falso.lua")
@@ -10,16 +11,18 @@ Modelos.criar = function(chave, cf, pai, o)
 	if m and Modelos.molde(chave, o and o.e, o and o.revest) then reg[m] = { chave = chave, o = o or {} } end
 	return m
 end
-local P = Planta.montar()
-local H = require(MODS.Hotel).construir(workspace, { exterior = true })
-local I = require(MODS.Itens).criar(H, function() end)
-I.chave(1)
-local q = {}
-for quarto in pairs(P.dados.FUSIVEIS) do table.insert(q, quarto) end
-table.sort(q)
-for i = 1, math.min(3, #q) do I.fusivel(i, { quarto = q[i], ponto = 1 }) end
-local n = 0
-I.baterias(4, function() n = (n + 0.37) % 1 return n end)
+local P = Planta.montar(LOBBY and require(SHARED.LobbyDados))
+local H = require(MODS.Hotel).construir(workspace, LOBBY and { planta = P, decalques = require(SHARED.Config).LOBBY.DECALQUES } or { exterior = true })
+if not LOBBY then
+	local I = require(MODS.Itens).criar(H, function() end)
+	I.chave(1)
+	local q = {}
+	for quarto in pairs(P.dados.FUSIVEIS) do table.insert(q, quarto) end
+	table.sort(q)
+	for i = 1, math.min(3, #q) do I.fusivel(i, { quarto = q[i], ponto = 1 }) end
+	local n = 0
+	I.baterias(4, function() n = (n + 0.37) % 1 return n end)
+end
 
 local function matriz(c)
 	local r, u, f, p = c.RightVector, c.UpVector, c.LookVector, c.Position
@@ -38,9 +41,9 @@ local function ponto(lista, i, q)
 	local x, y, z = Planta.ponto(q)
 	print("I", lista, i, x, y, z)
 end
-for i, q in ipairs(P.dados.CHAVE) do ponto("CHAVE", i, q) end
-for i, q in ipairs(P.dados.BATERIAS) do ponto("BATERIAS", i, q) end
-for quarto, l in pairs(P.dados.FUSIVEIS) do for i, q in ipairs(l) do ponto("FUSIVEIS." .. quarto, i, q) end end
+for i, q in ipairs(P.dados.CHAVE or {}) do ponto("CHAVE", i, q) end
+for i, q in ipairs(P.dados.BATERIAS or {}) do ponto("BATERIAS", i, q) end
+for quarto, l in pairs(P.dados.FUSIVEIS or {}) do for i, q in ipairs(l) do ponto("FUSIVEIS." .. quarto, i, q) end end
 for _, a in ipairs(P.ambientes) do print("A", a.id, a.x0, a.z0, a.x1, a.z1, a.y, a.alt) end
 for m, r in pairs(reg) do
 	if m:IsDescendantOf(workspace) then

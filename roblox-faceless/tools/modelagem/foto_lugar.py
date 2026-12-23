@@ -4,7 +4,9 @@ node tests/run_t.js tools/modelagem/foto_lugar.lua > d.txt
 blender -b -t 2 --python tools/modelagem/foto_lugar.py -- d.txt pasta <vista|todas> ... [--tam 480x270] [--am 12] [--luz sim|nao] [--parte 1/2]
 Vista = nome de um ambiente (câmera automática na altura dos olhos), de VISTAS, "planta:<y>" (de cima, sem teto) ou
 "nome=x,y,z>x,y,z" em coordenadas do Roblox. --luz nao = apagão: só emergência e a lanterna do jogador.
-Aproximação: a luz do Blender cai com o quadrado da distância; a do Roblox some no alcance. Story: FACELESS-KIT
+Aproximação: a luz do Blender cai com o quadrado da distância; a do Roblox some no alcance.
+--celular lobby|jogo [--luzes 14] = como o telefone mostra (celular.py): luzes do Roblox sem sombra, só as N mais próximas, e a cor da tela.
+--fov 70 = câmera do Roblox (graus na vertical) em vez de --lente. Story: FACELESS-KIT
 """
 import json
 import math
@@ -166,10 +168,27 @@ def cena(arq, d, acesa, w=640, h=360, am=16, expo=None, fios=2):
     V.S.view_settings.exposure = expo if expo is not None else (.9 if acesa else 1.2)
 
 
-def luzes(d, acesa, olho, raio=75, salas=None):
-    """Só as luzes que podem chegar à câmera: as da mesma sala e as próximas do mesmo andar. O resto só daria chuvisco."""
+def limpa_luzes():
     for o in [o for o in bpy.data.objects if o.type == "LIGHT"]:
         bpy.data.objects.remove(o)
+
+
+def luzes_celular(d, acesa, olho, quantas, cam=None):
+    """As N luzes que o jogo escolheria: as mais próximas, com desconto para as de alcance grande. Lista para celular.ilumina."""
+    t = {}
+    for tipo, pos, dir_, cor, brilho, alc, ang, circ, sala, falha, peca in d["L"]:
+        if circ in ("farol", "carro") or falha == "falha" or circ == "emergencia" and acesa or circ not in ("emergencia", "sempre") and not acesa:
+            continue
+        p = bl(list(map(float, pos.split())))
+        spot = tipo == "SpotLight"
+        t.setdefault((pos, peca), []).append(((p - olho).length - float(alc) * .6, (spot, tuple(p), tuple(bl(list(map(float, dir_.split()))).normalized()) if spot else None, V.linear(cor), float(brilho), float(alc), float(ang) if spot else 0)))
+    t = sorted((min(x[0] for x in g), i, [x[1] for x in g]) for i, g in enumerate(t.values()))  # os anéis vão com a lâmpada deles
+    return [x for _, _, g in t[:quantas] for x in g]
+
+
+def luzes(d, acesa, olho, raio=75, salas=None):
+    """Só as luzes que podem chegar à câmera: as da mesma sala e as próximas do mesmo andar. O resto só daria chuvisco."""
+    limpa_luzes()
     n = 0
     for tipo, pos, dir_, cor, brilho, alc, ang, circ, sala, falha, peca in d["L"]:
         p, alc, brilho = bl(list(map(float, pos.split()))), float(alc), float(brilho)
@@ -184,6 +203,21 @@ def luzes(d, acesa, olho, raio=75, salas=None):
         o.visible_camera = False  # senão a lâmpada aparece como uma bola branca
         n += 1
     return n
+
+
+def ar_do_jogo(modo, raiz=None):
+    """Ambiente e cor da tela de Config.AMBIENTE, com as mudanças do lobby por cima."""
+    import re
+    s = open(os.path.join(raiz or K.RAIZ, "src/ReplicatedStorage/Shared/Config.luau"), encoding="utf-8").read()
+    r = {}
+    for bloco in ("AMBIENTE", "AMBIENTE_LOBBY")[:2 if modo == "lobby" else 1]:
+        b = s[s.index("Config." + bloco + " = {"):][:900].split("\n}")[0]
+        for k, ex in (("ambiente", r"\bAmbient = \{([^}]*)\}"), ("tinta", r"Tint = \{([^}]*)\}"), ("saturacao", r"Saturation = ([-\d.]+)"), ("exposicao", r"Exposicao = ([-\d.]+)"),
+                      ("contraste", r"Contrast = ([-\d.]+)")):
+            m = re.search(ex, b)
+            if m:
+                r[k] = [float(x) for x in m.group(1).split(",")] if "," in m.group(1) else float(m.group(1))
+    return r
 
 
 def cantos(a):
@@ -227,6 +261,13 @@ if __name__ == "__main__":
     quais = quais[i - 1::n]
     os.makedirs(pos[1], exist_ok=True)
     cena(pos[0], d, acesa, w, h, int(op("--am", 12)), float(op("--expo", ".9" if acesa else "1.2")), int(op("--fios", 2)))
+    modo = op("--celular", None)
+    if modo:
+        import celular as CEL
+        import numpy as np
+        CEL.prepara(V.S, int(op("--am", 6)))
+        V.S.render.resolution_x, V.S.render.resolution_y = 2 * w, 2 * h
+        AR = json.loads(op("--ar", "null")) or ar_do_jogo(modo, op("--config", None))
     for q in quais:
         nome, orto = q.replace(":", "_"), None
         for o in bpy.data.objects:
@@ -247,11 +288,19 @@ if __name__ == "__main__":
             p, t = melhor(amb[q])
         P, T = bl(p), bl(t)
         dentro = {x[0] for x in d["A"] if float(x[1]) <= p[0] <= float(x[3]) and float(x[2]) <= p[2] <= float(x[4]) and float(x[5]) - 1 <= p[1] <= float(x[5]) + float(x[6])}
-        nl = luzes(d, acesa, P, 200 if orto else 75, None if orto else dentro)
+        lc = luzes_celular(d, acesa, P, int(op("--luzes", 14))) if modo else None
+        nl = len(lc) if modo else luzes(d, acesa, P, 200 if orto else 75, None if orto else dentro)
         V.camera(P, T, float(op("--lente", 18)), orto)
-        if not acesa and not orto:  # a lanterna do jogador
+        if "--fov" in a:
+            V.S.camera.data.sensor_fit, V.S.camera.data.angle = "VERTICAL", math.radians(float(op("--fov", 70)))
+        if not acesa and not orto and not modo:  # a lanterna do jogador
             u = (T - P).normalized()
             V.luz("SPOT", P + Vector((0, 0, -.8)) + u * .4, 5200, (1, .93, .80), T, .08, 46)
         V.S.render.filepath = os.path.abspath(os.path.join(pos[1], nome + ".png"))
         bpy.ops.render.render(write_still=True)
+        if modo:
+            g = CEL.le_camadas(V.S)
+            if "--guarda" in a:  # para testar cor e brilho sem outro render
+                np.savez_compressed(os.path.join(pos[1], nome + ".npz"), olho=np.array(P), luzes=np.array(lc, dtype=object), **g)
+            CEL.grava(CEL.tela(g, tuple(P), lc, AR), V.S.render.filepath)
         print("FOTO", nome, "de", [round(v, 1) for v in p], "luzes", nl, flush=True)

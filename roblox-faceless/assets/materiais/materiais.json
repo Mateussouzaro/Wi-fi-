@@ -245,15 +245,15 @@
    "base": "Marble",
    "studs": 5,
    "padrao": "Regular",
-   "cor": 122891380507955,
+   "cor": 135361468949553,
    "normal": 73205464567175,
    "rugosidade": 133508904871638,
    "metal": null,
    "alfa": false,
    "tom": [
-    100,
-    90,
-    72
+    99,
+    93,
+    80
    ]
   },
   "ladrilho_banheiro": {
@@ -341,15 +341,15 @@
    "base": "Wood",
    "studs": 10,
    "padrao": "Regular",
-   "cor": 103290364166827,
+   "cor": 119660227119830,
    "normal": 102198800283405,
    "rugosidade": 122821576248263,
    "metal": null,
    "alfa": false,
    "tom": [
-    68,
-    40,
-    26
+    66,
+    47,
+    36
    ]
   },
   "teto_ondulado": {
@@ -373,15 +373,15 @@
    "base": "Wood",
    "studs": 4,
    "padrao": "Regular",
-   "cor": 109462580800913,
+   "cor": 120184892498098,
    "normal": 135114141968349,
    "rugosidade": 133271641740442,
    "metal": null,
    "alfa": false,
    "tom": [
-    71,
-    40,
-    26
+    73,
+    52,
+    40
    ]
   },
   "madeira_velha": {
@@ -421,15 +421,15 @@
    "base": "Metal",
    "studs": 4,
    "padrao": "Organic",
-   "cor": 126368029927623,
+   "cor": 95349543143250,
    "normal": 106207937265566,
    "rugosidade": 125566217541270,
    "metal": 94176552638961,
    "alfa": false,
    "tom": [
-    177,
-    127,
-    53
+    167,
+    128,
+    70
    ]
   },
   "ferro": {
@@ -549,15 +549,15 @@
    "base": "Marble",
    "studs": 5,
    "padrao": "Organic",
-   "cor": 136519749833843,
+   "cor": 96337990393086,
    "normal": 122852901548668,
    "rugosidade": 98658349627591,
    "metal": null,
    "alfa": false,
    "tom": [
-    177,
-    158,
-    122
+    179,
+    164,
+    138
    ]
   },
   "porcelana": {
@@ -638,6 +638,38 @@
     133,
     123,
     101
+   ]
+  },
+  "linho": {
+   "nome": "FL_Linho",
+   "base": "Fabric",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 94646923099889,
+   "normal": 78410683561704,
+   "rugosidade": 99037132043242,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    201,
+    188,
+    161
+   ]
+  },
+  "inox": {
+   "nome": "FL_Inox",
+   "base": "Metal",
+   "studs": 5,
+   "padrao": "Organic",
+   "cor": 90580744173337,
+   "normal": 80704726335134,
+   "rugosidade": 85381591549965,
+   "metal": 97468166452215,
+   "alfa": false,
+   "tom": [
+    158,
+    159,
+    155
    ]
   },
   "tapete_saguao": {

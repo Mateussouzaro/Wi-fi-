@@ -232,8 +232,8 @@ function Marcas.planejar(P, cfg)
 			local d = tem(TROCA[o.chave])
 			local e = (o.chave == "jornais" and 0.9 or 1.15) * o.esc
 			table.insert(lista, { chave = TROCA[o.chave], x = o.x, y = o.y + 0.045, z = o.z, n = { 0, 1, 0 }, u = u, larg = d.largura * e, alt = d.altura * e, nivel = 1, sala = o.amb, onde = "piso", item = o.chave })
-		elseif tem("sombra_movel") and o.pivo == "chao" and not o.pai and not o.estrutura and o.colisao ~= "nenhuma" and o.L * o.F > 5 and o.y == P.porId[o.amb].y then
-			table.insert(lista, { chave = "sombra_movel", x = o.x, y = o.y + 0.04, z = o.z, n = { 0, 1, 0 }, u = u, larg = o.L + 1.8, alt = o.F + 1.8, nivel = 2, sala = o.amb, onde = "piso", sombra = true })
+		elseif tem("sombra_movel") and o.pivo == "chao" and not o.pai and not o.estrutura and o.colisao ~= "nenhuma" and o.L * o.F > 3 and o.y == P.porId[o.amb].y then
+			table.insert(lista, { chave = "sombra_movel", x = o.x, y = o.y + 0.04, z = o.z, n = { 0, 1, 0 }, u = u, larg = o.L + 1.8, alt = o.F + 1.8, nivel = 1, sala = o.amb, onde = "piso", sombra = true })
 		end
 	end
 	return lista

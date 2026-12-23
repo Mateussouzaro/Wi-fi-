@@ -27,13 +27,13 @@ function R.brilho(modo, t, s, reduzir)
 	return 1
 end
 
---- escolhe as luzes que ficam ligadas. lista = { { pos, alcance, sombra, visivel (bool) } }; q = Config.QUALIDADE[...]
+--- escolhe as luzes que ficam ligadas. lista = { { pos, alcance, sombra, visivel (bool), pri (studs de vantagem, nil = 0) } }; q = Config.QUALIDADE[...]
 --- -> { [índice] = "luz" | "sombra" } (as mais próximas; luz grande vale como se estivesse mais perto)
 function R.escolher(lista, cam, q)
 	local t = {}
 	for i, l in ipairs(lista) do
 		if l.visivel then
-			local d = (l.pos - cam).Magnitude - (l.alcance or 0) * 0.6
+			local d = (l.pos - cam).Magnitude - (l.alcance or 0) * 0.6 - (l.pri or 0)
 			if d <= q.dist then table.insert(t, { i = i, d = d }) end
 		end
 	end

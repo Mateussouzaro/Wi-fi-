@@ -469,6 +469,26 @@
 "mod": "Approved",
 "sha": "3a1521428dab09c1"
 },
+"inox_cor.png": {
+"id": 90580744173337,
+"mod": "Reviewing",
+"sha": "2d8eca01bce8fd1a"
+},
+"inox_metal.png": {
+"id": 97468166452215,
+"mod": "Reviewing",
+"sha": "ec7d909301a6f890"
+},
+"inox_normal.png": {
+"id": 80704726335134,
+"mod": "Reviewing",
+"sha": "2de86311dd1d6900"
+},
+"inox_rugosidade.png": {
+"id": 85381591549965,
+"mod": "Reviewing",
+"sha": "8d94369b8ea3d8d6"
+},
 "ladrilho_banheiro_cor.png": {
 "id": 97372644587823,
 "mod": "Reviewing",
@@ -485,9 +505,9 @@
 "sha": "8226ae7d64b0fa7d"
 },
 "ladrilho_saguao_cor.png": {
-"id": 122891380507955,
+"id": 135361468949553,
 "mod": "Reviewing",
-"sha": "3fd29c33f895b448"
+"sha": "ccc48447f7d8c072"
 },
 "ladrilho_saguao_normal.png": {
 "id": 73205464567175,
@@ -515,9 +535,9 @@
 "sha": "55edf03de5574ddc"
 },
 "latao_cor.png": {
-"id": 126368029927623,
+"id": 95349543143250,
 "mod": "Reviewing",
-"sha": "896d74b1a5e01a44"
+"sha": "9e6073635d1fa41e"
 },
 "latao_metal.png": {
 "id": 94176552638961,
@@ -533,6 +553,21 @@
 "id": 125566217541270,
 "mod": "Reviewing",
 "sha": "e3e6c6bc1c773686"
+},
+"linho_cor.png": {
+"id": 94646923099889,
+"mod": "Reviewing",
+"sha": "166897420b9253f9"
+},
+"linho_normal.png": {
+"id": 78410683561704,
+"mod": "Reviewing",
+"sha": "bd99b08d8d2f5ec7"
+},
+"linho_rugosidade.png": {
+"id": 99037132043242,
+"mod": "Reviewing",
+"sha": "6c4dd5acb4d8462e"
 },
 "lona_cor.png": {
 "id": 93381663551459,
@@ -580,9 +615,9 @@
 "sha": "8e81ed1c15b5a774"
 },
 "marmore_cor.png": {
-"id": 136519749833843,
+"id": 96337990393086,
 "mod": "Reviewing",
-"sha": "dff9d4aa006e14fe"
+"sha": "cc0778205d4f78b8"
 },
 "marmore_normal.png": {
 "id": 122852901548668,
@@ -615,9 +650,9 @@
 "sha": "bc816db72b7c4450"
 },
 "mogno_cor.png": {
-"id": 109462580800913,
+"id": 120184892498098,
 "mod": "Reviewing",
-"sha": "20676b2e697ed85c"
+"sha": "4b65583c3a1a4da7"
 },
 "mogno_normal.png": {
 "id": 135114141968349,
@@ -855,9 +890,9 @@
 "sha": "ac0e9d27d4875357"
 },
 "teto_madeira_cor.png": {
-"id": 103290364166827,
+"id": 119660227119830,
 "mod": "Reviewing",
-"sha": "98e94898ee7196b8"
+"sha": "b7577a6e404910fb"
 },
 "teto_madeira_normal.png": {
 "id": 102198800283405,

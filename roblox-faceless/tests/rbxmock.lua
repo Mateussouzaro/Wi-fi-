@@ -586,6 +586,7 @@ function Inst.Invoke() return true end
 
 -- ---------------------------------------------------------------- the data model
 game = new("DataModel")
+rawget(game, "_p").IsLoaded = function() return true end -- só do jogo: em Sound e ImageLabel IsLoaded é propriedade
 workspace = new("Workspace")
 workspace.Name = "Workspace"
 workspace.Parent = game
