@@ -67,16 +67,16 @@ def veias(c, rng):
     """Random walks on the skin following the limb direction, with forks. Returns points and radii."""
     arv = cKDTree(c.v); pts, rr = [], []
 
-    def anda(p, d, comp, r, prof=0, eixo=None, giro=.55):
+    def anda(p, d, comp, r, prof=0, eixo=None, giro=.55, fino=False):      # fino: both ends fade out
         L, passo, curva, ant = 0, .020, 0.0, None
         while L < comp:
             _, i = arv.query(p); q, n = c.v[i], c.n[i]; alvo = eixo(q) if eixo else d
             curva = curva * .86 + rng.normal(0, giro * .30); d = unit(d * .82 + unit(alvo) * .18); d = unit(d - n * (d @ n)); d = unit(d + np.cross(n, d) * curva * .30)
             
-            for k in ((.2, .4, .6, .8, 1.0) if ant is not None else (1.0,)): pts.append(q if ant is None else ant + (q - ant) * k); rr.append(r * (1 - .5 * L / comp))
+            for k in ((.2, .4, .6, .8, 1.0) if ant is not None else (1.0,)): pts.append(q if ant is None else ant + (q - ant) * k); rr.append(r * (1 - .5 * L / comp) * (min(1, .15 + L / .14) * max(.02, 1 - max(0, (L / comp - .5) / .5) ** 2) if fino else 1))
             ant = q; p = q + d * passo; L += passo
             if prof < 2 and rng.random() < .045:
-                lat = np.cross(n, d) * rng.choice((-1, 1)); anda(q, unit(d + lat * .7), comp * rng.uniform(.3, .55), r * .72, prof + 1, eixo, giro)
+                lat = np.cross(n, d) * rng.choice((-1, 1)); anda(q, unit(d + lat * .7), comp * rng.uniform(.3, .55), r * .72, prof + 1, eixo, giro, fino)
     x = c.v; esc = lambda m: x[rng.choice(np.nonzero(m)[0])]
     for lado, m in ((1, V(1, 1, 1)), (-1, V(-1, 1, 1))):
         no_lado = c.lado == lado; mao_dir = A.HDIR * m; fw = A.FORE.w * m
@@ -91,7 +91,7 @@ def veias(c, rng):
             if pe.any(): anda(esc(pe), V(0, 0, 1), rng.uniform(.6, 1.4), rng.uniform(.008, .011), 0, lambda q: V(0, 0, 1))
         cb = c.em("cabeca") & no_lado & (c.q[:, 2] > 9.05) & (np.abs(c.q[:, 0]) > .28)
         for _ in range(3):
-            if cb.any(): anda(esc(cb), V(0, -.3, 1), rng.uniform(.5, .9), rng.uniform(.0065, .0090), 0, lambda q: V(-lado * .3, -.4, .8), .9)
+            if cb.any(): anda(esc(cb), V(0, -.3, 1), rng.uniform(.5, .9), rng.uniform(.0065, .0090), 0, lambda q: V(-lado * .3, -.4, .8), .9, True)
         nk = c.em("pescoco") & no_lado
         if nk.any(): anda(esc(nk), V(0, .1, 1), .7, .010, 0, lambda q: V(0, .15, 1))
     tr = c.em("coluna") & (c.q[:, 1] > .0) & (c.q[:, 2] < 6.6)
@@ -184,8 +184,9 @@ def deslocar(c, rng):
     # --- veins
     pv, rv = veias(c, rng); ve = np.zeros(N, F)
     if len(pv):
-        dd, i = cKDTree(pv).query(c.v, k=3, distance_upper_bound=.05); i = np.minimum(i, len(rv) - 1); h = np.where(np.isfinite(dd), np.exp(-(dd / (rv[i] * 1.15)) ** 2) * rv[i], 0); j = h.argmax(1); hh = h[np.arange(N), j]
-        d += (hh * .62).astype(F); ve = np.clip(hh / .0085, 0, 1).astype(F)
+        cb = c.em("cabeca"); larg = np.where(cb, 2.3, 1.15)[:, None]      # on the head they lie under the skin: wide, low and soft
+        dd, i = cKDTree(pv).query(c.v, k=3, distance_upper_bound=.05); i = np.minimum(i, len(rv) - 1); h = np.where(np.isfinite(dd), np.exp(-(dd / (rv[i] * larg)) ** 2) * rv[i], 0); j = h.argmax(1); hh = h[np.arange(N), j]
+        d += (hh * np.where(cb, .36, .62)).astype(F); ve = np.clip(hh / np.where(cb, .0125, .0085), 0, 1).astype(F)
     mask["veia"] = ve; return d, mask
 
 

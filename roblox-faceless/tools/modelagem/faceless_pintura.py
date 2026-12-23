@@ -32,6 +32,8 @@ def pele(c, m, d, v, f):
         z = q[:, 2] - F(A.HC[2]); y = q[:, 1] - F(A.HC[1]); ax = np.abs(q[:, 0]); g = cab * sstep(-.72, -.45, z); cor = mix(cor, col(136, 133, 128) * (1 + .30 * n2 + .16 * n3)[:, None], np.clip(.62 - .9 * np.clip(n1, 0, .3), .3, 1) * g)
         cor = mix(cor, col(112, 98, 101), .22 * g * np.exp(-(((ax - .150) / .115) ** 2 + ((z - .035) / .105) ** 2)) * (y > 0)); cor = mix(cor, col(108, 92, 90), .20 * g * np.exp(-(((ax - .205) / .10) ** 2 + ((z + .30) / .15) ** 2)) * (y > 0))
         cor = mix(cor, col(112, 96, 94), .24 * g * np.exp(-(q[:, 0] / .085) ** 2) * sstep(.20, .40, y) * sstep(-.68, -.40, z) * sstep(.62, .34, z) * np.clip(.7 + 1.0 * n3, 0, 1)); cor = mix(cor, col(116, 106, 92), .5 * cab * sstep(.10, -.25, y) * sstep(-.1, .35, n1 + n2 + .1))
+        man = fbm(P * F(1.9), 214, 4) + .16 * n3; cor = mix(cor, col(102, 82, 87), .44 * g * sstep(-.10, .30, man)); cor = mix(cor, col(84, 90, 95), .38 * g * sstep(-.10, .30, -man + .10 * n2))      # livid and bruised patches that still read from far away
+        esco = sstep(.04, .30, fbm(P * np.array([5.2, 5.2, 1.7], F), 215, 4) + .30 * n3) * sstep(.10, .34, ax + .5 * np.abs(y - .2) * (y < .2)); cor = mix(cor, col(66, 56, 49), .30 * g * esco)      # damp dirt that ran down from the crown
     if pes.any(): cor = mix(cor, col(96, 86, 84), .45 * pes)
     # veins, crepe lines, creases
     cor = mix(cor, col(60, 66, 80), .62 * m["veia"] ** .8); cor = mix(cor, col(88, 77, 72), .22 * m["rede"] * (1 - .5 * cab)); cor = mix(cor, col(47, 35, 34), .50 * (1 - .78 * cab) * (np.clip(m["vale"], 0, 1) * np.clip(.75 + 1.1 * n3, .25, 1)) ** 1.1); cor = mix(cor, col(56, 45, 45), .32 * poro ** 1.5)

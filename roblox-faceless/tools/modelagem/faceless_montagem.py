@@ -1,7 +1,7 @@
 """faceless_montagem.py — stage 2 of the game mesh: pieces in world space, folds inside the face, analytic weights (4 influences),
 mirrored left limbs, hidden faces removed, inner cloth faces, loose threads, seam labels. Writes montagem.npz and rig.json.
 Usage: python3 faceless_montagem.py --out=dir            Story: FACELESS-MONSTRO"""
-import os, sys, ctypes as C
+import json, os, sys, ctypes as C
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np
 from scipy.spatial import cKDTree
@@ -121,7 +121,7 @@ def dobras_rosto(cab, Wc, fino=False):
         P = G.reshape(-1, 3); Wd = WW.reshape(-1, NB); f = []
         for i in range(n_u - 1):
             a = i * nv + np.arange(nv - 1); q4 = np.column_stack([a, a + 1, a + nv + 1, a + nv]); f.append(q4 if s > 0 else q4[:, ::-1])
-        f = np.vstack(f); f = np.vstack([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); saida.append(dict(aberto=P, W=Wd, f=f, uv=np.column_stack([np.repeat(np.linspace(0, 1, n_u), nv), np.tile(vv / (len(PERFIL) - 1), n_u)]), lado=s, v_=np.tile(vv, n_u) * np.repeat(np.clip(a_ / .10, 0, 1), nv)))
+        f = np.vstack(f); f = np.vstack([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); saida.append(dict(aberto=P, W=Wd, f=f, uv=np.column_stack([np.repeat(np.linspace(0, 1, n_u), nv), np.tile(vv / (len(PERFIL) - 1), n_u)]), lado=s, borda=P0, v_=np.tile(vv, n_u) * np.repeat(np.clip(a_ / .10, 0, 1), nv)))
     return saida
 
 
@@ -150,11 +150,28 @@ def repouso(P, W, pele_, folga):
 
 
 # ------------------------------------------------------------------ visibility ------------------------------------------
-def visivel(o, n, tri, nd=140):
-    i = np.arange(nd) + .5; ph = np.arccos(1 - 2 * i / nd); th = np.pi * (1 + 5 ** .5) * i; d = np.ascontiguousarray(np.column_stack([np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)]), F); o, n, tri = [np.ascontiguousarray(a, F) for a in (o, n, tri)]; out = np.zeros(len(o), F); p = lambda a: a.ctypes.data_as(C.POINTER(C.c_float)); S.nucleo().visivel(p(o), p(n), len(o), p(tri), len(tri), p(d), nd, p(out)); return out
+def visivel(o, n, tri, nd=140, faixa=None):
+    i = np.arange(nd) + .5; ph = np.arccos(1 - 2 * i / nd); th = np.pi * (1 + 5 ** .5) * i; d = np.ascontiguousarray(np.column_stack([np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)]), F); d = d if faixa is None else np.ascontiguousarray(d[(d[:, 2] > np.sin(np.radians(faixa[0]))) & (d[:, 2] < np.sin(np.radians(faixa[1])))]); nd = len(d); o, n, tri = [np.ascontiguousarray(a, F) for a in (o, n, tri)]; out = np.zeros(len(o), F); p = lambda a: a.ctypes.data_as(C.POINTER(C.c_float)); S.nucleo().visivel(p(o), p(n), len(o), p(tri), len(tri), p(d), nd, p(out)); return out
 
 
 def nface(v, f): n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)
+
+
+TETO = 17980        # triangles of the whole monster
+
+
+def borda_livre(f, nv):
+    """1 on the free edges of the cloth (hems, holes): there both sides almost meet, so no gap shows between them."""
+    e = np.sort(np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); o = np.zeros(nv); o[u[c == 1].ravel()] = 1; return o
+
+
+def verso_visivel(P, n, corpo):
+    """How exposed the inner side of every cloth face is, from the heights a player looks from, taking the worst of
+    the rest pose and of the key poses (poses.json of an earlier run)."""
+    p = P[n]; f = p["f"]; nf = nface(p["v"], f); olho = dict(nd=260, faixa=(-55, 30)); vis = visivel(p["v"][f].mean(1) - nf * .006, -nf, corpo, **olho); arq = os.path.join(B, "poses.json")
+    for pose in (json.load(open(arq)).values() if os.path.exists(arq) else ()):
+        M = RIG.mundo(pose); pos = lambda q: RIG.pele(P[q]["v"].astype(float), P[q]["wi"], P[q]["wv"], M); c = np.vstack([pos(q)[P[q]["f"]].reshape(-1, 9) for q in ("tronco", "mao", "pe", "cabeca", "mao_L", "pe_L", "casaco", "calca")]); v = pos(n); nf = nface(v, f); vis = np.maximum(vis, visivel(v[f].mean(1) - nf * .006, -nf, c, **olho))
+    return vis
 
 
 def vizinhas(f, sel, voltas=1):
@@ -222,7 +239,9 @@ if __name__ == "__main__":
     v, f = Q("tronco"), ler("red_tronco")["f"]; wi, wv = finalizar(pesos(v, None, S.normais(v, f)), f, len(v), 1); c = S.torcer(v[f].mean(1).astype(F), T); P["tronco"] = dict(v=v, f=f, wi=wi, wv=wv, rot=maioria(f, np.where(c[:, 1] > -.10 - .10 * sstep(6.4, 7.2, c[:, 2]), 1.0, -1.0), 3))
     # head + folds
     d = ler("red_cabeca"); v, f, lado = refinar_labio(Q("cabeca"), d["f"], d["lado"]); v, f, lado = refinar_labio(v, f, lado, pontas(v, lado)[1] - .115); W = tronco(S.torcer(v, T))[0]; ab = abas(v, lado); ga = ab.sum(1, keepdims=True); W = W * (1 - ga) + ab; wi, wv = quatro(W); cx = S.torcer(v[f].mean(1).astype(F), T)[:, 0]; P["cabeca"] = dict(v=v, f=f, wi=wi, wv=wv, rot=np.where(cx >= 0, 1.0, -1.0)); cab = dict(v=v, lado=lado); folga = lambda vv: np.interp(vv, [0, 1, 2, 3], [0, .007, .020, .045]) - 1e-3 * (vv <= 0)
-    for k, x in enumerate(dobras_rosto(cab, W)): ab_, r, wi, wv = repouso(x["aberto"], x["W"], P["cabeca"], folga(x["v_"])); P["dobras" + "RL"[k]] = dict(v=r.astype(F), f=x["f"], wi=wi, wv=wv, rot=np.full(len(x["f"]), 5.0 + k), uv=x["uv"], aberto=ab_.astype(F))
+    for k, x in enumerate(dobras_rosto(cab, W)): ab_, r, wi, wv = repouso(x["aberto"], x["W"], P["cabeca"], folga(x["v_"])); b0 = np.arange(len(x["borda"])) * len(PERFIL); r[b0] = x["borda"]; ab_[b0] = RIG.pele(r[b0], wi[b0], wv[b0], RIG.mundo(R.ABERTO)); P["dobras" + "RL"[k]] = dict(v=r.astype(F), f=x["f"], wi=wi, wv=wv, rot=np.full(len(x["f"]), 5.0 + k), uv=x["uv"], aberto=ab_.astype(F))
+    fim = {k: np.arange(len(P[k]["v"]) // len(PERFIL)) * len(PERFIL) + len(PERFIL) - 1 for k in ("dobrasR", "dobrasL")}; meio = (P["dobrasR"]["v"][fim["dobrasR"]] + P["dobrasL"]["v"][fim["dobrasL"]]) / 2
+    for k, s in (("dobrasR", -1), ("dobrasL", 1)): p = P[k]; j = fim[k]; p["v"][j] = meio + np.array([s * .012, 0, 0], F); p["aberto"][j] = RIG.pele(p["v"][j].astype(float), p["wi"][j], p["wv"][j], RIG.mundo(R.ABERTO))      # the two sides overlap at the bottom: nobody sees through the head
     for k, x in enumerate(dobras_rosto(cab, W, True)): ab_ = repouso(x["aberto"], x["W"], P["cabeca"], folga(x["v_"]))[0]; vv_ = x["uv"][:, 1] * (len(PERFIL) - 1); pv, pc, pr = pintar_dobras(ab_, x["f"], x["uv"][:, 0], vv_.astype(F), x["uv"][:, 1].astype(F), x["lado"]); np.savez(os.path.join(B, "dobras_alta_%s.npz" % "RL"[k]), v=pv, f=x["f"], cor=pc, rug=pr)
     # cloth
     for n in ("casaco", "calca"):
@@ -234,6 +253,8 @@ if __name__ == "__main__":
     d = ler("metal_baixa"); cas = P["casaco"]; arv = cKDTree(cas["v"]); v = d["v"]; wi = np.empty((len(v), 4), np.int16); wv = np.empty((len(v), 4), F)
     for i in range(len(d["nomes"])):
         m = d["peca"] == i; nm = str(d["nomes"][i]); pn, ar = (P["calca"], cKDTree(P["calca"]["v"])) if nm.startswith("corda") else (cas, arv); _, j = ar.query(v[m]) if nm.startswith(("dragona", "corda")) and nm != "corda_no" else ar.query(v[m].mean(0)); wi[m], wv[m] = pn["wi"][j], pn["wv"][j]
+        if nm.startswith("dragona"):      # a strap is stiff: its tip follows the shoulder more than the arm
+            W = np.zeros((m.sum(), NB), F); np.add.at(W, (np.arange(len(W))[:, None], wi[m]), wv[m]); ax = np.abs(v[m][:, 0]).reshape(-1, 5); i0 = np.maximum((ax < .74).sum(0) - 1, 0); W = W.reshape(-1, 5, NB); ref = W[i0, np.arange(5)][None]; k = (.80 * sstep(.62, .82, ax))[..., None]; wi[m], wv[m] = quatro((W * (1 - k) + ref * k).reshape(-1, NB))
     P["metal"] = dict(v=v, f=d["f"], wi=wi, wv=wv, uv=d["uv"], rot=20.0 + d["peca"][d["f"][:, 0]], copia=d["copia"][d["peca"][d["f"][:, 0]]], origem=np.array([i if not d["copia"][i] else min(j for j in range(len(d["nomes"])) if d["nomes"][j] == d["nomes"][i] and not d["copia"][j]) for i in range(len(d["nomes"]))])[d["peca"][d["f"][:, 0]]])
     # what the cloth hides disappears; the inner side of the cloth appears where it can be seen
     tri = lambda *n: np.vstack([P[k]["v"][P[k]["f"]].reshape(-1, 9) for k in n]); panos = tri("casaco", "calca")
@@ -241,8 +262,9 @@ if __name__ == "__main__":
         p = P[n]; nf = nface(p["v"], p["f"]); vis = visivel(p["v"][p["f"]].mean(1) + nf * .004, nf, panos); k = vizinhas(p["f"], vis > minimo, 1); a = len(k); p["f"], p["rot"] = p["f"][k], p["rot"][k]; compactar(p); E.diz(n, a, "->", int(k.sum()))
     for n in ("mao", "pe"): P[n + "_L"] = espelhar(P[n])
     corpo = tri("tronco", "mao", "pe", "cabeca", "mao_L", "pe_L", "casaco", "calca")
+    verso = {n: verso_visivel(P, n, corpo) for n in ("casaco", "calca")}; livre = TETO - 352 - sum(len(p["f"]) for p in P.values()); corte = max(.035, np.sort(np.concatenate(list(verso.values())))[::-1][livre]); E.diz("inner faces: room for", livre, "least visible kept %.3f" % corte)
     for n in ("casaco", "calca"):
-        p = P[n]; nf = nface(p["v"], p["f"]); vis = visivel(p["v"][p["f"]].mean(1) - nf * .006, -nf, corpo); k = vizinhas(p["f"], vis > .035, 0); src = np.nonzero(k)[0]; vn = S.normais(p["v"].astype(F), p["f"]); f2 = p["f"][src]; us = np.unique(f2); mp = np.full(len(p["v"]), -1); mp[us] = np.arange(len(us)); P[n + "_dentro"] = dict(v=p["v"][us] - vn[us] * F(.010), f=mp[f2][:, ::-1].copy(), wi=p["wi"][us], wv=p["wv"][us], rot=np.full(len(src), -1.0), fonte=src, orig=us); E.diz(n, "inner faces", len(src), "of", len(k))
+        p = P[n]; k = verso[n] > corte; src = np.nonzero(k)[0]; vn = S.normais(p["v"].astype(F), p["f"]) * (1 - .72 * borda_livre(p["f"], len(p["v"])))[:, None].astype(F); f2 = p["f"][src]; us = np.unique(f2); mp = np.full(len(p["v"]), -1); mp[us] = np.arange(len(us)); P[n + "_dentro"] = dict(v=p["v"][us] - vn[us] * F(.010), f=mp[f2][:, ::-1].copy(), wi=p["wi"][us], wv=p["wv"][us], rot=np.full(len(src), -1.0), fonte=src, orig=us); E.diz(n, "inner faces", len(src), "of", len(k))
     rng = np.random.default_rng(3); hem = lambda q: ((q[:, 2] < 7.02) & (np.abs(q[:, 0]) < .8)) * 1.0 + (np.abs(q[:, 0]) > 1.3) * 1.5 + ((q[:, 1] < -.2) & (np.abs(q[:, 0]) < .4)) * .6 + .02; cards = [fiapos(P["casaco"], hem, rng, 44, (.10, .34), (.07, .15), 0), fiapos(P["calca"], lambda q: (q[:, 2] < 3.2) * 1.0 + .01, rng, 24, (.12, .40), (.07, .15), 1)]
     m = P["metal"]; dr = np.isin(np.round(m["rot"]).astype(int) - 20, [i for i, x in enumerate(ler("metal_baixa")["nomes"]) if str(x).startswith("dragona")]); q0 = dict(v=m["v"], f=m["f"][dr], wi=m["wi"], wv=m["wv"]); cards.append(fiapos(q0, lambda q: (np.abs(q[:, 0]) > .93) * 1.0 + 1e-4, rng, 14, (.13, .20), (.08, .12), 2))
     pt = np.isin(np.round(m["rot"]).astype(int) - 20, [i for i, x in enumerate(ler("metal_baixa")["nomes"]) if str(x) == "corda_ponta"]); q1 = dict(v=m["v"], f=m["f"][pt], wi=m["wi"], wv=m["wv"]); fim = [m["v"][m["f"][np.round(m["rot"]).astype(int) - 20 == i]].reshape(-1, 3)[:, 2].min() for i, x in enumerate(ler("metal_baixa")["nomes"]) if str(x) == "corda_ponta"]; cards.append(fiapos(q1, lambda q: np.max([np.abs(q[:, 2] - z) < .03 for z in fim], 0) * 1.0 + 1e-5, rng, 6, (.07, .13), (.05, .08), 2)); k = np.cumsum([0] + [len(x["v"]) for x in cards]); P["fiapos"] = {**{a: np.vstack([x[a] for x in cards]) for a in ("v", "uv", "wi", "wv", "n")}, "f": np.vstack([x["f"] + a for x, a in zip(cards, k)])}; P["fiapos"]["rot"] = np.zeros(len(P["fiapos"]["f"]))

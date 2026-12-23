@@ -20,7 +20,7 @@ def material(nome):
     c = img("cor", False); nt.links.new(c.outputs["Color"], b.inputs["Base Color"])
     if nome == "Fiapos": nt.links.new(c.outputs["Alpha"], b.inputs["Alpha"]); b.inputs["Roughness"].default_value = .92; m.blend_method = "BLEND"; m.use_backface_culling = True; return m
     o = img("orm", True); s = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(o.outputs["Color"], s.inputs[0]); nt.links.new(s.outputs[1], b.inputs["Roughness"]); nt.links.new(s.outputs[2], b.inputs["Metallic"])
-    k = nt.nodes.new("ShaderNodeNormalMap"); k.uv_map = "UVMap"; nt.links.new(img("normal", True).outputs["Color"], k.inputs["Color"]); nt.links.new(k.outputs[0], b.inputs["Normal"]); m.use_backface_culling = True; return m
+    k = nt.nodes.new("ShaderNodeNormalMap"); k.uv_map = "UVMap"; nt.links.new(img("normal", True).outputs["Color"], k.inputs["Color"]); nt.links.new(k.outputs[0], b.inputs["Normal"]); m.use_backface_culling = nome not in ("Casaco", "Calca"); return m      # cloth asks for both sides in the glTF
 
 
 def uv_de(Z, U, p):

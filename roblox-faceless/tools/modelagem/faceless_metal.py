@@ -47,7 +47,7 @@ def botao(alto):
     z = .46 * np.sqrt(np.clip(1 - (R * .93) ** 2, 0, 1)) - .10; rel = np.zeros(len(R))
     if alto:
         x, y = R * np.cos(T), R * np.sin(T); aro = gs(R - .84, .06); chave = np.maximum.reduce([gs(np.hypot(x, y - .30) - .17, .055), gs(x, .06) * (np.abs(y + .12) < .34), gs(y + .36, .055) * (x > 0) * (x < .24), gs(y + .22, .05) * (x > 0) * (x < .17)]); rel = np.maximum(aro, chave); z = z + .075 * rel - .05 * gs(R - .72, .05)
-    z = np.where(R > .97, -.16, z); return np.column_stack([R * np.cos(T), R * np.sin(T), z]), grade(na, nr, True), np.column_stack([.5 + .47 * R * np.cos(T), .5 + .47 * R * np.sin(T)]), rel
+    z = np.where(R > .97, -.16, z); return np.column_stack([R * np.cos(T), R * np.sin(T), z]), grade(na, nr, True)[:, ::-1].copy(), np.column_stack([.5 + .47 * R * np.cos(T), .5 + .47 * R * np.sin(T)]), rel
 
 
 def base(n, cima=V(0, 0, 1)):
@@ -61,16 +61,27 @@ def placa(alto, larg, h):
     return np.column_stack([u * larg, v * h, z]), grade(nu, nv), np.column_stack([.5 + .48 * u, .5 + .48 * v]), rel
 
 
+def envoltoria(x, z):
+    """Upper convex hull of z(x): what a stiff strap does over a fold."""
+    h = []
+    for p in zip(x, z):
+        while len(h) > 1 and (h[-1][0] - h[-2][0]) * (p[1] - h[-2][1]) >= (h[-1][1] - h[-2][1]) * (p[0] - h[-2][0]): h.pop()
+        h.append(p)
+    h = np.array(h); return np.interp(x, h[:, 0], h[:, 1])
+
+
 def dragona(cas, lado, alto):
-    """Shoulder board that follows the shoulder; the left one is broken and hangs."""
-    nu, nv = (150, 74) if alto else (7, 5); u, v = np.meshgrid(np.linspace(0, 1, nu), np.linspace(-1, 1, nv) if alto else np.array([-1, -.94, 0, .94, 1]), indexing="ij"); u, v = u.ravel(), v.ravel(); u0 = 0 if lado > 0 else .30
-    uu = u0 + (1 - u0) * u; larg = .105 + .050 * sstep(.45, .95, uu); ponta = np.sqrt(np.clip(1 - np.clip((uu - .86) / .14, 0, 1) ** 2, .10, 1)); x = .40 + .62 * uu; y = -.135 + v * larg * ponta + .02 * uu; P = np.column_stack([lado * x, y, np.zeros_like(x)]); p, n = cas.pousa(P, 2, 1)
+    """Shoulder strap: bridges the folds of the cloth, edges closed on it; the left one is torn from the collar and slips to the front."""
+    nu, nv = (150, 74) if alto else (7, 5); u, v = np.meshgrid(np.linspace(0, 1, nu) if alto else np.array([0, .22, .46, .68, .83, .93, 1]), np.linspace(-1, 1, nv) if alto else np.array([-1, -.94, 0, .94, 1]), indexing="ij"); u, v = u.ravel(), v.ravel(); u0 = 0 if lado > 0 else .30
+    uu = u0 + (1 - u0) * u; larg = .102 + .018 * sstep(.40, .90, uu); ponta = np.sqrt(np.clip(1 - np.clip((uu - .78) / .22, 0, 1) ** 2, .12, 1)); x = .40 + .62 * uu; solta = (lambda k: .19 * (1 - k) ** 1.5 + .012 * np.sin(k * 8 + 1)) if lado < 0 else (lambda k: 0 * k); y = -.158 + v * larg * ponta + .01 * uu + solta(u); P = np.column_stack([lado * x, y, np.zeros_like(x)]); p, n = cas.pousa(P, 2, 1)
+    uf = np.linspace(0, 1, 61); vs = v[:nv]; xf = .40 + .62 * (u0 + (1 - u0) * uf); lf = .102 + .018 * sstep(.40, .90, u0 + (1 - u0) * uf); ponte = np.zeros(len(u))
+    for j, vj in enumerate(vs): zf = cas.pousa(np.column_stack([lado * xf, -.158 + vj * lf + .01 * (u0 + (1 - u0) * uf) + solta(uf), 0 * xf]), 2, 1)[0][:, 2]; ponte[j::nv] = np.interp(u[j::nv], uf, envoltoria(xf, zf.astype(float)) - zf)
     borda = np.maximum(sstep(.94, 1.0, np.abs(v)), np.maximum(sstep(.02, 0, u), sstep(.98, 1.0, u))); al = .040 * (1 - borda) - .004; s = v * larg; rel = np.zeros(len(u)); gal = np.zeros(len(u)); L = .62 * (1 - u0)
     if alto:
         e = np.abs(np.abs(v) - .74); g1 = sstep(.22, .19, e); tr = np.sin(uu * L * 2 * np.pi / .030 + e * 9); lua = sstep(.79, .81, uu); tl = np.sin(np.hypot((uu - .8) * .6, s) * 2 * np.pi / .034); gal = np.maximum(g1, lua); rel = np.where(lua > .5, .5 + .5 * tl, g1 * (.5 + .5 * tr)); al = al + (.008 * gal + .0045 * rel) * (1 - borda) + .003 * fbm(p * F(12), 401, 3)
         if lado < 0: al = al - .02 * sstep(.10, 0, u + .10 * perlin(np.column_stack([v * 5, v * 0, v * 0]), 402))
-    if lado < 0: al = al + .16 * (1 - u) ** 2.2 * (1 - borda * .0); p = p - np.array([0, .10, 0], F) * ((1 - u) ** 2)[:, None]      # torn from the collar, curls up
-    q = p + n * al[:, None].astype(F); return q.astype(F), grade(nu, nv), np.column_stack([.01 + .98 * u, .5 + .49 * v]), rel, gal
+    if lado < 0: al = al + (.030 * (1 - u) ** 1.5 + .012 * np.sin(u * 7 + v * 1.3)) * (1 - borda)      # loose cloth
+    q = p + n * al[:, None].astype(F); q[:, 2] += (.85 * np.minimum(ponte, .07) * (1 - borda) * sstep(1.0, .80, u)).astype(F); return q.astype(F), grade(nu, nv), np.column_stack([.01 + .98 * u, .5 + .49 * v]), rel, gal
 
 
 class Cintura:
