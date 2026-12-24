@@ -59,7 +59,7 @@ def anel(p, pos, eixo="y", larg=.12, sobe=.11, mat="ferro", parafusos=True, sina
 
 @peca("duto_reto", "duto_fresta")
 def duto_reto(p):
-    """Trecho de 5 no eixo Z do Roblox; duto_fresta = chapa rasgada por onde vaza luz (LuzFresta) e um pedaço de forro pendurado."""
+    """Trecho de 5 no eixo Z do Roblox; duto_fresta = chapa rasgada, o tijolo atrás com uma rachadura por onde vaza luz (LuzFresta) e um pedaço de forro pendurado."""
     b = p.chave == "duto_fresta"
     for a, c in ((-2.5, 0), (0, 2.5)):
         for q in ("x-", "x+", "piso", "teto"):
@@ -85,8 +85,12 @@ def duto_reto(p):
             T = [(R, y0, z0), (R, y1, z1), (R - k, my + (my + 1.1) * .10, mz + (mz - 2.3) * .25)]
             p.poly("metal_pintado", T)
             p.poly("metal_pintado", T[::-1])
-    with p.como("LuzFresta"):
-        p.poly("luz", [(R + .10, -2.2, 1.6), (R + .10, -2.2, 3.1), (R + .10, 0, 3.1), (R + .10, 0, 1.6)])
+    with p.cor("#C9BFB0"):  # atrás do rasgo, a alvenaria do prédio
+        p.poly("tijolo", [(R + .24, -2.35, 1.5), (R + .24, -2.35, 3.2), (R + .24, .1, 3.2), (R + .24, .1, 1.5)])
+    with p.como("LuzFresta"):  # e a luz da sala do outro lado, só pela rachadura do rejunte
+        T = [(-1.92, 2.30, .010), (-1.60, 2.34, .028), (-1.52, 2.16, .034), (-1.16, 2.19, .050), (-1.06, 2.38, .044), (-.78, 2.40, .032), (-.70, 2.58, .022), (-.42, 2.60, .008)]
+        for (y0, z0, a), (y1, z1, b) in zip(T, T[1:]):
+            p.poly("luz", [(R + .225, y0, z0 - a), (R + .225, y0, z0 + a), (R + .225, y1, z1 + b), (R + .225, y1, z1 - b)])
     G = np.zeros((4, 7, 3))  # manta de forro caindo do teto
     for i in range(4):
         for j in range(7):

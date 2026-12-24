@@ -70,9 +70,9 @@ def mesa_exame(p):
             p.torno("borracha", [(0, -.09), (.22, -.09), (.22, .09), (0, .09)], (x, y, .22), X, 10)
             p.caixa("cromado", x - .12, x + .12, y - .10, y + .10, .30, .50, .02)
     p.caixa("inox", -2.05, 2.05, -4.05, 4.05, 2.62, 2.80, .04)
-    with p.cor("#5C6B56"):
-        p.macia("couro", -1.95, 1.95, -2.5, 3.95, 2.80, 3.24, .16, .04, 2, "z-")
-        p.macia("couro", -1.2, 1.2, -3.95, -2.62, 2.80, 3.40, .20, .05, 1, "z-")
+    with p.cor("#8A967A"):  # lona, não couro: couro tingido fica preto na tela do celular
+        p.macia("lona", -1.95, 1.95, -2.5, 3.95, 2.80, 3.24, .16, .04, 2, "z-")
+        p.macia("lona", -1.2, 1.2, -3.95, -2.62, 2.80, 3.40, .20, .05, 1, "z-")
     for y in (1.9, -.7):  # cintas
         p.caixa("couro", -2.12, 2.12, y - .17, y + .17, 3.22, 3.30, .02, "z-", veio=X)
         for s in (-1, 1):
@@ -269,7 +269,7 @@ def camera_retrato(p):
         w, h = (.74 - .16 * v) * (1 if j % 2 else .84), (.74 - .14 * v) * (1 if j % 2 else .84)
         for i, (a, b) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))):
             G[i, j] = (a * w, -1.15 + 1.95 * v, 5.32 + b * h)
-    with p.cor("#5A3030"):
+    with p.cor("#C08A80"):
         p.malha("couro", G, None, inverte=True)
     p.torno("latao", [(.36, 0), (.36, .10), (.30, .14), (.30, .55), (.40, .60), (.40, .80), (.33, .80), (.30, .60)], (0, 1.02, 5.3), Y, 14)
     with p.cor("#3E4A52"):
@@ -282,7 +282,7 @@ def camera_retrato(p):
             v = j / (k - 1)
             y = -.95 - .95 * min(1, v * 2.2) - .10 * math.sin(5 * u) * v
             G[i, j] = (u * (.86 + .22 * v) + .06 * math.sin(6 * v), y, 6.22 - .25 * u * u * (1 - v) - 2.7 * max(0, v - .30) / .70 + .05 * math.sin(6 * u))
-    with p.cor("#2B2A2C"):
+    with p.cor("#5E5862"):
         p.malha("lona", G, None, dupla=.03)
 
 
@@ -298,7 +298,7 @@ def cadeira_retrato(p):
         p.caixa("couro", *sorted((s * 1.08, s * 1.52)), .2, .5, 3.30, 3.64, .03)  # cinta do braço
     for y in (1.14, -1.16):
         p.caixa(m, -1.18, 1.18, y - .06, y + .06, 1.62, 1.92, .02, "x- x+", veio=X)
-    with p.cor("#6B4038"):
+    with p.cor("#E0A898"):
         p.macia("couro", -1.2, 1.2, -1.1, 1.25, 1.86, 2.22, .14, .05, 2, "z-")
         with p.em(mov(0, -1.02, 2.3), rot(X, 5)):
             p.macia("couro", -1.12, 1.12, -.10, .16, 0, 2.55, .12, .05, 2, "y-")
