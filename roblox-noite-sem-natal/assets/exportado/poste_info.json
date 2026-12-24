@@ -1,0 +1,65 @@
+{
+ "nome": "poste",
+ "story": "NOITE-VILA",
+ "tris": 484,
+ "limite_tris": 2000,
+ "textura_px": 512,
+ "tamanho_studs_roblox": [
+  2.43,
+  13.82,
+  1.85
+ ],
+ "origem": "pivô no chão sob o centro do prop (y = 0). Roblox = (x, z, -y) do Blender; frente do prop = -Z Roblox.",
+ "aviso_upload": "O upload pode girar o Model e descarta attachments: encaixe pelas caixas e crie luzes/pontos pelas posições deste arquivo.",
+ "partes": {
+  "Poste": {
+   "tris": 468,
+   "centro_caixa_roblox": [
+    0.0,
+    6.911,
+    -0.0
+   ],
+   "tamanho_roblox": [
+    2.429,
+    13.821,
+    1.848
+   ],
+   "textura": "vila_poste.png"
+  },
+  "Luz": {
+   "tris": 16,
+   "centro_caixa_roblox": [
+    0.0,
+    11.335,
+    -0.0
+   ],
+   "tamanho_roblox": [
+    1.216,
+    1.43,
+    1.216
+   ],
+   "textura": null,
+   "neon_rgb": [
+    255,
+    184,
+    97
+   ]
+  }
+ },
+ "luz_roblox": [
+  0.0,
+  11.3,
+  -0.0
+ ],
+ "luz_sugerida": {
+  "tipo": "PointLight",
+  "cor_rgb": [
+   255,
+   184,
+   110
+  ],
+  "range": 22,
+  "brightness": 2.2
+ },
+ "dica": "Luz = vidro do lampião (Neon âmbar, Transparency 0.2)."
+}

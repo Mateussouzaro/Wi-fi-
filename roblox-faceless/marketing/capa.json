@@ -1,0 +1,37 @@
+{
+ "anterior": {
+  "icon": "assets/111548849650400",
+  "previews": [
+   {
+    "asset": "assets/139266302791346",
+    "altText": "Quatro jogadores olham o letreiro do Hotel Blackwood sob a lua; uma criatura alta e sem rosto olha para voc\u00ea"
+   },
+   {
+    "asset": "assets/83300636724690",
+    "altText": "Criatura alta e sem rosto, de uniforme rasgado, parada no corredor dos quartos do hotel"
+   },
+   {
+    "asset": "assets/78163021665082",
+    "altText": "A rua do Hotel Blackwood \u00e0 noite, com o letreiro em n\u00e9on e a criatura entre os jogadores"
+   }
+  ]
+ },
+ "enviadas": {
+  "icone_512.png": "111548849650400",
+  "miniatura_1.png": "139266302791346",
+  "miniatura_2.png": "83300636724690",
+  "miniatura_3.png": "78163021665082",
+  "icone_flor_512.png": "75247229920848"
+ },
+ "primeira": {
+  "icon": "assets/118539558438109",
+  "previews": [
+   {
+    "asset": "assets/136499014131702"
+   },
+   {
+    "asset": "assets/139228887597601"
+   }
+  ]
+ }
+}

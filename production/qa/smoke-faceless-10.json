@@ -1,0 +1,288 @@
+{
+ "universo": "10780697961",
+ "lugar": "112805580385076",
+ "versao": 10,
+ "ok": true,
+ "sha256": "844859eb6145df19a319f084d6209ef147420f6e30f5db89fbff58a145d4e5aa",
+ "data": "2026-12-22T23:12:54Z",
+ "estado": "COMPLETE",
+ "erroTarefa": null,
+ "smoke": {
+  "ok": true,
+  "log": [],
+  "checks": [
+   {
+    "nome": "materiais PBR no lugar",
+    "ok": true,
+    "detalhe": "43 de 43"
+   },
+   {
+    "nome": "kit no arquivo com malha e textura",
+    "ok": true,
+    "detalhe": "123 peças, 374 malhas "
+   },
+   {
+    "nome": "streaming ligado",
+    "ok": true
+   },
+   {
+    "nome": "servidor sobe sem erro",
+    "ok": true,
+    "detalhe": "23 passos"
+   },
+   {
+    "nome": "partes dentro do limite",
+    "ok": true,
+    "detalhe": "5944 de 14000"
+   },
+   {
+    "nome": "nenhum objeto sem peça",
+    "ok": true,
+    "detalhe": ""
+   },
+   {
+    "nome": "peças: malhas enviadas em uso",
+    "ok": true,
+    "detalhe": "883 com malha, 292 provisórias"
+   },
+   {
+    "nome": "a partida começa",
+    "ok": true
+   },
+   {
+    "nome": "PathfindingService: objetivos na ordem do capítulo",
+    "ok": true,
+    "detalhe": "31 rotas"
+   },
+   {
+    "nome": "ele alcança todos os nós da ronda",
+    "ok": true,
+    "detalhe": "36"
+   },
+   {
+    "nome": "ele alcança a entrada de todo esconderijo",
+    "ok": true,
+    "detalhe": "21"
+   },
+   {
+    "nome": "vê no corredor e persegue",
+    "ok": true,
+    "detalhe": "CHASE"
+   },
+   {
+    "nome": "anda até o jogador",
+    "ok": true,
+    "detalhe": "12.7 studs"
+   },
+   {
+    "nome": "alcança e fere",
+    "ok": true,
+    "detalhe": "50"
+   },
+   {
+    "nome": "abre a porta fechada e entra no quarto",
+    "ok": true,
+    "detalhe": "-22.593650817871094, 14, -26.248804092407227 portas 1"
+   },
+   {
+    "nome": "desce do 1º andar ao subsolo pelas escadas",
+    "ok": true,
+    "detalhe": "7.917436122894287, -14, -24.95221519470215"
+   },
+   {
+    "nome": "partida nova",
+    "ok": true
+   },
+   {
+    "nome": "1 chave",
+    "ok": true
+   },
+   {
+    "nome": "ele acorda",
+    "ok": true
+   },
+   {
+    "nome": "2 geradores",
+    "ok": true,
+    "detalhe": "fusiveis"
+   },
+   {
+    "nome": "3 fusíveis",
+    "ok": true
+   },
+   {
+    "nome": "4 caixa",
+    "ok": true,
+    "detalhe": "gravacoes"
+   },
+   {
+    "nome": "5 fita 1",
+    "ok": true
+   },
+   {
+    "nome": "5 fita 2",
+    "ok": true
+   },
+   {
+    "nome": "5 fita 3",
+    "ok": true
+   },
+   {
+    "nome": "6 código",
+    "ok": true,
+    "detalhe": "863"
+   },
+   {
+    "nome": "7 elevador desce",
+    "ok": true,
+    "detalhe": "35, -11, 40"
+   },
+   {
+    "nome": "8 portão",
+    "ok": true,
+    "detalhe": "1"
+   },
+   {
+    "nome": "perseguição final",
+    "ok": true,
+    "detalhe": "INVESTIGATE"
+   },
+   {
+    "nome": "9 fuga: vitória",
+    "ok": true,
+    "detalhe": "vitoria"
+   },
+   {
+    "nome": "progresso gravado no DataStore",
+    "ok": true
+   },
+   {
+    "nome": "nenhum erro nos laços",
+    "ok": true
+   }
+  ],
+  "segundos": 67,
+  "tempos": {
+   "monstro": 39.5,
+   "arquivo": 0,
+   "caminhos": 16.4,
+   "capitulo": 67.7,
+   "hotel": 0.4
+  },
+  "contagem": {
+   "luzes": 136,
+   "modulos": 416,
+   "trechos": 0,
+   "marcas": 672
+  },
+  "total": 32,
+  "assombro": {
+   "falhas": 0,
+   "eventos": []
+  },
+  "falhas": 0,
+  "harness": [],
+  "monstro": {
+   "diag": {
+    "portas": 2,
+    "ticks": 658,
+    "apagou": 0,
+    "falhas": 0,
+    "estados": [
+     "INVESTIGATE",
+     "CHASE",
+     "RETURN",
+     "INVESTIGATE"
+    ],
+    "aparicoes": 0,
+    "caminhos": 7,
+    "checou": 0,
+    "pegou": 1
+   },
+   "pos": [
+    23,
+    0,
+    38
+   ],
+   "estado": "OCULTO"
+  },
+  "kit": {
+   "malhas": 374,
+   "pecas": 123
+  },
+  "pecas": {
+   "provisoria": 292,
+   "malha": 883,
+   "faltam": [
+    "abajur",
+    "alavanca_portao",
+    "armario_metal",
+    "arquivo",
+    "balcao_recepcao",
+    "banheira",
+    "barril",
+    "brinquedos",
+    "cadeira",
+    "cadeira_escritorio",
+    "caixa_fusiveis",
+    "caixa_musica",
+    "caixas",
+    "caldeira",
+    "cama_casal",
+    "cama_solteiro",
+    "cancela",
+    "carrinho_lavanderia",
+    "carrinho_malas",
+    "carro_a",
+    "carro_b",
+    "cofre",
+    "comoda",
+    "cone",
+    "cortina_box",
+    "criado_mudo",
+    "documento",
+    "elevador_cabine",
+    "elevador_moldura",
+    "elevador_teclado",
+    "entulho",
+    "espelho",
+    "estante",
+    "extintor",
+    "fita_video",
+    "gerador",
+    "gravador_fita",
+    "guarda_roupa",
+    "guarita",
+    "lencol_espelho",
+    "malas",
+    "maquina_escrever",
+    "mesa_escritorio",
+    "mesa_redonda",
+    "mesa_seguranca",
+    "monitores",
+    "mural_jornais",
+    "painel_chaves",
+    "pia",
+    "placa_latao",
+    "planta_morta",
+    "poltrona",
+    "portao_garagem",
+    "prateleira_metal",
+    "quadro_a",
+    "quadro_b",
+    "quadro_eletrico",
+    "relogio_carrilhao",
+    "sino_recepcao",
+    "tanque",
+    "telefone",
+    "tubo_vertical",
+    "tubos_10",
+    "tv_antiga",
+    "vaso_sanitario",
+    "vela"
+   ]
+  },
+  "erros": [],
+  "autoRun": false
+ }
+}

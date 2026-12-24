@@ -1,0 +1,1388 @@
+{
+ "universo": "10780913958",
+ "lugar": "134205211375844",
+ "versao_do_lugar": "7",
+ "data": "2026-12-16T17:29:01Z",
+ "somente_leitura": true,
+ "sonda": {
+  "saco": {
+   "classes": {
+    "SurfaceAppearance": 3,
+    "MeshPart": 3,
+    "Model": 4
+   },
+   "nOssos": 0,
+   "partes": {
+    "Saco_Saco": {
+     "sa": {
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://126549873009149}",
+      "AlphaMode": "Enum.AlphaMode.Overlay",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://138908715319678}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://122425516397152}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://72409445880687}"
+     },
+     "skinned": false,
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "textura": false,
+     "look": [
+      0,
+      0,
+      -1
+     ],
+     "pos": [
+      -0.041,
+      1.2,
+      0.001
+     ],
+     "size": [
+      2.778,
+      2.36,
+      2.626
+     ]
+    },
+    "Saco_Correntes": {
+     "sa": {
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://100153856499547}",
+      "AlphaMode": "Enum.AlphaMode.Overlay",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://115982113457764}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://92254322393675}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://128374476634602}"
+     },
+     "skinned": false,
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "textura": false,
+     "look": [
+      0,
+      0,
+      -1
+     ],
+     "pos": [
+      -0.031,
+      1.401,
+      0.005
+     ],
+     "size": [
+      3.032,
+      1.518,
+      2.864
+     ]
+    },
+    "Saco_Presentes": {
+     "sa": {
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://95890801684824}",
+      "AlphaMode": "Enum.AlphaMode.Overlay",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://107003148786157}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://93203234997058}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://86312542580062}"
+     },
+     "skinned": false,
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "textura": false,
+     "look": [
+      0,
+      0,
+      -1
+     ],
+     "pos": [
+      -0.02,
+      2.447,
+      0.073
+     ],
+     "size": [
+      1.355,
+      0.904,
+      1.345
+     ]
+    }
+   }
+  },
+  "mascara_rasgando": {
+   "classes": {
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "Model": 2
+   },
+   "nOssos": 0,
+   "partes": {
+    "Mascara_rasgando.002": {
+     "sa": {
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://92246684620929}",
+      "AlphaMode": "Enum.AlphaMode.Overlay",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://128200219466481}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://87097015240455}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://133243154439659}"
+     },
+     "skinned": false,
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "textura": false,
+     "look": [
+      0,
+      0,
+      -1
+     ],
+     "pos": [
+      0,
+      7.194,
+      1.018
+     ],
+     "size": [
+      0.739,
+      1.178,
+      0.289
+     ]
+    }
+   }
+  },
+  "sombra_corpo": {
+   "classes": {
+    "AnimationController": 1,
+    "SurfaceAppearance": 7,
+    "MeshPart": 7,
+    "Folder": 1,
+    "Model": 1,
+    "Bone": 50,
+    "CFrameValue": 195,
+    "Motor6D": 7,
+    "Part": 1
+   },
+   "extents": [
+    4.769,
+    9.758,
+    2.669
+   ],
+   "nOssos": 50,
+   "altura_head_menos_pe": 6.12,
+   "mascara_menos_head": [
+    0,
+    0.4580000000000002,
+    0.472
+   ],
+   "partes": {
+    "Sombra_Mascara": {
+     "sa": {
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://77994893572705}",
+      "AlphaMode": "Enum.AlphaMode.Overlay",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://100551262424750}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://112764250598356}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://118732905723317}"
+     },
+     "skinned": true,
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "textura": false,
+     "look": [
+      0,
+      0,
+      -1
+     ],
+     "pos": [
+      0,
+      7.198,
+      1.032
+     ],
+     "size": [
+      0.739,
+      1.171,
+      0.261
+     ]
+    },
+    "Sombra_Metal": {
+     "sa": {
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://113570355285898}",
+      "AlphaMode": "Enum.AlphaMode.Overlay",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://86255872003976}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://76978462950185}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://124494428470510}"
+     },
+     "skinned": true,
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "textura": false,
+     "look": [
+      0,
+      0,
+      -1
+     ],
+     "pos": [
+      0,
+      2.49,
+      0.053
+     ],
+     "size": [
+      1.49,
+      4.45,
+      1.145
+     ]
+    },
+    "Sombra_Pelo": {
+     "sa": {
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://83172163265387}",
+      "AlphaMode": "Enum.AlphaMode.Overlay",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://134712629645276}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://91907411750674}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://100624406763864}"
+     },
+     "skinned": true,
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "textura": false,
+     "look": [
+      0,
+      0,
+      -1
+     ],
+     "pos": [
+      -0.012,
+      4.207,
+      0.667
+     ],
+     "size": [
+      4.289,
+      7.117,
+      1.922
+     ]
+    },
+    "Sombra_Olhos": {
+     "sa": {
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://140461052808217}",
+      "AlphaMode": "Enum.AlphaMode.Overlay",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://91285013998184}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://135736803371900}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://101403584859584}"
+     },
+     "skinned": true,
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "textura": false,
+     "look": [
+      0,
+      0,
+      -1
+     ],
+     "pos": [
+      0,
+      7.402,
+      1.027
+     ],
+     "size": [
+      0.454,
+      0.091,
+      0.055
+     ]
+    },
+    "Sombra_Gorro": {
+     "sa": {
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://104005315565046}",
+      "AlphaMode": "Enum.AlphaMode.Overlay",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://92366375710464}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://126387768386373}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://139591715257908}"
+     },
+     "skinned": true,
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "textura": false,
+     "look": [
+      0,
+      0,
+      -1
+     ],
+     "pos": [
+      0.271,
+      7.862,
+      0.793
+     ],
+     "size": [
+      2.14,
+      1.792,
+      1.507
+     ]
+    },
+    "Sombra_Casaco": {
+     "sa": {
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://86697666538999}",
+      "AlphaMode": "Enum.AlphaMode.Overlay",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://77042786258610}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://86587540107775}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://114807956591174}"
+     },
+     "skinned": true,
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "textura": false,
+     "look": [
+      0,
+      0,
+      -1
+     ],
+     "pos": [
+      0.012,
+      3.876,
+      0.248
+     ],
+     "size": [
+      4.769,
+      5.809,
+      2.578
+     ]
+    },
+    "Sombra_Botas": {
+     "sa": {
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://134556713346132}",
+      "AlphaMode": "Enum.AlphaMode.Overlay",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://102656298268773}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://113924157163945}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://94409569448589}"
+     },
+     "skinned": true,
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "textura": false,
+     "look": [
+      0,
+      0,
+      -1
+     ],
+     "pos": [
+      0,
+      0.75,
+      0.29
+     ],
+     "size": [
+      1.435,
+      1.5,
+      1.32
+     ]
+    }
+   },
+   "ossos": {
+    "LeftFoot": {
+     "up": [
+      0.022,
+      -0.438,
+      0.899
+     ],
+     "look": [
+      -0.005,
+      -0.899,
+      -0.438
+     ],
+     "wpos": [
+      0.45,
+      0.62,
+      -0.02
+     ],
+     "pai": "LeftLowerLeg"
+    },
+    "RightFinger3_1": {
+     "up": [
+      -0.083,
+      -0.952,
+      0.295
+     ],
+     "look": [
+      0.061,
+      -0.3,
+      -0.952
+     ],
+     "wpos": [
+      -2.017,
+      2.794,
+      1.198
+     ],
+     "pai": "RightHand"
+    },
+    "RightFinger3_3": {
+     "up": [
+      0.616,
+      -0.778,
+      0.127
+     ],
+     "look": [
+      -0.425,
+      -0.464,
+      -0.778
+     ],
+     "wpos": [
+      -2,
+      2.178,
+      1.377
+     ],
+     "pai": "RightFinger3_2"
+    },
+    "RightFinger4_3": {
+     "up": [
+      0.626,
+      -0.759,
+      0.182
+     ],
+     "look": [
+      -0.402,
+      -0.513,
+      -0.759
+     ],
+     "wpos": [
+      -1.966,
+      2.366,
+      1.483
+     ],
+     "pai": "RightFinger4_2"
+    },
+    "LeftUpperLeg": {
+     "up": [
+      0.043,
+      -0.993,
+      0.11
+     ],
+     "look": [
+      -0.038,
+      -0.112,
+      -0.993
+     ],
+     "wpos": [
+      0.36,
+      3.86,
+      0
+     ],
+     "pai": "LowerTorso"
+    },
+    "LeftLowerLeg": {
+     "up": [
+      0.012,
+      -0.992,
+      -0.123
+     ],
+     "look": [
+      -0.014,
+      0.122,
+      -0.992
+     ],
+     "wpos": [
+      0.43,
+      2.24,
+      0.18
+     ],
+     "pai": "LeftUpperLeg"
+    },
+    "RightFinger1_1": {
+     "up": [
+      -0.109,
+      -0.989,
+      0.095
+     ],
+     "look": [
+      0.099,
+      -0.106,
+      -0.989
+     ],
+     "wpos": [
+      -2.035,
+      2.79,
+      0.978
+     ],
+     "pai": "RightHand"
+    },
+    "RightUpperArm": {
+     "up": [
+      -0.358,
+      -0.919,
+      0.167
+     ],
+     "look": [
+      0.282,
+      -0.277,
+      -0.919
+     ],
+     "wpos": [
+      -0.78,
+      6.3,
+      0.34
+     ],
+     "pai": "UpperTorso"
+    },
+    "Head": {
+     "up": [
+      0,
+      0.966,
+      0.26
+     ],
+     "look": [
+      0,
+      -0.26,
+      0.966
+     ],
+     "wpos": [
+      0,
+      6.74,
+      0.56
+     ],
+     "pai": "UpperTorso"
+    },
+    "UpperTorso": {
+     "up": [
+      0,
+      0.971,
+      0.24
+     ],
+     "look": [
+      0,
+      -0.24,
+      0.971
+     ],
+     "wpos": [
+      0,
+      4.6,
+      0.03
+     ],
+     "pai": "LowerTorso"
+    },
+    "LeftFinger2_1": {
+     "up": [
+      0.083,
+      -0.952,
+      0.295
+     ],
+     "look": [
+      -0.061,
+      -0.3,
+      -0.952
+     ],
+     "wpos": [
+      2.017,
+      2.794,
+      1.198
+     ],
+     "pai": "LeftHand"
+    },
+    "LeftFinger1_2": {
+     "up": [
+      -0.175,
+      -0.921,
+      0.347
+     ],
+     "look": [
+      0.12,
+      -0.37,
+      -0.921
+     ],
+     "wpos": [
+      2.009,
+      2.581,
+      1.408
+     ],
+     "pai": "LeftFinger1_1"
+    },
+    "RightLowerArm": {
+     "up": [
+      -0.311,
+      -0.92,
+      0.239
+     ],
+     "look": [
+      0.231,
+      -0.317,
+      -0.92
+     ],
+     "wpos": [
+      -1.38,
+      4.76,
+      0.62
+     ],
+     "pai": "RightUpperArm"
+    },
+    "LeftHand": {
+     "up": [
+      0.265,
+      -0.927,
+      0.265
+     ],
+     "look": [
+      -0.194,
+      -0.32,
+      -0.927
+     ],
+     "wpos": [
+      1.9,
+      3.22,
+      1.02
+     ],
+     "pai": "LeftLowerArm"
+    },
+    "LeftFinger1_1": {
+     "up": [
+      0.064,
+      -0.917,
+      0.394
+     ],
+     "look": [
+      -0.042,
+      -0.397,
+      -0.917
+     ],
+     "wpos": [
+      1.989,
+      2.865,
+      1.286
+     ],
+     "pai": "LeftHand"
+    },
+    "RightFinger3_2": {
+     "up": [
+      0.158,
+      -0.954,
+      0.255
+     ],
+     "look": [
+      -0.12,
+      -0.275,
+      -0.954
+     ],
+     "wpos": [
+      -2.046,
+      2.458,
+      1.302
+     ],
+     "pai": "RightFinger3_1"
+    },
+    "RightUpperLeg": {
+     "up": [
+      -0.043,
+      -0.993,
+      0.11
+     ],
+     "look": [
+      0.038,
+      -0.112,
+      -0.993
+     ],
+     "wpos": [
+      -0.36,
+      3.86,
+      0
+     ],
+     "pai": "LowerTorso"
+    },
+    "CoatFrontL2": {
+     "up": [
+      0.109,
+      -0.989,
+      0.101
+     ],
+     "look": [
+      -0.097,
+      -0.112,
+      -0.989
+     ],
+     "wpos": [
+      0.453,
+      3.05,
+      0.505
+     ],
+     "pai": "CoatFrontL1"
+    },
+    "LeftFinger3_2": {
+     "up": [
+      -0.145,
+      -0.975,
+      0.168
+     ],
+     "look": [
+      0.121,
+      -0.186,
+      -0.975
+     ],
+     "wpos": [
+      2.067,
+      2.425,
+      1.163
+     ],
+     "pai": "LeftFinger3_1"
+    },
+    "LeftLowerArm": {
+     "up": [
+      0.311,
+      -0.92,
+      0.239
+     ],
+     "look": [
+      -0.231,
+      -0.317,
+      -0.92
+     ],
+     "wpos": [
+      1.38,
+      4.76,
+      0.62
+     ],
+     "pai": "LeftUpperArm"
+    },
+    "CoatBackL2": {
+     "up": [
+      0.119,
+      -0.988,
+      -0.096
+     ],
+     "look": [
+      -0.13,
+      0.08,
+      -0.988
+     ],
+     "wpos": [
+      0.497,
+      3.05,
+      -0.478
+     ],
+     "pai": "CoatBackL1"
+    },
+    "CoatBackL1": {
+     "up": [
+      0.135,
+      -0.984,
+      -0.117
+     ],
+     "look": [
+      -0.151,
+      0.096,
+      -0.984
+     ],
+     "wpos": [
+      0.319,
+      4.35,
+      -0.323
+     ],
+     "pai": "LowerTorso"
+    },
+    "RightFinger1_3": {
+     "up": [
+      0.6,
+      -0.8,
+      0.007
+     ],
+     "look": [
+      -0.476,
+      -0.364,
+      -0.8
+     ],
+     "wpos": [
+      -2.034,
+      2.229,
+      1.026
+     ],
+     "pai": "RightFinger1_2"
+    },
+    "RightHand": {
+     "up": [
+      -0.265,
+      -0.927,
+      0.265
+     ],
+     "look": [
+      0.194,
+      -0.32,
+      -0.927
+     ],
+     "wpos": [
+      -1.9,
+      3.22,
+      1.02
+     ],
+     "pai": "RightLowerArm"
+    },
+    "HumanoidRootPart": {
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "look": [
+      0,
+      0,
+      1
+     ],
+     "wpos": [
+      0,
+      3.92,
+      0
+     ],
+     "pai": "RootPart"
+    },
+    "CoatBackR2": {
+     "up": [
+      -0.119,
+      -0.988,
+      -0.096
+     ],
+     "look": [
+      0.13,
+      0.08,
+      -0.988
+     ],
+     "wpos": [
+      -0.497,
+      3.05,
+      -0.478
+     ],
+     "pai": "CoatBackR1"
+    },
+    "CoatBackR1": {
+     "up": [
+      -0.135,
+      -0.984,
+      -0.117
+     ],
+     "look": [
+      0.151,
+      0.096,
+      -0.984
+     ],
+     "wpos": [
+      -0.319,
+      4.35,
+      -0.323
+     ],
+     "pai": "LowerTorso"
+    },
+    "RightFinger2_3": {
+     "up": [
+      0.607,
+      -0.791,
+      0.07
+     ],
+     "look": [
+      -0.449,
+      -0.415,
+      -0.791
+     ],
+     "wpos": [
+      -2.024,
+      2.125,
+      1.215
+     ],
+     "pai": "RightFinger2_2"
+    },
+    "CoatFrontR2": {
+     "up": [
+      -0.109,
+      -0.989,
+      0.101
+     ],
+     "look": [
+      0.097,
+      -0.112,
+      -0.989
+     ],
+     "wpos": [
+      -0.453,
+      3.05,
+      0.505
+     ],
+     "pai": "CoatFrontR1"
+    },
+    "LeftFinger4_1": {
+     "up": [
+      0.108,
+      -0.989,
+      0.105
+     ],
+     "look": [
+      -0.097,
+      -0.115,
+      -0.989
+     ],
+     "wpos": [
+      2.035,
+      2.79,
+      0.978
+     ],
+     "pai": "LeftHand"
+    },
+    "RightFinger1_2": {
+     "up": [
+      0.134,
+      -0.989,
+      0.07
+     ],
+     "look": [
+      -0.124,
+      -0.087,
+      -0.989
+     ],
+     "wpos": [
+      -2.069,
+      2.484,
+      1.008
+     ],
+     "pai": "RightFinger1_1"
+    },
+    "RightLowerLeg": {
+     "up": [
+      -0.012,
+      -0.992,
+      -0.123
+     ],
+     "look": [
+      0.014,
+      0.122,
+      -0.992
+     ],
+     "wpos": [
+      -0.43,
+      2.24,
+      0.18
+     ],
+     "pai": "RightUpperLeg"
+    },
+    "LeftFinger4_3": {
+     "up": [
+      -0.6,
+      -0.8,
+      0.013
+     ],
+     "look": [
+      0.474,
+      -0.369,
+      -0.8
+     ],
+     "wpos": [
+      2.034,
+      2.256,
+      1.029
+     ],
+     "pai": "LeftFinger4_2"
+    },
+    "LeftFinger4_2": {
+     "up": [
+      -0.135,
+      -0.988,
+      0.079
+     ],
+     "look": [
+      0.123,
+      -0.096,
+      -0.988
+     ],
+     "wpos": [
+      2.067,
+      2.499,
+      1.009
+     ],
+     "pai": "LeftFinger4_1"
+    },
+    "CoatFrontR1": {
+     "up": [
+      -0.123,
+      -0.985,
+      0.123
+     ],
+     "look": [
+      0.108,
+      -0.137,
+      -0.985
+     ],
+     "wpos": [
+      -0.291,
+      4.35,
+      0.342
+     ],
+     "pai": "LowerTorso"
+    },
+    "HatTip2": {
+     "up": [
+      0.226,
+      -0.972,
+      -0.068
+     ],
+     "look": [
+      -0.236,
+      0.013,
+      -0.972
+     ],
+     "wpos": [
+      0.84,
+      8.26,
+      0.44
+     ],
+     "pai": "HatTip1"
+    },
+    "LowerTorso": {
+     "up": [
+      0,
+      0.999,
+      0.044
+     ],
+     "look": [
+      0,
+      -0.044,
+      0.999
+     ],
+     "wpos": [
+      0,
+      3.92,
+      0
+     ],
+     "pai": "HumanoidRootPart"
+    },
+    "CoatFrontL1": {
+     "up": [
+      0.123,
+      -0.985,
+      0.123
+     ],
+     "look": [
+      -0.108,
+      -0.137,
+      -0.985
+     ],
+     "wpos": [
+      0.291,
+      4.35,
+      0.342
+     ],
+     "pai": "LowerTorso"
+    },
+    "LeftFinger3_1": {
+     "up": [
+      0.097,
+      -0.975,
+      0.2
+     ],
+     "look": [
+      -0.079,
+      -0.208,
+      -0.975
+     ],
+     "wpos": [
+      2.033,
+      2.769,
+      1.092
+     ],
+     "pai": "LeftHand"
+    },
+    "LeftFinger3_3": {
+     "up": [
+      -0.607,
+      -0.791,
+      0.07
+     ],
+     "look": [
+      0.449,
+      -0.415,
+      -0.791
+     ],
+     "wpos": [
+      2.025,
+      2.138,
+      1.212
+     ],
+     "pai": "LeftFinger3_2"
+    },
+    "HatTip1": {
+     "up": [
+      0.95,
+      -0.18,
+      -0.257
+     ],
+     "look": [
+      -0.23,
+      -0.957,
+      -0.18
+     ],
+     "wpos": [
+      0.1,
+      8.4,
+      0.64
+     ],
+     "pai": "Head"
+    },
+    "LeftFinger2_2": {
+     "up": [
+      -0.158,
+      -0.954,
+      0.255
+     ],
+     "look": [
+      0.12,
+      -0.275,
+      -0.954
+     ],
+     "wpos": [
+      2.047,
+      2.452,
+      1.304
+     ],
+     "pai": "LeftFinger2_1"
+    },
+    "LeftUpperArm": {
+     "up": [
+      0.358,
+      -0.919,
+      0.167
+     ],
+     "look": [
+      -0.282,
+      -0.277,
+      -0.919
+     ],
+     "wpos": [
+      0.78,
+      6.3,
+      0.34
+     ],
+     "pai": "UpperTorso"
+    },
+    "LeftFinger1_3": {
+     "up": [
+      -0.627,
+      -0.757,
+      0.187
+     ],
+     "look": [
+      0.399,
+      -0.518,
+      -0.757
+     ],
+     "wpos": [
+      1.964,
+      2.344,
+      1.497
+     ],
+     "pai": "LeftFinger1_2"
+    },
+    "RightFinger4_2": {
+     "up": [
+      0.174,
+      -0.925,
+      0.339
+     ],
+     "look": [
+      -0.12,
+      -0.362,
+      -0.925
+     ],
+     "wpos": [
+      -2.008,
+      2.593,
+      1.4
+     ],
+     "pai": "RightFinger4_1"
+    },
+    "RightFinger2_2": {
+     "up": [
+      0.145,
+      -0.975,
+      0.168
+     ],
+     "look": [
+      -0.121,
+      -0.186,
+      -0.975
+     ],
+     "wpos": [
+      -2.068,
+      2.418,
+      1.164
+     ],
+     "pai": "RightFinger2_1"
+    },
+    "RightFoot": {
+     "up": [
+      -0.022,
+      -0.438,
+      0.899
+     ],
+     "look": [
+      0.005,
+      -0.899,
+      -0.438
+     ],
+     "wpos": [
+      -0.45,
+      0.62,
+      -0.02
+     ],
+     "pai": "RightLowerLeg"
+    },
+    "LeftFinger2_3": {
+     "up": [
+      -0.616,
+      -0.778,
+      0.127
+     ],
+     "look": [
+      0.425,
+      -0.464,
+      -0.778
+     ],
+     "wpos": [
+      2,
+      2.165,
+      1.381
+     ],
+     "pai": "LeftFinger2_2"
+    },
+    "RightFinger2_1": {
+     "up": [
+      -0.097,
+      -0.975,
+      0.2
+     ],
+     "look": [
+      0.079,
+      -0.208,
+      -0.975
+     ],
+     "wpos": [
+      -2.033,
+      2.769,
+      1.092
+     ],
+     "pai": "RightHand"
+    },
+    "RightFinger4_1": {
+     "up": [
+      -0.066,
+      -0.92,
+      0.385
+     ],
+     "look": [
+      0.044,
+      -0.388,
+      -0.92
+     ],
+     "wpos": [
+      -1.989,
+      2.865,
+      1.286
+     ],
+     "pai": "RightHand"
+    }
+   }
+  },
+  "mascara_mandibula": {
+   "classes": {
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "Model": 2
+   },
+   "nOssos": 0,
+   "partes": {
+    "Mascara_mandibula.002": {
+     "sa": {
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://82998356992155}",
+      "AlphaMode": "Enum.AlphaMode.Overlay",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://128302068248672}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://121575920468743}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://109352476678808}"
+     },
+     "skinned": false,
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "textura": false,
+     "look": [
+      0,
+      0,
+      -1
+     ],
+     "pos": [
+      0,
+      7.187,
+      0.827
+     ],
+     "size": [
+      0.739,
+      1.192,
+      0.673
+     ]
+    }
+   }
+  },
+  "mascara_costurada": {
+   "classes": {
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "Model": 2
+   },
+   "nOssos": 0,
+   "partes": {
+    "Mascara_costurada.002": {
+     "sa": {
+      "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://92743815627965}",
+      "AlphaMode": "Enum.AlphaMode.Overlay",
+      "RoughnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://72385040717773}",
+      "NormalMapContent": "Content{SourceType=Uri, Uri=rbxassetid://112764250598356}",
+      "MetalnessMapContent": "Content{SourceType=Uri, Uri=rbxassetid://86701928322237}"
+     },
+     "skinned": false,
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "textura": false,
+     "look": [
+      0,
+      0,
+      -1
+     ],
+     "pos": [
+      0,
+      7.198,
+      1.032
+     ],
+     "size": [
+      0.739,
+      1.171,
+      0.261
+     ]
+    }
+   }
+  }
+ },
+ "conclusao": {
+  "versao": "corpo v2 (95723610737348); v1 73705084329864 substituido",
+  "ossos": "50 ossos sobreviveram (pai RootPart criada pelo upload; Motor6D + AnimationController)",
+  "malhas": "corpo = 7 MeshParts skinned (uma por material) com SurfaceAppearance; mascaras e saco rigidos",
+  "orientacao": "upload girou 180 graus em Y (Head em +Z, LeftFoot em +X): no jogo CFrame.Angles(0, math.pi, 0) no pivo",
+  "nada_publicado": true
+ }
+}

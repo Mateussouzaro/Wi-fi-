@@ -1,0 +1,2 @@
+Preview of a sculpted craque (tools/gen_craque.py): needs `npm install three@0.160.0` here (node_modules is not kept).
+node shoot.js <dir with <id>_preview.glb> <id>_preview.glb <out dir> '{"name":[[camx,camy,camz],[lookx,looky,lookz]]}'

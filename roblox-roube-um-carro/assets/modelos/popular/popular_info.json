@@ -1,0 +1,27 @@
+{
+ "categoria": "popular",
+ "body_tris": 9632,
+ "body_parts": {
+  "Body_Acento": 718,
+  "Body_Carroceria": 7299,
+  "Body_Farol": 80,
+  "Body_Interior": 228,
+  "Body_Lanterna": 68,
+  "Body_Pinca": 432,
+  "Body_Vidro": 699,
+  "Opt_Asa": 108
+ },
+ "wheel_tris": {
+  "FL": 1020,
+  "FR": 1020,
+  "RL": 1020,
+  "RR": 1020
+ },
+ "rimB_tris": 720,
+ "dims_studs": {
+  "largura": 6.2,
+  "comprimento": 12.08,
+  "altura": 4.2
+ },
+ "ok_budget": true
+}

@@ -1,0 +1,557 @@
+{
+ "universo": "10780697961",
+ "lugar": "112805580385076",
+ "versao": 42,
+ "data": "2026-12-24T16:44:15Z",
+ "sonda": {
+  "caca_parada": {
+   "segundos": 30.100101176067255,
+   "quem": {
+    "brinquedos": 15,
+    "Parede": 2,
+    "entulho": 321,
+    "cone": 3,
+    "Plataforma": 9,
+    "Movel": 561,
+    "RampaColisao": 31
+   },
+   "studs": 3198.533341616392,
+   "travou": 0,
+   "subiu": 24,
+   "pegou": 189,
+   "passos": 6185,
+   "dentro": 1511.9941753912717,
+   "ex": [
+    {
+     "tam": "7, 3.200000047683716, 3.5999999046325684",
+     "p": [
+      -45.9,
+      0,
+      36.9
+     ],
+     "fundo": false,
+     "sala": "escritorio",
+     "em": "Movel"
+    },
+    {
+     "tam": "4, 4.400000095367432, 4",
+     "p": [
+      63.8,
+      -14,
+      -5.5
+     ],
+     "fundo": false,
+     "sala": "tecnico_a",
+     "em": "Movel"
+    },
+    {
+     "tam": "2.4000000953674316, 3.4000000953674316, 2.4000000953674316",
+     "p": [
+      67.1,
+      -14,
+      -21.9
+     ],
+     "fundo": false,
+     "sala": "tecnico_b",
+     "em": "Movel"
+    },
+    {
+     "tam": "8, 4, 3",
+     "p": [
+      -54,
+      0,
+      -39
+     ],
+     "fundo": false,
+     "sala": "cozinha",
+     "em": "Movel"
+    },
+    {
+     "tam": "2.4000000953674316, 2.5999999046325684, 2",
+     "p": [
+      67.4,
+      14,
+      14.9
+     ],
+     "fundo": false,
+     "sala": "q107",
+     "em": "Movel"
+    },
+    {
+     "tam": "2, 4, 2",
+     "p": [
+      100.8,
+      14,
+      -23.4
+     ],
+     "fundo": false,
+     "sala": "q108",
+     "em": "Movel"
+    },
+    {
+     "tam": "3.5, 3.9000000953674316, 1.7999999523162842",
+     "p": [
+      -69.3,
+      0,
+      -16.3
+     ],
+     "fundo": false,
+     "sala": "restaurante",
+     "em": "Movel"
+    },
+    {
+     "tam": "7, 0.8799999952316284, 9",
+     "p": [
+      -20.9,
+      14,
+      -31.3
+     ],
+     "fundo": false,
+     "sala": "q101",
+     "em": "Movel"
+    },
+    {
+     "tam": "2, 4, 2",
+     "p": [
+      45.1,
+      14,
+      19.8
+     ],
+     "fundo": false,
+     "sala": "q106",
+     "em": "Movel"
+    },
+    {
+     "tam": "2.4000000953674316, 2.5999999046325684, 2",
+     "p": [
+      69.3,
+      14,
+      11.5
+     ],
+     "fundo": false,
+     "sala": "q107",
+     "em": "Movel"
+    },
+    {
+     "tam": "10, 7, 10",
+     "p": [
+      1.4,
+      0.5,
+      15.9
+     ],
+     "fundo": true,
+     "sala": "saguao",
+     "em": "RampaColisao"
+    },
+    {
+     "tam": "3.799999952316284, 3.799999952316284, 3.5999999046325684",
+     "p": [
+      -39.6,
+      0,
+      37.7
+     ],
+     "fundo": false,
+     "sala": "escritorio",
+     "em": "Movel"
+    },
+    {
+     "tam": "5, 4.400000095367432, 3.4000000953674316",
+     "p": [
+      43.7,
+      14,
+      -4.8
+     ],
+     "fundo": false,
+     "sala": "corredor_a",
+     "em": "Movel"
+    },
+    {
+     "tam": "5, 4, 2.200000047683716",
+     "p": [
+      76,
+      14,
+      -43.3
+     ],
+     "fundo": false,
+     "sala": "corredor_b",
+     "em": "Movel"
+    }
+   ],
+   "espinha": 89,
+   "corridas": 191,
+   "enfeite": 339,
+   "tronco": 603,
+   "quemBraco": {
+    "Parede": 153,
+    "Plataforma": 11,
+    "RampaColisao": 4,
+    "Movel": 615,
+    "PortaColisao": 16,
+    "Duto": 1
+   },
+   "bracos": 712
+  },
+  "caca_fugindo": {
+   "segundos": 70.19588507700246,
+   "quem": {
+    "brinquedos": 100,
+    "Parede": 2090,
+    "entulho": 667,
+    "Movel": 1346,
+    "RampaColisao": 22
+   },
+   "studs": 11201.059884995222,
+   "travou": 0,
+   "subiu": 18,
+   "pegou": 38,
+   "passos": 22539,
+   "dentro": 9175.655459471047,
+   "ex": [
+    {
+     "tam": "15, 12, 0.5",
+     "p": [
+      -19.2,
+      14,
+      -8.5
+     ],
+     "fundo": false,
+     "sala": "corredor_a",
+     "em": "Parede"
+    },
+    {
+     "tam": "20, 12, 0.5",
+     "p": [
+      73.2,
+      14,
+      -0.3
+     ],
+     "fundo": false,
+     "sala": "corredor_a",
+     "em": "Parede"
+    },
+    {
+     "tam": "5, 4, 2.200000047683716",
+     "p": [
+      65.9,
+      14,
+      -2.9
+     ],
+     "fundo": false,
+     "sala": "corredor_a",
+     "em": "Movel"
+    },
+    {
+     "tam": "5, 4, 2.200000047683716",
+     "p": [
+      59.8,
+      14,
+      -3.2
+     ],
+     "fundo": false,
+     "sala": "corredor_a",
+     "em": "Movel"
+    },
+    {
+     "tam": "5, 4.400000095367432, 3.4000000953674316",
+     "p": [
+      43.4,
+      14,
+      -4.8
+     ],
+     "fundo": false,
+     "sala": "corredor_a",
+     "em": "Movel"
+    },
+    {
+     "tam": "15, 12, 0.5",
+     "p": [
+      37.4,
+      14,
+      -8.8
+     ],
+     "fundo": false,
+     "sala": "corredor_a",
+     "em": "Parede"
+    },
+    {
+     "tam": "0.6000000238418579, 8, 2.5",
+     "p": [
+      10.9,
+      0,
+      20.8
+     ],
+     "fundo": false,
+     "sala": "saguao",
+     "em": "Parede"
+    },
+    {
+     "tam": "1.2000000476837158, 5, 1.2000000476837158",
+     "p": [
+      -9.8,
+      0,
+      21.6
+     ],
+     "fundo": false,
+     "sala": "saguao",
+     "em": "Movel"
+    },
+    {
+     "tam": "0.5, 12, 10",
+     "p": [
+      -28.7,
+      0,
+      11.9
+     ],
+     "fundo": false,
+     "sala": "saguao",
+     "em": "Parede"
+    },
+    {
+     "tam": "8, 4.599999904632568, 2.5",
+     "p": [
+      -34,
+      0,
+      7.1
+     ],
+     "fundo": false,
+     "sala": "restaurante",
+     "em": "Movel"
+    },
+    {
+     "tam": "4.400000095367432, 0.800000011920929, 8.5",
+     "p": [
+      21.5,
+      14,
+      -25.9
+     ],
+     "fundo": false,
+     "sala": "q103",
+     "em": "Movel"
+    },
+    {
+     "tam": "0.5, 12, 2.5",
+     "p": [
+      18.7,
+      14,
+      -20.3
+     ],
+     "fundo": false,
+     "sala": "q103",
+     "em": "Parede"
+    },
+    {
+     "tam": "15, 12, 0.5",
+     "p": [
+      16.7,
+      14,
+      -9.5
+     ],
+     "fundo": false,
+     "sala": "corredor_a",
+     "em": "Parede"
+    },
+    {
+     "tam": "3, 2.5999999046325684, 2",
+     "p": [
+      22.9,
+      14,
+      -6.7
+     ],
+     "fundo": false,
+     "sala": "corredor_a",
+     "em": "Movel"
+    }
+   ],
+   "espinha": 217,
+   "corridas": 190,
+   "enfeite": 767,
+   "tronco": 3458,
+   "quemBraco": {
+    "PortaColisao": 33,
+    "Movel": 1017,
+    "Parede": 2921
+   },
+   "bracos": 3463
+  },
+  "ronda": {
+   "segundos": 18.34181611193344,
+   "quem": {
+    "Parede": 74,
+    "Movel": 285,
+    "RampaColisao": 2051,
+    "entulho": 269
+   },
+   "studs": 5912.667073696852,
+   "travou": 0,
+   "subiu": 252,
+   "pegou": 0,
+   "passos": 12901,
+   "dentro": 681.69665966928,
+   "ex": [
+    {
+     "tam": "0.5, 12, 10",
+     "p": [
+      -28.9,
+      0,
+      22.8
+     ],
+     "fundo": false,
+     "sala": "saguao",
+     "em": "Parede"
+    },
+    {
+     "tam": "10, 7, 10",
+     "p": [
+      -2.7,
+      0,
+      20.6
+     ],
+     "fundo": false,
+     "sala": "saguao",
+     "em": "RampaColisao"
+    },
+    {
+     "tam": "10, 7, 10",
+     "p": [
+      0.5,
+      2.6,
+      16.1
+     ],
+     "fundo": true,
+     "sala": "saguao",
+     "em": "RampaColisao"
+    },
+    {
+     "tam": "10, 7, 10",
+     "p": [
+      4.1,
+      5.7,
+      11.8
+     ],
+     "fundo": true,
+     "sala": "saguao",
+     "em": "RampaColisao"
+    },
+    {
+     "tam": "10, 7, 10",
+     "p": [
+      9.1,
+      6.9,
+      7.1
+     ],
+     "fundo": false,
+     "sala": "saguao",
+     "em": "RampaColisao"
+    },
+    {
+     "tam": "10, 7, 10",
+     "p": [
+      14.3,
+      10,
+      5
+     ],
+     "fundo": true,
+     "sala": "saguao",
+     "em": "RampaColisao"
+    },
+    {
+     "tam": "1.2000000476837158, 5, 1.2000000476837158",
+     "p": [
+      11.1,
+      0,
+      21
+     ],
+     "fundo": false,
+     "sala": "saguao",
+     "em": "Movel"
+    },
+    {
+     "tam": "10, 7, 10",
+     "p": [
+      5,
+      0,
+      20.8
+     ],
+     "fundo": false,
+     "sala": "saguao",
+     "em": "RampaColisao"
+    },
+    {
+     "tam": "10, 7, 10",
+     "p": [
+      -1.5,
+      0,
+      20.6
+     ],
+     "fundo": false,
+     "sala": "saguao",
+     "em": "RampaColisao"
+    },
+    {
+     "tam": "10, 7, 10",
+     "p": [
+      -7.6,
+      0,
+      20.5
+     ],
+     "fundo": false,
+     "sala": "saguao",
+     "em": "RampaColisao"
+    },
+    {
+     "tam": "10, 7, 10",
+     "p": [
+      -18.3,
+      -1.3,
+      -3.5
+     ],
+     "fundo": true,
+     "sala": "escada_servico",
+     "em": "RampaColisao"
+    },
+    {
+     "tam": "10, 7, 10",
+     "p": [
+      -13.2,
+      -4.8,
+      -4.5
+     ],
+     "fundo": true,
+     "sala": "escada_servico",
+     "em": "RampaColisao"
+    },
+    {
+     "tam": "10, 7, 10",
+     "p": [
+      -8.2,
+      -8.3,
+      -5.5
+     ],
+     "fundo": true,
+     "sala": "escada_servico",
+     "em": "RampaColisao"
+    },
+    {
+     "tam": "10, 7, 10",
+     "p": [
+      -3.2,
+      -11.9,
+      -6.5
+     ],
+     "fundo": true,
+     "sala": "escada_servico",
+     "em": "RampaColisao"
+    }
+   ],
+   "espinha": 1918,
+   "corridas": 111,
+   "enfeite": 269,
+   "tronco": 2410,
+   "quemBraco": {
+    "Parede": 63,
+    "Movel": 258
+   },
+   "bracos": 239
+  }
+ }
+}

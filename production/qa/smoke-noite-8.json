@@ -1,0 +1,329 @@
+{
+ "universo": "10780913958",
+ "lugar": "134205211375844",
+ "versao": 8,
+ "ok": false,
+ "sha256": "129842ab32564338b7b47153e72168d1951c3f6d35afbd99420a4a542f4ef8de",
+ "data": "2026-12-16T22:39:03Z",
+ "estado": "COMPLETE",
+ "erroTarefa": null,
+ "smoke": {
+  "ok": false,
+  "log": [],
+  "ia": {
+   "log": [
+    "IDLE->PATROL (fim da pausa)"
+   ],
+   "caminhos": 0,
+   "falhas": 0,
+   "estado": "IDLE"
+  },
+  "checks": [
+   {
+    "nome": "servidor subiu sozinho",
+    "ok": false,
+    "detalhe": "90.3 s"
+   },
+   {
+    "nome": "Diagnostico.erros vazio",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "terreno escrito",
+    "ok": true,
+    "detalhe": "67090"
+   },
+   {
+    "nome": "vila: 10 construções com malha",
+    "ok": true,
+    "detalhe": "10/10"
+   },
+   {
+    "nome": "20 portas e 20 esconderijos",
+    "ok": true
+   },
+   {
+    "nome": "construções em Parts",
+    "ok": true
+   },
+   {
+    "nome": "cerca no limite",
+    "ok": true,
+    "detalhe": "212"
+   },
+   {
+    "nome": "floresta de abetos (malha)",
+    "ok": false,
+    "detalhe": "118"
+   },
+   {
+    "nome": "SpawnLocation",
+    "ok": true
+   },
+   {
+    "nome": "orçamento de partes",
+    "ok": true,
+    "detalhe": "2137 / 4200"
+   },
+   {
+    "nome": "todas as malhas carregaram",
+    "ok": false,
+    "detalhe": "veg_arvores=sem_id"
+   },
+   {
+    "nome": "Sombra: ossos do rig",
+    "ok": true,
+    "detalhe": "50/50"
+   },
+   {
+    "nome": "Sombra: 7 MeshParts do corpo",
+    "ok": true,
+    "detalhe": "7"
+   },
+   {
+    "nome": "Sombra: máscaras e saco",
+    "ok": true
+   },
+   {
+    "nome": "Sombra de frente para -Z (giro do upload desfeito)",
+    "ok": true,
+    "detalhe": "-0.8877716064453125"
+   },
+   {
+    "nome": "Sombra na escala",
+    "ok": true,
+    "detalhe": "8.39"
+   },
+   {
+    "nome": "porta da casa1 onde o info diz",
+    "ok": false
+   },
+   {
+    "nome": "rua de asfalto",
+    "ok": true,
+    "detalhe": "Enum.Material.Asphalt"
+   },
+   {
+    "nome": "praça de pedra",
+    "ok": true,
+    "detalhe": "Enum.Material.Cobblestone"
+   },
+   {
+    "nome": "quintal de neve",
+    "ok": true,
+    "detalhe": "Enum.Material.Snow"
+   },
+   {
+    "nome": "IA a ~10 Hz",
+    "ok": true,
+    "detalhe": "18 tiques em 2 s"
+   },
+   {
+    "nome": "PathfindingService calcula caminho na vila",
+    "ok": true,
+    "detalhe": "34"
+   },
+   {
+    "nome": "caminho até dentro de uma casa (porta)",
+    "ok": false
+   },
+   {
+    "nome": "votação -> rodada começou",
+    "ok": true,
+    "detalhe": "JOGANDO"
+   },
+   {
+    "nome": "itens sorteados no mundo",
+    "ok": false
+   },
+   {
+    "nome": "jogador à vista -> CHASE",
+    "ok": false,
+    "detalhe": "PATROL"
+   },
+   {
+    "nome": "máscara da mandíbula na perseguição",
+    "ok": false
+   },
+   {
+    "nome": "ele corre atrás (movimento cinemático)",
+    "ok": false,
+    "detalhe": "-7.3"
+   },
+   {
+    "nome": "falso se esconde",
+    "ok": true
+   },
+   {
+    "nome": "escondido não é visto",
+    "ok": true,
+    "detalhe": "INVESTIGATE"
+   },
+   {
+    "nome": "checar esconderijo -> respirar -> escapou",
+    "ok": true,
+    "detalhe": "escapou"
+   },
+   {
+    "nome": "chave 1",
+    "ok": true
+   },
+   {
+    "nome": "chave 2",
+    "ok": true
+   },
+   {
+    "nome": "chave 3",
+    "ok": true
+   },
+   {
+    "nome": "portão destrancado",
+    "ok": true
+   },
+   {
+    "nome": "página 1",
+    "ok": true
+   },
+   {
+    "nome": "página 2",
+    "ok": true
+   },
+   {
+    "nome": "página 3",
+    "ok": true
+   },
+   {
+    "nome": "etapa torre",
+    "ok": true,
+    "detalhe": "torre"
+   },
+   {
+    "nome": "igreja -> fim do Capítulo 1",
+    "ok": true,
+    "detalhe": "FIM"
+   },
+   {
+    "nome": "Sombra no telhado da igreja",
+    "ok": true
+   },
+   {
+    "nome": "as luzes morreram",
+    "ok": true
+   },
+   {
+    "nome": "volta ao saguão e reinicia",
+    "ok": true,
+    "detalhe": "LOBBY"
+   },
+   {
+    "nome": "Diagnostico.erros vazio no fim",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "harness sem erros",
+    "ok": true,
+    "detalhe": "0"
+   }
+  ],
+  "autoRun": false,
+  "sombraDiag": {
+   "presos": 0,
+   "mascaras": {
+    "mandibula": true,
+    "rasgando": true
+   },
+   "transicoes": [],
+   "ticks": 144,
+   "partes": 13,
+   "estado": "IDLE",
+   "malha": true,
+   "falhas": 0,
+   "ossos": 50,
+   "portas": 0,
+   "caminhos": 3,
+   "saco": true,
+   "pos": [
+    0,
+    0,
+    -60
+   ]
+  },
+  "harness": [],
+  "perseguicao": {
+   "pos": [
+    1.0338151454925537,
+    2,
+    -52.766143798828125
+   ],
+   "log": [
+    "IDLE->PATROL (fim da pausa)"
+   ]
+  },
+  "sombra": {
+   "mascaraZ": -0.8877716064453125,
+   "extents": [
+    4.101500034332275,
+    8.391754150390625,
+    4.5661234855651855
+   ],
+   "mesh": 7,
+   "ossos": 50
+  },
+  "diagnostico": {
+   "malhas": {
+    "vila_presente_rasgado": "ok",
+    "vila_banco": "ok",
+    "vila_casa_vila": "ok",
+    "vila_placa_vila": "ok",
+    "vila_coreto": "ok",
+    "vila_presente_embrulhado": "ok",
+    "mascara_rasgando": "ok",
+    "vila_presente_amassado": "ok",
+    "vila_poste": "ok",
+    "saco": "ok",
+    "vila_guirlanda": "ok",
+    "vila_chale": "ok",
+    "vila_arvore": "ok",
+    "vila_boneco_neve": "ok",
+    "mascara_mandibula": "ok",
+    "vila_caminhonete": "ok",
+    "veg_arvores": "sem_id",
+    "vila_loja": "ok",
+    "vila_boneca": "ok",
+    "vila_cerca": "ok",
+    "sombra_corpo": "ok"
+   },
+   "vila": {
+    "casas": 10,
+    "luzes": 110
+   },
+   "floresta": {
+    "arvores": 118,
+    "malha": false,
+    "troncos": 0
+   },
+   "partes": 2137,
+   "passos": [
+    "servicos: ok",
+    "remotos: ok",
+    "terreno: ok",
+    "ambiente: ok",
+    "colisao: ok",
+    "limites: ok",
+    "vila: ok",
+    "construcoes: ok",
+    "jogadores: ok",
+    "sombra: ok",
+    "medo: ok",
+    "partida: ok",
+    "laco: ok",
+    "diagnostico: ok",
+    "floresta: ok"
+   ]
+  },
+  "erros": [],
+  "boot_s": 90.3
+ }
+}

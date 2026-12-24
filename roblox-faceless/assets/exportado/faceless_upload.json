@@ -1,0 +1,18 @@
+{
+ "operation": "operations/0d13c5dd-d000-407f-ad03-87381c8fe993",
+ "status": "done",
+ "arquivo": "faceless.glb",
+ "assetId": "75973891841569",
+ "moderation": "Approved",
+ "error": null,
+ "substituidos": [
+  {
+   "assetId": "80273149155063",
+   "motivo": "interior do rosto rosado e fiapos sem SurfaceAppearance; nao usar"
+  },
+  {
+   "assetId": "123043074336298",
+   "motivo": "rosto que abria em fenda; o dono pediu a flor de cinco petalas (serve de reserva)"
+  }
+ ]
+}

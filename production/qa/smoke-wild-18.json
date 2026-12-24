@@ -1,0 +1,1460 @@
+{
+ "universo": "10781751037",
+ "lugar": "116965007626839",
+ "versao": 18,
+ "ok": false,
+ "sha256": "4fda3b344e67cbf815cac48851a43d491f60d26f2b70d70f9edc6a241707f752",
+ "data": "2026-12-14T16:39:44Z",
+ "estado": "COMPLETE",
+ "erroTarefa": null,
+ "smoke": {
+  "log": [],
+  "luz": {
+   "exposicao": 0,
+   "difuso": 0.8500000238418579,
+   "clock": 10.199999809265137,
+   "cor": {
+    "saturacao": 0.07999999821186066,
+    "brilho": 0,
+    "contraste": 0.05999999865889549
+   },
+   "brilho": 2.4000000953674316,
+   "atmosfera": {
+    "densidade": 0.27000001072883606,
+    "glare": 0.18000000715255737,
+    "offset": 0.10000000149011612,
+    "haze": 1.2999999523162842
+   }
+  },
+  "exp": {
+   "saidaLonge": "convés 180, 6.380000114440918, 29.737037658691406",
+   "ocupante": true,
+   "embarcar": "true/nil",
+   "mira": "111.30368041992188, 0, 56.323020935058594 ajustado true",
+   "saidaPier": "120, 5.199999809265137, 51.367916107177734"
+  },
+  "capa": {
+   "preload": "ok",
+   "capa2": "Enum.AssetFetchStatus.Success",
+   "controle": "Enum.AssetFetchStatus.Success",
+   "capa1": "Enum.AssetFetchStatus.Success"
+  },
+  "harness": [],
+  "peixes": {
+   "ultimoAnuncio": {
+    "comp": 30,
+    "nome": "SmokePeixes",
+    "especie": "peixe_aurora",
+    "raridade": 7,
+    "peso": 0.51
+   },
+   "capturas": {
+    "esturjao": {
+     "comp": 205,
+     "nado": [
+      -0.163,
+      0
+     ],
+     "L": 7.6692423820495605,
+     "peso": 55.69,
+     "passos": 238
+    },
+    "salmao": {
+     "comp": 62,
+     "nado": [
+      -0.051,
+      0
+     ],
+     "L": 2.802396535873413,
+     "peso": 3.85,
+     "passos": 244
+    },
+    "bagre": {
+     "comp": 65,
+     "nado": [
+      -0.051,
+      0.001
+     ],
+     "L": 2.6119070053100586,
+     "peso": 4.27,
+     "passos": 117
+    },
+    "lucio_musgoso": {
+     "comp": 106,
+     "nado": [
+      -0.097,
+      -0.001
+     ],
+     "L": 4.20359992980957,
+     "peso": 12.04,
+     "passos": 297
+    },
+    "peixe_aurora": {
+     "comp": 30,
+     "nado": [
+      -0.01,
+      0
+     ],
+     "L": 1.589078664779663,
+     "peso": 0.51,
+     "passos": 197
+    },
+    "black_bass": {
+     "comp": 56,
+     "nado": [
+      -0.011,
+      0
+     ],
+     "L": 1.5658504962921143,
+     "peso": 4,
+     "passos": 167
+    },
+    "esturjao_ancestral": {
+     "comp": 150,
+     "nado": [
+      -0.163,
+      0
+     ],
+     "L": 7.6692423820495605,
+     "peso": 40.14,
+     "passos": 550
+    },
+    "truta": {
+     "comp": 61,
+     "nado": [
+      -0.032,
+      0
+     ],
+     "L": 1.7777273654937744,
+     "peso": 3.55,
+     "passos": 154
+    },
+    "truta_espectral": {
+     "comp": 42,
+     "nado": [
+      -0.04,
+      0
+     ],
+     "L": 2.3140869140625,
+     "peso": 1.15,
+     "passos": 359
+    },
+    "koi_dourada": {
+     "comp": 47,
+     "nado": [
+      -0.015,
+      0.001
+     ],
+     "L": 2.1230478286743164,
+     "peso": 2.89,
+     "passos": 225
+    },
+    "lucio": {
+     "comp": 48,
+     "nado": [
+      -0.072,
+      -0.001
+     ],
+     "L": 3.1282598972320557,
+     "peso": 0.96,
+     "passos": 199
+    },
+    "carpa": {
+     "comp": 30,
+     "nado": [
+      -0.015,
+      0.001
+     ],
+     "L": 2.1260881423950195,
+     "peso": 1.02,
+     "passos": 130
+    }
+   },
+   "moldes": {
+    "truta": {
+     "comprimento": 1.7777273654937744,
+     "surface": true,
+     "ossos": 7,
+     "virado": true,
+     "brilho": "nenhum",
+     "origem": "malha"
+    },
+    "salmao": {
+     "comprimento": 2.802396535873413,
+     "surface": true,
+     "ossos": 7,
+     "virado": true,
+     "brilho": "nenhum",
+     "origem": "malha"
+    },
+    "bagre": {
+     "comprimento": 2.6119070053100586,
+     "surface": true,
+     "ossos": 7,
+     "virado": true,
+     "brilho": "nenhum",
+     "origem": "malha"
+    },
+    "lucio_musgoso": {
+     "comprimento": 4.20359992980957,
+     "surface": true,
+     "ossos": 7,
+     "virado": true,
+     "brilho": "nenhum",
+     "origem": "malha"
+    },
+    "esturjao": {
+     "comprimento": 7.6692423820495605,
+     "surface": true,
+     "ossos": 7,
+     "virado": true,
+     "brilho": "nenhum",
+     "origem": "malha"
+    },
+    "black_bass": {
+     "comprimento": 1.5658504962921143,
+     "surface": true,
+     "ossos": 7,
+     "virado": true,
+     "brilho": "nenhum",
+     "origem": "malha"
+    },
+    "koi_dourada": {
+     "comprimento": 2.1230478286743164,
+     "surface": true,
+     "ossos": 7,
+     "virado": true,
+     "brilho": "nenhum",
+     "origem": "malha"
+    },
+    "peixe_aurora": {
+     "comprimento": 1.589078664779663,
+     "surface": true,
+     "ossos": 7,
+     "virado": true,
+     "brilho": "neon",
+     "origem": "malha"
+    },
+    "truta_espectral": {
+     "comprimento": 2.3140869140625,
+     "surface": true,
+     "ossos": 7,
+     "virado": true,
+     "brilho": "neon",
+     "origem": "malha"
+    },
+    "esturjao_ancestral": {
+     "comprimento": 7.6692423820495605,
+     "surface": true,
+     "ossos": 7,
+     "virado": true,
+     "brilho": "nenhum",
+     "origem": "malha"
+    },
+    "lucio": {
+     "comprimento": 3.1282598972320557,
+     "surface": true,
+     "ossos": 7,
+     "virado": true,
+     "brilho": "nenhum",
+     "origem": "malha"
+    },
+    "carpa": {
+     "comprimento": 2.1260881423950195,
+     "surface": true,
+     "ossos": 7,
+     "virado": true,
+     "brilho": "nenhum",
+     "origem": "malha"
+    }
+   }
+  },
+  "histTudo": {
+   "colunas": 8925,
+   "divergencias": {
+    "terraNoRio": 0,
+    "rasoSeco": 108,
+    "vazio": 0,
+    "aguaEmTerra": 0,
+    "neveBaixa": 0
+   },
+   "topo": {
+    "Grass": 1870,
+    "Rock": 1067,
+    "Sand": 38,
+    "Limestone": 79,
+    "Water": 600,
+    "LeafyGrass": 2408,
+    "Ground": 1018,
+    "Slate": 953,
+    "Snow": 892
+   }
+  },
+  "solverFisica": false,
+  "boot_s": 90.2,
+  "histDoca": {
+   "colunas": 1536,
+   "divergencias": {
+    "terraNoRio": 0,
+    "rasoSeco": 72,
+    "vazio": 0,
+    "aguaEmTerra": 0,
+    "neveBaixa": 0
+   },
+   "topo": {
+    "LeafyGrass": 405,
+    "Rock": 67,
+    "Slate": 12,
+    "Sand": 18,
+    "Water": 333,
+    "Grass": 497,
+    "Ground": 145,
+    "Limestone": 59
+   }
+  },
+  "efeitos": {
+   "ondulacao": 14,
+   "emissores": 32
+  },
+  "vegetacao": {
+   "malhas": 719,
+   "meshparts": 719,
+   "tris": 562884,
+   "s": 7.1,
+   "chao": {
+    "puro": 1,
+    "raycast": 686
+   },
+   "ninfeias": 32,
+   "partes": 879,
+   "especies": {
+    "betula": 35,
+    "amieiro": 21,
+    "abeto": 104
+   },
+   "samambaias": 110,
+   "pedras": 78,
+   "grama": 240,
+   "instancias": 884,
+   "arvores": 160,
+   "juncos": 88,
+   "reserva": 0,
+   "origem": {
+    "veg_rochas": "malha",
+    "veg_margem": "malha",
+    "veg_arvores": "malha"
+   }
+  },
+  "celulas": 673832,
+  "erros": [],
+  "barcosNovos": {
+   "traineira": {
+    "comprimento": 28.53,
+    "saida": "doca dq 0 l -11.74 5.00 -2.62 hrpY 5.30 caixa 9.170000076293945, 3.109999895095825, 27.15999984741211",
+    "dims": "10.87 x 13.17 x 28.53",
+    "meshparts": 8,
+    "flutuacao": {
+     "massa": 247.86170959472656,
+     "up": 1,
+     "alvo": -1.3699508315207518,
+     "fundoY": -1.3699506521224976,
+     "vy": -1.6320396682307935e-06
+    },
+    "extensao": "10.87 x 13.17 x 28.53",
+    "fundoAntes": -1.25,
+    "boca": 9.75,
+    "lugares": 4,
+    "encaixe": 0.0004748357750941068,
+    "vaga": "x 139.5 z 31.8"
+   },
+   "vip_exploracao": {
+    "comprimento": 26.41,
+    "saida": "doca dq 0 l -10.89 4.72 -2.00 hrpY 5.30 caixa 7.670000076293945, 2.4600000381469727, 22.309999465942383",
+    "robux": "em_breve",
+    "meshparts": 9,
+    "flutuacao": {
+     "massa": 134.70384216308594,
+     "up": 1,
+     "alvo": -0.8330440569774588,
+     "fundoY": -0.8107781410217285,
+     "vy": 8.77486389945334e-07
+    },
+    "fundoAntes": -0.6499999761581421,
+    "extensao": "9.18 x 10.68 x 26.41",
+    "lugares": 4,
+    "boca": 8.19,
+    "vaga": "x 138.7 z 31.2",
+    "encaixe": 0.0007777810096740723,
+    "dims": "9.18 x 10.68 x 26.41"
+   },
+   "canoa": {
+    "comprimento": 13.98,
+    "saida": "doca dq 0 l -7.20 4.90 0.00 hrpY 5.30 caixa 4.420000076293945, 1.340000033378601, 12.609999656677246",
+    "dims": "4.74 x 2.91 x 13.98",
+    "meshparts": 8,
+    "flutuacao": {
+     "massa": 23.899682998657227,
+     "up": 1,
+     "alvo": -0.41466922624522323,
+     "fundoY": -0.4129558801651001,
+     "vy": 2.6798773535425474e-07
+    },
+    "extensao": "4.74 x 2.91 x 13.98",
+    "fundoAntes": -0.26999998092651367,
+    "boca": 4.8,
+    "lugares": 3,
+    "encaixe": 0.0010138517245650291,
+    "vaga": "x 129.5 z 37.5"
+   },
+   "lancha": {
+    "comprimento": 24.29,
+    "saida": "doca dq 0 l -10.19 4.89 -2.92 hrpY 5.30 caixa 6.590000152587891, 1.7200000286102295, 20.3700008392334",
+    "dims": "7.78 x 6.56 x 24.29",
+    "meshparts": 10,
+    "flutuacao": {
+     "massa": 73.884765625,
+     "up": 1,
+     "alvo": -0.5763118157892848,
+     "fundoY": -0.5752336978912354,
+     "vy": 2.9762750606063713e-07
+    },
+    "extensao": "7.78 x 6.56 x 24.29",
+    "fundoAntes": -0.44999998807907104,
+    "boca": 7.06,
+    "lugares": 5,
+    "encaixe": 0.0005060132825747132,
+    "vaga": "x 138.0 z 32.1"
+   },
+   "vip_esportiva": {
+    "comprimento": 27.88,
+    "saida": "doca dq 0 l -10.69 4.70 -1.18 hrpY 5.30 caixa 8.0600004196167, 2.490000009536743, 24.25",
+    "robux": "em_breve",
+    "meshparts": 13,
+    "flutuacao": {
+     "massa": 155.73855590820312,
+     "up": 1,
+     "alvo": -0.81146677867735,
+     "fundoY": -0.7692954540252686,
+     "vy": 1.1340941496797023e-07
+    },
+    "fundoAntes": -0.6499999761581421,
+    "extensao": "8.78 x 8.27 x 27.89",
+    "lugares": 4,
+    "boca": 8.59,
+    "vaga": "x 138.5 z 30.3",
+    "encaixe": 0.0007465164526365697,
+    "dims": "8.78 x 8.26 x 27.88"
+   },
+   "cabine": {
+    "comprimento": 21.1,
+    "saida": "doca dq 0 l -9.89 4.84 -4.76 hrpY 5.30 caixa 6.619999885559082, 2.119999885559082, 18.43000030517578",
+    "dims": "7.18 x 6.02 x 21.10",
+    "meshparts": 9,
+    "flutuacao": {
+     "massa": 82.76927185058594,
+     "up": 1,
+     "alvo": -0.7871128879050027,
+     "fundoY": -0.7818485498428345,
+     "vy": 5.507568004167021e-08
+    },
+    "extensao": "7.18 x 6.02 x 21.10",
+    "fundoAntes": -0.6000000238418579,
+    "boca": 7.1,
+    "lugares": 4,
+    "encaixe": 0.000789328187238425,
+    "vaga": "x 137.7 z 33.9"
+   }
+  },
+  "autoRun": false,
+  "malha": {
+   "motivo": "ok",
+   "meshparts": 8
+  },
+  "flutuacao": {
+   "massa": 32.61439895629883,
+   "up": 1,
+   "serie": "-0.50 -0.49 -0.48 -0.47 -0.47 -0.46 -0.46 -0.46 -0.47 -0.47 -0.48 -0.49",
+   "alvo": -0.5,
+   "fundoY": -0.48798704147338867,
+   "v": 0.0354047454893589
+  },
+  "ok": false,
+  "checks": [
+   {
+    "nome": "doca montada",
+    "ok": true
+   },
+   {
+    "nome": "SpawnLocation presente",
+    "ok": true
+   },
+   {
+    "nome": "terreno com água",
+    "ok": true,
+    "detalhe": "154 blocos, 887292 voxels"
+   },
+   {
+    "nome": "Diagnostico.erros vazio",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "água no centro do rio nos 7 pontos",
+    "ok": true,
+    "detalhe": "7"
+   },
+   {
+    "nome": "terra firme na margem",
+    "ok": true,
+    "detalhe": "Enum.Material.LeafyGrass"
+   },
+   {
+    "nome": "água do Terrain configurada",
+    "ok": true
+   },
+   {
+    "nome": "doca com deck e spawn",
+    "ok": true,
+    "detalhe": "46"
+   },
+   {
+    "nome": "prompt Pegar barco",
+    "ok": true
+   },
+   {
+    "nome": "terreno: um Terrain com células escritas",
+    "ok": true,
+    "detalhe": "1 Terrain, 673832 células"
+   },
+   {
+    "nome": "terreno doca: água no rio e chão de grama/cascalho nas margens",
+    "ok": true,
+    "detalhe": "água 333, grama/cascalho 1065/1203"
+   },
+   {
+    "nome": "terreno: água só no canal (sem água em terra, sem terra no rio)",
+    "ok": true,
+    "detalhe": "{\"terraNoRio\":0,\"rasoSeco\":108,\"vazio\":0,\"aguaEmTerra\":0,\"neveBaixa\":0}"
+   },
+   {
+    "nome": "terreno: sem Glacier; neve só nos picos",
+    "ok": true,
+    "detalhe": "Snow 892, abaixo da cota 0"
+   },
+   {
+    "nome": "água: Config.AGUA aplicada, reflexo <= 0.4, Decoration do arquivo",
+    "ok": true
+   },
+   {
+    "nome": "terreno: cores dos materiais (Ambiente.CORES)",
+    "ok": true,
+    "detalhe": "0.360784, 0.478431, 0.219608"
+   },
+   {
+    "nome": "luz: Atmosphere sutil e ColorCorrection leve",
+    "ok": true
+   },
+   {
+    "nome": "efeitos da água: espuma, borrifo, ondulação nas estacas",
+    "ok": true,
+    "detalhe": "32 emissores, 14 estacas"
+   },
+   {
+    "nome": "clima: ciclo de chuva com fase seca e chuvosa",
+    "ok": true
+   },
+   {
+    "nome": "malha do barco carrega (InsertService)",
+    "ok": true,
+    "detalhe": "ok, 8 MeshParts"
+   },
+   {
+    "nome": "vegetação montada",
+    "ok": true,
+    "detalhe": "884 instâncias, 719 malhas, ~562884 tris"
+   },
+   {
+    "nome": "vegetação: 3 pacotes de malha carregaram",
+    "ok": true,
+    "detalhe": "veg_arvores=malha veg_rochas=malha veg_margem=malha"
+   },
+   {
+    "nome": "vegetação: sem reserva de Parts",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "vegetação: orçamento (instâncias, tris)",
+    "ok": true,
+    "detalhe": "884/1600, 562884/600000"
+   },
+   {
+    "nome": "vegetação: assentada no chão por raycast (>= 95%)",
+    "ok": true,
+    "detalhe": "686 raycast / 1 puro"
+   },
+   {
+    "nome": "vegetação: três espécies de árvore",
+    "ok": true,
+    "detalhe": "104/35/21"
+   },
+   {
+    "nome": "vegetação: MeshParts no workspace = contagem",
+    "ok": true,
+    "detalhe": "719 / 719"
+   },
+   {
+    "nome": "vegetação: plantas e copas sem colisão",
+    "ok": true
+   },
+   {
+    "nome": "vegetação: CollisionFidelity Box nas plantas, Hull nas pedras",
+    "ok": true
+   },
+   {
+    "nome": "vegetação: todas com textura",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "céu: nuvens do Terrain",
+    "ok": true
+   },
+   {
+    "nome": "spawner cria o barco do jogador falso",
+    "ok": true,
+    "detalhe": "Barco_-1"
+   },
+   {
+    "nome": "barco com a malha (não a reserva)",
+    "ok": true,
+    "detalhe": "malha"
+   },
+   {
+    "nome": "segundo pedido recusado (espera)",
+    "ok": true,
+    "detalhe": "espera"
+   },
+   {
+    "nome": "flutua no calado após 3 s",
+    "ok": true,
+    "detalhe": "fundo -0.49, alvo -0.50"
+   },
+   {
+    "nome": "parado e em pé",
+    "ok": true,
+    "detalhe": "v 0.04, up 1.000"
+   },
+   {
+    "nome": "sair remove o barco",
+    "ok": true
+   },
+   {
+    "nome": "pesca: serviço iniciado",
+    "ok": true
+   },
+   {
+    "nome": "pesca: carpa é a malha com ossos e SurfaceAppearance",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, SA true"
+   },
+   {
+    "nome": "pesca: vara é a malha",
+    "ok": true,
+    "detalhe": "malha"
+   },
+   {
+    "nome": "pesca: peixeiro com prompt",
+    "ok": true
+   },
+   {
+    "nome": "pesca: lance na água aceito",
+    "ok": true,
+    "detalhe": "120, 0, 11.367914199829102"
+   },
+   {
+    "nome": "pesca: boia pousou (espera)",
+    "ok": true,
+    "detalhe": "espera"
+   },
+   {
+    "nome": "pesca: fisgada",
+    "ok": true,
+    "detalhe": "fisgada"
+   },
+   {
+    "nome": "pesca: peixe no inventário com peso/raridade válidos",
+    "ok": true,
+    "detalhe": "bagre 1.38 kg, raridade 1, 102 passos"
+   },
+   {
+    "nome": "pesca: vender no peixeiro soma o preço",
+    "ok": true,
+    "detalhe": "3 / 3"
+   },
+   {
+    "nome": "exp: spawn no píer sobre a água, olhando o rio",
+    "ok": true,
+    "detalhe": "z 51.4 (borda 54.4), olhar -1.00"
+   },
+   {
+    "nome": "exp: câmera zoom mín/máx e oclusão Zoom",
+    "ok": true,
+    "detalhe": "6 Enum.DevCameraOcclusionMode.Zoom"
+   },
+   {
+    "nome": "exp: barco criado",
+    "ok": true,
+    "detalhe": "Barco_-3"
+   },
+   {
+    "nome": "exp: barco na vaga ao lado do píer",
+    "ok": true,
+    "detalhe": "6.2 studs do píer"
+   },
+   {
+    "nome": "exp: prompts Embarcar e Sentar",
+    "ok": true
+   },
+   {
+    "nome": "exp: Embarcar senta o dono (Seat:Sit)",
+    "ok": true,
+    "detalhe": "true/nil, ocupante true"
+   },
+   {
+    "nome": "exp: saiu do assento -> em pé no píer",
+    "ok": true,
+    "detalhe": "120, 5.199999809265137, 51.367916107177734"
+   },
+   {
+    "nome": "exp: longe do píer -> em pé no convés, acima da água",
+    "ok": true,
+    "detalhe": "convés 180, 6.380000114440918, 29.737037658691406"
+   },
+   {
+    "nome": "exp: lance para a terra -> água mais perto (fora do píer)",
+    "ok": true,
+    "detalhe": "111.30368041992188, 0, 56.323020935058594 ajustado true"
+   },
+   {
+    "nome": "carregamento: LocalScript, tela e ids no ReplicatedFirst",
+    "ok": true
+   },
+   {
+    "nome": "carregamento: capa 1 = 124584692262924",
+    "ok": true,
+    "detalhe": "rbxassetid://124584692262924"
+   },
+   {
+    "nome": "carregamento: capa 1 carrega (ContentProvider)",
+    "ok": true,
+    "detalhe": "Enum.AssetFetchStatus.Success"
+   },
+   {
+    "nome": "carregamento: tela monta (Crop, sem JOGAR antes de pronto)",
+    "ok": true
+   },
+   {
+    "nome": "lojas: Loja de Barcos e Loja de Pesca com prompt",
+    "ok": true
+   },
+   {
+    "nome": "lojas: vitrines dos barcos",
+    "ok": true,
+    "detalhe": "7"
+   },
+   {
+    "nome": "lojas: save do jogador falso carregado (DataStore)",
+    "ok": true
+   },
+   {
+    "nome": "lojas: compra desconta as moedas",
+    "ok": true,
+    "detalhe": "nil 200"
+   },
+   {
+    "nome": "lojas: sem moedas recusado",
+    "ok": true
+   },
+   {
+    "nome": "lojas: equipar muda os status da pesca",
+    "ok": true,
+    "detalhe": "1.12"
+   },
+   {
+    "nome": "lojas: compra salva no DataStore",
+    "ok": true,
+    "detalhe": "200"
+   },
+   {
+    "nome": "lojas: o barco escolhido nasce no spawner",
+    "ok": true,
+    "detalhe": "jon14 jon14"
+   },
+   {
+    "nome": "lojas: passo lojas do boot ok",
+    "ok": true
+   },
+   {
+    "nome": "lojas: produto inexistente -> NotProcessedYet",
+    "ok": true
+   },
+   {
+    "nome": "barco canoa: compra e escolha",
+    "ok": true,
+    "detalhe": "nil/nil"
+   },
+   {
+    "nome": "barco canoa: nasce com a malha",
+    "ok": true,
+    "detalhe": "Barco_-101 malha"
+   },
+   {
+    "nome": "barco canoa: escala certa (extensão = dims do info)",
+    "ok": true,
+    "detalhe": "4.74 x 2.91 x 13.98 vs 4.74 x 2.91 x 13.98, encaixe 0.0010138517245650291"
+   },
+   {
+    "nome": "barco canoa: só o Casco colide, malhas sem massa",
+    "ok": true,
+    "detalhe": "Casco"
+   },
+   {
+    "nome": "barco canoa: vaga cabe (fora do píer, sem encalhar)",
+    "ok": true,
+    "detalhe": "x 129.5 z 37.5, encalhe 0"
+   },
+   {
+    "nome": "barco canoa: Embarcar/Sentar e sair (píer ou convés)",
+    "ok": true,
+    "detalhe": "piloto true, passageiro true, lugares 3, doca dq 0 l -7.20 4.90 0.00 hrpY 5.30 caixa 4.420000076293945, 1.340000033378601, 12.609999656677246"
+   },
+   {
+    "nome": "barco canoa: flutua no calado do modelo",
+    "ok": true,
+    "detalhe": "fundo -0.41, alvo -0.41, vy 0.00, massa 23.9"
+   },
+   {
+    "nome": "barco canoa: sair remove",
+    "ok": true
+   },
+   {
+    "nome": "barco cabine: compra e escolha",
+    "ok": true,
+    "detalhe": "nil/nil"
+   },
+   {
+    "nome": "barco cabine: nasce com a malha",
+    "ok": true,
+    "detalhe": "Barco_-102 malha"
+   },
+   {
+    "nome": "barco cabine: escala certa (extensão = dims do info)",
+    "ok": true,
+    "detalhe": "7.18 x 6.02 x 21.10 vs 7.18 x 6.02 x 21.10, encaixe 0.000789328187238425"
+   },
+   {
+    "nome": "barco cabine: só o Casco colide, malhas sem massa",
+    "ok": true,
+    "detalhe": "Casco"
+   },
+   {
+    "nome": "barco cabine: vaga cabe (fora do píer, sem encalhar)",
+    "ok": true,
+    "detalhe": "x 137.7 z 33.9, encalhe 0"
+   },
+   {
+    "nome": "barco cabine: Embarcar/Sentar e sair (píer ou convés)",
+    "ok": true,
+    "detalhe": "piloto true, passageiro true, lugares 4, doca dq 0 l -9.89 4.84 -4.76 hrpY 5.30 caixa 6.619999885559082, 2.119999885559082, 18.43000030517578"
+   },
+   {
+    "nome": "barco cabine: flutua no calado do modelo",
+    "ok": true,
+    "detalhe": "fundo -0.78, alvo -0.79, vy 0.00, massa 82.8"
+   },
+   {
+    "nome": "barco cabine: sair remove",
+    "ok": true
+   },
+   {
+    "nome": "barco lancha: compra e escolha",
+    "ok": true,
+    "detalhe": "nil/nil"
+   },
+   {
+    "nome": "barco lancha: nasce com a malha",
+    "ok": true,
+    "detalhe": "Barco_-103 malha"
+   },
+   {
+    "nome": "barco lancha: escala certa (extensão = dims do info)",
+    "ok": true,
+    "detalhe": "7.78 x 6.56 x 24.29 vs 7.78 x 6.56 x 24.29, encaixe 0.0005060132825747132"
+   },
+   {
+    "nome": "barco lancha: só o Casco colide, malhas sem massa",
+    "ok": true,
+    "detalhe": "Casco"
+   },
+   {
+    "nome": "barco lancha: vaga cabe (fora do píer, sem encalhar)",
+    "ok": true,
+    "detalhe": "x 138.0 z 32.1, encalhe 0"
+   },
+   {
+    "nome": "barco lancha: Embarcar/Sentar e sair (píer ou convés)",
+    "ok": true,
+    "detalhe": "piloto true, passageiro true, lugares 5, doca dq 0 l -10.19 4.89 -2.92 hrpY 5.30 caixa 6.590000152587891, 1.7200000286102295, 20.3700008392334"
+   },
+   {
+    "nome": "barco lancha: flutua no calado do modelo",
+    "ok": true,
+    "detalhe": "fundo -0.58, alvo -0.58, vy 0.00, massa 73.9"
+   },
+   {
+    "nome": "barco lancha: sair remove",
+    "ok": true
+   },
+   {
+    "nome": "barco traineira: compra e escolha",
+    "ok": true,
+    "detalhe": "nil/nil"
+   },
+   {
+    "nome": "barco traineira: nasce com a malha",
+    "ok": true,
+    "detalhe": "Barco_-104 malha"
+   },
+   {
+    "nome": "barco traineira: escala certa (extensão = dims do info)",
+    "ok": true,
+    "detalhe": "10.87 x 13.17 x 28.53 vs 10.87 x 13.17 x 28.53, encaixe 0.0004748357750941068"
+   },
+   {
+    "nome": "barco traineira: só o Casco colide, malhas sem massa",
+    "ok": true,
+    "detalhe": "Casco"
+   },
+   {
+    "nome": "barco traineira: vaga cabe (fora do píer, sem encalhar)",
+    "ok": true,
+    "detalhe": "x 139.5 z 31.8, encalhe 0"
+   },
+   {
+    "nome": "barco traineira: Embarcar/Sentar e sair (píer ou convés)",
+    "ok": true,
+    "detalhe": "piloto true, passageiro true, lugares 4, doca dq 0 l -11.74 5.00 -2.62 hrpY 5.30 caixa 9.170000076293945, 3.109999895095825, 27.15999984741211"
+   },
+   {
+    "nome": "barco traineira: flutua no calado do modelo",
+    "ok": true,
+    "detalhe": "fundo -1.37, alvo -1.37, vy -0.00, massa 247.9"
+   },
+   {
+    "nome": "barco traineira: sair remove",
+    "ok": true
+   },
+   {
+    "nome": "barco vip_esportiva: VIP sem id do passe -> em_breve e spawner usa o jon14",
+    "ok": true,
+    "detalhe": "jon14"
+   },
+   {
+    "nome": "barco vip_esportiva: compra e escolha",
+    "ok": true,
+    "detalhe": "robux/em_breve robux em_breve"
+   },
+   {
+    "nome": "barco vip_esportiva: nasce com a malha",
+    "ok": true,
+    "detalhe": "Barco_-105 malha"
+   },
+   {
+    "nome": "barco vip_esportiva: escala certa (extensão = dims do info)",
+    "ok": true,
+    "detalhe": "8.78 x 8.27 x 27.89 vs 8.78 x 8.26 x 27.88, encaixe 0.0007465164526365697"
+   },
+   {
+    "nome": "barco vip_esportiva: só o Casco colide, malhas sem massa",
+    "ok": true,
+    "detalhe": "Casco"
+   },
+   {
+    "nome": "barco vip_esportiva: vaga cabe (fora do píer, sem encalhar)",
+    "ok": true,
+    "detalhe": "x 138.5 z 30.3, encalhe 0"
+   },
+   {
+    "nome": "barco vip_esportiva: Embarcar/Sentar e sair (píer ou convés)",
+    "ok": true,
+    "detalhe": "piloto true, passageiro true, lugares 4, doca dq 0 l -10.69 4.70 -1.18 hrpY 5.30 caixa 8.0600004196167, 2.490000009536743, 24.25"
+   },
+   {
+    "nome": "barco vip_esportiva: flutua no calado do modelo",
+    "ok": true,
+    "detalhe": "fundo -0.77, alvo -0.81, vy 0.00, massa 155.7"
+   },
+   {
+    "nome": "barco vip_esportiva: sair remove",
+    "ok": true
+   },
+   {
+    "nome": "barco vip_exploracao: VIP sem id do passe -> em_breve e spawner usa o jon14",
+    "ok": true,
+    "detalhe": "jon14"
+   },
+   {
+    "nome": "barco vip_exploracao: compra e escolha",
+    "ok": true,
+    "detalhe": "robux/em_breve robux em_breve"
+   },
+   {
+    "nome": "barco vip_exploracao: nasce com a malha",
+    "ok": true,
+    "detalhe": "Barco_-106 malha"
+   },
+   {
+    "nome": "barco vip_exploracao: escala certa (extensão = dims do info)",
+    "ok": true,
+    "detalhe": "9.18 x 10.68 x 26.41 vs 9.18 x 10.68 x 26.41, encaixe 0.0007777810096740723"
+   },
+   {
+    "nome": "barco vip_exploracao: só o Casco colide, malhas sem massa",
+    "ok": true,
+    "detalhe": "Casco"
+   },
+   {
+    "nome": "barco vip_exploracao: vaga cabe (fora do píer, sem encalhar)",
+    "ok": true,
+    "detalhe": "x 138.7 z 31.2, encalhe 0"
+   },
+   {
+    "nome": "barco vip_exploracao: Embarcar/Sentar e sair (píer ou convés)",
+    "ok": true,
+    "detalhe": "piloto true, passageiro true, lugares 4, doca dq 0 l -10.89 4.72 -2.00 hrpY 5.30 caixa 7.670000076293945, 2.4600000381469727, 22.309999465942383"
+   },
+   {
+    "nome": "barco vip_exploracao: flutua no calado do modelo",
+    "ok": true,
+    "detalhe": "fundo -0.81, alvo -0.83, vy 0.00, massa 134.7"
+   },
+   {
+    "nome": "barco vip_exploracao: sair remove",
+    "ok": true
+   },
+   {
+    "nome": "peixe carpa: malha própria com 7 ossos",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, nil"
+   },
+   {
+    "nome": "peixe carpa: de frente para -Z e o nado move a cauda de lado",
+    "ok": false,
+    "detalhe": "frente false, 6 ossos, cauda dx -0.015 dy 0.002 (L 2.13)"
+   },
+   {
+    "nome": "peixe bagre: malha própria com 7 ossos",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, nil"
+   },
+   {
+    "nome": "peixe bagre: de frente para -Z e o nado move a cauda de lado",
+    "ok": false,
+    "detalhe": "frente false, 6 ossos, cauda dx -0.050 dy 0.001 (L 2.61)"
+   },
+   {
+    "nome": "peixe truta: malha própria com 7 ossos",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, nil"
+   },
+   {
+    "nome": "peixe truta: de frente para -Z e o nado move a cauda de lado",
+    "ok": false,
+    "detalhe": "frente false, 6 ossos, cauda dx -0.031 dy 0.000 (L 1.78)"
+   },
+   {
+    "nome": "peixe black_bass: malha própria com 7 ossos",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, nil"
+   },
+   {
+    "nome": "peixe black_bass: de frente para -Z e o nado move a cauda de lado",
+    "ok": false,
+    "detalhe": "frente false, 6 ossos, cauda dx -0.010 dy 0.000 (L 1.57)"
+   },
+   {
+    "nome": "peixe salmao: malha própria com 7 ossos",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, nil"
+   },
+   {
+    "nome": "peixe salmao: de frente para -Z e o nado move a cauda de lado",
+    "ok": false,
+    "detalhe": "frente false, 6 ossos, cauda dx -0.051 dy 0.000 (L 2.80)"
+   },
+   {
+    "nome": "peixe lucio: malha própria com 7 ossos",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, nil"
+   },
+   {
+    "nome": "peixe lucio: de frente para -Z e o nado move a cauda de lado",
+    "ok": false,
+    "detalhe": "frente false, 6 ossos, cauda dx -0.072 dy -0.000 (L 3.13)"
+   },
+   {
+    "nome": "peixe esturjao: malha própria com 7 ossos",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, nil"
+   },
+   {
+    "nome": "peixe esturjao: de frente para -Z e o nado move a cauda de lado",
+    "ok": false,
+    "detalhe": "frente false, 6 ossos, cauda dx -0.162 dy 0.001 (L 7.67)"
+   },
+   {
+    "nome": "peixe koi_dourada: malha própria com 7 ossos",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, nil"
+   },
+   {
+    "nome": "peixe koi_dourada: de frente para -Z e o nado move a cauda de lado",
+    "ok": false,
+    "detalhe": "frente false, 6 ossos, cauda dx -0.015 dy 0.002 (L 2.12)"
+   },
+   {
+    "nome": "peixe truta_espectral: malha própria com 7 ossos",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, nil"
+   },
+   {
+    "nome": "peixe truta_espectral: de frente para -Z e o nado move a cauda de lado",
+    "ok": false,
+    "detalhe": "frente false, 6 ossos, cauda dx -0.040 dy 0.000 (L 2.31)"
+   },
+   {
+    "nome": "peixe truta_espectral: brilho emissivo",
+    "ok": true,
+    "detalhe": "neon"
+   },
+   {
+    "nome": "peixe truta_espectral: corpo translúcido",
+    "ok": true,
+    "detalhe": "0.20000000298023224"
+   },
+   {
+    "nome": "peixe lucio_musgoso: malha própria com 7 ossos",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, nil"
+   },
+   {
+    "nome": "peixe lucio_musgoso: de frente para -Z e o nado move a cauda de lado",
+    "ok": false,
+    "detalhe": "frente false, 6 ossos, cauda dx -0.097 dy -0.000 (L 4.20)"
+   },
+   {
+    "nome": "peixe esturjao_ancestral: malha própria com 7 ossos",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, nil"
+   },
+   {
+    "nome": "peixe esturjao_ancestral: de frente para -Z e o nado move a cauda de lado",
+    "ok": false,
+    "detalhe": "frente false, 6 ossos, cauda dx -0.162 dy 0.001 (L 7.67)"
+   },
+   {
+    "nome": "peixe peixe_aurora: malha própria com 7 ossos",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, nil"
+   },
+   {
+    "nome": "peixe peixe_aurora: de frente para -Z e o nado move a cauda de lado",
+    "ok": false,
+    "detalhe": "frente false, 6 ossos, cauda dx -0.010 dy 0.001 (L 1.59)"
+   },
+   {
+    "nome": "peixe peixe_aurora: brilho emissivo",
+    "ok": true,
+    "detalhe": "neon"
+   },
+   {
+    "nome": "captura carpa: peso na faixa real",
+    "ok": true,
+    "detalhe": "1.02 kg, 30 cm, 130 passos"
+   },
+   {
+    "nome": "captura carpa: anúncio não disparou",
+    "ok": true,
+    "detalhe": "0 anúncio(s), 0 VFX"
+   },
+   {
+    "nome": "captura bagre: peso na faixa real",
+    "ok": true,
+    "detalhe": "4.27 kg, 65 cm, 117 passos"
+   },
+   {
+    "nome": "captura bagre: anúncio não disparou",
+    "ok": true,
+    "detalhe": "0 anúncio(s), 0 VFX"
+   },
+   {
+    "nome": "captura truta: peso na faixa real",
+    "ok": true,
+    "detalhe": "3.55 kg, 61 cm, 154 passos"
+   },
+   {
+    "nome": "captura truta: anúncio não disparou",
+    "ok": true,
+    "detalhe": "0 anúncio(s), 0 VFX"
+   },
+   {
+    "nome": "captura black_bass: peso na faixa real",
+    "ok": true,
+    "detalhe": "4 kg, 56 cm, 167 passos"
+   },
+   {
+    "nome": "captura black_bass: anúncio não disparou",
+    "ok": true,
+    "detalhe": "0 anúncio(s), 0 VFX"
+   },
+   {
+    "nome": "captura salmao: peso na faixa real",
+    "ok": true,
+    "detalhe": "3.85 kg, 62 cm, 244 passos"
+   },
+   {
+    "nome": "captura salmao: anúncio não disparou",
+    "ok": true,
+    "detalhe": "0 anúncio(s), 0 VFX"
+   },
+   {
+    "nome": "captura lucio: peso na faixa real",
+    "ok": true,
+    "detalhe": "0.96 kg, 48 cm, 199 passos"
+   },
+   {
+    "nome": "captura lucio: anúncio não disparou",
+    "ok": true,
+    "detalhe": "0 anúncio(s), 0 VFX"
+   },
+   {
+    "nome": "captura esturjao: peso na faixa real",
+    "ok": true,
+    "detalhe": "55.69 kg, 205 cm, 238 passos"
+   },
+   {
+    "nome": "captura esturjao: anúncio não disparou",
+    "ok": true,
+    "detalhe": "0 anúncio(s), 0 VFX"
+   },
+   {
+    "nome": "captura koi_dourada: peso na faixa real",
+    "ok": true,
+    "detalhe": "2.89 kg, 47 cm, 225 passos"
+   },
+   {
+    "nome": "captura koi_dourada: anúncio disparou (Lendário+)",
+    "ok": true,
+    "detalhe": "1 anúncio(s), 0 VFX"
+   },
+   {
+    "nome": "captura truta_espectral: peso na faixa real",
+    "ok": true,
+    "detalhe": "1.15 kg, 42 cm, 359 passos"
+   },
+   {
+    "nome": "captura truta_espectral: anúncio disparou (Lendário+)",
+    "ok": true,
+    "detalhe": "1 anúncio(s), 1 VFX"
+   },
+   {
+    "nome": "captura lucio_musgoso: peso na faixa real",
+    "ok": true,
+    "detalhe": "12.04 kg, 106 cm, 297 passos"
+   },
+   {
+    "nome": "captura lucio_musgoso: anúncio disparou (Lendário+)",
+    "ok": true,
+    "detalhe": "1 anúncio(s), 1 VFX"
+   },
+   {
+    "nome": "captura esturjao_ancestral: peso na faixa real",
+    "ok": true,
+    "detalhe": "40.14 kg, 150 cm, 550 passos"
+   },
+   {
+    "nome": "captura esturjao_ancestral: anúncio disparou (Lendário+)",
+    "ok": true,
+    "detalhe": "1 anúncio(s), 1 VFX"
+   },
+   {
+    "nome": "captura peixe_aurora: peso na faixa real",
+    "ok": true,
+    "detalhe": "0.51 kg, 30 cm, 197 passos"
+   },
+   {
+    "nome": "captura peixe_aurora: anúncio disparou (Lendário+)",
+    "ok": true,
+    "detalhe": "1 anúncio(s), 1 VFX"
+   },
+   {
+    "nome": "Diagnostico.erros vazio no fim",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "nenhum MessageError no log",
+    "ok": true
+   }
+  ],
+  "pesca": {
+   "peixe": {
+    "comp": 44,
+    "raridade": 1,
+    "especie": "bagre",
+    "peso": 1.38,
+    "passos": 102
+   },
+   "modelos": {
+    "vara": "malha",
+    "ossos": 7,
+    "peixe": "malha",
+    "surface": true,
+    "especies": {
+     "truta": {
+      "comprimento": 1.7777273654937744,
+      "surface": true,
+      "ossos": 7,
+      "virado": true,
+      "brilho": "nenhum",
+      "origem": "malha"
+     },
+     "salmao": {
+      "comprimento": 2.802396535873413,
+      "surface": true,
+      "ossos": 7,
+      "virado": true,
+      "brilho": "nenhum",
+      "origem": "malha"
+     },
+     "bagre": {
+      "comprimento": 2.6119070053100586,
+      "surface": true,
+      "ossos": 7,
+      "virado": true,
+      "brilho": "nenhum",
+      "origem": "malha"
+     },
+     "lucio_musgoso": {
+      "comprimento": 4.20359992980957,
+      "surface": true,
+      "ossos": 7,
+      "virado": true,
+      "brilho": "nenhum",
+      "origem": "malha"
+     },
+     "esturjao": {
+      "comprimento": 7.6692423820495605,
+      "surface": true,
+      "ossos": 7,
+      "virado": true,
+      "brilho": "nenhum",
+      "origem": "malha"
+     },
+     "black_bass": {
+      "comprimento": 1.5658504962921143,
+      "surface": true,
+      "ossos": 7,
+      "virado": true,
+      "brilho": "nenhum",
+      "origem": "malha"
+     },
+     "koi_dourada": {
+      "comprimento": 2.1230478286743164,
+      "surface": true,
+      "ossos": 7,
+      "virado": true,
+      "brilho": "nenhum",
+      "origem": "malha"
+     },
+     "peixe_aurora": {
+      "comprimento": 1.589078664779663,
+      "surface": true,
+      "ossos": 7,
+      "virado": true,
+      "brilho": "neon",
+      "origem": "malha"
+     },
+     "truta_espectral": {
+      "comprimento": 2.3140869140625,
+      "surface": true,
+      "ossos": 7,
+      "virado": true,
+      "brilho": "neon",
+      "origem": "malha"
+     },
+     "esturjao_ancestral": {
+      "comprimento": 7.6692423820495605,
+      "surface": true,
+      "ossos": 7,
+      "virado": true,
+      "brilho": "nenhum",
+      "origem": "malha"
+     },
+     "lucio": {
+      "comprimento": 3.1282598972320557,
+      "surface": true,
+      "ossos": 7,
+      "virado": true,
+      "brilho": "nenhum",
+      "origem": "malha"
+     },
+     "carpa": {
+      "comprimento": 2.1260881423950195,
+      "surface": true,
+      "ossos": 7,
+      "virado": true,
+      "brilho": "nenhum",
+      "origem": "malha"
+     }
+    }
+   }
+  },
+  "diagnostico": {
+   "terreno": {
+    "agua": 4917,
+    "efeitos": {
+     "borrifo": 6,
+     "ondulacao": 14,
+     "cachoeira": 2,
+     "espuma": 10,
+     "emissores": 32
+    },
+    "blocos": 154,
+    "voxels": 887292
+   },
+   "partes": 217,
+   "passos": [
+    "servicos: ok",
+    "remotos: ok",
+    "doca: ok",
+    "mundo: ok",
+    "barcos: ok",
+    "pesca: ok",
+    "lojas: ok",
+    "jogadores: ok",
+    "laco: ok",
+    "diagnostico: ok"
+   ]
+  },
+  "agua": {
+   "transparencia": 0.6200000047683716,
+   "decoracao": true,
+   "reflexo": 0.30000001192092896,
+   "cor": "0.0784314, 0.282353, 0.235294",
+   "velocidade": 9,
+   "onda": 0.30000001192092896
+  }
+ }
+}

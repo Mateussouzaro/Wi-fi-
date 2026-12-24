@@ -1,0 +1,16 @@
+{
+ "modelo": "Saco acorrentado do Sombra",
+ "tris": 5516,
+ "partes": {
+  "Saco_Presentes": 300,
+  "Saco_Saco": 1196,
+  "Saco_Correntes": 4020
+ },
+ "tamanho_studs_xyz_blender": [
+  3.032,
+  2.864,
+  2.879
+ ],
+ "frente": "cadeado em Blender +Y = Roblox -Z (antes do upload)",
+ "texturas": "saco_<material>_{cor,normal,rugosidade}.png"
+}
