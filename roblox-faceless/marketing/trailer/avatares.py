@@ -1,4 +1,4 @@
-# avatares.py: os dois personagens principais (dono e convidado), esculpidos a partir das fotos públicas dos avatares.
+# avatares.py: os três personagens principais (dono, convidado e peixe), esculpidos a partir das fotos dos avatares.
 # Blender local do personagem: +Y frente, +X direita dele, Z para cima, pés em 0. Fotos: 700 px, X = (uc - px) * k.
 import bpy, bmesh, math, os, numpy as np
 from mathutils import Matrix, Vector
@@ -184,6 +184,44 @@ def cabeca_convidado():
     return [cab, cap], cabeca_base("av_convidado_rosto", mat("rosto_convidado", "rosto_convidado", rug=.55, esp=.3), (348, 341, k, gi, fg), (180, 180, 380, 330))
 
 
+# ---------- peixe: cabelo branco liso e desfiado, franja sobre os olhos ----------
+def casco(a, b, c, e=3.2):
+    """superfície do cabelo em volta da cabeça de bloco: direção -> ponto."""
+    return lambda D: D * ((np.abs(D / [a, b, c]) ** e).sum(-1, keepdims=True) ** (-1 / e))
+
+
+def cabeca_peixe():
+    k = .00168; pr = lambda X, Z: .725 * np.maximum(.004, 1 - np.minimum(np.abs(X) / .745, 1) ** 3.2 - np.minimum(np.maximum(Z, 0) / .775, 1) ** 3.2) ** (1 / 3.2); F = (468, 516, k, 0, pr); M = Malha()
+    def volta(f0, f1, z1, w, tom, sobe=0., abre=.05, solta=.22, n=20):
+        """mecha do redemoinho até a ponta, dando a volta na cabeça: acompanha o casco até perto da ponta e aí se solta (abre > 0 para fora, < 0 para dentro)."""
+        th = np.radians(np.linspace(3, 90, 88)); az = lambda q: np.radians(f0 + (f1 - f0) * q); sup = casco(.665 + sobe, .69 + sobe, .755 + sobe); d = np.stack([np.sin(th) * np.sin(az(th / th[-1])), np.sin(th) * np.cos(az(th / th[-1])), np.cos(th)], -1); A = sup(d); A[:, 2] += .035 * np.exp(-(np.hypot(A[:, 0], A[:, 1]) / .22) ** 2)
+        fim = np.searchsorted(-A[:, 2], -max(z1 + solta, .02)); A = A[:max(8, fim)]; r = np.hypot(A[-1, 0], A[-1, 1]); z0 = A[-1, 2]; t = np.linspace(0, 1, 24)[1:, None]; u = np.array([math.sin(az(1.)), math.cos(az(1.))]); dr = np.gradient(np.hypot(A[:, 0], A[:, 1]))[-1] / max(1e-6, -np.gradient(A[:, 2])[-1]) * (z0 - z1)
+        B = np.concatenate([u * (r + min(dr, .10) * t * (1 - t) + abre * t ** 2), z0 + (z1 - z0) * t], 1); Q = np.concatenate([A, B]); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]); C = np.stack([np.interp(np.linspace(0, L[-1], n), L, Q[:, c]) for c in range(3)], -1)
+        a, b = dict(n=(0, .5), claro=(.5, .25), esc=(.75, .25))[tom]; du = b * min(.9, .2 + w * 2.2) * .7; fita(M, C, np.stack([C[:, 0], C[:, 1], np.maximum(C[:, 2], 0) * .8], -1), w * np.interp(np.linspace(0, 1, n), [0, .12, .5, .78, .92, 1], [.45, .85, 1, .80, .38, 0]), (a + RG.uniform(.01, b - du - .01), du), 0)
+    # base cinzenta colada na cabeça (atrás e dos lados inteira; na frente só o alto, para o rosto ficar livre)
+    for i in range(54): f = -180 + 360 * (i + .5) / 54; volta(f, f, (-.46 + RG.uniform(-.05, .05)) if abs(f) > 42 else .43, .17, "esc", -.035, -.02, .06)
+    # três camadas: as de baixo fecham para o pescoço, as de cima soltam as pontas para fora
+    for cam, (n, so, zm, dz, (a0, a1), sl) in enumerate(((44, 0., -.60, .11, (-.13, -.03), .3), (36, .018, -.30, .12, (.00, .07), .26), (34, .034, .02, .13, (.04, .11), .24))):
+        for i in range(n):
+            f = -180 + 360 * (i + .33 * cam) / n + RG.uniform(-3, 3); lim = (46, 50, 43)[cam]
+            if abs(f) < lim: continue
+            volta(f + RG.uniform(-7, 7), f + RG.uniform(-4, 4), zm + RG.uniform(-dz, dz) - .10 * (abs(f) > 125) * (cam == 2), RG.uniform(.11, .18) * (1 - .12 * cam), "claro" if RG.random() < .06 else "n", so, RG.uniform(a0, a1), sl)
+    for i in range(26): f = -52 + 104 * (i + .5) / 26; volta(f * .8, f, .42 - .42 * max(0, abs(f) - 34) / 22 + RG.uniform(-.04, .06), RG.uniform(.12, .17), "n", .0, 0., .10)
+    for i in range(9): volta(f0 := -180 + 40 * i, f0 + 14, .52, .22, "n", .012, 0., .05)  # tampa do redemoinho
+    # frente: traçada em cima da foto
+    E = [([(430, 72), (330, 88), (230, 130), (150, 172), (85, 183)], 15, "n"), ([(425, 74), (300, 108), (200, 165), (132, 235), (85, 308)], 34, "n"), ([(425, 76), (290, 128), (190, 215), (120, 320), (65, 445)], 44, "n"), ([(425, 78), (290, 150), (190, 262), (116, 390), (52, 495)], 44, "n"), ([(427, 80), (300, 168), (200, 302), (128, 440), (78, 580)], 50, "n"),
+         ([(427, 82), (310, 188), (215, 332), (140, 520), (85, 697)], 52, "n"), ([(430, 84), (320, 198), (230, 362), (165, 560), (115, 785)], 54, "claro"), ([(430, 86), (330, 218), (250, 392), (190, 600), (170, 850)], 56, "n"), ([(432, 88), (340, 228), (265, 420), (212, 640), (200, 860)], 54, "n"), ([(432, 90), (350, 248), (283, 452), (243, 660), (238, 850)], 52, "n"),
+         ([(434, 91), (360, 258), (300, 470), (265, 700), (264, 945)], 48, "n"), ([(435, 92), (368, 268), (312, 480), (284, 720), (300, 953)], 44, "n"), ([(433, 90), (345, 240), (275, 440), (228, 660), (222, 835)], 40, "claro"),
+         ([(470, 70), (540, 66), (600, 72), (650, 48)], 15, "n"), ([(470, 72), (560, 74), (640, 95), (708, 80)], 18, "n"), ([(470, 74), (570, 86), (650, 118), (713, 118)], 16, "n"), ([(460, 77), (590, 108), (700, 170), (770, 230), (820, 263)], 30, "n"), ([(458, 79), (590, 124), (700, 200), (775, 265), (826, 308)], 34, "n"), ([(455, 81), (580, 138), (700, 240), (790, 350), (875, 460)], 44, "n"),
+         ([(455, 83), (570, 160), (690, 282), (790, 430), (860, 545)], 48, "n"), ([(452, 85), (560, 180), (675, 322), (780, 500), (865, 660)], 54, "n"), ([(450, 87), (555, 200), (660, 352), (760, 550), (840, 755)], 54, "n"), ([(450, 89), (545, 215), (645, 382), (735, 600), (795, 820)], 54, "n"), ([(448, 90), (540, 230), (630, 402), (712, 630), (765, 825)], 50, "n"), ([(446, 91), (530, 240), (612, 422), (682, 650), (733, 830)], 48, "claro"),
+         ([(445, 92), (522, 250), (604, 442), (664, 680), (697, 910)], 46, "n"), ([(444, 92), (517, 260), (592, 462), (644, 700), (668, 940)], 42, "n")]
+    for p, w, tom in E: mecha(M, F, p, w * 1.55, tom, .030 + RG.uniform(-.012, .022), arco=.03, n=22)
+    B = [([(436, 92), (380, 240), (340, 365), (330, 440), (346, 520)], 38, "n"), ([(437, 92), (388, 240), (354, 365), (350, 440), (366, 515)], 26, "n"), ([(438, 92), (414, 255), (424, 380), (424, 470), (405, 578)], 32, "n"), ([(440, 92), (434, 270), (444, 395), (440, 470), (420, 530)], 30, "n"), ([(441, 92), (457, 270), (472, 385), (470, 455), (457, 530)], 36, "n"),
+         ([(442, 92), (480, 262), (503, 372), (508, 440), (494, 500)], 26, "n"), ([(442, 92), (492, 258), (522, 372), (525, 490), (497, 602)], 24, "n"), ([(443, 92), (520, 250), (574, 380), (580, 500), (571, 662)], 32, "n"), ([(443, 92), (530, 250), (594, 380), (606, 480), (598, 600)], 30, "n"), ([(439, 92), (398, 230), (344, 340), (314, 430), (312, 565)], 34, "n")]
+    for p, w, tom in B: mecha(M, F, p, w * 1.30, tom, .045 + RG.uniform(-.010, .015), toe=.085, arco=.025, n=22)
+    return [M.faz("av_peixe_cabelo", [mat("prata_c", "cabelo_prata", rug=.46, esp=.45)])], cabeca_base("av_peixe_rosto", mat("rosto_peixe", "rosto_peixe", rug=.55, esp=.3), F, (100, 150, 736, 736))
+
+
 def capa():
     """a capa rasgada das costas: contorno da foto, com bojo."""
     import sys; sys.path.append(os.environ.get("ESTUDIO", "/tmp/estudio") + "/bl/py311")
@@ -214,7 +252,7 @@ def prepara(q):
     if q in MESHES: return MESHES[q]
     if not os.path.exists(P + "tex/capuz.png"):
         T = np.zeros((256, 8, 4), np.float32); t = np.linspace(0, 1, 256); c = np.interp(t, [0, .08, .16, .26, .28, .33, .42, .455, .465, .50, .56, .75, 1], [.10, .22, .25, .23, .10, .095, .125, .03, .10, .12, .10, .105, .10]); T[..., :3] = c[:, None, None]; T[..., 3] = 1; i = bpy.data.images.new("capuz", 8, 256); i.pixels.foreach_set(T.ravel()); i.filepath_raw = P + "tex/capuz.png"; i.file_format = "PNG"; i.save()
-    a, r = cabeca_convidado() if q == "convidado" else cabeca_dono(*dict(dono=("loiro", "gorro", "dono"), amigo1=("castanho", "", "amigo1"), amigo2=("preto", "touca", "amigo2"))[q]); D = dict(aces=a, rosto=r); k0 = .09 if q == "dono" else 0
+    a, r = cabeca_convidado() if q == "convidado" else cabeca_peixe() if q == "peixe" else cabeca_dono(*dict(dono=("loiro", "gorro", "dono"), amigo1=("castanho", "", "amigo1"), amigo2=("preto", "touca", "amigo2"))[q]); D = dict(aces=a, rosto=r); k0 = .09 if q == "dono" else 0
     # todos com o mesmo corpo (o do avatar do dono); só a roupa muda
     D.update(tronco=bloco("av_%s_tronco" % q, (1.60, .86, 2.16), q + "_tronco", tras=q + "_tronco_tras"), **{n + l: bloco("av_%s_%s%s" % (q, n, l), t, "%s_%s_%s" % (q, m, l), a, b) for l in "de" for n, m, t, a, b in (("braco_", "braco", (.74, .78, 1.06), 0, .45), ("ante_", "braco", (.72, .76, .92), .45, .84), ("mao_", "braco", (.70, .74, .38), .84, 1), ("coxa_", "perna", (.79, .84, 1.04), k0, .46), ("canela_", "perna", (.76, .82, .98), .46, .80), ("pe_", "perna", (.80, .98, .44), .80, 1))})
     if q == "convidado": D["capa"] = capa()

@@ -72,8 +72,8 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   cliente 27/27 (`tools/testar_no_roblox.py ... --so cliente`). Prontos e desligados: gamepasses (faltam os ids), capítulos 2 a 5.
 - **Página:** capa (desde 23/12, a flor no corredor: `capa.py icone_flor`, escolhida pelo dono) e miniaturas `marketing/enviar_capa.py`; nome e descrição `marketing/pagina.py texto`; o tamanho do servidor (hoje 200, o certo é 10)
   e a classificação de conteúdo só o dono muda no painel (a chave responde 403).
-- **Trailer das redes sociais:** `marketing/trailer/` (cinemática de 40 s no Blender, vertical e deitada, com os avatares dos dois donos como
-  personagens principais; `LEIA.md` explica). Não serve para a página do Roblox. O vídeo e as fotos dos avatares ficam fora do Git.
+- **Trailer das redes sociais:** `marketing/trailer/` (cinemática de 40 s no Blender, vertical e deitada, com os avatares dos dois donos e de um amigo como
+  os três personagens principais; `LEIA.md` explica). Não serve para a página do Roblox. O vídeo e as fotos dos avatares ficam fora do Git.
 - **Monstro:** pronto, enviado e conferido no servidor (seção "Monstro").
 
 ## Monstro

@@ -2,7 +2,7 @@
 from estudio import *
 import random
 import avatares as AV
-QUEM = ("dono", "convidado", "amigo1", "amigo2")  # os personagens principais são os dois primeiros
+QUEM = ("dono", "convidado", "peixe", "amigo2", "amigo1")  # os personagens principais são os três primeiros
 QUENTE, FRIA, VERM, LANT = (1, .72, .42), (.55, .68, 1), (1, .13, .07), (1, .93, .80)
 VERT = True
 
@@ -55,11 +55,11 @@ def saguao(est=0, q=0):
 
 def elevador(est=0, q=0):
     """0 quatro amigos; 1 os mesmos quatro e ele atrás."""
-    P, T = (18.6, 5.0, 30), (34, 5.3, 30); camera(P, T, 47); longe(P, 60, -2, 30); do_jogo("saguao", "lamp", None, .35)
+    P, T = (18.6, 5.0, 30), (34, 5.3, 30); camera(P, T, 50.5); longe(P, 60, -2, 30); do_jogo("saguao", "lamp", None, .35)
     luz("cab", "SPOT", (33.6, 9.6, 30), 520, (1, .80, .55), (34.2, 3, 30), .5, 120, .8); luz("cab", "POINT", (36.2, 8.6, 27.4), 36, (1, .72, .42), None, .25)
-    luz("frente", "SPOT", (20, 10.5, 25), 2600, (.74, .83, 1), (33.5, 4.2, 30), .6, 50); luz("frente", "SPOT", (22, 4.4, 33.5), 520, (1, .80, .58), (33, 4.6, 29.8), .5, 46)
-    olha = [(4, 2, 0), (-5, 0, 2), (-10, 3, 0), (12, 0, 0)] if est != 1 else [(-20, -3, 0), (16, 2, 3), (8, 5, 0), (-6, 3, 0)]
-    for i, (z, x) in enumerate(((27.9, 32.7), (31.0, 33.0), (29.42, 35.0), (33.0, 34.7))): pessoa(i, x, .05, z, 90, olha[i], esc=.92, braco_d=(14, 4, 0, 10)[i], braco_e=(-4, 10, 8, 0)[i], expr="lado" if est == 1 and i < 2 else "")
+    luz("frente", "SPOT", (20, 10.5, 25), 2600, (.74, .83, 1), (33.5, 4.2, 30), .6, 50); luz("frente", "SPOT", (22, 4.4, 33.5), 520, (1, .80, .58), (33, 4.6, 29.8), .5, 46); luz("frente", "SPOT", (22.5, 7.6, 25.6), 900, (.80, .87, 1), (33.2, 3.9, 27.5), .4, 26)
+    olha = [(3, 3, 0), (-9, 3, 2), (12, 3, -2), (-4, 3, 0)] if est != 1 else [(-14, 3, 0), (-26, 4, 3), (28, 4, -3), (10, 3, 0)]
+    for i, (z, x) in enumerate(((29.62, 32.4), (32.72, 33.2), (27.38, 33.2), (31.16, 34.7))): pessoa(i, x, .05, z, 90, olha[i], esc=.92, braco_d=(14, 4, 6, 10)[i], braco_e=(-4, 10, -8, 0)[i], expr="lado" if est == 1 and i < 3 else "")
     for n in range(10, 14):
         for o in acha("elevador_cabine_b:cabine1.%03d" % n): o.hide_render = est == 0 and n < 12
     if est == 1: ele("sobre", 0, 36.9, .05, 30.1, 90); luz("cab", "SPOT", (31.9, 8.8, 29.2), 260, (1, .90, .74), (35.6, 7.4, 30), .2, 46)
@@ -104,15 +104,16 @@ def armario(est=0, q=0):
 
 
 def esconde(est=0, q=0):
-    """os dois principais dentro do guarda-roupa, a luz entra pelas frestas; a sombra dele passa por cima do rosto."""
-    P, T = (19.9, 18.7, -30.6), (13, 18.78, -30.6); camera(P, T, 43 - .07 * q); longe(P, .01); r = bpy.data.objects.new("porta", None); V.S.collection.objects.link(r); r["solto"] = 1; r.matrix_world = Matrix.Translation(bl((14.6, 19.3, -30.6))) @ RZ(-90)
+    """os três principais dentro do guarda-roupa, a luz entra pelas frestas; a sombra dele passa por cima do rosto."""
+    P, T = (20.2, 18.4, -30.6), (13, 18.22, -30.6); camera(P, T, 44.6 - .07 * q); longe(P, .01); r = bpy.data.objects.new("porta", None); V.S.collection.objects.link(r); r["solto"] = 1; r.matrix_world = Matrix.Translation(bl((14.6, 19.3, -30.6))) @ RZ(-90)
     for i in range(-8, 9): o = caixa(r, "ripa", (7.4, .05, .25), T3(0, 0, -.58 + (i + .5) * .68) @ RX(8), "2A1710", .02, .6); o.visible_camera = False
     for k in range(8): caixa(r, "fundo", (.80, .16, 11), T3(-2.95 + .84 * k, -3.95, 0), ("3A2116", "331C12", "40261A")[k % 3], .04, .7)
     for s in (-1, 1): caixa(r, "lado", (.16, 4, 11), T3(3.4 * s, -2, 0), "2C180F", .03, .7)
     caixa(r, "varao", (6.8, .16, .16), T3(0, -2.9, 2.55), "8C8070", .07, .3)
-    for k, (x, c, h) in enumerate(((-2.75, "4A1518", 4.6), (-1.55, "22252C", 5.2), (.05, "3C3A30", 4.9), (1.35, "2B1A22", 5.3), (2.7, "1F2A26", 4.5))): caixa(r, "casaco", (1.15, .62, h), T3(x, -3.0, 2.2 - h / 2) @ RZ(8 * (-1) ** k), c, .26, .95); caixa(r, "cabide", (.9, .06, .07), T3(x, -2.95, 2.28), "7A6A52", .03, .5)
+    for k, (x, c, h) in enumerate(((-2.75, "4A1518", 4.6), (-1.55, "22252C", 5.2), (1.35, "2B1A22", 5.3), (2.7, "1F2A26", 4.5))): caixa(r, "casaco", (1.15, .62, h), T3(x, -3.0, 2.2 - h / 2) @ RZ(8 * (-1) ** k), c, .26, .95); caixa(r, "cabide", (.9, .06, .07), T3(x, -2.95, 2.28), "7A6A52", .03, .5)
     a = math.sin(q * .42) * .035; ex = "" if q < 9 else "lado" if q < 27 else "susto"; v = max(0, min(1, (q - 8) / 5)) - 1.6 * max(0, min(1, (q - 27) / 5))
-    pessoa(0, 13.35, 14.15 + a, -29.92, -90 + 9, (-3 - 5 * v, -4 + a * 20, 3), .92, ex, abre=1); pessoa(1, 12.45, 14.15 - a, -31.42, -90 - 10, (5 - 6 * v, -4 - a * 20, -5), .92, ex, abre=1, capa_=False)
+    pessoa(2, 12.0, 14.98 + a * .6, -30.62, -90 + 2, (6 * v, -6 + a * 16, -3 - 2 * v), .92, ex, abre=1)
+    pessoa(0, 13.35, 13.20 + a, -29.88, -90 + 9, (-3 - 5 * v, 7 + a * 20, 3), .92, ex, abre=1); pessoa(1, 12.75, 13.20 - a, -31.42, -90 - 10, (5 - 6 * v, 7 - a * 20, -5), .92, ex, abre=1, capa_=False)
     luz("fresta", "SPOT", (27, 17.3, -29.6), 8600, (.80, .87, 1), (13.2, 18.9, -30.6), .75, 40, .3); luz("fresta", "SPOT", (25, 18.2, -36), 1900, (1, .74, .46), (13, 18.8, -30.6), .6, 40); luz("fresta", "AREA", (17.2, 20.6, -30.6), 26, (.55, .68, 1), (13, 18.7, -30.6), tam=3)
     if 10 <= q: ele("parado", 0, 18.2, 14, -25.2 - 4.3 * min(1, (q - 10) / 17), 90)
     for o in bpy.data.objects:
@@ -134,19 +135,19 @@ def rosto(est=0, q=0):
 
 
 def fuga(est=0, q=0):
-    """três amigos correndo para a câmera com ele atrás."""
-    t = q / 24; x0 = 6 - 11 * t; P, T = (x0 - 13, 17.4, -5), (x0 + 20, 17.6, -5); camera(P, T, 60, 2.5 * math.sin(q * 1.3)); longe(P, 100, 12, 28); do_jogo("corredor_a", "lamp"); lanterna((P[0] - .5, 18.4, -4), (x0 + 12, 18, -5), 1500, 52)
-    for i, (dx, z, f) in enumerate(((0, -6.75, 0), (1.3, -3.1, 1.9), (6.2, -5.6, 3.6))):
+    """os três principais correndo para a câmera com ele atrás."""
+    t = q / 24; x0 = 6 - 11 * t; k = min(1, max(0, (q - 14) / 11)); k = k * k * (3 - 2 * k); P, T = (x0 - 13 + 2.9 * k, 17.4 - 1.0 * k, -5), (x0 + 20, 17.6 + 4.4 * k, -5); camera(P, T, 60, 2.5 * math.sin(q * 1.3)); longe(P, 100, 12, 28); do_jogo("corredor_a", "lamp"); lanterna((P[0] - .5, 18.4, -4), (x0 + 12, 18, -5), 1500, 52)
+    for i, (dx, z, f) in enumerate(((0, -7.05, 0), (1.2, -2.85, 1.9), (2.7, -4.95, 3.6))):
         g = math.sin(q * .62 + f); pessoa(i, x0 + dx, 14 + .35 * abs(math.cos(q * .62 + f)), z, 90, (5 * math.sin(q * .3 + f), 4, 3 * g), passo=46 * g, braco_d=34 - 52 * g, braco_e=34 + 52 * g, expr="susto", tronco_x=-9)
-    ele("corre", q, x0 + 15.5, 14, -4.8, 90); luz("ele", "SPOT", (x0 + 18, 25, -5), 1300, VERM, (x0 + 8, 20, -5), .3, 80)
+    ele("corre", q, 17.5, 14, -4.8, 90); luz("ele", "SPOT", (x0 + 16, 25, -5), 1300, VERM, (x0 + 6, 20, -5), .3, 80); luz("lant", "SPOT", (x0 - 6, 22.6, -5), 420, LANT, (x0 + 3, 18.4, -5), .4, 40)
 
 
 def capa(est=0, q=17):
-    """imagem de capa: os dois principais correndo, ele logo atrás com o rosto aberto."""
+    """imagem de capa: os três principais correndo, ele logo atrás com o rosto aberto."""
     x0 = 6 - 11 * q / 24; P, T = (x0 - 9.9, 16.3, -5), (x0 + 12, 20.7, -5); camera(P, T, 60, -3); longe(P, 100, 12, 28); do_jogo("corredor_a", "lamp"); lanterna((P[0] - .5, 17.6, -4), (x0 + 12, 18.6, -5), 1500, 60)
     g = math.sin(q * .62)
-    pessoa(0, x0 + .2, 14.25, -6.55, 90, (-4, 0, 4), passo=40, braco_d=-16, braco_e=78, expr="susto", tronco_x=-9); pessoa(1, x0 + 1.0, 14.1, -3.35, 90, (6, 0, -5), passo=-38, braco_d=74, braco_e=-14, expr="susto", tronco_x=-9); pessoa(2, x0 + 7.4, 14.1, -7.9, 90, (0, 0, 0), passo=30, braco_d=60, braco_e=-10, expr="susto", tronco_x=-9); pessoa(3, x0 + 8.2, 14.2, -2.0, 90, (0, 0, 0), passo=-30, braco_d=-10, braco_e=60, expr="susto", tronco_x=-9)
-    ele("corre", q, x0 + 15.6, 14, -5.0, 90); luz("ele", "SPOT", (x0 + 14, 25, -5), 1500, VERM, (x0 + 5, 20, -5), .3, 80); luz("ele", "SPOT", (x0 + 1, 15.2, -5), 420, (1, .82, .66), (x0 + 9, 23.4, -5), .3, 44)
+    pessoa(0, x0 + .2, 14.25, -7.0, 90, (4, 2, 4), passo=40, braco_d=76, braco_e=-20, expr="susto", tronco_x=-9); pessoa(1, x0 + .9, 14.1, -2.95, 90, (-5, 2, -5), passo=-38, braco_d=-18, braco_e=74, expr="susto", tronco_x=-9); pessoa(2, x0 + 2.3, 14.15, -4.95, 90, (0, 3, 3), passo=34, braco_d=-14, braco_e=-10, expr="susto", tronco_x=-9); pessoa(3, x0 + 9.4, 14.2, -2.0, 90, (0, 0, 0), passo=-30, braco_d=-10, braco_e=60, expr="susto", tronco_x=-9)
+    ele("corre", q, x0 + 16.9, 14, -5.0, 90); luz("ele", "SPOT", (x0 + 14, 25, -5), 1500, VERM, (x0 + 5, 20, -5), .3, 80); luz("ele", "SPOT", (x0 + 5.2, 20.6, -5), 260, (1, .82, .66), (x0 + 13.6, 23.2, -5), .3, 60)
 
 
 def rasteja(est=0, q=0):
@@ -156,8 +157,11 @@ def rasteja(est=0, q=0):
 
 def grade(est=0, q=0):
     """de dentro do elevador: ele bate na grade."""
-    P, T = (36.4, 5.8, 30), (28, 7.0, 30); camera(P, T, 74, 3 * math.sin(q * 1.9)); longe(P, 60, -2, 30); do_jogo("saguao", "lamp", None, .5); luz("cab", "POINT", (36.2, 8.9, 28), 90, QUENTE, None, .3); lanterna((36.6, 6.6, 31.2), (27.5, 7.6, 30), 900, 60)
+    P, T = (36.4, 5.8, 30), (28, 6.45, 30); camera(P, T, 74, 3 * math.sin(q * 1.9)); longe(P, 60, -2, 30); do_jogo("saguao", "lamp", None, .5); luz("cab", "POINT", (36.2, 8.9, 28), 90, QUENTE, None, .3); lanterna((36.6, 6.6, 31.2), (27.5, 7.6, 30), 900, 60)
     luz("ele", "SPOT", (21, 11, 34), 2600, VERM, (27.6, 6, 30), .3, 60); ele("bate", q, 27.3, 0, 30, -90)
+    if est != 9:
+        a = math.sin(q * .9); luz("cab", "SPOT", (36.2, 7.6, 30.0), 70, (1, .84, .66), (32.4, 4.6, 30.0), .4, 80)
+        pessoa(2, 31.65 + .03 * q, .05 + .05 * abs(a), 31.32, -90 - 4, (10 + 6 * a, 10, 5 * a), .92, "susto", braco_d=50 + 14 * a, braco_e=38 - 14 * a); pessoa(0, 31.55 + .035 * q, .05 + .05 * abs(a), 28.66, -90 + 5, (-9 - 5 * a, 10, -4 * a), .92, "susto", braco_d=36 - 12 * a, braco_e=52 + 12 * a)
 
 
 def bote(est=0, q=0):

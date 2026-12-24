@@ -182,7 +182,7 @@ def faz(q):
     if q < ELEV[1]:
         k = q - ELEV[0]; f = lisa(GRADE[0], GRADE[1], q); lm = pisca(q, 3, .9); lm = (0, .8, .15, .6, 0, 0, .5, 0)[q - APAGA_ELEV] if q >= APAGA_ELEV else lm; g = dict(lamp=1.2, cab=1.35 * lm, frente=1.25 * (1 if q < APAGA_ELEV else .35), resto=1.2); a = luzes("elevador0", **g); d = still("elevador2" if f > 0 else "elevador0")
         if f > 0: b = luzes("elevador2", **g); w = a.shape[1]; x = np.arange(w, dtype=np.float32); m = 1 / (1 + np.exp(-(x - w * (1.02 - 1.06 * f)) / 5)) if f < 1 else np.ones(w, np.float32); a = a * (1 - m[None, :, None]) + b * m[None, :, None]
-        tr = .5 * max(0, 1 - abs(q - GRADE[1]) / 5); y = revela(camera(a, None, float(d["fov"]), t, mao=(0, .18 + tr), zoom=1 + .0011 * k), q, 1.55); return letreiro(y, [("Vocês entraram", 88, 1, OSSO, 14), ("em quatro...", 88, 1, OSSO, 0)], "quatro", q, ELEV[0] + 10, ELEV[1] - 4, AL(.68))
+        tr = .5 * max(0, 1 - abs(q - GRADE[1]) / 5); y = revela(camera(a, None, float(d["fov"]), t, mao=(0, .18 + tr), zoom=1 + .0011 * k), q, 1.55); return letreiro(y, [("Vocês entraram", 88, 1, OSSO, 14), ("em quatro...", 88, 1, OSSO, 0)], "quatro", q, ELEV[0] + 10, ELEV[1] - 4, AL(.742))
     if q < JANTAR[1]:
         k = q - JANTAR[0]; br = BREU_JANTAR[0] <= q < BREU_JANTAR[1]; ele_ = q >= BREU_JANTAR[1]; lm = 0 if br else pisca(q, 4, .5 if BREU_JANTAR[0] - 6 <= q < BREU_JANTAR[1] + 8 else .88); d = still("jantar"); a = luzes("jantar", lustre=lm, lamp=.04 if br else .9 * lm + .1, resto=.35 if br else 1); z = d["z"]
         if ele_:
@@ -213,7 +213,7 @@ def faz(q):
     if q < BREU[1]: y = PRETO.copy()
     elif q < CINCO[1]:
         k = q - CINCO[0]; lm = 0 if k < 4 else ((.9, .1, .05, .7, 1, .2)[k - 4] if k < 10 else pisca(q, 9, .78)); lm = (.1, .9, 0, 0, .8, .1, 0, 0)[q - APAGA_CINCO] if q >= APAGA_CINCO else lm; d = still("elevador1"); y = revela(camera(luzes("elevador1", lamp=1.2 * min(1, k / 4), cab=1.7 * lm, frente=1.15 * lm, resto=1.2), None, float(d["fov"]), t, mao=(0, .22), zoom=1 + .0030 * k), q, 1.7)
-    if BREU[0] <= q < CINCO[1]: return letreiro(y, [("...mas cinco", 100, 1, OSSO, 14), ("vão sair.", 100, 1, OSSO, 0)], "cinco", q, BREU[0] + 18, CINCO[1] - 8, AL(.68), 14, 8)
+    if BREU[0] <= q < CINCO[1]: return letreiro(y, [("...mas cinco", 100, 1, OSSO, 14), ("vão sair.", 100, 1, OSSO, 0)], "cinco", q, BREU[0] + 18, CINCO[1] - 8, AL(.742), 14, 8)
     if BOTE[0] <= q < BOTE[1]: k = q - BOTE[0]; return revela(tremor(quadro("bote", k)[..., :3], q, 22 + 2 * k, 1.05 + .02 * k), q, 1.5, verm=.12 if k % 4 < 2 else 0)
     if q >= LOGO: return fim(q)
     return PRETO.copy()
