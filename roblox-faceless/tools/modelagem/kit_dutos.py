@@ -348,7 +348,7 @@ def armario_boca(p):
     """Armário de serviço atrás de uma porta de MANUTENÇÃO: tijolo arrombado por dentro, o túnel e os sapatos dos hóspedes em fila."""
     r, W, F, B, T, D = p.r, 3.35, 4.8, .2, -4.6, 9.0  # meia largura, frente, parede do fundo, fim do túnel, altura
     HX, HZ = 2.1, 5.2
-    p.chao("cimento", -W, W, B, F, 0, p.acaso())
+    p.chao("cimento", -W, W, B, F + .12, 0, p.acaso())  # entra debaixo da soleira da porta
     with p.cor("#8C887E"):
         p.chao("concreto", -W, W, B, F, D, p.acaso(), True)
     for s in (-1, 1):  # paredes do lado: tijolo embaixo, reboco podre que caiu em cima
