@@ -10,6 +10,9 @@ local Rig = require(Shared:WaitForChild("RigMonstro"))
 local Anim = require(Shared:WaitForChild("AnimMonstro"))
 local Art = require(Shared:WaitForChild("Articulacoes"))
 local Fresta = require(Shared:WaitForChild("Fresta"))
+local Planta = require(Shared:WaitForChild("Planta"))
+local Colisao = require(Shared:WaitForChild("Colisao"))
+local Encosto = require(Shared:WaitForChild("Encosto"))
 local Estado = require(script.Parent:WaitForChild("Estado"))
 local Camera = require(script.Parent:WaitForChild("CameraControle"))
 local Mundo = require(script.Parent:WaitForChild("Mundo"))
@@ -23,6 +26,7 @@ local pos, yaw, fase, passo, t = nil, 0, 0, 0, 0
 local salto, portaEspia = nil, nil
 local tique, proxTique, sobra, proxVestir, avistado = 0, 6, 0, 0, false
 local inclina, desdeRastro = 0, 0 -- na ventilação: o corpo acompanha a rampa; quando se abaixou ou se levantou pela última vez
+local encosto, mundo, fechos, proxFechos = Encosto.novo(), nil, {}, 0 -- o que é sólido em volta dele: a planta e as portas e grades por perto
 local rng = Random.new()
 
 --- veste a malha enviada, uma vez, quando ela tiver chegado inteira
@@ -73,6 +77,24 @@ local function naMira(espia)
 	return workspace:Raycast(c.Position, d, params) == nil
 end
 
+local OUTRAS = { Movel = true, Parede = true, LimiteRua = true } -- já estão na planta
+--- portas, grades e portão fechados perto dele neste momento -> caixas (Shared/Colisao)
+local function fechadas(p)
+	if t >= proxFechos then
+		proxFechos, fechos = t + 0.25, {}
+		local h = workspace:FindFirstChild("Hotel")
+		local perto = OverlapParams.new()
+		perto.FilterType = Enum.RaycastFilterType.Include
+		perto.FilterDescendantsInstances = { h and h:FindFirstChild("Portas"), h and h:FindFirstChild("Colisoes") }
+		for _, o in ipairs(workspace:GetPartBoundsInRadius(p + Vector3.new(0, 4, 0), 13, perto)) do
+			if not OUTRAS[o.Name] and (o.Name:find("Colisao", 1, true) or o.Name:find("Grade_", 1, true)) then table.insert(fechos, { o = o, cf = o.CFrame, b = Colisao.daParte(o) }) end
+		end
+	end
+	local l = {}
+	for _, f in ipairs(fechos) do if f.o.Parent and f.o.CanCollide and (f.o.Position - f.cf.Position).Magnitude < 4 then table.insert(l, f.b) end end
+	return l
+end
+
 --- cada quadro
 function MV.passo(dt)
 	local m, raiz = raizDoServidor()
@@ -95,6 +117,14 @@ function MV.passo(dt)
 	local k = 1 - math.exp(-Config.MONSTRO.MOLA * dt)
 	local antes = pos
 	pos = pos:Lerp(cf.Position, k)
+	-- o corpo dele é sólido: a mola corta quinas que o servidor contornou. De quatro na passagem, na ventilação e espiando ele está dentro da parede de propósito
+	local vivas = nil
+	if not oculto and not quatro and not espiando and m:GetAttribute("Dentro") ~= true then
+		mundo = mundo or Encosto.mundo(Planta.montar())
+		vivas = fechadas(pos)
+		local x, z, coube = Colisao.fora(mundo.ix, pos.X, pos.Y, pos.Z, Config.MONSTRO.CORPO, vivas)
+		if coube then pos = Vector3.new(x, pos.Y, z) end
+	end
 	local d = (y - yaw + math.pi) % (2 * math.pi) - math.pi
 	yaw = yaw + d * k
 	local andou = Vector3.new(pos.X - antes.X, 0, pos.Z - antes.Z).Magnitude
@@ -173,14 +203,17 @@ function MV.passo(dt)
 	local solto = Anim.assentar(Rig, atual) -- pé de apoio sempre no chão; correndo sobra o salto da passada
 	corpoCF = corpoCF * CFrame.new(0, -math.min(solto, C.VOO + 3 * (1 - corre)), 0)
 	MV.cf, MV.pose = corpoCF, atual
+	local troca = nil
+	if vivas and MV.dist < C.ENCOSTO.LONGE then troca = Encosto.ajustar(encosto, Rig, atual, corpoCF, mundo.ix, Encosto.funil(mundo, corpoCF, C.ENCOSTO, vivas), C.ENCOSTO, math.min(1, flor.maior), passoDt) end
+	MV.troca = troca
 	-- onde a garganta está de verdade e para onde o rosto olha: a câmera do susto vai para lá
 	if MV.emSusto() or acao == "pegar" then
-		local boca, olhar = CorpoDele.boca(atual)
+		local boca, olhar = CorpoDele.boca(atual, troca)
 		MV.boca, MV.olhar = corpoCF * boca, corpoCF:VectorToWorldSpace(olhar)
 	else
 		MV.boca, MV.olhar = nil, nil
 	end
-	CorpoDele.posar(corpo, corpoCF, atual, quieto)
+	CorpoDele.posar(corpo, corpoCF, atual, quieto, troca)
 end
 
 local sustoAte = 0

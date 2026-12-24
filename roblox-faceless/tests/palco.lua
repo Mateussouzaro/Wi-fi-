@@ -1,5 +1,5 @@
 -- Palco: o servidor inteiro no mundo de mentira, com relógio, agenda, raios contra as colisões da planta e caminho pela rede de salas.
--- dofile("tests/palco.lua") depois de comum.lua. PALCO.subir(opts) -> H; ANDAR(s [, a cada tique]); JOGADOR(id, pos); IR(plr, pos);
+-- dofile("tests/palco.lua") depois de comum.lua. PALCO.subir(opts) -> H (opts.rotas = true: rota e colisão de verdade); ANDAR(s [, a cada tique]); JOGADOR(id, pos); IR(plr, pos);
 -- EVENTOS (todos os eventos enviados: { plr | "todos", ev }); ACHAR(tipo [, plr]); USAR(prompt, plr). Story: FACELESS-SISTEMAS
 PALCO = { agenda = {} }
 EVENTOS = {}
@@ -44,6 +44,18 @@ local function ligarRaios(P)
 		if t0 then t0, t1 = fatia(o.Y - y, d.Y, sy / 2, t0, t1) end
 		return t0
 	end
+	-- partes perto de um ponto: só portas, grades e portão (o resto do hotel o código já conhece pela planta)
+	rawset(workspace, "GetPartBoundsInRadius", function(_, pos, raio)
+		local t, h = {}, H and H.hotel
+		local function por(p) if p and p.Parent and (p.Position - pos).Magnitude < raio + p.Size.Magnitude / 2 then table.insert(t, p) end end
+		for _, e in ipairs(Portas.lista) do por(e.colisao) end
+		if h then
+			for _, g in pairs(h.grades or {}) do por(g) end
+			por(h.principalColisao)
+			por(h.portao and h.portao.colisao)
+		end
+		return t
+	end)
 	rawset(workspace, "Raycast", function(_, o, d, params)
 		local melhor
 		local fora, vazadas = {}, false -- portas que o filtro manda ignorar; guarda-corpos tapam o raio (como no motor) se a pasta deles não estiver no filtro
@@ -131,6 +143,7 @@ function PALCO.subir(opts)
 	local o = { teste = true, semVida = true, sincrono = true, semMarcas = true, esperar = function() end, spawn = function(fn, ...) fn(...) end, rng = rng,
 		agendar = function(s, fn) table.insert(PALCO.agenda, { t = MOCK_TIME + s, fn = fn }) end, caminho = caminho(P, Portas) }
 	for k, v in pairs(opts) do o[k] = v end
+	if opts.rotas then o.caminho = nil end -- a rota e o corpo sólido de verdade (Modules/Rotas); sem isto ele anda em linha reta de vão em vão e não encosta em nada
 	Boot = require(MODS.Boot)
 	H = Boot.iniciar(o)
 	ctx = H.ctx

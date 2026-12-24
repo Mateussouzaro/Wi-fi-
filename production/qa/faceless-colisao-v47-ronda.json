@@ -1,0 +1,173 @@
+{
+ "universo": "10780697961",
+ "lugar": "112805580385076",
+ "versao": 47,
+ "data": "2026-12-24T17:54:10Z",
+ "sonda": {
+  "diag": {
+   "encostou": 0,
+   "portas": 19,
+   "lembrou": 0,
+   "rastejou": 0,
+   "dutos": 0,
+   "falhas": 12,
+   "caminhos": 111,
+   "checou": 0,
+   "pegou": 0,
+   "aoLado": 0,
+   "voltou": 0,
+   "ticks": 13143,
+   "apagou": 0,
+   "espiou": 0,
+   "preso": 0,
+   "bracos": 0,
+   "fingiu": 0,
+   "aparicoes": 0
+  },
+  "rotas": {
+   "pontos": 16239,
+   "rotas": 36,
+   "montar_s": 0.5563265595119447,
+   "maior_ms": 22.02430402394384,
+   "sem": 0,
+   "media_ms": 8.3854581332869
+  },
+  "desenhado": {
+   "giro": 1.4897955656051636,
+   "algum": 0,
+   "ex": [],
+   "n": 13143,
+   "quadros": 13032,
+   "t": 1.813539272872731,
+   "algumAntes": 147,
+   "osso": {
+    "bracoE": {
+     "soma": 0,
+     "antes": 0,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "peE": {
+     "soma": 22.97762489784509,
+     "antes": 79,
+     "depois": 41,
+     "quem": {
+      "Piso": 41
+     },
+     "pior": 1.1173151480033994
+    },
+    "antebracoE": {
+     "soma": 0,
+     "antes": 0,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "bracoD": {
+     "soma": 0,
+     "antes": 0,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "maoD": {
+     "soma": 0,
+     "antes": 0,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "coluna": {
+     "soma": 0,
+     "antes": 0,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "antebracoD": {
+     "soma": 0,
+     "antes": 13,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "coxaD": {
+     "soma": 0,
+     "antes": 0,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "canelaE": {
+     "soma": 0.8079488277435303,
+     "antes": 7,
+     "depois": 3,
+     "quem": {
+      "Piso": 3
+     },
+     "pior": 0.33051252365112305
+    },
+    "peD": {
+     "soma": 5.442220062017441,
+     "antes": 50,
+     "depois": 13,
+     "quem": {
+      "Piso": 13
+     },
+     "pior": 0.9797103106975555
+    },
+    "maoE": {
+     "soma": 0,
+     "antes": 0,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "cabeca": {
+     "soma": 0,
+     "antes": 1,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "coxaE": {
+     "soma": 0,
+     "antes": 0,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "canelaD": {
+     "soma": 0,
+     "antes": 1,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    }
+   }
+  },
+  "ronda": {
+   "segundos": 14.099304542993195,
+   "quem": {
+    "entulho": 73
+   },
+   "travou": 0,
+   "studs": 6026.064751893282,
+   "pegou": 0,
+   "subiu": 277,
+   "corridas": 111,
+   "passos": 13143,
+   "dentro": 0.16323542594909668,
+   "ex": [],
+   "espinha": 0,
+   "quemBraco": {
+    "Movel": 1
+   },
+   "enfeite": 73,
+   "tronco": 0,
+   "miolo": 0,
+   "bracos": 1
+  }
+ }
+}

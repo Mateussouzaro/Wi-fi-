@@ -103,8 +103,8 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Luz no ar (versão 23, 23/12):** em celular fraco não há Bloom nem névoa, então `LuzNoAr` põe um halo em cada lâmpada acesa, um feixe de luar em cada
   janela e o clarão do relâmpago (`CeuRegra`, igual para todos pelo relógio do servidor) com o trovão atrasado; a sombra das quinas são véus `sombra_quina`.
   Números em `Config.AR`, `LuzDados.halo` e `Marcas`. Provas: 114.476 verificações e `production/qa/smoke-faceless-21.json`.
-- **No ar: versão 36 (24/12) = 35 (rosto em flor + etapa 2a) + o botão de susto dos admins.** Provas: 132.725 verificações e
-  `production/qa/smoke-faceless-36.json` (189 no Roblox, 0 falhas).
+- **No ar: versão 47 (24/12) = 42 (etapa 2b inteira e o botão de susto dos admins) + o corpo sólido do monstro.** Provas: 137.041 verificações,
+  `production/qa/smoke-faceless-47.json` (250 no Roblox, 0 falhas) e as medições `faceless-colisao-{antes,v47-*}.json`.
 - A qualidade automática espera 20 s depois de carregar e sobe de volta quando sobra desempenho (`Config.QUADROS`).
 
 ## Sistemas (código)
@@ -112,7 +112,12 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   `Shared/Config`, planta em `HotelDados` → `Planta.montar`. `Boot` liga tudo por `ctx`; `Modo` decide lobby, partida ou teste.
 - **Ele, no servidor:** `MonstroIA` decide 10 vezes por segundo, `Monstro` anda e percebe, `Espreita` cuida de porta entreaberta e passagem, `Diretor` e
   `Assombro` escolhem a hora. Cada truque conta em `Monstro.diag`: lembrou, checou, fingiu, voltou, espiou, aparicoes, apagou, rastejou, aoLado.
-- **Nenhum canto é seguro:** sem rota até a pessoa (canto apertado, tampo de móvel, carro), ele vai ao lugar vizinho em que cabe (`Planta.aoLado`) e estica
+- **Corpo sólido (FACELESS-COLISAO):** ele não atravessa parede, porta nem móvel. `Shared/Colisao` é a geometria (caixas da planta, puro). No servidor,
+  `Rotas` acha o caminho numa grade de 1 stud que conhece a largura dele (na ronda pelo meio, na caça rente às quinas; passagem de 2,2 studs ele cruza
+  espremido; o PathfindingService ficou de reserva) e `Monstro.passo` encosta e desliza. No aparelho, `Shared/Encosto` faz coluna, cabeça, braços e pernas pararem na superfície. De quatro na
+  passagem, espiando e na ventilação a conta fica desligada: ali ele está na parede de propósito. Entulho, cones e brinquedos ele pisa. Números em
+  `MONSTRO.CORPO`, `MONSTRO.ROTA` e `CORPO_MONSTRO.ENCOSTO`. Medir: `tests/sonda_colisao_no_roblox.luau` (tronco e ossos por dentro, quantos ele pega).
+- **Nenhum canto é seguro:** se o corpo não cabe onde a pessoa está (canto apertado, tampo de móvel, carro), a rota para no lugar mais perto e ele estica
   o braço (`PEGAR_LADO`); quem some a menos de 9 studs na mesma sala não o engana (`RENTE`). Quem ele não viu entrar continua escondido.
 - **Cômodos (2b):** cada fusível fica numa zona de `D.ZONAS`; os móveis de `D.ABRIR` guardam coisas e só se abrem uma vez (`Itens.abrir`). `Assombro` faz os
   sustos do lugar (panelas, monta-carga, lavadora, lençóis, cozinha, cadeira, piano, jantar), um por vez e nunca com gente longe; `Comodos` desenha no aparelho.
@@ -134,7 +139,7 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   tronco ao entrar no mundo; não existe rota de tamanho zero nem com destino dentro de uma caixa. Nas sessões de teste não há física nem Animator: as
   poses se medem pelas juntas (`production/qa/evidence/faceless-poses.png`).
 - **Smoke real, cinco sessões juntas (~4 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 84, lobby 28,
-  cliente 84, ia 39, dutos 14. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
+  cliente 84, ia 40, dutos 14. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
 
 ## Limites conhecidos
 - Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.

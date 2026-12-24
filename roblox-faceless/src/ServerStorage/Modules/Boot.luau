@@ -225,7 +225,46 @@ function Boot._partida(H, ctx, Mods)
 			return r and r.Position.Y or nil
 		end
 		local PFS = game:GetService("PathfindingService")
-		ctx.caminho = opts.caminho or function(a, b)
+		-- rota própria, que sabe a largura do corpo dele; o PathfindingService fica de reserva para onde a grade não chega
+		local fechos, rotas = {}, nil -- fechos = o que abre e fecha: portas, passagens, grades dos elevadores, porta principal, portão
+		if not opts.caminho then
+			local Colisao = require(game:GetService("ReplicatedStorage").Shared.Colisao)
+			rotas = require(Mods.Rotas).nova(H.hotel.planta, C)
+			local function por(p) if p then table.insert(fechos, { p = p, pos = p.Position, r = p.Size.Magnitude / 2, b = Colisao.daParte(p) }) end end
+			for _, e in ipairs(ctx.Portas.lista) do
+				por(e.colisao)
+				for _, p in ipairs(e.info.caixas or {}) do por(p) end
+			end
+			for _, g in pairs(H.hotel.grades) do por(g) end
+			por(H.hotel.principalColisao)
+			por(H.hotel.portao and H.hotel.portao.colisao)
+			ctx.solidos = { ix = rotas.ix, moles = rotas.moles, perto = function(pos)
+				local t = {}
+				for _, f in ipairs(fechos) do if f.p.CanCollide and (f.pos - pos).Magnitude < f.r + 6 and (f.p.Position - f.pos).Magnitude < 4 then table.insert(t, f.b) end end
+				return t
+			end }
+			ctx.rotas = rotas
+			if not opts.sincrono then
+				ctx.spawn(function() -- mede o hotel aos poucos, 3 ms por quadro; quem pede uma rota antes de acabar não espera
+					local t0 = os.clock()
+					seguro("rotas", rotas.montar, function()
+						if os.clock() - t0 > 0.003 then
+							ctx.esperar()
+							t0 = os.clock()
+						end
+					end)
+				end)
+			end
+		end
+		--- dá para atravessar este vão agora? (elevador e portão: a grade levantou)
+		local function aberto(v)
+			local p = v.moldura and H.hotel.grades[v.id] or v.portao and H.hotel.portao and H.hotel.portao.colisao
+			if p then return not p.CanCollide or (v.portao and p.Position.Y > v.y + 9) end
+			return ctx.monstro.passa(v)
+		end
+		ctx.caminho = opts.caminho or function(a, b, pressa)
+			local pts, lado = rotas.caminho(a, b, aberto, pressa)
+			if pts then return pts, lado, true end
 			local cam = PFS:CreatePath({ AgentRadius = C.PATH.RAIO, AgentHeight = C.PATH.ALTURA, AgentCanJump = true, WaypointSpacing = C.PATH.ESPACO, Costs = { Porta = C.PATH.CUSTO_PORTA } })
 			cam:ComputeAsync(a + Vector3.new(0, 2.5, 0), b + Vector3.new(0, 2.5, 0))
 			if cam.Status ~= Enum.PathStatus.Success then return nil end
@@ -234,7 +273,7 @@ function Boot._partida(H, ctx, Mods)
 			return t
 		end
 		ctx.monstro = require(Mods.Monstro).criar({ raiz = H.hotel.pasta, Portas = ctx.Portas, Luzes = ctx.Luzes, Esconderijos = ctx.Esconderijos, dutos = ctx.dutos, agora = ctx.agora, rng = ctx.rng,
-			linha = ctx.linha, reto = ctx.reto, chao = ctx.chao, caminho = ctx.caminho, spawn = ctx.spawn, sincrono = opts.sincrono,
+			linha = ctx.linha, reto = ctx.reto, chao = ctx.chao, caminho = ctx.caminho, solidos = ctx.solidos, spawn = ctx.spawn, sincrono = opts.sincrono,
 			alvos = function() return ctx.partida and ctx.partida.alvos() or {} end, ruidos = function() return ctx.Jogadores.ruidos() end,
 			alvoValido = function(id) return ctx.partida ~= nil and ctx.partida.alvoValido(id) end,
 			aoPegar = function(id)

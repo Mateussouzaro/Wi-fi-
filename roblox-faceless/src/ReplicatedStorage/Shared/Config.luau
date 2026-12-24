@@ -51,7 +51,7 @@ Config.DIFICULDADE_PADRAO = "hospede"
 
 Config.MONSTRO = {
 	TICK = 0.1, ALTURA = 10, GIRO = 5.5,
-	VEL = { OCULTO = 0, IDLE = 0, PATROL = 7, INVESTIGATE = 9.5, CHASE = 15.6, SEARCH = 8, RETURN = 8.5, FINGIR = 7, FUNDO = 0, ESPIAR = 0, RASTEJAR = 3.2, DUTO = 4.2, ARRANQUE = 20 },
+	VEL = { OCULTO = 0, IDLE = 0, PATROL = 7, INVESTIGATE = 9.5, CHASE = 15.9, SEARCH = 8, RETURN = 8.5, FINGIR = 7, FUNDO = 0, ESPIAR = 0, RASTEJAR = 3.2, DUTO = 4.2, ARRANQUE = 20 },
 	VISAO = { ALCANCE = 52, ALCANCE_LANTERNA = 86, AGACHADO = 0.6, ANGULO = 116, PERTO = 6.5, LANTERNA_360 = 20, TAXA = 1.5, TAXA_LANTERNA = 1.7, TAXA_CORRENDO = 1.35, ESQUECER = 0.35, INVESTIGAR = 0.35, ALTURA_OLHO = 7.4 },
 	AUDICAO = { ANDAR = 11, CORRER = 40, AGACHADO = 0, PULO = 20, PORTA = 24, PORTA_QUIETA = 8, ITEM = 14, GERADOR = 120, TECLADO = 80, ELEVADOR = 200, PORTAO = 200, ALARME = 160, PANELA = 46, ESCONDERIJO = 18, GRADE = 28, DUTO = 24, PAINEL = 30, VIDRO = 46, REVIVER = 16, PAREDE = 0.6, ANDAR_DIFERENTE = 0.55, SALA_ALTURA = 8 },
 	-- PEGAR_LADO: braço esticado por cima do móvel, só quando não cabe onde a pessoa está. RENTE: quem some de vista a menos de DIST dele não o
@@ -60,7 +60,9 @@ Config.MONSTRO = {
 	BUSCA = { DURACAO = 15, RAIO = 30, CHANCE = 0.3, CHANCE_VIU = 1, POR_USO = 0.22, CHANCE_MAX = 0.9, OLHAR = 2.4, MAX_ESCONDERIJOS = 3 },
 	LEMBRAR = 0.9, -- peso, na ronda, de cada vez que um esconderijo foi usado: ele passa lá e revista
 	FINGIR = { CHANCE = 0.45, DURACAO = { 7, 13 }, DIST = { 12, 26 }, VOLTA = 5, CERTEZA = 0.35 }, -- finge que foi embora: passos que se afastam, espera calado, volta a VOLTA studs/s e revista com CERTEZA a mais
-	CHEGOU = 3, REPATH = 0.5, PRESO = { JANELA = 1.6, DIST = 1.1, TENTATIVAS = 3 },
+	CHEGOU = 3, REPATH = 0.5,
+	-- sem sair do lugar por JANELA s: pula o ponto a menos de PERTO studs ou refaz a rota, até TENTATIVAS vezes; depois é "sem caminho"
+	PRESO = { JANELA = 0.5, PERTO = 2.2, TENTATIVAS = 3 },
 	PORTA_DIST = 6.5, PORTA_PAUSA = 0.85, PORTA_PAUSA_CACA = 0.4,
 	LUZES = { ALCANCE = 45, PASSO = 0.16, SEGUNDOS = { 5, 9 }, RECARGA = 22, CHANCE_RONDA = 0.12 }, -- apaga, uma depois da outra, as luzes do trecho onde está
 	FUNDO = { MIN = 26, MAX = 70, SEGUNDOS = 6, VISTO = 1.1, PERTO = 18 }, -- aparição no fundo do corredor
@@ -78,6 +80,14 @@ Config.MONSTRO = {
 	DUTO = { PERTO = 14, BOCA = { 3, 4.5 }, BRACO = 6, REACAO = 0.7, ENTRA = 0.75, LONGE = 20, PEGA = 5.4, SENTE = 8, OUVE = 45, FRENTE = 5, AJOELHA = 1.2,
 		GRADE = 3, GRADE_S = 0.8, ANDANDO = 40, DENTRO = 70, PESO = 0.5, RECARGA = 110, BARULHO = 0.45 },
 	PATH = { RAIO = 1.5, ALTURA = 5, ESPACO = 5, CUSTO_PORTA = 1.5, LADOS = 6 }, -- LADOS: quantos lugares vizinhos ele tenta quando não cabe no ponto
+	-- corpo sólido (Shared/Colisao): cilindro de RAIO studs, dos pés + DEGRAU aos pés + ALTO. Os ombros têm 1 stud de cada lado. DEGRAU: a escada sobe
+	-- 0,7 por stud, e a beira do patamar a 1,6 dos pés não pode segurar (nenhum móvel tem o tampo entre 0,9 e 1,4)
+	-- PASSADA: anda em pedaços deste tamanho para nada ficar no meio; ENCOSTA: em linha reta, o corpo precisa caber até a tantos studs da pessoa
+	CORPO = { RAIO = 1.1, ALTO = 7.5, DEGRAU = 1.25, PASSADA = 0.45, ENCOSTA = 2.5 },
+	-- rota própria (Modules/Rotas): abaixo de FOLGA studs de espaço cada stud custa até 1 + APERTO vezes mais (o meio do corredor deixa os braços livres);
+	-- MOLE = custo a mais por cima de entulho, a menos de MOLE_RAIO dele; LADO = até onde procura um lugar vizinho quando não cabe no ponto; a mais de CHEGA
+	-- dele, parou "ao lado" (PEGAR_LADO)
+	ROTA = { FOLGA = 2.7, LARGO = 3, APERTO = 2.5, APERTO_CACA = 0.4, MOLE = 7, MOLE_RAIO = 0.4, LADO = 9, CHEGA = 2 },
 	AGACHAR = { DIST = 4.6 }, -- perto de uma porta ele se dobra para caber no vão
 	MOLA = 14, -- quão rápido o corpo do cliente segue o do servidor
 }
@@ -98,6 +108,10 @@ Config.SEGREDO = {
 Config.CORPO_MONSTRO = {
 	PASSO = 4.1, PASSO_CORRENDO = 6.2, CORRE = { 9.5, 13 }, SEGUE = 9, SEGUE_RAPIDO = 20, JOELHO = 24, JOELHO_CORRENDO = 44, SOBE = 0.14, VOO = 0.35, -- VOO = quanto do pé no ar é descontado correndo (o resto é o salto da passada)
 	AGACHAR = { TRONCO = 13, PESCOCO = -8, JOELHO = 22 }, RASTEJO = { PASSO = 1.25, BRACO = 20, PERNA = 14, OLHO = 5, DUTO = 1.7, OLHO_DUTO = 2.9, TATEIA = { OMBRO = 7, BRACO = 9, COTOVELO = 26, MAO = 22, DEDO = 24 } }, OLHAR_MAX = 62, TIQUE = { 5, 14 }, LONGE = 70, MIRA = 0.86, SUSTO = { S = 1.05, DIST = 3.5, ENGOLE = 1.9, PERTO = 1.15, FOV = 48, LUZ = { BRILHO = 1.7, ALCANCE = 9, COR = { 255, 226, 208 } } }, -- a câmera começa a DIST da garganta, avança ENGOLE e nunca passa de PERTO; LUZ = sem ela, no breu, só os dentes apareceriam
+	-- ENCOSTO (Shared/Encosto): braços, cabeça e coluna param no que é sólido. ALCANCE = até onde a mão chega; FOLGA = espessura de cada parte (FLOR = o rosto
+	-- aberto); ENTRA e SAI = velocidade (1/s) com que se desvia e com que volta à animação; VAO = perto de uma porta os braços se fecham até caber
+	ENCOSTO = { CORPO = { DEGRAU = 0.5, ALTO = 10 }, ALCANCE = 6.4, FOLGA = { BRACO = 0.18, OMBROS = 0.85, PEITO = 0.5, CABECA = 0.55, FLOR = 0.85 }, TORNOZELO = 0.35, ENTRA = 45, SAI = 9,
+		VAO = { DIST = 7, LADO = 1.4 }, LONGE = 70 }, -- LONGE = a esta distância de quem olha, não vale a conta
 	-- rosto: mola de abrir e de fechar, quanto abre na caçada, fenda enquanto procura, tremor e ondulação (graus) das pétalas abertas, atraso (s) de cada uma
 	FLOR = { MOLA = 190, FREIO = 15, MOLA_FECHA = 46, FREIO_FECHA = 14, CACA = 0.94, FENDA = 0.09, TREMOR = 0.022, ONDA = 5, ATRASO = { LD = 0, RD = 0.05, G = 0.06, L = 0.11, R = 0.16, U = 0.22 } },
 }

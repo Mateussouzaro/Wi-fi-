@@ -293,7 +293,7 @@ local function vaos(P, H)
 		local cf = cfDe(x, v.y, z, Planta.ROT[v.frente or (v.eixo == "z" and "N" or "L")])
 		if v.porta == "porta_principal" then
 			H.principal = Modelos.criar(v.porta, cf, dir, { nome = "PortaPrincipal" })
-			invisivel(parte("PortaPrincipalColisao", Vector3.new(8, 10.5, 0.8), cf * CFrame.new(0, 5.25, 0), H.colisoes, true))
+			H.principalColisao = invisivel(parte("PortaPrincipalColisao", Vector3.new(8, 10.5, 0.8), cf * CFrame.new(0, 5.25, 0), H.colisoes, true))
 		elseif v.porta then
 			local m = Modelos.criar(v.porta, cf, H.portas, { nome = "Porta_" .. v.id, e = v.e })
 			if v.semFolha then -- banheiro: só o batente; a folha foi arrancada

@@ -1,0 +1,350 @@
+{
+ "universo": "10780697961",
+ "lugar": "112805580385076",
+ "versao": 47,
+ "data": "2026-12-24T17:54:00Z",
+ "sonda": {
+  "diag": {
+   "encostou": 591,
+   "portas": 0,
+   "lembrou": 0,
+   "rastejou": 0,
+   "dutos": 0,
+   "falhas": 0,
+   "caminhos": 315,
+   "checou": 0,
+   "pegou": 176,
+   "aoLado": 2,
+   "voltou": 0,
+   "ticks": 2282,
+   "apagou": 0,
+   "espiou": 0,
+   "preso": 24,
+   "bracos": 0,
+   "fingiu": 0,
+   "aparicoes": 0
+  },
+  "caca_parada": {
+   "segundos": 3.369738226989284,
+   "passos": 6486,
+   "travou": 0,
+   "ex": [
+    {
+     "tam": "8, 8, 2.4000000953674316",
+     "p": [
+      35.6,
+      -14,
+      -19.4
+     ],
+     "fundo": false,
+     "sala": "porao",
+     "em": "Movel"
+    },
+    {
+     "tam": "8, 8, 2.4000000953674316",
+     "p": [
+      48.2,
+      -14,
+      -31.4
+     ],
+     "fundo": false,
+     "sala": "porao",
+     "em": "Movel"
+    },
+    {
+     "tam": "2, 4.699999809265137, 2.5999999046325684",
+     "p": [
+      -52.4,
+      0,
+      1
+     ],
+     "fundo": false,
+     "sala": "restaurante",
+     "em": "Movel"
+    },
+    {
+     "tam": "2, 4.699999809265137, 2.5999999046325684",
+     "p": [
+      -44.4,
+      0,
+      16.8
+     ],
+     "fundo": false,
+     "sala": "restaurante",
+     "em": "Movel"
+    },
+    {
+     "tam": "2.5, 12, 2.5",
+     "p": [
+      79.1,
+      -14,
+      17.6
+     ],
+     "fundo": false,
+     "sala": "estacionamento",
+     "em": "Movel"
+    },
+    {
+     "tam": "2.4000000953674316, 2.5999999046325684, 2",
+     "p": [
+      67.7,
+      14,
+      15.6
+     ],
+     "fundo": false,
+     "sala": "q107",
+     "em": "Movel"
+    },
+    {
+     "tam": "8, 8, 2.4000000953674316",
+     "p": [
+      36.4,
+      -14,
+      -19.2
+     ],
+     "fundo": false,
+     "sala": "porao",
+     "em": "Movel"
+    },
+    {
+     "tam": "2, 4.699999809265137, 2.5999999046325684",
+     "p": [
+      -46.1,
+      0,
+      16.6
+     ],
+     "fundo": false,
+     "sala": "restaurante",
+     "em": "Movel"
+    },
+    {
+     "tam": "10, 6.949999809265137, 10",
+     "p": [
+      21.1,
+      0,
+      9.9
+     ],
+     "fundo": false,
+     "sala": "saguao",
+     "em": "Plataforma"
+    },
+    {
+     "tam": "42, 12, 0.5",
+     "p": [
+      -22.1,
+      13.9,
+      0.7
+     ],
+     "fundo": false,
+     "sala": "saguao",
+     "em": "Parede"
+    },
+    {
+     "tam": "3, 3.200000047683716, 2.200000047683716",
+     "p": [
+      38.7,
+      14,
+      4
+     ],
+     "fundo": false,
+     "sala": "q106b",
+     "em": "Movel"
+    },
+    {
+     "tam": "2, 4, 2",
+     "p": [
+      102.2,
+      14,
+      -18
+     ],
+     "fundo": false,
+     "sala": "q108",
+     "em": "Movel"
+    },
+    {
+     "tam": "10, 6.400000095367432, 5",
+     "p": [
+      27.1,
+      -14,
+      -36.8
+     ],
+     "fundo": false,
+     "sala": "geradores",
+     "em": "Movel"
+    },
+    {
+     "tam": "8, 8, 2.4000000953674316",
+     "p": [
+      35.2,
+      -14,
+      -20.6
+     ],
+     "fundo": false,
+     "sala": "porao",
+     "em": "Movel"
+    }
+   ],
+   "miolo": 0,
+   "quemBraco": {
+    "Parede": 167,
+    "Plataforma": 6,
+    "RampaColisao": 6,
+    "Movel": 915,
+    "PortaColisao": 25
+   },
+   "tronco": 381,
+   "bracos": 974,
+   "quem": {
+    "brinquedos": 4,
+    "cancela": 4,
+    "Parede": 1,
+    "entulho": 171,
+    "cone": 6,
+    "Movel": 379,
+    "Plataforma": 1
+   },
+   "studs": 3218.447083917869,
+   "subiu": 0,
+   "dentro": 2447.839488908183,
+   "espinha": 0,
+   "fins": 180,
+   "enfeite": 185,
+   "fim": 723.6782431602478,
+   "pegou": 176,
+   "corridas": 180
+  },
+  "desenhado": {
+   "giro": 2.288766860961914,
+   "algum": 2,
+   "ex": [
+    {
+     "p": "-46.201263427734375, 0, 16.48857879638672",
+     "yaw": 14,
+     "e": "CHASE/",
+     "o": "maoD",
+     "ag": 0
+    }
+   ],
+   "n": 6486,
+   "quadros": 6306,
+   "t": 0.9281803355552256,
+   "algumAntes": 935,
+   "osso": {
+    "bracoE": {
+     "soma": 0,
+     "antes": 284,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "peE": {
+     "soma": 6.52339231967926,
+     "antes": 17,
+     "depois": 19,
+     "quem": {
+      "Piso": 19
+     },
+     "pior": 0.5891773700714111
+    },
+    "antebracoE": {
+     "soma": 1.8212246894836426,
+     "antes": 199,
+     "depois": 1,
+     "quem": {
+      "Movel": 1
+     },
+     "pior": 1.8212246894836426
+    },
+    "bracoD": {
+     "soma": 0,
+     "antes": 159,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "maoD": {
+     "soma": 0.4392560124397278,
+     "antes": 117,
+     "depois": 1,
+     "quem": {
+      "Movel": 1
+     },
+     "pior": 0.4392560124397278
+    },
+    "coluna": {
+     "soma": 0,
+     "antes": 0,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "antebracoD": {
+     "soma": 0,
+     "antes": 218,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "coxaD": {
+     "soma": 0,
+     "antes": 1,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "canelaE": {
+     "soma": 0,
+     "antes": 20,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "peD": {
+     "soma": 0.4098207950592041,
+     "antes": 93,
+     "depois": 2,
+     "quem": {
+      "Piso": 2
+     },
+     "pior": 0.20946741104125977
+    },
+    "maoE": {
+     "soma": 0,
+     "antes": 99,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "cabeca": {
+     "soma": 0,
+     "antes": 30,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "coxaE": {
+     "soma": 0,
+     "antes": 0,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    },
+    "canelaD": {
+     "soma": 0,
+     "antes": 20,
+     "depois": 0,
+     "quem": [],
+     "pior": 0
+    }
+   }
+  },
+  "rotas": {
+   "pontos": 16239,
+   "rotas": 36,
+   "montar_s": 0.546665366506204,
+   "maior_ms": 22.55100104957819,
+   "sem": 0,
+   "media_ms": 8.6017919691383
+  }
+ }
+}

@@ -283,11 +283,11 @@ function A.assentar(rig, pose)
 	return menor
 end
 
---- onde fica um osso posado, no espaço do modelo esperado (sem a malha: testes, câmera do susto)
-function A.posar(rig, pose)
+--- onde fica um osso posado, no espaço do modelo esperado (sem a malha: testes, câmera do susto); troca = { [osso] = CFrame } de Shared/Encosto
+function A.posar(rig, pose, troca)
 	local w = {}
 	for _, o in ipairs(rig.ossos) do
-		local loc = o.cf * A.cf(pose[o.nome])
+		local loc = o.cf * (troca and troca[o.nome] or A.cf(pose[o.nome]))
 		w[o.nome] = o.pai and w[o.pai] * loc or loc
 	end
 	return w

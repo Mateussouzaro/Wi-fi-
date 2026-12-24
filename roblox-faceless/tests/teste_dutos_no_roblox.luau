@@ -48,7 +48,10 @@ parte("boca", function() -- o duto não é lugar seguro nem beco: o braço pela 
 	pessoa(LONGE)
 	por(Vector3.new(-45, 0, -40), Vector3.new(-60, 0, -40))
 	local longe = {}
-	for id, b in pairs(Ra.bocas) do if H.ctx.caminho(M.pos, b.frente) == nil then table.insert(longe, id) end end
+	for id, b in pairs(Ra.bocas) do
+		local pts, lado = H.ctx.caminho(M.pos, b.frente)
+		if not pts or lado then table.insert(longe, id) end
+	end
 	check("ele chega diante de cada boca", #longe == 0, table.concat(longe, ", "))
 	-- alguém se arrasta perto da boca: ele ouve a chapa, arranca a grade, ajoelha-se e enfia o braço
 	pessoa(noDuto("duto_cozinha", 4))

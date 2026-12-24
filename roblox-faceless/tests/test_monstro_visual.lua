@@ -16,7 +16,7 @@ local m, raiz = ctx.monstro.modelo, ctx.monstro.raiz
 ctx.monstro.passo, ctx.monstro.tique = function() end, function() end
 local eu = EU.Character.HumanoidRootPart
 local chao = 0
-local ONDE = Vector3.new(4, chao, 36)
+local ONDE = Vector3.new(0.5, chao, 25) -- o meio do saguão: nada ao alcance dos braços (perto de alguma coisa eles param nela: test_encosto_cliente.lua)
 local function por(estado, acao, agachar, oculto)
 	m:SetAttribute("Estado", estado)
 	m:SetAttribute("Acao", acao or "")
@@ -41,7 +41,7 @@ local function conferir(quando)
 		real[b] = pai * b.CFrame * b.Transform
 		return real[b]
 	end
-	local quer, pes, alto = Anim.posar(Rig, MV.pose), math.huge, -math.huge
+	local quer, pes, alto = Anim.posar(Rig, MV.pose, MV.troca), math.huge, -math.huge
 	for _, b in ipairs(MV.modelo:GetDescendants()) do
 		if b:IsA("Bone") then
 			local p, q = mundo(b).Position, (MV.cf * quer[b.Name]).Position
@@ -70,7 +70,10 @@ local function andar(estado, vel, s, nome)
 	JOGAR(s, function()
 		i = i + 1
 		raiz.CFrame = raiz.CFrame * CFrame.new(0, 0, -vel * 0.1)
-		if raiz.CFrame.Z < 4 then raiz.CFrame = CFrame.new(ONDE) end
+		if raiz.CFrame.Z < 17 then
+			raiz.CFrame = CFrame.new(ONDE)
+			m:SetAttribute("Salto", 100 + i) -- volta ao começo sem deslizar
+		end
 		if i > s * 5 then
 			local p = conferir(nome)
 			a, b = math.min(a, p), math.max(b, p)

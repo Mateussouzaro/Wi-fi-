@@ -1,10 +1,12 @@
 -- Smoke real dos truques dele (Story: FACELESS-SISTEMAS), rodado por tools/testar_no_roblox.py numa sessão própria: cada item da lista de IA
--- acontece no hotel montado pelo Roblox, com PathfindingService e raios de verdade, e deixa o seu contador em Monstro.diag.
+-- acontece no hotel montado pelo Roblox, com rotas e raios de verdade, e deixa o seu contador em Monstro.diag. Do começo ao fim, a cada quadro, o motor
+-- diz se o corpo dele está dentro de alguma coisa sólida (Story: FACELESS-COLISAO).
 local Config = require(Shared.Config)
 local IA, Fresta = require(Shared.MonstroIA), require(Shared.Fresta)
 local C = Config.MONSTRO
 local H, T, M, J, P, L, A, arm
 local LONGE = Vector3.new(-45, 3, 28) -- escritório do térreo: ninguém vê ninguém
+local corpo = { quadros = 0, dentro = 0, onde = {} }
 local function agora() return H.ctx.agora() end
 local function at(k) return M.modelo:GetAttribute(k) end
 local function estado(s, e) return ate(s, function() return M.ia.estado == e end) end
@@ -45,6 +47,23 @@ parte("servidor", function()
 	for _, c in ipairs({ "andar", "terreo", "subsolo" }) do L.ligar(c, true) end
 	for _, e in ipairs(H.ctx.Esconderijos.lista) do if e.tipo == "armario" and e.entrada.Y > 13 then arm = arm or e end end
 	check("há um armário no 1º andar", arm ~= nil, arm and arm.id)
+	-- caixa que cabe no cilindro do corpo (raio 1,1) em qualquer giro. De quatro na passagem, espiando e na ventilação ele está na parede de propósito;
+	-- por cima de entulho e brinquedos ele pisa
+	local K, op, mole = C.CORPO, OverlapParams.new(), { entulho = true, cone = true, cancela = true, brinquedos = true, RampaColisao = true }
+	op.RespectCanCollide, op.FilterType, op.FilterDescendantsInstances = true, Enum.RaycastFilterType.Include, { H.hotel.pasta }
+	game:GetService("RunService").Heartbeat:Connect(function()
+		local e = M.ia.estado
+		if e == "OCULTO" or e == "RASTEJAR" or e == "ESPIAR" or M.rastro.em then return end
+		corpo.quadros += 1
+		local alto = K.ALTO - K.DEGRAU - 0.4
+		for _, p in ipairs(workspace:GetPartBoundsInBox(M.raiz.CFrame * CFrame.new(0, K.DEGRAU + 0.2 + alto / 2, 0), Vector3.new(1.5, alto, 1.5), op)) do
+			if not mole[p.Name] and not p:IsDescendantOf(M.modelo) then
+				corpo.dentro += 1
+				if #corpo.onde < 8 then table.insert(corpo.onde, string.format("%s %.1f,%.1f,%.1f %s", p.Name, M.pos.X, M.pos.Y, M.pos.Z, e)) end
+				break
+			end
+		end
+	end)
 end)
 
 parte("lembrar", function()
@@ -134,7 +153,7 @@ end)
 
 parte("rastejar", function()
 	pessoa(LONGE)
-	por(Vector3.new(75, 14, -26), Vector3.new(75, 14, -60))
+	por(Vector3.new(77, 14, -26), Vector3.new(77, 14, -60))
 	local ja, t = M.diag.rastejou, os.clock()
 	M.rondar("boca_manutencao")
 	check("na ronda, chega à porta de manutenção e se abaixa", estado(30, "RASTEJAR") and at("Acao") == "rastejar", esta(""))
@@ -180,12 +199,12 @@ parte("cantos", function() -- ninguém tem lugar seguro: linha reta na altura do
 			return false
 		end)
 	end
-	pessoa(Vector3.new(0, 17, -5))
+	pessoa(Vector3.new(24, 17, -5)) -- trecho do corredor sem móvel nem entulho no meio
 	local alto = A.Character.PrimaryPart.Position.Y - 14
-	por(Vector3.new(19, 14, -5), Vector3.new(0, 14, -5))
+	por(Vector3.new(41, 14, -5), Vector3.new(24, 14, -5))
 	local viu = vigia(5)
 	task.wait(0.8)
-	local rotas, x = M.diag.caminhos, 0
+	local rotas, x = M.diag.caminhos, 24
 	for _ = 1, 12 do
 		x -= 1.2
 		T:Invoke("mover", 1, Vector3.new(x, 17, -5))
@@ -205,20 +224,17 @@ parte("cantos", function() -- ninguém tem lugar seguro: linha reta na altura do
 		end
 	end
 	-- todo canto em que uma pessoa cabe e ele não, e todo tampo a que se sobe: rota até lá, ou até um lugar vizinho de onde o braço alcança
-	local n, semRota, ruins, piores, t0 = { 0, 0 }, 0, {}, 0, os.clock()
-	local function conferir(tipo, a, de, p, y)
+	local n, aoLado, ruins, piores, t0 = { 0, 0 }, 0, {}, 0, os.clock()
+	local function conferir(tipo, a, de, p)
 		n[tipo] += 1
-		local pts = H.ctx.caminho(de, p)
-		if pts and #pts > 0 then return end
-		semRota += 1
-		for _, q in ipairs(Planta.aoLado(p.X, y, p.Z, C.PATH.RAIO, C.PATH.ALTURA, C.PATH.LADOS, chao)) do
-			local v = Vector3.new(q[1], q[2], q[3])
-			local r = dist(v, de) < 0.5 and { v } or H.ctx.caminho(de, v)
-			if r and #r > 0 then
-				local d = dist(Vector3.new(v.X, 0, v.Z), Vector3.new(p.X, 0, p.Z))
-				piores = math.max(piores, d)
-				if d <= C.PEGAR_LADO then return end
-			end
+		local pts, lado, certo = H.ctx.caminho(de, p)
+		if pts and #pts > 0 and certo then
+			if not lado then return end
+			aoLado += 1
+			local fim = pts[#pts]
+			local d = dist(Vector3.new(fim.X, 0, fim.Z), Vector3.new(p.X, 0, p.Z))
+			piores = math.max(piores, d)
+			if d <= C.PEGAR_LADO then return end
 		end
 		table.insert(ruins, string.format("%s %.1f,%.1f,%.1f", a.id, p.X, p.Y, p.Z))
 	end
@@ -230,22 +246,22 @@ parte("cantos", function() -- ninguém tem lugar seguro: linha reta na altura do
 				if not de and Planta.sala(x, a.y + 1, z) == a and Planta.livre(x, a.y, z, 2, 9) and math.abs((chao(x, a.y + 1, z) or -99) - a.y) < 0.3 then de = Vector3.new(x, a.y, z) end
 			end end
 			if de then
-				for x = a.x0 + 1.5, a.x1 - 1.5, 2.2 do for z = a.z0 + 1.5, a.z1 - 1.5, 2.2 do -- com 1,5 são 885 cantos em 106 s: feito uma vez, 0 ruins
+				for x = a.x0 + 1.5, a.x1 - 1.5, 1.5 do for z = a.z0 + 1.5, a.z1 - 1.5, 1.5 do
 					if Planta.sala(x, a.y + 1, z) == a and Planta.livre(x, a.y, z, 0.9, 5) and not Planta.livre(x, a.y, z, 1.5, 5) and math.abs((chao(x, a.y + 3, z) or -99) - a.y) < 0.4 then
-						conferir(1, a, de, Vector3.new(x, a.y + 3, z), a.y)
+						conferir(1, a, de, Vector3.new(x, a.y + 3, z))
 					end
 				end end
 				for _, o in ipairs(PL.itens) do
 					local topo = o.y + (o.A or 0)
 					if (o.A or 0) > 0.8 and o.A <= 5.4 and o.pivo ~= "parede" and Planta.sala(o.x, o.y + 1, o.z) == a and not feitos[o.chave .. a.id] and Planta.livre(o.x, topo, o.z, 0.9, 5) and math.abs((chao(o.x, topo + 2, o.z) or -99) - topo) < 1 then
 						feitos[o.chave .. a.id] = true
-						conferir(2, a, de, Vector3.new(o.x, topo + 3, o.z), topo)
+						conferir(2, a, de, Vector3.new(o.x, topo + 3, o.z))
 					end
 				end
 			end
 		end
 	end
-	check("nenhum canto nem tampo de móvel é lugar seguro", n[1] > 250 and n[2] > 50 and #ruins == 0, string.format("%d cantos, %d tampos, %d sem rota direta, o mais longe a %.1f, em %.0f s %s", n[1], n[2], semRota, piores, os.clock() - t0, table.concat(ruins, "; ")))
+	check("nenhum canto nem tampo de móvel é lugar seguro", n[1] > 500 and n[2] > 50 and #ruins == 0, string.format("%d cantos, %d tampos, %d com ele ao lado, o mais longe a %.1f, em %.0f s %s", n[1], n[2], aoLado, piores, os.clock() - t0, table.concat(ruins, "; ")))
 	-- e pega de verdade quem corre para um deles à vista dele
 	for _, c in ipairs({ { "q104", 48, -32, 14 }, { "q106", 52.5, 20.5, 14 } }) do
 		local canto, s, de = Vector3.new(c[2], c[4] + 3, c[3]), PL.porId[c[1]], nil
@@ -277,7 +293,9 @@ parte("fim", function()
 	check("nenhum erro nos laços", #d.erros == 0 and (M.diag.erros or 0) == 0, d.erros[1])
 	local u = M.ultimaFalha
 	check("toda rota que ele pediu existe", M.diag.falhas == 0 and M.diag.caminhos >= 4, M.diag.caminhos .. " rotas" .. (u and " falhou de " .. tostring(u.de) .. " para " .. tostring(u.para) or ""))
+	R.corpo = corpo
+	check("o corpo dele nunca esteve dentro de parede, porta ou móvel", corpo.dentro == 0 and corpo.quadros > 3000, string.format("%d de %d quadros %s", corpo.dentro, corpo.quadros, table.concat(corpo.onde, " | ")))
 	quieto("nenhum erro nem aviso do motor")
 end)
 
-return concluir(39)
+return concluir(40)

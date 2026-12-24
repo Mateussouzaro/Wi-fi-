@@ -141,6 +141,11 @@ CFrame = {
 	end,
 	Angles = function(x, y, z) return cf(v3(), mmul(mmul(rx(x), ry(y)), rz(z))) end,
 	lookAt = lookAt,
+	fromAxisAngle = function(e, a) -- e unitário, como no motor
+		local c, s = cos(a), sin(a)
+		local k = 1 - c
+		return cf(v3(), { { c + e.X * e.X * k, e.X * e.Y * k - e.Z * s, e.X * e.Z * k + e.Y * s }, { e.Y * e.X * k + e.Z * s, c + e.Y * e.Y * k, e.Y * e.Z * k - e.X * s }, { e.Z * e.X * k - e.Y * s, e.Z * e.Y * k + e.X * s, c + e.Z * e.Z * k } })
+	end,
 	fromEulerAnglesYXZ = function(x, y, z) return cf(v3(), mmul(mmul(ry(y), rx(x)), rz(z))) end,
 	fromMatrix = function(p, vx, vy, vz)
 		vz = vz or vx:Cross(vy).Unit
@@ -193,6 +198,7 @@ UDim2.fromScale = function(x, y) return UDim2.new(x, 0, y, 0) end
 UDim = stub("UDim")
 Rect = { new = function(...) return { __type = "Rect", args = { ... } } end }
 RaycastParams = { new = function() return {} end }
+OverlapParams = { new = function() return {} end }
 -- Random: deterministic (an LCG) so tests give the same result every run
 Random = { new = function(seed)
 	local st = math.floor(seed or 12345) % 2147483647

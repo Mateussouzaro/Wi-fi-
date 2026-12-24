@@ -1,5 +1,6 @@
 -- Monstro: o corpo dele no servidor (Story: FACELESS-SISTEMAS). Percebe o mundo a 10 Hz (Shared/Percepcao), decide (Shared/MonstroIA) e
--- anda no Heartbeat de forma cinemática pelos pontos do PathfindingService. No mundo há só uma raiz invisível com atributos (Estado, Vel,
+-- anda no Heartbeat de forma cinemática pelos pontos de Modules/Rotas, com corpo sólido: encosta, desliza e nunca atravessa parede, porta ou móvel
+-- (Shared/Colisao; Story: FACELESS-COLISAO). No mundo há só uma raiz invisível com atributos (Estado, Vel,
 -- Acao, Agachar, Tensao, Silencio, Oculto, Dentro, Espia, Espelho, Salto, Rastro, Inclina); o corpo que se vê e a animação dos ossos são de cada cliente (MonstroVisual).
 local Monstro = {}
 local Shared = game:GetService("ReplicatedStorage").Shared
@@ -7,6 +8,7 @@ local Config = require(Shared.Config)
 local IA = require(Shared.MonstroIA)
 local Percepcao = require(Shared.Percepcao)
 local Planta = require(Shared.Planta)
+local Colisao = require(Shared.Colisao)
 local Espreita = require(script.Parent.Espreita)
 local Rastro = require(script.Parent.Rastro)
 
@@ -18,13 +20,15 @@ local function ponto(p)
 end
 
 --- ctx = { raiz, Portas, Luzes, Esconderijos, agora, rng, alvos() -> lista, ruidos(), alvoValido(id), aoPegar(id), aoChecar(spot, viu, devolver),
----   evento(ev), caminho(a, b) -> { Vector3 } | nil, linha(a, b) -> bool (vê), reto(a, b) -> bool (passa), chao(pos) -> y | nil, spawn(fn), sincrono,
+---   evento(ev), caminho(a, b, pressa) -> { Vector3 } | nil, lado (parou ao lado), certo (não adianta tentar os vizinhos), linha(a, b) -> bool (vê),
+---   reto(a, b) -> bool (passa), chao(pos) -> y | nil, spawn(fn), sincrono, solidos = { ix, moles (índices de Shared/Colisao), perto(pos) -> caixas do que
+---   abre e fecha } ou nil (sem corpo),
 ---   dutos = Modules/Ventilacao ou nil }
 function Monstro.criar(ctx)
 	local C = table.clone(Config.MONSTRO)
 	local D = Planta.montar().dados
 	local S = { cfg = C, kAud = 1, kVis = 1, aliviar = false, diag = { ticks = 0, caminhos = 0, falhas = 0, aoLado = 0, portas = 0, pegou = 0, checou = 0, aparicoes = 0, apagou = 0,
-		lembrou = 0, fingiu = 0, voltou = 0, espiou = 0, rastejou = 0, dutos = 0, bracos = 0, estados = {} } }
+		lembrou = 0, fingiu = 0, voltou = 0, espiou = 0, rastejou = 0, dutos = 0, bracos = 0, encostou = 0, preso = 0, estados = {} } }
 	local inicio, espreita, rastro = ponto(D.MONSTRO.inicio), nil, nil
 	S.nos, S.fundos = {}, {}
 	for _, n in ipairs(D.NOS) do table.insert(S.nos, { id = n.id, sala = n.sala, pos = ponto(n) }) end
@@ -56,6 +60,7 @@ function Monstro.criar(ctx)
 	local function limpar()
 		S.token = (S.token or 0) + 1
 		S.waypoints, S.wi, S.destino, S.calculando, S.semCaminho, S.lado, S.ronda = {}, 1, nil, false, false, false, nil
+		S.preso, S.tentou = 0, 0
 	end
 	--- solta o que estiver fazendo com portas, passagens e dutos
 	local function largar()
@@ -88,7 +93,10 @@ function Monstro.criar(ctx)
 		if not v.porta then return not v.portao end
 		return v.semFolha == true or (e ~= nil and not e.trancada)
 	end
+	S.passa = passa
 	local function sala(p) return Planta.sala(p.X, p.Y + 1, p.Z) end
+	--- o corpo é sólido agora? de quatro na passagem, espiando e na ventilação ele está dentro da parede de propósito
+	local function solido() return ctx.solidos ~= nil and not rastro.em and S.ia.estado ~= "RASTEJAR" and S.ia.estado ~= "ESPIAR" end
 	--- salas a que ele chega andando agora (portas trancadas bloqueiam)
 	function S.alcance()
 		local a = sala(S.pos)
@@ -120,8 +128,8 @@ function Monstro.criar(ctx)
 			return
 		end
 		local function calc()
-			local lado, ok, pts = false, pcall(ctx.caminho, origem, dest)
-			if ok and not (pts and #pts > 0) then -- não cabe lá (o alarme soa dentro do carro, alguém se espreme atrás de uma cama): vai até o lado
+			local ok, pts, lado, certo = pcall(ctx.caminho, origem, dest, S.ia.estado == "CHASE")
+			if ok and not certo and not (pts and #pts > 0) then -- não cabe lá (o alarme soa dentro do carro, alguém se espreme atrás de uma cama): vai até o lado
 				local y = ctx.chao(dest + Vector3.new(0, 0.5, 0))
 				local lados = y and Planta.aoLado(dest.X, y, dest.Z, C.PATH.RAIO, C.PATH.ALTURA, C.PATH.LADOS, function(a, b, c) return ctx.chao(Vector3.new(a, b, c)) end) or {}
 				for _, q in ipairs(lados) do
@@ -132,16 +140,16 @@ function Monstro.criar(ctx)
 				end
 			end
 			if tk ~= S.token then return end
-			S.calculando, S.lado = false, lado
+			S.calculando, S.lado = false, ok and lado == true
 			S.diag.caminhos += 1
-			if lado then S.diag.aoLado = S.diag.aoLado + 1 end
+			if S.lado then S.diag.aoLado = S.diag.aoLado + 1 end
 			if ok and pts and #pts > 0 then
 				local melhor, bd = 1, math.huge
-				for i = 1, math.min(#pts, 6) do -- ele andou durante o cálculo: começa pelo ponto mais perto
+				for i = 1, certo and 1 or math.min(#pts, 6) do -- ele andou durante o cálculo: começa pelo ponto mais perto
 					local d = (plano(pts[i]) - plano(S.pos)).Magnitude
 					if d < bd then melhor, bd = i, d end
 				end
-				S.waypoints, S.wi = pts, math.min(melhor + (bd < 2 and 1 or 0), #pts)
+				S.waypoints, S.wi = pts, certo and 1 or math.min(melhor + (bd < 2 and 1 or 0), #pts)
 			else
 				S.diag.falhas += 1
 				S.ultimaFalha = { de = origem, para = dest, erro = not ok and tostring(pts) or nil }
@@ -158,7 +166,10 @@ function Monstro.criar(ctx)
 			local y = ctx.chao(p + Vector3.new(0, 3, 0))
 			if not y or math.abs(y - S.pos.Y) > 1.2 then return false end
 		end
-		return true
+		local K, d = ctx.solidos, plano(dest - S.pos)
+		if not K then return true end
+		local ate, corpo = S.pos + d * math.max(0, 1 - C.CORPO.ENCOSTA / math.max(d.Magnitude, 1e-3)), C.CORPO -- o corpo inteiro, não só o olhar
+		return Colisao.passa(K.ix, S.pos.X, S.pos.Z, ate.X, ate.Z, S.pos.Y, corpo, K.perto(S.pos), corpo.RAIO - 0.05) and Colisao.passa(K.moles, S.pos.X, S.pos.Z, ate.X, ate.Z, S.pos.Y, corpo, nil, 0.2)
 	end
 	local function chegou()
 		if not S.destino then return false end
@@ -531,6 +542,19 @@ function Monstro.criar(ctx)
 		return c
 	end
 
+	--- não saiu do lugar: o ponto que já está ao alcance conta como passado; senão pede outra rota, e depois de algumas desiste (a IA decide outra coisa)
+	local function desviar()
+		local alvo = S.waypoints[S.wi]
+		S.preso = 0
+		S.diag.preso = S.diag.preso + 1
+		if alvo and S.wi < #S.waypoints and plano(alvo - S.pos).Magnitude < C.PRESO.PERTO then
+			S.wi += 1
+			return
+		end
+		S.tentou = S.tentou + 1
+		if S.destino and S.tentou <= C.PRESO.TENTATIVAS then return S.irPara(S.destino) end
+		S.waypoints, S.wi, S.semCaminho, S.tentou = {}, 1, true, 0
+	end
 	--- movimento (Heartbeat)
 	function S.passo(dt)
 		if S.ia.estado == "OCULTO" then return end
@@ -538,23 +562,44 @@ function Monstro.criar(ctx)
 		local vel = agora < S.pausaAte and 0 or (agora < S.arranque and c.estado == "CHASE" and C.VEL.ARRANQUE * (C.vel or 1) or c.vel or 0)
 		local resta, andou = vel * dt, 0
 		if rastro.em then resta, andou = 0, rastro.andar(dt, vel) end
+		local corpo, vivas, quer, rumo, encostou = C.CORPO, nil, 0, nil, false
+		if resta > 1e-4 and solido() then vivas = ctx.solidos.perto(S.pos) end
 		while resta > 1e-4 do
 			local alvo = S.waypoints[S.wi]
 			if not alvo then break end
 			local d = plano(alvo - S.pos)
 			if d.Magnitude < 0.6 then
-				S.wi += 1
+				S.wi, S.tentou = S.wi + 1, 0
 			else
-				local dir = d.Unit
-				local passo = math.min(resta, d.Magnitude)
-				local novo = S.pos + dir * passo
+				local passo = math.min(resta, d.Magnitude, corpo.PASSADA)
+				local novo, cabe = S.pos + d.Unit * passo, true
+				resta, quer = resta - passo, quer + passo
+				if vivas then -- encosta e desliza; onde não cabe, fica
+					local x, z, coube, bateu = Colisao.fora(ctx.solidos.ix, novo.X, S.pos.Y, novo.Z, corpo, vivas)
+					novo, cabe, encostou = Vector3.new(x, S.pos.Y, z), coube, encostou or bateu
+				end
+				if not cabe then break end
 				local y = ctx.chao(novo + Vector3.new(0, 3.2, 0))
 				if not y or math.abs(y - S.pos.Y) > 2.6 then y = S.pos.Y + math.clamp(alvo.Y - S.pos.Y, -passo, passo) end
+				if vivas and math.abs(y - S.pos.Y) > 0.02 then -- na escada a altura muda, e com ela o que o corpo alcança
+					local x, z, coube = Colisao.fora(ctx.solidos.ix, novo.X, y, novo.Z, corpo, vivas)
+					if not coube then break end
+					novo = Vector3.new(x, y, z)
+				end
+				local foi = plano(novo - S.pos)
+				andou = andou + math.max(0, foi:Dot(d.Unit))
+				rumo = foi.Magnitude > passo * 0.3 and foi.Unit or d.Unit
 				S.pos = Vector3.new(novo.X, y, novo.Z)
-				andou, resta = andou + passo, resta - passo
-				local dy = (math.atan2(-dir.X, -dir.Z) - S.yaw + math.pi) % (2 * math.pi) - math.pi
-				S.yaw = S.yaw + math.clamp(dy, -C.GIRO * dt, C.GIRO * dt)
 			end
+		end
+		if rumo then
+			local dy = (math.atan2(-rumo.X, -rumo.Z) - S.yaw + math.pi) % (2 * math.pi) - math.pi
+			S.yaw = S.yaw + math.clamp(dy, -C.GIRO * dt, C.GIRO * dt)
+		end
+		if encostou then S.diag.encostou = S.diag.encostou + 1 end
+		if quer > 0 then
+			S.preso = andou < quer * 0.3 and S.preso + dt or math.max(0, S.preso - dt)
+			if S.preso > C.PRESO.JANELA then desviar() end
 		end
 		S.vel = dt > 0 and andou / dt or 0
 		if c.olhar and c.estado ~= "FUNDO" and c.estado ~= "ESPIAR" and S.acao == "" then S.yaw = S.yaw + math.sin(agora * 1.1) * 0.9 * dt end

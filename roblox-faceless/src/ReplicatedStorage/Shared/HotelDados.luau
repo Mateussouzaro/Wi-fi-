@@ -343,19 +343,19 @@ D.FIXAS = { -- baterias que estão sempre no mesmo lugar: o prêmio do laborató
 	{ em = "bancada_lab", dx = 0.3, dy = -3.98, dz = -2.1, dentro = "bancada_lab" }, { em = "bancada_lab", dx = -4.1, dy = -2.8, dz = -0.9 },
 }
 
--- nós de patrulha (o caminho entre eles é do PathfindingService) e fundos de corredor para aparições
+-- nós de patrulha (o caminho entre eles é de Modules/Rotas) e fundos de corredor para aparições
 D.NOS = {
 	{ id = "saguao_s", sala = "saguao", x = -8, z = 30 }, { id = "saguao_l", sala = "saguao", x = 22, z = 30 }, { id = "alcova_o", sala = "saguao", x = -25, z = 12 }, { id = "alcova_l", sala = "saguao", x = 24, z = 12 }, { id = "recepcao", sala = "saguao", x = -26, z = 30 },
 	{ id = "escritorio", sala = "escritorio", x = -37, z = 26 }, { id = "mez_o", sala = "saguao", x = -25, z = 8, y = 14 }, { id = "mez_l", sala = "saguao", x = 25, z = 7, y = 14 },
-	{ id = "ca_o", sala = "corredor_a", x = -20, z = -5 }, { id = "ca_1", sala = "corredor_a", x = 0, z = -4.6 }, { id = "ca_2", sala = "corredor_a", x = 20, z = -5 }, { id = "ca_3", sala = "corredor_a", x = 40, z = -4 }, { id = "ca_4", sala = "corredor_a", x = 60, z = -5 }, { id = "ca_l", sala = "corredor_a", x = 75, z = -5 },
-	{ id = "cb_1", sala = "corredor_b", x = 76, z = -26 }, { id = "cb_2", sala = "corredor_b", x = 75, z = -52 }, { id = "tec_1", sala = "tecnico_a", x = 6, z = -5 }, { id = "tec_2", sala = "tecnico_a", x = 26, z = -5.4 }, { id = "tec_3", sala = "tecnico_a", x = 50, z = -5 }, { id = "tec_4", sala = "tecnico_b", x = 65, z = -20 }, { id = "tec_5", sala = "tecnico_b", x = 65, z = -45 },
+	{ id = "ca_o", sala = "corredor_a", x = -20, z = -5 }, { id = "ca_1", sala = "corredor_a", x = -2.8, z = -5.6 }, { id = "ca_2", sala = "corredor_a", x = 20, z = -5 }, { id = "ca_3", sala = "corredor_a", x = 40, z = -4 }, { id = "ca_4", sala = "corredor_a", x = 60, z = -5 }, { id = "ca_l", sala = "corredor_a", x = 75, z = -5 },
+	{ id = "cb_1", sala = "corredor_b", x = 77, z = -26 }, { id = "cb_2", sala = "corredor_b", x = 75, z = -52 }, { id = "tec_1", sala = "tecnico_a", x = 6, z = -5 }, { id = "tec_2", sala = "tecnico_a", x = 26, z = -5.4 }, { id = "tec_3", sala = "tecnico_a", x = 50, z = -5 }, { id = "tec_4", sala = "tecnico_b", x = 65, z = -20 }, { id = "tec_5", sala = "tecnico_b", x = 63, z = -45 },
 	{ id = "rest_1", sala = "restaurante", x = -50, z = 4 }, { id = "rest_2", sala = "restaurante", x = -63.4, z = 6 }, { id = "rest_3", sala = "restaurante", x = -50, z = -13.5 }, { id = "coz_1", sala = "cozinha", x = -57.6, z = -36 }, { id = "coz_2", sala = "cozinha", x = -40, z = -28.5 },
-	{ id = "lav_1", sala = "lavanderia", x = -6, z = -31 }, { id = "lav_2", sala = "lavanderia", x = -27, z = -37 }, { id = "ger", sala = "geradores", x = 15, z = -25 }, { id = "porao_1", sala = "porao", x = 42, z = -15 }, { id = "porao_2", sala = "porao", x = 51, z = -23 }, { id = "seg", sala = "seguranca", x = 42, z = 10 }, { id = "patamar", sala = "emerg_patamar", x = 70, z = -93.4 },
+	{ id = "lav_1", sala = "lavanderia", x = -6, z = -31 }, { id = "lav_2", sala = "lavanderia", x = -27, z = -37 }, { id = "ger", sala = "geradores", x = 15, z = -25 }, { id = "porao_1", sala = "porao", x = 42, z = -16 }, { id = "porao_2", sala = "porao", x = 51, z = -23 }, { id = "seg", sala = "seguranca", x = 42, z = 10 }, { id = "patamar", sala = "emerg_patamar", x = 70, z = -92.9 },
 	{ id = "lab", sala = "laboratorio", x = 50, z = -53 }, { id = "gar_1", sala = "estacionamento", x = 55, z = 28 }, { id = "gar_2", sala = "estacionamento", x = 90, z = 42 }, { id = "gar_3", sala = "estacionamento", x = 110, z = 22 },
 }
 D.FUNDOS = { -- onde ele pode "aparecer no fundo do corredor": posição, para onde olha e a altura que a pessoa precisa enxergar (7 = a cabeça)
 	{ id = "oeste", sala = "corredor_a", x = -26, z = -5, r = "L" }, { id = "leste", sala = "corredor_a", x = 76, z = -4.6, r = "O" }, { id = "norte", sala = "corredor_b", x = 75, z = -56, r = "S" }, { id = "mezanino", sala = "saguao", x = 22.8, z = 17.6, y = 14, r = "S" },
-	{ id = "tecnico", sala = "tecnico_a", x = 4, z = -5, r = "L" }, { id = "tecnico_norte", sala = "tecnico_b", x = 65, z = -56, r = "S" }, { id = "mezanino_o", sala = "saguao", x = -25, z = 17.4, y = 14, r = "S" },
+	{ id = "tecnico", sala = "tecnico_a", x = 4, z = -5, r = "L" }, { id = "tecnico_norte", sala = "tecnico_b", x = 64.2, z = -57, r = "S" }, { id = "mezanino_o", sala = "saguao", x = -25, z = 17.4, y = 14, r = "S" },
 	{ id = "cozinha", sala = "cozinha", x = -50, z = -41.8, r = "S", olho = 4.6 }, -- pela janela de passar pratos só se vê do peito à cintura; quem se abaixa vê o rosto
 }
 -- onde os reflexos ficam de pé na etapa do saguão: piso livre, à vista de quem está na frente do elevador 2, a 6 studs ou mais um do outro

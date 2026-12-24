@@ -38,22 +38,23 @@ function B.vestir(nome)
 	return { modelo = modelo, ossos = ossos, casa = casa, carne = carne }
 end
 
---- põe o corpo em cf (pés na origem, frente -Z) com esta pose; liso = o rosto está fechado e no lugar: não mexe nos ossos dele
-function B.posar(corpo, cf, pose, liso)
+--- põe o corpo em cf (pés na origem, frente -Z) com esta pose; liso = o rosto está fechado e no lugar: não mexe nos ossos dele; troca = { [osso] = CFrame } no
+--- lugar da pose (Shared/Encosto: braços e cabeça que pararam numa parede)
+function B.posar(corpo, cf, pose, liso, troca)
 	local casa = corpo.casa
 	corpo.modelo:PivotTo(cf * casa.giro:Inverse() * CFrame.new(-casa.desvio))
 	for nome, lista in pairs(corpo.ossos) do
 		local K = casa.K[nome]
 		if K and not (liso and Anim.ehRosto(nome)) then
-			local tr = Anim.transform(K, Anim.cf(pose[nome]))
+			local tr = Anim.transform(K, troca and troca[nome] or Anim.cf(pose[nome]))
 			for _, b in ipairs(lista) do b.Transform = tr end
 		end
 	end
 end
 
 --- cabeça posada, no espaço do corpo -> onde está a garganta, para onde o rosto olha
-function B.boca(pose)
-	local cabeca = Anim.posar(Rig, pose).Head
+function B.boca(pose, troca)
+	local cabeca = Anim.posar(Rig, pose, troca).Head
 	return cabeca * Vector3.new(0, 0.62, 0.25), cabeca:VectorToWorldSpace(Vector3.new(0, 0, 1))
 end
 
