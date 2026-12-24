@@ -248,15 +248,27 @@ local function criatura(agora)
 	if not calado and (not bicho.respira or bicho.respira.fim) then bicho.respira = Som.tocar("ele_respira", { pai = raiz, vel = 0.82, entra = 1.2, laco = true, sempre = true }) end
 	if bicho.respira then Som.volume(bicho.respira, calado and 0 or (prende and 1.5 or 1), 0.6) end
 	if raiz and estado ~= bicho.estado then
-		if estado == "INVESTIGATE" and not calado then Som.tocar("ele_rosna", { pai = raiz, vel = 0.8 }) end
+		if (estado == "INVESTIGATE" or estado == "DUTO") and not calado then Som.tocar("ele_rosna", { pai = raiz, vel = 0.8 }) end
 		if estado == "SEARCH" and not calado then Som.tocar("ele_estalo", { pai = raiz }) end
 		bicho.estado, bicho.prox = estado, agora + (estado == "RASTEJAR" and 0 or rng:NextNumber(4, 9))
 	end
+	-- na ventilação: a chapa range enquanto ele se arrasta, e ouve-se de longe
+	local chapa = raiz ~= nil and m:GetAttribute("Rastro") == true and not calado
+	if chapa and bicho.pos and (not bicho.chapa or bicho.chapa.fim) then bicho.chapa = Som.tocar("ele_duto", { pai = raiz, entra = 0.3, sempre = true, legenda = dist < K.CHAPA_LEGENDA and "som_ele_duto" or nil }) end
+	if bicho.chapa then
+		if chapa then Som.volume(bicho.chapa, bicho.pos and 1 or 0, 0.5) else
+			Som.parar(bicho.chapa, 0.8)
+			bicho.chapa = nil
+		end
+	end
+	local boca = chapa and m:GetAttribute("Acao") == "boca" -- a mão que tateia
+	if boca and not bicho.boca then bicho.prox = agora + 0.4 end
+	bicho.boca = boca
 	if not calado and agora >= bicho.prox then
 		local perto = Estado.meu("EscTipo") ~= nil and dist < 13
-		local nome = perto and "ele_respira_perto" or estado == "SEARCH" and "ele_unhas" or estado == "RASTEJAR" and "ele_arrasta" or (estado == "PATROL" or estado == "RETURN" or estado == "INVESTIGATE") and "ele_murmura" or nil
-		bicho.prox = agora + (perto and rng:NextNumber(3, 5) or estado == "SEARCH" and rng:NextNumber(4, 8) or estado == "RASTEJAR" and rng:NextNumber(1.8, 2.8) or rng:NextNumber(13, 28))
-		if nome then Som.tocar(nome, { pai = raiz, legenda = perto and "som_perto" or estado == "RASTEJAR" and dist < 45 and "som_ele_duto" or nil }) end
+		local nome = perto and "ele_respira_perto" or boca and "ele_unhas" or estado == "SEARCH" and "ele_unhas" or estado == "RASTEJAR" and "ele_arrasta" or (estado == "PATROL" or estado == "RETURN" or estado == "INVESTIGATE") and "ele_murmura" or nil
+		bicho.prox = agora + (perto and rng:NextNumber(3, 5) or boca and rng:NextNumber(1.2, 2.2) or estado == "SEARCH" and rng:NextNumber(4, 8) or estado == "RASTEJAR" and rng:NextNumber(1.8, 2.8) or rng:NextNumber(13, 28))
+		if nome then Som.tocar(nome, { pai = raiz, legenda = perto and "som_perto" or boca and dist < 30 and "som_ele_boca" or estado == "RASTEJAR" and dist < 45 and "som_ele_duto" or nil }) end
 	end
 	-- música e coração
 	local vivo = Estado.vida() == "vivo" or Estado.vida() == "escondido" or Estado.vida() == "caido"

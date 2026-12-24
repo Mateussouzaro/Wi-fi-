@@ -3,6 +3,7 @@
 -- O rosto é à parte: liso, e na caçada rasga em cinco pétalas de carne (A.flor), cada uma com a sua mola.
 -- pose = { [osso] = { rx, ry, rz (graus), tx, ty, tz } } no referencial local do osso; o CFrame é T(t) . Rz . Ry . Rx.
 local A = {}
+local Duto = require(script.Parent.PoseDuto) -- de rastro na ventilação: poses de tools/pose_duto.py, não da arte
 local rad = math.rad
 
 local function suave(x)
@@ -47,7 +48,7 @@ local function braco(lado)
 		return false
 	end
 end
-local direito = braco("Right")
+local direito, esquerdo = braco("Right"), braco("Left")
 local function deCima(n) return not (n:find("Leg") or n:find("Foot") or n:find("Toes") or n == "HumanoidRootPart" or n == "LowerTorso") and not rosto(n) end
 
 local espelhos = setmetatable({}, { __mode = "k" })
@@ -89,7 +90,26 @@ local function rastejar(p, pose, e, C)
 	end
 end
 
---- monta em `saida` a pose-alvo. e = { estado, acao, vel, agachar, fase, t, cabeca (graus, + = esquerda), tique (graus), espelho (espia para a esquerda) }
+local DEDOS = { "Index", "Middle", "Ring", "Pinky" }
+-- na ventilação ninguém fica de pé: rasteja achatado; ajoelhado na boca, um braço tateia lá dentro; quando pega, os dois braços e o rosto vão juntos
+local function duto(p, e, C)
+	if e.acao ~= "boca" and e.acao ~= "pegar" then return rastejar(p, Duto.duto, e, C) end
+	zerar(p)
+	somar(p, Duto.braco, 1)
+	if e.acao == "pegar" then
+		cobrir(p, A.espelhar(Duto.braco), 1, esquerdo)
+		return
+	end
+	local T, a, b = C.RASTEJO.TATEIA, math.sin(e.t * 1.7), math.sin(e.t * 2.9 + 1)
+	mais(p, "RightShoulder", 3, T.OMBRO * a)
+	mais(p, "RightUpperArm", 3, T.BRACO * a)
+	mais(p, "RightLowerArm", 1, T.COTOVELO * (0.5 + 0.5 * b))
+	mais(p, "RightHand", 2, T.MAO * b)
+	for i, d in ipairs(DEDOS) do for k = 1, 3 do mais(p, "Right" .. d .. k, 1, T.DEDO * (0.5 + 0.5 * math.sin(e.t * 5 - i * 0.7))) end end
+end
+
+--- monta em `saida` a pose-alvo. e = { estado, acao, vel, agachar, fase, t, cabeca (graus, + = esquerda), tique (graus), espelho (espia para a esquerda),
+--- rastro (está na ventilação ou ajoelhado numa boca dela) }
 function A.alvo(saida, poses, e, C)
 	zerar(saida)
 	local anda = suave(e.vel / 3.5)
@@ -114,6 +134,7 @@ function A.alvo(saida, poses, e, C)
 	elseif a == "olhar" then cobrir(saida, poses.espiar, 0.35, deCima) elseif a == "encarar" then cobrir(saida, poses.parado, 0.8, deCima)
 	elseif a == "espiar" and poses.espiar then cobrir(saida, e.espelho and A.espelhar(poses.espiar) or poses.espiar, 1)
 	elseif a == "rastejar" and poses.rastejar then rastejar(saida, poses.rastejar, e, C) end
+	if e.rastro then duto(saida, e, C) end
 	-- dobra-se para caber no vão da porta
 	local g, G = e.agachar or 0, C.AGACHAR
 	if g > 0 then

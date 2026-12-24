@@ -79,7 +79,7 @@ def main(a):
         elif c[0] == "B":
             cai.append([float(v) for v in c[1:7]])
         elif c[0] == "O":
-            if int(float(c[2]) // 5 + float(c[4]) // 5) % 3 == 0:  # um terço dos pontos basta
+            if c[1].startswith("duto") or int(float(c[2]) // 5 + float(c[4]) // 5) % 3 == 0:  # um terço dos pontos basta
                 olhos.append((c[1], float(c[2]), float(c[3]) + OLHO, float(c[4])))
     G, tri, malha = np.array([p[0] for p in pec], np.float32), np.array([p[1] for p in pec]), np.array([p[2] for p in pec])
     B = np.array(cai, np.float32); bmin, bmax = B[:, :3] - B[:, 3:] + 0.02, B[:, :3] + B[:, 3:] - 0.02

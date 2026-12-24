@@ -2,7 +2,7 @@
 -- A sessão não roda os Scripts do lugar: o harness sobe o Boot uma vez (modo DEV) e conversa pelo gancho TesteFaceless. Imprime SMOKE_JSON {...}.
 --   1 biblioteca e kit no arquivo · 2 hotel montado sem erro e dentro do limite · 3 PathfindingService: cada objetivo na etapa certa, nós da ronda e
 --   esconderijos · 4 monstro: perseguição, porta, escada · 4b restaurante, cozinha e lavanderia: portas de vaivém, passa-pratos, sustos, ele lá
---   dentro · 5 Capítulo 1 do começo ao fim com dois jogadores falsos · 6 gravação no DataStore
+--   dentro · 4c laboratório, parede do mural e ventilação · 5 Capítulo 1 do começo ao fim com dois jogadores falsos · 6 gravação no DataStore
 local Config, Planta, Kit, Materiais = require(Shared.Config), require(Shared.Planta), require(Shared.Kit), require(Shared.Materiais)
 local H, T
 R.autoRun = workspace:GetAttribute("ServidorPronto") == true
@@ -196,7 +196,8 @@ parte("caminhos", function()
 	T:Invoke("destrancar", "energia")
 	task.wait(0.5)
 	for q in pairs(COM_LUZ) do for i, f in ipairs(D.FUSIVEIS[q]) do rota("fusivel " .. q .. "/" .. i, ini, ponto(f), true) end end
-	for _, a in ipairs(D.ABRIR) do rota("móvel " .. a.id, ini, L[a.id].pos, true) end
+	local function noLab(p) local s = Planta.sala(p.X, p.Y + 0.5, p.Z) return s ~= nil and s.id == "laboratorio" end
+	for _, a in ipairs(D.ABRIR) do if not noLab(L[a.id].pos) then rota("móvel " .. a.id, ini, L[a.id].pos, true) end end
 	rota("13º prato", ini, L.tampa.pos, true)
 	T:Invoke("destrancar", "fusiveis")
 	task.wait(0.5)
@@ -206,6 +207,18 @@ parte("caminhos", function()
 	rota("telefone", ini, L.telefone.pos, true)
 	T:Invoke("destrancar", "final")
 	task.wait(0.5)
+	-- o laboratório: ninguém chega antes de o fundo do guarda-roupa ceder; depois se passa por dentro do móvel, e só então pela porta
+	rota("laboratório antes da hora", ini, L.doc_lab.pos, false)
+	local arm = H.ctx.Esconderijos.porId["porao/guarda_roupa_porao"]
+	T:Invoke("mover", 1, arm.entrada + Vector3.new(0, 3, 0))
+	task.wait(0.15)
+	check("o fundo do guarda-roupa do porão cede para quem está dentro", T:Invoke("esconder", 1, arm.id) == true and T:Invoke("acao", 1, "fundo") == true and noLab(T:Invoke("pos", 1)), T:Invoke("pos", 1))
+	task.wait(Config.SEGREDO.FUNDO_S + 0.5)
+	rota("laboratório por dentro do guarda-roupa", ini, L.doc_lab.pos, true)
+	rota("gaveta do laboratório", ini, L.bancada_lab.pos, true)
+	T:Invoke("destrancar", "dentro")
+	task.wait(0.5)
+	T:Invoke("mover", 1, Vector3.new(0, 3, 44))
 	for k, f in pairs(L) do if k:sub(1, 4) == "doc_" then rota(k, ini, f.pos, true) end end
 	rota("alavanca pela porta corta-fogo", Vector3.new(D.MONSTRO.final.x, -14, D.MONSTRO.final.z), L.alavanca.pos, true)
 	check("PathfindingService: objetivos na ordem do capítulo", #ruins == 0, #ruins == 0 and n .. " rotas" or table.concat(ruins, "; "))
@@ -378,6 +391,154 @@ parte("comodos", function() -- restaurante, cozinha e lavanderia com o motor de 
 	quieto("nenhum erro nos três cômodos")
 end)
 
+parte("segredos", function() -- laboratório, parede do mural e ventilação com o motor de verdade (ele lá dentro: teste_ia_no_roblox)
+	local Dutos, Du = require(Shared.Dutos), Planta.montar().dutos
+	local S, Po, J, Seg = H.ctx.assombro, H.ctx.Portas, H.ctx.Jogadores, H.ctx.roteiro.segredos
+	local passo, V3 = S.passo, Vector3.new
+	S.passo = function() end
+	T:Invoke("monstroOcultar")
+	for i = 1, 2 do T:Invoke("protegido", i, 400) end
+	local function em(id, p, olhar)
+		T:Invoke("mover", id, p + V3(0, 3, 0))
+		J.olhar(H.ctx.falsos[id], olhar.Unit)
+		task.wait(0.15)
+	end
+	local ouvidos = {}
+	local function ouviu(som)
+		for _, ev in ipairs(T:Invoke("eventos", 1)) do ouvidos[ev.som or ev.tipo] = ev end
+		return ouvidos[som]
+	end
+	for _, s in ipairs({ "laboratorio", "duto_cozinha", "duto_lavanderia", "duto_seguranca" }) do
+		local n = 0
+		for _, p in ipairs(H.hotel.pasta.Salas[s]:GetDescendants()) do if p:IsA("MeshPart") then n += 1 end end
+		R.malhasPorComodo[s] = n
+	end
+	check("laboratório mobiliado e dutos com chapa", R.malhasPorComodo.laboratorio > 60 and R.malhasPorComodo.duto_cozinha > 10, HttpService:JSONEncode(R.malhasPorComodo))
+
+	-- lido o caderno, o tanque estoura às costas de quem leu (corre enquanto o resto é medido)
+	local tanque = H.hotel.itens.tanque_lab.modelo
+	local L = T:Invoke("lugares").fixos
+	em(1, emPe(L.doc_lab.pos), V3(1, 0, 0))
+	ouviu("")
+	local leu = T:Invoke("usar", 1, "documento", "doc_lab")
+	em(1, V3(52, -14, -58), V3(1, 0, 0))
+	local leuEm = os.clock()
+
+	-- parede do mural: de um quarto ao outro pelo corredor, ou direto
+	local parede, q6, q7 = Po.porId.q106_107, V3(50, 14, 15), V3(62, 14, 15)
+	local function anda(a, b)
+		local t, n = T:Invoke("caminho", a, b) or {}, 0
+		for i = 2, #t do n += (t[i] - t[i - 1]).Magnitude end
+		return #t > 1 and n or math.huge
+	end
+	local antes, tapava = anda(q6, q7), not H.ctx.linha(q6 + V3(0, 4, 0), q7 + V3(0, 4, 0))
+	em(2, q6, V3(1, 0, 0))
+	Seg.mural(H.ctx.falsos[2], "q106") -- examina
+	Seg.mural(H.ctx.falsos[2], "q106") -- empurra
+	task.wait(Config.SEGREDO.PAINEL_S + 0.4)
+	local agora = anda(q6, q7)
+	check("a parede do mural corre e vira caminho entre o 106 e o 107", parede.aberta and tapava and H.ctx.linha(q6 + V3(0, 4, 0), q7 + V3(0, 4, 0)) and agora < 24 and antes > agora + 20, string.format("%.0f studs antes, %.0f depois", antes, agora))
+
+	-- ventilação: um corpo da altura de um avatar vai da sala até o nó por cada ramo, com o grupo de quem se agachou; em pé, não entra
+	for _, id in ipairs({ "duto_cozinha", "duto_lavanderia", "duto_seguranca", "duto_no" }) do Po.abrir(Po.porId[id], H.ctx.falsos[2]) end
+	task.wait(1)
+	local corpo, gente = Instance.new("Part"), {}
+	corpo.Size, corpo.Anchored, corpo.CanCollide, corpo.CanQuery, corpo.Transparency = V3(2, 3.6, 2), true, false, false, 1
+	corpo.Parent = workspace
+	for _, f in ipairs(H.ctx.falsos) do table.insert(gente, f.Character) end
+	table.insert(gente, H.ctx.monstro.modelo)
+	table.insert(gente, corpo)
+	local function segura(p, grupo) -- o que colide com esse corpo ali (geometria exata, com os grupos do motor)
+		local o = OverlapParams.new()
+		o.FilterType, o.FilterDescendantsInstances, o.CollisionGroup, o.RespectCanCollide = Enum.RaycastFilterType.Exclude, gente, grupo, true
+		corpo.CFrame = CFrame.new(p)
+		local t = workspace:GetPartsInPart(corpo, o)
+		return t[1]
+	end
+	local presos, passaEmPe, medidos = {}, {}, 0
+	for _, r in ipairs(Du.ramos) do
+		for s = -1.5, r.L, 0.5 do
+			local x, y, z, dx, dz = Dutos.ponto(r, s)
+			local p = V3(x + dx * math.min(s, 0), y + 3.6, z + dz * math.min(s, 0))
+			medidos += 1
+			local a = segura(p, "Agachado")
+			if a then table.insert(presos, string.format("%s %.1f %s", r.id, s, a.Name)) end
+			if s >= 0.5 and not segura(p, "Default") then table.insert(passaEmPe, r.id .. " " .. s) end
+		end
+	end
+	check("agachado, o corpo inteiro passa por todos os dutos", medidos > 280 and #presos == 0, medidos .. " lugares; " .. table.concat(presos, ", ", 1, math.min(6, #presos)))
+	check("em pé, a boca e o teto seguram", #passaEmPe == 0, table.concat(passaEmPe, ", ", 1, math.min(6, #passaEmPe)))
+	corpo:Destroy()
+	-- a chapa desenhada fecha o duto inteiro: de dentro não se vê a parede nem o vazio lá fora
+	local malhas, o, vaza, raios = {}, RaycastParams.new(), {}, 0
+	for _, m in ipairs(H.hotel.pasta:GetDescendants()) do if m:IsA("MeshPart") and not m:FindFirstAncestor("Portas") then table.insert(malhas, m) m.CanQuery = true end end
+	o.FilterType, o.FilterDescendantsInstances = Enum.RaycastFilterType.Include, malhas
+	for _, r in ipairs(Du.ramos) do
+		for s = 1.25, r.L, 2.5 do
+			local x, y, z = Dutos.ponto(r, s)
+			local de = V3(x, y + 1.9, z)
+			for i = 0, 95 do
+				local h = 1 - 2 * (i + 0.5) / 96
+				local q, t = math.sqrt(1 - h * h), i * 2.399963
+				local v = V3(q * math.cos(t), h, q * math.sin(t))
+				local bate = workspace:Raycast(de, v * 200, o)
+				raios += 1
+				local fim = bate and bate.Position or de + v * 200
+				-- até onde o raio vai por dentro da ventilação (as bocas abertas dão para as salas: ali não conta)
+				local d, dentro, saiu = 0, true, false
+				while dentro and d < (fim - de).Magnitude do
+					d += 0.25
+					local p = de + v * d
+					local c = Dutos.celula(Du, p.X, p.Y - 1, p.Z)
+					local b, bs, fora = Dutos.onde(Du, p.X, p.Y - 1, p.Z)
+					dentro = c ~= nil
+					saiu = not dentro and bs < 0.3 and fora < 3.6
+				end
+				if not dentro and not saiu and (fim - de).Magnitude > d + 0.6 then vaza[string.format("%s %.0f", r.id, s)] = (vaza[string.format("%s %.0f", r.id, s)] or 0) + 1 end
+			end
+		end
+	end
+	for _, m in ipairs(malhas) do m.CanQuery = false end
+	local l = {}
+	for k, n in pairs(vaza) do table.insert(l, k .. " (" .. n .. ")") end
+	table.sort(l)
+	check("nenhuma fresta na chapa dos dutos", raios > 4000 and #l == 0, raios .. " raios; " .. table.concat(l, ", ", 1, math.min(14, #l)))
+	-- um corpo R15 do Roblox: agachado na boca troca de grupo e, lá dentro, não levanta
+	local f2, coz = H.ctx.falsos[2], Du.porId.duto_cozinha
+	corpoR15(f2)
+	H.ctx.partida.personagem(f2)
+	local function lugar(s) local x, y, z, dx, dz = Dutos.ponto(coz, s) return V3(x + dx * math.min(s, 0), y, z + dz * math.min(s, 0)) end
+	local function grupos()
+		local t = {}
+		for _, p in ipairs(f2.Character:GetDescendants()) do if p:IsA("BasePart") and p.CanCollide then t[p.CollisionGroup] = (t[p.CollisionGroup] or 0) + 1 end end
+		return t
+	end
+	em(2, lugar(-2.2), V3(1, 0, 0))
+	task.wait(0.3)
+	local emPeNaBoca = grupos()
+	T:Invoke("acao", 2, "agachar", true)
+	task.wait(0.3)
+	local agachado = grupos()
+	em(2, lugar(20), V3(1, 0, 0))
+	task.wait(0.3)
+	T:Invoke("acao", 2, "agachar", false)
+	task.wait(0.3)
+	local dentro = J.dados[f2]
+	check("o corpo R15 agachado passa a boca e lá dentro não se levanta", emPeNaBoca.Agachado == nil and agachado.Default == nil and (agachado.Agachado or 0) >= 3 and dentro.duto ~= nil and dentro.agachado == true and f2.Character:FindFirstChildOfClass("Humanoid").JumpHeight == 0,
+		HttpService:JSONEncode({ emPeNaBoca, agachado }))
+	em(2, lugar(-6), V3(1, 0, 0))
+	task.wait(0.3)
+	check("e fora dele se levanta sozinho", dentro.agachado == false and grupos().Agachado == nil, HttpService:JSONEncode(grupos()))
+
+	-- o tanque
+	local CT = Config.SEGREDO.TANQUE
+	check("lido o caderno, o tanque estoura às costas de quem leu", leu == true and ate(CT.ESPERA + 4 - math.min(CT.ESPERA + 3, os.clock() - leuEm), function() return Seg.quebrou == true end) and tanque.Parent == nil and ouviu("vidro_estoura") ~= nil, tostring(leu) .. " " .. tostring(Seg.quebrou))
+	local marcas = H.hotel.pasta:FindFirstChild("Pegadas", true)
+	check("pegadas até a porta, que se abre sozinha", marcas ~= nil and #marcas:GetChildren() >= 4 and ate(CT.SILENCIO + CT.PASSOS_S + 2, function() return Po.porId.laboratorio.aberta end) and ouviu("passos_molhados") ~= nil, marcas and #marcas:GetChildren() or 0)
+	S.passo = passo
+	quieto("nenhum erro nos lugares secretos")
+end)
+
 parte("capitulo", function()
 	-- partida nova com os mesmos dois jogadores, monstro solto mas sem poder ferir (o azar não decide o smoke)
 	T:Invoke("limpar")
@@ -513,4 +674,4 @@ parte("capitulo", function()
 	check("toda rota que ele pediu existe", M.diag.falhas == 0 and M.diag.caminhos >= 6, M.diag.caminhos .. " rotas" .. (u and " falhou de " .. tostring(u.de) .. " para " .. tostring(u.para) or ""))
 end)
 
-return concluir(73)
+return concluir(84)

@@ -22,6 +22,7 @@ local flor, rasgou = Anim.flor(), false -- as pétalas do rosto e se o som de ra
 local pos, yaw, fase, passo, t = nil, 0, 0, 0, 0
 local salto, portaEspia = nil, nil
 local tique, proxTique, sobra, proxVestir, avistado = 0, 6, 0, 0, false
+local inclina, desdeRastro = 0, 0 -- na ventilação: o corpo acompanha a rampa; quando se abaixou ou se levantou pela última vez
 local rng = Random.new()
 
 --- veste a malha enviada, uma vez, quando ela tiver chegado inteira
@@ -88,7 +89,9 @@ function MV.passo(dt)
 	local novo = m:GetAttribute("Salto")
 	if not pos or oculto or novo ~= salto or (cf.Position - pos).Magnitude > 24 then pos, yaw = cf.Position, y end -- mudou de lugar escondido: não desliza pelo hotel
 	salto = novo
-	local quatro, espiando = acao == "rastejar", acao == "espiar"
+	local rastro, espiando = m:GetAttribute("Rastro") == true, acao == "espiar"
+	local quatro = rastro or acao == "rastejar"
+	if rastro ~= (MV.rastro == true) then MV.rastro, desdeRastro = rastro, t end
 	local k = 1 - math.exp(-Config.MONSTRO.MOLA * dt)
 	local antes = pos
 	pos = pos:Lerp(cf.Position, k)
@@ -97,9 +100,9 @@ function MV.passo(dt)
 	local andou = Vector3.new(pos.X - antes.X, 0, pos.Z - antes.Z).Magnitude
 	local vel = dt > 0 and andou / dt or 0
 	MV.vel = (MV.vel or 0) + (math.min(vel, 26) - (MV.vel or 0)) * math.min(1, dt * 8)
-	local e = { estado = estado, acao = acao, vel = MV.vel, agachar = m:GetAttribute("Agachar") or 0, t = t, espelho = m:GetAttribute("Espelho") == true }
+	local e = { estado = estado, acao = acao, vel = MV.vel, agachar = m:GetAttribute("Agachar") or 0, t = t, espelho = m:GetAttribute("Espelho") == true, rastro = rastro }
 	local corre = Anim.corrida(e, C)
-	fase = (fase + Anim.avanco(andou, corre, C, quatro)) % (2 * math.pi)
+	fase = (fase + (rastro and math.pi * andou / C.RASTEJO.DUTO or Anim.avanco(andou, corre, C, quatro))) % (2 * math.pi)
 	e.fase = fase
 	MV.pos = pos
 	local cam = workspace.CurrentCamera.CFrame.Position
@@ -110,13 +113,14 @@ function MV.passo(dt)
 	if n ~= passo then
 		passo = n
 		if not oculto and m:GetAttribute("Silencio") ~= true and MV.vel > 1.5 then
-			Som.tocar("passo_ele", { pos = pos + Vector3.new(0, 0.5, 0), vol = quatro and 0.34 or 0.65 + 0.35 * corre, vel = quatro and 1.5 or nil, sempre = true })
+			Som.tocar(rastro and "passo_metal" or "passo_ele", { pos = pos + Vector3.new(0, 0.5, 0), vol = rastro and 0.7 or quatro and 0.34 or 0.65 + 0.35 * corre, vel = rastro and 0.62 or quatro and 1.5 or nil, sempre = true })
 			if corre > 0.5 and MV.dist < 26 then Camera.tremer(0.012 * (1 - MV.dist / 26), 0.25) end
 		end
 	end
-	local corpoCF = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
+	inclina = inclina + (math.rad(m:GetAttribute("Inclina") or 0) - inclina) * k
+	local corpoCF = CFrame.new(pos) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(inclina, 0, 0)
 	local cab = Fresta.CABECA
-	MV.olho = corpoCF * (espiando and Vector3.new(e.espelho and -cab.X or cab.X, cab.Y, cab.Z) or quatro and Vector3.new(0, C.RASTEJO.OLHO, -2.8) or Vector3.new(0, Config.MONSTRO.VISAO.ALTURA_OLHO + 1.1 - e.agachar * 1.6, -0.6))
+	MV.olho = corpoCF * (espiando and Vector3.new(e.espelho and -cab.X or cab.X, cab.Y, cab.Z) or rastro and Vector3.new(0, C.RASTEJO.OLHO_DUTO, -3.6) or quatro and Vector3.new(0, C.RASTEJO.OLHO, -2.8) or Vector3.new(0, Config.MONSTRO.VISAO.ALTURA_OLHO + 1.1 - e.agachar * 1.6, -0.6))
 	local a = Mundo.salaEm(pos + Vector3.new(0, 2, 0))
 	local mostra = not oculto and m:GetAttribute("Dentro") ~= true and (a == nil or Mundo.ve(a))
 	-- parado no fundo do corredor ou espiando por uma porta: um arrepio na primeira vez que entra no olhar
@@ -152,7 +156,7 @@ function MV.passo(dt)
 	e.tique = tique
 	if not atual then atual, alvo = Anim.nova(Rig), Anim.nova(Rig) end
 	Anim.alvo(alvo, Rig.poses, e, C)
-	Anim.seguir(atual, alvo, (acao == "pegar" or acao == "grito" or quatro or estado == "CHASE") and C.SEGUE_RAPIDO or C.SEGUE, passoDt)
+	Anim.seguir(atual, alvo, (acao == "pegar" or acao == "grito" or (quatro and t - desdeRastro > 0.6) or estado == "CHASE") and C.SEGUE_RAPIDO or C.SEGUE, passoDt)
 	-- o rosto: liso; na caçada rasga em pétalas
 	local quer, quieto = Anim.abertura(e, C), flor.maior == 0
 	if quer > 0.5 and not rasgou then

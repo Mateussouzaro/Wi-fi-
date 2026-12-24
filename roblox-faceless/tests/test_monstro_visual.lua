@@ -158,6 +158,65 @@ print(string.format("rastejando: mão de apoio até %.2f, mão que avança até 
 check(G.apoio < 0.75 and G.sobe > G.apoio + 0.15, "uma mão no chão enquanto a outra avança")
 check(G.cab0 > 3.6 and G.cab1 < 5.6, "a cabeça vem baixa: cabe no buraco")
 check(G.patina / G.n < Config.MONSTRO.VEL.RASTEJAR * 0.1 * 0.6, "a mão apoiada quase não escorrega")
+-- na ventilação (vão livre de 4,5 x 4,5): achatado, cabe inteiro na chapa; na boca um braço tateia lá dentro; na rampa o corpo acompanha a chapa
+local function folga(quando) -- meia largura e altura que as juntas ocupam, e até onde a mão da frente alcança
+	local w, lado, alto, frente = Anim.posar(Rig, MV.pose), 0, 0, 0
+	for _, o in ipairs(Rig.ossos) do
+		local p = CFrame.new(0, MV.cf.Position.Y - MV.pos.Y, 0) * w[o.nome].Position
+		lado, alto = math.max(lado, math.abs(p.X)), math.max(alto, p.Y)
+		if o.nome:find("Hand") then frente = math.max(frente, -p.Z) end
+	end
+	check(lado < 2.25 and alto < 4.5, string.format("%s: cabe na chapa (lado %.2f, alto %.2f)", quando, lado, alto))
+	return lado, alto, frente
+end
+local duto0, metal0, unhas0 = TOCOU("ele_duto"), TOCOU("passo_metal"), TOCOU("ele_unhas")
+m:SetAttribute("Silencio", false)
+m:SetAttribute("Rastro", true)
+m:SetAttribute("Vel", Config.MONSTRO.VEL.DUTO)
+por("DUTO", "duto")
+JOGAR(1.2)
+local D = { apoio = 0, sobe = 0, lado = 0, alto = 0 }
+JOGAR(3, function()
+	raiz.CFrame = raiz.CFrame * CFrame.new(0, 0, -Config.MONSTRO.VEL.DUTO * 0.1)
+	if raiz.CFrame.Z < 4 then raiz.CFrame = CFrame.new(ONDE) end
+	conferir("na ventilação")
+	local lado, alto = folga("rastejando no duto")
+	local e, d = osso("LeftMiddle4"), osso("RightMiddle4")
+	D.apoio, D.sobe, D.lado, D.alto = math.max(D.apoio, math.min(e.Y, d.Y)), math.max(D.sobe, e.Y, d.Y), math.max(D.lado, lado), math.max(D.alto, alto)
+	guardar("duto" .. #POSES_VISTAS)
+end)
+print(string.format("no duto: lado %.2f, alto %.2f, mão de apoio até %.2f, a outra até %.2f", D.lado, D.alto, D.apoio, D.sobe))
+check(D.apoio < 0.8 and D.sobe > D.apoio + 0.1, "no duto também anda com uma mão de cada vez")
+check(TOCOU("ele_duto") > duto0 and TOCOU("passo_metal") > metal0, "a chapa range e bate enquanto ele se arrasta")
+local plano = MV.cf.LookVector.Y
+m:SetAttribute("Inclina", 29)
+JOGAR(1)
+check(math.abs(plano) < 0.01 and math.abs(MV.cf.LookVector.Y - math.sin(math.rad(29))) < 0.02, "na subida o corpo empina com a rampa")
+m:SetAttribute("Inclina", 0)
+m:SetAttribute("Vel", 0)
+por("DUTO", "boca")
+JOGAR(1.5)
+local _, _, alcance = folga("braço na boca do duto")
+guardar("duto_boca")
+local mexe0, mexe1 = math.huge, -math.huge
+JOGAR(3, function()
+	local x = osso("RightHand").X
+	mexe0, mexe1 = math.min(mexe0, x), math.max(mexe1, x)
+	folga("tateando")
+end)
+check(alcance > 5.5 and mexe1 - mexe0 > 0.5, string.format("ajoelhado na boca, a mão vai longe e procura (%.1f à frente, varre %.2f)", alcance, mexe1 - mexe0))
+check(TOCOU("ele_unhas") > unhas0, "as unhas raspam a chapa")
+check(somaRosto() == 0, "procurando, o rosto continua liso")
+por("DUTO", "pegar")
+JOGAR(0.6)
+folga("pegando no duto")
+guardar("duto_pega")
+check(math.min(-osso("RightHand").Z, -osso("LeftHand").Z) > 5 and MV.flor.maior > 0.5, "pega com os dois braços e o rosto aberto, sem se levantar")
+check(MV.boca ~= nil and MV.boca.Y - MV.pos.Y < 4.5, "a câmera do susto fica dentro da chapa")
+m:SetAttribute("Rastro", false)
+por("IDLE")
+JOGAR(2.5)
+check(select(2, conferir("de pé outra vez")) > 7, "fora do duto volta a ficar de pé")
 m:SetAttribute("Dentro", true)
 JOGAR(0.3)
 check(MV.modelo.Parent == nil and MV.dist < math.huge, "dentro da passagem não se vê, mas o coração ainda sente")
