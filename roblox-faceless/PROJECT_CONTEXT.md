@@ -44,9 +44,9 @@ mensagem repetida, reflexo errado no espelho. Falas falsas rotuladas como mensag
 ## Etapas
 1. **Fatia publicada para o dono testar no celular:** lobby + elevador-sala, saguão, corredor, 4+ quartos, segurança, geradores,
    estacionamento, monstro com IA completa de caça e esconderijos, objetivos do começo ao fim.
-2. **2a, só código (no ar desde a versão 35):** imitação, espiar, memória, fingir que foi embora, apagar o trecho, rastejar. **2b, parte 1 (Saved 39, passou no smoke):**
-   restaurante, cozinha, lavanderia, fusíveis por zona, sustos dos cômodos, 12 papéis. **2b, parte 2:** laboratório, passagem secreta 106–107 e dutos: medidos em
-   `HotelDados.RESERVAS`.
+2. **2a, só código (no ar desde a versão 35):** imitação, espiar, memória, fingir que foi embora, apagar o trecho, rastejar. **2b, parte 1 (no ar desde a versão 39):**
+   restaurante, cozinha, lavanderia, fusíveis por zona, sustos dos cômodos, 12 papéis. **2b, parte 2 (Saved 41, passou no smoke; falta publicar):** laboratório
+   secreto com o susto do tanque, parede que corre entre 106 e 107, fundo falso do guarda-roupa do porão, ventilação só agachado, ele de rastro lá dentro, 13º papel.
 3. Cinemáticas, loja (gamepasses), capítulos/dificuldade, legendas PT/EN, qualidade gráfica baixa-ultra, capa.
 
 ## Orçamentos (celular intermediário)
@@ -66,6 +66,7 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   sintetizados do código (`tools/gerar_sons.py`, ids em `config/ids.json`). Não reenviar o que o catálogo já cobre.
 - **Fotógrafo do lugar:** `foto_lugar.lua` despeja o hotel como o servidor monta e `foto_lugar.py` renderiza qualquer ambiente
   (`todas`, `planta:<y>`, `--luz nao` = apagão com lanterna). Rodar depois de mexer na planta: mostra buraco, peça virada, móvel flutuando.
+  Mudou uma peça? Apagar `<despejo>.aceso.blend` e `.apagado.blend`: o cache só compara a data do despejo e mostraria a peça velha.
 - **Código (etapa 1 PUBLICADA em 23/12/2026, versão 12):** lobby com 4 elevadores, partidas de 1 a 4, capítulo 1 do começo ao fim, IA, cliente
   completo. Provas: `tests/run_all.sh` 101.537 verificações; no Roblox: partida 40/40 e lobby 18/18 (`production/qa/smoke-faceless-12.json`) e
   cliente 27/27 (`tools/testar_no_roblox.py ... --so cliente`). Prontos e desligados: gamepasses (faltam os ids), capítulos 2 a 5.
@@ -116,6 +117,13 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Cômodos (2b):** cada fusível fica numa zona de `D.ZONAS`; os móveis de `D.ABRIR` guardam coisas e só se abrem uma vez (`Itens.abrir`). `Assombro` faz os
   sustos do lugar (panelas, monta-carga, lavadora, lençóis, cozinha, cadeira, piano, jantar), um por vez e nunca com gente longe; `Comodos` desenha no aparelho.
   Porta de vaivém: `Portas.VAIVEM` no servidor, mola de `Articulacoes` no cliente.
+- **Ventilação (2b):** o traçado é `D.DUTOS`; `Shared/Dutos` faz a conta (ponto, onde, andar, saída) e `Modules/Ventilacao` diz quem está dentro. O corpo do
+  Roblox não encolhe ao agachar: teto, boca e a parede acima dela ficam no grupo de colisão `Duto`, que não colide com `Agachado`. Lá dentro ninguém se levanta
+  nem pula, e a chapa faz barulho (`AUDICAO.DUTO`). `Modules/Rastro` leva ele: enfia o braço pela boca ou entra pela outra ponta, só quando sobra uma saída
+  para quem está lá; de vez em quando a ronda atravessa. A pose sai de `tools/pose_duto.py` (`Shared/PoseDuto`, gerado: não editar à mão).
+- **Segredos (2b):** `Modules/Segredos` cuida da parede do mural (106–107), do fundo do guarda-roupa do porão e do tanque do laboratório (lido o caderno, estoura uma
+  vez, quando ninguém olha). São vãos `secreta` de `HotelDados`: planta, rota dele e visão mudam quando se abrem.
+- **Mexeu na planta?** `python3 tools/medir_orcamento.py --visibilidade` (~11 min) refaz `Shared/Visibilidade.luau`; `tools/render_planta.py` refaz o desenho.
 - **Ver através:** o motor ignora `CanQuery = false` em parte com `CanCollide`. O que segura o corpo e deixa ver (guarda-corpo, grade, passa-pratos) mora em
   `Hotel/Colisoes/Vazadas`, fora do filtro de quem olha (`ctx.linha`, `Estado.semVazadas`); quem anda usa `ctx.reto`, que bate nelas.
 - **Admins (FACELESS-ADMIN):** `Config.ADMIN.IDS` diz quem são (o dono e o amigo que ele escolheu). O servidor marca o atributo `Admin`, e só com ele o botão
@@ -125,8 +133,8 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Só o motor mostra:** a raiz do corpo R15 fica de 2,8 a 4,1 do piso (3,19 no normal); as juntas são `AnimationConstraint`; o Humanoid religa a colisão do
   tronco ao entrar no mundo; não existe rota de tamanho zero nem com destino dentro de uma caixa. Nas sessões de teste não há física nem Animator: as
   poses se medem pelas juntas (`production/qa/evidence/faceless-poses.png`).
-- **Smoke real, quatro sessões juntas (~2,5 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 73, lobby 28,
-  cliente 76, ia 39. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
+- **Smoke real, cinco sessões juntas (~4 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 84, lobby 28,
+  cliente 84, ia 39, dutos 14. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
 
 ## Limites conhecidos
 - Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.
