@@ -331,13 +331,15 @@ local function colisaoLocal(o)
 	return {}
 end
 
--- panos do varal { x, y do meio, largura, altura } (design/kit.md 4.12): tapam a visão dele e não seguram ninguém
-local PANOS = { varal_lencois = { { -3.28, -5.05, 3.06, 8.85 }, { -0.03, -5.2, 3.08, 9.1 }, { 3.27, -4.95, 3.1, 8.6 } } }
-Planta.PANOS = PANOS
+-- panos do varal { x, y do meio, largura, altura } (design/kit.md 4.12), medidos na malha: tapam a visão dele e não seguram ninguém
+local PANOS = { varal_lencois = { { -3.28, -5.05, 3.06, 8.85 }, { -0.03, -5.2, 3.08, 9.1 }, { 3.27, -4.95, 3.1, 8.6 } },
+	varal_lencois_b = { { -3.09, -4.86, 3.42, 8.48 }, { -0.05, -3.78, 2.7, 6.32 }, { 3.1, -5.15, 3.4, 9.07 } } }
+--- os panos de uma peça { x, y do meio, largura, altura }, no referencial dela; e = estrago (a malha gasta tem outros panos)
+function Planta.panos(chave, e) return PANOS[e and chave .. "_" .. e or chave] or PANOS[chave] or {} end
 
 local function colisoesDosItens(P)
 	for _, o in ipairs(P.itens) do
-		for i, c in ipairs(PANOS[o.chave] or {}) do
+		for i, c in ipairs(Planta.panos(o.chave, o.e)) do
 			local x, z = Planta.girar(c[1], 0, o.rot)
 			table.insert(P.caixas, { x = o.x + x, y = o.y + c[2], z = o.z + z, sx = c[3], sy = c[4], sz = 0.3, rot = o.rot, tipo = "pano", amb = o.amb, item = o, i = i })
 		end

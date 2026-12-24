@@ -70,7 +70,7 @@ local function trazer(cam, base)
 	if d.Magnitude < 1 then return nil end
 	local ignora = {}
 	for _, p in ipairs(game:GetService("Players"):GetPlayers()) do if p.Character then table.insert(ignora, p.Character) end end
-	parede.FilterDescendantsInstances = ignora
+	parede.FilterDescendantsInstances = Estado.semVazadas(ignora)
 	local r = workspace:Raycast(foco, d, parede)
 	if not r then return nil end
 	local n = math.max(0.5, (r.Position - foco).Magnitude - C.PAREDE)

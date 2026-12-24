@@ -62,15 +62,15 @@ function Assombro.criar(ctx)
 	local function pano(a)
 		local melhor, bd = nil, CO.VULTO.DIST[2]
 		for id, it in pairs(H.itens) do
-			for i, c in ipairs(Planta.PANOS[it.dado.chave] or {}) do
-				local o = it.dado
+			local o = it.dado
+			for i, c in ipairs(Planta.panos(o.chave, o.e)) do
 				local cf = CFrame.new(o.x, o.y, o.z) * CFrame.Angles(0, math.rad(o.rot), 0)
 				local l = cf:PointToObjectSpace(a.olho)
 				local lado = l.Z > 0 and 1 or -1
 				local p, atras = cf * V3(c[1], c[2], lado * 0.5), cf * V3(c[1], 0, -lado * CO.VULTO.ATRAS)
 				local chao = Planta.sala(a.pos.X, a.pos.Y, a.pos.Z).y
 				local d = p - a.olho
-				if math.abs(l.Z) > 4 and d.Magnitude >= CO.VULTO.DIST[1] and d.Magnitude < bd and d.Unit:Dot(a.olhar) > 0.75 and Planta.livre(atras.X, chao, atras.Z, 1, 5) and ctx.linha(a.olho, p) then
+				if c[4] >= CO.VULTO.PANO and math.abs(l.Z) > 4 and d.Magnitude >= CO.VULTO.DIST[1] and d.Magnitude < bd and d.Unit:Dot(a.olhar) > 0.75 and Planta.livre(atras.X, chao, atras.Z, 1, 5) and ctx.linha(a.olho, p) then
 					melhor, bd = { pos = V3(p.X, chao, p.Z), rot = o.rot, lado = lado, id = id, pano = i }, d.Magnitude
 				end
 			end

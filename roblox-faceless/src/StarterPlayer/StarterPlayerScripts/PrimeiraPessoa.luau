@@ -135,7 +135,7 @@ function PP.passo(dt)
 	if vm.Parent ~= cam then vm.Parent = cam end
 	local q = Estado.qualidade()
 	local cf = cam.CFrame
-	raio.FilterDescendantsInstances = { eu.Character, cam }
+	raio.FilterDescendantsInstances = Estado.semVazadas({ eu.Character, cam })
 	local r = workspace:Raycast(cf.Position, cf.LookVector * M.MIRA, raio)
 	local d = r and (r.Position - cf.Position).Magnitude or M.MIRA
 	rec = rec + (math.clamp(1 - (d - 0.9) / (M.RECOLHE - 0.9), 0, 1) - rec) * math.min(1, dt * 12) -- parede na cara: traz a mão para perto do corpo

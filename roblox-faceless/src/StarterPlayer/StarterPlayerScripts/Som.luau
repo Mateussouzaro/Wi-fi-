@@ -64,7 +64,7 @@ filtro.FilterType = Enum.RaycastFilterType.Exclude
 local function semGente()
 	local t = { workspace.CurrentCamera }
 	for _, p in ipairs(Players:GetPlayers()) do if p.Character then table.insert(t, p.Character) end end
-	filtro.FilterDescendantsInstances = t
+	filtro.FilterDescendantsInstances = Estado.semVazadas(t)
 end
 local function lugar(h)
 	if h.pai then return h.pai:IsA("Attachment") and h.pai.WorldPosition or h.pai:IsA("BasePart") and h.pai.Position or h.pos end

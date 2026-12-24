@@ -77,6 +77,14 @@ local H = Hotel.construir(workspace, { exterior = true, passo = function(nome, f
 	if not ok then table.insert(erros, nome .. ": " .. tostring(e)) end
 	return ok
 end })
+do -- o motor ignora CanQuery = false numa parte com CanCollide: o que se vê através tem de estar na pasta que os raios de visão pulam
+	local mentira, guardas, grades = 0, 0, 0
+	for _, p in ipairs(H.pasta:GetDescendants()) do if p:IsA("BasePart") and p.CanCollide and p.CanQuery == false then mentira = mentira + 1 end end
+	for _, c in ipairs(H.planta.caixas) do if c.tipo == "guarda" then guardas = guardas + 1 end end
+	for _ in pairs(H.grades) do grades = grades + 1 end
+	check(mentira == 0, "nenhuma parte sólida finge que deixa o raio passar (" .. mentira .. ")")
+	check(guardas > 4 and grades > 0 and #H.vazadas:GetChildren() == guardas + grades and H.vazadas.Parent == H.colisoes, "guarda-corpos e grades na pasta Vazadas (" .. #H.vazadas:GetChildren() .. ")")
+end
 check(#erros == 0, "construção sem erro: " .. table.concat(erros, " | "))
 check(#H.semPeca == 0, "nenhum objeto sem peça: " .. table.concat(H.semPeca, ","))
 local falsas = {}

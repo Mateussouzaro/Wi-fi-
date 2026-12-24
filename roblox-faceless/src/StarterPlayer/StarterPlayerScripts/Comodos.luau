@@ -17,9 +17,8 @@ local MonstroVisual = require(script.Parent:WaitForChild("MonstroVisual"))
 local CorpoDele = require(script.Parent:WaitForChild("CorpoDele"))
 local C, V = Config.VARAL, Config.VARAL.VULTO
 local V3, novo = Vector3.new, E.novo
-local PANOS = Planta.PANOS.varal_lencois
 
-local varais, antes, resto = {}, {}, 0 -- modelo -> { cf, prox = { [pano] = s } }; quem -> última posição
+local varais, antes, resto = {}, {}, 0 -- modelo -> { cf, panos, prox = { [pano] = s } }; quem -> última posição
 
 ------------------------------------------------------------------------------------------------------------------- lençóis
 local function balancar(dt, agora)
@@ -36,7 +35,7 @@ local function balancar(dt, agora)
 				local l = x.cf:PointToObjectSpace(pos)
 				if l.Y < 0 and l.Y > -13 and math.abs(l.X) < 6 and math.abs(l.Z) < C.PERTO then
 					local lv = x.cf:VectorToObjectSpace(v)
-					for i, c in ipairs(PANOS) do
+					for i, c in ipairs(x.panos) do
 						if math.abs(l.X - c[1]) < c[3] / 2 + 0.6 then
 							-- a folha pendurada vai para o lado de quem a empurra (t positivo leva a barra para -Z)
 							local lado = math.abs(lv.Z) > 0.8 and -math.sign(lv.Z) or (l.Z > 0 and 1 or -1)
@@ -106,10 +105,11 @@ function Co.vulto(ev)
 	local m, bd = nil, 6
 	for x, d in pairs(varais) do
 		local l = d.cf:PointToObjectSpace(ev.pos)
-		if x.Parent and math.abs(l.X - PANOS[ev.pano][1]) + math.abs(l.Z) < bd then m, bd = x, math.abs(l.X - PANOS[ev.pano][1]) + math.abs(l.Z) end
+		local longe = math.abs(l.X - d.panos[ev.pano][1]) + math.abs(l.Z)
+		if x.Parent and longe < bd then m, bd = x, longe end
 	end
 	if not m then return false end
-	local cf, c, agora = varais[m].cf, PANOS[ev.pano], os.clock()
+	local cf, c, agora = varais[m].cf, varais[m].panos[ev.pano], os.clock()
 	local a = { m = m, nome = "Pano" .. ev.pano, lado = ev.lado, cf = cf, c = c, de = agora, ate = agora + V.FORMA + ev.s, luz = 0, centro = cf * V3(c[1], c[2], 0), repouso = cf * CFrame.new(c[1], c[2], 0.42 * ev.lado) * CFrame.Angles(0, ev.lado > 0 and math.pi or 0, 0) }
 	a.pasta = Instance.new("Folder")
 	a.pasta.Name = "VultoLocal"
@@ -164,7 +164,7 @@ end
 
 function Co.iniciar()
 	local function entrou(m)
-		if m:GetAttribute("Peca") == "varal_lencois" then varais[m] = { cf = m:GetAttribute("Pivo") or m:GetPivot(), prox = {} } end
+		if m:GetAttribute("Peca") == "varal_lencois" then varais[m] = { cf = m:GetAttribute("Pivo") or m:GetPivot(), panos = Planta.panos("varal_lencois", m:GetAttribute("Estrago")), prox = {} } end
 	end
 	CollectionService:GetInstanceAddedSignal("Articulado"):Connect(entrou)
 	CollectionService:GetInstanceRemovedSignal("Articulado"):Connect(function(m) varais[m] = nil end)

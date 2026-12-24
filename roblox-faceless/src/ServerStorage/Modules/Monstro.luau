@@ -17,7 +17,7 @@ local function ponto(p)
 end
 
 --- ctx = { raiz, Portas, Luzes, Esconderijos, agora, rng, alvos() -> lista, ruidos(), alvoValido(id), aoPegar(id), aoChecar(spot, viu, devolver),
----   evento(ev), caminho(a, b) -> { Vector3 } | nil, linha(a, b) -> bool, chao(pos) -> y | nil, spawn(fn), sincrono }
+---   evento(ev), caminho(a, b) -> { Vector3 } | nil, linha(a, b) -> bool (vê), reto(a, b) -> bool (passa), chao(pos) -> y | nil, spawn(fn), sincrono }
 function Monstro.criar(ctx)
 	local C = table.clone(Config.MONSTRO)
 	local D = Planta.montar().dados
@@ -144,7 +144,7 @@ function Monstro.criar(ctx)
 	end
 	local function direto(dest) -- à vista, mesmo piso e chão contínuo no meio: vai reto. dest é o meio do corpo: 2,8 a 4,1 do piso, conforme o avatar
 		local piso = ctx.chao(dest)
-		if not piso or math.abs(piso - S.pos.Y) > 1.2 or (dest - S.pos).Magnitude > 20 or not ctx.linha(S.pos + Vector3.new(0, 1.6, 0), dest + Vector3.new(0, 0.6, 0)) then return false end
+		if not piso or math.abs(piso - S.pos.Y) > 1.2 or (dest - S.pos).Magnitude > 20 or not (ctx.reto or ctx.linha)(S.pos + Vector3.new(0, 1.6, 0), dest + Vector3.new(0, 0.6, 0)) then return false end
 		for i = 1, 3 do
 			local p = S.pos:Lerp(Vector3.new(dest.X, S.pos.Y, dest.Z), i / 4)
 			local y = ctx.chao(p + Vector3.new(0, 3, 0))

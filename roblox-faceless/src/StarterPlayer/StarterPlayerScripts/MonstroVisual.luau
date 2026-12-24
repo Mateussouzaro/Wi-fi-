@@ -68,7 +68,7 @@ local function naMira(espia)
 	end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = fora
+	params.FilterDescendantsInstances = Estado.semVazadas(fora)
 	return workspace:Raycast(c.Position, d, params) == nil
 end
 

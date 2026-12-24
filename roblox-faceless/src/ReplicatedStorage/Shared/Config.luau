@@ -97,7 +97,7 @@ Config.DIRETOR = {
 	-- restaurante, cozinha e lavanderia. MONTA: s subindo e s com a folha aberta. VULTO: a silhueta atrás do lençol (studs de quem vê, studs atrás do pano, s até
 	-- sumir). CADEIRA: studs que ela se afasta da mesa, distância mínima de quem está na sala. JANTAR: studs da porta em que as vozes começam, da mesa em que calam
 	COMODOS = {
-		PANELA_CAI = 0.25, MONTA = { SOBE = 6.5, ABERTA = 9 }, LAVADORAS = { "lavadora_1", "lavadora_3" }, LAVA_S = 11, VULTO = { DIST = { 7, 28 }, ATRAS = 1.5, S = 10 },
+		PANELA_CAI = 0.25, MONTA = { SOBE = 6.5, ABERTA = 9 }, LAVADORAS = { "lavadora_1", "lavadora_3" }, LAVA_S = 11, VULTO = { DIST = { 7, 28 }, ATRAS = 1.5, S = 10, PANO = 8 },
 		CADEIRA = { AFASTA = 1.3, LONGE = 7 }, PIANO = { ALCANCE = 90, S = 1.5 },
 		JANTAR = { PORTA = 9, MESA = 8, S = { 4, 6 }, ALCANCE = 60, MESAS = { "mesa_1", "mesa_2", "mesa_3", "mesa_4", "banquete" } },
 	},

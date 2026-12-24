@@ -40,6 +40,14 @@ function E.meu(nome, padrao)
 	return v
 end
 function E.agora() return workspace:GetServerTimeNow() end
+--- acrescenta à lista de um raio de visão as caixas que seguram o corpo mas não tapam a vista (guarda-corpos, grades) -> a mesma lista
+function E.semVazadas(lista)
+	local h = workspace:FindFirstChild("Hotel")
+	local c = h and h:FindFirstChild("Colisoes")
+	local v = c and c:FindFirstChild("Vazadas")
+	if v then table.insert(lista, v) end
+	return lista
+end
 
 --- pedido ao servidor (ele confere tudo)
 function E.pedir(nome, v)

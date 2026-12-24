@@ -198,10 +198,10 @@ check(S.POSSIVEL.lavadora(alvoDe(1)) ~= true and S.fazer("lavadora", alvoDe(1)) 
 R.itens.limpar()
 -- lençóis: a silhueta é de uma pessoa só, atrás de um pano que ela está vendo
 do
-	local vistos, falhas = 0, 0
+	local vistos, falhas, curtos = 0, 0, 0
 	for _, it in ipairs({ "varal_1", "varal_2", "varal_3" }) do
 		local cf = peca(it):GetPivot()
-		for i, c in ipairs(Planta.PANOS.varal_lencois) do for _, lado in ipairs({ 1, -1 }) do
+		for i, c in ipairs(Planta.panos("varal_lencois", HI[it].dado.e)) do for _, lado in ipairs({ 1, -1 }) do
 			local meio = cf * V3(c[1], c[2], 0)
 			local de = cf * V3(c[1], 0, 8 * lado)
 			local s = Planta.sala(de.X, -13, de.Z)
@@ -210,6 +210,7 @@ do
 				ANDAR(0.1)
 				local v = S.pano(alvoDe(1))
 				if v then
+					curtos = curtos + (Planta.panos("varal_lencois", HI[v.id].dado.e)[v.pano][4] < 8 and 1 or 0)
 					vistos = vistos + 1
 					local e = HI[v.id].modelo:GetPivot()
 					local p = e:PointToObjectSpace(v.pos)
@@ -219,6 +220,7 @@ do
 			end
 		end end
 	end
+	check(curtos == 0 and Planta.panos("varal_lencois", "b")[2][4] < 8, "nunca atrás do pano curto do varal gasto")
 	check(vistos >= 6 and falhas == 0, "a silhueta cabe de pé atrás do pano, do outro lado de quem olha (" .. vistos .. " vistas)")
 	limpar()
 	local cf = peca("varal_3"):GetPivot()
@@ -234,7 +236,7 @@ do
 	end
 	local ev = ACHAR("vulto", A)
 	check(ok and ev ~= nil and ACHAR("vulto", B) == nil and conta("vulto") == 1, "o vulto vai só para quem está olhando")
-	check(ev and ev.s == CO.VULTO.S and (ev.lado == 1 or ev.lado == -1) and Planta.PANOS.varal_lencois[ev.pano] ~= nil, "com o pano, o lado e o tempo")
+	check(ev and ev.s == CO.VULTO.S and (ev.lado == 1 or ev.lado == -1) and Planta.panos("varal_lencois")[ev.pano] ~= nil, "com o pano, o lado e o tempo")
 	S.perseguindo = true
 	check(S.POSSIVEL.lencois(alvoDe(1)) ~= true, "nunca no meio de uma perseguição")
 	S.perseguindo = false

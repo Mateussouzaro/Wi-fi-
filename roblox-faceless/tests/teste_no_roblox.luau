@@ -280,7 +280,7 @@ parte("comodos", function() -- restaurante, cozinha e lavanderia com o motor de 
 	check("os três cômodos estão mobiliados", R.malhasPorComodo.restaurante > 100 and R.malhasPorComodo.cozinha > 60 and R.malhasPorComodo.lavanderia > 40, HttpService:JSONEncode(R.malhasPorComodo))
 	-- vaivém: tapa a visão encostada, cede para os dois lados, volta
 	local e, folhas = Po.porId.cozinha_o, {}
-	local function tapa() return workspace:Raycast(Vector3.new(-60, 5, -15), Vector3.new(0, 0, -10)) ~= nil end
+	local function tapa() return not H.ctx.linha(Vector3.new(-60, 5, -15), Vector3.new(-60, 5, -25)) end
 	em(1, Vector3.new(-60, 0, -12), Vector3.new(-60, 5, -30))
 	local antes = tapa()
 	for i, z in ipairs({ -18, -22 }) do
@@ -292,6 +292,25 @@ parte("comodos", function() -- restaurante, cozinha e lavanderia com o motor de 
 	-- as duas passagens vão no mesmo sentido do primeiro toque: do salão (lado 1) e da cozinha (lado -1)
 	check("porta de vaivém: encosta, cede para os dois lados e volta", antes and folhas.livre and folhas[1] == 1 and folhas[2] == -1 and e.modelo:GetAttribute("Folha") == 0 and tapa(), tostring(folhas[1]) .. " " .. tostring(folhas[2]))
 	check("vê-se a cozinha pelo passa-pratos, e só por ele", H.ctx.linha(Vector3.new(-50, 4.4, -14), Vector3.new(-50, 4.4, -28)) and not H.ctx.linha(Vector3.new(-44.5, 4.4, -14), Vector3.new(-44.5, 4.4, -28)))
+	-- o que segura o corpo sem tapar a vista: guarda-corpo do mezanino, grade do elevador (o motor ignora CanQuery = false em parte sólida)
+	local olho, grade = Vector3.new(-25, 18.6, 16), H.hotel.grades[next(H.hotel.grades)]
+	local g1, g2 = grade.CFrame * Vector3.new(0, 0, -3), grade.CFrame * Vector3.new(0, 0, 3)
+	check("vê-se por cima do guarda-corpo e pela grade do elevador, mas não se passa", H.ctx.linha(olho, Vector3.new(-25, 5, 30)) and not H.ctx.reto(olho, Vector3.new(-25, 5, 30)) and H.ctx.linha(g1, g2) and not H.ctx.reto(g1, g2))
+	-- os lençóis: a caixa que tapa a visão tem o tamanho do pano de verdade
+	local erroPano, quantos = 0, 0
+	for _, id in ipairs({ "varal_1", "varal_2", "varal_3" }) do
+		local v = H.hotel.itens[id]
+		for i, c in ipairs(Planta.panos(v.dado.chave, v.dado.e)) do
+			for _, p in ipairs(v.modelo:GetChildren()) do
+				if p.Name:match("^Pano" .. i .. "__") then
+					local l = v.modelo:GetPivot():PointToObjectSpace(p.Position)
+					quantos += 1
+					erroPano = math.max(erroPano, math.abs(l.X - c[1]), math.abs(l.Y - c[2]), math.abs(p.Size.X - c[3]), math.abs(p.Size.Y - c[4]))
+				end
+			end
+		end
+	end
+	check("a caixa de cada lençol tem o tamanho dele", quantos == 9 and erroPano < 0.12, quantos .. " panos, erro " .. string.format("%.2f", erroPano))
 	-- ele: atravessa a porta de vaivém e vai revistar a geladeira
 	T:Invoke("monstroEm", Vector3.new(-60, 0, -8), 0)
 	T:Invoke("monstroMarchar", Vector3.new(-57.6, 0, -36), 10, 12)
@@ -303,11 +322,13 @@ parte("comodos", function() -- restaurante, cozinha e lavanderia com o motor de 
 	local gela
 	for _, x in ipairs(H.ctx.Esconderijos.lista) do if x.modelo == peca("geladeira_1") then gela = x end end
 	T:Invoke("monstroEm", Vector3.new(-50, 0, 4), 0)
+	M.ia.usos[gela.id] = 1 -- alguém já se escondeu nela: por isso ele abre
 	T:Invoke("monstroRondar", gela.id)
 	check("e revista a geladeira", ate(14, function() return T:Invoke("monstro").estado == "SEARCH" and (T:Invoke("monstro").pos - gela.entrada).Magnitude < 5 end), T:Invoke("monstro").estado .. " " .. tostring(T:Invoke("monstro").pos))
 	-- aparição na cozinha, vista do salão
 	T:Invoke("monstroEm", Vector3.new(64, -14, -20), 0)
 	em(1, Vector3.new(-50, 0, 6), Vector3.new(-50, 5, 40))
+	H.ctx.Jogadores.olhar(H.ctx.falsos[2], Vector3.new(0, 0, 1)) -- ninguém pode estar olhando para lá
 	local pediu = T:Invoke("assombro", "cozinha", 1)
 	check("ele aparece parado na cozinha", pediu == true and ate(12, function() return T:Invoke("monstro").estado == "FUNDO" end) and (T:Invoke("monstro").pos - Vector3.new(-50, 0, -41.8)).Magnitude < 2
 		and H.ctx.linha(Vector3.new(-50, 4.6, 6), T:Invoke("monstro").pos + Vector3.new(0, 4.6, 0)), T:Invoke("monstro").estado .. " " .. tostring(T:Invoke("monstro").pos))
@@ -344,7 +365,7 @@ parte("comodos", function() -- restaurante, cozinha e lavanderia com o motor de 
 		end
 	end
 	check("a silhueta vai para quem olha um lençol", vulto ~= nil and vulto.s == Config.DIRETOR.COMODOS.VULTO.S, tostring(onde) .. " pano " .. tostring(vulto and vulto.pano))
-	check("o monta-cargas chega, abre e fecha", ate(4, function() return peca("monta_carga"):GetAttribute("Folha") == 1 end) and ate(12, function() return peca("monta_carga"):GetAttribute("Folha") == 0 end) and peca("monta_carga"):GetAttribute("Estado") == 0)
+	check("o monta-cargas chega, abre e fecha", ate(9, function() return peca("monta_carga"):GetAttribute("Folha") == 1 end) and ate(12, function() return peca("monta_carga"):GetAttribute("Folha") == 0 end) and peca("monta_carga"):GetAttribute("Estado") == 0)
 	-- o jantar de ninguém
 	S.jantou, S.jantar, S.st.ultimoEvento, S.st.dur = false, nil, -math.huge, math.huge
 	ouviu()
@@ -492,4 +513,4 @@ parte("capitulo", function()
 	check("toda rota que ele pediu existe", M.diag.falhas == 0 and M.diag.caminhos >= 6, M.diag.caminhos .. " rotas" .. (u and " falhou de " .. tostring(u.de) .. " para " .. tostring(u.para) or ""))
 end)
 
-return concluir(71)
+return concluir(73)

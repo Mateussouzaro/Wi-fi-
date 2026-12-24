@@ -98,7 +98,7 @@ end
 -- 4. lençóis: cedem para o lado de quem passa, fazem som e assentam
 do
 	local m = peca("varal_1")
-	local cf, c = m:GetPivot(), Planta.PANOS.varal_lencois[2]
+	local cf, c = m:GetPivot(), Planta.panos("varal_lencois")[2]
 	em(-6, -14, -31, V3(-20, -9, -38))
 	quadros(1)
 	check(next(Comodos._varais) ~= nil and Comodos._varais[m] ~= nil, "o aparelho conhece os varais")
@@ -128,7 +128,7 @@ local function varalVisto() -- um lugar de onde se vê um pano de frente
 	end
 end
 local qual, lado, de, meio = varalVisto()
-local cfv, pano = peca(qual):GetPivot(), Planta.PANOS.varal_lencois[2]
+local cfv, pano = peca(qual):GetPivot(), Planta.panos("varal_lencois")[2]
 local base = cfv * V3(pano[1], 0, 0.5 * lado)
 local EVENTO = { tipo = "vulto", pos = V3(base.X, -14, base.Z), rot = 0, lado = lado, pano = 2, s = CO.VULTO.S }
 local function lanterna(sim) if (EU:GetAttribute("Lanterna") == true) ~= sim then ENTRADA(true, "F") ENTRADA(false, "F") JOGAR(0.2) end end

@@ -204,17 +204,21 @@ function Boot._partida(H, ctx, Mods)
 		for _, it in ipairs(H.hotel.esconde) do ctx.Esconderijos.registrar(it, H.hotel.pasta, function(plr, id) ctx.partida.esconder(plr, id) end) end
 	end)
 	passo("monstro", function()
-		local params = RaycastParams.new()
-		params.FilterType = Enum.RaycastFilterType.Exclude
-		function ctx.filtrar() -- raios ignoram gente (e o corpo dele); móveis e paredes tapam
+		local params, solidos = RaycastParams.new(), RaycastParams.new()
+		params.FilterType, solidos.FilterType = Enum.RaycastFilterType.Exclude, Enum.RaycastFilterType.Exclude
+		function ctx.filtrar() -- raios ignoram gente (e o corpo dele); móveis e paredes tapam, guarda-corpos e grades não
 			local t = {}
 			for _, p in ipairs(ctx.jogadores()) do if p.Character then table.insert(t, p.Character) end end
 			if ctx.monstro then table.insert(t, ctx.monstro.modelo) end
 			for _, m in ipairs(game:GetService("CollectionService"):GetTagged("Reflexo")) do table.insert(t, m) end
+			solidos.FilterDescendantsInstances = t
+			t = table.clone(t)
+			table.insert(t, H.hotel.vazadas)
 			params.FilterDescendantsInstances = t
 		end
 		ctx.filtrar()
 		function ctx.linha(a, b) return workspace:Raycast(a, b - a, params) == nil end
+		function ctx.reto(a, b) return workspace:Raycast(a, b - a, solidos) == nil end -- nada no caminho de um corpo, nem o que se vê através
 		function ctx.chao(p)
 			local r = workspace:Raycast(p, Vector3.new(0, -9, 0), params)
 			return r and r.Position.Y or nil
@@ -229,7 +233,7 @@ function Boot._partida(H, ctx, Mods)
 			return t
 		end
 		ctx.monstro = require(Mods.Monstro).criar({ raiz = H.hotel.pasta, Portas = ctx.Portas, Luzes = ctx.Luzes, Esconderijos = ctx.Esconderijos, agora = ctx.agora, rng = ctx.rng,
-			linha = ctx.linha, chao = ctx.chao, caminho = ctx.caminho, spawn = ctx.spawn, sincrono = opts.sincrono,
+			linha = ctx.linha, reto = ctx.reto, chao = ctx.chao, caminho = ctx.caminho, spawn = ctx.spawn, sincrono = opts.sincrono,
 			alvos = function() return ctx.partida and ctx.partida.alvos() or {} end, ruidos = function() return ctx.Jogadores.ruidos() end,
 			alvoValido = function(id) return ctx.partida ~= nil and ctx.partida.alvoValido(id) end,
 			aoPegar = function(id)

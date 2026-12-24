@@ -247,8 +247,7 @@ end
 local function colisoes(P, H)
 	for _, c in ipairs(P.caixas) do
 		if c.tipo ~= "piso" and c.tipo ~= "teto" and c.tipo ~= "plataforma" then
-			local p = invisivel(parte(c.tipo == "movel" and "Movel" or "Parede", Vector3.new(c.sx, c.sy, c.sz), cfDe(c.x, c.y, c.z, c.rot), H.colisoes, true))
-			if c.tipo == "guarda" then p.CanQuery = false end -- guarda-corpo segura o corpo, mas não tapa a visão
+			local p = invisivel(parte(c.tipo == "movel" and "Movel" or "Parede", Vector3.new(c.sx, c.sy, c.sz), cfDe(c.x, c.y, c.z, c.rot), c.tipo == "guarda" and H.vazadas or H.colisoes, true))
 			if c.tipo == "pano" then p.CanCollide, p.Name = false, "Pano" end -- lençol tapa a visão, mas não segura ninguém
 			if c.item then
 				H.caixas[c.item] = H.caixas[c.item] or {}
@@ -301,8 +300,7 @@ local function vaos(P, H)
 		elseif v.moldura then
 			H.molduras[v.id] = Modelos.criar("elevador_moldura", cfDe(x, v.y, z, Planta.ROT[v.moldura]), dir, { nome = "Moldura_" .. v.id })
 			-- grade fechada: segura o corpo e o caminho dele, mas deixa ver através
-			local g = invisivel(parte("Grade_" .. v.id, Vector3.new(6.2, 10, 0.6), cfDe(x, v.y + 5, z, Planta.ROT[v.moldura]), H.colisoes, true))
-			g.CanQuery = false
+			local g = invisivel(parte("Grade_" .. v.id, Vector3.new(6.2, 10, 0.6), cfDe(x, v.y + 5, z, Planta.ROT[v.moldura]), H.vazadas, true))
 			H.grades[v.id] = g
 		elseif v.portao then
 			local m = Modelos.criar("portao_garagem", cf, dir, { nome = "Portao" })
@@ -397,6 +395,9 @@ function Hotel.construir(raiz, opts)
 	local pastaH = pasta(opts.nome or "Hotel", raiz)
 	local H = { planta = P, pasta = pastaH, salas = {}, itens = {}, carros = {}, molduras = {}, grades = {}, esconde = {}, caixas = {}, semPeca = {}, contagem = { modulos = 0, trechos = 0, luzes = 0, marcas = 0 } }
 	H.colisoes = pasta("Colisoes", pastaH)
+	-- guarda-corpos e grades: seguram o corpo, mas não tapam a vista. O motor ignora CanQuery = false em parte com CanCollide, então quem
+	-- lança raio de visão tira esta pasta do filtro
+	H.vazadas = pasta("Vazadas", H.colisoes)
 	H.portas = pasta("Portas", pastaH)
 	H.marcas = pasta("Marcas", pastaH)
 	local salas = pasta("Salas", pastaH)

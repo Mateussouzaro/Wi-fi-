@@ -14,15 +14,13 @@ local function ligarRaios(P)
 	local bins = {}
 	local function k(x, z) return math.floor(x / 10) * 1000 + math.floor(z / 10) end
 	for _, c in ipairs(P.caixas) do
-		if c.tipo ~= "guarda" then
-			local a = math.rad(c.rot or 0)
-			local ex, ez = math.abs(math.cos(a)) * c.sx / 2 + math.abs(math.sin(a)) * c.sz / 2, math.abs(math.sin(a)) * c.sx / 2 + math.abs(math.cos(a)) * c.sz / 2
-			for bx = math.floor((c.x - ex) / 10), math.floor((c.x + ex) / 10) do
-				for bz = math.floor((c.z - ez) / 10), math.floor((c.z + ez) / 10) do
-					local q = bx * 1000 + bz
-					bins[q] = bins[q] or {}
-					table.insert(bins[q], c)
-				end
+		local a = math.rad(c.rot or 0)
+		local ex, ez = math.abs(math.cos(a)) * c.sx / 2 + math.abs(math.sin(a)) * c.sz / 2, math.abs(math.sin(a)) * c.sx / 2 + math.abs(math.cos(a)) * c.sz / 2
+		for bx = math.floor((c.x - ex) / 10), math.floor((c.x + ex) / 10) do
+			for bz = math.floor((c.z - ez) / 10), math.floor((c.z + ez) / 10) do
+				local q = bx * 1000 + bz
+				bins[q] = bins[q] or {}
+				table.insert(bins[q], c)
 			end
 		end
 	end
@@ -48,8 +46,13 @@ local function ligarRaios(P)
 	end
 	rawset(workspace, "Raycast", function(_, o, d, params)
 		local melhor
-		local fora = {} -- portas que o filtro manda ignorar
-		if params and params.FilterType == Enum.RaycastFilterType.Exclude then for _, x in ipairs(params.FilterDescendantsInstances or {}) do fora[x] = true end end
+		local fora, vazadas = {}, false -- portas que o filtro manda ignorar; guarda-corpos tapam o raio (como no motor) se a pasta deles não estiver no filtro
+		if params and params.FilterType == Enum.RaycastFilterType.Exclude then
+			for _, x in ipairs(params.FilterDescendantsInstances or {}) do
+				fora[x] = true
+				vazadas = vazadas or x.Name == "Vazadas"
+			end
+		end
 		local function bate(t) if t and (not melhor or t < melhor) then melhor = t end end
 		local comp = math.sqrt(d.X * d.X + d.Z * d.Z)
 		local visto = {}
@@ -58,7 +61,7 @@ local function ligarRaios(P)
 			local q = k(o.X + d.X * f, o.Z + d.Z * f)
 			if not visto[q] then
 				visto[q] = true
-				for _, c in ipairs(bins[q] or {}) do bate(caixa(o, d, c.x, c.y, c.z, c.sx, c.sy, c.sz, c.rot)) end
+				for _, c in ipairs(bins[q] or {}) do if not (vazadas and c.tipo == "guarda") then bate(caixa(o, d, c.x, c.y, c.z, c.sx, c.sy, c.sz, c.rot)) end end
 			end
 		end
 		for _, e in ipairs(Portas.lista) do

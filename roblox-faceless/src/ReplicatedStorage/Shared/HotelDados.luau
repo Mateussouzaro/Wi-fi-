@@ -238,7 +238,7 @@ D.ITENS = {
 	},
 	lavanderia = {
 		{ "lavadora_industrial", lado = "N", c = -26.5, id = "lavadora_1" }, { "lavadora_industrial", lado = "N", c = -20.6, id = "lavadora_2", e = "b" }, { "lavadora_industrial", lado = "N", c = -14.7, id = "lavadora_3" }, { "secadora", lado = "N", c = -8.4, id = "secadora" },
-		{ "calha_saida", lado = "O", c = -43.6, id = "calha" }, { "tanque_lavar", lado = "O", c = -36.4, id = "tanque_lavar" }, { "pilha_lencois", x = -31.6, z = -29.6, r = 100, id = "pilha" }, { "calandra", lado = "S", c = -11.5, id = "calandra" },
+		{ "calha_saida", lado = "O", c = -47.4, id = "calha" }, { "tanque_lavar", lado = "O", c = -36.4, id = "tanque_lavar" }, { "pilha_lencois", x = -31.6, z = -29.6, r = 100, id = "pilha" }, { "calandra", lado = "S", c = -11.5, id = "calandra" },
 		{ "carrinho_lavanderia", x = -3.6, z = -43.8, r = 96, id = "carrinho_lav" }, { "armario_metal", lado = "S", c = -21.5, esconde = true }, { "cadeira", x = -2.6, z = -23.4, r = "O", cima = { { "documento", dx = 0, dz = -0.05, y = -1.88, r = 100, id = "doc_lavanderia" } } },
 		-- três varais atravessados: escondem quem está atrás e balançam quando alguém passa
 		{ "varal_lencois", x = -19.4, z = -40.4, r = 4, teto = true, id = "varal_1" }, { "varal_lencois", x = -13.6, z = -35.4, r = 355, teto = true, id = "varal_2", e = "b" }, { "varal_lencois", x = -21.6, z = -30.8, r = 3, teto = true, id = "varal_3" },

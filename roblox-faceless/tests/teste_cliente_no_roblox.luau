@@ -496,7 +496,7 @@ parte("comodos", function() -- restaurante, cozinha e lavanderia neste aparelho:
 	check("as panelas balançam", pan > 1, string.format("%.1f graus", pan))
 	T:Invoke("assombro", "monta_carga", 1)
 	local subiu, acesa = 0, false
-	ate(7, function()
+	ate(12, function() -- 6,5 s subindo, o sino e só então a folha
 		jogar(0.1)
 		local _, d = saiu(peca("monta_carga"), "Folha")
 		subiu = math.max(subiu, d)
