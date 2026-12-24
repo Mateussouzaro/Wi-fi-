@@ -14,46 +14,24 @@ local Estado = require(script.Parent:WaitForChild("Estado"))
 local Camera = require(script.Parent:WaitForChild("CameraControle"))
 local Mundo = require(script.Parent:WaitForChild("Mundo"))
 local Som = require(script.Parent:WaitForChild("Som"))
+local CorpoDele = require(script.Parent:WaitForChild("CorpoDele"))
 local C = Config.CORPO_MONSTRO
 
-local modelo, ossos, casa, atual, alvo = nil, {}, nil, nil, nil
-local flor, carne, rasgou = Anim.flor(), nil, false -- as pétalas do rosto, a malha de dentro (some com o rosto fechado) e se o som de rasgar já tocou
+local corpo, modelo, atual, alvo = nil, nil, nil, nil -- corpo = a malha vestida (CorpoDele)
+local flor, rasgou = Anim.flor(), false -- as pétalas do rosto e se o som de rasgar já tocou
 local pos, yaw, fase, passo, t = nil, 0, 0, 0, 0
 local salto, portaEspia = nil, nil
 local tique, proxTique, sobra, proxVestir, avistado = 0, 6, 0, 0, false
 local rng = Random.new()
 
---- monta a malha enviada (uma vez) e mede como os ossos reais diferem do rig da arte
+--- veste a malha enviada, uma vez, quando ela tiver chegado inteira
 local function vestir()
 	if modelo or not Rig.existe or t < proxVestir then return end
 	proxVestir = t + 0.5
-	local moldes = RS:FindFirstChild("Moldes")
-	local molde = moldes and moldes:FindFirstChild("Monstro")
-	if not molde or #molde:GetDescendants() < (molde:GetAttribute("Pecas") or 1) then return end
-	modelo = molde:Clone()
-	modelo.Name = "CorpoLocal"
-	local base, reais = modelo:GetPivot(), {}
-	for _, d in ipairs(modelo:GetDescendants()) do
-		if d:IsA("BasePart") then
-			d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery = true, false, false, false
-		elseif d:IsA("Bone") then
-			ossos[d.Name] = ossos[d.Name] or {}
-			table.insert(ossos[d.Name], d)
-			reais[d.Name] = reais[d.Name] or base:ToObjectSpace(d.WorldCFrame)
-		end
-	end
-	casa = Anim.casar(Rig, reais)
-	if not casa then
-		warn("[MonstroVisual] a malha veio sem os ossos esperados")
-		modelo:Destroy()
-		modelo, ossos = nil, {}
-		return
-	end
-	if casa.erro > 0.6 then warn(string.format("[MonstroVisual] ossos fora do lugar: %.2f studs", casa.erro)) end
-	carne = modelo:FindFirstChild("Faceless_Flor", true)
-	if carne then carne.Transparency = 1 end
-	MV.modelo, MV.casa, MV.flor = modelo, casa, flor
-	task.spawn(function() pcall(function() game:GetService("ContentProvider"):PreloadAsync({ modelo }) end) end) -- a primeira aparição já vem com a pele
+	corpo = CorpoDele.vestir("CorpoLocal")
+	if not corpo then return end
+	modelo = corpo.modelo
+	MV.modelo, MV.casa, MV.flor = modelo, corpo.casa, flor
 end
 
 local function raizDoServidor()
@@ -187,26 +165,19 @@ function MV.passo(dt)
 	quieto = quieto and flor.maior == 0
 	if not quieto then
 		Anim.rosto(atual, Rig.poses.rosto_aberto, flor, t, C)
-		if carne then carne.Transparency = flor.maior > 0 and 0 or 1 end
+		if corpo.carne then corpo.carne.Transparency = flor.maior > 0 and 0 or 1 end
 	end
 	local solto = Anim.assentar(Rig, atual) -- pé de apoio sempre no chão; correndo sobra o salto da passada
 	corpoCF = corpoCF * CFrame.new(0, -math.min(solto, C.VOO + 3 * (1 - corre)), 0)
-	modelo:PivotTo(corpoCF * casa.giro:Inverse() * CFrame.new(-casa.desvio))
 	MV.cf, MV.pose = corpoCF, atual
 	-- onde a garganta está de verdade e para onde o rosto olha: a câmera do susto vai para lá
 	if MV.emSusto() or acao == "pegar" then
-		local cabeca = corpoCF * Anim.posar(Rig, atual).Head
-		MV.boca, MV.olhar = cabeca * Vector3.new(0, 0.62, 0.25), cabeca:VectorToWorldSpace(Vector3.new(0, 0, 1))
+		local boca, olhar = CorpoDele.boca(atual)
+		MV.boca, MV.olhar = corpoCF * boca, corpoCF:VectorToWorldSpace(olhar)
 	else
 		MV.boca, MV.olhar = nil, nil
 	end
-	for nome, lista in pairs(ossos) do
-		local K = casa.K[nome]
-		if K and not (quieto and Anim.ehRosto(nome)) then
-			local tr = Anim.transform(K, Anim.cf(atual[nome]))
-			for _, b in ipairs(lista) do b.Transform = tr end
-		end
-	end
+	CorpoDele.posar(corpo, corpoCF, atual, quieto)
 end
 
 local sustoAte = 0

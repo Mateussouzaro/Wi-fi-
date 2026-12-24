@@ -139,6 +139,13 @@ local function botoes()
 	local b = S.redondo(gui, { Name = "Botao_menu", Position = OFF(q.x, q.y), Size = OFF(q.w, q.h), Selectable = false }, { simbolo = "menu" })
 	b.Activated:Connect(function() if Hud.acoes.menu then Hud.acoes.menu() end end)
 	P.menu = b
+	if r.susto then -- só admins: esmalte vermelho, para não ser apertado por engano
+		q = r.susto
+		local s = S.redondo(gui, { Name = "Botao_susto", Position = OFF(q.x, q.y), Size = OFF(q.w, q.h), Selectable = false }, { simbolo = "susto", cor = Color3.fromRGB(214, 60, 48), tinta = C.claro })
+		s.Activated:Connect(function() if Hud.acoes.susto then Hud.acoes.susto() end end)
+		if not Estado.toque then S.texto(s, Estado.controle and "D-PAD" or "J", { AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), Size = OFF(q.w, 13 * k), TextSize = 12 * k, TextColor3 = C.papel, TextStrokeTransparency = 0.5, TextStrokeColor3 = C.noite }) end
+		P.susto = s
+	end
 end
 
 --- o botão de pular é do Roblox: ganha a mesma cara dos outros
@@ -209,7 +216,7 @@ function Hud.montar()
 	for _, g in ipairs({ gui, cheia }) do for _, o in ipairs(g:GetChildren()) do o:Destroy() end end
 	P, ultimo, avisos = {}, {}, {}
 	local W, H = area()
-	r = Toque.montar(W, H, Estado.toque)
+	r = Toque.montar(W, H, Estado.toque, Estado.meu("Admin", false) == true)
 	k = r.k
 	Hud.medidas = { W = W, H = H }
 	telasCheias()
@@ -320,6 +327,7 @@ function Hud.ocupar(qual)
 	P.etiqueta.Visible = qual ~= "fora" and qual ~= "cinema" and qual ~= "cabine"
 	P.andar.base.Visible = qual ~= "cinema" and qual ~= "lobby" and qual ~= "cabine"
 	P.menu.Visible = qual ~= "cabine"
+	if P.susto then P.susto.Visible = qual ~= "cabine" and qual ~= "cinema" end
 	for _, f in ipairs(P.faixas) do S.animar(f, { Size = ESC(1, qual == "cinema" and 0.11 or 0) }, 0.7) end
 	if P.pulo then P.pulo.Parent.Visible = qual == nil or qual == "lobby" end
 end
@@ -446,8 +454,8 @@ local mostrarTudo = true
 function Hud.visivel(sim)
 	if sim ~= nil then mostrarTudo = sim end
 	if not gui then return end
-	gui.Enabled = mostrarTudo and Estado.painel == nil
-	cheia.Enabled = mostrarTudo
+	gui.Enabled = mostrarTudo and Estado.painel == nil and not Estado.tapado
+	cheia.Enabled = mostrarTudo and not Estado.tapado
 end
 Estado.ouvir("painel", function() Hud.visivel() end)
 function Hud.telas() return gui, cheia end

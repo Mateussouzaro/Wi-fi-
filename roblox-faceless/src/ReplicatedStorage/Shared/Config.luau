@@ -207,6 +207,16 @@ Config.IMITACAO = { LIGADA = true, ISOLADO = 45, DIST = { 24, 60 }, PERTO = 10, 
 	REVELA = 2.6, RESPIRO = 14, -- acertaram: s com o rosto liso à mostra; s de folga até ele voltar a rondar
 	GIRO = 3.6, BRILHO = 0.65, HALO = { ALCANCE = 8, BRILHO = 0.35, COR = { 168, 186, 214 } }, SURGE_S = 0.8 } } -- no aparelho: rad/s, feixe delas, contorno frio no escuro, s aparecendo
 
+-- admins (UserId): o dono e o amigo escolhido por ele. Só eles veem o botão de susto (Modules/Admin, PainelAdmin). ESPERA = s entre um pedido e outro do mesmo admin; ALVO = s até a mesma pessoa
+-- poder levar outro; PROTEGE = s em que ele não vê quem está com a tela tomada
+Config.ADMIN = { IDS = { 7901217110, 7955189654 }, ESPERA = 1.5, ALVO = 8, PROTEGE = 4 }
+-- o susto (Fantasma), em segundos: a luz APAGA, ESCURO sem nada, ele LISO e parado (e a cabeça tomba em INCLINA), o BOTE, a CARA aberta, a tela preta de VOLTA, a luz que CLAREIA.
+-- DIST = studs da câmera à garganta: quando a luz volta, antes do bote (chega devagar), no fim do bote, no fim. VAZIO = altura da caixa preta onde a câmera fica, longe do hotel
+Config.FANTASMA = {
+	APAGA = 0.09, ESCURO = 0.6, LISO = 0.7, INCLINA = 0.28, BOTE = 0.17, CARA = 0.95, VOLTA = 0.5, CLAREIA = 0.9, DIST = { 4.5, 3.9, 1.7, 0.8 }, FOV = { 56, 50 }, FALHA = { 0.1, 0.17 },
+	VAZIO = -64, CAIXA = 26, TREME = 0.055, DEPRESSA = 1.7, LUZ = { BRILHO = { 1.8, 2.6 }, ALCANCE = 11, COR = { 255, 226, 208 } },
+}
+
 Config.LIMITES = { PARTES = 14000 } -- o smoke falha acima disto
 
 return Config

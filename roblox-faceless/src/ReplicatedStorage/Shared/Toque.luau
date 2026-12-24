@@ -9,8 +9,8 @@ local function quadrado(cx, cy, s) return { x = cx - s / 2, y = cy - s / 2, w = 
 --- escala dos textos e enfeites (1 = celular 800 x 360)
 function T.escala(W, H) return math.clamp(math.min(W / 800, H / 302), 0.85, 1.9) end
 
---- todas as peças do HUD para esta tela; toque = aparelho sem teclado nem controle
-function T.montar(W, H, toque)
+--- todas as peças do HUD para esta tela; toque = aparelho sem teclado nem controle; admin = tem o botão de susto ao lado do menu
+function T.montar(W, H, toque, admin)
 	local k = T.escala(W, H)
 	local r = { k = k }
 	local m = 10 * k
@@ -38,7 +38,8 @@ function T.montar(W, H, toque)
 		r.usar = { x = W / 2 - 135 * k, y = H * 0.66, w = 270 * k, h = 52 * k }
 	end
 	local lw = 132 * k
-	r.equipe = { x = r.menu.x - 8 - lw, y = 4, w = lw, h = 3 * T.LINHA_EQUIPE * k }
+	if admin then r.susto = { x = r.menu.x - 8 * k - r.menu.w, y = 4, w = r.menu.w, h = r.menu.h } end
+	r.equipe = { x = (r.susto or r.menu).x - 8 - lw, y = 4, w = lw, h = 3 * T.LINHA_EQUIPE * k }
 	if toque then r.equipe.h = math.min(r.equipe.h, r.usar.y - 8) end
 	r.sinais = { x = meioX0, y = H - 8 - 30 * k, w = meioX1 - meioX0, h = 30 * k }
 	local lx0 = toque and W * 0.18 or W / 2 - 300 * k

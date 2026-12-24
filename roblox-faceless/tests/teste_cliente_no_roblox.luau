@@ -332,6 +332,46 @@ parte("monstro", function()
 	T:Invoke("monstroOcultar")
 end)
 
+parte("susto do admin", function() -- botão, painel e o susto inteiro com as peças de verdade: a caixa preta, o corpo, a luz e a câmera
+	local Fa, Estado, Camera, Paineis, T_ = CLI("Fantasma"), CLI("Estado"), CLI("CameraControle"), CLI("Paineis"), Config.FANTASMA
+	Config.ADMIN.IDS = { 1 }
+	EU:SetAttribute("Admin", true)
+	jogar(0.3)
+	local b = PG.Hud:FindFirstChild("Botao_susto")
+	check("o botão aparece para o admin", b ~= nil and b.Visible)
+	CLI("PainelAdmin").alternar()
+	jogar(0.3)
+	check("o painel lista o colega", Paineis.qual() == "susto" and PG.Paineis.susto.Lista:FindFirstChild("Pessoa_2") ~= nil)
+	Paineis.fechar("susto")
+	check("o Roblox aceita a vibração", Fa._vibrar())
+	local ligadas, qual, onde = {}, Camera.qual, cam.CFrame.Position
+	for _, g in ipairs(PG:GetChildren()) do if g:IsA("ScreenGui") then ligadas[g] = g.Enabled end end
+	check("o servidor só atende o admin", H.ctx.admin.acao(H.ctx.falsos[2], "admin_susto", 1) == false and H.ctx.admin.acao(f1, "admin_susto", 1) == true and Fa.noAr())
+	local no, corpo = Fa._no()
+	check("o aparelho responde que levou", pedidos[#pedidos][1] == "susto_visto" and pedidos[#pedidos][2] == "ok" and H.ctx.admin.acao(f1, "susto_visto", "ok") == true, pedidos[#pedidos][2])
+	local M, fim, liso, aberto = no.marcas, os.clock() + 8, nil, nil
+	local function medir() -- a garganta vista da câmera, com os ossos onde o motor os põe
+		local p = cam.CFrame:PointToObjectSpace(corpo.modelo:FindFirstChild("Head", true).TransformedWorldCFrame * Vector3.new(0, 0.62, 0.25))
+		return { longe = -p.Z, graus = math.deg(math.atan2(Vector2.new(p.X, p.Y).Magnitude, -p.Z)), fov = cam.FieldOfView, luz = no.luz.Brightness, claro = PG.Fantasma.Preto.BackgroundTransparency }
+	end
+	repeat
+		quadro(math.min(0.1, task.wait()))
+		local s = os.clock() - no.ini
+		if s > M.inclina + 0.1 and s < M.bote - 0.05 then liso = medir() end
+		if s > M.cara + 0.1 and s < M.corta - 0.05 then aberto = medir() end
+	until not Fa.noAr() or os.clock() > fim
+	local function diz(m) return m and string.format("%.2f studs, %.1f graus, FOV %.0f, luz %.1f", m.longe, m.graus, m.fov, m.luz) end
+	check("ele aparece de rosto liso no meio da tela", liso ~= nil and liso.claro > 0.99 and liso.graus < 8 and math.abs(liso.longe - T_.DIST[2]) < 0.6 and liso.luz > 1, diz(liso))
+	check("e pula na cara com o rosto aberto", aberto ~= nil and aberto.claro > 0.99 and aberto.graus < 8 and aberto.longe < T_.DIST[3] and aberto.longe > 0.5 and no.flor.maior > 0.95, diz(aberto))
+	jogar(0.5)
+	local voltou = true
+	for g, sim in pairs(ligadas) do if g.Parent and g.Enabled ~= sim then voltou = false end end
+	check("tudo volta: telas, câmera e corpo guardado", voltou and not Estado.tapado and Camera.qual == qual and (cam.CFrame.Position - onde).Magnitude < 2 and cam:FindFirstChild("Vazio") == nil and corpo.modelo.Parent == nil, tostring(Camera.qual))
+	limpo("susto do admin")
+	EU:SetAttribute("Admin", nil)
+	Config.ADMIN.IDS = {}
+end)
+
 parte("espreita", function() -- espiar pela porta e rastejar, com a folha da porta e os ossos onde este aparelho os põe
 	local MV, Portas, M = CLI("MonstroVisual"), H.ctx.Portas, H.ctx.monstro
 	local function osso(n) return MV.modelo:FindFirstChild(n, true).TransformedWorldCFrame.Position end
@@ -669,4 +709,4 @@ parte("fuga", function()
 	check("servidor sem erro", #d.erros == 0, d.erros[1])
 end)
 
-return concluir(57)
+return concluir(66)

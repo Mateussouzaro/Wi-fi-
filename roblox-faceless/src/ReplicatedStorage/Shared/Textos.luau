@@ -109,6 +109,12 @@ T.TEXTOS = {
 	reflexo_certo = { "ERA ELE", "IT WAS THIS ONE" }, reflexo_certo_sub = { "{quem} achou a imitação. O elevador abriu.", "{quem} found the imitation. The elevator is open." }, reflexo_errado = { "ERA SÓ UM REFLEXO", "IT WAS ONLY A REFLECTION" },
 	reflexo_errado_sub = { "Agora ele vem. Chances: {n}", "Now it is coming. Tries left: {n}" }, reflexo_tempo = { "ELE CANSOU DE ESPERAR", "IT GOT TIRED OF WAITING" }, reflexo_fim_sub = { "O elevador abriu, mas ele vem junto. CORRA", "The elevator opened, but it is coming too. RUN" },
 	imita_r1 = { "sou eu. pode abrir.", "it's me. you can open." }, imita_r2 = { "o falso é o outro.", "the fake is the other one." }, imita_r3 = { "não me aponte. por favor.", "don't point at me. please." },
+	-- o botão de susto dos admins
+	adm_tit = { "SERVIÇO DE QUARTO", "ROOM SERVICE" }, adm_sub = { "Escolha quem recebe a visita dele.", "Pick who gets a visit from it." }, adm_assustar = { "Assustar", "Scare" }, adm_todos = { "Assustar todos", "Scare everyone" },
+	adm_mim = { "Testar em mim", "Try it on me" }, adm_so = { "Só você está aqui. Teste em você.", "Only you are here. Try it on yourself." }, adm_foi = { "Ele está indo até {quem}.", "It is on its way to {quem}." },
+	adm_foi_n = { "Ele está indo até {n} pessoas.", "It is on its way to {n} people." }, adm_ok = { "{quem} levou o susto!", "{quem} got scared!" }, adm_reduzido = { "{quem} usa sustos reduzidos: só a luz apagou.", "{quem} has scares reduced: only the lights went out." },
+	adm_ocupado = { "{quem} não pode agora. Tente daqui a pouco.", "{quem} can't right now. Try again soon." }, adm_carregando = { "Para {quem} foi só o grito: o corpo dele ainda está carregando.", "{quem} only got the scream: its body is still loading." },
+	adm_espera = { "Calma: espere alguns segundos.", "Easy: wait a few seconds." }, adm_ninguem = { "Essa pessoa já saiu.", "That person has left." }, adm_filme = { "Na abertura e no fim da partida, não.", "Not during the opening or the ending." },
 	loja_seu = { "Já é seu", "Owned" }, loja_preco = { "{n} Robux", "{n} Robux" }, loja_fora = { "Indisponível", "Unavailable" }, imita_rotulo = { "MENSAGEM DO JOGO", "GAME MESSAGE" }, imita_1 = { "aqui, achei um fusível", "over here, I found a fuse" }, imita_2 = { "pode vir, ele já foi", "come on, it's gone" }, imita_3 = { "fica perto de mim", "stay close to me" },
 }
 -- letreiros do mundo: o servidor escreve em português; cada aparelho em inglês troca o seu

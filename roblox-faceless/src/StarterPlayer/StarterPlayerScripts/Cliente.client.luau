@@ -26,7 +26,7 @@ if not workspace:GetAttribute("ServidorPronto") then workspace:GetAttributeChang
 Estado.modo = workspace:GetAttribute("Modo") or "DEV"
 
 local M = {}
-local modulos = { "Hud", "CameraControle", "Paineis", "Menus", "Entrada", "Mundo", "LuzesCliente", "Som", "MonstroVisual", "PrimeiraPessoa", "Corpos", "Voz", "Eventos" }
+local modulos = { "Hud", "CameraControle", "Paineis", "Menus", "Entrada", "Mundo", "LuzesCliente", "Som", "MonstroVisual", "PrimeiraPessoa", "Corpos", "Voz", "Eventos", "Fantasma", "PainelAdmin" }
 if Estado.modo == "LOBBY" then table.insert(modulos, "LobbyCliente") end
 for _, nome in ipairs(modulos) do passo("ler/" .. nome, function() M[nome] = require(pasta:WaitForChild(nome)) end) end
 
@@ -48,6 +48,10 @@ passo("mao", M.PrimeiraPessoa and M.PrimeiraPessoa.iniciar)
 passo("corpos", M.Corpos and M.Corpos.iniciar)
 passo("entrada", M.Entrada.iniciar)
 passo("eventos", M.Eventos.iniciar)
+passo("susto dos admins", function()
+	M.Fantasma.iniciar()
+	M.PainelAdmin.iniciar()
+end)
 if Estado.modo == "LOBBY" then passo("lobby", function() M.LobbyCliente.iniciar() end) end
 
 local idioma = Estado.idioma
@@ -84,8 +88,11 @@ end
 RunService:BindToRenderStep("FacelessQuadro", Enum.RenderPriority.Camera.Value + 3, function(dt)
 	diag.quadros = diag.quadros + 1
 	rodar("entrada", M.Entrada.quadro, dt)
-	rodar("mundo", M.Mundo.passo, dt)
-	rodar("luzes", M.LuzesCliente.passo, dt)
+	rodar("fantasma", M.Fantasma.passo)
+	if not Estado.tapado then -- com a câmera na caixa preta do susto, o hotel fica como está
+		rodar("mundo", M.Mundo.passo, dt)
+		rodar("luzes", M.LuzesCliente.passo, dt)
+	end
 	if Estado.modo ~= "LOBBY" then
 		rodar("monstro", M.MonstroVisual.passo, dt)
 		rodar("voz", M.Voz.passo)

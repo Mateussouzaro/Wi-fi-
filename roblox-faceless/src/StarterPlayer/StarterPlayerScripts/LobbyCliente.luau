@@ -288,7 +288,7 @@ function LC.passo()
 		if vidro.Parent == nil then quadros[vidro] = nil else escreverQuadro(q) end
 	end
 	if sala then
-		gui.Enabled = Estado.painel == nil
+		gui.Enabled = Estado.painel == nil and not Estado.tapado
 		local s = sala.est:GetAttribute("Estado") == "CONTANDO" and faltam(sala.est) or nil
 		local texto = s and L("lb_comeca", { a = s }) or L("lb_descendo")
 		if sala.contagem.Text ~= texto then sala.contagem.Text = texto end

@@ -16,6 +16,7 @@ E.resumo = nil -- último Estado do servidor
 E.painel = nil -- nome do painel aberto (solta o mouse e desliga os comandos do jogo)
 E.toque = false
 E.controle = false
+E.tapado = false -- o susto de um admin tomou a tela e a câmera (Fantasma): o hotel não se redesenha em volta dela
 
 local ouvintes = {}
 --- ouvir("config" | "resumo" | "painel" | "entrada" | "vida", fn)
