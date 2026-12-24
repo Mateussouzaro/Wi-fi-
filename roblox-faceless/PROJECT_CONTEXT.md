@@ -23,13 +23,13 @@ Recursos de terceiros só CC0 (Poly Haven, ambientCG), anotados em `docs/LICENCA
 
 ## Hotel Blackwood (1997) — planta alvo
 Pé-direito 12 studs (saguão 26), corredor 10 de largura, porta 5 x 8,5, paredes de 1 stud.
-- **Térreo:** saguão/recepção com escadaria, 2 elevadores de grade, escritório, sala de segurança, restaurante, cozinha, lavanderia.
+- **Térreo:** saguão/recepção com escadaria, 2 elevadores de grade, escritório, sala de segurança, restaurante, cozinha.
 - **1º andar:** corredor longo em L, 8 quartos com banheiro, passagem de manutenção, passagem secreta entre dois quartos.
-- **Subsolo:** corredor técnico azulejado, geradores, porão, laboratório escondido, estacionamento (fuga). Dutos e escada de emergência.
+- **Subsolo:** corredor técnico azulejado, geradores, lavanderia, porão, laboratório escondido, estacionamento (fuga). Dutos e escada de emergência.
 - Luz: âmbar quente das arandelas contra azul frio; sombras fortes; lanterna decide o que se vê. Após a energia voltar, a luz muda.
 
 ## Capítulo 1 (20-30 min)
-Chave da recepção -> energia (geradores) -> 3 fusíveis nos quartos (sorteados) -> sala de segurança -> gravações -> código do elevador
+Chave da recepção -> energia (geradores) -> 3 fusíveis (um por zona: quartos; restaurante ou cozinha; lavanderia ou porão; às vezes dentro de um móvel fechado) -> sala de segurança -> gravações -> código do elevador
 -> identificar a imitação -> fuga pelo estacionamento. Abertura: "Vocês entraram em quatro... mas cinco vão sair." (ajustar ao nº de
 jogadores: N entraram, N+1 vão sair).
 
@@ -44,9 +44,9 @@ mensagem repetida, reflexo errado no espelho. Falas falsas rotuladas como mensag
 ## Etapas
 1. **Fatia publicada para o dono testar no celular:** lobby + elevador-sala, saguão, corredor, 4+ quartos, segurança, geradores,
    estacionamento, monstro com IA completa de caça e esconderijos, objetivos do começo ao fim.
-2. **2a, só código (no ar desde a versão 35):** imitação, espiar, memória, fingir que foi embora, apagar o trecho, rastejar. **2b:** restaurante, cozinha, lavanderia,
-   laboratório, passagem secreta 106–107 e dutos: lugares, portas e móveis que saem da frente já medidos em `HotelDados.RESERVAS` (desligado).
-   Falta à 2b a colisão agachada: hoje agachar só desce a câmera, e o duto tem 4,5 livres.
+2. **2a, só código (no ar desde a versão 35):** imitação, espiar, memória, fingir que foi embora, apagar o trecho, rastejar. **2b, parte 1 (Saved 39, passou no smoke):**
+   restaurante, cozinha, lavanderia, fusíveis por zona, sustos dos cômodos, 12 papéis. **2b, parte 2:** laboratório, passagem secreta 106–107 e dutos: medidos em
+   `HotelDados.RESERVAS`.
 3. Cinemáticas, loja (gamepasses), capítulos/dificuldade, legendas PT/EN, qualidade gráfica baixa-ultra, capa.
 
 ## Orçamentos (celular intermediário)
@@ -111,6 +111,11 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   `Assombro` escolhem a hora. Cada truque conta em `Monstro.diag`: lembrou, checou, fingiu, voltou, espiou, aparicoes, apagou, rastejou, aoLado.
 - **Nenhum canto é seguro:** sem rota até a pessoa (canto apertado, tampo de móvel, carro), ele vai ao lugar vizinho em que cabe (`Planta.aoLado`) e estica
   o braço (`PEGAR_LADO`); quem some a menos de 9 studs na mesma sala não o engana (`RENTE`). Quem ele não viu entrar continua escondido.
+- **Cômodos (2b):** cada fusível fica numa zona de `D.ZONAS`; os móveis de `D.ABRIR` guardam coisas e só se abrem uma vez (`Itens.abrir`). `Assombro` faz os
+  sustos do lugar (panelas, monta-carga, lavadora, lençóis, cozinha, cadeira, piano, jantar), um por vez e nunca com gente longe; `Comodos` desenha no aparelho.
+  Porta de vaivém: `Portas.VAIVEM` no servidor, mola de `Articulacoes` no cliente.
+- **Ver através:** o motor ignora `CanQuery = false` em parte com `CanCollide`. O que segura o corpo e deixa ver (guarda-corpo, grade, passa-pratos) mora em
+  `Hotel/Colisoes/Vazadas`, fora do filtro de quem olha (`ctx.linha`, `Estado.semVazadas`); quem anda usa `ctx.reto`, que bate nelas.
 - **Admins (FACELESS-ADMIN):** `Config.ADMIN.IDS` diz quem são (o dono e o amigo que ele escolheu). O servidor marca o atributo `Admin`, e só com ele o botão
   vermelho da flor e o painel "Serviço de quarto" existem. Pedido `admin_susto` (UserId ou "todos") → `Shared/AdminRegra` confere dono, espera e fase → evento
   `fantasma` para o alvo → `Fantasma` toca o susto só no aparelho dele, dentro de uma caixa preta 64 studs abaixo, sem mexer na partida: não machuca, e o
@@ -118,8 +123,8 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Só o motor mostra:** a raiz do corpo R15 fica de 2,8 a 4,1 do piso (3,19 no normal); as juntas são `AnimationConstraint`; o Humanoid religa a colisão do
   tronco ao entrar no mundo; não existe rota de tamanho zero nem com destino dentro de uma caixa. Nas sessões de teste não há física nem Animator: as
   poses se medem pelas juntas (`production/qa/evidence/faceless-poses.png`).
-- **Smoke real, quatro sessões juntas (~2,5 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 56, lobby 28,
-  cliente 66, ia 39. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
+- **Smoke real, quatro sessões juntas (~2,5 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 73, lobby 28,
+  cliente 76, ia 39. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
 
 ## Limites conhecidos
 - Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.

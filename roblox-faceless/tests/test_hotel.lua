@@ -82,6 +82,18 @@ do -- o motor ignora CanQuery = false numa parte com CanCollide: o que se vê at
 	for _, p in ipairs(H.pasta:GetDescendants()) do if p:IsA("BasePart") and p.CanCollide and p.CanQuery == false then mentira = mentira + 1 end end
 	for _, c in ipairs(H.planta.caixas) do if c.tipo == "guarda" then guardas = guardas + 1 end end
 	for _ in pairs(H.grades) do grades = grades + 1 end
+	for _, o in ipairs(H.planta.itens) do -- todo guarda-corpo do kit, reto ou inclinado: a versão 38 tratava o reto como móvel e ninguém via por cima do mezanino
+		if o.colisao == "guarda" then
+			local n, errado = 0, 0
+			for _, c in ipairs(H.planta.caixas) do
+				if c.amb == o.amb and math.abs(c.x - o.x) < 5.1 and math.abs(c.z - o.z) < 10.1 and math.abs(c.y - o.y) < 12 and c.sy == 8 then
+					n = n + 1
+					if c.tipo ~= "guarda" then errado = errado + 1 end
+				end
+			end
+			check(n > 0 and errado == 0, o.amb .. "/" .. o.chave .. ": a caixa segura o corpo e deixa ver (" .. n .. ", " .. errado .. ")")
+		end
+	end
 	check(mentira == 0, "nenhuma parte sólida finge que deixa o raio passar (" .. mentira .. ")")
 	check(guardas > 4 and grades > 0 and #H.vazadas:GetChildren() == guardas + grades and H.vazadas.Parent == H.colisoes, "guarda-corpos e grades na pasta Vazadas (" .. #H.vazadas:GetChildren() .. ")")
 end

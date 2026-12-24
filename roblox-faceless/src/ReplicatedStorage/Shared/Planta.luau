@@ -352,7 +352,7 @@ local function colisoesDosItens(P)
 		elseif not o.pai and not o.livre then
 			for _, c in ipairs(colisaoLocal(o)) do
 				local x, z = Planta.girar(c[1], c[3], o.rot)
-				table.insert(P.caixas, { x = o.x + x, y = o.y + c[2], z = o.z + z, sx = c[4], sy = c[5], sz = c[6], rot = o.rot, tipo = "movel", chave = o.chave, amb = o.amb, item = o })
+				table.insert(P.caixas, { x = o.x + x, y = o.y + c[2], z = o.z + z, sx = c[4], sy = c[5], sz = c[6], rot = o.rot, tipo = o.colisao == "guarda" and "guarda" or "movel", chave = o.chave, amb = o.amb, item = o })
 			end
 		end
 	end
