@@ -108,7 +108,7 @@ def duto_curva(p):
     lado(p, "x-", -R + .9, 2.5)
     lado(p, "y-", -R + .9, 2.5, "x")
     with p.cor(ZINCO):  # canto cortado
-        chapa(p, "metal_pintado", [(-R + .9, -R, Z0), (-R, -R + .9, Z0), (-R, -R + .9, Z1), (-R + .9, -R, Z1)][::-1], .03)
+        chapa(p, "metal_pintado", [(-R + .9, -R, Z0), (-R, -R + .9, Z0), (-R, -R + .9, Z1), (-R + .9, -R, Z1)], .03)
         vira(p, "metal_pintado", [(R, R, Z0), (R, 2.5, Z0), (R, 2.5, Z1), (R, R, Z1)], -X)
         vira(p, "metal_pintado", [(R, R, Z0), (2.5, R, Z0), (2.5, R, Z1), (R, R, Z1)], -Y)
     anel(p, 2.5, sinal=-1)
