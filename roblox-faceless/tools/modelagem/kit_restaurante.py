@@ -188,7 +188,7 @@ def mesa_banquete(p):
     xs, ys = np.linspace(-LX + .32, LX - .32, 17), np.linspace(-LY + .32, LY - .32, 5)
     G = np.array([[(x, y, z + (f(x, y) if 0 < j < 4 and 0 < i < 16 else 0)) for j, y in enumerate(ys)] for i, x in enumerate(xs)])
     p.malha("linho", G, G[..., :2] / 4)
-    borda, _ = contorno(LX - .32, LY - .32, .001, n)
+    borda, _ = contorno(LX - .66, LY - .66, .001, n)  # a aba entra por baixo do tampo: rente ao canto vivo sobrava uma fresta triangular
     Q = np.zeros((n + 1, 6, 3))
     ts = (.10, .42, .74, 1.0)
     for i in range(n + 1):
@@ -198,7 +198,7 @@ def mesa_banquete(p):
         fora = uni(vec(*(C[(k + 1) % n] - C[k - 1]), 0))
         fora = vec(fora[1], -fora[0], 0)
         canto = max(0, 1 - np.hypot(abs(x) - LX, abs(y) - LY) / 1.1)
-        Q[i, 0], Q[i, 1] = (*borda[k], z), (x, y, z)
+        Q[i, 0], Q[i, 1] = (*borda[k], z - .03), (x, y, z)
         for j, t in enumerate(ts):
             onda = .11 * math.cos(17 * u + math.sin(5 * u)) + .04 * math.cos(25 * u + 2)
             q = vec(x, y, 0) + fora * (.04 + .05 * min(1, 6 * t) + t ** .8 * (onda * .8 + .08 + .18 * canto))
