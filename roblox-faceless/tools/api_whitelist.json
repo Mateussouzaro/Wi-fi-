@@ -56,6 +56,9 @@
    "RobotoMono",
    "SpecialElite"
   ],
+  "HapticEffectType": [
+   "Custom"
+  ],
   "HighlightDepthMode": [
    "AlwaysOnTop",
    "Occluded"
@@ -83,11 +86,13 @@
    "ButtonX",
    "ButtonY",
    "C",
+   "DPadDown",
    "DPadLeft",
    "DPadRight",
    "DPadUp",
    "E",
    "F",
+   "J",
    "KeypadEnter",
    "Left",
    "LeftControl",
@@ -100,6 +105,9 @@
    "RightShift",
    "Space",
    "Thumbstick2"
+  ],
+  "KeyInterpolationMode": [
+   "Linear"
   ],
   "Material": [
    "Air",
@@ -256,6 +264,7 @@
   "Folder",
   "Frame",
   "GuiService",
+  "HapticEffect",
   "Highlight",
   "HttpService",
   "Humanoid",
@@ -491,6 +500,7 @@
   "TopSurface",
   "Transform",
   "Transparency",
+  "Type",
   "Visible",
   "Volume",
   "WalkSpeed",

@@ -9,10 +9,12 @@ local C = Config.CAMERA
 -- HUD: nada se encosta e tudo cabe, em celulares pequenos, médios, com recorte, tablets e PC --------------------------------
 local TELAS = { { 568, 320 }, { 640, 360 }, { 667, 375 }, { 712, 360 }, { 800, 360 }, { 844, 390 }, { 915, 412 }, { 1024, 768 }, { 1180, 820 }, { 1366, 1024 } }
 local PECAS = { "etiqueta", "menu", "equipe", "usar", "correr", "agachar", "lanterna", "bateria", "pulo", "sinais" }
-for _, t in ipairs(TELAS) do
+for _, t in ipairs(TELAS) do for _, admin in ipairs({ false, true }) do
 	local W, H = t[1], t[2] - 58
-	local r = Toque.montar(W, H, true)
-	local nome = t[1] .. "x" .. t[2]
+	local r = Toque.montar(W, H, true, admin)
+	local nome = t[1] .. "x" .. t[2] .. (admin and " (admin)" or "")
+	PECAS[11] = admin and "susto" or nil
+	check((r.susto ~= nil) == admin, nome .. ": o botão de susto só existe para admins")
 	for i, a in ipairs(PECAS) do
 		local p = r[a]
 		check(p.x >= 0 and p.y >= 0 and p.x + p.w <= W + 0.01 and p.y + p.h <= H + 0.01 and p.w > 0 and p.h > 0, nome .. ": " .. a .. " dentro da tela")
@@ -23,7 +25,7 @@ for _, t in ipairs(TELAS) do
 	end
 	check(r.sinais.w >= 90 and r.legenda.w >= 220 and not Toque.encosta(r.legenda, r.sinais) and not Toque.encosta(r.legenda, r.usar, 3) and not Toque.encosta(r.legenda, r.lanterna, 3), nome .. ": legenda legível e livre")
 	check(not Toque.encosta(r.avisos, r.usar, 3) and not Toque.encosta(r.avisos, r.etiqueta), nome .. ": avisos livres")
-end
+end end
 for _, t in ipairs({ { 1280, 720 }, { 1920, 1080 }, { 1366, 768 } }) do
 	local r = Toque.montar(t[1], t[2] - 58, false)
 	check(r.correr == nil and not Toque.encosta(r.usar, r.legenda, 4) and not Toque.encosta(r.legenda, r.sinais) and r.usar.y > (t[2] - 58) / 2 + 20, t[1] .. ": PC sem botões de toque e com o centro livre")

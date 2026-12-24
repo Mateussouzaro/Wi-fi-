@@ -101,4 +101,14 @@ parte("salas", function()
 	quieto("nenhum erro nem aviso além da descida que o teste recusa", "teleporte recusado (de mentira)")
 end)
 
-return concluir(23)
+parte("admin", function() -- no saguão o corpo dele só vem quando entra um admin
+	local A = H.ctx.admin
+	check("sem admin, o corpo dele não é carregado", RS.Moldes:FindFirstChild("Monstro") == nil)
+	Config.ADMIN.IDS = { 5 }
+	check("o admin é reconhecido ao entrar", A.entrar(falsos[5]) == true and A.entrar(falsos[1]) == false)
+	check("e o corpo dele chega para o susto", ate(30, function() return RS.Moldes:FindFirstChild("Monstro") ~= nil end) and #RS.Moldes.Monstro:GetDescendants() >= RS.Moldes.Monstro:GetAttribute("Pecas"))
+	check("só o admin assusta", A.acao(falsos[1], "admin_susto", 5) == false and A.acao(falsos[5], "admin_susto", 1) == true and A.diag.sustos == 1)
+	quieto("susto no saguão sem erro nem aviso")
+end)
+
+return concluir(28)

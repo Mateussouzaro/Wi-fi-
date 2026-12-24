@@ -15,6 +15,7 @@ local tremores, tranco = {}, nil
 local t, fov, agachou = 0, C.FOV, 0
 local trocaDe, trocaEm = nil, -math.huge
 local cena, cenaDesde = nil, 0
+local porCima, debaixo = false, nil -- a cena no ar entrou por cima; debaixo = { cena, desde } que volta quando ela acabar
 local yaw, pitch = 0, 0 -- olhar dentro do esconderijo
 local alvo = nil -- quem estou assistindo
 local parede = RaycastParams.new()
@@ -27,7 +28,12 @@ function M.tremer(amp, dur) if (amp or 0) > 0 then table.insert(tremores, { amp,
 --- tranco do susto (inclina e aperta, some depressa)
 function M.tranco() tranco = os.clock() end
 --- câmera roteirizada: fn(segundos) -> CFrame, fov; devolver nil termina. M.cena(nil) cancela
-function M.cena(fn) cena, cenaDesde = fn, os.clock() end
+function M.cena(fn) cena, cenaDesde, porCima, debaixo = fn, os.clock(), false, nil end
+--- o mesmo, por cima da cena que estiver no ar, que continua quando esta termina. Entra e sai no corte, sem viagem: é para usar com a tela preta
+function M.cenaPorCima(fn)
+	debaixo = cena and { cena, cenaDesde } or nil
+	cena, cenaDesde, porCima = fn, os.clock(), true
+end
 function M.emCena() return cena ~= nil end
 --- quem assistir (Player) quando se está fora da partida
 function M.assistir(plr) alvo = plr end
@@ -84,14 +90,23 @@ function M.compor(dt)
 	t = t + dt
 	local escondido = eu:GetAttribute("EscTipo")
 	local cf, cenaFov
+	local corte = porCima
 	if cena then
 		cf, cenaFov = cena(agora - cenaDesde)
+		if not cf and porCima then
+			local volta = debaixo
+			cena, porCima, debaixo = volta and volta[1], false, nil
+			if volta then
+				cenaDesde = volta[2]
+				cf, cenaFov = cena(agora - cenaDesde)
+			end
+		end
 		if not cf then cena = nil end
 	end
 	local qual = Cam.decidir({ cena = cena ~= nil, escondido = escondido ~= nil, estado = Estado.vida(), modo = Estado.modo })
 	if qual == "esconderijo" and not eu:GetAttribute("EscOlho") then qual = "primeira" end
 	if qual ~= M.qual then
-		if M.qual ~= nil and M.ultima then trocaDe, trocaEm = M.ultima, agora end
+		if M.qual ~= nil and M.ultima then trocaDe, trocaEm = not corte and M.ultima or nil, agora end
 		if qual == "esconderijo" then yaw, pitch = 0, 0 end
 		M.qual = qual
 	end
@@ -129,6 +144,7 @@ function M.compor(dt)
 		if qual == "esconderijo" then cf, yaw, pitch = Cam.esconderijo(escondido, eu:GetAttribute("EscOlho"), eu:GetAttribute("EscFrente"), yaw, pitch, C) end
 		final = cf * CFrame.new(e.pos) * Cam.rotacao(e)
 		if de then final = de:Lerp(final, Cam.suave(k)) end
+		cam.Focus = final -- câmera nossa: o Roblox precisa saber onde a luz e o detalhe importam
 	else
 		final = Cam.compor(ctl, cam.CFrame, e, de, k, qual ~= "primeira" and trazer(cam, cam.CFrame) or nil)
 	end

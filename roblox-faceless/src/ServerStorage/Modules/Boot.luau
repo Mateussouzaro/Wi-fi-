@@ -78,6 +78,7 @@ function Boot.iniciar(opts)
 		end
 		local function entrou(plr)
 			chamar("entrar", S.entrar, plr)
+			chamar("admin", ctx.admin.entrar, plr)
 			chamar("passes", ctx.passes.entrar, plr)
 			plr.CharacterAdded:Connect(function()
 				task.wait(0.2) -- as partes do corpo chegam logo depois do sinal
@@ -86,13 +87,17 @@ function Boot.iniciar(opts)
 			if plr.Character then chamar("personagem", S.personagem, plr) end
 		end
 		ctx.passes = require(Mods.Passes).criar({ ids = require(Shared.Ids).passes, spawn = ctx.spawn, esperar = opts.esperar or task.wait })
+		ctx.admin = require(Mods.Admin).criar(ctx)
 		Players.PlayerAdded:Connect(entrou)
 		for _, plr in ipairs(Players:GetPlayers()) do entrou(plr) end
 		Players.PlayerRemoving:Connect(function(plr)
 			chamar("sair", S.sair, plr)
+			ctx.admin.sair(plr)
 			ctx.passes.sair(plr)
 		end)
-		ctx.remotos.Acao.OnServerEvent:Connect(function(plr, nome, v) chamar("acao", S.acao, plr, nome, v) end)
+		ctx.remotos.Acao.OnServerEvent:Connect(function(plr, nome, v)
+			if ctx.admin.cuida(nome) then chamar("admin", ctx.admin.acao, plr, nome, v) else chamar("acao", S.acao, plr, nome, v) end
+		end)
 	end
 
 	if modo == "LOBBY" then Boot._lobby(H, ctx, Mods) else Boot._partida(H, ctx, Mods) end
@@ -129,6 +134,25 @@ function Boot.iniciar(opts)
 	return H
 end
 
+--- pasta com o que cada cliente copia para si
+local function moldes()
+	local pasta = Instance.new("Folder")
+	pasta.Name, pasta.Parent = "Moldes", game:GetService("ReplicatedStorage")
+	return pasta
+end
+--- o corpo dele (malha com ossos) vem da rede para a pasta dos moldes, sem segurar a montagem
+local function carregarCorpo(ctx, Mods, pasta)
+	local id = require(game:GetService("ReplicatedStorage").Shared.Ids).modelos.faceless or 0
+	if id == 0 then return end
+	ctx.spawn(function()
+		ctx.passo("corpo dele", function()
+			local m = require(Mods.Modelos).corpo(id, ctx.esperar)
+			m:SetAttribute("Pecas", #m:GetDescendants()) -- o cliente só veste quando recebeu tudo
+			m.Parent = pasta
+		end)
+	end)
+end
+
 --- o hall dos elevadores
 function Boot._lobby(H, ctx, Mods)
 	local Shared = game:GetService("ReplicatedStorage").Shared
@@ -141,6 +165,14 @@ function Boot._lobby(H, ctx, Mods)
 	ctx.passo("lobby", function()
 		ctx.lobby = ctx.Lobby.criar(ctx)
 		H.lobby = ctx.lobby
+	end)
+	ctx.passo("moldes", function() -- aqui o corpo dele só serve ao susto dos admins: vem quando entra um
+		local pasta, pediu = moldes(), false
+		function ctx.corpoDele()
+			if pediu then return end
+			pediu = true
+			carregarCorpo(ctx, Mods, pasta)
+		end
 	end)
 	ctx.passo("entradas", function() ctx.ligarJogadores(ctx.lobby) end)
 	function H.decimo() ctx.seguro("lobby", ctx.lobby.passo) end
@@ -158,21 +190,9 @@ function Boot._partida(H, ctx, Mods)
 		H.hotel = ctx.Hotel.construir(workspace, { exterior = true, passo = passo, esperar = ctx.esperar, semMarcas = opts.semMarcas })
 	end)
 	passo("moldes", function() -- o que cada cliente copia para si: a lanterna da mão e o corpo dele (malha com ossos, quando existir)
-		local pasta = Instance.new("Folder")
-		pasta.Name = "Moldes"
-		local Modelos = require(Mods.Modelos)
-		Modelos.criar("lanterna", CFrame.new(), pasta, { nome = "Lanterna" })
-		local id = require(game:GetService("ReplicatedStorage").Shared.Ids).modelos.faceless or 0
-		pasta.Parent = game:GetService("ReplicatedStorage")
-		if id ~= 0 then -- vem da rede: não segura a montagem da partida
-			ctx.spawn(function()
-				passo("corpo dele", function()
-					local m = Modelos.corpo(id, ctx.esperar)
-					m:SetAttribute("Pecas", #m:GetDescendants()) -- o cliente só veste quando recebeu tudo
-					m.Parent = pasta
-				end)
-			end)
-		end
+		local pasta = moldes()
+		require(Mods.Modelos).criar("lanterna", CFrame.new(), pasta, { nome = "Lanterna" })
+		carregarCorpo(ctx, Mods, pasta)
 	end)
 	passo("jogadores", function()
 		ctx["Jogadores"] = require(Mods.Jogadores).criar({ agora = ctx.agora, estado = function(plr) -- na abertura ninguém anda

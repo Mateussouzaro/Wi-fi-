@@ -44,7 +44,7 @@ mensagem repetida, reflexo errado no espelho. Falas falsas rotuladas como mensag
 ## Etapas
 1. **Fatia publicada para o dono testar no celular:** lobby + elevador-sala, saguão, corredor, 4+ quartos, segurança, geradores,
    estacionamento, monstro com IA completa de caça e esconderijos, objetivos do começo ao fim.
-2. **2a, só código (pronta em Saved):** imitação, espiar, memória, fingir que foi embora, apagar o trecho, rastejar. **2b:** restaurante, cozinha, lavanderia,
+2. **2a, só código (no ar desde a versão 35):** imitação, espiar, memória, fingir que foi embora, apagar o trecho, rastejar. **2b:** restaurante, cozinha, lavanderia,
    laboratório, passagem secreta 106–107 e dutos: lugares, portas e móveis que saem da frente já medidos em `HotelDados.RESERVAS` (desligado).
    Falta à 2b a colisão agachada: hoje agachar só desce a câmera, e o duto tem 4,5 livres.
 3. Cinemáticas, loja (gamepasses), capítulos/dificuldade, legendas PT/EN, qualidade gráfica baixa-ultra, capa.
@@ -57,12 +57,12 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Arte:** `assets/`, `tools/modelagem/`, `tools/materiais/`, `docs/LICENCAS.md`. **Código:** `src/`, `tests/`, `tools/*.py`, `build.py`, `config/`.
 - Contrato dos modelos: `design/kit.md`; contrato dos materiais: `design/materiais.md`.
 
-## O que já existe (22/12/2026)
-- **Materiais:** 45 PBR + 30 decalques, `assets/materiais/materiais.json` (enviados). `tools/materiais/`.
-- **Kit do hotel:** 214 peças / 940 malhas / 283 mil triângulos, `assets/modelos/kit.json` (enviado e aprovado). Módulos
+## O que já existe (24/12/2026)
+- **Materiais:** 46 PBR + 31 decalques, `assets/materiais/materiais.json` (enviados). `tools/materiais/`.
+- **Kit do hotel:** 270 peças / 1.327 malhas, `assets/modelos/kit.json` (enviado e aprovado; 51 são da etapa 2b). Módulos
   `tools/modelagem/kit_*.py`; `kit_previa.py` renderiza folha ou cena; `kit_enviar.py confere|envia [regex]`.
 - **Quadros e câmeras:** `quadros.py` (pinturas), `cameras.py` (imagens dos monitores e das fitas), ids em `assets/modelos/imagens.json`.
-- **Som:** `assets/audio/profissionais.json` (89 nomes, 226 gravações oficiais da Creator Store: Pro Sound Effects e APM) +
+- **Som:** `assets/audio/profissionais.json` (111 nomes, 277 gravações oficiais da Creator Store: Pro Sound Effects e APM) +
   sintetizados do código (`tools/gerar_sons.py`, ids em `config/ids.json`). Não reenviar o que o catálogo já cobre.
 - **Fotógrafo do lugar:** `foto_lugar.lua` despeja o hotel como o servidor monta e `foto_lugar.py` renderiza qualquer ambiente
   (`todas`, `planta:<y>`, `--luz nao` = apagão com lanterna). Rodar depois de mexer na planta: mostra buraco, peça virada, móvel flutuando.
@@ -100,10 +100,8 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Luz no ar (versão 23, 23/12):** em celular fraco não há Bloom nem névoa, então `LuzNoAr` põe um halo em cada lâmpada acesa, um feixe de luar em cada
   janela e o clarão do relâmpago (`CeuRegra`, igual para todos pelo relógio do servidor) com o trovão atrasado; a sombra das quinas são véus `sombra_quina`.
   Números em `Config.AR`, `LuzDados.halo` e `Marcas`. Provas: 114.476 verificações e `production/qa/smoke-faceless-21.json`.
-- **No ar: versão 34 (23/12) = versão 23 + o rosto em flor.** Saiu de 41fedf5 sem a etapa "achar a imitação", que ainda esperava o smoke real.
-  Provas: 114.483 verificações e `production/qa/smoke-faceless-32.json`.
-- **Em Saved, esperando revisão para publicar: versão 35 (23/12) = versão 34 + etapa 2a** (imitação, IA completa, nenhum canto seguro).
-  Provas: 131.243 verificações e `production/qa/smoke-faceless-35.json` (175 no Roblox, 0 falhas).
+- **No ar: versão 36 (24/12) = 35 (rosto em flor + etapa 2a) + o botão de susto dos admins.** Provas: 132.725 verificações e
+  `production/qa/smoke-faceless-36.json` (189 no Roblox, 0 falhas).
 - A qualidade automática espera 20 s depois de carregar e sobe de volta quando sobra desempenho (`Config.QUADROS`).
 
 ## Sistemas (código)
@@ -113,11 +111,15 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   `Assombro` escolhem a hora. Cada truque conta em `Monstro.diag`: lembrou, checou, fingiu, voltou, espiou, aparicoes, apagou, rastejou, aoLado.
 - **Nenhum canto é seguro:** sem rota até a pessoa (canto apertado, tampo de móvel, carro), ele vai ao lugar vizinho em que cabe (`Planta.aoLado`) e estica
   o braço (`PEGAR_LADO`); quem some a menos de 9 studs na mesma sala não o engana (`RENTE`). Quem ele não viu entrar continua escondido.
+- **Admins (FACELESS-ADMIN):** `Config.ADMIN.IDS` diz quem são (o dono e o amigo que ele escolheu). O servidor marca o atributo `Admin`, e só com ele o botão
+  vermelho da flor e o painel "Serviço de quarto" existem. Pedido `admin_susto` (UserId ou "todos") → `Shared/AdminRegra` confere dono, espera e fase → evento
+  `fantasma` para o alvo → `Fantasma` toca o susto só no aparelho dele, dentro de uma caixa preta 64 studs abaixo, sem mexer na partida: não machuca, e o
+  monstro de verdade não pega o alvo por `PROTEGE` segundos. Com "reduzir clarões" só escurece. No saguão o corpo dele só carrega quando entra um admin.
 - **Só o motor mostra:** a raiz do corpo R15 fica de 2,8 a 4,1 do piso (3,19 no normal); as juntas são `AnimationConstraint`; o Humanoid religa a colisão do
   tronco ao entrar no mundo; não existe rota de tamanho zero nem com destino dentro de uma caixa. Nas sessões de teste não há física nem Animator: as
   poses se medem pelas juntas (`production/qa/evidence/faceless-poses.png`).
-- **Smoke real, quatro sessões juntas (~2,5 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 56, lobby 23,
-  cliente 57, ia 39. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
+- **Smoke real, quatro sessões juntas (~2,5 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 56, lobby 28,
+  cliente 66, ia 39. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
 
 ## Limites conhecidos
 - Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.

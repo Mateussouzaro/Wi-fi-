@@ -111,6 +111,7 @@ local SIMBOLOS = {
 	sair = { { 0.4, 0.5, 0.56, 0.12, 0 }, { 0.66, 0.36, 0.38, 0.12, 45 }, { 0.66, 0.64, 0.38, 0.12, -45 } },
 	menu = { { 0.5, 0.26, 0.66, 0.1, 0 }, { 0.5, 0.5, 0.66, 0.1, 0 }, { 0.5, 0.74, 0.66, 0.1, 0 } },
 	fechar = { { 0.5, 0.5, 0.8, 0.12, 45 }, { 0.5, 0.5, 0.8, 0.12, -45 } },
+	susto = { { 0.5, 0.19, 0.25, 0.38, 0, 0.5 }, { 0.795, 0.404, 0.25, 0.38, 72, 0.5 }, { 0.682, 0.751, 0.25, 0.38, 144, 0.5 }, { 0.318, 0.751, 0.25, 0.38, 216, 0.5 }, { 0.205, 0.404, 0.25, 0.38, 288, 0.5 } }, -- o rosto dele aberto
 	antes = { { 0.42, 0.36, 0.44, 0.12, -45 }, { 0.42, 0.64, 0.44, 0.12, 45 } }, depois = { { 0.58, 0.36, 0.44, 0.12, 45 }, { 0.58, 0.64, 0.44, 0.12, -45 } },
 }
 --- desenho simples gravado na peça
@@ -126,7 +127,7 @@ function S.simbolo(pai, nome, cor, props)
 end
 S.SIMBOLOS = SIMBOLOS
 
---- botão redondo do elevador: aro, disco e gravação. o = { simbolo, texto, tamTexto } -> botão, { disco, texto, acender(sim) }
+--- botão redondo do elevador: aro, disco e gravação. o = { simbolo, texto, tamTexto, cor (do disco), tinta (da gravação) } -> botão, { disco, texto, acender(sim) }
 function S.redondo(pai, props, o)
 	o = o or {}
 	local b = novo("TextButton", pai, { BackgroundColor3 = C.latao })
@@ -137,7 +138,7 @@ function S.redondo(pai, props, o)
 	local d = novo("Frame", b, { Name = "Disco", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0.84), BackgroundColor3 = C.latao })
 	S.canto(d, 0, 0.5)
 	S.degrade(d, C3(170, 148, 116), C3(255, 246, 222), 90)
-	local tinta = C3(58, 38, 24)
+	local tinta = o.tinta or C3(58, 38, 24)
 	if o.simbolo then S.simbolo(d, o.simbolo, tinta, { Position = UDim2.fromScale(0.5, o.texto and 0.38 or 0.5), Size = o.texto and UDim2.fromScale(0.36, 0.36) or UDim2.fromScale(0.5, 0.5), ZIndex = 2 }) end
 	local t
 	if o.texto then t = S.texto(d, o.texto, { Name = "Rotulo", Position = UDim2.fromScale(0, o.simbolo and 0.6 or 0), Size = UDim2.fromScale(1, o.simbolo and 0.3 or 1), TextSize = o.tamTexto or 11, TextColor3 = tinta, Font = o.fonte or F.placa, ZIndex = 2 }) end
@@ -146,7 +147,7 @@ function S.redondo(pai, props, o)
 		if alca.aceso == sim then return end
 		alca.aceso = sim
 		aro.Color = sim and C.lampada or C3(30, 20, 14)
-		d.BackgroundColor3 = sim and C3(255, 206, 122) or C.latao
+		d.BackgroundColor3 = sim and C3(255, 206, 122) or o.cor or C.latao
 	end
 	alca.acender(false)
 	return b, alca

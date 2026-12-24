@@ -220,6 +220,24 @@ local function hall(ids, o)
 	if o and o.folhear then LC.folhear(1) LC.passo() end
 	Hud.passo(1 / 60, { perigo = 0 })
 end
+-- o serviço de quarto dos admins: no hall, com gente e sem ninguém
+local PA = CLI("PainelAdmin")
+local function admin(fn)
+	return function()
+		EU:SetAttribute("Admin", true)
+		hall({})
+		fn()
+		EU:SetAttribute("Admin", nil)
+	end
+end
+tela("admin-hall", admin(function() end))
+tela("admin-painel", admin(function()
+	PA.iniciar()
+	PA.alternar()
+	Eventos.EV.admin_foi({ ids = { 602 } })
+	Eventos.EV.admin_visto({ id = 602, como = "ok" })
+	CLI("Paineis").passo(0)
+end))
 tela("lobby-hall", function() hall({}) Hud.titulo("HOTEL BLACKWOOD", Estado.L("lb_hall"), 4) end)
 tela("lobby-cabine", function() hall({ 501, 602, 603 }) end)
 tela("lobby-convidado", function() hall({ 602, 501 }, { dif = "pesadelo", amigos = true }) end, { so = SO })

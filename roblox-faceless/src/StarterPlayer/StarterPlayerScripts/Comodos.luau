@@ -14,6 +14,7 @@ local E = require(script.Parent:WaitForChild("Estilo"))
 local Mundo = require(script.Parent:WaitForChild("Mundo"))
 local Som = require(script.Parent:WaitForChild("Som"))
 local MonstroVisual = require(script.Parent:WaitForChild("MonstroVisual"))
+local CorpoDele = require(script.Parent:WaitForChild("CorpoDele"))
 local C, V = Config.VARAL, Config.VARAL.VULTO
 local V3, novo = Vector3.new, E.novo
 local PANOS = Planta.PANOS.varal_lencois
@@ -56,32 +57,13 @@ end
 ------------------------------------------------------------------------------------------------------------------- a silhueta
 --- o corpo dele parado, para os pés que se veem por baixo do pano (nil se a malha ainda não chegou)
 local function estatua(cf)
-	local moldes = RS:FindFirstChild("Moldes")
-	local molde = moldes and moldes:FindFirstChild("Monstro")
-	if not Rig.existe or not molde or #molde:GetDescendants() < (molde:GetAttribute("Pecas") or 1) then return nil end
-	local m = molde:Clone()
-	m.Name = "Vulto"
-	local base, reais, ossos = m:GetPivot(), {}, {}
-	for _, d in ipairs(m:GetDescendants()) do
-		if d:IsA("BasePart") then
-			d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery, d.CastShadow = true, false, false, false, false
-		elseif d:IsA("Bone") then
-			table.insert(ossos, d)
-			reais[d.Name] = reais[d.Name] or base:ToObjectSpace(d.WorldCFrame)
-		end
-	end
-	local casa = Anim.casar(Rig, reais)
-	if not casa then
-		m:Destroy()
-		return nil
-	end
-	local carne = m:FindFirstChild("Faceless_Flor", true)
-	if carne then carne.Transparency = 1 end
+	local corpo = CorpoDele.vestir("Vulto")
+	if not corpo then return nil end
+	for _, d in ipairs(corpo.modelo:GetDescendants()) do if d:IsA("BasePart") then d.CastShadow = false end end
 	local pose = Anim.nova(Rig)
 	Anim.alvo(pose, Rig.poses, { estado = "FUNDO", acao = "", vel = 0, agachar = 0, t = 0, fase = 0 }, Config.CORPO_MONSTRO)
-	m:PivotTo(cf * CFrame.new(0, -Anim.assentar(Rig, pose), 0) * casa.giro:Inverse() * CFrame.new(-casa.desvio))
-	for _, b in ipairs(ossos) do if casa.K[b.Name] then b.Transform = Anim.transform(casa.K[b.Name], Anim.cf(pose[b.Name])) end end
-	return m
+	CorpoDele.posar(corpo, cf * CFrame.new(0, -Anim.assentar(Rig, pose), 0), pose)
+	return corpo.modelo
 end
 
 -- a sombra no pano: { x do meio, y do topo, largura, altura (frações do pano), giro, canto }; ele tem 10 studs, o pano cobre do alto até 2,2 do chão
