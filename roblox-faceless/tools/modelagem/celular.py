@@ -96,6 +96,7 @@ def prepara(S, amostras=6):
     c.samples, c.use_adaptive_sampling, c.use_denoising, c.transparent_max_bounces = amostras, False, False, 10
     c.pixel_filter_type, c.filter_width = "BOX", .01
     S.world.node_tree.nodes["Background"].inputs[1].default_value = 0
+    v.pass_alpha_threshold = 1.0  # com o padrão (0,5) o Cycles para de somar as camadas numa marca mais forte que isso: a sombra virava buraco preto
     while v.aovs:
         v.aovs.remove(v.aovs[0])
     for nome in CAMADAS:
