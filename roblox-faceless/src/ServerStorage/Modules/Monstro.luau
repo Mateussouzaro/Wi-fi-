@@ -522,7 +522,7 @@ function Monstro.criar(ctx)
 		if S.acao ~= "" and S.acao ~= "procurar" and agora >= S.pausaAte then S.acao = "" end
 		if S.acao == "procurar" and not c.checar and not ia.checando then S.acao = "" end
 		local ac = S.acao
-		if ac == "" then ac = (c.espiar and "espiar") or (c.rastejar and "rastejar") or (rastro.em and (c.duto == "boca" and "boca" or "duto")) or (c.encarar and "encarar") or (c.olhar and "olhar") or (agora < S.arranque and "arranque") or "" end
+		if ac == "" then ac = (c.espiar and "espiar") or (c.rastejar and "rastejar") or (rastro.em and (c.duto == "boca" and rastro.em.s >= -C.DUTO.AJOELHA - 0.05 and "boca" or "duto")) or (c.encarar and "encarar") or (c.olhar and "olhar") or (agora < S.arranque and "arranque") or "" end
 		attr("Estado", c.estado)
 		attr("Tensao", c.tensao)
 		attr("Acao", ac)
