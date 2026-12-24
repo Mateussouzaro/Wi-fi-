@@ -1,0 +1,1475 @@
+{
+ "universo": "10780697961",
+ "lugar": "112805580385076",
+ "versao": 41,
+ "ok": true,
+ "sha256": "c0961c4c3aa11855c04cc606d2bc8595f1e4a59e671bd82ed831aaf8cca8e7e3",
+ "data": "2026-12-24T10:21:20Z",
+ "partida": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "segundos": 140,
+   "log": [],
+   "tempos": {
+    "monstro": 52.5,
+    "comodos": 80.4,
+    "arquivo": 0,
+    "hotel": 1.4,
+    "segredos": 95.4,
+    "texturas": 0,
+    "caminhos": 29.5,
+    "capitulo": 140,
+    "corpo": 1.5
+   },
+   "falhas": 0,
+   "harness": [],
+   "pecas": {
+    "provisoria": 0,
+    "malha": 1785,
+    "faltam": []
+   },
+   "marcasComRelevo": 14,
+   "total": 84,
+   "recados": 0,
+   "checks": [
+    {
+     "nome": "materiais PBR no lugar",
+     "ok": true,
+     "detalhe": "46 de 46"
+    },
+    {
+     "nome": "kit no arquivo com malha e textura",
+     "ok": true,
+     "detalhe": "273 peças, 1330 malhas "
+    },
+    {
+     "nome": "streaming ligado",
+     "ok": true
+    },
+    {
+     "nome": "mapas PBR nas malhas do kit",
+     "ok": true,
+     "detalhe": "1280 "
+    },
+    {
+     "nome": "moldes dos decalques",
+     "ok": true,
+     "detalhe": "31, com relevo 14"
+    },
+    {
+     "nome": "servidor sobe sem erro",
+     "ok": true,
+     "detalhe": "28 passos"
+    },
+    {
+     "nome": "partes dentro do limite",
+     "ok": true,
+     "detalhe": "7636 de 14000"
+    },
+    {
+     "nome": "nenhum objeto sem peça",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "peças: malhas enviadas em uso",
+     "ok": true,
+     "detalhe": "1785 com malha, 0 provisórias"
+    },
+    {
+     "nome": "nenhuma peça provisória",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "decalques no hotel com relevo",
+     "ok": true,
+     "detalhe": "1322 decalques, 107 com relevo"
+    },
+    {
+     "nome": "cada malha no lugar certo da peça",
+     "ok": true,
+     "detalhe": "5206 malhas, pior erro 0.000 letreiro_rua/Fixo__porcelana"
+    },
+    {
+     "nome": "peças de chão e paredes começam no piso",
+     "ok": true,
+     "detalhe": "918 peças, 0 fora: "
+    },
+    {
+     "nome": "nenhuma fresta para fora nos ambientes",
+     "ok": true,
+     "detalhe": "4440 raios; "
+    },
+    {
+     "nome": "o corpo dele carrega",
+     "ok": true
+    },
+    {
+     "nome": "ossos no lugar que as poses esperam",
+     "ok": true,
+     "detalhe": "98 ossos, 7 malhas, erro 0.0008211013046093285"
+    },
+    {
+     "nome": "pele do corpo",
+     "ok": true
+    },
+    {
+     "nome": "a pose de corrida, com o rosto em flor, sai certa nos ossos de verdade",
+     "ok": true,
+     "detalhe": "98 ossos, erro 0.0024346308782696724"
+    },
+    {
+     "nome": "a partida começa",
+     "ok": true
+    },
+    {
+     "nome": "o fundo do guarda-roupa do porão cede para quem está dentro",
+     "ok": true,
+     "detalhe": "35, -11, -42.79999923706055"
+    },
+    {
+     "nome": "PathfindingService: objetivos na ordem do capítulo",
+     "ok": true,
+     "detalhe": "75 rotas"
+    },
+    {
+     "nome": "ele alcança todos os nós da ronda",
+     "ok": true,
+     "detalhe": "45"
+    },
+    {
+     "nome": "ele alcança a entrada de todo esconderijo",
+     "ok": true,
+     "detalhe": "28"
+    },
+    {
+     "nome": "vê no corredor e persegue",
+     "ok": true,
+     "detalhe": "CHASE"
+    },
+    {
+     "nome": "anda até o jogador",
+     "ok": true,
+     "detalhe": "13.2 studs"
+    },
+    {
+     "nome": "alcança e fere",
+     "ok": true,
+     "detalhe": "50"
+    },
+    {
+     "nome": "abre a porta fechada e entra no quarto",
+     "ok": true,
+     "detalhe": "-22.16187858581543, 14, -26.419328689575195 portas 2"
+    },
+    {
+     "nome": "desce do 1º andar ao subsolo pelas escadas",
+     "ok": true,
+     "detalhe": "7.935800075531006, -14, -25.214065551757812"
+    },
+    {
+     "nome": "os três cômodos estão mobiliados",
+     "ok": true,
+     "detalhe": "{\"cozinha\":229,\"lavanderia\":241,\"restaurante\":332}"
+    },
+    {
+     "nome": "porta de vaivém: encosta, cede para os dois lados e volta",
+     "ok": true,
+     "detalhe": "1 -1"
+    },
+    {
+     "nome": "vê-se a cozinha pelo passa-pratos, e só por ele",
+     "ok": true
+    },
+    {
+     "nome": "vê-se por cima do guarda-corpo e pela grade do elevador, mas não se passa",
+     "ok": true
+    },
+    {
+     "nome": "a caixa de cada lençol tem o tamanho dele",
+     "ok": true,
+     "detalhe": "9 panos, erro 0.04"
+    },
+    {
+     "nome": "ele entra na cozinha pela porta de vaivém",
+     "ok": true,
+     "detalhe": "-57.8237419128418, 0, -33.38964080810547"
+    },
+    {
+     "nome": "e revista a geladeira",
+     "ok": true,
+     "detalhe": "SEARCH -38.317848205566406, 0, -40.287071228027344"
+    },
+    {
+     "nome": "ele aparece parado na cozinha",
+     "ok": true,
+     "detalhe": "FUNDO -50, 0, -41.79999923706055"
+    },
+    {
+     "nome": "a cadeira vira para a porta quando ninguém olha",
+     "ok": true,
+     "detalhe": "andou 1.3 studs"
+    },
+    {
+     "nome": "panelas, monta-cargas e piano",
+     "ok": true
+    },
+    {
+     "nome": "os três sons chegam a quem está perto",
+     "ok": true
+    },
+    {
+     "nome": "a lavadora liga sozinha",
+     "ok": true
+    },
+    {
+     "nome": "a silhueta vai para quem olha um lençol",
+     "ok": true,
+     "detalhe": "varal_1 pano 2"
+    },
+    {
+     "nome": "o monta-cargas chega, abre e fecha",
+     "ok": true
+    },
+    {
+     "nome": "vozes no salão vazio, que calam a oito studs de uma mesa",
+     "ok": true
+    },
+    {
+     "nome": "nenhum erro nos três cômodos",
+     "ok": true
+    },
+    {
+     "nome": "laboratório mobiliado e dutos com chapa",
+     "ok": true,
+     "detalhe": "{\"laboratorio\":220,\"lavanderia\":241,\"restaurante\":332,\"duto_lavanderia\":44,\"cozinha\":229,\"duto_seguranca\":70,\"duto_cozinha\":57}"
+    },
+    {
+     "nome": "a parede do mural corre e vira caminho entre o 106 e o 107",
+     "ok": true,
+     "detalhe": "71 studs antes, 13 depois"
+    },
+    {
+     "nome": "agachado, o corpo inteiro passa por todos os dutos",
+     "ok": true,
+     "detalhe": "302 lugares; "
+    },
+    {
+     "nome": "em pé, a boca e o teto seguram",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "a chapa dos dutos acompanha o eixo inteiro",
+     "ok": true,
+     "detalhe": "30 chapas, 293 lugares; "
+    },
+    {
+     "nome": "o corpo R15 agachado passa a boca e lá dentro não se levanta",
+     "ok": true,
+     "detalhe": "[{\"Default\":4},{\"Agachado\":4}]"
+    },
+    {
+     "nome": "e fora dele se levanta sozinho",
+     "ok": true,
+     "detalhe": "{\"Default\":4}"
+    },
+    {
+     "nome": "lido o caderno, o tanque estoura às costas de quem leu",
+     "ok": true,
+     "detalhe": "true true"
+    },
+    {
+     "nome": "pegadas até a porta, que se abre sozinha",
+     "ok": true,
+     "detalhe": "4"
+    },
+    {
+     "nome": "nenhum erro nos lugares secretos",
+     "ok": true
+    },
+    {
+     "nome": "partida nova",
+     "ok": true
+    },
+    {
+     "nome": "1 chave",
+     "ok": true
+    },
+    {
+     "nome": "ele acorda",
+     "ok": true
+    },
+    {
+     "nome": "2 geradores",
+     "ok": true,
+     "detalhe": "fusiveis"
+    },
+    {
+     "nome": "3 fusíveis, um em cada zona",
+     "ok": true,
+     "detalhe": "[]"
+    },
+    {
+     "nome": "4 caixa",
+     "ok": true,
+     "detalhe": "gravacoes"
+    },
+    {
+     "nome": "5 fita 1",
+     "ok": true
+    },
+    {
+     "nome": "5 fita 2",
+     "ok": true
+    },
+    {
+     "nome": "5 fita 3",
+     "ok": true
+    },
+    {
+     "nome": "6 código",
+     "ok": true,
+     "detalhe": "813"
+    },
+    {
+     "nome": "quatro reflexos de pé no escuro",
+     "ok": true,
+     "detalhe": "roda 4"
+    },
+    {
+     "nome": "feitos com a aparência do Roblox",
+     "ok": true,
+     "detalhe": "{\"descricao\":2}"
+    },
+    {
+     "nome": "ninguém esbarra nas figuras",
+     "ok": true
+    },
+    {
+     "nome": "de pé no piso, sem cair nem andar",
+     "ok": true,
+     "detalhe": "64 partes"
+    },
+    {
+     "nome": "o reflexo acende e apaga com o dono",
+     "ok": true
+    },
+    {
+     "nome": "apontar um reflexo: ele surge e grita",
+     "ok": true,
+     "detalhe": "CHASE a 24 studs"
+    },
+    {
+     "nome": "e corre atrás de quem errou",
+     "ok": true,
+     "detalhe": "14.3 studs"
+    },
+    {
+     "nome": "a roda recomeça",
+     "ok": true,
+     "detalhe": "roda"
+    },
+    {
+     "nome": "apontar o falso",
+     "ok": true,
+     "detalhe": "certo"
+    },
+    {
+     "nome": "o rosto liso cobre a cabeça",
+     "ok": true,
+     "detalhe": "0"
+    },
+    {
+     "nome": "o elevador abre",
+     "ok": true,
+     "detalhe": "elevador"
+    },
+    {
+     "nome": "7 elevador desce",
+     "ok": true,
+     "detalhe": "35, -10.647955894470215, 40"
+    },
+    {
+     "nome": "8 portão",
+     "ok": true,
+     "detalhe": "1"
+    },
+    {
+     "nome": "perseguição final",
+     "ok": true,
+     "detalhe": "INVESTIGATE"
+    },
+    {
+     "nome": "9 fuga: vitória",
+     "ok": true,
+     "detalhe": "vitoria"
+    },
+    {
+     "nome": "progresso gravado no DataStore",
+     "ok": true
+    },
+    {
+     "nome": "nenhum erro nos laços",
+     "ok": true
+    },
+    {
+     "nome": "nenhum erro nem aviso do motor",
+     "ok": true
+    },
+    {
+     "nome": "o servidor gasta pouco por quadro",
+     "ok": true,
+     "detalhe": "{\"quadros\":8313,\"ms\":0.07,\"ms99\":0.31,\"pior\":7.49}"
+    },
+    {
+     "nome": "toda rota que ele pediu existe",
+     "ok": true,
+     "detalhe": "12 rotas"
+    }
+   ],
+   "malhasPorComodo": {
+    "laboratorio": 220,
+    "lavanderia": 241,
+    "restaurante": 332,
+    "duto_lavanderia": 44,
+    "cozinha": 229,
+    "duto_seguranca": 70,
+    "duto_cozinha": 57
+   },
+   "erros": [],
+   "contagem": {
+    "luzes": 168,
+    "modulos": 485,
+    "trechos": 0,
+    "marcas": 1322
+   },
+   "autoRun": false,
+   "assombro": {
+    "falhas": 1,
+    "eventos": {
+     "lavadora": 1,
+     "panelas": 1,
+     "cadeira": 1,
+     "lencois": 1,
+     "sussurro": 1,
+     "cozinha": 1,
+     "piano": 1,
+     "monta_carga": 1
+    }
+   },
+   "ok": true,
+   "monstro": {
+    "diag": {
+     "portas": 5,
+     "lembrou": 0,
+     "rastejou": 0,
+     "dutos": 0,
+     "falhas": 0,
+     "caminhos": 12,
+     "checou": 0,
+     "pegou": 1,
+     "aoLado": 0,
+     "voltou": 0,
+     "ticks": 1365,
+     "apagou": 0,
+     "espiou": 0,
+     "estados": [
+      "INVESTIGATE",
+      "CHASE",
+      "RETURN",
+      "SEARCH",
+      "FUNDO",
+      "SEARCH",
+      "INVESTIGATE"
+     ],
+     "bracos": 0,
+     "fingiu": 0,
+     "aparicoes": 1
+    },
+    "pos": [
+     68,
+     -14,
+     23
+    ],
+    "estado": "OCULTO"
+   },
+   "kit": {
+    "malhas": 1330,
+    "pecas": 273
+   },
+   "reflexos": {
+    "certos": 1,
+    "errados": 1,
+    "passos": 0,
+    "falhas": 0,
+    "corpos": {
+     "descricao": 2
+    },
+    "rodas": 2,
+    "falas": 1
+   },
+   "corpos": {
+    "descricao": 2
+   },
+   "servidor": {
+    "quadros": 8313,
+    "ms": 0.07,
+    "ms99": 0.31,
+    "pior": 7.49
+   }
+  }
+ },
+ "lobby": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [
+    "aviso: [Lobby] a descida do elevador 1 falhou: TaskScript:175: teleporte recusado (de mentira)"
+   ],
+   "recados": 1,
+   "checks": [
+    {
+     "nome": "o Roblox aceita o servidor reservado por id e os dados da viagem",
+     "ok": true
+    },
+    {
+     "nome": "lobby sobe sem erro",
+     "ok": true,
+     "detalhe": "20 passos"
+    },
+    {
+     "nome": "partes dentro do limite",
+     "ok": true,
+     "detalhe": "906 de 14000"
+    },
+    {
+     "nome": "nenhum objeto sem peça",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "nenhuma peça provisória",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "cada malha no lugar certo da peça",
+     "ok": true,
+     "detalhe": "616 malhas, pior erro 0.000 cortina/PanoD__latao"
+    },
+    {
+     "nome": "peças de chão e paredes começam no piso",
+     "ok": true,
+     "detalhe": "140 peças, 0 fora: "
+    },
+    {
+     "nome": "nenhuma fresta para fora nos ambientes",
+     "ok": true,
+     "detalhe": "720 raios; "
+    },
+    {
+     "nome": "a noite aparece em cada janela",
+     "ok": true,
+     "detalhe": "7 de 7"
+    },
+    {
+     "nome": "quatro elevadores abertos",
+     "ok": true,
+     "detalhe": "4"
+    },
+    {
+     "nome": "pontos de nascer de todos",
+     "ok": true
+    },
+    {
+     "nome": "parado no hall ninguém entra em sala",
+     "ok": true
+    },
+    {
+     "nome": "pisar na cabine chama o elevador",
+     "ok": true,
+     "detalhe": "CONTANDO"
+    },
+    {
+     "nome": "quem lidera escolhe a dificuldade",
+     "ok": true
+    },
+    {
+     "nome": "capítulo fechado é recusado",
+     "ok": true
+    },
+    {
+     "nome": "cabem quatro",
+     "ok": true,
+     "detalhe": "4"
+    },
+    {
+     "nome": "o quinto volta para o hall",
+     "ok": true
+    },
+    {
+     "nome": "a descida que falha abre a grade e conta de novo",
+     "ok": true,
+     "detalhe": "CONTANDO"
+    },
+    {
+     "nome": "a segunda leva os quatro para um servidor só deles",
+     "ok": true,
+     "detalhe": "36"
+    },
+    {
+     "nome": "com a dificuldade escolhida",
+     "ok": true
+    },
+    {
+     "nome": "o outro elevador funciona ao mesmo tempo",
+     "ok": true
+    },
+    {
+     "nome": "nenhum erro nos laços",
+     "ok": true
+    },
+    {
+     "nome": "nenhum erro nem aviso além da descida que o teste recusa",
+     "ok": true
+    },
+    {
+     "nome": "sem admin, o corpo dele não é carregado",
+     "ok": true
+    },
+    {
+     "nome": "o admin é reconhecido ao entrar",
+     "ok": true
+    },
+    {
+     "nome": "e o corpo dele chega para o susto",
+     "ok": true
+    },
+    {
+     "nome": "só o admin assusta",
+     "ok": true
+    },
+    {
+     "nome": "susto no saguão sem erro nem aviso",
+     "ok": true
+    }
+   ],
+   "erros": [],
+   "partes": 906,
+   "falhas": 0,
+   "harness": [],
+   "segundos": 8,
+   "total": 28,
+   "tempos": {
+    "admin": 8.8,
+    "teleporte": 0,
+    "salas": 8.5,
+    "hall": 0
+   }
+  }
+ },
+ "cliente": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "segundos": 202,
+   "log": [],
+   "tempos": {
+    "monstro": 41.3,
+    "mundo": 14,
+    "espreita": 55.1,
+    "fuga": 202.6,
+    "reflexos": 179.8,
+    "capitulo": 161,
+    "telas": 133.6,
+    "segredos": 110.1,
+    "comodos": 87.8,
+    "carregar": 9.7,
+    "corpos": 117.3,
+    "susto do admin": 46.5,
+    "servidor": 0.2
+   },
+   "modulos": {
+    "MonstroVisual": "0.07 ms, pior 1.1, 0 acima de 3",
+    "Menus": "0.00 ms, pior 0.0, 0 acima de 3",
+    "Hud10": "0.00 ms, pior 0.1, 0 acima de 3",
+    "Comodos": "0.00 ms, pior 0.8, 0 acima de 3",
+    "Entrada": "0.00 ms, pior 0.0, 0 acima de 3",
+    "Hud": "0.01 ms, pior 0.2, 0 acima de 3",
+    "Som": "0.03 ms, pior 0.5, 0 acima de 3",
+    "Paineis": "0.00 ms, pior 0.0, 0 acima de 3",
+    "Mundo": "0.05 ms, pior 3.9, 1 acima de 3",
+    "Corpos": "0.04 ms, pior 1.0, 0 acima de 3",
+    "Voz": "0.00 ms, pior 0.0, 0 acima de 3",
+    "LuzesCliente": "0.30 ms, pior 2.8, 0 acima de 3"
+   },
+   "msPorQuadro": 0.68,
+   "ms99": 1.55,
+   "msPior": 7.7,
+   "msReflexos": 0.71,
+   "total": 84,
+   "recados": 0,
+   "desenhadas": {
+    "laboratorio": 539,
+    "total": 5061,
+    "saguao": 936,
+    "duto": 1687
+   },
+   "quadros": 10283,
+   "erros": [],
+   "hud": 153,
+   "falhas": 0,
+   "ok": true,
+   "lentos": [],
+   "checks": [
+    {
+     "nome": "servidor e personagens R15 no lugar",
+     "ok": true
+    },
+    {
+     "nome": "todos os módulos do aparelho ligam no motor de verdade",
+     "ok": true,
+     "detalhe": "28 passos "
+    },
+    {
+     "nome": "nada falhou ao ligar",
+     "ok": true
+    },
+    {
+     "nome": "a partida começa",
+     "ok": true
+    },
+    {
+     "nome": "abertura e primeiros segundos",
+     "ok": true
+    },
+    {
+     "nome": "o HUD existe",
+     "ok": true,
+     "detalhe": "153 peças"
+    },
+    {
+     "nome": "só o que se pode ver é desenhado",
+     "ok": true,
+     "detalhe": "936 de 5061 em saguao"
+    },
+    {
+     "nome": "luzes dentro do orçamento da qualidade",
+     "ok": true,
+     "detalhe": "18 acesas de 18"
+    },
+    {
+     "nome": "halo nas lâmpadas acesas",
+     "ok": true,
+     "detalhe": "18 de 22"
+    },
+    {
+     "nome": "luar das janelas até o piso",
+     "ok": true,
+     "detalhe": "8 feixes; nil"
+    },
+    {
+     "nome": "o relâmpago clareia a vista",
+     "ok": true,
+     "detalhe": "0.8285060463858827 5.14253044128418"
+    },
+    {
+     "nome": "a porta abre no aparelho",
+     "ok": true,
+     "detalhe": "3.6004083156585693"
+    },
+    {
+     "nome": "mundo",
+     "ok": true
+    },
+    {
+     "nome": "o corpo dele chega ao aparelho",
+     "ok": true
+    },
+    {
+     "nome": "e aparece animado",
+     "ok": true,
+     "detalhe": "66 de 98 ossos mexidos"
+    },
+    {
+     "nome": "no lugar em que o servidor o põe",
+     "ok": true,
+     "detalhe": "5.922739505767822, 0.011789045296609402, 9.03024959564209"
+    },
+    {
+     "nome": "as luzes que ele apaga se apagam neste aparelho, e voltam",
+     "ok": true,
+     "detalhe": "12 lâmpadas; davam luz 8 -> 0 -> 8"
+    },
+    {
+     "nome": "monstro e susto",
+     "ok": true
+    },
+    {
+     "nome": "o botão aparece para o admin",
+     "ok": true
+    },
+    {
+     "nome": "o painel lista o colega",
+     "ok": true
+    },
+    {
+     "nome": "o Roblox aceita a vibração",
+     "ok": true
+    },
+    {
+     "nome": "o servidor só atende o admin",
+     "ok": true
+    },
+    {
+     "nome": "o aparelho responde que levou",
+     "ok": true,
+     "detalhe": "ok"
+    },
+    {
+     "nome": "ele aparece de rosto liso no meio da tela",
+     "ok": true,
+     "detalhe": "3.95 studs, 0.0 graus, FOV 56, luz 1.8"
+    },
+    {
+     "nome": "e pula na cara com o rosto aberto",
+     "ok": true,
+     "detalhe": "0.81 studs, 1.7 graus, FOV 50, luz 2.6"
+    },
+    {
+     "nome": "tudo volta: telas, câmera e corpo guardado",
+     "ok": true,
+     "detalhe": "primeira"
+    },
+    {
+     "nome": "susto do admin",
+     "ok": true
+    },
+    {
+     "nome": "ele espia pela porta do quarto",
+     "ok": true,
+     "detalhe": "ESPIAR"
+    },
+    {
+     "nome": "a folha fica entreaberta neste aparelho",
+     "ok": true,
+     "detalhe": "50 graus"
+    },
+    {
+     "nome": "a cabeça dele está no vão e o corpo atrás da porta",
+     "ok": true,
+     "detalhe": "cabeça a 0.72 do ponto, à vista true, quadril false"
+    },
+    {
+     "nome": "espiar no aparelho",
+     "ok": true
+    },
+    {
+     "nome": "chega à passagem",
+     "ok": true,
+     "detalhe": "RASTEJAR"
+    },
+    {
+     "nome": "passa de quatro pelo vão, com as mãos no piso",
+     "ok": true,
+     "detalhe": "10 medidas, ossos de 0.1 a 5.5 do piso"
+    },
+    {
+     "nome": "rastejar no aparelho",
+     "ok": true
+    },
+    {
+     "nome": "a porta de vaivém cede, passa do ponto e para fechada",
+     "ok": true,
+     "detalhe": "0.0 -> 98.0 -> 0.0 graus"
+    },
+    {
+     "nome": "a geladeira abre a porta",
+     "ok": true,
+     "detalhe": "true 104 graus"
+    },
+    {
+     "nome": "debaixo da tampa há um rosto",
+     "ok": true,
+     "detalhe": "a tampa andou 1.42, rosto a 1.03"
+    },
+    {
+     "nome": "as panelas balançam",
+     "ok": true,
+     "detalhe": "3.5 graus"
+    },
+    {
+     "nome": "o monta-cargas acende e a folha sobe",
+     "ok": true,
+     "detalhe": "3.35 studs, luz true"
+    },
+    {
+     "nome": "a porta da lavadora treme",
+     "ok": true,
+     "detalhe": "1.37 graus"
+    },
+    {
+     "nome": "o lençol balança com quem passa",
+     "ok": true,
+     "detalhe": "17.2 graus"
+    },
+    {
+     "nome": "a silhueta: sombra no pano, corpo atrás, pés no piso",
+     "ok": true,
+     "detalhe": "sombra a 0.47 do pano, corpo 1.5 atrás, osso mais baixo a 0.11 do piso"
+    },
+    {
+     "nome": "e some quando a lanterna chega",
+     "ok": true,
+     "detalhe": "luz"
+    },
+    {
+     "nome": "os três cômodos no aparelho",
+     "ok": true
+    },
+    {
+     "nome": "o fundo do guarda-roupa cede e atrás se vê o porão",
+     "ok": true,
+     "detalhe": "laboratorio; fundo 92 graus 2.9 studs, porta 105 graus"
+    },
+    {
+     "nome": "o laboratório se ilumina e só ele é desenhado",
+     "ok": true,
+     "detalhe": "3 luzes, 539 de 5061"
+    },
+    {
+     "nome": "a parede do mural corre e o 107 aparece",
+     "ok": true,
+     "detalhe": "4.51 studs"
+    },
+    {
+     "nome": "a grade sai da frente e, de rastro, os olhos ficam entre o piso e o teto",
+     "ok": true,
+     "detalhe": "105 graus, duto_cozinha, olhos a 2.0 do piso"
+    },
+    {
+     "nome": "lá dentro o aparelho só desenha o que se vê de lá",
+     "ok": true,
+     "detalhe": "1687 partes: corredor_a restaurante cozinha duto_cozinha duto_lavanderia duto_seguranca"
+    },
+    {
+     "nome": "ele cabe na ventilação: no plano, na rampa e com o braço pela boca",
+     "ok": true,
+     "detalhe": "duto_seguranca duto: lado 2.15, de 0.00 a 3.91; duto_lavanderia duto: lado 2.17, de -0.00 a 3.90; duto_cozinha boca: lado 2.17, de 0.00 a 3.77"
+    },
+    {
+     "nome": "os lugares secretos no aparelho",
+     "ok": true
+    },
+    {
+     "nome": "corpo do colega: de pé com a lanterna",
+     "ok": true,
+     "detalhe": "pés a -0.00, mão 1.7 à frente"
+    },
+    {
+     "nome": "corpo do colega: agachado com a lanterna",
+     "ok": true,
+     "detalhe": "pés a 0.03 e -0.01 do piso, cabeça desce 1.3"
+    },
+    {
+     "nome": "corpo do colega: de rastro na ventilação",
+     "ok": true,
+     "detalhe": "joelhos a 0.01, mãos a 0.02, o mais alto a 2.13"
+    },
+    {
+     "nome": "corpo do colega: caído",
+     "ok": true,
+     "detalhe": "pernas a 0.02, braços a 0.17 do piso"
+    },
+    {
+     "nome": "corpo do colega: debaixo da cama",
+     "ok": true,
+     "detalhe": "a 0.05 do piso, cabeça a 1.15"
+    },
+    {
+     "nome": "poses das pessoas",
+     "ok": true
+    },
+    {
+     "nome": "todas as telas abrem no motor de verdade, em PT e EN",
+     "ok": true,
+     "detalhe": "50"
+    },
+    {
+     "nome": "telas, idiomas e qualidades",
+     "ok": true
+    },
+    {
+     "nome": "partida nova",
+     "ok": true
+    },
+    {
+     "nome": "até as gravações",
+     "ok": true,
+     "detalhe": "codigo"
+    },
+    {
+     "nome": "chave, energia, fusíveis e fitas no aparelho",
+     "ok": true
+    },
+    {
+     "nome": "a câmera do saguão mostra ele, as outras o hotel vazio",
+     "ok": true,
+     "detalhe": "cam_saguao_m / 5 / apagadas 0"
+    },
+    {
+     "nome": "todas as imagens do jogo baixam",
+     "ok": true,
+     "detalhe": "24 "
+    },
+    {
+     "nome": "telas da segurança",
+     "ok": true
+    },
+    {
+     "nome": "código certo",
+     "ok": true,
+     "detalhe": "imitacao"
+    },
+    {
+     "nome": "quatro figuras chegam ao aparelho",
+     "ok": true,
+     "detalhe": "roda"
+    },
+    {
+     "nome": "de pé no piso, à vista, com lanterna e feixe na mão do espelho",
+     "ok": true,
+     "detalhe": "3 acesas "
+    },
+    {
+     "nome": "o reflexo agacha com o dono, com os pés no piso; o falso não",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "o botão de apontar aparece",
+     "ok": true,
+     "detalhe": "Apontar / Falso1"
+    },
+    {
+     "nome": "um a mais no aparelho",
+     "ok": true
+    },
+    {
+     "nome": "apontar um reflexo: ele se desfaz neste aparelho",
+     "ok": true,
+     "detalhe": "1.00 castigo"
+    },
+    {
+     "nome": "a roda recomeça e as figuras antigas somem da lista",
+     "ok": true,
+     "detalhe": "roda 2"
+    },
+    {
+     "nome": "achado: o rosto fica liso e o corpo se torce",
+     "ok": true,
+     "detalhe": "RostoLiso 1.00"
+    },
+    {
+     "nome": "o elevador abre",
+     "ok": true,
+     "detalhe": "elevador"
+    },
+    {
+     "nome": "acerto, erro e castigo no aparelho",
+     "ok": true
+    },
+    {
+     "nome": "elevador desce",
+     "ok": true,
+     "detalhe": "fuga"
+    },
+    {
+     "nome": "portão",
+     "ok": true
+    },
+    {
+     "nome": "elevador, alavanca e perseguição no aparelho",
+     "ok": true
+    },
+    {
+     "nome": "vitória",
+     "ok": true
+    },
+    {
+     "nome": "a tela de resultado abre sozinha",
+     "ok": true,
+     "detalhe": "resultado"
+    },
+    {
+     "nome": "fim no aparelho",
+     "ok": true
+    },
+    {
+     "nome": "a interface não acumula peças",
+     "ok": true,
+     "detalhe": "203"
+    },
+    {
+     "nome": "servidor sem erro",
+     "ok": true
+    }
+   ],
+   "harness": []
+  }
+ },
+ "ia": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "diagMonstro": {
+    "aparicoes": 1,
+    "fingiu": 2,
+    "aoLado": 4,
+    "portas": 1,
+    "lembrou": 1,
+    "rastejou": 1,
+    "dutos": 0,
+    "bracos": 0,
+    "espiou": 1,
+    "falhas": 0,
+    "apagou": 1,
+    "ticks": 1636,
+    "voltou": 2,
+    "caminhos": 32,
+    "checou": 3,
+    "pegou": 2
+   },
+   "tempos": {
+    "cantos": 166.2,
+    "imitar": 64.3,
+    "fundo": 45.6,
+    "fim": 166.4,
+    "rastejar": 64,
+    "espiar": 48.6,
+    "fingir": 43.7,
+    "luzes": 43.7,
+    "lembrar": 18.8,
+    "servidor": 5.5
+   },
+   "falhas": 0,
+   "harness": [],
+   "segundos": 166,
+   "total": 39,
+   "checks": [
+    {
+     "nome": "a partida começa",
+     "ok": true,
+     "detalhe": "JOGANDO"
+    },
+    {
+     "nome": "há um armário no 1º andar",
+     "ok": true,
+     "detalhe": "q101/guarda_roupa16"
+    },
+    {
+     "nome": "lembra dos esconderijos usados: entram na ronda",
+     "ok": true,
+     "detalhe": "13 de 300 sorteios"
+    },
+    {
+     "nome": "vai até o esconderijo lembrado e revista",
+     "ok": true,
+     "detalhe": "a 2.9 studs | SEARCH -24,14,-28"
+    },
+    {
+     "nome": "contador: lembrou",
+     "ok": true,
+     "detalhe": "1"
+    },
+    {
+     "nome": "perdeu de vista: procura e depois finge que foi embora",
+     "ok": true,
+     "detalhe": " | FINGIR -24,14,-30"
+    },
+    {
+     "nome": "afasta-se fazendo barulho, volta calado e procura de novo",
+     "ok": true,
+     "detalhe": "34 studs | SEARCH -24,14,-28"
+    },
+    {
+     "nome": "contadores: fingiu e voltou",
+     "ok": true,
+     "detalhe": "1 e 1"
+    },
+    {
+     "nome": "apaga as luzes do trecho onde está",
+     "ok": true,
+     "detalhe": "12 lâmpadas do corredor"
+    },
+    {
+     "nome": "contador: apagou",
+     "ok": true,
+     "detalhe": "1"
+    },
+    {
+     "nome": "o diretor pede a aparição",
+     "ok": true
+    },
+    {
+     "nome": "fica parado no fim do corredor, à vista",
+     "ok": true,
+     "detalhe": "a 38 studs | FUNDO -26,14,-5"
+    },
+    {
+     "nome": "parado de verdade",
+     "ok": true,
+     "detalhe": " | FUNDO -26,14,-5"
+    },
+    {
+     "nome": "encarado, some",
+     "ok": true,
+     "detalhe": "a 131 studs de onde estava | RETURN 70,0,-93"
+    },
+    {
+     "nome": "contador: aparições",
+     "ok": true,
+     "detalhe": "1"
+    },
+    {
+     "nome": "o diretor pede para espiar",
+     "ok": true
+    },
+    {
+     "nome": "espia pela porta entreaberta do quarto",
+     "ok": true,
+     "detalhe": "folha 0.50 | ESPIAR 13,14,-8"
+    },
+    {
+     "nome": "do corredor, com a cabeça no vão que a pessoa enxerga",
+     "ok": true,
+     "detalhe": "cabeça em 15.6,21.7,-9.2"
+    },
+    {
+     "nome": "contador: espiou",
+     "ok": true,
+     "detalhe": "1"
+    },
+    {
+     "nome": "de costas, a pessoa não o espanta",
+     "ok": true,
+     "detalhe": "ESPIAR"
+    },
+    {
+     "nome": "encarado, encosta a porta e vai embora",
+     "ok": true,
+     "detalhe": "folha 0.00 | RETURN 13,14,-8"
+    },
+    {
+     "nome": "na ronda, chega à porta de manutenção e se abaixa",
+     "ok": true,
+     "detalhe": " | RASTEJAR 75,14,-42"
+    },
+    {
+     "nome": "a porta trancada se abre só para ele",
+     "ok": true,
+     "detalhe": "1"
+    },
+    {
+     "nome": "some dentro da parede",
+     "ok": true,
+     "detalhe": " | RASTEJAR 78,-14,-40"
+    },
+    {
+     "nome": "e sai de quatro no corredor técnico, dois andares abaixo",
+     "ok": true,
+     "detalhe": "em 15 s | RETURN 68,-14,-40"
+    },
+    {
+     "nome": "contador: rastejou",
+     "ok": true,
+     "detalhe": "1"
+    },
+    {
+     "nome": "as duas portas se encostam",
+     "ok": true,
+     "detalhe": "0 e 0"
+    },
+    {
+     "nome": "quem ficou sozinho vê o colega parado ao longe",
+     "ok": true,
+     "detalhe": "em 20,14,-5"
+    },
+    {
+     "nome": "com a aparência do Roblox, de pé no piso, sem nome e sem lanterna",
+     "ok": true,
+     "detalhe": "sola a -0.00 do piso"
+    },
+    {
+     "nome": "a fala chega só como recado do jogo",
+     "ok": true,
+     "detalhe": "1"
+    },
+    {
+     "nome": "de perto se desfaz e chama a criatura",
+     "ok": true,
+     "detalhe": "1"
+    },
+    {
+     "nome": "persegue em linha reta quem tem a altura de um avatar",
+     "ok": true,
+     "detalhe": "altura 3.19, rotas 7 -> 7 | CHASE -4,14,-5"
+    },
+    {
+     "nome": "o alarme toca dentro do carro: ele vai até o lado",
+     "ok": true,
+     "detalhe": "a 7.3 studs | INVESTIGATE 84,-14,10"
+    },
+    {
+     "nome": "nenhum canto nem tampo de móvel é lugar seguro",
+     "ok": true,
+     "detalhe": "701 cantos, 93 tampos, 81 sem rota direta, o mais longe a 7.5, em 89 s "
+    },
+    {
+     "nome": "pega quem se espreme no canto do q104",
+     "ok": true,
+     "detalhe": "vida 50 | RETURN 44,14,-29"
+    },
+    {
+     "nome": "pega quem se espreme no canto do q106",
+     "ok": true,
+     "detalhe": "vida 50 | RETURN 48,14,20"
+    },
+    {
+     "nome": "nenhum erro nos laços",
+     "ok": true
+    },
+    {
+     "nome": "toda rota que ele pediu existe",
+     "ok": true,
+     "detalhe": "32 rotas"
+    },
+    {
+     "nome": "nenhum erro nem aviso do motor",
+     "ok": true
+    }
+   ],
+   "erros": []
+  }
+ },
+ "dutos": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "diagMonstro": {
+    "aparicoes": 0,
+    "fingiu": 0,
+    "aoLado": 0,
+    "portas": 3,
+    "lembrou": 0,
+    "rastejou": 0,
+    "dutos": 3,
+    "bracos": 3,
+    "espiou": 0,
+    "falhas": 0,
+    "apagou": 1,
+    "ticks": 1028,
+    "voltou": 0,
+    "caminhos": 7,
+    "checou": 0,
+    "pegou": 1
+   },
+   "tempos": {
+    "boca": 37.2,
+    "fim": 104.8,
+    "perseguicao": 104.7,
+    "servidor": 5.6
+   },
+   "falhas": 0,
+   "harness": [],
+   "segundos": 104,
+   "total": 14,
+   "checks": [
+    {
+     "nome": "a partida começa",
+     "ok": true,
+     "detalhe": "JOGANDO"
+    },
+    {
+     "nome": "ele chega diante de cada boca",
+     "ok": true,
+     "detalhe": ""
+    },
+    {
+     "nome": "ouve a chapa e enfia o braço pela boca",
+     "ok": true,
+     "detalhe": " | DUTO -31,0,-25"
+    },
+    {
+     "nome": "pega quem ficou ao alcance dele",
+     "ok": true,
+     "detalhe": "50"
+    },
+    {
+     "nome": "na ronda, entra de rastro pela cozinha",
+     "ok": true,
+     "detalhe": " | DUTO -27,0,-25"
+    },
+    {
+     "nome": "segue a chapa até outra boca e se levanta noutra sala",
+     "ok": true,
+     "detalhe": "lavanderia, 0.00 fora do eixo, 29 graus | RETURN -30,-14,-25"
+    },
+    {
+     "nome": "de duto_cozinha 30: ele entra por outra ponta e quem foge sai ilesa",
+     "ok": true,
+     "detalhe": "entrou por duto_cozinha, saiu por duto_lavanderia, a 30.6 studs no mais perto, vida 100 | SEARCH -30,-14,-25"
+    },
+    {
+     "nome": "e ele se levanta do lado de fora",
+     "ok": true,
+     "detalhe": "lavanderia | SEARCH -30,-14,-25"
+    },
+    {
+     "nome": "de duto_seguranca 25: ele entra por outra ponta e quem foge sai ilesa",
+     "ok": true,
+     "detalhe": "entrou por duto_lavanderia, saiu por duto_cozinha, a 16.9 studs no mais perto, vida 100 | SEARCH -35,0,-25"
+    },
+    {
+     "nome": "e ele se levanta do lado de fora",
+     "ok": true,
+     "detalhe": "cozinha | SEARCH -35,0,-25"
+    },
+    {
+     "nome": "sem outra saída para a pessoa, ele não entra: só o braço",
+     "ok": true,
+     "detalhe": "2 braços | DUTO 50,0,1"
+    },
+    {
+     "nome": "nenhum erro nos laços",
+     "ok": true
+    },
+    {
+     "nome": "toda rota que ele pediu existe",
+     "ok": true,
+     "detalhe": "7 rotas"
+    },
+    {
+     "nome": "nenhum erro nem aviso do motor",
+     "ok": true
+    }
+   ],
+   "erros": []
+  }
+ }
+}
