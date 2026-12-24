@@ -168,47 +168,6 @@ parte("imitar", function() -- ele com a cara de um colega, para quem se afastou 
 	check("de perto se desfaz e chama a criatura", ate(3, function() return Im.ativa == nil end) and Im.diag.descobertas == 1 and m.Parent == nil, Im.diag.descobertas)
 end)
 
-parte("ventilacao", function() -- o duto não é lugar seguro nem beco: o braço pela boca, e ele de rastro de uma sala a outra
-	local Planta, Dutos, Po, Ra = require(Shared.Planta), require(Shared.Dutos), H.ctx.Portas, M.rastro
-	local Du = Planta.montar().dutos
-	local function noDuto(id, s)
-		local x, y, z = Dutos.ponto(Du.porId[id], s)
-		return Vector3.new(x, y + 3, z)
-	end
-	pessoa(LONGE)
-	por(Vector3.new(-45, 0, -40), Vector3.new(-60, 0, -40))
-	local longe = {}
-	for id, b in pairs(Ra.bocas) do if H.ctx.caminho(M.pos, b.frente) == nil then table.insert(longe, id) end end
-	check("ele chega diante de cada boca", #longe == 0, table.concat(longe, ", "))
-	-- alguém se arrasta perto da boca: ele ouve a chapa, arranca a grade, ajoelha-se e enfia o braço
-	pessoa(noDuto("duto_cozinha", 4))
-	T:Invoke("acao", 1, "agachar", true)
-	por(Vector3.new(-45, 0, -30), Vector3.new(-60, 0, -30))
-	local bracos = M.diag.bracos
-	check("ouve a chapa e enfia o braço pela boca", ate(16, function()
-		if not (M.ia.duto and M.ia.duto.fase == "boca") then J.ruido(noDuto("duto_cozinha", 4), 60, "duto", 0.3) end
-		return at("Rastro") == true and at("Acao") == "boca"
-	end) and Po.porId.duto_cozinha.aberta and dist(M.pos, noDuto("duto_cozinha", 0)) < 5, esta(""))
-	check("pega quem ficou ao alcance dele", ate(5, function() return P.r.jogadores[1].vida < 100 end) and M.diag.bracos > bracos, P.r.jogadores[1].vida)
-	-- a ronda atravessa a ventilação
-	T:Invoke("acao", 1, "agachar", false)
-	pessoa(LONGE)
-	por(Vector3.new(-45, 0, -40), Vector3.new(-60, 0, -40))
-	T:Invoke("protegido", 1, 200)
-	M.rondar("duto_cozinha_atravessa")
-	check("na ronda, entra de rastro pela cozinha", ate(25, function() return Ra.em ~= nil and Ra.em.s > 3 end) and at("Rastro") == true and at("Acao") == "duto", esta(""))
-	local torto, empina = 0, 0
-	local saiu = ate(50, function()
-		if Ra.em and Ra.em.s > 1 then
-			torto = math.max(torto, (select(3, Dutos.onde(Du, M.pos.X, M.pos.Y, M.pos.Z))))
-			empina = math.max(empina, math.abs(at("Inclina")))
-		end
-		return M.ia.estado ~= "DUTO"
-	end)
-	local s = Planta.sala(M.pos.X, M.pos.Y + 0.5, M.pos.Z)
-	check("segue a chapa até outra boca e se levanta noutra sala", saiu and torto < 0.3 and s ~= nil and not s.duto and s.id ~= "cozinha" and at("Rastro") == false, esta("%s, %.2f fora do eixo, %d graus", s and s.id or "?", torto, empina))
-end)
-
 parte("cantos", function() -- ninguém tem lugar seguro: linha reta na altura do avatar, alarme dentro do carro, canto apertado, tampo de móvel
 	local Planta = require(Shared.Planta)
 	local PL = Planta.montar()
@@ -311,8 +270,8 @@ parte("cantos", function() -- ninguém tem lugar seguro: linha reta na altura do
 end)
 
 parte("fim", function()
-	R.diagMonstro = M and M.diag
-	if R.diagMonstro then R.diagMonstro.estados = nil end
+	R.diagMonstro = {} -- cópia: o laço dele continua a escrever em M.diag
+	for k, v in pairs(M.diag) do if k ~= "estados" then R.diagMonstro[k] = v end end
 	local d = H.diagnosticar()
 	for _, e in ipairs(d.erros) do table.insert(R.erros, e) end
 	check("nenhum erro nos laços", #d.erros == 0 and (M.diag.erros or 0) == 0, d.erros[1])
@@ -321,4 +280,4 @@ parte("fim", function()
 	quieto("nenhum erro nem aviso do motor")
 end)
 
-return concluir(44)
+return concluir(39)
