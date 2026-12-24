@@ -136,7 +136,7 @@ Config.DADOS = { LOJA = "FacelessJogador_v1", TENTATIVAS = 4, ESPERA = 1.5, AUTO
 Config.DECALQUES = {
 	DENSIDADE = 0.55, PISO = 0.35, TETO = 0.45,
 	HISTORIA = { q107 = { "arranhoes_1", "arranhoes_2" }, q107h = { "maos_arrastadas" }, corredor_b = { "mao_1", "arranhoes_2", "pegadas" }, tecnico_b = { "maos_arrastadas", "pegadas" }, escada_servico = { "mao_1" }, q103 = { "mao_1" },
-		emerg_patamar = { "maos_arrastadas" }, porao = { "arranhoes_1" }, restaurante = { "mao_1" }, cozinha = { "arranhoes_2", "mao_1" }, lavanderia = { "maos_arrastadas", "pegadas" }, estacionamento = { "pegadas" }, q108 = { "arranhoes_1" } },
+		emerg_patamar = { "maos_arrastadas" }, porao = { "arranhoes_1" }, restaurante = { "mao_1" }, cozinha = { "arranhoes_2", "mao_1" }, lavanderia = { "maos_arrastadas", "pegadas" }, estacionamento = { "pegadas" }, q108 = { "arranhoes_1" }, laboratorio = { "maos_arrastadas", "arranhoes_2" } },
 }
 Config.ESTRAGO = { B = 0.16, C = 0.04 } -- fração dos módulos de parede danificados (quando a malha existe)
 

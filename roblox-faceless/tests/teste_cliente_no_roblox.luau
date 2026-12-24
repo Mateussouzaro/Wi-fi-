@@ -435,6 +435,27 @@ parte("espreita", function() -- espiar pela porta e rastejar, com a folha da por
 	M.reiniciar()
 end)
 
+--- quanto uma parte móvel saiu do lugar do molde: graus e studs
+local function saiu(m, grupo)
+	local molde, pivo = require(Mods.Modelos).molde(m:GetAttribute("Peca"), m:GetAttribute("Estrago")), m:GetAttribute("Pivo")
+	for _, p in ipairs(m:GetChildren()) do
+		local q = p.Name:sub(1, #grupo + 2) == grupo .. "__" and molde:FindFirstChild(p.Name)
+		if q then
+			local d = (pivo * q.CFrame):ToObjectSpace(p.CFrame)
+			local _, a = d:ToAxisAngle()
+			return math.deg(math.abs(a)), d.Position.Magnitude, d
+		end
+	end
+	return -1, -1
+end
+local function em(p, alvo, s) -- eu ali em pé, olhando para o ponto
+	T:Invoke("mover", 1, p + Vector3.new(0, 3, 0))
+	sincronizar()
+	cam.CFrame = CFrame.lookAt(olho.Position, alvo)
+	H.ctx.Jogadores.olhar(f1, cam.CFrame.LookVector)
+	jogar(s or 0.3)
+end
+
 parte("comodos", function() -- restaurante, cozinha e lavanderia neste aparelho: o que se mexe, medido nas malhas de verdade
 	local Co, Mundo, Luzes, S = CLI("Comodos"), CLI("Mundo"), CLI("LuzesCliente"), H.ctx.assombro
 	local passo = S.passo
@@ -442,26 +463,6 @@ parte("comodos", function() -- restaurante, cozinha e lavanderia neste aparelho:
 	for _, c in ipairs({ "terreo", "subsolo" }) do H.ctx.Luzes.ligar(c, true) end
 	T:Invoke("mover", 2, Vector3.new(-45, 3, 25))
 	local function peca(id) return H.hotel.itens[id].modelo end
-	local function em(p, alvo, s)
-		T:Invoke("mover", 1, p + Vector3.new(0, 3, 0))
-		sincronizar()
-		cam.CFrame = CFrame.lookAt(olho.Position, alvo)
-		H.ctx.Jogadores.olhar(f1, cam.CFrame.LookVector)
-		jogar(s or 0.3)
-	end
-	--- quanto uma parte móvel saiu do lugar do molde: graus e studs
-	local function saiu(m, grupo)
-		local molde, pivo = require(Mods.Modelos).molde(m:GetAttribute("Peca"), m:GetAttribute("Estrago")), m:GetAttribute("Pivo")
-		for _, p in ipairs(m:GetChildren()) do
-			local q = p.Name:sub(1, #grupo + 2) == grupo .. "__" and molde:FindFirstChild(p.Name)
-			if q then
-				local d = (pivo * q.CFrame):ToObjectSpace(p.CFrame)
-				local _, a = d:ToAxisAngle()
-				return math.deg(math.abs(a)), d.Position.Magnitude, d
-			end
-		end
-		return -1, -1
-	end
 	-- vaivém
 	local e = H.ctx.Portas.porId.cozinha_o
 	em(Vector3.new(-60, 0, -13), Vector3.new(-60, 5, -30))
@@ -563,6 +564,99 @@ parte("comodos", function() -- restaurante, cozinha e lavanderia neste aparelho:
 	limpo("os três cômodos no aparelho")
 end)
 
+parte("segredos", function() -- laboratório, parede do mural e ventilação neste aparelho; ele de rastro, medido osso a osso contra a chapa
+	local Mundo, MV, Po, M, S = CLI("Mundo"), CLI("MonstroVisual"), H.ctx.Portas, H.ctx.monstro, H.ctx.assombro
+	local Dutos, Du, V3 = require(Shared.Dutos), require(Shared.Planta).montar().dutos, Vector3.new
+	local passo, tique, mpasso = S.passo, M.tique, M.passo
+	S.passo = function() end
+	T:Invoke("monstroOcultar")
+	for _, t in ipairs({ "chave", "energia", "fusiveis" }) do T:Invoke("destrancar", t) end
+	local function desenhadas()
+		local n = 0
+		for _, p in ipairs(workspace.Hotel.Salas:GetDescendants()) do if p:IsA("BasePart") and p.Transparency < 1 and p.LocalTransparencyModifier < 1 then n += 1 end end
+		return n
+	end
+	-- pelo guarda-roupa para o laboratório
+	local arm = H.ctx.Esconderijos.porId["porao/guarda_roupa_porao"]
+	em(arm.entrada, Po.porId.lab_secreta.centro, 1.5)
+	local antes = Mundo.ve("laboratorio")
+	T:Invoke("esconder", 1, arm.id)
+	T:Invoke("acao", 1, "fundo")
+	sincronizar()
+	cam.CFrame = CFrame.lookAt(olho.Position, Po.porId.lab_secreta.centro + V3(0, 4, 0))
+	jogar(Config.SEGREDO.FUNDO_S + 1)
+	local g1, d1 = saiu(arm.modelo, "Fundo")
+	local g2 = saiu(arm.modelo, "PortaE")
+	check("o fundo do guarda-roupa cede e atrás se vê o porão", not antes and Mundo.sala == "laboratorio" and Mundo.ve("porao") and (g1 > 30 or d1 > 1.5) and g2 > 60, string.format("%s; fundo %.0f graus %.1f studs, porta %.0f graus", tostring(Mundo.sala), g1, d1, g2))
+	em(V3(50, -14, -58), V3(34, -8, -67), 1.5)
+	local acesas = 0
+	for _, l in ipairs(workspace.Hotel.Salas.laboratorio:GetDescendants()) do if l:IsA("Light") and l.Enabled and l.Name:sub(1, 4) ~= "Anel" then acesas += 1 end end
+	R.desenhadas.laboratorio = desenhadas()
+	check("o laboratório se ilumina e só ele é desenhado", acesas >= 2 and R.desenhadas.laboratorio < R.desenhadas.total * 0.3, acesas .. " luzes, " .. R.desenhadas.laboratorio .. " de " .. R.desenhadas.total)
+	-- a parede do mural
+	local parede = Po.porId.q106_107
+	em(V3(47, 14, 15), V3(60, 18, 15), 1.5)
+	local via = Mundo.ve("q107")
+	Po.revelar(parede, f1, 0.8)
+	jogar(2)
+	local _, correu = saiu(parede.modelo, "Painel")
+	check("a parede do mural corre e o 107 aparece", not via and Mundo.ve("q107") and correu > 4.3 and correu < 4.7, string.format("%.2f studs", correu))
+	-- ventilação: a grade, a altura dos olhos
+	Po.abrir(Po.porId.duto_cozinha, f1)
+	local x, y, z = Dutos.ponto(Du.porId.duto_cozinha, 0)
+	em(V3(x - 5, 0, z), V3(x, 2, z), 1.5)
+	local g3 = saiu(Po.porId.duto_cozinha.modelo, "Grade")
+	EU:SetAttribute("Agachado", true)
+	EU:SetAttribute("Duto", true)
+	x, y, z = Dutos.ponto(Du.porId.duto_cozinha, 28)
+	em(V3(x, y, z), V3(x + 20, y + 2, z), 1.5)
+	local olhos = cam.CFrame.Y - y
+	R.desenhadas.duto = desenhadas()
+	check("a grade sai da frente e, de rastro, os olhos ficam entre o piso e o teto", g3 > 95 and g3 < 115 and Mundo.sala == "duto_cozinha" and olhos > 1 and olhos < 3.6, string.format("%.0f graus, olhos a %.1f do piso, %d partes desenhadas", g3, olhos, R.desenhadas.duto))
+	-- ele: cada osso dentro da chapa, no plano, na rampa e com o braço pela boca
+	M.tique, M.passo = function() end, function() end
+	local m, raiz = M.modelo, M.raiz
+	for k, v in pairs({ Estado = "DUTO", Oculto = false, Dentro = false, Silencio = false, Rastro = true, Agachar = 0, Vel = Config.MONSTRO.VEL.DUTO }) do m:SetAttribute(k, v) end
+	local function medir(id, s0, s1, acao)
+		local r = Du.porId[id]
+		local lado, alto, baixo, vezes = 0, 0, 0, 0
+		m:SetAttribute("Acao", acao)
+		m:SetAttribute("Salto", (m:GetAttribute("Salto") or 0) + 1)
+		for i = 0, 30 do
+			local s = math.min(s1, s0 + math.max(0, i - 12) * Config.MONSTRO.VEL.DUTO * 0.1)
+			local px, py, pz, dx, dz, inc = Dutos.ponto(r, s)
+			local p = V3(px + dx * math.min(s, 0), s < 0 and py - Du.dados.PISO or py, pz + dz * math.min(s, 0))
+			raiz.CFrame = CFrame.lookAt(p, p + V3(dx, 0, dz))
+			m:SetAttribute("Inclina", math.floor(math.deg(math.atan(inc)) + 0.5))
+			jogar(0.1)
+			if i > 12 then
+				local eixo = CFrame.lookAt(MV.pos, MV.pos + V3(dx, inc, dz))
+				for _, b in ipairs(MV.modelo:GetDescendants()) do
+					if b:IsA("Bone") then
+						local q = eixo:PointToObjectSpace(b.TransformedWorldCFrame.Position)
+						if s >= 0 or -q.Z > -s then lado, alto, baixo = math.max(lado, math.abs(q.X)), math.max(alto, q.Y), math.min(baixo, q.Y) end
+					end
+				end
+				vezes += 1
+			end
+		end
+		return MV.modelo.Parent ~= nil and vezes > 10 and lado < 2.35 and alto < 4.5 and baixo > -0.35, string.format("%s %s: lado %.2f, de %.2f a %.2f", id, acao, lado, baixo, alto)
+	end
+	local a, ta = medir("duto_seguranca", 30, 38, "duto")
+	local b, tb = medir("duto_lavanderia", 14, 22, "duto")
+	local c, tc = medir("duto_cozinha", -Config.MONSTRO.DUTO.AJOELHA, -Config.MONSTRO.DUTO.AJOELHA, "boca")
+	check("ele cabe na ventilação: no plano, na rampa e com o braço pela boca", a and b and c, table.concat({ ta, tb, tc }, "; "))
+	m:SetAttribute("Rastro", false)
+	m:SetAttribute("Inclina", 0)
+	m:SetAttribute("Acao", "")
+	M.tique, M.passo, S.passo = tique, mpasso, passo
+	T:Invoke("monstroOcultar")
+	M.reiniciar()
+	EU:SetAttribute("Duto", nil)
+	EU:SetAttribute("Agachado", false)
+	limpo("os lugares secretos no aparelho")
+end)
+
 parte("corpos", function() -- as poses de quem joga, somadas às juntas de verdade
 	local Corpos = CLI("Corpos")
 	local caio = pessoas[2]
@@ -587,6 +681,13 @@ parte("corpos", function() -- as poses de quem joga, somadas às juntas de verda
 		local desceu = m.Head.Position.Y - q.Head.Position.Y
 		return math.abs(a) < 0.13 and math.abs(b) < 0.13 and desceu > 1 and Corpos._corpos[caio].pesos.agachado > 0.98, string.format("pés a %.2f e %.2f do piso, cabeça desce %.1f", a, b, desceu)
 	end)
+	pose("de rastro na ventilação", { Duto = true }, function(m, q, piso)
+		local maos, joelhos = altura(m, q, piso, { "LeftHand", "RightHand" }), altura(m, q, piso, { "LeftLowerLeg", "RightLowerLeg" })
+		local topo = 0
+		for nome, cf in pairs(q) do if nome ~= "HumanoidRootPart" then topo = math.max(topo, cf.Position.Y - piso) end end
+		return math.abs(joelhos) < 0.3 and maos > -0.3 and maos < 0.45 and topo < 3.4, string.format("joelhos a %.2f, mãos a %.2f, o mais alto a %.2f", joelhos, maos, topo)
+	end)
+	caio:SetAttribute("Duto", nil)
 	caio:SetAttribute("Agachado", false)
 	T:Invoke("protegido", 2, -1)
 	pose("caído", { Estado = "caido" }, function(m, q, piso)
@@ -841,4 +942,4 @@ parte("fuga", function()
 	check("servidor sem erro", #d.erros == 0, d.erros[1])
 end)
 
-return concluir(76)
+return concluir(83)
