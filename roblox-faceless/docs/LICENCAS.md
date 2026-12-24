@@ -26,3 +26,9 @@ Originais, renderizadas do próprio kit (`tools/modelagem/quadros.py`, `cameras.
   O jogo só referencia os ids; nenhum arquivo é baixado, editado ou reenviado, e eles não podem sair da Roblox.
   Em 22/12/2026, 226 de 226 carregaram num servidor real desta experiência.
 - **Sons sintetizados** (`tools/gerar_sons.py`): originais, inclusive a valsa.
+
+## Trailer (redes sociais)
+- Imagens e som originais (`marketing/trailer/`). Nenhum som do catálogo da Roblox: a licença deles só vale dentro dela.
+- Letra dos letreiros: Bodoni Moda (SIL Open Font License 1.1, pacote npm `@fontsource/bodoni-moda`). A licença permite usar em vídeo.
+- Personagens principais: avatares dos dois donos, esculpidos a partir da foto pública do perfil. As roupas e os acessórios deles
+  são de seus criadores na Roblox e aparecem só no vídeo: não entram no jogo nem neste repositório.
