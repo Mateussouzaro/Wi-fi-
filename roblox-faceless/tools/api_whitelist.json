@@ -351,6 +351,7 @@
   "CanCollide",
   "CanQuery",
   "CanTouch",
+  "CanvasPosition",
   "CanvasSize",
   "CastShadow",
   "CelestialBodiesShown",

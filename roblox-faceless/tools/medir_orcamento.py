@@ -43,8 +43,11 @@ def visibilidade(olhos, da, alvos, bmin, bmax):
     """Shared/Visibilidade.luau: de cada ambiente, que outros aparecem por algum vão (portas abertas). O cliente esconde o resto."""
     ve = {}
     for sala, x, y, z in olhos:
-        tap = tapado(np.array([x, y, z], np.float32), alvos, bmin, bmax)
-        ve.setdefault(sala, set()).update(str(s) for s in set(da[~tap]) - {sala, "-"})
+        v = ve.setdefault(sala, set())
+        i = np.nonzero(~np.isin(da, list(v | {sala, "-"})))[0]  # de ambiente já visto não é preciso testar mais nada
+        for s in {str(s) for s in da[i[~tapado(np.array([x, y, z], np.float32), alvos[i], bmin, bmax)]]}:
+            v.add(s)
+            ve.setdefault(s, set()).add(sala)
     for s, l in list(ve.items()):  # ver é mútuo
         for o in l:
             ve.setdefault(o, set()).add(s)

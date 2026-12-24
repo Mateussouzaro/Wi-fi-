@@ -205,7 +205,7 @@ parte("carregar", function()
 		n += 1
 		if not ok then table.insert(ruins, k) end
 	end
-	for m, f in pairs({ Entrada = "quadro", Mundo = "passo", LuzesCliente = "passo", MonstroVisual = "passo", Voz = "passo", Corpos = "passo", Som = "passo", Hud = "passo", Paineis = "passo", Menus = "passo" }) do
+	for m, f in pairs({ Entrada = "quadro", Mundo = "passo", LuzesCliente = "passo", MonstroVisual = "passo", Voz = "passo", Corpos = "passo", Som = "passo", Hud = "passo", Paineis = "passo", Menus = "passo", Comodos = "passo" }) do
 		local M, fn = CLI(m), CLI(m)[f]
 		M[f] = function(...)
 			local a = os.clock()
@@ -433,6 +433,134 @@ parte("espreita", function() -- espiar pela porta e rastejar, com a folha da por
 	limpo("rastejar no aparelho")
 	T:Invoke("monstroOcultar")
 	M.reiniciar()
+end)
+
+parte("comodos", function() -- restaurante, cozinha e lavanderia neste aparelho: o que se mexe, medido nas malhas de verdade
+	local Co, Mundo, Luzes, S = CLI("Comodos"), CLI("Mundo"), CLI("LuzesCliente"), H.ctx.assombro
+	local passo = S.passo
+	S.passo = function() end -- os sustos vêm quando o teste pede
+	for _, c in ipairs({ "terreo", "subsolo" }) do H.ctx.Luzes.ligar(c, true) end
+	T:Invoke("mover", 2, Vector3.new(-45, 3, 25))
+	local function peca(id) return H.hotel.itens[id].modelo end
+	local function em(p, alvo, s)
+		T:Invoke("mover", 1, p + Vector3.new(0, 3, 0))
+		sincronizar()
+		cam.CFrame = CFrame.lookAt(olho.Position, alvo)
+		H.ctx.Jogadores.olhar(f1, cam.CFrame.LookVector)
+		jogar(s or 0.3)
+	end
+	--- quanto uma parte móvel saiu do lugar do molde: graus e studs
+	local function saiu(m, grupo)
+		local molde, pivo = require(Mods.Modelos).molde(m:GetAttribute("Peca"), m:GetAttribute("Estrago")), m:GetAttribute("Pivo")
+		for _, p in ipairs(m:GetChildren()) do
+			local q = p.Name:sub(1, #grupo + 2) == grupo .. "__" and molde:FindFirstChild(p.Name)
+			if q then
+				local d = (pivo * q.CFrame):ToObjectSpace(p.CFrame)
+				local _, a = d:ToAxisAngle()
+				return math.deg(math.abs(a)), d.Position.Magnitude, d
+			end
+		end
+		return -1, -1
+	end
+	-- vaivém
+	local e = H.ctx.Portas.porId.cozinha_o
+	em(Vector3.new(-60, 0, -13), Vector3.new(-60, 5, -30))
+	local r0 = saiu(e.modelo, "Folha")
+	em(Vector3.new(-60, 0, -18), Vector3.new(-60, 5, -30), 1)
+	local r1 = saiu(e.modelo, "Folha")
+	em(Vector3.new(-60, 0, -30), Vector3.new(-60, 5, -40), 0.1)
+	local passou = false
+	ate(3, function()
+		jogar(0.05)
+		passou = passou or (Mundo.abertura(e.modelo, "Folha") or 0) < -0.02 -- empurrada do salão vai para o lado positivo
+		return passou
+	end)
+	jogar(6)
+	local r2 = saiu(e.modelo, "Folha")
+	check("a porta de vaivém cede, passa do ponto e para fechada", r0 >= 0 and r0 < 0.5 and r1 > 60 and passou and r2 < 1.5, string.format("%.1f -> %.1f -> %.1f graus", r0, r1, r2))
+	-- geladeira, tampa e monta-cargas
+	local L = T:Invoke("lugares").fixos
+	local abriu = usar(1, "movel", "geladeira_2", L.geladeira_2.pos)
+	jogar(1)
+	check("a geladeira abre a porta", abriu == true and saiu(peca("geladeira_2"), "Porta") > 80, tostring(abriu) .. " " .. math.floor(saiu(peca("geladeira_2"), "Porta")) .. " graus")
+	local levantou = usar(1, "tampa", 1, L.tampa.pos)
+	jogar(1.4)
+	local _, andou = saiu(peca("banquete"), "Tampa")
+	local rosto
+	for _, m in ipairs(H.hotel.pasta:GetDescendants()) do if m:IsA("Model") and m.Name == "RostoServido" then rosto = m end end
+	check("debaixo da tampa há um rosto", levantou == true and andou > 1.2 and rosto ~= nil and (rosto:GetPivot().Position - L.tampa.pos).Magnitude < 1.2, string.format("a tampa andou %.2f, rosto a %.2f", andou, rosto and (rosto:GetPivot().Position - L.tampa.pos).Magnitude or -1))
+	em(Vector3.new(-40, 0, -28.5), Vector3.new(-50, 6, -35))
+	T:Invoke("assombro", "panelas", 1)
+	local pan = 0
+	ate(1.5, function() jogar(0.05) pan = math.max(pan, (saiu(peca("panelas"), "Fixo"))) return false end)
+	check("as panelas balançam", pan > 1, string.format("%.1f graus", pan))
+	T:Invoke("assombro", "monta_carga", 1)
+	local subiu, acesa = 0, false
+	ate(7, function()
+		jogar(0.1)
+		local _, d = saiu(peca("monta_carga"), "Folha")
+		subiu = math.max(subiu, d)
+		for _, l in ipairs(Luzes._lista) do if l.parte.Parent == peca("monta_carga") and l.parte.Color.R > 0.8 then acesa = true end end
+		return subiu > 3.3 and acesa
+	end)
+	check("o monta-cargas acende e a folha sobe", subiu > 3.3 and acesa, string.format("%.2f studs, luz %s", subiu, tostring(acesa)))
+	-- lavanderia
+	em(Vector3.new(-6, -14, -31), Vector3.new(-20, -10, -40))
+	T:Invoke("assombro", "lavadora", 1)
+	local tremeu = 0
+	ate(4, function()
+		jogar(0.05)
+		for _, id in ipairs({ "lavadora_1", "lavadora_3" }) do if peca(id):GetAttribute("Ligada") then tremeu = math.max(tremeu, (saiu(peca(id), "Porta"))) end end
+		return tremeu > 0.4
+	end)
+	check("a porta da lavadora treme", tremeu > 0.4 and tremeu < 4, string.format("%.2f graus", tremeu))
+	-- lençol: alguém passa andando; depois a silhueta
+	local varal, cf, lado
+	for _, id in ipairs({ "varal_2", "varal_1", "varal_3" }) do
+		for _, l in ipairs({ 1, -1 }) do
+			local c = peca(id):GetPivot()
+			local p = c * Vector3.new(0, 0, 9 * l)
+			if not varal and require(Shared.Planta).livre(p.X, -14, p.Z, 1, 5) then varal, cf, lado = peca(id), c, l end
+		end
+	end
+	local balanco = 0
+	for i = -6, 6 do
+		local p = cf * Vector3.new(0, 0, i * 0.7)
+		T:Invoke("mover", 1, Vector3.new(p.X, -11, p.Z))
+		sincronizar()
+		jogar(0.08)
+		balanco = math.max(balanco, (saiu(varal, "Pano2")))
+	end
+	check("o lençol balança com quem passa", balanco > 1, string.format("%.1f graus", balanco))
+	jogar(4)
+	EU:SetAttribute("Lanterna", false)
+	local pe = cf * Vector3.new(0, 0, 9 * lado)
+	T:Invoke("mover", 1, Vector3.new(pe.X, -11, pe.Z))
+	sincronizar()
+	EU:SetAttribute("Lanterna", false)
+	cam.CFrame = CFrame.lookAt(olho.Position, cf * Vector3.new(0, -5, 0))
+	H.ctx.Jogadores.olhar(f1, cam.CFrame.LookVector)
+	jogar(0.2)
+	EU:SetAttribute("Lanterna", false)
+	Co.fim = nil
+	local pediu = T:Invoke("assombro", "lencois", 1)
+	jogar(1.6)
+	local a, baixo, peito = Co.atual, math.huge, nil
+	if a and a.corpo then
+		for _, b in ipairs(a.corpo:GetDescendants()) do if b:IsA("Bone") then baixo = math.min(baixo, b.TransformedWorldCFrame.Y) end end
+		local h = a.corpo:FindFirstChild("LowerTorso", true)
+		peito = h and a.cf:PointToObjectSpace(h.TransformedWorldCFrame.Position)
+	end
+	local pano
+	for _, p in ipairs(a and a.m:GetChildren() or {}) do if p.Name:sub(1, #a.nome + 2) == a.nome .. "__" then pano = p end end
+	local folga = pano and (a.parte.Position - pano.Position).Magnitude
+	check("a silhueta: sombra no pano, corpo atrás, pés no piso", pediu == true and a ~= nil and peito ~= nil and peito.Z * a.lado < -0.8 and baixo > -14.3 and baixo < -13.3 and folga ~= nil and folga < 0.9,
+		string.format("sombra a %.2f do pano, corpo %.1f atrás, osso mais baixo a %.2f do piso", folga or -1, peito and -peito.Z * a.lado or -1, baixo + 14))
+	if a then cam.CFrame = CFrame.lookAt(olho.Position, a.centro - Vector3.new(0, 1, 0)) end
+	EU:SetAttribute("Lanterna", true)
+	check("e some quando a lanterna chega", ate(3, function() jogar(0.1) return Co.atual == nil end) and Co.fim == "luz" and cam:FindFirstChild("VultoLocal") == nil, tostring(Co.fim))
+	S.passo = passo
+	limpo("os três cômodos no aparelho")
 end)
 
 parte("corpos", function() -- as poses de quem joga, somadas às juntas de verdade
@@ -713,4 +841,4 @@ parte("fuga", function()
 	check("servidor sem erro", #d.erros == 0, d.erros[1])
 end)
 
-return concluir(66)
+return concluir(76)

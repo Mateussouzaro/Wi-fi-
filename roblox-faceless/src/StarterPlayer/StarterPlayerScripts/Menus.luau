@@ -240,11 +240,14 @@ function Menus.arquivo(volta, escolhido)
 				S.texto(folha, L(n > 0 and "arq_escolha" or "arq_falta"), { Font = F.mao, TextSize = 24, TextColor3 = C.tintaFraca })
 			end
 		end
+		local LIN, PASSO, ALT = 33, 36, 258 -- altura de um papel na lista, de um ao outro e o que se vê sem rolar
+		local tudo = #Textos.DOCS * PASSO - 3
+		local lista = novo("ScrollingFrame", g, { Name = "Lista", Position = OFF(8, 26), Size = OFF(224, ALT), CanvasSize = OFF(0, tudo), Selectable = false })
 		for i, id in ipairs(Textos.DOCS) do
-			local y = 26 + (i - 1) * 29
-			local f = novo("Frame", g, { Position = OFF(8, y), Size = OFF(220, 27), BackgroundColor3 = tenho[id] and C.papel or C.escuro, BackgroundTransparency = tenho[id] and 0.1 or 0.55 })
+			if id == escolhido then lista.CanvasPosition = Vector2.new(0, math.clamp((i - 1) * PASSO + (LIN - ALT) / 2, 0, tudo - ALT)) end
+			local f = novo("Frame", lista, { Position = OFF(0, (i - 1) * PASSO), Size = OFF(214, LIN), BackgroundColor3 = tenho[id] and C.papel or C.escuro, BackgroundTransparency = tenho[id] and 0.1 or 0.55 })
 			S.canto(f, 2)
-			S.texto(f, tenho[id] and L(id) or L("arq_falta"), { Position = OFF(10, 0), Size = OFF(204, 27), Font = F.maquina, TextSize = 14, TextColor3 = C.tinta, TextTransparency = tenho[id] and 0 or 0.35, TextXAlignment = ESQ, TextTruncate = Enum.TextTruncate.AtEnd })
+			S.texto(f, tenho[id] and L(id) or L("arq_falta"), { Position = OFF(10, 0), Size = OFF(200, LIN), Font = F.maquina, TextSize = 14, TextColor3 = C.tinta, TextTransparency = tenho[id] and 0 or 0.35, TextXAlignment = ESQ, TextTruncate = Enum.TextTruncate.AtEnd })
 			if tenho[id] then
 				local b = novo("TextButton", f, { Name = "Botao", Size = ESC(1, 1), BackgroundTransparency = 1, ZIndex = 5 })
 				S.ligar(b, function() mostrar(id) end, f)

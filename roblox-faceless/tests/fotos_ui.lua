@@ -46,6 +46,7 @@ local function jogando(o)
 	o = o or {}
 	Estado.modo, Estado.painel = "PARTIDA", nil
 	Estado.resumo = resumo(o.texto or "obj_energia", o.a or 1, o.b or 2)
+	Estado.resumo.capitulo.faltam = o.faltam
 	for k, v in pairs({ Estado = "vivo", Vida = o.vida or 100, Folego = o.folego or 64, Bateria = o.bateria or 78, Baterias = o.baterias or 2, Lanterna = o.lanterna ~= false, Agachado = o.agachado == true, Correndo = false, Ar = o.ar or 100 }) do EU:SetAttribute(k, v) end
 	Hud.ocupar(o.ocupado)
 	Hud.respirar(nil)
@@ -64,6 +65,14 @@ tela("hud-ferido", function()
 	Hud.titulo(Estado.L("final"), nil, 5)
 	Hud.passo(1 / 60, { perigo = 0.6 })
 end)
+-- três fusíveis, três zonas: a etiqueta mais comprida do jogo, nos dois idiomas
+local function fusiveis()
+	jogando({ texto = "obj_fusiveis", a = 0, b = 3, faltam = { "andar", "cozinha", "subsolo" }, prompt = { acao = Estado.L("ac_abrir"), objeto = Estado.L("ob_geladeira"), tecla = "E", segurar = 0.5 } })
+	Hud.legenda(Estado.L("leg_fusiveis"), 5, true)
+	Hud.passo(1 / 60, { perigo = 0 })
+end
+tela("fusiveis", fusiveis)
+tela("fusiveis-en", function(W, H) Estado.idioma = "en" fusiveis() Estado.idioma = "pt" end)
 -- a etapa do saguão: a chegada, o botão de apontar com a frase dele, o erro e o acerto; em inglês, a frase mais comprida
 local function apontando(nome) return { acao = Estado.L("ac_apontar"), objeto = Estado.L("ob_reflexo", { nome = nome }), tecla = "E", segurar = 1.2 } end
 local function fala(nome) Hud.legenda(Estado.L("imita_rotulo") .. " · " .. nome .. ": " .. Estado.L("imita_r3"), 5) end

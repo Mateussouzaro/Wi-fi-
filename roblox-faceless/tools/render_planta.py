@@ -12,7 +12,9 @@ X0, X1, Z0, Z1 = -85, 155, -104, 64
 NIVEIS = [("1º ANDAR", 14, (13, 27)), ("TÉRREO", 0, (-1, 12)), ("SUBSOLO", -14, (-15, -2))]
 COR = {"saguao": "#5b3a2a", "corredor": "#5a1f2b", "quarto": "#7d6a58", "banheiro": "#8fa3a3", "escritorio": "#4d5636", "tecnico": "#55706a", "concreto": "#5c5c60"}
 ITEM = {"cama": "#c9a27a", "guarda": "#8a4b2a", "armario": "#8a4b2a", "balcao": "#6e3b20", "gerador": "#c07a2a", "carro": "#3f4a5c", "coluna": "#c9c2b0", "poca": "#5f86a8", "entulho": "#83776a",
-        "tapete": "#7c2435", "jornais": "#d8ceb0", "vela": "#ffcf70", "cabine": "#b08d3e", "elevador": "#b08d3e"}
+        "tapete": "#7c2435", "jornais": "#d8ceb0", "vela": "#ffcf70", "cabine": "#b08d3e", "elevador": "#b08d3e",
+        "geladeira": "#d5dbd2", "lavadora": "#aebfae", "secadora": "#aebfae", "calandra": "#aebfae", "varal": "#e6e0d2", "mesa_banquete": "#e8dcc0", "mesa": "#b98a5a", "cadeira": "#8a4b2a", "piano": "#2b2326",
+        "fogao": "#7f8c86", "monta": "#7f8c86", "pia": "#9fb0a8", "bancada": "#9fb0a8", "tanque": "#6fc0b0", "duto": "#6fa0e8"}
 
 
 def fonte(t, b=True):
@@ -82,7 +84,7 @@ for n, (nome, y0, (ya, yb)) in enumerate(NIVEIS):
                 m = 2.5
                 d.line([p(x - m, z), p(x + m, z)] if a[2] == "z" else [p(x, z - m), p(x, z + m)], fill="#8fc3ff", width=5)
             elif a[11] != "-":
-                cor = {"-": "#7fd07f", "chave": "#f2c14e", "energia": "#f2c14e", "fusiveis": "#f2c14e", "final": "#f2c14e", "fechada": "#d05050"}[a[8]]
+                cor = {"-": "#7fd07f", "chave": "#f2c14e", "energia": "#f2c14e", "fusiveis": "#f2c14e", "final": "#f2c14e", "dentro": "#c58bff"}.get(a[8], "#d05050")
                 m = 2.5
                 d.line([p(x - m, z), p(x + m, z)] if a[2] == "z" else [p(x, z - m), p(x, z + m)], fill=cor, width=5)
                 d.text(p(x + 0.6, z + 0.6), a[10][:12], fill="#ffffff", font=f8)
@@ -100,7 +102,7 @@ for n, (nome, y0, (ya, yb)) in enumerate(NIVEIS):
             d.rectangle([x - w / 2 - 3, y - 9, x + w / 2 + 3, y + 8], fill="#14100ecc")
             d.text((x - w / 2, y - 7), t, fill="#ffe9c0", font=f11)
     y = n * (H + 40)
-    ImageDraw.Draw(img).text((12, y + 7), f"{nome}   (verde = porta livre, amarelo = tranca do capítulo, vermelho = fechada, azul = janela, contorno vermelho = esconderijo, azulado = reservado para a 2b)", fill="#f0d9a8", font=fonte(18))
+    ImageDraw.Draw(img).text((12, y + 7), f"{nome}   (verde = porta livre, amarelo = tranca do capítulo, roxo = abre por dentro, vermelho = fechada, azul = janela, contorno vermelho = esconderijo, azulado = reservado para a 2b)", fill="#f0d9a8", font=fonte(18))
     img.paste(im, (0, y + 40))
 SAIDA.parent.mkdir(parents=True, exist_ok=True)
 img.save(SAIDA)

@@ -48,6 +48,12 @@ function T.montar(W, H, toque, admin)
 	return r
 end
 
+--- a etiqueta do objetivo cresce com o texto (linhas; duas cabem na altura normal) e os avisos descem junto
+function T.linhas(r, linhas)
+	r.etiqueta.h = (50 + 15 * math.max(0, linhas - 2)) * r.k
+	r.avisos.y = r.etiqueta.y + r.etiqueta.h + 6 * r.k
+end
+
 --- dois retângulos se encostam?
 function T.encosta(a, b, folga)
 	folga = folga or 0

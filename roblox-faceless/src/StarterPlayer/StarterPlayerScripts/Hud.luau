@@ -240,6 +240,10 @@ function Hud.montar()
 end
 
 ------------------------------------------------------------------------------------------------------------------- mensagens
+local function arrumarAvisos()
+	local q = r.avisos
+	for i, a in ipairs(avisos) do S.animar(a.base, { Position = OFF(q.x, q.y + (i - 1) * (q.h + 5 * k)) }, 0.28, Enum.EasingStyle.Back) end
+end
 --- aviso curto num papelzinho que entra pela esquerda
 function Hud.aviso(texto, dur)
 	if not texto or texto == "" or not gui then return end
@@ -251,7 +255,7 @@ function Hud.aviso(texto, dur)
 	S.texto(p, texto, { Position = OFF(12 * k, 0), Size = UDim2.new(1, -18 * k, 1, 0), Font = F.maquina, TextSize = 12 * k, TextColor3 = C.tinta, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left })
 	table.insert(avisos, 1, { base = p, ate = os.clock() + (dur or 3.2), texto = texto })
 	if #avisos > 3 then table.remove(avisos).base:Destroy() end
-	for i, a in ipairs(avisos) do S.animar(a.base, { Position = OFF(q.x, q.y + (i - 1) * (q.h + 5 * k)) }, 0.28, Enum.EasingStyle.Back) end
+	arrumarAvisos()
 end
 
 --- legenda embaixo: fala (firme) ou som entre colchetes (mais apagado)
@@ -360,6 +364,9 @@ function Hud.atualizar()
 	end
 	if mudou("objetivo", texto) then
 		P.objTitulo.Text, P.objetivo.Text = L("obj_titulo"), texto
+		Toque.linhas(r, select(2, texto:gsub("\n", "")) + 1)
+		por(P.etiqueta, r.etiqueta)
+		arrumarAvisos()
 		P.etiquetaPapel.Rotation = -5
 		S.animar(P.etiquetaPapel, { Rotation = -0.8 }, 0.6, Enum.EasingStyle.Elastic)
 	end

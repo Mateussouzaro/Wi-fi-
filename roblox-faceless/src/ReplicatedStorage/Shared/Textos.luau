@@ -28,7 +28,7 @@ T.TEXTOS = {
 	achou_chave = { "{quem} achou a chave de serviço", "{quem} found the service key" }, achou_fusivel = { "{quem} achou um fusível", "{quem} found a fuse" }, ligou_gerador = { "{quem} ligou um gerador", "{quem} started a generator" },
 	pos_fusivel = { "{quem} colocou os fusíveis", "{quem} placed the fuses" }, codigo_certo = { "O elevador 2 está subindo", "Elevator 2 is coming up" },
 	apagao = { "A luz caiu. Alguma coisa acordou.", "The power is out. Something woke up." }, energia = { "A energia voltou. A luz não é mais a mesma.", "The power is back. The light is not the same." },
-	leg_fusiveis = { "Faltam três fusíveis: um nos quartos, um no restaurante ou na cozinha, um na lavanderia ou no porão.", "Three fuses are missing: one in the rooms, one in the restaurant or kitchen, one in the laundry or basement." },
+	leg_fusiveis = { "Um fusível nos quartos, um no restaurante ou na cozinha, um na lavanderia ou no porão.", "One fuse in the rooms, one in the restaurant or kitchen, one in the laundry or basement." },
 	tampa = { "Um rosto de gesso, ainda morno. Liso como um prato.", "A plaster face, still warm. Smooth as a plate." }, final = { "ELE OUVIU O PORTÃO", "IT HEARD THE GATE" }, portao_aberto = { "O portão abriu", "The gate is open" },
 
 	-- botões do mundo

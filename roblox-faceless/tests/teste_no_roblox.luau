@@ -1,7 +1,8 @@
 -- Smoke real do FACELESS (Story: FACELESS-SISTEMAS), rodado por tools/testar_no_roblox.py numa sessão de Luau Execution sobre uma versão SAVED.
 -- A sessão não roda os Scripts do lugar: o harness sobe o Boot uma vez (modo DEV) e conversa pelo gancho TesteFaceless. Imprime SMOKE_JSON {...}.
 --   1 biblioteca e kit no arquivo · 2 hotel montado sem erro e dentro do limite · 3 PathfindingService: cada objetivo na etapa certa, nós da ronda e
---   esconderijos · 4 monstro: perseguição, porta, escada · 5 Capítulo 1 do começo ao fim com dois jogadores falsos · 6 gravação no DataStore
+--   esconderijos · 4 monstro: perseguição, porta, escada · 4b restaurante, cozinha e lavanderia: portas de vaivém, passa-pratos, sustos, ele lá
+--   dentro · 5 Capítulo 1 do começo ao fim com dois jogadores falsos · 6 gravação no DataStore
 local Config, Planta, Kit, Materiais = require(Shared.Config), require(Shared.Planta), require(Shared.Kit), require(Shared.Materiais)
 local H, T
 R.autoRun = workspace:GetAttribute("ServidorPronto") == true
@@ -53,7 +54,7 @@ parte("texturas", function()
 	check("moldes dos decalques", m >= 30 and #semMarca == 0 and (R.marcasComRelevo or 0) > 10, m .. ", com relevo " .. tostring(R.marcasComRelevo))
 end)
 
-local loja, dss = nil, nil
+local loja, dss, custos = nil, nil, {}
 parte("hotel", function()
 	pcall(function() dss = game:GetService("DataStoreService"):GetDataStore("FacelessSmoke_v1") end)
 	loja = dss
@@ -61,6 +62,15 @@ parte("hotel", function()
 	Config.RODADA.INTRO, Config.CAPITULO.GRAVACAO_S, Config.CAPITULO.ELEVADOR_DESCE, Config.CAPITULO.PORTAO_S = 2, 1.5, 3, 6
 	H = require(Mods.Boot).iniciar({ teste = true, modo = "DEV", loja = loja })
 	T = SS:WaitForChild("TesteFaceless", 5)
+	for _, k in ipairs({ "quadro", "decimo" }) do -- quanto o servidor gasta por quadro (as duas metades de H.passo)
+		local f = H[k]
+		H[k] = function(dt)
+			local a = os.clock()
+			f(dt)
+			a = os.clock() - a
+			if k == "quadro" then table.insert(custos, a) else custos[#custos] += a end
+		end
+	end
 	local d = H.diagnosticar()
 	for _, e in ipairs(d.erros) do table.insert(R.erros, e) end
 	check("servidor sobe sem erro", #d.erros == 0, d.erros[1] or (#d.passos .. " passos"))
@@ -180,9 +190,14 @@ parte("caminhos", function()
 	task.wait(0.5)
 	rota("gerador1", ini, L.gerador1.pos, true)
 	rota("gerador2", ini, L.gerador2.pos, true)
-	for q, l in pairs(D.FUSIVEIS) do for i, f in ipairs(l) do rota("fusivel " .. q .. "/" .. i, ini, ponto(f), true) end end
+	local COM_LUZ = { restaurante = true, cozinha = true } -- só abrem quando a energia volta
+	for q, l in pairs(D.FUSIVEIS) do for i, f in ipairs(l) do rota("fusivel " .. q .. "/" .. i .. " sem energia", ini, ponto(f), not COM_LUZ[q]) end end
 	rota("segurança antes dos fusíveis", ini, L.gravador.pos, false)
 	T:Invoke("destrancar", "energia")
+	task.wait(0.5)
+	for q in pairs(COM_LUZ) do for i, f in ipairs(D.FUSIVEIS[q]) do rota("fusivel " .. q .. "/" .. i, ini, ponto(f), true) end end
+	for _, a in ipairs(D.ABRIR) do rota("móvel " .. a.id, ini, L[a.id].pos, true) end
+	rota("13º prato", ini, L.tampa.pos, true)
 	T:Invoke("destrancar", "fusiveis")
 	task.wait(0.5)
 	rota("caixa", ini, L.caixa.pos, true)
@@ -191,6 +206,7 @@ parte("caminhos", function()
 	rota("telefone", ini, L.telefone.pos, true)
 	T:Invoke("destrancar", "final")
 	task.wait(0.5)
+	for k, f in pairs(L) do if k:sub(1, 4) == "doc_" then rota(k, ini, f.pos, true) end end
 	rota("alavanca pela porta corta-fogo", Vector3.new(D.MONSTRO.final.x, -14, D.MONSTRO.final.z), L.alavanca.pos, true)
 	check("PathfindingService: objetivos na ordem do capítulo", #ruins == 0, #ruins == 0 and n .. " rotas" or table.concat(ruins, "; "))
 	local de, maus = ponto(D.MONSTRO.inicio), {}
@@ -234,6 +250,111 @@ parte("monstro", function()
 	T:Invoke("monstroMarchar", g, 14, 42)
 	check("desce do 1º andar ao subsolo pelas escadas", ate(40, function() return (T:Invoke("monstro").pos - g).Magnitude < 6 end), tostring(T:Invoke("monstro").pos))
 	T:Invoke("monstroOcultar")
+end)
+
+parte("comodos", function() -- restaurante, cozinha e lavanderia com o motor de verdade
+	local D, M, S, Po, P = Planta.montar().dados, H.ctx.monstro, H.ctx.assombro, H.ctx.Portas, H.ctx.partida
+	local passo, f1 = S.passo, H.ctx.falsos[1]
+	S.passo = function() end -- o diretor não escolhe nada enquanto cada susto é pedido à mão
+	T:Invoke("monstroOcultar")
+	T:Invoke("mover", 2, Vector3.new(-45, 3, 25))
+	for i = 1, 2 do T:Invoke("protegido", i, 400) end
+	for _, c in ipairs({ "andar", "terreo", "subsolo" }) do H.ctx.Luzes.ligar(c, true) end
+	local function peca(id) return H.hotel.itens[id].modelo end
+	local function em(id, p, alvo) -- em pé ali, olhando para o ponto
+		T:Invoke("mover", id, p + Vector3.new(0, 3, 0))
+		H.ctx.Jogadores.olhar(H.ctx.falsos[id], (alvo - p - Vector3.new(0, 4.6, 0)).Unit)
+		task.wait(0.15)
+	end
+	local function ouviu(som) -- chegou ao jogador 1 desde a última pergunta?
+		local t = {}
+		for _, ev in ipairs(T:Invoke("eventos", 1)) do t[ev.som or ev.tipo] = ev end
+		return som and t[som] or t
+	end
+	R.malhasPorComodo = {}
+	for _, s in ipairs({ "restaurante", "cozinha", "lavanderia" }) do
+		local n = 0
+		for _, p in ipairs(H.hotel.pasta.Salas[s]:GetDescendants()) do if p:IsA("MeshPart") then n += 1 end end
+		R.malhasPorComodo[s] = n
+	end
+	check("os três cômodos estão mobiliados", R.malhasPorComodo.restaurante > 100 and R.malhasPorComodo.cozinha > 60 and R.malhasPorComodo.lavanderia > 40, HttpService:JSONEncode(R.malhasPorComodo))
+	-- vaivém: tapa a visão encostada, cede para os dois lados, volta
+	local e, folhas = Po.porId.cozinha_o, {}
+	local function tapa() return workspace:Raycast(Vector3.new(-60, 5, -15), Vector3.new(0, 0, -10)) ~= nil end
+	em(1, Vector3.new(-60, 0, -12), Vector3.new(-60, 5, -30))
+	local antes = tapa()
+	for i, z in ipairs({ -18, -22 }) do
+		em(1, Vector3.new(-60, 0, z), Vector3.new(-60, 5, -30))
+		folhas[i] = e.modelo:GetAttribute("Folha")
+		if i == 1 then folhas.livre = not tapa() end
+		em(1, Vector3.new(-60, 0, i == 1 and -28 or -12), Vector3.new(-60, 5, -30))
+	end
+	-- as duas passagens vão no mesmo sentido do primeiro toque: do salão (lado 1) e da cozinha (lado -1)
+	check("porta de vaivém: encosta, cede para os dois lados e volta", antes and folhas.livre and folhas[1] == 1 and folhas[2] == -1 and e.modelo:GetAttribute("Folha") == 0 and tapa(), tostring(folhas[1]) .. " " .. tostring(folhas[2]))
+	check("vê-se a cozinha pelo passa-pratos, e só por ele", H.ctx.linha(Vector3.new(-50, 4.4, -14), Vector3.new(-50, 4.4, -28)) and not H.ctx.linha(Vector3.new(-44.5, 4.4, -14), Vector3.new(-44.5, 4.4, -28)))
+	-- ele: atravessa a porta de vaivém e vai revistar a geladeira
+	T:Invoke("monstroEm", Vector3.new(-60, 0, -8), 0)
+	T:Invoke("monstroMarchar", Vector3.new(-57.6, 0, -36), 10, 12)
+	local cedeu = false
+	check("ele entra na cozinha pela porta de vaivém", ate(9, function()
+		cedeu = cedeu or e.modelo:GetAttribute("Folha") ~= 0
+		return (T:Invoke("monstro").pos - Vector3.new(-57.6, 0, -36)).Magnitude < 3
+	end) and cedeu, tostring(T:Invoke("monstro").pos))
+	local gela
+	for _, x in ipairs(H.ctx.Esconderijos.lista) do if x.modelo == peca("geladeira_1") then gela = x end end
+	T:Invoke("monstroEm", Vector3.new(-50, 0, 4), 0)
+	T:Invoke("monstroRondar", gela.id)
+	check("e revista a geladeira", ate(14, function() return T:Invoke("monstro").estado == "SEARCH" and (T:Invoke("monstro").pos - gela.entrada).Magnitude < 5 end), T:Invoke("monstro").estado .. " " .. tostring(T:Invoke("monstro").pos))
+	-- aparição na cozinha, vista do salão
+	T:Invoke("monstroEm", Vector3.new(64, -14, -20), 0)
+	em(1, Vector3.new(-50, 0, 6), Vector3.new(-50, 5, 40))
+	local pediu = T:Invoke("assombro", "cozinha", 1)
+	check("ele aparece parado na cozinha", pediu == true and ate(12, function() return T:Invoke("monstro").estado == "FUNDO" end) and (T:Invoke("monstro").pos - Vector3.new(-50, 0, -41.8)).Magnitude < 2
+		and H.ctx.linha(Vector3.new(-50, 4.6, 6), T:Invoke("monstro").pos + Vector3.new(0, 4.6, 0)), T:Invoke("monstro").estado .. " " .. tostring(T:Invoke("monstro").pos))
+	T:Invoke("monstroOcultar")
+	-- sustos do salão e da cozinha
+	local cad = peca("cadeira_vira")
+	local c0, caixa = cad:GetPivot(), H.hotel.caixas[H.hotel.itens.cadeira_vira.dado][1]
+	local r0 = c0:ToObjectSpace(caixa.CFrame).Position
+	em(1, Vector3.new(-50, 0, 4), c0.Position + Vector3.new(0, 4, 0))
+	local vendo = T:Invoke("assombro", "cadeira", 1)
+	em(1, Vector3.new(-50, 0, 4), Vector3.new(-70, 5, 4))
+	local costas = T:Invoke("assombro", "cadeira", 1)
+	local c1 = cad:GetPivot()
+	check("a cadeira vira para a porta quando ninguém olha", vendo == false and costas == true and c1.LookVector:Dot((Po.porId.restaurante.centro - c1.Position).Unit) > 0.98 and (c1:ToObjectSpace(caixa.CFrame).Position - r0).Magnitude < 0.05,
+		string.format("andou %.1f studs", (c1.Position - c0.Position).Magnitude))
+	ouviu()
+	em(1, Vector3.new(-40, 0, -28.5), Vector3.new(-50, 6, -35))
+	local toque = peca("panelas"):GetAttribute("Toque") or 0
+	check("panelas, monta-cargas e piano", T:Invoke("assombro", "panelas", 1) and T:Invoke("assombro", "monta_carga", 1) and T:Invoke("assombro", "piano", 1) and peca("panelas"):GetAttribute("Toque") == toque + 1
+		and peca("monta_carga"):GetAttribute("Estado") == 1)
+	local t = ouviu()
+	check("os três sons chegam a quem está perto", t.panelas ~= nil and t.monta_carga ~= nil and t.piano_nota ~= nil)
+	-- lavanderia: lavadora e a silhueta no lençol
+	em(1, Vector3.new(-6, -14, -31), Vector3.new(-20, -10, -40))
+	check("a lavadora liga sozinha", T:Invoke("assombro", "lavadora", 1) == true and ate(3, function() return peca("lavadora_1"):GetAttribute("Ligada") or peca("lavadora_3"):GetAttribute("Ligada") end) and ouviu("lavadora") ~= nil)
+	local vulto, onde
+	for _, l in ipairs({ { "varal_1", 1 }, { "varal_2", 1 }, { "varal_2", -1 }, { "varal_3", 1 }, { "varal_3", -1 } }) do
+		local cf = peca(l[1]):GetPivot()
+		local p = cf * Vector3.new(0, 0, 9 * l[2])
+		if not vulto and Planta.livre(p.X, -14, p.Z, 1, 5) then
+			em(1, Vector3.new(p.X, -14, p.Z), cf * Vector3.new(0, -5, 0))
+			ouviu()
+			if T:Invoke("assombro", "lencois", 1) == true then vulto, onde = ouviu("vulto"), l[1] end
+		end
+	end
+	check("a silhueta vai para quem olha um lençol", vulto ~= nil and vulto.s == Config.DIRETOR.COMODOS.VULTO.S, tostring(onde) .. " pano " .. tostring(vulto and vulto.pano))
+	check("o monta-cargas chega, abre e fecha", ate(4, function() return peca("monta_carga"):GetAttribute("Folha") == 1 end) and ate(12, function() return peca("monta_carga"):GetAttribute("Folha") == 0 end) and peca("monta_carga"):GetAttribute("Estado") == 0)
+	-- o jantar de ninguém
+	S.jantou, S.jantar, S.st.ultimoEvento, S.st.dur = false, nil, -math.huge, math.huge
+	ouviu()
+	em(1, Vector3.new(-24, 0, 10), Vector3.new(-40, 5, 10))
+	S.passo = passo
+	if not Po.porId.restaurante.aberta then T:Invoke("portaUsar", 1, "restaurante") end
+	local tocou = ate(2, function() return ouviu("jantar_fantasma") ~= nil end)
+	em(1, Vector3.new(-36, 0, 8), Vector3.new(-60, 5, 8))
+	check("vozes no salão vazio, que calam a oito studs de uma mesa", tocou and ate(1, function() return ouviu("cala") ~= nil end))
+	quieto("nenhum erro nos três cômodos")
 end)
 
 parte("capitulo", function()
@@ -360,9 +481,15 @@ parte("capitulo", function()
 	check("nenhum erro nos laços", #d.erros == 0, d.erros[1])
 	quieto("nenhum erro nem aviso do motor")
 	R.monstro, R.assombro = d.monstro, d.assombro
+	table.sort(custos)
+	local soma = 0
+	for _, c in ipairs(custos) do soma += c end
+	local function ms(s) return math.floor(s * 100000) / 100 end
+	R.servidor = { quadros = #custos, ms = ms(soma / #custos), ms99 = ms(custos[math.ceil(#custos * 0.99)]), pior = ms(custos[#custos]) }
+	check("o servidor gasta pouco por quadro", #custos > 1000 and R.servidor.ms99 < 12, HttpService:JSONEncode(R.servidor))
 	local M = H.ctx.monstro
 	local u = M.ultimaFalha
 	check("toda rota que ele pediu existe", M.diag.falhas == 0 and M.diag.caminhos >= 6, M.diag.caminhos .. " rotas" .. (u and " falhou de " .. tostring(u.de) .. " para " .. tostring(u.para) or ""))
 end)
 
-return concluir(56)
+return concluir(71)

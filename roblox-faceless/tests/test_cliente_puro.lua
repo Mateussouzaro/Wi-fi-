@@ -25,6 +25,13 @@ for _, t in ipairs(TELAS) do for _, admin in ipairs({ false, true }) do
 	end
 	check(r.sinais.w >= 90 and r.legenda.w >= 220 and not Toque.encosta(r.legenda, r.sinais) and not Toque.encosta(r.legenda, r.usar, 3) and not Toque.encosta(r.legenda, r.lanterna, 3), nome .. ": legenda legível e livre")
 	check(not Toque.encosta(r.avisos, r.usar, 3) and not Toque.encosta(r.avisos, r.etiqueta), nome .. ": avisos livres")
+	-- objetivo de quatro linhas (os três fusíveis): a etiqueta cresce, os avisos descem e nada se encosta; de volta a uma linha, tudo como antes
+	local h, y = r.etiqueta.h, r.avisos.y
+	Toque.linhas(r, 4)
+	local pilha = { x = r.avisos.x, y = r.avisos.y, w = r.avisos.w, h = 3 * r.avisos.h + 10 * r.k }
+	check(r.etiqueta.h - 19 * r.k >= 4 * 15 * r.k and not Toque.encosta(r.avisos, r.etiqueta) and not Toque.encosta(pilha, r.legenda) and not Toque.encosta(r.etiqueta, r.usar, 3) and not Toque.encosta(pilha, r.usar, 3), nome .. ": etiqueta de quatro linhas cabe")
+	Toque.linhas(r, 1)
+	check(near(r.etiqueta.h, h) and near(r.avisos.y, y), nome .. ": a etiqueta volta à altura normal")
 end end
 for _, t in ipairs({ { 1280, 720 }, { 1920, 1080 }, { 1366, 768 } }) do
 	local r = Toque.montar(t[1], t[2] - 58, false)
