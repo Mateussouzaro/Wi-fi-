@@ -66,7 +66,7 @@ function C.poses(plr)
 		end
 		r.torto = plr:GetAttribute("Inclina") or 0
 	end
-	if e == "caido" then r.caido = true elseif plr:GetAttribute("EscTipo") == "cama" then r.deitado = true else
+	if e == "caido" then r.caido = true elseif plr:GetAttribute("EscTipo") == "cama" then r.deitado = true elseif plr:GetAttribute("Duto") then r.engatinha = true else
 		if plr:GetAttribute("Agachado") then r.agachado = true end
 		if plr:GetAttribute("Lanterna") then r[plr:GetAttribute("Canhoto") and "lanterna_e" or "lanterna"] = true end
 	end

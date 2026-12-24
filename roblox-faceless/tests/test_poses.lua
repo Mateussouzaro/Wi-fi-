@@ -40,6 +40,14 @@ for _, rig in ipairs(R) do
 		check((EXTREMOS(rig, q, Y)) > -0.25, nome .. ": a perna não some no piso")
 		check(cabeca - q.Head.Position.Y > 1, nome .. ": a cabeça abaixa de verdade")
 	end
+	-- na ventilação (4,5 livres): joelhos, pés e mãos na chapa, parado ou andando, e o corpo inteiro cabe
+	for i = 0, 12 do
+		local q, nome = corpo(rig, { "engatinha" }, i * 0.17, i == 0 and 0 or 5.5), rig.nome .. " engatinhando " .. i
+		local a, b = EXTREMOS(rig, q, Y)
+		check(a > -0.22 and a < 0.12 and b < 3.9, string.format("%s: na chapa e com folga até o teto (%.2f a %.2f)", nome, a, b))
+		check(EXTREMOS(rig, q, Y, { LeftHand = true, RightHand = true }) < 0.4 and EXTREMOS(rig, q, Y, { LeftLowerLeg = true, RightLowerLeg = true }) < 0.3, nome .. ": mãos e joelhos embaixo")
+		check(q.RightHand.UpVector.Z > 0.75, nome .. ": a mão da lanterna aponta para a frente (" .. tostring(q.RightHand.UpVector) .. ")")
+	end
 	-- a lanterna fica à frente do corpo e quase na horizontal, de pé e agachado
 	for _, l in ipairs({ { "parado", "lanterna" }, { "agachado", "lanterna" }, { "parado", "lanterna_e" }, { "parado", "agachado", "lanterna_e" } }) do
 		local m = corpo(rig, l, 0.4)[l[#l] == "lanterna" and "RightHand" or "LeftHand"]
