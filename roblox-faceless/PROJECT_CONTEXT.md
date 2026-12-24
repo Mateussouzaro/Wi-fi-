@@ -45,7 +45,7 @@ mensagem repetida, reflexo errado no espelho. Falas falsas rotuladas como mensag
 1. **Fatia publicada para o dono testar no celular:** lobby + elevador-sala, saguão, corredor, 4+ quartos, segurança, geradores,
    estacionamento, monstro com IA completa de caça e esconderijos, objetivos do começo ao fim.
 2. **2a, só código (no ar desde a versão 35):** imitação, espiar, memória, fingir que foi embora, apagar o trecho, rastejar. **2b, parte 1 (no ar desde a versão 39):**
-   restaurante, cozinha, lavanderia, fusíveis por zona, sustos dos cômodos, 12 papéis. **2b, parte 2 (Saved 41, passou no smoke; falta publicar):** laboratório
+   restaurante, cozinha, lavanderia, fusíveis por zona, sustos dos cômodos, 12 papéis. **2b, parte 2 (no ar desde a versão 42):** laboratório
    secreto com o susto do tanque, parede que corre entre 106 e 107, fundo falso do guarda-roupa do porão, ventilação só agachado, ele de rastro lá dentro, 13º papel.
 3. Cinemáticas, loja (gamepasses), capítulos/dificuldade, legendas PT/EN, qualidade gráfica baixa-ultra, capa.
 
