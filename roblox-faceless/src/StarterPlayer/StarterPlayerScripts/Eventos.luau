@@ -16,6 +16,7 @@ local Menus = require(script.Parent:WaitForChild("Menus"))
 local Entrada = require(script.Parent:WaitForChild("Entrada"))
 local Som = require(script.Parent:WaitForChild("Som"))
 local MonstroVisual = require(script.Parent:WaitForChild("MonstroVisual"))
+local Comodos = require(script.Parent:WaitForChild("Comodos"))
 local Mao = require(script.Parent:WaitForChild("PrimeiraPessoa"))
 local L, eu = Estado.L, Estado.eu
 local V3 = Vector3.new
@@ -120,7 +121,10 @@ EV.objetivo = function(ev)
 	Hud.aviso(L(ev.chave, { quem = ev.quem or "" }))
 	Som.tocar("certo", { vol = 0.7 })
 end
-EV.etapa = function() Som.tocar("papel", { vol = 0.8 }) end
+EV.etapa = function(ev)
+	Som.tocar("papel", { vol = 0.8 })
+	if ev.etapa == "fusiveis" then depois(4.6, function() Hud.legenda(L("leg_fusiveis"), 7) end) end -- depois do título da energia
+end
 EV.apagao = function(ev)
 	Som.tocar("apagao", { sempre = true })
 	Camera.tremer(0.014, 0.7)
@@ -310,11 +314,19 @@ EV.arquivo = function()
 	Menus.arquivo()
 end
 EV.config = function(ev) Estado.aplicarConfig(ev.config) end
+local presos = {} -- sons que o servidor pode calar antes da hora
 EV.som3d = function(ev)
 	if ev.som == "estatica" then Som.tocar("tv_liga", { pos = ev.pos, dur = 4 }) end
 	local perto = ev.som == "armario" or ev.som == "pano" or ev.som == "trancada"
-	Som.tocar(ev.som, { pos = ev.pos, alcance = ev.alcance, dur = ev.dur, laco = ev.dur ~= nil or nil, sempre = true, legenda = not perto and "som_" .. ev.som or nil })
+	local h = Som.tocar(ev.som, { pos = ev.pos, alcance = ev.alcance, dur = ev.dur, laco = ev.dur ~= nil or nil, sempre = true, legenda = not perto and "som_" .. ev.som or nil })
+	if ev.id then presos[ev.id] = h end
 end
+EV.cala = function(ev)
+	Som.parar(presos[ev.id], 0.03)
+	presos[ev.id] = nil
+end
+EV.vaivem = function(ev) Som.tocar("vaivem", { pos = ev.pos, vol = ev.devagar and 0.5 or 1, legenda = ev.quem and "som_vaivem" or nil }) end
+EV.vulto = function(ev) Comodos.vulto(ev) end
 EV.sumiu = function(ev) Som.tocar("estalo_luz", { pos = ev.pos + V3(0, 6, 0) }) end
 EV.grito = function(ev)
 	local p = ev.pos + V3(0, 8, 0)

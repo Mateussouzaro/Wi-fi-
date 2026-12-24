@@ -12,7 +12,12 @@ local function botao(id)
 	local s = R.itens.soltos[id]
 	return s and s.modelo:FindFirstChild("Ponto").Prompt or R.itens.fixos[id].prompt
 end
-local function usar(id, plr) CHEGAR(plr, botao(id)) USAR(botao(id), plr) end
+local function usar(id, plr)
+	local movel = id:sub(1, 7) == "Fusivel" and MOVEL_DO(tonumber(id:sub(8)))
+	if movel then usar(movel, plr) end
+	CHEGAR(plr, botao(id))
+	USAR(botao(id), plr)
+end
 local function porta(id) return ctx.Portas.porId[id] end
 local function luz(c) return H.hotel.pasta:GetAttribute("Luz_" .. c) end
 

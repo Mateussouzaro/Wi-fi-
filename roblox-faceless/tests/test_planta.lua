@@ -37,7 +37,12 @@ local function etapa(nome, abertas)
 			local chao = o.pai and o.pai.y or (o.pivo == "parede" and a.y or o.y)
 			if a.alt > 12 and o.y > a.y + 13 then chao = a.y + 14 end
 			local ok = false
-			for no in pairs(v) do if math.abs(no.y - chao) < 1.5 and (no.x - x) ^ 2 + (no.z - z) ^ 2 < 36 then ok = true end end
+			for no in pairs(v) do
+				if math.abs(no.y - chao) < 1.5 and (no.x - x) ^ 2 + (no.z - z) ^ 2 < 36 then -- na mesma sala: através da parede o botão não vale
+					local s = Planta.sala(no.x, no.y + 1, no.z)
+					if s and (s.id == a.id or s.quarto ~= nil and s.quarto == a.quarto) then ok = true end
+				end
+			end
 			check(ok == deve, string.format("%s: %s %s", nome, p.em, deve and "alcançável" or "ainda trancado"))
 		else
 			local no = g.no(x, y, z)
@@ -50,14 +55,30 @@ for _, s in ipairs(D.NASCER) do e1(s, true) end
 for _, p in ipairs(D.CHAVE) do e1(p, true) end
 e1({ em = "gerador1" }, false)
 e1({ em = "mesa_seguranca" }, false)
-for _, l in pairs(D.FUSIVEIS) do for _, p in ipairs(l) do e1(p, true) end end -- o andar já pode ser explorado
+--- todos os lugares de fusível de uma zona, alcançáveis ou não
+local function zona(e, id, deve)
+	local n = 0
+	for _, z in ipairs(D.ZONAS) do
+		if z.id == id then for _, s in ipairs(z.salas) do for _, p in ipairs(D.FUSIVEIS[s]) do
+			e(p, deve)
+			n = n + 1
+		end end end
+	end
+	check(n >= 6, "zona " .. id .. " tem " .. n .. " lugares de fusível")
+end
+zona(e1, "andar", true) -- o andar já pode ser explorado
+zona(e1, "cozinha", false)
+zona(e1, "subsolo", false)
 local e2 = etapa("com a chave", { chave = true })
 e2({ em = "gerador1" }, true)
 e2({ em = "gerador2" }, true)
 e2({ em = "mesa_seguranca" }, false)
+zona(e2, "subsolo", true) -- a lavanderia abre junto com a descida aos geradores
+zona(e2, "cozinha", false) -- o restaurante só com a energia
 e2({ em = "alavanca" }, false)
 local e3 = etapa("com energia", { chave = true, energia = true })
 e3({ em = "caixa_fusiveis" }, true)
+for _, z in ipairs(D.ZONAS) do zona(e3, z.id, true) end
 e3({ sala = "emerg_patamar", x = 70, z = -93.4 }, true)
 local e4 = etapa("com fusíveis", { chave = true, energia = true, fusiveis = true })
 e4({ em = "mesa_seguranca" }, true)
@@ -108,7 +129,7 @@ for _, q in ipairs(P.quinas) do
 	tem[string.format("%.2f/%.2f/%.2f", q.x + dx, q.y, q.z + dz)] = q
 end
 for _, y in ipairs({ -14, 0, 14 }) do
-	for x = -60, 150, 5 do
+	for x = -85, 150, 5 do
 		for z = -100, 60, 5 do
 			for sx = -1, 1, 2 do
 				for sz = -1, 1, 2 do

@@ -1,29 +1,25 @@
 -- Capitulo: as regras do Capítulo 1, "Entraram quatro", PURAS (Story: FACELESS-SISTEMAS). O servidor (Modules/Partida) valida distância e
 -- estado do jogador, chama estas funções e muda o mundo conforme o que elas devolvem. Tudo é sorteado no começo e fica só no servidor.
---   chave -> energia (2 geradores) -> fusiveis (3 de quartos sorteados, na caixa do saguão) -> gravacoes (3 fitas dão o código)
+--   chave -> energia (2 geradores) -> fusiveis (um em cada zona de HotelDados.ZONAS, na caixa do saguão) -> gravacoes (3 fitas dão o código)
 --   -> codigo (teclado do elevador) -> imitacao (apontar o reflexo falso no saguão) -> elevador (desce) -> fuga (segurar a alavanca, abrir o portão, cruzar a rampa) -> fim
 local C = {}
 C.ETAPAS = { "chave", "energia", "fusiveis", "gravacoes", "codigo", "imitacao", "elevador", "fuga", "fim" }
 C.INDICE = {}
 for i, e in ipairs(C.ETAPAS) do C.INDICE[e] = i end
 
-local function sortear(lista, n, rng)
-	local t, r = table.clone(lista), {}
-	for _ = 1, n do table.insert(r, table.remove(t, math.floor(rng() * #t) + 1)) end
-	return r
-end
+local function um(lista, rng) return lista[math.floor(rng() * #lista) + 1] end
 
 --- capítulo novo. D = HotelDados, cfg = Config.CAPITULO, n = quantos entraram, rng() -> [0, 1)
 function C.novo(D, cfg, n, rng)
-	local quartos = {}
-	for q in pairs(D.FUSIVEIS) do table.insert(quartos, q) end
-	table.sort(quartos)
 	local cap = { etapa = "chave", n = n, geradores = {}, fusiveis = {}, fitas = {}, erros = 0, portao = 0, embarcou = {}, historico = {}, docs = {} }
 	cap.chave = { ponto = math.floor(rng() * #D.CHAVE) + 1, onde = "mundo" }
 	for i = 1, cfg.GERADORES do cap.geradores[i] = false end
-	for i, q in ipairs(sortear(quartos, cfg.FUSIVEIS, rng)) do cap.fusiveis[i] = { quarto = q, ponto = math.floor(rng() * #D.FUSIVEIS[q]) + 1, onde = "mundo" } end
+	for i, z in ipairs(D.ZONAS) do
+		local q = um(z.salas, rng)
+		cap.fusiveis[i] = { zona = z.id, quarto = q, ponto = math.floor(rng() * #D.FUSIVEIS[q]) + 1, onde = "mundo" }
+	end
 	-- código: a hora em que o relógio parou, o quarto onde ele bate na porta, quantos saíram (um a mais do que entrou)
-	cap.codigo = { math.floor(rng() * 9) + 1, tonumber(sortear(quartos, 1, rng)[1]:sub(-1)), n + 1 }
+	cap.codigo = { math.floor(rng() * 9) + 1, tonumber(um(D.ZONAS[1].salas, rng):sub(-1)), n + 1 }
 	return cap
 end
 
@@ -157,6 +153,13 @@ function C.progresso(cap)
 	return math.clamp((i - 1 + parte) / (#C.ETAPAS - 1), 0, 1)
 end
 
+--- zonas que ainda têm fusível por achar ("chao" = largado por quem caiu), na ordem dos dados
+function C.faltam(cap)
+	local t = {}
+	for _, f in ipairs(cap.fusiveis) do if f.onde == "mundo" then table.insert(t, f.pos and "chao" or f.zona) end end
+	return t
+end
+
 --- o que o cliente pode saber: objetivo = chave de Shared/Textos + números; o código só com os dígitos já revelados
 function C.resumo(cap, cfg)
 	local achados, ligados, dig = 0, 0, {}
@@ -171,7 +174,7 @@ function C.resumo(cap, cfg)
 		if achados == #cap.fusiveis then texto, a = "obj_caixa", C.colocados(cap) end
 	elseif e == "gravacoes" then a, b = (C.proximaFita(cap, cfg) or cfg.GRAVACOES + 1) - 1, cfg.GRAVACOES
 	elseif e == "fuga" and cap.portao >= 1 then texto = "obj_corra" end
-	return { etapa = e, texto = texto, a = a, b = b, codigo = dig, portao = math.floor(cap.portao * 100 + 0.5) / 100, geradores = table.clone(cap.geradores), colocados = C.colocados(cap), n = cap.n }
+	return { etapa = e, texto = texto, a = a, b = b, faltam = e == "fusiveis" and C.faltam(cap) or nil, codigo = dig, portao = math.floor(cap.portao * 100 + 0.5) / 100, geradores = table.clone(cap.geradores), colocados = C.colocados(cap), n = cap.n }
 end
 
 return C

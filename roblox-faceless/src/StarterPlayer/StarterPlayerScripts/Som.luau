@@ -180,7 +180,7 @@ end
 function Som.recomecar() fortes = 0 end
 
 ------------------------------------------------------------------------------------------------------------------- lugar e criatura
-local ZONA = { saguao = "saguao", hall = "saguao", cab1 = "saguao", cab2 = "saguao", cab3 = "saguao", cab4 = "saguao", corredor_a = "corredor", corredor_b = "corredor", escritorio = "quarto", seguranca = "quarto", estacionamento = "garagem", rampa = "fora", escada_servico = "escada", emerg_alta = "escada", emerg_patamar = "escada", emerg_baixa = "escada", elevador1 = "escada", elevador2 = "escada", elevador2s = "escada" }
+local ZONA = { restaurante = "salao", cozinha = "cozinha", saguao = "saguao", hall = "saguao", cab1 = "saguao", cab2 = "saguao", cab3 = "saguao", cab4 = "saguao", corredor_a = "corredor", corredor_b = "corredor", escritorio = "quarto", seguranca = "quarto", estacionamento = "garagem", rampa = "fora", escada_servico = "escada", emerg_alta = "escada", emerg_patamar = "escada", emerg_baixa = "escada", elevador1 = "escada", elevador2 = "escada", elevador2s = "escada" }
 --- zona sonora de um ambiente
 function Som.zona(id)
 	if not id then return "corredor" end
@@ -242,6 +242,7 @@ local function criatura(agora)
 	local dist = raiz and not m:GetAttribute("Oculto") and (raiz.Position + V3(0, 6, 0) - workspace.CurrentCamera.CFrame.Position).Magnitude or math.huge
 	Som.dist = dist
 	Som.perseguindo = estado == "CHASE"
+	bicho.pos = not calado and raiz and (m:GetAttribute("Vel") or 0) > 1 and raiz.Position or nil -- andando: o que treme perto dele treme
 	-- respiração presa ao corpo
 	if not calado and (not bicho.respira or bicho.respira.fim) then bicho.respira = Som.tocar("ele_respira", { pai = raiz, vel = 0.82, entra = 1.2, laco = true, sempre = true }) end
 	if bicho.respira then Som.volume(bicho.respira, calado and 0 or (prende and 1.5 or 1), 0.6) end
@@ -274,7 +275,7 @@ end
 
 ------------------------------------------------------------------------------------------------------------------- objetos que soam
 local objetos = {} -- modelo -> { peca, som, prox }
-local ruidosas = { gerador = true, telefone = true }
+local ruidosas = { gerador = true, telefone = true, geladeira_industrial = true, prateleira_louca = true, aparador = true }
 local function objetoNovo(m)
 	local peca = m:GetAttribute("Peca")
 	if ruidosas[peca] then objetos[m] = { peca = peca, prox = 0 } end
@@ -290,6 +291,19 @@ local function mundo(agora, luzes)
 			if liga and (not o.som or o.som.fim) then o.som = Som.tocar("gerador", { pos = m:GetPivot().Position + V3(0, 3, 0), laco = true, entra = 3, sempre = true }) elseif not liga and o.som then
 				Som.parar(o.som, 1.5)
 				o.som = nil
+			end
+		elseif o.peca == "geladeira_industrial" then -- o motor, enquanto o térreo tem luz
+			local p, h = m:GetPivot().Position + V3(0, 1, 0), workspace:FindFirstChild("Hotel")
+			local liga = h ~= nil and h:GetAttribute("Luz_terreo") == true and (p - workspace.CurrentCamera.CFrame.Position).Magnitude < Sons.geladeira_zumbe.alcance * 1.2
+			if liga and (not o.som or o.som.fim) then o.som = Som.tocar("geladeira_zumbe", { pos = p, laco = true, entra = 1, leve = true }) elseif not liga and o.som then
+				Som.parar(o.som, 0.8)
+				o.som = nil
+			end
+		elseif o.peca == "prateleira_louca" or o.peca == "aparador" then -- ele passa perto e a louça treme
+			local p = m:GetPivot().Position + V3(0, 3.5, 0)
+			if agora >= o.prox and bicho.pos and (bicho.pos - p).Magnitude < K.LOUCA.DIST then
+				o.prox = agora + rng:NextNumber(K.LOUCA.CADA[1], K.LOUCA.CADA[2])
+				Som.tocar("louca", { pos = p, legenda = "som_louca" })
 			end
 		elseif m:GetAttribute("Tocando") == true then
 			if agora >= o.prox then

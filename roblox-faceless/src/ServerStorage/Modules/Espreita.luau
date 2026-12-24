@@ -55,7 +55,7 @@ function Espreita.criar(S, ctx, C, u)
 		for _, e in ipairs(ctx.Portas.lista) do
 			local l = e.cf:PointToObjectSpace(alvo.pos)
 			local d = math.sqrt(l.X * l.X + l.Z * l.Z)
-			if not e.aberta and not e.trancada and not e.fresta and math.abs(l.Y - 3) < 5 and d >= P.DIST[1] and d <= bd then
+			if not e.aberta and not e.trancada and not e.fresta and not e.vaivem and math.abs(l.Y - 3) < 5 and d >= P.DIST[1] and d <= bd then
 				local g = Fresta.lugar(e.cf, alvo.olho, P, GIRO)
 				local p = g and g.cf.Position
 				local s = p and Planta.sala(p.X, p.Y + 1, p.Z)

@@ -26,7 +26,7 @@ function Monstro.criar(ctx)
 	local inicio, espreita = ponto(D.MONSTRO.inicio), nil
 	S.nos, S.fundos = {}, {}
 	for _, n in ipairs(D.NOS) do table.insert(S.nos, { id = n.id, sala = n.sala, pos = ponto(n) }) end
-	for _, f in ipairs(D.FUNDOS) do table.insert(S.fundos, { id = f.id, sala = f.sala, pos = ponto(f), yaw = math.rad(Planta.rot(f.r)) }) end
+	for _, f in ipairs(D.FUNDOS) do table.insert(S.fundos, { id = f.id, sala = f.sala, pos = ponto(f), yaw = math.rad(Planta.rot(f.r)), olho = f.olho or 7 }) end
 
 	local m = Instance.new("Model")
 	m.Name = "Monstro"
@@ -75,7 +75,7 @@ function Monstro.criar(ctx)
 
 	-- mundo -------------------------------------------------------------------------------------------------------------------
 	local function passa(v)
-		if v.moldura then return false end
+		if v.moldura or v.passa then return false end
 		if not v.porta then return not v.portao end
 		local e = ctx.Portas.porId[v.id]
 		return v.semFolha == true or (e ~= nil and not e.trancada)
@@ -241,10 +241,10 @@ function Monstro.criar(ctx)
 	end
 
 	-- aparições ---------------------------------------------------------------------------------------------------------------
-	--- o diretor quer que ele apareça no fundo do corredor para o jogador id; vale por s segundos, até ninguém estar olhando
-	function S.pedirFundo(id, s)
+	--- o diretor quer que ele apareça no fundo do corredor para o jogador id; vale por s segundos, até ninguém estar olhando; so = id de um D.FUNDOS
+	function S.pedirFundo(id, s, so)
 		if S.fundo or not CALMO[S.ia.estado] then return false end
-		S.fundo = { id = id, ate = ctx.agora() + (s or 9) }
+		S.fundo = { id = id, ate = ctx.agora() + (s or 9), so = so }
 		return true
 	end
 	local function tentarFundo(alvos, agora)
@@ -258,9 +258,9 @@ function Monstro.criar(ctx)
 		if not alvo or visivel(S.pos + Vector3.new(0, 6, 0), alvos) then return false end
 		local alc = S.alcance()
 		for _, p in ipairs(S.fundos) do
-			local cab = p.pos + Vector3.new(0, 7, 0)
+			local cab = p.pos + Vector3.new(0, p.olho, 0)
 			local d = (p.pos - alvo.pos).Magnitude
-			if alc[p.sala] and d >= C.FUNDO.MIN and d <= C.FUNDO.MAX and distMin(p.pos, alvos) >= C.FUNDO.MIN and math.abs(p.pos.Y - alvo.pos.Y) < 9 and ctx.linha(alvo.olho, cab)
+			if (not f.so or f.so == p.id) and alc[p.sala] and d >= C.FUNDO.MIN and d <= C.FUNDO.MAX and distMin(p.pos, alvos) >= C.FUNDO.MIN and math.abs(p.pos.Y - alvo.pos.Y) < 9 and ctx.linha(alvo.olho, cab)
 				and not Percepcao.olhando(alvos, cab, 0.5, ctx.linha) then
 				S.fundo = nil
 				limpar()

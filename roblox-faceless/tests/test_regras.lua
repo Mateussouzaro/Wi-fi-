@@ -10,17 +10,19 @@ local Inv = require(SHARED.Inventario)
 local CC = Config.CAPITULO
 
 -- capítulo: do começo ao fim, com 1 a 4 jogadores e muitos sorteios
-local quartos, chaves, codigos = {}, {}, {}
+local quartos, chaves, codigos, DE = {}, {}, {}, {}
+for _, z in ipairs(D.ZONAS) do for _, s in ipairs(z.salas) do DE[s] = z.id end end
 for s = 1, 200 do
 	local n = s % 4 + 1
 	local c = Cap.novo(D, CC, n, RNG(s))
 	check(c.codigo[3] == n + 1, "saem um a mais do que entraram")
-	check(c.codigo[1] >= 1 and c.codigo[1] <= 9 and D.FUSIVEIS["q10" .. c.codigo[2]] ~= nil, "código possível")
-	local vistos = {}
-	for _, f in ipairs(c.fusiveis) do
-		check(not vistos[f.quarto] and D.FUSIVEIS[f.quarto][f.ponto] ~= nil, "fusíveis em quartos diferentes e pontos que existem")
-		vistos[f.quarto], quartos[f.quarto] = true, true
+	check(c.codigo[1] >= 1 and c.codigo[1] <= 9 and DE["q10" .. c.codigo[2]] == "andar", "código possível, com o número de um quarto")
+	check(#c.fusiveis == #D.ZONAS, "um fusível por zona")
+	for i, f in ipairs(c.fusiveis) do
+		check(f.zona == D.ZONAS[i].id and DE[f.quarto] == f.zona and D.FUSIVEIS[f.quarto][f.ponto] ~= nil, "cada fusível na zona dele e num ponto que existe")
+		quartos[f.quarto] = true
 	end
+	check(table.concat(Cap.faltam(c), ",") == "andar,cozinha,subsolo" and Cap.resumo(c, CC).faltam == nil, "faltam as três zonas; antes da energia ninguém é avisado")
 	chaves[c.chave.ponto] = true
 	codigos[table.concat(c.codigo)] = true
 	-- nada fora de ordem
@@ -29,9 +31,10 @@ for s = 1, 200 do
 	check(Cap.gerador(c, 1) == "ligou" and select(2, Cap.gerador(c, 1)) == "ja" and Cap.gerador(c, 9) == nil, "gerador uma vez só")
 	check(Cap.pegarFusivel(c, 1, 11) == "fusivel", "fusível pode ser achado antes da luz")
 	check(Cap.gerador(c, 2) == "fusiveis", "dois geradores: a luz volta")
+	check(table.concat(Cap.resumo(c, CC).faltam, ",") == "cozinha,subsolo", "o resumo diz as zonas que faltam, sem a do fusível já achado")
 	check(Cap.pegarFusivel(c, 1, 12) == nil and Cap.pegarFusivel(c, 2, 12) and Cap.pegarFusivel(c, 3, 12), "cada fusível é de quem pegou")
 	check(Cap.comigo(c, 12) == 2, "dois no bolso")
-	check(#Cap.largar(c, 12, "chao") == 2 and Cap.comigo(c, 12) == 0 and Cap.pegarFusivel(c, 2, 11) and Cap.pegarFusivel(c, 3, 11), "quem cai de vez larga e outro pega")
+	check(#Cap.largar(c, 12, "chao") == 2 and table.concat(Cap.faltam(c), ",") == "chao,chao" and Cap.comigo(c, 12) == 0 and Cap.pegarFusivel(c, 2, 11) and Cap.pegarFusivel(c, 3, 11), "quem cai de vez larga e outro pega")
 	local q, etapa = Cap.colocarFusiveis(c, 11)
 	check(q == 3 and etapa == "gravacoes", "três na caixa abrem a segurança")
 	for i = 1, 3 do
@@ -59,7 +62,8 @@ local nq, nk, nc = 0, 0, 0
 for _ in pairs(quartos) do nq = nq + 1 end
 for _ in pairs(chaves) do nk = nk + 1 end
 for _ in pairs(codigos) do nc = nc + 1 end
-check(nq == 6 and nk == #D.CHAVE and nc > 60, "sorteio usa todos os quartos, todos os lugares da chave e muitos códigos (" .. nc .. ")")
+for _ in pairs(DE) do nq = nq - 1 end
+check(nq == 0 and nk == #D.CHAVE and nc > 60, "sorteio usa todos os cômodos das zonas, todos os lugares da chave e muitos códigos (" .. nc .. ")")
 
 -- rodada
 local function rodada(ids, chegam)

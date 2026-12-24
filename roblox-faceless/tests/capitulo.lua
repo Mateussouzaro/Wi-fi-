@@ -107,7 +107,18 @@ return function(N)
 	limpo("nos geradores")
 
 	-- 3. fusíveis
-	for i = 1, 3 do usarEu("Fusivel" .. i, "pegar") end
+	JOGAR(6, function() return VEJO(L("leg_fusiveis")) ~= nil end)
+	check(VEJO(L("leg_fusiveis")) ~= nil, "a legenda diz as três zonas dos fusíveis")
+	local zonas = { L("zona_andar"), L("zona_cozinha"), L("zona_subsolo") }
+	check(VEJO(L("obj_fusiveis", { a = 0, b = 3, f = table.concat(zonas, "\n") })) ~= nil, "o objetivo diz onde falta procurar")
+	for i = 1, 3 do
+		local movel = MOVEL_DO(i)
+		if movel then usarEu(movel, R.itens.fixos[movel].abre.grupos and "abrir" or "procurar") end
+		usarEu("Fusivel" .. i, "pegar")
+		table.remove(zonas, 1)
+		JOGAR(0.2)
+		check(i == 3 or VEJO(L("obj_fusiveis", { a = i, b = 3, f = table.concat(zonas, "\n") })) ~= nil, "achou o fusível " .. i .. ": a zona dele sai da lista")
+	end
 	JOGAR(0.3)
 	check(VEJO(L("obj_caixa", { a = 0, b = 3 })) ~= nil, "objetivo vira a caixa de fusíveis")
 	usarEu("caixa", "colocar")

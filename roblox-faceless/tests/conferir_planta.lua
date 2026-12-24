@@ -20,7 +20,9 @@ end
 local grau, viz = {}, {}
 for _, v in ipairs(P.vaos) do
 	local a, b, n = Planta.salasDoVao(v)
-	if v.fora or v.tipo == "janela" then
+	if v.passa then -- janela de passar pratos: vê-se de uma sala à outra, mas não é saída de nenhuma
+		check(n == 2 and v.tipo == "janela" and not v.porta, v.id .. ": janela entre duas salas (" .. n .. ")")
+	elseif v.fora or v.tipo == "janela" then
 		check(n == 1, v.id .. ": dá para fora de uma sala só (" .. n .. ")")
 	else
 		check(n == 2, v.id .. ": une duas salas (" .. n .. ")")
@@ -138,7 +140,7 @@ end
 for i, A in ipairs(solidos) do
 	for j = i + 1, #solidos do
 		local B = solidos[j]
-		if A[1].amb == B[1].amb and A[3] < B[4] - 0.05 and B[3] < A[4] - 0.05 then
+		if A[1].amb == B[1].amb and A[1].volta ~= B[1] and B[1].volta ~= A[1] and A[3] < B[4] - 0.05 and B[3] < A[4] - 0.05 then -- a cadeira entra debaixo da toalha da mesa dela
 			check(not cruza(A[2], B[2], 0.05), string.format("%s (%.0f,%.0f) e %s (%.0f,%.0f) sem se sobrepor em %s", A[1].chave, A[1].x, A[1].z, B[1].chave, B[1].x, B[1].z, A[1].amb))
 		end
 	end

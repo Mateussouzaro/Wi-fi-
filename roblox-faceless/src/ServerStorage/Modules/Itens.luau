@@ -1,5 +1,5 @@
 -- Itens: o que se pega e o que se usa no Capítulo 1 (Story: FACELESS-SISTEMAS): chave, fusíveis, baterias, documentos, geradores, caixa de
--- fusíveis, gravador, teclado, alavanca, telefones. Só cria peças e botões; quem decide se vale é Modules/Roteiro, por aoUsar(plr, tipo, i).
+-- fusíveis, gravador, teclado, alavanca, telefones, móveis de procurar dentro. Só cria peças e botões; quem decide se vale é Modules/Roteiro, por aoUsar(plr, tipo, i).
 local Itens = {}
 local CollectionService = game:GetService("CollectionService")
 local Shared = game:GetService("ReplicatedStorage").Shared
@@ -32,14 +32,27 @@ function Itens.criar(H, aoUsar)
 		I.soltos[id] = { modelo = m, pos = pos }
 		return m
 	end
+	--- id do móvel ainda fechado (D.ABRIR) em que o ponto está, ou nil
+	function I.fechado(p) return p.dentro and I.fixos[p.dentro] and not I.fixos[p.dentro].aberto and p.dentro or nil end
+	--- cria já, ou só quando abrirem o móvel
+	local function guardar(p, fn)
+		local a = I.fechado(p)
+		if a then table.insert(I.fixos[a].guarda, fn) else fn() end
+	end
 	--- a chave de serviço no ponto sorteado
 	function I.chave(ponto) pegavel("Chave", "chave", Itens.lugar(D.CHAVE[ponto]), 0.6, "chave", "chave", 1, CI.CHAVE) end
-	--- fusível i em pos (ou no ponto do quarto)
-	function I.fusivel(i, f) pegavel("Fusivel" .. i, "fusivel", f.pos or Itens.lugar(D.FUSIVEIS[f.quarto][f.ponto]), i * 1.7, "fusivel", "fusivel", i, CI.FUSIVEL) end
+	--- fusível i em pos (ou no ponto do cômodo)
+	function I.fusivel(i, f)
+		local p = f.pos and {} or D.FUSIVEIS[f.quarto][f.ponto]
+		guardar(p, function() pegavel("Fusivel" .. i, "fusivel", f.pos or Itens.lugar(p), i * 1.7, "fusivel", "fusivel", i, CI.FUSIVEL) end)
+	end
 	--- n baterias em lugares sorteados
 	function I.baterias(n, rng)
 		local l = table.clone(D.BATERIAS)
-		for i = 1, math.min(n, #l) do pegavel("Bateria" .. i, "bateria", Itens.lugar(table.remove(l, math.floor(rng() * #l) + 1)), i * 2.3, "bateria", "bateria", i, CI.FUSIVEL) end
+		for i = 1, math.min(n, #l) do
+			local p = table.remove(l, math.floor(rng() * #l) + 1)
+			guardar(p, function() pegavel("Bateria" .. i, "bateria", Itens.lugar(p), i * 2.3, "bateria", "bateria", i, CI.FUSIVEL) end)
+		end
 	end
 	function I.onde(id) return I.soltos[id] and I.soltos[id].pos end
 	function I.remover(id)
@@ -56,7 +69,7 @@ function Itens.criar(H, aoUsar)
 		local a = Prompts.ancora(it.modelo:GetPivot() * CFrame.new(desloc), pasta, "Uso_" .. nome)
 		local p = Prompts.criar(a, o)
 		p.Enabled = o.ligado == true
-		I.fixos[nome] = { modelo = it.modelo, ancora = a, prompt = p, pos = a.Position, dado = it.dado }
+		I.fixos[nome] = { modelo = it.modelo, ancora = a, prompt = p, pos = a.Position, dado = it.dado, sempre = o.ligado == true }
 		return I.fixos[nome]
 	end
 	for i = 1, Config.CAPITULO.GERADORES do
@@ -68,6 +81,24 @@ function Itens.criar(H, aoUsar)
 	fixo("alavanca", "alavanca", Vector3.new(0, 3.4, -0.9), { acao = "segurar", objeto = "alavanca", segurar = CI.ALAVANCA, dist = 7.5, fn = function(plr) aoUsar(plr, "alavanca", 1) end })
 	fixo("telefone", "telefone_corredor", Vector3.new(0, 1, -0.5), { acao = "atender", objeto = "telefone", segurar = 0, dist = 7, ligado = true, fn = function(plr) aoUsar(plr, "telefone", 1) end })
 	fixo("relogio", "relogio", Vector3.new(0, 6, -1.4), { acao = "examinar", objeto = "relogio", segurar = 0, dist = 7, ligado = true, fn = function(plr) aoUsar(plr, "relogio", 1) end })
+	fixo("tampa", "banquete", Vector3.new(6.75, 4.3, 0), { acao = "levantar", objeto = "tampa", segurar = CI.MOVEL, dist = 7, ligado = true, fn = function(plr) aoUsar(plr, "tampa", 1) end })
+	if H.itens.banquete then -- o 13º prato: um rosto de gesso deitado debaixo da tampa
+		Modelos.criar("mascara_gesso", H.itens.banquete.modelo:GetPivot() * CFrame.new(6.75, 3.38, -0.47) * CFrame.Angles(math.rad(90), 0, 0), pasta, { nome = "RostoServido", esc = 0.55 })
+	end
+	for _, a in ipairs(D.ABRIR or {}) do
+		local f = fixo(a.id, a.em, Vector3.new(a.botao[1], a.botao[2], a.botao[3]), { acao = a.grupos and "abrir" or "procurar", objeto = a.objeto, segurar = CI.MOVEL, dist = 7, ligado = true, fn = function(plr) aoUsar(plr, "movel", a.id) end })
+		if f then f.abre, f.guarda, f.aberto = a, {}, false end
+	end
+	--- abre um móvel de procurar: aparece o que estava dentro -> quantas coisas
+	function I.abrir(id)
+		local f = I.fixos[id]
+		f.aberto, f.prompt.Enabled = true, false
+		for _, g in ipairs(f.abre.grupos or {}) do Modelos.mover(f.modelo, g, 1, 1.1) end
+		local l = f.guarda
+		f.guarda = {}
+		for _, fn in ipairs(l) do fn() end
+		return #l
+	end
 	I.docs = {}
 	for id in pairs(H.itens) do
 		if id:sub(1, 4) == "doc_" then
@@ -90,10 +121,17 @@ function Itens.criar(H, aoUsar)
 			end
 		end
 	end
-	--- recolhe tudo que é da partida (as coisas fixas ficam)
+	--- recolhe tudo que é da partida; as coisas fixas ficam, com o botão e as portas como no começo
 	function I.limpar()
 		for id in pairs(table.clone(I.soltos)) do I.remover(id) end
 		I.encaixar(0)
+		for _, f in pairs(I.fixos) do
+			f.prompt.Enabled = f.sempre
+			if f.abre then
+				f.aberto, f.guarda = false, {}
+				for _, g in ipairs(f.abre.grupos or {}) do Modelos.mover(f.modelo, g, 0, 0.2) end
+			end
+		end
 	end
 	return I
 end

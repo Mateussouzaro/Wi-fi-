@@ -26,10 +26,10 @@ Config.RESPIRAR = { AR_S = 7, VOLTA_S = 8, MIN = 0.3, AVISO = 1.1, DURACAO = { 2
 
 Config.INVENTARIO = { BATERIAS = 3, FUSIVEIS = 3 } -- quanto cabe
 
-Config.INTERAGIR = { DIST = 11, CHAVE = 0.3, GERADOR = 3.2, FUSIVEL = 0.35, COLOCAR = 0.8, GRAVACAO = 0.4, ALAVANCA = 0.2, DOC = 0.2, LIMITE = 25 } -- s segurando; ações/s aceitas
+Config.INTERAGIR = { DIST = 11, CHAVE = 0.3, GERADOR = 3.2, FUSIVEL = 0.35, COLOCAR = 0.8, GRAVACAO = 0.4, ALAVANCA = 0.2, DOC = 0.2, MOVEL = 0.5, LIMITE = 25 } -- s segurando; ações/s aceitas
 
 Config.CAPITULO = {
-	GERADORES = 2, FUSIVEIS = 3, GRAVACOES = 3, CODIGO = 3,
+	GERADORES = 2, GRAVACOES = 3, CODIGO = 3, -- fusíveis: um por zona de HotelDados.ZONAS
 	GRAVACAO_S = 9, -- duração de cada fita na tela
 	ELEVADOR_ESPERA = 12, -- s depois do código até a cabine descer (ou logo que todos os vivos entrarem)
 	ELEVADOR_FECHA = 1.6, ELEVADOR_DESCE = 7, ELEVADOR_VOLTA = 9, -- s: grade fechando, descida, até a cabine voltar para quem ficou
@@ -43,9 +43,9 @@ Config.CAPITULO = {
 -- dificuldade: multiplicadores sobre os números daqui
 -- imita = no saguão o reflexo falso também pisca a lanterna, só que tarde demais
 Config.DIFICULDADES = {
-	hospede = { ordem = 1, vel = 0.92, audicao = 0.85, visao = 0.85, dano = 50, bateria = 0.8, baterias = 9, busca = 0.75, recompensa = 1 },
-	insone = { ordem = 2, vel = 1, audicao = 1, visao = 1, dano = 60, bateria = 1, baterias = 7, busca = 1, recompensa = 1.5 },
-	pesadelo = { ordem = 3, vel = 1.08, audicao = 1.2, visao = 1.15, dano = 100, bateria = 1.25, baterias = 4, busca = 1.25, recompensa = 2.2, imita = true },
+	hospede = { ordem = 1, vel = 0.92, audicao = 0.85, visao = 0.85, dano = 50, bateria = 0.8, baterias = 12, busca = 0.75, recompensa = 1 },
+	insone = { ordem = 2, vel = 1, audicao = 1, visao = 1, dano = 60, bateria = 1, baterias = 9, busca = 1, recompensa = 1.5 },
+	pesadelo = { ordem = 3, vel = 1.08, audicao = 1.2, visao = 1.15, dano = 100, bateria = 1.25, baterias = 6, busca = 1.25, recompensa = 2.2, imita = true },
 }
 Config.DIFICULDADE_PADRAO = "hospede"
 
@@ -53,7 +53,7 @@ Config.MONSTRO = {
 	TICK = 0.1, ALTURA = 10, GIRO = 5.5,
 	VEL = { OCULTO = 0, IDLE = 0, PATROL = 7, INVESTIGATE = 9.5, CHASE = 15.6, SEARCH = 8, RETURN = 8.5, FINGIR = 7, FUNDO = 0, ESPIAR = 0, RASTEJAR = 3.2, ARRANQUE = 20 },
 	VISAO = { ALCANCE = 52, ALCANCE_LANTERNA = 86, AGACHADO = 0.6, ANGULO = 116, PERTO = 6.5, LANTERNA_360 = 20, TAXA = 1.5, TAXA_LANTERNA = 1.7, TAXA_CORRENDO = 1.35, ESQUECER = 0.35, INVESTIGAR = 0.35, ALTURA_OLHO = 7.4 },
-	AUDICAO = { ANDAR = 11, CORRER = 40, AGACHADO = 0, PULO = 20, PORTA = 24, PORTA_QUIETA = 8, ITEM = 14, GERADOR = 120, TECLADO = 80, ELEVADOR = 200, PORTAO = 200, ALARME = 160, ESCONDERIJO = 18, REVIVER = 16, PAREDE = 0.6, ANDAR_DIFERENTE = 0.55, SALA_ALTURA = 8 },
+	AUDICAO = { ANDAR = 11, CORRER = 40, AGACHADO = 0, PULO = 20, PORTA = 24, PORTA_QUIETA = 8, ITEM = 14, GERADOR = 120, TECLADO = 80, ELEVADOR = 200, PORTAO = 200, ALARME = 160, PANELA = 46, ESCONDERIJO = 18, REVIVER = 16, PAREDE = 0.6, ANDAR_DIFERENTE = 0.55, SALA_ALTURA = 8 },
 	-- PEGAR_LADO: braço esticado por cima do móvel, só quando não cabe onde a pessoa está. RENTE: quem some de vista a menos de DIST dele não o
 	-- engana: na mesma sala ele ouve onde está (até PERDER), em outra só por S segundos
 	PERDER = 3.4, PEGAR = 4.4, PEGAR_LADO = 7.6, RENTE = { DIST = 9, S = 1 }, PEGAR_PAUSA = 2.6, REACAO = 0.35, IDLE = { 2, 4.5 }, INVESTIGAR_OLHAR = 3.2,
@@ -88,10 +88,19 @@ Config.DIRETOR = {
 	PESOS = { DIST = 38, PERSEGUICAO = 34, VISTO = 12, SOZINHO = 10, PROGRESSO = 16, SEM_EVENTO = 12 }, PERTO = 12, LONGE = 90, SEM_EVENTO_MAX = 90,
 	SUBIR = 0.8, DESCER = 0.12, CALMA = { 24, 40 }, CALMA_FIM = { 10, 18 }, TENSAO_MAX = { 70, 40 }, LIMIAR_PICO = { 68, 50 }, PICO = 10, ALIVIO = { 14, 22 },
 	EVENTO = { 11, 18 }, EVENTO_FIM = { 6, 10 }, RECARGA_GLOBAL = 4,
-	RECARGA = { luzes = 24, fundo = 55, telefone = 80, porta = 26, passos = 24, elevador = 60, batidas = 34, tv = 45, sussurro = 22, gerador = 70, carro = 600, espiar = 50, passagem = 110 },
-	PESOS_EVENTO = { luzes = 3, fundo = 3, telefone = 2, porta = 3, passos = 3, elevador = 1, batidas = 2, tv = 1, sussurro = 3, gerador = 1, carro = 6, espiar = 4, passagem = 3 },
+	RECARGA = { luzes = 24, fundo = 55, telefone = 80, porta = 26, passos = 24, elevador = 60, batidas = 34, tv = 45, sussurro = 22, gerador = 70, carro = 600, espiar = 50, passagem = 110,
+		panelas = 70, monta_carga = 150, lavadora = 120, lencois = 90, cozinha = 80, cadeira = 60, piano = 95 },
+	PESOS_EVENTO = { luzes = 3, fundo = 3, telefone = 2, porta = 3, passos = 3, elevador = 1, batidas = 2, tv = 1, sussurro = 3, gerador = 1, carro = 6, espiar = 4, passagem = 3,
+		panelas = 3, monta_carga = 4, lavadora = 4, lencois = 6, cozinha = 5, cadeira = 5, piano = 2 }, -- estes só com alguém no cômodo
 	ALARME_S = 7, -- quanto o alarme do carro toca
 	MIN_JOGADOR = 30, -- s de partida antes da primeira aparição
+	-- restaurante, cozinha e lavanderia. MONTA: s subindo e s com a folha aberta. VULTO: a silhueta atrás do lençol (studs de quem vê, studs atrás do pano, s até
+	-- sumir). CADEIRA: studs que ela se afasta da mesa, distância mínima de quem está na sala. JANTAR: studs da porta em que as vozes começam, da mesa em que calam
+	COMODOS = {
+		PANELA_CAI = 0.25, MONTA = { SOBE = 6.5, ABERTA = 9 }, LAVADORAS = { "lavadora_1", "lavadora_3" }, LAVA_S = 11, VULTO = { DIST = { 7, 28 }, ATRAS = 1.5, S = 10 },
+		CADEIRA = { AFASTA = 1.3, LONGE = 7 }, PIANO = { ALCANCE = 90, S = 1.5 },
+		JANTAR = { PORTA = 9, MESA = 8, S = { 4, 6 }, ALCANCE = 60, MESAS = { "mesa_1", "mesa_2", "mesa_3", "mesa_4", "banquete" } },
+	},
 }
 
 Config.VOZ = { HZ = 5, PISO = 0.012, NIVEIS = { 0.03, 0.09, 0.2 }, RAIO = { 12, 26, 42 } } -- só um nível 0-3 sai do aparelho, nunca áudio
@@ -101,14 +110,14 @@ Config.SALAS = { MAX = 4, MIN = 1, CONTAGEM = 30, ENTROU = 10, CHEIA = 5, JA = 3
 -- CABINE = meia largura e profundidade (a partir do centro da cabine) que contam como estar dentro; FOLGA = quanto além disso para contar que saiu
 Config.LOBBY = { MAX = 10, ANDAR = 14, CABINE = { 3.8, 3.4 }, FOLGA = 0.7, GRADE_S = 1.1, AMIZADE_S = 60, DECALQUES = { DENSIDADE = 0.16, PISO = 0.1, TETO = 0.12, HISTORIA = { hall = { "mao_1" } } } }
 
-Config.RECOMPENSA = { FUGA = 25, OBJETIVO = 3, DOC = 2, DERROTA = 4, TEMPO = { ATE = 900, BONUS = 10 }, SEM_CAIR = 8, IMITACAO = 10 }
+Config.RECOMPENSA = { FUGA = 25, OBJETIVO = 3, DOC = 2, DERROTA = 4, TEMPO = { ATE = 1500, BONUS = 10 }, SEM_CAIR = 8, IMITACAO = 10 }
 Config.DADOS = { LOJA = "FacelessJogador_v1", TENTATIVAS = 4, ESPERA = 1.5, AUTO = 120 }
 
 -- decalques e detalhes: marcas por 10 studs de parede, por 100 studs² de piso e de teto; HISTORIA = pistas com lugar garantido
 Config.DECALQUES = {
 	DENSIDADE = 0.55, PISO = 0.35, TETO = 0.45,
 	HISTORIA = { q107 = { "arranhoes_1", "arranhoes_2" }, q107h = { "maos_arrastadas" }, corredor_b = { "mao_1", "arranhoes_2", "pegadas" }, tecnico_b = { "maos_arrastadas", "pegadas" }, escada_servico = { "mao_1" }, q103 = { "mao_1" },
-		emerg_patamar = { "maos_arrastadas" }, porao = { "arranhoes_1" }, estacionamento = { "pegadas" }, q108 = { "arranhoes_1" } },
+		emerg_patamar = { "maos_arrastadas" }, porao = { "arranhoes_1" }, restaurante = { "mao_1" }, cozinha = { "arranhoes_2", "mao_1" }, lavanderia = { "maos_arrastadas", "pegadas" }, estacionamento = { "pegadas" }, q108 = { "arranhoes_1" } },
 }
 Config.ESTRAGO = { B = 0.16, C = 0.04 } -- fração dos módulos de parede danificados (quando a malha existe)
 
@@ -122,6 +131,10 @@ Config.CAMERA = {
 	OLHAR = { MOUSE = 0.0042, TOQUE = 0.0075, CONTROLE = 1.9, HZ = 6 }, -- rad por px, rad por px, rad/s; envios por s da direção do olhar
 	PAREDE = 0.45, -- terceira pessoa: distância que a câmera guarda da parede
 }
+
+-- lençóis do varal (Comodos): quanto cada um cede para quem passa, a que distância do pano; VULTO = a silhueta atrás dele: s até se formar, ângulo (graus) e s de
+-- lanterna que a apagam, distância mínima do pano e quanto dá para ver de lado sem achar o truque
+Config.VARAL = { FORCA = 0.95, PERTO = 1.7, HZ = 15, CADA = 0.7, VULTO = { FORMA = 0.9, ANGULO = 15, LUZ_S = 0.18, ALCANCE = 44, PERTO = 3, LADO = 1.5, FUNDO = 0.88, SOMBRA = 0.3 } }
 
 -- mão com a lanterna em primeira pessoa (studs, a partir da câmera) e passos; recolhe quando a parede está a menos de RECOLHE
 Config.MAO = { POS = { 0.62, -0.62, -1.15 }, GUARDADA = { 0.2, -1.1, 0.35 }, LARGURA = 0.5, LANTERNA = 0.6, RECOLHE = 2.5, SOBE = 7, ATRASO = 16, MIRA = 26, SEGUE = 20 }
@@ -146,13 +159,15 @@ Config.ABERTURA = {
 -- som: quantos tocam ao mesmo tempo, abafado atrás de parede, camadas de fundo por zona (multiplicam o volume da tabela Sons) e sons ao longe
 Config.SOM = {
 	MAX = { toque = 24, mesa = 40 }, MIN_DIST = 7, VARIA = 0.04, PAREDE = { GRAVE = 0, MEDIO = -5, AGUDO = -14, VOLUME = 0.7, CADA = 0.25 },
-	REDUZIDO = { MESTRE = 0.6, SUSTO = 0.5 }, COMPRESSOR = { LIMIAR = -14, RAZAO = 6, ATAQUE = 0.005, SOLTA = 0.15 }, SUSTOS_FORTES = 2, ZUMBIDOS = 4,
+	REDUZIDO = { MESTRE = 0.6, SUSTO = 0.5 }, COMPRESSOR = { LIMIAR = -14, RAZAO = 6, ATAQUE = 0.005, SOLTA = 0.15 }, SUSTOS_FORTES = 2, ZUMBIDOS = 4, LOUCA = { DIST = 15, CADA = { 6, 11 } },
 	LONGE = { ESPERA = { 18, 50 }, DIST = { 24, 60 } }, TENSAO = { LONGE = 62, PERTO = 14 }, CORACAO = { DIST = 42, VEL = { 0.75, 1.35 } }, CACA_DIST = 90, FOLEGO = 22,
 	ZONAS = {
 		saguao = { reverb = "Hallway", fundo = "ambiente_hotel", chuva = 1, vento = 0, longe = { predio = 5, janela = 2, tubo_geme = 1 } },
 		corredor = { reverb = "CarpettedHallway", fundo = "ambiente_hotel", chuva = 0.4, vento = 0, longe = { predio = 6, carrinho = 1.5, tubo_geme = 1.5, socos_porta = 1 } },
 		quarto = { reverb = "LivingRoom", fundo = "ambiente_quarto", chuva = 0.6, vento = 0, longe = { predio = 5, janela = 3, tabua = 1 } },
 		banheiro = { reverb = "Bathroom", fundo = "ambiente_quarto", chuva = 0.25, vento = 0, longe = { gota = 6, tubo_geme = 3, predio = 1 } },
+		salao = { reverb = "LivingRoom", fundo = "ambiente_hotel", chuva = 0.8, vento = 0, longe = { predio = 5, janela = 3, tabua = 2 } },
+		cozinha = { reverb = "StoneRoom", fundo = "ambiente_hotel", chuva = 0.2, vento = 0, longe = { gota = 5, tubo_geme = 3, metal_longe = 1 } },
 		escada = { reverb = "StoneCorridor", fundo = "ambiente_subsolo", chuva = 0.1, vento = 0.7, longe = { metal_longe = 3, predio = 2, tubo_geme = 2 } },
 		subsolo = { reverb = "StoneCorridor", fundo = "ambiente_subsolo", chuva = 0, vento = 0.2, longe = { metal_longe = 4, tubo_geme = 4, gota = 3 } },
 		garagem = { reverb = "ParkingLot", fundo = "ambiente_subsolo", chuva = 0.25, vento = 1, longe = { metal_longe = 5, gota = 2, tubo_geme = 1 } },

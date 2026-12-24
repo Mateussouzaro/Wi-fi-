@@ -1,6 +1,6 @@
 -- LuzDados: que luz cada peça do kit tem (Story: FACELESS-SISTEMAS). parte = grupo que acende; circuito = nil usa o do ambiente.
 -- Circuitos: terreo, andar, subsolo, seguranca, garagem, elevador (ligados pelo capítulo); emergencia (só acesa com a energia do lugar
--- desligada); sempre (vela, luar, fornalha); carro (só com o alarme daquele carro disparado, atributo Alarme do modelo). O cliente (LuzesCliente) acende, faz piscar e escolhe as sombras.
+-- desligada); sempre (vela, luar, fornalha); carro (só com o alarme daquele carro disparado, atributo Alarme do modelo); ligada (atributo Ligada do modelo). O cliente (LuzesCliente) acende, faz piscar e escolhe as sombras.
 local C = Color3.fromRGB
 -- cor = a da luz; vidro = a da peça acesa (neon). A tela do Roblox satura: a luz 255,180,94 da versão 12 deixou o mármore laranja vivo e a cúpula
 -- amarelo-limão nos prints do dono. Por isso as luzes são quase brancas e o vidro é mais escuro e pálido do que se quer ver.
@@ -13,6 +13,7 @@ local CUPULA, LEITOSO = C(202, 160, 111), C(214, 184, 142)
 local L = {
 	arandela = { parte = "LuzCupula", halo = { tam = 7, forca = 0.7 }, alcance = 15, brilho = 0.3, cor = AMBAR, vidro = CUPULA, aneis = { { alcance = 8.5, brilho = 0.45 }, { alcance = 4.5, brilho = 0.5 } } },
 	lustre = { parte = "LuzVelas", halo = { tam = 18, forca = 0.42 }, alcance = 42, brilho = 0.3, cor = C(255, 210, 166), vidro = C(232, 194, 146), unica = true, dy = -6, sombra = true, aneis = { { alcance = 27, brilho = 0.5, cor = C(255, 203, 150) } } },
+	lustre_jantar = { parte = "LuzVelas", halo = { tam = 12, forca = 0.42 }, alcance = 34, brilho = 0.26, cor = C(255, 210, 166), vidro = C(232, 194, 146), unica = true, dy = -4, sombra = true, aneis = { { alcance = 21, brilho = 0.42, cor = C(255, 203, 150) } } },
 	luminaria_teto = { parte = "LuzVidro", halo = { tam = 9, forca = 0.5 }, alcance = 21, brilho = 0.16, cor = QUENTE, vidro = LEITOSO, sombra = true, aneis = { { alcance = 14, brilho = 0.26 } } },
 	lampada_tubular = { parte = "LuzTubo", halo = { tam = 10, forca = 0.42 }, alcance = 26, brilho = 0.18, cor = FRIA, vidro = C(186, 206, 194), unica = true, sombra = true, aneis = { { alcance = 15.5, brilho = 0.3 } } },
 	luz_emergencia = { parte = "LuzVidro", halo = { tam = 7, forca = 0.8 }, alcance = 16, brilho = 0.32, cor = C(255, 104, 80), vidro = C(208, 66, 48), unica = true, circuito = "emergencia", aneis = { { alcance = 9, brilho = 0.55 } } },
@@ -32,6 +33,8 @@ local L = {
 	gerador = { parte = "LuzPainel", semLuz = true, cor = C(200, 40, 30), cor2 = C(90, 230, 110), circuito = "estado" },
 	caixa_fusiveis = { parte = "LuzEstado", semLuz = true, cor = C(200, 40, 30), cor2 = C(90, 230, 110), circuito = "estado" },
 	alavanca_portao = { parte = "LuzEstado", semLuz = true, cor = C(200, 40, 30), cor2 = C(90, 230, 110), circuito = "estado" },
+	monta_carga = { parte = "LuzEstado", semLuz = true, cor = C(70, 26, 18), cor2 = C(240, 150, 60), circuito = "estado" },
+	lavadora_industrial = { parte = "LuzPainel", semLuz = true, cor = C(240, 170, 70), circuito = "ligada" }, secadora = { parte = "LuzPainel", semLuz = true, cor = C(200, 60, 40) }, calandra = { parte = "LuzPainel", semLuz = true, cor = C(200, 60, 40) },
 	poste_rua = { parte = "LuzVidro", halo = { tam = 14, forca = 0.5 }, alcance = 34, brilho = 1.9, cor = QUENTE, vidro = LEITOSO, circuito = "sempre", sombra = true },
 	letreiro_rua = { parte = "LuzNeon", halo = { tam = 24, forca = 0.4 }, alcance = 26, brilho = 1.7, cor = C(255, 78, 52), circuito = "sempre", unica = true, dy = 9, dz = -4 },
 	porta_seguranca = { parte = "LuzTranca", semLuz = true, cor = C(200, 40, 30), cor2 = C(90, 230, 110), circuito = "estado" },

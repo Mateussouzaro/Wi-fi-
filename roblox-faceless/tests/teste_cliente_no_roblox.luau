@@ -495,7 +495,11 @@ parte("capitulo", function() -- o capítulo inteiro com os recados de verdade do
 	usar(1, "gerador", 1, L.fixos.gerador1.pos)
 	usar(2, "gerador", 2, L.fixos.gerador2.pos)
 	ate(5, function() jogar(0.1) return etapa() == "fusiveis" end)
-	for i, f in ipairs(L.fusiveis) do usar(i % 2 + 1, "fusivel", i, f) end
+	for i, f in ipairs(L.fusiveis) do
+		local m = L.moveis[tostring(i)]
+		if m then usar(i % 2 + 1, "movel", m, L.fixos[m].pos) end
+		usar(i % 2 + 1, "fusivel", i, f)
+	end
 	usar(1, "caixa", 1, L.fixos.caixa.pos)
 	usar(2, "caixa", 1, L.fixos.caixa.pos)
 	for i = 1, 3 do

@@ -131,7 +131,6 @@ function Roteiro.criar(ctx)
 		S.itens.chave(S.cap.chave.ponto)
 		for i, f in ipairs(S.cap.fusiveis) do S.itens.fusivel(i, f) end
 		S.itens.baterias(dif.baterias, ctx.rng)
-		for nome in pairs(S.itens.fixos) do if nome ~= "telefone" and nome ~= "relogio" and nome:sub(1, 4) ~= "doc_" then S.itens.ligar(nome, false) end end
 		for _, nome in ipairs({ "gerador1", "gerador2", "caixa", "alavanca" }) do estadoPeca(nome, 0) end
 		for i = 1, CC.GERADORES do
 			local g = S.itens.fixos["gerador" .. i]
@@ -142,6 +141,7 @@ function Roteiro.criar(ctx)
 		end
 		if S.itens.fixos.caixa then Modelos.mover(S.itens.fixos.caixa.modelo, "Tampa", 0, 0.2) end
 		if S.itens.fixos.alavanca then Modelos.mover(S.itens.fixos.alavanca.modelo, "Haste", 0, 0.2) end
+		if S.itens.fixos.tampa then Modelos.mover(S.itens.fixos.tampa.modelo, "Tampa", 0, 0.2) end
 		if S.itens.fixos.relogio then S.itens.fixos.relogio.modelo:SetAttribute("Hora", S.cap.codigo[1]) end -- o relógio do saguão parou nesta hora
 		ctx.Portas.reiniciar()
 		grade("elev2", "cabine_t", "GradeFrente", false, 0.2)
@@ -262,6 +262,27 @@ function Roteiro.criar(ctx)
 			S.tocando = 0
 			f.modelo:SetAttribute("Tocando", false)
 			ctx.enviar(plr, { tipo = "fala", chave = tocava and ("tel_" .. (math.floor(ctx.rng() * 5) + 1)) or "tel_mudo", som = "telefone_fora", s = 5 })
+			return true
+		end,
+		movel = function(plr, id)
+			local f = S.itens.fixos[id]
+			if not f or not f.abre or not alcanca(plr, f.pos) then return false, "longe" end
+			if f.aberto then return false, "etapa" end
+			local n = S.itens.abrir(id)
+			ctx.evento({ tipo = "som3d", som = f.abre.som, pos = f.pos, alcance = 35 })
+			ctx.Jogadores.ruido(f.pos, AU.ITEM, "item")
+			if n == 0 then ctx.aviso(plr, "vazio") end
+			return true
+		end,
+		tampa = function(plr) -- uma vez por partida
+			local f = S.itens.fixos.tampa
+			if not f or not alcanca(plr, f.pos) then return false, "longe" end
+			if not f.prompt.Enabled then return false, "etapa" end
+			S.itens.ligar("tampa", false)
+			Modelos.mover(f.modelo, "Tampa", 1, 1.3)
+			ctx.evento({ tipo = "som3d", som = "tampa_prata", pos = f.pos, alcance = 25 })
+			ctx.Jogadores.ruido(f.pos, AU.ITEM, "item")
+			depois(1.2, function() ctx.enviar(plr, { tipo = "fala", chave = "tampa", s = 4.5 }) end)
 			return true
 		end,
 		relogio = function(plr)

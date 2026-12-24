@@ -262,8 +262,12 @@ parte("capitulo", function()
 	check("ele acorda", ate(5, function() return T:Invoke("monstro").oculto == false end))
 	check("2 geradores", usar(1, "gerador", 1, L.fixos.gerador1.pos) == true and usar(2, "gerador", 2, L.fixos.gerador2.pos) == true and ate(4, function() return etapa() == "fusiveis" end), etapa())
 	local ok = true
-	for i, f in ipairs(L.fusiveis) do ok = usar(i % 2 + 1, "fusivel", i, f) == true and ok end
-	check("3 fusíveis", ok)
+	for i, f in ipairs(L.fusiveis) do
+		local m = L.moveis[tostring(i)] -- fechado: abre a porta do móvel antes
+		if m then ok = usar(i % 2 + 1, "movel", m, L.fixos[m].pos) == true and ok end
+		ok = usar(i % 2 + 1, "fusivel", i, f) == true and ok
+	end
+	check("3 fusíveis, um em cada zona", ok and #L.fusiveis == 3, HttpService:JSONEncode(L.moveis))
 	check("4 caixa", usar(1, "caixa", 1, L.fixos.caixa.pos) ~= nil and usar(2, "caixa", 1, L.fixos.caixa.pos) ~= nil and etapa() == "gravacoes", etapa())
 	for i = 1, 3 do
 		usar(1, "gravador", 1, L.fixos.gravador.pos)

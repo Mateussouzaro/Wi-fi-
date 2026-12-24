@@ -1,7 +1,7 @@
 -- CameraControle: o ÚNICO dono da câmera (Story: FACELESS-SISTEMAS): CFrame, FieldOfView, CameraType, CameraMode, zoom, alvo e a altura de
 -- agachar. "FacelessLimpar" (antes da câmera do Roblox) tira os efeitos do quadro anterior; "FacelessCompor" (depois dela) decide qual câmera
 -- vale (Shared/Camera.decidir) e aplica os efeitos UMA vez, calculados do zero. Os outros módulos só pedem: tremer, tranco, cena, assistir, girar.
-local M = { fase = 0, vel = 0, peso = 0, qual = nil, dist = math.huge, tensao = 0, estadoDele = nil, efeitos = nil, ultima = nil }
+local M = { fase = 0, vel = 0, peso = 0, qual = nil, dist = math.huge, estadoDele = nil, efeitos = nil, ultima = nil }
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Shared = RS:WaitForChild("Shared")

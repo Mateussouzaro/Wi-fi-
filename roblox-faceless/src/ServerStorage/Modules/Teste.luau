@@ -1,6 +1,8 @@
 -- Teste: gancho do smoke real (Story: FACELESS-SISTEMAS). Só existe quando o Boot sobe com { teste = true }: uma BindableFunction no
 -- ServerStorage (clientes não alcançam) que cria jogadores FALSOS, move, usa botões do mundo e lê o estado. O jogo publicado não a tem.
 local Teste = {}
+local D = require(game:GetService("ReplicatedStorage").Shared.HotelDados)
+local Itens = require(script.Parent.Itens)
 
 function Teste.instalar(SS, H)
 	local ctx = H.ctx
@@ -49,7 +51,11 @@ function Teste.instalar(SS, H)
 	function C.lugares()
 		local cap, it = ctx.roteiro.cap, ctx.roteiro.itens
 		local r = { chave = it.onde("Chave"), fusiveis = {}, fixos = {}, codigo = cap.codigo, etapa = cap.etapa }
-		for i in ipairs(cap.fusiveis) do r.fusiveis[i] = it.onde("Fusivel" .. i) end
+		r.moveis = {} -- [i] = móvel fechado que é preciso abrir para o fusível i aparecer
+		for i, f in ipairs(cap.fusiveis) do
+			local p = D.FUSIVEIS[f.quarto][f.ponto]
+			r.fusiveis[i], r.moveis[tostring(i)] = it.onde("Fusivel" .. i) or Itens.lugar(p), not f.pos and it.fechado(p) or nil
+		end
 		for k, f in pairs(it.fixos) do r.fixos[k] = { pos = f.pos, ligado = f.prompt.Enabled } end
 		return r
 	end

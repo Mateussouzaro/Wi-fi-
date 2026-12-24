@@ -23,6 +23,7 @@ end
 ------------------------------------------------------------------------------------------------------------------- ambientes à vista
 local grupos, donos = {}, {} -- "sala" ou "salaA|salaB" -> grupo; objeto -> grupo
 local fila = {}
+local arts, movendo = {}, {} -- modelos com partes móveis; grupos em movimento
 local marcas = 3 -- nível dos decalques desta qualidade
 local function aplicar(o, some)
 	if o:IsA("LayerCollector") then
@@ -47,7 +48,9 @@ local ligados, folhas = nil, nil -- ambientes ligados ao meu por vãos livres; H
 local function deixaVer(v)
 	if not v.porta or v.porta:sub(1, 6) ~= "porta_" then return true end
 	local m = folhas:FindFirstChild("Porta_" .. v.id)
-	return m == nil or (m:GetAttribute("Folha") or 0) > 0 -- ainda não chegou: na dúvida, desenha
+	if m == nil or (m:GetAttribute("Folha") or 0) ~= 0 then return true end -- ainda não chegou: na dúvida, desenha
+	local g = arts[m] and arts[m].grupos.Folha
+	return g ~= nil and g.def.tipo == "mola" and math.abs(g.t) > 0.03 -- a de vaivém ainda balança depois de solta
 end
 --- este ambiente pode ser visto de onde a câmera está?
 function M.ve(id)
@@ -130,7 +133,6 @@ local function ambientes(agora)
 end
 
 ------------------------------------------------------------------------------------------------------------------- partes móveis
-local arts, movendo = {}, {}
 --- origem da peça como o servidor a colocou (Modules/Modelos grava o atributo)
 local function pivoDe(m) return m:GetAttribute("Pivo") or m:GetPivot() end
 local function colocar(a, g, t)
@@ -144,12 +146,33 @@ local function colocar(a, g, t)
 		end
 	end
 end
+--- dá um tranco numa mola (lençol, panelas): v = quanto, com sinal; ela balança até parar
+function M.empurrar(m, nome, v)
+	local a = arts[m]
+	local g = a and a.grupos[nome]
+	if not g or g.def.tipo ~= "mola" then return false end
+	g.v = math.clamp(g.v + v, -4, 4)
+	movendo[g] = a
+	return true
+end
 local function mudou(a, nome)
+	if nome == "Toque" then -- o servidor diz que alguma coisa mexeu nela
+		for n in pairs(a.grupos) do M.empurrar(a.m, n, (a.m:GetAttribute("Toque") % 2 == 0 and -1 or 1) * 2.6) end
+		return
+	elseif nome == "Ligada" then
+		for _, g in pairs(a.grupos) do
+			g.treme = g.def.treme ~= nil and a.m:GetAttribute("Ligada") == true
+			if g.def.treme then movendo[g] = a end
+		end
+		return
+	end
 	local g = a.grupos[nome]
 	if not g then return end
 	if nome == "Folha" then proximo = 0 end -- porta mexeu: o que está atrás aparece já neste quadro
 	if g.def.tipo == "roda" then
 		g.ligada = a.m:GetAttribute(nome) == true
+	elseif g.def.tipo == "mola" then
+		g.para = a.m:GetAttribute(nome) or 0
 	elseif g.def.tipo ~= "pendulo" then
 		g.de, g.para, g.ini, g.dur = g.t, a.m:GetAttribute(nome) or 0, os.clock(), math.max(0.05, a.m:GetAttribute(nome .. "_s") or 0.5)
 		if g.de == g.para then return end
@@ -162,19 +185,23 @@ local function parteNova(a, p)
 	if not g then return end
 	for _, x in ipairs(g.partes) do if x.p == p then return end end
 	table.insert(g.partes, { p = p, r = a.pivo:ToObjectSpace(p.CFrame), tam = p.Size })
-	if g.t and g.t > 0 and g.def.tipo ~= "roda" then colocar(a, g, g.t) end
+	if g.t and g.t ~= 0 and g.def.tipo ~= "roda" then colocar(a, g, g.t) end
 end
 local function artNova(m)
 	local defs = Art.DEFS[m:GetAttribute("Peca") or ""]
 	if not defs or arts[m] then return end
 	local a = { m = m, pivo = pivoDe(m), grupos = {} }
 	arts[m] = a
-	for nome, def in pairs(defs) do a.grupos[nome] = { def = def, partes = {}, t = (def.tipo ~= "roda" and def.tipo ~= "pendulo") and (m:GetAttribute(nome) or 0) or 0, vel = 0 } end
+	for nome, def in pairs(defs) do
+		local t = (def.tipo ~= "roda" and def.tipo ~= "pendulo") and (m:GetAttribute(nome) or 0) or 0
+		a.grupos[nome] = { def = def, partes = {}, t = t, vel = 0, v = 0, para = t }
+	end
 	for _, p in ipairs(m:GetChildren()) do parteNova(a, p) end
 	a.lig = { m.AttributeChanged:Connect(function(k) mudou(a, k) end), m.ChildAdded:Connect(function(p) parteNova(a, p) end) }
 	for nome, g in pairs(a.grupos) do
 		if g.def.tipo == "roda" then mudou(a, nome) elseif g.def.tipo == "pendulo" and m:GetAttribute("Hora") == nil then movendo[g] = a end
 	end
+	if m:GetAttribute("Ligada") then mudou(a, "Ligada") end
 end
 local function artSaiu(m)
 	local a = arts[m]
@@ -193,14 +220,18 @@ local function articular(dt, agora)
 			if not g.ligada and g.vel < 0.01 then movendo[g] = nil end
 		elseif tipo == "pendulo" then
 			if a.m:GetAttribute("Hora") ~= nil then movendo[g] = nil else colocar(a, g, agora) end
-		else
-			local k = (agora - g.ini) / g.dur
-			g.t = g.de + (g.para - g.de) * Art.suave(k)
-			if k >= 1 then
-				g.t = g.para
+		elseif tipo == "mola" then
+			g.t, g.v = Art.mola(g.def, g.t, g.v, g.para, dt)
+			if math.abs(g.t - g.para) < 0.002 and math.abs(g.v) < 0.015 then
+				g.t, g.v = g.para, 0
 				movendo[g] = nil
 			end
 			colocar(a, g, g.t)
+		else
+			local k = g.ini and (agora - g.ini) / g.dur or 1
+			g.t = g.ini and k < 1 and g.de + (g.para - g.de) * Art.suave(k) or g.para
+			if k >= 1 and not g.treme then movendo[g] = nil end
+			colocar(a, g, g.t + (g.treme and g.def.treme * math.abs(math.sin(agora * 37) * math.sin(agora * 5.3)) or 0))
 		end
 	end
 end
@@ -208,6 +239,12 @@ end
 function M.abertura(m, nome)
 	local a = arts[m]
 	return a and a.grupos[nome] and a.grupos[nome].t or nil
+end
+--- quanto a parte saiu do lugar de repouso, como CFrame do mundo (para prender alguma coisa nela)
+function M.saida(m, nome)
+	local a = arts[m]
+	local g = a and a.grupos[nome]
+	return g and a.pivo * Art.cf(g.def, g.t) * a.pivo:Inverse() or CFrame.new()
 end
 
 ------------------------------------------------------------------------------------------------------------------- relógio, itens, telas

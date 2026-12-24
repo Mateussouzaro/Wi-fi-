@@ -86,6 +86,12 @@ local function colocarBlocos(linhas, cf, pai, nome, tingir)
 end
 
 ------------------------------------------------------------------------------------------------------------ paredes
+--- fecha a parte de baixo de um módulo de porta usado como janela, na face do azulejo e do rodapé dele
+local function peitoril(w, dir)
+	local m, cf = Acab.PAREDES[w.acab], cfDe(w.x, w.y, w.z, w.rot)
+	Acab.vestir(parte("Peitoril", Vector3.new(5, 2.5, 0.62), cf * CFrame.new(0, 1.25, -0.31), dir, false), m.baixo)
+	Acab.vestir(parte("Peitoril", Vector3.new(5, 0.38, 0.66), cf * CFrame.new(0, 0.19, -0.33), dir, false), m.guarnicao == m.baixo and "concreto" or m.guarnicao)
+end
 local function paredes(P, H)
 	local i, n = 1, #P.paredes
 	local antes, linha = nil, nil
@@ -101,6 +107,7 @@ local function paredes(P, H)
 			if esta ~= linha then antes, linha = nil, esta end
 			antes = estrago(chave, i, { antes })
 			Modelos.criar(chave, cfDe(w.x, w.y, w.z, w.rot), dir, { e = antes, tingir = tingir })
+			if w.vao and w.vao.passa and w.tipo == "porta" then peitoril(w, dir) end
 			H.contagem.modulos = H.contagem.modulos + 1
 			i = i + 1
 		elseif w.tipo == "10" or w.tipo == "5" then
@@ -242,25 +249,18 @@ local function colisoes(P, H)
 		if c.tipo ~= "piso" and c.tipo ~= "teto" and c.tipo ~= "plataforma" then
 			local p = invisivel(parte(c.tipo == "movel" and "Movel" or "Parede", Vector3.new(c.sx, c.sy, c.sz), cfDe(c.x, c.y, c.z, c.rot), H.colisoes, true))
 			if c.tipo == "guarda" then p.CanQuery = false end -- guarda-corpo segura o corpo, mas não tapa a visão
+			if c.tipo == "pano" then p.CanCollide, p.Name = false, "Pano" end -- lençol tapa a visão, mas não segura ninguém
+			if c.item then
+				H.caixas[c.item] = H.caixas[c.item] or {}
+				table.insert(H.caixas[c.item], p)
+			end
 		end
 	end
 end
 
 ------------------------------------------------------------------------------------------------------------ vãos
--- armário de serviço atrás de uma boca de passagem, com o buraco por onde ele rasteja, no referencial da porta: { x0, x1, y0, y1, z0, z1 }
--- (a folha abre 100 graus para dentro: ocupa até x 3,2 e z 4,65)
-local BOCA = {
-	{ -3.6, 4.1, -0.5, 0, 0.4, 10.5 }, { -3.6, 4.1, 9, 9.5, 0.6, 5.7 }, { -3.6, -3, 0, 9, 0.6, 5.7 }, { 3.5, 4.1, 0, 9, 0.6, 5.7 },
-	{ -3, -2.1, 0, 9, 5.2, 5.7 }, { 2.1, 3.5, 0, 9, 5.2, 5.7 }, { -2.1, 2.1, 5.3, 9, 5.2, 5.7 },
-	{ -2.6, -2.1, 0, 5.3, 5.7, 10 }, { 2.1, 2.6, 0, 5.3, 5.7, 10 }, { -2.6, 2.6, 5.3, 5.8, 5.7, 10 }, { -2.6, 2.6, 0, 5.8, 10, 10.5 },
-}
-local function boca(cf, dir)
-	for _, b in ipairs(BOCA) do
-		local p = parte("Boca", Vector3.new(b[2] - b[1], b[4] - b[3], b[6] - b[5]), cf * CFrame.new((b[1] + b[2]) / 2, (b[3] + b[4]) / 2, (b[5] + b[6]) / 2), dir, false)
-		p.CanQuery = false
-		Acab.vestir(p, "concreto")
-	end
-end
+-- armário de serviço atrás de uma boca de passagem, com a parede arrombada e o túnel por onde ele rasteja (a folha abre 100 graus para dentro)
+local function boca(cf, dir) Modelos.criar("armario_boca", cf * CFrame.new(0, 0, 5.4), dir, { nome = "Boca" }) end
 
 local function vaos(P, H)
 	for _, v in ipairs(P.vaos) do
@@ -277,7 +277,7 @@ local function vaos(P, H)
 			if v.semFolha then -- banheiro: só o batente; a folha foi arrancada
 				for _, p in ipairs(Modelos.grupo(m, "Folha")) do p:Destroy() end
 			else
-				local e = Portas.registrar({ id = v.id, cf = cf, modelo = m, tranca = v.tranca, nome = v.placa, numero = v.numero, fixa = v.fixa or v.tranca == "fechada" }, H.portas)
+				local e = Portas.registrar({ id = v.id, cf = cf, modelo = m, tranca = v.tranca, dentro = v.dentro, vaivem = v.vaivem, nome = v.placa, numero = v.numero, fixa = v.fixa or v.tranca == "fechada" }, H.portas)
 				e.salas = { a.id, b and b.id or nil }
 				m:SetAttribute("Folha", 0)
 				m:SetAttribute("Estado", v.tranca and 0 or 1)
@@ -291,6 +291,8 @@ local function vaos(P, H)
 				local pl = Modelos.criar("placa_latao", cf * CFrame.new(0, 9.5, -0.52), dir, { esc = 0.55 })
 				escrever(v.placa, pl:GetPivot() * CFrame.new(0, 0, -0.14), 3, 0.5, pl)
 			end
+		elseif v.passa then
+			Modelos.criar("passa_prato", cf * CFrame.new(0, 2.5, 0), dir, { nome = "PassaPrato" })
 		elseif v.tipo == "janela" then
 			for _, s in ipairs({ a, b }) do
 				local m = Modelos.criar("janela", cfDe(x, v.y + 2.5, z, Planta.ROT[v.eixo == "z" and ((s.z0 + s.z1) / 2 > z and "S" or "N") or ((s.x0 + s.x1) / 2 > x and "L" or "O")]), H.salas[s.id])
@@ -393,7 +395,7 @@ function Hotel.construir(raiz, opts)
 	opts = opts or {}
 	local P = opts.planta or Planta.montar()
 	local pastaH = pasta(opts.nome or "Hotel", raiz)
-	local H = { planta = P, pasta = pastaH, salas = {}, itens = {}, carros = {}, molduras = {}, grades = {}, esconde = {}, semPeca = {}, contagem = { modulos = 0, trechos = 0, luzes = 0, marcas = 0 } }
+	local H = { planta = P, pasta = pastaH, salas = {}, itens = {}, carros = {}, molduras = {}, grades = {}, esconde = {}, caixas = {}, semPeca = {}, contagem = { modulos = 0, trechos = 0, luzes = 0, marcas = 0 } }
 	H.colisoes = pasta("Colisoes", pastaH)
 	H.portas = pasta("Portas", pastaH)
 	H.marcas = pasta("Marcas", pastaH)

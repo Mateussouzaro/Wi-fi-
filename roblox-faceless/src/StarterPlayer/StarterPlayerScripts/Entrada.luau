@@ -10,6 +10,7 @@ local Hud = require(script.Parent:WaitForChild("Hud"))
 local Paineis = require(script.Parent:WaitForChild("Paineis"))
 local Menus = require(script.Parent:WaitForChild("Menus"))
 local Camera = require(script.Parent:WaitForChild("CameraControle"))
+local Mundo = require(script.Parent:WaitForChild("Mundo"))
 local eu, L, OLHAR = Estado.eu, Estado.L, Config.CAMERA.OLHAR
 local K = Enum.KeyCode
 
@@ -27,13 +28,14 @@ En.fora = fora
 ------------------------------------------------------------------------------------------------------------------- botões do mundo
 local function descrever(p)
 	local acao, objeto = p:GetAttribute("Acao") or "examinar", p:GetAttribute("Objeto") or ""
+	if acao == "trancada" and p:GetAttribute("Dentro") ~= nil and p:GetAttribute("Dentro") == Mundo.sala then acao = "destrancar" end -- o trinco é deste lado
 	return { acao = L("ac_" .. acao), objeto = objeto ~= "" and L("ob_" .. objeto, { nome = p:GetAttribute("Nome") or "" }) or "", tecla = Estado.controle and "X" or "E", segurar = p.HoldDuration }
 end
 --- o que a placa de usar mostra agora
 function En.placa()
 	if escondido() then
 		if En.respirando then Hud.mostrarPrompt(nil) return end
-		Hud.mostrarPrompt({ acao = L("esc_sair"), objeto = L("ob_" .. eu:GetAttribute("EscTipo")), tecla = Estado.controle and "X" or "E" })
+		Hud.mostrarPrompt({ acao = L("esc_sair"), objeto = L("ob_" .. (eu:GetAttribute("EscObjeto") or eu:GetAttribute("EscTipo"))), tecla = Estado.controle and "X" or "E" })
 	elseif atual and atual.Parent and Estado.painel == nil and not fora() then
 		Hud.mostrarPrompt(descrever(atual))
 	else

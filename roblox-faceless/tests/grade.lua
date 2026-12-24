@@ -19,7 +19,7 @@ function GRADE.nova(P, fechados)
 			end
 		end
 	end
-	for _, c in ipairs(P.caixas) do if c.tipo ~= "piso" and c.tipo ~= "teto" then por(c) end end
+	for _, c in ipairs(P.caixas) do if c.tipo ~= "piso" and c.tipo ~= "teto" and c.tipo ~= "pano" then por(c) end end
 	for _, v in ipairs(P.vaos) do
 		if v.fixa or v.fora or (fechados and fechados[v.id]) then
 			local m = v.tipo == "vazio" and v.larg / 2 or (v.tipo == "arco" and 4 or 2.5)

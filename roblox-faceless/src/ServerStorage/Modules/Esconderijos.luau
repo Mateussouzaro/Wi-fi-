@@ -5,7 +5,9 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local Planta = require(Shared.Planta)
 local Modelos = require(script.Parent.Modelos)
 local Prompts = require(script.Parent.Prompts)
-local PORTAS = { guarda_roupa = { "PortaE", "PortaD" }, armario_metal = { "Porta" } }
+local PORTAS = { guarda_roupa = { "PortaE", "PortaD" }, armario_metal = { "Porta" }, geladeira_industrial = { "Porta" } }
+
+local OBJETO = { geladeira_industrial = "geladeira", mesa_banquete = "mesa" } -- nome no botão quando não é armário nem cama
 
 --- registra um móvel da planta como esconderijo (item = { modelo, dado } de Hotel.esconde)
 function E.registrar(item, pasta, aoUsar)
@@ -13,9 +15,10 @@ function E.registrar(item, pasta, aoUsar)
 	local g = Planta.esconderijo(o)
 	if not g then return nil end
 	local e = { id = o.amb .. "/" .. (o.id or o.chave .. #E.lista), sala = o.amb, tipo = g.tipo, modelo = item.modelo, portas = PORTAS[o.chave] or {}, ocupante = nil,
+		som = o.chave == "geladeira_industrial" and "geladeira_fecha" or g.tipo == "cama" and "pano" or "armario", somAbre = o.chave == "geladeira_industrial" and "geladeira_abre" or "armario",
 		corpo = Vector3.new(g.x, g.y, g.z), entrada = Vector3.new(g.ex, g.ey, g.ez), frente = Vector3.new(g.fx, 0, g.fz).Unit, deita = Vector3.new(g.dx, 0, g.dz).Unit, olho = Vector3.new(g.ox, g.oy, g.oz) }
 	e.ancora = Prompts.ancora(CFrame.new(e.entrada + Vector3.new(0, g.tipo == "cama" and 1.2 or 3, 0) - e.frente * 1.4), pasta, "Esconderijo")
-	e.prompt = Prompts.criar(e.ancora, { acao = "esconder", objeto = g.tipo, segurar = 0.2, dist = 6.5, fn = function(plr) if aoUsar then aoUsar(plr, e.id) end end })
+	e.prompt = Prompts.criar(e.ancora, { acao = "esconder", objeto = OBJETO[o.chave] or g.tipo, segurar = 0.2, dist = 6.5, fn = function(plr) if aoUsar then aoUsar(plr, e.id) end end })
 	table.insert(E.lista, e)
 	E.porId[e.id] = e
 	return e
@@ -34,6 +37,7 @@ end
 local function raiz(plr) return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart"), plr.Character end
 local function publicar(plr, e)
 	if typeof(plr) ~= "Instance" then return end
+	plr:SetAttribute("EscObjeto", e and e.prompt:GetAttribute("Objeto") or nil)
 	plr:SetAttribute("EscTipo", e and e.tipo or nil)
 	plr:SetAttribute("EscFrente", e and e.frente or nil)
 	plr:SetAttribute("EscOlho", e and e.olho or nil)

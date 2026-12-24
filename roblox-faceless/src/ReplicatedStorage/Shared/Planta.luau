@@ -194,21 +194,29 @@ local function paredesDe(a, vaos, P)
 				local em = s.de
 				for _, v in ipairs(lista) do
 					cheio(em, v.c - meia(v))
-					if v.tipo ~= "vazio" then celula(v.c, 10, v.tipo, v) end
+					-- sem módulo de janela neste acabamento, usa o de porta e Hotel fecha o peitoril
+					if v.tipo ~= "vazio" then celula(v.c, 10, v.passa and not Kit["parede_" .. a.parede .. "_janela"] and "porta" or v.tipo, v) end
 					em = v.c + meia(v)
 				end
 				cheio(em, s.ate)
 				-- colisão: trechos cheios + vergas (0,5 de espessura, do eixo para dentro)
-				local function caixa(de, ate, y0, y1)
+				local function caixa(de, ate, y0, y1, tipo)
 					if ate - de < 0.01 or y1 - y0 < 0.01 then return end
 					local x, z = ponto2d(s, (de + ate) / 2, 0.25)
 					local sx, sz = 0.5, ate - de
 					if s.eixo == "z" then sx, sz = ate - de, 0.5 end
-					table.insert(P.caixas, { x = x, y = (y0 + y1) / 2, z = z, sx = sx, sy = y1 - y0, sz = sz, tipo = "parede", amb = a.id, som = a.parede })
+					table.insert(P.caixas, { x = x, y = (y0 + y1) / 2, z = z, sx = sx, sy = y1 - y0, sz = sz, tipo = tipo or "parede", amb = a.id, som = a.parede })
 				end
 				local ini = s.de
 				for _, v in ipairs(lista) do
-					if v.tipo ~= "janela" then
+					if v.passa then
+						local m, y0, y1 = v.passa[1], cam.y + v.passa[2], cam.y + v.passa[3]
+						caixa(ini, v.c - m, cam.y, cam.y + cam.alt)
+						caixa(v.c - m, v.c + m, cam.y, y0)
+						caixa(v.c - m, v.c + m, y1, cam.y + cam.alt)
+						caixa(v.c - m, v.c + m, y0, y1, "guarda")
+						ini = v.c + m
+					elseif v.tipo ~= "janela" then
 						local m = v.tipo == "vazio" and v.larg / 2 or Planta.VAO[v.tipo][1]
 						caixa(ini, v.c - m, cam.y, cam.y + cam.alt)
 						if v.tipo ~= "vazio" then caixa(v.c - m, v.c + m, cam.y + Planta.VAO[v.tipo][3], cam.y + cam.alt) end
@@ -282,6 +290,10 @@ local function resolver(a, it, P, pai)
 		P.itemPorId[o.id] = o
 	end
 	for _, c in ipairs(it.cima or {}) do resolver(a, c, P, o) end
+	for _, c in ipairs(it.volta or {}) do -- soltas no piso, em volta dele
+		local dx, dz = Planta.girar(c.dx, c.dz, o.rot)
+		resolver(a, { c[1], x = o.x + dx, z = o.z + dz, r = o.rot + (c.r or 0), e = c.e, id = c.id }, P).volta = o
+	end
 	return o
 end
 
@@ -319,8 +331,16 @@ local function colisaoLocal(o)
 	return {}
 end
 
+-- panos do varal { x, y do meio, largura, altura } (design/kit.md 4.12): tapam a visão dele e não seguram ninguém
+local PANOS = { varal_lencois = { { -3.28, -5.05, 3.06, 8.85 }, { -0.03, -5.2, 3.08, 9.1 }, { 3.27, -4.95, 3.1, 8.6 } } }
+Planta.PANOS = PANOS
+
 local function colisoesDosItens(P)
 	for _, o in ipairs(P.itens) do
+		for i, c in ipairs(PANOS[o.chave] or {}) do
+			local x, z = Planta.girar(c[1], 0, o.rot)
+			table.insert(P.caixas, { x = o.x + x, y = o.y + c[2], z = o.z + z, sx = c[3], sy = c[4], sz = 0.3, rot = o.rot, tipo = "pano", amb = o.amb, item = o, i = i })
+		end
 		if o.chave == "balaustrada_lance" then -- inclinada: três degraus de caixa bastam para segurar o corpo
 			for i = 0, 3 do
 				local x, z = Planta.girar(0, -1.25 - i * 2.5, o.rot)
@@ -489,7 +509,7 @@ end
 --- o corpo (raio, altura) cabe em pé neste ponto? (contra as caixas de colisão, sem rampas)
 function Planta.livre(x, y, z, raio, alto)
 	for _, c in ipairs(Planta.montar().caixas) do
-		if c.tipo ~= "piso" and c.y + c.sy / 2 > y + 0.6 and c.y - c.sy / 2 < y + alto then
+		if c.tipo ~= "piso" and c.tipo ~= "pano" and c.y + c.sy / 2 > y + 0.6 and c.y - c.sy / 2 < y + alto then
 			local dx, dz = Planta.girar(x - c.x, z - c.z, -(c.rot or 0))
 			if math.max(math.abs(dx) - c.sx / 2, 0) ^ 2 + math.max(math.abs(dz) - c.sz / 2, 0) ^ 2 < raio * raio then return false end
 		end
@@ -529,6 +549,8 @@ function Planta.aoLado(x, y, z, raio, alto, n, chao)
 	return l
 end
 
+-- olho de quem se esconde, por peça: x da fresta (armários) ou altura (debaixo da mesa: entre o piso e a barra da toalha, que acaba a 0,73)
+local FRESTA, OLHO = { armario_metal = -1.2, geladeira_industrial = -1.5 }, { mesa_banquete = 0.45 }
 --- esconderijo de um móvel: { tipo, x, y, z (corpo), ex, ey, ez (entrada no piso), fx, fz (para onde olha), ox, oy, oz (olho atrás da fresta),
 ---   dx, dz (cama: para onde fica a cabeça de quem deita, ao longo dela) }
 function Planta.esconderijo(o)
@@ -541,9 +563,9 @@ function Planta.esconderijo(o)
 		local s = Planta.sala(x, o.y + 1, z)
 		if s and (s.id == a.id or s.quarto == a.quarto and s.quarto ~= nil) and Planta.livre(x, o.y, z, 1.3, 5) then
 			local fx, fz = Planta.girar(l[3], l[4], o.rot)
-			local ox, oy, oz = o.x + dx - fx * 2.8, o.y + 1.05, o.z + dz - fz * 2.8 -- cama: 0,7 para dentro da beirada
+			local ox, oy, oz = o.x + dx - fx * 2.8, o.y + (OLHO[o.chave] or 1.05), o.z + dz - fz * 2.8 -- cama: 0,7 para dentro da beirada
 			if arm then -- atrás da fresta: no meio do guarda-roupa, do lado oposto à dobradiça no armário de metal
-				local lx, lz = Planta.girar(o.chave == "armario_metal" and -1.2 or 0, -0.65, o.rot)
+				local lx, lz = Planta.girar(FRESTA[o.chave] or 0, -0.65, o.rot)
 				ox, oy, oz = o.x + lx, o.y + 5, o.z + lz
 			end
 			local cx, cz = Planta.girar(0, 1, o.rot)

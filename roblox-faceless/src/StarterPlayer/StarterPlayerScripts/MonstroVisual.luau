@@ -127,7 +127,6 @@ function MV.passo(dt)
 	local cam = workspace.CurrentCamera.CFrame.Position
 	MV.dist = oculto and math.huge or (pos + Vector3.new(0, 6, 0) - cam).Magnitude
 	Camera.dist, Camera.estadoDele = MV.dist, estado
-	Camera.tensao = math.clamp((m:GetAttribute("Tensao") or 0) / 100, 0, 1)
 	-- pé no chão: som do passo no lugar dele
 	local n = math.floor(fase / math.pi)
 	if n ~= passo then

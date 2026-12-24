@@ -12,7 +12,7 @@ D.AMBIENTES = {
 }
 D.VAOS = {
 	{ id = "rua", eixo = "z", pos = 40, c = 0, y = 0, tipo = "arco", porta = "porta_principal", frente = "N", tranca = "fechada", fixa = true, fora = true },
-	{ id = "bar", eixo = "x", pos = 30, c = 5, y = 0, tipo = "porta", porta = "porta_servico", frente = "O", tranca = "fechada", placa = "BAR", fora = true },
+	{ id = "bar", eixo = "x", pos = 30, c = 5, y = 0, tipo = "porta", porta = "porta_servico", frente = "O", tranca = "fechada", placa = "CHAPELARIA", fora = true },
 	{ id = "gerencia", eixo = "x", pos = -30, c = 10, y = 0, tipo = "porta", porta = "porta_servico", frente = "L", tranca = "fechada", placa = "GERÊNCIA", fora = true },
 	{ id = "j1", eixo = "z", pos = 40, c = -20, y = 0, tipo = "janela" }, { id = "j2", eixo = "z", pos = 40, c = 20, y = 0, tipo = "janela" },
 	{ id = "j3", eixo = "z", pos = 40, c = -15, y = 14, tipo = "janela" }, { id = "j4", eixo = "z", pos = 40, c = 0, y = 14, tipo = "janela" }, { id = "j5", eixo = "z", pos = 40, c = 15, y = 14, tipo = "janela" },

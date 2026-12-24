@@ -124,7 +124,7 @@ function Partida.criar(ctx)
 		ctx.Jogadores.ruido(e.entrada, AU.ESCONDERIJO, "esconderijo")
 		marcar(plr)
 		S.enviar(plr, { tipo = "esconder", spot = spotId, movel = e.tipo })
-		S.todos({ tipo = "som3d", som = e.tipo == "cama" and "pano" or "armario", pos = e.corpo, alcance = 30 })
+		S.todos({ tipo = "som3d", som = e.som, pos = e.corpo, alcance = 30 })
 		return true
 	end
 	function S.sairEsconderijo(plr)
@@ -134,7 +134,7 @@ function Partida.criar(ctx)
 		ctx.agendar(0.7, function() if not e.ocupante and not e.revistando then ctx.Esconderijos.portas(e, 0, 0.5) end end)
 		Rodada.sairEsconderijo(S.r, id(plr))
 		ctx.Jogadores.ruido(e.entrada, AU.ESCONDERIJO, "esconderijo")
-		S.todos({ tipo = "som3d", som = e.tipo == "cama" and "pano" or "armario", pos = e.corpo, alcance = 30 })
+		S.todos({ tipo = "som3d", som = e.som, pos = e.corpo, alcance = 30 })
 		marcar(plr)
 		return true
 	end
@@ -152,7 +152,7 @@ function Partida.criar(ctx)
 		end
 		if not plr then
 			ctx.agendar(0.5, function() if e and not e.ocupante then ctx.Esconderijos.portas(e, 1, 0.5) end end)
-			if e then S.todos({ tipo = "som3d", som = "armario", pos = e.corpo, alcance = 44 }) end
+			if e then S.todos({ tipo = "som3d", som = e.somAbre, pos = e.corpo, alcance = 44 }) end
 			ctx.agendar(R.VAZIO, function() fim("vazio") end)
 			return
 		end

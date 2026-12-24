@@ -7,6 +7,8 @@ Portas.lista = {}
 Portas.porId = {}
 Portas.aoMudar = nil -- function(porta, quem, devagar)
 Portas.ocupado = nil -- function(pos, raio) -> bool: alguém no vão? (injetado pelo Boot)
+Portas.corpos = nil -- function() -> { { pos, quem, quieto } }: quem pode empurrar uma porta de vaivém (injetado pelo Boot)
+Portas.VAIVEM = { PERTO = 2.7, LONGE = 3.6, LADO = 2.6 } -- a que distância do vão o corpo encosta na folha e a que distância ela volta
 
 local function texto(e)
 	if not e.prompt then return end
@@ -20,7 +22,7 @@ local function solidez(e, sim)
 	e.solida = sim
 end
 
---- info = { id, cf (centro do vão no piso, frente = -Z), modelo, tranca, nome, fixa }
+--- info = { id, cf (centro do vão no piso, frente = -Z), modelo, tranca, nome, fixa, dentro = sala que solta a tranca "dentro", vaivem }
 function Portas.registrar(info, pasta)
 	local c = Instance.new("Part")
 	c.Name = "PortaColisao"
@@ -31,6 +33,16 @@ function Portas.registrar(info, pasta)
 	local mod = Instance.new("PathfindingModifier")
 	mod.Label = "Porta"
 	mod.Parent = c
+	c.Parent = pasta
+	local e = { id = info.id, cf = info.cf, centro = info.cf.Position, modelo = info.modelo, tranca = info.tranca, trancada = info.tranca ~= nil, fixa = info.fixa, aberta = false,
+		colisao = c, modificador = mod, info = info, dentro = info.dentro, vaivem = info.vaivem }
+	mod.PassThrough = not e.trancada
+	table.insert(Portas.lista, e)
+	Portas.porId[e.id] = e
+	if e.vaivem then -- sem maçaneta: não segura ninguém, só tapa a visão enquanto está encostada
+		c.CanCollide, c.CanQuery = false, true
+		return e
+	end
 	local pr = Instance.new("ProximityPrompt")
 	pr.Name = "PromptPorta"
 	pr.ObjectText = info.nome or "Porta"
@@ -39,15 +51,11 @@ function Portas.registrar(info, pasta)
 	pr:SetAttribute("Tipo", "porta")
 	pr:SetAttribute("Objeto", info.numero and "quarto" or "porta")
 	if info.numero or info.nome then pr:SetAttribute("Nome", tostring(info.numero or info.nome)) end
+	if info.dentro then pr:SetAttribute("Dentro", info.dentro) end -- quem está desta sala lê "Destrancar"
 	pr.Parent = c
-	c.Parent = pasta
-	local e = { id = info.id, cf = info.cf, centro = info.cf.Position, modelo = info.modelo, tranca = info.tranca, trancada = info.tranca ~= nil, fixa = info.fixa, aberta = false,
-		colisao = c, modificador = mod, prompt = pr, info = info }
-	mod.PassThrough = not e.trancada
+	e.prompt = pr
 	solidez(e, true)
 	texto(e)
-	table.insert(Portas.lista, e)
-	Portas.porId[e.id] = e
 	return e
 end
 
@@ -65,7 +73,7 @@ end
 
 --- abre (false se já aberta ou trancada)
 function Portas.abrir(e, quem, s)
-	if e.trancada or e.aberta then return false end
+	if e.trancada or e.aberta or e.vaivem then return false end
 	mudar(e, true, quem, s or Portas.ABRIR_S, s ~= nil and s > 1)
 	return true
 end
@@ -80,7 +88,7 @@ end
 --- só o que se vê: entreabre uma porta fechada até a fração t (0 encosta de novo) em s segundos. O vão continua fechado para corpo e
 --- visão: é o monstro que espia por ela ou sai de trás de uma porta trancada
 function Portas.fresta(e, t, s)
-	if e.aberta then return false end
+	if e.aberta or e.vaivem then return false end
 	e.fresta = t > 0 and t or nil
 	e.modelo:SetAttribute("Folha_s", s)
 	e.modelo:SetAttribute("Folha", t)
@@ -95,25 +103,47 @@ function Portas.alternar(e, quem, s)
 	return "abriu"
 end
 
+--- solta a tranca de uma porta
+function Portas.soltar(e)
+	if not e.trancada or e.fixa then return false end
+	e.trancada = false
+	e.modificador.PassThrough = true
+	e.modelo:SetAttribute("Estado", 1)
+	texto(e)
+	return true
+end
 --- solta todas as portas de uma tranca do capítulo ("chave", "energia", "fusiveis", "final")
 function Portas.destrancar(tranca)
 	local n = 0
 	for _, e in ipairs(Portas.lista) do
-		if e.tranca == tranca and e.trancada and not e.fixa then
-			e.trancada = false
-			e.modificador.PassThrough = true
-			e.modelo:SetAttribute("Estado", 1)
-			texto(e)
-			n = n + 1
-		end
+		if e.tranca == tranca and Portas.soltar(e) then n = n + 1 end
 	end
 	return n
 end
 
+--- porta de vaivém: a folha cede para o lado de quem passa e volta sozinha quando o vão fica livre (o balanço é do cliente)
+local function empurrar(e, corpos)
+	local V, quem, lado = Portas.VAIVEM, nil, nil
+	for _, b in ipairs(corpos) do
+		local p = e.cf:PointToObjectSpace(b.pos)
+		if math.abs(p.X) < V.LADO and p.Y > -2 and p.Y < 8 and math.abs(p.Z) < (e.aberta and V.LONGE or V.PERTO) then
+			quem, lado = b, p.Z < 0 and 1 or -1
+			break
+		end
+	end
+	if (quem ~= nil) == e.aberta then return end
+	e.aberta = quem ~= nil
+	e.colisao.CanQuery = not e.aberta
+	e.modelo:SetAttribute("Folha", quem and lado * (quem.quieto and 0.8 or 1) or 0)
+	if quem and Portas.aoEmpurrar then Portas.aoEmpurrar(e, quem) end
+end
+Portas.aoEmpurrar = nil -- function(porta, corpo)
+
 --- fecha a colisão quando o vão está livre (chamado no laço do servidor)
 function Portas.passo(dt)
+	local corpos = Portas.corpos and Portas.corpos() or {}
 	for _, e in ipairs(Portas.lista) do
-		if e.fechando then
+		if e.vaivem then empurrar(e, corpos) elseif e.fechando then
 			e.fechando = e.fechando - dt
 			if e.fechando <= 0.15 and not (Portas.ocupado and Portas.ocupado(e.centro + Vector3.new(0, 3, 0), 2.6)) then
 				e.fechando = nil
@@ -133,7 +163,7 @@ end
 function Portas.fechadasPerto(pos, raio)
 	local t = {}
 	for _, e in ipairs(Portas.lista) do
-		if not e.aberta and not e.trancada and math.abs(e.centro.Y - pos.Y) < 5 then
+		if not e.aberta and not e.trancada and not e.vaivem and math.abs(e.centro.Y - pos.Y) < 5 then
 			local d = (Vector3.new(e.centro.X, pos.Y, e.centro.Z) - pos).Magnitude
 			if d <= raio then table.insert(t, { e, d }) end
 		end
@@ -152,11 +182,11 @@ function Portas.reiniciar()
 		e.modificador.PassThrough = not e.trancada
 		e.modelo:SetAttribute("Folha", 0)
 		e.modelo:SetAttribute("Estado", e.trancada and 0 or 1)
-		solidez(e, true)
+		if e.vaivem then e.colisao.CanQuery = true else solidez(e, true) end
 		texto(e)
 	end
 end
 
-function Portas._reiniciar() Portas.lista, Portas.porId, Portas.aoMudar, Portas.ocupado = {}, {}, nil, nil end
+function Portas._reiniciar() Portas.lista, Portas.porId, Portas.aoMudar, Portas.ocupado, Portas.corpos, Portas.aoEmpurrar = {}, {}, nil, nil, nil, nil end
 
 return Portas

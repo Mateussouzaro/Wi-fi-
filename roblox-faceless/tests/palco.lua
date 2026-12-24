@@ -192,6 +192,11 @@ function CHEGAR(plr, prompt, folga)
 	IR(plr, Vector3.new(p.X + d.X, math.floor(s.y + 0.5) + 3, p.Z + d.Z))
 end
 function USAR(prompt, plr) PROMPT(prompt, plr) end
+--- móvel fechado que é preciso abrir para o fusível i aparecer (nil = está à vista)
+function MOVEL_DO(i)
+	local f = ctx.roteiro.cap.fusiveis[i]
+	return not f.pos and ctx.roteiro.itens.fechado(require(SHARED.HotelDados).FUSIVEIS[f.quarto][f.ponto]) or nil
+end
 --- último evento de um tipo (para plr ou para todos)
 function ACHAR(tipo, plr)
 	for i = #EVENTOS, 1, -1 do

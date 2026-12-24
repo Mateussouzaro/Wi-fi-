@@ -263,7 +263,7 @@ function Pn.fita(ev)
 end
 
 ------------------------------------------------------------------------------------------------------------------- papel encontrado
-local MANUSCRITO = { doc_livro = true, doc_hospedes = true, doc_noivos = true, doc_desenho = true, doc_ultima_noite = true, doc_malas = true }
+local MANUSCRITO = { doc_livro = true, doc_hospedes = true, doc_noivos = true, doc_desenho = true, doc_ultima_noite = true, doc_malas = true, doc_mesa = true, doc_cozinha = true }
 --- desenha um documento numa área
 function Pn.folha(q, id, x, y, w, h)
 	local mao = MANUSCRITO[id]

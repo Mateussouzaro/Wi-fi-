@@ -345,7 +345,11 @@ function Hud.atualizar()
 	local cap, rod = res and res.capitulo, res and res.rodada
 	local fase = rod and rod.fase
 	local texto = L(Estado.modo == "LOBBY" and "lb_boasvindas" or "obj_espera")
-	if cap and (fase == "JOGANDO" or fase == "INTRO") then texto = L(cap.texto, { a = cap.a, b = cap.b }) end
+	if cap and (fase == "JOGANDO" or fase == "INTRO") then
+		local f = {}
+		for i, z in ipairs(cap.faltam or {}) do f[i] = L("zona_" .. z) end -- onde ainda falta procurar
+		texto = L(cap.texto, { a = cap.a, b = cap.b, f = table.concat(f, "\n") })
+	end
 	if mudou("objetivo", texto) then
 		P.objTitulo.Text, P.objetivo.Text = L("obj_titulo"), texto
 		P.etiquetaPapel.Rotation = -5

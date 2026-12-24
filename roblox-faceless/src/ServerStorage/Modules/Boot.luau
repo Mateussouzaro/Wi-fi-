@@ -233,7 +233,7 @@ function Boot._partida(H, ctx, Mods)
 	end)
 	passo("assombro", function()
 		local P = ctx.partida
-		ctx.assombro = ctx.Assombro.criar({ H = H.hotel, Portas = ctx.Portas, Luzes = ctx.Luzes, Monstro = ctx.monstro, Roteiro = ctx.roteiro, ruido = ctx.Jogadores.ruido, agora = ctx.agora, rng = ctx.rng, agendar = ctx.agendar,
+		ctx.assombro = ctx.Assombro.criar({ H = H.hotel, Portas = ctx.Portas, Luzes = ctx.Luzes, Monstro = ctx.monstro, Roteiro = ctx.roteiro, ruido = ctx.Jogadores.ruido, agora = ctx.agora, rng = ctx.rng, agendar = ctx.agendar, linha = ctx.linha,
 			alvos = P.alvos, evento = P.todos, progresso = P.progresso, enviar = function(id, ev)
 				local p = ctx.porId(id)
 				if p then P.enviar(p, ev) end
@@ -253,6 +253,9 @@ function Boot._partida(H, ctx, Mods)
 		--- jogador na maçaneta: agachado abre devagar e quase sem barulho; trancada só avisa
 		function ctx.usarPorta(plr, e)
 			if P.r.fase ~= "JOGANDO" or P.estado(plr) ~= "vivo" then return false end
+			local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			local sala = e.trancada and e.dentro and hrp and require(game:GetService("ReplicatedStorage").Shared.Planta).sala(hrp.Position.X, hrp.Position.Y, hrp.Position.Z)
+			if sala and sala.id == e.dentro and ctx.Portas.soltar(e) then P.aviso(plr, "destrancou") end -- o trinco é deste lado: vira atalho para todos
 			if e.trancada then
 				P.aviso(plr, "tranca_" .. e.tranca)
 				P.enviar(plr, { tipo = "som3d", som = "trancada", pos = e.centro + Vector3.new(0, 4, 0), alcance = 26 })
@@ -265,10 +268,25 @@ function Boot._partida(H, ctx, Mods)
 			return true
 		end
 		for _, e in ipairs(ctx.Portas.lista) do
-			e.prompt.Triggered:Connect(function(plr) seguro("porta", ctx.usarPorta, plr, e) end)
+			if e.prompt then e.prompt.Triggered:Connect(function(plr) seguro("porta", ctx.usarPorta, plr, e) end) end
 		end
 		ctx.Portas.aoMudar = function(e, quem, devagar)
 			P.todos({ tipo = "porta", pos = e.centro + Vector3.new(0, 4, 0), abriu = e.aberta, devagar = devagar, quem = type(quem) == "string" and quem or nil })
+		end
+		ctx.Portas.corpos = function()
+			local t, M = {}, ctx.monstro
+			for _, p in ipairs(ctx.jogadores()) do
+				local h = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+				local d = ctx.Jogadores.dados[p]
+				if h then table.insert(t, { pos = h.Position - Vector3.new(0, 3, 0), quem = p, quieto = d ~= nil and d.agachado }) end
+			end
+			if M.ia.estado ~= "OCULTO" then table.insert(t, { pos = M.pos, quem = "monstro", quieto = M.ia.estado ~= "CHASE" }) end
+			return t
+		end
+		ctx.Portas.aoEmpurrar = function(e, b)
+			local ele = b.quem == "monstro"
+			P.todos({ tipo = "vaivem", pos = e.centro + Vector3.new(0, 4, 0), devagar = b.quieto, quem = ele and "monstro" or nil })
+			if not ele then ctx.Jogadores.ruido(e.centro, b.quieto and AU.PORTA_QUIETA or AU.PORTA, "porta", 0.6) end
 		end
 		ctx.Portas.ocupado = function(pos, raio)
 			for _, p in ipairs(ctx.jogadores()) do
