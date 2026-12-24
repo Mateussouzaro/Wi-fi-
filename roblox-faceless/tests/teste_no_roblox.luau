@@ -408,6 +408,7 @@ parte("segredos", function() -- laboratório, parede do mural e ventilação com
 		for _, ev in ipairs(T:Invoke("eventos", 1)) do ouvidos[ev.som or ev.tipo] = ev end
 		return ouvidos[som]
 	end
+	R.malhasPorComodo = R.malhasPorComodo or {}
 	for _, s in ipairs({ "laboratorio", "duto_cozinha", "duto_lavanderia", "duto_seguranca" }) do
 		local n = 0
 		for _, p in ipairs(H.hotel.pasta.Salas[s]:GetDescendants()) do if p:IsA("MeshPart") then n += 1 end end
@@ -469,40 +470,19 @@ parte("segredos", function() -- laboratório, parede do mural e ventilação com
 	check("agachado, o corpo inteiro passa por todos os dutos", medidos > 280 and #presos == 0, medidos .. " lugares; " .. table.concat(presos, ", ", 1, math.min(6, #presos)))
 	check("em pé, a boca e o teto seguram", #passaEmPe == 0, table.concat(passaEmPe, ", ", 1, math.min(6, #passaEmPe)))
 	corpo:Destroy()
-	-- a chapa desenhada fecha o duto inteiro: de dentro não se vê a parede nem o vazio lá fora
-	local malhas, o, vaza, raios = {}, RaycastParams.new(), {}, 0
-	for _, m in ipairs(H.hotel.pasta:GetDescendants()) do if m:IsA("MeshPart") and not m:FindFirstAncestor("Portas") then table.insert(malhas, m) m.CanQuery = true end end
-	o.FilterType, o.FilterDescendantsInstances = Enum.RaycastFilterType.Include, malhas
+	-- a chapa desenhada acompanha o eixo inteiro. (Frestas: o raio do motor bate na caixa da malha, não nos triângulos; quem as procura é o Blender)
+	local chapas, o, semChapa, medidas = {}, OverlapParams.new(), {}, 0
+	for _, m in ipairs(H.hotel.pasta:GetDescendants()) do if m:IsA("MeshPart") and m.Name == "Fixo__metal_pintado__A9ACA2" then table.insert(chapas, m) m.CanQuery = true end end
+	o.FilterType, o.FilterDescendantsInstances = Enum.RaycastFilterType.Include, chapas
 	for _, r in ipairs(Du.ramos) do
-		for s = 1.25, r.L, 2.5 do
+		for s = 0, r.L, 0.5 do
 			local x, y, z = Dutos.ponto(r, s)
-			local de = V3(x, y + 1.9, z)
-			for i = 0, 95 do
-				local h = 1 - 2 * (i + 0.5) / 96
-				local q, t = math.sqrt(1 - h * h), i * 2.399963
-				local v = V3(q * math.cos(t), h, q * math.sin(t))
-				local bate = workspace:Raycast(de, v * 200, o)
-				raios += 1
-				local fim = bate and bate.Position or de + v * 200
-				-- até onde o raio vai por dentro da ventilação (as bocas abertas dão para as salas: ali não conta)
-				local d, dentro, saiu = 0, true, false
-				while dentro and d < (fim - de).Magnitude do
-					d += 0.25
-					local p = de + v * d
-					local c = Dutos.celula(Du, p.X, p.Y - 1, p.Z)
-					local b, bs, fora = Dutos.onde(Du, p.X, p.Y - 1, p.Z)
-					dentro = c ~= nil
-					saiu = not dentro and bs < 0.3 and fora < 3.6
-				end
-				if not dentro and not saiu and (fim - de).Magnitude > d + 0.6 then vaza[string.format("%s %.0f", r.id, s)] = (vaza[string.format("%s %.0f", r.id, s)] or 0) + 1 end
-			end
+			medidas += 1
+			if #workspace:GetPartBoundsInBox(CFrame.new(x, y + 2.25, z), V3(0.2, 0.2, 0.2), o) == 0 then table.insert(semChapa, r.id .. " " .. s) end
 		end
 	end
-	for _, m in ipairs(malhas) do m.CanQuery = false end
-	local l = {}
-	for k, n in pairs(vaza) do table.insert(l, k .. " (" .. n .. ")") end
-	table.sort(l)
-	check("nenhuma fresta na chapa dos dutos", raios > 4000 and #l == 0, raios .. " raios; " .. table.concat(l, ", ", 1, math.min(14, #l)))
+	for _, m in ipairs(chapas) do m.CanQuery = false end
+	check("a chapa dos dutos acompanha o eixo inteiro", medidas > 280 and #chapas >= 28 and #semChapa == 0, #chapas .. " chapas, " .. medidas .. " lugares; " .. table.concat(semChapa, ", ", 1, math.min(8, #semChapa)))
 	-- um corpo R15 do Roblox: agachado na boca troca de grupo e, lá dentro, não levanta
 	local f2, coz = H.ctx.falsos[2], Du.porId.duto_cozinha
 	corpoR15(f2)

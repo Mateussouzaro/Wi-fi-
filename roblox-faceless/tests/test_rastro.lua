@@ -232,7 +232,15 @@ por(A, RAMO.duto_cozinha, 4)
 emCena(V3(-45, 0, -30), V3(-60, 0, -30))
 local vem = ANDAR(3, function() rasteja(A, RAMO.duto_cozinha, 4 + math.sin(MOCK_TIME * 4), 5.5, 0.1) return M.ia.estado == "DUTO" end)
 check(vem and M.ia.duto.boca == "duto_cozinha" and not M.ia.duto.entra, "quem se mexe perto da boca é ouvido, e ele vai a essa boca")
-local boca = ANDAR(14, function() lugarCerto() return M.ia.duto and M.ia.duto.fase == "boca" and M.ia.duto.ate ~= nil end)
+local antesDaHora, engatinhou = false, false
+local boca = ANDAR(14, function()
+	lugarCerto()
+	if R.em and R.em.s < -D.AJOELHA - 0.6 and M.modelo:GetAttribute("Rastro") == true then
+		if M.modelo:GetAttribute("Acao") == "boca" then antesDaHora = true else engatinhou = true end
+	end
+	return M.ia.duto and M.ia.duto.fase == "boca" and M.ia.duto.ate ~= nil
+end)
+check(engatinhou and not antesDaHora, "engatinha pela sala até a boca e só ali estica o braço")
 check(boca and Po.porId.duto_cozinha.aberta and M.modelo:GetAttribute("Rastro") == true and M.modelo:GetAttribute("Acao") == "boca", "arranca a grade e ajoelha-se na boca")
 check(math.abs(R.em.s + D.AJOELHA) < 0.1 and math.abs(M.pos.Z + 25) < 0.2 and math.cos(M.yaw - math.atan2(-1, 0)) > 0.98, "de frente para dentro do duto")
 local ferido = ANDAR(3, function() return P.r.jogadores[1].vida < 100 end)

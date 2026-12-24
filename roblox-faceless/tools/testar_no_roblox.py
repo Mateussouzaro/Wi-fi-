@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """FACELESS [HORROR] (copiado de roblox-noite-sem-natal): smoke real num servidor Roblox (Luau Execution da Open Cloud; o proxy
-injeta a chave) contra uma versão SAVED do lugar. Roda quatro sessões: a partida (tests/teste_no_roblox.luau), o hall (teste_lobby_...), o
-cliente dentro do motor (teste_cliente_...) e os truques do monstro (teste_ia_...); imprime a saída e grava production/qa/smoke-faceless-<versão>.json. Sai com 0 só quando todas passam.
+injeta a chave) contra uma versão SAVED do lugar. Roda cinco sessões: a partida (tests/teste_no_roblox.luau), o hall (teste_lobby_...), o
+cliente dentro do motor (teste_cliente_...), os truques do monstro (teste_ia_...) e a ventilação (teste_dutos_...); imprime a saída e grava production/qa/smoke-faceless-<versão>.json. Sai com 0 só quando todas passam.
 
 Recusa outro par e qualquer versão que tools/publicar.py --saved não registrou como Saved.
 
-uso: python3 tools/testar_no_roblox.py <universo> <lugar> <versão> [--so partida|lobby|cliente|ia | --script ARQ [--saida NOME.json]]
+uso: python3 tools/testar_no_roblox.py <universo> <lugar> <versão> [--so partida|lobby|cliente|ia|dutos | --script ARQ [--saida NOME.json]]
   ARQ: script de diagnóstico; com --saida a linha "PROBE_JSON {...}" vai para production/qa/NOME.json
 Story: FACELESS-SISTEMAS
 """
@@ -17,7 +17,7 @@ PROIBIDOS = {"10780913958", "134205211375844", "10781751037", "116965007626839",
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 QA = ROOT.parent / "production" / "qa"
 SAVED = QA / "faceless-versoes-saved.json"
-SMOKES = {"partida": "teste_no_roblox.luau", "lobby": "teste_lobby_no_roblox.luau", "cliente": "teste_cliente_no_roblox.luau", "ia": "teste_ia_no_roblox.luau"}
+SMOKES = {"partida": "teste_no_roblox.luau", "lobby": "teste_lobby_no_roblox.luau", "cliente": "teste_cliente_no_roblox.luau", "ia": "teste_ia_no_roblox.luau", "dutos": "teste_dutos_no_roblox.luau"}
 CLIENTE = ROOT / "src" / "StarterPlayer" / "StarterPlayerScripts"
 
 

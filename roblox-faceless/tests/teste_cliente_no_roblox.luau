@@ -101,8 +101,10 @@ local function quadro(dt)
 		if x.p > Enum.RenderPriority.Camera.Value and not feito then -- a câmera do Roblox: na cabeça, olhando para onde já olhava
 			feito = true
 			if cam.CameraType == Enum.CameraType.Custom then
-				cam.CFrame = CFrame.new(olho.Position) * cam.CFrame.Rotation
-				cam.Focus = CFrame.new(olho.Position)
+				local hum = EU.Character and EU.Character:FindFirstChildOfClass("Humanoid")
+				local p = olho.Position + (hum and hum.CameraOffset or Vector3.zero)
+				cam.CFrame = CFrame.new(p) * cam.CFrame.Rotation
+				cam.Focus = CFrame.new(p)
 			end
 		end
 		x.fn(dt)
@@ -612,7 +614,10 @@ parte("segredos", function() -- laboratório, parede do mural e ventilação nes
 	em(V3(x, y, z), V3(x + 20, y + 2, z), 1.5)
 	local olhos = cam.CFrame.Y - y
 	R.desenhadas.duto = desenhadas()
-	check("a grade sai da frente e, de rastro, os olhos ficam entre o piso e o teto", g3 > 95 and g3 < 115 and Mundo.sala == "duto_cozinha" and olhos > 1 and olhos < 3.6, string.format("%.0f graus, olhos a %.1f do piso, %d partes desenhadas", g3, olhos, R.desenhadas.duto))
+	local ve = {}
+	for _, s in ipairs(workspace.Hotel.Salas:GetChildren()) do if Mundo.ve(s.Name) then table.insert(ve, s.Name) end end
+	check("a grade sai da frente e, de rastro, os olhos ficam entre o piso e o teto", g3 > 95 and g3 < 115 and Mundo.sala == "duto_cozinha" and olhos > 1 and olhos < 3.6, string.format("%.0f graus, %s, olhos a %.1f do piso", g3, tostring(Mundo.sala), olhos))
+	check("lá dentro o aparelho só desenha o que se vê de lá", R.desenhadas.duto < R.desenhadas.total * 0.35, R.desenhadas.duto .. " partes: " .. table.concat(ve, " "))
 	-- ele: cada osso dentro da chapa, no plano, na rampa e com o braço pela boca
 	M.tique, M.passo = function() end, function() end
 	local m, raiz = M.modelo, M.raiz
@@ -942,4 +947,4 @@ parte("fuga", function()
 	check("servidor sem erro", #d.erros == 0, d.erros[1])
 end)
 
-return concluir(83)
+return concluir(84)
