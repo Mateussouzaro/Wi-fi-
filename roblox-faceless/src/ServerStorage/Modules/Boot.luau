@@ -195,7 +195,8 @@ function Boot._partida(H, ctx, Mods)
 		carregarCorpo(ctx, Mods, pasta)
 	end)
 	passo("jogadores", function()
-		ctx["Jogadores"] = require(Mods.Jogadores).criar({ agora = ctx.agora, estado = function(plr) -- na abertura ninguém anda
+		if H.hotel.planta.dutos then ctx.dutos = require(Mods.Ventilacao).criar({ planta = H.hotel.planta, Portas = ctx.Portas }) end
+		ctx["Jogadores"] = require(Mods.Jogadores).criar({ agora = ctx.agora, dutos = ctx.dutos, estado = function(plr) -- na abertura ninguém anda
 				return ctx.partida and ctx.partida.r.fase ~= "INTRO" and ctx.partida.estado(plr) or "espera"
 			end,
 			aviso = function(plr, k) if ctx.partida then ctx.partida.aviso(plr, k) end end })
@@ -232,7 +233,7 @@ function Boot._partida(H, ctx, Mods)
 			for _, w in ipairs(cam:GetWaypoints()) do table.insert(t, w.Position) end
 			return t
 		end
-		ctx.monstro = require(Mods.Monstro).criar({ raiz = H.hotel.pasta, Portas = ctx.Portas, Luzes = ctx.Luzes, Esconderijos = ctx.Esconderijos, agora = ctx.agora, rng = ctx.rng,
+		ctx.monstro = require(Mods.Monstro).criar({ raiz = H.hotel.pasta, Portas = ctx.Portas, Luzes = ctx.Luzes, Esconderijos = ctx.Esconderijos, dutos = ctx.dutos, agora = ctx.agora, rng = ctx.rng,
 			linha = ctx.linha, reto = ctx.reto, chao = ctx.chao, caminho = ctx.caminho, spawn = ctx.spawn, sincrono = opts.sincrono,
 			alvos = function() return ctx.partida and ctx.partida.alvos() or {} end, ruidos = function() return ctx.Jogadores.ruidos() end,
 			alvoValido = function(id) return ctx.partida ~= nil and ctx.partida.alvoValido(id) end,
@@ -247,7 +248,7 @@ function Boot._partida(H, ctx, Mods)
 		ctx.partida = ctx.Partida.criar({ remotos = ctx.remotos, agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, agendar = ctx.agendar, modo = ctx.modo, viagem = ctx.viagem,
 			Jogadores = ctx.Jogadores, Monstro = ctx.monstro, Esconderijos = ctx.Esconderijos, Dados = ctx.Dados, jogadores = ctx.jogadores, porId = ctx.porId,
 			roteiro = function(r)
-				for k, v in pairs({ H = H.hotel, Portas = ctx.Portas, Luzes = ctx.Luzes, Jogadores = ctx.Jogadores, Monstro = ctx.monstro,
+				for k, v in pairs({ H = H.hotel, Portas = ctx.Portas, Luzes = ctx.Luzes, Jogadores = ctx.Jogadores, Monstro = ctx.monstro, Esconderijos = ctx.Esconderijos,
 					agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, agendar = ctx.agendar, jogadores = ctx.jogadores, chao = ctx.chao, linha = ctx.linha, corpo = opts.corpo,
 					falhou = function(nome, erro) seguro(nome, error, erro) end }) do r[k] = v end
 				ctx.roteiro = ctx.Roteiro.criar(r)
@@ -281,9 +282,13 @@ function Boot._partida(H, ctx, Mods)
 			local sala = e.trancada and e.dentro and hrp and require(game:GetService("ReplicatedStorage").Shared.Planta).sala(hrp.Position.X, hrp.Position.Y, hrp.Position.Z)
 			if sala and sala.id == e.dentro and ctx.Portas.soltar(e) then P.aviso(plr, "destrancou") end -- o trinco é deste lado: vira atalho para todos
 			if e.trancada then
-				P.aviso(plr, "tranca_" .. e.tranca)
+				P.aviso(plr, "tranca_" .. e.tranca .. (e.tipo and "_" .. e.tipo or ""))
 				P.enviar(plr, { tipo = "som3d", som = "trancada", pos = e.centro + Vector3.new(0, 4, 0), alcance = 26 })
 				return false
+			end
+			if e.tipo == "duto" then -- a grade não tem jeito de sair em silêncio
+				if ctx.Portas.abrir(e, plr, Config.DUTO.GRADE_S) then ctx.Jogadores.ruido(e.centro, AU.GRADE, "porta", 0.8) end
+				return true
 			end
 			local d = ctx.Jogadores.dados[plr]
 			local quieto = d ~= nil and d.agachado
@@ -292,10 +297,11 @@ function Boot._partida(H, ctx, Mods)
 			return true
 		end
 		for _, e in ipairs(ctx.Portas.lista) do
-			if e.prompt then e.prompt.Triggered:Connect(function(plr) seguro("porta", ctx.usarPorta, plr, e) end) end
+			for _, pr in ipairs(e.prompts) do pr.Triggered:Connect(function(plr) seguro("porta", ctx.usarPorta, plr, e) end) end
 		end
 		ctx.Portas.aoMudar = function(e, quem, devagar)
-			P.todos({ tipo = "porta", pos = e.centro + Vector3.new(0, 4, 0), abriu = e.aberta, devagar = devagar, quem = type(quem) == "string" and quem or nil })
+			if e.tipo == "secreta" then return end -- Segredos conta o que aconteceu, com o som de cada uma
+			P.todos({ tipo = "porta", pos = e.centro + Vector3.new(0, e.tipo and 2.4 or 4, 0), abriu = e.aberta, devagar = devagar, quem = type(quem) == "string" and quem or nil, grade = e.tipo == "duto" or nil })
 		end
 		ctx.Portas.corpos = function()
 			local t, M = {}, ctx.monstro

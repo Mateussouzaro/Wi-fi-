@@ -118,6 +118,7 @@ function Som.tocar(nome, o)
 	local vel = (o.vel or 1) * (1 + (rng:NextNumber() * 2 - 1) * (d.laco and 0 or K.VARIA))
 	s.PlaybackSpeed = vel
 	local h = { nome = nome, som = s, pos = o.pos, pai = o.pai, vol = d.vol * (o.vol or 1), ganho = o.entra and 0 or 1, quer = 1, taxa = o.entra and 1 / o.entra or 4, desde = os.clock(), dur = o.dur, criatura = grupoDe(nome) == "Criatura", laco = s.Looped, em3d = em3d ~= nil and em3d ~= false }
+	if o.ate and o.pos then h.leva = { de = o.pos, ate = o.ate, s = o.dur or 1 } end -- o som vai andando até lá
 	if ALTOS[nome] and (Estado.config.sons or Estado.config.reduzir) then h.vol = h.vol * K.REDUZIDO.SUSTO end
 	s.Volume = h.vol * h.ganho
 	if em3d then
@@ -180,7 +181,7 @@ end
 function Som.recomecar() fortes = 0 end
 
 ------------------------------------------------------------------------------------------------------------------- lugar e criatura
-local ZONA = { restaurante = "salao", cozinha = "cozinha", saguao = "saguao", hall = "saguao", cab1 = "saguao", cab2 = "saguao", cab3 = "saguao", cab4 = "saguao", corredor_a = "corredor", corredor_b = "corredor", escritorio = "quarto", seguranca = "quarto", estacionamento = "garagem", rampa = "fora", escada_servico = "escada", emerg_alta = "escada", emerg_patamar = "escada", emerg_baixa = "escada", elevador1 = "escada", elevador2 = "escada", elevador2s = "escada" }
+local ZONA = { restaurante = "salao", cozinha = "cozinha", laboratorio = "laboratorio", duto_cozinha = "duto", duto_lavanderia = "duto", duto_seguranca = "duto", saguao = "saguao", hall = "saguao", cab1 = "saguao", cab2 = "saguao", cab3 = "saguao", cab4 = "saguao", corredor_a = "corredor", corredor_b = "corredor", escritorio = "quarto", seguranca = "quarto", estacionamento = "garagem", rampa = "fora", escada_servico = "escada", emerg_alta = "escada", emerg_patamar = "escada", emerg_baixa = "escada", elevador1 = "escada", elevador2 = "escada", elevador2s = "escada" }
 --- zona sonora de um ambiente
 function Som.zona(id)
 	if not id then return "corredor" end
@@ -275,10 +276,10 @@ end
 
 ------------------------------------------------------------------------------------------------------------------- objetos que soam
 local objetos = {} -- modelo -> { peca, som, prox }
-local ruidosas = { gerador = true, telefone = true, geladeira_industrial = true, prateleira_louca = true, aparador = true }
+local ruidosas = { gerador = true, telefone = true, geladeira_industrial = true, prateleira_louca = true, aparador = true, tanque_vidro = true }
 local function objetoNovo(m)
 	local peca = m:GetAttribute("Peca")
-	if ruidosas[peca] then objetos[m] = { peca = peca, prox = 0 } end
+	if ruidosas[peca] and not (peca == "tanque_vidro" and m:GetAttribute("Estrago")) then objetos[m] = { peca = peca, prox = 0 } end
 end
 local zumbidos = {}
 local function mundo(agora, luzes)
@@ -304,6 +305,11 @@ local function mundo(agora, luzes)
 			if agora >= o.prox and bicho.pos and (bicho.pos - p).Magnitude < K.LOUCA.DIST then
 				o.prox = agora + rng:NextNumber(K.LOUCA.CADA[1], K.LOUCA.CADA[2])
 				Som.tocar("louca", { pos = p, legenda = "som_louca" })
+			end
+		elseif o.peca == "tanque_vidro" then -- uma bolha grossa de vez em quando
+			if agora >= o.prox then
+				o.prox = agora + rng:NextNumber(K.TANQUE[1], K.TANQUE[2])
+				Som.tocar("tanque_borbulha", { pos = m:GetPivot().Position + V3(0, 5, 0), leve = true })
 			end
 		elseif m:GetAttribute("Tocando") == true then
 			if agora >= o.prox then
@@ -335,6 +341,7 @@ end
 
 --- som de porta conforme o tipo e quem abriu
 function Som.porta(ev)
+	if ev.grade then return Som.tocar(ev.quem == "monstro" and "ele_grade_duto" or "grade", { pos = ev.pos, legenda = ev.quem and "som_grade" or nil, sempre = ev.quem ~= nil or nil }) end
 	local metal = false
 	local h = workspace:FindFirstChild("Hotel")
 	local portas = h and h:FindFirstChild("Portas")
@@ -364,6 +371,7 @@ function Som.passo(dt, luzes)
 		n = n + 1
 		local s = h.som
 		if h.dur and agora - h.desde > h.dur and not h.morre then Som.parar(h, 0.4) end
+		if h.leva and h.ponto then h.ponto.WorldPosition = h.leva.de:Lerp(h.leva.ate, math.min(1, (agora - h.desde) / h.leva.s)) end
 		if h.ganho ~= h.quer then
 			local p = h.taxa * dt
 			h.ganho = h.ganho + math.clamp(h.quer - h.ganho, -p, p)

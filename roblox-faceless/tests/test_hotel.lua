@@ -95,7 +95,11 @@ do -- o motor ignora CanQuery = false numa parte com CanCollide: o que se vê at
 		end
 	end
 	check(mentira == 0, "nenhuma parte sólida finge que deixa o raio passar (" .. mentira .. ")")
-	check(guardas > 4 and grades > 0 and #H.vazadas:GetChildren() == guardas + grades and H.vazadas.Parent == H.colisoes, "guarda-corpos e grades na pasta Vazadas (" .. #H.vazadas:GetChildren() .. ")")
+	local bocas, dutos = 0, 0
+	for _, c in ipairs(H.planta.caixas) do if c.tipo == "duto_boca" then bocas = bocas + 1 end end
+	for _, e in ipairs(Portas.lista) do if e.tipo == "duto" then dutos = dutos + 1 end end
+	check(bocas == 3 and dutos == 4, "três bocas de ventilação e quatro grades (" .. bocas .. ", " .. dutos .. ")")
+	check(guardas > 4 and grades > 0 and #H.vazadas:GetChildren() == guardas + grades + bocas + dutos and H.vazadas.Parent == H.colisoes, "guarda-corpos e grades na pasta Vazadas (" .. #H.vazadas:GetChildren() .. ")")
 end
 check(#erros == 0, "construção sem erro: " .. table.concat(erros, " | "))
 check(#H.semPeca == 0, "nenhum objeto sem peça: " .. table.concat(H.semPeca, ","))
@@ -135,8 +139,10 @@ end
 print("partes", partes, "módulos", H.contagem.modulos, "trechos", H.contagem.trechos, "luzes", H.contagem.luzes, "marcas", H.contagem.marcas)
 check(partes < Config.LIMITES.PARTES, "orçamento de partes: " .. partes)
 local n = 0
-for _, v in ipairs(P.vaos) do if v.porta and not v.semFolha and v.porta ~= "porta_principal" then n = n + 1 check(Portas.porId[v.id] ~= nil, "porta registrada: " .. v.id) end end
-check(#Portas.lista == n, "todas as portas (" .. n .. ")")
+for _, v in ipairs(P.vaos) do if v.porta and not v.semFolha and v.tipo ~= "duto" and v.porta ~= "porta_principal" then n = n + 1 check(Portas.porId[v.id] ~= nil, "porta registrada: " .. v.id) end end
+local extras = 0
+for _, e in ipairs(Portas.lista) do if e.tipo then extras = extras + 1 end end
+check(extras == 6 and #Portas.lista == n + extras, "todas as portas, as grades e as passagens (" .. n .. " + " .. extras .. ")")
 -- portas: tranca, abrir, colisão some e volta
 local s = Portas.porId.servico
 check(s.trancada and Portas.alternar(s) == "trancada" and s.colisao.CanCollide and not s.modificador.PassThrough, "serviço trancada bloqueia o caminho")

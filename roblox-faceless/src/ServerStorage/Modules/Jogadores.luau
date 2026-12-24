@@ -18,9 +18,9 @@ function J.feixe(ch, sombra)
 	l.Parent = a
 end
 
---- ctx = { agora(), estado(plr) -> string, aviso(plr, chave) }
+--- ctx = { agora(), estado(plr) -> string, aviso(plr, chave), dutos = Ventilacao ou nil }
 function J.criar(ctx)
-	local CJ, LT, CR, AU = Config.JOGADOR, Config.LANTERNA, Config.RESPIRAR, Config.MONSTRO.AUDICAO
+	local CJ, LT, CR, AU, CD = Config.JOGADOR, Config.LANTERNA, Config.RESPIRAR, Config.MONSTRO.AUDICAO, Config.DUTO
 	local S = { dados = {}, sons = {}, gasto = 1, bloqueados = 0 }
 
 	local function attr(plr, k, v) if typeof(plr) == "Instance" and plr:GetAttribute(k) ~= v then plr:SetAttribute(k, v) end end
@@ -34,6 +34,32 @@ function J.criar(ctx)
 		d.folego, d.bateria, d.ar = CJ.FOLEGO_MAX, LT.BATERIA_MAX, 1
 		d.lanterna, d.quer, d.correndo, d.agachado, d.esgotado, d.segurando, d.sufocou = false, false, false, false, false, false, false
 		d.parou, d.pos, d.rapido, d.livreAte, d.voz, d.vozAte, d.vy, d.inv = 0, nil, 0, 0, 0, 0, 0, Inventario.novo()
+		d.duto, d.baixo, d.levantar = nil, nil, nil
+	end
+
+	--- põe o corpo no grupo de colisão "Agachado" (cabe na ventilação) ou de volta no comum
+	local function encolher(plr, d, sim)
+		local ch = plr.Character
+		if not ctx.dutos or not ch or (d.grupo == sim and d.corpo == ch) then return end
+		d.grupo, d.corpo = sim, ch
+		for _, p in ipairs(ch:GetDescendants()) do if p:IsA("BasePart") then p.CollisionGroup = sim and "Agachado" or "Default" end end
+	end
+	--- quer ficar de pé (ou correr): no duto e colado na boca dele não dá; levanta sozinho quando sair -> bool
+	local function levantar(plr, d)
+		if not d.baixo then
+			d.agachado, d.levantar = false, nil
+			return true
+		end
+		d.levantar = true
+		S.dica(plr, d, "duto_baixo")
+		return false
+	end
+	--- aviso que não se repete a toda hora
+	function S.dica(plr, d, chave)
+		d.dicas = d.dicas or {}
+		if ctx.agora() < (d.dicas[chave] or 0) then return end
+		d.dicas[chave] = ctx.agora() + CD.AVISO
+		ctx.aviso(plr, chave)
 	end
 	function S.entrar(plr)
 		S.dados[plr] = {}
@@ -53,6 +79,7 @@ function J.criar(ctx)
 		attr(plr, "Ar", math.floor(d.ar * 100 + 0.5))
 		attr(plr, "Correndo", d.correndo)
 		attr(plr, "Agachado", d.agachado)
+		attr(plr, "Duto", d.duto and true or nil) -- de rastro na ventilação: câmera e corpo mais baixos
 		attr(plr, "Baterias", d.inv.baterias)
 	end
 
@@ -87,9 +114,13 @@ function J.criar(ctx)
 		local d = S.dados[plr]
 		if not d then return end
 		d.quer = sim == true
-		if d.quer then d.agachado = false end
+		if d.quer and d.agachado then levantar(plr, d) end
 	end
-	function S.agachar(plr, sim) if S.dados[plr] then S.dados[plr].agachado = sim == true end end
+	function S.agachar(plr, sim)
+		local d = S.dados[plr]
+		if not d then return end
+		if sim == true then d.agachado, d.levantar = true, nil elseif d.agachado then levantar(plr, d) end
+	end
 	function S.segurarAr(plr, sim) if S.dados[plr] then S.dados[plr].segurando = sim == true end end
 	--- prendendo a respiração de verdade agora?
 	function S.prendendo(plr)
@@ -175,6 +206,14 @@ function J.criar(ctx)
 				end
 				d.pos = p
 			end
+			if ctx.dutos and hrp then
+				local p = hrp.Position
+				d.duto = estado ~= "escondido" and ctx.dutos.dentro(p) or nil
+				d.baixo = d.duto or ctx.dutos.soleira(p)
+				if d.duto then d.agachado = true elseif d.levantar and not d.baixo then levantar(plr, d) end
+				if pode and not d.agachado and ctx.dutos.soleira(p, CD.DICA) then S.dica(plr, d, "duto_agache") end
+				encolher(plr, d, d.agachado or estado == "caido")
+			end
 			local movendo = pode and vel > CJ.VEL_MOVENDO
 			if d.esgotado and d.folego >= CJ.FOLEGO_MIN then d.esgotado = false end
 			d.correndo = movendo and d.quer and not d.agachado and d.folego > 0 and not d.esgotado
@@ -206,7 +245,7 @@ function J.criar(ctx)
 				d.bateria = math.max(0, d.bateria - LT.GASTO * S.gasto * dt)
 				if d.bateria <= 0 or not (pode or estado == "escondido") then S.ligar(plr, false) end
 			end
-			if movendo then S.ruido(hrp.Position, d.correndo and AU.CORRER or (d.agachado and AU.AGACHADO or AU.ANDAR), d.correndo and "correr" or "andar", 0.3) end
+			if movendo then S.ruido(hrp.Position, d.duto and AU.DUTO or d.correndo and AU.CORRER or (d.agachado and AU.AGACHADO or AU.ANDAR), d.duto and "duto" or d.correndo and "correr" or "andar", 0.3) end
 			if d.voz > 0 and agora <= d.vozAte and hrp and (pode or estado == "escondido") then S.ruido(hrp.Position, Config.VOZ.RAIO[d.voz], "voz", 0.3) end
 			if d.olhar and d.lanterna and agora >= (d.proxOlhar or 0) and (not d.olharDito or d.olhar:Dot(d.olharDito) < 0.9995) then -- os colegas veem o feixe virar
 				d.proxOlhar, d.olharDito = agora + 0.2, d.olhar

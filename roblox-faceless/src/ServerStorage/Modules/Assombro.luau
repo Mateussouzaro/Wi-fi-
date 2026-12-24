@@ -21,7 +21,7 @@ function Assombro.criar(ctx)
 		local t = {}
 		for _, e in ipairs(ctx.Portas.lista) do
 			local d = (e.centro - pos).Magnitude
-			if e.trancada == trancada and not e.aberta and not e.vaivem and math.abs(e.centro.Y + 3 - pos.Y) < 5 and d <= r and d > 9 then table.insert(t, e) end
+			if e.trancada == trancada and not e.aberta and not e.vaivem and not e.tipo and math.abs(e.centro.Y + 3 - pos.Y) < 5 and d <= r and d > 9 then table.insert(t, e) end
 		end
 		return t
 	end

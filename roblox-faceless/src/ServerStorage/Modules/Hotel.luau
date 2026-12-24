@@ -6,6 +6,7 @@ local RS = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local Shared = RS:WaitForChild("Shared")
 local Planta = require(Shared.Planta)
+local Dutos = require(Shared.Dutos)
 local Kit = require(Shared.Kit)
 local Acab = require(Shared.Acabamentos)
 local Marcas = require(Shared.Marcas)
@@ -102,11 +103,12 @@ local function paredes(P, H)
 		local base = w.friso and ("friso_" .. (w.acab == "saguao" and "saguao" or "concreto")) or ("parede_" .. w.acab)
 		local chave = base .. "_" .. w.tipo
 		local tingir = tingirSala(a)
-		if Modelos.molde(chave) then
+		if Modelos.molde(chave) or (w.vao and w.vao.secreta) then
 			local esta = w.amb .. w.lado .. w.y
 			if esta ~= linha then antes, linha = nil, esta end
 			antes = estrago(chave, i, { antes })
-			Modelos.criar(chave, cfDe(w.x, w.y, w.z, w.rot), dir, { e = antes, tingir = tingir })
+			local m = Modelos.criar(chave, cfDe(w.x, w.y, w.z, w.rot), dir, { e = antes, tingir = tingir })
+			if w.vao and w.vao.secreta and not H.tapam[w.vao.id] and #Modelos.grupo(m, w.vao.secreta.grupos[1]) > 0 then H.tapam[w.vao.id] = m end
 			if w.vao and w.vao.passa and w.tipo == "porta" then peitoril(w, dir) end
 			H.contagem.modulos = H.contagem.modulos + 1
 			i = i + 1
@@ -244,14 +246,30 @@ local function pisos(P, H)
 	end
 end
 
+--- grupos de colisão da ventilação: o teto e a boca do duto seguram quem está em pé e deixam passar quem se agachou (Modules/Jogadores põe o
+--- corpo agachado no grupo "Agachado")
+local function grupos()
+	local PS = game:GetService("PhysicsService")
+	for _, g in ipairs({ "Duto", "Agachado" }) do if not PS:IsCollisionGroupRegistered(g) then PS:RegisterCollisionGroup(g) end end
+	PS:CollisionGroupSetCollidable("Duto", "Agachado", false)
+	PS:CollisionGroupSetCollidable("Agachado", "Agachado", false) -- dois no mesmo duto passam um pelo outro: ninguém tranca a saída de ninguém
+end
+
+local VAZADAS = { guarda = true, duto_boca = true }
 local function colisoes(P, H)
+	if P.dutos then grupos() end
 	for _, c in ipairs(P.caixas) do
 		if c.tipo ~= "piso" and c.tipo ~= "teto" and c.tipo ~= "plataforma" then
-			local p = invisivel(parte(c.tipo == "movel" and "Movel" or "Parede", Vector3.new(c.sx, c.sy, c.sz), cfDe(c.x, c.y, c.z, c.rot), c.tipo == "guarda" and H.vazadas or H.colisoes, true))
+			local p = invisivel(parte(c.tipo == "movel" and "Movel" or "Parede", Vector3.new(c.sx, c.sy, c.sz), cfDe(c.x, c.y, c.z, c.rot), VAZADAS[c.tipo] and H.vazadas or H.colisoes, true))
 			if c.tipo == "pano" then p.CanCollide, p.Name = false, "Pano" end -- lençol tapa a visão, mas não segura ninguém
+			if c.tipo == "duto_teto" or c.tipo == "duto_boca" then p.CollisionGroup, p.Name = "Duto", "Duto" end
 			if c.item then
 				H.caixas[c.item] = H.caixas[c.item] or {}
 				table.insert(H.caixas[c.item], p)
+			end
+			if c.abre then
+				H.abrem[c.abre] = H.abrem[c.abre] or {}
+				table.insert(H.abrem[c.abre], p)
 			end
 		end
 	end
@@ -261,6 +279,11 @@ end
 -- armário de serviço atrás de uma boca de passagem, com a parede arrombada e o túnel por onde ele rasteja (a folha abre 100 graus para dentro)
 local function boca(cf, dir) Modelos.criar("armario_boca", cf * CFrame.new(0, 0, 5.4), dir, { nome = "Boca" }) end
 
+--- grade da ventilação: segura o corpo, mas vê-se pelos ferros. De fora ela emperra; de dentro sai com um empurrão. Aberta, fica aberta
+local function gradeDeDuto(H, m, cf, v, salas)
+	local e = Portas.registrar({ id = v.id, cf = cf, modelo = m, tranca = v.tranca, tipo = "duto", caixa = Vector3.new(4.9, 4.9, 0.7), grupos = { "Grade" }, objeto = "grade", segurar = { Config.DUTO.GRADE_FORA, Config.DUTO.GRADE_DENTRO }, fica = true }, H.vazadas)
+	e.salas = salas
+end
 local function vaos(P, H)
 	for _, v in ipairs(P.vaos) do
 		local x, z = v.c, v.pos
@@ -275,6 +298,8 @@ local function vaos(P, H)
 			local m = Modelos.criar(v.porta, cf, H.portas, { nome = "Porta_" .. v.id, e = v.e })
 			if v.semFolha then -- banheiro: só o batente; a folha foi arrancada
 				for _, p in ipairs(Modelos.grupo(m, "Folha")) do p:Destroy() end
+			elseif v.tipo == "duto" then
+				gradeDeDuto(H, m, cf, v, { a.id, v.id })
 			else
 				local e = Portas.registrar({ id = v.id, cf = cf, modelo = m, tranca = v.tranca, dentro = v.dentro, vaivem = v.vaivem, nome = v.placa, numero = v.numero, fixa = v.fixa or v.tranca == "fechada" }, H.portas)
 				e.salas = { a.id, b and b.id or nil }
@@ -290,6 +315,8 @@ local function vaos(P, H)
 				local pl = Modelos.criar("placa_latao", cf * CFrame.new(0, 9.5, -0.52), dir, { esc = 0.55 })
 				escrever(v.placa, pl:GetPivot() * CFrame.new(0, 0, -0.14), 3, 0.5, pl)
 			end
+		elseif v.secreta then
+			H.secretas[v.id] = { v = v, cf = cf, salas = { a.id, b.id } } -- a peça que tapa o vão é o módulo de parede ou um móvel: secretas() liga as duas
 		elseif v.passa then
 			Modelos.criar("passa_prato", cf * CFrame.new(0, 2.5, 0), dir, { nome = "PassaPrato" })
 		elseif v.tipo == "janela" then
@@ -349,6 +376,35 @@ local function objetos(P, H)
 	end
 end
 
+--- passagens secretas: a peça que tapa o vão (painel da parede ou fundo do guarda-roupa) vira uma porta sem maçaneta à vista dos dois lados
+local function secretas(P, H)
+	for id, s in pairs(H.secretas) do
+		local v = s.v
+		local m = v.secreta.movel and H.itens[v.secreta.movel].modelo or H.tapam[id]
+		m.Name, m.Parent = "Porta_" .. id, H.portas -- o cliente mostra a peça a quem vê qualquer um dos dois lados
+		local vao = Planta.VAO[v.tipo]
+		s.porta = Portas.registrar({ id = id, cf = s.cf, modelo = m, tranca = "secreta", tipo = "secreta", caixa = Vector3.new(vao[1] * 2, vao[3], 1), grupos = v.secreta.grupos, fica = true, semBotao = true, caixas = H.abrem[id] }, H.portas)
+		s.porta.salas = s.salas
+		m:SetAttribute("Folha", 0)
+		m:SetAttribute("Salas", table.concat(s.salas, "|"))
+	end
+end
+
+--- a ventilação: chapas de cada ramo e as grades do meio do caminho (as das bocas são vãos)
+local function dutos(P, H)
+	for _, p in ipairs(P.dutos.pecas) do
+		local m = Modelos.criar(p.chave, cfDe(p.x, p.y, p.z, p.rot), H.salas[p.ramo], { nome = "Duto" })
+		if m then H.contagem.luzes = H.contagem.luzes + Luzes.registrar(m, p.chave, p.ramo, P.porId[p.ramo].luz) else table.insert(H.semPeca, p.chave) end
+	end
+	for _, g in ipairs(P.dutos.dados.GRADES or {}) do
+		local x, y, z = Dutos.ponto(P.dutos.porId[g.ramo], g.s)
+		local cf = cfDe(x, y - P.dutos.dados.PISO, z, Planta.ROT[g.frente])
+		local m = Modelos.criar("duto_grade", cf, H.portas, { nome = "Porta_" .. g.id })
+		for _, p in ipairs(Modelos.grupo(m, "Fixo")) do p:Destroy() end -- só a folha: o duto em volta já existe
+		gradeDeDuto(H, m, cf, g, { g.ramo, P.dutos.ramos[1].id })
+	end
+end
+
 -- rua atrás do portão: a última coisa que se vê. Poste, árvores mortas, muro com grade e o letreiro do hotel (o W queimou) de frente para a rampa.
 local RUA = {
 	{ "poste_rua", 157, 7.5, -90 }, { "poste_rua", 187, 45, 180 }, { "letreiro_rua", 175, 21, 90 },
@@ -393,7 +449,7 @@ function Hotel.construir(raiz, opts)
 	opts = opts or {}
 	local P = opts.planta or Planta.montar()
 	local pastaH = pasta(opts.nome or "Hotel", raiz)
-	local H = { planta = P, pasta = pastaH, salas = {}, itens = {}, carros = {}, molduras = {}, grades = {}, esconde = {}, caixas = {}, semPeca = {}, contagem = { modulos = 0, trechos = 0, luzes = 0, marcas = 0 } }
+	local H = { planta = P, pasta = pastaH, salas = {}, itens = {}, carros = {}, molduras = {}, grades = {}, secretas = {}, tapam = {}, abrem = {}, esconde = {}, caixas = {}, semPeca = {}, contagem = { modulos = 0, trechos = 0, luzes = 0, marcas = 0 } }
 	H.colisoes = pasta("Colisoes", pastaH)
 	-- guarda-corpos e grades: seguram o corpo, mas não tapam a vista. O motor ignora CanQuery = false em parte com CanCollide, então quem
 	-- lança raio de visão tira esta pasta do filtro
@@ -402,6 +458,7 @@ function Hotel.construir(raiz, opts)
 	H.marcas = pasta("Marcas", pastaH)
 	local salas = pasta("Salas", pastaH)
 	for _, a in ipairs(P.ambientes) do H.salas[a.id] = pasta(a.id, salas) end
+	for _, r in ipairs(P.dutos and P.dutos.ramos or {}) do H.salas[r.id] = pasta(r.id, salas) end
 	Luzes.iniciar(pastaH)
 	local passo = opts.passo or function(_, fn) fn() return true end
 	local esperar = opts.esperar or function() end
@@ -416,6 +473,8 @@ function Hotel.construir(raiz, opts)
 	passo("hotel/vaos", function() vaos(P, H) end)
 	esperar()
 	passo("hotel/objetos", function() objetos(P, H) end)
+	passo("hotel/secretas", function() secretas(P, H) end)
+	if P.dutos then passo("hotel/dutos", function() dutos(P, H) end) end
 	passo("hotel/nascer", function()
 		for i, n in ipairs(P.dados.NASCER or {}) do
 			local x, y, z = Planta.ponto(n)

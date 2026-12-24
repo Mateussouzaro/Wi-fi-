@@ -102,6 +102,10 @@ for _, a in ipairs(D.ABRIR) do
 	table.insert(f.guarda, function() apareceu = apareceu + 1 end)
 	CHEGAR(A, f.prompt)
 	USAR(f.prompt, A)
+	if a.atraso then
+		check(f.aberto and apareceu == 0, a.id .. ": primeiro a gaveta corre")
+		ANDAR(a.atraso + 0.1)
+	end
 	check(f.aberto and apareceu == 1 and f.prompt.Enabled == false, a.id .. ": abre e mostra o que tem")
 	for _, g in ipairs(a.grupos or {}) do check(at(a.em, g) == 1, a.id .. ": " .. g .. " se abre") end
 	check(conta("som3d", a.som) == 1 and #J.sons > 0 and ACHAR("aviso", A) == nil, a.id .. ": som do móvel, e ele pode ouvir")

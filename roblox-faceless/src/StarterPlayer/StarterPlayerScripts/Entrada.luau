@@ -35,7 +35,8 @@ end
 function En.placa()
 	if escondido() then
 		if En.respirando then Hud.mostrarPrompt(nil) return end
-		Hud.mostrarPrompt({ acao = L("esc_sair"), objeto = L("ob_" .. (eu:GetAttribute("EscObjeto") or eu:GetAttribute("EscTipo"))), tecla = Estado.controle and "X" or "E" })
+		local fundo = eu:GetAttribute("EscFundo") == true
+		Hud.mostrarPrompt({ acao = L("esc_sair"), objeto = L(fundo and "esc_fundo" or "ob_" .. (eu:GetAttribute("EscObjeto") or eu:GetAttribute("EscTipo"))), tecla = Estado.controle and "X" or "E", segurar = fundo and Config.SEGREDO.FUNDO_SEGURAR or nil })
 	elseif atual and atual.Parent and Estado.painel == nil and not fora() then
 		Hud.mostrarPrompt(descrever(atual))
 	else
@@ -63,9 +64,28 @@ local function sumiu(p)
 end
 
 --- apertou (true) ou soltou (false) "usar" na tela; no teclado e no controle o próprio Roblox aciona o botão do mundo
+local fundoEm -- quando começou a empurrar o fundo falso do guarda-roupa
+local function largarFundo()
+	fundoEm = nil
+	Hud.segurar(false)
+end
 function En.usar(sim)
 	if Hud.alavanca then if sim then Estado.pedir("soltar") end return end
-	if escondido() then if sim and not En.respirando then Estado.pedir("sair") end return end
+	if escondido() then
+		if En.respirando then return end
+		if eu:GetAttribute("EscFundo") then -- um toque sai pela frente; segurar empurra o fundo (En.quadro)
+			if sim then
+				fundoEm = os.clock()
+				Hud.segurar(true)
+			elseif fundoEm then
+				largarFundo()
+				Estado.pedir("sair")
+			end
+		elseif sim then
+			Estado.pedir("sair")
+		end
+		return
+	end
 	if atual and atual.Parent then if sim then atual:InputHoldBegin() else atual:InputHoldEnd() end end
 end
 
@@ -93,6 +113,7 @@ end
 --- começa a revista: qualquer tecla ou dedo na tela prende a respiração
 function En.respirar(ev)
 	En.respirando = ev ~= nil
+	if fundoEm then largarFundo() end
 	Hud.respirar(ev)
 	ar(En.respirando and next(seguram) ~= nil)
 	En.placa()
@@ -144,6 +165,7 @@ local function terminou(i)
 		seguram[c] = nil
 		if En.respirando and next(seguram) == nil then ar(false) end
 	end
+	if fundoEm and (i.KeyCode == K.E or i.KeyCode == K.ButtonX) then En.usar(false) end
 	if i.KeyCode == K.LeftShift and correPor == "tecla" then correr(false) end
 	if i.KeyCode == K.Thumbstick2 then analogico = Vector2.new() end
 end
@@ -185,6 +207,10 @@ function En.quadro(dt)
 		if quer and UIS.MouseBehavior ~= quer then UIS.MouseBehavior = quer elseif not quer and painel and UIS.MouseBehavior ~= Enum.MouseBehavior.Default then UIS.MouseBehavior = Enum.MouseBehavior.Default end
 		local icone = not preso
 		if UIS.MouseIconEnabled ~= icone then UIS.MouseIconEnabled = icone end
+	end
+	if fundoEm and (not escondido() or os.clock() - fundoEm >= Config.SEGREDO.FUNDO_SEGURAR) then
+		largarFundo()
+		if escondido() then Estado.pedir("fundo") end
 	end
 	if corre and correPor ~= "tecla" then -- botão de correr do toque e do controle: desliga ao parar ou sem fôlego
 		local hum = eu.Character and eu.Character:FindFirstChildOfClass("Humanoid")

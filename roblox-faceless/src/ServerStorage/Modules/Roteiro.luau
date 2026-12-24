@@ -9,21 +9,22 @@ local Planta = require(Shared.Planta)
 local Modelos = require(script.Parent.Modelos)
 local Itens = require(script.Parent.Itens)
 local Reflexos = require(script.Parent.Reflexos)
+local Segredos = require(script.Parent.Segredos)
 
---- ctx = { H, Portas, Luzes, Jogadores, Monstro, agora, rng, spawn, agendar(s, fn), linha(a, b), falhou(nome, erro), evento(ev), enviar(plr, ev),
+--- ctx = { H, Portas, Luzes, Jogadores, Monstro, agora, rng, spawn, agendar(s, fn), linha(a, b), falhou(nome, erro), evento(ev), enviar(plr, ev), Esconderijos,
 ---   aviso(plr, chave), jogadores(), estado(plr), vivo(plr) -> bool, emJogo(plr) -> bool, pos(plr), mudou(), aoFugir(plr), aoDocumento(plr, id, novo) }
 function Roteiro.criar(ctx)
 	local CC, AU = Config.CAPITULO, Config.MONSTRO.AUDICAO
 	local H, D = ctx.H, ctx.H.planta.dados
 	local S = { cap = nil, fita = nil, alav = nil, elev = { fase = "parado" }, geracao = 0, tocando = 0 }
 	local usar
-	S.itens = Itens.criar(H, function(plr, tipo, i) return usar(plr, tipo, i) end)
-	local portaoBase = H.portao and H.portao.colisao.CFrame
-
 	local function depois(s, fn) -- só vale para a partida atual
 		local g = S.geracao
 		ctx.agendar(s, function() if g == S.geracao then fn() end end)
 	end
+	S.itens = Itens.criar(H, function(plr, tipo, i) return usar(plr, tipo, i) end, depois)
+	local portaoBase = H.portao and H.portao.colisao.CFrame
+
 	local function luz(circuito, sim) ctx.Luzes.ligar(circuito, sim) end
 	local function grade(vao, peca, grupo, aberta, s)
 		if H.itens[peca] then Modelos.mover(H.itens[peca].modelo, grupo, aberta and 1 or 0, s or 1.4) end
@@ -48,6 +49,8 @@ function Roteiro.criar(ctx)
 		return a == b or (a ~= nil and b ~= nil and a.quarto ~= nil and a.quarto == b.quarto)
 	end
 
+	S.segredos = Segredos.criar(ctx, { usar = function(plr, tipo, i) return usar(plr, tipo, i) end, alcanca = alcanca, depois = depois })
+
 	local function objetivo(plr, chave)
 		ctx.evento({ tipo = "objetivo", chave = chave, quem = plr and plr.Name or nil, id = plr and plr.UserId or nil })
 		ctx.mudou()
@@ -63,8 +66,8 @@ function Roteiro.criar(ctx)
 			if certo == false then return end -- ele já está solto
 			depois(Config.IMITACAO.RODA.RESPIRO, function() if ctx.Monstro.ia.estado == "OCULTO" and S.cap.etapa ~= "fim" then ctx.Monstro.acordar() end end)
 		end })
-	--- a etapa do saguão está no ar? (o diretor de sustos espera)
-	function S.quieto() return S.reflexos.fase() ~= nil end
+	--- a etapa do saguão ou o tanque do laboratório estão no ar? (o diretor de sustos espera)
+	function S.quieto() return S.reflexos.fase() ~= nil or S.segredos.ocupado() end
 
 	-- o que muda no mundo quando a etapa muda
 	local ENTRAR = {
@@ -144,6 +147,7 @@ function Roteiro.criar(ctx)
 		if S.itens.fixos.tampa then Modelos.mover(S.itens.fixos.tampa.modelo, "Tampa", 0, 0.2) end
 		if S.itens.fixos.relogio then S.itens.fixos.relogio.modelo:SetAttribute("Hora", S.cap.codigo[1]) end -- o relógio do saguão parou nesta hora
 		ctx.Portas.reiniciar()
+		S.segredos.montar()
 		grade("elev2", "cabine_t", "GradeFrente", false, 0.2)
 		grade("elev2s", "cabine_s", "GradeTras", false, 0.2)
 		portao(0)
@@ -188,6 +192,7 @@ function Roteiro.criar(ctx)
 			if not f or not alcanca(plr, f.pos) then return false, "longe" end
 			ctx.enviar(plr, { tipo = "documento", id = id })
 			ctx.aoDocumento(plr, id, Cap.documento(S.cap, id))
+			S.segredos.leu(id)
 			ctx.mudou()
 			return true
 		end,
@@ -274,6 +279,7 @@ function Roteiro.criar(ctx)
 			if n == 0 then ctx.aviso(plr, "vazio") end
 			return true
 		end,
+		mural = function(plr, sala) return S.segredos.mural(plr, sala) end,
 		tampa = function(plr) -- uma vez por partida
 			local f = S.itens.fixos.tampa
 			if not f or not alcanca(plr, f.pos) then return false, "longe" end
@@ -459,7 +465,9 @@ function Roteiro.criar(ctx)
 		gravacao(dt)
 		if S.elev.fase ~= "parado" then elevador(agora) end
 		if S.cap.etapa == "fuga" then fuga(dt, agora) end
-		if S.quieto() then
+		local ok, err = pcall(S.segredos.passo)
+		if not ok then ctx.falhou("segredos", err) end
+		if S.reflexos.fase() ~= nil then
 			local ok, err = pcall(S.reflexos.passo, dt)
 			if not ok then
 				ctx.falhou("reflexos", err)

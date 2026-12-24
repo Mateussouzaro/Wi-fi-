@@ -112,12 +112,23 @@ local function somDoPiso(pos)
 	local a = Planta.sala(pos.X, pos.Y, pos.Z)
 	return "passo_" .. (a and a.som or "concreto")
 end
+--- de rastro na ventilação: um som comprido de chapa acompanha o corpo e para com ele
+local function chapa(plr, c, sim)
+	if c.chapa and (not sim or c.chapa.fim) then
+		if not c.chapa.fim then Som.parar(c.chapa, 0.25) end
+		c.chapa = nil
+	end
+	if sim and not c.chapa then c.chapa = Som.tocar("duto_rasteja", { pai = c.hrp, entra = 0.15, vol = plr == eu and P.MEU or 1 }) end
+end
 --- passos: os meus no ritmo do balanço da câmera, os dos outros pela distância andada
 local function andar(plr, c, dt)
 	local v = c.hrp.AssemblyLinearVelocity
 	local vel = Vector3.new(v.X, 0, v.Z).Magnitude
 	local e = plr:GetAttribute("Estado")
-	if vel < Config.JOGADOR.VEL_MOVENDO or math.abs(v.Y) > 9 or e == "caido" or e == "morto" or e == "fugiu" or c.hrp.Anchored then return end
+	if vel < Config.JOGADOR.VEL_MOVENDO or math.abs(v.Y) > 9 or e == "caido" or e == "morto" or e == "fugiu" or c.hrp.Anchored then
+		if c.chapa then chapa(plr, c, false) end
+		return
+	end
 	local agachado, correndo = plr:GetAttribute("Agachado") == true, plr:GetAttribute("Correndo") == true
 	local bateu
 	if plr == eu then
@@ -135,7 +146,10 @@ local function andar(plr, c, dt)
 	local pos = c.hrp.Position - Vector3.new(0, 2.5, 0)
 	if plr ~= eu and (pos - workspace.CurrentCamera.CFrame.Position).Magnitude > P.ALCANCE then return end
 	local vol = P.VOLUME[agachado and "agachado" or correndo and "correr" or "andar"] * (plr == eu and P.MEU or 1)
-	Som.tocar(somDoPiso(c.hrp.Position), { pos = pos, vol = vol, leve = true })
+	local piso = somDoPiso(c.hrp.Position)
+	chapa(plr, c, piso == "passo_duto")
+	if piso == "passo_duto" then piso, vol = "passo_metal", vol * 0.5 end -- joelhos e mãos na chapa
+	Som.tocar(piso, { pos = pos, vol = vol, leve = true })
 end
 
 --- lanterna na mão e feixe na direção do olhar

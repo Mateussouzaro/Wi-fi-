@@ -695,15 +695,17 @@ function DUMP(path)
 end
 
 
-local grupos = {}
+local grupos, separados = {}, {}
 function Inst.RegisterCollisionGroup(_, n)
 	if grupos[n] then error("Collision group already registered: " .. tostring(n)) end
 	grupos[n] = true
 end
 function Inst.IsCollisionGroupRegistered(_, n) return grupos[n] == true end
-function Inst.CollisionGroupSetCollidable(_, a, b)
+function Inst.CollisionGroupSetCollidable(_, a, b, sim)
 	for _, n in ipairs({ a, b }) do if n ~= "Default" and not grupos[n] then error("Collision group not found: " .. tostring(n)) end end
+	separados[a .. "|" .. b], separados[b .. "|" .. a] = not sim or nil, not sim or nil
 end
+function Inst.CollisionGroupsAreCollidable(_, a, b) return not separados[a .. "|" .. b] end
 function Inst.GetAttributeChangedSignal(o, k) local raw = rawget(o, "_p") raw["_ac_" .. k] = raw["_ac_" .. k] or (function() local sg = { handlers = {} } function sg:Connect(f) return conectar(self, f) end return sg end)() return raw["_ac_" .. k] end
 function Inst.Emit() end
 function Inst.ScaleTo() end

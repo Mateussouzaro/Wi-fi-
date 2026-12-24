@@ -29,6 +29,10 @@ local L = {
 	caldeira = { parte = "LuzBoca", halo = { tam = 8, forca = 0.5 }, alcance = 17, brilho = 1.3, cor = C(255, 132, 72), vidro = C(226, 104, 44), circuito = "sempre", pisca = "vela" },
 	carro_b = { parte = "LuzFarol", tipo = "SpotLight", alcance = 50, brilho = 3, angulo = 60, cor = QUENTE, vidro = C(236, 214, 180), circuito = "carro", pisca = "alarme" },
 	carro_a = { parte = "LuzFarol", semLuz = true, cor = QUENTE, vidro = C(236, 214, 180), circuito = "carro", pisca = "alarme" },
+	-- laboratório e dutos: o foco da mesa, a água do tanque (acesa por si, mesmo sem energia) e a sala que vaza pela chapa rasgada
+	luz_cirurgica = { parte = "LuzVidro", halo = { tam = 9, forca = 0.5 }, alcance = 24, brilho = 0.22, cor = FRIA, vidro = C(186, 206, 194), unica = true, dy = -3.4, sombra = true, aneis = { { alcance = 14, brilho = 0.42 } } },
+	tanque_vidro = { parte = "LuzAgua", halo = { tam = 10, forca = 0.34 }, alcance = 15, brilho = 0.3, cor = C(150, 214, 188), vidro = C(66, 108, 92), unica = true, circuito = "sempre", aneis = { { alcance = 8.5, brilho = 0.5 } } },
+	duto_fresta = { parte = "LuzFresta", alcance = 8, brilho = 0.3, cor = FRIA, vidro = C(150, 166, 156), unica = true, aneis = { { alcance = 4.5, brilho = 0.45 } } },
 	-- só a peça acesa, sem luz de verdade (estado do capítulo): cor conforme o atributo Estado do modelo (0 = cor, 1 = cor2)
 	gerador = { parte = "LuzPainel", semLuz = true, cor = C(200, 40, 30), cor2 = C(90, 230, 110), circuito = "estado" },
 	caixa_fusiveis = { parte = "LuzEstado", semLuz = true, cor = C(200, 40, 30), cor2 = C(90, 230, 110), circuito = "estado" },

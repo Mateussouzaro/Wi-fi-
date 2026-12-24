@@ -26,13 +26,13 @@ function P.taxaVisao(olho, olhar, alvo, cfg, linha, k)
 	return taxa, dist
 end
 
---- barulho mais forte ouvido: ruidos = { { pos, raio, tipo } } -> { pos, forca (0 a 1), tipo } | nil
+--- barulho mais forte ouvido (parede e andar abafam; a chapa da ventilação leva o som pela parede): ruidos = { { pos, raio, tipo } } -> { pos, forca (0 a 1), tipo } | nil
 function P.ouvir(pos, ruidos, cfg, linha, k)
 	local A, melhor = cfg.AUDICAO, nil
 	for _, r in ipairs(ruidos or {}) do
 		local d = r.pos - pos
 		local raio = r.raio * (k or 1)
-		if math.abs(d.Y) > A.SALA_ALTURA then raio = raio * A.ANDAR_DIFERENTE elseif linha and not linha(pos + Vector3.new(0, 4, 0), r.pos + Vector3.new(0, 1, 0)) then raio = raio * A.PAREDE end
+		if math.abs(d.Y) > A.SALA_ALTURA then raio = raio * A.ANDAR_DIFERENTE elseif r.tipo ~= "duto" and linha and not linha(pos + Vector3.new(0, 4, 0), r.pos + Vector3.new(0, 1, 0)) then raio = raio * A.PAREDE end
 		local dist = d.Magnitude
 		if dist <= raio and raio > 0 then
 			local f = 1 - dist / raio

@@ -51,7 +51,7 @@ function P.aplicar(d, x)
 	return r
 end
 
---- prêmio de uma partida. info = { fugiu, objetivos, docs, imitacao, tempo, quedas, mult } -> total, linhas { { chave, valor } }
+--- prêmio de uma partida. info = { fugiu, objetivos, docs, imitacao, lab, tempo, quedas, mult } -> total, linhas { { chave, valor } }
 function P.recompensa(info, cfg)
 	local l, total = {}, 0
 	local function por(k, v) if v > 0 then table.insert(l, { chave = k, valor = v }) total = total + v end end
@@ -65,6 +65,7 @@ function P.recompensa(info, cfg)
 	por("premio_objetivos", (info.objetivos or 0) * cfg.OBJETIVO)
 	por("premio_docs", (info.docs or 0) * cfg.DOC)
 	if info.imitacao then por("premio_imitacao", cfg.IMITACAO) end
+	if info.lab then por("premio_lab", cfg.LAB) end
 	return math.floor(total * (info.mult or 1) + 0.5), l
 end
 

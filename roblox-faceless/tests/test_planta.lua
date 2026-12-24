@@ -87,15 +87,37 @@ e4({ em = "alavanca" }, false)
 local e5, area = etapa("final", { chave = true, energia = true, fusiveis = true, final = true })
 e5({ em = "alavanca" }, true)
 e5({ sala = "rampa", x = 141, z = 20, y = 9.8 }, true)
-for _, no in ipairs(D.NOS) do e5(no, true) end
+for _, no in ipairs(D.NOS) do e5(no, no.sala ~= "laboratorio") end -- o laboratório é segredo: nenhuma tranca do capítulo o abre
 for _, f in ipairs(D.FUNDOS) do e5(f, true) end
 for _, b in ipairs(D.BATERIAS) do e5(b, true) end
 e5(D.MONSTRO.inicio, true)
 e5(D.MONSTRO.final, true)
 check(area > 7000, "área andável do hotel (" .. area .. " células)")
 -- esconderijos: a entrada (na frente do armário, do lado da cama) precisa ser alcançável
-local g5 = GRADE.nova(P, trancas({ chave = true, energia = true, fusiveis = true, final = true }))
+local TUDO = { chave = true, energia = true, fusiveis = true, final = true }
+local g5 = GRADE.nova(P, trancas(TUDO))
 local v5 = g5.alcance(s0.x, 0, s0.z)
+-- laboratório: pelo fundo falso do guarda-roupa do porão, com a porta ainda trancada por dentro; ou por ela, já destrancada
+local PERTO = { porao = true, laboratorio = true, geradores = true, tecnico_b = true, tecnico_a = true }
+local lab = D.ITENS.laboratorio and P.porId.laboratorio
+local gp = GRADE.nova(P, trancas(TUDO), { lab_secreta = true }, PERTO)
+local vp = gp.alcance(42, -14, -15)
+local gl = GRADE.nova(P, trancas({ chave = true, energia = true, fusiveis = true, final = true, dentro = true }), nil, PERTO)
+local vl = gl.alcance(42, -14, -15)
+local function chega(g, v, x, y, z) local n = g.no(x, y, z) return n ~= nil and v[n] ~= nil end
+for _, no in ipairs(D.NOS) do if no.sala == lab.id then check(chega(gp, vp, no.x, lab.y, no.z) and chega(gl, vl, no.x, lab.y, no.z), "laboratório alcançável pela passagem e pela porta") end end
+for _, b in ipairs(D.FIXAS) do
+	local x, _, z = Planta.ponto(b)
+	local perto = false
+	for no in pairs(vp) do if (no.x - x) ^ 2 + (no.z - z) ^ 2 < 30 and Planta.sala(no.x, no.y + 1, no.z) == lab then perto = true end end
+	check(perto, "bateria do laboratório ao alcance da mão")
+end
+-- 106 e 107: parede fechada, dois quartos; painel aberto, um caminho só
+local QUARTOS = { q106 = true, q106h = true, q107 = true, q107h = true }
+for i, abertas in ipairs({ {}, { q106_107 = true } }) do
+	local g = GRADE.nova(P, nil, abertas, QUARTOS)
+	check(chega(g, g.alcance(50, 14, 14), 60, 14, 13) == (i == 2), "do quarto 106 ao 107 " .. (i == 2 and "com o painel aberto" or "só com o painel aberto"))
+end
 local esc = 0
 for _, o in ipairs(P.itens) do
 	if o.esconde then
@@ -104,8 +126,10 @@ for _, o in ipairs(P.itens) do
 		local lados = o.colisao == "armario" and { { 0, -o.F / 2 - 2 } } or { { -o.L / 2 - 2, 0 }, { o.L / 2 + 2, 0 }, { 0, -o.F / 2 - 2 } }
 		for _, l in ipairs(lados) do
 			local x, z = Planta.girar(l[1], l[2], o.rot)
-			local no = g5.no(o.x + x, o.y, o.z + z, 1)
-			if no and v5[no] then ok = true end
+			local g, v = g5, v5
+			if o.amb == lab.id then g, v = gl, vl end
+			local no = g.no(o.x + x, o.y, o.z + z, 1)
+			if no and v[no] then ok = true end
 		end
 		check(ok, string.format("esconderijo %s em %s tem entrada livre", o.chave, o.amb))
 	end
@@ -136,7 +160,8 @@ for _, y in ipairs({ -14, 0, 14 }) do
 					local px, pz, h = x + sx * 0.25, z + sz * 0.25, y + 5
 					local a, b, c = naParede(x - sx * 0.25, h, pz), naParede(px, h, z - sz * 0.25), naParede(x - sx * 0.25, h, z - sz * 0.25)
 					-- entalhe (os dois vizinhos cobertos) ou ponta solta de parede dupla (só um vizinho e o oposto)
-					if Planta.sala(px, h, pz) and not naParede(px, h, pz) and ((a and b) or (c and (a or b))) then
+					local s = Planta.sala(px, h, pz)
+					if s and not s.duto and not naParede(px, h, pz) and ((a and b) or (c and (a or b))) then
 						entalhes = entalhes + 1
 						check(tem[string.format("%.2f/%.2f/%.2f", px, y, pz)], string.format("quina no canto vivo %g,%g,%g (%d,%d)", x, y, z, sx, sz))
 					end

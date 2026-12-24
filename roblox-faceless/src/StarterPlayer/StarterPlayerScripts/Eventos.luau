@@ -318,7 +318,7 @@ local presos = {} -- sons que o servidor pode calar antes da hora
 EV.som3d = function(ev)
 	if ev.som == "estatica" then Som.tocar("tv_liga", { pos = ev.pos, dur = 4 }) end
 	local perto = ev.som == "armario" or ev.som == "pano" or ev.som == "trancada"
-	local h = Som.tocar(ev.som, { pos = ev.pos, alcance = ev.alcance, dur = ev.dur, laco = ev.dur ~= nil or nil, sempre = true, legenda = not perto and "som_" .. ev.som or nil })
+	local h = Som.tocar(ev.som, { pos = ev.pos, ate = ev.ate, alcance = ev.alcance, dur = ev.dur, laco = ev.dur ~= nil or nil, sempre = true, legenda = not perto and "som_" .. ev.som or nil })
 	if ev.id then presos[ev.id] = h end
 end
 EV.cala = function(ev)

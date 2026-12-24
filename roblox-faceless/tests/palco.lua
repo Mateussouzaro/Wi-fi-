@@ -61,13 +61,13 @@ local function ligarRaios(P)
 			local q = k(o.X + d.X * f, o.Z + d.Z * f)
 			if not visto[q] then
 				visto[q] = true
-				for _, c in ipairs(bins[q] or {}) do if not (vazadas and c.tipo == "guarda") then bate(caixa(o, d, c.x, c.y, c.z, c.sx, c.sy, c.sz, c.rot)) end end
+				for _, c in ipairs(bins[q] or {}) do if not (vazadas and (c.tipo == "guarda" or c.tipo == "duto_boca")) and not (c.abre and Portas.porId[c.abre] and not Portas.porId[c.abre].solida) then bate(caixa(o, d, c.x, c.y, c.z, c.sx, c.sy, c.sz, c.rot)) end end
 			end
 		end
 		for _, e in ipairs(Portas.lista) do
-			if e.solida and not fora[e.colisao] and math.abs(e.centro.Y - o.Y) < 14 then
-				local deitada = math.abs(e.cf.LookVector.X) > 0.5
-				bate(caixa(o, d, e.centro.X, e.centro.Y + 4.25, e.centro.Z, deitada and 0.7 or 4.9, 8.5, deitada and 4.9 or 0.7))
+			if e.solida and not fora[e.colisao] and not (vazadas and e.tipo == "duto") and math.abs(e.centro.Y - o.Y) < 14 then
+				local deitada, t = math.abs(e.cf.LookVector.X) > 0.5, e.colisao.Size
+				bate(caixa(o, d, e.centro.X, e.centro.Y + t.Y / 2, e.centro.Z, deitada and t.Z or t.X, t.Y, deitada and t.X or t.Z))
 			end
 		end
 		for _, r in ipairs(P.rampas) do
@@ -96,7 +96,7 @@ local function caminho(P, Portas)
 			for _, e in ipairs(P.grafo[fila[i]]) do
 				local v = e[2]
 				local p = Portas.porId[v.id]
-				if veio[e[1]] == nil and not v.moldura and not v.portao and (not v.porta or v.semFolha or (p and not p.trancada)) then
+				if veio[e[1]] == nil and not v.moldura and not v.portao and v.tipo ~= "duto" and (v.secreta and p and p.aberta or not v.secreta and (not v.porta or v.semFolha or (p and not p.trancada))) then
 					veio[e[1]] = { de = fila[i], v = v }
 					table.insert(fila, e[1])
 				end

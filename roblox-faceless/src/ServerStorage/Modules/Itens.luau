@@ -15,7 +15,7 @@ function Itens.lugar(p)
 end
 
 --- H = alça de Hotel.construir
-function Itens.criar(H, aoUsar)
+function Itens.criar(H, aoUsar, depois)
 	local CI, D = Config.INTERAGIR, H.planta.dados
 	local pasta = Instance.new("Folder")
 	pasta.Name = "Itens"
@@ -46,11 +46,12 @@ function Itens.criar(H, aoUsar)
 		local p = f.pos and {} or D.FUSIVEIS[f.quarto][f.ponto]
 		guardar(p, function() pegavel("Fusivel" .. i, "fusivel", f.pos or Itens.lugar(p), i * 1.7, "fusivel", "fusivel", i, CI.FUSIVEL) end)
 	end
-	--- n baterias em lugares sorteados
+	--- n baterias em lugares sorteados, mais as que estão sempre no mesmo lugar (D.FIXAS)
 	function I.baterias(n, rng)
 		local l = table.clone(D.BATERIAS)
-		for i = 1, math.min(n, #l) do
-			local p = table.remove(l, math.floor(rng() * #l) + 1)
+		n = math.min(n, #l)
+		for i = 1, n + #(D.FIXAS or {}) do
+			local p = i > n and D.FIXAS[i - n] or table.remove(l, math.floor(rng() * #l) + 1)
 			guardar(p, function() pegavel("Bateria" .. i, "bateria", Itens.lugar(p), i * 2.3, "bateria", "bateria", i, CI.FUSIVEL) end)
 		end
 	end
@@ -96,7 +97,7 @@ function Itens.criar(H, aoUsar)
 		for _, g in ipairs(f.abre.grupos or {}) do Modelos.mover(f.modelo, g, 1, 1.1) end
 		local l = f.guarda
 		f.guarda = {}
-		for _, fn in ipairs(l) do fn() end
+		if f.abre.atraso and depois then depois(f.abre.atraso, function() for _, fn in ipairs(l) do fn() end end) else for _, fn in ipairs(l) do fn() end end
 		return #l
 	end
 	I.docs = {}

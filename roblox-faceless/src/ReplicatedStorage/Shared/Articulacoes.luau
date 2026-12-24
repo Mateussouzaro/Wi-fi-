@@ -6,6 +6,8 @@ local A = {}
 -- treme = quanto a parte vibra enquanto o modelo tem o atributo Ligada
 local function gira(eixo, x, y, z, graus, treme) return { tipo = "gira", eixo = eixo, c = Vector3.new(x, y, z), max = math.rad(graus), treme = treme } end
 local function desliza(x, y, z) return { tipo = "desliza", d = Vector3.new(x, y, z) } end
+-- corre: primeiro recua d1, até t = k, e depois desliza d2 por dentro da parede
+local function corre(a, b, k) return { tipo = "corre", d1 = a, d2 = b, k = k } end
 -- mola: t vai de -1 a 1 e passa do ponto. F e B = rigidez e freio quando alguém empurra; f e b quando volta sozinha (balança até parar)
 local function mola(eixo, x, y, z, graus, f, b, F, B) return { tipo = "mola", eixo = eixo, c = Vector3.new(x, y, z), max = math.rad(graus), f = f, b = b, F = F or 130, B = B or 19 } end
 local FOLHA = { Folha = gira("Y", 2.35, 0, 0, 100) } -- dobradiça à esquerda de quem olha a frente; abre para +Z
@@ -15,6 +17,8 @@ A.DEFS = {
 	porta_quarto = FOLHA, porta_banheiro = FOLHA, porta_servico = FOLHA, porta_seguranca = FOLHA, porta_corta_fogo = FOLHA,
 	guarda_roupa = { PortaE = gira("Y", 2.3, 0, -1.4, -105), PortaD = gira("Y", -2.3, 0, -1.4, 105) }, armario_metal = { Porta = gira("Y", 1.7, 0, -1.3, -105) },
 	criado_mudo = GAVETA, comoda = GAVETA, arquivo = { Gaveta = desliza(0, 0, -1.8) }, mesa_escritorio = { Gaveta = desliza(0, 0, 1.2) }, balcao_recepcao = { Gaveta = desliza(0, 0, 1.2) },
+	guarda_roupa_fundo = { PortaE = gira("Y", 2.3, 0, -1.4, -105), PortaD = gira("Y", -2.3, 0, -1.4, 105), Fundo = gira("Y", -2.2, 0, 1.45, -92) }, -- o Fundo abre para o laboratório
+	parede_quarto_passagem = { Painel = corre(Vector3.new(0, 0, 0.36), Vector3.new(-4.5, 0, 0), 0.2) }, duto_grade = { Grade = gira("Y", 2.2, 0, -0.58, -105) }, bancada_lab = GAVETA,
 	cofre = { Porta = gira("Y", 1.1, 0, -1.14, -100) }, caixa_fusiveis = { Tampa = gira("Y", 1.45, 0, -0.85, -115) },
 	gerador = { Alavanca = gira("X", 3.4, 3.2, -1.6, -55), Ventoinha = { tipo = "roda", eixo = "X", c = Vector3.new(-4.6, 3, 0), vel = 9 } },
 	alavanca_portao = { Haste = gira("X", 0, 2.6, 0, -70) }, portao_garagem = { Folha = desliza(0, 10, 0) },
@@ -36,6 +40,7 @@ end
 
 --- CFrame a aplicar antes da posição de repouso da parte; t = 0 (fechado) a 1 (aberto); para "roda"/"pendulo" t é o tempo em s
 function A.cf(def, t)
+	if def.tipo == "corre" then return CFrame.new(def.d1 * math.min(t / def.k, 1) + def.d2 * math.max((t - def.k) / (1 - def.k), 0)) end
 	if def.tipo == "desliza" then return CFrame.new(def.d * t) elseif def.tipo == "leva" then return CFrame.new(def.d * t) * CFrame.new(0, def.h * math.sin(math.pi * t), 0) end
 	local a = 0
 	if def.tipo == "gira" or def.tipo == "mola" then a = def.max * t elseif def.tipo == "roda" then a = def.vel * t elseif def.tipo == "pendulo" then a = def.max * math.sin(t * 2 * math.pi / def.periodo) else return CFrame.new() end

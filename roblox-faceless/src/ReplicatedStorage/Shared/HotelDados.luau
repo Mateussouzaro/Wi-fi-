@@ -64,6 +64,7 @@ D.AMBIENTES = {
 	{ id = "restaurante", nome = "Restaurante", en = "Restaurant", x0 = -80, z0 = -20, x1 = -30, z1 = 20, y = 0, alt = 12, parede = "saguao", piso = "taco", teto = "teto_madeira", luz = "terreo", som = "madeira" },
 	{ id = "cozinha", nome = "Cozinha", en = "Kitchen", x0 = -70, z0 = -50, x1 = -30, z1 = -20, y = 0, alt = 12, parede = "tecnico", piso = "lajota", teto = "concreto", luz = "terreo", som = "azulejo" },
 	{ id = "lavanderia", nome = "Lavanderia", en = "Laundry", x0 = -35, z0 = -50, x1 = 0, z1 = -20, y = -14, alt = 12, parede = "tecnico", piso = "lajota", teto = "concreto", luz = "subsolo", som = "azulejo" },
+	{ id = "laboratorio", nome = "Laboratório", en = "Laboratory", x0 = 25, z0 = -75, x1 = 60, z1 = -40, y = -14, alt = 12, parede = "banheiro", piso = "lajota", teto = "concreto", luz = "subsolo", som = "azulejo" }, -- segredo: pelo fundo do guarda-roupa do porão ou pela porta trancada por dentro
 	{ id = "estacionamento", nome = "Estacionamento", en = "Parking Garage", x0 = 40, z0 = 0, x1 = 120, z1 = 60, y = -14, alt = 12, parede = "concreto", piso = "cimento", teto = "concreto", luz = "garagem", som = "concreto" },
 	{ id = "rampa", nome = "Rampa de saída", en = "Exit Ramp", x0 = 120, z0 = 10, x1 = 150, z1 = 30, y = -14, alt = 26, parede = "concreto", piso = "cimento", teto = false, luz = "garagem", som = "concreto", aberto = { L = true }, fora = true,
 		pisos = {}, rampas = { { x0 = 120, z0 = 10, x1 = 150, z1 = 30, y0 = -14, y1 = 0 } } },
@@ -71,10 +72,12 @@ D.AMBIENTES = {
 
 ----------------------------------------------------------------------------------------------------------------- vãos
 -- eixo "x": parede em x = pos, centro z = c; eixo "z": parede em z = pos, centro x = c. y = piso do vão.
--- tipo porta (5 x 8,5) | arco (8 x 10,5) | janela (5 x 7 a 2,5) | vazio (sem parede; larg).
+-- tipo porta (5 x 8,5) | arco (8 x 10,5) | janela (5 x 7 a 2,5) | vazio (sem parede; larg) | duto (5 x 5, boca da ventilação) | passagem (4,4 x 7,5).
 -- porta = modelo; frente = lado de quem vê a maçaneta/número; tranca = chave | energia | fusiveis | final | fechada | dentro (só se
 -- destranca de dentro da sala "dentro", e daí em diante fica livre). vaivem = porta de empurrar, sem tranca nem maçaneta.
 -- passa = { meia largura, base, topo }: janela de passar pratos entre duas salas: deixa ver, não deixa passar.
+-- secreta = { grupos = partes que saem da frente, movel = id do móvel que tapa o vão, abre = ação do botão }: nasce fechada; aberta, é caminho para todos até o fim
+-- da partida. modulo = { sala = tipo do módulo de parede daquele lado }.
 D.VAOS = {
 	{ id = "principal", eixo = "z", pos = 50, c = 0, y = 0, tipo = "arco", porta = "porta_principal", frente = "N", tranca = "fechada", fixa = true, fora = true },
 	{ id = "escritorio", eixo = "x", pos = -30, c = 25, y = 0, tipo = "porta", porta = "porta_servico", frente = "L", placa = "GERÊNCIA" },
@@ -107,7 +110,12 @@ D.VAOS = {
 	{ id = "porao", eixo = "z", pos = -10, c = 45, y = -14, tipo = "porta", porta = "porta_servico", frente = "S", placa = "DEPÓSITO" },
 	{ id = "ger_porao", eixo = "x", pos = 30, c = -30, y = -14, tipo = "porta", porta = "porta_servico", frente = "O", e = "b" },
 	{ id = "manutencao_s", eixo = "x", pos = 70, c = -40, y = -14, tipo = "porta", porta = "porta_servico", frente = "O", tranca = "fechada", placa = "MANUTENÇÃO", fora = true, boca = true, e = "b" },
-	{ id = "laboratorio", eixo = "x", pos = 60, c = -50, y = -14, tipo = "porta", porta = "porta_seguranca", frente = "L", tranca = "fechada", placa = "ACESSO RESTRITO", fora = true },
+	{ id = "laboratorio", eixo = "x", pos = 60, c = -50, y = -14, tipo = "porta", porta = "porta_seguranca", frente = "L", tranca = "dentro", dentro = "laboratorio", placa = "ACESSO RESTRITO" },
+	{ id = "lab_secreta", eixo = "z", pos = -40, c = 35, y = -14, tipo = "porta", frente = "S", secreta = { grupos = { "Fundo" }, movel = "guarda_roupa_porao" } }, -- fundo falso do guarda-roupa do porão
+	{ id = "q106_107", eixo = "x", pos = 55, c = 15, y = 14, tipo = "passagem", frente = "O", modulo = { q106 = "passagem", q107 = "rasgada" }, secreta = { grupos = { "Painel" } } }, -- atrás do mural do jornalista
+	{ id = "duto_cozinha", eixo = "x", pos = -30, c = -25, y = 0, tipo = "duto", porta = "duto_grade", frente = "O", tranca = "energia", fora = true },
+	{ id = "duto_lavanderia", eixo = "z", pos = -20, c = -30, y = -14, tipo = "duto", porta = "duto_grade", frente = "N", tranca = "energia", fora = true },
+	{ id = "duto_seguranca", eixo = "z", pos = 0, c = 50, y = 0, tipo = "duto", porta = "duto_grade", frente = "S", fora = true },
 	{ id = "corta_fogo", eixo = "z", pos = 0, c = 55, y = -14, tipo = "porta", porta = "porta_corta_fogo", frente = "N", tranca = "final", placa = "GARAGEM" },
 	{ id = "portao", eixo = "x", pos = 120, c = 20, y = -14, tipo = "vazio", larg = 20, portao = true },
 	-- janelas (sempre para fora)
@@ -198,8 +206,8 @@ D.ITENS = {
 	},
 	tecnico_b = {
 		{ "tubos_10", x = 61.6, z = -20, r = "O", teto = true }, { "tubos_10", x = 61.6, z = -30, r = "O", teto = true }, { "tubos_10", x = 61.6, z = -40, r = "O", teto = true }, { "tubos_10", x = 61.6, z = -50, r = "O", teto = true, e = "b" }, { "lampada_tubular", x = 65, z = -22, r = "O", teto = true }, { "lampada_tubular", x = 65, z = -44, r = "O", teto = true, e = "b" },
-		{ "luz_emergencia", lado = "O", c = -33, y = 9.4 }, { "luz_emergencia", lado = "L", c = -56, y = 9.4 }, { "armario_metal", lado = "O", c = -38, esconde = true }, { "barril", x = 68, z = -24, r = 0 }, { "barril", x = 67.9, z = -27.4, r = 0 }, { "caixas", x = 62.6, z = -43.6, r = 0, e = "b" }, { "quadro_eletrico", lado = "L", c = -17, y = 5.4 }, { "tubo_vertical", x = 68.6, z = -58.4, r = "N" },
-		{ "poca", x = 65.5, z = -35, r = 20, livre = true }, { "carrinho_lavanderia", lado = "L", c = -50, d = 0.2 },
+		{ "luz_emergencia", lado = "O", c = -33, y = 9.4 }, { "luz_emergencia", lado = "L", c = -56, y = 9.4 }, { "armario_metal", lado = "O", c = -38, esconde = true }, { "barril", x = 68, z = -24, r = 0 }, { "barril", x = 67.9, z = -27.4, r = 0 }, { "caixas", x = 67.2, z = -45.5, r = 0, e = "b" }, { "quadro_eletrico", lado = "L", c = -17, y = 5.4 }, { "tubo_vertical", x = 68.6, z = -58.4, r = "N" },
+		{ "poca", x = 65.5, z = -35, r = 20, livre = true }, { "carrinho_lavanderia", lado = "L", c = -52.8, d = 0.2 },
 	},
 	geradores = {
 		{ "gerador", x = 8.6, z = -34.6, r = "S", id = "gerador1" }, { "gerador", x = 21, z = -34.6, r = "S", id = "gerador2" }, { "tanque", x = 4, z = -21, r = "N" }, { "tanque", x = 5.2, z = -13.8, r = "O", e = "b" }, { "quadro_eletrico", lado = "N", c = 15, y = 6, id = "quadro_geral" },
@@ -208,7 +216,7 @@ D.ITENS = {
 		{ "extintor", lado = "L", c = -23.8, y = 4 }, { "poca", x = 13, z = -28, r = 0, livre = true }, { "jornais", x = 24, z = -16, r = 0, livre = true },
 	},
 	porao = {
-		{ "caldeira", x = 54.6, z = -34.6, r = "S", id = "caldeira" }, { "prateleira_metal", x = 46, z = -27, r = "L", id = "prateleira_porao" }, { "prateleira_metal", x = 40.4, z = -21.4, r = "S", e = "b" }, { "prateleira_metal", lado = "L", c = -17.8 }, { "caixas", x = 41.6, z = -37, r = 5, id = "caixas_porao" }, { "caixas", x = 46.2, z = -36.8, r = 80, e = "b" }, { "guarda_roupa", lado = "N", c = 35, esconde = true },
+		{ "caldeira", x = 54.6, z = -34.6, r = "S", id = "caldeira" }, { "prateleira_metal", x = 46, z = -27, r = "L", id = "prateleira_porao" }, { "prateleira_metal", x = 40.4, z = -21.4, r = "S", e = "b" }, { "prateleira_metal", lado = "L", c = -17.8 }, { "caixas", x = 41.6, z = -37, r = 5, id = "caixas_porao" }, { "caixas", x = 46.2, z = -36.8, r = 80, e = "b" }, { "guarda_roupa_fundo", lado = "N", c = 35, d = -0.55, esconde = true, id = "guarda_roupa_porao", vao = "lab_secreta" },
 		{ "malas", x = 32.6, z = -13, r = 0 }, { "malas", x = 36, z = -12.6, r = 90, id = "malas_porao" }, { "carrinho_malas", x = 53, z = -13.6, r = 80 }, { "carrinho_lavanderia", x = 56.6, z = -24.4, r = "O", id = "carrinho_porao" }, { "barril", x = 57.8, z = -11.9, r = 0 }, { "armario_metal", lado = "O", c = -18, esconde = true },
 		{ "lampada_tubular", x = 40, z = -28, r = "N", teto = true, e = "b" }, { "lampada_tubular", x = 51, z = -20, r = "N", teto = true }, { "luz_emergencia", lado = "S", c = 38, y = 9.4 }, { "tubos_10", x = 40, z = -38.4, r = "N", teto = true }, { "tubos_10", x = 50, z = -38.4, r = "N", teto = true }, { "espelho", lado = "S", c = 51.4, y = 5, e = "b" },
 		{ "documento", x = 32.6, z = -13, y = 2.38, r = 30, id = "doc_malas", livre = true }, { "entulho", x = 52, z = -28, r = 0, livre = true },
@@ -246,6 +254,14 @@ D.ITENS = {
 		{ "tubos_10", x = -10, z = -21.6, r = "N", teto = true }, { "tubos_10", x = -20, z = -21.6, r = "N", teto = true, e = "b" }, { "extintor", lado = "L", c = -38.4, y = 4 },
 		{ "poca", x = -23, z = -42, r = 0, livre = true, esc = 0.7 }, { "poca", x = -8, z = -34, r = 60, livre = true, esc = 0.6 },
 	},
+	laboratorio = {
+		-- a estante dos doze rostos ao fundo, a mesa sob o foco, o tanque com o uniforme e a máquina de retrato apontada para a cadeira
+		{ "prateleira_rostos", lado = "N", c = 42.5, id = "rostos" }, { "tanque_vidro", x = 30, z = -69.4, r = 160, id = "tanque_lab" }, { "mesa_exame", x = 43.2, z = -59.1, r = 166, id = "mesa_exame", esconde = true }, { "luz_cirurgica", x = 43.2, z = -59.4, r = 20, teto = true },
+		{ "bancada_lab", lado = "L", c = -62, id = "bancada_lab", cima = { { "documento", dx = 0.65, dz = -0.45, y = -2.62, r = 6, id = "doc_lab" }, { "mascara_gesso", dx = 3.9, dz = -0.6, y = -2.8, r = -20 } } },
+		{ "camera_retrato", x = 35, z = -54, r = 52, id = "camera_retrato" }, { "cadeira_retrato", x = 28.5, z = -59.4, r = 236, id = "cadeira_retrato" }, { "espelho", lado = "O", c = -52.6, y = 5.2 }, { "lencol_espelho", lado = "O", c = -47, y = 5.4 },
+		{ "armario_metal", lado = "S", c = 54.6, esconde = true, e = "b" }, { "quadro_eletrico", lado = "L", c = -55, y = 5.4 }, { "tubo_vertical", x = 26.6, z = -73.4, r = "N" }, { "tubos_10", x = 32.5, z = -73.6, r = "N", teto = true }, { "tubos_10", x = 26.6, z = -60, r = "O", teto = true },
+		{ "lampada_tubular", x = 52, z = -48, r = "N", teto = true, e = "b" }, { "luz_emergencia", lado = "S", c = 44, y = 9.4 }, { "luz_emergencia", lado = "N", c = 54, y = 9.4 }, { "poca", x = 52.6, z = -66, r = 0, livre = true, esc = 0.7 },
+	},
 	estacionamento = {
 		{ "coluna_concreto", x = 60, z = 20, r = "N" }, { "coluna_concreto", x = 80, z = 20, r = "N", e = "b" }, { "coluna_concreto", x = 100, z = 20, r = "N" }, { "coluna_concreto", x = 60, z = 40, r = "N" }, { "coluna_concreto", x = 80, z = 40, r = "N" }, { "coluna_concreto", x = 100, z = 40, r = "N" },
 		{ "carro_a", x = 72, z = 10, r = "S", e = "b" }, { "carro_b", x = 91, z = 10.4, r = "S" }, { "carro_a", x = 47.5, z = 51, r = "N" }, { "carro_a", x = 66, z = 50.4, r = 172 }, { "carro_b", x = 79, z = 50, r = "N" }, { "carro_a", x = 84, z = 30, r = 62, e = "b" },
@@ -277,11 +293,11 @@ D.QUARTOS = {
 		banho = { { "banheira", u = 17.2, p = 5, r = "P", e = "b", cheia = true }, { "pia", lado = "P", c = 12.4, id = "pia_104", e = "b" }, { "vaso_sanitario", lado = "F", c = 14.2 }, { "poca", u = 13, p = 5, livre = true, esc = 0.7 }, { "luminaria_teto", u = 14, p = 5, teto = true } } },
 	{ id = "q106", numero = 106, x = 55, z = 0, entra = "S", larg = 25, tema = "jornalista", tinta = { 176, 150, 104 }, piso = "taco", som = "madeira",
 		itens = { { "cama_solteiro", lado = "D", c = 14.4, esconde = true, id = "cama_106" }, { "criado_mudo", lado = "D", c = 18.4, id = "criado_106", cima = { { "abajur" } } }, { "guarda_roupa", lado = "E", c = 21, esconde = true }, { "mesa_escritorio", u = 19.4, p = 22.3, r = "F", id = "mesa_106", cima = { { "maquina_escrever", dz = 0.3, r = 180 }, { "abajur", dx = 2.6 }, { "documento", dx = -1.9, dz = 0.2, r = 160, id = "doc_jornalista" } } },
-			{ "mural_jornais", lado = "E", c = 14.4, y = 6.4 }, { "malas", lado = "E", c = 6.7 }, { "quadro_b", lado = "E", c = 6.7, y = 7.2 }, { "caixas", u = 3.8, p = 16.4, r = 8, e = "b", esc = 0.7 }, { "cadeira", u = 9.4, p = 22, r = 40 }, { "cortina", lado = "F", c = 10, y = 5.6 }, { "jornais", u = 11, p = 16, livre = true, r = 40 }, { "jornais", u = 7, p = 13, livre = true, r = 80 }, { "luminaria_teto", u = 12, p = 17.5, teto = true }, { "luminaria_teto", u = 5, p = 5, teto = true }, { "arandela", lado = "D", c = 18.4, y = 7.5 } },
+			{ "malas", lado = "E", c = 6.7 }, { "quadro_b", lado = "E", c = 6.7, y = 7.2 }, { "caixas", u = 12.2, p = 12.4, r = 8, e = "b", esc = 0.7 }, { "cadeira", u = 9.4, p = 22, r = 40 }, { "cortina", lado = "F", c = 10, y = 5.6 }, { "jornais", u = 11, p = 16, livre = true, r = 40 }, { "jornais", u = 7, p = 13, livre = true, r = 80 }, { "luminaria_teto", u = 12, p = 17.5, teto = true }, { "luminaria_teto", u = 5, p = 5, teto = true }, { "arandela", lado = "D", c = 18.4, y = 7.5 } },
 		banho = { { "banheira", u = 22, p = 5, r = "P" }, { "pia", lado = "P", c = 14.4, id = "pia_106" }, { "espelho", lado = "P", c = 14.4, y = 6 }, { "vaso_sanitario", lado = "F", c = 16 }, { "luminaria_teto", u = 16, p = 5, teto = true } } },
 	{ id = "q107", numero = 107, x = 80, z = 0, entra = "S", larg = 25, tema = "barricado", tinta = { 142, 116, 92 }, piso = "carpete_quarto", som = "carpete", arranhado = true,
-		itens = { { "cama_casal", lado = "D", c = 19.4, esconde = true, e = "b", id = "cama_107" }, { "guarda_roupa", lado = "E", c = 14.4, esconde = true, e = "b" }, { "comoda", u = 3.6, p = 20.8, r = 70, e = "b", id = "comoda_107" }, { "criado_mudo", u = 11.6, p = 13.2, r = 130, id = "criado_107" }, { "cadeira", u = 14.8, p = 12.6, r = 20, e = "b" }, { "poltrona", u = 9.4, p = 21.6, r = 150, e = "b" },
-			{ "malas", u = 22.4, p = 12.6, r = 30 }, { "caixas", lado = "E", c = 7, esc = 0.6 }, { "jornais", u = 5, p = 6, livre = true, r = 12 }, { "cortina", lado = "F", c = 15, y = 5.6, e = "b" }, { "quadro_a", lado = "D", c = 13, y = 6.6 }, { "entulho", u = 13, p = 17, livre = true }, { "luminaria_teto", u = 12, p = 17.5, teto = true, e = "b" }, { "luminaria_teto", u = 5, p = 5, teto = true }, { "documento", u = 15.4, p = 15.4, livre = true, r = 100, id = "doc_ultima_noite" } },
+		itens = { { "cama_casal", lado = "D", c = 20.2, esconde = true, e = "b", id = "cama_107" }, { "guarda_roupa", lado = "E", c = 14.4, esconde = true, e = "b" }, { "comoda", u = 3.6, p = 20.8, r = 70, e = "b", id = "comoda_107" }, { "criado_mudo", u = 11.6, p = 13.2, r = 130, id = "criado_107" }, { "cadeira", u = 13.4, p = 21.4, r = 20, e = "b" }, { "poltrona", u = 9.4, p = 21.6, r = 150, e = "b" },
+			{ "malas", u = 2.3, p = 14.4, r = 90, y = 9 }, { "caixas", lado = "E", c = 7, esc = 0.6 }, { "jornais", u = 5, p = 6, livre = true, r = 12 }, { "cortina", lado = "F", c = 15, y = 5.6, e = "b" }, { "quadro_a", lado = "D", c = 20.2, y = 8.4 }, { "entulho", u = 13, p = 17, livre = true }, { "luminaria_teto", u = 12, p = 17.5, teto = true, e = "b" }, { "luminaria_teto", u = 5, p = 5, teto = true }, { "documento", u = 15.4, p = 15.4, livre = true, r = 100, id = "doc_ultima_noite" } },
 		banho = { { "banheira", u = 22, p = 5, r = "P", e = "b" }, { "cortina_box", u = 19.7, p = 5, r = "P", livre = true }, { "pia", lado = "P", c = 14.4, id = "pia_107", e = "b" }, { "espelho", lado = "P", c = 14.4, y = 6, e = "b" }, { "vaso_sanitario", lado = "F", c = 16 }, { "luminaria_teto", u = 16, p = 5, teto = true } } },
 	{ id = "q108", numero = 108, x = 80, z = -35, entra = "L", larg = 25, tema = "espelhos", tinta = { 134, 122, 148 }, piso = "taco", som = "madeira",
 		itens = { { "cama_casal", lado = "E", c = 18.4, esconde = true, id = "cama_108" }, { "criado_mudo", lado = "E", c = 13.2, id = "criado_108", cima = { { "vela" } } }, { "guarda_roupa", lado = "D", c = 21, esconde = true }, { "comoda", lado = "D", c = 14.6, id = "comoda_108", cima = { { "caixa_musica", dx = 1 } } }, { "espelho", lado = "D", c = 14.6, y = 7 },
@@ -302,6 +318,7 @@ D.ABRIR = {
 	{ id = "lavadora_3", em = "lavadora_3", grupos = { "Porta" }, objeto = "lavadora", som = "lavadora_porta", botao = { -1.4, 3.3, -2.7 } },
 	{ id = "secadora", em = "secadora", grupos = { "PortaA", "PortaB" }, objeto = "secadora", som = "lavadora_porta", botao = { -1.3, 4.4, -2.6 } },
 	{ id = "pilha", em = "pilha", objeto = "lencois", som = "pano", botao = { 0, 2.4, -1.4 } },
+	{ id = "bancada_lab", em = "bancada_lab", grupos = { "Gaveta" }, objeto = "gaveta", som = "gaveta", botao = { 0, 2.5, -1.9 }, atraso = 0.55 }, -- o que está dentro aparece quando ela já correu
 }
 D.ZONAS = { -- um fusível em cada zona: cômodo e lugar sorteados
 	{ id = "andar", salas = { "q101", "q103", "q104", "q106", "q107", "q108" } }, { id = "cozinha", salas = { "restaurante", "cozinha" } }, { id = "subsolo", salas = { "lavanderia", "porao" } },
@@ -320,8 +337,11 @@ D.FUSIVEIS = { -- por cômodo; dentro = móvel de D.ABRIR que precisa ser aberto
 	q108 = { { em = "criado_108", dx = -0.7, dz = -0.4 }, { em = "comoda_108", dx = -1.4, dz = 0 }, { em = "pia_108", dx = 0, dy = -0.65, dz = 0 } },
 }
 D.BATERIAS = { { em = "balcao", dx = -7, dy = -1.18, dz = 0.9 }, { em = "mesa_gerente", dx = -1.1, dz = 1 }, { em = "comoda_corredor", dx = -0.2, dz = 0 }, { em = "criado_101", dx = -0.6, dz = -0.6 }, { em = "comoda_103", dx = -2.1, dz = 0 }, { em = "mesa_106", dx = 1.4, dz = -0.6 },
-	{ em = "comoda_107", dx = -1.4, dz = 0 }, { em = "comoda_108", dx = 0, dz = 0.4 }, { em = "mesa_seguranca", dx = 1.5, dy = -0.71, dz = -0.7 }, { sala = "geradores", x = 12, z = -14 }, { sala = "porao", x = 50, z = -26 }, { sala = "tecnico_b", x = 66, z = -47 },
+	{ em = "comoda_107", dx = -1.4, dz = 0 }, { em = "comoda_108", dx = 0, dz = 0.4 }, { em = "mesa_seguranca", dx = 1.5, dy = -0.71, dz = -0.7 }, { sala = "geradores", x = 12, z = -14 }, { sala = "porao", x = 50, z = -26 }, { sala = "tecnico_b", x = 62.2, z = -45.4 },
 	{ em = "carrinho_servico", dx = 0.7, dy = -1.18, dz = 0 }, { em = "mesa_4", dx = 0.3, dy = -0.98, dz = 0.2 }, { em = "bancada_l", dx = -0.4, dy = -0.65, dz = -0.6 }, { em = "secadora", dx = -0.1, dy = -6.6, dz = -0.9, dentro = "secadora" }, { em = "calandra", dx = 3.6, dz = -0.6 }, { em = "carrinho_lav", dx = 0.6, dy = -0.5, dz = 0.3 } }
+D.FIXAS = { -- baterias que estão sempre no mesmo lugar: o prêmio do laboratório
+	{ em = "bancada_lab", dx = 0.3, dy = -3.98, dz = -2.1, dentro = "bancada_lab" }, { em = "bancada_lab", dx = -4.1, dy = -2.8, dz = -0.9 },
+}
 
 -- nós de patrulha (o caminho entre eles é do PathfindingService) e fundos de corredor para aparições
 D.NOS = {
@@ -331,7 +351,7 @@ D.NOS = {
 	{ id = "cb_1", sala = "corredor_b", x = 76, z = -26 }, { id = "cb_2", sala = "corredor_b", x = 75, z = -52 }, { id = "tec_1", sala = "tecnico_a", x = 6, z = -5 }, { id = "tec_2", sala = "tecnico_a", x = 26, z = -5.4 }, { id = "tec_3", sala = "tecnico_a", x = 50, z = -5 }, { id = "tec_4", sala = "tecnico_b", x = 65, z = -20 }, { id = "tec_5", sala = "tecnico_b", x = 65, z = -45 },
 	{ id = "rest_1", sala = "restaurante", x = -50, z = 4 }, { id = "rest_2", sala = "restaurante", x = -63.4, z = 6 }, { id = "rest_3", sala = "restaurante", x = -50, z = -13.5 }, { id = "coz_1", sala = "cozinha", x = -57.6, z = -36 }, { id = "coz_2", sala = "cozinha", x = -40, z = -28.5 },
 	{ id = "lav_1", sala = "lavanderia", x = -6, z = -31 }, { id = "lav_2", sala = "lavanderia", x = -27, z = -37 }, { id = "ger", sala = "geradores", x = 15, z = -25 }, { id = "porao_1", sala = "porao", x = 42, z = -15 }, { id = "porao_2", sala = "porao", x = 51, z = -23 }, { id = "seg", sala = "seguranca", x = 42, z = 10 }, { id = "patamar", sala = "emerg_patamar", x = 70, z = -93.4 },
-	{ id = "gar_1", sala = "estacionamento", x = 55, z = 28 }, { id = "gar_2", sala = "estacionamento", x = 90, z = 42 }, { id = "gar_3", sala = "estacionamento", x = 110, z = 22 },
+	{ id = "lab", sala = "laboratorio", x = 50, z = -53 }, { id = "gar_1", sala = "estacionamento", x = 55, z = 28 }, { id = "gar_2", sala = "estacionamento", x = 90, z = 42 }, { id = "gar_3", sala = "estacionamento", x = 110, z = 22 },
 }
 D.FUNDOS = { -- onde ele pode "aparecer no fundo do corredor": posição, para onde olha e a altura que a pessoa precisa enxergar (7 = a cabeça)
 	{ id = "oeste", sala = "corredor_a", x = -26, z = -5, r = "L" }, { id = "leste", sala = "corredor_a", x = 76, z = -4.6, r = "O" }, { id = "norte", sala = "corredor_b", x = 75, z = -56, r = "S" }, { id = "mezanino", sala = "saguao", x = 22.8, z = 17.6, y = 14, r = "S" },
@@ -346,36 +366,22 @@ D.REFLEXOS = {
 -- passagens de manutenção: só ele cabe. Entra de quatro por uma boca (vão com boca = true, sempre trancado) e sai pela outra
 D.PASSAGENS = { { id = "poco", bocas = { "manutencao", "manutencao_s" } } }
 D.MONSTRO = { inicio = { sala = "corredor_b", x = 75, z = -50 }, final = { sala = "tecnico_a", x = 55, z = -5 } }
+-- laboratório: o tanque que muda sozinho, o papel que o acorda e o caminho molhado até a porta
+D.TANQUE = { item = "tanque_lab", LIDO = "doc_lab", PORTA = "laboratorio", PASSOS = { { 34, -67.3 }, { 48.6, -67.3 }, { 51.2, -57.6 }, { 58, -50.6 } } }
 D.SAIDA = { x = 141, z0 = 10, z1 = 30 } -- cruzar x = 141 na rampa = escapou
 
----------------------------------------------------------------------------------------------- reservas da etapa 2b
--- Lugar guardado para o que ainda não existe. NADA aqui é montado: tests/test_reservas.lua soma isto à planta de hoje, prova que tudo cabe e que
--- nenhuma peça do hotel invade. Na 2b: juntar AMBIENTES e VAOS às listas de cima, tirar o "fora" dos vãos de ABRIR e aplicar MOVER.
-D.RESERVAS = {
-	AMBIENTES = {
-		{ id = "laboratorio", nome = "Laboratório", en = "Laboratory", x0 = 25, z0 = -75, x1 = 60, z1 = -40, y = -14, alt = 12, parede = "banheiro", piso = "lajota", teto = "concreto", luz = "subsolo", som = "azulejo" },
+------------------------------------------------------------------------------------------------------------- ventilação
+-- Shared/Dutos monta. Caixa de 5 x 5 em que só se anda agachado (vão livre de 4,5). Cada ramo tem o nome do vão da sua boca e vai dela ao nó, em
+-- trechos retos de 5 em 5. frestas = { [distância da boca] = lado da chapa rasgada }. Total: 17 retos (4 com fresta), 4 curvas, 5 rampas, 1 T, 3 grades.
+D.DUTOS = {
+	LADO = 5, LIVRE = 4.5, PISO = 0.25, NOME = "Duto de ventilação", EN = "Ventilation duct", LUZ = "terreo",
+	RAMOS = {
+		{ id = "duto_cozinha", pontos = { { -30, 0, -25 }, { 5, 0, -25 }, { 5, 0, -15 } }, frestas = { [20] = "S" } },
+		{ id = "duto_lavanderia", pontos = { { -30, -14, -20 }, { -30, -14, -15 }, { -27.5, -14, -15 }, { -2.5, 0, -15 }, { 5, 0, -15 } }, frestas = { [35] = "S" } },
+		{ id = "duto_seguranca", pontos = { { 50, 0, 0 }, { 50, 0, -5 }, { 5, 0, -5 }, { 5, 0, -15 } }, frestas = { [15] = "S", [35] = "S" } },
 	},
-	ABRIR = { "laboratorio" }, -- porta que já existe e hoje dá para fora
-	VAOS = {
-		{ id = "lab_secreta", eixo = "z", pos = -40, c = 35, y = -14, tipo = "porta", semFolha = true, secreta = "guarda_roupa" }, -- fundo falso do guarda-roupa do porão
-		{ id = "q106_107", eixo = "x", pos = 55, c = 15, y = 14, tipo = "porta", semFolha = true, secreta = "mural_jornais" }, -- atrás do mural do jornalista; papel de parede rasgado no 107
-	},
-	-- caixa de 5 x 5 (vão livre de 4,5); y = piso; pontos no eixo do duto. Só se anda agachado: a colisão agachada precisa cair para menos de 4,4
-	DUTOS = {
-		LADO = 5,
-		BOCAS = { { id = "duto_cozinha", amb = "cozinha", eixo = "x", pos = -30, c = -25, y = 0 }, { id = "duto_seguranca", amb = "seguranca", eixo = "z", pos = 0, c = 50, y = 0 },
-			{ id = "duto_lavanderia", amb = "lavanderia", eixo = "z", pos = -20, c = -30, y = -14 } },
-		TRECHOS = {
-			{ id = "duto_cozinha", { -30, 0, -25 }, { 5, 0, -25 }, { 5, 0, -15 } },
-			{ id = "duto_seguranca", { 5, 0, -15 }, { 5, 0, -5 }, { 50, 0, -5 }, { 50, 0, 0 } },
-			{ id = "duto_lavanderia", { 5, 0, -15 }, { -2.5, 0, -15 }, { -27.5, -14, -15 }, { -30, -14, -15 }, { -30, -14, -20 } },
-		},
-	},
-	-- móveis de hoje que saem da frente: { ambiente, chave, mudança } (false = vira o disfarce da passagem)
-	MOVER = {
-		{ "porao", "guarda_roupa", false }, { "q106", "mural_jornais", false }, { "q106", "caixas", { u = 7.6 } },
-		{ "q107", "cama_casal", { c = 20.2 } }, { "q107", "quadro_a", { c = 20.2, y = 8.4 } }, { "q107", "malas", { u = 2.3, p = 14.4, r = 90, y = 9 } }, -- em cima do guarda-roupa
-	},
+	-- grade no meio do caminho: até os fusíveis o duto só liga a cozinha à lavanderia (senão daria para entrar na segurança antes da hora)
+	GRADES = { { id = "duto_no", ramo = "duto_seguranca", s = 57.5, frente = "S", tranca = "fusiveis" } },
 }
 
 return D

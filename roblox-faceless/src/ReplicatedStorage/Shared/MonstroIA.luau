@@ -7,26 +7,28 @@
 --   FUNDO       aparição parada no fundo do corredor; some quando encarada, ataca se chegarem perto
 --   ESPIAR      entreabre uma porta e olha; encarado, encosta a porta e vai embora; ataca se chegarem perto
 --   RASTEJAR    entra de quatro numa passagem de manutenção e sai pela outra boca (lá dentro não vê nem ouve)
+--   DUTO        alguém está na ventilação: ajoelha-se na boca mais perto e enfia o braço, ou entra por outra ponta e vem de rastro
 --   RETURN      volta à ronda
 -- Transições só pela tabela: qualquer outra é erro (nenhum estado impossível é alcançável).
 local IA = {}
 
-IA.ESTADOS = { "OCULTO", "IDLE", "PATROL", "INVESTIGATE", "CHASE", "SEARCH", "RETURN", "FINGIR", "FUNDO", "ESPIAR", "RASTEJAR" }
+IA.ESTADOS = { "OCULTO", "IDLE", "PATROL", "INVESTIGATE", "CHASE", "SEARCH", "RETURN", "FINGIR", "FUNDO", "ESPIAR", "RASTEJAR", "DUTO" }
 IA.TRANSICOES = {
 	OCULTO = { PATROL = true, CHASE = true, INVESTIGATE = true },
-	IDLE = { PATROL = true, INVESTIGATE = true, CHASE = true, FUNDO = true, ESPIAR = true, RASTEJAR = true, OCULTO = true },
-	PATROL = { IDLE = true, INVESTIGATE = true, CHASE = true, SEARCH = true, FUNDO = true, ESPIAR = true, RASTEJAR = true, OCULTO = true },
-	INVESTIGATE = { CHASE = true, SEARCH = true, RETURN = true, OCULTO = true },
-	CHASE = { SEARCH = true, RETURN = true, OCULTO = true },
-	SEARCH = { CHASE = true, INVESTIGATE = true, RETURN = true, FINGIR = true, OCULTO = true },
-	FINGIR = { CHASE = true, INVESTIGATE = true, SEARCH = true, OCULTO = true },
-	RETURN = { PATROL = true, INVESTIGATE = true, CHASE = true, FUNDO = true, ESPIAR = true, RASTEJAR = true, OCULTO = true },
+	IDLE = { PATROL = true, INVESTIGATE = true, CHASE = true, FUNDO = true, ESPIAR = true, RASTEJAR = true, DUTO = true, OCULTO = true },
+	PATROL = { IDLE = true, INVESTIGATE = true, CHASE = true, SEARCH = true, FUNDO = true, ESPIAR = true, RASTEJAR = true, DUTO = true, OCULTO = true },
+	INVESTIGATE = { CHASE = true, SEARCH = true, RETURN = true, DUTO = true, OCULTO = true },
+	CHASE = { SEARCH = true, RETURN = true, DUTO = true, OCULTO = true },
+	SEARCH = { CHASE = true, INVESTIGATE = true, RETURN = true, FINGIR = true, DUTO = true, OCULTO = true },
+	FINGIR = { CHASE = true, INVESTIGATE = true, SEARCH = true, DUTO = true, OCULTO = true },
+	RETURN = { PATROL = true, INVESTIGATE = true, CHASE = true, FUNDO = true, ESPIAR = true, RASTEJAR = true, DUTO = true, OCULTO = true },
 	FUNDO = { CHASE = true, RETURN = true, OCULTO = true },
 	ESPIAR = { CHASE = true, RETURN = true, OCULTO = true },
 	RASTEJAR = { CHASE = true, RETURN = true, OCULTO = true },
+	DUTO = { CHASE = true, INVESTIGATE = true, SEARCH = true, RETURN = true, OCULTO = true },
 }
 -- 0 calmo, 1 atento, 2 procurando, 3 perseguindo (música, batimento e abertura do rosto no cliente)
-IA.TENSAO = { OCULTO = 0, IDLE = 0, PATROL = 0, RETURN = 0, INVESTIGATE = 1, SEARCH = 2, FINGIR = 1, FUNDO = 1, ESPIAR = 1, RASTEJAR = 1, CHASE = 3 }
+IA.TENSAO = { OCULTO = 0, IDLE = 0, PATROL = 0, RETURN = 0, INVESTIGATE = 1, SEARCH = 2, FINGIR = 1, FUNDO = 1, ESPIAR = 1, RASTEJAR = 1, DUTO = 2, CHASE = 3 }
 local CALMO = { IDLE = true, PATROL = true, RETURN = true }
 
 local function faixa(t, rng) return t[1] + (t[2] - t[1]) * rng() end
@@ -91,6 +93,13 @@ local function irBuscar(m, centro, e, cfg, agora, rng, forcado, volta)
 	end
 end
 
+--- vai a uma boca da ventilação: a = { boca, pos (frente dela), entra (senão só enfia o braço), pressa, calmo (é a ronda: não procura depois), motivo }
+local function irAoDuto(m, a, agora)
+	m.duto = { fase = "vai", boca = a.boca, pos = a.pos, entra = a.entra, pressa = a.pressa, calmo = a.calmo, desde = agora, trocas = 0 }
+	m.alvo, m.suspeita = nil, {}
+	IA.mudar(m, "DUTO", agora, a.motivo)
+end
+
 --- começa a perseguir id, visto em pos
 function IA.perseguir(m, id, pos, agora, cfg, motivo)
 	m.alvo, m.ultimoVisto, m.ultimaVez = id, pos, agora
@@ -105,8 +114,12 @@ end
 ---   aparecer, espiar = bool (o diretor pediu e o corpo já está no lugar), encarado = bool, perto = { id, pos, dist, junto = na mesma sala } | nil,
 ---   lembrado = { id, entrada } (a ronda o trouxe a um esconderijo já usado), passagem = "entra" | "dentro" | nil (está na boca da
 ---   passagem ou já lá dentro), fora = bool (saiu da passagem o bastante para ver), bocaOcupada = bool,
+---   aviso = { boca, pos, entra, pressa, calmo, motivo } | nil (há alguém na ventilação, ou a ronda quer olhar ou atravessar: por onde começar),
+---   duto = no estado DUTO, { longe = não há caminho até a boca, fechado = agora não pode entrar, pronto = já ajoelhado na boca, alcanca = id de quem está
+---   ao alcance da mão, sabe = percebeu alguém lá dentro, fim = chegou à saída, fora = já saiu, frente = chão diante da boca, entrar() -> aviso | nil (outra
+---   ponta por onde ir atrás de quem está lá) },
 ---   encostado = bool (não cabe onde o alvo está e já parou ao lado: estica o braço por cima do móvel, até cfg.PEGAR_LADO) }
---- -> comando { estado, vel, destino, patrulhar, voltar, olhar, pegar, checar, viu, silencio, sumir, encarar, espiar, rastejar (fase), tensao, alvo }
+--- -> comando { estado, vel, destino, patrulhar, voltar, olhar, pegar, checar, viu, silencio, sumir, encarar, espiar, rastejar (fase), duto (fase), tensao, alvo }
 function IA.passo(m, e, cfg, agora, rng)
 	local dt = math.max(0, agora - m.ultimo)
 	m.ultimo = agora
@@ -127,13 +140,21 @@ function IA.passo(m, e, cfg, agora, rng)
 	local est = m.estado
 
 	-- o que interrompe qualquer coisa
-	if est == "FUNDO" or est == "ESPIAR" then
+	if est == "DUTO" and m.duto.fase ~= "vai" then
+		m.suspeita = {} -- com a cabeça na chapa não vê o que se passa na sala
+	elseif est == "FUNDO" or est == "ESPIAR" then
 		local p = e.perto
 		if p and p.dist <= cfg[est].PERTO then IA.perseguir(m, p.id, p.pos, agora, cfg, est == "FUNDO" and "chegou perto da aparição" or "chegou perto da porta") end
 	elseif est == "RASTEJAR" and not e.fora then
 		m.suspeita = {} -- dentro da passagem não vê nem ouve
 	elseif est ~= "CHASE" and melhor and sm >= 1 then
 		IA.perseguir(m, melhor.id, melhor.pos, agora, cfg, "viu " .. tostring(melhor.id))
+	elseif e.aviso and IA.TRANSICOES[est].DUTO and not m.checando then
+		irAoDuto(m, e.aviso, agora)
+		e.chegou = false
+	elseif e.aviso and est == "DUTO" and e.aviso.boca ~= m.duto.boca and agora - m.duto.desde > 3 and m.duto.trocas < 2 then -- mudaram de lugar lá dentro
+		m.duto.boca, m.duto.pos, m.duto.entra, m.duto.trocas = e.aviso.boca, e.aviso.pos, e.aviso.entra, m.duto.trocas + 1
+		e.chegou = false
 	elseif (CALMO[est] or est == "SEARCH" or est == "FINGIR") and melhor and sm >= V.INVESTIGAR then
 		m.ponto, m.forca = melhor.pos, 0.8
 		IA.mudar(m, "INVESTIGATE", agora, "vulto")
@@ -289,6 +310,51 @@ function IA.passo(m, e, cfg, agora, rng)
 			IA.mudar(m, "RETURN", agora, "saiu da passagem")
 		end
 		if p.fase ~= "saiu" then c.rastejar, c.silencio = p.fase, p.fase == "dentro" end
+	elseif est == "DUTO" then
+		local p, D, d = m.duto, cfg.DUTO, e.duto or {}
+		local function fase(n, depois)
+			p.fase, p.desde, p.depois = n, agora, depois or p.depois
+		end
+		local function agarrar()
+			c.pegar = d.alcanca
+			m.pausaAte = agora + cfg.PEGAR_PAUSA
+		end
+		if d.sabe then p.calmo = nil end
+		local procura = p.calmo and "RETURN" or "SEARCH"
+		if p.fase == "vai" then
+			if e.chegou then fase(p.entra and not d.fechado and "dentro" or "boca") elseif d.longe or agora - p.desde > D.ANDANDO then
+				IA.mudar(m, "RETURN", agora, "não chegou à ventilação")
+			else
+				c.destino, c.passada = p.pos, p.pressa and cfg.VEL.CHASE or cfg.VEL.INVESTIGATE
+			end
+		elseif p.fase == "boca" then
+			if d.pronto and not p.ate then p.pronto, p.ate = agora, agora + faixa(D.BOCA, rng) end
+			if p.ate and d.alcanca and agora >= p.pronto + D.REACAO then
+				agarrar()
+				fase("sai", "RETURN")
+			elseif e.ruido and e.ruido.forca >= D.BARULHO then -- alguém o chama na sala
+				m.ponto, m.forca = e.ruido.pos, e.ruido.forca
+				fase("sai", "INVESTIGATE")
+			elseif (p.ate and agora >= p.ate) or agora - p.desde > 12 then
+				p.outra = not p.voltou and rng() < D.ENTRA and d.entrar and d.entrar() or nil
+				fase("sai", procura)
+			end
+		elseif p.fase == "dentro" then
+			if d.alcanca and not p.recua and agora - p.desde > D.REACAO then
+				agarrar()
+				p.recua, p.depois = true, "RETURN" -- pegou: volta pelo lado de onde veio
+			elseif d.fim or agora - p.desde > D.DENTRO then fase("sai", p.recua and "RETURN" or procura) end
+		elseif d.fora then
+			local outra, frente = p.outra, d.frente or p.pos
+			if outra then
+				p.fase, p.desde, p.boca, p.pos, p.entra, p.outra, p.voltou, p.pressa, p.ate = "vai", agora, outra.boca, outra.pos, outra.entra, nil, true, nil, nil
+				e.chegou = false
+			else
+				if p.depois == "SEARCH" then irBuscar(m, frente, e, cfg, agora, rng) end
+				IA.mudar(m, p.depois, agora, "largou a ventilação")
+			end
+		end
+		if m.estado == "DUTO" then c.duto = p.fase end
 	elseif est == "RETURN" then
 		if agora < m.pausaAte then
 			c.olhar = true

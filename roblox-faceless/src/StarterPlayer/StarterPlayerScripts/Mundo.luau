@@ -46,7 +46,7 @@ local RUA = "rampa" -- aparece pelas janelas, com qualquer porta fechada
 local ligados, folhas = nil, nil -- ambientes ligados ao meu por vãos livres; Hotel.Portas
 --- vão sem porta, ou com ela aberta nem que seja uma fresta
 local function deixaVer(v)
-	if not v.porta or v.porta:sub(1, 6) ~= "porta_" then return true end
+	if not v.secreta and (not v.porta or v.porta:sub(1, 6) ~= "porta_") then return true end
 	local m = folhas:FindFirstChild("Porta_" .. v.id)
 	if m == nil or (m:GetAttribute("Folha") or 0) ~= 0 then return true end -- ainda não chegou: na dúvida, desenha
 	local g = arts[m] and arts[m].grupos.Folha
@@ -166,9 +166,9 @@ local function mudou(a, nome)
 		end
 		return
 	end
+	if nome == "Folha" then proximo = 0 end -- porta mexeu: o que está atrás aparece já neste quadro
 	local g = a.grupos[nome]
 	if not g then return end
-	if nome == "Folha" then proximo = 0 end -- porta mexeu: o que está atrás aparece já neste quadro
 	if g.def.tipo == "roda" then
 		g.ligada = a.m:GetAttribute(nome) == true
 	elseif g.def.tipo == "mola" then
@@ -396,6 +396,8 @@ function M.iniciar(dados)
 				local m = o
 				while m and m.Parent ~= portas do m = m.Parent end
 				if not m or not m:IsA("PVInstance") then return nil end
+				local s = m:GetAttribute("Salas") -- passagem secreta: a peça não está no plano da parede
+				if s then return grupoDe(s:split("|")) end
 				local cf = pivoDe(m)
 				local a, b = salaEm((cf * CFrame.new(0, 3, -2)).Position), salaEm((cf * CFrame.new(0, 3, 2)).Position)
 				return a and b and grupoDe({ a, b }) or nil

@@ -5,13 +5,14 @@
 local Planta = {}
 local HotelDados = require(script.Parent.HotelDados)
 local Kit = require(script.Parent.Kit)
+local Dutos = require(script.Parent.Dutos)
 
 local ROT = { N = 0, O = 90, S = 180, L = 270 }
 local VET = { N = { 0, -1 }, S = { 0, 1 }, O = { -1, 0 }, L = { 1, 0 } } -- vetor (x, z) de cada direção
 local DENTRO = { N = "S", S = "N", O = "L", L = "O" } -- parede N olha para o sul (para dentro da sala)
 local LADOS = { "N", "S", "O", "L" }
 Planta.ROT, Planta.VET, Planta.DENTRO, Planta.LADOS = ROT, VET, DENTRO, LADOS
-Planta.VAO = { porta = { 2.5, 0, 8.5 }, arco = { 4, 0, 10.5 }, janela = { 2.5, 2.5, 9.5 } } -- meia largura, base, topo
+Planta.VAO = { porta = { 2.5, 0, 8.5 }, arco = { 4, 0, 10.5 }, janela = { 2.5, 2.5, 9.5 }, duto = { 2.5, 0, 5 }, passagem = { 2.2, 0, 7.5 } } -- meia largura, base, topo
 
 --- ângulo de uma direção ("N|S|L|O") ou o próprio número
 function Planta.rot(r)
@@ -195,7 +196,7 @@ local function paredesDe(a, vaos, P)
 				for _, v in ipairs(lista) do
 					cheio(em, v.c - meia(v))
 					-- sem módulo de janela neste acabamento, usa o de porta e Hotel fecha o peitoril
-					if v.tipo ~= "vazio" then celula(v.c, 10, v.passa and not Kit["parede_" .. a.parede .. "_janela"] and "porta" or v.tipo, v) end
+					if v.tipo ~= "vazio" then celula(v.c, 10, v.modulo and v.modulo[a.id] or v.passa and not Kit["parede_" .. a.parede .. "_janela"] and "porta" or v.tipo, v) end
 					em = v.c + meia(v)
 				end
 				cheio(em, s.ate)
@@ -219,7 +220,7 @@ local function paredesDe(a, vaos, P)
 					elseif v.tipo ~= "janela" then
 						local m = v.tipo == "vazio" and v.larg / 2 or Planta.VAO[v.tipo][1]
 						caixa(ini, v.c - m, cam.y, cam.y + cam.alt)
-						if v.tipo ~= "vazio" then caixa(v.c - m, v.c + m, cam.y + Planta.VAO[v.tipo][3], cam.y + cam.alt) end
+						if v.tipo ~= "vazio" then caixa(v.c - m, v.c + m, cam.y + Planta.VAO[v.tipo][3], cam.y + cam.alt, v.tipo == "duto" and "duto_teto" or nil) end -- quem entra agachado no duto não esbarra na verga
 						ini = v.c + m
 					end
 				end
@@ -266,7 +267,7 @@ local function resolver(a, it, P, pai)
 	local esc = it.esc or 1
 	local L, A, F = k.caixa[1] * esc, k.caixa[2] * esc, k.caixa[3] * esc
 	local o = { chave = it[1], amb = a.id, esc = esc, e = it.e, id = it.id, livre = it.livre or k.colisao == "nenhuma", estrutura = it.estrutura, esconde = it.esconde, texto = it.texto, luz = it.luz,
-		cheia = it.cheia, L = L, A = A, F = F, pivo = k.pivo, colisao = k.colisao, lado = it.lado, c = it.c }
+		cheia = it.cheia, vao = it.vao, L = L, A = A, F = F, pivo = k.pivo, colisao = k.colisao, lado = it.lado, c = it.c }
 	if pai then
 		local dx, dz = Planta.girar(it.dx or 0, it.dz or 0, pai.rot)
 		o.x, o.z, o.y, o.rot = pai.x + dx, pai.z + dz, pai.y + pai.A + (it.y or 0), (pai.rot + (it.r or 0)) % 360
@@ -312,12 +313,15 @@ function Planta.caixaDoItem(o)
 	return o.x + x, cy, o.z + z, o.L / 2, o.A / 2, o.F / 2, o.rot
 end
 
+local PISO_ARMARIO = 0.7 -- altura do fundo de madeira de guarda_roupa_fundo (design/kit.md 4.1)
 -- colisão por tipo: lista de caixas locais { x, y, z, sx, sy, sz } no referencial da peça (pivô chao)
 local function colisaoLocal(o)
 	local L, A, F = o.L, o.A, o.F
 	if o.colisao == "cama" then return { { 0, A * 0.55, 0, L, A * 0.16, F }, { 0, A / 2, F / 2 - 0.25, L, A, 0.5 } } end -- estrado + cabeceira: vão livre embaixo
 	if o.colisao == "armario" then
-		return { { 0, A / 2, F / 2 - 0.15, L, A, 0.3 }, { -L / 2 + 0.15, A / 2, 0, 0.3, A, F }, { L / 2 - 0.15, A / 2, 0, 0.3, A, F }, { 0, A - 0.15, 0, L, 0.3, F }, { 0, A / 2, -F / 2 + 0.15, L, A, 0.3 } }
+		local t = { { 0, A / 2, F / 2 - 0.15, L, A, 0.3, abre = o.vao }, { -L / 2 + 0.15, A / 2, 0, 0.3, A, F }, { L / 2 - 0.15, A / 2, 0, 0.3, A, F }, { 0, A - 0.15, 0, L, 0.3, F }, { 0, A / 2, -F / 2 + 0.15, L, A, 0.3, abre = o.vao } }
+		if o.vao then table.insert(t, { 0, PISO_ARMARIO / 2, 0, L, PISO_ARMARIO, F }) end -- aberto, passa-se por dentro dele: a frente e o fundo somem (abre), o piso de madeira fica
+		return t
 	end
 	if o.colisao == "cabine" then
 		return { { -L / 2 + 0.15, A / 2, 0, 0.3, A, F }, { L / 2 - 0.15, A / 2, 0, 0.3, A, F }, { 0, A - 0.15, 0, L, 0.3, F } }
@@ -352,7 +356,7 @@ local function colisoesDosItens(P)
 		elseif not o.pai and not o.livre then
 			for _, c in ipairs(colisaoLocal(o)) do
 				local x, z = Planta.girar(c[1], c[3], o.rot)
-				table.insert(P.caixas, { x = o.x + x, y = o.y + c[2], z = o.z + z, sx = c[4], sy = c[5], sz = c[6], rot = o.rot, tipo = o.colisao == "guarda" and "guarda" or "movel", chave = o.chave, amb = o.amb, item = o })
+				table.insert(P.caixas, { x = o.x + x, y = o.y + c[2], z = o.z + z, sx = c[4], sy = c[5], sz = c[6], rot = o.rot, tipo = o.colisao == "guarda" and "guarda" or "movel", chave = o.chave, amb = o.amb, item = o, abre = c.abre })
 			end
 		end
 	end
@@ -434,11 +438,17 @@ function Planta.montar(dados)
 	end
 	colisoesDosItens(P)
 	quinasDe(P)
+	if D.DUTOS then -- cada ramo entra em porId como se fosse uma sala; não está em ambientes (nada de parede, móvel ou patrulha)
+		P.dutos = Dutos.montar(D.DUTOS)
+		for _, r in ipairs(P.dutos.ramos) do P.porId[r.id] = r end
+		for _, c in ipairs(P.dutos.caixas) do table.insert(P.caixas, c) end
+		for _, r in ipairs(P.dutos.rampas) do table.insert(P.rampas, r) end
+	end
 	cache[D], atual = P, P
 	return P
 end
 
---- ambiente que contém o ponto (y dos pés ou do corpo) ou nil
+--- ambiente que contém o ponto (y dos pés ou do corpo) ou nil; dentro da ventilação, o ramo do duto (tem duto = true)
 function Planta.sala(x, y, z)
 	local P = Planta.montar()
 	local melhor, area
@@ -447,6 +457,10 @@ function Planta.sala(x, y, z)
 			local ar = (a.x1 - a.x0) * (a.z1 - a.z0)
 			if not melhor or ar < area then melhor, area = a, ar end
 		end
+	end
+	if not melhor and P.dutos then
+		local c = Dutos.celula(P.dutos, x, y, z)
+		return c and P.porId[c.ramo]
 	end
 	return melhor
 end
@@ -482,7 +496,8 @@ function Planta.salasDoVao(v)
 	return t[1], t[2], #t
 end
 
---- salas que se alcançam andando a partir de uma, passando só pelos vãos que passa(v) aceita -> { [id] = true }
+local NO = { id = "duto_no", tipo = "duto" } -- a passagem de um ramo a outro
+--- salas que se alcançam andando a partir de uma, passando só pelos vãos que passa(v) aceita (tipo "duto" = ventilação) -> { [id] = true }
 function Planta.alcance(de, passa)
 	local P = Planta.montar()
 	if not P.grafo then
@@ -494,6 +509,13 @@ function Planta.alcance(de, passa)
 				table.insert(P.grafo[a.id], { b.id, v })
 				table.insert(P.grafo[b.id], { a.id, v })
 			end
+		end
+		for _, r in ipairs(P.dutos and P.dutos.ramos or {}) do
+			local v = P.vaoPorId[r.id]
+			local a = Planta.salasDoVao(v)
+			P.grafo[r.id] = { { a.id, v } }
+			table.insert(P.grafo[a.id], { r.id, v })
+			for _, q in ipairs(P.dutos.ramos) do if q ~= r then table.insert(P.grafo[r.id], { q.id, NO }) end end
 		end
 	end
 	local vistos, fila = { [de] = true }, { de }
@@ -553,11 +575,13 @@ end
 
 -- olho de quem se esconde, por peça: x da fresta (armários) ou altura (debaixo da mesa: entre o piso e a barra da toalha, que acaba a 0,73)
 local FRESTA, OLHO = { armario_metal = -1.2, geladeira_industrial = -1.5 }, { mesa_banquete = 0.45 }
+local DEITA = { mesa_exame = 0.6 } -- a mesa é curta: quem deita embaixo fica um pouco para o lado da cabeça, para o pé não sobrar
 --- esconderijo de um móvel: { tipo, x, y, z (corpo), ex, ey, ez (entrada no piso), fx, fz (para onde olha), ox, oy, oz (olho atrás da fresta),
 ---   dx, dz (cama: para onde fica a cabeça de quem deita, ao longo dela) }
 function Planta.esconderijo(o)
 	local arm = o.colisao == "armario"
 	local lados = arm and { { 0, -o.F / 2 - 2.2, 0, -1 } } or { { -o.L / 2 - 2.1, -0.6, -1, 0 }, { o.L / 2 + 2.1, -0.6, 1, 0 }, { 0, -o.F / 2 - 2.1, 0, -1 } }
+	if o.chave == "mesa_exame" then table.remove(lados, 1) end -- o lençol dela cai do lado -X
 	local a = Planta.montar().porId[o.amb]
 	for _, l in ipairs(lados) do
 		local dx, dz = Planta.girar(l[1], l[2], o.rot)
@@ -571,7 +595,8 @@ function Planta.esconderijo(o)
 				ox, oy, oz = o.x + lx, o.y + 5, o.z + lz
 			end
 			local cx, cz = Planta.girar(0, 1, o.rot)
-			return { tipo = arm and "armario" or "cama", x = o.x, y = o.y + (arm and 3.2 or 1.15), z = o.z, ex = x, ey = o.y, ez = z, fx = fx, fz = fz, ox = ox, oy = oy, oz = oz, dx = cx, dz = cz }
+			local k = DEITA[o.chave] or 0
+			return { tipo = arm and "armario" or "cama", x = o.x + cx * k, y = o.y + (arm and 3.2 or 1.15), z = o.z + cz * k, ex = x, ey = o.y, ez = z, fx = fx, fz = fz, ox = ox, oy = oy, oz = oz, dx = cx, dz = cz }
 		end
 	end
 	return nil

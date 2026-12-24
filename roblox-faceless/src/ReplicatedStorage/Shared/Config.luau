@@ -51,9 +51,9 @@ Config.DIFICULDADE_PADRAO = "hospede"
 
 Config.MONSTRO = {
 	TICK = 0.1, ALTURA = 10, GIRO = 5.5,
-	VEL = { OCULTO = 0, IDLE = 0, PATROL = 7, INVESTIGATE = 9.5, CHASE = 15.6, SEARCH = 8, RETURN = 8.5, FINGIR = 7, FUNDO = 0, ESPIAR = 0, RASTEJAR = 3.2, ARRANQUE = 20 },
+	VEL = { OCULTO = 0, IDLE = 0, PATROL = 7, INVESTIGATE = 9.5, CHASE = 15.6, SEARCH = 8, RETURN = 8.5, FINGIR = 7, FUNDO = 0, ESPIAR = 0, RASTEJAR = 3.2, DUTO = 4.2, ARRANQUE = 20 },
 	VISAO = { ALCANCE = 52, ALCANCE_LANTERNA = 86, AGACHADO = 0.6, ANGULO = 116, PERTO = 6.5, LANTERNA_360 = 20, TAXA = 1.5, TAXA_LANTERNA = 1.7, TAXA_CORRENDO = 1.35, ESQUECER = 0.35, INVESTIGAR = 0.35, ALTURA_OLHO = 7.4 },
-	AUDICAO = { ANDAR = 11, CORRER = 40, AGACHADO = 0, PULO = 20, PORTA = 24, PORTA_QUIETA = 8, ITEM = 14, GERADOR = 120, TECLADO = 80, ELEVADOR = 200, PORTAO = 200, ALARME = 160, PANELA = 46, ESCONDERIJO = 18, REVIVER = 16, PAREDE = 0.6, ANDAR_DIFERENTE = 0.55, SALA_ALTURA = 8 },
+	AUDICAO = { ANDAR = 11, CORRER = 40, AGACHADO = 0, PULO = 20, PORTA = 24, PORTA_QUIETA = 8, ITEM = 14, GERADOR = 120, TECLADO = 80, ELEVADOR = 200, PORTAO = 200, ALARME = 160, PANELA = 46, ESCONDERIJO = 18, GRADE = 28, DUTO = 24, PAINEL = 30, VIDRO = 46, REVIVER = 16, PAREDE = 0.6, ANDAR_DIFERENTE = 0.55, SALA_ALTURA = 8 },
 	-- PEGAR_LADO: braço esticado por cima do móvel, só quando não cabe onde a pessoa está. RENTE: quem some de vista a menos de DIST dele não o
 	-- engana: na mesma sala ele ouve onde está (até PERDER), em outra só por S segundos
 	PERDER = 3.4, PEGAR = 4.4, PEGAR_LADO = 7.6, RENTE = { DIST = 9, S = 1 }, PEGAR_PAUSA = 2.6, REACAO = 0.35, IDLE = { 2, 4.5 }, INVESTIGAR_OLHAR = 3.2,
@@ -70,12 +70,31 @@ Config.MONSTRO = {
 	-- passagem de manutenção: s de preparo quando já começa lá dentro, s lá dentro, espera pela boca livre; peso na ronda e recarga; DIST do jogador à boca
 	-- quando é o diretor que pede; LIVRE = ninguém mais perto da saída que isto; FRENTE e FUNDO = pontos na frente da porta e dentro do buraco
 	RASTEJAR = { PREPARO = 2.4, DENTRO = { 4, 8 }, ESPERA = 6, MAX = 9, PESO = 1.2, RECARGA = 70, DIST = { 16, 48 }, LIVRE = 11, FRENTE = 5, FUNDO = 8, PORTA_S = 0.9 },
+	-- alguém na ventilação. PERTO: a até tantos studs de uma boca ele se ajoelha nela e enfia o braço (BOCA s, alcança BRACO studs, pega depois de REACAO s);
+	-- mais fundo, ou com a chance ENTRA depois do braço, entra por outra ponta, a LONGE studs ou mais de quem está lá dentro, e só se essa pessoa ainda
+	-- tiver por onde sair (VEL.DUTO é sempre menor que JOGADOR.AGACHADO). PEGA: alcance lá dentro; SENTE, OUVE: a que distância percebe quem está parado
+	-- e quem se mexe; FRENTE, AJOELHA: quanto antes da parede para e se ajoelha; GRADE, GRADE_S: a que distância e em quanto tempo arranca a grade;
+	-- ANDANDO, DENTRO: s até desistir; PESO e RECARGA da travessia na ronda; BARULHO: força de um som na sala que o faz largar a boca
+	DUTO = { PERTO = 14, BOCA = { 3, 4.5 }, BRACO = 6, REACAO = 0.7, ENTRA = 0.75, LONGE = 20, PEGA = 5.4, SENTE = 8, OUVE = 45, FRENTE = 5, AJOELHA = 1.2,
+		GRADE = 3, GRADE_S = 0.8, ANDANDO = 40, DENTRO = 70, PESO = 0.5, RECARGA = 110, BARULHO = 0.45 },
 	PATH = { RAIO = 1.5, ALTURA = 5, ESPACO = 5, CUSTO_PORTA = 1.5, LADOS = 6 }, -- LADOS: quantos lugares vizinhos ele tenta quando não cabe no ponto
 	AGACHAR = { DIST = 4.6 }, -- perto de uma porta ele se dobra para caber no vão
 	MOLA = 14, -- quão rápido o corpo do cliente segue o do servidor
 }
 
 -- corpo dele no aparelho (Shared/AnimMonstro, MonstroVisual): passada em studs, quão rápido cada pose assenta, joelho no meio do passo (graus)
+-- ventilação (HotelDados.DUTOS): só se anda agachado. GRADE_*: s segurando para tirar a grade; SOLEIRA: a menos disto de uma boca aberta quem está
+-- agachado não levanta; ALTURA: CameraOffset lá dentro (o vão tem 4,5)
+Config.DUTO = {
+	GRADE_FORA = 1.4, GRADE_DENTRO = 0.5, GRADE_S = 0.9, SOLEIRA = 1.6, ALTURA = -2.9, DICA = 2.6, AVISO = 6, -- DICA: a esta distância da boca quem está de pé lê "agache-se"
+}
+-- passagens secretas e o laboratório. *_SEGURAR: s segurando o botão; *_S: s do movimento. TANQUE: ESPERA s depois de ler o caderno, todos a LONGE
+-- studs ou mais e ninguém olhando (OLHAR = cosseno do meio cone); SILENCIO entre o estouro e os passos; PEGADA = comprimento de cada decalque
+Config.SEGREDO = {
+	PAINEL_SEGURAR = 1, PAINEL_S = 3.6, FUNDO_SEGURAR = 0.6, FUNDO_S = 1.3,
+	TANQUE = { ESPERA = 5, LONGE = 9, OLHAR = 0.35, SILENCIO = 1.6, PASSOS_S = 8, PEGADA = 7 },
+}
+
 Config.CORPO_MONSTRO = {
 	PASSO = 4.1, PASSO_CORRENDO = 6.2, CORRE = { 9.5, 13 }, SEGUE = 9, SEGUE_RAPIDO = 20, JOELHO = 24, JOELHO_CORRENDO = 44, SOBE = 0.14, VOO = 0.35, -- VOO = quanto do pé no ar é descontado correndo (o resto é o salto da passada)
 	AGACHAR = { TRONCO = 13, PESCOCO = -8, JOELHO = 22 }, RASTEJO = { PASSO = 1.25, BRACO = 20, PERNA = 14, OLHO = 5 }, OLHAR_MAX = 62, TIQUE = { 5, 14 }, LONGE = 70, MIRA = 0.86, SUSTO = { S = 1.05, DIST = 3.5, ENGOLE = 1.9, PERTO = 1.15, FOV = 48, LUZ = { BRILHO = 1.7, ALCANCE = 9, COR = { 255, 226, 208 } } }, -- a câmera começa a DIST da garganta, avança ENGOLE e nunca passa de PERTO; LUZ = sem ela, no breu, só os dentes apareceriam
@@ -110,7 +129,7 @@ Config.SALAS = { MAX = 4, MIN = 1, CONTAGEM = 30, ENTROU = 10, CHEIA = 5, JA = 3
 -- CABINE = meia largura e profundidade (a partir do centro da cabine) que contam como estar dentro; FOLGA = quanto além disso para contar que saiu
 Config.LOBBY = { MAX = 10, ANDAR = 14, CABINE = { 3.8, 3.4 }, FOLGA = 0.7, GRADE_S = 1.1, AMIZADE_S = 60, DECALQUES = { DENSIDADE = 0.16, PISO = 0.1, TETO = 0.12, HISTORIA = { hall = { "mao_1" } } } }
 
-Config.RECOMPENSA = { FUGA = 25, OBJETIVO = 3, DOC = 2, DERROTA = 4, TEMPO = { ATE = 1500, BONUS = 10 }, SEM_CAIR = 8, IMITACAO = 10 }
+Config.RECOMPENSA = { FUGA = 25, OBJETIVO = 3, DOC = 2, DERROTA = 4, TEMPO = { ATE = 1500, BONUS = 10 }, SEM_CAIR = 8, IMITACAO = 10, LAB = 8 }
 Config.DADOS = { LOJA = "FacelessJogador_v1", TENTATIVAS = 4, ESPERA = 1.5, AUTO = 120 }
 
 -- decalques e detalhes: marcas por 10 studs de parede, por 100 studs² de piso e de teto; HISTORIA = pistas com lugar garantido
@@ -161,6 +180,7 @@ Config.SOM = {
 	MAX = { toque = 24, mesa = 40 }, MIN_DIST = 7, VARIA = 0.04, PAREDE = { GRAVE = 0, MEDIO = -5, AGUDO = -14, VOLUME = 0.7, CADA = 0.25 },
 	REDUZIDO = { MESTRE = 0.6, SUSTO = 0.5 }, COMPRESSOR = { LIMIAR = -14, RAZAO = 6, ATAQUE = 0.005, SOLTA = 0.15 }, SUSTOS_FORTES = 2, ZUMBIDOS = 4, LOUCA = { DIST = 15, CADA = { 6, 11 } },
 	LONGE = { ESPERA = { 18, 50 }, DIST = { 24, 60 } }, TENSAO = { LONGE = 62, PERTO = 14 }, CORACAO = { DIST = 42, VEL = { 0.75, 1.35 } }, CACA_DIST = 90, FOLEGO = 22,
+	TANQUE = { 5, 11 }, -- s entre uma bolha e outra no tanque do laboratório
 	ZONAS = {
 		saguao = { reverb = "Hallway", fundo = "ambiente_hotel", chuva = 1, vento = 0, longe = { predio = 5, janela = 2, tubo_geme = 1 } },
 		corredor = { reverb = "CarpettedHallway", fundo = "ambiente_hotel", chuva = 0.4, vento = 0, longe = { predio = 6, carrinho = 1.5, tubo_geme = 1.5, socos_porta = 1 } },
@@ -171,6 +191,8 @@ Config.SOM = {
 		escada = { reverb = "StoneCorridor", fundo = "ambiente_subsolo", chuva = 0.1, vento = 0.7, longe = { metal_longe = 3, predio = 2, tubo_geme = 2 } },
 		subsolo = { reverb = "StoneCorridor", fundo = "ambiente_subsolo", chuva = 0, vento = 0.2, longe = { metal_longe = 4, tubo_geme = 4, gota = 3 } },
 		garagem = { reverb = "ParkingLot", fundo = "ambiente_subsolo", chuva = 0.25, vento = 1, longe = { metal_longe = 5, gota = 2, tubo_geme = 1 } },
+		laboratorio = { reverb = "StoneRoom", fundo = "ambiente_subsolo", chuva = 0, vento = 0, longe = { gota = 4, tubo_geme = 3, metal_longe = 1 } },
+		duto = { reverb = "SewerPipe", fundo = "ambiente_subsolo", chuva = 0, vento = 0.6, longe = { tubo_geme = 4, metal_longe = 3 } },
 		fora = { reverb = "Alley", fundo = "ambiente_subsolo", chuva = 1.6, vento = 1.2, longe = { metal_longe = 1 } },
 	},
 }

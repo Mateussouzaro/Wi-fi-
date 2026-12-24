@@ -123,7 +123,7 @@ function M.compor(dt)
 	M.fase = (M.fase + vel * dt * math.pi / C.PASSO) % (math.pi * 200)
 	M.peso = M.peso + (math.clamp(vel / C.BOB_VEL, 0, 1) - M.peso) * math.min(1, dt * C.BOB_SUAVE)
 	if hum then
-		local abaixo = (Estado.vida() == "vivo" and eu:GetAttribute("Agachado") == true) and Config.JOGADOR.ALTURA_AGACHADO or 0
+		local abaixo = (Estado.vida() == "vivo" and eu:GetAttribute("Agachado") == true) and (eu:GetAttribute("Duto") and Config.DUTO.ALTURA or Config.JOGADOR.ALTURA_AGACHADO) or 0
 		agachou = agachou + (abaixo - agachou) * math.min(1, dt * 9)
 		if math.abs(agachou - abaixo) < 0.004 then agachou = abaixo end
 		if math.abs(hum.CameraOffset.Y - agachou) > 1e-4 then hum.CameraOffset = Vector3.new(0, agachou, 0) end

@@ -225,6 +225,12 @@ for s = 1, 40 do
 			lembrado = r() < 0.2 and { id = "a", entrada = V3(1, 0, 0) } or nil }
 		if r() < 0.25 then local d = r() * 40 e.vistos = { { id = 1 + math.floor(r() * 3), pos = V3(d, 0, 0), dist = d, taxa = r() * 3 } } end
 		if r() < 0.05 then e.ruido = { pos = V3(r() * 60, 0, 0), forca = r(), tipo = "x" } end
+		local function boca() return { boca = r() < 0.5 and "a" or "b", pos = V3(r() * 60, 0, 0), entra = r() < 0.5, pressa = r() < 0.2, calmo = r() < 0.3, motivo = "x" } end
+		if r() < 0.02 then e.aviso = boca() end
+		if m.estado == "DUTO" then
+			e.duto = { longe = r() < 0.02, fechado = r() < 0.2, pronto = r() < 0.5, alcanca = r() < 0.05 and 1 or nil, sabe = r() < 0.1, fim = r() < 0.05, fora = r() < 0.1, frente = V3(9, 0, 0),
+				entrar = function() return r() < 0.7 and boca() or nil end }
+		end
 		if m.checando and r() < 0.2 then e.checou = { resultado = r() < 0.5 and "vazio" or "escapou" } end
 		if m.estado == "CHASE" and not e.vistos and r() < 0.1 then e.alvoEscondido, e.viuEsconder = "a", r() < 0.5 end
 		local ok, cmd = pcall(IA.passo, m, e, C, t, r)

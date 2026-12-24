@@ -63,28 +63,21 @@ for n, (nome, y0, (ya, yb)) in enumerate(NIVEIS):
             cx, cz, sx, sz = float(a[2]), float(a[4]), float(a[5]), float(a[7])
             d.rectangle([p(cx - sx / 2, cz - sz / 2), p(cx + sx / 2, cz + sz / 2)], fill="#e9dcc0")
     f8, f11, f22 = fonte(10), fonte(12), fonte(22)
-    for a in linhas:  # o que está guardado para a 2b (ainda não existe)
-        if a[0] == "reserva" and abs(float(a[6]) - y0) < 1:
-            x0, z0, x1, z1 = map(float, a[2:6])
-            im2 = Image.new("RGBA", (W, H))
-            ImageDraw.Draw(im2).rectangle([p(x0, z0), p(x1, z1)], fill=(90, 150, 255, 45), outline=(120, 175, 255, 255), width=3)
-            im.paste(im2, (0, 0), im2)
-            d.text(p(x0 + 1, z0 + 1), f"{a[1]}  {x1 - x0:g} x {z1 - z0:g}  (2b)", fill="#a9c8ff", font=f11)
-        elif a[0] == "rduto" and min(abs(float(a[2]) - y0), abs(float(a[5]) - y0)) < 1:
-            d.line([p(a[1], a[3]), p(a[4], a[6])], fill="#6fa0e8" if a[2] == a[5] else "#b48cff", width=5 * E // 2)
-        elif a[0] == "rvao" and abs(float(a[5]) - y0) < 1:
-            x, z = (float(a[4]), float(a[3])) if a[2] == "z" else (float(a[3]), float(a[4]))
-            m = 2.5
-            d.line([p(x - m, z), p(x + m, z)] if a[2] == "z" else [p(x, z - m), p(x, z + m)], fill="#ff7ad9" if a[6] == "secreta" else "#ffffff", width=6)
-            d.text(p(x + 0.6, z + 0.6), a[1], fill="#ffd9f3", font=f8)
+    for a in linhas:  # ventilação: azul no nível, lilás onde sobe
+        if a[0] == "duto" and abs((float(a[6]) + float(a[7])) / 2 - y0) <= 7.1:
+            sobe = a[6] != a[7]
+            d.rectangle([p(a[2], a[3]), p(a[4], a[5])], fill="#6d58a8" if sobe else "#3f6ea8", outline="#9cc0f0")
+        elif a[0] == "grade" and abs(float(a[3]) - y0) < 1:
+            x, z = float(a[2]), float(a[4])
+            d.line([p(x - 2.5, z), p(x + 2.5, z)], fill="#f2c14e", width=5)
     for a in linhas:
         if a[0] == "vao" and abs(float(a[5]) - y0) < 1:
             x, z = (float(a[4]), float(a[3])) if a[2] == "z" else (float(a[3]), float(a[4]))
             if a[6] == "janela":
                 m = 2.5
                 d.line([p(x - m, z), p(x + m, z)] if a[2] == "z" else [p(x, z - m), p(x, z + m)], fill="#8fc3ff", width=5)
-            elif a[11] != "-":
-                cor = {"-": "#7fd07f", "chave": "#f2c14e", "energia": "#f2c14e", "fusiveis": "#f2c14e", "final": "#f2c14e", "dentro": "#c58bff"}.get(a[8], "#d05050")
+            elif a[11] != "-" or a[8] == "secreta":
+                cor = {"-": "#7fd07f", "chave": "#f2c14e", "energia": "#f2c14e", "fusiveis": "#f2c14e", "final": "#f2c14e", "dentro": "#c58bff", "secreta": "#ff7ad9"}.get(a[8], "#d05050")
                 m = 2.5
                 d.line([p(x - m, z), p(x + m, z)] if a[2] == "z" else [p(x, z - m), p(x, z + m)], fill=cor, width=5)
                 d.text(p(x + 0.6, z + 0.6), a[10][:12], fill="#ffffff", font=f8)
@@ -102,7 +95,7 @@ for n, (nome, y0, (ya, yb)) in enumerate(NIVEIS):
             d.rectangle([x - w / 2 - 3, y - 9, x + w / 2 + 3, y + 8], fill="#14100ecc")
             d.text((x - w / 2, y - 7), t, fill="#ffe9c0", font=f11)
     y = n * (H + 40)
-    ImageDraw.Draw(img).text((12, y + 7), f"{nome}   (verde = porta livre, amarelo = tranca do capítulo, roxo = abre por dentro, vermelho = fechada, azul = janela, contorno vermelho = esconderijo, azulado = reservado para a 2b)", fill="#f0d9a8", font=fonte(18))
+    ImageDraw.Draw(img).text((12, y + 7), f"{nome}   (verde = porta livre, amarelo = tranca do capítulo, roxo = abre por dentro, vermelho = fechada, azul = janela, contorno vermelho = esconderijo, faixa azul = ventilação, rosa = passagem secreta)", fill="#f0d9a8", font=fonte(18))
     img.paste(im, (0, y + 40))
 SAIDA.parent.mkdir(parents=True, exist_ok=True)
 img.save(SAIDA)

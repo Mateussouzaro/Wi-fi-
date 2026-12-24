@@ -129,7 +129,7 @@ for _, o in ipairs(P.itens) do
 	if not o.estrutura and not o.pai then
 		local t, y0, y1 = cantos(o)
 		local a = P.porId[o.amb]
-		local m = o.chave == "tubos_10" and -0.01 or ((o.pivo == "parede" or o.pivo == "teto") and 0.4 or 0.55) -- cano atravessa a parede
+		local m = o.chave == "tubos_10" and -0.01 or o.vao and 0.2 or ((o.pivo == "parede" or o.pivo == "teto") and 0.4 or 0.55) -- cano atravessa a parede; móvel que tapa uma passagem encosta nela
 		for _, p in ipairs(t) do
 			check(p[1] >= a.x0 + m and p[1] <= a.x1 - m and p[2] >= a.z0 + m and p[2] <= a.z1 - m, string.format("%s em %s dentro das paredes (%.1f, %.1f)", o.chave, o.amb, p[1], p[2]))
 		end
@@ -147,8 +147,9 @@ for i, A in ipairs(solidos) do
 end
 for _, v in ipairs(P.vaos) do
 	if v.tipo ~= "janela" then
-		local m = v.tipo == "vazio" and v.larg / 2 - 1.2 or (v.tipo == "arco" and 3.6 or (v.semFolha and 1.7 or 2.5))
-		local fundo = v.tipo == "vazio" and 1.4 or (v.semFolha and 2.8 or 3.2) -- sem folha não há giro para respeitar
+		local m = v.tipo == "vazio" and v.larg / 2 - 1.2 or (v.tipo == "arco" and 3.6 or ((v.semFolha or v.tipo == "passagem") and 1.7 or 2.5))
+		-- sem folha não há giro para respeitar; a grade do duto e o fundo falso do guarda-roupa abrem quase 90 graus para dentro da sala
+		local fundo = v.tipo == "vazio" and 1.4 or ((v.tipo == "duto" or v.secreta and v.secreta.movel) and 4.6 or (v.semFolha or v.tipo == "passagem") and 2.8 or 3.2)
 		for _, S in ipairs(solidos) do
 			local o = S[1]
 			local a = P.porId[o.amb]
@@ -157,7 +158,7 @@ for _, v in ipairs(P.vaos) do
 				local w = Planta.lado(a, l)
 				if w.eixo == v.eixo and w.pos == v.pos then toca = true end
 			end
-			if toca and S[3] < v.y + 5.5 and S[4] > v.y + 0.3 then
+			if toca and o.vao ~= v.id and S[3] < v.y + 5.5 and S[4] > v.y + 0.3 then
 				local z = v.eixo == "z" and { { v.c - m, v.pos - fundo }, { v.c + m, v.pos - fundo }, { v.c + m, v.pos + fundo }, { v.c - m, v.pos + fundo } } or { { v.pos - fundo, v.c - m }, { v.pos + fundo, v.c - m }, { v.pos + fundo, v.c + m }, { v.pos - fundo, v.c + m } }
 				check(not cruza(z, S[2], 0.05), string.format("%s (%.1f,%.1f) não tapa o vão %s", o.chave, o.x, o.z, v.id))
 			end
@@ -193,6 +194,29 @@ end
 for _, a in ipairs(P.ambientes) do
 	check((luz[a.id] or 0) >= 1, a.id .. " tem luz")
 	if not a.tecnico then check((n[a.id] or 0) >= 2, a.id .. " não está vazio (" .. (n[a.id] or 0) .. ")") end
+end
+-- 6. de qualquer porta de uma sala chega-se às outras sem sair dela: móvel nenhum corta o caminho ao meio
+if GRADE then
+	local todas = {}
+	for _, v in ipairs(P.vaos) do todas[v.id] = true end
+	for _, a in ipairs(P.ambientes) do
+		local portas = {}
+		for _, v in ipairs(P.vaos) do
+			local s1, s2 = Planta.salasDoVao(v)
+			if (s1 == a or s2 == a) and s1 and s2 and s1 ~= s2 and v.tipo ~= "janela" and v.tipo ~= "duto" and not v.passa and not v.moldura and not v.portao and not v.boca then
+				local cx, cz = (a.x0 + a.x1) / 2, (a.z0 + a.z1) / 2
+				table.insert(portas, v.eixo == "z" and { v.id, v.c, v.y, v.pos + (cz > v.pos and 2.4 or -2.4) } or { v.id, v.pos + (cx > v.pos and 2.4 or -2.4), v.y, v.c })
+			end
+		end
+		if #portas > 1 then
+			local g = GRADE.nova(P, nil, todas, { [a.id] = true })
+			local v = g.alcance(portas[1][2], portas[1][3], portas[1][4])
+			for i = 2, #portas do
+				local n = g.no(portas[i][2], portas[i][3], portas[i][4], 1)
+				check(n ~= nil and v[n] ~= nil, string.format("em %s vai-se de %s a %s", a.id, portas[1][1], portas[i][1]))
+			end
+		end
+	end
 end
 return tipos
 end

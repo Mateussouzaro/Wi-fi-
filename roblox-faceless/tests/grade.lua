@@ -1,10 +1,11 @@
 -- Grade de navegação offline (agente raio 1,5 e altura 5, célula de 1 stud) sobre as colisões de Shared/Planta: prova que os
--- objetivos são alcançáveis sem abrir o Roblox. GRADE.nova(P, fechados) -> g; g.alcance(x, y, z) -> conjunto; g.no(x, y, z). Story: FACELESS-SISTEMAS
+-- objetivos são alcançáveis sem abrir o Roblox. GRADE.nova(P, fechados, abertas = passagens secretas já abertas, so = { [sala] = true }) -> g; g.alcance(x, y, z) -> conjunto; g.no(x, y, z). Story: FACELESS-SISTEMAS
 GRADE = {}
 local RAIO, ALTO, DEGRAU = 1.5, 5, 1.2
 local function chave(ix, iz) return ix * 4096 + iz end
 
-function GRADE.nova(P, fechados)
+function GRADE.nova(P, fechados, abertas, so)
+	abertas = abertas or {}
 	local bins, caixas = {}, {}
 	local function por(c)
 		table.insert(caixas, c)
@@ -19,9 +20,9 @@ function GRADE.nova(P, fechados)
 			end
 		end
 	end
-	for _, c in ipairs(P.caixas) do if c.tipo ~= "piso" and c.tipo ~= "teto" and c.tipo ~= "pano" then por(c) end end
+	for _, c in ipairs(P.caixas) do if c.tipo ~= "piso" and c.tipo ~= "teto" and c.tipo ~= "pano" and not (c.abre and abertas[c.abre]) then por(c) end end
 	for _, v in ipairs(P.vaos) do
-		if v.fixa or v.fora or (fechados and fechados[v.id]) then
+		if v.fixa or v.fora or (fechados and fechados[v.id]) or (v.secreta and not abertas[v.id]) then
 			local m = v.tipo == "vazio" and v.larg / 2 or (v.tipo == "arco" and 4 or 2.5)
 			if v.eixo == "z" then por({ x = v.c, y = v.y + 5, z = v.pos, sx = m * 2, sy = 10, sz = 1 }) else por({ x = v.pos, y = v.y + 5, z = v.c, sx = 1, sy = 10, sz = m * 2 }) end
 		end
@@ -62,12 +63,12 @@ function GRADE.nova(P, fechados)
 		table.insert(l, n)
 		table.insert(g.nos, n)
 	end
-	for _, p in ipairs(P.pisos) do
+	for _, p in ipairs(P.pisos) do if not so or so[p.amb] then
 		for x = p.x0 + 0.5, p.x1 - 0.5 do for z = p.z0 + 0.5, p.z1 - 0.5 do no(x, p.y, z) end end
-	end
-	for _, r in ipairs(P.rampas) do
+	end end
+	for _, r in ipairs(P.rampas) do if not so or so[r.amb] then
 		for x = r.x0 + 0.5, r.x1 - 0.5 do for z = r.z0 + 0.5, r.z1 - 0.5 do no(x, GRADE.alturaRampa(r, x, z), z) end end
-	end
+	end end
 	function g.no(x, y, z, folga)
 		local melhor, md
 		for ix = -(folga or 2), folga or 2 do for iz = -(folga or 2), folga or 2 do

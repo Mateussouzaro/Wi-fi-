@@ -70,12 +70,12 @@ function Partida.criar(ctx)
 			S.prompts[plr] = Prompts.criar(h, { acao = "reviver", objeto = "colega", nome = plr.Name, segurar = CC.SEGURAR, dist = CC.DIST, fn = function(por) S.reviver(plr, por) end })
 		end
 	end
-	local function soltarEsconderijo(plr)
+	local function soltarEsconderijo(plr, cf)
 		local e = ctx.Esconderijos.de(plr)
 		if not e then return nil end
 		ctx.Esconderijos.portas(e, 1, 0.35)
 		ctx.Jogadores.liberar(plr, 2)
-		ctx.Esconderijos.sair(e, plr)
+		ctx.Esconderijos.sair(e, plr, cf)
 		S.enviar(plr, { tipo = "esconder" })
 		return e
 	end
@@ -109,6 +109,7 @@ function Partida.criar(ctx)
 	function S.esconder(plr, spotId)
 		local e, p = ctx.Esconderijos.porId[spotId], pos(plr)
 		if not e or not p or (e.entrada + Vector3.new(0, 3, 0) - p).Magnitude > 9 then return false, "longe" end
+		if e.desligado then return false, "estado" end
 		if e.ocupante or e.revistando then
 			S.aviso(plr, "ocupado")
 			return false, "ocupado"
@@ -135,6 +136,17 @@ function Partida.criar(ctx)
 		Rodada.sairEsconderijo(S.r, id(plr))
 		ctx.Jogadores.ruido(e.entrada, AU.ESCONDERIJO, "esconderijo")
 		S.todos({ tipo = "som3d", som = e.som, pos = e.corpo, alcance = 30 })
+		marcar(plr)
+		return true
+	end
+	--- quem está no guarda-roupa do porão empurra o fundo e sai do outro lado, no laboratório
+	function S.empurrarFundo(plr)
+		local e = S.estado(plr) == "escondido" and ctx.Esconderijos.de(plr)
+		if not e or not e.fundo or e.revistando or S.respirando[plr] then return false end
+		local cf = S.roteiro.segredos.abrirFundo(e, plr)
+		if not cf then return false end
+		soltarEsconderijo(plr, cf)
+		Rodada.sairEsconderijo(S.r, id(plr))
 		marcar(plr)
 		return true
 	end
@@ -232,7 +244,7 @@ function Partida.criar(ctx)
 				local docs = 0
 				for _ in pairs(S.docs[id(plr)] or {}) do docs = docs + 1 end
 				local fugiu = j.estado == "fugiu"
-				local total, linhas = Progresso.recompensa({ fugiu = fugiu, objetivos = objetivos, docs = docs, imitacao = cap ~= nil and cap.descobriu == true, tempo = tempo, quedas = j.quedas, mult = Config.DIFICULDADES[S.dif].recompensa }, Config.RECOMPENSA)
+				local total, linhas = Progresso.recompensa({ fugiu = fugiu, objetivos = objetivos, docs = docs, imitacao = cap ~= nil and cap.descobriu == true, lab = (S.docs[id(plr)] or {}).doc_lab == true, tempo = tempo, quedas = j.quedas, mult = Config.DIFICULDADES[S.dif].recompensa }, Config.RECOMPENSA)
 				ctx.Dados.mudar(plr, function(x)
 					x.fichas, x.partidas = x.fichas + total, x.partidas + 1
 					if fugiu then
@@ -367,6 +379,7 @@ function Partida.criar(ctx)
 			return ok
 		end,
 		sair = function(plr) return S.sairEsconderijo(plr) end,
+		fundo = function(plr) return S.empurrarFundo(plr) end,
 		ar = function(plr, v) ctx.Jogadores.segurarAr(plr, v == true) return true end,
 		voz = function(plr, v) return emJogo(plr) and ctx.Jogadores.falar(plr, v) end,
 		codigo = function(plr, v)
