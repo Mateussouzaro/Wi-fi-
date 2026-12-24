@@ -414,10 +414,11 @@ def boca(w, h, am):
         poe("piso_carpete_10", x, 5, 0)
         poe("piso_carpete_10", x, -5, 0)
         poe("teto_gesso_10", x, 5, 12)
-    poe("porta_servico", 0, 10.25, 0, 180, 0, ("Folha",))
-    poe("armario_boca", 0, 10.25 + 5.4, 0, 180)
-    V.camera((1.7, -1.5, 5.2), (-.5, 14.5, 3.0), 30)
-    luz("SPOT", (2.2, -1.5, 4.4), 1500, (1, .95, .84), (-.5, 14, 2.6), raio=.1, ang=40)
+    poe("porta_servico", 0, 10, 0, 180, 0, ("Folha",))
+    poe("armario_boca", 0, 10 + 5.4, 0, 180)
+    V.camera((-1.5, 4.9, 5.1), (.75, 14.5, 1.9), 23)
+    luz("SPOT", (-1.1, 4.7, 4.4), 1500, (1, .95, .84), (.7, 14, 1.9), raio=.08, ang=60)
+    luz("POINT", (-7, 2, 9), 60, (1, .62, .30), raio=.6)
 
 
 CENAS = {k: v for k, v in globals().items() if callable(v) and getattr(v, "__code__", None) and v.__code__.co_varnames[:3] == ("w", "h", "am")}

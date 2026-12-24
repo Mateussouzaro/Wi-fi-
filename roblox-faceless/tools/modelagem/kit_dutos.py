@@ -396,6 +396,7 @@ def armario_boca(p):
     # túnel: cavado à mão, apertando até o escuro
     nv, nu = 7, 9
     G = np.zeros((nv, nu, 3))
+    BORDA = [(-1, 0), (-1, .4), (-1, .75), (-1, 1), (0, 1), (1, 1), (1, .75), (1, .4), (1, 0)]  # começa no retângulo do rombo: canto redondo deixaria fresta
     for i in range(nv):
         v = i / (nv - 1)
         hx, hz = (HX + .1) * (1 - .26 * v), (HZ + .1) * (1 - .24 * v)
@@ -408,6 +409,8 @@ def armario_boca(p):
             else:
                 a = math.pi * (1 - (u - .34) / .32)
                 x, z = hx * math.cos(a), hz * (.86 + .14 * math.sin(a))
+            if i == 0:
+                x, z = hx * BORDA[j][0], hz * BORDA[j][1]
             k = 0 if i == 0 else 1
             G[i, j] = (x + k * r.uniform(-.17, .17), B + .02 + (T - B) * v, max(0, z + (k * r.uniform(-.17, .17) if 0 < j < nu - 1 else 0)))
     with p.cor("#7C6A5E"):
