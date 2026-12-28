@@ -1,0 +1,166 @@
+-- Config: TODOS os números do LAST BUS num lugar só (Story: LASTBUS-BASE). Distâncias em studs, tempos em segundos.
+-- 1 "quilômetro" do jogo = 400 studs. x = frente da estrada, z = direita, y = altura.
+local C = {}
+
+C.NOME = "LAST BUS"
+C.SUBTITULO = "Abasteça. Sobreviva. Não deixe ninguém para trás."
+C.KM = 400
+C.MAX_JOGADORES = 12
+
+-- partida -------------------------------------------------------------------------------------------------------------
+C.PARTIDA = {
+	SIRENE_SOZINHA = 120, -- na rodoviária, o tornado começa a andar sozinho depois deste tempo com gente no lugar
+	FIM_TELA = 28, -- resultado na tela antes de voltar para a rodoviária sozinho
+	PARADO_SAIU = 45, -- motorista sem mexer em nada (e o ônibus parado fora de parada) perde o volante
+	GALAO_PERTO = 420, -- sem diesel na estrada: galão mais longe que isto não conta, aparece outro na beira da pista
+	OBJETIVO_DIESEL = 20, -- litros que a parada pede
+	CHEGADA_KM = 10,
+	PORTAO_SEGUNDOS = 7,
+	PORTAO_AUTOMATICO = 14, -- com todo mundo dentro, fecha sozinho depois disto
+}
+
+-- ônibus --------------------------------------------------------------------------------------------------------------
+C.ONIBUS = {
+	VMAX = 62, -- studs/s com motor original
+	VMAX_RE = 16,
+	ACEL = 11.5, -- arranque
+	FREIO = 34,
+	FREIO_MOTOR = 2.2,
+	ARRASTO_LIN = 0.035,
+	ARRASTO_LATERAL = 5.5, -- quanto a carroceria resiste a escorregar de lado
+	GIRO_RAIO = 46, -- raio mínimo em baixa velocidade
+	GIRO_LATERAL = 27, -- aceleração lateral máxima na curva (limita o giro em alta velocidade)
+	GIRO_SUAVE = 3.4, -- quão depressa o volante responde
+	MOLA = 9.0, -- suspensão: frequência (rad/s)
+	AMORTECE = 0.85,
+	RESSINCRONIZA = 0.35, -- rad: se a física discordar do rumo guardado, vale a física
+	INCLINA_CURVA = 0.030,
+	INCLINA_FREIO = 0.018,
+	KMH = 1.32, -- studs/s -> km/h do painel
+	MARCHAS = { { ate = 11, forca = 1.0 }, { ate = 22, forca = 0.86 }, { ate = 35, forca = 0.68 }, { ate = 49, forca = 0.5 }, { ate = 64, forca = 0.38 } },
+	DENSIDADE = 0.7,
+	-- diesel
+	TANQUE = 100,
+	DIESEL_INICIAL = 22,
+	LITROS_KM = 4, -- cada quilômetro do jogo
+	LITROS_PARADO = 0.018, -- por segundo com o motor ligado
+	GALAO = 20,
+	-- estado das peças: 100 = perfeito, 0 = quebrado
+	DANO_BATIDA = 1.1, -- por stud/s acima do limiar
+	BATIDA_LIMIAR = 16,
+	PNEU_FURADO_VMAX = 0.55,
+	MOTOR_RUIM_VMAX = 0.5,
+	TEMP_NORMAL = 82,
+	TEMP_FERVE = 118,
+	PORTA_VMAX = 6, -- acima disto as portas não abrem; embarcar correndo é permitido até EMBARQUE_VMAX
+	EMBARQUE_VMAX = 11,
+	PORTA_ABERTA_VMAX = 9, -- com a porta aberta o ônibus só rasteja: dá para pular dentro correndo
+	CAPOTA_BATIDA = 38, -- perda de velocidade numa batida só que pode tombar o ônibus
+	CAPOTA_CHANCE = 0.4,
+	DESVIRAR = 14, -- segundos-pessoa de empurrão para desvirar
+	DESGASTE_KM = 6.5, -- saúde do motor por quilômetro
+	MOTOR_INICIAL = 72,
+	PNEU_INICIAL = 85,
+	BATERIA_INICIAL = 80,
+	BATERIA_FAROL = 0.05, -- por segundo com o farol aceso e o motor desligado
+	AGUA_INICIAL = 48, -- filtro de água do ônibus
+	CURATIVOS_INICIAL = 3,
+	TORQUE = 6e7, -- quanto a direção segura a carroceria
+	RESPOSTA = 20,
+	VALIDA_VMAX = 95, -- o servidor desfaz movimento acima disto
+	BUZINA_DUPLA = 1.2, -- duas buzinadas dentro deste tempo = chamada
+}
+
+-- O Devorador ---------------------------------------------------------------------------------------------------------
+C.TORNADO = {
+	INICIO = -1500, -- studs atrás do marco zero
+	VEL = { { km = -99, v = 14 }, { km = 5, v = 16.5 }, { km = 8, v = 20 } }, -- velocidade pela posição DELE
+	LONGE = 1900, -- mais longe que isto do ônibus ele acelera para não sair do horizonte
+	LONGE_FATOR = 1.7,
+	RONDA = 12, -- quanto passa do ônibus antes de parar em cima dele
+	RAIO_NUCLEO = 62, -- dentro disto ninguém fica de pé
+	RAIO_VENTO = 340, -- começa a empurrar gente
+	RAIO_DANO = 210, -- começa a machucar o ônibus
+	DANO_ONIBUS = 5.5, -- por segundo, encostado no núcleo
+	DANO_PESSOA = 9,
+	RAIO_ESTRAGO = { 420, 260, 130, 20 }, -- distância (ao longo da estrada) em que cada estágio de destruição acontece
+	AVISO_ETA = 60, -- Última chamada
+	CHAMADA_CRITICA = 25,
+}
+
+-- perigos da estrada: quando o ônibus passa de `s`, um dos `tipos` é sorteado. Todos avisam antes e têm uma saída ------------
+C.PERIGOS = {
+	{ s = 520, tipos = { "rajada" }, forca = 0.6 },
+	{ s = 1130, tipos = { "raio", "vaca" } },
+	{ s = 1480, tipos = { "rajada", "vaca", "raio" }, forca = 0.75 },
+	{ s = 2090, tipos = { "granizo" } },
+	{ s = 2330, tipos = { "rajada" }, forca = 1 },
+	{ s = 2560, tipos = { "raio", "carro" } },
+	{ s = 2790, tipos = { "vaca", "carro" } },
+	{ s = 3080, tipos = { "rajada" }, forca = 1.15 },
+	{ s = 3230, tipos = { "raio" } },
+	{ s = 3420, tipos = { "carro", "granizo" } },
+	{ s = 3560, tipos = { "apagao" } },
+	{ s = 3620, tipos = { "rajada", "raio" }, forca = 1.3 },
+}
+C.PERIGO = {
+	AVISO = 3, -- segundos entre o aviso e o golpe
+	AVISO_ESPECIALISTA = 3, -- a mais, com meteorologista a bordo
+	RAJADA = 17, -- aceleração lateral, studs/s²
+	RAJADA_DUR = 2.2,
+	GRANIZO_DUR = 13,
+	GRANIZO_VEL = 42, -- acima disto o granizo amassa e fura pneu
+	GRANIZO_DANO = 1.6, -- por segundo
+	GRANIZO_FURA = 0.05, -- chance por segundo
+	GRANIZO_PESSOA = 2.2,
+	ATRASO = 90, -- sorteio de posição para cada partida, em studs
+}
+
+-- sobrevivência (0 a 100) ---------------------------------------------------------------------------------------------
+C.VIDA = {
+	FOME_INICIAL = 70,
+	SEDE_INICIAL = 65,
+	ENERGIA_INICIAL = 100,
+	FOME_POR_S = 0.075,
+	SEDE_POR_S = 0.10,
+	AVISO = 35,
+	CRITICO = 15,
+	DANO_ZERADO = 1.1, -- vida por segundo com fome ou sede zeradas
+	REGENERA = 0.55, -- vida por segundo com fome e sede acima do aviso
+	SANGRA = 0.7,
+	CORRE_GASTA = 7.5,
+	CORRE_CARGA = 5, -- a mais, carregando peso
+	DESCANSA = 9,
+	DESCANSA_SENTADO = 16,
+	SOLO_CONSUMO = 0.7, -- sozinho gasta menos
+	CAIDO_SEGUNDOS = 50, -- caído, tempo até o vento levar para o próximo ponto de resgate
+	CAIDO_SOLO = 6, -- sozinho levanta depois disto (uma vez por trecho)
+	LEVANTA_VIDA = 35,
+}
+C.ANDAR = { NORMAL = 16, CORRE = 22, CARGA = 11.5, CARGA_CORRE = 14.5, AMIGO = 9, FRACO = 10.5 }
+C.MOCHILA = 4
+C.MOCHILA_EXPLORADOR = 6
+C.ALCANCE = 9 -- distância máxima para usar qualquer coisa
+C.FOLGA = 5 -- tolerância do servidor
+
+-- resgate -------------------------------------------------------------------------------------------------------------
+C.RESGATE = {
+	RAIO_PARADA = 46, -- o ônibus parado a esta distância do sinalizador recolhe
+	VEL = 9,
+	ESPERA = 8, -- segundos no rádio antes de aparecer no próximo ponto
+	AJUDA_RADIO = 22, -- intervalo da ajuda pelo rádio
+}
+
+-- experiência ---------------------------------------------------------------------------------------------------------
+C.XP = {
+	KM = 12, CHEGOU = 150, RESGATE = 60, ABASTECE = 35, CONSERTA = 30, CURA = 25, COZINHA = 15, ITEM = 4, ULTIMO = 40, EQUIPE_COMPLETA = 80,
+	-- nível n custa 80·(n-1)² no total
+	nivel = function(xp) return math.floor(1 + math.sqrt(math.max(0, xp) / 80)) end,
+	para = function(n) return 80 * (n - 1) * (n - 1) end,
+}
+
+-- frases rápidas do pedido --------------------------------------------------------------------------------------------
+C.FRASES = { "VOLTA PRO ÔNIBUS!", "ACHEI DIESEL!", "PRECISO DE AJUDA!", "FALTA UM!", "PODE IR!" }
+C.FRASE_INTERVALO = 1.5
+
+return C

@@ -77,6 +77,9 @@
   "HumanoidRigType": [
    "R15"
   ],
+  "HumanoidStateType": [
+   "Dead"
+  ],
   "InfoType": [
    "GamePass",
    "Product"
@@ -282,6 +285,7 @@
   "MarketplaceService",
   "MeshPart",
   "Model",
+  "Motor6D",
   "Part",
   "ParticleEmitter",
   "PathfindingModifier",
@@ -340,9 +344,11 @@
   "Anchored",
   "Angle",
   "Archivable",
+  "AssemblyAngularVelocity",
   "AssemblyLinearVelocity",
   "Attachment0",
   "AutoButtonColor",
+  "AutoRotate",
   "BackgroundColor3",
   "BackgroundTransparency",
   "BorderSizePixel",
@@ -372,6 +378,7 @@
   "Cover",
   "CurrentCamera",
   "CurveSize1",
+  "Decay",
   "Decoration",
   "Density",
   "DepthMode",
@@ -398,6 +405,7 @@
   "Frequency",
   "GainMakeup",
   "GamepadKeyCode",
+  "Glare",
   "Grip",
   "GroupTransparency",
   "Health",
@@ -431,6 +439,7 @@
   "MoonTextureId",
   "Muted",
   "Name",
+  "NameDisplayDistance",
   "Neutral",
   "NormalMapContent",
   "ObjectText",
@@ -488,6 +497,7 @@
   "SoundId",
   "SpectrumEnabled",
   "Speed",
+  "Spread",
   "SpreadAngle",
   "StarCount",
   "StudsOffset",
@@ -507,6 +517,7 @@
   "TextureID",
   "TextureSpeed",
   "Thickness",
+  "Threshold",
   "TileSize",
   "TimePosition",
   "TintColor",
@@ -515,6 +526,7 @@
   "Transform",
   "Transparency",
   "Type",
+  "UseJumpPower",
   "Visible",
   "Volume",
   "WalkSpeed",
@@ -925,14 +937,9 @@
  },
  "pendentes": {},
  "campos": [
-  "Esconderijos",
   "FilterDescendantsInstances",
   "FilterType",
   "IgnoreWater",
-  "Jogadores",
-  "Medo",
-  "Modelos",
-  "Portas",
-  "Vila"
+  "RespectCanCollide"
  ]
 }

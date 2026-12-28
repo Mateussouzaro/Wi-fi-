@@ -1,7 +1,7 @@
 """regiao1.py — região 1 (km 0 a 10), cidade de Bom Sossego: rota, lotes, lugares, mobiliário e obstáculos.
 Planta: u = lateral (direita +), v = frente, giro em graus (anti-horário visto de cima). No Roblox: X = v, Z = u, yaw = giro - 90.
 A saída é uma lista de peças fixas, vagas de lote (o servidor sorteia o prédio) e o eixo das duas rotas.
-Uso: python3 tools/mapa/regiao1.py  -> grava src/ReplicatedStorage/Shared/MapaDados.luau. Story: LASTBUS-CIDADE"""
+Uso: python3 tools/mapa/regiao1.py (precisa do kit.json com os pontos) -> grava src/ReplicatedStorage/Shared/MapaDados.luau. Story: LASTBUS-CIDADE"""
 import json
 import math
 import os
@@ -287,6 +287,35 @@ def le_kit():
     return r
 
 
+def lua(M, A, B):
+    """MapaDados.luau: coordenadas do Roblox (x = frente, z = direita), giro em graus já do Roblox."""
+    n = lambda v: ("%.2f" % v).rstrip("0").rstrip(".") if v % 1 else str(int(v))
+    pos = lambda q: f"{n(q['v'])}, {n(q['z'])}, {n(q['u'])}, {n((q['g'] - 90 + 180) % 360 - 180)}"
+    chaves = sorted({q["k"] for q in M.P})
+    ix = {k: i + 1 for i, k in enumerate(chaves)}
+    T = {}
+    for q in M.P:
+        T.setdefault(math.floor(q["v"] / 100), ([], []))[0].append(f"{{{ix[q['k']]}, {pos(q)}" + (f', "{q["m"]}"' if q["m"] else "") + "}")
+    for q in M.lotes:
+        T.setdefault(math.floor(q["v"] / 100), ([], []))[1].append(f"{{{q['w']}, {n(q['v'])}, 0.5, {n(q['u'])}, {n((q['g'] - 90 + 180) % 360 - 180)}}}")
+    o = ["-- GERADO por tools/mapa/regiao1.py. NÃO EDITAR. Story: LASTBUS-CIDADE",
+         "-- trechos[n] = { p = peças { chave, x, y, z, giro, marca }, l = lotes { largura, x, y, z, giro } } com x de 100*n a 100*(n+1); rotas = { s, x, z, rumo }",
+         "local M = {}", f"M.KM = {n(KM)}", f"M.MEIA_PISTA = {n(MEIA)}", f"M.FIM = {n(round(A[-1]['s'] + 60, 2))}",
+         "M.CHAVES = { " + ", ".join(f'"{k}"' for k in chaves) + " }",
+         "M.LOTES = { " + ", ".join(f"[{w}] = {{ " + ", ".join(f'"{k}"' for k in L) + " }" for w, L in LOTES.items()) + " }", "M.trechos = {"]
+    for t in sorted(T):
+        o.append(f"\t[{t}] = {{ p = {{ {', '.join(T[t][0])} }}, l = {{ {', '.join(T[t][1])} }} }},")
+    o += ["}", "M.pontos = {"]
+    for q in sorted(M.pontos, key=lambda q: q["n"]):
+        o.append(f"\t{{ \"{q['n']}\", {pos(q)} }},")
+    o += ["}", "M.rotas = {"]
+    for nome, Q in (("A", A), ("B", B)):
+        o.append(f"\t{nome} = {{ " + ", ".join(f"{{{n(round(s_, 2))}, {n(round(v, 2))}, {n(round(u, 2))}, {n(round(h, 2))}}}" for s_, u, v, h in pontos_da_rota(Q)) + " },")
+    return "\n".join(o + ["}", "return M"]) + "\n"
+
+
 if __name__ == "__main__":
     M, A, B = monta(le_kit())
-    print(len(M.P), "peças,", len(M.lotes), "lotes,", len(M.pontos), "pontos; fim da rota A em s =", round(A[-1]["s"], 1), "v =", round(A[-1]["v"], 1))
+    arq = os.path.join(RAIZ, "src/ReplicatedStorage/Shared/MapaDados.luau")
+    open(arq, "w").write(lua(M, A, B))
+    print(len(M.P), "peças,", len(M.lotes), "lotes,", len(M.pontos), "pontos; fim da rota em s =", round(A[-1]["s"], 1), "v =", round(A[-1]["v"], 1), "|", os.path.getsize(arq) // 1024, "KB")

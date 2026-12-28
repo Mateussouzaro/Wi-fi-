@@ -1,4 +1,4 @@
--- Base dos testes do FACELESS (copiada de roblox-noite-sem-natal). dofile("tests/comum.lua") registra todos os módulos de
+-- Base dos testes do LAST BUS (copiada do FACELESS). dofile("tests/comum.lua") registra todos os módulos de
 -- Shared e ServerStorage/Modules convertidos (tests/luau2lua.py; lista em tests/_lua/_lista.lua) e dá check/near/FIM/RNG.
 -- Rode: bash tests/run_all.sh [filtro]
 dofile("tests/rbxmock.lua")

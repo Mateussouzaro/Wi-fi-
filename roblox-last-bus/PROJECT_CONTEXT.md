@@ -1,29 +1,24 @@
-# LAST BUS: FUJA DO TORNADO — contexto do projeto
+# LAST BUS — FUJA DO TORNADO · contexto do projeto
 
-Jogo cooperativo original (1 a 12 jogadores, pt-BR). Pedido completo do dono: `design/pedido.md` (cópia do prompt dele).
-Universo **10781707792** / lugar **111847059153946** (era o Roube um Carro, que continua salvo em `roblox-roube-um-carro/`).
+Co-op de 1 a 12 pessoas para Roblox (celular, PC, controle). Um ônibus velho foge do tornado "O Devorador" até o abrigo do km 100.
+Pedido completo do dono: `design/pedido.md`. **Primeira entrega: km 0 a 10**, depois o mesmo projeto cresce até o km 100.
+Lugar no Roblox: universo 10781707792 / place 111847059153946 (era "Roube um Carro"). **Não publicar sem o dono mandar.** Não tocar no FACELESS.
 
-## Regras do dono (valem sempre)
-- **Não publicar e não comprar nada.** Só envio `Saved` (não aparece para jogadores) para testar no servidor do Roblox. Publicar só com o sim dele.
-- Não mexer no FACELESS (nem pasta, nem universo 10780697961). Não tocar em nenhum outro universo.
-- Entregar `.rbxlx` editável. Trabalhar por etapas sem tirar o que já funciona. Mandar fotos quando ficar pronto.
-- Nada de marcas reais, cruz vermelha, álcool, cigarro, aposta, sangue. Só recursos próprios ou CC0 (`assets/LICENCAS.md`).
+## Onde fica cada coisa
+- `src/ReplicatedStorage/Shared`: números (`Config`) e regras puras (Rota, OnibusFisica, OnibusControle, TempestadeRegra, SobrevivenciaRegra, PartidaRegra, Titulos) usadas pelos dois lados. `Ids`, `KitDados`, `Materiais`, `Sons`, `MapaDados` são **gerados** (não editar).
+- `src/ServerStorage/Modules`: servidor. `Boot` liga tudo; `Partida` é o fluxo; `Onibus`, `Bordo` (passageiros), `Lugares` (posto, mercado, oficina), `Tempestade`, `Perigos`, `Resgate`, `Jogadores`, `Interacoes`, `Salvamento` (DataStore "LastBus_v1"), `Mapa` (monta a estrada por trechos).
+- `src/StarterPlayer/StarterPlayerScripts`: cliente.
+- `tools/modelagem/lb_*.py`: modelos 3D no Blender. `tools/mapa/regiao1.py`: planta do km 0–10. `tools/materiais`: texturas.
+- `tests/palco.lua`: simulador do jogo inteiro (física própria do ônibus + servidor de verdade).
 
-## Etapas
-1. **km 0–10 completo** (rodoviária, posto, mercado, oficina, ponto de resgate, abrigo provisório) — em andamento.
-2. km 10–100: mais 7 regiões, sobreviventes, melhorias do ônibus, missões, finais.
+## Comandos (na pasta do jogo)
+`python3 tools/mapa/regiao1.py` → mapa · `python3 build.py` → place.rbxlx · `bash tests/run_all.sh [filtro]` → testes (~15 s)
+`python3 -I tools/lint_api.py` → nomes da API · `python3 tools/publicar.py --saved` → sobe sem publicar
 
-## Decisões
-- 1 km do jogo = `Config.KM` = 400 studs. 1 stud = 0,28 m. O ônibus anda para +X; o tornado vem de −X, com o pôr do sol atrás dele.
-- Frente do ônibus = −Z local (Roblox); no modelador = +Y. Direita (portas) = +X.
-- Mapa montado pelo servidor em trechos, por semente (`Modules/Mapa`), com as peças de `ServerStorage/Kit`. No Studio: Barra de Comando → `require(game.ServerStorage.Modules.Previa).montar()`.
-- Peças: `tools/modelagem/lb_*.py`. Cada peça leva a malha, as **caixas de colisão** (`p.solido`) e os **pontos** (`p.ponto`: luz, item, uso). Tudo vai para `assets/modelos/kit.json` e dali para o lugar; nada de coordenada copiada à mão.
-- Estrago do mundo em 4 níveis (0 inteiro, 1 sem luz, 2 vidros e placas, 3 telhado voa): partes chamadas `Vidro`, `Placa`, `Telha` somem/voam no cliente.
-- Ônibus: física própria (`Shared/OnibusFisica` pura + `Shared/OnibusControle`), sem dobradiças. Estacionado = ancorado. Quem dirige tem a posse de rede; o servidor confere velocidade e gasta o diesel.
-- Quem está a bordo anda em coordenadas do ônibus (solda + C0 no aparelho; o servidor guarda BX, BZ, BR em atributos), então ninguém escorrega na curva.
-- Tornado: regra pura (`Shared/TempestadeRegra`): distância ao longo da rota + velocidade; o desenho é do cliente e fica no máximo a ~1000 studs, encolhido na mesma proporção.
-- Um servidor = uma viagem. Quem entra com a viagem andando acorda no banco de trás do ônibus. `DE NOVO` reinicia no mesmo servidor.
-
-## Como rodar
-- `python3 build.py` → `place.rbxl` (envio) e `place.rbxlx` (Studio). `bash tests/run_all.sh [filtro]` → testes.
-- `python3 tools/modelagem/kit_enviar.py confere|envia [regex]` → peças. `python3 tools/materiais/gerar.py` / `enviar.py` → texturas.
+## Decisões que valem
+- O ônibus é movido no aparelho de quem dirige (VectorForce + AlignOrientation, sem rodas físicas); o servidor confere velocidade, desfaz teleporte e calcula dano.
+- Passageiro fica preso por Motor6D (`JuntaPassageiro`), sem peso: não treme em curva. Anda dentro por `OnibusDados.anda`.
+- O servidor conta o tempo de segurar o botão (`usar`/`solta`); o cliente só mostra a barra.
+- O tornado anda sempre. Em cima do ônibus ele fica rondando até destruir ou o ônibus sair.
+- Sem beco sem saída: sem diesel na estrada aparece um galão por perto; ponto de resgate à frente para quem ficou.
+- Nada de marca real, emblema de cruz vermelha, álcool, cigarro ou aposta (regras de conteúdo do Roblox).
