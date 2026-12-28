@@ -73,6 +73,11 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   cliente 27/27 (`tools/testar_no_roblox.py ... --so cliente`). Prontos e desligados: gamepasses (faltam os ids), capítulos 2 a 5.
 - **Página:** capa (desde 28/12 de volta ao rosto fechado, imagem 111548849650400, a pedido do dono; a da flor, 75247229920848, saiu porque o Roblox proíbe rosto desfigurado em ícone: não recolocar) e miniaturas `marketing/enviar_capa.py`; nome e descrição `marketing/pagina.py texto`; o tamanho do servidor (10 desde 28/12, mudado
   pelo dono; com mais de 100 o Roblox desliga a voz) e a classificação de conteúdo só o dono muda no painel (a chave responde 403).
+- **Classificação de conteúdo:** questionário enviado pelo dono em 28/12, em análise no Roblox. Respostas certas para este jogo: violência sim (contra
+  humanos, realista, com frequência e de perto, sem sangue); medo com frequência, com elementos aterrorizantes; compras com Robux sim (sem item aleatório,
+  sem troca); o resto não (mídia, formato livre, feed, outras experiências, IA generativa, ponto de encontro, tema sensível). Se um recurso novo mudar
+  alguma, o dono refaz. Conferir sem login: `games.roblox.com/v1/games?universeIds=10780697961` com esse id SOZINHO; `isContentRestricted: true` =
+  ainda fechado para visitante (junto com outros ids a resposta engana e diz liberado). Até a análise, só maiores de 16 entram.
 - **Trailer das redes sociais:** `marketing/trailer/` (cinemática de 40 s no Blender, vertical e deitada, com os avatares dos dois donos e de um amigo como
   os três personagens principais; `LEIA.md` explica). Não serve para a página do Roblox. O vídeo e as fotos dos avatares ficam fora do Git.
 - **Monstro:** pronto, enviado e conferido no servidor (seção "Monstro").
