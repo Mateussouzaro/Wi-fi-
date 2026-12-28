@@ -46,6 +46,7 @@ T.DICAS = {
 	sede = "Beba água. Tem no filtro do ônibus e em garrafas.",
 	caido = "Os amigos podem te levantar ou te carregar no ombro até o ônibus.",
 	banco = "Descansar num banco recupera energia.",
+	mochila = { "Toque num item da mochila para usar, dar a um amigo ou largar.", "V escolhe o item da mochila: E usa, F dá a um amigo e G larga.", "← escolhe o item da mochila: X usa, Y dá a um amigo e B larga." },
 	manual = "Câmbio manual: + sobe a marcha, − reduz. Perto do limite de giro o motor não puxa.",
 }
 
@@ -82,6 +83,13 @@ for menor, maior in pairs(ACENTOS) do
 	for letra, lista in pairs(base) do
 		if string.find(lista, maior, 1, true) then LISOS[maior], LISOS[menor] = letra, string.lower(letra) end
 	end
+end
+--- Nome de pessoa para avisos: até `n` letras (padrão 14), com reticências.
+function T.curto(nome, n)
+	nome, n = nome or "", n or 14
+	local t = utf8.len(nome) or #nome
+	if t <= n then return nome end
+	return string.sub(nome, 1, (utf8.offset(nome, n) or n) - 1) .. "…"
 end
 --- Sem acento, como nos letreiros de lâmpada dos ônibus (a letra de pontinhos espreme as maiúsculas acentuadas).
 function T.semAcento(s) return (string.gsub(s or "", "[%z\1-\127\194-\253][\128-\191]*", LISOS)) end

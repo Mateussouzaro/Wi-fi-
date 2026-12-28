@@ -6,7 +6,8 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Itens = require(Shared:WaitForChild("ItensDados"))
-local maiusculo = require(Shared:WaitForChild("Textos")).maiusculo
+local Textos = require(Shared:WaitForChild("Textos"))
+local maiusculo = Textos.maiusculo
 local Regra = require(Shared:WaitForChild("TempestadeRegra"))
 local Rota = require(Shared:WaitForChild("Rota"))
 local N = require(script.Parent:WaitForChild("Nucleo"))
@@ -169,24 +170,43 @@ local function montarMensagens()
 end
 
 -- mochila ---------------------------------------------------------------------------------------------------------------------
-local aberto -- casa com o menu usar/passar/largar aberto
+local aberto, abertoAte = nil, 0 -- casa com o menu usar/passar/largar aberto; fecha sozinho para a tecla voltar a valer para o mundo
+local ITEM_S = 8
 local function fecharItem()
 	aberto = nil
 	if u.itemMenu then u.itemMenu.Visible = false end
 end
+local function rotulo(t, acao, texto, larg) -- no teclado e no controle o botão diz a tecla
+	local d = E.dica(acao)
+	local s = d ~= "" and d .. "  " .. texto or texto
+	t.TextSize = S.caber(s, 12, F.placa, larg, 9)
+	t.Text = S.corta(s, t.TextSize, F.placa, larg)
+end
 local function abrirItem(k)
 	local item = u.vagas[k].item
 	if not item or aberto == k then return fecharItem() end
-	aberto = k
+	aberto, abertoAte = k, os.clock() + ITEM_S
 	local d = Itens.ITENS[item]
 	u.itemNome.Text = maiusculo(d.nome)
 	u.itemUso.Text = d.uso or ""
 	local amigo = I.amigo(9)
 	por(u.itemPassar, "Visible", amigo ~= nil)
-	if amigo then u.itemPassarT.Text = "DAR A " .. maiusculo(amigo.DisplayName) end
+	if amigo then rotulo(u.itemPassarT, "usar2", "DAR A " .. maiusculo(Textos.curto(amigo.DisplayName, 10)), 104) end
 	u.itemAmigo = amigo
-	u.itemMenu.Position = U2(math.clamp(u.vagas[k].x, 110, W - 110), HH - 56)
+	u.itemMenu.Position = U2(math.clamp(u.vagas[k].x, 140, W - 140), HH - 56)
 	u.itemMenu.Visible = true
+end
+local function usarItem() if aberto then N.pedir("usa", u.vagas[aberto].item) end end
+local function darItem() if aberto and u.itemAmigo then N.pedir("passa", u.itemAmigo.UserId, u.vagas[aberto].item) end end
+local function largarItem() if aberto then N.pedir("larga", u.vagas[aberto].item) end end
+--- Próximo item da mochila (tecla ou controle); depois do último, fecha.
+function H.mochila()
+	if not u.moch or not u.moch.Visible then return end
+	for k = (aberto or 0) + 1, Config.MOCHILA_EXPLORADOR do
+		if u.vagas[k].item then return abrirItem(k) end
+	end
+	if aberto then return fecharItem() end
+	H.aviso("MOCHILA VAZIA", "aviso", 1.5)
 end
 local function montarMochila()
 	local n = Config.MOCHILA_EXPLORADOR
@@ -205,22 +225,30 @@ local function montarMochila()
 	end
 	S.ligar(vaga(0, 0, mao, "Mao"), function() if N.meu("Mao") then N.pedir("larga") end end)
 	for k = 1, n do S.ligar(vaga(k, mao + folga + (k - 1) * (lado + folga), lado, "Vaga" .. k), function() abrirItem(k) end) end
-	local m = novo("Frame", g, { Name = "ItemMenu", BackgroundColor3 = C.papel, AnchorPoint = V2(0.5, 1), Size = U2(206, 78), Visible = false, ZIndex = 20, Active = true })
+	if N.aparelho ~= "toque" then -- a tecla que abre a mochila, na primeira casa
+		local d = novo("Frame", u.vagas[1].b, { Name = "TeclaMochila", BackgroundColor3 = C.papelSombra, AnchorPoint = V2(0.5, 0.5), Position = U2(2, 2), Size = U2(15, 15), ZIndex = 4 })
+		S.canto(d, 3)
+		S.contorno(d, C.preto, 1)
+		S.texto(d, E.dica("mochila"), { Font = F.placa, TextSize = 11, TextColor3 = C.tinta, ZIndex = 5 })
+	end
+	local m = novo("Frame", g, { Name = "ItemMenu", BackgroundColor3 = C.papel, AnchorPoint = V2(0.5, 1), Size = U2(264, 78), Visible = false, ZIndex = 20, Active = true })
 	S.canto(m, 8)
 	S.contorno(m, C.petroleoEscuro, 2)
 	u.itemNome = S.texto(m, "", { Font = F.placa, TextSize = 14, TextColor3 = C.tinta, Position = U2(8, 4), Size = UDim2.new(1, -16, 0, 17), ZIndex = 21 })
 	u.itemUso = S.texto(m, "", { Font = F.texto, TextSize = 11, TextColor3 = C.tintaFraca, Position = U2(8, 20), Size = UDim2.new(1, -16, 0, 15), ZIndex = 21 })
-	local function acao(x, larg, texto, cor, fn)
-		local b, t = S.botao(m, { Position = U2(x, 40), Size = U2(larg, 31), ZIndex = 21 }, texto, function()
+	local function acao(nome, x, larg, texto, cor, fn)
+		local b, t = S.botao(m, { Name = nome, Position = U2(x, 40), Size = U2(larg, 31), ZIndex = 21 }, texto, function()
 			fn()
 			fecharItem()
 		end, { cor = cor, tam = 12 })
 		t.ZIndex = 22
 		return b, t
 	end
-	acao(8, 60, "USAR", C.laranja, function() N.pedir("usa", u.vagas[aberto].item) end)
-	u.itemPassar, u.itemPassarT = acao(72, 72, "DAR", C.bom, function() if u.itemAmigo then N.pedir("passa", u.itemAmigo.UserId, u.vagas[aberto].item) end end)
-	acao(148, 50, "LARGAR", C.papelSombra, function() N.pedir("larga", u.vagas[aberto].item) end)
+	local _, t1 = acao("ItemUsar", 8, 64, "USAR", C.laranja, usarItem)
+	u.itemPassar, u.itemPassarT = acao("ItemDar", 76, 112, "DAR", C.bom, darItem)
+	local _, t3 = acao("ItemLargar", 192, 64, "LARGAR", C.papelSombra, largarItem)
+	rotulo(t1, "usar1", "USAR", 58)
+	rotulo(t3, "larga", "LARGAR", 58)
 	u.itemMenu = m
 end
 
@@ -283,15 +311,17 @@ local function montarAcoes()
 	u.frasesB, u.frasesA = b, a
 	local m = novo("Frame", g, { Name = "ListaFrases", BackgroundColor3 = C.preto, BackgroundTransparency = 0.25, AnchorPoint = V2(1, 0.5), Size = U2(190, #Config.FRASES * 30 + 10), Visible = false, ZIndex = 15, Active = true })
 	S.canto(m, 9)
+	u.fraseB = {}
 	for i, t in ipairs(Config.FRASES) do
-		local q, qt = S.botao(m, { Name = "Frase" .. i, Position = U2(6, 6 + (i - 1) * 30), Size = U2(178, 28), ZIndex = 15 }, (toque and "" or i .. "  ") .. t, function()
+		local q, qt = S.botao(m, { Name = "Frase" .. i, Position = U2(6, 6 + (i - 1) * 30), Size = U2(178, 28), ZIndex = 15 }, (N.aparelho == "teclado" and i .. "  " or "") .. t, function()
 			H.frases(false)
 			N.pedir("frase", i)
 		end, { cor = C.papel, tam = 13 })
 		qt.ZIndex = 16
 		q.ZIndex = 15
+		u.fraseB[i] = { b = q, t = qt }
 	end
-	u.frases = m
+	u.frases, u.fraseSel = m, 0
 end
 -- o botão de frases foge do relógio do tornado (a pé) e da buzina (no volante)
 local function lugarFrases(dirige)
@@ -302,11 +332,21 @@ local function lugarFrases(dirige)
 	por(u.frases, "Position", U2(x - 6, math.clamp(y + 20, meia + 6, HH - meia - 6)))
 end
 
+-- no controle: RB (ou as setas) anda pela lista, X manda e B fecha
+local function escolheFrase(i)
+	u.fraseSel = i
+	for k, q in ipairs(u.fraseB) do
+		q.b.BackgroundColor3 = k == i and C.laranja or C.papel
+		if N.aparelho == "controle" then q.t.Text = (k == i and E.dica("usar1") .. "  " or "") .. Config.FRASES[k] end
+	end
+end
+
 function H.frases(sim)
 	if not u.frases then return end
 	if sim == nil then sim = not u.frases.Visible end
 	u.frases.Visible = sim
 	u.frasesA.acender(sim)
+	escolheFrase(sim and N.aparelho == "controle" and 1 or 0)
 end
 
 -- estado da pessoa: caiu, foi levada, esperando resgate -------------------------------------------------------------------------
@@ -411,15 +451,15 @@ function H.pintarPerigo()
 	u.perigoEnche(1 - (os.clock() - perigo.ini) / math.max(0.1, perigo.em))
 end
 
+local FALTAM_N = 4 -- quantos nomes cabem na placa da Última chamada
 local function nomesDe(csv)
-	local r = {}
+	local r, resto = {}, 0
 	for uid in string.gmatch(csv or "", "%d+") do
 		local p = Players:GetPlayerByUserId(tonumber(uid))
-		if p then table.insert(r, p.DisplayName) end
+		if p and #r >= FALTAM_N then resto = resto + 1 elseif p then table.insert(r, Textos.curto(p.DisplayName, 10)) end
 	end
-	return r
+	return r, resto
 end
-H.nomesDe = nomesDe
 
 local CORES_FAIXA = { longe = C.bom, chegando = C.amarelo, perto = C.laranja, aqui = C.perigo }
 local antesTitulo
@@ -483,17 +523,17 @@ function H.passo()
 	por(u.chamada, "Visible", ch == true and not perigo)
 	if ch then
 		local resta = math.max(0, (N.est("ChamadaAte", 0) or 0) - N.agora())
-		local faltam = nomesDe(N.est("Faltam", ""))
+		local faltam, resto = nomesDe(N.est("Faltam", ""))
 		por(u.chamadaRelogio, "Text", Regra.relogio(resta))
 		por(u.chamadaTitulo, "TextColor3", agora % 0.8 < 0.55 and C.led or C.ledFraco)
-		local txt = #faltam == 0 and "TODO MUNDO A BORDO: PODE IR!" or (N.dentro() and "FALTA: " or "VOLTE PRO ÔNIBUS!  FALTA: ") .. maiusculo(table.concat(faltam, ", "))
+		local txt = #faltam == 0 and "TODO MUNDO A BORDO: PODE IR!" or (N.dentro() and "FALTA: " or "VOLTE PRO ÔNIBUS!  FALTA: ") .. maiusculo(table.concat(faltam, ", ")) .. (resto > 0 and " +" .. resto or "")
 		por(u.chamadaFalta, "Text", txt)
 		por(u.chamadaFalta, "TextSize", S.caber(txt, 12.5, F.texto, 312, 8))
 	end
 	-- mochila
 	local mostra = not dirige and N.livre()
 	por(u.moch, "Visible", mostra)
-	if not mostra and aberto then fecharItem() end
+	if aberto and (not mostra or agora >= abertoAte) then fecharItem() end
 	local mao, vagas, i = N.meu("Mao"), N.meu("Vagas", Config.MOCHILA), 0
 	local lista = { [0] = mao }
 	for it in string.gmatch(N.meu("Moch", ""), "[^,]+") do
@@ -524,7 +564,7 @@ function H.passo()
 	-- ações
 	for k = 1, 2 do
 		local q, f = u.acoes[k], I.atual[k]
-		local vis = f ~= nil and not dirige and not N.painel
+		local vis = f ~= nil and not dirige and not N.painel and (toque or not aberto) -- com o item aberto a tecla é dele
 		por(q.b, "Visible", vis)
 		if q.pl then por(q.pl, "Visible", vis and not u.frases.Visible) end
 		if vis then
@@ -564,7 +604,7 @@ function H.passo()
 	if u.previsao.Visible then table.insert(ocupado, 1, { W - 244, 78, W, 130, "baixo" }) end
 	if dirige and toque then
 		table.insert(ocupado, { 0, HH - 104, 194, HH, "cima" })
-		table.insert(ocupado, { W - 196, HH - 200, W, HH, "esq" })
+		table.insert(ocupado, { W - 200, HH - 200, W, HH, "esq" })
 	elseif toque and u.acoes[1].b.Visible then table.insert(ocupado, { W - 272, HH - 142, W, HH, "cima" }) end
 	table.insert(ocupado, { W / 2 - 180, chao(), W / 2 + 180, HH, "cima" })
 	if not toque and u.frasesB.Visible then table.insert(ocupado, { W - 52, HH - 54, W, HH, "cima" }) end
@@ -572,10 +612,15 @@ end
 
 --- Tira um ponto (em unidades de desenho) de baixo da interface.
 function H.desviar(x, y)
-	for _, r in ipairs(ocupado) do
-		if x > r[1] - 22 and x < r[3] + 22 and y > r[2] - 20 and y < r[4] + 20 then
-			if r[5] == "dir" then x = r[3] + 22 elseif r[5] == "esq" then x = r[1] - 22 elseif r[5] == "baixo" then y = r[4] + 20 else y = r[2] - 34 end
+	for _ = 1, 3 do -- sair de um quadro pode cair em outro: repete até assentar
+		local mexeu = false
+		for _, r in ipairs(ocupado) do
+			if x > r[1] - 22 and x < r[3] + 22 and y > r[2] - 20 and y < r[4] + 20 then
+				mexeu = true
+				if r[5] == "dir" then x = r[3] + 22 elseif r[5] == "esq" then x = r[1] - 22 elseif r[5] == "baixo" then y = r[4] + 20 else y = r[2] - 34 end
+			end
 		end
+		if not mexeu then break end
 	end
 	return x, y
 end
@@ -779,7 +824,35 @@ function H.redesenhar()
 	H.passo()
 end
 
+--- Menu aberto fica com as teclas: item da mochila (usar, dar, largar) e, no controle, a lista de frases.
+local function desvio(a, comecou)
+	if u.frases and u.frases.Visible and N.aparelho == "controle" then
+		local passo = (a == "frases" or a == "camera") and 1 or (a == "mapa" or a == "motor") and -1 or nil
+		if not passo and a ~= "usar1" and a ~= "portaF" and a ~= "larga" and a ~= "sair" then return false end
+		if comecou then
+			if passo then escolheFrase((u.fraseSel - 1 + passo) % #Config.FRASES + 1) else
+				local i = u.fraseSel
+				H.frases(false)
+				if a == "usar1" or a == "portaF" then N.pedir("frase", i) end
+			end
+		end
+		return true
+	end
+	if a == "mochila" then
+		if comecou then H.mochila() end
+		return true
+	end
+	local fn = aberto and N.aparelho ~= "toque" and ({ usar1 = usarItem, usar2 = darItem, larga = largarItem })[a]
+	if not fn then return false end
+	if comecou then
+		fn()
+		fecharItem()
+	end
+	return true
+end
+
 function H.iniciar()
+	E.desvio = desvio
 	N.ouvir("acao", function(nome, comecou, n)
 		if nome == "frase" and comecou then N.pedir("frase", n) elseif nome == "frases" and comecou then H.frases() elseif nome == "corre" and N.aparelho ~= "toque" then N.pedir("corre", comecou == true) end
 	end)

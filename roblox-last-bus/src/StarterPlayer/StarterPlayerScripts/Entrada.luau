@@ -17,8 +17,8 @@ E.DIRIGINDO = {
 	[K.ButtonL1] = "tras", [K.ButtonR1] = "frases", [K.ButtonL3] = "manual", [K.ButtonR3] = "limpador",
 }
 E.APE = {
-	[K.E] = "usar1", [K.F] = "usar2", [K.G] = "larga", [K.LeftShift] = "corre", [K.M] = "mapa", [K.Tab] = "equipe", [K.C] = "camera", [K.Q] = "tras",
-	[K.ButtonX] = "usar1", [K.ButtonY] = "usar2", [K.ButtonB] = "larga", [K.ButtonL3] = "corre", [K.DPadUp] = "mapa", [K.DPadDown] = "camera", [K.DPadRight] = "equipe", [K.ButtonR1] = "frases", [K.ButtonL1] = "tras",
+	[K.E] = "usar1", [K.F] = "usar2", [K.G] = "larga", [K.LeftShift] = "corre", [K.M] = "mapa", [K.Tab] = "equipe", [K.C] = "camera", [K.Q] = "tras", [K.V] = "mochila",
+	[K.ButtonX] = "usar1", [K.ButtonY] = "usar2", [K.ButtonB] = "larga", [K.ButtonL3] = "corre", [K.DPadUp] = "mapa", [K.DPadDown] = "camera", [K.DPadRight] = "equipe", [K.DPadLeft] = "mochila", [K.ButtonR1] = "frases", [K.ButtonL1] = "tras",
 }
 E.NUMEROS = { [K.One] = 1, [K.Two] = 2, [K.Three] = 3, [K.Four] = 4, [K.Five] = 5 }
 
@@ -47,6 +47,7 @@ local function apertou(i, comecou, usado)
 		return
 	end
 	local a = (N.dirigindo() and E.DIRIGINDO or E.APE)[i.KeyCode]
+	if a and not usado and E.desvio and E.desvio(a, comecou) then return end -- um menu aberto (item, frases) ficou com a tecla
 	if a and (not usado or not comecou) then N.avisar("acao", a, comecou) end
 end
 

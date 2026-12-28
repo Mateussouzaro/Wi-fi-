@@ -92,6 +92,10 @@ local function fecharPortao(dt)
 			if f.fechada and f.m.Parent then f.m:PivotTo(f.aberta:Lerp(f.fechada, k)) end
 		end
 	end
+	if estado == "fechado" and not g.fechou then -- encosta de vez (e quem chegou agora já o vê fechado)
+		g.fechou = true
+		for _, f in ipairs(g.folhas) do if f.fechada and f.m.Parent then f.m:PivotTo(f.fechada) end end
+	end
 	-- alguém puxando: o braço desce junto com o tempo da tarefa
 	local alvo = estado ~= "aberto" and 1 or 0
 	if alvo == 0 then

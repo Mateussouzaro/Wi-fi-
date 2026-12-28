@@ -113,6 +113,11 @@ function O.portaEm(z, folga)
 	return nil
 end
 
+--- A catraca separa a frente do salão: de um lado não se usa o que é do outro. O que fica junto dela (mapa, radar, navegador) serve aos dois.
+function O.mesmoLado(z, zPonto)
+	return not (z < O.CATRACA_Z and zPonto > -11.5 or z >= O.CATRACA_Z and zPonto < -15.2)
+end
+
 --- Quem está fora, em (x, z) local, pode embarcar por qual porta?
 function O.boca(x, z)
 	if x < 5.4 or x > 11.5 then return nil end

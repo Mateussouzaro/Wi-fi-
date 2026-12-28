@@ -119,6 +119,7 @@ ANDAR(2)
 check(B:GetAttribute("Perdido") == true, "quem está fora é levado")
 check(DE(A).perdido == false and Onibus.e.casco < 95, "quem está dentro fica; o casco sofre: " .. Onibus.e.casco)
 check(BUS("Puxao") > 2, "o vento puxa o ônibus")
+check(J.da(DE(A), "pneu") ~= false and A:GetAttribute("Mao") == "pneu", "Ana termina a viagem dentro do ônibus, com um pneu nas mãos")
 -- casco zerado: fim de viagem
 check(ATE(60, function() return EST("Fase") == "fim" end), "o tornado destrói o ônibus")
 check(ACHA("fim").motivo == "onibus" and ACHA("fim").venceu == false and ACHA("onibusLevado"), "derrota: ônibus perdido")
@@ -126,6 +127,7 @@ check(ACHA("fim").motivo == "onibus" and ACHA("fim").venceu == false and ACHA("o
 ANDAR(Config.PARTIDA.FIM_TELA + 1)
 check(EST("Fase") == "rodoviaria" and Onibus.e.casco == 100 and EST("Ativa") == false, "volta para a rodoviária sozinho")
 check(A:GetAttribute("Perdido") == false and B:GetAttribute("Perdido") == false and HRP(B).Anchored == false, "todos de volta, soltos")
+check(A:GetAttribute("BP") == nil and A:GetAttribute("Assento") == nil and A:GetAttribute("Mao") == nil and A:GetAttribute("ABordo") == false, "quem terminou a bordo recomeça a pé e de mãos vazias também no aparelho dele")
 
 -- todos caídos = fim
 ANDAR(0.5)

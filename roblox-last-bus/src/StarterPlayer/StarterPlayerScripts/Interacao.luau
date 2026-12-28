@@ -5,7 +5,9 @@ local CS = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Itens = require(Shared:WaitForChild("ItensDados"))
-local maiusculo = require(Shared:WaitForChild("Textos")).maiusculo
+local Dados = require(Shared:WaitForChild("OnibusDados"))
+local Textos = require(Shared:WaitForChild("Textos"))
+local maiusculo = Textos.maiusculo
 local N = require(script.Parent:WaitForChild("Nucleo"))
 local eu = N.eu
 
@@ -35,30 +37,51 @@ function I.amigo(raio)
 	return melhor
 end
 
---- Dez vezes por segundo: escolhe o ponto do botão 1 e o do botão 2.
+--- Nota de um ponto: ganha o que está perto, na frente (dos olhos e do corpo) e é importante. A direção pesa mais que a importância pequena:
+--- num lugar cheio de coisas, como a frente do ônibus, vale aquilo para onde a pessoa olha ou anda.
+local function nota(o, v, d, olha, corpo)
+	local plano = Vector3.new(v.X, 0, v.Z)
+	local reto = plano.Magnitude > 0.8 and olha:Dot(plano.Unit) * 0.6 + corpo:Dot(plano.Unit) * 0.4 or 1
+	return (o:GetAttribute("Prioridade") or 0) * 1.5 - d * 0.7 + reto * 4
+end
+local perto, notas = {}, {}
+
+--- Dez vezes por segundo: escolhe o ponto do botão 1 e o do botão 2. O botão 2 é dos pontos dele (porta, carregar alguém); quando não há nada
+--- dele para fazer, oferece a segunda melhor ação daqui.
 function I.passo()
-	local a, b, na, nb = nil, nil, -1e9, -1e9
+	local a, b, c, na, nb, nc = nil, nil, nil, -1e9, -1e9, -1e9
+	local quantos = 0
 	local _, h = N.corpo()
 	local dentro, assento = N.dentro(), N.meu("Assento")
+	local bp = dentro and N.meu("BP")
 	if h and N.livre() and not N.dirigindo() and not N.meu("LevadoPor") and not N.escondido then
-		local p, olha = h.Position, workspace.CurrentCamera.CFrame.LookVector
+		local p, olha, corpo = h.Position, workspace.CurrentCamera.CFrame.LookVector, h.CFrame.LookVector
 		for o in pairs(pontos) do
 			if o.Parent and o:GetAttribute("Ativo") and not o:IsDescendantOf(eu.Character) then
 				local v = lugarDe(o) - p
 				local d = v.Magnitude
 				local lugar = o:GetAttribute("Lugar")
 				local icone = o:GetAttribute("Icone")
-				if d <= (o:GetAttribute("Raio") or 9) and (lugar == nil or (lugar == "dentro") == dentro) and not (assento and (icone == "banco" or icone == "volante")) then
-					local nota = (o:GetAttribute("Prioridade") or 0) * 3 - d + (d > 0.5 and olha:Dot(v.Unit) * 1.6 or 0)
-					if I.fixo == o then nota = nota + 0.8 end -- não fica trocando entre dois pontos vizinhos
+				if d <= (o:GetAttribute("Raio") or 9) and (lugar == nil or (lugar == "dentro") == dentro) and not (assento and (icone == "banco" or icone == "volante"))
+					and not (bp and lugar == "dentro" and o:IsA("Attachment") and not Dados.mesmoLado(bp.Z, o.Position.Z)) then
+					local q = nota(o, v, d, olha, corpo) + (I.fixo == o and 1 or I.fixo2 == o and 0.5 or 0) -- não fica trocando entre dois vizinhos
 					if o:GetAttribute("Tecla") == 2 then
-						if nota > nb then b, nb = o, nota end
-					elseif nota > na then a, na = o, nota end
+						if q > nb then b, nb = o, q end
+					else
+						quantos = quantos + 1
+						perto[quantos], notas[quantos] = o, q
+						if q > na then a, na = o, q end
+					end
 				end
 			end
 		end
+		local ta = a and a:GetAttribute("Texto")
+		for i = 1, quantos do
+			if notas[i] > nc and perto[i] ~= a and perto[i]:GetAttribute("Texto") ~= ta then c, nc = perto[i], notas[i] end
+			perto[i] = nil
+		end
 	end
-	I.fixo = a
+	I.fixo, I.fixo2 = a, c
 	local function ficha(o)
 		if not o then return nil end
 		return { onde = o, id = o:GetAttribute("Id"), texto = o:GetAttribute("Texto") or "", sub = o:GetAttribute("Sub"), icone = o:GetAttribute("Icone") or "mao", tempo = o:GetAttribute("Tempo") or 0, tarefa = o:GetAttribute("Tarefa") }
@@ -66,11 +89,12 @@ function I.passo()
 	local f1, f2 = ficha(a), ficha(b)
 	-- entregar na mão de alguém
 	local mao = N.meu("Mao")
-	if mao and h and N.livre() and not N.dirigindo() and (not f2 or nb < 6) then
+	if mao and h and N.livre() and not N.dirigindo() and (not f2 or (b:GetAttribute("Prioridade") or 0) < 5) then
 		local q = I.amigo()
-		if q then f2 = { passa = q, texto = "PASSAR PARA " .. maiusculo(q.DisplayName), sub = Itens.ITENS[mao] and Itens.ITENS[mao].nome, icone = "mao", tempo = 0 } end
+		if q then f2 = { passa = q, texto = "PASSAR PARA " .. maiusculo(Textos.curto(q.DisplayName, 12)), sub = Itens.ITENS[mao] and Itens.ITENS[mao].nome, icone = "mao", tempo = 0 } end
 	end
 	if assento and not N.dirigindo() and not f2 then f2 = { levanta = true, texto = "LEVANTAR", icone = "banco", tempo = 0 } end
+	if not f2 then f2 = ficha(c) end
 	I.atual[1], I.atual[2] = f1, f2
 	if I.segurando then -- o ponto sumiu ou me afastei
 		local f = I.segurando

@@ -33,6 +33,15 @@ function X.ferramenta(j) return (J.tem(j, "ferramenta")) or false end
 
 local function reg(nome, x, y, z, def)
 	def.lugar = def.lugar or "dentro"
+	if def.lugar == "dentro" then
+		local pode = def.pode
+		def.pode = function(plr)
+			local j = J.de(plr)
+			if j and j.bp and not Dados.mesmoLado(j.bp.z, z) then return false, "PASSE PELA CATRACA" end
+			if pode then return pode(plr) end
+			return true
+		end
+	end
 	local d = Interacoes.registra(OnibusModelo.ponto(Onibus.chassi, "Uso" .. nome, x, y, z), def)
 	defs[nome] = d
 	return d
@@ -91,14 +100,14 @@ function X.monta()
 			if quem then return false, quem.plr == plr and "" or "JÁ TEM MOTORISTA" end
 			return J.de(plr).mao == nil, "SOLTE O QUE ESTÁ NAS MÃOS"
 		end, faz = function(plr) J.senta(J.de(plr), "Motorista") end })
-	local function banco(nome, texto, sub)
+	local function banco(nome, texto, sub, prio)
 		local a = Dados.ASSENTOS[nome]
-		reg(nome, a[1], a[2] + 0.9, a[3], { texto = texto, sub = sub, icone = "banco", raio = 6, prioridade = -1,
+		reg(nome, a[1], a[2] + 0.9, a[3], { texto = texto, sub = sub, icone = "banco", raio = 6, prioridade = prio or -2,
 			pode = function() return J.ocupado(nome) == nil, "LUGAR OCUPADO" end,
 			faz = function(plr) J.senta(J.de(plr), nome) end })
 	end
-	banco("Navegador", "SENTAR NO MAPA", "Lugar do navegador")
-	banco("Meteorologista", "SENTAR NO RADAR", "Lugar do meteorologista")
+	banco("Navegador", "SENTAR NO MAPA", "Lugar do navegador", -0.5)
+	banco("Meteorologista", "SENTAR NO RADAR", "Lugar do meteorologista", -0.5)
 	for _, n in ipairs(Dados.ORDEM_ASSENTOS) do banco(n, "SENTAR", "Descansa mais rápido") end
 
 	-- frente
@@ -294,6 +303,9 @@ function X.passo()
 	if not e or not defs.Motorista then return end
 	local tombado = (Onibus.modelo:GetAttribute("Tombado") or 0) ~= 0
 	portas(tombado)
+	for nome in pairs(Dados.ASSENTOS) do -- lugar ocupado não é oferecido
+		if defs[nome] then Interacoes.ativa(defs[nome], J.ocupado(nome) == nil) end
+	end
 	for i = 1, 4 do Interacoes.ativa(defs["Desvira" .. i], tombado) end
 	for r in pairs(Dados.RODAS) do Interacoes.ativa(defs["Pneu" .. r], not tombado and e.pneus[r] <= 45) end
 	Interacoes.ativa(defs.Motor, not tombado and e.saudeMotor < 90)

@@ -14,6 +14,7 @@ local eu, C = N.eu, Config.DENTRO
 
 local enviados, proxEnvio, mandou = {}, 0, nil
 local proxPorta, levanta = 0, 0
+local sentado = nil -- o banco em que eu estava no quadro anterior
 local outros = {} -- uid -> { x, z, giro } o que está na tela
 local medidas = setmetatable({}, { __mode = "k" }) -- personagem -> { de pé, sentado }
 
@@ -31,10 +32,15 @@ local function medir(ch)
 	return m
 end
 
-local function meuEco(bp)
-	for i = #enviados, 1, -1 do
-		local q = enviados[i]
-		if math.abs(q[1] - bp.X) + math.abs(q[2] - bp.Z) < 0.25 then return true end
+--- O servidor devolveu um passo que eu mesmo mandei há pouco? A resposta vem na ordem: achado um, os anteriores já não voltam; e o que
+--- ficou velho não conta (senão levantar num lugar por onde passei parece resposta minha e o corpo fica no banco).
+local ECO_S = 1.5
+local function meuEco(bp, agora)
+	for i, q in ipairs(enviados) do
+		if agora - q[4] < ECO_S and math.abs(q[1] - bp.X) + math.abs(q[2] - bp.Z) < 0.25 then
+			for _ = 1, i do table.remove(enviados, 1) end
+			return true
+		end
 	end
 	return false
 end
@@ -82,7 +88,7 @@ local function roteiroPadrao(ligado)
 end
 
 local function entrou(bp)
-	P.dentro, P.vel, mandou, enviados = true, 0, nil, {}
+	P.dentro, P.vel, mandou, enviados, sentado = true, 0, nil, {}, N.meu("Assento")
 	P.x, P.z, P.giro = bp.X, bp.Z, bp.Y
 	local _, _, hum = N.corpo()
 	if hum then pcall(function() hum.EvaluateStateMachine = false end) end
@@ -106,7 +112,7 @@ local function enviar(agora)
 	local mudou = not mandou or math.abs(mandou[1] - P.x) + math.abs(mandou[2] - P.z) > 0.12 or math.abs(difAngulo(mandou[3], P.giro)) > 0.12
 	if not mudou or agora < proxEnvio then return end
 	proxEnvio = agora + C.ENVIA
-	mandou = { P.x, P.z, P.giro }
+	mandou = { P.x, P.z, P.giro, agora }
 	table.insert(enviados, mandou)
 	if #enviados > 24 then table.remove(enviados, 1) end
 	N.remotos.Passo:FireServer(P.x, P.z, P.giro)
@@ -215,9 +221,15 @@ function P.passo(dt)
 	if not b then return end
 	if bp and not P.dentro then entrou(bp) elseif not bp and P.dentro then saiu() end
 	if P.dentro then
-		if not meuEco(bp) and (not P.visto or P.visto ~= bp) then P.x, P.z, P.giro = bp.X, bp.Z, bp.Y end -- quem mudou foi o servidor (sentou, bateu, foi levado)
-		P.visto = bp
-		if N.meu("Assento") then
+		local assento = N.meu("Assento")
+		if assento ~= sentado then -- sentou ou levantou: vale o lugar que o servidor deu
+			sentado, enviados, P.visto = assento, {}, nil
+		end
+		if P.visto ~= bp then
+			if not meuEco(bp, agora) then P.x, P.z, P.giro = bp.X, bp.Z, bp.Y end -- quem mudou foi o servidor (sentou, bateu, foi levado)
+			P.visto = bp
+		end
+		if assento then
 			P.x, P.z, P.giro, P.vel = bp.X, bp.Z, bp.Y, 0
 			animar("parado", 1)
 			-- empurrar o direcional levanta do banco; do volante só sai pelo botão

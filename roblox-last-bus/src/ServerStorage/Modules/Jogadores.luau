@@ -36,8 +36,7 @@ function J.zera(j)
 	j.mao, j.mochila, j.bp, j.assento = nil, {}, nil, nil
 	j.caido, j.resgate, j.perdido, j.levando, j.levadoPor, j.segundoFolego, j.correndo = false, false, false, nil, nil, true, false
 	j.stats = { andou = 0, itens = 0, litros = 0, consertos = 0, curas = 0, pratos = 0, buzinas = 0, batidas = 0, pesados = 0, resgates = 0, resgatado = 0, dirigiu = 0, ultimo = 0, frases = 0, tarefas = 0 }
-	j.visto = {}
-	J.publica(j)
+	J.publica(j) -- `visto` fica: é ele que sabe o que ainda está publicado e precisa sair (já deixou a câmera presa no ônibus antigo)
 end
 
 function J.sai(plr)
@@ -73,6 +72,7 @@ function J.publica(j)
 	att(j, "Moch", table.concat(j.mochila, ","))
 	att(j, "Vagas", J.vagas(j))
 	att(j, "ABordo", j.bp ~= nil)
+	if not j.bp then att(j, "BP", nil) end
 	att(j, "Assento", j.assento)
 	att(j, "Caido", j.caido)
 	att(j, "Resgate", j.resgate)
@@ -348,21 +348,17 @@ function J.gastaOuEstoque(j, item)
 end
 function J.temOuEstoque(j, item) return J.tem(j, item) or ((j.bp ~= nil or J.pertoDoOnibus(j, 12)) and Onibus.tem(item)) end
 
---- Larga no chão o que está nas mãos.
-function J.larga(j)
-	if not j.mao then return false end
-	local item = j.mao
+--- Larga o que está nas mãos (ou `item` da mochila): a pé cai no chão, a bordo vai para o estoque ou o bagageiro.
+function J.larga(j, item)
+	if item == nil then item = j.mao end
+	if type(item) ~= "string" or not J.tem(j, item) then return false end
 	local pos = J.posicao(j.plr) or j.pos
 	if j.bp then
 		if not Onibus.guarda(item) then return false, "BAGAGEIRO CHEIO" end
 	elseif pos and J.soltarItem then
 		J.soltarItem(item, pos)
 	end
-	j.mao = nil
-	maoVisual(j)
-	J.velocidade(j)
-	J.publica(j)
-	return true
+	return J.gasta(j, item)
 end
 
 --- Passa o que está nas mãos (ou o item da mochila) para outra pessoa.

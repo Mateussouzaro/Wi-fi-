@@ -538,7 +538,7 @@ ACAO.buzina = function(j)
 	X.evento(nil, { t = "buzina", dupla = dupla })
 end
 ACAO.corre = function(j, sim) J.corre(j, sim == true) end
-ACAO.larga = function(j) if J.livre(j) then avisaSe(j.plr, J.larga(j)) end end
+ACAO.larga = function(j, item) if J.livre(j) then avisaSe(j.plr, J.larga(j, item)) end end
 ACAO.usa = function(j, item, uid)
 	if type(item) ~= "string" then return end
 	local alvo = type(uid) == "number" and J.de(Players:GetPlayerByUserId(uid)) or nil

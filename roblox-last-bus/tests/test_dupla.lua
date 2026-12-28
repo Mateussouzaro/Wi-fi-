@@ -71,6 +71,17 @@ check(near(Onibus.e.diesel - antes, 20, 0.2) and EST("Litros") == 20 and ACHA("a
 local g = Onibus.autonomia()
 check(g > 5, "autonomia subiu para " .. g)
 
+-- largar da mochila: a pé cai no chão para o amigo pegar; a bordo vai para o estoque; o que não se tem, não se larga
+J.da(DE(A), "atadura") J.da(DE(A), "agua")
+PEDE(A, "larga", "atadura")
+ANDAR(0.2)
+check(A:GetAttribute("Moch") == "agua", "larga só o item escolhido da mochila: " .. tostring(A:GetAttribute("Moch")))
+IR(B, PE(A) + Vector3.new(2, 0, 0))
+check(USAR(B, "PEGAR ATADURA") and J.tem(DE(B), "atadura"), "o amigo pega a atadura do chão")
+PEDE(A, "larga", "remedio") PEDE(A, "larga", { "agua" }) PEDE(A, "larga", 3)
+check(A:GetAttribute("Moch") == "agua", "não larga o que não tem")
+J.gasta(DE(A), "agua") J.gasta(DE(B), "atadura")
+
 -- segundo galão vai para o bagageiro (estoque comum), depois a Última chamada
 USAR(B, "PEGAR DIESEL")
 if DE(B).mao == "galao" then

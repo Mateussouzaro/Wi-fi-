@@ -75,8 +75,10 @@ local function profissoes()
 		local meu = N.meu("Prof")
 		for id, c in pairs(cartas) do
 			local l = donos(id)
-			c.quem.Text = #l == 0 and "livre" or table.concat(l, ", ")
-			c.quem.TextSize = sigla(c.quem.Text, 13, F.texto, 90, 7)
+			local quem = #l == 0 and "livre" or l[1]
+			if #l > 1 then quem = Textos.curto(quem, 11) .. " +" .. #l - 1 end
+			c.quem.TextSize = sigla(quem, 13, F.texto, 91, 10)
+			c.quem.Text = S.corta(quem, c.quem.TextSize, F.texto, 91)
 			c.aro.Color = id == meu and C.laranja or C.papelSombra
 			c.aro.Thickness = id == meu and 3 or 2
 			c.b.BackgroundColor3 = id == meu and C.papel or C.creme

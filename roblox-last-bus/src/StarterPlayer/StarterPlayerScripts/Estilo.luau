@@ -195,7 +195,7 @@ function S.redondo(pai, props, o)
 	local alca = { aro = aro, aceso = nil }
 	alca.icone = S.icone(b, o.icone or "mao", o.tinta or C.papel, { Position = UDim2.fromScale(0.5, o.texto and 0.4 or 0.5), Size = o.texto and UDim2.fromScale(0.52, 0.52) or UDim2.fromScale(0.62, 0.62), ZIndex = 2 })
 	if o.texto then
-		alca.texto = S.texto(b, o.texto, { Name = "Rotulo", Font = o.fonte or F.placa, TextSize = o.tam or 10, TextColor3 = o.tinta or C.papel, Position = UDim2.fromScale(0, 0.66), Size = UDim2.fromScale(1, 0.24), ZIndex = 2 })
+		alca.texto = S.texto(b, o.texto, { Name = "Rotulo", Font = o.fonte or F.placa, TextSize = o.tam or 10, TextColor3 = o.tinta or C.papel, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.78), Size = UDim2.new(1, 0, 0, (o.tam or 10) + 2), ZIndex = 2 })
 		S.legivel(alca.texto, 1, 0.4)
 	end
 	function alca.acender(sim, cor)
@@ -235,6 +235,17 @@ function S.caber(texto, tam, fonte, larg, minimo)
 	local w = S.largura(texto, tam, fonte)
 	if w <= larg then return tam end
 	return math.max(minimo or 9, math.floor(tam * larg / w))
+end
+--- Corta com reticências o que não cabe em `larg` pixels (nome de pessoa pode ter vinte letras largas).
+function S.corta(texto, tam, fonte, larg)
+	if S.largura(texto, tam, fonte) <= larg then return texto end
+	local n = utf8.len(texto) or #texto
+	while n > 1 do
+		n = n - 1
+		local t = string.sub(texto, 1, (utf8.offset(texto, n + 1) or #texto + 1) - 1) .. "…"
+		if S.largura(t, tam, fonte) <= larg then return t end
+	end
+	return "…"
 end
 
 --- Tela do jogo. o = { cheia (cobre recortes e a barra do Roblox), ligada }

@@ -72,6 +72,7 @@ E._dadas = dadas
 
 -- ajudas ---------------------------------------------------------------------------------------------------------------------------
 local maiusculo = Textos.maiusculo
+local function quem(ev) return maiusculo(Textos.curto(ev.quem)) end
 local LUGAR = { posto = "NO POSTO", mercado = "NO MERCADO", oficina = "NA OFICINA", rodoviaria = "NA RODOVIÁRIA" }
 local function longe(p) return (workspace.CurrentCamera.CFrame.Position - p).Magnitude end
 local function abalo(p, forca, alcance)
@@ -101,13 +102,13 @@ function TRATA.pegou(ev)
 	H.pegou(ev.item)
 	local d = Itens.ITENS[ev.item]
 	Som.tocar(d and d.maos and "galao" or "pega")
-	if ev.item == "galao" then E.dica("galao") end
+	if ev.item == "galao" then E.dica("galao") elseif d and not d.maos then E.dica("mochila") end
 end
 function TRATA.recebeu(ev)
 	H.pegou(ev.item, ev.quem)
 	Som.tocar(Itens.ITENS[ev.item] and Itens.ITENS[ev.item].maos and "galao" or "pega")
 end
-function TRATA.achou(ev) if ev.quem ~= eu.DisplayName then H.aviso(maiusculo(ev.quem) .. " ACHOU DIESEL!", "bom") end end
+function TRATA.achou(ev) if ev.quem ~= eu.DisplayName then H.aviso(quem(ev) .. " ACHOU DIESEL!", "bom") end end
 function TRATA.energia(ev)
 	Som.tocar("energia")
 	H.aviso("A LUZ VOLTOU " .. (LUGAR[ev.lugar] or ""), "bom")
@@ -155,19 +156,19 @@ function TRATA.caiu(ev)
 	local plr = Players:GetPlayerByUserId(ev.uid)
 	local _, hrp = N.corpo(plr or eu)
 	if hrp then Som.tocar("cai", { pai = hrp }) end
-	if ev.uid == eu.UserId then E.dica("caido") else H.aviso(maiusculo(ev.quem) .. " CAIU! AJUDE!", "ruim", 4) end
+	if ev.uid == eu.UserId then E.dica("caido") else H.aviso(quem(ev) .. " CAIU! AJUDE!", "ruim", 4) end
 end
-function TRATA.levantou(ev) H.aviso(maiusculo(ev.quem) .. " LEVANTOU", "bom") end
+function TRATA.levantou(ev) H.aviso(quem(ev) .. " LEVANTOU", "bom") end
 function TRATA.levado(ev)
-	if ev.uid ~= eu.UserId then H.aviso("O VENTO LEVOU " .. maiusculo(ev.quem) .. "!", "ruim", 4) end
+	if ev.uid ~= eu.UserId then H.aviso("O VENTO LEVOU " .. quem(ev) .. "!", "ruim", 4) end
 end
 function TRATA.resgate(ev)
 	if ev.uid == eu.UserId then legendar("Você", "Caí de pé! Mais ou menos. Vou acender o sinalizador e esperar o ônibus.", 6)
-	else H.aviso(maiusculo(ev.quem) .. " ESPERA RESGATE À FRENTE", "aviso", 5) end
+	else H.aviso(quem(ev) .. " ESPERA RESGATE À FRENTE", "aviso", 5) end
 end
-function TRATA.resgateAbrigo(ev) H.aviso(maiusculo(ev.quem) .. " PEGOU CARONA ATÉ O ABRIGO", "bom", 4) end
+function TRATA.resgateAbrigo(ev) H.aviso(quem(ev) .. " PEGOU CARONA ATÉ O ABRIGO", "bom", 4) end
 function TRATA.resgatado(ev)
-	H.aviso(maiusculo(ev.quem) .. " VOLTOU PARA O ÔNIBUS!", "bom", 4)
+	H.aviso(quem(ev) .. " VOLTOU PARA O ÔNIBUS!", "bom", 4)
 	Som.tocar("certo")
 end
 function TRATA.buzina(ev)
@@ -180,7 +181,7 @@ function TRATA.sirene()
 	H.aviso("A SIRENE TOCOU: ELE ESTÁ VINDO!", "ruim", 4)
 end
 function TRATA.ficou(ev)
-	H.aviso(maiusculo(ev.quem) .. " FICOU PARA TRÁS!", "ruim", 4)
+	H.aviso(quem(ev) .. " FICOU PARA TRÁS!", "ruim", 4)
 	E.radio("ficou", 4)
 end
 function TRATA.tunel() E.radio("tunel", 5) end
@@ -234,14 +235,14 @@ function TRATA.onibusLevado()
 	Som.tocar("tombo", { pai = chassi(), sempre = true })
 	Cam.tremer(3)
 end
-function TRATA.entrou(ev) if ev.quem ~= eu.DisplayName then H.aviso(maiusculo(ev.quem) .. " ENTROU NA VIAGEM", "bom") end end
+function TRATA.entrou(ev) if ev.quem ~= eu.DisplayName then H.aviso(quem(ev) .. " ENTROU NA VIAGEM", "bom") end end
 function TRATA.prof(ev)
 	local d = Profissoes.POR_ID[ev.prof]
 	if not d then return end
 	if ev.quem == eu.DisplayName then
 		H.aviso("VOCÊ É " .. maiusculo(d.nome), "bom", 3)
 		Som.tocar("certo")
-	else H.aviso(maiusculo(ev.quem) .. ": " .. maiusculo(d.nome), "aviso") end
+	else H.aviso(quem(ev) .. ": " .. maiusculo(d.nome), "aviso") end
 end
 function TRATA.frase(ev)
 	local plr, texto = Players:GetPlayerByUserId(ev.uid), Config.FRASES[ev.n]
@@ -253,9 +254,9 @@ function TRATA.frase(ev)
 		if not ev.pos or longe(ev.pos) > 70 then legendar(ev.quem, texto, 3) end
 	end
 end
-function TRATA.sugere(ev) H.aviso(maiusculo(ev.quem) .. " SUGERE O " .. (ev.lado == "B" and "MERCADO" or "POSTO"), "aviso", 4) end
+function TRATA.sugere(ev) H.aviso(quem(ev) .. " SUGERE O " .. (ev.lado == "B" and "MERCADO" or "POSTO"), "aviso", 4) end
 function TRATA.sinal(ev)
-	if ev.uid ~= eu.UserId then H.aviso(maiusculo(ev.quem) .. " ACENDEU UM SINALIZADOR!", "ruim", 5) end
+	if ev.uid ~= eu.UserId then H.aviso(quem(ev) .. " ACENDEU UM SINALIZADOR!", "ruim", 5) end
 	Som.tocar("placa")
 end
 function TRATA.fim(ev)

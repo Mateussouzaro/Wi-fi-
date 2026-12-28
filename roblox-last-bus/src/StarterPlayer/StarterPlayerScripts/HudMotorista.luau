@@ -134,9 +134,9 @@ local function montar()
 		pedal("freio", W - 188, HH - 98, 84, 84, "pedal", "FREIO / RÉ", C.perigo)
 		local bz = S.redondo(g, { Name = "Buzina", Position = U2(W - 78, HH - 188), Size = U2(58, 58) }, { icone = "buzina", cor = C.laranja, tinta = C.tinta, transp = 0.1 })
 		S.ligar(bz, ACOES.buzina)
-		local bc = S.redondo(g, { Name = "Camera", Position = U2(W - 134, HH - 150), Size = U2(44, 44) }, { icone = "camera" })
+		local bc = S.redondo(g, { Name = "Camera", Position = U2(W - 148, HH - 150), Size = U2(44, 44) }, { icone = "camera" })
 		S.ligar(bc, ACOES.camera)
-		local br, ar = S.redondo(g, { Name = "Retrovisor", Position = U2(W - 188, HH - 146), Size = U2(40, 40) }, { icone = "retrovisor" })
+		local br, ar = S.redondo(g, { Name = "Retrovisor", Position = U2(W - 196, HH - 148), Size = U2(40, 40) }, { icone = "retrovisor" })
 		br.InputBegan:Connect(function(i)
 			if toque(i) then
 				Cam.tras = true
