@@ -36,7 +36,7 @@ T.PAPO = { "papo1", "papo2", "papo3", "papo4", "papo5", "papo6" }
 
 -- dicas que aparecem uma vez por sessão: { texto no toque, texto no teclado, texto no controle } ou um texto só
 T.DICAS = {
-	embarcar = "Encoste na porta para subir. O quadro de profissões fica na parede da rodoviária.",
+	embarcar = "Abra a porta do ônibus e entre andando. O quadro de profissões fica na parede da rodoviária.",
 	dentro = "Dá para andar pelo corredor com o ônibus em movimento. Segure firme nas curvas!",
 	dirigir = { "Ligue o MOTOR, solte o FREIO DE MÃO e acelere. BUZINA duas vezes chama todo mundo.", "R liga o motor, ESPAÇO solta o freio de mão, W acelera. H duas vezes chama todo mundo.", "↑ liga o motor, A solta o freio de mão, RT acelera. Y duas vezes chama todo mundo." },
 	fora = "O vento avisa antes: folhas, placas, vidros, telhas. Quando a chapa voar, corra para o ônibus.",
@@ -76,5 +76,14 @@ end
 local ACENTOS = { ["á"] = "Á", ["à"] = "À", ["â"] = "Â", ["ã"] = "Ã", ["é"] = "É", ["ê"] = "Ê", ["í"] = "Í", ["ó"] = "Ó", ["ô"] = "Ô", ["õ"] = "Õ", ["ú"] = "Ú", ["ü"] = "Ü", ["ç"] = "Ç", ["ñ"] = "Ñ" }
 --- Maiúsculas com acento (string.upper só conhece letras sem acento).
 function T.maiusculo(s) return (string.gsub(string.upper(s or ""), "[%z\1-\127\194-\253][\128-\191]*", ACENTOS)) end
+local LISOS = {}
+for menor, maior in pairs(ACENTOS) do
+	local base = ({ A = "ÁÀÂÃ", E = "ÉÊ", I = "Í", O = "ÓÔÕ", U = "ÚÜ", C = "Ç", N = "Ñ" })
+	for letra, lista in pairs(base) do
+		if string.find(lista, maior, 1, true) then LISOS[maior], LISOS[menor] = letra, string.lower(letra) end
+	end
+end
+--- Sem acento, como nos letreiros de lâmpada dos ônibus (a letra de pontinhos espreme as maiúsculas acentuadas).
+function T.semAcento(s) return (string.gsub(s or "", "[%z\1-\127\194-\253][\128-\191]*", LISOS)) end
 
 return T

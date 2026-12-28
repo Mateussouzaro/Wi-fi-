@@ -95,7 +95,7 @@ function S.led(pai, props, texto, tam, cor)
 	return p, t
 end
 
---- Folha de passagem: papel creme com a faixa do ônibus em cima. o = { faixa = altura, titulo, icone }
+--- Folha de passagem: papel creme com a faixa do ônibus em cima. o = { faixa = altura, titulo, icone, recuo = espaço antes do título }
 function S.passagem(pai, props, o)
 	o = o or {}
 	local p = novo("Frame", pai, { BackgroundColor3 = C.papel, Active = true })
@@ -107,10 +107,11 @@ function S.passagem(pai, props, o)
 	S.canto(f, 10)
 	novo("Frame", f, { Name = "Base", BackgroundColor3 = C.petroleo, Position = UDim2.new(0, 0, 1, -10), Size = UDim2.new(1, 0, 0, 10) })
 	novo("Frame", p, { Name = "Laranja", BackgroundColor3 = C.laranja, Position = UDim2.fromOffset(0, h), Size = UDim2.new(1, 0, 0, 3) })
-	local x = 14
+	local r = o.recuo or 0
+	local x = 14 + r
 	if o.icone then
-		S.icone(f, o.icone, C.papel, { Position = UDim2.fromOffset(14 + h * 0.3, h / 2), Size = UDim2.fromOffset(h * 0.62, h * 0.62), ZIndex = 2 })
-		x = 20 + h * 0.62
+		S.icone(f, o.icone, C.papel, { Position = UDim2.fromOffset(14 + r + h * 0.3, h / 2), Size = UDim2.fromOffset(h * 0.62, h * 0.62), ZIndex = 2 })
+		x = 20 + r + h * 0.62
 	end
 	S.texto(f, o.titulo or "", { Name = "Titulo", Font = F.placa, TextSize = h * 0.54, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x - 50, 1, 0), ZIndex = 2 })
 	return p, f
@@ -194,7 +195,7 @@ function S.redondo(pai, props, o)
 	local alca = { aro = aro, aceso = nil }
 	alca.icone = S.icone(b, o.icone or "mao", o.tinta or C.papel, { Position = UDim2.fromScale(0.5, o.texto and 0.4 or 0.5), Size = o.texto and UDim2.fromScale(0.52, 0.52) or UDim2.fromScale(0.62, 0.62), ZIndex = 2 })
 	if o.texto then
-		alca.texto = S.texto(b, o.texto, { Name = "Rotulo", Font = F.placa, TextSize = o.tam or 10, TextColor3 = o.tinta or C.papel, Position = UDim2.fromScale(0, 0.66), Size = UDim2.fromScale(1, 0.24), ZIndex = 2 })
+		alca.texto = S.texto(b, o.texto, { Name = "Rotulo", Font = o.fonte or F.placa, TextSize = o.tam or 10, TextColor3 = o.tinta or C.papel, Position = UDim2.fromScale(0, 0.66), Size = UDim2.fromScale(1, 0.24), ZIndex = 2 })
 		S.legivel(alca.texto, 1, 0.4)
 	end
 	function alca.acender(sim, cor)
@@ -242,11 +243,20 @@ function S.tela(nome, ordem, o)
 	return novo("ScreenGui", game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui"), { Name = nome, DisplayOrder = ordem, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, AutoLocalize = false,
 		ScreenInsets = o.cheia and Enum.ScreenInsets.None or Enum.ScreenInsets.DeviceSafeInsets, Enabled = o.ligada ~= false })
 end
---- Escala da interface para uma tela de w x h: desenhada para 800 x 360.
-function S.escala(w, h) return math.clamp(math.min(w / 800, h / 360), 0.72, 1.7) end
+--- Escala da interface para uma tela de w x h: no dedo ela é desenhada para 800 x 360; no teclado e no controle tudo fica um pouco menor.
+function S.escala(w, h, toque) return math.clamp(toque and math.min(w / 800, h / 360) or math.min(w / 980, h / 500), 0.72, toque and 1.7 or 2.6) end
+--- Botões do Roblox no alto da tela: onde acaba o lado esquerdo deles e a altura da barra, em unidades de desenho
+function S.barraRoblox(k)
+	local x0, alt = 0, 0
+	pcall(function()
+		local r = game:GetService("GuiService").TopbarInset
+		if r and r.Max.X > r.Min.X then x0, alt = r.Min.X / k, r.Max.Y / k end
+	end)
+	return x0, alt
+end
 --- Grupo escalado que ocupa o pai inteiro -> grupo, largura e altura em unidades de desenho
-function S.escalado(pai, w, h)
-	local k = S.escala(w, h)
+function S.escalado(pai, w, h, toque)
+	local k = S.escala(w, h, toque)
 	local g = novo("Frame", pai, { Name = "Area", BackgroundTransparency = 1, Size = UDim2.fromScale(1 / k, 1 / k) })
 	novo("UIScale", g, { Scale = k })
 	return g, w / k, h / k, k

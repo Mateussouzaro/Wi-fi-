@@ -1,4 +1,4 @@
--- Layout de GUI como o Roblox, em árvore (Story: FACELESS-SISTEMAS): Size/Position/AnchorPoint, UIScale, Rotation (gira os filhos junto),
+-- Layout de GUI como o Roblox, em árvore (Story: LASTBUS-TESTES): Size/Position/AnchorPoint, UIScale, Rotation (gira os filhos junto),
 -- listas, grades, rolagem, CanvasGroup. FOTO(nome, tela) guarda o que as ScreenGuis mostrariam; FOTOS_IMPRIMIR() escreve para tests/gui_render.js.
 local GUIC = { Frame = 1, TextLabel = 1, TextButton = 1, ImageLabel = 1, ImageButton = 1, ScrollingFrame = 1, TextBox = 1, ViewportFrame = 1, CanvasGroup = 1 }
 local function ud2(u) if type(u) == "table" and u.X then return u.X.Scale, u.X.Offset, u.Y.Scale, u.Y.Offset end return 0, 0, 0, 0 end
@@ -138,11 +138,13 @@ local function json(nos)
 			add("im", js(P(o, "Image") or "")) add("sc", js(P(o, "ScaleType") or "")) add("it", P(o, "ImageTransparency") or 0) add("ic", js(cor(P(o, "ImageColor3")) or "rgb(255,255,255)"))
 			local ts = P(o, "TileSize")
 			if ts then add("ti", string.format("[%.2f,%.2f]", ts.X.Scale * no.w + ts.X.Offset * no.k, ts.Y.Scale * no.h + ts.Y.Offset * no.k)) end
+			local ro, rs = P(o, "ImageRectOffset"), P(o, "ImageRectSize")
+			if rs and rs.X > 0 then add("re", string.format("[%g,%g,%g,%g]", ro and ro.X or 0, ro and ro.Y or 0, rs.X, rs.Y)) end
 		end
 		if o.ClassName:find("^Text") and (P(o, "Text") or "") ~= "" then
 			add("tx", js(P(o, "Text"))) add("tc", js(cor(P(o, "TextColor3")) or "rgb(255,255,255)")) add("ts", string.format("%.2f", (P(o, "TextSize") or 14) * no.k)) add("tt", P(o, "TextTransparency") or 0)
 			add("tf", js(P(o, "Font") or "")) add("xa", js(P(o, "TextXAlignment") or "")) add("ya", js(P(o, "TextYAlignment") or "")) add("wr", P(o, "TextWrapped") and "true" or nil)
-			add("tr", P(o, "TextTruncate") and "true" or nil) add("lh", P(o, "LineHeight") or 1)
+			add("rt", P(o, "RichText") and "true" or nil) add("tr", P(o, "TextTruncate") and "true" or nil) add("lh", P(o, "LineHeight") or 1)
 			if (P(o, "TextStrokeTransparency") or 1) < 1 then add("tk", string.format("[%s,%.2f]", js(cor(P(o, "TextStrokeColor3")) or "rgb(0,0,0)"), 1 - P(o, "TextStrokeTransparency"))) end
 		end
 		add("c", json(no.c))
@@ -158,10 +160,16 @@ function FOTO(nome, tela)
 	for _, g in ipairs(PG:GetChildren()) do if g.ClassName == "ScreenGui" and P(g, "Enabled") ~= false then table.insert(telas, g) end end
 	table.sort(telas, function(a, b) return (P(a, "DisplayOrder") or 0) < (P(b, "DisplayOrder") or 0) end)
 	for _, g in ipairs(telas) do
-		local cheia = tostring(P(g, "ScreenInsets")):find("None")
-		local x, y = cheia and 0 or tela.lado or 0, cheia and 0 or tela.topo
+		-- None: a tela toda; DeviceSafeInsets: só foge do recorte da câmera (a barra do Roblox fica por cima); o resto começa embaixo da barra
+		local qual = tostring(P(g, "ScreenInsets"))
+		local x, y = qual:find("None") and 0 or tela.lado or 0, (qual:find("None") or qual:find("DeviceSafe")) and 0 or tela.topo
 		table.insert(partes, string.format('{"x":%d,"y":%d,"c":%s}', x, y, json(LAYOUT(g, tela[1] - 2 * x, tela[2] - y))))
 	end
 	table.insert(FOTOS, string.format('@@FOTO@@%s@@{"W":%d,"H":%d,"topo":%d,"telas":[%s]}@@FIM@@', nome, tela[1], tela[2], tela.topo, table.concat(partes, ",")))
+end
+--- fotografa uma tela do ônibus (SurfaceGui) de frente
+function FOTO_PLACA(nome, gui, W, H)
+	W, H = math.floor(W + 0.5), math.floor(H + 0.5)
+	table.insert(FOTOS, string.format('@@FOTO@@%s@@{"W":%d,"H":%d,"topo":0,"placa":true,"telas":[{"x":0,"y":0,"c":%s}]}@@FIM@@', nome, W, H, json(LAYOUT(gui, W, H))))
 end
 function FOTOS_IMPRIMIR() for _, f in ipairs(FOTOS) do print(f) end end

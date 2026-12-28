@@ -176,7 +176,7 @@ local function montar()
 	local x = meio - (n * lado + (n - 1) * folga) / 2
 	u.fileira = {}
 	for i, q in ipairs(FILEIRA) do
-		local b, a = S.redondo(g, { Name = "Bus_" .. q[1], Position = U2(x + (i - 1) * (lado + folga), HH - 78 - lado), Size = U2(lado, lado) }, { icone = q[2], texto = q[3], tam = 6.2, quadrado = 8, transp = 0.15 })
+		local b, a = S.redondo(g, { Name = "Bus_" .. q[1], Position = U2(x + (i - 1) * (lado + folga), HH - 78 - lado), Size = U2(lado, lado) }, { icone = q[2], texto = q[3], fonte = F.texto, tam = 9.5, quadrado = 8, transp = 0.15 })
 		S.ligar(b, ACOES[q[1]])
 		local tecla = E.dica(q[1], true)
 		if tecla ~= "" then
@@ -258,7 +258,7 @@ function M.redesenhar()
 	for k in pairs(u) do u[k] = nil end
 	local v = tela.AbsoluteSize
 	if v.X < 10 then v = workspace.CurrentCamera.ViewportSize end
-	g, W, HH, K = S.escalado(tela, v.X, v.Y)
+	g, W, HH, K = S.escalado(tela, v.X, v.Y, N.aparelho == "toque")
 	montar()
 	soltarTudo()
 	M.passo()

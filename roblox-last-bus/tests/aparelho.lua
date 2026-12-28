@@ -147,13 +147,18 @@ end
 --- AbsoluteSize de uma ScreenGui conforme a tela
 function MEDIR(g)
 	local a = AREA or { 873, 393, 58 }
-	local cheia = tostring(P(g).ScreenInsets):find("None") or tostring(P(g).ScreenInsets):find("DeviceSafe")
+	local qual = tostring(P(g).ScreenInsets)
+	local cheia = qual:find("None") or qual:find("DeviceSafe")
 	P(g).AbsoluteSize = Vector2.new(a[1], a[2] - (cheia and 0 or a[3]))
+	P(g).AbsolutePosition = Vector2.new(0, cheia and -a[3] or 0)
 end
 local novoAntes = Instance.new
 Instance.new = function(c, pai)
 	local o = novoAntes(c, pai)
-	if c == "ScreenGui" then MEDIR(o) end
+	if c == "ScreenGui" then
+		MEDIR(o)
+		o:GetPropertyChangedSignal("ScreenInsets"):Connect(function() MEDIR(o) end)
+	end
 	return o
 end
 

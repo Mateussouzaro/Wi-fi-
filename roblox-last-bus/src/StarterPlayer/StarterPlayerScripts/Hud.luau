@@ -2,7 +2,6 @@
 -- o tempo da tempestade, necessidades, mochila, botões de contexto, frases, legendas, avisos e marcas no mundo.
 -- Unidades de desenho: 800 x 360 (Estilo.escalado). O painel de quem dirige fica em HudMotorista.
 local H = {}
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -80,27 +79,20 @@ end
 function H.chamou() chamou = os.clock() + 7 end
 
 -- montagem --------------------------------------------------------------------------------------------------------------------
-local function topo()
-	local x0, x1 = 0, 1e6
-	pcall(function()
-		local r = GuiService.TopbarInset
-		if r and r.Max.X > r.Min.X then x0, x1 = r.Min.X / K, r.Max.X / K end
-	end)
-	return x0, x1
-end
 
 local NECESSIDADES = { { "Vida", "coracao", C.perigo }, { "Fome", "comida", C.laranja }, { "Sede", "agua", C.agua }, { "Energia", "raio", C.amarelo } }
 
 local function montarTopo()
-	local x0 = topo()
+	local x0, barra = S.barraRoblox(K)
 	-- objetivo
 	local larg = math.min(320, W - 2 * math.max(130, x0 + 8, 176))
 	u.placa = S.placa(g, { Name = "Objetivo", AnchorPoint = V2(0.5, 0), Position = U2(W / 2, 6), Size = U2(larg, 46) })
 	u.titulo = S.texto(u.placa, "", { Name = "Titulo", Font = F.placa, TextSize = 17, Position = U2(10, 5), Size = UDim2.new(1, -20, 0, 20), ZIndex = 2 })
-	u.sub = S.texto(u.placa, "", { Name = "Sub", Font = F.texto, TextSize = 12.5, TextColor3 = Color3.fromRGB(214, 232, 220), Position = U2(10, 25), Size = UDim2.new(1, -20, 0, 16), ZIndex = 2 })
+	u.sub = S.texto(u.placa, "", { Name = "Sub", Font = F.texto, TextSize = 13.5, TextColor3 = Color3.fromRGB(214, 232, 220), Position = U2(10, 25), Size = UDim2.new(1, -20, 0, 16), ZIndex = 2 })
 	u.largPlaca = larg
 	-- letreiro: quem embarcou
-	local yLed = 46
+	local yLed = math.max(46, barra - 3)
+	u.fimEsq = yLed + 97
 	u.led, u.ledTexto = S.led(g, { Name = "ABordo", Position = U2(10, yLed), Size = U2(128, 21) }, "", 9)
 	-- necessidades
 	u.nec = {}
@@ -130,7 +122,7 @@ local function montarTopo()
 	u.torAro = S.contorno(u.tor, C.bom, 2)
 	u.torIcone = S.icone(u.tor, "tornado", C.bom, { Position = U2(14, 12), Size = U2(18, 18) })
 	u.torTexto = S.texto(u.tor, "", { Name = "Eta", Font = F.led, TextSize = 13, TextColor3 = C.bom, Position = U2(26, 1), Size = UDim2.new(1, -30, 1, 0) })
-	u.previsao = novo("Frame", g, { Name = "Previsao", BackgroundColor3 = C.petroleoEscuro, BackgroundTransparency = 0.15, AnchorPoint = V2(1, 0), Position = U2(W - 10, r + 41), Size = U2(r, 30), Visible = false })
+	u.previsao = novo("Frame", g, { Name = "Previsao", BackgroundColor3 = C.petroleoEscuro, BackgroundTransparency = 0.15, AnchorPoint = V2(1, 0), Position = U2(W - 14 - r, 82), Size = U2(122, 46), Visible = false })
 	S.canto(u.previsao, 5)
 	u.previsaoTexto = S.texto(u.previsao, "", { Font = F.texto, TextSize = 11, TextWrapped = true, Position = U2(4, 0), Size = UDim2.new(1, -8, 1, 0) })
 	-- menu e equipe
@@ -163,9 +155,10 @@ local function montarMensagens()
 	local barra, enche = S.barra(cx, { Position = U2(12, 40), Size = UDim2.new(1, -24, 0, 3), ZIndex = 7 }, C.amarelo)
 	u.perigo, u.perigoBarra, u.perigoEnche = p, barra, enche
 	-- Última chamada
-	local c, ct = S.led(g, { Name = "Chamada", AnchorPoint = V2(0.5, 0), Position = U2(W / 2, 56), Size = U2(330, 40), Visible = false, ZIndex = 5 }, "", 13)
-	ct.Size, ct.Position = UDim2.new(1, 0, 0, 22), U2(0, 1)
-	u.chamada, u.chamadaTitulo = c, ct
+	local c, ct = S.led(g, { Name = "Chamada", AnchorPoint = V2(0.5, 0), Position = U2(W / 2, 57), Size = U2(330, 41), Visible = false, ZIndex = 5 }, "", 14)
+	ct.Size, ct.Position, ct.TextXAlignment = U2(90, 22), U2(224, 2), Enum.TextXAlignment.Left
+	u.chamadaTitulo = S.texto(c, "ÚLTIMA CHAMADA", { Name = "Titulo", Font = F.placa, TextSize = 20, TextColor3 = C.led, TextXAlignment = Enum.TextXAlignment.Right, Position = U2(4, 1), Size = U2(212, 23), ZIndex = 4 })
+	u.chamada, u.chamadaRelogio = c, ct
 	u.chamadaFalta = S.texto(c, "", { Name = "Falta", Font = F.texto, TextSize = 12.5, TextColor3 = C.papel, Position = U2(6, 21), Size = UDim2.new(1, -12, 0, 16), ZIndex = 4 })
 	-- legendas
 	local l = novo("Frame", g, { Name = "Legenda", BackgroundColor3 = C.preto, BackgroundTransparency = 0.35, AnchorPoint = V2(0.5, 1), Position = U2(W / 2, HH - 58), Size = U2(360, 22), Visible = false, ZIndex = 5 })
@@ -205,7 +198,7 @@ local function montarMochila()
 		S.canto(b, 6)
 		local aro = S.contorno(b, k == 0 and C.laranja or C.papel, k == 0 and 2 or 1.2, 0.35)
 		local ic = S.icone(b, k == 0 and "mao" or "mochila", C.papel, { Size = UDim2.fromScale(0.68, 0.68), Position = UDim2.fromScale(0.5, 0.45), ImageTransparency = 0.72 })
-		local r = S.texto(b, "", { Name = "Nome", Font = F.placa, TextSize = 7.5, Position = UDim2.new(0, 0, 1, -10), Size = UDim2.new(1, 0, 0, 9), ZIndex = 2 })
+		local r = S.texto(b, "", { Name = "Nome", Font = F.texto, TextSize = 10, Position = UDim2.new(0, 0, 1, -12), Size = UDim2.new(1, 0, 0, 11), ZIndex = 2 })
 		S.legivel(r, 1.2, 0.2)
 		u.vagas[k] = { b = b, aro = aro, icone = ic, nome = r }
 		return b
@@ -259,14 +252,14 @@ local function montarAcoes()
 			local pl = novo("Frame", g, { Name = "Rotulo" .. k, BackgroundColor3 = C.preto, BackgroundTransparency = 0.3, AnchorPoint = V2(1, 1), Position = U2(x + t, y - 5), Size = U2(170, k == 1 and 34 or 20), Visible = false })
 			S.canto(pl, 6)
 			local t1 = S.texto(pl, "", { Name = "Texto", Font = F.placa, TextSize = k == 1 and 14 or 12, Position = U2(6, k == 1 and 2 or 1), Size = UDim2.new(1, -12, 0, 18) })
-			local t2 = k == 1 and S.texto(pl, "", { Name = "Sub", Font = F.texto, TextSize = 11, TextColor3 = C.papelSombra, Position = U2(6, 18), Size = UDim2.new(1, -12, 0, 14) }) or nil
+			local t2 = k == 1 and S.texto(pl, "", { Name = "Sub", Font = F.texto, TextSize = 12, TextColor3 = C.papelSombra, Position = U2(6, 18), Size = UDim2.new(1, -12, 0, 14) }) or nil
 			local bar, enche = S.barra(b, { Position = UDim2.new(0.12, 0, 0.84, 0), Size = UDim2.new(0.76, 0, 0, 6), ZIndex = 4, Visible = false }, C.led)
 			segurar(b, k, a)
 			u.acoes[k] = { b = b, a = a, pl = pl, t = t1, sub = t2, barra = bar, enche = enche, larg = 158 }
 		end
 		redondo(1, W - 206, HH - 102, 88, C.laranja)
 		redondo(2, W - 92, HH - 170, 62, C.papelSombra)
-		local bc, ac = S.redondo(g, { Name = "Corre", Position = U2(W - 268, HH - 66), Size = U2(52, 52) }, { icone = "correr" })
+		local bc, ac = S.redondo(g, { Name = "Corre", Position = U2(W - 262, HH - 60), Size = U2(48, 48) }, { icone = "correr" })
 		S.ligar(bc, function() N.pedir("corre", not N.meu("Corre")) end)
 		u.corre, u.correA = bc, ac
 	else
@@ -285,13 +278,13 @@ local function montarAcoes()
 		end
 	end
 	-- frases rápidas
-	local bx, by = W - 48, toque and HH - 226 or HH - 50
-	local b, a = S.redondo(g, { Name = "Frases", Position = U2(bx, by), Size = U2(40, 40) }, { icone = "balao" })
+	local b, a = S.redondo(g, { Name = "Frases", Position = U2(W - 48, HH - 50), Size = U2(40, 40) }, { icone = "balao" })
 	S.ligar(b, function() H.frases() end)
 	u.frasesB, u.frasesA = b, a
-	local m = novo("Frame", g, { Name = "ListaFrases", BackgroundTransparency = 1, AnchorPoint = V2(1, 0.5), Position = U2(bx - 6, math.min(by + 20, HH - 80)), Size = U2(178, #Config.FRASES * 29), Visible = false, ZIndex = 15 })
+	local m = novo("Frame", g, { Name = "ListaFrases", BackgroundColor3 = C.preto, BackgroundTransparency = 0.25, AnchorPoint = V2(1, 0.5), Size = U2(190, #Config.FRASES * 30 + 10), Visible = false, ZIndex = 15, Active = true })
+	S.canto(m, 9)
 	for i, t in ipairs(Config.FRASES) do
-		local q, qt = S.botao(m, { Name = "Frase" .. i, Position = U2(0, (i - 1) * 29), Size = U2(178, 26), ZIndex = 15 }, (toque and "" or i .. "  ") .. t, function()
+		local q, qt = S.botao(m, { Name = "Frase" .. i, Position = U2(6, 6 + (i - 1) * 30), Size = U2(178, 28), ZIndex = 15 }, (toque and "" or i .. "  ") .. t, function()
 			H.frases(false)
 			N.pedir("frase", i)
 		end, { cor = C.papel, tam = 13 })
@@ -299,6 +292,14 @@ local function montarAcoes()
 		q.ZIndex = 15
 	end
 	u.frases = m
+end
+-- o botão de frases foge do relógio do tornado (a pé) e da buzina (no volante)
+local function lugarFrases(dirige)
+	local x, y = W - 48, HH - 50
+	if N.aparelho == "toque" then x, y = dirige and W - 134 or W - 48, dirige and HH - 197 or 148 end
+	por(u.frasesB, "Position", U2(x, y))
+	local meia = #Config.FRASES * 15 + 5
+	por(u.frases, "Position", U2(x - 6, math.clamp(y + 20, meia + 6, HH - meia - 6)))
 end
 
 function H.frases(sim)
@@ -369,11 +370,22 @@ function H.pintarAvisos()
 		end
 	end
 end
+--- Altura livre embaixo: acima do painel do motorista, da mochila ou das teclas de ação.
+local function chao()
+	if N.dirigindo() then return HH - (N.aparelho == "toque" and 122 or 134) - (N.bus("Preso") == true and 34 or 0) end
+	if N.aparelho ~= "toque" and u.acoes then
+		for k = 2, 1, -1 do if u.acoes[k].b.Visible then return HH - 58 - k * 40 end end
+	end
+	return HH - 62
+end
 function H.pintarLegenda()
 	if not u.legenda then return end
 	if legenda and os.clock() >= legenda.ate then legenda = nil end
 	local sim = legenda ~= nil and N.config.legendas
 	por(u.legenda, "Visible", sim)
+	local y = chao()
+	por(u.legenda, "Position", U2(W / 2, y))
+	por(u.toast, "Position", U2(W / 2, y - 4 - (sim and u.legenda.Size.Y.Offset or 0)))
 	if not sim or u.legendaDe == legenda then return end
 	u.legendaDe = legenda
 	local limpo = (legenda.quem and legenda.quem .. ": " or "") .. legenda.texto
@@ -411,6 +423,7 @@ H.nomesDe = nomesDe
 
 local CORES_FAIXA = { longe = C.bom, chegando = C.amarelo, perto = C.laranja, aqui = C.perigo }
 local antesTitulo
+local ocupado = {}
 
 --- Dez vezes por segundo.
 function H.passo()
@@ -436,7 +449,7 @@ function H.passo()
 	por(u.placa, "Visible", tit ~= "")
 	por(u.titulo, "Text", tit)
 	por(u.sub, "Text", sub)
-	por(u.sub, "TextSize", S.caber(sub, 12.5, F.texto, u.largPlaca - 22, 9))
+	por(u.sub, "TextSize", S.caber(sub, 13.5, F.texto, u.largPlaca - 22, 9))
 	-- quem está a bordo
 	local a, t = N.est("ABordo", 0), N.est("Total", 0)
 	por(u.ledTexto, "Text", string.format("%02d/%02d A BORDO", a, t))
@@ -471,7 +484,7 @@ function H.passo()
 	if ch then
 		local resta = math.max(0, (N.est("ChamadaAte", 0) or 0) - N.agora())
 		local faltam = nomesDe(N.est("Faltam", ""))
-		por(u.chamadaTitulo, "Text", "ÚLTIMA CHAMADA " .. Regra.relogio(resta))
+		por(u.chamadaRelogio, "Text", Regra.relogio(resta))
 		por(u.chamadaTitulo, "TextColor3", agora % 0.8 < 0.55 and C.led or C.ledFraco)
 		local txt = #faltam == 0 and "TODO MUNDO A BORDO: PODE IR!" or (N.dentro() and "FALTA: " or "VOLTE PRO ÔNIBUS!  FALTA: ") .. maiusculo(table.concat(faltam, ", "))
 		por(u.chamadaFalta, "Text", txt)
@@ -500,7 +513,7 @@ function H.passo()
 			q.icone.ImageColor3 = d and S.hex(d.cor):Lerp(C.branco, 0.3) or C.papel
 			q.icone.ImageTransparency = d and 0 or 0.72
 			q.nome.Text = d and d.curto or ""
-			q.nome.TextSize = d and S.caber(d.curto, 7.5, F.placa, k == 0 and 40 or 32, 5.5) or 7
+			q.nome.TextSize = d and S.caber(d.curto, 10, F.texto, k == 0 and 40 or 32, 7) or 10
 			if aberto == k then fecharItem() end
 		end
 	end
@@ -513,7 +526,7 @@ function H.passo()
 		local q, f = u.acoes[k], I.atual[k]
 		local vis = f ~= nil and not dirige and not N.painel
 		por(q.b, "Visible", vis)
-		if q.pl then por(q.pl, "Visible", vis) end
+		if q.pl then por(q.pl, "Visible", vis and not u.frases.Visible) end
 		if vis then
 			if q.texto ~= f.texto then
 				q.texto = f.texto
@@ -522,7 +535,7 @@ function H.passo()
 			end
 			if q.sub then
 				por(q.sub, "Text", f.sub or "")
-				por(q.sub, "TextSize", S.caber(f.sub or "", 11, F.texto, q.larg, 8))
+				por(q.sub, "TextSize", S.caber(f.sub or "", 12, F.texto, q.larg, 8))
 			end
 			if q.a and q.ic ~= f.icone then
 				q.ic = f.icone
@@ -539,11 +552,32 @@ function H.passo()
 		u.correA.acender(N.meu("Corre") == true)
 	end
 	por(u.frasesB, "Visible", not dirige or toque)
+	lugarFrases(dirige)
 	por(u.necBase, "Visible", true)
 	estadoPessoa()
 	H.pintarPerigo()
 	H.pintarAvisos()
 	H.pintarLegenda()
+	-- o que a interface cobre agora, para as marcas do mundo desviarem: { x0, y0, x1, y1, para onde sair }
+	local baixo = 54 + (u.chamada.Visible and 44 or 0) + (perigo and 66 or 0) + math.min(#fila, 3) * 25
+	ocupado = { { 0, 0, 142, u.fimEsq, "dir" }, { W - 158, 0, W, 188, "esq" }, { W / 2 - 165, 0, W / 2 + 165, baixo, "baixo" } }
+	if u.previsao.Visible then table.insert(ocupado, 1, { W - 244, 78, W, 130, "baixo" }) end
+	if dirige and toque then
+		table.insert(ocupado, { 0, HH - 104, 194, HH, "cima" })
+		table.insert(ocupado, { W - 196, HH - 200, W, HH, "esq" })
+	elseif toque and u.acoes[1].b.Visible then table.insert(ocupado, { W - 272, HH - 142, W, HH, "cima" }) end
+	table.insert(ocupado, { W / 2 - 180, chao(), W / 2 + 180, HH, "cima" })
+	if not toque and u.frasesB.Visible then table.insert(ocupado, { W - 52, HH - 54, W, HH, "cima" }) end
+end
+
+--- Tira um ponto (em unidades de desenho) de baixo da interface.
+function H.desviar(x, y)
+	for _, r in ipairs(ocupado) do
+		if x > r[1] - 22 and x < r[3] + 22 and y > r[2] - 20 and y < r[4] + 20 then
+			if r[5] == "dir" then x = r[3] + 22 elseif r[5] == "esq" then x = r[1] - 22 elseif r[5] == "baixo" then y = r[4] + 20 else y = r[2] - 34 end
+		end
+	end
+	return x, y
 end
 
 --- Lista do meteorologista: { { tipo, s, titulo } } e segundos até a tempestade
@@ -583,18 +617,21 @@ local function apontar(nome, pos, cor, icone, texto)
 	local cam = workspace.CurrentCamera
 	local v = cam.ViewportSize
 	local p, dentro = cam:WorldToViewportPoint(pos)
-	local mx, my0, my1 = 46 * K, 78 * K, 86 * K
+	local mx, my = 40 * K, 34 * K
 	local x, y = p.X, p.Y
 	local cx, cy = v.X / 2, v.Y / 2
-	local fora = not dentro or p.Z < 0 or x < mx or x > v.X - mx or y < my0 or y > v.Y - my1
+	local fora = not dentro or p.Z < 0 or x < mx or x > v.X - mx or y < my or y > v.Y - my
 	if fora then
 		local dx, dy = x - cx, y - cy
 		if p.Z < 0 then dx, dy = -dx, -dy end
 		if math.abs(dx) + math.abs(dy) < 1 then dy = 1 end
-		local k = math.min((v.X / 2 - mx) / math.max(1, math.abs(dx)), (v.Y / 2 - math.max(my0, my1)) / math.max(1, math.abs(dy)))
+		local k = math.min((v.X / 2 - mx) / math.max(1, math.abs(dx)), (v.Y / 2 - my) / math.max(1, math.abs(dy)))
 		x, y = cx + dx * k, cy + dy * k
 		m.seta.Rotation = math.deg(math.atan2(dy, dx)) + 90
 	end
+	local o = tela.AbsolutePosition - telaMarcas.AbsolutePosition -- recorte da câmera do aparelho
+	x, y = H.desviar((x - o.X) / K, (y - o.Y) / K)
+	x, y = x * K + o.X, y * K + o.Y
 	por(m.seta, "Visible", fora)
 	m.f.Position = U2(math.floor(x), math.floor(y - (fora and 0 or 14 * K)))
 	por(m.f, "Visible", true)
@@ -733,7 +770,7 @@ function H.redesenhar()
 	for k in pairs(u) do u[k] = nil end
 	local v = tela.AbsoluteSize
 	if v.X < 10 then v = workspace.CurrentCamera.ViewportSize end
-	g, W, HH, K = S.escalado(tela, v.X, v.Y)
+	g, W, HH, K = S.escalado(tela, v.X, v.Y, N.aparelho == "toque")
 	montarTopo()
 	montarMensagens()
 	montarMochila()

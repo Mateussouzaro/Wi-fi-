@@ -59,10 +59,31 @@ function X.paciente(j)
 	return melhor
 end
 
+--- Os botões das portas: por fora só para abrir (porta aberta, basta entrar andando); por dentro, abre e fecha.
+local function portas(tombado)
+	local devagar = math.abs(Onibus.velocidade()) <= Config.ONIBUS.PORTA_VMAX
+	for q in pairs(Dados.PORTAS) do
+		local aberta = Onibus.portaAberta(q)
+		Interacoes.ativa(defs["PortaFora" .. q], not aberta and devagar and not tombado)
+		Interacoes.ativa(defs["PortaDentro" .. q], (aberta or devagar) and not tombado)
+		Interacoes.texto(defs["PortaDentro" .. q], aberta and "FECHAR A PORTA" or "ABRIR A PORTA")
+	end
+end
+
 --- Registra tudo no ônibus novo.
 function X.monta()
 	defs = {}
 	local e = Onibus.e
+	for q, o in pairs(Dados.PORTAS) do
+		local z = (o.z0 + o.z1) / 2
+		local function troca(plr)
+			local ok, motivo = Onibus.porta(q, not Onibus.portaAberta(q))
+			if not ok then avisa(plr, motivo) end
+			portas((Onibus.modelo:GetAttribute("Tombado") or 0) ~= 0)
+		end
+		reg("PortaFora" .. q, 7.0, 6.2, z, { texto = "ABRIR A PORTA", sub = "Depois é só entrar andando", icone = "porta", lugar = "fora", raio = 8, prioridade = 1, faz = troca })
+		reg("PortaDentro" .. q, 5.0, 7.4, z, { texto = "ABRIR A PORTA", icone = "porta", raio = 5.4, prioridade = 1, tecla = 2, faz = troca })
+	end
 	-- bancos
 	reg("Motorista", -3.7, 7.2, -17.6, { texto = "DIRIGIR", sub = "Pegar o volante", icone = "volante", raio = 8, prioridade = 3,
 		pode = function(plr)
@@ -272,6 +293,7 @@ function X.passo()
 	local e = Onibus.e
 	if not e or not defs.Motorista then return end
 	local tombado = (Onibus.modelo:GetAttribute("Tombado") or 0) ~= 0
+	portas(tombado)
 	for i = 1, 4 do Interacoes.ativa(defs["Desvira" .. i], tombado) end
 	for r in pairs(Dados.RODAS) do Interacoes.ativa(defs["Pneu" .. r], not tombado and e.pneus[r] <= 45) end
 	Interacoes.ativa(defs.Motor, not tombado and e.saudeMotor < 90)

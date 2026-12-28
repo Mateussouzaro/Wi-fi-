@@ -65,6 +65,8 @@ C.ONIBUS = {
 	BATERIA_FAROL = 0.05, -- por segundo com o farol aceso e o motor desligado
 	AGUA_INICIAL = 48, -- filtro de água do ônibus
 	CURATIVOS_INICIAL = 3,
+	ESTOQUE_INICIAL = { agua = 2, comida = 2, atadura = 1 }, -- lanche que já está no ônibus: cozinheiro e médico têm serviço na primeira perna
+	ESTOQUE_POR = 3, -- e mais uma água e uma comida a cada tantas pessoas além da primeira
 	TORQUE = 6e7, -- quanto a direção segura a carroceria
 	RESPOSTA = 20,
 	VALIDA_VMAX = 95, -- o servidor desfaz movimento acima disto

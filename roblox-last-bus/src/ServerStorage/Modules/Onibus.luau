@@ -67,8 +67,8 @@ function O.novo(cf, pai)
 	att("Curativos", e.curativos)
 	att("Cargas", "")
 	for _, k in ipairs(Itens.ESTOQUE) do
-		e.estoque[k] = 0
-		att("E_" .. k, 0)
+		e.estoque[k] = B.ESTOQUE_INICIAL[k] or 0
+		att("E_" .. k, e.estoque[k])
 	end
 	O.publica()
 	O.modelo.Parent = pai or workspace

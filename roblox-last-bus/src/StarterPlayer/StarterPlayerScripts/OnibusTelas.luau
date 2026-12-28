@@ -5,6 +5,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Regra = require(Shared:WaitForChild("TempestadeRegra"))
 local Rota = require(Shared:WaitForChild("Rota"))
+local Textos = require(Shared:WaitForChild("Textos"))
 local N = require(script.Parent:WaitForChild("Nucleo"))
 local S = require(script.Parent:WaitForChild("Estilo"))
 local D = require(script.Parent:WaitForChild("Direcao"))
@@ -122,10 +123,13 @@ function O.passo(dt)
 	local t = telas.letreiro
 	local txt = m:GetAttribute("Letreiro") or "ABRIGO · KM 100"
 	if N.est("Chamada") and os.clock() % 2.4 < 1.2 then txt = "ÚLTIMA CHAMADA" end
+	txt = Textos.semAcento(txt)
 	if t.dizer ~= txt then
 		t.dizer, rolar = txt, 0
 		t.texto.Text = txt
-		t.larg = S.largura(txt, 40, F.led)
+		local tam = math.floor((t.w - 16) / math.max(1, S.largura(txt, 1, F.led))) -- letra de largura fixa: encolhe um pouco para caber parada; frase comprida rola
+		t.texto.TextSize = tam >= 28 and math.min(40, tam) or 40
+		t.larg = S.largura(txt, t.texto.TextSize, F.led)
 	end
 	if t.larg > t.w - 14 then
 		rolar = (rolar + dt * 90) % (t.larg + t.w)
@@ -144,7 +148,7 @@ function O.passo(dt)
 	for _, n in ipairs({ "catracaF", "catracaT" }) do
 		telas[n].texto.Text = s
 		telas[n].texto.TextColor3 = cor
-		telas[n].texto.TextSize = 24
+		telas[n].texto.TextSize = 21
 	end
 	-- painel
 	local p = telas.painel

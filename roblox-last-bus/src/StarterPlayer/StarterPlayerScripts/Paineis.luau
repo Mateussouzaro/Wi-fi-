@@ -25,7 +25,10 @@ P.resultado = nil
 local function sigla(texto, tam, fonte, larg, min) return S.caber(texto, tam, fonte, larg, min) end
 
 local function base(nome, larg, alt, titulo, icone, semFechar)
-	local p, faixa = S.passagem(g, { Name = nome, AnchorPoint = V2(0.5, 0.5), Position = U2(W / 2, H / 2), Size = U2(larg, alt) }, { faixa = 34, titulo = titulo, icone = icone })
+	local livre, barra = S.barraRoblox(K)
+	local esq = (W - larg) / 2
+	local recuo = (H - alt) / 2 < barra and esq < livre and livre - esq or 0 -- o título não fica atrás dos botões do Roblox
+	local p, faixa = S.passagem(g, { Name = nome, AnchorPoint = V2(0.5, 0.5), Position = U2(W / 2, H / 2), Size = U2(larg, alt) }, { faixa = 34, titulo = titulo, icone = icone, recuo = recuo })
 	if not semFechar then
 		local b = S.redondo(faixa, { Name = "Fechar", AnchorPoint = V2(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = U2(28, 28), ZIndex = 3 }, { icone = "fechar", quadrado = 6, cor = C.terracota, transp = 0 })
 		S.ligar(b, P.fechar)
@@ -42,10 +45,10 @@ end
 local function profissoes()
 	local larg, alt = 640, 318
 	local p = base("Profissoes", larg, alt, "QUEM FAZ O QUÊ NESTA VIAGEM", "pessoa")
-	local cw, ch = 149, 98
+	local cw, ch = 149, 102
 	local cartas = {}
 	for i, q in ipairs(Profissoes.LISTA) do
-		local x, y = 14 + ((i - 1) % 4) * (cw + 5), 46 + math.floor((i - 1) / 4) * (ch + 5)
+		local x, y = 14 + ((i - 1) % 4) * (cw + 5), 45 + math.floor((i - 1) / 4) * (ch + 5)
 		local b = novo("TextButton", p, { Name = q.id, BackgroundColor3 = C.creme, Position = U2(x, y), Size = U2(cw, ch) })
 		S.canto(b, 8)
 		local aro = S.contorno(b, C.papelSombra, 2)
@@ -54,15 +57,16 @@ local function profissoes()
 		S.canto(disco, 0, 0.5)
 		S.icone(disco, q.id, C.tinta, { Size = UDim2.fromScale(0.72, 0.72) })
 		S.texto(b, q.nome, { Name = "Nome", Font = F.placa, TextSize = sigla(q.nome, 14, F.placa, cw - 58, 8), TextColor3 = C.tinta, TextXAlignment = ESQ, Position = U2(52, 9), Size = U2(cw - 56, 17) })
-		local quem = S.texto(b, "", { Name = "Quem", Font = F.texto, TextSize = 11, TextColor3 = C.terracota, TextXAlignment = ESQ, Position = U2(52, 27), Size = U2(cw - 56, 15) })
-		S.texto(b, q.frase, { Name = "Frase", Font = F.texto, TextSize = 12, TextColor3 = C.tintaFraca, TextWrapped = true, TextXAlignment = ESQ, TextYAlignment = Enum.TextYAlignment.Top, Position = U2(9, 52), Size = U2(cw - 16, 42) })
+		local quem = S.texto(b, "", { Name = "Quem", Font = F.texto, TextSize = 13, TextColor3 = C.terracota, TextXAlignment = ESQ, Position = U2(52, 27), Size = U2(cw - 56, 17) })
+		S.texto(b, q.frase, { Name = "Frase", Font = F.texto, TextSize = sigla(q.frase, 14, F.texto, cw - 18, 10), TextColor3 = C.tintaFraca, TextXAlignment = ESQ, Position = U2(9, 50), Size = U2(cw - 16, 17) })
+		S.texto(b, q.faz, { Name = "FazMelhor", Font = F.texto, TextSize = 12.5, TextColor3 = C.petroleo, TextWrapped = true, TextXAlignment = ESQ, TextYAlignment = Enum.TextYAlignment.Top, Position = U2(9, 69), Size = U2(cw - 14, 30) })
 		S.ligar(b, function()
 			N.pedir("prof", q.id)
 			P.escolhida = q.id
 		end)
 		cartas[q.id] = { aro = aro, quem = quem, b = b, nome = q }
 	end
-	local pe = novo("Frame", p, { Name = "Rodape", BackgroundColor3 = C.papelSombra, Position = U2(14, alt - 58), Size = U2(larg - 28, 46) })
+	local pe = novo("Frame", p, { Name = "Rodape", BackgroundColor3 = C.papelSombra, Position = U2(14, alt - 56), Size = U2(larg - 28, 46) })
 	S.canto(pe, 7)
 	local faz = S.texto(pe, "", { Name = "Faz", Font = F.placa, TextSize = 14, TextColor3 = C.tinta, TextXAlignment = ESQ, Position = U2(12, 4), Size = U2(larg - 180, 20) })
 	S.texto(pe, "Todo mundo faz tudo. O especialista faz melhor e mais rápido.", { Font = F.texto, TextSize = 12, TextColor3 = C.tintaFraca, TextXAlignment = ESQ, Position = U2(12, 24), Size = U2(larg - 180, 17) })
@@ -72,7 +76,7 @@ local function profissoes()
 		for id, c in pairs(cartas) do
 			local l = donos(id)
 			c.quem.Text = #l == 0 and "livre" or table.concat(l, ", ")
-			c.quem.TextSize = sigla(c.quem.Text, 11, F.texto, 90, 7)
+			c.quem.TextSize = sigla(c.quem.Text, 13, F.texto, 90, 7)
 			c.aro.Color = id == meu and C.laranja or C.papelSombra
 			c.aro.Thickness = id == meu and 3 or 2
 			c.b.BackgroundColor3 = id == meu and C.papel or C.creme
@@ -262,6 +266,8 @@ local function equipe()
 	end
 	return p, function()
 		local l = Players:GetPlayers()
+		local alto = 52 + math.max(2, math.ceil(#l / 2)) * 43 -- a folha cresce com a turma
+		if p.Size.Y.Offset ~= alto then p.Size = U2(larg, alto) end
 		for i, q in ipairs(linhas) do
 			local plr = l[i]
 			q.f.Visible = plr ~= nil
@@ -351,7 +357,7 @@ local function ajuda()
 		S.canto(d, 0, 0.5)
 		S.icone(d, q[1], C.papel, { Size = UDim2.fromScale(0.7, 0.7) })
 		S.texto(f, q[2], { Font = F.placa, TextSize = 14, TextColor3 = C.tinta, TextXAlignment = ESQ, Position = U2(60, 5), Size = U2(238, 17) })
-		S.texto(f, q[3], { Font = F.texto, TextSize = 11.5, TextColor3 = C.tintaFraca, TextWrapped = true, TextXAlignment = ESQ, TextYAlignment = Enum.TextYAlignment.Top, Position = U2(60, 22), Size = U2(238, 42) })
+		S.texto(f, q[3], { Font = F.texto, TextSize = 13.5, TextColor3 = C.tintaFraca, TextWrapped = true, TextXAlignment = ESQ, TextYAlignment = Enum.TextYAlignment.Top, Position = U2(60, 22), Size = U2(240, 43) })
 	end
 	S.texto(p, Textos.dica("dirigir", N.aparelho), { Font = F.texto, TextSize = 12.5, TextColor3 = C.tinta, TextWrapped = true, TextXAlignment = ESQ, Position = U2(18, alt - 52), Size = U2(larg - 180, 40) })
 	local b = S.botao(p, { Name = "Entendi", AnchorPoint = V2(1, 1), Position = UDim2.new(1, -14, 1, -14), Size = U2(136, 34) }, "ENTENDI", P.fechar, { icone = "certo", tam = 15 })
@@ -403,7 +409,7 @@ local function fim()
 			local f = novo("Frame", p, { Name = "Outro" .. i, BackgroundColor3 = C.creme, Position = U2(ox + ((i - 1) % cols) * (w + 6), 64 + math.floor((i - 1) / cols) * lh), Size = U2(w, lh - 4) })
 			S.canto(f, 6)
 			S.icone(f, j.prof or "pessoa", j.chegou and C.verde or C.tintaFraca, { Position = U2(17, (lh - 4) / 2), Size = U2(22, 22) })
-			S.texto(f, j.nome, { Font = F.texto, TextSize = 11, TextColor3 = C.tintaFraca, TextXAlignment = ESQ, Position = U2(34, 1), Size = U2(w - 38, 14) })
+			S.texto(f, j.nome, { Font = F.texto, TextSize = 12.5, TextColor3 = C.tintaFraca, TextXAlignment = ESQ, Position = U2(34, 1), Size = U2(w - 38, 14) })
 			S.texto(f, j.titulo, { Font = F.placa, TextSize = sigla(j.titulo, 13, F.placa, w - 42, 7), TextColor3 = C.tinta, TextXAlignment = ESQ, Position = U2(34, 14), Size = U2(w - 38, 16) })
 		end
 	else
@@ -432,9 +438,10 @@ local function abertura()
 	local p = novo("Frame", g, { Name = "Abertura", BackgroundTransparency = 1, Size = U2(W, H) })
 	local s = novo("Frame", p, { Name = "Sombra", BackgroundColor3 = C.preto, Size = UDim2.new(0, W * 0.62, 1, 0) })
 	novo("UIGradient", s, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.55, 0.55), NumberSequenceKeypoint.new(1, 1) }) })
-	local lw = math.min(330, W * 0.42)
-	novo("ImageLabel", p, { Name = "Logo", Image = S.imagem("logo"), Position = U2(26, H / 2 - lw * 0.25 - 62), Size = U2(lw, lw / 2), ScaleType = Enum.ScaleType.Fit })
-	local y = H / 2 + lw * 0.25 - 54
+	local lw = math.min(320, W * 0.42)
+	local meio = math.max(H / 2, lw * 0.25 + 124) -- em tela baixa o logo desce para não encostar nos botões do Roblox
+	novo("ImageLabel", p, { Name = "Logo", Image = S.imagem("logo"), Position = U2(26, meio - lw * 0.25 - 62), Size = U2(lw, lw / 2), ScaleType = Enum.ScaleType.Fit })
+	local y = meio + lw * 0.25 - 54
 	S.texto(p, "Abasteça. Sobreviva. Não deixe ninguém para trás.", { Name = "Subtitulo", Font = F.texto, TextSize = 17, TextXAlignment = ESQ, Position = U2(32, y), Size = U2(420, 22) })
 	local b, bt = S.botao(p, { Name = "Jogar", Position = U2(32, y + 32), Size = U2(212, 50) }, "EMBARCAR", function() N.avisar("jogar") end, { icone = "volante", tam = 24 })
 	S.botao(p, { Name = "Ajuda", Position = U2(252, y + 32), Size = U2(50, 50) }, "", function() P.abrir("ajuda") end, { icone = "alerta", cor = C.papelSombra })
@@ -527,7 +534,7 @@ function P.redesenhar()
 	folha, vivo = nil, nil
 	local v = tela.AbsoluteSize
 	if v.X < 10 then v = workspace.CurrentCamera.ViewportSize end
-	g, W, H, K = S.escalado(tela, v.X, v.Y)
+	g, W, H, K = S.escalado(tela, v.X, v.Y, N.aparelho == "toque")
 	if N.painel then montar(N.painel) end
 end
 

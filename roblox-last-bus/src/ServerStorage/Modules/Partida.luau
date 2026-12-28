@@ -405,6 +405,10 @@ function X.passoLento(dt)
 	if p.fase == "rodoviaria" and e.s > 130 then
 		p.fase = "viagem"
 		p.partiu = agora
+		for _ = 1, math.floor((#J.todos() - 1) / Config.ONIBUS.ESTOQUE_POR) do
+			Onibus.guarda("agua")
+			Onibus.guarda("comida")
+		end
 		att("Fase", "viagem")
 		for _, j in ipairs(r.fora) do X.evento(nil, { t = "ficou", quem = j.plr.DisplayName }) end
 	elseif p.fase == "viagem" and X.noTunel() then
