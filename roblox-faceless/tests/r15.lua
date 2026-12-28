@@ -40,4 +40,38 @@ function EXTREMOS(rig, r, eixo, so)
 	end
 	return a, b, na, nb
 end
+--- põe em ch (que já tem HumanoidRootPart) os membros, os anexos e as juntas deste corpo -> ch
+function MONTAR_R15(ch, rig)
+	for nome, t in pairs(rig.partes) do
+		if nome ~= "HumanoidRootPart" then
+			local velho = ch:FindFirstChild(nome)
+			if velho then velho:Destroy() end
+			local p = Instance.new("MeshPart")
+			p.Name, p.Size, p.Transparency = nome, Vector3.new(t[1], t[2], t[3]), 0
+			p.Parent = ch
+		end
+	end
+	for _, j in ipairs(rig.juntas) do
+		local m = ch:FindFirstChild(j[1], true) or Instance.new("Motor6D")
+		for i = 2, 3 do
+			local a = Instance.new("Attachment")
+			a.Name, a.CFrame = j[1] .. "RigAttachment", CFrame.new(j[i + 2][1], j[i + 2][2], j[i + 2][3])
+			a.Parent = ch[j[i]]
+		end
+		m.Name, m.Part0, m.Part1, m.C0, m.C1, m.Transform = j[1], ch[j[2]], ch[j[3]], CFrame.new(j[4][1], j[4][2], j[4][3]), CFrame.new(j[5][1], j[5][2], j[5][3]), CFrame.new()
+		m.Parent = ch[j[3]]
+	end
+	return POR_R15(ch, rig)
+end
+--- leva os membros para onde as juntas mandam agora e as cascas do uniforme atrás deles (o Roblox faz isso sozinho) -> ch
+function POR_R15(ch, rig)
+	local transf = {}
+	for _, j in ipairs(rig.juntas) do
+		local m = ch[j[3]]:FindFirstChild(j[1])
+		transf[j[1]] = m and m.Transform or nil
+	end
+	for nome, cf in pairs(DOBRAR(rig, transf, ch.HumanoidRootPart.CFrame)) do ch[nome].CFrame = cf end
+	for _, w in ipairs(ch:GetDescendants()) do if w:IsA("Weld") and w.Name == "Costura" then w.Part1.CFrame = w.Part0.CFrame * w.C0 end end
+	return ch
+end
 return R

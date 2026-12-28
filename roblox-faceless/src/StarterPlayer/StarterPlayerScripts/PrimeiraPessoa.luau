@@ -15,6 +15,7 @@ local V3 = Vector3.new
 local vm, braco, lanterna, lente -- modelos locais (só este aparelho vê)
 local feixe, luz, halo, poeira
 local bracoE, mega, led -- mão esquerda: o megafone
+local jeito = {} -- [braco] = como ele segura, em relação ao que segura
 local rec, giro, t = 0, nil, 0
 local raio = RaycastParams.new()
 raio.FilterType = Enum.RaycastFilterType.Exclude
@@ -24,7 +25,18 @@ local function limpo(p)
 	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow, p.LocalTransparencyModifier = true, false, false, false, false, 0
 	return p
 end
---- copia a mão e o antebraço do avatar (R15) ou o braço (R6), com a camisa; lado = "Right" | "Left"
+--- a luva ou a manga do uniforme que cobre este membro (Modules/Uniformes), no mesmo lugar em relação à cópia dele -> MeshPart | nil
+local function casca(ch, nome, copia, m)
+	local pasta = ch:FindFirstChild(LojaRegra.PASTA)
+	local c = pasta and pasta:FindFirstChild(nome)
+	local w = c and c:FindFirstChildOfClass("Weld")
+	if not w then return nil end
+	local x = c:Clone()
+	x.CFrame = copia.CFrame * w.C0
+	limpo(x).Parent = m
+	return x
+end
+--- copia a mão e o antebraço do avatar (R15) ou o braço (R6), com a camisa ou o uniforme; lado = "Right" | "Left" -> modelo, está de luva?
 local function copiarBraco(ch, lado)
 	local mao = ch:FindFirstChild(lado .. "Hand") or ch:FindFirstChild(lado .. " Arm")
 	if not mao then return nil end
@@ -38,19 +50,24 @@ local function copiarBraco(ch, lado)
 	local h = mao:Clone()
 	local ante = ch:FindFirstChild(lado .. "LowerArm")
 	if ante then
+		local roupa = ch:FindFirstChild(LojaRegra.PASTA)
+		local D = roupa and roupa:FindFirstChild(lado .. "Hand") and M.LUVA.DOBRA[lado] or M.DOBRA
 		local a = ante:Clone()
 		local j, k = h:FindFirstChild(lado .. "WristRigAttachment"), a:FindFirstChild(lado .. "WristRigAttachment")
 		h.CFrame = CFrame.new()
-		a.CFrame = (j and j.CFrame or CFrame.new(0, h.Size.Y / 2, 0)) * CFrame.Angles(math.rad(M.DOBRA[1]), 0, math.rad(M.DOBRA[2]) * (lado == "Left" and 1 or -1)) * CFrame.new(0, -a.Size.Y * M.DOBRA[3], 0) * (k and k.CFrame:Inverse() or CFrame.new(0, a.Size.Y / 2, 0))
+		a.CFrame = (j and j.CFrame or CFrame.new(0, h.Size.Y / 2, 0)) * CFrame.Angles(math.rad(D[1]), 0, math.rad(D[2]) * (lado == "Left" and 1 or -1)) * CFrame.new(0, -a.Size.Y * D[3], -(D[4] or 0) * a.Size.Z) * (k and k.CFrame:Inverse() or CFrame.new(0, a.Size.Y / 2, 0))
 		limpo(a).Parent = m
 	else
 		h.CFrame = CFrame.new()
 	end
 	limpo(h).Parent = m
+	if m:FindFirstChild(lado .. "LowerArm") then casca(ch, lado .. "LowerArm", m[lado .. "LowerArm"], m) end
+	local luva = casca(ch, lado .. "Hand", h, m)
 	m.PrimaryPart = h
 	h.PivotOffset = CFrame.new(0, -h.Size.Y / 2, 0) * CFrame.Angles(ante and 0 or -math.rad(M.DOBRA[1]), 0, 0) -- gira pela ponta dos dedos; braço de uma peça só (R6) desce inteiro
-	m:ScaleTo(math.clamp(M.LARGURA / math.max(0.2, h.Size.X), 0.2, 1.6))
-	return m
+	if luva then h.PivotOffset = CFrame.new((h.CFrame:Inverse() * luva.CFrame * luva.Punho.CFrame).Position) end -- a luva gira pelo que ela segura
+	m:ScaleTo(luva and M.LUVA.LARGURA / luva.Size.X or math.clamp(M.LARGURA / math.max(0.2, h.Size.X), 0.2, 1.6))
+	return m, luva ~= nil
 end
 
 local DA_LOJA = { Lanterna = { "lanterna", "LanternaEspecial" }, Megafone = { "vip", "MegafoneVip" } }
@@ -116,13 +133,23 @@ local function montar()
 	pegarItens()
 end
 
+--- { lugar, { inclina, vira, rola } }: rola em volta do que segura, depois inclina
+local function pega(x)
+	local p, g = x[1], x[2]
+	return CFrame.new(p[1], p[2], p[3]) * CFrame.Angles(0, 0, math.rad(g[3])) * CFrame.Angles(math.rad(g[1]), math.rad(g[2]), 0)
+end
 --- o avatar chegou ou trocou de roupa: refaz o braço
 function PP.vestir()
 	local ch = eu.Character
 	for _, b in ipairs({ braco or false, bracoE or false }) do if b then b:Destroy() end end
 	braco, bracoE = nil, nil
 	if ch then
-		braco, bracoE = copiarBraco(ch, "Right"), copiarBraco(ch, "Left")
+		local d, e
+		braco, d = copiarBraco(ch, "Right")
+		bracoE, e = copiarBraco(ch, "Left")
+		table.clear(jeito)
+		if braco then jeito[braco] = pega(d and M.LUVA.LANTERNA or M.PALMA.LANTERNA) end
+		if bracoE then jeito[bracoE] = pega(e and M.LUVA.MEGAFONE or M.PALMA.MEGAFONE) end
 		if braco then braco.Parent = vm end
 		if bracoE and mega and mega.Parent then bracoE.Parent = vm end
 	end
@@ -181,7 +208,7 @@ function PP.passo(dt)
 	local pos = V3(M.POS[1] + bob.X * 1.6 + M.GUARDADA[1] * s, M.POS[2] + bob.Y * 1.3 + M.GUARDADA[2] * s - rec * 0.14 - corre * 0.06, M.POS[3] + M.GUARDADA[3] * s + rec * 0.75)
 	local base = cf * atraso * CFrame.new(pos) * CFrame.Angles(rec * 0.55 - s * 0.7 - corre * 0.12, 0.05 + rec * 0.15, corre * 0.12)
 	if lanterna then lanterna:PivotTo(base * CFrame.new(0, -0.08, -0.15)) end
-	if braco then braco:PivotTo(base * CFrame.new(0.02, -0.05, 0.1) * CFrame.Angles(math.rad(90), 0, 0)) end
+	if braco then braco:PivotTo(base * jeito[braco]) end
 	-- a outra mão: o megafone sobe do lado esquerdo e treme um pouco com a voz
 	if mega then
 		local sobeM = PP.sobeMega > 0.02
@@ -195,7 +222,7 @@ function PP.passo(dt)
 			local onde = V3(MM.POS[1] - bob.X * 1.4 + MM.GUARDADA[1] * x + math.sin(t * 71) * treme, MM.POS[2] + bob.Y * 1.2 + MM.GUARDADA[2] * x - rec * 0.1 - corre * 0.05 + math.sin(t * 93) * treme, MM.POS[3] + MM.GUARDADA[3] * x + rec * 0.6)
 			local b = cf * atraso * CFrame.new(onde) * CFrame.Angles(math.rad(G[1]) + rec * 0.3 - x * 0.6, math.rad(G[2]), math.rad(G[3]) - corre * 0.1)
 			mega:PivotTo(b * CFrame.new(0, -0.45 * MM.TAM, -0.5 * MM.TAM)) -- o cabo fica na palma
-			if bracoE then bracoE:PivotTo(b * CFrame.new(0, 0, -0.1) * CFrame.Angles(math.rad(90), 0, 0)) end
+			if bracoE then bracoE:PivotTo(b * jeito[bracoE]) end
 			if led then PP.acenderLed(led, forca) end
 		end
 	end
@@ -230,7 +257,16 @@ function PP.iniciar()
 		antes, antesM = a, b
 		pegarItens()
 	end)
-	eu.CharacterAdded:Connect(function() task.delay(1, PP.vestir) end)
+	local function seguir(ch) -- pôs ou tirou o uniforme no meio do jogo: outra mão
+		local function mudou(c) if c.Name == LojaRegra.PASTA then task.delay(0.2, PP.vestir) end end
+		ch.ChildAdded:Connect(mudou)
+		ch.ChildRemoved:Connect(mudou)
+	end
+	if eu.Character then seguir(eu.Character) end
+	eu.CharacterAdded:Connect(function(ch)
+		seguir(ch)
+		task.delay(1, PP.vestir)
+	end)
 	eu.CharacterAppearanceLoaded:Connect(function() task.delay(0.2, PP.vestir) end)
 	RunService:BindToRenderStep("FacelessMao", Enum.RenderPriority.Camera.Value + 2, PP.passo)
 end

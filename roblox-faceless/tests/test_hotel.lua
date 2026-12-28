@@ -49,7 +49,9 @@ for k, d in pairs(LuzDados) do
 	for _, x in ipairs(Kit[k] and Kit[k].partes or {}) do if x == d.parte or (d.parte == "Tela" and x:sub(1, 4) == "Tela") then ok = true end end
 	check(ok or d.montada, "luz de peça do kit: " .. k .. "/" .. d.parte)
 end
-for k in pairs(Materiais.materiais) do check(Acab.NATIVOS[k] ~= nil, "material da biblioteca tem reserva nativa: " .. k) end
+for k in pairs(Materiais.materiais) do -- a pintura de um uniforme (uni_*) só existe na malha dele: nenhum bloco do hotel a usa
+	check(Acab.NATIVOS[k] ~= nil or k:sub(1, 4) == "uni_", "material da biblioteca tem reserva nativa: " .. k)
+end
 -- 3. articulações: porta abre para +Z (para dentro), guarda-roupa abre para -Z (para fora), gaveta desliza
 local f = Art.cf(Art.DEFS.porta_quarto.Folha, 1) * Vector3.new(-2.35, 4, 0)
 check(f.Z > 4 and near(Art.cf(Art.DEFS.porta_quarto.Folha, 0).Position.Magnitude, 0, 1e-4), "folha da porta abre para dentro (z " .. string.format("%.1f", f.Z) .. ")")

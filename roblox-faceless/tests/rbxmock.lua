@@ -237,7 +237,8 @@ local BASEPART = { Part = true, WedgePart = true, CornerWedgePart = true, MeshPa
 local EVENTS = { Triggered = true, Changed = true, OnServerEvent = true, Event = true, PlayerAdded = true, PlayerRemoving = true, Heartbeat = true, Touched = true, ChildAdded = true, CharacterAdded = true, Completed = true,
 	OnClientEvent = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true, MouseEnter = true, MouseLeave = true, InputBegan = true, InputEnded = true, InputChanged = true,
 	TouchPinch = true, RenderStepped = true, Stepped = true, DescendantAdded = true, DescendantRemoving = true, Seated = true, Activated = true, Ended = true, FocusLost = true, AncestryChanged = true, ChildRemoved = true, Died = true,
-	PromptGamePassPurchaseFinished = true, TouchStarted = true, TouchMoved = true, TouchEnded = true, LastInputTypeChanged = true, WindowFocusReleased = true, MenuOpened = true }
+	PromptGamePassPurchaseFinished = true, TouchStarted = true, TouchMoved = true, TouchEnded = true, LastInputTypeChanged = true, WindowFocusReleased = true, MenuOpened = true, Destroying = true }
+local ESCUTA = {} -- sinais que descem pela árvore: só custam depois que alguém liga o primeiro
 local Inst = {}
 local ALL = {}
 --- ("a|b"):split("|") do Luau
@@ -261,6 +262,7 @@ local function isA(o, c)
 	if c == "GuiObject" then return ({ Frame = 1, TextLabel = 1, TextButton = 1, TextBox = 1, ScrollingFrame = 1, ViewportFrame = 1, ImageLabel = 1, ImageButton = 1 })[o.ClassName] ~= nil end
 	if c == "PostEffect" then return ({ BloomEffect = 1, SunRaysEffect = 1, ColorCorrectionEffect = 1, DepthOfFieldEffect = 1, BlurEffect = 1 })[o.ClassName] ~= nil end
 	if c == "Light" then return ({ PointLight = 1, SpotLight = 1, SurfaceLight = 1 })[o.ClassName] ~= nil end
+	if c == "Accoutrement" then return o.ClassName == "Accessory" or o.ClassName == "Hat" end
 	if c == "GuiButton" then return o.ClassName == "TextButton" or o.ClassName == "ImageButton" end
 	if c == "JointInstance" then return ({ Weld = 1, Motor6D = 1, ManualWeld = 1, Snap = 1, Glue = 1 })[o.ClassName] ~= nil end
 	if c == "Model" then return o.ClassName == "Model" or o.ClassName == "WorldModel" end
@@ -280,7 +282,7 @@ meta.__index = function(o, k)
 	end
 	if raw[k] ~= nil then return raw[k] end
 	if Inst[k] then return Inst[k] end
-	if EVENTS[k] then local s = signal() raw[k] = s return s end
+	if EVENTS[k] then local s = signal() raw[k] = s if k == "AncestryChanged" or k == "Destroying" then ESCUTA[k] = true end return s end
 	-- like Roblox: obj.ChildName
 	for _, c in ipairs(rawget(o, "_c")) do if c.Name == k then return c end end
 	-- reading a member that does not exist errors in Roblox too (unless a child has that name)
@@ -361,6 +363,12 @@ VALID = {
 		.. "BodyTypeScale DepthScale HeadScale HeightScale ProportionScale WidthScale "
 		.. "ClimbAnimation FallAnimation IdleAnimation JumpAnimation MoodAnimation RunAnimation SwimAnimation WalkAnimation"),
 }
+--- o sinal em o e em tudo dentro dele, como o Roblox faz quando a árvore se move ou é destruída
+function linhagem(o, sinal, ...)
+	local s = rawget(o, "_p")[sinal]
+	if s then FIRE(s, ...) end
+	for _, c in ipairs({ table.unpack(rawget(o, "_c")) }) do linhagem(c, sinal, ...) end
+end
 --- avisa cada ancestral que escuta (só quem ligou o sinal paga por isso)
 local function descendente(pai, o, sinal)
 	while pai do
@@ -397,12 +405,17 @@ meta.__newindex = function(o, k, v)
 			descendente(old, o, "DescendantRemoving")
 			local ch = rawget(old, "_c")
 			for i, c in ipairs(ch) do if c == o then table.remove(ch, i) break end end
+			local s = rawget(old, "_p").ChildRemoved
+			if s then FIRE(s, o) end
 		end
 		raw.Parent = v
 		if v then
 			table.insert(rawget(v, "_c"), o)
+			local s = rawget(v, "_p").ChildAdded
+			if s then FIRE(s, o) end
 			descendente(v, o, "DescendantAdded")
 		end
+		if ESCUTA.AncestryChanged then linhagem(o, "AncestryChanged", o, v) end
 		return
 	end
 	-- the real engine rejects wrong types: catch them here too
@@ -481,7 +494,10 @@ function Inst.SetAttribute(o, k, v) rawget(o, "_p")._attrs[k] = v end
 function Inst.GetAttribute(o, k) return rawget(o, "_p")._attrs[k] end
 function Inst.GetPropertyChangedSignal(o, k) local raw = rawget(o, "_p") raw["_pc_" .. k] = raw["_pc_" .. k] or signal() return raw["_pc_" .. k] end
 function Inst.GetAttributeChangedSignal(o, k) local raw = rawget(o, "_p") raw["_ac_" .. k] = raw["_ac_" .. k] or signal() return raw["_ac_" .. k] end
-function Inst.Destroy(o) o.Parent = nil end
+function Inst.Destroy(o)
+	if ESCUTA.Destroying then linhagem(o, "Destroying") end
+	o.Parent = nil
+end
 function Inst.ClearAllChildren(o) for _, c in ipairs(o:GetChildren()) do c.Parent = nil end end
 local REFS = { "PrimaryPart", "Part0", "Part1", "Adornee", "Attachment0", "Attachment1" }
 function Inst.Clone(o, mapa)
@@ -729,6 +745,10 @@ end
 function Inst.CollisionGroupsAreCollidable(_, a, b) return not separados[a .. "|" .. b] end
 function Inst.GetAttributeChangedSignal(o, k) local raw = rawget(o, "_p") raw["_ac_" .. k] = raw["_ac_" .. k] or (function() local sg = { handlers = {} } function sg:Connect(f) return conectar(self, f) end return sg end)() return raw["_ac_" .. k] end
 function Inst.Emit() end
+function Inst.AddAccessory(o, a) -- Humanoid: veste no personagem e solda no anexo de mesmo nome, como o Roblox
+	assert(o.ClassName == "Humanoid" and (a.ClassName == "Accessory" or a.ClassName == "Hat"), "AddAccessory: Humanoid:AddAccessory(acessório)")
+	a.Parent = o.Parent
+end
 function Inst.ScaleTo() end
 function Inst.ScaleTo(o, f)
 	local pv = o:GetPivot()
@@ -738,6 +758,8 @@ function Inst.ScaleTo(o, f)
 			p.Size = p.Size * f
 			p.CFrame = pv * cf(rel.p * f, rel.m)
 			if p.PivotOffset then p.PivotOffset = cf(p.PivotOffset.p * f, p.PivotOffset.m) end
+		elseif isA(p, "Attachment") and p.CFrame then -- os anexos encolhem junto, como no Roblox
+			p.CFrame = cf(p.CFrame.p * f, p.CFrame.m)
 		end
 	end
 end

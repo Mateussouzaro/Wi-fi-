@@ -325,6 +325,7 @@
   "ViewportFrame",
   "VoiceChatService",
   "WedgePart",
+  "Weld",
   "WeldConstraint",
   "Wire",
   "WorldModel"

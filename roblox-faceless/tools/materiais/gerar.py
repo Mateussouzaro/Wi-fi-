@@ -820,5 +820,7 @@ if __name__ == "__main__":
         feito = dict(pool.imap_unordered(faz, alvo))
     velho = json.load(open(rec)) if os.path.exists(rec) else {}
     velho.update(feito)
-    json.dump({k: velho[k] for k in MATERIAIS if k in velho}, open(rec, "w"), indent=1, ensure_ascii=False)
+    fica = {k: velho[k] for k in MATERIAIS if k in velho}
+    fica.update({k: v for k, v in velho.items() if k.startswith("uni_")})  # os uniformes são pintados por tools/modelagem/kit_uniformes.py
+    json.dump(fica, open(rec, "w"), indent=1, ensure_ascii=False)
     print(len(feito), "materiais ->", SAIDA)

@@ -122,11 +122,12 @@ function Imitacao.lugar(vitima, pontos, C, linha)
 end
 
 --- ctx = { agora, rng, spawn, alvos(), porId(id), pontos = { Vector3 }, pasta, linha(a, b), enviar(id, ev), provocar(), quieto() (a etapa do saguão está no ar),
----   corpo(plr) (testes) }
+---   vestir(plr, figura), corpo(plr) (testes) }
 function Imitacao.criar(ctx)
 	local C = Config.IMITACAO
 	local S = { ativa = nil, proxima = ctx.agora() + C.PAUSA, diag = { vezes = 0, descobertas = 0, falhas = 0 } }
 	local corpo = ctx.corpo or Imitacao.corpo
+	local vestir = ctx.vestir or function() return false end
 	local function falar() ctx.enviar(S.ativa.vitima, { tipo = "imitacao", id = S.ativa.copia, i = S.ativa.frase }) end
 	function S.sumir(motivo)
 		local a = S.ativa
@@ -146,6 +147,7 @@ function Imitacao.criar(ctx)
 			S.diag.falhas = S.diag.falhas + 1
 			return false
 		end
+		vestir(plr, m) -- com o uniforme do colega, se ele estiver de uniforme
 		Imitacao.figura(m, ponto, vitima.pos)
 		m.Name = "Imitacao"
 		S.ativa = { modelo = m, vitima = vitima.id, copia = copia.id, ponto = ponto, ate = ctx.agora() + C.DUR, fala = ctx.agora() + C.REPETE, frase = math.floor(ctx.rng() * FRASES) + 1 }

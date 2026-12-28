@@ -25,6 +25,9 @@ function P.pose(nome, t, vel)
 	if nome == "lanterna" then return { juntas = { RightShoulder = g(70), RightElbow = g(16) } } end
 	if nome == "megafone" then return { juntas = { LeftShoulder = g(57, -47, 33), LeftElbow = g(90) } } end -- a mão esquerda perto da boca; o resto do caminho até o cabo é de P.alcancar
 	if nome == "lanterna_e" then return { juntas = { LeftShoulder = g(70), LeftElbow = g(16) } } end -- o reflexo segura na outra mão
+	-- de uniforme a mão é fechada: por cima de "lanterna", o antebraço desce e o pulso dobra até o cabo caber no punho
+	if nome == "luva" then return { juntas = { RightShoulder = g(-32), RightElbow = g(6), RightWrist = g(-35) } } end
+	if nome == "luva_e" then return { juntas = { LeftShoulder = g(-32), LeftElbow = g(6), LeftWrist = g(-35) } } end
 	-- figuras de pé (reflexos e a imitação) não têm a animação do Roblox: respiram por aqui
 	if nome == "parado" then
 		local r = math.sin((t or 0) * 1.7)
@@ -73,7 +76,7 @@ function P.alcancar(base, braco, mao, alvo, polo)
 	return base.Rotation:Inverse() * r1, r1:Inverse() * r2
 end
 
-P.ORDEM = { "parado", "agachado", "engatinha", "lanterna", "lanterna_e", "megafone", "torto", "revelado", "deitado", "caido" }
+P.ORDEM = { "parado", "agachado", "engatinha", "lanterna", "lanterna_e", "luva", "luva_e", "megafone", "torto", "revelado", "deitado", "caido" }
 --- soma as poses de uma pessoa: pesos = { nome = 0..1 }, atual(junta) = o que a animação pôs (nil = o corpo não tem essa junta),
 --- quadril = HipHeight -> { junta = CFrame }
 function P.somar(pesos, atual, t, vel, quadril)

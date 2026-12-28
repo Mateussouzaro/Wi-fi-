@@ -285,7 +285,7 @@ tela("lobby-cabine", function() hall({ 501, 602, 603 }) end)
 local Config, Ids = require(SHARED.Config), require(SHARED.Ids)
 local Vitrine, Compras, Socorro, Radar = CLI("Vitrine"), CLI("Compras"), CLI("Socorro"), CLI("Radar")
 local PRODUTOS = {}
-for i, chave in ipairs(Config.LOJA.ORDEM) do if chave ~= "megafone" and chave ~= "skins" then PRODUTOS[chave] = 9000 + i end end
+for i, chave in ipairs(Config.LOJA.ORDEM) do if chave ~= "megafone" then PRODUTOS[chave] = 9000 + i end end
 rawset(game:GetService("MarketplaceService"), "GetProductInfoAsync", function() error("sem rede") end)
 Vitrine.iniciar()
 Radar.iniciar()
@@ -302,7 +302,8 @@ local function comLoja(fn, o)
 			for k in pairs(o and o.at or {}) do EU:SetAttribute(k, nil) end
 			Compras.fase, Compras.chave = nil, nil
 			Socorro.passo()
-			Paineis.fechar("loja")
+			CLI("Paineis").fechar()
+			CLI("Estado").config.pele = "propria"
 		end
 	end
 end
@@ -319,7 +320,20 @@ tela("loja-menu", comLoja(function() noLobby() Menus.principal() Menus.loja(true
 tela("loja-pausa", comLoja(comHud(function() Menus.pausa() end)))
 tela("loja-inicio", comLoja(function() noLobby() Menus.principal() end))
 tela("loja-hall", comLoja(function() hall({}) Hud.aviso(Estado.L("loja_guardado", { item = Estado.L("lj_pilhas3"), n = 6 }), 6) end))
-for _, chave in ipairs(Config.LOJA.ORDEM) do if chave ~= "skins" then tela("en-loja-" .. chave, comLoja(emIngles(comHud(function() Menus.loja(nil, chave) end)), { at = { Admin = true, Fichas = 164 } }), { so = SO }) end end
+for _, chave in ipairs(Config.LOJA.ORDEM) do tela("en-loja-" .. chave, comLoja(emIngles(comHud(function() Menus.loja(nil, chave) end)), { at = { Admin = true, Fichas = 164 } }), { so = SO }) end
+-- os uniformes: a ficha antes e depois da compra, a do VIP já comprado e o guarda-roupa (sem nada, com tudo, só VIP, em inglês, por cima do menu)
+local function roupas(volta, item) -- a foto do próprio avatar é do Roblox: aqui fica o desenho, como no aparelho até ela chegar
+	Vitrine.roupas(volta, item)
+	local im = PG.Paineis:FindFirstChild("Traje_propria", true):FindFirstChild("Foto", true)
+	rawget(im, "_p").IsLoaded = false
+	FIRE(im:GetPropertyChangedSignal("IsLoaded"))
+end
+tela("loja-uniformes", comLoja(comHud(function() Menus.loja(nil, "skins") end), { at = { Admin = true } }))
+tela("loja-uniformes-seu", comLoja(comHud(function() Menus.loja(nil, "skins") end), { at = { Itens = "skins" } }), { so = SO })
+tela("roupas-nada", comLoja(comHud(function() roupas(nil, "skins") end)))
+tela("roupas-tudo", comLoja(comHud(function() CLI("Estado").config.pele = "zelador" roupas(nil, "skins") end), { at = { Itens = "skins,vip" } }))
+tela("roupas-vip", comLoja(function() noLobby() Menus.principal() CLI("Estado").config.pele = "honra" roupas(function() end, "vip") end, { at = { Itens = "vip" } }), { so = SO })
+tela("en-roupas", comLoja(emIngles(comHud(function() roupas(nil, "skins") end)), { at = { Itens = "vip" } }), { so = SO })
 local function caido(o)
 	return comHud(function()
 		local r = Estado.resumo.rodada

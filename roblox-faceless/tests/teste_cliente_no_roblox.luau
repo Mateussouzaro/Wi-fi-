@@ -881,6 +881,49 @@ parte("loja", function() -- o que se comprou, com os modelos e as telas do motor
 	caio:SetAttribute("Itens", nil)
 	jogar(0.5)
 	check("sem os itens volta tudo ao comum", PG.Hud:FindFirstChild("Radar") == nil and PP.molde(EU, "Lanterna").Name == "Lanterna" and PP._partes().luz.Range == Config.LANTERNA.ALCANCE)
+	-- uniforme: as minhas mãos e mangas em primeira pessoa e a lanterna do colega por dentro do punho
+	local U, molde, PASTA = require(Mods.Uniformes), require(Mods.Modelos).molde, require(Shared.LojaRegra).PASTA
+	local maus = {}
+	EU:SetAttribute("Megafone", true)
+	for _, pele in ipairs({ "mensageiro", "governanta", "zelador", "gerente", "honra" }) do
+		if not U.vestir(EU.Character, pele, molde("uni_" .. pele)) then table.insert(maus, pele .. " não veste") end
+		olharLivre()
+		jogar(1.2)
+		local p = PP._partes()
+		for lado, q in pairs({ Right = { p.braco, p.lanterna }, Left = { p.bracoE, p.mega } }) do
+			local n, luva = 0, nil
+			for _, x in ipairs(q[1] and q[1]:GetChildren() or {}) do
+				if x:IsA("MeshPart") and x:FindFirstChildOfClass("SurfaceAppearance") and x.Transparency == 0 and x.LocalTransparencyModifier == 0 then n += 1 end
+				if x:FindFirstChild("Punho") then luva = x end
+			end
+			if n ~= 2 or not luva or q[1].Parent ~= p.vm or q[1].PrimaryPart.Transparency ~= 1 then
+				table.insert(maus, string.format("%s %s: %d partes", pele, lado, n))
+			else
+				local d = math.huge -- o que ela segura passa por dentro da mão fechada
+				for _, x in ipairs(q[2]:GetDescendants()) do
+					if x:IsA("BasePart") then
+						local o, h = x.CFrame:PointToObjectSpace(luva.Punho.WorldPosition), x.Size / 2
+						d = math.min(d, Vector3.new(math.max(0, math.abs(o.X) - h.X), math.max(0, math.abs(o.Y) - h.Y), math.max(0, math.abs(o.Z) - h.Z)).Magnitude)
+					end
+				end
+				if d > 0.06 or math.abs(luva.Size.X - Config.MAO.LUVA.LARGURA) > 0.01 then table.insert(maus, string.format("%s %s: mão a %.2f, luva de %.2f", pele, lado, d, luva.Size.X)) end
+			end
+		end
+	end
+	check("as minhas mãos aparecem de uniforme, segurando a lanterna e o megafone", #maus == 0, table.concat(maus, "; "):sub(1, 400))
+	EU:SetAttribute("Megafone", nil)
+	U.vestir(EU.Character, "propria")
+	jogar(0.6)
+	check("sem ele volta a minha mão", PP._partes().braco.PrimaryPart.Transparency == 0 and not EU.Character:FindFirstChild(PASTA))
+	U.vestir(caio.Character, "zelador", molde("uni_zelador"))
+	caio:SetAttribute("Lanterna", true)
+	jogar(1.2)
+	dele = Corpos._corpos[caio]
+	local punho = caio.Character[PASTA].RightHand.Punho.WorldCFrame
+	local cabo = dele.lanterna:GetPivot():PointToObjectSpace(punho.Position)
+	check("o colega de luva segura a lanterna pelo cabo", (dele.pesos.luva or 0) > 0.95 and Vector2.new(cabo.X, cabo.Y).Magnitude < 0.35 and math.abs(cabo.Z) < 0.6, string.format("%s, a %.2f do eixo e %.2f ao longo", tostring(dele.pesos.luva), Vector2.new(cabo.X, cabo.Y).Magnitude, cabo.Z))
+	U.vestir(caio.Character, "propria")
+	jogar(0.4)
 	H.ctx.monstro.passo = passo
 	limpo("loja no aparelho")
 end)
@@ -910,6 +953,16 @@ parte("telas", function()
 		Hud.megafone(false)
 		tela("pausa", function() Menus.pausa() end, "pausa")
 		for _, k in ipairs(Config.LOJA.ORDEM) do if k == "megafone" or require(Shared.Ids).produtos[k] then tela("loja " .. k, function() Menus.loja(nil, k) end, "loja") end end
+		for _, itens in ipairs({ "", "skins,vip" }) do
+			tela("guarda-roupa " .. itens, function()
+				EU:SetAttribute("Itens", itens)
+				CLI("Vitrine").roupas(nil, "skins")
+				local n = 0
+				for _, x in ipairs(PG.Paineis.guarda_roupa:GetChildren()) do if x.Name:find("^Traje_") then n += 1 end end
+				if n ~= 6 then error(n .. " trajes") end
+			end, "guarda_roupa")
+		end
+		EU:SetAttribute("Itens", "")
 		tela("config", function() Menus.config() end, "config")
 		tela("ajuda", function() Menus.ajuda() end, "ajuda")
 		tela("arquivo", function() Menus.arquivo() end, "arquivo")
@@ -1120,4 +1173,4 @@ parte("fuga", function()
 	check("servidor sem erro", #d.erros == 0, d.erros[1])
 end)
 
-return concluir(101)
+return concluir(104)

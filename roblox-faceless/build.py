@@ -226,8 +226,8 @@ SERVICE_PROPS = {
                  '<token name="StreamingIntegrityMode">3</token>',  # o aparelho espera o piso chegar em vez de deixar o corpo cair
     # luz: o arquivo do lugar define a tecnologia; a noite (lua, névoa, cores) é do Modules/Ambiente em tempo de execução
     "Lighting": '<token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool>',
-    # primeira pessoa travada (CameraMode 1); o lobby devolve a câmera livre por jogador
-    "StarterPlayer": '<token name="CameraMode">1</token><float name="CameraMaxZoomDistance">0.5</float>',
+    # corpo R15 para todos (poses e uniformes dependem dos 15 membros); primeira pessoa travada (CameraMode 1), que o lobby devolve livre por jogador
+    "StarterPlayer": '<token name="GameSettingsAvatar">1</token><token name="CameraMode">1</token><float name="CameraMaxZoomDistance">0.5</float>',
     # voz pela API de áudio nova: cria o AudioDeviceInput de cada jogador com voz (só intensidade é lida, no cliente)
     "VoiceChatService": '<token name="UseAudioApi">2</token>',
 }
@@ -332,7 +332,7 @@ def itens_kit():
             _, material, tom = (q["nome"].split("__") + ["", ""])[:3]
             m = mats.get(material)
             tom = int(tom, 16) if tom else 0xFFFFFF
-            base, var, cor = (MATERIAL[m["base"]], m["nome"], tom) if m else (MATERIAL["SmoothPlastic"], "", 0xC8BEAA)
+            base, var, cor = (MATERIAL[m["base"]], "" if material.startswith("uni_") else m["nome"], tom) if m else (MATERIAL["SmoothPlastic"], "", 0xC8BEAA)
             x, y, z = q["pos"]
             tela = (imagens.get(chave) or imagens.get(chave[:-2])) if q["nome"] == "Tela" else None  # a pintura do quadro
             filhos += item("MeshPart", q["nome"],
@@ -361,7 +361,7 @@ def itens_materiais():
     mats = ler_materiais()["materiais"]
     var = "".join(item("MaterialVariant", m["nome"], f'<token name="BaseMaterial">{MATERIAL[m["base"]]}</token>'
                        f'<float name="StudsPerTile">{float(m.get("studs") or 5)}</float>'
-                       f'<token name="MaterialPattern">{1 if m.get("padrao") == "Organic" else 0}</token>' + mapas(m)) for m in mats.values())
+                       f'<token name="MaterialPattern">{1 if m.get("padrao") == "Organic" else 0}</token>' + mapas(m)) for k, m in mats.items() if not k.startswith("uni_"))  # a pintura de um uniforme só serve à malha dele
     return var
 
 

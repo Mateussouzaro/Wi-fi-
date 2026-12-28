@@ -38,7 +38,7 @@ def bl(p):
 
 
 def le(arq):
-    d = {k: [] for k in "AKPDLI"}
+    d = {k: [] for k in "AKPDLIMC"}
     for ln in open(arq, encoding="utf-8"):
         f = ln.rstrip("\n").split("\t")
         if f[0] in d:
@@ -141,6 +141,21 @@ def monta(d, acesa):
                 o.material_slots[0].link = "OBJECT"
                 o.material_slots[0].material = V.material("luz", None, False, V.linear(vidro), 1.6 if chave == "janela" else 9.0) if viva else V.material("porcelana")
                 o.visible_diffuse = o.visible_shadow = False
+    for chave, parte, tam, mt in d["M"]:  # uma peça solta do kit em outra medida: as cascas dos uniformes (foto_uniforme.lua)
+        sx, sy, sz = map(float, tam.split())
+        for p, m, me in pecas(chave, "-", "-"):
+            if p != parte:
+                continue
+            v = [[q.co[i] for q in me.vertices] for i in range(3)]
+            lo, hi = Vector([min(x) for x in v]), Vector([max(x) for x in v])
+            o = bpy.data.objects.new(chave + ":" + parte, me)
+            o.matrix_world = matriz(mt) @ Matrix.Diagonal((sx / (hi.x - lo.x), sz / (hi.y - lo.y), sy / (hi.z - lo.z), 1)) @ Matrix.Translation(-(lo + hi) / 2)
+            S.collection.objects.link(o)
+    for _, tam, mt in d.get("C", []):  # a cabeça de quem está de uniforme: manequim de louça (no jogo é a da pessoa)
+        import numpy as np
+        import uniformes_retratos as R
+        q = np.array([float(v) for v in mt.split()])
+        R.porcelana(np.array([float(v) for v in tam.split()]), q[3:].reshape(3, 3).T, q[:3], S)
     sem = set()
     for forma, tam, mt, variante, material, cor, transp, nome, sala in d["P"]:
         chave = nomes.get(variante)

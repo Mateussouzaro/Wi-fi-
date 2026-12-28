@@ -131,6 +131,17 @@ parte("loja", function() -- achados e perdidos: a bandeja com as peças de verda
 	check("a bandeja responde ao toque", prompt ~= nil and prompt.Enabled and prompt.MaxActivationDistance == 8 and prompt:GetAttribute("Objeto") == "achados")
 	check("e a loja está aberta neste servidor", H.ctx.loja.aberta == true and H.ctx.loja.vende("radar") and not H.ctx.loja.vende("megafone"))
 	check("o megafone dourado vai para todo aparelho", RS.Moldes:FindFirstChild("MegafoneVip") ~= nil and #RS.Moldes.MegafoneVip:GetChildren() >= 6)
+	-- os uniformes também vestem no saguão, num corpo do Roblox
+	local corpo = game:GetService("Players"):CreateHumanoidModelFromDescriptionAsync(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	corpo.HumanoidRootPart.Anchored = true
+	corpo.Parent = workspace
+	local semRoupa = {}
+	for _, pele in ipairs({ "mensageiro", "governanta", "zelador", "gerente", "honra" }) do
+		local molde = require(Mods.Modelos).molde("uni_" .. pele)
+		if not (molde and require(Mods.Uniformes).vestir(corpo, pele, molde) and corpo:FindFirstChild("Uniforme") and #corpo.Uniforme:GetChildren() >= 14) then table.insert(semRoupa, pele) end
+	end
+	check("os uniformes vestem no saguão", #semRoupa == 0 and H.ctx.loja.vende("skins"), table.concat(semRoupa, ", "))
+	corpo:Destroy()
 	quieto("loja no saguão sem erro nem aviso")
 end)
 
@@ -144,4 +155,4 @@ parte("admin", function() -- no saguão o corpo dele só vem quando entra um adm
 	quieto("susto no saguão sem erro nem aviso")
 end)
 
-return concluir(38)
+return concluir(39)

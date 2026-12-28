@@ -735,6 +735,86 @@
     40,
     11
    ]
+  },
+  "uni_mensageiro": {
+   "nome": "FL_UniMensageiro",
+   "base": "Fabric",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 78581670175367,
+   "normal": 102440100559525,
+   "rugosidade": 124067562097709,
+   "metal": 85584662896103,
+   "alfa": false,
+   "tom": [
+    72,
+    40,
+    43
+   ]
+  },
+  "uni_governanta": {
+   "nome": "FL_UniGovernanta",
+   "base": "Fabric",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 72927445837245,
+   "normal": 134744220284722,
+   "rugosidade": 127024665669277,
+   "metal": 138699022864339,
+   "alfa": false,
+   "tom": [
+    98,
+    98,
+    91
+   ]
+  },
+  "uni_zelador": {
+   "nome": "FL_UniZelador",
+   "base": "Fabric",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 88142611860497,
+   "normal": 107696926932580,
+   "rugosidade": 118688772795186,
+   "metal": 124326984145642,
+   "alfa": false,
+   "tom": [
+    64,
+    70,
+    79
+   ]
+  },
+  "uni_gerente": {
+   "nome": "FL_UniGerente",
+   "base": "Fabric",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 103903440500789,
+   "normal": 135034290820100,
+   "rugosidade": 122613450522643,
+   "metal": 133774185408091,
+   "alfa": false,
+   "tom": [
+    88,
+    86,
+    81
+   ]
+  },
+  "uni_honra": {
+   "nome": "FL_UniHonra",
+   "base": "Fabric",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 111257303187142,
+   "normal": 132408497947936,
+   "rugosidade": 83504818881062,
+   "metal": 75365566930944,
+   "alfa": false,
+   "tom": [
+    85,
+    92,
+    76
+   ]
   }
  },
  "decalques": {

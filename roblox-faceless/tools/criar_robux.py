@@ -20,12 +20,12 @@ NOMES = {  # chave -> nome na janela de compra do Roblox, descrição
     "lanterna": ("Lanterna especial", "Luz mais branca, mais forte e de alcance maior, e a pilha dura mais. Vale para sempre."),
     "corrida": ("Corrida aprimorada", "Você corre um pouco mais rápido, cansa menos e recupera o fôlego antes. Vale para sempre."),
     "renascer": ("Renascimentos infinitos", "Caiu? Você levanta sozinho depois de 8 segundos, quantas vezes precisar. Vale para sempre."),
-    "vip": ("VIP do Blackwood", "Fichas em dobro, uma pilha extra no começo da partida e o megafone dourado. Vale para sempre."),
-    "skins": ("Uniformes do hotel", "Quatro uniformes do Hotel Blackwood para o seu personagem. Vale para sempre."),
+    "vip": ("VIP do Blackwood", "Fichas em dobro, uma pilha extra no começo da partida, o megafone dourado e o traje de Hóspede de Honra. Vale para sempre."),
+    "skins": ("Uniformes do hotel", "Quatro uniformes de 1997 para o seu personagem: mensageiro, governanta, zelador e gerente. Muda só a aparência. Vale para sempre."),
     "renascer1": ("1 renascimento", "Levanta você na hora, uma vez. Fica guardado até usar."),
     "pilhas3": ("3 pilhas reserva", "Três pilhas para a lanterna. Ficam guardadas até usar."),
 }
-PRONTOS = ["radar", "lanterna", "corrida", "renascer", "vip", "renascer1", "pilhas3"]  # "skins" entra quando os uniformes estiverem no jogo
+PRONTOS = list(NOMES)
 
 
 def precos():

@@ -53,6 +53,12 @@ function Boot.iniciar(opts)
 	--- item da loja: esta pessoa tem?
 	function ctx.tem(plr, item) return ctx.loja ~= nil and ctx.loja.tem(plr, item) end
 	function ctx.itens(plr) return ctx.loja and ctx.loja.texto(plr) or "" end
+	--- a roupa que a pessoa escolheu, no corpo dela; figura = uma cópia dela (reflexo, imitação), vestida igual -> vestiu?
+	function ctx.vestir(plr, figura, denovo)
+		local ch, pele = figura or plr.Character, ctx.loja and ctx.loja.pele(plr) or "propria"
+		if not ch or (figura and pele == "propria") then return false end
+		return require(Mods.Uniformes).vestir(ch, pele, pele ~= "propria" and require(Mods.Modelos).molde("uni_" .. pele) or nil, { figura = figura ~= nil, denovo = denovo })
+	end
 
 	--- ponto de nascer de uma planta, na altura do corpo
 	function ctx.nascer(planta) return Vector3.new(require(Shared.Planta).ponto(planta.dados.NASCER[1])) + Vector3.new(0, 3, 0) end
@@ -100,12 +106,18 @@ function Boot.iniciar(opts)
 			plr.CharacterAdded:Connect(function()
 				task.wait(0.2) -- as partes do corpo chegam logo depois do sinal
 				chamar("personagem", S.personagem, plr)
+				chamar("roupa", ctx.vestir, plr, nil, true)
 			end)
-			if plr.Character then chamar("personagem", S.personagem, plr) end
+			plr.CharacterAppearanceLoaded:Connect(function() chamar("roupa", ctx.vestir, plr, nil, true) end) -- a aparência acabou de chegar: mede de novo
+			if plr.Character then
+				chamar("personagem", S.personagem, plr)
+				chamar("roupa", ctx.vestir, plr, nil, true)
+			end
 		end
 		ctx.passes = require(Mods.Passes).criar({ ids = require(Shared.Ids).passes, spawn = ctx.spawn, esperar = opts.esperar or task.wait, aoMudar = function(plr) if ctx.loja then ctx.loja.refazer(plr) end end })
 		ctx.loja = require(Mods.Loja).criar(ctx)
 		if ctx.Jogadores then ctx.loja.aoMudar = ctx.Jogadores.refazer end
+		ctx.loja.aoVestir = function(plr) chamar("roupa", ctx.vestir, plr) end
 		ctx.admin = require(Mods.Admin).criar(ctx)
 		ctx.megafone = require(Mods.Megafone).criar(ctx)
 		Players.PlayerAdded:Connect(entrou)
@@ -327,7 +339,7 @@ function Boot._partida(H, ctx, Mods)
 			tem = ctx.tem, oferta = function(plr) return ctx.loja ~= nil and (ctx.loja.vende("renascer1") or ctx.loja.saldo(plr, "renascer") > 0) end,
 			roteiro = function(r)
 				for k, v in pairs({ H = H.hotel, Portas = ctx.Portas, Luzes = ctx.Luzes, Jogadores = ctx.Jogadores, Monstro = ctx.monstro, Esconderijos = ctx.Esconderijos,
-					agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, agendar = ctx.agendar, jogadores = ctx.jogadores, chao = ctx.chao, linha = ctx.linha, corpo = opts.corpo, itens = ctx.itens,
+					agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, agendar = ctx.agendar, jogadores = ctx.jogadores, chao = ctx.chao, linha = ctx.linha, corpo = opts.corpo, itens = ctx.itens, vestir = ctx.vestir,
 					falhou = function(nome, erro) seguro(nome, error, erro) end }) do r[k] = v end
 				ctx.roteiro = ctx.Roteiro.criar(r)
 				return ctx.roteiro
@@ -346,7 +358,7 @@ function Boot._partida(H, ctx, Mods)
 		local Planta, pontos = require(game:GetService("ReplicatedStorage").Shared.Planta), {}
 		for _, n in ipairs(Planta.montar().dados.NOS) do table.insert(pontos, Vector3.new(Planta.ponto(n))) end
 		ctx.imitacao = require(Mods.Imitacao).criar({ agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, alvos = ctx.partida.alvos, porId = ctx.porId, pontos = pontos, pasta = H.hotel.pasta,
-			linha = ctx.linha, provocar = ctx.monstro.provocar, quieto = ctx.roteiro.quieto, corpo = opts.corpo, enviar = function(id, ev)
+			linha = ctx.linha, provocar = ctx.monstro.provocar, quieto = ctx.roteiro.quieto, corpo = opts.corpo, vestir = ctx.vestir, enviar = function(id, ev)
 				local p = ctx.porId(id)
 				if p then ctx.partida.enviar(p, ev) end
 			end })

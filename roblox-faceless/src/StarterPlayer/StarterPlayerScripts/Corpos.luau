@@ -11,6 +11,7 @@ local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Pose = require(Shared:WaitForChild("Pose"))
 local Planta = require(Shared:WaitForChild("Planta"))
+local LojaRegra = require(Shared:WaitForChild("LojaRegra"))
 local Estado = require(script.Parent:WaitForChild("Estado"))
 local Camera = require(script.Parent:WaitForChild("CameraControle"))
 local Som = require(script.Parent:WaitForChild("Som"))
@@ -55,6 +56,12 @@ local function pegar(plr)
 	return c
 end
 
+--- por onde a luva do uniforme segura (Modules/Uniformes) -> Attachment | nil se a mão for a da pessoa
+local function punho(ch, mao)
+	local roupa = ch and ch:FindFirstChild(LojaRegra.PASTA)
+	local luva = roupa and roupa:FindFirstChild(mao)
+	return luva and luva:FindFirstChild("Punho")
+end
 --- que poses valem para esta pessoa agora
 function C.poses(plr)
 	local e, r = plr:GetAttribute("Estado"), {}
@@ -68,7 +75,11 @@ function C.poses(plr)
 	end
 	if e == "caido" then r.caido = true elseif plr:GetAttribute("EscTipo") == "cama" then r.deitado = true elseif plr:GetAttribute("Duto") then r.engatinha = true else
 		if plr:GetAttribute("Agachado") then r.agachado = true end
-		if plr:GetAttribute("Lanterna") then r[plr:GetAttribute("Canhoto") and "lanterna_e" or "lanterna"] = true end
+		if plr:GetAttribute("Lanterna") then
+			local e = plr:GetAttribute("Canhoto")
+			r[e and "lanterna_e" or "lanterna"] = true
+			if punho(plr.Character, e and "LeftHand" or "RightHand") then r[e and "luva_e" or "luva"] = true end
+		end
 		if plr:GetAttribute("Megafone") then r.megafone = true end
 	end
 	return r
@@ -205,6 +216,8 @@ local function naMao(plr, c, campo, qual, tam)
 	return c[campo]
 end
 
+local LV = Config.MAO.LUVA
+local NA_LUVA = CFrame.Angles(math.rad(LV.COLEGA), 0, 0) * CFrame.new(-LV.CABO[1] * 0.75, -LV.CABO[2] * 0.75, -LV.CABO[3] * 0.75)
 --- lanterna na mão e feixe na direção do olhar
 local function iluminar(plr, c, dt)
 	local ligada = plr:GetAttribute("Lanterna") == true
@@ -219,7 +232,9 @@ local function iluminar(plr, c, dt)
 	if ligada and mao and not eFora and not meuEmPrimeira then
 		if naMao(plr, c, "lanterna", "Lanterna", 0.75) then
 			local LT = PP.numeros(plr)
-			c.lanterna:PivotTo(mao.CFrame * CFrame.new(0, -mao.Size.Y / 2, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, -0.2, -0.35))
+			local cf, de = mao.CFrame * CFrame.new(0, -mao.Size.Y / 2, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, -0.2, -0.35), punho(c.ch, mao.Name)
+			if de then cf = cf:Lerp(de.WorldCFrame * NA_LUVA, math.max(c.pesos.luva or 0, c.pesos.luva_e or 0)) end -- de luva passa por dentro do punho (de rastro na ventilação, não)
+			c.lanterna:PivotTo(cf)
 			for _, p in ipairs(c.lanterna:GetChildren()) do
 				if p.Name:sub(1, 8) == "LuzLente" then p.Material, p.Color = forca > 0.3 and Enum.Material.Neon or Enum.Material.Glass, Color3.fromRGB(LT.COR[1], LT.COR[2], LT.COR[3]) end
 			end

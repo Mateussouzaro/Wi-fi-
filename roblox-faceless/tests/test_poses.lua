@@ -54,6 +54,14 @@ for _, rig in ipairs(R) do
 		local m = corpo(rig, l, 0.4)[l[#l] == "lanterna" and "RightHand" or "LeftHand"]
 		check(m.Position.Z < -1 and -m.UpVector.Z < -0.85 and math.abs(m.UpVector.Y) < 0.5, rig.nome .. " " .. table.concat(l, "+") .. ": a lanterna aponta para a frente")
 	end
+	-- de uniforme a mão é fechada: o cabo atravessa o punho, com o pulso numa dobra que gente faz, e ainda aponta para a frente
+	for _, l in ipairs({ { "parado", "lanterna", "luva" }, { "agachado", "lanterna", "luva" }, { "parado", "lanterna_e", "luva_e" }, { "parado", "agachado", "lanterna_e", "luva_e" } }) do
+		local q, lado = corpo(rig, l, 0.4), l[#l] == "luva" and "Right" or "Left"
+		local m, ante, nome = q[lado .. "Hand"], q[lado .. "LowerArm"], rig.nome .. " " .. table.concat(l, "+")
+		local luz = (m * CFrame.Angles(math.rad(Config.MAO.LUVA.COLEGA), 0, 0)).LookVector
+		check(luz.Z < -0.8 and math.abs(luz.Y) < 0.6, string.format("%s: a lanterna aponta para a frente (%.2f, %.2f)", nome, luz.Y, luz.Z))
+		check(m.Position.Z < -0.8 and math.deg(math.acos(math.clamp(m.UpVector:Dot(ante.UpVector), -1, 1))) < 40, nome .. ": mão adiante do corpo e pulso possível")
+	end
 	-- megafone: de pé, com a lanterna ou agachado, olhando reto, para cima, para baixo ou de lado, a palma esquerda chega ao cabo com o bocal na boca
 	local junta = {}
 	for _, j in ipairs(rig.juntas) do junta[j[1]] = { Vector3.new(j[4][1], j[4][2], j[4][3]), Vector3.new(j[5][1], j[5][2], j[5][3]) } end

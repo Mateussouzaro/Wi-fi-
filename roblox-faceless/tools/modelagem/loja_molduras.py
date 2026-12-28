@@ -2,6 +2,9 @@
 """loja_molduras.py — dos recortes de loja_icones.py saem, em assets/loja/: <item>.png (512, ícone do produto no Roblox: veludo escuro, aro de latão e o
 item por cima) e assets/modelos/imagens/loja_<item>.png (256, só o item, para a vitrine do jogo; quadros.py envia).
 
+Dos retratos de uniformes_retratos.py saem o busto da vitrine ("skins", dissolvido embaixo) e assets/modelos/imagens/uni_<traje>.png (324x495, com a sombra
+no chão), para o guarda-roupa.
+
 uso (em roblox-faceless/): python3 tools/modelagem/loja_molduras.py <pasta dos recortes> [item ...]
 Story: FACELESS-LOJA
 """
@@ -70,11 +73,11 @@ def sombra(alfa, raio, forca):
     return alfa.filter(ImageFilter.GaussianBlur(raio)).point(lambda v: int(v * forca))
 
 
-def icone(item, base):
+def icone(item, base, maior=1):
     n = L * K
     im = recorte(item)
     w, h = im.size  # o maior tamanho que cabe no círculo de dentro
-    f = 2 * .405 * n / np.hypot(w * .93, h * .93)
+    f = 2 * .405 * n / np.hypot(w * .93, h * .93) * maior
     im = im.resize((round(w * f), round(h * f)), Image.LANCZOS)
     im = ImageEnhance.Contrast(ImageEnhance.Color(im).enhance(1.10)).enhance(1.05)
     out = base.copy()
@@ -106,12 +109,47 @@ def figura(item, lado=256):
     return Image.fromarray(b)
 
 
+TRAJES = ("mensageiro", "governanta", "zelador", "gerente", "honra")
+
+
+def busto(caminho):
+    """O busto sai cortado na cintura: dissolve a parte de baixo e guarda ao lado do original."""
+    b = np.asarray(Image.open(caminho).convert("RGBA")).copy()
+    h = b.shape[0]
+    y = np.arange(h) / h
+    b[..., 3] = (b[..., 3] * (1 - np.clip((y - .80) / .19, 0, 1) ** 1.6)[:, None]).astype("uint8")
+    sai = caminho[:-4] + "_busto.png"
+    Image.fromarray(b).save(sai)
+    return sai
+
+
+def retrato(caminho, w=324, h=495):
+    """O traje inteiro, com a sombra nos pés; mesmo quadro para todos, então o chão e a escala combinam entre os cartões."""
+    im = Image.open(caminho).convert("RGBA")
+    k = im.width / w
+    pe = im.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()[3]
+    s = Image.new("L", im.size)
+    ImageDraw.Draw(s).ellipse([im.width * .17, pe - 13 * k, im.width * .83, pe + 9 * k], fill=205)
+    s = s.filter(ImageFilter.GaussianBlur(7 * k))
+    tela = Image.merge("RGBA", (*Image.new("RGB", im.size, (10, 5, 6)).split(), s))
+    tela.alpha_composite(ImageEnhance.Contrast(im).enhance(1.04))
+    b = np.asarray(tela.resize((w, h), Image.LANCZOS)).copy()
+    b[b[..., 3] == 0, :3] = (30, 18, 16)
+    return Image.fromarray(b)
+
+
 if __name__ == "__main__":
-    pasta, quais = sys.argv[1], sys.argv[2:] or sorted(f[:-4] for f in os.listdir(sys.argv[1]) if f.endswith(".png") and f != "folha.png")
+    pasta, quais = sys.argv[1], sys.argv[2:] or sorted(f[:-4] for f in os.listdir(sys.argv[1]) if f.endswith(".png") and f != "folha.png" and "_busto" not in f)
     os.makedirs(SAIDA, exist_ok=True)
     base = aro(fundo())
     for q in quais:
         a = os.path.join(pasta, q + ".png")
-        icone(a, base).save(SAIDA + q + ".png", optimize=True)
+        if q in TRAJES:
+            retrato(a).save(os.path.join(SAIDA, "../modelos/imagens", "uni_" + q + ".png"), optimize=True)
+            print("uni_" + q)
+            continue
+        if q == "skins":
+            a = busto(a)
+        icone(a, base, 1.16 if q == "skins" else 1).save(SAIDA + q + ".png", optimize=True)
         figura(a).save(os.path.join(SAIDA, "../modelos/imagens", "loja_" + q + ".png"), optimize=True)
         print(q)

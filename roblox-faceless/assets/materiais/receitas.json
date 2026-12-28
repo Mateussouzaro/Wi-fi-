@@ -642,5 +642,75 @@
    11
   ],
   "rug": 0.8
+ },
+ "uni_mensageiro": {
+  "nome": "FL_UniMensageiro",
+  "base": "Fabric",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   72,
+   40,
+   43
+  ],
+  "rug": 0.83
+ },
+ "uni_governanta": {
+  "nome": "FL_UniGovernanta",
+  "base": "Fabric",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   98,
+   98,
+   91
+  ],
+  "rug": 0.84
+ },
+ "uni_zelador": {
+  "nome": "FL_UniZelador",
+  "base": "Fabric",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   64,
+   70,
+   79
+  ],
+  "rug": 0.82
+ },
+ "uni_gerente": {
+  "nome": "FL_UniGerente",
+  "base": "Fabric",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   88,
+   86,
+   81
+  ],
+  "rug": 0.78
+ },
+ "uni_honra": {
+  "nome": "FL_UniHonra",
+  "base": "Fabric",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   85,
+   92,
+   76
+  ],
+  "rug": 0.74
  }
 }

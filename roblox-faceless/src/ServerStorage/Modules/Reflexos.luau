@@ -14,7 +14,7 @@ local FRASES = 3 -- imita_r1..3 em Shared/Textos
 local CABECA = Vector3.new(0, 4.4, 0)
 
 --- ctx = { H, Luzes, Jogadores, Monstro, agora, rng, spawn, depois(s, fn), evento(ev), jogadores(), estado(plr), pos(plr), linha(a, b), mudou(),
----   aoApontar(plr, i), aoFim(certo: true | false | nil), corpo(plr) (testes) }
+---   aoApontar(plr, i), aoFim(certo: true | false | nil), vestir(plr, figura), corpo(plr) (testes) }
 function Reflexos.criar(ctx)
 	local C, M = Config.IMITACAO.RODA, ctx.Monstro
 	local S = { st = nil, moldes = {}, imita = false, diag = { rodas = 0, certos = 0, errados = 0, falas = 0, passos = 0, falhas = 0, corpos = {} } }
@@ -111,6 +111,7 @@ function Reflexos.criar(ctx)
 				return S.desistir()
 			end
 			f.modelo = m
+			ctx.vestir(g.plr, m) -- a roupa que a pessoa usa agora
 			local raiz = Imitacao.figura(m, f.pos, Regra.mirar(f, donos) or g.pos)
 			m.Name = "Reflexo"
 			m:SetAttribute("Canhoto", not f.falso)

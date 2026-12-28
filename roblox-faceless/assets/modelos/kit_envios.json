@@ -1119,6 +1119,26 @@
 "assinatura": "b768bb162000e72e",
 "modelo": 71566712587272
 },
+"uni_gerente": {
+"assinatura": "743f81a9feb5bca4",
+"modelo": 136600701057806
+},
+"uni_governanta": {
+"assinatura": "a58a877784b84c82",
+"modelo": 136600701057806
+},
+"uni_honra": {
+"assinatura": "85193eb00e765188",
+"modelo": 136600701057806
+},
+"uni_mensageiro": {
+"assinatura": "071999f28daeda15",
+"modelo": 136600701057806
+},
+"uni_zelador": {
+"assinatura": "6edfd4b15052c1e9",
+"modelo": 136600701057806
+},
 "varal_lencois": {
 "assinatura": "2a1157bc83b23f69",
 "modelo": 75235932473965

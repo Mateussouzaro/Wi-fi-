@@ -2,7 +2,8 @@
 -- leem os mesmos números (Config.LOJA); quem cobra é o Roblox e quem concede é o servidor (Modules/Loja).
 local R = {}
 
-R.PELES = { "propria", "mensageiro", "governanca", "zelador", "gerente", "honra" } -- roupas; a primeira é a do próprio avatar e "honra" é do VIP
+R.PELES = { "propria", "mensageiro", "governanta", "zelador", "gerente", "honra" } -- roupas; a primeira é a do próprio avatar e "honra" é do VIP
+R.PASTA = "Uniforme" -- pasta dentro do personagem com as cascas da roupa do hotel (Modules/Uniformes), uma por membro, com o nome dele
 
 --- o que há para vender agora: ids = { [chave] = id do produto } -> lista { chave, id, ... de Config.LOJA.ITENS } na ordem da vitrine, com os grátis
 function R.catalogo(ids, C)
@@ -40,8 +41,16 @@ end
 --- o item está na lista? (atributo Itens, sem montar a tabela)
 function R.tem(texto, chave) return type(texto) == "string" and string.find("," .. texto .. ",", "," .. chave .. ",", 1, true) ~= nil end
 
+--- o item da loja que libera esta roupa (nil: nenhum; é a do próprio avatar)
+function R.itemDe(pele)
+	if pele == "propria" or not table.find(R.PELES, pele) then return nil end
+	return pele == "honra" and "vip" or "skins"
+end
 --- esta pessoa pode vestir esta roupa?
-function R.podeVestir(itens, pele) return pele == "propria" or (pele == "honra" and itens.vip == true) or (pele ~= "honra" and table.find(R.PELES, pele) ~= nil and itens.skins == true) end
+function R.podeVestir(itens, pele)
+	local item = R.itemDe(pele)
+	return pele == "propria" or (item ~= nil and itens[item] == true)
+end
 --- a roupa que vale: a pedida, se for dela
 function R.pele(itens, quer) return R.podeVestir(itens, quer) and quer or "propria" end
 

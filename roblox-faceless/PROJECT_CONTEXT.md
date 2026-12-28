@@ -108,8 +108,8 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   da lanterna abre uns 40 graus para cada lado do eixo, com borda macia; o halo dela quase não aparece; o `Ambient` vale uns 0,4 do que as hipóteses A e B supõem;
   a luz vermelha de emergência atravessa a parede. Papel de parede liso nos primeiros segundos = textura ainda baixando: `PreloadAsync` não serve para
   `MaterialVariant` nem `SurfaceAppearance` (documentação do Roblox).
-- **No ar: versão 52 (28/12) = 50 (megafone, eco e microfone) + loja por Robux.** Provas: 145.503 verificações locais,
-  `production/qa/smoke-faceless-52.json` (296 no Roblox, 0 falhas); da 48, a largada ao vivo nos dois modos (`tests/sonda_nascer_no_roblox.luau`) e partidas ao acaso.
+- **No ar: versão 53 (28/12) = 52 (megafone, microfone e loja por Robux) + uniformes do hotel.** Provas: 147.623 verificações locais,
+  `production/qa/smoke-faceless-53.json` (306 no Roblox, 0 falhas); da 48, a largada ao vivo nos dois modos (`tests/sonda_nascer_no_roblox.luau`) e partidas ao acaso.
 - A qualidade automática espera 20 s depois de carregar e sobe de volta quando sobra desempenho (`Config.QUADROS`).
 
 ## Sistemas (código)
@@ -173,7 +173,7 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   ele ouve com e não ouve sem o megafone, a frase volta do servidor). O eco de verdade só se ouve no celular, com microfone.
 
 ## Loja "Achados e perdidos" (28/12/2026)
-- **Preços do dono (Robux):** Radar 30, Lanterna especial 45, Corrida aprimorada 60, Renascimentos infinitos 75, VIP 99; Skins 35 (etapa B, ainda não criada).
+- **Preços do dono (Robux):** Radar 30, Lanterna especial 45, Corrida aprimorada 60, Renascimentos infinitos 75, VIP 99; Uniformes (`skins`) 35.
   **Sugeridos por nós:** `renascer1` 15 (ou 120 fichas) e `pilhas3` 10 (ou 40 fichas). Megafone: de graça. Tudo em `Config.LOJA`.
 - São **produtos** (a chave não cria gamepass): ids em `config/ids.json` "produtos". `python3 tools/criar_robux.py --ver | --so a,b | --precos` cria, confere e
   muda preço (não repete quem já existe). Um gamepass com a mesma chave também vale como dono do item (`Modules/Passes`).
@@ -184,8 +184,19 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Todos no chão:** com loja aberta a partida espera `CAIDO.ULTIMA_S` (14 s; uma compra aberta segura até 30 s) antes de acabar; sem produtos, acaba na hora.
 - O radar não enxerga a imitação (dito no texto do item). Os reflexos copiam os itens do dono pela lista do servidor (`ctx.itens`).
 - Modelos: `tools/modelagem/kit_loja.py` (8 peças); ícones: `loja_icones.py` + `loja_molduras.py` -> `assets/loja/` e `assets/modelos/imagens/loja_*.png`.
-- Provas: `tests/test_loja.lua`, `test_loja_tela.lua`, `test_loja_saguao.lua` e a parte "loja" dos testes no Roblox (preço e venda dos 7 produtos, recibo gravado no
+- Provas: `tests/test_loja.lua`, `test_loja_tela.lua`, `test_loja_saguao.lua` e a parte "loja" dos testes no Roblox (preço e venda dos 8 produtos, recibo gravado no
   DataStore de verdade, itens no corpo e na tela). Uma compra paga de verdade só se confirma com uma conta de verdade.
+
+## Uniformes do hotel (28/12/2026)
+- `skins` (35 Robux) = mensageiro, governanta, zelador e gerente; o traje "Hóspede de Honra" vem com o VIP. Só muda a aparência. Escolhe-se em Loja -> Uniformes -> guarda-roupa
+  (`Vitrine.roupas`); a escolha é a config `pele`, gravada com as outras; quem decide é o servidor (`LojaRegra.pele`), que publica o atributo `Pele`.
+- **Como veste:** `Modules/Uniformes` mede cada membro R15 e põe por cima uma casca do kit (`uni_<pele>`, 14 membros + chapéu), soldada, sem peso nem colisão; o membro de dentro fica
+  transparente; chapéu, mochila e outros acessórios que atrapalham são guardados e devolvidos ao tirar (cabelo fica). O lugar obriga corpo R15 (`GameSettingsAvatar` em build.py).
+- Reflexos e imitação vestem igual (`ctx.vestir(plr, figura)`). Primeira pessoa: `PrimeiraPessoa` copia luva e manga; colega de luva usa as poses `luva`/`luva_e` e a lanterna passa
+  pelo Attachment `Punho`. A pintura `uni_*` existe só como SurfaceAppearance da malha (não vira MaterialVariant).
+- **Arte:** `tools/modelagem/uniformes.py` (medidas, atlas) e `kit_uniformes.py` (malhas); prévia `uniformes_previa.py`; retratos do guarda-roupa `uniformes_retratos.py` +
+  `loja_molduras.py` -> `assets/modelos/imagens/uni_*.png`. Fotos de gente vestida pelo código do jogo: `foto_uniforme.lua` (cenas em `tests/_lua/cenas_uniforme.lua`) + `foto_lugar.py`.
+- Provas: `tests/test_uniformes.lua` (quatro corpos medidos, todas as poses), `test_guarda_roupa.lua` e as partes "loja" dos testes no Roblox (cinco trajes num corpo de verdade).
 
 ## Limites conhecidos
 - Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.

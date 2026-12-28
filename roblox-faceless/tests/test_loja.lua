@@ -22,6 +22,7 @@ for k, v in pairs(pedido) do check(C.ITENS[k].preco == v, k .. " custa " .. v ..
 check(R.texto({ vip = true, radar = true, x = false }) == "radar,vip" and R.lista("radar,vip").vip and next(R.lista("")) == nil and next(R.lista(nil)) == nil, "lista de itens vira texto e volta")
 check(R.podeVestir({}, "propria") and not R.podeVestir({}, "gerente") and R.podeVestir({ skins = true }, "gerente"), "uniforme só de quem comprou")
 check(not R.podeVestir({ skins = true }, "honra") and R.podeVestir({ vip = true }, "honra") and not R.podeVestir({ vip = true }, "zelador"), "traje de honra é do VIP")
+check(R.itemDe("propria") == nil and R.itemDe("rei") == nil and R.itemDe("honra") == "vip" and R.itemDe("mensageiro") == "skins", "que item libera cada roupa")
 check(R.pele({ skins = true }, "rei") == "propria" and R.pele({}, "honra") == "propria" and R.pele({ skins = true }, "zelador") == "zelador", "roupa que não existe ou não é sua não veste")
 local g0, v0, c0 = R.corrida(false, Config.JOGADOR, C)
 local g1, v1, c1 = R.corrida(true, Config.JOGADOR, C)

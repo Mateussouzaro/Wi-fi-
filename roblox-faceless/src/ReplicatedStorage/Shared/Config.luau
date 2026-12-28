@@ -205,7 +205,10 @@ Config.CAMERA = {
 Config.VARAL = { FORCA = 0.95, PERTO = 1.7, HZ = 15, CADA = 0.7, VULTO = { FORMA = 0.9, ANGULO = 15, LUZ_S = 0.18, ALCANCE = 44, PERTO = 3, LADO = 1.5, FUNDO = 0.88, SOMBRA = 0.3 } }
 
 -- mão com a lanterna em primeira pessoa (studs, a partir da câmera) e passos; recolhe quando a parede está a menos de RECOLHE. DOBRA = o antebraço desce do pulso (graus para baixo e para fora; quanto entra na mão, em alturas dele): reto para trás ele tapava o canto da tela
-Config.MAO = { POS = { 0.62, -0.62, -1.15 }, GUARDADA = { 0.2, -1.1, 0.35 }, LARGURA = 0.34, DOBRA = { 45, 12, 0.15 }, LANTERNA = 0.6, RECOLHE = 2.5, SOBE = 7, ATRASO = 16, MIRA = 26, SEGUE = 20 }
+Config.MAO = { POS = { 0.62, -0.62, -1.15 }, GUARDADA = { 0.2, -1.1, 0.35 }, LARGURA = 0.34, DOBRA = { 45, 12, 0.15 }, LANTERNA = 0.6, RECOLHE = 2.5, SOBE = 7, ATRASO = 16, MIRA = 26, SEGUE = 20,
+	PALMA = { LANTERNA = { { 0.02, -0.05, 0.1 }, { 90, 0, 0 } }, MEGAFONE = { { 0, 0, -0.1 }, { 90, 0, 0 } } }, -- a mão do avatar encosta aberta: lugar e giro (inclina, vira, rola)
+	LUVA = { LARGURA = 0.36, DOBRA = { Right = { 40, 0, 0.15, 0.15 }, Left = { 45, 24, 0.12, 0.2 } }, LANTERNA = { { 0, 0.085, 0.12 }, { 15, 0, -110 } }, MEGAFONE = { { 0, 0, 0 }, { 90, 0, 0 } },
+		CABO = { 0, 0.275, 0.45 }, COLEGA = -25 } } -- a de uniforme fecha em volta: largura do punho, dobra do pulso (graus, graus, encaixe na manga, desvio), lugar e giro; CABO = onde se pega na lanterna, na medida dela; COLEGA = quanto ela cruza a palma dos outros
 Config.PASSOS = { CORRENDO = 5.8, AGACHADO = 3, ALCANCE = 70, VOLUME = { andar = 0.8, correr = 1.25, agachado = 0.28 }, MEU = 0.7, POSE = 8 } -- passada em studs; fatores de volume; POSE = rapidez das poses
 
 -- abertura: tomadas da câmera no saguão (p = posição, m = mira, começo e fim) e a hora de cada fala; a última volta aos olhos do jogador

@@ -8,14 +8,17 @@ local H, T
 R.autoRun = workspace:GetAttribute("ServidorPronto") == true
 
 parte("arquivo", function()
-	local MS, n = game:GetService("MaterialService"), 0
-	for _, m in pairs(Materiais.materiais) do
-		local v = MS:FindFirstChild(m.nome)
-		if v and v:IsA("MaterialVariant") then n += 1 end -- os mapas não são legíveis por script (capacidade Plugin)
+	local MS, n, total, sobra = game:GetService("MaterialService"), 0, 0, {}
+	for k, m in pairs(Materiais.materiais) do
+		local v = MS:FindFirstChild(m.nome) -- os mapas não são legíveis por script (capacidade Plugin)
+		if k:sub(1, 4) == "uni_" then -- a pintura de um uniforme só serve à malha dele: não vira material do mundo
+			if v then table.insert(sobra, k) end
+		else
+			total += 1
+			if v and v:IsA("MaterialVariant") then n += 1 end
+		end
 	end
-	local total = 0
-	for _ in pairs(Materiais.materiais) do total += 1 end
-	check("materiais PBR no lugar", total > 0 and n == total, n .. " de " .. total)
+	check("materiais PBR no lugar", total >= 46 and n == total and #sobra == 0, n .. " de " .. total .. " " .. table.concat(sobra, ", "))
 	local kit, pecas, malhas, sem = SS:FindFirstChild("Kit"), 0, 0, {}
 	for _, m in ipairs(kit and kit:GetChildren() or {}) do
 		pecas += 1
@@ -542,7 +545,7 @@ parte("loja", function() -- os produtos de verdade; recibos de mentira gravados 
 		local ok, i = pcall(function() return MS:GetProductInfoAsync(id, Enum.InfoType.Product) end)
 		if not ok then table.insert(ruins, k .. ": " .. tostring(i)) elseif i.PriceInRobux ~= C.ITENS[k].preco or i.IsForSale ~= true then table.insert(ruins, k .. ": " .. tostring(i.PriceInRobux) .. " " .. tostring(i.IsForSale)) end
 	end
-	check("os produtos existem no Roblox, à venda e com o preço da tela", n >= 7 and #ruins == 0, #ruins == 0 and n or table.concat(ruins, ", "))
+	check("os produtos existem no Roblox, à venda e com o preço da tela", n >= 8 and #ruins == 0, #ruins == 0 and n or table.concat(ruins, ", "))
 	T:Invoke("limpar")
 	T:Invoke("recomecar")
 	T:Invoke("falso", 1, Vector3.new(0, 3, 44))
@@ -587,8 +590,76 @@ parte("loja", function() -- os produtos de verdade; recibos de mentira gravados 
 	T:Invoke("protegido", 2, -1)
 	S.ferir(B, 999)
 	check("com o infinito levanta sozinho", S.estado(B) == "caido" and ate(Config.CAIDO.INFINITO_S + 2, function() return S.estado(B) == "vivo" end), S.estado(B))
-	pcall(function() dss:RemoveAsync("j_1") dss:RemoveAsync("j_2") end)
 	quieto("loja sem erro nem aviso do motor")
+	-- uniformes: comprados, medidos e vestidos por cima de um corpo do Roblox de boné, cabelo e mochila; depois tirados
+	local Regra, molde, ch = require(Shared.LojaRegra), require(Mods.Modelos).molde, A.Character
+	local TRAJES = { "mensageiro", "governanta", "zelador", "gerente", "honra" }
+	for nome, q in pairs({ Bone = { "Hat", "HatAttachment" }, Cabelo = { "Hair", "HairAttachment" }, Mochila = { "Back", "BodyBackAttachment" } }) do
+		local a, h, at = Instance.new("Accessory"), Instance.new("Part"), Instance.new("Attachment")
+		a.Name, a.AccessoryType, h.Name, h.Size, at.Name = nome, Enum.AccessoryType[q[1]], "Handle", Vector3.new(1, 0.6, 1), q[2]
+		at.Parent, h.Parent = h, a
+		ch:FindFirstChildOfClass("Humanoid"):AddAccessory(a)
+	end
+	local function usa()
+		local t = {}
+		for _, a in ipairs(ch:GetChildren()) do if a:IsA("Accessory") then table.insert(t, a.Name) end end
+		table.sort(t)
+		return table.concat(t, ",")
+	end
+	local function pede(pele) H.ctx.Dados.configurar(A, { pele = pele }) end
+	local de = usa()
+	pede("zelador")
+	check("sem comprar, pedir não veste", not ch:FindFirstChild(Regra.PASTA) and L.pele(A) == "propria" and de == "Bone,Cabelo,Mochila", de)
+	recibo(1, "skins", "e")
+	recibo(1, "vip", "f")
+	check("comprou: o uniforme pedido aparece na hora", ch:FindFirstChild(Regra.PASTA) ~= nil and ch[Regra.PASTA]:GetAttribute("Pele") == "zelador", L.pele(A))
+	--- confere as cascas de um corpo vestido -> o que está errado, quantas
+	local function costuras(c, pele)
+		local maus, k, m, pasta = {}, 0, molde("uni_" .. pele), c:FindFirstChild(Regra.PASTA)
+		if not pasta or pasta:GetAttribute("Pele") ~= pele then return { pele .. ": sem a roupa" }, 0 end
+		for _, x in ipairs(pasta:GetChildren()) do
+			local w, corpo = x:FindFirstChild("Costura"), c:FindFirstChild(x.Name)
+			k += 1
+			if not x:IsA("MeshPart") or #x.MeshId < 6 or not temMapa(x:FindFirstChildOfClass("SurfaceAppearance"), "ColorMapContent") then table.insert(maus, pele .. "/" .. x.Name .. " sem malha ou textura") end
+			if not (w and corpo and w.Part0 == corpo and w.Part1 == x) then
+				table.insert(maus, pele .. "/" .. x.Name .. " solta")
+			else
+				local erro, dentro = (x.Position - (corpo.CFrame * w.C0).Position).Magnitude, x.CFrame:PointToObjectSpace(corpo.Position)
+				if erro > 0.02 then table.insert(maus, string.format("%s/%s a %.2f do lugar", pele, x.Name, erro)) end
+				if math.abs(dentro.Y) > x.Size.Y / 2 and x.Name ~= "Head" then table.insert(maus, string.format("%s/%s fora do membro %.2f", pele, x.Name, dentro.Y)) end
+				if corpo.Transparency ~= (x.Name == "Head" and 0 or 1) then table.insert(maus, pele .. "/" .. x.Name .. " com o corpo à mostra") end
+			end
+			if x.CanCollide or x.CanQuery or x.CanTouch or not x.Massless or x.Anchored then table.insert(maus, pele .. "/" .. x.Name .. " pesa ou esbarra") end
+		end
+		local quer = 0
+		for _, x in ipairs(m:GetChildren()) do if x:IsA("MeshPart") then quer += 1 end end
+		if k ~= quer then table.insert(maus, pele .. ": " .. k .. " de " .. quer .. " partes") end
+		return maus, k
+	end
+	local maus, k = {}, 0
+	for _, pele in ipairs(TRAJES) do
+		pede(pele)
+		local r, q = costuras(ch, pele)
+		k += q
+		table.move(r, 1, #r, #maus + 1, maus)
+		local chapeu = false
+		for _, x in ipairs(molde("uni_" .. pele):GetChildren()) do if x.Name:match("^(%a+)") == "Head" then chapeu = true end end
+		if usa() ~= (chapeu and "Cabelo" or "Bone,Cabelo") then table.insert(maus, pele .. " de " .. usa()) end
+	end
+	check("os cinco trajes no corpo do Roblox, parte por parte", k >= 70 and #maus == 0, #maus == 0 and k .. " partes" or table.concat(maus, "; "):sub(1, 500))
+	local f = ch:Clone()
+	f.Parent = workspace
+	pede("gerente")
+	H.ctx.vestir(A, f)
+	local r = costuras(f, "gerente")
+	check("quem copia a pessoa copia a roupa", #r == 0, table.concat(r, "; "):sub(1, 300))
+	f:Destroy()
+	pede("propria")
+	local volta = {}
+	for _, x in ipairs(ch:GetChildren()) do if x:IsA("BasePart") and x.Name ~= "HumanoidRootPart" and x.Transparency > 0 then table.insert(volta, x.Name) end end
+	check("a roupa da pessoa volta inteira", not ch:FindFirstChild(Regra.PASTA) and usa() == de and #volta == 0, usa() .. " " .. table.concat(volta, ","))
+	quieto("uniformes sem erro nem aviso do motor")
+	pcall(function() dss:RemoveAsync("j_1") dss:RemoveAsync("j_2") end)
 end)
 
 parte("capitulo", function()
@@ -726,4 +797,4 @@ parte("capitulo", function()
 	check("toda rota que ele pediu existe", M.diag.falhas == 0 and M.diag.caminhos >= 6, M.diag.caminhos .. " rotas" .. (u and " falhou de " .. tostring(u.de) .. " para " .. tostring(u.para) or ""))
 end)
 
-return concluir(97)
+return concluir(103)
