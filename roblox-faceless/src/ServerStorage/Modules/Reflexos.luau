@@ -114,6 +114,7 @@ function Reflexos.criar(ctx)
 			local raiz = Imitacao.figura(m, f.pos, Regra.mirar(f, donos) or g.pos)
 			m.Name = "Reflexo"
 			m:SetAttribute("Canhoto", not f.falso)
+			m:SetAttribute("Itens", ctx.itens(g.plr)) -- a lanterna especial de quem comprou aparece em todos os reflexos: ela não entrega nenhum
 			vestir(f)
 			f.prompt = Prompts.criar(raiz, { acao = "apontar", objeto = "reflexo", nome = g.plr.DisplayName or g.plr.Name, segurar = C.SEGURAR, dist = C.DIST, fn = function(plr) ctx.aoApontar(plr, f.i) end })
 			Imitacao.mostrar(m, ctx.H.pasta)

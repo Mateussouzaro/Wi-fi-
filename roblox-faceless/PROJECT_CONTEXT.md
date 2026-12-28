@@ -108,8 +108,8 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   da lanterna abre uns 40 graus para cada lado do eixo, com borda macia; o halo dela quase não aparece; o `Ambient` vale uns 0,4 do que as hipóteses A e B supõem;
   a luz vermelha de emergência atravessa a parede. Papel de parede liso nos primeiros segundos = textura ainda baixando: `PreloadAsync` não serve para
   `MaterialVariant` nem `SurfaceAppearance` (documentação do Roblox).
-- **No ar: versão 50 (28/12) = 48 (nada de vazio e a caça geral de bugs) + megafone, eco e microfone.** Provas: 143.081 verificações locais,
-  `production/qa/smoke-faceless-50.json` (271 no Roblox, 0 falhas); da 48, a largada ao vivo nos dois modos (`tests/sonda_nascer_no_roblox.luau`) e partidas ao acaso.
+- **No ar: versão 52 (28/12) = 50 (megafone, eco e microfone) + loja por Robux.** Provas: 145.503 verificações locais,
+  `production/qa/smoke-faceless-52.json` (296 no Roblox, 0 falhas); da 48, a largada ao vivo nos dois modos (`tests/sonda_nascer_no_roblox.luau`) e partidas ao acaso.
 - A qualidade automática espera 20 s depois de carregar e sobe de volta quando sobra desempenho (`Config.QUADROS`).
 
 ## Sistemas (código)
@@ -157,7 +157,7 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Partidas ao acaso:** `SEMENTE=n SEGUNDOS=300 node tests/run_t.js tests/test_bagunca.lua` = quatro pessoas mexendo em tudo e seguindo a história, com servidor e
   aparelho ligados; confere a cada segundo que ninguém está fora do mapa, preso ou em dois estados ao mesmo tempo.
 - **Smoke real, cinco sessões juntas (~4 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 87, lobby 32,
-  cliente 92, ia 46, dutos 14. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
+  cliente 101, ia 46, dutos 14. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
 
 ## Megafone e microfone (28/12/2026)
 - **Grátis e de todos**, no saguão e na partida. Servidor: `Modules/Megafone` (erguer, frases, sirene, o que ELE ouve, a resposta dele); regras puras em
@@ -171,6 +171,21 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   `Pose.somar`). Em primeira pessoa o modelo é `Config.MEGAFONE.MAO`; a boca dele não passa de -0,08 do meio da tela.
 - Provas: `tests/test_megafone.lua`, `tests/test_megafone_lobby.lua`, `tests/test_poses.lua` e a parte "megafone" dos testes no Roblox de verdade (fios da voz ligados,
   ele ouve com e não ouve sem o megafone, a frase volta do servidor). O eco de verdade só se ouve no celular, com microfone.
+
+## Loja "Achados e perdidos" (28/12/2026)
+- **Preços do dono (Robux):** Radar 30, Lanterna especial 45, Corrida aprimorada 60, Renascimentos infinitos 75, VIP 99; Skins 35 (etapa B, ainda não criada).
+  **Sugeridos por nós:** `renascer1` 15 (ou 120 fichas) e `pilhas3` 10 (ou 40 fichas). Megafone: de graça. Tudo em `Config.LOJA`.
+- São **produtos** (a chave não cria gamepass): ids em `config/ids.json` "produtos". `python3 tools/criar_robux.py --ver | --so a,b | --precos` cria, confere e
+  muda preço (não repete quem já existe). Um gamepass com a mesma chave também vale como dono do item (`Modules/Passes`).
+- **Servidor:** `Modules/Loja` (recibo idempotente por PurchaseId, só confirma ao Roblox depois de gravar; compra fixa repetida vira preço x 10 fichas; avulso é
+  saldo que não se perde); regras puras em `Shared/LojaRegra`. O aparelho só pede. Quem tem o quê sai nos atributos `Itens`, `Saldo_renascer`, `Saldo_pilhas`, `Pele`.
+- **Aparelho:** `Vitrine` (a tela), `Compras` (a janela do Roblox e o que aconteceu com ela), `Socorro` (oferta de quem caiu), `Radar` (mostrador). Entradas: bandeja no
+  balcão do saguão, placa LOJA, menu, pausa e a queda. Admin tem o botão "Testar" (de graça, só naquela partida).
+- **Todos no chão:** com loja aberta a partida espera `CAIDO.ULTIMA_S` (14 s; uma compra aberta segura até 30 s) antes de acabar; sem produtos, acaba na hora.
+- O radar não enxerga a imitação (dito no texto do item). Os reflexos copiam os itens do dono pela lista do servidor (`ctx.itens`).
+- Modelos: `tools/modelagem/kit_loja.py` (8 peças); ícones: `loja_icones.py` + `loja_molduras.py` -> `assets/loja/` e `assets/modelos/imagens/loja_*.png`.
+- Provas: `tests/test_loja.lua`, `test_loja_tela.lua`, `test_loja_saguao.lua` e a parte "loja" dos testes no Roblox (preço e venda dos 7 produtos, recibo gravado no
+  DataStore de verdade, itens no corpo e na tela). Uma compra paga de verdade só se confirma com uma conta de verdade.
 
 ## Limites conhecidos
 - Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.

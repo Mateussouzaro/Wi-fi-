@@ -7,6 +7,7 @@ local Shared = RS:WaitForChild("Shared")
 local Textos = require(Shared:WaitForChild("Textos"))
 local Progresso = require(Shared:WaitForChild("Progresso"))
 local Config = require(Shared:WaitForChild("Config"))
+local LojaRegra = require(Shared:WaitForChild("LojaRegra"))
 
 E.eu = Players.LocalPlayer
 E.modo = "DEV"
@@ -38,6 +39,14 @@ function E.meu(nome, padrao)
 	local v = E.eu:GetAttribute(nome)
 	if v == nil then return padrao end
 	return v
+end
+--- tenho este item da loja?
+function E.tenho(chave) return LojaRegra.tem(E.eu:GetAttribute("Itens"), chave) end
+--- eu na lista da partida (Shared/Rodada.resumo): { id, estado, vida, ate, volta }
+function E.naRodada()
+	local r = E.resumo and E.resumo.rodada
+	for _, j in ipairs(r and r.jogadores or {}) do if j.id == E.eu.UserId then return j, r end end
+	return nil, r
 end
 function E.agora() return workspace:GetServerTimeNow() end
 --- acrescenta à lista de um raio de visão as caixas que seguram o corpo mas não tapam a vista (guarda-corpos, grades) -> a mesma lista

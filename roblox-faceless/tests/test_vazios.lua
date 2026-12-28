@@ -150,7 +150,9 @@ for nome, D in pairs({ hotel = P, entrada = Planta.montar(require(SHARED.LobbyDa
 					local dx, dz = Planta.girar(o.x - pai.x, o.z - pai.z, -pai.rot)
 					if math.abs(dx) < pai.L / 2 and math.abs(dz) < pai.F then
 						n = n + 1
-						check(dz < -0.8 and dz > -1.1, nome .. ": " .. o.chave .. " em cima do mármore do balcão (" .. string.format("%.2f", dz) .. ")")
+						local a = math.rad(o.rot - pai.rot)
+						local ez = math.abs(math.sin(a)) * o.L / 2 + math.abs(math.cos(a)) * o.F / 2 -- metade da peça na largura do tampo (de -1,57 a -0,30; papel e cúpula podem passar 0,1)
+						check(dz - ez > -1.69 and dz + ez < -0.2, string.format("%s: %s cabe no mármore do balcão (de %.2f a %.2f)", nome, o.chave, dz - ez, dz + ez))
 					end
 				end
 			end

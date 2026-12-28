@@ -10,6 +10,7 @@ local Toque = require(Shared:WaitForChild("Toque"))
 local Textos = require(Shared:WaitForChild("Textos"))
 local Estado = require(script.Parent:WaitForChild("Estado"))
 local S = require(script.Parent:WaitForChild("Estilo"))
+local Compras = require(script.Parent:WaitForChild("Compras"))
 local novo, C, F, L = S.novo, S.C, S.F, Estado.L
 local V2, OFF, ESC = Vector2.new, UDim2.fromOffset, UDim2.fromScale
 local MEIO = V2(0.5, 0.5)
@@ -181,6 +182,18 @@ local function botoes()
 	end
 end
 
+--- a placa da loja, no saguão, embaixo da etiqueta
+local function placaLoja()
+	local q = r.loja
+	if not q then return end
+	local b, placa, t = S.botao(gui, { Name = "Botao_loja", Position = OFF(q.x, q.y), Size = OFF(q.w, q.h) }, Textos.alto(L("menu_loja")), function() if Hud.acoes.loja then Hud.acoes.loja() end end, { tam = 17 * k, margem = 0, alinhar = Enum.TextXAlignment.Left })
+	b.Selectable = false
+	S.simbolo(placa, "sacola", C.vinho, { Position = UDim2.new(0, 21 * k, 0.5, 0), Size = OFF(24 * k, 24 * k) })
+	t.Position, t.Size = OFF(42 * k, 4 * k), OFF(q.w - 46 * k, 19 * k)
+	S.texto(placa, L("loja_tit"), { Position = OFF(42 * k, 22 * k), Size = OFF(q.w - 46 * k, 13 * k), TextSize = 10.5 * k, TextColor3 = C.vinho, TextXAlignment = Enum.TextXAlignment.Left })
+	P.loja = placa
+end
+
 local function comPulo() return ocupado == nil or ocupado == "lobby" end
 --- o botão de pular é do Roblox, que pode criá-lo bem depois do HUD: ganha a mesma cara dos outros. refazer = a tela ou o idioma mudou
 local function vestirPulo(refazer)
@@ -230,8 +243,17 @@ local function telasCheias()
 	-- caído
 	local q = novo("Frame", cheia, { Name = "Caido", Size = ESC(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 5 })
 	P.caido = q
-	P.caidoTitulo = S.texto(q, "", { AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 0.24, 0), Size = UDim2.new(0.9, 0, 0, 44 * k), Font = F.titulo, TextSize = 36 * k, TextColor3 = C.papel, ZIndex = 5 })
-	P.caidoDica = S.texto(q, "", { AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 0.24, 46 * k), Size = UDim2.new(0.8, 0, 0, 24 * k), Font = F.maquina, TextSize = 16 * k, TextColor3 = C.papelVelho, ZIndex = 5 })
+	P.caidoTitulo = S.texto(q, "", { AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 0.24, 0), Size = UDim2.new(0.9, 0, 0, 44 * k), Font = F.titulo, TextSize = 36 * k, TextColor3 = C.papel, TextStrokeColor3 = C.tinta, TextStrokeTransparency = 0.35, ZIndex = 5 })
+	P.caidoDica = S.texto(q, "", { AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 0.24, 46 * k), Size = UDim2.new(0.8, 0, 0, 24 * k), Font = F.maquina, TextSize = 16 * k, TextColor3 = C.papelVelho, TextStrokeColor3 = C.tinta, TextStrokeTransparency = 0.35, ZIndex = 5 })
+end
+--- altura (na tela inteira) do título de quem caiu: 24 %, ou logo abaixo do papel do objetivo quando ele chega ao meio (celular pequeno)
+function Hud.caidoY()
+	if not gui then return 0 end
+	local topo, tela, e = Hud.inset().Y, gui.AbsoluteSize, r.etiqueta
+	local y = (tela.Y + topo) * 0.24
+	local larga = math.max(S.largura(P.caidoTitulo.Text, P.caidoTitulo.TextSize, F.titulo), S.largura(P.caidoDica.Text, P.caidoDica.TextSize, F.maquina))
+	if (tela.X - larga) / 2 < e.x + e.w + 8 * k then y = math.max(y, topo + e.y + e.h + 6 * k) end
+	return y
 end
 
 local function assistindo()
@@ -260,7 +282,8 @@ function Hud.montar()
 	for _, g in ipairs({ gui, cheia }) do for _, o in ipairs(g:GetChildren()) do o:Destroy() end end
 	P, ultimo, avisos = {}, {}, {}
 	local W, H = area()
-	r = Toque.montar(W, H, Estado.toque, Estado.meu("Admin", false) == true)
+	local lobby = Estado.modo == "LOBBY"
+	r = Toque.montar(W, H, Estado.toque, Estado.meu("Admin", false) == true, lobby and Compras.vende() and "loja" or not lobby and Estado.tenho("radar") and "radar" or nil)
 	k = r.k
 	Hud.medidas = { W = W, H = H }
 	telasCheias()
@@ -269,6 +292,8 @@ function Hud.montar()
 	sinais()
 	equipe()
 	botoes()
+	placaLoja()
+	P.radar = Hud.aoMontar and Hud.aoMontar(gui, r.radar, k) or nil
 	frases()
 	placaUsar()
 	assistindo()
@@ -288,18 +313,24 @@ end
 ------------------------------------------------------------------------------------------------------------------- mensagens
 local function arrumarAvisos()
 	local q = r.avisos
-	for i, a in ipairs(avisos) do S.animar(a.base, { Position = OFF(q.x, q.y + (i - 1) * (q.h + 5 * k)) }, 0.28, Enum.EasingStyle.Back) end
+	local y = q.y
+	for _, a in ipairs(avisos) do
+		S.animar(a.base, { Position = OFF(q.x, y) }, 0.28, Enum.EasingStyle.Back)
+		y = y + a.h + 5 * k
+	end
 end
 --- aviso curto num papelzinho que entra pela esquerda
 function Hud.aviso(texto, dur)
 	if not texto or texto == "" or not gui then return end
 	for _, a in ipairs(avisos) do if a.texto == texto then a.ate = os.clock() + (dur or 3.2) return end end
 	local q = r.avisos
-	local p = S.papel(gui, { Name = "Aviso", Position = OFF(-q.w, q.y), Size = OFF(q.w, q.h), ImageColor3 = Color3.fromRGB(236, 220, 190) }, -0.6)
-	local fita = novo("Frame", p, { Size = OFF(5 * k, q.h), BackgroundColor3 = C.vinho })
+	local linhas = math.min(4, math.ceil(S.largura(texto, 12 * k, F.maquina) * 1.12 / (q.w - 18 * k))) -- 1.12: a quebra de linha não enche a folha até a borda
+	local h = math.max(q.h, (linhas * 13.5 + 5) * k)
+	local p = S.papel(gui, { Name = "Aviso", Position = OFF(-q.w, q.y), Size = OFF(q.w, h), ImageColor3 = Color3.fromRGB(236, 220, 190) }, -0.6)
+	local fita = novo("Frame", p, { Size = OFF(5 * k, h), BackgroundColor3 = C.vinho })
 	fita.ZIndex = 2
 	S.texto(p, texto, { Position = OFF(12 * k, 0), Size = UDim2.new(1, -18 * k, 1, 0), Font = F.maquina, TextSize = 12 * k, TextColor3 = C.tinta, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left })
-	table.insert(avisos, 1, { base = p, ate = os.clock() + (dur or 3.2), texto = texto })
+	table.insert(avisos, 1, { base = p, ate = os.clock() + (dur or 3.2), texto = texto, h = h })
 	if #avisos > 3 then table.remove(avisos).base:Destroy() end
 	arrumarAvisos()
 end
@@ -382,6 +413,8 @@ function Hud.ocupar(qual)
 	P.etiqueta.Visible = qual ~= "fora" and qual ~= "cinema" and qual ~= "cabine"
 	P.andar.base.Visible = qual ~= "cinema" and qual ~= "lobby" and qual ~= "cabine"
 	P.menu.Visible = qual ~= "cabine"
+	if P.loja then P.loja.Visible = qual == "lobby" end
+	if P.radar then P.radar.Visible = qual == nil or qual == "escondido" or qual == "caido" end
 	if P.susto then P.susto.Visible = qual ~= "cabine" and qual ~= "cinema" end
 	P.megafone.Visible = qual == nil or qual == "lobby"
 	P.microfone.Visible = qual ~= "cabine" and qual ~= "cinema"
@@ -447,6 +480,8 @@ function Hud.atualizar()
 		P.objTitulo.Text, P.objetivo.Text = L("obj_titulo"), texto
 		Toque.linhas(r, select(2, texto:gsub("\n", "")) + 1)
 		por(P.etiqueta, r.etiqueta)
+		if P.radar then por(P.radar, r.radar) end
+		if P.loja then por(P.loja, r.loja) end
 		arrumarAvisos()
 		P.etiquetaPapel.Rotation = -5
 		S.animar(P.etiquetaPapel, { Rotation = -0.8 }, 0.6, Enum.EasingStyle.Elastic)
@@ -455,7 +490,7 @@ function Hud.atualizar()
 	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
 	if hrp then P.andar.apontar(math.floor(math.clamp((hrp.Position.Y - 3 + 14) / 28, 0, 1) * 40 + 0.5) / 40, 0.35) end
 	-- lanterna
-	local bat, ligada, reservas = Estado.meu("Bateria", 100), Estado.meu("Lanterna", false), Estado.meu("Baterias", 0)
+	local bat, ligada, reservas = Estado.meu("Bateria", 100), Estado.meu("Lanterna", false), Estado.meu("Baterias", 0) + Estado.meu("Saldo_pilhas", 0)
 	local cheias = math.ceil(bat / 20 - 0.01)
 	if mudou("bateria", cheias * 100 + (ligada and 50 or 0) + reservas) then
 		for i, c in ipairs(P.celulas) do
@@ -488,10 +523,14 @@ function Hud.atualizar()
 	end
 	for n = i + 1, 3 do P.linhas[n].base.Visible = false end
 	if ocupado == "caido" then
-		local ate = eu:GetAttribute("CaidoAte")
+		local mim, todos = Estado.naRodada(), (rod and rod.n or 1) > 1
+		local ultima, volta = rod and rod.ultimaAte, mim and mim.volta
+		local ate = volta or ultima or eu:GetAttribute("CaidoAte")
 		local s = ate and math.max(0, math.ceil(ate - Estado.agora())) or 0
-		P.caidoTitulo.Text = L("caido")
-		P.caidoDica.Text = L((rod and rod.n or 1) > 1 and "caido_dica" or "caido_so", { a = s })
+		P.caidoTitulo.Text = L(ultima and not volta and todos and "of_ultima" or "caido")
+		P.caidoDica.Text = L(volta and (Estado.tenho("renascer") and "of_infinito" or "caido_so") or ultima and "of_ultima_d" or todos and "caido_dica" or "caido_so", { a = s })
+		local y = Hud.caidoY()
+		P.caidoTitulo.Position, P.caidoDica.Position = UDim2.new(0.5, 0, 0, y), UDim2.new(0.5, 0, 0, y + 46 * k)
 	end
 	-- alavanca do portão: a placa vira medidor
 	if cap and cap.alavanca == eu.UserId and cap.portao < 1 then

@@ -75,6 +75,10 @@
 "assinatura": "fd8789ca6be09324",
 "modelo": 96384755080612
 },
+"bandeja_achados": {
+"assinatura": "a39dd85902ba27dc",
+"modelo": 80365514768342
+},
 "banheira": {
 "assinatura": "9f074cf53feee3b9",
 "modelo": 112664495210291
@@ -206,6 +210,10 @@
 "chave": {
 "assinatura": "9283aa30a352bcaf",
 "modelo": 91981191624645
+},
+"chave_honra": {
+"assinatura": "9cd1bf82d605ec9c",
+"modelo": 80365514768342
 },
 "cofre": {
 "assinatura": "9a342fd442a20885",
@@ -415,6 +423,10 @@
 "assinatura": "2cacd5c347b8bc05",
 "modelo": 91981191624645
 },
+"lanterna_especial": {
+"assinatura": "dd24f53758a2001f",
+"modelo": 80365514768342
+},
 "lavadora_industrial": {
 "assinatura": "69d72960bbf3d0ac",
 "modelo": 102205837235447
@@ -470,6 +482,10 @@
 "megafone": {
 "assinatura": "05b1ff6a573c1de9",
 "modelo": 113351679957239
+},
+"megafone_vip": {
+"assinatura": "5ea33f133b3f6e23",
+"modelo": 80365514768342
 },
 "mesa_banquete": {
 "assinatura": "e9c33001693833c7",
@@ -967,6 +983,14 @@
 "assinatura": "02eae1530dee662a",
 "modelo": 75464347433129
 },
+"radar": {
+"assinatura": "e7438ce0fed3762f",
+"modelo": 80365514768342
+},
+"relogio_bolso": {
+"assinatura": "47cc14c99a4f4af8",
+"modelo": 80365514768342
+},
 "relogio_carrilhao": {
 "assinatura": "5c3781db5a5283c6",
 "modelo": 91981191624645
@@ -978,6 +1002,10 @@
 "rodape_solto_10_b": {
 "assinatura": "adf0b1137e30d732",
 "modelo": 129551761753418
+},
+"sais": {
+"assinatura": "bfecdf0a45c06411",
+"modelo": 80365514768342
 },
 "secadora": {
 "assinatura": "cb40ded008d548c4",
@@ -1022,6 +1050,10 @@
 "telefone": {
 "assinatura": "4cb14c8342bdbfd7",
 "modelo": 71566712587272
+},
+"tenis": {
+"assinatura": "0bb06544501280e2",
+"modelo": 80365514768342
 },
 "teto_concreto_10": {
 "assinatura": "8e43aee22185aa1f",

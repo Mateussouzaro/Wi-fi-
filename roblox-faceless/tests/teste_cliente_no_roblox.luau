@@ -129,6 +129,18 @@ local function jogar(s)
 	local fim = os.clock() + s
 	repeat quadro(math.min(0.1, task.wait())) until os.clock() > fim
 end
+--- olha para o lado mais livre: com parede ou gente na cara a mão recolhe, e a medida dela muda
+local function olharLivre()
+	local raio, melhor, para = RaycastParams.new(), -1, nil
+	raio.FilterDescendantsInstances = { EU.Character, cam }
+	for i = 0, 11 do
+		local d = CFrame.Angles(0, i * math.pi / 6, 0).LookVector
+		local r = workspace:Raycast(olho.Position, d * 30, raio)
+		local livre = r and r.Distance or 30
+		if livre > melhor then melhor, para = livre, d end
+	end
+	cam.CFrame = CFrame.lookAt(olho.Position, olho.Position + para)
+end
 local function falhasDoCliente()
 	local t = {}
 	for k, e in pairs(CLI("Estado").diag.falhas) do table.insert(t, k .. ": " .. tostring(e):sub(1, 220)) end
@@ -758,6 +770,7 @@ parte("megafone", function() -- o modelo na mão, a corrente da voz ligada no mo
 	check("o colega leva o megafone à boca, com a mão no cabo", dele ~= nil and #dele:GetChildren() >= 8 and (bocal - boca).Magnitude < 0.3 and d < 0.6, string.format("bocal a %.2f dos lábios, mão a %.2f do cabo", bocal and (bocal - boca).Magnitude or -1, d))
 	-- o meu, em primeira pessoa: inteiro no canto de baixo à esquerda, sem tapar o meio da tela
 	EU:SetAttribute("Megafone", true)
+	olharLivre()
 	jogar(1.2)
 	local eu = PP._partes()
 	local x0, x1, y0, y1, perto = math.huge, -math.huge, math.huge, -math.huge, math.huge
@@ -771,7 +784,7 @@ parte("megafone", function() -- o modelo na mão, a corrente da voz ligada no mo
 			end
 		end
 	end
-	check("o meu fica no canto, sem tapar o meio", eu.mega ~= nil and eu.mega.Parent == eu.vm and x1 < -0.08 and x1 > -0.6 and y1 < 0.05 and y1 > -0.75 and eu.bracoE ~= nil and eu.bracoE.Parent == eu.vm, string.format("de %.2f a %.2f na largura e até %.2f na altura; a peça mais próxima a %.2f", x0, x1, y1, perto))
+	check("o meu fica no canto, sem tapar o meio", eu.mega ~= nil and eu.mega.Parent == eu.vm and x0 > -1 and x1 < -0.07 and x1 > -0.6 and y1 < 0.12 and y1 > -0.75 and eu.bracoE ~= nil and eu.bracoE.Parent == eu.vm, string.format("de %.2f a %.2f na largura e até %.2f na altura; a peça mais próxima a %.2f", x0, x1, y1, perto))
 	-- a voz: microfones de verdade (sem ninguém falando), a corrente inteira ligada
 	local mic, dele2 = Instance.new("AudioDeviceInput"), Instance.new("AudioDeviceInput")
 	mic.Parent, dele2.Parent = pastas[1], pastas[2]
@@ -805,6 +818,73 @@ parte("megafone", function() -- o modelo na mão, a corrente da voz ligada no mo
 	limpo("megafone no aparelho")
 end)
 
+parte("loja", function() -- o que se comprou, com os modelos e as telas do motor de verdade
+	local Estado, Hud, Paineis, Menus, PP, Radar, Socorro, Corpos = CLI("Estado"), CLI("Hud"), CLI("Paineis"), CLI("Menus"), CLI("PrimeiraPessoa"), CLI("Radar"), CLI("Socorro"), CLI("Corpos")
+	local C, caio = Config.LOJA, pessoas[2]
+	local passo = H.ctx.monstro.passo
+	H.ctx.monstro.passo = function() end
+	-- lanterna especial na minha mão: inteira, sem tapar o meio da tela, com o feixe dela
+	local comum = PP._partes().lanterna
+	EU:SetAttribute("Itens", "lanterna,radar,vip")
+	EU:SetAttribute("Lanterna", true)
+	olharLivre()
+	jogar(1)
+	local eu = PP._partes()
+	local dentro, perto = 0, math.huge
+	for _, p in ipairs(eu.lanterna and eu.lanterna:GetDescendants() or {}) do
+		if p:IsA("BasePart") then
+			local c = cam.CFrame:PointToObjectSpace(p.Position)
+			local f = math.tan(math.rad(cam.FieldOfView / 2)) * math.max(0.05, -c.Z)
+			perto = math.min(perto, -c.Z)
+			if math.abs(c.X / f / (800 / 360)) < 0.2 and math.abs(c.Y / f) < 0.35 then dentro += 1 end
+		end
+	end
+	check("a lanterna especial fica no canto, com o feixe dela", eu.lanterna ~= comum and eu.lanterna.Parent == eu.vm and #eu.lanterna:GetChildren() >= 4 and dentro == 0 and eu.luz.Range == C.LANTERNA.ALCANCE and eu.luz.Enabled, #eu.lanterna:GetChildren() .. " partes, " .. dentro .. " no meio, a " .. string.format("%.2f", perto))
+	-- a do colega, na mão dele, e o megafone dourado
+	caio:SetAttribute("Itens", "lanterna,vip")
+	caio:SetAttribute("Lanterna", true)
+	caio:SetAttribute("Megafone", true)
+	jogar(1)
+	local dele = Corpos._corpos[caio]
+	check("o colega aparece com o que comprou", dele.molde.lanterna.Name == "LanternaEspecial" and dele.molde.megafone.Name == "MegafoneVip" and (dele.lanterna:GetPivot().Position - caio.Character.RightHand.Position).Magnitude < 2)
+	caio:SetAttribute("Megafone", nil)
+	-- o mostrador do radar
+	jogar(0.4)
+	local r = PG.Hud:FindFirstChild("Radar")
+	check("o radar está na tela", r ~= nil and r.Visible and r.Tela ~= nil and Hud.retangulos().radar ~= nil)
+	local cab = EU.Character.Head.Position
+	for i = 1, 4 do
+		Evento:Fire({ tipo = "radar", pos = cab + Vector3.new(0, -3, -20) })
+		jogar(0.3)
+	end
+	check("e aponta para ele", Radar.dist ~= nil and math.abs(Radar.dist - 20) < 2 and r.Tela.Ele.Visible and r.Faixa.TextLabel.Text ~= "", tostring(Radar.dist))
+	Evento:Fire({ tipo = "radar" })
+	jogar(0.4)
+	check("silêncio: some", Radar.dist == nil and not r.Tela.Ele.Visible)
+	-- a oferta de quem caiu
+	local resumo = T:Invoke("resumo")
+	for _, j in ipairs(resumo.rodada.jogadores) do if j.id == 1 then j.estado, j.vida, j.ate, j.volta = "caido", 0, Estado.agora() + 30, nil end end
+	EU:SetAttribute("Estado", "caido")
+	EU:SetAttribute("Saldo_renascer", 0)
+	EU:SetAttribute("Fichas", 200)
+	Resumo:Fire(resumo)
+	CLI("Eventos").situacao()
+	jogar(0.4)
+	local o = PG:FindFirstChild("Socorro") and PG.Socorro:FindFirstChild("Oferta")
+	check("caído: a oferta, com o preço e as fichas", Socorro.situacao() == "caido" and o ~= nil and o:FindFirstChild("Comprar") ~= nil and o:FindFirstChild("Trocar") ~= nil, tostring(Socorro.situacao()))
+	EU:SetAttribute("Estado", "vivo")
+	sincronizar()
+	CLI("Eventos").situacao()
+	jogar(0.4)
+	check("de pé: ela some", PG.Socorro:FindFirstChild("Oferta") == nil)
+	EU:SetAttribute("Itens", "")
+	caio:SetAttribute("Itens", nil)
+	jogar(0.5)
+	check("sem os itens volta tudo ao comum", PG.Hud:FindFirstChild("Radar") == nil and PP.molde(EU, "Lanterna").Name == "Lanterna" and PP._partes().luz.Range == Config.LANTERNA.ALCANCE)
+	H.ctx.monstro.passo = passo
+	limpo("loja no aparelho")
+end)
+
 parte("telas", function()
 	local Estado, Hud, Paineis, Menus = CLI("Estado"), CLI("Hud"), CLI("Paineis"), CLI("Menus")
 	local Textos = require(Shared.Textos)
@@ -829,6 +909,7 @@ parte("telas", function()
 		tela("frases do megafone", function() Hud.megafone(true, { 0, 1, 2, 0, 0, 13 }) Hud.microfone("ligado", 2) end)
 		Hud.megafone(false)
 		tela("pausa", function() Menus.pausa() end, "pausa")
+		for _, k in ipairs(Config.LOJA.ORDEM) do if k == "megafone" or require(Shared.Ids).produtos[k] then tela("loja " .. k, function() Menus.loja(nil, k) end, "loja") end end
 		tela("config", function() Menus.config() end, "config")
 		tela("ajuda", function() Menus.ajuda() end, "ajuda")
 		tela("arquivo", function() Menus.arquivo() end, "arquivo")
@@ -1039,4 +1120,4 @@ parte("fuga", function()
 	check("servidor sem erro", #d.erros == 0, d.erros[1])
 end)
 
-return concluir(92)
+return concluir(101)

@@ -36,7 +36,7 @@ function Boot.iniciar(opts)
 	end
 
 	local rnd = Random.new(os.time() % 1000003)
-	local ctx = { modo = modo, opts = opts, falsos = {}, spawn = opts.spawn or task.spawn, agendar = opts.agendar or task.delay, esperar = opts.esperar or function() task.wait() end,
+	local ctx = { modo = modo, opts = opts, falsos = {}, produtos = opts.produtos or require(Shared.Ids).produtos, mercado = opts.mercado, spawn = opts.spawn or task.spawn, agendar = opts.agendar or task.delay, esperar = opts.esperar or function() task.wait() end,
 		agora = function() return workspace:GetServerTimeNow() end, rng = opts.rng or function() return rnd:NextNumber() end, Config = require(Shared.Config), passo = passo, seguro = seguro }
 	H.ctx = ctx
 	--- jogadores de verdade + os falsos dos testes
@@ -49,6 +49,10 @@ function Boot.iniciar(opts)
 		for _, p in ipairs(ctx.jogadores()) do if p.UserId == uid then return p end end
 		return nil
 	end
+
+	--- item da loja: esta pessoa tem?
+	function ctx.tem(plr, item) return ctx.loja ~= nil and ctx.loja.tem(plr, item) end
+	function ctx.itens(plr) return ctx.loja and ctx.loja.texto(plr) or "" end
 
 	--- ponto de nascer de uma planta, na altura do corpo
 	function ctx.nascer(planta) return Vector3.new(require(Shared.Planta).ponto(planta.dados.NASCER[1])) + Vector3.new(0, 3, 0) end
@@ -71,7 +75,7 @@ function Boot.iniciar(opts)
 			loja = ok and l or nil
 			if not ok then warn("[Boot] DataStore indisponível: " .. tostring(l)) end
 		end
-		ctx["Dados"] = require(Mods.Dados).criar({ loja = loja, spawn = ctx.spawn, esperar = opts.esperar and function(s) opts.esperar(s) return s end or nil })
+		ctx["Dados"] = require(Mods.Dados).criar({ loja = loja, spawn = ctx.spawn, aoMudar = function(plr, d) if ctx.loja then ctx.loja.dados(plr, d) end end, esperar = opts.esperar and function(s) opts.esperar(s) return s end or nil })
 		if not opts.teste then game:BindToClose(function() ctx.Dados.fechar() end) end
 	end)
 	passo("viagem", function() ctx.viagem = opts.viagem or require(Mods.Viagem).criar({ tentativas = ctx.Config.SALAS.TENTATIVAS, espera = ctx.Config.SALAS.ESPERA_TENTATIVA }) end)
@@ -92,13 +96,16 @@ function Boot.iniciar(opts)
 			chamar("entrar", S.entrar, plr)
 			chamar("admin", ctx.admin.entrar, plr)
 			chamar("passes", ctx.passes.entrar, plr)
+			chamar("loja", ctx.loja.refazer, plr)
 			plr.CharacterAdded:Connect(function()
 				task.wait(0.2) -- as partes do corpo chegam logo depois do sinal
 				chamar("personagem", S.personagem, plr)
 			end)
 			if plr.Character then chamar("personagem", S.personagem, plr) end
 		end
-		ctx.passes = require(Mods.Passes).criar({ ids = require(Shared.Ids).passes, spawn = ctx.spawn, esperar = opts.esperar or task.wait })
+		ctx.passes = require(Mods.Passes).criar({ ids = require(Shared.Ids).passes, spawn = ctx.spawn, esperar = opts.esperar or task.wait, aoMudar = function(plr) if ctx.loja then ctx.loja.refazer(plr) end end })
+		ctx.loja = require(Mods.Loja).criar(ctx)
+		if ctx.Jogadores then ctx.loja.aoMudar = ctx.Jogadores.refazer end
 		ctx.admin = require(Mods.Admin).criar(ctx)
 		ctx.megafone = require(Mods.Megafone).criar(ctx)
 		Players.PlayerAdded:Connect(entrou)
@@ -108,9 +115,16 @@ function Boot.iniciar(opts)
 			ctx.admin.sair(plr)
 			ctx.megafone.sair(plr)
 			ctx.passes.sair(plr)
+			ctx.loja.sair(plr)
 		end)
 		ctx.remotos.Acao.OnServerEvent:Connect(function(plr, nome, v)
-			if ctx.admin.cuida(nome) then chamar("admin", ctx.admin.acao, plr, nome, v) elseif ctx.megafone.cuida(nome) then chamar("megafone", ctx.megafone.acao, plr, nome, v) else chamar("acao", S.acao, plr, nome, v) end
+			for _, k in ipairs({ "admin", "megafone", "loja" }) do
+				if ctx[k].cuida(nome) then
+					chamar(k, ctx[k].acao, plr, nome, v)
+					return
+				end
+			end
+			chamar("acao", S.acao, plr, nome, v)
 		end)
 	end
 
@@ -189,6 +203,7 @@ function Boot._lobby(H, ctx, Mods)
 			carregarCorpo(ctx, Mods, pasta)
 		end
 		require(Mods.Modelos).criar("megafone", CFrame.new(), pasta, { nome = "Megafone" })
+		require(Mods.Modelos).criar("megafone_vip", CFrame.new(), pasta, { nome = "MegafoneVip" })
 	end)
 	ctx.passo("entradas", function() ctx.ligarJogadores(ctx.lobby) end)
 	function H.decimo()
@@ -210,8 +225,9 @@ function Boot._partida(H, ctx, Mods)
 	end)
 	passo("moldes", function() -- o que cada cliente copia para si: a lanterna, o megafone e o corpo dele (malha com ossos, quando existir)
 		local pasta = moldes()
-		require(Mods.Modelos).criar("lanterna", CFrame.new(), pasta, { nome = "Lanterna" })
-		require(Mods.Modelos).criar("megafone", CFrame.new(), pasta, { nome = "Megafone" })
+		for chave, nome in pairs({ lanterna = "Lanterna", lanterna_especial = "LanternaEspecial", megafone = "Megafone", megafone_vip = "MegafoneVip" }) do
+			require(Mods.Modelos).criar(chave, CFrame.new(), pasta, { nome = nome })
+		end
 		carregarCorpo(ctx, Mods, pasta)
 	end)
 	passo("jogadores", function()
@@ -219,6 +235,7 @@ function Boot._partida(H, ctx, Mods)
 		ctx["Jogadores"] = require(Mods.Jogadores).criar({ agora = ctx.agora, dutos = ctx.dutos, nascer = ctx.nascer(H.hotel.planta), estado = function(plr) -- na abertura ninguém anda
 				return ctx.partida and ctx.partida.r.fase ~= "INTRO" and ctx.partida.estado(plr) or "espera"
 			end, megafone = function(plr) return ctx.megafone ~= nil and ctx.megafone.de(plr) end,
+			tem = ctx.tem, saldo = function(plr, k) return ctx.loja and ctx.loja.saldo(plr, k) or 0 end, gastar = function(plr, k) return ctx.loja ~= nil and ctx.loja.gastar(plr, k) end,
 			aviso = function(plr, k) if ctx.partida then ctx.partida.aviso(plr, k) end end })
 	end)
 	passo("esconderijos", function()
@@ -307,9 +324,10 @@ function Boot._partida(H, ctx, Mods)
 	passo("partida", function()
 		ctx.partida = ctx.Partida.criar({ remotos = ctx.remotos, agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, agendar = ctx.agendar, modo = ctx.modo, viagem = ctx.viagem,
 			Jogadores = ctx.Jogadores, Monstro = ctx.monstro, Esconderijos = ctx.Esconderijos, Dados = ctx.Dados, jogadores = ctx.jogadores, porId = ctx.porId,
+			tem = ctx.tem, oferta = function(plr) return ctx.loja ~= nil and (ctx.loja.vende("renascer1") or ctx.loja.saldo(plr, "renascer") > 0) end,
 			roteiro = function(r)
 				for k, v in pairs({ H = H.hotel, Portas = ctx.Portas, Luzes = ctx.Luzes, Jogadores = ctx.Jogadores, Monstro = ctx.monstro, Esconderijos = ctx.Esconderijos,
-					agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, agendar = ctx.agendar, jogadores = ctx.jogadores, chao = ctx.chao, linha = ctx.linha, corpo = opts.corpo,
+					agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, agendar = ctx.agendar, jogadores = ctx.jogadores, chao = ctx.chao, linha = ctx.linha, corpo = opts.corpo, itens = ctx.itens,
 					falhou = function(nome, erro) seguro(nome, error, erro) end }) do r[k] = v end
 				ctx.roteiro = ctx.Roteiro.criar(r)
 				return ctx.roteiro
@@ -401,6 +419,7 @@ function Boot._partida(H, ctx, Mods)
 		seguro("jogadores", ctx.Jogadores.passo, dt)
 		seguro("partida", ctx.partida.passo, dt)
 		seguro("megafone", ctx.megafone.passo)
+		seguro("loja", ctx.loja.passo)
 		seguro("assombro", ctx.assombro.passo)
 		if ctx.imitacao then seguro("imitacao", ctx.imitacao.passo) end
 	end

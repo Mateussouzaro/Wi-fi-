@@ -6,9 +6,10 @@ local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local LojaRegra = require(Shared:WaitForChild("LojaRegra"))
 local Estado = require(script.Parent:WaitForChild("Estado"))
 local Camera = require(script.Parent:WaitForChild("CameraControle"))
-local M, MM, LT, eu = Config.MAO, Config.MEGAFONE.MAO, Config.LANTERNA, Estado.eu
+local M, MM, LT, eu = Config.MAO, Config.MEGAFONE.MAO, Config.LANTERNA, Estado.eu -- LT = os números da minha lanterna (a da loja é mais forte)
 local V3 = Vector3.new
 
 local vm, braco, lanterna, lente -- modelos locais (só este aparelho vê)
@@ -52,33 +53,44 @@ local function copiarBraco(ch, lado)
 	return m
 end
 
+local DA_LOJA = { Lanterna = { "lanterna", "LanternaEspecial" }, Megafone = { "vip", "MegafoneVip" } }
+--- o modelo que esta pessoa (ou figura) segura: o da loja, se for dela; senão o comum. qual = "Lanterna" | "Megafone"
+function PP.molde(plr, qual)
+	local moldes, x = RS:FindFirstChild("Moldes"), DA_LOJA[qual]
+	if not moldes then return nil end
+	return LojaRegra.tem(plr:GetAttribute("Itens"), x[1]) and moldes:FindFirstChild(x[2]) or moldes:FindFirstChild(qual)
+end
+local ESPECIAL = (LojaRegra.lanterna(true, Config.LANTERNA, Config.LOJA))
+--- os números da lanterna desta pessoa
+function PP.numeros(plr) return LojaRegra.tem(plr:GetAttribute("Itens"), "lanterna") and ESPECIAL or Config.LANTERNA end
+
+local function clonar(qual, tam, luzinha)
+	local molde, achou = PP.molde(eu, qual), nil
+	if not molde then return nil end
+	local m = molde:Clone()
+	m.Name = qual
+	m:ScaleTo(tam)
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.CastShadow = false
+			if p.Name:sub(1, #luzinha) == luzinha then achou = p end
+		end
+	end
+	return m, achou
+end
+--- a lanterna e o megafone que são meus agora (refeito quando compro um melhor, no meio da partida também)
+local function pegarItens()
+	for _, m in ipairs({ lanterna or false, mega or false }) do if m then m:Destroy() end end
+	lanterna, lente = clonar("Lanterna", M.LANTERNA, "LuzLente")
+	if lanterna then lanterna.Parent = vm end
+	mega, led = clonar("Megafone", MM.TAM, "LuzLed")
+	LT = PP.numeros(eu)
+	luz.Range, luz.Angle, luz.Color = LT.ALCANCE, LT.ANGULO, Color3.fromRGB(LT.COR[1], LT.COR[2], LT.COR[3])
+end
+
 local function montar()
 	vm = Instance.new("Model")
 	vm.Name = "MaoLocal"
-	local moldes = RS:FindFirstChild("Moldes")
-	local molde = moldes and moldes:FindFirstChild("Lanterna")
-	if molde then
-		lanterna = molde:Clone()
-		lanterna:ScaleTo(M.LANTERNA)
-		for _, p in ipairs(lanterna:GetDescendants()) do
-			if p:IsA("BasePart") then
-				p.CastShadow = false
-				if p.Name:sub(1, 8) == "LuzLente" then lente = p end
-			end
-		end
-		lanterna.Parent = vm
-	end
-	molde = moldes and moldes:FindFirstChild("Megafone")
-	if molde then
-		mega = molde:Clone()
-		mega:ScaleTo(MM.TAM)
-		for _, p in ipairs(mega:GetDescendants()) do
-			if p:IsA("BasePart") then
-				p.CastShadow = false
-				if p.Name:sub(1, 6) == "LuzLed" then led = p end
-			end
-		end
-	end
 	feixe = Instance.new("Part")
 	feixe.Name, feixe.Size, feixe.Transparency = "FeixeLocal", V3(0.1, 0.1, 0.1), 1
 	feixe.Anchored, feixe.CanCollide, feixe.CanTouch, feixe.CanQuery, feixe.CastShadow = true, false, false, false, false
@@ -89,7 +101,7 @@ local function montar()
 		l.Parent = feixe
 		return l
 	end
-	luz, halo = spot("LuzMao", LT), spot("HaloMao", LT.HALO)
+	luz, halo = spot("LuzMao", LT), spot("HaloMao", Config.LANTERNA.HALO)
 	feixe.Parent = vm
 	local ar = Instance.new("Part") -- poeira que o feixe revela
 	ar.Name, ar.Size, ar.Transparency = "Poeira", V3(9, 6, 12), 1
@@ -101,6 +113,7 @@ local function montar()
 	poeira.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(0.7, 0.55), NumberSequenceKeypoint.new(1, 1) })
 	poeira.Parent = ar
 	ar.Parent = vm
+	pegarItens()
 end
 
 --- o avatar chegou ou trocou de roupa: refaz o braço
@@ -195,7 +208,7 @@ function PP.passo(dt)
 	PP.forca = PP.falha(Estado.meu("Bateria", 100), t, Estado.config.reduzir)
 	local acende = ligada and PP.sobe > 0.35
 	luz.Enabled, halo.Enabled = acende, acende
-	luz.Brightness, halo.Brightness = LT.BRILHO * PP.forca, LT.HALO.BRILHO * PP.forca
+	luz.Brightness, halo.Brightness = LT.BRILHO * PP.forca, Config.LANTERNA.HALO.BRILHO * PP.forca
 	local sombra = q.sombras > 1
 	if luz.Shadows ~= sombra then luz.Shadows = sombra end
 	if lente then
@@ -209,6 +222,14 @@ end
 function PP.iniciar()
 	montar()
 	PP.vestir()
+	local antes = PP.molde(eu, "Lanterna")
+	local antesM = PP.molde(eu, "Megafone")
+	eu:GetAttributeChangedSignal("Itens"):Connect(function()
+		local a, b = PP.molde(eu, "Lanterna"), PP.molde(eu, "Megafone")
+		if a == antes and b == antesM then return end
+		antes, antesM = a, b
+		pegarItens()
+	end)
 	eu.CharacterAdded:Connect(function() task.delay(1, PP.vestir) end)
 	eu.CharacterAppearanceLoaded:Connect(function() task.delay(0.2, PP.vestir) end)
 	RunService:BindToRenderStep("FacelessMao", Enum.RenderPriority.Camera.Value + 2, PP.passo)

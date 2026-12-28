@@ -104,6 +104,7 @@ local function megafone() if En.aoMegafone then En.aoMegafone() end end -- ergue
 local function frase(i) if En.aoFalar then En.aoFalar(i) end end
 local function proxima() if En.aoProxima then En.aoProxima() end end
 local function microfone() if En.aoMicrofone then En.aoMicrofone() end end -- PainelMicrofone
+local function loja() if not Menus.principalAberto() then Menus.loja() end end
 local function menu()
 	if Menus.principalAberto() then return end
 	Menus.pausa()
@@ -247,7 +248,7 @@ function En.iniciar()
 		ar(false)
 		if corre then correr(false) end
 	end)
-	Hud.acoes = { usar = En.usar, correr = function() correr(not corre, "toque") end, agachar = agachar, lanterna = lanterna, bateria = bateria, menu = menu, susto = susto, megafone = megafone, frase = frase, microfone = microfone, trocar = trocar, voltar = function() Menus.confirmarSaida() end }
+	Hud.acoes = { usar = En.usar, correr = function() correr(not corre, "toque") end, agachar = agachar, lanterna = lanterna, bateria = bateria, menu = menu, susto = susto, megafone = megafone, frase = frase, microfone = microfone, loja = loja, trocar = trocar, voltar = function() Menus.confirmarSaida() end }
 	local function prompts() PPS.Enabled = Estado.painel == nil and not escondido() and not fora() En.placa() end
 	Estado.ouvir("painel", prompts)
 	eu:GetAttributeChangedSignal("EscTipo"):Connect(prompts)

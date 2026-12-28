@@ -9,13 +9,21 @@ local function quadrado(cx, cy, s) return { x = cx - s / 2, y = cy - s / 2, w = 
 --- escala dos textos e enfeites (1 = celular 800 x 360)
 function T.escala(W, H) return math.clamp(math.min(W / 800, H / 302), 0.85, 1.9) end
 
---- todas as peças do HUD para esta tela; toque = aparelho sem teclado nem controle; admin = tem o botão de susto ao lado do menu
-function T.montar(W, H, toque, admin)
+--- todas as peças do HUD para esta tela; toque = aparelho sem teclado nem controle; admin = tem o botão de susto ao lado do menu;
+--- extra = "radar" (o mostrador de quem comprou, na partida) | "loja" (a placa da loja, no saguão) | nil: fica na coluna da etiqueta
+function T.montar(W, H, toque, admin, extra)
 	local k = T.escala(W, H)
 	local r = { k = k }
 	local m = 10 * k
 	r.etiqueta = { x = m, y = 4, w = math.min(256 * k, W * 0.36), h = 50 * k }
 	r.avisos = { x = m, y = 4 + 56 * k, w = r.etiqueta.w, h = 30 * k }
+	if extra == "radar" then
+		r.radar = { x = m, y = r.avisos.y, w = 68 * k, h = 68 * k }
+		r.avisos.x, r.avisos.w = m + 74 * k, r.etiqueta.w - 74 * k -- ao lado dele
+	elseif extra == "loja" then
+		r.loja = { x = m, y = r.avisos.y, w = math.min(176 * k, r.etiqueta.w), h = 40 * k }
+	end
+	T.linhas(r, 2)
 	r.menu = { x = W - m - 38 * k, y = 4, w = 38 * k, h = 38 * k }
 	r.mostrador = { x = W / 2 - 46 * k, y = -52, w = 92 * k, h = 50 * k }
 	local meioX0, meioX1 = W * 0.5 - 170 * k, W * 0.5 + 170 * k
@@ -66,10 +74,16 @@ function T.montar(W, H, toque, admin)
 	return r
 end
 
---- a etiqueta do objetivo cresce com o texto (linhas; duas cabem na altura normal) e os avisos descem junto
+--- a etiqueta do objetivo cresce com o texto (linhas; duas cabem na altura normal) e o que está embaixo dela desce junto
 function T.linhas(r, linhas)
 	r.etiqueta.h = (50 + 15 * math.max(0, linhas - 2)) * r.k
-	r.avisos.y = r.etiqueta.y + r.etiqueta.h + 6 * r.k
+	local y = r.etiqueta.y + r.etiqueta.h + 6 * r.k
+	if r.radar then r.radar.y = y end
+	if r.loja then
+		r.loja.y = y
+		y = y + r.loja.h + 6 * r.k
+	end
+	r.avisos.y = y
 end
 
 --- dois retângulos se encostam?

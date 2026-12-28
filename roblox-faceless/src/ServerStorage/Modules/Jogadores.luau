@@ -4,21 +4,28 @@ local J = {}
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Config = require(Shared.Config)
 local Inventario = require(Shared.Inventario)
+local LojaRegra = require(Shared.LojaRegra)
 
---- a luz da lanterna na cabeça de um corpo (a que os colegas veem); cada cliente vira este ponto para onde a pessoa olha (atributo Olhar)
-function J.feixe(ch, sombra)
-	local cab, LT = ch:FindFirstChild("Head"), Config.LANTERNA
-	if not cab or cab:FindFirstChild("Feixe") then return end
-	local a = Instance.new("Attachment")
-	a.Name, a.Position = "Feixe", Vector3.new(0.5, -0.3, -0.8)
-	a.Parent = cab
-	local l = Instance.new("SpotLight")
-	l.Name, l.Face, l.Range, l.Angle, l.Brightness = "Lanterna", Enum.NormalId.Front, LT.ALCANCE, LT.ANGULO, LT.BRILHO
-	l.Color, l.Shadows, l.Enabled = Color3.fromRGB(LT.COR[1], LT.COR[2], LT.COR[3]), sombra, false
-	l.Parent = a
+--- a luz da lanterna na cabeça de um corpo (a que os colegas veem); cada cliente vira este ponto para onde a pessoa olha (atributo Olhar).
+--- especial = a lanterna da loja; chamar de novo só troca os números
+function J.feixe(ch, sombra, especial)
+	local cab, LT = ch:FindFirstChild("Head"), LojaRegra.lanterna(especial, Config.LANTERNA, Config.LOJA)
+	if not cab then return end
+	local a = cab:FindFirstChild("Feixe")
+	local l = a and a:FindFirstChild("Lanterna")
+	if not l then
+		a = Instance.new("Attachment")
+		a.Name, a.Position = "Feixe", Vector3.new(0.5, -0.3, -0.8)
+		a.Parent = cab
+		l = Instance.new("SpotLight")
+		l.Name, l.Face, l.Shadows, l.Enabled = "Lanterna", Enum.NormalId.Front, sombra, false
+		l.Parent = a
+	end
+	l.Range, l.Angle, l.Brightness, l.Color = LT.ALCANCE, LT.ANGULO, LT.BRILHO, Color3.fromRGB(LT.COR[1], LT.COR[2], LT.COR[3])
 end
 
---- ctx = { agora(), estado(plr) -> string, aviso(plr, chave), dutos = Ventilacao ou nil, nascer = Vector3 (onde se nasce) }
+--- ctx = { agora(), estado(plr) -> string, aviso(plr, chave), dutos = Ventilacao ou nil, nascer = Vector3 (onde se nasce),
+---   tem(plr, item), saldo(plr, conta) e gastar(plr, conta) (loja; nil = sem loja) }
 function J.criar(ctx)
 	local CJ, LT, CR, AU, CD = Config.JOGADOR, Config.LANTERNA, Config.RESPIRAR, Config.MONSTRO.AUDICAO, Config.DUTO
 	local S = { dados = {}, sons = {}, gasto = 1, bloqueados = 0, resgates = 0 }
@@ -29,6 +36,9 @@ function J.criar(ctx)
 		return ch, ch and ch:FindFirstChildOfClass("Humanoid"), ch and ch:FindFirstChild("HumanoidRootPart")
 	end
 	S.partes = partes
+	local function tem(plr, item) return ctx.tem ~= nil and ctx.tem(plr, item) end
+	--- baterias de reserva: as do bolso e as compradas, que ficam guardadas até o uso
+	local function reservas(plr, d) return d.inv.baterias + (ctx.saldo and ctx.saldo(plr, "pilhas") or 0) end
 
 	local function zero(d)
 		d.folego, d.bateria, d.ar = CJ.FOLEGO_MAX, LT.BATERIA_MAX, 1
@@ -70,9 +80,14 @@ function J.criar(ctx)
 		local d = S.dados[plr]
 		if not d then return end
 		zero(d)
+		if tem(plr, "vip") then for _ = 1, Config.LOJA.VIP.PILHAS do Inventario.porBateria(d.inv, Config.INVENTARIO) end end
 		S.ligar(plr, false)
 		S.publicar(plr, d)
 	end
+	--- o último chão firme desta pessoa (ou onde se nasce)
+	function S.firme(plr) return (S.dados[plr] and S.dados[plr].firme or ctx.nascer or Vector3.new(0, 4, 0)) + Vector3.new(0, 0.5, 0) end
+	--- comprou (ou perdeu) um item: a luz que os colegas veem muda na hora
+	function S.refazer(plr) if plr.Character then J.feixe(plr.Character, true, tem(plr, "lanterna")) end end
 	function S.publicar(plr, d)
 		attr(plr, "Folego", math.floor(d.folego + 0.5))
 		attr(plr, "Bateria", math.floor(d.bateria + 0.5))
@@ -87,7 +102,7 @@ function J.criar(ctx)
 	function S.preparar(plr)
 		local ch, hum = partes(plr)
 		if not ch then return end
-		J.feixe(ch, true)
+		J.feixe(ch, true, tem(plr, "lanterna"))
 		if hum then
 			hum.WalkSpeed, hum.UseJumpPower, hum.JumpHeight = CJ.ANDAR, false, CJ.PULO
 			hum.BreakJointsOnDeath, hum.RequiresNeck = false, false
@@ -100,7 +115,7 @@ function J.criar(ctx)
 		local d = S.dados[plr]
 		if not d then return false end
 		if sim and d.bateria <= 0 then
-			ctx.aviso(plr, d.inv.baterias > 0 and "recarregue" or "sem_bateria")
+			ctx.aviso(plr, reservas(plr, d) > 0 and "recarregue" or "sem_bateria")
 			sim = false
 		end
 		d.lanterna = sim == true
@@ -138,7 +153,7 @@ function J.criar(ctx)
 	function S.recarregar(plr)
 		local d = S.dados[plr]
 		if not d or d.bateria >= LT.BATERIA_MAX - 5 then return false, "cheia" end
-		if not Inventario.usarBateria(d.inv) then return false, "sem_reserva" end
+		if not Inventario.usarBateria(d.inv) and not (ctx.gastar and ctx.gastar(plr, "pilhas")) then return false, "sem_reserva" end
 		d.bateria = math.min(LT.BATERIA_MAX, d.bateria + LT.RECARGA)
 		S.publicar(plr, d)
 		return true
@@ -192,7 +207,7 @@ function J.criar(ctx)
 				local p = hrp.Position
 				if p.Y < CJ.FUNDO then -- atravessou um piso que ainda não tinha chegado ao aparelho: volta ao último chão firme
 					S.resgates = S.resgates + 1
-					p = (d.firme or ctx.nascer or Vector3.new(0, 4, 0)) + Vector3.new(0, 0.5, 0)
+					p = S.firme(plr)
 					plr.Character:PivotTo(CFrame.new(p))
 					hrp.AssemblyLinearVelocity = Vector3.new()
 					S.liberar(plr, 1)
@@ -225,14 +240,15 @@ function J.criar(ctx)
 				encolher(plr, d, d.agachado or estado == "caido")
 			end
 			local movendo = pode and vel > CJ.VEL_MOVENDO
+			local gasta, volta, correr = LojaRegra.corrida(tem(plr, "corrida"), CJ, Config.LOJA)
 			if d.esgotado and d.folego >= CJ.FOLEGO_MIN then d.esgotado = false end
 			d.correndo = movendo and d.quer and not d.agachado and d.folego > 0 and not d.esgotado
 			if d.correndo then
-				d.folego, d.parou = math.max(0, d.folego - CJ.FOLEGO_GASTO * dt), 0
+				d.folego, d.parou = math.max(0, d.folego - gasta * dt), 0
 				d.esgotado = d.folego <= 0
 			else
 				d.parou = d.parou + dt
-				if d.parou >= CJ.FOLEGO_ESPERA then d.folego = math.min(CJ.FOLEGO_MAX, d.folego + CJ.FOLEGO_VOLTA * dt) end
+				if d.parou >= CJ.FOLEGO_ESPERA then d.folego = math.min(CJ.FOLEGO_MAX, d.folego + volta * dt) end
 			end
 			-- pulo: gasta fôlego e faz barulho
 			if pode and v.Y > 14 and d.vy <= 14 then
@@ -248,11 +264,12 @@ function J.criar(ctx)
 				if d.sufocou and d.ar >= CR.MIN then d.sufocou = false end
 			end
 			if hum then
-				hum.WalkSpeed = pode and (d.correndo and CJ.CORRER or (d.agachado and CJ.AGACHADO or CJ.ANDAR)) or (estado == "caido" and CJ.CAIDO or 0)
+				hum.WalkSpeed = pode and (d.correndo and correr or (d.agachado and CJ.AGACHADO or CJ.ANDAR)) or (estado == "caido" and CJ.CAIDO or 0)
 				hum.JumpHeight = (pode and not d.agachado and d.folego >= CJ.FOLEGO_PULO) and CJ.PULO or 0
 			end
 			if d.lanterna then
-				d.bateria = math.max(0, d.bateria - LT.GASTO * S.gasto * dt)
+				local _, vezes = LojaRegra.lanterna(tem(plr, "lanterna"), LT, Config.LOJA)
+				d.bateria = math.max(0, d.bateria - LT.GASTO * vezes * S.gasto * dt)
 				if d.bateria <= 0 or not (pode or estado == "escondido") then S.ligar(plr, false) end
 			end
 			if movendo then S.ruido(hrp.Position, d.duto and AU.DUTO or d.correndo and AU.CORRER or (d.agachado and AU.AGACHADO or AU.ANDAR), d.duto and "duto" or d.correndo and "correr" or "andar", 0.3) end

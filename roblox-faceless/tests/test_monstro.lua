@@ -2,7 +2,7 @@
 -- revistar esconderijo, aparecer no fundo do corredor, sumir; e as travas contra trapaça do jogador.
 dofile("tests/comum.lua")
 dofile("tests/palco.lua")
-PALCO.subir({ semente = 5 })
+PALCO.subir({ semente = 5, produtos = {} }) -- sem loja a última queda acaba a partida na hora (com ela: tests/test_loja.lua)
 local Config = require(SHARED.Config)
 local P, M, J, E = ctx.partida, ctx.monstro, ctx.Jogadores, ctx.Esconderijos
 local A = JOGADOR(1)

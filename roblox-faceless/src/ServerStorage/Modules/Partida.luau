@@ -13,7 +13,7 @@ local IA = require(Shared.MonstroIA)
 local Prompts = require(script.Parent.Prompts)
 
 --- ctx = { remotos, agora, rng, spawn, agendar(s, fn), modo ("PARTIDA" | "DEV"), viagem, Jogadores, Monstro, Esconderijos, Dados, jogadores(),
----   porId(uid), roteiro(ctxR) -> Roteiro, aoComecar(), aoAcabar() }
+---   porId(uid), roteiro(ctxR) -> Roteiro, aoComecar(), aoAcabar(), tem(plr, item) e oferta(plr) (loja; nil = sem loja) }
 function Partida.criar(ctx)
 	local S = { r = Rodada.nova(ctx.agora(), Config.RODADA), dif = Config.DIFICULDADE_PADRAO, respirando = {}, limite = {}, voltando = {}, prompts = {}, docs = {}, sujo = true, ultimoEnvio = -1,
 		diag = { pedidos = 0, recusados = 0, extras = 0, voltas = 0, voltaFalhou = 0 } }
@@ -34,8 +34,10 @@ function Partida.criar(ctx)
 	end
 	function S.aviso(plr, chave) S.enviar(plr, { tipo = "aviso", chave = chave }) end
 	function S.estado(plr) return Rodada.estado(S.r, id(plr)) end
+	local function tem(plr, item) return ctx.tem ~= nil and ctx.tem(plr, item) end
 	local function vivo(plr) return S.r.fase == "JOGANDO" and S.estado(plr) == "vivo" end
 	local function emJogo(plr) return S.r.fase == "JOGANDO" and Rodada.EM_JOGO[S.estado(plr)] == true end
+	S.emJogo = emJogo
 	local function marcar(plr)
 		local j = S.r.jogadores[id(plr)]
 		if real(plr) then
@@ -105,6 +107,33 @@ function Partida.criar(ctx)
 		marcar(plr)
 		return true
 	end
+
+	-- renascimentos da loja (Modules/Loja confere e gasta)
+	function S.podeRenascer(plr) return Rodada.podeRenascer(S.r, id(plr)) end
+	--- levanta quem caiu ou traz de volta quem tinha ficado para trás -> bool
+	function S.renascer(plr)
+		local antes = S.estado(plr)
+		if not Rodada.renascer(S.r, id(plr), ctx.agora(), CC) then return false end
+		promptReviver(plr, false)
+		local h = hrp(plr)
+		if h and antes == "morto" then -- só assistia: o corpo estava preso onde caiu (ou guardado fora do mapa)
+			ctx.Jogadores.liberar(plr, 3)
+			if h.Position.Y < Config.JOGADOR.FUNDO then plr.Character:PivotTo(CFrame.new(ctx.Jogadores.firme(plr))) end
+			h.Anchored = false
+		end
+		if real(plr) then plr.ReplicationFocus = nil end
+		S.todos({ tipo = "levantou", id = id(plr), nome = plr.Name, renasceu = true })
+		marcar(plr)
+		return true
+	end
+	--- abriu a janela de compra: os 45 s de caído e a última chance esperam por ela, uma vez por queda
+	function S.esperarCompra(plr)
+		if not Rodada.esperarCompra(S.r, id(plr), ctx.agora(), CC) then return false end
+		marcar(plr)
+		return true
+	end
+	function S.cancelarCompra(plr) return Rodada.cancelarCompra(S.r, id(plr)) end
+	function S.desistir(plr) return Rodada.desistir(S.r, id(plr)) end
 
 	-- esconderijos e respiração -----------------------------------------------------------------------------------------------
 	function S.esconder(plr, spotId)
@@ -245,7 +274,7 @@ function Partida.criar(ctx)
 				local docs = 0
 				for _ in pairs(S.docs[id(plr)] or {}) do docs = docs + 1 end
 				local fugiu = j.estado == "fugiu"
-				local total, linhas = Progresso.recompensa({ fugiu = fugiu, objetivos = objetivos, docs = docs, imitacao = cap ~= nil and cap.descobriu == true, lab = (S.docs[id(plr)] or {}).doc_lab == true, tempo = tempo, quedas = j.quedas, mult = Config.DIFICULDADES[S.dif].recompensa }, Config.RECOMPENSA)
+				local total, linhas = Progresso.recompensa({ fugiu = fugiu, objetivos = objetivos, docs = docs, imitacao = cap ~= nil and cap.descobriu == true, lab = (S.docs[id(plr)] or {}).doc_lab == true, tempo = tempo, quedas = j.quedas, mult = Config.DIFICULDADES[S.dif].recompensa, vip = tem(plr, "vip") and Config.LOJA.VIP.FICHAS or 1 }, Config.RECOMPENSA)
 				ctx.Dados.mudar(plr, function(x)
 					x.fichas, x.partidas = x.fichas + total, x.partidas + 1
 					if fugiu then
@@ -451,6 +480,9 @@ function Partida.criar(ctx)
 	--- 10 Hz
 	function S.passo(dt)
 		local agora = ctx.agora()
+		if S.r.fase == "JOGANDO" then
+			for _, plr in ipairs(ctx.jogadores()) do Rodada.loja(S.r, id(plr), tem(plr, "renascer"), ctx.oferta ~= nil and ctx.oferta(plr)) end
+		end
 		for _, ev in ipairs(Rodada.passo(S.r, agora, dt, Config)) do
 			if ev.tipo == "intro" then
 				comecar(ev.n)
@@ -476,7 +508,7 @@ function Partida.criar(ctx)
 						if hrp(plr) then hrp(plr).Anchored = true end
 						S.todos({ tipo = "morreu", id = ev.id, nome = plr.Name })
 					else
-						S.enviar(plr, { tipo = "levantou", id = ev.id, sozinho = true })
+						S.enviar(plr, { tipo = "levantou", id = ev.id, sozinho = true, infinito = ev.infinito })
 					end
 				end
 			end
@@ -490,6 +522,8 @@ function Partida.criar(ctx)
 			local j = S.r.jogadores[id(plr)]
 			if j and real(plr) and (plr:GetAttribute("Estado") ~= j.estado or plr:GetAttribute("Vida") ~= math.floor(j.vida + 0.5)) then marcar(plr) end
 		end
+		local marca = Rodada.marca(S.r)
+		if marca ~= S.marca then S.marca, S.sujo = marca, true end
 		if (S.sujo and agora - S.ultimoEnvio >= 0.2) or agora - S.ultimoEnvio > 2 then publicar() end
 	end
 	return S

@@ -11,6 +11,7 @@ local Salas = require(Shared.Salas)
 local Capitulos = require(Shared.Capitulos)
 local Dados = require(Shared.LobbyDados)
 local Acab = require(Shared.Acabamentos)
+local LojaRegra = require(Shared.LojaRegra)
 local Modelos = require(script.Parent.Modelos)
 local Prompts = require(script.Parent.Prompts)
 local CS, CL = Config.SALAS, Config.LOBBY
@@ -290,6 +291,9 @@ function Lobby.criar(ctx)
 	local function em(id) local it = H.itens[id] return it and it.modelo:GetPivot() end
 	if em("livro") then
 		Prompts.criar(Prompts.ancora(em("livro") * CFrame.new(0, 0.3, 0), H.salas.hall, "LivroPrompt"), { acao = "ler", objeto = "livro_hospedes", dist = 7, fn = function(plr) S.enviar(plr, { tipo = "arquivo" }) end })
+	end
+	if em("achados") and LojaRegra.vende(ctx.produtos, Config.LOJA) then -- a loja, no balcão: sem nada à venda o balcão é só enfeite
+		Prompts.criar(Prompts.ancora(em("achados") * CFrame.new(0, 0.7, 0), H.salas.hall, "AchadosPrompt"), { acao = "ver", objeto = "achados", dist = 8, fn = function(plr) S.enviar(plr, { tipo = "loja_abrir" }) end })
 	end
 	if em("sino") then
 		local ultimo = -1e9

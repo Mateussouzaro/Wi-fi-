@@ -32,7 +32,7 @@ UNIVERSO, LUGAR, CRIADOR = "10780697961", "112805580385076", "7901217110"
 API = "https://apis.roblox.com"
 KIT_JSON, ENVIOS = os.path.join(K.RAIZ, "assets/modelos/kit.json"), os.path.join(K.RAIZ, "assets/modelos/kit_envios.json")
 MB = 9_000_000
-NA_MAO = {"megafone": 4500}  # visto de perto em primeira pessoa e no máximo um por jogador
+NA_MAO = {"megafone": 4500, "megafone_vip": 4500, "lanterna_especial": 4500, "tenis": 3500}  # vistos de perto: na mão, no máximo um por jogador, e na vitrine do balcão, um só
 
 
 def tabela():

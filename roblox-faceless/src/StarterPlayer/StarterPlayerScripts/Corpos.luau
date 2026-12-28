@@ -15,7 +15,7 @@ local Estado = require(script.Parent:WaitForChild("Estado"))
 local Camera = require(script.Parent:WaitForChild("CameraControle"))
 local Som = require(script.Parent:WaitForChild("Som"))
 local PP = require(script.Parent:WaitForChild("PrimeiraPessoa"))
-local P, LT, MM, FG, eu = Config.PASSOS, Config.LANTERNA, Config.MEGAFONE.MAO, Config.IMITACAO.RODA, Estado.eu
+local P, MM, FG, eu = Config.PASSOS, Config.MEGAFONE.MAO, Config.IMITACAO.RODA, Estado.eu
 
 local corpos, figuras, daFigura, t = {}, {}, {}, 0 -- figuras: modelo -> o que as funções abaixo leem de uma pessoa; daFigura: o caminho de volta
 C._corpos, C._figuras = corpos, figuras
@@ -31,7 +31,7 @@ local function novo(plr, ch)
 	local hrp = ch:FindFirstChild("HumanoidRootPart")
 	if not hum or not hrp then return nil end
 	local juntas = Pose.juntas(ch)
-	return { ch = ch, hum = hum, hrp = hrp, juntas = juntas, r15 = juntas.Waist ~= nil, pesos = {}, escrito = {}, base = {}, anda = 0, fase = 0, olhar = nil, rever = 0, desde = t }
+	return { ch = ch, hum = hum, hrp = hrp, juntas = juntas, r15 = juntas.Waist ~= nil, pesos = {}, escrito = {}, base = {}, molde = {}, anda = 0, fase = 0, olhar = nil, rever = 0, desde = t }
 end
 local function largar(plr)
 	local c = corpos[plr]
@@ -188,6 +188,23 @@ local function andar(plr, c, dt)
 	Som.tocar(piso, { pos = pos, vol = vol, leve = true })
 end
 
+--- o modelo que a pessoa segura (campo = "lanterna" | "megafone"); troca na hora se ela comprar o da loja
+local function naMao(plr, c, campo, qual, tam)
+	local molde = PP.molde(plr, qual)
+	if c[campo] and c.molde[campo] ~= molde then
+		c[campo]:Destroy()
+		c[campo] = nil
+	end
+	if not c[campo] and molde then
+		local m = molde:Clone()
+		m.Name = qual .. "Local"
+		m:ScaleTo(tam)
+		m.Parent = workspace.CurrentCamera
+		c[campo], c.molde[campo] = m, molde
+	end
+	return c[campo]
+end
+
 --- lanterna na mão e feixe na direção do olhar
 local function iluminar(plr, c, dt)
 	local ligada = plr:GetAttribute("Lanterna") == true
@@ -200,17 +217,8 @@ local function iluminar(plr, c, dt)
 	local mao = c.ch:FindFirstChild(plr:GetAttribute("Canhoto") and "LeftHand" or "RightHand") or c.ch:FindFirstChild("Right Arm")
 	local forca = PP.falha(plr:GetAttribute("Bateria"), t + plr.UserId % 7, Estado.config.reduzir)
 	if ligada and mao and not eFora and not meuEmPrimeira then
-		if not c.lanterna then
-			local moldes = RS:FindFirstChild("Moldes")
-			local m = moldes and moldes:FindFirstChild("Lanterna")
-			if m then
-				c.lanterna = m:Clone()
-				c.lanterna.Name = "LanternaLocal"
-				c.lanterna:ScaleTo(0.75)
-				c.lanterna.Parent = workspace.CurrentCamera
-			end
-		end
-		if c.lanterna then
+		if naMao(plr, c, "lanterna", "Lanterna", 0.75) then
+			local LT = PP.numeros(plr)
 			c.lanterna:PivotTo(mao.CFrame * CFrame.new(0, -mao.Size.Y / 2, 0) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, -0.2, -0.35))
 			for _, p in ipairs(c.lanterna:GetChildren()) do
 				if p.Name:sub(1, 8) == "LuzLente" then p.Material, p.Color = forca > 0.3 and Enum.Material.Neon or Enum.Material.Glass, Color3.fromRGB(LT.COR[1], LT.COR[2], LT.COR[3]) end
@@ -224,7 +232,7 @@ local function iluminar(plr, c, dt)
 		local liga = ligada and not meuEmPrimeira and not eFora
 		if l.Enabled ~= liga then l.Enabled = liga end
 		if liga then
-			l.Brightness = LT.BRILHO * forca * (eFigura(plr) and FG.BRILHO or 1)
+			l.Brightness = PP.numeros(plr).BRILHO * forca * (eFigura(plr) and FG.BRILHO or 1)
 			l.Shadows = not eFigura(plr) and Estado.qualidade().sombras >= 6
 			local quer = plr:GetAttribute("Olhar")
 			if typeof(quer) ~= "Vector3" or quer.Magnitude < 0.5 then quer = c.hrp.CFrame.LookVector end
@@ -242,15 +250,7 @@ local function falar(plr, c)
 		c.megafone = nil
 		return
 	end
-	if not c.megafone then
-		local moldes = RS:FindFirstChild("Moldes")
-		local m = moldes and moldes:FindFirstChild("Megafone")
-		if not m then return end
-		c.megafone = m:Clone()
-		c.megafone.Name = "MegafoneLocal"
-		c.megafone:ScaleTo(MM.COLEGA)
-		c.megafone.Parent = workspace.CurrentCamera
-	end
+	if not naMao(plr, c, "megafone", "Megafone", MM.COLEGA) then return end
 	local o, cab = rumo(plr, c), c.ch:FindFirstChild("Head")
 	local cf = CFrame.lookAt(mao.Position, mao.Position + o)
 	cf = cf + (mao.CFrame * Vector3.new(0, -mao.Size.Y * 0.35, 0) - cf * CABO) -- a caminho: preso à palma

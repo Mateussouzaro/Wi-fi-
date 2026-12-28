@@ -6,9 +6,9 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local Config = require(Shared.Config)
 local Progresso = require(Shared.Progresso)
 
---- ctx = { loja (DataStore ou nil), esperar(s), spawn(fn) }
+--- ctx = { loja (DataStore ou nil), esperar(s), spawn(fn), aoMudar(plr, dados) }
 function Dados.criar(ctx)
-	local D = { sessoes = {}, diag = { leituras = 0, gravacoes = 0, falhas = 0 } }
+	local D = { sessoes = {}, diag = { leituras = 0, gravacoes = 0, falhas = 0, compras = 0 } }
 	local C = Config.DADOS
 	local esperar, criar = ctx.esperar or task.wait, ctx.spawn or task.spawn
 
@@ -25,9 +25,12 @@ function Dados.criar(ctx)
 		return false
 	end
 	local function chave(plr) return "j_" .. string.format("%.0f", plr.UserId) end
+	--- o que vale agora: o salvo, mais o que está sendo gravado neste instante, mais o que ainda falta gravar
+	local function atual(s) return Progresso.aplicar(s.voando and Progresso.aplicar(s.base, s.voando) or s.base, s.delta) end
 	local function publicar(plr, s)
+		local d = atual(s)
+		if ctx.aoMudar then ctx.aoMudar(plr, d) end -- itens, saldo e roupa (Modules/Loja)
 		if typeof(plr) ~= "Instance" then return end
-		local d = Progresso.aplicar(s.base, s.delta)
 		plr:SetAttribute("Fichas", d.fichas)
 		plr:SetAttribute("Fugas", d.fugas)
 		plr:SetAttribute("Salvo", s.lido)
@@ -46,11 +49,21 @@ function Dados.criar(ctx)
 			D.diag.leituras = D.diag.leituras + 1
 			if ok then s.base, s.lido = Progresso.sanear(d), true end
 		end
+		s.pronto = true
 		publicar(plr, s)
 		return s
 	end
+	--- a leitura da entrada falhou: tenta de novo mais tarde, sem travar (quem comprou algo não pode ficar sem ele até sair)
+	local function reler(plr, s)
+		if s.lido or s.salvando or not ctx.loja then return end
+		local ok, d = pcall(function() return ctx.loja:GetAsync(chave(plr)) end)
+		if ok and D.sessoes[plr] == s and not s.lido then
+			s.base, s.lido = Progresso.sanear(d), true
+			publicar(plr, s)
+		end
+	end
 	--- dados atuais (o que estava salvo + o desta sessão)
-	function D.de(plr) local s = D.sessoes[plr] return s and Progresso.aplicar(s.base, s.delta) or Progresso.sanear(nil) end
+	function D.de(plr) local s = D.sessoes[plr] return s and atual(s) or Progresso.sanear(nil) end
 	--- muda a diferença desta sessão: fn(delta)
 	function D.mudar(plr, fn)
 		local s = D.sessoes[plr]
@@ -70,27 +83,52 @@ function Dados.criar(ctx)
 	function D.salvar(plr)
 		local s = D.sessoes[plr]
 		if not s or not ctx.loja or s.salvando or Progresso.vazio(s.delta) then return s ~= nil and Progresso.vazio(s.delta) end
-		s.salvando = true
 		local x = s.delta
-		s.delta = Progresso.delta() -- o que mudar enquanto grava vai para a próxima
+		s.salvando, s.voando, s.delta = true, x, Progresso.delta() -- o que mudar enquanto grava vai para a próxima
 		local ok, novo = tentar(function() return ctx.loja:UpdateAsync(chave(plr), function(velho) return Progresso.aplicar(velho, x) end) end)
 		if ok then
-			s.base, s.lido = Progresso.sanear(novo), true
+			s.base, s.lido, s.voando = Progresso.sanear(novo), true, nil
 			D.diag.gravacoes = D.diag.gravacoes + 1
 		else -- devolve a diferença: nada se perde enquanto o servidor viver
-			local y = s.delta
-			for _, k in ipairs({ "fichas", "fugas", "partidas" }) do y[k] = y[k] + x[k] end
-			for k in pairs(x.docs) do y.docs[k] = true end
-			for k, t in pairs(x.tempos) do y.tempos[k] = math.min(y.tempos[k] or math.huge, t) end
-			y.config = y.config or x.config
+			s.voando = nil
+			Progresso.juntar(s.delta, x)
 		end
 		s.salvando = false
 		publicar(plr, s)
 		return ok
 	end
+	--- um recibo de compra do Roblox: soma uma vez só e grava já. compra = { id = PurchaseId, item, conta, n, troca }
+	--- -> gravado? (só então o Roblox pode dar a compra por entregue), "novo" | "repetido" | nil (este recibo já tinha valido)
+	function D.comprar(plr, compra)
+		local espera, s = 0, D.sessoes[plr]
+		while espera < C.ESPERA_COMPRA and (not s or not s.pronto) do -- o Roblox reenvia recibos logo que a pessoa entra, antes da leitura
+			espera = espera + (esperar(0.2) or 0.2)
+			s = D.sessoes[plr]
+		end
+		if not s or not s.pronto then return false end
+		local como
+		if not table.find(atual(s).pagos, compra.id) then
+			como = Progresso.receber(atual(s), compra)
+			table.insert(s.delta.compras, compra)
+			D.diag.compras = D.diag.compras + 1
+			publicar(plr, s) -- a pessoa usa na hora, mesmo que a gravação demore
+		end
+		for _ = 1, 2 do -- uma gravação que já estava em curso pode ter saído sem esta compra: a segunda leva
+			espera = 0
+			while s.salvando and espera < C.ESPERA_COMPRA do espera = espera + (esperar(0.2) or 0.2) end
+			if table.find(s.base.pagos, compra.id) or not ctx.loja then break end
+			D.salvar(plr)
+		end
+		return table.find(s.base.pagos, compra.id) ~= nil, como
+	end
 	function D.sair(plr)
+		local s = D.sessoes[plr]
+		for _ = 1, 50 do -- uma gravação em curso termina antes: o que ficou para a próxima vai junto
+			if not s or not s.salvando then break end
+			esperar(0.2)
+		end
 		D.salvar(plr)
-		D.sessoes[plr] = nil
+		if D.sessoes[plr] == s then D.sessoes[plr] = nil end
 	end
 	--- desligando o servidor: grava todos em paralelo
 	function D.fechar()
@@ -109,6 +147,12 @@ function Dados.criar(ctx)
 		if agora - (D.ultimo or agora) >= C.AUTO then
 			D.ultimo = agora
 			for plr in pairs(D.sessoes) do criar(function() pcall(D.salvar, plr) end) end
+		end
+		for plr, s in pairs(D.sessoes) do
+			if s.pronto and not s.lido and agora >= (s.relerEm or 0) then
+				s.relerEm = agora + C.RELER
+				criar(function() reler(plr, s) end)
+			end
 		end
 		D.ultimo = D.ultimo or agora
 	end

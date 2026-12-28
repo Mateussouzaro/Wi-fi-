@@ -28,7 +28,11 @@ D.ITENS = {
 		{ "arandela", lado = "N", c = -17.5, y = 7.5 }, { "arandela", lado = "N", c = 17.5, y = 7.5 },
 		-- recepção
 		{ "balcao_recepcao", x = -21.5, z = 26.5, r = "L", id = "balcao", cima = { { "sino_recepcao", dx = 2, dz = -0.95, id = "sino" }, { "telefone", dx = -5, dz = -0.96, r = 180 }, { "abajur", dx = 7.5, dz = -0.96 }, { "vela", dx = -8.2, dz = -0.96 },
-			{ "documento", dx = -1.5, dz = -0.96, r = 94, id = "livro" } } },
+			{ "documento", dx = -1.5, dz = -0.96, r = 94, id = "livro" },
+			-- achados e perdidos: a loja
+			{ "bandeja_achados", dx = 4.85, dz = -0.94, id = "achados" }, { "radar", dx = 3.8, dz = -0.68, y = 0.07, esc = 0.6, r = 10 }, { "relogio_bolso", dx = 5.98, dz = -0.62, y = 0.07, esc = 0.68, r = -8 },
+			{ "sais", dx = 5.0, dz = -0.62, y = 0.07, esc = 0.85 }, { "chave_honra", dx = 5.72, dz = -1.15, y = 0.07, esc = 0.48, r = 5 }, { "lanterna_especial", dx = 4.3, dz = -1.2, y = 0.09, esc = 0.6, r = 80 },
+			{ "tenis", dx = -3.2, dz = -0.94, esc = 0.6, r = 16 }, { "placa_latao", dx = 4.85, dz = -1.36, y = -1.98, esc = 0.8, texto = "ACHADOS E PERDIDOS", id = "placa_achados" } } },
 		{ "painel_chaves", lado = "O", c = 26.5, y = 6.4 }, { "placa_latao", lado = "O", c = 26.5, y = 10.6, texto = "RECEPÇÃO" },
 		{ "cadeira_escritorio", x = -26.2, z = 30, r = 100 }, { "arquivo", lado = "O", c = 33.4 }, { "arquivo", lado = "O", c = 35.6, e = "b" }, { "cofre", x = -28, z = 18.6, r = "L" },
 		{ "arandela", lado = "O", c = 16, y = 7.5 }, { "arandela", lado = "O", c = 37.8, y = 7.5 },

@@ -58,7 +58,7 @@ function Roteiro.criar(ctx)
 
 	-- identificar a imitação: entre o código e o elevador
 	local mudarEtapa
-	S.reflexos = Reflexos.criar({ H = H, Luzes = ctx.Luzes, Jogadores = ctx.Jogadores, Monstro = ctx.Monstro, agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, depois = depois,
+	S.reflexos = Reflexos.criar({ H = H, itens = ctx.itens, Luzes = ctx.Luzes, Jogadores = ctx.Jogadores, Monstro = ctx.Monstro, agora = ctx.agora, rng = ctx.rng, spawn = ctx.spawn, depois = depois,
 		evento = ctx.evento, jogadores = ctx.jogadores, estado = ctx.estado, pos = ctx.pos, linha = ctx.linha, mudou = ctx.mudou, corpo = ctx.corpo,
 		aoApontar = function(plr, i) return usar(plr, "reflexo", i) end,
 		aoFim = function(certo)

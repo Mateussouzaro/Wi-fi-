@@ -20,7 +20,10 @@ Config.LANTERNA = {
 	HALO = { ALCANCE = 18, ANGULO = 100, BRILHO = 0.4 }, PISCA = 18,
 }
 
-Config.CAIDO = { PROTEGIDO = 1.2, JANELA = 45, SEGURAR = 4, DIST = 8, VIDA_VOLTA = 50, PROTECAO = 5, SEGUNDO_FOLEGO = 1, SEGUNDO_S = 6 } -- sozinho levanta uma vez
+Config.CAIDO = { PROTEGIDO = 1.2, JANELA = 45, SEGURAR = 4, DIST = 8, VIDA_VOLTA = 50, PROTECAO = 5, SEGUNDO_FOLEGO = 1, SEGUNDO_S = 6, -- sozinho levanta uma vez
+	-- renascimentos da loja: INFINITO_S = s até quem tem o infinito levantar; ULTIMA_S = com todos no chão, quanto a partida espera por alguém que queira
+	-- usar um; ULTIMA_COMPRA = a espera (uma vez por queda) de quem abriu a janela de compra do Roblox
+	INFINITO_S = 8, ULTIMA_S = 14, ULTIMA_COMPRA = 30 }
 
 -- prender a respiração enquanto ele revista: ar dura AR_S segundos, volta em VOLTA_S; soltar mais que FOLGA segundos entrega
 Config.RESPIRAR = { AR_S = 7, VOLTA_S = 8, MIN = 0.3, AVISO = 1.1, DURACAO = { 2.4, 4.2 }, FOLGA = 0.6, VAZIO = 1.6 }
@@ -162,7 +165,21 @@ Config.SALAS = { MAX = 4, MIN = 1, CONTAGEM = 30, ENTROU = 10, CHEIA = 5, JA = 3
 Config.LOBBY = { MAX = 10, ANDAR = 14, CABINE = { 3.8, 3.4 }, FOLGA = 0.7, GRADE_S = 1.1, AMIZADE_S = 60, DECALQUES = { DENSIDADE = 0.16, PISO = 0.1, TETO = 0.12, HISTORIA = { hall = { "mao_1" } } } }
 
 Config.RECOMPENSA = { FUGA = 25, OBJETIVO = 3, DOC = 2, DERROTA = 4, TEMPO = { ATE = 1500, BONUS = 10 }, SEM_CAIR = 8, IMITACAO = 10, LAB = 8 }
-Config.DADOS = { LOJA = "FacelessJogador_v1", TENTATIVAS = 4, ESPERA = 1.5, AUTO = 120 }
+-- loja "Achados e perdidos" (regras em Shared/LojaRegra, servidor em Modules/Loja). preco = Robux (quem cobra é o Roblox; tools/criar_robux.py cria os
+-- produtos com este preço); conta e n = o que um avulso soma ao saldo; fichas = também se troca pelas fichas ganhas jogando
+Config.LOJA = {
+	ORDEM = { "radar", "lanterna", "corrida", "renascer", "vip", "skins", "renascer1", "pilhas3", "megafone" },
+	ITENS = {
+		radar = { preco = 30 }, lanterna = { preco = 45 }, corrida = { preco = 60 }, renascer = { preco = 75 }, vip = { preco = 99 }, skins = { preco = 35 },
+		renascer1 = { preco = 15, conta = "renascer", n = 1, fichas = 120 }, pilhas3 = { preco = 10, conta = "pilhas", n = 3, fichas = 40 }, megafone = { gratis = true },
+	},
+	DEVOLVE = 10, PEDIDOS = 6, -- fichas por Robux se uma compra fixa chegar repetida; pedidos aceitos por segundo
+	RADAR = { ALCANCE = 95, PASSO = 0.35, VALE = 1.2, BIP = { 0.22, 1.7 }, PERTO = 12 }, -- studs; s entre leituras; s que uma leitura vale; s entre bipes (colado nele, no limite); studs do bipe mais rápido
+	CORRIDA = { GASTO = 0.68, VOLTA = 1.4, CORRER = 19.5 }, -- fôlego gasto e recuperado (vezes o normal) e velocidade
+	LANTERNA = { ALCANCE = 80, ANGULO = 58, BRILHO = 4.3, GASTO = 0.6, COR = { 255, 244, 224 } }, -- GASTO = vezes a bateria normal
+	VIP = { FICHAS = 2, PILHAS = 1 }, -- vezes as fichas da partida; baterias no bolso ao começar
+}
+Config.DADOS = { LOJA = "FacelessJogador_v1", TENTATIVAS = 4, ESPERA = 1.5, AUTO = 120, RELER = 15, ESPERA_COMPRA = 25 } -- ESPERA_COMPRA: s que um recibo aguarda a leitura dos dados
 
 -- decalques e detalhes: marcas por 10 studs de parede, por 100 studs² de piso e de teto; HISTORIA = pistas com lugar garantido
 Config.DECALQUES = {

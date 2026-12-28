@@ -33,6 +33,10 @@ local function tela(nome, preparar, o)
 			pulo(t[2], t[3] - 58, toque)
 			preparar(t[2], t[3])
 			FOTO(n .. (o.fundo and "|" .. o.fundo or ""), { t[2], t[3], topo = 58 })
+			if POS_FOTO then
+				POS_FOTO()
+				POS_FOTO = nil
+			end
 		end
 	end
 end
@@ -277,6 +281,91 @@ tela("admin-painel", admin(function()
 end))
 tela("lobby-hall", function() hall({}) Hud.titulo("HOTEL BLACKWOOD", Estado.L("lb_hall"), 4) end)
 tela("lobby-cabine", function() hall({ 501, 602, 603 }) end)
+-- a loja: no menu, na partida, o que já é da pessoa, avulso com saldo e fichas, teste de admin, compra andando; quem caiu; o radar
+local Config, Ids = require(SHARED.Config), require(SHARED.Ids)
+local Vitrine, Compras, Socorro, Radar = CLI("Vitrine"), CLI("Compras"), CLI("Socorro"), CLI("Radar")
+local PRODUTOS = {}
+for i, chave in ipairs(Config.LOJA.ORDEM) do if chave ~= "megafone" and chave ~= "skins" then PRODUTOS[chave] = 9000 + i end end
+rawset(game:GetService("MarketplaceService"), "GetProductInfoAsync", function() error("sem rede") end)
+Vitrine.iniciar()
+Radar.iniciar()
+Socorro.iniciar()
+local function comLoja(fn, o)
+	return function(W, H)
+		local antes = Ids.produtos
+		Ids.produtos = o and o.produtos or PRODUTOS
+		for k, v in pairs(o and o.at or {}) do EU:SetAttribute(k, v) end
+		fn(W, H)
+		CLI("Paineis").passo(0)
+		POS_FOTO = function()
+			Ids.produtos = antes
+			for k in pairs(o and o.at or {}) do EU:SetAttribute(k, nil) end
+			Compras.fase, Compras.chave = nil, nil
+			Socorro.passo()
+			Paineis.fechar("loja")
+		end
+	end
+end
+local RICO = { Itens = "radar,vip", Fichas = 164, Saldo_renascer = 2, Saldo_pilhas = 3 }
+tela("loja-radar", comLoja(comHud(function() Menus.loja() end)))
+tela("loja-corrida", comLoja(comHud(function() Menus.loja(nil, "corrida") end), { at = RICO }), { so = SO })
+tela("loja-avulso", comLoja(comHud(function() Menus.loja(nil, "renascer1") end), { at = RICO }))
+tela("loja-seu", comLoja(comHud(function() Menus.loja(nil, "vip") end), { at = RICO }), { so = SO })
+tela("loja-megafone", comLoja(comHud(function() Menus.loja(nil, "megafone") end)), { so = SO })
+tela("loja-teste", comLoja(comHud(function() Menus.loja(nil, "lanterna") end), { at = { Admin = true, Fichas = 12 } }))
+tela("loja-gravando", comLoja(comHud(function() Compras.fase, Compras.chave = "gravando", "pilhas3" Menus.loja(nil, "pilhas3") end)), { so = SO })
+tela("loja-demora", comLoja(comHud(function() Compras.fase, Compras.chave = "demora", "renascer" Menus.loja(nil, "renascer") end)), { so = SO })
+tela("loja-menu", comLoja(function() noLobby() Menus.principal() Menus.loja(true, "vip") end, { at = RICO }), { so = SO })
+tela("loja-pausa", comLoja(comHud(function() Menus.pausa() end)))
+tela("loja-inicio", comLoja(function() noLobby() Menus.principal() end))
+tela("loja-hall", comLoja(function() hall({}) Hud.aviso(Estado.L("loja_guardado", { item = Estado.L("lj_pilhas3"), n = 6 }), 6) end))
+for _, chave in ipairs(Config.LOJA.ORDEM) do if chave ~= "skins" then tela("en-loja-" .. chave, comLoja(emIngles(comHud(function() Menus.loja(nil, chave) end)), { at = { Admin = true, Fichas = 164 } }), { so = SO }) end end
+local function caido(o)
+	return comHud(function()
+		local r = Estado.resumo.rodada
+		r.n, r.ultimaAte = o.n or 4, o.ultima and 14 or nil
+		r.jogadores[1] = { id = 501, estado = o.morto and "morto" or "caido", vida = 0, ate = 38, volta = o.volta }
+		EU:SetAttribute("Estado", o.morto and "morto" or "caido")
+		EU:SetAttribute("CaidoAte", 38)
+		Eventos.situacao()
+		Hud.passo(1 / 60, { perigo = 0.4 })
+		Hud.atualizar()
+		if o.fase then Compras.fase, Compras.chave = o.fase, "renascer1" end
+		Socorro.passo()
+	end)
+end
+tela("socorro-compra", comLoja(caido({})))
+tela("socorro-tem", comLoja(caido({}), { at = RICO }), { so = SO })
+tela("socorro-ultima", comLoja(caido({ ultima = true }), { at = { Fichas = 164 } }))
+tela("socorro-ultima-tem", comLoja(caido({ ultima = true }), { at = RICO }), { so = SO })
+tela("socorro-ultima-pobre", comLoja(caido({ ultima = true, n = 1 }), { at = { Fichas = 12 } }), { so = SO })
+tela("socorro-janela", comLoja(caido({ ultima = true, fase = "janela" })), { so = SO })
+tela("socorro-sozinho", comLoja(caido({ n = 1, volta = 6 })), { so = SO })
+tela("socorro-infinito", comLoja(caido({ volta = 8 }), { at = { Itens = "renascer" } }), { so = SO })
+tela("socorro-fora", comLoja(caido({ morto = true })))
+tela("en-socorro-ultima", comLoja(emIngles(caido({ ultima = true })), { at = { Fichas = 164 } }), { so = SO })
+local function CORPO()
+	if not EU.Character then
+		local m, h = Instance.new("Model"), Instance.new("Part")
+		h.Name, h.Position, h.Parent, m.Parent = "HumanoidRootPart", Vector3.new(0, 3, 0), m, workspace
+		EU.Character = m
+	end
+	return EU.Character.HumanoidRootPart
+end
+local function radar(x, z, y, o)
+	return comLoja(comHud(function()
+		local h = CORPO()
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(h.Position, h.Position + Vector3.new(0, 0, -1))
+		Radar.leitura(x and h.Position + Vector3.new(x, y or 0, z) or nil)
+		Radar.passo(1 / 60)
+		if o then o() end
+		Hud.passo(1 / 60, { perigo = 0 })
+	end), { at = { Itens = "radar" } })
+end
+tela("radar-perto", radar(9, -12))
+tela("radar-longe", radar(-40, 38), { so = SO })
+tela("radar-andar", radar(20, -30, 14, function() Hud.aviso(Estado.L("achou_fusivel", { quem = "Marina" })) end))
+tela("radar-nada", radar(nil), { so = SO })
 tela("lobby-convidado", function() hall({ 602, 501 }, { dif = "pesadelo", amigos = true }) end, { so = SO })
 tela("lobby-breve", function() hall({ 501 }, { folhear = true }) end, { so = SO })
 tela("lobby-en", emIngles(function() hall({ 501, 602, 603, 601 }, { dif = "hospede" }) end), { so = SO })

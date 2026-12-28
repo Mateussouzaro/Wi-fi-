@@ -18,6 +18,8 @@ local Som = require(script.Parent:WaitForChild("Som"))
 local MonstroVisual = require(script.Parent:WaitForChild("MonstroVisual"))
 local Comodos = require(script.Parent:WaitForChild("Comodos"))
 local Mao = require(script.Parent:WaitForChild("PrimeiraPessoa"))
+local Radar = require(script.Parent:WaitForChild("Radar"))
+local Vitrine = require(script.Parent:WaitForChild("Vitrine"))
 local L, eu = Estado.L, Estado.eu
 local V3 = Vector3.new
 
@@ -238,7 +240,9 @@ EV.caiu = function(ev)
 end
 EV.levantou = function(ev)
 	if ev.sozinho then
-		if eu_sou(ev.id) then Hud.legenda(L("levantou_so"), 5) end
+		if eu_sou(ev.id) then Hud.legenda(L(ev.infinito and "levantou_inf" or "levantou_so"), 5) end
+	elseif ev.renasceu then
+		if eu_sou(ev.id) then Hud.legenda(L("renasceu"), 5) else Hud.aviso(L("renasceu_outro", { quem = ev.nome }), 4) end
 	else Hud.aviso(L("levantou", { quem = ev.nome, por = ev.por }), 4) end
 	if eu_sou(ev.id) then Som.tocar("susto_folego", { sempre = true }) end
 end
@@ -313,6 +317,13 @@ EV.arquivo = function()
 	Som.tocar("papel", {})
 	Menus.arquivo()
 end
+EV.loja_abrir = function() Menus.loja() end
+EV.loja = function(ev)
+	local texto, boa = Vitrine.recado(ev)
+	Hud.aviso(texto, 6)
+	Som.tocar(boa and "certo" or ev.como == "teste_fim" and "clique" or "erro", { sempre = true, vol = 0.8 })
+end
+EV.radar = function(ev) Radar.leitura(ev.pos) end
 EV.config = function(ev) Estado.aplicarConfig(ev.config) end
 local presos = {} -- sons que o servidor pode calar antes da hora
 EV.som3d = function(ev)

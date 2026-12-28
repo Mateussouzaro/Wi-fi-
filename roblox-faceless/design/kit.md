@@ -257,6 +257,14 @@ A cabine é igual no térreo e no subsolo: no térreo abre a frente (−Z), no s
 |---|---|---|---|---|---|---|
 | `lanterna` | 0.55 × 0.55 × 2 | chao | LuzLente | nenhuma | — | lente em −Z; também na mão do jogador |
 | `megafone` | 1.5 × 1.9 × 2.5 | chao | LuzLed | nenhuma | — | megafone de emergência dos anos 90; boca em −Z; na mão esquerda de cada jogador |
+| `megafone_vip` | 1.5 × 1.9 × 2.5 | chao | LuzLed | nenhuma | — | o mesmo megafone em latão e laca vinho, de quem tem o VIP |
+| `lanterna_especial` | 0.8 × 0.8 × 2.6 | chao | LuzLente | nenhuma | — | lanterna de busca da loja; punho no mesmo lugar da `lanterna`; lente em −Z |
+| `radar` | 1.5 × 2.85 × 0.8 | chao | LuzVisor | nenhuma | — | detector do vigia; o que acende no tubo é verde; vitrine do balcão |
+| `tenis` | 1.6 × 0.8 × 1.7 | chao | — | nenhuma | — | par de tênis de corrida sem marca; vitrine do balcão |
+| `relogio_bolso` | 1.1 × 1.7 × 0.7 | chao | — | nenhuma | — | relógio de bolso no suporte; vitrine do balcão |
+| `sais` | 0.55 × 1.1 × 0.55 | chao | — | nenhuma | — | vidro de sais de cheiro; vitrine do balcão |
+| `chave_honra` | 2.1 × 0.6 × 1.5 | chao | — | nenhuma | — | chave dourada na almofada; vitrine do balcão |
+| `bandeja_achados` | 3.3 × 0.2 × 1.3 | chao | — | nenhuma | — | tabuleiro do balcão "Achados e perdidos" (a placa fica na frente do balcão) |
 | `bateria` | 0.6 × 0.9 × 0.6 | chao | — | nenhuma | — | |
 | `chave` | 0.6 × 0.15 × 1.6 | chao | — | nenhuma | — | deitada, com chaveiro do emblema |
 | `fusivel` | 0.5 × 1.5 × 0.5 | chao | — | nenhuma | — | cerâmica com pontas de cobre |

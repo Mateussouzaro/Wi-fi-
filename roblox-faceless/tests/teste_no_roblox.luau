@@ -534,6 +534,63 @@ parte("segredos", function() -- laboratório, parede do mural e ventilação com
 	quieto("nenhum erro nos lugares secretos")
 end)
 
+parte("loja", function() -- os produtos de verdade; recibos de mentira gravados no DataStore de verdade; e o que cada item muda em quem está jogando
+	local Ids, MS, L, S, C = require(Shared.Ids), game:GetService("MarketplaceService"), H.ctx.loja, H.ctx.partida, Config.LOJA
+	local n, ruins = 0, {}
+	for k, id in pairs(Ids.produtos) do
+		n += 1
+		local ok, i = pcall(function() return MS:GetProductInfoAsync(id, Enum.InfoType.Product) end)
+		if not ok then table.insert(ruins, k .. ": " .. tostring(i)) elseif i.PriceInRobux ~= C.ITENS[k].preco or i.IsForSale ~= true then table.insert(ruins, k .. ": " .. tostring(i.PriceInRobux) .. " " .. tostring(i.IsForSale)) end
+	end
+	check("os produtos existem no Roblox, à venda e com o preço da tela", n >= 7 and #ruins == 0, #ruins == 0 and n or table.concat(ruins, ", "))
+	T:Invoke("limpar")
+	T:Invoke("recomecar")
+	T:Invoke("falso", 1, Vector3.new(0, 3, 44))
+	T:Invoke("falso", 2, Vector3.new(3, 3, 44))
+	local A, B = H.ctx.falsos[1], H.ctx.falsos[2]
+	for _, f in ipairs({ A, B }) do
+		corpoR15(f)
+		S.personagem(f)
+	end
+	T:Invoke("monstroOcultar")
+	check("partida da loja", ate(10, function() return T:Invoke("resumo").rodada.fase == "JOGANDO" end))
+	local SIM, serie = Enum.ProductPurchaseDecision.PurchaseGranted, "smoke-" .. math.floor(os.clock() * 1000) .. "-"
+	local function recibo(uid, chave, id) return L.recibo({ PlayerId = uid, ProductId = Ids.produtos[chave], PurchaseId = serie .. id, CurrencySpent = C.ITENS[chave].preco, PlaceIdWherePurchased = game.PlaceId }) end
+	local function luz(f) return f.Character.Head.Feixe:FindFirstChildWhichIsA("SpotLight") end
+	local antes = luz(A) and luz(A).Range
+	check("lanterna especial: recibo gravado e luz mais longa na hora", recibo(1, "lanterna", "a") == SIM and L.tem(A, "lanterna") and antes == Config.LANTERNA.ALCANCE and luz(A).Range == C.LANTERNA.ALCANCE, tostring(antes) .. " -> " .. tostring(luz(A).Range))
+	local d = dss and dss:GetAsync("j_1")
+	check("está no DataStore de verdade", d ~= nil and d.itens ~= nil and d.itens.lanterna == true and #d.pagos == 1, d and #(d.pagos or {}))
+	check("o mesmo recibo de novo não soma nem apaga", recibo(1, "lanterna", "a") == SIM and #dss:GetAsync("j_1").pagos == 1)
+	check("o servidor é quem responde ao Roblox", L.aberta == true and pcall(function() MS.ProcessReceipt = L.recibo end))
+	-- radar: só quem comprou, só com ele andando
+	recibo(1, "radar", "b")
+	local lidos = { 0, 0 }
+	for i, f in ipairs({ A, B }) do
+		local r = f.recebe
+		f.recebe = function(ev)
+			if type(ev) == "table" and ev.tipo == "radar" and ev.pos then lidos[i] += 1 end
+			if r then return r(ev) end
+		end
+	end
+	T:Invoke("monstroEm", Vector3.new(0, 0, 20), 0)
+	T:Invoke("protegido", 1, 60)
+	T:Invoke("protegido", 2, 60)
+	task.wait(2)
+	check("o radar fala só com quem o tem", lidos[1] >= 3 and lidos[2] == 0, lidos[1] .. " e " .. lidos[2])
+	T:Invoke("monstroOcultar")
+	-- cair, comprar e levantar; e o infinito
+	T:Invoke("protegido", 2, -1)
+	S.ferir(B, 999)
+	check("caído compra um renascimento e levanta", S.estado(B) == "caido" and recibo(2, "renascer1", "c") == SIM and S.estado(B) == "vivo", S.estado(B))
+	recibo(2, "renascer", "d")
+	T:Invoke("protegido", 2, -1)
+	S.ferir(B, 999)
+	check("com o infinito levanta sozinho", S.estado(B) == "caido" and ate(Config.CAIDO.INFINITO_S + 2, function() return S.estado(B) == "vivo" end), S.estado(B))
+	pcall(function() dss:RemoveAsync("j_1") dss:RemoveAsync("j_2") end)
+	quieto("loja sem erro nem aviso do motor")
+end)
+
 parte("capitulo", function()
 	-- partida nova com os mesmos dois jogadores, monstro solto mas sem poder ferir (o azar não decide o smoke)
 	T:Invoke("limpar")
@@ -669,4 +726,4 @@ parte("capitulo", function()
 	check("toda rota que ele pediu existe", M.diag.falhas == 0 and M.diag.caminhos >= 6, M.diag.caminhos .. " rotas" .. (u and " falhou de " .. tostring(u.de) .. " para " .. tostring(u.para) or ""))
 end)
 
-return concluir(87)
+return concluir(97)

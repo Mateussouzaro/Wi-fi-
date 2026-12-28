@@ -26,7 +26,7 @@ if not workspace:GetAttribute("ServidorPronto") then workspace:GetAttributeChang
 Estado.modo = workspace:GetAttribute("Modo") or "DEV"
 
 local M = {}
-local modulos = { "Hud", "CameraControle", "Paineis", "Menus", "Entrada", "Mundo", "LuzesCliente", "Som", "MonstroVisual", "Comodos", "PrimeiraPessoa", "Corpos", "Voz", "Eventos", "Fantasma", "PainelAdmin", "Eco", "Megafone", "PainelMicrofone" }
+local modulos = { "Compras", "Hud", "CameraControle", "Paineis", "Menus", "Entrada", "Mundo", "LuzesCliente", "Som", "MonstroVisual", "Comodos", "PrimeiraPessoa", "Corpos", "Voz", "Eventos", "Fantasma", "PainelAdmin", "Eco", "Megafone", "PainelMicrofone", "Vitrine", "Radar", "Socorro" }
 if Estado.modo == "LOBBY" then table.insert(modulos, "LobbyCliente") end
 for _, nome in ipairs(modulos) do passo("ler/" .. nome, function() M[nome] = require(pasta:WaitForChild(nome)) end) end
 
@@ -58,6 +58,12 @@ passo("megafone", function()
 	M.Eco.iniciar()
 	M.Megafone.iniciar()
 	M.PainelMicrofone.iniciar()
+end)
+passo("loja", function()
+	M.Compras.iniciar()
+	M.Vitrine.iniciar()
+	M.Radar.iniciar()
+	M.Socorro.iniciar()
 end)
 if Estado.modo == "LOBBY" then passo("lobby", function() M.LobbyCliente.iniciar() end) end
 
@@ -114,6 +120,9 @@ RunService:BindToRenderStep("FacelessQuadro", Enum.RenderPriority.Camera.Value +
 	rodar("som", M.Som.passo, dt, M.LuzesCliente._lista)
 	local C = M.CameraControle
 	rodar("hud", M.Hud.passo, dt, { perigo = Cam.vinheta(C.dist, C.estadoDele, Config.CAMERA), ar = Estado.meu("Ar", 100) })
+	rodar("radar", M.Radar.passo, dt)
+	rodar("compras", M.Compras.passo)
+	rodar("socorro", M.Socorro.passo)
 	rodar("paineis", M.Paineis.passo, dt)
 	rodar("menus", M.Menus.passo, os.clock())
 	lento = lento + dt

@@ -5,7 +5,7 @@ local Passes = {}
 local Regra = require(game:GetService("ReplicatedStorage").Shared.PassesRegra)
 local TENTAR, ESPERA = 3, 2
 
---- ctx = { ids, mercado (MarketplaceService, trocável nos testes), spawn, esperar(s) }
+--- ctx = { ids, mercado (MarketplaceService, trocável nos testes), spawn, esperar(s), aoMudar(plr) }
 function Passes.criar(ctx)
 	local S = { ativos = Regra.ativos(ctx.ids), diag = { perguntas = 0, falhas = 0 } }
 	local donos = {}
@@ -20,6 +20,7 @@ function Passes.criar(ctx)
 		if not donos[plr] then return end -- já saiu
 		donos[plr][p.chave] = true
 		plr:SetAttribute("Passe_" .. p.chave, true)
+		if ctx.aoMudar then ctx.aoMudar(plr) end
 	end
 	--- esta pessoa tem o passe? (resposta do Roblox, guardada)
 	function S.tem(plr, chave) return donos[plr] ~= nil and donos[plr][chave] == true end

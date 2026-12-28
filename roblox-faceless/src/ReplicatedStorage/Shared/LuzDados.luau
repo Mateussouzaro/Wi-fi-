@@ -43,6 +43,7 @@ local L = {
 	letreiro_rua = { parte = "LuzNeon", halo = { tam = 24, forca = 0.4 }, alcance = 26, brilho = 1.7, cor = C(255, 78, 52), circuito = "sempre", unica = true, dy = 9, dz = -4 },
 	porta_seguranca = { parte = "LuzTranca", semLuz = true, cor = C(200, 40, 30), cor2 = C(90, 230, 110), circuito = "estado" },
 	quadro_eletrico = { parte = "LuzPainel", semLuz = true, cor = C(200, 150, 40) },
+	radar = { parte = "LuzVisor", semLuz = true, cor = C(96, 214, 122), circuito = "sempre" }, -- exposto no balcão da loja
 	mesa_seguranca = { parte = "LuzPainel", semLuz = true, cor = C(230, 170, 60), circuito = "seguranca" }, gravador_fita = { parte = "LuzPainel", semLuz = true, cor = C(230, 60, 40), circuito = "seguranca" },
 }
 return L

@@ -113,6 +113,27 @@ parte("megafone", function() -- de graça também no saguão
 	quieto("megafone no saguão sem erro nem aviso")
 end)
 
+parte("loja", function() -- achados e perdidos: a bandeja com as peças de verdade no balcão, a placa e o toque
+	local prompt, texto, visor, peso = nil, nil, nil, 0
+	for _, o in ipairs(workspace:GetDescendants()) do
+		if o:IsA("ProximityPrompt") and o.Parent.Name == "AchadosPrompt" then prompt = o end
+		if o:IsA("TextLabel") and o.Text == "ACHADOS E PERDIDOS" then texto = o end
+		if o:IsA("BasePart") and o:GetAttribute("Peca") == "radar" then visor = o end
+	end
+	local faltam = {}
+	for _, k in ipairs({ "bandeja_achados", "radar", "relogio_bolso", "sais", "chave_honra", "lanterna_especial", "tenis" }) do
+		if (H.diagnosticar().pecas.malha[k] or 0) < 1 then table.insert(faltam, k) else peso += 1 end
+	end
+	check("os itens da loja estão no balcão, com a malha de verdade", #faltam == 0 and peso == 7, table.concat(faltam, ", "))
+	check("a placa e a tela do radar acesas", texto ~= nil and visor ~= nil and visor:HasTag("Acende"))
+	local a = {}
+	L.enviar = function(plr, ev) table.insert(a, { plr, ev }) end
+	check("a bandeja responde ao toque", prompt ~= nil and prompt.Enabled and prompt.MaxActivationDistance == 8 and prompt:GetAttribute("Objeto") == "achados")
+	check("e a loja está aberta neste servidor", H.ctx.loja.aberta == true and H.ctx.loja.vende("radar") and not H.ctx.loja.vende("megafone"))
+	check("o megafone dourado vai para todo aparelho", RS.Moldes:FindFirstChild("MegafoneVip") ~= nil and #RS.Moldes.MegafoneVip:GetChildren() >= 6)
+	quieto("loja no saguão sem erro nem aviso")
+end)
+
 parte("admin", function() -- no saguão o corpo dele só vem quando entra um admin
 	local A = H.ctx.admin
 	check("sem admin, o corpo dele não é carregado", RS.Moldes:FindFirstChild("Monstro") == nil)
@@ -123,4 +144,4 @@ parte("admin", function() -- no saguão o corpo dele só vem quando entra um adm
 	quieto("susto no saguão sem erro nem aviso")
 end)
 
-return concluir(32)
+return concluir(38)

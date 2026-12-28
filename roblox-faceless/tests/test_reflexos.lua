@@ -201,8 +201,11 @@ for _, n in ipairs({ 1, 4 }) do
 	check(ctx.Luzes.ligados.terreo == false and M.ia.estado == "OCULTO", "o saguão apaga e ele some: agora é um dos reflexos")
 	check(ctx.roteiro.elev.fase == "parado", "o elevador não abre ainda")
 	J.ligar(ps[1], true)
+	ctx.loja.dados(ps[1], { itens = { lanterna = true }, saldo = {}, config = {} }) -- comprou a lanterna especial
+	ps[1]:SetAttribute("Itens", nil) -- a lista do servidor é que vale (quem testa no Roblox de verdade nem tem atributos)
 	ANDAR(C.APAGA + 0.2)
 	check(#figuras() == 4 and noMundo() == 4 and eventos("chegam") == 1, "quatro figuras de pé (" .. noMundo() .. ")")
+	for _, f in ipairs(figuras()) do check(f.modelo:GetAttribute("Itens") == (f.dono == ps[1].UserId and "lanterna" or ""), "o reflexo leva o que o dono comprou: " .. tostring(f.modelo:GetAttribute("Itens"))) end
 	check(ctx.partida.resumo().capitulo.texto == "obj_imitacao", "objetivo na tela")
 	for _, f in ipairs(figuras()) do
 		local raiz = f.modelo.HumanoidRootPart

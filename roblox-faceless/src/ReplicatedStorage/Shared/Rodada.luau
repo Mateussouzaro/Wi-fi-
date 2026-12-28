@@ -1,6 +1,7 @@
 -- Rodada: quem está na partida e em que estado, PURA (Story: FACELESS-SISTEMAS).
 -- Fases: ESPERA (a sala chegando) -> INTRO (fala de abertura) -> JOGANDO -> FIM. Jogador: espera | vivo | escondido | caido | morto | fugiu.
 -- Vida só no servidor; caído rasteja até alguém levantar ou o tempo acabar; sozinho levanta uma vez por conta própria.
+-- Renascimentos da loja (FACELESS-LOJA): quem tem o infinito levanta sempre; com todos no chão a partida espera um pouco por quem pode usar um avulso.
 local R = {}
 R.FASES = { ESPERA = { INTRO = true }, INTRO = { JOGANDO = true, FIM = true }, JOGANDO = { FIM = true }, FIM = {} }
 R.EM_JOGO = { vivo = true, escondido = true, caido = true }
@@ -56,8 +57,49 @@ function R.ferir(r, id, dano, agora, cfg)
 		j.estado, j.protegidoAte = "vivo", agora + cfg.PROTEGIDO
 		return "ferido"
 	end
-	j.estado, j.ate, j.caiuEm, j.quedas = "caido", agora + cfg.JANELA, agora, j.quedas + 1
+	j.estado, j.ate, j.caiuEm, j.quedas, j.desistiu = "caido", agora + cfg.JANELA, agora, j.quedas + 1, nil
 	return "caido"
+end
+
+local function levantar(j, agora, cfg) j.estado, j.vida, j.protegidoAte, j.ate, j.compraAte, j.volta = "vivo", cfg.VIDA_VOLTA, agora + cfg.PROTECAO, nil, nil, nil end
+
+--- o que a loja muda nesta pessoa: infinito = levanta sozinha toda vez; oferta = pode usar (ou comprar) um renascimento avulso
+function R.loja(r, id, infinito, oferta)
+	local j = r.jogadores[id]
+	if j then j.infinito, j.oferta = infinito == true, oferta == true end
+end
+--- caiu nesta partida e ainda não voltou: um renascimento serve?
+function R.podeRenascer(r, id)
+	local j = r.jogadores[id]
+	return r.fase == "JOGANDO" and j ~= nil and j.quedas > 0 and (j.estado == "caido" or j.estado == "morto")
+end
+--- renascimento avulso: levanta quem caiu ou traz de volta quem tinha ficado para trás
+function R.renascer(r, id, agora, cfg)
+	if not R.podeRenascer(r, id) then return false end
+	levantar(r.jogadores[id], agora, cfg)
+	return true
+end
+--- abriu a janela de compra do Roblox: a partida espera por ela (uma vez por queda)
+function R.esperarCompra(r, id, agora, cfg)
+	local j = r.jogadores[id]
+	if not R.podeRenascer(r, id) or not j.oferta or j.comprouNa == j.quedas then return false end
+	j.comprouNa, j.compraAte, j.desistiu = j.quedas, agora + cfg.ULTIMA_COMPRA, nil
+	if j.ate then j.ate = math.max(j.ate, j.compraAte) end
+	return true
+end
+--- fechou a janela sem comprar: a partida não espera mais por ela
+function R.cancelarCompra(r, id)
+	local j = r.jogadores[id]
+	if not j or not j.compraAte then return false end
+	j.compraAte = nil
+	return true
+end
+--- não quer usar: a última chance não espera por esta pessoa
+function R.desistir(r, id)
+	local j = r.jogadores[id]
+	if not R.podeRenascer(r, id) or j.desistiu then return false end
+	j.desistiu, j.compraAte = true, nil
+	return true
 end
 
 --- levantar um colega
@@ -65,7 +107,7 @@ function R.reviver(r, id, por, agora, cfg, dist)
 	local j, k = r.jogadores[id], r.jogadores[por]
 	if r.fase ~= "JOGANDO" or id == por or not j or not k or j.estado ~= "caido" or k.estado ~= "vivo" then return false, "estado" end
 	if dist and dist > cfg.DIST then return false, "longe" end
-	j.estado, j.vida, j.protegidoAte, j.ate = "vivo", cfg.VIDA_VOLTA, agora + cfg.PROTECAO, nil
+	levantar(j, agora, cfg)
 	return true
 end
 
@@ -92,7 +134,21 @@ function R.fugir(r, id, agora, fugaS)
 	return true, false
 end
 
---- relógio -> eventos { tipo = "intro" | "comecar" | "morreu" | "levantou_sozinho" | "fim" (resultado) | "voltar_lobby" }
+--- com todos no chão: até quando esperar por quem ainda pode usar um renascimento -> hora | nil (ninguém)
+local function ultimaChance(r, agora, cfg)
+	local ate
+	for _, id in ipairs(r.ordem) do
+		local j = r.jogadores[id]
+		if R.podeRenascer(r, id) and not j.desistiu then
+			local a = j.compraAte
+			if j.estado == "caido" and j.oferta then a = math.max(a or 0, (r.todosCairam or agora) + cfg.ULTIMA_S) end
+			if a and a > agora then ate = math.max(ate or 0, a) end
+		end
+	end
+	return ate
+end
+
+--- relógio -> eventos { tipo = "intro" | "comecar" | "morreu" | "levantou_sozinho" (infinito) | "fim" (resultado) | "voltar_lobby" }
 function R.passo(r, agora, dt, cfg)
 	local ev, CR, CJ, CC = {}, cfg.RODADA, cfg.JOGADOR, cfg.CAIDO
 	if r.fase == "ESPERA" then
@@ -123,11 +179,13 @@ function R.passo(r, agora, dt, cfg)
 			local j = r.jogadores[id]
 			if j.estado == "caido" then
 				local sozinho = r.n == 1 and j.segundo < CC.SEGUNDO_FOLEGO
-				if sozinho then
+				j.volta = (sozinho or j.infinito) and j.caiuEm + (sozinho and CC.SEGUNDO_S or CC.INFINITO_S) or nil
+				if j.volta then
 					chance = chance + 1
-					if agora - j.caiuEm >= CC.SEGUNDO_S then
-						j.segundo, j.estado, j.vida, j.protegidoAte, j.ate = j.segundo + 1, "vivo", CC.VIDA_VOLTA, agora + CC.PROTECAO, nil
-						table.insert(ev, { tipo = "levantou_sozinho", id = id })
+					if agora >= j.volta then
+						if sozinho then j.segundo = j.segundo + 1 end
+						levantar(j, agora, CC)
+						table.insert(ev, { tipo = "levantou_sozinho", id = id, infinito = not sozinho or nil })
 					end
 				elseif agora >= j.ate then
 					j.estado, j.ate = "morto", nil
@@ -136,7 +194,14 @@ function R.passo(r, agora, dt, cfg)
 			end
 		end
 		local resultado
-		if emPe + chance == 0 then resultado = r.fugiram > 0 and "vitoria" or "derrota" elseif r.fugaFim and agora >= r.fugaFim then resultado = "vitoria" end
+		if emPe + chance == 0 then
+			r.todosCairam = r.todosCairam or agora
+			r.ultimaAte = ultimaChance(r, agora, CC)
+			if not r.ultimaAte then resultado = r.fugiram > 0 and "vitoria" or "derrota" end
+		else
+			r.todosCairam, r.ultimaAte = nil, nil
+		end
+		if r.fugaFim and agora >= r.fugaFim then resultado = "vitoria" end
 		if resultado then
 			r.resultado = resultado
 			for _, j in pairs(r.jogadores) do if R.EM_JOGO[j.estado] then j.estado = "morto" end end
@@ -151,14 +216,24 @@ function R.passo(r, agora, dt, cfg)
 	return ev
 end
 
+--- o que muda no resumo sem evento nenhum (quem vai levantar sozinho, até quando a última chance espera): mudou = os aparelhos precisam saber já
+function R.marca(r)
+	local x = tostring(r.ultimaAte)
+	for _, id in ipairs(r.ordem) do
+		local v = r.jogadores[id].volta
+		if v then x = x .. "," .. id .. "=" .. v end
+	end
+	return x
+end
+
 --- resumo para os clientes
 function R.resumo(r)
 	local js = {}
 	for _, id in ipairs(r.ordem) do
 		local j = r.jogadores[id]
-		table.insert(js, { id = id, estado = j.estado, vida = math.floor(j.vida + 0.5), ate = j.ate })
+		table.insert(js, { id = id, estado = j.estado, vida = math.floor(j.vida + 0.5), ate = j.ate, volta = j.volta })
 	end
-	return { fase = r.fase, jogadores = js, resultado = r.resultado, inicio = r.inicio, fugaFim = r.fugaFim, fimAte = r.fimAte, fugiram = r.fugiram, n = r.n, faltam = math.max(#r.esperados - #r.ordem, 0) }
+	return { fase = r.fase, jogadores = js, resultado = r.resultado, inicio = r.inicio, fugaFim = r.fugaFim, fimAte = r.fimAte, ultimaAte = r.ultimaAte, fugiram = r.fugiram, n = r.n, faltam = math.max(#r.esperados - #r.ordem, 0) }
 end
 
 return R

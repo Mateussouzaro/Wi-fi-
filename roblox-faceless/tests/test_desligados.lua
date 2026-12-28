@@ -1,5 +1,5 @@
--- FACELESS-SISTEMAS: o que está pronto e DESLIGADO: gamepasses (sem id não existem) e os capítulos 2 a 5. O teste prova as duas coisas: que hoje
--- nada disso aparece e que, ligado, funciona sem confiar no cliente. No fim, a imitação que aparece para quem se afastou do grupo (ligada; a etapa
+-- FACELESS-SISTEMAS: o que está pronto e DESLIGADO: gamepasses (a loja vende por produtos; sem id de passe eles não existem) e os capítulos 2 a 5. O teste
+-- prova as duas coisas: que hoje nada disso aparece e que, ligado, funciona sem confiar no cliente. No fim, a imitação que aparece para quem se afastou do grupo (ligada; a etapa
 -- do saguão está em test_reflexos).
 dofile("tests/dupla.lua")
 local RS = game:GetService("ReplicatedStorage")
@@ -52,26 +52,22 @@ mercado.respostas = { "erro", "erro", "erro", true }
 P.entrar(leo)
 check(not P.tem(leo, "vip") and P.diag.falhas == 4, "Roblox fora do ar: desiste sem conceder")
 
--- 3. o jogo de hoje não mostra loja; com um id de verdade o botão aparece e quem cobra é a janela do Roblox
-DUPLA.subir({ outros = 1 })
+-- 3. sem produto nenhum no Roblox não existe loja, e um gamepass (quando houver) entrega o mesmo item da loja
+Ids.produtos = {}
+DUPLA.subir({ outros = 1, produtos = {} })
 check(ctx.passes ~= nil and #ctx.passes.ativos == 0 and ctx.imitacao ~= nil, "servidor sobe sem passes e com a imitação")
 local Menus, Paineis, Estado = CLI("Menus"), CLI("Paineis"), CLI("Estado")
 JOGAR(12.5)
 Menus.loja()
-check(Paineis.qual() ~= "loja" and not VEJO("Robux"), "sem passes a loja nem abre")
-local pedidos = {}
-local MS = game:GetService("MarketplaceService")
-rawset(MS, "PromptGamePassPurchase", function(_, plr, id) table.insert(pedidos, { plr, id }) end)
-rawset(MS, "GetProductInfoAsync", function(_, id) return { Name = "Passe de teste " .. id, PriceInRobux = 49 } end)
-Ids.passes = { vip = 77 }
-Menus.loja()
-check(Paineis.qual() == "loja" and VEJO("Passe de teste 77") ~= nil and VEJO("49 Robux") ~= nil, "com id: nome e preço vindos do Roblox")
-local botao = VEJO("49 Robux")
-FIRE(botao.Parent.Botao.Activated)
-check(#pedidos == 1 and pedidos[1][1] == EU and pedidos[1][2] == 77, "comprar abre a janela do Roblox")
-check(EU:GetAttribute("Passe_vip") == nil, "abrir a janela não concede nada")
-Paineis.fechar("loja")
-Ids.passes = {}
+check(Paineis.qual() ~= "loja" and not VEJO("Robux"), "sem produtos a loja nem abre")
+check(not ctx.loja.aberta, "e o servidor não toca nos recibos do Roblox")
+local passes = ctx.passes.tem
+ctx.passes.tem = function(plr, k) return plr == EU and k == "corrida" end
+ctx.loja.refazer(EU)
+check(ctx.loja.tem(EU, "corrida") and EU:GetAttribute("Itens") == "corrida" and not ctx.loja.tem(COLEGAS[1], "corrida"), "gamepass de corrida vale como o item da loja")
+ctx.passes.tem = passes
+ctx.loja.refazer(EU)
+check(EU:GetAttribute("Itens") == "", "e sem ele não fica nada")
 
 -- 4. imitação: regras e uma aparição inteira
 local Imitacao = require(Modulos.Imitacao)

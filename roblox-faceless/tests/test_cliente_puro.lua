@@ -45,6 +45,27 @@ for _, t in ipairs(TELAS) do for _, admin in ipairs({ false, true }) do
 	Toque.linhas(r, 1)
 	check(near(r.etiqueta.h, h) and near(r.avisos.y, y), nome .. ": a etiqueta volta à altura normal")
 end end
+-- a coluna da etiqueta com o radar (partida, de quem comprou) ou a placa da loja (saguão): nada encosta neles, com uma, duas ou quatro linhas de objetivo
+local TODAS = {}
+for _, t in ipairs(TELAS) do table.insert(TODAS, { t[1], t[2], true }) end
+for _, t in ipairs({ { 1280, 720 }, { 1920, 1080 }, { 1366, 768 } }) do table.insert(TODAS, { t[1], t[2], false }) end
+for _, t in ipairs(TODAS) do for _, extra in ipairs({ "radar", "loja" }) do for _, linhas in ipairs({ 1, 2, 4 }) do
+	local W, H = t[1], t[2] - 58
+	local r = Toque.montar(W, H, t[3], true, extra)
+	local nome = t[1] .. "x" .. t[2] .. " com " .. extra .. ", " .. linhas .. " linha(s)"
+	Toque.linhas(r, linhas)
+	local p = r[extra]
+	check(p and r.radar == (extra == "radar" and p or nil) and r.loja == (extra == "loja" and p or nil), nome .. ": só o que foi pedido")
+	check(p.x >= 0 and p.y >= 0 and p.x + p.w <= W and p.y + p.h <= H and p.h >= (extra == "loja" and 34 or 56), nome .. ": dentro da tela e legível")
+	for _, a in ipairs({ "etiqueta", "avisos", "mostrador", "menu", "equipe", "microfone", "megafone", "susto", "usar", "correr", "agachar", "lanterna", "bateria", "pulo", "sinais", "legenda" }) do
+		check(not r[a] or not Toque.encosta(p, r[a], 2), nome .. ": longe de " .. a)
+	end
+	for i, f in ipairs(r.frases) do check(not Toque.encosta(p, f, 2), nome .. ": longe da frase " .. i) end
+	local pilha = { x = r.avisos.x, y = r.avisos.y, w = r.avisos.w, h = 2 * r.avisos.h + 5 * r.k }
+	check(r.avisos.w >= 118 and not Toque.encosta(pilha, r.etiqueta) and not Toque.encosta(pilha, r.legenda) and not Toque.encosta(pilha, r.usar, 3), nome .. ": dois avisos cabem (" .. math.floor(r.avisos.w) .. " px de largura)")
+	-- embaixo da placa da loja (o radar não recebe toque) o polegar anda: ela fica fora do analógico
+	if extra == "loja" and r.analogico and linhas <= 2 then check(not Toque.encosta(p, r.analogico), nome .. ": fora do analógico") end
+end end end
 for _, t in ipairs({ { 1280, 720 }, { 1920, 1080 }, { 1366, 768 } }) do for _, admin in ipairs({ false, true }) do
 	local r = Toque.montar(t[1], t[2] - 58, false, admin)
 	frases(r, t[1], t[2] - 58, t[1] .. (admin and " PC (admin)" or " PC"))
