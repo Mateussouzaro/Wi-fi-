@@ -1,0 +1,58 @@
+{
+"onibus_bancada": {
+"sha": "01a6400e6367853c9a0886ef8b89917910595ce196cbb57ae593aba67b1a49b0",
+"pacote": 140158773804741
+},
+"onibus_bancos": {
+"sha": "992a5d8aeb1a9d69e02cef700c6ef061a44f920f9c4173e7585d4c219669f441",
+"pacote": 140158773804741
+},
+"onibus_cabine": {
+"sha": "75b203fb6c96fb42e7bc7c05f8a2075e72013d2ed7590ead947cb05c905a7be9",
+"pacote": 140158773804741
+},
+"onibus_casco": {
+"sha": "77d790bc6b1d8fccfc942f35b58a74fab6581e25a70fb73ed133ab8a932bd4c8",
+"pacote": 140158773804741
+},
+"onibus_catraca": {
+"sha": "4b27ea975dd6b4e5a644fa716cf4735198a966c4479b9d39df978d9211b8c711",
+"pacote": 140158773804741
+},
+"onibus_cozinha": {
+"sha": "835fa011e10225fe994f2942ec578cb27591c9d671b373bd8ba98a83620c1979",
+"pacote": 140158773804741
+},
+"onibus_dentro": {
+"sha": "ad190228f83c81fc58c9d23c2c95be5604ff0e324fe4b6fcc7bc110f35ccc4f4",
+"pacote": 140158773804741
+},
+"onibus_enfermaria": {
+"sha": "415e512b182cca3f54f85735c2bc4ca9598269a6a43183c1f3718f79e6313080",
+"pacote": 140158773804741
+},
+"onibus_estoque": {
+"sha": "b604c04ffc7e500cef1e2be40a0f1eaf7088077fee1376643198abe294e15993",
+"pacote": 140158773804741
+},
+"onibus_limpador": {
+"sha": "78370c4ed65e2ea1939852978f4a4c9439507ca4a8d5376f43f93544bf67f166",
+"pacote": 140158773804741
+},
+"onibus_porta_1": {
+"sha": "4162b3d657ac531a1549e7b80c46c794b33b35ffa4f4d71e3198cba068ecd69b",
+"pacote": 140158773804741
+},
+"onibus_porta_2": {
+"sha": "cdca318ea988748048c4608e1b2c0f1ab4c68076b9223685e0cc4b064668179a",
+"pacote": 140158773804741
+},
+"onibus_roda": {
+"sha": "491d66e158c5efa0484b45cf6ee88228c7f6ffb8b2fa508a65b6aab3c39deee7",
+"pacote": 140158773804741
+},
+"onibus_volante": {
+"sha": "5e966f956a8234273e40a3114a3cad478eebe16d09ed53722502a49840f3689b",
+"pacote": 140158773804741
+}
+}

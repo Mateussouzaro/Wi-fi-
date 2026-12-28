@@ -1,0 +1,2 @@
+-- Vazio de propósito (Story: FACELESS-SISTEMAS): um script com este nome substitui o do Roblox que toca os sons padrão de correr, pular e
+-- cair. Neste jogo os passos dependem do piso e do jeito de andar, e quem toca é Corpos + Som.

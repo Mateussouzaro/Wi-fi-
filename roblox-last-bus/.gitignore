@@ -1,0 +1,10 @@
+place.rbxl
+place.rbxlx
+tests/_lua/
+__pycache__/
+*.blend1
+assets/materiais/tex/
+assets/materiais/fontes/
+marketing/capa/
+design/referencias/
+.sons/
