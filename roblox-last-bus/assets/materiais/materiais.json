@@ -5,16 +5,16 @@
    "base": "Asphalt",
    "studs": 20,
    "padrao": "Regular",
-   "cor": 83897668722775,
-   "normal": 94058390066820,
-   "rugosidade": 77555721898496,
+   "cor": 136908915853243,
+   "normal": 100237263600846,
+   "rugosidade": 121161394481070,
    "metal": null,
    "alfa": false,
    "unico": false,
    "tom": [
-    77,
-    76,
-    80
+    80,
+    80,
+    83
    ]
   },
   "azulejo_branco": {
@@ -299,16 +299,50 @@
    "base": "Grass",
    "studs": 4,
    "padrao": "Regular",
-   "cor": 75291969974522,
-   "normal": 77670579632005,
+   "cor": 118113684185630,
+   "normal": 117260757182636,
    "rugosidade": 78811476581099,
    "metal": null,
    "alfa": true,
    "unico": false,
    "tom": [
-    110,
-    118,
-    51
+    113,
+    124,
+    53
+   ]
+  },
+  "funil": {
+   "nome": "LB_Funil",
+   "base": "SmoothPlastic",
+   "studs": 60,
+   "padrao": "Regular",
+   "cor": 100284337424197,
+   "normal": 124989218309902,
+   "rugosidade": 140122502228652,
+   "metal": null,
+   "alfa": true,
+   "unico": false,
+   "tom": [
+    89,
+    82,
+    75
+   ]
+  },
+  "funil_nevoa": {
+   "nome": "LB_FunilNevoa",
+   "base": "SmoothPlastic",
+   "studs": 60,
+   "padrao": "Regular",
+   "cor": 117532876720321,
+   "normal": 87255737490091,
+   "rugosidade": 77711585216039,
+   "metal": null,
+   "alfa": true,
+   "unico": false,
+   "tom": [
+    112,
+    104,
+    95
    ]
   },
   "granilite": {
@@ -488,6 +522,23 @@
     40
    ]
   },
+  "nuvem_giro": {
+   "nome": "LB_NuvemGiro",
+   "base": "SmoothPlastic",
+   "studs": 60,
+   "padrao": "Regular",
+   "cor": 86831286292387,
+   "normal": 71990179178849,
+   "rugosidade": 109684575287612,
+   "metal": null,
+   "alfa": true,
+   "unico": false,
+   "tom": [
+    81,
+    80,
+    80
+   ]
+  },
   "palma": {
    "nome": "LB_Palma",
    "base": "Grass",
@@ -538,6 +589,23 @@
     83
    ]
   },
+  "parede": {
+   "nome": "LB_Parede",
+   "base": "Plaster",
+   "studs": 14,
+   "padrao": "Regular",
+   "cor": 125590584448122,
+   "normal": 109232941283973,
+   "rugosidade": 78802747029635,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    227,
+    224,
+    215
+   ]
+  },
   "pedra_portuguesa": {
    "nome": "LB_PedraPortuguesa",
    "base": "Cobblestone",
@@ -572,6 +640,23 @@
     204
    ]
   },
+  "placas": {
+   "nome": "LB_Placas",
+   "base": "SmoothPlastic",
+   "studs": 10,
+   "padrao": "Regular",
+   "cor": 97171002959937,
+   "normal": 115525261056783,
+   "rugosidade": 105446553244937,
+   "metal": null,
+   "alfa": false,
+   "unico": true,
+   "tom": [
+    150,
+    140,
+    120
+   ]
+  },
   "plastico_bege": {
    "nome": "LB_PlasticoBege",
    "base": "SmoothPlastic",
@@ -586,6 +671,40 @@
     179,
     164,
     132
+   ]
+  },
+  "poca": {
+   "nome": "LB_Poca",
+   "base": "SmoothPlastic",
+   "studs": 16,
+   "padrao": "Regular",
+   "cor": 119692602958614,
+   "normal": 75045660648271,
+   "rugosidade": 124947341327173,
+   "metal": null,
+   "alfa": true,
+   "unico": false,
+   "tom": [
+    56,
+    53,
+    49
+   ]
+  },
+  "poeirao": {
+   "nome": "LB_Poeirao",
+   "base": "SmoothPlastic",
+   "studs": 60,
+   "padrao": "Regular",
+   "cor": 94994528106390,
+   "normal": 139691449681305,
+   "rugosidade": 93864873685334,
+   "metal": null,
+   "alfa": true,
+   "unico": false,
+   "tom": [
+    114,
+    97,
+    80
    ]
   },
   "porcelana": {
@@ -674,33 +793,33 @@
    "base": "ClayRoofTiles",
    "studs": 9,
    "padrao": "Regular",
-   "cor": 116777105087605,
+   "cor": 93666106688220,
    "normal": 82489621366769,
    "rugosidade": 113068221107400,
    "metal": null,
    "alfa": false,
    "unico": false,
    "tom": [
-    157,
-    90,
-    64
+    132,
+    82,
+    61
    ]
   },
   "terra": {
    "nome": "LB_Terra",
    "base": "Ground",
-   "studs": 16,
+   "studs": 30,
    "padrao": "Organic",
-   "cor": 129166193106163,
-   "normal": 77971207725500,
+   "cor": 70643715098048,
+   "normal": 140158133206553,
    "rugosidade": 123794979382888,
    "metal": null,
    "alfa": false,
    "unico": false,
    "tom": [
-    133,
-    89,
-    58
+    126,
+    92,
+    67
    ]
   },
   "teto_gesso": {

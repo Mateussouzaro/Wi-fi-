@@ -50,7 +50,7 @@ def peca(chave):
     """[(nome no jogo, nome no arquivo, (pos, nor, uv, tri), tam, pos do centro)] em coordenadas do Roblox, mais colisões e pontos."""
     p = K.constroi(chave)
     r = []
-    for n, ((parte, mat, tom), (pos, nor, uv, tri)) in enumerate(sorted(p.final().items(), key=lambda q: (q[0][0], q[0][1], q[0][2] or ""))):
+    for n, ((parte, mat, tom), (pos, nor, uv, tri)) in enumerate(sorted(K.junta_tons(p.final()).items(), key=lambda q: (q[0][0], q[0][1], q[0][2] or ""))):
         q = np.stack([pos[:, 0], pos[:, 2], -pos[:, 1]], 1)
         lo, hi = q.min(0), q.max(0)
         r.append((K.nome_obj(parte, mat, tom), f"{chave}_1234_{n}", (pos, nor, uv, tri), hi - lo, (lo + hi) / 2, mat))

@@ -7,11 +7,11 @@
   "metal": false,
   "alfa": false,
   "tom": [
-   77,
-   76,
-   80
+   80,
+   80,
+   83
   ],
-  "rug": 0.73
+  "rug": 0.77
  },
  "azulejo_branco": {
   "nome": "FL_AzulejoBranco",
@@ -272,11 +272,39 @@
   "metal": false,
   "alfa": true,
   "tom": [
-   110,
-   118,
-   51
+   113,
+   124,
+   53
   ],
   "rug": 0.83
+ },
+ "funil": {
+  "nome": "LB_Funil",
+  "base": "SmoothPlastic",
+  "studs": 60,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   89,
+   82,
+   75
+  ],
+  "rug": 0.97
+ },
+ "funil_nevoa": {
+  "nome": "LB_FunilNevoa",
+  "base": "SmoothPlastic",
+  "studs": 60,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   112,
+   104,
+   95
+  ],
+  "rug": 0.98
  },
  "granilite": {
   "nome": "LB_Granilite",
@@ -442,6 +470,20 @@
   "rug": 0.57,
   "de": "faceless"
  },
+ "nuvem_giro": {
+  "nome": "LB_NuvemGiro",
+  "base": "SmoothPlastic",
+  "studs": 60,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   81,
+   80,
+   80
+  ],
+  "rug": 0.98
+ },
  "palma": {
   "nome": "LB_Palma",
   "base": "Grass",
@@ -485,6 +527,20 @@
   ],
   "rug": 0.94
  },
+ "parede": {
+  "nome": "LB_Parede",
+  "base": "Plaster",
+  "studs": 14,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   227,
+   224,
+   215
+  ],
+  "rug": 0.86
+ },
  "pedra_portuguesa": {
   "nome": "LB_PedraPortuguesa",
   "base": "Cobblestone",
@@ -513,6 +569,21 @@
   ],
   "rug": 0.36
  },
+ "placas": {
+  "nome": "LB_Placas",
+  "base": "SmoothPlastic",
+  "studs": 10,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "unico": true,
+  "tom": [
+   150,
+   140,
+   120
+  ],
+  "rug": 0.5
+ },
  "plastico_bege": {
   "nome": "FL_PlasticoBege",
   "base": "SmoothPlastic",
@@ -527,6 +598,34 @@
   ],
   "rug": 0.49,
   "de": "faceless"
+ },
+ "poca": {
+  "nome": "LB_Poca",
+  "base": "SmoothPlastic",
+  "studs": 16,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   56,
+   53,
+   49
+  ],
+  "rug": 0.24
+ },
+ "poeirao": {
+  "nome": "LB_Poeirao",
+  "base": "SmoothPlastic",
+  "studs": 60,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   114,
+   97,
+   80
+  ],
+  "rug": 0.97
  },
  "porcelana": {
   "nome": "FL_Porcelana",
@@ -610,23 +709,23 @@
   "metal": false,
   "alfa": false,
   "tom": [
-   157,
-   90,
-   64
+   132,
+   82,
+   61
   ],
   "rug": 0.81
  },
  "terra": {
   "nome": "LB_Terra",
   "base": "Ground",
-  "studs": 16,
+  "studs": 30,
   "padrao": "Organic",
   "metal": false,
   "alfa": false,
   "tom": [
-   133,
-   89,
-   58
+   126,
+   92,
+   67
   ],
   "rug": 0.86
  },

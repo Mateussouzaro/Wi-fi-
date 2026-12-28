@@ -39,7 +39,7 @@ G = lambda *a, **k: ruido(*a, **k)
 
 @material("Asphalt", 20)
 def asfalto():
-    """Asfalto gasto de cidade: remendo mais escuro, trinca, areia no canto e poças rasas do começo da chuva."""
+    """Asfalto gasto de cidade: remendo mais escuro, trinca e areia no canto. As poças são peças soltas (material poca)."""
     c, d = carrega("asphalt_02"), carrega("Asphalt031")
     l = lum(c) / lum(c).mean()
     g = lum(d) / lum(d).mean()
@@ -47,12 +47,10 @@ def asfalto():
     rem = nivel(G(11, 2.4, 1, 5), 0.60, 0.63)
     cor = mist(cor, cor * 0.86, rem)
     cor = mist(cor, hexa("#7A7266"), 0.22 * nivel(G(12, 1.8, 2, 60), 0.55, 0.95))
-    poca = nivel(G(13, 2.8, 1, 9), 0.66, 0.74)
-    cor = mist(cor, cor * 0.66, poca)
+    umido = nivel(G(13, 2.4, 1, 14), 0.52, 0.95)
+    cor = mist(cor, cor * 0.88, umido)
     n = soma_normal(vetor(carrega("asphalt_02", "NormalGL")), forca_normal(vetor(carrega("Asphalt031", "NormalGL")), 0.8), 1.0)
-    n = mist(n, np.array([0, 0, 1.0]), 0.88 * poca)
-    n = n / np.linalg.norm(n, axis=-1, keepdims=True)
-    return res(cor, n, mist(0.80 + 0.10 * g, 0.13, poca) - 0.10 * rem * (1 - poca))
+    return res(cor, n, 0.74 + 0.10 * g - 0.10 * rem - 0.16 * umido)
 
 
 @material("Concrete", 10)
@@ -99,7 +97,7 @@ def pedra_portuguesa():
 def telha():
     """Telha de barro, com limo e tom desigual."""
     c = carrega("clay_roof_tiles_02")
-    cor = tinge(c, hexa("#A8634A"), 1.05, 0.10)
+    cor = tinge(c, hexa("#8E5A45"), 1.05, 0.06)
     limo = nivel(G(41, 1.9, 1, 50), 0.60, 0.95)
     cor = mist(cor, hexa("#4C4636") * (0.7 + 0.5 * lum(c))[..., None], 0.55 * limo)
     return res(cor * 0.94, forca_normal(vetor(carrega("clay_roof_tiles_02", "NormalGL")), 1.25), 0.80 + 0.12 * limo)
@@ -139,13 +137,13 @@ def zinco():
     return res(cor, normal_altura(onda * 9.5 + 3 * np.clip(prego, 0, 1) + 0.8 * fer * G(63, 1.0, 20, 400), 0.60), 0.40 + 0.42 * fer, 0.75 * (1 - fer))
 
 
-@material("Ground", 16, "Organic")
+@material("Ground", 30, "Organic")
 def terra():
     """Terra vermelha do interior, com pedrisco e capim ralo."""
     c = carrega("red_dirt_mud_01")
-    cor = tinge(c, hexa("#84583F"), 1.1, 0.12)
+    cor = tinge(c, hexa("#7E5B47"), 1.1, 0.06)
     g = carrega("brown_mud_leaves_01")
-    m = nivel(G(71, 2.2, 1, 24), 0.55, 0.80)
+    m = nivel(G(71, 2.0, 1, 40), 0.42, 0.88) * 0.8
     cor = mist(cor, tinge(g, hexa("#6A6040"), 1.0, 0.30), m)
     n = mist(vetor(carrega("red_dirt_mud_01", "NormalGL")), vetor(carrega("brown_mud_leaves_01", "NormalGL")), m)
     return res(cor, n / np.linalg.norm(n, axis=-1, keepdims=True), 0.92 - 0.25 * nivel(G(72, 2.4, 1, 16), 0.62, 0.8))
@@ -181,6 +179,107 @@ def pintura():
     cor = mist(cor, fer, 0.95 * lasca)
     n = soma_normal(normal_altura(-3.0 * desfoca(lasca, 0.8) + 14 * G(96, 2.8, 1, 8), 0.4), forca_normal(vetor(carrega("PaintedMetal012", "NormalGL")), 0.4), 0.6)
     return res(cor, n, 0.30 + 0.26 * po + 0.45 * lasca, 0.10 * (1 - lasca))
+
+
+@material("Plaster", 14)
+def parede():
+    """Reboco de fora quase branco, feito para receber cor: grão, escorrido de chuva, trinca fina e manchas de umidade."""
+    grao = G(501, .9, 90, 1000)
+    onda = G(502, 2.2, 2, 40)
+    cor = np.ones((N, N, 1)) * hexa("#ECE9E1") * (.955 + .055 * grao + .045 * (onda - .5))[..., None]
+    chuva = nivel(G(503, 1.1, 8, 420, ay=14), .56, .95) * nivel(G(504, 1.9, 1, 12), .36, .80)
+    cor = mist(cor, cor * hexa("#B9AE9C"), .42 * chuva)
+    umid = nivel(G(505, 2.1, 1, 30), .66, .97)
+    cor = mist(cor, cor * hexa("#9C9680"), .40 * umid)
+    q = np.abs(G(506, 1.9, 2, 90) - .5)
+    trinca = (1 - nivel(q, .0, .010)) * nivel(G(507, 2.0, 1, 9), .58, .74)
+    cor = mist(cor, hexa("#6E655A"), .62 * trinca)
+    lasca = nivel(G(508, 1.5, 6, 220), .845, .885) * nivel(G(509, 2.1, 1, 8), .55, .75)
+    cor = mist(cor, hexa("#A59C8C") * (.8 + .4 * grao)[..., None], .85 * lasca)
+    n = normal_altura(5.5 * G(510, 1.2, 60, 1000) + 9 * onda - 2.2 * desfoca(trinca, .7) - 2.6 * desfoca(lasca, 1), .55)
+    return res(cor, n, .84 + .06 * grao - .10 * umid)
+
+
+@material("SmoothPlastic", 16, lado=512)
+def poca():
+    """Quatro poças de água barrenta (atlas 2 x 2, alfa macio): quase espelho, com a beirada molhada."""
+    H = N // 2
+    a = np.zeros((N, N))
+    yy, xx = np.mgrid[-1:1:H * 1j, -1:1:H * 1j]
+    for k in range(4):
+        r = ruido(521 + k, 2.6, 1, 7, n=H)
+        q = 1.02 - np.hypot(xx * (1.15, .95, 1.3, 1.05)[k], yy * (1.05, 1.25, 1.0, 1.1)[k]) + 1.15 * (r - .55)
+        a[(k // 2) * H:(k // 2 + 1) * H, (k % 2) * H:(k % 2 + 1) * H] = nivel(q, .20, .42) * nivel(1 - np.maximum(abs(xx), abs(yy)), 0, .10)
+    fundo = nivel(a, .55, 1.0)
+    cor = mist(np.ones((N, N, 1)) * hexa("#3E3A35"), hexa("#2B2A29"), fundo) * (.94 + .1 * G(527, 2, 2, 60))[..., None]
+    n = normal_altura(5 * G(528, 2.4, 6, 60), .35)
+    return res(cor, n, mist(np.full((N, N), .30), .045, fundo), None, a * .93)
+
+
+def espiral(seed, voltas=1, lo=2, hi=300, beta=1.4, borra=110):
+    """Riscos compridos e macios que sobem girando e fecham no ladrilho: ruído borrado na horizontal e torcido."""
+    r = ruido(seed, beta, lo, hi, ay=.55)
+    r = nd.gaussian_filter1d(r, borra, axis=1, mode="wrap") * .75 + nd.gaussian_filter1d(ruido(seed + 50, beta - .2, lo * 2, hi * 1.5), borra * .3, axis=1, mode="wrap") * .25
+    a, b = np.percentile(r, (.5, 99.5))
+    y, x = np.arange(N)[:, None], np.arange(N)[None, :]
+    return np.clip((r - a) / (b - a), 0, 1)[y, (x + y * voltas) % N]
+
+
+@material("SmoothPlastic", 60)
+def funil():
+    """Corpo do Devorador: riscos de poeira subindo em espiral; some em cima e embaixo para os anéis se emendarem."""
+    a, b = espiral(601, 1), espiral(602, 1, 8, 480, 1.0, 60)
+    g = G(603, 2.2, 1, 12)
+    claro = np.clip(.62 * a + .34 * b + .22 * (g - .4), 0, 1)
+    cor = mist(hexa("#3A3632")[None, None], hexa("#8A8076"), nivel(claro, .36, .80))
+    cor = mist(cor, hexa("#5E4636"), .35 * nivel(G(604, 2.0, 1, 14), .5, .9))
+    v = np.linspace(0, 1, N)[:, None]
+    borda = nivel(v, .0, .24) * nivel(1 - v, .0, .24)
+    al = np.clip(.62 + .60 * nivel(claro, .22, .62), 0, 1) * borda
+    return res(cor, normal_altura(14 * claro, .5), np.full((N, N), .97), None, al)
+
+
+@material("SmoothPlastic", 60)
+def funil_nevoa():
+    """Véu de fora do funil: só fiapos."""
+    a, b = espiral(611, 2, 3, 200, 1.5, 150), espiral(612, 1, 8, 400, 1.1, 90)
+    claro = np.clip(.6 * a + .4 * b, 0, 1)
+    cor = mist(hexa("#5A534C")[None, None], hexa("#A79C90"), nivel(claro, .4, .8))
+    v = np.linspace(0, 1, N)[:, None]
+    al = .66 * nivel(claro, .46, .82) * nivel(v, .0, .30) * nivel(1 - v, .0, .30)
+    return res(cor, normal_altura(6 * claro, .4), np.full((N, N), .98), None, al)
+
+
+@material("SmoothPlastic", 60)
+def poeirao():
+    """Saia de poeira e terra do pé do funil: densa embaixo, rasgada em cima."""
+    g, f = desfoca(G(621, 2.2, 2, 40), 4), espiral(622, 1, 3, 200, 1.5, 70)
+    v = np.linspace(1, 0, N)[:, None]        # 0 embaixo
+    al = np.clip(1.15 * nivel(.62 * g + .55 * f - .60 * v, .06, .62), 0, 1) * nivel(1 - v, .02, .35) * nivel(v, 0, .06)
+    cor = mist(hexa("#4B3D32")[None, None], hexa("#9B8670"), nivel(.5 * g + .5 * f, .3, .8))
+    return res(cor, normal_altura(10 * g, .5), np.full((N, N), .97), None, al)
+
+
+@material("SmoothPlastic", 60, lado=2048)
+def nuvem_giro():
+    """Base da supercélula vista de baixo: braços de nuvem em espiral, olho escuro no meio e beirada que se desfaz."""
+    yy, xx = np.mgrid[-1:1:N * 1j, -1:1:N * 1j]
+    rr = np.hypot(xx, yy)
+    an = np.arctan2(yy, xx)
+    tor = an + 3.4 * np.log(rr + .10)
+    base = ruido(631, 1.9, 1, 240)
+    H = N
+    lx = ((tor / (2 * np.pi)) % 1 * H).astype(int) % H
+    ly = np.clip(np.log(rr + .06) / np.log(1.5) * .22 % 1 * H, 0, H - 1).astype(int)
+    e1 = ruido(632, 1.7, 2, 260, ax=5.0)[ly, lx]
+    e2 = ruido(633, 1.5, 4, 400, ax=3.0)[ly, (lx * 2) % H]
+    brac = .5 + .5 * np.cos(3 * tor)
+    c = np.clip(.42 * desfoca(e1, 1.2) + .22 * desfoca(e2, 1) + .24 * brac + .22 * base, 0, 1)
+    cor = mist(hexa("#2E3033")[None, None], hexa("#8B8883"), nivel(c, .32, .86))
+    cor = mist(cor, hexa("#B07A52"), .30 * nivel(c, .6, .95) * nivel(rr, .35, .9))
+    cor = cor * (0.55 + .45 * nivel(rr, .0, .30))[..., None]
+    al = nivel(1.02 - rr - .30 * (c - .5), .0, .34)
+    return res(cor, normal_altura(26 * desfoca(c, 2), .6), np.full((N, N), .98), None, al)
 
 
 @material("Fabric", 4)
@@ -295,7 +394,7 @@ def folhagem():
             cola(q, folhas[r.integers(len(folhas))], np.clip(x, 40, H - 40), np.clip(y, 60, H - 10), np.degrees(a) + 90 + r.uniform(-75, 75), esc * r.uniform(0.7, 1.15), luz0 * r.uniform(0.62, 1.25) * (0.75 + 0.35 * i / n))
         return q
     tela.paste(galho(f1, 1.0, 150, 0.30), (0, 0))
-    tela.paste(galho(f2, 1.0, 150, 0.30), (H, 0))
+    tela.paste(galho(f2, 1.18, 150, 0.30), (H, 0))
     ip = galho(f1, 0.9, 34, 0.24)
     d = ImageDraw.Draw(ip)
     for _ in range(260):  # cachos amarelos
@@ -305,7 +404,7 @@ def folhagem():
         for j in range(5):
             b = j * 2 * np.pi / 5 + r.uniform(0, 1)
             d.ellipse((x + s * 0.7 * np.cos(b) - s * 0.62, y + s * 0.7 * np.sin(b) - s * 0.62, x + s * 0.7 * np.cos(b) + s * 0.62, y + s * 0.7 * np.sin(b) + s * 0.62),
-                      fill=(int(min(255, 240 * k)), int(188 * k), int(46 * k), 255))
+                      fill=(int(min(255, 252 * k)), int(min(255, 208 * k)), int(52 * k), 255))
         d.ellipse((x - s * 0.3, y - s * 0.3, x + s * 0.3, y + s * 0.3), fill=(196, 120, 22, 255))
     tela.paste(ip, (0, H))
     q = Image.new("RGBA", (H, H))

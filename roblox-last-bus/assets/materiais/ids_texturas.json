@@ -1,18 +1,18 @@
 {
 "asfalto_cor.png": {
-"id": 83897668722775,
+"id": 136908915853243,
 "mod": "Reviewing",
-"sha": "f78be383cd8f0768"
+"sha": "ca9b0782bacd93b1"
 },
 "asfalto_normal.png": {
-"id": 94058390066820,
+"id": 100237263600846,
 "mod": "Reviewing",
-"sha": "4953908038cd8b63"
+"sha": "79dfac86db9bf2ce"
 },
 "asfalto_rugosidade.png": {
-"id": 77555721898496,
+"id": 121161394481070,
 "mod": "Reviewing",
-"sha": "8ad3fdc665223576"
+"sha": "3383490bba3ed5a2"
 },
 "bus_fora_cor.png": {
 "id": 121628369332050,
@@ -95,19 +95,49 @@
 "sha": "f544fbf1a7214fdf"
 },
 "folhagem_cor.png": {
-"id": 75291969974522,
+"id": 118113684185630,
 "mod": "Reviewing",
-"sha": "91ab5ce749660689"
+"sha": "193910cdd03283db"
 },
 "folhagem_normal.png": {
-"id": 77670579632005,
+"id": 117260757182636,
 "mod": "Reviewing",
-"sha": "602b1e307b932755"
+"sha": "521f7ab6e40e8da1"
 },
 "folhagem_rugosidade.png": {
 "id": 78811476581099,
 "mod": "Reviewing",
 "sha": "b382149efc42276c"
+},
+"funil_cor.png": {
+"id": 100284337424197,
+"mod": "Reviewing",
+"sha": "f240d0db3d3fd091"
+},
+"funil_nevoa_cor.png": {
+"id": 117532876720321,
+"mod": "Reviewing",
+"sha": "de56bab189833cbe"
+},
+"funil_nevoa_normal.png": {
+"id": 87255737490091,
+"mod": "Reviewing",
+"sha": "8bbdf8b3153d1c72"
+},
+"funil_nevoa_rugosidade.png": {
+"id": 77711585216039,
+"mod": "Approved",
+"sha": "ef630de9923e4e57"
+},
+"funil_normal.png": {
+"id": 124989218309902,
+"mod": "Reviewing",
+"sha": "4a8f430c02063479"
+},
+"funil_rugosidade.png": {
+"id": 140122502228652,
+"mod": "Approved",
+"sha": "4060a058fbb41101"
 },
 "granilite_cor.png": {
 "id": 130032108960989,
@@ -123,6 +153,21 @@
 "id": 100351294517739,
 "mod": "Reviewing",
 "sha": "df6bdca3dcca8c3d"
+},
+"nuvem_giro_cor.png": {
+"id": 86831286292387,
+"mod": "Reviewing",
+"sha": "08d108d6e5fdc38a"
+},
+"nuvem_giro_normal.png": {
+"id": 71990179178849,
+"mod": "Reviewing",
+"sha": "ceaf2fad78f6ee6c"
+},
+"nuvem_giro_rugosidade.png": {
+"id": 109684575287612,
+"mod": "Approved",
+"sha": "ef630de9923e4e57"
 },
 "palma_cor.png": {
 "id": 134358772390043,
@@ -153,6 +198,21 @@
 "id": 100263618901142,
 "mod": "Reviewing",
 "sha": "aed07b62eea985a1"
+},
+"parede_cor.png": {
+"id": 125590584448122,
+"mod": "Reviewing",
+"sha": "1f5418f8b9412b35"
+},
+"parede_normal.png": {
+"id": 109232941283973,
+"mod": "Reviewing",
+"sha": "c1a7cb75ed256a09"
+},
+"parede_rugosidade.png": {
+"id": 78802747029635,
+"mod": "Reviewing",
+"sha": "db04b3b16bd1bcb3"
 },
 "pedra_portuguesa_cor.png": {
 "id": 84156406175205,
@@ -189,6 +249,51 @@
 "mod": "Reviewing",
 "sha": "a721a159db37337e"
 },
+"placas_cor.png": {
+"id": 97171002959937,
+"mod": "Reviewing",
+"sha": "0a3add2665a80078"
+},
+"placas_normal.png": {
+"id": 115525261056783,
+"mod": "Reviewing",
+"sha": "cef13960a2251767"
+},
+"placas_rugosidade.png": {
+"id": 105446553244937,
+"mod": "Reviewing",
+"sha": "5461f4461dcb0056"
+},
+"poca_cor.png": {
+"id": 119692602958614,
+"mod": "Reviewing",
+"sha": "4747fb378836ce40"
+},
+"poca_normal.png": {
+"id": 75045660648271,
+"mod": "Reviewing",
+"sha": "a88eb0e6bcadaefe"
+},
+"poca_rugosidade.png": {
+"id": 124947341327173,
+"mod": "Reviewing",
+"sha": "f186447f8b4919d7"
+},
+"poeirao_cor.png": {
+"id": 94994528106390,
+"mod": "Reviewing",
+"sha": "cc42a624e552d36e"
+},
+"poeirao_normal.png": {
+"id": 139691449681305,
+"mod": "Reviewing",
+"sha": "e38cf354bced8f62"
+},
+"poeirao_rugosidade.png": {
+"id": 93864873685334,
+"mod": "Approved",
+"sha": "4060a058fbb41101"
+},
 "porta_aco_cor.png": {
 "id": 98503556059233,
 "mod": "Reviewing",
@@ -210,9 +315,9 @@
 "sha": "b25979af2202f387"
 },
 "telha_cor.png": {
-"id": 116777105087605,
+"id": 93666106688220,
 "mod": "Reviewing",
-"sha": "b6befeae47e2d2f2"
+"sha": "d1636fd3f4090962"
 },
 "telha_normal.png": {
 "id": 82489621366769,
@@ -225,14 +330,14 @@
 "sha": "48e93b8fed5fec7b"
 },
 "terra_cor.png": {
-"id": 129166193106163,
+"id": 70643715098048,
 "mod": "Reviewing",
-"sha": "dd9ac88319a75039"
+"sha": "64a4178267a4390c"
 },
 "terra_normal.png": {
-"id": 77971207725500,
+"id": 140158133206553,
 "mod": "Reviewing",
-"sha": "b854f3fa70b35556"
+"sha": "6ceceed61a1ede2e"
 },
 "terra_rugosidade.png": {
 "id": 123794979382888,

@@ -94,7 +94,7 @@ def malha(nome, mat, dados, tom=None):
 
 def poe(chave, x=0, y=0, z=0, giro=0, esconde=()):
     if chave not in MALHAS:
-        MALHAS[chave] = [(p, malha(K.nome_obj(p, m, t), m, d, t)) for (p, m, t), d in K.constroi(chave).final().items()]
+        MALHAS[chave] = [(p, malha(K.nome_obj(p, m, t), m, d, t)) for (p, m, t), d in K.junta_tons(K.constroi(chave).final()).items()]
     raiz = bpy.data.objects.new(chave, None)
     raiz.location, raiz.rotation_euler = (x, y, z), (0, 0, math.radians(giro))
     S.collection.objects.link(raiz)

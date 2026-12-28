@@ -484,6 +484,38 @@ class Peca:
         return out
 
 
+def _rgb(t):
+    return np.array([int((t or "FFFFFF").lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)], float)
+
+
+def junta_tons(f, minimo=16.0, perto=11.0):
+    """Junta, dentro da mesma parte e material, os tons de área pequena ou quase iguais ao tom mais próximo: menos malhas, menos desenho
+    na placa de vídeo. f = o que Peca.final() devolve. Materiais que acendem ('luz') e as partes nomeadas de uso ficam como estão."""
+    grupos = {}
+    for (parte, mat, tom), d in f.items():
+        a = float(np.linalg.norm(np.cross(d[0][d[3][:, 1]] - d[0][d[3][:, 0]], d[0][d[3][:, 2]] - d[0][d[3][:, 0]]), axis=1).sum() / 2)
+        grupos.setdefault((parte, mat), []).append([tom, a, [d]])
+    minimo = min(minimo, .03 * sum(q[1] for L in grupos.values() for q in L))    # peça pequena guarda os detalhes de cor
+    r = {}
+    for (parte, mat), L in grupos.items():
+        while len(L) > 1 and mat != "luz":
+            L.sort(key=lambda q: q[1])
+            i, j, dist = min(((i, j, np.abs(_rgb(L[i][0]) - _rgb(L[j][0])).mean()) for i in range(len(L)) for j in range(i + 1, len(L))),
+                             key=lambda q: q[2] if L[q[0]][1] >= minimo else q[2] * .25 + (-1000 if L[q[0]][1] < minimo and q[0] == 0 else 0))
+            if L[i][1] >= minimo and dist > perto:
+                break
+            L[j][1] += L[i][1]
+            L[j][2] += L[i][2]
+            L.pop(i)
+        for tom, _, D in L:
+            n, tri = 0, []
+            for d in D:
+                tri.append(d[3] + n)
+                n += len(d[0])
+            r[(parte, mat, tom)] = tuple(np.concatenate([d[k] for d in D]) for k in range(3)) + (np.concatenate(tri),)
+    return r
+
+
 def nome_obj(parte, mat, tom=None):
     """Fixo__pintura, Porta__pintura__D9A441. Materiais sem foto (vidro, luz, liso, tela) também levam o nome."""
     return f"{parte}__{mat}" + (f"__{tom}" if tom else "")
