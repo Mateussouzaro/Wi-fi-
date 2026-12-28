@@ -4,6 +4,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Relogio = require(script.Parent.Relogio)
 local Rota = require(Shared.Rota)
 local maiusculo = require(Shared.Textos).maiusculo
 local Onibus = require(script.Parent.Onibus)
@@ -87,7 +88,7 @@ function X.embarcou(j, eraResgate)
 	if X.evento then X.evento(nil, { t = "resgatado", quem = j.plr.DisplayName }) end
 end
 
---- 5 vezes por segundo. agora = os.clock()
+--- 5 vezes por segundo. agora = Relogio.agora()
 function X.passo(agora)
 	if not X.aberto() then return end
 	local e = Onibus.e

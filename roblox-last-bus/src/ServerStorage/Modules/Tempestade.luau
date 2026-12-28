@@ -3,6 +3,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Relogio = require(script.Parent.Relogio)
 local Regra = require(Shared.TempestadeRegra)
 local Rota = require(Shared.Rota)
 local Onibus = require(script.Parent.Onibus)
@@ -35,7 +36,7 @@ function X.ajusta(n) X.fator = n <= 1 and 0.92 or n <= 4 and 1 or n <= 8 and 1.0
 function X.publica(agora)
 	att("TS", math.floor(X.s * 10) / 10)
 	att("TV", math.floor(X.v * 100) / 100)
-	att("TT", workspace:GetServerTimeNow())
+	att("TT", Relogio.servidor())
 	att("TLado", X.lado)
 	publicado = agora
 end
@@ -43,7 +44,7 @@ end
 function X.liga()
 	if X.ativa then return false end
 	X.ativa = true
-	X.t0 = os.clock()
+	X.t0 = Relogio.agora()
 	att("Ativa", true)
 	return true
 end

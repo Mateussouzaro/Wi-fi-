@@ -413,6 +413,7 @@ end
 --- Altura livre embaixo: acima do painel do motorista, da mochila ou das teclas de ação.
 local function chao()
 	if N.dirigindo() then return HH - (N.aparelho == "toque" and 122 or 134) - (N.bus("Preso") == true and 34 or 0) end
+	if aberto then return HH - 140 end -- acima do menu do item
 	if N.aparelho ~= "toque" and u.acoes then
 		for k = 2, 1, -1 do if u.acoes[k].b.Visible then return HH - 58 - k * 40 end end
 	end

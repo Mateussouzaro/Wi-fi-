@@ -5,6 +5,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Relogio = require(script.Parent.Relogio)
 local Dados = require(Shared.OnibusDados)
 local Itens = require(Shared.ItensDados)
 local Profissoes = require(Shared.Profissoes)
@@ -258,13 +259,16 @@ function J.levantaDoBanco(j)
 end
 
 --- O cliente de quem está dentro diz onde está. Confere o chão livre e a velocidade.
+local PASSO_V, PASSO_MAX = 24, 26 -- studs por segundo que se pode andar dentro e o máximo acumulado depois de uma falha de rede
 function J.passoDentro(j, x, z, giro, agora)
 	if not j.bp or j.assento or not J.livre(j) then return end
-	if type(x) ~= "number" or type(z) ~= "number" or type(giro) ~= "number" or x ~= x or z ~= z or giro ~= giro then return end
-	local dt = math.min(1, agora - (j.ultimoPasso or 0))
+	if type(x) ~= "number" or type(z) ~= "number" or type(giro) ~= "number" or x ~= x or z ~= z or not (math.abs(giro) < 1e4) then return end
+	-- fôlego: enche com o tempo e cada passo gasta o que andou (uma rajada de passos no mesmo instante não soma distância)
+	j.folga = math.min(PASSO_MAX, (j.folga or PASSO_MAX) + PASSO_V * math.min(1, agora - (j.ultimoPasso or 0)))
 	j.ultimoPasso = agora
 	local d = math.sqrt((x - j.bp.x) ^ 2 + (z - j.bp.z) ^ 2)
-	if d > 24 * dt + 2.5 or not Dados.dentro(x, z) then return end
+	if d > j.folga + 0.5 or not Dados.dentro(x, z) then return end
+	j.folga = math.max(0, j.folga - d)
 	passo(j, x, z, giro % (2 * math.pi))
 end
 
@@ -421,7 +425,7 @@ end
 
 -- cair, levantar, carregar ---------------------------------------------------------------------------------------------
 function J.machuca(j, q, sangra)
-	if q <= 0 or j.caido or j.perdido or j.imune and os.clock() < j.imune then return end
+	if q <= 0 or j.caido or j.perdido or j.imune and Relogio.agora() < j.imune then return end
 	j.e.vida = math.max(0, j.e.vida - q)
 	if sangra then j.e.sangra = true end
 	if j.e.vida <= 0 then J.cai(j) else J.publica(j) end
@@ -429,7 +433,7 @@ end
 
 function J.cai(j)
 	if j.caido or j.perdido then return end
-	j.caido, j.caidoEm, j.correndo = true, os.clock(), false
+	j.caido, j.caidoEm, j.correndo = true, Relogio.agora(), false
 	j.e.vida = 0
 	if j.levando then J.poeNoChao(j) end
 	if j.mao then J.larga(j) end
@@ -452,7 +456,7 @@ function J.levanta(j, vida)
 	j.e.vida = vida or V.LEVANTA_VIDA
 	j.e.sangra = false
 	j.e.fome, j.e.sede = math.max(j.e.fome, 20), math.max(j.e.sede, 20)
-	j.imune = os.clock() + 3
+	j.imune = Relogio.agora() + 3
 	local _, hum = corpo(j)
 	if hum and not j.bp then hum.AutoRotate = true end
 	J.velocidade(j)
@@ -519,7 +523,7 @@ function J.leva(j)
 	end
 	if j.bp then J.desce(j, true) end
 	Interacoes.solta(j.plr)
-	j.perdido, j.caido, j.perdidoEm = true, false, os.clock()
+	j.perdido, j.caido, j.perdidoEm = true, false, Relogio.agora()
 	J.marca(j, "resgatado")
 	local _, hum, hrp = corpo(j)
 	if hrp then
@@ -540,7 +544,7 @@ function J.poeResgate(j, cf)
 	j.perdido, j.resgate = false, true
 	j.e.vida = math.max(j.e.vida, 60)
 	j.e.fome, j.e.sede, j.e.sangra = math.max(j.e.fome, 30), math.max(j.e.sede, 30), false
-	j.imune = os.clock() + 4
+	j.imune = Relogio.agora() + 4
 	J.velocidade(j)
 	J.publica(j)
 	return true

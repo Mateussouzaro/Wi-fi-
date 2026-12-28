@@ -4,6 +4,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Relogio = require(script.Parent.Relogio)
 local Dados = require(Shared.OnibusDados)
 local Itens = require(Shared.ItensDados)
 local Profissoes = require(Shared.Profissoes)
@@ -18,7 +19,7 @@ local X = {}
 local C, T, XP = Config.PARTIDA, Config.TORNADO, Config.XP
 
 X.PARADA = Rota.PARADA
-X.agora = os.clock
+X.agora = Relogio.agora
 X.sorte = math.random
 
 local estado, remotos, p -- p = estado da partida atual
@@ -90,7 +91,7 @@ function X.fechaPortao()
 	if p.portao ~= "aberto" then return false end
 	p.portao = "fechando"
 	att("Portao", "fechando")
-	att("PortaoIni", workspace:GetServerTimeNow())
+	att("PortaoIni", Relogio.servidor())
 	Interacoes.ativa(p.alavanca, false)
 	Tempestade.protege()
 	X.evento(nil, { t = "portao" })
@@ -255,7 +256,7 @@ function X.termina(motivo)
 	end
 	local s = Onibus.e.maiorS
 	p.fimAte = X.agora() + C.FIM_TELA
-	att("FimAte", workspace:GetServerTimeNow() + C.FIM_TELA)
+	att("FimAte", Relogio.servidor() + C.FIM_TELA)
 	att("DeNovo", 0)
 	X.resultado = { t = "fim", venceu = venceu, motivo = motivo, km = math.floor(Rota.km(math.min(s, Rota.FIM)) * 10) / 10, tempo = math.floor(X.agora() - (p.partiu or p.desde)), juntos = juntos, total = #lista, jogadores = saida }
 	X.evento(nil, X.resultado)
@@ -350,7 +351,7 @@ local function chamada(r)
 		if quer then X.evento(nil, { t = "chamada" }) end
 	end
 	if quer then
-		att("ChamadaAte", math.floor((workspace:GetServerTimeNow() + eta) * 2) / 2)
+		att("ChamadaAte", math.floor((Relogio.servidor() + eta) * 2) / 2)
 		if eta <= 36 and r.s > X.PARADA.ini and r.s < X.PARADA.fim and not p.avisos.cai then
 			p.avisos.cai = true
 			if r.lado == "B" then
@@ -512,6 +513,7 @@ ACAO.levanta = function(j) J.levantaDoBanco(j) end
 ACAO.motor = function(j, sim) if motorista(j.plr) then avisaSe(j.plr, Onibus.liga(sim == true)) end end
 ACAO.freio = function(j, sim) if motorista(j.plr) then Onibus.freioDeMao(sim == true) end end
 ACAO.porta = function(j, qual) -- o motorista abre as duas; quem está ao lado também
+	if qual ~= "F" and qual ~= "T" then return end
 	if not (motorista(j.plr) or j.bp and Dados.portaEm(j.bp.z, 3) == qual or not j.bp and J.pertoDoOnibus(j, 6)) or not J.livre(j) then return end
 	avisaSe(j.plr, Onibus.porta(qual, not Onibus.portaAberta(qual)))
 end
@@ -519,7 +521,7 @@ for _, nome in ipairs({ "Farol", "Limpador", "LuzInterna" }) do
 	ACAO[string.lower(nome)] = function(j) if motorista(j.plr) or j.bp and j.bp.z < -14 then avisaSe(j.plr, Onibus.alterna(nome)) end end
 end
 ACAO.manual = function(j) if motorista(j.plr) then Onibus.att("Manual", not Onibus.modelo:GetAttribute("Manual")) end end
-ACAO.marcha = function(j, m) if motorista(j.plr) and (m == "R" or m == "N" or type(m) == "number" and m >= 1 and m <= 5) then Onibus.att("Marcha", tostring(m)) end end
+ACAO.marcha = function(j, m) if motorista(j.plr) and (m == "R" or m == "N" or type(m) == "number" and m >= 1 and m <= 5 and m % 1 == 0) then Onibus.att("Marcha", tostring(m)) end end
 ACAO.acel = function(j) if motorista(j.plr) then p.acel = X.agora() end end
 ACAO.reboque = function(j)
 	if not (motorista(j.plr) and Onibus.modelo:GetAttribute("Preso")) or p.rebocando then return end
@@ -547,7 +549,7 @@ ACAO.usa = function(j, item, uid)
 		if not a or not b or (a - b).Magnitude > Config.ALCANCE + Config.FOLGA then return aviso(j.plr, "LONGE DEMAIS") end
 	end
 	if item == "sinalizador" and J.livre(j) and J.gasta(j, "sinalizador") then
-		J.att(j, "Sinal", workspace:GetServerTimeNow() + 40)
+		J.att(j, "Sinal", Relogio.servidor() + 40)
 		X.evento(nil, { t = "sinal", quem = j.plr.DisplayName, uid = j.plr.UserId })
 		return
 	end

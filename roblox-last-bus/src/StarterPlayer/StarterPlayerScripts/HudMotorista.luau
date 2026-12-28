@@ -180,7 +180,7 @@ local function montar()
 		S.ligar(b, ACOES[q[1]])
 		local tecla = E.dica(q[1], true)
 		if tecla ~= "" then
-			local t = novo("Frame", b, { Name = "Tecla", BackgroundColor3 = C.papel, AnchorPoint = V2(0.5, 1), Position = UDim2.new(0.5, 0, 0, -2), Size = U2(#tecla > 2 and 32 or 15, 12), ZIndex = 5 })
+			local t = novo("Frame", b, { Name = "Tecla", BackgroundColor3 = C.papel, AnchorPoint = V2(0.5, 1), Position = UDim2.new(0.5, 0, 0, -2), Size = U2((utf8.len(tecla) or 1) > 2 and 32 or 15, 12), ZIndex = 5 })
 			S.canto(t, 3)
 			S.texto(t, tecla, { Font = F.placa, TextSize = 9.5, TextColor3 = C.tinta, ZIndex = 6 })
 		end

@@ -4,6 +4,7 @@ local CS = game:GetService("CollectionService")
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Relogio = require(script.Parent.Relogio)
 local Profissoes = require(Shared.Profissoes)
 local I = {}
 
@@ -12,7 +13,7 @@ local usando = {} -- [Player] = { def, desde, tempo, ultimo }
 I.posicao = nil -- function(plr) -> Vector3 (Jogadores)
 I.contexto = nil -- function(plr) -> { prof, solo, ferramenta, livre = bool, dentro = bool }
 I.avisar = nil -- function(plr, texto)
-I.relogio = os.clock
+I.relogio = Relogio.agora
 
 --- Registra um ponto. onde = Attachment ou BasePart. def:
 ---   texto, sub, tempo (s), tarefa, raio, lugar = "dentro" | "fora" | nil, icone, tecla = 1 | 2 (segundo botão), prioridade

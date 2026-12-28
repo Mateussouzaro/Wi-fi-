@@ -1,6 +1,8 @@
 -- Salvamento: experiência e números de cada pessoa (Story: LASTBUS-BASE). Guarda só a DIFERENÇA da sessão e soma dentro do UpdateAsync:
--- leitura que falha nunca apaga o que estava salvo. Sem DataStore (Studio sem acesso, testes) vive na memória e o jogo segue igual.
+-- leitura que falha nunca apaga o que estava salvo, e cada gravação leva um número próprio: se só a resposta se perder, repetir não conta duas
+-- vezes. Sem DataStore (Studio sem acesso, testes) vive na memória e o jogo segue igual.
 local S = {}
+local HttpService = game:GetService("HttpService")
 
 S.LOJA = "LastBus_v1"
 S.loja = nil -- DataStore (Boot liga); nil = memória
@@ -92,22 +94,30 @@ function S.soma(plr, d)
 	task.spawn(S.grava, plr)
 end
 
+--- Grava o que falta. O pacote que não entrou fica em `voando` e vai de novo, com o mesmo número, na próxima vez.
 function S.grava(plr)
 	local s = sessoes[plr]
-	if not s or s.gravando or vazio(s.dif) then return true end
+	if not s or s.gravando then return true end
+	if not s.voando and vazio(s.dif) then return true end
 	if not S.loja then return false end
-	local x = s.dif
-	s.gravando, s.voando, s.dif = true, x, { profs = {} }
-	local ok, novo = tenta(function() return S.loja:UpdateAsync(chave(plr), function(velho) return S.junta(velho, x) end) end)
-	if ok then
-		s.base, s.lido = S.saneia(novo), true
-	else -- nada se perde: volta para a diferença
-		for _, c in ipairs(CAMPOS) do s.dif[c] = (s.dif[c] or 0) + (x[c] or 0) end
-		for k, v in pairs(x.profs) do s.dif.profs[k] = (s.dif.profs[k] or 0) + v end
-		s.dif.prof = s.dif.prof or x.prof
+	if not s.voando then
+		s.voando, s.dif = s.dif, { profs = {} }
+		s.voando.id = HttpService:GenerateGUID(false)
 	end
-	s.voando, s.gravando = nil, false
-	return ok
+	local x = s.voando
+	s.gravando = true
+	local ok, novo = tenta(function()
+		return S.loja:UpdateAsync(chave(plr), function(velho)
+			if type(velho) == "table" and velho.pacote == x.id then return velho end -- já tinha entrado
+			local r = S.junta(velho, x)
+			r.pacote = x.id
+			return r
+		end)
+	end)
+	s.gravando = false
+	if not ok then return false end
+	s.base, s.lido, s.voando = S.saneia(novo), true, nil
+	return S.grava(plr) -- o que chegou enquanto gravava
 end
 
 function S.sai(plr)

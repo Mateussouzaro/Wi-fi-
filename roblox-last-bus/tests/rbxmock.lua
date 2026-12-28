@@ -581,6 +581,8 @@ function Inst.GetDataStore(_, name)
 end
 function Inst.Create(_, obj, info, goal) return { Play = function() end, Cancel = function() end, Completed = signal() } end
 function Inst.BindToClose() end
+local guids = 0 -- HttpService:GenerateGUID, previsível nos testes (LAST BUS)
+function Inst.GenerateGUID() guids = guids + 1 return string.format("00000000-0000-0000-0000-%012d", guids) end
 -- like the engine: one binding per name, and Unbind really stops it
 function Inst.BindToRenderStep(o, name, prio, fn)
 	local raw = rawget(o, "_p")

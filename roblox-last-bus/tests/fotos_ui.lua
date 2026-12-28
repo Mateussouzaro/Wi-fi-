@@ -71,6 +71,10 @@ foto("galao")
 CLI("Hud").frases(true) ANDAR(0.2)
 foto("frases")
 CLI("Hud").frases(false)
+for _, k in ipairs({ "agua", "comida", "atadura" }) do J.da(DE(bia), k) end
+IR(leo, HRP(bia).Position + Vector3.new(4, -3, 0)) ANDAR(0.3)
+CLI("Hud").mochila() ANDAR(0.15)
+foto("mochila")
 DE(bia).e.vida, DE(bia).e.fome, DE(bia).e.sede = 24, 12, 30
 ANDAR(1.2)
 foto("ferida")
@@ -79,7 +83,7 @@ ANDAR(1.2)
 foto("caida")
 ESTADO:SetAttribute("Chamada", true) ESTADO:SetAttribute("ChamadaAte", MOCK_TIME + 24) ESTADO:SetAttribute("Faltam", "501,503")
 for _ = 1, 4 do CLI("Hud").passo() CLI("Hud").quadro() end
-FOTO(QUAL .. "-18-chamada", T)
+FOTO(QUAL .. "-19-chamada", T)
 local function lista(venceu)
 	return { t = "fim", venceu = venceu, motivo = venceu and "vitoria" or "onibus", km = venceu and 10 or 6.4, tempo = 341, juntos = 3, total = 3, jogadores = {
 		{ uid = 501, nome = "Bia", titulo = "Quem deu a CNH?", frase = "Bateu em tudo que não saiu da frente", prof = "motorista", xp = 185, total = 420, chegou = venceu },
@@ -91,8 +95,8 @@ DE(bia).e.vida = 80
 CLI("Paineis").mostrarFim(lista(true))
 N.escondido = true
 ANDAR(0.05) CLI("Hud").passo() CLI("Paineis").passo()
-FOTO(QUAL .. "-19-vitoria", T)
+FOTO(QUAL .. "-20-vitoria", T)
 CLI("Paineis").mostrarFim(lista(false)) CLI("Paineis").passo()
-FOTO(QUAL .. "-20-derrota", T)
+FOTO(QUAL .. "-21-derrota", T)
 for k, v in pairs(d.falhas) do print("FALHA", k, (tostring(v):sub(1, 600))) end
 FOTOS_IMPRIMIR()

@@ -3,6 +3,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Relogio = require(script.Parent.Relogio)
 local Dados = require(Shared.OnibusDados)
 local Fisica = require(Shared.OnibusFisica)
 local Controle = require(Shared.OnibusControle)
@@ -59,7 +60,7 @@ function O.novo(cf, pai)
 		pneus = { FE = B.PNEU_INICIAL, FD = B.PNEU_INICIAL, TE = B.PNEU_INICIAL, TD = B.PNEU_INICIAL }, curativos = B.CURATIVOS_INICIAL,
 		v = 0, km = 0, s = 0, lado = "T", desvio = 0, estoque = {}, cargas = {}, buzina = -9, parado = 0, presoDesde = nil, maiorS = 0, avisou = {} }
 	O.e = e
-	e.bom = { cf = O.chassi.CFrame, t = os.clock() }
+	e.bom = { cf = O.chassi.CFrame, t = Relogio.agora() }
 	for _, k in ipairs({ "Motor", "PortaF", "PortaT", "Farol", "Limpador", "LuzInterna", "Manual" }) do att(k, false) end
 	att("Freio", true)
 	att("Motorista", 0)
@@ -283,7 +284,7 @@ function O.move(cf, dur)
 		c.CFrame = de:Lerp(para, t * t * (3 - 2 * t))
 		if i < n then task.wait(0.05) end
 	end
-	e.bom = { cf = c.CFrame, t = os.clock() }
+	e.bom = { cf = c.CFrame, t = Relogio.agora() }
 	Controle.esquecer(O.modelo)
 end
 
@@ -341,7 +342,7 @@ local function falha(q, r)
 	if O.aoFalhar then O.aoFalhar(q, r) end
 end
 
---- 10 vezes por segundo. agora = os.clock()
+--- 10 vezes por segundo. agora = Relogio.agora()
 function O.passo(dt, agora, ctx)
 	if not O.modelo then return end
 	local c = O.chassi
@@ -446,7 +447,7 @@ function O.quadro(dt)
 	O.raios.FilterType = Enum.RaycastFilterType.Exclude
 	O.raios.FilterDescendantsInstances = { O.modelo }
 	O.raios.RespectCanCollide = true
-	Controle.passo(O.modelo, dt, { acel = 0, freio = 0.7, volante = 0 }, function(o, d) return workspace:Raycast(o, d, O.raios) end, workspace:GetServerTimeNow())
+	Controle.passo(O.modelo, dt, { acel = 0, freio = 0.7, volante = 0 }, function(o, d) return workspace:Raycast(o, d, O.raios) end, Relogio.servidor())
 end
 
 return O

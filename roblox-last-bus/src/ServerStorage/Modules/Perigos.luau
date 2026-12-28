@@ -3,6 +3,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Relogio = require(script.Parent.Relogio)
 local Rota = require(Shared.Rota)
 local Kit = require(script.Parent.Kit)
 local Mapa = require(script.Parent.Mapa)
@@ -103,7 +104,7 @@ local AGE = {}
 function AGE.rajada(p, em)
 	-- lado = para onde empurra (+1 direita)
 	avisa(p, em, { dica = p.lado > 0 and "Vem da esquerda: segure para a ESQUERDA" or "Vem da direita: segure para a DIREITA" })
-	local agora = workspace:GetServerTimeNow()
+	local agora = Relogio.servidor()
 	Onibus.att("Rajada", p.lado * C.RAJADA * p.forca)
 	Onibus.att("RajadaIni", agora + em)
 	Onibus.att("RajadaFim", agora + em + C.RAJADA_DUR)
@@ -128,10 +129,10 @@ end
 
 function AGE.granizo(p, em)
 	avisa(p, em)
-	granizoAte = os.clock() + em + C.GRANIZO_DUR
-	X.granizoDe = os.clock() + em
-	estado:SetAttribute("GranizoDe", workspace:GetServerTimeNow() + em)
-	estado:SetAttribute("GranizoAte", workspace:GetServerTimeNow() + em + C.GRANIZO_DUR)
+	granizoAte = Relogio.agora() + em + C.GRANIZO_DUR
+	X.granizoDe = Relogio.agora() + em
+	estado:SetAttribute("GranizoDe", Relogio.servidor() + em)
+	estado:SetAttribute("GranizoAte", Relogio.servidor() + em + C.GRANIZO_DUR)
 end
 
 function AGE.carro(p, em)
