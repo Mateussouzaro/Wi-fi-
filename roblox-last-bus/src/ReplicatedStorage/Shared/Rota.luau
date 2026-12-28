@@ -21,6 +21,7 @@ local function separadas()
 	return ini, fim
 end
 Rota.SEPARA, Rota.JUNTA = separadas()
+Rota.PARADA = { ini = 1700, fim = 2110, s = 1870 } -- trecho em que se para (posto na A, mercado e oficina na B) e o meio dele
 
 --- Ponto (x, z, rumo em graus) da rota `lado` a `s` studs do marco zero. Antes do começo e depois do fim segue reto.
 function Rota.ponto(s, lado)

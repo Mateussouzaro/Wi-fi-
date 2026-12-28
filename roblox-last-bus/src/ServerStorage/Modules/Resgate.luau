@@ -5,6 +5,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Rota = require(Shared.Rota)
+local maiusculo = require(Shared.Textos).maiusculo
 local Onibus = require(script.Parent.Onibus)
 local J = require(script.Parent.Jogadores)
 local Interacoes = require(script.Parent.Interacoes)
@@ -45,7 +46,7 @@ function X.caiu(j)
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 	a.Name, b.Name = "Levantar", "Carregar"
 	a.Parent, b.Parent = hrp, hrp
-	local d1 = Interacoes.registra(a, { texto = "LEVANTAR " .. string.upper(nome), sub = "Segure até o fim", tempo = 4.5, tarefa = "levantar", icone = "ajuda", prioridade = 8,
+	local d1 = Interacoes.registra(a, { texto = "LEVANTAR " .. maiusculo(nome), sub = "Segure até o fim", tempo = 4.5, tarefa = "levantar", icone = "ajuda", prioridade = 8,
 		pode = function(plr) return j.caido and plr ~= j.plr and j.levadoPor == nil end,
 		faz = function(plr)
 			local q = J.de(plr)
@@ -56,7 +57,7 @@ function X.caiu(j)
 				if X.ganha then X.ganha(q, XP.RESGATE) end
 			end
 		end })
-	local d2 = Interacoes.registra(b, { texto = "CARREGAR " .. string.upper(nome), sub = "Leve até o ônibus", tempo = 0.8, tarefa = "levantar", icone = "forca", tecla = 2, prioridade = 8, lugar = "fora",
+	local d2 = Interacoes.registra(b, { texto = "CARREGAR " .. maiusculo(nome), sub = "Leve até o ônibus", tempo = 0.8, tarefa = "levantar", icone = "forca", tecla = 2, prioridade = 8, lugar = "fora",
 		pode = function(plr) return j.caido and plr ~= j.plr and not j.bp and j.levadoPor == nil and J.de(plr).mao == nil, "SOLTE O QUE ESTÁ NAS MÃOS" end,
 		faz = function(plr)
 			local q = J.de(plr)

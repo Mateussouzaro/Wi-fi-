@@ -8,5 +8,17 @@ return {
 	passes = {},
 	insignias = {},
 	sons = {},
-	imagens = {},
+	imagens = {
+		gotas = 123075086985590,
+		icones = 104166025018689,
+		led = 111965842314084,
+		logo = 129046235736109,
+		minimapa = 118495038832105,
+		p_brilho = 84827138166919,
+		p_chuva = 107292660384720,
+		p_folhas = 137586015727909,
+		p_fumaca = 118819811218761,
+		p_respingo = 126316984999486,
+		vinheta = 99780054749960,
+	},
 }

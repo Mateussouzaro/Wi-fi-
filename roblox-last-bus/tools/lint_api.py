@@ -130,8 +130,27 @@ def lint_src(src, wl):
     return erros, pend
 
 
+def gerar_membros(d, src):
+    """tests/membros_api.lua: para cada classe que o jogo usa, os membros (com os herdados) citados no código. O simulador recusa o resto."""
+    por = {c["Name"]: c for c in d["Classes"]}
+    citados = set()
+    for p in pathlib.Path(src).rglob("*.luau"):
+        citados |= set(re.findall(r"\b([A-Z]\w+)\b", sem_comentarios(p.read_text(encoding="utf-8"))))
+    usadas = sorted(c for c in por if c in citados or c in ("Part", "MeshPart", "Player", "Humanoid", "Model", "Folder"))
+    linhas = []
+    for c in usadas:
+        nomes, k = set(), c
+        while k in por:
+            nomes |= {m["Name"] for m in por[k]["Members"]}
+            k = por[k].get("Superclass")
+        nomes &= citados
+        linhas.append(f'\t{c} = "{" ".join(sorted(nomes))}",')
+    (ROOT / "tests" / "membros_api.lua").write_text("-- GERADO por tools/lint_api.py --gerar, da lista oficial da API. NÃO EDITAR.\nreturn {\n" + "\n".join(linhas) + "\n}\n", encoding="utf-8")
+
+
 def gerar(dump_path, src):
     d = json.loads(pathlib.Path(dump_path).read_text(encoding="utf-8"))
+    gerar_membros(d, src)
     d_enums = {e["Name"]: {i["Name"] for i in e["Items"]} for e in d["Enums"]}
     d_classes = {c["Name"] for c in d["Classes"]}
     d_props, restr = set(), set()

@@ -32,6 +32,8 @@ MATERIAL = {"Plastic": 256, "SmoothPlastic": 272, "Neon": 288, "Wood": 512, "Woo
 # materiais sem foto: (Material, cor padrão, transparência, sombra)
 ESPECIAIS = {"vidro": ("Glass", 0x2A3A3C, .55, False), "luz": ("Neon", 0xFFF2D0, 0, False), "liso": ("SmoothPlastic", 0xC8C8C4, 0, True),
              "tela": ("SmoothPlastic", 0x0B0D0E, 0, False)}
+# pedaços do áudio próprio (tools/audio/proprio.py): volume e alcance em studs (0 = na cabeça)
+SONS_PROPRIOS = {"radio_voz": (1.0, 0), "passo_chao": (.5, 60), "passo_metal": (.42, 50), "certo": (.55, 0), "alarme": (.4, 0), "bipe_re": (.4, 170)}
 SERVICE_PROPS = {
     "Workspace": '<float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">220</int>'
                  '<int name="StreamingTargetRadius">720</int><token name="StreamingIntegrityMode">3</token>'
@@ -88,8 +90,13 @@ def gera():
     r["KitDados"] = "\n".join(linhas + ["}"]) + "\n"
     r["Materiais"] = cab + "-- chave = { base, variante, studs }\nreturn {\n" + "".join(
         f'\t{k} = {{ "{m["base"]}", "{m["nome"]}", {m.get("studs") or 5} }},\n' for k, m in sorted(mats.items())) + "}\n"
-    sons = le("assets/audio/sons.json")
-    r["Sons"] = cab + "-- nome = { ids, vol, alcance (0 = na cabeça), laco }\nreturn " + lua(sons, "") + "\n"
+    sons = {n: {k: v for k, v in d.items() if k != "uso"} for n, d in le("assets/audio/sons.json").items()}
+    pr = le("assets/audio/proprio.json")
+    for n, (vol, alcance) in SONS_PROPRIOS.items() if pr.get("id") else ():
+        t = pr["trechos"][n]
+        sons[n] = {"ids": [pr["id"]], "vols": [vol], "alcance": alcance, "laco": False, "trechos": t if n == "radio_voz" else list(t.values())}
+    r["Sons"] = cab + "-- nome = { ids, vols (um por id), alcance (0 = na cabeça), laco[, regiao { de, ate } | trechos] }\nreturn " + lua(sons, "") + "\n"
+    r["Icones"] = cab + "-- atlas de 8 x 8 (ids.imagens.icones): nome = { coluna, linha }; _mapa = escala do minimapa\nreturn " + lua({**le("assets/interface/icones.json"), "_mapa": le("assets/interface/minimapa.json")}, "") + "\n"
     SHARED.mkdir(parents=True, exist_ok=True)
     for n, t in r.items():
         (SHARED / f"{n}.luau").write_text(t, encoding="utf-8")

@@ -1,6 +1,32 @@
 -- Ambiente: luz de base do fim de tarde com temporal (Story: LASTBUS-TORNADO). O cliente (ClimaVisual) leva a cena até a noite.
 -- Lighting.Technology não é gravável por script: vem do build.py.
+local RS = game:GetService("ReplicatedStorage")
 local A = {}
+
+--- Peças que cada aparelho desenha sozinho (tornado, destroços, ruínas, carga): precisam estar onde o cliente alcança.
+A.EFEITOS = { "tornado", "nuvem_teto", "vaca", "destroco_chapa", "destroco_tabua", "destroco_telha", "ruina20", "ruina30", "ruina40", "ruina50", "item_galao", "item_pneu", "item_bateria" }
+
+function A.efeitos()
+	if RS:FindFirstChild("Efeitos") then return end
+	local Kit = require(script.Parent.Kit)
+	local f = Instance.new("Folder")
+	f.Name = "Efeitos"
+	for _, k in ipairs(A.EFEITOS) do
+		local m = Kit.molde(k)
+		if m then
+			m = m:Clone()
+			for _, p in ipairs(m:GetDescendants()) do
+				if p:IsA("BasePart") then p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false end
+			end
+			for _, p in ipairs(m:GetChildren()) do
+				if p.Name == "Col" or p.Name == "Leve" or p.Name == "Chao" then p:Destroy() end
+			end
+			m.Name = k
+			m.Parent = f
+		end
+	end
+	f.Parent = RS
+end
 
 local function acha(pai, classe, nome)
 	local o = pai:FindFirstChild(nome)
@@ -13,6 +39,7 @@ local function acha(pai, classe, nome)
 end
 
 function A.aplica()
+	A.efeitos()
 	local L = game:GetService("Lighting")
 	L.ClockTime = 17.35
 	L.GeographicLatitude = -21

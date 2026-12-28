@@ -176,6 +176,7 @@ ESPECIAL.bebedouro = function(m, _, cf)
 end
 ESPECIAL.gerador = function(m, marca, cf, lugar)
 	if lugar ~= "posto" then return end
+	att("GeradorPos", cf.Position + Vector3.new(0, 3, 0)) -- de onde sai o ronco dele nos aparelhos
 	local def
 	def = usos(m, "gerador", "Uso", cf, { texto = "LIGAR O GERADOR", sub = "Devolve a luz e a bomba", tempo = 6, tarefa = "gerador", icone = "raio", lugar = "fora", faz = function(plr)
 		luz("posto", true)

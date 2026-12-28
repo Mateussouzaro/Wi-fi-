@@ -138,10 +138,22 @@ C.VIDA = {
 	LEVANTA_VIDA = 35,
 }
 C.ANDAR = { NORMAL = 16, CORRE = 22, CARGA = 11.5, CARGA_CORRE = 14.5, AMIGO = 9, FRACO = 10.5 }
+C.DENTRO = { ANDA = 9.5, CORRE = 12.5, CARGA = 7, FRACO = 6, ENVIA = 1 / 12 } -- andando no corredor do ônibus; ENVIA = intervalo entre os avisos de posição
 C.MOCHILA = 4
 C.MOCHILA_EXPLORADOR = 6
 C.ALCANCE = 9 -- distância máxima para usar qualquer coisa
 C.FOLGA = 5 -- tolerância do servidor
+
+-- câmera (só no aparelho) -----------------------------------------------------------------------------------------------
+C.CAMERA = {
+	ATRAS = { dist = 33, alto = 13.5, mira = 7, volta = 2.2, perto = 20, longe = 52 }, -- motorista, por fora
+	CABINE = { x = -3.7, y = 8.75, z = -18.55, fov = 76, volta = 1.4 },
+	DENTRO = { dist = 6.8, alto = 1.9, perto = 0.5, longe = 9, caixa = { 5.55, 5.3, 10.35, -22.2, 22.4 } }, -- caixa: |x|, y mín., y máx., z mín., z máx.
+	ASSISTE = { dist = 46, alto = 20 },
+	FOV = 70, FOV_CORRIDA = 7, -- a mais, em velocidade máxima
+	TOQUE = 0.0068, MOUSE = 0.0052, CONTROLE = 2.6, -- rad por pixel / por segundo
+	TREME = { TORNADO = 0.55, BATIDA = 1.1, MOTOR = 0.012, CAI = 2.4 }, -- studs e segundos
+}
 
 -- resgate -------------------------------------------------------------------------------------------------------------
 C.RESGATE = {
@@ -162,5 +174,18 @@ C.XP = {
 -- frases rápidas do pedido --------------------------------------------------------------------------------------------
 C.FRASES = { "VOLTA PRO ÔNIBUS!", "ACHEI DIESEL!", "PRECISO DE AJUDA!", "FALTA UM!", "PODE IR!" }
 C.FRASE_INTERVALO = 1.5
+
+-- som -------------------------------------------------------------------------------------------------------------------
+C.SOM = {
+	COMPRESSOR = { LIMIAR = -14, RAZAO = 5, ATAQUE = 0.01, SOLTA = 0.15 },
+	ABAFA = { MEDIO = -5, AGUDO = -17 }, -- a rua ouvida de dentro do ônibus fechado, em dB
+	MAX = { 24, 34, 48 }, -- sons ao mesmo tempo por qualidade (leve, média, alta)
+	MIN_DIST = 12,
+	VARIA = 0.05,
+	MOTOR = { LENTA = 640, MAXIMA = 2600, TOM = { motor_lento = 640, motor_giro = 1680 } }, -- giros por minuto; TOM = giro da gravação
+	TORNADO = { LONGE = 1800, PERTO = 170 }, -- distância em que o ronco começa e em que está no máximo
+	PASSO = { ALCANCE = 60, PASSADA = 4.4, MEU = 0.65 },
+	RADIO_FOLGA = 5, -- segundos calado entre duas falas do rádio
+}
 
 return C

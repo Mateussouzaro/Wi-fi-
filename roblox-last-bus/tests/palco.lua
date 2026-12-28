@@ -99,6 +99,7 @@ local function corpo(plr)
 	local h = Instance.new("Humanoid")
 	h.Name = "Humanoid"
 	h.HipHeight, h.MoveDirection, h.WalkSpeed, h.Health = 2, Vector3.new(), 16, 100
+	h.FloorMaterial = Enum.Material.Asphalt
 	METODO(h, "SetStateEnabled", function() end)
 	h.Parent = ch
 	ch.PrimaryPart = ch:FindFirstChild("HumanoidRootPart")
@@ -178,7 +179,7 @@ function FISICA(dt)
 	if not c then return end
 	rawget(c, "_p").AssemblyMass = massa(c)
 	if c.Anchored then return end
-	if Onibus.motorista and PILOTO then
+	if Onibus.motorista and PILOTO and not (QUADRO_CLIENTE and Onibus.motorista == EU) then
 		ULTIMO = Controle.passo(Onibus.modelo, dt, PILOTO(dt), function(o, d) return workspace:Raycast(o, d) end, workspace:GetServerTimeNow())
 	end
 	local F, m = c.Forca.Force, massa(c)
@@ -210,6 +211,7 @@ function ANDAR(s, dt)
 		tarefas()
 		if Onibus then FISICA(dt) end
 		if H and H.quadro then H.quadro(dt) end
+		if QUADRO_CLIENTE and EU then QUADRO_CLIENTE(dt) end
 	end
 end
 --- espera até a condição (ou o limite). -> aconteceu?

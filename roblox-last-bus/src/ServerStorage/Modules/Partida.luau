@@ -17,7 +17,7 @@ local Salvamento, Tempestade = require(M.Salvamento), require(M.Tempestade)
 local X = {}
 local C, T, XP = Config.PARTIDA, Config.TORNADO, Config.XP
 
-X.PARADA = { ini = 1700, fim = 2110, s = 1870 }
+X.PARADA = Rota.PARADA
 X.agora = os.clock
 X.sorte = math.random
 

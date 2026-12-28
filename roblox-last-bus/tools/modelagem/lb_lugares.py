@@ -729,3 +729,43 @@ def abrigo_porta(p):
         for x in (4, 23):
             p.torno("ferro", [(0, -.3), (.8, -.3), (.8, .3), (0, .3)], (x, 0, .4), Y, 12)
     p.solido(-.4, 27.4, -1, 1, 0, 24)
+
+
+@peca("alavanca_portao")
+def alavanca_portao(p):
+    """Comando do portão do abrigo: pedestal amarelo zebrado, alavanca com punho vermelho (parte Alavanca, eixo no ponto Eixo) e luz de aviso no poste."""
+    with p.cor("#8F918C"):
+        bx(p, "concreto", -2.0, 2.0, -1.4, 1.4, 0, .7, "z-", .08)
+    with p.cor("#E0A92C"):
+        bx(p, "metal_pintado", -1.25, 1.25, -.85, .85, .7, 4.1, "", .1)
+        bx(p, "metal_pintado", -1.4, 1.4, -.95, .95, 4.1, 5.2, "", .12)
+    for z in (.95, 3.05):
+        fita(p, "faixa_zebra", -1.2, 1.2, .87, z, .62)
+    with p.cor("#2B3032"):  # rasgo onde a alavanca corre, com dentes
+        bx(p, "ferro", -.32, .32, .93, 1.05, 4.2, 5.12, "", .02)
+        for x in (-.95, .95):
+            p.torno("ferro", [(.13, 0), (.13, .1), (0, .12)], (x, .95, 4.4), Y, 6)
+            p.torno("ferro", [(.13, 0), (.13, .1), (0, .12)], (x, .95, 4.95), Y, 6)
+    # botão e lâmpadas do comando
+    with p.cor("#3FBF63"):
+        p.torno("luz", [(.16, 0), (.15, .1), (0, .14)], (.78, .97, 4.68), Y, 10)
+    with p.cor("#D8433A"):
+        p.torno("plastico_bege", [(.17, 0), (.16, .12), (0, .15)], (-.72, .97, 4.68), Y, 10)
+    # poste com giroflex
+    with p.cor("#E0A92C"):
+        p.torno("metal_pintado", [(.2, 5.2), (.2, 10.2), (.42, 10.3), (.42, 10.6), (0, 10.6)], (0, -.5, 0), Z, 10)
+    placa_f(p, "faixa_zebra", 0, -.2, 8.2, 3.4, .43, borda="#2B3032")
+    cano(p, PRETO, [(0, -.85, 1.4), (0, -1.6, 1.2), (.4, -1.9, .3), (1.2, -2.4, .15)], .12, 6, .4, 3)
+    with p.como("Giro"):
+        with p.cor("#F29A2E"):
+            p.torno("luz", [(.36, 10.6), (.38, 11.2), (.26, 11.5), (0, 11.56)], (0, -.5, 0), Z, 10)
+    with p.como("Alavanca"):
+        with p.cor("#5A5F62"):
+            p.tubo("ferro", [(0, 1.0, 4.35), (0, 2.1, 6.1)], .13, 7)
+            p.torno("ferro", [(.26, -.3), (.3, 0), (.26, .3), (0, .32)], (0, 1.0, 4.35), X, 9)
+        with p.cor("#C8372B"):
+            p.torno("plastico_bege", [(.0, -.7), (.2, -.66), (.24, 0), (.2, .66), (0, .7)], (0, 2.1, 6.1), X, 9)
+    p.ponto("Eixo", 0, 1.0, 4.35)
+    p.ponto("Luz", 0, -.5, 11.1)
+    p.ponto("Uso", 0, 2.6, 0)
+    p.solido(-2, 2, -1.4, 1.4, 0, 5.4)

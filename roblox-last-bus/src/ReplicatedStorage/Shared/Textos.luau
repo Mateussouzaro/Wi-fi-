@@ -1,0 +1,80 @@
+-- Textos: o que o rádio fala, as dicas e a ajuda (PURO). A chave de cada fala do rádio é também o nome do trecho gravado em
+-- Shared/Sons.radio_voz (tools/audio/voz_radio.py). Story: LASTBUS-INTERFACE
+local T = {}
+T.RADIO_NOME = "Rádio Estrada"
+
+-- falas do rádio: [chave] = texto. As que começam por "papo" saem quando alguém liga o rádio da rodoviária ou do ônibus
+T.RADIO = {
+	papo1 = "Aqui é a Rádio Estrada. Se você está ouvindo, parabéns: ainda tem pilha.",
+	papo2 = "A Defesa Civil informa: o abrigo do quilômetro dez está aberto. Tragam casaco e juízo.",
+	papo3 = "O tornado ganhou nome: O Devorador. Quem batizou já saiu da cidade.",
+	papo4 = "Previsão do tempo: piora. Depois, piora mais um pouco.",
+	papo5 = "O posto da avenida tem diesel. Só não tem frentista, que ele não é bobo.",
+	papo6 = "Se o seu telhado passou voando por aqui, favor retirar na recepção.",
+	partiu = "Tem um ônibus saindo da rodoviária! Vai com fé, piloto. E com o freio de mão solto, de preferência.",
+	bifurcacao = "Atenção na bifurcação: esquerda tem posto, direita tem mercado e oficina. Os dois têm diesel. Nenhum tem tempo.",
+	parou = "Ônibus parado não é ponto turístico, minha gente. Acha o diesel e volta!",
+	chegando = "Ele está chegando. Se as folhas começaram a andar sozinhas, essa é a sua deixa.",
+	perto = "Ele está perto! Larga a coxinha e corre pro ônibus!",
+	aqui = "Está em cima de vocês! Vai, vai, vai!",
+	apagao = "Acabou a luz na avenida. Quem tem lanterna, tem amigo.",
+	poste = "Caiu um poste bem na entrada! Procurem outra saída.",
+	chamada = "Última chamada! Quem não embarcar vai viajar de tornado.",
+	todos = "Todo mundo a bordo? Então pisa!",
+	ficou = "Ficou gente pra trás! Tem um ponto de resgate mais à frente. Ninguém desiste de ninguém.",
+	abastecido = "Tanque com diesel! Agora é só não parar pra tirar foto.",
+	reserva = "Diesel na reserva. Olho na beira da pista, que alguém sempre larga um galão.",
+	granizo = "Vem granizo aí. Se tiver gema, não é granizo.",
+	vaca = "Recebemos o relato de uma vaca voando. Repito: uma vaca.",
+	tombou = "O ônibus tombou! Desce todo mundo e empurra junto, que ele volta.",
+	tunel = "Estou vendo o farol de vocês! O túnel está aberto, entrem, entrem!",
+	portao = "Fecha, fecha, fecha!",
+	vitoria = "Conseguiram! Tem cobertor e café fraco pra todo mundo.",
+	derrota = "Perdemos o sinal do ônibus. Se alguém estiver ouvindo, tenta de novo. A gente espera.",
+}
+T.PAPO = { "papo1", "papo2", "papo3", "papo4", "papo5", "papo6" }
+
+-- dicas que aparecem uma vez por sessão: { texto no toque, texto no teclado, texto no controle } ou um texto só
+T.DICAS = {
+	embarcar = "Encoste na porta para subir. O quadro de profissões fica na parede da rodoviária.",
+	dentro = "Dá para andar pelo corredor com o ônibus em movimento. Segure firme nas curvas!",
+	dirigir = { "Ligue o MOTOR, solte o FREIO DE MÃO e acelere. BUZINA duas vezes chama todo mundo.", "R liga o motor, ESPAÇO solta o freio de mão, W acelera. H duas vezes chama todo mundo.", "↑ liga o motor, A solta o freio de mão, RT acelera. Y duas vezes chama todo mundo." },
+	fora = "O vento avisa antes: folhas, placas, vidros, telhas. Quando a chapa voar, corra para o ônibus.",
+	galao = "Galão ocupa as duas mãos. Leve ao bocal do ônibus ou passe para um amigo que esteja mais perto.",
+	sangra = "Você está sangrando: use uma atadura ou peça ajuda a quem estiver perto.",
+	fome = "Coma alguma coisa. Na cozinha do ônibus a comida rende para todos.",
+	sede = "Beba água. Tem no filtro do ônibus e em garrafas.",
+	caido = "Os amigos podem te levantar ou te carregar no ombro até o ônibus.",
+	banco = "Descansar num banco recupera energia.",
+	manual = "Câmbio manual: + sobe a marcha, − reduz. Perto do limite de giro o motor não puxa.",
+}
+
+-- Como jogar: { ícone, título, texto }
+T.AJUDA = {
+	{ "volante", "O ÔNIBUS É A CASA", "Alguém dirige, os outros cuidam do motor, da comida, do radar e das janelas. Troquem quando quiserem." },
+	{ "galao", "PAREM E ABASTEÇAM", "O diesel não chega até o abrigo. Parem no posto ou no mercado, achem um galão e despejem no bocal." },
+	{ "tornado", "ELE NÃO PARA", "O radar mostra quanto tempo falta. Ônibus parado perde distância o tempo todo." },
+	{ "buzina", "ÚLTIMA CHAMADA", "Duas buzinadas chamam a turma. O painel mostra quem falta. Dá para entregar o galão pela porta." },
+	{ "coracao", "NINGUÉM FICA PARA TRÁS", "Levante ou carregue quem caiu. Quem o vento levar aparece num ponto de resgate mais à frente." },
+	{ "abrigo", "ENTREM NO TÚNEL", "Parem lá dentro e puxem a alavanca amarela para fechar o portão." },
+}
+
+T.FIM = {
+	vitoria = { "CHEGARAM VIVOS!", "O portão fechou e ele passou reto." },
+	onibus = { "O DEVORADOR LEVOU O ÔNIBUS", "Dizem que ele foi visto três cidades adiante. Ainda buzinando." },
+	todos = { "NINGUÉM FICOU DE PÉ", "O vento venceu desta vez. O ônibus continua lá, esperando motorista." },
+}
+T.DEMO = "Fim da demonstração: este é o abrigo provisório do km 10. A estrada até o km 100 vem na próxima etapa."
+
+--- Dica no formato do aparelho. aparelho = "toque" | "teclado" | "controle"
+function T.dica(chave, aparelho)
+	local d = T.DICAS[chave]
+	if type(d) == "table" then return d[aparelho == "toque" and 1 or aparelho == "controle" and 3 or 2] end
+	return d
+end
+
+local ACENTOS = { ["á"] = "Á", ["à"] = "À", ["â"] = "Â", ["ã"] = "Ã", ["é"] = "É", ["ê"] = "Ê", ["í"] = "Í", ["ó"] = "Ó", ["ô"] = "Ô", ["õ"] = "Õ", ["ú"] = "Ú", ["ü"] = "Ü", ["ç"] = "Ç", ["ñ"] = "Ñ" }
+--- Maiúsculas com acento (string.upper só conhece letras sem acento).
+function T.maiusculo(s) return (string.gsub(string.upper(s or ""), "[%z\1-\127\194-\253][\128-\191]*", ACENTOS)) end
+
+return T
