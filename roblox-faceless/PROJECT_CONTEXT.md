@@ -71,7 +71,7 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Código (etapa 1 PUBLICADA em 23/12/2026, versão 12):** lobby com 4 elevadores, partidas de 1 a 4, capítulo 1 do começo ao fim, IA, cliente
   completo. Provas: `tests/run_all.sh` 101.537 verificações; no Roblox: partida 40/40 e lobby 18/18 (`production/qa/smoke-faceless-12.json`) e
   cliente 27/27 (`tools/testar_no_roblox.py ... --so cliente`). Prontos e desligados: gamepasses (faltam os ids), capítulos 2 a 5.
-- **Página:** capa (desde 23/12, a flor no corredor: `capa.py icone_flor`, escolhida pelo dono) e miniaturas `marketing/enviar_capa.py`; nome e descrição `marketing/pagina.py texto`; o tamanho do servidor (10 desde 28/12, mudado
+- **Página:** capa (desde 28/12 de volta ao rosto fechado, imagem 111548849650400, a pedido do dono; a da flor, 75247229920848, saiu porque o Roblox proíbe rosto desfigurado em ícone: não recolocar) e miniaturas `marketing/enviar_capa.py`; nome e descrição `marketing/pagina.py texto`; o tamanho do servidor (10 desde 28/12, mudado
   pelo dono; com mais de 100 o Roblox desliga a voz) e a classificação de conteúdo só o dono muda no painel (a chave responde 403).
 - **Trailer das redes sociais:** `marketing/trailer/` (cinemática de 40 s no Blender, vertical e deitada, com os avatares dos dois donos e de um amigo como
   os três personagens principais; `LEIA.md` explica). Não serve para a página do Roblox. O vídeo e as fotos dos avatares ficam fora do Git.
