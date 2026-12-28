@@ -1,0 +1,1041 @@
+{
+ "motor_lento": {
+  "ids": [
+   9112973073
+  ],
+  "vols": [
+   1.884
+  ],
+  "alcance": 170,
+  "laco": true,
+  "uso": "marcha lenta do motor a diesel; PlaybackSpeed 1 = 640 rpm",
+  "regiao": [
+   16.4268,
+   19.2402
+  ]
+ },
+ "motor_giro": {
+  "ids": [
+   9112735637
+  ],
+  "vols": [
+   0.468
+  ],
+  "alcance": 260,
+  "laco": true,
+  "uso": "motor puxando; PlaybackSpeed 1 = 1680 rpm",
+  "regiao": [
+   40.8592,
+   51.1975
+  ]
+ },
+ "motor_fora": {
+  "ids": [
+   9112736299
+  ],
+  "vols": [
+   0.403
+  ],
+  "alcance": 320,
+  "laco": true,
+  "uso": "o mesmo motor ouvido de fora; PlaybackSpeed 1 = 1940 rpm",
+  "regiao": [
+   1.1437,
+   16.7313
+  ]
+ },
+ "motor_liga": {
+  "ids": [
+   9125346910,
+   9125346928
+  ],
+  "vols": [
+   2.065,
+   2.63
+  ],
+  "alcance": 160,
+  "laco": false,
+  "uso": "arranque de motor velho"
+ },
+ "motor_engasga": {
+  "ids": [
+   9125657723,
+   9125657802
+  ],
+  "vols": [
+   2.483,
+   4.416
+  ],
+  "alcance": 160,
+  "laco": false,
+  "uso": "tentativa que não pega"
+ },
+ "buzina": {
+  "ids": [
+   9114661198,
+   9114661361
+  ],
+  "vols": [
+   1.288,
+   1.274
+  ],
+  "alcance": 900,
+  "laco": false,
+  "uso": "uma buzinada"
+ },
+ "buzina_dupla": {
+  "ids": [
+   9114661215,
+   9114660891
+  ],
+  "vols": [
+   3.673,
+   1.148
+  ],
+  "alcance": 1100,
+  "laco": false,
+  "uso": "duas buzinadas: chamada"
+ },
+ "porta": {
+  "ids": [
+   9114660506,
+   9114660515,
+   9114660720,
+   9114660705
+  ],
+  "vols": [
+   2.985,
+   2.065,
+   2.851,
+   1.012
+  ],
+  "alcance": 110,
+  "laco": false,
+  "uso": "porta sanfonada a ar"
+ },
+ "ar": {
+  "ids": [
+   9114659986,
+   9114659994,
+   9114660025,
+   9114659843
+  ],
+  "vols": [
+   1.349,
+   1.758,
+   0.933,
+   0.804
+  ],
+  "alcance": 130,
+  "laco": false,
+  "uso": "freio de mão soltando o ar"
+ },
+ "freia": {
+  "ids": [
+   9120399077,
+   9120399191
+  ],
+  "vols": [
+   1.841,
+   1.429
+  ],
+  "alcance": 240,
+  "laco": false,
+  "uso": "pneu arrastando numa freada forte; cortar em 1,5 s"
+ },
+ "pista": {
+  "ids": [
+   9112886237
+  ],
+  "vols": [
+   0.174
+  ],
+  "alcance": 130,
+  "laco": true,
+  "uso": "pneu rolando no asfalto; volume pela velocidade"
+ },
+ "lataria": {
+  "ids": [
+   9119682950
+  ],
+  "vols": [
+   1.23
+  ],
+  "alcance": 70,
+  "laco": true,
+  "uso": "molas e lataria rangendo; volume pela velocidade e pelos buracos"
+ },
+ "limpador": {
+  "ids": [
+   9112906343
+  ],
+  "vols": [
+   0.101
+  ],
+  "alcance": 40,
+  "laco": true,
+  "uso": "limpador de para-brisa"
+ },
+ "batida": {
+  "ids": [
+   9116546593,
+   9116546968,
+   9120369181,
+   9120368953
+  ],
+  "vols": [
+   1.135,
+   1.072,
+   0.851,
+   0.813
+  ],
+  "alcance": 320,
+  "laco": false,
+  "uso": "ônibus batendo"
+ },
+ "tombo": {
+  "ids": [
+   9116546325,
+   9120479801
+  ],
+  "vols": [
+   1.496,
+   0.767
+  ],
+  "alcance": 420,
+  "laco": false,
+  "uso": "ônibus tombando"
+ },
+ "range": {
+  "ids": [
+   9126282474,
+   9126282111,
+   9126282061
+  ],
+  "vols": [
+   0.851,
+   0.767,
+   0.624
+  ],
+  "alcance": 120,
+  "laco": false,
+  "uso": "carroceria torcendo no vento"
+ },
+ "catraca": {
+  "ids": [
+   9119563157,
+   9119563672,
+   9119563016,
+   9119562986,
+   9119562872,
+   9119563685
+  ],
+  "vols": [
+   1.462,
+   1.148,
+   1.778,
+   1.303,
+   1.334,
+   1.462
+  ],
+  "alcance": 45,
+  "laco": false,
+  "uso": "passar na catraca"
+ },
+ "banco": {
+  "ids": [
+   9113470020,
+   9113470802
+  ],
+  "vols": [
+   0.367,
+   0.302
+  ],
+  "alcance": 25,
+  "laco": false,
+  "uso": "sentar"
+ },
+ "vento": {
+  "ids": [
+   9113732233,
+   9113732046
+  ],
+  "vols": [
+   0.785,
+   1.035
+  ],
+  "alcance": 0,
+  "laco": true,
+  "uso": "vento em volta; volume pela distância do tornado"
+ },
+ "vento_dentro": {
+  "ids": [
+   9113203961
+  ],
+  "vols": [
+   1.318
+  ],
+  "alcance": 0,
+  "laco": true,
+  "uso": "assobio nas frestas do ônibus"
+ },
+ "tornado": {
+  "ids": [
+   9125970753
+  ],
+  "vols": [
+   1.799
+  ],
+  "alcance": 0,
+  "laco": true,
+  "uso": "o ronco grave do Devorador; volume pela distância"
+ },
+ "tornado_agua": {
+  "ids": [
+   9120549896
+  ],
+  "vols": [
+   1.603
+  ],
+  "alcance": 0,
+  "laco": true,
+  "uso": "o rugido largo dele, PlaybackSpeed .6"
+ },
+ "chuva": {
+  "ids": [
+   9112858837
+  ],
+  "vols": [
+   1.216
+  ],
+  "alcance": 0,
+  "laco": true,
+  "uso": "chuva forte do lado de fora"
+ },
+ "chuva_teto": {
+  "ids": [
+   9118033647
+  ],
+  "vols": [
+   1.679
+  ],
+  "alcance": 0,
+  "laco": true,
+  "uso": "chuva no teto do ônibus",
+  "regiao": [
+   0.1078,
+   55.0288
+  ]
+ },
+ "granizo": {
+  "ids": [
+   9114658934
+  ],
+  "vols": [
+   2.541
+  ],
+  "alcance": 0,
+  "laco": true,
+  "uso": "pedra de gelo na lata"
+ },
+ "folhas": {
+  "ids": [
+   9117078622,
+   9117078532
+  ],
+  "vols": [
+   3.055,
+   3.02
+  ],
+  "alcance": 60,
+  "laco": false,
+  "uso": "folhas e jornais passando no vento"
+ },
+ "trovao": {
+  "ids": [
+   9120021237,
+   9120020295,
+   9120019110,
+   9120019320
+  ],
+  "vols": [
+   0.955,
+   4.416,
+   2.985,
+   4.169
+  ],
+  "alcance": 0,
+  "laco": false,
+  "uso": "trovão longe"
+ },
+ "raio": {
+  "ids": [
+   9116282544,
+   9116282647,
+   9116282646,
+   9116282791
+  ],
+  "vols": [
+   2.754,
+   1.679,
+   3.508,
+   2.065
+  ],
+  "alcance": 900,
+  "laco": false,
+  "uso": "raio caindo perto"
+ },
+ "vidro": {
+  "ids": [
+   9113631735,
+   9119913393,
+   9118763343,
+   9114614830,
+   9114600644
+  ],
+  "vols": [
+   1.259,
+   0.891,
+   0.562,
+   1.531,
+   0.562
+  ],
+  "alcance": 260,
+  "laco": false,
+  "uso": "vidraça estourando"
+ },
+ "telhado": {
+  "ids": [
+   9119068636,
+   9119068481,
+   9119068619,
+   9118065714
+  ],
+  "vols": [
+   1.698,
+   0.804,
+   1.072,
+   2.213
+  ],
+  "alcance": 340,
+  "laco": false,
+  "uso": "telha e chapa soltando"
+ },
+ "desaba": {
+  "ids": [
+   9120828995,
+   9120957463,
+   9120957469,
+   9113966910,
+   9113967018
+  ],
+  "vols": [
+   1.274,
+   0.624,
+   1.161,
+   0.61,
+   0.61
+  ],
+  "alcance": 520,
+  "laco": false,
+  "uso": "prédio desabando"
+ },
+ "poste": {
+  "ids": [
+   9116762340,
+   9116762364,
+   9116763455
+  ],
+  "vols": [
+   1.334,
+   1.698,
+   1.445
+  ],
+  "alcance": 380,
+  "laco": false,
+  "uso": "poste caindo"
+ },
+ "faisca": {
+  "ids": [
+   9116275998,
+   9116279561,
+   9116276946
+  ],
+  "vols": [
+   0.776,
+   0.944,
+   0.668
+  ],
+  "alcance": 160,
+  "laco": false,
+  "uso": "fio em curto"
+ },
+ "impacto": {
+  "ids": [
+   9116523525,
+   9116523281,
+   9116523119,
+   9116522890
+  ],
+  "vols": [
+   4.571,
+   3.589,
+   2.851,
+   4.315
+  ],
+  "alcance": 260,
+  "laco": false,
+  "uso": "destroço batendo"
+ },
+ "galho": {
+  "ids": [
+   9120258937,
+   9120259141,
+   9120258942
+  ],
+  "vols": [
+   1.259,
+   2.754,
+   3.802
+  ],
+  "alcance": 220,
+  "laco": false,
+  "uso": "árvore quebrando"
+ },
+ "vaca": {
+  "ids": [
+   9113626093,
+   9113629087,
+   9113625767
+  ],
+  "vols": [
+   1.531,
+   1.445,
+   2.692
+  ],
+  "alcance": 420,
+  "laco": false,
+  "uso": "a vaca"
+ },
+ "sirene": {
+  "ids": [
+   9113073742
+  ],
+  "vols": [
+   0.955
+  ],
+  "alcance": 900,
+  "laco": false,
+  "uso": "sirene da defesa civil"
+ },
+ "gerador_puxa": {
+  "ids": [
+   9116246945
+  ],
+  "vols": [
+   1.109
+  ],
+  "alcance": 90,
+  "laco": false,
+  "uso": "puxando a corda do gerador"
+ },
+ "gerador": {
+  "ids": [
+   9112787430
+  ],
+  "vols": [
+   0.891
+  ],
+  "alcance": 130,
+  "laco": true,
+  "uso": "gerador ligado, PlaybackSpeed .6"
+ },
+ "energia": {
+  "ids": [
+   9117882503
+  ],
+  "vols": [
+   3.589
+  ],
+  "alcance": 0,
+  "laco": false,
+  "uso": "a luz voltando"
+ },
+ "apagao": {
+  "ids": [
+   9117871125,
+   9117873165
+  ],
+  "vols": [
+   1.841,
+   3.35
+  ],
+  "alcance": 0,
+  "laco": false,
+  "uso": "a luz caindo na avenida"
+ },
+ "bomba": {
+  "ids": [
+   9114557897
+  ],
+  "vols": [
+   1.862
+  ],
+  "alcance": 70,
+  "laco": true,
+  "uso": "bomba de diesel puxando",
+  "regiao": [
+   1.0,
+   5.113
+  ]
+ },
+ "sino": {
+  "ids": [
+   9113649171
+  ],
+  "vols": [
+   1.216
+  ],
+  "alcance": 60,
+  "laco": false,
+  "uso": "sininho da bomba: tanque abastecido"
+ },
+ "manivela": {
+  "ids": [
+   9120578289
+  ],
+  "vols": [
+   0.955
+  ],
+  "alcance": 80,
+  "laco": true,
+  "uso": "manivela do tambor"
+ },
+ "despeja": {
+  "ids": [
+   9117643084,
+   9117644077
+  ],
+  "vols": [
+   1.012,
+   0.804
+  ],
+  "alcance": 45,
+  "laco": true,
+  "uso": "galão sendo despejado"
+ },
+ "chave": {
+  "ids": [
+   9118046771,
+   9118048125
+  ],
+  "vols": [
+   4.519,
+   4.121
+  ],
+  "alcance": 55,
+  "laco": true,
+  "uso": "chave de catraca no motor ou na roda"
+ },
+ "martelo": {
+  "ids": [
+   9125672562,
+   9125672731,
+   9125671932
+  ],
+  "vols": [
+   1.175,
+   1.161,
+   1.334
+  ],
+  "alcance": 90,
+  "laco": false,
+  "uso": "remendando a lataria"
+ },
+ "porta_aco": {
+  "ids": [
+   9113560801,
+   9113561044
+  ],
+  "vols": [
+   0.575,
+   0.507
+  ],
+  "alcance": 140,
+  "laco": false,
+  "uso": "porta de aço de enrolar"
+ },
+ "porta_ferro": {
+  "ids": [
+   9116603727,
+   9116603454,
+   9116603597
+  ],
+  "vols": [
+   3.715,
+   2.042,
+   2.6
+  ],
+  "alcance": 90,
+  "laco": false,
+  "uso": "saída lateral do mercado"
+ },
+ "portao": {
+  "ids": [
+   9116983417
+  ],
+  "vols": [
+   2.291
+  ],
+  "alcance": 420,
+  "laco": false,
+  "uso": "o portão do abrigo fechando"
+ },
+ "alavanca": {
+  "ids": [
+   9116259834,
+   9116260150,
+   9116260154
+  ],
+  "vols": [
+   3.428,
+   2.786,
+   2.344
+  ],
+  "alcance": 90,
+  "laco": false,
+  "uso": "alavanca do portão"
+ },
+ "busca": {
+  "ids": [
+   9120189333,
+   9120189346
+  ],
+  "vols": [
+   1.884,
+   1.531
+  ],
+  "alcance": 45,
+  "laco": true,
+  "uso": "revirando caixas"
+ },
+ "maquina": {
+  "ids": [
+   9113703887,
+   9113704200
+  ],
+  "vols": [
+   1.38,
+   2.138
+  ],
+  "alcance": 60,
+  "laco": false,
+  "uso": "máquina de lanche entregando"
+ },
+ "geladeira": {
+  "ids": [
+   9118124760,
+   9118125101
+  ],
+  "vols": [
+   1.995,
+   1.841
+  ],
+  "alcance": 40,
+  "laco": false,
+  "uso": "abrir a geladeira"
+ },
+ "frigideira": {
+  "ids": [
+   9114542867
+  ],
+  "vols": [
+   1.445
+  ],
+  "alcance": 45,
+  "laco": true,
+  "uso": "cozinhando no ônibus",
+  "regiao": [
+   4.455,
+   19.921
+  ]
+ },
+ "pega": {
+  "ids": [
+   9113259885,
+   9113260699,
+   9113260851
+  ],
+  "vols": [
+   2.065,
+   0.355,
+   0.216
+  ],
+  "alcance": 30,
+  "laco": false,
+  "uso": "guardar na mochila"
+ },
+ "galao": {
+  "ids": [
+   9125743371,
+   9125744736
+  ],
+  "vols": [
+   0.596,
+   0.75
+  ],
+  "alcance": 55,
+  "laco": false,
+  "uso": "pegar ou largar coisa pesada"
+ },
+ "come": {
+  "ids": [
+   9113138415
+  ],
+  "vols": [
+   4.571
+  ],
+  "alcance": 25,
+  "laco": false,
+  "uso": "comendo; cortar em 2 s"
+ },
+ "bebe": {
+  "ids": [
+   9114172117,
+   9114172296
+  ],
+  "vols": [
+   0.989,
+   2.089
+  ],
+  "alcance": 25,
+  "laco": false,
+  "uso": "bebendo"
+ },
+ "curativo": {
+  "ids": [
+   9113836624,
+   9113836270
+  ],
+  "vols": [
+   1.259,
+   2.884
+  ],
+  "alcance": 25,
+  "laco": false,
+  "uso": "atadura"
+ },
+ "cai": {
+  "ids": [
+   9113470178,
+   9113469292,
+   9113481976
+  ],
+  "vols": [
+   1.189,
+   0.912,
+   2.065
+  ],
+  "alcance": 70,
+  "laco": false,
+  "uso": "alguém caiu"
+ },
+ "coracao": {
+  "ids": [
+   9043365842
+  ],
+  "vols": [
+   0.184
+  ],
+  "alcance": 0,
+  "laco": true,
+  "uso": "vida por um fio"
+ },
+ "ofegante": {
+  "ids": [
+   9125572110
+  ],
+  "vols": [
+   0.741
+  ],
+  "alcance": 20,
+  "laco": false,
+  "uso": "sem fôlego"
+ },
+ "clique": {
+  "ids": [
+   9119717523,
+   9119717529
+  ],
+  "vols": [
+   1.641,
+   1.641
+  ],
+  "alcance": 0,
+  "laco": false,
+  "uso": "botão"
+ },
+ "papel": {
+  "ids": [
+   9125723208,
+   9125722939,
+   9125722099
+  ],
+  "vols": [
+   2.291,
+   2.213,
+   1.413
+  ],
+  "alcance": 0,
+  "laco": false,
+  "uso": "abrir um painel"
+ },
+ "placa": {
+  "ids": [
+   9120708843,
+   9120709480,
+   9120709195
+  ],
+  "vols": [
+   2.239,
+   0.977,
+   0.933
+  ],
+  "alcance": 0,
+  "laco": false,
+  "uso": "objetivo novo"
+ },
+ "voto": {
+  "ids": [
+   9117569237
+  ],
+  "vols": [
+   0.479
+  ],
+  "alcance": 0,
+  "laco": false,
+  "uso": "carimbo do voto"
+ },
+ "erro": {
+  "ids": [
+   9113085665,
+   9113085764
+  ],
+  "vols": [
+   0.452,
+   0.452
+  ],
+  "alcance": 0,
+  "laco": false,
+  "uso": "não pode"
+ },
+ "perigo": {
+  "ids": [
+   9113399926
+  ],
+  "vols": [
+   1.396
+  ],
+  "alcance": 0,
+  "laco": false,
+  "uso": "aviso de perigo na tela"
+ },
+ "radio_liga": {
+  "ids": [
+   9118028978,
+   9117158538
+  ],
+  "vols": [
+   1.365,
+   4.217
+  ],
+  "alcance": 60,
+  "laco": false,
+  "uso": "sintonizando"
+ },
+ "chiado": {
+  "ids": [
+   9112851641
+  ],
+  "vols": [
+   0.104
+  ],
+  "alcance": 60,
+  "laco": true,
+  "uso": "chiado do rádio por baixo da voz"
+ },
+ "menu": {
+  "ids": [
+   1835539100
+  ],
+  "vols": [
+   0.211
+  ],
+  "alcance": 0,
+  "laco": true,
+  "uso": "violão brasileiro na abertura e na rodoviária"
+ },
+ "forro": {
+  "ids": [
+   1845873513,
+   1840862706,
+   1837199714
+  ],
+  "vols": [
+   0.214,
+   0.141,
+   0.127
+  ],
+  "alcance": 85,
+  "laco": false,
+  "uso": "forró no rádio do ônibus: acaba uma, entra outra"
+ },
+ "tensao": {
+  "ids": [
+   1839631862
+  ],
+  "vols": [
+   0.111
+  ],
+  "alcance": 0,
+  "laco": true,
+  "uso": "ele está chegando"
+ },
+ "fuga": {
+  "ids": [
+   1838618449,
+   1835729280
+  ],
+  "vols": [
+   0.184,
+   0.248
+  ],
+  "alcance": 0,
+  "laco": true,
+  "uso": "ele está perto"
+ },
+ "vitoria": {
+  "ids": [
+   1841990283
+  ],
+  "vols": [
+   0.513
+  ],
+  "alcance": 0,
+  "laco": false,
+  "uso": "portão fechado: samba"
+ },
+ "derrota": {
+  "ids": [
+   1841186624,
+   1841186618
+  ],
+  "vols": [
+   0.495,
+   0.501
+  ],
+  "alcance": 0,
+  "laco": false,
+  "uso": "acabou a viagem"
+ }
+}
