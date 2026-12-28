@@ -66,6 +66,7 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   sintetizados do código (`tools/gerar_sons.py`, ids em `config/ids.json`). Não reenviar o que o catálogo já cobre.
 - **Fotógrafo do lugar:** `foto_lugar.lua` despeja o hotel como o servidor monta e `foto_lugar.py` renderiza qualquer ambiente
   (`todas`, `planta:<y>`, `--luz nao` = apagão com lanterna). Rodar depois de mexer na planta: mostra buraco, peça virada, móvel flutuando.
+  Container novo não tem as texturas: `FACELESS_FONTES=<pasta> python3 -I tools/materiais/baixar_fontes.py`, `gerar.py` e `decalques.py` (2 min, precisa de scipy).
   Mudou uma peça? Apagar `<despejo>.aceso.blend` e `.apagado.blend`: o cache só compara a data do despejo e mostraria a peça velha.
 - **Código (etapa 1 PUBLICADA em 23/12/2026, versão 12):** lobby com 4 elevadores, partidas de 1 a 4, capítulo 1 do começo ao fim, IA, cliente
   completo. Provas: `tests/run_all.sh` 101.537 verificações; no Roblox: partida 40/40 e lobby 18/18 (`production/qa/smoke-faceless-12.json`) e
@@ -103,8 +104,12 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Luz no ar (versão 23, 23/12):** em celular fraco não há Bloom nem névoa, então `LuzNoAr` põe um halo em cada lâmpada acesa, um feixe de luar em cada
   janela e o clarão do relâmpago (`CeuRegra`, igual para todos pelo relógio do servidor) com o trovão atrasado; a sombra das quinas são véus `sombra_quina`.
   Números em `Config.AR`, `LuzDados.halo` e `Marcas`. Provas: 114.476 verificações e `production/qa/smoke-faceless-21.json`.
-- **No ar: versão 47 (24/12) = 42 (etapa 2b inteira e o botão de susto dos admins) + o corpo sólido do monstro.** Provas: 137.041 verificações,
-  `production/qa/smoke-faceless-47.json` (250 no Roblox, 0 falhas) e as medições `faceless-colisao-{antes,v47-*}.json`.
+- **Medido dentro do hotel, no escuro (quatro fotos do dono, 28/12):** aí as peças têm frente e costas (a lâmpada só clareia a face virada para ela); o facho
+  da lanterna abre uns 40 graus para cada lado do eixo, com borda macia; o halo dela quase não aparece; o `Ambient` vale uns 0,4 do que as hipóteses A e B supõem;
+  a luz vermelha de emergência atravessa a parede. Papel de parede liso nos primeiros segundos = textura ainda baixando: `PreloadAsync` não serve para
+  `MaterialVariant` nem `SurfaceAppearance` (documentação do Roblox).
+- **No ar: versão 48 (28/12) = 47 (corpo sólido do monstro) + nada de vazio e a caça geral de bugs.** Provas: 139.391 verificações locais,
+  `production/qa/smoke-faceless-48.json` (254 no Roblox, 0 falhas), a largada ao vivo nos dois modos (`tests/sonda_nascer_no_roblox.luau`) e partidas ao acaso.
 - A qualidade automática espera 20 s depois de carregar e sobe de volta quando sobra desempenho (`Config.QUADROS`).
 
 ## Sistemas (código)
@@ -147,11 +152,12 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   tronco ao entrar no mundo; não existe rota de tamanho zero nem com destino dentro de uma caixa. Nas sessões de teste não há física nem Animator: as
   poses se medem pelas juntas (`production/qa/evidence/faceless-poses.png`).
 - **Ninguém sai do mapa:** abaixo de `Config.JOGADOR.FUNDO` a pessoa volta ao último chão firme; quem morreu ou fugiu fica parado em `FORA_Y`; o mundo pausa em vez de
-  deixar cair quando o chão não carregou (`StreamingIntegrityMode`). Corpo novo no meio da partida ("Redefinir personagem") volta ao estado em que estava.
+  deixar cair quando o chão não carregou (`StreamingIntegrityMode`). No jogo ao vivo ninguém nasce antes de o hotel estar de pé; se a montagem emperrar,
+  `JOGADOR.NASCER_MAX` solta todos. As cinco sessões rodam com `teste = true`: esse caminho só a sonda `sonda_nascer_no_roblox.luau` confere. Corpo novo no meio da partida ("Redefinir personagem") volta ao estado em que estava.
 - **Partidas ao acaso:** `SEMENTE=n SEGUNDOS=300 node tests/run_t.js tests/test_bagunca.lua` = quatro pessoas mexendo em tudo e seguindo a história, com servidor e
   aparelho ligados; confere a cada segundo que ninguém está fora do mapa, preso ou em dois estados ao mesmo tempo.
-- **Smoke real, cinco sessões juntas (~4 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 84, lobby 28,
-  cliente 84, ia 40, dutos 14. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
+- **Smoke real, cinco sessões juntas (~4 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 87, lobby 28,
+  cliente 85, ia 40, dutos 14. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
 
 ## Limites conhecidos
 - Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.
