@@ -128,7 +128,15 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   para quem está lá; de vez em quando a ronda atravessa. A pose sai de `tools/pose_duto.py` (`Shared/PoseDuto`, gerado: não editar à mão).
 - **Segredos (2b):** `Modules/Segredos` cuida da parede do mural (106–107), do fundo do guarda-roupa do porão e do tanque do laboratório (lido o caderno, estoura uma
   vez, quando ninguém olha). São vãos `secreta` de `HotelDados`: planta, rota dele e visão mudam quando se abrem.
-- **Mexeu na planta?** `python3 tools/medir_orcamento.py --visibilidade` (~11 min) refaz `Shared/Visibilidade.luau`; `tools/render_planta.py` refaz o desenho.
+- **Nada de vazio (FACELESS-VAZIOS, 28/12):** o céu aparecia onde faltava parede ou onde o aparelho escondia um cômodo que se via. Agora toda parede tem
+  miolo opaco, todo vão tem forro e soleira, atrás das portas que nunca abrem há o escuro, e o cliente sabe quais portas deixam ver fechadas
+  (`Planta.vazado`: banheiro só com batente, visor, folha arrombada).
+- **O que o aparelho desenha:** `Shared/Visibilidade` (gerada) diz, de cada ambiente, o que se vê sempre e o que se vê por cada conjunto de portas abertas;
+  `Mundo` confere as portas 8 vezes por segundo. Com portas abertas o celular desenha até 45% menos do que na versão 47.
+- **Mexeu na planta, num vão ou numa peça grande?** `bash tests/converter.sh`, `node tests/run_t.js tests/dump_vista.lua > d.txt`, e então
+  `python3 tools/olhar.py d.txt --n 40 --tabela` (3 min, refaz `Shared/Visibilidade.luau`); converter e despejar de novo; `python3 tools/olhar.py d.txt` olha de todo
+  lugar (FALTA e FRESTAS têm de dar zero ou raios soltos; BURACO só na rampa); `--semente 3` repete com cada ponto fora do lugar; `--peso` = o que o celular
+  desenha; `python3 tools/apoio.py d.txt` acha o que flutua ou afunda. Lobby: `tests/dump_lobby.lua`. `tools/render_planta.py` refaz o desenho.
 - **Ver através:** o motor ignora `CanQuery = false` em parte com `CanCollide`. O que segura o corpo e deixa ver (guarda-corpo, grade, passa-pratos) mora em
   `Hotel/Colisoes/Vazadas`, fora do filtro de quem olha (`ctx.linha`, `Estado.semVazadas`); quem anda usa `ctx.reto`, que bate nelas.
 - **Admins (FACELESS-ADMIN):** `Config.ADMIN.IDS` diz quem são (o dono e o amigo que ele escolheu). O servidor marca o atributo `Admin`, e só com ele o botão
@@ -138,6 +146,10 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Só o motor mostra:** a raiz do corpo R15 fica de 2,8 a 4,1 do piso (3,19 no normal); as juntas são `AnimationConstraint`; o Humanoid religa a colisão do
   tronco ao entrar no mundo; não existe rota de tamanho zero nem com destino dentro de uma caixa. Nas sessões de teste não há física nem Animator: as
   poses se medem pelas juntas (`production/qa/evidence/faceless-poses.png`).
+- **Ninguém sai do mapa:** abaixo de `Config.JOGADOR.FUNDO` a pessoa volta ao último chão firme; quem morreu ou fugiu fica parado em `FORA_Y`; o mundo pausa em vez de
+  deixar cair quando o chão não carregou (`StreamingIntegrityMode`). Corpo novo no meio da partida ("Redefinir personagem") volta ao estado em que estava.
+- **Partidas ao acaso:** `SEMENTE=n SEGUNDOS=300 node tests/run_t.js tests/test_bagunca.lua` = quatro pessoas mexendo em tudo e seguindo a história, com servidor e
+  aparelho ligados; confere a cada segundo que ninguém está fora do mapa, preso ou em dois estados ao mesmo tempo.
 - **Smoke real, cinco sessões juntas (~4 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 84, lobby 28,
   cliente 84, ia 40, dutos 14. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
 

@@ -12,6 +12,7 @@ Config.JOGADOR = {
 	VEL_MOVENDO = 2, -- abaixo disto está parado (não faz barulho)
 	VIDA_MAX = 100, VIDA_VOLTA = 1.4, VIDA_ESPERA = 18, -- recupera por s depois de tantos s sem apanhar
 	VEL_MAX = 34, -- studs/s: acima disto por vários tiques o servidor devolve o jogador (anti-teleporte)
+	FUNDO = -40, FORA_Y = -80, NASCER_MAX = 40, -- abaixo de FUNDO caiu do mapa e volta ao último chão firme; FORA_Y = onde fica o corpo de quem só assiste; NASCER_MAX = s até soltar quem espera o hotel ficar pronto
 }
 
 Config.LANTERNA = {
@@ -169,8 +170,8 @@ Config.CAMERA = {
 -- lanterna que a apagam, distância mínima do pano e quanto dá para ver de lado sem achar o truque
 Config.VARAL = { FORCA = 0.95, PERTO = 1.7, HZ = 15, CADA = 0.7, VULTO = { FORMA = 0.9, ANGULO = 15, LUZ_S = 0.18, ALCANCE = 44, PERTO = 3, LADO = 1.5, FUNDO = 0.88, SOMBRA = 0.3 } }
 
--- mão com a lanterna em primeira pessoa (studs, a partir da câmera) e passos; recolhe quando a parede está a menos de RECOLHE
-Config.MAO = { POS = { 0.62, -0.62, -1.15 }, GUARDADA = { 0.2, -1.1, 0.35 }, LARGURA = 0.5, LANTERNA = 0.6, RECOLHE = 2.5, SOBE = 7, ATRASO = 16, MIRA = 26, SEGUE = 20 }
+-- mão com a lanterna em primeira pessoa (studs, a partir da câmera) e passos; recolhe quando a parede está a menos de RECOLHE. DOBRA = o antebraço desce do pulso (graus para baixo e para fora; quanto entra na mão, em alturas dele): reto para trás ele tapava o canto da tela
+Config.MAO = { POS = { 0.62, -0.62, -1.15 }, GUARDADA = { 0.2, -1.1, 0.35 }, LARGURA = 0.34, DOBRA = { 45, 12, 0.15 }, LANTERNA = 0.6, RECOLHE = 2.5, SOBE = 7, ATRASO = 16, MIRA = 26, SEGUE = 20 }
 Config.PASSOS = { CORRENDO = 5.8, AGACHADO = 3, ALCANCE = 70, VOLUME = { andar = 0.8, correr = 1.25, agachado = 0.28 }, MEU = 0.7, POSE = 8 } -- passada em studs; fatores de volume; POSE = rapidez das poses
 
 -- abertura: tomadas da câmera no saguão (p = posição, m = mira, começo e fim) e a hora de cada fala; a última volta aos olhos do jogador

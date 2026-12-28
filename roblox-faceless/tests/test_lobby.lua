@@ -81,8 +81,11 @@ do
 	local ok, _, id = V.paraPartida({ { UserId = 1 } }, { v = 1 })
 	check(ok and id == "guid-1" and feitas[1][2].id == "guid-1" and not feitas[1][2].codigo, "servidor reservado pelo ReservedServerId")
 	quebra = 1
-	ok = V.paraPartida({ { UserId = 1 } }, { v = 1 })
+	ok, _, id = V.paraPartida({ { UserId = 1 } }, { v = 1 })
 	check(ok and feitas[3][2].codigo == "codigo-1", "a segunda tentativa usa o código antigo")
+	check(type(id) == "table" and id.codigo == "codigo-1", "e devolve o servidor para onde foram de verdade")
+	ok, _, id = V.paraPartida({ { UserId = 2 } }, { v = 1 }, id)
+	check(ok and feitas[4][2].codigo == "codigo-1" and feitas[4][2].id == nil and id.codigo == "codigo-1", "quem ficou para trás vai para o mesmo servidor dos amigos")
 	quebra, esperas = 3, 0
 	ok = V.paraPartida({ { UserId = 1 } }, { v = 1 }, "guid-9")
 	check(not ok and esperas == 3 and V.diag.ultima.id == "guid-9", "três falhas: desiste, com espera crescente")
@@ -184,6 +187,12 @@ check(#viagens == 3 and viagens[3].id == "srv2" and #viagens[3].dados.jogadores 
 SAIR(d)
 ANDAR(0.3)
 check(EL["3"]:GetAttribute("Estado") == "ABERTA" and H.hotel.grades.el3.CanCollide == false, "todos foram: o elevador volta e abre")
+-- caiu do mapa (o piso não tinha chegado ao aparelho)
+e.Character:PivotTo(CFrame.new(3, Config.JOGADOR.FUNDO - 5, 10))
+ANDAR(0.1)
+check((e.Character.PrimaryPart.Position - ctx.nascer(H.hotel.planta)).Magnitude < 0.5, "quem cai do hall volta ao ponto de nascer")
+IR(e, FORA)
+ANDAR(0.1)
 -- pedidos estranhos
 for _, x in ipairs({ { "sala_dif", {} }, { "sala_cap", "1" }, { "nada" }, { 7 }, { "sala_amigos", 1 }, { "config", 3 } }) do check(not L.acao(e, x[1], x[2]), "pedido estranho recusado: " .. tostring(x[1])) end
 ANDAR(1.2)

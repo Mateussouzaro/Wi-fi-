@@ -27,8 +27,8 @@ D.ITENS = {
 		{ "quadro_b", lado = "N", c = 0, y = 7.8, esc = 1.3 }, { "placa_latao", lado = "N", c = 0, y = 17.6, texto = "HOTEL BLACKWOOD", esc = 1.55 },
 		{ "arandela", lado = "N", c = -17.5, y = 7.5 }, { "arandela", lado = "N", c = 17.5, y = 7.5 },
 		-- recepção
-		{ "balcao_recepcao", x = -21.5, z = 26.5, r = "L", id = "balcao", cima = { { "sino_recepcao", dx = 2, dz = -0.6, id = "sino" }, { "telefone", dx = -5, dz = 0.2, r = 180 }, { "abajur", dx = 7.5, dz = 0 }, { "vela", dx = -8.2, dz = -0.4 },
-			{ "documento", dx = -1.5, dz = -0.5, r = 12, id = "livro" } } },
+		{ "balcao_recepcao", x = -21.5, z = 26.5, r = "L", id = "balcao", cima = { { "sino_recepcao", dx = 2, dz = -0.95, id = "sino" }, { "telefone", dx = -5, dz = -0.96, r = 180 }, { "abajur", dx = 7.5, dz = -0.96 }, { "vela", dx = -8.2, dz = -0.96 },
+			{ "documento", dx = -1.5, dz = -0.96, r = 94, id = "livro" } } },
 		{ "painel_chaves", lado = "O", c = 26.5, y = 6.4 }, { "placa_latao", lado = "O", c = 26.5, y = 10.6, texto = "RECEPÇÃO" },
 		{ "cadeira_escritorio", x = -26.2, z = 30, r = 100 }, { "arquivo", lado = "O", c = 33.4 }, { "arquivo", lado = "O", c = 35.6, e = "b" }, { "cofre", x = -28, z = 18.6, r = "L" },
 		{ "arandela", lado = "O", c = 16, y = 7.5 }, { "arandela", lado = "O", c = 37.8, y = 7.5 },
@@ -43,7 +43,7 @@ D.ITENS = {
 		{ "carrinho_malas", x = 8, z = 34.4, r = 65, id = "carrinho" }, { "malas", x = -7.6, z = 36.8, r = 160 }, { "malas", x = 22.4, z = 36.4, r = 205 }, { "planta_morta", x = -17.5, z = 2.6, r = 20 }, { "planta_morta", x = 17.5, z = 2.6, r = 250 }, { "planta_morta", x = 27, z = 36.6, r = 200 },
 		{ "planta_morta", x = -4.4, z = 2.4, r = 70 }, { "planta_morta", x = 4.4, z = 2.4, r = 130 }, { "extintor", lado = "O", c = 4.4, y = 4 },
 		{ "quadro_a", lado = "O", c = 10, y = 20.4, esc = 1.5 }, { "quadro_a", lado = "O", c = 31, y = 20.4, esc = 1.5 }, { "quadro_a", lado = "L", c = 10, y = 20.4, esc = 1.5 }, { "quadro_a", lado = "L", c = 31, y = 20.4, esc = 1.5 },
-		{ "jornais", x = 6.4, z = 13, r = 70, livre = true }, { "jornais", x = -11.6, z = 28.6, r = 15, livre = true },
+		{ "jornais", x = 6.4, z = 11, r = 70, livre = true }, { "jornais", x = -11.6, z = 28.6, r = 15, livre = true },
 	},
 }
 -- os quatro elevadores: poço, vão com moldura (a grade fecha na descida), cabine e placa com o número

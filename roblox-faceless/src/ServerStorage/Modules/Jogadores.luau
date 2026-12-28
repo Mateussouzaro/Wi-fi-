@@ -18,10 +18,10 @@ function J.feixe(ch, sombra)
 	l.Parent = a
 end
 
---- ctx = { agora(), estado(plr) -> string, aviso(plr, chave), dutos = Ventilacao ou nil }
+--- ctx = { agora(), estado(plr) -> string, aviso(plr, chave), dutos = Ventilacao ou nil, nascer = Vector3 (onde se nasce) }
 function J.criar(ctx)
 	local CJ, LT, CR, AU, CD = Config.JOGADOR, Config.LANTERNA, Config.RESPIRAR, Config.MONSTRO.AUDICAO, Config.DUTO
-	local S = { dados = {}, sons = {}, gasto = 1, bloqueados = 0 }
+	local S = { dados = {}, sons = {}, gasto = 1, bloqueados = 0, resgates = 0 }
 
 	local function attr(plr, k, v) if typeof(plr) == "Instance" and plr:GetAttribute(k) ~= v then plr:SetAttribute(k, v) end end
 	local function partes(plr)
@@ -189,6 +189,15 @@ function J.criar(ctx)
 			if hrp and not hrp.Anchored and dt > 0 then
 				-- teleporte ou velocidade impossível por vários tiques: volta ao último ponto bom
 				local p = hrp.Position
+				if p.Y < CJ.FUNDO then -- atravessou um piso que ainda não tinha chegado ao aparelho: volta ao último chão firme
+					S.resgates = S.resgates + 1
+					p = (d.firme or ctx.nascer or Vector3.new(0, 4, 0)) + Vector3.new(0, 0.5, 0)
+					plr.Character:PivotTo(CFrame.new(p))
+					hrp.AssemblyLinearVelocity = Vector3.new()
+					S.liberar(plr, 1)
+				elseif math.abs(v.Y) < 1 then
+					d.firme = p
+				end
 				if d.pos and agora >= d.livreAte then
 					local dp = p - d.pos
 					local real = Vector3.new(dp.X, 0, dp.Z).Magnitude / dt

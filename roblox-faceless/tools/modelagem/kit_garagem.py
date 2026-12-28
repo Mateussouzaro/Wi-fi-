@@ -84,7 +84,7 @@ def caixa_roda(p, surf, c, R, sol, xin, mat=LATA):
     p.tubo(mat, [(surf(y, z) + .005, y, z) for y, z in A], .05, 4, False)
 
 
-def risco(p, surf, pts, larg=.035, mat=PRETO, folga=.012, amassa=None):
+def risco(p, surf, pts, larg=.035, mat=PRETO, folga=.020, amassa=None):
     """Linha escura (fresta de porta) sobre a lataria, pelos pontos (y, z)."""
     pts = [vec(*q) for q in pts]
     for a, b in zip(pts[:-1], pts[1:]):
@@ -239,6 +239,7 @@ def carro_a(p):
     p.chao("lona", -2.3, 2.3, -2.5, 1.2, 5.02, baixo=True)
     if dano:  # cofre do motor
         oco(p, PRETO, -2.75, 2.75, 3.6, 7.45, 1.4, 3.1, "z+")
+        p.placa(PRETO, -2.75, 2.75, 2.3, 3.1, 7.47)  # o painel da frente visto de fora, pela fresta do capô
         p.caixa("ferro", -.9, .9, 4.2, 6.4, 1.5, 2.65, .10)
         p.torno("ferrugem", [(.72, 2.65), (.74, 2.70), (.74, 2.90), (.68, 2.96), (.1, 2.98), (0, 3.02)], (0, 5.2, 0), Z, 16)
         p.caixa(PRETO, 1.5, 2.3, 4.3, 5.1, 1.6, 2.7, .05)
@@ -307,7 +308,7 @@ def carro_a(p):
         p.torno(PRETO, [(.10, 0), (0, 0)], (-1.7, 7.70, .88), Y, 8)
     # interior
     with p.cor("#5A524C"):
-        oco(p, "lona", -2.72, 2.72, -4.3, 3.0, 1.35, 3.42, "z+")
+        oco(p, "lona", -2.72, 2.72, -3.53, 3.0, 1.35, 3.42, "z+")  # acaba antes da caixa da roda: pelo arco se via o forro
     p.macia(PRETO, -2.68, 2.68, 2.25, 3.1, 2.65, 3.46, .16, 0, 1)
     p.poly(PRETO, [(-2.7, -4.35, 3.47), (2.7, -4.35, 3.47), (2.7, -3.55, 3.40), (-2.7, -3.55, 3.40)])
     for s in (-1, 1):
@@ -437,7 +438,10 @@ def carro_b(p):
     p.poly(PRETO, [(-2.9, 2.70, 1.2), (2.9, 2.70, 1.2), (2.9, 2.70, 6.9), (-2.9, 2.70, 6.9)][::-1])  # divisória atrás dos bancos
     p.poly(PRETO, [(-3.0, -7.6, 4.3), (3.0, -7.6, 4.3), (3.0, -7.6, 6.4), (-3.0, -7.6, 6.4)])
     with p.cor("#5A524C"):
-        oco(p, "lona", -3.1, 3.1, 2.75, 6.8, 1.5, 4.1, "z+ y-")
+        oco(p, "lona", -3.1, 3.1, 2.75, 6.8, 2.45, 4.1, "z+ y- z-")  # acima e entre as caixas das rodas
+        oco(p, "lona", -2.18, 2.18, 2.75, 6.8, 1.5, 2.45, "z+ y-")
+        for s in (-1, 1):
+            p.chao("lona", *sorted((s * 2.18, s * 3.1)), 2.75, 6.8, 2.45)
     p.chao("lona", -2.9, 2.9, 2.75, 5.2, 6.84, baixo=True)
     p.macia(PRETO, -2.95, 2.95, 5.85, 6.95, 3.2, 4.14, .16, 0, 1)
     for s in (-1, 1):
@@ -609,7 +613,7 @@ def alavanca_portao(p):
             p.caixa(LATA, *sorted((s * .16, s * .78)), -.52, .52, .14, 3.05, .06, "z-")
         p.caixa(LATA, -.17, .17, -.52, -.34, .14, 3.05, .02, "x- x+ z-")
         p.caixa(LATA, -.17, .17, .34, .52, .14, 1.75, .02, "x- x+ z-")
-    oco(p, PRETO, -.16, .16, -.34, .50, 1.75, 3.05, "y+ z+")
+    oco(p, PRETO, -.15, .15, -.33, .50, 1.76, 3.05, "y+ z+")
     p.torno("ferro", [(.26, -.86), (.26, -.78), (.12, -.76), (.12, .76), (.26, .78), (.26, .86), (0, .87)], (0, 0, 2.6), X, 12)
     p.torno("ferro", [(0, -.87), (.26, -.86)], (0, 0, 2.6), X, 12)
     with p.como("LuzEstado"):

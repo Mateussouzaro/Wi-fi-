@@ -48,6 +48,28 @@ for _, x in ipairs({ { "saguao", 0, 12 }, { "corredor_a", 0, 0 }, { "q104", 0, 0
 	check(next(sumiu) == nil, x[1] .. ": nada à vista sumiu (" .. lista(sumiu) .. ")")
 	check(n < total * 0.45, x[1] .. ": com as portas fechadas, menos de metade do hotel desenhada")
 end
+-- suítes: o banheiro só tem batente. De dentro do quarto e do hall, com a porta do corredor fechada, os três ambientes estão desenhados (v47 do dono:
+-- o banheiro sumia e pelo batente se via o céu)
+for _, q in ipairs({ "q101", "q103", "q104", "q106", "q107", "q108" }) do
+	for _, onde in ipairs({ q, q .. "h", q .. "b" }) do
+		estar(onde)
+		check(Mundo.sala == onde, onde .. ": o cliente sabe onde está (" .. tostring(Mundo.sala) .. ")")
+		check(Mundo.ve(q) and Mundo.ve(q .. "h") and Mundo.ve(q .. "b"), onde .. ": quarto, hall e banheiro aparecem com a porta fechada")
+		local _, _, _, sumiu = desenhadas()
+		check(next(sumiu) == nil, onde .. ": nada à vista sumiu (" .. lista(sumiu) .. ")")
+	end
+end
+-- porta que deixa ver mesmo fechada (visor, folha arrombada): o outro lado continua desenhado
+for _, v in ipairs(PLANTA.vaos) do
+	if v.porta and Planta.vazado(v) and not v.semFolha then
+		local a, b = Planta.salasDoVao(v)
+		a, b = a and a.id or a, b and b.id or b
+		if a and b and Vis[a] and Vis[a][b] then
+			estar(a)
+			check(Mundo.sala == a and Mundo.ve(b), "por " .. v.id .. " fechada se vê " .. b .. " de " .. a)
+		end
+	end
+end
 -- porta: abre e o quarto atrás aparece no mesmo quadro; fecha e some depois
 estar("corredor_a", -10)
 check(not Mundo.ve("q101") and not Mundo.ve("q101h"), "porta fechada tapa o quarto")
@@ -62,6 +84,22 @@ FIRE(ctx.Portas.porId.q101.modelo.AttributeChanged, "Folha")
 for _ = 1, 90 do QUADRO(1 / 30) end
 _, _, fora = desenhadas()
 check(not Mundo.ve("q101") and not fora.q101, "fechou: some de novo")
+-- duas portas em linha: só com as duas abertas se vê o quarto da frente
+local function folha(id, n)
+	local m = ctx.Portas.porId[id].modelo
+	m:SetAttribute("Folha", n)
+	FIRE(m.AttributeChanged, "Folha")
+	for _ = 1, 90 do QUADRO(1 / 30) end
+end
+estar("q103h")
+for _, e in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 }, { 0, 0 } }) do
+	folha("q103", e[1])
+	folha("q106", e[2])
+	check(Mundo.sala == "q103h" and Mundo.ve("corredor_a") == (e[1] == 1) and Mundo.ve("q106h") == (e[1] == 1 and e[2] == 1),
+		string.format("do hall do 103, com 103 %d e 106 %d: corredor %s, 106 %s", e[1], e[2], tostring(Mundo.ve("corredor_a")), tostring(Mundo.ve("q106h"))))
+	local _, _, fora, sumiu = desenhadas()
+	check(next(fora) == nil and next(sumiu) == nil, "e o desenhado confere (" .. lista(fora) .. " / " .. lista(sumiu) .. ")")
+end
 estar("q104")
 local antes = desenhadas()
 EU.Character:PivotTo(CFrame.new(0, 3, 40))

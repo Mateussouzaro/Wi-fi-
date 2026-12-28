@@ -150,7 +150,10 @@ Porta: dobradiça no eixo vertical x = +2.35, z = 0 (à esquerda de quem olha a 
 | `cortina` | 7.5 × 9.5 × 0.8 | parede | PanoE, PanoD | nenhuma | b | varão de latão, forro rasgado |
 | `coluna_saguao` | 3 × 26 × 3 | chao | — | caixa | — | base e capitel de madeira, fuste de mármore falso |
 | `coluna_concreto` | 2.5 × 12 × 2.5 | chao | — | caixa | b | faixa amarela gasta até y = 4 |
-| `escada_nobre` | 10 × 7 × 10 | lance | — | rampa | — | 14 degraus de 0,5; passadeira vinho com varetas de latão |
+| `escada_nobre` | 10 × 7 × 10 | lance | — | rampa | — | 14 degraus de 0,5; passadeira vinho com varetas de latão; fechada dos lados (almofada triangular) e atrás |
+| `painel_patamar` | 10 × 7 × 0.5 | modulo | — | nenhuma | — | frente almofadada do patamar da escadaria; origem no plano do bloco |
+| `pilar_patamar` | 1.7 × 12 × 1.7 | chao | — | caixa | — | quina do patamar, do piso ao mezanino |
+| `pendente` | 1.2 × 3.3 × 1.2 | chao | — | nenhuma | — | canto do mezanino: cubo que recebe os dois frisos e pinha para baixo |
 | `escada_concreto` | 10 × 7 × 10 | lance | — | rampa | — | 14 degraus com quina de metal |
 | `balaustrada_10` | 10 × 3.6 × 0.6 | chao | — | guarda | b | balaústres torneados, corrimão largo |
 | `balaustrada_lance` | 0.6 × 10.6 × 10 | lance | — | guarda | — | a mesma, inclinada (sobe 7 em 10) |
@@ -228,6 +231,8 @@ A cabine é igual no térreo e no subsolo: no térreo abre a frente (−Z), no s
 | `gerador` | 10 × 6.4 × 5 | chao | Alavanca, Ventoinha, LuzPainel | caixa | — | painel e Alavanca na frente em (3.4, 3.4, −2.5); Alavanca gira em X; Ventoinha gira em X em (−4.6, 3, 0) |
 | `tanque` | 5 × 5.4 × 8 | chao | — | caixa | b | cilindro deitado sobre berço |
 | `tubos_10` | 10 × 1.6 × 1.6 | teto | — | nenhuma | b | três canos com abraçadeira, ao longo de X |
+| `tubos_curva_d` | 2.6 × 1.6 × 1.6 | teto | — | nenhuma | — | ponta +X da linha: os canos dobram e somem no forro (Planta põe sozinha em toda ponta solta) |
+| `tubos_curva_e` | 2.6 × 1.6 × 1.6 | teto | — | nenhuma | — | a mesma para a ponta −X |
 | `tubo_vertical` | 1.4 × 12 × 1.4 | chao | — | caixa | — | registro com volante |
 | `quadro_eletrico` | 4 × 6 × 1 | parede | LuzPainel | nenhuma | — | |
 | `prateleira_metal` | 8 × 8 × 2.4 | chao | — | caixa | b | caixas, latas, lençóis |
@@ -243,7 +248,7 @@ A cabine é igual no térreo e no subsolo: no térreo abre a frente (−Z), no s
 | `muro_rua_10` | 10 × 8.2 × 3.2 | chao | — | nenhuma | — | muro com pilar em −x e grade de lanças |
 | `letreiro_rua` | 13.4 × 13.8 × 1.8 | chao | LuzNeon, LuzVagas | nenhuma | — | BLACKWOOD em néon; LuzVagas recebe o texto HÁ VAGAS |
 | `portao_garagem` | 20 × 11 × 1 | vao | Folha | porta | — | Folha de enrolar sobe 10; trilhos fixos |
-| `cancela` | 1.4 × 4 × 12 | chao | — | nenhuma | b | cancela quebrada |
+| `cancela` | 1.4 × 4 × 12 | chao | — | cancela | b | cancela quebrada; só o gabinete segura (pelo braço se passa) |
 | `barril` | 2.4 × 3.4 × 2.4 | chao | — | caixa | — | |
 | `cone` | 1.4 × 2 × 1.4 | chao | — | nenhuma | — | |
 

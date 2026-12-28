@@ -19,6 +19,7 @@ local P = {} -- peças
 local avisos, legendaAte, tituloAte = {}, 0, 0
 local ultimo = {} -- último valor desenhado de cada coisa
 local ocupado = nil -- "escondido" | "caido" | "fora": estados que trocam os botões
+local respirando = nil -- a revista que está acontecendo ({ viu }) ou nil
 local progresso, segurando = 0, false
 
 local function por(o, q) o.Position, o.Size = OFF(q.x, q.y), OFF(q.w, q.h) end
@@ -148,13 +149,24 @@ local function botoes()
 	end
 end
 
---- o botão de pular é do Roblox: ganha a mesma cara dos outros
-local function vestirPulo()
+local function comPulo() return ocupado == nil or ocupado == "lobby" end
+--- o botão de pular é do Roblox, que pode criá-lo bem depois do HUD: ganha a mesma cara dos outros. refazer = a tela ou o idioma mudou
+local function vestirPulo(refazer)
 	local tg = Estado.eu:FindFirstChild("PlayerGui") and Estado.eu.PlayerGui:FindFirstChild("TouchGui")
 	local j = tg and tg:FindFirstChild("JumpButton", true)
-	if not j or j:FindFirstChild("Vestido") then return end
+	if not j then return end
+	local v = j:FindFirstChild("Vestido")
+	if v and refazer then
+		v:Destroy()
+		v = nil
+	end
+	if j.Visible and not comPulo() then j.Visible = false end
+	if v then
+		P.pulo = v
+		return
+	end
 	j.ImageTransparency = 1
-	local v = S.redondo(j, { Name = "Vestido", Size = ESC(1, 1), Active = false, Selectable = false, Interactable = false }, { simbolo = "pular", texto = Textos.alto(L("bt_pular")), tamTexto = r.pulo.w * 0.14 })
+	v = S.redondo(j, { Name = "Vestido", Size = ESC(1, 1), Active = false, Selectable = false, Interactable = false }, { simbolo = "pular", texto = Textos.alto(L("bt_pular")), tamTexto = r.pulo.w * 0.14 })
 	P.pulo = v
 end
 
@@ -232,9 +244,10 @@ function Hud.montar()
 	por(P.legenda, q)
 	S.canto(P.legenda, 3)
 	if antes.escuro then P.escuro.BackgroundTransparency = antes.escuro.BackgroundTransparency end
-	if Estado.toque then vestirPulo() end
+	if Estado.toque then vestirPulo(true) end
 	Hud.ocupar(ocupado)
 	Hud.mostrarPrompt(Hud.prompt)
+	Hud.respirar(respirando) -- girou no meio da revista: a tela de prender a respiração continua
 	Hud.atualizar()
 	Hud.visivel()
 end
@@ -333,12 +346,15 @@ function Hud.ocupar(qual)
 	P.menu.Visible = qual ~= "cabine"
 	if P.susto then P.susto.Visible = qual ~= "cabine" and qual ~= "cinema" end
 	for _, f in ipairs(P.faixas) do S.animar(f, { Size = ESC(1, qual == "cinema" and 0.11 or 0) }, 0.7) end
-	if P.pulo then P.pulo.Parent.Visible = qual == nil or qual == "lobby" end
+	if P.pulo and P.pulo.Parent then P.pulo.Parent.Visible = comPulo() end
 end
+--- o que ocupa a tela agora: nil (jogando) | "escondido" | "caido" | "fora" | "cinema" | "lobby" | "cabine"
+function Hud.qual() return ocupado end
 function Hud.assistir(nome) if P.assistNome then P.assistNome.Text = nome and L("assistindo", { quem = nome }) or L("fugiu_dica") end end
 
 --- respiração: ev = { viu } começa; nil termina
 function Hud.respirar(ev)
+	respirando = ev
 	if not P.respirar then return end
 	P.respirar.Visible = ev ~= nil
 	if ev then
@@ -387,6 +403,7 @@ function Hud.atualizar()
 	if P.botoes.bateria then P.botoes.bateria.botao.Visible = ocupado == nil and reservas > 0 and bat <= 60 end
 	if P.botoes.agachar then P.botoes.agachar.alca.acender(Estado.meu("Agachado", false)) end
 	if P.botoes.correr then P.botoes.correr.alca.acender(Hud.querCorrer == true) end
+	if Estado.toque then vestirPulo() end
 	-- vida e colegas
 	local vida = Estado.meu("Vida", 100)
 	P.vidaTrilho.Visible = vida > 0 and vida < Config.JOGADOR.VIDA_MAX

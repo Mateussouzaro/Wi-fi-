@@ -32,6 +32,13 @@ parte("arquivo", function()
 	R.kit = { pecas = pecas, malhas = malhas }
 	check("kit no arquivo com malha e textura", pecas > 100 and #sem == 0, pecas .. " peças, " .. malhas .. " malhas " .. (sem[1] or ""))
 	check("streaming ligado", workspace.StreamingEnabled == true)
+	check("o jogo espera, em vez de deixar cair, onde o chão não carregou", workspace.StreamingIntegrityMode == Enum.StreamingIntegrityMode.PauseOutsideLoadedArea, tostring(workspace.StreamingIntegrityMode))
+	local PS = game:GetService("Players")
+	local antes = PS.CharacterAutoLoads
+	PS.CharacterAutoLoads = false
+	local segura = PS.CharacterAutoLoads == false
+	PS.CharacterAutoLoads = antes
+	check("dá para segurar o nascimento até o hotel ficar pronto", segura and PS.CharacterAutoLoads == antes, tostring(antes))
 end)
 
 --- a imagem está gravada no arquivo? (lê o Content; escrever só o build.py pode)
@@ -176,6 +183,14 @@ parte("caminhos", function()
 	T:Invoke("falso", 1, Vector3.new(0, 3, 44))
 	T:Invoke("falso", 2, Vector3.new(3, 3, 44))
 	check("a partida começa", ate(12, function() return T:Invoke("resumo").rodada.fase == "JOGANDO" end))
+	local firme, solto = T:Invoke("pos", 2), H.ctx.falsos[2].Character.HumanoidRootPart
+	solto.Anchored = false -- os bonecos ficam presos no ar; o resgate só olha corpo solto
+	task.wait(0.4)
+	T:Invoke("mover", 2, Vector3.new(20, -70, 40))
+	local voltou = ate(3, function() return H.ctx.Jogadores.resgates >= 1 and (T:Invoke("pos", 2) - firme).Magnitude < 8 end)
+	solto.Anchored = true
+	check("quem cai do mapa volta para o último chão firme", voltou, tostring(firme) .. " -> " .. tostring(T:Invoke("pos", 2)))
+	T:Invoke("mover", 2, firme)
 	local D, ini = Planta.montar().dados, Vector3.new(0, 0, 40)
 	local ruins, n = {}, 0
 	local function rota(nome, de, para, quer)
@@ -654,4 +669,4 @@ parte("capitulo", function()
 	check("toda rota que ele pediu existe", M.diag.falhas == 0 and M.diag.caminhos >= 6, M.diag.caminhos .. " rotas" .. (u and " falhou de " .. tostring(u.de) .. " para " .. tostring(u.para) or ""))
 end)
 
-return concluir(84)
+return concluir(87)

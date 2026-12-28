@@ -39,14 +39,14 @@ local function copiarBraco(ch)
 		local a = ante:Clone()
 		local j, k = h:FindFirstChild("RightWristRigAttachment"), a:FindFirstChild("RightWristRigAttachment")
 		h.CFrame = CFrame.new()
-		a.CFrame = j and k and j.CFrame * k.CFrame:Inverse() or CFrame.new(0, (h.Size.Y + a.Size.Y) / 2, 0)
+		a.CFrame = (j and j.CFrame or CFrame.new(0, h.Size.Y / 2, 0)) * CFrame.Angles(math.rad(M.DOBRA[1]), 0, -math.rad(M.DOBRA[2])) * CFrame.new(0, -a.Size.Y * M.DOBRA[3], 0) * (k and k.CFrame:Inverse() or CFrame.new(0, a.Size.Y / 2, 0))
 		limpo(a).Parent = m
 	else
 		h.CFrame = CFrame.new()
 	end
 	limpo(h).Parent = m
 	m.PrimaryPart = h
-	h.PivotOffset = CFrame.new(0, -h.Size.Y / 2, 0) -- gira pela ponta dos dedos
+	h.PivotOffset = CFrame.new(0, -h.Size.Y / 2, 0) * CFrame.Angles(ante and 0 or -math.rad(M.DOBRA[1]), 0, 0) -- gira pela ponta dos dedos; braço de uma peça só (R6) desce inteiro
 	m:ScaleTo(math.clamp(M.LARGURA / math.max(0.2, h.Size.X), 0.2, 1.6))
 	return m
 end
@@ -149,7 +149,7 @@ function PP.passo(dt)
 	local pos = V3(M.POS[1] + bob.X * 1.6 + M.GUARDADA[1] * s, M.POS[2] + bob.Y * 1.3 + M.GUARDADA[2] * s - rec * 0.14 - corre * 0.06, M.POS[3] + M.GUARDADA[3] * s + rec * 0.75)
 	local base = cf * atraso * CFrame.new(pos) * CFrame.Angles(rec * 0.55 - s * 0.7 - corre * 0.12, 0.05 + rec * 0.15, corre * 0.12)
 	if lanterna then lanterna:PivotTo(base * CFrame.new(0, -0.08, -0.15)) end
-	if braco then braco:PivotTo(base * CFrame.new(0.02, -0.02, 0.1) * CFrame.Angles(math.rad(90), 0, 0)) end
+	if braco then braco:PivotTo(base * CFrame.new(0.02, -0.05, 0.1) * CFrame.Angles(math.rad(90), 0, 0)) end
 	-- a luz mira no ponto que a câmera olha
 	local origem = (base * CFrame.new(-0.1, 0.12, -0.7)).Position
 	local alvo = cf.Position + cf.LookVector * math.max(3, d)

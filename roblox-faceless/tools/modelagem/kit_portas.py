@@ -423,6 +423,7 @@ def coluna_saguao(p):
         with p.em(rot(Z, 90 * i)):
             p.quadro("mogno", [-1.12, 1.12], [1.2, 5.0], 1.12, .30, .36, ALMOFADA, (1, 1, 1, 1))
     moldura_volta(p, "mogno", 1.12, 5.0, [(0, 0), (.05, .10), (.14, .16), (.24, .16), (.30, .06), (.34, 0)])
+    p.chao("mogno", -1.13, 1.13, -1.13, 1.13, 5.33)  # tampa do pedestal
     n = 16
     fuste = [(1.02, 5.34), (1.04, 5.45), (1.00, 5.60)] + [(1.0 - .10 * ((z - 5.6) / 17) ** 1.6, z) for z in np.linspace(5.6, 22.6, 6)]
     p.torno("marmore", fuste, (0, 0, 0), Z, n)
@@ -431,7 +432,7 @@ def coluna_saguao(p):
     for k in range(8):  # folhas do capitel
         with p.em(rot(Z, 45 * k)):
             G = [[(w * (.30 - .16 * t), .93 + .12 * t + .30 * max(0, t - .6) ** 1.2 + .03 * (1 - abs(w)), 23.0 + 1.05 * t - .35 * max(0, t - .8)) for w in (1, 0, -1)] for t in np.linspace(0, 1, 6)]
-            p.malha("latao", G)
+            p.malha("latao", G, dupla=.012)
     quadrado(p, "mogno", 2.9, 24.3, 24.7, .06)
     moldura_volta(p, "mogno", 1.35, 24.7, [(0, 0), (.0, .05)] + quarto_curva(0, .05, .9, .14, 4, "a") + [(1.3, .14)])
 
@@ -451,14 +452,35 @@ def coluna_concreto(p):
                 p.tubo("ferrugem", [(x - .35 + .35 * k, 1.10, z - lz * .75), (x - .33 + .35 * k, 1.13, z + lz * .6)], .045, 5, False)
 
 
+def painel_triangular(p, mat, s, tri, sec):
+    """Almofada triangular numa face lateral x = s*5: moldura sec [(recuo, para fora)] e o campo no fim dela. tri = (alto, bico, canto) em (y, z)."""
+    C = [vec(s * 5, *q) for q in (tri if s > 0 else (tri[2], tri[1], tri[0]))]
+    p.perfil(mat, C, sec, X * s, True)
+    r, b = sec[-1]
+    d = [uni(C[(i + 1) % 3] - C[i]) for i in range(3)]
+    q = [np.cross(X * s, t) for t in d]
+    p.poly(mat, [C[i] + (q[i - 1] + q[i]) / max(1 + q[i - 1] @ q[i], .15) * r + X * s * b for i in range(3)], veio=Y, desl=p.acaso())
+
+
 @peca("escada_nobre")
 def escada_nobre(p):
-    """14 degraus de 0,5 x 0,714; sobe para +y (Roblox −Z)."""
+    """14 degraus de 0,5 x 0,714; sobe para +y (Roblox −Z). Fechada dos lados e atrás: ela se vê do saguão inteiro, até de debaixo do mezanino."""
     n, e, h = 14, 10 / 14, .5
+    for s in (-1, 1):  # banzo com almofada triangular, e o dente de cada degrau acima dele
+        painel_triangular(p, "mogno", s, ((10, 7.10), (-.229, -.06), (10, -.06)),
+                          [(0, 0), (0, .10), (.62, .10), (.66, .13), (.73, .13), (.79, .05), (.86, 0), (1.15, 0), (1.50, .06)])
+        for i in range(n):
+            T = [(s * 5, i * e, i * h + .10), (s * 5, (i + 1) * e - .143, (i + 1) * h), (s * 5, i * e, (i + 1) * h)]
+            p.poly("mogno", T if s > 0 else T[::-1], veio=Y)
+            T = [(s * 5, (i + 1) * e - .143, (i + 1) * h), (s * 5, (i + 1) * e, (i + 1) * h), (s * 5, (i + 1) * e, (i + 1) * h + .10)]
+            p.poly("mogno", T[::-1] if s > 0 else T, veio=Y)  # o fio do banzo que passa do degrau, visto de quem sobe
+    p.quadro("mogno", [-5, 0, 5], [-.06, 7.0], 10, .50, .60, ALMOFADA)
     for i in range(n):
         y, z = i * e, i * h
         p.poly("mogno", [(-5, y, z), (5, y, z), (5, y, z + h - .1), (-5, y, z + h - .1)], veio=X, desl=p.acaso())  # espelho olha para −y
         p.perfil("mogno", [(-5, y, z + h - .10), (5, y, z + h - .10)], [(0, 0), (0, .06), (.03, .09), (.07, .09), (.10, .06)], -Y)
+        for s in (-1, 1):  # topo do bocel
+            p.tampa("mogno", [(s * 5, y - b, z + h - .10 + a) for a, b in ((0, 0), (0, .06), (.03, .09), (.07, .09), (.10, .06), (.10, 0))], X * s)
         p.chao("mogno", -5, 5, y - .06, y + e, z + h, veio=X, desl=p.acaso())
         s = 2.55  # passadeira acompanha o degrau
         st = STUDS["passadeira"]
@@ -495,7 +517,7 @@ def balaustre(p, x, y, z0, alt, seg=7):
     p.torno("mogno", [(r, z * k) for r, z in BAL], (x, y, z0), Z, seg, veio=True)
 
 
-CORRIMAO = [(0, -.16), (.05, -.22), (.16, -.24), (.22, -.30), (.34, -.30), (.42, -.22), (.46, 0), (.42, .22), (.34, .30), (.22, .30), (.16, .24), (.05, .22), (0, .16)]
+CORRIMAO = [(0, -.16), (.05, -.22), (.16, -.24), (.22, -.30), (.34, -.30), (.42, -.22), (.46, 0), (.42, .22), (.34, .30), (.22, .30), (.16, .24), (.05, .22), (0, .16), (0, -.16)]
 
 
 def trilho(p, mat, a, b, sec):
@@ -518,7 +540,7 @@ def trilho(p, mat, a, b, sec):
     p.tampa(mat, [b + q for q in S], t)
 
 
-BASE = [(0, -.26), (.20, -.26), (.28, -.18), (.28, .18), (.20, .26), (0, .26)]
+BASE = [(0, -.26), (.20, -.26), (.28, -.18), (.28, .18), (.20, .26), (0, .26), (0, -.26)]  # fechada por baixo: do saguão se olha para o mezanino
 
 
 @peca("balaustrada_10", "balaustrada_10_b")
@@ -553,7 +575,7 @@ def balaustrada_lance(p):
 
 @peca("pilar_balaustrada")
 def pilar_balaustrada(p):
-    quadrado(p, "mogno", 1.16, 0, .55, .05, sem="z-")
+    quadrado(p, "mogno", 1.16, 0, .55, .05)
     quadrado(p, "mogno", .92, .55, 3.45, .04, sem="z- z+")
     for i in range(4):
         with p.em(rot(Z, 90 * i)):
@@ -562,6 +584,45 @@ def pilar_balaustrada(p):
     moldura_volta(p, "mogno", .46, 3.3, [(0, 0), (.04, .06), (.14, .12), (.22, .12), (.26, .0)])
     quadrado(p, "mogno", 1.1, 3.5, 3.72, .05)
     p.torno("mogno", [(.30, 3.70), (.32, 3.80), (.16, 3.92), (.14, 4.0), (.34, 4.16), (.42, 4.38), (.36, 4.62), (.18, 4.80), (.10, 4.86), (.10, 4.93), (0, 4.99)], (0, 0, 0), Z, 16, veio=True)
+
+
+@peca("painel_patamar")
+def painel_patamar(p):
+    """Frente almofadada do patamar da escadaria (10 x 6,95), com rodapé e cornija."""
+    W = 5.0
+    p.quadro("mogno", [-W, -W / 3, W / 3, W], [.60, 2.35, 6.40], .12, .46, .42, ALMOFADA)
+    p.perfil("mogno", [(W, 0, 0), (-W, 0, 0)], [(0, .30), (.52, .30), (.58, .26), (.66, .17), (.74, .15), (.76, .12)], Y, tampas=True)
+    p.perfil("mogno", [(W, 0, 6.34), (-W, 0, 6.34)], [(0, .12), (.05, .18), (.12, .20), (.20, .30), (.34, .38), (.44, .40), (.61, .40), (.61, 0)], Y, tampas=True)
+
+
+@peca("pilar_patamar")
+def pilar_patamar(p):
+    """Pilar que sobe do piso ao mezanino na quina do patamar."""
+    m = "mogno"
+    quadrado(p, m, 1.44, 0, .80, .05, sem="z-")
+    moldura_volta(p, m, .52, .80, [(0, .20), (.06, .18), (.14, .08), (.20, .06), (.22, 0)])
+    quadrado(p, m, 1.04, .80, 11.10, .05, sem="z- z+")
+    for i in range(4):
+        with p.em(rot(Z, 90 * i)):
+            for a, b in ((1.30, 6.30), (7.20, 10.70)):
+                p.aneis(m, -.36, .36, a, b, [(0, 0), (.0, .03), (.05, .05), (.09, .0), (.12, .0)], Z, .52)
+            p.torno("latao", [(.20, 0), (.20, .04), (.15, .07), (.10, .04), (0, .06)], (0, .52, 6.75), Y, 12)
+    moldura_volta(p, m, .52, 6.42, [(0, 0), (.03, .05), (.08, .05), (.11, 0)])
+    moldura_volta(p, m, .52, 6.97, [(0, 0), (.03, .05), (.08, .05), (.11, 0)])
+    moldura_volta(p, m, .52, 11.02, [(0, 0), (.06, .08), (.16, .12), (.30, .26), (.44, .30), (.56, .32)])
+    quadrado(p, m, 1.68, 11.58, 12.0, .04)
+
+
+@peca("pendente")
+def pendente(p):
+    """Canto do mezanino: o cubo que recebe os dois frisos e a pinha virada para baixo."""
+    m = "mogno"
+    p.torno(m, [(0, 0), (.09, .03), (.13, .12), (.09, .20), (.16, .28), (.34, .46), (.42, .70), (.34, .92), (.20, 1.04), (.30, 1.14), (.34, 1.22)], (0, 0, 0), Z, 14, veio=True)
+    quadrado(p, m, .92, 1.20, 1.36, .04)
+    quadrado(p, m, 1.16, 1.34, 3.25, .05)
+    for i in range(4):
+        with p.em(rot(Z, 90 * i)):
+            p.aneis(m, -.40, .40, 1.62, 2.98, [(0, 0), (.0, .03), (.05, .05), (.09, .0), (.12, .0)], Z, .58)
 
 
 @peca("corrimao_lance")

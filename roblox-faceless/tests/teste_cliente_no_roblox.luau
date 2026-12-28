@@ -458,6 +458,25 @@ local function em(p, alvo, s) -- eu ali em pé, olhando para o ponto
 	jogar(s or 0.3)
 end
 
+parte("vazios", function() -- o céu pelo batente do banheiro (v47): de cada quarto, hall e banheiro ficam desenhados com a porta do corredor fechada
+	local Mundo, P, V3 = CLI("Mundo"), require(Shared.Planta).montar(), Vector3.new
+	local ruins, vistos = {}, 0
+	for _, s in ipairs(P.dados.QUARTOS) do
+		local a, b = P.porId[s.id], P.porId[s.id .. "b"]
+		em(V3((a.x0 + a.x1) / 2, a.y, (a.z0 + a.z1) / 2), V3((b.x0 + b.x1) / 2, b.y + 4, (b.z0 + b.z1) / 2), 0.4)
+		if Mundo.sala ~= s.id then table.insert(ruins, s.id .. ": o aparelho pensa que está em " .. tostring(Mundo.sala)) end
+		for _, x in ipairs({ s.id .. "h", s.id .. "b" }) do
+			for _, p in ipairs(workspace.Hotel.Salas[x]:GetDescendants()) do
+				if p:IsA("BasePart") and p.Transparency < 1 then
+					vistos += 1
+					if p.LocalTransparencyModifier >= 1 then table.insert(ruins, x .. "/" .. p.Name) end
+				end
+			end
+		end
+	end
+	check("dos quartos se vê o banheiro inteiro, com a porta do corredor fechada", #ruins == 0 and vistos > 300, vistos .. " partes " .. (ruins[1] or ""))
+end)
+
 parte("comodos", function() -- restaurante, cozinha e lavanderia neste aparelho: o que se mexe, medido nas malhas de verdade
 	local Co, Mundo, Luzes, S = CLI("Comodos"), CLI("Mundo"), CLI("LuzesCliente"), H.ctx.assombro
 	local passo = S.passo
@@ -947,4 +966,4 @@ parte("fuga", function()
 	check("servidor sem erro", #d.erros == 0, d.erros[1])
 end)
 
-return concluir(84)
+return concluir(85)

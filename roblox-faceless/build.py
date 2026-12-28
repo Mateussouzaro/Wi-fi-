@@ -219,7 +219,8 @@ def num(x):
 
 SERVICE_PROPS = {
     "Workspace": '<float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool>'
-                 '<int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">320</int>',
+                 '<int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">320</int>'
+                 '<token name="StreamingIntegrityMode">3</token>',  # o aparelho espera o piso chegar em vez de deixar o corpo cair
     # luz: o arquivo do lugar define a tecnologia; a noite (lua, névoa, cores) é do Modules/Ambiente em tempo de execução
     "Lighting": '<token name="Technology">4</token><token name="LightingStyle">0</token><bool name="PrioritizeLightingQuality">true</bool>',
     # primeira pessoa travada (CameraMode 1); o lobby devolve a câmera livre por jogador

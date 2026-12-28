@@ -72,8 +72,9 @@ workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(functio
 	end
 end)
 
-remotos.Evento.OnClientEvent:Connect(function(ev) passo("evento/" .. tostring(type(ev) == "table" and ev.tipo), function() M.Eventos.tratar(ev) end) end)
+-- os resumos primeiro: num aparelho que demorou a carregar chegam todos de uma vez, e um resumo velho cortava a abertura já começada
 remotos.Estado.OnClientEvent:Connect(function(r) if type(r) == "table" then Estado.receberResumo(r) end end)
+remotos.Evento.OnClientEvent:Connect(function(ev) passo("evento/" .. tostring(type(ev) == "table" and ev.tipo), function() M.Eventos.tratar(ev) end) end)
 Estado.pedir("estado")
 
 -- um laço por quadro, depois da câmera; cada parte protegida e com o aviso dado uma vez só

@@ -102,25 +102,37 @@ def prepara(S, amostras=6):
     for nome in CAMADAS:
         a = v.aovs.add()
         a.name, a.type = nome, "COLOR"
-    S.use_nodes = True
-    t = S.node_tree
-    t.nodes.clear()
+    novo = hasattr(S, "compositing_node_group")  # do Blender 5 em diante
+    if novo:
+        t = S.compositing_node_group = bpy.data.node_groups.new("Camadas", "CompositorNodeTree")
+    else:
+        S.use_nodes = True
+        t = S.node_tree
+        t.nodes.clear()
     r = t.nodes.new("CompositorNodeRLayers")
     f = t.nodes.new("CompositorNodeOutputFile")
+    if novo:
+        f.format.media_type, f.directory, f.file_name = "IMAGE", bpy.app.tempdir, ""
+    else:
+        f.base_path = bpy.app.tempdir
+        f.file_slots.clear()
     f.format.file_format, f.format.color_mode, f.format.color_depth = "OPEN_EXR", "RGB", "32"
-    f.base_path = bpy.app.tempdir
-    f.file_slots.clear()
-    for nome in CAMADAS:
-        f.file_slots.new(nome + "_")
-        t.links.new(r.outputs[nome], f.inputs[-1])
-    t.links.new(r.outputs["Image"], t.nodes.new("CompositorNodeComposite").inputs[0])
+    for i, nome in enumerate(CAMADAS):
+        if novo:
+            f.file_output_items.new("RGBA", nome + "_")
+        else:
+            f.file_slots.new(nome + "_")
+        t.links.new(r.outputs[nome], f.inputs[i])
+    if not novo:
+        t.links.new(r.outputs["Image"], t.nodes.new("CompositorNodeComposite").inputs[0])
 
 
 def le_camadas(S):
     import bpy
     d = {}
     for nome in CAMADAS:
-        im = bpy.data.images.load(os.path.join(bpy.app.tempdir, "%s_%04d.exr" % (nome, S.frame_current)))
+        arq = [os.path.join(bpy.app.tempdir, nome + "_" + q + ".exr") for q in ("%04d" % S.frame_current, "")]
+        im = bpy.data.images.load(arq[0] if os.path.exists(arq[0]) else arq[1])
         im.colorspace_settings.name = "Non-Color"
         w, h = im.size
         a = np.empty(w * h * 4, "f4")

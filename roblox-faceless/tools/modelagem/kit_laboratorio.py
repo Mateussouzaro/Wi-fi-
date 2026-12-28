@@ -108,7 +108,7 @@ def luz_cirurgica(p):
     with p.em(mov(-.2, 0, -3.35), rot(Y, 9)):
         with p.cor("#D5D8CF"):
             p.torno("metal_pintado", [(2.45, -.62), (2.50, -.52), (2.42, -.30), (1.70, .06), (.70, .32), (0, .36)], (0, 0, 0), Z, 24)
-            p.torno("metal_pintado", [(0, -.50), (2.30, -.50), (2.45, -.62)][::-1], (0, 0, 0), Z, 24)
+            p.torno("metal_pintado", [(0, -.50), (2.30, -.50), (2.45, -.62)], (0, 0, 0), Z, 24)
         for k in range(7):
             a = math.pi * 2 * k / 6
             x, y = (0, 0) if k == 6 else (1.48 * math.cos(a), 1.48 * math.sin(a))
@@ -176,7 +176,7 @@ def bancada_lab(p):
             p.malha("papel_velho", G, None, inverte=s < 0)
         p.caixa("couro", -.82, .82, -.56, .56, 0, .035, .01, "z-")
     for i in range(3):
-        with p.em(mov(-.2 + .5 * i, 1.1, 3.302 + .003 * i), rot(Z, 20 * i - 25)):
+        with p.em(mov(-.2 + .5 * i, 1.1, 3.308 + .008 * i), rot(Z, 20 * i - 25)):
             p.chao("papel_velho", -.32, .32, -.42, .42, 0)
 
 
@@ -208,6 +208,8 @@ def tanque_vidro(p):
     b = p.chave.endswith("_b")
     p.torno("ferro", [(2.4, 0), (2.4, .35), (2.2, .45), (2.2, 1.6), (2.4, 1.7), (2.4, 2.0), (2.05, 2.08), (1.9, 2.08)], (0, 0, 0), Z, 24)
     p.torno("ferro", [(1.9, 9.3), (2.05, 9.3), (2.4, 9.38), (2.4, 9.75), (2.1, 9.95), (1.0, 10.3), (.5, 10.36), (0, 10.36)], (0, 0, 0), Z, 24)
+    p.torno("ferro", [(0, 9.24), (1.9, 9.24), (1.9, 9.32)], (0, 0, 0), Z, 24)  # tampa por dentro
+    p.torno("ferro", [(1.9, 2.06), (0, 2.06)], (0, 0, 0), Z, 24)  # fundo
     for k in range(4):
         a = math.radians(45 + 90 * k)
         p.tubo("ferro", [(2.2 * math.cos(a), 2.2 * math.sin(a), 1.9), (2.2 * math.cos(a), 2.2 * math.sin(a), 9.5)], .085, 7, False)
@@ -221,10 +223,10 @@ def tanque_vidro(p):
         if not b:
             p.torno("vidro_sujo", [(1.88, 2.08), (1.88, 9.3)], (0, 0, 0), Z, 24)
             with p.como("LuzAgua"):
-                p.torno("luz", [(1.80, 8.72), (0, 8.72)], (0, 0, 0), Z, 20)
+                p.torno("luz", [(0, 8.70), (1.80, 8.70), (1.80, 8.72), (0, 8.72)], (0, 0, 0), Z, 20)  # a flor da água, vista de cima e de baixo
         else:
             with p.como("LuzAgua"):  # a lâmpada de dentro ainda pisca
-                p.torno("luz", [(.55, 9.22), (0, 9.22)], (0, 0, 0), Z, 10)
+                p.torno("luz", [(0, 9.14), (.45, 9.16), (.55, 9.24)], (0, 0, 0), Z, 10)
             r = p.r
             alt = [2.6 + 2.2 * abs(math.sin(k * 1.7)) + r.uniform(0, 1.1) for k in range(24)]
             for k in range(24):

@@ -25,6 +25,8 @@ local function noite(p, cf)
 	g.Parent = p
 end
 
+Telas.noite = noite
+
 --- chamado por Modelos.criar com o modelo já no lugar
 function Telas.vestir(m, chave, cf)
 	if chave == "janela" then

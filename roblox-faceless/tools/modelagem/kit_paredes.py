@@ -179,7 +179,7 @@ def acab_banheiro(p, W, tipo):
     corte = 3.0 if tipo == "porta" else 0
     v = [VAO[tipo]] if tipo else []
     y = P0 + .07
-    for mat, a, b, dy in (("azulejo_verde", 0, AZ, .05), ("azulejo_branco", AZ, 15 * AZ, 0), ("azulejo_verde", 15 * AZ, 16 * AZ, .02), ("azulejo_branco", 16 * AZ, 17 * AZ, 0)):
+    for mat, a, b, dy in (("azulejo_verde", 0, AZ, .04), ("azulejo_branco", AZ, 15 * AZ, 0), ("azulejo_verde", 15 * AZ, 16 * AZ, .02), ("azulejo_branco", 16 * AZ, 17 * AZ, 0)):
         p.placa(mat, -W / 2, W / 2, a, b, y + dy, v)
         if dy:
             for xa, xb, _, _ in lados(W, corte):
@@ -516,7 +516,7 @@ for _c in ("saguao_10 bc", "saguao_janela b", "corredor_10 bc", "corredor_porta 
 def friso_saguao(p):
     W = 5 if p.chave.endswith("_5") else 10
     h = W / 2
-    sec = [(0, .25), (.10, .25), (.14, .20), (.40, .20), (.44, .26), (.52, .28), (.56, .20)]
+    sec = [(0, 0), (0, .25), (.10, .25), (.14, .20), (.40, .20), (.44, .26), (.52, .28), (.56, .20)]
     corre(p, "mogno", -h, h, 0, sec)
     corre(p, "mogno", -h, h, 1.44, [(0, .20), (.04, .26), (.10, .28), (.14, .24)] + quarto_curva(.14, .24, .36, .38, 3, "a") + [(.42, .40), (.56, .40), (.56, 0)])
     p.placa("mogno", -h, h, .56, 1.44, P0 + .20, veio=X)
@@ -571,15 +571,15 @@ def _quina(acab):
             faixa("azulejo_verde", 0, AZ, .125)
             faixa(pan, AZ, 17 * AZ, .075, ch=.03)
             faixa("porcelana", 17 * AZ, 17 * AZ + .17, .13)
-            faixa("reboco", 17 * AZ + .17, 12, .004, ch=.03)
+            faixa("reboco", 17 * AZ + .17, 12, .015, ch=.03)
         elif acab == "tecnico":
             faixa("concreto", 0, .38, .17)
             faixa(pan, .38, 19 * AZ, .065, ch=.03)
             faixa(pan, 19 * AZ, 19 * AZ + .18, .12)
-            faixa("reboco_podre", 19 * AZ + .18, 12, .004, ch=.03)
+            faixa("reboco_podre", 19 * AZ + .18, 12, .015, ch=.03)
         else:
             faixa("concreto", 0, .42, .11)
-            faixa(pan, .42, 12, .004, ch=.04)
+            faixa(pan, .42, 12, .015, ch=.04)
     return f
 
 

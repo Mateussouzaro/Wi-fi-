@@ -125,6 +125,11 @@ local function cruza(a, b, folga) -- SAT em planta
 	return true
 end
 local solidos = {}
+--- o cotovelo entra na ponta da linha de canos que ele termina
+local function emenda(a, b)
+	if a.chave ~= "tubos_10" then a, b = b, a end
+	return a.chave == "tubos_10" and b.chave:sub(1, 11) == "tubos_curva" and math.abs(math.max(math.abs(a.x - b.x), math.abs(a.z - b.z)) - a.L / 2) < 0.01 and math.min(math.abs(a.x - b.x), math.abs(a.z - b.z)) < 0.01
+end
 for _, o in ipairs(P.itens) do
 	if not o.estrutura and not o.pai then
 		local t, y0, y1 = cantos(o)
@@ -140,7 +145,7 @@ end
 for i, A in ipairs(solidos) do
 	for j = i + 1, #solidos do
 		local B = solidos[j]
-		if A[1].amb == B[1].amb and A[1].volta ~= B[1] and B[1].volta ~= A[1] and A[3] < B[4] - 0.05 and B[3] < A[4] - 0.05 then -- a cadeira entra debaixo da toalha da mesa dela
+		if A[1].amb == B[1].amb and A[1].volta ~= B[1] and B[1].volta ~= A[1] and not emenda(A[1], B[1]) and A[3] < B[4] - 0.05 and B[3] < A[4] - 0.05 then -- a cadeira entra debaixo da toalha da mesa dela
 			check(not cruza(A[2], B[2], 0.05), string.format("%s (%.0f,%.0f) e %s (%.0f,%.0f) sem se sobrepor em %s", A[1].chave, A[1].x, A[1].z, B[1].chave, B[1].x, B[1].z, A[1].amb))
 		end
 	end

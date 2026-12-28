@@ -32,7 +32,7 @@ local function indicador(i, cf, pai)
 	vidro.Color, vidro.Material = Color3.fromRGB(16, 13, 11), Enum.Material.Glass
 	vidro:SetAttribute("Elevador", i)
 	CollectionService:AddTag(vidro, "Indicador")
-	for _, d in ipairs({ { 0, 1.25, 6.8, 0.2 }, { 0, -1.25, 6.8, 0.2 }, { -3.3, 0, 0.2, 2.7 }, { 3.3, 0, 0.2, 2.7 } }) do
+	for _, d in ipairs({ { 0, 1.25, 6.8, 0.2 }, { 0, -1.25, 6.8, 0.2 }, { -3.3, 0, 0.2, 2.3 }, { 3.3, 0, 0.2, 2.3 } }) do
 		Acab.vestir(bloco("Moldura", Vector3.new(d[3], d[4], 0.26), cf * CFrame.new(d[1], d[2], 0), m), "latao")
 	end
 	m.Parent = pai
@@ -251,6 +251,10 @@ function Lobby.criar(ctx)
 		local agora = ctx.agora()
 		for _, plr in ipairs(ctx.jogadores()) do
 			local h = hrp(plr)
+			if h and h.Position.Y < Config.JOGADOR.FUNDO then -- atravessou um piso que ainda não tinha chegado ao aparelho
+				plr.Character:PivotTo(CFrame.new(ctx.nascer(H.planta)))
+				h.AssemblyLinearVelocity = Vector3.new()
+			end
 			local atual = S.salaDe[plr.UserId]
 			if h and atual then
 				if atual.s.estado ~= "TELEPORTANDO" and not dentro(atual, h.Position, CL.FOLGA) then S.deixar(plr) end -- saiu andando

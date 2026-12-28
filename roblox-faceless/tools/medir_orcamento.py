@@ -3,7 +3,7 @@
 ambiente (Story: FACELESS-SISTEMAS). Dois números: "no quadro" (dentro do cone da câmera, sem contar paredes) e "à vista" (descontado o que
 paredes e lajes tapam, com todas as portas abertas). Sem redução de detalhe: até 250 studs a Roblox desenha a malha inteira.
 
-uso: bash tests/converter.sh && python3 tools/medir_orcamento.py --tris tris.json [sala ...] | --visibilidade (gera Shared/Visibilidade)
+uso: bash tests/converter.sh && python3 tools/medir_orcamento.py --tris tris.json [sala ...]   (Shared/Visibilidade: tools/olhar.py --tabela)
   tris.json = {chave: {parte: triângulos}}; --contar grava esse arquivo lendo a geometria das ferramentas da arte (só leitura, ~30 s)
 """
 import json, math, pathlib, subprocess, sys
@@ -39,31 +39,12 @@ def tapado(olho, alvos, bmin, bmax):
     return ~livre.reshape(n, k).any(1)
 
 
-def visibilidade(olhos, da, alvos, bmin, bmax):
-    """Shared/Visibilidade.luau: de cada ambiente, que outros aparecem por algum vão (portas abertas). O cliente esconde o resto."""
-    ve = {}
-    for sala, x, y, z in olhos:
-        v = ve.setdefault(sala, set())
-        i = np.nonzero(~np.isin(da, list(v | {sala, "-"})))[0]  # de ambiente já visto não é preciso testar mais nada
-        for s in {str(s) for s in da[i[~tapado(np.array([x, y, z], np.float32), alvos[i], bmin, bmax)]]}:
-            v.add(s)
-            ve.setdefault(s, set()).add(sala)
-    for s, l in list(ve.items()):  # ver é mútuo
-        for o in l:
-            ve.setdefault(o, set()).add(s)
-    corpo = "".join(f"\t{s} = {{ " + ", ".join(f"{o} = true" for o in sorted(l)) + " },\n" for s, l in sorted(ve.items()))
-    (ROOT / "src/ReplicatedStorage/Shared/Visibilidade.luau").write_text(
-        "-- GERADO por tools/medir_orcamento.py --visibilidade (refaça ao mudar paredes ou vãos em HotelDados). NÃO EDITAR.\n"
-        "-- De cada ambiente, os outros que aparecem por algum vão com todas as portas abertas.\nreturn {\n" + corpo + "}\n", encoding="utf-8")
-    print({s: len(l) for s, l in ve.items()})
-
-
 def main(a):
     tris = a[a.index("--tris") + 1]
     if "--contar" in a:
         contar(tris)
     T = json.loads(pathlib.Path(tris).read_text())
-    salas = [x for x in a if x not in ("--tris", "--contar", "--visibilidade", tris)]
+    salas = [x for x in a if x not in ("--tris", "--contar", tris)]
     r = subprocess.run(["node", "tests/run_t.js", "tests/dump_pecas.lua"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     pec, cai, olhos, sem = [], [], [], set()
     for ln in r.splitlines():
@@ -89,8 +70,6 @@ def main(a):
     print(f"{len(pec)} partes visíveis no hotel, {int(malha.sum())} MeshParts, {int(tri.sum())} triângulos no total", "| sem contagem: " + str(sorted(sem)[:5]) if sem else "")
     mh = math.atan(math.tan(FOV_V / 2) * ASPECTO)
     da = np.array([p[3] for p in pec])
-    if "--visibilidade" in a:
-        return visibilidade(olhos, da, alvos, bmin, bmax)
     def quadros(o):  # partes no quadro para cada um dos 12 giros
         v = G[:, :3] - o
         for k in range(12):

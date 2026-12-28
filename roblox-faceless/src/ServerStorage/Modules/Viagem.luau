@@ -57,18 +57,25 @@ function Viagem.criar(ctx)
 		return t
 	end
 
-	--- leva o grupo junto para um servidor reservado; id = um servidor que já existe (quem ficou para trás alcança os amigos) -> ok, erro, id
+	--- leva o grupo junto para um servidor reservado; id = o que uma viagem anterior devolveu (quem ficou para trás alcança os amigos): um
+	--- ReservedServerId ou { codigo = ReservedServerAccessCode } -> ok, erro, id
 	function V.paraPartida(jogadores, dados, id)
 		V.diag.chamadas = V.diag.chamadas + 1
 		id = id or V.novoId()
+		local usado = id
 		local ok, err = tentar("TeleportAsync", function(i)
 			local js = reais(jogadores)
 			if #js == 0 then return "ninguem" end
-			if i % 2 == 0 then return V.teleportar(V.placeId, js, { codigo = V.reservar(V.placeId), dados = dados }) end
-			return V.teleportar(V.placeId, js, { id = id, dados = dados })
+			if i % 2 == 0 and type(id) ~= "table" then -- o jeito antigo cria outro servidor: é ele que vale daqui em diante
+				usado = { codigo = V.reservar(V.placeId) }
+			else
+				usado = id
+			end
+			return V.teleportar(V.placeId, js, type(usado) == "table" and { codigo = usado.codigo, dados = dados } or { id = usado, dados = dados })
 		end)
-		V.diag.ultima = { ok = ok, erro = not ok and err or nil, n = #jogadores, dados = dados, id = id }
-		return ok, not ok and err or nil, id
+		if not ok then usado = id end
+		V.diag.ultima = { ok = ok, erro = not ok and err or nil, n = #jogadores, dados = dados, id = usado }
+		return ok, not ok and err or nil, usado
 	end
 
 	--- volta para um servidor público do lobby (o mesmo lugar, sem código) -> ok, erro

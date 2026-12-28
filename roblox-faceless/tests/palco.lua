@@ -91,7 +91,7 @@ local function ligarRaios(P)
 				end
 			end
 		end
-		return melhor and { Position = o + d * melhor } or nil
+		return melhor and { Position = o + d * melhor, Distance = d.Magnitude * melhor } or nil
 	end)
 end
 

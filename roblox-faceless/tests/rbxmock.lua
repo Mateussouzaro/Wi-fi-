@@ -240,9 +240,24 @@ local EVENTS = { Triggered = true, Changed = true, OnServerEvent = true, Event =
 	PromptGamePassPurchaseFinished = true, TouchStarted = true, TouchMoved = true, TouchEnded = true, LastInputTypeChanged = true, WindowFocusReleased = true, MenuOpened = true }
 local Inst = {}
 local ALL = {}
+--- ("a|b"):split("|") do Luau
+function string.split(s, sep)
+	local r, i = {}, 1
+	sep = sep or ","
+	if sep == "" then for c in s:gmatch(".") do r[#r + 1] = c end return r end
+	while true do
+		local a, b = s:find(sep, i, true)
+		r[#r + 1] = s:sub(i, (a or 0) - 1)
+		if not a then return r end
+		i = b + 1
+	end
+end
 local function isA(o, c)
 	if c == "Instance" then return true end
 	if c == "BasePart" then return BASEPART[o.ClassName] == true end
+	if c == "PVInstance" then return BASEPART[o.ClassName] == true or ({ Model = 1, WorldModel = 1, Tool = 1 })[o.ClassName] ~= nil end
+	if c == "LayerCollector" then return ({ ScreenGui = 1, SurfaceGui = 1, BillboardGui = 1 })[o.ClassName] ~= nil end
+	if c == "Constraint" then return ({ AlignOrientation = 1, AlignPosition = 1, AnimationConstraint = 1, BallSocketConstraint = 1, HingeConstraint = 1, LinearVelocity = 1, RigidConstraint = 1, SpringConstraint = 1, VectorForce = 1 })[o.ClassName] ~= nil end
 	if c == "GuiObject" then return ({ Frame = 1, TextLabel = 1, TextButton = 1, TextBox = 1, ScrollingFrame = 1, ViewportFrame = 1, ImageLabel = 1, ImageButton = 1 })[o.ClassName] ~= nil end
 	if c == "PostEffect" then return ({ BloomEffect = 1, SunRaysEffect = 1, ColorCorrectionEffect = 1, DepthOfFieldEffect = 1, BlurEffect = 1 })[o.ClassName] ~= nil end
 	if c == "Light" then return ({ PointLight = 1, SpotLight = 1, SurfaceLight = 1 })[o.ClassName] ~= nil end
@@ -579,7 +594,7 @@ function Inst.Raycast(_, origin, dir, params)
 			end
 		end
 	end
-	return best and { Position = v3(origin.X, best, origin.Z) } or nil
+	return best and { Position = v3(origin.X, best, origin.Z), Distance = origin.Y - best } or nil
 end
 function Inst.GetServerTimeNow() return MOCK_TIME or 0 end
 function Inst.FindFirstAncestorOfClass(o, cl) local p = o.Parent while p do if p.ClassName == cl then return p end p = p.Parent end return nil end

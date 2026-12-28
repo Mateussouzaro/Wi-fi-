@@ -85,6 +85,7 @@ function Partida.criar(ctx)
 		local de = ctx.Monstro.pos
 		local r = Rodada.ferir(S.r, id(plr), dano or Config.DIFICULDADES[S.dif].dano, ctx.agora(), CC)
 		if not r then return nil end
+		soltarEsconderijo(plr) -- quem apanha nunca continua dentro do móvel
 		S.enviar(plr, { tipo = "ferido", caiu = r == "caido", de = de })
 		if r == "caido" then
 			ctx.Jogadores.ligar(plr, false)
@@ -351,13 +352,22 @@ function Partida.criar(ctx)
 		ctx.spawn(function() ctx.Dados.sair(plr) end)
 		S.sujo = true
 	end
-	--- personagem (re)nasceu
+	--- personagem (re)nasceu; no meio da partida, é quem usou "Redefinir personagem" no menu do Roblox
 	function S.personagem(plr)
 		ctx.Jogadores.preparar(plr)
-		if S.estado(plr) == "escondido" then
+		local st = S.estado(plr)
+		if st == "escondido" then
 			local e = ctx.Esconderijos.de(plr)
 			if e then ctx.Esconderijos.sair(e, plr) end
 			Rodada.sairEsconderijo(S.r, id(plr))
+		elseif st == "caido" then
+			if #S.r.ordem > 1 then promptReviver(plr, true) end -- o botão de levantar foi embora com o corpo antigo
+		elseif st == "morto" or st == "fugiu" then -- só assiste: o corpo novo não fica de pé no saguão
+			local h = hrp(plr)
+			if h then
+				h.Anchored = true
+				plr.Character:PivotTo(CFrame.new(0, Config.JOGADOR.FORA_Y, 0))
+			end
 		end
 		marcar(plr)
 	end

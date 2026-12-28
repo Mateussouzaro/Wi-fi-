@@ -392,7 +392,7 @@ function E.resumo(r)
 				E.situacao()
 			end
 			if Estado.modo ~= "LOBBY" then Hud.visivel(true) end
-			Hud.escurecer(f == "ESPERA" and 0 or 1, 0.4)
+			if f == "ESPERA" then Hud.escurecer(0, 0.4) elseif not cinema then Hud.escurecer(1, 0.4) end -- com a abertura no ar quem manda no escuro é ela
 		end
 		faseAntes = f
 	end

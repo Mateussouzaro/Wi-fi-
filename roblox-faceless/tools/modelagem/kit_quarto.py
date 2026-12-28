@@ -147,7 +147,7 @@ def guarda_roupa(p):
                 p.placa("madeira_velha", -xs[1], -xs[0], .72, zt, -y0, veio=Z)
             for x, sx in ((xs[0], -1), (xs[1], 1)):
                 P = [(x, y0, .72), (x, y1, .72), (x, y1, zt), (x, y0, zt)]
-                p.poly(m, P[::-1] if sx > 0 else P, veio=Z)
+                p.poly(m, P if sx > 0 else P[::-1], veio=Z)
             for z, sz in ((.72, -1), (zt, 1)):
                 P = [(xs[0], y0, z), (xs[1], y0, z), (xs[1], y1, z), (xs[0], y1, z)]
                 p.poly(m, P if sz > 0 else P[::-1], veio=X)
@@ -236,6 +236,7 @@ def tv_antiga(p):
     p.poly("plastico_bege", [(-1.05, -.75, 1.8), (1.05, -.75, 1.8), (.6, -1.25, 1.5), (-.6, -1.25, 1.5)][::-1])
     p.poly("plastico_bege", [(-.6, -1.25, .65), (.6, -1.25, .65), (.6, -1.25, 1.5), (-.6, -1.25, 1.5)])
     p.placa("plastico_bege", -1.47, 1.47, .26, 1.94, 1.08, [(-.62, 1.38, .36, 1.84)])
+    p.perfil("madeira_velha", [(1.55, 1.05, .18), (1.55, 1.05, 2.02), (-1.55, 1.05, 2.02), (-1.55, 1.05, .18)], [(-.08, .02), (-.07, .05), (-.02, .05), (0, 0)], Y, True)
     p.perfil("borracha", [(1.38, 1.08, .36), (1.38, 1.08, 1.84), (-.62, 1.08, 1.84), (-.62, 1.08, .36)], [(-.12, -.12), (-.05, .02), (.0, .05), (.05, .02), (.06, 0)], Y, True)
     tela(p, -.52, 1.28, .46, 1.74, .98, "Tela", .13, 8, 6)
     for z, k in ((1.62, .15), (1.24, .15)):
@@ -260,7 +261,7 @@ def telefone(p):
     prisma(p, "borracha", c, 0, .10, cima=False)
     for i in range(8):
         j = (i + 1) % 8
-        p.poly("borracha", [(c[j][0], c[j][1], .10), (c[i][0], c[i][1], .10), (t[i][0], t[i][1], .52), (t[j][0], t[j][1], .52)][::-1])
+        p.poly("borracha", [(c[j][0], c[j][1], .10), (c[i][0], c[i][1], .10), (t[i][0], t[i][1], .52), (t[j][0], t[j][1], .52)])
     p.poly("borracha", [(x, y, .52) for x, y in t[::-1]])
     n = uni(vec(0, .42, .44))
     with p.em(mov(0, .37, .32), rot(X, -46)):
@@ -330,6 +331,7 @@ def cadeira(p):
         p.tubo(m, [(s * .78, .70, .62), (s * .75, -.80, .62)], .045, 6, False)
     p.tubo(m, [(-.77, -.05, .62), (.77, -.05, .62)], .045, 6, False)
     volta(p, m, [(-.82, -.86), (-.90, .88), (.90, .88), (.82, -.86)], 1.56, [(0, 0), (.24, 0)], True)
+    p.poly(m, [(-.82, -.86, 1.80), (.82, -.86, 1.80), (.90, .88, 1.80), (-.90, .88, 1.80)], veio=X)  # tábua do assento: em volta da almofada se via o chão
     p.macia("couro", -.84, .84, -.80, .84, 1.78, 2.06, .12, .06, 3, "z-")
     p.chao("lona", -.84, .84, -.84, .86, 1.62, baixo=True)
     for z, h, e in ((3.55, .42, .26), (2.72, .20, .10)):  # travessas curvas do encosto
@@ -421,7 +423,7 @@ def espelho(p):
         for a in (-62, -34, 0, 34, 62):
             with p.em(mov(0, .16, z), rot(Y, a + (180 if s < 0 else 0))):
                 G = [[(w * .10 * math.sin(math.pi * min(1, t * 1.15 + .08)), .04 + .05 * math.sin(math.pi * t), .05 + .30 * t) for w in (1, 0, -1)] for t in np.linspace(0, 1, 5)]
-                p.malha("latao", G)
+                p.malha("latao", G, dupla=.012)
     with p.como("Tela"):
         uv = lambda x, z: (.5 - x / 2.3, .5 + z / 3.7)
         if dano:  # estilhaços: setores levemente fora do plano
@@ -432,14 +434,14 @@ def espelho(p):
                 a, b = 2 * math.pi * i / sect, 2 * math.pi * (i + 1) / sect
                 Q = [(1.14 * math.cos(q), 1.82 * math.sin(q)) for q in np.linspace(a, b, 4)]
                 P = [(c[0], c[1])] + Q
-                tx, tz = r.uniform(-.03, .03), r.uniform(-.03, .03)
+                tx, tz = r.uniform(-.014, .014), r.uniform(-.014, .014)
                 p.poly("tela", [(x, .05 + tx * (x - c[0]) + tz * (z - c[1]), z) for x, z in P[::-1]][::-1] if normal_pol(np.array([(x, 0, z) for x, z in P], float))[1] > 0 else [(x, .05 + tx * (x - c[0]) + tz * (z - c[1]), z) for x, z in P[::-1]],
                        None, [uv(x, z) for x, z in (P if normal_pol(np.array([(x, 0, z) for x, z in P], float))[1] > 0 else P[::-1])])
         else:
             P = [(1.10 * math.cos(a), 1.78 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]][::-1]
             p.poly("tela", [(x, .05, z) for x, z in P], None, [uv(x, z) for x, z in P])
     if dano:
-        p.poly("madeira_velha", [(1.1 * math.cos(a), .02, 1.78 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 21)[:-1]][::-1])
+        p.poly("madeira_velha", [(1.1 * math.cos(a), -.005, 1.78 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 21)[:-1]][::-1])
 
 
 @peca("lencol_espelho")

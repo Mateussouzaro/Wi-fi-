@@ -36,7 +36,7 @@ def lado(p, qual, a, b, eixo="y", pe=True):
         chapa(p, mat, P, .02 if qual == "piso" else .06)
     if qual not in ("piso", "teto") and pe:  # poeira grossa no canto do chão
         s = -1 if qual[1] == "-" else 1
-        T = [q(s * R, a, Z0 + .34), q(s * R, b, Z0 + .30), q(s * (R - .62), b, Z0 + .012), q(s * (R - .50), a, Z0 + .012)]
+        T = [q(s * R, a, Z0 + .34), q(s * R, b, Z0 + .30), q(s * (R - .62), b, Z0 + .03), q(s * (R - .50), a, Z0 + .03)]
         with p.cor("#4C463C"):
             p.poly("reboco_podre", T if normal_pol(np.array(T, float)) @ Z > 0 else T[::-1], desl=p.acaso())
 
@@ -85,8 +85,13 @@ def duto_reto(p):
             T = [(R, y0, z0), (R, y1, z1), (R - k, my + (my + 1.1) * .10, mz + (mz - 2.3) * .25)]
             p.poly("metal_pintado", T)
             p.poly("metal_pintado", T[::-1])
-    with p.cor("#C9BFB0"):  # atrás do rasgo, a alvenaria do prédio
-        p.poly("tijolo", [(R + .24, -2.35, 1.5), (R + .24, -2.35, 3.2), (R + .24, .1, 3.2), (R + .24, .1, 1.5)])
+    with p.cor("#C9BFB0"):  # atrás do rasgo, a alvenaria do prédio: um nicho fechado, para quem olha de esguelha não ver o vão atrás da chapa
+        a, b, y0, y1, z0, z1 = R, R + .24, -2.35, .1, 1.5, 3.2
+        p.poly("tijolo", [(b, y0, z0), (b, y0, z1), (b, y1, z1), (b, y1, z0)])
+        for y, n in ((y0, Y), (y1, -Y)):
+            vira(p, "tijolo", [(a, y, z0), (b, y, z0), (b, y, z1), (a, y, z1)], n)
+        for z, n in ((z0, Z), (z1, -Z)):
+            vira(p, "tijolo", [(a, y0, z), (b, y0, z), (b, y1, z), (a, y1, z)], n)
     with p.como("LuzFresta"):  # e a luz da sala do outro lado, só pela rachadura do rejunte
         T = [(-1.92, 2.30, .010), (-1.60, 2.34, .028), (-1.52, 2.16, .034), (-1.16, 2.19, .050), (-1.06, 2.38, .044), (-.78, 2.40, .032), (-.70, 2.58, .022), (-.42, 2.60, .008)]
         for (y0, z0, a), (y1, z1, b) in zip(T, T[1:]):
@@ -161,7 +166,7 @@ def duto_rampa(p):
 def duto_grade(p):
     """Boca do duto no vão 5 x 5 da parede (pivô vao): flange na parede, 2,5 de duto para trás e a Grade de venezianas (dobradiça x +2,2, z −0,58)."""
     for q in ("x-", "x+", "piso", "teto"):
-        lado(p, q, -2.5, .5)
+        lado(p, q, -2.5, .42)  # até a flange
     anel(p, -2.5)
     m = "ferro"  # flange em volta do vão
     for x0, x1, z0, z1, sem in ((-2.98, -R, 0, 5.40, "y- z-"), (R, 2.98, 0, 5.40, "y- z-"), (-R, R, Z1, 5.40, "y- x- x+"), (-R, R, 0, Z0, "y- x- x+ z-")):
@@ -181,6 +186,7 @@ def duto_grade(p):
                     p.poly("metal_pintado", F, veio=X)
                     p.poly("metal_pintado", [(x, y - .035, z_) for x, y, z_ in F[::-1]], veio=X)
                     p.poly("metal_pintado", [(b - .30, -.035, -.13), (a + .30, -.035, -.13), (a + .30, 0, -.13), (b - .30, 0, -.13)], veio=X)
+                    p.poly("metal_pintado", [(b - .30, 0, .13), (a + .30, 0, .13), (a + .30, -.035, .13), (b - .30, -.035, .13)], veio=X)
         for z in (1.0, 4.0):
             p.torno(m, [(0, -.26), (.07, -.26), (.07, .26), (0, .26)], (2.20, .64, z), Z, 8)
         cano(p, m, [(-2.03, .68, 2.1), (-2.03, .90, 2.1), (-2.03, .90, 2.9), (-2.03, .68, 2.9)], .055, 6, .10, 2)
@@ -244,6 +250,7 @@ def parede_quarto_passagem(p):
     KP.ACAB["quarto"](p, 10, None)
     KP.fura(p, VAO_S, -1)
     ombreira(p, 0, .06)
+    p.chao("madeira_velha", -2.2, 2.2, .06, KP.P0, 7.5, baixo=True)  # por cima do Painel, até a face do quarto
     with p.como("Painel"):
         KP.ACAB["quarto"](p, 10, None)
         so_dentro(p, VAO_S, "Painel")
@@ -312,6 +319,7 @@ def guarda_roupa_fundo(p):
             a = -2.17 + 4.34 * i / n
             y = r.uniform(-.012, .012)
             p.caixa(m, a + .012, a + 4.34 / n - .012, -1.50 + y, -1.405 + y, .75, 7.97, 0, "", veio=Z)
+        p.caixa("borracha", -2.16, 2.16, -1.47, -1.44, .76, 7.96, 0)  # atrás das frestas: fechado, não se vê o outro lado
         for z in (1.5, 4.1, 6.9):
             p.caixa(m, -2.05, 2.05, -1.60, -1.50, z, z + .42, .015, "y+", veio=X)
         for z in (1.71, 7.11):

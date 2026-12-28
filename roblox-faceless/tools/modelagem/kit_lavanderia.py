@@ -29,9 +29,24 @@ def escotilha(p, x, z, y, R, porta="Porta", aberta=0.0, fundo=2.4, seg=20):
             p.caixa("cromado", R * .90, R * 1.14, .02, .18, dz - .10, dz + .10, .02)
 
 
-def corpo(p, x0, x1, y0, y1, z0, z1, tom=ESM):
+def corpo(p, x0, x1, y0, y1, z0, z1, tom=ESM, bocas=(), seg=20):
+    """Caixa esmaltada. bocas = [(x, z, R)] de baixo para cima: a chapa da frente é recortada em volta de cada escotilha, senão ela tapa o tambor."""
     with p.cor(tom):
-        p.caixa("metal_pintado", x0, x1, y0, y1, z0, z1, .09)
+        p.caixa("metal_pintado", x0, x1, y0, y1, z0, z1, .09, "y+" if bocas else "")
+        if not bocas:
+            return
+        cortes = [z0] + [(a[1] + b[1]) / 2 for a, b in zip(bocas[:-1], bocas[1:])] + [z1]
+        for (cx, cz, R), a, b in zip(bocas, cortes[:-1], cortes[1:]):
+            def beira(q):  # de onde o raio q sai do retângulo
+                d = (math.cos(q), math.sin(q))
+                t = min((x1 - cx if d[0] > 0 else x0 - cx) / d[0] if abs(d[0]) > 1e-9 else 1e9, (b - cz if d[1] > 0 else a - cz) / d[1] if abs(d[1]) > 1e-9 else 1e9)
+                return (cx + d[0] * t, y1, cz + d[1] * t)
+            for i in range(seg):
+                q0, q1 = 2 * math.pi * i / seg, 2 * math.pi * (i + 1) / seg
+                c0, c1 = [(cx + R * .9 * math.cos(q), y1, cz + R * .9 * math.sin(q)) for q in (q0, q1)]
+                e0, e1 = beira(q0), beira(q1)
+                canto = [] if abs(e0[0] - e1[0]) < 1e-6 or abs(e0[2] - e1[2]) < 1e-6 else [(x1 if math.cos((q0 + q1) / 2) > 0 else x0, y1, b if math.sin((q0 + q1) / 2) > 0 else a)]
+                p.poly("metal_pintado", [c0, c1, e1, *canto, e0], desl=(0, 0))
 
 
 @peca("lavadora_industrial", "lavadora_industrial_b")
@@ -39,7 +54,7 @@ def lavadora_industrial(p):
     """Lavadora de hotel aparafusada no piso (Porta: dobradiça em x +1,75, z −2,06); _b = esmalte amarelado e um lençol preso na porta."""
     b = p.chave.endswith("_b")
     p.caixa("concreto", -2.7, 2.7, -2.3, 2.2, 0, .42, .05, "z-")
-    corpo(p, -2.5, 2.5, -2.1, 1.9, .42, 7.0, "#A8A48C" if b else ESM)
+    corpo(p, -2.5, 2.5, -2.1, 1.9, .42, 7.0, "#A8A48C" if b else ESM, [(0, 3.25, 1.62)])
     p.caixa("inox", -2.44, 2.44, 1.88, 1.97, 5.72, 6.86, .03, "y-", veio=X)
     escotilha(p, 0, 3.25, 1.9, 1.62)
     mostrador(p, 1.62, 1.97, 6.3, .36, -50 if b else 35)
@@ -75,7 +90,7 @@ def lavadora_industrial(p):
 def secadora(p):
     """Torre de duas secadoras: um tambor em cima do outro, cano de exaustão no teto."""
     p.caixa("ferro", -2.35, 2.35, -1.9, 1.75, 0, .34, .04, "z-")
-    corpo(p, -2.4, 2.4, -2.0, 1.8, .34, 9.0)
+    corpo(p, -2.4, 2.4, -2.0, 1.8, .34, 9.0, bocas=[(0, 2.35, 1.45), (0, 6.62, 1.45)])
     p.caixa("inox", -2.34, 2.34, 1.79, 1.86, 4.42, 4.98, .02, "y-", veio=X)
     p.caixa("inox", -2.34, 2.34, 1.79, 1.86, 8.30, 8.86, .02, "y-", veio=X)
     for i, z in enumerate((2.35, 6.62)):

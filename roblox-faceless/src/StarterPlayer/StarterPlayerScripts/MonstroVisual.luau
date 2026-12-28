@@ -100,6 +100,7 @@ function MV.passo(dt)
 	local m, raiz = raizDoServidor()
 	if not raiz then
 		MV.dist, Camera.dist, Camera.estadoDele = math.huge, math.huge, nil
+		if modelo and modelo.Parent then modelo.Parent = nil end -- a raiz saiu da memória do aparelho (longe): o corpo não fica parado onde estava
 		return
 	end
 	t = t + dt

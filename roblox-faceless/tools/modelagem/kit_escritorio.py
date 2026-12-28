@@ -91,7 +91,7 @@ def livros(p, x0, x1, y, z, prof, alt, cheio=1.0, tomba=.12):
             p.poly(mat, [(-a * .5, 0, 0), (-a, -e, 0), (-a, -e, h), (-a * .5, 0, h)], veio=Z)
             for s in (-1, 1):
                 P = [(s * a, -d, 0), (s * a, -e, 0), (s * a, -e, h), (s * a, -d, h)]
-                p.poly(mat, P if s < 0 else P[::-1], veio=Z)
+                p.poly(mat, P if s > 0 else P[::-1], veio=Z)
             p.poly(mat, [(-a, -d, h), (a, -d, h), (a, -e, h), (-a, -e, h)])
         x -= w + (h * math.sin(math.radians(inc)) if inc else 0) + r.uniform(0, .012)
 
@@ -106,8 +106,8 @@ def estante(p):
     for s in (-1, 1):
         with p.em(mov(s * 2.86, -.07, 0), rot(Z, 90 if s < 0 else -90)):
             p.quadro(m, [-.81, .81], [.5, 2.7, 8.3], 0, .24, .34, RASA)
-        a, b = sorted((s * .14, s * 2.60))
-        p.quadro(m, [a, b], [.74, 2.53], .72, .32, .30, ALMOFADA)
+        a, b = sorted((s * .11, s * 2.63))  # um fio atrás da moldura, para não sobrar fresta em volta
+        p.quadro(m, [a, b], [.71, 2.56], .72, .35, .33, ALMOFADA)
         puxador(p, s * .30, .72, 1.7, "botao")
     with p.em(rot(Z, 180)):
         p.placa("madeira_velha", -2.86, 2.86, 0, 8.3, .88, veio=Z)
@@ -262,11 +262,13 @@ def mesa_seguranca(p):
                 p.tubo("cromado", [(s * 3.925 - .3, 1.40, (a + b) / 2), (s * 3.925 - .28, 1.55, (a + b) / 2), (s * 3.925 + .28, 1.55, (a + b) / 2), (s * 3.925 + .3, 1.40, (a + b) / 2)], .03, 5)
         with p.em(rot(Z, 180)):
             p.placa(m, -4.85, 4.85, .10, 2.62, 1.70)
+        p.placa(m, -3.0, 3.0, .10, 2.62, -1.64)  # o mesmo painel visto de quem senta
+        p.poly(m, [(-3.0, -1.70, .10), (3.0, -1.70, .10), (3.0, -1.64, .10), (-3.0, -1.64, .10)][::-1])
         # console: caixa inclinada ao longo do fundo
         a, b = (-.55, 2.86), (-1.45, 3.52)
         p.poly(m, [(4.6, a[0], a[1]), (-4.6, a[0], a[1]), (-4.6, b[0], b[1]), (4.6, b[0], b[1])])
         p.poly(m, [(4.6, b[0], b[1]), (-4.6, b[0], b[1]), (-4.6, -1.72, 3.52), (4.6, -1.72, 3.52)])
-        p.poly(m, [(-4.6, -1.72, 2.8), (4.6, -1.72, 2.8), (4.6, -1.72, 3.52), (-4.6, -1.72, 3.52)][::1][::-1])
+        p.poly(m, [(-4.6, -1.72, 2.8), (4.6, -1.72, 2.8), (4.6, -1.72, 3.52), (-4.6, -1.72, 3.52)])
         p.poly(m, [(4.6, -.50, 2.8), (-4.6, -.50, 2.8), (-4.6, a[0], a[1]), (4.6, a[0], a[1])])
         for s in (-1, 1):
             P = [(s * 4.6, -1.72, 2.8), (s * 4.6, -.50, 2.8), (s * 4.6, a[0], a[1]), (s * 4.6, b[0], b[1]), (s * 4.6, -1.72, 3.52)]
@@ -331,7 +333,7 @@ def monitores(p):
                 p.poly("plastico_bege", P if s < 0 else P[::-1])
             p.poly("plastico_bege", [(-h, 1.0, k), (h, 1.0, k), (.7, .25, .62), (-.7, .25, .62)][::-1])
             p.poly("plastico_bege", [(-h, 1.0, -k), (h, 1.0, -k), (.7, .25, -.62), (-.7, .25, -.62)])
-            p.placa("plastico_bege", -h + .03, h - .03, -k + .03, k - .03, 1.95, [(-1.22, 1.22, -.72, .94)])
+            p.placa("plastico_bege", -h, h, -k, k, 1.95, [(-1.22, 1.22, -.72, .94)])
             p.perfil("borracha", [(1.22, 1.95, -.72), (1.22, 1.95, .94), (-1.22, 1.95, .94), (-1.22, 1.95, -.72)], [(-.10, -.10), (-.03, .01), (.02, .03), (.04, .0)], Y, True)
             tela(p, -1.14, 1.14, -.64, .86, 1.86, f"Tela{i + 1}", .11, 8, 6)
             for j in range(4):
@@ -383,7 +385,7 @@ def armario_metal(p):
                 p.poly(m, P[::-1] - Y * .012)
             for (xa, sa) in ((x0, -1), (x1, 1)):
                 P = [(xa, y, .48), (xa, y + .06, .48), (xa, y + .06, 8.20), (xa, y, 8.20)]
-                p.poly(m, P[::-1] if sa > 0 else P)
+                p.poly(m, P if sa > 0 else P[::-1])
             p.caixa(m, x0 + .06, x0 + .14, y + .06, y + .11, .55, 8.12, .02, "y-")
             p.caixa(m, x1 - .14, x1 - .06, y + .06, y + .11, .55, 8.12, .02, "y-")
     for sx in (-1, 1):
@@ -399,7 +401,7 @@ def armario_metal(p):
         p.caixa("cromado", -1.28, -1.02, 1.30, 1.36, 3.95, 4.85, .02, "y-")
         p.tubo("cromado", [(-1.15, 1.34, 4.6), (-1.15, 1.48, 4.55), (-1.15, 1.48, 4.2), (-1.15, 1.34, 4.12)], .035, 6)
         p.caixa("cromado", -.25, .55, 1.30, 1.33, 5.4, 5.75, .01, "y-")
-        p.placa("papel_velho", -.20, .50, 5.45, 5.70, 1.334)
+        p.placa("papel_velho", -.20, .50, 5.45, 5.70, 1.342)
         for z in (1.2, 4.3, 7.4):
             p.torno("ferro", [(0, 0), (.05, .02), (.05, .42), (0, .44)], (1.72, 1.29, z), Z, 7)
     if dano:

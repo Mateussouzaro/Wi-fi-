@@ -42,22 +42,31 @@ local function serve(o)
 	if o:IsA("BasePart") then return o.Transparency < 1 end
 	return o:IsA("Decal") or o:IsA("SurfaceGui")
 end
-local RUA = "rampa" -- aparece pelas janelas, com qualquer porta fechada
-local ligados, folhas = nil, nil -- ambientes ligados ao meu por vãos livres; Hotel.Portas
---- vão sem porta, ou com ela aberta nem que seja uma fresta
-local function deixaVer(v)
-	if not v.secreta and (not v.porta or v.porta:sub(1, 6) ~= "porta_") then return true end
-	local m = folhas:FindFirstChild("Porta_" .. v.id)
-	if m == nil or (m:GetAttribute("Folha") or 0) ~= 0 then return true end -- ainda não chegou: na dúvida, desenha
+local vistos, folhas = nil, nil -- ambientes que se veem de onde a câmera está (nil = todos); Hotel.Portas
+--- esta porta deixa ver do outro lado agora? aberta, nem que seja uma fresta
+local function deixaVer(id)
+	local m = folhas and folhas:FindFirstChild("Porta_" .. id)
+	if m == nil or m:GetAttribute("Folha") ~= 0 then return true end -- ainda não chegou: na dúvida, desenha
 	local g = arts[m] and arts[m].grupos.Folha
 	return g ~= nil and g.def.tipo == "mola" and math.abs(g.t) > 0.03 -- a de vaivém ainda balança depois de solta
 end
---- este ambiente pode ser visto de onde a câmera está?
-function M.ve(id)
-	if not M.sala or not id or id == M.sala then return true end
-	local v = Visibilidade[M.sala]
-	return v == nil or v[id] == true and (id == RUA or not ligados or ligados[id] == true)
+--- o olhar chega até lá? caminhos = true (sempre) ou conjuntos de portas: basta um com todas abertas
+local function chega(caminhos)
+	if caminhos == true then return true end
+	for _, portas in ipairs(caminhos) do
+		local livre = true
+		for _, id in ipairs(portas) do livre = livre and deixaVer(id) end
+		if livre then return true end
+	end
+	return false
 end
+local function olhar()
+	local v = M.sala and Visibilidade[M.sala]
+	vistos = v and {} or nil
+	for id, caminhos in pairs(v or {}) do vistos[id] = chega(caminhos) end
+end
+--- este ambiente pode ser visto de onde a câmera está?
+function M.ve(id) return not vistos or not id or id == M.sala or vistos[id] == true end
 local function grupoDe(salas)
 	table.sort(salas)
 	local k = table.concat(salas, "|")
@@ -108,7 +117,7 @@ local function ambientes(agora)
 		proximo = agora + 1 / V.HZ
 		local id = salaEm(workspace.CurrentCamera.CFrame.Position)
 		if id then M.sala = id end -- fora de qualquer ambiente (câmera na parede): vale o último
-		ligados = folhas and M.sala and Visibilidade[M.sala] and Planta.alcance(M.sala, deixaVer) or nil
+		olhar()
 		for _, g in pairs(grupos) do
 			local ve = false
 			for _, s in ipairs(g.salas) do ve = ve or M.ve(s) end

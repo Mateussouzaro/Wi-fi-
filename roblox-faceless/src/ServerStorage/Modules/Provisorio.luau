@@ -153,6 +153,7 @@ P.balcao_recepcao = function()
 	for i = -4, 4 do if i ~= 0 then table.insert(t, { "Fixo", "mogno", 1.7, 2.3, 0.16, i * 2.1, 2.1, -1.42, nil, nil, nil, nil, C(96, 56, 38) }) end end
 	return t
 end
+P.painel_patamar = function() return { { "Fixo", "mogno", 10, 7, 0.5, 0, 3.5, -0.25 } } end
 P.painel_chaves = function()
 	local t = { { "Fixo", "mogno", 8, 6, 0.24, 0, 0, -0.12 } }
 	for i = 0, 4 do table.insert(t, { "Fixo", "mogno", 8, 0.2, 0.66, 0, -2.9 + i * 1.45, -0.47 }) end

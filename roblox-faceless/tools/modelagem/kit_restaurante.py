@@ -139,6 +139,7 @@ def cadeira_jantar(p):
     ex = [(-.86, -.86), (-.98, .94), (.98, .94), (.86, -.86)]
     volta(p, m, ex, 1.60, [(0, -.03), (.03, 0), (.24, 0), (.28, -.05)], True)
     p.chao("lona", -.86, .86, -.86, .92, 1.62, baixo=True)
+    p.poly(m, [(*q, 1.85) for q in ex[::-1]], veio=X)  # tábua do assento
     with p.cor("#8A4A4C"):
         p.macia("tecido_cortina", -.88, .88, -.82, .90, 1.84, 2.16, .14, .09, 3, "z-")
         # medalhão: elipse estofada, inclinada para trás
@@ -435,8 +436,10 @@ def passa_prato(p):
         with p.em(rot(Z, 180 * s)):
             p.placa(m, -2.5, 2.5, 0, .98, .42, veio=X)
             p.quadro(m, [-2.5, 0, 2.5], [0, .98], .42, .22, .20, ALMOFADA)
-            p.perfil(m, [(2.5, .42, 0), (2.5, .42, 7), (-2.5, .42, 7), (-2.5, .42, 0)], LISA, Y)
+            p.perfil(m, [(2.47, .42, 0), (2.47, .42, 6.97), (-2.47, .42, 6.97), (-2.47, .42, 0)], LISA, Y)
             p.placa("metal_pintado", -2.32, 2.32, 4.75, 6.85, .34)  # caixa da persiana
+            for a, b, z0, z1 in ((-2.5, -2.32, .98, 6.99), (2.32, 2.5, .98, 6.99), (-2.32, 2.32, 6.84, 6.99)):  # vista: fecha entre a ombreira e a guarnição
+                p.placa(m, a, b, z0, z1, .42, veio=Z if z1 - z0 > 1 else X)
     for x, n in ((-2.32, X), (2.32, -X)):
         vira(p, m, [(x, -.42, .98), (x, .42, .98), (x, .42, 6.9), (x, -.42, 6.9)], n, veio=Z)
         for y in (-.09, .09):  # trilho

@@ -71,7 +71,7 @@ def confere(chaves):
         L, A, D, piv, partes = tab[base]
         a, b = caixa(L, A, D, piv)
         fora = np.maximum(np.maximum(a - lo, hi - b), 0)
-        if (fora > (.12, .40, .22)).any():  # a cornija avança até 1.06 lá no alto; o código não colide com ela
+        if (fora > (.12, .40, .50 if piv == "teto" else .22)).any():  # a cornija avança até 1.06 lá no alto; o código não colide com ela
             avisos.append(f"{c}: passa da caixa x {fora[0]:.2f} y {fora[1]:.2f} z {fora[2]:.2f}")
         folga = ((hi - lo) / np.maximum(b - a, .2))
         if folga.min() < .55 and piv not in ("piso", "forro", "modulo") and D > .2:

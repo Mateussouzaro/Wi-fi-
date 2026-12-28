@@ -38,7 +38,7 @@ def bateria(p):
         p.caixa("plastico_bege", -.29, .29, -.29, .29, 0, .66, .04, "z-")
     for a, b, tom in ((.16, .30, "#A03A2C"), (.33, .37, "#C9BE9C")):
         with p.cor(tom):
-            volta(p, "plastico_bege", ret(-.292, .292, -.292, .292), 0, [(a, 0), (b, 0)], True)
+            volta(p, "plastico_bege", ret(-.299, .299, -.299, .299), 0, [(a, 0), (b, 0)], True)
     p.caixa("borracha", -.27, .27, -.27, .27, .64, .70, .02, "z-")
     for s in (-1, 1):
         t = np.linspace(0, 1, 26)
@@ -77,7 +77,7 @@ def chave(p):
 @peca("fusivel")
 def fusivel(p):
     p.torno("porcelana", [(.19, .32), (.205, .36), (.205, 1.14), (.19, 1.18)], (0, 0, 0), Z, 16)
-    p.torno("papel_velho", [(.207, .56), (.207, .92)], (0, 0, 0), Z, 16)
+    p.torno("papel_velho", [(.214, .56), (.214, .92)], (0, 0, 0), Z, 16)
     for s in (0, 1):
         with p.em(mov(0, 0, .75), rot(X, 180 * s), mov(0, 0, -.75)):
             p.torno("latao", [(0, 1.38), (.21, 1.38)][::-1], (0, 0, 0), Z, 16)
@@ -117,31 +117,31 @@ def documento(p):
     """Folha timbrada: emblema impresso, linhas ilegíveis e canto dobrado."""
     r = p.r
     nx, ny = 5, 7
-    h = lambda x, y: .004 + .045 * max(0, (x * .9 + y * .75 - .72)) + .03 * max(0, -y - .62) ** 1.2 + .004 * math.sin(5 * x + 3 * y)
+    h = lambda x, y: .014 + .045 * max(0, (x * .9 + y * .75 - .72)) + .03 * max(0, -y - .62) ** 1.2 + .004 * math.sin(5 * x + 3 * y)
     G = np.array([[(-.65 + 1.3 * i / nx, -.85 + 1.7 * j / ny, h(-.65 + 1.3 * i / nx, -.85 + 1.7 * j / ny)) for j in range(ny + 1)] for i in range(nx + 1)])
     p.malha("papel_velho", G)
     p.malha("papel_velho", G - Z * .002, None, True)
-    tinta = lambda P: p.poly("borracha", [(x, y, h(x, y) + .003) for x, y in P])
+    tinta = lambda P: p.poly("borracha", [(x, y, h(x, y) + .008) for x, y in P])
     # quem lê fica em −y olhando para +y: o topo da folha é +y
     with p.cor("#6A2028"):
         c, R = (0, .60), .115
         A = np.linspace(0, 2 * math.pi, 17)
         for a, b in zip(A[:-1], A[1:]):
             q = lambda t, k: (c[0] + R * k * math.cos(t), c[1] + R * k * math.sin(t))
-            p.poly("lona", [(*q(a, .86), h(*q(a, .86)) + .004), (*q(a, 1), h(*q(a, 1)) + .004), (*q(b, 1), h(*q(b, 1)) + .004), (*q(b, .86), h(*q(b, .86)) + .004)])
+            p.poly("lona", [(*q(a, .86), h(*q(a, .86)) + .009), (*q(a, 1), h(*q(a, 1)) + .009), (*q(b, 1), h(*q(b, 1)) + .009), (*q(b, .86), h(*q(b, .86)) + .009)])
         for t in (-.8, -.35, .1, .5, .9):
             d, n = vec(math.sin(t), math.cos(t)), vec(math.cos(t), -math.sin(t)) * .005
             b, e = vec(0, .54), vec(0, .54) + d * .10
-            p.poly("lona", [(b[0] - n[0], b[1] - n[1], h(*b) + .004), (b[0] + n[0], b[1] + n[1], h(*b) + .004), (e[0], e[1], h(*e) + .004)])
+            p.poly("lona", [(b[0] - n[0], b[1] - n[1], h(*b) + .009), (b[0] + n[0], b[1] + n[1], h(*b) + .009), (e[0], e[1], h(*e) + .009)])
         for x0, x1, y0, y1 in ((-.008, .008, .36, .55), (.008, .05, .37, .385), (.008, .04, .40, .412)):
-            p.poly("lona", [(x0, y0, h(x0, y0) + .004), (x1, y0, h(x1, y0) + .004), (x1, y1, h(x1, y1) + .004), (x0, y1, h(x0, y1) + .004)])
+            p.poly("lona", [(x0, y0, h(x0, y0) + .009), (x1, y0, h(x1, y0) + .009), (x1, y1, h(x1, y1) + .009), (x0, y1, h(x0, y1) + .009)])
     for i in range(9):
         y = .26 - .095 * i
         x1 = .50 if i % 4 != 3 else r.uniform(-.1, .2)
         for a, b in ((-.50, -.05), (-.02, x1)):
             tinta([(a, y - .008), (b, y - .008), (b, y + .008), (a, y + .008)]) if b > a else None
     with p.cor("#3A2A50"):
-        p.tubo("lona", [(.10 + .06 * k, -.68 + .05 * math.sin(k * 2.4), .012) for k in range(7)], .006, 3, False)
+        p.tubo("lona", [(.10 + .06 * k, -.68 + .05 * math.sin(k * 2.4), .022) for k in range(7)], .006, 3, False)
 
 
 @peca("extintor")
@@ -340,15 +340,15 @@ def jornais(p):
     r = p.r
     for k, (x, y, g) in enumerate(((-.55, .45, 12), (.62, .55, -34), (.05, -.45, 71), (-.75, -.70, -18), (.80, -.62, 48), (.0, .15, -7))):
         L, A = (1.25, .85) if k % 2 else (.80, 1.10)
-        with p.em(mov(x, y, .006 + .009 * k), rot(Z, g)):
-            G = [[(-L / 2 + L * i / 4, -A / 2 + A * j / 3, .010 * math.sin(3 * i + k) ** 2 + (.045 * r.random() if (i, j) in ((0, 0), (4, 3), (0, 3), (4, 0)) else 0)) for j in range(4)] for i in range(5)]
+        with p.em(mov(x, y, .006 + .022 * k), rot(Z, g)):  # a tinta de uma folha fica abaixo da folha de cima
+            G = [[(-L / 2 + L * i / 4, -A / 2 + A * j / 3, .008 * math.sin(3 * i + k) ** 2 + (.045 * r.random() if (i, j) in ((0, 0), (4, 3), (0, 3), (4, 0)) else 0)) for j in range(4)] for i in range(5)]
             p.malha("papel_velho", G, None, desl=p.acaso())
             for c in range(2 if k % 2 else 1):  # colunas de texto e uma foto escura
                 x0 = -L / 2 + .06 + c * L / 2
                 w = (L / 2 - .10) if k % 2 else L - .14
-                p.chao("borracha", x0, x0 + w * .55, A * .10, A * .36, .026)
+                p.chao("borracha", x0, x0 + w * .55, A * .10, A * .36, .012)
                 for i in range(6):
-                    p.chao("borracha", x0, x0 + w * r.uniform(.8, 1), A * .02 - .055 * i, A * .02 - .055 * i + .014, .026)
+                    p.chao("borracha", x0, x0 + w * r.uniform(.8, 1), A * .02 - .055 * i, A * .02 - .055 * i + .014, .012)
 
 
 @peca("poca")

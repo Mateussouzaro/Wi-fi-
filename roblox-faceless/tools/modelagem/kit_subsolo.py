@@ -202,10 +202,10 @@ def tubos_10(p):
         for a, b in cortes:
             n = max(2, round(abs(a - b) / 1.25))
             xs = np.linspace(a, b, n + 1)
-            p.tubo("lona", [(x, -.42, -.62) for x in xs], .34, 11, dano, raios=[.34 + .012 * (i % 2) for i in range(n + 1)])
+            p.tubo("lona", [(x, -.42, -.62) for x in xs], .34, 11, True, raios=[.34 + .012 * (i % 2) for i in range(n + 1)])
     for x in (-3.75, -1.25, 1.25, 3.75):
         if not (dano and abs(x) < 2):
-            p.torno("cromado", [(.352, -.05), (.36, 0), (.352, .05)], (x, -.42, -.62), X, 11)
+            p.torno("cromado", [(.362, -.05), (.37, 0), (.362, .05)], (x, -.42, -.62), X, 11)
     if dano:
         p.tubo("ferrugem", [(1.1, -.42, -.62), (-.10, -.42, -.70)], .20, 9)
         p.tubo("ferrugem", [(-1.2, -.42, -.62), (-.55, -.42, -.62)], .20, 9)
@@ -214,7 +214,7 @@ def tubos_10(p):
             G = [[(.95 + .03 * k + .25 * w - .15 * t, y + .10 * math.sin(3 * t + k), -.80 - l * t) for w in (0, .6)] for t in np.linspace(0, 1, 4)]
             p.malha("lona", G, None, dupla=.02)
     with p.cor(VERMELHO):
-        p.tubo("metal_pintado", [(5, .18, -.50), (-5, .18, -.50)], .20, 9, False)
+        p.tubo("metal_pintado", [(5, .18, -.50), (-5, .18, -.50)], .20, 9)
     for x in (0.0,):
         for s in (-.07, .07):
             flange(p, "ferro", (x + s, .18, -.50), X, .33, .09, 6, 12)
@@ -224,11 +224,26 @@ def tubos_10(p):
         p.tubo("latao", [(-.7, y, -.60), (-1.6, y, -.45), (-5, y, -.42)], .085, 7)
     for x in (-2.5, 2.5):  # trapézio
         for yy in (-.74, .74):
-            p.tubo("ferro", [(x, yy, 0), (x, yy, -1.02)], .035, 5, False)
+            p.tubo("ferro", [(x, yy, .48), (x, yy, -1.02)], .035, 5, False)  # entre as vigas o forro fica 0,5 acima
             p.torno("ferro", [(.08, -1.06), (.08, -.98), (0, -.97)], (x, yy, 0), Z, 6)
             p.torno("ferro", [(.12, -.05), (.12, 0)], (x, yy, 0), Z, 8)
         p.caixa("ferro", x - .09, x + .09, -.79, .79, -1.03, -.97, .01)
         p.caixa("ferro", x - .09, x - .05, -.79, .79, -.97, -.85, .01)
+
+
+@peca("tubos_curva_d", "tubos_curva_e")
+@queimado
+def tubos_curva(p):
+    """Ponta de uma linha de tubos_10: os três canos dobram e somem no forro. A _d continua a ponta +x, a _e a ponta −x."""
+    def fim(mat, y, z, r, seg, x, curva):
+        with p.em(esc(-1, 1, 1)) if p.chave.endswith("_e") else p.em():
+            cano(p, mat, [(-.01, y, z), (x, y, z), (x, y, .46)], r, seg, curva, 4)
+            p.torno("cromado" if mat == "lona" else "ferro" if mat != "latao" else mat, [(r + .02, .06), (r + .05, .08), (r + .05, .18), (r + .02, .20)], (0, y, z), X, seg)
+    with p.cor("#B9B2A0"):
+        fim("lona", -.42, -.62, .345, 11, .95, .46)
+    with p.cor(VERMELHO):
+        fim("metal_pintado", .18, -.50, .20, 9, .62, .34)
+    fim("latao", .58, -.42, .085, 7, .40, .24)
 
 
 @peca("tubo_vertical")
@@ -302,7 +317,7 @@ def prateleira_metal(p):
                 for k in range(13):
                     z = .35 + .6 * k
                     s = 1 if sy > 0 else -1
-                    P = [(x - sx * .19, y + s * .003, z), (x - sx * .10, y + s * .003, z), (x - sx * .10, y + s * .003, z + .16), (x - sx * .19, y + s * .003, z + .16)]
+                    P = [(x - sx * .19, y + s * .009, z), (x - sx * .10, y + s * .009, z), (x - sx * .10, y + s * .009, z + .16), (x - sx * .19, y + s * .009, z + .16)]
                     P = np.array(P)
                     p.poly("borracha", P if normal_pol(P)[1] * s > 0 else P[::-1])
         for i, z in enumerate(zs):
@@ -319,7 +334,7 @@ def prateleira_metal(p):
     def lencois(x, z, n, w=1.5):
         for k in range(n):
             d = r.uniform(-.04, .04)
-            p.caixa("tecido_cama" if k % 3 else "lona", x - w / 2 + d, x + w / 2 + d, -.72, .80 + d, z + .24 * k, z + .24 * (k + 1) + .01, .08, "z-" if k else "z- z+")
+            p.caixa("tecido_cama" if k % 3 else "lona", x - w / 2 + d, x + w / 2 + d, -.72 - .012 * (k % 2), .80 + d, z + .24 * k, z + .24 * (k + 1) + .01, .08, "z-" if k else "z- z+")
     papelao(p, 1.55, 3.55, -.95, .85, .45, 1.95)
     papelao(p, -.75, 1.05, -.90, .95, .45, 1.70, True, "#9C8A74")
     caixote(p, -3.45, -1.45, -.9, .9, .45, 1.85, 3)

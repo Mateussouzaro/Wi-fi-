@@ -50,6 +50,18 @@ function Boot.iniciar(opts)
 		return nil
 	end
 
+	--- ponto de nascer de uma planta, na altura do corpo
+	function ctx.nascer(planta) return Vector3.new(require(Shared.Planta).ponto(planta.dados.NASCER[1])) + Vector3.new(0, 3, 0) end
+
+	local function soltar() -- o nascimento volta a ser automático e quem já esperava nasce agora
+		if Players.CharacterAutoLoads then return end
+		Players.CharacterAutoLoads = true
+		for _, plr in ipairs(Players:GetPlayers()) do ctx.spawn(function() plr:LoadCharacter() end) end -- mesmo com corpo: pode ter caído no vazio antes
+	end
+	if not opts.teste then
+		Players.CharacterAutoLoads = false -- ninguém nasce antes de haver piso (o passo "nascer" solta)
+		ctx.agendar(ctx.Config.JOGADOR.NASCER_MAX, soltar) -- a montagem parou no meio: melhor nascer num hotel incompleto do que nunca
+	end
 	passo("remotos", function() ctx.remotos = require(Shared.Remotes).criar(RS) end)
 	passo("ambiente", function() require(Mods.Ambiente).aplicar(game:GetService("Lighting"), modo) end)
 	passo("dados", function()
@@ -129,6 +141,7 @@ function Boot.iniciar(opts)
 		return diag
 	end
 	if opts.teste then passo("teste", function() H.teste = require(Mods.Teste).instalar(SS, H) end) end
+	if not opts.teste then passo("nascer", soltar) end
 	workspace:SetAttribute("ServidorPronto", true)
 	print(string.format("[FACELESS] %s pronto: %d passos, %d erros", modo, #diag.passos, #diag.erros))
 	return H
@@ -196,7 +209,7 @@ function Boot._partida(H, ctx, Mods)
 	end)
 	passo("jogadores", function()
 		if H.hotel.planta.dutos then ctx.dutos = require(Mods.Ventilacao).criar({ planta = H.hotel.planta, Portas = ctx.Portas }) end
-		ctx["Jogadores"] = require(Mods.Jogadores).criar({ agora = ctx.agora, dutos = ctx.dutos, estado = function(plr) -- na abertura ninguém anda
+		ctx["Jogadores"] = require(Mods.Jogadores).criar({ agora = ctx.agora, dutos = ctx.dutos, nascer = ctx.nascer(H.hotel.planta), estado = function(plr) -- na abertura ninguém anda
 				return ctx.partida and ctx.partida.r.fase ~= "INTRO" and ctx.partida.estado(plr) or "espera"
 			end,
 			aviso = function(plr, k) if ctx.partida then ctx.partida.aviso(plr, k) end end })

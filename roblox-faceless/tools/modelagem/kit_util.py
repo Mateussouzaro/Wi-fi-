@@ -13,9 +13,9 @@ def arco2(cx, cy, r, a0, a1, n):
     return [(cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))) for a in np.linspace(a0, a1, n + 1)]
 
 
-def volta(p, mat, pts, z, sec, fechado=False):
+def volta(p, mat, pts, z, sec, fechado=False, tampas=False):
     """Moldura horizontal pela planta pts [(x, y)], andando no sentido horário visto de cima. sec = [(altura, para fora)] de baixo para cima."""
-    p.perfil(mat, [(x, y, z) for x, y in pts], [(o, h) for h, o in sec[::-1]], Z, fechado)
+    p.perfil(mat, [(x, y, z) for x, y in pts], [(o, h) for h, o in sec[::-1]], Z, fechado, tampas)
 
 
 def prisma(p, mat, pts, z0, z1, cima=True, baixo=False, lado=True, veio=None, fechado=True):

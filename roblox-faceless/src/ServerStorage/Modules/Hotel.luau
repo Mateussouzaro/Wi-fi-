@@ -15,6 +15,7 @@ local Textos = require(Shared.Textos)
 local Modelos = require(script.Parent.Modelos)
 local Provisorio = require(script.Parent.Provisorio)
 local Decalques = require(script.Parent.Decalques)
+local Telas = require(script.Parent.Telas)
 local Luzes = require(script.Parent.Luzes)
 local Portas = require(script.Parent.Portas)
 
@@ -91,7 +92,39 @@ end
 local function peitoril(w, dir)
 	local m, cf = Acab.PAREDES[w.acab], cfDe(w.x, w.y, w.z, w.rot)
 	Acab.vestir(parte("Peitoril", Vector3.new(5, 2.5, 0.62), cf * CFrame.new(0, 1.25, -0.31), dir, false), m.baixo)
-	Acab.vestir(parte("Peitoril", Vector3.new(5, 0.38, 0.66), cf * CFrame.new(0, 0.19, -0.33), dir, false), m.guarnicao == m.baixo and "concreto" or m.guarnicao)
+	Acab.vestir(parte("Peitoril", Vector3.new(4.98, 0.38, 0.66), cf * CFrame.new(0, 0.19, -0.33), dir, false), m.guarnicao == m.baixo and "concreto" or m.guarnicao)
+end
+local ESCURO = Color3.fromRGB(7, 7, 9)
+-- um fio: quanto uma face desce ou sobe para não ficar no mesmo plano de outra (no mesmo plano as duas piscam)
+local FIO = 0.03
+--- o alto da cornija não tem face (de baixo não se vê); onde a parede continua acima do friso, da escada e do mezanino se via o vazio por ali
+local function tampas(P, H)
+	for _, a in ipairs(P.ambientes) do
+		for _, cam in ipairs(a.parede == "saguao" and Planta.camadas(a) or {}) do
+			for _, l in ipairs(cam.friso and { "N", "S", "L", "O" } or {}) do
+				if not (a.aberto and a.aberto[l]) then
+					local s = Planta.lado(a, l)
+					local c, L = (s.de + s.ate) / 2, s.ate - s.de
+					local x, z = c, s.pos + s.nz * 0.78
+					if s.eixo ~= "z" then x, z = s.pos + s.nx * 0.78, c end
+					local p = parte("Tampa", s.eixo == "z" and Vector3.new(L, 0.05, 0.58) or Vector3.new(0.58, 0.05, L), CFrame.new(x, cam.y, z), H.salas[a.id], false)
+					Acab.vestir(p, "mogno")
+					p.CastShadow = false
+				end
+			end
+		end
+	end
+	for _, v in ipairs(P.vaos) do -- vão livre que dá para um ambiente alto: fecha por baixo a parede que continua em cima dele
+		local s1, s2 = Planta.salasDoVao(v)
+		for _, a in ipairs(v.tipo == "vazio" and { s1, s2 } or {}) do
+			if a.alt > 12 and v.y == a.y then
+				local dx, dz = (a.x0 + a.x1) / 2 - v.pos, (a.z0 + a.z1) / 2 - v.pos
+				local x, z = v.c, v.pos + (dz > 0 and 0.25 or -0.25)
+				if v.eixo == "x" then x, z = v.pos + (dx > 0 and 0.25 or -0.25), v.c end
+				Acab.vestir(parte("Tampa", v.eixo == "z" and Vector3.new(v.larg, 0.1, 0.5) or Vector3.new(0.5, 0.1, v.larg), CFrame.new(x, v.y + 12.05, z), H.salas[a.id], false), "concreto")
+			end
+		end
+	end
 end
 local function paredes(P, H)
 	local i, n = 1, #P.paredes
@@ -107,7 +140,7 @@ local function paredes(P, H)
 			local esta = w.amb .. w.lado .. w.y
 			if esta ~= linha then antes, linha = nil, esta end
 			antes = estrago(chave, i, { antes })
-			local m = Modelos.criar(chave, cfDe(w.x, w.y, w.z, w.rot), dir, { e = antes, tingir = tingir })
+			local m = Modelos.criar(chave, cfDe(w.x, w.y - (w.friso and FIO or 0), w.z, w.rot), dir, { e = antes, tingir = tingir }) -- o topo do friso não briga com o piso de cima
 			if w.vao and w.vao.secreta and not H.tapam[w.vao.id] and #Modelos.grupo(m, w.vao.secreta.grupos[1]) > 0 then H.tapam[w.vao.id] = m end
 			if w.vao and w.vao.passa and w.tipo == "porta" then peitoril(w, dir) end
 			H.contagem.modulos = H.contagem.modulos + 1
@@ -133,6 +166,13 @@ local function paredes(P, H)
 	end
 end
 
+--- o miolo das paredes (Planta): por dentro elas são ocas, e qualquer emenda mostrava o céu ou um cômodo escondido
+local function miolos(P, H)
+	for _, m in ipairs(P.miolos) do
+		local p = parte("Miolo", Vector3.new(m.sx, m.sy, m.sz), CFrame.new(m.x, m.y, m.z), H.salas[m.amb], false)
+		p.Material, p.Color, p.CastShadow = Enum.Material.SmoothPlastic, ESCURO, false
+	end
+end
 local function quinas(P, H)
 	for _, q in ipairs(P.quinas) do Modelos.criar("quina_" .. q.acab, cfDe(q.x, q.y, q.z, q.rot), H.salas[q.amb], { nome = "Quina", tingir = tingirSala(P.porId[q.amb]) }) end
 end
@@ -163,14 +203,17 @@ local function quadros(r, fn)
 		z = z + dz
 	end
 end
---- piso em módulos enviados (gasto nos quadros sorteados); a laje por baixo fica só de colisão. Sem malha: false
-local function pisoMalha(r, dir, semente)
+--- piso em módulos enviados (gasto nos quadros sorteados); a laje por baixo fica só de colisão. Sem malha: false. desce = debaixo de uma cabine
+local function pisoMalha(r, dir, semente, desce, itens)
 	local base = Acab.MODULO_PISO[r.mat]
 	if not base or not Modelos.molde(base .. "_10") or not Modelos.molde(base .. "_5") then return false end
 	quadros(r, function(x, z, n, i, viz)
 		local chave = base .. "_" .. n
 		local e = estrago(chave, i * 3 + semente, viz)
-		Modelos.criar(chave, cfDe(x, r.y, z, e and (i % 2) * 180 or 0), dir, { e = e, nome = "PisoVisto", revest = Acab.REVESTIR_PISO[r.mat] })
+		for _, o in ipairs(e and itens or {}) do -- piso gasto tem lascas mais altas que um tapete
+			if o.chave:sub(1, 6) == "tapete" and o.y == r.y and math.max(math.abs(o.x - x), math.abs(o.z - z)) < Kit[o.chave].caixa[1] / 2 + n / 2 then e = nil break end
+		end
+		Modelos.criar(chave, cfDe(x, r.y - (desce or 0), z, e and (i % 2) * 180 or 0), dir, { e = e, nome = "PisoVisto", revest = Acab.REVESTIR_PISO[r.mat] })
 		return e
 	end)
 	return true
@@ -202,10 +245,12 @@ local function laje(r, y, esp, mat, dir, nome, sombra)
 end
 
 local function pisos(P, H)
+	local cabine = {} -- poço com elevador: o piso dele é o da cabine
+	for _, o in ipairs(P.itens) do if o.chave == "elevador_cabine" then cabine[o.amb] = true end end
 	for _, r in ipairs(P.pisos) do
 		local daPlataforma = false
 		for _, pl in ipairs(P.plataformas) do if pl.amb == r.amb and pl.x0 == r.x0 and pl.z0 == r.z0 and pl.y == r.y then daPlataforma = true end end
-		local coberto = r.mat ~= nil and pisoMalha(r, H.salas[r.amb], r.x0 + r.z0 + r.y)
+		local coberto = r.mat ~= nil and pisoMalha(r, H.salas[r.amb], r.x0 + r.z0 + r.y, cabine[r.amb] and FIO, P.itens)
 		if not daPlataforma then
 			local p = laje(r, r.y, 1, r.mat, H.salas[r.amb], "Piso")
 			if coberto then invisivel(p) end
@@ -216,13 +261,14 @@ local function pisos(P, H)
 		if r.mat then
 			local coberto = Acab.MODULO_PISO[r.mat] and Modelos.molde(Acab.MODULO_PISO[r.mat] .. "_10")
 			laje(r, r.y - (coberto and 0.03 or 0), 0.3 - (coberto and 0.03 or 0), r.mat, dir, "Piso") -- com o módulo por cima, desce um fio para não brigar com ele
-			laje(r, r.y - 0.3, r.esp - 0.3, r.lado or "mogno", dir, "Plataforma")
+			local vista = r.forro and forro({ x0 = r.x0, z0 = r.z0, x1 = r.x1, z1 = r.z1, y = r.y - r.esp, mat = r.forro }, dir, r.x0 - r.z0)
+			laje(r, r.y - 0.3, r.esp - 0.3 - (vista and 0.5 or 0), r.lado or "mogno", dir, "Plataforma")
 		else
 			laje(r, r.y - 0.05, r.esp - 0.05, r.lado or "mogno", dir, "Plataforma")
 		end
 	end
 	for _, r in ipairs(P.tetos) do
-		if forro(r, H.salas[r.amb], r.x0 - r.z0) then laje(r, r.y + 1, 0.5, r.mat, H.salas[r.amb], "Teto") else laje(r, r.y + 1, 1, r.mat, H.salas[r.amb], "Teto") end
+		if forro(r, H.salas[r.amb], r.x0 - r.z0) then laje(r, r.y + 1 + FIO, 0.5, r.mat, H.salas[r.amb], "Teto") else laje(r, r.y + 1, 1, r.mat, H.salas[r.amb], "Teto") end
 	end
 	for _, l in ipairs(P.lances) do
 		Modelos.criar(l.tipo == "nobre" and "escada_nobre" or "escada_concreto", cfDe(l.x, l.y, l.z, l.rot), H.salas[l.amb])
@@ -284,6 +330,24 @@ local function gradeDeDuto(H, m, cf, v, salas)
 	local e = Portas.registrar({ id = v.id, cf = cf, modelo = m, tranca = v.tranca, tipo = "duto", caixa = Vector3.new(4.9, 4.9, 0.7), grupos = { "Grade" }, objeto = "grade", segurar = { Config.DUTO.GRADE_FORA, Config.DUTO.GRADE_DENTRO }, fica = true }, H.vazadas)
 	e.salas = salas
 end
+--- atrás de uma porta que não dá para lugar nenhum: o escuro (pelos buracos dela se via o céu) ou, na da rua, a noite que as janelas mostram
+local function atras(cf, dir, L, A, noite)
+	local q = (cf * CFrame.new(0, 3, 2)).Position
+	local fora = Planta.sala(q.X, q.Y, q.Z) and -1 or 1
+	-- porta de vidro: colada na folha, senão de lado o olho passa pela beirada da placa; desce 0,3 por causa da fresta de baixo
+	local p = parte("Atras", Vector3.new(L, A + 0.3, 0.1), cf * CFrame.new(0, A / 2 - 0.15, fora * (noite and 0.3 or 0.7)) * CFrame.Angles(0, fora > 0 and 0 or math.pi, 0), dir, false)
+	p.Material, p.Color, p.CastShadow = Enum.Material.SmoothPlastic, ESCURO, false
+	if noite then Telas.noite(p, cf) end
+end
+--- forro de tábuas das passagens secretas, senão pelas beiradas se vê por dentro da parede. { x, y, largura, altura, z, fundo } no eixo do vão
+local FORRO_ARMARIO = { { -2.29, 4.36, 0.42, 7.18, -0.38, 0.06 }, { 2.29, 4.36, 0.42, 7.18, -0.38, 0.06 }, { 0, 8.25, 5, 0.6, -0.38, 0.06 }, { 0, 0.38, 5, 0.76, -0.38, 0.06 },
+	{ -2.47, 4.28, 0.1, 8.5, 0.06, 0.92 }, { 2.47, 4.28, 0.1, 8.5, 0.06, 0.92 }, { 0, 8.52, 5, 0.1, 0.06, 0.92 }, { 0, 0.01, 4.84, 0.04, 0.06, 0.92 } } -- o fundo do guarda-roupa do porão é menor que o vão
+local FORRO_PAINEL = { { -2.24, 3.77, 0.1, 7.54, -0.26, 0.46 }, { 2.24, 3.77, 0.1, 7.54, -0.26, 0.46 }, { 0, 7.6, 4.7, 0.1, -0.26, 0.46 }, { 0, 0.01, 4.5, 0.04, -0.26, 0.45 } }
+local function molduraSecreta(cf, dir, forro)
+	for _, q in ipairs(forro) do
+		Acab.vestir(parte("Moldura", Vector3.new(q[3], q[4], q[6]), cf * CFrame.new(q[1], q[2], q[5]), dir, false), "madeira_velha")
+	end
+end
 local function vaos(P, H)
 	for _, v in ipairs(P.vaos) do
 		local x, z = v.c, v.pos
@@ -294,6 +358,7 @@ local function vaos(P, H)
 		if v.porta == "porta_principal" then
 			H.principal = Modelos.criar(v.porta, cf, dir, { nome = "PortaPrincipal" })
 			H.principalColisao = invisivel(parte("PortaPrincipalColisao", Vector3.new(8, 10.5, 0.8), cf * CFrame.new(0, 5.25, 0), H.colisoes, true))
+			atras(cf, dir, 10.4, 11.4, true)
 		elseif v.porta then
 			local m = Modelos.criar(v.porta, cf, H.portas, { nome = "Porta_" .. v.id, e = v.e })
 			if v.semFolha then -- banheiro: só o batente; a folha foi arrancada
@@ -307,12 +372,15 @@ local function vaos(P, H)
 				m:SetAttribute("Estado", v.tranca and 0 or 1)
 				Luzes.registrar(m, v.porta, a.id, a.luz)
 				if v.boca then boca(cf, dir) end
+				if not b then atras(cf, dir, 5, 8.7) end
 			end
 			if v.numero then
 				local t = escrever(tostring(v.numero), cf * CFrame.new(0, 6.2, -0.27), 1.5, 0.8, m, "Folha__texto", Color3.fromRGB(60, 34, 20))
 				t.CastShadow = false
 			elseif v.placa then
-				local pl = Modelos.criar("placa_latao", cf * CFrame.new(0, 9.5, -0.52), dir, { esc = 0.55 })
+				local d = (cf * CFrame.new(0, 3, -2)).Position -- a placa é de quem olha a frente da porta, que nem sempre é o primeiro lado do vão
+				local s = Planta.sala(d.X, d.Y, d.Z) or a
+				local pl = Modelos.criar("placa_latao", cf * CFrame.new(0, 9.5, -0.52), H.salas[s.id], { esc = 0.55 })
 				escrever(v.placa, pl:GetPivot() * CFrame.new(0, 0, -0.14), 3, 0.5, pl)
 			end
 		elseif v.secreta then
@@ -326,13 +394,14 @@ local function vaos(P, H)
 			end
 		elseif v.moldura then
 			H.molduras[v.id] = Modelos.criar("elevador_moldura", cfDe(x, v.y, z, Planta.ROT[v.moldura]), dir, { nome = "Moldura_" .. v.id })
+			Acab.vestir(parte("Soleira", Vector3.new(7.4, 0.06, 1.3), cfDe(x, v.y - 0.015, z, Planta.ROT[v.moldura]) * CFrame.new(0, 0, 0.55), dir, false), "latao") -- do piso até a cabine
 			-- grade fechada: segura o corpo e o caminho dele, mas deixa ver através
 			local g = invisivel(parte("Grade_" .. v.id, Vector3.new(6.2, 10, 0.6), cfDe(x, v.y + 5, z, Planta.ROT[v.moldura]), H.vazadas, true))
 			H.grades[v.id] = g
 		elseif v.portao then
 			local m = Modelos.criar("portao_garagem", cf, dir, { nome = "Portao" })
 			m:SetAttribute("Folha", 0)
-			local verga = parte("Verga", Vector3.new(1, 1, 20), CFrame.new(x, v.y + 11.5, z), dir, true)
+			local verga = parte("Verga", Vector3.new(0.94, 1, 19), CFrame.new(x, v.y + 11.5, z), dir, true)
 			Acab.vestir(verga, "concreto")
 			H.portao = { modelo = m, colisao = invisivel(parte("PortaoColisao", Vector3.new(1, 11, 20), CFrame.new(x, v.y + 5.5, z), H.colisoes, true)) }
 		end
@@ -382,6 +451,7 @@ local function secretas(P, H)
 		local v = s.v
 		local m = v.secreta.movel and H.itens[v.secreta.movel].modelo or H.tapam[id]
 		m.Name, m.Parent = "Porta_" .. id, H.portas -- o cliente mostra a peça a quem vê qualquer um dos dois lados
+		molduraSecreta(s.cf, m, v.secreta.movel and FORRO_ARMARIO or FORRO_PAINEL)
 		local vao = Planta.VAO[v.tipo]
 		s.porta = Portas.registrar({ id = id, cf = s.cf, modelo = m, tranca = "secreta", tipo = "secreta", caixa = Vector3.new(vao[1] * 2, vao[3], 1), grupos = v.secreta.grupos, fica = true, semBotao = true, caixas = H.abrem[id] }, H.portas)
 		s.porta.salas = s.salas
@@ -416,8 +486,28 @@ for x = 155, 185, 10 do
 	table.insert(RUA, { "muro_rua_10", x, 54, 0 })
 end
 
+--- os fundos do hotel em cima do portão, para quem olha para trás na rampa: tijolo, cinta, cornija e as janelas do andar (uma ainda acesa)
+local function fachada(dir)
+	local function faixa(y, alt, esp, chave)
+		local p = parte("Fachada", Vector3.new(esp, alt, 110), CFrame.new(119.5 + esp / 2, y + alt / 2, 10), dir, false)
+		Acab.vestir(p, chave)
+		p.CastShadow = false
+	end
+	faixa(12, 20, 0.4, "tijolo")
+	faixa(13.2, 0.9, 0.7, "concreto")
+	faixa(30.6, 1.4, 1.1, "concreto")
+	for i, z in ipairs({ -15, -5, 5, 15, 25, 35, 45 }) do
+		local m = Modelos.criar("janela", CFrame.new(120.05, 17.5, z) * CFrame.Angles(0, math.rad(-90), 0), dir, { nome = "JanelaFora", e = i % 3 == 0 and "b" or nil })
+		for _, v in ipairs(m and Modelos.grupo(m, "LuzVidro") or {}) do
+			local g = v:FindFirstChild("Noite")
+			if g then g:Destroy() end
+			v.Material, v.Color = Enum.Material.SmoothPlastic, i == 3 and Color3.fromRGB(150, 108, 58) or Color3.fromRGB(10, 13, 18)
+		end
+	end
+end
 local function exterior(H)
 	local dir = H.salas.rampa
+	fachada(dir)
 	Acab.vestir(parte("Rua", Vector3.new(60, 1, 90), CFrame.new(180, -0.5, 20), dir, true), "cimento", Color3.fromRGB(44, 46, 50))
 	for _, z in ipairs({ -12, 52 }) do invisivel(parte("LimiteRua", Vector3.new(58, 30, 1), CFrame.new(180, 14, z), H.colisoes, true)) end
 	invisivel(parte("LimiteRua", Vector3.new(1, 30, 90), CFrame.new(168, 14, 20), H.colisoes, true))
@@ -468,6 +558,8 @@ function Hotel.construir(raiz, opts)
 	passo("hotel/paredes", function()
 		paredes(P, H)
 		quinas(P, H)
+		tampas(P, H)
+		miolos(P, H)
 	end)
 	esperar()
 	passo("hotel/vaos", function() vaos(P, H) end)

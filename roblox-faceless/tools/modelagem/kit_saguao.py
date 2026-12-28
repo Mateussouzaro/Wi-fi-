@@ -14,7 +14,7 @@ def balcao_recepcao(p):
     xe, ye, r = 9.62, 1.28, 1.15
     esq, dir_ = arco2(-xe + r, ye - r, r, 180, 90, 6), arco2(xe - r, ye - r, r, 90, 0, 6)
     pl = [(-xe, -1.55)] + esq + dir_ + [(xe, -1.55)]
-    volta(p, "mogno", pl, 0, [(0, .16), (.50, .16), (.54, .13)] + quarto_curva(.54, .13, .70, .04, 3, "b") + [(.74, .03), (.78, 0)])
+    volta(p, "mogno", pl, 0, [(0, .16), (.50, .16), (.54, .13)] + quarto_curva(.54, .13, .70, .04, 3, "b") + [(.74, .03), (.78, 0)], False, True)
     for a, b in ((pl[0], esq), (pl[-1], dir_[::-1])):  # laterais curvas com caneluras
         q = [a] + b if a[0] < 0 else (b[::-1] + [a])
         volta(p, "mogno", q, 0, [(.78, 0), (3.62, 0)])
@@ -25,21 +25,26 @@ def balcao_recepcao(p):
                 for z in (.95, 3.42):
                     p.torno("mogno", [(0, z - .05), (.075, z)] if z < 1 else [(.075, z), (0, z + .05)], (0, 0, 0), Z, 6, 0, 180)
     p.quadro("mogno", list(np.linspace(-xe + r, xe - r, 8)), [.78, 3.62], ye, .40, .32, ALMOFADA, (.9, .9, .9, .9))
-    volta(p, "mogno", pl, 3.50, [(0, 0), (.03, .05), (.08, .07)] + quarto_curva(.08, .07, .34, .27, 4, "a") + [(.38, .29), (.44, .29)])
+    volta(p, "mogno", pl, 3.50, [(0, 0), (.03, .05), (.08, .07)] + quarto_curva(.08, .07, .34, .27, 4, "a") + [(.38, .29), (.44, .29)], False, True)
     # tampo alto do hóspede
     fora = [(-xe - .34, -1.55)] + arco2(-xe + r, ye - r, r + .34, 180, 90, 6) + arco2(xe - r, ye - r, r + .34, 90, 0, 6) + [(xe + .34, -1.55)]
-    volta(p, "marmore", fora, 0, [(3.94, -.05), (3.96, 0), (4.05, .03), (4.14, 0), (4.18, -.05)])
+    volta(p, "marmore", fora, 0, [(3.94, -.05), (3.96, 0), (4.05, .03), (4.14, 0), (4.18, -.05)], False, True)
     p.poly("marmore", [(x, y, 3.94) for x, y in [(-9.9, .30)] + fora[1:-1] + [(9.9, .30)]])
     dentro = [(-xe - .29, -1.55)] + arco2(-xe + r, ye - r, r + .29, 180, 90, 6) + arco2(xe - r, ye - r, r + .29, 90, 0, 6) + [(xe + .29, -1.55)]
     # tampo em U: frente e duas laterais
     f = [q for q in dentro if q[1] >= .30]
     p.poly("marmore", [(x, y, 4.18) for x, y in ([(-9.90, .30)] + f + [(9.90, .30)])[::-1]])
     for s in (-1, 1):
-        a, b = sorted((s * 8.9, s * 9.90))
+        a, b = sorted((s * 8.9, s * 9.915))
         p.chao("marmore", a, b, -1.55, .30, 4.18)
         p.caixa("marmore", a, b, -1.60, -1.55, 3.94, 4.18, .02, "y+")
+        for T in (((0, 0), (.16, 0), (0, .78)), ((0, 3.50), (.29, 3.94), (0, 3.94))):  # topo do rodapé e da cornija, visto de quem atende
+            T = [(s * (xe + o), -1.55, h) for o, h in T]
+            p.poly("mogno", T if s > 0 else T[::-1], veio=Z)
         P = [(s * 8.9, -1.55, 3.0), (s * 8.9, .30, 3.0), (s * 8.9, .30, 4.18), (s * 8.9, -1.55, 4.18)]
-        p.poly("mogno", P if s > 0 else P[::-1], veio=Y)
+        p.poly("mogno", P if s < 0 else P[::-1], veio=Y)
+        P = [(s * 8.9, -1.55, 0), (s * 8.9, -1.30, 0), (s * 8.9, -1.30, 3.0), (s * 8.9, -1.55, 3.0)]
+        p.poly("mogno", P if s < 0 else P[::-1], veio=Z)
         with p.em(rot(Z, 180)):
             a2, b2 = sorted((-s * 8.9, -s * 9.62))
             p.placa("mogno", a2, b2, 0, 3.94, 1.55, veio=Z)
@@ -59,7 +64,7 @@ def balcao_recepcao(p):
             vaos += [(cx - 1.15, cx + 1.15, 2.16, 2.84), (cx - 1.15, cx + 1.15, 1.22, 2.04), (cx - 1.15, cx + 1.15, .25, 1.10)]
         frente(p, "mogno", -8.9, -3.7, 0, 2.94, y, [v for v in vaos if v[0] < 0], 1.3)
         frente(p, "mogno", 3.7, 8.9, 0, 2.94, y, [v for v in vaos if v[0] > 0], 1.3)
-        p.caixa("mogno", -8.95, 8.95, y - .05, 1.62, 2.86, 3.02, .03, "y- z+", veio=X)
+        p.caixa("mogno", -8.95, 8.95, y - .05, 1.62, 2.86, 3.02, .03, "y-", veio=X)
         for v in vaos:
             gaveta(p, "Gaveta" if v[0] == -6.15 and v[2] == 2.16 else "Fixo", *v, y, 1.15)
         for s in (-1, 1):  # vão das pernas
@@ -133,8 +138,8 @@ def elevador_moldura(p):
                     a, b = sorted((s * x0, s * x1))
                     p.caixa("marmore", a, b, .0, y1, .9, z1, .035, "y- z-")
                 p.caixa("marmore", *sorted((s * 3.90, s * 4.90)), .5, .80, 10.0, 10.22, .04, "y-")
-                a, b = sorted((s * 2.98, s * 5.0))
-                p.caixa("marmore", a, b, 0, .80, 0, .9, .06, "y- z-")
+                a, b = sorted((s * 2.96, s * 5.0))  # um fio para dentro do latão do batente
+                p.caixa("marmore", a, b, 0, .80, 0, 1.02, .06, "y- z-")
                 for x in (3.45, 3.95):
                     p.torno("latao", [(.045, .9), (.045, 9.02 if x < 3.5 else 9.36)], (s * x, .56 if x < 3.5 else .66, 0), Z, 6)
             p.caixa("marmore", -5.0, 5.0, 0, .56, 9.0, 12.0, .04, "y- z+")

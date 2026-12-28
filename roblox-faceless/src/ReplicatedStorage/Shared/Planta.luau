@@ -208,6 +208,24 @@ local function paredesDe(a, vaos, P)
 					if s.eixo == "z" then sx, sz = ate - de, 0.5 end
 					table.insert(P.caixas, { x = x, y = (y0 + y1) / 2, z = z, sx = sx, sy = y1 - y0, sz = sz, tipo = tipo or "parede", amb = a.id, som = a.parede })
 				end
+				-- miolo: chapa fina e opaca no eixo da parede, recortada nos vãos; uma emenda do módulo mostra o miolo, e não o vazio.
+				-- Um fio (F) longe do batente e do piso de cima, senão as faces caem no mesmo plano e piscam
+				local F = 0.02
+				local function miolo(de, ate, y0, y1)
+					if ate - de < 0.01 or y1 - y0 < 0.01 then return end
+					local x, z = ponto2d(s, (de + ate) / 2, 0.02)
+					table.insert(P.miolos, { x = x, y = (y0 + y1) / 2, z = z, sx = s.eixo == "z" and ate - de or 0.03, sy = y1 - y0, sz = s.eixo == "z" and 0.03 or ate - de, amb = a.id })
+				end
+				local topo, mi = cam.y + cam.alt, s.de
+				for _, v in ipairs(lista) do
+					local q = v.fura or v.tipo == "vazio" and { v.larg / 2, 0, cam.alt } or Planta.VAO[v.tipo]
+					local m = q[1] + F
+					miolo(mi, v.c - m, cam.y - 2 * F, topo - F)
+					miolo(v.c - m, v.c + m, cam.y - 2 * F, cam.y + q[2] - F)
+					miolo(v.c - m, v.c + m, cam.y + q[3] + F, topo - F)
+					mi = v.c + m
+				end
+				miolo(mi, s.ate, cam.y - 2 * F, topo - F)
 				local ini = s.de
 				for _, v in ipairs(lista) do
 					if v.passa then
@@ -241,7 +259,7 @@ local function pisosDe(a, P)
 		laje(P, r.x0, r.z0, r.x1, r.z1, r.y, 1, "piso", a.id)
 	end
 	for _, r in ipairs(a.plataformas or {}) do
-		table.insert(P.plataformas, { amb = a.id, x0 = r.x0, z0 = r.z0, x1 = r.x1, z1 = r.z1, y = r.y, esp = r.esp, mat = r.piso, lado = r.lado, base = r.base })
+		table.insert(P.plataformas, { amb = a.id, x0 = r.x0, z0 = r.z0, x1 = r.x1, z1 = r.z1, y = r.y, esp = r.esp, mat = r.piso, lado = r.lado, base = r.base, forro = r.forro })
 		if not r.base then table.insert(P.pisos, { amb = a.id, x0 = r.x0, z0 = r.z0, x1 = r.x1, z1 = r.z1, y = r.y, mat = r.piso, som = "carpete" }) end
 		laje(P, r.x0, r.z0, r.x1, r.z1, r.y, r.esp, "plataforma", a.id)
 	end
@@ -298,6 +316,26 @@ local function resolver(a, it, P, pai)
 	return o
 end
 
+--- linha de canos que acaba no meio do teto: em cada ponta solta entra um cotovelo que sobe e some no forro
+local function pontasDeCano(P)
+	local pontas = {}
+	for _, o in ipairs(P.itens) do
+		for s = -1, o.chave == "tubos_10" and 1 or -2, 2 do
+			local ux, uz = Planta.girar(s, 0, o.rot)
+			table.insert(pontas, { o = o, s = s, ux = ux, uz = uz, x = o.x + ux * o.L / 2, z = o.z + uz * o.L / 2 })
+		end
+	end
+	for _, q in ipairs(pontas) do
+		local a = P.porId[q.o.amb]
+		local ateParede = q.ux > 0.5 and a.x1 - q.x or q.ux < -0.5 and q.x - a.x0 or q.uz > 0.5 and a.z1 - q.z or q.z - a.z0
+		local solta = ateParede > 0.8
+		for _, r in ipairs(pontas) do
+			if r ~= q and r.o.amb == q.o.amb and math.abs(r.x - q.x) + math.abs(r.z - q.z) < 1 then solta = false end
+		end
+		if solta then resolver(a, { q.s > 0 and "tubos_curva_d" or "tubos_curva_e", x = q.x, z = q.z, r = q.o.rot, teto = true }, P) end
+	end
+end
+
 --- caixa do item em coordenadas do mundo: cx, cy, cz, meia largura, meia altura, meia profundidade, rot
 function Planta.caixaDoItem(o)
 	local cy = o.y + o.A / 2
@@ -330,6 +368,7 @@ local function colisaoLocal(o)
 		local a, b = L / 2, F / 2
 		return { { 0, A / 2, b - 0.2, L, A, 0.4 }, { -a + 0.2, A / 2, 0, 0.4, A, F }, { a - 0.2, A / 2, 0, 0.4, A, F }, { 0, A - 0.25, 0, L, 0.5, F }, { -(a + 1.8) / 2, A / 2, -b + 0.2, a - 1.8, A, 0.4 }, { (a + 1.8) / 2, A / 2, -b + 0.2, a - 1.8, A, 0.4 } }
 	end
+	if o.colisao == "cancela" then return { { 0, 1.85, 5.34, 1.4, 3.7, 1.32 } } end -- o gabinete do motor; pelo braço quebrado se passa
 	if o.colisao == "guarda" then return { { 0, 4, 0, L, 8, F } } end -- guarda-corpo: mais alto que o desenho para ninguém cair
 	if o.colisao == "caixa" then return { { 0, A / 2, 0, L, A, F } } end
 	return {}
@@ -412,7 +451,7 @@ function Planta.montar(dados)
 		return dados and cache[D] or atual
 	end
 	if not dados and atual then return atual end
-	local P = { dados = D, ambientes = {}, porId = {}, vaos = {}, vaoPorId = {}, paredes = {}, pisos = {}, plataformas = {}, tetos = {}, lances = {}, itens = {}, itemPorId = {}, caixas = {}, rampas = {} }
+	local P = { dados = D, ambientes = {}, porId = {}, vaos = {}, vaoPorId = {}, paredes = {}, miolos = {}, pisos = {}, plataformas = {}, tetos = {}, lances = {}, itens = {}, itemPorId = {}, caixas = {}, rampas = {} }
 	local itens = {}
 	for k, l in pairs(D.ITENS) do itens[k] = l end
 	for _, a in ipairs(D.AMBIENTES) do table.insert(P.ambientes, a) end
@@ -436,6 +475,7 @@ function Planta.montar(dados)
 	for _, a in ipairs(P.ambientes) do
 		for _, it in ipairs(itens[a.id] or {}) do resolver(a, it, P) end
 	end
+	pontasDeCano(P)
 	colisoesDosItens(P)
 	quinasDe(P)
 	if D.DUTOS then -- cada ramo entra em porId como se fosse uma sala; não está em ambientes (nada de parede, móvel ou patrulha)
@@ -477,6 +517,13 @@ function Planta.ponto(p)
 	end
 	local a = p.sala and P.porId[p.sala]
 	return p.x, (a and a.y or 0) + (p.y or 0), p.z
+end
+
+-- portas que deixam ver do outro lado mesmo fechadas: a da segurança tem visor e as arrombadas têm buraco
+local VAZADAS = { porta_seguranca = true, porta_quarto_b = true, porta_corta_fogo_c = true }
+--- fechado, este vão ainda deixa ver o outro lado? (só o batente, visor, buraco na folha)
+function Planta.vazado(v)
+	return v.semFolha == true or v.porta ~= nil and (VAZADAS[v.porta] or VAZADAS[v.porta .. "_" .. (v.e or "")]) == true
 end
 
 --- salas dos dois lados de um vão (a segunda é nil quando dá para fora)

@@ -103,6 +103,37 @@ do -- o motor ignora CanQuery = false numa parte com CanCollide: o que se vê at
 end
 check(#erros == 0, "construção sem erro: " .. table.concat(erros, " | "))
 check(#H.semPeca == 0, "nenhum objeto sem peça: " .. table.concat(H.semPeca, ","))
+do -- o que fecha os buracos existe, é opaco, não segura corpo nem visão e some junto com o ambiente certo
+	local n = {}
+	for _, s in ipairs(H.pasta.Salas:GetChildren()) do
+		for _, p in ipairs(s:GetDescendants()) do
+			if p:IsA("BasePart") and (p.Name == "Miolo" or p.Name == "Atras" or p.Name == "Tampa" or p.Name == "Fachada") then
+				n[p.Name] = (n[p.Name] or 0) + 1
+				check(p.Transparency == 0 and not p.CanCollide and not p.CanQuery and not p.CanTouch, p.Name .. " em " .. s.Name .. ": opaca e sem corpo")
+			elseif p:IsA("Model") and p:GetAttribute("Peca") == "placa_latao" then
+				n.placa = (n.placa or 0) + 1
+				local d = p:GetPivot() * Vector3.new(0, -5, -1.5)
+				local a = Planta.sala(d.X, d.Y, d.Z)
+				check(a and a.id == s.Name, "a placa some com o ambiente que ela olha: " .. s.Name .. " e " .. tostring(a and a.id))
+			end
+		end
+	end
+	local semFundo, placas = 0, 0 -- toda porta que não dá para lugar nenhum tem o escuro atrás (a da rua, a noite)
+	for _, v in ipairs(P.vaos) do
+		if v.porta and not v.semFolha and v.tipo ~= "duto" and not select(2, Planta.salasDoVao(v)) then semFundo = semFundo + 1 end
+		if v.porta and v.placa and not v.numero then placas = placas + 1 end
+	end
+	check((n.Miolo or 0) == #P.miolos and #P.miolos > 200 and (n.Tampa or 0) >= 4 and n.Fachada == 3, string.format("miolos %d de %d, tampas %d, fachada %d", n.Miolo or 0, #P.miolos, n.Tampa or 0, n.Fachada or 0))
+	check(semFundo > 0 and n.Atras == semFundo, "portas sem fundo " .. semFundo .. ", com o escuro atrás " .. tostring(n.Atras))
+	check(placas > 0 and (n.placa or 0) >= placas, "placas " .. placas .. ", no lugar " .. tostring(n.placa))
+	local molduras = {}
+	for _, m in ipairs(H.portas:GetChildren()) do
+		local k = 0
+		for _, p in ipairs(m:GetChildren()) do if p.Name == "Moldura" then k = k + 1 end end
+		if k > 0 then molduras[m.Name] = k end
+	end
+	for _, v in ipairs(P.vaos) do if v.secreta then check((molduras["Porta_" .. v.id] or 0) >= 4, "passagem secreta " .. v.id .. " forrada dos quatro lados (" .. tostring(molduras["Porta_" .. v.id]) .. ")") end end
+end
 local falsas = {}
 for k in pairs(Modelos.estado.provisoria) do table.insert(falsas, k) end
 check(#falsas == 0 and H.contagem.trechos == 0, "nenhuma peça provisória: " .. table.concat(falsas, ",") .. " trechos " .. H.contagem.trechos)
@@ -113,7 +144,7 @@ for _, m in ipairs(H.pasta:GetDescendants()) do
 		for _, p in ipairs(m:GetChildren()) do
 			local g = p:IsA("BasePart") and p.Name:sub(1, 4) or ""
 			if g == "Tela" then check(p:GetAttribute("Vestida") or p:GetAttribute("Circuito"), "tela com imagem: " .. m.Name) end
-			if g:sub(1, 3) == "Luz" then check(p:GetAttribute("Circuito") ~= nil, "luz com circuito: " .. m.Name .. "/" .. p.Name) end
+			if g:sub(1, 3) == "Luz" and m.Name ~= "JanelaFora" then check(p:GetAttribute("Circuito") ~= nil, "luz com circuito: " .. m.Name .. "/" .. p.Name) end
 		end
 	end
 end
@@ -272,7 +303,7 @@ end
 do
 	local n, vistas, tipos = 0, 0, {}
 	for _, m in ipairs(H.pasta:GetDescendants()) do
-		if m:IsA("Model") and m:GetAttribute("Peca") == "janela" then
+		if m:IsA("Model") and m:GetAttribute("Peca") == "janela" and m.Name ~= "JanelaFora" then
 			n = n + 1
 			for _, p in ipairs(m:GetChildren()) do
 				local g = p:FindFirstChild("Noite")
