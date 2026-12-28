@@ -26,6 +26,9 @@ Originais, renderizadas do próprio kit (`tools/modelagem/quadros.py`, `cameras.
   O jogo só referencia os ids; nenhum arquivo é baixado, editado ou reenviado, e eles não podem sair da Roblox.
   Em 22/12/2026, 226 de 226 carregaram num servidor real desta experiência.
 - **Sons sintetizados** (`tools/gerar_sons.py`): originais, inclusive a valsa.
+- **Megafone** (`tools/megafone_som.py`, falas em `assets/audio/fontes/`): frases escritas para o jogo e ditas por vozes sintéticas do Piper
+  (https://github.com/OHF-Voice/piper1-gpl; o programa roda fora do jogo e não vai junto). Vozes de https://huggingface.co/rhasspy/piper-voices:
+  `pt_BR-cadu` (CC0), `en_US-joe` (CC0) e `en_US-john` (domínio público). Sirene, cliques, corneta e eco são sintetizados no próprio script.
 
 ## Trailer (redes sociais)
 - Imagens e som originais (`marketing/trailer/`). Nenhum som do catálogo da Roblox: a licença deles só vale dentro dela.

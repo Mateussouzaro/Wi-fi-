@@ -100,15 +100,17 @@ function Boot.iniciar(opts)
 		end
 		ctx.passes = require(Mods.Passes).criar({ ids = require(Shared.Ids).passes, spawn = ctx.spawn, esperar = opts.esperar or task.wait })
 		ctx.admin = require(Mods.Admin).criar(ctx)
+		ctx.megafone = require(Mods.Megafone).criar(ctx)
 		Players.PlayerAdded:Connect(entrou)
 		for _, plr in ipairs(Players:GetPlayers()) do entrou(plr) end
 		Players.PlayerRemoving:Connect(function(plr)
 			chamar("sair", S.sair, plr)
 			ctx.admin.sair(plr)
+			ctx.megafone.sair(plr)
 			ctx.passes.sair(plr)
 		end)
 		ctx.remotos.Acao.OnServerEvent:Connect(function(plr, nome, v)
-			if ctx.admin.cuida(nome) then chamar("admin", ctx.admin.acao, plr, nome, v) else chamar("acao", S.acao, plr, nome, v) end
+			if ctx.admin.cuida(nome) then chamar("admin", ctx.admin.acao, plr, nome, v) elseif ctx.megafone.cuida(nome) then chamar("megafone", ctx.megafone.acao, plr, nome, v) else chamar("acao", S.acao, plr, nome, v) end
 		end)
 	end
 
@@ -186,9 +188,13 @@ function Boot._lobby(H, ctx, Mods)
 			pediu = true
 			carregarCorpo(ctx, Mods, pasta)
 		end
+		require(Mods.Modelos).criar("megafone", CFrame.new(), pasta, { nome = "Megafone" })
 	end)
 	ctx.passo("entradas", function() ctx.ligarJogadores(ctx.lobby) end)
-	function H.decimo() ctx.seguro("lobby", ctx.lobby.passo) end
+	function H.decimo()
+		ctx.seguro("lobby", ctx.lobby.passo)
+		ctx.seguro("megafone", ctx.megafone.passo)
+	end
 	function H.detalhar(d) d.lobby = ctx.lobby.diag end
 end
 
@@ -202,16 +208,17 @@ function Boot._partida(H, ctx, Mods)
 	passo("hotel", function()
 		H.hotel = ctx.Hotel.construir(workspace, { exterior = true, passo = passo, esperar = ctx.esperar, semMarcas = opts.semMarcas })
 	end)
-	passo("moldes", function() -- o que cada cliente copia para si: a lanterna da mão e o corpo dele (malha com ossos, quando existir)
+	passo("moldes", function() -- o que cada cliente copia para si: a lanterna, o megafone e o corpo dele (malha com ossos, quando existir)
 		local pasta = moldes()
 		require(Mods.Modelos).criar("lanterna", CFrame.new(), pasta, { nome = "Lanterna" })
+		require(Mods.Modelos).criar("megafone", CFrame.new(), pasta, { nome = "Megafone" })
 		carregarCorpo(ctx, Mods, pasta)
 	end)
 	passo("jogadores", function()
 		if H.hotel.planta.dutos then ctx.dutos = require(Mods.Ventilacao).criar({ planta = H.hotel.planta, Portas = ctx.Portas }) end
 		ctx["Jogadores"] = require(Mods.Jogadores).criar({ agora = ctx.agora, dutos = ctx.dutos, nascer = ctx.nascer(H.hotel.planta), estado = function(plr) -- na abertura ninguém anda
 				return ctx.partida and ctx.partida.r.fase ~= "INTRO" and ctx.partida.estado(plr) or "espera"
-			end,
+			end, megafone = function(plr) return ctx.megafone ~= nil and ctx.megafone.de(plr) end,
 			aviso = function(plr, k) if ctx.partida then ctx.partida.aviso(plr, k) end end })
 	end)
 	passo("esconderijos", function()
@@ -294,6 +301,7 @@ function Boot._partida(H, ctx, Mods)
 				if p and ctx.partida then ctx.partida.ferir(p) end
 			end,
 			aoChecar = function(spot, viu, devolver) ctx.partida.checar(spot, viu, devolver) end,
+			aoOuvir = function(quem) ctx.megafone.ouviu(quem) end,
 			evento = function(ev) if ctx.partida then ctx.partida.todos(ev) end end })
 	end)
 	passo("partida", function()
@@ -392,6 +400,7 @@ function Boot._partida(H, ctx, Mods)
 		seguro("ia", ctx.monstro.tique)
 		seguro("jogadores", ctx.Jogadores.passo, dt)
 		seguro("partida", ctx.partida.passo, dt)
+		seguro("megafone", ctx.megafone.passo)
 		seguro("assombro", ctx.assombro.passo)
 		if ctx.imitacao then seguro("imitacao", ctx.imitacao.passo) end
 	end

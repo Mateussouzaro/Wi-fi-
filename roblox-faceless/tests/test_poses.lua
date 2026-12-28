@@ -1,6 +1,7 @@
 -- FACELESS-SISTEMAS: as poses das pessoas e das figuras sobre a geometria do corpo R15 de verdade (tests/r15.lua, medida no Roblox): o pé fica
 -- no piso, ninguém flutua nem afunda, a lanterna aponta para a frente e quem deita cabe embaixo de cada cama.
 dofile("tests/comum.lua")
+local Config = require(SHARED.Config)
 local P, R, Planta = require(SHARED.Pose), dofile("tests/r15.lua"), require(SHARED.Planta)
 local Y, Z = Vector3.new(0, 1, 0), Vector3.new(0, 0, 1)
 local E, D, PERNAS = { LeftFoot = true }, { RightFoot = true }, { LeftUpperLeg = true, RightUpperLeg = true, LeftLowerLeg = true, RightLowerLeg = true }
@@ -53,6 +54,30 @@ for _, rig in ipairs(R) do
 		local m = corpo(rig, l, 0.4)[l[#l] == "lanterna" and "RightHand" or "LeftHand"]
 		check(m.Position.Z < -1 and -m.UpVector.Z < -0.85 and math.abs(m.UpVector.Y) < 0.5, rig.nome .. " " .. table.concat(l, "+") .. ": a lanterna aponta para a frente")
 	end
+	-- megafone: de pé, com a lanterna ou agachado, olhando reto, para cima, para baixo ou de lado, a palma esquerda chega ao cabo com o bocal na boca
+	local junta = {}
+	for _, j in ipairs(rig.juntas) do junta[j[1]] = { Vector3.new(j[4][1], j[4][2], j[4][3]), Vector3.new(j[5][1], j[5][2], j[5][3]) } end
+	local MM, h, m = Config.MEGAFONE.MAO, rig.partes.Head, rig.partes.LeftHand
+	for _, l in ipairs({ { "parado", "megafone" }, { "parado", "lanterna", "megafone" }, { "agachado", "megafone" }, { "agachado", "lanterna", "megafone" } }) do
+		for _, o in ipairs({ Vector3.new(0, 0, -1), Vector3.new(0, 0.45, -1).Unit, Vector3.new(0, -0.45, -1).Unit, Vector3.new(0.35, 0, -1).Unit, Vector3.new(-0.35, 0, -1).Unit }) do
+			local w = {}
+			for _, n in ipairs(l) do w[n] = 1 end
+			local tr = P.somar(w, repouso, 0.4, 0, rig.quadril)
+			local raiz = CFrame.new(0, rig.quadril + rig.partes.HumanoidRootPart[2] / 2, 0)
+			local q = DOBRAR(rig, tr, raiz)
+			local labio = q.Head * Vector3.new(0, -0.2 * h[2], -0.5 * h[3]) + o * MM.LABIO
+			local cabo = CFrame.lookAt(labio, labio + o) * (Vector3.new(0, 0.45 - 1.15, 0.5 - 1.17) * MM.COLEGA)
+			local palma = junta.LeftWrist[1] - junta.LeftWrist[2] - Vector3.new(0, 0.35 * m[2], 0)
+			tr.LeftShoulder, tr.LeftElbow = P.alcancar(q.UpperTorso * CFrame.new(junta.LeftShoulder[1]), junta.LeftElbow[1] - junta.LeftShoulder[2], palma - junta.LeftElbow[2], cabo, q.UpperTorso:VectorToWorldSpace(Vector3.new(-0.7, -0.7, 0.1)))
+			q = DOBRAR(rig, tr, raiz)
+			local nome = string.format("%s %s, olhando para %.2f, %.2f", rig.nome, table.concat(l, "+"), o.X, o.Y)
+			local d = (q.LeftHand * Vector3.new(0, -0.35 * m[2], 0) - cabo).Magnitude
+			check(d < 0.12, string.format("%s: a palma no cabo (a %.2f)", nome, d))
+			local peito, cot = rig.partes.UpperTorso, q.UpperTorso:PointToObjectSpace(q.LeftLowerArm * junta.LeftElbow[2])
+			check(cot.X < -peito[1] / 2 + 0.05 or cot.Z < -peito[3] / 2 + 0.05, string.format("%s: o cotovelo não entra no peito (%.2f, %.2f, %.2f)", nome, cot.X, cot.Y, cot.Z))
+			check((q.LeftLowerArm * junta.LeftElbow[2]).Y < q.Head.Position.Y - 0.35, nome .. ": nem sobe à altura dos olhos")
+		end
+	end
 	-- caído: pernas e antebraços encostados no piso o tempo todo em que se arrasta
 	for _, vel in ipairs({ 0, 4 }) do
 		for i = 0, 20 do
@@ -62,6 +87,23 @@ for _, rig in ipairs(R) do
 			check(b > -0.1 and b < 0.25, string.format("%s: apoiado nos antebraços (%.2f)", nome, b))
 			check((EXTREMOS(rig, q, Y)) > -0.1 and alto < 3.3, nome .. ": deitado, não de pé nem enterrado")
 		end
+	end
+end
+
+-- o braço que alcança: chega em qualquer ponto ao alcance; longe demais estica para lá; nunca dá um giro inválido
+do
+	local base, braco, mao = CFrame.new(1, 2, 3) * CFrame.Angles(0.3, 1.1, -0.2), Vector3.new(-0.5, -0.8, 0), Vector3.new(0, -1, 0.02)
+	for i = 0, 40 do
+		local dir = Vector3.new(math.sin(i * 2.1), math.cos(i * 1.3), math.sin(i * 0.7 + 1)).Unit
+		local longe = 0.2 + i * 0.07
+		local alvo = base.Position + dir * longe
+		local o, c = P.alcancar(base, braco, mao, alvo, Vector3.new(-1, -0.4, 0.2))
+		local r1 = base * o
+		local cot = r1 * braco
+		local palma = (CFrame.new(cot) * r1.Rotation * c) * mao
+		local alcance = braco.Magnitude + mao.Magnitude
+		local falta = math.max(0, longe - alcance + 0.02)
+		check((palma - alvo).Magnitude < falta + 1e-3 and (palma - base.Position).Unit:Dot(dir) > 0.9999, string.format("alcança a %.2f (faltaram %.3f)", longe, (palma - alvo).Magnitude))
 	end
 end
 

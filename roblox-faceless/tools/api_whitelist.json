@@ -14,6 +14,11 @@
   "AssetTypeVerification": [
    "Default"
   ],
+  "AudioFilterType": [
+   "Highpass24dB",
+   "Lowpass24dB",
+   "Peak"
+  ],
   "CameraType": [
    "Custom",
    "Scriptable"
@@ -92,6 +97,7 @@
    "DPadUp",
    "E",
    "F",
+   "G",
    "J",
    "KeypadEnter",
    "Left",
@@ -104,7 +110,8 @@
    "Right",
    "RightShift",
    "Space",
-   "Thumbstick2"
+   "Thumbstick2",
+   "V"
   ],
   "KeyInterpolationMode": [
    "Linear"
@@ -316,6 +323,7 @@
   "UnreliableRemoteEvent",
   "UserInputService",
   "ViewportFrame",
+  "VoiceChatService",
   "WedgePart",
   "WeldConstraint",
   "Wire",
@@ -386,6 +394,7 @@
   "Focus",
   "Font",
   "Force",
+  "Frequency",
   "GainMakeup",
   "GamepadKeyCode",
   "Grip",
@@ -419,6 +428,7 @@
   "ModelStreamingMode",
   "MoonAngularSize",
   "MoonTextureId",
+  "Muted",
   "Name",
   "Neutral",
   "NormalMapContent",
@@ -437,6 +447,7 @@
   "PivotOffset",
   "PixelsPerStud",
   "PlatformStand",
+  "PlaybackRegion",
   "PlaybackSpeed",
   "Playing",
   "Position",
@@ -481,6 +492,7 @@
   "StudsOffset",
   "Style",
   "TargetInstance",
+  "TargetName",
   "Text",
   "TextColor3",
   "TextScaled",

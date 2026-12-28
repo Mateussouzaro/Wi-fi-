@@ -32,6 +32,7 @@ UNIVERSO, LUGAR, CRIADOR = "10780697961", "112805580385076", "7901217110"
 API = "https://apis.roblox.com"
 KIT_JSON, ENVIOS = os.path.join(K.RAIZ, "assets/modelos/kit.json"), os.path.join(K.RAIZ, "assets/modelos/kit_envios.json")
 MB = 9_000_000
+NA_MAO = {"megafone": 4500}  # visto de perto em primeira pessoa e no máximo um por jogador
 
 
 def tabela():
@@ -82,7 +83,7 @@ def confere(chaves):
             avisos.append(f"{c}: faltam as partes {falta}")
         if tem - set(partes) - {"Fixo"}:
             avisos.append(f"{c}: partes a mais {sorted(tem - set(partes) - {'Fixo'})}")
-        lim = 1500 if piv == "modulo" else 6000 if max(L, A, D) >= 9 or L * A * D > 200 else 3000
+        lim = NA_MAO.get(c) or (1500 if piv == "modulo" else 6000 if max(L, A, D) >= 9 or L * A * D > 200 else 3000)
         if n > lim * 1.25:
             avisos.append(f"{c}: {n} tris (limite {lim})")
         inv = sum(int((((np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])) * nn[t].mean(1)).sum(1) < 0).sum()) for _, _, p, nn, _, t in o)

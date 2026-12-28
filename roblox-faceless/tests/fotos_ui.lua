@@ -104,12 +104,43 @@ local function limpar()
 	Menus.fecharPrincipal()
 	Hud.visivel(true)
 end
+local Textos = require(SHARED.Textos)
+local SO = { ["800x360"] = true }
+local function emIngles(fn) return function(W, H) Estado.idioma = "en" fn(W, H) Estado.idioma = "pt" end end
 local function comHud(fn, o)
 	return function(W, H)
 		limpar()
 		jogando(o)
 		fn(W, H)
 	end
+end
+-- megafone erguido (as frases no lugar da lista de colegas), a sirene contando, e a folha do microfone com cada motivo
+local Voz, Pm = CLI("Voz"), CLI("PainelMicrofone")
+local function megafone(o)
+	return comHud(function()
+		Hud.microfone(o.como or "ligado", o.nivel or 0)
+		Hud.megafone(o.sim ~= false, o.falta or { 0, 0, 0, 0, 0, 0 }, o.vez)
+		if o.dica then Hud.aviso(Estado.L("mg_dica"), 9) end
+		if o.ouviu then Hud.aviso(Estado.L("mg_ouviu"), 5) end
+		if o.legenda then Hud.legenda(Estado.L("mg_legenda", { quem = "Marina", fala = Estado.L("mg_aqui_t") }), 5) end
+		Hud.passo(1 / 60, { perigo = 0 })
+		if o.sim ~= false then Hud.megafone(true, o.falta or { 0, 0, 0, 0, 0, 0 }, o.vez) end
+	end, o.jogo)
+end
+tela("megafone", megafone({ nivel = 2, legenda = true, jogo = { bateria = 55, prompt = { acao = Estado.L("ac_ligar"), objeto = Estado.L("ob_gerador"), tecla = "E", segurar = 3.2 } } }))
+tela("megafone-sirene", megafone({ como = "servidor", falta = { 3.9, 3.9, 3.9, 3.9, 3.9, 13.4 }, ouviu = true }))
+tela("megafone-guardado", megafone({ sim = false, como = "mudo" }))
+tela("en-megafone", emIngles(megafone({ nivel = 1, legenda = true })))
+for _, como in ipairs({ "ligado", "fechado", "servidor", "conta", "espera" }) do
+	local function folha()
+		Voz.como = como
+		EU:SetAttribute("Admin", como == "servidor" or nil)
+		rawget(game:GetService("Players"), "_p").MaxPlayers = como == "servidor" and 200 or 10
+		Pm.abrir()
+		EU:SetAttribute("Admin", nil)
+	end
+	tela("microfone-" .. como, comHud(folha))
+	tela("en-microfone-" .. como, emIngles(comHud(folha)), { so = SO })
 end
 tela("teclado", comHud(function()
 	Estado.resumo.capitulo.codigo = { 3, 7, -1 }
@@ -124,9 +155,6 @@ for i = 1, 3 do tela("fita" .. i, comHud(function()
 	Paineis.passo(0.1)
 end, { texto = "obj_gravacoes", b = 3 })) end
 tela("documento", comHud(function() Paineis.documento("doc_livro") end))
-local Textos = require(SHARED.Textos)
-local SO = { ["800x360"] = true }
-local function emIngles(fn) return function(W, H) Estado.idioma = "en" fn(W, H) Estado.idioma = "pt" end end
 for _, id in ipairs(Textos.DOCS) do
 	tela("papel-" .. id, comHud(function() Paineis.documento(id) end), { so = SO })
 	tela("papel-en-" .. id, emIngles(comHud(function() Paineis.documento(id) end)), { so = SO })

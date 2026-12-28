@@ -5,7 +5,7 @@ local P = {}
 P.VERSAO = 1
 P.CONFIG = { -- configurações do jogador: valores aceitos (o primeiro é o padrão)
 	idioma = { "auto", "pt", "en" }, qualidade = { "auto", "baixa", "media", "alta", "ultra" }, balanco = { "baixo", "normal", "desligado" },
-	reduzir = { false, true }, sons = { false, true }, legendas = { true, false }, voz = { false, true },
+	reduzir = { false, true }, sons = { false, true }, legendas = { true, false }, voz = { false, true }, megafone = { "grave", "aguda" },
 }
 P.CONFIG_NUM = { brilho = { 0, 1, 0.5 }, volume = { 0, 1, 0.8 }, musica = { 0, 1, 0.6 }, sensibilidade = { 0.2, 3, 1 } } -- mínimo, máximo, padrão
 

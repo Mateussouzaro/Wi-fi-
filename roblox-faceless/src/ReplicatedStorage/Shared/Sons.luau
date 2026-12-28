@@ -1,5 +1,5 @@
 -- GERADO pelo build.py a partir de assets/audio/profissionais.json + config/sons.json. NÃO EDITAR.
--- alcance em studs (0 = na cabeça do jogador); vários ids = sorteia sem repetir o anterior (StarterPlayerScripts/Som).
+-- alcance em studs (0 = na cabeça do jogador); vários ids = sorteia sem repetir o anterior (StarterPlayerScripts/Som); trechos = pedaços de um arquivo só, em segundos.
 return {
 	agulha = { ids = { 9125797069, 9118086936 }, vol = 0.5, alcance = 90, laco = false },
 	alarme_carro = { ids = { 9113719289 }, vol = 0.7, alcance = 260, laco = false },
@@ -73,6 +73,31 @@ return {
 	lencol = { ids = { 9113819689, 9113819190, 9113819586, 9113818686 }, vol = 0.35, alcance = 24, laco = false },
 	louca = { ids = { 9114117322, 9114117218, 9114117441 }, vol = 0.4, alcance = 40, laco = false },
 	maquina_escrever = { ids = { 9120299710, 9120299595, 9120299677, 9120300060 }, vol = 0.3, alcance = 0, laco = false },
+	megafone = { ids = { 105527598777860 }, vol = 1, alcance = 260, laco = false, trechos = {
+		pt_grave_alo = { 0.1, 3.957 },
+		pt_grave_aqui = { 4.207, 7.993 },
+		pt_grave_corre = { 8.243, 12.658 },
+		pt_grave_socorro = { 12.908, 16.974 },
+		pt_grave_vem = { 17.224, 21.458 },
+		pt_aguda_alo = { 21.708, 25.278 },
+		pt_aguda_aqui = { 25.528, 29.029 },
+		pt_aguda_corre = { 29.279, 33.214 },
+		pt_aguda_socorro = { 33.464, 37.224 },
+		pt_aguda_vem = { 37.474, 41.329 },
+		en_grave_alo = { 41.579, 45.53 },
+		en_grave_aqui = { 45.78, 49.487 },
+		en_grave_corre = { 49.737, 53.133 },
+		en_grave_socorro = { 53.383, 56.648 },
+		en_grave_vem = { 56.898, 61.492 },
+		en_aguda_alo = { 61.742, 65.54 },
+		en_aguda_aqui = { 65.79, 69.276 },
+		en_aguda_corre = { 69.526, 72.8 },
+		en_aguda_socorro = { 73.05, 76.32 },
+		en_aguda_vem = { 76.57, 80.242 },
+		sirene = { 80.492, 86.292 },
+		liga = { 86.542, 87.962 },
+		desliga = { 88.212, 88.862 },
+	} },
 	menu = { ids = { 1845480542 }, vol = 0.35, alcance = 90, laco = true },
 	metal_longe = { ids = { 9119386913, 9119387133, 9119388194, 9119386733, 9114225758 }, vol = 0.5, alcance = 260, laco = false },
 	monta_carga = { ids = { 9114203836, 9114203832, 9114204001 }, vol = 0.6, alcance = 80, laco = false },

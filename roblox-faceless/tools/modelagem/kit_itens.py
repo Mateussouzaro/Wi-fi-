@@ -31,6 +31,84 @@ def lanterna(p):
     p.tubo("ferro", [(-.05, -.98, .275), (-.06, -1.0, .33), (.06, -1.0, .33), (.05, -.98, .275)], .014, 4)
 
 
+@peca("megafone")
+def megafone(p):
+    """Megafone de emergência do hotel, anos 90: corneta bege com a boca de borracha amassada, corneta de retorno por dentro, corpo vermelho
+    gasto com o emblema, punho de pistola com gatilho, grade do microfone, botão de volume, chave da sirene e luz. Boca em +y."""
+    zc, k = 1.15, math.exp(2.2) - 1
+    c = (0, 0, zc)
+    R = lambda y: .30 + .40 * (math.exp(2.2 * (y - .06) / 1.10) - 1) / k  # raio da corneta em cada altura
+    ys = [.06 + 1.10 * (i / 7) ** .85 for i in range(8)]
+    p.torno("plastico_bege", [(.335, -.06), (.30, -.01)] + [(R(y), y) for y in ys], c, Y, 32)
+    p.torno("borracha", [(R(1.14), 1.14), (.735, 1.150), (.750, 1.185), (.742, 1.232), (.712, 1.250), (.668, 1.215)], c, Y, 32)
+    with p.cor("#A99F88"):
+        p.torno("plastico_bege", [(.668, 1.220)] + [(R(y) - .03, y) for y in ys[:0:-1]] + [(.24, .10)], c, Y, 32)
+    with p.cor("#7C2820"):  # as duas faixas pintadas
+        for a, b in ((.70, .80), (.835, .865)):
+            p.torno("plastico_bege", [(R(a) + .005, a), (R(b) + .005, b), (R(b) - .004, b + .006)], c, Y, 32)
+    # corneta de retorno: copo no meio da boca, preso por três aletas
+    with p.cor("#5F5B52"):
+        p.torno("plastico_bege", [(.20, .11), (.275, .24), (.330, .76), (.345, .785), (.325, .81), (.250, .44), (.150, .38)], c, Y, 18)
+        for g in (30, 150, 270):
+            with p.em(mov(*c), rot(Y, g)):
+                p.caixa("plastico_bege", -.016, .016, .52, .72, .27, R(.52) - .012, .006, "z-")
+    p.torno("ferro", [(.150, .38), (.145, .56), (.095, .69), (0, .735)], c, Y, 12)
+    # corpo
+    with p.cor("#7C2820"):
+        p.torno("plastico_bege", [(.340, -1.01), (.360, -.97), (.360, -.80), (.344, -.785), (.344, -.755), (.360, -.740), (.360, -.17), (.344, -.155), (.344, -.125), (.360, -.110), (.330, -.045)], c, Y, 22)
+    p.torno("borracha", [(0, -1.075), (.212, -1.075), (.236, -1.150), (.275, -1.168), (.325, -1.155), (.347, -1.125), (.347, -1.030), (.330, -1.010)], c, Y, 22)
+    for i in range(7):  # grade do microfone
+        z = -.165 + .055 * i
+        w = math.sqrt(.215 ** 2 - z * z)
+        p.caixa("cromado", -w, w, -1.138, -1.116, zc + z - .011, zc + z + .011, .004, "y+ x- x+")
+    p.caixa("cromado", -.012, .012, -1.142, -1.120, zc - .21, zc + .21, .004, "y+ z- z+")
+    for g in (45, 135, 225, 315):  # parafusos da tampa
+        a = math.radians(g)
+        p.rebite("ferro", (.30 * math.cos(a), -1.150, zc + .30 * math.sin(a)), .022, -Y, 5)
+    # lado de fora e de dentro do corpo: placa de latão com o emblema
+    for s in (-1, 1):
+        with p.em(mov(s * .352, -.46, zc), rot(Z, -90 * s)):
+            p.torno("latao", [(.172, 0), (.172, .016), (.160, .024), (0, .024)], (0, 0, 0), Y, 18)
+            emblema3d(p, "ferro", .118, .024, 0, 3)
+    # volume (lado direito), com a marca do ponteiro, e a escala gravada
+    p.torno("borracha", [(.105, 0), (.105, .055), (.090, .075), (0, .075)], (.340, -.875, zc + .10), X, 14)
+    with p.em(mov(.415, -.875, zc + .10), rot(X, -35)):
+        p.caixa("plastico_bege", -.004, .008, -.012, .012, .02, .085, .003)
+    # chave da sirene e a luz, em cima
+    p.torno("cromado", [(.070, 0), (.070, .022), (.045, .030), (0, .030)], (0, -.50, zc + .350), Z, 12)
+    with p.cor("#B4362A"), p.em(mov(0, -.50, zc + .372), rot(X, 24)):
+        p.torno("plastico_bege", [(.026, 0), (.030, .06), (.034, .10), (.020, .125), (0, .130)], (0, 0, 0), Z, 9)
+    p.torno("cromado", [(.052, 0), (.052, .016), (.036, .024)], (0, -.875, zc + .352), Z, 12)
+    with p.como("LuzLed"):
+        p.torno("luz", [(.036, .016), (.034, .040), (.020, .056), (0, .060)], (0, -.875, zc + .352), Z, 12)
+    # caixa das pilhas e punho de pistola
+    p.caixa("borracha", -.165, .165, -.93, -.13, zc - .425, zc - .30, .035, "z+")
+    for y in (-.86, -.20):
+        p.rebite("ferro", (0, y, zc - .425), .026, -Z, 6)
+    with p.em(mov(0, -.50, zc - .40), rot(X, -13)):
+        p.macia("borracha", -.115, .115, -.165, .165, -.735, .03, .075, .012, 1)
+        for i in range(4):  # lugar dos dedos
+            p.caixa("borracha", -.119, .119, .135, .182, -.665 + .135 * i, -.600 + .135 * i, .020, "y-")
+        p.caixa("ferro", -.098, .098, -.145, .145, -.752, -.725, .010)
+        with p.cor("#7C2820"):
+            p.caixa("plastico_bege", -.052, .052, .130, .245, -.150, .020, .030)
+        p.tubo("borracha", [(0, .150, -.205), (0, .270, -.215), (0, .335, -.130), (0, .325, .020)], .020, 6)
+    # alça de couro: do pé do punho até a argola de trás
+    p.tubo("cromado", [(0, -.985 + .055 * math.cos(a), zc - .395 + .055 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 11)[:-1]], .010, 4, False, True)
+    alca = [(-.66, .10), (-.76, .035), (-.90, .06), (-1.02, .19), (-1.07, .40), (-1.045, .60), (-.99, .72)]
+    p.malha("couro", [[(x, y, z) for x in (-.045, .045)] for y, z in alca], dupla=.014)
+
+    def gasto(P):  # tombos: a boca amassou de um lado e o resto não é mais um círculo perfeito
+        q = P.copy()
+        x, z = P[:, 0], P[:, 2] - zc
+        r, a = np.hypot(x, z), np.arctan2(z, x)
+        m = np.clip((P[:, 1] - .55) / .65, 0, 1) ** 2 * (r > .30)
+        f = 1 - m * (.085 * np.exp(-((a - 2.15) / .30) ** 2) + .012 * np.cos(2 * a + .6) + .012)
+        q[:, 0], q[:, 2] = x * f, zc + z * f
+        return q
+    p.deforma("Fixo", gasto)
+
+
 @peca("bateria")
 def bateria(p):
     """Bateria de lanterna de 6 V com molas de contato."""

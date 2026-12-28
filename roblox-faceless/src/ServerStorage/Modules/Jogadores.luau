@@ -156,7 +156,8 @@ function J.criar(ctx)
 	end
 
 	--- barulho no mundo (raio = até onde ele ouve)
-	function S.ruido(pos, raio, tipo, dur) if raio > 0 then table.insert(S.sons, { pos = pos, raio = raio, tipo = tipo, ate = ctx.agora() + (dur or 0.4) }) end end
+	--- quem = de quem é a voz no megafone (ele ouviu: a pessoa fica sabendo)
+	function S.ruido(pos, raio, tipo, dur, quem) if raio > 0 then table.insert(S.sons, { pos = pos, raio = raio, tipo = tipo, ate = ctx.agora() + (dur or 0.4), quem = quem }) end end
 	function S.ruidos()
 		local agora, t = ctx.agora(), {}
 		for i = #S.sons, 1, -1 do if S.sons[i].ate < agora then table.remove(S.sons, i) else table.insert(t, S.sons[i]) end end
@@ -255,7 +256,10 @@ function J.criar(ctx)
 				if d.bateria <= 0 or not (pode or estado == "escondido") then S.ligar(plr, false) end
 			end
 			if movendo then S.ruido(hrp.Position, d.duto and AU.DUTO or d.correndo and AU.CORRER or (d.agachado and AU.AGACHADO or AU.ANDAR), d.duto and "duto" or d.correndo and "correr" or "andar", 0.3) end
-			if d.voz > 0 and agora <= d.vozAte and hrp and (pode or estado == "escondido") then S.ruido(hrp.Position, Config.VOZ.RAIO[d.voz], "voz", 0.3) end
+			if d.voz > 0 and agora <= d.vozAte and hrp and (pode or estado == "escondido") then
+				local alto = ctx.megafone ~= nil and ctx.megafone(plr)
+				S.ruido(hrp.Position, (alto and Config.MEGAFONE.VOZ or Config.VOZ.RAIO)[d.voz], alto and "megafone" or "voz", 0.3, alto and plr or nil)
+			end
 			if d.olhar and d.lanterna and agora >= (d.proxOlhar or 0) and (not d.olharDito or d.olhar:Dot(d.olharDito) < 0.9995) then -- os colegas veem o feixe virar
 				d.proxOlhar, d.olharDito = agora + 0.2, d.olhar
 				attr(plr, "Olhar", d.olhar)

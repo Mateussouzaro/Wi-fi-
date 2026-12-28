@@ -26,7 +26,7 @@ if not workspace:GetAttribute("ServidorPronto") then workspace:GetAttributeChang
 Estado.modo = workspace:GetAttribute("Modo") or "DEV"
 
 local M = {}
-local modulos = { "Hud", "CameraControle", "Paineis", "Menus", "Entrada", "Mundo", "LuzesCliente", "Som", "MonstroVisual", "Comodos", "PrimeiraPessoa", "Corpos", "Voz", "Eventos", "Fantasma", "PainelAdmin" }
+local modulos = { "Hud", "CameraControle", "Paineis", "Menus", "Entrada", "Mundo", "LuzesCliente", "Som", "MonstroVisual", "Comodos", "PrimeiraPessoa", "Corpos", "Voz", "Eventos", "Fantasma", "PainelAdmin", "Eco", "Megafone", "PainelMicrofone" }
 if Estado.modo == "LOBBY" then table.insert(modulos, "LobbyCliente") end
 for _, nome in ipairs(modulos) do passo("ler/" .. nome, function() M[nome] = require(pasta:WaitForChild(nome)) end) end
 
@@ -52,6 +52,12 @@ passo("eventos", M.Eventos.iniciar)
 passo("susto dos admins", function()
 	M.Fantasma.iniciar()
 	M.PainelAdmin.iniciar()
+end)
+passo("megafone", function()
+	M.Voz.iniciar()
+	M.Eco.iniciar()
+	M.Megafone.iniciar()
+	M.PainelMicrofone.iniciar()
 end)
 if Estado.modo == "LOBBY" then passo("lobby", function() M.LobbyCliente.iniciar() end) end
 
@@ -98,10 +104,12 @@ RunService:BindToRenderStep("FacelessQuadro", Enum.RenderPriority.Camera.Value +
 	if Estado.modo ~= "LOBBY" then
 		rodar("monstro", M.MonstroVisual.passo, dt)
 		rodar("comodos", M.Comodos.passo, dt)
-		rodar("voz", M.Voz.passo)
 	else
 		rodar("lobby", M.LobbyCliente.passo, dt)
 	end
+	rodar("voz", M.Voz.passo)
+	rodar("megafone", M.Megafone.passo)
+	rodar("eco", M.Eco.passo)
 	rodar("corpos", M.Corpos.passo, dt)
 	rodar("som", M.Som.passo, dt, M.LuzesCliente._lista)
 	local C = M.CameraControle

@@ -137,7 +137,24 @@ Config.DIRETOR = {
 	},
 }
 
-Config.VOZ = { HZ = 5, PISO = 0.012, NIVEIS = { 0.03, 0.09, 0.2 }, RAIO = { 12, 26, 42 } } -- só um nível 0-3 sai do aparelho, nunca áudio
+Config.VOZ = { HZ = 5, PISO = 0.012, NIVEIS = { 0.03, 0.09, 0.2 }, RAIO = { 12, 26, 42 }, REPETE = 0.35 } -- só um nível 0-3 sai do aparelho, nunca áudio; REPETE = quem continua falando confirma a cada tantos segundos
+
+-- megafone: grátis e de todos, no saguão e na partida (Shared/MegafoneRegra, Modules/Megafone, cliente Megafone e Eco)
+Config.MEGAFONE = {
+	FRASES = { "alo", "aqui", "corre", "socorro", "vem", "sirene" }, -- na ordem dos botões
+	RAIO = { alo = 90, aqui = 90, corre = 100, socorro = 110, vem = 130, sirene = 170 }, -- até onde ELE ouve cada uma (studs, antes das paredes)
+	VOZ = { 45, 75, 110 }, -- falando no microfone com ele erguido, por nível de volume
+	ESPERA = { FRASE = 2.6, SIRENE = 14, DEPOIS = 2 }, PEDIDOS = 10, -- s entre frases, entre sirenes e a mais depois da sirene; pedidos por segundo
+	BARULHO = 1.2, OUVIU = 20, -- s que o barulho fica no ar; s entre dois avisos de "ele ouviu você"
+	IMITA = { CHANCE = 0.35, ESPERA = 50, ATRASO = { 3, 6 }, DIST = { 34, 240 }, VEL = 0.72 }, -- às vezes ELE repete a frase, mais grave, de onde estiver
+	ALCANCE = 260, MINIMO = 16, -- o som das gravações: some a ALCANCE studs e é cheio até MINIMO
+	-- a voz do microfone: corneta (Hz), ronco, eco (s entre as repetições, quanto volta), quanto dura depois de baixar e o volume por distância
+	ECO = { GRAVE = 480, AGUDO = 3600, TAPADO = 1250, MEDIO = { 1700, 9, 1.2 }, RONCO = 0.38, ATRASO = 0.28, VOLTA = 0.44, MOLHADO = -4, SALA = { 2.4, -11 }, GANHO = 1.5, CAUDA = 4,
+		DIST = { [0] = 1, [14] = 1, [60] = 0.5, [140] = 0.2, [260] = 0 }, LADO = { [0] = 1, [90] = 0.8, [180] = 0.55 },
+		MEU = { VOLUME = 0.6, LIMIAR = -38, RAZAO = 9, ATAQUE = 0.005, SOLTA = 0.3 } }, -- o meu próprio eco: baixo enquanto falo, para o celular não apitar
+	-- na mão esquerda: o meu (studs a partir da câmera, tamanho, graus) e o dos outros (tamanho, folga)
+	MAO = { POS = { -0.72, -0.53, -1.02 }, GUARDADA = { -0.25, -1.2, 0.4 }, TAM = 0.4, GIRO = { 4, -7, 3 }, COLEGA = 0.72, LABIO = 0.14 }, -- LABIO: do bocal à boca de quem fala
+}
 
 -- elevadores do lobby (Shared/Salas): segundos da contagem, da entrada de mais alguém, de sala cheia, do "descer já", da trava e da nova tentativa
 Config.SALAS = { MAX = 4, MIN = 1, CONTAGEM = 30, ENTROU = 10, CHEIA = 5, JA = 3, TRAVA = 25, REPETIR = 8, TENTATIVAS = 3, ESPERA_TENTATIVA = 1.5, REENTRAR = 2, LIMITE_ACOES = 8 }

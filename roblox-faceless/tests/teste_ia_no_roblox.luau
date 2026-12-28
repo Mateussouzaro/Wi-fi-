@@ -164,6 +164,31 @@ parte("rastejar", function()
 	check("as duas portas se encostam", ate(4, function() return folha("manutencao") == 0 and folha("manutencao_s") == 0 end), folha("manutencao") .. " e " .. folha("manutencao_s"))
 end)
 
+parte("megafone", function() -- de graça e perigoso: com ele erguido a voz atravessa o andar, e ELE larga a ronda para ver
+	local Mg, avisos, recebia = H.ctx.megafone, 0, A.recebe
+	A.recebe = function(ev) if type(ev) == "table" and ev.tipo == "megafone_ouviu" then avisos += 1 end end
+	local quarto, canto = Vector3.new(20, 17, -26), Vector3.new(75, 14, -50) -- dentro do 103 e no fim do outro corredor: 60 studs e paredes no meio
+	local function falando(s, teste) -- a pessoa grita no microfone: o aparelho confirma o nível a cada Config.VOZ.REPETE
+		return ate(s, function()
+			J.falar(A, 3)
+			return teste()
+		end)
+	end
+	local function vem() return M.ia.estado == "INVESTIGATE" and M.ia.ponto ~= nil and dist(M.ia.ponto, quarto) < 6 end
+	pessoa(quarto, Vector3.new(0, 0, -1))
+	por(canto, canto - Vector3.new(0, 0, 10))
+	check("gritar sem o megafone não chega até ele", not falando(1.5, vem) and avisos == 0, esta("a %.0f studs", dist(M.pos, quarto)))
+	check("com o megafone erguido, a mesma voz o faz vir", Mg.acao(A, "megafone", true) == true and falando(3, vem), esta(""))
+	check("e quem falou fica sabendo, uma vez só", avisos == 1 and Mg.diag.ouviu == 1, avisos)
+	local de = dist(M.pos, quarto)
+	check("ele anda mesmo até lá", ate(12, function() return dist(M.pos, quarto) < de - 15 end), esta("de %.0f para %.0f studs", de, dist(M.pos, quarto)))
+	por(canto, canto - Vector3.new(0, 0, 10))
+	check("a frase gravada também o chama", Mg.acao(A, "megafone_frase", "vem") == true and ate(3, vem), esta(""))
+	check("quem tem pressa espera a vez", Mg.acao(A, "megafone_frase", "alo") == false and Mg.diag.frases == 1, Mg.diag.frases)
+	Mg.acao(A, "megafone", false)
+	A.recebe = recebia
+end)
+
 parte("imitar", function() -- ele com a cara de um colega, para quem se afastou do grupo
 	local Im = H.ctx.imitacao
 	local desc = Instance.new("HumanoidDescription")
@@ -298,4 +323,4 @@ parte("fim", function()
 	quieto("nenhum erro nem aviso do motor")
 end)
 
-return concluir(40)
+return concluir(46)

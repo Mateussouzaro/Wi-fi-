@@ -1,18 +1,19 @@
--- PrimeiraPessoa: a minha mão com a lanterna e o feixe de luz (Story: FACELESS-SISTEMAS). O braço é cópia do avatar da pessoa (com a manga da
+-- PrimeiraPessoa: a minha mão com a lanterna e o feixe de luz, e a outra com o megafone (Story: FACELESS-SISTEMAS, FACELESS-MEGAFONE). O braço é cópia do avatar da pessoa (com a manga da
 -- roupa); a lanterna é a do kit. A luz sai da lente e mira onde a câmera olha, com um atraso curto que dá peso; pouca bateria faz falhar.
 -- Não escreve na câmera (o dono é CameraControle): roda depois dela e só lê.
-local PP = { forca = 1, sobe = 0 }
+local PP = { forca = 1, sobe = 0, sobeMega = 0, luzMega = function() return 0 end }
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Estado = require(script.Parent:WaitForChild("Estado"))
 local Camera = require(script.Parent:WaitForChild("CameraControle"))
-local M, LT, eu = Config.MAO, Config.LANTERNA, Estado.eu
+local M, MM, LT, eu = Config.MAO, Config.MEGAFONE.MAO, Config.LANTERNA, Estado.eu
 local V3 = Vector3.new
 
 local vm, braco, lanterna, lente -- modelos locais (só este aparelho vê)
 local feixe, luz, halo, poeira
+local bracoE, mega, led -- mão esquerda: o megafone
 local rec, giro, t = 0, nil, 0
 local raio = RaycastParams.new()
 raio.FilterType = Enum.RaycastFilterType.Exclude
@@ -22,24 +23,24 @@ local function limpo(p)
 	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow, p.LocalTransparencyModifier = true, false, false, false, false, 0
 	return p
 end
---- copia a mão e o antebraço do avatar (R15) ou o braço (R6), com a camisa
-local function copiarBraco(ch)
-	local mao = ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm")
+--- copia a mão e o antebraço do avatar (R15) ou o braço (R6), com a camisa; lado = "Right" | "Left"
+local function copiarBraco(ch, lado)
+	local mao = ch:FindFirstChild(lado .. "Hand") or ch:FindFirstChild(lado .. " Arm")
 	if not mao then return nil end
 	local m = Instance.new("Model")
-	m.Name = "Braco"
+	m.Name = lado == "Left" and "BracoEsquerdo" or "Braco"
 	local hum = Instance.new("Humanoid") -- existe só para a camisa aparecer na cópia
 	hum.DisplayDistanceType, hum.HealthDisplayType = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff
 	hum.RequiresNeck, hum.BreakJointsOnDeath, hum.EvaluateStateMachine, hum.PlatformStand = false, false, false, true
 	hum.Parent = m
 	for _, c in ipairs(ch:GetChildren()) do if c:IsA("Shirt") or c:IsA("BodyColors") then c:Clone().Parent = m end end
 	local h = mao:Clone()
-	local ante = ch:FindFirstChild("RightLowerArm")
+	local ante = ch:FindFirstChild(lado .. "LowerArm")
 	if ante then
 		local a = ante:Clone()
-		local j, k = h:FindFirstChild("RightWristRigAttachment"), a:FindFirstChild("RightWristRigAttachment")
+		local j, k = h:FindFirstChild(lado .. "WristRigAttachment"), a:FindFirstChild(lado .. "WristRigAttachment")
 		h.CFrame = CFrame.new()
-		a.CFrame = (j and j.CFrame or CFrame.new(0, h.Size.Y / 2, 0)) * CFrame.Angles(math.rad(M.DOBRA[1]), 0, -math.rad(M.DOBRA[2])) * CFrame.new(0, -a.Size.Y * M.DOBRA[3], 0) * (k and k.CFrame:Inverse() or CFrame.new(0, a.Size.Y / 2, 0))
+		a.CFrame = (j and j.CFrame or CFrame.new(0, h.Size.Y / 2, 0)) * CFrame.Angles(math.rad(M.DOBRA[1]), 0, math.rad(M.DOBRA[2]) * (lado == "Left" and 1 or -1)) * CFrame.new(0, -a.Size.Y * M.DOBRA[3], 0) * (k and k.CFrame:Inverse() or CFrame.new(0, a.Size.Y / 2, 0))
 		limpo(a).Parent = m
 	else
 		h.CFrame = CFrame.new()
@@ -66,6 +67,17 @@ local function montar()
 			end
 		end
 		lanterna.Parent = vm
+	end
+	molde = moldes and moldes:FindFirstChild("Megafone")
+	if molde then
+		mega = molde:Clone()
+		mega:ScaleTo(MM.TAM)
+		for _, p in ipairs(mega:GetDescendants()) do
+			if p:IsA("BasePart") then
+				p.CastShadow = false
+				if p.Name:sub(1, 6) == "LuzLed" then led = p end
+			end
+		end
 	end
 	feixe = Instance.new("Part")
 	feixe.Name, feixe.Size, feixe.Transparency = "FeixeLocal", V3(0.1, 0.1, 0.1), 1
@@ -94,13 +106,12 @@ end
 --- o avatar chegou ou trocou de roupa: refaz o braço
 function PP.vestir()
 	local ch = eu.Character
-	if braco then
-		braco:Destroy()
-		braco = nil
-	end
+	for _, b in ipairs({ braco or false, bracoE or false }) do if b then b:Destroy() end end
+	braco, bracoE = nil, nil
 	if ch then
-		braco = copiarBraco(ch)
+		braco, bracoE = copiarBraco(ch, "Right"), copiarBraco(ch, "Left")
 		if braco then braco.Parent = vm end
+		if bracoE and mega and mega.Parent then bracoE.Parent = vm end
 	end
 end
 
@@ -112,6 +123,12 @@ function PP.falha(bateria, tempo, reduzir)
 	local r = (math.sin(tempo * 13.1) + math.sin(tempo * 7.7 + 1.3) + math.sin(tempo * 29.3)) / 3
 	if r > 0.95 - 0.75 * fraco then return 0.12 end
 	return 1 - 0.35 * fraco
+end
+
+--- a cor da luzinha do megafone: vermelha parada, verde-clara enquanto sai voz. forca = 0 a 1
+function PP.acenderLed(p, forca)
+	p.Material = Enum.Material.Neon
+	p.Color = Color3.fromRGB(150, 24, 18):Lerp(Color3.fromRGB(150, 255, 120), math.clamp(forca, 0, 1))
 end
 
 local ultimaLigada = false
@@ -127,7 +144,9 @@ function PP.passo(dt)
 		if PP.aoTrocar then PP.aoTrocar(ligada) end
 	end
 	PP.sobe = PP.sobe + ((mostra and ligada and 1 or 0) - PP.sobe) * math.min(1, dt * M.SOBE)
-	if not mostra and PP.sobe < 0.02 then
+	local fala = Estado.meu("Megafone", false) == true
+	PP.sobeMega = PP.sobeMega + ((mostra and fala and 1 or 0) - PP.sobeMega) * math.min(1, dt * M.SOBE)
+	if not mostra and PP.sobe < 0.02 and PP.sobeMega < 0.02 then
 		if vm.Parent then vm.Parent = nil end
 		luz.Enabled, halo.Enabled, poeira.Enabled = false, false, false
 		return
@@ -150,6 +169,23 @@ function PP.passo(dt)
 	local base = cf * atraso * CFrame.new(pos) * CFrame.Angles(rec * 0.55 - s * 0.7 - corre * 0.12, 0.05 + rec * 0.15, corre * 0.12)
 	if lanterna then lanterna:PivotTo(base * CFrame.new(0, -0.08, -0.15)) end
 	if braco then braco:PivotTo(base * CFrame.new(0.02, -0.05, 0.1) * CFrame.Angles(math.rad(90), 0, 0)) end
+	-- a outra mão: o megafone sobe do lado esquerdo e treme um pouco com a voz
+	if mega then
+		local sobeM = PP.sobeMega > 0.02
+		if (mega.Parent ~= nil) ~= sobeM then
+			mega.Parent = sobeM and vm or nil
+			if bracoE then bracoE.Parent = sobeM and vm or nil end
+		end
+		if sobeM then
+			local x, G, forca = 1 - PP.sobeMega, MM.GIRO, PP.luzMega(eu)
+			local treme = forca * 0.004
+			local onde = V3(MM.POS[1] - bob.X * 1.4 + MM.GUARDADA[1] * x + math.sin(t * 71) * treme, MM.POS[2] + bob.Y * 1.2 + MM.GUARDADA[2] * x - rec * 0.1 - corre * 0.05 + math.sin(t * 93) * treme, MM.POS[3] + MM.GUARDADA[3] * x + rec * 0.6)
+			local b = cf * atraso * CFrame.new(onde) * CFrame.Angles(math.rad(G[1]) + rec * 0.3 - x * 0.6, math.rad(G[2]), math.rad(G[3]) - corre * 0.1)
+			mega:PivotTo(b * CFrame.new(0, -0.45 * MM.TAM, -0.5 * MM.TAM)) -- o cabo fica na palma
+			if bracoE then bracoE:PivotTo(b * CFrame.new(0, 0, -0.1) * CFrame.Angles(math.rad(90), 0, 0)) end
+			if led then PP.acenderLed(led, forca) end
+		end
+	end
 	-- a luz mira no ponto que a câmera olha
 	local origem = (base * CFrame.new(-0.1, 0.12, -0.7)).Position
 	local alvo = cf.Position + cf.LookVector * math.max(3, d)
@@ -177,6 +213,6 @@ function PP.iniciar()
 	eu.CharacterAppearanceLoaded:Connect(function() task.delay(0.2, PP.vestir) end)
 	RunService:BindToRenderStep("FacelessMao", Enum.RenderPriority.Camera.Value + 2, PP.passo)
 end
-PP._partes = function() return { vm = vm, braco = braco, lanterna = lanterna, luz = luz, feixe = feixe } end
+PP._partes = function() return { vm = vm, braco = braco, lanterna = lanterna, luz = luz, feixe = feixe, mega = mega, bracoE = bracoE, led = led } end
 
 return PP

@@ -101,6 +101,18 @@ parte("salas", function()
 	quieto("nenhum erro nem aviso além da descida que o teste recusa", "teleporte recusado (de mentira)")
 end)
 
+parte("megafone", function() -- de graça também no saguão
+	local Mg, molde = H.ctx.megafone, RS.Moldes:FindFirstChild("Megafone")
+	local malhas, led = 0, molde and molde:FindFirstChild("LuzLed", true)
+	for _, x in ipairs(molde and molde:GetDescendants() or {}) do if x:IsA("MeshPart") and x.MeshId ~= "" then malhas += 1 end end
+	check("o modelo do megafone vai para todo aparelho", malhas >= 6 and led ~= nil and led:IsA("BasePart"), malhas .. " malhas")
+	check("qualquer um ergue e fala, sem comprar nada", Mg.acao(falsos[1], "megafone", true) == true and Mg.acao(falsos[1], "megafone_frase", "alo") == true)
+	local ev = L.enviados[falsos[2]] or {}
+	check("e os outros recebem a frase, com a voz escolhida", ev.tipo == "megafone" and ev.quem == 1 and ev.frase == "alo" and ev.voz == "grave", tostring(ev.tipo) .. " " .. tostring(ev.voz))
+	Mg.acao(falsos[1], "megafone", false)
+	quieto("megafone no saguão sem erro nem aviso")
+end)
+
 parte("admin", function() -- no saguão o corpo dele só vem quando entra um admin
 	local A = H.ctx.admin
 	check("sem admin, o corpo dele não é carregado", RS.Moldes:FindFirstChild("Monstro") == nil)
@@ -111,4 +123,4 @@ parte("admin", function() -- no saguão o corpo dele só vem quando entra um adm
 	quieto("susto no saguão sem erro nem aviso")
 end)
 
-return concluir(28)
+return concluir(32)

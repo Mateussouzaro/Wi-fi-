@@ -8,19 +8,31 @@ local C = Config.CAMERA
 
 -- HUD: nada se encosta e tudo cabe, em celulares pequenos, médios, com recorte, tablets e PC --------------------------------
 local TELAS = { { 568, 320 }, { 640, 360 }, { 667, 375 }, { 712, 360 }, { 800, 360 }, { 844, 390 }, { 915, 412 }, { 1024, 768 }, { 1180, 820 }, { 1366, 1024 } }
-local PECAS = { "etiqueta", "menu", "equipe", "usar", "correr", "agachar", "lanterna", "bateria", "pulo", "sinais" }
+local PECAS = { "etiqueta", "menu", "equipe", "usar", "correr", "agachar", "lanterna", "bateria", "pulo", "sinais", "megafone", "microfone" }
+local N = #PECAS
+--- frases do megafone: cabem, não se encostam, e só a lista de colegas (que sai da tela) fica embaixo delas
+local function frases(r, W, H, nome, usarPorCima)
+	check(#r.frases == #Config.MEGAFONE.FRASES, nome .. ": um botão para cada frase")
+	for i, f in ipairs(r.frases) do
+		check(f.x >= 0 and f.y >= 0 and f.x + f.w <= W and f.w >= 46 and f.h >= 28, nome .. ": frase " .. i .. " dentro da tela e do tamanho de um dedo (" .. math.floor(f.w) .. "x" .. math.floor(f.h) .. ")")
+		for _, a in ipairs({ "etiqueta", "mostrador", "menu", "microfone", "megafone", "susto", "correr", "agachar", "lanterna", "bateria", "sinais", "legenda" }) do check(not r[a] or not Toque.encosta(f, r[a], 2), nome .. ": frase " .. i .. " não encosta em " .. a) end
+		check(f.sob == Toque.encosta(f, r.usar, 2) and (not f.sob or (usarPorCima and i > 3)), nome .. ": frase " .. i .. " longe do botão de usar, ou avisada de que ele passa por cima")
+		for j = i + 1, #r.frases do check(not Toque.encosta(f, r.frases[j], 2), nome .. ": frase " .. i .. " e " .. j) end
+	end
+end
 for _, t in ipairs(TELAS) do for _, admin in ipairs({ false, true }) do
 	local W, H = t[1], t[2] - 58
 	local r = Toque.montar(W, H, true, admin)
 	local nome = t[1] .. "x" .. t[2] .. (admin and " (admin)" or "")
-	PECAS[11] = admin and "susto" or nil
+	PECAS[N + 1] = admin and "susto" or nil
 	check((r.susto ~= nil) == admin, nome .. ": o botão de susto só existe para admins")
 	for i, a in ipairs(PECAS) do
 		local p = r[a]
 		check(p.x >= 0 and p.y >= 0 and p.x + p.w <= W + 0.01 and p.y + p.h <= H + 0.01 and p.w > 0 and p.h > 0, nome .. ": " .. a .. " dentro da tela")
 		for j = i + 1, #PECAS do check(not Toque.encosta(p, r[PECAS[j]], 3), nome .. ": " .. a .. " não encosta em " .. PECAS[j]) end
 	end
-	for _, b in ipairs({ "correr", "agachar", "lanterna", "bateria", "usar" }) do
+	frases(r, W, H, nome, t[2] <= 320)
+	for _, b in ipairs({ "correr", "agachar", "lanterna", "bateria", "usar", "megafone" }) do
 		check(r[b].h >= 44 and r[b].w >= 48 and not Toque.encosta(r[b], r.analogico), nome .. ": " .. b .. " é grande e longe do analógico")
 	end
 	check(r.sinais.w >= 90 and r.legenda.w >= 220 and not Toque.encosta(r.legenda, r.sinais) and not Toque.encosta(r.legenda, r.usar, 3) and not Toque.encosta(r.legenda, r.lanterna, 3), nome .. ": legenda legível e livre")
@@ -33,10 +45,12 @@ for _, t in ipairs(TELAS) do for _, admin in ipairs({ false, true }) do
 	Toque.linhas(r, 1)
 	check(near(r.etiqueta.h, h) and near(r.avisos.y, y), nome .. ": a etiqueta volta à altura normal")
 end end
-for _, t in ipairs({ { 1280, 720 }, { 1920, 1080 }, { 1366, 768 } }) do
-	local r = Toque.montar(t[1], t[2] - 58, false)
+for _, t in ipairs({ { 1280, 720 }, { 1920, 1080 }, { 1366, 768 } }) do for _, admin in ipairs({ false, true }) do
+	local r = Toque.montar(t[1], t[2] - 58, false, admin)
+	frases(r, t[1], t[2] - 58, t[1] .. (admin and " PC (admin)" or " PC"))
+	check(not Toque.encosta(r.megafone, r.microfone, 3) and not Toque.encosta(r.megafone, r.equipe, 3) and not Toque.encosta(r.microfone, r.menu, 3) and (not admin or not Toque.encosta(r.microfone, r.susto, 3)), t[1] .. ": fila do alto sem se encostar")
 	check(r.correr == nil and not Toque.encosta(r.usar, r.legenda, 4) and not Toque.encosta(r.legenda, r.sinais) and r.usar.y > (t[2] - 58) / 2 + 20, t[1] .. ": PC sem botões de toque e com o centro livre")
-end
+end end
 
 -- câmera: quem manda e efeitos que nunca acumulam -------------------------------------------------------------------------
 check(Cam.decidir({ cena = true, estado = "vivo" }) == "cena" and Cam.decidir({ estado = "vivo", escondido = true }) == "esconderijo" and Cam.decidir({ estado = "caido" }) == "caido"

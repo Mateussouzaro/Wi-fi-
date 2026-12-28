@@ -115,14 +115,19 @@ function Som.tocar(nome, o)
 	s.SoundId = "rbxassetid://" .. string.format("%.0f", sortear(nome, d))
 	s.Looped = o.laco == true or (o.laco == nil and d.laco)
 	s.SoundGroup = grupos[o.grupo or grupoDe(nome)]
-	local vel = (o.vel or 1) * (1 + (rng:NextNumber() * 2 - 1) * (d.laco and 0 or K.VARIA))
+	local trecho = o.trecho and d.trechos and d.trechos[o.trecho] -- um pedaço de um arquivo com várias gravações
+	local vel = (o.vel or 1) * (1 + (rng:NextNumber() * 2 - 1) * ((d.laco or trecho) and 0 or K.VARIA))
 	s.PlaybackSpeed = vel
-	local h = { nome = nome, som = s, pos = o.pos, pai = o.pai, vol = d.vol * (o.vol or 1), ganho = o.entra and 0 or 1, quer = 1, taxa = o.entra and 1 / o.entra or 4, desde = os.clock(), dur = o.dur, criatura = grupoDe(nome) == "Criatura", laco = s.Looped, em3d = em3d ~= nil and em3d ~= false }
+	if trecho then
+		s.PlaybackRegionsEnabled, s.PlaybackRegion = true, NumberRange.new(trecho[1], trecho[2])
+		o.dur = (trecho[2] - trecho[1]) / vel + 0.1
+	end
+	local h = { nome = nome, som = s, pos = o.pos, pai = o.pai, vol = d.vol * (o.vol or 1), ganho = o.entra and 0 or 1, quer = 1, taxa = o.entra and 1 / o.entra or 4, desde = os.clock(), dur = o.dur, criatura = grupoDe(nome) == "Criatura", laco = s.Looped, em3d = em3d ~= nil and em3d ~= false, espera = trecho ~= nil, criado = os.clock() }
 	if o.ate and o.pos then h.leva = { de = o.pos, ate = o.ate, s = o.dur or 1 } end -- o som vai andando até lá
 	if ALTOS[nome] and (Estado.config.sons or Estado.config.reduzir) then h.vol = h.vol * K.REDUZIDO.SUSTO end
 	s.Volume = h.vol * h.ganho
 	if em3d then
-		s.RollOffMode, s.RollOffMinDistance, s.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, K.MIN_DIST, alcance
+		s.RollOffMode, s.RollOffMinDistance, s.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, o.minimo or K.MIN_DIST, alcance
 		if o.pai then s.Parent = o.pai else
 			h.ponto = Instance.new("Attachment")
 			h.ponto.Name = "Som"
@@ -382,6 +387,7 @@ function Som.passo(dt, luzes)
 	for h in pairs(tocando) do
 		n = n + 1
 		local s = h.som
+		if h.espera and s.TimeLength == 0 and agora - h.criado < 8 then h.desde = agora end -- trecho: o tempo só corre depois que o arquivo chegou
 		if h.dur and agora - h.desde > h.dur and not h.morre then Som.parar(h, 0.4) end
 		if h.leva and h.ponto then h.ponto.WorldPosition = h.leva.de:Lerp(h.leva.ate, math.min(1, (agora - h.desde) / h.leva.s)) end
 		if h.ganho ~= h.quer then
@@ -417,7 +423,7 @@ function Som.iniciar()
 	-- os que não podem atrasar já ficam na memória
 	task.spawn(function()
 		local l = {}
-		for _, n in ipairs({ "susto_forte", "susto_leve", "ele_grito", "ele_pega", "ele_abre", "ele_estalo", "perseguicao", "porta_abre", "apagao" }) do
+		for _, n in ipairs({ "susto_forte", "susto_leve", "ele_grito", "ele_pega", "ele_abre", "ele_estalo", "perseguicao", "porta_abre", "apagao", "megafone" }) do
 			for _, id in ipairs(Sons[n].ids) do
 				local s = Instance.new("Sound")
 				s.SoundId = "rbxassetid://" .. string.format("%.0f", id)

@@ -30,17 +30,35 @@ function T.montar(W, H, toque, admin)
 		r.agachar = quadrado(cx + 4, jy - 43 * e, 66 * e)
 		r.lanterna = quadrado(cx + 4 - 76 * e, jy - 43 * e, 66 * e)
 		r.bateria = quadrado(cx + 4 - 145 * e, jy - 33 * e, 52 * e)
+		r.megafone = quadrado(jx - 114 * e, jy + 21 * e, 48 * e)
 		local dir, baixo = r.agachar.x + r.agachar.w, r.agachar.y - 10 * e
 		local alto = math.min(56 * e, baixo - 40)
 		r.usar = { x = dir - 212 * e, y = baixo - alto, w = 212 * e, h = alto }
-		meioX0, meioX1 = W * 0.4 + 8, r.bateria.x - 10
+		meioX0, meioX1 = W * 0.4 + 8, math.min(r.bateria.x, r.megafone.x) - 8
 	else
 		r.usar = { x = W / 2 - 135 * k, y = H * 0.66, w = 270 * k, h = 52 * k }
 	end
 	local lw = 132 * k
-	if admin then r.susto = { x = r.menu.x - 8 * k - r.menu.w, y = 4, w = r.menu.w, h = r.menu.h } end
-	r.equipe = { x = (r.susto or r.menu).x - 8 - lw, y = 4, w = lw, h = 3 * T.LINHA_EQUIPE * k }
+	local topo = r.menu -- fila de botões do alto, da direita para a esquerda: menu, susto, microfone e (sem toque) megafone
+	local function aoLado()
+		topo = { x = topo.x - 8 * k - r.menu.w, y = 4, w = r.menu.w, h = r.menu.h }
+		return topo
+	end
+	if admin then r.susto = aoLado() end
+	r.microfone = aoLado()
+	if not toque then r.megafone = aoLado() end
+	r.equipe = { x = topo.x - 8 - lw, y = 4, w = lw, h = 3 * T.LINHA_EQUIPE * k }
 	if toque then r.equipe.h = math.min(r.equipe.h, r.usar.y - 8) end
+	-- frases do megafone, só com ele erguido (a lista de colegas sai): duas fileiras de três entre a etiqueta e os botões do alto, abaixo do mostrador;
+	-- sob = nos celulares muito baixos o botão de usar passa por cima desta: ela some enquanto ele estiver na tela
+	local x0, x1, y0 = r.etiqueta.x + r.etiqueta.w + 8 * k, topo.x - 8 * k, math.max(4, r.mostrador.y + r.mostrador.h + 4)
+	local fw, fh = (x1 - x0 - 8) / 3, math.clamp(toque and (r.usar.y - y0 - 12) / 2 or 32 * k, 28, 36 * k)
+	r.frases = {}
+	for i = 0, 5 do
+		local f = { x = x0 + (i % 3) * (fw + 4), y = y0 + math.floor(i / 3) * (fh + 4), w = fw, h = fh }
+		f.sob = T.encosta(f, r.usar, 2)
+		r.frases[i + 1] = f
+	end
 	r.sinais = { x = meioX0, y = H - 8 - 30 * k, w = meioX1 - meioX0, h = 30 * k }
 	local lx0 = toque and W * 0.18 or W / 2 - 300 * k
 	local lx1 = toque and meioX1 or W / 2 + 300 * k

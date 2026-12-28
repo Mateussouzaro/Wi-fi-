@@ -146,7 +146,7 @@ function Menus.confirmarSaida()
 end
 
 ------------------------------------------------------------------------------------------------------------------- configurações
-local LINHAS = { "idioma", "qualidade", "brilho", "balanco", "reduzir", "sons", "legendas", "volume", "musica", "sensibilidade", "voz" }
+local LINHAS = { "idioma", "qualidade", "brilho", "balanco", "reduzir", "sons", "legendas", "volume", "musica", "sensibilidade", "voz", "megafone" }
 local function rotulo(chave, v)
 	if type(v) == "boolean" then return L(v and "sim" or "nao") end
 	return L("op_" .. v)

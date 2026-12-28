@@ -52,6 +52,7 @@ workspace.CurrentCamera = cam
 local EU = trocar(dados, { UserId = 1, Name = "Bia", DisplayName = "Bia", LocaleId = "pt-br", CharacterAdded = sinal(), CharacterAppearanceLoaded = sinal(), CameraMode = Enum.CameraMode.Classic,
 	CameraMinZoomDistance = 0.5, CameraMaxZoomDistance = 128, PlayerGui = PG }, { "Character" })
 local pessoas = { EU }
+local pastas = { dados } -- o objeto de verdade por trás de cada pessoa
 local Evento, Resumo, pedidos = sinal(), sinal(), {}
 local REMOTOS = { Acao = { FireServer = function(_, nome, v) table.insert(pedidos, { nome, v }) end }, Olhar = { FireServer = nada }, Evento = { OnClientEvent = Evento }, Estado = { OnClientEvent = Resumo } }
 function REMOTOS:FindFirstChild(n) return self[n] end
@@ -163,6 +164,7 @@ parte("servidor", function()
 	T:Invoke("falso", 2, Vector3.new(3, 3, 44))
 	local d2 = Instance.new("Folder")
 	d2.Parent = workspace
+	pastas[2] = d2
 	local r2 = rig:Clone()
 	r2.Name = "Caio"
 	r2:PivotTo(CFrame.new(4, 3, 36))
@@ -735,6 +737,74 @@ parte("corpos", function() -- as poses de quem joga, somadas às juntas de verda
 	limpo("poses das pessoas")
 end)
 
+parte("megafone", function() -- o modelo na mão, a corrente da voz ligada no motor de verdade (sem ninguém falando) e os botões
+	local Eco, Voz, PP, Corpos, Hud, Som = CLI("Eco"), CLI("Voz"), CLI("PrimeiraPessoa"), CLI("Corpos"), CLI("Hud"), CLI("Som")
+	local MM, caio = Config.MEGAFONE.MAO, pessoas[2]
+	local passo = H.ctx.monstro.passo
+	H.ctx.monstro.passo = function() end
+	-- o colega ergue: a mão esquerda no cabo quando o bocal está na boca
+	caio:SetAttribute("Lanterna", true)
+	caio:SetAttribute("Megafone", true)
+	jogar(1.4)
+	local m = caio.Character
+	local q = dobrado(m)
+	local cab, mao = q.Head, q.LeftHand
+	local labio = cab * Vector3.new(0, -0.2 * m.Head.Size.Y, -0.5 * m.Head.Size.Z) + cab.LookVector * MM.LABIO
+	local cabo = labio + cab.LookVector * (1.17 - 0.5) * MM.COLEGA - Vector3.new(0, (1.15 - 0.45) * MM.COLEGA, 0)
+	local d = (mao * Vector3.new(0, -0.35 * m.LeftHand.Size.Y, 0) - cabo).Magnitude
+	local dele = cam:FindFirstChild("MegafoneLocal")
+	local bocal = dele and dele:GetPivot() * Vector3.new(0, 1.15 * MM.COLEGA, 1.17 * MM.COLEGA)
+	local boca = (m.Head.CFrame * CFrame.new(0, -0.2 * m.Head.Size.Y, -0.5 * m.Head.Size.Z)).Position
+	check("o colega leva o megafone à boca, com a mão no cabo", dele ~= nil and #dele:GetChildren() >= 8 and (bocal - boca).Magnitude < 0.3 and d < 0.6, string.format("bocal a %.2f dos lábios, mão a %.2f do cabo", bocal and (bocal - boca).Magnitude or -1, d))
+	-- o meu, em primeira pessoa: inteiro no canto de baixo à esquerda, sem tapar o meio da tela
+	EU:SetAttribute("Megafone", true)
+	jogar(1.2)
+	local eu = PP._partes()
+	local x0, x1, y0, y1, perto = math.huge, -math.huge, math.huge, -math.huge, math.huge
+	for _, p in ipairs(eu.mega and eu.mega:GetDescendants() or {}) do
+		if p:IsA("BasePart") then
+			for i = 0, 7 do
+				local c = cam.CFrame:PointToObjectSpace(p.CFrame * (p.Size / 2 * Vector3.new(i % 2 * 2 - 1, math.floor(i / 2) % 2 * 2 - 1, math.floor(i / 4) * 2 - 1)))
+				local f = math.tan(math.rad(cam.FieldOfView / 2)) * math.max(0.05, -c.Z)
+				perto = math.min(perto, -c.Z)
+				x0, x1, y0, y1 = math.min(x0, c.X / f / (800 / 360)), math.max(x1, c.X / f / (800 / 360)), math.min(y0, c.Y / f), math.max(y1, c.Y / f)
+			end
+		end
+	end
+	check("o meu fica no canto, sem tapar o meio", eu.mega ~= nil and eu.mega.Parent == eu.vm and x1 < -0.08 and x1 > -0.6 and y1 < 0.05 and y1 > -0.75 and eu.bracoE ~= nil and eu.bracoE.Parent == eu.vm, string.format("de %.2f a %.2f na largura e até %.2f na altura; a peça mais próxima a %.2f", x0, x1, y1, perto))
+	-- a voz: microfones de verdade (sem ninguém falando), a corrente inteira ligada
+	local mic, dele2 = Instance.new("AudioDeviceInput"), Instance.new("AudioDeviceInput")
+	mic.Parent, dele2.Parent = pastas[1], pastas[2]
+	jogar(0.6)
+	check("o microfone é visto e o botão sabe que ele está fechado", Voz.como == "fechado" and mic:FindFirstChild("OuvidoDele") ~= nil, Voz.como)
+	local pasta = game:GetService("SoundService"):FindFirstChild("MegafoneLocal")
+	local soltos, fios = {}, 0
+	for _, w in ipairs(pasta and pasta:GetDescendants() or {}) do
+		if w:IsA("Wire") then
+			fios += 1
+			if not w.Connected then table.insert(soltos, tostring(w.SourceInstance) .. ">" .. tostring(w.TargetInstance)) end
+		end
+	end
+	check("a corrente do eco: todo fio ligado no motor", Eco._vozes[EU] ~= nil and Eco._vozes[caio] ~= nil and Eco._vozes[caio].emissor.Parent == m.Head.BocaDoMegafone and fios >= 20 and #soltos == 0, fios .. " fios; soltos: " .. table.concat(soltos, ", "))
+	EU:SetAttribute("Megafone", nil)
+	caio:SetAttribute("Megafone", nil)
+	mic:Destroy()
+	dele2:Destroy()
+	jogar(Config.MEGAFONE.ECO.CAUDA + 0.6)
+	check("baixou: a corrente é desmontada e os modelos somem", next(Eco._vozes) == nil and cam:FindFirstChild("MegafoneLocal") == nil and eu.mega.Parent == nil)
+	-- pedido, regra e recado de verdade: a frase vai ao servidor e volta para todos
+	local Mg = H.ctx.megafone
+	Mg.acao(f1, "megafone", true)
+	Mg.acao(f1, "megafone_frase", "alo")
+	jogar(0.3)
+	local boca2 = EU.Character.Head:FindFirstChild("BocaDoMegafone")
+	local som = boca2 and boca2:FindFirstChild("megafone")
+	check("a frase volta do servidor e sai do megafone, só o pedaço dela", Mg.diag.frases >= 1 and som ~= nil and som.PlaybackRegionsEnabled and som.PlaybackRegion.Max - som.PlaybackRegion.Min > 2, som and tostring(som.PlaybackRegion))
+	Mg.acao(f1, "megafone", false)
+	H.ctx.monstro.passo = passo
+	limpo("megafone no aparelho")
+end)
+
 parte("telas", function()
 	local Estado, Hud, Paineis, Menus = CLI("Estado"), CLI("Hud"), CLI("Paineis"), CLI("Menus")
 	local Textos = require(Shared.Textos)
@@ -755,6 +825,9 @@ parte("telas", function()
 		tela("teclado", function() Paineis.teclado() Paineis.tecla("Three") end, "teclado")
 		for i = 1, 3 do tela("fita" .. i, function() Paineis.fita({ i = i, dur = 9, valor = ({ 3, 7, 3 })[i], n = 2 }) end, "fita") end
 		for _, id in ipairs(Textos.DOCS) do tela(id, function() Paineis.documento(id) end, "documento") end
+		tela("microfone", function() CLI("PainelMicrofone").abrir() end, "microfone")
+		tela("frases do megafone", function() Hud.megafone(true, { 0, 1, 2, 0, 0, 13 }) Hud.microfone("ligado", 2) end)
+		Hud.megafone(false)
 		tela("pausa", function() Menus.pausa() end, "pausa")
 		tela("config", function() Menus.config() end, "config")
 		tela("ajuda", function() Menus.ajuda() end, "ajuda")
@@ -966,4 +1039,4 @@ parte("fuga", function()
 	check("servidor sem erro", #d.erros == 0, d.erros[1])
 end)
 
-return concluir(85)
+return concluir(92)

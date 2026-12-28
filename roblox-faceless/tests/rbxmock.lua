@@ -943,6 +943,26 @@ VALID.SoundGroup = set(COMMON .. "Volume")
 VALID.BloomEffect = set(COMMON .. "Intensity Size Threshold Enabled")
 VALID.Atmosphere = set(COMMON .. "Density Offset Color Decay Glare Haze")
 VALID.AudioAnalyzer = set(COMMON .. "SpectrumEnabled WindowSize")
+-- voz do microfone (Eco, Voz): cada classe só aceita o que o API-Dump lista; Active do microfone é só leitura (o Roblox liga)
+VALID.AudioDeviceInput = set(COMMON .. "Player Muted Volume AccessType")
+VALID.AudioDeviceOutput = set(COMMON .. "Player")
+VALID.AudioFilter = set(COMMON .. "FilterType Frequency Q Gain Bypass")
+VALID.AudioDistortion = set(COMMON .. "Level Bypass")
+VALID.AudioFader = set(COMMON .. "Volume Bypass")
+VALID.AudioEcho = set(COMMON .. "DelayTime Feedback WetLevel DryLevel RampTime Bypass")
+VALID.AudioReverb = set(COMMON .. "DecayRatio DecayTime Density Diffusion DryLevel EarlyDelayTime HighCutFrequency LateDelayTime LowShelfFrequency LowShelfGain ReferenceFrequency WetLevel Bypass")
+VALID.AudioCompressor = set(COMMON .. "Attack MakeupGain Ratio Release Threshold Bypass")
+VALID.AudioEmitter = set(COMMON .. "AudioInteractionGroup SimulationFidelity AcousticSimulationEnabled")
+VALID.AudioListener = set(COMMON .. "AudioInteractionGroup SimulationFidelity AcousticSimulationEnabled")
+local function curva(nome, fim)
+	Inst["Set" .. nome .. "Attenuation"] = function(o, c)
+		if o.ClassName ~= "AudioEmitter" and o.ClassName ~= "AudioListener" then error("Set" .. nome .. "Attenuation is not a valid member of " .. o.ClassName, 2) end
+		for d, v in pairs(c) do if type(d) ~= "number" or type(v) ~= "number" or d < 0 or d > fim or v < 0 or v > 1 then error("curva inválida: " .. tostring(d) .. " = " .. tostring(v), 2) end end
+		rawget(o, "_p")["_" .. nome] = c
+	end
+end
+curva("Distance", math.huge)
+curva("Angle", 180)
 VALID.Wire = set(COMMON .. "SourceInstance TargetInstance SourceName TargetName")
 VALID.CanvasGroup = set(GUI .. "GroupColor3 GroupTransparency")
 local TAG_ADD, TAG_DEL = {}, {}
@@ -1007,7 +1027,7 @@ function Inst.GetInstanceRemovedSignal(_, t) return sinalTag(TAG_DEL, t) end
 for _, k in ipairs({ "TouchTap", "MenuClosed", "CharacterRemoving", "SelectionGained", "Loaded", "Idled", "PlaybackLoudnessChanged" }) do EVENTS[k] = true end
 for w in string.gmatch("LocaleId MembershipType ReplicationFocus DevComputerMovementMode DevTouchMovementMode", "%S+") do VALID.Player[w] = true end
 VALID.Camera.Focus = true
-for w in string.gmatch("Volume Playing EmitterSize PlaybackRegionsEnabled PlayOnRemove TimeLength IsLoaded PlaybackLoudness AudioContent", "%S+") do VALID.Sound[w] = true end
+for w in string.gmatch("Volume Playing EmitterSize PlaybackRegionsEnabled PlaybackRegion PlayOnRemove TimeLength IsLoaded PlaybackLoudness AudioContent", "%S+") do VALID.Sound[w] = true end
 VALID.CompressorSoundEffect = set(COMMON .. "Attack GainMakeup Ratio Release SideChain Threshold Enabled Priority")
 VALID.PitchShiftSoundEffect = set(COMMON .. "Octave Enabled Priority")
 VALID.TextButton.Modal, VALID.UIStroke.ZIndex, VALID.UIStroke.StrokeSizingMode, VALID.UIStroke.BorderStrokePosition = true, true, true, true

@@ -40,7 +40,7 @@ def pecas(cena):
 
 
 def main():
-    T, _, _, _, A = O.le(sys.argv[1])
+    T, _, _, _, A, _ = O.le(sys.argv[1])
     cena, piv = O.Cena(T), pivos()
     ordem = np.argsort(cena.dono, kind="stable")
     ini = np.searchsorted(cena.dono[ordem], np.arange(len(cena.partes) + 1))

@@ -154,6 +154,7 @@ return {
 	barril = { caixa = { 2.4, 3.4, 2.4 }, pivo = "chao", partes = {}, colisao = "caixa", estrago = {} },
 	cone = { caixa = { 1.4, 2.0, 1.4 }, pivo = "chao", partes = {}, colisao = "nenhuma", estrago = {} },
 	lanterna = { caixa = { 0.55, 0.55, 2.0 }, pivo = "chao", partes = { "LuzLente" }, colisao = "nenhuma", estrago = {} },
+	megafone = { caixa = { 1.5, 1.9, 2.5 }, pivo = "chao", partes = { "LuzLed" }, colisao = "nenhuma", estrago = {} },
 	bateria = { caixa = { 0.6, 0.9, 0.6 }, pivo = "chao", partes = {}, colisao = "nenhuma", estrago = {} },
 	chave = { caixa = { 0.6, 0.15, 1.6 }, pivo = "chao", partes = {}, colisao = "nenhuma", estrago = {} },
 	fusivel = { caixa = { 0.5, 1.5, 0.5 }, pivo = "chao", partes = {}, colisao = "nenhuma", estrago = {} },

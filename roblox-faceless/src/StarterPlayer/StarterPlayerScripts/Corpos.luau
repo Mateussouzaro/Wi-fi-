@@ -15,7 +15,7 @@ local Estado = require(script.Parent:WaitForChild("Estado"))
 local Camera = require(script.Parent:WaitForChild("CameraControle"))
 local Som = require(script.Parent:WaitForChild("Som"))
 local PP = require(script.Parent:WaitForChild("PrimeiraPessoa"))
-local P, LT, FG, eu = Config.PASSOS, Config.LANTERNA, Config.IMITACAO.RODA, Estado.eu
+local P, LT, MM, FG, eu = Config.PASSOS, Config.LANTERNA, Config.MEGAFONE.MAO, Config.IMITACAO.RODA, Estado.eu
 
 local corpos, figuras, daFigura, t = {}, {}, {}, 0 -- figuras: modelo -> o que as funções abaixo leem de uma pessoa; daFigura: o caminho de volta
 C._corpos, C._figuras = corpos, figuras
@@ -35,7 +35,7 @@ local function novo(plr, ch)
 end
 local function largar(plr)
 	local c = corpos[plr]
-	if c and c.lanterna then c.lanterna:Destroy() end
+	for _, m in ipairs(c and { c.lanterna or false, c.megafone or false } or {}) do if m then m:Destroy() end end
 	corpos[plr] = nil
 end
 local function pegar(plr)
@@ -69,8 +69,43 @@ function C.poses(plr)
 	if e == "caido" then r.caido = true elseif plr:GetAttribute("EscTipo") == "cama" then r.deitado = true elseif plr:GetAttribute("Duto") then r.engatinha = true else
 		if plr:GetAttribute("Agachado") then r.agachado = true end
 		if plr:GetAttribute("Lanterna") then r[plr:GetAttribute("Canhoto") and "lanterna_e" or "lanterna"] = true end
+		if plr:GetAttribute("Megafone") then r.megafone = true end
 	end
 	return r
+end
+
+--- para onde o megafone desta pessoa aponta: o olhar, sem ir ao chão nem ao teto
+local function rumo(plr, c)
+	local o = plr:GetAttribute("Olhar")
+	if typeof(o) ~= "Vector3" or o.Magnitude < 0.5 or Estado.modo == "LOBBY" then return c.hrp.CFrame.LookVector end
+	return Vector3.new(o.X, math.clamp(o.Y, -0.45, 0.45), o.Z).Unit
+end
+--- onde ele fica com o bocal nos lábios desta cabeça, apontado para o
+local function naBoca(cab, tam, o)
+	local labio = cab * Vector3.new(0, -0.2 * tam.Y, -0.5 * tam.Z) + o * MM.LABIO
+	return CFrame.lookAt(labio, labio + o) * CFrame.new(0, -1.15 * MM.COLEGA, -1.17 * MM.COLEGA)
+end
+local CABO, BRACO = Vector3.new(0, 0.45, 0.5) * MM.COLEGA, { "Root", "Waist", "Neck", "LeftShoulder", "LeftElbow", "LeftWrist" }
+local function pontas(j) -- as duas metades da junta, cada uma no espaço da sua peça
+	if j:IsA("Motor6D") then return j.C0, j.C1 end
+	return j.Attachment0 and j.Attachment0.CFrame, j.Attachment1 and j.Attachment1.CFrame
+end
+--- a palma esquerda no cabo do megafone, seja qual for o corpo e a pose; finais = as dobras deste quadro
+local function segurar(plr, c, finais, w)
+	local cab, mao, p = c.ch:FindFirstChild("Head"), c.ch:FindFirstChild("LeftHand"), {}
+	for _, n in ipairs(BRACO) do
+		local a, b
+		if c.juntas[n] then a, b = pontas(c.juntas[n]) end
+		if not a or not b then return end
+		p[n] = { a, b }
+	end
+	if not cab or not mao then return end
+	local function segue(cf, n) return cf * p[n][1] * (finais[n] or c.juntas[n].Transform) * p[n][2]:Inverse() end
+	local tronco = segue(segue(c.hrp.CFrame, "Root"), "Waist")
+	local cabo = naBoca(segue(tronco, "Neck"), cab.Size, rumo(plr, c)) * CABO
+	local palma = p.LeftWrist[1].Position - p.LeftWrist[2].Position - Vector3.new(0, mao.Size.Y * 0.35, 0)
+	local ombro, cotovelo = Pose.alcancar(tronco * p.LeftShoulder[1], p.LeftElbow[1].Position - p.LeftShoulder[2].Position, palma - p.LeftElbow[2].Position, cabo, tronco:VectorToWorldSpace(Vector3.new(-0.7, -0.7, 0.1)))
+	for n, cf in pairs({ LeftShoulder = ombro, LeftElbow = cotovelo, LeftWrist = CFrame.new() }) do finais[n] = (finais[n] or c.juntas[n].Transform):Lerp(cf, w) end
 end
 
 --- depois da animação do Roblox (RunService.Stepped): soma as poses nas juntas
@@ -99,6 +134,7 @@ function C.dobrar(dt)
 					c.base[nome] = atual
 					return atual
 				end, t, vel, c.hum.HipHeight)
+				if c.pesos.megafone > 0 then segurar(plr, c, finais, c.pesos.megafone) end
 				for nome, cf in pairs(finais) do
 					c.juntas[nome].Transform = cf
 					c.escrito[nome] = c.juntas[nome].Transform
@@ -198,6 +234,32 @@ local function iluminar(plr, c, dt)
 	end
 end
 
+--- megafone na mão esquerda, apontado para onde a pessoa olha (na primeira pessoa, o meu é o de PrimeiraPessoa)
+local function falar(plr, c)
+	local mao = plr:GetAttribute("Megafone") == true and not (plr == eu and (Camera.qual == "primeira" or Camera.qual == "esconderijo")) and (c.ch:FindFirstChild("LeftHand") or c.ch:FindFirstChild("Left Arm"))
+	if not mao then
+		if c.megafone then c.megafone:Destroy() end
+		c.megafone = nil
+		return
+	end
+	if not c.megafone then
+		local moldes = RS:FindFirstChild("Moldes")
+		local m = moldes and moldes:FindFirstChild("Megafone")
+		if not m then return end
+		c.megafone = m:Clone()
+		c.megafone.Name = "MegafoneLocal"
+		c.megafone:ScaleTo(MM.COLEGA)
+		c.megafone.Parent = workspace.CurrentCamera
+	end
+	local o, cab = rumo(plr, c), c.ch:FindFirstChild("Head")
+	local cf = CFrame.lookAt(mao.Position, mao.Position + o)
+	cf = cf + (mao.CFrame * Vector3.new(0, -mao.Size.Y * 0.35, 0) - cf * CABO) -- a caminho: preso à palma
+	if cab then cf = cf:Lerp(naBoca(cab.CFrame, cab.Size, o), math.min(1, c.pesos.megafone or 1)) end -- lá em cima quem manda é a boca (e a mão está no cabo)
+	c.megafone:PivotTo(cf)
+	local led = c.megafone:FindFirstChild("LuzLed")
+	if led then PP.acenderLed(led, PP.luzMega(plr)) end
+end
+
 --- figura: vira o corpo para onde olha, surge do escuro aos poucos e se desfaz quando quebra
 local function figurar(plr, c, dt)
 	local o = plr:GetAttribute("Olhar")
@@ -229,6 +291,7 @@ function C.passo(dt)
 		if c then
 			if eFigura(plr) then figurar(plr, c, dt) else andar(plr, c, dt) end
 			iluminar(plr, c, dt)
+			falar(plr, c)
 		end
 	end
 	-- dentro do esconderijo e em cena a câmera está na cabeça: o meu corpo some

@@ -40,6 +40,12 @@ local function P(o) return rawget(o, "_p") end
 Players = game:GetService("Players")
 EU = NOVO_JOGADOR(501, "Bia")
 P(Players).LocalPlayer = EU
+P(Players).MaxPlayers = 10
+MOCK_VOZ = nil -- a conta tem voz? true | false; nil = o Roblox não responde
+rawset(game:GetService("VoiceChatService"), "IsVoiceEnabledForUserIdAsync", function(_, id)
+	if MOCK_VOZ == nil or id ~= EU.UserId then error("Voice chat is not enabled", 2) end
+	return MOCK_VOZ
+end)
 P(EU).LocaleId = MOCK_LOCAL or "pt-br"
 P(EU).CameraMode, P(EU).CameraMinZoomDistance, P(EU).CameraMaxZoomDistance = "CameraMode.Classic", 0.5, 128
 PG = Instance.new("PlayerGui")

@@ -466,6 +466,7 @@ function Monstro.criar(ctx)
 		local antes = ia.estado
 		local c = IA.passo(ia, e, C, agora, ctx.rng)
 		S.cmd = c
+		if e.ruido and e.ruido.quem and c.estado == "INVESTIGATE" and ia.ponto == e.ruido.pos and ctx.aoOuvir then ctx.aoOuvir(e.ruido.quem) end -- veio atrás da voz no megafone
 		if c.estado ~= antes then
 			table.insert(S.diag.estados, c.estado)
 			if #S.diag.estados > 80 then table.remove(S.diag.estados, 1) end

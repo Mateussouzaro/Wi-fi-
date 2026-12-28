@@ -256,6 +256,7 @@ A cabine é igual no térreo e no subsolo: no térreo abre a frente (−Z), no s
 | chave | caixa (x × y × z) | pivô | partes móveis | colisão | estrago | nota |
 |---|---|---|---|---|---|---|
 | `lanterna` | 0.55 × 0.55 × 2 | chao | LuzLente | nenhuma | — | lente em −Z; também na mão do jogador |
+| `megafone` | 1.5 × 1.9 × 2.5 | chao | LuzLed | nenhuma | — | megafone de emergência dos anos 90; boca em −Z; na mão esquerda de cada jogador |
 | `bateria` | 0.6 × 0.9 × 0.6 | chao | — | nenhuma | — | |
 | `chave` | 0.6 × 0.15 × 1.6 | chao | — | nenhuma | — | deitada, com chaveiro do emblema |
 | `fusivel` | 0.5 × 1.5 × 0.5 | chao | — | nenhuma | — | cerâmica com pontas de cobre |

@@ -208,7 +208,7 @@ check(maior > 1e-4, "o balanço existe")
 check(desvio < 0.4, string.format("quinze segundos andando e tremendo: o olhar volta (%.3f graus)", desvio))
 check(math.abs(CAM.CFrame.RightVector.Y) < 0.01, "horizonte reto")
 
--- 5. microfone: só com permissão, só um número, e nada quando desligado ---------------------------------------------------------------------
+-- 5. microfone: o botão mostra o que o aparelho capta; ELE só ouve com a opção ligada (ou com o megafone), e só sai um número ------------------
 local pedidos = {}
 local pedir = Estado.pedir
 Estado.pedir = function(nome, v) table.insert(pedidos, { nome, v }) return pedir(nome, v) end
@@ -216,32 +216,47 @@ local function vozes() local t = {} for _, x in ipairs(pedidos) do if x[1] == "v
 check(Voz.quantizar(0) == 0 and Voz.quantizar(nil) == 0 and Voz.quantizar(0 / 0) == 0, "silêncio e valor inválido valem 0")
 check(Voz.quantizar(Config.VOZ.NIVEIS[1]) == 1 and Voz.quantizar(1) == 3 and Voz.quantizar(1e9) == 3, "o nível nunca passa de 3")
 JOGAR(1)
-check(#vozes() == 0 and EU:FindFirstChildWhichIsA("AudioDeviceInput") == nil, "desligado de fábrica: nada é lido nem enviado")
+check(#vozes() == 0 and Voz.como == "espera" and EU:FindFirstChildWhichIsA("AudioDeviceInput") == nil, "sem microfone nada é enviado, e o motivo é conhecido (" .. Voz.como .. ")")
 Estado.config.voz = true
 JOGAR(1)
-check(Estado.vozNegada == true and #vozes() == 0, "sem voz habilitada no Roblox o jogo segue igual")
+check(Estado.vozNegada == true and #vozes() == 0 and Voz.nivel == 0, "sem voz habilitada no Roblox o jogo segue igual, mesmo com a opção ligada")
+Estado.config.voz = false
 local mic = Instance.new("AudioDeviceInput")
 P(mic).Active, P(mic).Muted = true, false
 mic.Parent = EU
-JOGAR(6)
+JOGAR(1)
 local ouvido = mic:FindFirstChild("OuvidoDele")
-check(ouvido ~= nil and ouvido:FindFirstChildOfClass("Wire") ~= nil, "com permissão, o analisador é ligado")
+check(ouvido ~= nil and ouvido:FindFirstChildOfClass("Wire") ~= nil and Voz.como == "ligado" and Estado.vozNegada == false, "o microfone chegou: o medidor é ligado")
 if ouvido then
 	P(ouvido).RmsLevel = 0.15
 	JOGAR(1)
-	local v = vozes()
-	check(#v == 1 and v[1] == 2, "falou: um só número vai para o servidor (" .. tostring(v[1]) .. ")")
-	P(mic).Muted = true
+	check(Voz.nivel == 2 and #vozes() == 0, "o botão acende com a voz, e ELE não ouve nada: a opção está desligada")
+	Estado.config.voz = true
 	JOGAR(2)
-	v = vozes()
-	check(v[#v] == 0, "mudo no Roblox = silêncio aqui")
-	P(mic).Muted = false
+	local v = vozes()
+	check(#v >= 5 and #v <= 7 and v[1] == 2 and v[#v] == 2, "opção ligada: o número é confirmado enquanto a pessoa fala (" .. #v .. " vezes em 2 s)")
+	check(ctx.Jogadores.dados[EU].voz == 2 and ctx.agora() <= ctx.Jogadores.dados[EU].vozAte, "e o servidor não esquece no meio da frase")
+	P(mic).Muted = true
 	JOGAR(1)
+	v = vozes()
+	local n = #v
+	check(v[n] == 0 and Voz.como == "mudo" and Voz.nivel == 0, "mudo = silêncio aqui")
+	JOGAR(2)
+	check(#vozes() == n, "em silêncio nada mais é enviado")
+	P(mic).Muted, P(mic).Active = false, false
+	JOGAR(0.5)
+	check(Voz.como == "fechado" and #vozes() == n, "desligado no botão do Roblox: nem escuta")
+	P(mic).Active = true
+	JOGAR(1)
+	check(#vozes() > n, "ligou de novo: volta a ouvir")
 	Estado.config.voz = false
 	JOGAR(1)
 	v = vozes()
-	check(v[#v] == 0 and mic:FindFirstChild("OuvidoDele") == nil, "desligou: o analisador é destruído e o nível volta a 0")
-	for _, n in ipairs(v) do check(n == 0 or n == 1 or n == 2 or n == 3, "só números de 0 a 3") end
+	check(v[#v] == 0, "desligou a opção: o nível volta a 0")
+	for _, x in ipairs(v) do check(x == 0 or x == 1 or x == 2 or x == 3, "só números de 0 a 3") end
+	mic.Parent = nil
+	JOGAR(1)
+	check(Voz.como ~= "ligado" and Estado.vozNegada == true and Voz.nivel == 0, "o microfone sumiu: nada quebra")
 end
 Estado.pedir = pedir
 

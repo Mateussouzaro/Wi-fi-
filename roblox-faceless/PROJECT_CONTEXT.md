@@ -71,8 +71,8 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
 - **Código (etapa 1 PUBLICADA em 23/12/2026, versão 12):** lobby com 4 elevadores, partidas de 1 a 4, capítulo 1 do começo ao fim, IA, cliente
   completo. Provas: `tests/run_all.sh` 101.537 verificações; no Roblox: partida 40/40 e lobby 18/18 (`production/qa/smoke-faceless-12.json`) e
   cliente 27/27 (`tools/testar_no_roblox.py ... --so cliente`). Prontos e desligados: gamepasses (faltam os ids), capítulos 2 a 5.
-- **Página:** capa (desde 23/12, a flor no corredor: `capa.py icone_flor`, escolhida pelo dono) e miniaturas `marketing/enviar_capa.py`; nome e descrição `marketing/pagina.py texto`; o tamanho do servidor (hoje 200, o certo é 10)
-  e a classificação de conteúdo só o dono muda no painel (a chave responde 403).
+- **Página:** capa (desde 23/12, a flor no corredor: `capa.py icone_flor`, escolhida pelo dono) e miniaturas `marketing/enviar_capa.py`; nome e descrição `marketing/pagina.py texto`; o tamanho do servidor (10 desde 28/12, mudado
+  pelo dono; com mais de 100 o Roblox desliga a voz) e a classificação de conteúdo só o dono muda no painel (a chave responde 403).
 - **Trailer das redes sociais:** `marketing/trailer/` (cinemática de 40 s no Blender, vertical e deitada, com os avatares dos dois donos e de um amigo como
   os três personagens principais; `LEIA.md` explica). Não serve para a página do Roblox. O vídeo e as fotos dos avatares ficam fora do Git.
 - **Monstro:** pronto, enviado e conferido no servidor (seção "Monstro").
@@ -108,8 +108,8 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   da lanterna abre uns 40 graus para cada lado do eixo, com borda macia; o halo dela quase não aparece; o `Ambient` vale uns 0,4 do que as hipóteses A e B supõem;
   a luz vermelha de emergência atravessa a parede. Papel de parede liso nos primeiros segundos = textura ainda baixando: `PreloadAsync` não serve para
   `MaterialVariant` nem `SurfaceAppearance` (documentação do Roblox).
-- **No ar: versão 48 (28/12) = 47 (corpo sólido do monstro) + nada de vazio e a caça geral de bugs.** Provas: 139.391 verificações locais,
-  `production/qa/smoke-faceless-48.json` (254 no Roblox, 0 falhas), a largada ao vivo nos dois modos (`tests/sonda_nascer_no_roblox.luau`) e partidas ao acaso.
+- **No ar: versão 50 (28/12) = 48 (nada de vazio e a caça geral de bugs) + megafone, eco e microfone.** Provas: 143.081 verificações locais,
+  `production/qa/smoke-faceless-50.json` (271 no Roblox, 0 falhas); da 48, a largada ao vivo nos dois modos (`tests/sonda_nascer_no_roblox.luau`) e partidas ao acaso.
 - A qualidade automática espera 20 s depois de carregar e sobe de volta quando sobra desempenho (`Config.QUADROS`).
 
 ## Sistemas (código)
@@ -156,10 +156,23 @@ Malha <= 20k tris; monstro <= 18k no total; módulo de parede/porta <= 1,5k; mó
   `JOGADOR.NASCER_MAX` solta todos. As cinco sessões rodam com `teste = true`: esse caminho só a sonda `sonda_nascer_no_roblox.luau` confere. Corpo novo no meio da partida ("Redefinir personagem") volta ao estado em que estava.
 - **Partidas ao acaso:** `SEMENTE=n SEGUNDOS=300 node tests/run_t.js tests/test_bagunca.lua` = quatro pessoas mexendo em tudo e seguindo a história, com servidor e
   aparelho ligados; confere a cada segundo que ninguém está fora do mapa, preso ou em dois estados ao mesmo tempo.
-- **Smoke real, cinco sessões juntas (~4 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 87, lobby 28,
-  cliente 85, ia 40, dutos 14. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
+- **Smoke real, cinco sessões juntas (~4 min):** `python3 tools/testar_no_roblox.py 10780697961 112805580385076 <versão>`: partida 87, lobby 32,
+  cliente 92, ia 46, dutos 14. Os mínimos ficam no `concluir(n)` de cada `tests/teste*_no_roblox.luau` e só sobem.
+
+## Megafone e microfone (28/12/2026)
+- **Grátis e de todos**, no saguão e na partida. Servidor: `Modules/Megafone` (erguer, frases, sirene, o que ELE ouve, a resposta dele); regras puras em
+  `Shared/MegafoneRegra`; números em `Config.MEGAFONE`. A marca de quem está com ele erguido é o atributo `Megafone` do jogador.
+- **Voz com eco:** `Eco` (cliente) monta em cada aparelho a corrente microfone -> corneta -> eco -> alto-falante (AudioFilter, AudioDistortion, AudioEcho, Wire)
+  para quem tem voz no Roblox; ninguém ouve a voz crua, e quem fala ouve só o próprio eco, baixo. O servidor nunca recebe áudio, só um nível de 0 a 3.
+- **Sem microfone:** seis botões com frases gravadas (`assets/audio/megafone.ogg`, um arquivo só com os pedaços em `megafone.json`; `Som.tocar` com `trecho`).
+- **Microfone que não aparece:** `Voz.como` diz o motivo ("servidor", "conta", "espera", "fechado", "mudo", "ligado") e `PainelMicrofone` explica na tela.
+  A causa do sumiço em 28/12 era o lugar aceitar 200 pessoas; o dono baixou para 10 e o microfone apareceu.
+- **A mão no cabo:** `Pose.alcancar` (dois ossos, exato) leva a palma esquerda até o cabo em qualquer corpo R15, de pé ou agachado (`Corpos.segurar`, depois de
+  `Pose.somar`). Em primeira pessoa o modelo é `Config.MEGAFONE.MAO`; a boca dele não passa de -0,08 do meio da tela.
+- Provas: `tests/test_megafone.lua`, `tests/test_megafone_lobby.lua`, `tests/test_poses.lua` e a parte "megafone" dos testes no Roblox de verdade (fios da voz ligados,
+  ele ouve com e não ouve sem o megafone, a frase volta do servidor). O eco de verdade só se ouve no celular, com microfone.
 
 ## Limites conhecidos
 - Não há Studio nem captura de tela do jogo aqui: as fotos são renders do Blender com as mesmas malhas, posições e texturas.
 - Os sons foram escolhidos pela ficha da gravação (ninguém ouviu ainda): o dono precisa avaliar volume e gosto no celular.
-- Universe PATCH, tamanho do servidor e gamepasses dão 403 com a chave atual: dependem do painel do dono.
+- Universe PATCH, tamanho do servidor e gamepasses dão 403 com a chave atual: dependem do painel do dono. Produtos (developer products) a chave cria.

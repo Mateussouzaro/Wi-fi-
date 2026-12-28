@@ -31,6 +31,7 @@ RIG_JSON, POSES_JSON = (next((d / f for d in (root / "assets" / "exportado", roo
                         for f in ("faceless_rig.json", "faceless_poses.json"))
 SONS_PRO = root / "assets" / "audio" / "profissionais.json"  # {nome: {ids, vol, alcance, laco, uso}} (dono: sessão principal)
 SONS_PROPRIOS = root / "config" / "sons.json"  # {nome: {vol, alcance, laco}} dos sons de tools/gerar_sons.py
+MEGAFONE_JSON = root / "assets" / "audio" / "megafone.json"  # {id, trechos: {<pt|en>_<grave|aguda>_<frase>: [começo, fim]}} de tools/megafone_som.py
 IMAGENS_JSON = root / "assets" / "modelos" / "imagens.json"  # {nome: id} quadros, câmeras de segurança e fitas (dono: sessão principal)
 FITAS_JSON = IMAGENS_JSON.with_name("fitas.json")  # pontos das filmagens: centro do relógio, placa do quarto
 SERVICES = ("Workspace", "Lighting", "MaterialService", "ReplicatedFirst", "ReplicatedStorage", "ServerScriptService", "ServerStorage",
@@ -107,9 +108,11 @@ def gen_sons(ids):
     for k, v in json.loads(SONS_PROPRIOS.read_text(encoding="utf-8")).items():
         if k not in t:
             t[k] = {"ids": [int(ids["sons"][k])], **v} if ids["sons"].get(k) else {"ids": [], **v}
+    meg = json.loads(MEGAFONE_JSON.read_text(encoding="utf-8"))  # um arquivo só, com todas as frases: cada uma é um trecho
+    t["megafone"] = {"ids": [int(meg["id"])] if meg.get("id") else [], "vol": 1, "alcance": 260, "laco": False, "trechos": meg["trechos"]}
     return ("-- GERADO pelo build.py a partir de assets/audio/profissionais.json + config/sons.json. NÃO EDITAR.\n"
-            "-- alcance em studs (0 = na cabeça do jogador); vários ids = sorteia sem repetir o anterior (StarterPlayerScripts/Som).\n"
-            "return {\n" + "".join(f"\t{k} = {{ ids = {lua_lit(v['ids'])}, vol = {v['vol']}, alcance = {v['alcance']}, laco = {'true' if v.get('laco') else 'false'} }},\n" for k, v in sorted(t.items())) + "}\n")
+            "-- alcance em studs (0 = na cabeça do jogador); vários ids = sorteia sem repetir o anterior (StarterPlayerScripts/Som); trechos = pedaços de um arquivo só, em segundos.\n"
+            "return {\n" + "".join(f"\t{k} = {{ ids = {lua_lit(v['ids'])}, vol = {v['vol']}, alcance = {v['alcance']}, laco = {'true' if v.get('laco') else 'false'}{', trechos = ' + lua_lit(v['trechos']) if v.get('trechos') else ''} }},\n" for k, v in sorted(t.items())) + "}\n")
 
 
 def lua_lit(v, ind="\t"):

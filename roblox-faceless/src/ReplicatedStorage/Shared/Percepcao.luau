@@ -36,7 +36,7 @@ function P.ouvir(pos, ruidos, cfg, linha, k)
 		local dist = d.Magnitude
 		if dist <= raio and raio > 0 then
 			local f = 1 - dist / raio
-			if not melhor or f > melhor.forca then melhor = { pos = r.pos, forca = f, tipo = r.tipo } end
+			if not melhor or f > melhor.forca then melhor = { pos = r.pos, forca = f, tipo = r.tipo, quem = r.quem } end
 		end
 	end
 	return melhor

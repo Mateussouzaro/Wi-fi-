@@ -19,6 +19,7 @@ local P = {} -- peças
 local avisos, legendaAte, tituloAte = {}, 0, 0
 local ultimo = {} -- último valor desenhado de cada coisa
 local ocupado = nil -- "escondido" | "caido" | "fora": estados que trocam os botões
+local erguido = false -- estou com o megafone na mão
 local respirando = nil -- a revista que está acontecendo ({ viu }) ou nil
 local progresso, segurando = 0, false
 
@@ -126,6 +127,26 @@ local function placaUsar()
 	end)
 end
 
+--- a tecla do botão, escrita embaixo dele
+local function tecla(b, q, nome) return S.texto(b, nome, { Name = "Tecla", AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), Size = OFF(q.w, 13 * k), TextSize = 12 * k, TextColor3 = C.papel, TextStrokeTransparency = 0.5, TextStrokeColor3 = C.noite }) end
+--- as frases do megafone: placas que só existem com ele erguido
+local function frases()
+	P.frases = novo("Frame", gui, { Name = "Frases", Size = ESC(1, 1), BackgroundTransparency = 1, Visible = false })
+	P.fala = {}
+	for i, f in ipairs(Config.MEGAFONE.FRASES) do
+		local q = r.frases[i]
+		local texto = L("mg_" .. f)
+		local tam = math.min(13 * k, 13 * k * (q.w - 12) / math.max(1, S.largura(f == "sirene" and texto .. " 14" or texto, 13 * k, F.placa))) -- a placa é estreita nos celulares pequenos: a letra cabe, não corta
+		local b, placa, t = S.botao(P.frases, { Name = "Frase_" .. f, Position = OFF(q.x, q.y), Size = OFF(q.w, q.h) }, texto, function() if Hud.acoes.frase then Hud.acoes.frase(i) end end, { tam = tam, margem = 3 })
+		b.Selectable = false
+		if f == "sirene" then placa.ImageColor3, t.TextColor3 = Color3.fromRGB(255, 150, 120), C.vinhoEscuro end
+		if not Estado.toque and not Estado.controle then S.texto(placa, tostring(i), { Name = "Tecla", Position = OFF(5 * k, 2 * k), Size = OFF(12 * k, 12 * k), TextSize = 10 * k, TextColor3 = C.vinho, TextXAlignment = Enum.TextXAlignment.Left }) end
+		local espera = novo("Frame", placa, { Name = "Espera", AnchorPoint = V2(1, 0), Position = ESC(1, 0), Size = ESC(0, 1), BackgroundColor3 = C.noite, BackgroundTransparency = 0.5, ZIndex = 4 }) -- a sombra recua até a frase poder sair
+		S.canto(espera, 5)
+		P.fala[i] = { placa = placa, texto = t, nome = texto, cor = placa.ImageColor3, espera = espera, total = f == "sirene" and Config.MEGAFONE.ESPERA.SIRENE or Config.MEGAFONE.ESPERA.FRASE, sob = q.sob }
+	end
+end
+
 local function botoes()
 	P.botoes = {}
 	if Estado.toque then
@@ -136,7 +157,18 @@ local function botoes()
 			P.botoes[d[1]] = { botao = b, alca = alca }
 		end
 	end
-	local q = r.menu
+	local q = r.megafone
+	P.megafone, P.megafoneAlca = S.redondo(gui, { Name = "Botao_megafone", Position = OFF(q.x, q.y), Size = OFF(q.w, q.h), Selectable = false }, { simbolo = "megafone" })
+	P.megafone.Activated:Connect(function() if Hud.acoes.megafone then Hud.acoes.megafone() end end)
+	q = r.microfone
+	P.microfone, P.microfoneAlca = S.redondo(gui, { Name = "Botao_microfone", Position = OFF(q.x, q.y), Size = OFF(q.w, q.h), Selectable = false }, { simbolo = "microfone" })
+	P.microfone.Activated:Connect(function() if Hud.acoes.microfone then Hud.acoes.microfone() end end)
+	P.microfoneCorte = S.simbolo(P.microfoneAlca.disco, "corte", C.perigo, { Name = "Corte", Size = ESC(0.86, 0.86), ZIndex = 3 })
+	if not Estado.toque then
+		tecla(P.megafone, r.megafone, Estado.controle and "◄" or "G")
+		if not Estado.controle then tecla(P.microfone, r.microfone, "V") end
+	end
+	q = r.menu
 	local b = S.redondo(gui, { Name = "Botao_menu", Position = OFF(q.x, q.y), Size = OFF(q.w, q.h), Selectable = false }, { simbolo = "menu" })
 	b.Activated:Connect(function() if Hud.acoes.menu then Hud.acoes.menu() end end)
 	P.menu = b
@@ -144,7 +176,7 @@ local function botoes()
 		q = r.susto
 		local s = S.redondo(gui, { Name = "Botao_susto", Position = OFF(q.x, q.y), Size = OFF(q.w, q.h), Selectable = false }, { simbolo = "susto", cor = Color3.fromRGB(214, 60, 48), tinta = C.claro })
 		s.Activated:Connect(function() if Hud.acoes.susto then Hud.acoes.susto() end end)
-		if not Estado.toque then S.texto(s, Estado.controle and "D-PAD" or "J", { AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 1, 2), Size = OFF(q.w, 13 * k), TextSize = 12 * k, TextColor3 = C.papel, TextStrokeTransparency = 0.5, TextStrokeColor3 = C.noite }) end
+		if not Estado.toque then tecla(s, q, Estado.controle and "▼" or "J") end
 		P.susto = s
 	end
 end
@@ -237,6 +269,7 @@ function Hud.montar()
 	sinais()
 	equipe()
 	botoes()
+	frases()
 	placaUsar()
 	assistindo()
 	local q = r.legenda
@@ -313,11 +346,16 @@ end
 function Hud.dano(forca) if P.perigo then ultimo.dano = math.max(ultimo.dano or 0, forca or 1) end end
 
 ------------------------------------------------------------------------------------------------------------------- interação
+--- a placa de usar aparece ou some; nos celulares muito baixos ela passa por cima de frases do megafone, que saem enquanto isso
+local function mostrarUsar(sim)
+	P.usar.Visible = sim
+	for _, f in ipairs(P.fala) do if f.sob then f.placa.Visible = not sim end end
+end
 --- info = { acao, objeto, tecla, segurar (s) } ou nil
 function Hud.mostrarPrompt(info)
 	Hud.prompt = info
 	if not P.usar then return end
-	P.usar.Visible = info ~= nil and Estado.painel == nil
+	mostrarUsar(info ~= nil and Estado.painel == nil)
 	S.animar(P.mira, { Size = info and OFF(11, 11) or OFF(5, 5), BackgroundTransparency = info and 0.1 or 0.45 }, 0.15)
 	if not info then progresso, segurando = 0, false return end
 	local toque = Estado.toque
@@ -345,8 +383,35 @@ function Hud.ocupar(qual)
 	P.andar.base.Visible = qual ~= "cinema" and qual ~= "lobby" and qual ~= "cabine"
 	P.menu.Visible = qual ~= "cabine"
 	if P.susto then P.susto.Visible = qual ~= "cabine" and qual ~= "cinema" end
+	P.megafone.Visible = qual == nil or qual == "lobby"
+	P.microfone.Visible = qual ~= "cabine" and qual ~= "cinema"
+	P.frases.Visible = erguido and P.megafone.Visible
 	for _, f in ipairs(P.faixas) do S.animar(f, { Size = ESC(1, qual == "cinema" and 0.11 or 0) }, 0.7) end
 	if P.pulo and P.pulo.Parent then P.pulo.Parent.Visible = comPulo() end
+end
+--- megafone na mão: as frases ocupam o lugar da lista de colegas. falta = segundos até cada frase poder sair; vez = a próxima no controle
+function Hud.megafone(sim, falta, vez)
+	if not P.frases then return end
+	erguido = sim == true
+	P.megafoneAlca.acender(erguido)
+	P.frases.Visible = erguido and P.megafone.Visible
+	if not erguido then return end
+	for i, f in ipairs(P.fala) do
+		local s = falta and falta[i] or 0
+		local parte = math.ceil(math.min(1, s / f.total) * 40 - 0.01) -- quanto da placa ainda está na sombra
+		if mudou("fala" .. i, parte * 10 + (vez == i and 1 or 0)) then
+			f.espera.Size = ESC(parte / 40, 1)
+			f.placa.ImageColor3 = vez == i and Color3.fromRGB(255, 214, 120) or f.cor
+		end
+		s = math.ceil(s - 0.05)
+		if i == #P.fala and mudou("falaS", s) then f.texto.Text = s > 3 and f.nome .. " " .. s or f.nome end -- só a sirene demora o bastante para valer a pena contar
+	end
+end
+--- como está o meu microfone (Shared/MegafoneRegra.microfone) e quanto capta agora (0 a 3): acende com a voz, riscado quando não funciona
+function Hud.microfone(como, nivel)
+	if not P.microfone then return end
+	P.microfoneCorte.Visible = como ~= "ligado"
+	P.microfoneAlca.acender(como == "ligado" and (nivel or 0) > 0)
 end
 --- o que ocupa a tela agora: nil (jogando) | "escondido" | "caido" | "fora" | "cinema" | "lobby" | "cabine"
 function Hud.qual() return ocupado end
@@ -414,7 +479,7 @@ function Hud.atualizar()
 		if j.id ~= eu.UserId and p and i < 3 then
 			i = i + 1
 			local l = P.linhas[i]
-			l.base.Visible = ocupado ~= "cinema" and i * Toque.LINHA_EQUIPE * k <= r.equipe.h + 1
+			l.base.Visible = ocupado ~= "cinema" and not P.frases.Visible and i * Toque.LINHA_EQUIPE * k <= r.equipe.h + 1
 			l.nome.Text = p.DisplayName .. (j.estado == "caido" and j.ate and "  " .. math.max(0, math.ceil(j.ate - Estado.agora())) .. "s" or "")
 			l.nome.TextTransparency = (j.estado == "morto" or j.estado == "escondido") and 0.5 or 0
 			l.nome.TextColor3 = j.estado == "caido" and Color3.fromRGB(240, 130, 110) or C.papel
@@ -431,7 +496,7 @@ function Hud.atualizar()
 	-- alavanca do portão: a placa vira medidor
 	if cap and cap.alavanca == eu.UserId and cap.portao < 1 then
 		if not P.usar.Visible or mudou("portao", cap.portao) then
-			P.usar.Visible = Estado.painel == nil
+			mostrarUsar(Estado.painel == nil)
 			P.usarAcao.Text, P.usarObjeto.Text = L("fuga_segura", { a = math.floor(cap.portao * 100) }), L("bt_soltar")
 			P.usarTecla.Visible, P.usarSimbolo.Visible = not Estado.toque, Estado.toque
 			P.usarCheio.Size = ESC(cap.portao, 1)

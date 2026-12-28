@@ -100,6 +100,10 @@ local function agachar() if vivo() then Estado.pedir("agachar", not Estado.meu("
 local function lanterna() Estado.pedir("lanterna") end
 local function bateria() Estado.pedir("recarregar") end
 local function susto() if En.aoSusto then En.aoSusto() end end -- painel dos admins (PainelAdmin)
+local function megafone() if En.aoMegafone then En.aoMegafone() end end -- erguer e baixar (Megafone)
+local function frase(i) if En.aoFalar then En.aoFalar(i) end end
+local function proxima() if En.aoProxima then En.aoProxima() end end
+local function microfone() if En.aoMicrofone then En.aoMicrofone() end end -- PainelMicrofone
 local function menu()
 	if Menus.principalAberto() then return end
 	Menus.pausa()
@@ -129,8 +133,10 @@ end
 local TECLAS = {
 	[K.LeftShift] = function() correr(true, "tecla") end, [K.ButtonL3] = function() correr(not corre, "alterna") end,
 	[K.C] = agachar, [K.LeftControl] = agachar, [K.ButtonB] = agachar, [K.F] = lanterna, [K.ButtonY] = lanterna, [K.R] = bateria, [K.DPadUp] = bateria,
-	[K.M] = menu, [K.ButtonSelect] = menu, [K.J] = susto, [K.DPadDown] = susto,
+	[K.M] = menu, [K.ButtonSelect] = menu, [K.J] = susto, [K.DPadDown] = susto, [K.G] = megafone, [K.DPadLeft] = megafone, [K.DPadRight] = proxima, [K.V] = microfone,
 }
+for i, n in ipairs({ "One", "Two", "Three", "Four", "Five", "Six" }) do TECLAS[K[n]] = function() frase(i) end end
+local SO_NA_PARTIDA = { [agachar] = true, [lanterna] = true, [bateria] = true, [K.LeftShift] = true, [K.ButtonL3] = true } -- no saguão não há corrida, lanterna nem agachar
 local function trocar(dir) if En.aoTrocar then En.aoTrocar(dir) end end
 
 local function comecou(i, usado)
@@ -142,7 +148,7 @@ local function comecou(i, usado)
 	if Estado.painel then
 		local nome = tostring(i.KeyCode):gsub("^Enum%.KeyCode%.", ""):gsub("^KeyCode%.", "")
 		if Paineis.tecla(nome) then return end
-		if i.KeyCode == K.ButtonB or (i.KeyCode == K.M and Paineis.qual() == "pausa") or (i.KeyCode == K.J and Paineis.qual() == "susto") then
+		if i.KeyCode == K.ButtonB or (i.KeyCode == K.M and Paineis.qual() == "pausa") or (i.KeyCode == K.J and Paineis.qual() == "susto") or (i.KeyCode == K.V and Paineis.qual() == "microfone") then
 			if Paineis.qual() ~= "resultado" then Paineis.fechar() end
 		end
 		return
@@ -157,7 +163,7 @@ local function comecou(i, usado)
 		return
 	end
 	local fn = TECLAS[i.KeyCode]
-	if fn and (Estado.modo ~= "LOBBY" or fn == menu or fn == susto) then fn() end -- no lobby não há corrida, lanterna nem agachar
+	if fn and not (Estado.modo == "LOBBY" and (SO_NA_PARTIDA[fn] or SO_NA_PARTIDA[i.KeyCode])) then fn() end
 end
 local function terminou(i)
 	local c = chave(i)
@@ -241,7 +247,7 @@ function En.iniciar()
 		ar(false)
 		if corre then correr(false) end
 	end)
-	Hud.acoes = { usar = En.usar, correr = function() correr(not corre, "toque") end, agachar = agachar, lanterna = lanterna, bateria = bateria, menu = menu, susto = susto, trocar = trocar, voltar = function() Menus.confirmarSaida() end }
+	Hud.acoes = { usar = En.usar, correr = function() correr(not corre, "toque") end, agachar = agachar, lanterna = lanterna, bateria = bateria, menu = menu, susto = susto, megafone = megafone, frase = frase, microfone = microfone, trocar = trocar, voltar = function() Menus.confirmarSaida() end }
 	local function prompts() PPS.Enabled = Estado.painel == nil and not escondido() and not fora() En.placa() end
 	Estado.ouvir("painel", prompts)
 	eu:GetAttributeChangedSignal("EscTipo"):Connect(prompts)
