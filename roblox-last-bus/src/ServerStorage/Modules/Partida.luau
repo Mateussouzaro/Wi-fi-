@@ -690,6 +690,7 @@ function X.mudaDestino(id)
 	portoes()
 	Tempestade.comeca()
 	Perigos.comeca(X.sorteio)
+	Tarefas.comeca() -- cada viagem tem as paradas dela
 	return true
 end
 ACAO.destino = function(j, id)

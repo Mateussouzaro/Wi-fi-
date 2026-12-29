@@ -5,7 +5,7 @@ leva a Shared/Sons.
 
 As falas saem do texto de Shared/Textos.RADIO (a mesma legenda que aparece na tela), lidas pelo Piper com a voz pt_BR cadu (CC0); passos e
 bipes são sintetizados abaixo.
-  <python com piper> tools/audio/proprio.py --voz PASTA   grava duas tomadas de cada fala em PASTA (modelos/pt_BR-cadu-medium.onnx em MODELOS)
+  <python com piper> tools/audio/proprio.py --voz PASTA   grava duas tomadas de cada fala nova ou mudada em PASTA (MODELOS = pasta das vozes)
   python3 tools/audio/proprio.py --monta PASTA            escolhe as tomadas (PASTA/escolha.json), monta assets/audio/proprio.ogg e proprio.json
   python3 tools/audio/proprio.py --enviar                 envia ao Roblox (a chave vem do proxy; nada é lido nem impresso)
 Story: LASTBUS-SONS
@@ -16,7 +16,7 @@ RAIZ = pathlib.Path(__file__).resolve().parents[2]
 SAIDA, MAPA = RAIZ / "assets/audio/proprio.ogg", RAIZ / "assets/audio/proprio.json"
 FS = 32000
 # ritmo de cada fala: 1 = normal, menor = mais depressa. As urgentes correm
-RITMO = {"aqui": .84, "perto": .9, "portao": .82, "poste": .92, "chamada": .95, "tunel": .92, "tombou": .95, "papo4": 1.05, "vitoria": 1.02, "derrota": 1.08}
+RITMO = {"boiada": .92, "tornadinho": .92, "fervendo": .94, "aqui": .84, "perto": .9, "portao": .82, "poste": .92, "chamada": .95, "tunel": .92, "tombou": .95, "papo4": 1.05, "vitoria": 1.02, "derrota": 1.08}
 
 
 def falas():
@@ -26,11 +26,18 @@ def falas():
     return dict(re.findall(r'^\t(\w+) = "(.*)",$', bloco, re.M))
 
 
+def novas(pasta):
+    """Falas que ainda não têm tomada com este texto (textos.json lembra o que foi gravado)"""
+    f = pasta / "textos.json"
+    feito = json.loads(f.read_text()) if f.exists() else {}
+    return {k: t for k, t in falas().items() if feito.get(k) != t}
+
+
 def voz(pasta):
     import wave
     from piper import PiperVoice, SynthesisConfig
     v = PiperVoice.load(os.environ["MODELOS"] + "/pt_BR-cadu-medium.onnx")
-    for k, texto in falas().items():
+    for k, texto in novas(pasta).items():
         for s, (a, b) in enumerate(((.6, .5), (.75, .65))):
             with wave.open(str(pasta / f"{k}_{s}.wav"), "wb") as w:
                 v.synthesize_wav(texto, w, syn_config=SynthesisConfig(length_scale=RITMO.get(k, .97), noise_scale=a, noise_w_scale=b, normalize_audio=True))
@@ -45,8 +52,9 @@ def confere(pasta):
     from faster_whisper import WhisperModel
     m = WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=4)
     limpa = lambda t: re.sub(r"[^a-z0-9 ]", "", "".join(c for c in unicodedata.normalize("NFD", t.lower().replace("10", "dez")) if unicodedata.category(c) != "Mn")).split()
-    escolha = {}
-    for k, texto in falas().items():
+    f, t = pasta / "escolha.json", pasta / "textos.json"
+    escolha, feito = (json.loads(q.read_text()) if q.exists() else {} for q in (f, t))
+    for k, texto in novas(pasta).items():
         notas = []
         for s in (0, 1):
             fs, x = wf.read(pasta / f"{k}_{s}.wav")
@@ -57,9 +65,10 @@ def confere(pasta):
             if notas[0][0] > .97:
                 break
         n = max(notas)
-        escolha[k] = -n[1]
+        escolha[k], feito[k] = -n[1], texto
         print(f"{k:12s} {n[0]:.2f} tomada {-n[1]} | {n[2]}", flush=True)
-    (pasta / "escolha.json").write_text(json.dumps(escolha))
+    f.write_text(json.dumps(escolha))
+    t.write_text(json.dumps(feito, ensure_ascii=False))
 
 
 # ---------------------------------------------------------------------------------------------------------------- síntese

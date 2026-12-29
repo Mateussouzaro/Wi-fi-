@@ -16,7 +16,10 @@ K = 2048 / 4512  # px por stud na imagem final
 S = 3  # desenha 3x maior e reduz
 CHAO, TERRENO, CALCADA, PISTA, FAIXA = (30, 54, 51), (41, 70, 64), (84, 104, 100), (150, 162, 160), (240, 206, 96)
 PREDIO, BORDA, PISO, PATIO = (66, 97, 92), (98, 134, 127), (118, 138, 132), (76, 94, 90)
-ESPECIAL = {"posto": (224, 169, 44), "mercado": (229, 112, 42), "oficina": (77, 163, 217), "rodoviaria": (58, 160, 160), "abrigo": (88, 196, 138)}
+ESPECIAL = {"posto": (224, 169, 44), "mercado": (229, 112, 42), "oficina": (77, 163, 217), "rodoviaria": (58, 160, 160), "abrigo": (88, 196, 138),
+            "fazenda": (224, 169, 44), "cooperativa": (229, 112, 42), "tunel10": (88, 196, 138), "refugio": (88, 196, 138)}
+ROCAS = [(74, 104, 52), (96, 112, 48), (58, 92, 50), (112, 106, 58)]  # um tom por roça (número do lote)
+AGUA, CASA = (52, 104, 128), ("casa_sitio30", "venda30", "capela50")
 
 
 def main():
@@ -60,11 +63,17 @@ def main():
     for t in trilhas:
         d.line(t, fill=FAIXA, width=max(1, int(2.4 * K * S)))
     for q in P_:  # pátios dos lugares
-        fundo = {"posto": 100, "mercado": 213, "rodoviaria": 93}.get(q["k"])
+        fundo = {"posto": 100, "mercado": 213, "rodoviaria": 93, "fazenda": 100, "cooperativa": 100}.get(q["k"])
         if fundo:
             caixa(q, -100, 100, -fundo, 12, fill=PATIO)
     # construções sorteadas (o tamanho é sempre o do lote)
     for q in lotes:
+        if q.get("b"):  # roça: canteiros com as linhas da plantação
+            c = ROCAS[q["b"] % len(ROCAS)]
+            caixa(q, -q["w"] / 2, q["w"] / 2, -48, -14, fill=c)
+            for y in range(-44, -14, 8):
+                caixa(q, -q["w"] / 2, q["w"] / 2, y, y + 2.5, fill=tuple(int(v * .8) for v in c))
+            continue
         caixa(q, -q["w"] / 2 + .8, q["w"] / 2 - .8, -35, -1, fill=PREDIO, outline=BORDA)
     for q in P_:
         k = q["k"]
@@ -87,7 +96,21 @@ def main():
             x, y = P(q["u"], q["v"])
             r = (9 if k.startswith("arvore") or k == "ipe" else 4) * K * S * .8
             d.ellipse([x - r, y - r, x + r, y + r], fill=(47, 92, 62) if k != "ipe" else (150, 128, 50))
-        elif k in ("caminhao", "arvore_caida"):
+        elif k in CASA:
+            caixa(q, -13, 13, -30, -4, fill=PREDIO, outline=BORDA)
+        elif k == "rur_ponte":
+            caixa(q, -400, -30, 34, 66, fill=AGUA)
+            caixa(q, 30, 400, 34, 66, fill=AGUA)
+        elif k == "acude50":
+            x, y = P(*(a + b for a, b in zip((q["u"], q["v"]), R1.gira(0, -28, q["g"]))))
+            d.ellipse([x - 20 * K * S, y - 14 * K * S, x + 20 * K * S, y + 14 * K * S], fill=AGUA)
+        elif k in ("eucaliptal50", "eucalipto_fila"):
+            for i in range(-20, 21, 10):
+                a, b = R1.gira(i, -22 if k == "eucaliptal50" else 0, q["g"])
+                x, y = P(q["u"] + a, q["v"] + b)
+                r = 5 * K * S
+                d.ellipse([x - r, y - r, x + r, y + r], fill=(38, 82, 58))
+        elif k in ("caminhao", "arvore_caida", "trator"):
             caixa(q, -5, 5, -15, 15, fill=(196, 74, 56))
     im = im.resize((512, quantos * 1024), Image.LANCZOS)
     for k in range(0, quantos, 2):

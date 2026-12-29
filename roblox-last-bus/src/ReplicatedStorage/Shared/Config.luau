@@ -190,7 +190,7 @@ C.BOIADA = {
 	DANO = 5, FREIA = 0.45, -- bater num boi: amassa a frente e perde velocidade (o boi foge)
 }
 -- poeirão: cortina de poeira. Devagar e de farol aceso não acontece nada
-C.POEIRAO = { DUR = 11, VEL = 34, VEL_FAROL = 52, DANO = 2.2, FURA = 0.03 }
+C.POEIRAO = { DUR = 11, VEL = 34, VEL_FAROL = 52, DANO = 0.9, FURA = 0.03 } -- dano por segundo: três poeirões sem tirar o pé custam um terço do casco
 -- tornado menor: atravessa a estrada na frente do ônibus. É só esperar passar (Shared/TornadinhoRegra)
 C.TORNADINHO = { ALCANCE = 150, VEL = 30, RAIO = 26, NA_FRENTE = 330, DANO = 7, EMPURRA = 15, ZIGUE = 16 }
 

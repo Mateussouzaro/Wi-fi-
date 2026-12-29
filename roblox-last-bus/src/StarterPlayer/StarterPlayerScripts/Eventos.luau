@@ -297,6 +297,8 @@ local function destino(lado)
 	local q = Viagem.forquilha(N.bus("S", 0), true)
 	return Regioes.lugar(q or Rota.paradas[1], lado)
 end
+--- Alguém trocou o destino na rodoviária.
+function TRATA.destino(ev) H.aviso(quem(ev) .. " MARCOU: " .. Textos.TRAJETO[ev.id] .. ", KM " .. ev.km, "bom", 4) end
 function TRATA.sugere(ev) H.aviso(quem(ev) .. " SUGERE " .. destino(ev.lado).o, "aviso", 4) end
 function TRATA.rumo(ev)
 	H.aviso("VAMOS " .. destino(ev.lado).pelo .. "!", "bom", 4)

@@ -1,5 +1,5 @@
 -- Textos: o que o rádio fala, as dicas e a ajuda (PURO). A chave de cada fala do rádio é também o nome do trecho gravado em
--- Shared/Sons.radio_voz (tools/audio/voz_radio.py). Story: LASTBUS-INTERFACE
+-- Shared/Sons.radio_voz (tools/audio/proprio.py). Story: LASTBUS-INTERFACE
 local Config = require(script.Parent.Config)
 local T = {}
 T.RADIO_NOME = "Rádio Estrada"
@@ -85,6 +85,8 @@ T.SALAS = {
 }
 
 --- O recado da tela final enquanto a estrada não está inteira. km = onde esta viagem acaba
+--- Nome dos destinos (sala do lobby e mapa da viagem).
+T.TRAJETO = { curta = "VIAGEM CURTA", longa = "VIAGEM LONGA" }
 function T.demo(km) return "Fim da demonstração: este é o abrigo provisório do km " .. km .. ". A estrada até o km 100 vem nas próximas etapas." end
 
 --- Dica no formato do aparelho. aparelho = "toque" | "teclado" | "controle"

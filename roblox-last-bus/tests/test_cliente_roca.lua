@@ -9,7 +9,7 @@ local A = JOGADOR(1, "Ana")
 LIGAR_APARELHO(A, "teclado", 1366, 768, 58)
 local diag = RODAR_CLIENTE()
 local N, Clima, Boiada, Mini, Som = CLI("Nucleo"), CLI("ClimaVisual"), CLI("Boiada"), CLI("Tornadinho"), CLI("Som")
-local Regra, Textos = require(SHARED.BoiadaRegra), require(SHARED.Textos)
+local Regra, Viagem = require(SHARED.BoiadaRegra), require(SHARED.Viagem)
 local function semFalhas(onde)
 	local l = {}
 	for k, e in pairs(diag.falhas) do table.insert(l, k .. ": " .. tostring(e):sub(1, 300)) diag.falhas[k] = nil end
@@ -17,6 +17,22 @@ local function semFalhas(onde)
 end
 CLICAR(GUI("Jogar"))
 ANDAR(1)
+-- na rodoviária o mapa também marca o destino
+local Paineis = CLI("Paineis")
+Paineis.abrir("mapa")
+ANDAR(0.4)
+local folha = GUI("Mapa")
+local caixa = folha and folha:FindFirstChild("Destino")
+check(caixa and caixa.Visible and not folha:FindFirstChild("Situacao").Visible, "antes de sair, o rodapé do mapa é a escolha do destino")
+CLICAR(caixa:FindFirstChild("curta"))
+ANDAR(0.6)
+check(EST("Destino") == "curta" and Viagem.km() == 10, "marcou a viagem curta: km " .. Viagem.km())
+check(ACHA("destino") and ACHA("destino").id == "curta", "e todos ficam sabendo")
+CLICAR(caixa:FindFirstChild("longa"))
+ANDAR(0.6)
+check(EST("Destino") == "longa" and Viagem.km() == 25, "voltou para a longa: km " .. Viagem.km())
+Paineis.fechar()
+semFalhas("destino no mapa")
 for i = #Perigos.lista(), 1, -1 do table.remove(Perigos.lista(), i) end -- os sorteados ficam de fora
 Tempestade.passo = function() end
 IR(A, Onibus.paraMundo(8.4, 0, -18.4))
@@ -65,6 +81,10 @@ ANDAR(0.6)
 check(EST("TarefaFeito") == 10, "dez litros na conta")
 semFalhas("parada")
 
+Paineis.abrir("mapa")
+ANDAR(0.4)
+check(GUI("Mapa"):FindFirstChild("Destino").Visible == false and GUI("Situacao").Visible, "na estrada o destino já não muda")
+Paineis.fechar()
 -- boiada: corpos onde o servidor diz
 local h
 for _, b in ipairs(Perigos.bois()) do if b.braco == "T" then h = b end end

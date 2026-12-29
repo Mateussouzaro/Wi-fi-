@@ -18,7 +18,7 @@ LETREIROS = [
     (0, 18, ["VOCÊ E SEUS", "AMIGOS."], .185), (18, 36, ["UM ÔNIBUS."], .165), (36, 60, ["UM TORNADO."], .165),
     (INI["devorador"] + 30, INI["embarque"], ["ELE ESTÁ", "VINDO."], .20),
     (INI["bico"], INI["carga"], ["ABASTEÇA."], .165), (INI["carga"], INI["resgate"], ["SOBREVIVA."], .165),
-    (INI["resgate"] + 24, INI["portao"] - 14, ["NÃO DEIXE", "NINGUÉM", "PARA TRÁS."], .235)]
+    (INI["resgate"] + 12, INI["resgate"] + 58, ["NÃO DEIXE", "NINGUÉM", "PARA TRÁS."], .235)]  # fecha antes de o amigo estender a mão
 # falas: (início, fim, texto, é do rádio)
 FALAS = [
     (INI["estacao"] + 5, INI["olhar"] - 2, "Atenção, passageiros:\neste é o último ônibus.", True),

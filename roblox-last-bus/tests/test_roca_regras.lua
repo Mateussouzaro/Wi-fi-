@@ -84,4 +84,12 @@ check(math.abs(vmax * cruza - s0) < 60, string.format("sem frear, chega junto co
 local para = vmax * 1.5 + vmax * vmax / (2 * C.ONIBUS.FREIO) -- um segundo e meio para reagir, depois freia
 check(para < s0 - TC.RAIO - 60, string.format("reagindo em 1,5 s ainda sobra espaço (%.0f de %.0f studs)", para, s0))
 
+-- toda fala do rádio tem a voz gravada (tools/audio/proprio.py), não só a legenda
+local Sons, Falas = require(SHARED.Sons), require(SHARED.Textos).RADIO
+local mudas = {}
+for k in pairs(Falas) do
+	local t = Sons.radio_voz.trechos and Sons.radio_voz.trechos[k]
+	if not (t and t[2] - t[1] > 1) then table.insert(mudas, k) end
+end
+check(#mudas == 0, "falas do rádio sem voz: " .. table.concat(mudas, ", "))
 FIM()

@@ -18,8 +18,7 @@ local U2, V2 = UDim2.fromOffset, Vector2.new
 local ESQ, DIR = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 local led = function(t) return Textos.semAcento(Textos.maiusculo(t)) end
 
--- os destinos que o anfitrião escolhe (Config.SALAS.TRAJETOS)
-local ROTA = { curta = "VIAGEM CURTA", longa = "VIAGEM LONGA" }
+local ROTA = Textos.TRAJETO -- os destinos que o anfitrião escolhe (Config.SALAS.TRAJETOS)
 
 local function salaMinha() return eu:GetAttribute("Sala") end
 local function souDono() return salaMinha() and A.sala(salaMinha(), "Dono") == eu.UserId end

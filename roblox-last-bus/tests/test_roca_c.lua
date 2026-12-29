@@ -1,10 +1,13 @@
--- LASTBUS-ROCA: quem vai embora sem pôr água no radiador: o motor ferve, o ônibus anda menos (mas anda), e cada garrafa ou balde alivia.
+-- LASTBUS-ROCA: trocar para a viagem longa na rodoviária traz a tarefa do radiador; e quem vai embora sem pôr água: o motor ferve, o ônibus anda menos (mas anda), e cada garrafa ou balde alivia.
 dofile("tests/comum.lua")
 dofile("tests/palco.lua")
-PALCO.subir({ semente = 8, destino = "longa", semPerigos = true })
+PALCO.subir({ semente = 8, destino = "curta", semPerigos = true })
 local C = Config.RADIADOR
 local A = JOGADOR(1, "Ana")
 ANDAR(1)
+PEDE(A, "destino", "longa") -- decidiram na rodoviária: a tarefa da roça tem que vir junto
+ANDAR(0.3)
+check(EST("Destino") == "longa" and ACHA("destino") and ACHA("destino").km > 20, "trocou o destino na rodoviária")
 Tempestade.passo = function() end
 IR(A, Onibus.paraMundo(8.4, 0, -18.4))
 USAR(A, "ABRIR A PORTA")

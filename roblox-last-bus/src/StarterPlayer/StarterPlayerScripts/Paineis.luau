@@ -150,6 +150,20 @@ local function mapa()
 		cartas[o[1]] = { b = b, v = v, aro = aro, selo = selo, st = st }
 	end
 	local pe = S.texto(p, "", { Name = "Situacao", Font = F.texto, TextSize = 13, TextColor3 = C.tintaFraca, TextWrapped = true, TextXAlignment = ESQ, Position = U2(cx, 278), Size = U2(cw, 36) })
+	-- na rodoviária, antes de sair, o rodapé vira a escolha do destino
+	local pr = novo("Frame", p, { Name = "Destino", BackgroundTransparency = 1, Position = U2(cx, 276), Size = U2(cw, 38), Visible = false })
+	local rotas, lb = {}, (cw - 8) / 2
+	for i, id in ipairs(Config.SALAS.TRAJETOS) do
+		local t = Textos.TRAJETO[id] .. ": KM " .. Viagem.km(id)
+		local b = novo("TextButton", pr, { Name = id, BackgroundColor3 = C.creme, Position = U2((i - 1) * (lb + 8), 0), Size = U2(lb, 38) })
+		S.canto(b, 7)
+		S.icone(b, "abrigo", C.tinta, { Position = U2(20, 19), Size = U2(20, 20) })
+		S.texto(b, t, { Font = F.placa, TextSize = sigla(t, 14, F.placa, lb - 44, 9), TextColor3 = C.tinta, TextXAlignment = ESQ, Position = U2(36, 0), Size = U2(lb - 42, 38) })
+		S.ligar(b, function()
+			if N.est("Destino") ~= id then N.pedir("destino", id) N.avisar("som", "voto") end
+		end)
+		rotas[id] = { b = b, aro = S.contorno(b, C.papelSombra, 2) }
+	end
 	return p, function()
 		local s = N.bus("S", 0)
 		if select(2, Viagem.forquilha(s, true)) ~= n then return montar("mapa") end -- passou da junção: agora é a bifurcação seguinte
@@ -159,6 +173,13 @@ local function mapa()
 			k[1].Position = U2(math.clamp(a, 40, mw - 44), math.clamp(b - 10, 22, mh - 8))
 		end
 		local passou = s > q.separa + 40
+		local antes = N.fase() == "rodoviaria" and N.est("Ativa") ~= true
+		pr.Visible, pe.Visible = antes, not antes
+		for id, o in pairs(rotas) do
+			local e = N.est("Destino") == id
+			o.b.BackgroundColor3 = e and C.laranja or C.creme
+			o.aro.Color, o.aro.Thickness = e and C.tinta or C.papelSombra, e and 2.5 or 2
+		end
 		for lado, c in pairs(cartas) do
 			c.v.Text = tostring(N.est("Voto" .. lado, 0))
 			local meu = P.voto == lado

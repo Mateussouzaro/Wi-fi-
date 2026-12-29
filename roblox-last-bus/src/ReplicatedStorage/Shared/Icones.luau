@@ -89,6 +89,6 @@ return {
 		z0 = -564,
 		largura = 512,
 		altura = 1024,
-		n = 2,
+		n = 6,
 	},
 }

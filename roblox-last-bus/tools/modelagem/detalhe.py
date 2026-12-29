@@ -90,11 +90,12 @@ def lista(peca):
             some[n] = a * MIUDO.get(mat, 1)
     if total > GRANDE and len(some) == len(tri):  # peça grande nunca some inteira: a maior malha fica
         some.pop(max(A, key=A.get))
-    while total > GRANDE and some:
-        parte, culpa = buracos(tri, some)
-        if parte <= PERDE:
-            break
-        some.pop(max(culpa, key=culpa.get))
+    for nx, nz in ((46, 32), (71, 49)):  # a grade fina confere a grossa: cerca e ripa passam entre raios espaçados
+        while total > GRANDE and some:
+            parte, culpa = buracos(tri, some, nx=nx, nz=nz)
+            if parte <= PERDE:
+                break
+            some.pop(max(culpa, key=culpa.get))
     return peca, [round(total)] + sorted([round(a, 1), n] for n, a in some.items() if a < min(total, 1200))
 
 
