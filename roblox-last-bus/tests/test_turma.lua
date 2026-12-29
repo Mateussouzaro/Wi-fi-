@@ -56,6 +56,18 @@ check(#IDAS == 2 and ACHA("naoFoi", ana) and ACHA("aviso", ana).texto == Textos.
 DESISTIU(ana)
 check(QUANTOS("naoFoi") == 2, "desistência depois de aceito também avisa")
 
+-- a turma quer jogar de novo: a viagem recomeça inteira, com todos outra vez sentados
+local dani = JOGADOR(2, "Bia")
+ANDAR(0.5)
+Partida.termina("todos")
+ANDAR(1)
+PEDE(ana, "denovo")
+PEDE(dani, "denovo")
+ANDAR(1)
+check(EST("Fase") == "rodoviaria" and #H.erros == 0, "de novo: recomeça sem erro: " .. tostring(H.erros[1]))
+check(DE(ana).assento == "Motorista" and BUS("Motorista") == 1 and DE(dani).assento == "Assento1", "e a turma da sala já volta sentada: " .. tostring(DE(ana).assento) .. ", " .. tostring(DE(dani).assento))
+check(EST("Solo") == false, "a dificuldade é a do grupo de agora")
+
 -- quem não veio de uma sala, ou traz bagagem torta
 BAGAGEM[9] = { TeleportData = { jogadores = { 1, 2 } } }
 BAGAGEM[10] = { TeleportData = "oi" }

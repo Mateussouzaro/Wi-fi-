@@ -97,6 +97,14 @@ local function vaga()
 	return CFrame.new(q[1], q[2], q[3]) * CFrame.Angles(0, math.rad(q[4]), 0)
 end
 
+--- A turma se juntou dentro do ônibus, no terminal: aqui também já começa sentada, o anfitrião no volante.
+local function senta(j)
+	if j.daSala == 1 and J.senta(j, "Motorista") then return end
+	for _, nome in ipairs(Dados.ORDEM_ASSENTOS) do
+		if J.senta(j, nome) then return end
+	end
+end
+
 --- Zera tudo e monta uma viagem nova. destino = "curta" | "longa" (padrão: o da última)
 function X.comeca(semente, destino)
 	semente = semente or math.floor(X.sorte() * 999983) + 1
@@ -170,14 +178,6 @@ local function chegouDaSala(plr)
 	end
 	turma.faltam[plr.UserId] = nil
 	return lugar
-end
-
---- A turma se juntou dentro do ônibus, no terminal: aqui também já começa sentada, o anfitrião no volante.
-local function senta(j)
-	if j.daSala == 1 and J.senta(j, "Motorista") then return end
-	for _, nome in ipairs(Dados.ORDEM_ASSENTOS) do
-		if J.senta(j, nome) then return end
-	end
 end
 
 --- Quantos da turma ainda estão a caminho (0 depois do prazo).
