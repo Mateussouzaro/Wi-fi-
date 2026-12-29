@@ -4,7 +4,7 @@ local RS = game:GetService("ReplicatedStorage")
 local A = {}
 
 --- Peças que cada aparelho desenha sozinho (tornado, destroços, ruínas, carga): precisam estar onde o cliente alcança.
-A.EFEITOS = { "tornado", "nuvem_teto", "vaca", "destroco_chapa", "destroco_tabua", "destroco_telha", "ruina20", "ruina30", "ruina40", "ruina50", "item_galao", "item_pneu", "item_bateria" }
+A.EFEITOS = { "tornado", "nuvem_teto", "vaca", "destroco_chapa", "destroco_tabua", "destroco_telha", "ruina20", "ruina30", "ruina40", "ruina50", "item_galao", "item_pneu", "item_bateria", "item_balde", "boi_solto" }
 
 function A.efeitos()
 	if RS:FindFirstChild("Efeitos") then return end

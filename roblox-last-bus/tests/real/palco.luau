@@ -224,7 +224,7 @@ function PALCO.subir(opts)
 	opts = opts or {}
 	corpo("aquece"):Destroy()
 	require(SHARED.Remotes).criar(RS)
-	H = require(MODS.Boot).iniciar({ teste = true, semente = opts.semente or 7, montaTudo = opts.tudo, remotos = REMOTOS, modo = opts.modo, teleporte = opts.teleporte })
+	H = require(MODS.Boot).iniciar({ teste = true, semente = opts.semente or 7, montaTudo = opts.tudo, remotos = REMOTOS, modo = opts.modo, destino = opts.destino, teleporte = opts.teleporte })
 	PALCO.globais()
 	if opts.semPerigos then Perigos.passo = function() end end
 	return H

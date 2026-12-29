@@ -455,7 +455,7 @@ local function fim()
 		S.texto(f, "Em grupo, um vai na bomba, outro na comida e o motorista fica de olho no retrovisor.", { Font = F.texto, TextSize = 13, TextColor3 = C.tintaFraca, TextWrapped = true, Position = U2(16, 142), Size = U2(ow - 32, 44) })
 	end
 	local volta = N.est("Terminal") == true
-	S.texto(p, Textos.DEMO, { Name = "AvisoDemo", Font = F.texto, TextSize = 12.5, TextColor3 = C.tintaFraca, TextWrapped = true, TextXAlignment = ESQ, Position = U2(16, 270), Size = U2(larg - (volta and 492 or 300), 62) })
+	S.texto(p, Textos.demo(Viagem.km()), { Name = "AvisoDemo", Font = F.texto, TextSize = 12.5, TextColor3 = C.tintaFraca, TextWrapped = true, TextXAlignment = ESQ, Position = U2(16, 270), Size = U2(larg - (volta and 492 or 300), 62) })
 	if volta then
 		local _, tv
 		_, tv = S.botao(p, { Name = "VoltarTerminal", Position = U2(larg - 464, 270), Size = U2(192, 42) }, "VOLTAR AO TERMINAL", function()

@@ -15,16 +15,20 @@ check(workspace:GetAttribute("Modo") == "VIAGEM" and EST("Terminal") == true and
 -- o servidor abre vazio e fica um tempo sem ninguém
 ANDAR(C.PARTIDA.SIRENE_SOZINHA + 30)
 check(EST("Fase") == "rodoviaria" and QUANTOS("sirene") == 0, "vazio, nada acontece")
-local mala = { v = 1, sala = 3, jogadores = { 1, 2, 3 } }
+check(EST("Destino") == C.PARTIDA.DESTINO, "sem turma, o destino é o de sempre")
+local mala = { v = 1, sala = 3, trajeto = "longa", jogadores = { 1, 2, 3 } }
 for id = 1, 3 do BAGAGEM[id] = { TeleportData = mala } end
 local ana = JOGADOR(1, "Ana")
 ANDAR(0.3)
 check(ana:GetAttribute("DaSala") == true and QUANTOS("sirene") == 0, "a primeira chega: o relógio da sirene começa agora, não na abertura do servidor")
+check(EST("Destino") == "longa" and #H.erros == 0, "o destino marcado no terminal vale aqui: " .. EST("Destino"))
 check(EST("ObjetivoSub") == "Faltam chegar 2 pessoas da turma", "avisa quem está a caminho: " .. EST("ObjetivoSub"))
 ANDAR(2)
 check(DE(ana).assento == "Motorista" and BUS("Motorista") == 1 and EST("Objetivo") == "LIGUE O MOTOR", "a anfitriã já começa no volante: " .. EST("Objetivo"))
+BAGAGEM[2] = { TeleportData = { v = 1, sala = 3, trajeto = "curta", jogadores = { 1, 2, 3 } } }
 local bia = JOGADOR(2, "Bia")
 ANDAR(0.3)
+check(EST("Destino") == "longa", "quem chega depois não muda o destino da turma")
 check(DE(bia).bp ~= nil and DE(bia).assento == "Assento1", "a convidada, em um banco: " .. tostring(DE(bia).assento))
 check(EST("ObjetivoSub") == "Falta chegar 1 pessoa da turma", EST("ObjetivoSub"))
 
@@ -67,6 +71,7 @@ ANDAR(1)
 check(EST("Fase") == "rodoviaria" and #H.erros == 0, "de novo: recomeça sem erro: " .. tostring(H.erros[1]))
 check(DE(ana).assento == "Motorista" and BUS("Motorista") == 1 and DE(dani).assento == "Assento1", "e a turma da sala já volta sentada: " .. tostring(DE(ana).assento) .. ", " .. tostring(DE(dani).assento))
 check(EST("Solo") == false, "a dificuldade é a do grupo de agora")
+check(EST("Destino") == "longa", "e o destino continua o mesmo")
 
 -- quem não veio de uma sala, ou traz bagagem torta
 BAGAGEM[9] = { TeleportData = { jogadores = { 1, 2 } } }

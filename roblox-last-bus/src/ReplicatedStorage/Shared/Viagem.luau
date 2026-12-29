@@ -20,8 +20,8 @@ function V.cfg() return Config.VIAGENS[V.id()] end
 --- s em que o ônibus para dentro do abrigo.
 function V.fim() return Rota.fins[V.id()] or Rota.fins.curta end
 
---- Quilômetro de chegada escrito nas placas.
-function V.km() return math.floor(V.fim() / Rota.KM + 0.5) end
+--- Quilômetro de chegada escrito nas placas (o deste destino ou o de outro).
+function V.km(id) return math.floor((id and Rota.fins[id] or V.fim()) / Rota.KM + 0.5) end
 
 --- Nome da peça do abrigo final: os pontos dela são "<nome>.Portao1", "<nome>.Parada1"...
 function V.abrigo() return V.cfg().ABRIGO end

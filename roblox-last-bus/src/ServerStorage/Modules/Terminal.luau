@@ -15,7 +15,7 @@ local Codigos, Teleporte = require(M.Codigos), require(M.Teleporte)
 local T = { salas = {}, lista = {}, prontas = false }
 T.evento = nil -- function(plr ou nil, tabela)
 T.teleporte = nil -- Teleporte.criar()
-T.aquiMesmo = nil -- function(): sem teleporte (Studio), este servidor vira a partida
+T.aquiMesmo = nil -- function(trajeto): sem teleporte (Studio), este servidor vira a partida
 T.amigo = function(plr, uid) return plr:IsFriendsWithAsync(uid) end
 T.sorte = function() return math.random() end
 
@@ -335,7 +335,7 @@ local function viaja(s, ids)
 		table.insert(js, j.plr)
 		T.evento(j.plr, { t = "viajando", sala = s.id })
 	end)
-	if T.aquiMesmo then return T.aquiMesmo(ids) end
+	if T.aquiMesmo then return T.aquiMesmo(s.trajeto) end
 	Relogio.solta(function()
 		local ok, err, destino = T.teleporte.paraPartida(js, Regra.dados(s, ids), s.destino)
 		if ok then
@@ -353,8 +353,8 @@ function T.sozinho(j)
 	if ok or motivo ~= "lotado" then return ok, motivo end
 	T.evento(j.plr, { t = "viajando" })
 	if T.aquiMesmo then
-		T.aquiMesmo({ j.plr.UserId })
-	elseif not T.teleporte.paraPartida({ j.plr }, { v = 1, jogadores = { j.plr.UserId } }) then
+		T.aquiMesmo(C.TRAJETO)
+	elseif not T.teleporte.paraPartida({ j.plr }, { v = 1, trajeto = C.TRAJETO, jogadores = { j.plr.UserId } }) then
 		T.evento(j.plr, { t = "naoFoi" })
 		return false, "falhou"
 	end
@@ -384,6 +384,7 @@ local ACAO = {
 	saiSala = function(j) return sai(j, false) end,
 	tamanho = daSala(function(s, uid, n) return Regra.tamanho(s, uid, n, agora(), C) end),
 	privada = daSala(function(s, uid, sim) return Regra.privada(s, uid, sim, agora()) end),
+	trajeto = daSala(function(s, uid, id) return Regra.trajeto(s, uid, id, agora(), C) end),
 	parte = daSala(function(s, uid) return Regra.partir(s, uid, agora(), C) end),
 	cancela = daSala(function(s, uid) return Regra.cancelar(s, uid, agora()) end),
 	tira = daSala(function(s, uid, alvo)

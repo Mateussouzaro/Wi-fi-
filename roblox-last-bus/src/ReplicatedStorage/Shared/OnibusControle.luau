@@ -21,7 +21,7 @@ function C.estado(onibus)
 	for _, r in ipairs(ORDEM) do pneu = math.min(pneu, numero(onibus:GetAttribute("P" .. r), 100)) end
 	return {
 		saudeMotor = numero(onibus:GetAttribute("SaudeMotor"), 100), pneu = pneu, motorNivel = numero(onibus:GetAttribute("NivelMotor"), 0),
-		pneuNivel = numero(onibus:GetAttribute("NivelPneu"), 0), especialista = onibus:GetAttribute("Especialista") and 1 or 0,
+		pneuNivel = numero(onibus:GetAttribute("NivelPneu"), 0), ferve = numero(onibus:GetAttribute("Ferve"), 0) / 100, especialista = onibus:GetAttribute("Especialista") and 1 or 0,
 	}
 end
 

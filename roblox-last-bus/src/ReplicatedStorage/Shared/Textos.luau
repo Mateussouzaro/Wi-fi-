@@ -7,11 +7,12 @@ T.RADIO_NOME = "Rádio Estrada"
 -- falas do rádio: [chave] = texto. As que começam por "papo" saem quando alguém liga o rádio da rodoviária ou do ônibus
 T.RADIO = {
 	papo1 = "Aqui é a Rádio Estrada. Se você está ouvindo, parabéns: ainda tem pilha.",
-	papo2 = "A Defesa Civil informa: o abrigo do quilômetro dez está aberto. Tragam casaco e juízo.",
+	papo2 = "A Defesa Civil informa: o abrigo no fim da estrada está aberto. Tragam casaco e juízo.",
 	papo3 = "O tornado ganhou nome: O Devorador. Quem batizou já saiu da cidade.",
 	papo4 = "Previsão do tempo: piora. Depois, piora mais um pouco.",
 	papo5 = "O posto da avenida tem diesel. Só não tem frentista, que ele não é bobo.",
 	papo6 = "Se o seu telhado passou voando por aqui, favor retirar na recepção.",
+	papo7 = "Caiu um raio no milharal do vale. Estão servindo pipoca.",
 	partiu = "Tem um ônibus saindo da rodoviária! Vai com fé, piloto. E com o freio de mão solto, de preferência.",
 	bifurcacao = "Atenção na bifurcação: esquerda tem posto, direita tem mercado e oficina. Os dois têm diesel. Nenhum tem tempo.",
 	parou = "Ônibus parado não é ponto turístico, minha gente. Acha o diesel e volta!",
@@ -26,6 +27,14 @@ T.RADIO = {
 	abastecido = "Tanque com diesel! Agora é só não parar pra tirar foto.",
 	reserva = "Diesel na reserva. Olho na beira da pista, que alguém sempre larga um galão.",
 	granizo = "Vem granizo aí. Se tiver gema, não é granizo.",
+	tunel10 = "Túnel do quilômetro dez à frente. Quem quiser respirar, entra e fecha o portão. A estrada continua do outro lado.",
+	regiao2 = "Acabou a cidade. Daqui pra frente é roça, boi e poeira. E ele, claro.",
+	radiador = "Esse vapor aí atrás é o radiador, gente. Na próxima parada, ponham água, ou o ônibus vira chaleira.",
+	bifurcacao2 = "Bifurcação na roça: esquerda vai pela fazenda, direita vai pela cooperativa. As duas têm água e diesel.",
+	boiada = "Boi na pista! Buzina aí, que boi também tem pressa.",
+	poeirao = "Vem um paredão de poeira. Farol aceso e pé leve, que ninguém enxerga nada.",
+	tornadinho = "Olha o filhote dele atravessando a estrada! Deixa passar, que ele não pede licença.",
+	fervendo = "Esse motor está fervendo! Sem água no radiador, o ônibus não passa de bicicleta.",
 	vaca = "Recebemos o relato de uma vaca voando. Repito: uma vaca.",
 	tombou = "O ônibus tombou! Desce todo mundo e empurra junto, que ele volta.",
 	tunel = "Estou vendo o farol de vocês! O túnel está aberto, entrem, entrem!",
@@ -33,7 +42,7 @@ T.RADIO = {
 	vitoria = "Conseguiram! Tem cobertor e café fraco pra todo mundo.",
 	derrota = "Perdemos o sinal do ônibus. Se alguém estiver ouvindo, tenta de novo. A gente espera.",
 }
-T.PAPO = { "papo1", "papo2", "papo3", "papo4", "papo5", "papo6" }
+T.PAPO = { "papo1", "papo2", "papo3", "papo4", "papo5", "papo6", "papo7" }
 
 -- dicas que aparecem uma vez por sessão: { texto no toque, texto no teclado, texto no controle } ou um texto só
 T.DICAS = {
@@ -48,13 +57,14 @@ T.DICAS = {
 	caido = "Os amigos podem te levantar ou te carregar no ombro até o ônibus.",
 	banco = "Descansar num banco recupera energia.",
 	mochila = { "Toque num item da mochila para usar, dar a um amigo ou largar.", "V escolhe o item da mochila: E usa, F dá a um amigo e G larga.", "← escolhe o item da mochila: X usa, Y dá a um amigo e B larga." },
+	mangueira = "Com o registro aberto, um segura a mangueira atrás do ônibus e os outros cuidam do diesel.",
 	manual = "Câmbio manual: + sobe a marcha, − reduz. Perto do limite de giro o motor não puxa.",
 }
 
 -- Como jogar: { ícone, título, texto }
 T.AJUDA = {
 	{ "volante", "O ÔNIBUS É A CASA", "Quem dirige só acelera e freia: ele vira sozinho. Os outros cuidam do motor, da comida e do radar." },
-	{ "galao", "PAREM E ABASTEÇAM", "O diesel não chega até o abrigo. Parem no posto ou no mercado, achem um galão e despejem no bocal." },
+	{ "galao", "PAREM E ABASTEÇAM", "O diesel não chega até o abrigo. Parem nas paradas do radar, achem um galão e despejem no bocal." },
 	{ "tornado", "ELE NÃO PARA", "O radar mostra quanto tempo falta. Ônibus parado perde distância o tempo todo." },
 	{ "buzina", "ÚLTIMA CHAMADA", "Duas buzinadas chamam a turma. O painel mostra quem falta. Dá para entregar o galão pela porta." },
 	{ "coracao", "NINGUÉM FICA PARA TRÁS", "Levante ou carregue quem caiu. Quem o vento levar aparece num ponto de resgate mais à frente." },
@@ -74,7 +84,8 @@ T.SALAS = {
 	lotado = "Todos os ônibus estão ocupados. Entre em uma sala", falhou = "O Roblox não conseguiu levar vocês. Tente de novo", dentro = "Saia da sala primeiro",
 }
 
-T.DEMO = "Fim da demonstração: este é o abrigo provisório do km 10. A estrada até o km 100 vem na próxima etapa."
+--- O recado da tela final enquanto a estrada não está inteira. km = onde esta viagem acaba
+function T.demo(km) return "Fim da demonstração: este é o abrigo provisório do km " .. km .. ". A estrada até o km 100 vem nas próximas etapas." end
 
 --- Dica no formato do aparelho. aparelho = "toque" | "teclado" | "controle"
 function T.dica(chave, aparelho)

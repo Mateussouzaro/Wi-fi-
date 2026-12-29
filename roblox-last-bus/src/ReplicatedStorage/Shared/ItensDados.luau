@@ -6,7 +6,8 @@ I.ITENS = {
 	galao = { nome = "Galão de diesel", curto = "DIESEL", maos = true, peca = "item_galao", cor = 0xE0A92C, uso = "Despeje no bocal do ônibus: +20 L" },
 	pneu = { nome = "Pneu de ônibus", curto = "PNEU", maos = true, peca = "item_pneu", cor = 0x4A4A4C, uso = "Troca um pneu furado" },
 	bateria = { nome = "Bateria", curto = "BATERIA", maos = true, peca = "item_bateria", cor = 0xB23A2E, uso = "Recupera a parte elétrica" },
-	agua = { nome = "Garrafa de água", curto = "ÁGUA", peca = "item_agua", cor = 0x4DA3D9, sede = 45, uso = "Mata a sede" },
+	balde = { nome = "Balde de água", curto = "BALDE", maos = true, peca = "item_balde", cor = 0x6FB3D9, uso = "Despeje no radiador, na traseira do ônibus: +10 L" },
+	agua = { nome = "Garrafa de água", curto = "ÁGUA", peca = "item_agua", cor = 0x4DA3D9, sede = 45, uso = "Mata a sede. Também serve para o radiador" },
 	comida = { nome = "Feijão e bolacha", curto = "COMIDA", peca = "item_comida", cor = 0xC98A3A, fome = 40, uso = "Mata a fome. Na cozinha rende para todos" },
 	coxinha = { nome = "Coxinha", curto = "COXINHA", peca = "item_coxinha", cor = 0xD9962E, fome = 60, energia = 40, vida = 10, uso = "Levanta até defunto" },
 	remedio = { nome = "Kit médico", curto = "REMÉDIO", peca = "item_remedio", cor = 0xD8433A, vida = 65, estanca = true, uso = "Cura bem" },
@@ -18,7 +19,7 @@ I.ITENS = {
 	sinalizador = { nome = "Sinalizador", curto = "SINAL", peca = "item_sinalizador", cor = 0xE5382A, uso = "Marca você no mapa de todos por 40 s" },
 	radio = { nome = "Peça de rádio", curto = "RÁDIO", peca = "item_radio", cor = 0x58C48A, raro = true, uso = "São três. Alguém está transmitindo..." },
 }
-I.ORDEM = { "galao", "pneu", "bateria", "agua", "comida", "coxinha", "remedio", "atadura", "ferramenta", "sucata", "correia", "lanterna", "sinalizador", "radio" }
+I.ORDEM = { "galao", "pneu", "bateria", "balde", "agua", "comida", "coxinha", "remedio", "atadura", "ferramenta", "sucata", "correia", "lanterna", "sinalizador", "radio" }
 -- os que o estoque do ônibus guarda por contagem (os de mão viajam nas cargas)
 I.ESTOQUE = { "agua", "comida", "coxinha", "remedio", "atadura", "sucata", "correia", "sinalizador" }
 
@@ -27,10 +28,15 @@ I.VAGAS = {
 	gondola_a = { { -5, 0.1, -3.4 }, { 5, 0.1, -3.2 } }, gondola_b = { { -6, 0.1, -3.2 }, { 4, 0.1, 3.4 } }, gondola_c = { { 1, 0.1, -3.3 } }, gondola_tombada = { { 5, 0.1, 3.6 } },
 	caixa_mercado = { { 0, 3.85, 1 } }, bancada_oficina = { { -3.2, 3.65, -0.4 }, { 3.0, 3.65, -0.4 } }, banca_fruta = { { -2, 0.1, -2.6 } }, mesa_bar = { { 0, 3.05, 0 } },
 	pallet_caixas = { { 0, 0.1, -3.4 } }, estante_pecas = { { 0, 0.1, -2.6 } }, compressor = { { 0, 0.1, -3.0 } },
+	mesa_roca = { { 4.6, 0.1, 0 } }, fardo_pilha = { { 0, 0.1, -5.6 } }, sacaria_a = { { 0, 0.1, -3.6 } }, sacaria_b = { { 0, 0.1, -3.6 } }, latoes = { { 1.2, 0.1, -5.4 } },
+	prateleira_agro = { { 3.2, 0.1, -3.4 } }, carroca = { { 5.6, 0.1, -4 } }, sofa_velho = { { 0, 0.1, -3.2 } }, cama_simples = { { -3.2, 0.1, -1 } },
 }
 I.BUSCA = {
 	geladeira = { "PROCURAR NA GELADEIRA", { 0, 3, -2.2 } }, freezer = { "PROCURAR NO FREEZER", { 0, 3.6, -2.4 } }, estante_estoque = { "REVIRAR A PRATELEIRA", { 0, 3, -2.8 } },
 	pallet_caixas = { "ABRIR AS CAIXAS", { 0, 3, -2.8 } }, estante_pecas = { "PROCURAR PEÇAS", { 0, 3, -1.8 } }, maquina_lanche = { "SACUDIR A MÁQUINA", { 0, 3, -2.2 } },
+	geladeira_casa = { "PROCURAR NA GELADEIRA", { 0, 3, -3.7 } }, guarda_louca = { "ABRIR O GUARDA-LOUÇA", { 0, 3, -2.7 } }, guarda_roupa = { "REVIRAR O GUARDA-ROUPA", { 0, 3, -2.6 } },
+	tulha_ferramentas = { "VASCULHAR AS FERRAMENTAS", { 0, 3.4, -1.6 } }, galinheiro = { "PROCURAR OVOS", { 0, 3, 4.4 } }, arquivo_aco = { "ABRIR O ARQUIVO", { 0, 3.2, -4.4 } },
+	mesa_escritorio = { "OLHAR AS GAVETAS", { 0, 3, -4.4 } }, prateleira_agro = { "REVIRAR A PRATELEIRA", { -1.6, 3, -2.8 } },
 }
 
 -- o que nasce em cada lugar. fixo = garantido (nunca falta o mínimo); sorteio = pesos por vaga livre; porGente = mais água e comida por jogador acima de 2
@@ -45,6 +51,14 @@ I.LUGARES = {
 		porGente = true, vagas = 9, pesos = { agua = 5, comida = 5, coxinha = 2, remedio = 1, atadura = 2, sinalizador = 1, lanterna = 1 },
 	},
 	oficina = { fixo = { "galao", "galao", "correia", "ferramenta", "sucata", "pneu" }, vagas = 3, pesos = { sucata = 4, correia = 1, bateria = 2, galao = 1 } },
+	fazenda = {
+		fixo = { "comida", "comida", "agua", "atadura", "sucata", "pneu" },
+		porGente = true, vagas = 7, pesos = { agua = 3, comida = 5, coxinha = 1, sucata = 3, atadura = 2, lanterna = 1, remedio = 1 },
+	},
+	cooperativa = {
+		fixo = { "agua", "correia", "ferramenta", "sucata", "sucata", "pneu" },
+		porGente = true, vagas = 6, pesos = { agua = 3, comida = 2, sucata = 4, correia = 1, bateria = 1, sinalizador = 1, remedio = 1, atadura = 1 },
+	},
 }
 I.EXTRA_POR_JOGADOR = { "agua", "comida" } -- a cada jogador além do segundo
 

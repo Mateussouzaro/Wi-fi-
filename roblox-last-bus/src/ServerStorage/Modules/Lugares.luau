@@ -13,6 +13,8 @@ local Mapa = require(script.Parent.Mapa)
 local Onibus = require(script.Parent.Onibus)
 local J = require(script.Parent.Jogadores)
 local Interacoes = require(script.Parent.Interacoes)
+local Dados = require(Shared.OnibusDados)
+local Regra = require(Shared.SobrevivenciaRegra)
 local L = {}
 
 L.evento = nil -- function(plr ou nil, tabela)
@@ -29,7 +31,7 @@ end
 function L.comeca()
 	estadoRS = RS:FindFirstChild("Estado")
 	vagas, buscas, prontos, soltos = {}, {}, {}, {}
-	estado = { energia = {}, bomba = {}, tambor = {}, bebedouro = 6 }
+	estado = { energia = {}, bomba = {}, tambor = {}, bebedouro = 6, usos = {} }
 	L.estado = estado
 	for n, q in pairs(Regioes.LUGARES) do
 		estado.energia[n], estado.bomba[n] = q.luz or false, q.bomba
@@ -154,8 +156,22 @@ end
 
 local function usos(modelo, chave, nome, cf, def)
 	local r
-	for _, p in ipairs(Kit.pontos(chave, nome)) do r = Interacoes.registra(pontoEm(modelo, cf * p), def) end
+	for _, p in ipairs(Kit.pontos(chave, nome)) do
+		local onde = cf * p
+		if p.Position.Y < 1 then onde = onde + Vector3.new(0, 3, 0) end -- ponto marcado no chão: o botão fica na altura da mão
+		r = Interacoes.registra(pontoEm(modelo, onde), def)
+	end
 	return r
+end
+local function maosLivres(plr) return J.de(plr).mao == nil, "MÃOS OCUPADAS" end
+
+--- Coisa que acaba depois de `q` usos na partida inteira (some e volta com o trecho sem recarregar). -> função que gasta um uso e diz quantos sobram
+local function restam(nome, q)
+	estado.usos[nome] = estado.usos[nome] or q
+	return function(n)
+		estado.usos[nome] = math.max(0, estado.usos[nome] - (n or 0))
+		return estado.usos[nome]
+	end
 end
 
 ESPECIAL.radio_emergencia = function(m, _, cf)
@@ -212,24 +228,166 @@ ESPECIAL.bomba_diesel = function(m, _, cf, lugar)
 			return estado.bomba[lugar] > 0 and pos > 0
 		end, faz = function() end })
 end
-ESPECIAL.tambor_manual = function(m, _, cf, lugar)
-	lugar = lugar or "?"
-	estado.tambor[lugar] = estado.tambor[lugar] or 2 + math.ceil(J.quantos() / 4)
+-- fazenda e cooperativa -------------------------------------------------------------------------------------------------
+local function daBalde(plr)
+	local j = J.de(plr)
+	if J.da(j, "balde") then quemMais(j, Config.XP.ITEM * 2, "tarefas") end
+end
+ESPECIAL.poco = function(m, _, cf)
+	usos(m, "poco", "Uso", cf, { texto = "TIRAR ÁGUA DO POÇO", sub = "Um balde cheio: " .. Config.RADIADOR.BALDE .. " L", tempo = 4.2, tarefa = "manivela", icone = "balde", lugar = "fora", raio = 10, prioridade = 1, pode = maosLivres, faz = daBalde })
+end
+ESPECIAL.bebedouro_gado = function(m, marca, cf)
+	local sobra = restam(marca, 3 + math.ceil(J.quantos() / 2))
 	local def
-	def = usos(m, "tambor_manual", "Uso", cf, { texto = "GIRAR A MANIVELA", sub = "Enche um galão de 20 L", tempo = 5.5, tarefa = "manivela", icone = "galao", lugar = "fora",
-		pode = function(plr)
-			if estado.tambor[lugar] <= 0 then return false, "O TAMBOR SECOU" end
-			return J.de(plr).mao == nil, "MÃOS OCUPADAS"
-		end,
+	def = Interacoes.registra(pontoEm(m, cf * CFrame.new(0, 3, -2.8)), { texto = "ENCHER UM BALDE", sub = "No cocho dos bois", tempo = 2, tarefa = "despeja", icone = "balde", lugar = "fora", raio = 10, prioridade = 1, ativo = sobra() > 0,
+		pode = maosLivres,
+		faz = function(plr)
+			daBalde(plr)
+			local n = sobra(1)
+			Interacoes.texto(def, "ENCHER UM BALDE", n > 0 and "O cocho ainda dá para " .. n or "Secou")
+			if n <= 0 then Interacoes.ativa(def, false) end
+		end })
+end
+--- Manivela que enche galões: tambor do posto e tanque da fazenda.
+local function manivela(chave, quantos)
+	return function(m, _, cf, lugar)
+		lugar = lugar or "?"
+		estado.tambor[lugar] = estado.tambor[lugar] or quantos()
+		local def
+		def = usos(m, chave, "Uso", cf, { texto = "GIRAR A MANIVELA", sub = "Enche um galão de 20 L", tempo = 5.5, tarefa = "manivela", icone = "galao", lugar = "fora",
+			pode = function(plr)
+				if estado.tambor[lugar] <= 0 then return false, "O TAMBOR SECOU" end
+				return maosLivres(plr)
+			end,
+			faz = function(plr)
+				local j = J.de(plr)
+				if J.da(j, "galao") then
+					estado.tambor[lugar] = estado.tambor[lugar] - 1
+					quemMais(j, Config.XP.ITEM * 2, "tarefas")
+					Interacoes.texto(def, "GIRAR A MANIVELA", estado.tambor[lugar] > 0 and "Ainda tem " .. estado.tambor[lugar] * 20 .. " L" or "Secou")
+					if L.aoPegar then L.aoPegar(j, "galao") end
+				end
+			end })
+	end
+end
+ESPECIAL.tambor_manual = manivela("tambor_manual", function() return 2 + math.ceil(J.quantos() / 4) end)
+ESPECIAL.tanque_diesel = manivela("tanque_diesel", function() return 3 + math.ceil(J.quantos() / 4) end)
+
+--- Torre de água: o registro solta a água; com ela, balde na torneira ou mangueira até a traseira do ônibus.
+ESPECIAL.torre_agua = function(m, _, cf)
+	local def
+	local function aberta()
+		Interacoes.muda(def, { texto = "ENCHER UM BALDE", sub = "Ou use a mangueira atrás do ônibus", tempo = 1.6, tarefa = "despeja", icone = "balde" })
+	end
+	estado.torre = { modelo = m, boca = cf * CFrame.new(1.8, 3.4, -3.6) }
+	def = usos(m, "torre_agua", "Uso", cf, { texto = "ABRIR O REGISTRO", sub = "Solta a água da torre", tempo = 5, tarefa = "registro", icone = "balde", lugar = "fora", raio = 10, prioridade = 1,
+		pode = maosLivres,
+		faz = function(plr)
+			if estado.registro then return daBalde(plr) end
+			estado.registro = true
+			m:SetAttribute("Aberta", true)
+			quemMais(J.de(plr), Config.XP.CONSERTA, "tarefas")
+			aberta()
+			if L.evento then L.evento(nil, { t = "registro" }) end
+		end })
+	if estado.registro then
+		m:SetAttribute("Aberta", true)
+		aberta()
+	end
+end
+function L.registroAberto() return estado ~= nil and estado.registro == true end
+
+--- A mangueira da torre chega na traseira do ônibus? -> sim, motivo
+function L.mangueira()
+	local t = estado and estado.torre
+	if not estado or not estado.registro or not t or not t.modelo.Parent then return false, "ABRA O REGISTRO DA TORRE" end
+	if not Onibus.estacionado() then return false, "ESTACIONE E PUXE O FREIO DE MÃO" end
+	local c = Dados.FORA.Radiador
+	if (Onibus.paraMundo(c[1], c[2], c[3]) - t.boca.Position).Magnitude > Config.RADIADOR.MANGUEIRA_ALCANCE then return false, "A MANGUEIRA NÃO CHEGA: ENCOSTE MAIS" end
+	return true
+end
+
+--- Estica (ou recolhe) a mangueira: uma fita entre a torneira e o radiador, que todos enxergam.
+function L.jato(sim)
+	local t = estado and estado.torre
+	if not t or (t.fita ~= nil and t.fita.Enabled == sim) or (t.fita == nil and not sim) then return end
+	if not t.fita then
+		if not t.modelo.Parent then return end
+		local a, b = pontoEm(t.modelo, t.boca * CFrame.Angles(0, 0, math.rad(-90)), "Torneira"), Instance.new("Attachment")
+		b.Name = "MangueiraBoca"
+		b.Parent = Onibus.chassi
+		b.CFrame = CFrame.new(Dados.FORA.Radiador[1], Dados.FORA.Radiador[2] + 0.2 - Dados.CENTRO_Y, Dados.FORA.Radiador[3] - 0.4) * CFrame.Angles(0, 0, math.rad(90))
+		local f = Instance.new("Beam")
+		f.Name = "Mangueira"
+		f.Attachment0, f.Attachment1 = a, b
+		f.Width0, f.Width1, f.Segments, f.FaceCamera, f.LightInfluence = 0.42, 0.42, 28, true, 1
+		f.CurveSize0, f.CurveSize1 = 7, -7 -- as duas pontas saem para baixo: a barriga da mangueira encosta no chão
+		f.Color = ColorSequence.new(Color3.fromRGB(38, 74, 52))
+		f.Transparency = NumberSequence.new(0)
+		f.Parent = t.modelo
+		t.fita = f
+	end
+	t.fita.Enabled = sim
+end
+
+ESPECIAL.fogao_lenha = function(m, marca, cf)
+	local sobra = restam(marca, 2 + math.ceil(J.quantos() / 2))
+	local def
+	def = usos(m, "fogao_lenha", "Uso", cf, { texto = "COMER DO FOGÃO", sub = "Feijão quente, ainda na panela", tempo = 2.6, tarefa = "comer", icone = "comida", lugar = "fora", ativo = sobra() > 0,
+		pode = function(plr) return J.de(plr).e.fome < 97, "VOCÊ ESTÁ SEM FOME" end,
 		faz = function(plr)
 			local j = J.de(plr)
-			if J.da(j, "galao") then
-				estado.tambor[lugar] = estado.tambor[lugar] - 1
-				quemMais(j, Config.XP.ITEM * 2, "tarefas")
-				Interacoes.texto(def, "GIRAR A MANIVELA", estado.tambor[lugar] > 0 and "Ainda tem " .. estado.tambor[lugar] * 20 .. " L" or "Secou")
-				if L.aoPegar then L.aoPegar(j, "galao") end
-			end
+			Regra.usa(j.e, { fome = 60, energia = 40 }, 1)
+			J.publica(j)
+			quemMais(j, Config.XP.ITEM, "tarefas")
+			if sobra(1) <= 0 then Interacoes.ativa(def, false) end
 		end })
+end
+ESPECIAL.filtro_barro = function(m, marca, cf)
+	local sobra = restam(marca, 5)
+	local def
+	def = usos(m, "filtro_barro", "Uso", cf, { texto = "BEBER ÁGUA", sub = "Filtro de barro: fresquinha", tempo = 1.2, tarefa = "beber", icone = "agua", lugar = "fora", ativo = sobra() > 0,
+		pode = function(plr) return J.de(plr).e.sede < 97, "VOCÊ ESTÁ SEM SEDE" end,
+		faz = function(plr)
+			local j = J.de(plr)
+			Regra.usa(j.e, { sede = 45 }, 1)
+			J.publica(j)
+			if sobra(1) <= 0 then Interacoes.ativa(def, false) end
+		end })
+end
+--- Descansar: segura o botão e a energia volta depressa.
+local function descanso(texto, x, y, z)
+	return function(m, _, cf)
+		Interacoes.registra(pontoEm(m, cf * CFrame.new(x, y, z)), { texto = texto, sub = "Recupera o fôlego", tempo = 8, tarefa = "descansa", icone = "banco", lugar = "fora", prioridade = -1,
+			pode = function(plr) return J.de(plr).e.energia < 97, "VOCÊ ESTÁ DESCANSADO" end,
+			passo = function(plr, dt)
+				local j = J.de(plr)
+				j.e.energia = math.min(100, j.e.energia + Config.VIDA.DESCANSA_SENTADO * dt)
+				return j.e.energia < 100
+			end, faz = function(plr) J.publica(J.de(plr)) end })
+	end
+end
+ESPECIAL.cama_simples = descanso("DEITAR UM POUCO", 0, 3, 0)
+ESPECIAL.rede_varanda = descanso("DEITAR NA REDE", 0, 3.4, 0)
+--- Caminhão da cooperativa: dá para tirar diesel do tanque dele quando a bomba fica sem luz.
+ESPECIAL.caminhao = function(m, marca, cf, lugar)
+	if lugar ~= "cooperativa" then return end
+	local sobra = restam(marca, 2 + math.ceil(J.quantos() / 6))
+	for _, x in ipairs({ -5.6, 5.6 }) do
+		local def
+		def = Interacoes.registra(pontoEm(m, cf * CFrame.new(x, 3, -1)), { texto = "TIRAR DIESEL DO CAMINHÃO", sub = "Pela torneira do tanque: 1 galão", tempo = 7, tarefa = "manivela", icone = "galao", lugar = "fora", ativo = sobra() > 0,
+			pode = function(plr)
+				if sobra() <= 0 then return false, "O TANQUE SECOU" end
+				return maosLivres(plr)
+			end,
+			faz = function(plr)
+				local j = J.de(plr)
+				if not J.da(j, "galao") then return end
+				quemMais(j, Config.XP.ITEM * 2, "tarefas")
+				if sobra(1) <= 0 then Interacoes.ativa(def, false) end
+				if L.aoPegar then L.aoPegar(j, "galao") end
+			end })
+	end
 end
 
 --- Portas: o servidor tira a colisão e marca Aberta; cada cliente anima a folha.
@@ -322,6 +480,18 @@ function L.diesel(parada, lado)
 	local T, a = Regioes.LUGARES[lugar], Rota.pontos(lugar .. ".Onibus1")[1]
 	local melhor, d
 	for _, q in ipairs(Rota.pontos(T.gerador and not estado.energia[lugar] and "gerador.Uso1" or T.diesel)) do
+		local x = (q[1] - a[1]) ^ 2 + (q[3] - a[3]) ^ 2
+		if not d or x < d then melhor, d = q, x end
+	end
+	return melhor and Vector3.new(melhor[1], 5, melhor[3])
+end
+
+--- A água mais perto da vaga do ônibus nesta parada. -> Vector3 | nil
+function L.agua(parada, lado)
+	local lugar = Viagem.lugar(parada, lado)
+	local nome, a = Regioes.LUGARES[lugar].agua, Rota.pontos(lugar .. ".Onibus1")[1]
+	local melhor, d
+	for _, q in ipairs(nome and Rota.pontos(nome) or {}) do
 		local x = (q[1] - a[1]) ^ 2 + (q[3] - a[3]) ^ 2
 		if not d or x < d then melhor, d = q, x end
 	end

@@ -61,7 +61,7 @@ function H.legenda(quem, texto, s)
 end
 --- Placa amarela de perigo: ev = { titulo, dica, em, tipo }
 function H.perigo(ev)
-	perigo = { titulo = ev.titulo, dica = ev.dica, ini = os.clock(), dur = math.max(1.5, (ev.em or 3) + 1.2), em = ev.em or 3, icone = ({ rajada = "alerta", raio = "raio", granizo = "nuvem", carro = "alerta", apagao = "lanterna", vaca = "estrela" })[ev.tipo] or "alerta" }
+	perigo = { titulo = ev.titulo, dica = ev.dica, ini = os.clock(), dur = math.max(1.5, (ev.em or 3) + 1.2), em = ev.em or 3, icone = ({ rajada = "alerta", raio = "raio", granizo = "nuvem", carro = "alerta", apagao = "lanterna", vaca = "estrela", boiada = "boi", poeirao = "poeira", tornadinho = "tornado" })[ev.tipo] or "alerta" }
 	H.pintarPerigo()
 end
 --- O que veio para a mochila: "+ DIESEL"
@@ -88,6 +88,12 @@ local function montarTopo()
 	u.titulo = S.texto(u.placa, "", { Name = "Titulo", Font = F.placa, TextSize = 17, Position = U2(10, 5), Size = UDim2.new(1, -20, 0, 20), ZIndex = 2 })
 	u.sub = S.texto(u.placa, "", { Name = "Sub", Font = F.texto, TextSize = 13.5, TextColor3 = Color3.fromRGB(214, 232, 220), Position = U2(10, 25), Size = UDim2.new(1, -20, 0, 16), ZIndex = 2 })
 	u.largPlaca = larg
+	-- o que a parada ainda pede: uma barrinha de diesel e uma de água na borda de baixo da placa
+	u.pede = {}
+	for k, q in ipairs({ { "Diesel", C.laranja }, { "Agua", C.agua } }) do
+		local b, enche = S.barra(u.placa, { Name = "Pede" .. q[1], Position = U2(10, 41), Size = U2(larg - 20, 3), Visible = false, ZIndex = 3 }, q[2])
+		u.pede[k] = { b = b, enche = enche, cor = q[2] }
+	end
 	-- letreiro: quem embarcou
 	local yLed = math.max(46, barra - 3)
 	u.fimEsq = yLed + 97
@@ -463,6 +469,24 @@ local CORES_FAIXA = { longe = C.bom, chegando = C.amarelo, perto = C.laranja, aq
 local antesTitulo
 local ocupado = {}
 
+--- As barrinhas da placa: quanto já entrou de diesel e de água na parada de agora. Uma só ocupa a largura toda.
+local function pedidos()
+	local mostra = N.est("Pendente") == true and N.fase() == "viagem"
+	local v = { { N.est("Litros", 0), mostra and N.est("Precisa", 0) or 0 }, { N.est("TarefaFeito", 0), mostra and N.est("TarefaPrecisa", 0) or 0 } }
+	local n = (v[1][2] > 0 and 1 or 0) + (v[2][2] > 0 and 1 or 0)
+	local x, larg = 10, (u.largPlaca - 20 - (n - 1) * 8) / math.max(1, n)
+	for k, q in ipairs(u.pede) do
+		local tem = v[k][2] > 0
+		por(q.b, "Visible", tem)
+		if tem then
+			por(q.b, "Position", U2(x, 41))
+			por(q.b, "Size", U2(larg, 3))
+			q.enche(math.min(1, v[k][1] / v[k][2]), q.cor)
+			x = x + larg + 8
+		end
+	end
+end
+
 --- Dez vezes por segundo.
 function H.passo()
 	if not g then return end
@@ -488,6 +512,7 @@ function H.passo()
 	por(u.titulo, "Text", tit)
 	por(u.sub, "Text", sub)
 	por(u.sub, "TextSize", S.caber(sub, 13.5, F.texto, u.largPlaca - 22, 9))
+	pedidos()
 	-- quem está a bordo
 	local a, t = N.est("ABordo", 0), N.est("Total", 0)
 	por(u.ledTexto, "Text", string.format("%02d/%02d A BORDO", a, t))

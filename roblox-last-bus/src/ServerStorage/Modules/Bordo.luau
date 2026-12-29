@@ -10,12 +10,15 @@ local Onibus = require(script.Parent.Onibus)
 local OnibusModelo = require(script.Parent.OnibusModelo)
 local J = require(script.Parent.Jogadores)
 local Interacoes = require(script.Parent.Interacoes)
+local Tarefas = require(script.Parent.Tarefas)
 local X, XP = {}, Config.XP
 
 X.evento = nil -- function(plr ou nil, tabela)
 X.ganha = nil -- function(j, xp)
 X.aoAbastecer = nil -- function(j, litros)
 X.radar = nil -- function(j) leitura completa (Partida)
+X.mangueira = nil -- function() -> dá para usar agora?, motivo (Lugares)
+X.jato = nil -- function(sim) a mangueira aparece esticada enquanto alguém segura (Lugares)
 X.LETREIROS = { "ABRIGO · KM 100", "ÚLTIMA CHAMADA", "FORA DE SERVIÇO", "SÓ SE FOR AGORA", "NÃO DEU TEMPO DE LAVAR", "PRÓXIMO: SEI LÁ" }
 
 local defs = {}
@@ -263,6 +266,34 @@ function X.monta()
 		end })
 	reg("Motor", 0, 4.4, 24.6, { texto = "REVISAR O MOTOR", sub = "Correia nova = motor novo", tempo = 8, tarefa = "motor", icone = "ferramenta", lugar = "fora",
 		pode = function(plr) return podeMotor(plr, false) end, faz = motor })
+	-- radiador sem água (região 2): balde, garrafa ou a mangueira da torre
+	local R, C = Config.RADIADOR, Dados.FORA.Radiador
+	reg("Radiador", C[1], C[2], C[3], { texto = "DESPEJAR NO RADIADOR", sub = "Balde +" .. R.BALDE .. " L, garrafa +" .. R.GARRAFA .. " L", tempo = 1.6, tarefa = "despeja", icone = "balde", lugar = "fora", prioridade = 2, ativo = false,
+		pode = function(plr)
+			local j = J.de(plr)
+			if math.abs(Onibus.velocidade()) > 1 then return false, "O ÔNIBUS PRECISA ESTAR PARADO" end
+			if j.mao and j.mao ~= "balde" then return false, "SOLTE O QUE ESTÁ NAS MÃOS" end
+			return j.mao == "balde" or (J.tem(j, "agua")), "TRAGA UM BALDE DE ÁGUA"
+		end,
+		faz = function(plr)
+			local j = J.de(plr)
+			local q = J.gasta(j, "balde") and R.BALDE or J.gasta(j, "agua") and R.GARRAFA
+			if q and Tarefas.agua(j, q) > 0 then conta(j, XP.ABASTECE / 3, "tarefas") end
+		end })
+	reg("Mangueira", C[1] - 1.2, C[2] - 1.6, C[3] + 0.4, { texto = "SEGURAR A MANGUEIRA", sub = "Água direto no radiador", tempo = 40, tarefa = "mangueira", icone = "balde", lugar = "fora", raio = 9.5, prioridade = 3, ativo = false,
+		pode = function(plr)
+			local j = J.de(plr)
+			if j.mao then return false, "SOLTE O QUE ESTÁ NAS MÃOS" end
+			if not Tarefas.seca() then return false, "O RADIADOR ESTÁ CHEIO" end
+			return X.mangueira()
+		end,
+		passo = function(plr, dt)
+			local j = J.de(plr)
+			local q = Tarefas.agua(j, R.MANGUEIRA * dt)
+			conta(j, XP.ABASTECE / 3 * q / R.BALDE)
+			X.usaJato = 3 -- passos lentos até recolher
+			return q > 0
+		end, faz = function() end })
 	for r, p in pairs(Dados.RODAS) do
 		reg("Pneu" .. r, p[1] > 0 and 7.4 or -7.4, 2.4, p[2], { texto = "TROCAR O PNEU", sub = "Sem pneu novo, vai remendado", tempo = 9, tarefa = "pneu", icone = "pneu", lugar = "fora", prioridade = 2, ativo = e.pneus[r] <= 45,
 			pode = parado,
@@ -314,6 +345,11 @@ function X.passo()
 	Interacoes.ativa(defs.LataD, not tombado and e.casco <= 95)
 	Interacoes.ativa(defs.Eletrica, e.bateria < 90)
 	Interacoes.ativa(defs.Diesel, not tombado and e.diesel < Config.ONIBUS.TANQUE - 0.5)
+	local seca = not tombado and Tarefas.seca() ~= nil
+	Interacoes.ativa(defs.Radiador, seca)
+	Interacoes.ativa(defs.Mangueira, seca and X.mangueira ~= nil and (X.mangueira()))
+	X.usaJato = math.max(0, (X.usaJato or 0) - 1)
+	if X.jato then X.jato(X.usaJato > 0) end
 	Interacoes.muda(defs.AguaBus, { texto = e.agua < AGUA_COPO and "ENCHER O FILTRO" or "BEBER ÁGUA", sub = e.agua < AGUA_COPO and "Gasta 1 garrafa" or math.floor(e.agua / AGUA_COPO) .. " copos no filtro" })
 	for nome in pairs(Dados.ASSENTOS) do Interacoes.ativa(defs[nome], J.ocupado(nome) == nil) end
 	Interacoes.muda(defs.Bagageiro, { texto = "BAGAGEIRO", sub = #e.cargas .. " de " .. #Dados.CARGAS .. " cargas" })

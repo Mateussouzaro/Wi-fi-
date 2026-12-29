@@ -67,6 +67,24 @@ do
 	check(R.criar(s, DUDA, 2, true, 5000, 9, C) and s.amigos and #s.ids == 1, "e serve para outra turma")
 end
 
+-- até onde a turma vai
+do
+	local s = sala(4)
+	R.entrar(s, BIA, nil, 0, C)
+	check(s.trajeto == C.TRAJETO and R.resumo(s).Trajeto == C.TRAJETO, "a sala já nasce com destino")
+	check(R.trajeto(s, ANA, "curta", 1, C) and R.resumo(s).Trajeto == "curta", "o anfitrião troca")
+	check(R.lerDados(R.dados(s, s.ids), C.MAX).trajeto == "curta", "e a bagagem leva o destino")
+	recusa("convidado não troca o destino", "dono", R.trajeto(s, BIA, "longa", 1, C))
+	recusa("destino que não existe", "invalido", R.trajeto(s, ANA, "lua", 1, C))
+	R.partir(s, ANA, 1, C)
+	recusa("nem na contagem", "saindo", R.trajeto(s, ANA, "longa", 1, C))
+	for _, id in ipairs(C.TRAJETOS) do check(require(SHARED.Config).VIAGENS[id] ~= nil, "destino com números: " .. id) end
+	check(R.lerDados({ jogadores = { 1 }, trajeto = 5 }, C.MAX).trajeto == nil, "destino torto na bagagem não passa")
+	R.sair(s, ANA, false, 9)
+	R.sair(s, BIA, false, 9)
+	check(s.trajeto == nil and R.resumo(s).Trajeto == "", "sala vazia não tem destino")
+end
+
 -- só o anfitrião manda
 do
 	local s = sala(4)

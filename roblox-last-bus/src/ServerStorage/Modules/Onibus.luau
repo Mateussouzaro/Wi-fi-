@@ -403,7 +403,7 @@ function O.passo(dt, agora, ctx)
 		e.diesel = math.max(0, e.diesel - (andou / Config.KM * vg.LITROS_KM * fator + B.LITROS_PARADO * dt))
 		e.saudeMotor = math.max(0, e.saudeMotor - andou / Config.KM * vg.DESGASTE_KM)
 		e.bateria = math.min(100, e.bateria + 0.12 * dt)
-		local alvo = B.TEMP_NORMAL + (e.saudeMotor <= 25 and 34 or 0) + math.abs(v) / B.VMAX * 9
+		local alvo = B.TEMP_NORMAL + math.max(e.saudeMotor <= 25 and 34 or 0, e.calor or 0) + math.abs(v) / B.VMAX * 9
 		e.temp = e.temp + (alvo - e.temp) * math.min(1, dt * 0.05)
 		if e.saudeMotor <= 25 and not e.avisou.motor then
 			e.avisou.motor = true

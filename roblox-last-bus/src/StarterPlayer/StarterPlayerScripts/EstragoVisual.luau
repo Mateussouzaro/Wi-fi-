@@ -25,8 +25,19 @@ local JEITO = {
 	poste = "poste", poste_trafo = "poste", semaforo = "poste", totem_preco = "poste", ponto_onibus = "poste", banca = "poste",
 	carro_hatch = "carro", carro_perua = "carro", carro_picape = "carro", carro_sedan = "carro",
 	fiacao50 = "some",
+	-- roça: a lavoura fica no toco, o eucaliptal perde as folhas e depois some, boi e fardo voam
+	arvore_seca = "arvore", eucalipto_fila = "mata", eucaliptal50 = "mata", pasto_a = "mata", pasto_b = "mata",
+	campo_cana = "mata", campo_milho = "mata", campo_girassol = "mata", campo_deitado = "mata",
+	fardo_feno = "leve", fardo_pilha = "leve", espantalho = "leve", galinheiro = "leve", latoes = "leve", carroca = "leve", boi_a = "leve", boi_b = "leve", boi_c = "leve",
+	sacaria_a = "leve", sacaria_b = "leve", rede_varanda = "leve", cadeira_balanco = "leve",
+	banca_beira = "poste", outdoor3 = "poste", outdoor4 = "poste", porteira = "poste", catavento = "poste", poste_rural = "poste", torre_alta = "poste",
+	trator = "carro", carreta_rural = "carro", caminhao = "carro",
+	fio_rural40 = "some", fio_rural96 = "some", fio_rural100 = "some", fio_rural132 = "some", cabo_alta = "some",
 }
-for k = 0, 10 do JEITO["placa_km" .. k] = "leve" end
+for k = 0, 100 do JEITO["placa_km" .. k] = "leve" end
+for _, n in ipairs({ "tornado", "curva", "vento", "animal", "boi", "poeira", "ponte", "trator" }) do JEITO["placa_perigo_" .. n] = "leve" end
+local PLANTA = { "folhagem", "lavoura" } -- o que a ventania arranca de uma "mata", nesta ordem de estágio
+local LARGURA = { casa_sitio30 = 30, venda30 = 30, capela50 = 50 } -- casa posta no mapa sem ser lote: a ruína que fica no lugar
 
 local voando, balancos = {}, {}
 local aplicadas = {} -- item -> quantos filhos já receberam o estágio
@@ -100,17 +111,17 @@ local function soltarDestroco(chave, cf)
 end
 
 --- Troca o prédio pela ruína do mesmo lote.
-local function ruina(i)
+local function ruina(i, largura)
 	if i.ruina then return end
 	local ef = RS:FindFirstChild("Efeitos")
-	local molde = ef and ef:FindFirstChild("ruina" .. tostring(i.largura or 0))
+	local molde = ef and ef:FindFirstChild("ruina" .. tostring(largura))
 	if not molde then return end
 	sumir(i.m)
 	local m = molde:Clone()
 	m.Name = "Ruina"
 	m:PivotTo(i.base)
 	m.Parent = i.m
-	i.ruina = m
+	i.ruina, i.largura = m, largura -- o Detalhe também procura a ruína por este número
 end
 
 --- Aplica o estágio `e` numa peça. animar = false quando ela já devia estar assim (acabou de carregar).
@@ -120,6 +131,23 @@ local function aplicar(i, e, animar)
 	local centro = i.base.Position + V3(0, 8, 0)
 	if jeito == "some" then
 		if e >= 3 then sumir(m) end
+		return
+	end
+	if jeito == "mata" then -- bloco inteiro de plantas: as folhas vão no 2, o resto no 3, a terra fica
+		if e >= 2 and not i.foi then
+			i.foi = true
+			for _, p in ipairs(m:GetChildren()) do
+				if p:IsA("MeshPart") and (string.find(p.Name, PLANTA[1], 1, true) or string.find(p.Name, PLANTA[2], 1, true)) then some(p) end
+			end
+			if animar then estouro(centro, Color3.fromRGB(122, 128, 66), 34, 1.1) end
+		end
+		if e >= 3 and not i.telha then
+			i.telha = true
+			semColisao(m)
+			for _, p in ipairs(m:GetChildren()) do
+				if p:IsA("MeshPart") and not string.find(p.Name, "__terra", 1, true) then some(p) end
+			end
+		end
 		return
 	end
 	if jeito == "leve" or jeito == "arvore" or jeito == "carro" then
@@ -165,7 +193,8 @@ local function aplicar(i, e, animar)
 	end
 	if e >= 4 and not i.fim then
 		i.fim = true
-		if i.largura then ruina(i) else sumir(m, "Cima") end
+		local l = i.largura or LARGURA[i.chave]
+		if l then ruina(i, l) else sumir(m, "Cima") end
 		if animar then
 			estouro(centro, Color3.fromRGB(120, 108, 92), 36, 2)
 			N.avisar("som3d", "desaba", centro)
@@ -186,7 +215,10 @@ function E.passo()
 			local novo = aplicadas[i] == nil
 			if e ~= i.estagio or (e >= 2 and filhos ~= aplicadas[i]) then
 				local pulou = e - i.estagio > 1 or novo and e > 1
-				if filhos ~= aplicadas[i] and not novo then i.vidro, i.telha, i.fim = nil, nil, nil end -- malhas que chegaram agora
+				if filhos ~= aplicadas[i] and not novo then
+					i.vidro, i.telha, i.fim = nil, nil, nil -- malhas que chegaram agora
+					if JEITO[i.chave] == "mata" then i.foi = nil end
+				end
 				i.estagio = e
 				local ok, err = pcall(aplicar, i, e, not pulou and d > -260)
 				if not ok and not E.avisou then

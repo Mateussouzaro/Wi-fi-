@@ -130,7 +130,7 @@ function PALCO.subir(opts)
 	METODO(P, "GetPlayers", function() return { table.unpack(JOGADORES) } end)
 	METODO(P, "GetPlayerByUserId", function(_, id) for _, q in ipairs(JOGADORES) do if q.UserId == id then return q end end end)
 	local Boot = require(MODS.Boot)
-	H = Boot.iniciar({ teste = true, semente = opts.semente or 7, montaTudo = opts.tudo, modo = opts.modo, teleporte = opts.teleporte })
+	H = Boot.iniciar({ teste = true, semente = opts.semente or 7, montaTudo = opts.tudo, modo = opts.modo, destino = opts.destino, teleporte = opts.teleporte })
 	PALCO.globais()
 	local ev = H.remotos.Evento
 	METODO(ev, "FireClient", function(_, plr, e) table.insert(EVENTOS, { t = AGORA, plr = plr, e = e }) end)

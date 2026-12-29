@@ -60,13 +60,15 @@ end
 --- Ícone do atlas, pintado de cor.
 function S.icone(pai, nome, cor, props)
 	local q = Icones[nome] or Icones.mao
-	local i = novo("ImageLabel", pai, { Name = "Icone", Image = S.imagem("icones"), ImageRectOffset = Vector2.new(q[1] * 128, q[2] * 128), ImageRectSize = Vector2.new(128, 128), ImageColor3 = cor or C.branco,
+	local i = novo("ImageLabel", pai, { Name = "Icone", Image = S.imagem("icones" .. (q[3] or "")), ImageRectOffset = Vector2.new(q[1] * 128, q[2] * 128), ImageRectSize = Vector2.new(128, 128), ImageColor3 = cor or C.branco,
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.62, 0.62), ScaleType = Enum.ScaleType.Fit })
 	for k, v in pairs(props or {}) do i[k] = v end
 	return i
 end
 function S.trocarIcone(i, nome)
 	local q = Icones[nome] or Icones.mao
+	local img = S.imagem("icones" .. (q[3] or "")) -- a partir do 65º, o ícone mora na segunda folha
+	if i.Image ~= img then i.Image = img end
 	i.ImageRectOffset = Vector2.new(q[1] * 128, q[2] * 128)
 end
 

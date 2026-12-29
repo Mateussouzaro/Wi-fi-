@@ -52,18 +52,18 @@ function Boot.iniciar(opts)
 	end)
 	local teleporte = opts.teleporte
 	if not teleporte and not opts.teste and not estudio then teleporte = require(M.Teleporte).criar() end
-	local function partida()
+	local function partida(destino)
 		Partida.teleporte = teleporte
 		Partida.inicia(H.remotos)
 		if opts.teste then Partida.montaTudo = opts.montaTudo end
-		Partida.comeca(opts.semente)
+		Partida.comeca(opts.semente, destino or opts.destino or not opts.teste and require(RS.Shared.Config).SALAS.TRAJETO or nil)
 	end
 	--- Sem teleporte: o terminal some e a partida começa aqui, com quem está no servidor.
-	function H.vira()
+	function H.vira(destino)
 		if modo ~= "TERMINAL" then return end
 		local gente = Terminal.desmonta()
 		poeModo("VIAGEM")
-		seguro("partida", partida)
+		seguro("partida", partida, destino)
 		for _, plr in ipairs(gente) do
 			if plr.Parent then H.entra(plr) end
 		end

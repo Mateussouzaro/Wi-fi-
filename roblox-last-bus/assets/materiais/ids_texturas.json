@@ -199,6 +199,21 @@
 "mod": "Approved",
 "sha": "ef630de9923e4e57"
 },
+"palha_cor.png": {
+"id": 102642759157081,
+"mod": "Reviewing",
+"sha": "5a7513a6b330f31e"
+},
+"palha_normal.png": {
+"id": 91286238440098,
+"mod": "Reviewing",
+"sha": "6a82e3ebe5cb91ee"
+},
+"palha_rugosidade.png": {
+"id": 89649679278167,
+"mod": "Approved",
+"sha": "f989a55c6430d3c4"
+},
 "palma_cor.png": {
 "id": 134358772390043,
 "mod": "Reviewing",
@@ -358,6 +373,21 @@
 "id": 77120604097640,
 "mod": "Reviewing",
 "sha": "b25979af2202f387"
+},
+"tabua_cor.png": {
+"id": 83503732050644,
+"mod": "Reviewing",
+"sha": "08952c98c874dadc"
+},
+"tabua_normal.png": {
+"id": 101903131160672,
+"mod": "Approved",
+"sha": "87b89a6aedcb9f7b"
+},
+"tabua_rugosidade.png": {
+"id": 129636511964415,
+"mod": "Reviewing",
+"sha": "9527cf11df004566"
 },
 "telha_cor.png": {
 "id": 93666106688220,

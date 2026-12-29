@@ -98,7 +98,7 @@ def gera():
         t = pr["trechos"][n]
         sons[n] = {"ids": [pr["id"]], "vols": [vol], "alcance": alcance, "laco": False, "trechos": t if n == "radio_voz" else list(t.values())}
     r["Sons"] = cab + "-- nome = { ids, vols (um por id), alcance (0 = na cabeça), laco[, regiao { de, ate } | trechos] }\nreturn " + lua(sons, "") + "\n"
-    r["Icones"] = cab + "-- atlas de 8 x 8 (ids.imagens.icones): nome = { coluna, linha }; _mapa = escala do minimapa\nreturn " + lua({**le("assets/interface/icones.json"), "_mapa": le("assets/interface/minimapa.json")}, "") + "\n"
+    r["Icones"] = cab + "-- atlas de 8 x 8 (ids.imagens.icones, icones2...): nome = { coluna, linha, folha }; _mapa = escala do minimapa\nreturn " + lua({**le("assets/interface/icones.json"), "_mapa": le("assets/interface/minimapa.json")}, "") + "\n"
     SHARED.mkdir(parents=True, exist_ok=True)
     for n, t in r.items():
         (SHARED / f"{n}.luau").write_text(t, encoding="utf-8")

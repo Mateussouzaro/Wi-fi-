@@ -98,6 +98,9 @@ do
 	check(avisou(ana, "dentro") and SALA(1, "Estado") == "VAZIA", "não cria outra estando em uma")
 	PEDE(ana, "tamanho", 4)
 	check(SALA(3, "Tam") == 4, "lá dentro ela muda o tamanho")
+	check(SALA(3, "Trajeto") == C.TRAJETO, "a sala já vem com destino: " .. tostring(SALA(3, "Trajeto")))
+	PEDE(ana, "trajeto", "curta")
+	check(SALA(3, "Trajeto") == "curta", "e ela escolhe até onde vão")
 end
 
 -- entrar
@@ -107,6 +110,8 @@ do
 	check(bia:GetAttribute("Sala") == 3 and noLugar(bia) and SALA(3, "N") == 2 and SALA(3, "Ids") == "1,2", "Bia entra no mesmo ônibus")
 	check(HRP(bia).Position ~= HRP(ana).Position and codigoDe(bia) == codigoDe(ana), "em outro banco, com o mesmo código")
 	check(workspace.Mapa.Trecho0.Plataforma3:GetAttribute("Sub") == "Ana · 2/4", "o botão conta quem está lá: " .. workspace.Mapa.Trecho0.Plataforma3:GetAttribute("Sub"))
+	PEDE(bia, "trajeto", "longa")
+	check(SALA(3, "Trajeto") == "curta" and avisou(bia, "dono"), "convidada não troca o destino")
 	PEDE(caio, "entra", 7)
 	check(avisou(caio, "vazia"), "sala que não existe ainda")
 	PEDE(caio, "entra", 99)

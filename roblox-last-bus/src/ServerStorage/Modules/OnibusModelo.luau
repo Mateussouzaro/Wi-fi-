@@ -8,7 +8,7 @@ local Dados = require(RS.Shared.OnibusDados)
 local Kit = require(script.Parent.Kit)
 local M = {}
 
-M.FIXAS = { "onibus_casco", "onibus_dentro", "onibus_bancos", "onibus_cabine", "onibus_cozinha", "onibus_bancada", "onibus_enfermaria", "onibus_estoque" }
+M.FIXAS = { "onibus_casco", "onibus_dentro", "onibus_bancos", "onibus_cabine", "onibus_cozinha", "onibus_bancada", "onibus_enfermaria", "onibus_estoque", "onibus_radiador" }
 
 local function nova(classe, pai, nome, props)
 	local i = Instance.new(classe)

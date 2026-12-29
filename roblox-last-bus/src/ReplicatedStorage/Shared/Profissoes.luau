@@ -26,6 +26,7 @@ P.TAREFA = {
 	gerador = { "eletricista", 0.34 }, eletrica = { "eletricista", 0.5 },
 	busca = { "explorador", 0.6 }, mapa = { "navegador", 0.5 },
 	abastece = { "motorista", 0.8 }, manivela = { "explorador", 0.8 },
+	registro = { "mecanico", 0.5 }, despeja = { "mecanico", 0.6 },
 }
 P.SOLO = 0.72 -- sozinho, qualquer tarefa leva este tanto do tempo
 

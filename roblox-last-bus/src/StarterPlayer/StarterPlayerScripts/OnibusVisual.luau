@@ -247,9 +247,10 @@ function V.passo(dt)
 	end
 	if p.motor then
 		local saude, temp = m:GetAttribute("SaudeMotor") or 100, m:GetAttribute("Temp") or 80
-		local ruim = saude <= 25 or temp > 104
+		local seco = (m:GetAttribute("Radiador") or 100) < 70 -- a água do radiador está indo embora em vapor
+		local ruim = saude <= 25 or temp > 104 or seco
 		p.motor.Enabled = ruim and perto
-		if ruim then p.motor.Color = ColorSequence.new(temp > 104 and Color3.fromRGB(226, 228, 230) or Color3.fromRGB(58, 56, 54)) end
+		if ruim then p.motor.Color = ColorSequence.new((temp > 104 or seco) and Color3.fromRGB(226, 228, 230) or Color3.fromRGB(58, 56, 54)) end
 	end
 	local poeira = math.abs(v) > 12 and perto and N.qualidade() > 1
 	if p.poeiraE then p.poeiraE.Enabled = poeira end

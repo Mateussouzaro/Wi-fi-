@@ -24,7 +24,7 @@ if not workspace:GetAttribute("ServidorPronto") then workspace:GetAttributeChang
 -- Dois modos (atributo workspace.Modo): TERMINAL = o lobby com as salas; VIAGEM = a partida. No Studio o mesmo servidor passa de um para o outro.
 local M = {}
 for _, nome in ipairs({ "Estilo", "Entrada", "Piloto", "Direcao", "Passageiro", "Camera", "Corpos", "OnibusVisual", "TornadoVisual", "Pecas", "Detalhe", "LuzesVisual", "EstragoVisual", "ClimaVisual", "Interacao",
-	"Hud", "HudMotorista", "Paineis", "OnibusTelas", "Portas", "Som", "Cenas", "Eventos", "Viajando", "TerminalCena", "TerminalPaineis", "Terminal" }) do
+	"Hud", "HudMotorista", "Paineis", "OnibusTelas", "Portas", "Som", "Boiada", "Tornadinho", "Cenas", "Eventos", "Viajando", "TerminalCena", "TerminalPaineis", "Terminal" }) do
 	passo("ler/" .. nome, function() M[nome] = require(pasta:WaitForChild(nome)) end)
 end
 
@@ -32,6 +32,7 @@ local modo = workspace:GetAttribute("Modo") or "VIAGEM"
 N.verAparelho()
 N.escondido = true
 M.OnibusTelas.luzes = M.HudMotorista.luzes
+M.Piloto.bois = M.Boiada.frente
 M.Estilo.aoClicar = function() M.Som.tocar("clique") end
 
 local function redesenhar()
@@ -51,7 +52,7 @@ local DA_VIAGEM = { "Piloto", "Direcao", "Passageiro", "Hud", "HudMotorista", "E
 -- partida nova: mapa, ônibus e céu são outros
 local function recomecou()
 	if modo == "TERMINAL" then return end
-	for _, nome in ipairs({ "Piloto", "EstragoVisual", "ClimaVisual", "Portas", "Som", "Eventos" }) do passo("zerar/" .. nome, M[nome].zerar) end
+	for _, nome in ipairs({ "Piloto", "EstragoVisual", "ClimaVisual", "Portas", "Som", "Boiada", "Tornadinho", "Eventos" }) do passo("zerar/" .. nome, M[nome].zerar) end
 end
 
 passo("som", M.Som.iniciar)
@@ -139,6 +140,8 @@ RunService:BindToRenderStep("LastBus", Enum.RenderPriority.Camera.Value + 3, fun
 	if viagem then
 		rodar("clima", M.ClimaVisual.passo, dt)
 		rodar("destrocos", M.EstragoVisual.quadro, dt)
+		rodar("boiada", M.Boiada.passo, dt)
+		rodar("tornadinho", M.Tornadinho.passo, dt)
 		rodar("portas", M.Portas.passo, dt)
 		rodar("viajando", M.Viajando.passo)
 	end

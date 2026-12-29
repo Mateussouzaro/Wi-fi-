@@ -299,6 +299,26 @@ for _i, _n in enumerate(("onibus_porta_1", "onibus_porta_2")):
     PECAS[_n] = (lambda i: lambda p: folha_porta(p, i))(_i)
 
 
+@peca("onibus_radiador")
+def radiador(p):
+    """Bocal do radiador na traseira, entre a grade do motor e as lanternas do lado esquerdo: tampa vermelha, chapa e o selo da gota d'água."""
+    x, y, z = -4.33, -23.13, 4.50
+    with p.cor("#8F9490"):
+        p.caixa("pintura", x - .54, x + .54, y - .05, y + .16, 3.86, 6.06, .05, "y+")
+    p.torno(INOX, [(.50, .04), (.50, .13), (.43, .17), (.36, .17)], (x, y, z), -Y, 22)
+    with p.cor("#C0281C"):
+        p.torno("pintura", [(.40, .12), (.41, .30), (.35, .37), (0, .37)], (x, y, z), -Y, 18)
+        for g in (45, 135):
+            with p.em(mov(x, y - .37, z), rot(Y, g)):
+                p.caixa("pintura", -.33, .33, -.09, .02, -.065, .065, .03, "y+")
+    p.tubo(INOX, [(x + .40, y - .28, z - .06), (x + .50, y - .22, z - .42), (x + .30, y - .10, z - .56)], .022, 5)
+    with p.cor("#2B78B4"):
+        p.torno("pintura", [(.40, .05), (.40, .075), (0, .075)], (x, y, 5.52), -Y, 22)
+    gota = [(0, .27)] + [(.16 * math.sin(a), -.07 - .16 * math.cos(a)) for a in np.linspace(math.radians(120), math.radians(-120), 9)]
+    with p.cor("#F2F0E6"):
+        vira(p, "liso", [(x + dx, y - .085, 5.52 + dz) for dx, dz in gota], (0, -1, 0))
+
+
 @peca("onibus_roda")
 def roda(p):
     """Pneu largo gasto com roda de ferro e porcas. Eixo em x, lado de fora em +x, centro na origem."""

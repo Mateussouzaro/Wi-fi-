@@ -7,6 +7,7 @@ local UIS = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Regra = require(Shared:WaitForChild("Config")).SALAS
 local Textos = require(Shared:WaitForChild("Textos"))
+local Viagem = require(Shared:WaitForChild("Viagem"))
 local N = require(script.Parent:WaitForChild("Nucleo"))
 local S = require(script.Parent:WaitForChild("Estilo"))
 local P = require(script.Parent:WaitForChild("Paineis"))
@@ -16,6 +17,9 @@ local eu = N.eu
 local U2, V2 = UDim2.fromOffset, Vector2.new
 local ESQ, DIR = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 local led = function(t) return Textos.semAcento(Textos.maiusculo(t)) end
+
+-- os destinos que o anfitrião escolhe (Config.SALAS.TRAJETOS)
+local ROTA = { curta = "VIAGEM CURTA", longa = "VIAGEM LONGA" }
 
 local function salaMinha() return eu:GetAttribute("Sala") end
 local function souDono() return salaMinha() and A.sala(salaMinha(), "Dono") == eu.UserId end
@@ -163,7 +167,7 @@ local function salas()
 			c.nome.TextSize = S.caber(nome, 15, F.placa, 144, 11)
 			c.nome.Text = S.corta(nome, c.nome.TextSize, F.placa, 146)
 			c.nome.TextColor3 = livre and C.tintaFraca or C.tinta
-			c.sub.Text = livre and "cabem " .. Regra.MAX or e == "VIAJANDO" and "já saiu" or n .. "/" .. tam .. "  ·  " .. (e == "SAINDO" and "sai em " .. A.falta(k) .. " s" or A.sala(k, "Amigos") and "só amigos" or "aberta")
+			c.sub.Text = livre and "cabem " .. Regra.MAX or e == "VIAJANDO" and "já saiu" or n .. "/" .. tam .. "  ·  km " .. Viagem.km(A.sala(k, "Trajeto")) .. "  ·  " .. (e == "SAINDO" and "sai em " .. A.falta(k) .. " s" or A.sala(k, "Amigos") and "só amigos" or "aberta")
 			c.n.BackgroundColor3 = livre and C.papelSombra or e == "SAINDO" and C.terracota or C.petroleo
 			c.bt.Text = livre and "CRIAR" or e == "VIAJANDO" and "SAIU" or cheia and "CHEIA" or "ENTRAR"
 			c.b.BackgroundColor3 = livre and C.papelSombra or (cheia or e == "VIAJANDO") and C.creme or C.laranja
@@ -280,6 +284,20 @@ local function sala()
 	S.contorno(espera, C.petroleoEscuro, 2)
 	local tespera = S.texto(espera, "", { Name = "Texto", Font = F.placa, TextSize = 16, TextColor3 = C.tinta, Position = U2(10, 0), Size = UDim2.new(1, -20, 1, 0) })
 	local conta, tconta = S.led(tudo, { Name = "Contagem", AnchorPoint = V2(0.5, 1), Position = U2(livre / 2, H - 80), Size = U2(lb, 48) }, "", 24)
+	-- até onde: o anfitrião escolhe, os outros veem a escolhida; na contagem o visor ocupa este lugar
+	local rota = novo("Frame", tudo, { Name = "Destino", BackgroundTransparency = 1, AnchorPoint = V2(0.5, 1), Position = U2(livre / 2, H - 78), Size = U2(lb, 50) })
+	local rotas = {}
+	local rw = (lb - 6) / 2
+	for i, id in ipairs(Regra.TRAJETOS) do
+		local b = novo("TextButton", rota, { Name = id, BackgroundColor3 = C.papel, Position = U2((i - 1) * (rw + 6), 0), Size = U2(rw, 50) })
+		S.canto(b, 8)
+		local borda = S.contorno(b, C.petroleoEscuro, 2)
+		S.texto(b, ROTA[id], { Font = F.placa, TextSize = S.caber(ROTA[id], 15, F.placa, rw - 14, 10), TextColor3 = C.tinta, Position = U2(0, 7), Size = U2(rw, 19) })
+		local onde = "abrigo no km " .. Viagem.km(id)
+		S.texto(b, onde, { Name = "Onde", Font = F.texto, TextSize = S.caber(onde, 13.5, F.texto, rw - 14, 9), TextColor3 = C.tinta, Position = U2(0, 26), Size = U2(rw, 17) })
+		S.ligar(b, function() if souDono() then N.pedir("trajeto", id) end end)
+		rotas[i] = { b, borda, id }
+	end
 	vivo = function()
 		if salaMinha() ~= k then return end
 		local tam, e, dono = A.sala(k, "Tam") or 1, A.sala(k, "Estado"), souDono() == true
@@ -313,6 +331,14 @@ local function sala()
 		pb.BackgroundColor3 = A.sala(k, "Amigos") and C.laranja or C.papelSombra
 		chama.Visible, passe.Visible = L.podeChamar == true and tam > 1, L.podeChamar ~= true and tam > 1
 		conta.Visible = saindo or foi
+		rota.Visible = not saindo and not foi
+		for i, r in ipairs(rotas) do
+			local sim = r[3] == A.sala(k, "Trajeto")
+			r[1].Visible = dono or sim
+			r[1].Position = U2(dono and (i - 1) * (rw + 6) or (lb - rw) / 2, 0)
+			r[1].BackgroundColor3 = sim and (dono and C.laranja or C.papel) or C.papelSombra
+			r[2].Color, r[2].Thickness = sim and C.papel or C.petroleoEscuro, sim and 2.5 or 1.5
+		end
 		tconta.Text = foi and "BOA VIAGEM!" or "PARTIDA EM " .. A.falta(k)
 		parte.Visible = dono and not foi
 		tparte.Text = saindo and "CANCELAR" or "COMEÇAR A PARTIDA"

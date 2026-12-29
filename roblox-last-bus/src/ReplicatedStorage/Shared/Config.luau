@@ -22,6 +22,7 @@ C.SALAS = {
 	QUANTAS = 8, -- plataformas do terminal (a peça 3D tem oito baias)
 	MAX = C.MAX_JOGADORES,
 	PADRAO = 4, -- tamanho sugerido ao criar
+	TRAJETOS = { "curta", "longa" }, TRAJETO = "longa", -- destinos que o anfitrião escolhe (C.VIAGENS) e o que já vem marcado
 	CONTAGEM = 5, -- o anfitrião mandou partir
 	CHEIA = 10, -- lotou: sai sozinha depois disto, se ninguém cancelar
 	JA = 3, -- viagem de uma pessoa só
@@ -40,7 +41,7 @@ C.PARTIDA = {
 	FIM_TELA = 28, -- resultado na tela antes de voltar para a rodoviária sozinho
 	PARADO_SAIU = 45, -- motorista sem mexer em nada (e o ônibus parado fora de parada) perde o volante
 	GALAO_PERTO = 420, -- sem diesel na estrada: galão mais longe que isto não conta, aparece outro na beira da pista
-	DESTINO = "curta", -- viagem marcada quando o servidor abre
+	DESTINO = "curta", -- viagem marcada quando ninguém escolheu (testes; no jogo o Boot marca C.SALAS.TRAJETO)
 	OBJETIVO_DIESEL = 20, -- litros que a primeira parada pede
 	DIESEL_FOLGA = 1.15, DIESEL_RESERVA = 3, -- as outras pedem o que falta para chegar à seguinte, com esta folga
 	PORTAO_SEGURA = 45, -- segundos que o portão do túnel do km 10 segura o Devorador
@@ -148,6 +149,21 @@ C.PERIGOS = {
 	{ s = 3420, tipos = { "carro", "granizo" } },
 	{ s = 3560, tipos = { "apagao" } },
 	{ s = 3620, tipos = { "rajada", "raio" }, forca = 1.3 },
+	-- região 2: campo aberto (as boiadas têm lugar marcado no mapa: C.BOIADA)
+	{ s = 4330, tipos = { "rajada" }, forca = 0.9 },
+	{ s = 4640, tipos = { "vaca", "raio" } },
+	{ s = 5190, tipos = { "poeirao" } },
+	{ s = 5570, tipos = { "rajada", "raio" }, forca = 1 },
+	{ s = 5930, tipos = { "tornadinho" } },
+	{ s = 6330, tipos = { "rajada", "carro" }, forca = 1.1 },
+	{ s = 7330, tipos = { "granizo", "raio" } },
+	{ s = 7590, tipos = { "rajada" }, forca = 1.2 },
+	{ s = 7860, tipos = { "poeirao", "tornadinho" } },
+	{ s = 8540, tipos = { "raio", "carro" } },
+	{ s = 8800, tipos = { "tornadinho" } },
+	{ s = 9110, tipos = { "granizo", "poeirao" } },
+	{ s = 9330, tipos = { "rajada" }, forca = 1.35 },
+	{ s = 9500, tipos = { "raio", "carro" } },
 }
 C.PERIGO = {
 	AVISO = 3, -- segundos entre o aviso e o golpe
@@ -161,6 +177,32 @@ C.PERIGO = {
 	GRANIZO_PESSOA = 2.2,
 	ATRASO = 90, -- sorteio de posição para cada partida, em studs
 	TENTA_POSTES = 5, -- quantos postes experimenta até achar um que caia sem fechar a estrada
+}
+-- boiada: espera no acostamento em lugares marcados do mapa; atravessa quando o ônibus chega perto. A buzina abre caminho (Shared/BoiadaRegra)
+C.BOIADA = {
+	POR_VIAGEM = 2, -- em quantos dos lugares marcados ela aparece
+	BOIS = { 6, 8 }, -- mínimo e máximo
+	VEL = 5.2, VARIA = 1.6, CORRE = 17, -- studs/s andando e assustados
+	FICA = 32.5, -- lateral em que esperam (a cerca fica em 39,5 e o asfalto acaba bem antes)
+	DISPARA = 215, DISPARA_V = 3.1, -- começam a atravessar a esta distância, mais tantos segundos de estrada na velocidade do ônibus
+	BUZINA = 430, -- de até onde escutam a buzina: mais longe que o aviso, para valer desde a primeira buzinada
+	SEGURA = 17, -- depois do susto, quem não tinha entrado na pista espera isto (dá para o ônibus chegar e passar)
+	DANO = 5, FREIA = 0.45, -- bater num boi: amassa a frente e perde velocidade (o boi foge)
+}
+-- poeirão: cortina de poeira. Devagar e de farol aceso não acontece nada
+C.POEIRAO = { DUR = 11, VEL = 34, VEL_FAROL = 52, DANO = 2.2, FURA = 0.03 }
+-- tornado menor: atravessa a estrada na frente do ônibus. É só esperar passar (Shared/TornadinhoRegra)
+C.TORNADINHO = { ALCANCE = 150, VEL = 30, RAIO = 26, NA_FRENTE = 330, DANO = 7, EMPURRA = 15, ZIGUE = 16 }
+
+-- serviço que a parada pede além do diesel ------------------------------------------------------------------------------
+-- radiador: a mangueira solta depois da entrada da região 2. Até a parada o motor aguenta; saindo de lá sem água, ele ferve e o ônibus anda menos
+C.RADIADOR = {
+	DEPOIS = 330, -- studs depois do começo da região
+	LITROS = { 30, 40, 50, 50, 60, 60, 80, 80, 80, 100, 100, 100 }, -- pelo tamanho do grupo
+	BALDE = 10, GARRAFA = 5, MANGUEIRA = 6, -- litros por balde, por garrafa e por segundo de mangueira
+	PERDE_VMAX = 0.45, -- seco de tudo, o ônibus perde este tanto da velocidade
+	CALOR = 36, -- graus a mais no painel
+	MANGUEIRA_ALCANCE = 46, -- da torre até a traseira do ônibus
 }
 
 -- sobrevivência (0 a 100) ---------------------------------------------------------------------------------------------

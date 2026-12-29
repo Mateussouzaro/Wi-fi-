@@ -83,6 +83,11 @@ def monta(kit_pontos, s0=0.0, v0=0.0):
         else:
             M.poe("rur_curva", proximo["u"], proximo["v"], 0, 180 - proximo["h"]), M.poe("rur_curva_beira", proximo["u"], proximo["v"], 0, 180 - proximo["h"])
 
+    def boiada(nome, q, y, lado):
+        """Onde uma boiada espera no acostamento (do lado da porteira) para atravessar. O servidor sorteia quais aparecem."""
+        u, v = loc(q, 0, y)
+        M.pontos.append(dict(n=f"{nome}.{'Direita' if lado > 0 else 'Esquerda'}1", u=round(u, 3), v=round(v, 3), z=0, g=round(-q["h"], 3), so=""))
+
     def placa(chave, q, y, lado=1, x=32.8):
         M.poe(chave, *loc(q, lado * x, y), 0, 180 - q["h"])
 
@@ -90,15 +95,15 @@ def monta(kit_pontos, s0=0.0, v0=0.0):
     n = next(k for k, q in enumerate(A) if q["s"] > s0 + 1500 and q["t"] == "arco")      # primeiro arco da forquilha
     enfeite = [  # por trecho reto do tronco: (esquerda, fundo esquerdo, direita, fundo direito)
         (("eucaliptal50", "eucaliptal50"), None, ("eucaliptal50", "eucaliptal50"), None),
-        (("", ""), "eucalipto_fila", ("pasto_a", "acude50"), None),
+        (("", "casa_sitio30"), "eucalipto_fila", ("pasto_a", "acude50"), None),
         (("", "outdoor3"), None, ("", ""), "eucalipto_fila"),
-        (("capela50", "pasto_b"), None, ("", ""), None),
+        (("capela50", "casa_sitio30"), None, ("venda30", "casa_sitio30"), None),                # a vilinha da capela
         (("", ""), "eucaliptal50", ("", ""), None),
         (("pasto_b", "acude50"), None, ("", "campo_girassol"), "eucalipto_fila"),
         (("campo_girassol", "campo_girassol"), None, ("pasto_a", "eucaliptal50"), None),
         (("", ""), "eucalipto_fila", ("", ""), None),
         ((None, None), None, (None, None), None),                                           # pontilhão do Córrego do Sapo
-        (("", "pasto_a"), None, ("banca_beira", ""), "eucaliptal50"),
+        (("casa_sitio30", "pasto_a"), None, ("banca_beira", ""), "eucaliptal50"),
         (("", ""), None, ("", ""), "eucalipto_fila"),
     ]
     k = -1
@@ -124,6 +129,7 @@ def monta(kit_pontos, s0=0.0, v0=0.0):
     placa("placa_verde_fazenda", T[10], 30, -1), placa("placa_verde_cooperativa", T[10], 30)
     M.poe("carreta_rural", *loc(T[4], 14, 46), .06, -T[4]["h"] + 28), M.poe("fardo_feno", *loc(T[4], 4, 22), .1, 40), M.poe("fardo_feno", *loc(T[4], 9, 72), .1, -65)   # a carretinha que perdeu a carga
     M.poe("trator", *loc(T[7], -15, 60), .06, -T[7]["h"] + 24)
+    boiada("boiada1", T[5], 66, -1)
     # linha de alta-tensão que atravessa o vale
     q = T[3]
     u, v = loc(q, 0, 62)
@@ -151,7 +157,7 @@ def monta(kit_pontos, s0=0.0, v0=0.0):
         curva(Q[i + 3], Q[i + 4]), luz(Q[i + 3])
         j = i + 4
         bloco[0] += 1
-        esq = [("", ""), ("pasto_b", "capela50") if lado > 0 else ("", ""), ("", ""), ("eucaliptal50", "eucaliptal50"), ("", ""), ("", ""), ("acude50", "pasto_a"), ("", ""), ("", ""), ("campo_girassol", "campo_girassol"), ("", "")]
+        esq = [("", ""), ("pasto_b", "capela50") if lado > 0 else ("casa_sitio30", ""), ("", ""), ("eucaliptal50", "eucaliptal50"), ("", ""), ("", ""), ("acude50", "pasto_a"), ("", ""), ("", ""), ("campo_girassol", "campo_girassol"), ("", "")]
         dire = [("", ""), ("", ""), ("campo_girassol", "outdoor4"), ("pasto_a", "eucaliptal50"), None, None, ("eucaliptal50", "pasto_b"), ("", ""), ("", ""), ("pasto_a", None), ("", "")]
         for k in range(11):
             q = Q[j + k]
@@ -172,6 +178,7 @@ def monta(kit_pontos, s0=0.0, v0=0.0):
         M.poe("arvore_caida", *loc(Q[j + 1], -17, 60), .06, 6 * lado)
         M.poe("trator" if lado > 0 else "carroca", *loc(Q[j + 7], 15, 44), .06, 30), M.poe("fardo_feno", *loc(Q[j + 7], 6, 24), .1, 15 * lado)
         M.poe("cavalete", *loc(Q[j + 7], 14, 10), .06, 12)
+        boiada("boiada2" + ("A" if lado < 0 else "B"), Q[j + 8], 62, 1)
         # ponto de resgate depois da parada
         q = Q[j + 9]
         M.poe("ponto_onibus", *loc(q, 35.4, 75), 0, 90), M.poe("sinal_resgate", *loc(q, 35, 95), 0, 90, "resgate2" + ("A" if lado < 0 else "B")), placa("placa_ponto", q, 58, x=31.4)
@@ -193,11 +200,11 @@ def monta(kit_pontos, s0=0.0, v0=0.0):
     M.poe("rur_juncao", 0, v1, 0, 180), M.poe("rur_trevo_beira", 0, v1, 0, 180)
     M.poe("ipe", 0, v1 - 178, 0, 0), M.poe("arvore_b", 3, v1 - 214, 0, 0)
     enfeite = [
-        (("", ""), "eucalipto_fila", ("", ""), None), (("pasto_a", ""), None, ("eucaliptal50", "eucaliptal50"), None), (("", ""), None, ("", ""), "eucalipto_fila"),
+        (("", ""), "eucalipto_fila", ("casa_sitio30", ""), None), (("pasto_a", ""), None, ("eucaliptal50", "eucaliptal50"), None), (("", ""), None, ("", ""), "eucalipto_fila"),
         (("campo_girassol", "campo_deitado"), None, ("pasto_b", "acude50"), None), (("", ""), None, ("campo_deitado", ""), None),
         (("", ""), None, ("", ""), None), (("eucaliptal50", "pasto_b"), None, ("", ""), None),
         (("", ""), "eucalipto_fila", ("campo_deitado", "campo_deitado"), None), (("pasto_a", "pasto_a"), None, ("", ""), "eucalipto_fila"), (("", ""), None, ("", "outdoor4"), None),
-        (("", ""), None, ("pasto_b", ""), None), (("campo_deitado", "campo_deitado"), None, ("", ""), None),
+        (("casa_sitio30", ""), None, ("pasto_b", "venda30"), None), (("campo_deitado", "campo_deitado"), None, ("", ""), None),
         (("", ""), "eucaliptal50", ("", "acude50"), None), (("pasto_b", ""), None, ("campo_girassol", "campo_girassol"), "eucalipto_fila"), (("eucaliptal50", "eucaliptal50"), None, ("eucaliptal50", "eucaliptal50"), None),
     ]
     k = -1
@@ -215,6 +222,7 @@ def monta(kit_pontos, s0=0.0, v0=0.0):
         e = enfeite[k]
         campo(q, -1, e[0], e[1]), campo(q, 1, e[2], e[3])
         beira(q, porteira=1 if k in (4, 9) else -1 if k in (2, 11) else 0)
+    boiada("boiada3", F[4], 40, 1)
     q = F[1]
     M.poe("sinal_resgate", *loc(q, 35, 60), 0, 90 - q["h"], "resgate2C"), placa("placa_ponto", q, 36, x=31.4)
     placa("placa_verde_abrigo_80", F[0], 60), placa("placa_perigo_tornado", F[2], 40), placa("placa_perigo_curva", F[4], 80), placa("placa_perigo_trator", F[7], 30), placa("placa_verde_refugio", F[12], 40)

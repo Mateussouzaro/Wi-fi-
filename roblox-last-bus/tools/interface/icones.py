@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""icones.py — os pictogramas (até 64) da interface (estilo placa de estrada), desenhados aqui em SVG e gravados num atlas 1024x1024 branco com
-transparência (assets/interface/icones.png) + assets/interface/icones.json { nome: [coluna, linha] }. O jogo pinta com ImageColor3.
+"""icones.py — os pictogramas da interface (estilo placa de estrada), desenhados aqui em SVG e gravados em atlas 1024x1024 brancos com transparência, 64
+por folha (assets/interface/icones.png, icones2.png) + assets/interface/icones.json { nome: [coluna, linha, folha] }. O jogo pinta com ImageColor3.
+Ícone novo vai para o fim da lista: a folha já enviada não muda.
 uso: python3 tools/interface/icones.py        Story: LASTBUS-INTERFACE"""
 import json, math, os, subprocess, tempfile
 
@@ -75,33 +76,42 @@ I = {
  "luz": '<path class="c" d="M32 5 A19 19 0 0 1 43 39 q-2 2 -2 6 H23 q0 -4 -2 -6 A19 19 0 0 1 32 5z"/><path class="t" d="M24 52 H40 M28 59 H36"/>',
  "som": '<path class="c" d="M6 23 h11 L33 9 V55 L17 41 H6z"/><path class="t" d="M41 22 q7 10 0 20 M49 13 q13 19 0 38"/>',
  "busca": '<circle class="t" cx="27" cy="27" r="18"/><path class="tt" d="M42 42 L56 56"/><path class="f" d="M17 27 a10 10 0 0 1 10 -10"/>',
+ "fazenda": '<path class="c" d="M5 30 L15 13 L32 4 L49 13 L59 30 L55 32 V59 H9 V32z"/><rect class="v" x="26" y="14" width="12" height="10" rx="1.5"/><rect class="v" x="20" y="33" width="24" height="26"/><path class="f" d="M20 33 L44 59 M44 33 L20 59"/>',
+ "cooperativa": '<path class="c" d="M5 27 L19 14 L33 27 V59 H5z"/><path class="c" d="M37 37 L48 27 L59 37 V59 H37z"/><path class="vf" d="M5 35 H33 M5 47 H33 M37 47 H59"/><path class="f" d="M19 15 V5 H48 V28"/>',
+ "balde": '<path class="t" d="M12 23 Q13 6 32 6 T52 23"/><path class="c" d="M9 22 H55 L49 55 a5 5 0 0 1 -5 4 H20 a5 5 0 0 1 -5 -4z"/><path class="vf" d="M14 33 q6 5 12 0 t12 0 t12 0"/>',
+ "boi": '<path class="t" d="M17 21 Q4 19 7 6 M47 21 Q60 19 57 6"/><path class="c" d="M19 16 H45 L58 25 L47 32 L44 48 Q42 60 32 60 T20 48 L17 32 L6 25z"/><circle class="v" cx="25" cy="30" r="3"/><circle class="v" cx="39" cy="30" r="3"/><circle class="v" cx="27.5" cy="50" r="2.4"/><circle class="v" cx="36.5" cy="50" r="2.4"/>',
+ "poeira": '<path class="t" d="M5 24 H36 a8.5 8.5 0 1 0 -8 -11 M5 36 H50 a8 8 0 1 1 -7 11 M5 48 H25 a5.5 5.5 0 1 1 -5 8"/><circle class="c" cx="51" cy="12" r="3.4"/><circle class="c" cx="58" cy="24" r="2.8"/><circle class="c" cx="34" cy="50" r="2.6"/>',
 }
 OUTROS = {"ajuda": "coracao", "prof": "pessoa", "sinalizador": "sinal", "ferramentas": "ferramenta", "diesel": "galao", "cozinheiro": "chef", "navegador": "bussola",
           "motorista": "volante", "mecanico": "ferramenta", "medico": "remedio", "meteorologista": "nuvem", "eletricista": "tomada", "explorador": "busca"}
-assert len(I) <= 64, len(I)
 ESTILO = """.t{fill:none;stroke:#fff;stroke-width:5.4;stroke-linecap:round;stroke-linejoin:round}.f{fill:none;stroke:#fff;stroke-width:3.8;stroke-linecap:round;stroke-linejoin:round}
 .tt{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}.c{fill:#fff}
 .v{fill:#000}.vf{fill:none;stroke:#000;stroke-width:3.8;stroke-linecap:round;stroke-linejoin:round}.vt{fill:none;stroke:#000;stroke-width:5.4;stroke-linecap:round;stroke-linejoin:round}"""
 
 
-def main():
-    nomes = list(I)
+def folha(nomes, arquivo):
     corpo = ""
     for i, n in enumerate(nomes):
         x, y = i % 8 * 128, i // 8 * 128
         # máscara de luminância: branco aparece, preto apaga
         corpo += f'<mask id="m{i}" maskUnits="userSpaceOnUse" x="-2" y="-2" width="68" height="68">{I[n]}</mask><g transform="translate({x + 14},{y + 14}) scale({100 / 64})"><rect x="-2" y="-2" width="68" height="68" fill="#fff" mask="url(#m{i})"/></g>'
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><style>{ESTILO}</style>{corpo}</svg>'
-    alvo = os.path.join(RAIZ, "assets/interface/icones.png")
+    alvo = os.path.join(RAIZ, "assets/interface", arquivo)
     with tempfile.TemporaryDirectory() as d:
         open(d + "/a.html", "w").write(f'<body style="margin:0;background:transparent">{svg}</body>')
         js = f"""const {{chromium}}=require('/opt/node22/lib/node_modules/playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage({{viewport:{{width:1024,height:1024}}}});
 await p.goto('file://{d}/a.html');await p.screenshot({{path:'{alvo}',omitBackground:true}});await b.close()}})()"""
         subprocess.run(["node", "-e", js], check=True)
-    q = {n: [i % 8, i // 8] for i, n in enumerate(nomes)}
+    print(len(nomes), "ícones ->", alvo)
+
+
+def main():
+    nomes = list(I)
+    for k in range(0, len(nomes), 64):
+        folha(nomes[k:k + 64], f"icones{k // 64 + 1 if k else ''}.png")
+    q = {n: [i % 64 % 8, i % 64 // 8] + ([i // 64 + 1] if i > 63 else []) for i, n in enumerate(nomes)}
     q.update({a: q[b] for a, b in OUTROS.items()})
     json.dump(q, open(os.path.join(RAIZ, "assets/interface/icones.json"), "w"), ensure_ascii=False)
-    print(len(nomes), "ícones ->", alvo)
 
 
 main()

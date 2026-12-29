@@ -16,6 +16,7 @@ function F.limites(e, B)
 		vmax = vmax * B.PNEU_FURADO_VMAX
 		curva = curva * 0.72
 	end
+	vmax = vmax * (1 - (e.ferve or 0)) -- radiador sem água
 	if (e.especialista or 0) > 0 then curva = curva * 1.1 end
 	return vmax, forca, curva
 end

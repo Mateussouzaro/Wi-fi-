@@ -9,6 +9,7 @@ local Rota = require(Shared:WaitForChild("Rota"))
 local Viagem = require(Shared:WaitForChild("Viagem"))
 local Itens = require(Shared:WaitForChild("ItensDados"))
 local Profissoes = require(Shared:WaitForChild("Profissoes"))
+local Regioes = require(Shared:WaitForChild("Regioes"))
 local pasta = script.Parent
 local N = require(pasta:WaitForChild("Nucleo"))
 local H = require(pasta:WaitForChild("Hud"))
@@ -20,6 +21,7 @@ local T = require(pasta:WaitForChild("TornadoVisual"))
 local C = require(pasta:WaitForChild("ClimaVisual"))
 local K = require(pasta:WaitForChild("Corpos"))
 local Cenas = require(pasta:WaitForChild("Cenas"))
+local W = require(pasta:WaitForChild("Tornadinho"))
 local Viajando = require(pasta:WaitForChild("Viajando"))
 local eu, V3, clamp = N.eu, Vector3.new, math.clamp
 
@@ -76,7 +78,7 @@ E._dadas = dadas
 -- ajudas ---------------------------------------------------------------------------------------------------------------------------
 local maiusculo = Textos.maiusculo
 local function quem(ev) return maiusculo(Textos.curto(ev.quem)) end
-local LUGAR = { posto = "NO POSTO", mercado = "NO MERCADO", oficina = "NA OFICINA", rodoviaria = "NA RODOVIÁRIA" }
+local LUGAR = { posto = "NO POSTO", mercado = "NO MERCADO", oficina = "NA OFICINA", rodoviaria = "NA RODOVIÁRIA", fazenda = "NA FAZENDA", cooperativa = "NA COOPERATIVA" }
 local function longe(p) return (workspace.CurrentCamera.CFrame.Position - p).Magnitude end
 local function abalo(p, forca, alcance)
 	local d = longe(p)
@@ -129,6 +131,7 @@ function TRATA.poste(ev)
 	H.aviso("CAIU UM POSTE NA ENTRADA!", "ruim", 4)
 	E.radio("poste", 4)
 end
+local AVISO_RADIO = { granizo = 2, poeirao = 2, tornadinho = 4, boiada = 4 } -- perigos que o rádio comenta, e com que peso
 function TRATA.perigo(ev)
 	Piloto.perigo(ev)
 	if ev.tipo == "rajada" and ev.lado and not (N.dirigindo() and N.config.automatica) then -- quem vira na mão segura o volante; quem vai de carona se segura
@@ -137,7 +140,32 @@ function TRATA.perigo(ev)
 	end
 	H.perigo(ev)
 	Som.tocar("perigo")
-	if ev.tipo == "granizo" then E.radio("granizo", 2) end
+	if ev.tipo == "tornadinho" then W.surge(ev) end
+	if AVISO_RADIO[ev.tipo] then E.radio(ev.tipo, AVISO_RADIO[ev.tipo]) end
+end
+--- A mangueira do radiador soltou: a próxima parada também pede água.
+function TRATA.tarefa(ev)
+	if ev.id ~= "radiador" then return end
+	H.aviso("O RADIADOR ESTÁ VAZANDO!", "ruim", 4)
+	if N.dentro() then Som.tocar("alarme") end
+	E.radio("radiador", 4)
+end
+function TRATA.tarefaFeita(ev)
+	H.aviso(ev.id == "radiador" and "RADIADOR CHEIO!" or "TAREFA FEITA!", "bom", 4)
+	Som.tocar("certo")
+end
+function TRATA.registro()
+	H.aviso("A TORRE ESTÁ SOLTANDO ÁGUA", "bom", 4)
+	E.dica("mangueira")
+end
+--- O ônibus encostou num boi: ele corre para fora da pista e o ônibus perde velocidade.
+function TRATA.boi(ev)
+	Som.tocar("vaca", { pos = V3(ev.x, 4, ev.z), vel = 1.1, sempre = true })
+	Som.tocar("batida", { pai = chassi(), vol = 0.45 })
+	if N.dentro() then Cam.tremer(1.1) end
+	local c = chassi()
+	if c and N.dirigindo() and not c.Anchored then c.AssemblyLinearVelocity = c.AssemblyLinearVelocity * Config.BOIADA.FREIA end
+	H.aviso("CUIDADO COM OS BOIS!", "ruim", 3)
 end
 function TRATA.raio(ev)
 	C.raioPerto(ev.x, ev.y, ev.z)
@@ -264,9 +292,14 @@ function TRATA.frase(ev)
 		if not ev.pos or longe(ev.pos) > 70 then legendar(ev.quem, texto, 3) end
 	end
 end
-function TRATA.sugere(ev) H.aviso(quem(ev) .. " SUGERE O " .. (ev.lado == "B" and "MERCADO" or "POSTO"), "aviso", 4) end
+--- O lugar para onde se vota na bifurcação que vem.
+local function destino(lado)
+	local q = Viagem.forquilha(N.bus("S", 0), true)
+	return Regioes.lugar(q or Rota.paradas[1], lado)
+end
+function TRATA.sugere(ev) H.aviso(quem(ev) .. " SUGERE " .. destino(ev.lado).o, "aviso", 4) end
 function TRATA.rumo(ev)
-	H.aviso("VAMOS PELO " .. (ev.lado == "B" and "MERCADO" or "POSTO") .. "!", "bom", 4)
+	H.aviso("VAMOS " .. destino(ev.lado).pelo .. "!", "bom", 4)
 	Som.tocar("voto")
 end
 function TRATA.sinal(ev)
@@ -319,7 +352,13 @@ local function viagem(agora)
 	local s, faixa = N.bus("S", 0), N.T.faixa
 	if s > 150 and s < 700 then E.radio("partiu", 3) end
 	local q, n = Viagem.parada(s)
-	if n == 1 and s > q.separa - 330 and s < q.separa then E.radio("bifurcacao", 3) end
+	local fala = q and (n == 1 and "bifurcacao" or "bifurcacao" .. n)
+	if fala and Textos.RADIO[fala] and s > q.separa - 330 and s < q.separa then E.radio(fala, 3) end
+	local r = Rota.regiao(s)
+	if r > 1 and Textos.RADIO["regiao" .. r] and s > Rota.regioes[r].ini + 60 then E.radio("regiao" .. r, 2) end
+	-- o primeiro túnel, para quem segue além dele
+	if Viagem.abrigo() ~= "abrigo" and s > Rota.regioes[2].ini - 520 and s < Rota.regioes[2].ini - 180 then E.radio("tunel10", 3) end
+	if N.bus("Ferve", 0) > 5 then E.radio("fervendo", 3) end
 	-- parado na parada: o rádio cutuca depois de um tempo
 	local parado = math.abs(N.bus("Vel", 0) or 0) < 1 and q ~= nil and s > q.ini and s < q.fim
 	if parado then

@@ -226,7 +226,7 @@ function M.proximo(m, v)
 	if not m:GetAttribute("Motor") then return (m:GetAttribute("Diesel") or 0) > 0 and "motor" or nil end
 	local faltaGente = N.est("ABordo", 0) < N.est("Total", 0)
 	if m:GetAttribute("Freio") then
-		local abastecendo = N.est("Litros", 0) < N.est("Precisa", 0) and N.fase() ~= "rodoviaria" and math.abs(v) < 1
+		local abastecendo = N.est("Pendente") == true and N.fase() ~= "rodoviaria" and math.abs(v) < 1
 		return not faltaGente and not abastecendo and N.fase() ~= "abrigo" and "freio" or nil
 	end
 	if not faltaGente then return m:GetAttribute("PortaF") and "portaF" or m:GetAttribute("PortaT") and "portaT" or nil end

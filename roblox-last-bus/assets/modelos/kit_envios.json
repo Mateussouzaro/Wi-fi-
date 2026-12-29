@@ -7,9 +7,17 @@
 "sha": "dc179cba2cabf255a492b8cfaffb7dcbec08279fc720eddc8beb111a30b0592d",
 "pacote": 97510473208700
 },
+"acude50": {
+"sha": "2a3d5d59426c05880b860e611e281afd494deb5901a6f2274aa2ed633f49cb28",
+"pacote": 129502587154418
+},
 "alavanca_portao": {
 "sha": "a380e82853832948c8b5826e8cfe3e05141f55ab50cb98384a3cd6e3d7bb79ab",
 "pacote": 101781157999036
+},
+"arquivo_aco": {
+"sha": "0d40997336c4492933383f8877f25f6f85df57f729373c9542df2a1b8f7e5ec1",
+"pacote": 129502587154418
 },
 "arvore_a": {
 "sha": "9fb717609e6caa1d5e53103e2d4456d41f632ab253b62f43de273f34dbdbc84b",
@@ -23,6 +31,10 @@
 "sha": "078da87bf9d45cc562ad1cd7e155c31a260832e07493f9cced844c01d7055174",
 "pacote": 97510473208700
 },
+"arvore_seca": {
+"sha": "5ac0aabdbcbf79a2528bc53356c896b01bf543cfa7610640b1e9457f76a7c076",
+"pacote": 129502587154418
+},
 "balcao_info": {
 "sha": "4a83fe2381be163b1b213a357705afcb739752c05aa75c210e0c8960fa12d1c1",
 "pacote": 95063372474693
@@ -30,6 +42,10 @@
 "banca": {
 "sha": "a58a588b87a180d07e5aa174e6baa4b93a0b1b8100186614cee65ea80878102d",
 "pacote": 97510473208700
+},
+"banca_beira": {
+"sha": "1bdeff3f5c2310fcaf0b83ef8e4502da26b646be40f7737098273a34d4924c74",
+"pacote": 129502587154418
 },
 "banca_fruta": {
 "sha": "3762b2e05b3dd164ebf3e8d634068a5ef93f44dc23cca8efc3d6f9a45e776c2b",
@@ -47,6 +63,42 @@
 "sha": "ce55b6678b8a491594463264d38f3902e68f7a7311e9b5652da5cba620258083",
 "pacote": 97510473208700
 },
+"bebedouro_gado": {
+"sha": "546db9931f4270e6be850a1c2581f96128e55f810b641bbb4ebae5600d264663",
+"pacote": 129502587154418
+},
+"beira_a": {
+"sha": "2735c2209a217472cc216730ff7f473298fbed79800a3ccd81df21ccc27cdc77",
+"pacote": 129502587154418
+},
+"beira_b": {
+"sha": "2f787ad4631cfd7cf408ddde40b47352d21b4ba787a814163821695effa85daa",
+"pacote": 129502587154418
+},
+"beira_c": {
+"sha": "fe973535cbb2f3b86f17f9add93bf9031b26303414d30f18060edd7e05c85c68",
+"pacote": 129502587154418
+},
+"beira_porteira": {
+"sha": "dd00351e53d6e2cef7f5d0693df41b112721c58d64a4cae0cbbec26492bc7a54",
+"pacote": 129502587154418
+},
+"boi_a": {
+"sha": "de1f30c19fa82d2b59df11cd8fd8bf0099eade3ae41962a9ff944898f925d08d",
+"pacote": 129502587154418
+},
+"boi_b": {
+"sha": "6142bc9f5c3223292c6343d1f9bb8677ef11b620de3baf99502d77c9a0f3c685",
+"pacote": 129502587154418
+},
+"boi_c": {
+"sha": "3c20f70e6c15db01e558523e9ffb6e5a4151c2be143cadf4730bfaa30c431197",
+"pacote": 129502587154418
+},
+"boi_solto": {
+"sha": "a787c9dba34c2f676a5347f8bf50797fc21d2edfb89dd7e9e7c19847b87a3775",
+"pacote": 129502587154418
+},
 "bomba_diesel": {
 "sha": "1d9e551b9ae3d9bf677d96f48266329aa4170ee452e729b22c9021a4b2c38269",
 "pacote": 97510473208700
@@ -54,6 +106,14 @@
 "bomba_gas": {
 "sha": "3a45212595828bdb0438c84c087616e4f0fa67f4a451364ddbb92749634033d5",
 "pacote": 97510473208700
+},
+"cabo_alta": {
+"sha": "93d52f4c0aa7cf154d0602747ceca915f04140d43444841d34992fdc24df92ae",
+"pacote": 129502587154418
+},
+"cadeira_balanco": {
+"sha": "a53e9d1487320b4590b0c86d7272e9dec1fd7f9e205b47e613c66325589e98f1",
+"pacote": 129502587154418
 },
 "caixa_mercado": {
 "sha": "e275b337315ca30a2c87befbd59d6a03b8148823b0a75dfb2b970e37cb23fd05",
@@ -63,6 +123,10 @@
 "sha": "954a8472fd3187e30ffcc1ae3daf052c3bbc28cfebf707bc5e5f48f5400827d2",
 "pacote": 97510473208700
 },
+"cama_simples": {
+"sha": "a652e7b0c3bec142442aced11ac08ddbffd637dab88bf30ad7b76983c8125e04",
+"pacote": 129502587154418
+},
 "camara_porta": {
 "sha": "f248fe1a931e49c7afcdce9490612f2c3cd10613d0db9f4b0dbb2aeac6917d4a",
 "pacote": 97510473208700
@@ -71,9 +135,33 @@
 "sha": "b2a7ecfd2a069a6c9e07220d6092131037d8126328b46f4231f608e4b22cf574",
 "pacote": 106219006634204
 },
+"campo_cana": {
+"sha": "26cf9cdcac11707514be15b7d4097949012773679f43f1f8ec042f46a1d116b6",
+"pacote": 129502587154418
+},
+"campo_deitado": {
+"sha": "92aacb491e4631f1f14dbaff78af8d9042696c8e832daf06c7cc3e8725ea65ae",
+"pacote": 129502587154418
+},
+"campo_girassol": {
+"sha": "d085b28e324d0237f2044052ebf2df23dfe0ae48f4c626ad5e1616be064560f4",
+"pacote": 129502587154418
+},
+"campo_milho": {
+"sha": "952e1eb467d617f753b0c6442cd566b9b9d6e2d321de64cc523267c888b2911c",
+"pacote": 129502587154418
+},
+"capela50": {
+"sha": "4aba1a3a98892e6b7b5d71f4cc5a657b1ceab51f64bcbd647168c501e5704b92",
+"pacote": 129502587154418
+},
 "capim_alto": {
 "sha": "0f3d988deeb5464214ddd08adcf8c144d4da28da6d372818e841af7ff70f0ffe",
 "pacote": 97510473208700
+},
+"carreta_rural": {
+"sha": "ba9e260d65e990c111295517ceac7954f4a6576d76a901ed35a17a9a0355a709",
+"pacote": 129502587154418
 },
 "carrinho": {
 "sha": "0cbf38546ba2d1e488a500cc42ed853eca1d6f88de72989cb2aa0054219a67d9",
@@ -99,6 +187,10 @@
 "sha": "1abd26dfa9f62b67ceac409fc8a1512811e6f3288462af7d7d6cd491d392f4e7",
 "pacote": 106219006634204
 },
+"carroca": {
+"sha": "bd7bb1e20475b41ec4343440b4512db36a3da8d74fb2bd33d3b5d5fd4b1ee1a3",
+"pacote": 129502587154418
+},
 "casa20": {
 "sha": "51e2c1244c827d3c5bb0924c2343c95a062d65cb6462be4e7970d207555dcf89",
 "pacote": 97510473208700
@@ -107,9 +199,17 @@
 "sha": "632e2ce7ed11ae69999088d8f4d574daea7bbd75f30d024ba75ca8c855274342",
 "pacote": 97510473208700
 },
+"casa_sitio30": {
+"sha": "fa18ada67c693f523572e0f85bab3ea626d6683aba276cda694953d03278e47d",
+"pacote": 129502587154418
+},
 "casarao40": {
 "sha": "b75b8ed66ec5eb3ee79620e325c705f96fafbfa15851834139f16b1a6d8cb860",
 "pacote": 106219006634204
+},
+"catavento": {
+"sha": "babf5b594db7c799f7d190076e57df164757f81dd64bddd477ed773a2a87803e",
+"pacote": 129502587154418
 },
 "cavalete": {
 "sha": "4679201c6cbb38f1ac256d3c22c907a604a53bb72da7e7187982728ba9a6ecf6",
@@ -127,6 +227,10 @@
 "sha": "ac41dc0f5e81721acda3adce1c297e097e26569ab7fd0a94b228c2d812a2de81",
 "pacote": 97510473208700
 },
+"comoda_radio": {
+"sha": "0c026807d3634d6f4f2b6041efce98dc3a338a4194b206bc120c8b6999e9b156",
+"pacote": 129502587154418
+},
 "compressor": {
 "sha": "5b0598e57ca4662475af920e23d284334448ed0bb617f6e40c853d4cc817e8fb",
 "pacote": 106219006634204
@@ -134,6 +238,10 @@
 "cone": {
 "sha": "3ede72077d035a6094cad14906c404479bfda520164426566eaafe091966308d",
 "pacote": 97510473208700
+},
+"cooperativa": {
+"sha": "34ac5574108f9f7b519a7fa14addff41fe68031b54270c90e865481a216444a1",
+"pacote": 129502587154418
 },
 "destroco_chapa": {
 "sha": "cc3aa415bbbfb3aec46ac5bd51cc66bb9c89f2bb21883a1a747b32e4d589e239",
@@ -151,6 +259,10 @@
 "sha": "244bc900bd5ddec13dcda7f5432949ecc9013546aa86b4efdffd3bc6b12b2365",
 "pacote": 106219006634204
 },
+"empilhadeira": {
+"sha": "6aaeea855076cd5a6cb1ea6e3059bce13fdeafad42e448beddd41c3f828827dc",
+"pacote": 129502587154418
+},
 "entulho_a": {
 "sha": "8915ada1783c59ba99dfc940219acbbe099c5207905de4a1c26fc42f27ba6c17",
 "pacote": 97510473208700
@@ -163,6 +275,10 @@
 "sha": "2919471d8e0a202aa618ba33b83bad3a9e4aa1bd7b268b22d9f8e0598c29c8f9",
 "pacote": 97510473208700
 },
+"espantalho": {
+"sha": "c0105137495df189ca8c882e19532b99c4cb04f8eea44d2c5a7743cc167827a4",
+"pacote": 129502587154418
+},
 "estante_estoque": {
 "sha": "7e6a141cd1dc224df557ff412f6b55da7540b174b1a38647d6e83a330816d43b",
 "pacote": 97510473208700
@@ -171,13 +287,61 @@
 "sha": "38f06d508899938784647cecde7481be4ddbc39be9e37b6f4dc7e511a314afeb",
 "pacote": 116077721823800
 },
+"eucaliptal50": {
+"sha": "ec13bff7ba61500f123de4009dc24ef9ccde6451dccc4c4d85db3465d25a0d97",
+"pacote": 129502587154418
+},
+"eucalipto": {
+"sha": "c783d041813b5a474ab89695db96997a2fe1711c4f690b710558670eb9337eb9",
+"pacote": 129502587154418
+},
+"eucalipto_fila": {
+"sha": "0346b4d21ace6647f513910e3d53d22a2c8761efa39f5e370ef4741a8e7b5ed9",
+"pacote": 129502587154418
+},
 "extintor": {
 "sha": "c065431dbc825fa40c4cfe0242b13cf8ff071bcbee7a15eccaeb27e3089a6a26",
 "pacote": 97510473208700
 },
+"fardo_feno": {
+"sha": "3ebc78161ee8546fdfac536af2992f2dad6ab60318e923cf1b97458520c27d46",
+"pacote": 129502587154418
+},
+"fardo_pilha": {
+"sha": "6781f70e0bb9023779209f3322977b1ed5c9445c6c4922bcd802c98c0b13154e",
+"pacote": 129502587154418
+},
+"fazenda": {
+"sha": "40fb1a95ad09c72b5d176991bf85cb1c8efc474e238b93ad27d165a66fa868a4",
+"pacote": 129502587154418
+},
 "fiacao50": {
 "sha": "728f7e1f1ced035df27da202a59b01fea9a172997700887551b6a9eeb853130d",
 "pacote": 97510473208700
+},
+"filtro_barro": {
+"sha": "dd24ded4ea56057bd59950864b38c59833cf0167ae706a6c3b5e06c26e12d16f",
+"pacote": 129502587154418
+},
+"fio_rural100": {
+"sha": "603ec9ba5b9246466f49546dbfd387dae254fa0e82582097225acd841c8ceed7",
+"pacote": 129502587154418
+},
+"fio_rural132": {
+"sha": "2705ef31b0e3c38557e2f0f5482c6417666cdfd7f510b5a64692a0f056f5aef2",
+"pacote": 129502587154418
+},
+"fio_rural40": {
+"sha": "40b16bf7c2d521e46f330fb4cfab6c677ee82b375f5822d9b1712e65218c30f8",
+"pacote": 129502587154418
+},
+"fio_rural96": {
+"sha": "d7cdfd0f3598e395fb26e1501aa20c9c6663c5581e72c5aaa52155a697b69e45",
+"pacote": 129502587154418
+},
+"fogao_lenha": {
+"sha": "8cb79b9f9857df770d1e39c32bbc35f5f7ad12d7dfe7337b8130dbfebb91cc3b",
+"pacote": 123556864560943
 },
 "freezer": {
 "sha": "8be17e12dc1f60ce9d8e3d240bef76f9207404a5ae4d201c75d3f1afa75cdb9d",
@@ -187,6 +351,22 @@
 "sha": "e7e5c2e8155f8864513870b4d57c798c97a3de563e7979d94299bbfa06d026b0",
 "pacote": 97935387295428
 },
+"galinha_a": {
+"sha": "a64c553ba2073fd6c6a957cc3ebc234dc9e625e657bda5bdf1c313ab7c1e0319",
+"pacote": 123556864560943
+},
+"galinha_b": {
+"sha": "6f86205c9db496bfd3ccafe8aee904028c929d3124d55637ec62d3c4a074aed5",
+"pacote": 123556864560943
+},
+"galinhas": {
+"sha": "38608a595cb1fffc130be13616ea7d5e698a8e9445f11b27825b07becd0a2cdf",
+"pacote": 123556864560943
+},
+"galinheiro": {
+"sha": "e7289d0cdf38a05486e90073aeffca71c6ab6dc53dff60cb8df742931ee71c8b",
+"pacote": 123556864560943
+},
 "galpao50": {
 "sha": "30ddc58750e7f5394e90e026554381283607315858bbad34d00de823dc931417",
 "pacote": 97935387295428
@@ -194,6 +374,10 @@
 "geladeira": {
 "sha": "950d80452ebe7091c6c19ead4d1905ec059a31a9e93e3ab132c08bdf437596b3",
 "pacote": 97935387295428
+},
+"geladeira_casa": {
+"sha": "32c8d22511de4cbe8db392c78f1d0089581f82597899e124fbdee358ec136ae5",
+"pacote": 123556864560943
 },
 "gerador": {
 "sha": "01fb1483e1bd4d9cd0aeb86761b96561db5b4dfcb2c7e9413b7dd5293f9fb20c",
@@ -215,6 +399,18 @@
 "sha": "94f7a0be4765baec585bb0e97bc495ced4d181ef226de9aa70e9b81e09a2ac52",
 "pacote": 97935387295428
 },
+"guarda_louca": {
+"sha": "846d0326472d297e3bf06c91eb13e347d1ca367baf0f78820726e38dd5504b5e",
+"pacote": 123556864560943
+},
+"guarda_roupa": {
+"sha": "e1ad97288c6c222602d775632b78b6695be407a0e264b2c3aebaa869d9d0f250",
+"pacote": 123556864560943
+},
+"guarita_balanca": {
+"sha": "182f8fe4b19de4d6af48f3119203636cc60ed75646845478fb02abf549bd9dfa",
+"pacote": 123556864560943
+},
 "igreja50": {
 "sha": "53cc27e83b7ec97caebcfd0f5a2e9a6ecee8ff409f3c00c5a2fc8d821bdab06c",
 "pacote": 97935387295428
@@ -230,6 +426,10 @@
 "item_atadura": {
 "sha": "81eca65e960f438ade75aba2224a1b79f5c7e43dd8936b55d73ca2678ad17ad8",
 "pacote": 97935387295428
+},
+"item_balde": {
+"sha": "ee1b5ca49d02a94560c38fe2bd66b028aeeeb74c2c158ea127e07a2dd84e5628",
+"pacote": 123556864560943
 },
 "item_bateria": {
 "sha": "b4452ab7936f38332563f29664415b0a5bb0e73ce739e80c5be4f68c6eae8285",
@@ -278,6 +478,10 @@
 "item_sucata": {
 "sha": "8693b689947c34d593c5c2723a01a4bd937b223c201da80dc7b75edf246ad998",
 "pacote": 106219006634204
+},
+"latoes": {
+"sha": "d2be5e4ff03b96cf02084c91a15f24002c6ce711b13dcf3630efe63e4637486b",
+"pacote": 123556864560943
 },
 "lixeira": {
 "sha": "ecf99dfbab24a746298141a04026ec7217fc23ca039469020dd0a2af30babdb6",
@@ -335,6 +539,14 @@
 "sha": "d2305cd84bb31f283fadcf3e669aa96cc9500c0a55bef693b50d1bcd3046d24b",
 "pacote": 97935387295428
 },
+"mesa_escritorio": {
+"sha": "44f4e898e99ad56e576d05100db5811a3d0915c11feed20197dbda514969be5c",
+"pacote": 123556864560943
+},
+"mesa_roca": {
+"sha": "214dda4ada2f819947c21d16f5261c687e76a08d2f309cc1cbb8e1e9b4d14555",
+"pacote": 123556864560943
+},
 "moita_a": {
 "sha": "86cfe4606410a5566b2e2f1917a2c60cec576e7fd05951417d309b039d3e3deb",
 "pacote": 97935387295428
@@ -342,6 +554,10 @@
 "moita_b": {
 "sha": "b92cccf95a5e665455ac6df89d5c7d79faa64368f31ffcfe947437e5dea7c56f",
 "pacote": 97935387295428
+},
+"monte_milho": {
+"sha": "73ca02ef32053fe52a1bc6a216c69cc3d9044390f47327e0685d4b8e748c3293",
+"pacote": 123556864560943
 },
 "morro_a": {
 "sha": "0e8ea986e751844da292f2609ec2e845e13ab81874a0fb760ab8d13d729eca85",
@@ -419,6 +635,10 @@
 "sha": "cdca318ea988748048c4608e1b2c0f1ab4c68076b9223685e0cc4b064668179a",
 "pacote": 140158773804741
 },
+"onibus_radiador": {
+"sha": "c33dc2d4cd8a5ddf8e51a8d813f81ade8eb2404752a49bc4db4d5cca1d2a4cb5",
+"pacote": 123556864560943
+},
 "onibus_roda": {
 "sha": "491d66e158c5efa0484b45cf6ee88228c7f6ffb8b2fa508a65b6aab3c39deee7",
 "pacote": 140158773804741
@@ -431,6 +651,14 @@
 "sha": "c39d32febbdc1d8de51b5c05b2c8587a97ecb76e216a6dea825e20670b9cb0fa",
 "pacote": 85253803593547
 },
+"outdoor3": {
+"sha": "b0acd268d2592ddadbf84581e8f4e87841487892a5b42037d8f9142c932c24f4",
+"pacote": 123556864560943
+},
+"outdoor4": {
+"sha": "90b5f850f1d6c96e0943989dae3eacb6ea424c0d0a34abc766942af8f3763706",
+"pacote": 123556864560943
+},
 "painel_partidas": {
 "sha": "408ac85eedaa0009939d020bb40536d5087cb5635931c8309c795d1692218a85",
 "pacote": 106219006634204
@@ -442,6 +670,14 @@
 "palmeira": {
 "sha": "87145f6a2c1d4c7fe904478699cae12a20319fb61e67cdf4f32bdc354da233ad",
 "pacote": 85253803593547
+},
+"pasto_a": {
+"sha": "939222e82a1087173eda230b243c2fe4fd6afe0695a89198b515cbc6c33efe8c",
+"pacote": 123556864560943
+},
+"pasto_b": {
+"sha": "c54b7286be36dc16f67a3ad996601ca3a0184f03c768e2b4bd7d9026146f8604",
+"pacote": 123556864560943
 },
 "pilha_pneus": {
 "sha": "c9a52dd4c2a1622219f0a62a9092f1422138c8cf019d2357266673b9ab36e73e",
@@ -459,9 +695,69 @@
 "sha": "99a2f7439d3ac50e98d90a722634c21beae8f616291eba68dc90e2d93da63e9f",
 "pacote": 85253803593547
 },
+"placa_km11": {
+"sha": "c99e84226770fd53dee7fed48c8fa91e45a5fd5aecc77a95495b75a4c078cc7a",
+"pacote": 123556864560943
+},
+"placa_km12": {
+"sha": "71096216e8e15784827f7d35a8cbdf4836bb4e48a8254aec65ef71d5a5353e04",
+"pacote": 123556864560943
+},
+"placa_km13": {
+"sha": "499494057edcb6f0e1914b3694876b14916a0625880bcf9ae5a66145c4ced8e4",
+"pacote": 123556864560943
+},
+"placa_km14": {
+"sha": "6048657c9b0d8fe66564bbea16b24a80a7e787eab74cf7c873dbd491496c705b",
+"pacote": 123556864560943
+},
+"placa_km15": {
+"sha": "99e762857ae65cd85c243742abcde2680f5e64602143d3b6bf370fed11a62cec",
+"pacote": 123556864560943
+},
+"placa_km16": {
+"sha": "4e5c1db4e0aed81a436f936b0cdbc6453f5beb53038af204db716dcdb8a33afa",
+"pacote": 123556864560943
+},
+"placa_km17": {
+"sha": "0a667cc4cc8e871678b67562c5ab480f4e3838eb24dfd31f437156906dd8f9f3",
+"pacote": 123556864560943
+},
+"placa_km18": {
+"sha": "cd5842a653e0fc6292f94d09423379dcda0844f3da8dacd81939e8d62aab4cc9",
+"pacote": 123556864560943
+},
+"placa_km19": {
+"sha": "59c856e09ff9ac73964e1b818207dc6403e5b55c98cdcea17422b7275fcd1864",
+"pacote": 123556864560943
+},
 "placa_km2": {
 "sha": "80a31f0966d5daf50cd43de1bf266d54ed99fbee6fdbb9a913f928f5b28182b2",
 "pacote": 85253803593547
+},
+"placa_km20": {
+"sha": "24de7a1a123bdb36c0f26cc7ead06d0d4c20b599feeb6a6c1d879f52b0d984fd",
+"pacote": 123556864560943
+},
+"placa_km21": {
+"sha": "a2b1dfba3e9c050825e65e83245e8ee1d381a609eacffd67491fffe436ce6acd",
+"pacote": 123556864560943
+},
+"placa_km22": {
+"sha": "7ebfc7fed27bc5950cfe4209ec46056c0554435490103d28ece7a95af1750882",
+"pacote": 123556864560943
+},
+"placa_km23": {
+"sha": "dc4ff373cb294876d05e2c9c56d9bbad461883dc56e8c3c5a54fee6b79341f85",
+"pacote": 123556864560943
+},
+"placa_km24": {
+"sha": "909ba456e670bfa2fa7180c4813bc00a3dd1d8c6fd648ce4740a21809a28ea6c",
+"pacote": 123556864560943
+},
+"placa_km25": {
+"sha": "649d259e8f6bbfe6e5172d59e4f74da010515dffc42a3a35e26098775a8fd5f3",
+"pacote": 123556864560943
 },
 "placa_km3": {
 "sha": "519d7fbb2ef4d01373186f8e08860172be2bca71845633c9185f092bd264259d",
@@ -503,13 +799,29 @@
 "sha": "ec05959e00b08dda41f46456b10f568b0b960beaa6e2c600dae0b1c43c4feaa0",
 "pacote": 85253803593547
 },
+"placa_perigo_boi": {
+"sha": "9c5b649e4d157786c0942af0206a48c2e13054a565115bdf8561e010cdf4a572",
+"pacote": 123556864560943
+},
 "placa_perigo_curva": {
 "sha": "de1f52083ac9a37fe4cfe83b5cbcff909555fdbe3c19cd0cf2d8ac8dcd5fa8bc",
 "pacote": 85253803593547
 },
+"placa_perigo_poeira": {
+"sha": "facd7a7b13a2198304aa94e2cc0fdf4457656772821807baca1395d03d488262",
+"pacote": 123556864560943
+},
+"placa_perigo_ponte": {
+"sha": "3c6a5860075812de0c9a5c9b0fa1076c5adc756dcce41ccb46c468e5d2d57b6a",
+"pacote": 123556864560943
+},
 "placa_perigo_tornado": {
 "sha": "5eae8cf17db928a8ec660aad586b9e0b982da0dcc23499d17cf746142e08da08",
 "pacote": 85253803593547
+},
+"placa_perigo_trator": {
+"sha": "467593433f54fd569c9c9f1de24ecd1a8907cabb1591daac0ca538ecc6c818bf",
+"pacote": 123556864560943
 },
 "placa_perigo_vento": {
 "sha": "7c07584d33858c2e65e809878ae29076b1e560855b8546f21c06b900f4fb8506",
@@ -527,9 +839,29 @@
 "sha": "be353d94234168029330762840f2947271a13267d72ed5457c05ca53e27b84c8",
 "pacote": 99671231544435
 },
+"placa_verde_abrigo_80": {
+"sha": "14b6032c953c64f5d74537f00125d2c900e88ba01265a0bd888e0a580b8944fb",
+"pacote": 123556864560943
+},
+"placa_verde_abrigo_90": {
+"sha": "c0953800fb732360e301db85bd99f84353df0705dd29a04ff8c708f01eaedbb5",
+"pacote": 123556864560943
+},
+"placa_verde_cooperativa": {
+"sha": "461498c230e107937a9ea178a47b029b61b6997bb817995de21eceb9aab823cf",
+"pacote": 140196257291192
+},
+"placa_verde_fazenda": {
+"sha": "7d35e5480d27f2519ab555aef605e945bf5e6b3954b20857f4a6e65959462c9d",
+"pacote": 140196257291192
+},
 "placa_verde_mercado": {
 "sha": "612730259db10cc0fec583f411ec00db7e8c53f9fcee232f9d71e6bd07bb0ad2",
 "pacote": 99671231544435
+},
+"placa_verde_passagem": {
+"sha": "e0980eb379d13573f08b86c6637f6108dc7f89178a4fdfc22eeea044f243079c",
+"pacote": 140196257291192
 },
 "placa_verde_posto": {
 "sha": "dc27a5b747f1c276322b21cab78cd39fa1d9250bcea97dd649963d422938b1f9",
@@ -538,6 +870,10 @@
 "placa_verde_provisorio": {
 "sha": "0fecd4ba20059c0e619df69d5c390d8b5ca7b33f2eb9d96fdbf4b4454c0b59e9",
 "pacote": 99671231544435
+},
+"placa_verde_refugio": {
+"sha": "e1fb349d178fa2fd0fec2c64d42998d8716c99485f48d1066df60f200e7f5b07",
+"pacote": 140196257291192
 },
 "poca_a": {
 "sha": "505628ede157e726aea91aa5d1f6a2a6943ee1c1279c742e109e98ad74087727",
@@ -555,9 +891,17 @@
 "sha": "9dab887f3f656a709df60e5917ec137008097ede2dd79b390a9d93889d9ce168",
 "pacote": 107682049599044
 },
+"poco": {
+"sha": "8387871f17159d1746316795637b0735ddcd7d50ebddedbb38b60ac2a82c9950",
+"pacote": 140196257291192
+},
 "ponto_onibus": {
 "sha": "79bb0cb06ea02136e2a0f2c36225a35a96eb2157b2b29757753ba8aaa4130ab7",
 "pacote": 107682049599044
+},
+"porteira": {
+"sha": "fb58c858ffef08a1a6970d3286858671c8cb548b2094aebef2044ccb082ffd98",
+"pacote": 140196257291192
 },
 "portico": {
 "sha": "9057da0eed0305d2bc3514888a336fb8ad469fa64e368ae45689ff7856486bcd",
@@ -571,6 +915,10 @@
 "sha": "2175154e8207b3133fa2a631ae28151fd70154ea93bf175a8577cff82b9ef837",
 "pacote": 107682049599044
 },
+"poste_rural": {
+"sha": "91b553c5915ccd6de3675b846337aee40c19a856c7274855a634bed859babb7c",
+"pacote": 140196257291192
+},
 "poste_trafo": {
 "sha": "ac1e6e19005113e58fe966fbc92305202492a50fa3136feb0346514a04c5e255",
 "pacote": 107682049599044
@@ -582,6 +930,10 @@
 "praca50": {
 "sha": "2a43e8f62cdcea64a53f1363daf1eb81f276d1586717f973297dc1d334f0acc3",
 "pacote": 107682049599044
+},
+"prateleira_agro": {
+"sha": "d02bef2811092adae184d791aacd08cfef7830eca5837f8a42f86715a9eee5ee",
+"pacote": 140196257291192
 },
 "predio40": {
 "sha": "377d731bc8aa54662874cfe1b013abd4412874e9eee5e95600d8deed05e5c813",
@@ -598,6 +950,14 @@
 "radio_emergencia": {
 "sha": "9e3bce948d7c45ef47cde88eda0b0829cea3fb6f70566f1b8ae4119b15e8b540",
 "pacote": 107682049599044
+},
+"rede_varanda": {
+"sha": "f36c39ce44697e70fba468a756deb2ff4ca9620c4389177ae2a430db2d877125",
+"pacote": 140196257291192
+},
+"refugio": {
+"sha": "d67214dd0a66f1515a8a5b6f40f2adc7948b5e1270f01536083f59ecf1e8b620",
+"pacote": 140196257291192
 },
 "rodoviaria": {
 "sha": "a837b25bd07b292312c12e963111aa1468df35023657cb94655f7ab16500e9b5",
@@ -655,6 +1015,54 @@
 "sha": "0de56ec3d094ec12ea4c259a0fe851a1fa8c60b7a63a83b0d80e68cfb24a771a",
 "pacote": 107682049599044
 },
+"rur_curva": {
+"sha": "524ffa9052a9ed74cb277f57eb5ab826073fed007992ae27f65a93c3f9a8d06c",
+"pacote": 140196257291192
+},
+"rur_curva_beira": {
+"sha": "92b780ca3c0008df021478a3d1b6b6e7293591803dbf50128c07caabe54ceeed",
+"pacote": 140196257291192
+},
+"rur_entrada_d": {
+"sha": "85f0b09854767a83c384071404720e205c92c668f8ae27626104ecbb70eef17f",
+"pacote": 140196257291192
+},
+"rur_fork": {
+"sha": "03be284e4c41f98d47780b6ee6e9e793ea3c4bb7c1c3037ec2317969b444313e",
+"pacote": 140196257291192
+},
+"rur_juncao": {
+"sha": "d874b745b1a2ce1e455df86ffd0f06e26799a04d2e2153c4b11df05fc6dd8104",
+"pacote": 140196257291192
+},
+"rur_ponte": {
+"sha": "8b5f764126927f26afcba1337dbd76d0c322150e570ed04349e314ab03cb2292",
+"pacote": 140196257291192
+},
+"rur_reta_a": {
+"sha": "40aa0f3bea06f6e8bb5c878d01348316532b351e971c0d0a3bffbed676d4370c",
+"pacote": 140196257291192
+},
+"rur_reta_b": {
+"sha": "967e6696260d5d90178d1a4c23e94ce42d6082e3d1defe0b9f24bc29a384eec6",
+"pacote": 140196257291192
+},
+"rur_reta_c": {
+"sha": "fcf0b279905ebc9c27bd3ac512857c0a2f06e668c969ac5c603cbff6355a2f47",
+"pacote": 140196257291192
+},
+"rur_trevo_beira": {
+"sha": "b8d9e8e685d4b41ce256be9516c703ca40ea03d1b37605d0bbd9c68884208dc2",
+"pacote": 140196257291192
+},
+"sacaria_a": {
+"sha": "46a36cf513e32ceb82c06a2871457938bab6990251631ea69be1924ba1ebcf8c",
+"pacote": 140196257291192
+},
+"sacaria_b": {
+"sha": "181698d1a7e4d4134ff2925220c5b407539dc4f8f64afa5b718636d38cc4c82c",
+"pacote": 140196257291192
+},
 "semaforo": {
 "sha": "a51e77b525488abb40ec81141c909c0e5b186c4175e0c0f3819f6dca78acc942",
 "pacote": 107682049599044
@@ -663,6 +1071,10 @@
 "sha": "975b8e11fa532a1cea703da829ef91442c5c9c52e396edbb916a281cb9aab29d",
 "pacote": 107682049599044
 },
+"silo": {
+"sha": "9e7df8faf6b07c05117cfc641f1642b6edf2c202ff40bd01175e7931db94ea60",
+"pacote": 140196257291192
+},
 "sinal_resgate": {
 "sha": "b22e7ebbc118010fa4780f58b4e5003c2528264a852f7b3c19703e5e6927a554",
 "pacote": 107682049599044
@@ -670,6 +1082,10 @@
 "sobrado30": {
 "sha": "36f14e8b0f640dc290bf315e00093024a890b44078d3d8de5ea774479c9fddd7",
 "pacote": 107682049599044
+},
+"sofa_velho": {
+"sha": "cc2b2f0d3c04b4333fe20d1be93117bdfad930a1ce808b51fdb58ca95bd6f810",
+"pacote": 140196257291192
 },
 "tambor_a": {
 "sha": "6d6aff3987b3a47a7c2646d6caa3dae3b9d23020cd0d889306cc5284a7d264a7",
@@ -682,6 +1098,10 @@
 "tambor_manual": {
 "sha": "fdf4691ce795251ab93b916646ad8d27ea4e01bf95cea8fba2180c3e25982831",
 "pacote": 107682049599044
+},
+"tanque_diesel": {
+"sha": "da591e7c653ba5554ec26ed1617d67262a83879df95fd163f3aabd99358671e6",
+"pacote": 140196257291192
 },
 "term_baia": {
 "sha": "57ddbb14602940b344f2d62804e3bcec35977b2b636b9a952aedfb1487e62094",
@@ -755,9 +1175,29 @@
 "sha": "9102bc0c06b7a1b005f838eb6e663b9cf3850cc3753777281bb637486d31cd73",
 "pacote": 106219006634204
 },
+"torre_agua": {
+"sha": "ccfa2c0b87c8f373e373994e767ac2a94cc86cac30b816605a64fdf1bf5f4f28",
+"pacote": 140196257291192
+},
+"torre_alta": {
+"sha": "37355da86c79df33b5b413600d45e734e9bd188d00e4727aa52a8ba3e188c72d",
+"pacote": 140196257291192
+},
 "totem_preco": {
 "sha": "5324f47049c9ed6efe5b235b7c38a4ae098a0745cbfe0145f1db2568e52c2232",
 "pacote": 107682049599044
+},
+"trator": {
+"sha": "edd717374d84f3a85fd9f035733ff97041f4c67eae80a43ac1b90a2017215a2d",
+"pacote": 140196257291192
+},
+"tulha_ferramentas": {
+"sha": "4bd9859f0dcfd4449a7eaa11d06d912cbbdd2d9ea735ad235b4a96c30092b14d",
+"pacote": 140196257291192
+},
+"tunel10": {
+"sha": "fd08c618c7d56bb78d6384ab5ce2b781ddb448606ec314ef793d815898031618",
+"pacote": 140196257291192
 },
 "vaca": {
 "sha": "34e0a94e4f3d40871c2d6cd9a5cc91762b513a5e5eb89bd24e26ef1485f20a5a",
@@ -766,5 +1206,9 @@
 "vaso_planta": {
 "sha": "d91483dad9783a1ebf38cfd80832633eb74be660de5e61374f61abb65cd6d27c",
 "pacote": 138933187928239
+},
+"venda30": {
+"sha": "845c1d1a322c5c2554f0221bdab64a23d85a90d381dadd17090dda901af606af",
+"pacote": 140196257291192
 }
 }

@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local Shared = RS:WaitForChild("Shared")
 local Dados = require(Shared:WaitForChild("OnibusDados"))
 local Textos = require(Shared:WaitForChild("Textos"))
+local Viagem = require(Shared:WaitForChild("Viagem"))
 local N = require(script.Parent:WaitForChild("Nucleo"))
 local S = require(script.Parent:WaitForChild("Estilo"))
 local Som = require(script.Parent:WaitForChild("Som"))
@@ -66,7 +67,7 @@ function A.passo()
 		local e, falta = A.sala(k, "Estado"), A.falta(k)
 		local a, b, cor = "ÔNIBUS " .. k .. " LIVRE", "entre com os seus amigos", C.led
 		if e == "ABERTA" then
-			a, b = "Turma de " .. (A.sala(k, "Nome") or ""), A.sala(k, "N") .. "/" .. A.sala(k, "Tam") .. " lugares - " .. (A.sala(k, "Amigos") and "só amigos" or "aberta")
+			a, b = "Turma de " .. (A.sala(k, "Nome") or ""), A.sala(k, "N") .. "/" .. A.sala(k, "Tam") .. " lugares - km " .. Viagem.km(A.sala(k, "Trajeto")) .. " - " .. (A.sala(k, "Amigos") and "só amigos" or "aberta")
 		elseif e == "SAINDO" then
 			a, b, cor = "Partida em " .. falta, "Turma de " .. (A.sala(k, "Nome") or "") .. " - " .. A.sala(k, "N") .. "/" .. A.sala(k, "Tam"), C.amarelo
 		elseif e == "VIAJANDO" then

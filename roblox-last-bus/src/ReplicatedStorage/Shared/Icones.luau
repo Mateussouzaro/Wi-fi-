@@ -1,5 +1,5 @@
 -- GERADO pelo build.py. NÃO EDITAR.
--- atlas de 8 x 8 (ids.imagens.icones): nome = { coluna, linha }; _mapa = escala do minimapa
+-- atlas de 8 x 8 (ids.imagens.icones, icones2...): nome = { coluna, linha, folha }; _mapa = escala do minimapa
 return {
 	volante = { 0, 0 },
 	banco = { 1, 0 },
@@ -65,6 +65,11 @@ return {
 	luz = { 5, 7 },
 	som = { 6, 7 },
 	busca = { 7, 7 },
+	fazenda = { 0, 0, 2 },
+	cooperativa = { 1, 0, 2 },
+	balde = { 2, 0, 2 },
+	boi = { 3, 0, 2 },
+	poeira = { 4, 0, 2 },
 	ajuda = { 0, 5 },
 	prof = { 5, 3 },
 	sinalizador = { 1, 5 },

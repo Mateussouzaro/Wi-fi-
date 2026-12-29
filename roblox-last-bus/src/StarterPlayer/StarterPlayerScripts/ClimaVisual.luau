@@ -1,10 +1,11 @@
 -- ClimaVisual: o céu da viagem (Story: LASTBUS-TORNADO). Do fim de tarde à noite conforme a estrada avança, cada vez mais escuro e
--- esverdeado perto do Devorador; chuva que não atravessa teto nem lataria, gotas no para-brisa, granizo, folhas ao vento e relâmpagos.
-local C = { chuva = 0, teto = false, noite = 0, granizo = 0, folhas = 0 }
+-- esverdeado perto do Devorador; chuva que não atravessa teto nem lataria, gotas no para-brisa, granizo, poeirão, folhas ao vento e relâmpagos.
+local C = { chuva = 0, teto = false, noite = 0, granizo = 0, folhas = 0, poeira = 0 }
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Rota = require(Shared:WaitForChild("Rota"))
 local Viagem = require(Shared:WaitForChild("Viagem"))
 local Dados = require(Shared:WaitForChild("OnibusDados"))
 local N = require(script.Parent:WaitForChild("Nucleo"))
@@ -13,24 +14,32 @@ local T = require(script.Parent:WaitForChild("TornadoVisual"))
 local D = require(script.Parent:WaitForChild("Direcao"))
 local V3, cor = Vector3.new, Color3.fromRGB
 
--- a luz ao longo da viagem: f = quanto da estrada já passou
+-- a luz ao longo da viagem curta: f = quanto da estrada já passou
 C.CEU = {
 	{ f = 0.00, hora = 17.45, brilho = 2.1, amb = cor(78, 72, 78), fora = cor(118, 104, 104), dens = 0.33, nevoa = 2.0, ar = cor(206, 172, 138), some = cor(112, 84, 80), tom = cor(255, 243, 226), sat = 0.05, nuvem = cor(134, 116, 114), expo = 0.14, funil = cor(206, 196, 190) },
 	{ f = 0.30, hora = 17.85, brilho = 1.5, amb = cor(66, 64, 78), fora = cor(96, 92, 104), dens = 0.37, nevoa = 2.3, ar = cor(176, 142, 128), some = cor(82, 68, 80), tom = cor(255, 236, 222), sat = 0.03, nuvem = cor(104, 94, 104), expo = 0.2, funil = cor(178, 172, 176) },
 	{ f = 0.62, hora = 18.35, brilho = 0.8, amb = cor(52, 56, 74), fora = cor(70, 76, 96), dens = 0.40, nevoa = 2.2, ar = cor(96, 98, 118), some = cor(44, 48, 66), tom = cor(232, 238, 255), sat = -0.02, nuvem = cor(66, 68, 84), expo = 0.34, funil = cor(140, 144, 156) },
 	{ f = 1.00, hora = 19.2, brilho = 0.7, amb = cor(46, 52, 70), fora = cor(60, 68, 90), dens = 0.42, nevoa = 2.1, ar = cor(66, 74, 94), some = cor(30, 36, 52), tom = cor(222, 232, 255), sat = -0.04, nuvem = cor(48, 54, 70), expo = 0.46, funil = cor(122, 128, 142) },
 }
+-- na viagem longa cada região tem a sua hora: f = quilômetro, chove = quanto chove ali. Cidade no fim da tarde, roça no pôr do sol vermelho
+C.CEU_LONGA = {
+	{ f = 0, hora = 17.2, brilho = 2.2, amb = cor(82, 76, 80), fora = cor(124, 110, 106), dens = 0.32, nevoa = 1.9, ar = cor(210, 178, 146), some = cor(116, 88, 82), tom = cor(255, 244, 230), sat = 0.05, nuvem = cor(140, 122, 118), expo = 0.13, funil = cor(210, 200, 192), chove = 0.18 },
+	{ f = 6, hora = 17.5, brilho = 1.9, amb = cor(74, 70, 78), fora = cor(110, 98, 102), dens = 0.35, nevoa = 2.2, ar = cor(188, 152, 132), some = cor(92, 72, 78), tom = cor(255, 240, 226), sat = 0.04, nuvem = cor(116, 102, 108), expo = 0.17, funil = cor(188, 180, 180), chove = 0.5 },
+	{ f = 10, hora = 17.65, brilho = 1.9, amb = cor(80, 68, 74), fora = cor(122, 98, 94), dens = 0.34, nevoa = 2.1, ar = cor(206, 146, 112), some = cor(112, 70, 70), tom = cor(255, 236, 220), sat = 0.06, nuvem = cor(140, 98, 92), expo = 0.17, funil = cor(196, 172, 162), chove = 0.3 },
+	{ f = 16, hora = 17.85, brilho = 1.9, amb = cor(84, 64, 68), fora = cor(130, 92, 82), dens = 0.35, nevoa = 2.3, ar = cor(224, 134, 86), some = cor(138, 64, 56), tom = cor(255, 230, 210), sat = 0.09, nuvem = cor(160, 88, 74), expo = 0.18, funil = cor(200, 160, 142), chove = 0.1 },
+	{ f = 25, hora = 18.1, brilho = 1.2, amb = cor(66, 56, 70), fora = cor(96, 78, 90), dens = 0.38, nevoa = 2.3, ar = cor(164, 98, 88), some = cor(90, 50, 62), tom = cor(255, 228, 222), sat = 0.04, nuvem = cor(112, 70, 80), expo = 0.26, funil = cor(168, 142, 146), chove = 0.3 },
+}
 
-local function entre(f)
-	local L = C.CEU
+local function entre(f, L)
 	for i = 2, #L do
 		if f <= L[i].f then return L[i - 1], L[i], (f - L[i - 1].f) / (L[i].f - L[i - 1].f) end
 	end
 	return L[#L], L[#L], 0
 end
---- Valores do céu em f (0..1), com `perto` 0..1 do Devorador puxando para o verde escuro.
-function C.ceu(f, perto)
-	local a, b, k = entre(math.clamp(f, 0, 1))
+--- Valores do céu em f (posição na tabela), com `perto` 0..1 do Devorador puxando para o verde escuro. tabela = C.CEU quando ausente
+function C.ceu(f, perto, tabela)
+	tabela = tabela or C.CEU
+	local a, b, k = entre(math.clamp(f, 0, tabela[#tabela].f), tabela)
 	local r = {}
 	for n, v in pairs(a) do
 		if type(v) == "number" then r[n] = v + (b[n] - v) * k else r[n] = v:Lerp(b[n], k) end
@@ -46,16 +55,38 @@ function C.ceu(f, perto)
 	return r
 end
 
+--- Poeirão: a vista fecha em marrom. Com o farol aceso enxerga-se um pouco mais. k = 0..1
+function C.empoeira(q, k)
+	q.brilho = q.brilho * (1 - 0.35 * k)
+	q.dens = q.dens + (0.66 - q.dens) * k
+	q.nevoa = q.nevoa + (9.5 - q.nevoa) * k
+	q.ar, q.some = q.ar:Lerp(cor(184, 128, 82), k), q.some:Lerp(cor(132, 88, 56), k)
+	q.fora = q.fora:Lerp(cor(128, 94, 70), 0.7 * k)
+	q.nuvem = q.nuvem:Lerp(cor(150, 104, 72), 0.8 * k)
+	return q
+end
+
 local prog, pertoS = 0, 0
 local flash = 0
 local ar, cc, nuvens
 local function pintar(dt)
+	local longa = Viagem.id() ~= "curta"
 	local alvo = math.clamp(N.bus("S", 0) / Viagem.fim(), 0, 1)
 	prog = prog + (alvo - prog) * math.min(1, dt * (math.abs(alvo - prog) > 0.3 and 3 or 0.35))
 	local p = N.T.ativa and math.clamp(1 - (N.T.dist - 260) / 900, 0, 1) or 0
 	pertoS = pertoS + (p - pertoS) * math.min(1, dt * 0.8)
-	C.noite = math.clamp((prog - 0.35) / 0.4, 0, 1)
-	local q = C.ceu(prog, pertoS)
+	local q
+	if longa then
+		q = C.ceu(prog * Viagem.fim() / Rota.KM, pertoS, C.CEU_LONGA)
+		C.noite = math.clamp((q.hora - 17.93) / 0.71, 0, 1)
+	else
+		q = C.ceu(prog, pertoS)
+		C.noite = math.clamp((prog - 0.35) / 0.4, 0, 1)
+	end
+	local g = N.agora()
+	local cai = g >= N.est("PoeiraDe", 0) and g < N.est("PoeiraAte", 0)
+	C.poeira = C.poeira + ((cai and (N.bus("Farol") == true and 0.78 or 1) or 0) - C.poeira) * math.min(1, dt * (cai and 1.1 or 0.6))
+	if C.poeira > 0.01 then C.empoeira(q, C.poeira) end
 	C.q = q
 	Lighting.ClockTime = q.hora
 	Lighting.Brightness = q.brilho
@@ -73,7 +104,7 @@ local function pintar(dt)
 end
 
 -- emissores -------------------------------------------------------------------------------------------------------------------
-local pasta, chuvaP, folhasP, respingoP, granizoP, cortinas, gotas
+local pasta, chuvaP, folhasP, respingoP, granizoP, poeiraP, cortinas, gotas
 local function placa(nome, tam)
 	local p = Instance.new("Part")
 	p.Name = nome
@@ -116,6 +147,10 @@ local function preparar()
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.1, 0), NumberSequenceKeypoint.new(0.85, 0), NumberSequenceKeypoint.new(1, 1) }),
 		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-280, 280), Acceleration = V3(0, 1, 0), EmissionDirection = Enum.NormalId.Front })
 	quadros2x2(f, Enum.ParticleFlipbookMode.Random)
+	poeiraP = placa("Poeirao", V3(96, 34, 1))
+	quadros2x2(emissor(poeiraP, { Name = "E", Texture = S.imagem("p_fumaca"), Lifetime = NumberRange.new(1.3, 2.2), Speed = NumberRange.new(46, 74), SpreadAngle = Vector2.new(9, 7), Size = NumberSequence.new(12, 30), LightInfluence = 1,
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.62), NumberSequenceKeypoint.new(0.75, 0.7), NumberSequenceKeypoint.new(1, 1) }),
+		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40), Color = ColorSequence.new(cor(186, 132, 88)), EmissionDirection = Enum.NormalId.Front }), Enum.ParticleFlipbookMode.Random)
 	-- a bordo a chuva cai do lado de fora: cortinas à esquerda, à direita, na frente e atrás
 	cortinas = {}
 	for i, q in ipairs({ { -17, 0, 18, 54 }, { 17, 0, 18, 54 }, { 0, -36, 50, 20 }, { 0, 36, 50, 20 } }) do
@@ -163,6 +198,7 @@ end
 local function quantaChuva(agora)
 	local s = N.bus("S", 0) / Viagem.fim()
 	local onda = math.noise(agora * 0.045, 5.5, 0) * 0.28
+	if C.q and C.q.chove then return math.clamp(C.q.chove + pertoS * 0.35 + onda * 0.7 - C.poeira, 0, 1) end -- viagem longa: cada região chove do seu jeito
 	return math.clamp(0.16 + s * 0.62 + pertoS * 0.35 + onda, 0.05, 1)
 end
 
@@ -248,6 +284,9 @@ local function ventar(dt)
 	local frente = workspace.CurrentCamera.CFrame.LookVector
 	local centro = cam + V3(frente.X, 0, frente.Z) * (C.dentro and 46 or 24)
 	folhasP.CFrame = CFrame.lookAt(centro - dir * 34 + V3(0, 4, 0), centro + V3(0, 4, 0))
+	poeiraP.CFrame = folhasP.CFrame * CFrame.new(0, 2, 8)
+	poeiraP.E.Enabled = C.poeira > 0.06 and not (C.teto and not C.dentro)
+	poeiraP.E.Rate = (N.qualidade() == 1 and 12 or N.qualidade() == 2 and 24 or 40) * C.poeira
 	local e = folhasP.E
 	local rate = (N.qualidade() == 1 and 12 or N.qualidade() == 2 and 26 or 44) * math.min(1.4, C.folhas)
 	e.Enabled = rate > 0.6 and not (C.teto and not C.dentro)
@@ -341,7 +380,7 @@ function C.passo(dt)
 end
 
 --- Partida nova: volta ao fim de tarde na hora.
-function C.zerar() prog, pertoS, lento = 0, 0, 1 end
+function C.zerar() prog, pertoS, lento, C.poeira = 0, 0, 1, 0 end
 C._RAIO = Config.TORNADO.RAIO_VENTO
 
 return C

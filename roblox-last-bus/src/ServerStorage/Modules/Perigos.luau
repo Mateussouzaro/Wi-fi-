@@ -1,5 +1,6 @@
 -- Perigos: o que a tempestade joga na estrada (Story: LASTBUS-TORNADO). Rajada de lado, raio que derruba poste, granizo, carro que cai
--- do céu, apagão e a vaca. Tudo avisa antes, diz o que fazer e sempre sobra um lado livre. Lista e números em Config.PERIGOS.
+-- do céu, apagão e a vaca; na roça, boiada, poeirão e tornado menor. Tudo avisa antes, diz o que fazer e sempre sobra um lado livre.
+-- Lista e números em Config.PERIGOS, PERIGO, BOIADA, POEIRAO e TORNADINHO.
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -9,9 +10,11 @@ local Viagem = require(Shared.Viagem)
 local Kit = require(script.Parent.Kit)
 local Mapa = require(script.Parent.Mapa)
 local Solidos = require(Shared.Solidos)
+local BoiadaRegra = require(Shared.BoiadaRegra)
+local TornadinhoRegra = require(Shared.TornadinhoRegra)
 local Onibus = require(script.Parent.Onibus)
 local J = require(script.Parent.Jogadores)
-local C = Config.PERIGO
+local C, B, W = Config.PERIGO, Config.BOIADA, Config.TORNADINHO
 local X = {}
 
 X.evento = nil
@@ -19,6 +22,7 @@ X.sorte = math.random
 X.espera = function(s, f) return Relogio.depois(s, f) end
 
 local lista, estado, granizoAte, prox
+local bois, poeira, mini = {}, nil, nil -- boiadas desta viagem; poeirão { de, ate }; tornado menor { te, s, l, lado }
 local vem = {} -- o que já foi avisado e ainda vai cair: { retângulo, até quando }
 
 local TEXTO = {
@@ -28,6 +32,9 @@ local TEXTO = {
 	carro = { "CARRO VOANDO", "Vai cair na sua frente: devagar" },
 	vaca = { "UMA VACA?!", "Olhem para cima" },
 	apagao = { "APAGÃO", "Acenda os faróis" },
+	boiada = { "BOIADA NA PISTA", "Buzine para abrir caminho" },
+	poeirao = { "POEIRÃO", "Acenda o farol e tire o pé" },
+	tornadinho = { "TORNADO MENOR", "Tire o pé: espere ele atravessar" },
 }
 X.TEXTO = TEXTO
 
@@ -36,11 +43,53 @@ function X.comeca(sorte)
 	X.sorte = sorte or math.random
 	lista, granizoAte, prox, vem = {}, 0, 1, {}
 	for i, p in ipairs(Config.PERIGOS) do
-		table.insert(lista, { s = p.s + X.sorte() * C.ATRASO, tipo = p.tipos[1 + math.floor(X.sorte() * #p.tipos) % #p.tipos], forca = p.forca or 1, lado = X.sorte() < 0.5 and -1 or 1, n = i })
+		if p.s < Viagem.fim() - 100 then -- o que fica depois do abrigo desta viagem não existe
+			table.insert(lista, { s = p.s + X.sorte() * C.ATRASO, tipo = p.tipos[1 + math.floor(X.sorte() * #p.tipos) % #p.tipos], forca = p.forca or 1, lado = X.sorte() < 0.5 and -1 or 1, n = i })
+		end
 	end
+	poeira, mini = nil, nil
+	for _, h in ipairs(bois) do estado:SetAttribute("Boi_" .. h.nome, nil) end
+	bois = X.boiadas()
+	for _, h in ipairs(bois) do X.publicaBoiada(h) end
 	estado:SetAttribute("GranizoAte", 0)
+	estado:SetAttribute("PoeiraAte", 0)
 	estado:SetAttribute("Apagao", false)
 end
+
+function X.publicaBoiada(h) estado:SetAttribute("Boi_" .. h.nome, BoiadaRegra.escreve(h)) end
+
+--- Sorteia em quais lugares marcados do mapa ("boiada2A.Direita1" = lugar 2, braço A, vem da direita) tem boiada nesta viagem.
+function X.boiadas()
+	local lugares, nomes, marcas = {}, {}, {}
+	for k = 1, 9 do
+		for _, braco in ipairs({ "", "A", "B" }) do
+			for _, q in ipairs(Rota.pontosCom("boiada" .. k .. braco .. ".")) do table.insert(marcas, q) end
+		end
+	end
+	for _, q in ipairs(marcas) do
+		local lugar, braco, vem_de = string.match(q[1], "^boiada(%d+)(%a?)%.(%a+)%d+$")
+		local s = Rota.projeta(q[2], q[4], braco ~= "" and braco or "A")
+		if lugar and s < Viagem.fim() - 200 then
+			if not lugares[lugar] then
+				lugares[lugar] = {}
+				table.insert(nomes, lugar)
+			end
+			table.insert(lugares[lugar], { nome = lugar .. braco, braco = braco ~= "" and braco or "T", l = vem_de == "Direita" and 1 or -1, s = s, x = q[2], z = q[4], rumo = math.rad(select(3, Rota.ponto(s, braco ~= "" and braco or "A"))),
+				te = 0, tb = 0, fora = {} })
+		end
+	end
+	table.sort(nomes)
+	while #nomes > B.POR_VIAGEM do table.remove(nomes, 1 + math.floor(X.sorte() * #nomes) % #nomes) end
+	local r = {}
+	for _, lugar in ipairs(nomes) do
+		for _, h in ipairs(lugares[lugar]) do
+			h.n = 1 + math.floor(X.sorte() * 997)
+			table.insert(r, h)
+		end
+	end
+	return r
+end
+function X.bois() return bois end
 
 function X.lista() return lista end
 
@@ -85,7 +134,7 @@ local function poste(s, lado, em)
 	for _, f in ipairs(Mapa.pasta():GetChildren()) do
 		if string.sub(f.Name, 1, 6) == "Trecho" then
 			for _, m in ipairs(f:GetChildren()) do
-				if m.Name == "poste" and not m:GetAttribute("Caiu") and not m:GetAttribute("Marca") then
+				if (m.Name == "poste" or m.Name == "poste_rural") and not m:GetAttribute("Caiu") and not m:GetAttribute("Marca") then
 					local ms = m:GetAttribute("S")
 					if math.abs(ms - s) < 190 then
 						local p = m:GetPivot().Position
@@ -119,6 +168,21 @@ function X.tomba(m, alvo, graus, passos)
 	end)
 end
 
+--- Poste da roça que cai leva junto os dois vãos de fio presos nele.
+local function soltaFios(m)
+	local p = m:GetPivot().Position
+	for _, f in ipairs(Mapa.pasta():GetChildren()) do
+		for _, o in ipairs(string.sub(f.Name, 1, 6) == "Trecho" and f:GetChildren() or {}) do
+			local vao = string.match(o.Name, "^fio_rural(%d+)$")
+			if vao then
+				local a = o:GetPivot()
+				local b = (a * CFrame.new(0, 0, -tonumber(vao))).Position
+				if (Vector3.new(a.X, 0, a.Z) - Vector3.new(p.X, 0, p.Z)).Magnitude < 5 or (Vector3.new(b.X, 0, b.Z) - Vector3.new(p.X, 0, p.Z)).Magnitude < 5 then o:Destroy() end
+			end
+		end
+	end
+end
+
 local AGE = {}
 
 function AGE.rajada(p, em)
@@ -142,6 +206,7 @@ function AGE.raio(p, em)
 		if not m.Parent then return end
 		local x, z = Rota.ponto(s, e.lado)
 		if X.evento then X.evento(nil, { t = "raio", x = b.X, y = 30, z = b.Z }) end
+		if m.Name == "poste_rural" then soltaFios(m) end
 		X.tomba(m, Vector3.new(x, 0, z), 84, 22)
 	end)
 	return true
@@ -204,6 +269,110 @@ function AGE.apagao(p, em)
 	X.espera(em, function() estado:SetAttribute("Apagao", true) end)
 end
 
+function AGE.poeirao(p, em)
+	avisa(p, em, { dur = Config.POEIRAO.DUR })
+	local agora = Relogio.servidor()
+	poeira = { de = agora + em, ate = agora + em + Config.POEIRAO.DUR }
+	estado:SetAttribute("PoeiraDe", poeira.de)
+	estado:SetAttribute("PoeiraAte", poeira.ate)
+end
+
+function AGE.tornadinho(p, em)
+	local e = Onibus.e
+	local s = e.s + W.NA_FRENTE + math.max(0, e.v) * em
+	local q = Viagem.parada(s)
+	if s > Viagem.fim() - 220 or q and s > q.ini - 160 and s < q.fim + 60 then return false end -- nunca em cima do abrigo nem de uma parada
+	local _, f = Rota.forquilha(s)
+	if f and not e.rumos[f] then return false end -- cruza um braço que o ônibus ainda não escolheu: assustaria à toa
+	mini = { te = Relogio.servidor() + em, s = s, l = p.lado, lado = f and e.rumos[f] or e.lado }
+	avisa(p, em, { s = math.floor(s), te = mini.te, l = mini.l, braco = mini.lado, ponto = s })
+	return true
+end
+
+--- Onde o tornado menor está agora. -> Vector3, força ou nil
+function X.tornadinho()
+	if not mini then return nil end
+	local o, ds, forca = TornadinhoRegra.onde(mini, Relogio.servidor())
+	local x, z, rumo = Rota.ponto(mini.s + ds, mini.lado)
+	local r = math.rad(rumo)
+	return Vector3.new(x - math.sin(r) * o, 0, z + math.cos(r) * o), forca
+end
+
+--- Distância de um ponto até a carroceria (0 = encostado nela).
+local function ateOnibus(p)
+	local l = Onibus.paraLocal(p)
+	local dx, dz = math.max(0, math.abs(l.X) - 6.3), math.max(0, math.abs(l.Z) - 22.7)
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+local function passaMini(dt)
+	local t = Relogio.servidor()
+	if t > mini.te + TornadinhoRegra.DURA then
+		mini = nil
+		return
+	end
+	local p, forca = X.tornadinho()
+	local k = TornadinhoRegra.pega(ateOnibus(p), forca)
+	if k > 0 then
+		Onibus.dano(W.DANO * k * dt, "vento")
+		Onibus.att("Rajada", -mini.l * W.EMPURRA * k)
+		Onibus.att("RajadaIni", t - 1)
+		Onibus.att("RajadaFim", t + 0.45)
+	end
+	for _, j in ipairs(J.todos()) do
+		local q = not j.bp and not j.perdido and not j.caido and J.posicao(j.plr)
+		local kj = q and TornadinhoRegra.pega((Vector3.new(q.X, 0, q.Z) - p).Magnitude, forca) or 0
+		if kj > 0 then J.machuca(j, W.DANO * 1.6 * kj * dt) end
+	end
+end
+
+--- Boi i no mundo agora.
+local function boiEm(h, i, t)
+	local o, d, anda = BoiadaRegra.boi(h, i, t)
+	local c, s = math.cos(h.rumo), math.sin(h.rumo)
+	return Vector3.new(h.x + c * d - s * o, 0, h.z + s * d + c * o), anda
+end
+X.boiEm = boiEm
+
+local function passaBoiada(h, e)
+	if h.braco ~= "T" and Onibus.braco() ~= h.braco then return end
+	local t, dist = Relogio.servidor(), h.s - e.s
+	if h.te == 0 then
+		if e.v > 8 and dist > 60 and dist < B.DISPARA + B.DISPARA_V * e.v then
+			h.te = t
+			X.publicaBoiada(h)
+			avisa({ tipo = "boiada", lado = h.l }, 0, { s = math.floor(h.s), x = h.x, z = h.z })
+		end
+		return
+	end
+	if math.abs(e.v) < 4 or math.abs(dist) > 90 then return end
+	for i = 1, BoiadaRegra.quantos(h.n) do
+		if not h.fora[i] then
+			local q = boiEm(h, i, t)
+			if ateOnibus(q) < 0.9 then
+				h.fora[i] = t
+				e.ultimaBatida = Relogio.agora() -- a freada brusca daqui não conta de novo como batida
+				Onibus.dano(B.DANO)
+				X.publicaBoiada(h)
+				if X.evento then X.evento(nil, { t = "boi", x = q.X, z = q.Z }) end
+			end
+		end
+	end
+end
+
+--- Buzinaram: a boiada que está perto sai da frente. -> alguma escutou?
+function X.buzina()
+	local e, t, ouviu = Onibus.e, Relogio.servidor(), false
+	for _, h in ipairs(bois) do
+		if h.te > 0 and h.tb == 0 and t > h.te + 0.3 and math.abs(h.s - e.s) < B.BUZINA and (h.braco == "T" or Onibus.braco() == h.braco) then
+			h.tb = t
+			X.publicaBoiada(h)
+			ouviu = true
+		end
+	end
+	return ouviu
+end
+
 --- Dispara agora (testes e smoke usam direto).
 function X.dispara(p, em)
 	local ok = AGE[p.tipo](p, em or C.AVISO + (temProf("meteorologista") and C.AVISO_ESPECIALISTA or 0))
@@ -228,6 +397,17 @@ function X.passo(dt, agora)
 		local p = lista[prox]
 		prox = prox + 1
 		if e.maiorS - p.s < 160 then X.dispara(p) end -- depois de um reboque ou salto, os velhos não disparam juntos
+	end
+	for _, h in ipairs(bois) do passaBoiada(h, e) end
+	if mini then passaMini(dt) end
+	if poeira then
+		local t, P = Relogio.servidor(), Config.POEIRAO
+		if t > poeira.ate then
+			poeira = nil
+		elseif t >= poeira.de and math.abs(e.v) > (Onibus.modelo:GetAttribute("Farol") and P.VEL_FAROL or P.VEL) then
+			Onibus.dano(P.DANO * dt)
+			if X.sorte() < P.FURA * dt then Onibus.furaPneu() end
+		end
 	end
 	if granizoAte and agora < granizoAte and agora >= (X.granizoDe or 0) then
 		if math.abs(e.v) > C.GRANIZO_VEL then

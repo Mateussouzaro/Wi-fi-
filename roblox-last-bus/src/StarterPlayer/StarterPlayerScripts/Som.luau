@@ -319,7 +319,7 @@ local function musica(agora)
 end
 
 -- quem está trabalhando faz barulho ------------------------------------------------------------------------------------------------
-local TAREFA = { abastece = "despeja", manivela = "manivela", motor = "chave", pneu = "chave", bancada = "chave", lataria = "chave", cozinha = "frigideira", busca = "busca", eletrica = "faisca", levantar = "busca" }
+local TAREFA = { abastece = "despeja", manivela = "manivela", motor = "chave", pneu = "chave", bancada = "chave", lataria = "chave", registro = "chave", despeja = "despeja", mangueira = "despeja", cozinha = "frigideira", busca = "busca", eletrica = "faisca", levantar = "busca" }
 local fazendo = {}
 local function tarefas()
 	for _, plr in ipairs(Players:GetPlayers()) do

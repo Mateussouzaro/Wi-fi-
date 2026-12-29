@@ -62,7 +62,7 @@ local function paradas(s)
 	local q, n = Viagem.parada(s)
 	if q then
 		local ps, d = Viagem.vaga(q, lado)
-		poe("parada" .. n .. lado, "parada", ps, d, N.est("Litros", 0) < N.est("Precisa", 0))
+		poe("parada" .. n .. lado, "parada", ps, d, N.est("Pendente", false) == true)
 	end
 	for _, plr in ipairs(Players:GetPlayers()) do
 		if plr ~= N.eu and plr:GetAttribute("Resgate") then
@@ -227,9 +227,10 @@ local function chegada(acel, v, freioMao)
 	end
 end
 
---- A que distância do centro está a pessoa a pé mais próxima no caminho do ônibus, entre `de` e `ate` studs. sinal: -1 na frente, 1 atrás.
+P.bois = nil -- function(cf, sinal, de, ate): Boiada.frente (ligada pelo Cliente)
+--- A que distância do centro está a pessoa a pé (ou o boi) mais próxima no caminho do ônibus, entre `de` e `ate` studs. sinal: -1 na frente, 1 atrás.
 local function gente(cf, sinal, de, ate)
-	local perto
+	local perto = P.bois and P.bois(cf, sinal, de, ate)
 	for _, plr in ipairs(Players:GetPlayers()) do
 		if plr ~= N.eu and not plr:GetAttribute("BP") then
 			local _, h = N.corpo(plr)

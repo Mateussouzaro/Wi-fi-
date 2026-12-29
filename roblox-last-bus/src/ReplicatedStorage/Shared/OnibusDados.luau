@@ -59,7 +59,7 @@ O.POSTOS = {
 	Enfermaria = { 2.7, 10.6 }, Estoque = { 2.8, 16.9 }, MotorDentro = { 0, 15.4 }, Radio = { 0.2, -18.9 }, Letreiro = { 1.6, -18.9 },
 }
 -- pontos por fora: { x, y, z }
-O.FORA = { Diesel = { 7.6, 3.1, -9.1 }, Bagageiro = { 7.6, 2.4, -4.2 }, Motor = { 0, 3.6, 25.2 }, LataE = { -8.0, 5, -4 }, LataD = { 8.0, 5, 14 } }
+O.FORA = { Diesel = { 7.6, 3.1, -9.1 }, Bagageiro = { 7.6, 2.4, -4.2 }, Motor = { 0, 3.6, 25.2 }, Radiador = { -4.3, 4.9, 24.5 }, LataE = { -8.0, 5, -4 }, LataD = { 8.0, 5, 14 } }
 -- cargas pesadas viajam no estoque do fundo
 O.CARGAS = { { 5.0, 4.1, 18.25 }, { 5.0, 4.1, 16.9 }, { 5.0, 4.1, 15.55 }, { 5.0, 6.46, 18.25 }, { 5.0, 6.46, 16.9 }, { 5.0, 6.46, 15.55 } }
 

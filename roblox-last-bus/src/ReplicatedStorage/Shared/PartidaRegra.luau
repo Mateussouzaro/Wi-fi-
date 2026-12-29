@@ -5,7 +5,7 @@ local R = {}
 local function km(v) return string.format("%d", math.max(0, math.floor(v + 0.5))) end
 
 --- r = { fase, s, lado, parada = { separa, ini, fim, s } (nil = daqui é só a reta final), textos = { nome, no, chega, acha }, via, escolha, opcoes,
----       tarefa = { texto, sub, alvo } ainda por fazer, seguinte = s da parada depois desta, fim, chegada (km), motorista, motor, freio, estacionado, porta, tombado, preso, diesel, autonomia,
+---       tarefa = { texto, sub, alvo } ainda por fazer, fez = a parada pedia uma tarefa e ela acabou, seguinte = s da parada depois desta, fim, chegada (km), motorista, motor, freio, estacionado, porta, tombado, preso, diesel, autonomia,
 ---       litros, precisa, galoes = { mão, chão }, aBordo, total, chegando (da turma, ainda a caminho), noTunel, portao, KM, solo }
 --- -> { texto, sub, alvo = nome de alvo para o marcador }
 function R.objetivo(r)
@@ -53,12 +53,12 @@ function R.objetivo(r)
 		elseif r.galoes[1] > 0 and falta > 0 then
 			return { "LEVE O GALÃO AO BOCAL", "Lado direito do ônibus, perto da porta da frente", "bocal" }
 		elseif tarefa then
-			return { tarefa.texto, tarefa.sub, tarefa.alvo }
+			return { tarefa.texto, falta > 0 and tarefa.sub .. ". Faltam também " .. km(falta) .. " L de diesel" or tarefa.sub, tarefa.alvo }
 		end
 		return { "ACHEM DIESEL: FALTAM " .. km(falta) .. " L", L.acha, "diesel" }
 	end
 	if q and r.s < q.fim and r.s > q.ini and r.estacionado then
-		if r.aBordo < r.total then return { "TANQUE PRONTO. VOLTEM!", "Se der tempo, procurem comida e água", "porta" } end
+		if r.aBordo < r.total then return { r.fez and "TUDO PRONTO. VOLTEM!" or "TANQUE PRONTO. VOLTEM!", "Se der tempo, procurem comida e água", "porta" } end
 		return { "PÉ NA ESTRADA", "Solte o freio: diesel para " .. km(r.autonomia) .. " km", "volante" }
 	end
 	if q and r.s < q.fim and r.seguinte then return { "SIGAM VIAGEM", "Próxima parada no km " .. km(r.seguinte / r.KM), "estrada" } end

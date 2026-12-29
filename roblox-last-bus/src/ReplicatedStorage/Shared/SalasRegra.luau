@@ -8,6 +8,7 @@ local function limpa(s)
 	s.ids, s.fora = {}, {}
 	s.estado, s.tam, s.amigos, s.codigo = "VAZIA", 0, false, nil
 	s.fim, s.trava, s.visto, s.segura = nil, nil, 0, false
+	s.trajeto = nil
 	return s
 end
 function R.nova(id) return limpa({ id = id, viagens = 0, falhas = 0 }) end
@@ -31,6 +32,7 @@ function R.criar(s, uid, tam, amigos, codigo, agora, cfg)
 	if not tamanhoValido(tam, cfg) then return false, "invalido" end
 	s.ids, s.fora = { uid }, {}
 	s.estado, s.tam, s.amigos, s.codigo, s.visto, s.segura = "ABERTA", tam, amigos == true, codigo, agora, false
+	s.trajeto = cfg.TRAJETO
 	lotou(s, agora, cfg)
 	return true
 end
@@ -94,6 +96,15 @@ function R.privada(s, uid, sim, agora)
 	return true
 end
 
+--- Até onde esta turma vai: "curta" ou "longa" (Config.VIAGENS).
+function R.trajeto(s, uid, id, agora, cfg)
+	local ok, m = soDono(s, uid)
+	if not ok then return false, m end
+	if not table.find(cfg.TRAJETOS, id) then return false, "invalido" end
+	s.trajeto, s.visto = id, agora
+	return true
+end
+
 --- O anfitrião tira alguém; essa pessoa não volta para esta sala.
 function R.tirar(s, uid, alvo, agora)
 	local ok, m = soDono(s, uid)
@@ -150,7 +161,7 @@ end
 function R.resumo(s)
 	local ids = {}
 	for i, uid in ipairs(s.ids) do ids[i] = string.format("%.0f", uid) end
-	return { Estado = s.estado, N = #s.ids, Tam = s.tam, Dono = s.ids[1] or 0, Fim = s.fim or 0, Amigos = s.amigos, Ids = table.concat(ids, ",") }
+	return { Estado = s.estado, N = #s.ids, Tam = s.tam, Dono = s.ids[1] or 0, Fim = s.fim or 0, Amigos = s.amigos, Trajeto = s.trajeto or "", Ids = table.concat(ids, ",") }
 end
 
 --- Código de quatro algarismos que nenhuma sala da lista usa. sorte() = 0..1
@@ -169,8 +180,8 @@ function R.lerCodigo(v)
 end
 
 --- Bagagem da viagem: o servidor da partida lê de volta com lerDados (o aparelho do jogador carrega isto, então nada aqui vale prêmio).
-function R.dados(s, ids) return { v = 1, sala = s.id, jogadores = table.clone(ids) } end
---- -> { jogadores = { UserId } } | nil quando não é uma bagagem nossa
+function R.dados(s, ids) return { v = 1, sala = s.id, trajeto = s.trajeto, jogadores = table.clone(ids) } end
+--- -> { jogadores = { UserId }, trajeto } | nil quando não é uma bagagem nossa
 function R.lerDados(d, max)
 	if type(d) ~= "table" or type(d.jogadores) ~= "table" then return nil end
 	local ids, visto = {}, {}
@@ -180,7 +191,7 @@ function R.lerDados(d, max)
 		table.insert(ids, v)
 	end
 	if #ids == 0 then return nil end
-	return { jogadores = ids }
+	return { jogadores = ids, trajeto = type(d.trajeto) == "string" and d.trajeto or nil }
 end
 
 return R
