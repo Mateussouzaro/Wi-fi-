@@ -33,6 +33,7 @@ local aplicadas = {} -- item -> quantos filhos já receberam o estágio
 E._voando = voando
 
 local function some(p)
+	p:SetAttribute("Fora", true) -- para o Detalhe não trazer de volta quando a câmera chegar perto
 	p.LocalTransparencyModifier = 1
 	p.CastShadow = false
 end

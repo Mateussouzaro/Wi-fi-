@@ -22,7 +22,7 @@ end
 if not workspace:GetAttribute("ServidorPronto") then workspace:GetAttributeChangedSignal("ServidorPronto"):Wait() end
 
 local M = {}
-for _, nome in ipairs({ "Estilo", "Entrada", "Piloto", "Direcao", "Passageiro", "Camera", "Corpos", "OnibusVisual", "TornadoVisual", "Pecas", "LuzesVisual", "EstragoVisual", "ClimaVisual", "Interacao", "Radar",
+for _, nome in ipairs({ "Estilo", "Entrada", "Piloto", "Direcao", "Passageiro", "Camera", "Corpos", "OnibusVisual", "TornadoVisual", "Pecas", "Detalhe", "LuzesVisual", "EstragoVisual", "ClimaVisual", "Interacao", "Radar",
 	"Hud", "HudMotorista", "Paineis", "OnibusTelas", "Portas", "Som", "Cenas", "Eventos" }) do
 	passo("ler/" .. nome, function() M[nome] = require(pasta:WaitForChild(nome)) end)
 end
@@ -85,6 +85,7 @@ local LENTOS = {
 	{ 0.25, "estrago", M.EstragoVisual.passo },
 	{ 0.25, "paineis", M.Paineis.passo },
 	{ 0.5, "pecas", M.Pecas.passo },
+	{ 0.5, "detalhe", M.Detalhe.passo },
 	{ 0.5, "aparelho", function() if N.verAparelho() then redesenhar() end end },
 }
 for i, l in ipairs(LENTOS) do l.t = l[1] - (i % 6) * 0.016 end

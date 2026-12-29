@@ -15,7 +15,7 @@ Lugar no Roblox: universo 10781707792 / place 111847059153946 (era "Roube um Car
 ## Comandos (na pasta do jogo)
 `python3 tools/mapa/regiao1.py` → mapa · `python3 build.py` → place.rbxlx · `bash tests/run_all.sh [filtro]` → testes (~37 s, 25 arquivos)
 `bash tools/foto/foto.sh` → fotos pelo motor do Roblox (despeja as cenas do simulador, manda como Model privado, baixa a foto) e caça de faces do avesso
-`python3 -I tools/testar_no_roblox.py 10781707792 111847059153946 <versão>` → os MESMOS testes no servidor de verdade (16 arquivos, ~2,5 min; `--so nome,nome` para alguns)
+`python3 -I tools/testar_no_roblox.py 10781707792 111847059153946 <versão>` → os MESMOS testes no servidor de verdade (17 arquivos, ~2,5 min; `--so nome,nome` para alguns)
 `python3 -I tools/lint_api.py` → nomes da API · `python3 -I tools/moderacao.py` → situação de cada asset na Roblox · `python3 tools/publicar.py --saved` → sobe sem publicar
 Fotos da interface: `APARELHO=toque|pequeno|teclado|controle node tests/gui_render.js` (folhas prontas em `production/qa/evidence/lastbus-interface-*.jpg`)
 
@@ -32,6 +32,7 @@ O servidor só espera por `Relogio.espera/depois/solta` (o teste troca o relógi
 - O tornado anda sempre. Em cima do ônibus ele fica rondando até destruir ou o ônibus sair.
 - Sem beco sem saída: sem diesel na estrada aparece um galão por perto; ponto de resgate à frente para quem ficou.
 - Nada de marca real, emblema de cruz vermelha, álcool, cigarro ou aposta (regras de conteúdo do Roblox).
+- **Celular:** `Detalhe` (cliente) deixa de desenhar de longe a miudeza listada em `assets/modelos/detalhe.json`; peça nova no kit → `python3 -I tools/modelagem/detalhe.py`, que testa com raios que a fachada não fura. Orçamento: ≤ 2650 malhas a 720 studs na qualidade média (`tests/test_detalhe.lua`).
 - **O Roblox só desenha a frente das faces** (a prévia do Blender desenha os dois lados e esconde o erro). O que se vê dos dois lados está em `config/dois_lados.json` (vira `DoubleSided`); `tools/modelagem/avesso.py` acha o resto, `tests/test_modelos.py` segura.
 - Textura com transparência em camadas (tornado, nuvem): borda **rasgada** (0 ou 1), nunca esfumada: pixel meio transparente tapa o que está atrás.
 - Calçada: guia em 28, fachada em 40, toldo até 35,6. Coisa alta fica entre a guia e o toldo; atrás de ponto de ônibus só prédio de `M.LISOS`.
@@ -39,6 +40,7 @@ O servidor só espera por `Relogio.espera/depois/solta` (o teste troca o relógi
 
 ## Situação
 - Pronto e testado no simulador: km 0 a 10 inteiro (rodoviária, dois caminhos, posto, mercado, oficina, túnel), 8 profissões, perigos, resgate, interface nos quatro aparelhos, sons com legendas, direção automática.
-- Rodou no servidor de verdade (versão só salva 11): 691 verificações, 0 falhas. Cenas vistas pelo motor do Roblox (álbum em `production/qa/evidence/lastbus-motor-*.jpg`).
-- Falta: aliviar peças para o celular, entregar o `.rbxlx`; depois as regiões do km 10 ao 100.
+- Rodou no servidor de verdade (versões só salvas 12 e 13, esta o próprio `.rbxlx`): 711 verificações, 0 falhas. Cenas vistas pelo motor do Roblox (álbum em `production/qa/evidence/lastbus-motor-*.jpg`).
+- Entregue em 29/12/2026: `LAST-BUS-km0-10.rbxlx` + `LEIA-ME.md`. NÃO publicado: só com o sim do dono.
+- Falta: as regiões do km 10 ao 100 (tarefa 95).
 - Nunca foi ouvido nem jogado por uma pessoa: mistura do som, sensação da direção e quadros por segundo ainda precisam de alguém testar.

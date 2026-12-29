@@ -1,0 +1,311 @@
+{
+ "universo": "10781707792",
+ "lugar": "111847059153946",
+ "versao": 12,
+ "ok": true,
+ "sha256": "2422ed7d932f37fd6f8473a23b713a3541c54447ed8881db97819394268671ec",
+ "data": "2026-12-29T03:43:37Z",
+ "arquivo": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "onibus": {
+    "tam": [
+     15.239999771118164,
+     15.508501052856445,
+     48.1719970703125
+    ],
+    "partes": 480
+   },
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "segundos": 2,
+   "nFalhas": 0,
+   "pecas": {
+    "mercado": [
+     958,
+     4080
+    ],
+    "rodoviaria": [
+     784,
+     1953
+    ],
+    "rua": [
+     573,
+     3178
+    ],
+    "total": 9750,
+    "posto": [
+     720,
+     4440
+    ],
+    "tunel": [
+     154,
+     1108
+    ]
+   },
+   "total": 18,
+   "recados": 0
+  }
+ },
+ "solo": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 6.4,
+   "total": 54
+  }
+ },
+ "dupla": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 6.6,
+   "total": 44
+  }
+ },
+ "grupo": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 2.9,
+   "total": 58
+  }
+ },
+ "perdas": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 4.5,
+   "total": 40
+  }
+ },
+ "seguranca": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 4.5,
+   "total": 25
+  }
+ },
+ "direcao": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 8.7,
+   "total": 33
+  }
+ },
+ "piloto_regras": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 2,
+   "total": 53
+  }
+ },
+ "alcance": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 3.4,
+   "total": 74
+  }
+ },
+ "cliente_viagem": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 9.4,
+   "total": 73
+  }
+ },
+ "cliente_chamada": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 8.1,
+   "total": 53
+  }
+ },
+ "cliente_controle": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 5.7,
+   "total": 64
+  }
+ },
+ "cliente_mundo": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 2.3,
+   "total": 26
+  }
+ },
+ "detalhe": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 0.9,
+   "total": 20
+  }
+ },
+ "piloto_escolhas": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 8.2,
+   "total": 36
+  }
+ },
+ "piloto_a": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 5.1,
+   "total": 19
+  }
+ },
+ "piloto_b": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 7,
+   "total": 21
+  }
+ }
+}

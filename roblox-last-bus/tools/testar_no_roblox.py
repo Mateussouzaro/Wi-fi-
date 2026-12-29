@@ -21,7 +21,7 @@ CLIENTE = ROOT / "src" / "StarterPlayer" / "StarterPlayerScripts"
 T = ROOT / "tests"
 # nome -> mínimo de verificações. "arquivo" é tests/real/arquivo.luau; os outros são os mesmos tests/test_<nome>.lua do simulador
 SMOKES = {"arquivo": 15, "solo": 54, "dupla": 44, "grupo": 58, "perdas": 40, "seguranca": 25, "direcao": 33, "piloto_regras": 53, "alcance": 74, "cliente_viagem": 73, "cliente_chamada": 53,
-          "cliente_controle": 64, "cliente_mundo": 26, "piloto_escolhas": 36, "piloto_a": 19, "piloto_b": 21}
+          "cliente_controle": 64, "cliente_mundo": 26, "detalhe": 20, "piloto_escolhas": 36, "piloto_a": 19, "piloto_b": 21}
 TROCAS = [("workspace:GetServerTimeNow()", "HORA()"), ("workspace.CurrentCamera:GetPropertyChangedSignal(\"ViewportSize\"):Connect(", "TELA_MUDOU:Connect("),
           ("workspace.CurrentCamera.ViewportSize", "TELA()"), ("cam.ViewportSize", "TELA()"), ("tela.AbsoluteSize", "TELA(tela)"),
           ("q.b.AbsolutePosition", "POSICAO(q.b)"), ("q.b.AbsoluteSize", "TAMANHO(q.b)"),

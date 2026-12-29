@@ -88,6 +88,8 @@ def gera():
             p.setdefault(q["n"], []).append([*q["p"], q["g"]])
         linhas.append(f"\t{k} = {{ c = {lua(c)}, p = {{ " + ", ".join(f'["{n}"] = {lua(q)}' for n, q in p.items()) + " } },")
     r["KitDados"] = "\n".join(linhas + ["}"]) + "\n"
+    r["Miudezas"] = cab + "-- peça = { área total, { área que conta na tela, malha }, ... } em studs², da menor para a maior (tools/modelagem/detalhe.py)\nreturn {\n" + "".join(
+        f"\t{k} = {lua(v)},\n" for k, v in le("assets/modelos/detalhe.json").items() if k in kit) + "}\n"
     r["Materiais"] = cab + "-- chave = { base, variante, studs }\nreturn {\n" + "".join(
         f'\t{k} = {{ "{m["base"]}", "{m["nome"]}", {m.get("studs") or 5} }},\n' for k, m in sorted(mats.items())) + "}\n"
     sons = {n: {k: v for k, v in d.items() if k != "uso"} for n, d in le("assets/audio/sons.json").items()}

@@ -197,6 +197,10 @@ C.XP = {
 C.FRASES = { "VOLTA PRO ÔNIBUS!", "ACHEI DIESEL!", "PRECISO DE AJUDA!", "FALTA UM!", "PODE IR!" }
 C.FRASE_INTERVALO = 1.5
 
+-- detalhe de longe ------------------------------------------------------------------------------------------------------
+-- até quantos studs se desenha uma malha, por raiz da área dela, em cada qualidade (leve, média, alta). 40 = some com uns 160 pixels numa tela de 720
+C.DETALHE = { 20, 40, 90 }
+
 -- som -------------------------------------------------------------------------------------------------------------------
 C.SOM = {
 	COMPRESSOR = { LIMIAR = -14, RAZAO = 5, ATAQUE = 0.01, SOLTA = 0.15 },

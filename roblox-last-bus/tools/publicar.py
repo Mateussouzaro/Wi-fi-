@@ -4,9 +4,10 @@ Cloud. O proxy injeta a chave; este script nunca lê nem imprime chave.
 
 Recusa qualquer par que não seja o deste jogo (config/ids.json) e todo id em PROIBIDOS.
 
-uso: python3 tools/publicar.py --saved | --published
+uso: python3 tools/publicar.py --saved | --saved-studio | --published
   --saved      versionType=Saved; grava a versão e o sha256 do place.rbxl em production/qa/lastbus-versoes-saved.json
                (depois: tools/testar_no_roblox.py <universo> <lugar> <versão>)
+  --saved-studio  o mesmo com place.rbxlx, o arquivo que o dono abre no Studio (prova que ele abre no motor)
   --published  versionType=Published (os jogadores recebem). RECUSADO sem um smoke real aprovado de uma versão Saved deste
                mesmo place.rbxl (mesmo sha256). Só o dono/coordenador decide publicar.
 Não muda nome, descrição, capa nem configuração da experiência. Story: LASTBUS-BASE
@@ -46,11 +47,11 @@ def main(modo):
     u, p = int(ids.get("universo", 0)), int(ids.get("lugar", 0))
     if u in PROIBIDOS or p in PROIBIDOS or (u, p) != PAR:
         sys.exit(f"recusado: config/ids.json aponta para {u}/{p}; este jogo só publica em {PAR[0]}/{PAR[1]}")
-    if modo in ("--saved", "--published"):
-        arq = ROOT / "place.rbxl"
+    if modo in ("--saved", "--saved-studio", "--published"):
+        arq = ROOT / ("place.rbxlx" if modo == "--saved-studio" else "place.rbxl")
         if not arq.exists():
-            sys.exit("place.rbxl não existe: rode python3 build.py")
-        tipo = "Saved" if modo == "--saved" else "Published"
+            sys.exit(f"{arq.name} não existe: rode python3 build.py")
+        tipo = "Published" if modo == "--published" else "Saved"
         sha = hashlib.sha256(arq.read_bytes()).hexdigest()
         if tipo == "Published":
             v = smoke_aprovado(sha)
@@ -59,11 +60,11 @@ def main(modo):
                          "(--saved -> tools/testar_no_roblox.py -> --published)")
             print(f"smoke real da versão Saved {v} PASSOU para este place.rbxl")
         url = f"https://apis.roblox.com/universes/v1/{u}/places/{p}/versions?versionType={tipo}"
-        code, corpo = curl(["-X", "POST", url, "-H", "Content-Type: application/octet-stream", "--data-binary", f"@{arq}"])
+        code, corpo = curl(["-X", "POST", url, "-H", "Content-Type: application/" + ("xml" if arq.suffix == ".rbxlx" else "octet-stream"), "--data-binary", f"@{arq}"])
     else:
         sys.exit(__doc__)
     print(f"HTTP {code}: {corpo[:400]}")
-    if modo == "--saved" and code.startswith("2"):
+    if tipo == "Saved" and code.startswith("2"):
         v = str(json.loads(corpo).get("versionNumber"))
         vers = json.loads(SAVED.read_text(encoding="utf-8")) if SAVED.exists() else {}
         vers[v] = {"sha256": sha}

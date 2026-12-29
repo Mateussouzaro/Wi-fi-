@@ -1,5 +1,6 @@
 """Modelos e planta da rua, sem Blender (Story: LASTBUS-KIT). O Roblox só desenha a frente de cada face: peça do avesso some no jogo e não na prévia.
 Confere: tornado e nuvem virados para quem olha, contornos e pneus para fora, e nada da calçada enfiado em fachada (com TODOS os prédios que podem cair em cada lote)."""
+import concurrent.futures as cf
 import json
 import math
 import os
@@ -10,6 +11,7 @@ import numpy as np
 
 RAIZ = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path[:0] = [os.path.join(RAIZ, "tools/modelagem"), os.path.join(RAIZ, "tools/mapa")]
+import detalhe as D  # noqa: E402
 import kit_base as K  # noqa: E402
 import kit_util as U  # noqa: E402
 import lb_itens  # noqa: E402,F401
@@ -27,6 +29,12 @@ def check(nome, ok, extra=""):
     if not ok:
         falhas += 1
         print("FAIL", nome, extra)
+
+
+def furo(peca):
+    """Parte da fachada que viraria céu quando a miudeza some de longe."""
+    v = json.load(open(os.path.join(RAIZ, "assets/modelos/detalhe.json"), encoding="utf-8"))[peca]
+    return D.buracos(D.malhas(peca), {n for _, n in v[1:]}, nx=37, nz=26)[0] if v[0] > D.GRANDE and len(v) > 1 else 0
 
 
 def faces(peca):
@@ -145,6 +153,15 @@ for q in M.P:
             batem.setdefault((q["k"], round(q["u"]), round(q["v"])), nome)
 check("achou os objetos da calçada", vistos > 60, vistos)
 check("nada da calçada entra em fachada ou toldo, com nenhum dos prédios possíveis", not batem, sorted(batem.items())[:12])
+
+# detalhe por distância: escondendo tudo que some de longe, a fachada não abre buraco -----------------------------------------------
+MIUDAS, KIT = (json.load(open(os.path.join(RAIZ, "assets/modelos", a), encoding="utf-8")) for a in ("detalhe.json", "kit.json"))
+check("toda peça do kit tem a lista de detalhe em dia (tools/modelagem/detalhe.py)", set(MIUDAS) == set(KIT) and all({n for _, n in v[1:]} <= {q["nome"] for q in KIT[p]["partes"]} for p, v in MIUDAS.items()),
+      set(KIT) ^ set(MIUDAS))
+with cf.ProcessPoolExecutor() as ex:  # grade diferente da que a ferramenta usou
+    furos = dict(zip(MIUDAS, ex.map(furo, MIUDAS)))
+furadas = {p: round(f, 3) for p, f in furos.items() if f > .012}
+check("escondendo a miudeza, nenhuma fachada abre buraco", sum(MIUDAS[p][0] > D.GRANDE for p in MIUDAS) > 30 and not furadas, furadas)
 
 print(f"{feitos} checks, {falhas} falhas")
 print("ALL OK" if falhas == 0 else "FALHOU")
