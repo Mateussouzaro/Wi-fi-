@@ -19,9 +19,11 @@ SAVED = QA / "lastbus-versoes-saved.json"
 ANTIGAS = {"10"}  # última versão do jogo anterior neste lugar: só para diagnósticos sem o jogo (leitura das malhas)
 CLIENTE = ROOT / "src" / "StarterPlayer" / "StarterPlayerScripts"
 T = ROOT / "tests"
-# nome -> mínimo de verificações. "arquivo" é tests/real/arquivo.luau; os outros são os mesmos tests/test_<nome>.lua do simulador
+# nome -> mínimo de verificações. NO_MOTOR ficam em tests/real/<nome>.luau; os outros são os mesmos tests/test_<nome>.lua do simulador
+NO_MOTOR = {"arquivo", "lugar_terminal"}
 SMOKES = {"arquivo": 15, "solo": 54, "dupla": 44, "grupo": 58, "perdas": 40, "seguranca": 25, "direcao": 33, "piloto_regras": 53, "alcance": 74, "cliente_viagem": 73, "cliente_chamada": 53,
-          "cliente_controle": 64, "cliente_mundo": 26, "detalhe": 20, "piloto_escolhas": 36, "piloto_a": 19, "piloto_b": 21}
+          "cliente_controle": 64, "cliente_mundo": 26, "detalhe": 20, "piloto_escolhas": 36, "piloto_a": 19, "piloto_b": 21,
+          "lugar_terminal": 9, "terminal": 75, "turma": 18, "cliente_lobby": 113, "cliente_turma_a": 17, "cliente_turma_b": 14}
 TROCAS = [("workspace:GetServerTimeNow()", "HORA()"), ("workspace.CurrentCamera:GetPropertyChangedSignal(\"ViewportSize\"):Connect(", "TELA_MUDOU:Connect("),
           ("workspace.CurrentCamera.ViewportSize", "TELA()"), ("cam.ViewportSize", "TELA()"), ("tela.AbsoluteSize", "TELA(tela)"),
           ("q.b.AbsolutePosition", "POSICAO(q.b)"), ("q.b.AbsoluteSize", "TAMANHO(q.b)"),
@@ -48,7 +50,7 @@ def sem_dofile(txt):
     """The simulator test, minus the lines that load the simulator."""
     def troca(m):
         dentro = T / m.group(1)
-        return sem_dofile(dentro.read_text(encoding="utf-8")) if dentro.name in ("piloto.lua", "caminho.lua") else ""
+        return sem_dofile(dentro.read_text(encoding="utf-8")) if dentro.name in ("piloto.lua", "caminho.lua", "chegada.lua") else ""
     txt = txt.replace("workspace:GetServerTimeNow()", "MOCK_TIME")
     return re.sub(r'^dofile\("tests/([\w./]+)"\)$', troca, txt, flags=re.M)
 
@@ -57,7 +59,7 @@ def montar(nome):
     """The script as sent: real stage + shared stage + [device] + the same test the simulator runs."""
     def le(p):
         return (T / p).read_text(encoding="utf-8")
-    teste = le("real/arquivo.luau") if nome == "arquivo" else sem_dofile(le(f"test_{nome}.lua"))
+    teste = le(f"real/{nome}.luau") if nome in NO_MOTOR else sem_dofile(le(f"test_{nome}.lua"))
     txt = le("real/palco.luau") + "do\nlocal task, os = TAREFA, OS_DE_MENTIRA\n" + le("palco_comum.lua") + "\nend\n"
     if "LIGAR_APARELHO" in teste:
         txt += "do\n" + le("real/aparelho.luau").replace("--@CLIENTE\n", cliente()) + "\nend\ndo\nlocal task, os = TAREFA, OS_DE_MENTIRA\n" + le("aparelho_comum.lua") + "\nend\n"

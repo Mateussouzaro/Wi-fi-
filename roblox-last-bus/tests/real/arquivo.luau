@@ -3,6 +3,7 @@
 local MS, MKT = game:GetService("MaterialService"), game:GetService("MarketplaceService")
 local dormir = OS_DE_VERDADE.dormir
 local function primeiros(l, n) return #l .. ": " .. table.concat(l, ", ", 1, math.min(n or 6, #l)) end
+check(SS:FindFirstChild("Mapas") and SS.Mapas:FindFirstChild("Regiao1") ~= nil and SS.Mapas:FindFirstChild("Terminal") ~= nil, "mapas no arquivo")
 
 -- arquivo
 local Materiais, KitDados = require(SHARED.Materiais), require(SHARED.KitDados)
@@ -79,6 +80,16 @@ for _, lado in ipairs({ "A", "B" }) do
 	ANDAR(0.02)
 end
 check(raios > 18000 and #buracos == 0, raios .. " raios para o chão; buracos " .. primeiros(buracos))
+
+-- paredes invisíveis dos lados: o motor corta em 2048 calado, e aí sobrava um vão
+local cortadas, paredes = {}, 0
+for _, p in ipairs(workspace:GetDescendants()) do
+	if p:IsA("BasePart") and p.CanCollide and p.Transparency == 1 and p.Size.Y > 30 then
+		paredes += 1
+		if math.max(p.Size.X, p.Size.Z) >= 2047.9 then table.insert(cortadas, p.Name) end
+	end
+end
+check(paredes > 0 and #cortadas == 0, paredes .. " paredes invisíveis; no tamanho máximo do motor " .. primeiros(cortadas))
 
 -- ônibus: tamanho, massa e rodas no chão
 local cf, tam = Onibus.modelo:GetBoundingBox()
