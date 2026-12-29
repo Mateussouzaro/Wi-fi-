@@ -5,6 +5,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local GenteDados = require(Shared:WaitForChild("GenteDados"))
 local Itens = require(Shared:WaitForChild("ItensDados"))
 local Profissoes = require(Shared:WaitForChild("Profissoes"))
 local Regioes = require(Shared:WaitForChild("Regioes"))
@@ -15,6 +16,7 @@ local Viagem = require(Shared:WaitForChild("Viagem"))
 local N = require(script.Parent:WaitForChild("Nucleo"))
 local S = require(script.Parent:WaitForChild("Estilo"))
 local Radar = require(script.Parent:WaitForChild("Radar"))
+local Gente = require(script.Parent:WaitForChild("Gente"))
 local C, F, novo = S.C, S.F, S.novo
 local eu = N.eu
 local U2, V2 = UDim2.fromOffset, Vector2.new
@@ -26,6 +28,8 @@ P.resultado = nil
 
 local function sigla(texto, tam, fonte, larg, min) return S.caber(texto, tam, fonte, larg, min) end
 
+--- "Dona Zefa" -> "Zefa": o nome que cabe embaixo de um retrato.
+local function apelido(id) return (Gente.ficha(id).nome:gsub("^Dona ", ""):gsub("^Seu ", ""):gsub("^Cabo ", "")) end
 local function base(nome, larg, alt, titulo, icone, semFechar)
 	local livre, barra = S.barraRoblox(K)
 	local esq = (W - larg) / 2
@@ -303,9 +307,44 @@ local function equipe()
 		local _, enche = S.barra(f, { Position = U2(195, 24), Size = U2(90, 7) }, C.bom)
 		linhas[i] = { f = f, disco = disco, ic = ic, nome = nome, prof = prof, sit = sit, enche = enche }
 	end
+	-- quem subiu nas paradas: retrato, nome e se está com fome
+	local carona = novo("Frame", p, { Name = "Carona", BackgroundColor3 = C.papelSombra, Size = U2(592, 48), Visible = false })
+	S.canto(carona, 7)
+	local conta = S.texto(carona, "", { Name = "Conta", Font = F.placa, TextSize = 11, TextColor3 = C.tintaFraca, TextWrapped = true, Position = U2(6, 0), Size = UDim2.new(0, 62, 1, 0) })
+	local lugares, antes = {}, nil
+	local function pintarCarona(gente, baixa)
+		local chave = tostring(baixa)
+		for _, v in ipairs(gente) do chave = chave .. v.id .. tostring(v.fome) .. tostring(v.flagra) end
+		if chave == antes then return end
+		antes = chave
+		for _, o in ipairs(lugares) do o:Destroy() end
+		lugares = {}
+		local cab = 0
+		for _, v in ipairs(gente) do if not v.d.bicho then cab = cab + 1 end end
+		conta.Text = "A BORDO\n" .. cab .. " DE " .. Config.GENTE.MAX
+		local w = math.min(104, 518 / #gente)
+		for i, v in ipairs(gente) do
+			local f = novo("Frame", carona, { Name = "Carona_" .. v.id, BackgroundTransparency = 1, Position = UDim2.new(0, 70 + (i - 1) * w, 0, 0), Size = UDim2.new(0, w - 3, 1, 0) })
+			local tam = baixa and 32 or 44
+			S.retrato(f, v.id, { AnchorPoint = V2(0, 1), Position = UDim2.new(0, 0, 1, -1), Size = U2(tam, tam) })
+			local nome = apelido(v.id)
+			S.texto(f, nome, { Name = "Nome", Font = F.placa, TextSize = sigla(nome, 12.5, F.placa, w - tam - 5, 8), TextColor3 = C.tinta, TextXAlignment = ESQ, Position = UDim2.new(0, tam + 1, 0.5, -15), Size = U2(w - tam - 4, 15) })
+			S.texto(f, v.fome and "COM FOME" or v.d.bicho and "no corredor" or "bem", { Name = "Situacao", Font = F.texto, TextSize = 11, TextColor3 = v.fome and C.perigo or C.petroleo, TextXAlignment = ESQ, Position = UDim2.new(0, tam + 1, 0.5, 0), Size = U2(w - tam - 4, 14) })
+			table.insert(lugares, f)
+		end
+	end
 	return p, function()
 		local l = Players:GetPlayers()
-		local alto = 52 + math.max(2, math.ceil(#l / 2)) * 43 -- a folha cresce com a turma
+		local gente = Gente.aBordo()
+		local fileiras = math.max(#gente > 0 and 1 or 2, math.ceil(#l / 2))
+		local alto = 52 + fileiras * 43 -- a folha cresce com a turma
+		carona.Visible = #gente > 0
+		if #gente > 0 then
+			local baixa = fileiras > 5
+			carona.Position, carona.Size = U2(14, 47 + fileiras * 43), U2(592, baixa and 34 or 48)
+			alto = alto + (baixa and 38 or 54)
+			pintarCarona(gente, baixa)
+		end
 		if p.Size.Y.Offset ~= alto then p.Size = U2(larg, alto) end
 		for i, q in ipairs(linhas) do
 			local plr = l[i]
@@ -403,7 +442,7 @@ local function opcoes()
 end
 
 local function ajuda()
-	local larg, alt = 640, 318
+	local larg, alt = 640, 340
 	local p = base("Ajuda", larg, alt, "COMO SOBREVIVER À VIAGEM", "alerta")
 	for i, q in ipairs(Textos.AJUDA) do
 		local x, y = 14 + ((i - 1) % 2) * 309, 46 + math.floor((i - 1) / 2) * 72
@@ -415,8 +454,9 @@ local function ajuda()
 		S.texto(f, q[2], { Font = F.placa, TextSize = 14, TextColor3 = C.tinta, TextXAlignment = ESQ, Position = U2(60, 5), Size = U2(238, 17) })
 		S.texto(f, q[3], { Font = F.texto, TextSize = 13.5, TextColor3 = C.tintaFraca, TextWrapped = true, TextXAlignment = ESQ, TextYAlignment = Enum.TextYAlignment.Top, Position = U2(60, 22), Size = U2(240, 43) })
 	end
-	S.texto(p, Textos.dica("dirigir", N.aparelho), { Font = F.texto, TextSize = 12.5, TextColor3 = C.tinta, TextWrapped = true, TextXAlignment = ESQ, Position = U2(18, alt - 52), Size = U2(larg - 180, 40) })
-	local b = S.botao(p, { Name = "Entendi", AnchorPoint = V2(1, 1), Position = UDim2.new(1, -14, 1, -14), Size = U2(136, 34) }, "ENTENDI", P.fechar, { icone = "certo", tam = 15 })
+	-- a última casa é a dica do volante e o botão
+	S.texto(p, Textos.dica("dirigir", N.aparelho), { Name = "Dica", Font = F.texto, TextSize = 12.5, TextColor3 = C.tinta, TextWrapped = true, TextXAlignment = ESQ, Position = U2(329, 262), Size = U2(168, 66) })
+	local b = S.botao(p, { Name = "Entendi", AnchorPoint = V2(1, 1), Position = UDim2.new(1, -14, 1, -22), Size = U2(120, 38) }, "ENTENDI", P.fechar, { icone = "certo", tam = 15 })
 	return p, nil, b
 end
 
@@ -428,7 +468,8 @@ local function fim()
 	local p = base("Fim", larg, alt, t[1], r.venceu and "trofeu" or "tornado", true)
 	p.Faixa.BackgroundColor3 = r.venceu and C.verde or C.terracota
 	p.Faixa.Base.BackgroundColor3 = p.Faixa.BackgroundColor3
-	S.texto(p, t[2], { Name = "Frase", Font = F.texto, TextSize = 14, TextColor3 = C.tintaFraca, TextXAlignment = ESQ, Position = U2(16, 41), Size = U2(larg - 32, 18) })
+	local salvos = r.salvos or {}
+	S.texto(p, r.desfecho or t[2], { Name = "Frase", Font = F.texto, TextSize = 14, TextColor3 = C.tintaFraca, TextXAlignment = ESQ, Position = U2(16, 41), Size = U2(larg - 32, 18) })
 	local nums = { { "KM", (string.format("%.1f", r.km):gsub("%.", ",")) }, { "TEMPO", Regra.relogio(r.tempo) }, { "JUNTOS", r.juntos .. "/" .. r.total } }
 	for i, q in ipairs(nums) do
 		local c = S.led(p, { Name = q[1], Position = U2(14 + (i - 1) * 88, 64), Size = U2(82, 40) }, q[2], 14)
@@ -456,6 +497,9 @@ local function fim()
 	-- os outros
 	local ox = mw + 24
 	local ow = larg - ox - 14
+	local volta = N.est("Terminal") == true
+	local sobra = larg - (volta and 492 or 300)
+	local grande = #salvos > 0 and #outros <= 2 -- com pouca gente na lista, os resgatados ganham o lugar de honra
 	if #outros > 0 then
 		local cols = #outros > 5 and 2 or 1
 		local linhas = math.ceil(#outros / cols)
@@ -468,15 +512,33 @@ local function fim()
 			S.texto(f, j.nome, { Font = F.texto, TextSize = 12.5, TextColor3 = C.tintaFraca, TextXAlignment = ESQ, Position = U2(34, 1), Size = U2(w - 38, 14) })
 			S.texto(f, j.titulo, { Font = F.placa, TextSize = sigla(j.titulo, 13, F.placa, w - 42, 7), TextColor3 = C.tinta, TextXAlignment = ESQ, Position = U2(34, 14), Size = U2(w - 38, 16) })
 		end
-	else
+	elseif not grande then
 		local f = novo("Frame", p, { Name = "Demo", BackgroundColor3 = C.papelSombra, Position = U2(ox, 64), Size = U2(ow, 198) })
 		S.canto(f, 8)
 		S.icone(f, "abrigo", C.petroleo, { Position = U2(ow / 2, 52), Size = U2(66, 66) })
 		S.texto(f, r.venceu and "Viajou só e chegou inteiro." or "Chame os amigos: com mais gente, dá para dividir a parada.", { Font = F.placa, TextSize = 16, TextColor3 = C.tinta, TextWrapped = true, Position = U2(16, 96), Size = U2(ow - 32, 44) })
 		S.texto(f, "Em grupo, um vai na bomba, outro na comida e o motorista fica de olho no retrovisor.", { Font = F.texto, TextSize = 13, TextColor3 = C.tintaFraca, TextWrapped = true, Position = U2(16, 142), Size = U2(ow - 32, 44) })
 	end
-	local volta = N.est("Terminal") == true
-	S.texto(p, Textos.demo(Viagem.km()), { Name = "AvisoDemo", Font = F.texto, TextSize = 12.5, TextColor3 = C.tintaFraca, TextWrapped = true, TextXAlignment = ESQ, Position = U2(16, 270), Size = U2(larg - (volta and 492 or 300), 62) })
+	if #salvos > 0 then -- quem chegou ao abrigo de carona
+		local x, y, w, h, tam = 14, 270, sobra - 2, 60, 42
+		if grande then
+			x, y, w = ox, 64 + #outros * 40, ow
+			h, tam = 262 - y, math.min(104, 262 - y - 40)
+		end
+		local f = novo("Frame", p, { Name = "Resgatados", BackgroundColor3 = C.papelSombra, Position = U2(x, y), Size = U2(w, h) })
+		S.canto(f, 8)
+		S.texto(f, "RESGATADOS: " .. #salvos, { Name = "Quantos", Font = F.placa, TextSize = grande and 14 or 11.5, TextColor3 = C.tinta, TextXAlignment = ESQ, Position = U2(10, grande and 6 or 3), Size = U2(w - 20, 15) })
+		local passo = math.min(grande and 118 or 48, (w - 12) / #salvos)
+		tam = math.min(tam, passo)
+		local x0 = grande and (w - passo * #salvos) / 2 or 6
+		for i, id in ipairs(salvos) do
+			S.retrato(f, id, { Name = "Salvo_" .. id, AnchorPoint = V2(0.5, 1), Position = UDim2.new(0, x0 + (i - 0.5) * passo, 1, grande and -19 or -1), Size = U2(tam, tam) })
+			if grande then S.texto(f, apelido(id), { Name = "Nome", Font = F.placa, TextSize = sigla(apelido(id), 12.5, F.placa, passo - 4, 7), TextColor3 = C.tinta, Position = UDim2.new(0, x0 + (i - 1) * passo, 1, -18), Size = U2(passo, 16) }) end
+		end
+	end
+	if #salvos == 0 or grande then
+		S.texto(p, Textos.demo(Viagem.km()), { Name = "AvisoDemo", Font = F.texto, TextSize = 12.5, TextColor3 = C.tintaFraca, TextWrapped = true, TextXAlignment = ESQ, Position = U2(16, 270), Size = U2(sobra, 62) })
+	end
 	if volta then
 		local _, tv
 		_, tv = S.botao(p, { Name = "VoltarTerminal", Position = U2(larg - 464, 270), Size = U2(192, 42) }, "VOLTAR AO TERMINAL", function()
@@ -518,7 +580,85 @@ local function abertura()
 	end, b
 end
 
-P.PAINEIS = { profissoes = profissoes, mapa = mapa, estoque = estoque, equipe = equipe, opcoes = opcoes, ajuda = ajuda, fim = fim, abertura = abertura }
+-- conversa com um sobrevivente ------------------------------------------------------------------------------------------------------------------
+-- Uma ficha na parte de baixo da tela, sem escurecer o jogo: retrato, nome, o que ele diz e, na primeira vez, o que dá para reparar nele e no
+-- que ele promete. O servidor manda as respostas possíveis em cada momento.
+local FICA = { revista = true, troca = true } -- a resposta chega na mesma ficha
+local CORES = { vem = "verde", revista = "laranja", carinho = "laranja", troca = "laranja", desce = "terracota" }
+local ICONES = { vem = "certo", revista = "busca", carinho = "coracao", troca = "sucata", desce = "porta", nao = "fechar", fecha = "fechar" }
+--- Responde: n = número da opção (teclado) ou o nome dela.
+function P.responder(o)
+	local ev = P.fala
+	if not ev or N.painel ~= "conversa" then return end
+	if type(o) == "number" then o = ev.opcoes[o] end
+	if not o then return end
+	if o ~= "fecha" then N.pedir("gente", ev.id, o) end
+	if not FICA[o] then P.fechar() end
+end
+local function conversa()
+	local ev = P.fala
+	local ficha = GenteDados.GENTE[ev.id]
+	local quem = Gente.ficha(ev.id)
+	local larg, alt = math.min(620, W - 20), ev.primeira and 176 or 142
+	local rosto = 132
+	local p, faixa = S.passagem(g, { Name = "Conversa", AnchorPoint = V2(0.5, 1), Position = U2(W / 2, H - 6), Size = U2(larg, alt) }, { faixa = 30, titulo = Textos.maiusculo(quem.nome), recuo = rosto - 4 })
+	faixa.Titulo.TextSize = sigla(faixa.Titulo.Text, 17, F.placa, 190, 9)
+	local lt = S.largura(faixa.Titulo.Text, faixa.Titulo.TextSize, F.placa) + 12
+	S.texto(faixa, quem.quem, { Name = "Quem", Font = F.texto, TextSize = sigla(quem.quem, 13.5, F.texto, larg - rosto - lt - 118, 9), TextColor3 = C.papelSombra, TextXAlignment = ESQ, Position = U2(rosto + 10 + lt, 0), Size = UDim2.new(0, larg - rosto - lt - 112, 1, 0), ZIndex = 2 })
+	S.texto(faixa, "", { Name = "Lugares", Font = F.placa, TextSize = 10.5, TextColor3 = C.led, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.new(1, -112, 0, 0), Size = UDim2.new(0, 74, 1, 0), ZIndex = 2 })
+	local x = S.redondo(faixa, { Name = "Fechar", AnchorPoint = V2(1, 0.5), Position = UDim2.new(1, -5, 0.5, 0), Size = U2(26, 26), ZIndex = 3 }, { icone = "fechar", quadrado = 6, cor = C.terracota, transp = 0 })
+	S.ligar(x, P.fechar)
+	local _, falar = S.retrato(p, ev.id, { AnchorPoint = V2(0, 1), Position = UDim2.new(0, 2, 1, -2), Size = U2(rosto, rosto), ZIndex = 4 })
+	local tx, tw = rosto + 8, larg - rosto - 20
+	local frase = S.texto(p, ev.texto, { Name = "Frase", Font = F.texto, TextSize = sigla(ev.texto, 17, F.texto, tw * 1.86, 12), TextColor3 = C.tinta, TextWrapped = true, TextXAlignment = ESQ, TextYAlignment = Enum.TextYAlignment.Top, Position = U2(tx, 39), Size = U2(tw, 44) })
+	if ev.primeira then
+		for i, q in ipairs({ { "busca", ficha.pista, C.petroleo, "Pista" }, { "coracao", quem.diz, C.terracota, "Diz" } }) do
+			local y = 84 + (i - 1) * 20
+			S.icone(p, q[1], q[3], { Name = "Icone" .. q[4], Position = U2(tx + 8, y + 9), Size = U2(16, 16) })
+			S.texto(p, q[2], { Name = q[4], Font = F.texto, TextSize = sigla(q[2], 14, F.texto, tw - 22, 10), TextColor3 = q[3], TextXAlignment = ESQ, Position = U2(tx + 21, y), Size = U2(tw - 20, 18) })
+		end
+	end
+	-- respostas
+	local n = #ev.opcoes
+	local w = math.min(168, (tw - (n - 1) * 6) / n)
+	local primeiro
+	for i, o in ipairs(ev.opcoes) do
+		local texto = (N.aparelho == "teclado" and i .. "  " or "") .. Textos.GENTE.opcoes[o]
+		local cor = C[CORES[o] or "papelSombra"]
+		local b = S.botao(p, { Name = "Opcao_" .. o, Position = U2(tx + (i - 1) * (w + 6), alt - 46), Size = U2(w, 38), Modal = true }, texto, function() P.responder(o) end, { icone = ICONES[o], tam = sigla(texto, 14.5, F.placa, w - 42, 8), cor = cor, tinta = (o == "vem" or o == "desce") and C.papel or C.tinta })
+		primeiro = primeiro or b
+	end
+	-- a frase aparece aos poucos
+	local letras, desde = utf8.len(ev.texto) or #ev.texto, os.clock()
+	local s = letras * 0.02
+	if P.dita ~= ev then
+		frase.MaxVisibleGraphemes = 0
+		S.animar(frase, { MaxVisibleGraphemes = letras }, s, Enum.EasingStyle.Linear)
+		P.dita = ev
+	end
+	local estado, boca = nil, false
+	return p, function()
+		local v, agora = Gente.de(ev.id), os.clock()
+		estado = estado or v and v.estado
+		local onde = Gente.lugar(ev.id)
+		if not v or v.estado ~= estado or not N.livre() or not onde or (onde - N.lugar()).Magnitude > 17 then return P.fechar() end
+		boca = agora < desde + math.max(s, 1.2) and not boca
+		falar(boca)
+		local cab = 0
+		for _, q in ipairs(Gente.aBordo()) do if not q.d.bicho then cab = cab + 1 end end
+		faixa.Lugares.Text = estado == "espera" and not v.d.bicho and "A BORDO " .. cab .. "/" .. Config.GENTE.MAX or ""
+		if n == 1 and agora > desde + s + math.clamp(letras * 0.05, 2.5, 6) then P.fechar() end -- só restava se despedir
+	end, primeiro
+end
+--- O servidor mandou uma fala da conversa: abre a ficha ou troca o que está escrito nela.
+function P.conversa(ev)
+	if not GenteDados.GENTE[ev.id] or N.painel and N.painel ~= "conversa" then return end
+	P.fala = ev
+	Gente.converso(ev.id)
+	if N.painel == "conversa" then montar("conversa") else P.abrir("conversa") end
+end
+
+P.PAINEIS = { conversa = conversa, profissoes = profissoes, mapa = mapa, estoque = estoque, equipe = equipe, opcoes = opcoes, ajuda = ajuda, fim = fim, abertura = abertura }
 local FIXOS = { fim = true, abertura = true, terminal = true, sala = true } -- não fecham no X
 local CLAROS = { abertura = true, terminal = true, sala = true } -- não escurecem o jogo; o que se abre em cima deles volta para eles
 
@@ -532,7 +672,7 @@ montar = function(nome)
 	limpar()
 	local primeiro
 	folha, vivo, primeiro = P.PAINEIS[nome]()
-	fundo.Visible = not CLAROS[nome]
+	fundo.Visible = not CLAROS[nome] and nome ~= "conversa"
 	fundo.BackgroundTransparency = nome == "fim" and 0.35 or 0.5
 	if vivo then vivo() end
 	if N.aparelho == "controle" and primeiro then pcall(function() GuiService.SelectedObject = primeiro end) end
@@ -562,6 +702,7 @@ function P.fechar(forca)
 	if not N.painel or FIXOS[N.painel] and forca ~= true then return end
 	limpar()
 	pcall(function() GuiService.SelectedObject = nil end)
+	if N.painel == "conversa" then Gente.converso(nil) end
 	N.painel = nil
 	if pilha and forca ~= true then
 		local volta = pilha
@@ -605,8 +746,9 @@ end
 
 function P.iniciar()
 	N.ouvir("abrir", P.abrir)
-	N.ouvir("acao", function(nome, comecou)
+	N.ouvir("acao", function(nome, comecou, n)
 		if not comecou then return end
+		if nome == "frase" and N.painel == "conversa" then return P.responder(n) end -- teclas 1 a 4
 		local terminal = workspace:GetAttribute("Modo") == "TERMINAL" -- lá não há mapa nem turma da viagem: Terminal cuida dessas teclas
 		if not terminal and (nome == "mapa" or nome == "equipe") then P.abrir(nome) elseif (nome == "larga" or nome == "sair") and N.painel then P.fechar() end
 	end)

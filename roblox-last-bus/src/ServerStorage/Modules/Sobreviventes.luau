@@ -35,12 +35,13 @@ local function evento(plr, ev) if X.evento then X.evento(plr, ev) end end
 local function avisa(plr, texto) evento(plr, { t = "aviso", texto = texto }) end
 local function escolhe(l) return l[1 + math.floor(sorte() * #l) % #l] end
 
---- Fala com balão em cima da pessoa. solta = conversa à toa: cala se alguém falou agora há pouco. menos = quem já leu no painel
-local function fala(q, texto, solta, menos)
+--- Fala com balão em cima da pessoa. solta = conversa à toa: cala se alguém falou agora há pouco. menos = quem já leu no painel.
+--- alerta = é aviso de perigo
+local function fala(q, texto, solta, menos, alerta)
 	local agora = Relogio.agora()
 	if solta and agora < mudo then return false end
 	mudo = agora + C.SILENCIO
-	evento(nil, { t = "fala", id = q.id, texto = texto, menos = menos })
+	evento(nil, { t = "fala", id = q.id, texto = texto, menos = menos, alerta = alerta })
 	return true
 end
 X.fala = fala
@@ -84,7 +85,7 @@ function X.avisoAntes()
 		local q = X.tem(id)
 		if q and s > mais then mais, quem = s, q end
 	end
-	if quem then fala(quem, escolhe(quem.d.ajuda)) end
+	if quem then fala(quem, escolhe(quem.d.ajuda), false, nil, true) end
 	return mais
 end
 function X.pratos() return X.tem("zefa") and C.PRATOS or 0 end

@@ -228,9 +228,12 @@ local function chegada(acel, v, freioMao)
 end
 
 P.bois = nil -- function(cf, sinal, de, ate): Boiada.frente (ligada pelo Cliente)
+P.andando = nil -- o mesmo, para sobreviventes a caminho do ônibus: Gente.frente
 --- A que distância do centro está a pessoa a pé (ou o boi) mais próxima no caminho do ônibus, entre `de` e `ate` studs. sinal: -1 na frente, 1 atrás.
 local function gente(cf, sinal, de, ate)
 	local perto = P.bois and P.bois(cf, sinal, de, ate)
+	local outro = P.andando and P.andando(cf, sinal, de, ate)
+	if outro and outro < (perto or 1e9) then perto = outro end
 	for _, plr in ipairs(Players:GetPlayers()) do
 		if plr ~= N.eu and not plr:GetAttribute("BP") then
 			local _, h = N.corpo(plr)

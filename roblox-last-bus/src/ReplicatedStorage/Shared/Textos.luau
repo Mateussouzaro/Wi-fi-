@@ -51,6 +51,12 @@ T.PAPO = { "papo1", "papo2", "papo3", "papo4", "papo5", "papo6", "papo7" }
 T.GENTE = {
 	opcoes = { vem = "VEM COM A GENTE", revista = "REVISTAR", nao = "AGORA NÃO", desce = "PEDIR PARA DESCER", carinho = "FAZER CARINHO", troca = "TROCAR 1 SUCATA", fecha = "ATÉ JÁ" },
 	cheio = "NÃO CABE MAIS NINGUÉM: SÃO %d A BORDO",
+	subiu = "%s SUBIU NO ÔNIBUS",
+	flagra = { nunes = "%s DESCOBRIU: NUNES NÃO É MILITAR", valdo = "%s PEGOU VALDO COM AS PROVISÕES" },
+	reencontro = "ZEFA E BENTO SE REENCONTRARAM!",
+	cafe = "CAFÉ DE %s: CORRA MAIS SEM CANSAR",
+	curou = "%s CUIDOU DE VOCÊ",
+	achados = "%s ACHOU %s",
 	porta = { "Abre a porta, gente!", "Toc, toc! Tem alguém aí?", "A porta, por favor!" },
 	sumiu = { "Engraçado... tinha mais %s no estoque, não tinha?", "Alguém pegou %s? O estoque diminuiu sozinho.", "De novo: agora faltou %s. Isso não é o vento." },
 	abrigou = "Quem ficou na parada se trancou no porão. Estão todos bem.",

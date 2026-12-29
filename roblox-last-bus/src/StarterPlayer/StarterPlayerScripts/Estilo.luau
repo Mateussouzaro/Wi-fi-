@@ -71,6 +71,13 @@ function S.trocarIcone(i, nome)
 	if i.Image ~= img then i.Image = img end
 	i.ImageRectOffset = Vector2.new(q[1] * 128, q[2] * 128)
 end
+--- Retrato de um sobrevivente (folhas retratos e retratos2: boca fechada e falando). -> imagem, function(falando)
+function S.retrato(pai, id, props)
+	local q = Icones._retratos[id]
+	local i = novo("ImageLabel", pai, { Name = "Retrato", Image = S.imagem("retratos"), ImageRectOffset = Vector2.new(q[1] * 256, q[2] * 256), ImageRectSize = Vector2.new(256, 256), ScaleType = Enum.ScaleType.Fit })
+	for k, v in pairs(props or {}) do i[k] = v end
+	return i, function(fala) i.Image = S.imagem(fala and "retratos2" or "retratos") end
+end
 
 -- objetos da viagem ---------------------------------------------------------------------------------------------------------
 --- Placa verde de rodovia, com o filete branco por dentro.

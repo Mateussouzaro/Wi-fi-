@@ -161,7 +161,7 @@ local limpo = Clima.poeira
 Perigos.dispara({ tipo = "poeirao", lado = 1, s = Onibus.e.s }, 0.5)
 ANDAR(4)
 check(limpo < 0.05 and Clima.poeira > 0.6, string.format("a poeira fecha: %.2f", Clima.poeira))
-check(falas.poeirao == true, "o rádio comenta o poeirão")
+check(ATE(10, function() return falas.poeirao == true end), "o rádio comenta o poeirão assim que termina a fala que estava no ar")
 ANDAR(Config.POEIRAO.DUR + 6)
 check(Clima.poeira < 0.08, string.format("e passa: %.2f", Clima.poeira))
 semFalhas("poeirão")

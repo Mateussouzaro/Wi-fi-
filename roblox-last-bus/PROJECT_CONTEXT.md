@@ -42,14 +42,16 @@ O servidor só espera por `Relogio.espera/depois/solta` (o teste troca o relógi
 - **O Roblox só desenha a frente das faces** (a prévia do Blender desenha os dois lados e esconde o erro). O que se vê dos dois lados está em `config/dois_lados.json` (vira `DoubleSided`); `tools/modelagem/avesso.py` acha o resto, `tests/test_modelos.py` segura.
 - Textura com transparência em camadas (tornado, nuvem): borda **rasgada** (0 ou 1), nunca esfumada: pixel meio transparente tapa o que está atrás.
 - Calçada: guia em 28, fachada em 40, toldo até 35,6. Coisa alta fica entre a guia e o toldo; atrás de ponto de ônibus só prédio de `M.LISOS`.
+- **Sobreviventes:** `Shared/GenteDados` (dez pessoas: falas, pistas, ajuda, segredo), `Shared/GenteRegra` (quem aparece, banco, caminho, final), `Shared/GenteCorpo` (pose e passo, sem Motor6D). O servidor (`Sobreviventes`) só publica atributos em `ReplicatedStorage.Gente.<id>`; o corpo, a boca, o olhar e a voz são do aparelho (`Gente.luau`). Vozes são frases inventadas (`conversa_a/b`), o texto está no balão, na ficha ou na legenda. Retratos: `tools/interface/retratos.py`. Pontos de espera: `<lugar>.Gente<k>` no gerador do mapa.
 - Hora do servidor: sempre por `Relogio` (os testes trocam o relógio). Cada gravação leva um número de pacote: progresso repetido não conta duas vezes.
 
 ## Situação
 - Pronto: km 0 a 10 inteiro (rodoviária, dois caminhos, posto, mercado, oficina, túnel), 8 profissões, perigos, resgate, interface nos quatro aparelhos, sons com legendas, direção automática.
 - Pronto: km 10 a 25, "Vale do Sossego" (fazenda ou cooperativa, água para o radiador, boiada, poeirão, tornadinho, coisas que se mexem com o vento em `Engenhocas`). O túnel do km 10 é parada de descanso: portão fechado segura o vento por 45 s, avisa 12 s antes e cede (`Config.PARTIDA.PORTAO_*`, `Tempestade.segura`).
+- Pronto: sobreviventes (dez, dois por parada, até 6 a bordo): conversar, revistar, acolher, pedir para descer; comem, ajudam ou furtam; final muda com quem chegou.
 - Lobby com 8 ônibus-salas (1 a 12 pessoas), publicado em 29/12/2026 na versão 16. Servidor público de 24; a viagem leva no máximo 12.
 - Rodou no servidor de verdade: 1279 verificações, 0 falhas (versão 19). Cenas vistas pelo motor do Roblox em `production/qa/evidence/lastbus-motor-*.jpg`, `lastbus-lobby-*.jpg` e `lastbus-roca-*.jpg`. **O teleporte entre lobby e viagem só existe no jogo publicado: falta alguém confirmar jogando.**
 - Entregue: `.rbxlx` do km 0 ao 25 + `LEIA-ME.md`; capa, miniaturas, nome e descrição no ar. O dono já enviou a classificação de conteúdo.
 - Trailer para redes (vertical, 44 s) entregue em 29/12/2026: código em `marketing/trailer/`; imagens, quadros e vídeo só no estúdio (variável `ESTUDIO`), nunca no git.
-- Pronto para várias regiões: gerador do mapa, rota, paradas, bifurcações, minimapa, piloto, portões. Falta, nesta ordem: sobreviventes nas paradas (em andamento: `tools/modelagem/lb_gente.py`, `tools/materiais/gente.py`), melhorias do ônibus, km 25–55, km 55–100 com os finais, missões/garagem/conquistas.
+- Pronto para várias regiões: gerador do mapa, rota, paradas, bifurcações, minimapa, piloto, portões. Falta, nesta ordem: melhorias do ônibus, km 25–55, km 55–100 com os finais, missões/garagem/conquistas.
 - Nunca foi ouvido nem jogado por uma pessoa: mistura do som, sensação da direção e quadros por segundo ainda precisam de alguém testar.

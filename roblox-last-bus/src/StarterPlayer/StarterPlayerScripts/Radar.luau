@@ -76,7 +76,7 @@ function R.novo(pai, props, o)
 		f.Position = UDim2.fromOffset(math.clamp(a, m, W - m), math.clamp(b, m, H - m))
 		return not fora
 	end
-	local pinos = {}
+	local pinos, carona = {}, {}
 	--- Atualiza tudo (5 a 10 vezes por segundo).
 	function alca.passo()
 		local b = N.onibus()
@@ -140,6 +140,25 @@ function R.novo(pai, props, o)
 			end
 		end
 		for i = usados + 1, #pinos do pinos[i].Visible = false end
+		-- quem espera carona (e o esconderijo que alguém contou)
+		local l = R.gente and R.gente() or {}
+		for i, q in ipairs(l) do
+			local f = carona[i]
+			if not f then
+				f = novo("Frame", base, { Name = "Carona", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(W * 0.085, W * 0.085), ZIndex = 5 })
+				S.canto(f, 0, 0.5)
+				S.contorno(f, C.preto, 1)
+				carona[i] = f
+				S.icone(f, "pessoa", C.tinta, { Size = UDim2.fromScale(0.8, 0.8) })
+			end
+			if f.Icone:GetAttribute("Qual") ~= q.icone then
+				f.Icone:SetAttribute("Qual", q.icone)
+				S.trocarIcone(f.Icone, q.icone)
+			end
+			f.BackgroundColor3 = q.id and C.agua or C.amarelo
+			por(f, q.pos.X, q.pos.Z)
+		end
+		for i = #l + 1, #carona do carona[i].Visible = false end
 	end
 	--- Muda o trecho mostrado por um mapa parado.
 	function alca.foco(x, z) o.x, o.z = x, z end

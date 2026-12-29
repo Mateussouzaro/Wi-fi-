@@ -28,6 +28,15 @@ function C.novo(pontos, esc)
 	return c
 end
 
+--- Altura da sola mais baixa num quadro (C.quadros).
+function C.sola(c, r)
+	local y = 1e9
+	for _, pe in ipairs({ "PeE", "PeD" }) do
+		local x = c.onde[pe].X
+		y = min(y, (r[pe] * Vector3.new(x, 0, 0.24 * c.esc)).Y, (r[pe] * Vector3.new(x, 0, -0.58 * c.esc)).Y)
+	end
+	return y
+end
 --- Onde cada peça vai parar: { [peça] = CFrame } para multiplicar pela posição de repouso. chao = encosta a sola mais baixa em y = 0
 function C.quadros(c, giros, chao)
 	local r = {}
@@ -38,12 +47,7 @@ function C.quadros(c, giros, chao)
 		r[o.peca] = pai and pai * m or m
 	end
 	if chao then
-		local y = 1e9
-		for _, pe in ipairs({ "PeE", "PeD" }) do
-			local x = c.onde[pe].X
-			y = min(y, (r[pe] * Vector3.new(x, 0, 0.24 * c.esc)).Y, (r[pe] * Vector3.new(x, 0, -0.58 * c.esc)).Y)
-		end
-		local sobe = CFrame.new(0, (type(chao) == "number" and chao or 0) - y, 0)
+		local sobe = CFrame.new(0, (type(chao) == "number" and chao or 0) - C.sola(c, r), 0)
 		for k, m in pairs(r) do r[k] = sobe * m end
 	end
 	return r

@@ -48,6 +48,7 @@
   "EasingStyle": [
    "Back",
    "Elastic",
+   "Linear",
    "Quad",
    "Sine"
   ],
@@ -498,6 +499,7 @@
   "MaterialVariant",
   "MaxActivationDistance",
   "MaxDistance",
+  "MaxVisibleGraphemes",
   "ModelStreamingMode",
   "MoonAngularSize",
   "MoonTextureId",

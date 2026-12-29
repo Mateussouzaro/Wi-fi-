@@ -267,6 +267,7 @@ class Corpo:
                 if saia:
                     q, z0, abre = saia
                     xs = l * (s.xq - .05)                   # as duas metades se cruzam no meio: andando não abre buraco
+                    casca(s.p, q, [(z0 + .13, xs, 0, .002, .002, 2), (z0 + .12, xs, 0, .30, .30, 2.4), (z0 + .03, xs + l * .05 * abre, 0, .40 + .10 * abre, .40 + .10 * abre, 2.5)], 14, (.02, .14))      # forro: sentada, a boca da saia não mostra o vazio
                     casca(s.p, q, [(z0 + .03, xs + l * .05 * abre, 0, .40 + .10 * abre, .40 + .10 * abre, 2.5), (z0, xs + l * .05 * abre, 0, .47 + .12 * abre, .46 + .12 * abre, 2.5), ((z0 + 2.2) / 2, xs + l * .02, 0, .475 + .05 * abre, .465 + .05 * abre, 2.6),
                                        (2.20, xs, 0, .465, .455, 2.7), (2.42, xs - l * .03, 0, .42, .42, 2.6)], 14, (0, .55), (.02, .62) if l > 0 else (.62, .02), a0=180 if l > 0 else 0, a1=540 if l > 0 else 360)
             with s.p.como("Perna" + n):

@@ -5,6 +5,7 @@ local A = {}
 
 --- Peças que cada aparelho desenha sozinho (tornado, destroços, ruínas, carga): precisam estar onde o cliente alcança.
 A.EFEITOS = { "tornado", "nuvem_teto", "vaca", "destroco_chapa", "destroco_tabua", "destroco_telha", "ruina20", "ruina30", "ruina40", "ruina50", "item_galao", "item_pneu", "item_bateria", "item_balde", "boi_solto" }
+for _, d in pairs(require(RS:WaitForChild("Shared").GenteDados).GENTE) do table.insert(A.EFEITOS, d.peca) end
 
 function A.efeitos()
 	if RS:FindFirstChild("Efeitos") then return end

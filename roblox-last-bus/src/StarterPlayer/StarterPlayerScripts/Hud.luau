@@ -669,7 +669,7 @@ local function marca(nome, cor)
 	S.canto(disco, 0, 0.5)
 	S.contorno(disco, C.preto, 2 * K, 0.1)
 	local ic = S.icone(disco, "estrela", C.tinta, { Size = UDim2.fromScale(0.72, 0.72) })
-	local t = S.texto(f, "", { Name = "Distancia", Font = F.placa, TextSize = 12 * K, Position = UDim2.new(0, -20 * K, 0, 31 * K), Size = UDim2.new(1, 40 * K, 0, 14 * K) })
+	local t = S.texto(f, "", { Name = "Distancia", Font = F.placa, TextSize = 12 * K, Position = UDim2.new(0, -46 * K, 0, 31 * K), Size = UDim2.new(1, 92 * K, 0, 14 * K) })
 	S.legivel(t, 1.6 * K, 0.1)
 	local s = novo("Frame", f, { Name = "Seta", BackgroundTransparency = 1, AnchorPoint = V2(0.5, 0.5), Position = U2(32 * K, 15 * K), Size = U2(58 * K, 58 * K), Visible = false })
 	S.icone(s, "seta", cor, { Position = UDim2.fromScale(0.5, 0.06), Size = UDim2.fromScale(0.32, 0.32) })
@@ -710,6 +710,9 @@ local function apontar(nome, pos, cor, icone, texto)
 	end
 	por(m.t, "Text", texto)
 end
+
+H.gente = nil -- function() -> quem espera carona (Gente.marcas, ligada pelo Cliente)
+local caronas, proxCarona = {}, 0
 
 -- crachá em cima das pessoas
 local crachas = {}
@@ -771,6 +774,13 @@ function H.quadro()
 			end
 		end
 	end
+	if H.gente and not N.painel and not N.meu("Perdido") then -- quem espera carona, e o esconderijo de que falaram
+		if agora > proxCarona then proxCarona, caronas = agora + 0.25, H.gente() end
+		for _, q in ipairs(caronas) do
+			local d = dist(q.pos)
+			if d > 12 and d < (q.id and 160 or 620) then apontar(q.nome, q.pos + Vector3.new(0, q.id and 7.4 or 4, 0), q.id and C.agua or C.amarelo, q.icone, q.texto .. "  " .. H.longe(d)) end
+		end
+	end
 	for _, m in pairs(marcas) do
 		if m.visto < agora then por(m.f, "Visible", false) end
 	end
@@ -795,6 +805,32 @@ function H.balao(plr, texto)
 	S.texto(f, texto, { Font = F.placa, TextSize = 14, TextColor3 = C.tinta })
 	c.fala = b
 	task.delay(3.4, function() if b.Parent then b:Destroy() end end)
+end
+
+local falas = {} -- [id] = balão de um sobrevivente
+--- Balão preso na cabeça de um sobrevivente: nome em cima, a frase embaixo em quantas linhas precisar.
+function H.falaDe(id, cab, nome, texto, s)
+	if falas[id] then falas[id]:Destroy() end
+	local larg, w = 252, S.largura(texto, 14.5, F.texto)
+	local linhas = math.max(1, math.ceil(w * 1.13 / (larg - 22)))
+	if linhas == 1 then larg = math.max(96, w + 28, S.largura(nome, 11, F.placa) + 28) end
+	local alt = 26 + linhas * 17
+	local b = novo("BillboardGui", telaMarcas.Parent, { Name = "FalaGente", Adornee = cab, Size = U2(larg * K, (alt + 10) * K), SizeOffset = V2(0, 0.5), StudsOffsetWorldSpace = Vector3.new(0, 1.1, 0), AlwaysOnTop = true, MaxDistance = 110, LightInfluence = 0, ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+	local z = novo("Frame", b, { Name = "Escala", BackgroundTransparency = 1, Size = U2(larg, alt + 10) })
+	novo("UIScale", z, { Scale = K })
+	local ponta = novo("Frame", z, { Name = "Ponta", BackgroundColor3 = C.papel, AnchorPoint = V2(0.5, 0.5), Position = U2(larg / 2, alt - 1), Size = U2(13, 13), Rotation = 45 })
+	S.contorno(ponta, C.preto, 2)
+	local f = novo("Frame", z, { Name = "Papel", BackgroundColor3 = C.papel, Position = U2(2, 2), Size = U2(larg - 4, alt - 2), ZIndex = 2 })
+	S.canto(f, 8)
+	S.contorno(f, C.preto, 2)
+	S.texto(f, nome, { Name = "Nome", Font = F.placa, TextSize = 11, TextColor3 = C.terracota, TextXAlignment = Enum.TextXAlignment.Left, Position = U2(11, 4), Size = UDim2.new(1, -20, 0, 13) })
+	S.texto(f, texto, { Name = "Frase", Font = F.texto, TextSize = 14.5, TextColor3 = C.tinta, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Position = U2(10, 18), Size = UDim2.new(1, -18, 1, -20) })
+	novo("Frame", f, { Name = "Tampa", BackgroundColor3 = C.papel, AnchorPoint = V2(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = U2(15, 5), ZIndex = 3 }) -- esconde o risco entre o papel e a ponta
+	falas[id] = b
+	task.delay(s, function()
+		if b.Parent then b:Destroy() end
+		if falas[id] == b then falas[id] = nil end
+	end)
 end
 
 -- bordas da tela ---------------------------------------------------------------------------------------------------------------------
@@ -877,7 +913,9 @@ end
 function H.iniciar()
 	E.desvio = desvio
 	N.ouvir("acao", function(nome, comecou, n)
-		if nome == "frase" and comecou then N.pedir("frase", n) elseif nome == "frases" and comecou then H.frases() elseif nome == "corre" and N.aparelho ~= "toque" then N.pedir("corre", comecou == true) end
+		if nome == "frase" and comecou then
+			if N.painel ~= "conversa" then N.pedir("frase", n) end -- na conversa os números escolhem a resposta (Paineis)
+		elseif nome == "frases" and comecou then H.frases() elseif nome == "corre" and N.aparelho ~= "toque" then N.pedir("corre", comecou == true) end
 	end)
 end
 

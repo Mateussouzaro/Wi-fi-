@@ -22,6 +22,7 @@ local C = require(pasta:WaitForChild("ClimaVisual"))
 local K = require(pasta:WaitForChild("Corpos"))
 local Cenas = require(pasta:WaitForChild("Cenas"))
 local W = require(pasta:WaitForChild("Tornadinho"))
+local Gente = require(pasta:WaitForChild("Gente"))
 local Viajando = require(pasta:WaitForChild("Viajando"))
 local eu, V3, clamp = N.eu, Vector3.new, math.clamp
 
@@ -265,10 +266,56 @@ function TRATA.abastecido(ev)
 end
 function TRATA.previsao(ev)
 	H.previsao(ev.lista)
+	if ev.calado then return end -- a Íris já disse com as palavras dela
 	Som.tocar("certo", { vol = 0.6 })
 	local p = ev.lista and ev.lista[1]
 	if p then legendar(ev.quem, "Radar: " .. string.lower(p.titulo) .. " a " .. H.longe(math.max(0, p.s - N.bus("S", 0))) .. " daqui.") end
 end
+
+-- sobreviventes: conversa, falas e o que cada um faz pela turma
+local function nomeDe(id) return maiusculo(Gente.ficha(id).nome) end
+--- Quem vê a pessoa lê no balão; quem está perto e não vê (o motorista, por exemplo) lê na legenda. Quem conversa com ela já leu na ficha.
+function TRATA.fala(ev)
+	local s = Gente.falou(ev.id, ev.texto, ev.alerta)
+	local p = s and Gente.lugar(ev.id)
+	if not p or ev.menos == eu.UserId then return end
+	local cab, d = Gente.cabeca(ev.id), longe(p)
+	if cab and d < 60 then
+		local v, na = workspace.CurrentCamera:WorldToViewportPoint(cab.Position)
+		if na and v.Z > 0 then return H.falaDe(ev.id, cab, Gente.ficha(ev.id).nome, ev.texto, s) end
+	end
+	local junto = N.dentro() and Gente.de(ev.id).estado == "bordo"
+	if (junto or d < 90) and os.clock() >= falaAte then legendar(Gente.ficha(ev.id).nome, ev.texto, s) end
+end
+function TRATA.conversa(ev) P.conversa(ev) end
+function TRATA.gente()
+	E.radio("gente", 2)
+	E.dica("gente")
+end
+function TRATA.subiu(ev)
+	Gente.sorri(ev.id, 8)
+	Som.tocar("certo", { vol = 0.7 })
+	H.aviso(string.format(Textos.GENTE.subiu, nomeDe(ev.id)), "bom", 3.4)
+end
+function TRATA.flagra(ev)
+	Som.tocar("sino", { pai = chassi() })
+	H.aviso(string.format(Textos.GENTE.flagra[ev.id] or "%s DESCOBRIU A VERDADE", ev.quem == eu.DisplayName and "VOCÊ" or quem(ev)), "aviso", 4.5)
+end
+function TRATA.reencontro()
+	Gente.sorri("zefa", 20)
+	Gente.sorri("bento", 20)
+	Som.tocar("certo")
+	H.aviso(Textos.GENTE.reencontro, "bom", 5)
+end
+function TRATA.cafe(ev) H.aviso(string.format(Textos.GENTE.cafe, nomeDe(ev.id)), "bom", 4) end
+function TRATA.curou(ev) H.aviso(string.format(Textos.GENTE.curou, nomeDe(ev.id)), "bom", 3) end
+function TRATA.carinho(ev) Gente.sorri(ev.id, 7) end
+function TRATA.achados(ev)
+	local l = {}
+	for _, item in ipairs(ev.itens or {}) do if Itens.ITENS[item] then table.insert(l, maiusculo(Itens.ITENS[item].nome)) end end
+	H.aviso(string.format(Textos.GENTE.achados, nomeDe(ev.id), table.concat(l, " E ")), "bom", 4)
+end
+
 function TRATA.batida(ev)
 	local f = clamp((ev.forca or 16) / 40, 0.35, 1)
 	Som.tocar("batida", { pai = chassi(), vol = f, sempre = true })
