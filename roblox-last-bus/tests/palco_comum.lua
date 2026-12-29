@@ -9,6 +9,7 @@
 --   ACHA(tipo[, plr]) -> último evento desse tipo USAR(plr, trechoDoTexto) usa o ponto mais perto com esse texto
 --   DIRIGE(plr, sAlvo, opts)                      piloto automático no aparelho do motorista
 OBSTACULOS = {} -- { x, z, raio } o ônibus bate
+BAGAGEM = {} -- [UserId] = o que GetJoinData devolve para quem entrar com esse id: { TeleportData, LaunchData }
 EVENTOS = {}
 
 --- depois do Boot: os módulos do servidor em globais

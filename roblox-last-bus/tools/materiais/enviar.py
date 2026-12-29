@@ -67,6 +67,8 @@ def contrato(ids):
         else:
             m[k] = dict(nome=v["nome"], base=v["base"], studs=v["studs"], padrao=v["padrao"], cor=i(f"{k}_cor.png"), normal=i(f"{k}_normal.png"),
                         rugosidade=i(f"{k}_rugosidade.png"), metal=i(f"{k}_metal.png") if v["metal"] else None, alfa=v["alfa"], unico=bool(v.get("unico")), tom=v["tom"])
+        if v.get("sombra") is False:
+            m[k]["sombra"] = False
     json.dump({"materiais": m}, open(os.path.join(MAT, "materiais.json"), "w"), indent=1, ensure_ascii=False)
     return [k for k, v in m.items() if not v["cor"]]
 

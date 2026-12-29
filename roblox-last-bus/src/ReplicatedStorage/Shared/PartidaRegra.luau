@@ -6,7 +6,7 @@ local function km(v) return string.format("%d", math.max(0, math.floor(v + 0.5))
 
 --- r = { fase, s, lado, parada = { separa, ini, fim, s } (nil = daqui é só a reta final), textos = { nome, no, chega, acha }, via, escolha, opcoes,
 ---       tarefa = { texto, sub, alvo } ainda por fazer, seguinte = s da parada depois desta, fim, chegada (km), motorista, motor, freio, estacionado, porta, tombado, preso, diesel, autonomia,
----       litros, precisa, galoes = { mão, chão }, aBordo, total, noTunel, portao, KM, solo }
+---       litros, precisa, galoes = { mão, chão }, aBordo, total, chegando (da turma, ainda a caminho), noTunel, portao, KM, solo }
 --- -> { texto, sub, alvo = nome de alvo para o marcador }
 function R.objetivo(r)
 	local q, L = r.parada, r.textos
@@ -16,8 +16,11 @@ function R.objetivo(r)
 		return { "DESVIREM O ÔNIBUS", "Desçam e empurrem todos juntos", "onibus" }
 	end
 	if r.fase == "rodoviaria" then
-		if not r.motorista then return { "EMBARQUE NO ÔNIBUS", "Escolha a profissão no quadro. Alguém pega o volante", "porta" } end
-		if not r.motor then return { "LIGUE O MOTOR", "Depois solte o freio de mão", "volante" } end
+		local n = r.chegando or 0
+		local espera = n > 0 and (n == 1 and "Falta chegar 1 pessoa da turma" or "Faltam chegar " .. n .. " pessoas da turma")
+		if not r.motorista then return { "EMBARQUE NO ÔNIBUS", espera or "Escolha a profissão no quadro. Alguém pega o volante", "porta" } end
+		if not r.motor then return { "LIGUE O MOTOR", espera or "Depois solte o freio de mão", "volante" } end
+		if espera then return { "ESPEREM A TURMA", espera, nil } end
 		if r.aBordo < r.total then return { "FALTA GENTE: " .. r.aBordo .. " DE " .. r.total, "Buzine duas vezes para chamar", "porta" } end
 		return { "SAIAM PARA A AVENIDA", "Segure o acelerador. A avenida começa logo à frente", "estrada" }
 	end

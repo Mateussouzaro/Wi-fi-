@@ -10,6 +10,8 @@ local Regioes = require(Shared.Regioes)
 local Profissoes = require(Shared.Profissoes)
 local Regra = require(Shared.PartidaRegra)
 local Rota = require(Shared.Rota)
+local Salas = require(Shared.SalasRegra)
+local Textos = require(Shared.Textos)
 local Titulos = require(Shared.Titulos)
 local Viagem = require(Shared.Viagem)
 local M = script.Parent
@@ -21,6 +23,7 @@ local C, T, XP = Config.PARTIDA, Config.TORNADO, Config.XP
 
 X.agora = Relogio.agora
 X.sorte = math.random
+X.teleporte = nil -- Teleporte.criar(): existe quando dá para voltar ao terminal (nunca no Studio)
 
 local estado, remotos, p -- p = estado da partida atual
 local publicado = {}
@@ -149,6 +152,47 @@ function X.nasceEm(j, cf, aBordo)
 	if J.nasce(j, cf, aBordo) and j.plr.Character then X.corpoNovo(j) end
 end
 
+-- a turma que veio de uma sala do terminal (chega em segundos diferentes) e quem pediu para voltar para lá
+local turma, volta = nil, nil
+
+--- Lê a bagagem do teleporte: quem mais foi chamado para esta viagem.
+local function chegouDaSala(plr)
+	local ok, d = pcall(function() return plr:GetJoinData() end)
+	local b = ok and type(d) == "table" and Salas.lerDados(d.TeleportData, Config.MAX_JOGADORES)
+	if not b or not table.find(b.jogadores, plr.UserId) then return end
+	plr:SetAttribute("DaSala", true) -- o aparelho pula a abertura
+	if not turma then
+		turma = { faltam = {}, ate = X.agora() + Config.SALAS.ESPERA_TURMA }
+		for _, uid in ipairs(b.jogadores) do turma.faltam[uid] = true end
+		for _, j in ipairs(J.todos()) do turma.faltam[j.plr.UserId] = nil end
+	end
+	turma.faltam[plr.UserId] = nil
+end
+
+--- Quantos da turma ainda estão a caminho (0 depois do prazo).
+function X.chegando()
+	if not turma or p.fase ~= "rodoviaria" or X.agora() > turma.ate then return 0 end
+	local n = 0
+	for _ in pairs(turma.faltam) do n = n + 1 end
+	return n
+end
+
+--- Leva de volta, juntos, os que pediram quase ao mesmo tempo.
+local function levaAoTerminal()
+	local js = {}
+	for plr in pairs(volta.gente) do table.insert(js, plr) end
+	volta = nil
+	Relogio.solta(function()
+		if X.teleporte.paraTerminal(js, { v = 1, volta = true }) then return end
+		for _, plr in ipairs(js) do X.naoFoi(plr) end
+	end)
+end
+function X.naoFoi(plr)
+	if not J.de(plr) then return end
+	X.evento(plr, { t = "naoFoi" })
+	X.evento(plr, { t = "aviso", texto = Textos.SALAS.falhou })
+end
+
 --- Quando o corpo some por qualquer motivo (reset, queda no vazio), nasce outro perto do ônibus.
 function X.corpoNovo(j)
 	local ch = j.plr.Character
@@ -166,6 +210,8 @@ end
 --- Entrou no servidor. No meio da viagem acorda no banco de trás.
 function X.entra(plr)
 	local j = J.novo(plr)
+	if J.quantos() == 1 and p.fase == "rodoviaria" and not Tempestade.ativa then p.desde = X.agora() end -- o servidor da turma abre vazio
+	chegouDaSala(plr)
 	Salvamento.carrega(plr, function(d)
 		J.att(j, "XP", d.xp)
 		J.att(j, "Viagens", d.viagens)
@@ -193,6 +239,8 @@ function X.sai(plr)
 	X.fechaConta(j, false)
 	J.sai(plr)
 	p.votos[plr], p.denovo[plr], p.boca[plr] = nil, nil, nil
+	if volta then volta.gente[plr] = nil end
+	if X.teleporte then X.teleporte.esquece(plr) end
 	X.dificuldade()
 	Salvamento.sai(plr)
 end
@@ -328,7 +376,7 @@ function X.retrato()
 	return { fase = p.fase, s = e.s, lado = e.lado, parada = q, n = n or 0, textos = q and Regioes.lugar(q, e.lado), via = q and Regioes.LISTA[q.regiao].via, escolha = q and Regioes.escolha(q), opcoes = q and Regioes.opcoes(q), seguinte = q and Viagem.seguinte(n),
 		fim = Viagem.fim() - 60, chegada = Viagem.km(), motorista = Onibus.motorista ~= nil, motor = m:GetAttribute("Motor"), freio = m:GetAttribute("Freio"),
 		estacionado = Onibus.estacionado(), tombado = (m:GetAttribute("Tombado") or 0) ~= 0, preso = m:GetAttribute("Preso"), diesel = e.diesel, autonomia = Onibus.autonomia(), litros = p.conta.litros, precisa = p.conta.precisa,
-		galoes = galoes(), aBordo = aBordo, total = total, fora = fora, portao = p.portao.estado, KM = Config.KM, solo = J.solo }
+		galoes = galoes(), aBordo = aBordo, total = total, fora = fora, portao = p.portao.estado, KM = Config.KM, solo = J.solo, chegando = X.chegando() }
 end
 
 function X.publica()
@@ -383,6 +431,7 @@ end
 function X.passoLento(dt)
 	if not p then return end
 	local agora = X.agora()
+	if volta and agora >= volta.em then levaAoTerminal() end
 	if p.fase == "fim" then
 		local n, total = 0, 0
 		for _, j in ipairs(J.todos()) do
@@ -401,7 +450,7 @@ function X.passoLento(dt)
 	local e = Onibus.e
 	-- partida: motor ligado ou tempo demais na rodoviária
 	if not Tempestade.ativa and r.total > 0 then
-		if r.motor or agora - p.desde > C.SIRENE_SOZINHA then
+		if r.chegando == 0 and (r.motor or agora - p.desde > C.SIRENE_SOZINHA) then
 			Tempestade.liga()
 			X.evento(nil, { t = "sirene" })
 		end
@@ -624,6 +673,13 @@ ACAO.destino = function(j, id)
 	X.evento(nil, { t = "destino", quem = j.plr.DisplayName, id = id, km = Viagem.km() })
 end
 ACAO.denovo = function(j) if p.fase == "fim" then p.denovo[j.plr] = true end end
+--- Voltar ao terminal: quem aperta nos próximos instantes vai junto, para o mesmo servidor.
+ACAO.terminal = function(j)
+	if not X.teleporte then return end
+	volta = volta or { gente = {}, em = X.agora() + Config.SALAS.VOLTA_JUNTO }
+	volta.gente[j.plr] = true
+	X.evento(j.plr, { t = "viajando", texto = "Voltando ao terminal…" })
+end
 X.ACAO = ACAO
 
 --- Todo pedido passa por aqui: existe, não vem em rajada e não derruba o servidor.
@@ -648,6 +704,9 @@ function X.inicia(remotosDoJogo)
 	remotos = remotosDoJogo
 	estado = RS:WaitForChild("Estado")
 	publicado = {}
+	turma, volta = nil, nil
+	att("Terminal", X.teleporte ~= nil)
+	if X.teleporte then X.teleporte.aoFalhar(X.naoFoi) end
 	Interacoes.posicao = J.posicao
 	Interacoes.contexto = function(plr)
 		local j = J.de(plr)

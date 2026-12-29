@@ -1,6 +1,7 @@
 -- GERADO pelo build.py. NÃO EDITAR.
 -- chave = { base, variante, studs }
 return {
+	agua = { "SmoothPlastic", "LB_Agua", 36 },
 	asfalto = { "Asphalt", "LB_Asfalto", 20 },
 	azulejo_branco = { "CeramicTiles", "LB_AzulejoBranco", 5 },
 	azulejo_verde = { "CeramicTiles", "LB_AzulejoVerde", 5 },
@@ -27,6 +28,7 @@ return {
 	ladrilho_banheiro = { "CeramicTiles", "LB_LadrilhoBanheiro", 5 },
 	lajota = { "CeramicTiles", "LB_Lajota", 5 },
 	latao = { "Metal", "LB_Latao", 4 },
+	lavoura = { "Grass", "LB_Lavoura", 10 },
 	linho = { "Fabric", "LB_Linho", 4 },
 	lona = { "Fabric", "LB_Lona", 4 },
 	madeira_pintada = { "Wood", "LB_MadeiraPintada", 4 },
@@ -41,6 +43,7 @@ return {
 	pedra_portuguesa = { "Cobblestone", "LB_PedraPortuguesa", 10 },
 	pintura = { "Metal", "LB_Pintura", 9 },
 	placas = { "SmoothPlastic", "LB_Placas", 10 },
+	placas2 = { "SmoothPlastic", "LB_Placas2", 10 },
 	plastico_bege = { "SmoothPlastic", "LB_PlasticoBege", 4 },
 	poca = { "SmoothPlastic", "LB_Poca", 16 },
 	poeirao = { "SmoothPlastic", "LB_Poeirao", 60 },

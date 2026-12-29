@@ -16,6 +16,24 @@ C.VIAGENS = {
 		{ km = 40, v = 23 }, { km = 55, v = 24 }, { km = 70, v = 25 }, { km = 85, v = 26 }, { km = 95, v = 28 } } },
 }
 
+-- terminal: as salas ----------------------------------------------------------------------------------------------------
+-- Uma plataforma = uma sala = um ônibus. O servidor do terminal recebe mais gente que uma viagem; cada sala viaja para um servidor só dela.
+C.SALAS = {
+	QUANTAS = 8, -- plataformas do terminal (a peça 3D tem oito baias)
+	MAX = C.MAX_JOGADORES,
+	PADRAO = 4, -- tamanho sugerido ao criar
+	CONTAGEM = 5, -- o anfitrião mandou partir
+	CHEIA = 10, -- lotou: sai sozinha depois disto, se ninguém cancelar
+	JA = 3, -- viagem de uma pessoa só
+	TRAVA = 45, -- o Roblox tem este tempo para levar a turma; depois a sala reabre
+	PARADO = 150, -- anfitrião sem mexer em nada com gente esperando: passa a vez
+	AMIGO_VALE = 60, -- segundos que a resposta "são amigos?" do Roblox fica guardada
+	CODIGO_VALE = 150, -- segundos que um código vale na lista que os terminais dividem; quem tem sala aberta renova
+	CODIGO_ESPERA = 1.5, -- entre uma tentativa de código e outra: ninguém varre os números
+	VOLTA_JUNTO = 2.5, -- no fim da viagem, quem escolhe o terminal quase junto volta para o mesmo servidor
+	ESPERA_TURMA = 25, -- no servidor da viagem, quanto se espera por quem ainda está chegando
+}
+
 -- partida -------------------------------------------------------------------------------------------------------------
 C.PARTIDA = {
 	SIRENE_SOZINHA = 120, -- na rodoviária, o tornado começa a andar sozinho depois deste tempo com gente no lugar

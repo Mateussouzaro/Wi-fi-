@@ -66,6 +66,14 @@ T.FIM = {
 	onibus = { "O DEVORADOR LEVOU O ÔNIBUS", "Dizem que ele foi visto três cidades adiante. Ainda buzinando." },
 	todos = { "NINGUÉM FICOU DE PÉ", "O vento venceu desta vez. O ônibus continua lá, esperando motorista." },
 }
+-- por que o terminal recusou (chaves de SalasRegra)
+T.SALAS = {
+	ocupada = "Esta plataforma já tem uma turma", invalido = "Não deu para fazer isso", ja = "Você já está nesta sala", vazia = "Esta sala ainda não foi criada", saiu = "Este ônibus já está de partida",
+	cheia = "Sala cheia", fora = "O anfitrião tirou você desta sala", amigos = "Sala só para amigos do anfitrião. Peça o código", nenhuma = "Você não está em uma sala", dono = "Só o anfitrião da sala faz isso",
+	saindo = "O ônibus está de partida. Cancele para mudar", gente = "Tem mais gente na sala do que isso", codigo = "Ninguém está usando este código agora", espere = "Calma: espere um instante e tente de novo",
+	lotado = "Todas as plataformas estão ocupadas. Entre em uma sala", falhou = "O Roblox não conseguiu levar vocês. Tente de novo", dentro = "Saia da sala primeiro",
+}
+
 T.DEMO = "Fim da demonstração: este é o abrigo provisório do km 10. A estrada até o km 100 vem na próxima etapa."
 
 --- Dica no formato do aparelho. aparelho = "toque" | "teclado" | "controle"

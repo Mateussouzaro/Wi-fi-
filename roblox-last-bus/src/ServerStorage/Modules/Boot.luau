@@ -1,5 +1,7 @@
 -- Boot: liga o servidor do LAST BUS (Story: LASTBUS-BASE). Um passo por vez, cada um protegido: o primeiro erro fica em H.erros e no
 -- atributo ErroServidor, e o resto continua. opts (testes) = { teste = true } não liga laços nem nascimento automático; remotos = os do teste.
+-- Dois modos (Shared/Modo, atributo workspace.Modo): TERMINAL = o lobby com as salas; VIAGEM = a partida de uma turma. Sem teleporte (Studio),
+-- o mesmo servidor começa no terminal e vira a partida quando a primeira sala parte.
 local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Boot = {}
@@ -25,11 +27,21 @@ function Boot.iniciar(opts)
 	end
 	H.seguro = seguro
 	Players.CharacterAutoLoads = false
-	local Partida, Salvamento, Onibus
+	local Partida, Salvamento, Onibus, Terminal
+	local modo
+	local function poeModo(m)
+		modo, H.modo = m, m
+		workspace:SetAttribute("Modo", m)
+	end
 	seguro("remotos", function() H.remotos = opts.remotos or require(RS:WaitForChild("Shared"):WaitForChild("Remotes")).criar(RS) end)
 	seguro("modulos", function()
-		Partida, Salvamento, Onibus = require(M.Partida), require(M.Salvamento), require(M.Onibus)
-		H.Partida = Partida
+		Partida, Salvamento, Onibus, Terminal = require(M.Partida), require(M.Salvamento), require(M.Onibus), require(M.Terminal)
+		H.Partida, H.Terminal = Partida, Terminal
+	end)
+	local estudio = not opts.teste and game:GetService("RunService"):IsStudio()
+	seguro("modo", function()
+		local forcado = opts.modo or (opts.teste and "VIAGEM") or game:GetService("ServerStorage"):GetAttribute("ModoDev")
+		poeModo(require(RS.Shared.Modo).detectar({ privado = game.PrivateServerId, dono = game.PrivateServerOwnerId, forcado = forcado }))
 	end)
 	seguro("ambiente", function() require(M.Ambiente).aplica() end)
 	seguro("dados", function()
@@ -38,16 +50,41 @@ function Boot.iniciar(opts)
 		if ok then Salvamento.loja = loja else warn("[LAST BUS] sem DataStore: o progresso vale só nesta sessão") end
 		game:BindToClose(function() Salvamento.fecha() end)
 	end)
-	seguro("partida", function()
+	local teleporte = opts.teleporte
+	if not teleporte and not opts.teste and not estudio then teleporte = require(M.Teleporte).criar() end
+	local function partida()
+		Partida.teleporte = teleporte
 		Partida.inicia(H.remotos)
 		if opts.teste then Partida.montaTudo = opts.montaTudo end
 		Partida.comeca(opts.semente)
-	end)
+	end
+	--- Sem teleporte: o terminal some e a partida começa aqui, com quem está no servidor.
+	function H.vira()
+		if modo ~= "TERMINAL" then return end
+		local gente = Terminal.desmonta()
+		poeModo("VIAGEM")
+		seguro("partida", partida)
+		for _, plr in ipairs(gente) do
+			if plr.Parent then H.entra(plr) end
+		end
+	end
+	if modo == "TERMINAL" then
+		seguro("terminal", function()
+			if not opts.teste and not estudio then require(M.Codigos).liga() end
+			Terminal.inicia(H.remotos, { teleporte = teleporte or {}, aquiMesmo = not teleporte and H.vira or nil })
+		end)
+	else
+		seguro("partida", partida)
+	end
 
-	H.remotos.Acao.OnServerEvent:Connect(function(plr, nome, a, b) seguro("acao/" .. tostring(nome), Partida.acao, plr, nome, a, b) end)
-	H.remotos.Passo.OnServerEvent:Connect(function(plr, x, z, giro) seguro("passoDentro", Partida.passoDentro, plr, x, z, giro) end)
-	function H.entra(plr) seguro("entra", Partida.entra, plr) end
-	function H.sai(plr) seguro("sai", Partida.sai, plr) end
+	H.remotos.Acao.OnServerEvent:Connect(function(plr, nome, a, b)
+		seguro("acao/" .. tostring(nome), modo == "TERMINAL" and Terminal.acao or Partida.acao, plr, nome, a, b)
+	end)
+	H.remotos.Passo.OnServerEvent:Connect(function(plr, x, z, giro)
+		if modo == "VIAGEM" then seguro("passoDentro", Partida.passoDentro, plr, x, z, giro) end
+	end)
+	function H.entra(plr) seguro("entra", modo == "TERMINAL" and Terminal.entra or Partida.entra, plr) end
+	function H.sai(plr) seguro("sai", modo == "TERMINAL" and Terminal.sai or Partida.sai, plr) end
 	Players.PlayerAdded:Connect(H.entra)
 	Players.PlayerRemoving:Connect(H.sai)
 	for _, plr in ipairs(Players:GetPlayers()) do task.spawn(H.entra, plr) end
@@ -55,6 +92,14 @@ function Boot.iniciar(opts)
 	local a10, a5, aMapa = 0, 0, 0
 	--- Um quadro do servidor.
 	function H.quadro(dt)
+		if modo == "TERMINAL" then
+			a5 = a5 + dt
+			if a5 >= 0.2 then
+				a5 = 0
+				seguro("terminal/passo", Terminal.passo)
+			end
+			return
+		end
 		seguro("onibus/quadro", Onibus.quadro, dt)
 		a10, a5, aMapa = a10 + dt, a5 + dt, aMapa + dt
 		if a10 >= 0.1 then

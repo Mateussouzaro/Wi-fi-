@@ -88,7 +88,9 @@ def lista(peca):
         # friso, moldura e grade são feitos de faces pequenas; parede, laje e o fundo escuro da janela ("liso") ficam
         if mat in MIUDO or mat != "liso" and a < .08 * total and a / len(tri[n]) < 1.5:
             some[n] = a * MIUDO.get(mat, 1)
-    while total > GRANDE and some and len(some) < len(tri):
+    if total > GRANDE and len(some) == len(tri):  # peça grande nunca some inteira: a maior malha fica
+        some.pop(max(A, key=A.get))
+    while total > GRANDE and some:
         parte, culpa = buracos(tri, some)
         if parte <= PERDE:
             break

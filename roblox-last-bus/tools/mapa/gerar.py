@@ -2,6 +2,7 @@
 """gerar.py — encadeia as regiões e grava o mapa inteiro (precisa do kit.json com os pontos).
   src/ReplicatedStorage/Shared/RotaDados.luau    eixo das duas rotas, paradas, regiões e pontos com nome (os dois lados leem)
   src/ServerStorage/Mapas/RegiaoN.luau           peças e lotes de cada região, por trecho de 100 studs (só o servidor)
+  src/ServerStorage/Mapas/Terminal.luau          o terminal das salas (lobby), de terminal.py
 uso: python3 tools/mapa/gerar.py        Story: LASTBUS-CIDADE"""
 import glob
 import importlib
@@ -38,7 +39,7 @@ def separadas(A, B):
     return (d[0], d[-1]) if d else None
 
 
-def pecas(k, M):
+def pecas(fonte, M):
     chaves = sorted({q["k"] for q in M.P})
     ix = {c: i + 1 for i, c in enumerate(chaves)}
     T = {}
@@ -48,7 +49,7 @@ def pecas(k, M):
     for q in M.lotes:
         T.setdefault(math.floor(q["v"] / 100), ([], []))[1].append(f"{{{q['w']}, {n_(q['v'])}, 0.5, {n_(q['u'])}, {giro_(q['g'])}{', 1' if q['t'] == 'liso' else ''}}}")
     lotes = getattr(M, "LOTES", LOTES)
-    o = [f"-- GERADO por tools/mapa/gerar.py (regiao{k}.py). NÃO EDITAR. Story: LASTBUS-CIDADE",
+    o = [f"-- GERADO por tools/mapa/gerar.py ({fonte}.py). NÃO EDITAR. Story: LASTBUS-CIDADE",
          "-- trechos[n] = { p = peças { chave, x, y, z, giro, marca, destino }, l = lotes { largura, x, y, z, giro, 1 = só prédio sem toldo } } com x de 100*n a 100*(n+1)",
          "local M = {}", "M.CHAVES = { " + ", ".join(f'"{c}"' for c in chaves) + " }",
          "M.LOTES = { " + ", ".join(f"[{w}] = {{ " + ", ".join(f'"{c}"' for c in L) + " }" for w, L in lotes.items()) + " }",
@@ -98,10 +99,13 @@ if __name__ == "__main__":
         if int(os.path.basename(f)[6:-5]) > len(R):
             os.remove(f)
     for k, _, M, A, _ in R:
-        t = pecas(k, M)
+        t = pecas(f"regiao{k}", M)
         assert len(t) < 200000, f"região {k}: {len(t)} caracteres (o Studio aceita até 200 mil)"
         open(f"{pasta}/Regiao{k}.luau", "w").write(t)
         print(f"região {k}: {len(M.P)} peças, {len(M.lotes)} lotes, {len(M.pontos)} pontos, km {A[0]['s'] / KM:.2f} a {A.s / KM:.2f}, {len(t) // 1024} KB")
+    M = importlib.import_module("terminal").monta(le_kit())
+    open(f"{pasta}/Terminal.luau", "w").write(pecas("terminal", M))
+    print(f"terminal: {len(M.P)} peças")
     t = estrada(R)
     assert len(t) < 200000
     open(os.path.join(RAIZ, "src/ReplicatedStorage/Shared/RotaDados.luau"), "w").write(t)

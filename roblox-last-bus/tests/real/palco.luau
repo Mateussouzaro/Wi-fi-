@@ -199,6 +199,7 @@ function JOGADOR(id, nome)
 		p.Character.Parent = workspace
 		p.CharacterAdded:Fire(p.Character)
 	end
+	function eu.GetJoinData() return BAGAGEM[id] or {} end
 	local novo = TROCAR(pasta, eu, { "Character" })
 	PASTAS[novo] = pasta
 	table.insert(JOGADORES, novo)
@@ -220,7 +221,7 @@ function PALCO.subir(opts)
 	opts = opts or {}
 	corpo("aquece"):Destroy()
 	require(SHARED.Remotes).criar(RS)
-	H = require(MODS.Boot).iniciar({ teste = true, semente = opts.semente or 7, montaTudo = opts.tudo, remotos = REMOTOS })
+	H = require(MODS.Boot).iniciar({ teste = true, semente = opts.semente or 7, montaTudo = opts.tudo, remotos = REMOTOS, modo = opts.modo, teleporte = opts.teleporte })
 	PALCO.globais()
 	if opts.semPerigos then Perigos.passo = function() end end
 	return H

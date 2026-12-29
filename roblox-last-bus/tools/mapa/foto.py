@@ -1,5 +1,6 @@
 """foto.py — fotografa o mapa montado (Blender): só carrega o que está perto da câmera.
-blender -b --python tools/mapa/foto.py -- saida.png --cam u,v,z --alvo u,v,z [--raio 260] [--lente 24] [--tam 1100x500] [--ceu tarde] [--sem Telha] [--onibus u,v,rumo] [--luzes 1]"""
+blender -b --python tools/mapa/foto.py -- saida.png --cam u,v,z --alvo u,v,z [--raio 260] [--lente 24] [--tam 1100x500] [--ceu tarde] [--sem Telha] [--onibus u,v,rumo] [--luzes 1]
+--terminal 1: o mapa do lobby, com cam e alvo nas coordenadas do modelo (x, y, z) e um ônibus em cada plataforma"""
 import os
 import random
 import sys
@@ -10,7 +11,9 @@ a = sys.argv[sys.argv.index("--") + 1:]
 sys.argv = [sys.argv[0], "--", "x"]
 import previa as V  # noqa: E402
 import kit_base as K  # noqa: E402
-import regiao1 as M1  # noqa: E402
+import base as M1  # noqa: E402
+import gerar  # noqa: E402
+import terminal  # noqa: E402
 
 op = lambda n, d: a[a.index(n) + 1] if n in a else d
 v3 = lambda t: tuple(map(float, t.split(",")))
@@ -30,7 +33,13 @@ class Pontos(dict):
 w, h = map(int, op("--tam", "1100x500").split("x"))
 V.inicia(w, h, int(op("--am", 12)), op("--ceu", "tarde"), float(op("--expo", .6)))
 cam, alvo, raio = v3(op("--cam", "0,-60,14")), v3(op("--alvo", "0,60,8")), float(op("--raio", 240))
-M, A, B = M1.monta(Pontos())
+TERM = op("--terminal", "0") == "1"
+gerar.le_kit = Pontos                                        # pontos do modelador, não do último envio
+if TERM:
+    PARTES = [terminal.monta(Pontos())]
+    cam, alvo = ((*M1.gira(q[0], q[1], terminal.GIRO), q[2]) for q in (cam, alvo))
+else:
+    PARTES = [r[2] for r in gerar.regioes()]
 sem = tuple(op("--sem", "").split(","))
 r = random.Random(int(op("--semente", 3)))
 d = [alvo[0] - cam[0], alvo[1] - cam[1]]
@@ -43,17 +52,18 @@ def visivel(u, v, folga):
 
 
 FORA = tuple(op("--fora", "").split(","))
-for q in M.P:
+for q in (q for M in PARTES for q in M.P):
     f = 340 if q["k"].startswith(("morro", "mercado")) else 120
     if q["k"] not in FORA and visivel(q["u"], q["v"], f + (500 if q["k"].startswith("morro") else 0)):
         V.poe(q["k"], q["u"], q["v"], q["z"], q["g"], sem)
-for q in M.lotes:
-    k = r.choice(M1.LOTES[q["w"]])
+for M, q in ((M, q) for M in PARTES for q in M.lotes):
+    k = r.choice(getattr(M, "LOTES", M1.LOTES)[q["w"]])
     if visivel(q["u"], q["v"], 60):
         V.poe(k, q["u"], q["v"], .5, q["g"])
-if "--onibus" in a:
-    import math
-    u, v, g = v3(op("--onibus", ""))
+OND = [v3(op("--onibus", ""))] if "--onibus" in a else []
+if TERM:                                                     # de frente para o saguão: a frente da peça olha para -y
+    OND = [(*M1.gira(terminal.baia_x(k), 27.2, terminal.GIRO), -(180 + terminal.GIRO)) for k in range(1, 9)]
+for u, v, g in OND:
     for k in ("onibus_casco", "onibus_dentro", "onibus_bancos", "onibus_cabine", "onibus_cozinha", "onibus_bancada", "onibus_enfermaria", "onibus_estoque"):
         V.poe(k, u, v, 0, -g)
     for x in (5.75, -5.75):
@@ -61,7 +71,7 @@ if "--onibus" in a:
             i, j = M1.gira(x, y, -g)
             V.poe("onibus_roda", u + i, v + j, 1.75, -g + (0 if x > 0 else 180))
 if op("--luzes", "0") == "1":
-    for t in M.pontos:
+    for t in (t for M in PARTES for t in M.pontos):
         if "Lampada" in t["n"] and visivel(t["u"], t["v"], 0):
             V.luz("POINT", (t["u"], t["v"], t["z"]), 900, (1, .95, .86))
 V.chao("terra", 5000)

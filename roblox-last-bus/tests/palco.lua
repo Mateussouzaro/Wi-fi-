@@ -108,6 +108,7 @@ function JOGADOR(id, nome)
 		p.Character = corpo(p)
 		p.Character.Parent = workspace
 	end)
+	METODO(novo, "GetJoinData", function() return BAGAGEM[id] or {} end)
 	table.insert(JOGADORES, novo)
 	novo.Parent = P
 	FIRE(P.PlayerAdded, novo)
@@ -129,7 +130,7 @@ function PALCO.subir(opts)
 	METODO(P, "GetPlayers", function() return { table.unpack(JOGADORES) } end)
 	METODO(P, "GetPlayerByUserId", function(_, id) for _, q in ipairs(JOGADORES) do if q.UserId == id then return q end end end)
 	local Boot = require(MODS.Boot)
-	H = Boot.iniciar({ teste = true, semente = opts.semente or 7, montaTudo = opts.tudo })
+	H = Boot.iniciar({ teste = true, semente = opts.semente or 7, montaTudo = opts.tudo, modo = opts.modo, teleporte = opts.teleporte })
 	PALCO.globais()
 	local ev = H.remotos.Evento
 	METODO(ev, "FireClient", function(_, plr, e) table.insert(EVENTOS, { t = AGORA, plr = plr, e = e }) end)
