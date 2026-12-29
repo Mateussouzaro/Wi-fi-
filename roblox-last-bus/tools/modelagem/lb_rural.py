@@ -183,7 +183,8 @@ def aneis_corpo(p, mat, R, seg=14):
 
 
 def boi(p, tom="#EDE6D8", tom2="#5C5650", pasta=True, junto=None):
-    """Zebu (frente para +y): cupim nas costas, barbela, orelha caída. pasta = de cabeça baixa, comendo. junto = pernas em malhas separadas."""
+    """Zebu (frente para +y): cupim nas costas, barbela, orelha caída. pasta = de cabeça baixa, comendo. junto = pernas em malhas separadas.
+    Casco, focinho e chifre têm material próprio: cor pequena no mesmo material seria juntada ao pelo (kit_base.junta_tons)."""
     corpo = [(-3.62, 4.75, .10, .10, .12, 0), (-3.50, 4.60, .62, .62, .70, 0), (-3.05, 4.40, 1.02, 1.00, 1.05, 0), (-2.2, 4.25, 1.26, 1.18, 1.25, 0), (-.9, 4.15, 1.36, 1.18, 1.50, 0),
              (.5, 4.15, 1.33, 1.25, 1.48, 0), (1.25, 4.20, 1.22, 1.62, 1.42, 0), (1.80, 4.25, 1.08, 2.20, 1.42, 0), (2.25, 4.28, .96, 2.02, 1.45, -6), (2.75, 4.34, .82, 1.28, 1.42, -10)]
     if pasta:
@@ -202,20 +203,22 @@ def boi(p, tom="#EDE6D8", tom2="#5C5650", pasta=True, junto=None):
     for i, (x, y) in enumerate(((-.74, 2.05), (.74, 2.05), (-.80, -2.65), (.80, -2.65))):
         with p.como(f"Perna{i + 1}") if junto else p.como(p.parte):
             t = -1 if i > 1 else 1
+            anca = .74 if i > 1 else .60                                                            # a coxa nasce dentro do corpo e só aparece da barriga para baixo
             with p.cor(tom):
-                p.tubo("parede", [(x, y, 4.1), (x, y + .05 * t, 3.0), (x, y + (.16 if i > 1 else -.02), 1.95), (x, y - (.12 if i > 1 else 0), 1.1), (x, y, .42)], .3, 8, raios=[.62, .50, .30, .21, .25])
+                p.tubo("parede", [(x * .55, y + .10 * t, 5.0), (x * .72, y + .08 * t, 4.45), (x * .92, y + .04 * t, 3.55), (x, y + .05 * t, 2.75), (x, y + (.16 if i > 1 else -.02), 1.95), (x, y - (.12 if i > 1 else 0), 1.1), (x, y, .42)],
+                       .3, 9, raios=[.05, anca * .8, anca, .46, .30, .21, .25])
             with p.cor("#2B2826"):
-                p.torno("parede", [(.31, 0), (.27, .46), (0, .46)], (x, y + .03, 0), Z, 8)
+                p.torno("couro", [(.31, 0), (.27, .46), (0, .46)], (x, y + .03, 0), Z, 8)
     with p.cor(tom2):
         with p.em(cab):
-            aneis_corpo(p, "parede", [(1.90, -.17, .36, .285, .345, 0), (2.14, -.19, .35, .26, .31, 0), (2.30, -.21, .22, .16, .19, 0), (2.36, -.21, .02, .02, .02, 0)], 10)
+            aneis_corpo(p, "couro", [(1.90, -.17, .36, .285, .345, 0), (2.14, -.19, .35, .26, .31, 0), (2.30, -.21, .22, .16, .19, 0), (2.36, -.21, .02, .02, .02, 0)], 10)
             for s in (-1, 1):
-                p.torno("parede", [(.10, 0), (.08, .05), (0, .07)], (s * .47, .52, .16), uni(vec(s, .1, .2)), 7)
-        p.macia("parede", -.17, .17, -3.98, -3.64, 1.35, 2.3, .13, 0, 1, leve=True)
+                p.torno("couro", [(.10, 0), (.08, .05), (0, .07)], (s * .47, .52, .16), uni(vec(s, .1, .2)), 7)
+        p.macia("couro", -.17, .17, -3.98, -3.64, 1.35, 2.3, .13, 0, 1, leve=True)
     with p.cor("#B9A77E"):
         with p.em(cab):
             for s in (-1, 1):
-                p.tubo("parede", [(s * .24, -.10, .26), (s * .52, -.22, .62), (s * .66, -.34, 1.10), (s * .58, -.40, 1.58)], .13, 6, raios=[.15, .13, .09, .03])
+                p.tubo("plastico_bege", [(s * .24, -.10, .26), (s * .52, -.22, .62), (s * .66, -.34, 1.10), (s * .58, -.40, 1.58)], .13, 6, raios=[.15, .13, .09, .03])
 
 
 for _n, _a in {"boi_a": ("#EDE6D8", "#5C5650", True), "boi_b": ("#A8653E", "#3A2418", False), "boi_c": ("#D8D2C6", "#4A4541", False)}.items():
@@ -318,3 +321,100 @@ def arvore_seca(p):
             p.macia("couro", x - .45, x + .45, y - .8, y + .7, z, z + 1.7, .4, 0, 2, leve=True)
             p.macia("couro", x - .2, x + .2, y + .3, y + .95, z + 1.5, z + 2.1, .16, 0, 1, leve=True)
     p.solido(-.9, .9, -.9, .9, 0, 14)
+
+
+# ------------------------------------------------------------------------------------------------ morros do vale
+@peca("morro_c", "morro_d")
+def morro_verde(p):
+    """Morro de pasto para fechar o horizonte da roça: 340 de frente, olha para +y. Trilhas de gado, mata no fundo da grota, cafezal em curva de
+    nível e, no morro_d, uma casinha com mangueira. Só a frente existe (como o morro_a)."""
+    c = p.chave[-1] == "c"
+    r = random.Random(29 if c else 53)
+    picos = [(-58, 92, 1.0, 78), (74, 60, .74, 66)] if c else [(18, 78, 1.0, 100), (-112, 50, .62, 56)]
+    grota = -2 if c else -62                                                     # x do fundo da grota, onde a mata desce
+
+    def f(x, y):
+        frente = max(0.0, 1 - ((y + 40) / 122) ** 1.7) if y > -40 else 1.0       # sobe da estrada (y = 82) para o fundo
+        z = sum(h * k * math.exp(-((x - u) / l) ** 2) for u, h, k, l in picos)
+        z *= 1 + .05 * math.sin(x * .07 + y * .05) + .03 * math.sin(x * .19 - y * .11)
+        z -= 9 * math.exp(-((x - grota - .12 * y) / 13) ** 2) * min(1, z / 24)
+        return max(0.0, z * frente * min(1, (170 - abs(x)) / 26))
+
+    xs, ys = np.linspace(-170, 170, 35), np.linspace(82, -40, 13)
+    G = [[(x, y, f(x, y) - .5) for x in xs] for y in ys]
+    # o pasto muda de tom em manchas: o que está seco no alto, o que está verde na baixada
+    tons = ["#B9C98A", "#A9BF7A", "#CDC98F"]
+    for t, tom in enumerate(tons):
+        with p.cor(tom):
+            for i in range(len(ys) - 1):
+                for j in range(len(xs) - 1):
+                    a = .5 * (G[i][j][2] + G[i + 1][j + 1][2])
+                    m = 2 if a > 46 + 9 * math.sin(xs[j] * .05) else (1 if a < 15 + 6 * math.sin(xs[j] * .09 + 1) else 0)
+                    if m == t:
+                        q = [G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]]
+                        if max(z[2] for z in q) > -.45:
+                            vira(p, "capim", q, vec(0, .5, 1), uv=[(x / 40, y / 40) for x, y, _ in q])
+
+    def chao(x, y, s=0.0):
+        return vec(x, y, f(x, y) - .5 + s)
+
+    # trilhas de gado: riscos claros em curva de nível
+    with p.cor("#B98F63"):
+        for alvo in (16, 27, 38):
+            P = []
+            for x in np.linspace(-150, 150, 38):
+                y = next((y for y in np.linspace(80, -36, 80) if f(x, y) >= alvo + 1.6 * math.sin(x * .06 + alvo)), None)
+                P.append(None if y is None else (x, y))
+            for a, b in zip(P, P[1:]):
+                if a and b and abs(a[1] - b[1]) < 9:
+                    vira(p, "terra", [chao(a[0], a[1] + .7, .35), chao(b[0], b[1] + .7, .35), chao(b[0], b[1] - .7, .35), chao(a[0], a[1] - .7, .35)], vec(0, .5, 1))
+    # cafezal: moitas em fileiras que acompanham o morro
+    x0 = 40 if c else 60
+    with p.como("Folhas"):
+        for n, alvo in enumerate((9, 14, 19, 24, 29)):
+            for k in range(13):
+                x = x0 + 6.2 * k + 2 * (n % 2)
+                y = next((y for y in np.linspace(80, -36, 90) if f(x, y) >= alvo), None)
+                if y is not None:
+                    q = chao(x, y, 1.6)
+                    ramo(p, q, 3.0, 1, vec(p.r.uniform(-.2, .2), .8, .55), "#BFD3A2")
+        # mata da grota, do alto até a baixada
+        for y in np.linspace(70, -34, 17):
+            larga = 5 + 9 * max(0, (y + 20) / 90) + 3 * math.sin(y * .21)          # estreita no alto, abre na baixada
+            for l in (-1, 1):
+                x, yy, R = grota + .12 * y + l * p.r.uniform(.25, 1) * larga, y + p.r.uniform(-3, 3), p.r.uniform(4.6, 7.6)
+                if f(x, yy) > 1.2:
+                    copa(p, tuple(chao(x, yy, R * .8)), R, 6, 1, R * .82, .85, p.r.choice(["#B4C894", "#C6D6A6", "#A8BE88"]))
+        # árvores soltas no pasto e na crista
+        for _ in range(17):
+            x, y = r.uniform(-150, 150), r.uniform(-34, 62)
+            if f(x, y) > 5 and abs(x - grota) > 16:
+                R = p.r.uniform(4.2, 6.4)
+                copa(p, tuple(chao(x, y, R * 1.15)), R, 6, 0, R * .88, .8, p.r.choice(["#D8E4BC", "#C6D6A6", "#E0EAC6"]))
+    # cupins e gado: pintas que dão escala
+    with p.cor("#9A5B3A"):
+        for _ in range(14):
+            x, y = r.uniform(-140, 140), r.uniform(-20, 66)
+            if f(x, y) > 3:
+                p.torno("terra", [(1.5, -.4), (1.3, 1.6), (0, 3.2)], tuple(chao(x, y)), Z, 5)
+    with p.cor("#EDE6D8"):
+        for _ in range(9):
+            x, y = r.uniform(-130, 130), r.uniform(0, 66)
+            if 3 < f(x, y) < 34 and abs(x - grota) > 14:
+                with p.em(mov(*chao(x, y)), rot(Z, r.uniform(0, 360))):
+                    bx(p, "liso", -.75, .75, -2.2, 1.8, 1.6, 3.6, "z-")
+                    bx(p, "liso", -.4, .4, 1.8, 3.0, 2.8, 4.0, "y- z-")
+                    bx(p, "liso", -.6, .6, -2, 1.6, .0, 1.6, "z- z+")
+    if not c:
+        # casinha caiada com varanda e mangueira, no ombro do morro
+        q = chao(-104, 26)
+        with p.em(mov(*q), rot(Z, 12)):
+            with p.cor("#EFE7D6"):
+                bx(p, "parede", -9, 9, -6, 6, -4, 8, "z- z+ y-")
+            telhado(p, -9, 9, -6, 6, 8, 5, "telha", "#C06A48", 1.6, "x", "Fixo", "parede", "#EFE7D6")
+            with p.cor("#2B5F86"):
+                for x in (-5.4, 5.4):
+                    vira(p, "madeira_pintada", [(x - 1.3, 6.04, 3), (x + 1.3, 6.04, 3), (x + 1.3, 6.04, 6), (x - 1.3, 6.04, 6)], Y)
+                vira(p, "madeira_pintada", [(-1.4, 6.04, 0), (1.4, 6.04, 0), (1.4, 6.04, 6.2), (-1.4, 6.04, 6.2)], Y)
+        with p.como("Folhas"):
+            copa(p, tuple(chao(-122, 22, 9)), 8, 12, 0, 6.4, .85, "#C6D6A6")

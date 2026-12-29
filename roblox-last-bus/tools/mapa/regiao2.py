@@ -247,7 +247,8 @@ def monta(kit_pontos, s0=0.0, v0=0.0):
         v = v0 + 200 + 330 * k
         for l in (-1, 1):
             u = 610 + 90 * math.sin(k * 1.7 + l) + (60 if (k + (l > 0)) % 3 == 0 else 0)
-            M.poe("morro_a" if (k + (l > 0)) % 2 else "morro_b", l * u, v, -.4, 90 * l)
+            par = "ab" if k < 3 else "cd"                                       # os últimos morros da cidade; depois, só pasto, café e mata
+            M.poe("morro_" + par[(k + (l < 0)) % 2], l * u, v, -.4, 90 * l)
             if k % 2 == (l > 0):
                 M.poe("serra", l * 1150, v + 120, -2, 90 * l)
         k += 1

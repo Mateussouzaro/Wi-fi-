@@ -600,6 +600,21 @@
   "laco": false,
   "uso": "sininho da bomba: tanque abastecido"
  },
+ "sino_igreja": {
+  "ids": [
+   9113804436
+  ],
+  "vols": [
+   1.479
+  ],
+  "alcance": 520,
+  "laco": true,
+  "uso": "o sino da capela tocando sozinho com o vento do Devorador",
+  "regiao": [
+   0.0,
+   16.4585
+  ]
+ },
  "manivela": {
   "ids": [
    9120578289

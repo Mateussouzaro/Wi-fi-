@@ -76,14 +76,22 @@ local function nascer(m, molde)
 		local j = Regra.jeito(m.h.n, i)
 		local piv, l = c:GetPivot(), {}
 		local tom = TONS[1 + math.floor(j.cor * #TONS) % #TONS]
+		local quadris = {} -- a perna gira pelo quadril: é a malha do pelo que diz onde ele fica, e o casco acompanha
+		for _, p in ipairs(c:GetChildren()) do
+			local perna = p:IsA("BasePart") and string.match(p.Name, "^Perna(%d)__parede")
+			if perna then
+				local cf = piv:ToObjectSpace(p.CFrame)
+				quadris[tonumber(perna)] = CFrame.new(cf.Position.X, cf.Position.Y + p.Size.Y / 2 - 0.7, cf.Position.Z)
+			end
+		end
 		for _, p in ipairs(c:GetChildren()) do
 			if p:IsA("BasePart") then
-				p.Color = tom
+				if string.find(p.Name, "__parede") then p.Color = tom end -- casco, focinho e chifre guardam a cor deles
 				local cf = piv:ToObjectSpace(p.CFrame)
 				local perna = tonumber(string.match(p.Name, "^Perna(%d)"))
 				local q = { p = p, cf = cf }
-				if perna then
-					local quadril = CFrame.new(cf.Position.X, cf.Position.Y + p.Size.Y / 2 - 0.3, cf.Position.Z)
+				local quadril = perna and quadris[perna]
+				if quadril then
 					q.quadril, q.resto, q.fase = quadril, quadril:ToObjectSpace(cf), (perna == 1 or perna == 4) and 0 or math.pi
 				end
 				table.insert(l, q)

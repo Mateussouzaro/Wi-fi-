@@ -119,6 +119,28 @@ h.te = MOCK_TIME
 Perigos.publicaBoiada(h)
 ANDAR(4)
 check(maiorErro() < 0.05 and corpos() == Regra.quantos(h.n), "andando, continuam juntos")
+-- casco preso na perna, e só o pelo muda de cor de um boi para outro
+local molde = game.ReplicatedStorage:FindFirstChild("Efeitos"):FindFirstChild("boi_solto")
+local solto, pintado, cascos = 0, 0, 0
+for i = 1, Regra.quantos(h.n) do
+	local b = pasta:FindFirstChild("Boi" .. i)
+	for _, c in ipairs(b:GetChildren()) do
+		local k, mat = c.Name:match("^Perna(%d)__(%a+)")
+		local modelo = molde:FindFirstChild(c.Name)
+		if mat and mat ~= "parede" then
+			cascos = cascos + 1
+			for _, o in ipairs(b:GetChildren()) do
+				if o.Name:match("^Perna" .. k .. "__parede") then
+					local agora, era = o.CFrame:PointToObjectSpace(c.Position), molde:FindFirstChild(o.Name).CFrame:PointToObjectSpace(modelo.Position)
+					if (agora - era).Magnitude > 0.05 then solto = solto + 1 end
+				end
+			end
+		end
+		if not c.Name:find("__parede") and c:IsA("MeshPart") and c.Color ~= modelo.Color then pintado = pintado + 1 end
+	end
+end
+check(cascos == 4 * Regra.quantos(h.n) and solto == 0, cascos .. " cascos, " .. solto .. " fora da perna")
+check(pintado == 0, "casco, focinho e chifre guardam a cor deles: " .. pintado)
 -- a direção automática enxerga os bois na frente
 POE(h.s - 60, "A")
 h.te = MOCK_TIME - 5

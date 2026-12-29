@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fotos do LAST BUS tiradas pelo motor do Roblox, a partir do jogo rodando no simulador (Story: LASTBUS-FOTO).
-#   foto.sh despeja [jogo|passeio|devorador|terminal]   grava as cenas em $FOTO_TRAB/cenas (tudo, em paralelo, se não disser qual)
+#   foto.sh despeja [jogo|passeio|devorador|terminal|roca]   grava as cenas em $FOTO_TRAB/cenas (tudo, em paralelo, se não disser qual)
 #   foto.sh tira cena...                        manda as cenas e baixa c-<cena>.png (MAX=peças, OPC="--longe 2600" passam para cena.py)
 #   foto.sh folha saida.jpg colunas cena...     junta as fotos numa folha
 #   foto.sh avesso [regex das cenas]            faces do avesso que o jogador veria (precisa de BLENDER=caminho do blender)
@@ -14,6 +14,7 @@ despeja)
   [[ -z $1 || $1 == passeio ]] && split -n l/2 $F/pontos.txt "$FOTO_TRAB/pontos_" && for l in "$FOTO_TRAB"/pontos_a?; do roda $F/passeio.lua "$C" "$l" >"$l.log" & done
   [[ -z $1 || $1 == devorador ]] && roda $F/devorador.lua "$C" >"$FOTO_TRAB/d2.txt" &
   [[ -z $1 || $1 == terminal ]] && roda $F/terminal.lua "$C" >"$FOTO_TRAB/d3.txt" &
+  [[ -z $1 || $1 == roca ]] && for l in 1 2; do roda $F/roca.lua "$C" $l >"$FOTO_TRAB/d$((l + 3)).txt" & done
   wait; cat "$FOTO_TRAB"/d?.txt "$FOTO_TRAB"/pontos_a?.log 2>/dev/null | grep -v "^cena"; ls "$C" | wc -l ;;
 tira)
   python3 -I $F/cena.py "$(ls "$FOTO_TRAB"/cenas/*.txt | head -1)" "$FOTO_TRAB/x.rbxmx" --max 1 >/dev/null   # refaz o molde do kit uma vez só

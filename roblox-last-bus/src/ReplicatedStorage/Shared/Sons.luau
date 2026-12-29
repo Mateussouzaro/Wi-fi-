@@ -264,6 +264,13 @@ return {
 		alcance = 60,
 		laco = false,
 	},
+	sino_igreja = {
+		ids = { 9113804436 },
+		vols = { 1.479 },
+		alcance = 520,
+		laco = true,
+		regiao = { 0, 16.4585 },
+	},
 	manivela = {
 		ids = { 9120578289 },
 		vols = { 0.955 },

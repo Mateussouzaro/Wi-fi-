@@ -60,6 +60,7 @@ SONS = {
     "apagao": ([9117871125, 9117873165], -11, 0, 0, "a luz caindo na avenida"),
     "bomba": ([9114557897], -20, 70, L, "bomba de diesel puxando", (1, 5)),
     "sino": ([9113649171], -17, 60, 0, "sininho da bomba: tanque abastecido"),
+    "sino_igreja": ([9113804436], -17, 520, L, "o sino da capela tocando sozinho com o vento do Devorador", (0, 16.4)),
     "manivela": ([9120578289], -18, 80, L, "manivela do tambor"),
     "despeja": ([9117643084, 9117644077], -19, 45, L, "galão sendo despejado"),
     "chave": ([9118046771, 9118048125], -24, 55, L, "chave de catraca no motor ou na roda"),
