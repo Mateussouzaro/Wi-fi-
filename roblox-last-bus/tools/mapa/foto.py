@@ -1,5 +1,5 @@
 """foto.py — fotografa o mapa montado (Blender): só carrega o que está perto da câmera.
-blender -b --python tools/mapa/foto.py -- saida.png --cam u,v,z --alvo u,v,z [--raio 260] [--lente 24] [--tam 1100x500] [--ceu tarde] [--sem Telha] [--onibus u,v,rumo] [--luzes 1]
+blender -b --python tools/mapa/foto.py -- saida.png --cam u,v,z --alvo u,v,z [--raio 260] [--lente 24] [--tam 1100x500] [--ceu tarde] [--sem Telha] [--onibus u,v,rumo] [--luzes 1] [--chao terra|capim] [--destino longa]
 --terminal 1: o mapa do lobby, com cam e alvo nas coordenadas do modelo (x, y, z) e um ônibus em cada plataforma"""
 import os
 import random
@@ -52,14 +52,15 @@ def visivel(u, v, folga):
 
 
 FORA = tuple(op("--fora", "").split(","))
-for q in (q for M in PARTES for q in M.P):
+DESTINO = op("--destino", "longa")
+for q in (q for M in PARTES for q in M.P if q["so"] in ("", DESTINO)):
     f = 340 if q["k"].startswith(("morro", "mercado")) else 120
     if q["k"] not in FORA and visivel(q["u"], q["v"], f + (500 if q["k"].startswith("morro") else 0)):
         V.poe(q["k"], q["u"], q["v"], q["z"], q["g"], sem)
 for M, q in ((M, q) for M in PARTES for q in M.lotes):
-    k = r.choice(getattr(M, "LOTES", M1.LOTES)[q["w"]])
+    k = (random.Random(q["b"] * 31 + int(op("--semente", 3))) if q.get("b") else r).choice(getattr(M, "LOTES", M1.LOTES)[q["w"]])
     if visivel(q["u"], q["v"], 60):
-        V.poe(k, q["u"], q["v"], .5, q["g"])
+        V.poe(k, q["u"], q["v"], getattr(M, "ALTURA_LOTE", .5), q["g"])
 OND = [v3(op("--onibus", ""))] if "--onibus" in a else []
 if TERM:                                                     # de frente para o saguão: a frente da peça olha para -y
     OND = [(*M1.gira(terminal.baia_x(k), 27.2, terminal.GIRO), -(180 + terminal.GIRO)) for k in range(1, 9)]
@@ -74,7 +75,7 @@ if op("--luzes", "0") == "1":
     for t in (t for M in PARTES for t in M.pontos):
         if "Lampada" in t["n"] and visivel(t["u"], t["v"], 0):
             V.luz("POINT", (t["u"], t["v"], t["z"]), 900, (1, .95, .86))
-V.chao("terra", 5000)
+V.chao(op("--chao", "terra"), 5000)
 V.camera(cam, alvo, float(op("--lente", 24)))
 V.S.render.filepath = os.path.abspath(a[0])
 V.bpy.ops.render.render(write_still=True)

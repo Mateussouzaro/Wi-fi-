@@ -47,10 +47,11 @@ def pecas(fonte, M):
         fim = (f', "{q["m"]}"' if q["m"] or q["so"] else "") + (f', "{q["so"]}"' if q["so"] else "")
         T.setdefault(math.floor(q["v"] / 100), ([], []))[0].append(f"{{{ix[q['k']]}, {pos(q)}{fim}}}")
     for q in M.lotes:
-        T.setdefault(math.floor(q["v"] / 100), ([], []))[1].append(f"{{{q['w']}, {n_(q['v'])}, 0.5, {n_(q['u'])}, {giro_(q['g'])}{', 1' if q['t'] == 'liso' else ''}}}")
+        fim = f", 0, {q['b']}" if q.get("b") else ", 1" if q["t"] == "liso" else ""
+        T.setdefault(math.floor(q["v"] / 100), ([], []))[1].append(f"{{{q['w']}, {n_(q['v'])}, {n_(getattr(M, 'ALTURA_LOTE', .5))}, {n_(q['u'])}, {giro_(q['g'])}{fim}}}")
     lotes = getattr(M, "LOTES", LOTES)
     o = [f"-- GERADO por tools/mapa/gerar.py ({fonte}.py). NÃO EDITAR. Story: LASTBUS-CIDADE",
-         "-- trechos[n] = { p = peças { chave, x, y, z, giro, marca, destino }, l = lotes { largura, x, y, z, giro, 1 = só prédio sem toldo } } com x de 100*n a 100*(n+1)",
+         "-- trechos[n] = { p = peças { chave, x, y, z, giro, marca, destino }, l = lotes { largura, x, y, z, giro, 1 = só prédio sem toldo, bloco = lotes de mesmo número saem iguais } } com x de 100*n a 100*(n+1)",
          "local M = {}", "M.CHAVES = { " + ", ".join(f'"{c}"' for c in chaves) + " }",
          "M.LOTES = { " + ", ".join(f"[{w}] = {{ " + ", ".join(f'"{c}"' for c in L) + " }" for w, L in lotes.items()) + " }",
          "M.LISOS = { " + ", ".join(f"[{w}] = {{ " + ", ".join(f'"{c}"' for c in L if c not in TOLDO) + " }" for w, L in lotes.items()) + " }", "M.trechos = {"]

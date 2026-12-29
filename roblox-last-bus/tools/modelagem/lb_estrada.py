@@ -180,3 +180,59 @@ def rur_ponte(p):
                 B = [(x0, meio[k] + t * larg[k]), (x1, meio[k + 1] + t * larg[k + 1])]
                 vira(p, "terra", [(B[0][0], B[0][1] - t * 1.2, .06), (B[1][0], B[1][1] - t * 1.2, .06), (B[1][0], B[1][1] + t * 1.6, .55), (B[0][0], B[0][1] + t * 1.6, .55)], (0, -t, 1))
                 vira(p, "capim", [(B[0][0], B[0][1] + t * 1.6, .55), (B[1][0], B[1][1] + t * 1.6, .55), (B[1][0], B[1][1] + t * 5.4, .0), (B[0][0], B[0][1] + t * 5.4, .0)], (0, t, 2))
+
+
+# ------------------------------------------------------------------------------------------------ beira das curvas e do trevo (mesma posição da peça de rua)
+def beira_eixo(p, f, L, lado, sem=None, denso=1.0):
+    """Cerca de arame a 39,5 do eixo, capim alto e moitas entre ela e a pista, seguindo um eixo curvo."""
+    import lb_rural as RU
+    r = p.r
+    pos = lambda s, u: pt(f, s, u, 0)
+    a, b = pos(0, lado * 39.5), pos(L, lado * 39.5)
+    comp = sum(math.dist(pos(L * k / 20, lado * 39.5), pos(L * (k + 1) / 20, lado * 39.5)) for k in range(20))
+    n = max(2, int(round(comp / 8.4)))
+    P = [pos(L * k / n, lado * 39.5) for k in range(n + 1)]
+    for k, (x, y, _) in enumerate(P[:-1]):
+        RU.mourao(p, x, y, r.uniform(4.6, 5.3), r.uniform(.26, .36), r.uniform(0, .3))
+    with p.cor("#6E6A63"):
+        for (x0, y0, _), (x1, y1, _) in zip(P[:-1], P[1:]):
+            for z in np.linspace(1.1, 4.3, 4):
+                p.tubo("ferro", [(x0, y0, z), ((x0 + x1) / 2, (y0 + y1) / 2, z - .10), (x1, y1, z)], .045, 3, False)
+            c = math.hypot(x1 - x0, y1 - y0)
+            p.solido((x0 + x1) / 2 - c / 2, (x0 + x1) / 2 + c / 2, (y0 + y1) / 2 - .3, (y0 + y1) / 2 + .3, 0, 4.6, math.degrees(math.atan2(y1 - y0, x1 - x0)))
+    m = int(comp / 4.6 * denso)
+    for k in range(m):
+        s = L * ((k * .618 + .11) % 1)
+        perto = r.random() < .30
+        x, y, _ = pos(s, lado * (r.uniform(30.2, 33.0) if perto else r.uniform(35.2, 41.0)))
+        RU.tufo(p, x, y, r.uniform(2.2, 3.6) * (.62 if perto else 1), r.uniform(3.2, 6.2) * (.55 if perto else 1))
+    for k in range(max(1, int(comp / 45))):
+        x, y, _ = pos(L * r.uniform(.1, .9), lado * 37.0)
+        RU.moita(p, x, y, 0, r.uniform(1.8, 2.4), k % 2, 6)
+
+
+@peca("rur_curva_beira")
+def rur_curva_beira(p):
+    """Cerca e capim dos dois lados da curva rural."""
+    L = RAIO * math.radians(ANG)
+    f = eixo_arco(RAIO)
+    beira_eixo(p, f, L, -1), beira_eixo(p, f, L, 1)
+
+
+@peca("rur_trevo_beira")
+def rur_trevo_beira(p):
+    """Cerca e capim por fora dos dois braços do trevo (155 de comprimento), e o canteiro que nasce entre eles."""
+    import lb_rural as RU
+    L = RAIO * math.radians(ANG)
+    for lado in (-1, 1):
+        g = eixo_arco(RAIO, lado)
+        def f(s, g=g):
+            if s <= L:
+                return g(s)
+            x, y, h = g(L)
+            return x + (s - L) * math.sin(h), y + (s - L) * math.cos(h), h
+        beira_eixo(p, f, L + 40, lado)
+    for k in range(9):
+        y = 133 + 5.2 * k
+        RU.tufo(p, p.r.uniform(-1, 1) * (y - 126) * .30, y, p.r.uniform(2.0, 3.2), p.r.uniform(2.6, 4.8))
+    RU.moita(p, 0, 150, 0, 2.6, 0, 8), RU.moita(p, -4, 163, 0, 2.2, 1, 7), RU.moita(p, 6, 168, 0, 2.4, 0, 7)

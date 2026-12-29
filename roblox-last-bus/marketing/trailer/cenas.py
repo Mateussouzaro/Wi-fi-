@@ -605,6 +605,8 @@ if __name__ == "__main__":
     print(f"PLANO {nome}: montado em {time.time() - t0:.1f} s, {N} quadros, {len(P.MOVEIS)} coisas se mexem", flush=True)
     for i in range(N):
         faz = i in so if so else a <= i < b and i % passo == 0
+        if faz and "--falta" in ARGS and os.path.exists(f"{saida}/q{i:04d}.exr") and os.path.exists(f"{saida}/m{i:04d}.json"):
+            continue                                   # retomada: só o que ainda não existe
         if not faz and ("--sem-m" in ARGS):
             continue
         t1 = time.time()

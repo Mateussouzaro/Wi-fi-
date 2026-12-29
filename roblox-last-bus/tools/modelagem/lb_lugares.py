@@ -583,9 +583,9 @@ def oficina(p):
 
 
 # ------------------------------------------------------------------------------------------------ abrigo
-@peca("abrigo")
-def abrigo(p):
-    """Abrigo provisório do km 10: túnel no morro com portão de aço. Peça de rua: entra em y = 0 e corre para +y; o portão fica em y = 60."""
+def tunel(p, nome="abrigo", saida=False):
+    """Túnel no morro com portão de aço. Peça de rua: entra em y = 0 e corre para +y; o portão fica em y = 60. nome = placa do portal;
+    saida = o fundo é outro portal, aberto para a estrada seguinte (y = 236); sem ela, o fundo é a segunda comporta em obras."""
     YP, YF, W, HT = 60.0, 236.0, 27.0, 24.0
     p.chao("asfalto", -28, 28, 0, YP, ZA)
     for s in (-1, 1):
@@ -604,6 +604,10 @@ def abrigo(p):
     f = lambda x, y: 58 * math.exp(-((x) / 92) ** 4) * min(1, max(0, (y - YP + 4) / 34)) ** .8 * (1 + .10 * math.sin(x * .07) + .07 * math.sin(y * .05 + x * .03)) + 1.5 * math.sin(x * .13 + y * .09)
     xs = [-190, -160, -130, -105, -85, -66, -50, -38, -28, -14, 0, 14, 28, 38, 50, 66, 85, 105, 130, 160, 190]
     ys = [YP - 12, YP - 2, YP + 3, YP + 12, YP + 24, YP + 44, YP + 80, YP + 130, YF + 20]
+    if saida:
+        f0 = f
+        f = lambda x, y: (f0(x, y) - 1.5 * math.sin(x * .13 + y * .09)) * min(1, max(0, (YF + 4 - y) / 34)) ** .8 + 1.5 * math.sin(x * .13 + y * .09)
+        ys = ys[:7] + [YF - 60, YF - 34, YF - 14, YF - 3, YF + 2, YF + 12]
     G = []
     for y in ys:
         l = []
@@ -611,7 +615,9 @@ def abrigo(p):
             z = max(-.3, f(x, y))
             if abs(x) <= 50 and y <= YP + 3:
                 z = -.3 if abs(x) < 28.1 or y < YP else HT + 12
-            if abs(x) <= 38 and y > YP:
+            if saida and abs(x) <= 50 and y >= YF - 3:
+                z = -.3 if abs(x) < 28.1 or y > YF else HT + 12
+            if abs(x) <= 38 and y > YP and not (saida and y > YF - 3.5):
                 z = max(z, HT + 11)
             l.append((x, y, z))
         G.append(l)
@@ -620,7 +626,7 @@ def abrigo(p):
         ax, bx_ = 0, len(xs)
         for i in range(len(ys) - 1):
             for j in range(len(xs) - 1):
-                if ys[i] < YP + 3 and abs(xs[j] + xs[j + 1]) / 2 < 50:
+                if (ys[i] < YP + 3 or saida and ys[i + 1] > YF - 3) and abs(xs[j] + xs[j + 1]) / 2 < 50:
                     continue
                 Q = [G[i, j], G[i, j + 1], G[i + 1, j + 1], G[i + 1, j]]
                 st = 16.0
@@ -645,7 +651,7 @@ def abrigo(p):
                 bx(p, "concreto", x - 1.2, x + 1.2, .4, 1.8, 0, 39, "y- z-", .10)
     with p.em(mov(0, YP, 0), rot(Z, 180)):
         with p.como("Placa"):
-            placa_f(p, "abrigo", 0, 1.2, 32.4, 48, esp=.5)
+            placa_f(p, nome, 0, 1.2, 32.4, 48, esp=.5)
             for s in (-1, 1):
                 a, b = sorted((s * (W + .2), s * (W + 2.2)))
                 for k in range(3):
@@ -688,12 +694,53 @@ def abrigo(p):
             y = L0 + 3 + (L1 - L0 - 6) * k / n
             bx(p, "concreto", -W + 7, W - 7, y - .9, y + .9, HT - 1.0, HT, "z+")
     p.solido(-W, W, YP, YF, HT, HT + 2)
-    p.solido(-W, W, YF, YF + 2, 0, HT)
+    if not saida:
+        p.solido(-W, W, YF, YF + 2, 0, HT)
     for k in range(n):
         y = L0 + 3 + (L1 - L0 - 6) * (k + .5) / n
         for s in (-1, 1):
             lampada(p, s * 12, y, HT, 7, "y", tom="#FFE2B0")
-    # fundo: segunda comporta em obras
+    if saida:
+        boca_de_saida(p, YF, W, HT, nome)
+    else:
+        fundo_de_tunel(p, YF, W, HT)
+    for n_, x, y, z, g in (("Portao", 0, YP + 2, 0, 0), ("Parada", 0, 150, 0, 0), ("Gente", -20, 128, 0, 90), ("Gente", -21, 152, 0, 90), ("Gente", 20, 140, 0, -90), ("Gente", 21, 172, 0, -90), ("Chegada", 14, 160, 0, 0),
+                           ("Maca", 21, 184, 0, 90), ("Caixas", -21, 184, 0, 90), ("Caixas", -21, 192, 0, 90), ("Mesa", 19, 200, 0, 0), ("Gerador", -20, 206, 0, 90), ("Banco", -23.4, 140, 0, -90), ("Banco", 23.4, 156, 0, 90),
+                           ("Medicao", 0, YP + 24, 0, 0)):
+        p.ponto(n_, x, y, z, g)
+
+
+def boca_de_saida(p, YF, W, HT, nome):
+    """Portal do outro lado do túnel: a mesma testa de concreto virada para +y, com a rua de terra já começando."""
+    with p.cor("#E2DED2"):
+        with p.em(mov(0, YF, 0), rot(Z, 180)):
+            p.placa("concreto", -54, 54, 0, 40, 0, [(-W, W, 0, HT)])
+        with p.em(mov(0, YF, 0)):
+            p.placa("concreto", -54, 54, 0, 40, .4, [(-W, W, 0, HT)])
+            for a, b, c, d in ((-W - 2.4, -W, 0, HT + 2.4), (W, W + 2.4, 0, HT + 2.4), (-W, W, HT, HT + 2.4)):
+                bx(p, "concreto", a, b, .4, 2.2, c, d, "y-" if c else "y- z-", .12)
+            for s in (-1, 1):
+                vira(p, "concreto", [(s * W, 0, 0), (s * W, .4, 0), (s * W, .4, HT), (s * W, 0, HT)], (-s, 0, 0))
+            vira(p, "concreto", [(-W, 0, HT), (W, 0, HT), (W, .4, HT), (-W, .4, HT)], -Z)
+            bx(p, "concreto", -55, 55, -.4, 2.4, 40, 41.4, "", .12)
+            for x in (-52, -42, 42, 52):
+                bx(p, "concreto", x - 1.2, x + 1.2, .4, 1.8, 0, 39, "y- z-", .10)
+            p.solido(-54, -W, -3, 0, 0, 40)
+            p.solido(W, 54, -3, 0, 0, 40)
+            p.solido(-W, W, -3, 0, HT, 40)
+    with p.em(mov(0, YF, 0)):
+        with p.como("Placa"):
+            placa_f(p, nome, 0, 1.2, 32.4, 48, esp=.5)
+        for x in (-34, 34):
+            with p.cor("#33383A"):
+                bx(p, "metal_pintado", x - 1, x + 1, .4, 1.4, 25.4, 27.4, "y-", .08)
+            with p.como("LuzAlerta"), p.cor("#FF8A2A"):
+                p.torno("luz", [(.7, 0), (.66, .5), (.3, .85), (0, .9)], (x, 1.4, 26.4), Y, 12)
+            p.ponto("Alerta", x, 3.4, 26.4)
+
+
+def fundo_de_tunel(p, YF, W, HT):
+    """Segunda comporta em obras: o túnel acaba aqui."""
     with p.em(mov(0, YF, 0), rot(Z, 180)):
         with p.cor("#CFCABD"):
             p.placa("concreto", -W, W, 0, HT, 0)
@@ -707,10 +754,26 @@ def abrigo(p):
             placa_f(p, "via_abrigo", 0, 1.5, 12.0, 17, esp=.2)
             for x in (-8, 8):
                 fita(p, "faixa_zebra", x - 6, x + 6, 1.35, 3.4, 1.5)
-    for n_, x, y, z, g in (("Portao", 0, YP + 2, 0, 0), ("Parada", 0, 150, 0, 0), ("Gente", -20, 128, 0, 90), ("Gente", -21, 152, 0, 90), ("Gente", 20, 140, 0, -90), ("Gente", 21, 172, 0, -90), ("Chegada", 14, 160, 0, 0),
-                           ("Maca", 21, 184, 0, 90), ("Caixas", -21, 184, 0, 90), ("Caixas", -21, 192, 0, 90), ("Mesa", 19, 200, 0, 0), ("Gerador", -20, 206, 0, 90), ("Banco", -23.4, 140, 0, -90), ("Banco", 23.4, 156, 0, 90),
-                           ("Medicao", 0, YP + 24, 0, 0)):
-        p.ponto(n_, x, y, z, g)
+
+
+@peca("abrigo")
+def abrigo(p):
+    """Abrigo provisório do km 10: fim da viagem curta."""
+    tunel(p)
+
+
+@peca("tunel10")
+def tunel10(p):
+    """O mesmo túnel na viagem longa: passagem com portão, bancada e lugar para descansar. Não termina: a estrada segue no vale."""
+    tunel(p, "passagem", saida=True)
+    p.ponto("Bancada", 24.2, 118, 0, 90)
+    p.ponto("Pneus", -23.5, 112, 0, -90)
+
+
+@peca("refugio")
+def refugio(p):
+    """Refúgio provisório: fim da viagem longa enquanto as regiões seguintes não existem."""
+    tunel(p, "refugio")
 
 
 def fita(p, nome, x0, x1, y, z, alt):

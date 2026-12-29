@@ -178,6 +178,8 @@ def monta(kit_pontos, s0=0.0, v0=0.0):
         M.poe(f"placa_km{s_}", 32.6, k, .5, 180)
     M.so = "curta"
     M.poe("abrigo", 0, A[-1]["v"], 0, 0, "abrigo")
+    M.so = "longa"
+    M.poe("tunel10", 0, A[-1]["v"], 0, 0, "tunel10")
     M.so = ""
     for l in M.lotes:         # atrás de um ponto de ônibus só prédio de fachada lisa
         for q in M.P:

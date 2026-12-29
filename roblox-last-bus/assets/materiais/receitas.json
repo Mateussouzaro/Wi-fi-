@@ -513,6 +513,20 @@
   ],
   "rug": 0.98
  },
+ "palha": {
+  "nome": "LB_Palha",
+  "base": "Fabric",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   142,
+   118,
+   66
+  ],
+  "rug": 0.86
+ },
  "palma": {
   "nome": "LB_Palma",
   "base": "Grass",
@@ -729,6 +743,20 @@
   ],
   "rug": 0.9,
   "de": "faceless"
+ },
+ "tabua": {
+  "nome": "LB_Tabua",
+  "base": "WoodPlanks",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   182,
+   157,
+   127
+  ],
+  "rug": 0.88
  },
  "tecido_cortina": {
   "nome": "FL_TecidoCortina",

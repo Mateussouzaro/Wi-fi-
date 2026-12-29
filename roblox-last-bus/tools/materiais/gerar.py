@@ -610,6 +610,52 @@ def lavoura():
     return res(cor, normal_altura(8 * desfoca(lum(cor) * o, 1.0), 0.5), 0.80 + 0.10 * G(213, 1.4, 4, 200), None, nivel(o, 0.35, 0.65))
 
 
+@material("Fabric", 5)
+def palha():
+    """Palha e capim seco prensados: milhares de talos dourados cruzados, quase todos no sentido do rolo."""
+    r = np.random.default_rng(231)
+    E = 2
+    im, al = Image.new("RGB", (N * E, N * E), "#5E4622"), Image.new("L", (N * E, N * E), 0)
+    d, da = ImageDraw.Draw(im), ImageDraw.Draw(al)
+    tons = ["#B98F45", "#D9B565", "#E8CB82", "#C9A050", "#A67F3A", "#F0DA9C", "#8E6D33"]
+    for k in range(5200):
+        z = k / 5200                                                      # os de cima mais claros
+        x, y, L, a = r.uniform(0, N), r.uniform(0, N), r.uniform(60, 260), r.normal(0, .34 if r.random() < .82 else 1.2)
+        w = r.uniform(2.4, 5.2)
+        c = np.asarray(hexa(tons[r.integers(len(tons))])).reshape(3) * (.55 + .5 * z) * r.uniform(.88, 1.1)
+        c = tuple(int(255 * min(1, v)) for v in c)
+        cur = r.uniform(-.05, .05)
+        pts = [(x + L * s * np.cos(a) - L * cur * (4 * s * s - 1) * np.sin(a), y + L * s * np.sin(a) + L * cur * (4 * s * s - 1) * np.cos(a)) for s in (-.5, -.25, 0, .25, .5)]
+        for ox in (-N, 0, N):
+            for oy in (-N, 0, N):
+                if -L < x + ox < N + L and -L < y + oy < N + L:
+                    q = [((u + ox) * E, (v + oy) * E) for u, v in pts]
+                    s = [(u, v + w * .9) for u, v in q]
+                    d.line(s, fill=tuple(int(v * .42) for v in c), width=int(w * E))
+                    d.line(q, fill=c, width=int(w * E * .86))
+                    d.line([(u, v - w * .35) for u, v in q], fill=tuple(min(255, int(v * 1.22)) for v in c), width=max(1, int(w * E * .22)))
+                    da.line(q, fill=int(70 + 185 * z), width=int(w * E * .86))
+    f = lambda i: np.asarray(i.resize((N, N), Image.LANCZOS), float) / 255
+    cor, h = f(im), f(al)
+    cor = cor * (.86 + .28 * G(232, 1.8, 1, 24))[..., None]
+    return res(cor, normal_altura(5.0 * desfoca(h, .8), .6), .86)
+
+
+@material("WoodPlanks", 5)
+def tabua():
+    """Tábua clara queimada de sol (cercas, celeiro, mesa de roça): a madeira velha do FACELESS clareada, para poder ser tingida."""
+    f = lambda s: np.asarray(Image.open(os.path.join(SAIDA, f"madeira_velha_{s}.png")).convert("RGB" if s != "rugosidade" else "L").resize((N, N), Image.LANCZOS), float) / 255
+    c = f("cor")
+    l = lum(c)
+    a, b = np.percentile(l, (1, 99))
+    v = np.clip((l - a) / (b - a), 0, 1) ** .62                          # estica o claro e o escuro, clareia o meio
+    cz = hexa("#5F4A36") * (1 - v[..., None]) + hexa("#EBD6B4") * v[..., None]
+    cor = mist(cz, np.clip(c / max(1e-3, float(l.mean())) * .52, 0, 1), .30)
+    cor = cor * (.90 + .20 * G(241, 1.6, 2, 40))[..., None]
+    n = f("normal") * 2 - 1
+    return res(cor, n, np.clip(f("rugosidade") * .9 + .1, 0, 1))
+
+
 def faz(ch):
     m = MATERIAIS[ch]
     r = m["f"]()

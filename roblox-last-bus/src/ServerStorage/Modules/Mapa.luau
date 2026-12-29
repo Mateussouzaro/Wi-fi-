@@ -131,8 +131,9 @@ local function monta(n, Dados, T, f)
 		end
 	end
 	for i, q in ipairs(T.l) do
-		local L = (q[6] and Dados.LISOS or Dados.LOTES)[q[1]] -- 1 = atrás de um ponto de ônibus: prédio sem toldo
-		local chave = L[1 + math.floor(sorte(n, i, 2) * #L) % #L]
+		local L = (q[6] == 1 and Dados.LISOS or Dados.LOTES)[q[1]] -- 1 = atrás de um ponto de ônibus: prédio sem toldo
+		local acaso = q[7] and sorte(q[7], 7, 6) or sorte(n, i, 2) -- lotes do mesmo bloco saem iguais: uma lavoura inteira de milho
+		local chave = L[1 + math.floor(acaso * #L) % #L]
 		local m = Kit.poe(chave, CFrame.new(q[2], q[3], q[4]) * giro(q[5]), f)
 		if m then
 			m.Name = "Predio"

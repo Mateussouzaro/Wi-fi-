@@ -31,7 +31,18 @@ MOVEIS = {
                 "Arvore": ["arvore_a", "arvore_b"], "PortaLateral": "mercado_porta_lateral", "PortaDoca": "mercado_porta_doca", "PortaCamara": "camara_porta"},
     "oficina": {"Elevador": "elevador_carro", "Bancada": "bancada_oficina", "EstantePecas": "estante_pecas", "Pneus": "pilha_pneus", "Compressor": "compressor", "TamborA": "tambor_a", "TamborB": "tambor_b",
                 "Extintor": "extintor", "Radio": "radio_emergencia", "Lixeira": "lixeira"},
+    "fazenda": {"Poco": "poco", "Catavento": "catavento", "Tambor": "tambor_a", "Diesel": "tanque_diesel", "Galinheiro": "galinheiro", "Espantalho": "espantalho", "Bebedouro": "bebedouro_gado", "Boi": ["boi_a", "boi_b"],
+                "Feno": "fardo_feno", "Carroca": "carroca", "Trator": "trator", "Carreta": "carreta_rural", "Sacaria": "sacaria_a", "Sacaria2": "sacaria_b", "Ferramentas": "tulha_ferramentas", "Bancada": "bancada_oficina",
+                "EstantePecas": "estante_pecas", "Pilha": "fardo_pilha", "Latoes": "latoes", "Arvore": "arvore_a", "Arvore2": "ipe", "Entulho": "entulho_a", "Porteira": "porteira", "Sofa": "sofa_velho", "Mesa": "mesa_roca",
+                "Fogao": "fogao_lenha", "Filtro": "filtro_barro", "Geladeira": "geladeira_casa", "Armario": "guarda_louca", "Comoda": "comoda_radio", "Cadeira": "cadeira_balanco", "Cama": "cama_simples", "GuardaRoupa": "guarda_roupa", "Rede": "rede_varanda", "Caixas": "pallet_caixas"},
+    "cooperativa": {"Torre": "torre_agua", "Diesel": "bomba_diesel", "Balanca": "guarita_balanca", "Caminhao": "caminhao", "Carreta": "carreta_rural", "Empilhadeira": "empilhadeira", "Sacaria": "sacaria_a", "Sacaria2": "sacaria_b",
+                    "SacariaLoja": "sacaria_a", "Milho": "monte_milho", "Pallet": "pallet_caixas", "Compressor": "compressor", "Extintor": "extintor", "Tambor": "tambor_a", "Tambor2": "tambor_b", "Prateleira": "prateleira_agro",
+                    "GondolaC": "gondola_c", "Geladeira": "geladeira", "MesaEsc": "mesa_escritorio", "Arquivo": "arquivo_aco", "Radio": "comoda_radio", "Maca": "banco_rodov", "Estante": "estante_estoque", "Filtro": "filtro_barro",
+                    "Pneus": "pilha_pneus", "Entulho": "entulho_b", "Arvore": "arvore_b", "Cadeira": "cadeira_balanco"},
+    "galinheiro": {"Ave": ["galinha_a", "galinha_b"]},
     "abrigo": {"Maca": "banco_rodov", "Caixas": "pallet_caixas", "Mesa": "mesa_bar", "Gerador": "gerador", "Banco": "banco_rodov"},
+    "tunel10": {"Maca": "banco_rodov", "Caixas": "pallet_caixas", "Mesa": "mesa_bar", "Gerador": "gerador", "Banco": "banco_rodov", "Bancada": "bancada_oficina", "Pneus": "pilha_pneus"},
+    "refugio": {"Maca": "banco_rodov", "Caixas": "pallet_caixas", "Mesa": "mesa_bar", "Gerador": "gerador", "Banco": "banco_rodov"},
 }
 
 
