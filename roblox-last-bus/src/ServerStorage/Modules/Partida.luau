@@ -66,8 +66,21 @@ end
 local function portoes()
 	p.portao = Portoes.monta(Viagem.abrigo(), Mapa.pasta(), { sub = "Só com o ônibus inteiro dentro", faz = function() X.fechaPortao() end })
 	if Viagem.id() == "longa" and Rota.pontos("tunel10.Portao1")[1] then
-		p.descanso = Portoes.monta("tunel10", Mapa.pasta(), { sub = "Segura O Devorador por um tempo", faz = function(g, plr)
-			if not Portoes.fecha(g, function() Tempestade.segura(Rota.projeta(g.x, 0, "A") - T.RAIO_NUCLEO, C.PORTAO_SEGURA) end) then return end
+		p.descanso = Portoes.monta("tunel10", Mapa.pasta(), { sub = "Segura O Devorador por " .. C.PORTAO_SEGURA .. " segundos", faz = function(g, plr)
+			local porta = Rota.projeta(g.x, 0, "A")
+			local saida, centro = Rota.ponto(Rota.regioes[2].ini, "A")
+			if not Portoes.fecha(g, function()
+				if Tempestade.s >= porta then return end
+				Tempestade.segura(porta - T.RAIO_NUCLEO, C.PORTAO_SEGURA, {
+					dentro = function(q) return q.X > g.x and q.X < saida and math.abs(q.Z - centro) < 30 end,
+					chegou = function() X.evento(nil, { t = "segurou", lugar = g.lugar, s = C.PORTAO_SEGURA }) end,
+					cede = function() X.evento(nil, { t = "cede", lugar = g.lugar, em = C.PORTAO_CEDE }) end,
+					abriu = function()
+						Portoes.arromba(g)
+						X.evento(nil, { t = "arrombou", lugar = g.lugar })
+					end,
+				})
+			end) then return end
 			X.evento(nil, { t = "portao", lugar = g.lugar })
 			ganha(J.de(plr), XP.CONSERTA)
 		end })

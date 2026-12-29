@@ -95,12 +95,13 @@ local function tornado(dt)
 	t.x, t.z = Rota.ponto(t.s, N.est("TLado", "A"))
 	local p = N.lugar()
 	t.dist = math.sqrt((p.X - t.x) ^ 2 + (p.Z - t.z) ^ 2)
-	t.vento = t.ativa and Regra.vento(t.dist, T) or 0
+	t.vento = t.ativa and Regra.vento(t.dist, T) * (N.meu("Guardado", false) and 0.3 or 1) or 0 -- atrás de um portão fechado ele só treme
 	lento = lento - dt
 	if lento <= 0 then
 		lento = 0.2
 		N.meuS, N.meuLado = Rota.onde(p.X, p.Z)
-		t.eta = t.ativa and Regra.eta(t.s, math.max(v, 1), N.bus("S", 0), T) or math.huge
+		local livre = N.est("TLivre", 0) -- preso num portão: vale a velocidade de quando se soltar, mais o tempo que o portão aguenta
+		t.eta = t.ativa and Regra.eta(t.s, math.max(livre > 0 and livre or v, 1), N.bus("S", 0), T) + N.est("TMais", 0) or math.huge
 		t.faixa = Regra.faixa(t.eta, T)
 	end
 end

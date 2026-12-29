@@ -50,11 +50,10 @@ end
 check(soma[1] > 10 and soma[2] > soma[1] * 5, string.format("catavento: %.0f graus em meio segundo de brisa, %.0f no vendaval", soma[1], soma[2]))
 check(math.abs((p.Position - eixo).Magnitude - r0) < 0.02 and math.abs(i.base:PointToObjectSpace(p.Position).Z - i.base:PointToObjectSpace(eixo).Z) < 1.2, "e não sai do lugar")
 
--- o tornado derrubou: ninguém mais mexe nele
+-- o tornado derrubou: ninguém mais mexe nele, nem no quadro seguinte (quem o derruba é o EstragoVisual)
 i.foi = true
-ANDAR(1)
 local caido = p.CFrame
-ANDAR(1)
+ANDAR(0.2)
 check(graus(caido, p.CFrame) < 0.01, "derrubado, para de girar")
 i.foi = nil
 

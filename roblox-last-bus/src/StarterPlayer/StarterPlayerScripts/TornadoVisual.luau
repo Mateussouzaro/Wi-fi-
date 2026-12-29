@@ -132,7 +132,7 @@ filtro.RespectCanCollide = true
 T.abrigado, T.proxTeto = false, 0
 local function puxar(dt)
 	local v = N.T.vento
-	if v < 0.015 or N.dentro() or not N.livre() then return end
+	if v < 0.015 or N.dentro() or not N.livre() or N.meu("Guardado", false) then return end
 	local ch, h, hum = N.corpo()
 	if not h or not hum or h.Anchored or hum.Health <= 0 then return end
 	filtro.FilterDescendantsInstances = { ch, pasta }

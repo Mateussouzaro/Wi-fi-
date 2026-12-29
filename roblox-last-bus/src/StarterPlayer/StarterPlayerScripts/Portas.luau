@@ -88,8 +88,16 @@ local function moverPortao(pasta, dt)
 			if f.m.Parent then f.m:PivotTo(f.aberta:Lerp(f.fechada, k)) end
 		end
 	elseif g.estado ~= estado then -- encosta de vez (e quem chegou agora já o vê como está)
+		if estado == "arrombado" and g.estado == "fechado" then g.rompe = 0 end
 		g.estado = estado
-		for _, f in ipairs(g.folhas) do if f.m.Parent then f.m:PivotTo(estado == "fechado" and f.fechada or f.aberta) end end
+		for _, f in ipairs(g.folhas) do if f.m.Parent then f.m:PivotTo((estado == "fechado" or g.rompe) and f.fechada or f.aberta) end end
+	end
+	if g.rompe then -- o vento venceu: as folhas batem para os lados e ficam tremendo no trilho
+		g.rompe = g.rompe + dt
+		local k = math.min(1, g.rompe / 0.32)
+		local treme = g.rompe < 1.4 and math.sin(g.rompe * 46) * 0.03 * (1.4 - g.rompe) or 0
+		for _, f in ipairs(g.folhas) do if f.m.Parent then f.m:PivotTo(f.fechada:Lerp(f.aberta, clamp(k * k + treme, 0, 1))) end end
+		if g.rompe > 1.4 then g.rompe = nil end
 	end
 	-- alguém puxando: o braço desce junto com o tempo da tarefa
 	local alvo = estado ~= "aberto" and 1 or 0

@@ -33,7 +33,6 @@ E._vivos = vivos
 
 local function preparar(i, regras)
 	local v = { i = i, regras = {}, filhos = #i.m:GetChildren() }
-	local pivo = i.m:GetPivot()
 	local pontos = Kit[i.chave] and Kit[i.chave].p or {}
 	local uso = pontos.Uso and pontos.Uso[1]
 	v.uso = uso and V3(uso[1], uso[2], uso[3])
@@ -41,7 +40,7 @@ local function preparar(i, regras)
 		local q = r.no and pontos[r.no] and pontos[r.no][1]
 		local t = { r = r, no = q and V3(q[1], q[2], q[3]) or ANCA, ang = 0, fase = i.azar * 6.28, l = {} }
 		for _, p in ipairs(Pecas.partes(i.m, r.parte)) do
-			local rel = pivo:ToObjectSpace(p.CFrame)
+			local rel = i.base:ToObjectSpace(p.CFrame)
 			table.insert(t.l, { p = p, rel = rel, tam = p.Size, corda = r.corda ~= nil and string.sub(p.Name, 1, #r.corda) == r.corda })
 		end
 		if #t.l > 0 then table.insert(v.regras, t) end
@@ -59,11 +58,10 @@ end
 --- Volta para a pose de fábrica: a peça saiu de perto, ganhou malhas do streaming ou a partida recomeçou.
 local function guardar(v)
 	if not v.i.m.Parent or v.i.foi then return end
-	local pivo = v.i.m:GetPivot()
 	for _, t in ipairs(v.regras) do
 		for _, q in ipairs(t.l) do
 			if q.corda then q.p.Size = q.tam end
-			q.p.CFrame = pivo * q.rel
+			q.p.CFrame = v.i.base * q.rel
 		end
 	end
 end
@@ -137,8 +135,7 @@ function E.passo(dt)
 	local vento, agora, n = N.T.ativa and N.T.vento or 0, os.clock(), 0
 	for _, v in ipairs(lista) do
 		if v.i.m.Parent and not v.i.foi then
-			local pivo = v.i.m:GetPivot()
-			local mao
+			local pivo, mao = v.i.base, nil
 			if v.uso then
 				local uso = pivo * v.uso
 				for _, w in ipairs(mexendo) do

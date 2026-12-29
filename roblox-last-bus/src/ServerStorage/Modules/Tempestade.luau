@@ -28,7 +28,7 @@ function X.comeca()
 	X.s, X.v, X.ativa, X.lado, X.t0, X.log, X.marcos = T.INICIO, 0, false, "A", nil, {}, {}
 	publicado, abrigados = -99, false
 	T.VEL, T.LONGE = Viagem.cfg().VEL, Viagem.cfg().LONGE
-	X.trava = nil
+	X.trava, X.livre = nil, 0
 	X.nomes = { { "rodoviaria", 0 }, { "abrigo", Viagem.fim() - 60 } }
 	for i, q in ipairs(Rota.paradas) do
 		if q.s < Viagem.fim() then
@@ -37,6 +37,7 @@ function X.comeca()
 		end
 	end
 	att("Ativa", false)
+	for _, j in ipairs(J.todos()) do J.att(j, "Guardado", false) end
 	X.publica(0)
 end
 
@@ -47,6 +48,8 @@ function X.publica(agora)
 	att("TS", math.floor(X.s * 10) / 10)
 	att("TV", math.floor(X.v * 100) / 100)
 	att("TT", Relogio.servidor())
+	att("TMais", X.trava and math.ceil(X.portao()) or 0) -- segundos que o portão fechado ainda soma
+	att("TLivre", X.trava and X.trava.ate and math.floor(X.livre * 100) / 100 or 0) -- com ele preso, a velocidade de quando se soltar
 	att("TLado", X.lado)
 	publicado = agora
 end
@@ -60,10 +63,44 @@ function X.liga()
 end
 
 --- O portão do abrigo fechou: lá dentro nada alcança.
-function X.protege() abrigados = true end
+function X.protege()
+	abrigados = true
+	for _, j in ipairs(J.todos()) do J.att(j, "Guardado", true) end
+end
 
---- Um portão fechado atrás do ônibus segura o Devorador em `s` por `dur` segundos.
-function X.segura(s, dur) X.trava = { s = s, ate = Relogio.agora() + dur } end
+--- Um portão fechado segura o Devorador em `s` por `dur` segundos, contados de quando ele encosta. Quem está do lado de dentro não sofre nada.
+--- o = { dentro = fn(pos), chegou = fn(), cede = fn() (PORTAO_CEDE segundos antes), abriu = fn() }
+function X.segura(s, dur, o)
+	X.trava = { s = math.max(s, X.s), dur = dur, o = o }
+	X.publica(Relogio.agora())
+end
+
+--- Segundos que o portão fechado ainda aguenta (0 = não há portão).
+function X.portao()
+	local q = X.trava
+	return q and (q.ate and math.max(0, q.ate - Relogio.agora()) or q.dur) or 0
+end
+
+local function guardado(p) return X.trava ~= nil and X.trava.o.dentro(p) end
+
+local function seguraNoPortao(veio, agora)
+	local q = X.trava
+	if veio > q.s or X.s < q.s then return end
+	if not q.ate then
+		q.ate = agora + q.dur
+		q.o.chegou()
+	end
+	if agora < q.ate then
+		X.s, X.v = q.s, 0
+		if not q.avisou and agora >= q.ate - Config.PARTIDA.PORTAO_CEDE then
+			q.avisou = true
+			q.o.cede()
+		end
+	else
+		X.trava = nil
+		q.o.abriu()
+	end
+end
 
 --- Centro do funil no chão, no mundo.
 function X.centro(s)
@@ -76,8 +113,12 @@ function X.distancia(p)
 	return math.sqrt((p.X - c.X) ^ 2 + (p.Z - c.Z) ^ 2)
 end
 
---- Segundos até um ponto da estrada.
-function X.eta(s) return X.ativa and Regra.eta(X.s, math.max(X.v, 1), s, T) or math.huge end
+--- Segundos até um ponto da estrada, com o tempo que um portão fechado no caminho ainda segura.
+function X.eta(s)
+	if not X.ativa then return math.huge end
+	local q = X.trava
+	return Regra.eta(X.s, math.max(q and q.ate and X.livre or X.v, 1), s, T) + (q and s > q.s and X.portao() or 0)
+end
 
 --- 10 vezes por segundo.
 function X.passo(dt, agora)
@@ -85,9 +126,8 @@ function X.passo(dt, agora)
 	local e = Onibus.e
 	local antes, veio = X.v, X.s
 	X.s, X.v = Regra.passo(X.s, dt, not abrigados and e.s or nil, T, Config.KM, X.fator)
-	if X.trava then
-		if agora > X.trava.ate then X.trava = nil elseif veio <= X.trava.s and X.s > X.trava.s then X.s, X.v = X.trava.s, 0 end
-	end
+	if X.v > 0 then X.livre = X.v end
+	if X.trava then seguraNoPortao(veio, agora) end
 	local q, dele = Rota.forquilha(X.s)
 	if q and X.s < q.separa then X.lado = e.rumos[dele] or "T" end -- em cada bifurcação ele segue o braço que o ônibus escolheu
 	if math.abs(antes - X.v) > 0.2 or agora - publicado >= 1 then X.publica(agora) end
@@ -102,14 +142,16 @@ function X.passo(dt, agora)
 		return
 	end
 	-- ônibus
-	local d = X.distancia(Onibus.posicao())
-	local dano = Regra.dano(d, T.RAIO_DANO, T.DANO_ONIBUS, T)
+	local d, salvo = X.distancia(Onibus.posicao()), guardado(Onibus.posicao())
+	local dano = salvo and 0 or Regra.dano(d, T.RAIO_DANO, T.DANO_ONIBUS, T)
 	if dano > 0 then Onibus.dano(dano * dt, "vento") end
-	Onibus.att("Puxao", math.floor(Regra.vento(d, T) * 32) / 10)
+	Onibus.att("Puxao", salvo and 0 or math.floor(Regra.vento(d, T) * 32) / 10)
 	-- pessoas
 	for _, j in ipairs(J.todos()) do
 		local p = J.posicao(j.plr)
-		if p and not j.perdido then
+		local a_salvo = p ~= nil and guardado(p)
+		J.att(j, "Guardado", a_salvo) -- o aparelho dela não deixa o vento puxar
+		if p and not j.perdido and not a_salvo then
 			local dj = X.distancia(p)
 			if not j.bp then
 				if dj <= T.RAIO_NUCLEO then

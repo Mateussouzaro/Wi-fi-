@@ -230,6 +230,28 @@ function TRATA.portao(ev)
 	Cam.tremer(0.5)
 	E.radio("portao", 5)
 end
+--- Portão do túnel do km 10: segurou, vai ceder, arrebentou.
+local function noPortao(lugar)
+	local q = Rota.pontos(lugar .. ".Portao1")[1]
+	return V3(q[1], 12, q[3])
+end
+function TRATA.segurou(ev)
+	H.aviso("O PORTÃO SEGUROU! " .. ev.s .. " SEGUNDOS", "bom", 5)
+	Som.tocar("batida", { pos = noPortao(ev.lugar), alcance = 420, minimo = 60 })
+	Cam.tremer(0.9)
+	E.radio("segurou", 5)
+end
+function TRATA.cede(ev)
+	H.perigo({ titulo = "O PORTÃO VAI CEDER", dica = "Todos no ônibus: a saída é do outro lado", em = ev.em, tipo = "portao" })
+	Som.tocar("perigo")
+	Som.tocar("range", { pos = noPortao(ev.lugar), alcance = 420, minimo = 60, sempre = true })
+	Cam.tremer(0.6)
+	E.radio("cede", 6)
+end
+function TRATA.arrombou(ev)
+	Som.tocar("desaba", { pos = noPortao(ev.lugar), alcance = 700, minimo = 80, sempre = true })
+	Cam.tremer(1.3)
+end
 function TRATA.chamada() E.radio("chamada", 4) end
 function TRATA.todos()
 	H.aviso("TODO MUNDO A BORDO!", "bom", 3.2)

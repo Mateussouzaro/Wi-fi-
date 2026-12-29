@@ -44,7 +44,8 @@ C.PARTIDA = {
 	DESTINO = "curta", -- viagem marcada quando ninguém escolheu (testes; no jogo o Boot marca C.SALAS.TRAJETO)
 	OBJETIVO_DIESEL = 20, -- litros que a primeira parada pede
 	DIESEL_FOLGA = 1.15, DIESEL_RESERVA = 3, -- as outras pedem o que falta para chegar à seguinte, com esta folga
-	PORTAO_SEGURA = 45, -- segundos que o portão do túnel do km 10 segura o Devorador
+	PORTAO_SEGURA = 45, -- segundos que o portão do túnel do km 10 segura o Devorador, contados de quando ele encosta
+	PORTAO_CEDE = 12, -- aviso antes de o portão arrebentar
 	PORTAO_SEGUNDOS = 7,
 	PORTAO_AUTOMATICO = 14, -- com todo mundo dentro, fecha sozinho depois disto
 }
