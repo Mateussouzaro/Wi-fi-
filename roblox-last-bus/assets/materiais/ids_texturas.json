@@ -1,0 +1,472 @@
+{
+"agua_cor.png": {
+"id": 83815862159370,
+"mod": "Reviewing",
+"sha": "90d483851e38a4ce"
+},
+"agua_normal.png": {
+"id": 85971986476004,
+"mod": "Reviewing",
+"sha": "c38baf6bba978efa"
+},
+"agua_rugosidade.png": {
+"id": 84681124577451,
+"mod": "Reviewing",
+"sha": "4575488d85dbe2c2"
+},
+"asfalto_cor.png": {
+"id": 136908915853243,
+"mod": "Reviewing",
+"sha": "ca9b0782bacd93b1"
+},
+"asfalto_normal.png": {
+"id": 100237263600846,
+"mod": "Reviewing",
+"sha": "79dfac86db9bf2ce"
+},
+"asfalto_rugosidade.png": {
+"id": 121161394481070,
+"mod": "Reviewing",
+"sha": "3383490bba3ed5a2"
+},
+"bus_fora_cor.png": {
+"id": 121628369332050,
+"mod": "Reviewing",
+"sha": "10d321db1b68f9f5"
+},
+"bus_fora_metal.png": {
+"id": 120382615381982,
+"mod": "Reviewing",
+"sha": "a11e1e89df5c55f2"
+},
+"bus_fora_normal.png": {
+"id": 106438912338680,
+"mod": "Reviewing",
+"sha": "237d686b91102d0d"
+},
+"bus_fora_rugosidade.png": {
+"id": 95774534966984,
+"mod": "Reviewing",
+"sha": "101e0538a6e63331"
+},
+"calcada_cor.png": {
+"id": 124129915800231,
+"mod": "Reviewing",
+"sha": "c7d05029da8fde40"
+},
+"calcada_normal.png": {
+"id": 105920104445417,
+"mod": "Reviewing",
+"sha": "fba9dc7e8893f411"
+},
+"calcada_rugosidade.png": {
+"id": 104329052511199,
+"mod": "Reviewing",
+"sha": "7fb90fc60c92ba66"
+},
+"capim_cor.png": {
+"id": 116274452353096,
+"mod": "Reviewing",
+"sha": "925f90665a4b17f2"
+},
+"capim_normal.png": {
+"id": 105094140577893,
+"mod": "Reviewing",
+"sha": "16fcda51be721ee2"
+},
+"capim_rugosidade.png": {
+"id": 90677532588631,
+"mod": "Reviewing",
+"sha": "8de283e25126659f"
+},
+"casca_cor.png": {
+"id": 84330243207785,
+"mod": "Reviewing",
+"sha": "79f6948529cf83f0"
+},
+"casca_normal.png": {
+"id": 95438050030644,
+"mod": "Reviewing",
+"sha": "da3339783c93c6f4"
+},
+"casca_rugosidade.png": {
+"id": 126227367212649,
+"mod": "Reviewing",
+"sha": "a6e90499e99ad9c5"
+},
+"estofado_cor.png": {
+"id": 131633735318617,
+"mod": "Reviewing",
+"sha": "3a123215767a4018"
+},
+"estofado_normal.png": {
+"id": 76352352374343,
+"mod": "Reviewing",
+"sha": "cab4e83c97aa2096"
+},
+"estofado_rugosidade.png": {
+"id": 81149117969886,
+"mod": "Reviewing",
+"sha": "f544fbf1a7214fdf"
+},
+"folhagem_cor.png": {
+"id": 118113684185630,
+"mod": "Reviewing",
+"sha": "193910cdd03283db"
+},
+"folhagem_normal.png": {
+"id": 117260757182636,
+"mod": "Reviewing",
+"sha": "521f7ab6e40e8da1"
+},
+"folhagem_rugosidade.png": {
+"id": 78811476581099,
+"mod": "Reviewing",
+"sha": "b382149efc42276c"
+},
+"funil_cor.png": {
+"id": 106810645286357,
+"mod": "Reviewing",
+"sha": "821d53b9239c63be"
+},
+"funil_nevoa_cor.png": {
+"id": 138068095223571,
+"mod": "Reviewing",
+"sha": "69dc40cc40bb664a"
+},
+"funil_nevoa_normal.png": {
+"id": 124267471617850,
+"mod": "Reviewing",
+"sha": "119347f407ca551a"
+},
+"funil_nevoa_rugosidade.png": {
+"id": 77711585216039,
+"mod": "Approved",
+"sha": "ef630de9923e4e57"
+},
+"funil_normal.png": {
+"id": 124989218309902,
+"mod": "Reviewing",
+"sha": "4a8f430c02063479"
+},
+"funil_rugosidade.png": {
+"id": 140122502228652,
+"mod": "Approved",
+"sha": "4060a058fbb41101"
+},
+"gente_cor.png": {
+"id": 129201634755185,
+"mod": "Reviewing",
+"sha": "93663981f6ec6e4f"
+},
+"gente_normal.png": {
+"id": 91953158782432,
+"mod": "Reviewing",
+"sha": "988154ee2fc40ab1"
+},
+"gente_rugosidade.png": {
+"id": 85406942922555,
+"mod": "Reviewing",
+"sha": "547acdffd86c3299"
+},
+"granilite_cor.png": {
+"id": 130032108960989,
+"mod": "Reviewing",
+"sha": "da572f51c8bc576f"
+},
+"granilite_normal.png": {
+"id": 90655356207576,
+"mod": "Reviewing",
+"sha": "c5d44124f77d1ba2"
+},
+"granilite_rugosidade.png": {
+"id": 100351294517739,
+"mod": "Reviewing",
+"sha": "df6bdca3dcca8c3d"
+},
+"lavoura_cor.png": {
+"id": 105150721059747,
+"mod": "Reviewing",
+"sha": "1719f4218800565c"
+},
+"lavoura_normal.png": {
+"id": 84987329906353,
+"mod": "Reviewing",
+"sha": "12cb0565439c2675"
+},
+"lavoura_rugosidade.png": {
+"id": 77565868466755,
+"mod": "Reviewing",
+"sha": "89f4dd34183419a1"
+},
+"nuvem_giro_cor.png": {
+"id": 125588996186319,
+"mod": "Reviewing",
+"sha": "db43f3d308532b40"
+},
+"nuvem_giro_normal.png": {
+"id": 71990179178849,
+"mod": "Reviewing",
+"sha": "ceaf2fad78f6ee6c"
+},
+"nuvem_giro_rugosidade.png": {
+"id": 109684575287612,
+"mod": "Approved",
+"sha": "ef630de9923e4e57"
+},
+"palha_cor.png": {
+"id": 102642759157081,
+"mod": "Reviewing",
+"sha": "5a7513a6b330f31e"
+},
+"palha_normal.png": {
+"id": 91286238440098,
+"mod": "Reviewing",
+"sha": "6a82e3ebe5cb91ee"
+},
+"palha_rugosidade.png": {
+"id": 89649679278167,
+"mod": "Approved",
+"sha": "f989a55c6430d3c4"
+},
+"palma_cor.png": {
+"id": 134358772390043,
+"mod": "Reviewing",
+"sha": "f6eb4397a273369e"
+},
+"palma_normal.png": {
+"id": 102758623626235,
+"mod": "Reviewing",
+"sha": "27948071c2629697"
+},
+"palma_rugosidade.png": {
+"id": 106254820363843,
+"mod": "Reviewing",
+"sha": "31fe759fcef2aada"
+},
+"papelao_cor.png": {
+"id": 135116496509044,
+"mod": "Reviewing",
+"sha": "58f43ede05ffe6a4"
+},
+"papelao_normal.png": {
+"id": 74829206275410,
+"mod": "Reviewing",
+"sha": "d9f94e48a2941cd6"
+},
+"papelao_rugosidade.png": {
+"id": 100263618901142,
+"mod": "Reviewing",
+"sha": "aed07b62eea985a1"
+},
+"parede_cor.png": {
+"id": 125590584448122,
+"mod": "Reviewing",
+"sha": "1f5418f8b9412b35"
+},
+"parede_normal.png": {
+"id": 109232941283973,
+"mod": "Reviewing",
+"sha": "c1a7cb75ed256a09"
+},
+"parede_rugosidade.png": {
+"id": 78802747029635,
+"mod": "Reviewing",
+"sha": "db04b3b16bd1bcb3"
+},
+"pedra_portuguesa_cor.png": {
+"id": 84156406175205,
+"mod": "Reviewing",
+"sha": "6dec902f458f7a50"
+},
+"pedra_portuguesa_normal.png": {
+"id": 133359850727235,
+"mod": "Reviewing",
+"sha": "7d0c0e7623cc2134"
+},
+"pedra_portuguesa_rugosidade.png": {
+"id": 111718185587976,
+"mod": "Reviewing",
+"sha": "0eb0475738e2c350"
+},
+"pintura_cor.png": {
+"id": 115212196887232,
+"mod": "Reviewing",
+"sha": "a9b52a0e0cb0e542"
+},
+"pintura_metal.png": {
+"id": 118272453197881,
+"mod": "Reviewing",
+"sha": "8e49dd64260105cb"
+},
+"pintura_normal.png": {
+"id": 123611467108017,
+"mod": "Reviewing",
+"sha": "efb44baa95456267"
+},
+"pintura_rugosidade.png": {
+"id": 125857150701857,
+"mod": "Reviewing",
+"sha": "a721a159db37337e"
+},
+"placas2_cor.png": {
+"id": 98198686570973,
+"mod": "Reviewing",
+"sha": "57fb17a28a433445"
+},
+"placas2_normal.png": {
+"id": 118474123374729,
+"mod": "Reviewing",
+"sha": "dec8c63f1fac9ffe"
+},
+"placas2_rugosidade.png": {
+"id": 71469420749581,
+"mod": "Reviewing",
+"sha": "cd9bf79906654f29"
+},
+"placas_cor.png": {
+"id": 97171002959937,
+"mod": "Reviewing",
+"sha": "0a3add2665a80078"
+},
+"placas_normal.png": {
+"id": 115525261056783,
+"mod": "Reviewing",
+"sha": "cef13960a2251767"
+},
+"placas_rugosidade.png": {
+"id": 105446553244937,
+"mod": "Reviewing",
+"sha": "5461f4461dcb0056"
+},
+"poca_cor.png": {
+"id": 119692602958614,
+"mod": "Reviewing",
+"sha": "4747fb378836ce40"
+},
+"poca_normal.png": {
+"id": 75045660648271,
+"mod": "Reviewing",
+"sha": "a88eb0e6bcadaefe"
+},
+"poca_rugosidade.png": {
+"id": 124947341327173,
+"mod": "Reviewing",
+"sha": "f186447f8b4919d7"
+},
+"poeirao_cor.png": {
+"id": 100624416113855,
+"mod": "Reviewing",
+"sha": "2d4137fb67bac018"
+},
+"poeirao_normal.png": {
+"id": 82426725257950,
+"mod": "Reviewing",
+"sha": "927d42dfd3a001b4"
+},
+"poeirao_rugosidade.png": {
+"id": 93864873685334,
+"mod": "Approved",
+"sha": "4060a058fbb41101"
+},
+"porta_aco_cor.png": {
+"id": 98503556059233,
+"mod": "Reviewing",
+"sha": "aa77bc6199dd3c5a"
+},
+"porta_aco_metal.png": {
+"id": 107422264311358,
+"mod": "Reviewing",
+"sha": "5dde8b59c50b0253"
+},
+"porta_aco_normal.png": {
+"id": 133264323784870,
+"mod": "Reviewing",
+"sha": "6899796928da8e51"
+},
+"porta_aco_rugosidade.png": {
+"id": 77120604097640,
+"mod": "Reviewing",
+"sha": "b25979af2202f387"
+},
+"rostos_cor.png": {
+"id": 105153507647691,
+"mod": "Reviewing",
+"sha": "17a920f9f3694eb8"
+},
+"rostos_normal.png": {
+"id": 115411487610522,
+"mod": "Approved",
+"sha": "3d873d67af1870e6"
+},
+"rostos_rugosidade.png": {
+"id": 125076354209660,
+"mod": "Approved",
+"sha": "7f302dc1ca3e263b"
+},
+"tabua_cor.png": {
+"id": 83503732050644,
+"mod": "Reviewing",
+"sha": "08952c98c874dadc"
+},
+"tabua_normal.png": {
+"id": 101903131160672,
+"mod": "Approved",
+"sha": "87b89a6aedcb9f7b"
+},
+"tabua_rugosidade.png": {
+"id": 129636511964415,
+"mod": "Reviewing",
+"sha": "9527cf11df004566"
+},
+"telha_cor.png": {
+"id": 93666106688220,
+"mod": "Reviewing",
+"sha": "d1636fd3f4090962"
+},
+"telha_normal.png": {
+"id": 82489621366769,
+"mod": "Reviewing",
+"sha": "19cea2a828c5a2ae"
+},
+"telha_rugosidade.png": {
+"id": 113068221107400,
+"mod": "Reviewing",
+"sha": "48e93b8fed5fec7b"
+},
+"terra_cor.png": {
+"id": 70643715098048,
+"mod": "Reviewing",
+"sha": "64a4178267a4390c"
+},
+"terra_normal.png": {
+"id": 140158133206553,
+"mod": "Reviewing",
+"sha": "6ceceed61a1ede2e"
+},
+"terra_rugosidade.png": {
+"id": 123794979382888,
+"mod": "Reviewing",
+"sha": "eb84ad28ae67f5c5"
+},
+"zinco_cor.png": {
+"id": 137867467975471,
+"mod": "Reviewing",
+"sha": "f1a2425eb2156422"
+},
+"zinco_metal.png": {
+"id": 105707603050665,
+"mod": "Reviewing",
+"sha": "a83f88c568384f6e"
+},
+"zinco_normal.png": {
+"id": 100499235609504,
+"mod": "Reviewing",
+"sha": "7905a2df086fa422"
+},
+"zinco_rugosidade.png": {
+"id": 105033243810847,
+"mod": "Reviewing",
+"sha": "f2a388f4b1cff210"
+}
+}

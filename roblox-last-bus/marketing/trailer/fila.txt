@@ -1,0 +1,29 @@
+fuga 0 28 1 630x1120
+cartaz 0 48 3 720x1280
+olhar 0 32 2 720x1280
+estacao 4 42 2 720x1280
+fuga 28 56 1 630x1120 --sem-m
+devorador 0 38 2 720x1280
+resgate 0 38 2 720x1280
+embarque 0 19 1 576x1024
+olhar 32 62 2 720x1280 --sem-m
+fuga 56 83 1 630x1120 --sem-m
+devorador 38 74 2 720x1280 --sem-m
+resgate 38 76 2 720x1280 --sem-m
+embarque 19 37 1 576x1024 --sem-m
+fuga 83 109 1 630x1120 --sem-m
+estacao 42 78 2 720x1280 --sem-m
+resgate 76 110 2 720x1280 --sem-m
+vaca 0 38 2 720x1280
+pneu 0 25 1 576x1024
+vaca 38 74 2 720x1280 --sem-m
+portao 0 24 2 576x1024
+portao 24 50 1 576x1024 --sem-m
+volante 0 50 2 576x1024
+bico 0 50 2 720x1280
+carga 4 54 2 576x1024
+portao 50 73 1 576x1024 --sem-m
+cartaz 48 93 3 720x1280 --sem-m
+escuro 0 36 3 720x1280
+cartaz 93 134 3 720x1280 --sem-m
+escuro 36 68 3 720x1280 --sem-m

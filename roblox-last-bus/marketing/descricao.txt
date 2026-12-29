@@ -1,0 +1,13 @@
+Um ônibus velho, uma turma de amigos e um tornado gigante atrás de vocês.
+
+Abasteça. Sobreviva. Não deixe ninguém para trás.
+
+🚏 No terminal, cada ônibus é uma sala de 1 a 12 pessoas: entre com os amigos e aperte COMEÇAR A PARTIDA
+🔑 Sala só da turma com código, ou aberta para quem quiser
+🌪️ O Devorador não para: ônibus parado perde distância o tempo todo
+⛽ Parem no posto ou no mercado, achem diesel e corram de volta
+👨‍🔧 Oito profissões: motorista, mecânico, médico, meteorologista, cozinheiro, eletricista, explorador e navegador
+🤝 Quem ficar para trás pode ser resgatado mais à frente
+📱 Quem dirige só acelera e freia: o ônibus faz as curvas sozinho
+
+Funcionando agora: a fuga do km 0 até o abrigo do km 10. A estrada até o km 100 está em construção.

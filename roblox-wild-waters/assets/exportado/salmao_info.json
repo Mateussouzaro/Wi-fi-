@@ -1,0 +1,62 @@
+{
+ "chave": "salmao",
+ "nome": "Salmão do Atlântico",
+ "tris": 2736,
+ "textura_cor": [
+  1024,
+  1024,
+  "RGBA (alpha = membrana)"
+ ],
+ "textura_normal": [
+  1024,
+  1024,
+  "OpenGL tangente"
+ ],
+ "textura_rugosidade": [
+  1024,
+  1024,
+  "G = rugosidade, B = metal"
+ ],
+ "emissivo": false,
+ "ossos": [
+  "Root",
+  "Head",
+  "Spine1",
+  "Spine2",
+  "Spine3",
+  "Spine4",
+  "Tail"
+ ],
+ "influencias_max": 2,
+ "comprimento_studs": 2.85,
+ "frente": "Blender +Y = Roblox -Z",
+ "nado": {
+  "freq_hz": 1.0,
+  "fase_rad": 0.9,
+  "amp_rad": {
+   "Head": -0.04,
+   "Spine1": 0.035,
+   "Spine2": 0.065,
+   "Spine3": 0.1,
+   "Spine4": 0.15,
+   "Tail": 0.23
+  }
+ },
+ "especie": {
+  "cientifico": "Salmo salar",
+  "comprimento_cm": [
+   50,
+   120
+  ],
+  "peso_kg": [
+   2,
+   30
+  ],
+  "raridade": "Raro"
+ },
+ "dims_studs_xyz": [
+  0.406,
+  2.802,
+  0.884
+ ]
+}

@@ -1,0 +1,219 @@
+{
+ "mofo_canto_1": {
+  "onde": "parede_alto",
+  "largura": 5,
+  "altura": 4,
+  "normal": false,
+  "rugosidade": false
+ },
+ "mofo_canto_2": {
+  "onde": "parede_alto",
+  "largura": 6,
+  "altura": 3,
+  "normal": false,
+  "rugosidade": false
+ },
+ "mofo_rodape": {
+  "onde": "parede_baixo",
+  "largura": 6,
+  "altura": 3,
+  "normal": false,
+  "rugosidade": false
+ },
+ "agua_teto_1": {
+  "onde": "teto",
+  "largura": 6,
+  "altura": 6,
+  "normal": false,
+  "rugosidade": false
+ },
+ "agua_teto_2": {
+  "onde": "teto",
+  "largura": 5,
+  "altura": 7,
+  "normal": false,
+  "rugosidade": false
+ },
+ "infiltracao": {
+  "onde": "parede_meio",
+  "largura": 5,
+  "altura": 6,
+  "normal": false,
+  "rugosidade": false
+ },
+ "escorrido_1": {
+  "onde": "parede_alto",
+  "largura": 6,
+  "altura": 8,
+  "normal": false,
+  "rugosidade": true
+ },
+ "escorrido_2": {
+  "onde": "parede_alto",
+  "largura": 5,
+  "altura": 7,
+  "normal": false,
+  "rugosidade": true
+ },
+ "escorrido_ferrugem": {
+  "onde": "parede_alto",
+  "largura": 3,
+  "altura": 6,
+  "normal": false,
+  "rugosidade": false
+ },
+ "rachadura_1": {
+  "onde": "parede_meio",
+  "largura": 7,
+  "altura": 7,
+  "normal": true,
+  "rugosidade": false
+ },
+ "rachadura_2": {
+  "onde": "parede_alto",
+  "largura": 5,
+  "altura": 6,
+  "normal": true,
+  "rugosidade": false
+ },
+ "rachadura_teto": {
+  "onde": "teto",
+  "largura": 8,
+  "altura": 8,
+  "normal": true,
+  "rugosidade": false
+ },
+ "papel_rasgado_1": {
+  "onde": "parede_meio",
+  "largura": 3.5,
+  "altura": 7,
+  "normal": true,
+  "rugosidade": false
+ },
+ "papel_rasgado_2": {
+  "onde": "parede_alto",
+  "largura": 4,
+  "altura": 5,
+  "normal": true,
+  "rugosidade": false
+ },
+ "papel_rasgado_3": {
+  "onde": "parede_baixo",
+  "largura": 4,
+  "altura": 4,
+  "normal": true,
+  "rugosidade": false
+ },
+ "reboco_caido_1": {
+  "onde": "parede_meio",
+  "largura": 5,
+  "altura": 5,
+  "normal": true,
+  "rugosidade": false
+ },
+ "reboco_caido_2": {
+  "onde": "parede_baixo",
+  "largura": 6,
+  "altura": 4,
+  "normal": true,
+  "rugosidade": false
+ },
+ "mao_1": {
+  "onde": "parede_meio",
+  "largura": 2.4,
+  "altura": 2.4,
+  "normal": false,
+  "rugosidade": false
+ },
+ "maos_arrastadas": {
+  "onde": "parede_meio",
+  "largura": 4,
+  "altura": 5,
+  "normal": false,
+  "rugosidade": false
+ },
+ "pegadas": {
+  "onde": "piso",
+  "largura": 6,
+  "altura": 9,
+  "normal": false,
+  "rugosidade": false
+ },
+ "arranhoes_1": {
+  "onde": "parede_meio",
+  "largura": 3,
+  "altura": 5,
+  "normal": true,
+  "rugosidade": false
+ },
+ "arranhoes_2": {
+  "onde": "parede_meio",
+  "largura": 4,
+  "altura": 3,
+  "normal": true,
+  "rugosidade": false
+ },
+ "poeira": {
+  "onde": "piso",
+  "largura": 6,
+  "altura": 6,
+  "normal": false,
+  "rugosidade": false
+ },
+ "entulho": {
+  "onde": "piso",
+  "largura": 5,
+  "altura": 5,
+  "normal": true,
+  "rugosidade": false
+ },
+ "poca": {
+  "onde": "piso",
+  "largura": 6,
+  "altura": 5,
+  "normal": true,
+  "rugosidade": true
+ },
+ "oleo": {
+  "onde": "piso",
+  "largura": 5,
+  "altura": 5,
+  "normal": true,
+  "rugosidade": true
+ },
+ "folhas": {
+  "onde": "piso",
+  "largura": 5,
+  "altura": 5,
+  "normal": true,
+  "rugosidade": false
+ },
+ "papeis": {
+  "onde": "piso",
+  "largura": 5,
+  "altura": 5,
+  "normal": false,
+  "rugosidade": false
+ },
+ "sombra_canto": {
+  "onde": "sombra",
+  "largura": 5,
+  "altura": 2.5,
+  "normal": false,
+  "rugosidade": false
+ },
+ "sombra_quina": {
+  "onde": "sombra",
+  "largura": 5,
+  "altura": 5,
+  "normal": false,
+  "rugosidade": false
+ },
+ "sombra_movel": {
+  "onde": "sombra",
+  "largura": 4,
+  "altura": 4,
+  "normal": false,
+  "rugosidade": false
+ }
+}

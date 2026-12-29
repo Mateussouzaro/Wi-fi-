@@ -1,0 +1,120 @@
+{
+ "_leia": "Malhas enviadas pela Open Cloud (tools/modelagem/enviar_malha.py). So entram ids com moderacao Approved. build.py -> Shared/Ids.modelos.",
+ "modelos": {
+  "sombra_corpo": {
+   "assetId": 95723610737348,
+   "arquivo": "sombra_corpo.glb",
+   "estado": "Approved"
+  },
+  "mascara_costurada": {
+   "assetId": 106259221587395,
+   "arquivo": "mascara_costurada.glb",
+   "estado": "Approved"
+  },
+  "mascara_rasgando": {
+   "assetId": 137390085606899,
+   "arquivo": "mascara_rasgando.glb",
+   "estado": "Approved"
+  },
+  "mascara_mandibula": {
+   "assetId": 121479654498395,
+   "arquivo": "mascara_mandibula.glb",
+   "estado": "Approved"
+  },
+  "saco": {
+   "assetId": 135588057145352,
+   "arquivo": "saco.glb",
+   "estado": "Approved"
+  },
+  "vila_casa_vila": {
+   "assetId": 92147921786219,
+   "arquivo": "casa_vila.glb",
+   "estado": "Approved"
+  },
+  "vila_chale": {
+   "assetId": 79602474617355,
+   "arquivo": "chale.glb",
+   "estado": "Approved"
+  },
+  "vila_loja": {
+   "assetId": 82497057708006,
+   "arquivo": "loja.glb",
+   "estado": "Approved"
+  },
+  "vila_poste": {
+   "assetId": 82550366920899,
+   "arquivo": "poste.glb",
+   "estado": "Approved"
+  },
+  "vila_cerca": {
+   "assetId": 84227721797099,
+   "arquivo": "cerca.glb",
+   "estado": "Approved"
+  },
+  "vila_banco": {
+   "assetId": 130584816972097,
+   "arquivo": "banco.glb",
+   "estado": "Approved"
+  },
+  "vila_presente_embrulhado": {
+   "assetId": 103930108861105,
+   "arquivo": "presente_embrulhado.glb",
+   "estado": "Approved"
+  },
+  "vila_presente_rasgado": {
+   "assetId": 86346303283815,
+   "arquivo": "presente_rasgado.glb",
+   "estado": "Approved"
+  },
+  "vila_presente_amassado": {
+   "assetId": 140508721266003,
+   "arquivo": "presente_amassado.glb",
+   "estado": "Approved"
+  },
+  "vila_arvore": {
+   "assetId": 87481023555189,
+   "arquivo": "arvore.glb",
+   "estado": "Approved"
+  },
+  "vila_boneco_neve": {
+   "assetId": 117274433160039,
+   "arquivo": "boneco_neve.glb",
+   "estado": "Approved"
+  },
+  "vila_caminhonete": {
+   "assetId": 89191096233814,
+   "arquivo": "caminhonete.glb",
+   "estado": "Approved"
+  },
+  "vila_coreto": {
+   "assetId": 127953091110268,
+   "arquivo": "coreto.glb",
+   "estado": "Approved"
+  },
+  "vila_placa_vila": {
+   "assetId": 110932100755143,
+   "arquivo": "placa_vila.glb",
+   "estado": "Approved"
+  },
+  "vila_guirlanda": {
+   "assetId": 74891124691205,
+   "arquivo": "guirlanda.glb",
+   "estado": "Approved"
+  },
+  "vila_boneca": {
+   "assetId": 70835190659657,
+   "arquivo": "boneca.glb",
+   "estado": "Approved"
+  },
+  "vila_chave": {
+   "assetId": 98114681899965,
+   "arquivo": "chave.glb",
+   "estado": "Approved"
+  },
+  "sombra_corpo_v1": {
+   "assetId": 73705084329864,
+   "arquivo": "sombra_corpo.glb",
+   "estado": "Approved"
+  }
+ }
+}

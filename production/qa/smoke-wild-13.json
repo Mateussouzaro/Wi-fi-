@@ -1,0 +1,455 @@
+{
+ "universo": "10781751037",
+ "lugar": "116965007626839",
+ "versao": 13,
+ "ok": false,
+ "sha256": "8b316a0312a2118ccc6aaf2a8cd81b0ee7419c1f38744ec5b9db180ade23544e",
+ "data": "2026-12-14T03:04:56Z",
+ "estado": "COMPLETE",
+ "erroTarefa": null,
+ "smoke": {
+  "log": [],
+  "luz": {
+   "exposicao": 0,
+   "difuso": 0.8500000238418579,
+   "clock": 10.199999809265137,
+   "cor": {
+    "saturacao": 0.07999999821186066,
+    "brilho": 0,
+    "contraste": 0.05999999865889549
+   },
+   "brilho": 2.4000000953674316,
+   "atmosfera": {
+    "densidade": 0.27000001072883606,
+    "glare": 0.18000000715255737,
+    "offset": 0.10000000149011612,
+    "haze": 1.2999999523162842
+   }
+  },
+  "exp": {
+   "saidaLonge": "convés 180, 6.380000114440918, 29.737037658691406",
+   "ocupante": true,
+   "embarcar": "true/nil",
+   "mira": "111.30368041992188, 0, 56.323020935058594 ajustado true",
+   "saidaPier": "120, 5.199999809265137, 51.367916107177734"
+  },
+  "capa": {
+   "preload": "ok",
+   "capa2": "Enum.AssetFetchStatus.Success",
+   "controle": "Enum.AssetFetchStatus.Success",
+   "capa1": "Enum.AssetFetchStatus.Success"
+  },
+  "harness": [],
+  "histTudo": {
+   "colunas": 8925,
+   "divergencias": {
+    "terraNoRio": 108,
+    "vazio": 0,
+    "aguaEmTerra": 0,
+    "neveBaixa": 0
+   },
+   "topo": {
+    "LeafyGrass": 2408,
+    "Rock": 1067,
+    "Water": 600,
+    "Sand": 38,
+    "Ground": 1018,
+    "Grass": 1949,
+    "Slate": 953,
+    "Snow": 892
+   }
+  },
+  "solverFisica": false,
+  "boot_s": 90.2,
+  "histDoca": {
+   "colunas": 1536,
+   "divergencias": {
+    "terraNoRio": 72,
+    "vazio": 0,
+    "aguaEmTerra": 0,
+    "neveBaixa": 0
+   },
+   "topo": {
+    "LeafyGrass": 405,
+    "Rock": 67,
+    "Sand": 18,
+    "Slate": 12,
+    "Grass": 556,
+    "Ground": 145,
+    "Water": 333
+   }
+  },
+  "efeitos": {
+   "ondulacao": 14,
+   "emissores": 32
+  },
+  "vegetacao": {
+   "malhas": 719,
+   "meshparts": 719,
+   "tris": 562884,
+   "s": 6,
+   "chao": {
+    "puro": 1,
+    "raycast": 686
+   },
+   "ninfeias": 32,
+   "partes": 879,
+   "especies": {
+    "betula": 35,
+    "amieiro": 21,
+    "abeto": 104
+   },
+   "samambaias": 110,
+   "pedras": 78,
+   "grama": 240,
+   "instancias": 884,
+   "arvores": 160,
+   "juncos": 88,
+   "reserva": 0,
+   "origem": {
+    "veg_rochas": "malha",
+    "veg_margem": "malha",
+    "veg_arvores": "malha"
+   }
+  },
+  "celulas": 673832,
+  "erros": [
+   "mundo: cores: Invalid terrain material\nServerStorage.Modules.Mundo:196 function construir\nServerStorage.Modules.Boot:76\nServerStorage.Modules.Boot:27 function passo\nServerStorage.Modules.Boot:74 function iniciar\nTaskScript:38\nTaskScript:22 function seguro\nTaskScript:38\n"
+  ],
+  "autoRun": false,
+  "malha": {
+   "motivo": "ok",
+   "meshparts": 8
+  },
+  "flutuacao": {
+   "massa": 32.61439895629883,
+   "up": 1,
+   "serie": "-0.49 -0.50 -0.51 -0.52 -0.53 -0.53 -0.54 -0.54 -0.54 -0.54 -0.53 -0.52",
+   "alvo": -0.5,
+   "fundoY": -0.5230482220649719,
+   "v": 0.030152544379234314
+  },
+  "ok": false,
+  "checks": [
+   {
+    "nome": "doca montada",
+    "ok": true
+   },
+   {
+    "nome": "SpawnLocation presente",
+    "ok": true
+   },
+   {
+    "nome": "terreno com água",
+    "ok": false
+   },
+   {
+    "nome": "Diagnostico.erros vazio",
+    "ok": false,
+    "detalhe": "1"
+   },
+   {
+    "nome": "água no centro do rio nos 7 pontos",
+    "ok": true,
+    "detalhe": "7"
+   },
+   {
+    "nome": "terra firme na margem",
+    "ok": true,
+    "detalhe": "Enum.Material.LeafyGrass"
+   },
+   {
+    "nome": "água do Terrain configurada",
+    "ok": true
+   },
+   {
+    "nome": "doca com deck e spawn",
+    "ok": true,
+    "detalhe": "46"
+   },
+   {
+    "nome": "prompt Pegar barco",
+    "ok": true
+   },
+   {
+    "nome": "terreno: um Terrain com células escritas",
+    "ok": true,
+    "detalhe": "1 Terrain, 673832 células"
+   },
+   {
+    "nome": "terreno doca: água no rio e chão de grama/cascalho nas margens",
+    "ok": true,
+    "detalhe": "água 333, grama/cascalho 1124/1203"
+   },
+   {
+    "nome": "terreno: água só no canal (sem água em terra, sem terra no rio)",
+    "ok": false,
+    "detalhe": "{\"terraNoRio\":108,\"vazio\":0,\"aguaEmTerra\":0,\"neveBaixa\":0}"
+   },
+   {
+    "nome": "terreno: sem Glacier; neve só nos picos",
+    "ok": true,
+    "detalhe": "Snow 892, abaixo da cota 0"
+   },
+   {
+    "nome": "água: Config.AGUA aplicada, reflexo <= 0.4, Decoration do arquivo",
+    "ok": true
+   },
+   {
+    "nome": "terreno: cores dos materiais (Ambiente.CORES)",
+    "ok": true,
+    "detalhe": "0.360784, 0.478431, 0.219608"
+   },
+   {
+    "nome": "luz: Atmosphere sutil e ColorCorrection leve",
+    "ok": true
+   },
+   {
+    "nome": "efeitos da água: espuma, borrifo, ondulação nas estacas",
+    "ok": true,
+    "detalhe": "32 emissores, 14 estacas"
+   },
+   {
+    "nome": "clima: ciclo de chuva com fase seca e chuvosa",
+    "ok": true
+   },
+   {
+    "nome": "malha do barco carrega (InsertService)",
+    "ok": true,
+    "detalhe": "ok, 8 MeshParts"
+   },
+   {
+    "nome": "vegetação montada",
+    "ok": true,
+    "detalhe": "884 instâncias, 719 malhas, ~562884 tris"
+   },
+   {
+    "nome": "vegetação: 3 pacotes de malha carregaram",
+    "ok": true,
+    "detalhe": "veg_arvores=malha veg_rochas=malha veg_margem=malha"
+   },
+   {
+    "nome": "vegetação: sem reserva de Parts",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "vegetação: orçamento (instâncias, tris)",
+    "ok": true,
+    "detalhe": "884/1600, 562884/600000"
+   },
+   {
+    "nome": "vegetação: assentada no chão por raycast (>= 95%)",
+    "ok": true,
+    "detalhe": "686 raycast / 1 puro"
+   },
+   {
+    "nome": "vegetação: três espécies de árvore",
+    "ok": true,
+    "detalhe": "104/35/21"
+   },
+   {
+    "nome": "vegetação: MeshParts no workspace = contagem",
+    "ok": true,
+    "detalhe": "719 / 719"
+   },
+   {
+    "nome": "vegetação: plantas e copas sem colisão",
+    "ok": true
+   },
+   {
+    "nome": "vegetação: CollisionFidelity Box nas plantas, Hull nas pedras",
+    "ok": true
+   },
+   {
+    "nome": "vegetação: todas com textura",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "céu: nuvens do Terrain",
+    "ok": true
+   },
+   {
+    "nome": "spawner cria o barco do jogador falso",
+    "ok": true,
+    "detalhe": "Barco_-1"
+   },
+   {
+    "nome": "barco com a malha (não a reserva)",
+    "ok": true,
+    "detalhe": "malha"
+   },
+   {
+    "nome": "segundo pedido recusado (espera)",
+    "ok": true,
+    "detalhe": "espera"
+   },
+   {
+    "nome": "flutua no calado após 3 s",
+    "ok": true,
+    "detalhe": "fundo -0.52, alvo -0.50"
+   },
+   {
+    "nome": "parado e em pé",
+    "ok": true,
+    "detalhe": "v 0.03, up 1.000"
+   },
+   {
+    "nome": "sair remove o barco",
+    "ok": true
+   },
+   {
+    "nome": "pesca: serviço iniciado",
+    "ok": true
+   },
+   {
+    "nome": "pesca: carpa é a malha com ossos e SurfaceAppearance",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, SA true"
+   },
+   {
+    "nome": "pesca: vara é a malha",
+    "ok": true,
+    "detalhe": "malha"
+   },
+   {
+    "nome": "pesca: peixeiro com prompt",
+    "ok": true
+   },
+   {
+    "nome": "pesca: lance na água aceito",
+    "ok": true,
+    "detalhe": "120, 0, 11.367914199829102"
+   },
+   {
+    "nome": "pesca: boia pousou (espera)",
+    "ok": true,
+    "detalhe": "espera"
+   },
+   {
+    "nome": "pesca: fisgada",
+    "ok": true,
+    "detalhe": "fisgada"
+   },
+   {
+    "nome": "pesca: peixe no inventário com peso/raridade válidos",
+    "ok": true,
+    "detalhe": "salmao 7.47 kg, raridade 3, 427 passos"
+   },
+   {
+    "nome": "pesca: vender no peixeiro soma o preço",
+    "ok": true,
+    "detalhe": "144 / 144"
+   },
+   {
+    "nome": "exp: spawn no píer sobre a água, olhando o rio",
+    "ok": true,
+    "detalhe": "z 51.4 (borda 54.4), olhar -1.00"
+   },
+   {
+    "nome": "exp: câmera zoom mín/máx e oclusão Zoom",
+    "ok": true,
+    "detalhe": "6 Enum.DevCameraOcclusionMode.Zoom"
+   },
+   {
+    "nome": "exp: barco criado",
+    "ok": true,
+    "detalhe": "Barco_-3"
+   },
+   {
+    "nome": "exp: barco na vaga ao lado do píer",
+    "ok": true,
+    "detalhe": "6.2 studs do píer"
+   },
+   {
+    "nome": "exp: prompts Embarcar e Sentar",
+    "ok": true
+   },
+   {
+    "nome": "exp: Embarcar senta o dono (Seat:Sit)",
+    "ok": true,
+    "detalhe": "true/nil, ocupante true"
+   },
+   {
+    "nome": "exp: saiu do assento -> em pé no píer",
+    "ok": true,
+    "detalhe": "120, 5.199999809265137, 51.367916107177734"
+   },
+   {
+    "nome": "exp: longe do píer -> em pé no convés, acima da água",
+    "ok": true,
+    "detalhe": "convés 180, 6.380000114440918, 29.737037658691406"
+   },
+   {
+    "nome": "exp: lance para a terra -> água mais perto (fora do píer)",
+    "ok": true,
+    "detalhe": "111.30368041992188, 0, 56.323020935058594 ajustado true"
+   },
+   {
+    "nome": "carregamento: LocalScript, tela e ids no ReplicatedFirst",
+    "ok": true
+   },
+   {
+    "nome": "carregamento: capa 1 = 124584692262924",
+    "ok": true,
+    "detalhe": "rbxassetid://124584692262924"
+   },
+   {
+    "nome": "carregamento: capa 1 carrega (ContentProvider)",
+    "ok": true,
+    "detalhe": "Enum.AssetFetchStatus.Success"
+   },
+   {
+    "nome": "carregamento: tela monta (Crop, sem JOGAR antes de pronto)",
+    "ok": true
+   },
+   {
+    "nome": "Diagnostico.erros vazio no fim",
+    "ok": false,
+    "detalhe": "1"
+   },
+   {
+    "nome": "nenhum MessageError no log",
+    "ok": true
+   }
+  ],
+  "pesca": {
+   "peixe": {
+    "comp": 86,
+    "raridade": 3,
+    "especie": "salmao",
+    "peso": 7.47,
+    "passos": 427
+   },
+   "modelos": {
+    "surface": true,
+    "peixe": "malha",
+    "vara": "malha",
+    "ossos": 7
+   }
+  },
+  "diagnostico": {
+   "partes": 145,
+   "passos": [
+    "servicos: ok",
+    "remotos: ok",
+    "doca: ok",
+    "mundo: ERRO",
+    "barcos: ok",
+    "pesca: ok",
+    "jogadores: ok",
+    "laco: ok",
+    "diagnostico: ok"
+   ]
+  },
+  "agua": {
+   "transparencia": 0.6200000047683716,
+   "decoracao": true,
+   "reflexo": 0.30000001192092896,
+   "cor": "0.0784314, 0.282353, 0.235294",
+   "velocidade": 9,
+   "onda": 0.30000001192092896
+  }
+ }
+}

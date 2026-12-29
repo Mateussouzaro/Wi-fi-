@@ -1,0 +1,68 @@
+{
+ "mus_estadio": {
+  "dur": 60.08,
+  "hash": "62452ef4fd9d",
+  "id": "132246017282206",
+  "mod": "Reviewing"
+ },
+ "sfx_alarme": {
+  "dur": 1.65,
+  "hash": "125b4477ce21",
+  "id": "125310891822408",
+  "mod": "Reviewing"
+ },
+ "sfx_apito": {
+  "dur": 1.04,
+  "hash": "53af8e2b223c",
+  "id": "80764234556249",
+  "mod": "Reviewing"
+ },
+ "sfx_cartao": {
+  "dur": 1.04,
+  "hash": "18ec422263aa",
+  "id": "72763842047649",
+  "mod": "Reviewing"
+ },
+ "sfx_chute": {
+  "dur": 1.04,
+  "hash": "580e3f77f604",
+  "id": "87669156660479",
+  "mod": "Reviewing"
+ },
+ "sfx_compra": {
+  "dur": 1.04,
+  "hash": "70265ab8edba",
+  "id": "119525922373144",
+  "mod": "Reviewing"
+ },
+ "sfx_missao": {
+  "dur": 2.04,
+  "hash": "16c0bf5b4e07",
+  "id": "77072688927182",
+  "mod": "Reviewing"
+ },
+ "sfx_moedas": {
+  "dur": 1.23,
+  "hash": "f1057dec2f1b",
+  "id": "75259543495469",
+  "mod": "Reviewing"
+ },
+ "sfx_perfeito": {
+  "dur": 1.52,
+  "hash": "08fe5ce30be3",
+  "id": "119232964074182",
+  "mod": "Reviewing"
+ },
+ "sfx_torcida": {
+  "dur": 3.53,
+  "hash": "8bda16db03bb",
+  "id": "97341868649482",
+  "mod": "Reviewing"
+ },
+ "sfx_voo": {
+  "dur": 1.52,
+  "hash": "54202f6c48f7",
+  "id": "117907619961256",
+  "mod": "Reviewing"
+ }
+}

@@ -1,0 +1,8 @@
+# fotos, texturas, quadros e vídeos ficam só no estúdio (ESTUDIO), nunca aqui
+*.png
+*.jpg
+*.exr
+*.mp4
+*.wav
+*.so
+__pycache__/

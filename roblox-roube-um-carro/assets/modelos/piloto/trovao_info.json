@@ -1,0 +1,28 @@
+{
+ "categoria": "supercarro",
+ "body_tris": 9631,
+ "body_parts": {
+  "Body_Acento": 1495,
+  "Body_Carroceria": 5708,
+  "Body_Cromado": 152,
+  "Body_Farol": 172,
+  "Body_Interior": 228,
+  "Body_Lanterna": 204,
+  "Body_Pinca": 432,
+  "Body_Vidro": 700,
+  "Opt_Asa": 540
+ },
+ "wheel_tris": {
+  "FL": 1080,
+  "FR": 1080,
+  "RL": 1080,
+  "RR": 1080
+ },
+ "rimB_tris": 444,
+ "dims_studs": {
+  "largura": 7.1,
+  "comprimento": 15.57,
+  "altura": 3.45
+ },
+ "ok_budget": true
+}

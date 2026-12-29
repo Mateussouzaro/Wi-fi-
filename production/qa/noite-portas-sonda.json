@@ -1,0 +1,257 @@
+{
+ "universo": "10780913958",
+ "lugar": "134205211375844",
+ "versao": 10,
+ "data": "2026-12-16T22:51:58Z",
+ "sonda": {
+  "variantes": {
+   "estavel2": {
+    "1.5/6": "6/20 casa1/Door,casa1/Door_Back,casa2/Door,casa2/Door_Back,casa4/Door,casa4/Door_Back,casa5/Door,casa5/Door_Back,casa6/Door,casa6/Door_Back,casa8/Door,casa8/Door_Back,casa9/Door,casa9/Door_Back",
+    "2.2/7.2": "6/20 casa1/Door,casa1/Door_Back,casa2/Door,casa2/Door_Back,casa4/Door,casa4/Door_Back,casa5/Door,casa5/Door_Back,casa6/Door,casa6/Door_Back,casa8/Door,casa8/Door_Back,casa9/Door,casa9/Door_Back",
+    "1.5/5": "20/20 ",
+    "1.25/5": "20/20 ",
+    "2/6": "6/20 casa1/Door,casa1/Door_Back,casa2/Door,casa2/Door_Back,casa4/Door,casa4/Door_Back,casa5/Door,casa5/Door_Back,casa6/Door,casa6/Door_Back,casa8/Door,casa8/Door_Back,casa9/Door,casa9/Door_Back"
+   },
+   "estavel1": {
+    "1.5/6": "20/20 ",
+    "2.2/7.2": "6/20 casa1/Door,casa1/Door_Back,casa2/Door,casa2/Door_Back,casa4/Door,casa4/Door_Back,casa5/Door,casa5/Door_Back,casa6/Door,casa6/Door_Back,casa8/Door,casa8/Door_Back,casa9/Door,casa9/Door_Back",
+    "1.5/5": "20/20 ",
+    "1.25/5": "20/20 ",
+    "2/6": "15/20 casa2/Door_Back,casa3/Door_Back,casa5/Door_Back,casa9/Door_Back,prefeitura/Door_Back"
+   }
+  },
+  "erros": [],
+  "rua": {
+   "1.5/5": [
+    12,
+    10
+   ],
+   "1.25/5": [
+    11,
+    10
+   ]
+  },
+  "portas": [
+   {
+    "dentroY": 1.6499998569488525,
+    "teto": 11.5,
+    "casa": "casa1",
+    "porta": "Door",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 1.99,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.6499998569488525,
+    "teto": 11.5,
+    "casa": "casa1",
+    "porta": "Door_Back",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 2,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.249999761581421,
+    "teto": 10.8,
+    "casa": "casa2",
+    "porta": "Door",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 1.99,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.2499998807907104,
+    "teto": 10.8,
+    "casa": "casa2",
+    "porta": "Door_Back",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 1.99,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.0499999523162842,
+    "teto": 10.89,
+    "casa": "casa3",
+    "porta": "Door",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 1.99,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.0500000715255737,
+    "teto": 10.89,
+    "casa": "casa3",
+    "porta": "Door_Back",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 1.99,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.6499998569488525,
+    "teto": 11.5,
+    "casa": "casa4",
+    "porta": "Door",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 2,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.6499998569488525,
+    "teto": 11.5,
+    "casa": "casa4",
+    "porta": "Door_Back",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 1.99,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.249999761581421,
+    "teto": 10.8,
+    "casa": "casa5",
+    "porta": "Door",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 1.99,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.2499998807907104,
+    "teto": 10.8,
+    "casa": "casa5",
+    "porta": "Door_Back",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 1.99,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.6499998569488525,
+    "teto": 11.5,
+    "casa": "casa6",
+    "porta": "Door",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 2,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.6499998569488525,
+    "teto": 11.5,
+    "casa": "casa6",
+    "porta": "Door_Back",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 2,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.0499999523162842,
+    "teto": 10.89,
+    "casa": "casa7",
+    "porta": "Door",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 2,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.0500000715255737,
+    "teto": 10.89,
+    "casa": "casa7",
+    "porta": "Door_Back",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 1.99,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.6499998569488525,
+    "teto": 11.5,
+    "casa": "casa8",
+    "porta": "Door",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 1.99,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.6499998569488525,
+    "teto": 11.5,
+    "casa": "casa8",
+    "porta": "Door_Back",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 2,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.249999761581421,
+    "teto": 10.8,
+    "casa": "casa9",
+    "porta": "Door",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 1.99,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.2499998807907104,
+    "teto": 10.8,
+    "casa": "casa9",
+    "porta": "Door_Back",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 2,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.0499999523162842,
+    "teto": 10.89,
+    "casa": "prefeitura",
+    "porta": "Door",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 2,
+     "parte": "Workspace.Terrain"
+    }
+   },
+   {
+    "dentroY": 1.0500000715255737,
+    "teto": 10.89,
+    "casa": "prefeitura",
+    "porta": "Door_Back",
+    "tetoParte": "Collision_Floors",
+    "chaoDentro": {
+     "y": 1.99,
+     "parte": "Workspace.Terrain"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,114 @@
+{
+ "universo": "10781707792",
+ "lugar": "111847059153946",
+ "versao": 7,
+ "ok": false,
+ "sha256": "df3ee7ff77c8408d20a172d667395a88372d96686dfa382267934be33481419f",
+ "data": "2026-12-08T04:50:07Z",
+ "estado": "COMPLETE",
+ "erroTarefa": null,
+ "smoke": {
+  "ok": false,
+  "log": [],
+  "harness": [],
+  "checks": [
+   {
+    "nome": "partes > 3000",
+    "ok": false,
+    "detalhe": "3"
+   },
+   {
+    "nome": "bases = 10",
+    "ok": false,
+    "detalhe": "0"
+   },
+   {
+    "nome": "SpawnLocation presente",
+    "ok": true
+   },
+   {
+    "nome": "remotos criados",
+    "ok": true,
+    "detalhe": "28"
+   },
+   {
+    "nome": "remotos ligados",
+    "ok": true,
+    "detalhe": "13"
+   },
+   {
+    "nome": "ida e volta do PedirEstado (servidor)",
+    "ok": true,
+    "detalhe": "false/nil"
+   },
+   {
+    "nome": "Diagnostico.erros vazio",
+    "ok": false,
+    "detalhe": "1"
+   },
+   {
+    "nome": "nenhum MessageError no log",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "harness sem falha própria",
+    "ok": true,
+    "detalhe": "0"
+   }
+  ],
+  "erros": [
+   "mapa: CorrugatedSteel is not a valid member of \"Enum.Material\"\nServerStorage.Modules.MapBuilder:431 function montarSecreta\nServerStorage.Modules.MapBuilder:797 function build\nServerStorage.Modules.Boot:309\nServerStorage.Modules.Boot:109 function passo\nServerStorage.Modules.Boot:306 function iniciar\nTaskScript:35\nTaskScript:19 function seguro\nTaskScript:35\n"
+  ],
+  "diagnostico": {
+   "passos": [
+    "servicos: ok",
+    "remotos: ok",
+    "handlers: ok",
+    "jogadores: ok",
+    "mapa: ERRO",
+    "reserva: ok",
+    "require/PlayerData: ok",
+    "require/AntiAbuso: ok",
+    "require/Robux: ok",
+    "require/GarageService: ok",
+    "require/Progresso: ok",
+    "require/Renda: ok",
+    "require/Eventos: ok",
+    "require/Upgrades: ok",
+    "require/Carregar: ok",
+    "require/Lona: ok",
+    "require/Arremesso: ok",
+    "require/DonoNPC: ok",
+    "require/Sniper: ok",
+    "require/Barracas: ok",
+    "require/Fusao: ok",
+    "iniciar/PlayerData: ok",
+    "iniciar/AntiAbuso: ok",
+    "iniciar/Robux: ok",
+    "iniciar/GarageService: ok",
+    "iniciar/Progresso: ok",
+    "iniciar/Renda: ok",
+    "iniciar/Eventos: ok",
+    "iniciar/Upgrades: ok",
+    "iniciar/Carregar: ok",
+    "iniciar/Lona: ok",
+    "iniciar/Arremesso: ok",
+    "iniciar/DonoNPC: ok",
+    "iniciar/Sniper: ok",
+    "iniciar/Barracas: ok",
+    "iniciar/Fusao: ok",
+    "modulos: ok",
+    "fila: ok",
+    "laco: ok",
+    "diagnostico: ok"
+   ],
+   "ligados": 13,
+   "remotos": 28,
+   "bases": 0,
+   "partes": 3,
+   "spawn": true
+  },
+  "autoRun": false
+ }
+}

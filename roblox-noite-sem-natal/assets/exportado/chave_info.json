@@ -1,0 +1,36 @@
+{
+ "nome": "chave",
+ "story": "NOITE-VILA",
+ "tris": 704,
+ "limite_tris": 2000,
+ "textura_px": 512,
+ "tamanho_studs_roblox": [
+  2.77,
+  1.08,
+  0.24
+ ],
+ "origem": "pivô no chão sob o centro do prop (y = 0). Roblox = (x, z, -y) do Blender; frente do prop = -Z Roblox.",
+ "aviso_upload": "O upload pode girar o Model e descarta attachments: encaixe pelas caixas e crie luzes/pontos pelas posições deste arquivo.",
+ "partes": {
+  "Chave": {
+   "tris": 704,
+   "centro_caixa_roblox": [
+    -0.236,
+    0.5,
+    -0.0
+   ],
+   "tamanho_roblox": [
+    2.773,
+    1.081,
+    0.24
+   ],
+   "textura": "vila_chave.png"
+  }
+ },
+ "pegar_roblox": [
+  0.0,
+  0.5,
+  -0.0
+ ],
+ "dica": "Item de gameplay: PointLight âmbar fraca (Range 6) + brilho; ProximityPrompt no centro (pegar_roblox)."
+}

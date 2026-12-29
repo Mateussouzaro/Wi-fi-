@@ -1,0 +1,138 @@
+{
+ "carpa_cor": {
+  "tipo": "Image",
+  "assetId": "125989879990327",
+  "moderation": {
+   "moderationState": "Reviewing"
+  },
+  "done": true
+ },
+ "carpa_normal": {
+  "tipo": "Image",
+  "assetId": "94666089152671",
+  "moderation": {
+   "moderationState": "Reviewing"
+  },
+  "done": true
+ },
+ "carpa_rugosidade": {
+  "tipo": "Image",
+  "assetId": "125915166360759",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ },
+ "ic_alvo": {
+  "tipo": "Image",
+  "assetId": "78604191053767",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ },
+ "ic_bau": {
+  "tipo": "Image",
+  "assetId": "97718149001360",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ },
+ "ic_diamante": {
+  "tipo": "Image",
+  "assetId": "130946980558011",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ },
+ "ic_estrela": {
+  "tipo": "Image",
+  "assetId": "137993874973148",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ },
+ "ic_giro": {
+  "tipo": "Image",
+  "assetId": "91115549816304",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ },
+ "ic_martelo": {
+  "tipo": "Image",
+  "assetId": "133515312370800",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ },
+ "ic_moeda": {
+  "tipo": "Image",
+  "assetId": "80896785862644",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ },
+ "ic_relogio": {
+  "tipo": "Image",
+  "assetId": "90233997545409",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ },
+ "ic_sorte": {
+  "tipo": "Image",
+  "assetId": "82379913163566",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ },
+ "ic_sorte_ouro": {
+  "tipo": "Image",
+  "assetId": "113781290365017",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ },
+ "ic_velocidade": {
+  "tipo": "Image",
+  "assetId": "80281922011016",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ },
+ "ui_comprar": {
+  "tipo": "Image",
+  "assetId": "71766110283659",
+  "moderation": {
+   "moderationState": "Reviewing"
+  },
+  "done": true
+ },
+ "ui_loja": {
+  "tipo": "Image",
+  "assetId": "115713670092631",
+  "moderation": {
+   "moderationState": "Reviewing"
+  },
+  "done": true
+ },
+ "ui_vip": {
+  "tipo": "Image",
+  "assetId": "100633906250937",
+  "moderation": {
+   "moderationState": "Approved"
+  },
+  "done": true
+ }
+}

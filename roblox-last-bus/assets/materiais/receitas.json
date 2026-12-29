@@ -1,0 +1,908 @@
+{
+ "agua": {
+  "nome": "LB_Agua",
+  "base": "SmoothPlastic",
+  "studs": 36,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   111,
+   87,
+   62
+  ],
+  "rug": 0.13
+ },
+ "asfalto": {
+  "nome": "LB_Asfalto",
+  "base": "Asphalt",
+  "studs": 20,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   80,
+   80,
+   83
+  ],
+  "rug": 0.77
+ },
+ "azulejo_branco": {
+  "nome": "FL_AzulejoBranco",
+  "base": "CeramicTiles",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   187,
+   178,
+   158
+  ],
+  "rug": 0.33,
+  "de": "faceless"
+ },
+ "azulejo_verde": {
+  "nome": "FL_AzulejoVerde",
+  "base": "CeramicTiles",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   85,
+   109,
+   93
+  ],
+  "rug": 0.37,
+  "de": "faceless"
+ },
+ "bloco_pintado": {
+  "nome": "FL_BlocoPintado",
+  "base": "Concrete",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   123,
+   126,
+   111
+  ],
+  "rug": 0.66,
+  "de": "faceless"
+ },
+ "borracha": {
+  "nome": "FL_Borracha",
+  "base": "Rubber",
+  "studs": 4,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   42,
+   41,
+   39
+  ],
+  "rug": 0.8,
+  "de": "faceless"
+ },
+ "bus_fora": {
+  "nome": "LB_BusFora",
+  "base": "Metal",
+  "studs": 46,
+  "padrao": "Regular",
+  "metal": true,
+  "alfa": false,
+  "unico": true,
+  "tom": [
+   200,
+   180,
+   140
+  ],
+  "rug": 0.45
+ },
+ "calcada": {
+  "nome": "LB_Calcada",
+  "base": "Concrete",
+  "studs": 10,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   154,
+   146,
+   133
+  ],
+  "rug": 0.79
+ },
+ "capim": {
+  "nome": "LB_Capim",
+  "base": "Grass",
+  "studs": 16,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   135,
+   129,
+   70
+  ],
+  "rug": 0.94
+ },
+ "casca": {
+  "nome": "LB_Casca",
+  "base": "Wood",
+  "studs": 7,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   114,
+   91,
+   61
+  ],
+  "rug": 0.94
+ },
+ "chapa_xadrez": {
+  "nome": "FL_ChapaXadrez",
+  "base": "DiamondPlate",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   82,
+   73,
+   59
+  ],
+  "rug": 0.47,
+  "de": "faceless"
+ },
+ "cimento": {
+  "nome": "FL_Cimento",
+  "base": "Concrete",
+  "studs": 10,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   118,
+   114,
+   105
+  ],
+  "rug": 0.78,
+  "de": "faceless"
+ },
+ "concreto": {
+  "nome": "FL_Concreto",
+  "base": "Concrete",
+  "studs": 10,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   120,
+   116,
+   108
+  ],
+  "rug": 0.88,
+  "de": "faceless"
+ },
+ "couro": {
+  "nome": "FL_Couro",
+  "base": "Leather",
+  "studs": 4,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   70,
+   41,
+   28
+  ],
+  "rug": 0.47,
+  "de": "faceless"
+ },
+ "cromado": {
+  "nome": "FL_Cromado",
+  "base": "Metal",
+  "studs": 4,
+  "padrao": "Organic",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   163,
+   165,
+   164
+  ],
+  "rug": 0.24,
+  "de": "faceless"
+ },
+ "estofado": {
+  "nome": "LB_Estofado",
+  "base": "Fabric",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   39,
+   61,
+   98
+  ],
+  "rug": 0.91
+ },
+ "ferro": {
+  "nome": "FL_Ferro",
+  "base": "Metal",
+  "studs": 4,
+  "padrao": "Organic",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   60,
+   57,
+   54
+  ],
+  "rug": 0.49,
+  "de": "faceless"
+ },
+ "ferrugem": {
+  "nome": "FL_Ferrugem",
+  "base": "CorrodedMetal",
+  "studs": 5,
+  "padrao": "Organic",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   90,
+   41,
+   12
+  ],
+  "rug": 0.84,
+  "de": "faceless"
+ },
+ "folha_seca": {
+  "nome": "FL_FolhaSeca",
+  "base": "Grass",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   80,
+   40,
+   11
+  ],
+  "rug": 0.8,
+  "de": "faceless"
+ },
+ "folhagem": {
+  "nome": "LB_Folhagem",
+  "base": "Grass",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   113,
+   124,
+   53
+  ],
+  "rug": 0.83
+ },
+ "funil": {
+  "nome": "LB_Funil",
+  "base": "SmoothPlastic",
+  "studs": 60,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   90,
+   83,
+   76
+  ],
+  "rug": 0.97
+ },
+ "funil_nevoa": {
+  "nome": "LB_FunilNevoa",
+  "base": "SmoothPlastic",
+  "studs": 60,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   86,
+   80,
+   73
+  ],
+  "rug": 0.98
+ },
+ "gente": {
+  "nome": "LB_Gente",
+  "base": "Fabric",
+  "studs": 8,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   138,
+   114,
+   94
+  ],
+  "rug": 0.69,
+  "unico": true
+ },
+ "granilite": {
+  "nome": "LB_Granilite",
+  "base": "Marble",
+  "studs": 9,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   179,
+   164,
+   145
+  ],
+  "rug": 0.32
+ },
+ "inox": {
+  "nome": "FL_Inox",
+  "base": "Metal",
+  "studs": 5,
+  "padrao": "Organic",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   158,
+   159,
+   155
+  ],
+  "rug": 0.38,
+  "de": "faceless"
+ },
+ "ladrilho_banheiro": {
+  "nome": "FL_LadrilhoBanheiro",
+  "base": "CeramicTiles",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   120,
+   109,
+   91
+  ],
+  "rug": 0.49,
+  "de": "faceless"
+ },
+ "lajota": {
+  "nome": "FL_Lajota",
+  "base": "CeramicTiles",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   129,
+   117,
+   89
+  ],
+  "rug": 0.52,
+  "de": "faceless"
+ },
+ "latao": {
+  "nome": "FL_Latao",
+  "base": "Metal",
+  "studs": 4,
+  "padrao": "Organic",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   167,
+   128,
+   70
+  ],
+  "rug": 0.37,
+  "de": "faceless"
+ },
+ "lavoura": {
+  "sombra": false,
+  "nome": "LB_Lavoura",
+  "base": "Grass",
+  "studs": 10,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   117,
+   117,
+   61
+  ],
+  "rug": 0.85
+ },
+ "linho": {
+  "nome": "FL_Linho",
+  "base": "Fabric",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   201,
+   188,
+   161
+  ],
+  "rug": 0.9,
+  "de": "faceless"
+ },
+ "lona": {
+  "nome": "FL_Lona",
+  "base": "Fabric",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   133,
+   123,
+   101
+  ],
+  "rug": 0.94,
+  "de": "faceless"
+ },
+ "madeira_pintada": {
+  "nome": "FL_MadeiraPintada",
+  "base": "Wood",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   166,
+   151,
+   125
+  ],
+  "rug": 0.62,
+  "de": "faceless"
+ },
+ "madeira_velha": {
+  "nome": "FL_MadeiraVelha",
+  "base": "WoodPlanks",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   87,
+   70,
+   52
+  ],
+  "rug": 0.87,
+  "de": "faceless"
+ },
+ "metal_pintado": {
+  "nome": "FL_MetalPintado",
+  "base": "Metal",
+  "studs": 5,
+  "padrao": "Organic",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   163,
+   159,
+   151
+  ],
+  "rug": 0.5,
+  "de": "faceless"
+ },
+ "mogno": {
+  "nome": "FL_Mogno",
+  "base": "Wood",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   73,
+   52,
+   40
+  ],
+  "rug": 0.57,
+  "de": "faceless"
+ },
+ "nuvem_giro": {
+  "nome": "LB_NuvemGiro",
+  "base": "SmoothPlastic",
+  "studs": 60,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   81,
+   80,
+   80
+  ],
+  "rug": 0.98
+ },
+ "palha": {
+  "nome": "LB_Palha",
+  "base": "Fabric",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   142,
+   118,
+   66
+  ],
+  "rug": 0.86
+ },
+ "palma": {
+  "nome": "LB_Palma",
+  "base": "Grass",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   55,
+   64,
+   29
+  ],
+  "rug": 0.75
+ },
+ "papel_velho": {
+  "nome": "FL_PapelVelho",
+  "base": "Cardboard",
+  "studs": 4,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   192,
+   172,
+   130
+  ],
+  "rug": 0.92,
+  "de": "faceless"
+ },
+ "papelao": {
+  "nome": "LB_Papelao",
+  "base": "Cardboard",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   161,
+   124,
+   83
+  ],
+  "rug": 0.94
+ },
+ "parede": {
+  "nome": "LB_Parede",
+  "base": "Plaster",
+  "studs": 14,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   227,
+   224,
+   215
+  ],
+  "rug": 0.86
+ },
+ "pedra_portuguesa": {
+  "nome": "LB_PedraPortuguesa",
+  "base": "Cobblestone",
+  "studs": 10,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   118,
+   113,
+   103
+  ],
+  "rug": 0.69
+ },
+ "pintura": {
+  "nome": "LB_Pintura",
+  "base": "Metal",
+  "studs": 9,
+  "padrao": "Organic",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   221,
+   214,
+   204
+  ],
+  "rug": 0.36
+ },
+ "placas": {
+  "nome": "LB_Placas",
+  "base": "SmoothPlastic",
+  "studs": 10,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "unico": true,
+  "tom": [
+   150,
+   140,
+   120
+  ],
+  "rug": 0.5
+ },
+ "placas2": {
+  "nome": "LB_Placas2",
+  "base": "SmoothPlastic",
+  "studs": 10,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "unico": true,
+  "tom": [
+   150,
+   140,
+   120
+  ],
+  "rug": 0.5
+ },
+ "plastico_bege": {
+  "nome": "FL_PlasticoBege",
+  "base": "SmoothPlastic",
+  "studs": 4,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   179,
+   164,
+   132
+  ],
+  "rug": 0.49,
+  "de": "faceless"
+ },
+ "poca": {
+  "nome": "LB_Poca",
+  "base": "SmoothPlastic",
+  "studs": 16,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   56,
+   53,
+   49
+  ],
+  "rug": 0.24
+ },
+ "poeirao": {
+  "nome": "LB_Poeirao",
+  "base": "SmoothPlastic",
+  "studs": 60,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   106,
+   90,
+   74
+  ],
+  "rug": 0.97
+ },
+ "porcelana": {
+  "nome": "FL_Porcelana",
+  "base": "Marble",
+  "studs": 4,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   204,
+   196,
+   179
+  ],
+  "rug": 0.16,
+  "de": "faceless"
+ },
+ "porta_aco": {
+  "nome": "LB_PortaAco",
+  "base": "Metal",
+  "studs": 8,
+  "padrao": "Regular",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   176,
+   172,
+   164
+  ],
+  "rug": 0.47
+ },
+ "reboco": {
+  "nome": "FL_Reboco",
+  "base": "Plaster",
+  "studs": 5,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   175,
+   157,
+   127
+  ],
+  "rug": 0.87,
+  "de": "faceless"
+ },
+ "reboco_podre": {
+  "nome": "FL_RebocoPodre",
+  "base": "Plaster",
+  "studs": 5,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   140,
+   125,
+   101
+  ],
+  "rug": 0.9,
+  "de": "faceless"
+ },
+ "rostos": {
+  "nome": "LB_Rostos",
+  "base": "SmoothPlastic",
+  "studs": 8,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   134,
+   95,
+   79
+  ],
+  "rug": 0.35,
+  "unico": true
+ },
+ "tabua": {
+  "nome": "LB_Tabua",
+  "base": "WoodPlanks",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   182,
+   157,
+   127
+  ],
+  "rug": 0.88
+ },
+ "tecido_cortina": {
+  "nome": "FL_TecidoCortina",
+  "base": "Fabric",
+  "studs": 4,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   136,
+   111,
+   69
+  ],
+  "rug": 0.84,
+  "de": "faceless"
+ },
+ "telha": {
+  "nome": "LB_Telha",
+  "base": "ClayRoofTiles",
+  "studs": 9,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   132,
+   82,
+   61
+  ],
+  "rug": 0.81
+ },
+ "terra": {
+  "nome": "LB_Terra",
+  "base": "Ground",
+  "studs": 30,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   126,
+   92,
+   67
+  ],
+  "rug": 0.86
+ },
+ "teto_gesso": {
+  "nome": "FL_TetoGesso",
+  "base": "Plaster",
+  "studs": 5,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   154,
+   141,
+   118
+  ],
+  "rug": 0.93,
+  "de": "faceless"
+ },
+ "teto_ondulado": {
+  "nome": "FL_TetoOndulado",
+  "base": "Metal",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   101,
+   92,
+   84
+  ],
+  "rug": 0.56,
+  "de": "faceless"
+ },
+ "tijolo": {
+  "nome": "FL_Tijolo",
+  "base": "Brick",
+  "studs": 5,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   78,
+   54,
+   41
+  ],
+  "rug": 0.85,
+  "de": "faceless"
+ },
+ "vidro_sujo": {
+  "nome": "FL_VidroSujo",
+  "base": "Glass",
+  "studs": 4,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   135,
+   128,
+   109
+  ],
+  "rug": 0.32,
+  "de": "faceless"
+ },
+ "zinco": {
+  "nome": "LB_Zinco",
+  "base": "CorrodedMetal",
+  "studs": 9,
+  "padrao": "Regular",
+  "metal": true,
+  "alfa": false,
+  "tom": [
+   147,
+   142,
+   137
+  ],
+  "rug": 0.44
+ }
+}

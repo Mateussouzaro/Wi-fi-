@@ -1,0 +1,62 @@
+{
+ "chave": "truta",
+ "nome": "Truta arco-íris",
+ "tris": 2736,
+ "textura_cor": [
+  1024,
+  1024,
+  "RGBA (alpha = membrana)"
+ ],
+ "textura_normal": [
+  1024,
+  1024,
+  "OpenGL tangente"
+ ],
+ "textura_rugosidade": [
+  1024,
+  1024,
+  "G = rugosidade, B = metal"
+ ],
+ "emissivo": false,
+ "ossos": [
+  "Root",
+  "Head",
+  "Spine1",
+  "Spine2",
+  "Spine3",
+  "Spine4",
+  "Tail"
+ ],
+ "influencias_max": 2,
+ "comprimento_studs": 1.8,
+ "frente": "Blender +Y = Roblox -Z",
+ "nado": {
+  "freq_hz": 1.2,
+  "fase_rad": 0.9,
+  "amp_rad": {
+   "Head": -0.045,
+   "Spine1": 0.04,
+   "Spine2": 0.07,
+   "Spine3": 0.11,
+   "Spine4": 0.16,
+   "Tail": 0.24
+  }
+ },
+ "especie": {
+  "cientifico": "Oncorhynchus mykiss",
+  "comprimento_cm": [
+   25,
+   76
+  ],
+  "peso_kg": [
+   0.2,
+   7
+  ],
+  "raridade": "Incomum"
+ },
+ "dims_studs_xyz": [
+  0.285,
+  1.778,
+  0.59
+ ]
+}

@@ -1,0 +1,43 @@
+<!doctype html><html><body style="margin:0;background:#000;width:800px;height:360px;overflow:hidden">
+<div id="dim" style="position:absolute;inset:0;background:#000;opacity:0"></div>
+<div id="logo" style="position:absolute;left:0;right:0;top:140px;text-align:center;color:#fff;font:900 30px sans-serif;display:none">PORTO SOLARIS<div style="font:700 14px sans-serif;color:#ffc83c">@SeuJogador</div></div>
+<script type="importmap">{ "imports": { "three": "./three.module.js" } }</script>
+<script type="module">
+import * as THREE from "three";
+const parts = await (await fetch("cinema_parts.json")).json();
+const cams = await (await fetch("cinema_cams.json")).json();
+const W = 800, H = 360;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.shadowMap.enabled = true;
+r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x9fc3e0);
+sc.add(new THREE.HemisphereLight(0xffffff, 0x666666, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(-40, 80, -60); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40 }); sun.target.position.set(18, 0, 0); sc.add(sun); sc.add(sun.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x8f8f92 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground);
+for (const p of parts) {
+  const g = new THREE.BoxGeometry(...p.s);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: new THREE.Color(...p.col), roughness: 0.5 }));
+  const R = p.r; m.applyMatrix4(new THREE.Matrix4().set(R[0], R[1], R[2], p.p[0], R[3], R[4], R[5], p.p[1], R[6], R[7], R[8], p.p[2], 0, 0, 0, 1));
+  m.castShadow = true; m.receiveShadow = true; sc.add(m);
+}
+// wheels so the slab reads as a car
+for (const [x, z] of [[-3.6, -5], [3.6, -5], [-3.6, 5], [3.6, 5]]) {
+  const w = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1, 20), new THREE.MeshStandardMaterial({ color: 0x222222 }));
+  w.rotation.z = Math.PI / 2; w.position.set(18 + x, 1.2, z); sc.add(w);
+}
+const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 2000);
+window.frame = (i) => {
+  const c = cams[i]; const R = c.r;
+  cam.matrixAutoUpdate = false;
+  cam.matrix.set(R[0], R[1], R[2], c.p[0], R[3], R[4], R[5], c.p[1], R[6], R[7], R[8], c.p[2], 0, 0, 0, 1);
+  cam.matrixWorldNeedsUpdate = true; cam.updateMatrixWorld(true);
+  // Roblox FieldOfView is vertical, like three.js
+  cam.fov = c.fov; cam.updateProjectionMatrix();
+  r.render(sc, cam);
+  document.getElementById("dim").style.opacity = (c.dim < 1 ? 1 - c.dim : 0).toFixed(2);
+  document.getElementById("logo").style.display = c.dim < 1 ? "block" : "none";
+  return cams.length;
+};
+window.ready = true;
+</script></body></html>

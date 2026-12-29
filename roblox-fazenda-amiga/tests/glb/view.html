@@ -1,0 +1,23 @@
+<!doctype html><html><body style="margin:0;background:#9fd0f0">
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+const W = 900, H = 900;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x9fd0f0);
+sc.add(new THREE.HemisphereLight(0xffffff, 0x557744, 1.6));
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.2); sun.position.set(-6, 12, -8); sun.castShadow = true; sc.add(sun);
+const chao = new THREE.Mesh(new THREE.CircleGeometry(6, 48), new THREE.MeshStandardMaterial({ color: 0x5aa046 }));
+chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; sc.add(chao);
+const cam = new THREE.PerspectiveCamera(35, W / H, 0.1, 200);
+const url = new URLSearchParams(location.search).get("glb");
+new GLTFLoader().load(url, (g) => {
+  g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material.map) o.material.map.colorSpace = THREE.SRGBColorSpace; } });
+  sc.add(g.scene);
+  window.shot = (pos, look) => { cam.position.set(...pos); cam.lookAt(...look); r.render(sc, cam); return true; };
+  window.ready = true;
+}, undefined, (e) => { console.log("ERRO " + e); });
+</script></body></html>

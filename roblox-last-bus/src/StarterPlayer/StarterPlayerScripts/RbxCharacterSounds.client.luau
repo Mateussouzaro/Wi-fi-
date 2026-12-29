@@ -1,0 +1,2 @@
+-- Vazio de propósito: substitui o RbxCharacterSounds padrão do Roblox. Os passos do LAST BUS são tocados por Som.luau, também dentro do
+-- ônibus, onde o Roblox não sabe que a pessoa está andando (Story: LASTBUS-SONS).

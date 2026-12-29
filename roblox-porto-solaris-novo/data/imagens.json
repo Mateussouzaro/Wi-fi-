@@ -1,0 +1,154 @@
+{
+ "calca_bermuda": {
+  "hash": "ccdd342ca998",
+  "id": "102773535681050"
+ },
+ "calca_cargo": {
+  "hash": "d8829a902e3a",
+  "id": "74421777949485"
+ },
+ "calca_corrida": {
+  "hash": "07a44e150da9",
+  "id": "107110988713097"
+ },
+ "calca_jeans": {
+  "hash": "39a03f3f1177",
+  "id": "89859037197332"
+ },
+ "calca_mecanico": {
+  "hash": "21d783a743f1",
+  "id": "136712795670874"
+ },
+ "calca_moletom": {
+  "hash": "0ed96301209b",
+  "id": "121889840956183"
+ },
+ "calca_saia": {
+  "hash": "44d46a29acec",
+  "id": "85760310757005"
+ },
+ "camisa_corrida": {
+  "hash": "1c29fcbbf0bf",
+  "id": "105889900457696"
+ },
+ "camisa_mecanico": {
+  "hash": "cbfe8247e06e",
+  "id": "117598904650426"
+ },
+ "camisa_moletom": {
+  "hash": "727a7f0fa6db",
+  "id": "120479258825591"
+ },
+ "camisa_polo": {
+  "hash": "482a8d35aeee",
+  "id": "125896589952970"
+ },
+ "camisa_porto": {
+  "hash": "4b69e77ab525",
+  "id": "76736127663970"
+ },
+ "camisa_praia": {
+  "hash": "c5a8ea52cf06",
+  "id": "140525643160020"
+ },
+ "camisa_regata": {
+  "hash": "63b37b0cd862",
+  "id": "119844165945350"
+ },
+ "camisa_xadrez": {
+  "hash": "b8d7d31d0a6e",
+  "id": "76331292024351"
+ },
+ "efeito_chama": {
+  "hash": "55349503fd9a",
+  "id": "101319347006538"
+ },
+ "efeito_clarao": {
+  "hash": "a45995661b9c",
+  "id": "134809994180215"
+ },
+ "efeito_faisca": {
+  "hash": "e10232e5cb1a",
+  "id": "130153804163401"
+ },
+ "efeito_fumaca": {
+  "hash": "b5f4fcd4d463",
+  "id": "125539259348759"
+ },
+ "efeito_marca": {
+  "hash": "ef0777f5cffc",
+  "id": "70888295712613"
+ },
+ "livro_cacos": {
+  "hash": "011b8093715b",
+  "id": "104589095104388"
+ },
+ "livro_capa": {
+  "hash": "8ba936ac4a24",
+  "id": "112811887806554"
+ },
+ "livro_emblema": {
+  "hash": "86434be25131",
+  "id": "83686138678914"
+ },
+ "livro_ilustracao": {
+  "hash": "51249a934a6b",
+  "id": "95648303796690"
+ },
+ "livro_pagina": {
+  "hash": "9b926c70526b",
+  "id": "85679895975042"
+ },
+ "livro_rachaduras": {
+  "hash": "670e16105a87",
+  "id": "95952163401840"
+ },
+ "peca_carbono": {
+  "hash": "7af04881010a",
+  "id": "77943048822846"
+ },
+ "peca_neon": {
+  "hash": "8a7a9574f210",
+  "id": "110362654905294"
+ },
+ "rosto_alegre": {
+  "hash": "85a1208ca69c",
+  "id": "133538772837409"
+ },
+ "rosto_bigode": {
+  "hash": "3dbc78d1930d",
+  "id": "93113920211948"
+ },
+ "rosto_focado": {
+  "hash": "e30504d9a829",
+  "id": "134333057317331"
+ },
+ "rosto_oculos": {
+  "hash": "62b97cb97810",
+  "id": "93117581905720"
+ },
+ "rosto_piscada": {
+  "hash": "e5fb6266ba2b",
+  "id": "113894191131515"
+ },
+ "rosto_sardas": {
+  "hash": "37cd20f70ceb",
+  "id": "88120211692704"
+ },
+ "rosto_sorriso": {
+  "hash": "a6dd10075ace",
+  "id": "136218131798612"
+ },
+ "rosto_surpreso": {
+  "hash": "d82eda31ba65",
+  "id": "129126102248145"
+ },
+ "rosto_tranquilo": {
+  "hash": "4a258db7d72d",
+  "id": "113046508690652"
+ },
+ "roupa_icones": {
+  "hash": "070e859501b9",
+  "id": "126161309739407"
+ }
+}

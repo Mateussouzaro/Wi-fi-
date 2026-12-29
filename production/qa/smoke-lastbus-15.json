@@ -1,0 +1,423 @@
+{
+ "universo": "10781707792",
+ "lugar": "111847059153946",
+ "versao": 15,
+ "ok": false,
+ "sha256": "ceaf038a30915a634821704b9f95a19a63d21406814c0840ef0202f25dbdd97a",
+ "data": "2026-12-29T08:43:38Z",
+ "arquivo": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "onibus": {
+    "tam": [
+     15.239999771118164,
+     15.508501052856445,
+     48.1719970703125
+    ],
+    "partes": 480
+   },
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "segundos": 2.6,
+   "nFalhas": 0,
+   "pecas": {
+    "mercado": [
+     958,
+     4079
+    ],
+    "rodoviaria": [
+     784,
+     1953
+    ],
+    "rua": [
+     573,
+     3179
+    ],
+    "total": 9752,
+    "posto": [
+     720,
+     4439
+    ],
+    "tunel": [
+     154,
+     1108
+    ]
+   },
+   "total": 20,
+   "recados": 0
+  }
+ },
+ "solo": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 6.4,
+   "total": 54
+  }
+ },
+ "dupla": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 6.9,
+   "total": 44
+  }
+ },
+ "grupo": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 3,
+   "total": 58
+  }
+ },
+ "perdas": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 4.8,
+   "total": 40
+  }
+ },
+ "seguranca": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 4.8,
+   "total": 25
+  }
+ },
+ "direcao": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 8.7,
+   "total": 33
+  }
+ },
+ "piloto_regras": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 2.2,
+   "total": 53
+  }
+ },
+ "alcance": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 3.2,
+   "total": 75
+  }
+ },
+ "cliente_viagem": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 11.1,
+   "total": 73
+  }
+ },
+ "cliente_chamada": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 8.1,
+   "total": 53
+  }
+ },
+ "cliente_controle": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 4.6,
+   "total": 64
+  }
+ },
+ "cliente_mundo": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 2.5,
+   "total": 26
+  }
+ },
+ "detalhe": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 1,
+   "total": 20
+  }
+ },
+ "piloto_escolhas": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 6.2,
+   "total": 38
+  }
+ },
+ "piloto_a": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 5.2,
+   "total": 19
+  }
+ },
+ "piloto_b": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 4.7,
+   "total": 21
+  }
+ },
+ "lugar_terminal": {
+  "ok": false,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": false,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [
+    "doze pessoas nascem em lugar livre; presas 2: P9 Workspace.Mapa.Trecho0.balcao_info.Col, P10 Workspace.Mapa.Trecho0.balcao_info.Col"
+   ],
+   "segundos": 0.5,
+   "pecas": {
+    "terminal": [
+     1562,
+     2203
+    ]
+   },
+   "nFalhas": 1,
+   "total": 9
+  }
+ },
+ "terminal": {
+  "ok": false,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": false,
+   "log": [
+    "aviso: [Terminal] a sala 1 não viajou: sem servidor"
+   ],
+   "recados": 1,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 1.5,
+   "total": 75
+  }
+ },
+ "turma": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 5.7,
+   "total": 18
+  }
+ },
+ "cliente_lobby": {
+  "ok": false,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": false,
+   "log": [
+    "aviso: [Terminal] a sala 1 não viajou: sem servidor",
+    "erro: SetTeleportGui should not be used on the server",
+    "erro: SetTeleportGui should not be used on the server",
+    "erro: SetTeleportGui should not be used on the server",
+    "erro: SetTeleportGui should not be used on the server"
+   ],
+   "recados": 5,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 4.2,
+   "total": 113
+  }
+ },
+ "cliente_turma_a": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 0.8,
+   "total": 17
+  }
+ },
+ "cliente_turma_b": {
+  "ok": true,
+  "estado": "COMPLETE",
+  "erroTarefa": null,
+  "smoke": {
+   "ok": true,
+   "log": [],
+   "recados": 0,
+   "erros": [],
+   "fim": true,
+   "falhas": [],
+   "nFalhas": 0,
+   "segundos": 0.7,
+   "total": 14
+  }
+ }
+}

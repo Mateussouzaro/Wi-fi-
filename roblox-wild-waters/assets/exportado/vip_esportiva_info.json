@@ -1,0 +1,317 @@
+{
+ "nome": "VIP Esportiva 25 (T-top, dois motores)",
+ "tipo": "vip_esportiva",
+ "tris": {
+  "Fittings_Metal": 132,
+  "Glass": 400,
+  "Hull_Deck": 1435,
+  "Hull_Paint": 963,
+  "Motor_Metal": 352,
+  "Motor_Metal2": 352,
+  "Motor_Plastic": 408,
+  "Motor_Plastic2": 408,
+  "Propeller_Blades": 448,
+  "Propeller_Blades2": 448,
+  "Rails_Chrome": 2088,
+  "Seat_Driver": 256,
+  "Trim_Plastic": 1344
+ },
+ "texturas_px": {
+  "Seat_Driver": 256,
+  "Hull_Paint": 1024,
+  "Hull_Deck": 1024,
+  "Rails_Chrome": 256,
+  "Fittings_Metal": 512,
+  "Trim_Plastic": 512,
+  "Glass": 256,
+  "Motor_Metal": 512,
+  "Motor_Plastic": 512,
+  "Propeller_Blades": 128
+ },
+ "linha_dagua_z": 0.8,
+ "calado": 0.8,
+ "frente": "Blender +Y = Roblox -Z",
+ "eixo_motor": "vertical (Blender Z / Roblox Y)",
+ "eixo_helice": "Blender Y / Roblox Z",
+ "pivo_motor": [
+  1.35,
+  -12.95,
+  2.8
+ ],
+ "hub_helice": [
+  1.35,
+  -14.221,
+  -0.75
+ ],
+ "motores": [
+  {
+   "pivo_empty": "Motor",
+   "helice_empty": "Propeller",
+   "malhas": [
+    "Motor_Plastic",
+    "Motor_Metal",
+    "Propeller_Blades"
+   ],
+   "tipo": "popa",
+   "pivo": [
+    1.35,
+    -12.95,
+    2.8
+   ],
+   "hub": [
+    1.35,
+    -14.221,
+    -0.75
+   ],
+   "pivo_roblox": [
+    1.35,
+    2.8,
+    12.95
+   ],
+   "hub_roblox": [
+    1.35,
+    -0.75,
+    14.221
+   ],
+   "helice_gira_com_motor": true
+  },
+  {
+   "pivo_empty": "Motor2",
+   "helice_empty": "Propeller2",
+   "malhas": [
+    "Motor_Plastic2",
+    "Motor_Metal2",
+    "Propeller_Blades2"
+   ],
+   "tipo": "popa",
+   "pivo": [
+    -1.35,
+    -12.95,
+    2.8
+   ],
+   "hub": [
+    -1.35,
+    -14.221,
+    -0.75
+   ],
+   "pivo_roblox": [
+    -1.35,
+    2.8,
+    12.95
+   ],
+   "hub_roblox": [
+    -1.35,
+    -0.75,
+    14.221
+   ],
+   "helice_gira_com_motor": true
+  }
+ ],
+ "anexos": {
+  "SeatDriver": {
+   "blender": [
+    0.65,
+    -1.6,
+    2.51
+   ],
+   "roblox": [
+    0.65,
+    2.51,
+    1.6
+   ]
+  },
+  "SeatPassenger1": {
+   "blender": [
+    -0.65,
+    -1.6,
+    2.51
+   ],
+   "roblox": [
+    -0.65,
+    2.51,
+    1.6
+   ]
+  },
+  "SeatPassenger2": {
+   "blender": [
+    -2.075,
+    7.9,
+    3.515
+   ],
+   "roblox": [
+    -2.075,
+    3.515,
+    -7.9
+   ]
+  },
+  "SeatPassenger3": {
+   "blender": [
+    0.0,
+    2.4,
+    2.22
+   ],
+   "roblox": [
+    0.0,
+    2.22,
+    -2.4
+   ]
+  },
+  "Esteira": {
+   "blender": [
+    0.0,
+    -15.021,
+    0.8
+   ],
+   "roblox": [
+    0.0,
+    0.8,
+    15.021
+   ]
+  },
+  "Proa": {
+   "blender": [
+    0.0,
+    8.35,
+    0.8
+   ],
+   "roblox": [
+    0.0,
+    0.8,
+    -8.35
+   ]
+  }
+ },
+ "assentos": {
+  "motorista": "SeatDriver",
+  "passageiros": [
+   "SeatPassenger1",
+   "SeatPassenger2",
+   "SeatPassenger3"
+  ]
+ },
+ "tris_total": 9034,
+ "dims_studs_xyz": [
+  8.78,
+  27.88,
+  8.26
+ ],
+ "comprimento": 27.88,
+ "comprimento_casco": 25.0,
+ "boca": 8.59,
+ "pontal": 2.9,
+ "altura_total": 8.26,
+ "caixa_colisao_roblox": [
+  8.06,
+  2.49,
+  24.25
+ ],
+ "pontos_casco_roblox": [
+  [
+   -3.07,
+   0.0,
+   9.5
+  ],
+  [
+   3.07,
+   0.0,
+   9.5
+  ],
+  [
+   -2.996,
+   0.056,
+   -0.0
+  ],
+  [
+   2.996,
+   0.056,
+   -0.0
+  ],
+  [
+   -2.126,
+   0.4,
+   -5.0
+  ],
+  [
+   2.126,
+   0.4,
+   -5.0
+  ],
+  [
+   0.0,
+   0.0,
+   11.5
+  ],
+  [
+   0.0,
+   0.976,
+   -9.5
+  ]
+ ],
+ "centro_caixa_roblox": {
+  "Fittings_Metal": [
+   0.0,
+   2.12,
+   0.195
+  ],
+  "Glass": [
+   0.0,
+   4.713,
+   -0.596
+  ],
+  "Hull_Deck": [
+   0.0,
+   3.215,
+   -0.0
+  ],
+  "Hull_Paint": [
+   0.0,
+   1.951,
+   -0.0
+  ],
+  "Motor_Metal": [
+   1.35,
+   0.986,
+   13.479
+  ],
+  "Motor_Metal2": [
+   -1.35,
+   0.986,
+   13.479
+  ],
+  "Motor_Plastic": [
+   1.35,
+   4.43,
+   13.41
+  ],
+  "Motor_Plastic2": [
+   -1.35,
+   4.43,
+   13.41
+  ],
+  "Propeller_Blades": [
+   1.449,
+   -0.78,
+   14.311
+  ],
+  "Propeller_Blades2": [
+   -1.251,
+   -0.78,
+   14.311
+  ],
+  "Rails_Chrome": [
+   0.0,
+   4.541,
+   0.08
+  ],
+  "Seat_Driver": [
+   0.65,
+   2.756,
+   1.631
+  ],
+  "Trim_Plastic": [
+   0.0,
+   2.491,
+   1.175
+  ]
+ }
+}

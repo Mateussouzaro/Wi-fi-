@@ -1,0 +1,1027 @@
+{
+ "materiais": {
+  "agua": {
+   "nome": "LB_Agua",
+   "base": "SmoothPlastic",
+   "studs": 36,
+   "padrao": "Organic",
+   "cor": 83815862159370,
+   "normal": 85971986476004,
+   "rugosidade": 84681124577451,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    111,
+    87,
+    62
+   ]
+  },
+  "asfalto": {
+   "nome": "LB_Asfalto",
+   "base": "Asphalt",
+   "studs": 20,
+   "padrao": "Regular",
+   "cor": 136908915853243,
+   "normal": 100237263600846,
+   "rugosidade": 121161394481070,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    80,
+    80,
+    83
+   ]
+  },
+  "azulejo_branco": {
+   "nome": "LB_AzulejoBranco",
+   "base": "CeramicTiles",
+   "studs": 5,
+   "padrao": "Regular",
+   "cor": 111201630167861,
+   "normal": 123155569987729,
+   "rugosidade": 100216089675744,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    187,
+    178,
+    158
+   ]
+  },
+  "azulejo_verde": {
+   "nome": "LB_AzulejoVerde",
+   "base": "CeramicTiles",
+   "studs": 5,
+   "padrao": "Regular",
+   "cor": 110925748832031,
+   "normal": 100933284393706,
+   "rugosidade": 120182823951454,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    85,
+    109,
+    93
+   ]
+  },
+  "bloco_pintado": {
+   "nome": "LB_BlocoPintado",
+   "base": "Concrete",
+   "studs": 5,
+   "padrao": "Regular",
+   "cor": 72216277031864,
+   "normal": 139023162178330,
+   "rugosidade": 86917258849390,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    123,
+    126,
+    111
+   ]
+  },
+  "borracha": {
+   "nome": "LB_Borracha",
+   "base": "Rubber",
+   "studs": 4,
+   "padrao": "Organic",
+   "cor": 136698978713447,
+   "normal": 123887069270915,
+   "rugosidade": 123815941968476,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    42,
+    41,
+    39
+   ]
+  },
+  "bus_fora": {
+   "nome": "LB_BusFora",
+   "base": "Metal",
+   "studs": 46,
+   "padrao": "Regular",
+   "cor": 121628369332050,
+   "normal": 106438912338680,
+   "rugosidade": 95774534966984,
+   "metal": 120382615381982,
+   "alfa": false,
+   "unico": true,
+   "tom": [
+    200,
+    180,
+    140
+   ]
+  },
+  "calcada": {
+   "nome": "LB_Calcada",
+   "base": "Concrete",
+   "studs": 10,
+   "padrao": "Regular",
+   "cor": 124129915800231,
+   "normal": 105920104445417,
+   "rugosidade": 104329052511199,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    154,
+    146,
+    133
+   ]
+  },
+  "capim": {
+   "nome": "LB_Capim",
+   "base": "Grass",
+   "studs": 16,
+   "padrao": "Organic",
+   "cor": 116274452353096,
+   "normal": 105094140577893,
+   "rugosidade": 90677532588631,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    135,
+    129,
+    70
+   ]
+  },
+  "casca": {
+   "nome": "LB_Casca",
+   "base": "Wood",
+   "studs": 7,
+   "padrao": "Regular",
+   "cor": 84330243207785,
+   "normal": 95438050030644,
+   "rugosidade": 126227367212649,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    114,
+    91,
+    61
+   ]
+  },
+  "chapa_xadrez": {
+   "nome": "LB_ChapaXadrez",
+   "base": "DiamondPlate",
+   "studs": 5,
+   "padrao": "Regular",
+   "cor": 136820318964235,
+   "normal": 79717108888463,
+   "rugosidade": 109019223942277,
+   "metal": 110060791638702,
+   "alfa": false,
+   "tom": [
+    82,
+    73,
+    59
+   ]
+  },
+  "cimento": {
+   "nome": "LB_Cimento",
+   "base": "Concrete",
+   "studs": 10,
+   "padrao": "Organic",
+   "cor": 104185978631487,
+   "normal": 128535814005173,
+   "rugosidade": 102571632501864,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    118,
+    114,
+    105
+   ]
+  },
+  "concreto": {
+   "nome": "LB_Concreto",
+   "base": "Concrete",
+   "studs": 10,
+   "padrao": "Organic",
+   "cor": 96063667127048,
+   "normal": 115415912022483,
+   "rugosidade": 93420331600848,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    120,
+    116,
+    108
+   ]
+  },
+  "couro": {
+   "nome": "LB_Couro",
+   "base": "Leather",
+   "studs": 4,
+   "padrao": "Organic",
+   "cor": 110261635663049,
+   "normal": 121992960909466,
+   "rugosidade": 105953485507896,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    70,
+    41,
+    28
+   ]
+  },
+  "cromado": {
+   "nome": "LB_Cromado",
+   "base": "Metal",
+   "studs": 4,
+   "padrao": "Organic",
+   "cor": 102717939152899,
+   "normal": 138808084192430,
+   "rugosidade": 74447483980611,
+   "metal": 132538811443675,
+   "alfa": false,
+   "tom": [
+    163,
+    165,
+    164
+   ]
+  },
+  "estofado": {
+   "nome": "LB_Estofado",
+   "base": "Fabric",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 131633735318617,
+   "normal": 76352352374343,
+   "rugosidade": 81149117969886,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    39,
+    61,
+    98
+   ]
+  },
+  "ferro": {
+   "nome": "LB_Ferro",
+   "base": "Metal",
+   "studs": 4,
+   "padrao": "Organic",
+   "cor": 105185289115745,
+   "normal": 93020952978561,
+   "rugosidade": 136000195270432,
+   "metal": 80852506110809,
+   "alfa": false,
+   "tom": [
+    60,
+    57,
+    54
+   ]
+  },
+  "ferrugem": {
+   "nome": "LB_Ferrugem",
+   "base": "CorrodedMetal",
+   "studs": 5,
+   "padrao": "Organic",
+   "cor": 82650021230917,
+   "normal": 89012562648058,
+   "rugosidade": 116911431757057,
+   "metal": 112932582251236,
+   "alfa": false,
+   "tom": [
+    90,
+    41,
+    12
+   ]
+  },
+  "folha_seca": {
+   "nome": "LB_FolhaSeca",
+   "base": "Grass",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 82456483832207,
+   "normal": 91203508350396,
+   "rugosidade": 71929495909859,
+   "metal": null,
+   "alfa": true,
+   "tom": [
+    80,
+    40,
+    11
+   ]
+  },
+  "folhagem": {
+   "nome": "LB_Folhagem",
+   "base": "Grass",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 118113684185630,
+   "normal": 117260757182636,
+   "rugosidade": 78811476581099,
+   "metal": null,
+   "alfa": true,
+   "unico": false,
+   "tom": [
+    113,
+    124,
+    53
+   ]
+  },
+  "funil": {
+   "nome": "LB_Funil",
+   "base": "SmoothPlastic",
+   "studs": 60,
+   "padrao": "Regular",
+   "cor": 106810645286357,
+   "normal": 124989218309902,
+   "rugosidade": 140122502228652,
+   "metal": null,
+   "alfa": true,
+   "unico": false,
+   "tom": [
+    90,
+    83,
+    76
+   ]
+  },
+  "funil_nevoa": {
+   "nome": "LB_FunilNevoa",
+   "base": "SmoothPlastic",
+   "studs": 60,
+   "padrao": "Regular",
+   "cor": 138068095223571,
+   "normal": 124267471617850,
+   "rugosidade": 77711585216039,
+   "metal": null,
+   "alfa": true,
+   "unico": false,
+   "tom": [
+    86,
+    80,
+    73
+   ]
+  },
+  "gente": {
+   "nome": "LB_Gente",
+   "base": "Fabric",
+   "studs": 8,
+   "padrao": "Regular",
+   "cor": 129201634755185,
+   "normal": 91953158782432,
+   "rugosidade": 85406942922555,
+   "metal": null,
+   "alfa": false,
+   "unico": true,
+   "tom": [
+    138,
+    114,
+    94
+   ]
+  },
+  "granilite": {
+   "nome": "LB_Granilite",
+   "base": "Marble",
+   "studs": 9,
+   "padrao": "Regular",
+   "cor": 130032108960989,
+   "normal": 90655356207576,
+   "rugosidade": 100351294517739,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    179,
+    164,
+    145
+   ]
+  },
+  "inox": {
+   "nome": "LB_Inox",
+   "base": "Metal",
+   "studs": 5,
+   "padrao": "Organic",
+   "cor": 90580744173337,
+   "normal": 80704726335134,
+   "rugosidade": 85381591549965,
+   "metal": 97468166452215,
+   "alfa": false,
+   "tom": [
+    158,
+    159,
+    155
+   ]
+  },
+  "ladrilho_banheiro": {
+   "nome": "LB_LadrilhoBanheiro",
+   "base": "CeramicTiles",
+   "studs": 5,
+   "padrao": "Regular",
+   "cor": 97372644587823,
+   "normal": 96212511509314,
+   "rugosidade": 116598023192511,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    120,
+    109,
+    91
+   ]
+  },
+  "lajota": {
+   "nome": "LB_Lajota",
+   "base": "CeramicTiles",
+   "studs": 5,
+   "padrao": "Regular",
+   "cor": 73558778032831,
+   "normal": 120711381445013,
+   "rugosidade": 117906681278023,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    129,
+    117,
+    89
+   ]
+  },
+  "latao": {
+   "nome": "LB_Latao",
+   "base": "Metal",
+   "studs": 4,
+   "padrao": "Organic",
+   "cor": 95349543143250,
+   "normal": 106207937265566,
+   "rugosidade": 125566217541270,
+   "metal": 94176552638961,
+   "alfa": false,
+   "tom": [
+    167,
+    128,
+    70
+   ]
+  },
+  "lavoura": {
+   "nome": "LB_Lavoura",
+   "base": "Grass",
+   "studs": 10,
+   "padrao": "Regular",
+   "cor": 105150721059747,
+   "normal": 84987329906353,
+   "rugosidade": 77565868466755,
+   "metal": null,
+   "alfa": true,
+   "unico": false,
+   "tom": [
+    117,
+    117,
+    61
+   ],
+   "sombra": false
+  },
+  "linho": {
+   "nome": "LB_Linho",
+   "base": "Fabric",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 94646923099889,
+   "normal": 78410683561704,
+   "rugosidade": 99037132043242,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    201,
+    188,
+    161
+   ]
+  },
+  "lona": {
+   "nome": "LB_Lona",
+   "base": "Fabric",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 93381663551459,
+   "normal": 105763179159410,
+   "rugosidade": 72215215827495,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    133,
+    123,
+    101
+   ]
+  },
+  "madeira_pintada": {
+   "nome": "LB_MadeiraPintada",
+   "base": "Wood",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 123218727204802,
+   "normal": 132063536151923,
+   "rugosidade": 108912001594172,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    166,
+    151,
+    125
+   ]
+  },
+  "madeira_velha": {
+   "nome": "LB_MadeiraVelha",
+   "base": "WoodPlanks",
+   "studs": 5,
+   "padrao": "Regular",
+   "cor": 136543002297865,
+   "normal": 137465257926461,
+   "rugosidade": 120174808945766,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    87,
+    70,
+    52
+   ]
+  },
+  "metal_pintado": {
+   "nome": "LB_MetalPintado",
+   "base": "Metal",
+   "studs": 5,
+   "padrao": "Organic",
+   "cor": 86304722333855,
+   "normal": 131478347954710,
+   "rugosidade": 77918731254276,
+   "metal": 72637246961556,
+   "alfa": false,
+   "tom": [
+    163,
+    159,
+    151
+   ]
+  },
+  "mogno": {
+   "nome": "LB_Mogno",
+   "base": "Wood",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 120184892498098,
+   "normal": 135114141968349,
+   "rugosidade": 133271641740442,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    73,
+    52,
+    40
+   ]
+  },
+  "nuvem_giro": {
+   "nome": "LB_NuvemGiro",
+   "base": "SmoothPlastic",
+   "studs": 60,
+   "padrao": "Regular",
+   "cor": 125588996186319,
+   "normal": 71990179178849,
+   "rugosidade": 109684575287612,
+   "metal": null,
+   "alfa": true,
+   "unico": false,
+   "tom": [
+    81,
+    80,
+    80
+   ]
+  },
+  "palha": {
+   "nome": "LB_Palha",
+   "base": "Fabric",
+   "studs": 5,
+   "padrao": "Regular",
+   "cor": 102642759157081,
+   "normal": 91286238440098,
+   "rugosidade": 89649679278167,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    142,
+    118,
+    66
+   ]
+  },
+  "palma": {
+   "nome": "LB_Palma",
+   "base": "Grass",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 134358772390043,
+   "normal": 102758623626235,
+   "rugosidade": 106254820363843,
+   "metal": null,
+   "alfa": true,
+   "unico": false,
+   "tom": [
+    55,
+    64,
+    29
+   ]
+  },
+  "papel_velho": {
+   "nome": "LB_PapelVelho",
+   "base": "Cardboard",
+   "studs": 4,
+   "padrao": "Organic",
+   "cor": 113221850643998,
+   "normal": 139130735500499,
+   "rugosidade": 130044896782888,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    192,
+    172,
+    130
+   ]
+  },
+  "papelao": {
+   "nome": "LB_Papelao",
+   "base": "Cardboard",
+   "studs": 5,
+   "padrao": "Regular",
+   "cor": 135116496509044,
+   "normal": 74829206275410,
+   "rugosidade": 100263618901142,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    161,
+    124,
+    83
+   ]
+  },
+  "parede": {
+   "nome": "LB_Parede",
+   "base": "Plaster",
+   "studs": 14,
+   "padrao": "Regular",
+   "cor": 125590584448122,
+   "normal": 109232941283973,
+   "rugosidade": 78802747029635,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    227,
+    224,
+    215
+   ]
+  },
+  "pedra_portuguesa": {
+   "nome": "LB_PedraPortuguesa",
+   "base": "Cobblestone",
+   "studs": 10,
+   "padrao": "Regular",
+   "cor": 84156406175205,
+   "normal": 133359850727235,
+   "rugosidade": 111718185587976,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    118,
+    113,
+    103
+   ]
+  },
+  "pintura": {
+   "nome": "LB_Pintura",
+   "base": "Metal",
+   "studs": 9,
+   "padrao": "Organic",
+   "cor": 115212196887232,
+   "normal": 123611467108017,
+   "rugosidade": 125857150701857,
+   "metal": 118272453197881,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    221,
+    214,
+    204
+   ]
+  },
+  "placas": {
+   "nome": "LB_Placas",
+   "base": "SmoothPlastic",
+   "studs": 10,
+   "padrao": "Regular",
+   "cor": 97171002959937,
+   "normal": 115525261056783,
+   "rugosidade": 105446553244937,
+   "metal": null,
+   "alfa": false,
+   "unico": true,
+   "tom": [
+    150,
+    140,
+    120
+   ]
+  },
+  "placas2": {
+   "nome": "LB_Placas2",
+   "base": "SmoothPlastic",
+   "studs": 10,
+   "padrao": "Regular",
+   "cor": 98198686570973,
+   "normal": 118474123374729,
+   "rugosidade": 71469420749581,
+   "metal": null,
+   "alfa": false,
+   "unico": true,
+   "tom": [
+    150,
+    140,
+    120
+   ]
+  },
+  "plastico_bege": {
+   "nome": "LB_PlasticoBege",
+   "base": "SmoothPlastic",
+   "studs": 4,
+   "padrao": "Organic",
+   "cor": 130714263482513,
+   "normal": 86415410085627,
+   "rugosidade": 126068267495352,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    179,
+    164,
+    132
+   ]
+  },
+  "poca": {
+   "nome": "LB_Poca",
+   "base": "SmoothPlastic",
+   "studs": 16,
+   "padrao": "Regular",
+   "cor": 119692602958614,
+   "normal": 75045660648271,
+   "rugosidade": 124947341327173,
+   "metal": null,
+   "alfa": true,
+   "unico": false,
+   "tom": [
+    56,
+    53,
+    49
+   ]
+  },
+  "poeirao": {
+   "nome": "LB_Poeirao",
+   "base": "SmoothPlastic",
+   "studs": 60,
+   "padrao": "Regular",
+   "cor": 100624416113855,
+   "normal": 82426725257950,
+   "rugosidade": 93864873685334,
+   "metal": null,
+   "alfa": true,
+   "unico": false,
+   "tom": [
+    106,
+    90,
+    74
+   ]
+  },
+  "porcelana": {
+   "nome": "LB_Porcelana",
+   "base": "Marble",
+   "studs": 4,
+   "padrao": "Organic",
+   "cor": 104160787571808,
+   "normal": 81370761133526,
+   "rugosidade": 80509576041127,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    204,
+    196,
+    179
+   ]
+  },
+  "porta_aco": {
+   "nome": "LB_PortaAco",
+   "base": "Metal",
+   "studs": 8,
+   "padrao": "Regular",
+   "cor": 98503556059233,
+   "normal": 133264323784870,
+   "rugosidade": 77120604097640,
+   "metal": 107422264311358,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    176,
+    172,
+    164
+   ]
+  },
+  "reboco": {
+   "nome": "LB_Reboco",
+   "base": "Plaster",
+   "studs": 5,
+   "padrao": "Organic",
+   "cor": 102340925817969,
+   "normal": 97387297602747,
+   "rugosidade": 103757356172078,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    175,
+    157,
+    127
+   ]
+  },
+  "reboco_podre": {
+   "nome": "LB_RebocoPodre",
+   "base": "Plaster",
+   "studs": 5,
+   "padrao": "Organic",
+   "cor": 116109014309700,
+   "normal": 119522175803151,
+   "rugosidade": 84180795557786,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    140,
+    125,
+    101
+   ]
+  },
+  "rostos": {
+   "nome": "LB_Rostos",
+   "base": "SmoothPlastic",
+   "studs": 8,
+   "padrao": "Regular",
+   "cor": 105153507647691,
+   "normal": 115411487610522,
+   "rugosidade": 125076354209660,
+   "metal": null,
+   "alfa": true,
+   "unico": true,
+   "tom": [
+    134,
+    95,
+    79
+   ]
+  },
+  "tabua": {
+   "nome": "LB_Tabua",
+   "base": "WoodPlanks",
+   "studs": 5,
+   "padrao": "Regular",
+   "cor": 83503732050644,
+   "normal": 101903131160672,
+   "rugosidade": 129636511964415,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    182,
+    157,
+    127
+   ]
+  },
+  "tecido_cortina": {
+   "nome": "LB_TecidoCortina",
+   "base": "Fabric",
+   "studs": 4,
+   "padrao": "Regular",
+   "cor": 94577937058064,
+   "normal": 106058757676467,
+   "rugosidade": 119121303374021,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    136,
+    111,
+    69
+   ]
+  },
+  "telha": {
+   "nome": "LB_Telha",
+   "base": "ClayRoofTiles",
+   "studs": 9,
+   "padrao": "Regular",
+   "cor": 93666106688220,
+   "normal": 82489621366769,
+   "rugosidade": 113068221107400,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    132,
+    82,
+    61
+   ]
+  },
+  "terra": {
+   "nome": "LB_Terra",
+   "base": "Ground",
+   "studs": 30,
+   "padrao": "Organic",
+   "cor": 70643715098048,
+   "normal": 140158133206553,
+   "rugosidade": 123794979382888,
+   "metal": null,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    126,
+    92,
+    67
+   ]
+  },
+  "teto_gesso": {
+   "nome": "LB_TetoGesso",
+   "base": "Plaster",
+   "studs": 5,
+   "padrao": "Organic",
+   "cor": 104569130810229,
+   "normal": 137939384163986,
+   "rugosidade": 123156089383917,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    154,
+    141,
+    118
+   ]
+  },
+  "teto_ondulado": {
+   "nome": "LB_TetoOndulado",
+   "base": "Metal",
+   "studs": 5,
+   "padrao": "Regular",
+   "cor": 99758309604074,
+   "normal": 76996513959232,
+   "rugosidade": 80655521253604,
+   "metal": 71826124442131,
+   "alfa": false,
+   "tom": [
+    101,
+    92,
+    84
+   ]
+  },
+  "tijolo": {
+   "nome": "LB_Tijolo",
+   "base": "Brick",
+   "studs": 5,
+   "padrao": "Regular",
+   "cor": 76275823684046,
+   "normal": 119014915999584,
+   "rugosidade": 70527928217541,
+   "metal": null,
+   "alfa": false,
+   "tom": [
+    78,
+    54,
+    41
+   ]
+  },
+  "vidro_sujo": {
+   "nome": "LB_VidroSujo",
+   "base": "Glass",
+   "studs": 4,
+   "padrao": "Organic",
+   "cor": 89870403886192,
+   "normal": 94881049101868,
+   "rugosidade": 94098925067953,
+   "metal": null,
+   "alfa": true,
+   "tom": [
+    135,
+    128,
+    109
+   ]
+  },
+  "zinco": {
+   "nome": "LB_Zinco",
+   "base": "CorrodedMetal",
+   "studs": 9,
+   "padrao": "Regular",
+   "cor": 137867467975471,
+   "normal": 100499235609504,
+   "rugosidade": 105033243810847,
+   "metal": 105707603050665,
+   "alfa": false,
+   "unico": false,
+   "tom": [
+    147,
+    142,
+    137
+   ]
+  }
+ }
+}

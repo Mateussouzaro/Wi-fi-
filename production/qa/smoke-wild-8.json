@@ -1,0 +1,264 @@
+{
+ "universo": "10781751037",
+ "lugar": "116965007626839",
+ "versao": 8,
+ "ok": false,
+ "sha256": "86cf893840314cc496cefc2274bf080032d2afda77e75fabc1e44acc3b582625",
+ "data": "2026-12-14T02:13:07Z",
+ "estado": "COMPLETE",
+ "erroTarefa": null,
+ "smoke": {
+  "ok": false,
+  "log": [],
+  "vegetacao": {
+   "malhas": 0,
+   "tris": 0,
+   "meshparts": 0,
+   "partes": 1315,
+   "especies": {
+    "betula": 0,
+    "amieiro": 0,
+    "abeto": 0
+   },
+   "s": 0,
+   "pedras": 56,
+   "grama": 220,
+   "instancias": 1504,
+   "arvores": 120,
+   "juncos": 64,
+   "reserva": 552,
+   "origem": {
+    "veg_rochas": "sem_id",
+    "veg_margem": "sem_id",
+    "veg_arvores": "sem_id"
+   }
+  },
+  "checks": [
+   {
+    "nome": "doca montada",
+    "ok": true
+   },
+   {
+    "nome": "SpawnLocation presente",
+    "ok": true
+   },
+   {
+    "nome": "terreno com água",
+    "ok": true,
+    "detalhe": "154 blocos, 887292 voxels"
+   },
+   {
+    "nome": "Diagnostico.erros vazio",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "água no centro do rio nos 7 pontos",
+    "ok": true,
+    "detalhe": "7"
+   },
+   {
+    "nome": "terra firme na margem",
+    "ok": true,
+    "detalhe": "Enum.Material.LeafyGrass"
+   },
+   {
+    "nome": "água do Terrain configurada",
+    "ok": true
+   },
+   {
+    "nome": "doca com deck e spawn",
+    "ok": true,
+    "detalhe": "46"
+   },
+   {
+    "nome": "prompt Pegar barco",
+    "ok": true
+   },
+   {
+    "nome": "malha do barco carrega (InsertService)",
+    "ok": true,
+    "detalhe": "ok, 8 MeshParts"
+   },
+   {
+    "nome": "vegetação montada",
+    "ok": true,
+    "detalhe": "1504 instâncias, 0 malhas, ~0 tris"
+   },
+   {
+    "nome": "vegetação: 3 pacotes de malha carregaram",
+    "ok": false,
+    "detalhe": "veg_arvores=sem_id veg_rochas=sem_id veg_margem=sem_id"
+   },
+   {
+    "nome": "vegetação: sem reserva de Parts",
+    "ok": false,
+    "detalhe": "552"
+   },
+   {
+    "nome": "vegetação: orçamento (instâncias, tris)",
+    "ok": false,
+    "detalhe": "1504/1400, 0/520000"
+   },
+   {
+    "nome": "vegetação: três espécies de árvore",
+    "ok": false,
+    "detalhe": "0/0/0"
+   },
+   {
+    "nome": "vegetação: MeshParts no workspace = contagem",
+    "ok": false,
+    "detalhe": "0 / 0"
+   },
+   {
+    "nome": "vegetação: plantas e copas sem colisão",
+    "ok": true
+   },
+   {
+    "nome": "vegetação: CollisionFidelity Box nas plantas, Hull nas pedras",
+    "ok": true
+   },
+   {
+    "nome": "vegetação: todas com textura",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "céu: nuvens do Terrain",
+    "ok": true
+   },
+   {
+    "nome": "spawner cria o barco do jogador falso",
+    "ok": true,
+    "detalhe": "Barco_-1"
+   },
+   {
+    "nome": "barco com a malha (não a reserva)",
+    "ok": true,
+    "detalhe": "malha"
+   },
+   {
+    "nome": "segundo pedido recusado (espera)",
+    "ok": true,
+    "detalhe": "espera"
+   },
+   {
+    "nome": "flutua no calado após 3 s",
+    "ok": true,
+    "detalhe": "fundo -0.53, alvo -0.50"
+   },
+   {
+    "nome": "parado e em pé",
+    "ok": true,
+    "detalhe": "v 0.02, up 1.000"
+   },
+   {
+    "nome": "sair remove o barco",
+    "ok": true
+   },
+   {
+    "nome": "pesca: serviço iniciado",
+    "ok": true
+   },
+   {
+    "nome": "pesca: carpa é a malha com ossos e SurfaceAppearance",
+    "ok": true,
+    "detalhe": "malha, 7 ossos, SA true"
+   },
+   {
+    "nome": "pesca: vara é a malha",
+    "ok": true,
+    "detalhe": "malha"
+   },
+   {
+    "nome": "pesca: peixeiro com prompt",
+    "ok": true
+   },
+   {
+    "nome": "pesca: lance na água aceito",
+    "ok": true,
+    "detalhe": "120, 0, 11.367914199829102"
+   },
+   {
+    "nome": "pesca: boia pousou (espera)",
+    "ok": true,
+    "detalhe": "espera"
+   },
+   {
+    "nome": "pesca: fisgada",
+    "ok": true,
+    "detalhe": "fisgada"
+   },
+   {
+    "nome": "pesca: peixe no inventário com peso/raridade válidos",
+    "ok": true,
+    "detalhe": "bagre 3.57 kg, raridade 1, 138 passos"
+   },
+   {
+    "nome": "pesca: vender no peixeiro soma o preço",
+    "ok": true,
+    "detalhe": "29 / 29"
+   },
+   {
+    "nome": "Diagnostico.erros vazio no fim",
+    "ok": true,
+    "detalhe": "0"
+   },
+   {
+    "nome": "nenhum MessageError no log",
+    "ok": true
+   }
+  ],
+  "autoRun": false,
+  "diagnostico": {
+   "terreno": {
+    "agua": 5173,
+    "voxels": 887292,
+    "blocos": 154
+   },
+   "partes": 120,
+   "passos": [
+    "servicos: ok",
+    "remotos: ok",
+    "doca: ok",
+    "mundo: ok",
+    "barcos: ok",
+    "pesca: ok",
+    "jogadores: ok",
+    "laco: ok",
+    "diagnostico: ok"
+   ]
+  },
+  "malha": {
+   "motivo": "ok",
+   "meshparts": 8
+  },
+  "harness": [],
+  "flutuacao": {
+   "massa": 32.61439895629883,
+   "up": 1,
+   "serie": "-0.46 -0.46 -0.46 -0.46 -0.47 -0.48 -0.49 -0.50 -0.51 -0.51 -0.52 -0.53",
+   "alvo": -0.5,
+   "fundoY": -0.530521810054779,
+   "v": 0.023630758747458458
+  },
+  "erros": [],
+  "pesca": {
+   "peixe": {
+    "comp": 67,
+    "raridade": 1,
+    "especie": "bagre",
+    "peso": 3.57,
+    "passos": 138
+   },
+   "modelos": {
+    "surface": true,
+    "peixe": "malha",
+    "vara": "malha",
+    "ossos": 7
+   }
+  },
+  "solverFisica": false,
+  "boot_s": 90.2
+ }
+}

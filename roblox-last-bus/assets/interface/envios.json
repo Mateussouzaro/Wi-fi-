@@ -1,0 +1,66 @@
+{
+ "gotas.png": {
+  "id": 123075086985590,
+  "sha": "135e94f1297de59c"
+ },
+ "icones.png": {
+  "id": 104166025018689,
+  "sha": "c621ff1ac3a3d80e"
+ },
+ "led.png": {
+  "id": 111965842314084,
+  "sha": "4d19517b340e7646"
+ },
+ "logo.png": {
+  "id": 129046235736109,
+  "sha": "d3424e42a1f1aacb"
+ },
+ "minimapa.png": {
+  "id": 99307233504469,
+  "sha": "4e143256f03c8bed"
+ },
+ "p_brilho.png": {
+  "id": 84827138166919,
+  "sha": "31c0a13a1772d57e"
+ },
+ "p_chuva.png": {
+  "id": 107292660384720,
+  "sha": "2965315143a0a6cb"
+ },
+ "p_folhas.png": {
+  "id": 137586015727909,
+  "sha": "aeb3328c8f963393"
+ },
+ "p_fumaca.png": {
+  "id": 118819811218761,
+  "sha": "f05c251cb90daf6e"
+ },
+ "p_respingo.png": {
+  "id": 126316984999486,
+  "sha": "abfb029e9dcb2688"
+ },
+ "vinheta.png": {
+  "id": 99780054749960,
+  "sha": "40d3db0531944ad4"
+ },
+ "icones2.png": {
+  "id": 105486309691475,
+  "sha": "86e3ba608fdb7511"
+ },
+ "minimapa2.png": {
+  "id": 74822515670968,
+  "sha": "176f76c6afb12432"
+ },
+ "minimapa3.png": {
+  "id": 75427384711289,
+  "sha": "fba553447954c143"
+ },
+ "retratos.png": {
+  "id": 88868301175706,
+  "sha": "0db5f526a354e8d5"
+ },
+ "retratos2.png": {
+  "id": 85513675180507,
+  "sha": "2664ee9927410691"
+ }
+}

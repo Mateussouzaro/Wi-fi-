@@ -1,0 +1,2 @@
+Fredoka One (c) The Fredoka One Project Authors (Milena Brandao), SIL Open Font License 1.1 (https://openfontlicense.org).
+Usada só por tests/gui_render.js para aproximar a fonte FredokaOne do Roblox nas capturas.

@@ -1,0 +1,261 @@
+{
+ "nome": "Cabinada 19 (cabine + para-brisa)",
+ "tipo": "cabine",
+ "tris": {
+  "Fittings_Metal": 1436,
+  "Glass": 360,
+  "Hull_Deck": 1227,
+  "Hull_Paint": 963,
+  "Motor_Metal": 352,
+  "Motor_Plastic": 408,
+  "Propeller_Blades": 448,
+  "Seat_Driver": 256,
+  "Trim_Plastic": 1568
+ },
+ "texturas_px": {
+  "Seat_Driver": 256,
+  "Hull_Paint": 1024,
+  "Hull_Deck": 1024,
+  "Trim_Plastic": 512,
+  "Fittings_Metal": 512,
+  "Glass": 256,
+  "Motor_Metal": 512,
+  "Motor_Plastic": 512,
+  "Propeller_Blades": 128
+ },
+ "linha_dagua_z": 0.75,
+ "calado": 0.75,
+ "frente": "Blender +Y = Roblox -Z",
+ "eixo_motor": "vertical (Blender Z / Roblox Y)",
+ "eixo_helice": "Blender Y / Roblox Z",
+ "pivo_motor": [
+  0.0,
+  -9.62,
+  2.45
+ ],
+ "hub_helice": [
+  0.0,
+  -10.645,
+  -0.7
+ ],
+ "motores": [
+  {
+   "pivo_empty": "Motor",
+   "helice_empty": "Propeller",
+   "malhas": [
+    "Motor_Plastic",
+    "Motor_Metal",
+    "Propeller_Blades"
+   ],
+   "tipo": "popa",
+   "pivo": [
+    0.0,
+    -9.62,
+    2.45
+   ],
+   "hub": [
+    0.0,
+    -10.645,
+    -0.7
+   ],
+   "pivo_roblox": [
+    0.0,
+    2.45,
+    9.62
+   ],
+   "hub_roblox": [
+    0.0,
+    -0.7,
+    10.645
+   ],
+   "helice_gira_com_motor": true
+  }
+ ],
+ "anexos": {
+  "SeatDriver": {
+   "blender": [
+    1.55,
+    -1.4,
+    2.26
+   ],
+   "roblox": [
+    1.55,
+    2.26,
+    1.4
+   ]
+  },
+  "SeatPassenger1": {
+   "blender": [
+    -1.55,
+    -1.4,
+    2.26
+   ],
+   "roblox": [
+    -1.55,
+    2.26,
+    1.4
+   ]
+  },
+  "SeatPassenger2": {
+   "blender": [
+    -1.3,
+    -8.5,
+    1.69
+   ],
+   "roblox": [
+    -1.3,
+    1.69,
+    8.5
+   ]
+  },
+  "SeatPassenger3": {
+   "blender": [
+    1.3,
+    -8.5,
+    1.69
+   ],
+   "roblox": [
+    1.3,
+    1.69,
+    8.5
+   ]
+  },
+  "Esteira": {
+   "blender": [
+    0.0,
+    -11.445,
+    0.75
+   ],
+   "roblox": [
+    0.0,
+    0.75,
+    11.445
+   ]
+  },
+  "Proa": {
+   "blender": [
+    0.0,
+    7.0,
+    0.75
+   ],
+   "roblox": [
+    0.0,
+    0.75,
+    -7.0
+   ]
+  }
+ },
+ "assentos": {
+  "motorista": "SeatDriver",
+  "passageiros": [
+   "SeatPassenger1",
+   "SeatPassenger2",
+   "SeatPassenger3"
+  ]
+ },
+ "tris_total": 7018,
+ "dims_studs_xyz": [
+  7.18,
+  21.1,
+  6.02
+ ],
+ "comprimento": 21.1,
+ "comprimento_casco": 19.0,
+ "boca": 7.1,
+ "pontal": 2.5,
+ "altura_total": 6.02,
+ "caixa_colisao_roblox": [
+  6.62,
+  2.12,
+  18.43
+ ],
+ "pontos_casco_roblox": [
+  [
+   -2.414,
+   0.0,
+   7.22
+  ],
+  [
+   2.414,
+   0.0,
+   7.22
+  ],
+  [
+   -2.405,
+   0.011,
+   -0.0
+  ],
+  [
+   2.405,
+   0.011,
+   -0.0
+  ],
+  [
+   -1.772,
+   0.269,
+   -3.8
+  ],
+  [
+   1.772,
+   0.269,
+   -3.8
+  ],
+  [
+   0.0,
+   0.0,
+   8.74
+  ],
+  [
+   0.0,
+   0.795,
+   -7.22
+  ]
+ ],
+ "centro_caixa_roblox": {
+  "Fittings_Metal": [
+   0.0,
+   2.078,
+   0.045
+  ],
+  "Glass": [
+   0.0,
+   2.998,
+   -2.488
+  ],
+  "Hull_Deck": [
+   0.0,
+   1.794,
+   -0.0
+  ],
+  "Hull_Paint": [
+   0.0,
+   1.601,
+   -0.0
+  ],
+  "Motor_Metal": [
+   0.0,
+   0.844,
+   10.046
+  ],
+  "Motor_Plastic": [
+   0.0,
+   3.765,
+   9.99
+  ],
+  "Propeller_Blades": [
+   0.084,
+   -0.726,
+   10.722
+  ],
+  "Seat_Driver": [
+   1.55,
+   2.506,
+   1.431
+  ],
+  "Trim_Plastic": [
+   0.0,
+   2.254,
+   0.03
+  ]
+ }
+}

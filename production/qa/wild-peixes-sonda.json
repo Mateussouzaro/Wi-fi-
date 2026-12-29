@@ -1,0 +1,1548 @@
+{
+ "universo": "10781751037",
+ "lugar": "116965007626839",
+ "versao": 16,
+ "data": "2026-12-14T16:16:24Z",
+ "sonda": {
+  "truta": {
+   "nome": "Fish",
+   "classes": {
+    "Folder": 1,
+    "AnimationController": 1,
+    "Model": 1,
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "CFrameValue": 30,
+    "Bone": 7
+   },
+   "transp": 0,
+   "ossos": {
+    "Spine4": {
+     "wpos": [
+      -0.012,
+      99.96,
+      -0.233
+     ],
+     "pai": "Spine3",
+     "pos": [
+      0,
+      0.208,
+      0
+     ]
+    },
+    "Spine1": {
+     "wpos": [
+      -0.012,
+      99.963,
+      0.422
+     ],
+     "pai": "Head",
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Head": {
+     "wpos": [
+      -0.012,
+      99.963,
+      0.422
+     ],
+     "pai": "Root",
+     "pos": [
+      0,
+      0.454,
+      0.004
+     ]
+    },
+    "Root": {
+     "wpos": [
+      -0.012,
+      99.959,
+      -0.032
+     ],
+     "pai": "Fish",
+     "pos": [
+      -0.012,
+      -0.041,
+      -0.032
+     ]
+    },
+    "Tail": {
+     "wpos": [
+      -0.012,
+      99.959,
+      -0.441
+     ],
+     "pai": "Spine4",
+     "pos": [
+      0,
+      0.208,
+      0
+     ]
+    },
+    "Spine3": {
+     "wpos": [
+      -0.012,
+      99.962,
+      -0.025
+     ],
+     "pai": "Spine2",
+     "pos": [
+      0,
+      0.223,
+      0
+     ]
+    },
+    "Spine2": {
+     "wpos": [
+      -0.012,
+      99.964,
+      0.199
+     ],
+     "pai": "Spine1",
+     "pos": [
+      0,
+      0.223,
+      0
+     ]
+    }
+   },
+   "deltaTail": {
+    "Y": [
+     0.005,
+     0.002,
+     0
+    ],
+    "X": [
+     0,
+     -0.656,
+     0.658
+    ],
+    "Z": [
+     0.247,
+     0.004,
+     0.035
+    ]
+   },
+   "sa": {
+    "ColorMap": "ERR",
+    "NormalMap": "ERR",
+    "AlphaMode": "Enum.AlphaMode.Transparency",
+    "EmissiveStrength": "1",
+    "MetalnessMap": "ERR",
+    "EmissiveTint": "1, 1, 1",
+    "EmissiveMaskContent": "Content{SourceType=None}",
+    "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://95173463349679}",
+    "RoughnessMap": "ERR"
+   },
+   "skinned": true,
+   "size": [
+    0.285,
+    0.59,
+    1.778
+   ]
+  },
+  "salmao": {
+   "nome": "Fish",
+   "classes": {
+    "Folder": 1,
+    "AnimationController": 1,
+    "Model": 1,
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "CFrameValue": 30,
+    "Bone": 7
+   },
+   "transp": 0,
+   "ossos": {
+    "Spine4": {
+     "wpos": [
+      -0.018,
+      99.937,
+      -0.377
+     ],
+     "pai": "Spine3",
+     "pos": [
+      0,
+      0.327,
+      0
+     ]
+    },
+    "Spine1": {
+     "wpos": [
+      -0.018,
+      99.943,
+      0.651
+     ],
+     "pai": "Head",
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Head": {
+     "wpos": [
+      -0.018,
+      99.943,
+      0.651
+     ],
+     "pai": "Root",
+     "pos": [
+      0,
+      0.724,
+      0.009
+     ]
+    },
+    "Root": {
+     "wpos": [
+      -0.018,
+      99.935,
+      -0.073
+     ],
+     "pai": "Fish",
+     "pos": [
+      -0.018,
+      -0.065,
+      -0.073
+     ]
+    },
+    "Tail": {
+     "wpos": [
+      -0.018,
+      99.935,
+      -0.704
+     ],
+     "pai": "Spine4",
+     "pos": [
+      0,
+      0.327,
+      0
+     ]
+    },
+    "Spine3": {
+     "wpos": [
+      -0.018,
+      99.941,
+      -0.049
+     ],
+     "pai": "Spine2",
+     "pos": [
+      0,
+      0.35,
+      0
+     ]
+    },
+    "Spine2": {
+     "wpos": [
+      -0.018,
+      99.946,
+      0.301
+     ],
+     "pai": "Spine1",
+     "pos": [
+      0,
+      0.35,
+      0
+     ]
+    }
+   },
+   "deltaTail": {
+    "Y": [
+     0.011,
+     0.005,
+     0
+    ],
+    "X": [
+     0,
+     -1.024,
+     1.034
+    ],
+    "Z": [
+     0.392,
+     0.008,
+     0.055
+    ]
+   },
+   "sa": {
+    "ColorMap": "ERR",
+    "NormalMap": "ERR",
+    "AlphaMode": "Enum.AlphaMode.Transparency",
+    "EmissiveStrength": "1",
+    "MetalnessMap": "ERR",
+    "EmissiveTint": "1, 1, 1",
+    "EmissiveMaskContent": "Content{SourceType=None}",
+    "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://115576284608484}",
+    "RoughnessMap": "ERR"
+   },
+   "skinned": true,
+   "size": [
+    0.406,
+    0.884,
+    2.802
+   ]
+  },
+  "bagre": {
+   "nome": "Fish",
+   "classes": {
+    "Folder": 1,
+    "AnimationController": 1,
+    "Model": 1,
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "CFrameValue": 30,
+    "Bone": 7
+   },
+   "transp": 0,
+   "ossos": {
+    "Spine4": {
+     "wpos": [
+      0,
+      99.922,
+      -0.375
+     ],
+     "pai": "Spine3",
+     "pos": [
+      0,
+      0.315,
+      0
+     ]
+    },
+    "Spine1": {
+     "wpos": [
+      0,
+      99.941,
+      0.615
+     ],
+     "pai": "Head",
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Head": {
+     "wpos": [
+      0,
+      99.941,
+      0.615
+     ],
+     "pai": "Root",
+     "pos": [
+      0,
+      0.675,
+      0.027
+     ]
+    },
+    "Root": {
+     "wpos": [
+      0,
+      99.914,
+      -0.06
+     ],
+     "pai": "Fish",
+     "pos": [
+      0,
+      -0.086,
+      -0.06
+     ]
+    },
+    "Tail": {
+     "wpos": [
+      0,
+      99.917,
+      -0.69
+     ],
+     "pai": "Spine4",
+     "pos": [
+      0,
+      0.315,
+      0
+     ]
+    },
+    "Spine3": {
+     "wpos": [
+      0,
+      99.93,
+      -0.06
+     ],
+     "pai": "Spine2",
+     "pos": [
+      0,
+      0.338,
+      0
+     ]
+    },
+    "Spine2": {
+     "wpos": [
+      0,
+      99.941,
+      0.278
+     ],
+     "pai": "Spine1",
+     "pos": [
+      0,
+      0.338,
+      0
+     ]
+    }
+   },
+   "deltaTail": {
+    "Y": [
+     0.022,
+     0.009,
+     0
+    ],
+    "X": [
+     0,
+     -0.981,
+     1.007
+    ],
+    "Z": [
+     0.372,
+     0.017,
+     0.054
+    ]
+   },
+   "sa": {
+    "ColorMap": "ERR",
+    "NormalMap": "ERR",
+    "AlphaMode": "Enum.AlphaMode.Transparency",
+    "EmissiveStrength": "1",
+    "MetalnessMap": "ERR",
+    "EmissiveTint": "1, 1, 1",
+    "EmissiveMaskContent": "Content{SourceType=None}",
+    "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://134513893142929}",
+    "RoughnessMap": "ERR"
+   },
+   "skinned": true,
+   "size": [
+    1.294,
+    0.808,
+    2.612
+   ]
+  },
+  "lucio_musgoso": {
+   "nome": "Fish",
+   "classes": {
+    "Folder": 1,
+    "AnimationController": 1,
+    "Model": 1,
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "CFrameValue": 30,
+    "Bone": 7
+   },
+   "transp": 0,
+   "ossos": {
+    "Spine4": {
+     "wpos": [
+      -0.007,
+      99.984,
+      -0.618
+     ],
+     "pai": "Spine3",
+     "pos": [
+      0,
+      0.502,
+      0
+     ]
+    },
+    "Spine1": {
+     "wpos": [
+      -0.007,
+      99.977,
+      0.959
+     ],
+     "pai": "Head",
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Head": {
+     "wpos": [
+      -0.007,
+      99.977,
+      0.959
+     ],
+     "pai": "Root",
+     "pos": [
+      0,
+      1.075,
+      0.006
+     ]
+    },
+    "Root": {
+     "wpos": [
+      -0.007,
+      99.971,
+      -0.116
+     ],
+     "pai": "Fish",
+     "pos": [
+      -0.007,
+      -0.029,
+      -0.116
+     ]
+    },
+    "Tail": {
+     "wpos": [
+      -0.007,
+      99.978,
+      -1.12
+     ],
+     "pai": "Spine4",
+     "pos": [
+      0,
+      0.502,
+      0
+     ]
+    },
+    "Spine3": {
+     "wpos": [
+      -0.007,
+      99.978,
+      -0.116
+     ],
+     "pai": "Spine2",
+     "pos": [
+      0,
+      0.538,
+      0
+     ]
+    },
+    "Spine2": {
+     "wpos": [
+      -0.007,
+      99.975,
+      0.421
+     ],
+     "pai": "Spine1",
+     "pos": [
+      0,
+      0.538,
+      0
+     ]
+    }
+   },
+   "deltaTail": {
+    "Y": [
+     0.005,
+     0.006,
+     0
+    ],
+    "X": [
+     0,
+     -1.593,
+     1.576
+    ],
+    "Z": [
+     0.59,
+     0.005,
+     0.086
+    ]
+   },
+   "sa": {
+    "ColorMap": "ERR",
+    "NormalMap": "ERR",
+    "AlphaMode": "Enum.AlphaMode.Transparency",
+    "EmissiveStrength": "1",
+    "MetalnessMap": "ERR",
+    "EmissiveTint": "1, 1, 1",
+    "EmissiveMaskContent": "Content{SourceType=None}",
+    "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://130712285183456}",
+    "RoughnessMap": "ERR"
+   },
+   "skinned": true,
+   "size": [
+    0.569,
+    1.055,
+    4.204
+   ]
+  },
+  "black_bass": {
+   "nome": "Fish",
+   "classes": {
+    "Folder": 1,
+    "AnimationController": 1,
+    "Model": 1,
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "CFrameValue": 30,
+    "Bone": 7
+   },
+   "transp": 0,
+   "ossos": {
+    "Spine4": {
+     "wpos": [
+      -0.008,
+      99.982,
+      -0.198
+     ],
+     "pai": "Spine3",
+     "pos": [
+      0,
+      0.181,
+      0
+     ]
+    },
+    "Spine1": {
+     "wpos": [
+      -0.008,
+      99.983,
+      0.37
+     ],
+     "pai": "Head",
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Head": {
+     "wpos": [
+      -0.008,
+      99.983,
+      0.37
+     ],
+     "pai": "Root",
+     "pos": [
+      0,
+      0.413,
+      0.003
+     ]
+    },
+    "Root": {
+     "wpos": [
+      -0.008,
+      99.98,
+      -0.043
+     ],
+     "pai": "Fish",
+     "pos": [
+      -0.008,
+      -0.02,
+      -0.043
+     ]
+    },
+    "Tail": {
+     "wpos": [
+      -0.008,
+      99.982,
+      -0.378
+     ],
+     "pai": "Spine4",
+     "pos": [
+      0,
+      0.181,
+      0
+     ]
+    },
+    "Spine3": {
+     "wpos": [
+      -0.008,
+      99.985,
+      -0.017
+     ],
+     "pai": "Spine2",
+     "pos": [
+      0,
+      0.194,
+      0
+     ]
+    },
+    "Spine2": {
+     "wpos": [
+      -0.008,
+      99.986,
+      0.176
+     ],
+     "pai": "Spine1",
+     "pos": [
+      0,
+      0.194,
+      0
+     ]
+    }
+   },
+   "deltaTail": {
+    "Y": [
+     0.001,
+     0,
+     0
+    ],
+    "X": [
+     0,
+     -0.563,
+     0.569
+    ],
+    "Z": [
+     0.22,
+     0.002,
+     0.03
+    ]
+   },
+   "sa": {
+    "ColorMap": "ERR",
+    "NormalMap": "ERR",
+    "AlphaMode": "Enum.AlphaMode.Transparency",
+    "EmissiveStrength": "1",
+    "MetalnessMap": "ERR",
+    "EmissiveTint": "1, 1, 1",
+    "EmissiveMaskContent": "Content{SourceType=None}",
+    "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://129661192949567}",
+    "RoughnessMap": "ERR"
+   },
+   "skinned": true,
+   "size": [
+    0.324,
+    0.585,
+    1.566
+   ]
+  },
+  "peixe_aurora": {
+   "nome": "Fish",
+   "classes": {
+    "Folder": 1,
+    "AnimationController": 1,
+    "Model": 1,
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "CFrameValue": 30,
+    "Bone": 7
+   },
+   "transp": 0,
+   "ossos": {
+    "Spine4": {
+     "wpos": [
+      -0.01,
+      99.942,
+      -0.103
+     ],
+     "pai": "Spine3",
+     "pos": [
+      0,
+      0.168,
+      0
+     ]
+    },
+    "Spine1": {
+     "wpos": [
+      -0.01,
+      99.95,
+      0.423
+     ],
+     "pai": "Head",
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Head": {
+     "wpos": [
+      -0.01,
+      99.95,
+      0.423
+     ],
+     "pai": "Root",
+     "pos": [
+      0,
+      0.491,
+      0.016
+     ]
+    },
+    "Root": {
+     "wpos": [
+      -0.01,
+      99.934,
+      -0.067
+     ],
+     "pai": "Fish",
+     "pos": [
+      -0.01,
+      -0.066,
+      -0.067
+     ]
+    },
+    "Tail": {
+     "wpos": [
+      -0.01,
+      99.938,
+      -0.271
+     ],
+     "pai": "Spine4",
+     "pos": [
+      0,
+      0.168,
+      0
+     ]
+    },
+    "Spine3": {
+     "wpos": [
+      -0.01,
+      99.946,
+      0.064
+     ],
+     "pai": "Spine2",
+     "pos": [
+      0,
+      0.18,
+      0
+     ]
+    },
+    "Spine2": {
+     "wpos": [
+      -0.01,
+      99.951,
+      0.244
+     ],
+     "pai": "Spine1",
+     "pos": [
+      0,
+      0.18,
+      0
+     ]
+    }
+   },
+   "deltaTail": {
+    "Y": [
+     0.009,
+     0.004,
+     0
+    ],
+    "X": [
+     0,
+     -0.483,
+     0.528
+    ],
+    "Z": [
+     0.237,
+     0.008,
+     0.023
+    ]
+   },
+   "sa": {
+    "ColorMap": "ERR",
+    "NormalMap": "ERR",
+    "AlphaMode": "Enum.AlphaMode.Transparency",
+    "EmissiveStrength": "1",
+    "MetalnessMap": "ERR",
+    "EmissiveTint": "1, 1, 1",
+    "EmissiveMaskContent": "Content{SourceType=Uri, Uri=rbxassetid://6}",
+    "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://93419262693350}",
+    "RoughnessMap": "ERR"
+   },
+   "skinned": true,
+   "size": [
+    0.296,
+    0.688,
+    1.589
+   ]
+  },
+  "koi_dourada": {
+   "nome": "Fish",
+   "classes": {
+    "Folder": 1,
+    "AnimationController": 1,
+    "Model": 1,
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "CFrameValue": 30,
+    "Bone": 7
+   },
+   "transp": 0,
+   "ossos": {
+    "Spine4": {
+     "wpos": [
+      -0.013,
+      99.924,
+      -0.247
+     ],
+     "pai": "Spine3",
+     "pos": [
+      0,
+      0.243,
+      0
+     ]
+    },
+    "Spine1": {
+     "wpos": [
+      -0.013,
+      99.942,
+      0.515
+     ],
+     "pai": "Head",
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Head": {
+     "wpos": [
+      -0.013,
+      99.942,
+      0.515
+     ],
+     "pai": "Root",
+     "pos": [
+      0,
+      0.58,
+      0.033
+     ]
+    },
+    "Root": {
+     "wpos": [
+      -0.013,
+      99.909,
+      -0.066
+     ],
+     "pai": "Fish",
+     "pos": [
+      -0.013,
+      -0.091,
+      -0.066
+     ]
+    },
+    "Tail": {
+     "wpos": [
+      -0.013,
+      99.914,
+      -0.49
+     ],
+     "pai": "Spine4",
+     "pos": [
+      0,
+      0.243,
+      0
+     ]
+    },
+    "Spine3": {
+     "wpos": [
+      -0.013,
+      99.936,
+      -0.005
+     ],
+     "pai": "Spine2",
+     "pos": [
+      0,
+      0.261,
+      0
+     ]
+    },
+    "Spine2": {
+     "wpos": [
+      -0.013,
+      99.955,
+      0.255
+     ],
+     "pai": "Spine1",
+     "pos": [
+      0,
+      0.26,
+      0
+     ]
+    }
+   },
+   "deltaTail": {
+    "Y": [
+     0.025,
+     0.011,
+     0
+    ],
+    "X": [
+     0,
+     -0.724,
+     0.78
+    ],
+    "Z": [
+     0.306,
+     0.022,
+     0.039
+    ]
+   },
+   "sa": {
+    "ColorMap": "ERR",
+    "NormalMap": "ERR",
+    "AlphaMode": "Enum.AlphaMode.Transparency",
+    "EmissiveStrength": "1",
+    "MetalnessMap": "ERR",
+    "EmissiveTint": "1, 1, 1",
+    "EmissiveMaskContent": "Content{SourceType=None}",
+    "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://130411016532369}",
+    "RoughnessMap": "ERR"
+   },
+   "skinned": true,
+   "size": [
+    0.458,
+    0.967,
+    2.123
+   ]
+  },
+  "truta_espectral": {
+   "nome": "Fish",
+   "classes": {
+    "Folder": 1,
+    "AnimationController": 1,
+    "Model": 1,
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "CFrameValue": 30,
+    "Bone": 7
+   },
+   "transp": 0,
+   "ossos": {
+    "Spine4": {
+     "wpos": [
+      -0.015,
+      99.939,
+      -0.276
+     ],
+     "pai": "Spine3",
+     "pos": [
+      0,
+      0.266,
+      0
+     ]
+    },
+    "Spine1": {
+     "wpos": [
+      -0.015,
+      99.942,
+      0.56
+     ],
+     "pai": "Head",
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Head": {
+     "wpos": [
+      -0.015,
+      99.942,
+      0.56
+     ],
+     "pai": "Root",
+     "pos": [
+      0,
+      0.58,
+      0.005
+     ]
+    },
+    "Root": {
+     "wpos": [
+      -0.015,
+      99.937,
+      -0.02
+     ],
+     "pai": "Fish",
+     "pos": [
+      -0.015,
+      -0.063,
+      -0.02
+     ]
+    },
+    "Tail": {
+     "wpos": [
+      -0.015,
+      99.938,
+      -0.542
+     ],
+     "pai": "Spine4",
+     "pos": [
+      0,
+      0.266,
+      0
+     ]
+    },
+    "Spine3": {
+     "wpos": [
+      -0.015,
+      99.942,
+      -0.01
+     ],
+     "pai": "Spine2",
+     "pos": [
+      0,
+      0.285,
+      0
+     ]
+    },
+    "Spine2": {
+     "wpos": [
+      -0.015,
+      99.945,
+      0.275
+     ],
+     "pai": "Spine1",
+     "pos": [
+      0,
+      0.285,
+      0
+     ]
+    }
+   },
+   "deltaTail": {
+    "Y": [
+     0.007,
+     0.003,
+     0
+    ],
+    "X": [
+     0,
+     -0.838,
+     0.841
+    ],
+    "Z": [
+     0.316,
+     0.005,
+     0.045
+    ]
+   },
+   "sa": {
+    "ColorMap": "ERR",
+    "NormalMap": "ERR",
+    "AlphaMode": "Enum.AlphaMode.Transparency",
+    "EmissiveStrength": "1",
+    "MetalnessMap": "ERR",
+    "EmissiveTint": "1, 1, 1",
+    "EmissiveMaskContent": "Content{SourceType=Uri, Uri=rbxassetid://6}",
+    "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://78642149238226}",
+    "RoughnessMap": "ERR"
+   },
+   "skinned": true,
+   "size": [
+    0.418,
+    0.839,
+    2.314
+   ]
+  },
+  "esturjao_ancestral": {
+   "nome": "Fish",
+   "classes": {
+    "Folder": 1,
+    "AnimationController": 1,
+    "Model": 1,
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "CFrameValue": 30,
+    "Bone": 7
+   },
+   "transp": 0,
+   "ossos": {
+    "Spine4": {
+     "wpos": [
+      -0.021,
+      99.648,
+      -0.746
+     ],
+     "pai": "Spine3",
+     "pos": [
+      0,
+      0.867,
+      0
+     ]
+    },
+    "Spine1": {
+     "wpos": [
+      -0.021,
+      99.655,
+      1.977
+     ],
+     "pai": "Head",
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Head": {
+     "wpos": [
+      -0.021,
+      99.655,
+      1.977
+     ],
+     "pai": "Root",
+     "pos": [
+      0,
+      2.043,
+      0.035
+     ]
+    },
+    "Root": {
+     "wpos": [
+      -0.021,
+      99.62,
+      -0.065
+     ],
+     "pai": "Fish",
+     "pos": [
+      -0.021,
+      -0.38,
+      -0.065
+     ]
+    },
+    "Tail": {
+     "wpos": [
+      -0.021,
+      99.636,
+      -1.613
+     ],
+     "pai": "Spine4",
+     "pos": [
+      0,
+      0.867,
+      0
+     ]
+    },
+    "Spine3": {
+     "wpos": [
+      -0.021,
+      99.656,
+      0.12
+     ],
+     "pai": "Spine2",
+     "pos": [
+      0,
+      0.929,
+      0
+     ]
+    },
+    "Spine2": {
+     "wpos": [
+      -0.021,
+      99.66,
+      1.049
+     ],
+     "pai": "Spine1",
+     "pos": [
+      0,
+      0.929,
+      0
+     ]
+    }
+   },
+   "deltaTail": {
+    "Y": [
+     0.003,
+     0.005,
+     0
+    ],
+    "X": [
+     0,
+     -2.677,
+     2.73
+    ],
+    "Z": [
+     1.075,
+     0.011,
+     0.14
+    ]
+   },
+   "sa": {
+    "ColorMap": "ERR",
+    "NormalMap": "ERR",
+    "AlphaMode": "Enum.AlphaMode.Transparency",
+    "EmissiveStrength": "1",
+    "MetalnessMap": "ERR",
+    "EmissiveTint": "1, 1, 1",
+    "EmissiveMaskContent": "Content{SourceType=None}",
+    "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://126731836170237}",
+    "RoughnessMap": "ERR"
+   },
+   "skinned": true,
+   "size": [
+    1.134,
+    2.03,
+    7.669
+   ]
+  },
+  "lucio": {
+   "nome": "Fish",
+   "classes": {
+    "Folder": 1,
+    "AnimationController": 1,
+    "Model": 1,
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "CFrameValue": 30,
+    "Bone": 7
+   },
+   "transp": 0,
+   "ossos": {
+    "Spine4": {
+     "wpos": [
+      -0.019,
+      99.988,
+      -0.46
+     ],
+     "pai": "Spine3",
+     "pos": [
+      0,
+      0.373,
+      0
+     ]
+    },
+    "Spine1": {
+     "wpos": [
+      -0.019,
+      99.983,
+      0.713
+     ],
+     "pai": "Head",
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Head": {
+     "wpos": [
+      -0.019,
+      99.983,
+      0.713
+     ],
+     "pai": "Root",
+     "pos": [
+      0,
+      0.8,
+      0.005
+     ]
+    },
+    "Root": {
+     "wpos": [
+      -0.019,
+      99.978,
+      -0.087
+     ],
+     "pai": "Fish",
+     "pos": [
+      -0.019,
+      -0.022,
+      -0.087
+     ]
+    },
+    "Tail": {
+     "wpos": [
+      -0.019,
+      99.984,
+      -0.833
+     ],
+     "pai": "Spine4",
+     "pos": [
+      0,
+      0.373,
+      0
+     ]
+    },
+    "Spine3": {
+     "wpos": [
+      -0.019,
+      99.983,
+      -0.087
+     ],
+     "pai": "Spine2",
+     "pos": [
+      0,
+      0.4,
+      0
+     ]
+    },
+    "Spine2": {
+     "wpos": [
+      -0.019,
+      99.981,
+      0.313
+     ],
+     "pai": "Spine1",
+     "pos": [
+      0,
+      0.4,
+      0
+     ]
+    }
+   },
+   "deltaTail": {
+    "Y": [
+     0.003,
+     0.004,
+     0
+    ],
+    "X": [
+     0,
+     -1.186,
+     1.173
+    ],
+    "Z": [
+     0.439,
+     0.004,
+     0.064
+    ]
+   },
+   "sa": {
+    "ColorMap": "ERR",
+    "NormalMap": "ERR",
+    "AlphaMode": "Enum.AlphaMode.Transparency",
+    "EmissiveStrength": "1",
+    "MetalnessMap": "ERR",
+    "EmissiveTint": "1, 1, 1",
+    "EmissiveMaskContent": "Content{SourceType=None}",
+    "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://116082060206862}",
+    "RoughnessMap": "ERR"
+   },
+   "skinned": true,
+   "size": [
+    0.396,
+    0.785,
+    3.128
+   ]
+  },
+  "carpa": {
+   "nome": "Fish",
+   "classes": {
+    "Folder": 1,
+    "AnimationController": 1,
+    "Model": 1,
+    "SurfaceAppearance": 1,
+    "MeshPart": 1,
+    "CFrameValue": 30,
+    "Bone": 7
+   },
+   "transp": 0,
+   "ossos": {
+    "Spine4": {
+     "wpos": [
+      -0.013,
+      99.924,
+      -0.249
+     ],
+     "pai": "Spine3",
+     "pos": [
+      0,
+      0.243,
+      0
+     ]
+    },
+    "Spine1": {
+     "wpos": [
+      -0.013,
+      99.942,
+      0.513
+     ],
+     "pai": "Head",
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Head": {
+     "wpos": [
+      -0.013,
+      99.942,
+      0.513
+     ],
+     "pai": "Root",
+     "pos": [
+      0,
+      0.58,
+      0.033
+     ]
+    },
+    "Root": {
+     "wpos": [
+      -0.013,
+      99.909,
+      -0.067
+     ],
+     "pai": "Fish",
+     "pos": [
+      -0.013,
+      -0.091,
+      -0.067
+     ]
+    },
+    "Tail": {
+     "wpos": [
+      -0.013,
+      99.914,
+      -0.491
+     ],
+     "pai": "Spine4",
+     "pos": [
+      0,
+      0.243,
+      0
+     ]
+    },
+    "Spine3": {
+     "wpos": [
+      -0.013,
+      99.936,
+      -0.006
+     ],
+     "pai": "Spine2",
+     "pos": [
+      0,
+      0.261,
+      0
+     ]
+    },
+    "Spine2": {
+     "wpos": [
+      -0.013,
+      99.955,
+      0.253
+     ],
+     "pai": "Spine1",
+     "pos": [
+      0,
+      0.26,
+      0
+     ]
+    }
+   },
+   "deltaTail": {
+    "Y": [
+     0.025,
+     0.011,
+     0
+    ],
+    "X": [
+     0,
+     -0.724,
+     0.78
+    ],
+    "Z": [
+     0.306,
+     0.022,
+     0.039
+    ]
+   },
+   "sa": {
+    "ColorMap": "ERR",
+    "NormalMap": "ERR",
+    "AlphaMode": "Enum.AlphaMode.Transparency",
+    "EmissiveStrength": "1",
+    "MetalnessMap": "ERR",
+    "EmissiveTint": "1, 1, 1",
+    "EmissiveMaskContent": "Content{SourceType=None}",
+    "ColorMapContent": "Content{SourceType=Uri, Uri=rbxassetid://139886280576520}",
+    "RoughnessMap": "ERR"
+   },
+   "skinned": true,
+   "size": [
+    0.458,
+    0.967,
+    2.126
+   ]
+  }
+ }
+}

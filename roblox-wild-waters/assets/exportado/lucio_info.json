@@ -1,0 +1,62 @@
+{
+ "chave": "lucio",
+ "nome": "Lúcio",
+ "tris": 3084,
+ "textura_cor": [
+  1024,
+  1024,
+  "RGBA (alpha = membrana)"
+ ],
+ "textura_normal": [
+  1024,
+  1024,
+  "OpenGL tangente"
+ ],
+ "textura_rugosidade": [
+  1024,
+  1024,
+  "G = rugosidade, B = metal"
+ ],
+ "emissivo": false,
+ "ossos": [
+  "Root",
+  "Head",
+  "Spine1",
+  "Spine2",
+  "Spine3",
+  "Spine4",
+  "Tail"
+ ],
+ "influencias_max": 2,
+ "comprimento_studs": 3.2,
+ "frente": "Blender +Y = Roblox -Z",
+ "nado": {
+  "freq_hz": 0.85,
+  "fase_rad": 0.9,
+  "amp_rad": {
+   "Head": -0.035,
+   "Spine1": 0.035,
+   "Spine2": 0.06,
+   "Spine3": 0.1,
+   "Spine4": 0.16,
+   "Tail": 0.26
+  }
+ },
+ "especie": {
+  "cientifico": "Esox lucius",
+  "comprimento_cm": [
+   40,
+   130
+  ],
+  "peso_kg": [
+   0.5,
+   25
+  ],
+  "raridade": "Raro"
+ },
+ "dims_studs_xyz": [
+  0.396,
+  3.128,
+  0.785
+ ]
+}
