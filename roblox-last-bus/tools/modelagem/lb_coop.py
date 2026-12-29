@@ -402,7 +402,7 @@ def cooperativa(p):
     for x, y, s in ((-97, -62, 1.7), (-96, -90, 1.5), (38, -97, 1.6), (99, -84, 1.6), (-38, -97, 1.4), (24, 4.0, 1.0)):
         tufo(p, x, y, s, 2.0 * s)
     for n, x, y, z, g in (
-            ("Onibus", -8, -13.4, 0, -90), ("Torre", -52, -32, 0, 0), ("Diesel", 9, -26.5, .5, 0), ("Balanca", 24, -29, 0, 0), ("Caminhao", 74, -38, 0, 90), ("Carreta", -84, -34, 0, 90),
+            ("Onibus", -8, -13.4, 0, -90), ("Gente", 37, -33, 0, 65), ("Gente", -35, -42, 0, -44), ("Gente", -4, -43, 0, 10), ("Torre", -52, -32, 0, 0), ("Diesel", 9, -26.5, .5, 0), ("Balanca", 24, -29, 0, 0), ("Caminhao", 74, -38, 0, 90), ("Carreta", -84, -34, 0, 90),
             ("Empilhadeira", -12, -64, ZA, 25), ("Sacaria", -22, -76, ZA, 0), ("Sacaria", -15, -76, ZA, 4), ("Sacaria2", -8, -76, ZA, -3), ("Sacaria2", -22, -84, ZA, 90), ("Sacaria", 3, -60, ZA, 90), ("Milho", 22.0, -86.6, ZA, 0),
             ("Pallet", 30, -60, ZA, 90), ("Pallet", 30, -66, ZA, 80), ("Compressor", -30.4, -58, ZA, 90), ("Extintor", -33.4, -67, ZA, -90), ("Tambor", 40, -52, 0, 0), ("Tambor2", 43, -53, 0, 30),
             ("Prateleira", -87.4, YT + .3, PZ, 0), ("Prateleira", X0 + .3, -80, PZ, -90), ("Prateleira", X0 + .3, -57, PZ, -90), ("GondolaC", -80.6, -66, PZ, 90), ("SacariaLoja", -73.6, -86, PZ, 90), ("Geladeira", XM - 1.9, -74, PZ, 90),

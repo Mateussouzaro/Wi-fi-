@@ -371,7 +371,8 @@ def posto(p):
                           ("PlacaManual", 58, -69.4, 0, 0), ("Totem", 0, 6, .5, 90), ("Calibrador", 62, -30, 0, -90), ("Pneus", 74, -92, 0, 0), ("TamborA", 50, -88, 0, 0), ("TamborB", 52.8, -90, 0, 0),
                           ("GondolaC", -34, -72, PI, 0), ("GondolaC", -16, -76, PI, 90), ("Geladeira", -40.6, -76, PI, -90), ("Freezer", 7, -68, PI, 180), ("Maquina", 9.8, -74, PI, 90), ("Extintor", 11.6, -79, PI, 90),
                           ("Mesa", 30, -60, 0, 0), ("Mesa", -56, -66, 0, 20), ("Lixeira", 20, -62, 0, 0), ("Banca", 80, -40, 0, 180), ("CarroA", -74, -78, 0, 15), ("CarroB", 78, -72, 0, -160),
-                          ("Estante", -36, -91.6, PI, 0), ("Onibus", -8, -13.4, 0, -90), ("Arvore", -90, -92, 0, 0), ("Arvore", 92, -92, 0, 0), ("Entulho", -60, -92, 0, 0)):
+                          ("Estante", -36, -91.6, PI, 0), ("Onibus", -8, -13.4, 0, -90), ("Arvore", -90, -92, 0, 0), ("Arvore", 92, -92, 0, 0), ("Entulho", -60, -92, 0, 0),
+                          ("Gente", -17, -35, 0, -38), ("Gente", 5, -57, 0, 23), ("Gente", 33, -33, 0, 60)):    # onde os sobreviventes esperam
         p.ponto(n, x, y, z, g)
 
 
@@ -504,7 +505,7 @@ def mercado(p):
           ("Carrinho", -17, -52, 0, 30), ("Carrinho", -20, -50, 0, 70), ("Carrinho", 22, -50, 0, -20), ("Carrinho", 28, -38, 0, 120), ("Carrinho", -4, -90, PI, 40), ("Poste", -52, -30, 0, 0), ("PosteCai", 17, -30, 0, 0),
           ("CarroA", -89, -51, 0, 180), ("CarroB", -70, -51, 0, 0), ("CarroC", 57, -51, 0, 0), ("CarroD", 76, -52, 0, 180), ("Oficina", -8, -170, 0, 0), ("Lixeira", 52, -124, 0, 0), ("Lixeira", 54, -132, 0, 90),
           ("Pallet", 44, -146, 0, 20), ("Tambor", 70, -140, 0, 0), ("Entulho", -80, -150, 0, 0), ("Arvore", 90, -90, 0, 0), ("Arvore", 90, -140, 0, 0), ("Arvore", 92, -190, 0, 0), ("Arvore", -90, -200, 0, 0),
-          ("Onibus", -8, -14, 0, -90), ("Entrada", 0, -58, PI, 0), ("Beco", 60, -70, 0, 0)]
+          ("Onibus", -8, -14, 0, -90), ("Entrada", 0, -58, PI, 0), ("Beco", 60, -70, 0, 0), ("Gente", -13, -41, 0, -8), ("Gente", 38, -47, 0, 46), ("Gente", -34, -44, 0, -44)]
     for n, x, y, z, g in P:
         p.ponto(n, x, y, z, g)
 
@@ -578,7 +579,7 @@ def oficina(p):
         lampada(p, x, y, 15.0, 5)
     lampada(p, 24, -35, 9.3, 3)
     for n, x, y, z, g in (("Elevador", -4, -22, ZA, 0), ("Bancada", 6, -39.6, ZA, 0), ("EstantePecas", -28, -39.8, ZA, 0), ("EstantePecas", -18, -39.8, ZA, 0), ("Pneus", 27, -8, ZA, 90), ("Compressor", 26, -17, ZA, 0),
-                          ("TamborA", -29.6, -4, ZA, 0), ("TamborB", -27, -5.2, ZA, 0), ("Extintor", 14.6, -.3, ZA, 180), ("Radio", 24, -39, ZA, 0), ("Lixeira", -29, -12, ZA, 0), ("Uso", 0, 8, 0, 0)):
+                          ("TamborA", -29.6, -4, ZA, 0), ("TamborB", -27, -5.2, ZA, 0), ("Extintor", 14.6, -.3, ZA, 180), ("Radio", 24, -39, ZA, 0), ("Lixeira", -29, -12, ZA, 0), ("Uso", 0, 8, 0, 0), ("Gente", 9, -7, ZA, 20)):
         p.ponto(n, x, y, z, g)
 
 

@@ -95,7 +95,7 @@ def fio(p, tile, P, r, seg=6, raios=None, pontas=True):
         anel(P[i], e, f, R[i], i / max(1, n - 1))
         if pontas and i == n - 1:
             anel(P[i] + T[i] * R[i] * .5, e, f, R[i] * .004, 1)
-    p.malha("gente", G, uv=Q)
+    p.malha("gente", G, uv=Q, inverte=True)
 
 
 def mecha(p, tile, P, w, esp=.05, fora=None, perfil=None):
@@ -281,7 +281,7 @@ class Corpo:
                 s.pe(x, sapato, bool(cano))
 
     def pe(s, x, tile, alto):
-        z = [(.0, x, .13, .24, .43, 2.5), (.012, x, .13, .285, .475, 2.6), (.12, x, .13, .295, .485, 2.6), (.13, x, .13, .275, .465, 2.6), (.21, x, .12, .275, .455, 2.5), (.30, x, .06, .255, .38, 2.4), (.38, x, -.01, .235, .29, 2.3), (.47 if alto else .45, x, -.03, .235, .265, 2.3)]
+        z = [(.0, x, .13, .002, .002, 2), (.0, x, .13, .24, .43, 2.5), (.012, x, .13, .285, .475, 2.6), (.12, x, .13, .295, .485, 2.6), (.13, x, .13, .275, .465, 2.6), (.21, x, .12, .275, .455, 2.5), (.30, x, .06, .255, .38, 2.4), (.38, x, -.01, .235, .29, 2.3), (.47 if alto else .45, x, -.03, .235, .265, 2.3)]
         zt = z[-1][0]
         casca(s.p, tile, z + fecho(zt, x, -.03, .225, .255, 2.3, .06, True, 2), 14, uv=lambda a, b, c, t: quad(tile, (math.degrees(t) + 90) / 360, c / .5))
 
