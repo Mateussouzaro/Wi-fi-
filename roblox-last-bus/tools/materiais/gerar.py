@@ -23,16 +23,17 @@ tijolo azulejo_branco azulejo_verde ladrilho_banheiro lajota chapa_xadrez teto_g
 folha_seca porcelana tecido_cortina latao""".split()
 
 
-def material(base, studs, padrao="Regular", lado=1024, sombra=True):
-    """sombra=False: as malhas não projetam sombra (plantação: as carreiras se apagavam umas às outras, e no celular pesa menos)."""
+def material(base, studs, padrao="Regular", lado=1024, sombra=True, unico=False):
+    """unico: folha com desenhos (atlas), usada só como SurfaceAppearance da malha, nunca repetida como material.
+    sombra=False: as malhas não projetam sombra (plantação: as carreiras se apagavam umas às outras, e no celular pesa menos)."""
     def deco(f):
-        MATERIAIS[f.__name__] = dict(f=f, base=base, studs=studs, padrao=padrao, lado=lado, sombra=sombra)
+        MATERIAIS[f.__name__] = dict(f=f, base=base, studs=studs, padrao=padrao, lado=lado, sombra=sombra, unico=unico)
         return f
     return deco
 
 
 def res(cor, normal, rug, metal=None, alfa=None):
-    return dict(cor=np.clip(cor, 0, 1), normal=normal, rug=np.clip(rug, 0.04, 1) * np.ones((N, N)), metal=metal, alfa=alfa)
+    return dict(cor=np.clip(cor, 0, 1), normal=normal, rug=np.clip(rug, 0.04, 1) * np.ones(cor.shape[:2]), metal=metal, alfa=alfa)
 
 
 G = lambda *a, **k: ruido(*a, **k)
@@ -656,6 +657,21 @@ def tabua():
     return res(cor, n, np.clip(f("rugosidade") * .9 + .1, 0, 1))
 
 
+@material("Fabric", 8, lado=2048, unico=True)
+def gente():
+    """Folha dos sobreviventes: pele, rosto, cabelo e roupa (tools/materiais/gente.py)."""
+    import gente as g
+    return res(*g.atlas())
+
+
+@material("SmoothPlastic", 8, unico=True)
+def rostos():
+    """Olhos e bocas dos sobreviventes, com transparência."""
+    import gente as g
+    c, n, r, a = g.rostos()
+    return res(c, n, r, None, a)
+
+
 def faz(ch):
     m = MATERIAIS[ch]
     r = m["f"]()
@@ -668,7 +684,7 @@ def faz(ch):
     if r["metal"] is not None:
         grava(p("metal"), np.clip(r["metal"], 0, 1), min(lado, 512))
     c = u8(r["cor"].mean((0, 1)))
-    extra = {} if m["sombra"] else dict(sombra=False)
+    extra = dict(**({} if m["sombra"] else dict(sombra=False)), **(dict(unico=True) if m["unico"] else {}))
     return ch, dict(**extra, nome="LB_" + "".join(x.capitalize() for x in ch.split("_")), base=m["base"], studs=m["studs"], padrao=m["padrao"],
                     metal=r["metal"] is not None, alfa=alfa is not None, tom=[int(x) for x in c], rug=round(float(np.mean(r["rug"])), 2))
 

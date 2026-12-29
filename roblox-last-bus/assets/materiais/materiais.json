@@ -362,6 +362,23 @@
     73
    ]
   },
+  "gente": {
+   "nome": "LB_Gente",
+   "base": "Fabric",
+   "studs": 8,
+   "padrao": "Regular",
+   "cor": 129201634755185,
+   "normal": 91953158782432,
+   "rugosidade": 85406942922555,
+   "metal": null,
+   "alfa": false,
+   "unico": true,
+   "tom": [
+    138,
+    114,
+    94
+   ]
+  },
   "granilite": {
    "nome": "LB_Granilite",
    "base": "Marble",
@@ -839,6 +856,23 @@
     140,
     125,
     101
+   ]
+  },
+  "rostos": {
+   "nome": "LB_Rostos",
+   "base": "SmoothPlastic",
+   "studs": 8,
+   "padrao": "Regular",
+   "cor": 105153507647691,
+   "normal": 115411487610522,
+   "rugosidade": 125076354209660,
+   "metal": null,
+   "alfa": true,
+   "unico": true,
+   "tom": [
+    134,
+    95,
+    79
    ]
   },
   "tabua": {

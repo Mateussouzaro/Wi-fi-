@@ -379,6 +379,46 @@
 "sha": "32c8d22511de4cbe8db392c78f1d0089581f82597899e124fbdee358ec136ae5",
 "pacote": 123556864560943
 },
+"gente_abdias": {
+"sha": "c36bbeab751079155a42563a5558de7b9c488ebad3e553d4d39ff052d05659fe",
+"pacote": 103454237427134
+},
+"gente_bento": {
+"sha": "ec591aec91cab0805a709e4bc49324d632ac97f6c45e2e2e752932f143c0a1bd",
+"pacote": 103454237427134
+},
+"gente_caramelo": {
+"sha": "6f7c16942c0a1828ebcfa01df9a844086c39994f98ba542ab2b5e010f0d5e8c4",
+"pacote": 103454237427134
+},
+"gente_genival": {
+"sha": "9ceff2bb1544363879ae3c23573786a225243d3e23079092ce69eb420b1ee496",
+"pacote": 103454237427134
+},
+"gente_iris": {
+"sha": "b4a347727e5cca7b8a37accdc72cf4ac0ef8ce16c75433cd3f499c73c85f365a",
+"pacote": 103454237427134
+},
+"gente_nunes": {
+"sha": "cc10b2a0e53632cd93dda63a0ff03368450912a2c33e546fa6abcdd320aa467f",
+"pacote": 103454237427134
+},
+"gente_socorro": {
+"sha": "aa75924d7cc7420d75caabb1e3db4c08bd719a12c2a86ae0066b78a08e40fcf0",
+"pacote": 103454237427134
+},
+"gente_tiao": {
+"sha": "66ff508ff5768e498732aeac7a1e92a2a4f529ea9034806c82a38fc4e44c7a5d",
+"pacote": 103454237427134
+},
+"gente_valdo": {
+"sha": "695e6165f0051a83bf5746ba6f4f07a408204051705340c2c78e8f8779ab21de",
+"pacote": 103454237427134
+},
+"gente_zefa": {
+"sha": "17922cc379752ca14a6ea915b25d47314608d2c6e47c0878e12cb7434e9219c8",
+"pacote": 103454237427134
+},
 "gerador": {
 "sha": "01fb1483e1bd4d9cd0aeb86761b96561db5b4dfcb2c7e9413b7dd5293f9fb20c",
 "pacote": 97935387295428

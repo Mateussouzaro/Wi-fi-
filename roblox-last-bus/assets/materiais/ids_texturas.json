@@ -154,6 +154,21 @@
 "mod": "Approved",
 "sha": "4060a058fbb41101"
 },
+"gente_cor.png": {
+"id": 129201634755185,
+"mod": "Reviewing",
+"sha": "93663981f6ec6e4f"
+},
+"gente_normal.png": {
+"id": 91953158782432,
+"mod": "Reviewing",
+"sha": "988154ee2fc40ab1"
+},
+"gente_rugosidade.png": {
+"id": 85406942922555,
+"mod": "Reviewing",
+"sha": "547acdffd86c3299"
+},
 "granilite_cor.png": {
 "id": 130032108960989,
 "mod": "Reviewing",
@@ -373,6 +388,21 @@
 "id": 77120604097640,
 "mod": "Reviewing",
 "sha": "b25979af2202f387"
+},
+"rostos_cor.png": {
+"id": 105153507647691,
+"mod": "Reviewing",
+"sha": "17a920f9f3694eb8"
+},
+"rostos_normal.png": {
+"id": 115411487610522,
+"mod": "Approved",
+"sha": "3d873d67af1870e6"
+},
+"rostos_rugosidade.png": {
+"id": 125076354209660,
+"mod": "Approved",
+"sha": "7f302dc1ca3e263b"
 },
 "tabua_cor.png": {
 "id": 83503732050644,
