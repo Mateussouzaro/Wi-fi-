@@ -31,6 +31,7 @@ C.ONIBUS = {
 	GIRO_RAIO = 46, -- raio mínimo em baixa velocidade
 	GIRO_LATERAL = 27, -- aceleração lateral máxima na curva (limita o giro em alta velocidade)
 	GIRO_SUAVE = 3.4, -- quão depressa o volante responde
+	VENTO_GIRO = 0.006, -- quanto uma rajada também gira o ônibus
 	MOLA = 9.0, -- suspensão: frequência (rad/s)
 	AMORTECE = 0.85,
 	RESSINCRONIZA = 0.35, -- rad: se a física discordar do rumo guardado, vale a física
@@ -71,6 +72,24 @@ C.ONIBUS = {
 	RESPOSTA = 20,
 	VALIDA_VMAX = 95, -- o servidor desfaz movimento acima disto
 	BUZINA_DUPLA = 1.2, -- duas buzinadas dentro deste tempo = chamada
+}
+
+-- direção automática: quem dirige só acelera e freia (Shared/Caminho e o Piloto do aparelho) ------------------------------------
+C.PILOTO = {
+	HORIZONTE = 312, -- até onde o caminho é planejado, em studs
+	HORIZONTE_MIN = 224, -- falta menos que isto: planeja mais
+	CAMADAS = 5, -- passos do plano por quadro da física, para a conta não pesar no celular
+	CONFERE_S = 0.15, -- de quanto em quanto tempo olha se algo caiu no caminho
+	FREADA = 9.5, -- freada contada para parar no lugar marcado
+	TUNEL = 34, -- onde o ônibus para dentro do túnel, depois do portão
+	PRESO_S = 1.2, -- com o pé embaixo e sem sair do lugar: dá ré sozinho até ter espaço
+	ESTACIONOU = 45, -- parou com o freio de mão a menos disto do lugar marcado: vale como parada feita
+	GENTE_V = 5, GENTE_PARA = 32, GENTE_ATE = 170, -- gente a pé na frente: até GENTE_PARA studs do centro do ônibus já se está a GENTE_V
+	RUMO_DE = 90, RUMO_ATE = 34, -- a escolha da bifurcação aparece depois de sair da rodoviária e fecha um pouco antes da divisão
+	PARADA_DE = 640, PARADA_ATE = 150, RESGATE_ATE = 95, -- parar ou seguir: de quanto até quanto antes do lugar
+	RAJADA_V = 26, RAJADA_FAIXA = 42, RAJADA_MIN = 0.22, -- em pista livre, acima desta velocidade o vento de lado vence parte do volante automático
+	RAJADA_LIVRE = 14, RAJADA_JUSTO = 7, RAJADA_APERTO_V = 36, RAJADA_CHEGA = 2.2, RAJADA_SAI = 2.5, -- com menos espaço que isto do lado para onde o vento empurra, ele segura firme, chega para o
+	-- outro lado e alivia o pé
 }
 
 -- O Devorador ---------------------------------------------------------------------------------------------------------
@@ -116,6 +135,7 @@ C.PERIGO = {
 	GRANIZO_FURA = 0.05, -- chance por segundo
 	GRANIZO_PESSOA = 2.2,
 	ATRASO = 90, -- sorteio de posição para cada partida, em studs
+	TENTA_POSTES = 5, -- quantos postes experimenta até achar um que caia sem fechar a estrada
 }
 
 -- sobrevivência (0 a 100) ---------------------------------------------------------------------------------------------

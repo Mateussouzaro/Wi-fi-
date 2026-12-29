@@ -15,6 +15,7 @@ local S = require(script.Parent:WaitForChild("Estilo"))
 local E = require(script.Parent:WaitForChild("Entrada"))
 local I = require(script.Parent:WaitForChild("Interacao"))
 local Radar = require(script.Parent:WaitForChild("Radar"))
+local Piloto = require(script.Parent:WaitForChild("Piloto"))
 local C, F, novo = S.C, S.F, S.novo
 local eu = N.eu
 local U2, V2 = UDim2.fromOffset, Vector2.new
@@ -37,11 +38,7 @@ local function por(o, prop, v)
 end
 H.por = por
 
---- Distância para ler de relance: perto em metros, longe em quilômetros da estrada.
-function H.longe(studs)
-	if studs > 300 then return (string.format("%.1f", studs / Config.KM):gsub("%.", ",")) .. " km" end
-	return math.floor(studs / 2.8 + 0.5) .. " m"
-end
+H.longe = Textos.longe
 
 -- mensagens -------------------------------------------------------------------------------------------------------------------
 local fila, legenda, perigo, chamou = {}, nil, nil, 0
@@ -604,7 +601,7 @@ function H.passo()
 	ocupado = { { 0, 0, 142, u.fimEsq, "dir" }, { W - 158, 0, W, 188, "esq" }, { W / 2 - 165, 0, W / 2 + 165, baixo, "baixo" } }
 	if u.previsao.Visible then table.insert(ocupado, 1, { W - 244, 78, W, 130, "baixo" }) end
 	if dirige and toque then
-		table.insert(ocupado, { 0, HH - 104, 194, HH, "cima" })
+		if not N.config.automatica then table.insert(ocupado, { 0, HH - 104, 194, HH, "cima" }) elseif Piloto.escolha then table.insert(ocupado, { 0, HH - 134, 194, HH, "cima" }) end
 		table.insert(ocupado, { W - 200, HH - 200, W, HH, "esq" })
 	elseif toque and u.acoes[1].b.Visible then table.insert(ocupado, { W - 272, HH - 142, W, HH, "cima" }) end
 	table.insert(ocupado, { W / 2 - 180, chao(), W / 2 + 180, HH, "cima" })

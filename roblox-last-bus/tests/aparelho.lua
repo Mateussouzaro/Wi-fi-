@@ -248,6 +248,7 @@ function QUADRO_CLIENTE(dt)
 	end
 	if PILOTO and Onibus and Onibus.motorista == EU then -- o piloto do palco segura o volante deste aparelho
 		local e, q = CLI("Entrada"), PILOTO(dt)
+		CLI("Nucleo").config.automatica = false -- o piloto do palco dirige na mão
 		e.acel, e.freio, e.volante = q.acel or 0, q.freio or 0, q.volante or 0
 	end
 	ANDA_A_PE(dt)

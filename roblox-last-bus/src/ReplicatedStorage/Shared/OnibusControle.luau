@@ -93,7 +93,7 @@ function C.passo(onibus, dt, ent, raio, agora, gravidade)
 	local rFim, rForca = onibus:GetAttribute("RajadaFim"), onibus:GetAttribute("Rajada")
 	if type(rFim) == "number" and type(rForca) == "number" and agora and agora < rFim and agora > (onibus:GetAttribute("RajadaIni") or 0) then
 		al = al + rForca * math.min(1, math.abs(v) / 14)
-		e.yawVento = -rForca * 0.006 * math.min(1, math.abs(v) / 25)
+		e.yawVento = -rForca * B.VENTO_GIRO * math.min(1, math.abs(v) / 25)
 	else
 		e.yawVento = 0
 	end

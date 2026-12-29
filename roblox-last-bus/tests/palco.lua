@@ -166,6 +166,37 @@ function QUANTOS(tipo)
 	return n
 end
 
+--- workspace:GetPartBoundsInBox só com o que tem colisão dentro do mapa: guarda as peças por trecho e refaz a lista quando ele muda.
+local porTrecho = setmetatable({}, { __mode = "k" })
+METODO(workspace, "GetPartBoundsInBox", function(_, cf, t)
+	local r = {}
+	local mapa = workspace:FindFirstChild("Mapa")
+	if not mapa then return r end
+	local ex, ez = cf.RightVector, cf.LookVector
+	local R = math.sqrt(t.X * t.X + t.Z * t.Z) / 2
+	local cx, cy, cz = cf.Position.X, cf.Position.Y, cf.Position.Z
+	for _, f in ipairs(mapa:GetChildren()) do
+		local n = tonumber(string.match(f.Name, "^Trecho(-?%d+)$"))
+		if not n or n * 100 + 160 > cx - R and n * 100 - 60 < cx + R then
+			local q = porTrecho[f]
+			if not q or AGORA - q.t > 2 or not n then
+				q = { t = AGORA, l = {} }
+				for _, d in ipairs(f:GetDescendants()) do if d:IsA("BasePart") then table.insert(q.l, d) end end
+				porTrecho[f] = q
+			end
+			for _, d in ipairs(q.l) do
+				if d.CanCollide and d.Parent then
+					local p, s = d.CFrame.Position, d.Size
+					local m = math.sqrt(s.X * s.X + s.Y * s.Y + s.Z * s.Z) / 2
+					local dx, dz = p.X - cx, p.Z - cz
+					if math.abs(dx * ex.X + dz * ex.Z) < t.X / 2 + m and math.abs(dx * ez.X + dz * ez.Z) < t.Z / 2 + m and math.abs(p.Y - cy) < t.Y / 2 + m then table.insert(r, d) end
+				end
+			end
+		end
+	end
+	return r
+end)
+
 -- física do ônibus ------------------------------------------------------------------------------------------------------
 MASSA = nil
 PILOTO = nil -- function(dt) -> entradas do motorista

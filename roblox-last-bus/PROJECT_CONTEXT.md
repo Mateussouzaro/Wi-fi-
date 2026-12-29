@@ -7,18 +7,28 @@ Lugar no Roblox: universo 10781707792 / place 111847059153946 (era "Roube um Car
 ## Onde fica cada coisa
 - `src/ReplicatedStorage/Shared`: números (`Config`) e regras puras (Rota, OnibusFisica, OnibusControle, TempestadeRegra, SobrevivenciaRegra, PartidaRegra, Titulos) usadas pelos dois lados. `Ids`, `KitDados`, `Materiais`, `Sons`, `MapaDados` são **gerados** (não editar).
 - `src/ServerStorage/Modules`: servidor. `Boot` liga tudo; `Partida` é o fluxo; `Onibus`, `Bordo` (passageiros), `Lugares` (posto, mercado, oficina), `Tempestade`, `Perigos`, `Resgate`, `Jogadores`, `Interacoes`, `Salvamento` (DataStore "LastBus_v1"), `Mapa` (monta a estrada por trechos).
-- `src/StarterPlayer/StarterPlayerScripts`: cliente.
+- `src/StarterPlayer/StarterPlayerScripts`: cliente. `Nucleo` (estado e opções), `Entrada` (toque, teclado, controle), `Direcao` + `Piloto` (ônibus), `Hud`, `HudMotorista`, `Paineis`, `Interacao`, `Camera`, `Som`, `TornadoVisual`, `ClimaVisual`, `Eventos` (mensagens do servidor).
+- **Direção automática** (padrão): `Piloto` decide (lado, parada, resgate, ré), `Shared/Solidos` lê o que é sólido no mundo e `Shared/Caminho` (puro) planeja a linha e vira o volante. Números em `Config.PILOTO`.
 - `tools/modelagem/lb_*.py`: modelos 3D no Blender. `tools/mapa/regiao1.py`: planta do km 0–10. `tools/materiais`: texturas.
 - `tests/palco.lua`: simulador do jogo inteiro (física própria do ônibus + servidor de verdade).
 
 ## Comandos (na pasta do jogo)
-`python3 tools/mapa/regiao1.py` → mapa · `python3 build.py` → place.rbxlx · `bash tests/run_all.sh [filtro]` → testes (~15 s)
-`python3 -I tools/lint_api.py` → nomes da API · `python3 tools/publicar.py --saved` → sobe sem publicar
+`python3 tools/mapa/regiao1.py` → mapa · `python3 build.py` → place.rbxlx · `bash tests/run_all.sh [filtro]` → testes (~30 s, 22 arquivos)
+`python3 -I tools/lint_api.py` → nomes da API · `python3 -I tools/moderacao.py` → situação de cada asset na Roblox · `python3 tools/publicar.py --saved` → sobe sem publicar
+Fotos da interface: `APARELHO=toque|pequeno|teclado|controle node tests/gui_render.js` (folhas prontas em `production/qa/evidence/lastbus-interface-*.jpg`)
 
 ## Decisões que valem
 - O ônibus é movido no aparelho de quem dirige (VectorForce + AlignOrientation, sem rodas físicas); o servidor confere velocidade, desfaz teleporte e calcula dano.
 - Passageiro fica preso por Motor6D (`JuntaPassageiro`), sem peso: não treme em curva. Anda dentro por `OnibusDados.anda`.
+- Quem dirige só acelera e freia; o ônibus faz curvas, desvia, para no lugar marcado e, se ficar preso, dá ré até ter espaço. Botões POSTO/MERCADO e PARAR/SEGUIR ficam no lugar das setas; dirigir na mão é uma opção. Virar no teclado/controle toma o volante só enquanto segura.
+- O servidor só derruba poste ou carro onde o ônibus ainda passa com folga (`Perigos` pergunta a `Solidos.passa`), contando com o que já está no ar.
 - O servidor conta o tempo de segurar o botão (`usar`/`solta`); o cliente só mostra a barra.
 - O tornado anda sempre. Em cima do ônibus ele fica rondando até destruir ou o ônibus sair.
 - Sem beco sem saída: sem diesel na estrada aparece um galão por perto; ponto de resgate à frente para quem ficou.
 - Nada de marca real, emblema de cruz vermelha, álcool, cigarro ou aposta (regras de conteúdo do Roblox).
+- Hora do servidor: sempre por `Relogio` (os testes trocam o relógio). Cada gravação leva um número de pacote: progresso repetido não conta duas vezes.
+
+## Situação
+- Pronto e testado no simulador: km 0 a 10 inteiro (rodoviária, dois caminhos, posto, mercado, oficina, túnel), 8 profissões, perigos, resgate, interface nos quatro aparelhos, sons com legendas, direção automática.
+- Falta: rodar no servidor real do Roblox, ver as cenas no motor, entregar o `.rbxlx`; depois as regiões do km 10 ao 100.
+- Nunca foi ouvido nem jogado por uma pessoa: mistura do som, sensação da direção e quadros por segundo ainda precisam de alguém testar.

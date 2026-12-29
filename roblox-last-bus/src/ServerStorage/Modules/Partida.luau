@@ -144,6 +144,7 @@ function X.comeca(semente)
 	att("ChamadaAte", 0)
 	att("VotoA", 0)
 	att("VotoB", 0)
+	att("Rumo", "A")
 	att("FimAte", 0)
 	att("Litros", 0)
 	att("Precisa", C.OBJETIVO_DIESEL)
@@ -272,7 +273,7 @@ function X.alvo(nome)
 	elseif nome == "bocal" then return Onibus.paraMundo(Dados.FORA.Diesel[1], Dados.FORA.Diesel[2] + 1, Dados.FORA.Diesel[3])
 	elseif nome == "onibus" then return Onibus.posicao()
 	elseif nome == "estrada" then
-		local x, z = Rota.ponto(e.s + 160, e.lado)
+		local x, z = Rota.ponto(e.s + 160, e.lado == "T" and estado:GetAttribute("Rumo") or e.lado)
 		return Vector3.new(x, 5, z)
 	elseif nome == "parada" then
 		local q = Rota.pontos(e.lado == "B" and "mercado.Onibus1" or "posto.Onibus1")[1]
@@ -591,7 +592,16 @@ ACAO.vota = function(j, lado)
 	end
 	att("VotoA", a)
 	att("VotoB", b)
+	if not p.rumo then att("Rumo", b > a and "B" or "A") end -- quem dirige ainda não escolheu: vale a maioria
 	if j.prof == "navegador" then X.evento(nil, { t = "sugere", quem = j.plr.DisplayName, lado = lado }) end
+end
+--- Quem dirige escolhe o lado da bifurcação (a direção automática vai por ele); depois da divisão não muda mais.
+ACAO.rumo = function(j, lado)
+	if lado ~= "A" and lado ~= "B" or Onibus.motorista ~= j.plr or Onibus.e.s > Rota.SEPARA or p.fase == "fim" then return end
+	if p.rumo == lado then return end
+	p.rumo = lado
+	att("Rumo", lado)
+	X.evento(nil, { t = "rumo", quem = j.plr.DisplayName, lado = lado })
 end
 ACAO.denovo = function(j) if p.fase == "fim" then p.denovo[j.plr] = true end end
 X.ACAO = ACAO

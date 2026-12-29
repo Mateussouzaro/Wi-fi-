@@ -196,7 +196,7 @@ function S.redondo(pai, props, o)
 	alca.icone = S.icone(b, o.icone or "mao", o.tinta or C.papel, { Position = UDim2.fromScale(0.5, o.texto and 0.4 or 0.5), Size = o.texto and UDim2.fromScale(0.52, 0.52) or UDim2.fromScale(0.62, 0.62), ZIndex = 2 })
 	if o.texto then
 		alca.texto = S.texto(b, o.texto, { Name = "Rotulo", Font = o.fonte or F.placa, TextSize = o.tam or 10, TextColor3 = o.tinta or C.papel, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.78), Size = UDim2.new(1, 0, 0, (o.tam or 10) + 2), ZIndex = 2 })
-		S.legivel(alca.texto, 1, 0.4)
+		alca.borda = S.legivel(alca.texto, 1, 0.4)
 	end
 	function alca.acender(sim, cor)
 		if alca.aceso == sim then return end
@@ -204,6 +204,10 @@ function S.redondo(pai, props, o)
 		b.BackgroundColor3 = sim and (cor or C.laranja) or o.cor or C.petroleoEscuro
 		b.BackgroundTransparency = sim and 0.05 or o.transp or 0.22
 		alca.icone.ImageColor3 = sim and C.tinta or o.tinta or C.papel
+		if alca.texto then -- aceso o fundo é claro: letra escura, sem contorno
+			alca.texto.TextColor3 = sim and C.tinta or o.tinta or C.papel
+			alca.borda.Transparency = sim and 1 or 0.4
+		end
 		aro.Transparency = sim and 0 or 0.35
 	end
 	alca.acender(false)

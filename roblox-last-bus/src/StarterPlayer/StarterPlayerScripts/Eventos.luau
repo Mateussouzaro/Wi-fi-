@@ -13,6 +13,7 @@ local N = require(pasta:WaitForChild("Nucleo"))
 local H = require(pasta:WaitForChild("Hud"))
 local P = require(pasta:WaitForChild("Paineis"))
 local Som = require(pasta:WaitForChild("Som"))
+local Piloto = require(pasta:WaitForChild("Piloto"))
 local Cam = require(pasta:WaitForChild("Camera"))
 local T = require(pasta:WaitForChild("TornadoVisual"))
 local C = require(pasta:WaitForChild("ClimaVisual"))
@@ -125,6 +126,11 @@ function TRATA.poste(ev)
 	E.radio("poste", 4)
 end
 function TRATA.perigo(ev)
+	Piloto.perigo(ev)
+	if ev.tipo == "rajada" and ev.lado and not (N.dirigindo() and N.config.automatica) then -- quem vira na mão segura o volante; quem vai de carona se segura
+		local de = ev.lado > 0 and "esquerda" or "direita"
+		ev.dica = "Vem da " .. de .. (N.dirigindo() and ": segure para a " .. string.upper(de) or ": segurem firme")
+	end
 	H.perigo(ev)
 	Som.tocar("perigo")
 	if ev.tipo == "granizo" then E.radio("granizo", 2) end
@@ -255,6 +261,10 @@ function TRATA.frase(ev)
 	end
 end
 function TRATA.sugere(ev) H.aviso(quem(ev) .. " SUGERE O " .. (ev.lado == "B" and "MERCADO" or "POSTO"), "aviso", 4) end
+function TRATA.rumo(ev)
+	H.aviso("VAMOS PELO " .. (ev.lado == "B" and "MERCADO" or "POSTO") .. "!", "bom", 4)
+	Som.tocar("voto")
+end
 function TRATA.sinal(ev)
 	if ev.uid ~= eu.UserId then H.aviso(quem(ev) .. " ACENDEU UM SINALIZADOR!", "ruim", 5) end
 	Som.tocar("placa")

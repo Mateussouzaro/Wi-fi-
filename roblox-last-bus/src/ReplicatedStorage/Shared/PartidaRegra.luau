@@ -17,7 +17,7 @@ function R.objetivo(r)
 		if not r.motorista then return { "EMBARQUE NO ÔNIBUS", "Escolha a profissão no quadro. Alguém pega o volante", "porta" } end
 		if not r.motor then return { "LIGUE O MOTOR", "Depois solte o freio de mão", "volante" } end
 		if r.aBordo < r.total then return { "FALTA GENTE: " .. r.aBordo .. " DE " .. r.total, "Buzine duas vezes para chamar", "porta" } end
-		return { "SAIAM PARA A AVENIDA", "Siga em frente e entre na avenida pela esquerda", "estrada" }
+		return { "SAIAM PARA A AVENIDA", "Segure o acelerador. A avenida começa logo à frente", "estrada" }
 	end
 	if r.preso then return { "O ÔNIBUS PRENDEU", "Peça o reboque: custa tempo", "volante" } end
 	if r.fase == "abrigo" then
@@ -29,7 +29,7 @@ function R.objetivo(r)
 		return { "SEM DIESEL!", r.galoes[1] > 0 and "Despeje o galão no bocal do ônibus" or "Tem um galão perto daqui. Sigam a marca", r.galoes[1] > 0 and "bocal" or "galao" }
 	end
 	if falta > 0 and r.s < r.parada.fim then
-		if r.s < r.separa - 170 then
+		if r.s < r.separa - 480 then
 			return { "SIGA A AVENIDA", "O diesel só dá para " .. km(r.autonomia) .. " km. O abrigo fica no km 10", "estrada" }
 		elseif r.s < r.separa + 60 then
 			return { "ESCOLHAM O CAMINHO", "ESQUERDA: posto  ·  DIREITA: mercado e oficina", "estrada" }

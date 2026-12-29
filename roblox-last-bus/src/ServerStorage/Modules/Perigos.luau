@@ -7,6 +7,7 @@ local Relogio = require(script.Parent.Relogio)
 local Rota = require(Shared.Rota)
 local Kit = require(script.Parent.Kit)
 local Mapa = require(script.Parent.Mapa)
+local Solidos = require(Shared.Solidos)
 local Onibus = require(script.Parent.Onibus)
 local J = require(script.Parent.Jogadores)
 local C = Config.PERIGO
@@ -17,12 +18,13 @@ X.sorte = math.random
 X.espera = task.delay
 
 local lista, estado, granizoAte, prox
+local vem = {} -- o que já foi avisado e ainda vai cair: { retângulo, até quando }
 
 local TEXTO = {
-	rajada = { "RAJADA DE VENTO", "Segure o volante para o outro lado" },
-	raio = { "RAIO NA PISTA", "Um poste vai cair: desvie" },
+	rajada = { "RAJADA DE VENTO", "Tire o pé do acelerador" },
+	raio = { "RAIO NA PISTA", "Um poste vai cair: devagar" },
 	granizo = { "GRANIZO", "Reduza a velocidade ou procure um teto" },
-	carro = { "CARRO VOANDO", "Vai cair na sua frente: desvie" },
+	carro = { "CARRO VOANDO", "Vai cair na sua frente: devagar" },
 	vaca = { "UMA VACA?!", "Olhem para cima" },
 	apagao = { "APAGÃO", "Acenda os faróis" },
 }
@@ -31,7 +33,7 @@ X.TEXTO = TEXTO
 function X.comeca(sorte)
 	estado = RS:WaitForChild("Estado")
 	X.sorte = sorte or math.random
-	lista, granizoAte, prox = {}, 0, 1
+	lista, granizoAte, prox, vem = {}, 0, 1, {}
 	for i, p in ipairs(Config.PERIGOS) do
 		table.insert(lista, { s = p.s + X.sorte() * C.ATRASO, tipo = p.tipos[1 + math.floor(X.sorte() * #p.tipos) % #p.tipos], forca = p.forca or 1, lado = X.sorte() < 0.5 and -1 or 1, n = i })
 	end
@@ -65,23 +67,40 @@ local function avisa(p, em, extra)
 	if X.evento then X.evento(nil, ev) end
 end
 
---- Poste de pé mais perto de `s` na pista do ônibus. -> modelo, s
-local function poste(s, lado)
-	local melhor, bs, d = nil, 0, 190
+--- Este obstáculo, mais os que ainda estão no ar, deixam o ônibus passar? Se sim, ele entra na conta dos próximos.
+local function cabe(lado, s, novo, em)
+	local agora, l = Relogio.agora(), { novo }
+	for i = #vem, 1, -1 do
+		if agora > vem[i][2] then table.remove(vem, i) else table.insert(l, vem[i][1]) end
+	end
+	if not Solidos.passa(lado, s, l) then return false end
+	table.insert(vem, { novo, agora + em + 3 })
+	return true
+end
+
+--- Poste de pé mais perto de `s` na pista do ônibus que pode cair sem fechar a estrada. -> modelo, s
+local function poste(s, lado, em)
+	local l = {}
 	for _, f in ipairs(Mapa.pasta():GetChildren()) do
 		if string.sub(f.Name, 1, 6) == "Trecho" then
 			for _, m in ipairs(f:GetChildren()) do
 				if m.Name == "poste" and not m:GetAttribute("Caiu") and not m:GetAttribute("Marca") then
 					local ms = m:GetAttribute("S")
-					if math.abs(ms - s) < d then
-						local _, l, desvio = Rota.onde(m:GetPivot().Position.X, m:GetPivot().Position.Z)
-						if (l == "T" or l == lado) and math.abs(desvio) < 60 then melhor, bs, d = m, ms, math.abs(ms - s) end
+					if math.abs(ms - s) < 190 then
+						local p = m:GetPivot().Position
+						local _, onde, desvio = Rota.onde(p.X, p.Z)
+						if (onde == "T" or onde == lado) and math.abs(desvio) < 60 then table.insert(l, { m, ms, math.abs(ms - s), p.X, p.Z }) end
 					end
 				end
 			end
 		end
 	end
-	return melhor, bs
+	table.sort(l, function(a, b) return a[3] < b[3] or a[3] == b[3] and a[5] < b[5] end)
+	for i = 1, math.min(#l, C.TENTA_POSTES) do
+		local q = l[i]
+		if cabe(lado, q[2], Solidos.poste(q[4], q[5], q[2], lado), em) then return q[1], q[2] end
+	end
+	return nil, 0
 end
 
 --- Tomba um modelo em pé na direção `alvo` (ponto no chão), acelerando como quem cai.
@@ -103,7 +122,7 @@ local AGE = {}
 
 function AGE.rajada(p, em)
 	-- lado = para onde empurra (+1 direita)
-	avisa(p, em, { dica = p.lado > 0 and "Vem da esquerda: segure para a ESQUERDA" or "Vem da direita: segure para a DIREITA" })
+	avisa(p, em, { dica = p.lado > 0 and "Vem da esquerda: tire o pé" or "Vem da direita: tire o pé" })
 	local agora = Relogio.servidor()
 	Onibus.att("Rajada", p.lado * C.RAJADA * p.forca)
 	Onibus.att("RajadaIni", agora + em)
@@ -112,12 +131,12 @@ end
 
 function AGE.raio(p, em)
 	local e = Onibus.e
-	local m, s = poste(e.s + 250 + math.max(0, e.v) * em, e.lado)
+	local m, s = poste(e.s + 250 + math.max(0, e.v) * em, e.lado, em)
 	if not m then return false end
 	local b = m:GetPivot().Position
 	local _, _, desvio = Rota.onde(b.X, b.Z)
 	local livre = desvio < 0 and "DIREITA" or "ESQUERDA"
-	avisa(p, em, { s = s, x = b.X, z = b.Z, dica = "Poste vai cair: passe pela " .. livre, livre = livre })
+	avisa(p, em, { s = s, x = b.X, z = b.Z, dica = "Poste vai cair: devagar, pela " .. livre, livre = livre })
 	X.espera(em, function()
 		if not m.Parent then return end
 		local x, z = Rota.ponto(s, e.lado)
@@ -137,12 +156,21 @@ end
 
 function AGE.carro(p, em)
 	local e = Onibus.e
-	local s = math.min(Rota.FIM - 260, e.s + 270 + math.max(0, e.v) * em)
-	local x, z, rumo = Rota.ponto(s, e.lado)
-	local r = math.rad(rumo)
-	local px, pz = x - math.sin(r) * 13 * p.lado, z + math.cos(r) * 13 * p.lado -- lateral para a direita = (-sen, cos)
-	local livre = p.lado > 0 and "ESQUERDA" or "DIREITA"
-	avisa(p, em, { s = math.floor(s), x = px, z = pz, dica = "Vai cair na pista: passe pela " .. livre, livre = livre })
+	local base, s, r, px, pz, cai = e.s + 270 + math.max(0, e.v) * em, nil, 0, 0, 0, p.lado
+	for k = 0, 5 do -- procura um lugar que não feche a estrada: de um lado, do outro, e um pouco mais à frente
+		cai = k % 2 == 0 and p.lado or -p.lado
+		local ps = math.min(Rota.FIM - 260, base + math.floor(k / 2) * 45)
+		local x, z, rumo = Rota.ponto(ps, e.lado)
+		r = math.rad(rumo)
+		px, pz = x - math.sin(r) * 13 * cai, z + math.cos(r) * 13 * cai -- lateral para a direita = (-sen, cos)
+		if cabe(e.lado, ps, Solidos.carro(px, pz), em) then
+			s = ps
+			break
+		end
+	end
+	if not s then return false end
+	local livre = cai > 0 and "ESQUERDA" or "DIREITA"
+	avisa(p, em, { s = math.floor(s), x = px, z = pz, dica = "Vai cair na pista: devagar, pela " .. livre, livre = livre })
 	local chaves = { "carro_sedan", "carro_hatch", "carro_perua" }
 	local pasta = Mapa.pasta()
 	task.spawn(function()

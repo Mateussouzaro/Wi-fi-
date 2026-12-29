@@ -9,6 +9,7 @@ local Controle = require(Shared:WaitForChild("OnibusControle"))
 local Fisica = require(Shared:WaitForChild("OnibusFisica"))
 local N = require(script.Parent:WaitForChild("Nucleo"))
 local E = require(script.Parent:WaitForChild("Entrada"))
+local Piloto = require(script.Parent:WaitForChild("Piloto"))
 local B = Config.ONIBUS
 
 local filtro = RaycastParams.new()
@@ -76,7 +77,11 @@ function D.passo(dt)
 	local manual = b.modelo:GetAttribute("Manual") == true
 	local marcha = b.modelo:GetAttribute("Marcha") or 1
 	comandos(dt, manual, marcha)
-	if ent.acel > 0.3 and agora >= proxAviso then -- o servidor descobre assim que o ônibus está preso
+	local pede = ent.acel -- o pé de quem dirige, antes do limite do piloto automático
+	if Piloto.automatica() then
+		if b.chassi.Anchored then Piloto.estacionado(dt, b) else Piloto.guia(dt, b, ent) end
+	end
+	if (pede > 0.3 and not Piloto.chegou) and agora >= proxAviso then -- o servidor descobre assim que o ônibus está preso
 		proxAviso = agora + 0.45
 		N.pedir("acel")
 	end

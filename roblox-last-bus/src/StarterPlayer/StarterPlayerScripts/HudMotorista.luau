@@ -1,15 +1,18 @@
--- HudMotorista: o painel de quem está no volante (Story: LASTBUS-INTERFACE). No celular: setas à esquerda, acelerador e freio à direita, a
--- fileira de botões do ônibus em cima do velocímetro. No PC e no controle os mesmos botões mostram a tecla.
+-- HudMotorista: o painel de quem está no volante (Story: LASTBUS-INTERFACE). No celular: acelerador e freio à direita, a fileira de botões do
+-- ônibus em cima do velocímetro; à esquerda, as escolhas da direção automática (para que lado ir, parar ou seguir) ou, para quem vira na mão, as
+-- setas. No PC e no controle os mesmos botões mostram a tecla.
 local M = {}
 local UIS = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Fisica = require(Shared:WaitForChild("OnibusFisica"))
+local Textos = require(Shared:WaitForChild("Textos"))
 local N = require(script.Parent:WaitForChild("Nucleo"))
 local S = require(script.Parent:WaitForChild("Estilo"))
 local E = require(script.Parent:WaitForChild("Entrada"))
 local D = require(script.Parent:WaitForChild("Direcao"))
+local Piloto = require(script.Parent:WaitForChild("Piloto"))
 local Cam = require(script.Parent:WaitForChild("Camera"))
 local C, F, novo, B = S.C, S.F, S.novo, Config.ONIBUS
 local U2, V2 = UDim2.fromOffset, Vector2.new
@@ -128,8 +131,10 @@ local function montar()
 			local b, a = S.redondo(g, { Name = "Pedal_" .. nome, Position = U2(x, y), Size = U2(w, h) }, { icone = icone, texto = texto, tam = 11, quadrado = 14, transp = 0.3 })
 			pedais[nome] = { b = b, a = a, cor = cor }
 		end
-		pedal("esq", 14, HH - 98, 84, 84, "esquerda", nil, C.papel)
-		pedal("dir", 106, HH - 98, 84, 84, "direita", nil, C.papel)
+		if not Piloto.automatica() then
+			pedal("esq", 14, HH - 98, 84, 84, "esquerda", nil, C.papel)
+			pedal("dir", 106, HH - 98, 84, 84, "direita", nil, C.papel)
+		end
 		pedal("acel", W - 98, HH - 122, 84, 108, "acelera", "ACELERA", C.bom)
 		pedal("freio", W - 188, HH - 98, 84, 84, "pedal", "FREIO / RÉ", C.perigo)
 		local bz = S.redondo(g, { Name = "Buzina", Position = U2(W - 78, HH - 188), Size = U2(58, 58) }, { icone = "buzina", cor = C.laranja, tinta = C.tinta, transp = 0.1 })
@@ -196,6 +201,53 @@ local function montar()
 	u.manual = gm
 	local rb = S.botao(g, { Name = "Reboque", AnchorPoint = V2(0.5, 1), Position = U2(meio, HH - 82 - lado - (mobile and 0 or 14)), Size = U2(200, 30), Visible = false }, "PEDIR REBOQUE", ACOES.reboque, { icone = "reboque", tam = 15 })
 	u.reboque = rb
+	-- escolhas da direção automática, onde ficariam as setas
+	local ef = novo("Frame", g, { Name = "Escolha", BackgroundTransparency = 1, Position = U2(mobile and 14 or meio - larg / 2 - 232, HH - 128), Size = U2(176, 114), Visible = false })
+	local pl = novo("Frame", ef, { Name = "Placa", BackgroundColor3 = C.petroleo, Size = U2(176, 25) })
+	S.canto(pl, 6)
+	S.contorno(pl, C.papel, 1.5, 0.2)
+	u.escolha = { f = ef, titulo = S.texto(pl, "", { Name = "Titulo", Font = F.placa, TextSize = 12, Position = U2(4, 0), Size = UDim2.new(1, -8, 1, 0) }) }
+	for i, k in ipairs({ "a", "b" }) do
+		local b, a = S.redondo(ef, { Name = "Escolha_" .. k, Position = U2((i - 1) * 92, 30), Size = U2(84, 84) }, { icone = "seta", texto = "SEGUIR", tam = 13, quadrado = 14, transp = 0.15 })
+		S.ligar(b, function() Piloto.escolher(k) end)
+		local votos = S.texto(b, "", { Name = "Votos", Font = F.texto, TextSize = 10, Position = UDim2.new(0, 0, 1, -13), Size = UDim2.new(1, 0, 0, 12), ZIndex = 3 })
+		if not mobile then
+			local t = novo("Frame", b, { Name = "Tecla", BackgroundColor3 = C.papel, Position = U2(5, 5), Size = U2(16, 15), ZIndex = 5 })
+			S.canto(t, 3)
+			S.texto(t, N.aparelho == "controle" and (i == 1 and "←" or "→") or i == 1 and "A" or "D", { Font = F.placa, TextSize = 11, TextColor3 = C.tinta, ZIndex = 6 })
+		end
+		u.escolha[k] = { a = a, votos = votos }
+	end
+end
+
+--- O botão que falta apertar para o ônibus andar (ele pisca). -> nome na fileira | nil
+function M.proximo(m, v)
+	if not m:GetAttribute("Motor") then return (m:GetAttribute("Diesel") or 0) > 0 and "motor" or nil end
+	local faltaGente = N.est("ABordo", 0) < N.est("Total", 0)
+	if m:GetAttribute("Freio") then
+		local abastecendo = N.est("Litros", 0) < N.est("Precisa", 0) and N.fase() ~= "rodoviaria" and math.abs(v) < 1
+		return not faltaGente and not abastecendo and N.fase() ~= "abrigo" and "freio" or nil
+	end
+	if not faltaGente then return m:GetAttribute("PortaF") and "portaF" or m:GetAttribute("PortaT") and "portaT" or nil end
+	return nil
+end
+
+local function pintarEscolha()
+	local e = Piloto.automatica() and Piloto.escolha
+	por(u.escolha.f, "Visible", e ~= nil and e ~= false)
+	if not e then return end
+	por(u.escolha.titulo, "Text", e.titulo .. "  ·  " .. Textos.longe(math.max(0, e.s - Piloto.situacao().s)))
+	for _, k in ipairs({ "a", "b" }) do
+		local q, o = u.escolha[k], e[k]
+		if q.icone ~= o[1] then
+			q.icone = o[1]
+			S.trocarIcone(q.a.icone, o[1])
+		end
+		por(q.a.texto, "Text", o[2])
+		por(q.votos, "Text", (o[3] or 0) > 0 and (o[3] == 1 and "1 voto" or o[3] .. " votos") or "")
+		q.a.acender(e.sel == k, C.led)
+		por(q.votos, "TextColor3", e.sel == k and C.tinta or C.papel)
+	end
 end
 
 --- Avisos do painel: { [luz] = "ok" | "atento" | "ruim" }
@@ -246,7 +298,14 @@ function M.passo()
 		por(ic, "ImageColor3", estado == "ruim" and C.perigo or estado == "atento" and C.led or C.ledFraco)
 		por(ic, "ImageTransparency", estado == "ok" and 0.6 or estado == "ruim" and not pisca and 0.7 or 0)
 	end
-	for _, q in pairs(u.fileira) do if q.att then q.a.acender(m:GetAttribute(q.att) == true, q.cor) end end
+	local falta = M.proximo(m, D.v)
+	for nome, q in pairs(u.fileira) do
+		if q.att then q.a.acender(m:GetAttribute(q.att) == true, q.cor) end
+		local chama = nome == falta and pisca
+		por(q.a.aro, "Color", chama and C.led or C.papel)
+		por(q.a.aro, "Thickness", chama and 4 or 2)
+	end
+	pintarEscolha()
 	por(u.manual, "Visible", m:GetAttribute("Manual") == true)
 	por(u.reboque, "Visible", m:GetAttribute("Preso") == true)
 end
@@ -271,6 +330,8 @@ function M.iniciar()
 	N.ouvir("acao", function(nome, comecou)
 		if comecou and N.dirigindo() and not N.painel and ACOES[nome] and nome ~= "camera" and nome ~= "sair" then ACOES[nome]() end
 	end)
+	N.ouvir("config", function(nome) if nome == "automatica" and tela then M.redesenhar() end end)
+	N.ouvir("escolha", function() if g and u.escolha then pintarEscolha() end end)
 end
 
 return M

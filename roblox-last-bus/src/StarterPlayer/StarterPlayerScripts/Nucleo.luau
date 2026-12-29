@@ -17,7 +17,7 @@ N.remotos = RS:WaitForChild("Remotos")
 N.aparelho = "toque" -- "toque" | "teclado" | "controle"
 N.painel = nil -- nome do painel aberto
 N.escondido = false -- abertura e fim: some com a interface da viagem
-N.config = { volume = 0.9, musica = 0.7, legendas = true, tremor = true, clarao = true, qualidade = "auto", sensibilidade = 1 }
+N.config = { volume = 0.9, musica = 0.7, legendas = true, tremor = true, clarao = true, qualidade = "auto", sensibilidade = 1, automatica = true }
 
 -- conversa entre módulos ------------------------------------------------------------------------------------------------
 local ouvintes = {}

@@ -1,5 +1,6 @@
 -- Textos: o que o rádio fala, as dicas e a ajuda (PURO). A chave de cada fala do rádio é também o nome do trecho gravado em
 -- Shared/Sons.radio_voz (tools/audio/voz_radio.py). Story: LASTBUS-INTERFACE
+local Config = require(script.Parent.Config)
 local T = {}
 T.RADIO_NOME = "Rádio Estrada"
 
@@ -38,7 +39,7 @@ T.PAPO = { "papo1", "papo2", "papo3", "papo4", "papo5", "papo6" }
 T.DICAS = {
 	embarcar = "Abra a porta do ônibus e entre andando. O quadro de profissões fica na parede da rodoviária.",
 	dentro = "Dá para andar pelo corredor com o ônibus em movimento. Segure firme nas curvas!",
-	dirigir = { "Ligue o MOTOR, solte o FREIO DE MÃO e acelere. BUZINA duas vezes chama todo mundo.", "R liga o motor, ESPAÇO solta o freio de mão, W acelera. H duas vezes chama todo mundo.", "↑ liga o motor, A solta o freio de mão, RT acelera. Y duas vezes chama todo mundo." },
+	dirigir = { "Ligue o MOTOR, solte o FREIO DE MÃO e segure ACELERA. O ônibus vira sozinho.", "R liga o motor, ESPAÇO solta o freio de mão, W acelera. O ônibus vira sozinho.", "↑ liga o motor, A solta o freio de mão, RT acelera. O ônibus vira sozinho." },
 	fora = "O vento avisa antes: folhas, placas, vidros, telhas. Quando a chapa voar, corra para o ônibus.",
 	galao = "Galão ocupa as duas mãos. Leve ao bocal do ônibus ou passe para um amigo que esteja mais perto.",
 	sangra = "Você está sangrando: use uma atadura ou peça ajuda a quem estiver perto.",
@@ -52,7 +53,7 @@ T.DICAS = {
 
 -- Como jogar: { ícone, título, texto }
 T.AJUDA = {
-	{ "volante", "O ÔNIBUS É A CASA", "Alguém dirige, os outros cuidam do motor, da comida, do radar e das janelas. Troquem quando quiserem." },
+	{ "volante", "O ÔNIBUS É A CASA", "Quem dirige só acelera e freia: ele vira sozinho. Os outros cuidam do motor, da comida e do radar." },
 	{ "galao", "PAREM E ABASTEÇAM", "O diesel não chega até o abrigo. Parem no posto ou no mercado, achem um galão e despejem no bocal." },
 	{ "tornado", "ELE NÃO PARA", "O radar mostra quanto tempo falta. Ônibus parado perde distância o tempo todo." },
 	{ "buzina", "ÚLTIMA CHAMADA", "Duas buzinadas chamam a turma. O painel mostra quem falta. Dá para entregar o galão pela porta." },
@@ -75,6 +76,11 @@ function T.dica(chave, aparelho)
 end
 
 local ACENTOS = { ["á"] = "Á", ["à"] = "À", ["â"] = "Â", ["ã"] = "Ã", ["é"] = "É", ["ê"] = "Ê", ["í"] = "Í", ["ó"] = "Ó", ["ô"] = "Ô", ["õ"] = "Õ", ["ú"] = "Ú", ["ü"] = "Ü", ["ç"] = "Ç", ["ñ"] = "Ñ" }
+--- Distância em studs como se lê na tela: perto em metros, longe em quilômetros da estrada ("120 m", "1,2 km").
+function T.longe(studs)
+	if studs > 300 then return (string.format("%.1f", studs / Config.KM):gsub("%.", ",")) .. " km" end
+	return math.floor(studs / 2.8 + 0.5) .. " m"
+end
 --- Maiúsculas com acento (string.upper só conhece letras sem acento).
 function T.maiusculo(s) return (string.gsub(string.upper(s or ""), "[%z\1-\127\194-\253][\128-\191]*", ACENTOS)) end
 local LISOS = {}

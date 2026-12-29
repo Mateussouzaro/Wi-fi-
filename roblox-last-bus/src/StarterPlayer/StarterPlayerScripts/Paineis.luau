@@ -159,7 +159,7 @@ local function mapa()
 		end
 		local km = Rota.kmTexto(s)
 		pe.Text = passou and "Vocês já passaram da bifurcação (km " .. km .. "). O túnel do abrigo fica no km 10, sempre em frente."
-			or "O ônibus está no km " .. km .. ". A avenida se divide no km 2 e volta a se juntar no km 7. Quem dirige vê o placar; o voto do navegador vale dois."
+			or "O ônibus está no km " .. km .. ". A avenida se divide no km 2 e volta a se juntar no km 7. Vale a maioria, o voto do navegador conta dois e quem dirige dá a palavra final."
 	end, cartas.A.b
 end
 
@@ -292,7 +292,7 @@ end
 -- opções e ajuda ----------------------------------------------------------------------------------------------------------------------------
 local QUALIDADES = { { "auto", "AUTO" }, { 1, "LEVE" }, { 2, "MÉDIA" }, { 3, "ALTA" } }
 local function opcoes()
-	local larg, alt = 560, 312
+	local larg, alt = 560, 326
 	local p = base("Opcoes", larg, alt, "OPÇÕES", "menu")
 	local prim
 	local pinta = {}
@@ -310,12 +310,12 @@ local function opcoes()
 	passo(46, "volume", "VOLUME", "som", 0, 1, 0.1)
 	passo(82, "musica", "MÚSICA", "radio", 0, 1, 0.1)
 	passo(118, "sensibilidade", "CÂMERA", "camera", 0.4, 2, 0.2)
-	local function chave(y, nome, texto, dica)
-		local b = novo("TextButton", p, { Name = nome, BackgroundColor3 = C.creme, Position = U2(296, y), Size = U2(250, 32) })
+	local function chave(x, y, w, nome, texto, dica)
+		local b = novo("TextButton", p, { Name = nome, BackgroundColor3 = C.creme, Position = U2(x, y), Size = U2(w, 32) })
 		S.canto(b, 7)
 		S.contorno(b, C.papelSombra, 1.5)
-		S.texto(b, texto, { Font = F.placa, TextSize = 13, TextColor3 = C.tinta, TextXAlignment = ESQ, Position = U2(10, 1), Size = U2(180, 17) })
-		S.texto(b, dica, { Font = F.texto, TextSize = 10.5, TextColor3 = C.tintaFraca, TextXAlignment = ESQ, Position = U2(10, 16), Size = U2(180, 14) })
+		S.texto(b, texto, { Font = F.placa, TextSize = 13, TextColor3 = C.tinta, TextXAlignment = ESQ, Position = U2(10, 1), Size = U2(w - 70, 17) })
+		S.texto(b, dica, { Font = F.texto, TextSize = 10.5, TextColor3 = C.tintaFraca, TextXAlignment = ESQ, Position = U2(10, 16), Size = U2(w - 70, 14) })
 		local trilho = novo("Frame", b, { BackgroundColor3 = C.bom, AnchorPoint = V2(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = U2(40, 20) })
 		S.canto(trilho, 0, 0.5)
 		local pino = novo("Frame", trilho, { BackgroundColor3 = C.papel, Position = U2(22, 2), Size = U2(16, 16) })
@@ -327,20 +327,21 @@ local function opcoes()
 			pino.Position = U2(sim and 22 or 2, 2)
 		end)
 	end
-	chave(46, "legendas", "LEGENDAS", "falas do rádio e sons importantes")
-	chave(82, "tremor", "TREMOR DA TELA", "desligue se der enjoo")
-	chave(118, "clarao", "CLARÕES", "relâmpagos fortes na tela")
-	S.texto(p, "QUALIDADE", { Font = F.placa, TextSize = 14, TextColor3 = C.tinta, TextXAlignment = ESQ, Position = U2(20, 164), Size = U2(110, 30) })
+	chave(296, 46, 250, "legendas", "LEGENDAS", "falas do rádio e sons importantes")
+	chave(296, 82, 250, "tremor", "TREMOR DA TELA", "desligue se der enjoo")
+	chave(296, 118, 250, "clarao", "CLARÕES", "relâmpagos fortes na tela")
+	chave(20, 156, 526, "automatica", "DIREÇÃO AUTOMÁTICA", "quem dirige só acelera e freia: o ônibus faz as curvas e desvia sozinho")
+	S.texto(p, "QUALIDADE", { Font = F.placa, TextSize = 14, TextColor3 = C.tinta, TextXAlignment = ESQ, Position = U2(20, 196), Size = U2(110, 30) })
 	local bq = {}
 	for i, q in ipairs(QUALIDADES) do
-		local b = S.botao(p, { Name = "Q" .. q[2], Position = U2(148 + (i - 1) * 100, 164), Size = U2(94, 30) }, q[2], function() N.opcao("qualidade", q[1]) end, { cor = C.papelSombra, tam = 14 })
+		local b = S.botao(p, { Name = "Q" .. q[2], Position = U2(148 + (i - 1) * 100, 196), Size = U2(94, 30) }, q[2], function() N.opcao("qualidade", q[1]) end, { cor = C.papelSombra, tam = 14 })
 		bq[i] = b
 	end
-	local info = S.texto(p, "", { Name = "Quadros", Font = F.texto, TextSize = 12, TextColor3 = C.tintaFraca, TextXAlignment = ESQ, Position = U2(148, 197), Size = U2(390, 16) })
-	S.botao(p, { Name = "Ajuda", Position = U2(20, 226), Size = U2(168, 34) }, "COMO JOGAR", function() P.abrir("ajuda") end, { icone = "alerta", tam = 15 })
-	S.botao(p, { Name = "Turma", Position = U2(196, 226), Size = U2(168, 34) }, "A TURMA", function() P.abrir("equipe") end, { icone = "pessoa", tam = 15, cor = C.papelSombra })
-	S.botao(p, { Name = "Mapa", Position = U2(372, 226), Size = U2(168, 34) }, "MAPA", function() P.abrir("mapa") end, { icone = "mapa", tam = 15, cor = C.papelSombra })
-	S.texto(p, "LAST BUS  ·  demonstração: rodoviária ao abrigo do km 10", { Font = F.texto, TextSize = 12, TextColor3 = C.tintaFraca, Position = U2(0, 272), Size = UDim2.new(1, 0, 0, 20) })
+	local info = S.texto(p, "", { Name = "Quadros", Font = F.texto, TextSize = 12, TextColor3 = C.tintaFraca, TextXAlignment = ESQ, Position = U2(148, 228), Size = U2(390, 16) })
+	S.botao(p, { Name = "Ajuda", Position = U2(20, 252), Size = U2(168, 34) }, "COMO JOGAR", function() P.abrir("ajuda") end, { icone = "alerta", tam = 15 })
+	S.botao(p, { Name = "Turma", Position = U2(196, 252), Size = U2(168, 34) }, "A TURMA", function() P.abrir("equipe") end, { icone = "pessoa", tam = 15, cor = C.papelSombra })
+	S.botao(p, { Name = "Mapa", Position = U2(372, 252), Size = U2(168, 34) }, "MAPA", function() P.abrir("mapa") end, { icone = "mapa", tam = 15, cor = C.papelSombra })
+	S.texto(p, "LAST BUS  ·  demonstração: rodoviária ao abrigo do km 10", { Font = F.texto, TextSize = 12, TextColor3 = C.tintaFraca, Position = U2(0, 293), Size = UDim2.new(1, 0, 0, 20) })
 	return p, function()
 		for _, fn in ipairs(pinta) do fn() end
 		for i, q in ipairs(QUALIDADES) do bq[i].BackgroundColor3 = N.config.qualidade == q[1] and C.laranja or C.papelSombra end

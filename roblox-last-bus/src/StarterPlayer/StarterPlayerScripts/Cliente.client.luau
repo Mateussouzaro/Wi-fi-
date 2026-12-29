@@ -22,7 +22,7 @@ end
 if not workspace:GetAttribute("ServidorPronto") then workspace:GetAttributeChangedSignal("ServidorPronto"):Wait() end
 
 local M = {}
-for _, nome in ipairs({ "Estilo", "Entrada", "Direcao", "Passageiro", "Camera", "Corpos", "OnibusVisual", "TornadoVisual", "Pecas", "LuzesVisual", "EstragoVisual", "ClimaVisual", "Interacao", "Radar",
+for _, nome in ipairs({ "Estilo", "Entrada", "Piloto", "Direcao", "Passageiro", "Camera", "Corpos", "OnibusVisual", "TornadoVisual", "Pecas", "LuzesVisual", "EstragoVisual", "ClimaVisual", "Interacao", "Radar",
 	"Hud", "HudMotorista", "Paineis", "OnibusTelas", "Portas", "Som", "Cenas", "Eventos" }) do
 	passo("ler/" .. nome, function() M[nome] = require(pasta:WaitForChild(nome)) end)
 end
@@ -38,12 +38,12 @@ local function redesenhar()
 	passo("desenhar/paineis", M.Paineis.redesenhar)
 end
 passo("som", M.Som.iniciar)
-for _, nome in ipairs({ "Entrada", "Direcao", "Passageiro", "Camera", "Corpos", "Interacao", "Hud", "HudMotorista", "Paineis", "Eventos" }) do passo("ligar/" .. nome, M[nome].iniciar) end
+for _, nome in ipairs({ "Entrada", "Piloto", "Direcao", "Passageiro", "Camera", "Corpos", "Interacao", "Hud", "HudMotorista", "Paineis", "Eventos" }) do passo("ligar/" .. nome, M[nome].iniciar) end
 redesenhar()
 
 -- partida nova: mapa, ônibus e céu são outros
 local function recomecou()
-	for _, nome in ipairs({ "EstragoVisual", "ClimaVisual", "Portas", "Som", "Eventos" }) do passo("zerar/" .. nome, M[nome].zerar) end
+	for _, nome in ipairs({ "Piloto", "EstragoVisual", "ClimaVisual", "Portas", "Som", "Eventos" }) do passo("zerar/" .. nome, M[nome].zerar) end
 end
 N.estado:GetAttributeChangedSignal("Semente"):Connect(recomecou)
 
