@@ -20,6 +20,8 @@ def parede2(p, eixo, fixo, a, b, z0, z1, vaos=(), fora=1, tom="#E9DFC4", dentro=
                 f = lambda q: tuple(sorted((m * q[0], m * q[1]))) + (q[2], q[3])
                 V = [f(v) for v in vaos]
                 x0, x1 = sorted((m * a, m * b))
+                if mt:                          # a face de fora vai até a quina de fora: sem isso o canto fica com uma fresta
+                    x0, x1 = x0 - esp / 2, x1 + esp / 2
                 if mt:
                     with p.cor(tm):
                         p.placa(mt, x0, x1, z0, z1, 0, V)
@@ -30,6 +32,9 @@ def parede2(p, eixo, fixo, a, b, z0, z1, vaos=(), fora=1, tom="#E9DFC4", dentro=
                     if z1 > h or not dentro:
                         with p.cor(tm or "#E3E0D4"):
                             p.placa("parede", x0, x1, h if dentro else z0, z1, 0, [(v[0], v[1], max(v[2], h if dentro else z0), v[3]) for v in V if v[3] > (h if dentro else z0)])
+        with p.cor(tom):                        # pontas fechadas (um dedo para dentro, para não brigar com a parede vizinha)
+            for x, r in ((a - esp / 2 + .02, -X), (b + esp / 2 - .02, X)):
+                vira(p, mat, [(x, -esp / 2, z0), (x, esp / 2, z0), (x, esp / 2, z1), (x, -esp / 2, z1)], r)
         with p.cor("#CFC7B4"):
             for v in vaos:   # batente
                 for x in (v[0], v[1]):
@@ -139,6 +144,8 @@ def rodoviaria(p):
                     for s in (-.7, .7):
                         vira(p, "parede", [a + [s, 0, -w], b + [s, 0, -w * .4], b + [s, 0, w * .4], a + [s, 0, w]], (s, 0, 0))
                     vira(p, "parede", [a + [-.7, 0, -w], a + [.7, 0, -w], b + [.7, 0, -w * .4], b + [-.7, 0, -w * .4]], -Z)
+                    vira(p, "parede", [a + [-.7, 0, w], a + [.7, 0, w], b + [.7, 0, w * .4], b + [-.7, 0, w * .4]], Z)
+                    vira(p, "parede", [b + [-.7, 0, -w * .4], b + [.7, 0, -w * .4], b + [.7, 0, w * .4], b + [-.7, 0, w * .4]], Y if y > -36 else -Y)
         with p.como("Placa"):
             placa_f(p, "rodoviaria", -19, -2.0, 21.4, 50, esp=.3)
         for x in (-51, -29, -7, 15):
@@ -628,7 +635,10 @@ def abrigo(p):
         with p.em(mov(0, YP, 0), rot(Z, 180)):
             p.placa("concreto", -54, 54, 0, 40, .4, [(-W, W, 0, HT)])
             for a, b, c, d in ((-W - 2.4, -W, 0, HT + 2.4), (W, W + 2.4, 0, HT + 2.4), (-W, W, HT, HT + 2.4)):
-                bx(p, "concreto", a, b, .4, 2.2, c, d, "y- z-", .12)
+                bx(p, "concreto", a, b, .4, 2.2, c, d, "y-" if c else "y- z-", .12)    # a verga se vê por baixo ao passar
+            for s in (-1, 1):                                                          # espessura da parede no vão
+                vira(p, "concreto", [(s * W, 0, 0), (s * W, .4, 0), (s * W, .4, HT), (s * W, 0, HT)], (-s, 0, 0))
+            vira(p, "concreto", [(-W, 0, HT), (W, 0, HT), (W, .4, HT), (-W, .4, HT)], -Z)
             bx(p, "concreto", -55, 55, -.4, 2.4, 40, 41.4, "", .12)
             for x in (-52, -42, 42, 52):
                 vira(p, "concreto", [(x - 1.2, .4, 0), (x + 1.2, .4, 0), (x + 1.2, .4, 39), (x - 1.2, .4, 39)], Y)

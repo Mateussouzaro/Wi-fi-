@@ -410,6 +410,8 @@ def casarao40(p):
         A = [(x + 1.9 * math.cos(t), 8.75 + 1.75 * math.sin(t)) for t in np.linspace(0, math.pi, 9)]
         with p.como("Vidro"):
             vira(p, VID, [(a, -.35, b) for a, b in A], Y)
+        with p.cor(ESCURO):
+            vira(p, "liso", [(x - 1.9, -.78, 8.6), (x + 1.9, -.78, 8.6), (x + 1.9, -.78, 10.6), (x - 1.9, -.78, 10.6)], Y)
         with p.cor("#D8A24C"):  # cantos do vão que o arco não ocupa
             for s in (1, -1):
                 Q = [(x + s * 1.9, 10.6)] + [(x + s * 1.9 * math.cos(t), 8.75 + 1.85 * math.sin(t)) for t in np.linspace(0, math.pi / 2, 5)]

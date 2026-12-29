@@ -18,7 +18,9 @@ def volta(p, mat, pts, z, sec, fechado=False, tampas=False):
 
 
 def prisma(p, mat, pts, z0, z1, cima=True, baixo=False, lado=True, veio=None, fechado=True):
-    """Contorno convexo pts (horário visto de cima) extrudado de z0 a z1."""
+    """Contorno convexo pts extrudado de z0 a z1. Tanto faz o sentido dos pontos: aqui eles são postos em horário visto de cima."""
+    if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, list(pts[1:]) + list(pts[:1]))) > 0:
+        pts = list(pts)[::-1]
     if lado:
         volta(p, mat, pts, 0, [(z0, 0), (z1, 0)], fechado)
     if cima:

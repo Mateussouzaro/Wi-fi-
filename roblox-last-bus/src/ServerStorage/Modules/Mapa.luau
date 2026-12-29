@@ -81,7 +81,7 @@ function Mapa.monta(n)
 		end
 	end
 	for i, q in ipairs(T.l) do
-		local L = Dados.LOTES[q[1]]
+		local L = (q[6] and Dados.LISOS or Dados.LOTES)[q[1]] -- 1 = atrás de um ponto de ônibus: prédio sem toldo
 		local chave = L[1 + math.floor(sorte(n, i, 2) * #L) % #L]
 		local m = Kit.poe(chave, CFrame.new(q[2], q[3], q[4]) * giro(q[5]), f)
 		if m then

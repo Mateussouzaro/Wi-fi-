@@ -129,7 +129,7 @@ def painel_partidas(p):
     for x in (-5.5, 5.5):
         p.tubo("ferro", [(x, 0, 5.3), (x, 0, 8.5)], .07, 4, False)
     with p.cor("#E9E6DC"):
-        p.torno("plastico_bege", [(1.3, 0), (1.3, .25), (1.15, .3), (0, .3)], (8.6, 0, 2.8), Y, 18)
+        p.torno("plastico_bege", [(0, 0), (1.3, 0), (1.3, .25), (1.15, .3), (0, .3)], (8.6, 0, 2.8), Y, 18)
     with p.cor("#1D1F20"):
         with p.em(mov(8.6, .33, 2.8)):
             for a, l, w in ((-150, .55, .07), (120, .9, .05)):
@@ -539,8 +539,9 @@ def estante_pecas(p):
                 bx(p, "metal_pintado", x - .1, x + .1, y - .1, y + .1, 0, 9)
         for z in (.4, 2.6, 4.8, 7.0):
             bx(p, "metal_pintado", -4, 4, -1.1, 1.1, z, z + .12)
-    for k, x in enumerate((-3.2, -2.2, -1.2)):
-        p.tubo(PRETO, [(x + .7 * math.cos(a), -.2, 8.0 + .75 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)[:-1]], .07, 4, False, True)
+    p.tubo("cromado", [(-4, 0, 9.05), (4, 0, 9.05)], .06, 5)  # vara de pendurar
+    for x, m, h in ((-3.35, .3, .92), (-2.45, .24, .62), (-1.7, .34, .8), (-.75, .2, .5)):  # correias, uma de cada tamanho
+        p.tubo(PRETO, [(x + m * math.cos(a) * (1 + .25 * math.sin(a)), 0, 9.13 - h + h * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 15)[:-1]], .06, 4, False, True)
     for x in np.linspace(.4, 3.4, 5):
         with p.cor("#C8702A"):
             p.torno("metal_pintado", [(.28, 0), (.28, .9), (.2, 1.0), (0, 1.0)], (x, 0, 7.12), Z, 9)
@@ -558,7 +559,7 @@ def estante_pecas(p):
 
 def pneu3d(p, c, eixo=Z, R=1.45, w=.95, aro=True):
     q = w / 2
-    p.torno(PRETO, [(R * .58, -q * .8), (R * .84, -q), (R * .97, -q * .72), (R, 0), (R * .97, q * .72), (R * .84, q), (R * .58, q * .8), (R * .56, 0)], c, eixo, 14)
+    p.torno(PRETO, [(R * .58, -q * .8), (R * .84, -q), (R * .97, -q * .72), (R, 0), (R * .97, q * .72), (R * .84, q), (R * .58, q * .8), (R * .56, 0), (R * .58, -q * .8)], c, eixo, 14)
 
 
 @peca("pilha_pneus")
@@ -578,7 +579,7 @@ def compressor(p):
     with p.cor(VERM):
         p.torno("pintura", [(0, -2.0), (.7, -1.9), (.95, -1.5), (.95, 1.5), (.7, 1.9), (0, 2.0)], (0, 0, 1.6), X, 14)
     bx(p, "ferro", -1.2, .2, -.5, .5, 2.5, 3.6, "", .08)
-    p.torno("ferro", [(.75, -.1), (.8, 0), (.75, .1), (.2, .12), (0, .12)], (-1.4, 0, 3.1), -X, 14)
+    p.torno("ferro", [(0, -.1), (.75, -.1), (.8, 0), (.75, .1), (.2, .12), (0, .12)], (-1.4, 0, 3.1), -X, 14)
     p.torno("ferro", [(.4, 0), (.4, 1.1), (0, 1.1)], (.5, 0, 3.0), X, 10)
     for x in (-1.3, 1.3):
         for s in (-1, 1):

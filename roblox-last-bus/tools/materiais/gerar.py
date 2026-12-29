@@ -225,37 +225,45 @@ def espiral(seed, voltas=1, lo=2, hi=300, beta=1.4, borra=110):
     return np.clip((r - a) / (b - a), 0, 1)[y, (x + y * voltas) % N]
 
 
+# No motor do Roblox um pixel meio transparente de SurfaceAppearance também tapa o que está atrás dele: bordas esfumadas que se sobrepõem mostram
+# o céu na emenda. Por isso o tornado e as nuvens têm borda rasgada (ou aparece ou não aparece), nunca esfumada.
+def rasga(quanto, risco, corte=.055):
+    """Máscara 0/1 com beirada estreita: quanto = 0 (sumiu) a 1 (inteiro); risco = desenho 0..1 que decide por onde rasga."""
+    return nivel(quanto + risco - 1, 0, corte)
+
+
 @material("SmoothPlastic", 60)
 def funil():
-    """Corpo do Devorador: riscos de poeira subindo em espiral; some em cima e embaixo para os anéis se emendarem."""
+    """Corpo do Devorador: riscos de poeira subindo em espiral; maciço, com as duas beiradas rasgadas em riscos."""
     a, b = espiral(601, 1), espiral(602, 1, 8, 480, 1.0, 60)
     g = G(603, 2.2, 1, 12)
     claro = np.clip(.62 * a + .34 * b + .22 * (g - .4), 0, 1)
     cor = mist(hexa("#3A3632")[None, None], hexa("#8A8076"), nivel(claro, .36, .80))
     cor = mist(cor, hexa("#5E4636"), .35 * nivel(G(604, 2.0, 1, 14), .5, .9))
+    cor = mist(cor, hexa("#A89B8A"), .55 * nivel(b, .62, .92) * nivel(g, .35, .75))   # poeira clara agarrada nos riscos
     v = np.linspace(0, 1, N)[:, None]
-    borda = nivel(v, .0, .24) * nivel(1 - v, .0, .24)
-    al = np.clip(.62 + .60 * nivel(claro, .22, .62), 0, 1) * borda
+    risco = np.clip(.75 * a + .35 * b - .05, 0, 1)
+    al = rasga(nivel(v, .0, .25), risco) * rasga(nivel(1 - v, .0, .25), risco)
     return res(cor, normal_altura(14 * claro, .5), np.full((N, N), .97), None, al)
 
 
 @material("SmoothPlastic", 60)
 def funil_nevoa():
-    """Véu de fora do funil: só fiapos."""
-    a, b = espiral(611, 2, 3, 200, 1.5, 150), espiral(612, 1, 8, 400, 1.1, 90)
-    claro = np.clip(.6 * a + .4 * b, 0, 1)
-    cor = mist(hexa("#5A534C")[None, None], hexa("#A79C90"), nivel(claro, .4, .8))
+    """Véu de fora do funil: fiapos largos de poeira, com a beirada desfiada (fino demais vira arame visto de longe)."""
+    a, b = espiral(611, 1, 2, 34, 2.0, 190), espiral(612, 1, 10, 300, 1.2, 80)
+    claro = np.clip(.80 * a + .20 * b, 0, 1)
+    cor = mist(hexa("#3F3A35")[None, None], hexa("#7E756B"), nivel(.5 * a + .5 * b, .35, .8))
     v = np.linspace(0, 1, N)[:, None]
-    al = .66 * nivel(claro, .46, .82) * nivel(v, .0, .30) * nivel(1 - v, .0, .30)
+    al = nivel(claro - .32 * (1 - nivel(v, .0, .34) * nivel(1 - v, .0, .34)), .60, .65)
     return res(cor, normal_altura(6 * claro, .4), np.full((N, N), .98), None, al)
 
 
 @material("SmoothPlastic", 60)
 def poeirao():
     """Saia de poeira e terra do pé do funil: densa embaixo, rasgada em cima."""
-    g, f = desfoca(G(621, 2.2, 2, 40), 4), espiral(622, 1, 3, 200, 1.5, 70)
+    g, f = desfoca(G(621, 2.2, 1, 22, ay=.28), 4), espiral(622, 1, 3, 120, 1.7, 150)
     v = np.linspace(1, 0, N)[:, None]        # 0 embaixo
-    al = np.clip(1.15 * nivel(.62 * g + .55 * f - .60 * v, .06, .62), 0, 1) * nivel(1 - v, .02, .35) * nivel(v, 0, .06)
+    al = nivel(.42 * g + .80 * f - .66 * v ** 1.3 - .30 * nivel(v, .72, 1.0), .20, .25)
     cor = mist(hexa("#4B3D32")[None, None], hexa("#9B8670"), nivel(.5 * g + .5 * f, .3, .8))
     return res(cor, normal_altura(10 * g, .5), np.full((N, N), .97), None, al)
 
@@ -278,7 +286,7 @@ def nuvem_giro():
     cor = mist(hexa("#2E3033")[None, None], hexa("#8B8883"), nivel(c, .32, .86))
     cor = mist(cor, hexa("#B07A52"), .30 * nivel(c, .6, .95) * nivel(rr, .35, .9))
     cor = cor * (0.55 + .45 * nivel(rr, .0, .30))[..., None]
-    al = nivel(1.02 - rr - .30 * (c - .5), .0, .34)
+    al = nivel(1.0 - rr - .34 * (c - .45) - .10 * (base - .5), .05, .085)
     return res(cor, normal_altura(26 * desfoca(c, 2), .6), np.full((N, N), .98), None, al)
 
 

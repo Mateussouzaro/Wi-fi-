@@ -93,6 +93,8 @@ local function espinha(h)
 	return V3((sin(t * 0.42 + h * 0.0075) * 34 + noise(t * 0.21, h * 0.004, 2) * 30) * k, 0, (cos(t * 0.35 + h * 0.0085) * 30 + noise(h * 0.004, t * 0.19, 7) * 30) * k)
 end
 T.espinha = espinha
+--- Quanto do balanço (inclinação e pulso) o anel usa na altura f (0 chão, 1 nuvem).
+function T.inclina(f) return math.clamp(1 - f, 0, 1) ^ 1.6 end
 
 local function mostrar(q)
 	if qual == q then return end
@@ -178,14 +180,15 @@ function T.passo(dt)
 			local h = a.pos.Y
 			local c = espinha(h)
 			local cima = espinha(h + 60) - espinha(h - 60) + V3(0, 120, 0)
-			local pulsa = 1 + 0.03 * sin(t * 1.3 + h * 0.02)
+			local pulsa = 1 + 0.03 * T.inclina(h / ALTURA) * sin(t * 1.3 + h * 0.02) -- em cima quase não sobe e desce: abriria vão com o anel vizinho
 			n = n + 1
 			partes[n] = a.p
 			-- sentido horário visto de cima (hemisfério sul)
 			local giro = CFrame.Angles(0, -(t * a.w + a.fase), 0)
 			local ereto = CFrame.new(base + V3(c.X, h * pulsa, c.Z) * k)
 			local eixo = V3(0, 1, 0):Cross(cima.Unit)
-			if eixo.Magnitude > 1e-3 then ereto = ereto * CFrame.fromAxisAngle(eixo.Unit, math.asin(math.min(1, eixo.Magnitude))) end
+			-- embaixo o anel acompanha a espinha; em cima, largo, inclinar um pouco já abriria um vão com o vizinho: chega deitado na nuvem
+			if eixo.Magnitude > 1e-3 then ereto = ereto * CFrame.fromAxisAngle(eixo.Unit, math.asin(math.min(1, eixo.Magnitude)) * T.inclina(h / ALTURA)) end
 			quadros[n] = ereto * giro
 		end
 	end

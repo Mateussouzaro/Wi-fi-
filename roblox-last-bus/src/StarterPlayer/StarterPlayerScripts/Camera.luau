@@ -140,17 +140,44 @@ local function volta(dt, espera, taxa) -- solta o dedo e a câmera volta sozinha
 	end
 end
 
+local BAIXO, ALTO = 0.08, 1.35 -- inclinações da câmera de fora: rente ao teto do ônibus e quase por cima
+local teto = ALTO -- até onde a câmera pode subir agora: debaixo de uma cobertura ela desce, em vez de grudar no ônibus
 --- Por fora, atrás do ônibus.
 local function atras(b, dt, o)
 	local look = b.chassi.CFrame.LookVector
 	local alvo = math.atan2(-look.X, -look.Z)
 	yawBus = yawBus and yawBus + difAngulo(alvo, yawBus) * math.min(1, dt * 5.5) or alvo
 	local dist = math.clamp(o.dist * Cam.dist, C.ATRAS.perto, C.ATRAS.longe)
-	local cima = math.clamp(0.36 - Cam.pitch * 0.9, 0.08, 1.35)
+	local quer = math.clamp(0.36 - Cam.pitch * 0.9, BAIXO, ALTO)
 	local centro = b.chassi.Position + V3(0, 3.2, 0)
-	local rot = CFrame.Angles(0, yawBus + Cam.yaw, 0) * CFrame.Angles(-cima, 0, 0)
-	local pos = centro + rot:VectorToWorldSpace(V3(0, 0, dist))
-	local bate = workspace:Raycast(centro + V3(0, 3, 0), pos - centro - V3(0, 3, 0), filtro)
+	local olho = centro + V3(0, 3, 0)
+	local function mede(cima)
+		local pos = centro + (CFrame.Angles(0, yawBus + Cam.yaw, 0) * CFrame.Angles(-cima, 0, 0)):VectorToWorldSpace(V3(0, 0, dist))
+		return pos, workspace:Raycast(olho, pos - olho, filtro)
+	end
+	local _, bate = mede(quer)
+	local cabe = ALTO
+	if bate then
+		local livre, preso, melhor = nil, quer, bate.Distance
+		for k = 1, 4 do
+			local c = quer + (BAIXO - quer) * k / 4
+			local _, outra = mede(c)
+			if not outra then livre = c break end
+			preso = c
+			if outra.Distance > melhor + 2 then cabe, melhor = c, outra.Distance end
+		end
+		if livre then -- a maior altura que ainda passa por baixo, sem degrau
+			for _ = 1, 3 do
+				local c = (livre + preso) / 2
+				local _, outra = mede(c)
+				if outra then preso = c else livre = c end
+			end
+			cabe = livre
+		end
+	end
+	teto = cabe < teto and cabe or math.min(cabe, teto + dt * 0.9)
+	local pos
+	pos, bate = mede(math.min(quer, teto))
 	if bate then pos = bate.Position + (centro - pos).Unit * 1.5 end
 	local mira = centro + V3(0, o.mira or 4, 0) + V3(-math.sin(yawBus + Cam.yaw), 0, -math.cos(yawBus + Cam.yaw)) * 6
 	return CFrame.lookAt(pos, mira)

@@ -8,7 +8,7 @@ Nada aqui é copiado de outro jogo, e nenhum id de asset foi inventado. Nenhuma 
 | Texturas de chão, metal, madeira, tecido, folhas | Montadas por `tools/materiais/gerar.py` a partir de fotos do ambientCG e do Poly Haven | CC0 (domínio público) |
 | Pintura do ônibus, letreiros, placas, cartazes, ícones, minimapa, logotipo | Desenhados por script: `tools/materiais/letreiros.py`, `pintura_onibus.py`, `tools/interface/*.py`. Nomes de lojas inventados | próprios |
 | Letras usadas nos desenhos | Overpass, Bebas Neue e outras do pacote Fontsource | SIL Open Font License |
-| Letras da interface | Fontes que já vêm no Roblox (Overpass, Oswald, Arcade) | do Roblox |
+| Letras da interface | Fontes que já vêm no Roblox (Highway, Oswald, Arcade) | do Roblox |
 | Efeitos sonoros e músicas (77 usos) | Biblioteca oficial da Creator Store: Pro Sound Effects (conta 7462895450) e APM Music (conta 7462718749). O jogo só aponta para o id; nada foi baixado para o projeto | liberados pela Roblox para uso dentro da plataforma |
 | Falas do rádio, passos e avisos curtos | `tools/audio/proprio.py`: voz sintética Piper, modelo pt_BR "cadu" | modelo CC0; o áudio gerado é do projeto (asset 128275587078019) |
 | Animações e física do ônibus | Escritas para este jogo | próprias |

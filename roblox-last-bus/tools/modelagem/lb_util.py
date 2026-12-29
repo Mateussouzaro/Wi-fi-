@@ -103,12 +103,14 @@ def porta_aco(p, x0, x1, z1, y, tom="#9BA3A5", aberta=0.0, z0=0.0, parte="Fixo",
     with p.cor(tom):
         with p.como(parte):
             vira(p, "porta_aco", [(x0 + .1, y - .42, zb), (x1 - .1, y - .42, zb), (x1 - .1, y - .42, z1), (x0 + .1, y - .42, z1)], Y)
-            bx(p, "metal_pintado", x0 + .12, x1 - .12, y - .50, y - .30, zb, zb + .34, "y-", .03)
+            if not fundo and zb < z1 - .1:    # entra-se por ela: também tem o lado de dentro
+                vira(p, "porta_aco", [(x0 + .1, y - .44, zb), (x1 - .1, y - .44, zb), (x1 - .1, y - .44, z1), (x0 + .1, y - .44, z1)], -Y)
+            bx(p, "metal_pintado", x0 + .12, x1 - .12, y - .50, y - .30, zb, zb + .34, "y-" if fundo else "", .03)
             m = (x0 + x1) / 2
             p.tubo(INOX, [(m - .5, y - .30, zb + .55), (m - .5, y - .14, zb + .55), (m + .5, y - .14, zb + .55), (m + .5, y - .30, zb + .55)], .05, 5)
         for a, b in ((x0, x0 + .22), (x1 - .22, x1)):
             bx(p, "metal_pintado", a, b, y - .56, y - .22, z0, z1)
-        bx(p, "metal_pintado", x0, x1, y - .6, y - .12, z1 - .55, z1, "y-", .05)
+        bx(p, "metal_pintado", x0, x1, y - .6, y - .12, z1 - .55, z1, "y-" if fundo else "", .05)
     if aberta > .02 and fundo:
         with p.cor(ESCURO):
             vira(p, "liso", [(x0, y - 1.6, z0), (x1, y - 1.6, z0), (x1, y - 1.6, z1), (x0, y - 1.6, z1)], Y)

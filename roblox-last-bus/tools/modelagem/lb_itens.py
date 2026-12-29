@@ -216,10 +216,11 @@ def tornado(p):
                 m = 5
                 for i in range(m):
                     t = a + (b - a) * i / (m - 1)
-                    r = RAIO_F(min(t, 1.0)) * ex + (10 * ex if t > 1 else 0)
-                    linhas.append([(r * (1 + .05 * math.sin(3 * q + 5 * t + k)) * math.cos(q), r * (1 + .05 * math.sin(2 * q + 7 * t)) * math.sin(q), t * ALT) for q in np.linspace(0, 2 * math.pi, seg + 1)])
+                    # a boca de cima passa por fora do anel seguinte: visto do chão, um continua no outro sem degrau
+                    r = (RAIO_F(min(t, 1.0)) + (10 if t > 1 else 0)) * ex * (.965 + .075 * i / (m - 1))
+                    linhas.append([(r * (1 + .02 * math.sin(3 * q + 5 * t)) * math.cos(q), r * (1 + .02 * math.sin(2 * q + 7 * t)) * math.sin(q), t * ALT) for q in np.linspace(0, 2 * math.pi, seg + 1)])
                 uv = [[(2 * j / seg + tw, i / (m - 1)) for j in range(seg + 1)] for i in range(m)]
-                p.malha(mat, linhas, np.array(uv), inverte=False)
+                p.malha(mat, linhas, np.array(uv), inverte=True)
     for j, (r0, r1, h, w) in enumerate(((58, 128, 74, 3), (84, 205, 46, 4))):
         with p.como(f"Saia{j + 1}"):
             L = []
@@ -227,7 +228,7 @@ def tornado(p):
                 t = i / 4
                 r = r0 + (r1 - r0) * t ** 1.7
                 L.append([(r * math.cos(q) * (1 + .06 * math.sin(3 * q + j)), r * math.sin(q), -3 + h * t ** .8) for q in np.linspace(0, 2 * math.pi, 33)])
-            p.malha("poeirao", L, np.array([[(w * k / 32, i / 4) for k in range(33)] for i in range(5)]))
+            p.malha("poeirao", L, np.array([[(w * k / 32, i / 4) for k in range(33)] for i in range(5)]), inverte=True)
 
 
 @peca("nuvem_teto")
@@ -237,10 +238,10 @@ def nuvem_teto(p):
     for j, (R, z0, dz) in enumerate(((1500, 640, 210), (1050, 610, 120))):
         for q4 in range(4):
             with p.como(f"Teto{j + 1}{'ABCD'[q4]}"):
-                qs = np.linspace(q4 * math.pi / 2, (q4 + 1) * math.pi / 2, 11)
+                qs = np.linspace(q4 * math.pi / 2 - .012, (q4 + 1) * math.pi / 2 + .012, 11)    # um quarto entra um dedo no outro: sem fresta
                 G = [[(R * k * math.cos(q), R * k * math.sin(q), z0 + dz * k ** .8) for q in qs] for k in ks]
                 uv = [[(.5 + .5 * k * math.cos(q), .5 + .5 * k * math.sin(q)) for q in qs] for k in ks]
-                p.malha("nuvem_giro", G, np.array(uv), inverte=False)
+                p.malha("nuvem_giro", G, np.array(uv), inverte=True)   # de frente para baixo: é de lá que se olha
 
 
 @peca("destroco_telha", "destroco_tabua", "destroco_chapa")

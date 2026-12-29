@@ -123,13 +123,13 @@ def placa_verde(p):
     """Placa verde de estrada em dois postes, com treliça atrás."""
     n = "via_" + p.chave.split("_")[-1]
     with p.cor("#8D9490"):
-        for x in (-5, 5):
-            p.torno("metal_pintado", [(.26, 0), (.26, 17.4), (0, 17.4)], (x, -.45, 0), Z, 8)
-        for z in (11, 13.6, 16.2):
-            bx(p, "metal_pintado", -7.8, 7.8, -.25, -.08, z - .12, z + .12)
+        for x in (-1.2, 1.2):                  # 11,2 de largura, postes no meio: cabe na calçada e passa por cima dos toldos
+            p.torno("metal_pintado", [(.24, 0), (.24, 16.4), (0, 16.4)], (x, -.45, 0), Z, 8)
+        for z in (11.8, 13.5, 15.2):
+            bx(p, "metal_pintado", -5.3, 5.3, -.25, -.08, z - .12, z + .12)
     with p.como("Placa"):
-        placa_f(p, n, 0, .05, 13.6, 16.5, esp=.08)
-    for x in (-5, 5):
+        placa_f(p, n, 0, .05, 13.5, 11.2, esp=.08)
+    for x in (-1.2, 1.2):
         p.solido(x - .4, x + .4, -.9, 0, 0, 12)
 
 
@@ -545,7 +545,7 @@ def carro_rua(p, L, W, belt, capo, teto, cab, arcos, cor, R=1.45, tipo="sedan"):
             for (ya, za), (yb, zb) in zip(A[:-1], A[1:]):
                 vira(p, PRETO, [(s * s_(ya, za), ya, za), (s * W * .6, ya, za), (s * W * .6, yb, zb), (s * s_(yb, zb), yb, zb)], (0, c - (ya + yb) / 2, R - (za + zb) / 2))
             vira(p, PRETO, [(s * W * .6, y, z) for y, z in A], (s, 0, 0))
-            p.torno(PRETO, [(R * .62, .42), (R * .92, .44), (R, .30), (R, -.30), (R * .9, -.42)], (s * W * .84, c, R), X * s, 14)
+            p.torno(PRETO, [(0, -.40), (R * .9, -.42), (R, -.30), (R, .30), (R * .92, .44), (R * .62, .42)], (s * W * .84, c, R), X * s, 14)
             with p.cor("#C6C8C4"):
                 p.torno("metal_pintado", [(R * .64, .38), (R * .55, .28), (R * .3, .34), (R * .18, .42), (0, .43)], (s * W * .84, c, R), X * s, 10)
     p.chao(PRETO, -W * .93, W * .93, -h * .97, h * .97, sol, baixo=True)
@@ -606,7 +606,7 @@ def caminhao(p):
     for y in (-11.4,):
         for s in (-1, 1):
             for dx in (0, 1.15):
-                p.torno(PRETO, [(1.2, .46), (1.75, .48), (1.9, .32), (1.9, -.32), (1.7, -.46)], (s * (4.2 - dx), y, 1.9), X * s, 14)
+                p.torno(PRETO, [(0, -.44), (1.7, -.46), (1.9, -.32), (1.9, .32), (1.75, .48), (1.2, .46)], (s * (4.2 - dx), y, 1.9), X * s, 14)
             with p.cor("#A9ABA8"):
                 p.torno("metal_pintado", [(1.2, .4), (.9, .2), (.5, .3), (0, .4)], (s * 4.2, y, 1.9), X * s, 10)
     with p.como("Placa"):

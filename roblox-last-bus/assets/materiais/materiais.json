@@ -316,16 +316,16 @@
    "base": "SmoothPlastic",
    "studs": 60,
    "padrao": "Regular",
-   "cor": 100284337424197,
+   "cor": 106810645286357,
    "normal": 124989218309902,
    "rugosidade": 140122502228652,
    "metal": null,
    "alfa": true,
    "unico": false,
    "tom": [
-    89,
-    82,
-    75
+    90,
+    83,
+    76
    ]
   },
   "funil_nevoa": {
@@ -333,16 +333,16 @@
    "base": "SmoothPlastic",
    "studs": 60,
    "padrao": "Regular",
-   "cor": 117532876720321,
-   "normal": 87255737490091,
+   "cor": 138068095223571,
+   "normal": 124267471617850,
    "rugosidade": 77711585216039,
    "metal": null,
    "alfa": true,
    "unico": false,
    "tom": [
-    112,
-    104,
-    95
+    86,
+    80,
+    73
    ]
   },
   "granilite": {
@@ -527,7 +527,7 @@
    "base": "SmoothPlastic",
    "studs": 60,
    "padrao": "Regular",
-   "cor": 86831286292387,
+   "cor": 125588996186319,
    "normal": 71990179178849,
    "rugosidade": 109684575287612,
    "metal": null,
@@ -695,16 +695,16 @@
    "base": "SmoothPlastic",
    "studs": 60,
    "padrao": "Regular",
-   "cor": 94994528106390,
-   "normal": 139691449681305,
+   "cor": 100624416113855,
+   "normal": 82426725257950,
    "rugosidade": 93864873685334,
    "metal": null,
    "alfa": true,
    "unico": false,
    "tom": [
-    114,
-    97,
-    80
+    106,
+    90,
+    74
    ]
   },
   "porcelana": {

@@ -148,7 +148,10 @@ def v3(nome, v):
     return f'<Vector3 name="{nome}"><X>{v[0]}</X><Y>{v[1]}</Y><Z>{v[2]}</Z></Vector3>'
 
 
-def malha(q, mats):
+DOIS_LADOS = re.compile("|".join(le("config/dois_lados.json")["regras"]))
+
+
+def malha(q, mats, peca=""):
     parte, material, tom = (q["nome"].split("__") + ["", ""])[:3]
     cor = int(tom, 16) if tom else None
     filhos, transp, var, reflexo = "", 0, "", 0
@@ -164,7 +167,7 @@ def malha(q, mats):
     x, y, z = q["pos"]
     return item("MeshPart", q["nome"],
                 '<bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanTouch">false</bool><bool name="CanQuery">false</bool>'
-                f'<bool name="CastShadow">{"true" if sombra else "false"}</bool><bool name="Massless">true</bool><token name="CollisionFidelity">2</token><token name="RenderFidelity">0</token>'
+                f'<bool name="CastShadow">{"true" if sombra else "false"}</bool><bool name="Massless">true</bool>{'<bool name="DoubleSided">true</bool>' if DOIS_LADOS.search(peca + "/" + q["nome"]) else ""}<token name="CollisionFidelity">2</token><token name="RenderFidelity">0</token>'
                 f'<Content name="MeshId"><url>{q["malha"]}</url></Content>' + v3("size", q["tam"]) + v3("InitialSize", q["tam"]) +
                 f'<CoordinateFrame name="CFrame"><X>{x}</X><Y>{y}</Y><Z>{z}</Z>{ROT0}</CoordinateFrame>'
                 f'<Color3uint8 name="Color3uint8">{0xFF000000 | cor}</Color3uint8><token name="Material">{MATERIAL[base]}</token>'
@@ -175,7 +178,7 @@ def itens_kit():
     """ServerStorage/Kit: um Model por peça, origem no pivô. O motor abre com o pivô no meio da caixa: quem corrige é Modules/Kit.molde."""
     mats = le("assets/materiais/materiais.json").get("materiais", {})
     corpo = f'<bool name="NeedsPivotMigration">false</bool><OptionalCoordinateFrame name="WorldPivotData"><CFrame><X>0</X><Y>0</Y><Z>0</Z>{ROT0}</CFrame></OptionalCoordinateFrame>'
-    return item("Folder", "Kit", "", "".join(item("Model", k, corpo, "".join(malha(q, mats) for q in v["partes"])) for k, v in sorted(le("assets/modelos/kit.json").items())))
+    return item("Folder", "Kit", "", "".join(item("Model", k, corpo, "".join(malha(q, mats, k) for q in v["partes"])) for k, v in sorted(le("assets/modelos/kit.json").items())))
 
 
 def itens_materiais():

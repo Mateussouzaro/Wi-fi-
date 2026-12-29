@@ -15,6 +15,9 @@ ARCO = R * math.radians(ANG)
 LOTES = {20: ["loja20_a", "loja20_b", "loja20_c", "casa20"], 30: ["casa30", "sobrado30", "puxadinho30", "loja30_a", "loja30_b"],
          40: ["predio40", "casarao40", "loja40"], 50: ["igreja50", "praca50", "terreno50", "galpao50"]}
 MUROS = {20: "muro20", 30: "muro30"}
+TOLDO = ("loja20_a", "loja20_c", "loja30_a", "loja30_b")      # têm toldo de 4,4 sobre a calçada: não caem no lote de um ponto de ônibus
+# Calçada: guia em 28, fachada em 40, toldo até 35,6 (altura 8 a 10). O que é alto fica entre a guia e o toldo.
+POSTE = 34.6
 
 # móvel de cada ponto dos lugares: nome do ponto -> peça
 MOVEIS = {
@@ -123,16 +126,16 @@ def monta(kit_pontos):
         loc = lambda x, y: tuple(a + b for a, b in zip((u, v), gira(x, y, -h)))
         if postes:
             for y in (25, 75):
-                M.poe("poste_trafo" if r.random() < .18 else "poste", *loc(-37.2, y), .5, -h - 90)
-            M.poe("fiacao50", *loc(-37.2, 25), .5, -h)
-            M.poe("fiacao50", *loc(-37.2, 75), .5, -h)
+                M.poe("poste_trafo" if r.random() < .18 else "poste", *loc(-POSTE, y), .5, -h - 90)
+            M.poe("fiacao50", *loc(-POSTE, 25), .5, -h)
+            M.poe("fiacao50", *loc(-POSTE, 75), .5, -h)
         for lado in lados:
             for y in (12, 38, 62, 88):
                 if r.random() < .40:
                     k = r.choice(["arvore_b", "arvore_b", "ipe", "lixeira", "orelhao", "moita_a", "capim_alto", "cone", "banco"])
                     if k == "banco":
                         k = "lixeira"
-                    M.poe(k, *loc(lado * (31.4 if k in ("arvore_b", "ipe", "moita_a", "capim_alto") else 37.0), y + r.uniform(-4, 4)), .5, -h + (90 if lado > 0 else -90))
+                    M.poe(k, *loc(lado * (31.4 if k in ("arvore_b", "ipe", "moita_a", "capim_alto") else 33.8 if k == "orelhao" else 37.0), y + r.uniform(-4, 4)), .5, -h + (90 if lado > 0 else -90))
         for _ in range(3):
             if r.random() < .75:
                 M.poe("poca_" + r.choice("abcd"), *loc(r.uniform(-24, 24), r.uniform(8, L - 8)), .115, r.uniform(0, 360))
@@ -166,7 +169,7 @@ def monta(kit_pontos):
         if ch == "rua_cruz":
             quadra(0, q["v"], 0, -1, [30]), quadra(0, q["v"] + 70, 0, -1, [30]), quadra(0, q["v"], 0, 1, [30]), quadra(0, q["v"] + 70, 0, 1, [30])
             M.poe("semaforo", -36, q["v"] + 30, .5, 180), M.poe("semaforo", 36, q["v"] + 70, .5, 0)
-            M.poe("placa_rua", 37.5, q["v"] + 28, .5, 90)
+            M.poe("placa_rua", 34.2, q["v"] + 28, .5, 90)
             for s_ in (-1, 1):       # fecho das ruas laterais
                 M.poe("entulho_b", s_ * 104, q["v"] + 50, .06, 90), M.poe("cavalete", s_ * 84, q["v"] + 44, .06, 90), M.poe("cavalete", s_ * 84, q["v"] + 56, .06, 90)
         else:
@@ -174,9 +177,9 @@ def monta(kit_pontos):
             if k > 0:
                 quadra(0, q["v"], 0, 1, dir_)
         enfeita(0, q["v"], 0, lados=(-1, 1) if k > 0 else (-1,))
-    M.poe("ponto_onibus", -35, 160, .5, -90)
-    M.poe("placa_verde_abrigo", 36, 130, .5, 180), M.poe("placa_perigo_tornado", 34, 236, .5, 180), M.poe("placa_limite60", 34, 420, .5, 180)
-    M.poe("placa_verde_mercado", 37, 610, .5, 180), M.poe("placa_verde_posto", -37, 610, .5, 180)
+    M.poe("ponto_onibus", -34.4, 160, .5, -90)
+    M.poe("placa_verde_abrigo", 33.2, 130, .5, 180), M.poe("placa_perigo_tornado", 33.2, 236, .5, 180), M.poe("placa_limite60", 33.2, 420, .5, 180)
+    M.poe("placa_verde_mercado", 33.2, 610, .5, 180), M.poe("placa_verde_posto", -33.2, 610, .5, 180)
     M.poe("portico", 0, 760, 0, 180)
     M.poe("banca", 38, 352, .5, 90)
     for k in range(0, 3):
@@ -184,7 +187,7 @@ def monta(kit_pontos):
     carro(0, 200, 0, 1, 40), carro(0, 200, 0, -1, 70), carro(0, 400, 0, -1, 30, 14), carro(0, 500, 0, 1, 20), carro(0, 500, 0, 1, 42), carro(0, 600, 0, -1, 55, -9)
     # ---------------------------------------------------------------- bifurcação e as duas rotas
     M.poe("rua_fork", 0, 800)
-    M.poe("placa_perigo_curva", -34, 790, .5, 180), M.poe("placa_perigo_curva", 34, 790, .5, 180)
+    M.poe("placa_perigo_curva", -33.2, 790, .5, 180), M.poe("placa_perigo_curva", 33.2, 790, .5, 180)
     M.poe("ipe", 0, 962, 0, 0), M.poe("moita_a", -6, 948, 0, 0), M.poe("moita_b", 5, 950, 0, 40), M.poe("arvore_a", 0, 1000, 0, 0), M.poe("entulho_c", 0, 940, 0, 0)
     for lado, Q in ((-1, A), (1, B)):
         i = 8 + 2
@@ -215,15 +218,15 @@ def monta(kit_pontos):
                 carro(q["u"], q["v"], 0, r.choice([-1, 1]), r.uniform(20, 80), r.choice([0, 0, 12, -10]))
         v0 = Q[j + 4]["v"]
         M.poe("posto" if lado < 0 else "mercado", Q[j]["u"] + FRENTE, v0 + 100, 0, 90, "posto" if lado < 0 else "mercado")
-        M.poe("placa_verde_posto" if lado < 0 else "placa_verde_mercado", Q[j]["u"] + 37, v0 - 180, .5, 180)
-        M.poe("placa_perigo_vento", Q[j]["u"] + 34, v0 - 60, .5, 180)
+        M.poe("placa_verde_posto" if lado < 0 else "placa_verde_mercado", Q[j]["u"] + 33.2, v0 - 180, .5, 180)
+        M.poe("placa_perigo_vento", Q[j]["u"] + 33.2, v0 - 60, .5, 180)
         # obstáculos que pedem direção (folga de 20+ de cada lado passável)
         M.poe("arvore_caida", Q[j]["u"] - 17, Q[j + 1]["v"] + 60, .06, 6 * lado)
         M.poe("caminhao", Q[j]["u"] + 15, Q[j + 7]["v"] + 40, .06, 24)
         M.poe("cone", Q[j]["u"] + 6, Q[j + 7]["v"] + 18, .06, 0), M.poe("cone", Q[j]["u"] + 11, Q[j + 7]["v"] + 12, .06, 0)
         M.poe("poste_caido", Q[j]["u"] - 34, Q[j + 9]["v"] + 40, .06, -84)
         # ponto de resgate depois da parada
-        M.poe("ponto_onibus", Q[j]["u"] + 35, Q[j + 10]["v"] + 40, .5, 90), M.poe("sinal_resgate", Q[j]["u"] + 34, Q[j + 10]["v"] + 60, .5, 90, "resgate" + ("A" if lado < 0 else "B"))
+        M.poe("ponto_onibus", Q[j]["u"] + 34.4, Q[j + 10]["v"] + 40, .5, 90), M.poe("sinal_resgate", Q[j]["u"] + 34, Q[j + 10]["v"] + 60, .5, 90, "resgate" + ("A" if lado < 0 else "B"))
         M.poe("placa_ponto", Q[j]["u"] + 31, Q[j + 10]["v"] + 26, .5, 180)
         q = Q[j + 11]              # curva para dentro
         x, y = Q[j + 12]["u"], Q[j + 12]["v"]
@@ -260,12 +263,18 @@ def monta(kit_pontos):
             quadra(0, t["v"], 0, -1, combos[(k * 3 + 5) % 8]), quadra(0, t["v"], 0, 1, combos[(k * 7 + 3) % 8])
         enfeita(0, t["v"], 0)
     M.poe("sinal_resgate", 34, v0 + 150, .5, 90, "resgateC"), M.poe("placa_ponto", 31, v0 + 130, .5, 180)
-    M.poe("placa_verde_provisorio", 37, v0 + 330, .5, 180), M.poe("placa_perigo_tornado", 34, v0 + 60, .5, 180)
+    M.poe("placa_verde_provisorio", 33.2, v0 + 330, .5, 180), M.poe("placa_perigo_tornado", 33.2, v0 + 60, .5, 180)
     M.poe("arvore_caida", 17, v0 + 420, .06, 176), M.poe("caminhao", -16, v0 + 610, .06, -160)
     M.poe("carro_sedan", 12, v0 + 640, .06, 35), M.poe("carro_perua", -22, v0 + 480, .06, 170)
     for k, s_ in ((v0 + 400 * 8 - q[0]["s"], 8), (v0 + 3600 - q[0]["s"], 9), (v0 + 3990 - q[0]["s"], 10)):
         M.poe(f"placa_km{s_}", 32.6, k, .5, 180)
     M.poe("abrigo", 0, A[-1]["v"], 0, 0, "abrigo")
+    for l in M.lotes:         # atrás de um ponto de ônibus só prédio de fachada lisa
+        for q in M.P:
+            if q["k"] == "ponto_onibus":
+                a, b = gira(q["u"] - l["u"], q["v"] - l["v"], -l["g"])
+                if abs(a) < l["w"] / 2 + 9 and 0 < b < 12:
+                    l["t"] = "liso"
     # ---------------------------------------------------------------- morros do fundo
     for k in range(-1, 13):
         v = 160 + 330 * k
@@ -297,12 +306,13 @@ def lua(M, A, B):
     for q in M.P:
         T.setdefault(math.floor(q["v"] / 100), ([], []))[0].append(f"{{{ix[q['k']]}, {pos(q)}" + (f', "{q["m"]}"' if q["m"] else "") + "}")
     for q in M.lotes:
-        T.setdefault(math.floor(q["v"] / 100), ([], []))[1].append(f"{{{q['w']}, {n(q['v'])}, 0.5, {n(q['u'])}, {n((q['g'] - 90 + 180) % 360 - 180)}}}")
+        T.setdefault(math.floor(q["v"] / 100), ([], []))[1].append(f"{{{q['w']}, {n(q['v'])}, 0.5, {n(q['u'])}, {n((q['g'] - 90 + 180) % 360 - 180)}{', 1' if q['t'] == 'liso' else ''}}}")
     o = ["-- GERADO por tools/mapa/regiao1.py. NÃO EDITAR. Story: LASTBUS-CIDADE",
-         "-- trechos[n] = { p = peças { chave, x, y, z, giro, marca }, l = lotes { largura, x, y, z, giro } } com x de 100*n a 100*(n+1); rotas = { s, x, z, rumo }",
+         "-- trechos[n] = { p = peças { chave, x, y, z, giro, marca }, l = lotes { largura, x, y, z, giro, 1 = só prédio sem toldo } } com x de 100*n a 100*(n+1); rotas = { s, x, z, rumo }",
          "local M = {}", f"M.KM = {n(KM)}", f"M.MEIA_PISTA = {n(MEIA)}", f"M.FIM = {n(round(A[-1]['s'] + 60, 2))}",
          "M.CHAVES = { " + ", ".join(f'"{k}"' for k in chaves) + " }",
-         "M.LOTES = { " + ", ".join(f"[{w}] = {{ " + ", ".join(f'"{k}"' for k in L) + " }" for w, L in LOTES.items()) + " }", "M.trechos = {"]
+         "M.LOTES = { " + ", ".join(f"[{w}] = {{ " + ", ".join(f'"{k}"' for k in L) + " }" for w, L in LOTES.items()) + " }",
+         "M.LISOS = { " + ", ".join(f"[{w}] = {{ " + ", ".join(f'"{k}"' for k in L if k not in TOLDO) + " }" for w, L in LOTES.items()) + " }", "M.trechos = {"]
     for t in sorted(T):
         o.append(f"\t[{t}] = {{ p = {{ {', '.join(T[t][0])} }}, l = {{ {', '.join(T[t][1])} }} }},")
     o += ["}", "M.pontos = {"]

@@ -13,7 +13,8 @@ Lugar no Roblox: universo 10781707792 / place 111847059153946 (era "Roube um Car
 - `tests/palco.lua`: simulador do jogo inteiro (física própria do ônibus + servidor de verdade).
 
 ## Comandos (na pasta do jogo)
-`python3 tools/mapa/regiao1.py` → mapa · `python3 build.py` → place.rbxlx · `bash tests/run_all.sh [filtro]` → testes (~30 s, 22 arquivos)
+`python3 tools/mapa/regiao1.py` → mapa · `python3 build.py` → place.rbxlx · `bash tests/run_all.sh [filtro]` → testes (~37 s, 25 arquivos)
+`bash tools/foto/foto.sh` → fotos pelo motor do Roblox (despeja as cenas do simulador, manda como Model privado, baixa a foto) e caça de faces do avesso
 `python3 -I tools/lint_api.py` → nomes da API · `python3 -I tools/moderacao.py` → situação de cada asset na Roblox · `python3 tools/publicar.py --saved` → sobe sem publicar
 Fotos da interface: `APARELHO=toque|pequeno|teclado|controle node tests/gui_render.js` (folhas prontas em `production/qa/evidence/lastbus-interface-*.jpg`)
 
@@ -26,6 +27,9 @@ Fotos da interface: `APARELHO=toque|pequeno|teclado|controle node tests/gui_rend
 - O tornado anda sempre. Em cima do ônibus ele fica rondando até destruir ou o ônibus sair.
 - Sem beco sem saída: sem diesel na estrada aparece um galão por perto; ponto de resgate à frente para quem ficou.
 - Nada de marca real, emblema de cruz vermelha, álcool, cigarro ou aposta (regras de conteúdo do Roblox).
+- **O Roblox só desenha a frente das faces** (a prévia do Blender desenha os dois lados e esconde o erro). O que se vê dos dois lados está em `config/dois_lados.json` (vira `DoubleSided`); `tools/modelagem/avesso.py` acha o resto, `tests/test_modelos.py` segura.
+- Textura com transparência em camadas (tornado, nuvem): borda **rasgada** (0 ou 1), nunca esfumada: pixel meio transparente tapa o que está atrás.
+- Calçada: guia em 28, fachada em 40, toldo até 35,6. Coisa alta fica entre a guia e o toldo; atrás de ponto de ônibus só prédio de `M.LISOS`.
 - Hora do servidor: sempre por `Relogio` (os testes trocam o relógio). Cada gravação leva um número de pacote: progresso repetido não conta duas vezes.
 
 ## Situação
