@@ -9,7 +9,7 @@ def opt(n,d=None):
     if n in a:
         i=a.index(n); v=a[i+1]; del a[i:i+2]; return v
     return d
-LONGE=float(opt('--longe','1200')); MAX=int(opt('--max','6000')); SEM=opt('--sem'); GIRO=float(opt('--giro','0')); SOBE=float(opt('--sobe','0'))
+LONGE=float(opt('--longe','1200')); MAX=int(opt('--max','6000')); SEM=opt('--sem'); CHAO=opt('--chao'); GIRO=float(opt('--giro','0')); SOBE=float(opt('--sobe','0'))
 cam=opt('--cam'); alvo=opt('--alvo'); fov=opt('--fov')
 P=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../place.rbxlx'); C=os.path.join(os.environ.get('FOTO_TRAB','/tmp/lastbus_foto'),'kit.pkl')
 if not os.path.exists(C) or os.path.getmtime(C)<os.path.getmtime(P):
@@ -62,7 +62,7 @@ for i,(s,tipo,k,n,p,RR,t,tr,tinta,cor,mat,forma) in enumerate(itens):
         o.append(x)
     else:
         rgb=[int(round(float(z)*255)) for z in cor.split(',')] if cor else [160,160,160]
-        if n.startswith('Terra/'): rgb=[118,104,72]; mat='Ground'
+        if n.startswith('Terra/'): rgb,mat=([int(z) for z in CHAO.split(',')],'Grass') if CHAO else ([118,104,72],'Ground')
         o.append(f'<Item class="Part" referent="I{i}"><Properties><string name="Name">{n.split("/")[0]}</string><bool name="Anchored">true</bool>{cfx(p,RR)}<Vector3 name="size"><X>{t[0]}</X><Y>{t[1]}</Y><Z>{t[2]}</Z></Vector3>'
                  f'<Color3uint8 name="Color3uint8">{0xFF000000|rgb[0]<<16|rgb[1]<<8|rgb[2]}</Color3uint8><token name="Material">{MATS.get(mat,272)}</token><float name="Transparency">{tr}</float><token name="shape">{dict(Ball=0,Block=1,Cylinder=2).get(forma,1)}</token><token name="TopSurface">0</token><token name="BottomSurface">0</token></Properties></Item>')
 o.append('</Item></roblox>'); open(saida,'w',encoding='utf-8').write(''.join(o))

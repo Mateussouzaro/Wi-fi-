@@ -54,7 +54,7 @@ check(math.abs((p.Position - eixo).Magnitude - r0) < 0.02 and math.abs(i.base:Po
 i.foi = true
 local caido = p.CFrame
 ANDAR(0.2)
-check(graus(caido, p.CFrame) < 0.01, "derrubado, para de girar")
+check(graus(caido, p.CFrame) < 0.5, "derrubado, para de girar") -- no motor, dois quadros iguais já medem 0,03 grau; girando seriam mais de 100
 i.foi = nil
 
 -- espantalho: brisa quase não mexe, vendaval balança, e o pé não sai do chão

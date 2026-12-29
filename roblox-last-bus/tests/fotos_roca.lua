@@ -50,6 +50,33 @@ end
 Onibus.e.maiorS = 3700
 POE(3700, "A")
 foto("tunel10")
+-- descanso no túnel: portão fechado, relógio com o tempo do portão e o aviso de que vai ceder
+POE(4070, "A")
+ESTACIONA(bia)
+DESCER(bia, "F")
+USAR(bia, "FECHAR O PORTÃO")
+ANDAR(Config.PARTIDA.PORTAO_SEGUNDOS + 0.6)
+Tempestade.s = Rota.projeta(Rota.pontos("tunel10.Portao1")[1][1], 0, "A") - Config.TORNADO.RAIO_NUCLEO
+Tempestade.trava.s = Tempestade.s
+Tempestade.trava.o.chegou()
+Tempestade.trava.ate = AGORA + Config.PARTIDA.PORTAO_SEGURA
+Tempestade.livre, Tempestade.v = 20, 0
+Tempestade.publica(0)
+ANDAR(0.6)
+foto("segurou")
+Tempestade.trava.ate = AGORA + Config.PARTIDA.PORTAO_CEDE
+Tempestade.trava.o.cede()
+Tempestade.publica(0)
+ANDAR(1)
+foto("cede")
+Tempestade.trava = nil
+Tempestade.s = 2600
+Tempestade.publica(0)
+IR(bia, Onibus.paraMundo(9.2, 0, -18.4))
+EMBARCAR(bia, "F")
+USAR(bia, "DIRIGIR")
+FECHA_PORTAS(bia)
+ANDAR(4)
 POE(Rota.regioes[2].ini + Config.RADIADOR.DEPOIS - 60, "A")
 DIRIGE(bia, Rota.regioes[2].ini + Config.RADIADOR.DEPOIS + 60, { lado = "A", v = 40 })
 POE(5250, "A")
