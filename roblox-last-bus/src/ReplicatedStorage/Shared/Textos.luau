@@ -42,7 +42,7 @@ T.DICAS = {
 	dirigir = { "Ligue o MOTOR, solte o FREIO DE MÃO e segure ACELERA. O ônibus vira sozinho.", "R liga o motor, ESPAÇO solta o freio de mão, W acelera. O ônibus vira sozinho.", "↑ liga o motor, A solta o freio de mão, RT acelera. O ônibus vira sozinho." },
 	fora = "O vento avisa antes: folhas, placas, vidros, telhas. Quando a chapa voar, corra para o ônibus.",
 	galao = "Galão ocupa as duas mãos. Leve ao bocal do ônibus ou passe para um amigo que esteja mais perto.",
-	sangra = "Você está sangrando: use uma atadura ou peça ajuda a quem estiver perto.",
+	sangra = "Você está com uma ferida aberta: use uma atadura ou peça ajuda a quem estiver perto.",
 	fome = "Coma alguma coisa. Na cozinha do ônibus a comida rende para todos.",
 	sede = "Beba água. Tem no filtro do ônibus e em garrafas.",
 	caido = "Os amigos podem te levantar ou te carregar no ombro até o ônibus.",
@@ -68,10 +68,10 @@ T.FIM = {
 }
 -- por que o terminal recusou (chaves de SalasRegra)
 T.SALAS = {
-	ocupada = "Esta plataforma já tem uma turma", invalido = "Não deu para fazer isso", ja = "Você já está nesta sala", vazia = "Esta sala ainda não foi criada", saiu = "Este ônibus já está de partida",
+	ocupada = "Este ônibus já tem uma turma", invalido = "Não deu para fazer isso", ja = "Você já está nesta sala", vazia = "Esta sala ainda não foi criada", saiu = "Este ônibus já está de partida",
 	cheia = "Sala cheia", fora = "O anfitrião tirou você desta sala", amigos = "Sala só para amigos do anfitrião. Peça o código", nenhuma = "Você não está em uma sala", dono = "Só o anfitrião da sala faz isso",
 	saindo = "O ônibus está de partida. Cancele para mudar", gente = "Tem mais gente na sala do que isso", codigo = "Ninguém está usando este código agora", espere = "Calma: espere um instante e tente de novo",
-	lotado = "Todas as plataformas estão ocupadas. Entre em uma sala", falhou = "O Roblox não conseguiu levar vocês. Tente de novo", dentro = "Saia da sala primeiro",
+	lotado = "Todos os ônibus estão ocupados. Entre em uma sala", falhou = "O Roblox não conseguiu levar vocês. Tente de novo", dentro = "Saia da sala primeiro",
 }
 
 T.DEMO = "Fim da demonstração: este é o abrigo provisório do km 10. A estrada até o km 100 vem na próxima etapa."
