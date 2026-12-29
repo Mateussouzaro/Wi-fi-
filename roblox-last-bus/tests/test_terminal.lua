@@ -59,6 +59,25 @@ do
 	check(ana:GetAttribute("XP") == 0, "e com os números dela")
 end
 
+-- os doze pontos de chegada: cabe uma pessoa em pé em cada um, com folga entre elas (dois nasciam dentro do balcão de informações)
+do
+	local Kit, presos, junto = require(MODS.Kit), {}, 99
+	local pts = {}
+	for i = 1, 12 do
+		pts[i] = Kit.pontos("term_saguao", "Chegada" .. i)[1]
+		-- só os móveis: piso, paredes e teto são conferidos no motor (tests/real/lugar_terminal.luau)
+		for _, p in ipairs(workspace:GetPartBoundsInBox(pts[i] * CFrame.new(0, 3, 0), Vector3.new(3, 5, 3))) do
+			local d, m = p.CFrame:PointToObjectSpace(pts[i].Position + Vector3.new(0, 3, 0)), p.Size / 2 -- o simulador devolve tudo o que está por perto
+			local toca = math.abs(d.X) < m.X + 1.1 and math.abs(d.Y) < m.Y + 2.4 and math.abs(d.Z) < m.Z + 1.1
+			local movel = p:IsDescendantOf(workspace.Mapa) and p.Parent.Name ~= "Chao" and not string.find(p.Parent.Name, "^term_") -- quem já nasceu ali não é móvel
+			if toca and p.CanCollide and movel then table.insert(presos, i .. " em " .. p.Parent.Name) end
+		end
+		for q = 1, i - 1 do junto = math.min(junto, (pts[i].Position - pts[q].Position).Magnitude) end
+	end
+	check(#presos == 0, "ninguém nasce dentro de um móvel: " .. table.concat(presos, ", "))
+	check(junto > 3.5, "nem em cima de outra pessoa: " .. junto)
+end
+
 -- entrar em um ônibus vazio: chegar perto e apertar; a sala nasce na hora
 local function perto(plr, k)
 	local p = workspace.Mapa.Trecho0["Plataforma" .. k].Position

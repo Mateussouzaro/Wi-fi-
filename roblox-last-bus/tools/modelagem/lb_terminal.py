@@ -220,7 +220,7 @@ def saguao(p):
     p.ponto("Relogio", -36, -26, 17.4, 180)
     p.ponto("Relogio", 36, -26, 17.4, 180)
     for k in range(12):
-        p.ponto(f"Chegada{k + 1}", -13.75 + 5.5 * (k % 6), -58.5 - 5 * (k // 6) + 14, PL)
+        p.ponto(f"Chegada{k + 1}", -13.75 + 5.5 * (k % 6), (-44.0, -39.8)[k // 6], PL)  # na frente do balcão de informações, que vai até -45.6
 
 
 # ------------------------------------------------------------------------------------------------ teto e marquise

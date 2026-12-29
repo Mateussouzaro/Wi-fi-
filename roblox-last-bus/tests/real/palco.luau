@@ -14,8 +14,11 @@ PALCO, ERRORS, JOGADORES, PASTAS = {}, {}, {}, {} -- PASTAS[pessoa] = o objeto d
 AGORA, MOCK_TIME = 100, 5000
 CHECKS, FAILS = 0, 0
 
+-- recados que os testes provocam: a viagem que falha de propósito, e a tela de viagem do cliente, que aqui roda num servidor
+local ESPERADOS = { "não viajou: sem servidor", "SetTeleportGui should not be used on the server" }
 LogService.MessageOut:Connect(function(m, t)
 	if t ~= Enum.MessageType.MessageError and t ~= Enum.MessageType.MessageWarning then return end
+	for _, q in ipairs(ESPERADOS) do if m:find(q, 1, true) then return end end
 	R.recados += 1
 	if #R.log < 25 then table.insert(R.log, (t == Enum.MessageType.MessageError and "erro: " or "aviso: ") .. m:sub(1, 400)) end
 end)
