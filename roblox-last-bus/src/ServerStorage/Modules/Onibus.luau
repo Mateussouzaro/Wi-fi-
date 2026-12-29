@@ -176,7 +176,7 @@ function O.abastece(litros)
 	O.publica()
 	return e.diesel - antes
 end
-function O.autonomia() return Fisica.autonomiaKm(e.diesel, Viagem.cfg().LITROS_KM, e.especialista and 0.88 or 1) end
+function O.autonomia() return Fisica.autonomiaKm(e.diesel, Viagem.cfg().LITROS_KM, (e.especialista and 0.88 or 1) * (e.economia or 1)) end
 
 function O.dano(q, onde)
 	if q <= 0 then return end
@@ -399,7 +399,7 @@ function O.passo(dt, agora, ctx)
 	local andou = math.abs(v) * dt
 	e.km = e.km + andou / Config.KM
 	if ultimo.Motor then
-		local fator, vg = (e.especialista and 0.88 or 1) * (ctx and ctx.solo and 0.9 or 1), Viagem.cfg()
+		local fator, vg = (e.especialista and 0.88 or 1) * (e.economia or 1) * (ctx and ctx.solo and 0.9 or 1), Viagem.cfg()
 		e.diesel = math.max(0, e.diesel - (andou / Config.KM * vg.LITROS_KM * fator + B.LITROS_PARADO * dt))
 		e.saudeMotor = math.max(0, e.saudeMotor - andou / Config.KM * vg.DESGASTE_KM)
 		e.bateria = math.min(100, e.bateria + 0.12 * dt)

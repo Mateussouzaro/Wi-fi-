@@ -52,6 +52,8 @@ SONS = {
     "impacto": ([9116523525, 9116523281, 9116523119, 9116522890], -10, 260, 0, "destroço batendo"),
     "galho": ([9120258937, 9120259141, 9120258942], -15, 220, 0, "árvore quebrando"),
     "vaca": ([9113626093, 9113629087, 9113625767], -11, 420, 0, "a vaca"),
+    "latido": ([9114370190], -15, 140, 0, "o Caramelo late duas vezes", (4.82, 5.54)),
+    "latidos": ([9114370190], -13, 220, 0, "o Caramelo avisando: quatro latidos", (.93, 2.46)),
     "sirene": ([9113073742], -17, 900, 0, "sirene da defesa civil"),
     # ---- lugares e tarefas
     "gerador_puxa": ([9116246945], -17, 90, 0, "puxando a corda do gerador"),

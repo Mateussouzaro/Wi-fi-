@@ -169,6 +169,7 @@ C.PERIGOS = {
 C.PERIGO = {
 	AVISO = 3, -- segundos entre o aviso e o golpe
 	AVISO_ESPECIALISTA = 3, -- a mais, com meteorologista a bordo
+	AVISO_MAX = 8, -- somando quem mais avisa (sobreviventes)
 	RAJADA = 17, -- aceleração lateral, studs/s²
 	RAJADA_DUR = 2.2,
 	GRANIZO_DUR = 13,
@@ -245,6 +246,31 @@ C.CAMERA = {
 	TREME = { TORNADO = 0.55, BATIDA = 1.1, MOTOR = 0.012, CAI = 2.4 }, -- studs e segundos
 }
 
+-- sobreviventes das paradas (quem são: Shared/GenteDados; o que fazem: ServerStorage/Modules/Sobreviventes) ------------------------------------
+C.GENTE = {
+	POR_PARADA = 2, GRUPO = 6, -- quantos esperam em cada parada; a partir de GRUPO jogadores, um a mais
+	MAX = 6, -- a bordo ao mesmo tempo (o cachorro não conta): sempre sobra banco para os 12 jogadores
+	APARECE = 420, -- studs antes da parada em que passam a existir
+	ALCANCE = 11, ANDA = 13, LARGA = 80, -- para conversar; studs/s até o ônibus; distância do ônibus em que desistem
+	SOBE = 7.5, -- studs/s nos degraus e no corredor
+	COME = 150, FALTAS = 2, TENTA = 20, -- segundos entre refeições; refeições perdidas até ir embora; nova tentativa com fome
+	PAPO = { 38, 70 }, SILENCIO = 4, -- segundos entre conversas soltas; entre duas falas quaisquer
+	COMECO = 12, MAGOA = 60, -- segundos entre subir e a primeira ajuda; quem foi revistado à toa demora isto a mais
+	TRAZ = { zefa = { "comida" }, bento = { "agua", "coxinha" }, socorro = { "atadura", "atadura" }, tiao = { "sucata", "sucata" }, abdias = { "correia" }, valdo = { "agua" }, iris = { "coxinha" }, genival = { "galao" } },
+	CAFE = { DURA = 110, GASTA = 0.45 }, PRATOS = 2, COZINHA = 9, -- Dona Zefa: café em cada parada (segundos em que correr cansa só esta fração); pratos a mais; segundos para cozinhar sozinha
+	CURA = { CADA = 14, VIDA = 20, ABAIXO = 85, LEVANTA = 6 }, -- Socorro
+	OFICINA = { CADA = 8, MOTOR = 6, MOTOR_ATE = 85, CASCO = 2, CASCO_ATE = 70 }, -- Seu Tião
+	AVISO = { abdias = 2.5, caramelo = 1.5 }, -- segundos a mais antes de cada perigo (vale o maior)
+	FURTO = { CADA = 60, COMECO = 25, MAX = 5 }, TROCA = { "agua", "comida" }, -- Valdo; o que ele dá por uma sucata depois de pego
+	LATARIA = { CADA = 5, PARADO = 3, PARADO_ATE = 85, ANDANDO = 1, ANDANDO_ATE = 60 }, CONFISSAO = { "remedio", "atadura" }, -- Nunes
+	PREVISAO = 28, -- Íris
+	DIESEL = 0.9, -- Genival: fração do consumo
+	ESCONDIDO = { S = 8960, DESVIO = 24, ITENS = { "galao", "comida", "agua", "sucata" } }, -- o que ele guardou na beira da estrada
+	ACHADOS = { "agua", "comida", "sucata", "remedio", "coxinha" }, -- Bento, uma vez por parada: dois do que mais falta
+	CARINHO = { CADA = 45, VIDA = 6 }, -- Caramelo
+	REENCONTRO = { VIDA = 20, XP = 30 }, -- a avó e o neto no mesmo ônibus: vale para a equipe toda
+}
+
 -- resgate -------------------------------------------------------------------------------------------------------------
 C.RESGATE = {
 	RAIO_PARADA = 46, -- o ônibus parado a esta distância do sinalizador recolhe
@@ -255,7 +281,7 @@ C.RESGATE = {
 
 -- experiência ---------------------------------------------------------------------------------------------------------
 C.XP = {
-	KM = 12, CHEGOU = 150, RESGATE = 60, ABASTECE = 35, CONSERTA = 30, CURA = 25, COZINHA = 15, ITEM = 4, ULTIMO = 40, EQUIPE_COMPLETA = 80,
+	KM = 12, CHEGOU = 150, RESGATE = 60, ABASTECE = 35, CONSERTA = 30, CURA = 25, COZINHA = 15, ITEM = 4, ULTIMO = 40, EQUIPE_COMPLETA = 80, ACOLHE = 15, SOBREVIVENTE = 40,
 	-- nível n custa 80·(n-1)² no total
 	nivel = function(xp) return math.floor(1 + math.sqrt(math.max(0, xp) / 80)) end,
 	para = function(n) return 80 * (n - 1) * (n - 1) end,

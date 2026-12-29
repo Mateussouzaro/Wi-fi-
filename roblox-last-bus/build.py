@@ -33,7 +33,7 @@ MATERIAL = {"Plastic": 256, "SmoothPlastic": 272, "Neon": 288, "Wood": 512, "Woo
 ESPECIAIS = {"vidro": ("Glass", 0x2A3A3C, .55, False), "luz": ("Neon", 0xFFF2D0, 0, False), "liso": ("SmoothPlastic", 0xC8C8C4, 0, True),
              "tela": ("SmoothPlastic", 0x0B0D0E, 0, False)}
 # pedaços do áudio próprio (tools/audio/proprio.py): volume e alcance em studs (0 = na cabeça)
-SONS_PROPRIOS = {"radio_voz": (1.0, 0), "passo_chao": (.5, 60), "passo_metal": (.42, 50), "certo": (.55, 0), "alarme": (.4, 0), "bipe_re": (.4, 170)}
+SONS_PROPRIOS = {"radio_voz": (1.0, 0), "conversa_a": (.62, 70), "conversa_b": (.62, 70), "passo_chao": (.5, 60), "passo_metal": (.42, 50), "certo": (.55, 0), "alarme": (.4, 0), "bipe_re": (.4, 170)}
 SERVICE_PROPS = {
     "Workspace": '<float name="Gravity">196.2</float><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">220</int>'
                  '<int name="StreamingTargetRadius">720</int><token name="StreamingIntegrityMode">3</token>'
@@ -98,7 +98,7 @@ def gera():
         t = pr["trechos"][n]
         sons[n] = {"ids": [pr["id"]], "vols": [vol], "alcance": alcance, "laco": False, "trechos": t if n == "radio_voz" else list(t.values())}
     r["Sons"] = cab + "-- nome = { ids, vols (um por id), alcance (0 = na cabeça), laco[, regiao { de, ate } | trechos] }\nreturn " + lua(sons, "") + "\n"
-    r["Icones"] = cab + "-- atlas de 8 x 8 (ids.imagens.icones, icones2...): nome = { coluna, linha, folha }; _mapa = escala do minimapa\nreturn " + lua({**le("assets/interface/icones.json"), "_mapa": le("assets/interface/minimapa.json")}, "") + "\n"
+    r["Icones"] = cab + "-- atlas de 8 x 8 (ids.imagens.icones, icones2...): nome = { coluna, linha, folha }; _mapa = escala do minimapa; _retratos = { coluna, linha } nas folhas de 4 x 4\nreturn " + lua({**le("assets/interface/icones.json"), "_mapa": le("assets/interface/minimapa.json"), "_retratos": le("assets/interface/retratos.json")["onde"]}, "") + "\n"
     SHARED.mkdir(parents=True, exist_ok=True)
     for n, t in r.items():
         (SHARED / f"{n}.luau").write_text(t, encoding="utf-8")

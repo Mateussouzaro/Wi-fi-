@@ -1,5 +1,5 @@
 -- GERADO pelo build.py. NÃO EDITAR.
--- atlas de 8 x 8 (ids.imagens.icones, icones2...): nome = { coluna, linha, folha }; _mapa = escala do minimapa
+-- atlas de 8 x 8 (ids.imagens.icones, icones2...): nome = { coluna, linha, folha }; _mapa = escala do minimapa; _retratos = { coluna, linha } nas folhas de 4 x 4
 return {
 	volante = { 0, 0 },
 	banco = { 1, 0 },
@@ -90,5 +90,17 @@ return {
 		largura = 512,
 		altura = 1024,
 		n = 6,
+	},
+	_retratos = {
+		zefa = { 0, 0 },
+		bento = { 1, 0 },
+		socorro = { 2, 0 },
+		tiao = { 3, 0 },
+		abdias = { 0, 1 },
+		valdo = { 1, 1 },
+		nunes = { 2, 1 },
+		iris = { 3, 1 },
+		genival = { 0, 2 },
+		caramelo = { 1, 2 },
 	},
 }

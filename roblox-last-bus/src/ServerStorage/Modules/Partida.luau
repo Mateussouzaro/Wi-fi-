@@ -5,6 +5,7 @@ local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Relogio = require(script.Parent.Relogio)
 local Dados = require(Shared.OnibusDados)
+local GenteRegra = require(Shared.GenteRegra)
 local Itens = require(Shared.ItensDados)
 local Regioes = require(Shared.Regioes)
 local Profissoes = require(Shared.Profissoes)
@@ -17,7 +18,7 @@ local Viagem = require(Shared.Viagem)
 local M = script.Parent
 local Bordo, Interacoes, J, Kit, Lugares = require(M.Bordo), require(M.Interacoes), require(M.Jogadores), require(M.Kit), require(M.Lugares)
 local Mapa, Onibus, Perigos, Portoes, Resgate = require(M.Mapa), require(M.Onibus), require(M.Perigos), require(M.Portoes), require(M.Resgate)
-local Salvamento, Tarefas, Tempestade = require(M.Salvamento), require(M.Tarefas), require(M.Tempestade)
+local Salvamento, Sobreviventes, Tarefas, Tempestade = require(M.Salvamento), require(M.Sobreviventes), require(M.Tarefas), require(M.Tempestade)
 local X = {}
 local C, T, XP = Config.PARTIDA, Config.TORNADO, Config.XP
 
@@ -135,6 +136,7 @@ function X.comeca(semente, destino)
 	Onibus.novo(vaga(), workspace)
 	Tarefas.comeca()
 	Bordo.monta()
+	Sobreviventes.comeca(semente)
 	Tempestade.comeca()
 	Perigos.comeca(sorte)
 	Mapa.passo(Onibus.posicao().X, {}, T.INICIO, X.montaTudo and 999 or 9)
@@ -263,6 +265,7 @@ function X.sai(plr)
 	if j.vigia then j.vigia:Disconnect() end
 	Resgate.limpa(j)
 	Interacoes.solta(plr)
+	Sobreviventes.esquece(plr)
 	X.fechaConta(j, false)
 	J.sai(plr)
 	p.votos[plr], p.denovo[plr], p.boca[plr] = nil, nil, nil
@@ -301,6 +304,8 @@ function X.termina(motivo)
 	p.fase = "fim"
 	att("Fase", "fim")
 	att("Chamada", false)
+	local salvos = venceu and Sobreviventes.chega() or {}
+	for _, j in ipairs(J.todos()) do j.xpViagem = (j.xpViagem or 0) + #salvos * XP.SOBREVIVENTE end
 	local titulos, saida = Titulos.escolhe(lista), {}
 	for _, j in ipairs(J.todos()) do
 		local d = Salvamento.de(j.plr)
@@ -313,7 +318,8 @@ function X.termina(motivo)
 	p.fimAte = X.agora() + C.FIM_TELA
 	att("FimAte", Relogio.servidor() + C.FIM_TELA)
 	att("DeNovo", 0)
-	X.resultado = { t = "fim", venceu = venceu, motivo = motivo, km = math.floor(Rota.km(math.min(s, Viagem.fim())) * 10) / 10, tempo = math.floor(X.agora() - (p.partiu or p.desde)), juntos = juntos, total = #lista, jogadores = saida }
+	X.resultado = { t = "fim", venceu = venceu, motivo = motivo, km = math.floor(Rota.km(math.min(s, Viagem.fim())) * 10) / 10, tempo = math.floor(X.agora() - (p.partiu or p.desde)), juntos = juntos, total = #lista, jogadores = saida,
+		salvos = salvos, desfecho = GenteRegra.desfecho(salvos) }
 	X.evento(nil, X.resultado)
 	if motivo == "onibus" then X.evento(nil, { t = "onibusLevado" }) end
 end
@@ -478,6 +484,7 @@ function X.passoLento(dt)
 	Bordo.passo()
 	Lugares.passo()
 	Resgate.passo(agora)
+	Sobreviventes.passo()
 	local r = X.publica()
 	local e = Onibus.e
 	-- partida: motor ligado ou tempo demais na rodoviária
@@ -640,6 +647,8 @@ ACAO.usa = function(j, item, uid)
 	end
 	avisaSe(j.plr, J.usa(j, item, alvo))
 end
+--- Resposta na conversa com um sobrevivente.
+ACAO.gente = function(j, id, escolha) if p.fase ~= "fim" then Sobreviventes.responde(j, id, escolha) end end
 ACAO.passa = function(j, uid, item)
 	local para = type(uid) == "number" and J.porId(uid) or nil
 	if not para or item ~= nil and type(item) ~= "string" then return end
@@ -817,6 +826,8 @@ function X.inicia(remotosDoJogo)
 		X.evento(nil, { t = "tombou" })
 	end
 	Resgate.evento, Resgate.ganha = X.evento, ganha
+	Sobreviventes.evento, Sobreviventes.ganha = X.evento, ganha
+	J.reservado, Bordo.ajudante, Perigos.antes = Sobreviventes.noBanco, Sobreviventes.pratos, Sobreviventes.avisoAntes
 	Resgate.sTornado = function() return Tempestade.ativa and Tempestade.s or -1e9 end
 	Resgate.aberto = function() return p ~= nil and p.fase ~= "fim" end
 	Tempestade.evento, Perigos.evento = X.evento, X.evento

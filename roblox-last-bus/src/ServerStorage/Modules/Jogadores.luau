@@ -18,6 +18,7 @@ local J = {}
 J.lista = {} -- [Player] = estado
 J.evento = nil -- function(plr ou nil, tabela)
 J.soltarItem = nil -- function(item, posição) (Lugares)
+J.reservado = nil -- function(assento) -> tem sobrevivente nele? (Sobreviventes)
 J.aoCair, J.aoLevar, J.aoEmbarcar, J.aoLevantar = nil, nil, nil, nil
 J.solo = false
 
@@ -236,9 +237,12 @@ function J.ocupado(nome)
 	return nil
 end
 
+--- Dá para sentar ali? Nem jogador nem sobrevivente no banco.
+function J.vago(nome) return J.ocupado(nome) == nil and not (J.reservado and J.reservado(nome)) end
+
 function J.senta(j, nome)
 	local a = Dados.ASSENTOS[nome]
-	if not a or not j.bp or j.caido or J.ocupado(nome) then return false end
+	if not a or not j.bp or j.caido or not J.vago(nome) then return false end
 	if nome == "Motorista" and j.mao then return false, "SOLTE O QUE ESTÁ NAS MÃOS" end
 	J.levantaDoBanco(j)
 	j.assento = nome
@@ -610,7 +614,7 @@ function J.passo(dt, gastando)
 			end
 			if gastando and not j.perdido and not j.caido then
 				local mexe = hum.MoveDirection.Magnitude > 0.2
-				local avisos = Regra.passo(j.e, dt, { correndo = j.correndo and mexe, carga = j.mao ~= nil, sentado = j.assento ~= nil, solo = J.solo }, V)
+				local avisos = Regra.passo(j.e, dt, { correndo = j.correndo and mexe, carga = j.mao ~= nil, sentado = j.assento ~= nil, solo = J.solo, folego = (j.cafe or 0) > Relogio.agora() and Config.GENTE.CAFE.GASTA or nil }, V)
 				if j.correndo and j.e.energia <= 0.5 then J.corre(j, false) end
 				if #avisos > 0 and J.evento then
 					for _, a in ipairs(avisos) do J.evento(plr, { t = "corpo", campo = a[1], nivel = a[2] }) end

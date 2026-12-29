@@ -4,7 +4,7 @@ local function clamp(x, a, b) if x < a then return a elseif x > b then return b 
 
 function S.novo(V) return { vida = 100, fome = V.FOME_INICIAL, sede = V.SEDE_INICIAL, energia = V.ENERGIA_INICIAL, sangra = false } end
 
---- Um passo de dt segundos. m = { correndo, carga, sentado, solo, calor }. -> avisos novos { "fome", "sede", ... }
+--- Um passo de dt segundos. m = { correndo, carga, sentado, solo, folego (fração do cansaço ao correr) }. -> avisos novos { "fome", "sede", ... }
 function S.passo(e, dt, m, V)
 	local avisos = {}
 	local f = m.solo and V.SOLO_CONSUMO or 1
@@ -18,7 +18,7 @@ function S.passo(e, dt, m, V)
 	gasta("fome", V.FOME_POR_S * f * dt)
 	gasta("sede", V.SEDE_POR_S * f * dt * (m.correndo and 1.6 or 1))
 	if m.correndo then
-		e.energia = clamp(e.energia - (V.CORRE_GASTA + (m.carga and V.CORRE_CARGA or 0)) * dt, 0, 100)
+		e.energia = clamp(e.energia - (V.CORRE_GASTA + (m.carga and V.CORRE_CARGA or 0)) * (m.folego or 1) * dt, 0, 100)
 	else
 		local teto = (e.fome <= V.CRITICO or e.sede <= V.CRITICO) and 45 or 100
 		if e.energia < teto then e.energia = clamp(e.energia + (m.sentado and V.DESCANSA_SENTADO or V.DESCANSA) * dt, 0, teto) end

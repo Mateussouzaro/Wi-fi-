@@ -8,6 +8,7 @@ T.LISTA = {
 	{ id = "ultimo", titulo = "ÚLTIMO A EMBARCAR", frase = "Subiu com o ônibus andando. De novo.", campo = "ultimo", minimo = 1 },
 	{ id = "frentista", titulo = "FRENTISTA DO ANO", frase = "%d litros. Esqueceu de calibrar o pneu.", campo = "litros", minimo = 10 },
 	{ id = "chef", titulo = "MASTERCHEF DO APOCALIPSE", frase = "%d pratos feitos na curva.", campo = "pratos", minimo = 1 },
+	{ id = "coracao", titulo = "SEMPRE CABE MAIS UM", frase = "Acolheu %d pessoa(s) e não cobrou passagem.", campo = "acolheu", minimo = 2 },
 	{ id = "burro", titulo = "MULA DE CARGA", frase = "Carregou %d trambolhos no braço.", campo = "pesados", minimo = 2 },
 	{ id = "doutor", titulo = "PLANTÃO SEM FIM", frase = "%d curativos. Sem convênio.", campo = "curas", minimo = 1 },
 	{ id = "buzina", titulo = "BUZINA DE OURO", frase = "%d buzinadas. O bairro agradece.", campo = "buzinas", minimo = 6 },
@@ -15,6 +16,8 @@ T.LISTA = {
 	{ id = "sacola", titulo = "SACOLEIRO PROFISSIONAL", frase = "Achou %d coisas. Metade era dele.", campo = "itens", minimo = 4 },
 	{ id = "vento", titulo = "PASSAGEIRO DO VENTO", frase = "Voou %d vez(es) sem passagem.", campo = "resgatado", minimo = 1 },
 	{ id = "maratona", titulo = "MARATONISTA DE CHINELO", frase = "Correu %d metros atrás do ônibus.", campo = "andou", minimo = 700, divide = 3.6 },
+	{ id = "fiscal", titulo = "ALFÂNDEGA DO CORREDOR", frase = "Revistou %d bolsas. Achou bala de hortelã.", campo = "revistas", minimo = 2 },
+	{ id = "prosa", titulo = "BOA PROSA", frase = "Puxou %d conversas. O ônibus que esperasse.", campo = "conversas", minimo = 4 },
 	{ id = "locutor", titulo = "LOCUTOR DA VIAGEM", frase = "Mandou %d recados no grito.", campo = "frases", minimo = 5 },
 	{ id = "faztudo", titulo = "PAU PRA TODA OBRA", frase = "Fez %d serviços e não cobrou nenhum.", campo = "tarefas", minimo = 3 },
 }

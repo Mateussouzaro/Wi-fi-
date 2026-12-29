@@ -27,6 +27,7 @@ T.RADIO = {
 	abastecido = "Tanque com diesel! Agora é só não parar pra tirar foto.",
 	reserva = "Diesel na reserva. Olho na beira da pista, que alguém sempre larga um galão.",
 	granizo = "Vem granizo aí. Se tiver gema, não é granizo.",
+	gente = "Tem gente esperando carona na próxima parada. Conversem antes: tem lugar para uns, e tem história mal contada.",
 	tunel10 = "Túnel do quilômetro dez à frente. Quem quiser respirar, entra e fecha o portão. A estrada continua do outro lado.",
 	segurou = "O portão segurou! Vocês têm menos de um minuto: comam, bebam e remendem o que der.",
 	cede = "O portão vai ceder! Todo mundo pro ônibus, e saiam pelo outro lado!",
@@ -46,6 +47,16 @@ T.RADIO = {
 }
 T.PAPO = { "papo1", "papo2", "papo3", "papo4", "papo5", "papo6", "papo7" }
 
+-- sobreviventes: botões da conversa e avisos (as falas deles estão em GenteDados)
+T.GENTE = {
+	opcoes = { vem = "VEM COM A GENTE", revista = "REVISTAR", nao = "AGORA NÃO", desce = "PEDIR PARA DESCER", carinho = "FAZER CARINHO", troca = "TROCAR 1 SUCATA", fecha = "ATÉ JÁ" },
+	cheio = "NÃO CABE MAIS NINGUÉM: SÃO %d A BORDO",
+	porta = { "Abre a porta, gente!", "Toc, toc! Tem alguém aí?", "A porta, por favor!" },
+	sumiu = { "Engraçado... tinha mais %s no estoque, não tinha?", "Alguém pegou %s? O estoque diminuiu sozinho.", "De novo: agora faltou %s. Isso não é o vento." },
+	abrigou = "Quem ficou na parada se trancou no porão. Estão todos bem.",
+	escondido = "Escuta: mais à frente, na beira da pista, eu guardei um galão e uns mantimentos. Se der tempo, para.",
+}
+
 -- dicas que aparecem uma vez por sessão: { texto no toque, texto no teclado, texto no controle } ou um texto só
 T.DICAS = {
 	embarcar = "Abra a porta do ônibus e entre andando. O quadro de profissões fica na parede da rodoviária.",
@@ -60,6 +71,7 @@ T.DICAS = {
 	banco = "Descansar num banco recupera energia.",
 	mochila = { "Toque num item da mochila para usar, dar a um amigo ou largar.", "V escolhe o item da mochila: E usa, F dá a um amigo e G larga.", "← escolhe o item da mochila: X usa, Y dá a um amigo e B larga." },
 	mangueira = "Com o registro aberto, um segura a mangueira atrás do ônibus e os outros cuidam do diesel.",
+	gente = "Tem gente ali! Chegue perto e converse. Quem subir ajuda na viagem, mas come e ocupa um banco.",
 	manual = "Câmbio manual: + sobe a marcha, − reduz. Perto do limite de giro o motor não puxa.",
 }
 
@@ -70,6 +82,7 @@ T.AJUDA = {
 	{ "tornado", "ELE NÃO PARA", "O radar mostra quanto tempo falta. Ônibus parado perde distância o tempo todo." },
 	{ "buzina", "ÚLTIMA CHAMADA", "Duas buzinadas chamam a turma. O painel mostra quem falta. Dá para entregar o galão pela porta." },
 	{ "coracao", "NINGUÉM FICA PARA TRÁS", "Levante ou carregue quem caiu. Quem o vento levar aparece num ponto de resgate mais à frente." },
+	{ "pessoa", "QUEM CABE NO ÔNIBUS?", "Sobreviventes esperam nas paradas. Cada um ajuda de um jeito, mas come e ocupa banco. Repare nas pistas: nem todos dizem a verdade." },
 	{ "abrigo", "ENTREM NO TÚNEL", "Parem lá dentro e puxem a alavanca amarela para fechar o portão." },
 }
 

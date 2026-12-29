@@ -517,6 +517,36 @@
   "laco": false,
   "uso": "a vaca"
  },
+ "latido": {
+  "ids": [
+   9114370190
+  ],
+  "vols": [
+   4.416
+  ],
+  "alcance": 140,
+  "laco": false,
+  "uso": "o Caramelo late duas vezes",
+  "regiao": [
+   4.82,
+   5.54
+  ]
+ },
+ "latidos": {
+  "ids": [
+   9114370190
+  ],
+  "vols": [
+   6.457
+  ],
+  "alcance": 220,
+  "laco": false,
+  "uso": "o Caramelo avisando: quatro latidos",
+  "regiao": [
+   0.93,
+   2.46
+  ]
+ },
  "sirene": {
   "ids": [
    9113073742

@@ -25,9 +25,10 @@ NO_MOTOR = {"arquivo", "lugar_terminal"}
 SMOKES = {"arquivo": 15, "solo": 54, "dupla": 44, "grupo": 58, "perdas": 40, "seguranca": 25, "direcao": 33, "piloto_regras": 53, "alcance": 74, "cliente_viagem": 73, "cliente_chamada": 53,
           "cliente_controle": 64, "cliente_mundo": 26, "detalhe": 20, "piloto_escolhas": 36, "piloto_a": 19, "piloto_b": 21,
           "lugar_terminal": 9, "terminal": 75, "turma": 18, "cliente_lobby": 113, "cliente_turma_a": 17, "cliente_turma_b": 14,
-          "roca_a": 41, "roca_b": 30, "roca_c": 12, "roca_d": 21, "alcance_roca": 58, "piloto_roca_a": 20, "piloto_roca_b": 21, "cliente_roca": 37, "cliente_tunel10": 20, "engenhocas": 15, "detalhe_roca": 19}
+          "roca_a": 41, "roca_b": 30, "roca_c": 12, "roca_d": 21, "alcance_roca": 58, "piloto_roca_a": 20, "piloto_roca_b": 21, "cliente_roca": 37, "cliente_tunel10": 20, "engenhocas": 15, "detalhe_roca": 19,
+          "gente_a": 56, "gente_b": 28, "gente_alcance": 41}
 # rodam no simulador e aqui não: só contas puras ou desenho de tela, que um servidor não tem. Teste novo fora das duas listas é erro (tests/test_modelos.py confere)
-SO_SIMULADOR = {"boot", "camera", "caminho_a", "caminho_b", "cliente_telas", "cliente_telas_lobby", "lint", "regras", "roca_regras", "salas_regra", "salvar", "tornado"}
+SO_SIMULADOR = {"boot", "camera", "caminho_a", "caminho_b", "cliente_telas", "cliente_telas_lobby", "gente_regras", "lint", "regras", "roca_regras", "salas_regra", "salvar", "tornado"}
 DO_SIMULADOR = {"comum.lua", "palco.lua", "aparelho.lua"}  # o palco de mentira: aqui entra o de tests/real
 VEZ = threading.Lock()
 TROCAS = [("workspace:GetServerTimeNow()", "HORA()"), ("workspace.CurrentCamera:GetPropertyChangedSignal(\"ViewportSize\"):Connect(", "TELA_MUDOU:Connect("),

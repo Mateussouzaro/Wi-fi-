@@ -18,6 +18,7 @@ local C, B, W = Config.PERIGO, Config.BOIADA, Config.TORNADINHO
 local X = {}
 
 X.evento = nil
+X.antes = nil -- function() -> segundos a mais de aviso (Sobreviventes)
 X.sorte = math.random
 X.espera = function(s, f) return Relogio.depois(s, f) end
 
@@ -375,7 +376,11 @@ end
 
 --- Dispara agora (testes e smoke usam direto).
 function X.dispara(p, em)
-	local ok = AGE[p.tipo](p, em or C.AVISO + (temProf("meteorologista") and C.AVISO_ESPECIALISTA or 0))
+	if not em then
+		em = C.AVISO + (temProf("meteorologista") and C.AVISO_ESPECIALISTA or 0)
+		if X.antes then em = math.min(C.AVISO_MAX, em + X.antes()) end
+	end
+	local ok = AGE[p.tipo](p, em)
 	return ok ~= false
 end
 

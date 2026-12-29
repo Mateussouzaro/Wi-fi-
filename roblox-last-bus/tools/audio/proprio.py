@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""O áudio próprio do jogo, tudo num arquivo só (um envio): as falas da Rádio Estrada, os passos (asfalto e chão do ônibus), o aviso de
-tarefa feita, o bipe do painel e o da marcha à ré. Cada pedaço vira um trecho { começo, fim } de assets/audio/proprio.json, que o build.py
+"""O áudio próprio do jogo, tudo num arquivo só (um envio): as falas da Rádio Estrada, a conversa enrolada dos sobreviventes (palavras que não
+existem, só a melodia da fala: o texto está no balão), os passos (asfalto e chão do ônibus), o aviso de tarefa feita, o bipe do painel e o da marcha à ré. Cada pedaço vira um trecho { começo, fim } de assets/audio/proprio.json, que o build.py
 leva a Shared/Sons.
 
 As falas saem do texto de Shared/Textos.RADIO (a mesma legenda que aparece na tela), lidas pelo Piper com a voz pt_BR cadu (CC0); passos e
@@ -17,6 +17,11 @@ SAIDA, MAPA = RAIZ / "assets/audio/proprio.ogg", RAIZ / "assets/audio/proprio.js
 FS = 32000
 # ritmo de cada fala: 1 = normal, menor = mais depressa. As urgentes correm
 RITMO = {"boiada": .92, "tornadinho": .92, "fervendo": .94, "aqui": .84, "perto": .9, "portao": .82, "poste": .92, "chamada": .95, "tunel": .92, "tombou": .95, "papo4": 1.05, "vitoria": 1.02, "derrota": 1.08}
+
+
+# frases inventadas: a = voz de homem (faber); b = as mesmas gravadas mais devagar e subidas de tom (mulheres e criança)
+ENROLADO = ["Balê dorimi tucanê.", "Narubi, solê tapicá!", "Lemorá bidu vanico?", "Tepalô mirená.", "Ô, rabilô demunê lacá.", "Vicu damorê, lipatu nê!"]
+SOBE = 1.3
 
 
 def falas():
@@ -41,6 +46,17 @@ def voz(pasta):
         for s, (a, b) in enumerate(((.6, .5), (.75, .65))):
             with wave.open(str(pasta / f"{k}_{s}.wav"), "wb") as w:
                 v.synthesize_wav(texto, w, syn_config=SynthesisConfig(length_scale=RITMO.get(k, .97), noise_scale=a, noise_w_scale=b, normalize_audio=True))
+
+
+def enrola(pasta):
+    """Grava as frases inventadas -> PASTA/enrola_<a|b>_<n>.wav"""
+    import wave
+    from piper import PiperVoice, SynthesisConfig
+    v = PiperVoice.load(os.environ["MODELOS"] + "/pt_BR-faber-medium.onnx")
+    for n, texto in enumerate(ENROLADO):
+        for q, passo in (("a", .82), ("b", .82 * SOBE)):
+            with wave.open(str(pasta / f"enrola_{q}_{n + 1}.wav"), "wb") as w:
+                v.synthesize_wav(texto, w, syn_config=SynthesisConfig(length_scale=passo, noise_scale=.7, noise_w_scale=.7, normalize_audio=True))
 
 
 def confere(pasta):
@@ -119,6 +135,19 @@ def monta(pasta):
         y[-r:] *= np.linspace(1, 0, r)
         return y * .16
 
+    def fala_enrolada(q, n):
+        """a voz da pessoa, ao vivo: sem os silêncios das pontas, aparada; a versão b sobe de tom e volta ao ritmo normal"""
+        fs, x = wf.read(pasta / f"enrola_{q}_{n}.wav")
+        x = sg.resample_poly(x.astype(float) / 32768, int(FS / 50 / (SOBE if q == "b" else 1)), fs // 50)
+        e = np.convolve(np.abs(x), np.ones(400) / 400, "same")
+        i = np.flatnonzero(e > .015 * np.abs(x).max())
+        x = x[max(0, i[0] - int(.01 * FS)):min(len(x), i[-1] + int(.04 * FS))]
+        x = passa(aperta(x / np.abs(x).max()), 140, 9000)
+        r = int(.012 * FS)
+        x[:r] *= np.linspace(0, 1, r)
+        x[-r:] *= np.linspace(1, 0, r)
+        return x / np.sqrt((x ** 2).mean()) * .13
+
     def passo(metal, forte):
         """uma pisada: calcanhar grave, sola arrastando; no ônibus a chapa do piso responde"""
         d = .34 if metal else .24
@@ -159,6 +188,7 @@ def monta(pasta):
 
     escolha = json.loads((pasta / "escolha.json").read_text())
     partes = [(f"radio_voz.{k}", radio(k, escolha[k])) for k in falas()]
+    partes += [(f"conversa_{q}.{n + 1}", fala_enrolada(q, n + 1)) for q in "ab" for n in range(len(ENROLADO))]
     partes += [(f"passo_chao.{i + 1}", passo(False, i % 2 == 0)) for i in range(6)]
     partes += [(f"passo_metal.{i + 1}", passo(True, i % 2 == 0)) for i in range(6)]
     partes += [("certo.1", certo()), ("alarme.1", bipe(1950, .11, .09, 4)), ("bipe_re.1", bipe(1180, .42, .4, 1, .12))]
@@ -227,6 +257,7 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["--voz"]:
         voz(pathlib.Path(a[1]))
+        enrola(pathlib.Path(a[1]))
     elif a[:1] == ["--confere"]:
         confere(pathlib.Path(a[1]))
     elif a[:1] == ["--monta"]:

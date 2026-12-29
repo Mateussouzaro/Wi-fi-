@@ -18,6 +18,7 @@ X.ganha = nil -- function(j, xp)
 X.aoAbastecer = nil -- function(j, litros)
 X.radar = nil -- function(j) leitura completa (Partida)
 X.mangueira = nil -- function() -> dá para usar agora?, motivo (Lugares)
+X.ajudante = nil -- function() -> pratos a mais, com quem entende de cozinha a bordo (Sobreviventes)
 X.jato = nil -- function(sim) a mangueira aparece esticada enquanto alguém segura (Lugares)
 X.LETREIROS = { "ABRIGO · KM 100", "ÚLTIMA CHAMADA", "FORA DE SERVIÇO", "SÓ SE FOR AGORA", "NÃO DEU TEMPO DE LAVAR", "PRÓXIMO: SEI LÁ" }
 
@@ -50,13 +51,23 @@ local function reg(nome, x, y, z, def)
 	return d
 end
 
+--- Ponto de uso no ônibus de agora, para outros módulos (sobreviventes sentados).
+X.registra = reg
+
 local function cozinha()
 	local p = Onibus.modelo:GetAttribute("Pratos") or 0
 	if p > 0 then
 		Interacoes.muda(defs.Cozinha, { texto = "COMER UM PRATO", sub = p == 1 and "Só mais 1 prato" or p .. " pratos prontos", tempo = 1.3, tarefa = "comer", icone = "comida" })
 	else
-		Interacoes.muda(defs.Cozinha, { texto = "COZINHAR", sub = "1 comida vira 3 pratos", tempo = 7, tarefa = "cozinha", icone = "comida" })
+		Interacoes.muda(defs.Cozinha, { texto = "COZINHAR", sub = "1 comida vira " .. 3 + (X.ajudante and X.ajudante() or 0) .. " pratos", tempo = 7, tarefa = "cozinha", icone = "comida" })
 	end
+end
+
+--- Sobrevivente que cozinha: faz a comida do estoque sozinho quando acabam os pratos. -> cozinhou?
+function X.serve()
+	if (Onibus.modelo:GetAttribute("Pratos") or 0) > 0 or not Onibus.retira("comida") then return false end
+	Onibus.att("Pratos", 3 + (X.ajudante and X.ajudante() or 0))
+	return true
 end
 
 --- Quem mais precisa de cuidado perto da maca: caído primeiro, depois o mais ferido. nil = ninguém
@@ -106,7 +117,7 @@ function X.monta()
 	local function banco(nome, texto, sub, prio)
 		local a = Dados.ASSENTOS[nome]
 		reg(nome, a[1], a[2] + 0.9, a[3], { texto = texto, sub = sub, icone = "banco", raio = 6, prioridade = prio or -2,
-			pode = function() return J.ocupado(nome) == nil, "LUGAR OCUPADO" end,
+			pode = function() return J.vago(nome), "LUGAR OCUPADO" end,
 			faz = function(plr) J.senta(J.de(plr), nome) end })
 	end
 	banco("Navegador", "SENTAR NO MAPA", "Lugar do navegador", -0.5)
@@ -146,8 +157,9 @@ function X.monta()
 				Regra.usa(j.e, { fome = 48, energia = 30 }, 1)
 				J.publica(j)
 			elseif J.gastaOuEstoque(j, "comida") then
-				Onibus.att("Pratos", j.prof == "cozinheiro" and 6 or 3)
-				conta(j, XP.COZINHA, "pratos", j.prof == "cozinheiro" and 6 or 3)
+				local n = (j.prof == "cozinheiro" and 6 or 3) + (X.ajudante and X.ajudante() or 0)
+				Onibus.att("Pratos", n)
+				conta(j, XP.COZINHA, "pratos", n)
 				if X.evento then X.evento(nil, { t = "legenda", quem = j.plr.DisplayName, texto = "Tá na mesa! Quem não comer, eu como." }) end
 			end
 			cozinha()
@@ -335,7 +347,7 @@ function X.passo()
 	local tombado = (Onibus.modelo:GetAttribute("Tombado") or 0) ~= 0
 	portas(tombado)
 	for nome in pairs(Dados.ASSENTOS) do -- lugar ocupado não é oferecido
-		if defs[nome] then Interacoes.ativa(defs[nome], J.ocupado(nome) == nil) end
+		if defs[nome] then Interacoes.ativa(defs[nome], J.vago(nome)) end
 	end
 	for i = 1, 4 do Interacoes.ativa(defs["Desvira" .. i], tombado) end
 	for r in pairs(Dados.RODAS) do Interacoes.ativa(defs["Pneu" .. r], not tombado and e.pneus[r] <= 45) end
@@ -351,7 +363,7 @@ function X.passo()
 	X.usaJato = math.max(0, (X.usaJato or 0) - 1)
 	if X.jato then X.jato(X.usaJato > 0) end
 	Interacoes.muda(defs.AguaBus, { texto = e.agua < AGUA_COPO and "ENCHER O FILTRO" or "BEBER ÁGUA", sub = e.agua < AGUA_COPO and "Gasta 1 garrafa" or math.floor(e.agua / AGUA_COPO) .. " copos no filtro" })
-	for nome in pairs(Dados.ASSENTOS) do Interacoes.ativa(defs[nome], J.ocupado(nome) == nil) end
+	cozinha() -- os sobreviventes também comem dos pratos
 	Interacoes.muda(defs.Bagageiro, { texto = "BAGAGEIRO", sub = #e.cargas .. " de " .. #Dados.CARGAS .. " cargas" })
 end
 
