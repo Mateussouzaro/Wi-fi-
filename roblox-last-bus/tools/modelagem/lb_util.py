@@ -8,12 +8,17 @@ PRETO, INOX, VID = "borracha", "inox", "vidro"
 ESCURO = "#15120F"
 
 
+def folha(nome):
+    """Material (folha do atlas) em que a placa está desenhada."""
+    return PLACAS[nome][5] if len(PLACAS[nome]) > 5 else "placas"
+
+
 def sinal(p, nome, a, b, c, d, corte=(0, 0, 1, 1)):
     """Placa do atlas no quadrilátero a, b, c, d (canto inferior esquerdo, inferior direito, superior direito, superior esquerdo de quem olha)."""
-    u0, v0, u1, v1, _ = PLACAS[nome]
+    u0, v0, u1, v1 = PLACAS[nome][:4]
     U, V = lambda t: u0 + (u1 - u0) * t, lambda t: v0 + (v1 - v0) * t
     x0, y0, x1, y1 = corte
-    p.poly("placas", [a, b, c, d], uv=np.array([(U(x0), V(y0)), (U(x1), V(y0)), (U(x1), V(y1)), (U(x0), V(y1))]))
+    p.poly(folha(nome), [a, b, c, d], uv=np.array([(U(x0), V(y0)), (U(x1), V(y0)), (U(x1), V(y1)), (U(x0), V(y1))]))
 
 
 def placa_f(p, nome, cx, y, cz, larg, alt=None, tras=None, borda="#5A5C5A", esp=.12):

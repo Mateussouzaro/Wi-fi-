@@ -163,7 +163,7 @@ def malha(q, mats, peca=""):
         reflexo = .12 if material == "vidro" else 0
     else:
         m = mats[material]
-        base, var, sombra = m["base"], "" if m.get("unico") else m["nome"], True
+        base, var, sombra = m["base"], "" if m.get("unico") else m["nome"], m.get("sombra", True)
         cor = 0xFFFFFF if cor is None else cor
         filhos = item("SurfaceAppearance", "SurfaceAppearance", f'<token name="AlphaMode">{1 if m.get("alfa") else 0}</token>' + cor3(cor) + mapas(m))
     x, y, z = q["pos"]

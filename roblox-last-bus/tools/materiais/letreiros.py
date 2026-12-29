@@ -343,40 +343,64 @@ for (x, y), t, dx, dy in zip(((20, 160), (90, 90), (170, 120), (236, 40)), ("0",
     a.t(x + dx, y + dy, "km " + t, 12, "#22211F", "overpass", 800)
 a.t(128, 16, "LINHA 100 · BOM SOSSEGO → ABRIGO", 12, "#22211F", "overpass", 900, larg=240)
 a.t(140, 176, "não confiar no km 40", 14, "#2B5DA8", "kalam", 700)
-# ------------------------------------------------------------------ monta o atlas (prateleiras por altura)
-IMGS.sort(key=lambda q: (-q.h, -q.w))
-atlas, luz = Image.new("RGB", (T, T), "#8C8A84"), np.zeros((T, T))
-x = y = alt = 0
-for q in IMGS:
-    if x + q.w + 4 > T:
-        x, y, alt = 0, y + alt + 4, 0
-    assert y + q.h <= T, "atlas cheio em " + q.nome
-    s = q.i.resize((q.w, q.h), Image.LANCZOS)
-    for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2), (0, 0)):   # sangria de 2 px
-        atlas.paste(s, (max(0, x + dx + 2), max(0, y + dy + 2)))
-    REG[q.nome] = [round((x + 2.6) / T, 5), round(1 - (y + 2 + q.h - .6) / T, 5), round((x + 2 + q.w - .6) / T, 5), round(1 - (y + 2.6) / T, 5), round(q.w / q.h, 3)]
-    luz[y:y + q.h + 4, x:x + q.w + 4] = LUZ[q.nome]
-    x += q.w + 4
-    alt = max(alt, q.h)
-print("ocupado até", y + alt, "de", T, "-", len(REG), "placas")
-cor = np.asarray(atlas, float) / 255
-G = lambda *a, **k: ruido(*a, n=T, **k)
-suj = G(401, 1.7, 3, 260)
-cor = cor * (.90 + .16 * G(402, 1.2, 60, 1000))[..., None]
-cor = mist(cor, cor * .80 + .10, .42 * nivel(G(403, 2.0, 2, 90), .4, .95))
-cor = mist(cor, hexa("#5A4A3A"), .42 * nivel(suj, .58, .98))
-fer = nivel(G(404, 1.3, 14, 700), .78, .92) * nivel(G(405, 1.8, 2, 40), .52, .8)
-cor = mist(cor, hexa("#7A4526") * (.6 + .8 * G(406, 1.2, 20, 800))[..., None], .75 * fer)
-risco = nivel(G(407, .3, 50, 1000, ay=12), .965, 1) * .5
-cor = mist(cor, cor * .6 + .28, risco)
-h = 14 * G(408, 2.6, 1, 20) + 1.2 * fer * G(409, .9, 40, 900)
-rug = .38 + .28 * suj + .3 * fer
-grava(os.path.join(SAIDA, "placas_cor.png"), cor)
-grava(os.path.join(SAIDA, "placas_normal.png"), normal_altura(h, .5) * .5 + .5, 1024)
-grava(os.path.join(SAIDA, "placas_rugosidade.png"), np.clip(rug, .05, 1), 1024)
-rec = os.path.join(os.path.dirname(SAIDA), "receitas.json")
-Q = json.load(open(rec))
-Q["placas"] = dict(nome="LB_Placas", base="SmoothPlastic", studs=10, padrao="Regular", metal=False, alfa=False, unico=True, tom=[150, 140, 120], rug=.5)
-json.dump(dict(sorted(Q.items())), open(rec, "w"), indent=1, ensure_ascii=False)
-json.dump(REG, open(os.path.join(os.path.dirname(SAIDA), "placas.json"), "w"), indent=0, ensure_ascii=False)
-atlas.resize((1500, 1500)).save("/tmp/claude-0/s/468859224698/scratchpad/lb/placas.png")
+# ------------------------------------------------------------------ monta a folha (prateleiras por altura)
+FOLHA = "placas"
+
+
+def monta(folha, semente=401):
+    """Empacota tudo que está em IMGS na folha (material) e devolve {nome: [u0, v0, u1, v1, proporção, folha]}."""
+    reg = {}
+    IMGS.sort(key=lambda q: (-q.h, -q.w))
+    atlas = Image.new("RGB", (T, T), "#8C8A84")
+    x = y = alt = 0
+    for q in IMGS:
+        if x + q.w + 4 > T:
+            x, y, alt = 0, y + alt + 4, 0
+        assert y + q.h <= T, "atlas cheio em " + q.nome
+        s = q.i.resize((q.w, q.h), Image.LANCZOS)
+        for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2), (0, 0)):   # sangria de 2 px
+            atlas.paste(s, (max(0, x + dx + 2), max(0, y + dy + 2)))
+        reg[q.nome] = [round((x + 2.6) / T, 5), round(1 - (y + 2 + q.h - .6) / T, 5), round((x + 2 + q.w - .6) / T, 5), round(1 - (y + 2.6) / T, 5), round(q.w / q.h, 3)] + ([folha] if folha != "placas" else [])
+        x += q.w + 4
+        alt = max(alt, q.h)
+    print(folha, "ocupada até", y + alt, "de", T, "-", len(reg), "placas")
+    cor = np.asarray(atlas, float) / 255
+    G = lambda k, *a, **o: ruido(semente + k, *a, n=T, **o)
+    suj = G(0, 1.7, 3, 260)
+    cor = cor * (.90 + .16 * G(1, 1.2, 60, 1000))[..., None]
+    cor = mist(cor, cor * .80 + .10, .42 * nivel(G(2, 2.0, 2, 90), .4, .95))
+    cor = mist(cor, hexa("#5A4A3A"), .42 * nivel(suj, .58, .98))
+    fer = nivel(G(3, 1.3, 14, 700), .78, .92) * nivel(G(4, 1.8, 2, 40), .52, .8)
+    cor = mist(cor, hexa("#7A4526") * (.6 + .8 * G(5, 1.2, 20, 800))[..., None], .75 * fer)
+    risco = nivel(G(6, .3, 50, 1000, ay=12), .965, 1) * .5
+    cor = mist(cor, cor * .6 + .28, risco)
+    h = 14 * G(7, 2.6, 1, 20) + 1.2 * fer * G(8, .9, 40, 900)
+    rug = .38 + .28 * suj + .3 * fer
+    grava(os.path.join(SAIDA, folha + "_cor.png"), cor)
+    grava(os.path.join(SAIDA, folha + "_normal.png"), normal_altura(h, .5) * .5 + .5, 1024)
+    grava(os.path.join(SAIDA, folha + "_rugosidade.png"), np.clip(rug, .05, 1), 1024)
+    rec = os.path.join(os.path.dirname(SAIDA), "receitas.json")
+    Q = json.load(open(rec))
+    Q[folha] = dict(nome="LB_" + folha.capitalize(), base="SmoothPlastic", studs=10, padrao="Regular", metal=False, alfa=False, unico=True, tom=[150, 140, 120], rug=.5)
+    json.dump(dict(sorted(Q.items())), open(rec, "w"), indent=1, ensure_ascii=False)
+    arq = os.path.join(os.path.dirname(SAIDA), "placas.json")
+    todas = {k: v for k, v in (json.load(open(arq)) if os.path.exists(arq) else {}).items() if (v[5] if len(v) > 5 else "placas") != folha}
+    todas.update(reg)
+    json.dump(todas, open(arq, "w"), indent=0, ensure_ascii=False)
+    atlas.resize((1500, 1500)).save(f"/tmp/claude-0/s/468859224698/scratchpad/lb/{folha}.png")
+
+
+def main():
+    """uso: letreiros.py [1] [2]   (sem número = todas as folhas)"""
+    quais = sys.argv[1:] or ["1", "2"]
+    if "1" in quais:
+        monta("placas")
+    if "2" in quais:
+        IMGS.clear()
+        from letreiros2 import desenha
+        desenha(sys.modules[__name__])
+        monta("placas2", 431)
+
+
+if __name__ == "__main__":
+    main()

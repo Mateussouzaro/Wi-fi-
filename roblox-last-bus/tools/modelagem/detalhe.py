@@ -19,7 +19,7 @@ for m in sorted(f[:-3] for f in os.listdir(AQUI) if f.startswith("lb_") and f.en
     importlib.import_module(m)
 SAIDA = os.path.join(RAIZ, "assets/modelos/detalhe.json")
 # material que é enfeite em cima de outra coisa -> quanto ele chama a atenção (luz acesa e placa se enxergam de mais longe)
-MIUDO = {"luz": 16, "placas": 3, "lona": 2, **dict.fromkeys(("vidro", "ferro", "inox", "cromado", "borracha", "metal_pintado", "plastico_bege", "tecido_cortina", "madeira_pintada", "porcelana",
+MIUDO = {"luz": 16, "placas": 3, "placas2": 3, "lona": 2, **dict.fromkeys(("vidro", "ferro", "inox", "cromado", "borracha", "metal_pintado", "plastico_bege", "tecido_cortina", "madeira_pintada", "porcelana",
                                                             "azulejo_verde", "chapa_xadrez", "folha_seca", "papelao"), 1)}
 GRANDE = 1500  # área de peça que tem fachada (as menores são móveis e objetos: não têm buraco para abrir)
 PERDE = .002  # parte dos raios que pode passar a ver o céu (ponta de telha, folha)

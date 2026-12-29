@@ -1,4 +1,18 @@
 {
+ "agua": {
+  "nome": "LB_Agua",
+  "base": "SmoothPlastic",
+  "studs": 36,
+  "padrao": "Organic",
+  "metal": false,
+  "alfa": false,
+  "tom": [
+   111,
+   87,
+   62
+  ],
+  "rug": 0.13
+ },
  "asfalto": {
   "nome": "LB_Asfalto",
   "base": "Asphalt",
@@ -380,6 +394,21 @@
   "rug": 0.37,
   "de": "faceless"
  },
+ "lavoura": {
+  "sombra": false,
+  "nome": "LB_Lavoura",
+  "base": "Grass",
+  "studs": 10,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": true,
+  "tom": [
+   117,
+   117,
+   61
+  ],
+  "rug": 0.85
+ },
  "linho": {
   "nome": "FL_Linho",
   "base": "Fabric",
@@ -571,6 +600,21 @@
  },
  "placas": {
   "nome": "LB_Placas",
+  "base": "SmoothPlastic",
+  "studs": 10,
+  "padrao": "Regular",
+  "metal": false,
+  "alfa": false,
+  "unico": true,
+  "tom": [
+   150,
+   140,
+   120
+  ],
+  "rug": 0.5
+ },
+ "placas2": {
+  "nome": "LB_Placas2",
   "base": "SmoothPlastic",
   "studs": 10,
   "padrao": "Regular",

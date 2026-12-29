@@ -103,6 +103,7 @@ def poe(chave, x=0, y=0, z=0, giro=0, esconde=()):
             o = bpy.data.objects.new(me.name, me)
             S.collection.objects.link(o)
             o.parent = raiz
+            o.visible_shadow = REC.get(me.name.split("__")[1], {}).get("sombra", True)
     return raiz
 
 

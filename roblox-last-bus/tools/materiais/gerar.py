@@ -23,9 +23,10 @@ tijolo azulejo_branco azulejo_verde ladrilho_banheiro lajota chapa_xadrez teto_g
 folha_seca porcelana tecido_cortina latao""".split()
 
 
-def material(base, studs, padrao="Regular", lado=1024):
+def material(base, studs, padrao="Regular", lado=1024, sombra=True):
+    """sombra=False: as malhas não projetam sombra (plantação: as carreiras se apagavam umas às outras, e no celular pesa menos)."""
     def deco(f):
-        MATERIAIS[f.__name__] = dict(f=f, base=base, studs=studs, padrao=padrao, lado=lado)
+        MATERIAIS[f.__name__] = dict(f=f, base=base, studs=studs, padrao=padrao, lado=lado, sombra=sombra)
         return f
     return deco
 
@@ -452,6 +453,163 @@ def palma():
     return res(cor, normal_altura(8 * desfoca(lum(cor) * o, 1.2), 0.5), 0.70 + 0.10 * G(142, 1.4, 4, 200), None, nivel(o, 0.35, 0.65))
 
 
+@material("SmoothPlastic", 36, "Organic")
+def agua():
+    """Água barrenta de enchente: ondinha do vento, veios mais claros e espuma em fio."""
+    a, b, c = G(221, 2.0, 3, 60), G(222, 1.6, 12, 160, ay=2.6), G(223, 1.5, 6, 90, ax=1.8)
+    cor = mist(np.ones((N, N, 3)) * hexa("#5E4935"), hexa("#86694A"), nivel(a, .28, .80))
+    fio = nivel(np.abs(b - .5), .030, .004) * nivel(c, .50, .80)
+    cor = mist(cor, hexa("#B9A98C"), .55 * fio)
+    n = soma_normal(normal_altura(16 * b, .55), normal_altura(30 * a, .5))
+    return res(cor, n, .10 + .16 * fio + .05 * c)
+
+
+@material("Grass", 10, "Regular", 1024, sombra=False)
+def lavoura():
+    """Atlas 2x2 (alfa) do que cresce na roça: cana, milho, capim colonião e girassol. Cada quadro é uma moita de lado, do chão (embaixo) à ponta."""
+    r = np.random.default_rng(211)
+    H = N // 2
+    E = 2                                              # desenha no dobro e reduz
+    tela = Image.new("RGBA", (N, N))
+
+    def tom(c, k):
+        return tuple(int(min(255, max(0, v * k))) for v in c) + (255,)
+
+    def folha(d, x, y, ang, L, larg, cai, c, k, n=16):
+        """Folha comprida que sobe no ângulo ang e arqueia (cai): claro de um lado da nervura, escuro do outro."""
+        P, a = [], np.radians(ang)
+        for i in range(n + 1):
+            P.append((x, y))
+            t = i / n
+            a += np.radians(cai) / n * (0.4 + 1.6 * t) * (1 if np.cos(np.radians(ang)) >= 0 else -1)
+            x, y = x + L / n * np.cos(a), y - L / n * np.sin(a)
+        P = np.array(P) * E
+        T = np.gradient(P, axis=0)
+        T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9
+        W = np.stack([-T[:, 1], T[:, 0]], 1)
+        t = np.linspace(0, 1, n + 1)
+        w = (larg * E / 2 * np.minimum(1, 6 * t + .35) * (1 - t ** 2.2) ** .8)[:, None]
+        for s, kk in ((1, .82), (-1, 1.10)):
+            d.polygon([tuple(q) for q in np.vstack([P, (P + s * W * w)[::-1]])], fill=tom(c, k * kk))
+        d.line([tuple(q) for q in P], fill=tom(c, k * 1.28), width=max(1, int(larg * E * .09)))
+
+    def quadro(planta, ox, oy, piso):
+        q = Image.new("RGBA", (H * E, H * E))
+        planta(q, ImageDraw.Draw(q))
+        q = q.resize((H, H), Image.LANCZOS)
+        a = np.asarray(q).astype(float)
+        yy = np.linspace(0, 1, H)[:, None, None]
+        a[..., :3] *= np.clip(1.10 - piso * np.clip((yy - .45) / .55, 0, 1) ** 1.4, .2, 1.2)   # escurece perto do chão
+        tela.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), (ox, oy))
+
+    def cana(q, d):
+        for i in range(17):
+            k = .50 + .60 * i / 16
+            x = H * (.04 + .92 * ((i * .381966) % 1)) + r.uniform(-8, 8)
+            top = r.uniform(.44, .60) * H
+            inc = r.uniform(-14, 14)
+            nos = int((H - top) / 24)
+            for j in range(nos):
+                y0, y1 = H - 24 * j, H - 24 * (j + 1)
+                xa, xb = x + inc * j / nos, x + inc * (j + 1) / nos
+                c = ((150, 140, 74), (128, 120, 66), (138, 104, 78))[(i + j) % 3 if i % 4 == 0 else i % 2]
+                d.polygon([((xa - 5) * E, y0 * E), ((xa + 5) * E, y0 * E), ((xb + 4.6) * E, y1 * E), ((xb - 4.6) * E, y1 * E)], fill=tom(c, k))
+                d.polygon([((xa - 5) * E, y0 * E), ((xa - 2.4) * E, y0 * E), ((xb - 2.2) * E, y1 * E), ((xb - 4.6) * E, y1 * E)], fill=tom(c, k * 1.24))
+                d.rectangle(((xb - 6) * E, (y1 - 1.6) * E, (xb + 6) * E, (y1 + 1.6) * E), fill=tom((104, 92, 60), k))
+            for j in range(3):                     # palha seca pendurada
+                folha(d, x + inc * .5, H - (H - top) * r.uniform(.3, .8), r.choice([-60, 240]) + r.uniform(-14, 14), r.uniform(60, 120), 9, 22, (158, 132, 84), k * .92)
+            for j in range(11):
+                a = 90 + (j - 5) * 13 + r.uniform(-7, 7)
+                folha(d, x + inc, top + r.uniform(0, 74), a, r.uniform(150, 240), r.uniform(12, 18), -r.uniform(55, 120), (94, 126, 58) if j % 4 else (134, 142, 70), k * r.uniform(.84, 1.14))
+
+    def milho(q, d):
+        for i in range(11):
+            k = .52 + .58 * i / 10
+            x = H * (.05 + .90 * ((i * .381966 + .2) % 1))
+            top = r.uniform(.16, .27) * H
+            d.polygon([((x - 5.4) * E, H * E), ((x + 5.4) * E, H * E), ((x + 2.6) * E, top * E), ((x - 2.6) * E, top * E)], fill=tom((132, 142, 76), k))
+            for j in range(10):
+                y = H - (H - top) * (.08 + .084 * j)
+                s = 1 if (j + i) % 2 else -1
+                folha(d, x, y, 90 - s * r.uniform(28, 46), r.uniform(130, 205) * (1 - .035 * j), r.uniform(17, 25), -r.uniform(80, 130), (112, 132, 62) if j > 1 else (166, 142, 84), k * r.uniform(.86, 1.12))
+            for j in range(9):                     # pendão
+                folha(d, x, top + 10, 90 + (j - 4) * 14, r.uniform(38, 64), 5, -18, (202, 172, 102), k)
+            for s in ((1,) if i % 2 else (1, -1)):  # espiga na palha, com o cabelo
+                y = H - (H - top) * r.uniform(.36, .52)
+                e = Image.new("RGBA", (60 * E, 120 * E))
+                g = ImageDraw.Draw(e)
+                g.ellipse((18 * E, 18 * E, 42 * E, 100 * E), fill=tom((168, 174, 98), k))
+                g.ellipse((20 * E, 20 * E, 31 * E, 98 * E), fill=tom((190, 194, 118), k))
+                g.ellipse((26 * E, 22 * E, 39 * E, 62 * E), fill=tom((232, 184, 62), k))
+                for m in range(7):
+                    g.line([(30 * E, 24 * E), ((20 + 3.4 * m) * E, (4 + abs(m - 3) * 2) * E)], fill=tom((142, 78, 44), k), width=2 * E)
+                e = e.rotate(-s * 24, resample=Image.BICUBIC, center=(30 * E, 100 * E))
+                q.alpha_composite(e, (max(0, int((x - 30 + s * 6) * E)), int((y - 100) * E)))
+
+    def colon(q, d):
+        for i in range(210):
+            k = .50 + .62 * i / 209
+            x = H * .5 + r.normal(0, .19) * H
+            c = ((158, 148, 84), (118, 132, 66), (186, 164, 104))[r.integers(3)]
+            folha(d, np.clip(x, 14, H - 14), H + 4, 90 + (x - H / 2) / H * -46 + r.uniform(-15, 15), r.uniform(.34, .74) * H, r.uniform(6, 10), -r.uniform(20, 80), c, k * r.uniform(.84, 1.14))
+        for i in range(22):                        # pendões de semente
+            x = H * .5 + r.normal(0, .15) * H
+            a = np.radians(90 + (H / 2 - x) / H * 50 + r.uniform(-7, 7))
+            L = r.uniform(.70, .90) * H
+            x1, y1 = x + L * np.cos(a), H - L * np.sin(a)
+            d.line([(x * E, H * E), (x1 * E, y1 * E)], fill=tom((176, 156, 98), 1), width=2 * E)
+            for j in range(26):
+                t = r.uniform(.72, 1.0)
+                px, py = x + L * t * np.cos(a), H - L * t * np.sin(a)
+                b = a + r.choice([-1, 1]) * r.uniform(.3, .9)
+                l = 34 * (1.15 - t) + 8
+                d.line([(px * E, py * E), ((px + l * np.cos(b)) * E, (py - l * np.sin(b)) * E)], fill=tom((206, 172, 122), r.uniform(.8, 1.15)), width=3 * E)
+
+    def girassol(q, d):
+        flores = []
+        for i in range(9):
+            k = .55 + .52 * i / 8
+            x = H * (.09 + .82 * ((i * .381966 + .1) % 1))
+            top = H * (.16 + .20 * ((i * .618) % 1)) + 36
+            d.line([(x * E, H * E), ((x + 4) * E, top * E)], fill=tom((106, 124, 60), k), width=9 * E)
+            for j in range(7):
+                y = H - (H - top) * (.10 + .125 * j)
+                s = 1 if (j + i) % 2 else -1
+                L, a = r.uniform(62, 96), np.radians(90 - s * r.uniform(62, 88))
+                bx_, by = x + L * np.cos(a), y - L * np.sin(a) * .8 + 22
+                m = np.array([(x + bx_) / 2, (y + by) / 2 - 10])
+                t = np.array([bx_ - x, by - y]) / L
+                nn = np.array([-t[1], t[0]]) * r.uniform(24, 34)
+                for lado, kk in ((1, .82), (-1, 1.12)):
+                    d.polygon([(x * E, y * E), tuple((m - t * 14 + lado * nn) * E), tuple((m + t * 16 + lado * nn * .8) * E), (bx_ * E, by * E)], fill=tom((88, 118, 52), k * kk * r.uniform(.9, 1.1)))
+                d.line([(x * E, y * E), (bx_ * E, by * E)], fill=tom((132, 152, 78), k), width=2 * E)
+            flores.append((x + 4, top, k))
+        for x, y, k in flores:
+            R = r.uniform(40, 52)
+            gira = r.uniform(-.3, .3)
+            for volta, (L, c) in enumerate(((1.0, (222, 150, 24)), (.90, (246, 190, 38)))):
+                for j in range(20):
+                    a = 2 * np.pi * (j + .5 * volta) / 20 + gira
+                    u = np.array([np.cos(a), np.sin(a) * .94])
+                    v = np.array([-u[1], u[0]]) * R * .15
+                    o = np.array([x, y])
+                    d.polygon([tuple((o + u * R * .3 - v * .6) * E), tuple((o + u * R * .72 * L - v) * E), tuple((o + u * R * L * 1.06) * E), tuple((o + u * R * .72 * L + v) * E), tuple((o + u * R * .3 + v * .6) * E)], fill=tom(c, k * r.uniform(.86, 1.10)))
+            for f, c in ((.50, (84, 52, 24)), (.40, (112, 70, 30)), (.22, (66, 44, 22))):
+                d.ellipse(((x - R * f) * E, (y - R * f * .94) * E, (x + R * f) * E, (y + R * f * .94) * E), fill=tom(c, k))
+            for j in range(70):
+                a, f = j * 2.39996, .46 * np.sqrt(j / 70)
+                px, py = x + R * f * np.cos(a), y + R * f * np.sin(a) * .94
+                d.ellipse(((px - 1.5) * E, (py - 1.5) * E, (px + 1.5) * E, (py + 1.5) * E), fill=tom((158, 108, 48), k * r.uniform(.6, 1.2)))
+    quadro(cana, 0, 0, .55), quadro(milho, H, 0, .50), quadro(colon, 0, H, .45), quadro(girassol, H, H, .50)
+    a = np.asarray(tela, float) / 255
+    o = a[..., 3]
+    w = nd.gaussian_filter(o, 10)[..., None]
+    fundo = np.stack([nd.gaussian_filter(a[..., i] * o, 10) for i in range(3)], -1) / np.maximum(w, 1e-3)
+    cor = mist(np.where(w > 0.002, fundo, hexa("#6A7040")), a[..., :3], nivel(o, 0.3, 0.9))
+    cor = np.clip(cor * (.90 + .20 * G(212, 1.4, 6, 300))[..., None], 0, 1)
+    return res(cor, normal_altura(8 * desfoca(lum(cor) * o, 1.0), 0.5), 0.80 + 0.10 * G(213, 1.4, 4, 200), None, nivel(o, 0.35, 0.65))
+
+
 def faz(ch):
     m = MATERIAIS[ch]
     r = m["f"]()
@@ -464,7 +622,8 @@ def faz(ch):
     if r["metal"] is not None:
         grava(p("metal"), np.clip(r["metal"], 0, 1), min(lado, 512))
     c = u8(r["cor"].mean((0, 1)))
-    return ch, dict(nome="LB_" + "".join(x.capitalize() for x in ch.split("_")), base=m["base"], studs=m["studs"], padrao=m["padrao"],
+    extra = {} if m["sombra"] else dict(sombra=False)
+    return ch, dict(**extra, nome="LB_" + "".join(x.capitalize() for x in ch.split("_")), base=m["base"], studs=m["studs"], padrao=m["padrao"],
                     metal=r["metal"] is not None, alfa=alfa is not None, tom=[int(x) for x in c], rug=round(float(np.mean(r["rug"])), 2))
 
 

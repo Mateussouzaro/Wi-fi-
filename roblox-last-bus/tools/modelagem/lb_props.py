@@ -98,11 +98,11 @@ def placa_poste(p, nome, larg, z, losango=False, tras=None, alt=None):
         n = {"pare": 8, "limite60": 16}.get(nome, 4)
         a0 = {8: 22.5, 16: 0, 4: 0}[n]
         A = [(math.cos(math.radians(a0 + 360 * k / n)), math.sin(math.radians(a0 + 360 * k / n))) for k in range(n)]
-        u0, v0, u1, v1, _ = PLACAS[nome]
+        u0, v0, u1, v1 = PLACAS[nome][:4]
         r = larg / 2
         P = [(r * a, 0, z + r * b) for a, b in A]
         uv = np.array([(u0 + (u1 - u0) * (.5 - .485 * a), v0 + (v1 - v0) * (.5 + .485 * b)) for a, b in A])
-        vira(p, "placas", P, Y, uv=uv)
+        vira(p, folha(nome), P, Y, uv=uv)
         with p.cor("#8C9089"):
             vira(p, "metal_pintado", [(a, -.06, c) for a, _, c in P], -Y)
     else:
@@ -110,18 +110,19 @@ def placa_poste(p, nome, larg, z, losango=False, tras=None, alt=None):
     p.solido(-.3, .3, -.5, .1, 0, 5)
 
 
-for _n in ("perigo_vento", "perigo_curva", "perigo_tornado", "perigo_animal", "pare", "limite60"):
+for _n in ("perigo_vento", "perigo_curva", "perigo_tornado", "perigo_animal", "perigo_boi", "perigo_poeira", "perigo_trator", "perigo_ponte", "pare", "limite60"):
     PECAS["placa_" + _n] = (lambda n: lambda p: placa_poste(p, n, 3.4, 9.0, True))(_n)
 PECAS["placa_ponto"] = lambda p: placa_poste(p, "ponto", 2.4, 9.0, tras=True)
 PECAS["placa_rua"] = lambda p: placa_poste(p, "rua", 5.2, 10.2, tras=True)
-for _k in range(0, 11):
+for _k in range(0, 26):          # aumenta junto com as regiões (o desenho vai até o km 100)
     PECAS[f"placa_km{_k}"] = (lambda k: lambda p: placa_poste(p, f"km{k}", 2.6, 6.4, tras=True))(_k)
 
 
-@peca("placa_verde_abrigo", "placa_verde_posto", "placa_verde_mercado", "placa_verde_provisorio")
+@peca("placa_verde_abrigo", "placa_verde_posto", "placa_verde_mercado", "placa_verde_provisorio", "placa_verde_fazenda", "placa_verde_cooperativa", "placa_verde_abrigo_90", "placa_verde_abrigo_80",
+      "placa_verde_refugio", "placa_verde_passagem")
 def placa_verde(p):
     """Placa verde de estrada em dois postes, com treliça atrás."""
-    n = "via_" + p.chave.split("_")[-1]
+    n = "via_" + p.chave.split("_", 2)[-1]
     with p.cor("#8D9490"):
         for x in (-1.2, 1.2):                  # 11,2 de largura, postes no meio: cabe na calçada e passa por cima dos toldos
             p.torno("metal_pintado", [(.24, 0), (.24, 16.4), (0, 16.4)], (x, -.45, 0), Z, 8)
