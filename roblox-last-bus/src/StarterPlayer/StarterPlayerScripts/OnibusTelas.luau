@@ -4,8 +4,10 @@ local O = {}
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Regra = require(Shared:WaitForChild("TempestadeRegra"))
+local Regioes = require(Shared:WaitForChild("Regioes"))
 local Rota = require(Shared:WaitForChild("Rota"))
 local Textos = require(Shared:WaitForChild("Textos"))
+local Viagem = require(Shared:WaitForChild("Viagem"))
 local N = require(script.Parent:WaitForChild("Nucleo"))
 local S = require(script.Parent:WaitForChild("Estilo"))
 local D = require(script.Parent:WaitForChild("Direcao"))
@@ -73,23 +75,32 @@ end
 
 local function montarRadar(t)
 	local f = novo("Frame", t.g, { Name = "Radar", BackgroundColor3 = Color3.fromRGB(8, 22, 18), Size = UDim2.fromScale(1, 1) })
-	t.radar = Radar.novo(f, { Position = UDim2.fromOffset(0, 26), Size = UDim2.fromOffset(t.w, t.h - 26), BackgroundColor3 = Color3.fromRGB(8, 30, 24) }, { larg = t.w, alt = t.h - 26, studs = 1500, ancora = 0.35 })
-	for _, n in ipairs({ "MapaA", "MapaB" }) do t.radar.base[n].ImageColor3 = Color3.fromRGB(120, 230, 170) end
+	t.radar = Radar.novo(f, { Position = UDim2.fromOffset(0, 26), Size = UDim2.fromOffset(t.w, t.h - 26), BackgroundColor3 = Color3.fromRGB(8, 30, 24) }, { larg = t.w, alt = t.h - 26, studs = 1500, ancora = 0.35, tom = Color3.fromRGB(120, 230, 170) })
 	t.eta = S.texto(f, "", { Font = F.led, TextSize = 15, TextColor3 = C.bom, Size = UDim2.new(1, 0, 0, 26), ZIndex = 9 })
 	t.varre = novo("Frame", t.radar.base, { Name = "Varredura", BackgroundColor3 = Color3.fromRGB(140, 255, 190), BackgroundTransparency = 0.75, Size = UDim2.new(1, 0, 0, 3), ZIndex = 8 })
 end
 
 local function montarMapa(t)
 	local f = novo("Frame", t.g, { Name = "Papel", BackgroundColor3 = C.papel, Size = UDim2.fromScale(1, 1) })
-	local x = Rota.ponto(Rota.PARADA.s, "A")
-	t.radar = Radar.novo(f, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(t.w - 16, t.h - 16) }, { larg = t.w - 16, alt = t.h - 16, studs = 1320, segue = false, x = x, z = 0, ancora = 0.5 })
+	t.radar = Radar.novo(f, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(t.w - 16, t.h - 16) }, { larg = t.w - 16, alt = t.h - 16, studs = 1320, segue = false, x = 0, z = 0, ancora = 0.5 })
 	novo("Frame", t.radar.base, { Name = "Papelado", BackgroundColor3 = C.papel, BackgroundTransparency = 0.72, Size = UDim2.fromScale(1, 1), ZIndex = 3 })
-	for _, o in ipairs({ { "A", "POSTO", C.petroleo }, { "B", "MERCADO", C.terracota } }) do
-		local ox, oz = Rota.ponto(Rota.PARADA.s, o[1])
-		local a, b = 0, 0
-		t.radar.passo()
-		a, b = t.radar.ondeTela(ox, oz)
-		S.texto(t.radar.base, o[2], { Font = Enum.Font.PermanentMarker, TextSize = 24, TextColor3 = o[3], AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(math.clamp(a, 56, t.w - 74), b), Size = UDim2.fromOffset(120, 30), ZIndex = 8 })
+	t.nomes = {}
+	for _, o in ipairs({ { "A", C.petroleo }, { "B", C.terracota } }) do
+		t.nomes[o[1]] = S.texto(t.radar.base, "", { Name = "Nome" .. o[1], Font = Enum.Font.PermanentMarker, TextSize = 24, TextColor3 = o[2], AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(150, 30), ZIndex = 8 })
+	end
+end
+--- O mapa de papel aberto na bifurcação em que se está, ou na próxima.
+local function virarMapa(t)
+	local q, n = Viagem.forquilha(N.bus("S", 0), true)
+	if t.n == n or not q then return end
+	t.n = n
+	t.radar.foco((Rota.ponto(q.s, "A")), 0)
+	t.radar.passo()
+	for lado, nome in pairs(t.nomes) do
+		local x, z = Rota.ponto(q.s, lado)
+		local a, b = t.radar.ondeTela(x, z)
+		nome.Text = Regioes.lugar(q, lado).nome
+		nome.Position = UDim2.fromOffset(math.clamp(a, 56, t.w - 74), b)
 	end
 end
 
@@ -141,6 +152,7 @@ function O.passo(dt)
 		t.texto.Position, t.texto.Size = UDim2.new(), UDim2.fromScale(1, 1)
 	end
 	if not perto then return end
+	virarMapa(telas.mapa)
 	-- catraca
 	local a, tot = N.est("ABordo", 0), N.est("Total", 0)
 	local s = string.format("%02d/%02d A BORDO", a, tot)

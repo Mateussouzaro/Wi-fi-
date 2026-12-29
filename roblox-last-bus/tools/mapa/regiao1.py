@@ -1,117 +1,25 @@
 """regiao1.py — região 1 (km 0 a 10), cidade de Bom Sossego: rota, lotes, lugares, mobiliário e obstáculos.
-Planta: u = lateral (direita +), v = frente, giro em graus (anti-horário visto de cima). No Roblox: X = v, Z = u, yaw = giro - 90.
-A saída é uma lista de peças fixas, vagas de lote (o servidor sorteia o prédio) e o eixo das duas rotas.
-Uso: python3 tools/mapa/regiao1.py (precisa do kit.json com os pontos) -> grava src/ReplicatedStorage/Shared/MapaDados.luau. Story: LASTBUS-CIDADE"""
-import json
-import math
-import os
-import random
-import sys
-
-RAIZ = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
-R, ANG, MEIA, FRENTE = 220.0, 30.0, 28.0, 40.0
-KM = 400.0
-ARCO = R * math.radians(ANG)
-LOTES = {20: ["loja20_a", "loja20_b", "loja20_c", "casa20"], 30: ["casa30", "sobrado30", "puxadinho30", "loja30_a", "loja30_b"],
-         40: ["predio40", "casarao40", "loja40"], 50: ["igreja50", "praca50", "terreno50", "galpao50"]}
-MUROS = {20: "muro20", 30: "muro30"}
-TOLDO = ("loja20_a", "loja20_c", "loja30_a", "loja30_b")      # têm toldo de 4,4 sobre a calçada: não caem no lote de um ponto de ônibus
-# Calçada: guia em 28, fachada em 40, toldo até 35,6 (altura 8 a 10). O que é alto fica entre a guia e o toldo.
-POSTE = 34.6
-
-# móvel de cada ponto dos lugares: nome do ponto -> peça
-MOVEIS = {
-    "rodoviaria": {"Banco": "banco_rodov", "BancoDentro": "banco_rodov", "Radio": "radio_emergencia", "Profissoes": "quadro_profissoes", "Partidas": "painel_partidas", "Maquina": "maquina_lanche",
-                   "Bebedouro": "bebedouro", "Mesa": "mesa_bar", "Bancada": "bancada_oficina", "Pneus": "pilha_pneus", "Tambor": "tambor_a", "Tambor2": "tambor_b", "Armario": "estante_pecas", "Lixeira": "lixeira",
-                   "Extintor": "extintor", "Arvore": "ipe", "Gerador": "compressor", "CarroGaragem": "carro_picape"},
-    "posto": {"Diesel": "bomba_diesel", "Gasolina": "bomba_gas", "Gerador": "gerador", "TamborManual": "tambor_manual", "Totem": "totem_preco", "Calibrador": "calibrador", "Pneus": "pilha_pneus", "TamborA": "tambor_a",
-              "TamborB": "tambor_b", "GondolaC": "gondola_c", "Geladeira": "geladeira", "Freezer": "freezer", "Maquina": "maquina_lanche", "Extintor": "extintor", "Mesa": "mesa_bar", "Lixeira": "lixeira",
-              "Banca": "banca", "CarroA": "carro_hatch", "CarroB": "carro_perua", "Estante": "estante_estoque", "Arvore": "arvore_a", "Entulho": "entulho_a"},
-    "mercado": {"Gondola": ["gondola_a", "gondola_b"], "GondolaTombada": "gondola_tombada", "Caixa": "caixa_mercado", "Fruta": "banca_fruta", "Geladeira": "geladeira", "Freezer": "freezer", "Maquina": "maquina_lanche",
-                "Extintor": "extintor", "PalletFrio": "pallet_caixas", "EstanteFria": "estante_estoque", "Estante": "estante_estoque", "Pallet": "pallet_caixas", "Carrinho": "carrinho", "Poste": "poste", "PosteCai": "poste",
-                "CarroA": "carro_sedan", "CarroB": "carro_hatch", "CarroC": "carro_perua", "CarroD": "carro_sedan", "Oficina": "oficina", "Lixeira": "lixeira", "Tambor": "tambor_b", "Entulho": "entulho_b",
-                "Arvore": ["arvore_a", "arvore_b"], "PortaLateral": "mercado_porta_lateral", "PortaDoca": "mercado_porta_doca", "PortaCamara": "camara_porta"},
-    "oficina": {"Elevador": "elevador_carro", "Bancada": "bancada_oficina", "EstantePecas": "estante_pecas", "Pneus": "pilha_pneus", "Compressor": "compressor", "TamborA": "tambor_a", "TamborB": "tambor_b",
-                "Extintor": "extintor", "Radio": "radio_emergencia", "Lixeira": "lixeira"},
-    "abrigo": {"Maca": "banco_rodov", "Caixas": "pallet_caixas", "Mesa": "mesa_bar", "Gerador": "gerador", "Banco": "banco_rodov"},
-}
+Rode tools/mapa/gerar.py para gravar o mapa. Story: LASTBUS-CIDADE"""
+from base import *
 
 
-def gira(x, y, g):
-    c, s = math.cos(math.radians(g)), math.sin(math.radians(g))
-    return x * c - y * s, x * s + y * c
+def rota(lado, s0=0.0, v0=0.0):
+    """Eixo da rota pelo lado -1 (posto) ou +1 (mercado)."""
+    T = Trilha(s0, v0)
+    T.reto(8, "tronco"), T.forquilha(lado), T.reto(9, "tronco2"), T.poe("fim", 236.0)
+    return T
 
 
-class Mapa:
-    def __init__(s, pontos):
-        s.P, s.lotes, s.pontos, s.kit = [], [], [], pontos
-        s.r = random.Random(100)
-
-    def poe(s, chave, u, v, z=0.0, giro=0.0, marca="", moveis=None):
-        i = len(s.P)
-        s.P.append(dict(k=chave, u=round(u, 3), v=round(v, 3), z=round(z, 3), g=round((giro + 180) % 360 - 180, 3), m=marca))
-        for n, L in s.kit.get(chave, {}).items():
-            for k, (x, y, zz, g) in enumerate(L):
-                a, b = gira(x, y, giro)
-                w = (u + a, v + b, z + zz, giro + g)
-                base = n.rstrip("0123456789")
-                q = MOVEIS.get(chave, {}).get(n) or MOVEIS.get(chave, {}).get(base)
-                if q:
-                    s.poe(q if isinstance(q, str) else q[k % len(q)], *w, marca=f"{chave}.{n}{k + 1}")
-                else:
-                    s.pontos.append(dict(n=f"{chave}.{n}{k + 1}", u=round(w[0], 3), v=round(w[1], 3), z=round(w[2], 3), g=round((w[3] + 180) % 360 - 180, 3)))
-        return i
+def fins(A):
+    """onde a viagem curta acaba: o ônibus parado dentro do abrigo provisório."""
+    return {"curta": A[-1]["s"] + 60}
 
 
-def rota(lado):
-    """Eixo da rota pelo lado -1 (posto) ou +1 (mercado): pedaços (peça, u, v, rumo, comprimento)."""
-    u, v, h, s = 0.0, 0.0, 0.0, 0.0
-    L = []
-
-    def reto(n, tipo="reta"):
-        nonlocal u, v, s
-        for k in range(n):
-            L.append(dict(t=tipo, u=u, v=v, h=h, L=100.0, s=s))
-            u, v, s = u + 100 * math.sin(math.radians(h)), v + 100 * math.cos(math.radians(h)), s + 100
-
-    def arco(sent):
-        nonlocal u, v, h, s
-        L.append(dict(t="arco", u=u, v=v, h=h, L=ARCO, s=s, c=sent))
-        a = math.radians(h)
-        x, y = sent * R * (1 - math.cos(math.radians(ANG))), R * math.sin(math.radians(ANG))
-        u, v = u + x * math.cos(a) + y * math.sin(a), v - x * math.sin(a) + y * math.cos(a)
-        h, s = h + sent * ANG, s + ARCO
-
-    def curto():
-        nonlocal u, v, s
-        L.append(dict(t="curto", u=u, v=v, h=h, L=40.0, s=s))
-        u, v, s = u + 40 * math.sin(math.radians(h)), v + 40 * math.cos(math.radians(h)), s + 40
-    reto(8, "tronco")
-    arco(lado), curto(), reto(3, "diag"), arco(-lado), reto(11), arco(-lado), reto(3, "diag2"), curto(), arco(lado), reto(9, "tronco2")
-    L.append(dict(t="fim", u=u, v=v, h=h, L=236.0, s=s))
-    return L
-
-
-def pontos_da_rota(L, passo=20.0):
-    P = []
-    for q in L:
-        n = max(1, round(q["L"] / passo))
-        for k in range(n + (q is L[-1])):
-            t = q["L"] * k / n
-            if q["t"] == "arco":
-                a = t / R
-                x, y, dh = q["c"] * R * (1 - math.cos(a)), R * math.sin(a), q["c"] * math.degrees(a)
-            else:
-                x, y, dh = 0.0, t, 0.0
-            b = math.radians(q["h"])
-            P.append((q["s"] + t, q["u"] + x * math.cos(b) + y * math.sin(b), q["v"] - x * math.sin(b) + y * math.cos(b), q["h"] + dh))
-    return P
-
-
-def monta(kit_pontos):
+def monta(kit_pontos, s0=0.0, v0=0.0):
     M = Mapa(kit_pontos)
+    M.parada = dict(ini=1700, fim=2110, s=1870, A=["posto"], B=["mercado", "oficina"])
     r = M.r
-    A, B = rota(-1), rota(1)
+    A, B = rota(-1, s0, v0), rota(1, s0, v0)
 
     def quadra(u, v, h, lado, larguras, tipos=None):
         """Fileira de lotes de um lado de um trecho reto que começa em (u, v) no rumo h."""
@@ -268,7 +176,9 @@ def monta(kit_pontos):
     M.poe("carro_sedan", 12, v0 + 640, .06, 35), M.poe("carro_perua", -22, v0 + 480, .06, 170)
     for k, s_ in ((v0 + 400 * 8 - q[0]["s"], 8), (v0 + 3600 - q[0]["s"], 9), (v0 + 3990 - q[0]["s"], 10)):
         M.poe(f"placa_km{s_}", 32.6, k, .5, 180)
+    M.so = "curta"
     M.poe("abrigo", 0, A[-1]["v"], 0, 0, "abrigo")
+    M.so = ""
     for l in M.lotes:         # atrás de um ponto de ônibus só prédio de fachada lisa
         for q in M.P:
             if q["k"] == "ponto_onibus":
@@ -284,48 +194,3 @@ def monta(kit_pontos):
                 u += 120
             M.poe("morro_a" if (k + (l > 0)) % 2 else "morro_b", l * u, v, -.4, 90 * l + 0)
     return M, A, B
-
-
-def le_kit():
-    k = json.load(open(os.path.join(RAIZ, "assets/modelos/kit.json")))
-    r = {}
-    for ch, d in k.items():
-        for q in d.get("pts", []):
-            x, y, z = q["p"]       # Roblox -> peça: (x, z, -y)
-            r.setdefault(ch, {}).setdefault(q["n"], []).append((x, -z, y, q["g"]))
-    return r
-
-
-def lua(M, A, B):
-    """MapaDados.luau: coordenadas do Roblox (x = frente, z = direita), giro em graus já do Roblox."""
-    n = lambda v: ("%.2f" % v).rstrip("0").rstrip(".") if v % 1 else str(int(v))
-    pos = lambda q: f"{n(q['v'])}, {n(q['z'])}, {n(q['u'])}, {n((q['g'] - 90 + 180) % 360 - 180)}"
-    chaves = sorted({q["k"] for q in M.P})
-    ix = {k: i + 1 for i, k in enumerate(chaves)}
-    T = {}
-    for q in M.P:
-        T.setdefault(math.floor(q["v"] / 100), ([], []))[0].append(f"{{{ix[q['k']]}, {pos(q)}" + (f', "{q["m"]}"' if q["m"] else "") + "}")
-    for q in M.lotes:
-        T.setdefault(math.floor(q["v"] / 100), ([], []))[1].append(f"{{{q['w']}, {n(q['v'])}, 0.5, {n(q['u'])}, {n((q['g'] - 90 + 180) % 360 - 180)}{', 1' if q['t'] == 'liso' else ''}}}")
-    o = ["-- GERADO por tools/mapa/regiao1.py. NÃO EDITAR. Story: LASTBUS-CIDADE",
-         "-- trechos[n] = { p = peças { chave, x, y, z, giro, marca }, l = lotes { largura, x, y, z, giro, 1 = só prédio sem toldo } } com x de 100*n a 100*(n+1); rotas = { s, x, z, rumo }",
-         "local M = {}", f"M.KM = {n(KM)}", f"M.MEIA_PISTA = {n(MEIA)}", f"M.FIM = {n(round(A[-1]['s'] + 60, 2))}",
-         "M.CHAVES = { " + ", ".join(f'"{k}"' for k in chaves) + " }",
-         "M.LOTES = { " + ", ".join(f"[{w}] = {{ " + ", ".join(f'"{k}"' for k in L) + " }" for w, L in LOTES.items()) + " }",
-         "M.LISOS = { " + ", ".join(f"[{w}] = {{ " + ", ".join(f'"{k}"' for k in L if k not in TOLDO) + " }" for w, L in LOTES.items()) + " }", "M.trechos = {"]
-    for t in sorted(T):
-        o.append(f"\t[{t}] = {{ p = {{ {', '.join(T[t][0])} }}, l = {{ {', '.join(T[t][1])} }} }},")
-    o += ["}", "M.pontos = {"]
-    for q in sorted(M.pontos, key=lambda q: q["n"]):
-        o.append(f"\t{{ \"{q['n']}\", {pos(q)} }},")
-    o += ["}", "M.rotas = {"]
-    for nome, Q in (("A", A), ("B", B)):
-        o.append(f"\t{nome} = {{ " + ", ".join(f"{{{n(round(s_, 2))}, {n(round(v, 2))}, {n(round(u, 2))}, {n(round(h, 2))}}}" for s_, u, v, h in pontos_da_rota(Q)) + " },")
-    return "\n".join(o + ["}", "return M"]) + "\n"
-
-
-if __name__ == "__main__":
-    M, A, B = monta(le_kit())
-    arq = os.path.join(RAIZ, "src/ReplicatedStorage/Shared/MapaDados.luau")
-    open(arq, "w").write(lua(M, A, B))
-    print(len(M.P), "peças,", len(M.lotes), "lotes,", len(M.pontos), "pontos; fim da rota em s =", round(A[-1]["s"], 1), "v =", round(A[-1]["v"], 1), "|", os.path.getsize(arq) // 1024, "KB")

@@ -4,7 +4,9 @@ local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Itens = require(Shared.ItensDados)
+local Regioes = require(Shared.Regioes)
 local Rota = require(Shared.Rota)
+local Viagem = require(Shared.Viagem)
 local Kit = require(script.Parent.Kit)
 local Relogio = require(script.Parent.Relogio)
 local Mapa = require(script.Parent.Mapa)
@@ -16,7 +18,6 @@ local L = {}
 L.evento = nil -- function(plr ou nil, tabela)
 L.sorte = math.random
 L.BLOQUEIO = { largura = 16, fundo = 3, z = 3.4 } -- parede invisível no vão da entrada quando o poste cai (z a partir de mercado.Entrada1)
-L.TRECHOS = { rodoviaria = { -2, 1 }, posto = { 16, 20 }, mercado = { 16, 20 }, oficina = { 16, 20 } } -- trechos que precisam estar montados para repartir os itens
 
 local vagas, buscas, prontos, soltos, estado
 local estadoRS
@@ -28,11 +29,13 @@ end
 function L.comeca()
 	estadoRS = RS:FindFirstChild("Estado")
 	vagas, buscas, prontos, soltos = {}, {}, {}, {}
-	estado = { energia = { rodoviaria = true }, bomba = 40, bebedouro = 6, maquina = {}, portas = {} }
+	estado = { energia = {}, bomba = {}, tambor = {}, bebedouro = 6 }
 	L.estado = estado
-	for _, n in ipairs({ "posto", "mercado", "oficina" }) do att("Luz_" .. n, false) end
-	att("Luz_rodoviaria", true)
-	att("Bomba", estado.bomba)
+	for n, q in pairs(Regioes.LUGARES) do
+		estado.energia[n], estado.bomba[n] = q.luz or false, q.bomba
+		att("Luz_" .. n, q.luz or false)
+	end
+	att("Bomba", estado.bomba.posto)
 	att("EntradaBloqueada", false)
 	if L.pasta then L.pasta:Destroy() end
 	L.pasta = Instance.new("Folder")
@@ -176,51 +179,54 @@ ESPECIAL.bebedouro = function(m, _, cf)
 	end })
 end
 ESPECIAL.gerador = function(m, marca, cf, lugar)
-	if lugar ~= "posto" then return end
-	att("GeradorPos", cf.Position + Vector3.new(0, 3, 0)) -- de onde sai o ronco dele nos aparelhos
+	if not lugar or not Regioes.LUGARES[lugar].gerador then return end
+	local boca = cf.Position + Vector3.new(0, 3, 0) -- de onde sai o ronco dele nos aparelhos
 	local def
 	def = usos(m, "gerador", "Uso", cf, { texto = "LIGAR O GERADOR", sub = "Devolve a luz e a bomba", tempo = 6, tarefa = "gerador", icone = "raio", lugar = "fora", faz = function(plr)
-		luz("posto", true)
+		att("GeradorPos", boca)
+		luz(lugar, true)
 		Interacoes.ativa(def, false)
 		quemMais(J.de(plr), Config.XP.CONSERTA, "tarefas")
 	end })
 end
-ESPECIAL.bomba_diesel = function(m, _, cf)
+ESPECIAL.bomba_diesel = function(m, _, cf, lugar)
 	local pBomba = cf.Position
+	if not lugar or not estado.bomba[lugar] then return end
 	usos(m, "bomba_diesel", "Uso", cf, { texto = "SEGURAR O BICO", sub = "Diesel direto no tanque", tempo = 12, tarefa = "abastece", icone = "galao", lugar = "fora", raio = 9, prioridade = 1,
 		pode = function(plr)
-			if not estado.energia.posto then return false, "SEM ENERGIA: LIGUE O GERADOR" end
-			if estado.bomba <= 0 then return false, "A BOMBA SECOU" end
+			if not estado.energia[lugar] then return false, "SEM ENERGIA: LIGUE O GERADOR" end
+			if estado.bomba[lugar] <= 0 then return false, "A BOMBA SECOU" end
 			if not Onibus.estacionado() then return false, "ESTACIONE E PUXE O FREIO DE MÃO" end
 			if (Onibus.paraMundo(7.6, 3, -9.1) - pBomba).Magnitude > 34 then return false, "ENCOSTE O ÔNIBUS NA BOMBA" end
 			if Onibus.e.diesel >= Config.ONIBUS.TANQUE - 0.1 then return false, "TANQUE CHEIO" end
 			return J.de(plr).mao == nil, "SOLTE O QUE ESTÁ NAS MÃOS"
 		end,
 		passo = function(plr, dt)
-			local q = math.min(estado.bomba, 5 * dt)
+			local q = math.min(estado.bomba[lugar], 5 * dt)
 			local pos = Onibus.abastece(q)
-			estado.bomba = estado.bomba - q
-			att("Bomba", math.floor(estado.bomba))
+			estado.bomba[lugar] = estado.bomba[lugar] - q
+			att("Bomba", math.floor(estado.bomba[lugar]))
 			local j = J.de(plr)
 			J.marca(j, "litros", pos)
 			if L.aoAbastecer then L.aoAbastecer(j, pos) end
-			return estado.bomba > 0 and pos > 0
+			return estado.bomba[lugar] > 0 and pos > 0
 		end, faz = function() end })
 end
-ESPECIAL.tambor_manual = function(m, _, cf)
-	estado.tambor = estado.tambor or 2 + math.ceil(J.quantos() / 4)
+ESPECIAL.tambor_manual = function(m, _, cf, lugar)
+	lugar = lugar or "?"
+	estado.tambor[lugar] = estado.tambor[lugar] or 2 + math.ceil(J.quantos() / 4)
 	local def
 	def = usos(m, "tambor_manual", "Uso", cf, { texto = "GIRAR A MANIVELA", sub = "Enche um galão de 20 L", tempo = 5.5, tarefa = "manivela", icone = "galao", lugar = "fora",
 		pode = function(plr)
-			if estado.tambor <= 0 then return false, "O TAMBOR SECOU" end
+			if estado.tambor[lugar] <= 0 then return false, "O TAMBOR SECOU" end
 			return J.de(plr).mao == nil, "MÃOS OCUPADAS"
 		end,
 		faz = function(plr)
 			local j = J.de(plr)
 			if J.da(j, "galao") then
-				estado.tambor = estado.tambor - 1
+				estado.tambor[lugar] = estado.tambor[lugar] - 1
 				quemMais(j, Config.XP.ITEM * 2, "tarefas")
-				Interacoes.texto(def, "GIRAR A MANIVELA", estado.tambor > 0 and "Ainda tem " .. estado.tambor * 20 .. " L" or "Secou")
+				Interacoes.texto(def, "GIRAR A MANIVELA", estado.tambor[lugar] > 0 and "Ainda tem " .. estado.tambor[lugar] * 20 .. " L" or "Secou")
 				if L.aoPegar then L.aoPegar(j, "galao") end
 			end
 		end })
@@ -300,8 +306,9 @@ end
 
 --- 2 vezes por segundo: reparte quando o lugar inteiro existe.
 function L.passo()
-	for lugar, q in pairs(L.TRECHOS) do
-		if not prontos[lugar] and (vagas[lugar] or buscas[lugar]) then
+	for lugar in pairs(Itens.LUGARES) do
+		local q = not prontos[lugar] and (vagas[lugar] or buscas[lugar]) and Mapa.lugar(lugar)
+		if q then
 			local ok = true
 			for n = q[1], q[2] do ok = ok and Mapa.montado(n) end
 			if ok then L.reparte(lugar) end
@@ -309,12 +316,23 @@ function L.passo()
 	end
 end
 
---- Aproxima um lugar do grupo: "rodoviaria" | "posto" | "mercado" | nil, conforme onde o ônibus está.
-function L.perto(s, lado, folga)
-	folga = folga or 0
-	if s < 130 + folga then return "rodoviaria" end
-	if s > 1790 - folga and s < 2150 + folga then return lado == "B" and "mercado" or "posto" end
-	return nil
+--- Onde está o diesel desta parada: o gerador enquanto a bomba está sem luz, depois a bomba, a oficina, o tambor... -> Vector3 | nil
+function L.diesel(parada, lado)
+	local lugar = Viagem.lugar(parada, lado)
+	local T, a = Regioes.LUGARES[lugar], Rota.pontos(lugar .. ".Onibus1")[1]
+	local melhor, d
+	for _, q in ipairs(Rota.pontos(T.gerador and not estado.energia[lugar] and "gerador.Uso1" or T.diesel)) do
+		local x = (q[1] - a[1]) ^ 2 + (q[3] - a[3]) ^ 2
+		if not d or x < d then melhor, d = q, x end
+	end
+	return melhor and Vector3.new(melhor[1], 5, melhor[3])
+end
+
+--- O Devorador está a meio minuto e o ônibus ainda está aqui: a saída fica pior (e sempre sobra outra).
+function L.aperta(lugar)
+	if lugar == "mercado" then return L.derrubaPoste() end
+	if estado.energia[lugar] then luz(lugar, false) end
+	return true
 end
 
 --- O poste cai na entrada do mercado e fecha a passagem (a saída lateral e a doca continuam livres).

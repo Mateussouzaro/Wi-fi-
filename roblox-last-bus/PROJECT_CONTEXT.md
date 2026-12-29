@@ -1,19 +1,20 @@
 # LAST BUS — FUJA DO TORNADO · contexto do projeto
 
 Co-op de 1 a 12 pessoas para Roblox (celular, PC, controle). Um ônibus velho foge do tornado "O Devorador" até o abrigo do km 100.
-Pedido completo do dono: `design/pedido.md`. **Primeira entrega: km 0 a 10**, depois o mesmo projeto cresce até o km 100.
-Lugar no Roblox: universo 10781707792 / place 111847059153946 (era "Roube um Carro"). **Não publicar sem o dono mandar.** Não tocar no FACELESS.
+Pedido completo do dono: `design/pedido.md`. Primeira entrega: km 0 a 10; o mesmo projeto cresce até o km 100 (guia: `design/viagem-100km.md`).
+Lugar no Roblox: universo 10781707792 / place 111847059153946 (era "Roube um Carro"). **Público desde 29/12/2026 (versão 14)**: o dono autorizou publicar as versões deste jogo direto, sem passar por teste privado. Compras continuam proibidas. Não tocar no FACELESS.
 
 ## Onde fica cada coisa
-- `src/ReplicatedStorage/Shared`: números (`Config`) e regras puras (Rota, OnibusFisica, OnibusControle, TempestadeRegra, SobrevivenciaRegra, PartidaRegra, Titulos) usadas pelos dois lados. `Ids`, `KitDados`, `Materiais`, `Sons`, `MapaDados` são **gerados** (não editar).
+- `src/ReplicatedStorage/Shared`: números (`Config`) e regras puras (Rota, OnibusFisica, OnibusControle, TempestadeRegra, SobrevivenciaRegra, PartidaRegra, Titulos) usadas pelos dois lados. `Ids`, `KitDados`, `Materiais`, `Sons`, `RotaDados` são **gerados** (não editar). `Rota` = geometria da estrada inteira; `Viagem` = o que vale nesta partida (destino, fim, paradas, abrigo); `Regioes` = textos e lugares de cada região.
+- `src/ServerStorage/Mapas/RegiaoN`: peças de cada região por trecho de 100 studs (**gerado**).
 - `src/ServerStorage/Modules`: servidor. `Boot` liga tudo; `Partida` é o fluxo; `Onibus`, `Bordo` (passageiros), `Lugares` (posto, mercado, oficina), `Tempestade`, `Perigos`, `Resgate`, `Jogadores`, `Interacoes`, `Salvamento` (DataStore "LastBus_v1"), `Mapa` (monta a estrada por trechos).
 - `src/StarterPlayer/StarterPlayerScripts`: cliente. `Nucleo` (estado e opções), `Entrada` (toque, teclado, controle), `Direcao` + `Piloto` (ônibus), `Hud`, `HudMotorista`, `Paineis`, `Interacao`, `Camera`, `Som`, `TornadoVisual`, `ClimaVisual`, `Eventos` (mensagens do servidor).
 - **Direção automática** (padrão): `Piloto` decide (lado, parada, resgate, ré), `Shared/Solidos` lê o que é sólido no mundo e `Shared/Caminho` (puro) planeja a linha e vira o volante. Números em `Config.PILOTO`.
-- `tools/modelagem/lb_*.py`: modelos 3D no Blender. `tools/mapa/regiao1.py`: planta do km 0–10. `tools/materiais`: texturas.
+- `tools/modelagem/lb_*.py`: modelos 3D no Blender. `tools/mapa/regiaoN.py`: planta de cada região (`base.py` = ferramentas, `gerar.py` = junta tudo). `tools/materiais`: texturas.
 - `tests/palco.lua`: simulador do jogo inteiro (física própria do ônibus + servidor de verdade).
 
 ## Comandos (na pasta do jogo)
-`python3 tools/mapa/regiao1.py` → mapa · `python3 build.py` → place.rbxlx · `bash tests/run_all.sh [filtro]` → testes (~37 s, 25 arquivos)
+`python3 tools/mapa/gerar.py` → mapa · `python3 tools/interface/minimapa.py` → minimapa (um par de ladrilhos por imagem) · `python3 build.py` → place.rbxlx · `bash tests/run_all.sh [filtro]` → testes (~37 s, 25 arquivos)
 `bash tools/foto/foto.sh` → fotos pelo motor do Roblox (despeja as cenas do simulador, manda como Model privado, baixa a foto) e caça de faces do avesso
 `python3 -I tools/testar_no_roblox.py 10781707792 111847059153946 <versão>` → os MESMOS testes no servidor de verdade (17 arquivos, ~2,5 min; `--so nome,nome` para alguns)
 `python3 -I tools/lint_api.py` → nomes da API · `python3 -I tools/moderacao.py` → situação de cada asset na Roblox · `python3 tools/publicar.py --saved` → sobe sem publicar
@@ -29,6 +30,9 @@ O servidor só espera por `Relogio.espera/depois/solta` (o teste troca o relógi
 - Quem dirige só acelera e freia; o ônibus faz curvas, desvia, para no lugar marcado e, se ficar preso, dá ré até ter espaço. Botões POSTO/MERCADO e PARAR/SEGUIR ficam no lugar das setas; dirigir na mão é uma opção. Virar no teclado/controle toma o volante só enquanto segura.
 - O servidor só derruba poste ou carro onde o ônibus ainda passa com folga (`Perigos` pergunta a `Solidos.passa`), contando com o que já está no ar.
 - O servidor conta o tempo de segurar o botão (`usar`/`solta`); o cliente só mostra a barra.
+- Destino da partida em `Estado.Destino` ("curta" = km 10, "longa" = até onde a estrada existe). Números por destino em `Config.VIAGENS`. Cada parada tem a sua conta de diesel.
+- Página do jogo: `marketing/pagina.py ver | texto | capa PASTA`. Nome e descrição que o público vê mudam pela permissão `universe.place:write`.
+- Peça da Roblox tem no máximo 2048 studs de lado (o motor corta calado): chão e paredes invisíveis são partidos em pedaços de até 2000.
 - O tornado anda sempre. Em cima do ônibus ele fica rondando até destruir ou o ônibus sair.
 - Sem beco sem saída: sem diesel na estrada aparece um galão por perto; ponto de resgate à frente para quem ficou.
 - Nada de marca real, emblema de cruz vermelha, álcool, cigarro ou aposta (regras de conteúdo do Roblox).
@@ -41,6 +45,6 @@ O servidor só espera por `Relogio.espera/depois/solta` (o teste troca o relógi
 ## Situação
 - Pronto e testado no simulador: km 0 a 10 inteiro (rodoviária, dois caminhos, posto, mercado, oficina, túnel), 8 profissões, perigos, resgate, interface nos quatro aparelhos, sons com legendas, direção automática.
 - Rodou no servidor de verdade (versões só salvas 12 e 13, esta o próprio `.rbxlx`): 711 verificações, 0 falhas. Cenas vistas pelo motor do Roblox (álbum em `production/qa/evidence/lastbus-motor-*.jpg`).
-- Entregue em 29/12/2026: `LAST-BUS-km0-10.rbxlx` + `LEIA-ME.md`. NÃO publicado: só com o sim do dono.
-- Falta: as regiões do km 10 ao 100 (tarefa 95).
+- Entregue em 29/12/2026: `LAST-BUS-km0-10.rbxlx` + `LEIA-ME.md`; publicado como versão 14, com capa, miniaturas, nome e descrição. Servidor de 12. Falta o dono responder a classificação de conteúdo.
+- Pronto para várias regiões: gerador do mapa, rota, paradas, bifurcações, minimapa, piloto, portões. Falta: as regiões do km 10 ao 100 (tarefa 95).
 - Nunca foi ouvido nem jogado por uma pessoa: mistura do som, sensação da direção e quadros por segundo ainda precisam de alguém testar.

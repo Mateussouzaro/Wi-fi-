@@ -6,18 +6,19 @@ local Config = require(Shared.Config)
 local Relogio = require(script.Parent.Relogio)
 local Dados = require(Shared.OnibusDados)
 local Itens = require(Shared.ItensDados)
+local Regioes = require(Shared.Regioes)
 local Profissoes = require(Shared.Profissoes)
 local Regra = require(Shared.PartidaRegra)
 local Rota = require(Shared.Rota)
 local Titulos = require(Shared.Titulos)
+local Viagem = require(Shared.Viagem)
 local M = script.Parent
 local Bordo, Interacoes, J, Kit, Lugares = require(M.Bordo), require(M.Interacoes), require(M.Jogadores), require(M.Kit), require(M.Lugares)
-local Mapa, Onibus, Perigos, Resgate = require(M.Mapa), require(M.Onibus), require(M.Perigos), require(M.Resgate)
+local Mapa, Onibus, Perigos, Portoes, Resgate = require(M.Mapa), require(M.Onibus), require(M.Perigos), require(M.Portoes), require(M.Resgate)
 local Salvamento, Tempestade = require(M.Salvamento), require(M.Tempestade)
 local X = {}
 local C, T, XP = Config.PARTIDA, Config.TORNADO, Config.XP
 
-X.PARADA = Rota.PARADA
 X.agora = Relogio.agora
 X.sorte = math.random
 
@@ -48,61 +49,36 @@ local function ganha(j, xp)
 	J.att(j, "XPViagem", math.floor(j.xpViagem))
 end
 
--- portão do abrigo -----------------------------------------------------------------------------------------------------
-local function portao()
-	local q = Rota.pontos("abrigo.Portao1")[1]
-	local base = CFrame.new(q[1], q[2], q[3]) * CFrame.Angles(0, math.rad(q[4]), 0)
-	local pasta = Instance.new("Folder")
-	pasta.Name = "Portao"
-	pasta.Parent = Mapa.pasta()
-	local function folha(sinal, abre)
-		return base * CFrame.new(sinal * abre, 0, 0) * CFrame.Angles(0, sinal < 0 and math.pi or 0, 0)
+--- Conta de diesel de cada parada, guardada: dar ré até a parada de trás não apaga o que já foi posto no tanque.
+local function contaDe(i)
+	local c = p.contas[i or 0]
+	if not c then
+		c = { litros = 0, precisa = i == 1 and C.OBJETIVO_DIESEL or 0 }
+		p.contas[i or 0] = c
 	end
-	p.folhas = {}
-	for i, sinal in ipairs({ 1, -1 }) do
-		local m = Kit.poe("abrigo_porta", folha(sinal, 27.2), pasta)
-		if m then
-			m.Name = "Folha" .. i
-			m:SetAttribute("Fechada", folha(sinal, 0))
-			p.folhas[i] = { m = m, fecha = folha(sinal, 0) }
-		end
-	end
-	-- a alavanca fica do lado de dentro (local -Z entra no túnel)
-	local a = Kit.poe("alavanca_portao", base * CFrame.new(23.5, 0, -9) * CFrame.Angles(0, math.rad(90), 0), pasta)
-	local alvo = Instance.new("Part")
-	alvo.Name = "Alavanca"
-	alvo.Anchored, alvo.CanCollide, alvo.CanQuery, alvo.CanTouch, alvo.Transparency = true, false, false, false, 1
-	alvo.Size = Vector3.new(1, 1, 1)
-	alvo.CFrame = base * CFrame.new(22.4, 4, -9)
-	alvo.Parent = a or pasta
-	p.alavanca = Interacoes.registra(alvo, { texto = "FECHAR O PORTÃO", sub = "Só com o ônibus inteiro dentro", tempo = 2, tarefa = "portao", icone = "forca", raio = 11, lugar = "fora", prioridade = 5,
-		pode = function() return X.noTunel(), "O ÔNIBUS PRECISA ENTRAR INTEIRO" end,
-		faz = function() X.fechaPortao() end })
+	return c
 end
 
---- O ônibus inteiro passou do portão?
-function X.noTunel()
-	local q = Rota.pontos("abrigo.Portao1")[1]
-	return Onibus.posicao().X - Dados.CASCO[3] / 2 > q[1] + 1.5
+-- portões --------------------------------------------------------------------------------------------------------------
+local function portoes()
+	p.portao = Portoes.monta(Viagem.abrigo(), Mapa.pasta(), { sub = "Só com o ônibus inteiro dentro", faz = function() X.fechaPortao() end })
+	if Viagem.id() == "longa" and Rota.pontos("tunel10.Portao1")[1] then
+		p.descanso = Portoes.monta("tunel10", Mapa.pasta(), { sub = "Segura O Devorador por um tempo", faz = function(g, plr)
+			if not Portoes.fecha(g, function() Tempestade.segura(Rota.projeta(g.x, 0, "A") - T.RAIO_NUCLEO, C.PORTAO_SEGURA) end) then return end
+			X.evento(nil, { t = "portao", lugar = g.lugar })
+			ganha(J.de(plr), XP.CONSERTA)
+		end })
+	end
 end
+
+--- O ônibus inteiro passou do portão do abrigo?
+function X.noTunel() return Portoes.dentro(p.portao) end
 
 function X.fechaPortao()
-	if p.portao ~= "aberto" then return false end
-	p.portao = "fechando"
+	if not Portoes.fecha(p.portao, function() att("Portao", "fechado") end) then return false end
 	att("Portao", "fechando")
-	att("PortaoIni", Relogio.servidor())
-	Interacoes.ativa(p.alavanca, false)
 	Tempestade.protege()
-	X.evento(nil, { t = "portao" })
-	local id = p.id
-	Relogio.depois(C.PORTAO_SEGUNDOS, function()
-		if not p or p.id ~= id then return end
-		for _, f in ipairs(p.folhas) do
-			if f.m.Parent then f.m:PivotTo(f.fecha) end
-		end
-		p.portao = "fechado"
-		att("Portao", "fechado")
-	end)
+	X.evento(nil, { t = "portao", lugar = p.portao.lugar })
 	return true
 end
 
@@ -118,12 +94,14 @@ local function vaga()
 	return CFrame.new(q[1], q[2], q[3]) * CFrame.Angles(0, math.rad(q[4]), 0)
 end
 
---- Zera tudo e monta uma viagem nova.
-function X.comeca(semente)
+--- Zera tudo e monta uma viagem nova. destino = "curta" | "longa" (padrão: o da última)
+function X.comeca(semente, destino)
 	semente = semente or math.floor(X.sorte() * 999983) + 1
+	att("Destino", destino or publicado.Destino or C.DESTINO)
 	local r = Random.new(semente)
 	local function sorte() return r:NextNumber() end
-	p = { id = (p and p.id or 0) + 1, fase = "rodoviaria", semente = semente, desde = X.agora(), litros = 0, portao = "aberto", votos = {}, denovo = {}, chamada = false, avisos = {}, boca = {}, kmXP = 0 }
+	X.sorteio = sorte
+	p = { id = (p and p.id or 0) + 1, fase = "rodoviaria", semente = semente, desde = X.agora(), n = 1, contas = {}, votos = {}, denovo = {}, chamada = false, avisos = {}, boca = {}, kmXP = 0 }
 	Interacoes.limpa()
 	Lugares.sorte = sorte
 	Lugares.comeca()
@@ -135,7 +113,7 @@ function X.comeca(semente)
 	Tempestade.comeca()
 	Perigos.comeca(sorte)
 	Mapa.passo(Onibus.posicao().X, {}, T.INICIO, X.montaTudo and 999 or 9)
-	portao()
+	portoes()
 	att("Semente", semente)
 	att("Fase", "rodoviaria")
 	att("Portao", "aberto")
@@ -146,7 +124,9 @@ function X.comeca(semente)
 	att("Rumo", "A")
 	att("FimAte", 0)
 	att("Litros", 0)
-	att("Precisa", C.OBJETIVO_DIESEL)
+	p.conta = contaDe(1)
+	att("Precisa", p.conta.precisa)
+	att("Parada", 1)
 	for i, j in ipairs(J.todos()) do
 		J.zera(j)
 		j.xpViagem, j.noAbrigo, j.pontoResgate, j.carregou = 0, nil, nil, nil
@@ -234,7 +214,7 @@ function X.termina(motivo)
 	for _, j in ipairs(J.todos()) do
 		if venceu then
 			ganha(j, XP.CHEGOU)
-			if j.bp or J.posicao(j.plr) and J.posicao(j.plr).X > Rota.pontos("abrigo.Portao1")[1][1] then j.chegou = true end
+			if j.bp or J.posicao(j.plr) and J.posicao(j.plr).X > p.portao.x then j.chegou = true end
 		end
 		table.insert(lista, { id = j.plr.UserId, stats = j.stats })
 	end
@@ -258,7 +238,7 @@ function X.termina(motivo)
 	p.fimAte = X.agora() + C.FIM_TELA
 	att("FimAte", Relogio.servidor() + C.FIM_TELA)
 	att("DeNovo", 0)
-	X.resultado = { t = "fim", venceu = venceu, motivo = motivo, km = math.floor(Rota.km(math.min(s, Rota.FIM)) * 10) / 10, tempo = math.floor(X.agora() - (p.partiu or p.desde)), juntos = juntos, total = #lista, jogadores = saida }
+	X.resultado = { t = "fim", venceu = venceu, motivo = motivo, km = math.floor(Rota.km(math.min(s, Viagem.fim())) * 10) / 10, tempo = math.floor(X.agora() - (p.partiu or p.desde)), juntos = juntos, total = #lista, jogadores = saida }
 	X.evento(nil, X.resultado)
 	if motivo == "onibus" then X.evento(nil, { t = "onibusLevado" }) end
 end
@@ -272,17 +252,16 @@ function X.alvo(nome)
 	elseif nome == "bocal" then return Onibus.paraMundo(Dados.FORA.Diesel[1], Dados.FORA.Diesel[2] + 1, Dados.FORA.Diesel[3])
 	elseif nome == "onibus" then return Onibus.posicao()
 	elseif nome == "estrada" then
-		local x, z = Rota.ponto(e.s + 160, e.lado == "T" and estado:GetAttribute("Rumo") or e.lado)
+		local f = Viagem.forquilha(e.s)
+		local x, z = Rota.ponto(e.s + 160, f and e.s < f.separa and estado:GetAttribute("Rumo") or e.lado)
 		return Vector3.new(x, 5, z)
 	elseif nome == "parada" then
-		local q = Rota.pontos(e.lado == "B" and "mercado.Onibus1" or "posto.Onibus1")[1]
+		local q = Rota.pontos(Viagem.lugar(Rota.paradas[p.n], e.lado) .. ".Onibus1")[1]
 		return Vector3.new(q[1], 5, q[3])
-	elseif nome == "diesel" then
-		local q = Rota.pontos(e.lado == "B" and "oficina.Uso1" or (Lugares.estado.energia.posto and "bomba_diesel.Uso1" or "gerador.Uso1"))[1]
-		return q and Vector3.new(q[1], 5, q[3])
-	elseif nome == "alavanca" then return p.alavanca.onde.Position
+	elseif nome == "diesel" then return Lugares.diesel(Rota.paradas[p.n], e.lado)
+	elseif nome == "alavanca" then return p.portao.alavanca.onde.Position
 	elseif nome == "abrigo" then
-		local q = Rota.pontos("abrigo.Portao1")[1]
+		local q = Rota.pontos(Viagem.abrigo() .. ".Portao1")[1]
 		return Vector3.new(q[1], 12, q[3])
 	elseif nome == "galao" then return X.galaoPerto() end
 	return nil
@@ -311,17 +290,45 @@ local function galoes(raio)
 	return { mao, chao }
 end
 
+--- A parada em que se está ou a próxima. Cada uma tem a sua conta de diesel: da segunda em diante, pede o que falta para chegar à seguinte.
+local function servico()
+	local e = Onibus.e
+	local q, i = Viagem.parada(e.s)
+	if i ~= p.n then
+		p.n, p.conta = i, contaDe(i)
+		att("Parada", i or 0)
+	end
+	local c = p.conta
+	if q and i > 1 and not c.trava then
+		local vg = Viagem.cfg()
+		local ao_chegar = e.diesel - math.max(0, q.s - e.s) / Config.KM * vg.LITROS_KM
+		c.precisa = math.max(0, math.ceil((Viagem.trecho(i) * vg.LITROS_KM * C.DIESEL_FOLGA + C.DIESEL_RESERVA - ao_chegar) / 5) * 5)
+		c.trava = e.s >= q.ini
+	end
+	att("Precisa", c.precisa)
+	local _, f = Viagem.forquilha(e.s)
+	if f ~= p.f then -- bifurcação nova: votos e escolha zerados
+		p.f, p.votos, p.rumo = f, {}, nil
+		att("VotoA", 0)
+		att("VotoB", 0)
+		att("Rumo", "A")
+	end
+	return q, i
+end
+
 function X.retrato()
 	local e = Onibus.e
+	local q, n = servico()
 	local m = Onibus.modelo
 	local aBordo, total, fora = 0, 0, {}
 	for _, j in ipairs(J.todos()) do
 		total = total + 1
 		if j.bp then aBordo = aBordo + 1 else table.insert(fora, j) end
 	end
-	return { fase = p.fase, s = e.s, lado = e.lado, separa = Rota.SEPARA, parada = X.PARADA, fim = Rota.FIM - 60, motorista = Onibus.motorista ~= nil, motor = m:GetAttribute("Motor"), freio = m:GetAttribute("Freio"),
-		estacionado = Onibus.estacionado(), tombado = (m:GetAttribute("Tombado") or 0) ~= 0, preso = m:GetAttribute("Preso"), diesel = e.diesel, autonomia = Onibus.autonomia(), litros = p.litros, precisa = C.OBJETIVO_DIESEL,
-		galoes = galoes(), aBordo = aBordo, total = total, fora = fora, portao = p.portao, KM = Config.KM, solo = J.solo }
+	return { fase = p.fase, s = e.s, lado = e.lado, parada = q, n = n or 0, textos = q and Regioes.lugar(q, e.lado), via = q and Regioes.LISTA[q.regiao].via, escolha = q and Regioes.escolha(q), opcoes = q and Regioes.opcoes(q), seguinte = q and Viagem.seguinte(n),
+		fim = Viagem.fim() - 60, chegada = Viagem.km(), motorista = Onibus.motorista ~= nil, motor = m:GetAttribute("Motor"), freio = m:GetAttribute("Freio"),
+		estacionado = Onibus.estacionado(), tombado = (m:GetAttribute("Tombado") or 0) ~= 0, preso = m:GetAttribute("Preso"), diesel = e.diesel, autonomia = Onibus.autonomia(), litros = p.conta.litros, precisa = p.conta.precisa,
+		galoes = galoes(), aBordo = aBordo, total = total, fora = fora, portao = p.portao.estado, KM = Config.KM, solo = J.solo }
 end
 
 function X.publica()
@@ -337,7 +344,7 @@ function X.publica()
 	local ids = {}
 	for _, j in ipairs(r.fora) do table.insert(ids, tostring(math.floor(j.plr.UserId))) end
 	att("Faltam", table.concat(ids, ","))
-	att("Litros", math.floor(p.litros))
+	att("Litros", math.floor(p.conta.litros))
 	return r
 end
 
@@ -352,13 +359,9 @@ local function chamada(r)
 	end
 	if quer then
 		att("ChamadaAte", math.floor((Relogio.servidor() + eta) * 2) / 2)
-		if eta <= 36 and r.s > X.PARADA.ini and r.s < X.PARADA.fim and not p.avisos.cai then
-			p.avisos.cai = true
-			if r.lado == "B" then
-				Lugares.derrubaPoste()
-			else
-				Lugares.luz("posto", false)
-			end
+		if eta <= 36 and r.parada and r.s > r.parada.ini and r.s < r.parada.fim and p.avisos.cai ~= r.n then
+			p.avisos.cai = r.n
+			Lugares.aperta(Viagem.lugar(r.parada, r.lado))
 		end
 	end
 	return eta
@@ -419,11 +422,11 @@ function X.passoLento(dt)
 		X.evento(nil, { t = "tunel" })
 	elseif p.fase == "abrigo" then
 		if not X.noTunel() then
-			if p.portao == "aberto" then
+			if p.portao.estado == "aberto" then
 				p.fase = "viagem"
 				att("Fase", "viagem")
 			end
-		elseif p.portao == "aberto" and Onibus.estacionado() and agora - p.chegouEm > C.PORTAO_AUTOMATICO or (p.portao == "aberto" and agora - p.chegouEm > C.PORTAO_AUTOMATICO * 2) then
+		elseif p.portao.estado == "aberto" and Onibus.estacionado() and agora - p.chegouEm > C.PORTAO_AUTOMATICO or (p.portao.estado == "aberto" and agora - p.chegouEm > C.PORTAO_AUTOMATICO * 2) then
 			X.fechaPortao()
 		end
 	end
@@ -457,7 +460,7 @@ function X.passoLento(dt)
 	end
 	-- acabou?
 	local _, dePe, total = Resgate.sobrou()
-	local fim = Regra.fim({ portao = p.portao, casco = e.casco, dePe = dePe, total = total })
+	local fim = Regra.fim({ portao = p.portao.estado, casco = e.casco, dePe = dePe, total = total })
 	if fim == "todos" and p.fase == "abrigo" then fim = nil end
 	if fim then
 		p.fimDesde = p.fimDesde or agora
@@ -596,11 +599,29 @@ ACAO.vota = function(j, lado)
 end
 --- Quem dirige escolhe o lado da bifurcação (a direção automática vai por ele); depois da divisão não muda mais.
 ACAO.rumo = function(j, lado)
-	if lado ~= "A" and lado ~= "B" or Onibus.motorista ~= j.plr or Onibus.e.s > Rota.SEPARA or p.fase == "fim" then return end
+	local f = Viagem.forquilha(Onibus.e.s)
+	if lado ~= "A" and lado ~= "B" or Onibus.motorista ~= j.plr or not f or Onibus.e.s > f.separa or p.fase == "fim" then return end
 	if p.rumo == lado then return end
 	p.rumo = lado
 	att("Rumo", lado)
 	X.evento(nil, { t = "rumo", quem = j.plr.DisplayName, lado = lado })
+end
+--- Destino da viagem: qualquer um muda na rodoviária, enquanto o motor não ligou.
+ACAO.destino = function(j, id)
+	if not Config.VIAGENS[id] or p.fase ~= "rodoviaria" or Tempestade.ativa or publicado.Destino == id then return end
+	att("Destino", id)
+	Mapa.refazLimites()
+	for _, g in ipairs({ p.portao, p.descanso or p.portao }) do
+		if g.pasta.Parent then
+			Interacoes.remove(g.alavanca)
+			g.pasta:Destroy()
+		end
+	end
+	p.descanso = nil
+	portoes()
+	Tempestade.comeca()
+	Perigos.comeca(X.sorteio)
+	X.evento(nil, { t = "destino", quem = j.plr.DisplayName, id = id, km = Viagem.km() })
 end
 ACAO.denovo = function(j) if p.fase == "fim" then p.denovo[j.plr] = true end end
 X.ACAO = ACAO
@@ -659,9 +680,10 @@ function X.inicia(remotosDoJogo)
 	Lugares.evento, Lugares.ganha = X.evento, ganha
 	Lugares.aoPegar = function(j, item) if item == "galao" then X.evento(nil, { t = "achou", quem = j.plr.DisplayName, item = item }) end end
 	local function abasteceu(_, litros)
-		local antes = p.litros
-		p.litros = p.litros + litros
-		if antes < C.OBJETIVO_DIESEL and p.litros >= C.OBJETIVO_DIESEL then
+		local c = p.conta
+		local antes = c.litros
+		c.litros = antes + litros
+		if p.n and antes < c.precisa and c.litros >= c.precisa then
 			X.evento(nil, { t = "abastecido", km = math.floor(Onibus.autonomia()) })
 			for _, q in ipairs(J.todos()) do ganha(q, XP.ABASTECE) end
 		end

@@ -81,9 +81,9 @@ return {
 	_mapa = {
 		escala = 0.4539,
 		x0 = -420,
-		x1 = 4092,
 		z0 = -564,
 		largura = 512,
-		altura = 2048,
+		altura = 1024,
+		n = 2,
 	},
 }

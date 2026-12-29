@@ -2,6 +2,7 @@
 -- servidor usa antes de derrubar um poste ou um carro, para nunca fechar a estrada.
 local Rota = require(script.Parent.Rota)
 local Caminho = require(script.Parent.Caminho)
+local Viagem = require(script.Parent.Viagem)
 local S = {}
 
 local filtro = OverlapParams.new()
@@ -50,7 +51,7 @@ function S.carro(x, z) return { x = x, z = z, hx = 8, hz = 8, rx = 1, rz = 0, r 
 function S.passa(lado, s, novos)
 	local l = S.perto(lado, s - 170, s + 130)
 	for _, a in ipairs(novos) do table.insert(l, a) end
-	return Caminho.passa({ lado = lado, s0 = s - 160, s1 = math.min(Rota.FIM + 20, s + 120), solidos = l })
+	return Caminho.passa({ lado = lado, s0 = s - 160, s1 = math.min(Viagem.fim() + 20, s + 120), solidos = l })
 end
 
 return S

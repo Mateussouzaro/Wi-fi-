@@ -5,7 +5,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
-local Rota = require(Shared:WaitForChild("Rota"))
+local Viagem = require(Shared:WaitForChild("Viagem"))
 local Dados = require(Shared:WaitForChild("OnibusDados"))
 local N = require(script.Parent:WaitForChild("Nucleo"))
 local S = require(script.Parent:WaitForChild("Estilo"))
@@ -50,7 +50,7 @@ local prog, pertoS = 0, 0
 local flash = 0
 local ar, cc, nuvens
 local function pintar(dt)
-	local alvo = math.clamp(N.bus("S", 0) / Rota.FIM, 0, 1)
+	local alvo = math.clamp(N.bus("S", 0) / Viagem.fim(), 0, 1)
 	prog = prog + (alvo - prog) * math.min(1, dt * (math.abs(alvo - prog) > 0.3 and 3 or 0.35))
 	local p = N.T.ativa and math.clamp(1 - (N.T.dist - 260) / 900, 0, 1) or 0
 	pertoS = pertoS + (p - pertoS) * math.min(1, dt * 0.8)
@@ -161,7 +161,7 @@ end
 
 --- Quanto chove agora (0..1): começa fraco, aperta com a estrada e perto dele; sempre em ondas.
 local function quantaChuva(agora)
-	local s = N.bus("S", 0) / Rota.FIM
+	local s = N.bus("S", 0) / Viagem.fim()
 	local onda = math.noise(agora * 0.045, 5.5, 0) * 0.28
 	return math.clamp(0.16 + s * 0.62 + pertoS * 0.35 + onda, 0.05, 1)
 end

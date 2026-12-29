@@ -5,12 +5,12 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Dados = require(Shared:WaitForChild("LuzesDados"))
+local LUGARES = require(Shared:WaitForChild("Regioes")).LUGARES
 local N = require(script.Parent:WaitForChild("Nucleo"))
 local P = require(script.Parent:WaitForChild("Pecas"))
 
 L.QUANTAS = { 4, 8, 14 }
 L.ALCANCE = 150
-local LUGARES = { posto = true, mercado = true, oficina = true, rodoviaria = true }
 -- como cada lâmpada ilumina: alcance, força, cor, feixe para baixo
 local TIPO = {
 	LuzPoste = { r = 46, b = 2.6, cor = Color3.fromRGB(255, 204, 138), feixe = 118 },

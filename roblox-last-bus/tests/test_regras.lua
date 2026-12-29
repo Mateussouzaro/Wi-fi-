@@ -3,6 +3,7 @@ dofile("tests/comum.lua")
 local C, Rota, F, T = require(SHARED.Config), require(SHARED.Rota), require(SHARED.OnibusFisica), require(SHARED.TempestadeRegra)
 local S, I, P, D = require(SHARED.SobrevivenciaRegra), require(SHARED.ItensDados), require(SHARED.Profissoes), require(SHARED.OnibusDados)
 local R, Tit, Kit = require(SHARED.PartidaRegra), require(SHARED.Titulos), require(SHARED.KitDados)
+local Regioes, Viagem = require(SHARED.Regioes), require(SHARED.Viagem)
 local B = C.ONIBUS
 
 -- experiência
@@ -64,10 +65,11 @@ check(F.limites({ saudeMotor = 10 }, B) >= 30, "motor ruim ainda leva até a par
 check(F.acelera({ acel = 1, marcha = "N", ligado = true }, 0, vmax, forca, B) == 0, "ponto morto não puxa")
 check(F.acelera({ acel = 1, marcha = 1, ligado = false }, 0, vmax, forca, B) == 0, "motor desligado não puxa")
 check(F.batida(30, 28, B) == 0 and F.batida(50, 5, B) > 20, "freada não machuca, poste machuca")
-check(F.autonomiaKm(B.DIESEL_INICIAL, B) > 4.9 and F.autonomiaKm(B.DIESEL_INICIAL, B) < 9.5, "sai com diesel para chegar na parada e não no fim")
+local CURTA = C.VIAGENS.curta
+check(F.autonomiaKm(B.DIESEL_INICIAL, CURTA.LITROS_KM) > 4.9 and F.autonomiaKm(B.DIESEL_INICIAL, CURTA.LITROS_KM) < 9.5, "sai com diesel para chegar na parada e não no fim")
 
 -- tempestade
-local W = C.TORNADO
+local W = setmetatable({ VEL = CURTA.VEL, LONGE = CURTA.LONGE }, { __index = C.TORNADO })
 for _, fator in ipairs({ 0.92, 1, 1.05 }) do -- sozinho, grupo pequeno, ônibus cheio
 	local s, tempo, parada = W.INICIO, 0, nil
 	while not parada and tempo < 900 do
@@ -189,7 +191,8 @@ for i = 1, 12 do check(tt[i] and tt[i].frase ~= "" and not tt[i].frase:find("%%"
 
 -- objetivo em cada momento
 local function obj(m)
-	local r = { fase = "viagem", s = 300, lado = "A", separa = 800, parada = { ini = 1700, fim = 2110, s = 1870 }, fim = 3940, motorista = true, motor = true, estacionado = false, tombado = false, preso = false, diesel = 20, autonomia = 5,
+	local parada = Rota.paradas[1]
+	local r = { fase = "viagem", s = 300, lado = "A", n = 1, parada = parada, textos = Regioes.lugar(parada, m.lado), via = "SIGA A AVENIDA", escolha = Regioes.escolha(parada), opcoes = Regioes.opcoes(parada), fim = 3940, chegada = 10, motorista = true, motor = true, estacionado = false, tombado = false, preso = false, diesel = 20, autonomia = 5,
 		litros = 0, precisa = 20, galoes = { 0, 0 }, aBordo = 2, total = 2, portao = "aberto", KM = 400 }
 	for k, q in pairs(m) do r[k] = q end
 	return R.objetivo(r)
@@ -204,6 +207,16 @@ check(obj({ s = 1870, estacionado = true, litros = 20, aBordo = 1 })[1] == "TANQ
 check(obj({ s = 2600, litros = 20, autonomia = 9 })[1] == "FUJAM PARA O ABRIGO", "obj fuga")
 check(obj({ s = 2600, litros = 0, autonomia = 2 })[3] == "galao", "diesel não dá: aponta um galão")
 check(obj({ fase = "abrigo" })[3] == "alavanca", "obj portão")
+check(obj({ s = 1870, estacionado = true, litros = 20, aBordo = 2 })[1] == "PÉ NA ESTRADA", "tudo pronto e todos a bordo: PÉ NA ESTRADA")
+-- viagem longa: as paradas seguintes
+check(obj({ s = 2000, litros = 20, seguinte = 7000 })[2] == "Próxima parada no km 18", "saindo de uma parada: aponta a seguinte, não o abrigo")
+local longe = obj({ s = -3000, n = 2, autonomia = 30 })
+check(longe[1] == "PRÓXIMA PARADA: KM 5" and longe[2] == "Posto ou mercado. Diesel para 30 km", "a caminho da segunda parada: " .. longe[1] .. " / " .. longe[2])
+check(obj({ s = -3000, n = 2, autonomia = 3 })[3] == "galao", "não chega na próxima parada: aponta um galão")
+local tarefa = { texto = "ENCHAM O RADIADOR: 0 DE 3", sub = "O poço fica atrás do paiol", alvo = "tarefa" }
+check(obj({ s = 1870, estacionado = true, litros = 20, tarefa = tarefa })[1] == tarefa.texto, "a tarefa da região aparece quando o diesel já está pronto")
+check(obj({ s = 1870, estacionado = true, litros = 20, galoes = { 1, 0 }, tarefa = tarefa })[1] == tarefa.texto, "galão na mão com o tanque pronto não esconde a tarefa")
+check(obj({ s = 1500, litros = 20, tarefa = tarefa })[1] == "PAREM NO POSTO", "só com a tarefa por fazer a parada continua marcada")
 
 -- última chamada e fim
 check(R.chamada(false, 70, 1, false, W) == false and R.chamada(false, 58, 1, false, W) == true and R.chamada(false, 58, 0, false, W) == false, "chamada só perto e com gente fora")

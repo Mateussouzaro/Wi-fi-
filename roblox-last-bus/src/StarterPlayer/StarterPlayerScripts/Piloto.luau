@@ -5,7 +5,9 @@ local P = { escolha = nil, para = nil, chegou = nil, plano = nil, naMao = false 
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Regioes = require(Shared:WaitForChild("Regioes"))
 local Rota = require(Shared:WaitForChild("Rota"))
+local Viagem = require(Shared:WaitForChild("Viagem"))
 local Caminho = require(Shared:WaitForChild("Caminho"))
 local Solidos = require(Shared:WaitForChild("Solidos"))
 local N = require(script.Parent:WaitForChild("Nucleo"))
@@ -27,20 +29,14 @@ local chega = 0 -- quanto anda ao lado da linha, contra a rajada
 function P.automatica() return N.config.automatica == true end
 
 -- paradas ------------------------------------------------------------------------------------------------------------------------------
-local fixas = {}
---- Parada de serviço do braço: { s, desvio }
-local function servico(l)
-	if not fixas[l] then
-		local q = Rota.pontos(l == "B" and "mercado.Onibus1" or "posto.Onibus1")[1]
-		local s, d = Rota.projeta(q[1], q[3], l)
-		fixas[l] = { s, d }
-	end
-	return fixas[l]
-end
 --- O pátio da parada: ali se pode sair da pista (e na rodoviária, de onde se parte).
-local function largo(s) return s < 130 or math.abs(s - servico(lado)[1]) < 175 end
+local function largo(s)
+	if s < 130 then return true end
+	local q = Viagem.parada(s - 175)
+	return q ~= nil and math.abs(s - (Viagem.vaga(q, lado))) < 175
+end
 local function faixa(s) -- a mão certa; no túnel, o meio
-	if s > Rota.FIM - 150 then return 0, 0.3 end
+	if s > Viagem.fim() - 150 then return 0, 0.3 end
 	return Caminho.FAIXA, 0.04
 end
 
@@ -63,8 +59,11 @@ local function paradas(s)
 		if vontade[chave] ~= nil then quer = vontade[chave] end
 		table.insert(l, { chave = chave, tipo = tipo, s = ps, desvio = d, quer = quer })
 	end
-	local q = servico(lado)
-	poe("parada" .. lado, "parada", q[1], q[2], N.est("Litros", 0) < N.est("Precisa", 0))
+	local q, n = Viagem.parada(s)
+	if q then
+		local ps, d = Viagem.vaga(q, lado)
+		poe("parada" .. n .. lado, "parada", ps, d, N.est("Litros", 0) < N.est("Precisa", 0))
+	end
 	for _, plr in ipairs(Players:GetPlayers()) do
 		if plr ~= N.eu and plr:GetAttribute("Resgate") then
 			local _, h = N.corpo(plr)
@@ -78,7 +77,7 @@ local function paradas(s)
 			end
 		end
 	end
-	poe("tunel", "tunel", Rota.FIM + C.TUNEL, 0, true)
+	poe("tunel", "tunel", Viagem.fim() + C.TUNEL, 0, true)
 	table.sort(l, function(a, b) return a.s < b.s end)
 	return l
 end
@@ -111,7 +110,7 @@ local function calcular(emenda, d, inclina)
 		junta = math.floor((sAgora - plano.s0) / DS) + 2
 		if junta >= 1 and junta < plano.n then s0, o0, k0 = plano.s0 + junta * DS, plano.o[junta], plano.o[junta] - plano.o[junta - 1] else junta = nil end
 	end
-	local s1 = math.min(s0 + C.HORIZONTE, Rota.FIM + C.TUNEL + 24)
+	local s1 = math.min(s0 + C.HORIZONTE, Viagem.fim() + C.TUNEL + 24)
 	local marcas = {}
 	if P.para then marcas[1] = { P.para.s, P.para.desvio } end
 	conta = Caminho.comeca({ lado = lado, s0 = s0, o0 = o0, k0 = k0, s1 = s1, solidos = solidos(sAgora - 30, s1 + 24), paradas = marcas, faixa = faixa, largo = largo })
@@ -154,7 +153,7 @@ local function pensar(dt, d, inclina, re)
 		return calcular(plano.lado == lado and math.abs(foraAgora) < 3, d, inclina)
 	elseif (math.abs(foraAgora) > 4 or math.abs(erroAgora) > 0.55) and agora - desde > 0.6 then
 		return calcular(false, d, inclina)
-	elseif plano.s1 - sAgora < C.HORIZONTE_MIN and plano.s1 < Rota.FIM + C.TUNEL then
+	elseif plano.s1 - sAgora < C.HORIZONTE_MIN and plano.s1 < Viagem.fim() + C.TUNEL then
 		return calcular(true, d, inclina)
 	end
 	local pior = Caminho.confere(plano, solidos(sAgora - 30, plano.s1 + 24), math.max(1, math.floor((sAgora - plano.s0) / DS) + 1))
@@ -165,12 +164,14 @@ end
 -- escolhas de quem dirige: o lado na bifurcação, parar ou seguir ----------------------------------------------------------------------------
 local function escolhas(s, lista)
 	local nova
-	if s > C.RUMO_DE and s < Rota.SEPARA - C.RUMO_ATE then
-		nova = { tipo = "rumo", s = Rota.SEPARA, titulo = "NA BIFURCAÇÃO", a = { "posto", "POSTO", N.est("VotoA", 0) }, b = { "mercado", "MERCADO", N.est("VotoB", 0) }, sel = N.est("Rumo", "A") == "B" and "b" or "a" }
+	local q = Viagem.forquilha(s)
+	if q and s > math.max(C.RUMO_DE, q.separa - C.RUMO_LONGE) and s < q.separa - C.RUMO_ATE then
+		local a, b = Regioes.lugar(q, "A"), Regioes.lugar(q, "B")
+		nova = { tipo = "rumo", s = q.separa, titulo = "NA BIFURCAÇÃO", a = { a.icone, a.nome, N.est("VotoA", 0) }, b = { b.icone, b.nome, N.est("VotoB", 0) }, sel = N.est("Rumo", "A") == "B" and "b" or "a" }
 	else
 		for _, p in ipairs(lista) do
 			if p.tipo ~= "tunel" and p.s - s < C.PARADA_DE and p.s - s > (p.tipo == "parada" and C.PARADA_ATE or C.RESGATE_ATE) then
-				nova = { tipo = p.tipo, chave = p.chave, s = p.s, titulo = p.tipo == "resgate" and "RESGATE À FRENTE" or lado == "B" and "MERCADO À FRENTE" or "POSTO À FRENTE",
+				nova = { tipo = p.tipo, chave = p.chave, s = p.s, titulo = p.tipo == "resgate" and "RESGATE À FRENTE" or Regioes.lugar(Viagem.parada(s), lado).nome .. " À FRENTE",
 					a = { p.tipo == "resgate" and "ajuda" or "freio", "PARAR" }, b = { "seta", "SEGUIR" }, sel = p.quer and "a" or "b" }
 				break
 			end
@@ -193,8 +194,10 @@ end
 local function acharLado(x, z, s)
 	local _, l = Rota.onde(x, z)
 	if l ~= "T" then return l end
-	if s < Rota.SEPARA - C.RUMO_ATE then return N.est("Rumo", "A") == "B" and "B" or "A" end
-	if s < Rota.JUNTA and s < Rota.SEPARA + 400 and not plano then -- assumiu o volante bem no meio da divisão
+	local q = Viagem.forquilha(s)
+	if not q then return lado end
+	if s < q.separa - C.RUMO_ATE then return N.est("Rumo", "A") == "B" and "B" or "A" end
+	if s < q.junta and s < q.separa + 400 and not plano then -- assumiu o volante bem no meio da divisão
 		local _, da = Rota.projeta(x, z, "A")
 		local _, db = Rota.projeta(x, z, "B")
 		return math.abs(da - Caminho.FAIXA) <= math.abs(db - Caminho.FAIXA) and "A" or "B"

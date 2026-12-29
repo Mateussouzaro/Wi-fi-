@@ -6,9 +6,10 @@ local Config = require(Shared.Config)
 local Relogio = require(script.Parent.Relogio)
 local Regra = require(Shared.TempestadeRegra)
 local Rota = require(Shared.Rota)
+local Viagem = require(Shared.Viagem)
 local Onibus = require(script.Parent.Onibus)
 local J = require(script.Parent.Jogadores)
-local T = Config.TORNADO
+local T = setmetatable({}, { __index = Config.TORNADO }) -- mais VEL e LONGE do destino desta partida
 local X = {}
 
 X.s, X.v, X.ativa, X.lado = T.INICIO, 0, false, "A"
@@ -26,6 +27,15 @@ function X.comeca()
 	estado = RS:WaitForChild("Estado")
 	X.s, X.v, X.ativa, X.lado, X.t0, X.log, X.marcos = T.INICIO, 0, false, "A", nil, {}, {}
 	publicado, abrigados = -99, false
+	T.VEL, T.LONGE = Viagem.cfg().VEL, Viagem.cfg().LONGE
+	X.trava = nil
+	X.nomes = { { "rodoviaria", 0 }, { "abrigo", Viagem.fim() - 60 } }
+	for i, q in ipairs(Rota.paradas) do
+		if q.s < Viagem.fim() then
+			table.insert(X.nomes, { "parada" .. i, q.s })
+			if q.separa then table.insert(X.nomes, { "bifurcacao" .. i, math.floor(q.separa) - 38 }) end
+		end
+	end
 	att("Ativa", false)
 	X.publica(0)
 end
@@ -52,6 +62,9 @@ end
 --- O portão do abrigo fechou: lá dentro nada alcança.
 function X.protege() abrigados = true end
 
+--- Um portão fechado atrás do ônibus segura o Devorador em `s` por `dur` segundos.
+function X.segura(s, dur) X.trava = { s = s, ate = Relogio.agora() + dur } end
+
 --- Centro do funil no chão, no mundo.
 function X.centro(s)
 	local x, z = Rota.ponto(s or X.s, X.lado)
@@ -70,11 +83,15 @@ function X.eta(s) return X.ativa and Regra.eta(X.s, math.max(X.v, 1), s, T) or m
 function X.passo(dt, agora)
 	if not X.ativa then return end
 	local e = Onibus.e
-	local antes = X.v
+	local antes, veio = X.v, X.s
 	X.s, X.v = Regra.passo(X.s, dt, not abrigados and e.s or nil, T, Config.KM, X.fator)
-	if X.s < Rota.SEPARA then X.lado = e.lado end -- escolhe o braço que o ônibus escolheu
+	if X.trava then
+		if agora > X.trava.ate then X.trava = nil elseif veio <= X.trava.s and X.s > X.trava.s then X.s, X.v = X.trava.s, 0 end
+	end
+	local q, dele = Rota.forquilha(X.s)
+	if q and X.s < q.separa then X.lado = e.rumos[dele] or "T" end -- em cada bifurcação ele segue o braço que o ônibus escolheu
 	if math.abs(antes - X.v) > 0.2 or agora - publicado >= 1 then X.publica(agora) end
-	for _, m in ipairs({ { "rodoviaria", 0 }, { "bifurcacao", 800 }, { "parada", 1870 }, { "abrigo", 3940 } }) do
+	for _, m in ipairs(X.nomes) do
 		if X.s >= m[2] and not X.marcos[m[1]] then
 			X.marcos[m[1]] = true
 			table.insert(X.log, { m[1], math.floor((agora - (X.t0 or agora)) * 10) / 10 })

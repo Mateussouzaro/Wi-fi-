@@ -6,6 +6,7 @@ local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Relogio = require(script.Parent.Relogio)
 local Rota = require(Shared.Rota)
+local Viagem = require(Shared.Viagem)
 local maiusculo = require(Shared.Textos).maiusculo
 local Onibus = require(script.Parent.Onibus)
 local J = require(script.Parent.Jogadores)
@@ -23,17 +24,19 @@ local function pontos()
 	X.lista = {}
 	for _, p in ipairs(Rota.pontosCom("sinal_resgate.Espera")) do
 		local s, lado = Rota.onde(p[2], p[4])
-		table.insert(X.lista, { s = s, lado = lado, cf = CFrame.new(p[2], p[3], p[4]) * CFrame.Angles(0, math.rad(p[5]), 0) })
+		table.insert(X.lista, { s = s, lado = lado, f = select(2, Rota.forquilha(s)), cf = CFrame.new(p[2], p[3], p[4]) * CFrame.Angles(0, math.rad(p[5]), 0) })
 	end
 	table.sort(X.lista, function(a, b) return a.s < b.s end)
 	return X.lista
 end
 X.pontos = pontos
 
---- Próximo ponto à frente do ônibus (no braço dele) e longe do Devorador. nil = nenhum (espera no portão do abrigo)
+--- Próximo ponto à frente do ônibus e longe do Devorador. lado = braço em que ele já está ("T" = ainda não escolheu: só servem os da pista
+--- única). nil = nenhum (espera no portão do abrigo)
 function X.proximo(sOnibus, lado, sTornado)
+	local _, f = Rota.forquilha(sOnibus)
 	for _, p in ipairs(pontos()) do
-		if p.s > sOnibus + 220 and p.s > sTornado + 450 and (p.lado == "T" or p.lado == lado) then return p end
+		if p.s > sOnibus + 220 and p.s > sTornado + 450 and p.s < Viagem.fim() and (p.lado == "T" or p.f == f and p.lado == lado) then return p end
 	end
 	return nil
 end
@@ -105,7 +108,7 @@ function X.passo(agora)
 			end
 		elseif j.perdido then
 			if agora - (j.perdidoEm or agora) >= Config.RESGATE.ESPERA then
-				local p = X.proximo(e.s, e.lado, sT)
+				local p = X.proximo(e.s, Onibus.braco(), sT)
 				if p then
 					if J.poeResgate(j, p.cf) then
 						j.pontoResgate = p
@@ -119,8 +122,8 @@ function X.passo(agora)
 		elseif j.resgate and not j.bp and j.pontoResgate then
 			-- o ônibus passou direto ou a tempestade chegou: volta para o rádio
 			local p = j.pontoResgate
-			if p.lado ~= "T" and p.lado ~= e.lado and e.s < p.s - 260 then -- o grupo pegou o outro braço da estrada: o sinal é do lado de lá
-				local q = X.proximo(e.s, e.lado, sT)
+			if p.lado ~= "T" and p.lado ~= Onibus.braco() and e.s < p.s - 260 then -- o grupo pegou o outro braço da estrada: o sinal é do lado de lá
+				local q = X.proximo(e.s, Onibus.braco(), sT)
 				if q and J.poeResgate(j, q.cf) then
 					j.pontoResgate = q
 					p = q

@@ -33,16 +33,16 @@ I.BUSCA = {
 	pallet_caixas = { "ABRIR AS CAIXAS", { 0, 3, -2.8 } }, estante_pecas = { "PROCURAR PEÇAS", { 0, 3, -1.8 } }, maquina_lanche = { "SACUDIR A MÁQUINA", { 0, 3, -2.2 } },
 }
 
--- o que nasce em cada lugar. fixo = garantido (nunca falta o mínimo); sorteio = pesos por vaga livre; extra = por jogador acima de 2
+-- o que nasce em cada lugar. fixo = garantido (nunca falta o mínimo); sorteio = pesos por vaga livre; porGente = mais água e comida por jogador acima de 2
 I.LUGARES = {
 	rodoviaria = { fixo = { "agua", "comida", "atadura", "lanterna" }, vagas = 3, pesos = { agua = 3, comida = 3, sucata = 2, sinalizador = 1 } },
 	posto = {
 		fixo = { "agua", "comida", "sucata", "correia", "pneu" },
-		vagas = 5, pesos = { agua = 4, comida = 3, coxinha = 2, sucata = 3, sinalizador = 1, atadura = 2, bateria = 1 },
+		porGente = true, vagas = 5, pesos = { agua = 4, comida = 3, coxinha = 2, sucata = 3, sinalizador = 1, atadura = 2, bateria = 1 },
 	},
 	mercado = {
 		fixo = { "agua", "agua", "comida", "comida", "remedio", "atadura" },
-		vagas = 9, pesos = { agua = 5, comida = 5, coxinha = 2, remedio = 1, atadura = 2, sinalizador = 1, lanterna = 1 },
+		porGente = true, vagas = 9, pesos = { agua = 5, comida = 5, coxinha = 2, remedio = 1, atadura = 2, sinalizador = 1, lanterna = 1 },
 	},
 	oficina = { fixo = { "galao", "galao", "correia", "ferramenta", "sucata", "pneu" }, vagas = 3, pesos = { sucata = 4, correia = 1, bateria = 2, galao = 1 } },
 }
@@ -71,7 +71,7 @@ function I.sorteia(lugar, nJogadores, sorte)
 			end
 		end
 	end
-	if lugar == "posto" or lugar == "mercado" then
+	if L.porGente then
 		for i = 3, nJogadores do table.insert(r, I.EXTRA_POR_JOGADOR[(i % #I.EXTRA_POR_JOGADOR) + 1]) end
 	end
 	return r

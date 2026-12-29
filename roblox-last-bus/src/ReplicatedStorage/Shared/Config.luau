@@ -7,14 +7,25 @@ C.SUBTITULO = "Abasteça. Sobreviva. Não deixe ninguém para trás."
 C.KM = 400
 C.MAX_JOGADORES = 12
 
+-- destinos --------------------------------------------------------------------------------------------------------------
+-- curta = treino até o abrigo provisório do km 10; longa = a viagem inteira. VEL: velocidade do Devorador pela posição DELE (km);
+-- LONGE: mais longe que isto do ônibus ele aperta o passo, para não sair do horizonte
+C.VIAGENS = {
+	curta = { ABRIGO = "abrigo", LITROS_KM = 4, DESGASTE_KM = 6.5, LONGE = 1900, VEL = { { km = -99, v = 14 }, { km = 5, v = 16.5 }, { km = 8, v = 20 } } },
+	longa = { ABRIGO = "refugio", LITROS_KM = 2, DESGASTE_KM = 1.6, LONGE = 3000, VEL = { { km = -99, v = 14 }, { km = 5, v = 16.5 }, { km = 8, v = 20 }, { km = 12, v = 21 }, { km = 25, v = 22 },
+		{ km = 40, v = 23 }, { km = 55, v = 24 }, { km = 70, v = 25 }, { km = 85, v = 26 }, { km = 95, v = 28 } } },
+}
+
 -- partida -------------------------------------------------------------------------------------------------------------
 C.PARTIDA = {
 	SIRENE_SOZINHA = 120, -- na rodoviária, o tornado começa a andar sozinho depois deste tempo com gente no lugar
 	FIM_TELA = 28, -- resultado na tela antes de voltar para a rodoviária sozinho
 	PARADO_SAIU = 45, -- motorista sem mexer em nada (e o ônibus parado fora de parada) perde o volante
 	GALAO_PERTO = 420, -- sem diesel na estrada: galão mais longe que isto não conta, aparece outro na beira da pista
-	OBJETIVO_DIESEL = 20, -- litros que a parada pede
-	CHEGADA_KM = 10,
+	DESTINO = "curta", -- viagem marcada quando o servidor abre
+	OBJETIVO_DIESEL = 20, -- litros que a primeira parada pede
+	DIESEL_FOLGA = 1.15, DIESEL_RESERVA = 3, -- as outras pedem o que falta para chegar à seguinte, com esta folga
+	PORTAO_SEGURA = 45, -- segundos que o portão do túnel do km 10 segura o Devorador
 	PORTAO_SEGUNDOS = 7,
 	PORTAO_AUTOMATICO = 14, -- com todo mundo dentro, fecha sozinho depois disto
 }
@@ -43,7 +54,6 @@ C.ONIBUS = {
 	-- diesel
 	TANQUE = 100,
 	DIESEL_INICIAL = 22,
-	LITROS_KM = 4, -- cada quilômetro do jogo
 	LITROS_PARADO = 0.018, -- por segundo com o motor ligado
 	GALAO = 20,
 	-- estado das peças: 100 = perfeito, 0 = quebrado
@@ -59,7 +69,6 @@ C.ONIBUS = {
 	CAPOTA_BATIDA = 38, -- perda de velocidade numa batida só que pode tombar o ônibus
 	CAPOTA_CHANCE = 0.4,
 	DESVIRAR = 14, -- segundos-pessoa de empurrão para desvirar
-	DESGASTE_KM = 6.5, -- saúde do motor por quilômetro
 	MOTOR_INICIAL = 72,
 	PNEU_INICIAL = 85,
 	BATERIA_INICIAL = 80,
@@ -85,7 +94,7 @@ C.PILOTO = {
 	PRESO_S = 1.2, -- com o pé embaixo e sem sair do lugar: dá ré sozinho até ter espaço
 	ESTACIONOU = 45, -- parou com o freio de mão a menos disto do lugar marcado: vale como parada feita
 	GENTE_V = 5, GENTE_PARA = 32, GENTE_ATE = 170, -- gente a pé na frente: até GENTE_PARA studs do centro do ônibus já se está a GENTE_V
-	RUMO_DE = 90, RUMO_ATE = 34, -- a escolha da bifurcação aparece depois de sair da rodoviária e fecha um pouco antes da divisão
+	RUMO_DE = 90, RUMO_LONGE = 1100, RUMO_ATE = 34, -- a escolha da bifurcação aparece depois de sair da rodoviária (nas outras, a esta distância) e fecha um pouco antes da divisão
 	PARADA_DE = 640, PARADA_ATE = 150, RESGATE_ATE = 95, -- parar ou seguir: de quanto até quanto antes do lugar
 	RAJADA_V = 26, RAJADA_FAIXA = 42, RAJADA_MIN = 0.22, -- em pista livre, acima desta velocidade o vento de lado vence parte do volante automático
 	RAJADA_LIVRE = 14, RAJADA_JUSTO = 7, RAJADA_APERTO_V = 36, RAJADA_CHEGA = 2.2, RAJADA_SAI = 2.5, -- com menos espaço que isto do lado para onde o vento empurra, ele segura firme, chega para o
@@ -95,9 +104,7 @@ C.PILOTO = {
 -- O Devorador ---------------------------------------------------------------------------------------------------------
 C.TORNADO = {
 	INICIO = -1500, -- studs atrás do marco zero
-	VEL = { { km = -99, v = 14 }, { km = 5, v = 16.5 }, { km = 8, v = 20 } }, -- velocidade pela posição DELE
-	LONGE = 1900, -- mais longe que isto do ônibus ele acelera para não sair do horizonte
-	LONGE_FATOR = 1.7,
+	LONGE_FATOR = 1.7, -- quanto aperta o passo quando fica longe demais (Config.VIAGENS: VEL e LONGE)
 	RONDA = 12, -- quanto passa do ônibus antes de parar em cima dele
 	RAIO_NUCLEO = 62, -- dentro disto ninguém fica de pé
 	RAIO_VENTO = 340, -- começa a empurrar gente

@@ -8,6 +8,7 @@ local Dados = require(Shared.OnibusDados)
 local Fisica = require(Shared.OnibusFisica)
 local Controle = require(Shared.OnibusControle)
 local Rota = require(Shared.Rota)
+local Viagem = require(Shared.Viagem)
 local Itens = require(Shared.ItensDados)
 local OnibusModelo = require(script.Parent.OnibusModelo)
 local B = Config.ONIBUS
@@ -58,7 +59,7 @@ function O.novo(cf, pai)
 	O.chassi = O.modelo.PrimaryPart
 	e = { diesel = B.DIESEL_INICIAL, saudeMotor = B.MOTOR_INICIAL, bateria = B.BATERIA_INICIAL, casco = 100, temp = 30, agua = B.AGUA_INICIAL,
 		pneus = { FE = B.PNEU_INICIAL, FD = B.PNEU_INICIAL, TE = B.PNEU_INICIAL, TD = B.PNEU_INICIAL }, curativos = B.CURATIVOS_INICIAL,
-		v = 0, km = 0, s = 0, lado = "T", desvio = 0, estoque = {}, cargas = {}, buzina = -9, parado = 0, presoDesde = nil, maiorS = 0, avisou = {} }
+		v = 0, km = 0, s = 0, lado = "T", desvio = 0, estoque = {}, cargas = {}, buzina = -9, parado = 0, presoDesde = nil, maiorS = 0, avisou = {}, rumos = {} }
 	O.e = e
 	e.bom = { cf = O.chassi.CFrame, t = Relogio.agora() }
 	for _, k in ipairs({ "Motor", "PortaF", "PortaT", "Farol", "Limpador", "LuzInterna", "Manual" }) do att(k, false) end
@@ -81,6 +82,11 @@ end
 function O.cf() return O.chassi.CFrame * CFrame.new(0, -Dados.CENTRO_Y, 0) end
 function O.posicao() return O.chassi.Position end
 function O.velocidade() return e.v end
+--- Braço que o ônibus já tomou na bifurcação em que está: "A", "B" ou "T" (ainda não escolheu, ou não há bifurcação).
+function O.braco()
+	local _, f = Rota.forquilha(e.s)
+	return f and e.rumos[f] or "T"
+end
 function O.estacionado() return ultimo.Freio == true and math.abs(e.v) < 1 end
 
 --- Ponto do mundo -> local do ônibus.
@@ -170,7 +176,7 @@ function O.abastece(litros)
 	O.publica()
 	return e.diesel - antes
 end
-function O.autonomia() return Fisica.autonomiaKm(e.diesel, B, e.especialista and 0.88 or 1) end
+function O.autonomia() return Fisica.autonomiaKm(e.diesel, Viagem.cfg().LITROS_KM, e.especialista and 0.88 or 1) end
 
 function O.dano(q, onde)
 	if q <= 0 then return end
@@ -380,7 +386,11 @@ function O.passo(dt, agora, ctx)
 	e.v = v
 	local s, lado, desvio, rumo = Rota.onde(c.Position.X, c.Position.Z)
 	e.s, e.desvio, e.rumo = s, desvio, rumo
-	if lado ~= "T" and math.abs(desvio) < 200 then e.lado = lado end
+	if lado ~= "T" and math.abs(desvio) < 200 then
+		e.lado = lado
+		local _, f = Rota.forquilha(s)
+		if f then e.rumos[f] = lado end -- por onde passou em cada bifurcação
+	end
 	e.maiorS = math.max(e.maiorS, s)
 	att("S", math.floor(s))
 	att("Lado", e.lado)
@@ -389,9 +399,9 @@ function O.passo(dt, agora, ctx)
 	local andou = math.abs(v) * dt
 	e.km = e.km + andou / Config.KM
 	if ultimo.Motor then
-		local fator = (e.especialista and 0.88 or 1) * (ctx and ctx.solo and 0.9 or 1)
-		e.diesel = math.max(0, e.diesel - (andou / Config.KM * B.LITROS_KM * fator + B.LITROS_PARADO * dt))
-		e.saudeMotor = math.max(0, e.saudeMotor - andou / Config.KM * B.DESGASTE_KM)
+		local fator, vg = (e.especialista and 0.88 or 1) * (ctx and ctx.solo and 0.9 or 1), Viagem.cfg()
+		e.diesel = math.max(0, e.diesel - (andou / Config.KM * vg.LITROS_KM * fator + B.LITROS_PARADO * dt))
+		e.saudeMotor = math.max(0, e.saudeMotor - andou / Config.KM * vg.DESGASTE_KM)
 		e.bateria = math.min(100, e.bateria + 0.12 * dt)
 		local alvo = B.TEMP_NORMAL + (e.saudeMotor <= 25 and 34 or 0) + math.abs(v) / B.VMAX * 9
 		e.temp = e.temp + (alvo - e.temp) * math.min(1, dt * 0.05)

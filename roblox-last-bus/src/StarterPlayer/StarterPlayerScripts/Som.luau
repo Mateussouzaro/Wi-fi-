@@ -382,7 +382,7 @@ end
 -- máquinas ligadas no cenário (gerador do posto) --------------------------------------------------------------------------------------
 local function maquinas()
 	local pos = N.est("GeradorPos")
-	Som.camada("gerador", pos and N.est("Luz_posto") == true and 1 or 0, { entra = 1.5, sai = 1, vel = 0.62, pos = pos })
+	Som.camada("gerador", pos and 1 or 0, { entra = 1.5, sai = 1, vel = 0.62, pos = pos })
 end
 
 --- O rádio fala: chiado por baixo, música mais baixa. -> alça, segundos

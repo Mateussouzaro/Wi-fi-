@@ -212,6 +212,15 @@ Onibus.freioDeMao(false)
 E.toque.acel = true ANDAR(0.6)
 check(Pil.escolha ~= nil and Pil.escolha.sel == "a", "zerado para a viagem nova: volta a parar")
 E.toque.acel = false
+
+-- dar ré até a parada que já ficou para trás não apaga o diesel que o grupo pôs no tanque
+poe(1870, "A") ANDAR(0.3)
+Lugares.aoAbastecer(nil, 20) ANDAR(0.3) -- o que a bomba e o bocal avisam
+check(EST("Litros") == 20 and EST("Precisa") == 20, "abasteceu na primeira parada: " .. EST("Litros") .. " de " .. EST("Precisa"))
+poe(2300, "A") ANDAR(0.3)
+poe(1900, "A") ANDAR(0.3)
+check(EST("Litros") == 20 and EST("Precisa") == 20, "voltou de ré: a conta continua " .. EST("Litros") .. " de " .. EST("Precisa"))
+E.toque.acel = false
 local l = {}
 for k, e in pairs(diag.falhas) do table.insert(l, k .. ": " .. tostring(e):sub(1, 300)) end
 check(#l == 0 and #ERRORS == 0, "nenhuma falha no aparelho nem no servidor " .. table.concat(l, " | ") .. table.concat(ERRORS, " | "):sub(1, 300))

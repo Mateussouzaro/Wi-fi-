@@ -6,6 +6,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Textos = require(Shared:WaitForChild("Textos"))
 local Rota = require(Shared:WaitForChild("Rota"))
+local Viagem = require(Shared:WaitForChild("Viagem"))
 local Itens = require(Shared:WaitForChild("ItensDados"))
 local Profissoes = require(Shared:WaitForChild("Profissoes"))
 local pasta = script.Parent
@@ -191,8 +192,8 @@ function TRATA.ficou(ev)
 	E.radio("ficou", 4)
 end
 function TRATA.tunel() E.radio("tunel", 5) end
-function TRATA.portao()
-	local q = Rota.pontos("abrigo.Portao1")[1]
+function TRATA.portao(ev)
+	local q = Rota.pontos((ev.lugar or Viagem.abrigo()) .. ".Portao1")[1]
 	Som.tocar("alavanca", { pos = V3(q[1], 5, q[3]) })
 	Som.tocar("portao", { pos = V3(q[1], 10, q[3]), dur = Config.PARTIDA.PORTAO_SEGUNDOS + 0.4, sempre = true, minimo = 40 })
 	Cam.tremer(0.5)
@@ -314,9 +315,10 @@ local function viagem(agora)
 	if N.fase() ~= "viagem" then return end
 	local s, faixa = N.bus("S", 0), N.T.faixa
 	if s > 150 and s < 700 then E.radio("partiu", 3) end
-	if s > Rota.SEPARA - 330 and s < Rota.SEPARA then E.radio("bifurcacao", 3) end
+	local q, n = Viagem.parada(s)
+	if n == 1 and s > q.separa - 330 and s < q.separa then E.radio("bifurcacao", 3) end
 	-- parado na parada: o rádio cutuca depois de um tempo
-	local parado = math.abs(N.bus("Vel", 0) or 0) < 1 and s > Rota.PARADA.ini and s < Rota.PARADA.fim
+	local parado = math.abs(N.bus("Vel", 0) or 0) < 1 and q ~= nil and s > q.ini and s < q.fim
 	if parado then
 		paradoDesde = paradoDesde or agora
 		if agora - paradoDesde > 14 then E.radio("parou", 2) end

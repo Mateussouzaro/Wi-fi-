@@ -12,6 +12,19 @@ local pior = 0
 for _, a in ipairs(fechado) do if a.p.Name ~= "Limite" then pior = math.max(pior, math.abs(a.z) + math.min(a.hx, a.hz)) end end
 check(pior < Mapa.LIMITE - 4, "a parede invisível fica depois de tudo que existe (" .. math.floor(pior) .. ")") -- já cortou a oficina ao meio
 
+-- a parede invisível acompanha a estrada inteira (uma peça da Roblox vai até 2048 studs: a parede de 5200 parava no km 7)
+local furos = {}
+for x = -380, 4090, 30 do
+	for _, l in ipairs({ -1, 1 }) do
+		local tem = false
+		for _, p in ipairs(Mapa.pasta().Chao:GetChildren()) do
+			if p.Name == "Limite" and math.abs(x - p.Position.X) <= p.Size.X / 2 and math.abs(l * Mapa.LIMITE - p.Position.Z) <= p.Size.Z / 2 then tem = true break end
+		end
+		if not tem then table.insert(furos, x * l) end
+	end
+end
+check(#furos == 0, "parede invisível dos dois lados da estrada inteira; furos em " .. table.concat(furos, " "):sub(1, 90))
+
 local function saida(marca) -- onde se pisa ao descer pela porta da frente com o ônibus no lugar marcado
 	local q = Rota.pontos(marca)[1]
 	local p = CFrame.new(q[1], 0, q[3]) * CFrame.Angles(0, math.rad(q[4]), 0) * Vector3.new(9.2, 0, -18.4)

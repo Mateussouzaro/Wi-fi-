@@ -98,6 +98,6 @@ function F.batida(vAntes, vDepois, B)
 end
 
 --- "Diesel para 8 km"
-function F.autonomiaKm(diesel, B, fator) return math.max(0, diesel or 0) / (B.LITROS_KM * (fator or 1)) end
+function F.autonomiaKm(diesel, litrosKm, fator) return math.max(0, diesel or 0) / (litrosKm * (fator or 1)) end
 
 return F

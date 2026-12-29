@@ -439,6 +439,7 @@ meta.__newindex = function(o, k, v)
 		return
 	end
 	if k == "Size" and BASEPART[raw.ClassName] and (type(v) ~= "table" or not v.__v3) then error(k .. " must be a Vector3", 2) end
+	if k == "Size" and BASEPART[raw.ClassName] and (v.X > 2048 or v.Y > 2048 or v.Z > 2048) then v = Vector3.new(math.min(v.X, 2048), math.min(v.Y, 2048), math.min(v.Z, 2048)) end -- a Roblox corta em silêncio
 	if ((k == "Color" and BASEPART[raw.ClassName]) or k == "BackgroundColor3" or k == "TextColor3") and (type(v) ~= "table" or v.R == nil) then error(k .. " must be a Color3", 2) end
 	local antes = raw[k]
 	raw[k] = v

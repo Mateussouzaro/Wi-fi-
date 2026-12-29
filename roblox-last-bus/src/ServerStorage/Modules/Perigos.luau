@@ -5,6 +5,7 @@ local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Relogio = require(script.Parent.Relogio)
 local Rota = require(Shared.Rota)
+local Viagem = require(Shared.Viagem)
 local Kit = require(script.Parent.Kit)
 local Mapa = require(script.Parent.Mapa)
 local Solidos = require(Shared.Solidos)
@@ -159,7 +160,7 @@ function AGE.carro(p, em)
 	local base, s, r, px, pz, cai = e.s + 270 + math.max(0, e.v) * em, nil, 0, 0, 0, p.lado
 	for k = 0, 5 do -- procura um lugar que não feche a estrada: de um lado, do outro, e um pouco mais à frente
 		cai = k % 2 == 0 and p.lado or -p.lado
-		local ps = math.min(Rota.FIM - 260, base + math.floor(k / 2) * 45)
+		local ps = math.min(Viagem.fim() - 260, base + math.floor(k / 2) * 45)
 		local x, z, rumo = Rota.ponto(ps, e.lado)
 		r = math.rad(rumo)
 		px, pz = x - math.sin(r) * 13 * cai, z + math.cos(r) * 13 * cai -- lateral para a direita = (-sen, cos)

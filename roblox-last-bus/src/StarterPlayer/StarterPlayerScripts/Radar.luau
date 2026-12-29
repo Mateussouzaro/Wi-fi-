@@ -5,24 +5,45 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Icones = require(Shared:WaitForChild("Icones"))
 local Config = require(Shared:WaitForChild("Config"))
+local Rota = require(Shared:WaitForChild("Rota"))
+local Viagem = require(Shared:WaitForChild("Viagem"))
 local N = require(script.Parent:WaitForChild("Nucleo"))
 local S = require(script.Parent:WaitForChild("Estilo"))
 local C, novo = S.C, S.novo
-local M = Icones._mapa -- { escala, x0, x1, z0, largura, altura }
+local M = Icones._mapa -- { escala, x0, z0, largura, altura, n }: ladrilhos em fila, dois por imagem (coluna da esquerda e da direita)
 
---- Mundo (X, Z) -> ponto do mapa inteiro, em pixels da imagem
-function R.ponto(x, z) return (z - M.z0) * M.escala, (M.x1 - x) * M.escala end
+--- Mundo (X, Z) -> ponto do mapa inteiro, em pixels; a estrada sobe, então y vai ficando negativo
+function R.ponto(x, z) return (z - M.z0) * M.escala, (M.x0 - x) * M.escala end
 
---- Cria um mapa dentro de `pai`. o = { larg, alt, studs (largura mostrada em studs), segue = false para mostrar um trecho fixo, icones } -> { base, passo() }
+--- x em que a estrada desta viagem acaba.
+local ate, fim = nil, 0
+local function fimX()
+	if ate ~= Viagem.fim() then
+		ate = Viagem.fim()
+		fim = Rota.ponto(ate, "A") + 130
+	end
+	return fim
+end
+
+--- Cria um mapa dentro de `pai`. o = { larg, alt, studs (largura mostrada em studs), segue = false para mostrar um trecho fixo, tom (cor do
+--- desenho), eu, ancora } -> { base, passo(), foco(x, z) }
 function R.novo(pai, props, o)
 	local base = novo("Frame", pai, { Name = "Radar", BackgroundColor3 = Color3.fromRGB(34, 44, 40), ClipsDescendants = true })
 	for k, v in pairs(props) do base[k] = v end
 	local W, H = o.larg, o.alt
 	local k = W / (o.studs * M.escala) -- unidades de tela por pixel do mapa
 	local alca = { base = base, k = k, marcas = {} }
-	local meio = M.altura / 2
-	local baixo = novo("ImageLabel", base, { Name = "MapaA", Image = S.imagem("minimapa"), ImageRectOffset = Vector2.new(0, 0), ImageRectSize = Vector2.new(M.largura, meio), Size = UDim2.fromOffset(M.largura * k, meio * k) })
-	local cima = novo("ImageLabel", base, { Name = "MapaB", Image = S.imagem("minimapa"), ImageRectOffset = Vector2.new(M.largura, 0), ImageRectSize = Vector2.new(M.largura, meio), Size = UDim2.fromOffset(M.largura * k, meio * k) })
+	-- só os ladrilhos à vista existem: cada pedaço da estrada baixa a imagem dele quando se chega perto
+	local ladrilhos = {}
+	local function ladrilho(i)
+		local f = ladrilhos[i]
+		if not f then
+			local par = math.floor(i / 2)
+			f = novo("ImageLabel", base, { Name = "Mapa" .. i, Image = S.imagem("minimapa" .. (par > 0 and par + 1 or "")), ImageRectOffset = Vector2.new(i % 2 * M.largura, 0), ImageRectSize = Vector2.new(M.largura, M.altura), Size = UDim2.fromOffset(M.largura * k, M.altura * k), ImageColor3 = o.tom or C.branco })
+			ladrilhos[i] = f
+		end
+		return f
+	end
 	-- o que já é da tempestade
 	local frente = novo("Frame", base, { Name = "Tempestade", BackgroundColor3 = C.perigo, Size = UDim2.new(1, 0, 0, H * 3), ZIndex = 2 })
 	novo("UIGradient", frente, { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.07, 0.72), NumberSequenceKeypoint.new(0.3, 0.4), NumberSequenceKeypoint.new(1, 0.35) }) })
@@ -67,8 +88,14 @@ function R.novo(pai, props, o)
 		else
 			cx, cy = R.ponto(foco.X, foco.Z)
 		end
-		baixo.Position = UDim2.fromOffset((0 - cx) * k + W / 2, (meio - cy) * k + H * (o.ancora or 0.62))
-		cima.Position = UDim2.fromOffset((0 - cx) * k + W / 2, (0 - cy) * k + H * (o.ancora or 0.62))
+		local sobe = H * (o.ancora or 0.62)
+		local _, topo = R.ponto(fimX(), 0)
+		local de, ate = math.floor(-(cy + (H - sobe) / k) / M.altura), math.floor(-math.max(cy - sobe / k, topo) / M.altura)
+		for i, f in pairs(ladrilhos) do f.Visible = i >= de and i <= ate end
+		for i = math.max(0, de), math.min(ate, M.n - 1) do
+			ladrilho(i).Position = UDim2.fromOffset((0 - cx) * k + W / 2, (-(i + 1) * M.altura - cy) * k + sobe)
+			ladrilhos[i].Visible = true
+		end
 		local t = N.T
 		local ativa = t.ativa
 		local _, ty = ondeTela(t.x + Config.TORNADO.RAIO_NUCLEO, t.z)
@@ -114,6 +141,8 @@ function R.novo(pai, props, o)
 		end
 		for i = usados + 1, #pinos do pinos[i].Visible = false end
 	end
+	--- Muda o trecho mostrado por um mapa parado.
+	function alca.foco(x, z) o.x, o.z = x, z end
 	return alca
 end
 

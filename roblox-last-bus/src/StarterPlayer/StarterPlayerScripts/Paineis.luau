@@ -7,9 +7,11 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Itens = require(Shared:WaitForChild("ItensDados"))
 local Profissoes = require(Shared:WaitForChild("Profissoes"))
+local Regioes = require(Shared:WaitForChild("Regioes"))
 local Rota = require(Shared:WaitForChild("Rota"))
 local Regra = require(Shared:WaitForChild("TempestadeRegra"))
 local Textos = require(Shared:WaitForChild("Textos"))
+local Viagem = require(Shared:WaitForChild("Viagem"))
 local N = require(script.Parent:WaitForChild("Nucleo"))
 local S = require(script.Parent:WaitForChild("Estilo"))
 local Radar = require(script.Parent:WaitForChild("Radar"))
@@ -90,26 +92,30 @@ local function profissoes()
 end
 
 -- mapa e voto -----------------------------------------------------------------------------------------------------------------------------
-local OPCOES = {
-	{ "A", "ESQUERDA: POSTO", "posto", C.petroleo, { { "galao", "Bomba: ligue o gerador e abasteça rápido" }, { "forca", "Tambor de manivela: devagar, sem luz" }, { "coxinha", "Lanchonete com comida e água" } } },
-	{ "B", "DIREITA: MERCADO", "mercado", C.terracota, { { "galao", "Galões na oficina, nos fundos" }, { "comida", "Muita comida, água e remédio" }, { "porta", "Duas saídas: se uma fechar, use a outra" } } },
-}
+local montar
 local function mapa()
+	local q, n = Viagem.forquilha(N.bus("S", 0), true) -- a próxima bifurcação, ou a última que passou
+	if P.votoDe ~= n then P.voto, P.votoDe = nil, n end
+	local OPCOES = {}
+	for _, o in ipairs({ { "A", "ESQUERDA: ", C.petroleo }, { "B", "DIREITA: ", C.terracota } }) do
+		local l = Regioes.lugar(q, o[1])
+		table.insert(OPCOES, { o[1], o[2] .. l.nome, l.icone, o[3], l.tem, l.nome })
+	end
 	local larg, alt = math.min(700, W - 24), 326
 	local p = base("Mapa", larg, alt, "PARA ONDE VAMOS?", "mapa")
 	local mw, mh = 268, alt - 52
 	local caixa = novo("Frame", p, { Name = "Papel", BackgroundColor3 = C.preto, Position = U2(12, 44), Size = U2(mw, mh) })
 	S.canto(caixa, 6)
-	local x = Rota.ponto((Rota.SEPARA + Rota.PARADA.s) / 2 + 60, "A")
+	local x = Rota.ponto((q.separa + q.s) / 2 + 60, "A")
 	local z = select(2, Rota.ponto(0, "T"))
 	local r = Radar.novo(caixa, { Position = U2(2, 2), Size = U2(mw - 4, mh - 4) }, { larg = mw - 4, alt = mh - 4, studs = 1280, segue = false, x = x, z = z, ancora = 0.5, eu = true })
 	local rotulos = {}
 	for _, o in ipairs(OPCOES) do
-		local ox, oz = Rota.ponto(Rota.PARADA.s, o[1])
-		local t = novo("Frame", r.base, { Name = "Rotulo" .. o[1], BackgroundColor3 = o[4], AnchorPoint = V2(0.5, 1), Size = U2(74, 18), ZIndex = 8 })
+		local ox, oz = Rota.ponto(q.s, o[1])
+		local t = novo("Frame", r.base, { Name = "Rotulo" .. o[1], BackgroundColor3 = o[4], AnchorPoint = V2(0.5, 1), Size = U2(math.max(74, S.largura(o[6], 12, F.placa) + 14), 18), ZIndex = 8 })
 		S.canto(t, 4)
 		S.contorno(t, C.papel, 1.2)
-		S.texto(t, o[1] == "A" and "POSTO" or "MERCADO", { Font = F.placa, TextSize = 12, ZIndex = 9 })
+		S.texto(t, o[6], { Font = F.placa, TextSize = 12, ZIndex = 9 })
 		table.insert(rotulos, { t, ox, oz })
 	end
 	local cx = mw + 24
@@ -142,13 +148,14 @@ local function mapa()
 	end
 	local pe = S.texto(p, "", { Name = "Situacao", Font = F.texto, TextSize = 13, TextColor3 = C.tintaFraca, TextWrapped = true, TextXAlignment = ESQ, Position = U2(cx, 278), Size = U2(cw, 36) })
 	return p, function()
-		r.passo()
-		for _, q in ipairs(rotulos) do
-			local a, b = r.ondeTela(q[2], q[3])
-			q[1].Position = U2(math.clamp(a, 40, mw - 44), math.clamp(b - 10, 22, mh - 8))
-		end
 		local s = N.bus("S", 0)
-		local passou = s > Rota.SEPARA + 40
+		if select(2, Viagem.forquilha(s, true)) ~= n then return montar("mapa") end -- passou da junção: agora é a bifurcação seguinte
+		r.passo()
+		for _, k in ipairs(rotulos) do
+			local a, b = r.ondeTela(k[2], k[3])
+			k[1].Position = U2(math.clamp(a, 40, mw - 44), math.clamp(b - 10, 22, mh - 8))
+		end
+		local passou = s > q.separa + 40
 		for lado, c in pairs(cartas) do
 			c.v.Text = tostring(N.est("Voto" .. lado, 0))
 			local meu = P.voto == lado
@@ -157,9 +164,15 @@ local function mapa()
 			c.selo.Visible = not passou
 			c.st.Text = meu and "SEU VOTO" or "VOTAR"
 		end
-		local km = Rota.kmTexto(s)
-		pe.Text = passou and "Vocês já passaram da bifurcação (km " .. km .. "). O túnel do abrigo fica no km 10, sempre em frente."
-			or "O ônibus está no km " .. km .. ". A avenida se divide no km 2 e volta a se juntar no km 7. Vale a maioria, o voto do navegador conta dois e quem dirige dá a palavra final."
+		local km, kmDe = Rota.kmTexto(s), function(x) return math.floor(x / Rota.KM) end
+		local seguinte = Viagem.seguinte(n)
+		if not passou then
+			pe.Text = "O ônibus está no km " .. km .. ". " .. Regioes.LISTA[q.regiao].caminho .. " se divide no km " .. kmDe(q.separa) .. " e volta a se juntar no km " .. kmDe(q.junta) .. ". Vale a maioria, o voto do navegador conta dois e quem dirige dá a palavra final."
+		elseif seguinte then
+			pe.Text = "Vocês já passaram da bifurcação (km " .. km .. "). As duas estradas se juntam no km " .. kmDe(q.junta) .. ". A próxima parada fica no km " .. kmDe(seguinte) .. "."
+		else
+			pe.Text = "Vocês já passaram da bifurcação (km " .. km .. "). O túnel do abrigo fica no km " .. Viagem.km() .. ", sempre em frente."
+		end
 	end, cartas.A.b
 end
 
@@ -341,7 +354,7 @@ local function opcoes()
 	S.botao(p, { Name = "Ajuda", Position = U2(20, 252), Size = U2(168, 34) }, "COMO JOGAR", function() P.abrir("ajuda") end, { icone = "alerta", tam = 15 })
 	S.botao(p, { Name = "Turma", Position = U2(196, 252), Size = U2(168, 34) }, "A TURMA", function() P.abrir("equipe") end, { icone = "pessoa", tam = 15, cor = C.papelSombra })
 	S.botao(p, { Name = "Mapa", Position = U2(372, 252), Size = U2(168, 34) }, "MAPA", function() P.abrir("mapa") end, { icone = "mapa", tam = 15, cor = C.papelSombra })
-	S.texto(p, "LAST BUS  ·  demonstração: rodoviária ao abrigo do km 10", { Font = F.texto, TextSize = 12, TextColor3 = C.tintaFraca, Position = U2(0, 293), Size = UDim2.new(1, 0, 0, 20) })
+	S.texto(p, "LAST BUS  ·  demonstração: rodoviária ao abrigo do km " .. Viagem.km(), { Font = F.texto, TextSize = 12, TextColor3 = C.tintaFraca, Position = U2(0, 293), Size = UDim2.new(1, 0, 0, 20) })
 	return p, function()
 		for _, fn in ipairs(pinta) do fn() end
 		for i, q in ipairs(QUALIDADES) do bq[i].BackgroundColor3 = N.config.qualidade == q[1] and C.laranja or C.papelSombra end
@@ -451,7 +464,7 @@ local function abertura()
 	local q = S.texto(p, "", { Name = "Quem", Font = F.texto, TextSize = 13, TextColor3 = C.papelSombra, TextXAlignment = ESQ, Position = U2(34, y + 88), Size = U2(420, 18) })
 	return p, function()
 		local n = #Players:GetPlayers()
-		q.Text = (n == 1 and "Só você na rodoviária" or n .. " pessoas neste ônibus") .. "  ·  demonstração até o km 10"
+		q.Text = (n == 1 and "Só você na rodoviária" or n .. " pessoas neste ônibus") .. "  ·  demonstração até o km " .. Viagem.km()
 		bt.Text = N.fase() == "rodoviaria" and "EMBARCAR" or "ENTRAR NA VIAGEM"
 		bt.TextSize = N.fase() == "rodoviaria" and 24 or 15
 	end, b
@@ -466,7 +479,7 @@ local function limpar()
 	if folha then folha:Destroy() end
 	folha, vivo = nil, nil
 end
-local function montar(nome)
+montar = function(nome)
 	limpar()
 	local primeiro
 	folha, vivo, primeiro = P.PAINEIS[nome]()

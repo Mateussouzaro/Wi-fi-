@@ -16,6 +16,10 @@ MODS = Instance.new("Folder")
 MODS.Name = "Modules"
 MODS.Parent = game:GetService("ServerStorage")
 registrar(MODS, "ServerStorage/Modules")
+MAPAS = Instance.new("Folder")
+MAPAS.Name = "Mapas"
+MAPAS.Parent = game:GetService("ServerStorage")
+registrar(MAPAS, "ServerStorage/Mapas")
 CHECKS, FAILS = 0, 0
 function check(cond, msg)
 	CHECKS = CHECKS + 1

@@ -1,5 +1,5 @@
 -- Portas: folhas que abrem no mercado e na câmara fria, porta de aço da doca, portão do abrigo e a alavanca dele (Story: LASTBUS-CIDADE).
--- O servidor só tira a colisão e publica Aberta / Portao / PortaoIni; o movimento e o barulho são de cada aparelho.
+-- O servidor só tira a colisão e publica Aberta (e, nos portões dos túneis, Estado e Ini na pasta deles); o movimento e o barulho são de cada aparelho.
 local P = {}
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -50,55 +50,50 @@ local function reler()
 	for m in pairs(estados) do if not m.Parent then estados[m] = nil end end
 end
 
--- portão do abrigo --------------------------------------------------------------------------------------------------------------
-local portao -- { pasta, folhas = { { m, aberta, fechada } }, alavanca = { partes, eixo }, giro = { partes }, puxada }
-local function acharPortao()
-	local mapa = workspace:FindFirstChild("Mapa")
-	local pasta = mapa and mapa:FindFirstChild("Portao")
-	if portao and portao.pasta == pasta and portao.pronto then return portao end
-	if not pasta then
-		portao = nil
-		return nil
-	end
-	portao = { pasta = pasta, folhas = {}, puxada = 0 }
+-- portões dos túneis ------------------------------------------------------------------------------------------------------------
+local portoes = {} -- [pasta] = { folhas = { { m, aberta, fechada } }, braco, eixo, giro, puxada }
+local function lerPortao(pasta)
+	local g = portoes[pasta]
+	if g and g.pronto then return g end
+	g = { folhas = {}, puxada = 0 }
 	for i = 1, 2 do
 		local m = pasta:FindFirstChild("Folha" .. i)
-		if m then table.insert(portao.folhas, { m = m, aberta = m:GetPivot(), fechada = m:GetAttribute("Fechada") }) end
+		local fecha = m and m:GetAttribute("Fechada")
+		if fecha then table.insert(g.folhas, { m = m, aberta = fecha * CFrame.new(27.2, 0, 0), fechada = fecha }) end
 	end
 	local a = pasta:FindFirstChild("alavanca_portao")
 	local d = Kit.alavanca_portao
 	if a and d and d.p and d.p.Eixo then
 		local q = d.p.Eixo[1]
-		portao.eixo = a:GetPivot() * CFrame.new(q[1], q[2], q[3])
-		portao.braco, portao.giro = {}, {}
+		g.eixo = a:GetPivot() * CFrame.new(q[1], q[2], q[3])
+		g.braco, g.giro = {}, {}
 		for _, p in ipairs(a:GetChildren()) do
-			if p:IsA("MeshPart") and string.sub(p.Name, 1, 10) == "Alavanca__" then table.insert(portao.braco, { p = p, rel = portao.eixo:ToObjectSpace(p.CFrame) }) end
-			if p:IsA("MeshPart") and string.sub(p.Name, 1, 6) == "Giro__" then table.insert(portao.giro, { p = p, cf = p.CFrame }) end
+			if p:IsA("MeshPart") and string.sub(p.Name, 1, 10) == "Alavanca__" then table.insert(g.braco, { p = p, rel = g.eixo:ToObjectSpace(p.CFrame) }) end
+			if p:IsA("MeshPart") and string.sub(p.Name, 1, 6) == "Giro__" then table.insert(g.giro, { p = p, cf = p.CFrame }) end
 		end
 	end
-	portao.pronto = #portao.folhas == 2 and portao.braco ~= nil and #portao.braco > 0
-	return portao
+	g.pronto = #g.folhas == 2 and g.braco ~= nil and #g.braco > 0
+	portoes[pasta] = g
+	return g
 end
 
-local function fecharPortao(dt)
-	local g = acharPortao()
-	if not g then return end
-	local estado = N.est("Portao", "aberto")
+local function moverPortao(pasta, dt)
+	local g = lerPortao(pasta)
+	local estado = pasta:GetAttribute("Estado")
 	local fechando = estado == "fechando"
 	if fechando then
-		local t = clamp((N.agora() - N.est("PortaoIni", 0)) / Config.PARTIDA.PORTAO_SEGUNDOS, 0, 1)
+		local t = clamp((N.agora() - (pasta:GetAttribute("Ini") or 0)) / Config.PARTIDA.PORTAO_SEGUNDOS, 0, 1)
 		local k = suave(t)
 		for _, f in ipairs(g.folhas) do
-			if f.fechada and f.m.Parent then f.m:PivotTo(f.aberta:Lerp(f.fechada, k)) end
+			if f.m.Parent then f.m:PivotTo(f.aberta:Lerp(f.fechada, k)) end
 		end
-	end
-	if estado == "fechado" and not g.fechou then -- encosta de vez (e quem chegou agora já o vê fechado)
-		g.fechou = true
-		for _, f in ipairs(g.folhas) do if f.fechada and f.m.Parent then f.m:PivotTo(f.fechada) end end
+	elseif g.estado ~= estado then -- encosta de vez (e quem chegou agora já o vê como está)
+		g.estado = estado
+		for _, f in ipairs(g.folhas) do if f.m.Parent then f.m:PivotTo(estado == "fechado" and f.fechada or f.aberta) end end
 	end
 	-- alguém puxando: o braço desce junto com o tempo da tarefa
 	local alvo = estado ~= "aberto" and 1 or 0
-	if alvo == 0 then
+	if alvo == 0 and g.eixo and (g.eixo.Position - N.lugar()).Magnitude < 90 then
 		for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do if plr:GetAttribute("Fazendo") == "portao" then alvo = 0.55 end end
 	end
 	if math.abs(g.puxada - alvo) > 0.002 and g.braco then
@@ -108,6 +103,13 @@ local function fecharPortao(dt)
 	if fechando then
 		for _, q in ipairs(g.giro or {}) do q.p.CFrame = q.cf * CFrame.Angles(0, os.clock() * 7, 0) end
 	end
+end
+
+local function moverPortoes(dt)
+	local mapa = workspace:FindFirstChild("Mapa")
+	if not mapa then return end
+	for _, pasta in ipairs(mapa:GetChildren()) do if pasta.Name == "Portao" then moverPortao(pasta, dt) end end
+	for pasta in pairs(portoes) do if not pasta.Parent then portoes[pasta] = nil end end
 end
 
 --- Uma vez por quadro.
@@ -127,13 +129,13 @@ function P.passo(dt)
 			por(e, t, i.m)
 		end
 	end
-	fecharPortao(dt)
+	moverPortoes(dt)
 end
 
 --- Partida nova.
 function P.zerar()
 	for m in pairs(estados) do estados[m] = nil end
-	portao = nil
+	portoes = {}
 end
 
 return P
