@@ -6,6 +6,7 @@ local Config = require(Shared.Config)
 local Itens = require(Shared.ItensDados)
 local Rota = require(Shared.Rota)
 local Kit = require(script.Parent.Kit)
+local Relogio = require(script.Parent.Relogio)
 local Mapa = require(script.Parent.Mapa)
 local Onibus = require(script.Parent.Onibus)
 local J = require(script.Parent.Jogadores)
@@ -331,11 +332,11 @@ function L.derrubaPoste()
 	local rumo = CFrame.lookAt(base.Position, Vector3.new(alvo.X, base.Position.Y, alvo.Z))
 	local rel = rumo:ToObjectSpace(base)
 	if L.evento then L.evento(nil, { t = "poste", x = alvo.X, z = alvo.Z }) end
-	task.spawn(function()
+	Relogio.solta(function()
 		for i = 1, 24 do
 			if not m.Parent then return end
 			m:PivotTo(rumo * CFrame.Angles(-math.rad(83) * (i / 24) ^ 2.2, 0, 0) * rel)
-			task.wait(0.045)
+			Relogio.espera(0.045)
 		end
 		local pai = m.Parent
 		if not pai then return end

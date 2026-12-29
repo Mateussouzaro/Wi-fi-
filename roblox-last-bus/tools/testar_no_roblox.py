@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """LAST BUS (copiado de roblox-lastbus): smoke real num servidor Roblox (Luau Execution da Open Cloud; o proxy
-injeta a chave) contra uma versão SAVED do lugar. Roda uma sessão por arquivo de SMOKES ao mesmo tempo; imprime a saída e grava production/qa/smoke-lastbus-<versão>.json. Sai com 0 só quando todas passam.
+injeta a chave) contra uma versão SAVED do lugar. Os testes são os mesmos do simulador (tests/test_*.lua) sobre o palco de tests/real; uma sessão por teste, até 6 ao mesmo tempo; imprime a saída e grava production/qa/smoke-lastbus-<versão>.json. Sai com 0 só quando todas passam.
 
 Recusa outro par e qualquer versão que tools/publicar.py --saved não registrou como Saved.
 
-uso: python3 tools/testar_no_roblox.py <universo> <lugar> <versão> [--so partida|cliente | --script ARQ [--saida NOME.json]]
+uso: python3 tools/testar_no_roblox.py <universo> <lugar> <versão> [--so nome,nome | --script ARQ [--saida NOME.json]]
   ARQ: script de diagnóstico; com --saida a linha "PROBE_JSON {...}" vai para production/qa/NOME.json
 Story: LASTBUS-BASE
 """
 import concurrent.futures as cf
-import json, pathlib, subprocess, sys, time
+import json, pathlib, re, subprocess, sys, time
 
 PAR = ("10781707792", "111847059153946")
 PROIBIDOS = {"10780697961", "112805580385076", "10780913958", "134205211375844", "10781751037", "116965007626839", "10777067411", "10777060687", "10776836403", "7123596760"}
@@ -17,25 +17,51 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 QA = ROOT.parent / "production" / "qa"
 SAVED = QA / "lastbus-versoes-saved.json"
 ANTIGAS = {"10"}  # última versão do jogo anterior neste lugar: só para diagnósticos sem o jogo (leitura das malhas)
-SMOKES = {"partida": "teste_no_roblox.luau", "cliente": "teste_cliente_no_roblox.luau"}
 CLIENTE = ROOT / "src" / "StarterPlayer" / "StarterPlayerScripts"
+T = ROOT / "tests"
+# nome -> mínimo de verificações. "arquivo" é tests/real/arquivo.luau; os outros são os mesmos tests/test_<nome>.lua do simulador
+SMOKES = {"arquivo": 15, "solo": 54, "dupla": 44, "grupo": 58, "perdas": 40, "seguranca": 25, "direcao": 33, "piloto_regras": 53, "alcance": 74, "cliente_viagem": 73, "cliente_chamada": 53,
+          "cliente_controle": 64, "cliente_mundo": 26, "piloto_escolhas": 36, "piloto_a": 19, "piloto_b": 21}
+TROCAS = [("workspace:GetServerTimeNow()", "HORA()"), ("workspace.CurrentCamera:GetPropertyChangedSignal(\"ViewportSize\"):Connect(", "TELA_MUDOU:Connect("),
+          ("workspace.CurrentCamera.ViewportSize", "TELA()"), ("cam.ViewportSize", "TELA()"), ("tela.AbsoluteSize", "TELA(tela)"),
+          ("q.b.AbsolutePosition", "POSICAO(q.b)"), ("q.b.AbsoluteSize", "TAMANHO(q.b)"),
+          ("tela.AbsolutePosition - telaMarcas.AbsolutePosition", "Vector2.zero")]
 
 
-def montar(arq):
-    """The script as sent: shared harness + the test; --@CLIENTE becomes the real client modules, each one a function that takes its
-    stand-ins (game, script, require). Only the screen size is swapped in the text, because a server has no screen."""
-    txt = arq.read_text(encoding="utf-8")
-    if "-- @SEM_HARNESS" not in txt:
-        txt = (ROOT / "tests" / "harness_no_roblox.luau").read_text(encoding="utf-8") + txt
-    if "--@CLIENTE\n" in txt:
-        mods = []
-        for p in sorted(CLIENTE.glob("*.luau")):
-            nome = p.name.split(".")[0]
-            if nome != "RbxCharacterSounds":
-                fonte = p.read_text(encoding="utf-8").replace("gui.AbsoluteSize", "TELA(gui)").replace("workspace.CurrentCamera.ViewportSize", "TELA()")
-                mods.append(f"FONTES.{nome} = function(game, script, require)\n{fonte}\nend\n")
-        txt = txt.replace("--@CLIENTE\n", "".join(mods))
-    return txt
+def cliente():
+    """The real client modules, each one a function that takes its stand-ins. Only what a server does not have is swapped in the text."""
+    mods = []
+    for p in sorted(CLIENTE.glob("*.luau")):
+        nome = p.name.split(".")[0]
+        if nome == "RbxCharacterSounds":
+            continue
+        fonte = p.read_text(encoding="utf-8")
+        for a, b in TROCAS:
+            fonte = fonte.replace(a, b)
+        fonte = re.sub(r"\b(?!UIS\b)(\w+)\.(Activated|InputBegan|InputEnded):Connect\(", r'LIGA(\1, "\2", ', fonte)
+        assert "ViewportSize" not in fonte and "AbsoluteSize" not in fonte and "AbsolutePosition" not in fonte, nome
+        mods.append(f"FONTES.{nome} = function(game, script, require, os, task)\n{fonte}\nend\n")
+    return "".join(mods)
+
+
+def sem_dofile(txt):
+    """The simulator test, minus the lines that load the simulator."""
+    def troca(m):
+        dentro = T / m.group(1)
+        return sem_dofile(dentro.read_text(encoding="utf-8")) if dentro.name in ("piloto.lua", "caminho.lua") else ""
+    txt = txt.replace("workspace:GetServerTimeNow()", "MOCK_TIME")
+    return re.sub(r'^dofile\("tests/([\w./]+)"\)$', troca, txt, flags=re.M)
+
+
+def montar(nome):
+    """The script as sent: real stage + shared stage + [device] + the same test the simulator runs."""
+    def le(p):
+        return (T / p).read_text(encoding="utf-8")
+    teste = le("real/arquivo.luau") if nome == "arquivo" else sem_dofile(le(f"test_{nome}.lua"))
+    txt = le("real/palco.luau") + "do\nlocal task, os = TAREFA, OS_DE_MENTIRA\n" + le("palco_comum.lua") + "\nend\n"
+    if "LIGAR_APARELHO" in teste:
+        txt += "do\n" + le("real/aparelho.luau").replace("--@CLIENTE\n", cliente()) + "\nend\ndo\nlocal task, os = TAREFA, OS_DE_MENTIRA\n" + le("aparelho_comum.lua") + "\nend\n"
+    return txt + "local ok, erro = xpcall(function()\nlocal task, os = TAREFA, OS_DE_MENTIRA\n" + teste + f"\nend, debug.traceback)\nreturn CONCLUIR(ok, erro, {SMOKES[nome]})\n"
 
 
 def curl(args, corpo=None):
@@ -51,13 +77,19 @@ def versoes_saved():
 def rodar(U, P, V, arq, saida=None, diz=print):
     """Runs one script in a new session of that place version -> (task state, SMOKE_JSON or None). diz receives the session's lines."""
     url = f"https://apis.roblox.com/cloud/v2/universes/{U}/places/{P}/versions/{V}/luau-execution-session-tasks"
-    out = curl(["-X", "POST", url, "-H", "Content-Type: application/json"], json.dumps({"script": montar(arq), "timeout": "300s"}))
+    corpo = json.dumps({"script": arq.read_text(encoding="utf-8") if isinstance(arq, pathlib.Path) else montar(arq), "timeout": "300s"})
+    for vez in range(12):  # o Roblox aceita poucas sessões novas por minuto: espera a vez
+        out = curl(["-X", "POST", url, "-H", "Content-Type: application/json", "-w", "\nHTTP %{http_code}"], corpo)
+        out, _, codigo = out.rpartition("\nHTTP ")
+        if codigo != "429" and not codigo.startswith("5"):
+            break
+        time.sleep(4 + 2 * vez)
     try:
         tarefa = json.loads(out)
     except ValueError:
         tarefa = {}
     if "path" not in tarefa:
-        diz("não consegui criar a tarefa: " + out[:500])
+        diz(f"não consegui criar a tarefa: HTTP {codigo} {out[:500]}")
         return {}, None
     st = {}
     for _ in range(110):
@@ -99,19 +131,33 @@ def main(a):
         return 0 if st.get("state") == "COMPLETE" else 1
     registro = {"universo": U, "lugar": P, "versao": int(V), "ok": True, "sha256": versoes_saved()[V].get("sha256"),
                 "data": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-    so = a[a.index("--so") + 1] if "--so" in a else None  # uma sessão só, para acertar um teste: não grava registro
-    if so:
-        st, resultado = rodar(U, P, V, ROOT / "tests" / SMOKES[so])
-        return 0 if resultado and resultado.get("ok") else 1
-    linhas = {k: [] for k in SMOKES}
-    with cf.ThreadPoolExecutor(len(SMOKES)) as ex:  # sessões separadas: uma não vê a outra, então rodam ao mesmo tempo
-        feitos = {k: ex.submit(rodar, U, P, V, ROOT / "tests" / arq, None, linhas[k].append) for k, arq in SMOKES.items()}
+    so = a[a.index("--so") + 1].split(",") if "--so" in a else None  # só alguns, para acertar um teste: não grava registro
+    nomes = so or list(SMOKES)
+    if set(nomes) - set(SMOKES):
+        sys.exit(f"testes: {', '.join(SMOKES)}")
+    linhas = {k: [] for k in nomes}
+    with cf.ThreadPoolExecutor(6) as ex:  # sessões separadas: uma não vê a outra
+        feitos = {k: ex.submit(rodar, U, P, V, k, None, linhas[k].append) for k in nomes}
+    total = 0
     for chave, f in feitos.items():
-        print(f"== {chave}", *linhas[chave], sep="\n")
-        st, resultado = f.result()
-        ok = st.get("state") == "COMPLETE" and (st.get("output") or {}).get("results") == [0] and bool(resultado and resultado.get("ok"))
+        st, r = f.result()
+        ok = st.get("state") == "COMPLETE" and (st.get("output") or {}).get("results") == [0] and bool(r and r.get("ok"))
         registro["ok"] = registro["ok"] and ok
-        registro[chave] = {"ok": ok, "estado": st.get("state"), "erroTarefa": st.get("error"), "smoke": resultado}
+        registro[chave] = {"ok": ok, "estado": st.get("state"), "erroTarefa": st.get("error"), "smoke": r}
+        total += (r or {}).get("total", 0)
+        print(f"{'ok    ' if ok else 'FALHOU'} {chave}: {(r or {}).get('total')} verificações, {(r or {}).get('nFalhas')} falhas, {(r or {}).get('segundos')} s, {st.get('state')}")
+        if not ok:
+            for q in ("harness", "falhas", "erros", "log"):
+                v = (r or {}).get(q)
+                if v:
+                    print("   ", q + ":", *([v] if isinstance(v, str) else v[:12]), sep="\n      ")
+            if not r:
+                print("    erro:", st.get("error"), *linhas[chave][-12:], sep="\n      ")
+        elif "-v" in a:
+            print(*linhas[chave], sep="\n    ")
+    print(total, "verificações no servidor de verdade")
+    if so:
+        return 0 if registro["ok"] else 1
     QA.mkdir(parents=True, exist_ok=True)
     (QA / f"smoke-lastbus-{V}.json").write_text(json.dumps(registro, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(("PASSOU" if registro["ok"] else "FALHOU") + f" -> production/qa/smoke-lastbus-{V}.json")

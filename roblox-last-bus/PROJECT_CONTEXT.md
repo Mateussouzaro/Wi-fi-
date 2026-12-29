@@ -15,8 +15,13 @@ Lugar no Roblox: universo 10781707792 / place 111847059153946 (era "Roube um Car
 ## Comandos (na pasta do jogo)
 `python3 tools/mapa/regiao1.py` → mapa · `python3 build.py` → place.rbxlx · `bash tests/run_all.sh [filtro]` → testes (~37 s, 25 arquivos)
 `bash tools/foto/foto.sh` → fotos pelo motor do Roblox (despeja as cenas do simulador, manda como Model privado, baixa a foto) e caça de faces do avesso
+`python3 -I tools/testar_no_roblox.py 10781707792 111847059153946 <versão>` → os MESMOS testes no servidor de verdade (16 arquivos, ~2,5 min; `--so nome,nome` para alguns)
 `python3 -I tools/lint_api.py` → nomes da API · `python3 -I tools/moderacao.py` → situação de cada asset na Roblox · `python3 tools/publicar.py --saved` → sobe sem publicar
 Fotos da interface: `APARELHO=toque|pequeno|teclado|controle node tests/gui_render.js` (folhas prontas em `production/qa/evidence/lastbus-interface-*.jpg`)
+
+## Testes em dois mundos
+`tests/test_*.lua` roda no simulador (`tests/palco.lua`, `tests/aparelho.lua`) e no Roblox (`tests/real/palco.luau`, `tests/real/aparelho.luau`); o que é comum está em `tests/palco_comum.lua` e `tests/aparelho_comum.lua`.
+O servidor só espera por `Relogio.espera/depois/solta` (o teste troca o relógio) e acha jogadores por `J.porId`. No Roblox a física e a tela não rodam: o ônibus anda pelo integrador do teste e o toque chama a função do botão.
 
 ## Decisões que valem
 - O ônibus é movido no aparelho de quem dirige (VectorForce + AlignOrientation, sem rodas físicas); o servidor confere velocidade, desfaz teleporte e calcula dano.
@@ -34,5 +39,6 @@ Fotos da interface: `APARELHO=toque|pequeno|teclado|controle node tests/gui_rend
 
 ## Situação
 - Pronto e testado no simulador: km 0 a 10 inteiro (rodoviária, dois caminhos, posto, mercado, oficina, túnel), 8 profissões, perigos, resgate, interface nos quatro aparelhos, sons com legendas, direção automática.
-- Falta: rodar no servidor real do Roblox, ver as cenas no motor, entregar o `.rbxlx`; depois as regiões do km 10 ao 100.
+- Rodou no servidor de verdade (versão só salva 11): 691 verificações, 0 falhas. Cenas vistas pelo motor do Roblox (álbum em `production/qa/evidence/lastbus-motor-*.jpg`).
+- Falta: aliviar peças para o celular, entregar o `.rbxlx`; depois as regiões do km 10 ao 100.
 - Nunca foi ouvido nem jogado por uma pessoa: mistura do som, sensação da direção e quadros por segundo ainda precisam de alguém testar.

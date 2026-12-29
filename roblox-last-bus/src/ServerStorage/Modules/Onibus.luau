@@ -282,7 +282,7 @@ function O.move(cf, dur)
 		if O.chassi ~= c then return end
 		local t = i / n
 		c.CFrame = de:Lerp(para, t * t * (3 - 2 * t))
-		if i < n then task.wait(0.05) end
+		if i < n then Relogio.espera(0.05) end
 	end
 	e.bom = { cf = c.CFrame, t = Relogio.agora() }
 	Controle.esquecer(O.modelo)
@@ -317,7 +317,7 @@ function O.tomba(sentido)
 		local t = (i / 16) ^ 2
 		if O.chassi ~= c then return end
 		c.CFrame = base * quina * CFrame.Angles(0, 0, -sentido * math.rad(88) * t) * quina:Inverse() * CFrame.new(0, Dados.CENTRO_Y, 0)
-		if i < 16 then task.wait(0.05) end
+		if i < 16 then Relogio.espera(0.05) end
 	end
 end
 
@@ -329,7 +329,7 @@ function O.empurra(q)
 	if e.empurrao < B.DESVIRAR then return false end
 	e.empurrao = 0
 	local alvo = e.dePe or O.cf()
-	task.spawn(function()
+	Relogio.solta(function()
 		O.move(alvo, 1)
 		att("Tombado", 0)
 		att("Empurrao", 0)
@@ -374,7 +374,7 @@ function O.passo(dt, agora, ctx)
 			e.ultimaBatida = agora
 			O.dano(dano)
 			if O.aoBater then O.aoBater(dano, queda) end
-			if queda > B.CAPOTA_BATIDA and O.sorte() < B.CAPOTA_CHANCE then task.spawn(O.tomba, O.sorte() < 0.5 and -1 or 1) end
+			if queda > B.CAPOTA_BATIDA and O.sorte() < B.CAPOTA_CHANCE then Relogio.solta(O.tomba, O.sorte() < 0.5 and -1 or 1) end
 		end
 	end
 	e.v = v

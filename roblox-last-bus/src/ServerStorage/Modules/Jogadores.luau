@@ -2,7 +2,6 @@
 -- carregar amigo, ser levado pelo vento e voltar num ponto de resgate. O cliente recebe tudo por atributos do Player:
 -- Vida Fome Sede Energia Sangra | Prof | Mao Moch | ABordo BP(x, giro, z) Assento | Caido Resgate Perdido | Levando LevadoPor | Fazendo
 local RS = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Relogio = require(script.Parent.Relogio)
@@ -85,6 +84,10 @@ end
 
 function J.vagas(j) return j.prof == "explorador" and Config.MOCHILA_EXPLORADOR or Config.MOCHILA end
 function J.de(plr) return J.lista[plr] end
+function J.porId(uid)
+	for plr, j in pairs(J.lista) do if plr.UserId == uid then return j end end
+	return nil
+end
 function J.todos()
 	local r = {}
 	for _, j in pairs(J.lista) do table.insert(r, j) end

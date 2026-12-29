@@ -85,7 +85,7 @@ function S.soma(plr, d)
 		s.dif.prof = d.prof
 		if (d.viagens or 0) > 0 then s.dif.profs[d.prof] = (s.dif.profs[d.prof] or 0) + 1 end
 	end
-	if typeof(plr) == "Instance" and plr.Parent then
+	if plr.Parent then
 		local v = S.de(plr)
 		plr:SetAttribute("XP", v.xp)
 		plr:SetAttribute("Viagens", v.viagens)

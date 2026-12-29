@@ -1,7 +1,6 @@
 -- Partida: a viagem do começo ao fim (Story: LASTBUS-PARTIDA). Rodoviária -> estrada -> parada -> fuga -> abrigo -> resultado -> de novo.
 -- Liga os módulos entre si, recebe os pedidos dos clientes (tudo conferido aqui) e publica o estado em ReplicatedStorage.Estado.
 local RS = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
 local Shared = RS:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Relogio = require(script.Parent.Relogio)
@@ -96,7 +95,7 @@ function X.fechaPortao()
 	Tempestade.protege()
 	X.evento(nil, { t = "portao" })
 	local id = p.id
-	task.delay(C.PORTAO_SEGUNDOS, function()
+	Relogio.depois(C.PORTAO_SEGUNDOS, function()
 		if not p or p.id ~= id then return end
 		for _, f in ipairs(p.folhas) do
 			if f.m.Parent then f.m:PivotTo(f.fecha) end
@@ -176,7 +175,7 @@ function X.corpoNovo(j)
 	if j.vigia then j.vigia:Disconnect() end
 	j.vigia = j.plr.CharacterRemoving:Connect(function(c)
 		if c ~= ch or not j.plr.Parent or J.de(j.plr) ~= j then return end
-		task.delay(0.4, function()
+		Relogio.depois(0.4, function()
 			if not j.plr.Parent or J.de(j.plr) ~= j or (j.plr.Character and j.plr.Character ~= ch and j.plr.Character.Parent) then return end
 			local dentro = p.fase ~= "rodoviaria" and p.fase ~= "fim"
 			X.nasceEm(j, chegada(1), dentro)
@@ -528,8 +527,8 @@ ACAO.reboque = function(j)
 	if not (motorista(j.plr) and Onibus.modelo:GetAttribute("Preso")) or p.rebocando then return end
 	p.rebocando = true
 	X.evento(nil, { t = "aviso", texto = "REBOCANDO O ÔNIBUS..." })
-	task.spawn(function()
-		task.wait(5)
+	Relogio.solta(function()
+		Relogio.espera(5)
 		Onibus.reboca()
 		p.rebocando = false
 	end)
@@ -544,7 +543,7 @@ ACAO.corre = function(j, sim) J.corre(j, sim == true) end
 ACAO.larga = function(j, item) if J.livre(j) then avisaSe(j.plr, J.larga(j, item)) end end
 ACAO.usa = function(j, item, uid)
 	if type(item) ~= "string" then return end
-	local alvo = type(uid) == "number" and J.de(Players:GetPlayerByUserId(uid)) or nil
+	local alvo = type(uid) == "number" and J.porId(uid) or nil
 	if alvo then
 		local a, b = J.posicao(j.plr), J.posicao(alvo.plr)
 		if not a or not b or (a - b).Magnitude > Config.ALCANCE + Config.FOLGA then return aviso(j.plr, "LONGE DEMAIS") end
@@ -557,7 +556,7 @@ ACAO.usa = function(j, item, uid)
 	avisaSe(j.plr, J.usa(j, item, alvo))
 end
 ACAO.passa = function(j, uid, item)
-	local para = type(uid) == "number" and J.de(Players:GetPlayerByUserId(uid)) or nil
+	local para = type(uid) == "number" and J.porId(uid) or nil
 	if not para or item ~= nil and type(item) ~= "string" then return end
 	local qual = item or j.mao
 	local ok, motivo = J.passa(j, para, item)

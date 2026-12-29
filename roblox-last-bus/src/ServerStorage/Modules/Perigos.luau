@@ -15,7 +15,7 @@ local X = {}
 
 X.evento = nil
 X.sorte = math.random
-X.espera = task.delay
+X.espera = function(s, f) return Relogio.depois(s, f) end
 
 local lista, estado, granizoAte, prox
 local vem = {} -- o que já foi avisado e ainda vai cair: { retângulo, até quando }
@@ -109,11 +109,11 @@ function X.tomba(m, alvo, graus, passos)
 	local rumo = CFrame.lookAt(base.Position, Vector3.new(alvo.X, base.Position.Y, alvo.Z))
 	local rel = rumo:ToObjectSpace(base)
 	m:SetAttribute("Caiu", true)
-	task.spawn(function()
+	Relogio.solta(function()
 		for i = 1, passos do
 			if not m.Parent then return end
 			m:PivotTo(rumo * CFrame.Angles(-math.rad(graus) * (i / passos) ^ 2.2, 0, 0) * rel)
-			if i < passos then task.wait(0.045) end
+			if i < passos then Relogio.espera(0.045) end
 		end
 	end)
 end
@@ -173,8 +173,8 @@ function AGE.carro(p, em)
 	avisa(p, em, { s = math.floor(s), x = px, z = pz, dica = "Vai cair na pista: devagar, pela " .. livre, livre = livre })
 	local chaves = { "carro_sedan", "carro_hatch", "carro_perua" }
 	local pasta = Mapa.pasta()
-	task.spawn(function()
-		task.wait(math.max(0, em - 1.6))
+	Relogio.solta(function()
+		Relogio.espera(math.max(0, em - 1.6))
 		if Mapa.pasta() ~= pasta then return end
 		local alvo = CFrame.new(px, 0.06, pz) * CFrame.Angles(0, X.sorte() * 6.28, 0)
 		local de = alvo * CFrame.new(0, 150, 0) * CFrame.Angles(1.2, 0.6, 2.4) + Vector3.new(-math.cos(r) * 190, 0, -math.sin(r) * 190)
@@ -186,7 +186,7 @@ function AGE.carro(p, em)
 			local t = i / 32
 			if not m.Parent then return end
 			m:PivotTo(de:Lerp(alvo, t) + Vector3.new(0, 26 * math.sin(math.pi * t) * (1 - t), 0))
-			task.wait(0.045)
+			Relogio.espera(0.045)
 		end
 		if X.evento then X.evento(nil, { t = "impacto", x = px, z = pz }) end
 	end)

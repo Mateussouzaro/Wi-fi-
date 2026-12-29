@@ -1,5 +1,5 @@
 -- Boot: liga o servidor do LAST BUS (Story: LASTBUS-BASE). Um passo por vez, cada um protegido: o primeiro erro fica em H.erros e no
--- atributo ErroServidor, e o resto continua. opts (testes) = { teste = true } não liga laços nem nascimento automático.
+-- atributo ErroServidor, e o resto continua. opts (testes) = { teste = true } não liga laços nem nascimento automático; remotos = os do teste.
 local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Boot = {}
@@ -26,7 +26,7 @@ function Boot.iniciar(opts)
 	H.seguro = seguro
 	Players.CharacterAutoLoads = false
 	local Partida, Salvamento, Onibus
-	seguro("remotos", function() H.remotos = require(RS:WaitForChild("Shared"):WaitForChild("Remotes")).criar(RS) end)
+	seguro("remotos", function() H.remotos = opts.remotos or require(RS:WaitForChild("Shared"):WaitForChild("Remotes")).criar(RS) end)
 	seguro("modulos", function()
 		Partida, Salvamento, Onibus = require(M.Partida), require(M.Salvamento), require(M.Onibus)
 		H.Partida = Partida
@@ -46,10 +46,11 @@ function Boot.iniciar(opts)
 
 	H.remotos.Acao.OnServerEvent:Connect(function(plr, nome, a, b) seguro("acao/" .. tostring(nome), Partida.acao, plr, nome, a, b) end)
 	H.remotos.Passo.OnServerEvent:Connect(function(plr, x, z, giro) seguro("passoDentro", Partida.passoDentro, plr, x, z, giro) end)
-	local function entra(plr) seguro("entra", Partida.entra, plr) end
-	Players.PlayerAdded:Connect(entra)
-	Players.PlayerRemoving:Connect(function(plr) seguro("sai", Partida.sai, plr) end)
-	for _, plr in ipairs(Players:GetPlayers()) do task.spawn(entra, plr) end
+	function H.entra(plr) seguro("entra", Partida.entra, plr) end
+	function H.sai(plr) seguro("sai", Partida.sai, plr) end
+	Players.PlayerAdded:Connect(H.entra)
+	Players.PlayerRemoving:Connect(H.sai)
+	for _, plr in ipairs(Players:GetPlayers()) do task.spawn(H.entra, plr) end
 
 	local a10, a5, aMapa = 0, 0, 0
 	--- Um quadro do servidor.

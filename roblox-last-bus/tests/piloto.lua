@@ -30,7 +30,7 @@ local function encostando()
 	local c = Onibus.chassi.CFrame
 	local x, z, f, M = c.Position.X, c.Position.Z, c.LookVector, OnibusDados.CASCO
 	for _, p in ipairs(workspace:GetPartBoundsInBox(CFrame.new(x, 6.8, z), Vector3.new(60, 10, 60))) do
-		if p.Name ~= "Terra" and p.Name ~= "Limite" then
+		if p.Name ~= "Terra" and p.Name ~= "Limite" and p:IsDescendantOf(workspace.Mapa) then
 			local q = Caminho.solido(p.CFrame, p.Size)
 			if q and CRUZA(q, x, z, M[3] / 2, M[1] / 2, f.X, f.Z) then return p.Parent.Name end
 		end

@@ -18,7 +18,7 @@ end
 local function texto(caixa, nome) local o = GUI(caixa) local t = o and GUI(nome, o) return t and t.Text or "" end
 local function usa(q) local ok, por = USA(q) check(ok, "usa " .. q .. " " .. tostring(por)) return ok end
 local function eixo(nome, x, z) FIRE(UIS.InputChanged, { KeyCode = Enum.KeyCode[nome], UserInputType = Enum.UserInputType.Gamepad1, Position = Vector3.new(x or 0, 0, z or 0) }, false) end
-local function foco() return rawget(GUIS, "_p").SelectedObject end
+local function foco() return APAR.le(GUIS, "SelectedObject") end
 
 -- menus com o controle
 ANDAR(0.6)
