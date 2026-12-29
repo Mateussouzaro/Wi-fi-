@@ -2,7 +2,7 @@
 
 Co-op de 1 a 12 pessoas para Roblox (celular, PC, controle). Um ônibus velho foge do tornado "O Devorador" até o abrigo do km 100.
 Pedido completo do dono: `design/pedido.md`. Primeira entrega: km 0 a 10; o mesmo projeto cresce até o km 100 (guia: `design/viagem-100km.md`).
-Lugar no Roblox: universo 10781707792 / place 111847059153946 (era "Roube um Carro"). **Público desde 29/12/2026 (versão 14)**: o dono autorizou publicar as versões deste jogo direto, sem passar por teste privado. Compras continuam proibidas. Não tocar no FACELESS.
+Lugar no Roblox: universo 10781707792 / place 111847059153946 (era "Roube um Carro"). **Público desde 29/12/2026 (hoje: versão 16, com o lobby)**: o dono autorizou publicar as versões deste jogo direto, sem passar por teste privado. Compras continuam proibidas. Não tocar no FACELESS.
 
 ## Onde fica cada coisa
 - `src/ReplicatedStorage/Shared`: números (`Config`) e regras puras (Rota, OnibusFisica, OnibusControle, TempestadeRegra, SobrevivenciaRegra, PartidaRegra, Titulos) usadas pelos dois lados. `Ids`, `KitDados`, `Materiais`, `Sons`, `RotaDados` são **gerados** (não editar). `Rota` = geometria da estrada inteira; `Viagem` = o que vale nesta partida (destino, fim, paradas, abrigo); `Regioes` = textos e lugares de cada região.
@@ -16,7 +16,7 @@ Lugar no Roblox: universo 10781707792 / place 111847059153946 (era "Roube um Car
 ## Comandos (na pasta do jogo)
 `python3 tools/mapa/gerar.py` → mapa · `python3 tools/interface/minimapa.py` → minimapa (um par de ladrilhos por imagem) · `python3 build.py` → place.rbxlx · `bash tests/run_all.sh [filtro]` → testes (~37 s, 25 arquivos)
 `bash tools/foto/foto.sh` → fotos pelo motor do Roblox (despeja as cenas do simulador, manda como Model privado, baixa a foto) e caça de faces do avesso
-`python3 -I tools/testar_no_roblox.py 10781707792 111847059153946 <versão>` → os MESMOS testes no servidor de verdade (17 arquivos, ~2,5 min; `--so nome,nome` para alguns)
+`python3 -I tools/testar_no_roblox.py 10781707792 111847059153946 <versão>` → os MESMOS testes no servidor de verdade (23 arquivos, ~3 min; `--so nome,nome` para alguns)
 `python3 -I tools/lint_api.py` → nomes da API · `python3 -I tools/moderacao.py` → situação de cada asset na Roblox · `python3 tools/publicar.py --saved` → sobe sem publicar
 Fotos da interface: `APARELHO=toque|pequeno|teclado|controle node tests/gui_render.js` (folhas prontas em `production/qa/evidence/lastbus-interface-*.jpg`)
 
@@ -30,6 +30,7 @@ O servidor só espera por `Relogio.espera/depois/solta` (o teste troca o relógi
 - Quem dirige só acelera e freia; o ônibus faz curvas, desvia, para no lugar marcado e, se ficar preso, dá ré até ter espaço. Botões POSTO/MERCADO e PARAR/SEGUIR ficam no lugar das setas; dirigir na mão é uma opção. Virar no teclado/controle toma o volante só enquanto segura.
 - O servidor só derruba poste ou carro onde o ônibus ainda passa com folga (`Perigos` pergunta a `Solidos.passa`), contando com o que já está no ar.
 - O servidor conta o tempo de segurar o botão (`usar`/`solta`); o cliente só mostra a barra.
+- **Lobby e partida são o mesmo place.** Servidor público = terminal (`Modo`, `Terminal`, mapa `tools/mapa/terminal.py`); quem aperta COMEÇAR A PARTIDA vai com a turma para um servidor reservado (`Teleporte`, com `TeleportData`), que monta a viagem. Regras puras das salas em `Shared/SalasRegra`: VAZIA → ABERTA → SAINDO → VIAJANDO. Cada ônibus parado é uma sala de 1 a 12: entrar num ônibus livre já abre a sala; código, só amigos ou todo mundo. No Studio, sem teleporte, a viagem abre ali mesmo.
 - Destino da partida em `Estado.Destino` ("curta" = km 10, "longa" = até onde a estrada existe). Números por destino em `Config.VIAGENS`. Cada parada tem a sua conta de diesel.
 - Página do jogo: `marketing/pagina.py ver | texto | capa PASTA`. Nome e descrição que o público vê mudam pela permissão `universe.place:write`.
 - Peça da Roblox tem no máximo 2048 studs de lado (o motor corta calado): chão e paredes invisíveis são partidos em pedaços de até 2000.
@@ -44,7 +45,9 @@ O servidor só espera por `Relogio.espera/depois/solta` (o teste troca o relógi
 
 ## Situação
 - Pronto e testado no simulador: km 0 a 10 inteiro (rodoviária, dois caminhos, posto, mercado, oficina, túnel), 8 profissões, perigos, resgate, interface nos quatro aparelhos, sons com legendas, direção automática.
-- Rodou no servidor de verdade (versões só salvas 12 e 13, esta o próprio `.rbxlx`): 711 verificações, 0 falhas. Cenas vistas pelo motor do Roblox (álbum em `production/qa/evidence/lastbus-motor-*.jpg`).
-- Entregue em 29/12/2026: `LAST-BUS-km0-10.rbxlx` + `LEIA-ME.md`; publicado como versão 14, com capa, miniaturas, nome e descrição. Servidor de 12. Falta o dono responder a classificação de conteúdo.
+- Lobby com 8 ônibus-salas (1 a 12 pessoas), publicado em 29/12/2026 na versão 16. Servidor público de 24; a viagem leva no máximo 12.
+- Rodou no servidor de verdade: 964 verificações, 0 falhas (versão 16). Cenas vistas pelo motor do Roblox em `production/qa/evidence/lastbus-motor-*.jpg` e `lastbus-lobby-*.jpg`. **O teleporte entre lobby e viagem só existe no jogo publicado: falta alguém confirmar jogando.**
+- Entregue: `LAST-BUS-km0-10.rbxlx` + `LEIA-ME.md`; capa, miniaturas, nome e descrição no ar. O dono já enviou a classificação de conteúdo.
+- Trailer para redes (vertical) em andamento: código em `marketing/trailer/`; imagens, quadros e vídeo só no estúdio (variável `ESTUDIO`), nunca no git.
 - Pronto para várias regiões: gerador do mapa, rota, paradas, bifurcações, minimapa, piloto, portões. Falta: as regiões do km 10 ao 100 (tarefa 95).
 - Nunca foi ouvido nem jogado por uma pessoa: mistura do som, sensação da direção e quadros por segundo ainda precisam de alguém testar.
