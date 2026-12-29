@@ -14,6 +14,7 @@ import kit_base as K  # noqa: E402
 import kit_util as U  # noqa: E402
 import lb_itens  # noqa: E402,F401
 import lb_moveis  # noqa: E402,F401
+import lb_onibus  # noqa: E402,F401
 import lb_props  # noqa: E402,F401
 import regiao1  # noqa: E402
 
@@ -79,8 +80,15 @@ for c in ("carro_hatch", "carro_sedan", "carro_perua", "carro_picape", "caminhao
     chao = C[:, 2] < .35            # a borracha encostada no chão tem de olhar para baixo
     check(f"{c}: pneus de fora", chao.sum() > 6 and de_frente(N[chao], np.array([[0, 0, -1.0]])) > .8, (int(chao.sum()), round(de_frente(N[chao], np.array([[0, 0, -1.0]])), 2)))
 
-# calçada x fachadas ---------------------------------------------------------------------------------------------------------
+# vidro do ônibus: só tem o lado de fora. De dentro ele não é desenhado, e quem dirige vê a estrada limpa.
 kit = json.load(open(os.path.join(RAIZ, "assets/modelos/kit.json")))
+dois = re.compile("|".join(json.load(open(os.path.join(RAIZ, "config/dois_lados.json")))["regras"]))
+turvos = [f"{c}/{q['nome']}" for c in kit if c.startswith("onibus_") for q in kit[c]["partes"] if q["nome"].endswith("__vidro") and dois.search(f"{c}/{q['nome']}")]
+check("vidro do ônibus não tapa a vista de dentro", not turvos, turvos)
+C, N = faces(K.constroi("onibus_casco"))["ParaBrisa__vidro"]
+check("para-brisa virado para a frente do ônibus", de_frente(N, np.array([[0, 1.0, 0]])) > .98, round(de_frente(N, np.array([[0, 1.0, 0]])), 2))
+
+# calçada x fachadas ---------------------------------------------------------------------------------------------------------
 M, _, _ = regiao1.monta(regiao1.le_kit())
 PAREDE = re.compile("parede|tijolo|bloco|zinco|porta_aco|lona|azulejo")
 RUA = re.compile("^(placa_|poste|orelhao|lixeira|ponto|banca$|totem|cavalete|hidrante|outdoor)")

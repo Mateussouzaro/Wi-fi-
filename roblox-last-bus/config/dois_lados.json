@@ -7,7 +7,7 @@
     "^tornado/",
     "^destroco_",
     "/Telha__",
-    "^onibus_(casco|dentro|cabine|bancada|cozinha|enfermaria|beliche|bancos|porta_[12])/(?!Vidro|Tela)",
+    "^onibus_(casco|dentro|cabine|bancada|cozinha|enfermaria|beliche|bancos|porta_[12])/(?!Tela|.*__vidro)",
     "^banca/",
     "^geladeira/Fixo__plastico",
     "^gondola_tombada/",
