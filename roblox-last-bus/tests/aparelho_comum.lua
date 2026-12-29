@@ -104,7 +104,7 @@ local function eixosDaCamera()
 end
 --- a pé quem anda é o Humanoid do Roblox. Sem parede: o que se alcança a pé é conferido em test_alcance
 function ANDA_A_PE(dt)
-	if not Onibus or MOVER.Magnitude < 0.05 or J.de(EU).bp then return end
+	if not Onibus or MOVER.Magnitude < 0.05 or J.de(EU) and J.de(EU).bp then return end
 	local hum, h = EU.Character:FindFirstChildOfClass("Humanoid"), HRP(EU)
 	if not hum or not h or h.Anchored or (hum.WalkSpeed or 0) <= 0 then return end
 	local f, r = eixosDaCamera()

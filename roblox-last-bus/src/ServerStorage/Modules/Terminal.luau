@@ -1,5 +1,5 @@
--- Terminal: o lobby (Story: LASTBUS-SALAS). Monta o terminal rodoviário, põe cada pessoa no saguão ou no lugar marcado da sala dela e leva a
--- turma para um servidor só dela. Regras das salas: Shared/SalasRegra. O que todos veem fica em ReplicatedStorage.Salas.SalaN (atributos).
+-- Terminal: o lobby (Story: LASTBUS-SALAS). Monta o terminal rodoviário; cada ônibus parado é uma sala: quem entra nele senta no fundão com a
+-- turma, e a partida leva todos para um servidor só deles. Regras das salas: Shared/SalasRegra. O que todos veem fica em ReplicatedStorage.Salas.SalaN (atributos).
 local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Shared = RS:WaitForChild("Shared")
@@ -7,6 +7,7 @@ local C = require(Shared.Config).SALAS
 local Regra = require(Shared.SalasRegra)
 local Textos = require(Shared.Textos)
 local OnibusDados = require(Shared.OnibusDados)
+local Pose = require(Shared.Pose)
 local M = script.Parent
 local Kit, Relogio, Interacoes, Salvamento = require(M.Kit), require(M.Relogio), require(M.Interacoes), require(M.Salvamento)
 local Codigos, Teleporte = require(M.Codigos), require(M.Teleporte)
@@ -19,11 +20,11 @@ T.amigo = function(plr, uid) return plr:IsFriendsWithAsync(uid) end
 T.sorte = function() return math.random() end
 
 local agora = Relogio.servidor
-local chao, plataformas = nil, {} -- plataformas[k] = { base, marcas, volta, ponto (Part), def }
+local chao, quadro, plataformas = nil, nil, {} -- quadro = onde fica o painel grande de partidas; plataformas[k] = { base, onibus, volta, painel (CFrames), ponto (Part), def }
 local pasta, mostrador, conexoes = nil, nil, {}
 
 -- cenário --------------------------------------------------------------------------------------------------------------
-local FIXAS = { "onibus_casco", "onibus_dentro", "onibus_bancos", "onibus_cabine" }
+local FIXAS = { "onibus_casco", "onibus_dentro", "onibus_bancos", "onibus_cabine", "onibus_bancos_sala" }
 
 --- Um ônibus parado na plataforma k: cada peça é filha direta do trecho, com atributo Sala (o cliente anima as que têm o mesmo número).
 local function onibus(k, cf, pai)
@@ -53,9 +54,9 @@ local function monta()
 			local m = Kit.poe(chave, cf, f)
 			local k = m and tonumber(string.match(q[6] or "", "^baia(%d+)$"))
 			if chave == "term_saguao" then chao = cf end
+			if chave == "term_painel" then quadro = cf * Kit.pontos(chave, "Tela")[1] end
 			if k then
-				local P = { base = cf, marcas = {} }
-				for i = 1, C.MAX do P.marcas[i] = cf * Kit.pontos(chave, "Marca" .. i)[1] end
+				local P = { base = cf }
 				P.volta = cf * Kit.pontos(chave, "Volta")[1]
 				P.painel = cf * Kit.pontos(chave, "Painel")[1]
 				P.onibus = cf * Kit.pontos(chave, "Onibus")[1]
@@ -109,18 +110,19 @@ local function porId(uid)
 end
 local function aviso(j, chave) T.evento(j.plr, { t = "aviso", texto = Textos.SALAS[chave] or chave }) end
 
---- O corpo no lugar certo: marca da sala (preso) ou no saguão (solto) em `cf`.
+--- O corpo no lugar certo: sentado no ônibus da sala (preso) ou no saguão (solto) em `cf`.
 local function poe(j, cf)
 	local ch = j.plr.Character
 	local hrp, hum = ch and ch:FindFirstChild("HumanoidRootPart"), ch and ch:FindFirstChildOfClass("Humanoid")
 	if not hrp or not hum then return false end
-	local sobe = CFrame.new(0, hum.HipHeight + hrp.Size.Y / 2, 0)
-	if j.sala then
-		hrp.Anchored = true
-		hrp.CFrame = plataformas[j.sala].marcas[j.marca] * sobe
+	local preso = j.sala ~= nil
+	hrp.Anchored = preso
+	pcall(function() hum.EvaluateStateMachine = not preso end)
+	hum.AutoRotate = not preso
+	if preso then
+		hrp.CFrame = plataformas[j.sala].onibus * OnibusDados.noBanco(OnibusDados.TURMA[j.lugar], Pose.alturaSentado(ch, Pose.juntas(ch)))
 	else
-		hrp.Anchored = false
-		hrp.CFrame = (cf or j.onde or chao) * sobe * CFrame.new(0, 0.3, 0)
+		hrp.CFrame = (cf or j.onde or chao) * CFrame.new(0, hum.HipHeight + hrp.Size.Y / 2 + 0.3, 0)
 	end
 	hrp.AssemblyLinearVelocity = Vector3.new()
 	return true
@@ -169,11 +171,7 @@ local function publica(s)
 	local d = porId(Regra.dono(s) or -1)
 	att(o, "Nome", d and d.plr.DisplayName or "")
 	local def = plataformas[s.id].def
-	if s.estado == "VAZIA" then
-		Interacoes.texto(def, "CRIAR A SALA " .. s.id, "de 1 a " .. C.MAX .. " pessoas")
-	else
-		Interacoes.texto(def, "ENTRAR NA SALA " .. s.id, string.format("%s · %d/%d%s", d and d.plr.DisplayName or "?", #s.ids, s.tam, s.amigos and " · só amigos" or ""))
-	end
+	Interacoes.texto(def, "ENTRAR NO ÔNIBUS " .. s.id, s.estado == "VAZIA" and "vazio · cabem " .. C.MAX or string.format("%s · %d/%d%s", d and d.plr.DisplayName or "?", #s.ids, s.tam, s.amigos and " · só amigos" or ""))
 	Interacoes.ativa(def, s.estado ~= "VIAJANDO")
 end
 
@@ -198,20 +196,21 @@ local function reserva(s)
 	end
 end
 
-local function marcaLivre(s)
-	local usadas = {}
+local function lugarLivre(s)
+	local usados = {}
 	for _, uid in ipairs(s.ids) do
 		local j = porId(uid)
-		if j and j.marca then usadas[j.marca] = true end
+		if j and j.lugar then usados[j.lugar] = true end
 	end
-	for i = 1, C.MAX do if not usadas[i] then return i end end
+	for i = 1, C.MAX do if not usados[i] then return i end end
 	return 1
 end
 
 local function instala(j, s)
-	j.marca = marcaLivre(s)
+	j.lugar = lugarLivre(s)
 	j.sala = s.id
-	att(j.plr, "Marca", j.marca)
+	att(j.plr, "Lugar", j.lugar)
+	att(j.plr, "Assento", "Turma" .. j.lugar) -- cada aparelho dobra o corpo de quem está sentado
 	att(j.plr, "Sala", s.id)
 	Interacoes.solta(j.plr)
 	poe(j)
@@ -219,11 +218,11 @@ local function instala(j, s)
 	publica(s)
 end
 
+local DA_SALA = { "Sala", "Lugar", "Assento" } -- atributos de quem está em uma
 local function tira(j, s)
-	j.sala, j.marca = nil, nil
+	j.sala, j.lugar = nil, nil
 	if j.plr.Parent then
-		att(j.plr, "Sala", nil)
-		att(j.plr, "Marca", nil)
+		for _, a in ipairs(DA_SALA) do att(j.plr, a, nil) end
 		poe(j, plataformas[s.id].volta * CFrame.new((T.sorte() - 0.5) * 9, 0, 0))
 	end
 end
@@ -244,7 +243,7 @@ local function sai(j, forcado)
 	if not ok then return false, motivo end
 	tira(j, s)
 	acabou(s, codigo)
-	if s.estado ~= "VIAJANDO" then avisaTurma(s, j.plr.DisplayName .. " saiu da sala") end
+	if s.estado ~= "VIAJANDO" then avisaTurma(s, j.plr.DisplayName .. " desceu do ônibus") end
 	local d = novo and porId(novo)
 	if d then T.evento(d.plr, { t = "aviso", texto = "Agora a sala é sua" }) end
 	publica(s)
@@ -270,7 +269,7 @@ function T.entraSala(j, id, codigo)
 	end
 	local ok, motivo = Regra.entrar(s, j.plr.UserId, { amigo = amigo, codigo = codigo }, agora(), C)
 	if not ok then return false, motivo end
-	avisaTurma(s, j.plr.DisplayName .. " entrou na sala", j.plr.UserId)
+	avisaTurma(s, j.plr.DisplayName .. " entrou no ônibus", j.plr.UserId)
 	instala(j, s)
 	return true
 end
@@ -506,6 +505,7 @@ function T.inicia(remotos, opts)
 	Interacoes.avisar = function(plr, texto) T.evento(plr, { t = "aviso", texto = texto }) end
 	mostrador = Instance.new("Folder")
 	mostrador.Name = "Salas"
+	mostrador:SetAttribute("Quadro", quadro)
 	for k = 1, C.QUANTAS do
 		local s = Regra.nova(k)
 		T.salas[k] = s
@@ -515,13 +515,11 @@ function T.inicia(remotos, opts)
 		o:SetAttribute("Painel", plataformas[k].painel)
 		o:SetAttribute("Onibus", plataformas[k].onibus)
 		o.Parent = mostrador
-		plataformas[k].def = Interacoes.registra(plataformas[k].ponto, { texto = "CRIAR SALA", icone = "volante", raio = 11, faz = function(plr)
-			if s.estado == "VAZIA" then
-				T.evento(plr, { t = "criar", sala = k })
-			else
-				local ok, motivo = T.entraSala(de(plr), k)
-				if not ok and de(plr) then aviso(de(plr), motivo) end
-			end
+		plataformas[k].def = Interacoes.registra(plataformas[k].ponto, { texto = "ENTRAR", icone = "volante", raio = 11, faz = function(plr)
+			local j = de(plr) -- ônibus vazio: a sala nasce na hora, para todos; quem criou muda o que quiser lá dentro
+			local ok, motivo
+			if s.estado == "VAZIA" then ok, motivo = T.criaSala(j, C.MAX, false, k) else ok, motivo = T.entraSala(j, k) end
+			if not ok and de(plr) == j then aviso(j, motivo) end
 		end })
 		publica(s)
 	end
@@ -543,8 +541,11 @@ end
 function T.desmonta()
 	local r = {}
 	for plr, j in pairs(T.lista) do
-			plr:SetAttribute("Sala", nil)
-		plr:SetAttribute("Marca", nil)
+		if j.sala then
+			j.sala = nil
+			poe(j)
+		end
+		for _, a in ipairs(DA_SALA) do plr:SetAttribute(a, nil) end
 		table.insert(r, plr)
 	end
 	for _, c in pairs(conexoes) do c:Disconnect() end

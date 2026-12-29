@@ -171,6 +171,10 @@ for nome, p in pairs(D.POSTOS) do
 	local x, z = D.maisPerto(p[1], p[2])
 	check(alcanca(p[1], p[2]) and math.sqrt((x - p[1]) ^ 2 + (z - p[2]) ^ 2) < 0.6, "da porta se chega ao posto " .. nome)
 end
+-- quem senta fica na altura do banco também no servidor (corpo em pé: centro a 3 do piso; sentado: a 1,5 do assento)
+for nome, a in pairs(D.ASSENTOS) do
+	check(math.abs(D.altura(a[1], a[3]) + 3 - (a[2] + 1.5)) < 0.06, string.format("altura do corpo em %s: servidor %.2f, banco %.2f", nome, D.altura(a[1], a[3]) + 3, a[2] + 1.5))
+end
 for nome, a in pairs(D.ASSENTOS) do
 	local x, z = D.maisPerto(a[1], a[3])
 	check(alcanca(a[1], a[3]), "dá para sentar em " .. nome)

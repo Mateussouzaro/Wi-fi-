@@ -2,6 +2,7 @@
   "_nota": "Malhas que o jogo desenha dos dois lados (MeshPart.DoubleSided): folha fina ou casca que se vê por dentro e por fora. Expressões sobre 'peca/Parte__material__TOM'. Lido por build.py e tools/modelagem/avesso.py.",
   "regras": [
     "__folhagem",
+    "^vaso_planta/.*__palma",
     "__tecido_cortina",
     "__papel_velho",
     "^tornado/",

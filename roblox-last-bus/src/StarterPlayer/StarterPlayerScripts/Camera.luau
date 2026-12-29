@@ -242,7 +242,9 @@ function Cam.passo(dt)
 	local cf
 	local querFov = C.FOV
 	if m == "cena" then
-		cf = Cam.cena(dt, cam)
+		local f
+		cf, f = Cam.cena(dt, cam)
+		querFov = f or querFov
 	elseif m == "roblox" then
 		cf = cam.CFrame
 	elseif m == "cabine" then
@@ -280,7 +282,7 @@ function Cam.passo(dt)
 	if math.abs(cam.FieldOfView - fov) > 0.02 then cam.FieldOfView = fov end
 	local pronto = sacudir(cf, dt)
 	if m ~= "roblox" or pronto ~= cf then cam.CFrame = pronto end
-	if m ~= "roblox" then cam.Focus = CFrame.new(b and b.chassi.Position or pronto.Position) end
+	if m ~= "roblox" then cam.Focus = CFrame.new(b and b.chassi.Position or pronto.Position + pronto.LookVector * 12) end -- (colado na câmera, o Roblox apagaria o meu corpo)
 end
 
 function Cam.trocar()

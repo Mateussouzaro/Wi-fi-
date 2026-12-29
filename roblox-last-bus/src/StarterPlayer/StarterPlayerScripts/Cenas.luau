@@ -1,4 +1,4 @@
--- Cenas: a câmera da abertura e do fim (Story: LASTBUS-INTERFACE). Cada função devolve o que Camera.cena espera: (dt, câmera) -> CFrame.
+-- Cenas: a câmera da abertura e do fim (Story: LASTBUS-INTERFACE). Cada função devolve o que Camera.cena espera: (dt, câmera) -> CFrame[, campo de visão].
 local C = {}
 local N = require(script.Parent:WaitForChild("Nucleo"))
 local V3 = Vector3.new

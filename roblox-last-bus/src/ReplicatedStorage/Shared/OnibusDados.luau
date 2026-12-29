@@ -45,6 +45,14 @@ do
 	end
 end
 
+-- no ônibus parado do terminal o fundo ainda está vazio: a turma da sala se junta em volta do banco de trás (peça onibus_bancos_sala).
+-- { x, altura do banco, z, giro }, na ordem em que os lugares enchem
+O.TURMA = {
+	{ 0, 5.92, 20.2, 0 }, { -2.45, 5.92, 20.2, 0 }, { 2.45, 5.92, 20.2, 0 }, { -4.9, 5.92, 20.2, 0 }, { 4.9, 5.92, 20.2, 0 },
+	{ -4.45, 5.4, 15.85, -90 }, { 4.45, 5.4, 15.85, 90 }, { -4.45, 5.4, 13.35, -90 }, { 4.45, 5.4, 13.35, 90 },
+	{ -4.45, 5.4, 10.85, -90 }, { 4.45, 5.4, 10.85, 90 }, { -4.45, 5.4, 8.35, -90 },
+}
+
 -- postos de trabalho: ponto onde se fica de pé { x, z }, para onde olhar
 O.POSTOS = {
 	Radar = { 2.7, -11.2 }, Mapa = { -0.7, -11.4 }, Cozinha = { -2.6, 5.6 }, AguaBus = { -2.7, 3.3 }, Bancada = { -2.7, 12.0 }, Eletrica = { -2.8, 15.8 },
@@ -55,8 +63,12 @@ O.FORA = { Diesel = { 7.6, 3.1, -9.1 }, Bagageiro = { 7.6, 2.4, -4.2 }, Motor = 
 -- cargas pesadas viajam no estoque do fundo
 O.CARGAS = { { 5.0, 4.1, 18.25 }, { 5.0, 4.1, 16.9 }, { 5.0, 4.1, 15.55 }, { 5.0, 6.46, 18.25 }, { 5.0, 6.46, 16.9 }, { 5.0, 6.46, 15.55 } }
 
---- Altura do piso no ponto (degraus das portas e fundo).
+--- Onde fica o corpo de quem senta no banco `a`, a partir da origem do ônibus. meio = altura do centro do corpo sobre o assento (Pose.alturaSentado).
+function O.noBanco(a, meio) return CFrame.new(a[1], a[2] + meio, a[3]) * CFrame.Angles(0, math.rad(a[4]), 0) end
+
+--- Altura do piso no ponto (degraus das portas) ou, no banco do fundo, a que deixa o corpo na altura do assento.
 function O.altura(x, z)
+	if z > 19 then return O.PISO + O.ASSENTOS.Fundo1[2] - O.ASSENTOS.Assento1[2] end
 	for _, p in pairs(O.PORTAS) do
 		if z >= p.z0 - 0.2 and z <= p.z1 + 0.2 and x > 3.72 then
 			return x > 5.1 and 2.25 or 3.1

@@ -37,6 +37,9 @@ local function base(nome, larg, alt, titulo, icone, semFechar)
 	end
 	return p
 end
+P.base = base
+--- Onde os painéis são desenhados: grupo escalado, largura e altura em unidades de desenho.
+function P.area() return g, W, H end
 
 -- profissões ----------------------------------------------------------------------------------------------------------------------------
 local function donos(id)
@@ -352,9 +355,25 @@ local function opcoes()
 	end
 	local info = S.texto(p, "", { Name = "Quadros", Font = F.texto, TextSize = 12, TextColor3 = C.tintaFraca, TextXAlignment = ESQ, Position = U2(148, 228), Size = U2(390, 16) })
 	S.botao(p, { Name = "Ajuda", Position = U2(20, 252), Size = U2(168, 34) }, "COMO JOGAR", function() P.abrir("ajuda") end, { icone = "alerta", tam = 15 })
-	S.botao(p, { Name = "Turma", Position = U2(196, 252), Size = U2(168, 34) }, "A TURMA", function() P.abrir("equipe") end, { icone = "pessoa", tam = 15, cor = C.papelSombra })
-	S.botao(p, { Name = "Mapa", Position = U2(372, 252), Size = U2(168, 34) }, "MAPA", function() P.abrir("mapa") end, { icone = "mapa", tam = 15, cor = C.papelSombra })
-	S.texto(p, "LAST BUS  ·  demonstração: rodoviária ao abrigo do km " .. Viagem.km(), { Font = F.texto, TextSize = 12, TextColor3 = C.tintaFraca, Position = U2(0, 293), Size = UDim2.new(1, 0, 0, 20) })
+	if workspace:GetAttribute("Modo") ~= "TERMINAL" then
+		S.botao(p, { Name = "Turma", Position = U2(196, 252), Size = U2(168, 34) }, "A TURMA", function() P.abrir("equipe") end, { icone = "pessoa", tam = 15, cor = C.papelSombra })
+		S.botao(p, { Name = "Mapa", Position = U2(372, 252), Size = U2(168, 34) }, "MAPA", function() P.abrir("mapa") end, { icone = "mapa", tam = 15, cor = C.papelSombra })
+	end
+	local volta = N.est("Terminal") == true
+	S.texto(p, "LAST BUS  ·  demonstração: rodoviária ao abrigo do km " .. Viagem.km(), { Font = F.texto, TextSize = 12, TextColor3 = C.tintaFraca, Position = U2(volta and 20 or 0, 293), Size = U2(volta and 340 or larg, 20),
+		TextXAlignment = volta and ESQ or Enum.TextXAlignment.Center })
+	if volta then -- sai da viagem no meio: pergunta antes
+		local certeza, tv = false, nil
+		_, tv = S.botao(p, { Name = "VoltarTerminal", Position = U2(372, 290), Size = U2(168, 30) }, "VOLTAR AO TERMINAL", function()
+			if certeza then
+				N.pedir("terminal")
+				P.fechar()
+			else
+				certeza = true
+				tv.Text = "SAIR DESTA VIAGEM?"
+			end
+		end, { icone = "seta", tam = 12, cor = C.terracota, tinta = C.papel })
+	end
 	return p, function()
 		for _, fn in ipairs(pinta) do fn() end
 		for i, q in ipairs(QUALIDADES) do bq[i].BackgroundColor3 = N.config.qualidade == q[1] and C.laranja or C.papelSombra end
@@ -435,7 +454,15 @@ local function fim()
 		S.texto(f, r.venceu and "Viajou só e chegou inteiro." or "Chame os amigos: com mais gente, dá para dividir a parada.", { Font = F.placa, TextSize = 16, TextColor3 = C.tinta, TextWrapped = true, Position = U2(16, 96), Size = U2(ow - 32, 44) })
 		S.texto(f, "Em grupo, um vai na bomba, outro na comida e o motorista fica de olho no retrovisor.", { Font = F.texto, TextSize = 13, TextColor3 = C.tintaFraca, TextWrapped = true, Position = U2(16, 142), Size = U2(ow - 32, 44) })
 	end
-	S.texto(p, Textos.DEMO, { Name = "AvisoDemo", Font = F.texto, TextSize = 12.5, TextColor3 = C.tintaFraca, TextWrapped = true, TextXAlignment = ESQ, Position = U2(16, 272), Size = U2(larg - 300, 56) })
+	local volta = N.est("Terminal") == true
+	S.texto(p, Textos.DEMO, { Name = "AvisoDemo", Font = F.texto, TextSize = 12.5, TextColor3 = C.tintaFraca, TextWrapped = true, TextXAlignment = ESQ, Position = U2(16, 270), Size = U2(larg - (volta and 492 or 300), 62) })
+	if volta then
+		local _, tv
+		_, tv = S.botao(p, { Name = "VoltarTerminal", Position = U2(larg - 464, 270), Size = U2(192, 42) }, "VOLTAR AO TERMINAL", function()
+			tv.Text = "VOLTANDO…"
+			N.pedir("terminal")
+		end, { icone = "porta", tam = 14, cor = C.petroleo, tinta = C.papel })
+	end
 	local cont = S.texto(p, "", { Name = "Contagem", Font = F.texto, TextSize = 12.5, TextColor3 = C.tintaFraca, Position = U2(larg - 264, 314), Size = U2(250, 16) })
 	local b, bt = S.botao(p, { Name = "DeNovo", Position = U2(larg - 264, 270), Size = U2(250, 42) }, "VIAJAR DE NOVO", function()
 		P.quero = true
@@ -471,7 +498,8 @@ local function abertura()
 end
 
 P.PAINEIS = { profissoes = profissoes, mapa = mapa, estoque = estoque, equipe = equipe, opcoes = opcoes, ajuda = ajuda, fim = fim, abertura = abertura }
-local FIXOS = { fim = true, abertura = true } -- não fecham no X
+local FIXOS = { fim = true, abertura = true, terminal = true, sala = true } -- não fecham no X
+local CLAROS = { abertura = true, terminal = true, sala = true } -- não escurecem o jogo; o que se abre em cima deles volta para eles
 
 -- ciclo ---------------------------------------------------------------------------------------------------------------------------------------
 local pilha = nil -- painel a que se volta (ajuda aberta em cima da abertura)
@@ -483,7 +511,7 @@ montar = function(nome)
 	limpar()
 	local primeiro
 	folha, vivo, primeiro = P.PAINEIS[nome]()
-	fundo.Visible = nome ~= "abertura"
+	fundo.Visible = not CLAROS[nome]
 	fundo.BackgroundTransparency = nome == "fim" and 0.35 or 0.5
 	if vivo then vivo() end
 	if N.aparelho == "controle" and primeiro then pcall(function() GuiService.SelectedObject = primeiro end) end
@@ -497,7 +525,7 @@ function P.abrir(nome)
 		return
 	end
 	if N.painel == "fim" then return end
-	pilha = N.painel == "abertura" and "abertura" or nil
+	if CLAROS[nome] then pilha = nil elseif CLAROS[N.painel or ""] then pilha = N.painel end
 	N.painel = nome
 	tela.Enabled = true
 	montar(nome)
@@ -558,7 +586,8 @@ function P.iniciar()
 	N.ouvir("abrir", P.abrir)
 	N.ouvir("acao", function(nome, comecou)
 		if not comecou then return end
-		if nome == "mapa" or nome == "equipe" then P.abrir(nome) elseif (nome == "larga" or nome == "sair") and N.painel then P.fechar() end
+		local terminal = workspace:GetAttribute("Modo") == "TERMINAL" -- lá não há mapa nem turma da viagem: Terminal cuida dessas teclas
+		if not terminal and (nome == "mapa" or nome == "equipe") then P.abrir(nome) elseif (nome == "larga" or nome == "sair") and N.painel then P.fechar() end
 	end)
 	N.ouvir("config", P.passo)
 	N.estado:GetAttributeChangedSignal("Fase"):Connect(function()

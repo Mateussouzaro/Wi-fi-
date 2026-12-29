@@ -135,8 +135,9 @@ function X.comeca(semente, destino)
 		j.xpViagem, j.noAbrigo, j.pontoResgate, j.carregou = 0, nil, nil, nil
 		J.att(j, "XPViagem", 0)
 		Resgate.limpa(j)
-		X.nasceEm(j, chegada(i), false)
+		X.nasceEm(j, chegada(i), j.daSala ~= nil)
 	end
+	for _, j in ipairs(J.todos()) do if j.daSala then senta(j) end end
 	X.dificuldade()
 	X.publica()
 end
@@ -155,11 +156,12 @@ end
 -- a turma que veio de uma sala do terminal (chega em segundos diferentes) e quem pediu para voltar para lá
 local turma, volta = nil, nil
 
---- Lê a bagagem do teleporte: quem mais foi chamado para esta viagem.
+--- Lê a bagagem do teleporte: quem mais foi chamado para esta viagem. -> lugar da pessoa na sala (1 = anfitrião) ou nil
 local function chegouDaSala(plr)
 	local ok, d = pcall(function() return plr:GetJoinData() end)
 	local b = ok and type(d) == "table" and Salas.lerDados(d.TeleportData, Config.MAX_JOGADORES)
-	if not b or not table.find(b.jogadores, plr.UserId) then return end
+	local lugar = b and table.find(b.jogadores, plr.UserId)
+	if not lugar then return nil end
 	plr:SetAttribute("DaSala", true) -- o aparelho pula a abertura
 	if not turma then
 		turma = { faltam = {}, ate = X.agora() + Config.SALAS.ESPERA_TURMA }
@@ -167,6 +169,15 @@ local function chegouDaSala(plr)
 		for _, j in ipairs(J.todos()) do turma.faltam[j.plr.UserId] = nil end
 	end
 	turma.faltam[plr.UserId] = nil
+	return lugar
+end
+
+--- A turma se juntou dentro do ônibus, no terminal: aqui também já começa sentada, o anfitrião no volante.
+local function senta(j)
+	if j.daSala == 1 and J.senta(j, "Motorista") then return end
+	for _, nome in ipairs(Dados.ORDEM_ASSENTOS) do
+		if J.senta(j, nome) then return end
+	end
 end
 
 --- Quantos da turma ainda estão a caminho (0 depois do prazo).
@@ -211,7 +222,7 @@ end
 function X.entra(plr)
 	local j = J.novo(plr)
 	if J.quantos() == 1 and p.fase == "rodoviaria" and not Tempestade.ativa then p.desde = X.agora() end -- o servidor da turma abre vazio
-	chegouDaSala(plr)
+	j.daSala = chegouDaSala(plr)
 	Salvamento.carrega(plr, function(d)
 		J.att(j, "XP", d.xp)
 		J.att(j, "Viagens", d.viagens)
@@ -223,7 +234,8 @@ function X.entra(plr)
 	end)
 	X.dificuldade()
 	local aBordo = p.fase == "viagem" or p.fase == "abrigo"
-	X.nasceEm(j, chegada(J.quantos()), aBordo)
+	X.nasceEm(j, chegada(J.quantos()), aBordo or j.daSala ~= nil)
+	if j.daSala then senta(j) end
 	if aBordo then
 		X.evento(plr, { t = "legenda", quem = "Você", texto = "Hã? Cochilei no banco de trás... Que barulho é esse?" })
 		X.evento(nil, { t = "entrou", quem = plr.DisplayName })

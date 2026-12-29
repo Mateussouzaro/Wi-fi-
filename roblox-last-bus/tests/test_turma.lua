@@ -1,4 +1,5 @@
--- LASTBUS-SALAS: no servidor da viagem: a turma da sala chega aos poucos, a sirene espera por ela, e no fim (ou no meio) dá para voltar ao terminal.
+-- LASTBUS-SALAS: no servidor da viagem: a turma da sala chega aos poucos, já sentada no ônibus, a sirene espera por ela, e no fim (ou no meio) dá para
+-- voltar ao terminal.
 dofile("tests/comum.lua")
 dofile("tests/palco.lua")
 local IDAS, RECUSA, ESQUECIDOS = {}, false, 0
@@ -21,20 +22,19 @@ ANDAR(0.3)
 check(ana:GetAttribute("DaSala") == true and QUANTOS("sirene") == 0, "a primeira chega: o relógio da sirene começa agora, não na abertura do servidor")
 check(EST("ObjetivoSub") == "Faltam chegar 2 pessoas da turma", "avisa quem está a caminho: " .. EST("ObjetivoSub"))
 ANDAR(2)
+check(DE(ana).assento == "Motorista" and BUS("Motorista") == 1 and EST("Objetivo") == "LIGUE O MOTOR", "a anfitriã já começa no volante: " .. EST("Objetivo"))
 local bia = JOGADOR(2, "Bia")
 ANDAR(0.3)
+check(DE(bia).bp ~= nil and DE(bia).assento == "Assento1", "a convidada, em um banco: " .. tostring(DE(bia).assento))
 check(EST("ObjetivoSub") == "Falta chegar 1 pessoa da turma", EST("ObjetivoSub"))
 
 -- pressa: motor ligado antes de todos chegarem
-IR(ana, Onibus.paraMundo(8.4, 0, -18.4))
-PEDE(ana, "porta", "F")
-check(EMBARCAR(ana, "F") and USAR(ana, "DIRIGIR"), "Ana no volante")
 PEDE(ana, "motor", true)
 ANDAR(1)
 check(BUS("Motor") == true and QUANTOS("sirene") == 0 and EST("Objetivo") == "ESPEREM A TURMA", "motor ligado, mas a sirene espera a turma: " .. EST("Objetivo"))
 local caio = JOGADOR(3, "Caio")
 ANDAR(0.5)
-check(QUANTOS("sirene") == 1 and EST("Objetivo") == "FALTA GENTE: 1 DE 3", "chegaram todos: agora sim: " .. EST("Objetivo"))
+check(QUANTOS("sirene") == 1 and DE(caio).assento == "Assento2" and EST("Objetivo") == "SAIAM PARA A AVENIDA", "chegaram todos, todos a bordo: podem sair: " .. EST("Objetivo"))
 
 -- voltar no meio da viagem: vão juntos os que pedem quase juntos
 PEDE(bia, "terminal")
@@ -60,7 +60,10 @@ check(QUANTOS("naoFoi") == 2, "desistência depois de aceito também avisa")
 BAGAGEM[9] = { TeleportData = { jogadores = { 1, 2 } } }
 BAGAGEM[10] = { TeleportData = "oi" }
 BAGAGEM[11] = { TeleportData = { jogadores = { "x", {} } } }
-for id = 9, 11 do check(JOGADOR(id, "P" .. id):GetAttribute("DaSala") == nil, "bagagem que não vale: " .. id) end
+for id = 9, 11 do
+	local plr = JOGADOR(id, "P" .. id)
+	check(plr:GetAttribute("DaSala") == nil and DE(plr).assento == nil, "bagagem que não vale: " .. id)
+end
 ANDAR(0.5)
 check(#H.erros == 0, "nenhum erro: " .. tostring(H.erros[1]))
 FIM()

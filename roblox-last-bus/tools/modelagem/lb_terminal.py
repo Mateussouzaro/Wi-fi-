@@ -230,6 +230,19 @@ def teto(p):
     Ys = np.linspace(YB - 1, YF, 15)
     x0, x1 = -W - 1.2, W + 1.2
     luz_seg = (6, 7)
+    # folhas de telha: um lance entre treliças de cada vez, cada um com o seu pedaço da textura, para a ferrugem não se repetir em fileiras
+    desce = np.concatenate([[0], np.cumsum(np.hypot(np.diff(Ys), np.diff([arco(y) for y in Ys])))])
+    cortes = [x0, *np.arange(-96 + VAO, 96, VAO), x1]
+    sorte = np.array([[[p.r.random() for _ in range(4)] for _ in range(2)] for _ in cortes])
+
+    def folhas(mat, i, d, n, escala, lado):
+        a, b = Ys[i], Ys[i + 1]
+        for k, (xa, xb) in enumerate(zip(cortes[:-1], cortes[1:])):
+            su, sv = sorte[k, int(i > 7), lado:lado + 2]
+            P = [(xa, a, arco(a) - d), (xb, a, arco(a) - d), (xb, b, arco(b) - d), (xa, b, arco(b) - d)]
+            uv = np.array([(x / escala + su, desce[i + (y == b)] / escala + sv) for x, y, _ in P])
+            vira(p, mat, P, n, uv=uv)
+
     with p.como("Telha"):
         for i, (a, b) in enumerate(zip(Ys[:-1], Ys[1:])):
             za, zb = arco(a), arco(b)
@@ -239,9 +252,9 @@ def teto(p):
                     vira(p, VID, [(x0, a, za - d), (x1, a, za - d), (x1, b, zb - d), (x0, b, zb - d)], n * r)
                 continue
             with p.cor("#A9B2AE"):
-                vira(p, "zinco", [(x0, a, za), (x1, a, za), (x1, b, zb), (x0, b, zb)], n)
-            with p.cor("#C9CFC6"):
-                vira(p, "teto_ondulado", [(x0, a, za - .2), (x1, a, za - .2), (x1, b, zb - .2), (x0, b, zb - .2)], -n)
+                folhas("zinco", i, 0, n, 15, 0)
+            with p.cor("#D3D6CC"):
+                folhas("teto_ondulado", i, .2, -n, 14, 2)
         with p.cor(FER):
             a, m, b = Ys[6], Ys[7], Ys[8]
             for x in np.arange(-96, 97, 6):
@@ -411,11 +424,11 @@ def patio(p):
         for s in (-1, 1):
             p.chao("cimento", *sorted((s * 98, s * 134)), -86, 0, ZA)
     with p.cor(BRAN):
-        for x in (-90, -30, 30, 90):                          # mão única: entra pela esquerda, sai pela direita
-            p.chao("pintura", x - 6, x + 2, 79.4, 80.6, ZF)
-            vira(p, "pintura", [(x + 2, 77.4, ZF), (x + 6.4, 80, ZF), (x + 2, 82.6, ZF)], Z)
-        for x in np.arange(-126, 127, 9):
-            p.chao("pintura", x - 2.2, x + 2.2, 62.8, 63.2, ZF)
+        for x, s in ((-87, 1), (97, 1), (-97, -1), (87, -1)):  # nos portões: quem sai fica à direita, quem entra também
+            p.chao("pintura", x - .6, x + .6, *sorted((99 - 4 * s, 99 + 2 * s)), ZF)
+            vira(p, "pintura", [(x - 2.4, 99 + 2 * s, ZF), (x + 2.4, 99 + 2 * s, ZF), (x, 99 + 6.6 * s, ZF)], Z)
+        for x in np.arange(-117, 100, 9):                     # a rua do pátio, atrás dos ônibus parados
+            p.chao("pintura", x - 2.2, x + 2.2, 74.8, 75.2, ZF)
         for k in range(12):                                  # faixa de pedestres até a calçada
             p.chao("pintura", 104.6, 113.4, 4 + 9 * k, 7.6 + 9 * k, ZF)
     # muros laterais e do fundo
@@ -456,7 +469,7 @@ def patio(p):
         with p.em(mov(-92, Y1 - .5, 0), rot(Z, 180)):
             placa_f(p, "so_onibus", 26.5, .9, 7.6, 4.4, esp=.1)
     # guarita entre os portões
-    with p.em(mov(56, Y1 - 8, 0)):
+    with p.em(mov(38, Y1 - 8, 0)):
         with p.cor(CR):
             for P, n in (([(-4, 3.4, 0), (4, 3.4, 0), (4, 3.4, 4), (-4, 3.4, 4)], Y), ([(-4, -3.4, 0), (4, -3.4, 0), (4, -3.4, 4), (-4, -3.4, 4)], -Y),
                          ([(-4, -3.4, 0), (-4, 3.4, 0), (-4, 3.4, 4), (-4, -3.4, 4)], -X), ([(4, -3.4, 0), (4, 3.4, 0), (4, 3.4, 4), (4, -3.4, 4)], X)):
@@ -630,15 +643,20 @@ def balcao_info(p):
     P = arco2(0, 0, 6.2, 20, 160, 14)
     with p.cor(VT):
         G = [[(x, y, z) for z in (0, 3.6)] for x, y in P]
-        p.malha("madeira_pintada", G, inverte=True)
-        G = [[(x * .86, y * .86, z) for z in (0, 3.6)] for x, y in P]
         p.malha("madeira_pintada", G)
+        G = [[(x * .86, y * .86, z) for z in (0, 3.6)] for x, y in P]
+        p.malha("madeira_pintada", G, inverte=True)
     with p.cor("#E3DAC2"):
         for (a, b), (c, d) in zip(P[:-1], P[1:]):
             for z, r in ((3.85, 1), (3.55, -1)):
                 vira(p, "granilite", [(a * .82, b * .82, z), (a * 1.05, b * 1.05, z), (c * 1.05, d * 1.05, z), (c * .82, d * .82, z)], (0, 0, r))
             vira(p, "granilite", [(a * 1.05, b * 1.05, 3.55), (c * 1.05, d * 1.05, 3.55), (c * 1.05, d * 1.05, 3.85), (a * 1.05, b * 1.05, 3.85)], (a + c, b + d, 0))
             vira(p, "granilite", [(a * .82, b * .82, 3.55), (c * .82, d * .82, 3.55), (c * .82, d * .82, 3.85), (a * .82, b * .82, 3.85)], (-a - c, -b - d, 0))
+    for (x, y), n in ((P[0], (.342, -.94, 0)), (P[-1], (-.342, -.94, 0))):  # as duas pontas do arco
+        with p.cor(VT):
+            vira(p, "madeira_pintada", [(x, y, 0), (x * .86, y * .86, 0), (x * .86, y * .86, 3.6), (x, y, 3.6)], n)
+        with p.cor("#E3DAC2"):
+            vira(p, "granilite", [(x * 1.05, y * 1.05, 3.55), (x * .82, y * .82, 3.55), (x * .82, y * .82, 3.85), (x * 1.05, y * 1.05, 3.85)], n)
     with p.como("Placa"):
         placa_f(p, "informacoes", 0, 6.36, 2.0, 5.4, esp=.1)
     p.solido(-5.9, 5.9, 2.0, 6.4, 0, 3.8)

@@ -188,6 +188,17 @@ def bancos(p):
         p.ponto(f"Fundo{k + 1}", x, -20.2, 5.92)
 
 
+TURMA_X, TURMA_Y = 4.45, (-15.85, -13.35, -10.85, -8.35)   # bancos laterais do ônibus do terminal (entre os balaústres e a porta do meio)
+
+
+@peca("onibus_bancos_sala")
+def bancos_sala(p):
+    """Só no terminal, onde o fundo ainda está vazio: bancos de frente para o corredor, em volta do banco de trás. É onde a turma da sala se junta."""
+    for y in TURMA_Y:
+        for s in (-1, 1):
+            banco_bus(p, s * TURMA_X, y, giro=90 * s, larg=2.3)
+
+
 # ------------------------------------------------------------------------------------------------ cabine
 @peca("onibus_cabine")
 def cabine(p):

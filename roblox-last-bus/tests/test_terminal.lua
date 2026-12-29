@@ -1,4 +1,5 @@
--- LASTBUS-SALAS: o terminal no servidor, com gente de mentira e um teleporte de mentira: criar, entrar, código, amigos, tirar, viajar, falhar, voltar.
+-- LASTBUS-SALAS: o terminal no servidor, com gente de mentira e um teleporte de mentira: entrar no ônibus, criar, código, amigos, tirar, viajar,
+-- falhar, voltar.
 dofile("tests/comum.lua")
 dofile("tests/palco.lua")
 local VIAGENS, FALHA = {}, nil
@@ -22,12 +23,14 @@ local function avisou(plr, chave)
 	return e and e.texto == Textos.SALAS[chave]
 end
 local function codigoDe(plr) local e = ACHA("codigo", plr) return e and e.codigo end
+local OnibusDados = require(SHARED.OnibusDados)
+--- Sentada no banco dela, dentro do ônibus da sala: presa, na altura do assento e olhando para onde o banco olha.
 local function noLugar(plr)
-	local k, i = plr:GetAttribute("Sala"), plr:GetAttribute("Marca")
-	local m = RS.Salas["Sala" .. k]:GetAttribute("Base") * require(MODS.Kit).pontos("term_baia", "Marca" .. i)[1]
+	local k, i = plr:GetAttribute("Sala"), plr:GetAttribute("Lugar")
+	local a = OnibusDados.TURMA[i]
+	local m = SALA(k, "Onibus") * CFrame.new(a[1], a[2] + 1.5, a[3]) * CFrame.Angles(0, math.rad(a[4]), 0)
 	local p = HRP(plr)
-	local d = p.Position - m.Position
-	return p.Anchored and math.abs(d.X) + math.abs(d.Z) < 0.05 and d.Y > 1 and d.Y < 5 and p.CFrame.LookVector:Dot(m.LookVector) > 0.99
+	return p.Anchored and (p.Position - m.Position).Magnitude < 0.05 and p.CFrame.LookVector:Dot(m.LookVector) > 0.99 and plr:GetAttribute("Assento") ~= nil
 end
 
 -- o cenário
@@ -53,10 +56,10 @@ local ana = JOGADOR(1, "Ana")
 do
 	local p = PE(ana)
 	check(p.Y > 0.5 and p.Y < 2.5 and not HRP(ana).Anchored and ana:GetAttribute("Sala") == nil, "nasce em pé no saguão, solta")
-	check(PONTO == PONTO and ana:GetAttribute("XP") == 0, "e com os números dela")
+	check(ana:GetAttribute("XP") == 0, "e com os números dela")
 end
 
--- criar pela plataforma: chegar perto, apertar, escolher
+-- entrar em um ônibus vazio: chegar perto e apertar; a sala nasce na hora
 local function perto(plr, k)
 	local p = workspace.Mapa.Trecho0["Plataforma" .. k].Position
 	IR(plr, Vector3.new(p.X, 0, p.Z))
@@ -64,24 +67,27 @@ local function perto(plr, k)
 end
 do
 	PEDE(ana, "usar", workspace.Mapa.Trecho0.Plataforma8:GetAttribute("Id"))
-	check(ACHA("criar", ana) == nil, "de longe a plataforma não atende")
-	PEDE(ana, "usar", perto(ana, 3))
-	check(ACHA("criar", ana) and ACHA("criar", ana).sala == 3, "plataforma livre: abre a tela de criar")
-	PEDE(ana, "cria", { tam = 4, amigos = false, sala = 3 })
-	check(SALA(3, "Estado") == "ABERTA" and SALA(3, "Dono") == 1 and SALA(3, "Tam") == 4 and SALA(3, "Nome") == "Ana" and ana:GetAttribute("Sala") == 3, "sala 3 da Ana")
-	check(noLugar(ana), "Ana na marca dela, de frente para o saguão")
+	check(SALA(8, "Estado") == "VAZIA" and ana:GetAttribute("Sala") == nil, "de longe o ônibus não atende")
+	local id = perto(ana, 3)
+	check(workspace.Mapa.Trecho0.Plataforma3:GetAttribute("Texto") == "ENTRAR NO ÔNIBUS 3" and workspace.Mapa.Trecho0.Plataforma3:GetAttribute("Sub") == "vazio · cabem 12", "o botão convida: " .. tostring(workspace.Mapa.Trecho0.Plataforma3:GetAttribute("Sub")))
+	PEDE(ana, "usar", id)
+	check(SALA(3, "Estado") == "ABERTA" and SALA(3, "Dono") == 1 and SALA(3, "Tam") == 12 and SALA(3, "Amigos") == false and SALA(3, "Nome") == "Ana" and ana:GetAttribute("Sala") == 3, "entrou no ônibus vazio: a sala 3 é da Ana, sem preencher nada")
+	check(noLugar(ana), "Ana sentada no fundão")
 	check(codigoDe(ana) and codigoDe(ana) >= 1000, "e com o código da sala")
 	for k in pairs(RS.Salas.Sala3:GetAttributes()) do check(tostring(SALA(3, k)) ~= tostring(codigoDe(ana)), "o código não é público: " .. k) end
 	PEDE(ana, "cria", { tam = 4 })
 	check(avisou(ana, "dentro") and SALA(1, "Estado") == "VAZIA", "não cria outra estando em uma")
+	PEDE(ana, "tamanho", 4)
+	check(SALA(3, "Tam") == 4, "lá dentro ela muda o tamanho")
 end
 
 -- entrar
 local bia, caio, duda = JOGADOR(2, "Bia"), JOGADOR(3, "Caio"), JOGADOR(4, "Duda")
 do
 	PEDE(bia, "usar", perto(bia, 3))
-	check(bia:GetAttribute("Sala") == 3 and noLugar(bia) and SALA(3, "N") == 2 and SALA(3, "Ids") == "1,2", "Bia entra pela plataforma")
-	check(HRP(bia).Position ~= HRP(ana).Position and codigoDe(bia) == codigoDe(ana), "em outra marca, com o mesmo código")
+	check(bia:GetAttribute("Sala") == 3 and noLugar(bia) and SALA(3, "N") == 2 and SALA(3, "Ids") == "1,2", "Bia entra no mesmo ônibus")
+	check(HRP(bia).Position ~= HRP(ana).Position and codigoDe(bia) == codigoDe(ana), "em outro banco, com o mesmo código")
+	check(workspace.Mapa.Trecho0.Plataforma3:GetAttribute("Sub") == "Ana · 2/4", "o botão conta quem está lá: " .. workspace.Mapa.Trecho0.Plataforma3:GetAttribute("Sub"))
 	PEDE(caio, "entra", 7)
 	check(avisou(caio, "vazia"), "sala que não existe ainda")
 	PEDE(caio, "entra", 99)
@@ -124,23 +130,23 @@ do
 	check(SALA(3, "Estado") == "ABERTA", "a anfitriã cancela")
 	ANDAR(1.2)
 	PEDE(ana, "tira", 3)
-	check(caio:GetAttribute("Sala") == nil and not HRP(caio).Anchored and avisou(caio, "fora") and PE(caio).Y > 0.5, "Caio foi tirado e volta a andar")
+	check(caio:GetAttribute("Sala") == nil and not HRP(caio).Anchored and avisou(caio, "fora") and PE(caio).Y > 0.5 and caio:GetAttribute("Assento") == nil, "Caio foi tirado e volta a andar")
 	PEDE(caio, "codigo", codigoDe(ana))
 	ANDAR(2)
 	PEDE(caio, "codigo", codigoDe(ana))
 	check(caio:GetAttribute("Sala") == nil and avisou(caio, "fora"), "e não volta nem com o código")
-	local marca = bia:GetAttribute("Marca")
+	local marca = bia:GetAttribute("Lugar")
 	PEDE(ana, "saiSala")
 	check(ana:GetAttribute("Sala") == nil and not HRP(ana).Anchored and SALA(3, "Dono") == 2 and SALA(3, "Nome") == "Bia", "Ana saiu: a sala é da Bia")
-	check(bia:GetAttribute("Marca") == marca and noLugar(bia), "quem ficou não muda de lugar")
+	check(bia:GetAttribute("Lugar") == marca and noLugar(bia), "quem ficou não muda de lugar")
 end
 
--- corpo novo no meio da sala volta para a marca
+-- corpo novo no meio da sala volta para o banco
 do
 	local velho = bia.Character
 	velho:FindFirstChildOfClass("Humanoid").Health = 0
 	ANDAR(3)
-	check(bia.Character ~= velho and noLugar(bia), "redefiniu o personagem: volta para a mesma marca")
+	check(bia.Character ~= velho and noLugar(bia), "redefiniu o personagem: volta para o mesmo banco")
 	velho = caio.Character
 	velho:FindFirstChildOfClass("Humanoid").Health = 0
 	ANDAR(3)
@@ -198,13 +204,13 @@ do
 	check(fabi:GetAttribute("Sala") == 1 and gil:GetAttribute("Sala") == 1 and SALA(1, "N") == 3, "quem tem pressa cai na sala pública")
 	local vistas, repetida = {}, false
 	for _, p in ipairs({ ana, fabi, gil }) do
-		repetida = repetida or vistas[p:GetAttribute("Marca")]
-		vistas[p:GetAttribute("Marca")] = true
+		repetida = repetida or vistas[p:GetAttribute("Lugar")]
+		vistas[p:GetAttribute("Lugar")] = true
 	end
-	check(not repetida, "cada um na sua marca")
+	check(not repetida, "cada um no seu banco")
 end
 
--- as doze marcas
+-- os doze lugares
 do
 	PEDE(caio, "privada", false)
 	PEDE(caio, "tamanho", 12)
@@ -216,8 +222,8 @@ do
 	local lugares, dentro = {}, true
 	for i, p in ipairs(gente) do
 		dentro = dentro and p:GetAttribute("Sala") == 2 and noLugar(p)
-		for q = 1, i - 1 do dentro = dentro and (HRP(p).Position - HRP(gente[q]).Position).Magnitude > 3.5 end
-		lugares[p:GetAttribute("Marca")] = true
+		for q = 1, i - 1 do dentro = dentro and (HRP(p).Position - HRP(gente[q]).Position).Magnitude > 2.4 end
+		lugares[p:GetAttribute("Lugar")] = true
 	end
 	check(dentro and SALA(2, "N") == 12, "doze pessoas em doze lugares, sem ninguém em cima de ninguém")
 	check(SALA(2, "Estado") == "SAINDO", "e o ônibus de 12 sai sozinho")

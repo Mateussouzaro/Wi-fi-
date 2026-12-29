@@ -98,6 +98,7 @@
   "KeyCode": [
    "A",
    "B",
+   "Backspace",
    "ButtonA",
    "ButtonB",
    "ButtonL1",
@@ -125,6 +126,7 @@
    "H",
    "J",
    "KeypadEnter",
+   "KeypadZero",
    "L",
    "Left",
    "LeftControl",
@@ -149,7 +151,8 @@
    "V",
    "W",
    "X",
-   "Z"
+   "Z",
+   "Zero"
   ],
   "KeyInterpolationMode": [
    "Linear"
@@ -319,6 +322,7 @@
   "DataStoreService",
   "Decal",
   "EqualizerSoundEffect",
+  "ExperienceInviteOptions",
   "Folder",
   "Frame",
   "GuiService",
@@ -477,6 +481,7 @@
   "JumpHeight",
   "KeyboardKeyCode",
   "Label",
+  "LaunchData",
   "Lifetime",
   "LightColor",
   "LightDirection",

@@ -1,5 +1,6 @@
 """terminal.py — o mapa do lobby: o terminal das salas, o pátio, a rua e o que se vê em volta.
 Medidas nas coordenadas do modelo (x direita, y para o pátio); no mapa a frente olha para -u, e o tornado fica na ponta -x. Story: LASTBUS-SALAS"""
+import math
 from base import *
 
 GIRO, SALAS, VAO = 90, 8, 24.0
@@ -55,6 +56,6 @@ def monta(kit):
     for x, y in ((-190, 20), (-240, -60), (-176, -90), (-300, 40), (190, -10), (230, -70), (176, -100), (-60, -130), (30, -140), (110, -130), (-380, -30), (-360, 150)):
         poe(("arvore_a", "arvore_b", "ipe", "palmeira")[abs(x + y) // 10 % 4], x, y, 0, (x * 3 + y) % 360)
     # morros em volta
-    for c, x, y, g in (("morro_a", 330, 20, -80), ("morro_b", 360, 330, 200), ("morro_a", 60, 430, 176), ("morro_b", -330, 470, 168), ("serra", -80, -520, 4), ("morro_a", -420, -330, 30), ("morro_b", 330, -330, -40)):
-        poe(c, x, y, 0, g)
+    for c, x, y in (("morro_a", 330, 20), ("morro_b", 360, 330), ("morro_a", 60, 430), ("morro_b", -330, 470), ("serra", -80, -520), ("morro_a", -420, -330), ("morro_b", 330, -330)):
+        poe(c, x, y, 0, round(math.degrees(math.atan2(x, 30 - y))))         # a frente do morro (só ela existe) olha para o pátio
     return M

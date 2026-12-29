@@ -20,6 +20,7 @@ local T = require(pasta:WaitForChild("TornadoVisual"))
 local C = require(pasta:WaitForChild("ClimaVisual"))
 local K = require(pasta:WaitForChild("Corpos"))
 local Cenas = require(pasta:WaitForChild("Cenas"))
+local Viajando = require(pasta:WaitForChild("Viajando"))
 local eu, V3, clamp = N.eu, Vector3.new, math.clamp
 
 -- rádio e legendas --------------------------------------------------------------------------------------------------------------
@@ -93,6 +94,8 @@ function TRATA.aviso(ev)
 	H.aviso(ev.texto, "aviso")
 	Som.tocar("erro", { vol = 0.8 })
 end
+function TRATA.viajando(ev) Viajando.mostra(ev.texto) end -- de volta ao terminal
+function TRATA.naoFoi() Viajando.some() end
 function TRATA.legenda(ev) legendar(ev.quem, ev.texto) end
 function TRATA.radio()
 	Som.tocar("radio_liga")
@@ -359,6 +362,14 @@ function E.entrar()
 	Cam.cena = nil
 	N.escondido = false
 	if not N.dentro() then E.dica("embarcar") end
+end
+
+--- Veio de uma sala do terminal, já sentado no ônibus: enquanto a turma se junta, quem ainda não tem profissão escolhe a sua.
+function E.daSala()
+	E.entrar()
+	task.delay(1.5, function()
+		if not N.meu("Prof") and not N.painel and N.fase() == "rodoviaria" then P.abrir("profissoes") end
+	end)
 end
 
 --- Partida nova: o rádio pode falar tudo de novo e a tela volta para a viagem.
